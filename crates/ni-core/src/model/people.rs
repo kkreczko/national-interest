@@ -67,6 +67,16 @@ impl Ties {
         self.by_from.entry(t.from).or_default().push(i);
         self.list.push(t);
     }
+    pub fn retarget(&mut self, from: EntityRef, to: EntityRef, f: impl Fn(&Tie) -> bool) -> bool {
+        let found: Vec<u32> = self.by_from.get(&from).into_iter().flatten().copied().filter(|i| f(&self.list[*i as usize])).collect();
+        for i in &found {
+            let old = std::mem::replace(&mut self.list[*i as usize].to, to);
+            if let Some(v) = self.by_to.get_mut(&old) { v.retain(|x| x != i); if v.is_empty() { self.by_to.remove(&old); } }
+            let v = self.by_to.entry(to).or_default();
+            if let Err(at) = v.binary_search(i) { v.insert(at, *i); }
+        }
+        !found.is_empty()
+    }
     pub fn retain(&mut self, f: impl FnMut(&Tie) -> bool) { self.list.retain(f); self.reindex(); }
     pub fn reindex(&mut self) {
         self.by_to.clear();

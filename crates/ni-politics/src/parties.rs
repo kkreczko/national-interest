@@ -32,12 +32,11 @@ pub fn bond(w: &World, a: Option<PersonId>, b: Option<PersonId>) -> f64 {
 pub fn rehome(w: &mut World, c: CountryId, who: &[PersonId], to: Option<u8>) {
     if who.is_empty() { return; }
     let date = w.date;
-    let set: BTreeSet<E> = who.iter().map(|x| E::Person(*x)).collect();
+    let ours = |t: &Tie| t.kind == TieKind::Member && matches!(t.to, E::Party(k, _) if k == c);
     let mut had = BTreeSet::new();
-    let ours = |t: &Tie| t.kind == TieKind::Member && set.contains(&t.from) && matches!(t.to, E::Party(k, _) if k == c);
     match to {
-        Some(i) => { for t in w.ties.list.iter_mut().filter(|t| ours(t)) { t.to = E::Party(c, i); had.insert(t.from); } w.ties.reindex(); }
-        None => w.ties.retain(|t| !ours(t)),
+        Some(i) => for x in who { if w.ties.retarget(E::Person(*x), E::Party(c, i), ours) { had.insert(E::Person(*x)); } },
+        None => { let set: BTreeSet<E> = who.iter().map(|x| E::Person(*x)).collect(); if who.iter().any(|x| w.ties.of(E::Person(*x)).any(ours)) { w.ties.retain(|t| !(ours(t) && set.contains(&t.from))); } }
     }
     for x in who {
         w.person_mut(*x).party = to;
@@ -139,11 +138,11 @@ fn kind_of(w: &World, u: &Unmet, f: PersonId) -> (&'static str, Option<RegionId>
     let place = u.region.filter(|z| z.1 > 1.15);
     let near = place.is_some_and(|z| x.region == Some(z.0));
     let mut s = [
-        ("civic", 0.34), ("issue", 0.12 + 1.5 * hot), ("protest", 0.15 + 1.1 * u.anger),
+        ("civic", 0.34), ("issue", 0.12 + 1.5 * hot), ("protest", 0.2 + 1.4 * u.anger),
         ("regional", place.map_or(0.0, |z| (z.1 - 1.0) * 1.2 + if near { 0.25 } else { 0.0 })),
         ("union", if r(Role::UnionLeader) { 0.55 } else { 0.0 } + if matches!(issue, "jobs" | "incomes" | "inequality") { 0.1 } else { 0.0 }),
         ("officer", if r(Role::Officer) { 0.6 } else { 0.0 }), ("religious", if r(Role::Cleric) { 0.65 } else { 0.0 } + 0.2 * u.views[1].max(0.0)),
-        ("oligarch", if r(Role::Owner) || r(Role::Ceo) || r(Role::Banker) { 0.62 } else { 0.0 }),
+        ("oligarch", if r(Role::Owner) || r(Role::Ceo) || r(Role::Banker) { 0.5 } else { 0.0 }),
         ("green", if u.views[1] < -0.05 && x.views[1] < 0.0 { 0.18 - 0.5 * u.views[1] + if r(Role::Scientist) || r(Role::Activist) { 0.12 } else { 0.0 } + if matches!(issue, "energy" | "health") { 0.15 } else { 0.0 } } else { 0.0 }),
     ];
     s.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(b.0)));
