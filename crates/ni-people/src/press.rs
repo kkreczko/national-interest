@@ -216,12 +216,14 @@ fn compose(w: &World, ctx: &Ctx, g: &Gov, from: usize) -> Vec<(usize, Article)> 
     let free = co.policy(ctx.data.policy("press_freedom"));
     let bold = co.media.iter().any(|m| m.independence > 0.3);
     let done: Vec<u32> = co.media.iter().flat_map(|m| m.articles.iter()).filter(|a| now.months_since(a.date) <= 2).filter_map(|a| a.event).collect();
+    let largest = w.countries.iter().map(|x| x.econ.m.gdp).fold(1e-9, f64::max);
+    let distant = |e: &Event| 1.0 - e.countries.iter().filter_map(|x| w.countries.get(x.i())).map(|x| (x.econ.m.gdp / largest).max(0.0).sqrt().max(0.8 * w.diplomacy.score(c, x.id).abs() / 100.0)).fold(0.0, f64::max).min(1.0);
     let mut news: Vec<(&Event, f64, bool)> = w.events[from..].iter().filter(|e| e.visibility == Visibility::Public && !done.contains(&e.id)).filter_map(|e| {
         let home = e.countries.contains(&c);
         if !home && e.importance < if e.key == "people.scandal" || e.key == "people.died" { 62.0 } else { 45.0 } { return None; }
         let awkward = home && ["exposed", "leaked", "intercepted", "scandal", "act_"].iter().any(|k| e.key.contains(k));
         if awkward && free < 0.3 && !bold { return None; }
-        Some((e, e.importance + if home { 22.0 } else { 0.0 }, home))
+        Some((e, e.importance + if home { 22.0 } else { -25.0 * distant(e) }, home))
     }).collect();
     news.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.id.cmp(&b.0.id)));
     let mut out: Vec<(usize, Article)> = vec![];
@@ -236,7 +238,7 @@ fn compose(w: &World, ctx: &Ctx, g: &Gov, from: usize) -> Vec<(usize, Article)> 
     let (mut home_n, mut world_n, mut lead) = (0, 0, false);
     for (e, score, home) in news {
         if home { home_n += 1; if home_n > 7 { continue; } } else { world_n += 1; if world_n > 3 { continue; } }
-        let first = !lead && (home || e.importance > 62.0);
+        let first = !lead && (home || score > 62.0);
         lead |= first;
         let sec = if first { "front" } else if home { section(e) } else { "world" };
         put(&mut rng, sec, format!("event.{}", e.key), e.args.clone(), score, Some(e.id), None);

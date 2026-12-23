@@ -30,8 +30,10 @@ func fill(_t: String) -> void:
 		add(line)
 	if Game.can_act():
 		var f := Kit.flow([], 6)
+		var army: Variant = await get_data("nations.military", {"country": Game.me()})
+		var armed: bool = army != null and int(army.get("nukes", 0)) > 0
 		for d in Game.defs.actions:
-			if d.editor or d.id == "nations.nuclear_strike" and owner == Game.me():
+			if d.editor or d.id == "nations.nuclear_strike" and (owner == Game.me() or not armed):
 				continue
 			for p in d.params:
 				if p.type == "region" and not p.optional:

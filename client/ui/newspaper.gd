@@ -101,7 +101,7 @@ func _lead(list: Array) -> Control:
 	var line := Kit.row([], 18)
 	if a.get("photo") != null:
 		var shot := Kit.col(4)
-		var face := Portrait.of(a.photo, 230)
+		var face := Portrait.of(a.photo, 230 if not other.is_empty() else 300)
 		var ink := ShaderMaterial.new()
 		ink.shader = load("res://ui/newsprint.gdshader")
 		face.material = ink
@@ -109,7 +109,7 @@ func _lead(list: Array) -> Control:
 		shot.add_child(Kit.fixed(_ink(a.photo.name, 13, Look.serif_italic), 230))
 		line.add_child(shot)
 	elif a.get("place") != null:
-		var f := Panels.swatch(int(a.place), 230)
+		var f := Panels.swatch(int(a.place), 230 if not other.is_empty() else 420)
 		var ink := ShaderMaterial.new()
 		ink.shader = load("res://ui/newsprint.gdshader")
 		f.material = ink
