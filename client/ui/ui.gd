@@ -71,6 +71,8 @@ func close_modal() -> void:
 
 func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper := false) -> void:
 	close_modal()
+	if paper:
+		Kit.clear(_toasts)
 	_modal = Control.new()
 	_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade := ColorRect.new()
@@ -122,6 +124,14 @@ func _open(name: String, a: Dictionary) -> void:
 			modal(Kit.t("ui.talk"), Talk.create(str(a.person)), 1040, 760)
 		"press":
 			modal("", Newspaper.create(int(a.get("date", Game.date() - 1)), close_modal), 1180, 900, true)
+		"finale":
+			var f := Finale.new()
+			f.stay.connect(close_modal)
+			f.leave.connect(func() -> void:
+				await Net.ask("game.save", {"name": "%s %s" % [Game.status.meta.name, I18n.date(Game.date())]})
+				Game.status = {}
+				Game.game_changed.emit())
+			modal("", f, 1080, 840, true)
 		"menu":
 			modal(Kit.t("ui.game_menu"), GameMenu.new(), 420)
 		"settings":
