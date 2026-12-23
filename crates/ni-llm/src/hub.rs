@@ -26,6 +26,10 @@ pub struct Reply { pub text: String, pub json: Value, pub provider: String }
 
 pub struct Hub { store: Store, config: Mutex<Config>, usage: Mutex<Usage>, http: Http, pub local: LocalServer }
 
+fn plain(s: &str) -> String {
+    s.split('¤').enumerate().map(|(i, x)| if i % 2 == 1 { format!("{x} million USD") } else { x.to_string() }).collect()
+}
+
 fn this_month() -> String {
     let days = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() / 86400) as i64;
     let z = days + 719_468;
@@ -80,6 +84,10 @@ impl Hub {
     pub fn ready(&self, task: Task) -> bool { !self.order(task).is_empty() }
 
     pub fn ask(&self, task: Task, prefer: Option<&str>, q: &Request) -> Result<Reply, LlmError> {
+        let mut q = q.clone();
+        q.system = plain(&q.system);
+        for t in &mut q.turns { t.text = plain(&t.text); }
+        let q = &q;
         let mut order = self.order(task);
         if let Some(id) = prefer { order.sort_by_key(|p| p.id != id); }
         let mut last = LlmError::None;

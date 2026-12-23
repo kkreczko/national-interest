@@ -427,7 +427,7 @@
  "pillar.services": "służby",
  "pledge.bill": "Poparcie projektu „{title}”",
  "pledge.office": "Urząd: {office}",
- "pledge.region": "Pieniądze dla regionu {region}: {money} mln",
+ "pledge.region": "Pieniądze dla regionu {region}: {money:money}",
  "politics.unnamed": "polityk z drugiego szeregu",
  "regime.absolute_monarchy": "monarchia absolutna",
  "regime.autocracy": "autokracja",

@@ -90,7 +90,7 @@ func _process(_dt: float) -> void:
 		var size := (_buf[at] << 24) | (_buf[at + 1] << 16) | (_buf[at + 2] << 8) | _buf[at + 3]
 		if _buf.size() - at - 4 < size:
 			break
-		_receive(JSON.parse_string(_buf.slice(at + 4, at + 4 + size).get_string_from_utf8()))
+		_receive(JSON.parse_string(I18n.amounts(_buf.slice(at + 4, at + 4 + size).get_string_from_utf8())))
 		at += 4 + size
 	if at > 0:
 		_buf = _buf.slice(at)

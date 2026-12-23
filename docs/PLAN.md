@@ -59,6 +59,16 @@ Turowa strategia, w której prowadzisz prawdziwe państwo z fikcyjnymi ludźmi. 
 3. Subagenci, najwyżej 4 naraz (limit 16 GB RAM): gospodarka z szarą strefą i kryptowalutami; logistyka i ludność; polityka i prawo; ludzie, wywiad i prasa; AI i dyplomacja; mapa; interfejs.
 4. Scalam całość, rozszerzam do wszystkich państw, stroję, gram testowo i buduję wersję na Linuksa.
 
+## Polityka pieniężna i waluta
+
+Życzenie z 23.12.2026. Kwoty własnego państwa są w jego walucie.
+
+- **Kurs:** płynny, kierowany, sztywny, izba walutowa, obca waluta, unia walutowa. Zmiana kosztuje i trwa.
+- **Bank centralny:** prezes to konkretna osoba z poglądami. Niezależny bank sam ustala stopy, a rząd może go naciskać i zapłacić za to zaufaniem rynku.
+- **Narzędzia:** interwencje, skup obligacji, rezerwa obowiązkowa, kontrola przepływu kapitału, zamrożenie depozytów, denominacja, waluta cyfrowa, linie swapowe, pożyczka ratunkowa z warunkami.
+- **Rezerwy:** dolary, euro, juany, złoto, bitcoin. Trzymane za granicą mogą zostać zamrożone sankcjami.
+- **Mechanizmy:** atak na przewartościowany kurs przy małych rezerwach, drożejący import, cięższy dług w obcej walucie, ucieczka oszczędności do dolara.
+
 ## Etap po złożeniu v1: pogoda, klęski i zarządzanie kryzysowe
 
 Życzenie z 23.12.2026. Zaczyna się, gdy gospodarka jest skalibrowana, a wszystkie systemy działają razem.

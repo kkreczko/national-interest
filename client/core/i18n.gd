@@ -90,6 +90,22 @@ func money(millions: float, unit := "") -> String:
 		return num(millions / 1e3, 1) + " " + t("unit.billion") + tail
 	return num(millions, 0 if a >= 10 else 1) + " " + t("unit.million") + tail
 
+func local(units: float, country := -1) -> String:
+	var c := country if country >= 0 else Game.me()
+	if c < 0 or not Game.defs.has("countries"):
+		return money(units, "USD")
+	var coin: Dictionary = Game.defs.countries[c].currency
+	return money(units * float(coin.per_usd), coin.code)
+
+func amounts(s: String) -> String:
+	if not s.contains("¤"):
+		return s
+	var parts := s.split("¤")
+	var me := Game.me() if Game.has_game() else -1
+	for i in range(1, parts.size(), 2):
+		parts[i] = local(parts[i].to_float(), me)
+	return "".join(parts)
+
 func percent(x: float, decimals := 1) -> String:
 	return num(x * 100.0, decimals) + "%"
 

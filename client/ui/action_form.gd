@@ -123,7 +123,8 @@ func _list(p: Dictionary, items: Array) -> OptionButton:
 
 func _number(p: Dictionary) -> Control:
 	var unit: String = p.unit
-	var k := 100.0 if unit in ["gdp", "share", "level"] else 1.0
+	var coin: Dictionary = Game.defs.countries[Game.me()].currency
+	var k: float = 100.0 if unit in ["gdp", "share", "level"] else (float(coin.per_usd) if unit == "money" else 1.0)
 	var s := SpinBox.new()
 	s.min_value = p.min * k
 	s.max_value = p.max * k
@@ -132,6 +133,8 @@ func _number(p: Dictionary) -> Control:
 	s.step = 1.0 if unit in ["months", "id"] or unit == "index" and p.max > 25 else (0.01 if span <= 3 else (0.1 if span <= 100 else 1.0))
 	s.allow_greater = false
 	s.suffix = Kit.t("unit.field." + unit) if I18n.has("unit.field." + unit) else ""
+	if unit == "money":
+		s.suffix = Kit.t("unit.million") + " " + str(coin.code)
 	s.custom_minimum_size.x = 190
 	s.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	if not p.optional:
@@ -182,7 +185,7 @@ static func costs(c: Dictionary) -> Control:
 	if absf(c.capital) > 0.05:
 		out.add_child(Kit.stat(Kit.t("ui.cost.capital"), I18n.num(c.capital, 0)))
 	if absf(c.money) > 0.0001:
-		out.add_child(Kit.stat(Kit.t("ui.cost.money"), I18n.money(c.money, Panels.currency(Game.me()))))
+		out.add_child(Kit.stat(Kit.t("ui.cost.money"), I18n.local(c.money)))
 	if absf(c.covert) > 0.05:
 		out.add_child(Kit.stat(Kit.t("ui.cost.covert"), I18n.num(c.covert, 0)))
 	return out

@@ -134,6 +134,7 @@ impl World {
         CauseId(self.causes.len() as u32 - 1)
     }
     pub fn emit(&mut self, mut e: Event) -> u32 {
+        if e.region.is_none() { e.region = e.entities.iter().find_map(|x| match x { EntityRef::Region(r) => Some(*r), _ => None }); }
         e.id = self.events.len() as u32;
         e.date = self.date;
         self.events.push(e);
@@ -173,7 +174,7 @@ impl World {
                 },
                 v => v.to_string(),
             };
-            out = out.replace(&format!("{{{k}}}"), &s);
+            out = out.replace(&format!("{{{k}}}"), &s).replace(&format!("{{{k}:money}}"), &format!("¤{s}¤"));
         }
         out
     }

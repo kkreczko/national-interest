@@ -238,7 +238,7 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
                 "agree"
             } else if let Some(c) = price(w, a, p, demand) {
                 let c = round_money(c);
-                args.insert("n".into(), json!(money(d, lang, c)));
+                args.insert("n".into(), json!(money(c)));
                 pending.push(item("people.deal", json!({"person": me, "demand": demand, "amount": c}), &format!("pending.people.{demand}")));
                 "price"
             } else { if pay > 0.0 && t.integrity > 0.6 { change = -0.06; } "refuse" };
@@ -274,11 +274,7 @@ fn grudge(w: &World, x: &Person, a: CountryId, feel: f64) -> Option<CauseId> {
     x.memories.iter().filter(|m| m.about == E::Country(a) && (m.weight > 0.0) == (feel >= 0.0) && m.weight.abs() > 0.08).filter_map(|m| m.cause.map(|c| (c, strength(m, w.date).abs()))).filter(|(c, _)| w.causes.get(c.i()).is_some_and(|c| !c.secret && !c.key.starts_with("cause.people.scandal"))).max_by(|p, q| p.1.total_cmp(&q.1)).map(|x| x.0)
 }
 fn round_money(x: f64) -> f64 { let k = 10f64.powf(x.max(1e-6).log10().floor() - 1.0); (x / k).ceil() * k }
-pub fn money(d: &GameData, lang: &str, millions: f64) -> String {
-    let (x, unit) = if millions >= 1000.0 { (millions / 1000.0, "unit.people.billion") } else if millions >= 1.0 { (millions, "unit.people.million") } else { (millions * 1000.0, "unit.people.thousand") };
-    let s = if x >= 100.0 { format!("{x:.0}") } else { let s = format!("{x:.1}"); s.strip_suffix(".0").map(String::from).unwrap_or(s) };
-    format!("{} {}", if lang == "pl" { s.replace('.', ",") } else { s }, d.text(lang, unit))
-}
+pub fn money(millions: f64) -> String { format!("¤{millions}¤") }
 
 pub fn talk_actions(w: &World, ctx: &Ctx, actor: CountryId, p: PersonId) -> Value {
     let lang = w.settings.lang.as_str();
@@ -356,7 +352,7 @@ pub fn persona(w: &World, ctx: &Ctx, viewer: Viewer, p: PersonId) -> Value {
         if c != x.country { out["why_attitude_to_interlocutor"] = json!(thinks(talk_country)); }
         let hold: Vec<String> = w.ties.of(me).filter(|t| t.to == talk_country && matches!(t.kind, TieKind::Leverage | TieKind::Funds)).map(|t| text(&format!("tie.{}", tie_id(t.kind)))).collect();
         out["interlocutor_controls_by"] = json!(hold);
-        out["would_accept"] = json!(DEALS.map(|k| { let m = deal_margin(w, c, p, t, k, 0.0); (k, if m > 0.0 { "yes".to_string() } else if let Some(x) = price(w, c, p, k) { format!("for about {}", money(d, lang, round_money(x))) } else { "no".to_string() }) }).into_iter().collect::<std::collections::BTreeMap<_, _>>());
+        out["would_accept"] = json!(DEALS.map(|k| { let m = deal_margin(w, c, p, t, k, 0.0); (k, if m > 0.0 { "yes".to_string() } else if let Some(x) = price(w, c, p, k) { format!("for about {}", money(round_money(x))) } else { "no".to_string() }) }).into_iter().collect::<std::collections::BTreeMap<_, _>>());
     }
     out
 }

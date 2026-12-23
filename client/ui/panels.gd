@@ -1,9 +1,6 @@
 class_name Panels
 extends RefCounted
 
-static func currency(c: int) -> String:
-	return Game.defs.countries[c].currency.code if Game.defs.has("countries") else ""
-
 static func name_later(b: Button, id: String) -> void:
 	if id.begins_with("country:"):
 		b.text = Game.country_name(int(id.get_slice(":", 1)))
