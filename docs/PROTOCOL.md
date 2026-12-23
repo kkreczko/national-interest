@@ -134,3 +134,34 @@ Osoba to `person:<id>`, państwo w parametrze `country`: kod ISO, numer albo `co
 Akcje jawne: `people.arrest {person}`, `release {person}`, `reward {person, amount?}`, `punish {person, how: reprimand|dismiss}`, `talk {person, text}`, `confirm {talk, index, reject?}`, `close_talk {talk}`, `deal {person, demand: support|silence|information|resign, amount?}`, `focus {country, on}`.
 Operacje (każda przyjmuje `insiders[]` i `versions: true`, czyli inną wersję dla każdego wtajemniczonego): `plan`, `trap`, `surveil`, `bribe`, `threaten`, `blackmail`, `gather`, `fabricate`, `disclose`, `intimidate`, `kidnap`, `assassinate`, `recruit`, `turn_officer`, `sabotage`, `cyberattack`, `steal_crypto`, `disinformation`, `fund_party`, `support_coup`, `kill_story`, `interrogate`; do trwającej operacji: `inform {op, person, text?}`, `abort {op}`. Prognoza zwraca `required` (kto musi wiedzieć), `success` liczone z tego, co wiemy, oraz `warnings`. Bez wskazania `insiders` wiedzą tylko osoby niezbędne. Edytor: `edit_opinion {person, about, value}`, `edit_tie {from, to, kind, strength, hidden}`.
 Klucze napisów dla opcji: `demand.people.*`, `metric.*`, `sabotage.*`, `sector.*`, `method.*`, `secret.*`.
+
+## Pogoda i klęski (`climate.*`)
+Region w parametrze: kod (`POL-MZ`) albo `region:<numer>`. Państwo: kod ISO albo numer, domyślnie nasze. Kwoty są w jednostkach modelu państwa, którego dotyczą (`I18n.local(kwota, państwo)`). Pogoda, ostrzeżenia, zniszczenia i oficjalne straty są jawne. Prawdziwą liczbę ofiar przy zaniżonych danych, ocenę reakcji, wydatki, cele i zaufanie widzi tylko to państwo, obserwator i edytor. Skradzioną kwotę (`stolen`) widzi tylko obserwator, a złodzieja (`thief`) ten, kto zna jego sekret.
+
+| Metoda | Parametry | Wynik |
+|---|---|---|
+| `climate.map` | `layer?` | `layers{warstwa: [wartość dla każdego regionu]}`, `marks[{disaster, kind, region, country, force}]`, `warming` (°C od 1991–2020), `warming_preindustrial`, `emissions_gt` |
+| `climate.region` | `region` | `weather{temp, temp_norm, rain_mm, rain_norm_mm, soil, soil_norm, snow_mm, river, wind_kt, drought}`, `normal{temp[12], rain_mm[12], elevation_m}`, `effects{}`, `reasons[{id, value, text}]`, `past[{date, temp_anomaly, rain, drought, crops}]` (24 miesiące), `hazards[{kind, name, value, estimated}]`, `warnings[]`, `disasters[]`, `memory[]` (dawne klęski, rządzący i ocena), `works{levees, reservoirs}`, `repairs[]`, `evacuation` |
+| `climate.disasters` | `country?`, `id?` | `active[]`, `ended[]` (do 60 i 40, od najważniejszych), `count{active, ended}`, `year{disasters, dead, loss_usd}` |
+| `climate.preparedness` | `country?` | `kinds[{kind, name, about, level, risk, local, goal, monthly, regions[]}]`, `development`, `harvest` (zbiory wobec normy), `trust`, `yearly_cost`, `insurance_paid`, `food_reserves[{id, name, weeks}]`, `repairs[]`; dla obcych tylko zaokrąglony `level` i `risk` |
+| `climate.forecast` | `country?` | `quality`, `warnings[{region, name, kind, kind_name, date, chance, force, sure, decisions[]}]`, `regions[{region, name, drought, crops, months[{date, temp, temp_norm, temp_error, rain, rain_error, drought?}]}]` |
+
+Warstwy mapy (`climate.layer.*`): `temp` °C, `temp_anomaly` °C, `rain` mm na miesiąc, `rain_anomaly` (1 = norma), `soil` 0–1, `drought` 0–1, `crops` (1 = norma), `river` (1 = norma), `hazard` 0–1, `warning` 0–1, `damage` 0–1.
+
+Klęska: `id, kind, name, title, country, country_name, started, ended, active, force` 0–1, `magnitude?, industry?, warned, dead, displaced` (osoby), `loss, loss_crops, currency, importance, sites[{region, name, force, dead, displaced, damage, evacuated, sick?, host}]`, `appeal, aid[{from, name, amount, currency, ours, accepted, date}]` (`accepted: null` czeka na odpowiedź), `measures, revealed, strain?{spread, lethality, sick}`. Dla nas dodatkowo `announced, tone, response{need, stock, months, met, care, troops, food, spent, foreign, acted, grade, probed}, blame, praise` oraz `decisions[{action, name, params, preview, blocked}]`: gotowe akcje z podglądem albo powodem, dla którego są niedostępne.
+
+Akcje: `climate.evacuate {region, share}`, `army {disaster, troops}` (tysiące, 0 odwołuje), `reserves {disaster, weeks}`, `relief {disaster, budget}`, `rebuild {region, budget, months?}`, `appeal {disaster}`, `answer {disaster, country, accept}`, `aid {disaster, budget}` (klęska w innym państwie), `message {disaster, tone: truth|calm|silence}`, `quarantine {disaster, level}` (0 kończy), `investigate {disaster}`, `prepare {kind: levees|reservoirs|rescue|warning|insurance, level, region?}`. `budget` to część PKB. `disaster` to `id` klęski.
+
+Klucze napisów: `disaster.*`, `climate.layer.*`, `climate.effect.*`, `climate.prepare.*` (opisy), `choice.prepare.kind.*`, `choice.message.tone.*`, `budget.climate`, `effect.*` (podgląd).
+
+### Skutki pogody dla innych modułów
+`World.climate.effect(region)` zwraca `Effects`; 1,0 oznacza brak wpływu, brak danych też daje 1,0. Gospodarka jeszcze ich nie czyta.
+
+| Pole | Zakres | Znaczenie |
+|---|---|---|
+| `crops`, `pasture` | 0,1–1,2; 0,4–1,1 | plon upraw; pasza i hodowla |
+| `hydro`, `wind`, `solar` | 0,25–1,35; 0,5–1,5; 0,5–1,4 | możliwa produkcja z wody, wiatru i słońca |
+| `cooling` | 0,5–1 | możliwa moc elektrowni jądrowych i cieplnych przy niskiej lub ciepłej wodzie |
+| `heating`, `air_con` | 0,3–3 | zapotrzebowanie na ogrzewanie i chłodzenie wobec normy miesiąca, w skali średniej rocznej |
+| `river` | 0,2–1 | przepustowość żeglugi rzecznej |
+| `infra` | 0,3–1 | chwilowe utrudnienia w czasie klęski, osobno od trwałego `Region.damage` |

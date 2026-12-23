@@ -11,6 +11,7 @@
 | `crates/ni-politics` | ustroje, partie, parlament, ustawy, wybory, rząd, pucze |
 | `crates/ni-people` | postacie, sieć interesów, reakcje, wywiad, operacje tajne, prasa |
 | `crates/ni-nations` | AI państw, dyplomacja, sankcje, wojna v1 |
+| `crates/ni-climate` | pogoda, klęski, zarządzanie kryzysowe, przygotowanie na klęski |
 | `crates/ni-llm` | dostawcy modeli, kolejka, schematy odpowiedzi, szablony zapasowe |
 | `crates/ni-server` | serwer TCP, sesje, widoki, zapisy, tryb wsadowy bez okna |
 | `client/` | Godot 4.6, GDScript, tylko wyświetla i wysyła decyzje |
@@ -73,7 +74,7 @@ Migawka świata (postcard + zstd) i dziennik poleceń od startu. Edytor cofa do 
 - Moduły rozwijane równolegle zmieniają tylko swój crate, swój plik w `ni-core/src/model/` i swój plik tłumaczeń. Zmiana wspólnego kontraktu wymaga dopisania w tym pliku.
 
 ## 9. Kontrakty między modułami
-Moduł **zapisuje** tylko swoje pola, resztę czyta. Wyjątki są wypisane. Kolejność systemów: economy, society, politics, people, nations. `init` leci w tej samej kolejności, więc moduł może korzystać z tego, co wypełniły wcześniejsze.
+Moduł **zapisuje** tylko swoje pola, resztę czyta. Wyjątki są wypisane. Kolejność systemów: economy, society, politics, people, nations, climate. `init` leci w tej samej kolejności, więc moduł może korzystać z tego, co wypełniły wcześniejsze.
 
 | Moduł | Zapisuje |
 |---|---|
@@ -82,6 +83,7 @@ Moduł **zapisuje** tylko swoje pola, resztę czyta. Wyjątki są wypisane. Kole
 | politics | `politics`, `policies` i `measures` (przez `laws::enact`), `Group.party_support` |
 | people | `people`, `ties`, `services`, `ops`, `media`, `talks`, `impacts` (opróżnia), `firms.ceo` i właściciele-osoby; skutki operacji: `network.damage`, `crypto.holdings` |
 | nations | `diplomacy`, `wars`, `military`, `ai`, `Region.{damage,occupied_by}`, decyzje AI (`Brain`) |
+| climate | `climate`; przy klęskach także `Region.{damage,unrest}`, zgony w `pop.ages`, `network.damage`, rezerwy i zapasy żywności, `military.readiness`, `services.pressure.scandal`, stosunki po pomocy, sekrety i majątek osób kradnących pomoc, `econ.x.month_budget` (pozycja `climate`) |
 
 **Politycy i dane startowe.** `data/politics/<ISO3>.json` zawiera ustrój, partie, liderów i ręcznie wpisane wartości polityk; polityki i ustrój wczytuje już `genesis`, więc economy i society widzą je w `init`. `politics` w swoim `init` wypełnia partie z `leader_name`, `presidency.name`, `ruler.name` i `portfolio` (teka → partia). `people` w swoim `init` tworzy te postacie i może wpisać ich numery do `Party.leader`, `government.leader`, `presidency.person`, `ruler.person` i `offices`; czego nie wpisze, dobierze `politics` w pierwszym miesiącu z istniejących postaci. Potem o urzędach decyduje `politics`, które przy powołaniu ustawia też `Person.office` (jedyny wyjątek od „people zapisuje people”). `politics.grievances` to żal grup po zmianach prawa, do odczytu przez society.
 
@@ -103,6 +105,7 @@ Moduł **zapisuje** tylko swoje pola, resztę czyta. Wyjątki są wypisane. Kole
 - `politics.*`: ustawa (bill), rozporządzenie (decree), negocjacje głosów, wybory przedterminowe, powołanie i odwołanie, koalicje, orędzie, stan wyjątkowy, delegowanie ministrom.
 - `people.*`: rozmowa i jej skutki (oferta, groźba, przekupstwo), oraz tajne: inwigilacja, szantaż, kompromat (zdobyty lub fałszywy, publicznie lub rodzinie), zastraszanie, porwanie, zabójstwo, aresztowanie, werbunek agenta, wtajemniczanie, pułapka na źródło przecieku, wstrzymanie artykułu, sabotaż, cyberatak, kradzież krypto, dezinformacja, finansowanie obcej partii, wsparcie puczu.
 - `nations.*`: traktaty, kontrakty handlowe, sankcje, pomoc, żądania i groźby (także atomowe), wypowiedzenie wojny, pokój, mobilizacja, ćwiczenia, uderzenie jądrowe.
+- `climate.*`: ewakuacja, wojsko do pomocy, rezerwy żywności, pieniądze dla poszkodowanych, odbudowa, pomoc zagraniczna, komunikat, kwarantanna, komisja śledcza, przygotowanie na klęski.
 
 **Zapytania** (`System::query`): każdy moduł udostępnia dane swoich paneli jako `<moduł>.<metoda>`; opis w `docs/PROTOCOL.md`. Zawsze respektuje `Viewer`.
 

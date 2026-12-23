@@ -14,6 +14,14 @@ Surowe pliki leżą w `data/raw/` (poza repozytorium). Wskaźniki Banku Światow
 | Natural Earth 10m i 50m | https://www.naturalearthdata.com | domena publiczna | granice, jednostki administracyjne, miasta, drogi, koleje, porty, rzeki, jeziora, lodowce, tereny zabudowane |
 | NASA, Blue Marble Next Generation (lipiec) | https://visibleearth.nasa.gov/collection/1484/blue-marble | domena publiczna | barwy lądu na mapie |
 | NOAA NCEI, ETOPO 2022 (60 sekund) | https://www.ncei.noaa.gov/products/etopo-global-relief-model | domena publiczna, doi:10.25921/fd45-gt74 | rzeźba terenu |
+| NASA POWER (MERRA-2, CERES SRB), miesięczne pola w zasobniku S3 `nasa-power` | https://power.larc.nasa.gov, https://registry.opendata.aws/nasa-power | CC BY 4.0 (plik licencji w zasobniku) | temperatura, opad, wiatr i nasłonecznienie: norma 1991–2020, zmienność i wzorce 1981–2025 |
+| USGS, katalog trzęsień ziemi (FDSN) | https://earthquake.usgs.gov/fdsnws/event/1 | domena publiczna | wstrząsy M ≥ 5,5 z lat 1965–2024: częstość i największa siła w regionie |
+| NOAA NCEI/WDS, Significant Earthquake Database | https://www.ngdc.noaa.gov/hazel, doi:10.7289/V5TD9V7K | domena publiczna | trzęsienia z co najmniej 10 ofiarami od 1965: tylko do sprawdzenia częstości w testach |
+| NOAA NHC, HURDAT2 (Atlantyk, wschodni Pacyfik) | https://www.nhc.noaa.gov/data | domena publiczna | tory i siła huraganów |
+| Japan Meteorological Agency, RSMC Tokyo best track | https://www.jma.go.jp/jma/jma-eng/jma-center/rsmc-hp-pub-eg/besttrack.html | Public Data License 1.0, dane przetworzone przez autora gry | tory i siła tajfunów |
+| CRED/UNDRR, The human cost of disasters 2000–2019 | https://www.undrr.org/publication/human-cost-disasters-overview-last-20-years-2000-2019 | tylko fakty | liczby do porównania w testach: 7348 klęsk, 1,23 mln ofiar, 3254 powodzie, 2034 burze |
+
+Klimat: `tools/bin/venv/bin/python -I tools/fetch_climate.py` pobiera ok. 323 MB do `data/raw/climate/`, `tools/bin/venv/bin/python -I tools/build_climate.py` tworzy `data/climate/*.json` (ok. 16 s). Oprócz bibliotek innych skryptów potrzebny jest `numcodecs`. Bazy IBTrACS nie używamy, bo serwer NCEI nie zezwala automatom na katalog `/data`; JTWC odrzuciło pobieranie.
 
 ## Grafika i czcionki
 
@@ -39,6 +47,7 @@ Pole `estimated` każdego państwa wymienia wskaźniki, które nie pochodzą wpr
 - **Specjalizacje branż, udziały w kopalinach, podział kopalin na regiony, szara strefa, narkotyki, broń, przestępczość i cyberofensywa**: szacunki autora na podstawie ogólnej znajomości raportów USGS, World Nuclear Association, UNODC, Global Organized Crime Index i Europolu, a nie import ich danych.
 - **Elektrownie**: moc państwa wynika z produkcji i typowego wykorzystania, regiony z bazy WRI; nowe wiatraki i panele rozłożone według powierzchni i ludności.
 - **Sieć**: przebieg granic i przejść z Natural Earth. Przepustowości dróg i kolei to model skalowany do krajowych przewozów, portów i rurociągów to rząd wielkości wpisany ręcznie.
+- **Klimat i zagrożenia**: cyklony na Oceanie Indyjskim i koło Australii (`storm_est`), znaczenie rzek (`river`), udział nizin (`low`) i tło sejsmiczne regionów bez zapisanych wstrząsów są ze wzorów, a nie z katalogów. Skala strat w klęskach jest dobrana tak, by częstość i liczba ofiar w świecie gry były bliskie danym historycznym.
 
 ## Format mapy i pola dodatkowe
 
