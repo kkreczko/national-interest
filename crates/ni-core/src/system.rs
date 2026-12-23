@@ -17,6 +17,7 @@ impl Command {
     pub fn flag(&self, k: &str) -> bool { self.params.get(k).and_then(Value::as_bool).unwrap_or(false) }
     pub fn entity(&self, k: &str) -> Result<EntityRef, String> { self.str(k)?.parse() }
     pub fn country(&self, d: &GameData, k: &str) -> Result<CountryId, String> {
+        if let Some(i) = self.get(k)?.as_f64().filter(|i| *i >= 0.0 && (*i as usize) < d.countries.len()) { return Ok(CountryId(i as u16)); }
         let s = self.str(k)?;
         if let Some(c) = d.find_country(s) { return Ok(c); }
         match s.parse() { Ok(EntityRef::Country(c)) if c.i() < d.countries.len() => Ok(c), _ => Err(format!("nieznane państwo {s}")) }

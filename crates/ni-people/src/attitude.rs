@@ -58,8 +58,8 @@ pub fn terms<'a>(w: &'a World, p: &'a Person, about: E, g: &Gov, mut f: impl FnM
         put(Src::Fear, p.fear * 0.25);
         for t in w.ties.of(E::Person(p.id)) {
             let v = match (t.kind, t.to) {
-                (TieKind::Leverage, x) if x == own => 0.7 * t.strength,
-                (TieKind::Funds, x) if x == own => 0.5 * t.strength,
+                (TieKind::Leverage, x) if x == own => 1.25 * t.strength,
+                (TieKind::Funds, x) if x == own => 0.6 * t.strength,
                 (k, E::Person(q)) if Some(q) == g.leader => match k { TieKind::Rival => -0.35 * t.strength.abs(), TieKind::Friend | TieKind::Family | TieKind::Patron => 0.3 * t.strength, _ => 0.0 },
                 (k, E::Person(q)) => {
                     let pull = match k { TieKind::Funds | TieKind::Patron => 0.3, TieKind::WorksFor | TieKind::Owes | TieKind::Leverage => 0.25, TieKind::Family => 0.12, TieKind::Friend => 0.07, _ => 0.0 };

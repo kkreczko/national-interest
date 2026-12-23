@@ -32,6 +32,37 @@ Metody modułów mają postać `<moduł>.<metoda>`; każdy moduł dopisuje swoj�
 Powiadomienia: `game`, `players`, `turn {done,total}`, `turn_end {stopped_by}`, `press {key}`, `chat`, `ai_log`, `compare`, `error`.
 Data w parametrach i zdarzeniach to liczba miesięcy od roku 0 (`rok*12 + miesiąc-1`). `game.status` podaje rok i miesiąc osobno.
 
+## Gospodarka (`economy.*`)
+Parametr `country` (kod ISO, numer albo `country:<id>`, domyślnie państwo gracza) i `lang`. Towary i branże wskazuje się identyfikatorem z danych (`steel`, `car_ind`), firmy przez `firm:<id>`, regiony przez identyfikator albo `region:<id>`. Prawie każdy element listy ma `id` i `name` (gotowy napis).
+
+**Pieniądze.** Kwoty bez dopisku są w milionach „jednostek modelu”: 1 jednostka = 1 dolar w styczniu 2027. Obiekt `money: {code, per_unit, fx}` pozwala je pokazać: kwota × `per_unit` = waluta kraju `code`, kwota / `fx` = dolary. Pola z końcówką `_usd` są już w milionach dolarów. Udziały, stopy i zmiany to ułamki (0,031 = 3,1%). Liczba pracowników w tysiącach. Płaca `wage` to miesięczna kwota na osobę w jednostkach, nie w milionach.
+
+| Metoda | Parametry | Wynik |
+|---|---|---|
+| `economy.overview` | | `gdp, gdp_usd, gdp_real, per_person_usd, growth, inflation, expected_inflation, unemployment, natural_unemployment, labor_force, wage, wages[{id, name, value}]` (1 = poziom startowy, realnie), `gini, consumer_confidence, business_confidence, productivity_growth, sectors[{id, name, value, share}], uses[{id, name, value}], exports, imports, revenue, spending, balance, debt, debt_gdp, policy_rate, loan_rate, bond_yield, fx, reserves_usd, stock_index, shadow_share, energy_security, history{gdp_real[], cpi[]}` (24 miesiące), `shortages[{id, name, missing}]` |
+| `economy.budget` | | `revenue[]` i `spending[]`: `{id, name, month, year, share}` (`share` to część PKB), `revenue_total, spending_total, balance, balance_gdp, debt, debt_gdp, yield, average_yield, interest_year, funding` (jaką część potrzeb rynek chce sfinansować), `collection` (ściągalność), `default_months`, `cash` (tylko własne państwo) |
+| `economy.market` | `category?, search?, sort: demand/price/shortage/imports/exports` | `categories[{id, name}], goods[{id, name, category, price, price_change, price_real, output, demand, imports, exports, import_share, shortage, stock_weeks, world_price, capped, black_market, reserve_weeks}]`; `price` 1 = cena startowa hurtowa, `output`…`exports` to wartości roczne, `shortage` 0,1 = brakuje 10% zapotrzebowania |
+| `economy.good` | `good` | to samo dla jednego towaru oraz `makers[], users[], use[{id, name, value}]` (branże, domy, państwo, inwestycje), `suppliers[]` i `buyers[]` `{id, name, usd, share, relation}`, `regions[{id, name, price, stock_weeks}], firms[], measures[]` |
+| `economy.industries` | `sector?` | `sectors[], industries[{id, ref, name, sector, output, output_change, margin, profit, workers, load, cost_change, knowhow, supplied, firms}]`; `load` = wykorzystanie mocy, `supplied` = pokrycie potrzeb surowcowych |
+| `economy.industry` | `industry` | jw. oraz `year` (rachunek roczny), `inputs[{id, name, share, price_change, shortage}], outputs[], regions[{id, name, output, workers}], firm_list[], concentration` (udział trzech największych) |
+| `economy.firms` | `industry?, region?, ownership: private/listed/state/foreign?, search?, bankrupt?, sort: revenue/profit/loss/workers/debt/value, offset, limit` | `total, firms[{id, name, industry, industry_name, ownership, ownership_name, region, revenue, profit, workers, value, debt, bankrupt, ceo{id, name}}]` |
+| `economy.firm` | `firm` (`firm:<id>`, także zagraniczna) | wiersz firmy oraz `country, money, hq, year{revenue, subsidy, inputs, energy, wages, tax, audit, interest, carbon, other, profit}` (koszty ujemne), `history[]` (zysk miesięczny, do 36), `share_price, cash, market_share, plants[{region, name, output, load, workers, profit}], owners[{id\|null, name, share}], owns[], people[{id, name, kind, strength}]` (jawne powiązania), `contracts[]` (budowy), `news[{date, title}]`; `hidden` (ukryte dochody) tylko w trybie obserwatora |
+| `economy.trade` | | `exports_usd, imports_usd, exports_gdp, imports_gdp, partners[{id, name, imports_usd, exports_usd, relation, free_trade, measures}], goods[{id, name, imports_usd, exports_usd, import_share}], dependencies[{id, name, supplier, share, relation}]` (od kogo zależymy, najgroźniejsze najpierw), `contracts[], measures[]` |
+| `economy.trade` | `partner` | `partner, relation, imports_usd, exports_usd, imports[{id, name, usd}], exports[], contracts[], measures[{ours, op, since}]` |
+| `economy.finance` | | `central_bank{policy_rate, real_rate, neutral_rate, target, independence, expected_inflation, reserves_usd, reserve_months, printed, zone[]}` (`zone`: inne państwa tej samej waluty), `currency{code, name, per_usd, change, capital_inflow_usd, foreign_assets_usd}` (`change` > 0: waluta słabsza niż na starcie), `bonds{debt, debt_gdp, yield, average_yield, spread, funding, default_months, holders[]}`, `banks{equity, required, health, loans, bad_loans, bad_share, deposits, loan_rate, credit, panic, firm_debt, small_debt, household_debt}` (`health` 1 = wymagany kapitał), `stocks{index, value, top[]}` |
+| `economy.shadow` | | `share, undeclared_work, lost_taxes, organized, transit, interdiction, black_market[], gangs[{id, name, home, influence, power, heat, goods[]}]`; własne państwo dodatkowo `markets[{id, name, street_value, exports, imports, markup, sources[]}], laundered, bribes` i `revenue` gangów. `estimate: true` oznacza zaokrąglone szacunki policji |
+| `economy.crypto` | | `coins[{code, name, price, month_change, year_change, supply, market_usd, trust, privacy, mined, mining_usd, history[], ours{amount, usd}, holders[]}], policy, miners[{id, name, twh, share}], state_mining{budget_gdp, coin}` |
+| `economy.projects` | | `active[]` i `finished[]`: `{index, kind, name, industry, owner, region, to, size, unit, cost, spent, progress, started, months_left, contractor, done, cancelled}` |
+| `economy.project_kinds` | `region?` | katalog budów z kosztem w tym regionie: `kinds[{id, name, about, min, max, size, unit, to: required/optional/none, industry, cost, months, error?, options[]}], contractors[]`; dokładny koszt daje `action.preview` |
+| `economy.energy` | | `security, electricity{demand_twh, output_twh, imports_twh, exports_twh, price_change, shortage, crypto_twh, sources[{id, name, twh, share, load, cost_change}], partners[]}, gas{demand_twh, import_share, price_change, shortage, lng_need_twh, lng_capacity_twh, suppliers[{…, open, lng}]}, oil{…}, reserves[{id, name, weeks, planned}]` |
+| `economy.regions` | | `regions[{id, name, gdp, share, per_person_usd, unemployment, employed, transport, power, digital, housing, damage, occupied_by, industries[]}]`; infrastruktura: 1 = norma bogatego kraju |
+| `economy.network` | `mode?, world?` | `regions` (liczba węzłów lądowych, dalej są akweny), `edges[{i, a, b, mode: road/rail/sea/pipeline_oil/pipeline_gas/power, capacity, load, damage, closed, new}]`; `load` 1 = pełna przepustowość |
+
+Akcje: `economy.project {kind, region, to?, industry?, size?, contractor?}`, `cancel_project {project}` (`index` z listy), `reserve {good, weeks}` (ujemne uwalnia), `inspect_firm {firm}`, `rescue_firm {firm, amount, shares?}`, `rescue_bank {amount}` (część PKB), `print_money {amount}` (część PKB), `crypto_mine {coin, amount}` (część PKB rocznie, 0 kończy), `crypto_trade {coin, side: buy|sell, amount}`. Podatki, cła, dotacje, nacjonalizacja i reszta idą przez ustawy (`politics.bill`, `politics.decree`).
+
+Rodzaje budów: `road, rail` (mln t rocznie), `port`, `lng` (TWh rocznie), `pipeline_oil`, `pipeline_gas`, `power_line` (MW), `power_plant` (MW, `industry`: `power_coal|power_gas|power_nuclear|power_renewable`), `factory` (wartość rocznej produkcji), `housing` (tys. mieszkań), `digital` (przyrost pokrycia), `hospital` (łóżka), `university` (tys. miejsc).
+Klucze napisów dla opcji: `project.*`, `unit.*`, `ownership.*`, `side.*`.
+
 ## Państwa (`nations.*`)
 Parametr `country` to kod ISO albo numer; bez niego państwo gracza.
 
@@ -74,3 +105,27 @@ Parametry `country` (kod ISO, numer albo `country:<id>`, domyślnie państwo gra
 Akcje: `politics.bill {title, text?, ops, urgent?}`, `decree {title, text?, ops}`, `negotiate {bill, party, offer: law|office|region|bill, ops?, office?, region?, money?, other?}`, `position {bill, stance: support|neutral|oppose}`, `withdraw {bill}`, `repeal {law}`, `early_election`, `confidence_vote`, `appoint {office, person}`, `dismiss {office}`, `coalition {party, join}`, `address {topic: reform|unity|threat|apology}`, `emergency {months}` (0 kończy), `delegate {domain, on}`, `favor {pillar, budget}` (część PKB), `purge {pillar}`, `rig {scale}` (tajna). `ops` to lista `LawOp`, obiekty z `law.translate` albo zwykły tekst.
 
 Klucze napisów dla opcji: `offer.*`, `stance.*`, `office.*`, `pillar.*`, `address.*`, `domain.*`, `regime.*`.
+
+## Ludzie, wywiad i prasa (`people.*`)
+Osoba to `person:<id>`, państwo w parametrze `country`: kod ISO, numer albo `country:<id>`. Opcjonalne `lang`. Gracz dostaje tylko to, co wie jego państwo; tryb obserwatora i edytora widzi wszystko. Skrót osoby (`brief`): `{id, name, female, face, age, country, role, roles[], position, office, party, party_name, employer, employer_name, region, status, influence, opinion, known}`. `opinion` liczy się tylko ze znanych powodów, `known` 0–1 mówi, jak pełna jest teczka.
+
+| Metoda | Parametry | Wynik |
+|---|---|---|
+| `people.list` | `country, role, party (numer), status, office: true, near (podmiot), search, min_influence, sort: influence/opinion/hostile/age, offset, limit` | `{total, people[brief]}` |
+| `people.person` | `person` | `brief` oraz `traits` i `traits_certainty`, `views`, `goal`, `reasons[]`, `reasons_us[]` (cudzoziemiec wobec nas), `family[{index, name, relation, adult, alive, person}]`, `secrets[{index, text, severity, public, fake}]`, `memories[]`, `ties[]`, `news[]`, `findings[]`, `watched_until`, `evidence`, `suggestions[]`; nieznane pola mają `null` |
+| `people.reasons` | `person, about?` | `[{text, value, known, date, cause, cause_text}]`; wszystko, czego nie wiemy, jest zebrane w jednym wpisie z `known: false` |
+| `people.network` | `entity, depth 1–3, limit` | `{root, nodes[{id, name, step, influence?, opinion?, position?}], edges[{from, to, kind, text, strength, secret}]}` |
+| `people.operations` | `limit` | nasze operacje: `op, kind, text, title, words, target, status, progress, budget, note, insiders[brief + version, told, since, risky, suspicion], published, source {kind, text, people[]}` |
+| `people.insider` | `person` | ocena przed wtajemniczeniem: `loyalty, integrity, greed, risky, reasons[]` |
+| `people.findings` | | ustalenia wywiadu `{date, about, name, text, confidence}`; mogą być błędne albo podłożone |
+| `people.services` | | zdolności, punkty, `intel[]`, `focus[]`, `watched[]`, `agents[]`, `held[]` (przekupieni i szantażowani), `agencies[]`, `prisoners[]`, `secrets[]`, `pressure` |
+| `people.media` | `country` | redakcje: `owner, views, reach, quality, independence, slant, journalists[], inquiries[{story, journalist, about, op, killed, near}]` (tylko śledztwa, o których wiemy) |
+| `people.newspaper` | `date?, country?` | `{date, year, month, name, articles[{outlet, media, slant, section, title, body, author, journalist, importance, event}]}`; działy `front, politics, economy, world, crime, opinion`; domyślnie zeszły miesiąc |
+| `people.conversation`, `people.conversations` | `person` | `{person, talk, lines[], pending[{action, params, name, summary, preview}], suggestions[{id, text}]}`; lista ostatnich rozmów |
+| `people.estimate` | `country, metric?` | szacunki o państwie: `{metryka: {name, value, low, high, confidence}}` |
+
+`source.kind`: `none`, `certain` (tę wersję znała jedna osoba), `suspects`, `interception` (obcy wywiad, wtajemniczeni są niewinni), `victim`, `service`.
+
+Akcje jawne: `people.arrest {person}`, `release {person}`, `reward {person, amount?}`, `punish {person, how: reprimand|dismiss}`, `talk {person, text}`, `confirm {talk, index, reject?}`, `close_talk {talk}`, `deal {person, demand: support|silence|information|resign, amount?}`, `focus {country, on}`.
+Operacje (każda przyjmuje `insiders[]` i `versions: true`, czyli inną wersję dla każdego wtajemniczonego): `plan`, `trap`, `surveil`, `bribe`, `threaten`, `blackmail`, `gather`, `fabricate`, `disclose`, `intimidate`, `kidnap`, `assassinate`, `recruit`, `turn_officer`, `sabotage`, `cyberattack`, `steal_crypto`, `disinformation`, `fund_party`, `support_coup`, `kill_story`, `interrogate`; do trwającej operacji: `inform {op, person, text?}`, `abort {op}`. Prognoza zwraca `required` (kto musi wiedzieć), `success` liczone z tego, co wiemy, oraz `warnings`. Bez wskazania `insiders` wiedzą tylko osoby niezbędne. Edytor: `edit_opinion {person, about, value}`, `edit_tie {from, to, kind, strength, hidden}`.
+Klucze napisów dla opcji: `demand.people.*`, `metric.*`, `sabotage.*`, `sector.*`, `method.*`, `secret.*`.

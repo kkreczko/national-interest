@@ -51,6 +51,7 @@ const SECRETS: &[(&str, f64, f64, &[Role])] = {
 pub fn secret_keys() -> impl Iterator<Item = &'static str> { SECRETS.iter().map(|s| s.0) }
 pub const GOALS: [&str; 10] = ["power", "wealth", "ideology", "justice", "truth", "security", "prestige", "family", "independence", "reform"];
 
+pub fn role_key(p: &Person) -> String { format!("role.{}{}", if p.female { "female." } else { "" }, role_id(p.roles[0])) }
 pub fn role_id(r: Role) -> &'static str {
     use Role::*;
     match r { Politician => "politician", Mp => "mp", Minister => "minister", Officer => "officer", Spy => "spy", Ceo => "ceo", Owner => "owner", Journalist => "journalist", Editor => "editor", UnionLeader => "union_leader", Cleric => "cleric", Judge => "judge", Activist => "activist", Scientist => "scientist", Criminal => "criminal", Diplomat => "diplomat", Banker => "banker", Royal => "royal" }
