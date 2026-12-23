@@ -84,5 +84,6 @@
  "event.calm_police.title": "Policja rozprasza zgromadzenia: {region}",
  "event.calm_police.body": "Funkcjonariusze użyli gazu i armatek wodnych. Zatrzymano kilkaset osób.",
  "event.calm_force.title": "Krew na ulicach: {region}",
- "event.calm_force.body": "Oddziały otworzyły ogień do demonstrantów. Zginęło co najmniej {dead} osób."
+ "event.calm_force.body": "Oddziały otworzyły ogień do demonstrantów. Zginęło co najmniej {dead} osób.",
+ "why.critical_press": "krytyka w wolnych mediach"
 }

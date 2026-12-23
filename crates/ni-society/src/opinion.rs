@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 const LEAN: [Views; 10] = [[-0.2, 0.1, 0.05, 0.15], [-0.05, 0.35, 0.1, 0.2], [-0.15, -0.05, 0.0, 0.05], [0.1, -0.05, -0.05, -0.1], [0.05, -0.25, -0.2, -0.25], [-0.25, -0.05, 0.05, -0.05], [0.45, 0.05, -0.1, -0.05], [-0.2, -0.4, -0.3, -0.25], [-0.15, 0.3, 0.2, 0.1], [-0.35, 0.05, 0.1, 0.15]];
 pub const BASE: f64 = 0.46;
 const PACE: f64 = 0.12;
-const DRIVERS: [&str; 11] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.fatigue", "why.decisions"];
+const DRIVERS: [&str; 12] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.critical_press", "why.fatigue", "why.decisions"];
 
 pub fn init(c: &mut Country, base: Views, policy: Views) {
     let mean = c.regions.iter().map(|r| r.pop.total()).sum::<f64>() / c.regions.iter().map(|r| r.area).sum::<f64>().max(1.0);
@@ -30,7 +30,8 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
     let get = |k| p.get(c, k);
     let policy = stance(ctx.data, &c.policies);
     let m = &c.econ.m;
-    let usual = c.history.get("unemployment").map_or(m.unemployment, |h| { let t = &h[h.len().saturating_sub(36)..]; t.iter().map(|x| *x as f64).sum::<f64>() / t.len().max(1) as f64 });
+    let habit = |k: &str, now: f64| c.history.get(k).map_or(now, |h| { let t = &h[h.len().saturating_sub(36)..]; t.iter().map(|x| *x as f64).sum::<f64>() / t.len().max(1) as f64 });
+    let (usual, usual_prices) = (habit("unemployment", m.unemployment), habit("inflation", m.inflation));
     let (inflation, unemployment) = (m.inflation, m.unemployment);
     let (health, education, crime) = (c.society.health, c.society.education, c.society.crime);
     let (press, state_media, propaganda, police, spying) = (get("press_freedom"), get("state_media"), get("propaganda"), get("police_powers"), get("surveillance"));
@@ -42,6 +43,8 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
     let mut blame: BTreeMap<CauseId, f64> = BTreeMap::new();
     for (g, x, cause) in hits { if *g < 10 { shocks[*g] += x * 0.35; *blame.entry(*cause).or_default() += x; } }
 
+    let fresh = c.society.drivers.is_empty();
+    let pace = if fresh { 1.0 } else { PACE };
     let mut now = [0.0; DRIVERS.len()];
     let mut size = 0.0;
     let before = average(c, |g| g.approval);
@@ -57,7 +60,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
             let (sick, school) = match k { 8 => (2.0, 0.3), 7 => (0.6, 2.2), _ => (1.0, 1.0) };
             let parts = [
                 if change < 0.0 { 1.5 * change } else { 0.8 * change },
-                -1.1 * (inflation - 0.03).clamp(-0.02, 0.35),
+                -0.4 * (inflation - 0.03).clamp(-0.02, 0.5) - 0.9 * (inflation - usual_prices).clamp(-0.05, 0.35),
                 (-1.4 * (unemployment - usual) - 0.35 * (unemployment - 0.06)).clamp(-0.25, 0.1) * if k == 9 { 1.5 } else { 1.0 },
                 0.55 * (0.26 - distance),
                 0.16 * (health - 0.68) * sick,
@@ -65,15 +68,16 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
                 -0.3 * (crime - 0.28),
                 -0.35 * damage + if war { 0.04 } else { 0.0 },
                 (0.12 * propaganda + 0.07 * state_media) * (1.0 - 0.6 * press) * (1.2 - 0.5 * education),
+                -0.17 * press * (1.0 - 0.5 * state_media),
                 -(0.0011 * months).min(0.08),
                 g.shock,
             ];
             let target = (BASE + parts.iter().sum::<f64>()).clamp(0.02, 0.97);
             for (n, x) in now.iter_mut().zip(parts) { *n += x * g.size; }
             size += g.size;
-            g.approval += (target - g.approval) * PACE;
-            let mood = (0.52 + 0.9 * change - 0.6 * (inflation - 0.03).clamp(0.0, 0.4) - 0.4 * (unemployment - 0.06) + 0.25 * (health - 0.68) - 0.3 * (crime - 0.28) - 0.5 * damage + 0.3 * g.shock).clamp(0.02, 0.98);
-            g.mood += (mood - g.mood) * PACE;
+            g.approval += (target - g.approval) * pace;
+            let mood = (0.52 + 0.9 * change - 0.25 * (inflation - 0.03).clamp(0.0, 0.5) - 0.5 * (inflation - usual_prices).clamp(-0.05, 0.35) - 0.4 * (unemployment - 0.06) + 0.25 * (health - 0.68) - 0.3 * (crime - 0.28) - 0.5 * damage + 0.3 * g.shock).clamp(0.02, 0.98);
+            g.mood += (mood - g.mood) * pace;
             let fear = (0.45 * spying + 0.35 * police - 0.25).clamp(0.0, 0.7) * (1.0 - 0.4 * press);
             g.fear += (fear - g.fear) * 0.06;
             let restless = [1.0, 0.8, 0.95, 0.75, 0.9, 0.7, 0.75, 1.6, 0.55, 1.35][k];
@@ -88,7 +92,6 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
             }
         }
     }
-    let fresh = c.society.drivers.is_empty();
     for (k, x) in DRIVERS.iter().zip(now) {
         let x = x / f64::max(size, 1e-9);
         let old = *c.society.drivers.get(*k).unwrap_or(&x);
@@ -107,6 +110,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
     let spread = polarization(c);
     let (crime, judges) = (c.society.crime, p.get(c, "judicial_independence"));
     c.society.mood = s.0;
+    if fresh { c.politics.approval = s.1; }
     c.society.trust += ((0.15 + 0.35 * s.1 + 0.2 * s.0 + 0.15 * judges + 0.15 * (1.0 - corruption) - 0.15 * crime) - c.society.trust) / 18.0;
     c.society.cohesion += ((0.75 - 0.9 * spread - 0.4 * s.2 - 0.3 * (c.econ.m.gini - 0.3)).clamp(0.0, 1.0) - c.society.cohesion) / 24.0;
     issues(c, p, war);

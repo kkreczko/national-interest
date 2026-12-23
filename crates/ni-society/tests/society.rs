@@ -1,0 +1,108 @@
+use ni_core::prelude::*;
+use ni_society::*;
+use std::sync::{Arc, OnceLock};
+
+fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
+fn engine(seed: u64) -> Engine {
+    let mut e = Engine::new(data(), vec![Box::new(SocietySystem)], Box::new(Idle), seed, "pl");
+    for c in &mut e.world.countries { c.politics.capital = 100.0; c.politics.stability = 0.6; for g in c.regions.iter_mut().flat_map(|r| &mut r.groups) { g.income = 1.0; } }
+    e
+}
+fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
+fn months(e: &mut Engine, n: u32) { for _ in 0..n { e.step_month(&[]); } }
+fn set(e: &mut Engine, c: &str, p: &str, v: f64) { let i = data().policy(p).i(); e.world.country_mut(id(c)).policies[i] = v; }
+fn mean(c: &Country, f: impl Fn(&Group) -> f64) -> f64 { let (mut s, mut n) = (0.0, 0.0); for g in c.regions.iter().flat_map(|r| &r.groups) { s += f(g) * g.size; n += g.size; } s / n }
+
+#[test]
+fn population_follows_statistics() {
+    let mut e = engine(1);
+    let total = |e: &Engine| e.world.countries.iter().map(|c| c.population()).sum::<f64>();
+    let (world, d) = (total(&e), data());
+    let start: Vec<f64> = e.world.countries.iter().map(|c| c.population()).collect();
+    months(&mut e, 60);
+    for k in ["POL", "DEU", "USA", "JPN", "NGA", "IND"] {
+        let x = &d.countries[id(k).i()];
+        let expected = (x.ind("birth_rate") - x.ind("death_rate")) * 5.0 + x.ind("net_migration") / x.ind("population") * 5.0;
+        let real = e.world.country(id(k)).population() / start[id(k).i()] - 1.0;
+        println!("{k}: 5 lat {:+.2}%, z danych {:+.2}%", real * 100.0, expected * 100.0);
+        assert!((real - expected).abs() < 0.02, "{k}");
+    }
+    let growth = (total(&e) / world).powf(0.2) - 1.0;
+    assert!((0.005..0.012).contains(&growth), "świat {growth}");
+}
+
+#[test]
+fn quiet_year_keeps_opinion_stable() {
+    let mut e = engine(2);
+    let before: Vec<f64> = e.world.countries.iter().map(|c| mean(c, |g| g.approval)).collect();
+    months(&mut e, 12);
+    let mut worst = (0.0, "");
+    for c in e.world.countries.iter().filter(|c| c.full()) {
+        let now = mean(c, |g| g.approval);
+        if (now - before[c.id.i()]).abs() > worst.0 { worst = ((now - before[c.id.i()]).abs(), &c.iso3); }
+        if !(0.2..0.75).contains(&now) { println!("{} {now:.2} {:?}", c.iso3, c.society.drivers); }
+        assert!((0.08..0.85).contains(&now), "{} {now}", c.iso3);
+    }
+    println!("największa zmiana {worst:?}");
+    let show: Vec<String> = ["POL", "DEU", "RUS", "USA", "FRA", "CHN", "SAU", "UKR"].iter().map(|k| { let c = e.world.country(id(k)); format!("{k} {:.2}/{:.2}/{:.2}", mean(c, |g| g.approval), mean(c, |g| g.radicalism), c.regions.iter().map(|r| r.unrest).fold(0.0, f64::max)) }).collect();
+    println!("poparcie/radykalizm/niepokój: {show:?}");
+    let riots = e.world.events.iter().filter(|x| x.key == "riots" || x.key == "uprising").count();
+    assert!(riots < 8, "{riots}");
+}
+
+#[test]
+fn raising_retirement_age_angers_workers_not_students() {
+    let e = engine(3);
+    let x = e.ctx().exposure(&e.world, id("POL"), &[LawOp::SetPolicy { policy: "retirement_age".into(), value: 70.0 }]);
+    let hit = |g: GroupKind| x.iter().filter(|x| x.target == EntityRef::Group(id("POL"), g.i() as u8) && x.key == "why.own_interest").map(|x| x.magnitude).sum::<f64>();
+    assert!(hit(GroupKind::Workers) < -0.1 && hit(GroupKind::Students) == 0.0);
+}
+
+#[test]
+fn falling_incomes_bring_protests_and_calming_helps() {
+    let mut e = engine(4);
+    for g in e.world.country_mut(id("FRA")).regions.iter_mut().flat_map(|r| &mut r.groups) { g.income_ref = 1.0; }
+    let mut calm = None;
+    for m in 0..36 {
+        let k = (1.0 - 0.02 * m as f64).max(0.6);
+        for g in e.world.country_mut(id("FRA")).regions.iter_mut().flat_map(|r| &mut r.groups) { g.income = k; }
+        e.world.country_mut(id("FRA")).econ.m.inflation = 0.18;
+        e.world.country_mut(id("FRA")).econ.m.unemployment = 0.16;
+        months(&mut e, 1);
+        let c = e.world.country(id("FRA"));
+        if calm.is_none() { calm = c.regions.iter().find(|r| r.unrest > 0.3).map(|r| (r.id, m)); }
+    }
+    let c = e.world.country(id("FRA"));
+    println!("poparcie {:.2}, radykalizm {:.2}, strajki {:.2}, pierwszy bunt {calm:?}", mean(c, |g| g.approval), mean(c, |g| g.radicalism), c.society.strikes);
+    let (r, _) = calm.expect("bez protestów mimo zapaści");
+    let before = e.world.region(r).unrest;
+    let out = e.execute(Command::new(id("FRA"), Source::Player, "society.calm", json!({"region": EntityRef::Region(r), "method": "dialogue"}))).unwrap();
+    assert!(e.world.region(r).unrest < before * 0.7);
+    assert!(data().has_text(&out.key));
+    let parts = e.world.country(id("FRA")).explain.sum("approval", 12);
+    assert!(parts.iter().any(|p| p.key == "why.prices" || p.key == "why.income"), "{parts:?}");
+}
+
+#[test]
+fn schools_and_campaigns_change_people_slowly() {
+    let run = |spend: f64| { let mut e = engine(5); set(&mut e, "POL", "spend_education", spend); set(&mut e, "POL", "engineering_focus", 0.9); months(&mut e, 120); e.world.country(id("POL")).society.education };
+    assert!(run(0.09) > run(0.02) + 0.02);
+    let mut e = engine(6);
+    let v = |e: &Engine| mean(e.world.country(id("POL")), |g| g.views[1]);
+    let before = v(&e);
+    e.execute(Command::new(id("POL"), Source::Player, "society.campaign", json!({"topic": "tolerance", "budget": 0.002}))).unwrap();
+    assert!(v(&e) < before - 0.005 && v(&e) > before - 0.1);
+}
+
+#[test]
+fn texts_and_repeatability() {
+    let run = || { let mut e = engine(8); set(&mut e, "POL", "assembly_rights", 1.0); months(&mut e, 60); e };
+    let (a, b) = (run(), run());
+    assert_eq!(a.fingerprint(), b.fingerprint());
+    let d = data();
+    for x in &a.world.events { assert!(d.has_text(&format!("event.{}.title", x.key)) && d.has_text(&format!("event.{}.body", x.key)), "{}", x.key); }
+    for x in a.actions() { assert!(d.has_text(&format!("action.{}", x.id)) && d.has_text(&format!("action.{}.desc", x.id))); }
+    for c in &a.world.countries { for (k, _) in &c.society.issues { assert!(d.has_text(k), "{k}"); } for k in c.society.drivers.keys() { assert!(d.has_text(k), "{k}"); } }
+    let q = a.query(Viewer { country: Some(id("POL")), omniscient: false }, "society.overview", &json!({"country": "POL"})).unwrap();
+    println!("{}", serde_json::to_string(&json!({"stance": q["stance"], "issues": q["issues"], "drivers": q["drivers"]})).unwrap());
+}
