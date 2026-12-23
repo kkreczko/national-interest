@@ -128,7 +128,7 @@ pub fn defs() -> Vec<ActionDef> {
     let choice = |v: &[&str]| ParamKind::Choice { options: v.iter().map(|s| s.to_string()).collect() };
     let firm = || ParamKind::Entity { kinds: vec!["firm".into()] };
     let coins = shadow::COINS.iter().map(|c| c.1).collect::<Vec<_>>();
-    vec![
+    let mut v = vec![
         action("economy.project", "industry", false, vec![param("kind", choice(&KINDS)), param("region", ParamKind::Region), optional("to", ParamKind::Region), optional("industry", ParamKind::Industry), optional("size", num(0.0, 50000.0, "")), optional("contractor", firm())]),
         action("economy.cancel_project", "industry", false, vec![param("project", num(0.0, 1e6, ""))]),
         action("economy.reserve", "trade", false, vec![param("good", ParamKind::Good), param("weeks", num(-26.0, 26.0, "weeks"))]),
@@ -138,12 +138,16 @@ pub fn defs() -> Vec<ActionDef> {
         action("economy.print_money", "finance", false, vec![param("amount", num(0.001, 0.2, "gdp"))]),
         action("economy.crypto_mine", "finance", false, vec![param("coin", choice(&coins)), param("amount", num(0.0, 0.002, "gdp"))]),
         action("economy.crypto_trade", "finance", false, vec![param("coin", choice(&coins)), param("side", choice(&["buy", "sell"])), param("amount", num(0.0, 1e6, "money"))]),
-    ]
+    ];
+    v.extend(crate::bank::defs());
+    v
 }
+fn monetary(action: &str) -> bool { crate::bank::ACTIONS.contains(&action.trim_start_matches("economy.")) }
 
 fn coin(w: &World, cmd: &Command) -> Result<usize, String> { let s = cmd.str("coin")?; w.crypto.iter().position(|c| c.code == s).ok_or(format!("nieznana kryptowaluta {s}")) }
 
 pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Preview, String> {
+    if monetary(&cmd.action) { return crate::bank::preview(st, d, w, cmd); }
     let me = cmd.actor;
     let c = w.country(me);
     let y = c.econ.m.gdp.max(1e-9);
@@ -233,6 +237,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
 }
 
 pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
+    if monetary(&cmd.action) { return crate::bank::apply(st, w, ctx, cmd); }
     let d = ctx.data;
     preview(st, d, w, cmd)?;
     let me = cmd.actor;
@@ -606,6 +611,7 @@ pub fn candidates(st: &Stat, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candida
     let mut out: Vec<Candidate> = vec![];
     let mut add = |action: &str, params: Value, key: &str, args: Args, v: &[(&str, f64)]| out.push(Candidate { action: format!("economy.{action}"), params, key: format!("option.{key}"), args, value: v.iter().map(|(k, x)| (k.to_string(), *x)).collect() });
     if x.pd.is_empty() { return out; }
+    let extra = crate::bank::candidates(st, w, me);
     let calm = x.funding > 0.97 && (m.debt / y - x.debt_ref) < 0.25;
     let busy = w.network.projects.iter().filter(|j| j.owner == me && !j.done && !j.cancelled).count();
     let free: Vec<&Region> = c.regions.iter().filter(|r| r.occupied_by.is_none()).collect();
@@ -657,5 +663,6 @@ pub fn candidates(st: &Stat, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candida
     }
     let cut_off = w.countries.iter().filter(|o| o.id != me && o.econ.m.gdp > 1e6 && w.diplomacy.score(me, o.id) < -60.0).count();
     if cut_off >= 2 && c.policies[st.p.crypto_policy] > 0.15 && x.state_mining <= 0.0 && x.fill[st.id.electricity] > 0.985 { add("crypto_mine", json!({"coin": "VRD", "amount": 0.0006}), "crypto_mine", args! {}, &[("wealth", 0.2), ("survival", 0.12)]); }
+    out.extend(extra);
     out
 }

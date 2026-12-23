@@ -1,5 +1,575 @@
-use crate::stat::*;
+use crate::{firms::Env, month::capital, stat::*, state::{yearly, Quiet}};
 use ni_core::prelude::*;
+use std::collections::BTreeMap;
+
+pub const ASSETS: [&str; 5] = ["usd", "eur", "cny", "gold", "crypto"];
+pub const CODES: [&str; 8] = ["USD", "EUR", "CNY", "GBP", "JPY", "CHF", "INR", "ZAR"];
+pub const REGIMES: [&str; 6] = ["float", "managed", "peg", "board", "adopted", "union"];
+const UNIONS: [&str; 3] = ["XOF", "XAF", "XCD"];
+const PEGS: [(&str, &str, FxRegime); 22] = [
+    ("SAU", "USD", FxRegime::Peg), ("ARE", "USD", FxRegime::Peg), ("QAT", "USD", FxRegime::Peg), ("BHR", "USD", FxRegime::Peg), ("OMN", "USD", FxRegime::Peg), ("JOR", "USD", FxRegime::Peg), ("BHS", "USD", FxRegime::Peg), ("BRB", "USD", FxRegime::Peg), ("BLZ", "USD", FxRegime::Peg),
+    ("DJI", "USD", FxRegime::Board), ("XCD", "USD", FxRegime::Board), ("BIH", "EUR", FxRegime::Board), ("DNK", "EUR", FxRegime::Peg), ("XOF", "EUR", FxRegime::Peg), ("XAF", "EUR", FxRegime::Peg), ("CPV", "EUR", FxRegime::Peg), ("COM", "EUR", FxRegime::Peg),
+    ("NPL", "INR", FxRegime::Peg), ("BTN", "INR", FxRegime::Peg), ("LSO", "ZAR", FxRegime::Peg), ("SWZ", "ZAR", FxRegime::Peg), ("NAM", "ZAR", FxRegime::Peg),
+];
+
+pub fn regime_id(r: FxRegime) -> &'static str { REGIMES[r as usize] }
+pub fn parse_regime(s: &str) -> Option<FxRegime> { [FxRegime::Float, FxRegime::Managed, FxRegime::Peg, FxRegime::Board, FxRegime::Adopted, FxRegime::Union].into_iter().find(|r| regime_id(*r) == s) }
+pub fn leader(w: &World, code: &str) -> Option<CountryId> {
+    w.countries.iter().filter(|c| c.currency.code == code && c.econ.x.cur.regime != FxRegime::Adopted).max_by(|a, b| a.econ.m.gdp.total_cmp(&b.econ.m.gdp).then(b.id.cmp(&a.id))).map(|c| c.id)
+}
+pub fn fixed(r: FxRegime) -> bool { matches!(r, FxRegime::Peg | FxRegime::Board) }
+pub fn months_of_imports(c: &Country) -> f64 { usable(c) / (c.econ.m.imports / c.econ.m.fx / 12.0).max(1e-9) }
+pub fn usable(c: &Country) -> f64 { (c.econ.m.reserves - c.econ.x.cur.frozen).max(0.0) }
+pub fn governor(w: &World, c: CountryId) -> Option<PersonId> { w.country(c).politics.holder(Office::CentralBankGovernor).filter(|p| w.people.get(p.i()).is_some_and(|p| p.active())) }
+pub fn deposits(c: &Country) -> f64 { c.regions.iter().flat_map(|r| r.groups.iter()).map(|g| c.econ.ledger.balance(g.acc)).sum() }
+pub fn effective_independence(st: &Stat, c: &Country) -> f64 { (c.policies[st.p.cb_independence] * (1.0 - 0.5 * c.econ.x.cur.loyal)).clamp(0.0, 1.0) }
+pub fn coverage(c: &Country) -> f64 {
+    let e = &c.econ;
+    usable(c) / (0.25 * e.m.imports / e.m.fx + 0.12 * deposits(c) / e.m.fx).max(1e-9)
+}
+fn dollar_goal(st: &Stat, c: &Country) -> f64 { let x = &c.econ.x; (-0.06 * c.policies[st.p.digital_currency] + 1.3 * (x.expected - 0.07).max(0.0) + 0.5 * (0.35 - x.cur.credibility).max(0.0) + 0.4 * (0.6 - x.trust_bank).max(0.0)).clamp(0.0, 0.7) }
+fn person_stance(w: &World, id: CountryId, p: PersonId) -> (f64, f64) {
+    let c = w.country(id);
+    let q = w.person(p);
+    let hawk = (0.7 * q.views[0] + 0.8 * (q.traits.integrity - 0.5) - 0.5 * (q.traits.empathy - 0.5)).clamp(-1.0, 1.0);
+    let boss = c.politics.leader();
+    let party = q.party.is_some_and(|k| c.politics.governing(k));
+    let loyal = (0.25 + 0.35 * q.opinion_of(EntityRef::Person(boss)) + 0.25 * q.opinion_of(EntityRef::Country(id)) + if party { 0.25 } else { 0.0 } + 0.3 * (q.traits.loyalty - 0.5) - 0.3 * (q.traits.courage - 0.5)).clamp(0.0, 1.0);
+    (hawk, loyal)
+}
+fn debt_share(c: &Country) -> f64 {
+    if ["USD", "EUR", "GBP", "JPY", "CHF", "CNY", "CAD", "AUD", "SEK", "NOK", "DKK", "SGD", "KRW"].contains(&c.currency.code.as_str()) { return 0.05; }
+    (0.35 + 1.2 * c.econ.x.expected.clamp(0.0, 0.3) + 0.5 * (0.5 - c.society.trust)).clamp(0.2, 0.9)
+}
+
+pub fn start(st: &Stat, w: &mut World) {
+    let hit: Vec<[bool; 5]> = w.countries.iter().map(|c| blocked(w, c.id)).collect();
+    let mut set: Vec<Monetary> = vec![];
+    for c in &w.countries {
+        let code = c.currency.code.as_str();
+        let peg = PEGS.iter().find(|p| p.0 == c.iso3 || p.0 == code);
+        let big = w.countries.iter().filter(|o| o.currency.code == code).max_by(|a, b| a.econ.m.gdp.total_cmp(&b.econ.m.gdp)).map_or(c.id, |o| o.id);
+        let regime = if code == "EUR" { if c.in_bloc("EU") { FxRegime::Union } else { FxRegime::Adopted } } else if UNIONS.contains(&code) { FxRegime::Union } else if big != c.id { FxRegime::Adopted } else if let Some(p) = peg { p.2 } else if c.policies[st.p.fx_intervention] >= 0.5 { FxRegime::Managed } else { FxRegime::Float };
+        let anchor = if regime == FxRegime::Adopted { code.to_string() } else { peg.map_or("USD", |p| p.1).to_string() };
+        let mut mix = [0.58, 0.2, 0.04, 0.18, 0.0];
+        if code == "EUR" { mix = [0.35, 0.0, 0.03, 0.62, 0.0]; }
+        if code == "USD" { mix = [0.0, 0.25, 0.0, 0.75, 0.0]; }
+        if code == "CNY" { mix = [0.62, 0.22, 0.0, 0.16, 0.0]; }
+        for k in 0..5 { if hit[c.id.i()][k] { mix[k] = 0.0; } }
+        let sum: f64 = mix.iter().sum::<f64>().max(1e-9);
+        let gap = (c.econ.m.inflation - c.policies[st.p.inflation_target]).abs();
+        let mut m = Monetary { regime, anchor, parity: 1.0, band: if regime == FxRegime::Managed { 0.15 } else if regime == FxRegime::Peg { 0.01 } else { 0.0 }, credibility: credible(c.policies[st.p.cb_independence], gap, 0.0), assets: mix.map(|v| v / sum * c.econ.m.reserves), fx_debt: debt_share(c), loyal: 0.3, central0: c.econ.x.bonds.central / c.econ.m.gdp.max(1e-9), open0: 1.0 - 0.85 * c.policies[st.p.capital_controls], ..Default::default() };
+        if let Some(p) = governor(w, c.id) { let (h, l) = person_stance(w, c.id, p); m.governor = Some(p); m.hawk = h; m.loyal = l; }
+        set.push(m);
+    }
+    for (c, m) in w.countries.iter_mut().zip(set) { c.econ.x.cur = m; c.econ.x.cur.dollar = dollar_goal(st, c); }
+}
+
+fn credible(indep: f64, gap: f64, lean: f64) -> f64 { (0.32 + 0.55 * indep - 2.0 * (gap - 0.01).max(0.0) - 0.5 * lean).clamp(0.03, 0.97) }
+
+pub fn blocked(w: &World, me: CountryId) -> [bool; 5] {
+    let iso = &w.country(me).iso3;
+    let cut = |code: &str| w.countries.iter().filter(|c| c.currency.code == code).max_by(|a, b| a.econ.m.gdp.total_cmp(&b.econ.m.gdp)).is_some_and(|c| c.id != me && c.measures.iter().any(|m| matches!(&m.op, LawOp::Embargo { country, good: None, on: true } if country == iso)));
+    [cut("USD"), cut("EUR"), cut("CNY"), false, false]
+}
+
+fn ways(w: &World) -> [f64; 5] {
+    let fx = |code: &str| leader(w, code).map_or(1.0, |c| w.country(c).econ.m.fx);
+    let gold = w.countries.iter().find(|c| c.currency.code == "USD" && c.econ.x.cur.regime != FxRegime::Adopted).map_or(1.0, |c| c.econ.x.cur.gold);
+    [1.0, 1.0 / fx("EUR"), 1.0 / fx("CNY"), gold.max(0.05), w.crypto.iter().find(|c| c.code == "VRD").map_or(1.0, |c| c.price).max(1e-6)]
+}
+
+fn sync(c: &mut Country) {
+    let sum: f64 = c.econ.x.cur.assets.iter().sum();
+    let k = if sum > 1e-9 { c.econ.m.reserves.max(0.0) / sum } else { 0.0 };
+    if sum <= 1e-9 { c.econ.x.cur.assets = [c.econ.m.reserves.max(0.0), 0.0, 0.0, 0.0, 0.0]; } else { c.econ.x.cur.assets.iter_mut().for_each(|v| *v *= k); }
+}
+pub fn change_reserves(c: &mut Country, usd: f64) {
+    let stop = c.econ.x.cur.blocked;
+    let a = &mut c.econ.x.cur.assets;
+    let free: f64 = (0..5).filter(|k| !stop[*k]).map(|k| a[k]).sum();
+    if usd >= 0.0 {
+        if free > 1e-9 { for k in 0..5 { if !stop[k] { a[k] *= 1.0 + usd / free; } } } else { a[if stop[0] { 3 } else { 0 }] += usd; }
+    } else if free > 0.0 { let k = (1.0 + usd / free).max(0.0); for i in 0..5 { if !stop[i] { a[i] *= k; } } }
+    c.econ.m.reserves = a.iter().sum();
+    c.econ.x.cur.frozen = (0..5).filter(|k| stop[*k]).map(|k| a[k]).sum();
+}
+
+fn revalue(st: &Stat, w: &mut World) {
+    let usa = leader(w, "USD");
+    if let Some(u) = usa { let g = st.id.precious; let e = &mut w.country_mut(u).econ; let to = e.price[g] / e.x.price0[g].max(1e-9); e.x.cur.gold = to; }
+    let now = ways(w);
+    let old = w.trade.asset_price;
+    w.trade.asset_price = now;
+    let stop: Vec<[bool; 5]> = w.countries.iter().map(|c| blocked(w, c.id)).collect();
+    let mut frozen = vec![];
+    for (c, s) in w.countries.iter_mut().zip(stop) {
+        sync(c);
+        let before = c.econ.x.cur.blocked;
+        if old[0] > 0.0 { for k in 1..5 { c.econ.x.cur.assets[k] *= (now[k] / old[k].max(1e-9)).clamp(0.3, 3.0); } }
+        c.econ.x.cur.blocked = s;
+        change_reserves(c, 0.0);
+        let hit: f64 = (0..5).filter(|k| s[*k] && !before[*k]).map(|k| c.econ.x.cur.assets[k]).sum();
+        if old[0] > 0.0 && hit > 0.02 * c.econ.m.reserves && hit > 0.0 { frozen.push((c.id, hit)); }
+    }
+    for (id, usd) in frozen {
+        let cause = w.country(id).econ.x.embargo.unwrap_or_else(|| w.cause(None, "cause.reserves_frozen", args! {"country" => EntityRef::Country(id)}, false));
+        w.emit(Event::new("reserves_frozen", 55.0).country(id).cause(cause).args(args! {"country" => EntityRef::Country(id), "amount_usd" => usd.round() as i64}));
+        w.country_mut(id).econ.x.cur.jolt += 0.06;
+    }
+}
+
+fn flows(st: &Stat, w: &mut World, env: &Env) {
+    for c in &mut w.countries {
+        let p = |k: usize| c.policies[k];
+        let locked = c.econ.x.cur.freeze > 0;
+        let open = (1.0 - 0.85 * p(st.p.capital_controls)) * if locked { 0.15 } else { 1.0 };
+        let convert = p(st.p.export_conversion);
+        let y = c.econ.m.gdp / 12.0;
+        let x = &c.econ.x;
+        let real = c.econ.m.policy_rate - x.expected;
+        let safe = if matches!(c.currency.code.as_str(), "USD" | "EUR" | "CHF" | "JPY") { 0.5 } else { 1.0 };
+        let pull = 1.5 * ((real - env.world_real) - (x.neutral - x.world_real0)).clamp(-0.05, 0.05);
+        let fear = safe * (0.6 * (x.spread - (x.spread_base + x.risk0).max(0.05)).max(0.0) + 0.05 * x.panic + 0.04 * c.services.pressure.capital_flight + 0.05 * (0.35 - c.politics.stability).max(0.0));
+        let goal = dollar_goal(st, c);
+        let held = deposits(c);
+        let shift = (goal - x.cur.dollar) * if goal > x.cur.dollar { 0.08 } else { 0.03 };
+        let shift = if locked { shift.min(0.0) } else { shift * (0.3 + 0.7 * open) };
+        let run = x.cur.threat * 1.3 * y * open;
+        let sold = convert * 0.06 * c.econ.m.exports / 12.0 * f64::from(u8::from(x.cur.threat > 0.0 || x.cur.jolt > 0.02 || shift > 0.0));
+        let extra = x.cur.foreign_flow * c.econ.m.fx / 3.0;
+        let flow = x.capital_flow * y + (pull - fear) * open * y - shift * held - run + sold + extra;
+        c.econ.x.cur.dollar += shift;
+        c.econ.x.cur.foreign_flow *= 2.0 / 3.0;
+        c.econ.x.cur.flight = (shift * held + run) / y;
+        let (r, nfa, fx) = (c.econ.m.bond_yield.min(0.12) * 0.5, c.econ.x.foreign_assets, c.econ.m.fx);
+        capital(c, flow, Flow::AssetSale);
+        let i = nfa * r / 12.0 * fx;
+        let (bank, dealer) = (c.econ.bank, c.econ.fx_dealer);
+        if i > 0.0 { capital(c, i, Flow::Interest); c.econ.x.foreign_assets += i / fx; } else { c.econ.ledger.pay(bank, dealer, -i, Flow::Interest); }
+        c.econ.x.capital_flow *= 1.0 - 1.0 / 400.0;
+        c.econ.x.capital_in = flow;
+        let need = c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * c.econ.x.bonds.bank);
+        let spare = ((c.econ.ledger.balance(bank) - 1.3 * need) * 0.6).min(-c.econ.ledger.balance(dealer)) * open;
+        if spare > 0.0 { let q = c.econ.ledger.pay(bank, dealer, spare, Flow::AssetSale); c.econ.x.foreign_assets += q / c.econ.m.fx; }
+    }
+}
+
+struct Zone { ids: Vec<usize>, regime: FxRegime, anchor: String, rate: f64, rate0: f64, push: f64, step: f64, hold: f64, crawl: f64, done: bool }
+
+pub fn exchange(st: &Stat, w: &mut World, env: &Env) {
+    transitions(w);
+    revalue(st, w);
+    governors(st, w);
+    loans(w);
+    program(w);
+    flows(st, w, env);
+    let mut map: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    for (i, c) in w.countries.iter().enumerate() { if c.econ.x.cur.regime != FxRegime::Adopted { map.entry(c.currency.code.clone()).or_default().push(i); } }
+    let mut zones: BTreeMap<String, Zone> = BTreeMap::new();
+    for (code, ids) in map {
+        let big = ids.iter().copied().max_by(|a, b| w.countries[*a].econ.m.gdp.total_cmp(&w.countries[*b].econ.m.gdp).then(b.cmp(a))).unwrap_or(0);
+        let gdp = |i: &usize| w.countries[*i].econ.m.gdp.max(1e-9) / w.countries[*i].econ.m.fx;
+        let y: f64 = ids.iter().map(gdp).sum();
+        let mean = |f: &dyn Fn(&Country) -> f64| ids.iter().map(|i| f(&w.countries[*i]) * gdp(i)).sum::<f64>() / y;
+        let b = ids.iter().map(|i| { let c = &w.countries[*i]; c.econ.ledger.balance(c.econ.fx_dealer) / c.econ.m.fx }).sum::<f64>() / (y / 12.0);
+        let (infl, exp, target) = (mean(&|c| c.econ.m.inflation), mean(&|c| c.econ.x.expected), mean(&|c| c.policies[st.p.inflation_target]));
+        let slack = mean(&|c| c.econ.x.u_natural - c.econ.m.unemployment);
+        let neutral = mean(&|c| c.econ.x.neutral);
+        let rate = mean(&|c| c.econ.m.policy_rate);
+        let m = &w.countries[big].econ.x.cur;
+        let regime = if m.regime == FxRegime::Union { PEGS.iter().find(|p| p.0 == code).map_or(FxRegime::Float, |p| p.2) } else { m.regime };
+        let hold = if fixed(regime) { 1.0 } else { mean(&|c| c.policies[st.p.fx_intervention]).max(if regime == FxRegime::Managed { 0.5 } else { 0.0 }) };
+        let guard = if b < 0.0 { ((target - infl - 0.01) / 0.02).clamp(0.0, 1.0) * ((0.012 - rate) / 0.012).clamp(0.0, 1.0) * 0.95 } else { 0.0 };
+        let hold = hold.max(guard);
+        let e = mean(&|c| effective_independence(st, c));
+        let hawk = mean(&|c| c.econ.x.cur.hawk);
+        let lean = mean(&|c| c.econ.x.cur.lean);
+        let gap = infl - target;
+        let stance = hawk * (0.0025 + 0.2 * gap.abs().min(0.1));
+        let jobs = 1.5 * slack.clamp(-0.08, 0.03) * (1.0 - 12.0 * (gap - 0.01).max(0.0)).max(0.0);
+        let raw = neutral + exp + 0.5 * gap + jobs + 0.02 * b.clamp(-1.0, 2.0) * hold + stance;
+        let political = -(1.0 - e) * 0.45 * (raw - rate).max(0.0) - lean * 0.03;
+        let mut why: Vec<(String, f64)> = vec![("why.rate_neutral".into(), neutral), ("why.rate_expected".into(), exp), ("why.rate_inflation".into(), 0.5 * gap), ("why.rate_jobs".into(), jobs), ("why.rate_currency".into(), 0.02 * b.clamp(-1.0, 2.0) * hold), ("why.rate_governor".into(), stance), ("why.rate_politics".into(), political)];
+        let guide = if w.date < m.guide_until.unwrap_or(w.date) { m.guide } else { 0.0 };
+        if guide != 0.0 { why.push(("why.rate_promise".into(), guide)); }
+        let own = raw + political + guide;
+        let level = mean(&|c| (c.econ.m.cpi / c.econ.x.ext_value.max(1e-12)).ln()) - env.world_price;
+        let slide = (yearly(exp) - env.world_infl).max(0.0);
+        let push = 0.05 * b.clamp(-3.0, 4.0) + (yearly(exp) - env.world_infl) / 12.0 - 0.25 * ((rate - exp) - neutral).clamp(-0.1, 0.1) / 12.0 + 0.03 * level.clamp(-1.5, 3.0) + 0.5 * ((yearly(infl) - yearly(exp)) / 12.0).clamp(-0.02, 0.2);
+        let crawl = slide / 12.0 * (hold - hold / (1.0 + 10.0 * slide));
+        let zone = Zone { regime, anchor: m.anchor.clone(), rate: own, rate0: rate, push, step: 0.0, hold, crawl, done: false, ids };
+        for i in &zone.ids {
+            let c = &mut w.countries[*i];
+            c.econ.x.cur.reasons = why.clone();
+            c.explain.add("fx", "why.trade_balance", 0.05 * b, None);
+            c.explain.add("fx", "why.inflation_gap", (yearly(exp) - env.world_infl) / 12.0, None);
+            c.explain.add("fx", "why.price_level", 0.03 * level, None);
+            c.explain.add("fx", "why.central_bank", -0.25 * ((rate - exp) - neutral).clamp(-0.1, 0.1) / 12.0, None);
+        }
+        zones.insert(code, zone);
+    }
+    let order: Vec<String> = zones.keys().cloned().collect();
+    for round in 0..3 {
+        for code in &order {
+            let z = &zones[code];
+            if z.done { continue; }
+            let free = !fixed(z.regime);
+            let base = if free { None } else { match zones.get(&z.anchor) { Some(a) if a.done => Some((a.step, a.rate, a.push)), Some(_) if round < 2 => continue, _ => None } };
+            let out = settle(st, w, env, z, base);
+            if let Some(z) = zones.get_mut(code) { z.step = out.0; z.rate = out.1; z.done = true; }
+        }
+    }
+    let followers: Vec<(usize, f64, f64)> = w.countries.iter().enumerate().filter(|c| c.1.econ.x.cur.regime == FxRegime::Adopted).filter_map(|(i, c)| zones.get(&c.currency.code).map(|z| (i, z.step, z.rate))).collect();
+    for (i, step, rate) in followers {
+        let c = &mut w.countries[i];
+        c.econ.x.ext_value = (c.econ.x.ext_value * step.exp()).clamp(1e-6, 1e12);
+        c.econ.m.policy_rate = rate;
+        c.econ.x.cur.next = rate;
+        c.econ.x.cur.reasons = vec![("why.rate_foreign".into(), rate)];
+        reserve_step(c, 0.0, 0.15);
+        c.econ.x.neutral += (0.008 + 0.3 * c.econ.x.tfp_trend - c.econ.x.neutral) / 300.0;
+    }
+    let usd = leader(w, "USD").map_or(1.0, |c| w.country(c).econ.x.ext_value);
+    for c in &mut w.countries {
+        let old = c.econ.m.fx;
+        let now = c.econ.x.ext_value / usd;
+        c.econ.m.fx = now;
+        burden(c, now / old.max(1e-12));
+        let e = &mut c.econ;
+        let (r, m) = (e.m.reserves, &e.m);
+        let row = [m.fx, m.policy_rate, m.inflation, r];
+        e.x.cur.history.push(row);
+        if e.x.cur.history.len() > 25 { e.x.cur.history.remove(0); }
+    }
+    consequences(st, w);
+}
+
+fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64, f64)>) -> (f64, f64) {
+    let big = z.ids.iter().copied().max_by(|a, b| w.countries[*a].econ.m.gdp.total_cmp(&w.countries[*b].econ.m.gdp).then(b.cmp(a))).unwrap_or(0);
+    let sum = |f: &dyn Fn(&Country) -> f64| z.ids.iter().map(|i| f(&w.countries[*i])).sum::<f64>();
+    let y_usd = sum(&|c| c.econ.m.gdp / c.econ.m.fx).max(1e-9);
+    let cover = sum(&|c| coverage(c) * c.econ.m.gdp / c.econ.m.fx) / y_usd;
+    let controls = sum(&|c| c.policies[st.p.capital_controls] * c.econ.m.gdp / c.econ.m.fx) / y_usd;
+    let c = &w.countries[big];
+    let cur = c.econ.x.cur.clone();
+    let release = cur.jolt * 0.4;
+    let bought = if cur.intervene_left > 0 { cur.intervene } else { 0.0 };
+    let loud = if cur.quiet { 1.0 } else { 1.0 + 0.5 * cur.credibility };
+    let felt = -0.9 * bought / (y_usd / 12.0) * loud;
+    let push = z.push + release + felt;
+    let mut threat = 0.0;
+    let mut broken = false;
+    let mut gap = cur.gap;
+    let step;
+    let mut goal = z.rate;
+    if let Some((a_step, a_rate, a_push)) = base {
+        let rel = push - a_push;
+        gap += rel;
+        gap *= 0.985;
+        let over = (gap - 0.03).max(0.0);
+        let premium = ((z.rate0 - a_rate) - cur.premium0).max(0.0);
+        let firm = if z.regime == FxRegime::Board { 0.55 } else { 1.0 };
+        threat = (over * 5.0 * (1.35 - cover).clamp(0.0, 1.35) * firm - 2.0 * premium - 0.03 * cur.credibility).clamp(0.0, 1.0);
+        let auto = (0.75 * controls).min(0.7);
+        let bound = a_rate + cur.premium0 + 0.8 * threat * 0.25;
+        goal = auto * z.rate + (1.0 - auto) * bound;
+        let left = sum(&|c| usable(c)) / sum(&|c| c.econ.m.imports / c.econ.m.fx / 12.0).max(1e-9);
+        broken = over > 0.02 && (left < 1.2 || threat > 0.35 && cover < 0.3);
+        step = if broken { a_step + 0.55 * gap.max(0.05) } else { a_step };
+    } else {
+        gap *= 0.9;
+        let natural = push * (1.0 - z.hold) + z.crawl;
+        let want = if z.regime == FxRegime::Managed && cur.parity > 0.0 {
+            let fx = (c.econ.m.fx / cur.parity).max(1e-9).ln();
+            let to = (fx + natural).clamp(fx.min(-cur.band), fx.max(cur.band));
+            gap += natural - (to - fx);
+            to - fx
+        } else { natural };
+        gap += push - natural;
+        if z.regime == FxRegime::Managed && cur.parity > 0.0 && gap > 0.06 { threat = ((gap - 0.05) * 3.0 * (1.2 - cover).clamp(0.0, 1.2)).clamp(0.0, 1.0); }
+        let left = sum(&|c| usable(c)) / sum(&|c| c.econ.m.imports / c.econ.m.fx / 12.0).max(1e-9);
+        if z.regime == FxRegime::Managed && cur.band < 0.14 && gap > 0.05 && (left < 1.0 || threat > 0.4 && cover < 0.3) { broken = true; }
+        step = want.clamp(-0.06, 0.25) + if broken { 0.5 * gap } else { 0.0 };
+        goal += 0.15 * threat;
+    }
+    let _ = env;
+    let wish = goal + cur.basis;
+    let goal = wish.clamp(-0.005, 2.0);
+    let infl = c.econ.m.inflation - c.policies[st.p.inflation_target];
+    let auto = if cur.forced.is_some() || fixed(z.regime) && base.is_some() { 0.0 } else if infl < 0.005 && z.rate0 < 0.004 { (3.0 * (-0.005 - wish).max(0.0)).min(0.12) } else if c.econ.x.bonds.central > cur.central0 * c.econ.m.gdp + 0.001 * c.econ.m.gdp && z.rate0 > 0.015 { -0.02 } else { 0.0 };
+    let next = match cur.forced { Some(r) => r, None => z.rate0 + (goal - z.rate0) * 0.225 };
+    let hold = if broken { 0.0 } else { z.hold };
+    for i in &z.ids {
+        let c = &mut w.countries[*i];
+        c.econ.x.ext_value = (c.econ.x.ext_value * step.exp()).clamp(1e-6, 1e12);
+        c.econ.m.policy_rate = next;
+        let share = c.econ.m.gdp / c.econ.m.fx / y_usd;
+        reserve_step(c, bought * share, hold);
+        let x = &mut c.econ.x;
+        x.neutral += (0.008 + 0.3 * x.tfp_trend - x.neutral) / 300.0;
+        x.cur.gap = if broken { 0.45 * gap } else { gap };
+        x.cur.threat = if broken { 0.0 } else { threat };
+        x.cur.cover = cover;
+        x.cur.jolt -= release;
+        x.cur.basis *= 1.0 - 1.0 / 84.0;
+        x.cur.auto = auto;
+        x.cur.next = cur.forced.unwrap_or(next + (goal - next) * 0.225);
+        if base.is_some() { x.cur.reasons.push(("why.rate_anchor".into(), goal - z.rate)); }
+        if x.cur.basis.abs() > 1e-4 { x.cur.reasons.push(("why.rate_habit".into(), x.cur.basis)); }
+        if cur.forced.is_some() { x.cur.reasons.push(("why.rate_order".into(), next - goal)); }
+        if x.cur.intervene_left > 0 { x.cur.intervene_left -= 1; if x.cur.intervene_left == 0 { x.cur.intervene = 0.0; } }
+    }
+    if broken { collapse(w, big, &z.ids, step); }
+    (step, next)
+}
+
+fn reserve_step(c: &mut Country, bought: f64, hold: f64) {
+    let fx = c.econ.m.fx;
+    let (cb, dealer) = (c.econ.central_bank, c.econ.fx_dealer);
+    if bought > 0.0 {
+        let q = bought.min(usable(c) * 0.5);
+        c.econ.ledger.retire(dealer, q * fx, Flow::AssetSale);
+        change_reserves(c, -q);
+    } else if bought < 0.0 { c.econ.ledger.issue(dealer, -bought * fx, Flow::AssetSale); change_reserves(c, -bought); }
+    let bal = c.econ.ledger.balance(dealer);
+    let v = bal * (0.05 + 0.5 * hold);
+    if v > 0.0 {
+        let v = v.min(usable(c) * fx * if hold > 0.9 { 0.3 } else { 0.08 });
+        let q = c.econ.ledger.pay(dealer, cb, v, Flow::AssetSale);
+        c.econ.ledger.retire(cb, q, Flow::AssetSale);
+        change_reserves(c, -q / fx);
+    } else { let q = c.econ.ledger.issue(dealer, -v, Flow::AssetSale); change_reserves(c, q / fx); }
+    let bal = c.econ.ledger.balance(dealer);
+    capital(c, bal * 0.07, Flow::AssetSale);
+}
+
+fn collapse(w: &mut World, big: usize, ids: &[usize], step: f64) {
+    let id = CountryId(big as u16);
+    let cause = w.cause(None, "cause.peg_broken", args! {"country" => EntityRef::Country(id)}, false);
+    let drop = (1.0 - (-step).exp()) * 100.0;
+    for i in ids {
+        let c = &mut w.countries[*i];
+        let union = c.econ.x.cur.regime == FxRegime::Union;
+        let cur = &mut c.econ.x.cur;
+        if !union { cur.regime = FxRegime::Float; cur.anchor = "USD".into(); }
+        cur.credibility *= 0.55;
+        cur.jolt += 0.12;
+        cur.cause = Some(cause);
+        c.econ.x.panic = (c.econ.x.panic + 0.15).min(1.0);
+        c.econ.x.expected += 0.15 * step.max(0.0);
+        c.econ.m.business_confidence *= 0.8;
+    }
+    w.emit(Event::new("peg_broken", 66.0).country(id).cause(cause).args(args! {"country" => EntityRef::Country(id), "drop" => drop.round() as i64}));
+}
+
+fn burden(c: &mut Country, ratio: f64) {
+    let up = (ratio - 1.0).clamp(-0.5, 3.0);
+    let phi = c.econ.x.cur.fx_debt;
+    let part = c.econ.x.bonds.foreign * phi;
+    let add = part * up;
+    c.econ.x.bonds.foreign += add;
+    let k = 1.0 + phi * 0.35 * up;
+    let mut more = 0.0;
+    if phi > 0.1 && up.abs() > 1e-6 {
+        for f in c.firms.iter_mut().filter(|f| !f.bankrupt) { let v = f.debt * (k - 1.0); f.debt += v; more += v; }
+        for r in &mut c.regions { let v = r.econ.small_debt * (k - 1.0); r.econ.small_debt += v; more += v; }
+        c.econ.loans += more;
+    }
+    let x = &mut c.econ.x;
+    x.cur.debt_gain = x.cur.debt_gain * 11.0 / 12.0 + add + more;
+    x.expected += (ratio.ln().clamp(-0.1, 0.5)) * (0.08 + 0.12 * (1.0 - x.cur.credibility) + 0.2 * x.cur.dollar) * 0.5;
+}
+
+fn governors(st: &Stat, w: &mut World) {
+    let now: Vec<Option<(PersonId, f64, f64)>> = w.countries.iter().map(|c| governor(w, c.id).map(|p| { let (h, l) = person_stance(w, c.id, p); (p, h, l) })).collect();
+    for (c, g) in w.countries.iter_mut().zip(now) {
+        let indep = c.policies[st.p.cb_independence];
+        let target = c.policies[st.p.inflation_target];
+        let gap = (c.econ.m.inflation - target).abs();
+        let up = c.econ.m.inflation > target;
+        let cur = &mut c.econ.x.cur;
+        match g {
+            Some((p, h, l)) => {
+                if cur.governor.is_some_and(|q| q != p) {
+                    let worse = (l - cur.loyal).max(0.0);
+                    cur.credibility *= 1.0 - 0.35 * indep * worse;
+                    cur.jolt += 0.08 * worse;
+                    cur.lean *= 0.5;
+                }
+                cur.governor = Some(p);
+                cur.hawk = h;
+                cur.loyal = l;
+            }
+            None => { cur.governor = None; cur.hawk *= 0.95; cur.loyal += (0.3 - cur.loyal) * 0.1; }
+        }
+        let e = (indep * (1.0 - 0.5 * cur.loyal)).max(0.0);
+        let to = credible(e / 0.85, gap * if up { 1.0 } else { 0.5 }, cur.lean.abs()) - if cur.forced.is_some() { 0.12 } else { 0.0 };
+        cur.credibility += (to.max(0.03) - cur.credibility) * 0.035;
+        cur.lean *= 0.92;
+        if let Some(until) = cur.guide_until && w.date >= until {
+            let went = c.econ.m.policy_rate - cur.guide_from;
+            let kept = if cur.guide == 0.0 { went.abs() < 0.004 } else { went * cur.guide.signum() > 0.0015 };
+            cur.credibility = (cur.credibility + if kept { 0.03 } else { -0.08 }).clamp(0.03, 0.97);
+            cur.guide_until = None;
+            cur.guide = 0.0;
+        }
+    }
+}
+
+fn loans(w: &mut World) {
+    let date = w.date;
+    let mut back: Vec<(CountryId, f64)> = vec![];
+    for c in &mut w.countries {
+        let due: Vec<Swap> = c.econ.x.cur.swaps.iter().filter(|s| s.until <= date).cloned().collect();
+        c.econ.x.cur.swaps.retain(|s| s.until > date);
+        for s in due {
+            let owed = s.usd * 1.03;
+            let paid = owed.min(usable(c));
+            change_reserves(c, -paid);
+            back.push((s.from, paid));
+            if paid < owed { let fx = c.econ.m.fx; c.econ.x.bonds.foreign += (owed - paid) * fx; c.econ.x.cur.credibility *= 0.8; }
+        }
+        let deficit = (c.econ.m.spending - c.econ.m.revenue) / c.econ.m.gdp.max(1e-9);
+        let Some(mut l) = c.econ.x.cur.imf.clone() else { continue };
+        let age = date.months_since(l.since);
+        l.ok = deficit < l.deficit + 0.002;
+        if age < 18 && l.ok && l.drawn < l.total { let v = (l.total / 12.0).min(l.total - l.drawn); l.drawn += v; l.owed += v; change_reserves(c, v); }
+        if l.ok { c.econ.x.funding = c.econ.x.funding.max(0.92); c.econ.x.spread *= 0.985; }
+        if age >= 36 { let v = (l.drawn / 36.0).min(l.owed).min(usable(c)); l.owed -= v; change_reserves(c, -v); }
+        c.econ.x.cur.imf = if age > 18 && l.owed <= 1e-6 { None } else { Some(l) };
+    }
+    for (id, usd) in back { change_reserves(w.country_mut(id), usd); }
+}
+
+fn program(w: &mut World) {
+    for c in &mut w.countries {
+        if c.econ.x.cur.freeze > 0 { c.econ.x.cur.freeze -= 1; }
+        let ordered = c.econ.x.cur.qe_left > 0;
+        if ordered { c.econ.x.cur.qe_left -= 1; }
+        let v = if ordered { c.econ.x.cur.qe } else { c.econ.x.cur.auto } / 12.0 * c.econ.m.gdp;
+        if v == 0.0 { continue; }
+        let dealer = c.econ.fx_dealer;
+        let heads: f64 = c.regions.iter().flat_map(|r| r.groups.iter().enumerate()).map(|(k, g)| g.size * WEALTH[k]).sum::<f64>().max(1e-9);
+        let Country { regions, econ, .. } = c;
+        let b = &mut econ.x.bonds;
+        if v > 0.0 {
+            let (a, h, f) = ((0.6 * v).min(b.bank), (0.25 * v).min(b.domestic), (0.15 * v).min(b.foreign));
+            let mut got = 0.0;
+            for r in regions.iter() { for (k, g) in r.groups.iter().enumerate() { got += econ.ledger.issue(g.acc, h * g.size * WEALTH[k] / heads, Flow::AssetSale); } }
+            let out = econ.ledger.issue(dealer, f, Flow::AssetSale);
+            b.bank -= a;
+            b.domestic -= got;
+            b.foreign -= out;
+            b.central += a + got + out;
+        } else {
+            let v = (-v).min(b.central);
+            let mut got = 0.0;
+            for r in regions.iter() { for (k, g) in r.groups.iter().enumerate() { let q = (0.25 * v * g.size * WEALTH[k] / heads).min(econ.ledger.balance(g.acc) * 0.1); got += econ.ledger.retire(g.acc, q, Flow::AssetSale); } }
+            b.domestic += got;
+            b.bank += v - got;
+            b.central -= v;
+        }
+        if econ.m.inflation > 0.03 && v > 0.0 { econ.x.expected += 0.12 * v / econ.m.gdp.max(1e-9); }
+        if ordered && econ.x.cur.qe_left == 0 { econ.x.cur.qe = 0.0; }
+    }
+}
+const WEALTH: [f64; 10] = [0.4, 0.4, 0.3, 1.3, 2.0, 0.8, 3.0, 0.05, 1.4, 0.0];
+
+pub fn yield_shift(x: &EconX, gdp: f64) -> f64 { (-0.045 * (x.bonds.central / gdp.max(1e-9) - x.cur.central0)).clamp(-0.02, 0.03) }
+
+fn transitions(w: &mut World) {
+    let date = w.date;
+    let ready: Vec<CountryId> = w.countries.iter().filter(|c| c.econ.x.cur.moving.as_ref().is_some_and(|m| m.ready <= date)).map(|c| c.id).collect();
+    for id in ready {
+        let Some(m) = w.country_mut(id).econ.x.cur.moving.take() else { continue };
+        switch(w, id, &m);
+    }
+}
+
+pub fn switch(w: &mut World, id: CountryId, m: &Move) {
+    let date = w.date;
+    let old = w.country(id).econ.x.cur.regime;
+    let leaving = matches!(old, FxRegime::Union | FxRegime::Adopted);
+    let joins = matches!(m.to, FxRegime::Union | FxRegime::Adopted);
+    let other = leader(w, &m.anchor).map(|k| { let c = w.country(k); (c.currency.clone(), c.econ.m.fx) });
+    let c = w.country_mut(id);
+    if leaving && !joins {
+        let short: String = c.iso3.chars().take(2).chain("N".chars()).collect();
+        c.currency = CurrencyDef { code: short, name_pl: "nowa waluta".into(), name_en: "new currency".into(), per_usd: c.currency.per_usd };
+        let x = &mut c.econ.x;
+        x.cur.fx_debt = 0.75;
+        x.cur.jolt += 0.28;
+        x.cur.credibility *= 0.5;
+        x.panic = (x.panic + 0.3).min(1.0);
+        x.cur.dollar = (x.cur.dollar - 0.12).max(-0.12);
+    }
+    if joins && let Some((cur, fx)) = &other {
+        c.currency = CurrencyDef { per_usd: cur.per_usd * fx / c.econ.m.fx.max(1e-12), ..cur.clone() };
+        let x = &mut c.econ.x;
+        x.cur.fx_debt = 0.05;
+        x.cur.gap = 0.0;
+        x.cur.jolt = 0.0;
+        x.cur.forced = None;
+        x.cur.credibility = x.cur.credibility.max(0.6);
+    }
+    let anchor = other.as_ref().map_or(1.0, |o| o.1);
+    let (rate, mine) = (c.econ.m.policy_rate, c.econ.m.fx);
+    let cur = &mut c.econ.x.cur;
+    cur.regime = m.to;
+    cur.anchor = m.anchor.clone();
+    cur.band = m.band;
+    cur.parity = if m.to == FxRegime::Managed { mine } else { mine / anchor };
+    cur.since = Some(date);
+    cur.cause = Some(m.cause);
+    cur.basis *= 0.5;
+    if fixed(m.to) { cur.forced = None; }
+    let base = leader(w, &m.anchor).map_or(rate, |k| w.country(k).econ.m.policy_rate);
+    w.country_mut(id).econ.x.cur.premium0 = (rate - base).clamp(0.0, 0.05);
+    let key = if joins { "currency_joined" } else if leaving { "currency_left" } else { "regime_changed" };
+    w.emit(Event::new(key, if joins || leaving { 62.0 } else { 38.0 }).country(id).cause(m.cause).args(args! {"country" => EntityRef::Country(id), "regime" => format!("#regime.{}", regime_id(m.to)), "currency" => m.anchor.clone()}));
+}
+
+pub fn trade_weight(st: &Stat, c: &Country, f: &Firm) -> f64 {
+    let x = &c.econ.x;
+    let i = f.industry.i();
+    let (mut out, mut all) = (0.0, 0.0);
+    for g in 0..st.ng { if let Some((_, o)) = st.makers[g].iter().find(|m| m.0 == i) { let k = x.mix[i][*o]; let q = c.econ.exports[g] / (c.econ.supply[g] - c.econ.imports[g] + 1e-12).max(1e-9); out += k * q.clamp(0.0, 1.0) * st.trad[g]; all += k; } }
+    let sold = if all > 0.0 { out / all } else { 0.0 };
+    let inputs: f64 = st.inputs[i].iter().map(|(g, a)| a * x.mu[*g]).sum();
+    let debt = (f.debt / f.revenue_y.max(1e-9)).min(3.0) * x.cur.fx_debt * 0.35;
+    sold - inputs - 0.35 * debt
+}
+
+pub fn touched(st: &Stat, c: &Country, weaker: f64, limit: usize) -> Vec<(EntityRef, f64, &'static str)> {
+    let mut v: Vec<(f64, EntityRef, f64)> = c.firms.iter().filter(|f| !f.bankrupt && f.revenue_y > 0.0).map(|f| { let k = trade_weight(st, c, f); (k.abs() * f.revenue_y, EntityRef::Firm(f.id), k) }).filter(|v| v.2.abs() > 0.08).collect();
+    v.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    let mut out: Vec<(EntityRef, f64, &'static str)> = v.into_iter().take(limit).map(|(_, e, k)| { let m = (k * weaker * 2.5).clamp(-0.8, 0.8); (e, m, if m > 0.0 { if k > 0.0 { "why.export_gain" } else { "why.import_relief" } } else if k > 0.0 { "why.export_loss" } else { "why.import_cost" }) }).collect();
+    let open = (c.econ.m.imports / c.econ.m.gdp.max(1e-9)).min(1.0);
+    for g in [8u8, 0, 9] { out.push((EntityRef::Group(c.id, g), (-weaker * open * 1.2).clamp(-0.5, 0.5), if weaker > 0.0 { "why.dearer_imports" } else { "why.cheaper_imports" })); }
+    out
+}
+
+fn consequences(st: &Stat, w: &mut World) {
+    let date = w.date;
+    let mut list = vec![];
+    for c in &mut w.countries {
+        let h = &c.econ.x.cur.history;
+        if h.len() < 4 { continue; }
+        let move_ = (c.econ.m.fx / h[h.len() - 4][0].max(1e-12)).ln();
+        if move_.abs() < 0.07 || !c.econ.x.quiet_ok("fx", date) { continue; }
+        c.econ.x.quiet.push(("fx".into(), date.plus(7)));
+        let cause = c.econ.x.cur.cause.filter(|_| c.econ.x.cur.since.is_some_and(|s| date.months_since(s) < 8) || move_ > 0.15);
+        list.push((c.id, move_, cause));
+    }
+    for (id, v, cause) in list {
+        let cause = cause.unwrap_or_else(|| w.cause(None, if v > 0.0 { "cause.currency_fall" } else { "cause.currency_rise" }, args! {"country" => EntityRef::Country(id)}, false));
+        let hits = touched(st, w.country(id), v, if w.country(id).full() { 24 } else { 4 });
+        for (e, m, _) in hits { w.impact(e, m, 0.0, cause); }
+        let size = ((v.abs().exp() - 1.0) * 100.0).round() as i64;
+        w.emit(Event::new(if v > 0.0 { "currency_fall" } else { "currency_rise" }, (24.0 + 90.0 * v.abs()).min(60.0)).country(id).cause(cause).args(args! {"country" => EntityRef::Country(id), "change" => size}));
+    }
+}
 
 fn shrink(p: &mut Pnl, k: f64) { for v in [&mut p.revenue, &mut p.inputs, &mut p.energy, &mut p.wages, &mut p.tax, &mut p.audit, &mut p.subsidy, &mut p.interest, &mut p.carbon, &mut p.other] { *v /= k; } }
 
@@ -65,5 +635,5 @@ pub fn redenominate(w: &mut World, id: CountryId, zeros: i32, cause: Option<Caus
     let cause = cause.unwrap_or_else(|| w.cause(Some(id), "cause.price_spiral", args! {}, false));
     let x = &mut w.country_mut(id).econ.x;
     x.expected = 0.7 * x.expected;
-    w.emit(Event::new("redenomination", 45.0).country(id).cause(cause).args(args! {"country" => EntityRef::Country(id), "zeros" => zeros as f64}));
+    w.emit(Event::new("redenomination", 45.0).country(id).cause(cause).args(args! {"country" => EntityRef::Country(id), "zeros" => zeros}));
 }

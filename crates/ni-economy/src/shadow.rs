@@ -70,7 +70,7 @@ pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     if x.sales_ref.is_empty() { return; }
     if x.tax_wage_base <= 0.0 { x.tax_wage_base = tax; x.trust0 = trust; x.audit0 = small_audit; }
     let press = x.enforcement0 - push;
-    let to = (x.shadow.undeclared0 + 0.7 * (tax - x.tax_wage_base) - 0.2 * (small_audit - x.audit0) - 0.25 * (trust - x.trust0) + 0.6 * (m.unemployment - x.u_natural).clamp(-0.05, 0.2)).clamp(0.01, 0.75);
+    let to = (x.shadow.undeclared0 + 0.7 * (tax - x.tax_wage_base) - 0.2 * (small_audit - x.audit0) - 0.25 * (trust - x.trust0) - 0.12 * c.policies[st.p.digital_currency] + 0.6 * (m.unemployment - x.u_natural).clamp(-0.05, 0.2)).clamp(0.01, 0.75);
     x.shadow.undeclared += (to - x.shadow.undeclared) * 0.03;
     x.shadow.interdiction += ((0.05 + 0.15 * border + 0.08 * focus - 0.05 * x.shadow.transit).clamp(0.01, 0.4) - x.shadow.interdiction) * 0.15;
     let cash = ledger.balance(crime);

@@ -177,7 +177,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
                 let lost = fi.debt;
                 fi.debt = 0.0;
                 let culprit = blame(st, x, &fi.pnl, &fi.pnl_avg);
-                out.notes.push(Note { cause: culprit.1, key: culprit.0, event: Some(Event::new("bankruptcy", (20.0 + 25.0 * (fi.revenue_y / m.gdp * 200.0).min(1.0)).min(50.0)).country(id).entity(EntityRef::Firm(fi.id)).region(fi.hq).args(args! {"firm" => EntityRef::Firm(fi.id), "debt" => lost.round(), "workers" => (fi.workers * 1000.0).round()})), impacts: vec![(EntityRef::Firm(fi.id), -1.0, -lost), (EntityRef::Industry(id, fi.industry), -0.15, -lost)], ..Default::default() });
+                out.notes.push(Note { cause: culprit.1, key: culprit.0, event: Some(Event::new("bankruptcy", (20.0 + 25.0 * (fi.revenue_y / m.gdp * 200.0).min(1.0)).min(50.0)).country(id).entity(EntityRef::Firm(fi.id)).region(fi.hq).args(args! {"firm" => EntityRef::Firm(fi.id), "debt" => lost.round(), "workers" => (fi.workers * 1000.0).round() as i64})), impacts: vec![(EntityRef::Firm(fi.id), -1.0, -lost), (EntityRef::Industry(id, fi.industry), -0.15, -lost)], ..Default::default() });
             }
         }
     }

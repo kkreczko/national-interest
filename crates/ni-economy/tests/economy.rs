@@ -145,7 +145,7 @@ fn panels_answer_for_player_and_spectator() {
     months(&mut e, 1);
     let firm = e.world.country(id("DEU")).firms[0].id;
     let region = data().regions[e.world.country(id("DEU")).regions[0].id.i()].id.clone();
-    let asks = [("overview", json!({})), ("budget", json!({})), ("market", json!({})), ("good", json!({"good": "steel"})), ("industries", json!({})), ("industry", json!({"industry": "steelmaking"})), ("firms", json!({})), ("firm", json!({"firm": EntityRef::Firm(firm)})), ("trade", json!({})), ("finance", json!({})), ("shadow", json!({})), ("crypto", json!({})), ("projects", json!({})), ("project_kinds", json!({"region": region})), ("energy", json!({})), ("regions", json!({})), ("network", json!({}))];
+    let asks = [("overview", json!({})), ("budget", json!({})), ("market", json!({})), ("good", json!({"good": "steel"})), ("industries", json!({})), ("industry", json!({"industry": "steelmaking"})), ("firms", json!({})), ("firm", json!({"firm": EntityRef::Firm(firm)})), ("trade", json!({})), ("finance", json!({})), ("monetary", json!({})), ("shadow", json!({})), ("crypto", json!({})), ("projects", json!({})), ("project_kinds", json!({"region": region})), ("energy", json!({})), ("regions", json!({})), ("network", json!({}))];
     for (name, p) in asks {
         for v in [Viewer { country: Some(id("DEU")), omniscient: false }, Viewer { country: None, omniscient: true }] {
             let mut p = p.clone();
@@ -163,10 +163,10 @@ fn every_used_text_exists() {
     let d = data();
     let mut keys = view::used_texts(&d);
     for a in act::defs() { keys.push(format!("action.{}", a.id)); keys.push(format!("action.{}.desc", a.id)); }
-    let sources = ["act", "effects", "expo", "firms", "month", "shadow", "state", "view", "week"].map(|f| std::fs::read_to_string(format!("{}/src/{f}.rs", env!("CARGO_MANIFEST_DIR"))).unwrap());
+    let sources = ["act", "bank", "money", "effects", "expo", "firms", "month", "shadow", "state", "view", "week"].map(|f| std::fs::read_to_string(format!("{}/src/{f}.rs", env!("CARGO_MANIFEST_DIR"))).unwrap());
     for s in &sources {
         for part in s.split('"').skip(1).step_by(2) {
-            if ["cause.", "why.", "warn.", "result.", "budget.", "use.", "owner."].iter().any(|p| part.starts_with(p)) && !part.contains('{') && part.len() > part.find('.').unwrap() + 1 { keys.push(part.to_string()); }
+            if ["cause.", "why.", "warn.", "blocked.", "result.", "budget.", "use.", "owner."].iter().any(|p| part.starts_with(p)) && !part.contains('{') && part.len() > part.find('.').unwrap() + 1 { keys.push(part.to_string()); }
         }
         for part in s.split("Event::new(\"").skip(1) { let k = part.split('"').next().unwrap(); keys.push(format!("event.{k}.title")); keys.push(format!("event.{k}.body")); }
     }
@@ -181,4 +181,88 @@ fn every_used_text_exists() {
     keys.dedup();
     let missing: Vec<&String> = keys.iter().filter(|k| !d.has_text(k)).collect();
     assert!(missing.is_empty(), "{} z {}: {missing:?}", missing.len(), keys.len());
+}
+
+fn set(e: &mut Engine, who: &str, f: impl Fn(&mut Country)) { f(e.world.country_mut(id(who))); }
+fn regime(e: &Engine, who: &str) -> FxRegime { e.world.country(id(who)).econ.x.cur.regime }
+fn overvalue(e: &mut Engine, who: &str, imports: f64) {
+    set(e, who, |c| {
+        c.econ.x.cur.gap = 0.2;
+        let goal = c.econ.m.imports / c.econ.m.fx / 12.0 * imports;
+        let k = goal / c.econ.m.reserves.max(1e-9);
+        c.econ.m.reserves = goal;
+        c.econ.x.cur.assets.iter_mut().for_each(|v| *v *= k);
+    });
+}
+
+#[test]
+fn peg_breaks_without_reserves_and_holds_with_them() {
+    let (mut thin, mut rich) = (engine(), engine());
+    overvalue(&mut thin, "JOR", 1.5);
+    overvalue(&mut rich, "JOR", 30.0);
+    let fx = thin.world.country(id("JOR")).econ.m.fx;
+    months(&mut thin, 8);
+    months(&mut rich, 8);
+    let after = |e: &Engine| e.world.country(id("JOR")).econ.m.fx / fx;
+    println!("kurs dinara: bez rezerw {:.3}, z rezerwami {:.3}", after(&thin), after(&rich));
+    assert!(regime(&thin, "JOR") == FxRegime::Float && after(&thin) > 1.07);
+    assert!(regime(&rich, "JOR") == FxRegime::Peg && (after(&rich) - 1.0).abs() < 0.02);
+    assert!(thin.world.events.iter().any(|x| x.key == "peg_broken" && x.countries.contains(&id("JOR"))));
+}
+
+#[test]
+fn weaker_currency_lifts_exports_and_import_prices() {
+    let (mut a, mut b) = (engine(), engine());
+    set(&mut b, "POL", |c| { c.econ.x.ext_value *= 1.25; c.econ.m.fx *= 1.25; });
+    months(&mut a, 9);
+    months(&mut b, 9);
+    let look = |e: &Engine| { let c = e.world.country(id("POL")); let x = &c.econ.x; let st = Stat::new(&data()); let q: f64 = (0..st.ng).map(|g| c.econ.exports[g] * x.price0[g]).sum(); (q, x.landed[data().good("crude_oil").i()], c.econ.m.cpi) };
+    let (x, y) = (look(&a), look(&b));
+    println!("eksport, ropa, ceny: {x:?} -> {y:?}");
+    assert!(y.0 > x.0 * 1.01 && y.1 > x.1 * 1.03 && y.2 > x.2);
+}
+
+#[test]
+fn pressure_on_the_governor_weakens_the_currency() {
+    let (mut a, mut b) = (engine(), engine());
+    for _ in 0..3 { run(&mut b, "GBR", "economy.pressure_bank", json!({"direction": "lower", "public": true})).unwrap(); months(&mut b, 2); months(&mut a, 2); }
+    months(&mut a, 3);
+    months(&mut b, 3);
+    let look = |e: &Engine| { let c = e.world.country(id("GBR")); (c.econ.m.fx, c.econ.m.policy_rate, c.econ.x.cur.credibility) };
+    let (x, y) = (look(&a), look(&b));
+    println!("kurs, stopa, wiarygodność: {x:?} -> {y:?}");
+    assert!(y.0 > x.0 * 1.01 && y.1 < x.1 && y.2 < x.2);
+}
+
+#[test]
+fn shared_currency_ties_hands_and_leaving_hurts() {
+    let mut e = engine();
+    set(&mut e, "ITA", |c| { let p = data().policy("cb_independence"); c.policies[p.i()] = 0.1; });
+    for (a, p) in [("set_rate", json!({"rate": 0.01})), ("intervene", json!({"side": "buy", "amount": 0.1})), ("redenominate", json!({"zeros": 1}))] { assert!(run(&mut e, "ITA", &format!("economy.{a}"), p).is_err(), "{a}"); }
+    assert!(run(&mut e, "POL", "economy.set_rate", json!({"rate": 0.01})).is_err());
+    let debt = e.world.country(id("ITA")).econ.x.bonds.foreign;
+    run(&mut e, "ITA", "economy.currency_regime", json!({"regime": "float"})).unwrap();
+    let panic = e.world.country(id("ITA")).econ.x.panic;
+    months(&mut e, 14);
+    let (it, de) = (e.world.country(id("ITA")), e.world.country(id("DEU")));
+    println!("Włochy {} {:.3}, Niemcy {} {:.3}, dług zagraniczny {:.0} -> {:.0}, panika {panic:.2}", it.currency.code, it.econ.m.fx, de.currency.code, de.econ.m.fx, debt, it.econ.x.bonds.foreign);
+    assert!(it.econ.x.cur.regime == FxRegime::Float && it.currency.code != "EUR" && de.currency.code == "EUR");
+    assert!(it.econ.m.fx > de.econ.m.fx * 1.08 && panic > 0.1);
+    assert!(run(&mut e, "ITA", "economy.intervene", json!({"side": "buy", "amount": 0.2, "months": 2})).is_ok());
+}
+
+#[test]
+fn every_monetary_tool_keeps_the_books() {
+    let mut e = engine();
+    set(&mut e, "TUR", |c| { let p = data().policy("cb_independence"); c.policies[p.i()] = 0.2; });
+    set(&mut e, "EGY", |c| c.econ.x.panic = 0.6);
+    let list = [("TUR", "set_rate", json!({"rate": 0.1})), ("TUR", "intervene", json!({"side": "sell", "amount": 0.1, "months": 2, "quiet": true})), ("POL", "bond_program", json!({"side": "buy", "amount": 0.04, "months": 6})), ("GBR", "rate_promise", json!({"direction": "lower", "months": 6})), ("POL", "reserve_mix", json!({"asset": "gold", "share": 0.5})), ("CAN", "swap_line", json!({"country": "USA", "amount": 0.002})), ("EGY", "imf_loan", json!({"amount": 0.05})), ("EGY", "deposit_freeze", json!({"months": 3})), ("CZE", "currency_regime", json!({"regime": "managed", "band": 0.05})), ("BGD", "currency_regime", json!({"regime": "peg", "anchor": "USD"}))];
+    for (who, a, p) in list { run(&mut e, who, &format!("economy.{a}"), p).unwrap_or_else(|x| panic!("{who} {a}: {x}")); }
+    for (p, v) in [("reserve_requirement", 0.2), ("export_conversion", 1.0), ("digital_currency", 1.0)] { enact(&mut e, "EGY", LawOp::SetPolicy { policy: p.into(), value: v }); }
+    let gold = e.world.country(id("POL")).econ.x.cur.assets[3] / e.world.country(id("POL")).econ.m.reserves;
+    assert!((gold - 0.5).abs() < 1e-6);
+    months(&mut e, 14);
+    for c in &e.world.countries { c.econ.ledger.check().unwrap(); let a: f64 = c.econ.x.cur.assets.iter().sum(); assert!((a - c.econ.m.reserves).abs() < 1e-6 * (1.0 + a) && c.econ.m.reserves >= -1e-6, "{} {a} {}", c.iso3, c.econ.m.reserves); }
+    assert!(regime(&e, "CZE") == FxRegime::Managed && regime(&e, "BGD") != FxRegime::Managed);
+    assert!(e.world.country(id("CAN")).econ.x.cur.swaps.is_empty());
 }

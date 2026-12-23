@@ -373,6 +373,7 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     net::reroute(st, w, true);
     crate::shadow::init(st, w, ctx);
     month::tune(st, w, ctx);
+    crate::money::start(st, w);
 }
 
 fn parents(w: &mut World, ctx: &Ctx) {

@@ -294,7 +294,8 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     x.spread_base += (x.spread_base.max(-0.02) - x.spread_base) / 120.0;
     let spread = (risk + x.spread_base).clamp(0.0005, 0.45);
     x.spread += (spread - x.spread) * 0.25;
-    m.bond_yield += ((m.policy_rate + term + x.spread).max(0.002) - m.bond_yield) * 0.3;
+    let shift = crate::money::yield_shift(x, y);
+    m.bond_yield += ((m.policy_rate + term + x.spread + shift).max(0.002) - m.bond_yield) * 0.3;
     x.avg_yield += (m.bond_yield - x.avg_yield) / 80.0;
     let limit = 0.09 + 0.05 * (1.0 - indep);
     let market = (1.0 - (x.spread - limit).max(0.0) * 7.0).clamp(0.55, 1.0);
@@ -316,7 +317,7 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
             x.panic = (x.panic + 0.4).min(1.0);
             m.business_confidence *= 0.6;
             x.inflows.clear();
-            out.notes.push(Note { key: "cause.default".into(), own: true, event: Some(Event::new("default", 70.0).country(c.id).args(args! {"country" => EntityRef::Country(c.id), "cut" => (cut * 100.0).round(), "loss" => lost.round()})), impacts: vec![(EntityRef::Group(c.id, 3), -0.3, 0.0), (EntityRef::Group(c.id, 8), -0.35, 0.0), (EntityRef::Group(c.id, 6), -0.3, 0.0)], ..Default::default() });
+            out.notes.push(Note { key: "cause.default".into(), own: true, event: Some(Event::new("default", 70.0).country(c.id).args(args! {"country" => EntityRef::Country(c.id), "cut" => (cut * 100.0).round() as i64, "loss" => lost.round()})), impacts: vec![(EntityRef::Group(c.id, 3), -0.3, 0.0), (EntityRef::Group(c.id, 8), -0.35, 0.0), (EntityRef::Group(c.id, 6), -0.3, 0.0)], ..Default::default() });
         }
     } else { x.alarm = (x.alarm - 0.5).max(0.0); }
 
@@ -343,9 +344,10 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
         let v = (equity - 1.15 * need) * 0.15;
         firms::spread_owners(ledger, regions, &heads, all, bank, v, Flow::Dividend);
     }
-    let fear = ((0.55 - health).max(0.0) * 0.5 + 0.25 * (0.3 - trust).max(0.0) + 0.6 * (m.inflation - 1.2 * x.expected - 0.3).clamp(0.0, 1.0)) * (1.2 - guarantee);
+    let fear = ((0.55 - health).max(0.0) * 0.5 + 0.25 * (0.3 - trust).max(0.0) + 0.6 * (m.inflation - 1.2 * x.expected - 0.3).clamp(0.0, 1.0)) * (1.2 - guarantee) * (1.0 - 0.5 * p(st.p.reserve_requirement)) * if x.cur.freeze > 0 { 0.3 } else { 1.0 };
     x.panic += (fear.min(1.0) - x.panic) * 0.2;
-    let want = (health.max(0.0) / 1.15).min(1.0) * (1.0 - 0.6 * x.panic);
+    let locked = (p(st.p.reserve_requirement) - 0.02).max(0.0) + 0.1 * p(st.p.digital_currency);
+    let want = (health.max(0.0) / 1.15).min(1.0) * (1.0 - 0.6 * x.panic) * (1.0 - 0.5 * locked);
     x.credit += (want.clamp(0.25, 1.0) - x.credit) * 0.15;
     if health < 0.1 && x.quiet_ok("bank_crisis", env.date) {
         x.quiet.push(("bank_crisis".into(), env.date.plus(24)));
@@ -357,7 +359,7 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     *bank_equity = equity;
     *bad_loans *= 0.97;
     x.trust_bank += ((1.0 - x.panic) - x.trust_bank) * 0.1;
-    m.loan_rate += ((m.policy_rate + 0.02 + 0.6 * (x.spread_base + x.risk0) + 0.35 * (x.spread - x.spread_base - x.risk0) + 0.05 * (1.0 - x.credit).max(0.0)) - m.loan_rate) * 0.3;
+    m.loan_rate += ((m.policy_rate + 0.02 + 0.6 * (x.spread_base + x.risk0) + 0.35 * (x.spread - x.spread_base - x.risk0) + 0.05 * (1.0 - x.credit).max(0.0) + 0.6 * shift + locked * (0.01 + 0.6 * m.policy_rate.max(0.0))).max(0.004) - m.loan_rate) * 0.3;
 }
 
 pub fn score(st: &Stat, c: &Country) -> f64 {

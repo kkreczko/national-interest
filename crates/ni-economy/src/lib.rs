@@ -1,4 +1,5 @@
 pub mod act;
+pub mod bank;
 pub mod calib;
 pub mod effects;
 pub mod expo;
