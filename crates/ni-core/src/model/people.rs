@@ -13,7 +13,11 @@ pub enum LifeStatus { Active, Retired, Arrested, Exiled, Missing, Dead }
 pub struct Traits { pub ambition: f64, pub courage: f64, pub greed: f64, pub integrity: f64, pub loyalty: f64, pub cunning: f64, pub empathy: f64, pub aggression: f64, pub competence: f64 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Memory { pub date: Date, pub about: EntityRef, pub weight: f64, pub cause: Option<CauseId>, pub key: String, pub args: Args }
+pub struct Memory { pub date: Date, /// Kogo osoba za to wini lub komu dziękuje. Ona sama = nie wie, kto za tym stoi.
+    pub about: EntityRef, pub weight: f64, pub cause: Option<CauseId>, pub key: String, pub args: Args,
+    /// Droga, którą skutek dotarł: od podmiotu dotkniętego bezpośrednio do pośrednika najbliższego osobie.
+    #[serde(default)] pub via: Vec<EntityRef> }
+impl Memory { pub fn new(date: Date, about: EntityRef, weight: f64, key: &str) -> Self { Memory { date, about, weight, cause: None, key: key.into(), args: Args::new(), via: vec![] } } }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Secret { pub key: String, pub args: Args, pub severity: f64, pub known_by: Vec<EntityRef>, pub public: bool, /// Spreparowany kompromat.
@@ -37,6 +41,8 @@ pub struct Person {
     pub memories: Vec<Memory>, pub secrets: Vec<Secret>, pub family: Vec<Relative>,
     pub influence: f64, pub wealth: f64, pub stress: f64, pub fear: f64, pub health: f64,
     pub goal: String,
+    /// Ostatnie samodzielne działanie (rodzaj z `ni-people`), żeby nikt nie robił wszystkiego naraz.
+    #[serde(default)] pub last_act: Option<(Date, String)>,
 }
 impl Person {
     pub fn name(&self) -> String { format!("{} {}", self.first, self.last) }
@@ -103,6 +109,12 @@ pub struct Operation {
     pub detected_by: Vec<CountryId>,
     /// Kto, kiedy i w jakiej wersji wyniósł sprawę do prasy; prawda znana tylko silnikowi.
     pub leak: Option<(PersonId, Date, u8)>,
+    /// Treść planu w kolejnych wersjach (pułapka na źródło).
+    #[serde(default)] pub versions: Vec<String>,
+    /// Kiedy sprawa trafiła do gazet.
+    #[serde(default)] pub published: Option<Date>,
+    /// Obcy wywiad podsłuchał plan i to on go ujawnił; wtajemniczeni są niewinni.
+    #[serde(default)] pub intercepted: Option<(CountryId, Date)>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -115,13 +127,39 @@ pub struct Services {
     pub intel: Vec<f32>,
     /// Ustalenia: co państwo wie lub uważa, że wie.
     pub findings: Vec<Finding>,
+    /// Państwa, na których wywiad skupia rozpoznanie.
+    #[serde(default)] pub focus: Vec<CountryId>,
+    /// Śledzone osoby i data końca inwigilacji.
+    #[serde(default)] pub watched: Vec<(PersonId, Date)>,
+    /// Jak dobrze służby znają daną osobę, 0..1.
+    #[serde(default)] pub dossiers: BTreeMap<PersonId, f32>,
+    #[serde(default)] pub pressure: Pressure,
+}
+/// Co ludzie robią z własnej woli. Zapisuje `ni-people`, czytają politics, society i nations.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Pressure {
+    /// 0..1: nawoływanie do strajków, publiczna krytyka, publiczne poparcie, ucieczka kapitału.
+    pub strike: f64, pub protest: f64, pub support: f64, pub capital_flight: f64,
+    /// Gotowość spisku 0..1, jego uczestnicy i obce państwo, które ich wspiera.
+    pub conspiracy: f64, pub conspirators: Vec<PersonId>, pub backer: Option<CountryId>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Finding { pub date: Date, pub about: EntityRef, pub key: String, pub args: Args, pub confidence: f64, /// Prawdziwość znana tylko silnikowi.
     pub truth: bool }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct MediaOutlet { pub name: String, pub owner: Option<EntityRef>, pub views: Views, pub reach: f64, pub quality: f64, pub independence: f64, pub journalists: Vec<PersonId> }
+pub struct MediaOutlet { pub name: String, pub owner: Option<EntityRef>, pub views: Views, pub reach: f64, pub quality: f64, pub independence: f64, pub journalists: Vec<PersonId>,
+    /// Teksty z ostatniego roku i śledztwa w toku.
+    #[serde(default)] pub articles: Vec<Article>, #[serde(default)] pub inquiries: Vec<Inquiry> }
+/// Tekst w gazecie. Treść powstaje z szablonów przy odczycie, więc zapis trzyma tylko fakty.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Article { pub date: Date, pub section: String, pub key: String, pub args: Args, /// Wobec rządu: −1 wrogi, 0 rzeczowy, 1 przychylny.
+    pub slant: i8, pub variant: u32, pub author: Option<PersonId>, pub importance: f64, pub event: Option<u32> }
+/// Śledztwo dziennikarskie; publikacja, gdy `evidence` dojdzie do 1.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Inquiry { pub journalist: PersonId, pub about: EntityRef, /// Numer sekretu osoby albo operacji.
+    pub secret: Option<u16>, pub op: Option<OpId>, pub evidence: f64, pub source: Option<PersonId>, pub since: Date, /// Komu zapłacono lub kogo zastraszono, żeby milczał.
+    #[serde(default)] pub killed: bool }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Line { pub player: bool, pub text: String, pub date: Date }
