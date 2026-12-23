@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use std::{fmt, path::PathBuf, sync::Mutex, time::Duration};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
-pub enum LlmError { /// Nie ma żadnego skonfigurowanego modelu: gra używa szablonów i algorytmu.
+pub enum LlmError {
     None, NoKey, BadKey, NoCredit, RateLimited, Timeout, Refused, Budget, Network(String), Http(u16, String), BadOutput(String) }
 impl fmt::Display for LlmError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -19,7 +19,7 @@ impl fmt::Display for LlmError {
 #[derive(Clone, Debug)]
 pub struct Turn { pub user: bool, pub text: String }
 #[derive(Clone, Debug)]
-pub struct Request { pub system: String, pub turns: Vec<Turn>, pub schema: Option<Value>, pub max_tokens: u32, /// Więcej namysłu: ustawy i decyzje państw.
+pub struct Request { pub system: String, pub turns: Vec<Turn>, pub schema: Option<Value>, pub max_tokens: u32,
     pub hard: bool }
 #[derive(Clone, Debug)]
 pub struct Reply { pub text: String, pub json: Value, pub provider: String }
@@ -27,7 +27,6 @@ pub struct Reply { pub text: String, pub json: Value, pub provider: String }
 pub struct Hub { store: Store, config: Mutex<Config>, usage: Mutex<Usage>, http: Http, pub local: LocalServer }
 
 fn this_month() -> String {
-    // Miesiąc kalendarzowy z czasu systemowego; tylko do limitu wydatków, nigdy do symulacji.
     let days = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() / 86400) as i64;
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
@@ -49,7 +48,6 @@ impl Hub {
     pub fn set_config(&self, c: Config) -> Result<(), String> { self.store.save_config(&c)?; *self.config.lock().unwrap() = c; Ok(()) }
     pub fn set_key(&self, id: &str, key: &str) -> Result<(), String> { self.store.set_key(id, key) }
 
-    /// Stan dla ekranu ustawień. Klucza nigdy nie odsyłamy.
     pub fn describe(&self) -> Value {
         let c = self.config();
         let u = self.current_usage();
@@ -62,7 +60,6 @@ impl Hub {
         if u.month != m { *u = Usage { month: m, ..Default::default() }; }
         u.clone()
     }
-    /// „Testuj”: sprawdza klucz i zwraca listę modeli.
     pub fn test(&self, p: &Provider) -> Result<Vec<String>, LlmError> {
         let key = self.store.key(&p.id);
         if p.needs_key && key.is_none() { return Err(LlmError::NoKey); }
@@ -75,7 +72,6 @@ impl Hub {
             Some(ids) if !ids.is_empty() => ids.iter().filter_map(|id| c.providers.iter().find(|p| p.id == *id)).filter(usable).cloned().collect(),
             _ => c.providers.iter().filter(usable).cloned().collect(),
         };
-        // Model lokalny zawsze na końcu kolejki: przejmuje odmowy i awarie.
         if c.local.enabled && self.local.running() && !v.iter().any(|p| p.id == LOCAL_ID) {
             v.push(Provider { id: LOCAL_ID.into(), label: "lokalny".into(), kind: Kind::OpenAi, base_url: format!("http://127.0.0.1:{}/v1", c.local.port), model: "local".into(), price_in: 0.0, price_out: 0.0, needs_key: false });
         }
@@ -83,7 +79,6 @@ impl Hub {
     }
     pub fn ready(&self, task: Task) -> bool { !self.order(task).is_empty() }
 
-    /// Pyta dostawców po kolei. `prefer`: id dostawcy przypisanego do konkretnego państwa.
     pub fn ask(&self, task: Task, prefer: Option<&str>, q: &Request) -> Result<Reply, LlmError> {
         let mut order = self.order(task);
         if let Some(id) = prefer { order.sort_by_key(|p| p.id != id); }
@@ -117,7 +112,6 @@ impl Hub {
     }
 }
 
-/// Wyjmuje JSON z odpowiedzi (także z ogrodzenia ```json) i sprawdza go ze schematem.
 pub fn decode(text: &str, schema: Option<&Value>) -> Result<Value, String> {
     let Some(s) = schema else { return if text.trim().is_empty() { Err("pusta odpowiedź".into()) } else { Ok(Value::Null) } };
     let start = text.find('{').ok_or("brak JSON")?;
@@ -126,7 +120,6 @@ pub fn decode(text: &str, schema: Option<&Value>) -> Result<Value, String> {
     check(&v, s, "")?;
     Ok(v)
 }
-/// Podzbiór JSON Schema, którego używają nasze prompty.
 fn check(v: &Value, s: &Value, at: &str) -> Result<(), String> {
     let types: Vec<&str> = match &s["type"] { Value::String(t) => vec![t], Value::Array(a) => a.iter().filter_map(Value::as_str).collect(), _ => vec![] };
     let ok = types.is_empty() || types.iter().any(|t| match *t { "object" => v.is_object(), "array" => v.is_array(), "string" => v.is_string(), "integer" => v.is_i64() || v.is_u64(), "number" => v.is_number(), "boolean" => v.is_boolean(), "null" => v.is_null(), _ => false });

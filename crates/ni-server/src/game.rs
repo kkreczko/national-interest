@@ -1,4 +1,3 @@
-//! Partia: gracze, tury, zapisy, dopuszczalność poleceń.
 use ni_core::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, fs, path::PathBuf, sync::{Arc, Condvar, Mutex, RwLock, atomic::{AtomicBool, AtomicU32, Ordering}}};
@@ -8,11 +7,10 @@ use std::{collections::BTreeMap, fs, path::PathBuf, sync::{Arc, Condvar, Mutex, 
 pub enum Mode { Play, Observer, Editor }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Player { pub id: u8, pub name: String, pub country: Option<CountryId>, /// Długość tury w miesiącach: 1, 3, 6, 12.
-    pub turn_months: u32, /// Próg ważności zdarzenia, które przerywa turę.
+pub struct Player { pub id: u8, pub name: String, pub country: Option<CountryId>,
+    pub turn_months: u32,
     pub interrupt: f64, pub ready: bool, pub online: bool }
 
-/// Dane partii poza światem; zapisywane obok świata.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Meta { pub name: String, pub mode: Mode, pub lang: String, pub players: Vec<Player> }
 
@@ -25,10 +23,8 @@ pub struct Shared {
     pub game: RwLock<Option<Game>>,
     pub hub: Arc<ni_llm::Hub>,
     pub saves: PathBuf,
-    /// Miesiące do policzenia; ustawia koniec tury albo tryb obserwatora.
     pub pending: AtomicU32,
     pub running: AtomicBool,
-    /// Tryb obserwatora: licz bez końca, z przerwą `delay_ms` między miesiącami.
     pub auto: AtomicBool,
     pub delay_ms: AtomicU32,
     pub wake: (Mutex<()>, Condvar),
@@ -50,7 +46,6 @@ impl Shared {
         self.clients.lock().unwrap().retain(|_, tx| tx.send(msg.clone()).is_ok());
     }
     pub fn with<T>(&self, f: impl FnOnce(&Game) -> Result<T, String>) -> Result<T, String> { f(self.game.read().unwrap().as_ref().ok_or("nie ma partii")?) }
-    /// Zmiany tylko między turami.
     pub fn with_idle<T>(&self, f: impl FnOnce(&mut Game) -> Result<T, String>) -> Result<T, String> {
         let mut g = self.game.write().unwrap();
         let g = g.as_mut().ok_or("nie ma partii")?;
@@ -90,14 +85,12 @@ impl Shared {
     pub fn status(&self, g: &Game) -> Value {
         json!({"date": g.engine.status(), "meta": g.meta, "busy": self.busy(), "auto": self.auto.load(Ordering::SeqCst), "delay_ms": self.delay_ms.load(Ordering::SeqCst)})
     }
-    /// Klient `player` kończy turę; liczymy, gdy gotowi są wszyscy obecni gracze.
     pub fn end_turn(&self, player: u8) -> Result<Value, String> {
         let months = self.with_idle(|g| {
             let p = g.meta.players.iter_mut().find(|p| p.id == player).ok_or("nieznany gracz")?;
             p.ready = true;
             if g.meta.players.iter().any(|p| p.online && p.country.is_some() && !p.ready) { return Ok(0); }
             g.meta.players.iter_mut().for_each(|p| p.ready = false);
-            // Wspólna tura trwa tyle, ile najkrótsza z ustawionych.
             Ok(g.meta.players.iter().filter(|p| p.online).map(|p| p.turn_months).min().unwrap_or(1))
         })?;
         self.pending.store(months, Ordering::SeqCst);
@@ -105,7 +98,6 @@ impl Shared {
         Ok(json!({"started": months > 0, "months": months}))
     }
 
-    /// Wątek zegara: jedyny, który przesuwa czas.
     pub fn clock(self: Arc<Self>) {
         loop {
             {
@@ -134,7 +126,6 @@ impl Shared {
             if auto { std::thread::sleep(std::time::Duration::from_millis(self.delay_ms.load(Ordering::SeqCst) as u64)); }
         }
     }
-    /// Jeden miesiąc. Zwraca zdarzenie, które przerywa turę graczowi.
     fn month(&self) -> Option<u32> {
         self.await_plans();
         let (first, fallback) = {
@@ -143,7 +134,6 @@ impl Shared {
             (g.engine.world.events.len(), self.apply_plans(g))
         };
         loop {
-            // Blokada zwalniana po każdym tygodniu: panele klienta działają w trakcie liczenia.
             let mut g = self.game.write().unwrap();
             if g.as_mut()?.engine.step(&fallback) { break; }
         }
@@ -152,7 +142,6 @@ impl Shared {
         g.engine.world.events[first..].iter().filter(|e| g.meta.players.iter().any(|p| p.country.is_some_and(|c| e.importance >= p.interrupt && e.countries.contains(&c) && e.visible_to(c)))).max_by(|a, b| a.importance.total_cmp(&b.importance)).map(|e| e.id)
     }
 
-    // --- zapisy: <saves>/<nazwa>.nis = świat, <nazwa>.json = metadane i pasek osi czasu ---
     fn path(&self, name: &str, ext: &str) -> Result<PathBuf, String> {
         let clean: String = name.trim().chars().filter(|c| c.is_alphanumeric() || " -_".contains(*c)).take(60).collect();
         if clean.is_empty() { return Err("podaj nazwę zapisu".into()); }
@@ -169,7 +158,6 @@ impl Shared {
         }
         Ok(())
     }
-    /// Migawka na każdą turę; z nich edytor cofa czas. Trzymamy 24 ostatnie na partię.
     fn autosave(&self, g: &Game) {
         let d = g.engine.world.date;
         let prefix = format!("auto-{:x}-", g.engine.world.seed & 0xffff_ffff);

@@ -1,4 +1,3 @@
-"""Fikcyjne nazwiska liderów (mężczyźni;kobiety) i nazwy partii bez odpowiedników w rzeczywistości. Czyta gen_politics.py."""
 N = """
 POL Tomasz Zalewny,Paweł Orłoś,Damian Gajda,Stefan Mroczek,Filip Borucki,Jakub Wilczan,Kacper Rudnik,Ignacy Sobótka,Leon Kaliski;Hanna Wierzbowa,Olga Dębska
 DEU Holger Brinkmeier,Torsten Ahlers,Ulrich Kaltenbach,Matthias Rehwald,Jan Osterkamp;Katrin Vossberg,Miriam Hallstein,Lena Dornbusch,Birgit Kesselring

@@ -1,12 +1,11 @@
 extends Node
-## Stan partii po stronie klienta i wspólne sygnały. Mapa i panele rozmawiają tylko przez ten węzeł.
 
 signal defs_ready
-signal game_changed                       ## nowa lub wczytana partia
-signal refreshed                          ## nowy miesiąc albo wykonana akcja: panele odświeżają dane
+signal game_changed
+signal refreshed
 signal turn_progress(done: int, total: int)
-signal turn_finished(stopped_by: int)     ## id zdarzenia, które przerwało turę, albo -1
-signal selected(entity: String)           ## "country:12", "region:40", "person:7", "firm:…", "" = nic
+signal turn_finished(stopped_by: int)
+signal selected(entity: String)
 signal open_panel(name: String, args: Dictionary)
 signal layer_changed(layer: String, args: Dictionary)
 signal notice(text: String, bad: bool)
@@ -35,7 +34,6 @@ func has_game() -> bool:
 func mode() -> String:
 	return status.get("meta", {}).get("mode", "play")
 
-## Indeks państwa gracza albo -1.
 func country() -> int:
 	for p in status.get("meta", {}).get("players", []):
 		if int(p.id) == player and p.country != null:
@@ -97,7 +95,6 @@ func set_auto(on: bool, delay_ms := -1) -> void:
 		notice.emit(r.error, true)
 	await refresh()
 
-## Wykonuje akcję i ogłasza wynik. Zwraca pełną odpowiedź.
 func act(action: String, params: Dictionary, as_country := -1) -> Dictionary:
 	var q := {"action": action, "params": params}
 	if as_country >= 0:

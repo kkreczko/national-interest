@@ -1,9 +1,7 @@
 use crate::{P, program};
 use ni_core::prelude::*;
 
-/// Roczne prawdopodobieństwo zgonu w grupie wieku przy przeciętnym zdrowiu (rząd wielkości z tablic trwania życia).
 const DEATH: [f64; AGE_BANDS] = [0.0045, 0.0004, 0.0004, 0.0008, 0.0012, 0.0015, 0.0018, 0.0024, 0.0035, 0.0054, 0.0085, 0.013, 0.02, 0.031, 0.049, 0.08, 0.16];
-/// Rozkład płodności po wieku (pasma 15-19 … 45-49), suma 1.
 const BIRTH: [f64; 7] = [0.05, 0.18, 0.29, 0.27, 0.15, 0.05, 0.01];
 
 fn expected(c: &Country) -> (f64, f64) {
@@ -27,20 +25,17 @@ pub fn init(c: &mut Country, d: &CountryDef, p: &P) {
     let k = (b * c.society.birth_k * birth_climate(c, p), x * c.society.death_k * death_climate(c, p, 0.0));
     for r in &mut c.regions { let s = r.pop.total() / pop.max(1e-9); r.pop.births_y = k.0 * s; r.pop.deaths_y = k.1 * s; r.pop.migration_y = c.society.migration * s; }
 }
-/// Skłonność do posiadania dzieci: świadczenia, mieszkania, nastroje, bezrobocie. Zmienia się powoli i w ograniczonym zakresie.
 fn birth_climate(c: &Country, p: &P) -> f64 {
     let housing = c.regions.iter().map(|r| r.econ.housing).sum::<f64>() / c.regions.len().max(1) as f64;
     (1.0 + 0.45 * p.get(c, "child_benefit") + 6.0 * program(c, "family").0 + 0.15 * (housing - 1.0).clamp(-0.6, 0.4) + 0.2 * (c.society.mood - 0.5) - 0.5 * (c.econ.m.unemployment - 0.06).clamp(0.0, 0.3)).clamp(0.6, 1.4)
 }
 fn death_climate(c: &Country, p: &P, damage: f64) -> f64 {
-    // Zdrowie 0.5 → 1.27, 0.9 → 0.93 przeciętnej śmiertelności.
     (1.7 - 0.86 * c.society.health + 0.8 * damage - 0.06 * (p.get(c, "public_health") - 0.5)).clamp(0.5, 3.0)
 }
 
 pub fn month(c: &mut Country, p: &P) {
     let (bk, dk) = (c.society.birth_k * birth_climate(c, p), c.society.death_k);
     let g = |k| p.get(c, k);
-    // Szkoły: ile osób z rocznika kończy szkołę średnią i studia.
     let edu_money = (g("spend_education") / 0.045).clamp(0.2, 2.2).powf(0.35);
     let quality = c.society.education;
     let finish_secondary = ((0.45 + 0.5 * quality) * edu_money * (1.0 + 0.012 * (g("education_compulsory") - 17.0)) * (1.0 + 4.0 * program(c, "vocational").0)).clamp(0.05, 0.98);
@@ -59,12 +54,10 @@ pub fn month(c: &mut Country, p: &P) {
         for (i, band) in a.iter_mut().enumerate() {
             for x in band.iter_mut() { let d = (*x * DEATH[i] * dc / 12.0).min(*x); *x -= d; dead += d; }
         }
-        // Starzenie: co miesiąc 1/60 pięcioletniej grupy przechodzi wyżej.
         for i in (0..AGE_BANDS - 1).rev() {
             let up = a[i].map(|x| x / 60.0);
             for e in 0..3 { a[i][e] -= up[e]; }
             match i {
-                // Matura około 19. roku życia, dyplom około 24.
                 3 => { let all: f64 = up.iter().sum(); let s = (all * finish_secondary).max(up[1] + up[2]).min(all); a[4][0] += all - s; a[4][1] += s; }
                 4 => { let all: f64 = up.iter().sum(); let h = (all * finish_higher).max(up[2]).min(all * 0.98); let s = (up[1] + up[2] - h).clamp(0.0, all - h); a[5][0] += all - h - s; a[5][1] += s; a[5][2] += h; }
                 _ => for e in 0..3 { a[i + 1][e] += up[e]; },
@@ -78,7 +71,6 @@ pub fn month(c: &mut Country, p: &P) {
     resize_groups(c, p);
 }
 
-/// Zdrowie, wykształcenie i przestępczość zmierzają do poziomu, na który pozwalają pieniądze i prawo.
 fn institutions(c: &mut Country, p: &P) {
     let g = |k| p.get(c, k);
     let rich = (c.econ.m.gdp_real / c.population().max(1e-9) * 1000.0 / 12_000.0).max(0.02).ln();
@@ -96,7 +88,6 @@ fn institutions(c: &mut Country, p: &P) {
     for r in &mut c.regions { r.pop.health += (s.health * (1.0 - 0.5 * r.damage) - r.pop.health) / 24.0; }
 }
 
-/// Liczebność grup idzie za wiekiem, nauką i rynkiem pracy, a pieniądze zostają na kontach grup.
 fn resize_groups(c: &mut Country, p: &P) {
     use GroupKind::*;
     let retire = p.get(c, "retirement_age");
@@ -113,7 +104,6 @@ fn resize_groups(c: &mut Country, p: &P) {
         target[Retirees.i()] = old;
         target[Students.i()] = students;
         target[Jobless.i()] = active * jobless;
-        // Podział pracujących między grupy przesuwa się z wykształceniem i strukturą zatrudnienia (`ni-economy` zmienia proporcje przez dochody).
         let working: Vec<usize> = [Workers, Farmers, ServiceWorkers, MiddleClass, Professionals, PublicServants, Entrepreneurs].iter().map(|g| g.i()).collect();
         let now: f64 = working.iter().map(|g| r.groups[*g].size).sum();
         let mean: f64 = working.iter().map(|g| r.groups[*g].income * r.groups[*g].size).sum::<f64>() / now.max(1e-9);
@@ -121,7 +111,6 @@ fn resize_groups(c: &mut Country, p: &P) {
         let mut weight = [0.0; 10];
         for g in &working {
             let x = &r.groups[*g];
-            // Ludzie powoli przechodzą tam, gdzie zarabia się lepiej, o ile mają kwalifikacje.
             let pull = if mean > 0.0 { ((x.income / mean).max(0.05).ln() * 0.004).clamp(-0.004, 0.004) } else { 0.0 };
             let barrier = if [MiddleClass.i(), Professionals.i()].contains(g) { (skilled * 2.2).min(1.0) } else { 1.0 };
             weight[*g] = x.size.max(adults * 1e-4) * (1.0 + if pull > 0.0 { pull * barrier } else { pull });
@@ -134,7 +123,6 @@ fn resize_groups(c: &mut Country, p: &P) {
     }
 }
 
-/// Migracje: wewnątrz państwa do regionów zamożniejszych i spokojniejszych, między państwami według różnicy szans, prawa i wojny.
 pub fn migrate(w: &mut World, p: &P) {
     let appeal: Vec<f64> = w.countries.iter().map(|c| {
         let pc = (c.econ.m.gdp / c.econ.m.fx.max(1e-9) / c.population().max(1e-9) * 1000.0).max(200.0);
@@ -144,11 +132,9 @@ pub fn migrate(w: &mut World, p: &P) {
     let pops: Vec<f64> = w.countries.iter().map(|c| c.population()).collect();
     let world: f64 = pops.iter().sum();
     let mean = appeal.iter().zip(&pops).map(|(a, n)| a * n).sum::<f64>() / world.max(1e-9);
-    // Kto wyjeżdża i ile miejsca jest w państwach docelowych; suma przyjazdów równa sumie wyjazdów.
     let leave: Vec<f64> = appeal.iter().zip(&pops).map(|(a, n)| n * 0.0014 / 12.0 * ((mean - a) * 0.55 + 0.35).clamp(0.02, 6.0)).collect();
     let enter: Vec<f64> = w.countries.iter().zip(&appeal).zip(&pops).map(|((c, a), n)| n.powf(0.75) * ((a - mean) * 0.9).clamp(-2.0, 3.0).exp() * (0.15 + 1.7 * p.get(c, "immigration")) * (1.25 - 0.5 * p.get(c, "border_control"))).collect();
     let (out, room): (f64, f64) = (leave.iter().sum(), enter.iter().sum());
-    // Odpływ pobieramy z każdego pasma wieku i wykształcenia, żeby zgadzał się bilans światowy.
     let mut pool = [[0.0; 3]; AGE_BANDS];
     let young = |i: usize| match i { 0..=2 => 0.5, 3..=7 => 1.9, 8..=10 => 0.9, _ => 0.25 };
     for (c, l) in w.countries.iter_mut().zip(&leave) {

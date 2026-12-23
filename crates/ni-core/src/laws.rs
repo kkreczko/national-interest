@@ -1,24 +1,18 @@
-//! Z czego składa się prawo. Tekst ustawy (gracza lub AI) zawsze sprowadza się do listy `LawOp`.
 use crate::{data::GameData, ids::*, model::{Date, Regime, World}};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum LawOp {
-    /// `policy` to id z `data/policies.json`.
     SetPolicy { policy: String, value: f64 },
-    /// Cło na towar i/lub państwo; `None` = wszystkie.
     Tariff { country: Option<String>, good: Option<String>, rate: f64 },
     Embargo { country: String, good: Option<String>, on: bool },
     ExportBan { good: String, on: bool },
-    /// Dotacja (dodatnia) lub dodatkowy podatek (ujemny) jako ułamek wartości produkcji branży.
     Subsidy { industry: String, rate: f64 },
-    /// Zakaz albo legalizacja obrotu towarem w kraju.
     GoodLegality { good: String, legal: bool },
     PriceControl { good: String, max_price: Option<f64> },
     Nationalize { firm: FirmId, compensation: f64 },
     Privatize { firm: FirmId, share: f64 },
-    /// Program społeczny lub gospodarczy: rodzaj, grupa docelowa, budżet roczny jako ułamek PKB.
     Program { name: String, kind: String, target: String, budget: f64, months: i32 },
     CancelProgram { name: String },
     ChangeRegime { regime: Regime },
@@ -26,11 +20,9 @@ pub enum LawOp {
     BanParty { party: u8, on: bool },
 }
 
-/// Obowiązujący środek celowy.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Measure { pub op: LawOp, pub since: Date, pub until: Option<Date>, pub cause: CauseId }
 
-/// Sprawdza zapis ustawy względem danych gry; zwraca oczyszczoną listę albo powód odrzucenia.
 pub fn validate(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Result<Vec<LawOp>, String> {
     let good = |g: &String| data.find_good(g).map(|_| ()).ok_or(format!("nieznany towar {g}"));
     let country = |k: &String| data.find_country(k).filter(|x| *x != c).map(|_| ()).ok_or(format!("nieznane państwo {k}"));
@@ -53,7 +45,6 @@ pub fn validate(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Resu
     }).collect()
 }
 
-/// Wprowadza prawo w życie. Zwraca operacje przywracające poprzedni stan.
 pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause: CauseId) -> Vec<LawOp> {
     let date = w.date;
     let co = w.country_mut(c);
@@ -79,7 +70,6 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
             _ => {
                 let old: Vec<LawOp> = co.measures.iter().filter(|m| same(m)).map(|m| m.op.clone()).collect();
                 co.measures.retain(|m| !same(m));
-                // Zniesienie środka: usuwamy wpis i nie dodajemy nowego.
                 let (lifted, off) = match op.clone() {
                     LawOp::Tariff { country, good, rate } => (rate <= 0.0, LawOp::Tariff { country, good, rate: 0.0 }),
                     LawOp::Embargo { country, good, on } => (!on, LawOp::Embargo { country, good, on: false }),

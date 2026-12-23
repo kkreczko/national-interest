@@ -1,5 +1,3 @@
-"""Punkt wyjścia poglądów społeczeństw -> data/society/culture.json. Szacunki autorskie na podstawie ogólnej wiedzy o krajach.
-Osie: econ (− lewica, + rynek), social (− postęp, + tradycja), auth (− wolność, + porządek), foreign (− otwartość, + suwerenizm)."""
 import json, pathlib
 C = """
 ALB 5 40 20 -40;AND 10 5 0 -5;AUT -10 5 0 10;BLR -20 35 50 15;BEL -10 -30 -15 -20;BIH -10 45 15 5;BGR -5 35 15 5;HRV -5 30 5 0;CYP 0 35 5 0;CZE 10 -10 0 15;DNK -5 -50 -30 -5;EST 15 -10 -15 -5

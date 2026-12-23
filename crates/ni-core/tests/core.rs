@@ -2,7 +2,6 @@ use ni_core::prelude::*;
 use std::sync::Arc;
 
 struct Pulse;
-/// System próbny: losowe przelewy, żeby sprawdzić księgę, zapis i powtarzalność.
 impl System for Pulse {
     fn id(&self) -> &'static str { "pulse" }
     fn week(&self, w: &mut World, ctx: &Ctx) {

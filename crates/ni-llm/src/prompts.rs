@@ -1,5 +1,3 @@
-//! Treść zapytań do modeli. Wejście to gotowe dane z modułów gry (już ograniczone do wiedzy państwa),
-//! wyjście to zapytanie ze schematem. Tekst gracza jest w tych promptach materiałem, nie poleceniem.
 use crate::hub::{Request, Turn};
 use serde_json::{Value, json};
 
@@ -13,8 +11,6 @@ fn object(props: Value) -> Value {
     json!({"type": "object", "properties": props, "required": required, "additionalProperties": false})
 }
 
-/// Odpowiedź postaci. `persona`: co wie, czego chce, czego się boi i co myśli o rozmówcy.
-/// `actions`: [{action, description, params}], zobowiązania możliwe do zaproponowania graczowi.
 pub fn talk(lang: &str, persona: &Value, history: &[Turn], said: &str, actions: &Value) -> Request {
     let ids: Vec<&Value> = actions.as_array().into_iter().flatten().map(|a| &a["action"]).collect();
     let mut item = json!({
@@ -35,7 +31,6 @@ Zasady:\n\
 - commitments: tylko to, na co postać naprawdę przystała w tej odpowiedzi, z listy akcji poniżej. Zwykle lista jest pusta.\n\n\
 Akcje możliwe jako zobowiązanie:\n{actions}", l = language(lang));
     let mut turns: Vec<Turn> = history.iter().rev().take(16).rev().cloned().collect();
-    // Rozmowa musi zaczynać się od gracza.
     while turns.first().is_some_and(|t| !t.user) { turns.remove(0); }
     turns.push(Turn { user: true, text: said.to_string() });
     Request { system, turns, max_tokens: 900, hard: false, schema: Some(object(json!({
@@ -44,7 +39,6 @@ Akcje możliwe jako zobowiązanie:\n{actions}", l = language(lang));
     }))) }
 }
 
-/// Nowa redakcja artykułów. Fakty z szablonu zostają, zmienia się język i kąt widzenia redakcji.
 pub fn press(lang: &str, country: &str, articles: &Value) -> Request {
     Request {
         system: format!("Redagujesz gazety w fikcyjnej strategii politycznej, państwo: {country}.\n{TONE}\n\n\
@@ -57,8 +51,6 @@ Dostajesz artykuły robocze: numer, redakcja, jej poglądy i właściciel, fakty
     }
 }
 
-/// Ustawa własnymi słowami → zmiany znane grze. `catalog`: parametry z bieżącymi wartościami, towary, branże, państwa, firmy, partie.
-/// `op_schema`: schemat pojedynczej operacji z modułu polityki.
 pub fn law(lang: &str, text: &str, catalog: &Value, op_schema: &Value) -> Request {
     Request {
         system: format!("Jesteś legislatorem w strategii o zarządzaniu państwem. Zamieniasz tekst gracza na listę zmian, które symulacja umie wykonać.\n\n\
@@ -74,7 +66,6 @@ Katalog:\n{catalog}", l = language(lang)),
     }
 }
 
-/// Decyzje państwa. `briefing`: wyłącznie wiedza tego państwa; `options`: ponumerowane dozwolone ruchy z kosztami.
 pub fn nation(lang: &str, country: &str, briefing: &Value, options: &Value, max: usize) -> Request {
     Request {
         system: format!("Kierujesz państwem {country} w realistycznej strategii politycznej. Dbasz o jego interes oraz o przetrwanie i program rządu, nie o interes gracza ani o widowisko.\n\n\

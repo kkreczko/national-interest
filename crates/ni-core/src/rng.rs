@@ -1,5 +1,3 @@
-//! Powtarzalna losowość. Generator tworzy się z (ziarno, chwila, znacznik, sól), więc wynik
-//! nie zależy od kolejności ani od liczby wątków.
 #[derive(Clone, Debug)]
 pub struct Rng(u64);
 
@@ -21,10 +19,8 @@ impl Rng {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         mix(self.0)
     }
-    /// 0..1
     pub fn f(&mut self) -> f64 { (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64 }
     pub fn range(&mut self, lo: f64, hi: f64) -> f64 { lo + (hi - lo) * self.f() }
-    /// 0..n (n > 0)
     pub fn below(&mut self, n: usize) -> usize { ((self.next_u64() as u128 * n.max(1) as u128) >> 64) as usize }
     pub fn chance(&mut self, p: f64) -> bool { self.f() < p }
     pub fn normal(&mut self) -> f64 {
@@ -34,7 +30,6 @@ impl Rng {
     pub fn pick<'a, T>(&mut self, v: &'a [T]) -> Option<&'a T> {
         if v.is_empty() { None } else { Some(&v[self.below(v.len())]) }
     }
-    /// Losuje indeks proporcjonalnie do wag (ujemne liczą się jak zero).
     pub fn weighted(&mut self, w: &[f64]) -> Option<usize> {
         let sum: f64 = w.iter().map(|x| x.max(0.0)).sum();
         if sum <= 0.0 { return None; }

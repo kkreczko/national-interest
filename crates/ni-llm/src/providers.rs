@@ -1,4 +1,3 @@
-//! Adaptery: Claude przez oficjalne SDK, reszta przez Chat Completions.
 use crate::{config::*, hub::*};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::Mutex, time::Duration};
@@ -8,11 +7,9 @@ pub struct Raw { pub text: String, pub tokens_in: u64, pub tokens_out: u64 }
 pub struct Http {
     rt: tokio::runtime::Runtime,
     agent: ureq::Agent,
-    /// Jaki format JSON przyjmuje dostawca: 2 = schemat, 1 = dowolny JSON, 0 = tylko polecenie w tekście.
     json_level: Mutex<BTreeMap<String, u8>>,
 }
 
-/// Modele Claude, które przyjmują serwerowe przejście na inny model po odmowie.
 const FALLBACK_MODELS: [&str; 7] = ["claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-6", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-6", "claude-sonnet-5-5"];
 
 impl Http {
@@ -46,10 +43,8 @@ impl Http {
         let client = claude(p, key)?;
         let msgs: Vec<BetaMessageParam> = q.turns.iter().map(|t| if t.user { BetaMessageParam::user(t.text.clone()) } else { BetaMessageParam::assistant(t.text.clone()) }).collect();
         let mut out = BetaOutputConfig::new();
-        // Najstarsze modele nie znają poziomu wysiłku.
         if !["haiku-4", "sonnet-4-5"].iter().any(|m| p.model.contains(m)) { out = out.effort(if q.hard { BetaEffortLevel::Medium } else { BetaEffortLevel::Low }); }
         if let Some(s) = &q.schema { out = out.format(BetaJsonOutputFormat::new(s.clone())); }
-        // Zapas na rozumowanie, które wlicza się w limit wyjścia.
         let mut params = MessageCreateParams::new(p.model.clone(), msgs, q.max_tokens as i64 + 6000).system(q.system.clone()).output_config(out);
         if FALLBACK_MODELS.contains(&p.model.as_str()) { params = params.add_beta("server-side-fallback-2026-07-01").fallbacks(BetaFallbacksParam::Default); }
         let m = self.rt.block_on(async { client.beta().messages().create(params).await }).map_err(claude_error)?;
@@ -57,7 +52,6 @@ impl Http {
             Some(BetaStopReason::Refusal) => return Err(LlmError::Refused),
             Some(BetaStopReason::MaxTokens) => return Err(LlmError::BadOutput("odpowiedź ucięta".into())),
             Some(BetaStopReason::EndTurn) | Some(BetaStopReason::StopSequence) | None => {}
-            // M.in. `schema_enforcement_failed`: odpowiedzi nie wolno użyć.
             Some(o) => return Err(LlmError::BadOutput(format!("{o:?}"))),
         }
         Ok(Raw { text: m.text().to_string(), tokens_in: m.usage.input_tokens.max(0) as u64, tokens_out: m.usage.output_tokens.max(0) as u64 })
@@ -71,7 +65,6 @@ impl Http {
             let mut msgs = vec![json!({"role": "system", "content": system})];
             msgs.extend(q.turns.iter().map(|t| json!({"role": if t.user { "user" } else { "assistant" }, "content": t.text})));
             let mut body = json!({"model": p.model, "messages": msgs, "stream": false});
-            // Zapas na modele rozumujące, które liczą myślenie do limitu.
             let limit = if p.id == LOCAL_ID { q.max_tokens } else { q.max_tokens + 6000 };
             body[if p.base_url.contains("api.openai.com") { "max_completion_tokens" } else { "max_tokens" }] = json!(limit);
             match (level, &q.schema) {
@@ -82,7 +75,6 @@ impl Http {
             let mut r = self.agent.post(format!("{}/chat/completions", p.base_url.trim_end_matches('/')));
             if let Some(k) = key { r = r.header("Authorization", format!("Bearer {k}")); }
             match read(r.send_json(&body)) {
-                // Dostawca nie zna tego formatu: schodzimy poziom niżej i zapamiętujemy.
                 Err(LlmError::Http(400 | 404 | 422, _)) if level > 0 => {
                     level -= 1;
                     self.json_level.lock().unwrap().insert(p.id.clone(), level);

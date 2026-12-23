@@ -1,14 +1,11 @@
-//! Świat startowy: geografia, ludność, księgi, parametry polityk. Resztę uzupełniają `System::init`.
 use crate::{args, laws::{LawOp, Measure}, data::*, explain::Explain, ids::*, ledger::*, model::*, rng::Rng};
 use std::collections::BTreeMap;
 
 pub const START_YEAR: i32 = 2027;
 
-/// Rozkład wieku z trzech liczb (0-14, 65+, długość życia): gładka krzywa dopasowana do udziałów.
 fn ages(d: &CountryDef, total: f64, rel_income: f64) -> Vec<[f64; 3]> {
     let (young, old) = (d.ind("pop_0_14"), d.ind("pop_65p"));
     let mid = (1.0 - young - old).max(0.1);
-    // Pochylenie w wieku produkcyjnym wynika z różnicy między brzegami.
     let (y5, o5) = (young / 3.0, old / 4.0);
     let mut w = [0.0f64; AGE_BANDS];
     for (i, x) in w.iter_mut().enumerate() {
@@ -22,7 +19,6 @@ fn ages(d: &CountryDef, total: f64, rel_income: f64) -> Vec<[f64; 3]> {
     let sec = d.ind("secondary").clamp(0.1, 1.0);
     w.iter().enumerate().map(|(i, x)| {
         let n = x * total;
-        // Starsze roczniki kończyły szkoły, gdy dostęp do nich był mniejszy.
         let cohort = (1.0 - (i as f64 - 5.0).max(0.0) * 0.045).max(0.35);
         let (h, s) = match i { 0..=2 => (0.0, 0.0), 3 => (0.0, 0.45 * sec), 4 => (0.35 * ter, 0.85 * sec), _ => { let h = (ter * cohort).min(0.75); (h, (1.0 - h) * (sec * cohort).min(0.97)) } };
         let s = s.min(1.0 - h);
@@ -30,7 +26,6 @@ fn ages(d: &CountryDef, total: f64, rel_income: f64) -> Vec<[f64; 3]> {
     }).collect()
 }
 
-/// Udziały grup społecznych w dorosłej ludności.
 fn group_shares(d: &CountryDef, r: &RegionDef) -> [f64; 10] {
     let i = |k: &str| d.ind(k);
     let rural = (1.0 - r.urban).clamp(0.05, 0.95) / (1.0 - i("urban")).clamp(0.05, 0.95);
@@ -60,7 +55,6 @@ fn group_shares(d: &CountryDef, r: &RegionDef) -> [f64; 10] {
     g.map(|x| x / s)
 }
 
-/// Startowe wartości polityk z danych państwa; moduły mogą je doprecyzować w `init`.
 fn policies(data: &GameData, d: &CountryDef, extra: Option<&serde_json::Value>) -> Vec<f64> {
     let mut v: Vec<f64> = data.policies.iter().map(|p| p.default).collect();
     let i = |k: &str| d.ind(k);
@@ -83,7 +77,6 @@ fn policies(data: &GameData, d: &CountryDef, extra: Option<&serde_json::Value>) 
     set("foreign_ownership", 0.15 + 0.75 * i("reg_quality"));
     set("tariff_general", 0.12 - 0.1 * i("reg_quality"));
     set("inflation_target", if i("inflation") > 0.08 { 0.05 } else { 0.025 });
-    // Wartości wpisane ręcznie w `data/politics/<ISO3>.json` mają pierwszeństwo; są tu, żeby gospodarka wzorcowała się już na nich.
     for (k, x) in extra.and_then(|e| e["policies"].as_object()).into_iter().flatten() { if let Some(x) = x.as_f64() { set(k, x); } }
     v
 }
@@ -123,7 +116,6 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
         let d = &data.countries[ci.i()];
         let c = &mut countries[ci.i()];
         let mut rng = Rng::derive(seed, 0, "genesis.region", ri as u64);
-        // Dochód regionu względem średniej krajowej kształtuje wykształcenie.
         let rel = (r.gdp_share * d.ind("population") / r.population.max(1.0)).clamp(0.2, 4.0);
         let pop = Population { ages: ages(d, r.population / 1000.0, rel), health: ((d.ind("life_exp") - 50.0) / 35.0).clamp(0.05, 1.0), ..Default::default() };
         let adults = pop.total() - pop.aged(0, 15);
@@ -153,7 +145,6 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
     if let Some(x) = data.extra("nations/setup.json") { nations(&mut w, data, &x); }
     w
 }
-/// Stosunki, traktaty, obowiązujące sankcje i trwające wojny. Stoją tu, żeby moduły widziały je już w `init`.
 fn nations(w: &mut World, data: &GameData, x: &serde_json::Value) {
     let id = |v: &serde_json::Value| v.as_str().and_then(|k| data.find_country(k));
     let list = |v: &serde_json::Value| -> Vec<CountryId> { v.as_array().into_iter().flatten().filter_map(id).collect() };

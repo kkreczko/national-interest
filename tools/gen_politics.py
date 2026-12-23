@@ -1,12 +1,3 @@
-"""Scena polityczna państw Full: ustroje, partie, liderzy, wybory i polityki startowe -> data/politics/<ISO3>.json.
-Nazwy z tabel poniżej zastępuje politics_names.py (tam są ostateczne nazwiska i nazwy partii).
-Układ sił wzorowany na prawdziwych parlamentach (stan na koniec 2026 r.), nazwy partii i nazwiska są fikcyjne.
-Nagłówek kraju: ustrój|izba pl/en|mandaty|ordynacja (P/M/X)|próg|następne wybory|kadencja|większość konstytucyjna
-Partia: skrót|nazwa pl|nazwa en|kolor|lider|poglądy: gosp. obycz. władza zagr. (×100)|mandaty|głosy %|sondaż %|flagi|regiony siły
-Flagi: L kieruje rządem, G w rządzie, S popiera rząd z zewnątrz, X izolowana przez inne, R tylko w swoich regionach, F lider jest kobietą
-PRES: nazwisko(F)|partia|wybory|kadencja|realna władza|większość odrzucająca weto
-RULER: nazwisko|ur.|następca|ur.|jasność zasad następstwa
-"""
 import json, os
 from politics_names import NAMES, PARTIES
 D = {}
@@ -469,7 +460,6 @@ PRES|Alaksandr Łukaszuk|BIA|2030-01|60|1|0
 RULER|Alaksandr Łukaszuk|1954||0|.2"""
 del D["LIE"]
 
-# corp vat vat_food inc_low inc_mid inc_high social ret min_wage conscr abortion same_sex gun nuclear cannabis religion decentral immigr
 T = """
 ALB .15 .20 .20 .05 .13 .23 .28 64 .50 0 .8 .3 .25 0 0 .15 .3 .3
 AND .10 .045 .01 0 .05 .10 .22 65 .50 0 0 .75 .3 0 0 .35 .5 .55
@@ -579,7 +569,6 @@ KOS minority_rights .5
 BIH decentralization .9
 CYP foreign_ownership .85"""
 FOURTH_CLERGY = set("POL ITA GRC CYP MLT IRN SAU TUR ISR ARE QAT KWT BHR OMN GEO ROU SRB HRV UKR RUS IRL ESP PRT USA BRA IND SVK LTU".split())
-# lojalność i siła filarów: wojsko, służby, elity gospodarcze, duchowieństwo/aparat
 PIL = """
 RUS .7 .82 .66 .72;.7 .95 .55 .5
 CHN .74 .78 .6 .72;.75 .85 .45 .95
@@ -652,7 +641,6 @@ def main():
         json.dump(o, open(f"{root}/politics/{iso}.json", "w"), ensure_ascii=False, indent=1)
     miss = set(policies) ^ set(D); print(len(D), "państw", "brak:", miss, "partii:", sum(len(json.load(open(f"{root}/politics/{k}.json"))["parties"]) for k in D))
 
-# Państwa Simple: ustrój, następne wybory (0 = brak), kadencja, poglądy władzy, przewaga władzy w sondażach
 S = """
 AFG Theocracy 0 0 -10 100 100 90 .7
 AGO Presidential 2027-08 60 -10 30 50 10 .5

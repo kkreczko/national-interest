@@ -1,4 +1,3 @@
-//! Identyfikatory. `EntityRef` w JSON to tekst, np. "person:12", "party:33:2".
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
 use std::{fmt, str::FromStr};
 
@@ -23,7 +22,6 @@ id!(CauseId, u32);
 id!(GangId, u16);
 id!(OpId, u32);
 
-/// Firma: górne 16 bitów to państwo siedziby, dolne to indeks w `Country::firms`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct FirmId(pub u32);
@@ -33,7 +31,6 @@ impl FirmId {
     pub fn idx(self) -> usize { (self.0 & 0xffff) as usize }
 }
 
-/// Dowolny podmiot, z którym można mieć powiązania i na który działają skutki decyzji.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EntityRef {
     Country(CountryId),
@@ -43,7 +40,6 @@ pub enum EntityRef {
     Party(CountryId, u8),
     Media(CountryId, u8),
     Agency(CountryId, u8),
-    /// Grupa społeczna w państwie, indeks jak `model::GroupKind`.
     Group(CountryId, u8),
     Industry(CountryId, IndustryId),
     Gang(GangId),

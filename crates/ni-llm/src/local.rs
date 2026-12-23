@@ -1,4 +1,3 @@
-//! Model lokalny: uruchamia `llama-server` z llama.cpp i pilnuje jego życia.
 use crate::config::LocalConfig;
 use serde_json::{Value, json};
 use std::{fs, io::{Read, Write}, path::{Path, PathBuf}, process::{Child, Command, Stdio}, sync::{Mutex, atomic::{AtomicU64, Ordering}}};
@@ -6,7 +5,6 @@ use std::{fs, io::{Read, Write}, path::{Path, PathBuf}, process::{Child, Command
 pub struct LocalServer { dir: PathBuf, child: Mutex<Option<Child>>, done: AtomicU64, total: AtomicU64 }
 impl LocalServer {
     pub fn new(dir: PathBuf) -> Self { LocalServer { dir, child: Mutex::new(None), done: AtomicU64::new(0), total: AtomicU64::new(0) } }
-    /// `NI_LLAMA_SERVER`, potem katalog gry, potem PATH.
     fn binary(&self) -> Option<PathBuf> {
         if let Some(p) = std::env::var_os("NI_LLAMA_SERVER") { return Some(p.into()); }
         fn find(d: &Path, depth: u8) -> Option<PathBuf> {
@@ -28,7 +26,6 @@ impl LocalServer {
     pub fn start(&self, c: &LocalConfig) -> Result<(), String> {
         self.stop();
         let bin = self.binary().ok_or("brak programu llama-server")?;
-        // Tylko nazwa pliku z katalogu modeli, nigdy dowolna ścieżka z sieci.
         if !self.models().contains(&c.model_file) { return Err("nie ma takiego modelu w katalogu modeli".into()); }
         let log = fs::File::create(self.dir.join("llama-server.log")).map_err(|e| e.to_string())?;
         let child = Command::new(bin).arg("-m").arg(self.dir.join("models").join(&c.model_file))
@@ -38,7 +35,6 @@ impl LocalServer {
         Ok(())
     }
     pub fn stop(&self) { if let Some(mut c) = self.child.lock().unwrap().take() { let _ = c.kill(); let _ = c.wait(); } }
-    /// Pobiera plik GGUF wskazany przez gracza; wznawia się od zera, gotowy plik pojawia się dopiero po całości.
     pub fn download(&self, url: &str) -> Result<String, String> {
         if !url.starts_with("https://") { return Err("adres musi zaczynać się od https://".into()); }
         let name = url.split(['?', '#']).next().and_then(|u| u.rsplit('/').next()).filter(|n| n.ends_with(".gguf") && !n.contains("..")).ok_or("adres musi wskazywać plik .gguf")?.to_string();

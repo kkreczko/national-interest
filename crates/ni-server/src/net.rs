@@ -1,4 +1,3 @@
-//! TCP: ramki z długością, jeden wątek czytający i jeden piszący na klienta.
 use crate::{game::*, views};
 use ni_core::prelude::*;
 use std::{io::{Read, Write}, net::{TcpListener, TcpStream}, sync::{Arc, atomic::{AtomicU64, Ordering}, mpsc}};
@@ -20,7 +19,6 @@ pub fn read_frame(s: &mut impl Read) -> std::io::Result<Vec<u8>> {
     Ok(b)
 }
 
-/// Kim jest klient tego połączenia.
 pub struct Client { pub id: u64, pub player: u8, pub authorized: bool }
 
 pub fn serve(shared: Arc<Shared>, listener: TcpListener, token: Option<String>) {
@@ -59,7 +57,6 @@ fn client(shared: &Arc<Shared>, mut stream: TcpStream, me: &mut Client, token: O
             let _ = tx.send(frame(&views::envelope(id, r)));
             continue;
         }
-        // Zapytania do modelu trwają sekundy: osobny wątek, żeby nie wstrzymać paneli.
         if views::slow(&method) {
             let (shared, tx, player) = (shared.clone(), tx.clone(), me.player);
             std::thread::spawn(move || { let r = views::handle(&shared, player, &method, &params); let _ = tx.send(frame(&views::envelope(id, r))); });
@@ -69,7 +66,6 @@ fn client(shared: &Arc<Shared>, mut stream: TcpStream, me: &mut Client, token: O
         }
     }
 }
-/// Dołączenie kolejnego gracza (multiplayer) albo powrót na swoje miejsce.
 fn join(shared: &Shared, me: &mut Client, p: &Value) -> Result<Value, String> {
     let name = p["name"].as_str().ok_or("podaj nazwę gracza")?.to_string();
     let r = shared.with_idle(|g| {

@@ -1,4 +1,3 @@
-"""Buduje data/world/regions.json i uzupełnia capital_region w countries.json. Wymaga tools/build_countries.py."""
 import collections, csv, json, math, sys, unicodedata
 import numpy as np, shapely
 from shapely.geometry import Point
@@ -8,7 +7,6 @@ OUT = ROOT / "data/world"; C = json.load(open(OUT / "countries.json")); CO = {c[
 regs, geoms, R = geo.load(); IDX = {r["id"]: j for j, r in enumerate(regs)}
 BYC = collections.defaultdict(list)
 for j, r in enumerate(regs): BYC[r["iso3"]].append(j)
-# Akweny: id, nazwy, środek (lat, lon), prostokąty (lon0, lat0, lon1, lat1) w kolejności sprawdzania
 B = """caspian|Morze Kaspijskie|Caspian Sea|42,50.5|46,36,55,48
 azov|Morze Azowskie|Sea of Azov|46,36.5|34.8,45.3,39.6,47.4
 marmara|Morze Marmara|Sea of Marmara|40.7,28|26.8,40.2,30,41.1
@@ -75,7 +73,6 @@ def basin(lat, lon):
     for b in BAS:
         if any(x0 <= lon <= x1 and y0 <= lat <= y1 for x0, y0, x1, y1 in b["box"]): return b["id"]
     return min(BAS, key=lambda b: geo.km((lat, lon), (b["lat"], b["lon"])))["id"]
-# wybrzeże: komórki regionu stykające się z oceanem (duże składowe wody)
 from scipy import ndimage as nd
 def coast():
     f = geo.CACHE / "coast.json"
@@ -91,7 +88,6 @@ def coast():
         for (y, x), k in c.items(): cnt[basin(90 - (y + .5) * .2, (x + .5) * .2 - 180)] += k * math.cos(math.radians(90 - y * .2)) + .001
         res[r] = dict(cnt)
     json.dump(res, open(f, "w")); return json.load(open(f))
-# wyjątki: główne morze regionu, gdy linia brzegowa myli (najważniejszy port)
 SEA = {"ESP-CB": "biscay", "ESP-PV": "biscay", "ESP-AS": "biscay", "NLD-ZH": "northsea", "FRA-OM": "caribbean", "ITA-CAM": "tyrrhenian", "ITA-LAZ": "tyrrhenian", "USA-TX": "gom", "USA-LA": "gom", "USA-MS": "gom", "USA-AL": "gom", "USA-GA": "useast", "USA-SC": "useast", "BEL-VLG": "northsea",
     "CAN-ON": "greatlakes", "USA-MI": "greatlakes", "USA-OH": "greatlakes", "USA-IL": "greatlakes", "USA-IN": "greatlakes", "USA-WI": "greatlakes", "USA-MN": "greatlakes",
     "DEU-SH": "baltic", "DEU-MV": "baltic", "DEU-NI": "northsea", "DEU-HH": "northsea", "DEU-HB": "northsea", "FRA-NOR": "channel", "FRA-BRE": "biscay", "FRA-HDF": "channel", "ESP-AN": "westmed", "ESP-GA": "biscay", "RUS-KDA": "black", "RUS-ROS": "azov", "UKR-DON": "azov", "UKR-ZAP": "azov", "UKR-KHE": "black", "UKR-CRI": "black", "TUR-TR1": "marmara", "TUR-TR2": "marmara", "TUR-TR4": "marmara",
@@ -99,12 +95,11 @@ SEA = {"ESP-CB": "biscay", "ESP-PV": "biscay", "ESP-AS": "biscay", "NLD-ZH": "no
     "GBR-SE": "channel", "GBR-SW": "irish", "GBR-LND": "northsea", "GBR-SCT": "northsea", "GBR-NIR": "irish", "GBR-NW": "irish", "GBR-WLS": "irish", "IRL-EM": "irish", "IRL-S": "iceland", "IRL-NW": "iceland", "NOR-OS": "kattegat", "NOR-SO": "kattegat", "NOR-RO": "northsea", "NOR-VE": "northsea", "RUS-KAR": "barents", "RUS-ARK": "barents", "RUS-YAN": "arctic", "RUS-KYA": "arctic", "RUS-SA": "arctic", "RUS-SAK": "okhotsk", "RUS-KHA": "japan", "RUS-PRI": "japan",
     "EGY-00": "eastmed", "ISR-D": "redsea", "ISR-M": "eastmed", "JOR-00": "redsea", "MAR-00": "canary", "MEX-00": "gom", "COL-00": "caribbean", "PAN-00": "caribbean", "CRI-00": "caribbean", "GTM-00": "caribbean", "HND-00": "caribbean", "NIC-00": "camerica", "THA-00": "siam", "MYS-00": "malacca", "SGP-00": "scs", "IDN-00": "java", "PHL-00": "scs", "VNM-00": "scs", "TWN-00": "ecs", "ZAF-00": "swindian", "AUS-00": "southaus", "NZL-00": "tasman", "MMR-00": "malacca", "YEM-00": "arabian", "SAU-MAK": "redsea", "SAU-EST": "gulf", "OMN-MUN": "gulf", "OMN-MUS": "arabian", "ARE-RKF": "arabian",
     "USA-FL": "useast", "USA-AK": "alaska", "USA-CA": "nepac", "USA-HI": "hawaii", "USA-PR": "caribbean", "CAN-NL": "useast", "CAN-QC": "stlawrence", "CAN-NS": "useast", "CAN-NB": "useast", "CHN-GD": "scs", "CHN-HK": "scs", "CHN-SH": "ecs", "CHN-JS": "yellow", "CHN-SD": "yellow", "CHN-ZJ": "ecs", "CHN-FJ": "ecs", "JPN-TOK": "nwpac", "JPN-TKA": "nwpac", "JPN-KIN": "nwpac", "JPN-CGK": "japan", "JPN-SHI": "nwpac", "JPN-KYU": "ecs", "JPN-OKI": "ecs", "JPN-HOK": "nwpac", "JPN-TOH": "nwpac", "JPN-HOR": "japan", "JPN-KIT": "nwpac", "KOR-BUS": "japan", "KOR-SEO": "yellow", "KOR-JLB": "yellow", "KOR-JEJ": "ecs", "KOR-GAN": "japan", "PRK-00": "yellow", "IND-TN": "bengal", "IND-KL": "laccadive", "LKA-00": "bengal", "FRA-PAC": "westmed", "FRA-COR": "tyrrhenian", "TUR-TR6": "eastmed", "CYP-S": "eastmed", "CYP-N": "eastmed", "ARG-00": "brazil", "CHL-00": "sepac", "BRA-MA": "guiana", "BRA-CE": "guiana", "ISL-SV": "iceland", "ISL-LB": "iceland", "IRN-HOR": "gulf", "IRN-SIB": "arabian", "PRT-AL": "biscay", "PRT-AG": "biscay", "PRT-LI": "biscay", "ESP-CN": "canary", "BGD-00": "bengal", "PAK-00": "arabian", "DZA-00": "westmed", "TUN-00": "ionian", "ALB-NO": "adriatic", "ALB-SO": "adriatic", "MLT-MT": "ionian", "SLE-00": "guinea"}
-FAR = {"DNK-GL", "FRA-OM"}  # terytoria zamorskie: prawie bez upraw i nowych elektrowni
-FORCE = {"DEU-HH", "GBR-LND", "CAN-ON", "USA-MI", "USA-OH", "USA-IL", "USA-IN", "USA-WI", "USA-MN"}  # porty w głębi lądu i na Wielkich Jeziorach
+FAR = {"DNK-GL", "FRA-OM"}
+FORCE = {"DEU-HH", "GBR-LND", "CAN-ON", "USA-MI", "USA-OH", "USA-IL", "USA-IN", "USA-WI", "USA-MN"}
 INLAND = {"BEL-WAL", "IRQ-X", "SVN-VZ", "ITA-UMB", "MNE-NO", "USA-PA", "COD-X", "LTU-KU", "UKR-DNI", "GEO-X", "AZE-X", "BIH-SRP", "PSE-X", "CHN-BJ", "DEU-BB", "FRA-X"}
 FUELS = "coal gas oil nuclear hydro wind solar other".split(); CF = dict(coal=.5, gas=.4, oil=.3, nuclear=.82, hydro=.4, wind=.27, solar=.14, other=.55)
 FM = {"Coal": "coal", "Petcoke": "coal", "Gas": "gas", "Oil": "oil", "Nuclear": "nuclear", "Hydro": "hydro", "Wind": "wind", "Solar": "solar", "Storage": None}
-# źródła, których brak w bazie WRI (2021) albo które się zmieniły; udział w mocy kraju
 PLANT = {"nuclear": {"ARE": {"ARE-AZ": 1}, "BLR": {"BLR-HR": 1}, "UKR": {"UKR-RIV": .36, "UKR-KHM": .26, "UKR-MYK": .38}, "FIN": {"FIN-W": .77, "FIN-18": .23}, "PAK": {"PAK-00": 1}, "TWN": {"TWN-00": 1}, "IRN": {"IRN-BUS": 1}, "SVK": {"SVK-ZA": 1}, "NLD": {"NLD-ZE": 1}, "JPN": {"JPN-KIN": .52, "JPN-KYU": .32, "JPN-SHI": .06, "JPN-TOH": .05, "JPN-CGK": .05},
     "SWE": {"SWE-VS": .55, "SWE-OM": .28, "SWE-SO": .17}, "CHE": {"CHE-NW": .85, "CHE-MI": .15}, "BEL": {"BEL-VLG": .5, "BEL-WAL": .5}, "ESP": {"ESP-CT": .43, "ESP-EX": .28, "ESP-VC": .15, "ESP-CM": .14}, "RUS": {"RUS-SPE": .15, "RUS-BEL": .23, "RUS-SAR": .14, "RUS-ROS": .14, "RUS-NGP": .14, "RUS-SMO": .1, "RUS-KAR": .06, "RUS-SVE": .04}}}
 def nuts(f):
@@ -114,7 +109,7 @@ def nuts(f):
         if x: o[k] = x[-1]
     return o
 GDP, POP = nuts("nama_10r_3gdp"), nuts("demo_r_pjanaggr3")
-EXTRA = {"NO": ("NOZZ", {"NOR-RO": .5, "NOR-VE": .26, "NOR-TR": .13, "NOR-NN": .11}), "DK": ("DKZZ", {"DNK-83": 1})}  # wydobycie morskie doliczone do wybrzeża
+EXTRA = {"NO": ("NOZZ", {"NOR-RO": .5, "NOR-VE": .26, "NOR-TR": .13, "NOR-NN": .11}), "DK": ("DKZZ", {"DNK-83": 1})}
 places = [f["properties"] for f in json.load(open(RAW / "ne/ne_10m_populated_places_simple.geojson"))["features"]]
 norm = lambda s: "".join(c for c in unicodedata.normalize("NFKD", (s or "").replace("ł", "l").replace("Ł", "L").replace("ø", "o").replace("ı", "i").replace("đ", "d").replace("ß", "ss")) if not unicodedata.combining(c)).lower().replace("saint", "st.").replace("-", " ").replace("’", "'").strip()
 PR = collections.defaultdict(list)
@@ -131,7 +126,7 @@ AR = {"CHN": "HL 17,JL 7.5,LN 5.2,NM 11.5,HE 6,SD 6.5,HA 7.5,JS 4.1,AH 5.5,SC 5.
     "USA": "AK .03,AL 2.6,AR 7.6,AZ 1,CA 9,CO 11,DAK 47,FL 2.7,GA 4.3,HI .15,IA 26,IDU 7.5,IL 24,IN 13,KYW 7.5,LA 4,MA .2,MDD 1.9,MI 8,MN 21,MO 15.6,MS 5,MTW 19,NC 4.9,NEK 51,NJ .45,NM 1.8,NNE .9,NV .8,NY 4.3,OH 11,OK 11.5,OR 4.7,PA 4.6,PR .15,SC 2,SNE .15,TN 5.5,TX 29,VA 3,WA 7.5,WI 10",
     "DEU": "BB 1,BE .001,BW .8,BY 2,HB .002,HE .47,HH .005,MV 1.07,NI 1.9,NW 1.05,RP .41,SH .65,SL .035,SN .7,ST 1,TH .61", "POL": "DS 820,KP 950,LB 370,LU 1280,LD 900,MA 480,MZ 1700,OP 470,PK 430,PD 750,PM 700,SL 320,SK 400,WN 770,WP 1560,ZP 850",
     "IND": "RJ 18,UP 16.4,MH 16.9,MP 15.2,KA 10,GJ 9.8,AP 6,TG 5,TN 4.7,WB 5.2,BR 5.3,PB 4.1,HR 3.5,OR 4.1,CT 4.7,JH 1.4,AS 2.8,NES 1.6,HIM 1.2,JK .75,KL 1.2,DL .03", "NOR": "IN 200,OS 240,SO 90,RO 60,VE 60,TR 130,NN 60"}
-AR = {k: {k + "-" + x.split()[0]: float(x.split()[1]) for x in v.split(",")} for k, v in AR.items()}  # powierzchnia upraw według statystyk krajowych (rząd wielkości)
+AR = {k: {k + "-" + x.split()[0]: float(x.split()[1]) for x in v.split(",")} for k, v in AR.items()}
 PLANT["wind"] = {"DEU": {"DEU-" + k: v for k, v in dict(NI=.21, BB=.12, SH=.15, NW=.11, ST=.075, RP=.055, MV=.08, BY=.037, HE=.035, TH=.026, BW=.026, SN=.018, SL=.008, HB=.003, HH=.002).items()},
     "ITA": {"ITA-" + k: v for k, v in dict(PUG=.26, SIC=.19, CAM=.16, BAS=.13, CAL=.1, SAR=.1, MOL=.03, ABR=.02, TOS=.01).items()}}
 def rnd(x): return float(f"{x:.5g}")
@@ -163,7 +158,7 @@ def main():
                     for z, m in EXTRA.values(): g += GDP[z] * m.get(regs[j]["id"], 0)
                     gdp.append(g)
                 else: p, x = map(float, d.split(",")); pop.append(p); gdp.append(p * x)
-            if any(regs[j]["data"].startswith("N:") for j in js):  # wiersz ręczny (tys. osób, indeks) wśród danych Eurostatu
+            if any(regs[j]["data"].startswith("N:") for j in js):
                 nu = [regs[j]["data"].startswith("N:") for j in js]; pc = sum(g for g, n in zip(gdp, nu) if n) / sum(p for p, n in zip(pop, nu) if n)
                 gdp = [g if n else g * 1000 * pc / 100 for g, n in zip(gdp, nu)]; pop = [p if n else p * 1000 for p, n in zip(pop, nu)]
         else: pop, gdp = [1], [1]
@@ -171,7 +166,6 @@ def main():
         area = []
         for j in js: area.append(shapely.area(shapely.transform(geoms[j], lambda a: np.c_[np.radians(a[:, 0]) * 6371.0, np.sin(np.radians(a[:, 1])) * 6371.0])))
         lat = [geoms[j].centroid.y for j in js]
-        # miasta
         cities = []
         for j in js:
             r = regs[j]
@@ -187,7 +181,6 @@ def main():
                 m = PR[j]; b = [p for p in m if iso in CAPN and p["nameascii"] == CAPN[iso]] or [p for p in m if p["adm0cap"]] or sorted(m, key=lambda p: -p["pop_max"])[:1]
                 if b: b = max(b, key=lambda p: p["pop_max"]); cities.append((CITYPL.get(b["name"], b["name"]), {"Nur-Sultan": "Astana", "Rangoon": "Yangon"}.get(b["name"], b["name"]), max(b["pop_max"], 500) * 1.12, b["latitude"], b["longitude"]))
                 else: pt = geoms[j].representative_point(); cities.append((c["name_pl"], c["name_en"], pops[0] * .3, pt.y, pt.x)); warn.append(("bez miasta", iso))
-        # urbanizacja: przesuwamy logit tak, by średnia ważona była równa krajowej
         den = [math.log(max(.1, p / a)) + .8 * math.log(max(.5, g / max(1e-9, p / ind["population"]))) for p, a, g in zip(pops, area, gs)]
         m = sum(d * p for d, p in zip(den, pops)) / sum(pops); lo, hi = -12, 12; U = min(.999, max(.02, ind["urban"]))
         fu = lambda t: [1 / (1 + math.exp(-(t + .45 * (d - m)))) for d in den]
@@ -196,7 +189,6 @@ def main():
             if sum(u * p for u, p in zip(fu(mid), pops)) / sum(pops) < U: lo = mid
             else: hi = mid
         urb = fu(lo)
-        # grunty orne: powierzchnia x szacowana żyzność (specjalizacje rolne, klimat)
         ar = []
         for j, a, la in zip(js, area, lat):
             s = regs[j].get("spec", {}); f = s.get("grain_farming", 1) + .4 * s.get("rice_farming", 0) + .3 * s.get("horticulture", 0) + .3 * s.get("cash_crops", 0); f *= 1 if abs(la) < 56 else .5 if abs(la) < 60 else .2 if abs(la) < 65 else .01
@@ -204,7 +196,6 @@ def main():
             ar.append(max(1e-6, f * min(a, 6e5) * (.02 if regs[j]['id'] in FAR else 1)))
         if iso in AR: miss = {regs[j]["id"] for j in js} ^ set(AR[iso]); assert not miss, miss; ar = [AR[iso][regs[j]["id"]] for j in js]
         ar = normed(ar)
-        # elektrownie
         el = c["production"]["electricity_twh"]; mw = [dict.fromkeys(FUELS, 0) for _ in js]
         for f in FUELS:
             T = el * c["production"]["mix"][f] * 1e6 / 8760 / CF[f]
@@ -212,7 +203,7 @@ def main():
             w = [plants[j][f] for j in js]; ov = PLANT.get(f, {}).get(iso)
             if ov: w = [ov.get(regs[j]["id"], 0) for j in js]
             elif f == "nuclear": pass
-            else:  # część nowych mocy, których WRI nie zna: słońce i wiatr według powierzchni i ludności, reszta według ludności
+            else:
                 new = {"solar": .7, "wind": .3, "other": .4}.get(f, .08); s = sum(w); q = [math.sqrt(a) * math.sqrt(p) * (.03 if regs[j]['id'] in FAR else 1) for a, p, j in zip(area, pops, js)] if f in ("solar", "wind") else pops
                 if f in ("coal", "hydro") and s: new = 0
                 if f == "coal" and not s: q = [regs[j].get("spec", {}).get("power_coal", .01) * p for j, p in zip(js, pops)]
@@ -221,7 +212,6 @@ def main():
                 Q = sum(q); w = [(1 - new) * x / (s or 1) + new * y / Q for x, y in zip(w, q)]
             if not sum(w): warn.append(("elektrownie", iso, f, round(T))); w = pops
             for k, x in enumerate(split(round(T), w)): mw[k][f] = x
-        # kopaliny
         mi = [dict() for _ in js]
         for g in c["minerals"]:
             if not full: mi[0][g] = 1.0; continue

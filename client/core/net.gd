@@ -1,6 +1,4 @@
 extends Node
-## Połączenie z serwerem gry: uruchamia lokalny serwer, wysyła zapytania, rozdziela powiadomienia.
-## Użycie: `var r = await Net.ask("world.country", {"country": "POL"})`; `r.ok`, `r.result` lub `r.error`.
 
 signal pushed(kind: String, data: Variant)
 signal connected
@@ -10,7 +8,7 @@ const DEFAULT_PORT := 7777
 var _sock := StreamPeerTCP.new()
 var _buf := PackedByteArray()
 var _next := 1
-var _waiting := {}  # id -> Callable
+var _waiting := {}
 var _server_pid := -1
 var _online := false
 
@@ -21,7 +19,6 @@ func _ready() -> void:
 	_sock.big_endian = true
 	set_process(false)
 
-## Lokalna gra: startuje serwer na wolnym porcie i łączy się z nim.
 func start_local() -> bool:
 	var port := int(OS.get_environment("NI_PORT")) if OS.has_environment("NI_PORT") else 0
 	if port == 0:

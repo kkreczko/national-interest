@@ -5,17 +5,13 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Mode { Road, Rail, Sea, PipelineOil, PipelineGas, Power }
 
-/// Węzeł sieci: 0..regiony to regiony, dalej akweny.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Edge {
     pub a: u16, pub b: u16, pub mode: Mode, pub km: f64,
-    /// Roczna przepustowość: mln t (droga, kolej, morze), TWh (rurociąg), MW (sieć).
     pub capacity: f64,
-    /// Obciążenie z ostatniego miesiąca, 1 = pełne.
     pub load: f64,
     pub damage: f64,
     pub closed: bool,
-    /// Indeks nazwy w `GameData::network.edges`.
     pub def: Option<u32>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -11,13 +11,11 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P) -> Vec<Event> {
         let n: f64 = r.groups.iter().map(|g| g.size).sum::<f64>().max(1e-9);
         let mean = |f: fn(&Group) -> f64| r.groups.iter().map(|g| f(g) * g.size).sum::<f64>() / n;
         let (rad, ok, fear) = (mean(|g| g.radicalism), mean(|g| g.approval), mean(|g| g.fear));
-        // Pozwolenie na protest rozładowuje złość wcześniej, zakaz ją tłumi, dopóki strach przeważa.
         let anger = (2.6 * (rad - 0.07).max(0.0) + 1.1 * (0.33 - ok).max(0.0)).min(1.2);
         let brave = (1.0 - 0.85 * fear).max(0.1);
         let target = (anger * brave * if anger > 0.45 { 1.15 - 0.15 * assembly } else { 0.55 + 0.45 * assembly }).clamp(0.0, 1.0);
         let old = r.unrest;
         r.unrest += (target - r.unrest) * if target > r.unrest { 0.3 } else { 0.15 };
-        // Długie zamieszki niszczą region, najbardziej tam, gdzie państwo używa siły.
         if r.unrest > 0.5 { r.damage = (r.damage + 0.004 * (r.unrest - 0.5) * (1.0 + police)).min(1.0); }
         if full {
             for (limit, key, importance) in [(0.2, "protest", 32.0), (0.45, "riots", 58.0), (0.72, "uprising", 78.0)] {
@@ -39,7 +37,6 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P) -> Vec<Event> {
     out
 }
 
-/// Kierunek kampanii na osiach poglądów.
 fn topic(k: &str) -> Option<Views> {
     Some(match k { "health" => [0.0; 4], "tolerance" => [0.0, -0.5, -0.1, -0.3], "tradition" => [0.0, 0.6, 0.1, 0.1], "patriotism" => [0.0, 0.2, 0.2, 0.6], "openness" => [0.1, -0.1, -0.1, -0.6], "enterprise" => [0.6, 0.0, -0.1, 0.0], "solidarity" => [-0.6, 0.0, 0.0, 0.0], "order" => [0.0, 0.1, 0.6, 0.1], "liberty" => [0.1, -0.1, -0.6, 0.0], _ => return None })
 }
@@ -83,7 +80,6 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let strength = (cost.money / c.econ.m.gdp.max(1e-9) / 0.001).sqrt().min(2.0) * (0.5 + 0.5 * c.society.trust);
             pay_media(c, cost.money);
             for g in c.regions.iter_mut().flat_map(|r| &mut r.groups) {
-                // Kampania sprzeczna z zakorzenionymi poglądami odbija się od słuchaczy.
                 for a in 0..4 { let open = (1.0 - (g.roots[a] - dir[a]).abs() * 0.5).max(-0.2); g.views[a] = (g.views[a] + dir[a] * 0.05 * strength * open).clamp(-1.0, 1.0); }
                 if key == "health" { g.mood = (g.mood + 0.01 * strength).min(1.0); }
             }
@@ -115,7 +111,6 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             for g in &mut reg.groups { g.shock = (g.shock + shock).clamp(-0.6, 0.4); g.fear = (g.fear + fear).min(1.0); g.radicalism = (g.radicalism + rage).clamp(0.0, 1.0); }
             let dead = if how == "force" { (reg.pop.total() * was * was * 0.002 * (0.5 + ctx.rng("society.force", r.0 as u64).f())).ceil() } else { 0.0 };
             if how == "force" {
-                // Wieść o ofiarach rusza cały kraj.
                 for g in w.country_mut(cmd.actor).regions.iter_mut().flat_map(|x| &mut x.groups) { g.shock = (g.shock - 0.06).max(-0.6); g.radicalism = (g.radicalism + 0.02).min(1.0); }
             }
             let e = Event::new(&format!("calm_{how}"), if how == "force" { 74.0 } else { 34.0 }).country(cmd.actor).region(r).entity(EntityRef::Region(r)).cause(cause).args(args! {"country" => me, "region" => EntityRef::Region(r), "dead" => dead});
@@ -144,7 +139,6 @@ pub fn candidates(w: &World, actor: CountryId) -> Vec<Candidate> {
         out.push(make("society.relief", json!({"region": e, "budget": 0.001}), "option.relief", args! {"region" => e}, &[("stability", 0.3 * r.unrest), ("wealth", -0.05)]));
     }
     if c.politics.approval < 0.42 {
-        // Kampania w stronę poglądów, które już dzielą rządzący z częścią społeczeństwa.
         let rad = opinion::average(c, |g| g.radicalism);
         let t = if c.politics.regime.democratic() { "solidarity" } else { "patriotism" };
         out.push(make("society.campaign", json!({"topic": t, "budget": 0.0004}), "option.campaign", args! {"topic" => format!("#topic.{t}")}, &[("survival", 0.15), ("stability", 0.1 + rad * 0.3), ("wealth", -0.03)]));

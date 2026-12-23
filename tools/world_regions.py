@@ -1,8 +1,3 @@
-"""Ręcznie ułożona tabela regionów państw Full. Czyta ją tools/build_regions.py.
-Wiersz: kod|nazwa pl|nazwa en|jednostki admin-1|miasto pl/en:tys. mieszk.[@lat,lon]|dane|specjalizacje|kopaliny
-jednostki: kody ISO 3166-2 bez prefiksu; r:X = wszystkie o polu region=X; n:X = po nazwie; ABC.x = z innego państwa NE; ABC.* = całe terytorium ABC
-dane: N:kody NUTS (Eurostat) albo ludność w tys.,PKB na głowę względem średniej kraju=100 (szacunek autora na podstawie urzędów statystycznych)
-"""
 ALIAS = dict(x.split(":") for x in """oil:oil_extraction gas:gas_extraction coal:coal_mining uran:uranium_mining iron:iron_mining nonf:nonferrous_mining baux:bauxite_mining
 crit:critical_minerals gold:gold_mining salt:salts_quarrying grain:grain_farming rice:rice_farming hort:horticulture cash:cash_crops live:livestock_farming fore:forestry
 fish:fishing pcoal:power_coal pgas:power_gas pnuc:power_nuclear pren:power_renewable refi:oil_refining nfuel:nuclear_fuel_ind steel:steelmaking alu:aluminium_smelting

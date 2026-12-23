@@ -1,4 +1,3 @@
-"""Sprawdza dane świata względem docs/DATA.md. Kod wyjścia 1 przy pierwszym zestawie błędów. Opcja --no-map pomija rastry."""
 import collections, json, math, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent; W = ROOT / "data/world"; ERR = []
 def bad(*a): ERR.append(" ".join(map(str, a)))
@@ -91,7 +90,6 @@ def maps():
                 d = 6; w = raster[k][max(0, y - d):y + d + 1, max(0, x - d):x + d + 1]
                 if not (w == i + 1).any(): off.append(r["id"])
         ok(not off, k, "miasto poza własnym regionem w rastrze", off)
-    # sąsiedztwo: drogi i koleje tylko między regionami, które stykają się w rastrze albo mają nazwaną przeprawę
     r = raster["world"]; P = set()
     for a, b in ((r[:, :-1], r[:, 1:]), (r[:-1], r[1:])): m = (a != b) & (a > 0) & (b > 0); P |= set(zip(a[m].tolist(), b[m].tolist())); 
     r = raster["europe"]
