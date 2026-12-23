@@ -207,6 +207,7 @@ fn country_view(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
         out["politics"]["capital"] = json!(c.politics.capital);
         out["politics"]["capital_gain"] = json!(c.politics.capital_gain);
         out["politics"]["coup_risk"] = json!(c.politics.coup_risk);
+        out["gov_account"] = json!(c.econ.gov);
         out["treasury"] = json!(c.econ.ledger.balance(c.econ.gov));
         out["services"] = json!({"points": c.services.points, "points_gain": c.services.points_gain, "foreign": c.services.foreign, "counter": c.services.counter, "cyber": c.services.cyber});
         out["military"] = json!(c.military);
