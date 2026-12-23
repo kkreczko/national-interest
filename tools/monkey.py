@@ -34,7 +34,9 @@ class Monkey:
         self.stats, self.bad, self.times = collections.Counter(), collections.Counter(), []
         self.defs = self.c.ok("static.defs")
         self.me = next(i for i, x in enumerate(self.defs["countries"]) if x["iso3"] == iso)
-        self.c.ok("game.new", mode="play", country=iso, seed=seed, lang=self.r.choice(["pl", "en"]), turn_months=1, name="małpa")
+        if self.c.ok("game.new", mode="play", country=iso, seed=seed, lang=self.r.choice(["pl", "en"]), turn_months=1, name="małpa") is None:
+            self.c.p.kill()
+            raise SystemExit(f"{iso}: serwer odmówił założenia partii")
         self.pool = {}
 
     def near(self, kinds, abroad):

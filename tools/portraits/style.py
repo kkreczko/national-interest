@@ -35,6 +35,15 @@ def fat(mask, r):
     return cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
 
 
+def tidy(mask, least):
+    out = mask.copy()
+    for side in (1, 0):
+        n, label, stats, _ = cv2.connectedComponentsWithStats((out == side).astype(np.uint8), connectivity=4)
+        small = np.isin(label, [i for i in range(1, n) if stats[i, cv2.CC_STAT_AREA] < least])
+        out[small] = 1 - side
+    return out
+
+
 def draw(path):
     data = np.load(path)
     get = lambda k: np.nan_to_num(data[k].astype(np.float32), posinf=1e3, neginf=0)
@@ -42,19 +51,26 @@ def draw(path):
     lit = (get("direct") + get("bounce")) @ LUMA
     normal, depth, kind = get("normal"), get("depth"), get("kind")
     kind = np.round(kind)
-    fur, face = blur((kind == 2).astype(np.float32), 3.2), blur((kind == 1).astype(np.float32), 3.2)
-    kind = np.where(np.isin(kind, (1, 2)), np.where(fur > face, 2, 1), kind)
+    both = np.isin(kind, (1, 2))
+    fur, face = blur((kind == 2).astype(np.float32), 5.5), blur((kind == 1).astype(np.float32), 5.5)
+    thick = fur / np.maximum(fur + face, 1e-3)
+    furry = tidy(np.where(both, thick > 0.5, kind == 2).astype(np.uint8), 1100)
+    kind = np.where(both, np.where(furry > 0, 2, 1), kind)
     is_ = lambda *k: np.isin(kind, k).astype(np.float32)
     skin, hair, cloth, brow, lash, eye, glass, hat = [is_(k) for k in range(1, 9)]
     base = srgb(color / np.maximum(alpha, 0.05)[..., None])
     flat = base.copy()
-    tone = within(base, skin, 26) if skin.any() else base
-    mean = base[skin > 0].mean(0) if skin.any() else np.zeros(3)
+    bare = skin * (np.round(get("kind")) == 1)
+    tone = within(base, bare, 26) if bare.any() else base
+    mean = base[bare > 0].mean(0) if bare.any() else np.zeros(3)
     light = float(mean @ LUMA)
     mean = mean * np.array([0.96, 1.0, 1.04]) + 0.05 * (1 - light)
     flat = np.where(skin[..., None] > 0, mean + (tone - mean) * 0.45, flat)
     raw = (np.round(get("kind")) == 2).astype(np.float32)
     if raw.any():
+        tint = base[raw > 0].mean(0)
+        rough = np.clip(blur(raw, 9) / np.maximum(blur(raw + (np.round(get("kind")) == 1), 9), 1e-3), 0, 1) * skin
+        flat = flat + (tint * 0.75 + flat * 0.25 - flat) * (rough * 0.75)[..., None]
         flat = np.where(hair[..., None] > 0, within(base, raw, 5), flat)
     for m, s in ((cloth, 1.1), (hat, 3), (brow, 3)):
         flat = np.where(m[..., None] > 0, within(base, m, s), flat)
@@ -95,7 +111,7 @@ def draw(path):
     line = np.maximum(line, crease * 0.9)
     if skin.any():
         g = base @ LUMA
-        wrinkle = np.clip((within(g, skin, 5) - blur(g, 1.3)) / max(light, 0.2) * 9 - 0.42, 0, 1) * skin * (blur(1 - skin, 5) < 0.12)
+        wrinkle = np.clip((within(g, bare, 5) - blur(g, 1.3)) / max(light, 0.2) * 9 - 0.42, 0, 1) * skin * (blur(1 - bare, 5) < 0.12)
         line = np.maximum(line, wrinkle * 0.75)
     solid = (blur(alpha, 1.2) > 0.5).astype(np.uint8)
     rim = fat(cv2.morphologyEx(solid, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)).astype(np.float32), 2)
