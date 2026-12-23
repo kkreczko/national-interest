@@ -1,3 +1,4 @@
+pub mod climate;
 pub mod economy;
 pub mod events;
 pub mod infra;
@@ -5,6 +6,7 @@ pub mod nations;
 pub mod people;
 pub mod politics;
 pub mod society;
+pub use climate::Climate;
 pub use economy::*;
 pub use events::*;
 pub use infra::*;
@@ -116,6 +118,8 @@ pub struct World {
     pub events: Vec<Event>,
     pub impacts: Vec<Impact>,
     pub talks: Vec<Conversation>,
+    #[serde(default)]
+    pub climate: Climate,
 }
 
 impl World {
