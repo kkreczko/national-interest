@@ -18,7 +18,7 @@ tools/bin/godot --path client
 
 ## Tryby
 
-- **Gra**: prowadzisz jedno państwo. Nie ma narzuconego celu, na końcu jest ocena rządów.
+- **Gra**: prowadzisz jedno państwo. Nie ma narzuconego celu. W menu gry kończysz rządy, kiedy chcesz, i dostajesz ich ocenę.
 - **Obserwator**: patrzysz, jak świat radzi sobie sam.
 - **Edytor**: zmieniasz dowolne państwo i wydajesz za nie decyzje. Dobre do testowania.
 
@@ -38,6 +38,7 @@ W ustawieniach wybierasz dostawcę (Anthropic, OpenAI, DeepSeek i inne zgodne z 
 | `crates/ni-people` | postacie, sekrety, przecieki, służby, media |
 | `crates/ni-society` | grupy społeczne, nastroje, protesty |
 | `crates/ni-nations` | dyplomacja, bloki, sankcje, wojna, AI państw |
+| `crates/ni-climate` | pogoda, plony, klęski, zarządzanie kryzysowe |
 | `crates/ni-llm` | dostawcy modeli |
 | `crates/ni-server` | serwer, protokół, tryb wsadowy |
 | `client` | gra w Godot: mapa i interfejs |
@@ -48,5 +49,6 @@ Opis zasad jest w `docs/SPEC.md`, protokołu w `docs/PROTOCOL.md`.
 ```sh
 tools/build.sh test --release --workspace
 python3 tools/smoke.py target/shared/release/ni-server 12
+python3 tools/monkey.py target/shared/release/ni-server 60 POL,CHN
 tools/package_linux.sh
 ```
