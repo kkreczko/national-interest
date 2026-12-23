@@ -6,6 +6,7 @@ pub mod institutions;
 pub mod nations;
 pub mod people;
 pub mod politics;
+pub mod powers;
 pub mod society;
 pub use climate::Climate;
 pub use economy::*;
@@ -15,6 +16,7 @@ pub use institutions::*;
 pub use nations::*;
 pub use people::*;
 pub use politics::*;
+pub use powers::*;
 pub use society::*;
 
 use crate::{data::*, ids::*, laws::Measure};

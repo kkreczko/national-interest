@@ -8,13 +8,14 @@ func title() -> String:
 	return Kit.t("panel.law")
 
 func tabs() -> Array:
-	return ["parliament", "parties", "new_law", "policies", "bills", "laws", "elections"]
+	return ["parliament", "parties", "new_law", "programme", "policies", "bills", "laws", "elections"]
 
 func fill(t: String) -> void:
 	match t:
 		"parliament": await _parliament()
 		"parties": await _parties()
 		"new_law": _new_law()
+		"programme": add(Programme.new())
 		"policies": await _policies()
 		"bills": await _bills()
 		"laws": await _laws()
@@ -28,6 +29,7 @@ func _parliament() -> void:
 	var h := Hemicycle.new()
 	h.show_parties(p.parties)
 	add(h)
+	_people(h, p.parties)
 	for x in p.parties:
 		var c := Kit.col(6)
 		var top := Kit.row([Kit.fixed(Panels.party_tag(x), 62), Kit.wide(Kit.text(x.name, 15, Look.TEXT, Look.ui_bold)), Kit.number(str(int(x.seats)), Look.TEXT, 20), Kit.fixed(Kit.number(I18n.percent(x.polls, 0), Look.TEXT_DIM), 42)])
@@ -45,6 +47,14 @@ func _parliament() -> void:
 		c.add_child(Kit.dim(", ".join(x.voters.map(func(v: Dictionary) -> String: return "%s %s" % [v.name, I18n.percent(v.share, 0)])), 13))
 		c.add_child(Compass.of(x.views))
 		add(Kit.card(c))
+
+func _people(h: Hemicycle, parties: Array, bill := -1, chamber := "lower") -> void:
+	var ask := {"chamber": chamber, "country": Game.me()}
+	if bill >= 0:
+		ask["bill"] = bill
+	var m: Dictionary = await Net.ask("politics.members", ask)
+	if m.ok and m.result.complete and is_instance_valid(h) and h.is_inside_tree():
+		h.show_members(m.result.members, parties)
 
 func _parties() -> void:
 	var g: Variant = await get_data("politics.pressure")
@@ -248,6 +258,10 @@ func _bill(b: Dictionary) -> Control:
 	c.add_child(Kit.row([Kit.entity(b.proposer.ref, b.proposer.name, 14), Kit.dim(I18n.date(int(b.introduced)) + (" → " + I18n.date(int(b.vote_on)) if b.vote_on != null else ""), 14)]))
 	for x in b.changes:
 		c.add_child(Kit.para("• " + str(x), 15))
+	if b.path.waiting:
+		c.add_child(Kit.para(b.path.step_name, 15, Look.AMBER))
+	if b.path.upper != null:
+		c.add_child(Kit.text(Kit.t("powers.upper_result", {"yes": int(b.path.upper.yes), "needed": int(b.path.upper.needed)}), 15, Look.TEXT_DIM))
 	if b.has("result"):
 		c.add_child(Kit.text(Kit.t("ui.vote_result", {"yes": int(b.result.yes), "no": int(b.result.no), "needed": int(b.result.needed)}), 15, Look.TEXT_DIM))
 	if b.has("chance"):
@@ -268,7 +282,14 @@ func _bill_details(id: int, box: VBoxContainer) -> void:
 		return
 	var r: Dictionary = await Net.ask("politics.bill", {"bill": id, "country": Game.me()})
 	if r.ok and is_instance_valid(box):
-		box.add_child(LawVote.forecast_view(r.result.forecast))
+		var h := Hemicycle.new()
+		var step := str(r.result.path.step).to_lower()
+		var upper: bool = r.result.forecast.upper != null and step == "upper"
+		h.show_parties([])
+		box.add_child(h)
+		box.add_child(Kit.dim(Kit.t("powers.seats_help"), 13))
+		_people(h, r.result.forecast.parties.map(func(p: Dictionary) -> Dictionary: return p.party), id, "upper" if upper else "lower")
+		box.add_child(LawVote.forecast_view(r.result.forecast, id))
 		if Game.can_act():
 			var hard: Array = r.result.forecast.parties.filter(func(p: Dictionary) -> bool: return not p["for"] and int(p.seats) > 0)
 			if not hard.is_empty():

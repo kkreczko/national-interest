@@ -40,7 +40,7 @@ fn choose(w: &World, d: &GameData, p: &Person, g: &Gov, unit: f64) -> Option<(Ac
     }
     if r(Role::UnionLeader) { offer(Act::Strike, x * (0.8 + 0.6 * t.aggression) * (0.4 + 0.6 * co.policy(d.policy("union_rights"))) - 0.14); offer(Act::Lobby, x.min(0.35) * 0.6 - 0.06); }
     if r(Role::Cleric) || r(Role::Judge) { offer(Act::Lobby, x.min(0.45) * 0.8 - 0.08); }
-    if matches!(p.roles[0], Role::Activist | Role::Cleric | Role::Scientist | Role::Politician | Role::Mp | Role::UnionLeader | Role::Journalist) { offer(Act::Speak, x * (0.5 + 0.5 * t.courage) - 0.05 - 0.3 * (1.0 - free)); }
+    if matches!(p.roles[0], Role::Activist | Role::Cleric | Role::Scientist | Role::Politician | Role::Mp | Role::Senator | Role::Governor | Role::UnionLeader | Role::Journalist) { offer(Act::Speak, x * (0.5 + 0.5 * t.courage) - 0.05 - 0.3 * (1.0 - free)); }
     if t.cunning > 0.35 && x > 0.1 && knows_dirt(w, p).is_some() { offer(Act::Expose, x * (0.6 + 0.7 * t.cunning) - 0.16); }
     if p.office.is_some_and(|o| o != Office::OppositionLeader && o != Office::HeadOfState) { offer(Act::Resign, x * (0.5 + 1.2 * t.integrity) - 0.42); }
     if p.party.is_some_and(|i| co.politics.governing(i)) && r(Role::Mp) { offer(Act::Defect, x * (0.7 + 0.5 * t.courage) - 0.38 - 0.15 * t.loyalty); }

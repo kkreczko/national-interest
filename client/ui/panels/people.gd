@@ -27,7 +27,7 @@ func _list() -> void:
 		_search = s
 		reload())
 	var role := OptionButton.new()
-	var roles := ["", "politician", "mp", "minister", "journalist", "editor", "owner", "ceo", "banker", "officer", "spy", "judge", "union_leader", "cleric", "activist", "scientist", "diplomat", "criminal", "royal"]
+	var roles := ["", "politician", "mp", "senator", "governor", "minister", "journalist", "editor", "owner", "ceo", "banker", "officer", "spy", "judge", "union_leader", "cleric", "activist", "scientist", "diplomat", "criminal", "royal"]
 	for r in roles:
 		role.add_item(Kit.t("ui.all_roles") if r == "" else I18n.t("role." + r))
 	role.select(maxi(roles.find(_role), 0))

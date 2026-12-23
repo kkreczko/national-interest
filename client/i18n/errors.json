@@ -970,5 +970,113 @@
  [
   "błąd symulacji; wczytaj wcześniejszy zapis",
   "simulation error; load an earlier save"
+ ],
+ [
+  "w tym państwie prezydent nie podpisuje ustaw",
+  "the president does not sign laws in this country"
+ ],
+ [
+  "w tym kraju żaden sąd nie bada ustaw",
+  "no court reviews laws in this country"
+ ],
+ [
+  "sędziów wybiera tu niezależna komisja",
+  "judges are chosen here by an independent commission"
+ ],
+ [
+  "w sądzie nie ma wolnego miejsca",
+  "there is no vacancy on the court"
+ ],
+ [
+  "ta osoba nie nadaje się na sędziego",
+  "this person is not fit to be a judge"
+ ],
+ [
+  "do powiększenia sądu trzeba większości w parlamencie",
+  "packing the court needs a majority in parliament"
+ ],
+ [
+  "prezydent nie podpisze ustawy o powiększeniu sądu",
+  "the president will not sign a court-packing law"
+ ],
+ [
+  "nie ma takiego wyroku",
+  "there is no such ruling"
+ ],
+ [
+  "ten region stosuje wszystkie ustawy",
+  "this region applies all laws"
+ ],
+ [
+  "ten region nie ma własnych władz",
+  "this region has no government of its own"
+ ],
+ [
+  "ta osoba nie głosuje w tej sprawie",
+  "this person has no vote on this matter"
+ ],
+ [
+  "ta osoba nie orzeka w tej sprawie",
+  "this person does not sit on this case"
+ ],
+ [
+  "sąd nie rozpatruje takiej sprawy",
+  "the court is not hearing such a case"
+ ],
+ [
+  "ta osoba już coś obiecała w tej sprawie",
+  "this person has already made a promise on this matter"
+ ],
+ [
+  "nieznana sprawa",
+  "unknown matter"
+ ],
+ [
+  "nieznana osoba albo sprawa",
+  "unknown person or matter"
+ ],
+ [
+  "najpierw trzeba przywrócić stosunki dyplomatyczne",
+  "diplomatic ties must be restored first"
+ ],
+ [
+  "napisz, co ma zostać zwrócone",
+  "write what must be returned"
+ ],
+ [
+  "stosunki są już zerwane",
+  "ties are already severed"
+ ],
+ [
+  "stosunki nie są zerwane",
+  "ties are not severed"
+ ],
+ [
+  "ta nazwa jest zajęta albo niepoprawna",
+  "this name is taken or invalid"
+ ],
+ [
+  "podaj zaproszone państwa",
+  "name the invited states"
+ ],
+ [
+  "za dużo zaproszonych państw",
+  "too many invited states"
+ ],
+ [
+  "już zajęliśmy takie stanowisko",
+  "we have already taken this stance"
+ ],
+ [
+  "nieznana obietnica",
+  "unknown pledge"
+ ],
+ [
+  "taka obietnica już padła",
+  "this pledge has already been made"
+ ],
+ [
+  "nieznany krok",
+  "unknown step"
  ]
 ]

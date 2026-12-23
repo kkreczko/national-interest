@@ -88,7 +88,8 @@ fn pass(e: &mut Engine, c: CountryId, text: &str) -> CauseId {
     for (i, q) in p.parties.iter_mut().enumerate() { q.seats = if i == l { total } else { 0 }; }
     p.capital = 100.0;
     for b in &mut p.bills { b.stage = BillStage::Withdrawn; }
-    if let Some(h) = &mut p.presidency { h.party = Some(l as u8); }
+    if let Some(h) = &mut p.presidency { h.party = Some(l as u8); h.veto_override = 0.0; }
+    p.powers.house = None;
     let views = p.parties[l].views;
     let bill = e.execute(Command::new(c, Source::Player, "politics.bill", json!({"title": text, "ops": ops}))).unwrap_or_else(|x| panic!("{text}: {x}")).data["bill"].as_u64().unwrap() as u32;
     let b = e.world.country_mut(c).politics.bills.iter_mut().find(|b| b.id == bill).unwrap();

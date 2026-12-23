@@ -97,6 +97,8 @@ pub struct Bill {
     pub cause: Option<CauseId>,
     #[serde(default)] pub government: f64,
     #[serde(default)] pub result: Option<VoteResult>,
+    #[serde(default)] pub path: super::Path,
+    #[serde(default)] pub promises: Vec<(PersonId, f64)>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Law { pub title: String, pub ops: Vec<LawOp>, pub date: Date, pub cause: CauseId, pub previous: Vec<LawOp>, #[serde(default)] pub decree: bool, #[serde(default)] pub repealed: bool }
@@ -160,6 +162,7 @@ pub struct Politics {
     pub delegated: Vec<String>,
 
     #[serde(default)] pub chamber: Chamber,
+    #[serde(default)] pub powers: super::Powers,
     #[serde(default)] pub presidency: Option<Presidency>,
     #[serde(default)] pub ruler: Option<Ruler>,
     #[serde(default)] pub portfolio: Vec<(Office, u8)>,

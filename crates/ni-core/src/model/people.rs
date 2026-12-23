@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub enum Role { Politician, Mp, Minister, Officer, Spy, Ceo, Owner, Journalist, Editor, UnionLeader, Cleric, Judge, Activist, Scientist, Criminal, Diplomat, Banker, Royal }
+pub enum Role { Politician, Mp, Minister, Officer, Spy, Ceo, Owner, Journalist, Editor, UnionLeader, Cleric, Judge, Activist, Scientist, Criminal, Diplomat, Banker, Royal, Senator, Governor }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LifeStatus { Active, Retired, Arrested, Exiled, Missing, Dead }
 

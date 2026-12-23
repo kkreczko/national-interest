@@ -57,7 +57,18 @@ pub struct Diplomacy {
     #[serde(default)] pub accessions: Vec<Accession>,
     #[serde(default)] pub next_id: u32,
     #[serde(default)] pub resolve: Vec<f64>,
+    #[serde(default)] pub broken: Vec<(CountryId, CountryId, Date)>,
+    #[serde(default)] pub founded: Vec<Founded>,
+    #[serde(default)] pub stands: Vec<Stand>,
+    #[serde(default)] pub vows: Vec<Vow>,
+    #[serde(default)] pub returned: Vec<(String, CountryId, CountryId, Date)>,
 }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Founded { pub name: String, pub by: CountryId, pub union: bool, pub since: Date, pub invited: Vec<CountryId> }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Stand { pub country: CountryId, pub bloc: String, pub topic: String, pub support: bool, pub since: Date }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Vow { pub from: CountryId, pub about: CountryId, pub what: String, pub since: Date }
 impl Diplomacy {
     pub fn new(n: usize) -> Self { Diplomacy { n, rel: vec![Relation::default(); n * (n + 1) / 2], resolve: vec![0.6; n], ..Default::default() } }
     fn ix(&self, a: CountryId, b: CountryId) -> usize { let (lo, hi) = (a.i().min(b.i()), a.i().max(b.i())); hi * (hi + 1) / 2 + lo }

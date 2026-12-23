@@ -1,4 +1,4 @@
-use crate::{government, laws, parties, reform, support};
+use crate::{government, laws, parties, powers::{self, gate, house, president}, reform, support};
 use ni_core::{prelude::*, statute};
 
 const ABSENT: f64 = 0.03;
@@ -14,23 +14,27 @@ pub struct Rebel { pub person: PersonId, pub yes: bool, pub votes: u32, pub key:
 #[derive(Clone, Debug, Default)]
 pub struct Forecast { pub yes: u32, pub no: u32, pub needed: u32, pub parties: Vec<Stance>, pub rebels: Vec<Rebel>,
     pub veto: bool,
-    pub override_needed: u32 }
+    pub override_needed: u32,
+    pub upper: Option<house::Tally>,
+    pub president: Option<president::Signature>,
+    pub loose: (u32, u32) }
 impl Forecast {
-    pub fn passes(&self) -> bool { self.yes >= self.needed && (!self.veto || self.yes >= self.override_needed) }
+    pub fn passes(&self) -> bool { self.yes >= self.needed && (!self.veto || self.yes >= self.override_needed) && self.upper.as_ref().is_none_or(|u| u.passes() || !u.final_word && self.yes >= u.overturn) }
     pub fn chance(&self, total: u32) -> f64 {
         let need = if self.veto { self.needed.max(self.override_needed) } else { self.needed };
         let all = total.max(1) as f64;
         let margin = self.yes as f64 * (1.0 - ABSENT * 0.5) - need as f64 + 0.5;
         let p = 1.0 / (1.0 + (-margin / (all * 0.02)).exp());
+        let p = match &self.upper { Some(u) if !u.passes() && !u.final_word && self.yes >= u.overturn => p * 0.97, Some(u) => p * u.chance(), None => p };
         if margin.abs() < all * 0.2 { p.clamp(0.01, 0.99) } else { p }
     }
 }
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Sponsor { pub party: Option<u8>,
-    pub government: f64 }
+    pub government: f64, pub promises: Vec<(PersonId, f64)> }
 impl Sponsor {
-    pub const GOVERNMENT: Sponsor = Sponsor { party: None, government: 1.0 };
-    pub fn of(b: &Bill) -> Sponsor { Sponsor { party: match b.proposer { EntityRef::Party(_, p) => Some(p), _ => None }, government: b.government } }
+    pub const GOVERNMENT: Sponsor = Sponsor { party: None, government: 1.0, promises: vec![] };
+    pub fn of(b: &Bill) -> Sponsor { Sponsor { party: match b.proposer { EntityRef::Party(_, p) => Some(p), _ => None }, government: b.government, promises: b.promises.clone() } }
 }
 
 pub fn constitutional(c: &Country, data: &GameData, ops: &[LawOp]) -> bool {
@@ -148,50 +152,89 @@ pub fn forecast(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: Sp
         let share = if q.banned { 0.0 } else { 0.5 + 0.5 * x.signum() * x.abs().powf(1.0 - 0.85 * q.cohesion.clamp(0.0, 1.0)) };
         out.parties.push(Stance { party: me, score, share, yes: (share * q.seats as f64).round() as u32, reasons: r });
     }
-    rebels(w, data, c, ops, gov, exposures, &mut out);
+    rebels(w, data, c, ops, &who, exposures, &mut out);
     out.yes = out.parties.iter().map(|s| s.yes).sum();
     let seated: u32 = p.parties.iter().map(|q| q.seats).sum();
-    if total > seated && seated > 0 { out.yes += ((total - seated) as f64 * out.yes as f64 / seated as f64) as u32; }
-    out.no = total - out.yes.min(total);
-    if let Some(pr) = p.presidency.as_ref().filter(|x| x.veto_override > 0.0 && p.regime.democratic()) {
-        let own = pr.party.is_some_and(|x| p.governing(x));
-        if let Some(q) = pr.party.and_then(|i| p.parties.get(i as usize)) {
-            let s = ideology(w, data, c, ops, &q.views, pr.party) + if own { gov * 0.8 } else { q.relation * 0.25 * gov };
-            out.veto = s < -0.14;
-        }
-        out.override_needed = (total as f64 * pr.veto_override).ceil() as u32;
-    }
+    if p.powers.staffed && out.loose.1 > 0 { out.yes += out.loose.0; }
+    else if total > seated && seated > 0 { out.yes += ((total - seated) as f64 * out.yes as f64 / seated as f64) as u32; }
+    out.yes = out.yes.min(total);
+    out.no = total - out.yes;
+    if let Some(pr) = p.presidency.as_ref().filter(|x| x.veto_override > 0.0 && p.regime.democratic()) { out.override_needed = (total as f64 * pr.veto_override).ceil() as u32; }
+    let (upper, president) = gate::first(w, data, c, ops, &who, &out, exposures, deals);
+    out.veto = president.as_ref().is_some_and(|s| !s.signs);
+    out.upper = upper;
+    out.president = president;
     out
 }
 
-fn rebels(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], gov: f64, exposures: &[Exposure], out: &mut Forecast) {
-    let p = &w.country(c).politics;
-    let home = EntityRef::Country(c);
-    let mut moved = vec![0u32; p.parties.len()];
-    for x in w.people.iter().filter(|x| x.country == c && x.active() && x.party.is_some() && x.roles.iter().any(|r| matches!(r, Role::Mp | Role::Politician | Role::Minister))) {
-        let Some((i, q)) = x.party.and_then(|i| p.parties.get(i as usize).map(|q| (i as usize, q))) else { continue };
-        if q.seats == 0 || q.banned { continue; }
-        let s = &out.parties[i];
-        let mut why: Vec<(f64, &str)> = vec![(ideology(w, data, c, ops, &x.views, None) - ideology(w, data, c, ops, &q.views, None), "why.vote.conscience")];
-        let mut interest = 0.0;
-        for t in w.ties.of(EntityRef::Person(x.id)) {
-            interest += exposures.iter().filter(|e| e.target == t.to).map(|e| e.magnitude).sum::<f64>() * t.strength;
-            if t.to == home { match t.kind { TieKind::Leverage => why.push((gov * t.strength * 0.9, "why.vote.blackmail")), TieKind::Funds | TieKind::Owes => why.push((gov * t.strength * 0.7, "why.vote.bribe")), _ => {} } }
+pub struct Voice { pub person: PersonId, pub party: Option<u8>, pub score: f64, pub key: &'static str }
+pub struct Line { pub score: f64, pub belief: f64, pub cohesion: f64, pub relation: f64, pub governing: bool }
+impl Line {
+    pub fn of(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], party: Option<u8>, stances: &[Stance]) -> Line {
+        let p = &w.country(c).politics;
+        match party.and_then(|i| p.parties.get(i as usize).map(|q| (i, q))) {
+            Some((i, q)) => Line { score: stances.iter().find(|s| s.party == i).map_or(0.0, |s| s.score), belief: ideology(w, data, c, ops, &q.views, None), cohesion: q.cohesion, relation: q.relation, governing: p.governing(i) },
+            None => Line { score: 0.0, belief: 0.0, cohesion: 0.0, relation: 0.0, governing: false },
         }
-        why.push(((interest * 0.9).clamp(-0.9, 0.9), "why.vote.interest"));
-        why.push((x.fear * gov * 0.5, "why.vote.fear"));
-        let feeling = x.opinion_of(home);
-        why.push(((feeling - if p.governing(i as u8) { 0.3 } else { q.relation * 0.3 }).clamp(-0.8, 0.8) * gov * 0.35, "why.vote.grudge"));
-        let own: f64 = why.iter().map(|x| x.0).sum();
-        let score = s.score.clamp(-0.8, 0.8) * (0.35 + 0.65 * x.traits.loyalty) * (0.5 + 0.6 * q.cohesion) + own;
-        if (score > 0.0) == (s.score > 0.0) || score.abs() < 0.03 { continue; }
-        let votes = (1 + (x.influence * q.seats as f64 * 0.06) as u32).min((q.seats * 2 / 5).max(1).saturating_sub(moved[i]));
+    }
+}
+#[allow(clippy::too_many_arguments)]
+pub fn voice(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: &Sponsor, exposures: &[Exposure], x: &Person, line: &Line) -> Voice {
+    let home = EntityRef::Country(c);
+    let gov = who.government.clamp(-1.0, 1.0);
+    let mut why: Vec<(f64, &'static str)> = vec![(ideology(w, data, c, ops, &x.views, None) - line.belief, "why.vote.conscience")];
+    let mut interest = 0.0;
+    for t in w.ties.of(EntityRef::Person(x.id)) {
+        interest += exposures.iter().filter(|e| e.target == t.to).map(|e| e.magnitude).sum::<f64>() * t.strength;
+        if t.to == home { match t.kind { TieKind::Leverage => why.push((gov * t.strength * 0.9, "why.vote.blackmail")), TieKind::Funds | TieKind::Owes => why.push((gov * t.strength * 0.7, "why.vote.bribe")), _ => {} } }
+    }
+    why.push(((interest * 0.9).clamp(-0.9, 0.9), "why.vote.interest"));
+    why.push((x.fear * gov * 0.5, "why.vote.fear"));
+    why.push(((x.opinion_of(home) - if line.governing { 0.3 } else { line.relation * 0.3 }).clamp(-0.8, 0.8) * gov * 0.35, "why.vote.grudge"));
+    for (_, v) in who.promises.iter().filter(|q| q.0 == x.id) { why.push((*v, "why.vote.promise")); }
+    let own: f64 = why.iter().map(|x| x.0).sum();
+    let score = line.score.clamp(-0.8, 0.8) * (0.35 + 0.65 * x.traits.loyalty) * (0.5 + 0.6 * line.cohesion) + own;
+    let key = why.iter().filter(|r| (r.0 > 0.0) == (score > 0.0)).max_by(|a, b| a.0.abs().total_cmp(&b.0.abs())).map_or("why.vote.conscience", |r| r.1);
+    Voice { person: x.id, party: x.party, score, key }
+}
+#[allow(clippy::too_many_arguments)]
+pub fn roll(w: &World, data: &GameData, c: CountryId, role: Role, ops: &[LawOp], who: &Sponsor, exposures: &[Exposure], stances: &[Stance]) -> Vec<Voice> {
+    let n = w.country(c).politics.parties.len();
+    let lines: Vec<Line> = (0..n).map(|i| Line::of(w, data, c, ops, Some(i as u8), stances)).collect();
+    let free = Line::of(w, data, c, ops, None, stances);
+    w.people.iter().filter(|x| x.country == c && x.active() && x.roles.contains(&role)).map(|x| voice(w, data, c, ops, who, exposures, x, x.party.and_then(|i| lines.get(i as usize)).unwrap_or(&free))).collect()
+}
+
+fn rebels(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: &Sponsor, exposures: &[Exposure], out: &mut Forecast) {
+    let p = &w.country(c).politics;
+    let voices = roll(w, data, c, Role::Mp, ops, who, exposures, &out.parties);
+    if p.powers.staffed {
+        for s in &mut out.parties {
+            let q = &p.parties[s.party as usize];
+            if q.seats == 0 || q.banned { continue; }
+            let (mut n, mut yes) = (0u32, 0u32);
+            for v in voices.iter().filter(|v| v.party == Some(s.party)) {
+                n += 1;
+                yes += u32::from(v.score > 0.0);
+                if (v.score > 0.0) != (s.score > 0.0) { out.rebels.push(Rebel { person: v.person, yes: v.score > 0.0, votes: 1, key: v.key.into() }); }
+            }
+            if n > 0 { s.yes = (yes as f64 / n as f64 * q.seats as f64).round() as u32; s.share = yes as f64 / n as f64; }
+        }
+        for v in voices.iter().filter(|v| v.party.is_none()) { out.loose.1 += 1; out.loose.0 += u32::from(v.score > 0.0); }
+        return;
+    }
+    let mut moved = vec![0u32; p.parties.len()];
+    for v in voices {
+        let Some((i, q)) = v.party.and_then(|i| p.parties.get(i as usize).map(|q| (i as usize, q))) else { continue };
+        if q.seats == 0 || q.banned { continue; }
+        let line = out.parties[i].score;
+        if (v.score > 0.0) == (line > 0.0) || v.score.abs() < 0.03 { continue; }
+        let votes = (1 + (w.person(v.person).influence * q.seats as f64 * 0.06) as u32).min((q.seats * 2 / 5).max(1).saturating_sub(moved[i]));
         if votes == 0 { continue; }
         moved[i] += votes;
-        let key = why.iter().filter(|r| (r.0 > 0.0) == (score > 0.0)).max_by(|a, b| a.0.abs().total_cmp(&b.0.abs())).map_or("why.vote.conscience", |r| r.1);
         let st = &mut out.parties[i];
-        st.yes = if score > 0.0 { (st.yes + votes).min(q.seats) } else { st.yes.saturating_sub(votes) };
-        out.rebels.push(Rebel { person: x.id, yes: score > 0.0, votes, key: key.into() });
+        st.yes = if v.score > 0.0 { (st.yes + votes).min(q.seats) } else { st.yes.saturating_sub(votes) };
+        out.rebels.push(Rebel { person: v.person, yes: v.score > 0.0, votes, key: v.key.into() });
     }
     for s in &mut out.parties { let n = p.parties[s.party as usize].seats; if n > 0 { s.share = s.yes as f64 / n as f64; } }
 }
@@ -202,7 +245,7 @@ pub fn introduce(w: &mut World, c: CountryId, title: String, text: String, ops: 
     let p = &mut w.country_mut(c).politics;
     let id = p.next_bill;
     p.next_bill += 1;
-    p.bills.push(Bill { id, title, text, ops, unsupported, proposer, stage: BillStage::Debate, introduced: date, vote_on: if urgent { date } else { date.plus(1) }, support: vec![], cause: None, government, result: None });
+    p.bills.push(Bill { id, title, text, ops, unsupported, proposer, stage: BillStage::Debate, introduced: date, vote_on: if urgent { date } else { date.plus(1) }, support: vec![], cause: None, government, result: None, path: Path::default(), promises: vec![] });
     if p.bills.len() > 60 { let old = p.bills.iter().position(|b| b.stage != BillStage::Debate); if let Some(i) = old { p.bills.remove(i); } }
     id
 }
@@ -221,13 +264,20 @@ pub fn vote(w: &mut World, ctx: &Ctx, c: CountryId, id: u32) {
     let mut f = forecast(w, ctx.data, c, &ops, who, &bill.support, &exposures);
     let mut rng = ctx.rng("politics.vote", (c.0 as u64) << 32 | id as u64);
     let total = w.country(c).politics.seats_total;
+    let fresh = bill.path.step == Step::Lower;
     for s in &mut f.parties { let away = (s.yes as f64 * rng.range(0.0, ABSENT)).floor() as u32; s.yes -= away; f.yes -= away; }
     f.no = total.saturating_sub(f.yes);
-    let passed = f.yes >= f.needed;
-    let veto = passed && f.veto;
-    let overridden = veto && f.yes >= f.override_needed;
-    let ok = passed && (!veto || overridden);
-    let result = VoteResult { yes: f.yes, no: f.no, needed: f.needed, by_party: f.parties.iter().map(|s| s.yes).collect(), rebels: f.rebels.iter().map(|r| (r.person, r.yes, r.key.clone())).collect(), veto_overridden: veto.then_some(overridden) };
+    let passed = !fresh || f.yes >= f.needed;
+    let next = if passed { if fresh { set(w, &|b| b.path.lower = Some((f.yes, f.no))); } gate::pass(w, ctx, c, id, &ops, &f, &exposures) } else { gate::Next::Reject { veto: false } };
+    if matches!(next, gate::Next::Hold) { return; }
+    let overridden = matches!(next, gate::Next::Enact { overridden: true });
+    let veto = overridden || matches!(next, gate::Next::Reject { veto: true });
+    let blocked = passed && matches!(next, gate::Next::Reject { veto: false });
+    let ok = matches!(next, gate::Next::Enact { .. });
+    let (yes, no) = w.country(c).politics.bills.iter().find(|b| b.id == id).and_then(|b| b.path.lower).unwrap_or((f.yes, f.no));
+    f.yes = yes;
+    f.no = no;
+    let result = VoteResult { yes: f.yes, no: f.no, needed: f.needed, by_party: f.parties.iter().map(|s| s.yes).collect(), rebels: f.rebels.iter().take(60).map(|r| (r.person, r.yes, r.key.clone())).collect(), veto_overridden: veto.then_some(overridden) };
     let k = government::weight(w.country(c));
     let size = laws::size(w.country(c), ctx.data, &ops);
     let base = args! {"country" => EntityRef::Country(c), "title" => bill.title.clone(), "yes" => f.yes, "no" => f.no, "needed" => f.needed};
@@ -241,7 +291,7 @@ pub fn vote(w: &mut World, ctx: &Ctx, c: CountryId, id: u32) {
         let against = f.parties.iter().filter(|s| s.share < 0.5).max_by(|a, b| { let n = |s: &Stance| w.country(c).politics.parties[s.party as usize].seats as f64 * (0.5 - s.share); n(a).total_cmp(&n(b)) }).map(|s| s.party);
         let mut a = base;
         a.insert("against".into(), match against { Some(i) => json!(EntityRef::Party(c, i)), None => json!("#why.nobody") });
-        w.emit(Event::new(if veto { "politics.law_vetoed" } else { "politics.law_rejected" }, if own { (30.0 + 25.0 * size) * k } else { 14.0 * k }).country(c).args(a));
+        w.emit(Event::new(if veto { "politics.law_vetoed" } else if blocked { "politics.law_blocked" } else { "politics.law_rejected" }, if own { (30.0 + 25.0 * size) * k } else { 14.0 * k }).country(c).args(a));
         if own {
             let p = &mut w.country_mut(c).politics;
             p.capital = (p.capital - 6.0).max(0.0);
@@ -261,6 +311,7 @@ pub fn enact(w: &mut World, ctx: &Ctx, c: CountryId, title: &str, ops: Vec<LawOp
     let size = laws::size(w.country(c), ctx.data, &ops);
     let cause = w.cause(Some(c), if decree { "cause.decree" } else { "cause.law" }, args! {"title" => title, "country" => EntityRef::Country(c), "by" => proposer}, false);
     let gains: Vec<f64> = { let p = &w.country(c).politics; p.parties.iter().enumerate().map(|(i, q)| ideology(w, ctx.data, c, &ops, &q.views, Some(i as u8))).collect() };
+    let reading = powers::court::read(w, ctx.data, c, &ops, decree);
     let was = w.country(c).politics.regime;
     let before = w.country(c).institutions.list.clone();
     let previous = ni_core::laws::enact(w, ctx.data, c, &ops, cause);
@@ -279,14 +330,15 @@ pub fn enact(w: &mut World, ctx: &Ctx, c: CountryId, title: &str, ops: Vec<LawOp
     let p = &mut co.politics;
     if n > 0.0 { let hit: f64 = (firms / n * 0.2_f64).clamp(-0.12, 0.05); p.pillars[2] = (p.pillars[2] + hit).clamp(0.0, 1.0); co.explain.add("pillar.elites", "why.law", hit, Some(cause)); }
     let p = &mut co.politics;
-    for (q, g) in p.parties.iter_mut().zip(gains) { q.relation = (q.relation + (g * 0.3).clamp(-0.25, 0.15)).clamp(-1.0, 1.0); }
+    for (q, g) in p.parties.iter_mut().zip(&gains) { q.relation = (q.relation + (g * 0.3).clamp(-0.25, 0.15)).clamp(-1.0, 1.0); }
     if legitimacy_cost > 0.0 { p.legitimacy = (p.legitimacy - legitimacy_cost).max(0.0); co.explain.add("legitimacy", "why.legitimacy.decree", -legitimacy_cost, Some(cause)); }
     let p = &mut co.politics;
     p.laws.push(Law { title: title.into(), ops: ops.clone(), date, cause, previous, decree, repealed: false });
     if p.laws.len() > 240 { p.laws.remove(0); }
-    for x in exposures { w.impact(x.target, x.magnitude, x.money, cause); }
+    for x in &exposures { w.impact(x.target, x.magnitude, x.money, cause); }
     reform::enacted(w, ctx, c, &before, &ops, cause);
     aftermath(w, ctx, c, was, &ops, cause);
+    powers::enacted(w, ctx, c, &ops, reading, &gains, cause, &exposures);
     (cause, size)
 }
 

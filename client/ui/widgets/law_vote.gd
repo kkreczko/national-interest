@@ -44,7 +44,7 @@ func _ready() -> void:
 	if Game.can_act() and Game.sees(Game.me()):
 		add_child(buttons)
 
-static func forecast_view(f: Dictionary) -> Control:
+static func forecast_view(f: Dictionary, bill := -1) -> Control:
 	var c := Kit.col(6)
 	c.add_child(Kit.text(Kit.t("ui.vote_forecast", {"yes": int(f.yes), "needed": int(f.needed)}), 15, Look.TEXT_DIM))
 	for p in f.parties:
@@ -53,7 +53,24 @@ static func forecast_view(f: Dictionary) -> Control:
 		line.get_child(0).custom_minimum_size.x = 86
 		c.add_child(line)
 	for r in f.rebels.slice(0, 6):
-		c.add_child(Kit.row([Kit.wide(Kit.entity("person:%d" % int(r.person.id), r.person.name, 14)), Kit.text(r.text, 13, Look.TEXT_DIM), Kit.number("+" if r.yes else "−", Look.score(1.0 if r.yes else -1.0))]))
+		c.add_child(_voter(r, bill))
+	if f.rebels.size() > 6:
+		c.add_child(Kit.dim(Kit.t("powers.more_rebels", {"n": f.rebels.size() - 6}), 13))
+	if f.get("upper") != null:
+		var u: Dictionary = f.upper
+		c.add_child(Kit.row([Kit.wide(Kit.text(u.name, 15, Look.TEXT, Look.ui_bold)), Kit.number("%d/%d" % [int(u.yes), int(u.needed)], Look.GREEN if u.passes else Look.RED)]))
+		if not u.passes:
+			c.add_child(Kit.para(Kit.t("powers.upper_final" if u.final else "powers.upper_overturn", {"n": int(u.overturn)}), 13, Look.TEXT_DIM))
+			for r in u.rebels.filter(func(x: Dictionary) -> bool: return not x.yes).slice(0, 5):
+				c.add_child(_voter(r, bill))
+	if f.get("president") != null:
+		var s: Dictionary = f.president
+		var who: Control = Kit.entity(str(s.person.id), s.person.name, 15) if s.person != null else Kit.text(Kit.t("tab.president"), 15)
+		c.add_child(Kit.row([Kit.wide(who), Kit.text(Kit.t("powers.will_sign" if s.signs else "powers.will_veto"), 14, Look.GREEN if s.signs else Look.RED)]))
+		if not s.signs:
+			c.add_child(Kit.reasons(s.reasons))
+			if bill >= 0 and Game.can_act():
+				c.add_child(Kit.flow([Panels.act("politics.sign_deal", {"bill": bill}, Kit.t("powers.make_offer"))], 6))
 	return c
 
 static func exposure_view(list: Array) -> Control:
@@ -64,3 +81,11 @@ static func exposure_view(list: Array) -> Control:
 	for x in list.slice(0, 12):
 		c.add_child(Kit.row([Kit.wide(Kit.entity(x.ref, x.name, 15)), Kit.wide(Kit.text(x.text, 13, Look.TEXT_DIM)), Kit.signed_bar(x.magnitude, 80)]))
 	return c
+
+static func _voter(r: Dictionary, bill: int) -> Control:
+	var id: String = r.person.id if r.person.id is String else "person:%d" % int(r.person.id)
+	var line := Kit.row([Kit.wide(Kit.entity(id, r.person.name, 14)), Kit.text(r.text, 13, Look.TEXT_DIM)])
+	if bill >= 0 and not r.yes and Game.can_act():
+		line.add_child(Panels.act("people.deal", {"person": id, "demand": "vote", "matter": "bill:%d" % bill}, Kit.t("powers.persuade")))
+	line.add_child(Kit.number("+" if r.yes else "−", Look.score(1.0 if r.yes else -1.0)))
+	return line

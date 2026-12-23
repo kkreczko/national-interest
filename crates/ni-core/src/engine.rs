@@ -68,6 +68,8 @@ impl Engine {
         if let Some(r) = self.editor_apply(&cmd) {
             if r.is_ok() {
                 self.world.settings.edited |= cmd.action != "editor.control";
+                let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
+                for s in &self.systems { s.on_command(&mut self.world, &ctx, &cmd); }
                 self.log.push((self.world.date, cmd));
             }
             return r;
