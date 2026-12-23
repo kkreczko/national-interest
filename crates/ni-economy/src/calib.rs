@@ -1,0 +1,325 @@
+use crate::stat::*;
+use ni_core::prelude::*;
+use rayon::prelude::*;
+
+const WORLD_CRUDE: f64 = 0.0190;
+const WORLD_GAS: f64 = 0.0085;
+const WORLD: &[(&str, f64)] = &[
+    ("coal", 0.8), ("iron_ore", 0.21), ("copper_ore", 0.18), ("nickel_zinc_ore", 0.12), ("bauxite", 0.025), ("titanium", 0.02), ("lithium", 0.025), ("cobalt", 0.006), ("rare_earths", 0.01), ("uranium", 0.01),
+    ("precious_metals", 0.34), ("mineral_salts", 0.07), ("aggregates", 0.35), ("timber", 0.3), ("cereals", 0.78), ("rice", 0.33), ("oilseeds", 0.42), ("sugar_crops", 0.16), ("cotton_fibers", 0.08), ("coffee_cocoa", 0.13), ("rubber", 0.03),
+    ("nuclear_fuel", 0.03), ("steel", 1.2), ("aluminium", 0.2), ("copper", 0.24), ("other_metals", 0.15), ("battery_materials", 0.07), ("cement", 0.36), ("glass_ceramics", 0.36), ("lumber", 0.4), ("paper", 0.36), ("plastics", 0.72),
+    ("basic_chemicals", 1.4), ("fertilizers", 0.18), ("textiles", 0.55), ("composites", 0.1), ("clothing", 0.95), ("cigarettes", 0.33), ("pharmaceuticals", 1.1), ("medical_equipment", 0.46), ("machinery", 2.3), ("electrical_equipment", 1.4),
+    ("semiconductors", 0.7), ("computers", 0.62), ("telecom_equipment", 0.4), ("batteries", 0.2), ("instruments", 0.45), ("robots", 0.1), ("cars", 1.8), ("trucks_buses", 0.4), ("vehicle_parts", 1.25), ("trains", 0.07), ("ships", 0.16),
+    ("aircraft", 0.3), ("renewables_equipment", 0.24), ("consumer_electronics", 0.75), ("appliances", 0.42), ("furniture", 0.6), ("household_chemicals", 0.6), ("software", 4.2), ("research", 2.6), ("construction", 8.7), ("hospitality", 5.0), ("telecom", 2.0), ("water_waste", 0.8),
+];
+pub const GWH_ELECTRICITY: f64 = 7.1;
+pub const GWH_GAS: f64 = 37.7;
+pub const GWH_CRUDE: f64 = 21.5;
+
+pub struct Solved {
+    pub gdp: f64, pub product_tax: f64,
+    pub x: Vec<f64>, pub q: Vec<f64>, pub mix: Vec<Vec<f64>>, pub intensity: Vec<f64>,
+    pub cons: Vec<f64>, pub gov: Vec<f64>, pub inv_pub: Vec<f64>, pub inv: Vec<f64>, pub demand: Vec<f64>, pub m: Vec<f64>, pub e: Vec<f64>,
+    pub cap_scale: f64, pub growth: f64,
+    pub shares: Vec<Vec<(CountryId, f32)>>,
+    k_m: f64, k_x: f64, k_man: f64, k_agr: f64, k_srv: f64, tilt_man: f64, tilt_agr: f64, k_mine: f64,
+    pub gwh: f64, pub extra: Vec<f64>, pub mu: Vec<f64>,
+}
+
+pub fn gov_demand(st: &Stat, d: &GameData, pol: &[f64], mut cons: impl FnMut(usize, f64, &'static str), mut inv: impl FnMut(usize, f64, &'static str)) {
+    let p = |k: &str| pol[d.policy(k).i()];
+    let g = |k: &str| d.good(k).i();
+    cons(st.id.education, p("spend_education") * 0.95, "education");
+    inv(st.id.construction, p("spend_education") * 0.05, "education");
+    cons(st.id.healthcare, p("spend_health") * 0.95, "health");
+    inv(st.id.construction, p("spend_health") * 0.05, "health");
+    for (k, key) in [("spend_administration", "administration"), ("spend_police", "police"), ("spend_intelligence", "intelligence")] {
+        cons(st.id.public, p(k) * 0.92, key);
+        cons(g("software"), p(k) * 0.05, key);
+        cons(g("cars"), p(k) * 0.03, key);
+    }
+    cons(g("media"), p("spend_culture") * 0.6, "culture");
+    cons(st.id.public, p("spend_culture") * 0.4, "culture");
+    cons(st.id.research, p("spend_research"), "research");
+    for (x, w) in &st.army { cons(*x, p("spend_military") * w, "military"); }
+    inv(st.id.construction, p("spend_infrastructure") * 0.93, "infrastructure");
+    inv(st.id.machinery, p("spend_infrastructure") * 0.07, "infrastructure");
+    inv(st.id.construction, p("spend_housing"), "housing");
+}
+
+pub fn fit_government(st: &Stat, d: &GameData, def: &CountryDef, pol: &mut [f64]) {
+    let set = |pol: &mut [f64], k: &str, x: f64| { let p = d.policy(k); let q = &d.policies[p.i()]; pol[p.i()] = x.clamp(q.min, q.max); };
+    let target = def.ind("gov_cons").max(0.03);
+    for _ in 0..4 {
+        let mut sum = 0.0;
+        gov_demand(st, d, pol, |_, x, _| sum += x, |_, _, _| {});
+        let flexible = pol[d.policy("spend_administration").i()] + pol[d.policy("spend_police").i()];
+        let want = target - (sum - flexible);
+        if want < 0.018 {
+            let k = ((target - 0.02).max(0.01) / (sum - flexible).max(1e-6)).min(1.0);
+            for n in ["spend_education", "spend_health", "spend_military", "spend_culture", "spend_research"] { let v = pol[d.policy(n).i()]; set(pol, n, v * k); }
+            set(pol, "spend_police", 0.007);
+            set(pol, "spend_administration", 0.013);
+        } else {
+            let police = (want * 0.33).min(0.03);
+            set(pol, "spend_police", police);
+            set(pol, "spend_administration", want - police);
+            let over = want - police - pol[d.policy("spend_administration").i()];
+            if over > 0.002 { for (n, w) in [("spend_health", 0.6), ("spend_education", 0.4)] { let v = pol[d.policy(n).i()]; set(pol, n, v + over * w); } }
+        }
+    }
+}
+
+struct Glob { theta: Vec<f64>, fuel: f64, gas: f64, man: f64, agr: f64, pool: Vec<f64>, wx: Vec<f64>, world: Vec<f64>, anchor_sum: Vec<f64> }
+
+pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
+    let nc = d.countries.len();
+    let world_gdp: f64 = d.countries.iter().map(|c| c.ind("gdp_musd")).sum();
+    let prod = |c: &CountryDef, g: usize| -> f64 {
+        if g == st.id.crude { return c.production.crude_oil_twh; }
+        if g == st.id.gas { return c.production.natural_gas_twh; }
+        if g == st.id.coal { return c.production.coal_twh; }
+        let k = d.goods[g].id.as_str();
+        if g == d.good("aggregates").i() { return 0.0; }
+        if k == "timber" { return c.ind("forest") * c.ind("gdp_musd").powf(0.5) * (c.ind("population") / 1e6).powf(0.3) * c.specialties.get("forestry").copied().unwrap_or(1.0); }
+        c.minerals.get(k).or_else(|| c.crops.get(k)).copied().unwrap_or(0.0)
+    };
+    let mut anchor = vec![vec![0.0; st.ng]; nc];
+    let mut anchored = vec![false; st.ng];
+    for g in 0..st.ng {
+        let s: f64 = d.countries.iter().map(|c| prod(c, g)).sum();
+        if s > 0.0 { anchored[g] = true; for (ci, c) in d.countries.iter().enumerate() { anchor[ci][g] = prod(c, g) / s; } }
+    }
+    let agr_good: Vec<bool> = (0..st.ng).map(|g| st.makers[g].iter().any(|m| st.sec[m.0] == Sec::Agr)).collect();
+    let mine_good: Vec<bool> = (0..st.ng).map(|g| st.makers[g].iter().any(|m| st.sec[m.0] == Sec::Mining)).collect();
+    let man_good: Vec<bool> = (0..st.ng).map(|g| st.makers[g].iter().any(|m| st.sec[m.0] == Sec::Manuf)).collect();
+    let refining = d.industry("oil_refining").i();
+    let petro = d.industry("petrochemicals").i();
+    let chem = d.good("basic_chemicals").i();
+    let spec = |c: &CountryDef, i: usize| c.specialties.get(&d.industries[i].id).copied().unwrap_or(1.0);
+
+    let mut s: Vec<Solved> = d.countries.iter().map(|c| {
+        let gdp = c.ind("gdp_musd");
+        let growth = c.ind("growth").clamp(-0.02, 0.09);
+        Solved {
+            gdp, product_tax: (0.32 * c.ind("gov_rev_gdp")).min(0.14) * gdp, x: vec![0.0; st.ni], q: vec![0.0; st.ng], mix: d.industries.iter().map(|i| i.outputs.iter().map(|o| o.1).collect()).collect(),
+            intensity: vec![1.0; st.ng], cons: vec![0.0; st.ng], gov: vec![0.0; st.ng], inv_pub: vec![0.0; st.ng], inv: vec![0.0; st.ng], demand: vec![0.0; st.ng], m: vec![0.0; st.ng], e: vec![0.0; st.ng],
+            cap_scale: 1.0, growth, shares: vec![vec![]; st.ng], k_m: 1.0, k_x: 1.0, k_man: 1.0, k_agr: 1.0, k_srv: 1.0, tilt_man: 1.0, tilt_agr: 1.0, k_mine: 1.0, gwh: GWH_ELECTRICITY, extra: vec![0.0; st.ng], mu: vec![0.0; st.ng],
+        }
+    }).collect();
+    let mut gl = Glob { theta: vec![1.0; st.ng], fuel: 1.0, gas: 1.0, man: 1.0, agr: 1.0, pool: vec![0.0; st.ng], wx: vec![1.0; st.ng], world: vec![world_gdp * 0.01; st.ng], anchor_sum: vec![1.0; st.ng] };
+    for (ci, c) in s.iter_mut().enumerate() {
+        let gdp = c.gdp;
+        let (gov, inv) = (&mut c.gov, &mut c.inv_pub);
+        gov_demand(st, d, &policies[ci], |g, x, _| gov[g] += x * gdp, |g, x, _| inv[g] += x * gdp);
+    }
+    const ROUNDS: usize = 500;
+    for round in 0..ROUNDS {
+        let step = if round < 60 { 0.5 } else { 0.25 };
+        s.par_iter_mut().enumerate().for_each(|(ci, c)| {
+            let def = &d.countries[ci];
+            let kusd = c.gdp / def.ind("population") * 1e3;
+            let mixp = |k: &str| def.production.mix.get(k).copied().unwrap_or(0.0);
+            for g in 0..st.ng { if !st.energy[g] || g == st.id.coal { c.intensity[g] = gl.theta[g] * if man_good[g] { c.tilt_man.powf(0.5) } else { 1.0 }; } }
+            c.intensity[st.id.motor] = gl.fuel;
+            c.intensity[st.id.aviation] = gl.fuel;
+            let gas_rich = def.production.natural_gas_twh / GWH_GAS * 1e3 / c.gdp;
+            c.intensity[st.id.gas] = gl.gas * (0.35 + 1.6 * mixp("gas") + 6.0 * gas_rich).clamp(0.35, 3.0);
+            let nx: f64 = c.e.iter().sum::<f64>() - c.m.iter().sum::<f64>();
+            let (g_sum, ip): (f64, f64) = (c.gov.iter().sum(), c.inv_pub.iter().sum());
+            let i_priv = (def.ind("invest") * c.gdp - ip).max(0.04 * c.gdp);
+            let c_basic = (c.gdp - c.product_tax - g_sum - ip - i_priv - nx).max(0.12 * c.gdp);
+            let tilt_agr = gl.agr * c.tilt_agr;
+            let mut w = vec![0.0; st.ng];
+            let mut sum = 0.0;
+            for g in 0..st.ng {
+                let mut b = by_income(&st.basket[g], kusd);
+                if b <= 0.0 { continue; }
+                if g == st.id.electricity { b *= c.intensity[g].powf(0.7); }
+                else if g == st.id.gas { b *= c.intensity[g]; }
+                else if g == st.id.motor { b *= gl.fuel; }
+                else if g == st.id.coal { b *= 3.0 * mixp("coal"); }
+                else if g == st.id.healthcare { b *= 0.35 + 2.2 * policies[ci][d.policy("private_healthcare").i()]; }
+                else {
+                    if gl.theta[g] != 1.0 { b *= gl.theta[g]; }
+                    if agr_good[g] { b *= tilt_agr; }
+                    if man_good[g] { b *= gl.man * c.tilt_man; }
+                }
+                w[g] = b;
+                sum += b * (1.0 + st.margin[g]);
+            }
+            let k = c_basic / sum;
+            let mut retail = 0.0;
+            for g in 0..st.ng { c.cons[g] = w[g] * k; retail += c.cons[g] * st.margin[g]; }
+            c.cons[st.id.retail] += retail;
+            let need: f64 = (0..st.ni).filter(|i| st.sec[*i] != Sec::Illegal).map(|i| d.industries[i].capital * c.x[i] * (st.dep[i] + c.growth.max(0.0))).sum();
+            c.cap_scale = if need > 0.0 { (i_priv / need).clamp(0.2, 5.0) } else { 1.0 };
+            let norm = if need > 0.0 { i_priv / need } else { 0.0 };
+            c.inv.fill(0.0);
+            if need > 0.0 { for i in 0..st.ni { if st.sec[i] != Sec::Illegal { let v = norm * d.industries[i].capital * c.x[i] * (st.dep[i] + c.growth.max(0.0)); st.invest(i, |g, a| c.inv[g] += v * a); } } }
+            else { st.invest(st.id.i_construction, |g, a| c.inv[g] += i_priv * a); }
+            let total: f64 = c.inv.iter().sum();
+            for g in 0..st.ng { if man_good[g] { c.inv[g] *= gl.theta[g] * c.tilt_man; } else { c.inv[g] *= gl.theta[g]; } }
+            let k = total / c.inv.iter().sum::<f64>().max(1e-9);
+            c.inv.iter_mut().for_each(|x| *x *= k);
+            for g in 0..st.ng { c.demand[g] = c.cons[g] + c.gov[g] + c.inv_pub[g] + c.inv[g]; }
+            for i in 0..st.ni { if st.sec[i] != Sec::Illegal && c.x[i] > 0.0 { for (g, a) in &d.industries[i].inputs { c.demand[g.i()] += st.coef(*a, g.i(), &c.intensity) * c.x[i]; } } }
+            for g in 0..st.ng { if st.storable[g] { c.demand[g] *= 1.0 + st.cover[g] * (1.0 - st.keep[g]); } }
+            let phys = def.production.electricity_twh * 1e3 / GWH_ELECTRICITY;
+            let el = if phys > 0.05 * c.gdp { 0.05 * c.gdp * (phys / (0.05 * c.gdp)).powf(0.4) } else { phys };
+            c.gwh = GWH_ELECTRICITY * if el > 0.0 { phys / el } else { 1.0 };
+            if el > 0.0 { let i = &mut c.intensity[st.id.electricity]; *i = (*i * (el / c.demand[st.id.electricity].max(1e-9)).powf(0.4)).clamp(0.15, 6.0); }
+        });
+        gl.world.fill(0.0);
+        gl.anchor_sum.fill(0.0);
+        for (ci, c) in s.iter().enumerate() { for g in 0..st.ng { gl.world[g] += c.demand[g]; gl.anchor_sum[g] += anchor[ci][g] * if agr_good[g] { c.k_agr } else if mine_good[g] { c.k_mine } else { 1.0 }; } }
+        s.par_iter_mut().enumerate().for_each(|(ci, c)| {
+            let def = &d.countries[ci];
+            for g in 0..st.ng {
+                let t = st.trad[g];
+                if st.illegal[g] || t <= 0.0 { c.m[g] = 0.0; continue; }
+                let dem = c.demand[g];
+                if anchored[g] {
+                    let k = if agr_good[g] { c.k_agr } else { c.k_mine };
+                    let raw = gl.world[g] * anchor[ci][g] * k / gl.anchor_sum[g].max(1e-12);
+                    let y = raw * t + dem * (1.0 - t);
+                    let two_way = 0.12 * t * y.min(dem);
+                    c.m[g] = (dem - y).max(0.0) + two_way;
+                    c.e[g] = c.m[g] + y - dem;
+                } else {
+                    let i = st.makers[g][0].0;
+                    let sp = spec(def, i);
+                    let mult = match st.sec[i] { Sec::Manuf => c.k_man, Sec::Service => c.k_srv, _ => 1.0 };
+                    let odds = c.k_m * 0.6 * t.powf(1.5) / (sp.powf(0.7) * mult.powf(0.8));
+                    c.m[g] = if g == st.id.electricity { 0.04 * dem } else { dem * (odds / (1.0 + odds)).min(1.5 * t + 0.02).min(0.98) };
+                }
+            }
+        });
+        gl.pool.fill(0.0);
+        gl.wx.fill(0.0);
+        let weight = |ci: usize, c: &Solved, g: usize| { let i = st.makers[g][0].0; let mult = match st.sec[i] { Sec::Manuf => c.k_man, Sec::Service => c.k_srv, _ => 1.0 }; c.gdp * spec(&d.countries[ci], i) * mult * c.k_x };
+        for (ci, c) in s.iter().enumerate() { for g in 0..st.ng { if !anchored[g] && st.trad[g] > 0.0 && !st.illegal[g] { gl.pool[g] += c.m[g]; gl.wx[g] += if g == st.id.electricity { c.demand[g] } else { weight(ci, c, g) }; } } }
+        let va_world = |sec: Sec, s: &[Solved]| -> f64 { s.iter().map(|c| va(st, d, c, sec)).sum() };
+        s.par_iter_mut().enumerate().for_each(|(ci, c)| {
+            let def = &d.countries[ci];
+            for g in 0..st.ng { if !anchored[g] && st.trad[g] > 0.0 && !st.illegal[g] { let w = if g == st.id.electricity { c.demand[g] } else { weight(ci, c, g) }; c.e[g] = gl.pool[g] * w / gl.wx[g].max(1e-9); } }
+            for g in 0..st.ng { c.q[g] = (c.demand[g] - c.m[g] + c.e[g]).max(0.0); }
+            outputs(st, d, c, def, refining, petro, chem);
+            let basic = c.gdp - c.product_tax;
+            let fix = |k: &mut f64, target: f64, now: f64, p: f64, lo: f64, hi: f64| if now > 0.0 && target > 0.0 { *k = (*k * (target / now).clamp(0.2, 5.0).powf(p * step * 2.0)).clamp(lo, hi) };
+            let (x_sum, m_sum): (f64, f64) = (c.e.iter().sum(), c.m.iter().sum());
+            let fixed_x: f64 = (0..st.ng).filter(|g| anchored[*g]).map(|g| c.e[g]).sum();
+            let fixed_m: f64 = (0..st.ng).filter(|g| anchored[*g]).map(|g| c.m[g]).sum();
+            let xt = def.ind("exports_gdp") * c.gdp * 0.985;
+            let mt = def.ind("imports_gdp") * c.gdp * 1.015;
+            let xt = if m_sum < mt { xt.min((m_sum + xt - mt).max(0.05 * c.gdp)) } else { xt };
+            fix(&mut c.k_x, (xt - fixed_x).max(0.12 * xt), x_sum - fixed_x, 0.5, 1e-6, 1e8);
+            fix(&mut c.k_m, (mt - fixed_m).max(0.12 * mt), m_sum - fixed_m, 0.6, 1e-4, 1e6);
+            let man = va(st, d, c, Sec::Manuf);
+            fix(&mut c.k_man, def.ind("va_manuf") * basic, man, 0.35, 1e-3, 1e3);
+            fix(&mut c.tilt_man, def.ind("va_manuf") * basic, man, 0.1, 0.35, 2.0);
+            let (agr, srv) = (va(st, d, c, Sec::Agr), va(st, d, c, Sec::Service));
+            fix(&mut c.k_agr, def.ind("va_agr") * basic, agr, 0.4, 1e-3, 1e3);
+            fix(&mut c.k_srv, def.ind("va_srv") * basic, srv, 0.3, 0.05, 20.0);
+            let agr_x: f64 = (0..st.ng).filter(|g| agr_good[*g]).map(|g| c.e[g]).sum();
+            if agr_x > 0.02 * c.gdp && x_sum > 1.03 * xt && fixed_x > 0.6 * xt { c.tilt_agr = (c.tilt_agr * 1.03).min(6.0); } else if c.tilt_agr > 1.0 { c.tilt_agr = (c.tilt_agr * 0.995).max(1.0); }
+            let mine = va(st, d, c, Sec::Mining);
+            let room = ((def.ind("va_ind") - def.ind("va_manuf")) * basic - 0.6 * va(st, d, c, Sec::Constr) - 0.6 * va(st, d, c, Sec::Utility)).max(0.02 * basic);
+            if mine > room { fix(&mut c.k_mine, room, mine, 0.3, 0.1, 3.0); } else { c.k_mine += (1.0 - c.k_mine) * 0.03; }
+        });
+        let avg = s.iter().map(|c| c.k_mine * c.gdp).sum::<f64>() / world_gdp;
+        let avg_x = (s.iter().map(|c| c.k_x.ln() * c.gdp).sum::<f64>() / world_gdp).exp();
+        s.iter_mut().for_each(|c| { c.k_mine /= avg; c.k_x /= avg_x; });
+        let crude_t = WORLD_CRUDE * world_gdp;
+        gl.fuel = (gl.fuel * (crude_t / gl.world[st.id.crude]).powf(0.3)).clamp(0.1, 5.0);
+        gl.gas = (gl.gas * (WORLD_GAS * world_gdp / gl.world[st.id.gas]).powf(0.3)).clamp(0.1, 5.0);
+        for (k, v) in WORLD { let g = d.good(k).i(); gl.theta[g] = (gl.theta[g] * (v / 100.0 * world_gdp / gl.world[g].max(1e-9)).powf(if round < 40 { 0.05 } else { 0.15 })).clamp(0.1, 2.5); }
+        let target = |k: &str| -> f64 { s.iter().zip(&d.countries).map(|(c, f)| f.ind(k) * (c.gdp - c.product_tax)).sum() };
+        gl.man = (gl.man * (target("va_manuf") / va_world(Sec::Manuf, &s)).powf(0.2)).clamp(0.2, 4.0);
+        gl.agr = (gl.agr * (target("va_agr") / va_world(Sec::Agr, &s)).powf(0.2)).clamp(0.2, 4.0);
+    }
+    for (c, def) in s.iter_mut().zip(&d.countries) {
+        let (x, m): (f64, f64) = (c.e.iter().sum(), c.m.iter().sum());
+        let r = (def.ind("exports_gdp") * c.gdp - x).min(def.ind("imports_gdp") * c.gdp - m);
+        if r < 0.01 * c.gdp { continue; }
+        let w: Vec<f64> = (0..st.ng).map(|g| if st.illegal[g] || g == st.id.electricity || g == st.id.gas { 0.0 } else { c.m[g].min(c.e[g] * 4.0) * st.trad[g] }).collect();
+        let sum: f64 = w.iter().sum();
+        for g in 0..st.ng { let v = r * w[g] / sum.max(1e-9); c.m[g] += v; c.e[g] += v; }
+    }
+    if std::env::var("NI_CALIB").is_ok() { eprintln!("paliwa {:.2} gaz {:.2} przemysł {:.2} rolnictwo {:.2} θ {:?}", gl.fuel, gl.gas, gl.man, gl.agr, WORLD.iter().map(|w| format!("{} {:.2}", w.0, gl.theta[d.good(w.0).i()])).collect::<Vec<_>>()); }
+    s
+}
+
+fn outputs(st: &Stat, d: &GameData, c: &mut Solved, def: &CountryDef, refining: usize, petro: usize, chem: usize) {
+    c.x.fill(0.0);
+    let mut per: Vec<Vec<f64>> = d.industries.iter().map(|i| vec![0.0; i.outputs.len()]).collect();
+    for g in 0..st.ng {
+        let q = c.q[g];
+        if q <= 0.0 || st.illegal[g] { continue; }
+        if g == st.id.electricity {
+            let m = |k: &str| def.production.mix.get(k).copied().unwrap_or(0.0);
+            let w = [m("coal"), m("gas") + m("oil"), m("nuclear"), m("hydro") + m("wind") + m("solar") + m("other")];
+            let sum: f64 = w.iter().sum();
+            for k in 0..4 { per[st.id.power[k]][0] = if sum > 0.0 { q * w[k] / sum } else if k == 1 { q } else { 0.0 }; }
+        } else if g != chem { let (i, o) = st.makers[g][0]; per[i][o] += q; }
+    }
+    let fuels: f64 = per[refining].iter().sum();
+    let from_ref = (fuels * 0.14 / 0.86).min(0.75 * c.q[chem]);
+    for (i, v) in [(refining, from_ref), (petro, c.q[chem] - from_ref)] { if let Some(o) = d.industries[i].outputs.iter().position(|o| o.0.i() == chem) { per[i][o] = v; } }
+    for i in 0..st.ni {
+        let sum: f64 = per[i].iter().sum();
+        c.x[i] = sum;
+        if sum > 0.0 { c.mix[i] = per[i].iter().map(|v| v / sum).collect(); }
+    }
+}
+
+pub fn va(st: &Stat, d: &GameData, c: &Solved, sec: Sec) -> f64 {
+    (0..st.ni).filter(|i| st.sec[*i] == sec).map(|i| c.x[i] * (1.0 - d.industries[i].inputs.iter().map(|(g, a)| st.coef(*a, g.i(), &c.intensity)).sum::<f64>())).sum()
+}
+impl Solved { pub fn multipliers(&self) -> (f64, f64, f64, f64, f64) { (self.k_m, self.k_x, self.k_man, self.k_mine, self.tilt_man) } }
+
+const ILLEGAL: &[(&str, f64)] = &[("opiates", 0.0005), ("cocaine", 0.0008), ("cannabis", 0.0011), ("synthetic_drugs", 0.0007), ("illicit_arms", 0.0001), ("contraband", 0.0026), ("counterfeits", 0.0034)];
+pub fn illegal(st: &Stat, d: &GameData, s: &mut [Solved]) {
+    for (k, share) in ILLEGAL {
+        let g = d.good(k).i();
+        let (i, o) = st.makers[g][0];
+        let need: Vec<f64> = s.iter().zip(&d.countries).map(|(c, f)| c.cons.iter().sum::<f64>() * share * (0.4 + 1.2 * f.shadow.get("organized_crime").copied().unwrap_or(0.4))).collect();
+        let world: f64 = need.iter().sum();
+        let make: Vec<f64> = s.iter().zip(&d.countries).map(|(c, f)| match f.shadow.get(*k) { Some(x) => *x, None => c.gdp.powf(0.85) * (0.1 + f.shadow.get("organized_crime").copied().unwrap_or(0.4)) * f.specialties.get(&d.industries[i].id).copied().unwrap_or(1.0) }).collect();
+        let sum: f64 = make.iter().sum::<f64>().max(1e-12);
+        for (c, (n, m)) in s.iter_mut().zip(need.iter().zip(&make)) {
+            let y = world * m / sum;
+            c.cons[g] = *n;
+            c.demand[g] = *n;
+            c.q[g] = y;
+            c.m[g] = (n - y).max(0.0) + 0.05 * n.min(y);
+            c.e[g] = c.m[g] + y - n;
+            c.x[i] += y;
+            c.mix[i][o] = y;
+        }
+    }
+    for c in s.iter_mut() { for i in 0..st.ni { if st.sec[i] == Sec::Illegal { let t: f64 = c.mix[i].iter().sum(); if t > 0.0 { c.mix[i].iter_mut().for_each(|v| *v /= t); } else { c.mix[i] = d.industries[i].outputs.iter().map(|o| o.1).collect(); } } } }
+}
+
+pub fn refine(st: &Stat, d: &GameData, s: &mut [Solved], rounds: usize) {
+    let (refining, petro, chem) = (d.industry("oil_refining").i(), d.industry("petrochemicals").i(), d.good("basic_chemicals").i());
+    if s.iter().all(|c| c.mu.iter().all(|m| *m == 0.0)) { for c in s.iter_mut() { for g in 0..st.ng { let t = c.demand[g] + c.e[g]; c.mu[g] = if t > 0.0 { (c.m[g] / t).clamp(0.0, 1.0) } else { 0.0 }; } } }
+    for _ in 0..rounds {
+        let mut e = vec![vec![0.0; st.ng]; s.len()];
+        for c in s.iter() { for g in 0..st.ng { for (k, v) in &c.shares[g] { e[k.i()][g] += c.m[g] * *v as f64; } } }
+        s.par_iter_mut().zip(e).enumerate().for_each(|(ci, (c, e))| {
+            c.e = e;
+            for g in 0..st.ng { c.demand[g] = c.cons[g] + c.gov[g] + c.inv_pub[g] + c.inv[g] + c.extra[g]; }
+            for i in 0..st.ni { if c.x[i] > 0.0 { for (g, a) in &d.industries[i].inputs { c.demand[g.i()] += st.coef(*a, g.i(), &c.intensity) * c.x[i]; } } }
+            for g in 0..st.ng {
+                if st.storable[g] { c.demand[g] *= 1.0 + st.cover[g] * (1.0 - st.keep[g]); }
+                c.m[g] = if c.shares[g].is_empty() { 0.0 } else { c.mu[g] * (c.demand[g] + c.e[g]) };
+                c.q[g] = (c.demand[g] + c.e[g] - c.m[g]).max(0.0);
+            }
+            let hidden: Vec<(usize, Vec<f64>)> = (0..st.ni).filter(|i| st.sec[*i] == Sec::Illegal).map(|i| (i, d.industries[i].outputs.iter().map(|(g, _)| c.q[g.i()]).collect())).collect();
+            outputs(st, d, c, &d.countries[ci], refining, petro, chem);
+            for (i, v) in hidden { let t: f64 = v.iter().sum(); c.x[i] = t; if t > 0.0 { c.mix[i] = v.iter().map(|x| x / t).collect(); } }
+        });
+    }
+    for c in s.iter_mut() { for g in 0..st.ng { if c.shares[g].is_empty() { c.mu[g] = 0.0; } } }
+}
