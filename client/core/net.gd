@@ -27,7 +27,7 @@ func start_local() -> bool:
 		if exe == "":
 			lost.emit("server_missing")
 			return false
-		_server_pid = OS.create_process(exe, ["serve", "--port", str(port)])
+		_server_pid = OS.create_process(exe, ["serve", "--port", str(port), "--alone", "20"])
 		if _server_pid <= 0:
 			lost.emit("server_failed")
 			return false

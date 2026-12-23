@@ -9,6 +9,7 @@ mkdir -p "$out/data"
 "$godot" --headless --path "$root/client" --import
 "$godot" --headless --path "$root/client" --export-release Linux "$out/national-interest"
 cp "$root/target/shared/release/ni-server" "$out/ni-server"
+strip --strip-debug "$out/ni-server"
 for d in "$root"/data/*; do
   case "$(basename "$d")" in raw) ;; *) cp -r "$d" "$out/data/" ;; esac
 done
