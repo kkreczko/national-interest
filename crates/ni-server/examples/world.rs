@@ -5,6 +5,7 @@ fn main() {
     let (seed, years): (u64, i32) = (args[1].parse().expect("ziarno"), args[2].parse().expect("lata"));
     let data = Arc::new(GameData::load(&GameData::locate()).expect("dane"));
     let mut e = ni_server::new_engine(data.clone(), seed, "pl");
+    e.paranoid = true;
     let t = std::time::Instant::now();
     let mut peak = BTreeMap::<usize, f64>::new();
     let start: Vec<(f64, f64)> = e.world.countries.iter().map(|c| (c.econ.m.gdp_real, c.econ.m.debt / c.econ.m.gdp)).collect();
