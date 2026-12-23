@@ -119,7 +119,7 @@ func _open(name: String, a: Dictionary) -> void:
 		"entity":
 			_entity(str(a.id))
 		"talk":
-			modal(Kit.t("ui.talk"), Talk.create(str(a.person)), 760, 760)
+			modal(Kit.t("ui.talk"), Talk.create(str(a.person)), 1040, 760)
 		"press":
 			modal("", Newspaper.create(int(a.get("date", Game.date() - 1)), close_modal), 1180, 900, true)
 		"menu":

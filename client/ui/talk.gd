@@ -15,12 +15,19 @@ static func create(p: String) -> Talk:
 	return t
 
 func _ready() -> void:
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 10)
-	add_child(_side)
+	_side.custom_minimum_size.x = 250
+	_side.add_theme_constant_override("separation", 8)
+	var talk := Kit.col(10)
+	talk.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var both := Kit.row([_side, Kit.wide(talk)], 22)
+	both.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(both)
 	_lines.add_theme_constant_override("separation", 10)
 	_scroll = Kit.scroll(_lines)
-	add_child(_scroll)
-	add_child(_hints)
+	talk.add_child(_scroll)
+	talk.add_child(_hints)
 	_input.custom_minimum_size.y = 76
 	_input.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_input.placeholder_text = Kit.t("talk.say")
@@ -29,7 +36,7 @@ func _ready() -> void:
 			_input.accept_event()
 			_say())
 	_send = Kit.button(Kit.t("talk.send"), _say, true)
-	add_child(Kit.row([Kit.wide(_input), _send]))
+	talk.add_child(Kit.row([Kit.wide(_input), _send]))
 	await _load()
 	if is_inside_tree():
 		_input.grab_focus()
@@ -45,10 +52,10 @@ func _load() -> void:
 		_side.add_child(Kit.para(r.error, 15, Look.AMBER))
 		return
 	var p: Dictionary = r.result.person
-	var who := Kit.col(0)
-	who.add_child(Kit.text(p.name, 22, Look.TEXT, Look.serif_bold))
-	who.add_child(Kit.dim(p.position, 14))
-	_side.add_child(Kit.row([Portrait.of(p, 60), who, Kit.signed_bar(p.opinion, 120), Kit.number(Kit.signed(p.opinion), Kit.opinion_color(p.opinion))]))
+	_side.add_child(Portrait.of(p, 250))
+	_side.add_child(Kit.para(p.name, 24, Look.TEXT, Look.serif_bold))
+	_side.add_child(Kit.para(p.position, 15, Look.TEXT_DIM))
+	_side.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("ui.opinion"), 15)), Kit.signed_bar(p.opinion, 100), Kit.number(Kit.signed(p.opinion), Kit.opinion_color(p.opinion))]))
 	for l in r.result.lines:
 		_bubble(l.text, l.player)
 	for i in r.result.pending.size():
