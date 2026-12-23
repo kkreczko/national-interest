@@ -47,19 +47,35 @@ pub fn gov_demand(st: &Stat, d: &GameData, pol: &[f64], mut cons: impl FnMut(usi
     inv(st.id.construction, p("spend_housing"), "housing");
 }
 
+pub fn yields(def: &CountryDef) -> (f64, f64) {
+    let infl = def.ind("inflation").clamp(0.0, 0.6);
+    let risk = ((0.6 - def.ind("reg_quality")).max(0.0) * 0.08 + (def.ind("debt_gdp") - 0.6).max(0.0) * 0.01).min(0.09);
+    let rate = (0.01 + infl.min(0.4) * 0.9).clamp(0.005, 0.45);
+    (rate, (rate + 0.008 + risk).max(0.01))
+}
+
+pub fn cheap_debt(def: &CountryDef) -> f64 { (0.35 * def.ind("gov_exp_gdp") / (def.ind("debt_gdp") * 0.8 * yields(def).1).max(1e-6)).min(1.0) }
+
+const LOOSE: [&str; 8] = ["spend_infrastructure", "spend_housing", "spend_foreign_aid", "subsidy_farming", "subsidy_energy", "subsidy_industry", "subsidy_hightech", "subsidy_renewables"];
+
 pub fn fit_government(st: &Stat, d: &GameData, def: &CountryDef, pol: &mut [f64]) {
     let set = |pol: &mut [f64], k: &str, x: f64| { let p = d.policy(k); let q = &d.policies[p.i()]; pol[p.i()] = x.clamp(q.min, q.max); };
-    let target = def.ind("gov_cons").max(0.03);
+    let left = def.ind("gov_exp_gdp") - def.ind("debt_gdp") * 0.8 * yields(def).1 * cheap_debt(def);
+    let asked = def.ind("gov_cons").max(0.03);
+    let loose: f64 = LOOSE.iter().map(|k| pol[d.policy(k).i()]).sum();
+    let fit = (0.88 * left / (asked + loose).max(1e-6)).clamp(0.1, 1.0);
+    if fit < 1.0 { for k in LOOSE { let v = pol[d.policy(k).i()]; set(pol, k, v * fit); } }
+    let target = asked * fit;
     for _ in 0..4 {
         let mut sum = 0.0;
         gov_demand(st, d, pol, |_, x, _| sum += x, |_, _, _| {});
         let flexible = pol[d.policy("spend_administration").i()] + pol[d.policy("spend_police").i()];
         let want = target - (sum - flexible);
-        if want < 0.018 {
-            let k = ((target - 0.02).max(0.01) / (sum - flexible).max(1e-6)).min(1.0);
+        if want < 0.018 * fit {
+            let k = ((target - 0.02 * fit).max(0.01 * fit) / (sum - flexible).max(1e-6)).min(1.0);
             for n in ["spend_education", "spend_health", "spend_military", "spend_culture", "spend_research"] { let v = pol[d.policy(n).i()]; set(pol, n, v * k); }
-            set(pol, "spend_police", 0.007);
-            set(pol, "spend_administration", 0.013);
+            set(pol, "spend_police", 0.007 * fit);
+            set(pol, "spend_administration", 0.013 * fit);
         } else {
             let police = (want * 0.33).min(0.03);
             set(pol, "spend_police", police);

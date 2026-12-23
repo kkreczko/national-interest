@@ -9,6 +9,7 @@ impl Rules {
         let p = |k: usize| c.policies[k];
         let s = &c.econ.x.shadow;
         let effort = c.econ.x.tax_effort * (1.0 - 0.6 * s.undeclared) / (1.0 - 0.6 * s.undeclared0);
+        let reach = c.econ.x.reach;
         let mut r = Rules { vat: vec![0.0; st.ng], excise: vec![0.0; st.ng], cap: vec![f64::INFINITY; st.ng], subsidy: vec![0.0; st.ni], legal: st.illegal.iter().map(|x| !x).collect(), carbon: p(st.p.carbon_tax) };
         if p(st.p.cannabis_legal) > 0.5 { r.legal[st.id.cannabis] = true; }
         for m in &c.measures {
@@ -22,9 +23,9 @@ impl Rules {
         let exempt = [st.id.housing, st.id.education, st.id.healthcare, st.id.public, st.id.research, st.id.finance];
         for g in 0..st.ng {
             if !r.legal[g] || exempt.contains(&g) { continue; }
-            r.vat[g] = if st.food[g] { p(st.p.vat_food) } else { p(st.p.vat) } * effort;
-            if g == st.id.motor { r.excise[g] = p(st.p.excise_fuel) * effort; }
-            if g == st.id.alcohol || g == st.id.cigarettes || g == st.id.cannabis { r.excise[g] = p(st.p.excise_alcohol_tobacco) * effort; }
+            r.vat[g] = if st.food[g] { p(st.p.vat_food) } else { p(st.p.vat) } * effort * reach[0];
+            if g == st.id.motor { r.excise[g] = p(st.p.excise_fuel) * effort * reach[1]; }
+            if g == st.id.alcohol || g == st.id.cigarettes || g == st.id.cannabis { r.excise[g] = p(st.p.excise_alcohol_tobacco) * effort * reach[1]; }
         }
         r
     }
@@ -62,7 +63,7 @@ fn ration(st: &Stat, g: usize, have: f64, ind: f64, home: f64, publ: f64) -> (f6
 
 pub fn mark(x: &EconX, g: usize, price: f64) -> f64 { (0.02 * (1.0 - x.pool[g] / (2.0 * (x.dem[g] + x.dem_ex[g]) * price).max(1e-9))).clamp(-0.02, 0.04) }
 
-pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
+pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::climate::Effects], frozen: bool) {
     let probe = std::env::var("NI_LIVE").is_ok_and(|v| v == c.iso3);
     let mut sums = [0.0; 9];
     let rules = Rules::new(st, d, c);
@@ -86,9 +87,14 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     let mut cap_g = vec![0.0; ng];
     let mut cap_i = vec![0.0; ni];
     let mut tfp_i = vec![0.0; ni];
+    let calm = ni_core::model::climate::Effects::default();
+    let air = |r: usize| sky.get(r).unwrap_or(&calm);
+    let run = |p: &Plant| { let e = air(p.region as usize); match st.sky[p.industry.i()] { 3 => 0.5 + 0.5 * e.cooling as f64, 4 => e.cooling as f64, 5 => 0.35 * e.hydro as f64 + 0.4 * e.wind as f64 + 0.25 * e.solar as f64, _ => 1.0 } };
+    let crop = |p: &Plant| { let e = air(p.region as usize); match st.sky[p.industry.i()] { 1 => e.crops as f64, 2 => e.pasture as f64, _ => 1.0 } };
+    let warm = |r: usize, g: usize| { let e = air(r); let (h, c) = (e.heating as f64 - 1.0, e.air_con as f64 - 1.0); let v: f64 = if g == st.id.gas { 1.0 + 0.7 * h } else if g == st.id.coal { 1.0 + 0.8 * h } else if g == st.id.electricity { 1.0 + 0.15 * h + 0.1 * c } else { 1.0 }; v.clamp(0.5, 2.5) };
     for p in plants.iter() {
         let i = p.industry.i();
-        let k = p.capacity * regions[p.region as usize].econ.eff;
+        let k = p.capacity * regions[p.region as usize].econ.eff * run(p);
         cap_i[i] += k;
         tfp_i[i] += k * p.tfp;
         for (o, (g, _)) in d.industries[i].outputs.iter().enumerate() { cap_g[g.i()] += k * x.mix[i][o]; }
@@ -144,7 +150,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     let mut plan: Vec<f64> = Vec::with_capacity(plants.len());
     for p in plants.iter() {
         let i = p.industry.i();
-        let q = p.capacity * regions[p.region as usize].econ.eff * util[i];
+        let q = p.capacity * regions[p.region as usize].econ.eff * run(p) * util[i];
         plan.push(q);
         let need = q * x.crew[i] / p.tfp.max(1e-6);
         if need > p.workers { want_hire[p.region as usize] += (need - p.workers).min(p.workers * 0.05 + need * 0.05); }
@@ -159,7 +165,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     for (p, q) in plants.iter_mut().zip(plan.iter_mut()) {
         let (i, r) = (p.industry.i(), p.region as usize);
         let need = *q * x.crew[i] / p.tfp.max(1e-6);
-        if need > p.workers { p.workers += (need - p.workers).min(p.workers * 0.05 + need * 0.05) * hire[r]; } else { p.workers -= (p.workers - need) * if regions[r].econ.eff <= 0.0 { 1.0 } else { 0.12 - 0.09 * fire_guard }; }
+        if need > p.workers { p.workers += (need - p.workers).min(p.workers * 0.03 + need * 0.03) * hire[r]; } else { p.workers -= (p.workers - need) * if regions[r].econ.eff <= 0.0 { 1.0 } else { 0.035 - 0.025 * fire_guard }; }
         *q = q.min(p.workers * p.tfp / x.crew[i].max(1e-12) * 1.12 * strikes);
         let w = p.workers * x.pay[i] * wage_ix[i] * regions[r].econ.wage_rel;
         wages.push(w);
@@ -221,7 +227,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
         for (b, g) in buys.iter().enumerate() {
             let q = consumer_price(st, &rules, rp[*g], rp[id.retail], *g, street[b]);
             pc[r * nb + b] = q;
-            gamma_cost += x.gamma[*g] * q;
+            gamma_cost += x.gamma[*g] * warm(r, *g) * q;
             if st.food[*g] { food_cost += x.gamma[*g] * q; }
         }
         for k in 0..10 {
@@ -230,7 +236,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
             let per = regions[r].econ.plan[k].min(ledger.balance(regions[r].groups[k].acc)).max(0.0) / n;
             for (b, g) in buys.iter().enumerate() {
                 let habit = x.homes.tilt.get(*g).copied().unwrap_or(1.0);
-                let need = x.gamma[*g];
+                let need = x.gamma[*g] * warm(r, *g);
                 let one = if per >= gamma_cost { need + x.beta[*g] * (per - gamma_cost) / pc[r * nb + b].max(1e-9) }
                     else if st.food[*g] { need * (per / food_cost.max(1e-12)).min(1.0) }
                     else { need * ((per - food_cost).max(0.0) / (gamma_cost - food_cost).max(1e-12)) };
@@ -258,7 +264,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
                 let mut up = 0.0;
                 let mut down = 0.0;
                 let gap: Vec<f64> = (0..nr).map(|r| {
-                    let reach = if free[r] { (0.85 * regions[r].econ.transport.min(1.0) * (1.0 - 0.8 * regions[r].damage)).clamp(0.02, 1.0) } else { 0.0 };
+                    let reach = if free[r] { (0.85 * regions[r].econ.transport.min(1.0) * (1.0 - 0.8 * regions[r].damage) * (0.85 + 0.15 * air(r).river as f64)).clamp(0.02, 1.0) } else { 0.0 };
                     let v = (want[r] * k - regions[r].econ.stock[g]) * reach;
                     if v > 0.0 { up += v } else { down -= v }
                     v
@@ -334,7 +340,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
         }
         if co2 > 0.0 { co2 = ledger.pay(acc, gov, co2, Flow::CarbonTax); }
         costs.push((cost, fuel, co2));
-        out_plan.push(q * f);
+        out_plan.push(q * f * crop(p));
         let s = &d.industries[i].skills;
         let sum = s[0] * x.wage[0] + s[1] * x.wage[1] + s[2] * x.wage[2];
         let mut done = 0.0;
@@ -536,7 +542,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
 
     let drift = crate::state::yearly(x.expected) / WEEKS_PER_YEAR;
     let kprice = 0.6 * price[id.construction] / x.price0[id.construction] + 0.4 * price[id.machinery] / x.price0[id.machinery];
-    let rate = (1.0 + 1.5 * (crate::state::fisher(m.loan_rate, x.expected) - x.real_rate0)).clamp(0.7, 1.6);
+    let rate = 1.0 + 0.3 * x.real_slow.clamp(-0.1, 0.3);
     let tax_push = ((1.0 - x.policy_ref_corporate) / (1.0 - kr).max(0.1)).powf(0.35);
     for i in 0..ni {
         let c = unit_in[i] + x.crew[i] * x.pay[i] * wage_ix[i] / tfp_i[i].max(1e-9) + x.margin0[i] * kprice * rate * tax_push;

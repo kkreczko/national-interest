@@ -384,3 +384,48 @@ fn inequality_follows_policy() {
     println!("nierówności: {:.4} -> {:.4}", g(&a), g(&b));
     assert!(g(&b) < g(&a) - 0.005);
 }
+
+fn weather(e: &mut Engine, who: &str, f: impl Fn(&mut ni_core::model::climate::Effects)) {
+    let n = e.world.countries.iter().flat_map(|c| c.regions.iter()).map(|r| r.id.i() + 1).max().unwrap_or(0);
+    if e.world.climate.effects.len() < n { e.world.climate.effects.resize(n, Default::default()); }
+    let ids: Vec<RegionId> = e.world.country(id(who)).regions.iter().map(|r| r.id).collect();
+    for r in ids { f(&mut e.world.climate.effects[r.i()]); }
+}
+
+#[test]
+fn bad_harvest_lifts_bread_and_cold_winter_burns_gas() {
+    let (mut a, mut b) = (engine(), engine());
+    let (grain, gas, power) = (data().good("cereals").i(), data().good("natural_gas").i(), data().good("electricity").i());
+    let mut burned = [0.0; 2];
+    let mut dear = [0.0; 2];
+    for _ in 0..9 {
+        weather(&mut b, "IND", |x| { x.crops = 0.55; x.pasture = 0.8; });
+        weather(&mut b, "DEU", |x| x.heating = 1.6);
+        weather(&mut b, "FRA", |x| { x.cooling = 0.6; x.hydro = 0.5; });
+        months(&mut a, 1);
+        months(&mut b, 1);
+        for (k, e) in [&a, &b].into_iter().enumerate() { burned[k] += e.world.country(id("DEU")).econ.x.book.used[gas]; dear[k] += e.world.country(id("FRA")).econ.price[power]; }
+    }
+    let bread = |e: &Engine| e.world.country(id("IND")).econ.price[grain];
+    let stock = |e: &Engine| e.world.country(id("IND")).regions.iter().map(|r| r.econ.stock[grain]).sum::<f64>();
+    println!("zboże cena {:+.1}% zapas {:+.1}% | gaz {:+.1}% | prąd {:+.1}%", (bread(&b) / bread(&a) - 1.0) * 100.0, (stock(&b) / stock(&a) - 1.0) * 100.0, (burned[1] / burned[0] - 1.0) * 100.0, (dear[1] / dear[0] - 1.0) * 100.0);
+    assert!(bread(&b) > 1.04 * bread(&a) && stock(&b) < 0.9 * stock(&a));
+    assert!(burned[1] > 1.04 * burned[0]);
+    assert!(dear[1] > 1.02 * dear[0]);
+}
+
+#[test]
+fn start_budget_matches_the_data() {
+    let e = engine();
+    let mut off: Vec<(f64, String)> = vec![];
+    for c in &e.world.countries {
+        let def = &data().countries[c.id.i()];
+        let m = &c.econ.m;
+        let (r, x) = (m.revenue / m.gdp - def.ind("gov_rev_gdp"), m.spending / m.gdp - def.ind("gov_exp_gdp"));
+        off.push((r.abs().max(x.abs()), format!("{} {:+.3} {:+.3}", c.iso3, r, x)));
+    }
+    off.sort_by(|a, b| b.0.total_cmp(&a.0));
+    println!("rozjazd budżetu: {:?}", &off[..20]);
+    assert!(off[off.len() / 2].0 < 0.005 && off[off.len() / 10].0 < 0.02);
+    for who in ["POL", "DEU", "USA", "CHN", "JPN", "FRA", "GBR", "ITA", "ESP", "IRN", "SGP", "KOR", "BRA", "IND", "TUR", "UKR", "NGA"] { let v = off.iter().find(|v| v.1.starts_with(who)).expect("kraj"); assert!(v.0 < 0.017, "{}", v.1); }
+}
