@@ -224,7 +224,7 @@ fn band(x: f64) -> usize { match x { x if x < 30.0 => 0, x if x < 44.0 => 1, x i
 pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
     let country = params["country"].as_str().and_then(|k| ctx.data.find_country(k).or(match k.parse() { Ok(EntityRef::Country(c)) => Some(c), _ => None })).or(params["country"].as_u64().map(|i| CountryId(i as u16))).or(viewer.country);
     let lang = params["lang"].as_str().unwrap_or(&w.settings.lang);
-    const METHODS: [&str; 18] = ["institutions", "bricks", "pressure", "government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
+    const METHODS: [&str; 19] = ["plan", "institutions", "bricks", "pressure", "government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
     if !METHODS.contains(&method) { return None; }
     let Some(c) = country.filter(|c| c.i() < w.countries.len()) else { return Some(Err("podaj państwo".into())) };
     let q = Q { w, ctx, c, sees: viewer.sees(c), lang };
@@ -254,6 +254,7 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value)
             "pillars" => { private()?; q.pillars() }
             "assessment" => q.assessment(),
             "policies" => q.policies(),
+            "plan" => crate::plan::plan(w, ctx, c, lang, params["text"].as_str().ok_or("podaj tekst")?),
             "draft" => {
                 let text = params["text"].as_str().ok_or("podaj tekst")?;
                 let (ops, unsupported) = speech::draft_from_text(w, ctx.data, c, text);
