@@ -125,8 +125,9 @@ pub fn stability(w: &mut World, c: CountryId) {
     let weak = p.regime.needs_majority() && p.forming.is_none() && p.coalition_seats() < government::majority(p);
     let hold: f64 = (0..4).map(|i| p.pillar_power[i] * p.pillars[i]).sum::<f64>() / p.pillar_power.iter().sum::<f64>().max(1e-9);
     let rift = if p.regime.democratic() { p.government.coalition.iter().skip(1).map(|i| (0.2 - p.parties[*i as usize].relation).max(0.0)).fold(0.0, f64::max) } else { 0.0 };
+    let (steady, swing, tension) = if p.regime.democratic() { (0.58, 0.14, 0.34) } else { (0.32, 0.22, 0.45) };
     let parts = [
-        ("why.stability.legitimacy", 0.32 * p.legitimacy), ("why.stability.approval", 0.22 * p.approval), ("why.stability.unrest", -0.45 * unrest), ("why.stability.radicalism", -0.35 * anger), ("why.stability.pillars", 0.25 * hold),
+        ("why.stability.legitimacy", steady * p.legitimacy), ("why.stability.approval", swing * p.approval), ("why.stability.unrest", -tension * unrest), ("why.stability.radicalism", -0.35 * anger), ("why.stability.pillars", 0.25 * hold),
         ("why.stability.government", if p.forming.is_some() { -0.08 } else if weak { -0.04 } else { 0.0 } - 0.12 * rift), ("why.stability.strikes", -0.1 * co.society.strikes.clamp(0.0, 1.0) - 0.05 * pr.strike), ("why.stability.damage", -0.4 * damage), ("why.stability.revolt", -0.25 * p.revolt),
     ];
     let co = w.country_mut(c);
@@ -281,6 +282,7 @@ fn seize(w: &mut World, ctx: &Ctx, c: CountryId, boss: Option<PersonId>, reason:
 pub fn revolt(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
     let co = w.country(c);
+    if co.population() < 30.0 { return; }
     let p = &co.politics;
     let blame = if p.past.is_empty() { 1.0 } else { (0.25 + 0.75 * date.months_since(p.government.since) as f64 / 30.0).clamp(0.25, 1.0) };
     let anger = blame * (2.2 * average(co, |_, g| (0.36 - g.approval).max(0.0)) + 0.35 * average(co, |_, g| g.radicalism) + 0.35 * average(co, |r, _| r.unrest) + 0.25 * p.grievances.iter().sum::<f64>() / 10.0 + 0.08 * co.services.pressure.protest + 0.35 * p.parties.iter().map(|q| q.cells).sum::<f64>());
