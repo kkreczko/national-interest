@@ -766,6 +766,7 @@
  "warn.people.no_evidence": "Dowodów prawie nie ma. Sąd może nakazać zwolnienie",
  "warn.people.risky_insider": "Wśród wtajemniczonych jest ktoś, kto ma powody mówić",
  "why.ai.people.arrest": "Trop spisku prowadzi do tej osoby: {who}",
+ "why.ai.people.punish": "Przeciek wyszedł od tej osoby: {who}",
  "why.ai.people.assassinate": "Rządzący uznali, że innego wyjścia nie ma: {who}",
  "why.ai.people.blackmail": "Groźny przeciwnik ma słaby punkt: {who}",
  "why.ai.people.cyberattack": "Tani sposób, żeby osłabić rywala: {country}",

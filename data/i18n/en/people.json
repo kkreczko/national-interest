@@ -766,6 +766,7 @@
  "warn.people.no_evidence": "There is hardly any evidence. The court may order a release",
  "warn.people.risky_insider": "One of the insiders has reasons to talk",
  "why.ai.people.arrest": "The trail of a plot leads to {who}",
+ "why.ai.people.punish": "The leak came from this person: {who}",
  "why.ai.people.assassinate": "The rulers see no other way out: {who}",
  "why.ai.people.blackmail": "A dangerous opponent has a weak spot: {who}",
  "why.ai.people.cyberattack": "A cheap way to weaken a rival: {country}",
