@@ -145,7 +145,7 @@ fn panels_answer_for_player_and_spectator() {
     months(&mut e, 1);
     let firm = e.world.country(id("DEU")).firms[0].id;
     let region = data().regions[e.world.country(id("DEU")).regions[0].id.i()].id.clone();
-    let asks = [("overview", json!({})), ("budget", json!({})), ("market", json!({})), ("good", json!({"good": "steel"})), ("industries", json!({})), ("industry", json!({"industry": "steelmaking"})), ("firms", json!({})), ("firm", json!({"firm": EntityRef::Firm(firm)})), ("trade", json!({})), ("finance", json!({})), ("monetary", json!({})), ("shadow", json!({})), ("crypto", json!({})), ("projects", json!({})), ("project_kinds", json!({"region": region})), ("energy", json!({})), ("regions", json!({})), ("network", json!({}))];
+    let asks = [("overview", json!({})), ("budget", json!({})), ("market", json!({})), ("good", json!({"good": "steel"})), ("industries", json!({})), ("industry", json!({"industry": "steelmaking"})), ("firms", json!({})), ("firm", json!({"firm": EntityRef::Firm(firm)})), ("trade", json!({})), ("finance", json!({})), ("monetary", json!({})), ("housing", json!({})), ("shadow", json!({})), ("crypto", json!({})), ("projects", json!({})), ("project_kinds", json!({"region": region})), ("energy", json!({})), ("regions", json!({})), ("network", json!({}))];
     for (name, p) in asks {
         for v in [Viewer { country: Some(id("DEU")), omniscient: false }, Viewer { country: None, omniscient: true }] {
             let mut p = p.clone();
@@ -163,7 +163,7 @@ fn every_used_text_exists() {
     let d = data();
     let mut keys = view::used_texts(&d);
     for a in act::defs() { keys.push(format!("action.{}", a.id)); keys.push(format!("action.{}.desc", a.id)); }
-    let sources = ["act", "bank", "money", "effects", "expo", "firms", "month", "shadow", "state", "view", "week"].map(|f| std::fs::read_to_string(format!("{}/src/{f}.rs", env!("CARGO_MANIFEST_DIR"))).unwrap());
+    let sources = ["act", "bank", "housing", "fiscal", "money", "effects", "expo", "firms", "month", "shadow", "state", "view", "week"].map(|f| std::fs::read_to_string(format!("{}/src/{f}.rs", env!("CARGO_MANIFEST_DIR"))).unwrap());
     for s in &sources {
         for part in s.split('"').skip(1).step_by(2) {
             if ["cause.", "why.", "warn.", "blocked.", "result.", "budget.", "use.", "owner."].iter().any(|p| part.starts_with(p)) && !part.contains('{') && part.len() > part.find('.').unwrap() + 1 { keys.push(part.to_string()); }
@@ -265,4 +265,122 @@ fn every_monetary_tool_keeps_the_books() {
     for c in &e.world.countries { c.econ.ledger.check().unwrap(); let a: f64 = c.econ.x.cur.assets.iter().sum(); assert!((a - c.econ.m.reserves).abs() < 1e-6 * (1.0 + a) && c.econ.m.reserves >= -1e-6, "{} {a} {}", c.iso3, c.econ.m.reserves); }
     assert!(regime(&e, "CZE") == FxRegime::Managed && regime(&e, "BGD") != FxRegime::Managed);
     assert!(e.world.country(id("CAN")).econ.x.cur.swaps.is_empty());
+}
+
+type Track = Vec<Vec<f64>>;
+fn sample(e: &Engine, who: &str) -> Vec<f64> {
+    let d = data();
+    let c = e.world.country(id(who));
+    let x = &c.econ.x;
+    let p = |k: &str| c.econ.price[d.good(k).i()];
+    let out = |k: &str| x.output[d.industry(k).i()];
+    let real = x.real_years.last().map_or(0.0, |v| *v as f64);
+    let workers = |k: &str| c.econ.plants.iter().filter(|q| q.industry == d.industry(k)).map(|q| q.workers).sum::<f64>();
+    vec![p("crude_oil"), p("motor_fuels"), p("freight"), c.econ.m.cpi, c.econ.m.policy_rate, real, ni_economy::housing::mortgages(c), ni_economy::housing::price(c), x.output[d.industry("construction_ind").i()], out("cement_works"), out("steelmaking"), workers("construction_ind"), c.econ.m.inflation, c.econ.m.unemployment, x.homes.lent, c.regions.iter().map(|r| r.econ.home.started).sum()]
+}
+fn follow(e: &mut Engine, who: &str, n: usize, mut each: impl FnMut(&mut Engine, usize)) -> Track { (0..n).map(|k| { each(e, k); months(e, 1); sample(e, who) }).collect() }
+fn gap(a: &Track, b: &Track, k: usize) -> Vec<f64> { a.iter().zip(b).map(|(a, b)| if matches!(k, 4 | 12 | 13) { b[k] - a[k] } else { b[k] / a[k].max(1e-12) - 1.0 }).collect() }
+fn show(name: &str, v: &[f64]) { println!("{name:<22} {}", v.iter().enumerate().filter(|(k, _)| k % 3 == 2).map(|(_, v)| format!("{:+.2}", v * 100.0)).collect::<Vec<_>>().join(" ")); }
+fn mean(v: &[f64]) -> f64 { v.iter().sum::<f64>() / v.len().max(1) as f64 }
+fn half(v: &[f64]) -> usize { let top = v.iter().copied().fold(0.0, f64::max); v.iter().position(|q| *q >= 0.5 * top).unwrap_or(v.len()) }
+
+#[test]
+fn dear_oil_climbs_the_chain() {
+    let (mut a, mut b) = (engine(), engine());
+    let well = data().industry("oil_extraction");
+    let quiet = follow(&mut a, "DEU", 24, |_, _| ());
+    let shock = follow(&mut b, "DEU", 24, |e, k| if k == 0 { for who in ["SAU", "IRQ", "ARE", "KWT"] { set(e, who, |c| for p in c.econ.plants.iter_mut().filter(|p| p.industry == well) { p.capacity *= 0.5; }); } });
+    for (k, n) in ["ropa", "paliwa", "fracht", "ceny", "stopa", "PKB"].iter().enumerate() { show(n, &gap(&quiet, &shock, k)); }
+    let g = |k| gap(&quiet, &shock, k);
+    assert!(mean(&g(0)[6..]) > 0.15 && mean(&g(1)[12..]) > 0.04 && mean(&g(2)[12..]) > 0.003 && mean(&g(3)[12..]) > 0.002);
+    assert!(mean(&g(0)[12..]) > mean(&g(1)[12..]) && mean(&g(1)[12..]) > mean(&g(2)[12..]));
+    assert!(half(&g(0)) <= half(&g(1)) && half(&g(1)) <= half(&g(3)));
+    assert!(mean(&g(4)[12..21]) > 0.0 && mean(&g(5)[18..]) < 0.0);
+}
+
+#[test]
+fn cheap_mortgages_build_houses_and_lift_prices() {
+    let (mut a, mut b) = (engine(), engine());
+    let quiet = follow(&mut a, "POL", 36, |_, _| ());
+    enact(&mut b, "POL", LawOp::SetPolicy { policy: "mortgage_subsidy".into(), value: 0.03 });
+    let cheap = follow(&mut b, "POL", 36, |_, _| ());
+    for (k, n) in [(14, "nowe hipoteki"), (6, "hipoteki"), (7, "cena mieszkań"), (15, "rozpoczęte"), (8, "budownictwo"), (9, "cement"), (10, "stal"), (11, "praca w budowie"), (3, "ceny"), (4, "stopa"), (5, "PKB")] { show(n, &gap(&quiet, &cheap, k)); }
+    let g = |k| gap(&quiet, &cheap, k);
+    assert!(mean(&g(14)[2..12]) > 0.05 && mean(&g(7)[12..]) > 0.02 && mean(&g(15)[12..]) > 0.02);
+    assert!(mean(&g(8)[12..]) > 0.003 && mean(&g(9)[12..]) > 0.0 && mean(&g(11)[18..]) > 0.0 && mean(&g(3)[18..]) > 0.0);
+    let count = |e: &Engine| e.world.country(id("POL")).regions.iter().map(|r| r.econ.home.count).sum::<f64>();
+    println!("zasób mieszkań {:.0} -> {:.0}", count(&a), count(&b));
+    assert!(count(&b) > count(&a));
+}
+
+#[test]
+fn dear_credit_bursts_the_bubble_and_banks_pay() {
+    let (mut a, mut b) = (engine(), engine());
+    let quiet = follow(&mut a, "GBR", 30, |_, _| ());
+    let burst = follow(&mut b, "GBR", 30, |e, k| if k < 18 { set(e, "GBR", |c| { c.econ.x.cur.forced = Some(0.09); c.econ.x.cur.forced_left = 2; }); } else { set(e, "GBR", |c| c.econ.x.cur.forced = None); });
+    for (k, n) in [(4, "stopa"), (14, "nowe hipoteki"), (7, "cena mieszkań"), (15, "rozpoczęte"), (13, "bezrobocie"), (5, "PKB"), (3, "ceny")] { show(n, &gap(&quiet, &burst, k)); }
+    let bad = |e: &Engine| { let c = e.world.country(id("GBR")); (c.econ.x.homes.lost, c.regions.iter().map(|r| r.econ.home.distress).fold(0.0, f64::max)) };
+    println!("straty banków i niespłacane: {:?} -> {:?}", bad(&a), bad(&b));
+    let g = |k| gap(&quiet, &burst, k);
+    assert!(mean(&g(14)[4..18]) < -0.1 && mean(&g(7)[12..]) < -0.05 && mean(&g(15)[12..]) < -0.03);
+    assert!(mean(&g(5)[12..]) < 0.0 && bad(&b).0 > bad(&a).0 && bad(&b).1 > bad(&a).1);
+}
+
+#[test]
+fn capped_rent_slows_building_and_empty_flats_tax_adds_room() {
+    let (mut a, mut b, mut z) = (engine(), engine(), engine());
+    enact(&mut b, "DEU", LawOp::PriceControl { good: "housing".into(), max_price: Some(0.85) });
+    enact(&mut z, "DEU", LawOp::SetPolicy { policy: "vacancy_tax".into(), value: 0.03 });
+    let (x, y, v) = (follow(&mut a, "DEU", 24, |_, _| ()), follow(&mut b, "DEU", 24, |_, _| ()), follow(&mut z, "DEU", 24, |_, _| ()));
+    show("limit czynszu: budowa", &gap(&x, &y, 15));
+    show("pustostany: cena", &gap(&x, &v, 7));
+    assert!(mean(&gap(&x, &y, 15)[12..]) < -0.02 && mean(&gap(&x, &v, 7)[12..]) < -0.01);
+}
+
+#[test]
+fn building_programme_finds_places_by_itself() {
+    let mut e = engine();
+    let o = run(&mut e, "POL", "economy.project", json!({"kind": "hospital", "count": 12, "size": 300})).unwrap();
+    let list: Vec<usize> = serde_json::from_value(o.data["projects"].clone()).unwrap();
+    let places: std::collections::BTreeSet<RegionId> = list.iter().map(|i| e.world.network.projects[*i].region).collect();
+    let beds: f64 = list.iter().map(|i| e.world.network.projects[*i].size).sum();
+    assert!(places.len() > 3 && (beds - 3600.0).abs() < 1.0, "{} {beds}", places.len());
+    run(&mut e, "POL", "economy.project", json!({"kind": "housing"})).unwrap();
+    assert!(run(&mut e, "CZE", "economy.project", json!({"kind": "port"})).is_err());
+}
+
+#[test]
+fn balanced_budget_law_forces_cuts() {
+    let (mut a, mut b) = (engine(), engine());
+    enact(&mut b, "POL", LawOp::Limit { matter: "deficit".into(), label: String::new(), who: String::new(), min: None, max: Some(0.0), on: true, months: 0 });
+    let quiet = follow(&mut a, "POL", 36, |_, _| ());
+    let tight = follow(&mut b, "POL", 36, |_, _| ());
+    let see = |e: &Engine| { let c = e.world.country(id("POL")); let m = &c.econ.m; ((m.spending - m.revenue) / m.gdp, m.debt / m.gdp, c.econ.x.fiscal.cut, m.gini) };
+    println!("deficyt, dług, cięcia, nierówności: {:?} -> {:?}", see(&a), see(&b));
+    show("PKB po cięciach", &gap(&quiet, &tight, 5));
+    assert!(see(&b).0 < 0.02 && see(&b).0 < see(&a).0 && see(&b).2 > 0.01);
+    assert!(b.world.events.iter().any(|x| x.key == "spending_cuts" && x.countries.contains(&id("POL"))));
+}
+
+#[test]
+fn leaving_the_union_costs_trade_and_funds() {
+    let (mut a, mut b) = (engine(), engine());
+    set(&mut b, "POL", |c| c.blocs.retain(|x| x != "EU"));
+    let see = |e: &Engine| { let c = e.world.country(id("POL")); let q: f64 = (0..data().goods.len()).map(|g| c.econ.exports[g] * c.econ.x.price0[g]).sum(); (q, c.econ.x.access, c.econ.x.union, c.econ.m.revenue / c.econ.m.gdp) };
+    let quiet = follow(&mut a, "POL", 24, |_, _| ());
+    let out = follow(&mut b, "POL", 24, |_, _| ());
+    println!("eksport, bariery, fundusze, dochody: {:?} -> {:?}", see(&a), see(&b));
+    show("PKB po wyjściu", &gap(&quiet, &out, 5));
+    assert!(see(&b).0 < see(&a).0 * 0.95 && see(&b).2 < -0.003 && mean(&gap(&quiet, &out, 5)[12..]) < -0.005);
+}
+
+#[test]
+fn inequality_follows_policy() {
+    let (mut a, mut b) = (engine(), engine());
+    for (p, v) in [("income_tax_high", 0.7), ("income_tax_low", 0.0), ("wealth_tax", 0.03), ("social_assistance", 1.0)] { enact(&mut b, "USA", LawOp::SetPolicy { policy: p.into(), value: v }); }
+    months(&mut a, 18);
+    months(&mut b, 18);
+    let g = |e: &Engine| e.world.country(id("USA")).econ.m.gini;
+    println!("nierówności: {:.4} -> {:.4}", g(&a), g(&b));
+    assert!(g(&b) < g(&a) - 0.005);
 }

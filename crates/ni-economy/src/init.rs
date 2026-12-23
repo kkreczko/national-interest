@@ -4,6 +4,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 
 pub const POWER_LOAD: [f64; 4] = [0.6, 0.5, 0.85, 0.95];
+const MINE_LOAD: f64 = 0.92;
 
 pub struct Names { v: Value }
 impl Names {
@@ -114,7 +115,7 @@ fn region_weights(st: &Stat, d: &GameData, c: &Country, s: &Solved) -> Vec<Vec<f
     w
 }
 
-pub fn uref(st: &Stat, i: usize) -> f64 { match st.id.power.iter().position(|x| *x == i) { Some(k) => POWER_LOAD[k], None => week::U0 } }
+pub fn uref(st: &Stat, i: usize) -> f64 { match st.id.power.iter().position(|x| *x == i) { Some(k) => POWER_LOAD[k], None if st.sec[i] == Sec::Mining => MINE_LOAD, None => week::U0 } }
 
 fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, lang: &str, rng: &mut Rng) {
     let def = &d.countries[c.id.i()];
@@ -374,6 +375,7 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     crate::shadow::init(st, w, ctx);
     month::tune(st, w, ctx);
     crate::money::start(st, w);
+    crate::housing::start(w, ctx.data);
 }
 
 fn parents(w: &mut World, ctx: &Ctx) {

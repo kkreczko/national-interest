@@ -61,7 +61,7 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool) {
     let p = |k: usize| c.policies[k];
     let (lo, mid, hi, soc) = (p(st.p.income_tax_low), p(st.p.income_tax_mid), p(st.p.income_tax_high), p(st.p.social_contributions));
     let (prop, wealth) = (p(st.p.property_tax), p(st.p.wealth_tax));
-    let funding = c.econ.x.funding;
+    let funding = crate::fiscal::paid(&c.econ.x);
     let wage = c.econ.x.month_wages;
     let list = benefits(st, c, wage * 0.75);
     let Country { regions, econ, .. } = c;
@@ -87,6 +87,8 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool) {
     let pace = if frozen { 0.0 } else { pace(x) };
     for (r, h) in regions.iter_mut().zip(&heads) {
         if *h <= 0.0 { r.groups.iter_mut().for_each(|g| { g.income = 0.0; g.spending = 0.0; }); r.econ.earned = [0.0; 10]; r.econ.other_income = [0.0; 10]; r.econ.spent = [0.0; 10]; continue; }
+        let mortgage: [f64; 10] = std::array::from_fn(|k| crate::housing::interest(r, k, x, m.loan_rate));
+        let homes = r.econ.home.count > 0.0;
         for k in 0..10 {
             let g = &mut r.groups[k];
             let e = &mut r.econ;
@@ -106,13 +108,13 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool) {
             let b = ledger.pay(gov, g.acc, bond_income * share, Flow::Interest);
             income += i + b;
             let steady = e.steady[k];
-            let goal = target_debt * steady.max(0.0) * 12.0;
-            let pay = ledger.pay(g.acc, bank, g.debt * m.loan_rate / 12.0, Flow::Interest);
+            let goal = target_debt * steady.max(0.0) * 12.0 * if homes { e.home.plain[k] } else { 1.0 };
+            let pay = ledger.pay(g.acc, bank, g.debt * m.loan_rate / 12.0 + mortgage[k], Flow::Interest);
             income -= pay;
             let gap = goal - g.debt;
             let gap = gap + 30.0 * pace * g.debt * x.credit;
             if gap > 0.0 { let v = ledger.issue(g.acc, gap / 30.0, Flow::Loan); g.debt += v; *loans += v; x.new_loans += v; } else { let v = ledger.retire(g.acc, (-gap / 30.0).min(g.debt), Flow::Repayment); g.debt -= v; *loans -= v; }
-            debt_now += g.debt;
+            debt_now += g.debt + e.home.loans[k];
             if e.steady[k] == 0.0 { e.steady[k] = income; } else { let s = e.steady[k] * (1.0 + pace); e.steady[k] = s + (income - s) * k_smooth; }
             g.income = if g.size > 0.0 { (e.steady[k] / g.size / m.cpi * 1000.0).max(0.0) } else { 0.0 };
             g.spending = if g.size > 0.0 { e.spent[k] / g.size / m.cpi * 1000.0 } else { 0.0 };
@@ -140,14 +142,16 @@ pub fn plans(c: &mut Country) {
     let Country { regions, econ, .. } = c;
     let x = &econ.x;
     let mood = (1.0 + 0.06 * (econ.m.consumer_confidence - 0.5)) * (1.0 + pace(x));
+    let careful = 1.0 - (0.8 * x.homes.fear).clamp(0.0, 0.05);
     for r in regions.iter_mut() {
         if r.occupied_by.is_some() { r.econ.plan = [0.0; 10]; continue; }
+        let rich: [f64; 10] = std::array::from_fn(|k| crate::housing::feeling(r, k, x));
         for k in 0..10 {
             let e = &mut r.econ;
             let steady = e.steady[k].max(0.0);
             let wealth = econ.ledger.balance(r.groups[k].acc);
             let real = 1.0 - 0.6 * (fisher(econ.m.loan_rate, x.expected) - x.hh_rate).clamp(-0.1, 0.15);
-            e.plan[k] = ((steady - SLOW * (e.nest[k] * steady - wealth)) * mood * real).clamp(0.02 * wealth.max(0.0), 0.6 * wealth.max(0.0) + steady) / 4.0;
+            e.plan[k] = ((steady - SLOW * (e.nest[k] * steady - wealth)) * mood * real * careful + rich[k]).clamp(0.02 * wealth.max(0.0), 0.6 * wealth.max(0.0) + steady) / 4.0;
         }
     }
 }
@@ -182,11 +186,11 @@ pub fn spending(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
         extra += budget;
     }
     if extra > 0.0 { keys.insert("programs", extra); }
-    let k = y / WEEKS_PER_YEAR * x.funding;
+    let k = y / WEEKS_PER_YEAR * crate::fiscal::paid(x);
     let build: f64 = x.program_goods.iter().sum::<f64>() * 12.0 / y;
     if build > 0.0 { keys.insert("projects", build); }
     let x = &mut c.econ.x;
-    for g in 0..st.ng { x.gov_plan[g] = plan[g] * k + x.program_goods[g] / 4.0 * x.funding; }
+    for g in 0..st.ng { x.gov_plan[g] = plan[g] * k + x.program_goods[g] / 4.0 * crate::fiscal::paid(x); }
     x.gov_keys = keys.into_iter().map(|(a, b)| (a.to_string(), b)).collect();
 }
 
@@ -196,8 +200,12 @@ pub fn budget(st: &Stat, c: &mut Country, frozen: bool, out: &mut Out) {
     let Econ { ledger, gov, fx_dealer, bank, x, m, loans, .. } = &mut c.econ;
     let (gov, dealer, bank) = (*gov, *fx_dealer, *bank);
     let y = m.gdp / 12.0;
-    let aid = ledger.pay(gov, dealer, c.policies[st.p.spend_foreign_aid] * y * x.funding, Flow::ForeignAid);
+    let aid = ledger.pay(gov, dealer, c.policies[st.p.spend_foreign_aid] * y * crate::fiscal::paid(x), Flow::ForeignAid);
     out.aid = aid / m.fx;
+    if x.union.abs() > 1e-6 {
+        let v = if x.union > 0.0 { ledger.pay(dealer, gov, x.union * y, Flow::ForeignAid) } else { -ledger.pay(gov, dealer, -x.union * y, Flow::ForeignAid) };
+        x.month_budget.push(("eu_funds".into(), v));
+    }
     x.month_budget.push(("foreign_aid".into(), -aid));
     let fees = x.other_rev * y * 0.5;
     let small: Vec<(Acc, f64)> = c.regions.iter().filter(|r| r.occupied_by.is_none()).filter_map(|r| Some((r.econ.small_acc?, r.econ.small_avg.revenue))).chain(c.firms.iter().filter(|f| !f.bankrupt).map(|f| (f.acc, f.pnl_avg.revenue))).collect();
@@ -440,7 +448,7 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
 pub fn infrastructure(st: &Stat, c: &mut Country, frozen: bool) {
     let p = |k: usize| c.policies[k];
     let (infra, housing) = (p(st.p.spend_infrastructure), p(st.p.spend_housing));
-    let real = c.econ.x.funding / (c.econ.price[st.id.construction] / c.econ.m.cpi).clamp(0.5, 2.0) * c.econ.x.fill[st.id.construction];
+    let real = crate::fiscal::paid(&c.econ.x) / (c.econ.price[st.id.construction] / c.econ.m.cpi).clamp(0.5, 2.0) * c.econ.x.fill[st.id.construction];
     if frozen { c.econ.x.infra0 = [infra, housing]; }
     let base = (c.econ.x.infra0[0], c.econ.x.infra0[1]);
     let grow = (infra * real / base.0.max(0.004) - 1.0).clamp(-1.0, 2.5);
@@ -451,7 +459,7 @@ pub fn infrastructure(st: &Stat, c: &mut Country, frozen: bool) {
             e.transport += ((0.028 * grow - 0.01 * (e.transport - 1.0)) / 12.0) * (1.0 - r.damage);
             e.power += ((0.02 * grow.min(1.0) - 0.012 * (e.power - 1.0)) / 12.0) * (1.0 - r.damage);
             e.digital += (0.985 - e.digital).max(0.0) * (0.05 + 0.03 * grow.max(0.0)) / 12.0;
-            e.housing += (0.4 * (build.clamp(0.3, 3.0).powf(0.5) - 1.0).clamp(-0.4, 0.5) + 4.0 * (housing - base.1) * real - 0.3 * (e.housing - 1.0)) / 24.0;
+            e.housing += (0.4 * (build.clamp(0.3, 3.0).powf(0.5) - 1.0).clamp(-0.4, 0.5) + 4.0 * (housing - base.1) * real - 0.12 * e.home.strain.clamp(-0.5, 1.0) - 0.3 * (e.housing - 1.0)) / 24.0;
             for (v, lo, hi) in [(&mut e.transport, 0.2, 2.0), (&mut e.power, 0.2, 2.0), (&mut e.housing, 0.3, 1.6)] { *v = v.clamp(lo, hi); }
         }
         let q = e.quality;
@@ -468,7 +476,7 @@ pub fn stats(st: &Stat, c: &mut Country, frozen: bool) {
     for p in &c.econ.plants { emp[p.region as usize] += p.workers; }
     let bill: f64 = c.regions.iter().map(|r| r.econ.earned.iter().sum::<f64>()).sum();
     let Country { regions, econ, explain, .. } = c;
-    let Econ { x, m, .. } = econ;
+    let Econ { x, m, ledger, .. } = econ;
     let total: f64 = emp.iter().sum::<f64>().max(1e-9);
     for (r, e) in regions.iter_mut().zip(&emp) { r.econ.employed = *e; r.econ.unemployment = if r.econ.labor > 0.0 { (1.0 - e / r.econ.labor).clamp(0.0, 0.95) } else { 0.0 }; }
     let u = (1.0 - total / x.labor_force.max(1e-9)).clamp(0.0, 0.95);
@@ -505,10 +513,10 @@ pub fn stats(st: &Stat, c: &mut Country, frozen: bool) {
     m.shadow_share = (x.shadow.undeclared / 0.9 + x.shadow.value_added * 12.0 / m.gdp.max(1e-9) * 0.5).clamp(0.0, 0.9);
     let gas = &x.fill;
     m.energy_security = ((gas[st.id.electricity] + gas[st.id.gas] + gas[st.id.motor]) / 3.0 * (1.0 - 0.5 * (x.mu[st.id.gas] * 0.4 + x.mu[st.id.crude] * 0.4 + x.mu[st.id.coal] * 0.2))).clamp(0.0, 1.0);
-    let mut inc: Vec<(f64, f64)> = regions.iter().zip(&free).filter(|v| *v.1).flat_map(|(r, _)| r.groups.iter().map(|g| (g.income, g.size))).filter(|v| v.1 > 0.0).collect();
+    let mut inc: Vec<(f64, f64)> = regions.iter().zip(&free).filter(|v| *v.1).flat_map(|(r, _)| r.groups.iter().enumerate().map(|(k, g)| (g.income + crate::housing::fortune(r, k, x, ledger.balance(g.acc)) / g.size.max(1e-9) / m.cpi * 1000.0 * 0.04 / 12.0, g.size))).filter(|v| v.1 > 0.0).collect();
     inc.sort_by(|a, b| a.0.total_cmp(&b.0));
     let (n, s): (f64, f64) = inc.iter().fold((0.0, 0.0), |a, v| (a.0 + v.1, a.1 + v.0 * v.1));
-    if n > 0.0 && s > 0.0 { let (mut cum, mut area) = (0.0, 0.0); for (i, k) in &inc { let next = cum + i * k / s; area += (cum + next) * 0.5 * k / n; cum = next; } let g = 1.0 - 2.0 * area; if x.index0 <= 0.0 { x.index0 = m.gini - g; } m.gini = (g + x.index0).clamp(0.15, 0.75); }
+    if n > 0.0 && s > 0.0 { let (mut cum, mut area) = (0.0, 0.0); for (i, k) in &inc { let next = cum + i * k / s; area += (cum + next) * 0.5 * k / n; cum = next; } let g = 1.0 - 2.0 * area; if !x.gini_known { x.index0 = if g > 0.0 { m.gini / g } else { 1.0 }; x.gini_known = !frozen; } m.gini = (g * x.index0).clamp(0.15, 0.75); }
 }
 
 pub fn explain(st: &Stat, d: &GameData, c: &mut Country, price_before: &[f64]) {

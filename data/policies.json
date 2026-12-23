@@ -1681,5 +1681,90 @@
 0.1
 ],
 "basis": "law"
+},
+{
+"id": "down_payment",
+"name_pl": "wymagany wkład własny",
+"name_en": "required down payment",
+"domain": "finance",
+"unit": "rate",
+"min": 0.0,
+"max": 0.5,
+"default": 0.15,
+"axes": [
+-0.2,
+0.0,
+0.1,
+0.0
+],
+"basis": "decree"
+},
+{
+"id": "debt_service_limit",
+"name_pl": "limit raty do dochodu",
+"name_en": "mortgage payment limit",
+"domain": "finance",
+"unit": "rate",
+"min": 0.1,
+"max": 1.0,
+"default": 0.45,
+"axes": [
+0.2,
+0.0,
+-0.1,
+0.0
+],
+"basis": "decree"
+},
+{
+"id": "down_payment_guarantee",
+"name_pl": "państwowa gwarancja wkładu własnego",
+"name_en": "state down-payment guarantee",
+"domain": "finance",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.0,
+"axes": [
+-0.3,
+0.0,
+0.1,
+0.1
+],
+"basis": "law"
+},
+{
+"id": "mortgage_subsidy",
+"name_pl": "dopłaty do kredytów mieszkaniowych",
+"name_en": "mortgage subsidy",
+"domain": "finance",
+"unit": "rate",
+"min": 0.0,
+"max": 0.06,
+"default": 0.0,
+"axes": [
+-0.2,
+0.0,
+0.1,
+0.1
+],
+"basis": "law"
+},
+{
+"id": "vacancy_tax",
+"name_pl": "podatek od pustostanów",
+"name_en": "vacancy tax",
+"domain": "finance",
+"unit": "rate",
+"min": 0.0,
+"max": 0.05,
+"default": 0.0,
+"axes": [
+-0.6,
+0.0,
+0.1,
+0.0
+],
+"basis": "law"
 }
 ]

@@ -106,10 +106,56 @@ pub fn plan(st: &Stat, d: &GameData, w: &World, me: CountryId, id: &str, reg: Re
     Ok(Plan { kind, id, region: reg, to: other, size, km: length, cost: usd * traded * level, months: months.clamp(6, 140), price: level })
 }
 
-fn from_cmd(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Plan, String> {
+fn from_cmd(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Vec<Plan>, String> {
     let to = if cmd.params.get("to").is_some_and(|v| !v.is_null() && v.as_str() != Some("")) { Some(region(d, cmd, "to")?) } else { None };
     let ind = match cmd.str("industry") { Ok(s) if !s.is_empty() => Some(industry(d, s)?), _ => None };
-    plan(st, d, w, cmd.actor, cmd.str("kind")?, region(d, cmd, "region")?, to, ind, cmd.num("size").ok().filter(|x| *x > 0.0))
+    let kind = cmd.str("kind")?;
+    let size = cmd.num("size").ok().filter(|x| *x > 0.0);
+    let count = cmd.num("count").ok().map_or(1, |n| n.round().clamp(1.0, 1000.0) as usize);
+    let given = cmd.params.get("region").is_some_and(|v| !v.is_null() && v.as_str() != Some(""));
+    let places = if given { vec![(region(d, cmd, "region")?, count)] } else { spread(st, d, w, cmd.actor, kind, ind, size, count)? };
+    let mut out = vec![];
+    for (r, n) in places {
+        let one = plan(st, d, w, cmd.actor, kind, r, to, ind, size)?;
+        let most = limits(one.id).1;
+        let mut left = one.size * n as f64;
+        while left > 1e-9 {
+            let part = left.min(most);
+            left -= part;
+            let mut p = plan(st, d, w, cmd.actor, kind, r, to, ind, Some(part))?;
+            p.months = p.months.max(one.months);
+            p.cost = p.cost.max(one.cost * part / one.size.max(1e-9) * 0.8);
+            out.push(p);
+        }
+    }
+    Ok(out)
+}
+#[allow(clippy::too_many_arguments)]
+fn spread(st: &Stat, d: &GameData, w: &World, me: CountryId, kind: &str, ind: Option<IndustryId>, size: Option<f64>, count: usize) -> Result<Vec<(RegionId, usize)>, String> {
+    let kind = KINDS.iter().copied().find(|k| *k == kind).ok_or(format!("nieznany rodzaj budowy {kind}"))?;
+    if matches!(kind, "pipeline_oil" | "pipeline_gas" | "power_line") { return Err("podaj region początkowy i docelowy".into()); }
+    let c = w.country(me);
+    let mut last = "nie mamy wolnego regionu".to_string();
+    let mut list: Vec<(RegionId, f64, usize)> = vec![];
+    for r in c.regions.iter().filter(|r| r.occupied_by.is_none()) {
+        if let Err(e) = plan(st, d, w, me, kind, r.id, None, ind, size) { last = e; continue; }
+        let (n, e) = (r.pop.total().max(1e-6), &r.econ);
+        let need = match kind {
+            "housing" => n * (0.6 * e.home.strain.clamp(-0.5, 1.0) + 1.2 - 0.5 * e.housing.min(1.6)).max(0.1).exp(),
+            "road" | "rail" => n * (1.6 - e.transport).max(0.05),
+            "digital" => n * (1.05 - e.digital).max(0.02),
+            "power_plant" => e.gdp_y * (1.7 - e.power).max(0.1),
+            "factory" => n * (0.02 + e.unemployment) * (0.4 + e.transport.min(1.5)),
+            "port" | "lng" => e.gdp_y,
+            _ => n,
+        };
+        let busy = w.network.projects.iter().filter(|p| p.owner == me && p.region == r.id && !p.done && !p.cancelled && kind_id(p.kind) == kind).count();
+        list.push((r.id, need / (1.0 + busy as f64), 0));
+    }
+    for _ in 0..count { if let Some(best) = list.iter_mut().max_by(|a, b| (a.1 / (1.0 + a.2 as f64)).total_cmp(&(b.1 / (1.0 + b.2 as f64))).then(b.0.cmp(&a.0))) { best.2 += 1; } }
+    list.retain(|v| v.2 > 0);
+    if list.is_empty() { return Err(last); }
+    Ok(list.into_iter().map(|v| (v.0, v.2)).collect())
 }
 fn industry(d: &GameData, s: &str) -> Result<IndustryId, String> { d.find_industry(s).or(match s.parse() { Ok(EntityRef::Industry(_, i)) if i.i() < d.industries.len() => Some(i), _ => None }).ok_or(format!("nieznana branża {s}")) }
 fn firm_of(w: &World, cmd: &Command, k: &str) -> Result<FirmId, String> {
@@ -129,7 +175,7 @@ pub fn defs() -> Vec<ActionDef> {
     let firm = || ParamKind::Entity { kinds: vec!["firm".into()] };
     let coins = shadow::COINS.iter().map(|c| c.1).collect::<Vec<_>>();
     let mut v = vec![
-        action("economy.project", "industry", false, vec![param("kind", choice(&KINDS)), param("region", ParamKind::Region), optional("to", ParamKind::Region), optional("industry", ParamKind::Industry), optional("size", num(0.0, 50000.0, "")), optional("contractor", firm())]),
+        action("economy.project", "industry", false, vec![param("kind", choice(&KINDS)), optional("region", ParamKind::Region), optional("to", ParamKind::Region), optional("industry", ParamKind::Industry), optional("size", num(0.0, 50000.0, "")), optional("count", num(1.0, 1000.0, "count")), optional("contractor", firm())]),
         action("economy.cancel_project", "industry", false, vec![param("project", num(0.0, 1e6, ""))]),
         action("economy.reserve", "trade", false, vec![param("good", ParamKind::Good), param("weeks", num(-26.0, 26.0, "weeks"))]),
         action("economy.inspect_firm", "finance", false, vec![param("firm", firm())]),
@@ -155,19 +201,23 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
     let win = |p: &mut Preview, e: EntityRef, m: f64, k: &str| p.winners.push((e, m, k.into()));
     match cmd.action.as_str() {
         "economy.project" => {
-            let q = from_cmd(st, d, w, cmd)?;
-            p.cost = Cost { capital: effort(q.cost / y * 0.3), money: q.cost * (1.0 + graft(st, c)), covert: 0.0 };
-            p.effects.insert("cost".into(), q.cost);
-            p.effects.insert("months".into(), q.months as f64);
-            p.effects.insert("monthly".into(), q.cost / q.months as f64);
-            p.effects.insert("size".into(), q.size);
+            let all = from_cmd(st, d, w, cmd)?;
+            let cost: f64 = all.iter().map(|q| q.cost).sum();
+            let monthly: f64 = all.iter().map(|q| q.cost / q.months as f64).sum();
+            let q = all.iter().max_by(|a, b| a.cost.total_cmp(&b.cost)).ok_or("nie ma gdzie budować")?;
+            p.cost = Cost { capital: effort(cost / y * 0.3), money: cost * (1.0 + graft(st, c)), covert: 0.0 };
+            p.effects.insert("cost".into(), cost);
+            p.effects.insert("months".into(), all.iter().map(|q| q.months).max().unwrap_or(0) as f64);
+            p.effects.insert("monthly".into(), monthly);
+            p.effects.insert("size".into(), all.iter().map(|q| q.size).sum());
+            if all.len() > 1 { p.effects.insert("sites".into(), all.len() as f64); }
             if q.km > 0.0 { p.effects.insert("km".into(), q.km); }
             let who = match firm_of(w, cmd, "contractor") { Ok(f) => Some(f), Err(_) => builder(st, c) };
             if let Some(f) = who { win(&mut p, EntityRef::Firm(f), 0.35, "why.contract"); }
-            win(&mut p, EntityRef::Region(q.region), 0.4, "why.new_building");
-            win(&mut p, EntityRef::Industry(me, IndustryId(st.id.i_construction as u16)), (q.cost / y * 20.0).min(0.6), "why.contract");
+            for r in all.iter().map(|q| q.region).collect::<std::collections::BTreeSet<_>>().into_iter().take(8) { win(&mut p, EntityRef::Region(r), 0.4, "why.new_building"); }
+            win(&mut p, EntityRef::Industry(me, IndustryId(st.id.i_construction as u16)), (cost / y * 20.0).min(0.6), "why.contract");
             if let Some(i) = kind_industry(q.kind) { for f in c.firms.iter().filter(|f| !f.bankrupt && f.industry == i && f.ownership != Ownership::State).take(4) { p.losers.push((EntityRef::Firm(f.id), -0.2, "why.state_competitor".into())); } }
-            if q.cost / q.months as f64 * 12.0 > 0.01 * y { p.warnings.push("warn.costly_project".into()); }
+            if monthly * 12.0 > 0.01 * y { p.warnings.push("warn.costly_project".into()); }
             if c.econ.x.funding < 0.95 { p.warnings.push("warn.no_credit".into()); }
             if c.econ.x.tax_wage < 0.4 { p.warnings.push("warn.graft".into()); }
         }
@@ -245,15 +295,23 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
     let y = w.country(me).econ.m.gdp.max(1e-9);
     match cmd.action.as_str() {
         "economy.project" => {
-            let q = from_cmd(st, d, w, cmd)?;
+            let all = from_cmd(st, d, w, cmd)?;
             let who = match firm_of(w, cmd, "contractor") { Ok(f) => Some(f), Err(_) => builder(st, w.country(me)) };
-            let a = args! {"country" => home, "region" => EntityRef::Region(q.region), "what" => format!("#project.{}", q.id), "cost" => q.cost.round(), "months" => q.months};
-            let cause = w.cause(Some(me), "cause.project", a.clone(), false);
+            let cost: f64 = all.iter().map(|q| q.cost).sum();
+            let months = all.iter().map(|q| q.months).max().unwrap_or(0);
+            let top = all.iter().max_by(|a, b| a.cost.total_cmp(&b.cost)).ok_or("nie ma gdzie budować")?;
+            let many = all.len() > 1;
+            let mut a = args! {"country" => home, "region" => EntityRef::Region(top.region), "what" => format!("#project.{}", top.id), "cost" => cost.round(), "months" => months};
+            if many { a.insert("sites".into(), json!(all.len())); }
+            let cause = w.cause(Some(me), if many { "cause.projects" } else { "cause.project" }, a.clone(), false);
             let date = w.date;
-            w.network.projects.push(Project { kind: q.kind, owner: me, region: q.region, to: q.to, size: q.size, cost: q.cost, spent: 0.0, started: date, months: q.months, contractor: who, cause, done: false, progress: 0.0, price: q.price, cancelled: false });
-            if let Some(f) = who { w.impact(EntityRef::Firm(f), 0.3, q.cost * 0.08, cause); }
-            w.emit(Event::new("project_start", 18.0 + (q.cost / y * 2000.0).min(20.0)).country(me).region(q.region).cause(cause).args(a.clone()));
-            Ok(Outcome { cause: Some(cause), key: "result.project".into(), args: a, data: json!({"project": w.network.projects.len() - 1}) })
+            let first = w.network.projects.len();
+            let mut event = Event::new(if many { "projects_start" } else { "project_start" }, 18.0 + (cost / y * 2000.0).min(30.0)).country(me).cause(cause).args(a.clone());
+            for r in all.iter().map(|q| q.region).collect::<std::collections::BTreeSet<_>>().into_iter().take(6) { event = event.region(r); }
+            for q in all { w.network.projects.push(Project { kind: q.kind, owner: me, region: q.region, to: q.to, size: q.size, cost: q.cost, spent: 0.0, started: date, months: q.months, contractor: who, cause, done: false, progress: 0.0, price: q.price, cancelled: false }); }
+            if let Some(f) = who { w.impact(EntityRef::Firm(f), 0.3, cost * 0.08, cause); }
+            w.emit(event);
+            Ok(Outcome { cause: Some(cause), key: if many { "result.projects" } else { "result.project" }.into(), args: a, data: json!({"project": first, "projects": (first..w.network.projects.len()).collect::<Vec<_>>()}) })
         }
         "economy.cancel_project" => {
             let n = cmd.num("project")? as usize;
@@ -467,7 +525,7 @@ pub fn projects(st: &Stat, w: &mut World, ctx: &Ctx) {
         let level = price_level(st, d, c, j.kind) / j.price.max(1e-9);
         let monthly = j.cost / j.months as f64 * level;
         let worst = list.iter().map(|(g, a)| c.econ.x.fill[*g] * a).sum::<f64>() / sum;
-        let part = (c.econ.x.funding * worst).clamp(0.0, 1.0);
+        let part = (crate::fiscal::paid(&c.econ.x) * worst).clamp(0.0, 1.0);
         for (g, a) in &list { c.econ.x.program_goods[*g] += monthly * a / sum; }
         let gov = c.econ.gov;
         let cut = monthly * graft(st, c) * part;
@@ -582,7 +640,7 @@ fn complete(st: &Stat, d: &GameData, w: &mut World, n: usize) {
         ProjectKind::Lng => { let q = j.size * 1000.0 / 48.0 / crate::calib::GWH_GAS; if c.econ.exports[st.id.gas] > c.econ.imports[st.id.gas] { c.econ.x.lng_out += q; } else { c.econ.x.lng_in += q; } }
         ProjectKind::PowerPlant(i) => { let f = state_firm(st, d, c, i, j.region, &mut rng); add_plant(c, slot, i, Some(f), j.size * 8.76 / 48.0 / c.econ.x.gwh * if i.i() == st.id.power[3] { 0.35 } else { 1.0 }); }
         ProjectKind::Factory(i) => { let f = state_firm(st, d, c, i, j.region, &mut rng); add_plant(c, slot, i, Some(f), j.size / 48.0); let k = &mut c.econ.x.knowhow[i.i()]; *k = (*k * (1.0 + (j.size / (c.econ.x.output0[i.i()] * 48.0 + j.size)) * 0.12)).min(4.0); }
-        ProjectKind::Housing => { let e = &mut c.regions[r].econ; e.housing = (e.housing + j.size * 2.4 / people * 2.0).min(1.6); add_plant(c, slot, IndustryId(st.id.i_real_estate as u16), None, j.size * 6.0 * (y / c.population().max(1.0) / 30.0).clamp(0.15, 2.5) / 48.0); }
+        ProjectKind::Housing => { let e = &mut c.regions[r].econ; e.home.extra += j.size; e.housing = (e.housing + j.size * 2.4 / people * 2.0).min(1.6); add_plant(c, slot, IndustryId(st.id.i_real_estate as u16), None, j.size * 6.0 * (y / c.population().max(1.0) / 30.0).clamp(0.15, 2.5) / 48.0); }
         ProjectKind::Digital => { let e = &mut c.regions[r].econ; e.digital = (e.digital + j.size).min(1.0); }
         ProjectKind::Hospital => { let i = IndustryId(st.id.i_health as u16); let f = c.firms.iter().find(|f| f.industry == i && f.ownership == Ownership::State && !f.bankrupt).map(|f| f.id); let q = c.econ.plants.iter().filter(|p| p.industry == i).map(|p| p.capacity).sum::<f64>(); let beds = c.population() * 4.0; add_plant(c, slot, i, f, q * (j.size / beds.max(1.0)).min(0.2)); }
         ProjectKind::University => {
@@ -639,7 +697,7 @@ pub fn candidates(st: &Stat, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candida
         if let Some(e) = tight { offer(if e.mode == Mode::Road { "road" } else { "rail" }, RegionId(e.a), Some(RegionId(e.b)), None, "build_link", &[("growth", 0.3 + 0.2 * (e.load - 1.0).min(1.0))]); }
         if let Some(r) = free.iter().min_by(|a, b| (a.econ.transport * (1.0 + a.unrest)).total_cmp(&(b.econ.transport * (1.0 + b.unrest)))) { offer("road", r.id, None, None, "build_road", &[("growth", 0.12 + 0.2 * (0.8 - r.econ.transport).max(0.0)), ("stability", 0.08)]); }
         if let Some(r) = free.iter().filter(|r| r.econ.digital < 0.8).max_by(|a, b| ((0.9 - a.econ.digital) * a.pop.total()).total_cmp(&((0.9 - b.econ.digital) * b.pop.total()))) { offer("digital", r.id, None, None, "build_digital", &[("growth", 0.1 + 0.25 * (0.8 - r.econ.digital)), ("prestige", 0.05)]); }
-        let home_price = c.econ.price[st.id.housing] / x.price0[st.id.housing].max(1e-9) / m.cpi;
+        let home_price = (c.econ.price[st.id.housing] / x.price0[st.id.housing].max(1e-9) / m.cpi).max(1.0 + 0.5 * (crate::housing::price(c) / m.cpi - 1.15));
         if home_price > 1.06 && let Some(r) = free.iter().min_by(|a, b| a.econ.housing.total_cmp(&b.econ.housing)) { offer("housing", r.id, None, None, "build_housing", &[("stability", 0.15 + (home_price - 1.0).min(0.4)), ("growth", 0.05)]); }
         if x.tfp_trend < 0.035 && c.society.education > 0.45 && let Some(r) = free.iter().max_by(|a, b| a.pop.total().total_cmp(&b.pop.total())) { offer("university", r.id, None, None, "build_university", &[("growth", 0.16), ("prestige", 0.1)]); }
     }

@@ -3,7 +3,10 @@ use ni_core::prelude::*;
 
 const RICH: [f64; 10] = [0.9, 0.7, 0.6, 1.6, 2.2, 1.0, 2.6, 0.1, 0.4, 0.05];
 
-pub const SIDES: [(&str, &str); 31] = [
+pub const SIDES: [(&str, &str); 34] = [
+    ("why.dear_homes", "why.reachable_homes"),
+    ("why.homes_lose", "why.homes_gain"),
+    ("why.lending_cut", "why.more_lending"),
     ("why.seized_currency", "why.free_currency"),
     ("why.state_money", "why.private_money"),
     ("why.dear_credit", "why.cheap_credit"),
@@ -223,6 +226,21 @@ fn lever(s: &mut Sum, p: usize, old: &[f64], new: &[f64]) {
     } else if p == q.nuclear_power {
         s.industry(st.id.power[2], dv * x.ind_avg[st.id.power[2]].revenue * 12.0 * 0.5, "why.nuclear");
         if x.output[st.id.power[2]] > 0.0 { s.price(st.id.electricity, -dv * 0.15, "why.dearer_energy"); }
+    } else if p == q.mortgage_subsidy || p == q.down_payment_guarantee || p == q.down_payment || p == q.debt_service_limit {
+        let k = if p == q.mortgage_subsidy { dv / 0.03 } else if p == q.down_payment_guarantee { 0.5 * dv } else if p == q.down_payment { -dv / 0.15 } else { dv / 0.2 };
+        let lent = c.econ.x.homes.lent * 12.0;
+        s.group(0, k * lent * 0.02, "why.reachable_homes");
+        s.group(1, k * lent * 0.01, "why.reachable_homes");
+        s.group(3, k * lent * 0.02, "why.reachable_homes");
+        s.push(EntityRef::Group(c.id, 7), k * 0.15, 0.0, "why.reachable_homes");
+        s.push(EntityRef::Group(c.id, 6), k * 0.12, 0.0, "why.homes_gain");
+        s.push(EntityRef::Industry(c.id, IndustryId(st.id.i_construction as u16)), k * 0.3, k * lent * 0.2, "why.stronger_demand");
+        s.push(EntityRef::Industry(c.id, IndustryId(st.id.i_finance as u16)), k * 0.2, k * lent * 0.02, "why.more_lending");
+    } else if p == q.vacancy_tax {
+        let v = dv * c.regions.iter().map(crate::housing::worth).sum::<f64>() * 0.08;
+        for (g, a) in [(6usize, 0.5), (4, 0.25), (3, 0.15), (8, 0.1)] { s.group(g, -v * a, "why.homes_lose"); }
+        for (g, a) in [(7u8, 8.0), (0, 3.0), (2, 4.0)] { s.push(EntityRef::Group(c.id, g), dv * a, 0.0, "why.reachable_homes"); }
+        s.industry(st.id.i_real_estate, -v * 0.3, "why.homes_lose");
     } else if p == q.reserve_requirement {
         s.industry(st.id.i_finance, -dv * c.econ.loans * 0.12, "why.bank_rules");
         s.groups(|k| [0.1, 0.1, 0.1, 0.6, 0.9, 0.4, 1.4, 0.0, 0.1, 0.0][k], -dv * c.econ.loans * 0.06, "why.dear_credit");

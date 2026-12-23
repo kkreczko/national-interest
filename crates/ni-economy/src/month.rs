@@ -47,6 +47,7 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
         let x = &mut c.econ.x;
         x.hh_rate = state::fisher(c.econ.m.loan_rate, x.expected);
         x.month_wages = c.econ.m.wage / 1000.0;
+        x.friction = (0.65 * c.econ.m.unemployment).clamp(0.005, 0.04);
         x.growth_gap = d.countries[c.id.i()].ind("growth");
         x.ext_value = 1.0;
         x.value = 1.0;
@@ -306,6 +307,8 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     let names = crate::init::Names::load(d);
     crate::act::pending(st, w, ctx);
     crate::effects::embargoes(d, w);
+    crate::fiscal::union(d, w);
+    crate::fiscal::access(d, w);
     if let Ok(k) = std::env::var("NI_LIVE") { live(st, d, w, &k); }
     let outs: Vec<Out> = w.countries.par_iter_mut().map(|c| {
         let mut out = Out { date: e.date, ..Default::default() };
@@ -314,8 +317,10 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         crate::effects::track_policies(d, c);
         firms::run(st, d, c, &mut out, false, &mut rng);
         state::households(st, c, false);
+        crate::housing::month(st, c, e.date, &mut out);
         shadow::country(st, d, c, &mut out);
         state::budget(st, c, false, &mut out);
+        crate::fiscal::month(c, e.date, &mut out);
         state::finance(st, c, &e, &mut out);
         state::wages_and_growth(st, d, c, &e, &mut out);
         state::infrastructure(st, c, false);
@@ -323,6 +328,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         openness(st, c);
         adapt(st, d, c);
         firms::entry(st, d, c, &names, &mut out, &mut rng);
+        crate::housing::habits(st, d, c);
         state::plans(c);
         let recent = state::recent_gdp(c);
         let x = &mut c.econ.x;
@@ -347,7 +353,7 @@ fn confidence(st: &Stat, c: &mut Country) {
     let m = &mut c.econ.m;
     let x = &c.econ.x;
     let cons = 0.8 * m.growth.clamp(-0.1, 0.08) - 1.2 * m.inflation.clamp(-0.01, 0.35) - 1.5 * m.unemployment.clamp(0.0, 0.4) - 0.3 * x.panic;
-    let biz = 1.0 * m.growth.clamp(-0.1, 0.08) + 0.12 * c.politics.stability - x.spread.clamp(0.0, 0.2) - 0.8 * m.inflation.clamp(-0.01, 0.35) - 0.2 * c.policies[st.p.business_regulation];
+    let biz = 1.0 * m.growth.clamp(-0.1, 0.08) + 0.12 * c.politics.stability - x.spread.clamp(0.0, 0.2) - 0.8 * m.inflation.clamp(-0.01, 0.35) - 0.2 * c.policies[st.p.business_regulation] - 1.5 * x.access.max(0.0);
     let x = &mut c.econ.x;
     if x.mood0 == [0.0; 2] { x.mood0 = [cons, biz]; }
     let (cons, biz) = ((0.5 + cons - x.mood0[0]).clamp(0.05, 0.95), (0.5 + biz - x.mood0[1]).clamp(0.05, 0.95));
