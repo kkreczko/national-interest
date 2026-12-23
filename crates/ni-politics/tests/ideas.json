@@ -62,7 +62,7 @@
 {"id": 61, "set": "work", "lang": "pl", "country": "POL", "text": "Zakaz samochodów spalinowych", "want": [[{"op": "ban", "subject": "combustion_cars", "on": "true"}, {"op": "good_legality", "good": "cars", "legal": "false"}]]},
 {"id": 62, "set": "control", "lang": "pl", "country": "POL", "text": "Nie wolno żebrać na ulicach", "want": [[{"op": "ban", "subject": "begging", "on": "true"}]]},
 {"id": 63, "set": "work", "lang": "pl", "country": "POL", "text": "Zakaz strajków", "want": [[{"op": "ban", "subject": "strikes", "on": "true"}, {"op": "set_policy", "policy": "union_rights", "value": "down"}]]},
-{"id": 64, "set": "work", "lang": "pl", "country": "POL", "text": "Zakazać chodzenia w kapeluszach", "want": [[{"op": "ban", "subject": "other", "on": "true"}]]},
+{"id": 64, "set": "work", "lang": "pl", "country": "POL", "text": "Zakazać chodzenia w kapeluszach", "want": [[{"op": "ban", "subject": "other|dress", "on": "true"}]]},
 {"id": 65, "set": "work", "lang": "pl", "country": "POL", "text": "Bykowe, czyli podatek dla bezdzietnych", "want": [[{"op": "levy", "base": "childless"}]]},
 {"id": 66, "set": "work", "lang": "pl", "country": "POL", "text": "Podatek od pustostanów", "want": [[{"op": "levy", "base": "empty_homes"}]]},
 {"id": 67, "set": "work", "lang": "pl", "country": "POL", "text": "Podatek od trzeciego mieszkania 5% wartości", "want": [[{"op": "levy", "base": "extra_homes"}]]},

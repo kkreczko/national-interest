@@ -11,12 +11,13 @@ fn id(iso: &str) -> CountryId { data().find_country(iso).expect("państwo") }
 
 fn fits(w: &World, c: CountryId, op: &Value, want: &Value) -> bool {
     want.as_object().unwrap().iter().all(|(k, v)| {
-        let (have, v) = (&op[k], v.as_str().unwrap());
+        let v = v.as_str().map(str::to_string).unwrap_or(v.to_string());
+        let have = if op["action"].is_string() && k != "action" { &op["params"][k] } else { &op[k] };
         let shown = match have { Value::String(s) => s.clone(), Value::Null => String::new(), x => x.to_string() };
-        match v {
+        match v.as_str() {
             "*" => !matches!(have, Value::Null),
             "up" | "down" if k == "value" => { let old = w.country(c).policy(data().policy(op["policy"].as_str().unwrap_or("vat"))); let new = have.as_f64().unwrap_or(old); if v == "up" { new > old + 1e-9 } else { new < old - 1e-9 } }
-            _ => v.split('|').any(|x| x == shown || matches!((x.parse::<f64>(), shown.parse::<f64>()), (Ok(a), Ok(b)) if (a - b).abs() < 1e-6)),
+            _ => v.split('|').any(|x| x.eq_ignore_ascii_case(&shown) || matches!((x.parse::<f64>(), shown.parse::<f64>()), (Ok(a), Ok(b)) if (a - b).abs() < 1e-6)),
         }
     })
 }
@@ -275,4 +276,90 @@ fn the_twelve_requested_ideas() {
         assert!(v["ops"].as_array().unwrap().iter().any(|o| o["op"] == want), "{t}: {v}");
         assert!(v["unsupported"].as_array().unwrap().is_empty(), "{t}: {v}");
     }
+}
+
+fn programs(set: &str, show: bool) -> [usize; 3] {
+    let all: Value = serde_json::from_str(include_str!("programs.json")).unwrap();
+    let mut e = engine(5);
+    e.step_month(&[]);
+    let c = id("POL");
+    let at = e.world.country(c).regions[0].id;
+    for (i, k) in ["hospitality_ind", "retail_ind", "arms_ind"].iter().enumerate() {
+        let firm = Firm { id: FirmId::new(c, i), name: format!("Spółka {i}"), industry: data().find_industry(k).unwrap(), hq: at, ownership: Ownership::State, acc: Acc(0), debt: 0.0, owners: vec![], ceo: None, share_price: 1.0, shares: 1.0, revenue_y: 100.0, profit_y: 1.0, workers: 1.0, bankrupt: false, tax_evasion: 0.0, profit_hist: vec![], pnl: Default::default(), pnl_avg: Default::default(), hidden: 0.0 };
+        e.world.country_mut(c).firms.push(firm);
+    }
+    let mut n = [0; 3];
+    for x in all[set].as_array().unwrap() {
+        let v = ask(&e, c, "plan", json!({"text": x["text"]}));
+        let p = &v["points"][0];
+        let list: Vec<&Value> = p["laws"].as_array().into_iter().flatten().chain(p["actions"].as_array().into_iter().flatten()).collect();
+        let want = x["want"].as_array().unwrap();
+        let hit = want.iter().filter(|g| g.as_array().unwrap().iter().any(|a| list.iter().any(|o| fits(&e.world, c, o, a)))).count();
+        let whole = hit == want.len() && p["unsupported"].as_array().is_some_and(Vec::is_empty) && v["points"].as_array().unwrap().len() == 1;
+        n[if whole { 0 } else if hit > 0 { 1 } else { 2 }] += 1;
+        if show { println!("{} {}\n     {}\n     {} | {}", if whole { "ok " } else if hit > 0 { "CZE" } else { "NIE" }, x["text"], p["laws"], p["actions"], p["unsupported"]); }
+    }
+    n
+}
+
+#[test]
+fn party_programmes_are_understood() {
+    let (points, phrases) = (programs("points", std::env::var("PROGRAMS").is_ok()), programs("phrases", false));
+    println!("programy: w całości, częściowo, wcale {points:?}; parafrazy {phrases:?}");
+    assert!(points[0] >= 62 && points[2] == 0 && phrases[0] >= 36, "{points:?} {phrases:?}");
+}
+
+#[test]
+fn a_pasted_programme_becomes_laws_and_actions() {
+    let mut e = engine(5);
+    let c = play(&mut e, "POL");
+    e.step_month(&[]);
+    let text = "Mój plan na naprawę Polski:\n1. Wyjście z lewackiej ue\n2. Utworzenie międzymoża\n3. Zakaz islamu\n4. Żadnych uchodźców!\n5. Zerwanie stosunków dyplomatycznych z niemcami, rosją i szwecją\n5. Przywrócenie obowiązkowej służby wojskowej\n6. Zakaz noszenia rurek przez męszczyzn\n7. Zażądać od rosji tupolewa, w przypadku odmowy wypowiedzieć jej wojne\n8. Zwiększenie czterokrotnie godzin historii, polskiego i religi w szkołach\n9. Zakaz heteroseksualizmu";
+    let v = ask(&e, c, "plan", json!({"text": text}));
+    let p = v["points"].as_array().unwrap();
+    assert_eq!((v["title"].as_str(), p.len()), (Some("Mój plan na naprawę Polski"), 10), "{v}");
+    for x in p { assert!(x["unsupported"].as_array().unwrap().is_empty() && (!x["laws"].as_array().unwrap().is_empty() || !x["actions"].as_array().unwrap().is_empty()), "{x}"); }
+    assert_eq!(p[4]["actions"].as_array().unwrap().len(), 3);
+    let steps: Vec<_> = p[7]["actions"].as_array().unwrap().iter().map(|a| (a["action"].as_str().unwrap(), a["when"].as_str().unwrap())).collect();
+    assert_eq!(steps, [("nations.demand", "now"), ("nations.war", "refused")]);
+    assert_eq!(p[7]["condition"], "w razie odmowy");
+    assert_eq!(p[2]["constitutional"], true);
+    assert!(p[0]["actions"][0]["problem"].is_string(), "bez systemu państw akcja nie istnieje: {}", p[0]);
+    for t in ["", "   ", "1.", "\n\n- \n", "9999999999999999999. x", "Żąść ’ „ 🙂 … в случае"] { let _ = ask(&e, c, "plan", json!({"text": t})); }
+}
+
+#[test]
+fn slips_of_the_pen_do_not_matter() {
+    let mut e = engine(5);
+    let c = play(&mut e, "POL");
+    e.step_month(&[]);
+    for (good, bad) in [("Zakaz sprzedaży papierosów", "Zakaz spszedaży papierosuw"), ("Likwidacja abonamentu", "Likwidacja abonametu"), ("Sprywatyzować szpitale", "Sprywatyzowac szpitalle"), ("Zakaz hazardu", "Zakaz chazardu"), ("Podatek od psów", "Podatek od psow")] {
+        assert_eq!(draft(&e, c, good)["ops"], draft(&e, c, bad)["ops"], "{bad}");
+    }
+}
+
+#[test]
+fn bans_on_who_people_are_hit_everyone_they_cover() {
+    let mut e = engine(5);
+    let c = play(&mut e, "POL");
+    e.step_month(&[]);
+    let trust = |text: &str| {
+        let mut e = engine(5);
+        play(&mut e, "POL");
+        e.step_month(&[]);
+        let v = draft(&e, c, text);
+        assert_eq!(v["constitutional"], true, "{text}: {v}");
+        pass(&mut e, c, text);
+        (effect(&e, c, "trust"), effect(&e, c, "births"), e)
+    };
+    let (few, _, islam) = trust("Zakaz islamu");
+    let (many, _, _) = trust("Zakaz chrześcijaństwa");
+    let (all, births, _) = trust("Zakaz heteroseksualizmu");
+    assert!(few < 0.0 && many < few * 5.0 && all <= many * 0.9, "{few} {many} {all}");
+    assert!(births < 0.0 && births > -0.1, "zakaz prawie nie do wyegzekwowania: {births}");
+    let friend = id("TUR");
+    assert!(islam.world.diplomacy.score(c, friend) < e.world.diplomacy.score(c, friend) - 15.0);
+    let v = draft(&e, c, "Zakaz islamu");
+    let f = ask(&e, c, "forecast", json!({"ops": v["ops"]}));
+    assert!(f["forecast"]["chance"].as_f64().unwrap() < 0.9, "{f}");
 }
