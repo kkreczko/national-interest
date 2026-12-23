@@ -190,6 +190,7 @@
   "foreign_ownership": 0.2,
   "cb_independence": 0.15,
   "crypto_policy": 0.8,
-  "assembly_rights": 0.02
+  "assembly_rights": 0.02,
+  "election_threshold": 0.0
  }
 }

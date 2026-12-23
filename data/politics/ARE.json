@@ -142,6 +142,7 @@
   "foreign_ownership": 0.9,
   "working_week": 44.0,
   "executive_power": 0.95,
-  "surveillance": 0.8
+  "surveillance": 0.8,
+  "election_threshold": 0.0
  }
 }

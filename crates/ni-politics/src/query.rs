@@ -1,4 +1,4 @@
-use crate::{actions, agenda, government, laws, parliament::{self, Forecast, Sponsor}, power, support};
+use crate::{actions, agenda, appeal, government, laws, parliament::{self, Forecast, Sponsor}, parties, power, support};
 use ni_core::prelude::*;
 
 pub struct Q<'a> { pub w: &'a World, pub ctx: &'a Ctx<'a>, pub c: CountryId, pub sees: bool, pub lang: &'a str }
@@ -54,9 +54,29 @@ impl Q<'_> {
         }
         v
     }
-    fn parties(&self) -> Value {
+    fn pressure(&self) -> Value {
+        let (w, co, p) = (self.w, self.co(), self.pol());
+        let u = appeal::unmet(w, self.ctx, self.c);
+        let group = |k: u8| { let id = GroupKind::ALL[k as usize].id(); (id, self.t(&format!("group.{id}"))) };
+        let crowd: Vec<PersonId> = w.people.iter().filter(|x| x.country == self.c && x.active()).map(|x| x.id).collect();
+        let s = &co.services;
+        let known = |x: PersonId| 0.5 * s.counter + s.dossiers.get(&x).copied().unwrap_or(0.0) as f64 + 0.6 * w.person(x).influence;
+        let who: Vec<Value> = parties::founder(w, self.c, &crowd, &u).into_iter().take(6).filter(|x| x.0 > 0.3 && known(x.1) > 0.45).take(4).map(|(s, x)| json!({"person": self.person(Some(x), ""), "ready": s > parties::RESOLVE, "readiness": (s / parties::RESOLVE).min(1.5), "confidence": known(x).min(1.0)})).collect();
+        json!({
+            "value": p.unmet, "level": u.level, "barrier": u.barrier, "rising": u.level > u.barrier, "room": parties::room(p), "threshold": p.chamber.threshold,
+            "parts": u.parts.iter().map(|(k, v)| json!({"text": self.t(k), "value": v})).collect::<Vec<_>>(),
+            "groups": u.groups.iter().take(5).map(|(k, x, s)| { let g = group(*k); json!({"group": g.0, "name": g.1, "unmet": x, "share": s}) }).collect::<Vec<_>>(),
+            "region": u.region.filter(|x| x.1 > 1.1).map(|x| json!({"ref": EntityRef::Region(x.0), "name": self.name(EntityRef::Region(x.0)), "ratio": x.1})),
+            "issue": u.issue.as_ref().map(|x| json!({"id": x.0, "name": self.t(&x.0), "weight": x.1})),
+            "views": u.views, "founders": who,
+            "underground": p.parties.iter().enumerate().filter(|(_, q)| q.banned && q.dissolved.is_none()).map(|(i, q)| { let mut v = self.party(i as u8); v["strength"] = json!(q.cells); v["leader"] = self.person(q.leader, &q.leader_name); v }).collect::<Vec<_>>(),
+            "waiting": p.parties.iter().enumerate().filter(|(_, q)| q.pending.is_some() && q.dissolved.is_none()).map(|(i, q)| { let mut v = self.party(i as u8); v["date"] = json!(q.pending); v }).collect::<Vec<_>>(),
+        })
+    }
+    fn parties(&self, all: bool) -> Value {
         let (co, p) = (self.co(), self.pol());
-        json!(p.parties.iter().enumerate().map(|(i, q)| {
+        let me = if self.sees { Some(self.c) } else { None };
+        json!(p.parties.iter().enumerate().filter(|x| all || x.1.dissolved.is_none()).map(|(i, q)| {
             let e = support::electorate(co, i);
             let mut voters: Vec<(usize, f64)> = e.iter().copied().enumerate().collect();
             voters.sort_by(|a, b| b.1.total_cmp(&a.1));
@@ -68,6 +88,23 @@ impl Q<'_> {
                 "strongholds": q.strongholds.iter().filter(|s| s.1 > 0.0).map(|s| self.name(EntityRef::Region(s.0))).collect::<Vec<_>>(),
             });
             if let (Some(a), Some(b)) = (v.as_object_mut(), more.as_object()) { a.extend(b.clone()); }
+            let mut owns: Vec<(&String, f64)> = q.issues.iter().map(|(k, x)| (k, *x)).filter(|x| x.1 > 0.4).collect();
+            owns.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(b.0)));
+            let mut why: Vec<(&String, f64)> = q.drivers.iter().map(|(k, x)| (k, *x)).filter(|x| x.1.abs() > 0.02).collect();
+            why.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()).then(a.0.cmp(b.0)));
+            let mut backers: Vec<Value> = self.w.ties.of(EntityRef::Party(self.c, i as u8)).filter(|t| t.kind == TieKind::Funds && (!t.hidden || me.is_some_and(|c| t.known_to.contains(&c)))).map(|t| json!({"ref": t.to, "name": self.name(t.to), "strength": t.strength, "hidden": t.hidden})).collect();
+            backers.truncate(6);
+            let h = &q.history;
+            let o = &q.origin;
+            let secret = o.front.filter(|_| self.sees);
+            let more = json!({
+                "live": q.live(), "founded": q.founded, "dissolved": q.dissolved, "pending": q.pending, "heir": q.heir.map(|h| self.party(h)), "list": q.list.map(|h| self.party(h)),
+                "origin": {"kind": o.kind, "name": self.t(&format!("party.kind.{}", o.kind)), "founder": (o.founder.is_some() || !o.founder_name.is_empty()).then(|| self.person(o.founder, &o.founder_name)), "from": o.from.iter().map(|x| self.party(*x)).collect::<Vec<_>>(), "issue": o.issue.as_ref().map(|k| self.t(k)), "region": o.region.map(|r| self.name(EntityRef::Region(r))), "cause": o.cause, "op": secret},
+                "former": q.former.iter().map(|f| json!({"until": f.0, "name": if self.lang == "pl" { &f.1 } else { &f.2 }})).collect::<Vec<_>>(),
+                "trend": h[h.len().saturating_sub(12)..].to_vec(), "owns": owns.iter().take(3).map(|(k, x)| json!({"issue": k, "name": self.t(&format!("issue.{k}")), "value": x})).collect::<Vec<_>>(),
+                "drivers": why.iter().map(|(k, x)| json!({"text": self.t(k), "value": x})).collect::<Vec<_>>(), "backers": backers, "underground": if q.banned { q.cells } else { 0.0 }, "scandal": q.taint, "split_risk": if self.sees { Some(q.rift.min(1.0)) } else { None },
+            });
+            if let (Some(a), Some(b)) = (v.as_object_mut(), more.as_object()) { a.extend(b.clone()); }
             if self.sees && p.regime.needs_majority() && !p.governing(i as u8) { v["join_will"] = json!(agenda::join_will(p, i as u8)); }
             v
         }).collect::<Vec<_>>())
@@ -75,7 +112,7 @@ impl Q<'_> {
     fn parliament(&self) -> Value {
         let p = self.pol();
         json!({"name": if self.lang == "pl" { &p.chamber.name_pl } else { &p.chamber.name_en }, "seats_total": p.seats_total, "majority": government::majority(p), "constitutional": (p.seats_total as f64 * p.chamber.constitutional.max(0.5)).ceil(),
-            "voting": p.chamber.voting, "threshold": p.chamber.threshold, "coalition_seats": p.coalition_seats(), "next_election": p.next_election, "parties": self.parties(),
+            "voting": p.chamber.voting, "threshold": p.chamber.threshold, "coalition_seats": p.coalition_seats(), "next_election": p.next_election, "parties": self.parties(false),
             "bills": p.bills.iter().filter(|b| b.stage == BillStage::Debate).map(|b| self.bill(b, false)).collect::<Vec<_>>()})
     }
     pub fn forecast(&self, f: &Forecast) -> Value {
@@ -107,7 +144,7 @@ impl Q<'_> {
     }
     fn elections(&self) -> Value {
         let p = self.pol();
-        json!({"next": p.next_election, "president_next": p.presidency.as_ref().map(|x| x.next), "polls": p.parties.iter().enumerate().map(|(i, q)| json!({"party": self.party(i as u8), "polls": q.polls, "vote": q.vote})).collect::<Vec<_>>(),
+        json!({"next": p.next_election, "president_next": p.presidency.as_ref().map(|x| x.next), "polls": p.parties.iter().enumerate().filter(|x| x.1.live()).map(|(i, q)| json!({"party": self.party(i as u8), "polls": q.polls, "vote": q.vote})).collect::<Vec<_>>(),
             "past": p.elections.iter().rev().map(|e| { let mut v = json!({"date": e.date, "kind": e.kind, "kind_name": self.t(match e.kind { ElectionKind::Parliament => "election.parliament", ElectionKind::President => "election.president", ElectionKind::Congress => "election.congress" }), "turnout": e.turnout, "winner": e.winner.map(|i| self.party(i)), "votes": e.votes, "seats": e.seats}); if self.sees { v["fraud"] = json!(e.fraud); } v }).collect::<Vec<_>>()})
     }
     fn pillars(&self) -> Value {
@@ -153,7 +190,7 @@ fn band(x: f64) -> usize { match x { x if x < 30.0 => 0, x if x < 44.0 => 1, x i
 pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
     let country = params["country"].as_str().and_then(|k| ctx.data.find_country(k).or(match k.parse() { Ok(EntityRef::Country(c)) => Some(c), _ => None })).or(params["country"].as_u64().map(|i| CountryId(i as u16))).or(viewer.country);
     let lang = params["lang"].as_str().unwrap_or(&w.settings.lang);
-    const METHODS: [&str; 15] = ["government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
+    const METHODS: [&str; 16] = ["pressure", "government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
     if !METHODS.contains(&method) { return None; }
     let Some(c) = country.filter(|c| c.i() < w.countries.len()) else { return Some(Err("podaj państwo".into())) };
     let q = Q { w, ctx, c, sees: viewer.sees(c), lang };
@@ -165,7 +202,8 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value)
         Ok(match method {
             "government" => q.government(),
             "parliament" => q.parliament(),
-            "parties" => q.parties(),
+            "parties" => q.parties(params["all"].as_bool().unwrap_or(false)),
+            "pressure" => { private()?; q.pressure() }
             "bills" => json!(p.bills.iter().rev().map(|b| q.bill(b, false)).collect::<Vec<_>>()),
             "bill" => q.bill(bill()?, true),
             "forecast" => {

@@ -115,17 +115,18 @@ pub fn share_portfolio(p: &mut Politics) {
     }
 }
 
+pub fn signature(set: impl Iterator<Item = u8>) -> f64 { (set.map(|i| ni_core::rng::mix(i as u64 + 1)).fold(0u64, u64::wrapping_add) >> 12) as f64 }
 pub fn best_coalition(p: &Politics, patience: f64) -> Option<Vec<u8>> {
     let mut ids: Vec<usize> = (0..p.parties.len()).filter(|i| p.parties[*i].seats > 0 && !p.parties[*i].banned).collect();
     ids.sort_by_key(|i| (std::cmp::Reverse(p.parties[*i].seats), *i));
     ids.truncate(12);
     let largest = *ids.iter().max_by_key(|i| (p.parties[**i].seats, usize::MAX - **i))?;
     let need = majority(p);
-    let fallen = p.anchors.get("fallen").map(|x| *x as u32);
+    let fallen = p.anchors.get("fallen").copied();
     let mut best: Option<(f64, Vec<u8>)> = None;
     for mask in 1u32..(1 << ids.len()) {
         let set: Vec<usize> = ids.iter().enumerate().filter(|(k, _)| mask >> k & 1 == 1).map(|x| *x.1).collect();
-        if fallen == Some(set.iter().map(|i| 1u32 << i).sum()) { continue; }
+        if fallen.is_some() && fallen == Some(signature(set.iter().map(|i| *i as u8))) { continue; }
         let seats: u32 = set.iter().map(|i| p.parties[*i].seats).sum();
         let head = *set.iter().max_by_key(|i| (p.parties[**i].seats, usize::MAX - **i)).unwrap();
         let n = set.len() as f64;
@@ -181,7 +182,7 @@ fn fill(w: &mut World, c: CountryId, not: Option<PersonId>) {
         let party = pol.portfolio.iter().find(|x| x.0 == o).map(|x| x.1);
         let keep = valid(w, c, pol.holder(o)).filter(|x| party.is_none() || w.person(*x).party == party || w.person(*x).party.is_none());
         let who = match o {
-            Office::OppositionLeader => pol.parties.iter().enumerate().filter(|(i, q)| !pol.governing(*i as u8) && !q.banned).max_by(|a, b| (a.1.seats, a.1.polls).partial_cmp(&(b.1.seats, b.1.polls)).unwrap()).and_then(|(i, _)| leaders[i]),
+            Office::OppositionLeader => pol.parties.iter().enumerate().filter(|(i, q)| !pol.governing(*i as u8) && q.live()).max_by(|a, b| (a.1.seats, a.1.polls).partial_cmp(&(b.1.seats, b.1.polls)).unwrap()).and_then(|(i, _)| leaders[i]),
             Office::ArmyChief => keep.or_else(|| best(&|x| x.roles.contains(&Role::Officer), &in_office)),
             Office::IntelligenceChief => keep.or_else(|| best(&|x| x.roles.contains(&Role::Spy), &in_office)),
             Office::CentralBankGovernor => keep.or_else(|| best(&|x| x.roles.contains(&Role::Banker), &in_office)),
@@ -274,7 +275,7 @@ pub fn fall(w: &mut World, c: CountryId, reason: &str, cause: Option<CauseId>) {
     let p = &mut w.country_mut(c).politics;
     if p.forming.is_some() { return; }
     p.forming = Some(date);
-    if reason != "protests" { let mask: u32 = p.government.coalition.iter().map(|i| 1u32 << i).sum(); p.anchors.insert("fallen".into(), mask as f64); }
+    if reason != "protests" { let mark = signature(p.government.coalition.iter().copied()); p.anchors.insert("fallen".into(), mark); }
     p.anchors.insert("fall".into(), FALLS.iter().position(|x| *x == reason).unwrap_or(1) as f64);
     for b in p.bills.iter_mut().filter(|b| b.stage == BillStage::Debate && b.government >= 1.0) { b.stage = BillStage::Withdrawn; }
     let mut e = Event::new("politics.government_fall", 80.0 * k).country(c).args(args! {"country" => EntityRef::Country(c), "leader" => old, "reason" => format!("#why.fall.{reason}")});

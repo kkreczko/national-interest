@@ -1,9 +1,13 @@
 mod actions;
 mod agenda;
+mod appeal;
+mod brand;
 mod elections;
 mod government;
 pub mod laws;
+mod moves;
 mod parliament;
+mod parties;
 mod power;
 mod query;
 mod setup;
@@ -25,12 +29,15 @@ impl System for PoliticsSystem {
         }
     }
     fn month(&self, w: &mut World, ctx: &Ctx) {
+        w.countries.par_iter_mut().for_each(support::update_approval);
+        parties::start(w, ctx);
         w.countries.par_iter_mut().for_each(|c| {
-            support::update_approval(c);
             support::update(c);
             power::norms(c);
         });
+        let crowds = parties::members(w);
         for c in w.country_ids() {
+            parties::month(w, ctx, c, &crowds[c.i()]);
             if government::needs_staff(w, c) { government::staff(w, c); }
             power::emergency(w, c);
             power::legitimacy(w, ctx, c);
@@ -47,16 +54,16 @@ impl System for PoliticsSystem {
             power::capital(w, ctx, c);
         }
     }
-    fn actions(&self) -> Vec<ActionDef> { actions::defs() }
-    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { actions::preview(w, ctx, cmd) }
-    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { actions::apply(w, ctx, cmd) }
+    fn actions(&self) -> Vec<ActionDef> { let mut v = actions::defs(); v.extend(moves::defs()); v }
+    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::preview(w, ctx, cmd) } else { actions::preview(w, ctx, cmd) } }
+    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::apply(w, ctx, cmd) } else { actions::apply(w, ctx, cmd) } }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> {
         let c = w.country(actor);
         let changes = laws::changes(c, ctx.data, ops);
         let by = |k: &str| changes.iter().find(|x| ctx.data.policies[x.0.i()].id == k).map_or(0.0, |x| x.3);
         let (fair, closed, funds) = (by("election_fairness"), by("party_restrictions"), by("party_funding_limits"));
         let mut out = vec![];
-        for (i, p) in c.politics.parties.iter().enumerate() {
+        for (i, p) in c.politics.parties.iter().enumerate().filter(|x| x.1.dissolved.is_none()) {
             let target = EntityRef::Party(actor, i as u8);
             let belief = parliament::ideology(w, ctx.data, actor, ops, &p.views, Some(i as u8)) * 0.5;
             if belief.abs() > 0.01 { out.push(Exposure { target, magnitude: belief.clamp(-1.0, 1.0), money: 0.0, key: "why.vote.ideology".into() }); }
@@ -66,6 +73,6 @@ impl System for PoliticsSystem {
         }
         out
     }
-    fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { agenda::candidates(w, ctx, actor) }
+    fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { let mut v = agenda::candidates(w, ctx, actor); v.extend(moves::candidates(w, ctx, actor)); v }
     fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { query::query(w, ctx, viewer, method, params) }
 }

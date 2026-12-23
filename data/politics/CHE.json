@@ -215,6 +215,7 @@
   "tariff_general": 0.02,
   "surveillance": 0.2,
   "assembly_rights": 0.95,
-  "private_healthcare": 0.6
+  "private_healthcare": 0.6,
+  "election_threshold": 0.01
  }
 }

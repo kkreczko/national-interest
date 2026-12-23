@@ -1,4 +1,4 @@
-use crate::{government, parliament};
+use crate::{government, parliament, support};
 use ni_core::prelude::*;
 
 pub const PILLARS: [&str; 4] = ["army", "services", "elites", "fourth"];
@@ -261,7 +261,7 @@ fn seize(w: &mut World, ctx: &Ctx, c: CountryId, boss: Option<PersonId>, reason:
     p.presidency = None;
     let (name, female, born) = who.clone().map_or((String::new(), false, date.year() - 55), |x| (x.0, x.1, x.2));
     if let Some(r) = &mut p.ruler { r.person = boss; r.name = name.clone(); r.female = female; r.born = born; if p.regime != Regime::AbsoluteMonarchy { r.heir = None; } r.clarity = r.clarity.min(0.3); }
-    let party = who.and_then(|x| x.3).or_else(|| if p.regime == Regime::OneParty { government::lead(p) } else { (0..p.parties.len()).filter(|i| !p.parties[*i].banned).max_by(|a, b| p.parties[*a].views[2].total_cmp(&p.parties[*b].views[2]).then(b.cmp(a))).map(|i| i as u8) });
+    let party = who.and_then(|x| x.3).or_else(|| if p.regime == Regime::OneParty { government::lead(p) } else { (0..p.parties.len()).filter(|i| p.parties[*i].live()).max_by(|a, b| p.parties[*a].views[2].total_cmp(&p.parties[*b].views[2]).then(b.cmp(a))).map(|i| i as u8) });
     p.next_election = Some(date.plus(if p.regime == Regime::Junta { 24 } else { p.term_months.max(48) }));
     rebase(p, "pillar.");
     rebase(p, "legitimacy/");
@@ -281,7 +281,7 @@ pub fn revolt(w: &mut World, ctx: &Ctx, c: CountryId) {
     let co = w.country(c);
     let p = &co.politics;
     let blame = if p.past.is_empty() { 1.0 } else { (0.25 + 0.75 * date.months_since(p.government.since) as f64 / 30.0).clamp(0.25, 1.0) };
-    let anger = blame * (2.2 * average(co, |_, g| (0.36 - g.approval).max(0.0)) + 0.35 * average(co, |_, g| g.radicalism) + 0.35 * average(co, |r, _| r.unrest) + 0.25 * p.grievances.iter().sum::<f64>() / 10.0 + 0.08 * co.services.pressure.protest);
+    let anger = blame * (2.2 * average(co, |_, g| (0.36 - g.approval).max(0.0)) + 0.35 * average(co, |_, g| g.radicalism) + 0.35 * average(co, |r, _| r.unrest) + 0.25 * p.grievances.iter().sum::<f64>() / 10.0 + 0.08 * co.services.pressure.protest + 0.35 * p.parties.iter().map(|q| q.cells).sum::<f64>());
     let outlet = if p.regime.democratic() && p.next_election.is_some_and(|n| n.months_since(date) < 24) { 0.14 } else { 0.04 };
     let brake = 0.45 * average(co, |_, g| g.fear) + 0.2 * p.legitimacy + outlet;
     let step = ((anger - brake) * 0.35).clamp(-0.05, 0.14);
@@ -318,13 +318,17 @@ pub fn revolt(w: &mut World, ctx: &Ctx, c: CountryId) {
         return;
     }
     let p = &w.country(c).politics;
-    let next = (0..p.parties.len()).filter(|i| !p.governing(*i as u8)).max_by(|a, b| p.parties[*a].polls.total_cmp(&p.parties[*b].polls).then(b.cmp(a))).or(if p.parties.is_empty() { None } else { Some(0) });
+    let mass = |i: usize| p.parties[i].polls.max(1.5 * p.parties[i].cells);
+    let next = (0..p.parties.len()).filter(|i| !p.governing(*i as u8) && p.parties[*i].dissolved.is_none()).max_by(|a, b| mass(*a).total_cmp(&mass(*b)).then(b.cmp(a))).or(if p.parties.is_empty() { None } else { Some(0) });
     let v = next.map_or([0.0; 4], |i| p.parties[i].views);
     let now = if v[2] > 0.55 && v[1] > 0.6 { Regime::Theocracy } else if v[2] > 0.6 { Regime::OneParty } else if p.regime == Regime::AbsoluteMonarchy { Regime::Parliamentary } else { Regime::Presidential };
     let old = government::leader_name(w, c);
     w.emit(Event::new("politics.revolution", 90.0 * k).country(c).cause(cause).args(args! {"country" => EntityRef::Country(c), "leader" => old}));
     w.country_mut(c).politics.government.coalition = next.iter().map(|i| *i as u8).collect();
     regime(w, ctx, c, now, "law.title.revolution");
+    if let Some(i) = next.filter(|i| !w.country(c).politics.parties[*i].live()) { let share = w.country(c).politics.parties[i].cells.max(0.15); crate::parties::enter(w, ctx, c, i, share); }
+    support::settle(w.country_mut(c));
+    support::polls(w.country_mut(c));
     let p = &mut w.country_mut(c).politics;
     let total = p.seats_total;
     let polls: Vec<f64> = p.parties.iter().map(|q| q.polls).collect();

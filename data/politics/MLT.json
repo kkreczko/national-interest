@@ -103,6 +103,7 @@
   "decentralization": 0.15,
   "immigration": 0.5,
   "drug_policy": 0.45,
-  "foreign_ownership": 0.9
+  "foreign_ownership": 0.9,
+  "election_threshold": 0.16
  }
 }

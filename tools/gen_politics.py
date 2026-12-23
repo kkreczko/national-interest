@@ -637,7 +637,7 @@ def main():
         for k, v in policies[iso].items(): assert known[k]["min"] <= v <= known[k]["max"], (iso, k, v)
         o["fourth"] = "clergy" if iso in FOURTH_CLERGY else "apparatus"
         if iso in pil: o["pillars"], o["pillar_power"] = pil[iso]
-        o["policies"] = policies[iso]
+        o["policies"] = {**policies[iso], "election_threshold": float(h[4])}
         json.dump(o, open(f"{root}/politics/{iso}.json", "w"), ensure_ascii=False, indent=1)
     miss = set(policies) ^ set(D); print(len(D), "państw", "brak:", miss, "partii:", sum(len(json.load(open(f"{root}/politics/{k}.json"))["parties"]) for k in D))
 

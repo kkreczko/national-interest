@@ -42,6 +42,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "game.status" => s.with(|g| Ok(s.status(g))),
         "game.end_turn" => s.end_turn(player),
         "game.settings" => s.with_idle(|g| {
+            if let Some(l) = p["lang"].as_str().filter(|l| ["pl", "en"].contains(l)) { g.meta.lang = l.into(); g.engine.world.settings.lang = l.into(); }
             let q = g.meta.players.iter_mut().find(|q| q.id == player).ok_or("nieznany gracz")?;
             if let Some(m) = p["turn_months"].as_u64() { if ![1, 3, 6, 12].contains(&m) { return Err("tura trwa 1, 3, 6 lub 12 miesięcy".into()); } q.turn_months = m as u32; }
             if let Some(x) = p["interrupt"].as_f64() { q.interrupt = x.clamp(0.0, 101.0); }
@@ -121,7 +122,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
             for c in w.countries.iter().filter(|c| only.is_none_or(|o| o == c.id)) {
                 if kinds.contains(&"country") { all.push((EntityRef::Country(c.id), 1e6)); }
                 if kinds.contains(&"firm") { all.extend(c.firms.iter().filter(|f| !f.bankrupt).map(|f| (EntityRef::Firm(f.id), f.revenue_y / c.econ.m.fx.max(1e-9)))); }
-                if kinds.contains(&"party") { all.extend((0..c.politics.parties.len()).map(|i| (EntityRef::Party(c.id, i as u8), c.politics.parties[i].polls))); }
+                if kinds.contains(&"party") { all.extend((0..c.politics.parties.len()).filter(|i| c.politics.parties[*i].dissolved.is_none()).map(|i| (EntityRef::Party(c.id, i as u8), c.politics.parties[i].polls))); }
                 if kinds.contains(&"media") { all.extend((0..c.media.len()).map(|i| (EntityRef::Media(c.id, i as u8), c.media[i].reach))); }
             }
             if kinds.contains(&"person") { all.extend(w.people.iter().filter(|x| x.status != LifeStatus::Dead && only.is_none_or(|o| o == x.country)).map(|x| (EntityRef::Person(x.id), x.influence))); }

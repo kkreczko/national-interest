@@ -199,6 +199,7 @@
   "tariff_general": 0.16,
   "crypto_policy": 0.85,
   "surveillance": 0.4,
-  "executive_power": 0.65
+  "executive_power": 0.65,
+  "election_threshold": 0.0
  }
 }

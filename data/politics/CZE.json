@@ -223,6 +223,7 @@
   "decentralization": 0.5,
   "immigration": 0.35,
   "alcohol_control": 0.15,
-  "drug_policy": 0.4
+  "drug_policy": 0.4,
+  "election_threshold": 0.05
  }
 }

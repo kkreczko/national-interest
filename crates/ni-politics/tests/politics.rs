@@ -349,9 +349,9 @@ fn every_text_exists_and_runs_repeat() {
     for o in Office::ALL { need(&format!("office.{}", o.id())); }
     for r in ni_politics::laws::REGIMES { need(&format!("regime.{}", ni_politics::laws::regime_id(r))); }
     for p in &d.policies { need(&format!("domain.{}", p.domain)); }
-    for src in [include_str!("../src/actions.rs"), include_str!("../src/agenda.rs"), include_str!("../src/elections.rs"), include_str!("../src/government.rs"), include_str!("../src/laws.rs"), include_str!("../src/lib.rs"), include_str!("../src/parliament.rs"), include_str!("../src/power.rs"), include_str!("../src/query.rs")] {
+    for src in [include_str!("../src/actions.rs"), include_str!("../src/moves.rs"), include_str!("../src/parties.rs"), include_str!("../src/appeal.rs"), include_str!("../src/agenda.rs"), include_str!("../src/elections.rs"), include_str!("../src/government.rs"), include_str!("../src/laws.rs"), include_str!("../src/lib.rs"), include_str!("../src/parliament.rs"), include_str!("../src/power.rs"), include_str!("../src/query.rs")] {
         for s in src.split('"').skip(1).step_by(2) {
-            let known = ["why.", "cause.", "law.", "result.", "pledge.", "election.", "assessment."].iter().any(|p| s.starts_with(p));
+            let known = ["why.", "cause.", "law.", "result.", "pledge.", "election.", "assessment.", "memory.", "party.kind."].iter().any(|p| s.starts_with(p));
             if known && !s.contains(['{', ' ']) && !s.ends_with('.') { need(s); }
             if let Some(k) = s.strip_prefix("politics.").filter(|k| src.contains(&format!("Event::new(\"politics.{k}\""))) { need(&format!("event.politics.{k}.title")); need(&format!("event.politics.{k}.body")); }
         }

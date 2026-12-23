@@ -131,6 +131,7 @@
   "resource_royalty": 0.8,
   "union_rights": 0.05,
   "executive_power": 0.95,
-  "foreign_ownership": 0.7
+  "foreign_ownership": 0.7,
+  "election_threshold": 0.0
  }
 }

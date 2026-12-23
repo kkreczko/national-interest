@@ -181,6 +181,7 @@
   "immigration": 0.45,
   "gender_equality": 0.9,
   "alcohol_control": 0.6,
-  "union_rights": 0.85
+  "union_rights": 0.85,
+  "election_threshold": 0.05
  }
 }

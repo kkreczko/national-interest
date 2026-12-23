@@ -91,7 +91,7 @@ fn full(c: &mut Country, data: &GameData, r: Raw, start: Date) {
         let mut st: Vec<(RegionId, f64)> = q.strongholds.iter().filter_map(|(k, v)| Some((data.find_region(k)?, *v))).collect();
         if q.regional { for x in &all_regions { if !st.iter().any(|s| s.0 == *x) { st.push((*x, -5.0)); } } }
         Party { name_pl: q.name_pl, name_en: q.name_en, short: q.short, color: q.color, views: q.views, leader: None, leader_name: q.leader, leader_female: q.female, vote: q.vote, seats: q.seats, polls: q.polls, funds: q.polls, cohesion: if q.outcast { 0.93 } else { 0.87 }, banned: false,
-            relation: if q.support { 0.2 } else { 0.0 }, appeal: 0.0, strongholds: st, outcast: q.outcast, initiative: 0.0 }
+            relation: if q.support { 0.2 } else { 0.0 }, appeal: 0.0, strongholds: st, outcast: q.outcast, core: q.views, organisation: 1.0, origin: Origin { kind: "old".into(), ..Default::default() }, ..Default::default() }
     }).collect();
 }
 
@@ -129,7 +129,7 @@ fn basic(c: &mut Country, ctx: &Ctx, raw: Option<&RawSimple>, start: Date) {
         let mut k = rng.below(4);
         while used.contains(&pool[k].0) { k = (k + 1) % 4; }
         used.push(pool[k].0);
-        Party { name_pl: pool[k].1.into(), name_en: pool[k].2.into(), short: pool[k].0.into(), color: pool[k].3.into(), views: *views, vote: sizes[i], polls: sizes[i], funds: sizes[i], seats: seats[i], cohesion: 0.85, ..Default::default() }
+        Party { name_pl: pool[k].1.into(), name_en: pool[k].2.into(), short: pool[k].0.into(), color: pool[k].3.into(), views: *views, vote: sizes[i], polls: sizes[i], funds: sizes[i], seats: seats[i], cohesion: 0.85, core: *views, organisation: 1.0, origin: Origin { kind: "old".into(), ..Default::default() }, ..Default::default() }
     }).collect();
     p.government.coalition = if own <= 50 && regime.needs_majority() { vec![0, 2] } else { vec![0] };
     if regime == Regime::Presidential || regime == Regime::SemiPresidential {

@@ -242,6 +242,7 @@
   "decentralization": 0.25,
   "immigration": 0.3,
   "private_healthcare": 0.4,
-  "working_week": 41.0
+  "working_week": 41.0,
+  "election_threshold": 0.03
  }
 }

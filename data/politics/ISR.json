@@ -279,6 +279,7 @@
   "surveillance": 0.5,
   "police_powers": 0.5,
   "private_healthcare": 0.35,
-  "minority_rights": 0.4
+  "minority_rights": 0.4,
+  "election_threshold": 0.0325
  }
 }

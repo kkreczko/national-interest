@@ -1,4 +1,4 @@
-use crate::{government, laws, support};
+use crate::{government, laws, parties, support};
 use ni_core::prelude::*;
 
 #[derive(Clone, Debug)]
@@ -280,11 +280,16 @@ fn aftermath(w: &mut World, ctx: &Ctx, c: CountryId, was: Regime, ops: &[LawOp],
                 p.parties[*party as usize].seats = 0;
                 p.government.coalition.retain(|x| x != party);
                 p.portfolio.retain(|x| x.1 != *party);
-                let hit = if p.regime.democratic() { 0.03 + voters * 0.4 } else { voters * 0.15 };
-                p.legitimacy = (p.legitimacy - hit).max(0.0);
-                p.revolt = (p.revolt + voters * 0.4).min(1.0);
-                co.explain.add("legitimacy", "why.legitimacy.ban", -hit, Some(cause));
+                let q = &mut p.parties[*party as usize];
+                q.cells = (voters * 0.6).max(0.005);
+                q.pending = None;
+                q.list = None;
+                q.drivers.clear();
+                parties::outcry(w, ctx, c, *party, voters, cause);
+                let k = government::weight(w.country(c));
+                w.emit(Event::new("politics.party_banned", (45.0 + 80.0 * voters).min(75.0) * k).country(c).entity(EntityRef::Party(c, *party)).cause(cause).args(args! {"country" => EntityRef::Country(c), "party" => EntityRef::Party(c, *party)}));
             }
+            LawOp::BanParty { party, on: false } => { let share = w.country(c).politics.parties[*party as usize].cells.max(0.01); parties::enter(w, ctx, c, *party as usize, share); }
             LawOp::ChangeRegime { regime } if *regime != was => {
                 transition(w, ctx, c, was, *regime);
                 let k = government::weight(w.country(c));
@@ -295,7 +300,7 @@ fn aftermath(w: &mut World, ctx: &Ctx, c: CountryId, was: Regime, ops: &[LawOp],
         }
     }
 }
-pub fn transition(w: &mut World, _ctx: &Ctx, c: CountryId, was: Regime, now: Regime) {
+pub fn transition(w: &mut World, ctx: &Ctx, c: CountryId, was: Regime, now: Regime) {
     let date = w.date;
     let name = government::leader_name(w, c);
     let p = &mut w.country_mut(c).politics;
@@ -309,9 +314,9 @@ pub fn transition(w: &mut World, _ctx: &Ctx, c: CountryId, was: Regime, now: Reg
     } else if now != Regime::Autocracy && !(now == Regime::Parliamentary && was == Regime::SemiPresidential) { p.presidency = None; }
     if now.democratic() {
         p.ruler = None;
-        for q in &mut p.parties { q.banned = false; }
         if !was.democratic() { p.next_election = Some(date.plus(6)); p.legitimacy = (p.legitimacy + 0.15).min(1.0); p.revolt = 0.0; }
         else if p.next_election.is_none() { p.next_election = Some(date.plus(12)); }
+        parties::revive(w, ctx, c);
     } else {
         if p.ruler.is_none() { p.ruler = Some(Ruler { person, name, female: false, born, heir: None, clarity: match now { Regime::AbsoluteMonarchy => 0.5, Regime::OneParty | Regime::Theocracy => 0.45, _ => 0.15 } }); }
         if was.democratic() { p.legitimacy = (p.legitimacy - 0.25).max(0.0); p.revolt = (p.revolt + 0.25).min(0.95); }

@@ -129,6 +129,7 @@
   "subsidy_energy": 0.04,
   "resource_royalty": 0.7,
   "executive_power": 0.9,
-  "crypto_policy": 0.8
+  "crypto_policy": 0.8,
+  "election_threshold": 0.0
  }
 }

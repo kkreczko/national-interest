@@ -209,6 +209,7 @@
   "working_week": 40.0,
   "inflation_target": 0.02,
   "private_healthcare": 0.15,
-  "drug_policy": 0.85
+  "drug_policy": 0.85,
+  "election_threshold": 0.03
  }
 }

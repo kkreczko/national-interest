@@ -265,6 +265,7 @@
   "carbon_tax": 0.9,
   "union_rights": 0.8,
   "alcohol_control": 0.7,
-  "tuition_fees": 0.05
+  "tuition_fees": 0.05,
+  "election_threshold": 0.04
  }
 }

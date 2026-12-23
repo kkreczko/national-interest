@@ -1,25 +1,26 @@
 use ni_core::prelude::*;
 
-const UNDECIDED: f64 = 0.15;
+pub const UNDECIDED: f64 = 0.15;
 const DRIFT: f64 = 0.18;
 
 fn blame(p: &Politics, i: usize) -> f64 {
     let co = &p.government.coalition;
     match co.iter().position(|x| *x as usize == i) { Some(0) => 1.0, Some(_) => 0.55, None => if p.parties[i].relation > 0.0 { -0.15 } else { -0.35 } }
 }
-pub fn target(p: &Politics, g: &Group, region: RegionId, out: &mut Vec<f64>) {
+pub fn pulls(p: &Politics) -> Vec<f64> { p.parties.iter().map(|q| q.appeal + q.drivers.values().sum::<f64>()).collect() }
+pub fn target(p: &Politics, pulls: &[f64], g: &Group, kind: usize, region: RegionId, out: &mut Vec<f64>) {
     out.clear();
     let mood = g.approval - 0.5;
     let mut sum = (-(1.2 * mood)).exp();
     for (i, q) in p.parties.iter().enumerate() {
-        if q.banned { out.push(0.0); continue; }
+        if !q.live() { out.push(0.0); continue; }
         let d2: f64 = q.views.iter().zip(g.views).map(|(a, b)| (a - b).powi(2)).sum();
         let extreme = (q.views.iter().map(|x| x * x).sum::<f64>().sqrt() - 0.8).max(0.0);
         let b = blame(p, i);
         let anger = if b < 0.0 { g.radicalism * extreme * 2.0 } else { -g.radicalism * 0.6 };
-        let local = q.strongholds.iter().find(|s| s.0 == region).map_or(0.0, |s| s.1);
+        let local = q.strongholds.iter().find(|s| s.0 == region).map_or(0.0, |s| s.1) + q.local.iter().find(|s| s.0 == region).map_or(0.0, |s| s.1) + q.courted.get(kind).copied().unwrap_or(0.0);
         let fear = if b > 0.0 { g.fear * 0.6 } else { 0.0 };
-        let u = q.appeal - 1.5 * d2 + 2.4 * b * mood + anger + local + fear + 0.5 * (q.funds - q.polls).clamp(-0.3, 0.3);
+        let u = pulls[i] - 1.5 * d2 + 2.4 * b * mood + anger + local + fear;
         let e = u.clamp(-30.0, 30.0).exp();
         sum += e;
         out.push(e);
@@ -28,31 +29,39 @@ pub fn target(p: &Politics, g: &Group, region: RegionId, out: &mut Vec<f64>) {
 }
 
 pub fn calibrate(c: &mut Country) {
+    let want: Vec<(usize, f64)> = c.politics.parties.iter().enumerate().filter(|(_, p)| p.live()).map(|(i, p)| (i, p.polls.max(0.002) * (1.0 - UNDECIDED))).collect();
+    fit(c, &want);
+    settle(c);
+}
+pub fn fit(c: &mut Country, want: &[(usize, f64)]) {
     let n = c.politics.parties.len();
     let total: f64 = c.regions.iter().flat_map(|r| &r.groups).map(|g| g.size).sum();
-    if n == 0 || total <= 0.0 { return; }
-    let want: Vec<f64> = c.politics.parties.iter().map(|p| p.polls.max(0.002) * (1.0 - UNDECIDED)).collect();
+    if want.is_empty() || total <= 0.0 { return; }
     let mut buf = vec![];
     for _ in 0..60 {
+        let pull = pulls(&c.politics);
         let mut got = vec![0.0; n];
-        for r in &c.regions { for g in &r.groups { target(&c.politics, g, r.id, &mut buf); for i in 0..n { got[i] += buf[i] * g.size / total; } } }
+        for r in &c.regions { for (k, g) in r.groups.iter().enumerate() { target(&c.politics, &pull, g, k, r.id, &mut buf); for i in 0..n { got[i] += buf[i] * g.size / total; } } }
         let mut worst: f64 = 0.0;
-        for i in 0..n { let e = (want[i] / got[i].max(1e-9)).ln(); worst = worst.max(e.abs()); c.politics.parties[i].appeal += e * 0.9; }
+        for (i, x) in want { let e = (x.max(1e-5) / got[*i].max(1e-9)).ln().clamp(-6.0, 6.0); worst = worst.max(e.abs()); c.politics.parties[*i].appeal += e * 0.9; }
         if worst < 0.01 { break; }
     }
-    for ri in 0..c.regions.len() { for gi in 0..c.regions[ri].groups.len() {
-        target(&c.politics, &c.regions[ri].groups[gi], c.regions[ri].id, &mut buf);
-        c.regions[ri].groups[gi].party_support.clone_from(&buf);
-    } }
 }
+pub fn settle(c: &mut Country) {
+    let pull = pulls(&c.politics);
+    let Country { politics, regions, .. } = c;
+    for r in regions { for (k, g) in r.groups.iter_mut().enumerate() { let mut buf = std::mem::take(&mut g.party_support); target(politics, &pull, g, k, r.id, &mut buf); g.party_support = buf; } }
+}
+pub fn national(c: &Country, party: usize) -> f64 { let t = totals(c, |_, _| 1.0); let n: f64 = c.regions.iter().flat_map(|r| &r.groups).map(|g| g.size).sum(); t.get(party).copied().unwrap_or(0.0) / n.max(1e-9) }
 
 pub fn update(c: &mut Country) {
     let n = c.politics.parties.len();
+    let pull = pulls(&c.politics);
     let mut buf = vec![];
-    for r in &mut c.regions { for g in &mut r.groups {
-        target(&c.politics, g, r.id, &mut buf);
+    for r in &mut c.regions { for (k, g) in r.groups.iter_mut().enumerate() {
+        target(&c.politics, &pull, g, k, r.id, &mut buf);
         g.party_support.resize(n, 0.0);
-        for i in 0..n { g.party_support[i] += (buf[i] - g.party_support[i]) * DRIFT; }
+        for i in 0..n { if c.politics.parties[i].live() { g.party_support[i] += (buf[i] - g.party_support[i]) * DRIFT; } else { g.party_support[i] = 0.0; } }
     } }
     polls(c);
 }
@@ -77,6 +86,14 @@ pub fn regional_share(c: &Country, party: usize, region: RegionId) -> f64 {
     let per = |r: &Region| r.groups.iter().map(|g| g.size * g.party_support.get(party).copied().unwrap_or(0.0)).sum::<f64>();
     let all: f64 = c.regions.iter().map(per).sum();
     c.regions.iter().find(|r| r.id == region).map_or(0.0, |r| per(r) / all.max(1e-9))
+}
+
+pub fn spread(c: &Country) -> Vec<Vec<f64>> {
+    let n = c.politics.parties.len();
+    let mut out = vec![vec![0.0; c.regions.len()]; n];
+    for (k, r) in c.regions.iter().enumerate() { for g in &r.groups { for (i, x) in g.party_support.iter().enumerate().take(n) { out[i][k] += g.size * x; } } }
+    for v in &mut out { let s: f64 = v.iter().sum(); if s > 0.0 { v.iter_mut().for_each(|x| *x /= s); } }
+    out
 }
 
 pub fn approval(c: &Country) -> f64 {

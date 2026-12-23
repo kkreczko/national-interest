@@ -180,6 +180,7 @@
   "religion_state": 0.4,
   "decentralization": 0.25,
   "immigration": 0.4,
-  "foreign_ownership": 0.85
+  "foreign_ownership": 0.85,
+  "election_threshold": 0.036
  }
 }

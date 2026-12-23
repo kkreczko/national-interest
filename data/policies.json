@@ -1613,5 +1613,22 @@
 0.0
 ],
 "basis": "law"
+},
+{
+"id": "election_threshold",
+"name_pl": "próg wyborczy",
+"name_en": "election threshold",
+"domain": "system",
+"unit": "rate",
+"min": 0.0,
+"max": 0.2,
+"default": 0.04,
+"axes": [
+0.0,
+0.0,
+0.35,
+0.0
+],
+"basis": "law"
 }
 ]
