@@ -1,5 +1,3 @@
-"""Pobiera źródła uzupełniające: IMF DataMapper (prognozy 2026-27), Eurostat (regiony NUTS3), FAOSTAT (uprawy, drewno), EBC (kursy), Bank Światowy (ryby, PKB w walucie krajowej).
-Pliki trafiają do data/raw/{imf,eurostat,fao,ecb,wb}. Istniejące pliki są pomijane (usuń, żeby pobrać ponownie)."""
 import concurrent.futures as cf, json, pathlib, sys, urllib.request
 RAW = pathlib.Path(__file__).resolve().parent.parent / "data/raw"
 UA = {"User-Agent": "curl/8.0"}

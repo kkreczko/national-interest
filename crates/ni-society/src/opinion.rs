@@ -2,18 +2,14 @@ use crate::{P, stance};
 use ni_core::prelude::*;
 use std::collections::BTreeMap;
 
-/// Czym grupy różnią się od średniej krajowej na osiach econ, social, auth, foreign.
 const LEAN: [Views; 10] = [[-0.2, 0.1, 0.05, 0.15], [-0.05, 0.35, 0.1, 0.2], [-0.15, -0.05, 0.0, 0.05], [0.1, -0.05, -0.05, -0.1], [0.05, -0.25, -0.2, -0.25], [-0.25, -0.05, 0.05, -0.05], [0.45, 0.05, -0.1, -0.05], [-0.2, -0.4, -0.3, -0.25], [-0.15, 0.3, 0.2, 0.1], [-0.35, 0.05, 0.1, 0.15]];
-/// Poparcie, gdy nic go nie podnosi ani nie obniża.
 pub const BASE: f64 = 0.46;
-/// Jak szybko opinia dogania rzeczywistość w ciągu miesiąca.
 const PACE: f64 = 0.12;
 const DRIVERS: [&str; 11] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.fatigue", "why.decisions"];
 
 pub fn init(c: &mut Country, base: Views, policy: Views) {
     let mean = c.regions.iter().map(|r| r.pop.total()).sum::<f64>() / c.regions.iter().map(|r| r.area).sum::<f64>().max(1.0);
     for r in &mut c.regions {
-        // Gęsto zaludnione, miejskie regiony są bardziej postępowe i otwarte.
         let city = ((r.pop.total() / r.area.max(1.0) / mean.max(1e-9)).max(0.02).ln() * 0.05).clamp(-0.12, 0.15);
         for (g, lean) in r.groups.iter_mut().zip(LEAN) {
             let local = g.views;
@@ -39,7 +35,6 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
     let (health, education, crime) = (c.society.health, c.society.education, c.society.crime);
     let (press, state_media, propaganda, police, spying) = (get("press_freedom"), get("state_media"), get("propaganda"), get("police_powers"), get("surveillance"));
     let months = ctx_date(ctx).months_since(c.politics.government.since).max(0) as f64;
-    // Przeciętny głos mediów, ważony zasięgiem.
     let (mut voice, mut reach) = ([0.0; 4], 0.0);
     for o in &c.media { for a in 0..4 { voice[a] += o.views[a] * o.reach; } reach += o.reach; }
     if reach > 0.0 { voice.iter_mut().for_each(|x| *x /= reach); }
@@ -56,13 +51,11 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
         for (k, g) in r.groups.iter_mut().enumerate() {
             if g.income_ref <= 0.0 { g.income_ref = g.income; }
             let change = if g.income_ref > 0.0 { (g.income / g.income_ref - 1.0).clamp(-0.4, 0.3) } else { 0.0 };
-            // Do nowego poziomu życia ludzie przywykają w kilka lat.
             g.income_ref += (g.income - g.income_ref) / 30.0;
             g.shock = (g.shock * 0.93 + shocks[k]).clamp(-0.6, 0.4);
             let distance = view_distance(&g.views, &policy);
             let (sick, school) = match k { 8 => (2.0, 0.3), 7 => (0.6, 2.2), _ => (1.0, 1.0) };
             let parts = [
-                // Strata boli bardziej niż równy jej zysk cieszy.
                 if change < 0.0 { 1.5 * change } else { 0.8 * change },
                 -1.1 * (inflation - 0.03).clamp(-0.02, 0.35),
                 (-1.4 * (unemployment - usual) - 0.35 * (unemployment - 0.06)).clamp(-0.25, 0.1) * if k == 9 { 1.5 } else { 1.0 },
@@ -86,7 +79,6 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
             let restless = [1.0, 0.8, 0.95, 0.75, 0.9, 0.7, 0.75, 1.6, 0.55, 1.35][k];
             let rage = (0.03 + 0.55 * (0.36 - g.approval).max(0.0) + 0.35 * (distance - 0.32).max(0.0) + 0.5 * (-change - 0.05).max(0.0) + 0.35 * (-g.shock).max(0.0)) * restless;
             g.radicalism += (rage.clamp(0.0, 1.0) - g.radicalism) * if rage > g.radicalism { 0.12 } else { 0.05 };
-            // Poglądy: korzenie, media, propaganda i własne doświadczenie.
             let lived: Views = [-0.004 * (-change).max(0.0) * 5.0 - 0.002 * (unemployment - 0.08).max(0.0) * 5.0, 0.0, 0.006 * (crime - 0.35).max(0.0) * 3.0, 0.08 * migrants];
             for a in 0..4 {
                 let push = if reach > 0.0 { (voice[a] - g.views[a]) * 0.004 * press.max(0.3) } else { 0.0 };
@@ -96,7 +88,6 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
             }
         }
     }
-    // Składniki wygładzamy tak samo jak poparcie, dzięki czemu ich zmiany sumują się do zmiany poparcia.
     let fresh = c.society.drivers.is_empty();
     for (k, x) in DRIVERS.iter().zip(now) {
         let x = x / f64::max(size, 1e-9);
@@ -105,7 +96,6 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
         c.society.drivers.insert(k.to_string(), new);
         if !fresh && *k != "why.decisions" { c.explain.add("approval", k, new - old, None); }
     }
-    // Zmianę z decyzji dzielimy między przyczyny z tego miesiąca, resztę podpisujemy ogólnie.
     if !fresh {
         let rest = average(c, |g| g.approval) - before - DRIVERS.iter().filter(|k| **k != "why.decisions").map(|k| c.explain.now("approval", k)).sum::<f64>();
         let total: f64 = blame.values().map(|x| x.abs()).sum();
@@ -123,7 +113,6 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
 }
 fn ctx_date(ctx: &Ctx) -> Date { Date((ctx.tick / WEEKS_PER_MONTH as u64) as i32 - i32::from(ctx.tick % WEEKS_PER_MONTH as u64 == 0 && ctx.tick > 0)) }
 
-/// Rozrzut poglądów między grupami.
 fn polarization(c: &Country) -> f64 {
     let mean: Views = std::array::from_fn(|a| average(c, |g| g.views[a]));
     average(c, |g| view_distance(&g.views, &mean))
@@ -145,7 +134,6 @@ fn issues(c: &mut Country, p: &P, war: bool) {
     c.society.issues = v;
 }
 
-/// Kogo wprost dotyka zmiana polityki: (polityka, [(grupa, dotkliwość przy przejściu przez cały zakres)], czy to pieniądze).
 const INCIDENCE: &[(&str, &[(usize, f64)], bool)] = &[
     ("pension_level", &[(8, 1.6)], true), ("unemployment_benefit", &[(9, 1.4), (0, 0.15)], true), ("social_assistance", &[(9, 1.0), (8, 0.2), (2, 0.15)], true), ("child_benefit", &[(0, 0.5), (2, 0.5), (1, 0.45), (3, 0.3), (9, 0.4)], true),
     ("retirement_age", &[(0, -1.1), (2, -0.8), (1, -0.5), (5, -0.6), (3, -0.5), (4, -0.25)], false), ("minimum_wage", &[(2, 0.7), (0, 0.4), (6, -0.6)], false), ("labor_protection", &[(0, 0.5), (2, 0.4), (6, -0.45)], false),

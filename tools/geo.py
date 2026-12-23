@@ -1,4 +1,3 @@
-"""Wspólna geometria: regiony z admin-1, raster 0,02 stopnia, sąsiedztwo. Wynik trafia do data/raw/cache, żeby kolejne skrypty były szybkie."""
 import json, math, pathlib, pickle, sys
 import numpy as np, shapely
 from shapely.geometry import shape
@@ -7,7 +6,6 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent; RAW = ROOT / "data/raw"; 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import world_regions as WR, world_countries as WC
 STEP = .02; GW, GH = int(360 / STEP), int(180 / STEP)
-# terytoria NE doliczane do państw Simple; Sahara Zachodnia, Somaliland, Bajkonur itd. według faktycznej kontroli
 SIMPLE = {"MAR": ["SAH"], "SOM": ["SOL"], "PSE": ["PSX"], "SSD": ["SDS"], "KAZ": ["KAB"], "CUB": ["USG"], "NZL": ["COK", "NIU"], "AUS": ["NFK", "CSI", "ATC", "IOA"]}
 def build():
     a1 = json.load(open(RAW / "ne/ne_10m_admin_1_states_provinces.geojson"))["features"]; a0 = {f["properties"]["ADM0_A3"]: f for f in json.load(open(RAW / "ne/ne_10m_admin_0_countries.geojson"))["features"]}
@@ -35,7 +33,6 @@ def build():
             ids += [n for n in hit if n not in used]; used.update(hit)
         geoms.append(unary_union([g1(n) for n in ids] + [G0[k] for k in whole]))
     centers = [g.representative_point() for g in geoms]
-    # jednostki nieprzypisane: do regionu o najdłuższej wspólnej granicy albo najbliższego
     for iso in WC.FULL:
         for n in by.get(iso, []):
             if n in used or a1[n]["properties"]["name"] == "Bouvet Island": continue
@@ -45,7 +42,6 @@ def build():
         if iso in WC.FULL: continue
         ks = [k for k in [iso] + SIMPLE.get(iso, []) if k in G0]; assert ks, iso
         regs.append(dict(iso3=iso, id=f"{iso}-00", units=[])); geoms.append(unary_union([G0[k] for k in ks]))
-    # wielkie jeziora to woda, nie ląd
     lakes = [shapely.make_valid(shape(f["geometry"])) for f in json.load(open(RAW / "ne/ne_50m_lakes.geojson"))["features"]]; big = unary_union([l for l in lakes if l.area > .3]); shapely.prepare(big)
     geoms = [g.difference(big) if big.intersects(g) else g for g in geoms]
     order = sorted(range(len(regs)), key=lambda j: (regs[j]["iso3"], regs[j]["id"])); return [regs[j] for j in order], [geoms[j] for j in order]
@@ -57,7 +53,6 @@ def load():
     T = transform.from_origin(-180, 90, STEP, STEP); R = np.zeros((GH, GW), np.uint16)
     big = sorted(range(len(geoms)), key=lambda j: -geoms[j].area)
     features.rasterize(((geoms[j], j + 1) for j in big), out=R, transform=T)
-    # małe państwa, których raster nie złapał: wpisz środek
     have = set(np.unique(R).tolist())
     for j, g in enumerate(geoms):
         if j + 1 not in have:

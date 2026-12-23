@@ -1,10 +1,8 @@
-//! Pętla czasu, wykonanie poleceń, zapis i odtwarzanie.
 use crate::{args, data::GameData, genesis, ids::*, model::*, rng, system::*};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Wybór ruchów państwa z listy propozycji wszystkich modułów (algorytm w `ni-nations`).
 pub trait Brain: Send + Sync {
     fn choose(&self, w: &World, ctx: &Ctx, actor: CountryId, options: Vec<Candidate>) -> Vec<Command>;
 }
@@ -22,14 +20,11 @@ pub struct Engine {
     systems: Vec<Box<dyn System>>,
     brain: Box<dyn Brain>,
     actions: BTreeMap<String, (usize, ActionDef)>,
-    /// Polecenia spoza algorytmu (gracz, model, edytor) w kolejności wykonania.
     pub log: Vec<(Date, Command)>,
-    /// Kontrole ksiąg po każdym tygodniu (testy, tryb wsadowy).
     pub paranoid: bool,
     decided: bool,
 }
 
-/// Wskaźniki zapisywane co miesiąc do `Country::history`.
 pub fn metrics(c: &Country) -> Vec<(&'static str, f64)> {
     let m = &c.econ.m;
     vec![("gdp", m.gdp), ("gdp_real", m.gdp_real), ("growth", m.growth), ("inflation", m.inflation), ("cpi", m.cpi), ("unemployment", m.unemployment), ("wage", m.wage),
@@ -61,7 +56,6 @@ impl Engine {
     pub fn actions(&self) -> impl Iterator<Item = &ActionDef> { self.actions.values().map(|x| &x.1) }
     fn system_for(&self, cmd: &Command) -> Result<usize, String> { self.actions.get(&cmd.action).map(|x| x.0).ok_or(format!("nieznana akcja {}", cmd.action)) }
 
-    /// Prognoza i sprawdzenie, czy państwo na to stać.
     pub fn preview(&self, cmd: &Command) -> Result<Preview, String> {
         if let Some(r) = self.editor_preview(cmd) { return r; }
         let i = self.system_for(cmd)?;
@@ -69,12 +63,10 @@ impl Engine {
         if cmd.actor.i() >= self.world.countries.len() { return Err("nieznane państwo".into()); }
         self.systems[i].preview(&self.world, &self.ctx(), cmd)
     }
-    /// Wykonuje polecenie. Kapitał polityczny i punkty służb pobiera silnik, pieniądze przelewa moduł.
     pub fn execute(&mut self, cmd: Command) -> Result<Outcome, String> {
         let p = self.preview(&cmd)?;
         if let Some(r) = self.editor_apply(&cmd) {
             if r.is_ok() {
-                // Zmiana prowadzącego nie ingeruje w dane świata, więc nie odbiera partii oceny.
                 self.world.settings.edited |= cmd.action != "editor.control";
                 self.log.push((self.world.date, cmd));
             }
@@ -106,18 +98,13 @@ impl Engine {
         self.world.week += 1;
         if self.paranoid { self.check().unwrap_or_else(|e| panic!("{e}")); }
     }
-    /// Decyzje państw prowadzonych przez algorytm (i przez model, gdy `llm_fallback` zawiera państwo).
     fn decide(&mut self, llm_fallback: &[CountryId]) {
         use rayon::prelude::*;
         let actors: Vec<CountryId> = self.world.countries.iter().filter(|c| c.controller == Controller::Algorithm || llm_fallback.contains(&c.id)).map(|c| c.id).collect();
         let plans: Vec<Vec<Command>> = actors.par_iter().map(|a| self.brain.choose(&self.world, &self.ctx(), *a, self.candidates(*a))).collect();
-        // Odmowa (np. stan zmieniło wcześniejsze państwo) jest normalna: ruch przepada.
         for cmd in plans.into_iter().flatten() { let _ = self.execute(cmd); }
     }
     pub fn candidates(&self, actor: CountryId) -> Vec<Candidate> { self.systems.iter().flat_map(|s| s.candidates(&self.world, &self.ctx(), actor)).collect() }
-    /// Najmniejszy krok: decyzje, potem tydzień, potem rozliczenie miesiąca (wtedy `true`).
-    /// Serwer zwalnia między krokami blokadę, więc klient może czytać świat w trakcie tury.
-    /// `llm_fallback`: państwa modelu, dla których odpowiedź nie nadeszła; decyduje algorytm.
     pub fn step(&mut self, llm_fallback: &[CountryId]) -> bool {
         if !self.decided {
             for c in llm_fallback { self.log.push((self.world.date, Command::new(*c, Source::System, FALLBACK, Value::Null))); }
@@ -138,9 +125,7 @@ impl Engine {
         true
     }
     pub fn step_month(&mut self, llm_fallback: &[CountryId]) { while !self.step(llm_fallback) {} }
-    /// Czy świat stoi na początku miesiąca. Tylko wtedy wolno wydawać polecenia i zapisywać.
     pub fn at_rest(&self) -> bool { !self.decided && self.world.week == 0 }
-    /// Odtwarza partię z ziarna i dziennika do podanej daty.
     pub fn replay(data: Arc<GameData>, systems: Vec<Box<dyn System>>, brain: Box<dyn Brain>, seed: u64, lang: &str, log: &[(Date, Command)], until: Date) -> Result<Self, String> {
         let mut e = Self::new(data, systems, brain, seed, lang);
         let mut it = log.iter().peekable();
@@ -156,7 +141,6 @@ impl Engine {
     fn record_history(&mut self) {
         for c in &mut self.world.countries { for (k, v) in metrics(c) { c.history.entry(k.to_string()).or_default().push(v as f32); } }
     }
-    /// Niezmienniki świata.
     pub fn check(&self) -> Result<(), String> {
         for c in &self.world.countries {
             c.econ.ledger.check().map_err(|e| format!("{} {:?}: {e}", c.iso3, self.world.date))?;
@@ -170,10 +154,6 @@ impl Engine {
         self.systems.iter().filter(|s| s.id() == sys).find_map(|s| s.query(&self.world, &self.ctx(), viewer, m, params)).unwrap_or_else(|| Err(format!("nieznana metoda {method}")))
     }
 
-    // --- edytor świata ---
-    /// `editor.set {path, value}`: pole świata po ścieżce, np. "countries/33/politics/approval".
-    /// `editor.money {country, account, amount}`: emisja lub umorzenie na koncie, z zachowaniem księgi.
-    /// `editor.control {country, controller}`: kto prowadzi państwo.
     pub const EDITOR_ACTIONS: [&'static str; 3] = ["editor.set", "editor.money", "editor.control"];
     fn editor_preview(&self, cmd: &Command) -> Option<Result<Preview, String>> {
         if !Self::EDITOR_ACTIONS.contains(&cmd.action.as_str()) { return None; }
@@ -235,7 +215,6 @@ impl Engine {
         }
     }
 
-    // --- zapis ---
     pub fn save(&self) -> Result<Vec<u8>, String> {
         #[derive(Serialize)]
         struct SaveRef<'a> { version: u32, world: &'a World, log: &'a [(Date, Command)] }
@@ -250,11 +229,9 @@ impl Engine {
         s.world.ties.reindex();
         Ok(Self::assemble(data, systems, brain, s.world, s.log))
     }
-    /// Odcisk stanu świata do testów powtarzalności.
     pub fn fingerprint(&self) -> u64 {
         let raw = rmp_serde::to_vec(&self.world).unwrap_or_default();
         raw.chunks(8).fold(0, |h, c| rng::mix(h ^ c.iter().fold(0u64, |a, b| (a << 8) | *b as u64)))
     }
-    /// Streszczenie dla list i paska stanu.
     pub fn status(&self) -> Value { json!({"year": self.world.date.year(), "month": self.world.date.month(), "edited": self.world.settings.edited, "seed": self.world.seed}) }
 }

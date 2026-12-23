@@ -1,5 +1,3 @@
-"""Stosunki, traktaty, arsenały, sankcje i wojny na styczeń 2027 -> data/nations/setup.json.
-Oceny autorskie na podstawie publicznie znanych faktów (SIPRI, FAS: liczby głowic; stan sankcji i frontu z grudnia 2026)."""
 import json, pathlib
 R = pathlib.Path(__file__).resolve().parent.parent
 C = {c["iso3"]: c for c in json.load(open(R / "data/world/countries.json"))}
@@ -44,7 +42,6 @@ for o in "JPN KOR CAN UKR CHL SGP VNM NZL".split(): t("FreeTrade", bloc("EU") + 
 for p in "USA ISR|USA KOR|USA AUS|CHN PAK|IND ARE|GBR JPN|GBR AUS".split("|"): t("FreeTrade" if p != "GBR JPN" else "FreeTrade", p)
 t("BasingRights", "USA DEU"); t("BasingRights", "USA QAT"); t("BasingRights", "USA BHR"); t("BasingRights", "RUS SYR"); t("IntelSharing", "USA ISR")
 NUKES = {"RUS": [4300, .8], "USA": [3700, .97], "CHN": [600, .9], "FRA": [290, .96], "GBR": [225, .93], "IND": [180, .82], "PAK": [170, .78], "ISR": [90, .92], "PRK": [50, .5]}
-# Sprzęt (mld USD) tam, gdzie zapasy i pomoc nie wynikają z rocznych wydatków; morale i wyszkolenie z doświadczenia.
 MIL = {"UKR": dict(equipment=165, training=.72, morale=.7, supplies=.66, mobilization=2), "RUS": dict(equipment=430, training=.52, morale=.52, supplies=.66, mobilization=1), "PRK": dict(equipment=70, training=.4), "ISR": dict(training=.85), "USA": dict(training=.88), "TWN": dict(equipment=90)}
 TECH = "semiconductors computers telecom_equipment instruments robots machinery aircraft vehicle_parts electrical_equipment small_arms military_vehicles advanced_weapons drones warships".split()
 S = []

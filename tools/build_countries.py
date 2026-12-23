@@ -1,4 +1,3 @@
-"""Buduje data/world/countries.json z Banku Światowego, IMF, OWID, FAOSTAT, EBC i profili z world_countries.py. Poziom wartości: styczeń 2027."""
 import collections, csv, io, json, math, pathlib, re, statistics as st, sys, zipfile
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import world_countries as W
@@ -20,9 +19,8 @@ WBI = dict(gdp="NY.GDP.MKTP.CD", ppp="NY.GDP.PCAP.PP.CD", population="SP.POP.TOT
     corruption="GOV_WGI_CC.EST", gov_eff="GOV_WGI_GE.EST", stability="GOV_WGI_PV.EST", rule_of_law="GOV_WGI_RL.EST", reg_quality="GOV_WGI_RQ.EST", voice="GOV_WGI_VA.EST")
 RAWWB = {k: wb(v) for k, v in WBI.items()}; IMF = {k: imf(k) for k in "NGDPD NGDP_RPCH PPPPC PCPIPCH PCPIEPCH LUR GGXWDG_NGDP LP rev exp".split()}
 WGI = "corruption gov_eff stability rule_of_law reg_quality voice".split(); RAWN = "population labor_force mil_personnel patents net_migration fertility life_exp".split()
-INTENS = {"mil_personnel": "population", "patents": "population", "labor_force": "population", "reserves_musd": "gdp_musd", "net_migration": "population"}  # szacowane przez natężenie
+INTENS = {"mil_personnel": "population", "patents": "population", "labor_force": "population", "reserves_musd": "gdp_musd", "net_migration": "population"}
 def conv(k, v): return (max(-2.5, min(2.5, v)) + 2.5) / 5 if k in WGI else v if k in RAWN else v / 1000 if k.endswith("_rate") else v / 1e6 if k == "reserves_musd" else v / 100
-# Ręczne wartości: brak danych, dane przedawnione lub zmiana po dacie danych (źródło: opisane w SOURCES.md). Klucz -> {iso: wartość}
 MAN = dict(
  gdp_musd=dict(PRK=30000, CUB=48000, ERI=2900, SYR=24000, AFG=18500, YEM=17500, LBN=36000, SSD=6500, VAT=300, MCO=11500, LIE=9200, SOM=13500, PSE=16500, BTN=3700, SMR=2350),
  gdp_pc_ppp=dict(PRK=2000, CUB=9500, ERI=1700, SYR=4200, AFG=2250, YEM=1700, LBN=13500, SSD=900, VAT=90000, MCO=270000, LIE=210000, PSE=4800),
@@ -68,7 +66,6 @@ def im(k, i, f=lambda a, b: (a + b) / 2):
 E = {i: {} for i in ISOS}; EST = {i: set() for i in ISOS}
 for i in ISOS:
     e = E[i]
-    # ludność: połowa 2025 -> styczeń 2027 (1,5 roku)
     p = look("population", i); mig = MAN["net_migration"].get(i, look("net_migration", i) or 0)
     if p: e["population"] = p * (1 + ((look("birth_rate", i) or 10) - (look("death_rate", i) or 8)) / 1000 + max(-.02, min(.02, mig / p))) ** 1.5
     g = im("NGDPD", i, lambda a, b: math.sqrt(a * b) * 1000)
@@ -92,14 +89,12 @@ for i in ISOS:
     for k in WBI:
         if k in ("gdp", "ppp", "population", "inflation", "growth", "unemployment", "debt_gdp", "gov_rev_gdp", "gov_exp_gdp"): continue
         v = look(k, i); e[k] = conv(k, v) if v is not None else None
-    # podatki razem ze składkami: dane BŚ obejmują tylko rząd centralny, więc bierzemy większą z wartości BŚ i 0,85 dochodów sektora publicznego
     if e.get("gov_rev_gdp"): e["tax_gdp"] = max(e.get("tax_gdp") or 0, .85 * e["gov_rev_gdp"]) if e["gov_rev_gdp"] < .75 else (e.get("tax_gdp") or .1); EST[i].add("tax_gdp")
     if e.get("tertiary"): e["tertiary"] = min(1.0, e["tertiary"])
     if e.get("secondary"): e["secondary"] = min(1.0, e["secondary"])
 for k, d in MAN.items():
     for i, v in d.items():
         if i in E: E[i][k] = v; EST[i].add(k)
-# kursy walut: PKB z IMF przeliczamy na kurs z grudnia 2026 (jednostka gry = 1 USD ze stycznia 2027)
 ecb = dict(re.findall(r"currency='(\w+)' rate='([\d.]+)'", (RAW / "ecb/eurofxref-daily.xml").read_text())); usd = float(ecb["USD"]); fxw = wb("PA.NUS.FCRF"); lcu = wb("NY.GDP.MKTP.CN")
 def ecbrate(c):
     if c == "USD": return 1.0
@@ -116,12 +111,11 @@ for i in ISOS:
     if v and v[1] and v[0] in ("2024", "2025") and i not in MAN["gdp_musd"] and all(g.get("2026") is not None and g.get("2027") is not None for g in gy):
         f = lambda y: (1 + gy[0][y] / 100) * (1 + gy[1][y] / 100)
         loc = v[1] / 1e6 * (f("2025") if v[0] == "2024" else 1) * f("2026") * math.sqrt(f("2027"))
-    imp = loc / E[i]["gdp_musd"] if loc else None  # kurs wynikający z danych IMF
+    imp = loc / E[i]["gdp_musd"] if loc else None
     if r and loc and i not in ("USA",) and .6 < imp / r < 1.6:
         own = E[i]["gdp_musd"]; base = im("NGDPD", i, lambda a, b: math.sqrt(a * b) * 1000) or own; E[i]["gdp_musd"] = loc / r + (own - base); EST[i].add("gdp_musd")
     if c in HARD: FXR[i] = (HARD[c], False); continue
     FXR[i] = (r, False) if r else (imp, True) if imp and c not in ("IRR", "VES", "ARS", "SYP", "LBP", "SDG", "SSP", "YER") and (c not in W.FX or .7 < imp / W.FX[c] < 1.4) else (W.FX.get(c) or (fxw.get(wb_code.get(i, i)) or [0, None])[1], True)
-# braki: mediana 7 najbliższych państw pod względem dochodu, z premią za ten sam region
 FIELDS = ["gdp_musd", "gdp_pc_ppp"] + [k for k in WBI if k not in ("gdp", "ppp")]
 def dist(i, j):
     a, b = E[i]["gdp_pc_ppp"], E[j]["gdp_pc_ppp"]; n, m = ne[i], ne[j]
@@ -142,7 +136,6 @@ for i in ISOS:
     s = e["va_agr"] + e["va_ind"] + e["va_srv"]
     for k in ("va_agr", "va_ind", "va_srv", "va_manuf"): e[k] /= s
     e["va_manuf"] = min(e["va_manuf"], e["va_ind"] * .95)
-    # tożsamość PKB: C + G + I + X - M = 1; różnicę dzielimy między inwestycje i spożycie prywatne
     d = 1 - (e["priv_cons"] + e["gov_cons"] + e["invest"] + e["exports_gdp"] - e["imports_gdp"])
     if abs(d) > .02: EST[i] |= {"priv_cons", "invest"}
     di = max(-.4 * e["invest"], min(d * .4, .5 * e["invest"])); e["invest"] += di; e["priv_cons"] += d - di
@@ -150,7 +143,6 @@ for i in ISOS:
     e["labor_force"] = min(e["labor_force"], e["population"] * .72)
     e["unemployment"] = min(e["unemployment"], .45); e["birth_rate"] = max(e["birth_rate"], .004); e["fertility"] = max(e["fertility"], .6); e["gini"] = max(e["gini"], .2); e["pop_0_14"] = max(e["pop_0_14"], .08)
     e["population"] = round(e["population"]); 
-# energia
 ow = {}
 for r in csv.DictReader(open(RAW / "energy/owid_energy.csv")):
     if r["iso_code"] and int(r["year"]) >= 2019: ow.setdefault(r["iso_code"], {})[int(r["year"])] = r
@@ -173,7 +165,6 @@ for i in ISOS:
     mix = {k: round(mix.get(k, 0), 4) for k in MIXK}; b = max(mix, key=mix.get); mix[b] = round(mix[b] + 1 - sum(mix.values()), 4)
     f = {k: (max(0, last(i, c) or 0) or MANFOS[k].get(i, 0)) for k, c in (("crude_oil_twh", "oil_production"), ("natural_gas_twh", "gas_production"), ("coal_twh", "coal_production"))}
     prod[i] = {k: round(v, 3) for k, v in f.items()} | {"electricity_twh": round(el, 3), "mix": mix}
-# kopaliny
 mins = {i: {} for i in ISOS}
 for g, t in W.MINERALS.items():
     s = W.shares(t); T = sum(s.values())
@@ -184,7 +175,6 @@ for g, k in (("crude_oil", "crude_oil_twh"), ("natural_gas", "natural_gas_twh"),
         if prod[i][k] / T > 1e-6: mins[i][g] = prod[i][k] / T
 agg = {i: E[i]["population"] ** .5 * (E[i]["gdp_pc_ppp"] * E[i]["population"]) ** .5 * E[i]["invest"] for i in ISOS}; T = sum(agg.values())
 for i in ISOS: mins[i]["aggregates"] = agg[i] / T
-# uprawy
 m49 = {}
 for a, p in ne.items():
     t = a if a in prof else {x: k for k, v in FOLD.items() for x in v}.get(a)
@@ -207,7 +197,6 @@ fao("Production_Crops_Livestock", GR, "Production"); fao("Forestry", {1865: ("ti
 fish = {i: (json.load(open(RAW / "wb/ER.FSH.PROD.MT.json")).get(wb_code.get(i, i)) or [0, 0])[1] or 0 for i in ISOS}; fish["TWN"] = 9.5e5; fish["NOR"] *= 1.5; crops["fish"] = {i: v for i, v in fish.items() if v}
 for g, d in crops.items():
     T = sum(d.values()); crops[g] = {i: v / T for i, v in d.items() if v / T > 2e-6}
-# rynki nielegalne
 ill = {i: {} for i in ISOS}
 for g, t in W.ILLEGAL.items():
     s = W.shares(t); T = sum(s.values()); rest = {i: E[i]["population"] * prof[i]["shadow"]["organized_crime"] for i in ISOS if i not in s} if g != "opiates" and g != "cocaine" else {}

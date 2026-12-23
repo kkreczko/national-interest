@@ -1,6 +1,4 @@
 extends Node
-## Teksty interfejsu: res://i18n/{pl,en}/*.json. `I18n.t("menu.new_game")`, `I18n.t("turn.months", {"n": 3})`.
-## Teksty zdarzeń i raportów przychodzą z serwera już gotowe.
 
 signal changed
 const SETTINGS := "user://settings.cfg"
@@ -31,11 +29,9 @@ func t(key: String, args: Dictionary = {}) -> String:
 	var s: String = _texts[lang].get(key, _texts["en"].get(key, key))
 	return s.format(args) if not args.is_empty() else s
 
-## Wybiera język z obiektu {"pl": …, "en": …}.
 func pick(names: Dictionary) -> String:
 	return names.get(lang, names.get("en", ""))
 
-## Liczby: 1 234,5 po polsku, 1,234.5 po angielsku.
 func num(x: float, decimals := 0) -> String:
 	var s := String.num(absf(x), decimals)
 	if decimals > 0 and not s.contains("."):
@@ -49,10 +45,8 @@ func num(x: float, decimals := 0) -> String:
 	out = whole + out
 	if decimals > 0:
 		out += ("," if lang == "pl" else ".") + parts[1].rpad(decimals, "0")
-	# Zaokrąglone do zera nie dostaje minusa.
 	return "−" + out if x < 0 and s.to_float() != 0.0 else out
 
-## Duże kwoty: wejście w milionach.
 func money(millions: float, unit := "") -> String:
 	var a := absf(millions)
 	var tail := (" " + unit) if unit != "" else ""

@@ -1,4 +1,3 @@
-//! Dane gry z `data/` (tylko do odczytu w trakcie partii).
 use crate::ids::*;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -12,7 +11,6 @@ pub struct GoodDef { pub id: String, pub name_pl: String, pub name_en: String, p
 #[derive(Clone, Debug, Deserialize)]
 pub struct IndustryRaw { id: String, name_pl: String, name_en: String, sector: String, outputs: Map<f64>, inputs: Map<f64>, labor: f64, capital: f64, skills: [f64; 3] }
 
-/// Branża: na jednostkę wartości produkcji (ceny bazowe) zużywa `inputs`, płaci `labor`, wymaga `capital` lat produkcji w kapitale.
 #[derive(Clone, Debug)]
 pub struct IndustryDef {
     pub id: String, pub name_pl: String, pub name_en: String, pub sector: String,
@@ -26,11 +24,8 @@ impl IndustryDef {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PolicyDef {
     pub id: String, pub name_pl: String, pub name_en: String, pub domain: String,
-    /// rate | gdp | level | bool | years | wage
     pub unit: String, pub min: f64, pub max: f64, pub default: f64,
-    /// Kierunek na osiach poglądów przy wzroście wartości: econ, social, auth, foreign.
     pub axes: [f64; 4],
-    /// law = wymaga ustawy, decree = decyzja rządu.
     pub basis: String,
 }
 
@@ -52,7 +47,6 @@ pub struct CountryDef {
     #[serde(default)] pub shadow: Map<f64>, #[serde(default)] pub estimated: Vec<String>,
 }
 impl CountryDef {
-    /// Wskaźnik startowy; kompletność pilnuje `tools/validate_world.py`.
     pub fn ind(&self, k: &str) -> f64 { self.ind.get(k).copied().unwrap_or_else(|| panic!("brak wskaźnika {k} dla {}", self.iso3)) }
 }
 
@@ -79,7 +73,6 @@ pub struct GameData {
     pub countries: Vec<CountryDef>, pub regions: Vec<RegionDef>, pub network: NetworkDef,
     good_ix: BTreeMap<String, GoodId>, industry_ix: BTreeMap<String, IndustryId>, policy_ix: BTreeMap<String, PolicyId>,
     country_ix: BTreeMap<String, CountryId>, region_ix: BTreeMap<String, RegionId>,
-    /// lang -> klucz -> tekst
     texts: Map<Map<String>>,
 }
 
@@ -90,7 +83,6 @@ fn read<T: serde::de::DeserializeOwned>(p: PathBuf) -> Result<T, String> {
 fn index<T>(v: &[T], id: impl Fn(&T) -> &str) -> BTreeMap<String, usize> { v.iter().enumerate().map(|(i, x)| (id(x).to_string(), i)).collect() }
 
 impl GameData {
-    /// Katalog danych: `NI_DATA`, potem `data/` obok programu lub w katalogu projektu.
     pub fn locate() -> PathBuf {
         if let Ok(p) = std::env::var("NI_DATA") { return p.into(); }
         let near_exe = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("data")));
@@ -117,7 +109,6 @@ impl GameData {
                 files.sort();
                 for f in files { all.extend(read::<Map<String>>(f)?); }
             }
-            // Nazwy z definicji danych pod stałymi kluczami, do użycia w parametrach zdarzeń jako "#good.steel".
             let pick = |pl: &str, en: &str| if lang == "pl" { pl.to_string() } else { en.to_string() };
             for x in &goods { all.insert(format!("good.{}", x.id), pick(&x.name_pl, &x.name_en)); }
             for x in &industries { all.insert(format!("industry.{}", x.id), pick(&x.name_pl, &x.name_en)); }
@@ -135,7 +126,6 @@ impl GameData {
         for r in &d.regions { if d.find_country(&r.iso3).is_none() { return Err(format!("region {} ma nieznane państwo {}", r.id, r.iso3)); } }
         Ok(d)
     }
-    /// Dodatkowy plik danych modułu, np. `politics/POL.json`.
     pub fn extra(&self, rel: &str) -> Option<Value> { fs::read_to_string(self.root.join(rel)).ok().and_then(|s| serde_json::from_str(&s).ok()) }
 
     pub fn find_good(&self, k: &str) -> Option<GoodId> { self.good_ix.get(k).copied() }
@@ -143,7 +133,6 @@ impl GameData {
     pub fn find_policy(&self, k: &str) -> Option<PolicyId> { self.policy_ix.get(k).copied() }
     pub fn find_country(&self, k: &str) -> Option<CountryId> { self.country_ix.get(k).copied() }
     pub fn find_region(&self, k: &str) -> Option<RegionId> { self.region_ix.get(k).copied() }
-    /// Dla stałych identyfikatorów w kodzie. Literówka = panika przy pierwszym użyciu.
     pub fn good(&self, k: &str) -> GoodId { self.find_good(k).unwrap_or_else(|| panic!("nieznany towar {k}")) }
     pub fn industry(&self, k: &str) -> IndustryId { self.find_industry(k).unwrap_or_else(|| panic!("nieznana branża {k}")) }
     pub fn policy(&self, k: &str) -> PolicyId { self.find_policy(k).unwrap_or_else(|| panic!("nieznana polityka {k}")) }
@@ -152,6 +141,5 @@ impl GameData {
         let get = |l: &str| self.texts.get(l).and_then(|m| m.get(key));
         get(lang).or_else(|| get("en")).or_else(|| get("pl")).map_or(key, String::as_str)
     }
-    /// Czy klucz istnieje w obu językach (do testów kompletności).
     pub fn has_text(&self, key: &str) -> bool { ["pl", "en"].iter().all(|l| self.texts.get(*l).is_some_and(|m| m.contains_key(key))) }
 }

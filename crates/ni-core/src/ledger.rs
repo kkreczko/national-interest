@@ -1,5 +1,3 @@
-//! Księga państwa. Jedyne miejsce, w którym zmienia się stan pieniędzy.
-//! Kwoty w API to miliony jednostek waluty lokalnej (f64), w środku i64 (1 jednostka).
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -11,7 +9,6 @@ pub enum AccKind { Gov, CentralBank, Bank, FxDealer, Group, SmallFirms, Firm, Ga
 
 macro_rules! flows {
     ($($n:ident),* $(,)?) => {
-        /// Rodzaj przepływu; sumy miesięczne tworzą rachunki narodowe i budżet.
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
         #[repr(u8)]
         pub enum Flow { $($n),* }
@@ -34,9 +31,7 @@ pub struct Ledger {
     bal: Vec<i64>,
     kind: Vec<AccKind>,
     overdraft: Vec<bool>,
-    /// Suma wyemitowanego pieniądza; zawsze równa sumie sald.
     issued: i64,
-    /// Przepływy w bieżącym miesiącu wg `Flow`.
     month: Vec<i64>,
     last_month: Vec<i64>,
 }
@@ -45,7 +40,6 @@ fn to_i(x: f64) -> i64 { if x.is_finite() { (x * SCALE).round() as i64 } else { 
 
 impl Ledger {
     pub fn new() -> Self { Ledger { month: vec![0; Flow::COUNT], last_month: vec![0; Flow::COUNT], ..Default::default() } }
-    /// `overdraft`: konto może zejść poniżej zera (skarb, bank centralny, dealer walutowy, bank).
     pub fn open(&mut self, kind: AccKind, overdraft: bool) -> Acc {
         self.bal.push(0);
         self.kind.push(kind);
@@ -54,7 +48,6 @@ impl Ledger {
     }
     pub fn balance(&self, a: Acc) -> f64 { self.bal[a.0 as usize] as f64 / SCALE }
     pub fn kind(&self, a: Acc) -> AccKind { self.kind[a.0 as usize] }
-    /// Przelew. Bez prawa do debetu przechodzi najwyżej tyle, ile jest na koncie. Zwraca kwotę przelaną.
     pub fn pay(&mut self, from: Acc, to: Acc, amount: f64, flow: Flow) -> f64 {
         let (f, t) = (from.0 as usize, to.0 as usize);
         let mut a = to_i(amount);
@@ -65,7 +58,6 @@ impl Ledger {
         self.month[flow as usize] += a;
         a as f64 / SCALE
     }
-    /// Emisja: kredyt bankowy albo bank centralny. Tylko `ni-economy`.
     pub fn issue(&mut self, to: Acc, amount: f64, flow: Flow) -> f64 {
         let a = to_i(amount).max(0);
         self.bal[to.0 as usize] += a;
@@ -73,7 +65,6 @@ impl Ledger {
         self.month[flow as usize] += a;
         a as f64 / SCALE
     }
-    /// Umorzenie: spłata kredytu, sterylizacja.
     pub fn retire(&mut self, from: Acc, amount: f64, flow: Flow) -> f64 {
         let f = from.0 as usize;
         let mut a = to_i(amount).max(0);
@@ -90,7 +81,6 @@ impl Ledger {
         self.last_month.clone_from(&self.month);
         self.month.iter_mut().for_each(|x| *x = 0);
     }
-    /// Niezmiennik: suma sald = emisja. Dokładnie, bo liczymy na liczbach całkowitych.
     pub fn check(&self) -> Result<(), String> {
         let sum: i128 = self.bal.iter().map(|x| *x as i128).sum();
         if sum != self.issued as i128 { return Err(format!("księga: suma sald {sum} != emisja {}", self.issued)); }

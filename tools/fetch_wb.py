@@ -1,4 +1,3 @@
-"""Pobiera wskaźniki Banku Światowego (CC BY 4.0) równolegle do data/raw/wb."""
 import json, sys, urllib.request, concurrent.futures as cf, pathlib
 OUT = pathlib.Path(__file__).resolve().parent.parent / "data/raw/wb"
 IND = """NY.GDP.MKTP.CD NY.GDP.PCAP.PP.CD SP.POP.TOTL SP.POP.0014.TO.ZS SP.POP.65UP.TO.ZS SP.URB.TOTL.IN.ZS

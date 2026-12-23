@@ -1,8 +1,3 @@
-"""Ręczne profile państw: waluta, bloki, specjalizacje, szara strefa, udziały w wydobyciu i w rynkach nielegalnych.
-Wiersz P: iso3|waluta|bloki|specjalizacje (mnożnik względem średniej dla dochodu)|szara strefa w PKB;tranzyt;przestępczość zorganizowana;zdolność cyberofensywna
-Bloki: E=EU N=NATO Z=EUROZONE B=BRICS O=OPEC S=SCO C=GCC T=CSTO A=EAEU 7=G7 2=G20 H=SCHENGEN F=EFTA. Stan na grudzień 2026
-(ZEA poza OPEC od 1.05.2026, Bułgaria w strefie euro od 1.01.2026, Cypr jeszcze poza Schengen; Armenia zawiesiła udział w CSTO, więc pominięta).
-"""
 from world_regions import ALIAS, GALIAS
 BLOC = dict(E="EU", N="NATO", Z="EUROZONE", B="BRICS", O="OPEC", S="SCO", C="GCC", T="CSTO", A="EAEU", H="SCHENGEN", F="EFTA") | {"7": "G7", "2": "G20"}
 NUCLEAR = "USA RUS CHN FRA GBR IND PAK ISR PRK".split()
@@ -207,8 +202,6 @@ ZAF|ZAR|B2|metal 6,steel 1.7,car 2.6,parts 1.5,refi 1.2,petro 1.6,hort 2,bev 1.8
 ZMB|ZMW||metal 8,cash 1.6,grain 1.4,pren 2.6,cem 1.3,constr 1.2,soft .2,chip .05,car .05,aero .05,elec .05,pharma .05,mach .1,refi .3,petro .05,steel .5,food .9|.38;.55;.52;.04
 ZWE|ZWG||tob 4,cash 4,metal 4,gold 1,crit 1,live 1.4,steel 1.6,edu 1.3,food .9,soft .3,chip .05,car .05,aero .05,elec .05,pharma .2,mach .1,refi .05,petro .05,bev 1.3|.55;.65;.6;.08
 """.strip()
-# Udziały w światowym wydobyciu w procentach (USGS Mineral Commodity Summaries 2025-26, World Nuclear Association; z pamięci autora, zaokrąglone).
-# Złożone towary liczone wartościowo: nikiel+cynk+ołów, złoto+srebro+platynowce, potas+fosforyty+sól.
 MINERALS = {
 "uranium": "KAZ 39,CAN 24,NAM 12,AUS 8,UZB 7,RUS 5,CHN 3,NER 1,IND .9,USA .6,ZAF .3,UKR .5,PAK .07,IRN .05,BRA .1,HUN .01,ROU .01",
 "iron_ore": "AUS 37,BRA 17.5,CHN 10,IND 11,RUS 3.6,IRN 3.6,ZAF 2.6,CAN 2.3,USA 1.9,UKR 1.6,GIN 1.5,SWE 1.1,KAZ .9,PER .8,CHL .7,MRT .7,TUR .5,MEX .4,LBR .3,SLE .3,MNG .3,MYS .2,VNM .25,PRK .2,NOR .1,AUT .1,DZA .1,VEN .1,NZL .1,BIH .05,SVK .01,EGY .02,GAB .05,LAO .1,FIN .02,AFG .01",
@@ -222,8 +215,6 @@ MINERALS = {
 "titanium": "CHN 35,MOZ 19,ZAF 14,AUS 7,CAN 6,NOR 4.5,MDG 3,SEN 3,IND 2.5,VNM 2,USA 2,SLE 1.5,UKR .8,BRA .5,KEN .1,RUS .4,LKA .3,IRN .2,KAZ .2,MYS .1,PRK .2,THA .1",
 "mineral_salts": "CHN 28,CAN 16,RUS 12.5,BLR 7.5,MAR 7.5,USA 6.5,JOR 4.4,DEU 4,ISR 3,SAU 2.2,LAO 2,BRA 1.5,IND 1.5,EGY 1.2,CHL 1.2,PER 1,AUS .9,TUN .8,TUR .6,SEN .6,ESP .6,MEX .6,ZAF .5,DZA .5,KAZ .5,VNM .5,GBR .4,NLD .4,POL .4,UZB .4,TGO .4,PAK .4,IRN .4,FIN .3,FRA .3,ITA .2,TKM .2,ROU .2,UKR .1,JPN .1,AUT .1,BGR .1,BGD .1,ETH .1,DNK .05,CHE .05,OMN .05,PRT .1,BHS .05,NAM .05,BWA .05,NRU .01,IRQ .05,SYR .05,ARG .1,COL .05,TWN .01",
 }
-# Udziały w światowej produkcji nielegalnej w procentach (na podstawie UNODC World Drug Report 2025, SOCTA 2025 i GI-TOC 2025; szacunek).
-# Afgański zakaz upraw z 2022 r. przesunął produkcję opium do Mjanmy; konopie rosną wszędzie, więc resztę rozdziela ludność.
 ILLEGAL = {
 "opiates": "AFG 30,MMR 44,MEX 14,LAO 4,PAK 3,COL 2,IND 1,GTM .7,EGY .4,IRN .2,THA .2,VNM .1",
 "cocaine": "COL 67,PER 20,BOL 11.5,ECU .6,HND .3,VEN .3,GTM .2,MEX .1",
@@ -253,7 +244,6 @@ TJS somoni|Tajikistani somoni;TMT manat turkmeński|Turkmenistan manat;TOP paʻa
 TZS szyling tanzański|Tanzanian shilling;UGX szyling ugandyjski|Ugandan shilling;UYU peso urugwajskie|Uruguayan peso;UZS sum|Uzbekistani som;VES boliwar|Venezuelan bolívar;VND dong|Vietnamese đồng;VUV vatu|Vanuatu vatu
 WST tala|Samoan tālā;YER rial jemeński|Yemeni rial;ZAR rand|South African rand;ZMW kwacha zambijska|Zambian kwacha;ZWG złoto Zimbabwe (ZiG)|Zimbabwe Gold"""
 CUR = {x[:3]: tuple(x[4:].split("|")) for l in CUR.splitlines() for x in l.split(";")}
-# Kursy, których Bank Światowy nie ma lub które mocno się zmieniły (szacunek na koniec 2026).
 FX = dict(TWD=31.5, KPW=8900, IRR=1350000, VES=560, SYP=115, ZWG=26, SSP=4900, LBP=89500, LRD=185, CUP=24, ERN=15, TMT=3.5, YER=1600, SDG=3300, SOS=571, AFN=66, UAH=43.8, RUB=79, ARS=1480, NGN=1400, EGP=50, BYN=3.0, ETB=158, BOB=6.96, GHS=11.5,
           AOA=915, MMK=2100, LYD=6.4, MWK=1734, HTG=131, BTN=92.8, NPR=148.5, LSL=17.8, NAD=17.8, SZL=17.8, PAB=1, BIF=2980, IQD=1310, KZT=505, PKR=281, BDT=122.5)
 def spec(s): return {ALIAS[a]: float(v) for a, v in (x.split() for x in s.split(",") if x) if a in ALIAS}

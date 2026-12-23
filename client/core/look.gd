@@ -1,21 +1,19 @@
 extends Node
-## Wspólny wygląd mapy i paneli. Kolory i kroje pisma bierzemy tylko stąd.
-## Pomysł: atlas gabinetowy. Morze i ramy w zgaszonym granacie, lądy jak druk offsetowy, cynober tylko dla spraw pilnych.
 
-const INK := Color("1d2b33")        ## tekst na papierze, kontury na mapie
-const PAPER := Color("e6e6dc")      ## papier dokumentów i gazety
+const INK := Color("1d2b33")
+const PAPER := Color("e6e6dc")
 const PAPER_DIM := Color("d3d5ca")
-const DESK := Color("22323a")       ## ramy, paski, tła paneli
+const DESK := Color("22323a")
 const DESK_DEEP := Color("16232a")
 const DESK_LINE := Color("3b505a")
-const CHALK := Color("e9eeec")      ## tekst na ciemnym
+const CHALK := Color("e9eeec")
 const CHALK_DIM := Color("a3b4b8")
 const SEA := Color("7f9ea6")
 const SEA_DEEP := Color("5f828d")
-const CINNABAR := Color("c8452f")   ## alarm, wojna, strata
-const MOSS := Color("5d8a5a")       ## poprawa, zysk
-const OCHRE := Color("cf9a3a")      ## uwaga, zaznaczenie
-const STEEL := Color("4f7f9b")      ## informacja, akcje
+const CINNABAR := Color("c8452f")
+const MOSS := Color("5d8a5a")
+const OCHRE := Color("cf9a3a")
+const STEEL := Color("4f7f9b")
 
 var ui: Font
 var ui_medium: Font
@@ -55,7 +53,6 @@ func box(bg: Color, border := Color.TRANSPARENT, radius := 3, pad := 10) -> Styl
 		s.set_border_width_all(1)
 	return s
 
-## Kolor na skali −1..1 (źle–dobrze).
 func score(x: float) -> Color:
 	return CHALK_DIM.lerp(MOSS.lightened(0.25) if x > 0 else CINNABAR.lightened(0.15), clampf(absf(x), 0, 1))
 

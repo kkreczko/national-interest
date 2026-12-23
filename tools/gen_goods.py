@@ -1,7 +1,3 @@
-"""Definicje towarów i branż -> data/goods.json, data/industries.json.
-Towar: id | pl | en | kategoria | tony na jednostkę (1 mln USD) | trwałość 0..1 (udział zapasu, który nie psuje się w miesiąc) | handel 0..1
-Branża: id | pl | en | sektor | wyjścia | wejścia (udziały kosztów) | udział płac | kapitał/produkcja (lata) | kwalifikacje podst/śr/wyż
-"""
 import json, pathlib
 D = pathlib.Path(__file__).resolve().parent.parent / "data"
 G = """

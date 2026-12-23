@@ -1,4 +1,3 @@
-//! Rdzeń National Interest: model świata, księga, kontrakt systemów, silnik.
 pub mod data;
 pub mod engine;
 pub mod explain;

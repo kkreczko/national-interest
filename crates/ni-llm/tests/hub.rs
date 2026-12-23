@@ -1,4 +1,3 @@
-//! Testy na lokalnym serwerze udającym dostawcę; nic nie wychodzi do sieci.
 use ni_llm::*;
 use serde_json::{Value, json};
 use std::{io::{BufRead, BufReader, Read, Write}, net::TcpListener, sync::{Arc, Mutex}};
@@ -82,7 +81,6 @@ fn keys_stay_private() {
     #[cfg(unix)]
     { use std::os::unix::fs::PermissionsExt; let f = std::env::temp_dir().join(format!("ni-llm-{}-keys/keys.json", std::process::id())); assert_eq!(std::fs::metadata(f).unwrap().permissions().mode() & 0o777, 0o600); }
 }
-/// Adapter Claude mówi prawdziwym protokołem Messages: sprawdzamy kształt zapytania i odczyt odpowiedzi.
 #[test]
 fn claude_adapter_uses_structured_output_and_handles_refusal() {
     let (u, seen) = fake(|_, n| (200, json!({"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-6", "stop_sequence": null, "stop_reason": if n == 0 { "end_turn" } else { "refusal" },

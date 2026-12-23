@@ -1,4 +1,3 @@
-"""Buduje data/world/network.json: akweny, cieśniny, drogi, koleje, porty, rurociągi i linie przesyłowe. Wymaga countries.json i regions.json."""
 import collections, json, math
 import numpy as np, shapely
 from shapely.geometry import shape
@@ -15,7 +14,6 @@ def add(a, b, mode, cap, km=None, pl=None, en=None, status=None, **kw):
     if pl: e["name_pl"], e["name_en"] = pl, en
     if status: e["status"] = status
     e.update(kw); E.append(e)
-# ---------- morze: przejścia między akwenami (Mt/rok) ----------
 STR = """marmara-black|700|Bosfor|Bosphorus;aegean-marmara|700|Dardanele|Dardanelles;azov-black|60|Cieśnina Kerczeńska|Kerch Strait;aegean-ionian|1200||;aegean-eastmed|1200||;ionian-eastmed|2500||;ionian-tyrrhenian|500|Cieśnina Mesyńska|Strait of Messina;adriatic-ionian|500|Cieśnina Otranto|Strait of Otranto;ionian-westmed|2500|Cieśnina Sycylijska|Strait of Sicily;tyrrhenian-westmed|800||
 westmed-canary|3000|Cieśnina Gibraltarska|Strait of Gibraltar;eastmed-redsea|1600|Kanał Sueski|Suez Canal;redsea-arabian|2200|Bab al-Mandab|Bab al-Mandab;gulf-arabian|4000|Cieśnina Ormuz|Strait of Hormuz;canary-biscay|3000||;biscay-channel|3000||;channel-northsea|2800|Cieśnina Kaletańska (Dover)|Strait of Dover;channel-irish|300|Kanał Świętego Jerzego|St George's Channel;irish-iceland|300|Kanał Północny|North Channel;northsea-norwegian|600||;northsea-iceland|400|Przejście Fair Isle|Fair Isle Channel;norwegian-iceland|500||;norwegian-barents|300||;barents-arctic|60|Północna Droga Morska|Northern Sea Route
 arctic-bering|40|Cieśnina Beringa|Bering Strait;bering-nwpac|500||;bering-alaska|300||;kattegat-northsea|1500|Skagerrak|Skagerrak;baltic-kattegat|1000|Cieśniny Duńskie (Sund i Wielki Bełt)|Danish Straits (Øresund and Great Belt);baltic-northsea|100|Kanał Kiloński|Kiel Canal;baltic-bothnia|400||;iceland-biscay|1500||;iceland-channel|1200||;iceland-useast|1500||;iceland-labrador|100||;biscay-useast|2500||;channel-useast|2500||;canary-useast|2500||;canary-caribbean|2000||;canary-guiana|3000||;canary-guinea|2500||
@@ -27,11 +25,10 @@ KMS = {"eastmed-redsea": 1250, "caribbean-camerica": 1900, "gulf-arabian": 1700,
 def seas():
     for s in STR.split(";"):
         k, c, pl, en = s.split("|"); a, b = k.split("-"); kw = {}
-        if k == "gulf-arabian": kw = dict(status="disrupted", capacity_now=800.0)  # XII 2026: ruch ok. 80% poniżej poziomu sprzed konfliktu
+        if k == "gulf-arabian": kw = dict(status="disrupted", capacity_now=800.0)
         if k == "azov-black": kw = dict(status="restricted")
         if k == "redsea-arabian" or k == "eastmed-redsea": kw = dict(status="reduced")
         add(a, b, "sea", float(c), KMS.get(k), pl or None, en or None, **kw)
-# ---------- porty: przepustowość Mt/rok; dodatkowe akweny po ":" ----------
 PORT = """ALB-NO 6;ALB-SO 2;ALB-TR 1;ARE-AZ 210;ARE-DU 230;ARE-SHJ 25;ARE-RKF 130 gulf:60;BEL-VLG 340;BGR-NE 16;BGR-SE 28;BHR 45;BIH-FBH .5;BRA-BA 60;BRA-CE 45;BRA-ES 180;BRA-MA 260;BRA-PA 110;BRA-PE 35;BRA-PR 80;BRA-RJ 230;BRA-RS 60;BRA-SC 75;BRA-SP 250;CAN-BC 230 alaska:35;CAN-MB 1;CAN-NB 35;CAN-NL 60 labrador:30;CAN-NOR 8;CAN-NS 35;CAN-ON 65;CAN-QC 170;CHN-FJ 850;CHN-GD 2300;CHN-GX 480;CHN-HE 1450;CHN-HI 230;CHN-HK 420;CHN-JS 950;CHN-LN 850;CHN-SD 2100;CHN-SH 800;CHN-TJ 620;CHN-ZJ 1750;CYP-N 3;CYP-S 9;DEU-HB 85;DEU-HH 130;DEU-MV 40;DEU-NI 65;DEU-SH 28 northsea:14
 DNK-81 10;DNK-82 14;DNK-83 30 baltic:12;DNK-84 14;DNK-85 26;DNK-GL 2;ESP-AN 110 canary:130;ESP-AS 25;ESP-CB 8;ESP-CN 45;ESP-CT 115;ESP-GA 42;ESP-IB 18;ESP-MC 42;ESP-PV 42;ESP-VC 115;EST-HA 25;EST-LA 3;EST-VI 12;FIN-18 38;FIN-N 12;FIN-S 40;FIN-W 18;FRA-BRE 12 channel:5;FRA-COR 3;FRA-HDF 100;FRA-NAQ 20;FRA-NOR 110;FRA-OCC 10;FRA-OM 10 swindian:10,spac:14;FRA-PAC 90;FRA-PDL 32;GBR-EE 75;GBR-EM 5;GBR-LND 55;GBR-NE 38;GBR-NIR 32;GBR-NW 50;GBR-SCT 55 iceland:12;GBR-SE 95;GBR-SW 25 channel:8;GBR-WLS 48;GBR-YH 85;GRC-AEG 8;GRC-AMT 8;GRC-ATT 85;GRC-CMA 28;GRC-EPW 5;GRC-KRI 12;GRC-PWG 22 aegean:12;GRC-THE 25;HRV-JA 28
 IND-AP 210;IND-GJ 680;IND-KA 60;IND-KL 45;IND-MH 260;IND-OR 280;IND-TN 200 laccadive:45;IND-WB 75;IRL-EM 35;IRL-NW 2;IRL-S 24;IRN-BUS 160;IRN-CAS 9;IRN-HOR 150 arabian:40;IRN-KHZ 60;IRN-SIB 9;ISL-LB 5;ISL-SV 5;ISR-D 4;ISR-HA 34;ISR-M 24;ITA-ABR 3;ITA-BAS 3;ITA-CAL 42 ionian:8;ITA-CAM 32;ITA-EMR 30;ITA-FVG 65;ITA-LAZ 18;ITA-LIG 75;ITA-MAR 11;ITA-MOL 1;ITA-PUG 25 ionian:22;ITA-SAR 48;ITA-SIC 55 tyrrhenian:22;ITA-TOS 45;ITA-VEN 34;JPN-CGK 60 nwpac:240;JPN-HOK 80 japan:20;JPN-HOR 45;JPN-KIN 330;JPN-KIT 95;JPN-KYU 220 japan:40,nwpac:60;JPN-OKI 20;JPN-SHI 75;JPN-TKA 330;JPN-TOH 90 japan:20;JPN-TOK 560;KOR-BUS 380 ecs:320;KOR-CHC 150;KOR-GAN 65;KOR-GSB 70;KOR-JEJ 20;KOR-JLB 380;KOR-SEO 320
@@ -53,9 +50,7 @@ def ports():
         if o["coastal"] and o["id"] not in done:
             g = CO[o["iso3"]]["ind"]["gdp_musd"] * o["gdp_share"] / 1000; add(o["id"], o["sea"], "sea", max(.3, min(8, g * 1.3))); small.append(o["id"])
     print("porty ze wzoru:", *small)
-# ---------- ląd ----------
 def borders():
-    """Długość wspólnej granicy (km) i przejścia dróg oraz kolei z Natural Earth."""
     f = geo.CACHE / "borders.json";
     if f.exists() and f.stat().st_mtime > (geo.CACHE / "geo.pkl").stat().st_mtime: d = json.load(open(f)); return [{tuple(map(int, k.split(","))): v for k, v in x.items()} for x in d]
     L = collections.Counter(); lat = np.cos(np.radians(90 - (np.arange(geo.GH) + .5) * geo.STEP)) * geo.STEP * 111.2
@@ -90,18 +85,13 @@ CLOSED = {frozenset(x.split("-")) for x in "RUS-UKR BLR-UKR RUS-FIN PRK-KOR ARM-
 FR = {"RUS-UKR": 0, "BLR-UKR": 0, "RUS-FIN": 0, "KOR-PRK": 0, "ARM-AZE": .02, "ARM-TUR": .01, "DZA-MAR": 0, "ISR-LBN": 0, "ISR-SYR": 0, "IND-PAK": 0, "NOR-RUS": .05, "EST-RUS": .06, "LVA-RUS": .08, "LTU-RUS": .12, "POL-RUS": .03, "BLR-LTU": .1, "BLR-LVA": .12, "BLR-POL": .15, "AFG-PAK": .12, "SAU-YEM": .05, "KHM-THA": .05, "SDN-SSD": .08, "COL-VEN": .12, "ERI-ETH": .01, "KOS-SRB": .2, "CHN-IND": .01, "BTN-CHN": 0, "PRK-RUS": .05, "CHN-PRK": .12, "EGY-PSE": .1, "ISR-PSE": .3, "EGY-ISR": .06, "RWA-COD": .1, "BEN-NER": .08}
 def nat(c): i = CO[c]["ind"]; P = i["gdp_pc_ppp"] * i["population"] / 1e9; return .6 * P * min(1.9, (30000 / i["gdp_pc_ppp"]) ** .4)
 def ppp(j): i = CO[REG[j]["iso3"]]["ind"]; return i["gdp_pc_ppp"] * i["population"] / 1e9 * REG[j]["gdp_share"]
-# kolejowe korytarze towarowe, których wzór nie odda (Mt/rok)
 RAILX = {"RUS-IRK,RUS-KYA": 180, "RUS-IRK,RUS-ZAB": 170, "RUS-KHA,RUS-ZAB": 170, "RUS-KHA,RUS-PRI": 125, "RUS-KEM,RUS-NVS": 260, "RUS-KEM,RUS-KYA": 190, "RUS-NVS,RUS-OMS": 260, "CHN-HE,CHN-SX": 950, "CHN-SN,CHN-SX": 420, "CHN-NM,CHN-SX": 420, "CHN-NM,CHN-SN": 420, "CHN-BJ,CHN-HE": 260, "CHN-HE,CHN-TJ": 330, "USA-MTW,USA-NEK": 330, "USA-DAK,USA-MTW": 110, "USA-IA,USA-NEK": 260, "USA-MO,USA-NEK": 200, "CHN-GS,CHN-XJ": 280, "CAN-AB,CAN-BC": 190, "CAN-AB,CAN-SK": 130, "CAN-MB,CAN-SK": 130, "CAN-MB,CAN-ON": 85, "CAN-ON,CAN-QC": 80, "KAZ-00,CHN-XJ": 60, "MNG-00,CHN-NM": 45, "RUS-ZAB,CHN-NM": 35, "RUS-PRI,CHN-HL": 20, "RUS-KHA,CHN-HL": 25, "DEU-NI,DEU-NW": 90, "DEU-HH,DEU-NI": 70, "NLD-ZH,NLD-GE": 0, "UKR-DNI,UKR-ZAP": 25, "BRA-MA,BRA-PA": 260, "BRA-ES,BRA-MG": 180, "BRA-MG,BRA-RJ": 170, "SWE-ON,NOR-NN": 30, "IND-JH,IND-OR": 220, "IND-CT,IND-OR": 200, "IND-CT,IND-MH": 200}
 RAILX |= {"CHN-HL,RUS-ZAB": 3, "RUS-SA,RUS-ZAB": 35, "RUS-KO,RUS-PER": 15, "RUS-ARK,RUS-PER": 45, "AZE-00,RUS-CAU": 12, "GEO-00,RUS-KDA": 0.5, "MEX-00,USA-TX": 95, "MEX-00,USA-CA": 5, "MEX-00,USA-AZ": 14, "CAN-ON,USA-MI": 40, "CAN-BC,USA-WA": 18}
-# przejścia drogowe przez góry, pustynie i terytoria zamorskie, gdzie wzór zawyża (Mt/rok)
 ROADX = {"CHN-XJ,PAK-00": 3, "AFG-00,CHN-XJ": .1, "CHN-HL,RUS-ZAB": 6, "CHN-NM,RUS-ZAB": 9, "CHN-XZ,NPL-00": 3, "CHN-YN,MMR-00": 14, "IND-NES,MMR-00": 1, "BGD-00,IND-NES": 6, "FRA-OM,NLD-ZH": .5, "BRA-PA,FRA-OM": .3, "FRA-OM,SUR-00": .3, "ESP-AN,GBR-SE": 2, "CHN-XJ,KGZ-00": 8, "CHN-XJ,TJK-00": 3, "CHN-XJ,KAZ-00": 35, "BRA-AM,COL-00": .3, "BRA-AM,PER-00": 1, "BRA-AM,VEN-00": 1.5, "COL-00,PAN-00": .05, "RUS-SA,RUS-KYA": .3, "CAN-BC,USA-AK": 1, "RUS-KYA,RUS-YAN": 1, "RUS-KO,RUS-YAN": .5, "GEO-00,RUS-CAU": 9, "GEO-00,RUS-KDA": .5}
 ROADX = {",".join(sorted(k.split(","))): v for k, v in ROADX.items()}
-# mosty i tunele: tryb, a, b, Mt/rok, km, nazwa
 LINK = """rail FRA-HDF GBR-SE 25 50 Eurotunel|Channel Tunnel;road FRA-HDF GBR-SE 30 50 Eurotunel (przewóz ciężarówek)|Channel Tunnel (truck shuttle);road DNK-84 SWE-SK 25 40 Most nad Sundem|Øresund Bridge;rail DNK-84 SWE-SK 12 40 Most nad Sundem|Øresund Bridge;road DNK-83 DNK-85 35 120 Most nad Wielkim Bełtem|Great Belt Bridge;rail DNK-83 DNK-85 12 120 Most nad Wielkim Bełtem|Great Belt Bridge;road JPN-HOK JPN-TOH 1 500 Prom Aomori-Hakodate|Aomori-Hakodate ferry;rail JPN-HOK JPN-TOH 6 460 Tunel Seikan|Seikan Tunnel;road JPN-CGK JPN-KYU 90 250 Most Kanmon|Kanmon Bridge;rail JPN-CGK JPN-KYU 10 250 Tunel Kanmon|Kanmon Tunnel;road JPN-CGK JPN-SHI 45 150 Wielki Most Seto|Great Seto Bridge;rail JPN-CGK JPN-SHI 4 150 Wielki Most Seto|Great Seto Bridge;road JPN-KIN JPN-SHI 35 200 Most Akashi Kaikyo|Akashi Kaikyo Bridge;road ITA-CAL ITA-SIC 12 40 Prom Villa San Giovanni-Mesyna|Messina ferry;rail ITA-CAL ITA-SIC 2 40 Prom kolejowy Mesyna|Messina train ferry
 road RUS-KDA UKR-CRI 20 280 Most Krymski|Crimean Bridge;rail RUS-KDA UKR-CRI 12 280 Most Krymski|Crimean Bridge;road BHR SAU-EST 25 45 Grobla Króla Fahda|King Fahd Causeway;road MYS SGP 60 350 Grobla Johor|Johor Causeway;road CHN-GD CHN-HK 60 130 Most Hongkong-Zhuhai-Makau i przejścia lądowe|Hong Kong-Zhuhai-Macau Bridge and land crossings;road CHN-GD CHN-HI 14 500 Prom Qiongzhou|Qiongzhou ferry;rail CHN-GD CHN-HI 6 500 Prom kolejowy Qiongzhou|Qiongzhou train ferry;road CYP-N CYP-S .5 30 Zielona Linia|Green Line crossings;road FIN-S SWE-SM 4 400 Prom Turku-Sztokholm|Turku-Stockholm ferry;road EST-HA FIN-18 6 85 Prom Tallinn-Helsinki|Tallinn-Helsinki ferry;road USA-MI CAN-ON 90 380 Most Ambassador i Most Gordie Howe|Ambassador and Gordie Howe Bridges;road USA-NY CAN-ON 60 600 Mosty na Niagarze|Niagara bridges;road TUR-TR1 TUR-TR4 160 240 Mosty przez Bosfor|Bosphorus bridges;rail TUR-TR1 TUR-TR4 12 240 Marmaray|Marmaray;road TUR-TR2 TUR-TR4 60 150 Most Çanakkale 1915 i Marmara Południowa|1915 Çanakkale Bridge corridor
 road ESP-AN MAR 9 500 Prom Algeciras-Tanger|Algeciras-Tangier ferry;road CAN-NB CAN-NS 30 260||;road RUS-YAN RUS-TYU 25 1100 Zimnik i droga Surgut-Salechard|Surgut-Salekhard road"""
-# ---------- rurociągi: rodzaj | a>b>c | TWh | nazwa | stan ----------
-# ropa: 1 mln t = 11,63 TWh; gaz: 1 mld m3 = 9,8 TWh
 PIPE = """oil|RUS-SAM>RUS-SAR>RUS-BEL>RUS-SMO>BLR-HO|700|Przyjaźń (odcinek rosyjski)|Druzhba (Russian section)|reduced
 oil|BLR-HO>BLR-BR>POL-MZ|0|Przyjaźń Północna|Druzhba North|offline|580
 oil|POL-MZ>POL-LB>DEU-BB|270|Przyjaźń (Płock-Schwedt)|Druzhba (Płock-Schwedt)|reduced
@@ -465,7 +455,6 @@ gas|RUS-MOW>RUS-SMO|400|Pierścień moskiewski-Białoruś|Moscow Ring-Belarus|
 gas|RUS-TUL>RUS-BEL|600|Jelec-Kursk|Yelets-Kursk|
 gas|BLR-MI>BLR-MA|60|Sieć białoruska (wschód)|Belarusian network (east)|
 gas|BLR-MI>BLR-BR>BLR-HO|60|Sieć białoruska (południe)|Belarusian network (south)|"""
-# ---------- energetyka: pary państw, MW (NTC w przybliżeniu, kierunek większy) ----------
 NTC = """DEU-FRA 3000,DEU-NLD 5000,DEU-CHE 4600,DEU-AUT 5400,DEU-CZE 2100,DEU-POL 3000,DEU-DNK 3500,DEU-LUX 2300,DEU-BEL 1000,FRA-BEL 4300,FRA-ITA 4350,FRA-CHE 3200,FRA-ESP 2800,FRA-LUX 400,BEL-NLD 3400,BEL-LUX 700,CHE-ITA 4200,CHE-AUT 1200,AUT-ITA 500,AUT-SVN 950,AUT-HUN 1000,AUT-CZE 900,CZE-SVK 2500,CZE-POL 1500,POL-SVK 1300,POL-LTU 500,POL-UKR 1500,SVK-HUN 2600,SVK-UKR 900,HUN-UKR 1000,HUN-ROU 1700,HUN-SRB 1000,HUN-HRV 1700,HUN-SVN 1200,SVN-HRV 2000,SVN-ITA 700,HRV-BIH 1200,HRV-SRB 600,BIH-SRB 800,BIH-MNE 600,SRB-ROU 1300,SRB-BGR 600,SRB-MKD 600,SRB-KOS 500,SRB-MNE 500,KOS-ALB 500,KOS-MKD 400,KOS-MNE 300,ALB-MNE 400,ALB-GRC 400,MKD-GRC 1000,MKD-BGR 500,MKD-ALB 0,BGR-ROU 2500,BGR-GRC 1700,BGR-TUR 700,GRC-TUR 600,ROU-UKR 700,ROU-MDA 900,UKR-MDA 1200,ESP-PRT 4200,ESP-MAR 900,ESP-AND 200,FRA-AND 100,LTU-LVA 1300,LVA-EST 1200,SWE-NOR 3800,SWE-FIN 2600,NOR-FIN 100,RUS-BLR 1000,RUS-KAZ 2000,RUS-GEO 700,RUS-AZE 400,RUS-MNG 300,RUS-CHN 750,GEO-TUR 1050,GEO-AZE 700,GEO-ARM 300,ARM-IRN 1000,AZE-IRN 600,IRN-TUR 600,IRN-IRQ 1250,IRN-TKM 400,IRN-AFG 250,IRN-PAK 200,TUR-IRQ 600,TUR-SYR 500,KAZ-UZB 1500,KAZ-KGZ 1000,UZB-KGZ 1000,UZB-TJK 800,UZB-TKM 800,UZB-AFG 500,TJK-AFG 300,TJK-KGZ 500,TKM-AFG 200,TJK-PAK 0,IND-NPL 2000,IND-BTN 3000,IND-BGD 2660,CHN-MMR 700,CHN-VNM 1000,CHN-LAO 1500,CHN-MNG 300,CHN-PRK 200,LAO-THA 6500,LAO-VNM 2800,LAO-KHM 500,THA-MYS 600,THA-KHM 0,VNM-KHM 250,MYS-SGP 1000,MYS-IDN 230,USA-CAN 21000,USA-MEX 1500,MEX-GTM 240,GTM-SLV 300,GTM-HND 300,SLV-HND 300,HND-NIC 300,NIC-CRI 300,CRI-PAN 300,COL-ECU 500,ECU-PER 110,COL-VEN 300,VEN-BRA 200,BRA-ARG 2200,BRA-URY 570,ARG-URY 2000,ARG-PRY 3000,BRA-PRY 7000,ARG-CHL 200,GUY-SUR 0,EGY-LBY 200,EGY-SDN 300,EGY-JOR 550,JOR-SYR 800,SYR-LBN 300,ISR-JOR 200,ISR-PSE 900,JOR-IRQ 150,SAU-KWT 1200,SAU-BHR 600,SAU-QAT 750,SAU-ARE 1200,SAU-JOR 0,ARE-OMN 700,KWT-IRQ 500,MAR-DZA 0,DZA-TUN 700,TUN-LBY 300,SEN-MLI 300,SEN-MRT 250,CIV-GHA 327,CIV-MLI 200,CIV-BFA 200,CIV-LBR 240,CIV-GIN 240,GHA-TGO 600,GHA-BFA 250,TGO-BEN 600,BEN-NGA 600,NGA-NER 300,GIN-SEN 300,GIN-SLE 200,SLE-LBR 200,GMB-SEN 100,GNB-SEN 50,ETH-SDN 300,ETH-KEN 2000,ETH-DJI 200,KEN-UGA 300,KEN-TZA 1000,UGA-RWA 200,RWA-BDI 100,RWA-COD 100,TZA-RWA 90,TZA-ZMB 0,ZMB-COD 550,ZMB-ZWE 1400,ZMB-NAM 300,ZWE-ZAF 600,ZWE-MOZ 500,ZWE-BWA 650,MOZ-ZAF 2500,ZAF-BWA 800,ZAF-NAM 700,ZAF-LSO 230,ZAF-SWZ 1400,MOZ-SWZ 1000,COD-COG 60,TCD-CMR 0,AGO-NAM 0"""
 CABLE = """DEU-NI NOR-RO 1400 NordLink|NordLink;NLD-NN NOR-SO 700 NorNed|NorNed;NLD-NN DNK-83 700 COBRAcable|COBRAcable;GBR-NE NOR-RO 1400 North Sea Link|North Sea Link;GBR-EM DNK-83 1400 Viking Link|Viking Link;GBR-SE FRA-HDF 3000 IFA i ElecLink|IFA and ElecLink;GBR-SE FRA-NOR 1000 IFA2|IFA2;GBR-SE NLD-ZH 1000 BritNed|BritNed;GBR-SE BEL-VLG 1000 Nemo Link|Nemo Link;GBR-WLS IRL-EM 1000 EWIC i Greenlink|EWIC and Greenlink;GBR-SCT GBR-NIR 500 Moyle|Moyle;GBR-NIR IRL-EM 600 Łącze Louth-Tandragee|Louth-Tandragee tie;GBR-SCT GBR-WLS 2200 Western Link|Western Link;NOR-SO DNK-82 1700 Skagerrak|Skagerrak;DNK-81 SWE-VS 700 Konti-Skan|Konti-Skan;DNK-84 SWE-SK 1700 Øresund|Øresund;DNK-83 DNK-85 600 Storebælt|Great Belt;DNK-85 DEU-MV 1000 Kontek i Kriegers Flak|Kontek and Kriegers Flak;SWE-SK DEU-SH 600 Baltic Cable|Baltic Cable;SWE-SK POL-PM 600 SwePol|SwePol;SWE-SO LTU-KL 700 NordBalt|NordBalt;EST-HA FIN-18 1000 Estlink|Estlink;SWE-NM FIN-S 1200 Fenno-Skan|Fenno-Skan
 ITA-SAR ITA-LAZ 1000 SAPEI|SAPEI;ITA-SAR FRA-COR 400 SACOI|SACOI;FRA-COR ITA-TOS 300 SACOI|SACOI;ITA-SIC ITA-CAL 2000 Sorgente-Rizziconi|Sorgente-Rizziconi;ITA-SIC ITA-CAM 500 Tyrrhenian Link|Tyrrhenian Link;ITA-SIC MLT 200 Malta-Sycylia|Malta-Sicily;ITA-ABR MNE-PC 600 MONITA|MONITA;ITA-PUG GRC-EPW 500 GRITA|GRITA;GRC-ATT GRC-KRI 1000 Ariadne|Ariadne Interconnector;GRC-ATT GRC-AEG 400 Cyklady|Cyclades link;ESP-VC ESP-IB 400 Rómulo|Rómulo;SAU-MED EGY 1500 Łącze Egipt-Arabia Saudyjska|Egypt-Saudi link;JPN-HOK JPN-TOH 900 Kitahon|Kitahon;JPN-CGK JPN-KYU 2800 Łącze Kanmon|Kanmon link;JPN-CGK JPN-SHI 1200 Honshi|Honshi link;JPN-KIN JPN-SHI 1400 Kii Channel|Kii Channel;KOR-JLB KOR-JEJ 900 Jeju HVDC|Jeju HVDC;CHN-HI CHN-GD 1200 Łącze Hajnanu|Hainan link;IND-TN LKA 0 Projekt Indie-Sri Lanka|India-Sri Lanka project;RUS-KDA UKR-CRI 850 Most energetyczny na Krym|Crimea energy bridge;RUS-ROS UKR-DON 1200 Łącze Rostów-Donieck|Rostov-Donetsk link;RUS-ROS UKR-LUH 800 Łącze Rostów-Ługańsk|Rostov-Luhansk link;CYP-N CYP-S 50 Łącze przez Zieloną Linię|Green Line tie
@@ -474,7 +463,6 @@ BRA-PA BRA-SP 4000 Belo Monte UHVDC|Belo Monte UHVDC;BRA-PA BRA-RJ 4000 Belo Mon
 def land():
     L, rd, rl = borders(); nb = collections.defaultdict(set); dom = collections.defaultdict(list); xs = collections.defaultdict(list)
     linked = {frozenset(rid(x) for x in s.split()[1:3]) for s in LINK.replace("\n", ";").split(";")}
-    # samotne enklawy bez granicy w rastrze
     for (a, b), km in L.items(): nb[a].add(b); nb[b].add(a)
     for j, r in enumerate(REG):
         if not nb[j] and not r["coastal"]: k = min((k for k in range(len(REG)) if k != j), key=lambda k: geoms[k].distance(geoms[j])); L[(min(j, k), max(j, k))] = 10.; nb[j].add(k); print("enklawa", r["id"], REG[k]["id"])
@@ -483,7 +471,7 @@ def land():
     lp = {k: math.sqrt(max(.02, ppp(k))) for k in range(len(REG))}
     for p, km in L.items(): wr[p] = (rd.get(p, 0) + .15 + km / 400) ** .7 * math.sqrt(min(1, km / 15))
     OCC = {r["id"] for r in REG if r.get("occupied_by")}
-    def front(a, b): return "UKR" in (a[:3], b[:3]) and (a in OCC) != (b in OCC) and "RUS" not in (a[:3], b[:3])  # linia frontu
+    def front(a, b): return "UKR" in (a[:3], b[:3]) and (a in OCC) != (b in OCC) and "RUS" not in (a[:3], b[:3])
     def road(p, c, st=None):
         a, b = (REG[k]["id"] for k in p)
         if front(a, b): c, st = 0, "closed"
@@ -497,7 +485,6 @@ def land():
         if st == "closed": add(a, b, "rail", 0, status=st); return
         if c and not (frozenset((a, b)) in linked and any(s.startswith("rail " + x) for s in LINK.replace("\n", ";").split(";") for x in (f"{a} {b}", f"{b} {a}"))): add(a, b, "rail", c, status=st)
     for (iso,), ps in ((k, v) for k, v in dom.items() if len(k) == 1):
-        # każdy region wysyła na zewnątrz część swojego tonażu; krawędź = średnia przydziałów z obu końców
         i = CO[iso]["ind"]; T = nat(iso); js = {k for p in ps for k in p}; out = {}
         for k in js:
             q = [p for p in ps if k in p]; w = [wr[p] * lp[p[0] if p[1] == k else p[1]] for p in q]; s = sum(w); sh = .55 * REG[k]["gdp_share"] + .45 * REG[k]["population"] / i["population"]; t = T * .85 * sh ** .85 * len(js) ** -.0
@@ -519,7 +506,6 @@ def land():
         t = s.split(" ", 5); pl, en = (t[5].split("|") + [""])[:2] if len(t) > 5 else ("", ""); 
         if not pl and "||" in t[4]: t[4] = t[4].replace("||", "")
         add(t[1], t[2], t[0], float(t[3]), float(t[4].split("|")[0]), pl or None, en or None)
-    # ---- przesył energii: w państwie według zapotrzebowania i mocy sąsiadów
     peak = {}
     for j, r in enumerate(REG): c = CO[r["iso3"]]; i = c["ind"]; peak[j] = c["production"]["electricity_twh"] * 1e6 / 8760 * 1.5 * (.5 * r["gdp_share"] + .5 * r["population"] / i["population"]); peak[j] = max(peak[j], .5 * sum(v * (.4 if k in ("solar", "wind") else .8) for k, v in r["plants_mw"].items()))
     have = set()
@@ -538,7 +524,6 @@ def land():
         ps = [p for p in ps if frozenset(REG[q]["id"] for q in p) not in have and (REG[p[0]]["id"], REG[p[1]]["id"]) not in (("X", "X"),)]; w = [math.sqrt(L[p]) * math.sqrt(math.sqrt(peak[p[0]] * peak[p[1]])) for p in ps]
         for p, x in zip(ps, w):
             if x > .06 * sum(w): add(REG[p[0]]["id"], REG[p[1]]["id"], "power", float(c) * x / sum(w))
-    # Mikropaństwa zasilane w całości przez sąsiada
     pw = {e[k] for e in E if e["mode"] == "power" for k in "ab"}
     for j, r in enumerate(REG):
         if r["id"] not in pw and nb[j]: k = max(nb[j], key=lambda k: L[(min(j, k), max(j, k))]); add(r["id"], REG[k]["id"], "power", max(5, min(200, .4 * peak[j])))

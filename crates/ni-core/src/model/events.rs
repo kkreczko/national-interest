@@ -3,7 +3,6 @@ use crate::ids::*;
 use serde::{Deserialize, Serialize};
 
 pub type Args = std::collections::BTreeMap<String, serde_json::Value>;
-/// `args!{"who" => EntityRef, "n" => 3}`
 #[macro_export]
 macro_rules! args { ($($k:literal => $v:expr),* $(,)?) => {{
     #[allow(unused_mut)] let mut m = $crate::model::Args::new();
@@ -11,20 +10,17 @@ macro_rules! args { ($($k:literal => $v:expr),* $(,)?) => {{
     m
 }} }
 
-/// Źródło zmian w świecie: ustawa, akcja, wydarzenie. Tekst: klucz `cause.*`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Cause { pub date: Date, pub actor: Option<CountryId>, pub key: String, pub args: Args, pub secret: bool }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub enum Visibility { Public, /// Wiedzą tylko wymienione państwa.
+pub enum Visibility { Public,
     Secret(Vec<CountryId>) }
 
-/// Zdarzenie dla gazety, raportów i mapy. Tekst: klucze `event.<key>.title` i `event.<key>.body`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Event {
     pub id: u32, pub date: Date, pub key: String, pub args: Args,
     pub countries: Vec<CountryId>, pub entities: Vec<EntityRef>, pub region: Option<RegionId>,
-    /// 0..100; próg przerwania tury ustawia gracz.
     pub importance: f64,
     pub visibility: Visibility, pub cause: Option<CauseId>,
 }

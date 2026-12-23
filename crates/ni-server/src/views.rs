@@ -1,10 +1,8 @@
-//! Metody protokołu. Wszystko, co opuszcza serwer w trybie gry, przechodzi przez wiedzę państwa gracza.
 use crate::game::*;
 use ni_core::prelude::*;
 use std::sync::{Arc, atomic::Ordering};
 
 pub fn envelope(id: Value, r: Result<Value, String>) -> Value { match r { Ok(v) => json!({"id": id, "ok": true, "result": v}), Err(e) => json!({"id": id, "ok": false, "error": e}) } }
-/// Metody, które czekają na model albo sieć.
 pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "llm.test" | "llm.download" | "game.new" | "game.load") }
 
 fn who(g: &Game, player: u8) -> Result<(&Player, Viewer), String> {
@@ -48,7 +46,6 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
             if let Some(x) = p["interrupt"].as_f64() { q.interrupt = x.clamp(0.0, 101.0); }
             Ok(json!(q))
         }),
-        // Tryb obserwatora i edytora: odtwarzanie, pauza, tempo.
         "game.auto" => {
             s.with(|g| if g.meta.mode == Mode::Play { Err("dostępne w trybie obserwatora i edytora".into()) } else { Ok(()) })?;
             if let Some(d) = p["delay_ms"].as_u64() { s.delay_ms.store(d.min(10_000) as u32, Ordering::SeqCst); }
@@ -65,7 +62,6 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
             let (v, d) = s.with(|g| {
                 let mut v = who(g, player)?.1;
                 if v.omniscient { v.country = Some(country(g, p, v)?); }
-                // Bez daty: ostatni zakończony miesiąc.
                 Ok((v, p["date"].as_i64().map_or(g.engine.world.date.plus(-1), |d| Date(d as i32))))
             })?;
             s.newspaper(v, d)
@@ -98,7 +94,6 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
             let id = country(g, p, v)?;
             let parts = w.country(id).explain.sum(text("metric")?, p["months"].as_u64().unwrap_or(12) as usize);
             Ok(json!(parts.iter().take(12).map(|x| {
-                // Cudzej tajemnicy nie zdradzamy nawet w wyjaśnieniu.
                 let cause = x.cause.and_then(|c| w.causes.get(c.i())).filter(|c| !c.secret || v.omniscient || c.actor == v.country);
                 json!({"text": g.engine.data.text(&g.meta.lang, &x.key), "value": x.value, "cause": cause.map(|c| w.render(&g.engine.data, &g.meta.lang, &c.key, &c.args))})
             }).collect::<Vec<_>>()))
@@ -121,7 +116,6 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
             if !v.sees(c) { return Err("nie znasz planów tego państwa".into()); }
             Ok(json!(g.engine.candidates(c).iter().map(|o| json!({"text": g.engine.world.render(&g.engine.data, &g.meta.lang, &o.key, &o.args), "action": o.action, "params": o.params, "value": o.value})).collect::<Vec<_>>()))
         }),
-        // Panele modułów: economy.*, society.*, politics.*, people.*, nations.*
         m => s.with(|g| { let v = who(g, player)?.1; g.engine.query(v, m, p) }),
     }
 }
@@ -132,11 +126,9 @@ fn event_view(g: &Game, e: &Event) -> Value {
     json!({"id": e.id, "date": e.date, "key": e.key, "title": r("title"), "body": r("body"), "importance": e.importance, "countries": e.countries, "entities": e.entities, "region": e.region, "secret": e.visibility != Visibility::Public})
 }
 
-/// Definicje niezmienne w trakcie partii.
 fn defs(s: &Shared) -> Value {
     let d = &s.data;
     let names = |pl: &str, en: &str| json!({"pl": pl, "en": en});
-    // Akcje nie zależą od świata, wystarczą same moduły.
     let actions: Vec<ActionDef> = crate::systems().iter().flat_map(|x| x.actions()).collect();
     let action_text = |lang: &str| -> std::collections::BTreeMap<String, String> { actions.iter().flat_map(|a| [format!("action.{}", a.id), format!("action.{}.desc", a.id)]).map(|k| { let t = d.text(lang, &k).to_string(); (k, t) }).collect() };
     json!({
@@ -151,7 +143,6 @@ fn defs(s: &Shared) -> Value {
 }
 fn metrics_keys() -> Vec<&'static str> { vec!["gdp", "gdp_real", "growth", "inflation", "unemployment", "wage", "policy_rate", "bond_yield", "fx", "exports", "imports", "revenue", "spending", "debt", "reserves", "stock_index", "gini", "shadow_share", "population", "mood", "trust", "health", "education", "crime", "approval", "stability", "legitimacy", "coup_risk", "unrest"] }
 
-/// Wartości warstwy mapy w kolejności regionów.
 fn map(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
     let w = &g.engine.world;
     let layer = p["layer"].as_str().unwrap_or("political");

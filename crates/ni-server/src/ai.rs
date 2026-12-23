@@ -1,11 +1,8 @@
-//! Most między modelem językowym a grą. Model nigdy nie zmienia świata sam:
-//! jego odpowiedź staje się poleceniem, które silnik sprawdza i zapisuje w dzienniku.
 use crate::game::*;
 use ni_core::prelude::*;
 use ni_llm::{Hub, Task, Turn, prompts};
 use std::{collections::BTreeMap, sync::{Arc, Condvar, Mutex}, time::{Duration, Instant}};
 
-/// Co ile miesięcy decyduje państwo prowadzone przez model. Między decyzjami realizuje swój plan.
 const EVERY: i32 = 3;
 const MAX_MOVES: usize = 4;
 const PATIENCE: Duration = Duration::from_secs(90);
@@ -21,7 +18,6 @@ fn due(g: &Game) -> Vec<(CountryId, String)> {
     let d = g.engine.world.date;
     g.engine.world.countries.iter().filter_map(|c| match &c.controller { Controller::Llm { profile } if (d.0 + c.id.0 as i32) % EVERY == 0 => Some((c.id, profile.clone())), _ => None }).collect()
 }
-/// Zapytanie do modelu z wiedzą i ruchami danego państwa.
 fn question(e: &Engine, c: CountryId, lang: &str) -> (ni_llm::Request, Vec<Candidate>) {
     let w = &e.world;
     let mut opts = e.candidates(c);
@@ -47,14 +43,12 @@ fn read_plan(c: CountryId, opts: &[Candidate], v: &Value) -> Vec<Command> {
         Some(Command::new(c, Source::Llm, &o.action, p))
     }).collect()
 }
-/// Wersja bez wątków dla trybu wsadowego i porównań.
 pub fn decide_now(hub: &Hub, e: &Engine, c: CountryId, profile: &str) -> Plan {
     let (q, opts) = question(e, c, &e.world.settings.lang);
     hub.ask(Task::Nation, Some(profile), &q).map(|r| read_plan(c, &opts, &r.json)).map_err(|x| x.to_string())
 }
 
 impl Shared {
-    /// Zaczyna pytać model, gdy gracz jeszcze planuje, więc koniec tury zwykle nie czeka.
     pub fn plan_ahead(&self, g: &Game) {
         for (c, profile) in due(g) {
             let key = (c, g.engine.world.date);
@@ -75,7 +69,6 @@ impl Shared {
             });
         }
     }
-    /// Czeka (bez blokady świata) na odpowiedzi potrzebne w tym miesiącu.
     pub fn await_plans(&self) {
         let Ok(keys) = self.with(|g| { self.plan_ahead(g); Ok(due(g).into_iter().map(|(c, _)| (c, g.engine.world.date)).collect::<Vec<_>>()) }) else { return };
         if keys.is_empty() { return; }
@@ -87,7 +80,6 @@ impl Shared {
             i = self.plans.inner.1.wait_timeout(i, left).unwrap().0;
         }
     }
-    /// Wykonuje gotowe plany; zwraca państwa, za które w tym miesiącu zdecyduje algorytm.
     pub fn apply_plans(&self, g: &mut Game) -> Vec<CountryId> {
         let date = g.engine.world.date;
         let mut fallback = vec![];
@@ -101,7 +93,6 @@ impl Shared {
         fallback
     }
 
-    /// Wypowiedź gracza do postaci. Bez modelu odpowiada szablon z `ni-people`.
     pub fn talk(&self, actor: CountryId, p: &Value) -> Result<Value, String> {
         let text: String = p["text"].as_str().ok_or("pusta wypowiedź")?.chars().take(2000).collect();
         let base = Command::new(actor, Source::Player, "people.talk", json!({"person": p["person"], "text": text}));
@@ -129,7 +120,6 @@ impl Shared {
         Ok(json!({"outcome": out, "note": note}))
     }
 
-    /// Tekst ustawy → operacje do zatwierdzenia przez gracza. Niczego jeszcze nie zmienia.
     pub fn translate_law(&self, actor: CountryId, text: &str) -> Result<Value, String> {
         let text: String = text.chars().take(4000).collect();
         let (lang, catalog, schema) = self.with(|g| Ok((g.meta.lang.clone(), ni_politics::law_catalog(&g.engine.world, &g.engine.data, actor, &g.meta.lang), ni_politics::law_schema(&g.engine.data))))?;
@@ -138,14 +128,12 @@ impl Shared {
             let w = &g.engine.world;
             let (mut ops, mut unsupported) = (vec![], r.json["unsupported"].as_array().cloned().unwrap_or_default());
             for raw in r.json["ops"].as_array().into_iter().flatten() {
-                // Każdą operację sprawdzamy osobno, żeby jeden błąd modelu nie skreślił całej ustawy.
                 match ni_politics::parse_op(raw).and_then(|op| laws::validate(w, &g.engine.data, actor, &[op])) { Ok(v) => ops.extend(v), Err(e) => unsupported.push(json!(e)) }
             }
             Ok(json!({"title": r.json["title"], "explanation": r.json["explanation"], "ops": ops, "described": ni_politics::describe_ops(w, &g.engine.data, &lang, &ops), "unsupported": unsupported, "text": text}))
         })
     }
 
-    /// Gazeta miesiąca. Wersja z szablonów wraca od razu, redakcja modelu przychodzi powiadomieniem `press`.
     pub fn newspaper(self: &Arc<Self>, viewer: Viewer, date: Date) -> Result<Value, String> {
         let country = viewer.country.unwrap_or_default();
         let key = format!("{}-{}", country.0, date.0);

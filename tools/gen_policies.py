@@ -1,7 +1,3 @@
-"""Parametry polityk państwa -> data/policies.json.
-id | pl | en | dziedzina | jednostka (rate=ułamek, gdp=ułamek PKB, level=0..1, bool, years, wage=krotność mediany) | min | max | domyślna | osie przy wzroście: econ,social,auth,foreign | podstawa (law=ustawa, decree=rozporządzenie)
-Osie: econ + = prawica gospodarcza, social + = tradycja, auth + = porządek/państwo silne, foreign + = suwerenizm.
-"""
 import json, pathlib
 D = pathlib.Path(__file__).resolve().parent.parent / "data"
 P = """

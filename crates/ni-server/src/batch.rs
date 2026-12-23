@@ -1,12 +1,10 @@
-//! Tryb wsadowy bez okna: serie partii do strojenia balansu i porównania algorytmu z modelem.
 use crate::{ai, game::*};
 use ni_core::prelude::*;
 use std::{collections::BTreeMap, sync::Arc, time::Instant};
 
-pub struct Options { pub years: u32, pub seeds: Vec<u64>, /// Państwa prowadzone przez model w drugim wariancie.
+pub struct Options { pub years: u32, pub seeds: Vec<u64>,
     pub llm: Vec<String>, pub check: bool }
 
-/// Wskaźniki państwa po partii, względem startu.
 fn result(e: &Engine, c: CountryId) -> BTreeMap<String, f64> {
     let k = e.world.country(c);
     let first = |m: &str| k.history.get(m).and_then(|h| h.first()).copied().unwrap_or(0.0) as f64;
