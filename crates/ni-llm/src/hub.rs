@@ -1,0 +1,141 @@
+use crate::{config::*, local::LocalServer, providers::Http};
+use serde::Serialize;
+use serde_json::{Value, json};
+use std::{fmt, path::PathBuf, sync::Mutex, time::Duration};
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub enum LlmError { /// Nie ma żadnego skonfigurowanego modelu: gra używa szablonów i algorytmu.
+    None, NoKey, BadKey, NoCredit, RateLimited, Timeout, Refused, Budget, Network(String), Http(u16, String), BadOutput(String) }
+impl fmt::Display for LlmError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Self::None => write!(f, "nie skonfigurowano modelu"), Self::NoKey => write!(f, "brak klucza API"), Self::BadKey => write!(f, "klucz odrzucony"),
+            Self::NoCredit => write!(f, "brak środków na koncie dostawcy"), Self::RateLimited => write!(f, "za dużo zapytań"), Self::Timeout => write!(f, "przekroczony czas"),
+            Self::Refused => write!(f, "model odmówił"), Self::Budget => write!(f, "wyczerpany miesięczny limit wydatków"), Self::Network(e) => write!(f, "sieć: {e}"),
+            Self::Http(c, e) => write!(f, "błąd {c}: {e}"), Self::BadOutput(e) => write!(f, "niepoprawna odpowiedź: {e}"),
+        }
+    }
+}
+#[derive(Clone, Debug)]
+pub struct Turn { pub user: bool, pub text: String }
+#[derive(Clone, Debug)]
+pub struct Request { pub system: String, pub turns: Vec<Turn>, pub schema: Option<Value>, pub max_tokens: u32, /// Więcej namysłu: ustawy i decyzje państw.
+    pub hard: bool }
+#[derive(Clone, Debug)]
+pub struct Reply { pub text: String, pub json: Value, pub provider: String }
+
+pub struct Hub { store: Store, config: Mutex<Config>, usage: Mutex<Usage>, http: Http, pub local: LocalServer }
+
+fn this_month() -> String {
+    // Miesiąc kalendarzowy z czasu systemowego; tylko do limitu wydatków, nigdy do symulacji.
+    let days = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() / 86400) as i64;
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let mp = (5 * (doe - (365 * yoe + yoe / 4 - yoe / 100)) + 2) / 153;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    format!("{}-{m:02}", yoe + era * 400 + i64::from(m <= 2))
+}
+
+impl Hub {
+    pub fn open(dir: PathBuf) -> Self {
+        let store = Store::new(dir);
+        let config = store.config();
+        let local = LocalServer::new(store.dir().join("local"));
+        Hub { usage: Mutex::new(store.usage()), config: Mutex::new(config), http: Http::new(Duration::from_secs(180)), local, store }
+    }
+    pub fn config(&self) -> Config { self.config.lock().unwrap().clone() }
+    pub fn set_config(&self, c: Config) -> Result<(), String> { self.store.save_config(&c)?; *self.config.lock().unwrap() = c; Ok(()) }
+    pub fn set_key(&self, id: &str, key: &str) -> Result<(), String> { self.store.set_key(id, key) }
+
+    /// Stan dla ekranu ustawień. Klucza nigdy nie odsyłamy.
+    pub fn describe(&self) -> Value {
+        let c = self.config();
+        let u = self.current_usage();
+        json!({"presets": presets(), "config": c, "keys": presets().iter().chain(&c.providers).filter(|p| self.store.key(&p.id).is_some()).map(|p| p.id.clone()).collect::<std::collections::BTreeSet<_>>(),
+            "usage": u, "local": self.local.describe(&c.local), "ready": Task::ALL.map(|t| (serde_json::to_value(t).unwrap_or_default(), !self.order(t).is_empty()))})
+    }
+    fn current_usage(&self) -> Usage {
+        let mut u = self.usage.lock().unwrap();
+        let m = this_month();
+        if u.month != m { *u = Usage { month: m, ..Default::default() }; }
+        u.clone()
+    }
+    /// „Testuj”: sprawdza klucz i zwraca listę modeli.
+    pub fn test(&self, p: &Provider) -> Result<Vec<String>, LlmError> {
+        let key = self.store.key(&p.id);
+        if p.needs_key && key.is_none() { return Err(LlmError::NoKey); }
+        self.http.models(p, key.as_deref())
+    }
+    fn order(&self, task: Task) -> Vec<Provider> {
+        let c = self.config.lock().unwrap();
+        let usable = |p: &&Provider| !p.model.is_empty() && (!p.needs_key || self.store.key(&p.id).is_some());
+        let mut v: Vec<Provider> = match c.assign.get(&task) {
+            Some(ids) if !ids.is_empty() => ids.iter().filter_map(|id| c.providers.iter().find(|p| p.id == *id)).filter(usable).cloned().collect(),
+            _ => c.providers.iter().filter(usable).cloned().collect(),
+        };
+        // Model lokalny zawsze na końcu kolejki: przejmuje odmowy i awarie.
+        if c.local.enabled && self.local.running() && !v.iter().any(|p| p.id == LOCAL_ID) {
+            v.push(Provider { id: LOCAL_ID.into(), label: "lokalny".into(), kind: Kind::OpenAi, base_url: format!("http://127.0.0.1:{}/v1", c.local.port), model: "local".into(), price_in: 0.0, price_out: 0.0, needs_key: false });
+        }
+        v
+    }
+    pub fn ready(&self, task: Task) -> bool { !self.order(task).is_empty() }
+
+    /// Pyta dostawców po kolei. `prefer`: id dostawcy przypisanego do konkretnego państwa.
+    pub fn ask(&self, task: Task, prefer: Option<&str>, q: &Request) -> Result<Reply, LlmError> {
+        let mut order = self.order(task);
+        if let Some(id) = prefer { order.sort_by_key(|p| p.id != id); }
+        let mut last = LlmError::None;
+        for p in order {
+            let limit = self.config.lock().unwrap().monthly_limit_usd;
+            if p.id != LOCAL_ID && self.current_usage().usd >= limit { last = LlmError::Budget; continue; }
+            for attempt in 0..2 {
+                match self.http.ask(&p, self.store.key(&p.id).as_deref(), q) {
+                    Ok(r) => {
+                        self.account(&p, r.tokens_in, r.tokens_out);
+                        match decode(&r.text, q.schema.as_ref()) {
+                            Ok(json) => return Ok(Reply { text: r.text, json, provider: p.id }),
+                            Err(e) => last = LlmError::BadOutput(e),
+                        }
+                    }
+                    Err(e @ (LlmError::BadOutput(_) | LlmError::Timeout | LlmError::RateLimited)) if attempt == 0 => { if e == LlmError::RateLimited { std::thread::sleep(Duration::from_secs(2)); } last = e; }
+                    Err(e) => { last = e; break; }
+                }
+            }
+        }
+        Err(last)
+    }
+    fn account(&self, p: &Provider, tin: u64, tout: u64) {
+        self.current_usage();
+        let mut u = self.usage.lock().unwrap();
+        u.usd += (tin as f64 * p.price_in + tout as f64 * p.price_out) / 1e6;
+        let e = u.by_provider.entry(p.id.clone()).or_default();
+        *e = (e.0 + tin, e.1 + tout, e.2 + 1);
+        let _ = self.store.save_usage(&u);
+    }
+}
+
+/// Wyjmuje JSON z odpowiedzi (także z ogrodzenia ```json) i sprawdza go ze schematem.
+pub fn decode(text: &str, schema: Option<&Value>) -> Result<Value, String> {
+    let Some(s) = schema else { return if text.trim().is_empty() { Err("pusta odpowiedź".into()) } else { Ok(Value::Null) } };
+    let start = text.find('{').ok_or("brak JSON")?;
+    let end = text.rfind('}').filter(|e| *e > start).ok_or("brak JSON")?;
+    let v: Value = serde_json::from_str(&text[start..=end]).map_err(|e| e.to_string())?;
+    check(&v, s, "")?;
+    Ok(v)
+}
+/// Podzbiór JSON Schema, którego używają nasze prompty.
+fn check(v: &Value, s: &Value, at: &str) -> Result<(), String> {
+    let types: Vec<&str> = match &s["type"] { Value::String(t) => vec![t], Value::Array(a) => a.iter().filter_map(Value::as_str).collect(), _ => vec![] };
+    let ok = types.is_empty() || types.iter().any(|t| match *t { "object" => v.is_object(), "array" => v.is_array(), "string" => v.is_string(), "integer" => v.is_i64() || v.is_u64(), "number" => v.is_number(), "boolean" => v.is_boolean(), "null" => v.is_null(), _ => false });
+    if !ok { return Err(format!("{at}: oczekiwano {types:?}")); }
+    if let Some(e) = s["enum"].as_array() { if !e.contains(v) { return Err(format!("{at}: wartość spoza listy")); } }
+    if let (Some(o), Some(props)) = (v.as_object(), s["properties"].as_object()) {
+        for r in s["required"].as_array().into_iter().flatten().filter_map(Value::as_str) { if !o.contains_key(r) { return Err(format!("{at}/{r}: brak pola")); } }
+        for (k, x) in o { if let Some(p) = props.get(k) { check(x, p, &format!("{at}/{k}"))?; } }
+    }
+    if let Some(a) = v.as_array() { for (i, x) in a.iter().enumerate() { check(x, &s["items"], &format!("{at}/{i}"))?; } }
+    Ok(())
+}
