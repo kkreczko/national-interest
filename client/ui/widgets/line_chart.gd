@@ -53,7 +53,17 @@ func _draw() -> void:
 	var pad := (hi - lo) * 0.08
 	lo -= pad
 	hi += pad
-	var area := Rect2(4, 8, size.x - 66, size.y - 30)
+	var top := 8.0
+	if series.size() > 1:
+		var x := 4.0
+		var c := 0
+		for k in series:
+			draw_line(Vector2(x, 9), Vector2(x + 14, 9), COLORS[c % COLORS.size()], 3.0)
+			draw_string(Look.condensed, Vector2(x + 19, 14), str(k), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Look.TEXT_DIM)
+			x += 34 + Look.condensed.get_string_size(str(k), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			c += 1
+		top = 26.0
+	var area := Rect2(4, top, size.x - 66, size.y - 22 - top)
 	var f := Look.condensed
 	for i in 4:
 		var y := area.position.y + area.size.y * i / 3.0

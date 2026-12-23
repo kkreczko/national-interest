@@ -4,13 +4,14 @@ func title() -> String:
 	return Kit.t("panel.society")
 
 func tabs() -> Array:
-	return ["opinion", "groups", "population"]
+	return ["opinion", "groups", "services", "population"]
 
 func fill(t: String) -> void:
 	match t:
 		"opinion": await _opinion()
 		"groups": await _groups()
 		"population": await _population()
+		"services": add(Institutions.new())
 
 func _opinion() -> void:
 	var s: Variant = await get_data("society.overview")
