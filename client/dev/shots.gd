@@ -33,6 +33,10 @@ func _run() -> void:
 	for i in turns:
 		Game.end_turn()
 		await Game.turn_finished
+	if OS.has_environment("NI_DO"):
+		for x in JSON.parse_string(OS.get_environment("NI_DO")):
+			var r: Dictionary = await Net.ask(x.get("method", "action.execute"), x.merged({"country": Game.me()}))
+			print("KOMUNIKAT ", x.get("action", x.get("method", "")), " ", JSON.stringify(r).left(300))
 	if OS.has_environment("NI_LAYER"):
 		Game.show_layer(OS.get_environment("NI_LAYER"))
 	for w in want:
@@ -45,9 +49,17 @@ func _run() -> void:
 		for x in parts.slice(2):
 			var kv := x.split("=")
 			a[kv[0]] = int(kv[1]) if kv[1].is_valid_int() else kv[1]
+		var clicks: PackedStringArray = str(a.get("click", "")).split("+", false)
+		a.erase("click")
 		if a.has("params"):
 			a.params = JSON.parse_string(a.params)
 		Game.open_panel.emit(parts[0], a)
+		for t in clicks:
+			await get_tree().create_timer(0.8).timeout
+			for b in get_tree().root.find_children("*", "Button", true, false):
+				if b.text == t and b.is_visible_in_tree():
+					b.pressed.emit()
+					break
 		await _shot(w.replace("/", "_").replace("=", "-").replace(":", "-"))
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	get_tree().quit()
