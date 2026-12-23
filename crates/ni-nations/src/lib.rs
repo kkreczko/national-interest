@@ -1,6 +1,7 @@
 mod actions;
 mod brain;
 mod diplomacy;
+pub mod pacts;
 mod power;
 mod view;
 mod war;
@@ -21,9 +22,9 @@ impl System for NationsSystem {
         diplomacy::month(w, ctx);
         brain::month(w, ctx);
     }
-    fn actions(&self) -> Vec<ActionDef> { actions::list() }
-    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { actions::preview(w, ctx, cmd) }
-    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { actions::apply(w, ctx, cmd) }
+    fn actions(&self) -> Vec<ActionDef> { let mut v = actions::list(); v.extend(pacts::defs()); v }
+    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { if pacts::owns(&cmd.action) { pacts::preview(w, ctx, cmd) } else { actions::preview(w, ctx, cmd) } }
+    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { if pacts::owns(&cmd.action) { pacts::apply(w, ctx, cmd) } else { actions::apply(w, ctx, cmd) } }
     fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) { if matches!(cmd.source, Source::Algorithm | Source::Llm) { brain::remember(w, ctx, cmd); } }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { brain::candidates(w, ctx, actor) }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { view::query(w, ctx, v, method, params) }

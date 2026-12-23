@@ -10,6 +10,7 @@ mod parliament;
 mod parties;
 mod plan;
 mod power;
+mod powers;
 mod query;
 mod reform;
 mod setup;
@@ -25,7 +26,7 @@ pub struct PoliticsSystem;
 
 impl System for PoliticsSystem {
     fn id(&self) -> &'static str { "politics" }
-    fn init(&self, w: &mut World, ctx: &Ctx) { setup::init(w, ctx) }
+    fn init(&self, w: &mut World, ctx: &Ctx) { setup::init(w, ctx); powers::init(w, ctx); }
     fn week(&self, w: &mut World, ctx: &Ctx) {
         if w.week + 1 != WEEKS_PER_MONTH { return; }
         for c in w.country_ids() {
@@ -57,12 +58,13 @@ impl System for PoliticsSystem {
             government::pledges(w, ctx, c);
             agenda::parties(w, ctx, c);
             agenda::ministers(w, ctx, c);
+            powers::month(w, ctx, c);
             power::capital(w, ctx, c);
         }
     }
-    fn actions(&self) -> Vec<ActionDef> { let mut v = actions::defs(); v.extend(moves::defs()); v }
-    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::preview(w, ctx, cmd) } else { actions::preview(w, ctx, cmd) } }
-    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::apply(w, ctx, cmd) } else { actions::apply(w, ctx, cmd) } }
+    fn actions(&self) -> Vec<ActionDef> { let mut v = actions::defs(); v.extend(moves::defs()); v.extend(powers::acts::defs()); v }
+    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { if powers::acts::owns(&cmd.action) { powers::acts::preview(w, ctx, cmd) } else if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::preview(w, ctx, cmd) } else { actions::preview(w, ctx, cmd) } }
+    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { if powers::acts::owns(&cmd.action) { powers::acts::apply(w, ctx, cmd) } else if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::apply(w, ctx, cmd) } else { actions::apply(w, ctx, cmd) } }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> {
         let c = w.country(actor);
         let changes = laws::changes(c, ctx.data, ops);
@@ -81,5 +83,5 @@ impl System for PoliticsSystem {
         out
     }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { let mut v = agenda::candidates(w, ctx, actor); v.extend(moves::candidates(w, ctx, actor)); v }
-    fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { query::query(w, ctx, viewer, method, params) }
+    fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { powers::view::query(w, ctx, viewer, method, params).or_else(|| query::query(w, ctx, viewer, method, params)) }
 }

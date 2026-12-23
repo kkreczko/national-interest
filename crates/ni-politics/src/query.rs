@@ -15,7 +15,7 @@ impl Q<'_> {
     }
     fn party(&self, i: u8) -> Value {
         let q = &self.pol().parties[i as usize];
-        json!({"id": i, "ref": EntityRef::Party(self.c, i), "name": self.name(EntityRef::Party(self.c, i)), "short": q.short, "color": q.color})
+        json!({"id": i, "ref": EntityRef::Party(self.c, i), "name": self.name(EntityRef::Party(self.c, i)), "short": q.short, "color": q.color, "views": q.views})
     }
     fn describe(&self, ops: &[LawOp]) -> Vec<String> { laws::describe_ops_for(self.w, self.ctx.data, Some(self.c), self.lang, ops) }
     fn pledges(&self) -> Vec<Value> {
@@ -117,7 +117,7 @@ impl Q<'_> {
     }
     pub fn forecast(&self, f: &Forecast) -> Value {
         let p = self.pol();
-        json!({"yes": f.yes, "no": f.no, "needed": f.needed, "passes": f.passes(), "chance": f.chance(p.seats_total), "veto": f.veto, "override_needed": f.override_needed,
+        json!({"yes": f.yes, "no": f.no, "needed": f.needed, "passes": f.passes(), "chance": f.chance(p.seats_total), "veto": f.veto, "override_needed": f.override_needed, "upper": f.upper.as_ref().map(|u| crate::powers::view::tally(self.w, self.ctx, self.c, self.lang, self.sees, u)), "president": f.president.as_ref().map(|s| crate::powers::view::signature(self.w, self.ctx, self.c, self.lang, s)),
             "parties": f.parties.iter().filter(|s| p.parties[s.party as usize].seats > 0).map(|s| json!({"party": self.party(s.party), "seats": p.parties[s.party as usize].seats, "yes": s.yes, "score": s.score, "for": s.share >= 0.5,
                 "reasons": s.reasons.iter().take(5).map(|r| json!({"text": match r.who { Some(e) => format!("{}: {}", self.t(&r.key), self.name(e)), None => self.t(&r.key) }, "value": r.value})).collect::<Vec<_>>()})).collect::<Vec<_>>(),
             "rebels": f.rebels.iter().map(|r| json!({"person": self.person(Some(r.person), ""), "yes": r.yes, "votes": r.votes, "text": if self.sees || !matches!(r.key.as_str(), "why.vote.blackmail" | "why.vote.bribe") { self.t(&r.key) } else { self.t("why.vote.conscience") }})).collect::<Vec<_>>()})
@@ -125,7 +125,7 @@ impl Q<'_> {
     fn bill(&self, b: &Bill, full: bool) -> Value {
         let (w, data) = (self.w, self.ctx.data);
         let mut v = json!({"id": b.id, "title": b.title, "text": b.text, "changes": self.describe(&b.ops), "unsupported": b.unsupported, "stage": b.stage, "introduced": b.introduced, "vote_on": b.vote_on, "government": b.government,
-            "proposer": {"ref": b.proposer, "name": self.name(b.proposer)}, "constitutional": parliament::constitutional(self.co(), data, &b.ops), "deals": b.support.iter().map(|x| self.party(x.0)).collect::<Vec<_>>()});
+            "proposer": {"ref": b.proposer, "name": self.name(b.proposer)}, "constitutional": parliament::constitutional(self.co(), data, &b.ops), "path": crate::powers::view::path(self.w, self.ctx, self.c, self.lang, b), "deals": b.support.iter().filter(|x| x.0 != PRESIDENT).map(|x| self.party(x.0)).collect::<Vec<_>>()});
         if let Some(r) = &b.result {
             v["result"] = json!({"yes": r.yes, "no": r.no, "needed": r.needed, "veto_overridden": r.veto_overridden,
                 "parties": r.by_party.iter().enumerate().filter(|(i, _)| *i < self.pol().parties.len()).map(|(i, y)| json!({"party": self.party(i as u8), "yes": y})).collect::<Vec<_>>(),
@@ -269,7 +269,7 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value)
             "wishes" => { let i = party()?; json!(agenda::wishes(w, ctx.data, c, i).iter().map(|x| json!({"ops": x.ops, "changes": q.describe(&x.ops), "value": x.ideology})).collect::<Vec<_>>()) }
             "offer" => { private()?; json!(agenda::best_offer(w, ctx, c, bill()?, party()?).map(|x| json!({"params": x.0, "cost": x.1}))) }
             _ => {
-                let mut v: Vec<&Person> = w.people.iter().filter(|x| x.country == c && x.active() && x.roles.iter().any(|r| matches!(r, Role::Politician | Role::Mp | Role::Minister | Role::Officer | Role::Spy | Role::Banker))).collect();
+                let mut v: Vec<&Person> = w.people.iter().filter(|x| x.country == c && x.active() && x.roles.iter().any(|r| matches!(r, Role::Politician | Role::Mp | Role::Senator | Role::Governor | Role::Judge | Role::Minister | Role::Officer | Role::Spy | Role::Banker))).collect();
                 v.sort_by(|a, b| b.influence.total_cmp(&a.influence).then(a.id.cmp(&b.id)));
                 json!(v.iter().take(80).map(|x| json!({"id": x.id, "ref": EntityRef::Person(x.id), "name": x.name(), "party": x.party.filter(|i| (*i as usize) < p.parties.len()).map(|i| q.party(i)), "office": x.office.map(|o| o.id()), "roles": x.roles, "competence": if q.sees { Some(x.traits.competence) } else { None }, "opinion": if q.sees { Some(x.opinion_of(EntityRef::Country(c))) } else { None }})).collect::<Vec<_>>())
             }

@@ -119,3 +119,44 @@ fn decade_is_stable_repeatable_and_fully_translated() {
     println!("{}", serde_json::to_string_pretty(&briefing(&a.world, &a.ctx(), id("POL"))).unwrap().chars().take(1500).collect::<String>());
     assert!(a.world.wars.len() <= 6, "za dużo wojen: {}", a.world.wars.len());
 }
+#[test]
+fn severed_ties_end_treaties_and_can_be_restored() {
+    let mut e = engine(5);
+    months(&mut e, 1);
+    e.execute(play("POL", "nations.diplomatic_ties", json!({"country": "DEU", "step": "break"}))).unwrap();
+    assert!(ni_nations::pacts::broken(&e.world, id("POL"), id("DEU")));
+    assert!(!e.world.diplomacy.treaties.iter().any(|t| t.members.len() == 2 && t.members.contains(&id("POL")) && t.members.contains(&id("DEU"))));
+    assert!(e.execute(play("POL", "nations.treaty", json!({"country": "DEU", "kind": "transit"}))).is_err());
+    months(&mut e, 6);
+    assert!(e.world.diplomacy.score(id("POL"), id("DEU")) <= -12.0);
+    e.world.diplomacy.rel_mut(id("POL"), id("DEU")).score = 0.0;
+    e.execute(play("POL", "nations.diplomatic_ties", json!({"country": "DEU", "step": "restore"}))).unwrap();
+    assert!(!ni_nations::pacts::broken(&e.world, id("POL"), id("DEU")));
+}
+#[test]
+fn a_new_bloc_gathers_friends_not_enemies() {
+    let mut e = engine(6);
+    months(&mut e, 1);
+    let list = json!(["CZE", "SVK", "LTU", "LVA", "EST", "ROU", "HUN", "HRV", "RUS", "BLR"]);
+    e.execute(play("POL", "nations.found_bloc", json!({"name": "Międzymorze", "members": list, "kind": "alliance"}))).unwrap();
+    let inside: Vec<String> = e.world.countries.iter().filter(|c| c.in_bloc("Międzymorze")).map(|c| c.iso3.clone()).collect();
+    println!("{inside:?}");
+    assert!(inside.len() >= 3 && !inside.contains(&"RUS".to_string()) && !inside.contains(&"BLR".to_string()));
+    assert!(e.execute(play("POL", "nations.found_bloc", json!({"name": "międzymorze", "members": "CZE", "kind": "union"}))).is_err());
+    months(&mut e, 12);
+}
+#[test]
+fn demands_stances_and_pledges_have_consequences() {
+    let mut e = engine(7);
+    months(&mut e, 1);
+    assert!(e.execute(play("POL", "nations.demand", json!({"country": "RUS", "demand": "return_object", "means": "war", "months": 2}))).is_err());
+    e.execute(play("POL", "nations.demand", json!({"country": "RUS", "demand": "return_object", "means": "sanctions", "months": 2, "object": "wrak Tu-154M"}))).unwrap();
+    let before = e.world.diplomacy.score(id("POL"), id("DEU"));
+    e.execute(play("POL", "nations.bloc_stance", json!({"bloc": "EU", "topic": "primacy", "stance": "reject"}))).unwrap();
+    assert!(e.world.diplomacy.score(id("POL"), id("DEU")) < before);
+    e.execute(play("POL", "nations.pledge", json!({"country": "UKR", "what": "no_troops"}))).unwrap();
+    let was = e.world.country(id("POL")).politics.legitimacy;
+    e.execute(play("POL", "nations.join_war", json!({"country": "UKR"}))).unwrap();
+    assert!(e.world.country(id("POL")).politics.legitimacy < was);
+    months(&mut e, 3);
+}

@@ -19,7 +19,7 @@ pub struct Spec { pub party: Option<u8>, pub views: Option<Views>, pub name: Opt
 fn trait_base(r: Role) -> [f64; 9] {
     use Role::*;
     match r {
-        Politician | Mp => [0.65, 0.5, 0.5, 0.45, 0.5, 0.55, 0.5, 0.45, 0.5],
+        Politician | Mp | Senator | Governor => [0.65, 0.5, 0.5, 0.45, 0.5, 0.55, 0.5, 0.45, 0.5],
         Minister => [0.7, 0.5, 0.5, 0.48, 0.6, 0.6, 0.45, 0.45, 0.6],
         Officer => [0.55, 0.65, 0.4, 0.55, 0.65, 0.45, 0.4, 0.6, 0.6],
         Spy => [0.5, 0.6, 0.45, 0.45, 0.62, 0.72, 0.35, 0.5, 0.65],
@@ -43,9 +43,9 @@ fn role_views(r: Role) -> Views {
 }
 const SECRETS: &[(&str, f64, f64, &[Role])] = {
     use Role::*;
-    &[("affair", 0.25, 0.5, &[]), ("gambling", 0.3, 0.6, &[]), ("addiction", 0.3, 0.55, &[]), ("illness", 0.2, 0.45, &[]), ("fatal_crash", 0.55, 0.85, &[]), ("hidden_company", 0.35, 0.65, &[Politician, Mp, Minister, Judge, Spy, Officer, Editor]),
-      ("bribe_taken", 0.5, 0.85, &[Politician, Mp, Minister, Judge, Officer, Spy, Diplomat]), ("nepotism", 0.25, 0.5, &[Politician, Mp, Minister, Officer, Cleric, Ceo]), ("plagiarism", 0.25, 0.5, &[Politician, Mp, Minister, Scientist, Journalist]),
-      ("tax_fraud", 0.4, 0.7, &[Ceo, Owner, Banker, Royal, Criminal]), ("embezzlement", 0.55, 0.85, &[Ceo, Banker, UnionLeader, Cleric, Minister, Activist]), ("safety_fraud", 0.6, 0.88, &[Ceo, Owner]), ("gang_links", 0.6, 0.9, &[Politician, Mp, Minister, Judge, Owner, Officer, Spy]),
+    &[("affair", 0.25, 0.5, &[]), ("gambling", 0.3, 0.6, &[]), ("addiction", 0.3, 0.55, &[]), ("illness", 0.2, 0.45, &[]), ("fatal_crash", 0.55, 0.85, &[]), ("hidden_company", 0.35, 0.65, &[Politician, Mp, Senator, Governor, Minister, Judge, Spy, Officer, Editor]),
+      ("bribe_taken", 0.5, 0.85, &[Politician, Mp, Senator, Governor, Minister, Judge, Officer, Spy, Diplomat]), ("nepotism", 0.25, 0.5, &[Politician, Mp, Senator, Governor, Minister, Officer, Cleric, Ceo]), ("plagiarism", 0.25, 0.5, &[Politician, Mp, Senator, Governor, Minister, Scientist, Journalist]),
+      ("tax_fraud", 0.4, 0.7, &[Ceo, Owner, Banker, Royal, Criminal]), ("embezzlement", 0.55, 0.85, &[Ceo, Banker, UnionLeader, Cleric, Minister, Activist]), ("safety_fraud", 0.6, 0.88, &[Ceo, Owner]), ("gang_links", 0.6, 0.9, &[Politician, Mp, Senator, Governor, Minister, Judge, Owner, Officer, Spy]),
       ("covered_crime", 0.6, 0.92, &[Judge, Officer, Spy, Cleric, Minister]), ("war_crime", 0.75, 0.95, &[Officer]), ("sold_sources", 0.5, 0.8, &[Journalist, Editor]), ("fake_research", 0.45, 0.7, &[Scientist]), ("informer", 0.35, 0.7, &[Politician, Mp, Cleric, Activist, UnionLeader, Journalist])]
 };
 pub fn secret_keys() -> impl Iterator<Item = &'static str> { SECRETS.iter().map(|s| s.0) }
@@ -54,7 +54,7 @@ pub const GOALS: [&str; 10] = ["power", "wealth", "ideology", "justice", "truth"
 pub fn role_key(p: &Person) -> String { format!("role.{}{}", if p.female { "female." } else { "" }, role_id(p.roles[0])) }
 pub fn role_id(r: Role) -> &'static str {
     use Role::*;
-    match r { Politician => "politician", Mp => "mp", Minister => "minister", Officer => "officer", Spy => "spy", Ceo => "ceo", Owner => "owner", Journalist => "journalist", Editor => "editor", UnionLeader => "union_leader", Cleric => "cleric", Judge => "judge", Activist => "activist", Scientist => "scientist", Criminal => "criminal", Diplomat => "diplomat", Banker => "banker", Royal => "royal" }
+    match r { Politician => "politician", Mp => "mp", Minister => "minister", Officer => "officer", Spy => "spy", Ceo => "ceo", Owner => "owner", Journalist => "journalist", Editor => "editor", UnionLeader => "union_leader", Cleric => "cleric", Judge => "judge", Activist => "activist", Scientist => "scientist", Criminal => "criminal", Diplomat => "diplomat", Banker => "banker", Royal => "royal", Senator => "senator", Governor => "governor" }
 }
 
 pub struct Maker<'a> { pub d: &'a GameData, pub names: &'static Names, pub c: CountryId, pub rng: Rng, pl: bool, women: f64, corrupt: f64, center: Views, unit: f64, regions: Vec<(RegionId, f64)> }
@@ -77,7 +77,7 @@ impl<'a> Maker<'a> {
             raw = last.clone();
         }
         let year = w.date.year();
-        let (lo, hi) = match role { Role::Activist => (22, 50), Role::Journalist => (26, 60), Role::Officer | Role::Judge | Role::Cleric => (44, 66), Role::Royal => (25, 78), Role::Spy | Role::Criminal => (32, 60), Role::Owner => (38, 76), _ => (34, 68) };
+        let (lo, hi) = match role { Role::Activist => (22, 50), Role::Journalist => (26, 60), Role::Officer | Role::Judge | Role::Cleric | Role::Governor => (44, 66), Role::Royal => (25, 78), Role::Spy | Role::Criminal => (32, 60), Role::Owner => (38, 76), _ => (34, 68) };
         let born = s.born.filter(|b| *b > 1900).unwrap_or_else(|| year - (rng.range(lo as f64, hi as f64) + rng.range(lo as f64, hi as f64)) as i32 / 2);
         let age = year - born;
         let rv = role_views(role);
@@ -135,7 +135,7 @@ pub fn tie_between(w: &mut World, a: E, b: E, kind: TieKind, strength: f64, hidd
     } else { w.ties.add(Tie { from: a, to: b, kind, strength, since: w.date, hidden, known_to: known }); }
 }
 
-fn size(w: &World, c: CountryId) -> f64 { 80.0 + 120.0 * clamp01((w.country(c).population().max(1.0).log10() - 2.5) / 3.5) }
+pub fn size(w: &World, c: CountryId) -> f64 { 80.0 + 120.0 * clamp01((w.country(c).population().max(1.0).log10() - 2.5) / 3.5) }
 
 pub fn count(w: &World, people: &[PersonId], r: Role) -> usize { people.iter().filter(|p| w.person(**p).roles[0] == r).count() }
 
@@ -180,14 +180,8 @@ pub fn fill(w: &mut World, d: &GameData, c: CountryId, rng: Rng, start: bool) ->
         for i in k..target { let s = f(m, i); m.person(w, r, s); }
     };
     if full {
-        let parties: Vec<(u8, Views, f64)> = { let po = &w.country(c).politics; let s = po.seats_total.max(po.parties.iter().map(|p| p.seats).sum()).max(1) as f64; po.parties.iter().enumerate().map(|(i, p)| (i as u8, p.views, if p.seats > 0 { p.seats as f64 / s } else { p.vote * 0.3 })).collect() };
-        let total = n * 0.26;
-        for (i, views, share) in parties {
-            let target = (total * share).round().max(if share > 0.0 { 1.0 } else { 0.0 }) as usize;
-            let k = have.iter().filter(|p| { let p = w.person(**p); p.party == Some(i) && p.roles[0] == Role::Mp }).count();
-            for _ in k..target { m.person(w, Role::Mp, Spec { party: Some(i), views: Some(views), influence: 0.3, wealth: 15.0, ..Default::default() }); }
-        }
-        if w.country(c).politics.parties.is_empty() { top(w, &mut m, Role::Mp, total as usize, &mut |_, _| Spec { influence: 0.3, wealth: 15.0, ..Default::default() }); }
+        if w.country(c).politics.parties.is_empty() { top(w, &mut m, Role::Mp, (n * 0.26) as usize, &mut |_, _| Spec { influence: 0.3, wealth: 15.0, ..Default::default() }); }
+        crate::seats::settle(w, &mut m);
     }
     let spies = if full { want(0.075).max(6) } else { 1 };
     top(w, &mut m, Role::Spy, spies, &mut |_, i| { let a = (i % 6) as u8; Spec { employer: Some(E::Agency(c, a)), influence: if i < 6 { 0.5 } else { 0.2 }, wealth: 8.0, office: None, ..Default::default() } });
@@ -209,7 +203,7 @@ pub fn fill(w: &mut World, d: &GameData, c: CountryId, rng: Rng, start: bool) ->
             }
         }
         let religious = 0.5 + policy(w, d, c, "religion_state");
-        for (r, k, inf, wealth) in [(Role::UnionLeader, 0.03, 0.4, 5.0), (Role::Cleric, 0.025 * religious, 0.4, 3.0), (Role::Judge, 0.035, 0.4, 12.0), (Role::Activist, 0.055, 0.25, 2.0), (Role::Scientist, 0.035, 0.25, 7.0), (Role::Criminal, 0.035, 0.25, 40.0), (Role::Diplomat, 0.03, 0.3, 10.0), (Role::Banker, 0.015, 0.5, 60.0)] {
+        for (r, k, inf, wealth) in [(Role::UnionLeader, 0.03, 0.4, 5.0), (Role::Cleric, 0.025 * religious, 0.4, 3.0), (Role::Activist, 0.055, 0.25, 2.0), (Role::Scientist, 0.035, 0.25, 7.0), (Role::Criminal, 0.035, 0.25, 40.0), (Role::Diplomat, 0.03, 0.3, 10.0), (Role::Banker, 0.015, 0.5, 60.0)] {
             top(w, &mut m, r, want(k).max(2), &mut |_, _| Spec { influence: inf, wealth, ..Default::default() });
         }
     } else {
@@ -387,7 +381,7 @@ pub fn connect(w: &mut World, m: &mut Maker, id: PersonId, pool: &[PersonId]) {
     for f in w.country(c).firms.iter().filter(|f| f.owners.iter().any(|o| o.0 == me)).map(|f| (f.id, f.owners.iter().find(|o| o.0 == me).map_or(0.3, |o| o.1))).collect::<Vec<_>>() { m.tie(w, me, E::Firm(f.0), TieKind::Owns, 0.45 + 0.55 * f.1, 0.1); }
     let firms = big_firms(w, c, 18);
     let any_firm = |m: &mut Maker| -> Option<FirmId> { let ws: Vec<f64> = (0..firms.len()).map(|i| 1.0 / (1.0 + i as f64 * 0.25)).collect(); m.rng.weighted(&ws).map(|i| firms[i]) };
-    if matches!(role, Mp | Politician | Minister) {
+    if matches!(role, Mp | Politician | Minister | Senator | Governor) {
         if m.rng.chance(0.42 + 0.3 * p.traits.greed) { if let Some(f) = any_firm(m) { let s = m.rng.range(0.35, 0.85); let k = if m.rng.chance(0.75) { TieKind::Funds } else { TieKind::WorksFor }; m.tie(w, me, E::Firm(f), k, s, 0.55); } }
         if m.rng.chance(0.3 * p.traits.greed) { if let Some(o) = pick_like(w, m, id, &of(w, &[Owner, Ceo, Banker]), |x| x.influence) { let s = m.rng.range(0.25, 0.6); m.tie(w, me, E::Person(o), TieKind::Owes, s, 0.8); } }
         if m.rng.chance(0.55) { if let Some(j) = pick_like(w, m, id, &of(w, &[Journalist, Editor]), |x| 1.2 - view_distance(&x.views, &p.views)) { let s = m.rng.range(0.25, 0.6); m.tie(w, me, E::Person(j), TieKind::Friend, s, 0.4); m.tie(w, E::Person(j), me, TieKind::Friend, s * 0.8, 0.4); } }

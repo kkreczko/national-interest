@@ -17,13 +17,13 @@ func _relations() -> void:
 	var list: Variant = await get_data("nations.relations")
 	if list == null:
 		return
-	add(Kit.flow([Panels.act("nations.treaty"), Panels.act("nations.contract"), Panels.act("nations.demand"), Panels.act("nations.sanction"), Panels.act("nations.aid"), Kit.button(Kit.t("ui.on_map"), func() -> void: Game.show_layer("relations"))], 6))
+	add(Kit.flow([Panels.act("nations.treaty"), Panels.act("nations.contract"), Panels.act("nations.demand"), Panels.act("nations.sanction"), Panels.act("nations.aid"), Panels.act("nations.diplomatic_ties"), Panels.act("nations.pledge"), Kit.button(Kit.t("ui.on_map"), func() -> void: Game.show_layer("relations"))], 6))
 	var weight := func(x: Dictionary) -> float: return x.trade * 3 + absf(x.score) / 130.0 + (float(x.threat) if x.threat != null else 0.0) + (3.0 if x.war else 0.0) + log(maxf(Game.defs.countries[int(x.country)].gdp, 1.0)) * 0.05
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return weight.call(a) > weight.call(b))
 	var rows: Array = []
 	for x in list.slice(0, 90):
 		var tags: Array[String] = []
-		for k in ["war", "allied"]:
+		for k in ["war", "allied", "broken"]:
 			if x[k]:
 				tags.append(Kit.t("ui." + k))
 		if x.sanctions[0] or x.sanctions[1]:
@@ -85,12 +85,25 @@ func _blocs() -> void:
 	var list: Variant = await get_data("nations.accession")
 	if list == null:
 		return
+	if Game.can_act():
+		add(Kit.flow([Panels.act("nations.found_bloc")], 6))
 	for b in list:
 		var c := Kit.col(5)
 		var step := "leave" if b.member else "apply"
-		c.add_child(Kit.row([Kit.wide(Kit.text(I18n.t("choice.bloc." + b.bloc), 18, Look.TEXT, Look.ui_bold)), Kit.text(Kit.t("ui.member"), 14, Look.GREEN) if b.member else Kit.fill(), Panels.act("nations.bloc", {"bloc": b.bloc, "step": step}, Kit.t("ui.bloc." + step))]))
+		c.add_child(Kit.row([Kit.wide(Kit.text(b.bloc if b.founded else I18n.t("choice.bloc." + b.bloc), 18, Look.TEXT, Look.ui_bold)), Kit.text(Kit.t("ui.member"), 14, Look.GREEN) if b.member else Kit.fill(), Panels.act("nations.bloc", {"bloc": b.bloc, "step": step}, Kit.t("ui.bloc." + step))]))
 		if b.progress != null:
 			c.add_child(Kit.meter(Kit.t("ui.accession"), b.progress, Look.AMBER))
-		if not b.member:
+		if b.founded:
+			var f := Kit.flow([], 10)
+			for m in b.members:
+				f.add_child(Panels.country(int(m), 14))
+			c.add_child(f)
+		if b.member and b.bloc in ["EU", "EAEU"]:
+			for s in b.blocked:
+				c.add_child(Kit.row([Kit.wide(Kit.text(s.name, 14)), Kit.text(Kit.t("ui.bloc.against", {"n": I18n.percent(s.against, 0)}), 13, Look.RED if s.against > 0.35 else Look.TEXT_DIM)]))
+			for s in b.stances:
+				c.add_child(Kit.dim(Kit.t("ui.bloc.we_support" if s.support else "ui.bloc.we_reject", {"topic": s.name}), 14))
+			c.add_child(Kit.flow([Panels.act("nations.bloc_stance", {"bloc": b.bloc})], 6))
+		if not b.member and not b.founded:
 			c.add_child(Kit.reasons(b.terms))
 		add(Kit.card(c))

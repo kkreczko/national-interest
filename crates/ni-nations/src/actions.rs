@@ -14,7 +14,7 @@ pub fn list() -> Vec<ActionDef> {
         action("nations.lift_sanctions", "foreign", false, vec![who()]),
         action("nations.aid", "foreign", false, vec![who(), param("share", num(0.0001, 0.02, "gdp"))]),
         action("nations.arms", "defense", false, vec![who(), param("share", num(0.005, 0.3, "share"))]),
-        action("nations.demand", "foreign", false, vec![who(), param("demand", choice(&DEMANDS)), param("means", choice(&MEANS)), param("months", num(1.0, 12.0, "months")), optional("region", ParamKind::Region), optional("third", ParamKind::Country), optional("text", ParamKind::Text)]),
+        action("nations.demand", "foreign", false, vec![who(), param("demand", choice(&DEMANDS)), param("means", choice(&MEANS)), param("months", num(1.0, 12.0, "months")), optional("region", ParamKind::Region), optional("third", ParamKind::Country), optional("text", ParamKind::Text), optional("object", ParamKind::Text)]),
         action("nations.answer", "foreign", false, vec![param("threat", num(0.0, 1e9, "id")), param("accept", ParamKind::Bool)]),
         action("nations.follow_through", "foreign", false, vec![param("threat", num(0.0, 1e9, "id")), param("act", ParamKind::Bool)]),
         action("nations.reply", "foreign", false, vec![param("offer", num(0.0, 1e9, "id")), param("accept", ParamKind::Bool)]),
@@ -50,6 +50,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let t = other(w, ctx, cmd)?;
             let k = parse_kind(cmd.str("kind")?).ok_or("nieznany rodzaj umowy")?;
             if at_war(w, me, t) { return Err("najpierw pokój".into()); }
+            if crate::pacts::broken(w, me, t) { return Err("najpierw trzeba przywrócić stosunki dyplomatyczne".into()); }
             if w.diplomacy.treaty(me, t, k) { return Err("taka umowa już obowiązuje".into()); }
             let v = willing(w, t, me, k);
             if !answers_himself(w, t) { p.success = Some(chance(sum(&v))); }
@@ -89,6 +90,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let (d, m) = (cmd.str("demand")?, cmd.str("means")?);
             if !DEMANDS.contains(&d) || !MEANS.contains(&m) { return Err("nieznane żądanie lub groźba".into()); }
             if d == "cede_region" { let r = region(w, ctx, cmd)?; if w.region_loc[r.i()].0 != t { return Err("ten region nie należy do adresata".into()); } }
+            if d == "return_object" && cmd.str("object").map_or(true, |s| s.trim().is_empty() || s.chars().count() > 80) { return Err("napisz, co ma zostać zwrócone".into()); }
             if d == "stop_support" { cmd.country(ctx.data, "third")?; }
             if m == "nuclear" && c.military.nukes == 0 && c.military.nuke_program < 0.2 { p.warnings.push("warn.no_nukes".into()); }
             if w.diplomacy.threats.iter().any(|x| !x.resolved && x.from == me && x.to == t) { return Err("czekamy jeszcze na odpowiedź na poprzednie ultimatum".into()); }
@@ -107,7 +109,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "nations.reply" => { let id = cmd.num("offer")? as u32; w.diplomacy.offers.iter().find(|o| o.id == id && o.to == me).ok_or("ta propozycja wygasła")?; p.cost = cost(if cmd.flag("accept") { 3.0 } else { 0.0 }); }
         "nations.bloc" => {
             let b = cmd.str("bloc")?;
-            if !BLOCS.contains(&b) { return Err("nieznany blok".into()); }
+            if !BLOCS.contains(&b) && !w.diplomacy.founded.iter().any(|f| f.name == b) { return Err("nieznany blok".into()); }
             if cmd.str("step")? == "leave" { if !c.in_bloc(b) { return Err("nie należymy do tego bloku".into()); } p.cost = cost(40.0); p.warnings.push("warn.leave_bloc".into()); }
             else {
                 if c.in_bloc(b) { return Err("już należymy do tego bloku".into()); }
@@ -305,6 +307,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let i = w.wars.iter().position(|x| x.until.is_none() && (x.attackers.contains(&t) || x.defenders.contains(&t))).ok_or("to państwo nie prowadzi wojny")?;
             let cause = w.cause(Some(me), "cause.war", args! {"from" => cref(me), "to" => cref(t)}, false);
             war::join(w, i, me, t);
+            crate::pacts::broke_vow(w, me, &[t]);
             done("result.war_joined", cause, named(t))
         }
         "nations.mobilize" => {

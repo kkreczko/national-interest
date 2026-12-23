@@ -10,6 +10,7 @@ pub mod ops;
 pub mod press;
 pub mod query;
 pub mod react;
+pub mod seats;
 pub mod talk;
 pub use attitude::{Reason, attitude, feeling, reasons, reasons_about, vote_inclination};
 pub use intel::{Estimate, estimate};
@@ -82,6 +83,7 @@ impl System for PeopleSystem {
         for _ in 0..2 { let g = governments(w); attitude::refresh_all(w, &g); }
     }
     fn month(&self, w: &mut World, ctx: &Ctx) {
+        seats::month(w, ctx);
         impact::drain(w);
         let people = make::by_country(w);
         impact::ideology(w, ctx.data, &people);
@@ -101,6 +103,7 @@ impl System for PeopleSystem {
         react::year(w, ctx);
         for c in w.country_ids() { let rng = ctx.rng("people.fill", c.0 as u64); make::fill(w, ctx.data, c, rng, false); }
     }
+    fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) { if cmd.action == "editor.control" { seats::control(w, ctx, cmd); } }
     fn actions(&self) -> Vec<ActionDef> { all_actions().to_vec() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { apply(w, ctx, cmd) }
