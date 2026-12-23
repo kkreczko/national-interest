@@ -84,5 +84,6 @@
  "event.calm_police.title": "Police disperse crowds: {region}",
  "event.calm_police.body": "Officers used tear gas and water cannon. Several hundred people were detained.",
  "event.calm_force.title": "Blood on the streets: {region}",
- "event.calm_force.body": "Troops opened fire on demonstrators. At least {dead} people were killed."
+ "event.calm_force.body": "Troops opened fire on demonstrators. At least {dead} people were killed.",
+ "why.critical_press": "criticism in free media"
 }
