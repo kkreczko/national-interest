@@ -42,7 +42,7 @@ Turowa strategia, w której prowadzisz prawdziwe państwo z fikcyjnymi ludźmi. 
 ## AI
 - Dla każdego państwa wybierasz algorytm albo model językowy. Tryb porównawczy rozgrywa te same partie obiema metodami.
 - Model wybiera tylko z dozwolonych akcji i widzi wyłącznie to, co wie dane państwo. Dzięki temu może przejrzeć blef atomowy z twojego pliku.
-- Lokalnie: `llama.cpp` z wymuszonym [formatem odpowiedzi](https://raw.github.com/ggerganov/llama.cpp/master/./grammars/README.md). Test wybierze model ok. 4B, m.in. [Bielik v3 Small](https://arxiv.org/html/2505.02550v2), pod kątem polszczyzny, szybkości, odmów i licencji.
+- Lokalnie: `llama.cpp` (`llama-server`) uruchamiany i zamykany przez grę, z wymuszonym [formatem odpowiedzi](https://raw.github.com/ggerganov/llama.cpp/master/./grammars/README.md) dla krótkich schematów i zwykłym trybem JSON dla ustaw. Decyzja z 24.12.2026: porównania modeli nie robimy, na komputerze autora gra korzysta z API; ścieżka lokalna jest przygotowana i sprawdzona jednym przebiegiem (start, ustawa, rozmowa), a model wybiera gracz. Instrukcja w README.
 - **API od pierwszego uruchomienia:** wybierasz dostawcę z listy (Claude, DeepSeek, OpenAI, Gemini, Mistral, OpenRouter), wklejasz klucz, klikasz „Testuj” i grasz, bez pobierania modelu lokalnego. Innego dostawcę dodasz, podając adres, klucz i nazwę modelu.
 - Możesz mieć kilka API naraz i przypisać je do zadań lub państw, np. tańsze do gazety, mocniejsze do dyplomacji. Gra pokazuje zużycie, pilnuje limitu wydatków i przy awarii przechodzi na następne. Klucze trzyma poza repozytorium i zapisami gry.
 - Gdy chmura odmówi brutalnej sceny, przejmuje ją model lokalny lub szablon.
