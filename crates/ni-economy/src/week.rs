@@ -34,15 +34,15 @@ impl Rules {
 pub fn consumer_price(st: &Stat, r: &Rules, price: f64, retail: f64, g: usize, street: f64) -> f64 { (price * (1.0 + street) + st.margin[g] * retail) * (1.0 + r.vat[g]) + price * r.excise[g] }
 
 pub fn coefs(st: &Stat, d: &GameData, x: &EconX) -> Vec<Vec<(usize, f64)>> {
-    (0..st.ni).map(|i| d.industries[i].inputs.iter().map(|(g, a)| (g.i(), st.coef(*a, g.i(), &x.intensity) * if g.i() == st.id.freight { x.logistics } else { 1.0 })).collect()).collect()
+    (0..st.ni).map(|i| st.recipe(d, i, &x.intensity).into_iter().map(|(g, a)| (g, a * if g == st.id.freight { x.logistics } else { 1.0 })).collect()).collect()
 }
 
 pub fn owner_acc(st: &Stat, p: &Plant, regions: &[Region], firms: &[Firm], crime: Acc) -> Acc {
     match p.owner { Some(f) => firms[f.idx()].acc, None if st.sec[p.industry.i()] == Sec::Illegal => crime, None => regions[p.region as usize].econ.small_acc.unwrap_or(crime) }
 }
 
-struct Demand { ind: Vec<f64>, home: Vec<f64>, publ: Vec<f64> }
-struct Fills { ind: Vec<f64>, home: Vec<f64>, publ: Vec<f64> }
+struct Demand { ind: Vec<f64>, own: Vec<f64>, home: Vec<f64>, publ: Vec<f64> }
+struct Fills { ind: Vec<f64>, own: Vec<f64>, home: Vec<f64>, publ: Vec<f64> }
 
 fn ration(st: &Stat, g: usize, have: f64, ind: f64, home: f64, publ: f64) -> (f64, f64, f64) {
     let total = ind + home + publ;
@@ -52,7 +52,12 @@ fn ration(st: &Stat, g: usize, have: f64, ind: f64, home: f64, publ: f64) -> (f6
         let fh = (1.5 * k).min(1.0);
         let rest = if ind + publ > 0.0 { ((have - fh * home) / (ind + publ)).clamp(0.0, 1.0) } else { 1.0 };
         (rest, fh, rest)
-    } else { let k = (have / total).max(0.0); (k, k, k) }
+    } else {
+        let k = (have / (1.6 * ind + home + publ).max(1e-12)).max(0.0);
+        let fi = (1.6 * k).min(1.0);
+        let rest = if home + publ > 0.0 { ((have - fi * ind) / (home + publ)).clamp(0.0, 1.0) } else { 1.0 };
+        (fi, rest, rest)
+    }
 }
 
 pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
@@ -61,7 +66,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     let rules = Rules::new(st, d, c);
     let fire_guard = c.policies[st.p.labor_protection];
     let pw = c.policies[st.p.public_wages];
-    let strikes = 1.0 - 0.12 * c.society.strikes.clamp(0.0, 1.0).powf(1.5);
+    let strikes = 1.0 - 0.06 * c.society.strikes.clamp(0.0, 1.0).powf(1.5);
     let energy_sub = c.policies[st.p.subsidy_energy];
     let kr = c.policies[st.p.corporate_tax];
     let Country { regions, firms, econ, .. } = c;
@@ -73,6 +78,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     x.capped = rules.cap.iter().map(|v| v.is_finite()).collect();
 
     let coef = coefs(st, d, x);
+    let inner: Vec<Vec<usize>> = (0..ni).map(|i| coef[i].iter().map(|c| c.0).filter(|g| d.industries[i].outputs.iter().any(|o| o.0.i() == *g)).collect()).collect();
     let public: Vec<bool> = d.industries.iter().map(|i| i.sector == "public").collect();
     let wage_ix: Vec<f64> = (0..ni).map(|i| { let s = &d.industries[i].skills; (s[0] * x.wage[0] + s[1] * x.wage[1] + s[2] * x.wage[2]) * if public[i] { pw } else { 1.0 } }).collect();
     let mut cap_g = vec![0.0; ng];
@@ -90,13 +96,15 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     let stock_g: Vec<f64> = (0..ng).map(|g| regions.iter().map(|r| r.econ.stock[g]).sum()).collect();
     for g in 0..ng {
         let dem = x.dem[g] + x.dem_ex[g];
-        let rebuild = if st.storable[g] {
+        let (rebuild, rush) = if st.storable[g] {
             let tau = if st.cover[g] < 1.0 { 2.0 } else { 6.0 };
             let gap = (dem * (1.0 + st.cover[g]) - stock_g[g]) / tau;
-            dem * st.cover[g] * (1.0 - st.keep[g]) + gap.clamp(-0.6 * dem, 0.15 * x.dem[g])
-        } else { 0.0 };
+            let calm = gap.clamp(-0.6 * dem, 0.15 * x.dem[g]);
+            let gain = (x.pd[g] / x.cost[st.makers[g][0].0].max(1e-9) - 0.9).clamp(0.0, 1.0);
+            (dem * st.cover[g] * (1.0 - st.keep[g]) + calm, ((gap - calm).max(0.0) * gain).min(0.6 * dem))
+        } else { (0.0, 0.0) };
         let want = (dem + rebuild).max(0.0);
-        let dom = want * (1.0 - x.mu[g]);
+        let dom = want * (1.0 - x.mu[g]) + if frozen { 0.0 } else { rush };
         let limit = cap_g[g] * 0.97;
         let spill = if dom > limit && x.mu[g] > 0.0 { ((dom - limit) * 0.5).min(0.3 * x.dem[g]) } else { 0.0 };
         x.order[g] = if x.mu[g] > 0.0 { want * x.mu[g] + spill } else { 0.0 };
@@ -119,8 +127,9 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     }
     for i in 0..ni {
         if id.power.contains(&i) || cap_i[i] <= 0.0 { continue; }
-        let mut u = 0.0;
-        for (o, (g, _)) in d.industries[i].outputs.iter().enumerate() { if cap_g[g.i()] > 0.0 { u += x.mix[i][o] * need_dom[g.i()] / cap_g[g.i()]; } }
+        let (mut u, mut all) = (0.0, 0.0);
+        for (o, (g, _)) in d.industries[i].outputs.iter().enumerate() { if cap_g[g.i()] > 0.0 { let w = x.mix[i][o] * x.pd[g.i()].powi(2); u += w * need_dom[g.i()] / cap_g[g.i()]; all += w; } }
+        let u = if all > 0.0 { u / all } else { 0.0 };
         let var = unit_in[i] + x.crew[i] * x.pay[i] * wage_ix[i] / tfp_i[i].max(1e-9);
         let income: f64 = d.industries[i].outputs.iter().enumerate().map(|(o, (g, _))| x.mix[i][o] * x.pd[g.i()] * (0.5 + 0.5 * x.payout[g.i()])).sum::<f64>() * (1.0 + rules.subsidy[i]);
         let gate = if public[i] { 1.0 } else { (1.0 + ((income - var) / income.max(1e-9)) * 4.0).clamp(0.15, 1.0) };
@@ -171,12 +180,12 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     *loans += new_loans;
     for (p, q) in plants.iter().zip(plan.iter_mut()) { *q *= match p.owner { Some(f) => ok_firm[f.idx()], None => if st.sec[p.industry.i()] == Sec::Illegal { 1.0 } else { ok_small[p.region as usize] } }; }
 
-    let mut dm = Demand { ind: vec![0.0; nr * ng], home: vec![0.0; nr * ng], publ: vec![0.0; nr * ng] };
+    let mut dm = Demand { ind: vec![0.0; nr * ng], own: vec![0.0; nr * ng], home: vec![0.0; nr * ng], publ: vec![0.0; nr * ng] };
     let mut offer = vec![0.0; ng];
     let mut service_top: Vec<f64> = vec![0.0; plants.len()];
     for (n, (p, q)) in plants.iter().zip(&plan).enumerate() {
         let (i, r) = (p.industry.i(), p.region as usize);
-        for (g, a) in &coef[i] { dm.ind[r * ng + g] += a * q; }
+        for (g, a) in &coef[i] { dm.ind[r * ng + g] += a * q; if inner[i].contains(g) { dm.own[r * ng + g] += a * q; } }
         if st.storable[d.industries[i].outputs[0].0.i()] { continue; }
         let top = if id.power.contains(&i) { *q * 1.06 } else { (p.capacity * regions[r].econ.eff).min(p.workers * p.tfp / x.crew[i].max(1e-12) * 1.2 * strikes) } * x.infeed[i];
         service_top[n] = top;
@@ -229,7 +238,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
         }
     }
 
-    let mut fl = Fills { ind: vec![1.0; nr * ng], home: vec![1.0; nr * ng], publ: vec![1.0; nr * ng] };
+    let mut fl = Fills { ind: vec![1.0; nr * ng], own: vec![1.0; nr * ng], home: vec![1.0; nr * ng], publ: vec![1.0; nr * ng] };
     let mut out_t = vec![0.0; nr];
     let mut in_t = vec![0.0; nr];
     for g in 0..ng {
@@ -283,6 +292,15 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
         x.book.exported[g] += ex;
         x.ex_fill[g] = if ex_want > 0.0 { ex / ex_want } else { 1.0 };
     }
+    for g in 0..ng {
+        for r in 0..nr {
+            let k = r * ng + g;
+            if dm.own[k] <= 0.0 { fl.own[k] = fl.ind[k]; continue; }
+            let have = fl.ind[k] * dm.ind[k];
+            fl.own[k] = (have / dm.own[k]).min(1.0);
+        }
+    }
+    let rest: Vec<f64> = (0..nr * ng).map(|k| { let other = dm.ind[k] - dm.own[k]; if dm.own[k] > 0.0 && other > 1e-12 { ((fl.ind[k] * dm.ind[k] - fl.own[k] * dm.own[k]) / other).clamp(0.0, 1.0) } else { fl.ind[k] } }).collect();
     for r in 0..nr { regions[r].econ.shipped = [out_t[r] / 1000.0, in_t[r] / 1000.0]; }
 
     let mut used = vec![0.0; nr * ng];
@@ -292,17 +310,18 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     for (n, p) in plants.iter_mut().enumerate() {
         let (i, r) = (p.industry.i(), p.region as usize);
         let q = plan[n];
+        let part = |g: usize| if inner[i].contains(&g) { fl.own[r * ng + g] } else { rest[r * ng + g] };
         let mut f = 1.0f64;
-        for (g, a) in &coef[i] { let v = fl.ind[r * ng + g]; if *a > 1e-6 && v < 0.9999 { f = f.min(1.0 - (1.0 - v) * st.crit[*g]); } }
+        for (g, a) in &coef[i] { let v = part(*g); if *a > 1e-6 && v < 0.9999 { f = f.min(1.0 - (1.0 - v) * st.crit[*g]); } }
         feed[i].0 += q * f;
         feed[i].1 += q;
         let (mut cost, mut fuel, mut co2) = (0.0, 0.0, 0.0);
         let acc = owner_acc(st, p, regions, firms, crime);
-        let total: f64 = coef[i].iter().map(|(g, a)| a * q * f.min(fl.ind[r * ng + g]) * regions[r].econ.price[*g]).sum();
+        let total: f64 = coef[i].iter().map(|(g, a)| a * q * f.min(part(*g)) * regions[r].econ.price[*g]).sum();
         let paid = ledger.pay(acc, merchant, total, Flow::Intermediate);
         let pr = if total > 0.0 { paid / total } else { 0.0 };
         for (g, a) in &coef[i] {
-            let u = a * q * f.min(fl.ind[r * ng + g]);
+            let u = a * q * f.min(part(*g));
             if u <= 0.0 { continue; }
             used[r * ng + g] += u;
             let v = u * regions[r].econ.price[*g] * pr;
@@ -332,7 +351,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
             let (mut goods, mut vat, mut exc, mut cut) = (0.0, 0.0, 0.0, 0.0);
             let row = (r * 10 + k) * nb;
             for (b, g) in buys.iter().enumerate() {
-                let q = want_hh[row + b] * fl.home[r * ng + g];
+                let q = want_hh[row + b] * fl.home[r * ng + g] * if st.margin[*g] > 0.0 && *g != id.retail { fl.home[r * ng + id.retail] } else { 1.0 };
                 if q <= 0.0 { want_hh[row + b] = 0.0; continue; }
                 want_hh[row + b] = q;
                 let (v, s) = (q * regions[r].econ.price[*g], q * st.margin[*g] * pr);
@@ -511,9 +530,9 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     }
     if frozen { return; }
 
-    let drift = x.expected / WEEKS_PER_YEAR;
+    let drift = crate::state::yearly(x.expected) / WEEKS_PER_YEAR;
     let kprice = 0.6 * price[id.construction] / x.price0[id.construction] + 0.4 * price[id.machinery] / x.price0[id.machinery];
-    let rate = (1.0 + 1.5 * ((m.loan_rate - x.expected) - x.real_rate0)).clamp(0.7, 1.6);
+    let rate = (1.0 + 1.5 * (crate::state::fisher(m.loan_rate, x.expected) - x.real_rate0)).clamp(0.7, 1.6);
     let tax_push = ((1.0 - x.policy_ref_corporate) / (1.0 - kr).max(0.1)).powf(0.35);
     for i in 0..ni {
         let c = unit_in[i] + x.crew[i] * x.pay[i] * wage_ix[i] / tfp_i[i].max(1e-9) + x.margin0[i] * kprice * rate * tax_push;
@@ -534,7 +553,10 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
         } else { let u = if cap_g[g] > 0.0 { need_dom[g] / cap_g[g] } else { 1.0 }; (u / x.norm[g] - 1.0).clamp(-0.6, 0.6) * if g == id.electricity { 0.05 } else { 0.022 } };
         let step = drift + gap * if raw { 0.05 } else { 0.07 } + tight + 0.12 * (1.0 - x.fill[g]);
         if probe { let w = dem * price[g]; let k = if raw { 0.05 } else { 0.07 }; let s = st.storable[g]; for (a, v) in sums.iter_mut().zip([w, w * drift, w * gap * k, if s { 0.0 } else { w * tight }, if s && raw { w * tight } else { 0.0 }, if s && !raw { w * tight } else { 0.0 }, w * 0.12 * (1.0 - x.fill[g]), 0.0, 0.0]) { *a += v; } }
+        let ceiling = if x.landed[g] > 0.0 && imports[g] > 0.05 * x.order[g] && x.mu[g] > 0.02 && st.trad[g] > 0.0 { 0.25 * (x.pd[g] / (1.25 * x.landed[g])).ln().max(0.0) } else { 0.0 };
+        let step = step - ceiling;
         x.pd[g] = (x.pd[g] * step.clamp(-0.12, 0.2).exp()).max(1e-4);
+        if cap_g[g] <= 1e-9 * dem && x.landed[g] > 0.0 { x.pd[g] = x.landed[g]; }
         let mu = if x.landed[g] > 0.0 && imports[g] > 1e-12 { (imports[g] / supply[g].max(1e-12)).min(1.0) } else { 0.0 };
         let mut to = (1.0 - mu) * x.pd[g] + mu * x.landed[g];
         if powered.contains(&g) { to *= (1.0 - x.energy_sub) / (1.0 - x.energy_sub0); }

@@ -1,3 +1,4 @@
+use super::Date;
 use crate::{ids::*, ledger::*};
 use serde::{Deserialize, Serialize};
 
@@ -106,7 +107,7 @@ pub struct RegionEcon {
     #[serde(default)]
     pub small_avg: Pnl,
     #[serde(default)]
-    pub small_by: [f64; 7],
+    pub small_by: [f64; 7], pub idle0: f64,
     #[serde(default)]
     pub nest: [f64; 10],
     #[serde(default)]
@@ -164,8 +165,37 @@ pub struct Shadow {
     pub black_market: Vec<f64>,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FxRegime { #[default] Float, Managed, Peg, Board, Adopted, Union }
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Swap { pub from: CountryId, pub usd: f64, pub until: Date }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Rescue { pub total: f64, pub drawn: f64, pub owed: f64, pub since: Date, pub deficit: f64, pub ok: bool }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Move { pub to: FxRegime, pub anchor: String, pub band: f64, pub ready: Date, pub cause: CauseId }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Monetary {
+    pub regime: FxRegime, pub anchor: String, pub parity: f64, pub band: f64, pub since: Option<Date>, pub cause: Option<CauseId>, pub moving: Option<Move>,
+    pub credibility: f64, pub gap: f64, pub threat: f64, pub cover: f64, pub jolt: f64, pub flight: f64, pub foreign_flow: f64, pub open0: f64,
+    pub assets: [f64; 5], pub blocked: [bool; 5], pub frozen: f64, pub gold: f64,
+    pub dollar: f64, pub fx_debt: f64, pub debt_gain: f64, pub freeze: i32,
+    pub governor: Option<PersonId>, pub hawk: f64, pub loyal: f64, pub lean: f64,
+    pub forced: Option<f64>, pub premium0: f64, pub basis: f64, pub next: f64, pub reasons: Vec<(String, f64)>,
+    pub guide: f64, pub guide_from: f64, pub guide_until: Option<Date>,
+    pub intervene: f64, pub intervene_left: i32, pub quiet: bool,
+    pub qe: f64, pub qe_left: i32, pub central0: f64,
+    pub swaps: Vec<Swap>, pub imf: Option<Rescue>,
+    pub history: Vec<[f64; 4]>,
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct EconX {
+    #[serde(default)]
+    pub cur: Monetary,
     pub merchant: Option<Acc>,
     pub pd: Vec<f64>, pub landed: Vec<f64>, pub landed0: Vec<f64>, pub price0: Vec<f64>,
     pub dem: Vec<f64>, pub dem_ex: Vec<f64>, pub dem0: Vec<f64>,
@@ -211,8 +241,8 @@ pub struct EconX {
     pub lng_need: [f64; 2],
     pub gwh: f64,
     pub crime: Option<Acc>,
-    pub logistics: f64, pub logistics0: f64, pub haul: f64, pub energy_sub0: f64, pub freight_abroad: f64,
-    pub va_month: [f64; 6], pub va_year: Vec<[f64; 6]>, pub gdp_months: Vec<f64>, pub gdp_real_months: Vec<f64>, pub cpi_months: Vec<f64>,
+    pub logistics: f64, pub logistics0: f64, pub haul: f64, pub fund: f64, pub reserve_pay: f64, pub weak_bank: i32, pub mix0: Vec<Vec<f64>>, pub energy_sub0: f64, pub freight_abroad: f64,
+    pub va_month: [f64; 6], pub va_year: Vec<[f64; 6]>, pub gdp_months: Vec<f64>, pub gdp_real_months: Vec<f64>, #[serde(default)] pub real_years: Vec<f64>, pub cpi_months: Vec<f64>,
     pub final_use: [f64; 5], pub final_year: Vec<[f64; 5]>,
     pub shadow: Shadow,
     pub quiet: Vec<(String, super::Date)>,
@@ -221,6 +251,8 @@ pub struct EconX {
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Trade {
+    #[serde(default)]
+    pub asset_price: [f64; 5],
     pub shares: Vec<Vec<Vec<(CountryId, f32)>>>,
     pub flow: Vec<Vec<f32>>,
     pub world_price: Vec<f64>,

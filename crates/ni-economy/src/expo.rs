@@ -3,12 +3,41 @@ use ni_core::prelude::*;
 
 const RICH: [f64; 10] = [0.9, 0.7, 0.6, 1.6, 2.2, 1.0, 2.6, 0.1, 0.4, 0.05];
 
+pub const SIDES: [(&str, &str); 24] = [
+    ("why.taxes", "why.lower_taxes"),
+    ("why.labor_cost", "why.cheaper_labor"),
+    ("why.dearer_shopping", "why.cheaper_shopping"),
+    ("why.weaker_demand", "why.stronger_demand"),
+    ("why.dearer_fuel", "why.cheaper_fuel"),
+    ("why.dearer_energy", "why.cheaper_energy"),
+    ("why.dearer_supplies", "why.cheaper_supplies"),
+    ("why.audit", "why.fewer_audits"),
+    ("why.bank_rules", "why.looser_bank_rules"),
+    ("why.carbon", "why.cheaper_emissions"),
+    ("why.regulation", "why.fewer_rules"),
+    ("why.lost_market", "why.regained_market"),
+    ("why.trade_cut", "why.trade_restored"),
+    ("why.tariff", "why.lower_tariff"),
+    ("why.price_cap", "why.price_freed"),
+    ("why.price_cap_lost", "why.price_cap_gain"),
+    ("why.more_competition", "why.less_competition"),
+    ("why.subsidy_cut", "why.subsidy"),
+    ("why.fewer_orders", "why.state_orders"),
+    ("why.state_jobs_lost", "why.state_jobs"),
+    ("why.foreign_capital_out", "why.foreign_capital"),
+    ("why.green_edge_lost", "why.green_edge"),
+    ("why.crackdown", "why.softer_policing"),
+    ("why.market_closed", "why.new_market"),
+];
+pub fn facing(key: &str, gain: bool) -> &str { SIDES.iter().find(|p| p.0 == key || p.1 == key).map_or(key, |p| if gain { p.1 } else { p.0 }) }
+
 struct Sum<'a> { st: &'a Stat, d: &'a GameData, w: &'a World, c: &'a Country, out: Vec<Exposure> }
 
 impl Sum<'_> {
     fn push(&mut self, target: EntityRef, magnitude: f64, money: f64, key: &str) {
         if !magnitude.is_finite() || !money.is_finite() || magnitude.abs() < 0.004 && money.abs() < 1e-5 * self.c.econ.m.gdp { return; }
         let m = magnitude.clamp(-1.0, 1.0);
+        let key = facing(key, if m == 0.0 { money > 0.0 } else { m > 0.0 });
         match self.out.iter_mut().find(|e| e.target == target && e.key == key) { Some(e) => { e.magnitude = (e.magnitude + m).clamp(-1.0, 1.0); e.money += money; } None => self.out.push(Exposure { target, magnitude: m, money, key: key.into() }) }
     }
     fn group(&mut self, k: usize, money: f64, key: &str) {
@@ -152,6 +181,7 @@ fn lever(s: &mut Sum, p: usize, old: &[f64], new: &[f64]) {
         let mut v: Vec<(f64, usize)> = (0..st.ni).map(|i| (d.industries[i].inputs.iter().map(|(g, a)| a * st.carbon(g.i())).sum::<f64>() * x.output[i] * WEEKS_PER_YEAR * dv, i)).filter(|v| v.0.abs() > 1e-9).collect();
         v.sort_by(|a, b| b.0.abs().total_cmp(&a.0.abs()));
         for (v, i) in v.into_iter().take(8) { s.industry(i, -v * 0.7, "why.carbon"); }
+        for g in (0..st.ng).filter(|g| st.carbon(*g) > 0.0) { for (i, o) in &st.makers[g] { s.industry(*i, -0.35 * dv * st.carbon(g) * x.output[*i] * x.mix[*i][*o] * x.pd[g] * WEEKS_PER_YEAR, "why.carbon"); } }
         s.industry(st.id.power[3], dv * y * 0.0006, "why.green_edge");
     } else if p == q.windfall_tax {
         s.firms(|f| { let last = f.profit_hist.last().copied().unwrap_or(0.0) as f64; -dv * (last - f.pnl_avg.profit().max(0.0) * 1.3).max(0.0) * 12.0 }, "why.taxes");

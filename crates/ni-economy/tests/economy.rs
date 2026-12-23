@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use ni_economy::{act, stat::Stat, view, week, Economy};
+use ni_economy::{act, expo, stat::Stat, view, week, Economy};
 use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
@@ -96,6 +96,33 @@ fn exposure_points_at_the_right_people() {
 }
 
 #[test]
+fn reasons_follow_the_sign() {
+    let e = engine();
+    let now = e.world.country(id("POL")).policies[data().policy("vat").i()];
+    let ask = |v: f64| e.ctx().exposure(&e.world, id("POL"), &[LawOp::SetPolicy { policy: "vat".into(), value: v }]);
+    let (cut, rise) = (ask(now - 0.11), ask(now + 0.05));
+    assert!(cut.iter().any(|x| x.key == "why.cheaper_shopping" && x.magnitude > 0.0) && cut.iter().all(|x| x.key != "why.dearer_shopping"));
+    assert!(rise.iter().any(|x| x.key == "why.dearer_shopping" && x.magnitude < 0.0) && rise.iter().all(|x| x.key != "why.cheaper_shopping"));
+    for lang in ["pl", "en"] {
+        let texts: std::collections::BTreeMap<String, String> = serde_json::from_str(&std::fs::read_to_string(format!("{}/../../data/i18n/{lang}/economy.json", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap();
+        for (a, b) in expo::SIDES { assert!(texts.contains_key(a) && texts.contains_key(b) && texts[a] != texts[b], "{lang} {a} {b}"); }
+    }
+}
+
+#[test]
+fn accounts_stay_sane_for_five_years() {
+    let mut e = engine();
+    for _ in 0..60 {
+        e.step_month(&[]);
+        for c in &e.world.countries {
+            let y = c.econ.m.gdp;
+            assert!(y.is_finite() && y > 0.0, "{} PKB {y}", c.iso3);
+            for r in &c.regions { for (k, g) in r.groups.iter().enumerate() { let v = c.econ.ledger.balance(g.acc); assert!(v.is_finite() && v >= -1e-3 && v < 20.0 * y, "{} grupa {k}: {v} przy PKB {y}", c.iso3); } }
+        }
+    }
+}
+
+#[test]
 fn player_builds_and_cancels() {
     let mut e = engine();
     let r = e.world.country(id("POL")).regions[0].id;
@@ -120,10 +147,10 @@ fn panels_answer_for_player_and_spectator() {
     let region = data().regions[e.world.country(id("DEU")).regions[0].id.i()].id.clone();
     let asks = [("overview", json!({})), ("budget", json!({})), ("market", json!({})), ("good", json!({"good": "steel"})), ("industries", json!({})), ("industry", json!({"industry": "steelmaking"})), ("firms", json!({})), ("firm", json!({"firm": EntityRef::Firm(firm)})), ("trade", json!({})), ("finance", json!({})), ("shadow", json!({})), ("crypto", json!({})), ("projects", json!({})), ("project_kinds", json!({"region": region})), ("energy", json!({})), ("regions", json!({})), ("network", json!({}))];
     for (name, p) in asks {
-        for v in [Viewer::Country(id("DEU")), Viewer::Spectator] {
+        for v in [Viewer { country: Some(id("DEU")), omniscient: false }, Viewer { country: None, omniscient: true }] {
             let mut p = p.clone();
             p["country"] = json!("DEU");
-            let out = e.query(v, &format!("economy.{name}"), &p).unwrap_or_else(|x| panic!("{name} {v:?}: {x}"));
+            let out = e.query(v, &format!("economy.{name}"), &p).unwrap_or_else(|x| panic!("{name}: {x}"));
             let text = out.to_string();
             assert!(text.len() > 10, "{name}");
             assert!(!text.contains("null,null,null"), "{name}: {}", &text[..text.len().min(300)]);
