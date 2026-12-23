@@ -274,6 +274,10 @@ func _click(event: InputEventMouseButton) -> void:
 		if c != Game.country():
 			Game.open_panel.emit("country", {"country": c})
 
+func _visit(at: Vector2, d: float) -> void:
+	var tall := 2.0 * d * tan(deg_to_rad(rig.FOV * 0.5))
+	rig.fly(at - Vector2(Game.covered * 0.5 / maxf(get_viewport().get_visible_rect().size.y, 1.0) * tall, 0), d)
+
 func focus(entity: String) -> void:
 	if not ready_now:
 		return
@@ -282,13 +286,13 @@ func focus(entity: String) -> void:
 	match parts[0]:
 		"region":
 			var l: Array = store.atlas.region_labels[i]
-			rig.fly(Vector2(l[0], l[1]), clampf(l[2] * 9.0, 26.0, 900.0))
+			_visit(Vector2(l[0], l[1]), clampf(l[2] * 9.0, 26.0, 900.0))
 		"country":
 			var l: Array = store.atlas.country_labels[i]
-			rig.fly(Vector2(l[0], l[1]), clampf(l[3] * 2.4, 45.0, 2300.0))
+			_visit(Vector2(l[0], l[1]), clampf(l[3] * 2.4, 45.0, 2300.0))
 		"city":
 			var c: Array = store.atlas.cities[i]
-			rig.fly(Vector2(c[4], c[5]), 24.0)
+			_visit(Vector2(c[4], c[5]), 24.0)
 
 func legend() -> Dictionary:
 	return layers.legend() if ready_now else {}

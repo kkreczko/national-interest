@@ -59,6 +59,17 @@ Turowa strategia, w której prowadzisz prawdziwe państwo z fikcyjnymi ludźmi. 
 3. Subagenci, najwyżej 4 naraz (limit 16 GB RAM): gospodarka z szarą strefą i kryptowalutami; logistyka i ludność; polityka i prawo; ludzie, wywiad i prasa; AI i dyplomacja; mapa; interfejs.
 4. Scalam całość, rozszerzam do wszystkich państw, stroję, gram testowo i buduję wersję na Linuksa.
 
+## Etap po złożeniu v1: pogoda, klęski i zarządzanie kryzysowe
+
+Życzenie z 23.12.2026. Zaczyna się, gdy gospodarka jest skalibrowana, a wszystkie systemy działają razem.
+
+- **Pogoda:** co miesiąc każdy region ma temperaturę i opady wobec normy dla swojego klimatu i pory roku, z ciągłością między miesiącami i sąsiadami (susza trwa i obejmuje kilka państw). Trend ocieplenia zależy od emisji w grze.
+- **Skutki w gospodarce:** plony zbóż i innych upraw, pasza i hodowla, woda dla elektrowni wodnych i jądrowych, wiatr i słońce, zużycie gazu i prądu zimą, żegluga na rzekach. Ceny żywności wynikają ze zwykłego rynku, bez osobnych mnożników.
+- **Klęski:** susza, powódź, pożar, huragan, trzęsienie ziemi, fala upałów, mróz, epidemia, awaria przemysłowa. Ryzyko regionu wynika z danych (wybrzeże, rzeki, uskoki, klimat), a skala strat z infrastruktury, służb i wcześniejszych nakładów. Pogodowe klęski wynikają ze stanu pogody, nie z osobnego losowania.
+- **Zarządzanie kryzysowe:** ostrzeżenia z niepewnością, ewakuacja, wojsko, rezerwy państwowe, pieniądze na odbudowę, prośba o pomoc zagraniczną i jej przyjęcie, komunikat do ludzi (prawda, uspokajanie, przemilczenie). Wcześniej: wały, zbiorniki, straż, system ostrzegania, ubezpieczenia upraw.
+- **Polityka i ludzie:** ocena rządu za przygotowanie i reakcję, pamięć regionu, dochodzenia, kradzież pomocy przez konkretnych ludzi, uchodźcy, zakazy eksportu żywności, bunty chlebowe.
+- **Mapa i interfejs:** warstwy pogody i plonów, znaki klęsk, panel kryzysu z decyzjami i licznikiem strat.
+
 ## Kiedy uznam v1 za gotową
 - Pieniądze i towary nie znikają ani nie powstają znikąd (testy automatyczne przy każdej zmianie).
 - Rok bez wstrząsów trzyma się danych startowych, a 50 lat w trybie obserwatora przechodzi bez awarii. Ten sam tryb działa też bez okna, seriami partii z raportem do strojenia balansu.

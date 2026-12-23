@@ -12,7 +12,7 @@ Metody modułów mają postać `<moduł>.<metoda>`; każdy moduł dopisuje swoj�
 | `game.join` | `name`, `country` | numer gracza |
 | `game.saves`, `game.save {name}`, `game.load {file}` | | |
 | `game.status` | – | data `{year, month}`, gracze, `busy`, `auto` |
-| `game.settings` | `turn_months`, `interrupt` | gracz |
+| `game.settings` | `turn_months`, `interrupt`, `lang` (pl, en; zmienia język tekstów serwera) | gracz |
 | `game.end_turn` | – | start liczenia; potem powiadomienia `turn` i `turn_end` |
 | `game.auto` | `on`, `delay_ms` | obserwator i edytor |
 | `action.preview`, `action.execute` | `action`, `params`, w edytorze też `country` | prognoza; wynik z tekstem |
@@ -87,7 +87,8 @@ Parametry `country` (kod ISO, numer albo `country:<id>`, domyślnie państwo gra
 |---|---|---|
 | `politics.government` | | `regime, regime_name, leader, coalition[], seats, majority, president, ruler, offices[{id, name, party, person}], next_election, emergency, forming, approval, stability, legitimacy, past[]`; dla własnego państwa też `capital, capital_gain, domains[{id, name, office, delegated}], pledges[]` |
 | `politics.parliament` | | nazwa izby, `seats_total, majority, constitutional, parties[], bills[]` (projekty w toku) |
-| `politics.parties` | | `views, seats, vote, polls, relation, leader, voters[], strongholds[], governing, leads`, własne: `join_will` |
+| `politics.parties` | `all?` | bez `all: true` pomija partie rozwiązane, więc szukaj po `id`, nie po pozycji. Pola: `views, seats, vote, polls, relation, leader, voters[], strongholds[], governing, leads, live, founded, pending, dissolved, heir, list, former[{until, name}], origin{kind, name, founder, from[], issue, region, cause, op}, trend[]` (poparcie z 12 miesięcy), `owns[{issue, name, value}]`, `drivers[{text, value}]` (z czego bierze się poparcie), `backers[{ref, name, strength, hidden}]` (tylko znani pytającemu), `scandal, underground`; własne: `join_will, split_risk`, a `origin.op` to numer tajnej operacji |
+| `politics.pressure` (W) | | miejsce na nową partię: `value` (1 = partia powstaje), `level, barrier, rising, room, threshold, parts[{text, value}], groups[{group, name, unmet, share}], region, issue, views, founders[{person, ready, readiness, confidence}]` (tylko osoby znane kontrwywiadowi lub publicznie), `underground[], waiting[]` (czekają na rejestrację) |
 | `politics.bills`, `politics.bill` | `bill` | projekty; pojedynczy z `ops`, `forecast` i `exposure` albo z `result` |
 | `politics.forecast` (W) | `ops` | `forecast`, `exposure`, `budget`, `size`, `cost`, `decree` (`null`: wymaga ustawy, liczba: strata legitymacji) |
 | `politics.draft` | `text` | wersja bez modelu językowego: `title, ops, changes[], unsupported[]` |
@@ -104,7 +105,9 @@ Parametry `country` (kod ISO, numer albo `country:<id>`, domyślnie państwo gra
 
 Akcje: `politics.bill {title, text?, ops, urgent?}`, `decree {title, text?, ops}`, `negotiate {bill, party, offer: law|office|region|bill, ops?, office?, region?, money?, other?}`, `position {bill, stance: support|neutral|oppose}`, `withdraw {bill}`, `repeal {law}`, `early_election`, `confidence_vote`, `appoint {office, person}`, `dismiss {office}`, `coalition {party, join}`, `address {topic: reform|unity|threat|apology}`, `emergency {months}` (0 kończy), `delegate {domain, on}`, `favor {pillar, budget}` (część PKB), `purge {pillar}`, `rig {scale}` (tajna). `ops` to lista `LawOp`, obiekty z `law.translate` albo zwykły tekst.
 
-Klucze napisów dla opcji: `offer.*`, `stance.*`, `office.*`, `pillar.*`, `address.*`, `domain.*`, `regime.*`.
+Partie (grupa akcji `parties`): `found_party {person, kind, issue?, name?, against?, secret?, budget?, insiders?}` (`secret` tworzy tajną operację, `against` ustawia program pod wyborców tej partii, `budget` to część PKB), `merge {party, form: merger|list}`, `campaign {topic, region?, group?, budget?}`, `programme {axis: econ|social|auth|foreign, direction: -1..1}`, `party_leader {person}`, `rename_party {name?}`, `poach {person, offer: money|office|conviction, budget?}` (tu `budget` to kwota), `provoke_split {party, person?, budget, insiders?}` (tajna), `register {party, decision: allow|refuse|ban}`, `legalize {party}`. Działają na partię rządzącą. Podgląd podaje `effects.will`: powyżej zera druga strona się zgadza. Próg wyborczy to zwykła ustawa: polityka `election_threshold`. Numer partii jest stały; po połączeniu `heir` wskazuje następcę.
+
+Klucze napisów dla opcji: `choice.politics.*`, `offer.*`, `stance.*`, `office.*`, `pillar.*`, `address.*`, `domain.*`, `regime.*`.
 
 ## Ludzie, wywiad i prasa (`people.*`)
 Osoba to `person:<id>`, państwo w parametrze `country`: kod ISO, numer albo `country:<id>`. Opcjonalne `lang`. Gracz dostaje tylko to, co wie jego państwo; tryb obserwatora i edytora widzi wszystko. Skrót osoby (`brief`): `{id, name, female, face, age, country, role, roles[], position, office, party, party_name, employer, employer_name, region, status, influence, opinion, known}`. `opinion` liczy się tylko ze znanych powodów, `known` 0–1 mówi, jak pełna jest teczka.
