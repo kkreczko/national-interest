@@ -1,7 +1,7 @@
 mod actions;
 mod agenda;
 mod appeal;
-mod brand;
+pub mod brand;
 mod elections;
 mod government;
 pub mod laws;
