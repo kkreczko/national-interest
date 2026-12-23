@@ -9,16 +9,20 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P) -> Vec<Event> {
     let id = c.id;
     let (sore, revolt) = (c.politics.grievances, c.politics.revolt);
     let mut waves: std::collections::BTreeMap<&'static str, Vec<(f64, RegionId, f64)>> = Default::default();
+    let mut luck = ctx.rng("society.spark", id.0 as u64);
     for r in &mut c.regions {
         let n: f64 = r.groups.iter().map(|g| g.size).sum::<f64>().max(1e-9);
         let mean = |f: fn(&Group) -> f64| r.groups.iter().map(|g| f(g) * g.size).sum::<f64>() / n;
-        let (rad, ok, fear) = (mean(|g| g.radicalism), mean(|g| g.approval), mean(|g| g.fear));
-        let wronged = r.groups.iter().enumerate().map(|(i, g)| (sore[i.min(9)] - 0.15).max(0.0) * g.size).sum::<f64>() / n;
-        let anger = (2.6 * (rad - 0.07).max(0.0) + 1.1 * (0.33 - ok).max(0.0) + 0.9 * wronged + 0.35 * (revolt - 0.35).max(0.0)).min(1.2);
+        let fear = mean(|g| g.fear);
+        let heat = r.groups.iter().enumerate().map(|(i, g)| (2.6 * (g.radicalism - 0.07).max(0.0) + 1.1 * (0.36 - g.approval).max(0.0) + 0.9 * (sore[i.min(9)] - 0.15).max(0.0)).powi(2) * g.size).sum::<f64>() / n;
+        let spark = if luck.f() < 0.05 { 0.6 + 1.6 * luck.f() } else { 0.0 };
+        let steady = heat.sqrt() + 0.35 * (revolt - 0.35).max(0.0);
+        let anger = (steady * (1.0 + spark)).min(1.2);
         let brave = (1.0 - 0.85 * fear).max(0.1);
         let target = (anger * brave * if anger > 0.45 { 1.15 - 0.15 * assembly } else { 0.55 + 0.45 * assembly }).clamp(0.0, 1.0);
+        let target = target.min(0.3) + (target - 0.3).max(0.0) * (1.0 - 0.45 * assembly);
         let old = r.unrest;
-        r.unrest += (target - r.unrest) * if target > r.unrest { 0.3 } else { 0.15 };
+        r.unrest += (target - r.unrest) * if target > r.unrest { if spark > 0.0 { 0.6 } else { 0.3 } } else { 0.15 };
         if r.unrest > 0.5 { r.damage = (r.damage + 0.004 * (r.unrest - 0.5) * (1.0 + police)).min(1.0); }
         if full {
             if let Some(key) = [(0.72, "uprising"), (0.45, "riots"), (0.2, "protest")].into_iter().find(|x| old < x.0 && r.unrest >= x.0).map(|x| x.1) {
