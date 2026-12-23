@@ -59,7 +59,7 @@ impl Q<'_> {
             "uses": uses,
             "exports": m.exports, "imports": m.imports, "revenue": m.revenue, "spending": m.spending, "balance": m.revenue - m.spending, "debt": m.debt, "debt_gdp": ratio(m.debt, m.gdp),
             "policy_rate": m.policy_rate, "loan_rate": m.loan_rate, "bond_yield": m.bond_yield, "fx": m.fx, "reserves_usd": m.reserves, "stock_index": m.stock_index, "shadow_share": m.shadow_share, "energy_security": m.energy_security,
-            "history": {"gdp_real": x.gdp_real_months.iter().map(|v| v * 12.0).collect::<Vec<_>>(), "cpi": x.cpi_months},
+            "history": {"gdp_real": x.real_years, "cpi": x.cpi_months},
             "shortages": self.shortages(),
         })
     }
@@ -113,7 +113,7 @@ impl Q<'_> {
         let x = &c.econ.x;
         let mut v = self.good_row(g);
         let value = |q: f64| q * WEEKS_PER_YEAR * c.econ.price[g];
-        let mut users: Vec<(f64, usize)> = self.d.industries.iter().enumerate().filter_map(|(i, n)| n.inputs.iter().find(|u| u.0.i() == g).map(|u| (value(st.coef(u.1, g, &x.intensity) * x.output[i]), i))).filter(|u| u.0 > 0.0).collect();
+        let mut users: Vec<(f64, usize)> = self.d.industries.iter().enumerate().filter_map(|(i, n)| n.inputs.iter().any(|u| u.0.i() == g).then(|| (value(st.recipe(self.d, i, &x.intensity).iter().find(|u| u.0 == g).map_or(0.0, |u| u.1) * x.output[i]), i))).filter(|u| u.0 > 0.0).collect();
         users.sort_by(|a, b| b.0.total_cmp(&a.0));
         let industrial: f64 = users.iter().map(|u| u.0).sum();
         let state = x.gov_plan[g] * WEEKS_PER_YEAR;
@@ -182,7 +182,7 @@ impl Q<'_> {
         let x = &c.econ.x;
         let mut v = self.industry_row(i);
         v["year"] = yearly(&x.ind_avg[i]);
-        v["inputs"] = json!(self.d.industries[i].inputs.iter().map(|(g, a)| { let g = g.i(); json!({"id": self.d.goods[g].id, "name": self.good_name(g), "share": self.st.coef(*a, g, &x.intensity), "price_change": c.econ.price[g] / x.price0[g].max(1e-9) - 1.0, "shortage": 1.0 - x.fill[g]}) }).collect::<Vec<_>>());
+        v["inputs"] = json!(self.st.recipe(self.d, i, &x.intensity).into_iter().map(|(g, a)| { json!({"id": self.d.goods[g].id, "name": self.good_name(g), "share": a, "price_change": c.econ.price[g] / x.price0[g].max(1e-9) - 1.0, "shortage": 1.0 - x.fill[g]}) }).collect::<Vec<_>>());
         v["outputs"] = json!(self.d.industries[i].outputs.iter().enumerate().map(|(o, (g, _))| json!({"id": self.d.goods[g.i()].id, "name": self.good_name(g.i()), "share": x.mix[i][o], "price_change": x.pd[g.i()] - 1.0})).collect::<Vec<_>>());
         let mut by = vec![(0.0, 0.0); c.regions.len()];
         for p in c.econ.plants.iter().filter(|p| p.industry.i() == i) { let b = &mut by[p.region as usize]; b.0 += p.capacity * p.utilization * WEEKS_PER_YEAR; b.1 += p.workers; }

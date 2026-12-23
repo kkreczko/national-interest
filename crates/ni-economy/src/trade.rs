@@ -164,10 +164,10 @@ fn load_network(w: &mut World, frozen: bool) {
             let e = &edges[*i as usize];
             let u = net::usable(e);
             let hard = if matches!(e.mode, Mode::PipelineOil | Mode::PipelineGas | Mode::Power) { 1.0 } else { 1.4 };
-            open = open.min(if u <= 0.0 { 0.0 } else if e.load > hard * u { (r.open.max(0.05) * hard * u / e.load).max(0.02) } else if r.open < 1.0 { (r.open.max(0.02) * (hard * u / e.load.max(1e-6)).min(1.25)).min(1.0) } else { 1.0 });
+            open = open.min(if u <= 0.0 { 0.0 } else { (r.open.max(0.03) * (hard * u / e.load.max(1e-6)).min(1.25)).clamp(0.02, 1.0) });
             cost += net::edge_cost(r.cargo, e, regions).unwrap_or(0.0) * (1.0 + 1.2 * (e.load / u.max(0.05) - 0.9).max(0.0));
         }
-        r.open = open;
+        r.open = if open <= 0.0 { 0.0 } else { r.open + (open - r.open) * 0.35 };
         r.cost = cost;
     });
 }

@@ -176,7 +176,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             let k = total / c.inv.iter().sum::<f64>().max(1e-9);
             c.inv.iter_mut().for_each(|x| *x *= k);
             for g in 0..st.ng { c.demand[g] = c.cons[g] + c.gov[g] + c.inv_pub[g] + c.inv[g]; }
-            for i in 0..st.ni { if st.sec[i] != Sec::Illegal && c.x[i] > 0.0 { for (g, a) in &d.industries[i].inputs { c.demand[g.i()] += st.coef(*a, g.i(), &c.intensity) * c.x[i]; } } }
+            for i in 0..st.ni { if st.sec[i] != Sec::Illegal && c.x[i] > 0.0 { for (g, a) in st.recipe(d, i, &c.intensity) { c.demand[g] += a * c.x[i]; } } }
             for g in 0..st.ng { if st.storable[g] { c.demand[g] *= 1.0 + st.cover[g] * (1.0 - st.keep[g]); } }
             let phys = def.production.electricity_twh * 1e3 / GWH_ELECTRICITY;
             let el = if phys > 0.05 * c.gdp { 0.05 * c.gdp * (phys / (0.05 * c.gdp)).powf(0.4) } else { phys };
@@ -289,7 +289,7 @@ fn outputs(st: &Stat, d: &GameData, c: &mut Solved, def: &CountryDef, refining: 
 }
 
 pub fn va(st: &Stat, d: &GameData, c: &Solved, sec: Sec) -> f64 {
-    (0..st.ni).filter(|i| st.sec[*i] == sec).map(|i| c.x[i] * (1.0 - d.industries[i].inputs.iter().map(|(g, a)| st.coef(*a, g.i(), &c.intensity)).sum::<f64>())).sum()
+    (0..st.ni).filter(|i| st.sec[*i] == sec).map(|i| c.x[i] * (1.0 - st.recipe(d, i, &c.intensity).iter().map(|v| v.1).sum::<f64>())).sum()
 }
 impl Solved { pub fn multipliers(&self) -> (f64, f64, f64, f64, f64) { (self.k_m, self.k_x, self.k_man, self.k_mine, self.tilt_man) } }
 
@@ -325,7 +325,7 @@ pub fn refine(st: &Stat, d: &GameData, s: &mut [Solved], rounds: usize) {
         s.par_iter_mut().zip(e).enumerate().for_each(|(ci, (c, e))| {
             c.e = e;
             for g in 0..st.ng { c.demand[g] = c.cons[g] + c.gov[g] + c.inv_pub[g] + c.inv[g] + c.extra[g]; }
-            for i in 0..st.ni { if c.x[i] > 0.0 { for (g, a) in &d.industries[i].inputs { c.demand[g.i()] += st.coef(*a, g.i(), &c.intensity) * c.x[i]; } } }
+            for i in 0..st.ni { if c.x[i] > 0.0 { for (g, a) in st.recipe(d, i, &c.intensity) { c.demand[g] += a * c.x[i]; } } }
             for g in 0..st.ng {
                 if st.storable[g] { c.demand[g] *= 1.0 + st.cover[g] * (1.0 - st.keep[g]); }
                 c.m[g] = if c.shares[g].is_empty() { 0.0 } else { c.mu[g] * (c.demand[g] + c.e[g]) };

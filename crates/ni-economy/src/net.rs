@@ -100,6 +100,21 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool) {
     w.trade.net_stamp = stamp(&w.network);
 }
 
+pub fn expand(st: &Stat, w: &mut World) {
+    let will: Vec<f64> = w.countries.iter().map(|c| { let x = &c.econ.x; let base = x.infra0[0].max(0.004); (c.policies[st.p.spend_infrastructure] * x.funding / base).clamp(0.1, 1.6) * (0.4 + 0.6 * c.politics.stability).min(1.0) }).collect();
+    let (n, loc) = (w.network.regions, &w.region_loc);
+    let home = |x: u16| if x < n { Some(loc[x as usize].0) } else { None };
+    for e in w.network.edges.iter_mut().filter(|e| !e.closed && e.capacity > 0.0 && e.load > 0.8) {
+        let ends = [home(e.a), home(e.b)];
+        let own: Vec<f64> = ends.iter().flatten().map(|c| will[c.i()]).collect();
+        let k = if own.is_empty() { 1.0 } else { own.iter().copied().fold(f64::MAX, f64::min) };
+        let friends = match ends { [Some(a), Some(b)] if a != b => (0.5 + w.diplomacy.score(a, b) / 100.0).clamp(0.0, 1.0), _ => 1.0 };
+        let grow = (0.3 * (e.load - 0.8)).min(0.12) * k * friends / 12.0;
+        e.capacity *= 1.0 + grow;
+        e.load /= 1.0 + grow;
+    }
+}
+
 pub fn edge_flow(kind: Mode, kt: f64, gwh_per_kt: f64) -> f64 {
     match kind { Mode::Road | Mode::Rail | Mode::Sea => kt * WEEKS_PER_YEAR / 1000.0, Mode::PipelineOil | Mode::PipelineGas => kt * gwh_per_kt * WEEKS_PER_YEAR / 1000.0, Mode::Power => kt * 1000.0 / (8760.0 / WEEKS_PER_YEAR) }
 }

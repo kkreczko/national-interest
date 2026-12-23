@@ -22,6 +22,7 @@ fn main() {
         laws.push((when, who, op));
     }
     let cut = arg(&a, "--cut-gas").map(|m| m.parse::<i32>().expect("miesiąc"));
+    let mut path: Vec<Vec<(f64, f64, f64, f64)>> = vec![];
     for m in 0..years * 12 {
         for (_, who, op) in laws.iter().filter(|l| l.0 == m) {
             let c = data.find_country(who).expect("kraj");
@@ -33,7 +34,18 @@ fn main() {
         if cut == Some(m) { let n = &mut e.world.network; let r = n.regions; let loc = e.world.region_loc.clone(); for ed in n.edges.iter_mut().filter(|x| x.mode == Mode::PipelineGas && x.a < r && x.b < r) { let (p, q) = (loc[ed.a as usize].0, loc[ed.b as usize].0); let iso = |c: CountryId| data.countries[c.i()].iso3.as_str(); if ["DEU", "POL"].contains(&iso(p)) != ["DEU", "POL"].contains(&iso(q)) { ed.closed = true; } } }
         let t = Instant::now();
         e.step_month(&[]);
+        if m % 12 == 11 { path.push(e.world.countries.iter().map(|c| (c.econ.m.growth, c.econ.m.inflation, c.econ.m.unemployment, c.econ.m.gdp_real)).collect::<Vec<_>>()); }
         if (m + 1) % step == 0 { println!("--- {}-{:02}, miesiąc liczony {:.0} ms", e.world.date.year(), e.world.date.month(), t.elapsed().as_secs_f64() * 1e3); table(&e, &show, &base); }
+    }
+    for span in [(1usize, 6usize), (6, 12), (12, 20)] {
+        if path.len() < span.1 { continue; }
+        let ids: Vec<usize> = e.world.countries.iter().filter(|c| c.tier == Tier::Full).map(|c| c.id.i()).collect();
+        let mut sd: Vec<(f64, usize)> = ids.iter().map(|i| { let v: Vec<f64> = path[span.0..span.1].iter().map(|r| r[*i].0).collect(); let a = v.iter().sum::<f64>() / v.len() as f64; ((v.iter().map(|q| (q - a).powi(2)).sum::<f64>() / v.len() as f64).sqrt(), *i) }).collect();
+        sd.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let last = &path[span.1 - 1];
+        let med = |f: &dyn Fn(usize) -> f64| { let mut v: Vec<f64> = ids.iter().map(|i| f(*i)).collect(); v.sort_by(f64::total_cmp); (v[v.len() / 10], v[v.len() / 2], v[v.len() * 9 / 10]) };
+        let (g, u, i) = (med(&|i| last[i].3 / base[i].0.gdp_real), med(&|i| last[i].2), med(&|i| last[i].1));
+        println!("SUMA {}-{} wahania {:.3}/{:.3} real {:.2}/{:.2}/{:.2} u {:.3}/{:.3}/{:.3} infl {:.3}/{:.3}/{:.3} najgorsze {}", span.0, span.1, sd[sd.len() / 2].0, sd[sd.len() * 9 / 10].0, g.0, g.1, g.2, u.0, u.1, u.2, i.0, i.1, i.2, sd.iter().rev().take(5).map(|v| format!("{} {:.2}", e.world.countries[v.1].iso3, v.0)).collect::<Vec<_>>().join(" "));
     }
     if a.iter().any(|x| x == "--errors") { errors(&e, &data, &base); }
     if a.iter().any(|x| x == "--events") { let mut n = std::collections::BTreeMap::<String, usize>::new(); for v in &e.world.events { *n.entry(v.key.clone()).or_default() += 1; } println!("zdarzenia {n:?}"); for v in e.world.events.iter().rev().take(30) { println!("{}-{} {} {}", v.date.year(), v.date.month(), v.key, serde_json::to_string(&v.args).unwrap_or_default()); } }
@@ -52,6 +64,36 @@ fn table(e: &Engine, show: &[String], base: &[(Macro, f64)]) {
     let w: f64 = e.world.countries.iter().map(|c| c.econ.m.gdp_real).sum::<f64>() / base.iter().map(|b| b.0.gdp_real).sum::<f64>();
     let mut infl: Vec<f64> = e.world.countries.iter().map(|c| c.econ.m.inflation).collect();
     infl.sort_by(f64::total_cmp);
+    let d = &e.data;
+    let mut v: Vec<(f64, String)> = (0..d.goods.len()).filter_map(|g| {
+        let f = |h: &dyn Fn(&Country) -> f64| e.world.countries.iter().map(h).sum::<f64>();
+        let dem0 = f(&|c| c.econ.x.dem0[g] * c.econ.x.price0[g]);
+        if dem0 < 1.0 { return None; }
+        let dem = f(&|c| c.econ.x.dem[g] * c.econ.x.price0[g]);
+        let made = f(&|c| c.econ.x.book.made.get(g).copied().unwrap_or(0.0) * c.econ.x.price0[g]) / 4.0;
+        let fill = f(&|c| c.econ.x.fill[g] * c.econ.x.dem[g] * c.econ.x.price0[g]) / dem.max(1e-9);
+        let real = f(&|c| c.econ.x.dem[g] * c.econ.x.price0[g] * (c.econ.price[g] / c.econ.x.price0[g] / c.econ.m.cpi)) / dem.max(1e-9);
+        Some((real, format!("{} {:.2} popyt {:.2} prod {:.2} pokr {:.2}", d.goods[g].id, real, dem / dem0, made / dem0, fill)))
+    }).collect();
+    v.sort_by(|a, b| b.0.total_cmp(&a.0));
+    println!("towary drogie: {}", v.iter().take(12).map(|x| x.1.clone()).collect::<Vec<_>>().join(" | "));
+    for (_, t) in v.iter().take(3) {
+        let g = d.good(t.split(' ').next().unwrap_or_default()).i();
+        let mut c: Vec<&Country> = e.world.countries.iter().collect();
+        c.sort_by(|a, b| (b.econ.x.dem[g] * b.econ.x.price0[g] / b.econ.m.fx).total_cmp(&(a.econ.x.dem[g] * a.econ.x.price0[g] / a.econ.m.fx)));
+        for c in c.into_iter().take(7) {
+            let x = &c.econ.x;
+            let real = c.econ.price[g] / x.price0[g] / c.econ.m.cpi;
+            let made: Vec<String> = d.industries.iter().enumerate().filter(|(i, n)| n.outputs.iter().any(|o| o.0.i() == g) && x.output[*i] > 0.0).map(|(i, n)| {
+                let (mut cap, mut run) = (0.0, 0.0);
+                for p in c.econ.plants.iter().filter(|p| p.industry.i() == i) { cap += p.capacity; run += p.capacity * p.utilization; }
+                let o = n.outputs.iter().position(|o| o.0.i() == g).unwrap_or(0);
+                format!("{} zdoln {:.2} wyk {:.2}/{:.2} zasil {:.2} marża {:.2}/{:.2} miks {:.2}/{:.2}", n.id, cap * x.run0[i] / x.output0[i].max(1e-9), run / cap.max(1e-9), x.run0[i], x.infeed[i], x.margin[i], x.margin0[i], x.mix[i][o], x.mix0[i][o])
+            }).collect();
+            println!("      {} {} cena {:.2} pd {:.2} import {:.2} popyt {:.2} eksp {:.2} pokr {:.2} mu {:.2}/{:.2} {}", d.goods[g].id, c.iso3, real, x.pd[g] / c.econ.m.cpi, x.landed[g] / x.landed0[g].max(1e-9) / c.econ.m.cpi, x.dem[g] / x.dem0[g].max(1e-12), x.dem_ex[g] / x.dem0[g].max(1e-12), x.fill[g], x.mu[g], x.mu0[g], made.join("; "));
+        }
+    }
+    println!("towary tanie: {}", v.iter().rev().take(6).map(|x| x.1.clone()).collect::<Vec<_>>().join(" | "));
     let mut u: Vec<f64> = e.world.countries.iter().map(|c| c.econ.m.unemployment).collect();
     u.sort_by(f64::total_cmp);
     let mut worst: Vec<&Country> = e.world.countries.iter().collect();

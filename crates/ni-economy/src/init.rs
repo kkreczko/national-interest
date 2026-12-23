@@ -95,7 +95,7 @@ fn region_weights(st: &Stat, d: &GameData, c: &Country, s: &Solved) -> Vec<Vec<f
         norm(&mut w[i]);
     }
     let total: f64 = share.iter().sum();
-    let va: Vec<f64> = (0..st.ni).map(|i| s.x[i] * (1.0 - d.industries[i].inputs.iter().map(|(g, a)| st.coef(*a, g.i(), &s.intensity)).sum::<f64>())).collect();
+    let va: Vec<f64> = (0..st.ni).map(|i| s.x[i] * (1.0 - st.recipe(d, i, &s.intensity).iter().map(|v| v.1).sum::<f64>())).collect();
     let all: f64 = va.iter().sum();
     let mut pull = vec![1.0; nr];
     for _ in 0..30 {
@@ -220,12 +220,12 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
         dem: dem.clone(), dem_ex: s.e.iter().map(|v| v / WEEKS_PER_YEAR).collect(), dem0: dem.clone(), pool: vec![0.0; ng], payout: vec![1.0; ng],
         import_bill: vec![0.0; ng], import_duty: vec![0.0; ng], import_freight: vec![0.0; ng], import_qty: s.m.iter().map(|v| v / WEEKS_PER_YEAR).collect(), order: s.m.iter().map(|v| v / WEEKS_PER_YEAR).collect(),
         ex_order: s.e.iter().map(|v| v / WEEKS_PER_YEAR).collect(), ex_out: vec![0.0; ng], ex_fill: vec![1.0; ng], ex_paid: vec![0.0; ng], import_ref: vec![1.0; ng], mu: s.mu.clone(), mu0: s.mu.clone(),
-        intensity: s.intensity.clone(), intensity0: s.intensity.clone(), fill: vec![1.0; ng], cost: vec![1.0; ni], cost0: vec![1.0; ni], mix: s.mix.clone(), crew, pay, margin0: vec![0.0; ni], margin: vec![0.0; ni], outlook: vec![0.0; ni],
+        intensity: s.intensity.clone(), intensity0: s.intensity.clone(), fill: vec![1.0; ng], cost: vec![1.0; ni], cost0: vec![1.0; ni], mix: s.mix.clone(), mix0: s.mix.clone(), crew, pay, margin0: vec![0.0; ni], margin: vec![0.0; ni], outlook: vec![0.0; ni],
         output: x_week.clone(), output0: x_week.clone(), knowhow: vec![1.0; ni], ind_pnl: vec![Pnl::default(); ni], ind_avg: vec![Pnl::default(); ni], infeed: vec![1.0; ni], va_base: vec![0.0; ni], cpi_base: vec![1.0; ng],
         wage: [1.0; 3], cap_scale: s.cap_scale, labor_force: lf, participation: part, retire0: c.policies[st.p.retirement_age], hours0: c.policies[st.p.working_week], pw0: c.policies[st.p.public_wages], employed0: jobs,
         expected: ind("inflation").clamp(0.0, 0.6), credit: 1.0, funding: 1.0, trust_bank: 0.8, logistics: 1.0, gwh: s.gwh, tax_effort: 0.8, welfare_cov: 1.0, dispatch: POWER_LOAD, policy_ref_corporate: c.policies[st.p.corporate_tax],
         capex_plan: s.inv.iter().map(|v| v / WEEKS_PER_YEAR).collect(), gov_plan: vec![0.0; ng], cpi_now: 1.0, u_natural: ind("unemployment"), depreciation: 0.06,
-        policy_prev: c.policies.clone(), policy_cause: vec![None; c.policies.len()], logistics0: 1.0, haul: 1.0, energy_sub0: 0.0, lng_in: 1e15, lng_out: 1e15, invest_tilt: tilt, norm: vec![], run0: vec![], plan_gdp: 0.0, plan_k: 1.0, mood0: [0.0; 2], busy: vec![1.0; ni], drive0: 0.0, calm0: 1.0, rate_gap: 0.0, tax_wage: ind("corruption"), mil0: ind("mil_personnel"), program_goods: vec![0.0; ng], gdp0: gdp,
+        policy_prev: c.policies.clone(), policy_cause: vec![None; c.policies.len()], logistics0: 1.0, haul: 1.0, fund: 0.0, energy_sub0: 0.0, lng_in: 1e15, lng_out: 1e15, invest_tilt: tilt, norm: vec![], run0: vec![], plan_gdp: 0.0, plan_k: 1.0, mood0: [0.0; 2], busy: vec![1.0; ni], drive0: 0.0, calm0: 1.0, rate_gap: 0.0, tax_wage: ind("corruption"), mil0: ind("mil_personnel"), program_goods: vec![0.0; ng], gdp0: gdp,
         ..Default::default()
     };
     for g in 0..ng { let q = if g == st.id.retail { 0.0 } else { per_adult(g) }; x.gamma.push(q * if st.illegal[g] { 0.5 } else { st.need[g] }); x.beta.push(q * (1.0 - if st.illegal[g] { 0.5 } else { st.need[g] }) * (1.0 + st.margin[g] + street(g))); }
@@ -316,6 +316,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     let grown = 1.0 + ind("growth");
     x.gdp_months = vec![gdp / 12.0; 24];
     x.gdp_real_months = (0..24).map(|k| if k < 12 { gdp / 12.0 / grown } else { gdp / 12.0 }).collect();
+    x.real_years = (0..24).map(|k| gdp * grown.powf((k as f64 - 23.0) / 12.0)).collect();
     let infl = ind("inflation");
     x.cpi_months = (0..13).map(|k| (1.0 + infl).powf((k as f64 - 12.0) / 12.0)).collect();
     x.debt_ref = ind("debt_gdp");
@@ -343,8 +344,8 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     m.revenue = ind("gov_rev_gdp") * gdp;
     m.spending = ind("gov_exp_gdp") * gdp;
     x.avg_yield = m.bond_yield * 0.8;
-    x.neutral = m.policy_rate - infl - 0.5 * (infl - c.policies[st.p.inflation_target]);
-    x.real_rate0 = m.loan_rate - x.expected;
+    x.neutral = (m.policy_rate - infl - 0.5 * (infl - c.policies[st.p.inflation_target])).max(-0.6);
+    x.real_rate0 = crate::state::fisher(m.loan_rate, x.expected);
     c.econ.x = x;
 }
 

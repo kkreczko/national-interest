@@ -3,7 +3,7 @@ use ni_core::{ledger::Ledger, prelude::*};
 
 pub const HOLD_WEEKS: f64 = 7.0;
 
-pub struct Env { pub date: Date, pub world_infl: f64, pub world_real: f64, pub world_score: f64 }
+pub struct Env { pub date: Date, pub world_price: f64, pub world_infl: f64, pub world_real: f64, pub world_score: f64 }
 
 #[derive(Default)]
 pub struct Out { pub remit: Vec<(Remit, f64)>, pub notes: Vec<Note>, pub aid: f64, pub date: Date }
@@ -31,7 +31,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let t = Rates { corp: p(st.p.corporate_tax), audit_large: p(st.p.audit_large), audit_small: p(st.p.audit_small), royalty: p(st.p.resource_royalty), windfall: p(st.p.windfall_tax), capital: p(st.p.capital_gains_tax), effort };
     let (regulation, green, nuclear_ok) = (p(st.p.business_regulation), p(st.p.environment_regulation), p(st.p.nuclear_power) > 0.5);
     let subs = [("agri", p(st.p.subsidy_farming)), ("heavy", p(st.p.subsidy_industry)), ("high", p(st.p.subsidy_hightech)), ("green", p(st.p.subsidy_renewables))];
-    let calm = (0.4 + 0.6 * c.politics.stability).clamp(0.3, 1.0);
+    let calm = 0.7 + 0.3 * c.politics.stability;
     let id = c.id;
     let regions_free: Vec<bool> = c.regions.iter().map(|r| r.occupied_by.is_none()).collect();
     let Country { regions, firms, econ, .. } = c;
@@ -56,7 +56,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         x.ind_pnl[i].subsidy += v;
     }
 
-    let rr = m.loan_rate - x.expected;
+    let rr = crate::state::fisher(m.loan_rate, x.expected);
     let mut run = vec![(0.0, 0.0); st.ni];
     for p in plants.iter().filter(|p| regions_free[p.region as usize]) { let v = &mut run[p.industry.i()]; v.0 += p.capacity * p.utilization; v.1 += p.capacity; }
     for (i, (made, all)) in run.into_iter().enumerate() { let now = if all > 0.0 && !frozen { made / all / x.run0[i] } else { 1.0 }; x.busy[i] += (now - x.busy[i]) * 0.12; }
@@ -70,7 +70,9 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         if frozen { return st.dep[i] + trend; }
         let margin = ((x.margin[i] * after - x.margin0[i]) / x.margin0[i].max(0.06)).clamp(-1.5, 1.5);
         let util = x.busy[i] - 1.0;
-        let mut r = st.dep[i] + trend + 0.25 * util + 0.06 * margin - 0.7 * (rr - x.real_rate0).clamp(-0.05, 0.1) + 0.2 * x.outlook[i].clamp(-0.2, 0.2) + drive - x.drive0;
+        let usual = st.dep[i] + trend;
+        let push = 0.125 * util + 0.06 * margin - 0.35 * (rr - x.real_rate0).clamp(-0.05, 0.1) + 0.2 * x.outlook[i].clamp(-0.2, 0.2) + drive - x.drive0;
+        let mut r = usual * (push / usual.max(0.01)).clamp(-3.0, 1.2).exp();
         if i == st.id.power[2] && !nuclear_ok { r = 0.0; }
         if i == st.id.power[0] { r -= 0.05 * green; }
         if i == st.id.power[3] { r += 0.02 * green + 1.5 * subs[3].1; }
