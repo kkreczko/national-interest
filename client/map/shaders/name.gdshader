@@ -1,0 +1,44 @@
+shader_type spatial;
+render_mode unshaded, skip_vertex_transform, cull_disabled, depth_draw_never, depth_test_disabled;
+#include "common.gdshaderinc"
+
+uniform sampler2D glyphs : filter_linear_mipmap, repeat_disable;
+uniform float pixel = 1.0;
+uniform float hush = 1.0;
+uniform vec3 ink : source_color;
+uniform vec3 paper : source_color;
+uniform vec3 deep : source_color;
+
+varying flat float kind;
+varying float show;
+
+void vertex() {
+	vec2 anchor = CUSTOM0.xy;
+	float size = CUSTOM0.z;
+	kind = CUSTOM0.w;
+	float shift = nearest(anchor.x) - anchor.x;
+	vec2 at = VERTEX.xz + vec2(shift, 0.0);
+	float dist = distance(vec3(at.x, 0.0, at.y), eye);
+	float em = size / (pixel * dist / max(distance(vec3(focus.x, 0.0, focus.y), eye), 0.01));
+	if (kind < 0.5) {
+		show = smoothstep(7.5, 12.0, em) * (1.0 - smoothstep(130.0, 260.0, em)) * mix(0.86, 0.5, smoothstep(60.0, 150.0, em));
+	} else if (kind < 1.5) {
+		show = smoothstep(12.0, 16.0, em) * (1.0 - smoothstep(48.0, 90.0, em)) * 0.62 * hush;
+	} else {
+		show = smoothstep(9.0, 13.0, em) * (1.0 - smoothstep(70.0, 130.0, em)) * 0.72;
+	}
+	vec3 world = vec3(at.x, relief(elevation(anchor, 6.0)) * step(kind, 1.5), at.y);
+	VERTEX = show < 0.01 ? vec3(0.0, 0.0, 10.0) : (VIEW_MATRIX * vec4(world, 1.0)).xyz;
+}
+
+void fragment() {
+	float d = texture(glyphs, UV).r - 0.5;
+	float w = max(fwidth(d) * 0.75, 0.004);
+	float body = smoothstep(-w, w, d);
+	float halo = smoothstep(-0.42, 0.02, d);
+	halo *= halo * mix(0.42, 0.3, drawn) * (kind > 1.5 ? 0.0 : 1.0);
+	vec3 c = kind > 1.5 ? mix(mix(deep, ink, 0.72), ink, drawn) : ink;
+	float a = max(body, halo);
+	ALBEDO = mix(paper, c, body / max(a, 0.001));
+	ALPHA = a * show;
+}

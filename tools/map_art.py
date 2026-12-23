@@ -158,12 +158,13 @@ def conifer(s, x, y, h):
 def leafy(s, x, y, h):
     r = s.rng
     a = np.linspace(0, 2 * np.pi, 9)[:-1] + r.uniform(0, .5)
-    core = np.c_[x + np.cos(a) * h * .3, y - h * .62 + np.sin(a) * h * .27]
+    core = np.c_[x + np.cos(a) * h * .27, y - h * .62 + np.sin(a) * h * .25]
     rim = []
     for p, q in zip(core, np.roll(core, -1, 0)):
-        m = (p + q) / 2
-        rim += [p, m + (m - [x, y - h * .62]) * r.uniform(.28, .42)]
-    rim = spline(rim, True, 8)
+        m, half = (p + q) / 2, (q - p) / 2
+        out = np.array([half[1], -half[0]]) * r.uniform(.8, 1.1)
+        rim += [m - half * math.cos(t) + out * math.sin(t) for t in np.linspace(.15, np.pi - .15, 9)]
+    rim = np.array(rim + rim[:1])
     s.stroke([(x, y - h * .36), (x - h * .01, y)], .015, (1, .9))
     s.body(rim)
     s.tint(rim[(rim[:, 0] > x - h * .02)])

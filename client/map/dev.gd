@@ -1,0 +1,105 @@
+extends Node
+
+const SHOTS := {
+	"world": [4096, 2035, 9999, ""],
+	"atlantic": [2900, 1500, 2300, ""],
+	"europe": [4060, 1250, 1500, ""],
+	"asia": [6100, 1700, 2100, ""],
+	"blend": [4240, 1330, 1000, ""],
+	"centre": [4310, 1330, 560, ""],
+	"poland": [4295, 1262, 210, ""],
+	"alps": [4080, 1445, 170, ""],
+	"silesia": [4268, 1290, 60, ""],
+	"warsaw": [4313, 1248, 20, ""],
+	"paris": [3888, 1351, 13, ""],
+	"port": [4256, 1190, 24, ""],
+	"war": [4520, 1370, 330, "war"],
+	"population": [4240, 1330, 900, "population"],
+	"tokyo": [7000, 1770, 40, ""],
+	"himalaya": [5800, 1880, 420, ""],
+}
+
+@onready var map: Node3D = $Map
+var _out := ""
+
+func _ready() -> void:
+	var pick: Array = []
+	var bench := false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			_out = a.trim_prefix("--out=")
+		elif a.begins_with("--shots="):
+			pick = Array(a.trim_prefix("--shots=").split(","))
+		elif a.begins_with("--lang="):
+			I18n.lang = a.trim_prefix("--lang=")
+		elif a == "--bench":
+			bench = true
+		elif a.begins_with("--quality="):
+			map.quality = int(a.trim_prefix("--quality="))
+	var t0 := Time.get_ticks_msec()
+	await map.loaded
+	print("wczytanie ms ", Time.get_ticks_msec() - t0)
+	map.rig.idle = false
+	map.rig.controls = false
+	map._veil.hide()
+	for name: String in (SHOTS.keys() if pick.is_empty() else pick):
+		await _shot(name, bench)
+	get_tree().quit()
+
+func _shot(name: String, bench: bool) -> void:
+	var s: Array = SHOTS[name]
+	_scenario(s[3])
+	map.rig.jump(Vector2(s[0], s[1]), s[2])
+	for i in 50:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_out.path_join(name + ".png"))
+	var t := Time.get_ticks_usec()
+	var n := 120 if bench else 20
+	var worst := 0.0
+	for i in n:
+		var a := Time.get_ticks_usec()
+		if bench:
+			map.rig.goal += Vector2(map.rig.span * 0.004, 0)
+			map.rig.focus = map.rig.goal
+		await get_tree().process_frame
+		worst = maxf(worst, (Time.get_ticks_usec() - a) / 1000.0)
+	var mean := (Time.get_ticks_usec() - t) / 1000.0 / n
+	print("%s ms %.2f najgorsza %.1f cpu %.2f gpu %.2f rysowań %d trójkątów %d tekstury %d MB kafli %d" % [name, mean, worst, RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()) + Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, map.ground.tiles])
+
+func _scenario(kind: String) -> void:
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	var n: int = map.store.owner_of.size()
+	var owners: PackedInt32Array = map.store.owner_of.duplicate()
+	var harm := PackedFloat32Array()
+	var anger := PackedFloat32Array()
+	harm.resize(n)
+	anger.resize(n)
+	var values := PackedFloat32Array()
+	map.fronts.feed([])
+	map.markers.feed([])
+	if kind == "population":
+		values = map.layers._local("population")
+	elif kind == "war":
+		var iso := {}
+		for i in map.store.countries.size():
+			iso[map.store.countries[i][0]] = i
+		var front: Array = []
+		var events: Array = []
+		for i in n:
+			var id: String = map.store.regions[i][0]
+			if id in ["UKR-CRI", "UKR-DON", "UKR-LUH"]:
+				owners[i] = iso.RUS
+				harm[i] = 0.7
+			elif id in ["UKR-KHA", "UKR-ZAP", "UKR-KHE", "UKR-DNI"]:
+				harm[i] = 0.4
+				front.append([i, 0.4])
+				events.append({"region": i, "key": "war_front", "importance": 70, "text": ""})
+			elif id.begins_with("BLR") or id.begins_with("ROU-B"):
+				anger[i] = 0.7
+				events.append({"region": i, "key": "strike_wave", "importance": 45, "text": ""})
+			elif id.begins_with("POL-M") or id == "POL-SL":
+				events.append({"region": i, "key": ["politics.election", "treaty_signed", "project_done"][i % 3], "importance": 40, "text": ""})
+		map.fronts.feed([{"attackers": [iso.RUS], "defenders": [iso.UKR], "front": front}])
+		map.markers.feed(events)
+	map.layers.feed(kind if kind == "population" else "political", values, owners, harm, anger)
