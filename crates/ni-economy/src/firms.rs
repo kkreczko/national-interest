@@ -39,6 +39,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let (regulation, green, nuclear_ok) = (p(st.p.business_regulation), p(st.p.environment_regulation), p(st.p.nuclear_power) > 0.5);
     let subs = [("agri", p(st.p.subsidy_farming)), ("heavy", p(st.p.subsidy_industry)), ("high", p(st.p.subsidy_hightech)), ("green", p(st.p.subsidy_renewables))];
     let calm = 0.82 + 0.18 * c.politics.stability;
+    let law = crate::laws::read(st, d, c, out.date);
     let id = c.id;
     let regions_free: Vec<bool> = c.regions.iter().map(|r| r.occupied_by.is_none()).collect();
     let Country { regions, firms, econ, .. } = c;
@@ -123,7 +124,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let special = d.industries[i].sector == "public";
         let paid = ledger.pay(fi.acc, bank, fi.debt * m.loan_rate / 12.0, Flow::Interest);
         fi.pnl.interest = paid;
-        fi.pnl.tax += ledger.pay(fi.acc, gov, fee * fi.pnl_avg.revenue, Flow::Fee);
+        fi.pnl.tax += ledger.pay(fi.acc, gov, fee * fi.pnl_avg.revenue, Flow::Fee) + law.push[i] * fi.pnl_avg.revenue;
         let gross = fi.pnl.profit();
         let running = (fi.pnl.inputs + fi.pnl.energy + fi.pnl.wages) / 4.0 * HOLD_WEEKS;
         if !special {
@@ -390,13 +391,14 @@ pub fn entry(st: &Stat, d: &GameData, c: &mut Country, names: &crate::init::Name
     let alive = c.firms.iter().filter(|f| !f.bankrupt).count();
     let limit = if c.full() { 180 } else { 20 };
     if alive >= limit || c.firms.len() >= 60000 { return; }
+    let law = crate::laws::read(st, d, c, out.date);
     let x = &c.econ.x;
     let cand = (0..st.ni).filter(|i| st.sec[*i] != Sec::Illegal && d.industries[*i].sector != "public").filter_map(|i| {
         let gain = x.margin[i] / x.margin0[i].max(0.05);
         let big = c.econ.plants.iter().enumerate().filter(|(_, p)| p.industry.i() == i && p.owner.is_none() && p.utilization > 0.6).max_by(|a, b| a.1.capacity.total_cmp(&b.1.capacity))?;
         let size = big.1.capacity * WEEKS_PER_YEAR * c.econ.price[d.industries[i].outputs[0].0.i()] / c.econ.m.gdp;
         let fast = (x.output[i] / x.output0[i].max(1e-9)).min(5.0);
-        Some((i, big.0, gain * size.sqrt() * (0.5 + 0.5 * fast)))
+        Some((i, big.0, gain * size.sqrt() * (0.5 + 0.5 * fast) * law.entry[i]))
     }).filter(|v| v.2 > 0.02).max_by(|a, b| a.2.total_cmp(&b.2));
     let Some((i, n, score)) = cand else { return };
     if !rng.chance((score * 0.6).min(0.35)) { return; }

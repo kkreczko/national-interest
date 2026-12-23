@@ -54,7 +54,7 @@ pub fn init(st: &Stat, w: &mut World, ctx: &Ctx) {
 }
 
 pub fn markup(id: &str) -> f64 { match id { "opiates" | "cocaine" => 5.0, "cannabis" => 2.0, "synthetic_drugs" => 3.5, "contraband" => 0.6, "counterfeits" => 0.8, _ => 1.0 } }
-fn force(st: &Stat, p: &[f64]) -> f64 { 0.35 * p[st.p.drug_policy] + 0.35 * p[st.p.organized_crime_focus] + 0.15 * p[st.p.border_control] + 0.15 * p[st.p.anticorruption] + 6.0 * p[st.p.spend_police] }
+pub fn force(st: &Stat, p: &[f64]) -> f64 { 0.35 * p[st.p.drug_policy] + 0.35 * p[st.p.organized_crime_focus] + 0.15 * p[st.p.border_control] + 0.15 * p[st.p.anticorruption] + 6.0 * p[st.p.spend_police] }
 
 pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     let id = c.id;
@@ -63,6 +63,8 @@ pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     let tax = p(st.p.social_contributions) * 0.5 + p(st.p.vat) * 0.5 + p(st.p.income_tax_low) * 0.5 + 0.15 * p(st.p.business_regulation) + 0.1 * p(st.p.minimum_wage);
     let push = force(st, &c.policies);
     let trust = c.society.trust;
+    let law = crate::laws::read(st, d, c, out.date);
+    let hidden = c.econ.x.shadow.banned / (c.econ.m.gdp / 12.0).max(1e-9);
     let Country { regions, econ, .. } = c;
     let Econ { ledger, gov, x, m, .. } = econ;
     let gov = *gov;
@@ -70,7 +72,7 @@ pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     if x.sales_ref.is_empty() { return; }
     if x.tax_wage_base <= 0.0 { x.tax_wage_base = tax; x.trust0 = trust; x.audit0 = small_audit; }
     let press = x.enforcement0 - push;
-    let to = (x.shadow.undeclared0 + 0.7 * (tax - x.tax_wage_base) - 0.2 * (small_audit - x.audit0) - 0.25 * (trust - x.trust0) - 0.12 * c.policies[st.p.digital_currency] + 0.6 * (m.unemployment - x.u_natural).clamp(-0.05, 0.2)).clamp(0.01, 0.75);
+    let to = (x.shadow.undeclared0 + 0.7 * (tax - x.tax_wage_base) - 0.2 * (small_audit - x.audit0) - 0.25 * (trust - x.trust0) - 0.12 * c.policies[st.p.digital_currency] + 0.6 * (m.unemployment - x.u_natural).clamp(-0.05, 0.2) + law.undeclared + 2.0 * hidden).clamp(0.01, 0.75);
     x.shadow.undeclared += (to - x.shadow.undeclared) * 0.03;
     x.shadow.interdiction += ((0.05 + 0.15 * border + 0.08 * focus - 0.05 * x.shadow.transit).clamp(0.01, 0.4) - x.shadow.interdiction) * 0.15;
     let cash = ledger.balance(crime);
@@ -91,7 +93,7 @@ pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     for g in 0..st.ng {
         if st.illegal[g] { let base = markup(&d.goods[g].id); let to: f64 = base * (1.0 - 1.2 * press).clamp(0.4, 2.5) / x.fill[g].max(0.4); let v = &mut x.shadow.markup[g]; *v += (to - *v) * 0.08; }
         else if x.capped.get(g).is_some_and(|v| *v) && x.fill[g] < 0.97 { let q = (1.0 - x.fill[g]) * x.dem[g] * 0.5; x.shadow.black_market[g] = q; black += q * econ.price[g] * 4.0; }
-        else if let Some(v) = x.shadow.black_market.get_mut(g) { *v = 0.0; }
+        else if law.hidden[g] <= 0.0 && let Some(v) = x.shadow.black_market.get_mut(g) { *v = 0.0; }
     }
     if black > 0.0 {
         let total: f64 = regions.iter().flat_map(|r| r.econ.steady.iter()).sum::<f64>().max(1e-9);

@@ -189,8 +189,10 @@ fn preview_is_honest() {
     e.step_month(&[]);
     let part = |t: &str| { let v = draft(&e, c, t); v["parts"][0].clone() };
     assert_eq!(part("Dzień świstaka świętem narodowym")["symbolic"], true);
-    assert_eq!(part("Zakaz handlu w niedzielę")["economy"], "pending");
-    assert_eq!(part("Zdelegalizować alkohol")["economy"], "partial");
+    assert_eq!(part("Zakaz handlu w niedzielę")["economy"], "works");
+    assert_eq!(part("Zdelegalizować alkohol")["economy"], "works");
+    assert_eq!(part("Zakaz dziedziczenia majątku")["economy"], "pending");
+    assert_eq!(part("Podatek od robotów")["economy"], "partial");
     let odd = part("Zakaz gwizdania na ulicy");
     assert!(odd["note"].as_str().unwrap().contains("nie zna"), "{odd}");
     let d = data();

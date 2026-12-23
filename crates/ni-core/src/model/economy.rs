@@ -169,6 +169,8 @@ pub struct Shadow {
     pub value_added: f64,
     pub transit: f64, pub organized: f64,
     pub black_market: Vec<f64>,
+    #[serde(default)]
+    pub banned: f64,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

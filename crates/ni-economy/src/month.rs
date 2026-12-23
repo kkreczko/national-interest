@@ -11,12 +11,12 @@ fn env(w: &World) -> Env {
 }
 
 pub fn weeks(st: &Stat, w: &mut World, ctx: &Ctx, frozen: bool) {
-    let d = ctx.data;
+    let (d, date) = (ctx.data, w.date);
     let sky: Vec<Vec<ni_core::model::climate::Effects>> = w.countries.iter().map(|c| if frozen || w.climate.calm { vec![] } else { c.regions.iter().map(|r| w.climate.effect(r.id)).collect() }).collect();
     w.countries.par_iter_mut().zip(&sky).for_each(|(c, sky)| {
         let stock = (0..st.ng).map(|g| if st.storable[g] { c.regions.iter().map(|r| r.econ.stock[g]).sum() } else { 0.0 }).collect();
         c.econ.x.book = GoodsBook { stock, made: vec![0.0; st.ng], imported: vec![0.0; st.ng], used: vec![0.0; st.ng], exported: vec![0.0; st.ng], lost: vec![0.0; st.ng] };
-        week::week(st, d, c, sky, frozen);
+        week::week(st, d, c, sky, date, frozen);
     });
     let bans = trade::Bans::new(d, w);
     trade::ship(st, d, w, &bans, frozen);
@@ -211,7 +211,7 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
     let first = std::env::var("NI_TUNE").is_ok();
     for c in &mut w.countries {
         c.econ.x.score0 = state::score(st, c);
-        let rules = week::Rules::new(st, d, c);
+        let rules = week::Rules::new(st, d, c, w.date);
         let coef = week::coefs(st, d, &c.econ.x);
         let dealer = c.econ.fx_dealer;
         let Country { regions, econ, .. } = c;
@@ -377,14 +377,14 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         crate::effects::track_policies(d, c);
         firms::run(st, d, c, &mut out, false, &mut rng);
         state::households(st, c, false);
-        crate::housing::month(st, c, e.date, &mut out);
+        crate::housing::month(st, d, c, e.date, &mut out);
         shadow::country(st, d, c, &mut out);
         state::budget(st, c, false, &mut out);
         crate::fiscal::month(c, e.date, &mut out);
         state::finance(st, c, &e, &mut out);
         state::wages_and_growth(st, d, c, &e, &mut out);
         state::infrastructure(st, c, false);
-        state::labor(st, c);
+        state::labor(st, d, c, e.date);
         openness(st, c);
         adapt(st, d, c);
         firms::entry(st, d, c, &names, &mut out, &mut rng);

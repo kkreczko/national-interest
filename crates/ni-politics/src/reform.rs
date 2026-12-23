@@ -143,6 +143,7 @@ pub fn severity(c: &Country, m: &MatterDef, min: Option<f64>, max: Option<f64>) 
 pub fn brick(c: &Country, data: &GameData, x: &Crowd, op: &LawOp, age: Option<i32>) -> Part {
     let mut out = Part::default();
     let honest = data.find_policy("anticorruption").map_or(0.5, |p| c.policy(p));
+    let guess = if age.is_none() { 1.0 } else { 0.0 };
     match op {
         LawOp::Ban { subject, on: true, penalty, enforcement, months, .. } => {
             let (g, up, old) = (grip(c, *enforcement, *penalty), ramp(*months, age), fade(age));
@@ -200,8 +201,8 @@ pub fn brick(c: &Country, data: &GameData, x: &Crowd, op: &LawOp, age: Option<i3
             let v = levy_weights(m, who, x);
             let n: f64 = (0..10).map(|g| v[g] * x.size[g]).sum::<f64>().max(1e-9);
             let home = if m.firms.is_empty() || !who.is_empty() { 1.0 } else if m.payers.is_empty() { 0.0 } else { 0.5 };
-            if home > 0.0 { for g in 0..10 { let each = y * home * v[g] / n * 1000.0 / 12.0; out.mood[g] = -(1.6 * each / x.income[g].max(1e-9)).min(0.3) * fade(age) - if v[g] > 0.0 { 0.004 } else { 0.0 }; } }
-            if !m.firms.is_empty() { out.mood[6] -= (y / x.gdp * 8.0).min(0.08) * fade(age); }
+            if home > 0.0 { for g in 0..10 { let each = y * home * v[g] / n * 1000.0 / 12.0; out.mood[g] = -(1.6 * each / x.income[g].max(1e-9)).min(0.3) * guess - if v[g] > 0.0 { 0.004 } else { 0.0 }; } }
+            if !m.firms.is_empty() { out.mood[6] -= (y / x.gdp * 8.0).min(0.08) * guess; }
         },
         LawOp::Benefit { who, amount, condition, .. } if *amount > 0.0 => if let Some(m) = data.book.matter("benefit", who) {
             let e = eligible(c, m, condition, x);
@@ -210,7 +211,7 @@ pub fn brick(c: &Country, data: &GameData, x: &Crowd, op: &LawOp, age: Option<i3
             for (ch, v) in &m.effects { out.add(ch, v * k); }
             if condition == "work" { out.add("crime", 0.004); }
             if condition == "vaccinated" { out.add("health", 0.012 * k); }
-            for g in 0..10 { let share = (e[g] / x.size[g].max(1e-9)).min(1.0); out.mood[g] = (0.9 * amount * share / x.income[g].max(1e-9)).min(0.28) * fade(age); }
+            for g in 0..10 { let share = (e[g] / x.size[g].max(1e-9)).min(1.0); out.mood[g] = (0.9 * amount * share / x.income[g].max(1e-9)).min(0.28) * guess; }
         },
         LawOp::IndustryRule { industry, rule, compensation, .. } => {
             let own: f64 = firms_of(c, data, industry).iter().map(|f| f.revenue_y).sum::<f64>() / x.gdp;
@@ -351,7 +352,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     for p in &left {
         let n: f64 = (0..10).map(|k| p.weights[k] * x.size[k]).sum::<f64>().max(1e-9);
         let mut paid = 0.0;
-        for r in &co.regions { for (k, g) in r.groups.iter().enumerate().take(10) { paid += co.econ.ledger.pay(gov, g.acc, p.monthly * p.weights[k] * g.size / n, Flow::Pension); } }
+        for r in &mut co.regions { for (k, g) in r.groups.iter().enumerate().take(10) { let q = co.econ.ledger.pay(gov, g.acc, p.monthly * p.weights[k] * g.size / n, Flow::Pension); r.econ.other_income[k] += q; paid += q; } }
         *flows.entry(format!("payout.{}", p.institution)).or_default() -= paid;
         co.econ.x.month_budget.push(("law_compensation".into(), -paid));
     }
@@ -389,7 +390,7 @@ fn collect(co: &mut Country, data: &GameData, base: &str, who: &str, month: f64,
     if home > 0.0 {
         let v = levy_weights(m, who, x);
         let n: f64 = (0..10).map(|g| v[g] * x.size[g]).sum::<f64>().max(1e-9);
-        for r in &co.regions { for (k, g) in r.groups.iter().enumerate().take(10) { got += co.econ.ledger.pay(g.acc, gov, month * home * v[k] * g.size / n, Flow::Fee); } }
+        for r in &mut co.regions { for (k, g) in r.groups.iter().enumerate().take(10) { let q = co.econ.ledger.pay(g.acc, gov, month * home * v[k] * g.size / n, Flow::Fee); r.econ.other_income[k] -= q; got += q; } }
     }
     if home < 1.0 {
         let total: f64 = m.firms.values().sum::<f64>().max(1e-9);
@@ -413,7 +414,7 @@ fn hand_out(co: &mut Country, data: &GameData, who: &str, condition: &str, month
     let n: f64 = e.iter().sum::<f64>().max(1e-9);
     let gov = co.econ.gov;
     let mut out = 0.0;
-    for r in &co.regions { for (k, g) in r.groups.iter().enumerate().take(10) { if x.size[k] > 0.0 { out += co.econ.ledger.pay(gov, g.acc, month * e[k] / n * g.size / x.size[k], Flow::SocialAid); } } }
+    for r in &mut co.regions { for (k, g) in r.groups.iter().enumerate().take(10) { if x.size[k] > 0.0 { let q = co.econ.ledger.pay(gov, g.acc, month * e[k] / n * g.size / x.size[k], Flow::SocialAid); r.econ.other_income[k] += q; out += q; } } }
     out
 }
 
@@ -521,9 +522,9 @@ pub fn status(c: &Country, data: &GameData, x: &Crowd, op: &LawOp) -> (Reach, Re
     let society = if is_brick(op) { let p = outlook(c, data, x, op); let quiet = p.effects.values().all(|v| v.abs() < 5e-4) && p.mood.iter().all(|v| v.abs() < 1e-3); if quiet { Reach::Nothing } else if matches!(op, LawOp::Declaration { .. }) || label(op).is_some_and(|_| other(op)) { Reach::Partial } else { Reach::Works } } else { Reach::Works };
     let economy = match op {
         LawOp::Institution { institution, .. } => { let alone = statute::expand(c, data, vec![op.clone()]); let moves = alone.len() > 1; let d = data.book.institution(institution); if moves { if d.is_some_and(|d| d.spend.as_ref().is_some_and(|s| s.1 >= 0.5)) { Reach::Works } else { Reach::Partial } } else { Reach::Pending } }
-        LawOp::IndustryRule { industry, rule, .. } => { let firms = firms_of(c, data, industry); let ready = match rule { Rule::State | Rule::Monopoly => firms.iter().any(|f| f.ownership != Ownership::State), Rule::Private => firms.iter().any(|f| f.ownership == Ownership::State), _ => false }; if !ready { Reach::Pending } else if *rule == Rule::Monopoly { Reach::Partial } else { Reach::Works } }
-        LawOp::Ban { subject, .. } => if data.find_good(subject).is_some() { Reach::Partial } else { brick("ban", subject) },
-        LawOp::GoodLegality { good, legal } => if *legal && !ILLICIT.contains(&good.as_str()) { Reach::Works } else { Reach::Partial },
+        LawOp::IndustryRule { industry, rule, .. } => { let firms = firms_of(c, data, industry); if *rule == Rule::Private && !firms.iter().any(|f| f.ownership == Ownership::State) { Reach::Pending } else { Reach::Works } }
+        LawOp::Ban { subject, .. } => if data.find_good(subject).is_some() { Reach::Works } else { brick("ban", subject) },
+        LawOp::GoodLegality { good, .. } => if ILLICIT.contains(&good.as_str()) { Reach::Partial } else { Reach::Works },
         LawOp::Levy { base, .. } => brick("levy", base),
         LawOp::Benefit { who, .. } => brick("benefit", who),
         LawOp::Limit { matter, .. } => brick("limit", matter),

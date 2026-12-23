@@ -7,6 +7,7 @@ pub mod effects;
 pub mod expo;
 pub mod firms;
 pub mod init;
+pub mod laws;
 pub mod money;
 pub mod month;
 pub mod net;

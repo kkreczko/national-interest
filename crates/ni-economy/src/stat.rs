@@ -26,6 +26,8 @@ pub struct Stat {
     pub pay_to: Vec<[[f64; 10]; 3]>,
     pub own_to: [[f64; 10]; 7],
     pub dep: Vec<f64>,
+    pub laws: crate::laws::Table,
+    pub public: Vec<usize>,
     pub inputs: Vec<Vec<(usize, f64)>>,
 }
 
@@ -126,7 +128,9 @@ impl Stat {
         let dep = d.industries.iter().map(|x| match x.id.as_str() { "real_estate" => 0.02, "software_ind" | "business_ind" | "media_ind" | "finance_ind" | "telecom_ind" => 0.13, "power_nuclear" | "water_ind" => 0.03, "public_ind" | "education_ind" | "power_renewable" => 0.045, _ => 0.08 }).collect();
         let inputs = d.industries.iter().map(|x| x.inputs.iter().map(|(g, a)| (g.i(), *a)).collect()).collect();
         let sky = d.industries.iter().map(|x| match x.id.as_str() { "grain_farming" | "rice_farming" | "horticulture" | "cash_crops" => 1, "livestock_farming" => 2, "power_coal" | "power_gas" => 3, "power_nuclear" => 4, "power_renewable" => 5, _ => 0 }).collect();
+        let public = d.industries.iter().enumerate().filter(|(_, i)| i.sector == "public").map(|(n, _)| n).collect();
         Stat {
+            laws: crate::laws::Table::load(d), public,
             inputs, sky,
             ng, ni, p: Pol::new(d), storable, illegal, energy, food, cover, keep, sigma, crit, sec, basket, need, margin, build: vec![(id.construction, 0.93), (id.machinery, 0.03), (g("business_services"), 0.04)], equip, build_share, army, makers, pay_to, own_to, dep,
             trad: d.goods.iter().map(|x| x.tradability).collect(), tonnes: d.goods.iter().map(|x| x.tonnes).collect(), id,

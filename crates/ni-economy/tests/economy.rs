@@ -490,3 +490,112 @@ fn oil_price_moves_the_budget_of_oil_states() {
     }
     assert!(line(&a, "POL") < 0.01);
 }
+
+fn ban(what: &str, enforcement: f64) -> LawOp { LawOp::Ban { subject: what.into(), label: String::new(), on: true, penalty: Penalty::Prison, enforcement, months: 0 } }
+fn limit(what: &str, max: f64) -> LawOp { LawOp::Limit { matter: what.into(), label: String::new(), who: String::new(), min: None, max: Some(max), on: true, months: 0 } }
+
+#[test]
+fn banned_alcohol_moves_to_the_street() {
+    let (mut calm, mut hard, mut soft) = (engine(), engine(), engine());
+    for e in [&mut calm, &mut hard, &mut soft] {
+        enact(e, "POL", ban("cigarettes", 0.9));
+        enact(e, "POL", LawOp::SetPolicy { policy: "excise_fuel".into(), value: 0.0 });
+    }
+    enact(&mut hard, "POL", ban("alcohol", 0.9));
+    enact(&mut soft, "POL", ban("alcohol", 0.1));
+    for e in [&mut calm, &mut hard, &mut soft] { months(e, 8); }
+    let look = |e: &Engine| { let x = &e.world.country(id("POL")).econ; let g = data().good("alcohol").i(); (x.x.dem[g], x.x.budget.revenue.iter().find(|i| i.key == "excise").map_or(0.0, |i| i.month), x.x.shadow.banned, x.x.shadow.undeclared) };
+    let (a, b, c) = (look(&calm), look(&hard), look(&soft));
+    println!("alkohol: spokój {a:.4?} twardo {b:.4?} miękko {c:.4?}");
+    assert!(b.0 < 0.01 * a.0, "legalna sprzedaż trwa");
+    assert!(a.1 > 0.0 && b.1 < 0.02 * a.1, "akcyza nie znikła");
+    assert!(b.2 > a.2 && b.2 > 0.0 && c.2 > 1.15 * b.2, "słabsza policja ma dać większy czarny rynek");
+    assert!(b.3 > a.3);
+}
+
+#[test]
+fn industry_rules_change_output_and_prices() {
+    let (mut calm, mut shut, mut mono) = (engine(), engine(), engine());
+    let rule = |industry: &str, rule: Rule| LawOp::IndustryRule { industry: industry.into(), rule, compensation: 1.0, months: 0 };
+    enact(&mut shut, "POL", rule("coal_mining", Rule::Closed));
+    enact(&mut mono, "POL", rule("retail_ind", Rule::Monopoly));
+    for e in [&mut calm, &mut shut, &mut mono] { months(e, 10); }
+    let (coal, shop) = (data().industry("coal_mining").i(), data().good("retail").i());
+    let out = |e: &Engine| e.world.country(id("POL")).econ.x.output[coal];
+    let price = |e: &Engine| { let c = &e.world.country(id("POL")).econ; c.price[shop] };
+    println!("węgiel {:.4} -> {:.4}, marża handlu {:.4} -> {:.4}", out(&calm), out(&shut), price(&calm), price(&mono));
+    assert!(out(&shut) < 0.01 * out(&calm));
+    assert!(price(&mono) > 1.02 * price(&calm));
+}
+
+#[test]
+fn levies_and_benefits_reach_wallets() {
+    let (mut calm, mut paid, mut taxed) = (engine(), engine(), engine());
+    enact(&mut taxed, "POL", LawOp::Levy { base: "sugar".into(), label: String::new(), who: String::new(), rate: 0.4, amount: 0.0 });
+    for _ in 0..6 {
+        let c = paid.world.country_mut(id("POL"));
+        let gov = c.econ.gov;
+        for r in &mut c.regions { let v = 0.2 * r.econ.steady[8].max(0.0); let q = c.econ.ledger.pay(gov, r.groups[8].acc, v, Flow::SocialAid); r.econ.other_income[8] += q; }
+        for e in [&mut calm, &mut paid, &mut taxed] { months(e, 1); }
+    }
+    let drink = data().good("beverages").i();
+    let q = |e: &Engine| e.world.country(id("POL")).econ.demand[drink];
+    println!("napoje {:.4} -> {:.4}", q(&calm), q(&taxed));
+    assert!(q(&taxed) < 0.93 * q(&calm));
+    let old = |e: &Engine| { let c = e.world.country(id("POL")); let (a, b) = c.regions.iter().map(|r| (r.groups[8].income * r.groups[8].size, r.groups[8].size)).fold((0.0, 0.0), |s, v| (s.0 + v.0, s.1 + v.1)); a / b };
+    println!("dochód emeryta {:.4} -> {:.4}", old(&calm), old(&paid));
+    assert!(old(&paid) > 1.04 * old(&calm));
+}
+
+#[test]
+fn work_and_margin_laws_act_through_the_market() {
+    let ops: [(&str, LawOp); 7] = [
+        ("paid_leave", LawOp::Limit { matter: "paid_leave".into(), label: String::new(), who: String::new(), min: Some(40.0), max: None, on: true, months: 0 }),
+        ("margins", limit("margins", 0.02)), ("max_income", limit("max_income", 1.0)), ("homes", limit("homes", 1.0)),
+        ("private_cars", ban("private_cars", 0.9)), ("coal_heating", ban("coal_heating", 0.9)), ("sunday_trade", ban("sunday_trade", 0.9)),
+    ];
+    let mut calm = engine();
+    months(&mut calm, 8);
+    let look = |e: &Engine| { let c = e.world.country(id("POL")); let d = data(); let home: f64 = c.regions.iter().map(|r| r.econ.home.price * r.pop.total()).sum::<f64>() / c.population(); let rich: f64 = c.regions.iter().map(|r| r.groups[4].income * r.groups[4].size).sum(); [c.econ.price[d.good("retail").i()], rich, home, c.econ.x.dem[d.good("cars").i()], c.econ.x.dem[d.good("coal").i()], c.econ.m.gdp_real, c.econ.plants.iter().map(|p| p.workers).sum::<f64>()] };
+    let base = look(&calm);
+    for (name, op) in ops {
+        let mut e = engine();
+        enact(&mut e, "POL", op);
+        months(&mut e, 8);
+        e.world.country(id("POL")).econ.ledger.check().unwrap();
+        let now = look(&e);
+        let r: Vec<f64> = now.iter().zip(&base).map(|(a, b)| ((a / b - 1.0) * 1000.0).round() / 10.0).collect();
+        println!("{name:<14} handel {} zamożni {} mieszkania {} auta {} węgiel {} PKB {} praca {}", r[0], r[1], r[2], r[3], r[4], r[5], r[6]);
+        match name { "margins" => assert!(r[0] < -1.0), "max_income" => assert!(r[1] < -1.0), "homes" => assert!(r[2] < -0.5), "private_cars" => assert!(r[3] < -20.0), "coal_heating" => assert!(r[4] < -3.0), "paid_leave" => assert!(r[6] > 0.0 || r[5] < 0.0), _ => assert!(r[5].abs() < 3.0) }
+    }
+}
+
+#[test]
+fn closed_sundays_cut_shop_work_and_sales() {
+    let (mut calm, mut shut) = (engine(), engine());
+    enact(&mut shut, "POL", ban("sunday_trade", 0.9));
+    for e in [&mut calm, &mut shut] { months(e, 10); }
+    let look = |e: &Engine| { let c = &e.world.country(id("POL")).econ; let d = data(); let shops = d.industry("retail_ind"); let q = |k: &str| c.x.dem[d.good(k).i()]; [c.plants.iter().filter(|p| p.industry == shops).map(|p| p.workers).sum::<f64>(), q("retail"), q("clothing"), q("furniture")] };
+    let (a, b) = (look(&calm), look(&shut));
+    let r: Vec<f64> = a.iter().zip(&b).map(|(x, y)| y / x - 1.0).collect();
+    println!("niedziela: praca w handlu {:+.4} obrót {:+.4} odzież {:+.4} meble {:+.4}", r[0], r[1], r[2], r[3]);
+    assert!(r[0] < -0.01 && r[0] > -0.1);
+    assert!(r[2] < -0.01 && r[2] < r[1] - 0.01);
+}
+
+#[test]
+fn every_law_called_working_changes_the_economy() {
+    let d = data();
+    let st = Stat::new(&d);
+    let mut dead = vec![];
+    for m in d.book.matters.iter().filter(|m| m.economy == "works" && (m.kind == "ban" || m.kind == "limit") && m.id != "deficit") {
+        let mut e = engine();
+        let v = Some(m.strict);
+        let op = if m.kind == "ban" { ban(&m.id, 0.9) } else { LawOp::Limit { matter: m.id.clone(), label: String::new(), who: String::new(), min: v.filter(|_| m.side == "min"), max: v.filter(|_| m.side != "min"), on: true, months: 0 } };
+        enact(&mut e, "USA", op);
+        if !ni_economy::laws::read(&st, &d, e.world.country(id("USA")), e.world.date).active { dead.push(format!("{}.{}", m.kind, m.id)); }
+    }
+    println!("bez śladu w gospodarce: {dead:?}");
+    let linked = ["limit.rent", "limit.food_price", "limit.fuel_price", "limit.energy_price", "limit.medicine_price", "limit.immigrants", "limit.military_training", "limit.market_share"];
+    assert!(dead.iter().all(|k| linked.contains(&k.as_str())), "{dead:?}");
+}
