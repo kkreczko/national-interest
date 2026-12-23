@@ -91,6 +91,16 @@ Turowa strategia, w której prowadzisz prawdziwe państwo z fikcyjnymi ludźmi. 
 - **Uczciwa granica:** ustawa pokazuje przed głosowaniem, które jej części działają w symulacji, a które są tylko symboliczne. Nic nie udaje, że działa.
 - **Miernik:** stały zestaw co najmniej 150 pomysłów zapisanych potocznie po polsku i angielsku; liczony odsetek zrozumianych i odsetek, który zmienia świat w sprawdzonym kierunku.
 
+## Ośrodki władzy: prezydent, sąd konstytucyjny, druga izba, regiony
+
+Życzenie z 23.12.2026, zaakceptowane do budowy. Zasada: organ władzy wchodzi do gry tylko wtedy, gdy może powiedzieć „nie” i da się coś z tym zrobić. Bez procedur (komisji, czytań, regulaminów).
+
+- **Prezydent jako gracz:** ma poglądy, partię, ambicje i kalendarz wyborczy. Podpis zależy od treści ustawy, relacji, notowań i tego, co mu obiecano. Można z nim rozmawiać i targować się o podpis. Sam zgłasza ustawy, blokuje nominacje i w razie sporu buduje własne poparcie kosztem rządu.
+- **Sąd konstytucyjny:** skład z kadencjami, poglądami i poziomem niezależności. Bada ustawy, które ktoś zaskarży (prezydent, opozycja, regiony, poszkodowani), i może je uchylić w całości albo w części. Rząd może wyrok uznać, obsadzić sąd swoimi, naciskać albo go zignorować; każda droga ma koszt w instytucjach, na ulicy, u partnerów i na rynkach.
+- **Druga izba:** tylko tam, gdzie coś znaczy, w trzech rodzajach: równorzędna (USA, Włochy), wymagana w części spraw (Niemcy, Indie), opóźniająca (Polska, Wielka Brytania, Francja). Własny skład i własne targi.
+- **Regiony i samorządy:** władze regionów w federacjach (USA, Niemcy, Indie i inne): partia, budżet i spór z centrum. Mogą skarżyć ustawy, odmawiać wykonania i targować się o pieniądze.
+- **Balans:** ustroje nie są wyrównywane na siłę. W dyktaturze ustawy przechodzą łatwo, ale grozi pucz i meldunki są upiększane; w demokracji jest wolniej, za to przegrana kończy się wyborami.
+
 ## Etap po złożeniu v1: pogoda, klęski i zarządzanie kryzysowe
 
 Życzenie z 23.12.2026. Zaczyna się, gdy gospodarka jest skalibrowana, a wszystkie systemy działają razem.
