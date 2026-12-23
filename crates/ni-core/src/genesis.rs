@@ -1,5 +1,5 @@
 //! Świat startowy: geografia, ludność, księgi, parametry polityk. Resztę uzupełniają `System::init`.
-use crate::{data::*, explain::Explain, ids::*, ledger::*, model::*, rng::Rng};
+use crate::{args, laws::{LawOp, Measure}, data::*, explain::Explain, ids::*, ledger::*, model::*, rng::Rng};
 use std::collections::BTreeMap;
 
 pub const START_YEAR: i32 = 2027;
@@ -145,9 +145,43 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
         let mode = match e.mode.as_str() { "road" => Mode::Road, "rail" => Mode::Rail, "sea" => Mode::Sea, "pipeline_oil" => Mode::PipelineOil, "pipeline_gas" => Mode::PipelineGas, "power" => Mode::Power, _ => return None };
         Some(Edge { a: node(&e.a)?, b: node(&e.b)?, mode, km: e.km, capacity: e.capacity, load: 0.0, damage: 0.0, closed: e.capacity <= 0.0, def: Some(i as u32) })
     }).collect();
-    World {
+    let mut w = World {
         seed, date: start, week: 0, settings: Settings { lang: lang.into(), edited: false, start }, countries, region_loc, people: vec![], ties: Ties::default(),
         network: Network { regions: nr as u16, edges, projects: vec![] }, trade: Trade::default(), diplomacy: Diplomacy::new(nc),
         crypto: vec![], gangs: vec![], ops: vec![], wars: vec![], causes: vec![], events: vec![], impacts: vec![], talks: vec![],
+    };
+    if let Some(x) = data.extra("nations/setup.json") { nations(&mut w, data, &x); }
+    w
+}
+/// Stosunki, traktaty, obowiązujące sankcje i trwające wojny. Stoją tu, żeby moduły widziały je już w `init`.
+fn nations(w: &mut World, data: &GameData, x: &serde_json::Value) {
+    let id = |v: &serde_json::Value| v.as_str().and_then(|k| data.find_country(k));
+    let list = |v: &serde_json::Value| -> Vec<CountryId> { v.as_array().into_iter().flatten().filter_map(id).collect() };
+    let start = w.date;
+    for (k, v) in x["relations"].as_object().into_iter().flatten() {
+        let Some((a, b)) = k.split_once('-').and_then(|(a, b)| Some((data.find_country(a)?, data.find_country(b)?))) else { continue };
+        let r = w.diplomacy.rel_mut(a, b);
+        r.score = v.as_f64().unwrap_or(0.0);
+        r.base = r.score;
+    }
+    for t in x["treaties"].as_array().into_iter().flatten() {
+        let Ok(kind) = serde_json::from_value(t["kind"].clone()) else { continue };
+        w.diplomacy.treaties.push(Treaty { kind, members: list(&t["members"]), since: start.plus(-60), until: None, name: t["name"].as_str().map(str::to_string), secret: false });
+    }
+    let cause = w.cause(None, "cause.history", args! {}, false);
+    for e in x["embargoes"].as_array().into_iter().flatten() {
+        let (Some(a), Some(b)) = (id(&e[0]), e[1].as_str()) else { continue };
+        w.country_mut(a).measures.push(Measure { op: LawOp::Embargo { country: b.into(), good: e[2].as_str().map(str::to_string), on: true }, since: start.plus(-12), until: None, cause });
+    }
+    let date = |v: &serde_json::Value| v.as_str().and_then(|s| { let (y, m) = s.split_once('-')?; Some(Date::new(y.parse().ok()?, m.parse().ok()?)) }).unwrap_or(start);
+    for v in x["wars"].as_array().into_iter().flatten() {
+        let (attackers, defenders) = (list(&v["attackers"]), list(&v["defenders"]));
+        let regions = |k: &str| -> Vec<RegionId> { v[k].as_array().into_iter().flatten().filter_map(|r| data.find_region(r.as_str()?)).collect() };
+        let pair = |k: &str| [v[k][0].as_f64().unwrap_or(0.0), v[k][1].as_f64().unwrap_or(0.0)];
+        for r in regions("occupied") { w.region_mut(r).occupied_by = attackers.first().copied(); }
+        for (r, d) in v["damage"].as_object().into_iter().flatten() { if let (Some(r), Some(d)) = (data.find_region(r), d.as_f64()) { w.region_mut(r).damage = d; } }
+        let front = v["front"].as_object().into_iter().flatten().filter_map(|(r, p)| Some((data.find_region(r)?, p.as_f64()?))).collect();
+        let cause = w.cause(attackers.first().copied(), "cause.war_start", args! {}, false);
+        w.wars.push(War { name: v["name"].as_str().unwrap_or("").into(), attackers, defenders, since: date(&v["since"]), until: None, goal: v["goal"].as_str().unwrap_or("regions").into(), targets: regions("targets"), score: v["score"].as_f64().unwrap_or(0.0), exhaustion: pair("exhaustion"), losses: pair("losses"), civilian: v["civilian"].as_f64().unwrap_or(0.0), cause, front, outcome: None });
     }
 }

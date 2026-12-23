@@ -117,6 +117,11 @@ impl GameData {
                 files.sort();
                 for f in files { all.extend(read::<Map<String>>(f)?); }
             }
+            // Nazwy z definicji danych pod stałymi kluczami, do użycia w parametrach zdarzeń jako "#good.steel".
+            let pick = |pl: &str, en: &str| if lang == "pl" { pl.to_string() } else { en.to_string() };
+            for x in &goods { all.insert(format!("good.{}", x.id), pick(&x.name_pl, &x.name_en)); }
+            for x in &industries { all.insert(format!("industry.{}", x.id), pick(&x.name_pl, &x.name_en)); }
+            for x in &policies { all.insert(format!("policy.{}", x.id), pick(&x.name_pl, &x.name_en)); }
             texts.insert(lang.into(), all);
         }
         let d = GameData {

@@ -89,6 +89,7 @@ impl Engine {
         let i = self.system_for(&cmd)?;
         let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
         let out = self.systems[i].apply(&mut self.world, &ctx, &cmd)?;
+        for s in &self.systems { s.on_command(&mut self.world, &ctx, &cmd); }
         if !free {
             let c = self.world.country_mut(cmd.actor);
             c.politics.capital -= p.cost.capital;

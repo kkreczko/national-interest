@@ -10,3 +10,4 @@
 - Teksty gry po polsku i angielsku, naturalnym językiem, z poprawnymi znakami. Nazwy ludzi, firm i partii fikcyjne. Bez przemocy seksualnej i bez drastycznych opisów krzywdzenia dzieci.
 - Nie uruchamiaj kolejnych agentów. Commit po każdym działającym etapie, z linią `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
 - Na koniec: krótki raport, co działa, co jest uproszczone, liczby z testów i pomiarów, potrzeby wobec innych modułów.
+- **W kodzie nie ma komentarzy** (`//`, `///`, `#`, docstringi). Wyjaśnienia trafiają do `docs/`. Sprawdza to `python3 tools/strip_comments.py --check`.
