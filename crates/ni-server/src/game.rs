@@ -1,6 +1,6 @@
 use ni_core::prelude::*;
 use serde::{Deserialize, Serialize};
-use std::{collections::BTreeMap, fs, path::PathBuf, sync::{Arc, Condvar, Mutex, RwLock, atomic::{AtomicBool, AtomicU32, Ordering}}};
+use std::{collections::BTreeMap, fs, path::PathBuf, sync::{Arc, Condvar, Mutex, RwLock, RwLockReadGuard, RwLockWriteGuard, atomic::{AtomicBool, AtomicU32, Ordering}}};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -41,13 +41,15 @@ impl Shared {
         if local.enabled { if let Err(e) = hub.local.start(&local) { eprintln!("model lokalny: {e}"); } }
         Arc::new(Shared { data, game: RwLock::new(None), hub, saves, pending: 0.into(), running: false.into(), auto: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), report: Mutex::new(Value::Null) })
     }
+    pub fn read(&self) -> RwLockReadGuard<'_, Option<Game>> { self.game.read().unwrap_or_else(|e| e.into_inner()) }
+    pub fn write(&self) -> RwLockWriteGuard<'_, Option<Game>> { self.game.write().unwrap_or_else(|e| e.into_inner()) }
     pub fn push(&self, kind: &str, data: Value) {
         let msg = crate::net::frame(&json!({"push": kind, "data": data}));
         self.clients.lock().unwrap().retain(|_, tx| tx.send(msg.clone()).is_ok());
     }
-    pub fn with<T>(&self, f: impl FnOnce(&Game) -> Result<T, String>) -> Result<T, String> { f(self.game.read().unwrap().as_ref().ok_or("nie ma partii")?) }
+    pub fn with<T>(&self, f: impl FnOnce(&Game) -> Result<T, String>) -> Result<T, String> { f(self.read().as_ref().ok_or("nie ma partii")?) }
     pub fn with_idle<T>(&self, f: impl FnOnce(&mut Game) -> Result<T, String>) -> Result<T, String> {
-        let mut g = self.game.write().unwrap();
+        let mut g = self.write();
         let g = g.as_mut().ok_or("nie ma partii")?;
         if self.busy() || !g.engine.at_rest() { return Err("trwa liczenie tury".into()); }
         f(g)
@@ -79,7 +81,7 @@ impl Shared {
         self.auto.store(false, Ordering::SeqCst);
         self.plans.clear();
         self.press.lock().unwrap().clear();
-        *self.game.write().unwrap() = Some(g);
+        *self.write() = Some(g);
         self.push("game", Value::Null);
     }
     pub fn status(&self, g: &Game) -> Value {
@@ -108,36 +110,54 @@ impl Shared {
             let auto = self.pending.load(Ordering::SeqCst) == 0;
             let total = self.pending.load(Ordering::SeqCst).max(1);
             let mut stopped = None;
+            let mut failed = false;
             for done in 0..total {
                 let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.month()));
                 match r {
                     Ok(s) => stopped = s,
-                    Err(_) => { self.auto.store(false, Ordering::SeqCst); self.push("error", json!("błąd symulacji; wczytaj ostatni autozapis")); *self.game.write().unwrap_or_else(|e| e.into_inner()) = None; break; }
+                    Err(_) => { failed = true; break; }
                 }
                 self.push("turn", json!({"done": done + 1, "total": total}));
                 if stopped.is_some() { break; }
             }
+            if !failed && (!auto || stopped.is_some() || self.auto.load(Ordering::SeqCst)) {
+                failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    let _ = self.with(|g| { if !auto || g.engine.world.date.month() == 1 { self.autosave(g); } self.plan_ahead(g); Ok(()) });
+                })).is_err();
+            }
+            if failed { self.recover(); }
             self.pending.store(0, Ordering::SeqCst);
             self.running.store(false, Ordering::SeqCst);
-            if !auto || stopped.is_some() || self.auto.load(Ordering::SeqCst) {
-                let _ = self.with(|g| { if !auto || g.engine.world.date.month() == 1 { self.autosave(g); } self.plan_ahead(g); Ok(()) });
-            }
             self.push("turn_end", json!({"stopped_by": stopped, "auto": auto}));
             if auto { std::thread::sleep(std::time::Duration::from_millis(self.delay_ms.load(Ordering::SeqCst) as u64)); }
         }
     }
+    fn recover(&self) {
+        let seed = self.read().as_ref().map(|g| g.engine.world.seed);
+        *self.write() = None;
+        self.game.clear_poison();
+        let prefix = seed.map(Self::auto_prefix);
+        let mut names: Vec<String> = fs::read_dir(&self.saves).into_iter().flatten().flatten().filter_map(|e| Some(e.path().file_stem()?.to_str()?.to_string()))
+            .filter(|n| prefix.as_ref().is_some_and(|p| n.starts_with(p))).collect();
+        names.sort();
+        names.dedup();
+        let back = names.iter().rev().any(|n| self.open(n).is_ok());
+        self.auto.store(false, Ordering::SeqCst);
+        self.push("error", json!(if back { "błąd symulacji; przywrócono ostatni autozapis" } else { "błąd symulacji; wczytaj wcześniejszy zapis" }));
+    }
+    fn auto_prefix(seed: u64) -> String { format!("auto-{:x}-", seed & 0xffff_ffff) }
     fn month(&self) -> Option<u32> {
         self.await_plans();
         let (first, fallback) = {
-            let mut g = self.game.write().unwrap();
+            let mut g = self.write();
             let g = g.as_mut()?;
             (g.engine.world.events.len(), self.apply_plans(g))
         };
         loop {
-            let mut g = self.game.write().unwrap();
+            let mut g = self.write();
             if g.as_mut()?.engine.step(&fallback) { break; }
         }
-        let g = self.game.read().unwrap();
+        let g = self.read();
         let g = g.as_ref()?;
         g.engine.world.events[first..].iter().filter(|e| g.meta.players.iter().any(|p| p.country.is_some_and(|c| e.importance >= p.interrupt && e.countries.contains(&c) && e.visible_to(c)))).max_by(|a, b| a.importance.total_cmp(&b.importance)).map(|e| e.id)
     }
@@ -160,7 +180,7 @@ impl Shared {
     }
     fn autosave(&self, g: &Game) {
         let d = g.engine.world.date;
-        let prefix = format!("auto-{:x}-", g.engine.world.seed & 0xffff_ffff);
+        let prefix = Self::auto_prefix(g.engine.world.seed);
         if let Err(e) = self.save(g, &format!("{prefix}{:04}-{:02}", d.year(), d.month())) { self.push("error", json!(e)); return; }
         let mut old: Vec<PathBuf> = fs::read_dir(&self.saves).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "nis") && p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(&prefix))).collect();
         old.sort();
@@ -180,6 +200,9 @@ impl Shared {
     }
     pub fn load(&self, name: &str) -> Result<Value, String> {
         if self.busy() { return Err("trwa liczenie tury".into()); }
+        self.open(name)
+    }
+    fn open(&self, name: &str) -> Result<Value, String> {
         let read = |ext| self.path(name, ext).and_then(|p| fs::read(p).map_err(|_| format!("nie ma zapisu „{name}”")));
         let head: Value = serde_json::from_slice(&read("json")?).map_err(|e| format!("uszkodzony zapis: {e}"))?;
         let meta: Meta = serde_json::from_value(head["meta"].clone()).map_err(|e| format!("uszkodzony zapis: {e}"))?;

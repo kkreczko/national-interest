@@ -962,5 +962,13 @@
  [
   "„{}”: {}",
   "“{}”: {}"
+ ],
+ [
+  "błąd symulacji; przywrócono ostatni autozapis",
+  "simulation error; the last autosave was restored"
+ ],
+ [
+  "błąd symulacji; wczytaj wcześniejszy zapis",
+  "simulation error; load an earlier save"
  ]
 ]
