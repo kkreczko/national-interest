@@ -42,15 +42,15 @@ void vertex() {
 		fade = 1.0 - smoothstep(0.05, 0.11, px);
 	} else if (kind == 2) {
 		least = 1.15;
-		fade = 1.0 - smoothstep(0.16, 0.34, px);
+		fade = 1.0 - smoothstep(0.12, 0.24, px);
 	} else if (kind == 3) {
 		fade = 1.0 - smoothstep(0.035, 0.08, px);
 	} else if (kind == 4) {
 		least = 1.0;
-		fade = 1.0 - smoothstep(0.12, 0.26, px);
+		fade = 1.0 - smoothstep(0.08, 0.17, px);
 	} else if (kind == 5 || kind == 6) {
-		least = 0.9;
-		fade = 1.0 - smoothstep(0.1, 0.2, px);
+		least = 0.7;
+		fade = (1.0 - smoothstep(0.05, 0.11, px)) * 0.8;
 	} else if (kind == 7) {
 		least = 0.45;
 		fade = 1.0 - smoothstep(0.018, 0.04, px);
@@ -68,7 +68,7 @@ void vertex() {
 	float y = relief(elevation(at, max(px, 0.3)));
 	if (kind == 7) {
 		float s = fract(along / 1.5) - 0.5;
-		y += 0.115 - 0.035 * (1.0 - 4.0 * s * s);
+		y += 0.108 - 0.04 * (1.0 - 4.0 * s * s);
 	}
 	vec3 world = vec3(at.x, y, at.y);
 	world += normalize(eye - world) * (0.012 + dist * 0.006);
@@ -100,7 +100,7 @@ void fragment() {
 		c = mix(dark, mix(dark, paper * 0.95, dash * step(d, edge * 0.5)), bold);
 		a *= kind == 4 ? 0.9 : 0.62;
 	} else if (kind == 5 || kind == 6) {
-		vec3 tone = kind == 5 ? mix(ink, alarm, 0.25) : mark * 0.72;
+		vec3 tone = kind == 5 ? mix(mix(ink, alarm, 0.22), paper, 0.12) : mix(mark * 0.72, paper, 0.25);
 		c = tone * mix(1.0, 0.75 + 0.6 * smoothstep(edge, 0.0, d + edge * 0.35), bold);
 		if (spotlight == kind) {
 			float flow = fract(along / max(1.2, unit * 26.0) - TIME * 0.5);

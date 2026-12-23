@@ -62,7 +62,7 @@ func _choose() -> void:
 	var soft: Array[Rect2] = []
 	for f: Array in _names.frames:
 		var em: float = f[1] / _rig.pixel * size.y / maxf(get_window().size.y, 1.0)
-		if em > 13.0 and em < 80.0 and absf(wrapf(f[0].x - _rig.focus.x, -4096.0, 4096.0)) < half.x and absf(f[0].y - _rig.focus.y) < half.y:
+		if em > 13.0 and em < 90.0 and em * f[4] / f[1] > 80.0 and absf(wrapf(f[0].x - _rig.focus.x, -4096.0, 4096.0)) < half.x and absf(f[0].y - _rig.focus.y) < half.y:
 			var c := point(f[0])
 			var w: float = f[2] / f[1] * em * 0.5
 			var box := Vector2(absf(cos(f[3])) * w + absf(sin(f[3])) * em * 0.4, absf(sin(f[3])) * w + em * 0.4)

@@ -1,7 +1,5 @@
 extends MeshInstance3D
 
-const SEAS := {"satl": 150.0, "sepac": 150.0, "nwpac": 130.0, "nepac": 130.0, "spac": 130.0, "swindian": 130.0, "arabian": 60.0, "bengal": 54.0, "philippine": 60.0, "scs": 34.0, "caribbean": 34.0, "gom": 40.0, "tasman": 60.0, "coral": 44.0, "labrador": 56.0, "useast": 70.0, "arctic": 60.0, "barents": 34.0, "norwegian": 32.0, "northsea": 19.0, "baltic": 12.0, "biscay": 17.0, "westmed": 16.0, "tyrrhenian": 13.0, "adriatic": 7.0, "ionian": 14.0, "eastmed": 17.0, "aegean": 8.0, "black": 26.0, "caspian": 17.0, "redsea": 14.0, "gulf": 13.0, "okhotsk": 46.0, "japan": 30.0, "ecs": 24.0, "yellow": 20.0, "bering": 60.0, "alaska": 50.0, "brazil": 60.0, "guinea": 46.0, "canary": 60.0, "guiana": 60.0, "timor": 26.0, "java": 22.0, "southaus": 70.0, "bothnia": 9.0, "iceland": 34.0, "laccadive": 34.0, "siam": 18.0, "hawaii": 80.0, "stlawrence": 15.0, "channel": 6.0, "irish": 6.0}
-
 var material: ShaderMaterial
 var frames: Array = []
 var _store: RefCounted
@@ -10,16 +8,14 @@ var _verts := PackedVector3Array()
 var _uvs := PackedVector2Array()
 var _custom := PackedFloat32Array()
 var _index := PackedInt32Array()
-var _basins: Array = []
 
-func setup(store: RefCounted, m: ShaderMaterial, basins: Array) -> void:
+func setup(store: RefCounted, m: ShaderMaterial) -> void:
 	_store = store
 	material = m
 	material_override = m
 	_sheet = store.tables.glyphs
 	custom_aabb = AABB(Vector3(-40000, -100, -10000), Vector3(100000, 300, 30000))
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_basins = basins
 
 
 func build() -> void:
@@ -36,14 +32,17 @@ func build() -> void:
 	for i in _store.regions.size():
 		var p: Variant = spots.regions[i].get(I18n.lang)
 		if p != null:
-			frames.append([Vector2(p[0], p[1]), p[4], p[5], p[2]])
-			_lay(_store.region_name(i), "italic", p, 1.0, 0.22)
-	for i in _store.atlas.seas.size():
-		var s: Array = _store.atlas.seas[i]
-		var size: float = SEAS.get(_basins[i], 0.0)
-		if size > 0.0:
-			var text: String = s[0 if I18n.lang == "pl" else 1]
-			_split(text, Vector2(s[2], s[3]), size)
+			var home: Variant = spots.countries[_store.home_of[i]].get(I18n.lang)
+			var above: float = home[4] if home != null else 60.0
+			if _store.count_of[_store.home_of[i]] < 2:
+				continue
+			frames.append([Vector2(p[0], p[1]), p[4], p[5], p[2], above])
+			_lay(_store.region_name(i), "italic", p, 1.0 + minf(above, 990.0) / 1000.0, 0.22)
+	for sea: Dictionary in spots.seas:
+		var p: Variant = sea.get(I18n.lang)
+		if p != null:
+			for i in p[3].size():
+				_line(p[3][i], Vector2(p[0], p[1] + (i - (p[3].size() - 1) * 0.5) * p[2] * 1.05), p[2])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _verts
@@ -54,17 +53,8 @@ func build() -> void:
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	mesh = out
 
-func _split(text: String, at: Vector2, size: float) -> void:
-	var words := text.split(" ")
-	var lines: Array[String] = [""]
-	for w in words:
-		if lines[-1] != "" and (lines[-1] + " " + w).length() > 11:
-			lines.append(w)
-		else:
-			lines[-1] = (lines[-1] + " " + w).strip_edges()
-	for i in lines.size():
-		var y := at.y + (i - (lines.size() - 1) * 0.5) * size * 1.05
-		_lay(lines[i], "italic", [at.x, y, 0.0, 0.12, size, _natural(lines[i], "italic") * size * 1.0 + size * 0.16 * lines[i].length()], 2.0, 0.3)
+func _line(text: String, at: Vector2, size: float) -> void:
+	_lay(text, "italic", [at.x, at.y, 0.0, 0.12, size, _natural(text, "italic") * size + size * 0.16 * text.length()], 3.0, 0.3)
 
 func _natural(text: String, face: String) -> float:
 	var g: Dictionary = _sheet.faces[face]

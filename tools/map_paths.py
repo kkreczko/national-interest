@@ -37,6 +37,10 @@ def simplify(p, tolerance):
     return np.asarray(shapely.LineString(p).simplify(tolerance).coords) if len(p) > 2 else np.asarray(p, float)
 
 
+def soften(p):
+    return simplify(smooth(p, 3), .025)
+
+
 def bend(a, b, seed):
     a, b = np.array(a, float), np.array(b, float)
     if abs(a[0] - b[0]) > WORLD_W / 2:
@@ -241,7 +245,7 @@ def rivers(out):
             for part in parts:
                 for l in (l for g in project(shapely.LineString(part)) for l in shapely.get_parts(g)):
                     if l.geom_type == "LineString" and l.length > .5:
-                        p = densify(simplify(l.coords, .05), 2.0)
+                        p = densify(soften(simplify(l.coords, .05)), 2.0)
                         out.add(p, RIVER, max(.035, .17 - .0155 * rank) * np.clip(.35 + np.linspace(0, 1, len(p)) * 1.2, 0, 1))
 
 
@@ -279,6 +283,9 @@ def sea_routes(sea, harbour, town, where):
 
 
 def main():
+    for key in ("roads", "rails"):
+        for l in MAP[key]:
+            l["pts"] = soften(np.reshape(l["pts"], (-1, 2)))
     world, europe = read_index("regions.png"), read_index("regions_europe.png")
     out = Ribbons()
     rivers(out)

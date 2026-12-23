@@ -138,25 +138,29 @@ float latitude(float y) {
 vec3 land_tone(vec2 q, vec2 p, float km, vec4 bio, float slope, float lat, float px, vec3 n1) {
 	float cold = clamp((abs(lat) + km * 7.0 + (n1.x - 0.5) * 7.0 - 58.0) / 12.0, 0.0, 1.0);
 	float dry = clamp(bio.r + (n1.z - 0.5) * 0.25, 0.0, 1.0);
-	vec3 base = mix(lin(vec3(0.557, 0.612, 0.443)), lin(vec3(0.690, 0.667, 0.494)), smoothstep(0.02, 0.35, dry));
+	vec3 base = mix(lin(vec3(0.529, 0.620, 0.427)), lin(vec3(0.690, 0.667, 0.494)), smoothstep(0.02, 0.35, dry));
 	base = mix(base, lin(vec3(0.827, 0.741, 0.573)), smoothstep(0.35, 0.85, dry));
 	base = mix(base, lin(vec3(0.612, 0.620, 0.529)), cold * (1.0 - dry));
 	if (detail > 0 && px < 0.16) {
 		float farm = (1.0 - smoothstep(0.35, 0.7, dry)) * (1.0 - cold) * (1.0 - smoothstep(0.25, 0.6, bio.g)) * (1.0 - smoothstep(0.1, 0.35, slope)) * (1.0 - smoothstep(0.07, 0.16, px));
-		vec3 f = texture(fields_tex, q / 13.0).rgb;
-		vec3 crop = f.r < 0.3 ? lin(vec3(0.780, 0.718, 0.482)) : f.r < 0.55 ? lin(vec3(0.529, 0.612, 0.396)) : f.r < 0.8 ? lin(vec3(0.635, 0.659, 0.447)) : lin(vec3(0.612, 0.545, 0.420));
+		vec3 f = texture(fields_tex, q / 15.0).rgb;
+		vec3 crop = f.r < 0.3 ? lin(vec3(0.745, 0.706, 0.490)) : f.r < 0.6 ? lin(vec3(0.502, 0.604, 0.392)) : f.r < 0.86 ? lin(vec3(0.600, 0.651, 0.435)) : lin(vec3(0.612, 0.573, 0.443));
 		crop *= 0.94 + 0.12 * f.b * (1.0 - smoothstep(0.004, 0.02, px));
 		crop = mix(lin(vec3(0.357, 0.431, 0.302)), crop, mix(1.0, f.g, 0.75));
-		base = mix(base, crop, farm * 0.72);
+		base = mix(base, crop, farm * 0.55);
 	}
-	vec3 wood = mix(lin(vec3(0.373, 0.478, 0.341)), lin(vec3(0.318, 0.412, 0.337)), smoothstep(45.0, 60.0, abs(lat)));
-	base = mix(base, wood, smoothstep(0.3, 0.75, bio.g + (n1.x - 0.5) * 0.35) * 0.85);
+	vec3 wood = mix(lin(vec3(0.357, 0.486, 0.325)), lin(vec3(0.310, 0.427, 0.333)), smoothstep(45.0, 60.0, abs(lat)));
+	float speck = texture(noise_tex, q / (px * 90.0 + 4.0)).b - 0.5;
+	base = mix(base, wood, smoothstep(0.22, 0.85, bio.g + (n1.x - 0.5) * 0.12 + speck * 0.14) * 0.85);
 	vec3 rock = mix(lin(vec3(0.561, 0.518, 0.463)), lin(vec3(0.690, 0.604, 0.494)), dry);
 	base = mix(base, rock, clamp(smoothstep(0.28, 0.75, slope + (n1.z - 0.5) * 0.3) * smoothstep(0.35, 1.1, km) + smoothstep(1.7, 3.2, km + (n1.x - 0.5)) * 0.7, 0.0, 1.0));
-	float line_km = mix(5.4, 0.6, smoothstep(12.0, 72.0, abs(lat))) + dry * 0.7;
+	float line_km = mix(5.4, 0.6, smoothstep(18.0, 70.0, abs(lat))) + dry * 1.3 - 0.4;
 	float snow = smoothstep(line_km, line_km + 0.9, km + (n1.x - 0.5) * 1.1 - slope * 0.5);
-	base = mix(base, lin(vec3(0.918, 0.929, 0.922)), max(snow, smoothstep(0.25, 0.6, bio.b)));
-	base = mix(base, lin(vec3(0.690, 0.663, 0.612)), bio.a * 0.62 * smoothstep(0.01, 0.08, px));
+	base = mix(base, lin(vec3(0.918, 0.929, 0.922)), max(snow, smoothstep(0.35, 0.75, bio.b + (n1.z - 0.5) * 0.5 - slope * 0.25)));
+	float town = smoothstep(0.1, 0.7, bio.a + (n1.z - 0.5) * 0.35);
+	vec3 lots = texture(fields_tex, q / 5.0).rgb;
+	vec3 paved = mix(lin(vec3(0.690, 0.663, 0.612)), lots.r < 0.35 ? lin(vec3(0.557, 0.612, 0.463)) : lots.r < 0.7 ? lin(vec3(0.722, 0.690, 0.635)) : lin(vec3(0.647, 0.616, 0.569)), 0.75 * (1.0 - smoothstep(0.02, 0.07, px)));
+	base = mix(base, paved, town * 0.6);
 	return base * (0.93 + 0.14 * n1.x);
 }
 
@@ -173,7 +177,7 @@ vec3 sea_tone(vec2 q, float km, float c, float px, out float shine) {
 		float broad = texture(noise_tex, q / 240.0 + t * 0.0004).r - 0.5;
 		col *= 1.0 + w * 0.22 + broad * 0.14;
 	}
-	shine = smoothstep(0.34, 0.52, w) * 0.35;
+	shine = smoothstep(0.36, 0.6, w) * 0.1;
 	float beat = sin(-c * 26.0 - t * 1.1 + texture(noise_tex, q / 5.0).r * 7.0);
 	float foam = smoothstep(0.55, 1.0, beat) * smoothstep(-0.42, -0.02, c) * (1.0 - smoothstep(0.008, 0.045, px));
 	return mix(col, lin(vec3(0.87, 0.905, 0.9)), foam * 0.5);
@@ -274,7 +278,7 @@ void fragment() {
 	vec4 held = own > 0 ? info(own, 2) : vec4(0.0);
 	vec3 flag = own > 0 ? info(own, 1).rgb : vec3(0.0);
 	float political = 1.0 - thematic;
-	float far = smoothstep(60.0, 700.0, span);
+	float far = smoothstep(110.0, 620.0, span);
 
 	vec3 real = vec3(0.0);
 	float shine = 0.0;
@@ -284,11 +288,11 @@ void fragment() {
 			vec3 g = land_tone(q, p, km, bio, slope, lat, px, n1);
 			g = mix(g, lin(vec3(0.847, 0.796, 0.659)), (1.0 - smoothstep(0.02, 0.12, c)) * (1.0 - smoothstep(0.01, 0.06, px)) * 0.8);
 			float lum = dot(g, vec3(0.3, 0.59, 0.11));
-			float wash = mix(mix(0.2, 0.56, far), mix(0.62, 0.8, far), thematic) * col.a;
+			float wash = mix(mix(0.04, 0.5, far), mix(0.62, 0.8, far), thematic) * col.a;
 			g = mix(g, col.rgb * mix(0.62 + lum * 1.35, 1.0, thematic * 0.55), wash);
 			float w = clamp(px * 13.0, 0.35, 12.0);
 			float aura = exp(-nation / w) * political;
-			g = mix(g, flag * (0.55 + lum * 0.7), aura * 0.78);
+			g = mix(g, flag * (0.55 + lum * 0.7), aura * mix(0.55, 0.78, far));
 			real = g;
 		}
 		if (shore < 1.0) {
@@ -333,7 +337,7 @@ void fragment() {
 			float d = -c;
 			float wide = texture(reach_tex, wuv).r * 255.0;
 			d = mix(d, wide, smoothstep(6.0, 20.0, wide) * smoothstep(0.35, 1.2, px));
-			vec3 s = mix(sheet, sheet * sea * 2.0, 0.62);
+			vec3 s = mix(sheet, sheet * sea * 1.9, 0.7);
 			s = mix(s, s * vec3(0.8, 0.9, 0.95), smoothstep(0.0, 1.0, exp(-d / (px * 16.0))) * 0.62);
 			float k = d / px + rag * 1.6;
 			float rings = 0.0;
@@ -358,7 +362,7 @@ void fragment() {
 			}
 			art = mix(s, art, shore);
 		}
-		art = mix(art, ink, line(abs(c + rag * px * 0.35), px * 0.8, px) * 0.95);
+		art = mix(art, ink, line(abs(c + rag * px * 0.35), px * mix(0.8, 0.45, smoothstep(1.2, 3.5, px)), px) * mix(0.95, 0.7, smoothstep(1.2, 3.5, px)));
 	}
 
 	vec3 final = mix(real, art, drawn);

@@ -1,8 +1,8 @@
 extends Node3D
 
-const KINDS := ["house", "block", "office", "tower", "church", "landmark", "factory", "coal", "gas", "nuclear", "hydro", "turbine", "solar", "oil", "crane", "quay", "hangar", "radar"]
-const REACH := [120.0, 130.0, 170.0, 230.0, 130.0, 330.0, 190.0, 260.0, 220.0, 300.0, 220.0, 220.0, 170.0, 190.0, 210.0, 170.0, 170.0, 190.0]
-const SWELL := [0.35, 0.35, 0.6, 0.9, 0.7, 2.6, 1.4, 1.6, 1.4, 2.0, 1.4, 1.5, 0.8, 1.3, 1.5, 0.9, 1.3, 1.3]
+const KINDS := ["house", "block", "office", "tower", "church", "landmark", "factory", "coal", "gas", "nuclear", "hydro", "turbine", "solar", "oil", "crane", "quay", "hangar", "radar", "pylon"]
+const REACH := [120.0, 130.0, 170.0, 230.0, 130.0, 330.0, 190.0, 260.0, 220.0, 300.0, 220.0, 220.0, 170.0, 190.0, 210.0, 170.0, 170.0, 190.0, 42.0]
+const SWELL := [0.25, 0.25, 0.4, 0.6, 0.5, 2.0, 0.9, 1.2, 1.0, 1.5, 1.0, 1.2, 0.5, 0.9, 1.1, 0.9, 1.0, 1.0, 0.0]
 const BIG := AABB(Vector3(-40000, -100, -10000), Vector3(100000, 300, 30000))
 const FLOATS := 16
 
@@ -43,6 +43,8 @@ func setup(store: RefCounted, shade: RefCounted) -> void:
 		var m: ShaderMaterial = shade.make("tree")
 		m.set_shader_parameter("needle", 1.0 if i % 2 == 0 else 0.0)
 		var holder := _holder(maker.conifer() if i % 2 == 0 else maker.broadleaf(), m, false)
+		if i >= 2:
+			holder.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		trees.append(holder)
 	_smoke = _holder(_puff(), shade.make("smoke", 4), true)
 	_smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -51,11 +53,11 @@ func setup(store: RefCounted, shade: RefCounted) -> void:
 func wood(side: int) -> void:
 	for i in 4:
 		var far := i >= 2
-		var n := side if not far else side * 3 / 4
+		var n := side
 		var m: ShaderMaterial = trees[i].material_override
 		m.set_shader_parameter("side", maxi(n, 1))
-		m.set_shader_parameter("spacing", 0.26 if not far else 1.05)
-		m.set_shader_parameter("tall", 0.17 if not far else 0.55)
+		m.set_shader_parameter("spacing", 0.2 if not far else 0.58)
+		m.set_shader_parameter("tall", 0.18 if not far else 0.46)
 		trees[i].multimesh.instance_count = 0
 		trees[i].multimesh.instance_count = n * n
 		trees[i].set_meta("on", n > 0)
@@ -85,8 +87,8 @@ func track(focus: Vector2, span: float) -> void:
 	visible = span < 340.0
 	if not visible:
 		return
-	var near := 1.0 - smoothstep(26.0, 44.0, span)
-	var wide := smoothstep(24.0, 40.0, span) * (1.0 - smoothstep(95.0, 135.0, span))
+	var near := 1.0 - smoothstep(20.0, 34.0, span)
+	var wide := smoothstep(18.0, 30.0, span) * (1.0 - smoothstep(75.0, 115.0, span))
 	for i in 4:
 		var s := near if i < 2 else wide
 		trees[i].visible = s > 0.02 and trees[i].get_meta("on")
@@ -146,7 +148,7 @@ func _puffs() -> void:
 			var at: Vector2 = s[0] + Vector2(c * t.x + d * t.z, -d * t.x + c * t.z)
 			var chimney := kind in ["factory", "gas"] or t.x < -0.4
 			for k in 5:
-				_add(out, at, s[2] * t.y, 0.022 if chimney else 0.05, k * 0.0286 + fposmod(at.x * 3.7, 1.0), 0.18 if chimney else 0.0, 0.55)
+				_add(out, at, s[2] * t.y, 0.03 if chimney else 0.075, k * 0.0286 + fposmod(at.x * 3.7, 1.0), 0.18 if chimney else 0.0, 0.55)
 	for b: Array in burning:
 		for k in 8:
 			var at: Vector2 = b[0] + Vector2(cos(k * 2.4), sin(k * 2.4)) * 0.35 * (k % 3)

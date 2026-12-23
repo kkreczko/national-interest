@@ -21,13 +21,14 @@ void vertex() {
 	float dist = distance(vec3(at.x, 0.0, at.y), eye);
 	float em = size / (pixel * dist / max(distance(vec3(focus.x, 0.0, focus.y), eye), 0.01));
 	if (kind < 0.5) {
-		show = smoothstep(7.5, 12.0, em) * (1.0 - smoothstep(130.0, 260.0, em)) * mix(0.86, 0.5, smoothstep(60.0, 150.0, em));
-	} else if (kind < 1.5) {
-		show = smoothstep(12.0, 16.0, em) * (1.0 - smoothstep(48.0, 90.0, em)) * 0.62 * hush;
+		show = smoothstep(7.5, 12.0, em) * (1.0 - smoothstep(82.0, 118.0, em)) * 0.86;
+	} else if (kind < 2.5) {
+		float above = em / size * (kind - 1.0) * 1000.0;
+		show = smoothstep(86.0, 118.0, above) * smoothstep(12.0, 16.0, em) * (1.0 - smoothstep(48.0, 90.0, em)) * 0.62 * hush;
 	} else {
 		show = smoothstep(9.0, 13.0, em) * (1.0 - smoothstep(70.0, 130.0, em)) * 0.72;
 	}
-	vec3 world = vec3(at.x, relief(elevation(anchor, 6.0)) * step(kind, 1.5), at.y);
+	vec3 world = vec3(at.x, relief(elevation(anchor, 6.0)) * step(kind, 2.5), at.y);
 	VERTEX = show < 0.01 ? vec3(0.0, 0.0, 10.0) : (VIEW_MATRIX * vec4(world, 1.0)).xyz;
 }
 
@@ -36,8 +37,8 @@ void fragment() {
 	float w = max(fwidth(d) * 0.75, 0.004);
 	float body = smoothstep(-w, w, d);
 	float halo = smoothstep(-0.42, 0.02, d);
-	halo *= halo * mix(0.42, 0.3, drawn) * (kind > 1.5 ? 0.0 : 1.0);
-	vec3 c = kind > 1.5 ? mix(mix(deep, ink, 0.72), ink, drawn) : ink;
+	halo *= halo * mix(0.42, 0.3, drawn) * (kind > 2.5 ? 0.0 : 1.0);
+	vec3 c = kind > 2.5 ? mix(mix(deep, ink, 0.72), ink, drawn) : ink;
 	float a = max(body, halo);
 	ALBEDO = mix(paper, c, body / max(a, 0.001));
 	ALPHA = a * show;
