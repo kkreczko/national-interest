@@ -1,7 +1,7 @@
 use ni_core::prelude::*;
 use std::{net::TcpListener, path::PathBuf, process::exit, sync::Arc};
 
-const HELP: &str = "ni-server [serve] [--port 7777] [--host 127.0.0.1] [--token HASŁO] [--saves KATALOG]
+const HELP: &str = "ni-server [serve] [--port 7777] [--host 127.0.0.1] [--token HASŁO] [--saves KATALOG] [--alone SEKUNDY]
 ni-server batch [--years 10] [--seeds 1,2,3] [--llm POL,DEU] [--check] [--out raport.json]
 Zmienne: NI_DATA (dane gry), NI_CONFIG (ustawienia modeli), NI_KEY_<DOSTAWCA> (klucz API)";
 
@@ -26,5 +26,7 @@ fn main() {
     let saves = opt("--saves").map(PathBuf::from).unwrap_or_else(|| ni_llm::config_dir().join("saves"));
     let l = TcpListener::bind((host.as_str(), port)).unwrap_or_else(|e| { eprintln!("port {port}: {e}"); exit(1) });
     println!("READY {}", l.local_addr().map(|a| a.port()).unwrap_or(port));
-    ni_server::net::serve(ni_server::game::Shared::new(data, saves, ni_llm::config_dir()), l, token);
+    let shared = ni_server::game::Shared::new(data, saves, ni_llm::config_dir());
+    if let Some(n) = opt("--alone").and_then(|x| x.parse().ok()) { ni_server::net::leave_when_alone(shared.clone(), n); }
+    ni_server::net::serve(shared, l, token);
 }

@@ -21,6 +21,17 @@ pub fn read_frame(s: &mut impl Read) -> std::io::Result<Vec<u8>> {
 
 pub struct Client { pub id: u64, pub player: u8, pub authorized: bool }
 
+pub fn leave_when_alone(shared: Arc<Shared>, seconds: u64) {
+    std::thread::spawn(move || {
+        let mut since = std::time::Instant::now();
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            if shared.busy() || !shared.clients.lock().unwrap_or_else(|e| e.into_inner()).is_empty() { since = std::time::Instant::now(); }
+            if since.elapsed().as_secs() >= seconds { std::process::exit(0); }
+        }
+    });
+}
+
 pub fn serve(shared: Arc<Shared>, listener: TcpListener, token: Option<String>) {
     static NEXT: AtomicU64 = AtomicU64::new(1);
     { let s = shared.clone(); std::thread::spawn(move || s.clock()); }
