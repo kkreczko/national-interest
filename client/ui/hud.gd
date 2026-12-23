@@ -1,8 +1,8 @@
 class_name Hud
 extends Control
 
-const RAIL := ["cabinet", "economy", "budget", "law", "society", "people", "intel", "foreign", "military", "press", "chronicle"]
-const LAYERS := ["political", "relations", "approval", "mood", "unrest", "radicalism", "population", "gdp", "growth", "inflation", "unemployment", "transport", "power", "digital", "housing", "price", "stock", "stability", "shadow", "press_freedom", "damage"]
+const RAIL := ["cabinet", "economy", "budget", "law", "society", "people", "intel", "foreign", "military", "climate", "press", "chronicle"]
+const LAYERS := ["political", "relations", "approval", "mood", "unrest", "radicalism", "population", "gdp", "growth", "inflation", "unemployment", "transport", "power", "digital", "housing", "price", "stock", "stability", "shadow", "press_freedom", "damage", "climate_temp", "climate_temp_anomaly", "climate_rain", "climate_rain_anomaly", "climate_soil", "climate_drought", "climate_crops", "climate_river", "climate_hazard", "climate_warning"]
 const RAIL_W := 84.0
 const DRAWER_W := 640.0
 const WIDE := {"economy": 800.0, "law": 780.0, "tools": 800.0}
@@ -150,7 +150,7 @@ func _build_layers() -> void:
 	var c := Kit.col(6)
 	var o := OptionButton.new()
 	for l in LAYERS:
-		o.add_item(Kit.t("layer." + l))
+		o.add_item(Kit.t("climate.layer." + l.trim_prefix("climate_") if l.begins_with("climate_") else "layer." + l))
 	var goods: Array = Game.defs.goods.map(func(g: Dictionary) -> Array: return [g.id, I18n.pick(g.name)])
 	goods.sort_custom(func(a: Array, b: Array) -> bool: return a[1].naturalnocasecmp_to(b[1]) < 0)
 	for g in goods:
