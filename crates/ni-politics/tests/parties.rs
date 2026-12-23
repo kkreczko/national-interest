@@ -288,3 +288,23 @@ fn twenty_years_stay_sound_and_repeatable() {
     assert_eq!(x.fingerprint(), y.fingerprint());
     for e in a.world.events.iter().filter(|x| x.key.starts_with("politics.part")) { let t = a.world.render(&data(), "pl", &format!("event.{}.body", e.key), &e.args); assert!(!t.contains(['{', '#']), "{t}"); }
 }
+
+#[test]
+fn party_names_never_run_out() {
+    let c = id("POL");
+    let mut e = engine(3);
+    let d = data();
+    let mut rng = Rng::derive(3, 0, "test.brand", 0);
+    for n in 0..600 {
+        let kind = ["civic", "protest", "issue", "regional", "spoiler"][n % 5];
+        let wing = ["left", "centre", "right"][n % 3];
+        let b = ni_politics::brand::create(&d, e.world.country(c), kind, None, None, wing, &mut rng);
+        assert!(!b.pl.is_empty() && !b.en.is_empty() && !b.short.is_empty());
+        let p = &mut e.world.country_mut(c).politics;
+        assert!(!p.parties.iter().any(|q| q.name_pl == b.pl), "powtórzona nazwa {}", b.pl);
+        let mut q = p.parties[0].clone();
+        q.name_pl = b.pl;
+        q.name_en = b.en;
+        p.parties.push(q);
+    }
+}

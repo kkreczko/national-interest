@@ -44,13 +44,16 @@ pub fn create(d: &GameData, co: &Country, kind: &str, issue: Option<&str>, regio
         for i in 0..book.regional.len() { let (a, b) = &book.regional[(at + i) % book.regional.len()]; names.push((a.replace("{region}", &def.name_pl), b.replace("{region}", &def.name_en))); }
     }
     let tails = match kind { "issue" | "protest" | "spoiler" if topic.is_some() => topic, _ => None }.or_else(|| book.kinds.get(kind)).or_else(|| book.kinds.get(wing)).unwrap_or(&book.kinds["civic"]);
-    for pool in [tails, &book.kinds[wing], &book.kinds["civic"]] {
-        let (a, b) = (rng.below(nouns.len()), rng.below(pool.len()));
-        for j in 0..pool.len() { for i in 0..nouns.len() {
-            let (n, t) = (&nouns[(a + i) % nouns.len()], &pool[(b + j) % pool.len()]);
-            if echo(&t.0) { continue; }
-            names.push((format!("{} {}", n.0, t.0), format!("{} {}", n.1, t.1)));
-        } }
+    for strict in [true, false] {
+        if !strict && !names.is_empty() { break; }
+        for pool in [tails, &book.kinds[wing], &book.kinds["civic"]] {
+            let (a, b) = (rng.below(nouns.len()), rng.below(pool.len()));
+            for j in 0..pool.len() { for i in 0..nouns.len() {
+                let (n, t) = (&nouns[(a + i) % nouns.len()], &pool[(b + j) % pool.len()]);
+                if strict && echo(&t.0) { continue; }
+                names.push((format!("{} {}", n.0, t.0), format!("{} {}", n.1, t.1)));
+            } }
+        }
     }
     let (pl, en) = names.iter().find(|x| !taken(&x.0) && allowed(d, &x.0) && allowed(d, &x.1)).cloned().unwrap_or_else(|| { let (a, b) = &names[names.len() - 1]; let n = p.parties.len() + 1; (format!("{a} {n}"), format!("{b} {n}")) });
     Brand { short: short(p, &pl), color: color(p, book.hues.get(kind).or_else(|| book.hues.get(wing))), pl, en }
