@@ -1,0 +1,295 @@
+use crate::{government, laws, parliament::{self, Offer, Sponsor}, power};
+use ni_core::prelude::*;
+use std::collections::BTreeMap;
+
+fn remedies(issue: &str) -> &'static [(&'static str, f64)] {
+    match issue.trim_start_matches("issue.") {
+        "prices" => &[("vat_food", -0.3), ("tariff_general", -0.3), ("excise_fuel", -0.15)],
+        "jobs" => &[("spend_infrastructure", 0.3), ("corporate_tax", -0.15), ("vocational_focus", 0.25), ("business_regulation", -0.2)],
+        "incomes" => &[("minimum_wage", 0.12), ("income_tax_low", -0.25), ("child_benefit", 0.25)],
+        "health" => &[("spend_health", 0.15), ("public_health", 0.2)],
+        "schools" => &[("spend_education", 0.15), ("tuition_fees", -0.15)],
+        "crime" => &[("spend_police", 0.2), ("sentencing", 0.2), ("organized_crime_focus", 0.25), ("police_powers", 0.15)],
+        "housing" => &[("spend_housing", 0.45)],
+        "corruption" => &[("anticorruption", 0.2), ("lobbying_transparency", 0.25)],
+        "migration" => &[("border_control", 0.2), ("immigration", -0.2), ("integration_programs", 0.2)],
+        "freedom" => &[("press_freedom", 0.15), ("assembly_rights", 0.15)],
+        "war" => &[("spend_military", 0.3)],
+        "inequality" => &[("income_tax_high", 0.2), ("social_assistance", 0.25), ("wealth_tax", 0.15)],
+        "energy" => &[("subsidy_energy", 0.3), ("spend_infrastructure", 0.2)],
+        _ => &[],
+    }
+}
+#[derive(Clone, Debug)]
+pub struct Idea { pub ops: Vec<LawOp>, pub score: f64, pub issue: Option<String>, pub weight: f64, pub ideology: f64, pub policy: PolicyId }
+
+fn step(data: &GameData, c: &Country, p: PolicyId, by: f64) -> Option<LawOp> {
+    let d = &data.policies[p.i()];
+    let old = c.policy(p);
+    let mut value = (old + by * laws::span(d)).clamp(d.min, d.max);
+    value = if d.unit == "bool" { if by > 0.0 { 1.0 } else { 0.0 } } else if d.unit == "years" { if (value - old).abs() < 1.0 { old + by.signum() } else { value.round() } } else { laws::round(value, 4) }.clamp(d.min, d.max);
+    ((value - old).abs() > laws::span(d) * 0.02).then(|| LawOp::SetPolicy { policy: d.id.clone(), value })
+}
+fn settled(c: &Country, id: &str, now: Date) -> bool {
+    let has = |ops: &[LawOp]| ops.iter().any(|o| matches!(o, LawOp::SetPolicy { policy, .. } if policy == id));
+    c.politics.bills.iter().any(|b| has(&b.ops) && (b.stage == BillStage::Debate || now.months_since(b.vote_on) < 12)) || c.politics.laws.iter().rev().take_while(|l| now.months_since(l.date) < 18).any(|l| has(&l.ops))
+}
+fn strain(c: &Country) -> f64 { let m = &c.econ.m; let g = m.gdp.max(1.0); (((m.spending - m.revenue) / g - 0.03).max(0.0) * 10.0 + (m.debt / g - 0.9).max(0.0) * 0.6).min(1.0) }
+
+pub fn ideas(w: &World, data: &GameData, c: CountryId, views: &Views, party: Option<u8>, sense: f64, domain: Option<&str>) -> Vec<Idea> {
+    let co = w.country(c);
+    let tight = strain(co);
+    let mut out: Vec<Idea> = vec![];
+    let mut push = |p: PolicyId, by: f64, issue: Option<&(String, f64)>| {
+        let d = &data.policies[p.i()];
+        if domain.is_some_and(|x| x != d.domain) || out.iter().any(|x| x.policy == p) || settled(co, &d.id, w.date) { return; }
+        let Some(op) = step(data, co, p, by) else { return };
+        let ops = vec![op];
+        let ideology = parliament::ideology(w, data, c, &ops, views, party);
+        let weight = issue.map_or(0.0, |x| x.1);
+        let score = weight * 1.6 * sense + ideology * (1.4 - 0.6 * sense) - laws::fiscal(co, data, &ops) * 40.0 * tight * (0.3 + 0.7 * sense);
+        out.push(Idea { ops, score, issue: issue.map(|x| x.0.clone()), weight, ideology, policy: p });
+    };
+    for i in &co.society.issues { for (k, by) in remedies(&i.0) { if let Some(p) = data.find_policy(k) { push(p, *by, Some(i)); } } }
+    if tight > 0.1 {
+        let deficit = ("issue.deficit".to_string(), tight);
+        for (k, by) in [("vat", 0.08), ("income_tax_high", 0.12), ("corporate_tax", 0.12), ("public_wages", -0.06), ("subsidy_energy", -0.3), ("audit_large", 0.2), ("retirement_age", 0.12), ("spend_administration", -0.12)] { if let Some(p) = data.find_policy(k) { push(p, by, Some(&deficit)); } }
+    }
+    for (i, d) in data.policies.iter().enumerate() {
+        if d.domain == "system" && domain.is_none() { continue; }
+        let gap = (government::ideal(&co.politics, d, i, views) - co.policies[i]) / laws::span(d);
+        if gap.abs() * laws::axis_norm(&d.axes) > 0.05 { push(PolicyId(i as u16), gap.clamp(-0.3, 0.3), None); }
+    }
+    out.sort_by(|a, b| b.score.total_cmp(&a.score).then(a.policy.cmp(&b.policy)));
+    out
+}
+pub fn title(w: &World, data: &GameData, ops: &[LawOp]) -> String {
+    let lang = &w.settings.lang;
+    let subject = match ops.first() {
+        Some(LawOp::SetPolicy { policy, .. }) => data.find_policy(policy).map(|p| { let d = &data.policies[p.i()]; if lang == "pl" { d.name_pl.clone() } else { d.name_en.clone() } }).unwrap_or_default(),
+        Some(LawOp::Program { name, .. }) => name.clone(),
+        Some(_) => return laws::describe_ops_for(w, data, None, lang, &ops[..1]).remove(0),
+        None => String::new(),
+    };
+    data.text(lang, "law.title.change").replace("{policy}", &subject)
+}
+pub fn reaction(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], from: Option<u8>) -> f64 {
+    let p = &w.country(c).politics;
+    let l = government::lead(p);
+    let own = from.is_some_and(|x| p.governing(x));
+    (parliament::ideology(w, data, c, ops, &government::lead_views(p), l) * 1.5 + if own { 0.3 } else { -0.2 }).clamp(-0.95, 0.95)
+}
+
+pub fn parties(w: &mut World, ctx: &Ctx, c: CountryId) {
+    let co = w.country(c);
+    let p = &co.politics;
+    if p.seats_total == 0 || p.bills.iter().filter(|b| b.stage == BillStage::Debate).count() >= 4 { return; }
+    let l = government::lead(p);
+    let scale = if co.full() { 1.0 } else { 0.25 } * if p.regime.democratic() { 1.0 } else { 0.35 };
+    let n = p.parties.len();
+    let mut ready = vec![];
+    for i in 0..n {
+        let p = &mut w.country_mut(c).politics;
+        let total = p.seats_total as f64;
+        let q = &mut p.parties[i];
+        if Some(i as u8) == l || q.banned || q.seats == 0 { continue; }
+        let share = q.seats as f64 / total;
+        q.initiative += scale * (0.03 + 0.14 * share + 0.03 * (-q.relation).max(0.0));
+        if q.initiative >= 1.0 { q.initiative = 0.0; ready.push(i as u8); }
+    }
+    for i in ready {
+        let v = w.country(c).politics.parties[i as usize].views;
+        let list = ideas(w, ctx.data, c, &v, Some(i), 0.6, None);
+        let best: Vec<&Idea> = list.iter().filter(|x| x.score > 0.05).take(3).collect();
+        let Some(k) = ctx.rng("politics.initiative", (c.0 as u64) << 8 | i as u64).weighted(&best.iter().map(|x| x.score).collect::<Vec<_>>()) else { continue };
+        let ops = best[k].ops.clone();
+        let stance = reaction(w, ctx.data, c, &ops, Some(i));
+        let name = title(w, ctx.data, &ops);
+        let text = laws::describe_ops_for(w, ctx.data, Some(c), &w.settings.lang, &ops).join(" ");
+        parliament::introduce(w, c, name.clone(), text, ops, vec![], EntityRef::Party(c, i), stance, false);
+        if w.country(c).full() { w.emit(Event::new("politics.bill_proposed", 24.0).country(c).entity(EntityRef::Party(c, i)).args(args! {"country" => EntityRef::Country(c), "party" => EntityRef::Party(c, i), "title" => name})); }
+    }
+}
+
+pub fn office_for(domain: &str) -> Office {
+    match domain { "tax" | "finance" | "spending" => Office::Finance, "trade" | "industry" | "labor" | "welfare" => Office::Economy, "education" => Office::Education, "health" => Office::Health, "rights" | "system" => Office::Justice, _ => Office::Interior }
+}
+pub fn ministers(w: &mut World, ctx: &Ctx, c: CountryId) {
+    if w.country(c).politics.forming.is_some() { return; }
+    for domain in w.country(c).politics.delegated.clone() {
+        let office = office_for(&domain);
+        let skill = government::competence(w, ctx.data, c, office);
+        let key = format!("minister/{domain}");
+        let p = &mut w.country_mut(c).politics;
+        let x = p.anchors.entry(key).or_insert(0.0);
+        *x += 0.08 + 0.17 * skill;
+        if *x < 1.0 { continue; }
+        *x = 0.0;
+        let p = &w.country(c).politics;
+        let party = p.portfolio.iter().find(|x| x.0 == office).map(|x| x.1).or(government::lead(p));
+        let holder = government::valid(w, c, p.holder(office));
+        let views = holder.map(|h| w.person(h).views).or(party.and_then(|i| p.parties.get(i as usize)).map(|q| q.views)).unwrap_or(p.center);
+        let list = ideas(w, ctx.data, c, &views, party, skill, Some(&domain));
+        let Some(idea) = list.into_iter().find(|x| x.score > 0.03) else { continue };
+        let name = title(w, ctx.data, &idea.ops);
+        let cost = bill_cost(w.country(c), ctx.data, &idea.ops) * 0.4;
+        if w.country(c).politics.capital < cost { continue; }
+        w.country_mut(c).politics.capital -= cost;
+        let who = holder.map_or(json!(format!("#office.{}", office.id())), |h| json!(EntityRef::Person(h)));
+        if laws::decree_cost(w.country(c), ctx.data, w.date, &idea.ops).is_some_and(|x| x <= 0.0) {
+            let ex = ctx.exposure(w, c, &idea.ops);
+            parliament::enact(w, ctx, c, &name, idea.ops, holder.map_or(EntityRef::Country(c), EntityRef::Person), ex, true, 0.0);
+        } else {
+            let text = laws::describe_ops_for(w, ctx.data, Some(c), &w.settings.lang, &idea.ops).join(" ");
+            parliament::introduce(w, c, name.clone(), text, idea.ops, vec![], EntityRef::Country(c), 1.0, false);
+        }
+        let k = government::weight(w.country(c));
+        w.emit(Event::new("politics.minister_acts", 28.0 * k).country(c).args(args! {"country" => EntityRef::Country(c), "who" => who, "title" => name}));
+    }
+}
+
+pub fn bill_cost(c: &Country, data: &GameData, ops: &[LawOp]) -> f64 { (5.0 + 14.0 * laws::size(c, data, ops)).round() }
+
+fn goals(w: &World, data: &GameData, c: CountryId, idea: &Idea) -> BTreeMap<String, f64> {
+    let co = w.country(c);
+    let mut v: BTreeMap<String, f64> = BTreeMap::new();
+    let mut add = |k: &str, x: f64| *v.entry(k.to_string()).or_insert(0.0) += x;
+    add("ideology", idea.ideology * 0.6);
+    add("stability", idea.weight * 0.6);
+    add("survival", idea.weight * 0.35);
+    add("wealth", -laws::fiscal(co, data, &idea.ops) * 12.0 * (0.4 + strain(co)));
+    for (p, _, _, d) in laws::changes(co, data, &idea.ops) {
+        match data.policies[p.i()].id.as_str() {
+            "spend_infrastructure" | "spend_research" | "spend_education" | "engineering_focus" | "vocational_focus" | "subsidy_hightech" => add("growth", d * 0.5),
+            "corporate_tax" | "business_regulation" | "labor_protection" | "tariff_general" | "capital_controls" => add("growth", -d * 0.35),
+            "spend_military" | "conscription" => { add("security", d * 0.5); add("power", d * 0.4); }
+            "spend_police" | "border_control" | "cyber_defense" | "organized_crime_focus" | "spend_intelligence" => add("security", d * 0.4),
+            "press_freedom" | "judicial_independence" | "election_fairness" | "anticorruption" => { add("prestige", d * 0.3); if !co.politics.regime.democratic() { add("survival", -d * 0.6); } }
+            _ => {}
+        }
+    }
+    v
+}
+
+pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
+    let (data, date) = (ctx.data, w.date);
+    let co = w.country(c);
+    let p = &co.politics;
+    let mut out = vec![];
+    let cand = |action: &str, params: Value, value: &[(&str, f64)], key: &str, args: Args| Candidate { action: action.into(), params, value: value.iter().map(|(k, v)| (k.to_string(), *v)).collect(), key: key.into(), args };
+    let to_vote = p.next_election.map_or(99, |n| n.months_since(date));
+    let Some(l) = government::lead(p) else { return out };
+    let turn = (date.0 + c.0 as i32) % if co.full() { 1 } else { 4 } == 0;
+    let own = p.bills.iter().filter(|b| b.stage == BillStage::Debate && b.government >= 1.0).count();
+
+    if p.forming.is_none() && own < 2 && turn {
+        let views = government::lead_views(p);
+        let skill = government::cabinet_competence(w, data, c);
+        let mut list = ideas(w, data, c, &views, Some(l), skill, None);
+        list.truncate(if co.full() { 4 } else { 2 });
+        for g in p.pledges.iter().filter(|x| x.kept.is_none() && x.to.is_none()) {
+            if let PledgeKind::Law { ops } = &g.what {
+                let Some(LawOp::SetPolicy { policy, .. }) = ops.first() else { continue };
+                let Some(id) = data.find_policy(policy) else { continue };
+                if settled(co, policy, date) || list.len() > 5 || ops.iter().all(|o| parliament::in_force(co, data, o)) { continue; }
+                let ideology = parliament::ideology(w, data, c, ops, &views, Some(l));
+                let late = 1.0 - (g.due.months_since(date).max(0) as f64 / 48.0).min(1.0);
+                list.insert(0, Idea { ops: ops.clone(), score: 1.0, issue: Some("pledge".into()), weight: 0.2 + 0.4 * late, ideology, policy: id });
+            }
+        }
+        for idea in list {
+            let decree = laws::decree_cost(co, data, date, &idea.ops);
+            let exposures = if co.full() && decree.is_none() { ctx.exposure(w, c, &idea.ops) } else { vec![] };
+            let hurt: f64 = exposures.iter().filter(|x| matches!(x.target, EntityRef::Group(..))).map(|x| x.magnitude).sum::<f64>() / 10.0;
+            let chance = if decree.is_some() { 1.0 } else { parliament::forecast(w, data, c, &idea.ops, Sponsor::GOVERNMENT, &[], &exposures).chance(p.seats_total) };
+            if chance < 0.2 { continue; }
+            let mut value = goals(w, data, c, &idea);
+            value.values_mut().for_each(|x| *x *= chance);
+            *value.entry("survival".into()).or_insert(0.0) += hurt * 0.8 - decree.unwrap_or(0.0) * 6.0 - (1.0 - chance) * 0.15;
+            let name = title(w, data, &idea.ops);
+            let key = match idea.issue.as_deref() { Some("pledge") => "why.ai.pledge", Some(_) => "why.ai.issue", None => "why.ai.belief" };
+            let a = args! {"title" => name.clone(), "issue" => idea.issue.as_ref().filter(|x| *x != "pledge").map_or(String::new(), |x| format!("#{x}"))};
+            out.push(Candidate { action: if decree.is_some() { "politics.decree" } else { "politics.bill" }.into(), params: json!({"title": name, "text": "", "ops": idea.ops}), value, key: key.into(), args: a });
+        }
+    }
+    for b in p.bills.iter().filter(|b| b.stage == BillStage::Debate && b.government >= 1.0) {
+        let f = parliament::forecast(w, data, c, &b.ops, Sponsor::of(b), &b.support, &[]);
+        if f.passes() { continue; }
+        let mut best: Option<(f64, u8)> = None;
+        for s in f.parties.iter().filter(|s| s.share < 0.5 && p.parties[s.party as usize].seats > 0 && !b.support.iter().any(|x| x.0 == s.party)) {
+            let k = p.parties[s.party as usize].seats as f64 / (0.3 + (0.12 - s.score).max(0.0));
+            if best.is_none_or(|x| k > x.0) { best = Some((k, s.party)); }
+        }
+        let Some((_, party)) = best else { continue };
+        if let Some((params, _)) = best_offer(w, data, c, b, party) {
+            out.push(cand("politics.negotiate", params, &[("ideology", 0.25), ("stability", 0.15), ("survival", 0.15)], "why.ai.votes", args! {"party" => EntityRef::Party(c, party), "title" => b.title.clone()}));
+        }
+    }
+    if p.approval < 0.42 && p.last_address.is_none_or(|d| date.months_since(d) >= 8) {
+        let topic = if p.stability < 0.4 { "unity" } else { "reform" };
+        out.push(cand("politics.address", json!({"topic": topic}), &[("stability", 0.25), ("survival", 0.3)], "why.ai.approval", args! {}));
+    }
+    let threat = power::threat(co);
+    if threat.risk() > 0.12 {
+        let i = (0..4).min_by(|a, b| (p.pillars[*a] - 0.4 * p.pillar_power[*a]).total_cmp(&(p.pillars[*b] - 0.4 * p.pillar_power[*b]))).unwrap_or(0);
+        let name = power::pillar_key(p, i);
+        let id = name.trim_start_matches("pillar.").to_string();
+        out.push(cand("politics.favor", json!({"pillar": id, "budget": 0.002}), &[("survival", 0.5 + 0.4 * threat.risk()), ("wealth", -0.05)], "why.ai.pillar", args! {"pillar" => format!("#{name}")}));
+        if let Some(plot) = p.plot.as_ref().filter(|x| x.exposure >= 0.45) {
+            let k = power::pillar_key(p, plot.pillar as usize);
+            out.push(cand("politics.purge", json!({"pillar": k.trim_start_matches("pillar.")}), &[("survival", 0.9)], "why.ai.plot", args! {"pillar" => format!("#{k}")}));
+        }
+    }
+    if p.regime.needs_majority() && p.forming.is_none() {
+        let total = p.seats_total.max(1) as f64;
+        let polls: f64 = p.government.coalition.iter().map(|i| p.parties[*i as usize].polls).sum();
+        let seats = p.coalition_seats() as f64 / total;
+        if (8..40).contains(&to_vote) && date.months_since(p.government.since) > 12 && polls > seats + 0.05 && p.approval > 0.5 { out.push(cand("politics.early_election", json!({}), &[("power", 0.2 + (polls - seats)), ("survival", 0.2), ("stability", -0.15)], "why.ai.polls", args! {})); }
+        if p.coalition_seats() < government::majority(p) {
+            let ally = (0..p.parties.len()).filter(|i| { let q = &p.parties[*i]; !p.governing(*i as u8) && q.seats > 0 && !q.outcast && !q.banned }).max_by(|a, b| join_will(p, *a as u8).total_cmp(&join_will(p, *b as u8)).then(b.cmp(a)));
+            if let Some(i) = ally.filter(|i| join_will(p, *i as u8) > 0.0) { out.push(cand("politics.coalition", json!({"party": EntityRef::Party(c, i as u8), "join": true}), &[("stability", 0.5), ("survival", 0.4), ("ideology", -0.15)], "why.ai.majority", args! {"party" => EntityRef::Party(c, i as u8)})); }
+        }
+    }
+    if !p.regime.democratic() && p.revolt > 0.6 && p.emergency.is_none() { out.push(cand("politics.emergency", json!({"months": 6}), &[("survival", 0.6), ("prestige", -0.2)], "why.ai.revolt", args! {})); }
+    let fair = co.policy(data.policy("election_fairness"));
+    let vote = [Some(to_vote), p.presidency.as_ref().map(|x| x.next.months_since(date))].into_iter().flatten().filter(|x| *x >= 0).min().unwrap_or(99);
+    if vote <= 2 && fair < 0.55 && p.regime != Regime::Junta && p.regime != Regime::OneParty && !p.anchors.contains_key("rig") {
+        let polls: f64 = p.government.coalition.iter().map(|i| p.parties[*i as usize].polls).sum();
+        if polls < 0.55 { out.push(cand("politics.rig", json!({"scale": 0.15}), &[("survival", 0.55), ("power", 0.2), ("prestige", -0.3)], "why.ai.rig", args! {})); }
+    }
+    out
+}
+
+pub fn join_will(p: &Politics, i: u8) -> f64 {
+    let q = &p.parties[i as usize];
+    let d = view_distance(&q.views, &government::lead_views(p));
+    let doomed = (p.approval - 0.42).min(0.0) * 1.5;
+    0.42 - d * 1.6 + 0.4 * q.relation + doomed + if p.coalition_seats() + q.seats >= government::majority(p) { 0.12 } else { -0.05 }
+}
+
+pub fn wishes(w: &World, data: &GameData, c: CountryId, party: u8) -> Vec<Idea> {
+    let v = w.country(c).politics.parties[party as usize].views;
+    let mut l = ideas(w, data, c, &v, Some(party), 0.35, None);
+    l.retain(|x| x.ideology > 0.0);
+    l.sort_by(|a, b| b.ideology.total_cmp(&a.ideology).then(a.policy.cmp(&b.policy)));
+    l.truncate(5);
+    l
+}
+pub fn best_offer(w: &World, data: &GameData, c: CountryId, b: &Bill, party: u8) -> Option<(Value, f64)> {
+    let co = w.country(c);
+    let p = &co.politics;
+    let base = |kind: &str| json!({"bill": b.id, "party": EntityRef::Party(c, party), "offer": kind});
+    let with = |mut v: Value, k: &str, x: Value| { v[k] = x; v };
+    let mut list: Vec<(f64, Value, Offer)> = vec![];
+    let views = government::lead_views(p);
+    for i in wishes(w, data, c, party) {
+        let pain = -parliament::ideology(w, data, c, &i.ops, &views, government::lead(p));
+        list.push((pain.max(0.0) + 0.05, with(base("law"), "ops", json!(i.ops)), Offer::Law(i.ops)));
+    }
+    let share = |r: RegionId| crate::support::regional_share(co, party as usize, r);
+    if let Some(r) = co.regions.iter().map(|r| r.id).max_by(|x, y| share(*x).total_cmp(&share(*y)).then(y.cmp(x))) {
+        for part in [0.0005, 0.002] { let m = part * co.econ.m.gdp; list.push((0.05 + part * 60.0 * (0.5 + strain(co)), with(with(base("region"), "region", json!(EntityRef::Region(r))), "money", json!(m)), Offer::Region(r, m))); }
+    }
+    if p.regime.needs_majority() && !p.parties[party as usize].outcast { for o in [Office::Health, Office::Energy, Office::Economy] { list.push((0.35, with(base("office"), "office", json!(o.id())), Offer::Office(o))); } }
+    list.into_iter().filter_map(|(pain, v, o)| { let (value, need) = parliament::appraise(w, data, c, b, party, &o, &[]); (value >= need).then_some((pain, v)) }).min_by(|a, b| a.0.total_cmp(&b.0)).map(|(x, v)| (v, x))
+}
