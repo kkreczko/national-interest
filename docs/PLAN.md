@@ -101,6 +101,15 @@ Turowa strategia, w której prowadzisz prawdziwe państwo z fikcyjnymi ludźmi. 
 - **Regiony i samorządy:** władze regionów w federacjach (USA, Niemcy, Indie i inne): partia, budżet i spór z centrum. Mogą skarżyć ustawy, odmawiać wykonania i targować się o pieniądze.
 - **Balans:** ustroje nie są wyrównywane na siłę. W dyktaturze ustawy przechodzą łatwo, ale grozi pucz i meldunki są upiększane; w demokracji jest wolniej, za to przegrana kończy się wyborami.
 
+## Miernik „programy partii”
+
+Życzenie z 23.12.2026: programy Razem, Konfederacji, Korony i KORWiN oraz mem „Mój plan na naprawę Polski” mają być w całości możliwe do rozegrania. Zestaw: `tools/programs/polska.json` (postulaty, źródła, oczekiwane skutki zapisane przed pomiarem).
+
+- **Cały program naraz:** gracz wkleja listę punktów, a gra rozdziela je na ustawy, działania dyplomatyczne i wojskowe oraz warunki („w razie odmowy…”). Każdy punkt pokazuje, co z nim zrobi, i czeka na zgodę.
+- **Pomiar:** po polsku, z literówkami i potocznie. Liczymy punkty zrozumiane, wykonalne i takie, które zmieniły świat w oczekiwaną stronę.
+- **Ocena realizmu:** ten sam świat z programem i bez niego przez 5 lat, dwa ziarna; porównanie PKB, cen, bezrobocia, długu, poparcia, protestów i relacji z oczekiwaniami.
+- Absurdalne pomysły działają na poważnie: ustawa przechodzi albo nie, da się ją egzekwować albo nie, a świat reaguje.
+
 ## Etap po złożeniu v1: pogoda, klęski i zarządzanie kryzysowe
 
 Życzenie z 23.12.2026. Zaczyna się, gdy gospodarka jest skalibrowana, a wszystkie systemy działają razem.
