@@ -106,3 +106,19 @@ fn texts_and_repeatability() {
     let q = a.query(Viewer { country: Some(id("POL")), omniscient: false }, "society.overview", &json!({"country": "POL"})).unwrap();
     println!("{}", serde_json::to_string(&json!({"stance": q["stance"], "issues": q["issues"], "drivers": q["drivers"]})).unwrap());
 }
+
+#[test]
+fn the_same_grievance_is_felt_once_but_different_ones_add_up() {
+    let shock = |causes: usize, size: f64| {
+        let mut e = engine(3);
+        months(&mut e, 1);
+        let c = id("POL");
+        let list: Vec<CauseId> = (0..causes).map(|i| e.world.cause(Some(c), "cause.law", args! {"title" => format!("ustawa {i}")}, false)).collect();
+        let start = mean(e.world.country(c), |g| g.shock);
+        for _ in 0..24 { e.world.impacts.clear(); for x in &list { for g in 0..10 { e.world.impact(EntityRef::Group(c, g), size, 0.0, *x); } } months(&mut e, 1); }
+        mean(e.world.country(c), |g| g.shock) - start
+    };
+    let (one, three, harder) = (shock(1, -0.12), shock(3, -0.12), shock(1, -0.36));
+    assert!((-0.06..-0.03).contains(&one), "stała strata nie narasta z miesiąca na miesiąc: {one}");
+    assert!((three / one - 3.0).abs() < 0.3 && (harder / one - 3.0).abs() < 0.3, "{one} {three} {harder}");
+}

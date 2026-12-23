@@ -231,9 +231,10 @@ impl Ear<'_> {
             return Some((34, ops));
         } }
         if cl.is("spolk panstw|spolek panstw|panstwow spol|panstwow firm|firm panstw|state compan|state firm|state owned compan|state owned enterpr") && cl.is(SELL) {
-            let keep = ["power", "arms", "advanced_arms", "gas_extraction", "oil"];
+            let keep = ["power", "arms", "advanced_arms", "gas_extraction", "oil", "water"];
+            let budget = |f: &Firm| { let d = &self.data.industries[f.industry.i()]; matches!(d.sector.as_str(), "public" | "illegal") || d.id == "research_ind" };
             let spare = cl.is("zbedn|niepotrzeb|unnecessary|surplus|needless");
-            let mut firms: Vec<&Firm> = self.co().firms.iter().filter(|f| !f.bankrupt && f.ownership == Ownership::State && !(spare && keep.iter().any(|k| self.data.industries[f.industry.i()].id.starts_with(k)))).collect();
+            let mut firms: Vec<&Firm> = self.co().firms.iter().filter(|f| !f.bankrupt && f.ownership == Ownership::State && !budget(f) && !(spare && keep.iter().any(|k| self.data.industries[f.industry.i()].id.starts_with(k)))).collect();
             firms.sort_by(|a, b| b.revenue_y.total_cmp(&a.revenue_y).then(a.id.cmp(&b.id)));
             let ops: Vec<LawOp> = firms.iter().take(12).map(|f| LawOp::Privatize { firm: f.id, share: 1.0 }).collect();
             return (!ops.is_empty()).then_some((34, ops));
@@ -505,8 +506,13 @@ pub fn conjuncts(s: &str) -> Vec<String> {
     let verbal = s.contains(" ma ") || s.contains(" są ") || s.contains(" była ") || s.contains(" by ") || s.contains(" żeby ");
     let mut v = vec![s.to_string()];
     for sep in [" oraz ", " i ", " and ", " a ", " ale ", " but "] { if sep == " a " && !verbal { continue; } v = v.iter().flat_map(|x| x.split(sep).map(String::from).collect::<Vec<_>>()).collect(); }
-    v.into_iter().map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect()
+    let mut out: Vec<String> = vec![];
+    for x in v.iter().map(|x| x.trim()).filter(|x| !x.is_empty()) {
+        match out.last_mut().filter(|l| any(&words(&plain(l.rsplit(' ').next().unwrap_or_default())), ORDINAL)) { Some(l) => { l.push_str(if s.contains(" and ") { " and " } else { " i " }); l.push_str(x); } None => out.push(x.to_string()) }
+    }
+    out
 }
+const ORDINAL: &str = "pierwsz$|pierwszego$|drugi$|drugiego$|drugiej$|trzeci$|trzeciego$|trzeciej$|czwart|piateg$|piatego$|kazdy$|kazdego$|kazdej$|kolejny$|kolejnego$|nastepnego$|first$|second$|third$|fourth$|every$|each$";
 fn same_subject(a: &LawOp, b: &LawOp) -> bool {
     match (a, b) {
         (LawOp::SetPolicy { policy: x, .. }, LawOp::SetPolicy { policy: y, .. }) | (LawOp::Institution { institution: x, .. }, LawOp::Institution { institution: y, .. }) | (LawOp::Ban { subject: x, .. }, LawOp::Ban { subject: y, .. })

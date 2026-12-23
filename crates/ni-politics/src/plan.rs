@@ -33,6 +33,17 @@ fn places(ear: &Ear, ws: &[String]) -> Vec<String> {
 }
 fn threat(cl: &Clause) -> &'static str { if cl.is("atomow|nuklear|nuclear") { "nuclear" } else if cl.is("wojn|war$|napas|zaatak|attack|invad") { "war" } else if cl.is("stosunk|zerw|diplomat") { "break_relations" } else if cl.is("pomoc|aid$") { "end_aid" } else { "sanctions" } }
 
+fn coin(cl: &Clause, leave: bool) -> Option<Value> {
+    let rate = cl.is("kurs|exchange rate|peg$|pegged|currency|walut|zlot");
+    if rate && cl.is("plynn|uwoln|floating|free float|float$") { return Some(json!({"regime": "float"})); }
+    let sum = cl.ws.iter().any(|x| x.parse::<f64>().is_ok());
+    let anchor = if cl.is("euro$|eurozone|eur$") { "EUR" } else if cl.is("dolar|dollar|usd$") { "USD" } else if cl.is("frank$|franka$|franc$") && cl.is("szwajcar|swiss") { "CHF" } else { "" };
+    if rate && cl.is("sztywn|staly|stalego|stala|powiaz|zwiaz|peg$|pegged|fixed") { return Some(json!({"regime": "peg", "anchor": if anchor.is_empty() { "EUR" } else { anchor }})); }
+    if anchor.is_empty() || sum || !cl.is("przyj|wprowadz|przejsc|przechodz|strefa|strefy|strefe|adopt|join|introduc|zamiast zlot|zastap|replace|eurozone|euroizac|dolaryzac|dollari|zadn|nie$|no$|wlasn walut") { return None; }
+    if leave || cl.is("zadn|nie$|no$") { return Some(json!({"regime": "float"})); }
+    Some(json!({"regime": if anchor == "EUR" { "union" } else { "adopted" }, "anchor": anchor}))
+}
+
 pub fn deeds(ear: &Ear, text: &str, hint: &[String]) -> Vec<Deed> {
     let low = plain(text);
     let cut = REFUSED.iter().filter_map(|m| low.find(m).map(|i| (i, m.len()))).min();
@@ -60,7 +71,7 @@ pub fn deeds(ear: &Ear, text: &str, hint: &[String]) -> Vec<Deed> {
     else if topic.is_some() && !cl.is("klimat|climate") && (bloc.is_some() || topic != Some("treaty") || cl.is("lizbon|lisbon|maastricht")) { push("nations.bloc_stance", json!({"bloc": bloc.unwrap_or("EU"), "topic": topic, "stance": if topic == Some("primacy") || against { "reject" } else { "support" }})); }
     else if let Some(b) = bloc.filter(|_| leave) { push("nations.bloc", json!({"bloc": b, "step": "leave"})); }
     else if let Some(b) = bloc.filter(|_| cl.is(JOIN)) { push("nations.bloc", json!({"bloc": b, "step": "apply"})); }
-    else if cl.is("euro$") && cl.is("przyj|wprowadz|przejsc|strefa|strefy|adopt|join|introduc|zamiast zlot|eurozone") && !cl.ws.iter().any(|x| x.parse::<f64>().is_ok()) { push("nations.currency_union", json!({"currency": "EUR", "step": if leave || cl.is("zadn|nie$|no$") { "leave" } else { "join" }})); }
+    else if let Some(p) = coin(&cl, leave) { push("economy.currency_regime", p); }
     else if cl.is("stosunk|dyplomat|ambasad|relacj|diplomat|ties$|embassy|ambassador|relations") && !who.is_empty() {
         let step = if cl.is("ambasador|ambassador|dyplomatow$|diplomats") && cl.is("wydal|wyrzuc|expel|odesl|kick out|throw out") { "expel" } else if cl.is(BREAK) || cl.is("zamkn|close") { "break" } else if cl.is("przywroc|nawiaz|odnow|restore|resume") { "restore" } else { "" };
         if !step.is_empty() { for k in &who { push("nations.diplomatic_ties", json!({"country": k, "step": step})); } }

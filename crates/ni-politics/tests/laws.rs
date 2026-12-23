@@ -364,3 +364,60 @@ fn bans_on_who_people_are_hit_everyone_they_cover() {
     let f = ask(&e, c, "forecast", json!({"ops": v["ops"]}));
     assert!(f["forecast"]["chance"].as_f64().unwrap() < 0.9, "{f}");
 }
+
+#[test]
+fn only_companies_are_put_up_for_sale() {
+    let mut e = engine(5);
+    let c = play(&mut e, "POL");
+    e.step_month(&[]);
+    let at = e.world.country(c).regions[0].id;
+    let kinds = ["public_ind", "healthcare_ind", "education_ind", "research_ind", "retail_ind", "power_coal"];
+    for (i, k) in kinds.iter().enumerate() {
+        let firm = Firm { id: FirmId::new(c, i), name: k.to_string(), industry: data().find_industry(k).unwrap(), hq: at, ownership: Ownership::State, acc: Acc(0), debt: 0.0, owners: vec![], ceo: None, share_price: 1.0, shares: 1.0, revenue_y: 100.0, profit_y: 1.0, workers: 1.0, bankrupt: false, tax_evasion: 0.0, profit_hist: vec![], pnl: Default::default(), pnl_avg: Default::default(), hidden: 0.0 };
+        e.world.country_mut(c).firms.push(firm);
+    }
+    let sold = |text: &str| -> Vec<String> {
+        let ops: Vec<LawOp> = serde_json::from_value(draft(&e, c, text)["ops"].clone()).unwrap();
+        ops.iter().filter_map(|o| if let LawOp::Privatize { firm, .. } = o { Some(kinds[firm.idx()].to_string()) } else { None }).collect()
+    };
+    assert_eq!(sold("Prywatyzacja zbędnych spółek państwowych"), ["retail_ind"]);
+    assert_eq!(sold("Sprywatyzować wszystkie państwowe firmy"), ["retail_ind", "power_coal"]);
+}
+
+#[test]
+fn a_threshold_split_over_two_words_is_one_levy() {
+    let mut e = engine(5);
+    let c = play(&mut e, "POL");
+    e.step_month(&[]);
+    for t in ["Podatek od trzeciego i każdego kolejnego mieszkania", "Podatek od trzeciego i czwartego mieszkania"] {
+        let v = draft(&e, c, t);
+        let ops = v["ops"].as_array().unwrap();
+        assert_eq!((ops.len(), &ops[0]["base"]), (1, &json!("third_homes")), "{t}: {v}");
+    }
+}
+
+#[test]
+fn a_contribution_is_cut_once_whatever_the_order() {
+    let dues = |laws: &[&str], months: i32| {
+        let mut e = engine(5);
+        let c = play(&mut e, "POL");
+        e.step_month(&[]);
+        for t in laws {
+            let ops: Vec<LawOp> = serde_json::from_value(draft(&e, c, t)["ops"].clone()).unwrap();
+            let full = ni_core::laws::validate(&e.world, &data(), c, &ops).unwrap();
+            let cause = e.world.cause(Some(c), "cause.law", args! {}, false);
+            ni_core::laws::enact(&mut e.world, &data(), c, &full, cause);
+        }
+        for _ in 0..months { e.step_month(&[]); }
+        e.world.country(c).policy(data().policy("social_contributions"))
+    };
+    let (slow, sale) = ("Likwidacja emerytur w ciągu 12 miesięcy", "Prywatyzacja służby zdrowia");
+    let (start, first, second) = (dues(&[], 13), dues(&[slow], 13), dues(&[sale], 13));
+    let (one, two) = (dues(&[slow, sale], 13), dues(&[sale, slow], 13));
+    assert!(first < start && second < start, "{start} {first} {second}");
+    assert!((one - two).abs() < 0.01 && one < first && one < second && one > 0.0, "{start} {first} {second} {one} {two}");
+    let whole = dues(&["Zniesienie przymusowych ubezpieczeń emerytalnych i zdrowotnych"], 13);
+    assert!((dues(&["Zniesienie przymusowych ubezpieczeń emerytalnych i zdrowotnych", sale], 13) - whole).abs() < 1e-6);
+    let free = "Dobrowolny ZUS dla przedsiębiorców";
+    assert!((dues(&[free, free], 1) - dues(&[free], 1)).abs() < 1e-6);
+}
