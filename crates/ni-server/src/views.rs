@@ -222,6 +222,6 @@ fn region_view(g: &Game, p: &Value) -> Result<Value, String> {
     let (c, _) = w.region_loc[id.i()];
     let r = w.region(id);
     Ok(json!({"id": id, "country": c, "name": w.name(&g.engine.data, EntityRef::Region(id), &g.meta.lang), "population": r.pop.total(), "area": r.area, "coastal": r.coastal, "occupied_by": r.occupied_by, "unrest": r.unrest, "damage": r.damage,
-        "ages": r.pop.ages, "gdp": r.econ.gdp_y, "transport": r.econ.transport, "power": r.econ.power, "digital": r.econ.digital, "housing": r.econ.housing,
+        "ages": r.pop.ages, "gdp": r.econ.gdp_y, "gdp_usd": r.econ.gdp_y / w.country(c).econ.m.fx.max(1e-9), "transport": r.econ.transport, "power": r.econ.power, "digital": r.econ.digital, "housing": r.econ.housing,
         "groups": r.groups.iter().zip(GroupKind::ALL).map(|(x, k)| json!({"kind": k.id(), "size": x.size, "income": x.income, "views": x.views, "approval": x.approval, "mood": x.mood, "radicalism": x.radicalism, "party_support": x.party_support})).collect::<Vec<_>>()}))
 }

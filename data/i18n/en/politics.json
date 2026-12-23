@@ -427,7 +427,7 @@
  "pillar.services": "the security services",
  "pledge.bill": "Support for the bill “{title}”",
  "pledge.office": "Post: {office}",
- "pledge.region": "Money for the region of {region}: {money} million",
+ "pledge.region": "Money for the region of {region}: {money:money}",
  "politics.unnamed": "a lesser-known politician",
  "regime.absolute_monarchy": "absolute monarchy",
  "regime.autocracy": "autocracy",

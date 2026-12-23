@@ -3,6 +3,8 @@ Ramka: 4 bajty długości (big endian) + JSON UTF-8. Zapytanie `{id, method, par
 
 Metody modułów mają postać `<moduł>.<metoda>`; każdy moduł dopisuje swoją sekcję poniżej.
 
+**Kwoty w tekstach.** Serwer pisze kwotę jako `¤12.5¤` (miliony jednostek modelu, w szablonie `{amount:money}`). Klient pokazuje ją w walucie gracza (`I18n.local`, `I18n.amounts`), a modelom językowym trafia ona jako miliony dolarów.
+
 ## Serwer (`crates/ni-server/src/views.rs`)
 | Metoda | Parametry | Wynik |
 |---|---|---|

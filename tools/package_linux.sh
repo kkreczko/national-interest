@@ -4,7 +4,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 godot="$root/tools/bin/godot"
 out="$root/target/package/national-interest"
 cd "$root"
-tools/build.sh build --release -p ni-server
+CARGO_PROFILE_RELEASE_LTO=thin tools/build.sh build --release -p ni-server
 mkdir -p "$out/data"
 "$godot" --headless --path "$root/client" --import
 "$godot" --headless --path "$root/client" --export-release Linux "$out/national-interest"

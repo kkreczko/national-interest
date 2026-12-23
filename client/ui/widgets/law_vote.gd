@@ -27,7 +27,7 @@ func _ready() -> void:
 	var gdp: float = f.budget
 	add_child(Kit.flow([
 		Kit.stat(Kit.t("ui.chance"), I18n.percent(f.forecast.chance, 0), Look.score(f.forecast.chance * 2 - 1)),
-		Kit.stat(Kit.t("ui.budget_effect"), I18n.money(gdp, Panels.currency(Game.me())), Look.score(signf(gdp))),
+		Kit.stat(Kit.t("ui.budget_effect"), I18n.local(gdp), Look.score(signf(gdp))),
 		Kit.stat(Kit.t("ui.cost.capital"), I18n.num(f.cost, 0)),
 	], 24))
 	add_child(forecast_view(f.forecast))

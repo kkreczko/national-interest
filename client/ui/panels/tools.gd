@@ -71,7 +71,7 @@ func _edit() -> void:
 	for k in ["personnel", "equipment", "supplies", "nukes"]:
 		var whole: bool = k == "nukes"
 		_value(Kit.t("military." + k), c.military[k], 1.0, func(v: float) -> void: _put(base + "military/" + k, int(v) if whole else v))
-	_value(Kit.t("ui.editor.money", {"unit": c.currency.code}), 0.0, 1.0, func(v: float) -> void: _done(await Game.act("editor.money", {"country": Game.me(), "account": c.gov_account, "amount": v})))
+	_value(Kit.t("ui.editor.money", {"unit": c.currency.code}), 0.0, 1.0, func(v: float) -> void: _done(await Game.act("editor.money", {"country": Game.me(), "account": c.gov_account, "amount": v / float(c.currency.per_usd)})))
 	section(Kit.t("tab.policies"))
 	var policy := OptionButton.new()
 	for p in Game.defs.policies:

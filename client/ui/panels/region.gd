@@ -13,7 +13,7 @@ func fill(_t: String) -> void:
 		add(Kit.row([Kit.text(Kit.t("ui.occupied"), 15, Look.RED), Panels.country(int(r.occupied_by))]))
 	add(Kit.flow([
 		Kit.stat(Kit.t("metric.population"), I18n.num(r.population / 1e3, 2) + " " + Kit.t("unit.million")),
-		Kit.stat(Kit.t("metric.gdp"), I18n.money(r.gdp, Panels.currency(owner))),
+		Kit.stat(Kit.t("metric.gdp"), I18n.money(r.gdp_usd, "USD")),
 	], 26))
 	for k in ["transport", "power", "digital", "housing"]:
 		add(Kit.meter(Kit.t("layer." + k), clampf(r[k], 0, 1)))

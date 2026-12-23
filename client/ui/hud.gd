@@ -5,7 +5,7 @@ const RAIL := ["cabinet", "economy", "budget", "law", "society", "people", "inte
 const LAYERS := ["political", "relations", "approval", "mood", "unrest", "radicalism", "population", "gdp", "growth", "inflation", "unemployment", "transport", "power", "digital", "housing", "price", "stock", "stability", "shadow", "press_freedom", "damage"]
 const RAIL_W := 84.0
 const DRAWER_W := 640.0
-const WIDE := {"economy": 800.0, "law": 700.0, "tools": 800.0}
+const WIDE := {"economy": 800.0, "law": 780.0, "tools": 800.0}
 const TOP_H := 72.0
 var _top := HBoxContainer.new()
 var _figures := HBoxContainer.new()
@@ -225,9 +225,8 @@ func _refresh() -> void:
 	Kit.clear(_figures)
 	var x: Dictionary = r.result
 	var m: Dictionary = x.macro
-	var cur: String = x.currency.code
 	if x.has("treasury"):
-		_figure("treasury", I18n.money(x.treasury, cur), Look.IVORY if x.treasury > 0 else Look.BRIGHT_RED, "", "budget")
+		_figure("treasury", I18n.local(x.treasury, c), Look.IVORY if x.treasury > 0 else Look.BRIGHT_RED, "", "budget")
 	var balance: float = (m.revenue - m.spending) / maxf(m.gdp, 1e-9)
 	_figure("balance", Kit.signed(balance) + "%", Look.score_night(balance * 25), "", "budget")
 	_figure("growth", Kit.signed(m.growth) + "%", Look.score_night(m.growth * 20), "growth", "economy")
