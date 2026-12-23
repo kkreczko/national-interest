@@ -182,6 +182,8 @@
  "event.climate.reserves.body": "Ciężarówki z rezerw państwowych jadą do poszkodowanych.",
  "event.climate.reserves.title": "Państwo otwiera magazyny żywności: {region}",
  "event.climate.start.accident.body": "Branża: {industry}. Wybuch wybił szyby w promieniu kilometrów. Ofiary śmiertelne: {dead}. Ewakuowani: {displaced}.",
+ "event.climate.start.mine.body": "Branża: {industry}. Wstrząs i wybuch uwięziły zmianę pod ziemią. Ofiary śmiertelne: {dead}. Rodziny czekają przed bramą.",
+ "event.climate.start.mine.title": "Katastrofa w kopalni: {region}",
  "event.climate.start.accident.title": "Katastrofa w zakładzie: {region}",
  "event.climate.start.cold_wave.body": "Zamarzają bezdomni i ci, których nie stać na opał. Pękają rury, stają pociągi. Ofiary śmiertelne: {dead}.",
  "event.climate.start.cold_wave.title": "Śmiertelny mróz: {region}",

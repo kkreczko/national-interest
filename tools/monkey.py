@@ -97,7 +97,8 @@ class Monkey:
     def crisis(self):
         d = self.c.ok("climate.disasters", country=f"country:{self.me}") or {"active": []}
         ready = [a for x in d["active"] for a in x.get("decisions") or [] if not a["blocked"]]
-        for a in self.r.sample(ready, min(2, len(ready))):
+        picked = {(a["action"], a["params"].get("disaster"), a["params"].get("country")): a for a in self.r.sample(ready, min(2, len(ready)))}
+        for a in picked.values():
             done = self.c.ask("action.execute", action=a["action"], params=a["params"], country=self.me)
             self.stats[("wykonano " if done["ok"] else "nie wykonano ") + a["action"]] += 1
             if done["ok"]:
