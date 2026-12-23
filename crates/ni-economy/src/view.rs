@@ -173,7 +173,7 @@ impl Q<'_> {
         let mut sectors: Vec<&str> = self.d.industries.iter().filter(|x| self.all || x.sector != "illegal").map(|x| x.sector.as_str()).collect();
         sectors.sort_unstable();
         sectors.dedup();
-        json!({"money": self.money(), "sectors": sectors.iter().map(|k| json!({"id": k, "name": self.t(&format!("sector.{k}"))})).collect::<Vec<_>>(), "industries": v.into_iter().map(|i| self.industry_row(i)).collect::<Vec<_>>()})
+        json!({"money": self.money(), "sectors": sectors.iter().map(|k| json!({"id": k, "name": self.t(&format!("branch.{k}"))})).collect::<Vec<_>>(), "industries": v.into_iter().map(|i| self.industry_row(i)).collect::<Vec<_>>()})
     }
     fn industry(&self) -> Result<Value, String> {
         let i = self.find_industry(&self.p["industry"])?;
@@ -417,7 +417,7 @@ pub fn used_texts(d: &GameData) -> Vec<String> {
     v.extend(["banks", "central_bank", "foreign", "households"].map(|k| format!("holder.{k}")));
     v.extend(["owner.market", "owner.private"].map(String::from));
     v.extend(d.goods.iter().map(|g| format!("category.{}", g.category)));
-    v.extend(d.industries.iter().map(|g| format!("sector.{}", g.sector)));
+    v.extend(d.industries.iter().map(|g| format!("branch.{}", g.sector)));
     for k in act::KINDS { v.push(format!("project.{k}")); v.push(format!("project.{k}.desc")); v.push(format!("unit.{}", act::limits(k).3)); }
     v.sort();
     v.dedup();

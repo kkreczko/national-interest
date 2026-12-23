@@ -70,6 +70,17 @@ pub fn fit_government(st: &Stat, d: &GameData, def: &CountryDef, pol: &mut [f64]
     }
 }
 
+fn linked(d: &GameData) -> Vec<(bool, bool)> {
+    let mut v: Vec<(bool, bool)> = d.countries.iter().map(|c| (c.production.natural_gas_twh > 0.0, false)).collect();
+    for r in &d.regions { if r.coastal && let Some(c) = d.find_country(&r.iso3) { v[c.i()].0 = true; } }
+    for e in &d.network.edges {
+        let (gas, power) = (e.mode == "pipeline_gas", e.mode == "power");
+        if !gas && !power { continue; }
+        for n in [&e.a, &e.b] { if let Some(c) = d.find_region(n).and_then(|r| d.find_country(&d.regions[r.i()].iso3)) { v[c.i()].0 |= gas; v[c.i()].1 |= power; } }
+    }
+    v
+}
+
 struct Glob { theta: Vec<f64>, fuel: f64, gas: f64, man: f64, agr: f64, pool: Vec<f64>, wx: Vec<f64>, world: Vec<f64>, anchor_sum: Vec<f64> }
 
 pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
@@ -113,6 +124,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
         let (gov, inv) = (&mut c.gov, &mut c.inv_pub);
         gov_demand(st, d, &policies[ci], |g, x, _| gov[g] += x * gdp, |g, x, _| inv[g] += x * gdp);
     }
+    let links = linked(d);
     const ROUNDS: usize = 500;
     for round in 0..ROUNDS {
         let step = if round < 60 { 0.5 } else { 0.25 };
@@ -125,6 +137,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             c.intensity[st.id.aviation] = gl.fuel;
             let gas_rich = def.production.natural_gas_twh / GWH_GAS * 1e3 / c.gdp;
             c.intensity[st.id.gas] = gl.gas * (0.35 + 1.6 * mixp("gas") + 6.0 * gas_rich).clamp(0.35, 3.0);
+            if !links[ci].0 { c.intensity[st.id.gas] = 0.0; c.intensity[st.id.motor] *= 1.25; }
             let nx: f64 = c.e.iter().sum::<f64>() - c.m.iter().sum::<f64>();
             let (g_sum, ip): (f64, f64) = (c.gov.iter().sum(), c.inv_pub.iter().sum());
             let i_priv = (def.ind("invest") * c.gdp - ip).max(0.04 * c.gdp);
@@ -191,18 +204,18 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
                     let sp = spec(def, i);
                     let mult = match st.sec[i] { Sec::Manuf => c.k_man, Sec::Service => c.k_srv, _ => 1.0 };
                     let odds = c.k_m * 0.6 * t.powf(1.5) / (sp.powf(0.7) * mult.powf(0.8));
-                    c.m[g] = if g == st.id.electricity { 0.04 * dem } else { dem * (odds / (1.0 + odds)).min(1.5 * t + 0.02).min(0.98) };
+                    c.m[g] = if g == st.id.electricity { if links[ci].1 { 0.04 * dem } else { 0.0 } } else { dem * (odds / (1.0 + odds)).min(1.5 * t + 0.02).min(0.98) };
                 }
             }
         });
         gl.pool.fill(0.0);
         gl.wx.fill(0.0);
         let weight = |ci: usize, c: &Solved, g: usize| { let i = st.makers[g][0].0; let mult = match st.sec[i] { Sec::Manuf => c.k_man, Sec::Service => c.k_srv, _ => 1.0 }; c.gdp * spec(&d.countries[ci], i) * mult * c.k_x };
-        for (ci, c) in s.iter().enumerate() { for g in 0..st.ng { if !anchored[g] && st.trad[g] > 0.0 && !st.illegal[g] { gl.pool[g] += c.m[g]; gl.wx[g] += if g == st.id.electricity { c.demand[g] } else { weight(ci, c, g) }; } } }
+        for (ci, c) in s.iter().enumerate() { for g in 0..st.ng { if !anchored[g] && st.trad[g] > 0.0 && !st.illegal[g] { gl.pool[g] += c.m[g]; gl.wx[g] += if g == st.id.electricity { if links[ci].1 { c.demand[g] } else { 0.0 } } else { weight(ci, c, g) }; } } }
         let va_world = |sec: Sec, s: &[Solved]| -> f64 { s.iter().map(|c| va(st, d, c, sec)).sum() };
         s.par_iter_mut().enumerate().for_each(|(ci, c)| {
             let def = &d.countries[ci];
-            for g in 0..st.ng { if !anchored[g] && st.trad[g] > 0.0 && !st.illegal[g] { let w = if g == st.id.electricity { c.demand[g] } else { weight(ci, c, g) }; c.e[g] = gl.pool[g] * w / gl.wx[g].max(1e-9); } }
+            for g in 0..st.ng { if !anchored[g] && st.trad[g] > 0.0 && !st.illegal[g] { let w = if g == st.id.electricity { if links[ci].1 { c.demand[g] } else { 0.0 } } else { weight(ci, c, g) }; c.e[g] = gl.pool[g] * w / gl.wx[g].max(1e-9); } }
             for g in 0..st.ng { c.q[g] = (c.demand[g] - c.m[g] + c.e[g]).max(0.0); }
             outputs(st, d, c, def, refining, petro, chem);
             let basic = c.gdp - c.product_tax;
@@ -258,9 +271,11 @@ fn outputs(st: &Stat, d: &GameData, c: &mut Solved, def: &CountryDef, refining: 
         if q <= 0.0 || st.illegal[g] { continue; }
         if g == st.id.electricity {
             let m = |k: &str| def.production.mix.get(k).copied().unwrap_or(0.0);
-            let w = [m("coal"), m("gas") + m("oil"), m("nuclear"), m("hydro") + m("wind") + m("solar") + m("other")];
+            let thermal = m("gas") + m("oil");
+            let dry = c.intensity[st.id.gas] <= 0.0;
+            let w = [m("coal") + if dry { thermal } else { 0.0 }, if dry { 0.0 } else { thermal }, m("nuclear"), m("hydro") + m("wind") + m("solar") + m("other")];
             let sum: f64 = w.iter().sum();
-            for k in 0..4 { per[st.id.power[k]][0] = if sum > 0.0 { q * w[k] / sum } else if k == 1 { q } else { 0.0 }; }
+            for k in 0..4 { per[st.id.power[k]][0] = if sum > 0.0 { q * w[k] / sum } else if k == usize::from(!dry) { q } else { 0.0 }; }
         } else if g != chem { let (i, o) = st.makers[g][0]; per[i][o] += q; }
     }
     let fuels: f64 = per[refining].iter().sum();
