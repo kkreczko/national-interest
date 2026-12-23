@@ -93,8 +93,8 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if m == "nuclear" && c.military.nukes == 0 && c.military.nuke_program < 0.2 { p.warnings.push("warn.no_nukes".into()); }
             if w.diplomacy.threats.iter().any(|x| !x.resolved && x.from == me && x.to == t) { return Err("czekamy jeszcze na odpowiedź na poprzednie ultimatum".into()); }
             let near = neighbors(w);
-            let b = belief(w, ctx, &near, me, t, m);
-            let pain = harm(w, ctx, &near, me, t, m);
+            let b = belief(w, &near, me, t, m);
+            let pain = harm(w, &near, me, t, m);
             let price = demand_cost(w, me, t, d, &params(ctx, cmd));
             let known = intel(w, me, t);
             if !answers_himself(w, t) { p.success = Some(0.5 + (chance((b.iter().product::<f64>() * pain - price) * 1.2) - 0.5) * (0.4 + 0.6 * known)); }
@@ -123,7 +123,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if at_war(w, me, t) { return Err("już jesteśmy w stanie wojny".into()); }
             if allied(w, me, t) { return Err("to nasz sojusznik; najpierw trzeba zerwać sojusz".into()); }
             let near = neighbors(w);
-            let odds = strength(c) * reach(w, &near, me, t) / (known_strength(w, ctx, me, t) * 1.55).max(1e-6);
+            let odds = strength(c) * reach(w, &near, me, t) / (known_strength(w, me, t) * 1.55).max(1e-6);
             p.success = Some(odds / (1.0 + odds));
             let friends = w.country_ids().filter(|x| *x != me && *x != t && allied(w, *x, t)).count();
             p.effects.insert("their_allies".into(), friends as f64);

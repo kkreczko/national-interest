@@ -7,11 +7,13 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P) -> Vec<Event> {
     let (assembly, unions, police) = (g("assembly_rights"), g("union_rights"), g("police_powers"));
     let full = c.full();
     let id = c.id;
+    let (sore, revolt) = (c.politics.grievances, c.politics.revolt);
     for r in &mut c.regions {
         let n: f64 = r.groups.iter().map(|g| g.size).sum::<f64>().max(1e-9);
         let mean = |f: fn(&Group) -> f64| r.groups.iter().map(|g| f(g) * g.size).sum::<f64>() / n;
         let (rad, ok, fear) = (mean(|g| g.radicalism), mean(|g| g.approval), mean(|g| g.fear));
-        let anger = (2.6 * (rad - 0.07).max(0.0) + 1.1 * (0.33 - ok).max(0.0)).min(1.2);
+        let wronged = r.groups.iter().enumerate().map(|(i, g)| (sore[i.min(9)] - 0.15).max(0.0) * g.size).sum::<f64>() / n;
+        let anger = (2.6 * (rad - 0.07).max(0.0) + 1.1 * (0.33 - ok).max(0.0) + 0.9 * wronged + 0.35 * (revolt - 0.35).max(0.0)).min(1.2);
         let brave = (1.0 - 0.85 * fear).max(0.1);
         let target = (anger * brave * if anger > 0.45 { 1.15 - 0.15 * assembly } else { 0.55 + 0.45 * assembly }).clamp(0.0, 1.0);
         let old = r.unrest;

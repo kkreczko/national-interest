@@ -1,10 +1,7 @@
 use ni_core::prelude::*;
 use std::collections::BTreeSet;
 
-pub fn strength(c: &Country) -> f64 {
-    let m = &c.military;
-    (m.personnel / 1000.0).max(0.05).powf(0.45) * (m.equipment / 1000.0).max(0.02).powf(0.55) * (0.5 + 0.5 * m.training) * (0.4 + 0.6 * m.morale) * (0.5 + 0.5 * m.supplies) * (0.6 + 0.4 * m.readiness)
-}
+pub fn strength(c: &Country) -> f64 { c.military.strength() }
 pub fn neighbors(w: &World) -> Vec<BTreeSet<CountryId>> {
     let mut out = vec![BTreeSet::new(); w.countries.len()];
     let n = w.network.regions;
@@ -41,16 +38,14 @@ pub fn allied(w: &World, a: CountryId, b: CountryId) -> bool { w.diplomacy.treat
 pub fn umbrella(w: &World, c: CountryId) -> bool { w.countries.iter().any(|x| x.military.nukes > 0 && (x.id == c || allied(w, c, x.id))) }
 
 pub fn intel(w: &World, me: CountryId, about: CountryId) -> f64 { if me == about { 1.0 } else { w.country(me).services.intel.get(about.i()).copied().unwrap_or(0.2) as f64 } }
-pub fn known_strength(w: &World, ctx: &Ctx, me: CountryId, about: CountryId) -> f64 {
-    let error = Rng::derive(ctx.seed, w.date.year() as u64, "nations.intel", ((me.0 as u64) << 16) | about.0 as u64).normal().clamp(-2.0, 2.0);
-    strength(w.country(about)) * (0.45 * (1.0 - intel(w, me, about)) * error).exp()
-}
+pub fn known_strength(w: &World, me: CountryId, about: CountryId) -> f64 { ni_people::estimate(w, me, about, "military").map_or(0.0, |e| e.value) }
 pub fn nuke_belief(w: &World, me: CountryId, about: CountryId) -> f64 {
     let m = &w.country(about).military;
     let i = intel(w, me, about);
+    let told = ni_people::estimate(w, me, about, "nuke_reliability").map_or(0.0, |e| e.value);
     let proof = m.tested.is_some_and(|d| w.date.months_since(d) < 36);
-    if m.nukes == 0 { return if proof { 0.9 } else { 0.5 * m.nuke_program * (1.0 - i) }; }
-    let guess = 0.9 * (1.0 - i) + m.nuke_reliability * i;
+    if m.nukes == 0 { return if proof { 0.9 } else { (0.5 * m.nuke_program * (1.0 - i)).max(told) }; }
+    let guess = told;
     if proof { guess.max(0.95) } else { guess }
 }
 pub fn aggression(w: &World, c: CountryId) -> f64 {

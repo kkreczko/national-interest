@@ -319,13 +319,20 @@ pub fn newspaper(w: &World, ctx: &Ctx, viewer: Viewer, date: Date, lang: &str) -
     let c = viewer.country.filter(|c| c.i() < w.countries.len()).unwrap_or_else(|| first_full(w));
     paper(w, ctx.data, c, date, lang)
 }
+fn photo(w: &World, a: &Article, date: Date) -> Value {
+    let e = a.event.and_then(|e| w.events.get(e as usize));
+    let inside = |v: &Value| v.as_str().and_then(|s| s.parse::<E>().ok());
+    let refs = e.into_iter().flat_map(|e| e.entities.iter().copied().chain(e.args.values().filter_map(inside))).chain(a.args.values().filter_map(inside));
+    let who = refs.filter_map(|r| if let E::Person(p) = r { Some(p) } else { None }).find(|p| Some(*p) != a.author);
+    json!(who.map(|p| { let x = w.person(p); json!({"id": E::Person(p), "name": x.name(), "female": x.female, "face": x.face, "age": x.age(date), "country": x.country, "role": role_id(x.roles[0])}) }))
+}
 pub fn paper(w: &World, d: &GameData, c: CountryId, date: Date, lang: &str) -> Value {
     let order = |s: &str| ["front", "politics", "economy", "world", "crime", "opinion"].iter().position(|x| *x == s).unwrap_or(9);
     let mut v: Vec<(usize, &Article)> = w.country(c).media.iter().enumerate().flat_map(|(i, m)| m.articles.iter().filter(|a| a.date == date).map(move |a| (i, a))).collect();
     v.sort_by(|a, b| order(&a.1.section).cmp(&order(&b.1.section)).then(b.1.importance.total_cmp(&a.1.importance)).then(a.0.cmp(&b.0)));
     let articles: Vec<Value> = v.into_iter().map(|(i, a)| {
         let (title, body) = article_text(w, d, lang, c, i, a);
-        json!({"outlet": w.country(c).media[i].name, "media": E::Media(c, i as u8), "slant": slant_id(a.slant), "section": a.section, "title": title, "body": body, "author": a.author.map(|p| w.person(p).name()), "journalist": a.author.map(E::Person), "importance": a.importance, "event": a.event})
+        json!({"outlet": w.country(c).media[i].name, "media": E::Media(c, i as u8), "slant": slant_id(a.slant), "section": a.section, "title": title, "body": body, "author": a.author.map(|p| w.person(p).name()), "journalist": a.author.map(E::Person), "importance": a.importance, "event": a.event, "photo": photo(w, a, date), "place": a.event.and_then(|e| w.events.get(e as usize)).and_then(|e| e.countries.first())})
     }).collect();
     json!({"date": date.0, "year": date.year(), "month": date.month(), "country": E::Country(c), "name": d.text(lang, "press.review"), "articles": articles})
 }

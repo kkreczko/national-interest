@@ -97,7 +97,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
     let near = neighbors(w);
     for t in d.threats.iter().filter(|t| !t.resolved) {
         if t.to == me {
-            let v = would_comply(w, ctx, &near, t);
+            let v = would_comply(w, &near, t);
             add("answer", json!({"threat": t.id, "accept": true}), "comply", Some(t.from), &[("security", 0.5 + v), ("prestige", -0.4), ("survival", v)]);
             if t.made == w.date.plus(-1) { add("answer", json!({"threat": t.id, "accept": false}), "defy", Some(t.from), &[("prestige", 0.25 - v)]); }
         } else if t.from == me && w.date >= t.deadline.plus(-1) {
@@ -152,19 +152,19 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         let other = w.country(x);
         if at_war(w, me, x) { continue; }
         if s > 20.0 && !d.treaty(me, x, TreatyKind::FreeTrade) && !d.treaty(me, x, TreatyKind::CustomsUnion) && !c.in_bloc("EU") { add("treaty", json!({"country": iso(x), "kind": "free_trade"}), "free_trade", Some(x), &[("growth", 0.12 + 0.8 * trade.min(0.4))]); }
-        if s > 30.0 && !allied(w, me, x) && shared > 0.25 { add("treaty", json!({"country": iso(x), "kind": "defense_pact"}), "defense_pact", Some(x), &[("security", 0.7 * shared + 0.1 * (known_strength(w, ctx, me, x) / mine).min(1.0))]); }
+        if s > 30.0 && !allied(w, me, x) && shared > 0.25 { add("treaty", json!({"country": iso(x), "kind": "defense_pact"}), "defense_pact", Some(x), &[("security", 0.7 * shared + 0.1 * (known_strength(w, me, x) / mine).min(1.0))]); }
         if t > 0.35 && s > -60.0 && !d.treaty(me, x, TreatyKind::NonAggression) && !allied(w, me, x) { add("treaty", json!({"country": iso(x), "kind": "non_aggression"}), "non_aggression", Some(x), &[("security", 0.35 * t)]); }
         if embargoed(w, me, x) > 0 && s > -25.0 { add("lift_sanctions", json!({"country": iso(x)}), "lift_sanctions", Some(x), &[("growth", 0.1 + 1.5 * trade_share(w, x, me)), ("ideology", s / 100.0)]); }
         if t > 0.4 && c.military.mobilization == 0 && other.military.mobilization > 0 { add("mobilize", json!({"level": "partial"}), "mobilize", None, &[("security", 0.5 * t), ("growth", -0.2), ("survival", -0.1)]); }
         if t > 0.3 && c.military.readiness < 0.75 { add("exercise", json!({"country": iso(x), "share": 0.0004}), "exercise", Some(x), &[("security", 0.35 * t), ("power", 0.1)]); }
         if s < -35.0 && !fighting {
-            let ratio = mine * reach(w, &near, me, x) / known_strength(w, ctx, me, x).max(1e-6);
+            let ratio = mine * reach(w, &near, me, x) / known_strength(w, me, x).max(1e-6);
             let shield = umbrella(w, x);
             for (demand, extra) in [("lift_sanctions", json!({})), ("tribute", json!({})), ("open_market", json!({}))] {
                 if demand == "lift_sanctions" && embargoed(w, x, me) == 0 || demand != "lift_sanctions" && hawk < 0.35 { continue; }
                 let means = if ratio > 2.5 && hawk > 0.4 && !shield { "war" } else { "sanctions" };
                 let probe = Threat { id: 0, from: me, to: x, demand: demand.into(), action: means.into(), params: extra, made: w.date, deadline: w.date, nuclear: false, believed: 0.0, resolved: false };
-                let v = would_comply(w, ctx, &near, &probe);
+                let v = would_comply(w, &near, &probe);
                 if v > -0.05 { add("demand", json!({"country": iso(x), "demand": demand, "means": means, "months": 3}), &format!("demand_{demand}"), Some(x), &[("power", 0.35), ("growth", 0.15), ("prestige", v), ("security", -0.15)]); }
             }
             let greed = hawk * c.ai.goals.get("power").copied().unwrap_or(0.3);
