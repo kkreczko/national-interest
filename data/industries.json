@@ -1,0 +1,1858 @@
+[
+{
+"id": "oil_extraction",
+"name_pl": "wydobycie ropy",
+"name_en": "oil extraction",
+"sector": "mining",
+"outputs": {
+"crude_oil": 1.0
+},
+"inputs": {
+"machinery": 0.05,
+"electricity": 0.02,
+"motor_fuels": 0.02,
+"business_services": 0.05,
+"steel": 0.03
+},
+"labor": 0.14,
+"capital": 2.6,
+"skills": [
+0.2,
+0.55,
+0.25
+]
+},
+{
+"id": "gas_extraction",
+"name_pl": "wydobycie gazu",
+"name_en": "gas extraction",
+"sector": "mining",
+"outputs": {
+"natural_gas": 1.0
+},
+"inputs": {
+"machinery": 0.05,
+"electricity": 0.02,
+"business_services": 0.05,
+"steel": 0.03
+},
+"labor": 0.14,
+"capital": 2.6,
+"skills": [
+0.2,
+0.55,
+0.25
+]
+},
+{
+"id": "coal_mining",
+"name_pl": "górnictwo węgla",
+"name_en": "coal mining",
+"sector": "mining",
+"outputs": {
+"coal": 1.0
+},
+"inputs": {
+"machinery": 0.09,
+"electricity": 0.06,
+"motor_fuels": 0.05,
+"steel": 0.03,
+"freight": 0.03
+},
+"labor": 0.42,
+"capital": 1.5,
+"skills": [
+0.45,
+0.45,
+0.1
+]
+},
+{
+"id": "uranium_mining",
+"name_pl": "wydobycie uranu",
+"name_en": "uranium mining",
+"sector": "mining",
+"outputs": {
+"uranium": 1.0
+},
+"inputs": {
+"machinery": 0.09,
+"electricity": 0.05,
+"basic_chemicals": 0.08,
+"motor_fuels": 0.03
+},
+"labor": 0.28,
+"capital": 2.0,
+"skills": [
+0.3,
+0.5,
+0.2
+]
+},
+{
+"id": "iron_mining",
+"name_pl": "wydobycie rud żelaza",
+"name_en": "iron ore mining",
+"sector": "mining",
+"outputs": {
+"iron_ore": 1.0
+},
+"inputs": {
+"machinery": 0.08,
+"electricity": 0.05,
+"motor_fuels": 0.07,
+"freight": 0.04
+},
+"labor": 0.2,
+"capital": 1.8,
+"skills": [
+0.45,
+0.43,
+0.12
+]
+},
+{
+"id": "nonferrous_mining",
+"name_pl": "wydobycie metali kolorowych",
+"name_en": "non-ferrous mining",
+"sector": "mining",
+"outputs": {
+"copper_ore": 0.55,
+"nickel_zinc_ore": 0.35,
+"titanium": 0.1
+},
+"inputs": {
+"machinery": 0.09,
+"electricity": 0.08,
+"motor_fuels": 0.06,
+"basic_chemicals": 0.03,
+"freight": 0.03
+},
+"labor": 0.24,
+"capital": 2.0,
+"skills": [
+0.45,
+0.43,
+0.12
+]
+},
+{
+"id": "bauxite_mining",
+"name_pl": "wydobycie boksytu",
+"name_en": "bauxite mining",
+"sector": "mining",
+"outputs": {
+"bauxite": 1.0
+},
+"inputs": {
+"machinery": 0.08,
+"electricity": 0.05,
+"motor_fuels": 0.08,
+"freight": 0.05
+},
+"labor": 0.25,
+"capital": 1.5,
+"skills": [
+0.5,
+0.4,
+0.1
+]
+},
+{
+"id": "critical_minerals",
+"name_pl": "wydobycie metali krytycznych",
+"name_en": "critical minerals mining",
+"sector": "mining",
+"outputs": {
+"lithium": 0.45,
+"cobalt": 0.25,
+"rare_earths": 0.3
+},
+"inputs": {
+"machinery": 0.09,
+"electricity": 0.08,
+"basic_chemicals": 0.1,
+"motor_fuels": 0.05
+},
+"labor": 0.25,
+"capital": 2.0,
+"skills": [
+0.45,
+0.4,
+0.15
+]
+},
+{
+"id": "gold_mining",
+"name_pl": "wydobycie metali szlachetnych",
+"name_en": "precious metals mining",
+"sector": "mining",
+"outputs": {
+"precious_metals": 1.0
+},
+"inputs": {
+"machinery": 0.08,
+"electricity": 0.08,
+"motor_fuels": 0.07,
+"basic_chemicals": 0.04
+},
+"labor": 0.27,
+"capital": 1.8,
+"skills": [
+0.5,
+0.4,
+0.1
+]
+},
+{
+"id": "salts_quarrying",
+"name_pl": "kamieniołomy i sole",
+"name_en": "quarrying and salts",
+"sector": "mining",
+"outputs": {
+"aggregates": 0.75,
+"mineral_salts": 0.25
+},
+"inputs": {
+"machinery": 0.07,
+"electricity": 0.05,
+"motor_fuels": 0.09,
+"freight": 0.08
+},
+"labor": 0.3,
+"capital": 1.2,
+"skills": [
+0.55,
+0.38,
+0.07
+]
+},
+{
+"id": "grain_farming",
+"name_pl": "uprawa zbóż",
+"name_en": "grain farming",
+"sector": "agri",
+"outputs": {
+"cereals": 0.62,
+"oilseeds": 0.38
+},
+"inputs": {
+"fertilizers": 0.13,
+"motor_fuels": 0.07,
+"machinery": 0.06,
+"basic_chemicals": 0.05,
+"business_services": 0.03
+},
+"labor": 0.32,
+"capital": 1.8,
+"skills": [
+0.6,
+0.33,
+0.07
+]
+},
+{
+"id": "rice_farming",
+"name_pl": "uprawa ryżu",
+"name_en": "rice farming",
+"sector": "agri",
+"outputs": {
+"rice": 1.0
+},
+"inputs": {
+"fertilizers": 0.12,
+"motor_fuels": 0.05,
+"machinery": 0.03,
+"basic_chemicals": 0.04
+},
+"labor": 0.5,
+"capital": 1.0,
+"skills": [
+0.75,
+0.22,
+0.03
+]
+},
+{
+"id": "horticulture",
+"name_pl": "ogrodnictwo",
+"name_en": "horticulture",
+"sector": "agri",
+"outputs": {
+"fruit_veg": 1.0
+},
+"inputs": {
+"fertilizers": 0.06,
+"motor_fuels": 0.05,
+"electricity": 0.03,
+"plastics": 0.03,
+"machinery": 0.03,
+"basic_chemicals": 0.03
+},
+"labor": 0.45,
+"capital": 1.2,
+"skills": [
+0.65,
+0.29,
+0.06
+]
+},
+{
+"id": "cash_crops",
+"name_pl": "uprawy przemysłowe",
+"name_en": "cash crops",
+"sector": "agri",
+"outputs": {
+"sugar_crops": 0.3,
+"cotton_fibers": 0.25,
+"coffee_cocoa": 0.33,
+"rubber": 0.12
+},
+"inputs": {
+"fertilizers": 0.1,
+"motor_fuels": 0.05,
+"machinery": 0.04,
+"basic_chemicals": 0.05
+},
+"labor": 0.48,
+"capital": 1.0,
+"skills": [
+0.75,
+0.21,
+0.04
+]
+},
+{
+"id": "livestock_farming",
+"name_pl": "hodowla",
+"name_en": "livestock farming",
+"sector": "agri",
+"outputs": {
+"livestock": 1.0
+},
+"inputs": {
+"cereals": 0.24,
+"oilseeds": 0.1,
+"electricity": 0.03,
+"motor_fuels": 0.03,
+"machinery": 0.03,
+"pharmaceuticals": 0.02
+},
+"labor": 0.32,
+"capital": 1.5,
+"skills": [
+0.6,
+0.34,
+0.06
+]
+},
+{
+"id": "forestry",
+"name_pl": "leśnictwo",
+"name_en": "forestry",
+"sector": "agri",
+"outputs": {
+"timber": 1.0
+},
+"inputs": {
+"motor_fuels": 0.06,
+"machinery": 0.06,
+"freight": 0.05
+},
+"labor": 0.4,
+"capital": 1.2,
+"skills": [
+0.6,
+0.33,
+0.07
+]
+},
+{
+"id": "fishing",
+"name_pl": "rybołówstwo",
+"name_en": "fishing",
+"sector": "agri",
+"outputs": {
+"fish": 1.0
+},
+"inputs": {
+"motor_fuels": 0.14,
+"ships": 0.05,
+"machinery": 0.03,
+"cereals": 0.06
+},
+"labor": 0.4,
+"capital": 1.2,
+"skills": [
+0.65,
+0.3,
+0.05
+]
+},
+{
+"id": "power_coal",
+"name_pl": "elektrownie węglowe",
+"name_en": "coal power",
+"sector": "utility",
+"outputs": {
+"electricity": 1.0
+},
+"inputs": {
+"coal": 0.42,
+"machinery": 0.04,
+"business_services": 0.03
+},
+"labor": 0.12,
+"capital": 2.4,
+"skills": [
+0.15,
+0.55,
+0.3
+]
+},
+{
+"id": "power_gas",
+"name_pl": "elektrownie gazowe",
+"name_en": "gas power",
+"sector": "utility",
+"outputs": {
+"electricity": 1.0
+},
+"inputs": {
+"natural_gas": 0.5,
+"machinery": 0.04,
+"business_services": 0.03
+},
+"labor": 0.08,
+"capital": 1.6,
+"skills": [
+0.15,
+0.55,
+0.3
+]
+},
+{
+"id": "power_nuclear",
+"name_pl": "elektrownie jądrowe",
+"name_en": "nuclear power",
+"sector": "utility",
+"outputs": {
+"electricity": 1.0
+},
+"inputs": {
+"nuclear_fuel": 0.09,
+"machinery": 0.05,
+"business_services": 0.06
+},
+"labor": 0.17,
+"capital": 5.0,
+"skills": [
+0.1,
+0.45,
+0.45
+]
+},
+{
+"id": "power_renewable",
+"name_pl": "energia odnawialna",
+"name_en": "renewable power",
+"sector": "utility",
+"outputs": {
+"electricity": 1.0
+},
+"inputs": {
+"machinery": 0.03,
+"renewables_equipment": 0.04,
+"business_services": 0.04
+},
+"labor": 0.1,
+"capital": 5.0,
+"skills": [
+0.1,
+0.55,
+0.35
+]
+},
+{
+"id": "oil_refining",
+"name_pl": "rafinerie",
+"name_en": "oil refining",
+"sector": "heavy",
+"outputs": {
+"motor_fuels": 0.72,
+"aviation_fuel": 0.14,
+"basic_chemicals": 0.14
+},
+"inputs": {
+"crude_oil": 0.76,
+"electricity": 0.02,
+"natural_gas": 0.02,
+"machinery": 0.01,
+"basic_chemicals": 0.02
+},
+"labor": 0.04,
+"capital": 0.6,
+"skills": [
+0.15,
+0.55,
+0.3
+]
+},
+{
+"id": "nuclear_fuel_ind",
+"name_pl": "paliwo jądrowe",
+"name_en": "nuclear fuel production",
+"sector": "heavy",
+"outputs": {
+"nuclear_fuel": 1.0
+},
+"inputs": {
+"uranium": 0.42,
+"electricity": 0.08,
+"basic_chemicals": 0.05,
+"machinery": 0.06
+},
+"labor": 0.2,
+"capital": 2.5,
+"skills": [
+0.1,
+0.4,
+0.5
+]
+},
+{
+"id": "steelmaking",
+"name_pl": "hutnictwo stali",
+"name_en": "steelmaking",
+"sector": "heavy",
+"outputs": {
+"steel": 1.0
+},
+"inputs": {
+"iron_ore": 0.24,
+"coal": 0.16,
+"electricity": 0.09,
+"natural_gas": 0.04,
+"machinery": 0.04,
+"freight": 0.05
+},
+"labor": 0.15,
+"capital": 1.2,
+"skills": [
+0.3,
+0.55,
+0.15
+]
+},
+{
+"id": "aluminium_smelting",
+"name_pl": "hutnictwo aluminium",
+"name_en": "aluminium smelting",
+"sector": "heavy",
+"outputs": {
+"aluminium": 1.0
+},
+"inputs": {
+"bauxite": 0.14,
+"electricity": 0.32,
+"basic_chemicals": 0.07,
+"natural_gas": 0.04,
+"machinery": 0.04,
+"freight": 0.04
+},
+"labor": 0.12,
+"capital": 1.4,
+"skills": [
+0.3,
+0.55,
+0.15
+]
+},
+{
+"id": "metal_refining",
+"name_pl": "hutnictwo metali kolorowych",
+"name_en": "non-ferrous smelting",
+"sector": "heavy",
+"outputs": {
+"copper": 0.55,
+"other_metals": 0.45
+},
+"inputs": {
+"copper_ore": 0.38,
+"nickel_zinc_ore": 0.2,
+"electricity": 0.08,
+"titanium": 0.02,
+"machinery": 0.03,
+"freight": 0.03
+},
+"labor": 0.1,
+"capital": 1.1,
+"skills": [
+0.3,
+0.55,
+0.15
+]
+},
+{
+"id": "battery_materials_ind",
+"name_pl": "materiały bateryjne",
+"name_en": "battery materials production",
+"sector": "heavy",
+"outputs": {
+"battery_materials": 1.0
+},
+"inputs": {
+"lithium": 0.26,
+"cobalt": 0.12,
+"nickel_zinc_ore": 0.12,
+"electricity": 0.08,
+"basic_chemicals": 0.11,
+"machinery": 0.04
+},
+"labor": 0.1,
+"capital": 1.2,
+"skills": [
+0.2,
+0.5,
+0.3
+]
+},
+{
+"id": "cement_works",
+"name_pl": "cementownie",
+"name_en": "cement works",
+"sector": "heavy",
+"outputs": {
+"cement": 1.0
+},
+"inputs": {
+"aggregates": 0.14,
+"coal": 0.13,
+"electricity": 0.12,
+"natural_gas": 0.04,
+"machinery": 0.05,
+"freight": 0.09
+},
+"labor": 0.16,
+"capital": 1.3,
+"skills": [
+0.35,
+0.53,
+0.12
+]
+},
+{
+"id": "glassworks",
+"name_pl": "szkło i ceramika",
+"name_en": "glass and ceramics",
+"sector": "light",
+"outputs": {
+"glass_ceramics": 1.0
+},
+"inputs": {
+"aggregates": 0.09,
+"natural_gas": 0.11,
+"electricity": 0.08,
+"basic_chemicals": 0.09,
+"machinery": 0.05,
+"freight": 0.05
+},
+"labor": 0.27,
+"capital": 1.0,
+"skills": [
+0.35,
+0.53,
+0.12
+]
+},
+{
+"id": "sawmills",
+"name_pl": "tartaki",
+"name_en": "sawmills",
+"sector": "light",
+"outputs": {
+"lumber": 1.0
+},
+"inputs": {
+"timber": 0.44,
+"electricity": 0.05,
+"basic_chemicals": 0.04,
+"machinery": 0.05,
+"freight": 0.05
+},
+"labor": 0.2,
+"capital": 0.8,
+"skills": [
+0.45,
+0.47,
+0.08
+]
+},
+{
+"id": "paper_mills",
+"name_pl": "papiernie",
+"name_en": "paper mills",
+"sector": "light",
+"outputs": {
+"paper": 1.0
+},
+"inputs": {
+"timber": 0.24,
+"electricity": 0.1,
+"natural_gas": 0.05,
+"basic_chemicals": 0.1,
+"machinery": 0.05,
+"freight": 0.06
+},
+"labor": 0.18,
+"capital": 1.2,
+"skills": [
+0.3,
+0.55,
+0.15
+]
+},
+{
+"id": "petrochemicals",
+"name_pl": "petrochemia",
+"name_en": "petrochemicals",
+"sector": "heavy",
+"outputs": {
+"plastics": 0.52,
+"basic_chemicals": 0.48
+},
+"inputs": {
+"crude_oil": 0.22,
+"natural_gas": 0.16,
+"electricity": 0.07,
+"basic_chemicals": 0.12,
+"machinery": 0.04,
+"freight": 0.04
+},
+"labor": 0.12,
+"capital": 1.1,
+"skills": [
+0.2,
+0.5,
+0.3
+]
+},
+{
+"id": "fertilizer_plants",
+"name_pl": "nawozy",
+"name_en": "fertiliser production",
+"sector": "heavy",
+"outputs": {
+"fertilizers": 1.0
+},
+"inputs": {
+"natural_gas": 0.38,
+"mineral_salts": 0.17,
+"electricity": 0.06,
+"basic_chemicals": 0.05,
+"machinery": 0.03,
+"freight": 0.05
+},
+"labor": 0.1,
+"capital": 1.1,
+"skills": [
+0.25,
+0.52,
+0.23
+]
+},
+{
+"id": "textile_mills",
+"name_pl": "włókiennictwo",
+"name_en": "textile mills",
+"sector": "light",
+"outputs": {
+"textiles": 1.0
+},
+"inputs": {
+"cotton_fibers": 0.24,
+"plastics": 0.16,
+"electricity": 0.08,
+"basic_chemicals": 0.07,
+"machinery": 0.04
+},
+"labor": 0.23,
+"capital": 0.8,
+"skills": [
+0.55,
+0.39,
+0.06
+]
+},
+{
+"id": "advanced_materials",
+"name_pl": "materiały zaawansowane",
+"name_en": "advanced materials",
+"sector": "high",
+"outputs": {
+"composites": 1.0
+},
+"inputs": {
+"basic_chemicals": 0.17,
+"plastics": 0.1,
+"rare_earths": 0.04,
+"titanium": 0.05,
+"electricity": 0.07,
+"research": 0.08,
+"machinery": 0.05
+},
+"labor": 0.24,
+"capital": 1.4,
+"skills": [
+0.1,
+0.45,
+0.45
+]
+},
+{
+"id": "food_processing",
+"name_pl": "przetwórstwo spożywcze",
+"name_en": "food processing",
+"sector": "light",
+"outputs": {
+"processed_food": 1.0
+},
+"inputs": {
+"cereals": 0.1,
+"rice": 0.06,
+"oilseeds": 0.09,
+"sugar_crops": 0.07,
+"fruit_veg": 0.09,
+"fish": 0.05,
+"coffee_cocoa": 0.05,
+"electricity": 0.03,
+"paper": 0.03,
+"plastics": 0.03,
+"machinery": 0.02,
+"freight": 0.03
+},
+"labor": 0.15,
+"capital": 0.6,
+"skills": [
+0.45,
+0.45,
+0.1
+]
+},
+{
+"id": "meat_dairy_ind",
+"name_pl": "mięso i nabiał",
+"name_en": "meat and dairy production",
+"sector": "light",
+"outputs": {
+"meat_dairy": 1.0
+},
+"inputs": {
+"livestock": 0.56,
+"electricity": 0.03,
+"plastics": 0.03,
+"machinery": 0.02,
+"freight": 0.03
+},
+"labor": 0.14,
+"capital": 0.5,
+"skills": [
+0.5,
+0.42,
+0.08
+]
+},
+{
+"id": "beverage_ind",
+"name_pl": "napoje i alkohol",
+"name_en": "beverages and alcohol",
+"sector": "light",
+"outputs": {
+"beverages": 0.55,
+"alcohol": 0.45
+},
+"inputs": {
+"cereals": 0.07,
+"sugar_crops": 0.07,
+"fruit_veg": 0.07,
+"glass_ceramics": 0.07,
+"plastics": 0.05,
+"aluminium": 0.03,
+"electricity": 0.03,
+"business_services": 0.06
+},
+"labor": 0.16,
+"capital": 0.8,
+"skills": [
+0.35,
+0.5,
+0.15
+]
+},
+{
+"id": "tobacco_ind",
+"name_pl": "przemysł tytoniowy",
+"name_en": "tobacco industry",
+"sector": "light",
+"outputs": {
+"cigarettes": 1.0
+},
+"inputs": {
+"cotton_fibers": 0.05,
+"fruit_veg": 0.12,
+"paper": 0.06,
+"machinery": 0.03,
+"business_services": 0.08
+},
+"labor": 0.12,
+"capital": 0.6,
+"skills": [
+0.35,
+0.5,
+0.15
+]
+},
+{
+"id": "clothing_ind",
+"name_pl": "przemysł odzieżowy",
+"name_en": "clothing industry",
+"sector": "light",
+"outputs": {
+"clothing": 1.0
+},
+"inputs": {
+"textiles": 0.42,
+"plastics": 0.05,
+"rubber": 0.02,
+"electricity": 0.02,
+"business_services": 0.05
+},
+"labor": 0.3,
+"capital": 0.4,
+"skills": [
+0.65,
+0.3,
+0.05
+]
+},
+{
+"id": "furniture_ind",
+"name_pl": "meblarstwo",
+"name_en": "furniture industry",
+"sector": "light",
+"outputs": {
+"furniture": 1.0
+},
+"inputs": {
+"lumber": 0.27,
+"textiles": 0.07,
+"steel": 0.06,
+"plastics": 0.07,
+"electricity": 0.03,
+"freight": 0.04
+},
+"labor": 0.28,
+"capital": 0.6,
+"skills": [
+0.45,
+0.47,
+0.08
+]
+},
+{
+"id": "appliance_ind",
+"name_pl": "przemysł AGD",
+"name_en": "appliance industry",
+"sector": "light",
+"outputs": {
+"appliances": 1.0
+},
+"inputs": {
+"steel": 0.14,
+"plastics": 0.12,
+"copper": 0.04,
+"electrical_equipment": 0.14,
+"semiconductors": 0.03,
+"electricity": 0.02,
+"business_services": 0.05
+},
+"labor": 0.2,
+"capital": 0.6,
+"skills": [
+0.35,
+0.5,
+0.15
+]
+},
+{
+"id": "electronics_ind",
+"name_pl": "elektronika",
+"name_en": "electronics industry",
+"sector": "high",
+"outputs": {
+"consumer_electronics": 0.42,
+"computers": 0.36,
+"telecom_equipment": 0.22
+},
+"inputs": {
+"semiconductors": 0.32,
+"plastics": 0.06,
+"glass_ceramics": 0.04,
+"electrical_equipment": 0.1,
+"batteries": 0.05,
+"other_metals": 0.03,
+"rare_earths": 0.01,
+"software": 0.05,
+"business_services": 0.05
+},
+"labor": 0.14,
+"capital": 0.6,
+"skills": [
+0.3,
+0.45,
+0.25
+]
+},
+{
+"id": "chip_ind",
+"name_pl": "półprzewodniki",
+"name_en": "semiconductor industry",
+"sector": "high",
+"outputs": {
+"semiconductors": 1.0
+},
+"inputs": {
+"basic_chemicals": 0.09,
+"electricity": 0.06,
+"instruments": 0.09,
+"machinery": 0.09,
+"rare_earths": 0.01,
+"precious_metals": 0.02,
+"research": 0.1,
+"software": 0.05
+},
+"labor": 0.2,
+"capital": 2.2,
+"skills": [
+0.08,
+0.37,
+0.55
+]
+},
+{
+"id": "household_chem_ind",
+"name_pl": "chemia domowa",
+"name_en": "household chemicals industry",
+"sector": "light",
+"outputs": {
+"household_chemicals": 1.0
+},
+"inputs": {
+"basic_chemicals": 0.27,
+"plastics": 0.1,
+"oilseeds": 0.04,
+"electricity": 0.02,
+"business_services": 0.1
+},
+"labor": 0.18,
+"capital": 0.6,
+"skills": [
+0.25,
+0.5,
+0.25
+]
+},
+{
+"id": "pharma_ind",
+"name_pl": "farmacja",
+"name_en": "pharmaceutical industry",
+"sector": "high",
+"outputs": {
+"pharmaceuticals": 1.0
+},
+"inputs": {
+"basic_chemicals": 0.16,
+"plastics": 0.04,
+"research": 0.16,
+"electricity": 0.02,
+"business_services": 0.1,
+"instruments": 0.03
+},
+"labor": 0.23,
+"capital": 1.2,
+"skills": [
+0.08,
+0.37,
+0.55
+]
+},
+{
+"id": "medical_ind",
+"name_pl": "aparatura medyczna i precyzyjna",
+"name_en": "medical and precision instruments",
+"sector": "high",
+"outputs": {
+"medical_equipment": 0.5,
+"instruments": 0.5
+},
+"inputs": {
+"semiconductors": 0.09,
+"plastics": 0.07,
+"steel": 0.04,
+"electrical_equipment": 0.08,
+"composites": 0.04,
+"software": 0.05,
+"research": 0.08,
+"business_services": 0.05
+},
+"labor": 0.29,
+"capital": 0.9,
+"skills": [
+0.1,
+0.45,
+0.45
+]
+},
+{
+"id": "machinery_ind",
+"name_pl": "przemysł maszynowy",
+"name_en": "machinery industry",
+"sector": "heavy",
+"outputs": {
+"machinery": 0.86,
+"robots": 0.14
+},
+"inputs": {
+"steel": 0.18,
+"aluminium": 0.03,
+"electrical_equipment": 0.11,
+"semiconductors": 0.03,
+"vehicle_parts": 0.03,
+"plastics": 0.03,
+"electricity": 0.02,
+"software": 0.03,
+"business_services": 0.05
+},
+"labor": 0.28,
+"capital": 0.8,
+"skills": [
+0.15,
+0.6,
+0.25
+]
+},
+{
+"id": "electrical_ind",
+"name_pl": "przemysł elektrotechniczny",
+"name_en": "electrical industry",
+"sector": "heavy",
+"outputs": {
+"electrical_equipment": 1.0
+},
+"inputs": {
+"copper": 0.17,
+"steel": 0.09,
+"plastics": 0.08,
+"semiconductors": 0.06,
+"aluminium": 0.04,
+"electricity": 0.02,
+"business_services": 0.05
+},
+"labor": 0.25,
+"capital": 0.7,
+"skills": [
+0.2,
+0.57,
+0.23
+]
+},
+{
+"id": "battery_ind",
+"name_pl": "produkcja akumulatorów",
+"name_en": "battery industry",
+"sector": "high",
+"outputs": {
+"batteries": 1.0
+},
+"inputs": {
+"battery_materials": 0.4,
+"aluminium": 0.06,
+"copper": 0.07,
+"plastics": 0.05,
+"electricity": 0.05,
+"machinery": 0.04
+},
+"labor": 0.13,
+"capital": 1.4,
+"skills": [
+0.2,
+0.5,
+0.3
+]
+},
+{
+"id": "car_ind",
+"name_pl": "motoryzacja",
+"name_en": "car industry",
+"sector": "heavy",
+"outputs": {
+"cars": 0.8,
+"trucks_buses": 0.2
+},
+"inputs": {
+"vehicle_parts": 0.36,
+"steel": 0.08,
+"batteries": 0.08,
+"semiconductors": 0.03,
+"plastics": 0.03,
+"glass_ceramics": 0.02,
+"rubber": 0.01,
+"electricity": 0.01,
+"software": 0.02,
+"business_services": 0.05
+},
+"labor": 0.14,
+"capital": 0.7,
+"skills": [
+0.2,
+0.58,
+0.22
+]
+},
+{
+"id": "parts_ind",
+"name_pl": "części samochodowe",
+"name_en": "vehicle parts industry",
+"sector": "heavy",
+"outputs": {
+"vehicle_parts": 1.0
+},
+"inputs": {
+"steel": 0.17,
+"plastics": 0.1,
+"aluminium": 0.07,
+"rubber": 0.04,
+"electrical_equipment": 0.1,
+"semiconductors": 0.03,
+"electricity": 0.03,
+"business_services": 0.04
+},
+"labor": 0.21,
+"capital": 0.8,
+"skills": [
+0.25,
+0.57,
+0.18
+]
+},
+{
+"id": "transport_equipment",
+"name_pl": "tabor i stocznie",
+"name_en": "rolling stock and shipyards",
+"sector": "heavy",
+"outputs": {
+"trains": 0.4,
+"ships": 0.6
+},
+"inputs": {
+"steel": 0.22,
+"machinery": 0.13,
+"electrical_equipment": 0.1,
+"aluminium": 0.03,
+"electricity": 0.02,
+"business_services": 0.06
+},
+"labor": 0.25,
+"capital": 0.9,
+"skills": [
+0.2,
+0.58,
+0.22
+]
+},
+{
+"id": "aerospace",
+"name_pl": "lotnictwo",
+"name_en": "aerospace industry",
+"sector": "high",
+"outputs": {
+"aircraft": 1.0
+},
+"inputs": {
+"composites": 0.12,
+"aluminium": 0.06,
+"titanium": 0.03,
+"instruments": 0.07,
+"machinery": 0.1,
+"semiconductors": 0.03,
+"software": 0.05,
+"research": 0.1,
+"business_services": 0.05
+},
+"labor": 0.25,
+"capital": 1.2,
+"skills": [
+0.08,
+0.42,
+0.5
+]
+},
+{
+"id": "renewables_ind",
+"name_pl": "turbiny i panele",
+"name_en": "renewables equipment industry",
+"sector": "high",
+"outputs": {
+"renewables_equipment": 1.0
+},
+"inputs": {
+"steel": 0.14,
+"glass_ceramics": 0.08,
+"semiconductors": 0.1,
+"composites": 0.05,
+"copper": 0.06,
+"electrical_equipment": 0.12,
+"rare_earths": 0.02,
+"electricity": 0.05
+},
+"labor": 0.17,
+"capital": 0.9,
+"skills": [
+0.2,
+0.52,
+0.28
+]
+},
+{
+"id": "arms_ind",
+"name_pl": "przemysł zbrojeniowy",
+"name_en": "arms industry",
+"sector": "military",
+"outputs": {
+"small_arms": 0.24,
+"military_vehicles": 0.4,
+"drones": 0.36
+},
+"inputs": {
+"steel": 0.15,
+"basic_chemicals": 0.07,
+"machinery": 0.09,
+"vehicle_parts": 0.06,
+"semiconductors": 0.05,
+"electrical_equipment": 0.08,
+"research": 0.06,
+"business_services": 0.04
+},
+"labor": 0.25,
+"capital": 1.0,
+"skills": [
+0.15,
+0.55,
+0.3
+]
+},
+{
+"id": "advanced_arms",
+"name_pl": "rakiety, lotnictwo i okręty",
+"name_en": "missiles, combat aircraft and warships",
+"sector": "military",
+"outputs": {
+"advanced_weapons": 0.72,
+"warships": 0.28
+},
+"inputs": {
+"composites": 0.09,
+"steel": 0.07,
+"titanium": 0.02,
+"semiconductors": 0.06,
+"instruments": 0.08,
+"machinery": 0.08,
+"software": 0.06,
+"research": 0.12,
+"rare_earths": 0.01
+},
+"labor": 0.27,
+"capital": 1.4,
+"skills": [
+0.08,
+0.42,
+0.5
+]
+},
+{
+"id": "construction_ind",
+"name_pl": "budownictwo",
+"name_en": "construction",
+"sector": "service",
+"outputs": {
+"construction": 1.0
+},
+"inputs": {
+"cement": 0.08,
+"steel": 0.07,
+"lumber": 0.04,
+"glass_ceramics": 0.04,
+"aggregates": 0.04,
+"plastics": 0.03,
+"electrical_equipment": 0.05,
+"machinery": 0.04,
+"motor_fuels": 0.03,
+"business_services": 0.07,
+"freight": 0.04
+},
+"labor": 0.31,
+"capital": 0.5,
+"skills": [
+0.45,
+0.45,
+0.1
+]
+},
+{
+"id": "retail_ind",
+"name_pl": "handel",
+"name_en": "retail and wholesale",
+"sector": "service",
+"outputs": {
+"retail": 1.0
+},
+"inputs": {
+"electricity": 0.03,
+"housing": 0.06,
+"freight": 0.07,
+"software": 0.03,
+"business_services": 0.08,
+"finance": 0.03
+},
+"labor": 0.42,
+"capital": 0.7,
+"skills": [
+0.3,
+0.57,
+0.13
+]
+},
+{
+"id": "freight_ind",
+"name_pl": "spedycja i logistyka",
+"name_en": "freight and logistics",
+"sector": "service",
+"outputs": {
+"freight": 1.0
+},
+"inputs": {
+"motor_fuels": 0.17,
+"aviation_fuel": 0.04,
+"trucks_buses": 0.05,
+"vehicle_parts": 0.03,
+"ships": 0.03,
+"trains": 0.02,
+"business_services": 0.06,
+"electricity": 0.02
+},
+"labor": 0.33,
+"capital": 1.4,
+"skills": [
+0.35,
+0.57,
+0.08
+]
+},
+{
+"id": "passenger_ind",
+"name_pl": "przewozy pasażerskie",
+"name_en": "passenger transport",
+"sector": "service",
+"outputs": {
+"passenger_transport": 1.0
+},
+"inputs": {
+"motor_fuels": 0.1,
+"aviation_fuel": 0.11,
+"aircraft": 0.05,
+"trains": 0.05,
+"trucks_buses": 0.04,
+"electricity": 0.05,
+"business_services": 0.06
+},
+"labor": 0.34,
+"capital": 1.8,
+"skills": [
+0.25,
+0.6,
+0.15
+]
+},
+{
+"id": "telecom_ind",
+"name_pl": "telekomunikacja",
+"name_en": "telecommunications",
+"sector": "service",
+"outputs": {
+"telecom": 1.0
+},
+"inputs": {
+"telecom_equipment": 0.08,
+"electricity": 0.04,
+"software": 0.08,
+"computers": 0.03,
+"business_services": 0.09,
+"construction": 0.03
+},
+"labor": 0.21,
+"capital": 1.6,
+"skills": [
+0.08,
+0.47,
+0.45
+]
+},
+{
+"id": "software_ind",
+"name_pl": "IT",
+"name_en": "IT industry",
+"sector": "service",
+"outputs": {
+"software": 1.0
+},
+"inputs": {
+"computers": 0.05,
+"telecom": 0.03,
+"electricity": 0.02,
+"business_services": 0.09,
+"housing": 0.02
+},
+"labor": 0.5,
+"capital": 0.5,
+"skills": [
+0.03,
+0.27,
+0.7
+]
+},
+{
+"id": "finance_ind",
+"name_pl": "finanse",
+"name_en": "finance",
+"sector": "service",
+"outputs": {
+"finance": 1.0
+},
+"inputs": {
+"software": 0.07,
+"telecom": 0.02,
+"business_services": 0.11,
+"housing": 0.04,
+"computers": 0.02
+},
+"labor": 0.38,
+"capital": 0.5,
+"skills": [
+0.03,
+0.37,
+0.6
+]
+},
+{
+"id": "real_estate",
+"name_pl": "nieruchomości",
+"name_en": "real estate",
+"sector": "service",
+"outputs": {
+"housing": 1.0
+},
+"inputs": {
+"construction": 0.09,
+"business_services": 0.04,
+"finance": 0.05,
+"electricity": 0.01
+},
+"labor": 0.07,
+"capital": 9.0,
+"skills": [
+0.15,
+0.5,
+0.35
+]
+},
+{
+"id": "business_ind",
+"name_pl": "usługi dla firm",
+"name_en": "business services",
+"sector": "service",
+"outputs": {
+"business_services": 1.0
+},
+"inputs": {
+"software": 0.06,
+"telecom": 0.02,
+"housing": 0.05,
+"passenger_transport": 0.03,
+"computers": 0.02,
+"electricity": 0.01,
+"finance": 0.02
+},
+"labor": 0.52,
+"capital": 0.4,
+"skills": [
+0.2,
+0.35,
+0.45
+]
+},
+{
+"id": "media_ind",
+"name_pl": "media",
+"name_en": "media industry",
+"sector": "service",
+"outputs": {
+"media": 1.0
+},
+"inputs": {
+"software": 0.05,
+"telecom": 0.04,
+"paper": 0.03,
+"computers": 0.03,
+"business_services": 0.1,
+"electricity": 0.01
+},
+"labor": 0.36,
+"capital": 0.6,
+"skills": [
+0.07,
+0.38,
+0.55
+]
+},
+{
+"id": "hospitality_ind",
+"name_pl": "turystyka i gastronomia",
+"name_en": "hospitality",
+"sector": "service",
+"outputs": {
+"hospitality": 1.0
+},
+"inputs": {
+"processed_food": 0.12,
+"meat_dairy": 0.07,
+"beverages": 0.04,
+"alcohol": 0.05,
+"electricity": 0.03,
+"housing": 0.07,
+"business_services": 0.05
+},
+"labor": 0.36,
+"capital": 0.8,
+"skills": [
+0.45,
+0.45,
+0.1
+]
+},
+{
+"id": "education_ind",
+"name_pl": "edukacja",
+"name_en": "education",
+"sector": "public",
+"outputs": {
+"education": 1.0
+},
+"inputs": {
+"electricity": 0.02,
+"computers": 0.02,
+"paper": 0.01,
+"construction": 0.03,
+"business_services": 0.04
+},
+"labor": 0.72,
+"capital": 1.2,
+"skills": [
+0.08,
+0.22,
+0.7
+]
+},
+{
+"id": "healthcare_ind",
+"name_pl": "ochrona zdrowia",
+"name_en": "healthcare",
+"sector": "public",
+"outputs": {
+"healthcare": 1.0
+},
+"inputs": {
+"pharmaceuticals": 0.13,
+"medical_equipment": 0.06,
+"electricity": 0.02,
+"software": 0.02,
+"business_services": 0.04,
+"household_chemicals": 0.01
+},
+"labor": 0.55,
+"capital": 0.9,
+"skills": [
+0.12,
+0.38,
+0.5
+]
+},
+{
+"id": "public_ind",
+"name_pl": "administracja",
+"name_en": "public administration",
+"sector": "public",
+"outputs": {
+"public_admin": 1.0
+},
+"inputs": {
+"electricity": 0.02,
+"software": 0.04,
+"computers": 0.02,
+"construction": 0.03,
+"business_services": 0.06,
+"paper": 0.01
+},
+"labor": 0.7,
+"capital": 1.2,
+"skills": [
+0.1,
+0.45,
+0.45
+]
+},
+{
+"id": "water_ind",
+"name_pl": "wodociągi i odpady",
+"name_en": "water and waste",
+"sector": "utility",
+"outputs": {
+"water_waste": 1.0
+},
+"inputs": {
+"electricity": 0.09,
+"basic_chemicals": 0.04,
+"machinery": 0.05,
+"motor_fuels": 0.04,
+"construction": 0.05
+},
+"labor": 0.33,
+"capital": 3.0,
+"skills": [
+0.35,
+0.5,
+0.15
+]
+},
+{
+"id": "research_ind",
+"name_pl": "badania naukowe",
+"name_en": "research",
+"sector": "service",
+"outputs": {
+"research": 1.0
+},
+"inputs": {
+"instruments": 0.06,
+"computers": 0.04,
+"software": 0.05,
+"basic_chemicals": 0.02,
+"electricity": 0.02,
+"business_services": 0.05
+},
+"labor": 0.57,
+"capital": 1.0,
+"skills": [
+0.02,
+0.18,
+0.8
+]
+},
+{
+"id": "drug_crops",
+"name_pl": "uprawa narkotyków",
+"name_en": "drug cultivation",
+"sector": "illegal",
+"outputs": {
+"opiates": 0.34,
+"cocaine": 0.38,
+"cannabis": 0.28
+},
+"inputs": {
+"fertilizers": 0.02,
+"basic_chemicals": 0.03,
+"freight": 0.02
+},
+"labor": 0.3,
+"capital": 0.1,
+"skills": [
+0.8,
+0.18,
+0.02
+]
+},
+{
+"id": "drug_labs",
+"name_pl": "laboratoria narkotykowe",
+"name_en": "drug laboratories",
+"sector": "illegal",
+"outputs": {
+"synthetic_drugs": 1.0
+},
+"inputs": {
+"basic_chemicals": 0.07,
+"electricity": 0.01
+},
+"labor": 0.2,
+"capital": 0.1,
+"skills": [
+0.5,
+0.35,
+0.15
+]
+},
+{
+"id": "smuggling",
+"name_pl": "przemyt",
+"name_en": "smuggling",
+"sector": "illegal",
+"outputs": {
+"contraband": 0.7,
+"illicit_arms": 0.3
+},
+"inputs": {
+"cigarettes": 0.25,
+"alcohol": 0.12,
+"small_arms": 0.12,
+"motor_fuels": 0.04
+},
+"labor": 0.2,
+"capital": 0.1,
+"skills": [
+0.65,
+0.32,
+0.03
+]
+},
+{
+"id": "counterfeiting",
+"name_pl": "podrabianie",
+"name_en": "counterfeiting",
+"sector": "illegal",
+"outputs": {
+"counterfeits": 1.0
+},
+"inputs": {
+"textiles": 0.22,
+"plastics": 0.08,
+"electricity": 0.02,
+"paper": 0.02
+},
+"labor": 0.28,
+"capital": 0.2,
+"skills": [
+0.65,
+0.31,
+0.04
+]
+}
+]

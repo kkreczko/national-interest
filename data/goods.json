@@ -1,0 +1,893 @@
+[
+{
+"id": "crude_oil",
+"name_pl": "ropa naftowa",
+"name_en": "crude oil",
+"category": "energy_raw",
+"tonnes": 1850.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "natural_gas",
+"name_pl": "gaz ziemny",
+"name_en": "natural gas",
+"category": "energy_raw",
+"tonnes": 2600.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "coal",
+"name_pl": "węgiel",
+"name_en": "coal",
+"category": "energy_raw",
+"tonnes": 9000.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "uranium",
+"name_pl": "uran",
+"name_en": "uranium",
+"category": "energy_raw",
+"tonnes": 7.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "iron_ore",
+"name_pl": "ruda żelaza",
+"name_en": "iron ore",
+"category": "ore",
+"tonnes": 9500.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "copper_ore",
+"name_pl": "ruda miedzi",
+"name_en": "copper ore",
+"category": "ore",
+"tonnes": 420.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "bauxite",
+"name_pl": "boksyt",
+"name_en": "bauxite",
+"category": "ore",
+"tonnes": 18000.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "nickel_zinc_ore",
+"name_pl": "rudy niklu, cynku i ołowiu",
+"name_en": "nickel, zinc and lead ores",
+"category": "ore",
+"tonnes": 700.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "lithium",
+"name_pl": "lit",
+"name_en": "lithium",
+"category": "ore",
+"tonnes": 90.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "cobalt",
+"name_pl": "kobalt",
+"name_en": "cobalt",
+"category": "ore",
+"tonnes": 35.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "rare_earths",
+"name_pl": "metale ziem rzadkich",
+"name_en": "rare earths",
+"category": "ore",
+"tonnes": 60.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "precious_metals",
+"name_pl": "złoto i metale szlachetne",
+"name_en": "gold and precious metals",
+"category": "ore",
+"tonnes": 0.02,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "titanium",
+"name_pl": "tytan",
+"name_en": "titanium",
+"category": "ore",
+"tonnes": 150.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "mineral_salts",
+"name_pl": "fosforyty i potas",
+"name_en": "phosphates and potash",
+"category": "ore",
+"tonnes": 4500.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "aggregates",
+"name_pl": "kruszywa i piasek",
+"name_en": "sand and aggregates",
+"category": "ore",
+"tonnes": 70000.0,
+"durability": 1.0,
+"tradability": 0.15
+},
+{
+"id": "timber",
+"name_pl": "drewno",
+"name_en": "timber",
+"category": "agri",
+"tonnes": 11000.0,
+"durability": 0.99,
+"tradability": 0.8
+},
+{
+"id": "cereals",
+"name_pl": "zboża",
+"name_en": "cereals",
+"category": "agri",
+"tonnes": 4200.0,
+"durability": 0.98,
+"tradability": 1.0
+},
+{
+"id": "rice",
+"name_pl": "ryż",
+"name_en": "rice",
+"category": "agri",
+"tonnes": 2200.0,
+"durability": 0.98,
+"tradability": 1.0
+},
+{
+"id": "oilseeds",
+"name_pl": "rośliny oleiste",
+"name_en": "oilseeds",
+"category": "agri",
+"tonnes": 2100.0,
+"durability": 0.98,
+"tradability": 1.0
+},
+{
+"id": "fruit_veg",
+"name_pl": "owoce i warzywa",
+"name_en": "fruit and vegetables",
+"category": "agri",
+"tonnes": 1000.0,
+"durability": 0.6,
+"tradability": 0.9
+},
+{
+"id": "sugar_crops",
+"name_pl": "cukier",
+"name_en": "sugar",
+"category": "agri",
+"tonnes": 2100.0,
+"durability": 0.98,
+"tradability": 1.0
+},
+{
+"id": "cotton_fibers",
+"name_pl": "bawełna i włókna",
+"name_en": "cotton and fibres",
+"category": "agri",
+"tonnes": 550.0,
+"durability": 0.99,
+"tradability": 1.0
+},
+{
+"id": "livestock",
+"name_pl": "zwierzęta hodowlane",
+"name_en": "livestock",
+"category": "agri",
+"tonnes": 420.0,
+"durability": 0.9,
+"tradability": 0.5
+},
+{
+"id": "fish",
+"name_pl": "ryby",
+"name_en": "fish",
+"category": "agri",
+"tonnes": 330.0,
+"durability": 0.6,
+"tradability": 0.9
+},
+{
+"id": "coffee_cocoa",
+"name_pl": "kawa, kakao i herbata",
+"name_en": "coffee, cocoa and tea",
+"category": "agri",
+"tonnes": 230.0,
+"durability": 0.98,
+"tradability": 1.0
+},
+{
+"id": "rubber",
+"name_pl": "kauczuk",
+"name_en": "natural rubber",
+"category": "agri",
+"tonnes": 600.0,
+"durability": 0.99,
+"tradability": 1.0
+},
+{
+"id": "electricity",
+"name_pl": "energia elektryczna",
+"name_en": "electricity",
+"category": "energy",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.5
+},
+{
+"id": "motor_fuels",
+"name_pl": "paliwa silnikowe",
+"name_en": "motor fuels",
+"category": "energy",
+"tonnes": 1150.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "aviation_fuel",
+"name_pl": "paliwo lotnicze i okrętowe",
+"name_en": "aviation and marine fuel",
+"category": "energy",
+"tonnes": 1200.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "nuclear_fuel",
+"name_pl": "paliwo jądrowe",
+"name_en": "nuclear fuel",
+"category": "energy",
+"tonnes": 0.5,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "steel",
+"name_pl": "stal",
+"name_en": "steel",
+"category": "material",
+"tonnes": 1350.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "aluminium",
+"name_pl": "aluminium",
+"name_en": "aluminium",
+"category": "material",
+"tonnes": 400.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "copper",
+"name_pl": "miedź",
+"name_en": "copper",
+"category": "material",
+"tonnes": 110.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "other_metals",
+"name_pl": "inne metale",
+"name_en": "other metals",
+"category": "material",
+"tonnes": 250.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "battery_materials",
+"name_pl": "materiały bateryjne",
+"name_en": "battery materials",
+"category": "material",
+"tonnes": 45.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "cement",
+"name_pl": "cement",
+"name_en": "cement",
+"category": "material",
+"tonnes": 9500.0,
+"durability": 0.97,
+"tradability": 0.3
+},
+{
+"id": "glass_ceramics",
+"name_pl": "szkło i ceramika",
+"name_en": "glass and ceramics",
+"category": "material",
+"tonnes": 1100.0,
+"durability": 1.0,
+"tradability": 0.7
+},
+{
+"id": "lumber",
+"name_pl": "tarcica i płyty",
+"name_en": "lumber and boards",
+"category": "material",
+"tonnes": 2300.0,
+"durability": 1.0,
+"tradability": 0.9
+},
+{
+"id": "paper",
+"name_pl": "papier",
+"name_en": "paper",
+"category": "material",
+"tonnes": 1000.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "plastics",
+"name_pl": "tworzywa sztuczne",
+"name_en": "plastics",
+"category": "material",
+"tonnes": 650.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "basic_chemicals",
+"name_pl": "chemikalia",
+"name_en": "basic chemicals",
+"category": "material",
+"tonnes": 1100.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "fertilizers",
+"name_pl": "nawozy",
+"name_en": "fertilisers",
+"category": "material",
+"tonnes": 2700.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "textiles",
+"name_pl": "tkaniny",
+"name_en": "textiles",
+"category": "material",
+"tonnes": 200.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "composites",
+"name_pl": "materiały zaawansowane",
+"name_en": "advanced materials",
+"category": "material",
+"tonnes": 30.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "processed_food",
+"name_pl": "żywność przetworzona",
+"name_en": "processed food",
+"category": "consumer",
+"tonnes": 500.0,
+"durability": 0.93,
+"tradability": 1.0
+},
+{
+"id": "meat_dairy",
+"name_pl": "mięso i nabiał",
+"name_en": "meat and dairy",
+"category": "consumer",
+"tonnes": 270.0,
+"durability": 0.7,
+"tradability": 0.9
+},
+{
+"id": "beverages",
+"name_pl": "napoje",
+"name_en": "beverages",
+"category": "consumer",
+"tonnes": 1000.0,
+"durability": 0.99,
+"tradability": 0.6
+},
+{
+"id": "alcohol",
+"name_pl": "alkohol",
+"name_en": "alcohol",
+"category": "consumer",
+"tonnes": 300.0,
+"durability": 1.0,
+"tradability": 0.9
+},
+{
+"id": "cigarettes",
+"name_pl": "wyroby tytoniowe",
+"name_en": "tobacco products",
+"category": "consumer",
+"tonnes": 60.0,
+"durability": 0.99,
+"tradability": 0.9
+},
+{
+"id": "clothing",
+"name_pl": "odzież i obuwie",
+"name_en": "clothing and footwear",
+"category": "consumer",
+"tonnes": 45.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "furniture",
+"name_pl": "meble",
+"name_en": "furniture",
+"category": "consumer",
+"tonnes": 250.0,
+"durability": 1.0,
+"tradability": 0.9
+},
+{
+"id": "appliances",
+"name_pl": "sprzęt AGD",
+"name_en": "household appliances",
+"category": "consumer",
+"tonnes": 120.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "consumer_electronics",
+"name_pl": "elektronika użytkowa",
+"name_en": "consumer electronics",
+"category": "consumer",
+"tonnes": 9.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "household_chemicals",
+"name_pl": "chemia domowa i kosmetyki",
+"name_en": "household chemicals",
+"category": "consumer",
+"tonnes": 180.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "pharmaceuticals",
+"name_pl": "leki",
+"name_en": "pharmaceuticals",
+"category": "consumer",
+"tonnes": 7.0,
+"durability": 0.98,
+"tradability": 1.0
+},
+{
+"id": "medical_equipment",
+"name_pl": "sprzęt medyczny",
+"name_en": "medical equipment",
+"category": "capital",
+"tonnes": 8.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "machinery",
+"name_pl": "maszyny",
+"name_en": "machinery",
+"category": "capital",
+"tonnes": 70.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "electrical_equipment",
+"name_pl": "urządzenia elektryczne",
+"name_en": "electrical equipment",
+"category": "capital",
+"tonnes": 65.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "semiconductors",
+"name_pl": "półprzewodniki",
+"name_en": "semiconductors",
+"category": "capital",
+"tonnes": 0.6,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "computers",
+"name_pl": "komputery i serwery",
+"name_en": "computers and servers",
+"category": "capital",
+"tonnes": 6.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "telecom_equipment",
+"name_pl": "sprzęt telekomunikacyjny",
+"name_en": "telecom equipment",
+"category": "capital",
+"tonnes": 5.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "batteries",
+"name_pl": "akumulatory",
+"name_en": "batteries",
+"category": "capital",
+"tonnes": 55.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "instruments",
+"name_pl": "aparatura precyzyjna",
+"name_en": "precision instruments",
+"category": "capital",
+"tonnes": 7.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "robots",
+"name_pl": "roboty i automatyka",
+"name_en": "robots and automation",
+"category": "capital",
+"tonnes": 25.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "cars",
+"name_pl": "samochody osobowe",
+"name_en": "cars",
+"category": "consumer",
+"tonnes": 55.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "trucks_buses",
+"name_pl": "ciężarówki i autobusy",
+"name_en": "trucks and buses",
+"category": "capital",
+"tonnes": 95.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "vehicle_parts",
+"name_pl": "części samochodowe",
+"name_en": "vehicle parts",
+"category": "capital",
+"tonnes": 110.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "trains",
+"name_pl": "tabor kolejowy",
+"name_en": "rolling stock",
+"category": "capital",
+"tonnes": 70.0,
+"durability": 1.0,
+"tradability": 0.7
+},
+{
+"id": "ships",
+"name_pl": "statki",
+"name_en": "ships",
+"category": "capital",
+"tonnes": 350.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "aircraft",
+"name_pl": "samoloty",
+"name_en": "aircraft",
+"category": "capital",
+"tonnes": 1.5,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "renewables_equipment",
+"name_pl": "turbiny i panele",
+"name_en": "turbines and solar panels",
+"category": "capital",
+"tonnes": 180.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "small_arms",
+"name_pl": "broń strzelecka i amunicja",
+"name_en": "small arms and ammunition",
+"category": "military",
+"tonnes": 40.0,
+"durability": 1.0,
+"tradability": 0.6
+},
+{
+"id": "military_vehicles",
+"name_pl": "pojazdy bojowe",
+"name_en": "military vehicles",
+"category": "military",
+"tonnes": 12.0,
+"durability": 1.0,
+"tradability": 0.6
+},
+{
+"id": "advanced_weapons",
+"name_pl": "rakiety i lotnictwo bojowe",
+"name_en": "missiles and combat aircraft",
+"category": "military",
+"tonnes": 2.0,
+"durability": 1.0,
+"tradability": 0.6
+},
+{
+"id": "drones",
+"name_pl": "drony",
+"name_en": "drones",
+"category": "military",
+"tonnes": 5.0,
+"durability": 1.0,
+"tradability": 0.8
+},
+{
+"id": "warships",
+"name_pl": "okręty wojenne",
+"name_en": "warships",
+"category": "military",
+"tonnes": 15.0,
+"durability": 1.0,
+"tradability": 0.4
+},
+{
+"id": "construction",
+"name_pl": "budownictwo",
+"name_en": "construction",
+"category": "service",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.03
+},
+{
+"id": "retail",
+"name_pl": "handel detaliczny i hurtowy",
+"name_en": "retail and wholesale",
+"category": "service",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.02
+},
+{
+"id": "freight",
+"name_pl": "transport towarów",
+"name_en": "freight transport",
+"category": "service",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.3
+},
+{
+"id": "passenger_transport",
+"name_pl": "transport pasażerski",
+"name_en": "passenger transport",
+"category": "service",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.2
+},
+{
+"id": "telecom",
+"name_pl": "telekomunikacja",
+"name_en": "telecommunications",
+"category": "service",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.1
+},
+{
+"id": "software",
+"name_pl": "oprogramowanie i usługi IT",
+"name_en": "software and IT services",
+"category": "service",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.8
+},
+{
+"id": "finance",
+"name_pl": "finanse i ubezpieczenia",
+"name_en": "finance and insurance",
+"category": "service",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.4
+},
+{
+"id": "housing",
+"name_pl": "mieszkania i nieruchomości",
+"name_en": "housing and real estate",
+"category": "service",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.0
+},
+{
+"id": "business_services",
+"name_pl": "usługi dla firm",
+"name_en": "business services",
+"category": "service",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.4
+},
+{
+"id": "media",
+"name_pl": "media i rozrywka",
+"name_en": "media and entertainment",
+"category": "service",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.4
+},
+{
+"id": "hospitality",
+"name_pl": "turystyka i gastronomia",
+"name_en": "tourism and catering",
+"category": "service",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.35
+},
+{
+"id": "education",
+"name_pl": "edukacja",
+"name_en": "education",
+"category": "service",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.05
+},
+{
+"id": "healthcare",
+"name_pl": "opieka zdrowotna",
+"name_en": "healthcare",
+"category": "service",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.02
+},
+{
+"id": "public_admin",
+"name_pl": "administracja publiczna",
+"name_en": "public administration",
+"category": "service",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.0
+},
+{
+"id": "water_waste",
+"name_pl": "woda i odpady",
+"name_en": "water and waste",
+"category": "service",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.02
+},
+{
+"id": "research",
+"name_pl": "badania i rozwój",
+"name_en": "research and development",
+"category": "service",
+"tonnes": 0.0,
+"durability": 0.0,
+"tradability": 0.3
+},
+{
+"id": "opiates",
+"name_pl": "opiaty",
+"name_en": "opiates",
+"category": "illegal",
+"tonnes": 0.05,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "cocaine",
+"name_pl": "kokaina",
+"name_en": "cocaine",
+"category": "illegal",
+"tonnes": 0.02,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "cannabis",
+"name_pl": "marihuana",
+"name_en": "cannabis",
+"category": "illegal",
+"tonnes": 0.2,
+"durability": 0.97,
+"tradability": 1.0
+},
+{
+"id": "synthetic_drugs",
+"name_pl": "narkotyki syntetyczne",
+"name_en": "synthetic drugs",
+"category": "illegal",
+"tonnes": 0.05,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "illicit_arms",
+"name_pl": "nielegalna broń",
+"name_en": "illicit arms",
+"category": "illegal",
+"tonnes": 20.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "contraband",
+"name_pl": "przemyt akcyzowy",
+"name_en": "contraband",
+"category": "illegal",
+"tonnes": 50.0,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "counterfeits",
+"name_pl": "podróbki",
+"name_en": "counterfeits",
+"category": "illegal",
+"tonnes": 40.0,
+"durability": 1.0,
+"tradability": 1.0
+}
+]
