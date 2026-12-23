@@ -1,0 +1,10 @@
+/target
+/data/raw
+/tools/bin
+/client/.godot
+/saves
+/runs
+/models
+*.key
+config.local.*
+__pycache__/
