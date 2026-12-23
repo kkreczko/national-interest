@@ -11,6 +11,7 @@ pub trait Brain: Send + Sync {
 pub struct Idle;
 impl Brain for Idle { fn choose(&self, _: &World, _: &Ctx, _: CountryId, _: Vec<Candidate>) -> Vec<Command> { vec![] } }
 
+const FALLBACK: &str = "engine.fallback";
 pub const SAVE_VERSION: u32 = 1;
 #[derive(Serialize, Deserialize)]
 pub struct Save { pub version: u32, pub world: World, pub log: Vec<(Date, Command)> }
@@ -25,6 +26,7 @@ pub struct Engine {
     pub log: Vec<(Date, Command)>,
     /// Kontrole ksiąg po każdym tygodniu (testy, tryb wsadowy).
     pub paranoid: bool,
+    decided: bool,
 }
 
 /// Wskaźniki zapisywane co miesiąc do `Country::history`.
@@ -51,7 +53,7 @@ impl Engine {
         for (i, s) in systems.iter().enumerate() {
             for a in s.actions() { let id = a.id.clone(); assert!(actions.insert(id.clone(), (i, a)).is_none(), "akcja {id} zarejestrowana dwa razy"); }
         }
-        Engine { data, world, systems, brain, actions, log, paranoid: false }
+        Engine { data, world, systems, brain, actions, log, paranoid: false, decided: false }
     }
     pub fn tick(&self) -> u64 { self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64 }
     fn ctx(&self) -> Ctx<'_> { Ctx { data: &self.data, seed: self.world.seed, tick: self.tick(), systems: &self.systems } }
@@ -112,10 +114,17 @@ impl Engine {
         for cmd in plans.into_iter().flatten() { let _ = self.execute(cmd); }
     }
     pub fn candidates(&self, actor: CountryId) -> Vec<Candidate> { self.systems.iter().flat_map(|s| s.candidates(&self.world, &self.ctx(), actor)).collect() }
-    /// Cały miesiąc: decyzje, 4 tygodnie, rozliczenie miesiąca.
-    pub fn step_month(&mut self, llm_fallback: &[CountryId]) {
-        self.decide(llm_fallback);
-        while self.world.week < WEEKS_PER_MONTH { self.step_week(); }
+    /// Najmniejszy krok: decyzje, potem tydzień, potem rozliczenie miesiąca (wtedy `true`).
+    /// Serwer zwalnia między krokami blokadę, więc klient może czytać świat w trakcie tury.
+    /// `llm_fallback`: państwa modelu, dla których odpowiedź nie nadeszła; decyduje algorytm.
+    pub fn step(&mut self, llm_fallback: &[CountryId]) -> bool {
+        if !self.decided {
+            for c in llm_fallback { self.log.push((self.world.date, Command::new(*c, Source::System, FALLBACK, Value::Null))); }
+            self.decide(llm_fallback);
+            self.decided = true;
+            return false;
+        }
+        if self.world.week < WEEKS_PER_MONTH { self.step_week(); return false; }
         let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
         for s in &self.systems { s.month(&mut self.world, &ctx); }
         if self.world.date.month() == 12 { for s in &self.systems { s.year(&mut self.world, &ctx); } }
@@ -124,6 +133,24 @@ impl Engine {
         self.record_history();
         self.world.week = 0;
         self.world.date = self.world.date.plus(1);
+        self.decided = false;
+        true
+    }
+    pub fn step_month(&mut self, llm_fallback: &[CountryId]) { while !self.step(llm_fallback) {} }
+    /// Czy świat stoi na początku miesiąca. Tylko wtedy wolno wydawać polecenia i zapisywać.
+    pub fn at_rest(&self) -> bool { !self.decided && self.world.week == 0 }
+    /// Odtwarza partię z ziarna i dziennika do podanej daty.
+    pub fn replay(data: Arc<GameData>, systems: Vec<Box<dyn System>>, brain: Box<dyn Brain>, seed: u64, lang: &str, log: &[(Date, Command)], until: Date) -> Result<Self, String> {
+        let mut e = Self::new(data, systems, brain, seed, lang);
+        let mut it = log.iter().peekable();
+        while e.world.date < until {
+            let mut fallback = vec![];
+            while let Some((_, cmd)) = it.next_if(|(d, _)| *d == e.world.date) {
+                if cmd.action == FALLBACK { fallback.push(cmd.actor); } else { e.execute(cmd.clone()).map_err(|x| format!("odtwarzanie {}: {x}", cmd.action))?; }
+            }
+            e.step_month(&fallback);
+        }
+        Ok(e)
     }
     fn record_history(&mut self) {
         for c in &mut self.world.countries { for (k, v) in metrics(c) { c.history.entry(k.to_string()).or_default().push(v as f32); } }

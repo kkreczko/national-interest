@@ -1,0 +1,98 @@
+//! Testy na lokalnym serwerze udającym dostawcę; nic nie wychodzi do sieci.
+use ni_llm::*;
+use serde_json::{Value, json};
+use std::{io::{BufRead, BufReader, Read, Write}, net::TcpListener, sync::{Arc, Mutex}};
+
+type Seen = Arc<Mutex<Vec<Value>>>;
+fn fake(handler: impl Fn(&Value, usize) -> (u16, Value) + Send + 'static) -> (String, Seen) {
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    let seen: Seen = Seen::default();
+    let s2 = seen.clone();
+    std::thread::spawn(move || for (n, c) in l.incoming().enumerate() {
+        let mut c = c.unwrap();
+        let mut r = BufReader::new(c.try_clone().unwrap());
+        let (mut line, mut len) = (String::new(), 0);
+        loop { line.clear(); r.read_line(&mut line).unwrap(); if let Some(v) = line.to_lowercase().strip_prefix("content-length:") { len = v.trim().parse().unwrap(); } if line.trim().is_empty() { break; } }
+        let mut b = vec![0; len];
+        r.read_exact(&mut b).unwrap();
+        let v: Value = serde_json::from_slice(&b).unwrap_or(Value::Null);
+        let (code, out) = handler(&v, n);
+        s2.lock().unwrap().push(v);
+        let out = out.to_string();
+        write!(c, "HTTP/1.1 {code} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{out}", out.len()).unwrap();
+    });
+    (url, seen)
+}
+fn chat(text: &str) -> Value { json!({"choices": [{"finish_reason": "stop", "message": {"content": text}}], "usage": {"prompt_tokens": 1000, "completion_tokens": 500}}) }
+fn provider(id: &str, url: &str) -> Provider { Provider { id: id.into(), label: id.into(), kind: Kind::OpenAi, base_url: url.into(), model: "m".into(), price_in: 1000.0, price_out: 0.0, needs_key: false } }
+fn hub(name: &str, ps: Vec<Provider>, limit: f64) -> Hub {
+    let d = std::env::temp_dir().join(format!("ni-llm-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    let h = Hub::open(d);
+    h.set_config(Config { providers: ps, monthly_limit_usd: limit, ..Default::default() }).unwrap();
+    h
+}
+fn question() -> Request { prompts::talk("pl", &json!({"name": "Jan"}), &[], "Dzień dobry", &json!([])) }
+const GOOD: &str = "```json\n{\"reply\":\"Słucham.\",\"attitude\":0.05,\"commitments\":[]}\n```";
+
+#[test]
+fn provider_without_schema_support_still_answers_and_is_remembered() {
+    let (u, seen) = fake(|v, _| if v["response_format"]["type"] == "json_schema" { (400, json!({"error": {"message": "unsupported"}})) } else { (200, chat(GOOD)) });
+    let h = hub("schema", vec![provider("deepseek", &u)], 100.0);
+    for _ in 0..2 { assert_eq!(h.ask(Task::Talk, None, &question()).unwrap().json["reply"], "Słucham."); }
+    let s = seen.lock().unwrap();
+    assert_eq!(s.len(), 3, "odmowę formatu poznajemy tylko raz");
+    assert!(s[1]["messages"][0]["content"].as_str().unwrap().contains("schematem"));
+}
+#[test]
+fn refusal_and_outage_move_to_next_provider() {
+    let (a, _) = fake(|_, _| (200, json!({"choices": [{"finish_reason": "content_filter", "message": {"content": ""}}]})));
+    let (b, _) = fake(|_, _| (500, json!({})));
+    let (c, _) = fake(|_, _| (200, chat(GOOD)));
+    let h = hub("order", vec![provider("a", &a), provider("b", &b), provider("c", &c)], 100.0);
+    assert_eq!(h.ask(Task::Talk, None, &question()).unwrap().provider, "c");
+    assert_eq!(h.ask(Task::Talk, Some("c"), &question()).unwrap().provider, "c");
+}
+#[test]
+fn spending_limit_stops_requests() {
+    let (u, seen) = fake(|_, _| (200, chat(GOOD)));
+    let h = hub("limit", vec![provider("x", &u)], 1.5);
+    assert!(h.ask(Task::Talk, None, &question()).is_ok() && h.ask(Task::Talk, None, &question()).is_ok());
+    assert_eq!(h.ask(Task::Talk, None, &question()).unwrap_err(), LlmError::Budget);
+    assert_eq!(seen.lock().unwrap().len(), 2);
+}
+#[test]
+fn malformed_answer_is_rejected_after_retry() {
+    let (u, seen) = fake(|_, _| (200, chat("{\"reply\": 5}")));
+    let h = hub("bad", vec![provider("x", &u)], 100.0);
+    assert!(matches!(h.ask(Task::Talk, None, &question()), Err(LlmError::BadOutput(_))));
+    assert_eq!(seen.lock().unwrap().len(), 2);
+    assert_eq!(hub("none", vec![], 1.0).ask(Task::Talk, None, &question()).unwrap_err(), LlmError::None);
+}
+#[test]
+fn keys_stay_private() {
+    let mut p = provider("tajny", "http://127.0.0.1:9");
+    p.needs_key = true;
+    let h = hub("keys", vec![p.clone()], 1.0);
+    assert_eq!(h.test(&p).unwrap_err(), LlmError::NoKey);
+    assert!(!h.ready(Task::Talk));
+    h.set_key("tajny", "sk-sekret").unwrap();
+    assert!(h.ready(Task::Talk) && !h.describe().to_string().contains("sk-sekret"));
+    #[cfg(unix)]
+    { use std::os::unix::fs::PermissionsExt; let f = std::env::temp_dir().join(format!("ni-llm-{}-keys/keys.json", std::process::id())); assert_eq!(std::fs::metadata(f).unwrap().permissions().mode() & 0o777, 0o600); }
+}
+/// Adapter Claude mówi prawdziwym protokołem Messages: sprawdzamy kształt zapytania i odczyt odpowiedzi.
+#[test]
+fn claude_adapter_uses_structured_output_and_handles_refusal() {
+    let (u, seen) = fake(|_, n| (200, json!({"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-6", "stop_sequence": null, "stop_reason": if n == 0 { "end_turn" } else { "refusal" },
+        "content": [{"type": "text", "text": "{\"reply\":\"Tak.\",\"attitude\":0,\"commitments\":[]}"}], "usage": {"input_tokens": 10, "output_tokens": 5}})));
+    let mut p = presets().into_iter().find(|p| p.id == "claude").unwrap();
+    p.base_url = u;
+    let h = hub("claude", vec![p], 100.0);
+    h.set_key("claude", "test").unwrap();
+    assert_eq!(h.ask(Task::Talk, None, &question()).unwrap().json["reply"], "Tak.");
+    let q = seen.lock().unwrap()[0].clone();
+    assert_eq!((q["model"].as_str(), q["output_config"]["format"]["type"].as_str(), q["fallbacks"].as_str()), (Some("claude-opus-5-6"), Some("json_schema"), Some("default")));
+    assert_eq!(h.ask(Task::Talk, None, &question()).unwrap_err(), LlmError::Refused);
+}
