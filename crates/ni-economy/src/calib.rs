@@ -127,7 +127,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
 
     let mut s: Vec<Solved> = d.countries.iter().map(|c| {
         let gdp = c.ind("gdp_musd");
-        let growth = c.ind("growth").clamp(-0.02, 0.09);
+        let growth = c.ind("growth").clamp(-0.02, 0.06);
         Solved {
             gdp, product_tax: (0.32 * c.ind("gov_rev_gdp")).min(0.14) * gdp, x: vec![0.0; st.ni], q: vec![0.0; st.ng], mix: d.industries.iter().map(|i| i.outputs.iter().map(|o| o.1).collect()).collect(),
             intensity: vec![1.0; st.ng], cons: vec![0.0; st.ng], gov: vec![0.0; st.ng], inv_pub: vec![0.0; st.ng], inv: vec![0.0; st.ng], demand: vec![0.0; st.ng], m: vec![0.0; st.ng], e: vec![0.0; st.ng],

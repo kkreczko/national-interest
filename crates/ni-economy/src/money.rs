@@ -6,7 +6,8 @@ pub const ASSETS: [&str; 5] = ["usd", "eur", "cny", "gold", "crypto"];
 pub const CODES: [&str; 8] = ["USD", "EUR", "CNY", "GBP", "JPY", "CHF", "INR", "ZAR"];
 pub const REGIMES: [&str; 6] = ["float", "managed", "peg", "board", "adopted", "union"];
 const UNIONS: [&str; 3] = ["XOF", "XAF", "XCD"];
-const PEGS: [(&str, &str, FxRegime); 22] = [
+const PEGS: [(&str, &str, FxRegime); 23] = [
+    ("KWT", "USD", FxRegime::Peg),
     ("SAU", "USD", FxRegime::Peg), ("ARE", "USD", FxRegime::Peg), ("QAT", "USD", FxRegime::Peg), ("BHR", "USD", FxRegime::Peg), ("OMN", "USD", FxRegime::Peg), ("JOR", "USD", FxRegime::Peg), ("BHS", "USD", FxRegime::Peg), ("BRB", "USD", FxRegime::Peg), ("BLZ", "USD", FxRegime::Peg),
     ("DJI", "USD", FxRegime::Board), ("XCD", "USD", FxRegime::Board), ("BIH", "EUR", FxRegime::Board), ("DNK", "EUR", FxRegime::Peg), ("XOF", "EUR", FxRegime::Peg), ("XAF", "EUR", FxRegime::Peg), ("CPV", "EUR", FxRegime::Peg), ("COM", "EUR", FxRegime::Peg),
     ("NPL", "INR", FxRegime::Peg), ("BTN", "INR", FxRegime::Peg), ("LSO", "ZAR", FxRegime::Peg), ("SWZ", "ZAR", FxRegime::Peg), ("NAM", "ZAR", FxRegime::Peg),
@@ -119,6 +120,27 @@ fn revalue(st: &Stat, w: &mut World) {
     }
 }
 
+fn follow(c: &mut Country, world: f64) {
+    let fx = c.econ.m.fx;
+    let drift = ((yearly(c.econ.x.expected) - world).clamp(-0.05, 5.0) / 12.0).exp();
+    for (v, k) in c.econ.x.cur.invoice.iter_mut().zip([0.08, 0.3]) { *v = if *v <= 0.0 { fx } else { let to = *v * drift; to + (fx - to) * k }; }
+}
+
+pub fn invoice(e: &Econ, raw: bool) -> f64 { let v = e.x.cur.invoice[usize::from(raw)]; if v > 0.0 { v } else { e.m.fx } }
+
+fn settle_neutral(x: &mut EconX) {
+    x.neutral += (0.008 + 0.3 * x.tfp_trend - x.neutral) / 150.0 + 0.05 * (-0.01 - 0.5 * x.expected.max(0.0) - x.neutral).max(0.0);
+}
+
+pub fn havens(st: &Stat, w: &mut World) {
+    for c in &mut w.countries {
+        let (bank, dealer) = (c.econ.bank, c.econ.fx_dealer);
+        let need = c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * c.econ.x.bonds.bank);
+        let spare = (c.econ.ledger.balance(bank) - 1.2 * need).min(-c.econ.ledger.balance(dealer));
+        if spare > 0.0 { c.econ.ledger.pay(bank, dealer, spare, Flow::AssetSale); }
+    }
+}
+
 fn flows(st: &Stat, w: &mut World, env: &Env) {
     for c in &mut w.countries {
         let p = |k: usize| c.policies[k];
@@ -129,7 +151,7 @@ fn flows(st: &Stat, w: &mut World, env: &Env) {
         let x = &c.econ.x;
         let real = c.econ.m.policy_rate - x.expected;
         let safe = if matches!(c.currency.code.as_str(), "USD" | "EUR" | "CHF" | "JPY") { 0.5 } else { 1.0 };
-        let pull = 1.5 * ((real - env.world_real) - (x.neutral - x.world_real0)).clamp(-0.05, 0.05);
+        let lure = 1.2 * open * ((real - env.world_real) - (x.neutral - x.world_real0)).clamp(-0.05, 0.05);
         let fear = safe * (0.6 * (x.spread - (x.spread_base + x.risk0).max(0.05)).max(0.0) + 0.05 * x.panic + 0.04 * c.services.pressure.capital_flight + 0.05 * (0.35 - c.politics.stability).max(0.0));
         let goal = dollar_goal(st, c);
         let held = deposits(c);
@@ -138,8 +160,11 @@ fn flows(st: &Stat, w: &mut World, env: &Env) {
         let run = x.cur.threat * 1.3 * y * open;
         let sold = convert * 0.06 * c.econ.m.exports / 12.0 * f64::from(u8::from(x.cur.threat > 0.0 || x.cur.jolt > 0.02 || shift > 0.0));
         let extra = x.cur.foreign_flow * c.econ.m.fx / 3.0;
-        let flow = x.capital_flow * y + (pull - fear) * open * y - shift * held - run + sold + extra;
+        let pull = (lure - x.cur.carry) * 0.1;
+        let flow = x.capital_flow * y + 12.0 * pull * y - fear * open * y - shift * held - run + sold + extra;
         c.econ.x.cur.dollar += shift;
+        c.econ.x.cur.carry += pull;
+        follow(c, env.world_infl);
         c.econ.x.cur.foreign_flow *= 2.0 / 3.0;
         c.econ.x.cur.flight = (shift * held + run) / y;
         let (r, nfa, fx) = (c.econ.m.bond_yield.min(0.12) * 0.5, c.econ.x.foreign_assets, c.econ.m.fx);
@@ -185,7 +210,7 @@ pub fn exchange(st: &Stat, w: &mut World, env: &Env) {
         let e = mean(&|c| effective_independence(st, c));
         let hawk = mean(&|c| c.econ.x.cur.hawk);
         let lean = mean(&|c| c.econ.x.cur.lean);
-        let gap = infl - target;
+        let gap = 0.5 * (infl + exp) - target;
         let stance = hawk * (0.0025 + 0.2 * gap.abs().min(0.1));
         let jobs = 1.0 * slack.clamp(-0.08, 0.03) * (1.0 - 12.0 * (gap - 0.01).max(0.0)).max(0.0);
         let raw = neutral + exp + 0.75 * gap + jobs + 0.02 * b.clamp(-1.0, 2.0) * hold + stance;
@@ -228,7 +253,7 @@ pub fn exchange(st: &Stat, w: &mut World, env: &Env) {
         c.econ.x.cur.next = rate;
         c.econ.x.cur.reasons = vec![("why.rate_foreign".into(), rate)];
         reserve_step(c, 0.0, 0.15);
-        c.econ.x.neutral += (0.008 + 0.3 * c.econ.x.tfp_trend - c.econ.x.neutral) / 300.0;
+        settle_neutral(&mut c.econ.x);
     }
     let usd = leader(w, "USD").map_or(1.0, |c| w.country(c).econ.x.ext_value);
     for c in &mut w.countries {
@@ -295,9 +320,9 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
     }
     let _ = env;
     let wish = goal + cur.basis;
-    let goal = wish.clamp(-0.005, 2.0);
+    let goal = wish.clamp(0.0, 2.0);
     let infl = c.econ.m.inflation - c.policies[st.p.inflation_target];
-    let auto = if cur.forced.is_some() || fixed(z.regime) && base.is_some() { 0.0 } else if infl < 0.005 && z.rate0 < 0.004 { (3.0 * (-0.005 - wish).max(0.0)).min(0.12) } else if c.econ.x.bonds.central > cur.central0 * c.econ.m.gdp + 0.001 * c.econ.m.gdp && z.rate0 > 0.015 { -0.02 } else { 0.0 };
+    let auto = if cur.forced.is_some() || fixed(z.regime) && base.is_some() { 0.0 } else if infl < 0.005 && z.rate0 < 0.004 { (3.0 * (-wish).max(0.0)).min(0.12) } else if c.econ.x.bonds.central > cur.central0 * c.econ.m.gdp + 0.001 * c.econ.m.gdp && z.rate0 > 0.015 { -0.02 } else { 0.0 };
     let next = match cur.forced { Some(r) => r, None => z.rate0 + (goal - z.rate0) * pace(goal - z.rate0) };
     let hold = if broken { 0.0 } else { z.hold };
     for i in &z.ids {
@@ -307,7 +332,7 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
         let share = c.econ.m.gdp / c.econ.m.fx / y_usd;
         reserve_step(c, bought * share, hold);
         let x = &mut c.econ.x;
-        x.neutral += (0.008 + 0.3 * x.tfp_trend - x.neutral) / 300.0;
+        settle_neutral(x);
         x.cur.gap = if broken { 0.45 * gap } else { gap };
         x.cur.threat = if broken { 0.0 } else { threat };
         x.cur.cover = cover;
@@ -593,6 +618,7 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     for v in [loans, bad_loans, bank_equity, &mut m.gdp, &mut m.cpi, &mut m.wage, &mut m.fx, &mut m.exports, &mut m.imports, &mut m.revenue, &mut m.spending, &mut m.debt] { *v /= k; }
     for v in [&mut x.pd, &mut x.landed, &mut x.pool, &mut x.import_bill, &mut x.import_duty, &mut x.import_freight, &mut x.ex_paid, &mut x.cost, &mut x.capex_plan, &mut x.gov_plan, &mut x.program_goods, &mut x.price_prev, &mut x.gdp_months, &mut x.cpi_months] { cut(v); }
     cut(&mut x.wage);
+    cut(&mut x.cur.invoice);
     cut(&mut x.va_month);
     cut(&mut x.final_use);
     x.va_year.iter_mut().for_each(|v| cut(v));
