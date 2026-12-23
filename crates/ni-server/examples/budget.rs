@@ -23,7 +23,17 @@ fn main() {
         for (miss, line) in rows { println!("{miss:5.1} {line}"); }
         return;
     }
+    let quarters = std::env::var("NI_Q").is_ok();
     for month in 0..=years * 12 {
+        if quarters && month % 3 == 0 {
+            for id in &ids {
+                let c = e.world.country(*id);
+                let (m, x) = (&c.econ.m, &c.econ.x);
+                let made: f64 = c.econ.plants.iter().map(|p| p.capacity * p.utilization).sum();
+                let cap: f64 = c.econ.plants.iter().map(|p| p.capacity).sum();
+                println!("Q {} {:3} kurs {:.3} stopa {:5.2} infl {:5.1} oczek {:5.1} bezr {:5.1} wykorz {:.3} wzrost {:5.1} eksport {:.1} import {:.1} rezerwy {:.1} płaca {:.3}", c.iso3, month, m.fx, m.policy_rate * 100.0, m.inflation * 100.0, x.expected * 100.0, m.unemployment * 100.0, made / cap.max(1e-9), m.growth * 100.0, m.exports / m.gdp * 100.0, m.imports / m.gdp * 100.0, m.reserves / m.gdp * 100.0, m.wage / m.cpi);
+            }
+        }
         if month % 12 == 0 {
             for (n, id) in ids.iter().enumerate() {
                 let c = e.world.country(*id);
