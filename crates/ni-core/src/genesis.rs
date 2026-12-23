@@ -61,7 +61,7 @@ fn group_shares(d: &CountryDef, r: &RegionDef) -> [f64; 10] {
 }
 
 /// Startowe wartości polityk z danych państwa; moduły mogą je doprecyzować w `init`.
-fn policies(data: &GameData, d: &CountryDef) -> Vec<f64> {
+fn policies(data: &GameData, d: &CountryDef, extra: Option<&serde_json::Value>) -> Vec<f64> {
     let mut v: Vec<f64> = data.policies.iter().map(|p| p.default).collect();
     let i = |k: &str| d.ind(k);
     let mut set = |k: &str, x: f64| { let p = data.policy(k); let def = &data.policies[p.i()]; v[p.i()] = x.clamp(def.min, def.max); };
@@ -83,6 +83,8 @@ fn policies(data: &GameData, d: &CountryDef) -> Vec<f64> {
     set("foreign_ownership", 0.15 + 0.75 * i("reg_quality"));
     set("tariff_general", 0.12 - 0.1 * i("reg_quality"));
     set("inflation_target", if i("inflation") > 0.08 { 0.05 } else { 0.025 });
+    // Wartości wpisane ręcznie w `data/politics/<ISO3>.json` mają pierwszeństwo; są tu, żeby gospodarka wzorcowała się już na nich.
+    for (k, x) in extra.and_then(|e| e["policies"].as_object()).into_iter().flatten() { if let Some(x) = x.as_f64() { set(k, x); } }
     v
 }
 
@@ -95,10 +97,11 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
         let central_bank = l.open(AccKind::CentralBank, true);
         let bank = l.open(AccKind::Bank, true);
         let fx_dealer = l.open(AccKind::FxDealer, true);
+        let extra = data.extra(&format!("politics/{}.json", d.iso3));
         Country {
             id: CountryId(ci as u16), iso3: d.iso3.clone(), tier: if d.tier == "Full" { Tier::Full } else { Tier::Simple }, color: d.color.clone(),
             capital: data.find_region(&d.capital_region).unwrap_or_default(), currency: d.currency.clone(), blocs: d.blocs.clone(),
-            controller: Controller::Algorithm, policies: policies(data, d), measures: vec![], pending_ops: vec![], regions: vec![], firms: vec![],
+            controller: Controller::Algorithm, policies: policies(data, d, extra.as_ref()), measures: vec![], pending_ops: vec![], regions: vec![], firms: vec![],
             econ: Econ {
                 ledger: l, gov, central_bank, bank, fx_dealer, plants: vec![], price: vec![1.0; ng], supply: vec![0.0; ng], demand: vec![0.0; ng], imports: vec![0.0; ng], exports: vec![0.0; ng],
                 loans: 0.0, bad_loans: 0.0, bank_equity: 0.0, reserves: vec![0.0; ng],
@@ -106,10 +109,8 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
             },
             society: Society { mood: 0.5, trust: 0.25 + 0.5 * d.ind("gov_eff"), cohesion: 0.3 + 0.5 * d.ind("stability"), education: d.ind("secondary").min(1.0) * 0.6 + d.ind("tertiary").min(1.0) * 0.4, health: ((d.ind("life_exp") - 50.0) / 35.0).clamp(0.0, 1.0), crime: 1.0 - d.ind("rule_of_law"), ..Default::default() },
             politics: Politics {
-                regime: Regime::Parliamentary, parties: vec![], offices: vec![], seats_total: 0,
-                government: Government { since: start, until: None, leader: PersonId(0), coalition: vec![], promises: vec![], start: BTreeMap::new(), fall: None, score: None },
-                past: vec![], term_months: 48, next_election: None, capital: 50.0, capital_gain: 5.0, approval: 0.5, stability: d.ind("stability"), legitimacy: 0.6,
-                pillars: [0.6; 4], coup_risk: 0.0, bills: vec![], laws: vec![], next_bill: 0, delegated: vec![],
+                government: Government { since: start, ..Default::default() }, regime: extra.as_ref().and_then(|x| serde_json::from_value(x["regime"].clone()).ok()).unwrap_or_default(),
+                term_months: 48, capital: 50.0, capital_gain: 5.0, approval: 0.5, stability: d.ind("stability"), legitimacy: 0.6, pillars: [0.6; 4], ..Default::default()
             },
             services: Services { intel: vec![0.0; nc], ..Default::default() },
             military: Military { personnel: d.ind("mil_personnel"), ..Default::default() },
