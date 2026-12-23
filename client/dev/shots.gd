@@ -1,0 +1,48 @@
+extends Node
+
+var out := OS.get_environment("NI_SHOTS")
+var steps: Array = []
+
+func _ready() -> void:
+	DirAccess.make_dir_recursive_absolute(out)
+	add_child(load("res://ui/ui.tscn").instantiate())
+	if OS.has_environment("NI_MAP"):
+		add_child(load("res://map/map.tscn").instantiate())
+	Game.notice.connect(func(t: String, bad: bool) -> void: print("KOMUNIKAT ", "ZŁY " if bad else "", t))
+	Game.defs_ready.connect(_run)
+	Net.start_local()
+
+func _shot(name: String, wait := 1.2) -> void:
+	await get_tree().create_timer(wait).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png"))
+	print("zrzut ", name)
+
+func _run() -> void:
+	var want := OS.get_environment("NI_ONLY").split(",", false)
+	if want.is_empty() or want.has("menu"):
+		await _shot("menu")
+	var iso := OS.get_environment("NI_COUNTRY") if OS.has_environment("NI_COUNTRY") else "POL"
+	var mode := OS.get_environment("NI_MODE") if OS.has_environment("NI_MODE") else "play"
+	var p := {"mode": mode, "country": iso, "lang": I18n.lang, "turn_months": 3, "seed": 7, "name": "Test"}
+	await Game.new_game(p)
+	var turns := int(OS.get_environment("NI_TURNS"))
+	for i in turns:
+		Game.end_turn()
+		await Game.turn_finished
+	for w in want:
+		if w == "menu":
+			continue
+		var parts := w.split("/")
+		var a := {}
+		if parts.size() > 1 and parts[1] != "":
+			a.tab = parts[1]
+		for x in parts.slice(2):
+			var kv := x.split("=")
+			a[kv[0]] = int(kv[1]) if kv[1].is_valid_int() else kv[1]
+		if a.has("params"):
+			a.params = JSON.parse_string(a.params)
+		Game.open_panel.emit(parts[0], a)
+		await _shot(w.replace("/", "_").replace("=", "-").replace(":", "-"))
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	get_tree().quit()

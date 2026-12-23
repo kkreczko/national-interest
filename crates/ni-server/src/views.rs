@@ -1,4 +1,5 @@
 use crate::game::*;
+use crate::game::Mode;
 use ni_core::prelude::*;
 use std::sync::{Arc, atomic::Ordering};
 
@@ -110,6 +111,25 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
             Ok(json!(out.iter().map(|e| event_view(g, e)).collect::<Vec<_>>()))
         }),
         "world.name" => s.with(|g| Ok(json!(g.engine.world.name(&g.engine.data, text("entity")?.parse()?, &g.meta.lang)))),
+        "world.search" => s.with(|g| {
+            let w = &g.engine.world;
+            let v = who(g, player)?.1;
+            let only = match p.get("country") { Some(x) if !x.is_null() => Some(country(g, p, v)?), _ => None };
+            let kinds: Vec<&str> = p["kinds"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            let find = p["search"].as_str().unwrap_or("").to_lowercase();
+            let mut all: Vec<(EntityRef, f64)> = vec![];
+            for c in w.countries.iter().filter(|c| only.is_none_or(|o| o == c.id)) {
+                if kinds.contains(&"country") { all.push((EntityRef::Country(c.id), 1e6)); }
+                if kinds.contains(&"firm") { all.extend(c.firms.iter().filter(|f| !f.bankrupt).map(|f| (EntityRef::Firm(f.id), f.revenue_y / c.econ.m.fx.max(1e-9)))); }
+                if kinds.contains(&"party") { all.extend((0..c.politics.parties.len()).map(|i| (EntityRef::Party(c.id, i as u8), c.politics.parties[i].polls))); }
+                if kinds.contains(&"media") { all.extend((0..c.media.len()).map(|i| (EntityRef::Media(c.id, i as u8), c.media[i].reach))); }
+            }
+            if kinds.contains(&"person") { all.extend(w.people.iter().filter(|x| x.status != LifeStatus::Dead && only.is_none_or(|o| o == x.country)).map(|x| (EntityRef::Person(x.id), x.influence))); }
+            if kinds.contains(&"gang") { all.extend(w.gangs.iter().filter(|x| only.is_none_or(|o| o == x.home)).map(|x| (EntityRef::Gang(x.id), x.power))); }
+            all.sort_by(|a, b| b.1.total_cmp(&a.1));
+            let home = |e: EntityRef| match e { EntityRef::Country(c) | EntityRef::Party(c, _) | EntityRef::Media(c, _) => Some(c), EntityRef::Firm(f) => Some(f.country()), EntityRef::Person(x) => Some(w.person(x).country), EntityRef::Gang(x) => w.gangs.get(x.i()).map(|x| x.home), _ => None };
+            Ok(json!(all.into_iter().map(|(e, _)| (e, g.engine.world.name(&g.engine.data, e, &g.meta.lang))).filter(|x| find.is_empty() || x.1.to_lowercase().contains(&find)).take(60).map(|(e, n)| json!({"id": e, "name": n, "country": home(e)})).collect::<Vec<_>>()))
+        }),
         "ai.options" => s.with(|g| {
             let v = who(g, player)?.1;
             let c = country(g, p, v)?;
@@ -130,14 +150,13 @@ fn defs(s: &Shared) -> Value {
     let d = &s.data;
     let names = |pl: &str, en: &str| json!({"pl": pl, "en": en});
     let actions: Vec<ActionDef> = crate::systems().iter().flat_map(|x| x.actions()).collect();
-    let action_text = |lang: &str| -> std::collections::BTreeMap<String, String> { actions.iter().flat_map(|a| [format!("action.{}", a.id), format!("action.{}.desc", a.id)]).map(|k| { let t = d.text(lang, &k).to_string(); (k, t) }).collect() };
     json!({
         "goods": d.goods.iter().map(|x| json!({"id": x.id, "name": names(&x.name_pl, &x.name_en), "category": x.category})).collect::<Vec<_>>(),
         "industries": d.industries.iter().map(|x| json!({"id": x.id, "name": names(&x.name_pl, &x.name_en), "sector": x.sector, "outputs": x.outputs, "inputs": x.inputs})).collect::<Vec<_>>(),
         "policies": d.policies,
         "countries": d.countries.iter().map(|x| json!({"iso3": x.iso3, "iso2": x.iso2, "name": names(&x.name_pl, &x.name_en), "tier": x.tier, "color": x.color, "currency": x.currency, "blocs": x.blocs, "gdp": x.ind("gdp_musd"), "population": x.ind("population"), "continent": x.continent})).collect::<Vec<_>>(),
         "regions": d.regions.iter().map(|x| json!({"id": x.id, "iso3": x.iso3, "name": names(&x.name_pl, &x.name_en), "lat": x.lat, "lon": x.lon, "city": names(&x.city_pl, &x.city_en)})).collect::<Vec<_>>(),
-        "actions": actions, "texts": {"pl": action_text("pl"), "en": action_text("en")},
+        "actions": actions, "texts": d.texts(),
         "groups": GroupKind::ALL.map(|x| x.id()), "metrics": metrics_keys(),
     })
 }

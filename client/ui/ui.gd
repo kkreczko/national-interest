@@ -1,0 +1,164 @@
+extends CanvasLayer
+
+const PANELS := ["cabinet", "economy", "budget", "law", "society", "people", "intel", "foreign", "military", "chronicle", "tools", "settings", "country", "region"]
+var root := Control.new()
+var hud: Hud
+var menu: Menu
+var _modal: Control
+var _toasts := VBoxContainer.new()
+
+func _ready() -> void:
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = Look.theme
+	add_child(root)
+	var cfg := ConfigFile.new()
+	cfg.load(I18n.SETTINGS)
+	get_tree().root.content_scale_factor = cfg.get_value("ui", "scale", 1.0)
+	_toasts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_toasts.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toasts.offset_top = 64
+	_toasts.z_index = 50
+	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build()
+	Game.game_changed.connect(_build)
+	Game.defs_ready.connect(_build)
+	Game.open_panel.connect(_open)
+	Game.notice.connect(toast)
+	Game.turn_finished.connect(_after_turn)
+	I18n.changed.connect(_build)
+	Net.lost.connect(func(reason: String) -> void: toast(Kit.t("net." + reason), true))
+
+func _build() -> void:
+	close_modal()
+	for x in [hud, menu]:
+		if x:
+			x.queue_free()
+	hud = null
+	menu = null
+	if Game.has_game():
+		hud = Hud.new()
+		root.add_child(hud)
+	else:
+		menu = Menu.new()
+		root.add_child(menu)
+	if _toasts.get_parent():
+		_toasts.get_parent().remove_child(_toasts)
+	root.add_child(_toasts)
+
+func toast(s: String, bad := false) -> void:
+	if s == "":
+		return
+	var l := Kit.para(s, 16)
+	l.custom_minimum_size.x = 420
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var p := Kit.card(l, Look.CINNABAR.darkened(0.45) if bad else Look.DESK)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toasts.add_child(p)
+	while _toasts.get_child_count() > 4:
+		_toasts.get_child(0).free()
+	var t := p.create_tween()
+	t.tween_interval(5.0 if bad else 3.5)
+	t.tween_property(p, "modulate:a", 0.0, 0.5)
+	t.tween_callback(p.queue_free)
+
+func close_modal() -> void:
+	if _modal:
+		_modal.queue_free()
+		_modal = null
+
+func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper := false) -> void:
+	close_modal()
+	_modal = Control.new()
+	_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var shade := ColorRect.new()
+	shade.color = Color(Look.DESK_DEEP, 0.55)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			close_modal())
+	_modal.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_modal.add_child(center)
+	var room := root.get_viewport_rect().size
+	var c := Kit.col(10)
+	if not paper:
+		c.add_child(Kit.row([Kit.wide(Kit.heading(title)), Kit.button("×", close_modal)]))
+	inner.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if height > 0:
+		c.add_child(inner)
+	else:
+		var s := Kit.scroll(inner)
+		c.add_child(s)
+		var fit := func() -> void:
+			if is_instance_valid(s):
+				s.custom_minimum_size.y = minf(inner.get_combined_minimum_size().y + 4, room.y * 0.76)
+		inner.minimum_size_changed.connect(fit)
+		inner.resized.connect(fit)
+		fit.call_deferred()
+	var p := Kit.card(c, Look.PAPER if paper else Look.DESK)
+	p.custom_minimum_size = Vector2(minf(width, room.x - 40), minf(height, room.y - 60))
+	center.add_child(p)
+	root.add_child(_modal)
+	root.move_child(_toasts, -1)
+
+func _open(name: String, a: Dictionary) -> void:
+	match name:
+		"action":
+			var f := ActionForm.create(a.action, a.get("params", {}), a.get("text", []))
+			f.done.connect(func(_o: Dictionary) -> void: close_modal())
+			f.cancelled.connect(close_modal)
+			modal(Game.action_text(a.action), f)
+		"entity":
+			_entity(str(a.id))
+		"talk":
+			modal(Kit.t("ui.talk"), Talk.create(str(a.person)), 760, 760)
+		"press":
+			modal("", Newspaper.create(int(a.get("date", Game.date() - 1)), close_modal), 1180, 900, true)
+		"menu":
+			modal(Kit.t("ui.game_menu"), GameMenu.new(), 420)
+		"settings":
+			var p: PanelBase = load("res://ui/panels/settings.gd").new()
+			modal(p.title(), p, 700, 760)
+		_:
+			if hud and name in PANELS:
+				close_modal()
+				hud.open(name, a)
+
+func _entity(id: String) -> void:
+	var n := id.get_slice(":", 1)
+	match id.get_slice(":", 0):
+		"person": _open("people", {"tab": "card", "person": id})
+		"country": _open("country", {"country": int(n)})
+		"region":
+			Game.select(id)
+			_open("region", {"region": int(n)})
+		"party": _open("law", {"tab": "parliament"})
+		"media": _open("people", {"tab": "media"})
+		"firm": _open("economy", {"tab": "firms", "firm": id})
+		_: _open("people", {"tab": "list", "near": id})
+
+func _after_turn(stopped: int) -> void:
+	if not hud or Game.status.get("auto", false):
+		return
+	if stopped >= 0:
+		toast(Kit.t("ui.stopped"))
+	if Game.mode() == "play":
+		_open("press", {})
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("ui_cancel"):
+		if _modal:
+			close_modal()
+		elif hud and hud.is_open():
+			hud.close()
+		elif hud:
+			_open("menu", {})
+		get_viewport().set_input_as_handled()
+	elif hud and not _modal and e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_ENTER or e.keycode == KEY_KP_ENTER:
+			Game.end_turn()
+		elif e.keycode >= KEY_1 and e.keycode <= KEY_9:
+			hud.toggle(Hud.RAIL[e.keycode - KEY_1])

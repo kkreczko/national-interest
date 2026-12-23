@@ -1,0 +1,185 @@
+class_name Menu
+extends Control
+
+var _side := VBoxContainer.new()
+var _page := VBoxContainer.new()
+var _pick := -1
+var _mode := "play"
+var _models: Array = []
+var _info := VBoxContainer.new()
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var p := PanelContainer.new()
+	p.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	p.offset_right = 420
+	p.add_theme_stylebox_override("panel", Look.box(Color(Look.DESK_DEEP, 0.93), Color.TRANSPARENT, 0, 36))
+	_side.add_theme_constant_override("separation", 10)
+	p.add_child(_side)
+	add_child(p)
+	Game.selected.connect(_from_map)
+	_home()
+
+func _home() -> void:
+	Kit.clear(_side)
+	_side.add_child(Kit.gap(60))
+	_side.add_child(Kit.text("National\nInterest", 58, Look.CHALK, Look.serif_bold))
+	_side.add_child(Kit.para(Kit.t("menu.tagline"), 17, Look.CHALK_DIM, Look.serif_italic))
+	_side.add_child(Kit.gap(30))
+	if Game.defs.is_empty():
+		_side.add_child(Kit.dim(Kit.t("menu.starting"), 16))
+	else:
+		_big("menu.play", func() -> void: _new("play"))
+		_big("menu.observer", func() -> void: _new("observer"))
+		_big("menu.editor", func() -> void: _new("editor"))
+		_big("menu.load", _load)
+	_big("ui.settings", func() -> void: Game.open_panel.emit("settings", {}))
+	_big("ui.quit", func() -> void:
+		get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+		get_tree().quit())
+
+func _big(key: String, f: Callable) -> void:
+	var b := Kit.button(Kit.t(key), f)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_override("font", Look.condensed_bold)
+	b.add_theme_font_size_override("font_size", 24)
+	b.add_theme_stylebox_override("normal", Look.box(Color.TRANSPARENT, Color.TRANSPARENT, 2, 6))
+	_side.add_child(b)
+
+func _head(key: String) -> void:
+	Kit.clear(_side)
+	_side.add_child(Kit.link("← " + Kit.t("ui.back"), _home))
+	_side.add_child(Kit.text(Kit.t(key), 32, Look.CHALK, Look.serif_bold))
+
+func _load() -> void:
+	_head("menu.load")
+	var r: Dictionary = await Net.ask("game.saves")
+	if not r.ok or not is_inside_tree():
+		return
+	var c := Kit.col(8)
+	if r.result.is_empty():
+		c.add_child(Kit.dim(Kit.t("menu.no_saves"), 15))
+	for s in r.result:
+		var info := Kit.col(0)
+		info.add_child(Kit.text(str(s.get("name", s.file))))
+		if s.has("date"):
+			info.add_child(Kit.dim(I18n.date(int(s.date)) if s.date is float else str(s.date), 13))
+		c.add_child(Kit.row([info, Kit.button(Kit.t("menu.open"), func() -> void: Game.load_game(s.file))]))
+	_side.add_child(Kit.scroll(c))
+
+func _new(mode: String) -> void:
+	_mode = mode
+	_models = []
+	_head("menu." + mode)
+	_side.add_child(Kit.dim(Kit.t("menu.%s.about" % mode), 15))
+	if mode == "play":
+		var find := LineEdit.new()
+		find.placeholder_text = Kit.t("ui.search")
+		var list := ItemList.new()
+		list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var ids: Array = range(Game.defs.countries.size()).filter(func(i: int) -> bool: return str(Game.defs.countries[i].tier).to_lower() == "full")
+		ids.sort_custom(func(a: int, b: int) -> bool: return Game.country_name(a).naturalnocasecmp_to(Game.country_name(b)) < 0)
+		var shown: Array = []
+		var show_list := func(q: String) -> void:
+			list.clear()
+			shown.clear()
+			for i in ids:
+				if q == "" or Game.country_name(i).to_lower().contains(q.to_lower()):
+					shown.append(i)
+					list.add_item(Game.country_name(i))
+		show_list.call("")
+		find.text_changed.connect(show_list)
+		list.item_selected.connect(func(i: int) -> void:
+			_choose(shown[i])
+			Game.select("country:%d" % shown[i]))
+		_side.add_child(find)
+		_side.add_child(list)
+		_info = Kit.col(6)
+		_side.add_child(_info)
+	var length := OptionButton.new()
+	for m in [1, 3, 6, 12]:
+		length.add_item(Kit.t("ui.turn.%d" % m))
+	length.select(1)
+	_side.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("ui.turn"))), length]))
+	var ai := Kit.col(4)
+	_side.add_child(ai)
+	_model_choice(ai)
+	if mode != "play":
+		_side.add_child(Kit.gap(0))
+	var go := Kit.button(Kit.t("menu.start"), Callable(), true)
+	go.pressed.connect(func() -> void:
+		if mode == "play" and _pick < 0:
+			Game.notice.emit(Kit.t("menu.pick"), true)
+			return
+		go.disabled = true
+		go.text = Kit.t("menu.building")
+		var p := {"mode": mode, "lang": I18n.lang, "turn_months": [1, 3, 6, 12][length.selected], "name": Game.country_name(_pick) if mode == "play" else Kit.t("mode." + mode), "llm": {}}
+		if mode == "play":
+			p.country = Game.defs.countries[_pick].iso3
+		for x in _models:
+			p.llm[x[0]] = x[1]
+		var r: Dictionary = await Game.new_game(p)
+		if not r.ok and is_instance_valid(go):
+			go.disabled = false
+			go.text = Kit.t("menu.start"))
+	_side.add_child(go)
+
+func _model_choice(box: VBoxContainer) -> void:
+	var r: Dictionary = await Net.ask("llm.info")
+	if not r.ok or not is_instance_valid(box) or not box.is_inside_tree():
+		return
+	var ready: Array = r.result.config.providers.filter(func(p: Dictionary) -> bool: return r.result["keys"].has(p.id) or not p.needs_key)
+	if r.result.config.local.enabled:
+		ready.append({"id": "local", "label": Kit.t("tab.local")})
+	if ready.is_empty():
+		box.add_child(Kit.dim(Kit.t("menu.no_models")))
+		return
+	box.add_child(Kit.text(Kit.t("menu.models"), 15))
+	var chosen := Kit.flow([], 6)
+	var pick := EntityPicker.create(["country"])
+	var who := OptionButton.new()
+	for p in ready:
+		who.add_item(p.label)
+	pick.kinds = ["static_country"]
+	var names := LineEdit.new()
+	names.placeholder_text = Kit.t("menu.models.hint")
+	names.text_changed.connect(func(s: String) -> void:
+		_models.clear()
+		Kit.clear(chosen)
+		for part in s.split(","):
+			var q := part.strip_edges().to_lower()
+			for c in Game.defs.countries:
+				if q != "" and (str(c.iso3).to_lower() == q or I18n.pick(c.name).to_lower() == q):
+					_models.append([c.iso3, ready[who.selected].id])
+					chosen.add_child(Kit.text(I18n.pick(c.name), 14, Look.MOSS.lightened(0.3))))
+	who.item_selected.connect(func(i: int) -> void:
+		for x in _models:
+			x[1] = ready[i].id)
+	pick.free()
+	box.add_child(Kit.row([Kit.wide(names), who]))
+	box.add_child(chosen)
+
+func _from_map(e: String) -> void:
+	if _mode != "play" or not is_instance_valid(_info) or not _info.is_inside_tree():
+		return
+	if e.begins_with("country:"):
+		_choose(int(e.get_slice(":", 1)))
+	elif e.begins_with("region:"):
+		var iso: String = Game.defs.regions[int(e.get_slice(":", 1))].iso3
+		for i in Game.defs.countries.size():
+			if Game.defs.countries[i].iso3 == iso:
+				_choose(i)
+
+func _choose(i: int) -> void:
+	Kit.clear(_info)
+	var c: Dictionary = Game.defs.countries[i]
+	if str(c.tier).to_lower() != "full":
+		_pick = -1
+		_info.add_child(Kit.para(Kit.t("menu.not_playable", {"country": I18n.pick(c.name)}), 15, Look.OCHRE))
+		return
+	_pick = i
+	_info.add_child(Kit.row([Panels.swatch(i, 36), Kit.text(I18n.pick(c.name), 24, Look.CHALK, Look.serif_bold)]))
+	_info.add_child(Kit.flow([Kit.stat(Kit.t("metric.gdp"), I18n.money(c.gdp, "USD")), Kit.stat(Kit.t("metric.population"), I18n.num(c.population / 1e6, 1) + " " + Kit.t("unit.million"))], 24))
+	if not c.blocs.is_empty():
+		_info.add_child(Kit.dim(", ".join(c.blocs)))

@@ -1,0 +1,225 @@
+extends PanelBase
+
+var _draft := {}
+var _knobs := {}
+var _domain := ""
+
+func title() -> String:
+	return Kit.t("panel.law")
+
+func tabs() -> Array:
+	return ["parliament", "new_law", "policies", "bills", "laws", "elections"]
+
+func fill(t: String) -> void:
+	match t:
+		"parliament": await _parliament()
+		"new_law": _new_law()
+		"policies": await _policies()
+		"bills": await _bills()
+		"laws": await _laws()
+		"elections": await _elections()
+
+func _parliament() -> void:
+	var p: Variant = await get_data("politics.parliament")
+	if p == null:
+		return
+	add(Kit.dim("%s · %s %d · %s %d" % [p.name, Kit.t("ui.majority"), int(p.majority), Kit.t("ui.constitutional"), int(p.constitutional)], 15))
+	var h := Hemicycle.new()
+	h.show_parties(p.parties)
+	add(h)
+	for x in p.parties:
+		var c := Kit.col(6)
+		var top := Kit.row([Panels.party_tag(x), Kit.wide(Kit.text(x.name, 15)), Kit.number(str(int(x.seats))), Kit.number(I18n.percent(x.polls, 0), Look.CHALK_DIM)])
+		c.add_child(top)
+		var more := Kit.row([Kit.text(x.leader.name, 14, Look.CHALK_DIM) if x.leader.id == null else Kit.entity("person:%d" % int(x.leader.id), x.leader.name, 14), Kit.fill()])
+		if x.governing:
+			more.add_child(Kit.text(Kit.t("ui.governing"), 14, Look.MOSS.lightened(0.3)))
+		else:
+			var rel := Kit.signed_bar(x.relation, 80)
+			rel.tooltip_text = Kit.t("ui.relation")
+			more.add_child(rel)
+			if x.has("join_will") and Game.can_act():
+				more.add_child(Panels.act("politics.coalition", {"party": x.ref, "join": true}, Kit.t("ui.invite")))
+		c.add_child(more)
+		c.add_child(Kit.dim(", ".join(x.voters.map(func(v: Dictionary) -> String: return "%s %s" % [v.name, I18n.percent(v.share, 0)])), 13))
+		c.add_child(Compass.of(x.views))
+		add(Kit.card(c))
+
+func _new_law() -> void:
+	add(Kit.dim(Kit.t("ui.law.about"), 15))
+	var text := TextEdit.new()
+	text.custom_minimum_size.y = 130
+	text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	text.placeholder_text = Kit.t("ui.law.placeholder")
+	text.text = _draft.get("text", "")
+	add(text)
+	var out := Kit.col(10)
+	var go := Kit.button(Kit.t("ui.law.interpret"), func() -> void: _interpret(text.text, out), true)
+	add(Kit.row([go]))
+	add(out)
+	if _draft.has("ops"):
+		_show_draft(out)
+
+func _interpret(text: String, out: VBoxContainer) -> void:
+	if text.strip_edges() == "":
+		return
+	Kit.clear(out)
+	out.add_child(Kit.dim(Kit.t("ui.law.reading"), 15))
+	var r: Dictionary = await Net.ask("law.translate", {"text": text, "country": Game.me()})
+	var note := ""
+	if not r.ok:
+		note = Kit.t("ui.law.simple")
+		r = await Net.ask("politics.draft", {"text": text, "country": Game.me()})
+	if not is_instance_valid(out) or not out.is_inside_tree():
+		return
+	Kit.clear(out)
+	if not r.ok:
+		out.add_child(Kit.para(r.error, 15, Look.OCHRE))
+		return
+	_draft = {"text": text, "title": r.result.title, "ops": r.result.ops, "changes": r.result.get("described", r.result.get("changes", [])), "unsupported": r.result.unsupported, "note": note, "explanation": r.result.get("explanation", "")}
+	_show_draft(out)
+
+func _show_draft(out: VBoxContainer) -> void:
+	if _draft.get("note", "") != "":
+		out.add_child(Kit.dim(_draft.note))
+	if _draft.get("explanation", "") != "":
+		out.add_child(Kit.para(_draft.explanation, 15))
+	for u in _draft.get("unsupported", []):
+		out.add_child(Kit.para(Kit.t("ui.law.unsupported", {"what": str(u)}), 15, Look.OCHRE))
+	if _draft.ops.is_empty():
+		out.add_child(Kit.para(Kit.t("ui.law.nothing"), 15, Look.OCHRE))
+		return
+	out.add_child(LawVote.create(_draft))
+
+func _policies() -> void:
+	var list: Variant = await get_data("politics.policies")
+	if list == null:
+		return
+	add(Kit.dim(Kit.t("ui.policies.about"), 15))
+	var changed := Kit.col(8)
+	add(changed)
+	var domains := {}
+	for p in list:
+		if not domains.has(p.domain):
+			domains[p.domain] = p.domain_name
+	if _domain == "":
+		_domain = args.get("domain", domains.keys()[0])
+	var pick := Kit.flow([], 4)
+	for d in domains:
+		var b := Kit.button(domains[d], func() -> void:
+			_domain = d
+			reload())
+		b.toggle_mode = true
+		b.set_pressed_no_signal(d == _domain)
+		pick.add_child(b)
+	add(pick)
+	for p in list:
+		if p.domain == _domain:
+			add(_knob(p, changed))
+	_changed_card(changed)
+
+func _knob(p: Dictionary, changed: VBoxContainer) -> Control:
+	var now: float = _knobs.get(p.id, {"value": p.value}).value
+	var pct: bool = p.unit in ["share", "gdp", "rate", "percent", "level"]
+	var k := 100.0 if pct else 1.0
+	var c := Kit.col(2)
+	var shown := Kit.number(I18n.num(now * k, _digits(p, k)) + ("%" if pct else ""))
+	c.add_child(Kit.row([Kit.wide(Kit.text(p.name)), Kit.text(Kit.t("ui.now") + " " + str(p.shown), 13, Look.CHALK_DIM), shown]))
+	var s := HSlider.new()
+	s.min_value = p.min * k
+	s.max_value = p.max * k
+	s.step = 1.0 if p.unit == "bool" else maxf((p.max - p.min) * k / 400.0, 0.0001)
+	s.value = now * k
+	s.editable = Game.can_act() and Game.sees(Game.me())
+	s.value_changed.connect(func(v: float) -> void:
+		shown.text = I18n.num(v, _digits(p, k)) + ("%" if pct else "")
+		_knobs[p.id] = {"value": v / k, "name": p.name}
+		if absf(v / k - p.value) < (p.max - p.min) / 500.0:
+			_knobs.erase(p.id))
+	s.drag_ended.connect(func(_c: bool) -> void: _changed_card(changed))
+	c.add_child(s)
+	return c
+
+func _digits(p: Dictionary, k: float) -> int:
+	var span: float = (p.max - p.min) * k
+	return 2 if span <= 5 else (1 if span <= 100 else 0)
+
+func _changed_card(box: VBoxContainer) -> void:
+	Kit.clear(box)
+	if _knobs.is_empty():
+		return
+	var ops: Array = []
+	for id in _knobs:
+		ops.append({"op": "set_policy", "policy": id, "value": _knobs[id].value})
+	var names: Array = _knobs.values().map(func(x: Dictionary) -> String: return x.name)
+	box.add_child(LawVote.create({"title": Kit.t("ui.law.change_title", {"what": ", ".join(names.slice(0, 3))}), "ops": ops, "text": ""}))
+	box.add_child(Kit.button(Kit.t("ui.law.reset"), func() -> void:
+		_knobs.clear()
+		reload()))
+
+func _bills() -> void:
+	var list: Variant = await get_data("politics.bills")
+	if list == null:
+		return
+	if list.is_empty():
+		add(Kit.dim(Kit.t("ui.no_bills"), 15))
+	for b in list.slice(0, 40):
+		add(Kit.card(_bill(b)))
+
+func _bill(b: Dictionary) -> Control:
+	var c := Kit.col(6)
+	c.add_child(Kit.row([Kit.para(b.title, 17, Look.CHALK, Look.ui_bold), Kit.text(Kit.t("stage." + str(b.stage).to_snake_case()), 14, Look.OCHRE if str(b.stage).to_lower() == "debate" else Look.CHALK_DIM)]))
+	c.add_child(Kit.row([Kit.entity(b.proposer.ref, b.proposer.name, 14), Kit.dim(I18n.date(int(b.introduced)) + (" → " + I18n.date(int(b.vote_on)) if b.vote_on != null else ""), 14)]))
+	for x in b.changes:
+		c.add_child(Kit.para("• " + str(x), 15))
+	if b.has("result"):
+		c.add_child(Kit.text(Kit.t("ui.vote_result", {"yes": int(b.result.yes), "no": int(b.result.no), "needed": int(b.result.needed)}), 15, Look.CHALK_DIM))
+	if b.has("chance"):
+		var detail := Kit.col(8)
+		c.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("ui.vote_forecast", {"yes": int(b.yes), "needed": int(b.needed)}), 15)), Kit.number(I18n.percent(b.chance, 0), Look.score(b.chance * 2 - 1))]))
+		c.add_child(Kit.flow([
+			Kit.button(Kit.t("ui.details"), func() -> void: _bill_details(int(b.id), detail)),
+			Panels.act("politics.negotiate", {"bill": int(b.id)}, Kit.t("ui.negotiate")),
+			Panels.act("politics.position", {"bill": int(b.id)}, Kit.t("ui.position")),
+			Panels.act("politics.withdraw", {"bill": int(b.id)}, Kit.t("ui.withdraw")),
+		], 6))
+		c.add_child(detail)
+	return c
+
+func _bill_details(id: int, box: VBoxContainer) -> void:
+	if box.get_child_count() > 0:
+		Kit.clear(box)
+		return
+	var r: Dictionary = await Net.ask("politics.bill", {"bill": id, "country": Game.me()})
+	if r.ok and is_instance_valid(box):
+		box.add_child(LawVote.forecast_view(r.result.forecast))
+		box.add_child(LawVote.exposure_view(r.result.exposure))
+
+func _laws() -> void:
+	var list: Variant = await get_data("politics.laws")
+	if list == null:
+		return
+	if list.is_empty():
+		add(Kit.dim(Kit.t("ui.no_laws"), 15))
+	for l in list.slice(0, 60):
+		var c := Kit.col(4)
+		c.add_child(Kit.row([Kit.para(l.title, 16, Look.CHALK_DIM if l.repealed else Look.CHALK), Kit.text(I18n.date(int(l.date)), 14, Look.CHALK_DIM)]))
+		for x in l.changes:
+			c.add_child(Kit.para("• " + str(x), 14, Look.CHALK_DIM))
+		if l.reversible and Game.can_act():
+			c.add_child(Kit.row([Panels.act("politics.repeal", {"law": int(l.id)}, Kit.t("ui.repeal"))]))
+		add(Kit.card(c))
+
+func _elections() -> void:
+	var e: Variant = await get_data("politics.elections")
+	if e == null:
+		return
+	if e.next != null:
+		add(Kit.para(Kit.t("ui.next_election", {"date": I18n.date(int(e.next))}), 17))
+	var polls: Array = e.polls.filter(func(x: Dictionary) -> bool: return x.polls > 0.004)
+	polls.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.polls > b.polls)
+	for x in polls:
+		add(Kit.row([Kit.wide(Panels.party_tag(x.party)), Kit.bar(x.polls * 2, Color(str(x.party.color)), 10, 180), Kit.number(I18n.percent(x.polls)), Kit.number(Kit.signed(x.polls - x.vote), Look.score(signf(x.polls - x.vote)))]))
+	section(Kit.t("ui.past_elections"))
+	for x in e.past:
+		add(Kit.row([Kit.wide(Kit.text("%s, %s" % [x.kind_name, I18n.date(int(x.date))])), Panels.party_tag(x.winner) if x.winner != null else Kit.fill(), Kit.number(Kit.t("ui.turnout") + " " + I18n.percent(x.turnout, 0))]))

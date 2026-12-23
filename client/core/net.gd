@@ -60,10 +60,22 @@ func ask(method: String, params: Dictionary = {}) -> Dictionary:
 	_next += 1
 	var reply := Reply.new()
 	_waiting[id] = reply
-	var body := JSON.stringify({"id": id, "method": method, "params": params}).to_utf8_buffer()
+	var body := JSON.stringify({"id": id, "method": method, "params": whole(params)}).to_utf8_buffer()
 	_sock.put_u32(body.size())
 	_sock.put_data(body)
 	return await reply.done
+
+func whole(v: Variant) -> Variant:
+	if v is float and is_finite(v) and v == floorf(v) and absf(v) < 1e15:
+		return int(v)
+	if v is Dictionary:
+		var d := {}
+		for k in v:
+			d[k] = whole(v[k])
+		return d
+	if v is Array:
+		return v.map(whole)
+	return v
 
 func _process(_dt: float) -> void:
 	_sock.poll()
