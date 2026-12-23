@@ -39,6 +39,24 @@ Wskaźniki procentowe zapisujemy jako ułamki (0.05, nie 5). Wskaźniki rządzen
 ## `data/world/network.json`
 `basins`: morza (id, name_pl, name_en, lat, lon). `edges`: `{a, b, mode:"road|rail|sea|pipeline_oil|pipeline_gas|power", km, capacity, name_pl?, name_en?}`; `a`/`b` to id regionu lub akwenu. `capacity`: road/rail/sea w mln t rocznie, pipeline w TWh rocznie, power w MW. Cieśniny i kanały (Bosfor, Suez, Panama, Malakka, Ormuz, Gibraltar, Bab al-Mandab, Sund) to osobne nazwane krawędzie między akwenami.
 
+## `data/climate/`
+Tworzy je `tools/build_climate.py`. `regions.json`: jeden wpis na region, w kolejności `data/world/regions.json`. Tablice mają 12 miesięcy od stycznia. Wartości regionu to połowa średniej z obszaru i połowa z okolicy głównego miasta, norma 1991–2020.
+
+| Pole | Znaczenie | Pochodzenie |
+|---|---|---|
+| `t`, `ts` | średnia temperatura i odchylenie rok do roku, °C | NASA POWER |
+| `p`, `ps` | opad w mm na dzień i jego względna zmienność | NASA POWER |
+| `w`, `ws`, `s`, `ss` | wiatr na 50 m (m/s) i promieniowanie słoneczne (MJ/m² na dobę) ze zmiennością | NASA POWER |
+| `warm` | ile razy szybciej niż świat ociepla się region | trend 1981–2025 |
+| `elev` | średnia wysokość, m | ETOPO |
+| `low` | udział lądu poniżej 10 m | **szacunek** z rastra wysokości |
+| `river` | znaczenie dużych rzek, 0–1 | **szacunek** z Natural Earth 50m |
+| `quake`, `quake_max` | wstrząsy M ≥ 6 rocznie i największa możliwa siła | USGS; tło w regionach bez zapisów to **szacunek** |
+| `storm`, `storm_kt`, `storm_season` | przejścia cyklonu rocznie, typowa nadwyżka wiatru ponad 64 węzły, rozkład w roku | HURDAT2, JMA |
+| `storm_est` | `true`: cyklony regionu policzone wzorem z szerokości, morza i wybrzeża (Ocean Indyjski, Australia) | **szacunek** |
+
+Ryzyka powodzi, pożaru i suszy nie ma w pliku, bo wynika z modelu: `ni-climate` liczy na starcie 120 lat pogody i z nich bierze normy gleby, rzek i progi. `patterns.json`: 48 wspólnych wzorców temperatury i opadu (EOF, wartości ×100), pamięć miesięczna każdego z nich i pamięć reszty lokalnej. Wzorce wyjaśniają 79% zmienności temperatury i 60% opadu.
+
 ## `client/map/`
 - `regions.png`: raster indeksów regionów, RGB = indeks+1 w 24 bitach (0 = woda), odwzorowanie Millera, bez wygładzania; `regions_europe.png`: to samo dla wycinka Europy w wyższej rozdzielczości.
 - `height.png` (16 bit), `height_europe.png`: rzeźba z ETOPO 2022; `water.png`: rzeki i jeziora.
