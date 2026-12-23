@@ -1,0 +1,170 @@
+{
+ "iso3": "SAU",
+ "regime": "AbsoluteMonarchy",
+ "chamber": {
+  "name_pl": "Rada Konsultacyjna",
+  "name_en": "Consultative Council",
+  "seats": 150,
+  "voting": "Proportional",
+  "threshold": 0.0,
+  "constitutional": 0.667
+ },
+ "term_months": 0,
+ "next_election": null,
+ "parties": [
+  {
+   "short": "DWR",
+   "name_pl": "Dwór następcy tronu",
+   "name_en": "Crown Prince's Court",
+   "color": "#1b7a3d",
+   "leader": "Nawaf bin Khalid",
+   "female": false,
+   "views": [
+    0.35,
+    0.3,
+    0.9,
+    0.25
+   ],
+   "seats": 70,
+   "vote": 1.0,
+   "polls": 1.0,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SAU-RIY": 0.3
+   }
+  },
+  {
+   "short": "KSI",
+   "name_pl": "Starsi książęta",
+   "name_en": "Senior Princes",
+   "color": "#b8962e",
+   "leader": "Bandar bin Saud",
+   "female": false,
+   "views": [
+    0.2,
+    0.6,
+    0.65,
+    0.15
+   ],
+   "seats": 25,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "ULE",
+   "name_pl": "Uczeni religijni",
+   "name_en": "Religious Scholars",
+   "color": "#3b3b3b",
+   "leader": "Saleh Al-Harbiyan",
+   "female": false,
+   "views": [
+    -0.15,
+    1.0,
+    0.8,
+    0.55
+   ],
+   "seats": 25,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SAU-RIY": 0.3
+   }
+  },
+  {
+   "short": "TEC",
+   "name_pl": "Technokraci",
+   "name_en": "Technocrats",
+   "color": "#2c7fb8",
+   "leader": "Majid Al-Dossary",
+   "female": false,
+   "views": [
+    0.5,
+    0.0,
+    0.45,
+    -0.4
+   ],
+   "seats": 30,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SAU-EST": 0.3,
+    "SAU-MAK": 0.2
+   }
+  }
+ ],
+ "ruler": {
+  "name": "Khalid bin Mansur",
+  "born": 1937,
+  "heir": {
+   "name": "Nawaf bin Khalid",
+   "born": 1985
+  },
+  "clarity": 0.9
+ },
+ "fourth": "clergy",
+ "pillars": [
+  0.78,
+  0.82,
+  0.62,
+  0.55
+ ],
+ "pillar_power": [
+  0.6,
+  0.8,
+  0.6,
+  0.6
+ ],
+ "policies": {
+  "corporate_tax": 0.1,
+  "vat": 0.15,
+  "vat_food": 0.15,
+  "income_tax_low": 0.0,
+  "income_tax_mid": 0.0,
+  "income_tax_high": 0.0,
+  "social_contributions": 0.2,
+  "retirement_age": 65.0,
+  "minimum_wage": 0.35,
+  "conscription": 0.0,
+  "abortion_access": 0.1,
+  "same_sex_rights": 0.0,
+  "gun_rights": 0.15,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.9,
+  "decentralization": 0.1,
+  "immigration": 0.5,
+  "election_fairness": 0.0,
+  "party_restrictions": 1.0,
+  "press_freedom": 0.05,
+  "alcohol_control": 0.95,
+  "drug_policy": 0.95,
+  "subsidy_energy": 0.045,
+  "gender_equality": 0.25,
+  "resource_royalty": 0.8,
+  "union_rights": 0.0,
+  "sentencing": 0.9,
+  "judicial_independence": 0.25,
+  "executive_power": 0.95,
+  "foreign_ownership": 0.55
+ }
+}

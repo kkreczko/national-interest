@@ -1,0 +1,276 @@
+{
+ "iso3": "ITA",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Izba Deputowanych",
+  "name_en": "Chamber of Deputies",
+  "seats": 400,
+  "voting": "Mixed",
+  "threshold": 0.03,
+  "constitutional": 0.667
+ },
+ "term_months": 60,
+ "next_election": "2027-09",
+ "parties": [
+  {
+   "short": "FRA",
+   "name_pl": "Włoskie Braterstwo",
+   "name_en": "Italian Fraternity",
+   "color": "#0a3a6b",
+   "leader": "Chiara Lombardini",
+   "female": true,
+   "views": [
+    0.25,
+    0.65,
+    0.45,
+    0.4
+   ],
+   "seats": 117,
+   "vote": 0.26,
+   "polls": 0.2829,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "ITA-LAZ": 0.3,
+    "ITA-TAA": -0.6,
+    "ITA-EMR": -0.1
+   }
+  },
+  {
+   "short": "DEM",
+   "name_pl": "Demokraci Włoscy",
+   "name_en": "Italian Democrats",
+   "color": "#e4002b",
+   "leader": "Federica Galli",
+   "female": true,
+   "views": [
+    -0.35,
+    -0.6,
+    -0.2,
+    -0.6
+   ],
+   "seats": 72,
+   "vote": 0.19,
+   "polls": 0.2109,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "ITA-EMR": 0.5,
+    "ITA-TOS": 0.4,
+    "ITA-SIC": -0.4
+   }
+  },
+  {
+   "short": "RUC",
+   "name_pl": "Ruch Obywateli",
+   "name_en": "Citizens' Movement",
+   "color": "#ffd400",
+   "leader": "Riccardo Bellandi",
+   "female": false,
+   "views": [
+    -0.5,
+    -0.2,
+    0.0,
+    0.2
+   ],
+   "seats": 50,
+   "vote": 0.154,
+   "polls": 0.144,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "ITA-CAM": 0.8,
+    "ITA-SIC": 0.5,
+    "ITA-PUG": 0.4,
+    "ITA-CAL": 0.4,
+    "ITA-VEN": -0.7,
+    "ITA-LOM": -0.6,
+    "ITA-TAA": -0.9
+   }
+  },
+  {
+   "short": "LIG",
+   "name_pl": "Sojusz Północy i Południa",
+   "name_en": "Alliance of North and South",
+   "color": "#0e7a3b",
+   "leader": "Stefano Moretti",
+   "female": false,
+   "views": [
+    0.4,
+    0.65,
+    0.45,
+    0.65
+   ],
+   "seats": 58,
+   "vote": 0.088,
+   "polls": 0.0669,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "ITA-VEN": 0.6,
+    "ITA-LOM": 0.5,
+    "ITA-FVG": 0.4,
+    "ITA-CAM": -0.5
+   }
+  },
+  {
+   "short": "FOR",
+   "name_pl": "Wolność Włoch",
+   "name_en": "Italian Liberty",
+   "color": "#0087dc",
+   "leader": "Davide Ferrante",
+   "female": false,
+   "views": [
+    0.55,
+    0.25,
+    0.05,
+    -0.45
+   ],
+   "seats": 56,
+   "vote": 0.081,
+   "polls": 0.0874,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "ITA-CAL": 0.6,
+    "ITA-SIC": 0.6,
+    "ITA-MOL": 0.4
+   }
+  },
+  {
+   "short": "ZIL",
+   "name_pl": "Sojusz Czerwono-Zielony",
+   "name_en": "Red-Green Alliance",
+   "color": "#50a045",
+   "leader": "Silvia Marchesan",
+   "female": true,
+   "views": [
+    -0.75,
+    -0.8,
+    -0.4,
+    -0.35
+   ],
+   "seats": 11,
+   "vote": 0.036,
+   "polls": 0.0669,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "AZC",
+   "name_pl": "Centrum Reform",
+   "name_en": "Reform Centre",
+   "color": "#003f87",
+   "leader": "Paolo Santoro",
+   "female": false,
+   "views": [
+    0.45,
+    -0.3,
+    -0.2,
+    -0.75
+   ],
+   "seats": 20,
+   "vote": 0.078,
+   "polls": 0.0617,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "FUT",
+   "name_pl": "Suwerenna Ojczyzna",
+   "name_en": "Sovereign Homeland",
+   "color": "#3b2f2f",
+   "leader": "Lorenzo Guidi",
+   "female": false,
+   "views": [
+    0.1,
+    0.95,
+    0.8,
+    0.9
+   ],
+   "seats": 5,
+   "vote": 0.0,
+   "polls": 0.0669,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "AUT",
+   "name_pl": "Autonomie regionalne",
+   "name_en": "Regional Autonomies",
+   "color": "#c0392b",
+   "leader": "Klaus Oberhofer",
+   "female": false,
+   "views": [
+    0.15,
+    0.2,
+    -0.2,
+    -0.4
+   ],
+   "seats": 11,
+   "vote": 0.01,
+   "polls": 0.0123,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "ITA-TAA": 3.8,
+    "ITA-VDA": 3.8
+   }
+  }
+ ],
+ "fourth": "clergy",
+ "policies": {
+  "corporate_tax": 0.28,
+  "vat": 0.22,
+  "vat_food": 0.08,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.25,
+  "income_tax_high": 0.43,
+  "social_contributions": 0.38,
+  "retirement_age": 67.0,
+  "minimum_wage": 0.47,
+  "conscription": 0.0,
+  "abortion_access": 0.65,
+  "same_sex_rights": 0.7,
+  "gun_rights": 0.35,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.45,
+  "decentralization": 0.65,
+  "immigration": 0.25,
+  "capital_gains_tax": 0.26,
+  "union_rights": 0.65,
+  "labor_protection": 0.65,
+  "wealth_tax": 0.001
+ }
+}

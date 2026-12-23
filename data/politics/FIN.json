@@ -1,0 +1,246 @@
+{
+ "iso3": "FIN",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Eduskunta",
+  "name_en": "Parliament",
+  "seats": 200,
+  "voting": "Proportional",
+  "threshold": 0.03,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2027-04",
+ "parties": [
+  {
+   "short": "KOK",
+   "name_pl": "Koalicja Narodowa Finlandii",
+   "name_en": "Finnish National Coalition",
+   "color": "#0135a5",
+   "leader": "Mikko Laaksonen",
+   "female": false,
+   "views": [
+    0.6,
+    0.1,
+    0.15,
+    -0.55
+   ],
+   "seats": 48,
+   "vote": 0.208,
+   "polls": 0.1888,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "FIN-18": 0.4,
+    "FIN-E": -0.4
+   }
+  },
+  {
+   "short": "PER",
+   "name_pl": "Prawdziwi Obywatele",
+   "name_en": "True Citizens",
+   "color": "#ffde55",
+   "leader": "Anna Koivula",
+   "female": true,
+   "views": [
+    0.2,
+    0.65,
+    0.5,
+    0.75
+   ],
+   "seats": 46,
+   "vote": 0.201,
+   "polls": 0.1429,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "FIN-S": 0.2,
+    "FIN-W": 0.1
+   }
+  },
+  {
+   "short": "SDP",
+   "name_pl": "Socjaldemokraci Finlandii",
+   "name_en": "Finnish Social Democrats",
+   "color": "#e11931",
+   "leader": "Juha Rantanen",
+   "female": false,
+   "views": [
+    -0.45,
+    -0.4,
+    0.0,
+    -0.4
+   ],
+   "seats": 43,
+   "vote": 0.199,
+   "polls": 0.2449,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "FIN-S": 0.2
+   }
+  },
+  {
+   "short": "KES",
+   "name_pl": "Partia Centrum Finlandii",
+   "name_en": "Finnish Centre",
+   "color": "#01954b",
+   "leader": "Timo Heikkilä",
+   "female": false,
+   "views": [
+    0.1,
+    0.35,
+    0.05,
+    -0.1
+   ],
+   "seats": 23,
+   "vote": 0.113,
+   "polls": 0.1531,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "FIN-N": 1.0,
+    "FIN-E": 0.6,
+    "FIN-18": -1.0
+   }
+  },
+  {
+   "short": "LEW",
+   "name_pl": "Unia Lewicy",
+   "name_en": "Union of the Left",
+   "color": "#aa0000",
+   "leader": "Laura Mäkelin",
+   "female": true,
+   "views": [
+    -0.8,
+    -0.75,
+    -0.35,
+    -0.2
+   ],
+   "seats": 11,
+   "vote": 0.071,
+   "polls": 0.102,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "FIN-N": 0.2,
+    "FIN-18": 0.1
+   }
+  },
+  {
+   "short": "ZIE",
+   "name_pl": "Fińscy Ekolodzy",
+   "name_en": "Finnish Ecologists",
+   "color": "#61bf1a",
+   "leader": "Päivi Saarinen",
+   "female": true,
+   "views": [
+    -0.15,
+    -0.8,
+    -0.45,
+    -0.65
+   ],
+   "seats": 13,
+   "vote": 0.07,
+   "polls": 0.0816,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "FIN-18": 0.4
+   }
+  },
+  {
+   "short": "RKP",
+   "name_pl": "Szwedzka Partia Ludowa",
+   "name_en": "Swedish People's League",
+   "color": "#ffcc99",
+   "leader": "Oskar Lindroos",
+   "female": false,
+   "views": [
+    0.35,
+    -0.4,
+    -0.25,
+    -0.7
+   ],
+   "seats": 10,
+   "vote": 0.043,
+   "polls": 0.0459,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "FIN-W": 0.6,
+    "FIN-18": 0.2
+   }
+  },
+  {
+   "short": "CHR",
+   "name_pl": "Chrześcijanie Finlandii",
+   "name_en": "Finnish Christians",
+   "color": "#2b67c9",
+   "leader": "Elina Harju",
+   "female": true,
+   "views": [
+    0.2,
+    0.9,
+    0.25,
+    0.05
+   ],
+   "seats": 6,
+   "vote": 0.047,
+   "polls": 0.0408,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.2,
+  "vat": 0.255,
+  "vat_food": 0.135,
+  "income_tax_low": 0.08,
+  "income_tax_mid": 0.28,
+  "income_tax_high": 0.51,
+  "social_contributions": 0.24,
+  "retirement_age": 65.0,
+  "minimum_wage": 0.48,
+  "conscription": 0.85,
+  "abortion_access": 0.9,
+  "same_sex_rights": 0.95,
+  "gun_rights": 0.55,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.75,
+  "immigration": 0.35,
+  "alcohol_control": 0.6,
+  "carbon_tax": 0.75,
+  "union_rights": 0.7,
+  "gender_equality": 0.85,
+  "tuition_fees": 0.05
+ }
+}

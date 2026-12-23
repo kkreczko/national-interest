@@ -1,0 +1,272 @@
+{
+ "iso3": "BEL",
+ "regime": "ConstitutionalMonarchy",
+ "chamber": {
+  "name_pl": "Izba Reprezentantów",
+  "name_en": "Chamber of Representatives",
+  "seats": 150,
+  "voting": "Proportional",
+  "threshold": 0.05,
+  "constitutional": 0.667
+ },
+ "term_months": 60,
+ "next_election": "2029-06",
+ "parties": [
+  {
+   "short": "SOJ",
+   "name_pl": "Unia Flamandzka",
+   "name_en": "Flemish Union",
+   "color": "#ffd100",
+   "leader": "Koen Verstraete",
+   "female": false,
+   "views": [
+    0.5,
+    0.25,
+    0.25,
+    0.1
+   ],
+   "seats": 24,
+   "vote": 0.167,
+   "polls": 0.1613,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "BEL-VLG": 3.4,
+    "BEL-BRU": 0.6
+   }
+  },
+  {
+   "short": "VLB",
+   "name_pl": "Najpierw Flandria",
+   "name_en": "Flanders First",
+   "color": "#ffcc33",
+   "leader": "Wim Claessens",
+   "female": false,
+   "views": [
+    0.2,
+    0.75,
+    0.65,
+    0.85
+   ],
+   "seats": 20,
+   "vote": 0.138,
+   "polls": 0.1613,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": true,
+   "strongholds": {
+    "BEL-VLG": 3.4,
+    "BEL-BRU": 0.4
+   }
+  },
+  {
+   "short": "MRV",
+   "name_pl": "Liberałowie Walonii",
+   "name_en": "Walloon Liberals",
+   "color": "#0047ab",
+   "leader": "Olivier Lambermont",
+   "female": false,
+   "views": [
+    0.7,
+    0.05,
+    0.15,
+    -0.3
+   ],
+   "seats": 20,
+   "vote": 0.103,
+   "polls": 0.0968,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "BEL-WAL": 3.4,
+    "BEL-BRU": 3.0
+   }
+  },
+  {
+   "short": "PSW",
+   "name_pl": "Socjaliści Walonii",
+   "name_en": "Walloon Socialists",
+   "color": "#e2001a",
+   "leader": "Benoît Dufrasne",
+   "female": false,
+   "views": [
+    -0.5,
+    -0.45,
+    -0.1,
+    -0.4
+   ],
+   "seats": 16,
+   "vote": 0.08,
+   "polls": 0.0968,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "BEL-WAL": 3.4,
+    "BEL-BRU": 2.6
+   }
+  },
+  {
+   "short": "ENG",
+   "name_pl": "Centrum Obywatelskie",
+   "name_en": "Citizens' Centre",
+   "color": "#00a3b4",
+   "leader": "Xavier Gillard",
+   "female": false,
+   "views": [
+    0.05,
+    0.0,
+    -0.1,
+    -0.5
+   ],
+   "seats": 14,
+   "vote": 0.068,
+   "polls": 0.0645,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "BEL-WAL": 3.4,
+    "BEL-BRU": 2.6
+   }
+  },
+  {
+   "short": "VOO",
+   "name_pl": "Socjaliści Flandrii",
+   "name_en": "Flemish Socialists",
+   "color": "#ff2e3d",
+   "leader": "Dries Mertens",
+   "female": false,
+   "views": [
+    -0.4,
+    -0.35,
+    0.0,
+    -0.4
+   ],
+   "seats": 13,
+   "vote": 0.081,
+   "polls": 0.1075,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "BEL-VLG": 3.4,
+    "BEL-BRU": 0.4
+   }
+  },
+  {
+   "short": "CDV",
+   "name_pl": "Chrześcijańska Flandria",
+   "name_en": "Christian Flanders",
+   "color": "#f5822a",
+   "leader": "Stijn Baeten",
+   "female": false,
+   "views": [
+    0.1,
+    0.2,
+    0.05,
+    -0.45
+   ],
+   "seats": 11,
+   "vote": 0.08,
+   "polls": 0.086,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "BEL-VLG": 3.4
+   }
+  },
+  {
+   "short": "PTB",
+   "name_pl": "Front Pracy",
+   "name_en": "Labour Front",
+   "color": "#a50f15",
+   "leader": "Thierry Colson",
+   "female": false,
+   "views": [
+    -0.9,
+    -0.45,
+    0.0,
+    0.15
+   ],
+   "seats": 15,
+   "vote": 0.099,
+   "polls": 0.1183,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "BEL-WAL": 0.6,
+    "BEL-BRU": 0.7
+   }
+  },
+  {
+   "short": "ZIE",
+   "name_pl": "Zieloni i Liberałowie",
+   "name_en": "Greens and Liberals",
+   "color": "#3fae49",
+   "leader": "Sarah Lemmens",
+   "female": true,
+   "views": [
+    0.0,
+    -0.6,
+    -0.3,
+    -0.65
+   ],
+   "seats": 17,
+   "vote": 0.115,
+   "polls": 0.1075,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "BEL-BRU": 0.8
+   }
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.25,
+  "vat": 0.21,
+  "vat_food": 0.06,
+  "income_tax_low": 0.12,
+  "income_tax_mid": 0.3,
+  "income_tax_high": 0.5,
+  "social_contributions": 0.38,
+  "retirement_age": 66.0,
+  "minimum_wage": 0.47,
+  "conscription": 0.0,
+  "abortion_access": 0.8,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.25,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.15,
+  "decentralization": 0.9,
+  "immigration": 0.4,
+  "labor_protection": 0.65,
+  "union_rights": 0.8,
+  "unemployment_benefit": 0.5
+ }
+}

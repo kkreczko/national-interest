@@ -1,0 +1,159 @@
+{
+ "iso3": "KWT",
+ "regime": "AbsoluteMonarchy",
+ "chamber": {
+  "name_pl": "Zgromadzenie Narodowe (zawieszone)",
+  "name_en": "National Assembly (suspended)",
+  "seats": 50,
+  "voting": "Proportional",
+  "threshold": 0.0,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2028-05",
+ "parties": [
+  {
+   "short": "DWR",
+   "name_pl": "Dwór emira",
+   "name_en": "Emir's Court",
+   "color": "#007a3d",
+   "leader": "Yousef Al-Rashidan",
+   "female": false,
+   "views": [
+    0.25,
+    0.35,
+    0.75,
+    0.05
+   ],
+   "seats": 25,
+   "vote": 1.0,
+   "polls": 0.4,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "KUP",
+   "name_pl": "Rody kupieckie",
+   "name_en": "Merchant Families",
+   "color": "#3a6ea5",
+   "leader": "Faisal Al-Bahar",
+   "female": false,
+   "views": [
+    0.7,
+    0.05,
+    0.25,
+    -0.4
+   ],
+   "seats": 8,
+   "vote": 0.0,
+   "polls": 0.15,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "ISL",
+   "name_pl": "Blok islamski",
+   "name_en": "Islamic Bloc",
+   "color": "#2e7d32",
+   "leader": "Hamad Al-Azmiyan",
+   "female": false,
+   "views": [
+    -0.25,
+    0.9,
+    0.25,
+    0.25
+   ],
+   "seats": 9,
+   "vote": 0.0,
+   "polls": 0.22,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "PLE",
+   "name_pl": "Blok plemienny",
+   "name_en": "Tribal Bloc",
+   "color": "#a67c52",
+   "leader": "Bader Al-Mutairan",
+   "female": false,
+   "views": [
+    -0.45,
+    0.7,
+    0.1,
+    0.2
+   ],
+   "seats": 8,
+   "vote": 0.0,
+   "polls": 0.23,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "ruler": {
+  "name": "Nasir bin Sabih",
+  "born": 1940,
+  "heir": {
+   "name": "Jaber bin Nasir",
+   "born": 1953
+  },
+  "clarity": 0.7
+ },
+ "fourth": "clergy",
+ "pillars": [
+  0.74,
+  0.74,
+  0.62,
+  0.52
+ ],
+ "pillar_power": [
+  0.4,
+  0.6,
+  0.75,
+  0.45
+ ],
+ "policies": {
+  "corporate_tax": 0.05,
+  "vat": 0.0,
+  "vat_food": 0.0,
+  "income_tax_low": 0.0,
+  "income_tax_mid": 0.0,
+  "income_tax_high": 0.0,
+  "social_contributions": 0.1,
+  "retirement_age": 55.0,
+  "minimum_wage": 0.15,
+  "conscription": 0.45,
+  "abortion_access": 0.15,
+  "same_sex_rights": 0.0,
+  "gun_rights": 0.1,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.7,
+  "decentralization": 0.1,
+  "immigration": 0.45,
+  "election_fairness": 0.2,
+  "party_restrictions": 0.9,
+  "alcohol_control": 1.0,
+  "drug_policy": 0.9,
+  "subsidy_energy": 0.06,
+  "resource_royalty": 0.85,
+  "public_wages": 1.5,
+  "crypto_policy": 0.02,
+  "executive_power": 0.9
+ }
+}

@@ -1,0 +1,203 @@
+{
+ "iso3": "ROU",
+ "regime": "SemiPresidential",
+ "chamber": {
+  "name_pl": "Izba Deputowanych",
+  "name_en": "Chamber of Deputies",
+  "seats": 331,
+  "voting": "Proportional",
+  "threshold": 0.05,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2028-12",
+ "parties": [
+  {
+   "short": "PSD",
+   "name_pl": "Socjaldemokraci Rumunii",
+   "name_en": "Romanian Social Democrats",
+   "color": "#e4022d",
+   "leader": "Mihai Dumbravă",
+   "female": false,
+   "views": [
+    -0.3,
+    0.4,
+    0.2,
+    0.05
+   ],
+   "seats": 86,
+   "vote": 0.22,
+   "polls": 0.2,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "ROU-SV": 0.5,
+    "ROU-SM": 0.3,
+    "ROU-NE": 0.2,
+    "ROU-VE": -0.3,
+    "ROU-NV": -0.4
+   }
+  },
+  {
+   "short": "AUR",
+   "name_pl": "Złota Unia Rumunów",
+   "name_en": "Golden Union of Romanians",
+   "color": "#d4a017",
+   "leader": "Cristian Olaru",
+   "female": false,
+   "views": [
+    0.0,
+    0.85,
+    0.55,
+    0.9
+   ],
+   "seats": 94,
+   "vote": 0.28,
+   "polls": 0.3895,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {
+    "ROU-SE": 0.2,
+    "ROU-NE": 0.2,
+    "ROU-NV": -0.1
+   }
+  },
+  {
+   "short": "PNL",
+   "name_pl": "Liberałowie Narodowi",
+   "name_en": "National Liberals",
+   "color": "#ffdd00",
+   "leader": "Radu Vlădescu",
+   "female": false,
+   "views": [
+    0.45,
+    0.35,
+    0.1,
+    -0.45
+   ],
+   "seats": 49,
+   "vote": 0.143,
+   "polls": 0.1789,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "ROU-NV": 0.3
+   }
+  },
+  {
+   "short": "USR",
+   "name_pl": "Uratujmy Rumunię",
+   "name_en": "Save Romania",
+   "color": "#00a6ff",
+   "leader": "Andrei Munteanu",
+   "female": false,
+   "views": [
+    0.45,
+    -0.45,
+    -0.35,
+    -0.8
+   ],
+   "seats": 40,
+   "vote": 0.124,
+   "polls": 0.1263,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "ROU-BI": 0.4,
+    "ROU-VE": 0.3,
+    "ROU-NV": 0.2
+   }
+  },
+  {
+   "short": "WEG",
+   "name_pl": "Unia Węgrów",
+   "name_en": "Hungarian Union",
+   "color": "#2e7d4f",
+   "leader": "Zoltán Barabás",
+   "female": false,
+   "views": [
+    0.1,
+    0.5,
+    -0.1,
+    -0.45
+   ],
+   "seats": 22,
+   "vote": 0.063,
+   "polls": 0.0526,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "ROU-CE": 3.0,
+    "ROU-NV": 2.0
+   }
+  },
+  {
+   "short": "MNI",
+   "name_pl": "Mniejszości i niezrzeszeni",
+   "name_en": "Minorities and Independents",
+   "color": "#95a5a6",
+   "leader": "Petru Caragea",
+   "female": false,
+   "views": [
+    0.05,
+    0.1,
+    0.0,
+    -0.3
+   ],
+   "seats": 40,
+   "vote": 0.09,
+   "polls": 0.0526,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "president": {
+  "name": "Ștefan Neagoe",
+  "female": false,
+  "party": "USR",
+  "next": "2030-05",
+  "term_months": 60,
+  "powers": 0.45,
+  "veto_override": 0.5
+ },
+ "fourth": "clergy",
+ "policies": {
+  "corporate_tax": 0.16,
+  "vat": 0.21,
+  "vat_food": 0.11,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.1,
+  "income_tax_high": 0.1,
+  "social_contributions": 0.37,
+  "retirement_age": 65.0,
+  "minimum_wage": 0.45,
+  "conscription": 0.0,
+  "abortion_access": 0.8,
+  "same_sex_rights": 0.1,
+  "gun_rights": 0.25,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.4,
+  "decentralization": 0.4,
+  "immigration": 0.2
+ }
+}

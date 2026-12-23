@@ -1,0 +1,203 @@
+{
+ "iso3": "PRT",
+ "regime": "SemiPresidential",
+ "chamber": {
+  "name_pl": "Zgromadzenie Republiki",
+  "name_en": "Assembly of the Republic",
+  "seats": 230,
+  "voting": "Proportional",
+  "threshold": 0.02,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2029-10",
+ "parties": [
+  {
+   "short": "ALD",
+   "name_pl": "Pakt Demokratyczny",
+   "name_en": "Democratic Pact",
+   "color": "#f58220",
+   "leader": "Rui Magalhães",
+   "female": false,
+   "views": [
+    0.4,
+    0.2,
+    0.05,
+    -0.5
+   ],
+   "seats": 91,
+   "vote": 0.318,
+   "polls": 0.3053,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "PRT-NO": 0.3,
+    "PRT-CE": 0.3,
+    "PRT-AL": -0.4,
+    "PRT-LI": -0.1
+   }
+  },
+  {
+   "short": "CHE",
+   "name_pl": "Najpierw Portugalia",
+   "name_en": "Portugal First",
+   "color": "#202056",
+   "leader": "Tiago Nogueira",
+   "female": false,
+   "views": [
+    0.2,
+    0.7,
+    0.65,
+    0.6
+   ],
+   "seats": 60,
+   "vote": 0.228,
+   "polls": 0.2526,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {
+    "PRT-AG": 0.5,
+    "PRT-AL": 0.4
+   }
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Socjaliści Portugalii",
+   "name_en": "Portuguese Socialists",
+   "color": "#ff66aa",
+   "leader": "Duarte Falcão",
+   "female": false,
+   "views": [
+    -0.35,
+    -0.35,
+    -0.1,
+    -0.55
+   ],
+   "seats": 58,
+   "vote": 0.228,
+   "polls": 0.2526,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "PRT-AL": 0.2
+   }
+  },
+  {
+   "short": "INL",
+   "name_pl": "Liberalny Horyzont",
+   "name_en": "Liberal Horizon",
+   "color": "#00adef",
+   "leader": "Inês Cardoso-Leal",
+   "female": true,
+   "views": [
+    0.85,
+    -0.3,
+    -0.4,
+    -0.4
+   ],
+   "seats": 9,
+   "vote": 0.054,
+   "polls": 0.0737,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "PRT-LI": 0.3
+   }
+  },
+  {
+   "short": "LIV",
+   "name_pl": "Wolna Zieleń",
+   "name_en": "Free Greens",
+   "color": "#7fbf3f",
+   "leader": "Hélder Pimentel",
+   "female": false,
+   "views": [
+    -0.6,
+    -0.8,
+    -0.45,
+    -0.65
+   ],
+   "seats": 6,
+   "vote": 0.041,
+   "polls": 0.0632,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "PRT-LI": 0.4
+   }
+  },
+  {
+   "short": "LEW",
+   "name_pl": "Lewica Portugalii",
+   "name_en": "Left of Portugal",
+   "color": "#c00000",
+   "leader": "Nuno Barroca",
+   "female": false,
+   "views": [
+    -0.85,
+    -0.4,
+    -0.05,
+    0.3
+   ],
+   "seats": 6,
+   "vote": 0.055,
+   "polls": 0.0526,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "PRT-AL": 1.0,
+    "PRT-LI": 0.2
+   }
+  }
+ ],
+ "president": {
+  "name": "Vasco Serrano",
+  "female": false,
+  "party": "SOC",
+  "next": "2031-01",
+  "term_months": 60,
+  "powers": 0.35,
+  "veto_override": 0.5
+ },
+ "fourth": "clergy",
+ "policies": {
+  "corporate_tax": 0.2,
+  "vat": 0.23,
+  "vat_food": 0.06,
+  "income_tax_low": 0.07,
+  "income_tax_mid": 0.22,
+  "income_tax_high": 0.48,
+  "social_contributions": 0.34,
+  "retirement_age": 66.6,
+  "minimum_wage": 0.56,
+  "conscription": 0.0,
+  "abortion_access": 0.8,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.25,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.35,
+  "immigration": 0.45,
+  "drug_policy": 0.25,
+  "labor_protection": 0.65
+ }
+}

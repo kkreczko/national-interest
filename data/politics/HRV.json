@@ -1,0 +1,198 @@
+{
+ "iso3": "HRV",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Sabor",
+  "name_en": "Sabor",
+  "seats": 151,
+  "voting": "Proportional",
+  "threshold": 0.05,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2028-04",
+ "parties": [
+  {
+   "short": "WSP",
+   "name_pl": "Wspólnota Chorwacka",
+   "name_en": "Croatian Community",
+   "color": "#1b4f9c",
+   "leader": "Ivan Marušić",
+   "female": false,
+   "views": [
+    0.25,
+    0.55,
+    0.2,
+    -0.45
+   ],
+   "seats": 61,
+   "vote": 0.344,
+   "polls": 0.3523,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "HRV-PA": 0.3,
+    "HRV-JA": 0.1,
+    "HRV-ZG": -0.2
+   }
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Chorwacji",
+   "name_en": "Croatian Social Democrats",
+   "color": "#d7141a",
+   "leader": "Davor Perković-Lun",
+   "female": false,
+   "views": [
+    -0.35,
+    -0.4,
+    -0.1,
+    -0.5
+   ],
+   "seats": 42,
+   "vote": 0.254,
+   "polls": 0.2841,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "HRV-SJ": 0.2,
+    "HRV-PA": -0.3
+   }
+  },
+  {
+   "short": "MOS",
+   "name_pl": "Chorwacki Kompas",
+   "name_en": "Croatian Compass",
+   "color": "#f58020",
+   "leader": "Josip Barić",
+   "female": false,
+   "views": [
+    0.3,
+    0.8,
+    0.05,
+    0.3
+   ],
+   "seats": 11,
+   "vote": 0.08,
+   "polls": 0.0795,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "HRV-JA": 0.3
+   }
+  },
+  {
+   "short": "MOZ",
+   "name_pl": "Zielone Miasto",
+   "name_en": "Green City",
+   "color": "#c9e265",
+   "leader": "Marija Blažević",
+   "female": true,
+   "views": [
+    -0.55,
+    -0.8,
+    -0.45,
+    -0.55
+   ],
+   "seats": 10,
+   "vote": 0.091,
+   "polls": 0.1591,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "HRV-ZG": 0.8,
+    "HRV-PA": -0.6
+   }
+  },
+  {
+   "short": "RUC",
+   "name_pl": "Chorwaccy Patrioci",
+   "name_en": "Croatian Patriots",
+   "color": "#0a2342",
+   "leader": "Tomislav Knezović",
+   "female": false,
+   "views": [
+    0.15,
+    0.9,
+    0.5,
+    0.6
+   ],
+   "seats": 14,
+   "vote": 0.096,
+   "polls": 0.0455,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "HRV-PA": 0.6
+   }
+  },
+  {
+   "short": "MNI",
+   "name_pl": "Mniejszości i Istria",
+   "name_en": "Minorities and Istria",
+   "color": "#2e8b57",
+   "leader": "Ivana Radić",
+   "female": true,
+   "views": [
+    -0.15,
+    -0.3,
+    -0.2,
+    -0.5
+   ],
+   "seats": 13,
+   "vote": 0.08,
+   "polls": 0.0795,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "president": {
+  "name": "Goran Vidović",
+  "female": false,
+  "party": "SOC",
+  "next": "2029-12",
+  "term_months": 60,
+  "powers": 0.2,
+  "veto_override": 0.0
+ },
+ "fourth": "clergy",
+ "policies": {
+  "corporate_tax": 0.18,
+  "vat": 0.25,
+  "vat_food": 0.05,
+  "income_tax_low": 0.06,
+  "income_tax_mid": 0.18,
+  "income_tax_high": 0.33,
+  "social_contributions": 0.33,
+  "retirement_age": 65.0,
+  "minimum_wage": 0.49,
+  "conscription": 0.3,
+  "abortion_access": 0.65,
+  "same_sex_rights": 0.55,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.4,
+  "decentralization": 0.4,
+  "immigration": 0.35
+ }
+}

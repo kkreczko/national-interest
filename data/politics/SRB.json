@@ -1,0 +1,193 @@
+{
+ "iso3": "SRB",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Zgromadzenie Narodowe",
+  "name_en": "National Assembly",
+  "seats": 250,
+  "voting": "Proportional",
+  "threshold": 0.03,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2030-10",
+ "parties": [
+  {
+   "short": "STU",
+   "name_pl": "Pokolenie Zmiany",
+   "name_en": "Generation of Change",
+   "color": "#d62828",
+   "leader": "Nikola Stojković",
+   "female": false,
+   "views": [
+    -0.15,
+    0.0,
+    -0.25,
+    -0.05
+   ],
+   "seats": 140,
+   "vote": 0.52,
+   "polls": 0.5,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SRB-BG": 0.3,
+    "SRB-VO": 0.1,
+    "SRB-JI": -0.2
+   }
+  },
+  {
+   "short": "POS",
+   "name_pl": "Silna Serbia",
+   "name_en": "Strong Serbia",
+   "color": "#0b3d91",
+   "leader": "Dragan Milivojević",
+   "female": false,
+   "views": [
+    0.1,
+    0.5,
+    0.6,
+    0.35
+   ],
+   "seats": 103,
+   "vote": 0.4,
+   "polls": 0.38,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SRB-JI": 0.3,
+    "SRB-SZ": 0.1,
+    "SRB-BG": -0.3
+   }
+  },
+  {
+   "short": "MNI",
+   "name_pl": "Listy mniejszości",
+   "name_en": "Minority Lists",
+   "color": "#7f8c8d",
+   "leader": "Imre Szabó-Farkas",
+   "female": false,
+   "views": [
+    0.1,
+    0.2,
+    0.05,
+    -0.3
+   ],
+   "seats": 7,
+   "vote": 0.03,
+   "polls": 0.03,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SRB-VO": 0.8
+   }
+  },
+  {
+   "short": "NAR",
+   "name_pl": "Narodowcy",
+   "name_en": "National Assembly Bloc",
+   "color": "#5b1a18",
+   "leader": "Vuk Radosavljević",
+   "female": false,
+   "views": [
+    0.05,
+    0.9,
+    0.5,
+    0.9
+   ],
+   "seats": 0,
+   "vote": 0.03,
+   "polls": 0.05,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SRB-SZ": 0.2
+   }
+  },
+  {
+   "short": "EUR",
+   "name_pl": "Europejska Serbia",
+   "name_en": "European Serbia",
+   "color": "#f1c40f",
+   "leader": "Jelena Pantić",
+   "female": true,
+   "views": [
+    0.2,
+    -0.5,
+    -0.35,
+    -0.8
+   ],
+   "seats": 0,
+   "vote": 0.02,
+   "polls": 0.04,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SRB-BG": 0.4,
+    "SRB-VO": 0.3
+   }
+  }
+ ],
+ "president": {
+  "name": "Milica Stanković",
+  "female": true,
+  "party": "POS",
+  "next": "2031-12",
+  "term_months": 60,
+  "powers": 0.4,
+  "veto_override": 0.5
+ },
+ "fourth": "clergy",
+ "pillars": [
+  0.56,
+  0.42,
+  0.5,
+  0.5
+ ],
+ "pillar_power": [
+  0.4,
+  0.65,
+  0.55,
+  0.45
+ ],
+ "policies": {
+  "corporate_tax": 0.15,
+  "vat": 0.2,
+  "vat_food": 0.1,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.1,
+  "income_tax_high": 0.15,
+  "social_contributions": 0.35,
+  "retirement_age": 65.0,
+  "minimum_wage": 0.5,
+  "conscription": 0.3,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.3,
+  "gun_rights": 0.45,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.35,
+  "decentralization": 0.3,
+  "immigration": 0.3,
+  "election_fairness": 0.6,
+  "press_freedom": 0.5,
+  "state_media": 0.45,
+  "judicial_independence": 0.4,
+  "subsidy_industry": 0.009
+ }
+}

@@ -1,0 +1,214 @@
+{
+ "iso3": "JPN",
+ "regime": "ConstitutionalMonarchy",
+ "chamber": {
+  "name_pl": "Izba Reprezentantów",
+  "name_en": "House of Representatives",
+  "seats": 465,
+  "voting": "Mixed",
+  "threshold": 0.03,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2030-02",
+ "parties": [
+  {
+   "short": "JMT",
+   "name_pl": "Partia Zachowawcza Japonii",
+   "name_en": "Conservative Party of Japan",
+   "color": "#d7000f",
+   "leader": "Naoko Shiraishi",
+   "female": true,
+   "views": [
+    0.35,
+    0.6,
+    0.4,
+    0.45
+   ],
+   "seats": 316,
+   "vote": 0.37,
+   "polls": 0.4146,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "JPN-CGK": 0.3,
+    "JPN-SHI": 0.3,
+    "JPN-HOR": 0.3,
+    "JPN-OKI": -0.4,
+    "JPN-HOK": -0.2
+   }
+  },
+  {
+   "short": "ISN",
+   "name_pl": "Partia Reform Kansai",
+   "name_en": "Kansai Reform Party",
+   "color": "#38b48b",
+   "leader": "Kenji Morikawa",
+   "female": false,
+   "views": [
+    0.6,
+    0.3,
+    0.2,
+    0.2
+   ],
+   "seats": 36,
+   "vote": 0.08,
+   "polls": 0.0854,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "JPN-KIN": 1.4
+   }
+  },
+  {
+   "short": "CDR",
+   "name_pl": "Unia Centrum Japonii",
+   "name_en": "Centrist Union of Japan",
+   "color": "#174a9c",
+   "leader": "Daisuke Hayasaka",
+   "female": false,
+   "views": [
+    -0.2,
+    -0.3,
+    -0.3,
+    -0.25
+   ],
+   "seats": 49,
+   "vote": 0.18,
+   "polls": 0.1707,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "JPN-HOK": 0.4
+   }
+  },
+  {
+   "short": "DLP",
+   "name_pl": "Ludowi Demokraci",
+   "name_en": "People's Democrats",
+   "color": "#f8bc00",
+   "leader": "Shinji Okabayashi",
+   "female": false,
+   "views": [
+    0.0,
+    0.05,
+    -0.05,
+    0.0
+   ],
+   "seats": 28,
+   "vote": 0.1,
+   "polls": 0.1098,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "SAN",
+   "name_pl": "Odrodzenie Japonii",
+   "name_en": "Japan Revival",
+   "color": "#ea5520",
+   "leader": "Takumi Fujinami",
+   "female": false,
+   "views": [
+    0.0,
+    0.8,
+    0.35,
+    0.9
+   ],
+   "seats": 15,
+   "vote": 0.08,
+   "polls": 0.0854,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "KYO",
+   "name_pl": "Komuniści Japonii",
+   "name_en": "Japanese Communists",
+   "color": "#c7000b",
+   "leader": "Emi Takahara",
+   "female": true,
+   "views": [
+    -0.9,
+    -0.65,
+    -0.25,
+    -0.1
+   ],
+   "seats": 4,
+   "vote": 0.05,
+   "polls": 0.0488,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "REI",
+   "name_pl": "Nowa Era",
+   "name_en": "New Era",
+   "color": "#ed72aa",
+   "leader": "Hiroshi Kurosaki",
+   "female": false,
+   "views": [
+    -0.85,
+    -0.45,
+    -0.3,
+    0.2
+   ],
+   "seats": 17,
+   "vote": 0.09,
+   "polls": 0.0854,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.3,
+  "vat": 0.1,
+  "vat_food": 0.08,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.2,
+  "income_tax_high": 0.5,
+  "social_contributions": 0.3,
+  "retirement_age": 65.0,
+  "minimum_wage": 0.45,
+  "conscription": 0.0,
+  "abortion_access": 0.7,
+  "same_sex_rights": 0.4,
+  "gun_rights": 0.03,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.1,
+  "decentralization": 0.4,
+  "immigration": 0.15,
+  "gender_equality": 0.4,
+  "sentencing": 0.6,
+  "working_week": 40.0,
+  "inflation_target": 0.02,
+  "private_healthcare": 0.15,
+  "drug_policy": 0.85
+ }
+}

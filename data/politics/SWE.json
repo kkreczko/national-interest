@@ -1,0 +1,249 @@
+{
+ "iso3": "SWE",
+ "regime": "ConstitutionalMonarchy",
+ "chamber": {
+  "name_pl": "Riksdag",
+  "name_en": "Riksdag",
+  "seats": 349,
+  "voting": "Proportional",
+  "threshold": 0.04,
+  "constitutional": 0.5
+ },
+ "term_months": 48,
+ "next_election": "2030-09",
+ "parties": [
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokracja Szwedzka",
+   "name_en": "Swedish Social Democracy",
+   "color": "#e8112d",
+   "leader": "Karin Bergvall",
+   "female": true,
+   "views": [
+    -0.35,
+    -0.3,
+    0.05,
+    -0.35
+   ],
+   "seats": 99,
+   "vote": 0.28,
+   "polls": 0.2944,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SWE-ON": 0.5,
+    "SWE-MN": 0.5,
+    "SWE-NM": 0.2,
+    "SWE-SM": -0.3
+   }
+  },
+  {
+   "short": "MOD",
+   "name_pl": "Zgromadzenie Zachowawcze",
+   "name_en": "Conservative Assembly",
+   "color": "#52bdec",
+   "leader": "Henrik Lindvall",
+   "female": false,
+   "views": [
+    0.55,
+    0.1,
+    0.2,
+    -0.45
+   ],
+   "seats": 70,
+   "vote": 0.198,
+   "polls": 0.1878,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SWE-SM": 0.3,
+    "SWE-ON": -0.6
+   }
+  },
+  {
+   "short": "SZD",
+   "name_pl": "Szwedzcy Narodowcy",
+   "name_en": "Swedish Nationals",
+   "color": "#ddbb00",
+   "leader": "Johan Ekström",
+   "female": false,
+   "views": [
+    0.1,
+    0.65,
+    0.55,
+    0.75
+   ],
+   "seats": 62,
+   "vote": 0.176,
+   "polls": 0.1929,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SWE-SK": 0.5,
+    "SWE-SM": -0.4
+   }
+  },
+  {
+   "short": "LEW",
+   "name_pl": "Szwedzka Lewica",
+   "name_en": "Swedish Left",
+   "color": "#af0000",
+   "leader": "Sara Nyberg",
+   "female": true,
+   "views": [
+    -0.85,
+    -0.7,
+    -0.3,
+    -0.1
+   ],
+   "seats": 30,
+   "vote": 0.085,
+   "polls": 0.0863,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SWE-ON": 0.3,
+    "SWE-SM": 0.2
+   }
+  },
+  {
+   "short": "CEN",
+   "name_pl": "Zielone Centrum",
+   "name_en": "Green Centre",
+   "color": "#009933",
+   "leader": "Emma Hallgren",
+   "female": true,
+   "views": [
+    0.4,
+    -0.45,
+    -0.3,
+    -0.55
+   ],
+   "seats": 25,
+   "vote": 0.07,
+   "polls": 0.0609,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SWE-MN": 0.3
+   }
+  },
+  {
+   "short": "CHD",
+   "name_pl": "Chrześcijańscy Demokraci",
+   "name_en": "Christian Democratic Union",
+   "color": "#231977",
+   "leader": "Maja Sandell",
+   "female": true,
+   "views": [
+    0.4,
+    0.6,
+    0.2,
+    -0.1
+   ],
+   "seats": 22,
+   "vote": 0.063,
+   "polls": 0.0609,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SWE-SO": 0.5
+   }
+  },
+  {
+   "short": "ZIE",
+   "name_pl": "Szwedzcy Zieloni",
+   "name_en": "Swedish Greens",
+   "color": "#83cf39",
+   "leader": "Per Holmqvist",
+   "female": false,
+   "views": [
+    -0.35,
+    -0.8,
+    -0.45,
+    -0.65
+   ],
+   "seats": 22,
+   "vote": 0.063,
+   "polls": 0.0711,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SWE-SM": 0.3
+   }
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Liberałowie Północy",
+   "name_en": "Liberals of the North",
+   "color": "#006ab3",
+   "leader": "Linda Forsgren",
+   "female": true,
+   "views": [
+    0.45,
+    -0.3,
+    0.0,
+    -0.65
+   ],
+   "seats": 19,
+   "vote": 0.054,
+   "polls": 0.0457,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SWE-SM": 0.2
+   }
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.206,
+  "vat": 0.25,
+  "vat_food": 0.12,
+  "income_tax_low": 0.18,
+  "income_tax_mid": 0.3,
+  "income_tax_high": 0.52,
+  "social_contributions": 0.31,
+  "retirement_age": 66.0,
+  "minimum_wage": 0.5,
+  "conscription": 0.35,
+  "abortion_access": 0.95,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.4,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.1,
+  "decentralization": 0.7,
+  "immigration": 0.3,
+  "carbon_tax": 1.2,
+  "union_rights": 0.8,
+  "alcohol_control": 0.65,
+  "gender_equality": 0.9,
+  "tuition_fees": 0.02,
+  "child_benefit": 0.08
+ }
+}

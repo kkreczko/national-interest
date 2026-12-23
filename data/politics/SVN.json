@@ -1,0 +1,204 @@
+{
+ "iso3": "SVN",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Zgromadzenie Państwowe",
+  "name_en": "National Assembly",
+  "seats": 90,
+  "voting": "Proportional",
+  "threshold": 0.04,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2030-03",
+ "parties": [
+  {
+   "short": "RUW",
+   "name_pl": "Otwarta Słowenia",
+   "name_en": "Open Slovenia",
+   "color": "#0a6ebd",
+   "leader": "Matej Kranjc",
+   "female": false,
+   "views": [
+    -0.1,
+    -0.6,
+    -0.25,
+    -0.6
+   ],
+   "seats": 29,
+   "vote": 0.286,
+   "polls": 0.2842,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SVN-ZH": 0.3
+   }
+  },
+  {
+   "short": "DEM",
+   "name_pl": "Demokraci Słowenii",
+   "name_en": "Slovene Democrats",
+   "color": "#fcdb00",
+   "leader": "Boštjan Zupanc",
+   "female": false,
+   "views": [
+    0.45,
+    0.65,
+    0.4,
+    0.25
+   ],
+   "seats": 28,
+   "vote": 0.28,
+   "polls": 0.3053,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SVN-VZ": 0.2
+   }
+  },
+  {
+   "short": "NOW",
+   "name_pl": "Chrześcijańska Słowenia",
+   "name_en": "Christian Slovenia",
+   "color": "#009fda",
+   "leader": "Aleš Vidmar",
+   "female": false,
+   "views": [
+    0.4,
+    0.6,
+    0.05,
+    -0.4
+   ],
+   "seats": 15,
+   "vote": 0.14,
+   "polls": 0.1368,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Słowenii",
+   "name_en": "Slovene Social Democrats",
+   "color": "#e4002b",
+   "leader": "Gregor Hočevar",
+   "female": false,
+   "views": [
+    -0.45,
+    -0.45,
+    -0.15,
+    -0.45
+   ],
+   "seats": 6,
+   "vote": 0.065,
+   "polls": 0.0737,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "LEW",
+   "name_pl": "Lewica Słoweńska",
+   "name_en": "Slovene Left",
+   "color": "#8b0000",
+   "leader": "Rok Kovač",
+   "female": false,
+   "views": [
+    -0.85,
+    -0.75,
+    -0.3,
+    0.0
+   ],
+   "seats": 3,
+   "vote": 0.055,
+   "polls": 0.0632,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SVN-ZH": 0.3
+   }
+  },
+  {
+   "short": "LOG",
+   "name_pl": "Demokraci Dialogu",
+   "name_en": "Dialogue Democrats",
+   "color": "#4b7bab",
+   "leader": "Andrej Potočnik",
+   "female": false,
+   "views": [
+    0.25,
+    0.15,
+    0.0,
+    -0.35
+   ],
+   "seats": 6,
+   "vote": 0.067,
+   "polls": 0.0737,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "PRA",
+   "name_pl": "Słoweński Rozsądek",
+   "name_en": "Slovene Common Sense",
+   "color": "#6d4c41",
+   "leader": "Tine Golob-Mlakar",
+   "female": false,
+   "views": [
+    -0.15,
+    0.45,
+    0.25,
+    0.8
+   ],
+   "seats": 3,
+   "vote": 0.055,
+   "polls": 0.0632,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.22,
+  "vat": 0.22,
+  "vat_food": 0.095,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.22,
+  "income_tax_high": 0.45,
+  "social_contributions": 0.38,
+  "retirement_age": 65.3,
+  "minimum_wage": 0.52,
+  "conscription": 0.0,
+  "abortion_access": 0.95,
+  "same_sex_rights": 0.95,
+  "gun_rights": 0.35,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.15,
+  "decentralization": 0.3,
+  "immigration": 0.35
+ }
+}

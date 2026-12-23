@@ -1,0 +1,267 @@
+{
+ "iso3": "DNK",
+ "regime": "ConstitutionalMonarchy",
+ "chamber": {
+  "name_pl": "Folketing",
+  "name_en": "Folketing",
+  "seats": 179,
+  "voting": "Proportional",
+  "threshold": 0.02,
+  "constitutional": 0.83
+ },
+ "term_months": 48,
+ "next_election": "2030-03",
+ "parties": [
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Danii",
+   "name_en": "Danish Social Democrats",
+   "color": "#a82721",
+   "leader": "Louise Østergaard",
+   "female": true,
+   "views": [
+    -0.3,
+    0.0,
+    0.2,
+    -0.2
+   ],
+   "seats": 39,
+   "vote": 0.219,
+   "polls": 0.21,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "DNK-81": 0.3,
+    "DNK-83": 0.1,
+    "DNK-GL": -0.2
+   }
+  },
+  {
+   "short": "SFP",
+   "name_pl": "Ludowi Socjaliści",
+   "name_en": "People's Socialists",
+   "color": "#e07ea8",
+   "leader": "Camilla Ravnborg",
+   "female": true,
+   "views": [
+    -0.5,
+    -0.5,
+    -0.2,
+    -0.4
+   ],
+   "seats": 21,
+   "vote": 0.116,
+   "polls": 0.12,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "DNK-84": 0.3
+   }
+  },
+  {
+   "short": "VEN",
+   "name_pl": "Lewica Rolnicza",
+   "name_en": "Agrarian Liberals",
+   "color": "#254264",
+   "leader": "Anders Kjærgaard",
+   "female": false,
+   "views": [
+    0.45,
+    0.1,
+    0.05,
+    -0.4
+   ],
+   "seats": 18,
+   "vote": 0.101,
+   "polls": 0.1,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "DNK-82": 0.4,
+    "DNK-83": 0.2,
+    "DNK-84": -0.4
+   }
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Sojusz Liberalny",
+   "name_en": "Liberal Union",
+   "color": "#12b2c0",
+   "leader": "Rasmus Thorsen",
+   "female": false,
+   "views": [
+    0.85,
+    0.05,
+    -0.4,
+    -0.1
+   ],
+   "seats": 16,
+   "vote": 0.094,
+   "polls": 0.1,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "DFP",
+   "name_pl": "Duńska Partia Ludu",
+   "name_en": "Danish People's Movement",
+   "color": "#eac73e",
+   "leader": "Jesper Holmgaard",
+   "female": false,
+   "views": [
+    0.0,
+    0.6,
+    0.55,
+    0.9
+   ],
+   "seats": 16,
+   "vote": 0.091,
+   "polls": 0.1,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "DNK-85": 0.3,
+    "DNK-83": 0.3
+   }
+  },
+  {
+   "short": "UMI",
+   "name_pl": "Środkowa Droga",
+   "name_en": "Middle Way",
+   "color": "#b48cd2",
+   "leader": "Kasper Winther",
+   "female": false,
+   "views": [
+    0.2,
+    0.0,
+    0.0,
+    -0.55
+   ],
+   "seats": 14,
+   "vote": 0.077,
+   "polls": 0.07,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "KON",
+   "name_pl": "Konserwatyści Danii",
+   "name_en": "Danish Conservatives",
+   "color": "#96b226",
+   "leader": "Helle Dalsgaard",
+   "female": true,
+   "views": [
+    0.55,
+    0.3,
+    0.2,
+    -0.3
+   ],
+   "seats": 13,
+   "vote": 0.076,
+   "polls": 0.07,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "JED",
+   "name_pl": "Czerwona Lista",
+   "name_en": "Red List",
+   "color": "#e6801a",
+   "leader": "Søren Bjerre",
+   "female": false,
+   "views": [
+    -0.85,
+    -0.7,
+    -0.35,
+    0.0
+   ],
+   "seats": 16,
+   "vote": 0.089,
+   "polls": 0.09,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "DNK-84": 0.5
+   }
+  },
+  {
+   "short": "RAD",
+   "name_pl": "Socjalliberałowie",
+   "name_en": "Social Liberals of Denmark",
+   "color": "#733280",
+   "leader": "Mikkel Aagaard",
+   "female": false,
+   "views": [
+    0.05,
+    -0.65,
+    -0.4,
+    -0.75
+   ],
+   "seats": 26,
+   "vote": 0.137,
+   "polls": 0.14,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "DNK-84": 0.4
+   }
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.22,
+  "vat": 0.25,
+  "vat_food": 0.25,
+  "income_tax_low": 0.25,
+  "income_tax_mid": 0.37,
+  "income_tax_high": 0.52,
+  "social_contributions": 0.05,
+  "retirement_age": 67.0,
+  "minimum_wage": 0.5,
+  "conscription": 0.45,
+  "abortion_access": 0.95,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.2,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.25,
+  "decentralization": 0.8,
+  "immigration": 0.25,
+  "carbon_tax": 0.8,
+  "union_rights": 0.8,
+  "gender_equality": 0.8,
+  "unemployment_benefit": 0.6,
+  "tuition_fees": 0.02,
+  "labor_protection": 0.3
+ }
+}

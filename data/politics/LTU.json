@@ -1,0 +1,221 @@
+{
+ "iso3": "LTU",
+ "regime": "SemiPresidential",
+ "chamber": {
+  "name_pl": "Seimas",
+  "name_en": "Seimas",
+  "seats": 141,
+  "voting": "Mixed",
+  "threshold": 0.05,
+  "constitutional": 0.6
+ },
+ "term_months": 48,
+ "next_election": "2028-10",
+ "parties": [
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Litwy",
+   "name_en": "Lithuanian Social Democrats",
+   "color": "#d41f1f",
+   "leader": "Rasa Jankutė",
+   "female": true,
+   "views": [
+    -0.35,
+    -0.05,
+    0.05,
+    -0.3
+   ],
+   "seats": 52,
+   "vote": 0.193,
+   "polls": 0.2069,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "LTU-KU": 0.1
+   }
+  },
+  {
+   "short": "OJC",
+   "name_pl": "Związek Ojczyzny Litwy",
+   "name_en": "Lithuanian Homeland",
+   "color": "#00a59b",
+   "leader": "Darius Kazlauskas-Vėjas",
+   "female": false,
+   "views": [
+    0.4,
+    0.25,
+    0.15,
+    -0.7
+   ],
+   "seats": 28,
+   "vote": 0.18,
+   "polls": 0.2184,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "LTU-VL": 0.2,
+    "LTU-KU": 0.2
+   }
+  },
+  {
+   "short": "SWI",
+   "name_pl": "Świt Bałtyku",
+   "name_en": "Baltic Dawn",
+   "color": "#7d3f98",
+   "leader": "Tomas Petrauskis",
+   "female": false,
+   "views": [
+    -0.1,
+    0.6,
+    0.55,
+    0.7
+   ],
+   "seats": 20,
+   "vote": 0.15,
+   "polls": 0.1379,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "LTU-KL": 0.2,
+    "LTU-SP": 0.3,
+    "LTU-VL": -0.3
+   }
+  },
+  {
+   "short": "DEM",
+   "name_pl": "Demokraci Litwy",
+   "name_en": "Lithuanian Democrats",
+   "color": "#e07b00",
+   "leader": "Mantas Balčiūnas",
+   "female": false,
+   "views": [
+    -0.1,
+    0.15,
+    0.1,
+    -0.3
+   ],
+   "seats": 14,
+   "vote": 0.092,
+   "polls": 0.1264,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Ruch Liberałów Litwy",
+   "name_en": "Lithuanian Liberals",
+   "color": "#f4b400",
+   "leader": "Eglė Stonytė",
+   "female": true,
+   "views": [
+    0.6,
+    -0.4,
+    -0.4,
+    -0.7
+   ],
+   "seats": 12,
+   "vote": 0.077,
+   "polls": 0.1149,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "LTU-KL": 0.3
+   }
+  },
+  {
+   "short": "WIE",
+   "name_pl": "Zieloni Rolnicy i Polacy",
+   "name_en": "Greens, Farmers and Poles",
+   "color": "#3d9b35",
+   "leader": "Rokas Žilinskas",
+   "female": false,
+   "views": [
+    -0.25,
+    0.55,
+    0.15,
+    0.2
+   ],
+   "seats": 11,
+   "vote": 0.108,
+   "polls": 0.1034,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "LTU-VL": 0.4,
+    "LTU-SP": 0.2
+   }
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Mniejsze listy",
+   "name_en": "Smaller Lists",
+   "color": "#9aa5b1",
+   "leader": "Andrius Vaitkus",
+   "female": false,
+   "views": [
+    0.35,
+    -0.1,
+    -0.2,
+    -0.2
+   ],
+   "seats": 4,
+   "vote": 0.08,
+   "polls": 0.092,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "president": {
+  "name": "Giedrius Norkus",
+  "female": false,
+  "party": "SOC",
+  "next": "2029-05",
+  "term_months": 60,
+  "powers": 0.45,
+  "veto_override": 0.5
+ },
+ "fourth": "clergy",
+ "policies": {
+  "corporate_tax": 0.17,
+  "vat": 0.21,
+  "vat_food": 0.12,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.2,
+  "income_tax_high": 0.32,
+  "social_contributions": 0.21,
+  "retirement_age": 65.0,
+  "minimum_wage": 0.47,
+  "conscription": 0.65,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.4,
+  "gun_rights": 0.35,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.4,
+  "immigration": 0.3
+ }
+}

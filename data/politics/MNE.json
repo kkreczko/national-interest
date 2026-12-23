@@ -1,0 +1,190 @@
+{
+ "iso3": "MNE",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Skupština",
+  "name_en": "Parliament",
+  "seats": 81,
+  "voting": "Proportional",
+  "threshold": 0.03,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2027-06",
+ "parties": [
+  {
+   "short": "EUT",
+   "name_pl": "Nowa Czarnogóra",
+   "name_en": "New Montenegro",
+   "color": "#f39c12",
+   "leader": "Marko Vujošević",
+   "female": false,
+   "views": [
+    0.15,
+    0.1,
+    0.0,
+    -0.55
+   ],
+   "seats": 21,
+   "vote": 0.255,
+   "polls": 0.2421,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Demokratyczni Socjaliści",
+   "name_en": "Democratic Socialists",
+   "color": "#1d3c8f",
+   "leader": "Nebojša Radunović",
+   "female": false,
+   "views": [
+    0.0,
+    -0.15,
+    0.2,
+    -0.65
+   ],
+   "seats": 21,
+   "vote": 0.233,
+   "polls": 0.2737,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "MNE-PC": 0.2
+   }
+  },
+  {
+   "short": "SER",
+   "name_pl": "Nowa Demokracja Serbska",
+   "name_en": "New Serb Democracy",
+   "color": "#b22222",
+   "leader": "Balša Perović-Lješ",
+   "female": false,
+   "views": [
+    0.0,
+    0.7,
+    0.35,
+    0.65
+   ],
+   "seats": 13,
+   "vote": 0.147,
+   "polls": 0.1579,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "MNE-NO": 0.6
+   }
+  },
+  {
+   "short": "DEM",
+   "name_pl": "Demokraci Czarnogóry",
+   "name_en": "Montenegrin Democrats",
+   "color": "#c0392b",
+   "leader": "Luka Bulatović",
+   "female": false,
+   "views": [
+    0.1,
+    0.2,
+    0.1,
+    -0.3
+   ],
+   "seats": 11,
+   "vote": 0.125,
+   "polls": 0.1158,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "MNI",
+   "name_pl": "Partie Boszniaków i Albańczyków",
+   "name_en": "Bosniak and Albanian Parties",
+   "color": "#2e7d32",
+   "leader": "Senad Kolašinac",
+   "female": false,
+   "views": [
+    0.0,
+    0.3,
+    -0.05,
+    -0.6
+   ],
+   "seats": 10,
+   "vote": 0.12,
+   "polls": 0.1263,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "MNE-NO": 0.4
+   }
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Reformy Obywatelskie",
+   "name_en": "Civic Reform",
+   "color": "#5dade2",
+   "leader": "Vasilije Dragović",
+   "female": false,
+   "views": [
+    -0.1,
+    -0.45,
+    -0.3,
+    -0.6
+   ],
+   "seats": 5,
+   "vote": 0.07,
+   "polls": 0.0842,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "president": {
+  "name": "Stefan Kaluđerović",
+  "female": false,
+  "party": "EUT",
+  "next": "2028-03",
+  "term_months": 60,
+  "powers": 0.2,
+  "veto_override": 0.5
+ },
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.13,
+  "vat": 0.21,
+  "vat_food": 0.15,
+  "income_tax_low": 0.05,
+  "income_tax_mid": 0.1,
+  "income_tax_high": 0.15,
+  "social_contributions": 0.15,
+  "retirement_age": 66.0,
+  "minimum_wage": 0.5,
+  "conscription": 0.0,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.65,
+  "gun_rights": 0.4,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.3,
+  "immigration": 0.35
+ }
+}

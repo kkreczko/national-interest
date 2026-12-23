@@ -1,0 +1,291 @@
+{
+ "iso3": "POL",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Sejm",
+  "name_en": "Sejm",
+  "seats": 460,
+  "voting": "Proportional",
+  "threshold": 0.05,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2027-10",
+ "parties": [
+  {
+   "short": "KD",
+   "name_pl": "Koalicja Demokratyczna",
+   "name_en": "Democratic Coalition",
+   "color": "#f28c28",
+   "leader": "Tomasz Zalewny",
+   "female": false,
+   "views": [
+    0.05,
+    -0.3,
+    -0.3,
+    -0.7
+   ],
+   "seats": 157,
+   "vote": 0.307,
+   "polls": 0.3077,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "POL-PM": 0.4,
+    "POL-WP": 0.35,
+    "POL-ZP": 0.3,
+    "POL-LU": -0.6,
+    "POL-PK": -0.8
+   }
+  },
+  {
+   "short": "PSO",
+   "name_pl": "Porządek i Solidarność",
+   "name_en": "Order and Solidarity",
+   "color": "#1f3a77",
+   "leader": "Paweł Orłoś",
+   "female": false,
+   "views": [
+    -0.25,
+    0.7,
+    0.55,
+    0.5
+   ],
+   "seats": 158,
+   "vote": 0.354,
+   "polls": 0.2051,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "POL-LU": 0.6,
+    "POL-PK": 0.8,
+    "POL-SK": 0.5,
+    "POL-PD": 0.4,
+    "POL-PM": -0.4,
+    "POL-WP": -0.4
+   }
+  },
+  {
+   "short": "NSZ",
+   "name_pl": "Nowa Szansa",
+   "name_en": "New Chance",
+   "color": "#4aa3df",
+   "leader": "Damian Gajda",
+   "female": false,
+   "views": [
+    0.15,
+    0.35,
+    0.25,
+    0.2
+   ],
+   "seats": 30,
+   "vote": 0.0,
+   "polls": 0.0615,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "RLU",
+   "name_pl": "Ruch Ludowy",
+   "name_en": "Rural Movement",
+   "color": "#2e8b57",
+   "leader": "Stefan Mroczek",
+   "female": false,
+   "views": [
+    -0.05,
+    0.3,
+    0.0,
+    -0.3
+   ],
+   "seats": 32,
+   "vote": 0.07,
+   "polls": 0.0513,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "POL-LU": 0.3,
+    "POL-SK": 0.4,
+    "POL-MZ": 0.2,
+    "POL-SL": -0.6
+   }
+  },
+  {
+   "short": "CEN",
+   "name_pl": "Centrum 2030",
+   "name_en": "Centre 2030",
+   "color": "#ffcc00",
+   "leader": "Filip Borucki",
+   "female": false,
+   "views": [
+    0.0,
+    -0.1,
+    -0.2,
+    -0.55
+   ],
+   "seats": 31,
+   "vote": 0.074,
+   "polls": 0.0256,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "LEW",
+   "name_pl": "Wspólna Lewica",
+   "name_en": "United Left",
+   "color": "#c8102e",
+   "leader": "Jakub Wilczan",
+   "female": false,
+   "views": [
+    -0.55,
+    -0.75,
+    -0.3,
+    -0.6
+   ],
+   "seats": 21,
+   "vote": 0.06,
+   "polls": 0.0718,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "RAZ",
+   "name_pl": "Równość",
+   "name_en": "Equality",
+   "color": "#8b1a6b",
+   "leader": "Hanna Wierzbowa",
+   "female": true,
+   "views": [
+    -0.85,
+    -0.8,
+    -0.4,
+    -0.2
+   ],
+   "seats": 5,
+   "vote": 0.026,
+   "polls": 0.0513,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "WIN",
+   "name_pl": "Wolność i Naród",
+   "name_en": "Liberty and Nation",
+   "color": "#122b4a",
+   "leader": "Kacper Rudnik",
+   "female": false,
+   "views": [
+    0.85,
+    0.6,
+    -0.1,
+    0.65
+   ],
+   "seats": 18,
+   "vote": 0.072,
+   "polls": 0.1385,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "KOR",
+   "name_pl": "Straż Korony",
+   "name_en": "Guard of the Crown",
+   "color": "#6b4a1f",
+   "leader": "Ignacy Sobótka",
+   "female": false,
+   "views": [
+    0.45,
+    0.95,
+    0.7,
+    0.95
+   ],
+   "seats": 8,
+   "vote": 0.0,
+   "polls": 0.0872,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {
+    "POL-PK": 0.5,
+    "POL-LU": 0.3
+   }
+  }
+ ],
+ "president": {
+  "name": "Leon Kaliski",
+  "female": false,
+  "party": "PSO",
+  "next": "2030-05",
+  "term_months": 60,
+  "powers": 0.35,
+  "veto_override": 0.6
+ },
+ "fourth": "clergy",
+ "pillars": [
+  0.66,
+  0.6,
+  0.6,
+  0.42
+ ],
+ "pillar_power": [
+  0.3,
+  0.35,
+  0.5,
+  0.55
+ ],
+ "policies": {
+  "corporate_tax": 0.19,
+  "vat": 0.23,
+  "vat_food": 0.05,
+  "income_tax_low": 0.05,
+  "income_tax_mid": 0.13,
+  "income_tax_high": 0.32,
+  "social_contributions": 0.33,
+  "retirement_age": 63.0,
+  "minimum_wage": 0.5,
+  "conscription": 0.05,
+  "abortion_access": 0.1,
+  "same_sex_rights": 0.15,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.5,
+  "decentralization": 0.6,
+  "immigration": 0.3,
+  "child_benefit": 0.1,
+  "bank_levy": 0.0045,
+  "judicial_independence": 0.5,
+  "state_media": 0.45,
+  "sentencing": 0.55
+ }
+}

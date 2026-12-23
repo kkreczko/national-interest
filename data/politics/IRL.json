@@ -1,0 +1,217 @@
+{
+ "iso3": "IRL",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Dáil",
+  "name_en": "Dáil",
+  "seats": 174,
+  "voting": "Proportional",
+  "threshold": 0.02,
+  "constitutional": 0.5
+ },
+ "term_months": 60,
+ "next_election": "2029-11",
+ "parties": [
+  {
+   "short": "FIF",
+   "name_pl": "Centrum Republikańskie",
+   "name_en": "Republican Centre",
+   "color": "#66bb66",
+   "leader": "Declan Moriarty",
+   "female": false,
+   "views": [
+    0.15,
+    0.1,
+    0.05,
+    -0.45
+   ],
+   "seats": 48,
+   "vote": 0.219,
+   "polls": 0.18,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "IRL-S": 0.2,
+    "IRL-NW": 0.1
+   }
+  },
+  {
+   "short": "FIG",
+   "name_pl": "Unia Gaelów",
+   "name_en": "Gaelic Union",
+   "color": "#6699ff",
+   "leader": "Eoin Rafferty",
+   "female": false,
+   "views": [
+    0.4,
+    0.0,
+    0.1,
+    -0.6
+   ],
+   "seats": 38,
+   "vote": 0.208,
+   "polls": 0.19,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "IRL-EM": 0.1
+   }
+  },
+  {
+   "short": "SIN",
+   "name_pl": "Republikanie Irlandii",
+   "name_en": "United Irish Republicans",
+   "color": "#326760",
+   "leader": "Aoife Gallivan",
+   "female": true,
+   "views": [
+    -0.5,
+    -0.3,
+    0.05,
+    0.1
+   ],
+   "seats": 39,
+   "vote": 0.19,
+   "polls": 0.23,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "IRL-NW": 0.3
+   }
+  },
+  {
+   "short": "SOD",
+   "name_pl": "Socjaldemokraci",
+   "name_en": "Social Democrats",
+   "color": "#752f8b",
+   "leader": "Niamh Tuohy",
+   "female": true,
+   "views": [
+    -0.45,
+    -0.65,
+    -0.3,
+    -0.5
+   ],
+   "seats": 11,
+   "vote": 0.048,
+   "polls": 0.08,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "IRL-EM": 0.3
+   }
+  },
+  {
+   "short": "PRA",
+   "name_pl": "Partia Pracy Irlandii",
+   "name_en": "Irish Labour",
+   "color": "#cc0000",
+   "leader": "Orla Fennelly",
+   "female": true,
+   "views": [
+    -0.45,
+    -0.55,
+    -0.25,
+    -0.5
+   ],
+   "seats": 11,
+   "vote": 0.047,
+   "polls": 0.04,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "IRL-EM": 0.3
+   }
+  },
+  {
+   "short": "NIE",
+   "name_pl": "Wiejska Irlandia",
+   "name_en": "Rural Ireland",
+   "color": "#17a589",
+   "leader": "Cathal Brosnan",
+   "female": false,
+   "views": [
+    0.15,
+    0.6,
+    0.15,
+    0.4
+   ],
+   "seats": 6,
+   "vote": 0.056,
+   "polls": 0.09,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "IRL-NW": 0.5,
+    "IRL-S": 0.4
+   }
+  },
+  {
+   "short": "NZL",
+   "name_pl": "Niezależni regionalni",
+   "name_en": "Regional Independents",
+   "color": "#95a5a6",
+   "leader": "Padraig Hanlon",
+   "female": false,
+   "views": [
+    0.15,
+    0.35,
+    0.0,
+    -0.1
+   ],
+   "seats": 21,
+   "vote": 0.23,
+   "polls": 0.19,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "IRL-NW": 0.3,
+    "IRL-S": 0.3
+   }
+  }
+ ],
+ "fourth": "clergy",
+ "policies": {
+  "corporate_tax": 0.15,
+  "vat": 0.23,
+  "vat_food": 0.0,
+  "income_tax_low": 0.05,
+  "income_tax_mid": 0.22,
+  "income_tax_high": 0.48,
+  "social_contributions": 0.15,
+  "retirement_age": 66.0,
+  "minimum_wage": 0.48,
+  "conscription": 0.0,
+  "abortion_access": 0.75,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.15,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.25,
+  "immigration": 0.5,
+  "foreign_ownership": 0.97,
+  "tuition_fees": 0.35
+ }
+}

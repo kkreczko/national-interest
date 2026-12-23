@@ -1,0 +1,147 @@
+{
+ "iso3": "ARE",
+ "regime": "AbsoluteMonarchy",
+ "chamber": {
+  "name_pl": "Federalna Rada Narodowa",
+  "name_en": "Federal National Council",
+  "seats": 40,
+  "voting": "Proportional",
+  "threshold": 0.0,
+  "constitutional": 0.667
+ },
+ "term_months": 0,
+ "next_election": null,
+ "parties": [
+  {
+   "short": "ABZ",
+   "name_pl": "Dwór Abu Zabi",
+   "name_en": "Abu Dhabi Court",
+   "color": "#c8102e",
+   "leader": "Saif bin Hamad",
+   "female": false,
+   "views": [
+    0.4,
+    0.25,
+    0.85,
+    0.05
+   ],
+   "seats": 18,
+   "vote": 1.0,
+   "polls": 1.0,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "ARE-AZ": 0.5
+   }
+  },
+  {
+   "short": "DXB",
+   "name_pl": "Kupcy Dubaju",
+   "name_en": "Dubai Merchants",
+   "color": "#00843d",
+   "leader": "Omar Al-Marzouqi",
+   "female": false,
+   "views": [
+    0.8,
+    -0.1,
+    0.55,
+    -0.65
+   ],
+   "seats": 12,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "ARE-DU": 0.6
+   }
+  },
+  {
+   "short": "PLN",
+   "name_pl": "Północne emiraty",
+   "name_en": "Northern Emirates",
+   "color": "#5b5b5b",
+   "leader": "Rashid Al-Naqbiyan",
+   "female": false,
+   "views": [
+    0.15,
+    0.6,
+    0.55,
+    0.1
+   ],
+   "seats": 10,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "ARE-SHJ": 0.5,
+    "ARE-RKF": 0.6
+   }
+  }
+ ],
+ "ruler": {
+  "name": "Saif bin Hamad",
+  "born": 1961,
+  "heir": {
+   "name": "Tariq bin Saif",
+   "born": 1982
+  },
+  "clarity": 0.9
+ },
+ "fourth": "clergy",
+ "pillars": [
+  0.82,
+  0.86,
+  0.85,
+  0.65
+ ],
+ "pillar_power": [
+  0.55,
+  0.8,
+  0.7,
+  0.3
+ ],
+ "policies": {
+  "corporate_tax": 0.09,
+  "vat": 0.05,
+  "vat_food": 0.05,
+  "income_tax_low": 0.0,
+  "income_tax_mid": 0.0,
+  "income_tax_high": 0.0,
+  "social_contributions": 0.05,
+  "retirement_age": 60.0,
+  "minimum_wage": 0.15,
+  "conscription": 0.35,
+  "abortion_access": 0.2,
+  "same_sex_rights": 0.0,
+  "gun_rights": 0.1,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.55,
+  "decentralization": 0.55,
+  "immigration": 0.85,
+  "election_fairness": 0.0,
+  "party_restrictions": 1.0,
+  "press_freedom": 0.1,
+  "alcohol_control": 0.35,
+  "drug_policy": 0.85,
+  "subsidy_energy": 0.01,
+  "resource_royalty": 0.7,
+  "union_rights": 0.0,
+  "crypto_policy": 0.95,
+  "foreign_ownership": 0.9,
+  "working_week": 44.0,
+  "executive_power": 0.95,
+  "surveillance": 0.8
+ }
+}

@@ -1,0 +1,1670 @@
+{
+"AFG": {
+"regime": "Theocracy",
+"next_election": null,
+"term_months": 0,
+"views": [
+-0.1,
+1.0,
+1.0,
+0.9
+],
+"power": 0.7
+},
+"AGO": {
+"regime": "Presidential",
+"next_election": "2027-08",
+"term_months": 60,
+"views": [
+-0.1,
+0.3,
+0.5,
+0.1
+],
+"power": 0.5
+},
+"ARG": {
+"regime": "Presidential",
+"next_election": "2027-10",
+"term_months": 48,
+"views": [
+0.9,
+0.35,
+0.15,
+-0.2
+],
+"power": 0.41
+},
+"ARM": {
+"regime": "Parliamentary",
+"next_election": "2031-06",
+"term_months": 60,
+"views": [
+0.1,
+-0.1,
+0.0,
+-0.45
+],
+"power": 0.42
+},
+"ATG": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2028-01",
+"term_months": 60,
+"views": [
+-0.2,
+0.1,
+0.0,
+-0.1
+],
+"power": 0.47
+},
+"AUS": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2028-05",
+"term_months": 36,
+"views": [
+-0.25,
+-0.35,
+0.0,
+-0.3
+],
+"power": 0.36
+},
+"AZE": {
+"regime": "Autocracy",
+"next_election": "2032-02",
+"term_months": 84,
+"views": [
+0.1,
+0.4,
+0.9,
+0.45
+],
+"power": 0.85
+},
+"BDI": {
+"regime": "Autocracy",
+"next_election": "2027-05",
+"term_months": 84,
+"views": [
+-0.1,
+0.6,
+0.8,
+0.4
+],
+"power": 0.75
+},
+"BEN": {
+"regime": "Presidential",
+"next_election": "2033-04",
+"term_months": 84,
+"views": [
+0.25,
+0.2,
+0.4,
+-0.1
+],
+"power": 0.6
+},
+"BFA": {
+"regime": "Junta",
+"next_election": null,
+"term_months": 60,
+"views": [
+-0.2,
+0.5,
+0.9,
+0.85
+],
+"power": 0.55
+},
+"BGD": {
+"regime": "Parliamentary",
+"next_election": "2031-02",
+"term_months": 60,
+"views": [
+0.1,
+0.4,
+0.25,
+0.1
+],
+"power": 0.48
+},
+"BHS": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2031-05",
+"term_months": 60,
+"views": [
+0.0,
+0.15,
+0.0,
+-0.1
+],
+"power": 0.46
+},
+"BLZ": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2030-03",
+"term_months": 60,
+"views": [
+-0.15,
+0.15,
+0.0,
+-0.1
+],
+"power": 0.5
+},
+"BOL": {
+"regime": "Presidential",
+"next_election": "2030-08",
+"term_months": 60,
+"views": [
+0.35,
+0.2,
+0.0,
+-0.2
+],
+"power": 0.45
+},
+"BRB": {
+"regime": "Parliamentary",
+"next_election": "2031-02",
+"term_months": 60,
+"views": [
+-0.2,
+-0.1,
+0.0,
+-0.1
+],
+"power": 0.6
+},
+"BRN": {
+"regime": "AbsoluteMonarchy",
+"next_election": null,
+"term_months": 0,
+"views": [
+0.0,
+0.8,
+0.85,
+0.1
+],
+"power": 0.8
+},
+"BTN": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2029-01",
+"term_months": 60,
+"views": [
+0.0,
+0.2,
+0.0,
+0.1
+],
+"power": 0.5
+},
+"BWA": {
+"regime": "Parliamentary",
+"next_election": "2029-10",
+"term_months": 60,
+"views": [
+-0.15,
+0.1,
+-0.05,
+-0.1
+],
+"power": 0.48
+},
+"CAF": {
+"regime": "Autocracy",
+"next_election": "2032-12",
+"term_months": 84,
+"views": [
+0.0,
+0.4,
+0.7,
+0.2
+],
+"power": 0.65
+},
+"CHL": {
+"regime": "Presidential",
+"next_election": "2029-11",
+"term_months": 48,
+"views": [
+0.6,
+0.55,
+0.45,
+0.2
+],
+"power": 0.4
+},
+"CIV": {
+"regime": "Presidential",
+"next_election": "2030-10",
+"term_months": 60,
+"views": [
+0.45,
+0.15,
+0.45,
+-0.35
+],
+"power": 0.6
+},
+"CMR": {
+"regime": "Autocracy",
+"next_election": "2032-10",
+"term_months": 84,
+"views": [
+0.0,
+0.4,
+0.8,
+0.15
+],
+"power": 0.55
+},
+"COD": {
+"regime": "Presidential",
+"next_election": "2028-12",
+"term_months": 60,
+"views": [
+0.0,
+0.3,
+0.45,
+0.0
+],
+"power": 0.5
+},
+"COG": {
+"regime": "Autocracy",
+"next_election": "2031-03",
+"term_months": 60,
+"views": [
+0.0,
+0.3,
+0.8,
+0.1
+],
+"power": 0.7
+},
+"COL": {
+"regime": "Presidential",
+"next_election": "2030-05",
+"term_months": 48,
+"views": [
+0.4,
+0.4,
+0.4,
+0.1
+],
+"power": 0.4
+},
+"COM": {
+"regime": "Autocracy",
+"next_election": "2029-01",
+"term_months": 60,
+"views": [
+0.0,
+0.6,
+0.7,
+0.1
+],
+"power": 0.6
+},
+"CPV": {
+"regime": "Parliamentary",
+"next_election": "2031-05",
+"term_months": 60,
+"views": [
+-0.2,
+-0.1,
+-0.2,
+-0.3
+],
+"power": 0.47
+},
+"CRI": {
+"regime": "Presidential",
+"next_election": "2030-02",
+"term_months": 48,
+"views": [
+0.35,
+0.45,
+0.3,
+0.05
+],
+"power": 0.46
+},
+"CUB": {
+"regime": "OneParty",
+"next_election": "2028-04",
+"term_months": 60,
+"views": [
+-0.9,
+0.0,
+0.9,
+0.6
+],
+"power": 0.7
+},
+"DJI": {
+"regime": "Autocracy",
+"next_election": "2031-04",
+"term_months": 60,
+"views": [
+0.1,
+0.5,
+0.8,
+0.0
+],
+"power": 0.75
+},
+"DMA": {
+"regime": "Parliamentary",
+"next_election": "2027-12",
+"term_months": 60,
+"views": [
+-0.3,
+0.1,
+0.1,
+0.0
+],
+"power": 0.5
+},
+"DOM": {
+"regime": "Presidential",
+"next_election": "2028-05",
+"term_months": 48,
+"views": [
+0.2,
+0.3,
+0.1,
+-0.2
+],
+"power": 0.45
+},
+"DZA": {
+"regime": "Autocracy",
+"next_election": "2029-09",
+"term_months": 60,
+"views": [
+-0.4,
+0.55,
+0.8,
+0.6
+],
+"power": 0.65
+},
+"ECU": {
+"regime": "Presidential",
+"next_election": "2029-02",
+"term_months": 48,
+"views": [
+0.45,
+0.3,
+0.45,
+-0.1
+],
+"power": 0.45
+},
+"EGY": {
+"regime": "Autocracy",
+"next_election": "2030-12",
+"term_months": 72,
+"views": [
+0.15,
+0.5,
+0.95,
+0.25
+],
+"power": 0.7
+},
+"ERI": {
+"regime": "Autocracy",
+"next_election": null,
+"term_months": 0,
+"views": [
+-0.6,
+0.3,
+1.0,
+0.9
+],
+"power": 0.7
+},
+"ETH": {
+"regime": "Parliamentary",
+"next_election": "2031-06",
+"term_months": 60,
+"views": [
+0.05,
+0.25,
+0.55,
+0.2
+],
+"power": 0.6
+},
+"FJI": {
+"regime": "Parliamentary",
+"next_election": "2030-12",
+"term_months": 48,
+"views": [
+0.0,
+0.3,
+0.1,
+0.0
+],
+"power": 0.42
+},
+"FSM": {
+"regime": "Presidential",
+"next_election": "2027-03",
+"term_months": 48,
+"views": [
+0.0,
+0.2,
+0.0,
+0.0
+],
+"power": 0.5
+},
+"GAB": {
+"regime": "Presidential",
+"next_election": "2032-04",
+"term_months": 84,
+"views": [
+0.0,
+0.3,
+0.55,
+0.1
+],
+"power": 0.65
+},
+"GEO": {
+"regime": "Parliamentary",
+"next_election": "2028-10",
+"term_months": 48,
+"views": [
+0.1,
+0.6,
+0.6,
+0.35
+],
+"power": 0.5
+},
+"GHA": {
+"regime": "Presidential",
+"next_election": "2028-12",
+"term_months": 48,
+"views": [
+-0.2,
+0.4,
+0.0,
+-0.1
+],
+"power": 0.5
+},
+"GIN": {
+"regime": "Autocracy",
+"next_election": "2032-12",
+"term_months": 84,
+"views": [
+0.0,
+0.3,
+0.75,
+0.25
+],
+"power": 0.65
+},
+"GMB": {
+"regime": "Presidential",
+"next_election": "2031-12",
+"term_months": 60,
+"views": [
+0.0,
+0.5,
+0.15,
+0.0
+],
+"power": 0.5
+},
+"GNB": {
+"regime": "Junta",
+"next_election": "2027-12",
+"term_months": 60,
+"views": [
+0.0,
+0.2,
+0.7,
+0.15
+],
+"power": 0.45
+},
+"GNQ": {
+"regime": "Autocracy",
+"next_election": "2030-11",
+"term_months": 84,
+"views": [
+0.1,
+0.3,
+0.95,
+0.2
+],
+"power": 0.85
+},
+"GRD": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2027-06",
+"term_months": 60,
+"views": [
+-0.3,
+0.0,
+0.0,
+0.0
+],
+"power": 0.5
+},
+"GTM": {
+"regime": "Presidential",
+"next_election": "2027-06",
+"term_months": 48,
+"views": [
+-0.15,
+0.1,
+0.0,
+-0.25
+],
+"power": 0.28
+},
+"GUY": {
+"regime": "Presidential",
+"next_election": "2030-09",
+"term_months": 60,
+"views": [
+0.0,
+0.2,
+0.1,
+-0.2
+],
+"power": 0.55
+},
+"HND": {
+"regime": "Presidential",
+"next_election": "2029-11",
+"term_months": 48,
+"views": [
+0.45,
+0.45,
+0.3,
+-0.1
+],
+"power": 0.41
+},
+"HTI": {
+"regime": "Autocracy",
+"next_election": "2027-08",
+"term_months": 60,
+"views": [
+0.0,
+0.2,
+0.4,
+0.0
+],
+"power": 0.25
+},
+"IDN": {
+"regime": "Presidential",
+"next_election": "2029-02",
+"term_months": 60,
+"views": [
+-0.05,
+0.45,
+0.45,
+0.3
+],
+"power": 0.55
+},
+"IRQ": {
+"regime": "Parliamentary",
+"next_election": "2029-11",
+"term_months": 48,
+"views": [
+-0.1,
+0.7,
+0.4,
+0.15
+],
+"power": 0.4
+},
+"JAM": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2030-09",
+"term_months": 60,
+"views": [
+0.3,
+0.25,
+0.2,
+-0.2
+],
+"power": 0.5
+},
+"JOR": {
+"regime": "AbsoluteMonarchy",
+"next_election": "2028-09",
+"term_months": 48,
+"views": [
+0.25,
+0.45,
+0.65,
+-0.2
+],
+"power": 0.6
+},
+"KAZ": {
+"regime": "Autocracy",
+"next_election": "2029-11",
+"term_months": 84,
+"views": [
+0.25,
+0.25,
+0.8,
+0.0
+],
+"power": 0.7
+},
+"KEN": {
+"regime": "Presidential",
+"next_election": "2027-08",
+"term_months": 60,
+"views": [
+0.15,
+0.4,
+0.3,
+-0.2
+],
+"power": 0.38
+},
+"KGZ": {
+"regime": "Autocracy",
+"next_election": "2027-01",
+"term_months": 72,
+"views": [
+0.0,
+0.45,
+0.7,
+0.3
+],
+"power": 0.6
+},
+"KHM": {
+"regime": "OneParty",
+"next_election": "2028-07",
+"term_months": 60,
+"views": [
+0.1,
+0.35,
+0.85,
+0.25
+],
+"power": 0.75
+},
+"KIR": {
+"regime": "Parliamentary",
+"next_election": "2028-08",
+"term_months": 48,
+"views": [
+-0.2,
+0.3,
+0.2,
+0.1
+],
+"power": 0.5
+},
+"KNA": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2027-08",
+"term_months": 60,
+"views": [
+-0.3,
+0.0,
+0.0,
+0.0
+],
+"power": 0.5
+},
+"LAO": {
+"regime": "OneParty",
+"next_election": "2031-02",
+"term_months": 60,
+"views": [
+-0.3,
+0.3,
+0.9,
+0.3
+],
+"power": 0.75
+},
+"LBN": {
+"regime": "Parliamentary",
+"next_election": "2028-05",
+"term_months": 48,
+"views": [
+0.1,
+0.2,
+0.0,
+-0.2
+],
+"power": 0.3
+},
+"LBR": {
+"regime": "Presidential",
+"next_election": "2029-10",
+"term_months": 72,
+"views": [
+0.0,
+0.3,
+0.0,
+-0.2
+],
+"power": 0.42
+},
+"LBY": {
+"regime": "Junta",
+"next_election": "2027-12",
+"term_months": 48,
+"views": [
+0.0,
+0.6,
+0.6,
+0.2
+],
+"power": 0.35
+},
+"LCA": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2030-12",
+"term_months": 60,
+"views": [
+-0.3,
+0.0,
+0.0,
+-0.1
+],
+"power": 0.55
+},
+"LIE": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2029-02",
+"term_months": 48,
+"views": [
+0.4,
+0.3,
+0.0,
+-0.2
+],
+"power": 0.38
+},
+"LKA": {
+"regime": "Presidential",
+"next_election": "2029-09",
+"term_months": 60,
+"views": [
+-0.5,
+0.0,
+0.1,
+0.05
+],
+"power": 0.55
+},
+"LSO": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2027-10",
+"term_months": 60,
+"views": [
+0.1,
+0.3,
+0.15,
+0.0
+],
+"power": 0.45
+},
+"MAR": {
+"regime": "AbsoluteMonarchy",
+"next_election": "2031-09",
+"term_months": 60,
+"views": [
+0.25,
+0.45,
+0.6,
+-0.15
+],
+"power": 0.55
+},
+"MCO": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2028-02",
+"term_months": 60,
+"views": [
+0.55,
+0.35,
+0.25,
+-0.2
+],
+"power": 0.8
+},
+"MDG": {
+"regime": "Junta",
+"next_election": "2027-10",
+"term_months": 60,
+"views": [
+-0.1,
+0.3,
+0.5,
+0.2
+],
+"power": 0.4
+},
+"MDV": {
+"regime": "Presidential",
+"next_election": "2028-09",
+"term_months": 60,
+"views": [
+-0.15,
+0.8,
+0.4,
+0.2
+],
+"power": 0.5
+},
+"MEX": {
+"regime": "Presidential",
+"next_election": "2030-06",
+"term_months": 72,
+"views": [
+-0.5,
+-0.2,
+0.25,
+0.15
+],
+"power": 0.55
+},
+"MHL": {
+"regime": "Parliamentary",
+"next_election": "2027-11",
+"term_months": 48,
+"views": [
+0.0,
+0.2,
+0.0,
+0.0
+],
+"power": 0.5
+},
+"MLI": {
+"regime": "Junta",
+"next_election": null,
+"term_months": 60,
+"views": [
+-0.2,
+0.55,
+0.9,
+0.85
+],
+"power": 0.5
+},
+"MMR": {
+"regime": "Junta",
+"next_election": "2030-12",
+"term_months": 60,
+"views": [
+0.0,
+0.5,
+1.0,
+0.6
+],
+"power": 0.25
+},
+"MNG": {
+"regime": "SemiPresidential",
+"next_election": "2028-06",
+"term_months": 48,
+"views": [
+0.1,
+0.1,
+0.05,
+-0.1
+],
+"power": 0.42
+},
+"MOZ": {
+"regime": "Presidential",
+"next_election": "2029-10",
+"term_months": 60,
+"views": [
+-0.15,
+0.1,
+0.6,
+0.0
+],
+"power": 0.5
+},
+"MRT": {
+"regime": "Presidential",
+"next_election": "2029-06",
+"term_months": 60,
+"views": [
+0.05,
+0.8,
+0.5,
+0.05
+],
+"power": 0.55
+},
+"MUS": {
+"regime": "Parliamentary",
+"next_election": "2029-11",
+"term_months": 60,
+"views": [
+-0.2,
+0.1,
+0.0,
+-0.1
+],
+"power": 0.5
+},
+"MWI": {
+"regime": "Presidential",
+"next_election": "2030-09",
+"term_months": 60,
+"views": [
+0.0,
+0.35,
+0.1,
+-0.05
+],
+"power": 0.5
+},
+"MYS": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2028-02",
+"term_months": 60,
+"views": [
+0.0,
+0.35,
+0.2,
+0.0
+],
+"power": 0.42
+},
+"NAM": {
+"regime": "Presidential",
+"next_election": "2029-11",
+"term_months": 60,
+"views": [
+-0.3,
+0.15,
+0.05,
+0.1
+],
+"power": 0.52
+},
+"NER": {
+"regime": "Junta",
+"next_election": "2030-03",
+"term_months": 60,
+"views": [
+-0.2,
+0.55,
+0.9,
+0.85
+],
+"power": 0.5
+},
+"NGA": {
+"regime": "Presidential",
+"next_election": "2027-01",
+"term_months": 48,
+"views": [
+0.25,
+0.4,
+0.25,
+0.0
+],
+"power": 0.4
+},
+"NIC": {
+"regime": "Autocracy",
+"next_election": "2027-11",
+"term_months": 72,
+"views": [
+-0.6,
+0.3,
+1.0,
+0.6
+],
+"power": 0.7
+},
+"NPL": {
+"regime": "Parliamentary",
+"next_election": "2031-03",
+"term_months": 60,
+"views": [
+0.05,
+-0.2,
+-0.05,
+0.0
+],
+"power": 0.45
+},
+"NRU": {
+"regime": "Parliamentary",
+"next_election": "2028-08",
+"term_months": 36,
+"views": [
+0.0,
+0.2,
+0.0,
+0.0
+],
+"power": 0.6
+},
+"NZL": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2029-11",
+"term_months": 36,
+"views": [
+0.45,
+0.15,
+0.15,
+-0.25
+],
+"power": 0.35
+},
+"PAK": {
+"regime": "Parliamentary",
+"next_election": "2029-02",
+"term_months": 60,
+"views": [
+0.15,
+0.65,
+0.6,
+0.25
+],
+"power": 0.32
+},
+"PAN": {
+"regime": "Presidential",
+"next_election": "2029-05",
+"term_months": 60,
+"views": [
+0.55,
+0.25,
+0.25,
+-0.25
+],
+"power": 0.35
+},
+"PER": {
+"regime": "Presidential",
+"next_election": "2031-04",
+"term_months": 60,
+"views": [
+0.4,
+0.45,
+0.4,
+0.05
+],
+"power": 0.3
+},
+"PHL": {
+"regime": "Presidential",
+"next_election": "2028-05",
+"term_months": 72,
+"views": [
+0.2,
+0.35,
+0.25,
+-0.1
+],
+"power": 0.35
+},
+"PLW": {
+"regime": "Presidential",
+"next_election": "2028-11",
+"term_months": 48,
+"views": [
+0.2,
+0.2,
+0.0,
+-0.4
+],
+"power": 0.55
+},
+"PNG": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2027-06",
+"term_months": 60,
+"views": [
+0.1,
+0.5,
+0.1,
+0.0
+],
+"power": 0.35
+},
+"PRK": {
+"regime": "OneParty",
+"next_election": "2031-02",
+"term_months": 60,
+"views": [
+-1.0,
+0.4,
+1.0,
+1.0
+],
+"power": 0.95
+},
+"PRY": {
+"regime": "Presidential",
+"next_election": "2028-04",
+"term_months": 60,
+"views": [
+0.4,
+0.7,
+0.35,
+0.0
+],
+"power": 0.48
+},
+"PSE": {
+"regime": "Autocracy",
+"next_election": "2027-11",
+"term_months": 48,
+"views": [
+-0.1,
+0.35,
+0.6,
+0.2
+],
+"power": 0.3
+},
+"RWA": {
+"regime": "Autocracy",
+"next_election": "2031-07",
+"term_months": 60,
+"views": [
+0.35,
+0.1,
+0.85,
+0.0
+],
+"power": 0.85
+},
+"SDN": {
+"regime": "Junta",
+"next_election": null,
+"term_months": 60,
+"views": [
+-0.1,
+0.7,
+0.95,
+0.55
+],
+"power": 0.35
+},
+"SEN": {
+"regime": "Presidential",
+"next_election": "2029-02",
+"term_months": 60,
+"views": [
+-0.4,
+0.45,
+0.1,
+0.3
+],
+"power": 0.5
+},
+"SGP": {
+"regime": "Parliamentary",
+"next_election": "2030-11",
+"term_months": 60,
+"views": [
+0.45,
+0.25,
+0.6,
+-0.45
+],
+"power": 0.62
+},
+"SLB": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2028-04",
+"term_months": 48,
+"views": [
+0.0,
+0.4,
+0.1,
+0.1
+],
+"power": 0.4
+},
+"SLE": {
+"regime": "Presidential",
+"next_election": "2028-06",
+"term_months": 60,
+"views": [
+-0.1,
+0.2,
+0.25,
+0.0
+],
+"power": 0.5
+},
+"SLV": {
+"regime": "Autocracy",
+"next_election": "2027-02",
+"term_months": 60,
+"views": [
+0.4,
+0.5,
+0.85,
+0.3
+],
+"power": 0.82
+},
+"SMR": {
+"regime": "Parliamentary",
+"next_election": "2029-06",
+"term_months": 60,
+"views": [
+0.2,
+0.05,
+0.0,
+-0.3
+],
+"power": 0.4
+},
+"SOM": {
+"regime": "Parliamentary",
+"next_election": "2027-05",
+"term_months": 48,
+"views": [
+0.1,
+0.8,
+0.3,
+0.0
+],
+"power": 0.35
+},
+"SSD": {
+"regime": "Autocracy",
+"next_election": "2028-12",
+"term_months": 60,
+"views": [
+0.0,
+0.4,
+0.8,
+0.15
+],
+"power": 0.4
+},
+"STP": {
+"regime": "Parliamentary",
+"next_election": "2030-09",
+"term_months": 48,
+"views": [
+0.0,
+0.15,
+0.0,
+-0.1
+],
+"power": 0.42
+},
+"SUR": {
+"regime": "Presidential",
+"next_election": "2030-05",
+"term_months": 60,
+"views": [
+-0.25,
+0.1,
+0.0,
+0.0
+],
+"power": 0.4
+},
+"SWZ": {
+"regime": "AbsoluteMonarchy",
+"next_election": "2028-09",
+"term_months": 60,
+"views": [
+0.1,
+0.65,
+0.85,
+0.1
+],
+"power": 0.55
+},
+"SYC": {
+"regime": "Presidential",
+"next_election": "2030-09",
+"term_months": 60,
+"views": [
+-0.25,
+0.0,
+0.0,
+-0.1
+],
+"power": 0.5
+},
+"SYR": {
+"regime": "Autocracy",
+"next_election": "2030-10",
+"term_months": 60,
+"views": [
+0.15,
+0.85,
+0.75,
+0.15
+],
+"power": 0.55
+},
+"TCD": {
+"regime": "Autocracy",
+"next_election": "2031-05",
+"term_months": 84,
+"views": [
+0.0,
+0.6,
+0.85,
+0.25
+],
+"power": 0.6
+},
+"TGO": {
+"regime": "Autocracy",
+"next_election": "2031-02",
+"term_months": 72,
+"views": [
+0.15,
+0.3,
+0.8,
+0.0
+],
+"power": 0.6
+},
+"THA": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2030-02",
+"term_months": 48,
+"views": [
+0.3,
+0.4,
+0.45,
+0.1
+],
+"power": 0.38
+},
+"TJK": {
+"regime": "Autocracy",
+"next_election": "2027-11",
+"term_months": 84,
+"views": [
+0.0,
+0.35,
+0.95,
+0.25
+],
+"power": 0.8
+},
+"TKM": {
+"regime": "Autocracy",
+"next_election": "2029-03",
+"term_months": 84,
+"views": [
+-0.2,
+0.4,
+1.0,
+0.5
+],
+"power": 0.85
+},
+"TLS": {
+"regime": "Parliamentary",
+"next_election": "2028-05",
+"term_months": 60,
+"views": [
+-0.2,
+0.45,
+0.0,
+-0.2
+],
+"power": 0.42
+},
+"TON": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2029-11",
+"term_months": 48,
+"views": [
+0.1,
+0.7,
+0.3,
+0.1
+],
+"power": 0.5
+},
+"TTO": {
+"regime": "Parliamentary",
+"next_election": "2030-04",
+"term_months": 60,
+"views": [
+0.0,
+0.25,
+0.25,
+0.0
+],
+"power": 0.5
+},
+"TUN": {
+"regime": "Autocracy",
+"next_election": "2029-10",
+"term_months": 60,
+"views": [
+-0.4,
+0.65,
+0.85,
+0.65
+],
+"power": 0.55
+},
+"TUV": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2028-01",
+"term_months": 48,
+"views": [
+0.0,
+0.4,
+0.0,
+0.0
+],
+"power": 0.5
+},
+"TWN": {
+"regime": "SemiPresidential",
+"next_election": "2028-01",
+"term_months": 48,
+"views": [
+-0.05,
+-0.35,
+-0.05,
+-0.35
+],
+"power": 0.37
+},
+"TZA": {
+"regime": "Autocracy",
+"next_election": "2030-10",
+"term_months": 60,
+"views": [
+-0.1,
+0.45,
+0.75,
+0.25
+],
+"power": 0.7
+},
+"UGA": {
+"regime": "Autocracy",
+"next_election": "2031-01",
+"term_months": 60,
+"views": [
+0.1,
+0.7,
+0.8,
+0.15
+],
+"power": 0.6
+},
+"URY": {
+"regime": "Presidential",
+"next_election": "2029-10",
+"term_months": 60,
+"views": [
+-0.4,
+-0.5,
+-0.2,
+-0.2
+],
+"power": 0.44
+},
+"UZB": {
+"regime": "Autocracy",
+"next_election": "2030-07",
+"term_months": 84,
+"views": [
+0.3,
+0.25,
+0.8,
+-0.05
+],
+"power": 0.75
+},
+"VAT": {
+"regime": "Theocracy",
+"next_election": null,
+"term_months": 0,
+"views": [
+-0.2,
+0.95,
+0.6,
+-0.2
+],
+"power": 0.9
+},
+"VCT": {
+"regime": "ConstitutionalMonarchy",
+"next_election": "2030-11",
+"term_months": 60,
+"views": [
+0.0,
+0.1,
+0.0,
+0.0
+],
+"power": 0.55
+},
+"VEN": {
+"regime": "Autocracy",
+"next_election": "2028-12",
+"term_months": 72,
+"views": [
+-0.2,
+0.1,
+0.75,
+0.2
+],
+"power": 0.35
+},
+"VNM": {
+"regime": "OneParty",
+"next_election": "2031-01",
+"term_months": 60,
+"views": [
+0.1,
+0.3,
+0.85,
+0.05
+],
+"power": 0.8
+},
+"VUT": {
+"regime": "Parliamentary",
+"next_election": "2029-01",
+"term_months": 48,
+"views": [
+0.0,
+0.45,
+0.0,
+0.1
+],
+"power": 0.3
+},
+"WSM": {
+"regime": "Parliamentary",
+"next_election": "2030-08",
+"term_months": 60,
+"views": [
+0.0,
+0.8,
+0.25,
+0.0
+],
+"power": 0.55
+},
+"YEM": {
+"regime": "Autocracy",
+"next_election": null,
+"term_months": 60,
+"views": [
+-0.1,
+0.85,
+0.75,
+0.4
+],
+"power": 0.3
+},
+"ZAF": {
+"regime": "Parliamentary",
+"next_election": "2029-05",
+"term_months": 60,
+"views": [
+-0.25,
+-0.15,
+0.0,
+0.0
+],
+"power": 0.4
+},
+"ZMB": {
+"regime": "Presidential",
+"next_election": "2031-08",
+"term_months": 60,
+"views": [
+0.25,
+0.45,
+0.15,
+-0.15
+],
+"power": 0.55
+},
+"ZWE": {
+"regime": "Autocracy",
+"next_election": "2030-08",
+"term_months": 60,
+"views": [
+-0.1,
+0.5,
+0.85,
+0.4
+],
+"power": 0.5
+}
+}

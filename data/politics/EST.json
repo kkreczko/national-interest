@@ -1,0 +1,215 @@
+{
+ "iso3": "EST",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Riigikogu",
+  "name_en": "Riigikogu",
+  "seats": 101,
+  "voting": "Proportional",
+  "threshold": 0.05,
+  "constitutional": 0.6
+ },
+ "term_months": 48,
+ "next_election": "2027-03",
+ "parties": [
+  {
+   "short": "REF",
+   "name_pl": "Liberałowie Estonii",
+   "name_en": "Estonian Liberals",
+   "color": "#ffe200",
+   "leader": "Andres Tammik",
+   "female": false,
+   "views": [
+    0.65,
+    -0.2,
+    0.0,
+    -0.7
+   ],
+   "seats": 38,
+   "vote": 0.312,
+   "polls": 0.1523,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "EST-HA": 0.2,
+    "EST-VI": -1.0
+   }
+  },
+  {
+   "short": "E20",
+   "name_pl": "Estonia Nowego Wieku",
+   "name_en": "New Century Estonia",
+   "color": "#0085a0",
+   "leader": "Liis Raudsepp",
+   "female": true,
+   "views": [
+    0.4,
+    -0.55,
+    -0.3,
+    -0.8
+   ],
+   "seats": 13,
+   "vote": 0.133,
+   "polls": 0.0254,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "OJC",
+   "name_pl": "Ojczyzna",
+   "name_en": "Fatherland Union",
+   "color": "#009fe3",
+   "leader": "Toomas Lepik",
+   "female": false,
+   "views": [
+    0.35,
+    0.5,
+    0.2,
+    -0.3
+   ],
+   "seats": 11,
+   "vote": 0.082,
+   "polls": 0.264,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "EST-TA": 0.2
+   }
+  },
+  {
+   "short": "KES",
+   "name_pl": "Wspólna Estonia",
+   "name_en": "Common Estonia",
+   "color": "#007557",
+   "leader": "Rein Kaljuste",
+   "female": false,
+   "views": [
+    -0.35,
+    0.35,
+    0.1,
+    0.2
+   ],
+   "seats": 7,
+   "vote": 0.153,
+   "polls": 0.203,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "EST-VI": 1.8,
+    "EST-HA": 0.4,
+    "EST-TA": -0.8
+   }
+  },
+  {
+   "short": "EKR",
+   "name_pl": "Konserwatywni Estończycy",
+   "name_en": "Conservative Estonians",
+   "color": "#0063af",
+   "leader": "Mart Saarepuu",
+   "female": false,
+   "views": [
+    0.15,
+    0.85,
+    0.55,
+    0.85
+   ],
+   "seats": 11,
+   "vote": 0.161,
+   "polls": 0.1523,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {
+    "EST-LA": 0.4,
+    "EST-VI": -0.4
+   }
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Estonii",
+   "name_en": "Estonian Social Democrats",
+   "color": "#e10600",
+   "leader": "Indrek Oja",
+   "female": false,
+   "views": [
+    -0.4,
+    -0.5,
+    -0.25,
+    -0.65
+   ],
+   "seats": 14,
+   "vote": 0.093,
+   "polls": 0.132,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "EST-TA": 0.2
+   }
+  },
+  {
+   "short": "PRP",
+   "name_pl": "Prawica Estonii",
+   "name_en": "Estonian Right",
+   "color": "#1c2b4a",
+   "leader": "Triin Aavik",
+   "female": true,
+   "views": [
+    0.8,
+    0.1,
+    -0.1,
+    -0.6
+   ],
+   "seats": 7,
+   "vote": 0.023,
+   "polls": 0.0711,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.24,
+  "vat": 0.24,
+  "vat_food": 0.24,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.2,
+  "income_tax_high": 0.24,
+  "social_contributions": 0.37,
+  "retirement_age": 65.3,
+  "minimum_wage": 0.43,
+  "conscription": 0.7,
+  "abortion_access": 0.9,
+  "same_sex_rights": 0.9,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.1,
+  "decentralization": 0.5,
+  "immigration": 0.3,
+  "crypto_policy": 0.75,
+  "cyber_defense": 0.8,
+  "capital_gains_tax": 0.22
+ }
+}

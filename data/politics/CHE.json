@@ -1,0 +1,220 @@
+{
+ "iso3": "CHE",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Rada Narodowa",
+  "name_en": "National Council",
+  "seats": 200,
+  "voting": "Proportional",
+  "threshold": 0.01,
+  "constitutional": 0.5
+ },
+ "term_months": 48,
+ "next_election": "2027-10",
+ "parties": [
+  {
+   "short": "SVP",
+   "name_pl": "Szwajcarska Unia Ojczyzny",
+   "name_en": "Swiss Homeland Union",
+   "color": "#2d8a43",
+   "leader": "Beat Zurbriggen",
+   "female": false,
+   "views": [
+    0.5,
+    0.65,
+    0.25,
+    0.85
+   ],
+   "seats": 62,
+   "vote": 0.279,
+   "polls": 0.3061,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "CHE-OS": 0.4,
+    "CHE-ZS": 0.3,
+    "CHE-LG": -0.4
+   }
+  },
+  {
+   "short": "SPS",
+   "name_pl": "Socjaldemokraci Szwajcarii",
+   "name_en": "Swiss Social Democrats",
+   "color": "#e2001a",
+   "leader": "Nicole Favre-Dubois",
+   "female": true,
+   "views": [
+    -0.55,
+    -0.65,
+    -0.3,
+    -0.5
+   ],
+   "seats": 41,
+   "vote": 0.183,
+   "polls": 0.1888,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "CHE-LG": 0.2,
+    "CHE-ZH": 0.1
+   }
+  },
+  {
+   "short": "FDP",
+   "name_pl": "Wolnomyślni",
+   "name_en": "Free Thinkers",
+   "color": "#0a5ba8",
+   "leader": "Reto Kälin",
+   "female": false,
+   "views": [
+    0.65,
+    0.0,
+    -0.1,
+    -0.3
+   ],
+   "seats": 28,
+   "vote": 0.143,
+   "polls": 0.1429,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "CHE-LG": 0.2,
+    "CHE-TI": 0.3
+   }
+  },
+  {
+   "short": "MIT",
+   "name_pl": "Szwajcarski Środek",
+   "name_en": "Swiss Middle",
+   "color": "#ff9b00",
+   "leader": "Urs Ammann",
+   "female": false,
+   "views": [
+    0.1,
+    0.2,
+    0.0,
+    -0.3
+   ],
+   "seats": 30,
+   "vote": 0.141,
+   "polls": 0.1429,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "CHE-ZS": 0.4,
+    "CHE-TI": 0.2
+   }
+  },
+  {
+   "short": "GRU",
+   "name_pl": "Zieloni Szwajcarii",
+   "name_en": "Swiss Greens",
+   "color": "#84b414",
+   "leader": "Laurence Perrin",
+   "female": true,
+   "views": [
+    -0.5,
+    -0.8,
+    -0.4,
+    -0.55
+   ],
+   "seats": 23,
+   "vote": 0.098,
+   "polls": 0.0969,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "CHE-LG": 0.3
+   }
+  },
+  {
+   "short": "GLP",
+   "name_pl": "Ekoliberałowie",
+   "name_en": "Eco-Liberals",
+   "color": "#c4c43d",
+   "leader": "Thomas Lüscher",
+   "female": false,
+   "views": [
+    0.3,
+    -0.6,
+    -0.35,
+    -0.65
+   ],
+   "seats": 10,
+   "vote": 0.076,
+   "polls": 0.0714,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "CHE-ZH": 0.4
+   }
+  },
+  {
+   "short": "EDU",
+   "name_pl": "Małe partie prawicy",
+   "name_en": "Small Right Parties",
+   "color": "#7a5c3e",
+   "leader": "Hans Wyssling",
+   "female": false,
+   "views": [
+    0.15,
+    0.85,
+    0.2,
+    0.7
+   ],
+   "seats": 6,
+   "vote": 0.06,
+   "polls": 0.051,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.148,
+  "vat": 0.081,
+  "vat_food": 0.026,
+  "income_tax_low": 0.05,
+  "income_tax_mid": 0.14,
+  "income_tax_high": 0.38,
+  "social_contributions": 0.14,
+  "retirement_age": 65.0,
+  "minimum_wage": 0.45,
+  "conscription": 0.75,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.95,
+  "gun_rights": 0.7,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 1.0,
+  "immigration": 0.45,
+  "wealth_tax": 0.004,
+  "tariff_general": 0.02,
+  "surveillance": 0.2,
+  "assembly_rights": 0.95,
+  "private_healthcare": 0.6
+ }
+}

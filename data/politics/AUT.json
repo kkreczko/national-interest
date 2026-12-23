@@ -1,0 +1,196 @@
+{
+ "iso3": "AUT",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Rada Narodowa",
+  "name_en": "National Council",
+  "seats": 183,
+  "voting": "Proportional",
+  "threshold": 0.04,
+  "constitutional": 0.667
+ },
+ "term_months": 60,
+ "next_election": "2029-09",
+ "parties": [
+  {
+   "short": "WOL",
+   "name_pl": "Liga Wolnej Austrii",
+   "name_en": "Free Austria League",
+   "color": "#0056a2",
+   "leader": "Gerald Lackner",
+   "female": false,
+   "views": [
+    0.3,
+    0.7,
+    0.6,
+    0.85
+   ],
+   "seats": 57,
+   "vote": 0.289,
+   "polls": 0.3673,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {
+    "AUT-KT": 0.5,
+    "AUT-ST": 0.3,
+    "AUT-OO": 0.2,
+    "AUT-W": -0.5
+   }
+  },
+  {
+   "short": "LUD",
+   "name_pl": "Austriacka Unia Ludowa",
+   "name_en": "Austrian Popular Union",
+   "color": "#63c3d0",
+   "leader": "Wolfgang Prantl",
+   "female": false,
+   "views": [
+    0.4,
+    0.4,
+    0.25,
+    -0.15
+   ],
+   "seats": 51,
+   "vote": 0.263,
+   "polls": 0.2041,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "AUT-NO": 0.4,
+    "AUT-TV": 0.4,
+    "AUT-W": -0.7
+   }
+  },
+  {
+   "short": "SPO",
+   "name_pl": "Socjaldemokraci Austrii",
+   "name_en": "Austrian Social Democrats",
+   "color": "#ce000c",
+   "leader": "Stefan Hirschbichl",
+   "female": false,
+   "views": [
+    -0.45,
+    -0.35,
+    -0.05,
+    -0.3
+   ],
+   "seats": 41,
+   "vote": 0.211,
+   "polls": 0.1837,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "AUT-W": 0.5,
+    "AUT-TV": -0.5
+   }
+  },
+  {
+   "short": "NEO",
+   "name_pl": "Otwarta Austria",
+   "name_en": "Open Austria",
+   "color": "#e84188",
+   "leader": "Eva Steinwender",
+   "female": true,
+   "views": [
+    0.5,
+    -0.45,
+    -0.35,
+    -0.75
+   ],
+   "seats": 18,
+   "vote": 0.091,
+   "polls": 0.0918,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "AUT-W": 0.3
+   }
+  },
+  {
+   "short": "ZIE",
+   "name_pl": "Austriaccy Zieloni",
+   "name_en": "Austrian Greens",
+   "color": "#88b626",
+   "leader": "Johanna Reisinger",
+   "female": true,
+   "views": [
+    -0.3,
+    -0.75,
+    -0.35,
+    -0.65
+   ],
+   "seats": 16,
+   "vote": 0.082,
+   "polls": 0.1122,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "AUT-W": 0.5
+   }
+  },
+  {
+   "short": "KOM",
+   "name_pl": "Lewica Miejska",
+   "name_en": "Urban Left",
+   "color": "#8b0000",
+   "leader": "Lukas Mayrhofer",
+   "female": false,
+   "views": [
+    -0.85,
+    -0.65,
+    -0.2,
+    0.0
+   ],
+   "seats": 0,
+   "vote": 0.024,
+   "polls": 0.0408,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "AUT-SB": 0.5,
+    "AUT-ST": 0.4
+   }
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.23,
+  "vat": 0.2,
+  "vat_food": 0.1,
+  "income_tax_low": 0.08,
+  "income_tax_mid": 0.22,
+  "income_tax_high": 0.5,
+  "social_contributions": 0.39,
+  "retirement_age": 65.0,
+  "minimum_wage": 0.55,
+  "conscription": 0.45,
+  "abortion_access": 0.8,
+  "same_sex_rights": 0.9,
+  "gun_rights": 0.4,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.65,
+  "immigration": 0.35,
+  "union_rights": 0.8,
+  "unemployment_benefit": 0.5
+ }
+}
