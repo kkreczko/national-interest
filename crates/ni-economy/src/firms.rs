@@ -57,6 +57,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     }
 
     let rr = crate::state::fisher(m.loan_rate, x.expected);
+    if !frozen { x.real_slow += (rr - x.real_rate0 - x.real_slow) / 36.0; }
     let mut run = vec![(0.0, 0.0); st.ni];
     for p in plants.iter().filter(|p| regions_free[p.region as usize]) { let v = &mut run[p.industry.i()]; v.0 += p.capacity * p.utilization; v.1 += p.capacity; }
     for (i, (made, all)) in run.into_iter().enumerate() { let now = if all > 0.0 && !frozen { made / all / x.run0[i] } else { 1.0 }; x.busy[i] += (now - x.busy[i]) * 0.12; }
@@ -96,6 +97,10 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let credit = x.credit;
     let leverage = (1.0 - 1.5 * (rr - x.real_rate0).clamp(-0.05, 0.15)).max(0.4);
     let refill = |goal: f64, debt: f64, paid: f64| (paid.min(debt / 96.0) + 0.05 * (goal * leverage - debt)).max(0.0) * credit;
+    let fee = {
+        let turnover: f64 = regions.iter().zip(&regions_free).filter(|v| *v.1).map(|(r, _)| r.econ.small_avg.revenue).chain(firms.iter().filter(|f| !f.bankrupt).map(|f| f.pnl_avg.revenue)).sum();
+        x.other_rev * m.gdp / 12.0 * 0.5 / turnover.max(1e-9)
+    };
     let mut share_firm = vec![0.0; nf];
     let mut share_small = vec![0.0; nr];
     let mut bad = 0.0;
@@ -110,16 +115,17 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let special = d.industries[i].sector == "public";
         let paid = ledger.pay(fi.acc, bank, fi.debt * m.loan_rate / 12.0, Flow::Interest);
         fi.pnl.interest = paid;
+        fi.pnl.tax += ledger.pay(fi.acc, gov, fee * fi.pnl_avg.revenue, Flow::Fee);
         let gross = fi.pnl.profit();
         let running = (fi.pnl.inputs + fi.pnl.energy + fi.pnl.wages) / 4.0 * HOLD_WEEKS;
         if !special {
             let rent = if st.sec[i] == Sec::Mining && t.royalty > 0.0 { (gross - firm_value[f] * (0.055 + 0.07) / 12.0).max(0.0) } else { 0.0 };
-            let royalty = ledger.pay(fi.acc, gov, rent * t.royalty * t.effort, Flow::Royalty);
+            let royalty = ledger.pay(fi.acc, gov, rent * (t.royalty * t.effort * x.reach[5]).min(0.92), Flow::Royalty);
             fi.pnl.tax += royalty;
             let taxable = (gross - royalty - dep(firm_value[f])).max(0.0);
             let hide = taxable * fi.tax_evasion;
             fi.hidden = (fi.hidden + hide) * (1.0 - 1.0 / 36.0);
-            let tax = ledger.pay(fi.acc, gov, (taxable - hide) * t.corp * t.effort, Flow::CorporateTax);
+            let tax = ledger.pay(fi.acc, gov, (taxable - hide) * t.corp * t.effort * x.reach[4], Flow::CorporateTax);
             fi.pnl.tax += tax;
             if t.windfall > 0.0 { let usual = fi.pnl_avg.profit().max(dep(firm_value[f])) * 1.3; let v = ledger.pay(fi.acc, gov, (gross - usual).max(0.0) * t.windfall * t.effort, Flow::WindfallTax); fi.pnl.tax += v; }
             let burden = fi.pnl.revenue * 0.004 * t.audit_large.powi(2);
@@ -196,11 +202,13 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         if !regions_free[r] { continue; }
         let interest = ledger.pay(acc, bank, e.small_debt * m.loan_rate / 12.0, Flow::Interest);
         e.small_pnl.interest = interest;
+        let due = ledger.pay(acc, gov, fee * e.small_avg.revenue, Flow::Fee);
+        e.small_pnl.tax = due;
         let gross = e.small_pnl.profit();
         let running = (e.small_pnl.inputs + e.small_pnl.energy + e.small_pnl.wages) / 4.0 * HOLD_WEEKS;
         let taxable = (gross - dep(small_value[r])).max(0.0) * (1.0 - x.shadow.undeclared) * 0.5;
-        let tax = ledger.pay(acc, gov, taxable * t.corp * t.effort, Flow::CorporateTax);
-        e.small_pnl.tax = tax;
+        let tax = ledger.pay(acc, gov, taxable * t.corp * t.effort * x.reach[4], Flow::CorporateTax);
+        e.small_pnl.tax = due + tax;
         let burden = e.small_pnl.revenue * 0.006 * t.audit_small.powi(2) + gross.max(0.0) * x.shadow.undeclared * t.audit_small * 0.05;
         let fine = ledger.pay(acc, gov, burden, Flow::AuditFines);
         e.small_pnl.audit = fine;

@@ -33,7 +33,8 @@ pub fn month(c: &mut Country, date: Date, out: &mut Out) {
         None => {
             f.since = None;
             f.limit = steady.max(0.03) + 0.5 * slack;
-            if own { (0.05 * (f.now - f.limit)).clamp(-0.0015, 0.001) } else { -0.004 }
+            let calm = if m.unemployment > x.u_natural + 0.015 { 0.0 } else { 0.001 };
+            if own { (0.05 * (f.now - f.limit)).clamp(-0.0015, calm) } else { -0.004 }
         }
     };
     let base = ((exp - fixed) / y / (1.0 - f.held)).max(0.02);

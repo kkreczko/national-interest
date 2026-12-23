@@ -12,10 +12,11 @@ fn env(w: &World) -> Env {
 
 pub fn weeks(st: &Stat, w: &mut World, ctx: &Ctx, frozen: bool) {
     let d = ctx.data;
-    w.countries.par_iter_mut().for_each(|c| {
+    let sky: Vec<Vec<ni_core::model::climate::Effects>> = w.countries.iter().map(|c| if frozen || w.climate.calm { vec![] } else { c.regions.iter().map(|r| w.climate.effect(r.id)).collect() }).collect();
+    w.countries.par_iter_mut().zip(&sky).for_each(|(c, sky)| {
         let stock = (0..st.ng).map(|g| if st.storable[g] { c.regions.iter().map(|r| r.econ.stock[g]).sum() } else { 0.0 }).collect();
         c.econ.x.book = GoodsBook { stock, made: vec![0.0; st.ng], imported: vec![0.0; st.ng], used: vec![0.0; st.ng], exported: vec![0.0; st.ng], lost: vec![0.0; st.ng] };
-        week::week(st, d, c, frozen);
+        week::week(st, d, c, sky, frozen);
     });
     let bans = trade::Bans::new(d, w);
     trade::ship(st, d, w, &bans, frozen);
@@ -87,22 +88,26 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
             state::households(st, c, true);
             state::budget(st, c, true, &mut out);
             state::bank_share(st, c, bank);
-            let gdp = c.econ.x.gdp0;
             let x = &mut c.econ.x;
+            let gdp = if round < 4 { x.gdp0 } else { (x.va_month.iter().sum::<f64>() + x.product_tax) * 12.0 };
             let find = |v: &[BudgetItem], k: &str| v.iter().find(|i| i.key == k).map_or(0.0, |i| i.month);
             let rev: f64 = x.budget.revenue.iter().map(|i| i.month).sum::<f64>() * 12.0 - find(&x.budget.revenue, "fees") * 12.0;
             let target = def.ind("gov_rev_gdp") * gdp;
             let taxes = rev - find(&x.budget.revenue, "dividends") * 12.0;
             let k = ((target - (rev - taxes)).max(0.1 * target) / taxes.max(1e-9)).clamp(0.4, 2.5);
-            x.tax_effort = (x.tax_effort * k).clamp(0.12, 0.97);
-            x.other_rev = ((target - rev - taxes * (k.min(1.0) - 1.0)) / gdp).max(0.0) * 0.5 + x.other_rev * 0.5;
+            let want = x.tax_effort * k;
+            x.tax_effort = want.clamp(0.02, 0.97);
+            let more = (want / 0.97).clamp(0.9, 1.15);
+            for (r, b) in x.reach.iter_mut().zip([1.5, 1.6, 1.5, 1.3]) { *r = (*r * more).clamp(b, 1.3 * b); }
+            if round > 5 {} else if x.other_rev > 0.03 { x.reach[5] = (x.reach[5] * 1.3).min(6.0); } else if x.other_rev < 0.01 { x.reach[5] = (x.reach[5] * 0.9).max(1.0); }
+            x.other_rev = ((target - rev - taxes * (k.min(1.0) - 1.0)) / gdp).max(0.0) * 0.7 + x.other_rev * 0.3;
             let paid: f64 = ["pensions", "unemployment", "children", "social"].iter().map(|k| find(&x.budget.spending, k)).sum::<f64>() * 12.0;
             let other: f64 = x.budget.spending.iter().map(|i| i.month).sum::<f64>() * 12.0 - paid - find(&x.budget.spending, "other_transfers") * 12.0;
             let room = (def.ind("gov_exp_gdp") * gdp - other).max(0.01 * gdp);
-            let cov = (x.welfare_cov * (room / paid.max(1e-9)).clamp(0.3, 3.0)).clamp(0.12, 1.6);
+            let cov = (x.welfare_cov * (room / paid.max(1e-9)).clamp(0.3, 3.0)).clamp(0.04, 1.6);
             x.other_exp = (room - paid * cov / x.welfare_cov.max(1e-9)).max(0.0) / gdp;
             x.welfare_cov = cov;
-            let basic = def.ind("priv_cons").max(0.2) * gdp / 12.0;
+            let basic = def.ind("priv_cons").max(0.2) * x.gdp0 / 12.0;
             consumption_plan(c, basic);
             state::spending(st, d, c, true);
             out
@@ -206,6 +211,8 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
         let dealer = c.econ.fx_dealer;
         let Country { regions, econ, .. } = c;
         let Econ { ledger, x, price, m, .. } = econ;
+        let shops = price.clone();
+        let mut worth = [0.0; 4];
         for g in 0..st.ng {
             let mu = x.mu[g];
             price[g] = ((1.0 - mu) * x.pd[g] + mu * x.landed[g]) * (1.0 + week::mark(x, g, price[g]));
@@ -217,6 +224,9 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
         for i in 0..st.ni {
             let input: f64 = coef[i].iter().map(|(g, a)| a * price[*g] * (1.0 + rules.carbon * st.carbon(*g))).sum();
             let plain: f64 = coef[i].iter().map(|(g, a)| a * price[*g]).sum();
+            let before: f64 = coef[i].iter().map(|(g, a)| a * shops[*g]).sum();
+            let sold: f64 = d.industries[i].outputs.iter().enumerate().map(|(o, (g, _))| x.mix[i][o] * x.pd[g.i()]).sum();
+            if st.sec[i] != Sec::Illegal { for (w, v) in worth.iter_mut().zip([sold - plain, sold - before, 1.0 - plain, x.va_base[i]]) { *w += v * x.output[i]; } }
             x.va_base[i] = 1.0 - plain;
             let wage = x.crew[i] * x.pay[i];
             x.margin[i] = 1.0 - input - wage;
@@ -225,8 +235,9 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
             x.cost[i] = 1.0;
         }
         for k in 0..2 { let i = st.id.power[k]; x.fuel_ref[k] = coef[i].iter().map(|(g, a)| a * price[*g] * (1.0 + rules.carbon * st.carbon(*g))).sum::<f64>() / price[st.id.electricity]; }
-        let nominal = x.va_month.iter().sum::<f64>() + x.product_tax;
-        x.value = nominal / x.real_month.max(1e-9);
+        let nominal = x.va_month.iter().sum::<f64>() * worth[0] / worth[1].max(1e-9) + x.product_tax;
+        x.value = nominal / (x.real_month * worth[2] / worth[3].max(1e-9)).max(1e-9);
+        x.output0.clone_from(&x.output);
         if first { eprintln!("{} gdp {:.3} rev {:.3} exp {:.3} effort {:.2} fees {:.3} cov {:.2} other {:.3} X {:.3} M {:.3} C {:.3}", c.iso3, nominal * 12.0 / x.gdp0, m.revenue / x.gdp0, m.spending / x.gdp0, x.tax_effort, x.other_rev, x.welfare_cov, x.other_exp, x.month_exports * 12.0 / x.gdp0, x.month_imports * 12.0 / x.gdp0, x.final_use[0] * 12.0 / x.gdp0); }
         let k = nominal * 12.0 / x.gdp0;
         x.gdp_months.iter_mut().for_each(|v| *v *= k);
@@ -367,7 +378,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         let recent = state::recent_gdp(c);
         let x = &mut c.econ.x;
         x.plan_gdp *= ((state::yearly(x.expected) + x.tfp_trend) / 12.0).exp();
-        x.plan_gdp += (recent * x.plan_k - x.plan_gdp) * (0.02 + 0.6 * ((recent * x.plan_k / x.plan_gdp.max(1e-9)).ln().abs() - 0.08).clamp(0.0, 1.0));
+        x.plan_gdp += (recent * x.plan_k - x.plan_gdp) * (0.07 + 0.6 * ((recent * x.plan_k / x.plan_gdp.max(1e-9)).ln().abs() - 0.08).clamp(0.0, 1.0));
         state::spending(st, d, c, false);
         crate::effects::watch(st, d, c, &e, &mut out);
         confidence(st, c);

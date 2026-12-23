@@ -150,13 +150,13 @@ fn lever(s: &mut Sum, p: usize, old: &[f64], new: &[f64]) {
             if n <= 0.0 || matches!(k, 8 | 9) && p == q.social_contributions { continue; }
             let rel = earned[k] / n / ratio;
             let change = if p == q.social_contributions { dv * 0.82 } else { tax_rate(rel, new[q.income_tax_low], new[q.income_tax_mid], new[q.income_tax_high]) - tax_rate(rel, old[q.income_tax_low], old[q.income_tax_mid], old[q.income_tax_high]) };
-            s.group(k, -change * earned[k] * x.tax_effort, "why.taxes");
+            s.group(k, -change * earned[k] * x.tax_effort * x.reach[if p == q.social_contributions { 3 } else { 2 }], "why.taxes");
         }
         if p == q.social_contributions { s.firms(|f| -dv * 0.15 * f.pnl_avg.wages * 12.0, "why.labor_cost"); }
     } else if p == q.vat || p == q.vat_food {
         let food = p == q.vat_food;
         let base: f64 = (0..st.ng).filter(|g| st.food[*g] == food && !st.illegal[*g]).map(|g| x.gamma[g] * people * c.econ.price[g] * WEEKS_PER_YEAR + x.beta[g] * c.regions.iter().map(|r| r.econ.plan.iter().sum::<f64>()).sum::<f64>() * WEEKS_PER_YEAR * 0.5).sum::<f64>() * 1.25;
-        s.groups(|k| if food { 0.8 + 0.2 * RICH[k] } else { 0.35 + 0.65 * RICH[k] }, -dv * base * x.tax_effort, "why.dearer_shopping");
+        s.groups(|k| if food { 0.8 + 0.2 * RICH[k] } else { 0.35 + 0.65 * RICH[k] }, -dv * base * x.tax_effort * x.reach[0], "why.dearer_shopping");
         let v = dv * base * 0.15;
         if food { for k in ["food_processing", "meat_dairy_ind"] { s.industry(d.industry(k).i(), -v * 0.4, "why.weaker_demand"); } } else { s.industry(d.industry("retail_ind").i(), -v * 0.5, "why.weaker_demand"); s.industry(d.industry("hospitality_ind").i(), -v * 0.3, "why.weaker_demand"); }
     } else if p == q.excise_fuel {
@@ -168,7 +168,7 @@ fn lever(s: &mut Sum, p: usize, old: &[f64], new: &[f64]) {
         s.industry(d.industry("tobacco_ind").i(), -v * 0.5, "why.weaker_demand");
         s.industry(d.industry("beverage_ind").i(), -v * 0.5, "why.weaker_demand");
     } else if p == q.corporate_tax {
-        s.firms(|f| -dv * f.pnl_avg.profit().max(0.0) * 12.0 * (1.0 - f.tax_evasion) * x.tax_effort, "why.taxes");
+        s.firms(|f| -dv * f.pnl_avg.profit().max(0.0) * 12.0 * (1.0 - f.tax_evasion) * x.tax_effort * x.reach[4], "why.taxes");
         s.group(6, -dv * y * 0.03, "why.taxes");
     } else if p == q.audit_large {
         s.firms(|f| { let cost = |a: f64| f.revenue_y * 0.004 * a * a + f.hidden * a * 0.05 * 12.0 * (new[q.corporate_tax] + 0.12); cost(old[p]) - cost(new[p]) }, "why.audit");

@@ -97,8 +97,8 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool) {
             let mut income = earned + e.other_income[k];
             let base = earned * (1.0 - hidden) + if matches!(k, 6 | 1 | 3 | 4) { e.other_income[k] * 0.5 * (1.0 - hidden) } else { 0.0 };
             if base > 0.0 && g.size > 0.0 {
-                let t = ledger.pay(g.acc, gov, base * tax_rate(base / g.size / gdp_pc / 0.75, lo, mid, hi) * effort, Flow::IncomeTax);
-                let s = ledger.pay(g.acc, gov, earned * (1.0 - hidden) * soc * 0.82 * effort, Flow::SocialContrib);
+                let t = ledger.pay(g.acc, gov, base * tax_rate(base / g.size / gdp_pc / 0.75, lo, mid, hi) * effort * x.reach[2], Flow::IncomeTax);
+                let s = ledger.pay(g.acc, gov, earned * (1.0 - hidden) * soc * 0.82 * effort * x.reach[3], Flow::SocialContrib);
                 income -= t + s;
             }
             let dep = ledger.balance(g.acc);
@@ -207,10 +207,6 @@ pub fn budget(st: &Stat, c: &mut Country, frozen: bool, out: &mut Out) {
         x.month_budget.push(("eu_funds".into(), v));
     }
     x.month_budget.push(("foreign_aid".into(), -aid));
-    let fees = x.other_rev * y * 0.5;
-    let small: Vec<(Acc, f64)> = c.regions.iter().filter(|r| r.occupied_by.is_none()).filter_map(|r| Some((r.econ.small_acc?, r.econ.small_avg.revenue))).chain(c.firms.iter().filter(|f| !f.bankrupt).map(|f| (f.acc, f.pnl_avg.revenue))).collect();
-    let turnover: f64 = small.iter().map(|v| v.1).sum::<f64>().max(1e-9);
-    for (a, v) in small { ledger.pay(a, gov, fees * v / turnover, Flow::Fee); }
     ledger.pay(bank, gov, c.policies[st.p.bank_levy] * (*loans + x.bonds.bank) / 12.0, Flow::BankLevy);
     let r = x.avg_yield / 12.0;
     let i_bank = ledger.pay(gov, bank, x.bonds.bank * r, Flow::Interest);
@@ -304,7 +300,9 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     x.spread += (spread - x.spread) * 0.25;
     let shift = crate::money::yield_shift(x, y);
     m.bond_yield += ((m.policy_rate + term + x.spread + shift).max(0.002) - m.bond_yield) * 0.3;
-    x.avg_yield += (m.bond_yield - x.avg_yield) / 80.0;
+    let freer = (openness - x.cheap[1]).max(0.0) + (indep - x.cheap[2]).max(0.0);
+    x.cheap[0] += (1.0 - x.cheap[0]) * (freer / 18.0).min(0.1);
+    x.avg_yield += (m.bond_yield * x.cheap[0] - x.avg_yield) / 80.0;
     let limit = 0.09 + 0.05 * (1.0 - indep);
     let market = (1.0 - (x.spread - limit).max(0.0) * 7.0).clamp(0.55, 1.0);
     x.funding += (market - x.funding) * 0.3;

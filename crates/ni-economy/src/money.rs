@@ -298,7 +298,7 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
     let goal = wish.clamp(-0.005, 2.0);
     let infl = c.econ.m.inflation - c.policies[st.p.inflation_target];
     let auto = if cur.forced.is_some() || fixed(z.regime) && base.is_some() { 0.0 } else if infl < 0.005 && z.rate0 < 0.004 { (3.0 * (-0.005 - wish).max(0.0)).min(0.12) } else if c.econ.x.bonds.central > cur.central0 * c.econ.m.gdp + 0.001 * c.econ.m.gdp && z.rate0 > 0.015 { -0.02 } else { 0.0 };
-    let next = match cur.forced { Some(r) => r, None => z.rate0 + (goal - z.rate0) * 0.225 };
+    let next = match cur.forced { Some(r) => r, None => z.rate0 + (goal - z.rate0) * pace(goal - z.rate0) };
     let hold = if broken { 0.0 } else { z.hold };
     for i in &z.ids {
         let c = &mut w.countries[*i];
@@ -314,7 +314,7 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
         x.cur.jolt -= release;
         x.cur.basis *= 1.0 - 1.0 / 84.0;
         x.cur.auto = auto;
-        x.cur.next = cur.forced.unwrap_or(next + (goal - next) * 0.225);
+        x.cur.next = cur.forced.unwrap_or(next + (goal - next) * pace(goal - next));
         if x.cur.forced.is_some() { x.cur.forced_left -= 1; if x.cur.forced_left <= 0 { x.cur.forced = None; } }
         if base.is_some() { x.cur.reasons.push(("why.rate_anchor".into(), goal - z.rate)); }
         if x.cur.basis.abs() > 1e-4 { x.cur.reasons.push(("why.rate_habit".into(), x.cur.basis)); }
@@ -324,6 +324,8 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
     if broken { collapse(w, big, &z.ids, step); }
     (step, next)
 }
+
+fn pace(gap: f64) -> f64 { (0.1 + 2.0 * (gap.abs() - 0.04).max(0.0)).min(0.3) }
 
 fn reserve_step(c: &mut Country, bought: f64, hold: f64) {
     let fx = c.econ.m.fx;

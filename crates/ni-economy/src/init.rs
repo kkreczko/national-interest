@@ -328,10 +328,8 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     c.econ.demand = (0..ng).map(|g| x.dem[g] + x.dem_ex[g]).collect();
     c.econ.imports = x.import_qty.clone();
     c.econ.exports = x.dem_ex.clone();
-    let risk = ((0.6 - reg).max(0.0) * 0.08 + (ind("debt_gdp") - 0.6).max(0.0) * 0.01).min(0.09);
     let m = &mut c.econ.m;
-    m.policy_rate = (0.01 + infl.min(0.4) * 0.9).clamp(0.005, 0.45);
-    m.bond_yield = (m.policy_rate + 0.008 + risk).max(0.01);
+    (m.policy_rate, m.bond_yield) = calib::yields(def);
     let term = crate::state::term(x.expected, m.policy_rate);
     m.loan_rate = m.policy_rate + 0.02 + 0.6 * (m.bond_yield - m.policy_rate - term).max(1e-4);
     m.wage = x.pay.iter().zip(&x.crew).zip(&x_week).map(|((p, c), q)| p * c * q).sum::<f64>() / jobs.max(1e-9) * 4000.0;
@@ -344,7 +342,9 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     m.imports = s.m.iter().sum();
     m.revenue = ind("gov_rev_gdp") * gdp;
     m.spending = ind("gov_exp_gdp") * gdp;
-    x.avg_yield = m.bond_yield * 0.8;
+    x.cheap = [calib::cheap_debt(def), 1.0 - c.policies[st.p.capital_controls], c.policies[st.p.cb_independence]];
+    x.reach = [1.5, 1.6, 1.5, 1.3, 0.6, 1.0];
+    x.avg_yield = m.bond_yield * 0.8 * x.cheap[0];
     x.neutral = (m.policy_rate - infl - 0.5 * (infl - c.policies[st.p.inflation_target])).max(-0.6);
     x.real_rate0 = crate::state::fisher(m.loan_rate, x.expected);
     c.econ.x = x;
