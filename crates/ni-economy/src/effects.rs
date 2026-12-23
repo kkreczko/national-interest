@@ -78,14 +78,14 @@ pub fn watch(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out: &mut Out)
             let vital = st.food[g] || st.energy[g] || good == "pharmaceuticals";
             let why = if x.embargo.is_some() && x.mu[g] > 0.2 { "cause.sanctions_shortage" } else if x.mu[g] > 0.4 { "cause.import_trouble" } else { "cause.shortage" };
             let hurt = (1.0 - x.fill[g]).min(0.6);
-            out.notes.push(Note { cause: if x.mu[g] > 0.2 { x.embargo } else { None }, key: why.into(), event: Some(Event::new("shortage", if vital { 35.0 + 40.0 * hurt } else { 18.0 + 25.0 * hurt }).country(id).args(args! {"country" => EntityRef::Country(id), "good" => format!("#good.{good}"), "missing" => (100.0 * (1.0 - x.fill[g])).round()})),
+            out.notes.push(Note { cause: if x.mu[g] > 0.2 { x.embargo } else { None }, key: why.into(), event: Some(Event::new("shortage", if vital { 35.0 + 40.0 * hurt } else { 18.0 + 25.0 * hurt }).country(id).args(args! {"country" => EntityRef::Country(id), "good" => format!("#good.{good}"), "missing" => (100.0 * (1.0 - x.fill[g])).round() as i64})),
                 impacts: if vital { (0..10).filter(|k| *k != 6).map(|k| (EntityRef::Group(id, k), -hurt * 0.4, 0.0)).collect() } else { vec![] }, ..Default::default() });
         }
         if x.price_prev.len() != st.ng { continue; }
         let jump = c.econ.price[g] / x.price_prev[g].max(1e-9) - 1.0;
         if jump > 0.18 && (st.energy[g] || st.food[g]) && x.beta[g] + x.gamma[g] > 0.0 && x.quiet_ok(&format!("spike.{good}"), env.date) {
             x.quiet.push((format!("spike.{good}"), env.date.plus(9)));
-            out.notes.push(Note { cause: if x.mu[g] > 0.2 { x.embargo } else { None }, key: "cause.price_jump".into(), event: Some(Event::new("price_spike", 32.0 + (jump * 30.0).min(20.0)).country(id).args(args! {"country" => EntityRef::Country(id), "good" => format!("#good.{good}"), "rise" => (jump * 100.0).round()})), ..Default::default() });
+            out.notes.push(Note { cause: if x.mu[g] > 0.2 { x.embargo } else { None }, key: "cause.price_jump".into(), event: Some(Event::new("price_spike", 32.0 + (jump * 30.0).min(20.0)).country(id).args(args! {"country" => EntityRef::Country(id), "good" => format!("#good.{good}"), "rise" => (jump * 100.0).round() as i64})), ..Default::default() });
         }
     }
     x.quiet.retain(|q| q.1 > env.date);

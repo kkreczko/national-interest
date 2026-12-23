@@ -187,7 +187,7 @@ pub struct Monetary {
     pub forced: Option<f64>, pub premium0: f64, pub basis: f64, pub next: f64, pub reasons: Vec<(String, f64)>,
     pub guide: f64, pub guide_from: f64, pub guide_until: Option<Date>,
     pub intervene: f64, pub intervene_left: i32, pub quiet: bool,
-    pub qe: f64, pub qe_left: i32, pub central0: f64,
+    pub qe: f64, pub qe_left: i32, pub auto: f64, pub central0: f64,
     pub swaps: Vec<Swap>, pub imf: Option<Rescue>,
     pub history: Vec<[f64; 4]>,
 }

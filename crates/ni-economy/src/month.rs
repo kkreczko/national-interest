@@ -1,4 +1,4 @@
-use crate::{firms::{self, Env, Out, Remit}, net, shadow, stat::*, state::{self, SLOW}, trade, week};
+use crate::{firms::{self, Env, Out, Remit}, money, net, shadow, stat::*, state::{self, SLOW}, trade, week};
 use ni_core::prelude::*;
 use rayon::prelude::*;
 use std::collections::BTreeMap;
@@ -241,10 +241,10 @@ fn settle(st: &Stat, w: &mut World, env: &Env, outs: &[Out], frozen: bool) {
         }
         return;
     }
-    exchange(st, w, env);
+    money::exchange(st, w, env);
 }
 
-fn capital(c: &mut Country, v: f64, flow: Flow) -> f64 {
+pub fn capital(c: &mut Country, v: f64, flow: Flow) -> f64 {
     let heads: Vec<f64> = c.regions.iter().map(|r| if r.occupied_by.is_none() { r.groups.iter().map(|g| g.size).sum() } else { 0.0 }).collect();
     let all: f64 = heads.iter().sum::<f64>().max(1e-9);
     let Country { regions, econ, .. } = c;
@@ -254,85 +254,6 @@ fn capital(c: &mut Country, v: f64, flow: Flow) -> f64 {
     for (r, h) in regions.iter().zip(&heads) { for (k, s) in WHO { let a = r.groups[k].acc; let q = v.abs() * h / all * s; sum += if v > 0.0 { econ.ledger.pay(dealer, a, q, flow) } else { -econ.ledger.pay(a, dealer, q.min(econ.ledger.balance(a) * 0.15), flow) }; } }
     econ.x.foreign_assets -= sum / econ.m.fx;
     sum
-}
-
-fn exchange(st: &Stat, w: &mut World, env: &Env) {
-    let mut zones: BTreeMap<String, Vec<usize>> = BTreeMap::new();
-    for (i, c) in w.countries.iter().enumerate() { zones.entry(c.currency.code.clone()).or_default().push(i); }
-    for c in &mut w.countries {
-        let p = |k: usize| c.policies[k];
-        let open = 1.0 - 0.85 * p(st.p.capital_controls);
-        let y = c.econ.m.gdp / 12.0;
-        let x = &c.econ.x;
-        let real = c.econ.m.policy_rate - x.expected;
-        let pull = 1.5 * ((real - env.world_real) - (x.neutral - x.world_real0)).clamp(-0.05, 0.05);
-        let fear = 0.6 * (x.spread - (x.spread_base + x.risk0).max(0.05)).max(0.0) + 0.5 * x.panic * 0.1 + 0.04 * c.services.pressure.capital_flight + 0.05 * (0.35 - c.politics.stability).max(0.0);
-        let flow = x.capital_flow * y + (pull - fear) * open * y;
-        let (r, nfa, fx) = (c.econ.m.bond_yield.min(0.12) * 0.5, x.foreign_assets, c.econ.m.fx);
-        capital(c, flow, Flow::AssetSale);
-        let i = nfa * r / 12.0 * fx;
-        let bank = c.econ.bank;
-        let dealer = c.econ.fx_dealer;
-        if i > 0.0 { capital(c, i, Flow::Interest); c.econ.x.foreign_assets += i / fx; } else { c.econ.ledger.pay(bank, dealer, -i, Flow::Interest); }
-        c.econ.x.capital_flow *= 1.0 - 1.0 / 400.0;
-        c.econ.x.capital_in = flow;
-        let need = c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * c.econ.x.bonds.bank);
-        let spare = ((c.econ.ledger.balance(bank) - 1.3 * need) * 0.6).min(-c.econ.ledger.balance(dealer)) * open;
-        if spare > 0.0 { let q = c.econ.ledger.pay(bank, dealer, spare, Flow::AssetSale); c.econ.x.foreign_assets += q / c.econ.m.fx; }
-        if std::env::var("NI_LIVE").is_ok_and(|v| v == c.iso3) { let x = &c.econ.x; eprintln!("   KURS ext {:.3} fx {:.3} hold {:.2} otw {:.2} stały {:.3} pull {:.3} fear {:.3} odsetki {:.3} nfa {:.3} rezerwy {:.3} dealer {:.3} neutral {:.4} swiat {:.4}/{:.4}", x.ext_value, c.econ.m.fx, c.policies[st.p.fx_intervention], open, x.capital_flow, pull, fear, i / y, nfa * fx / y / 12.0, c.econ.m.reserves * fx / y / 12.0, c.econ.ledger.balance(c.econ.fx_dealer) / y, x.neutral, env.world_real, x.world_real0); }
-    }
-    let mut values: Vec<(Vec<usize>, f64)> = vec![];
-    for ids in zones.into_values() {
-        let gdp = |i: &usize| w.countries[*i].econ.m.gdp.max(1e-9);
-        let y: f64 = ids.iter().map(gdp).sum();
-        let mean = |f: &dyn Fn(&Country) -> f64| ids.iter().map(|i| f(&w.countries[*i]) * gdp(i)).sum::<f64>() / y;
-        let b: f64 = ids.iter().map(|i| { let c = &w.countries[*i]; c.econ.ledger.balance(c.econ.fx_dealer) }).sum::<f64>() / (y / 12.0);
-        let (infl, exp, target) = (mean(&|c| c.econ.m.inflation), mean(&|c| c.econ.x.expected), mean(&|c| c.policies[st.p.inflation_target]));
-        let indep = mean(&|c| c.policies[st.p.cb_independence]);
-        let hold = mean(&|c| c.policies[st.p.fx_intervention]);
-        let slack = mean(&|c| c.econ.x.u_natural - c.econ.m.unemployment);
-        let neutral = mean(&|c| c.econ.x.neutral);
-        let rate = mean(&|c| c.econ.m.policy_rate);
-        let reserves: f64 = ids.iter().map(|i| w.countries[*i].econ.m.reserves).sum();
-        let room = (reserves / (y / w.countries[ids[0]].econ.m.fx * 0.04)).clamp(0.0, 1.0);
-        let hold = if b < 0.0 { hold.max(((target - infl - 0.01) / 0.02).clamp(0.0, 1.0) * ((0.012 - rate) / 0.012).clamp(0.0, 1.0) * 0.95) } else { hold };
-        let peg = hold * if b > 0.0 { room } else { 1.0 };
-        let rule = neutral + exp + 0.5 * (infl - target) + 1.5 * slack.clamp(-0.08, 0.03) * (1.0 - 12.0 * (infl - target - 0.01).max(0.0)).max(0.0) + 0.02 * b.clamp(-1.0, 2.0) * hold;
-        let soft = rule - (1.0 - indep) * 0.45 * (rule - rate).max(0.0);
-        let goal = soft.clamp(-0.005, 1.5);
-        let next = rate + (goal - rate) * 0.225;
-        let push = 0.05 * b.clamp(-3.0, 4.0) + (state::yearly(exp) - env.world_infl) / 12.0 - 0.25 * ((rate - exp) - env.world_real - (neutral - env.world_real)).clamp(-0.1, 0.1) / 12.0;
-        let gap = mean(&|c| (c.econ.m.cpi / c.econ.x.ext_value.max(1e-12)).ln()) - env.world_price;
-        let push = push + 0.03 * gap.clamp(-1.5, 3.0) + 0.5 * ((state::yearly(infl) - state::yearly(exp)) / 12.0).clamp(-0.02, 0.2);
-        let slide = (state::yearly(exp) - env.world_infl).max(0.0);
-        let crawl = slide / 12.0 * (peg - peg / (1.0 + 10.0 * slide));
-        let step = (push * (1.0 - peg) + crawl).clamp(-0.06, 0.25);
-        for i in &ids {
-            let c = &mut w.countries[*i];
-            if ids.len() > 1 || peg > 0.0 { c.explain.add("fx", "why.central_bank", -push * peg, None); }
-            c.explain.add("fx", "why.trade_balance", 0.05 * b, None);
-            c.explain.add("fx", "why.price_level", 0.03 * gap, None);
-            c.explain.add("fx", "why.inflation_gap", (exp - env.world_infl) / 12.0, None);
-            let x = &mut c.econ.x;
-            x.neutral += (0.008 + 0.3 * x.tfp_trend - x.neutral) / 300.0;
-            c.econ.m.policy_rate = next;
-            let bal = c.econ.ledger.balance(c.econ.fx_dealer);
-            let (cb, dealer, fx) = (c.econ.central_bank, c.econ.fx_dealer, c.econ.m.fx);
-            let v = bal * (0.05 + 0.5 * hold);
-            if v > 0.0 {
-                let v = v.min(c.econ.m.reserves.max(0.0) * fx * 0.08);
-                let q = c.econ.ledger.pay(dealer, cb, v, Flow::AssetSale);
-                c.econ.ledger.retire(cb, q, Flow::AssetSale);
-                c.econ.m.reserves -= q / fx;
-            } else { let q = c.econ.ledger.issue(dealer, -v, Flow::AssetSale); c.econ.m.reserves += q / fx; }
-            let bal = c.econ.ledger.balance(dealer);
-            capital(c, bal * 0.07, Flow::AssetSale);
-        }
-        values.push((ids, step));
-    }
-    for (ids, s) in values { for i in ids { let x = &mut w.countries[i].econ.x; x.ext_value = (x.ext_value * s.exp()).clamp(1e-6, 1e12); } }
-    let usd = w.countries.iter().find(|c| c.iso3 == "USA").map_or(1.0, |c| c.econ.x.ext_value);
-    for c in &mut w.countries { c.econ.m.fx = c.econ.x.ext_value / usd; }
 }
 
 fn openness(st: &Stat, c: &mut Country) {

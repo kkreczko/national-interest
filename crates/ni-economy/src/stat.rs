@@ -8,7 +8,7 @@ pub struct Ids {
     pub retail: usize, pub freight: usize, pub housing: usize, pub education: usize, pub healthcare: usize, pub public: usize, pub construction: usize, pub machinery: usize,
     pub research: usize, pub alcohol: usize, pub cigarettes: usize, pub cannabis: usize, pub contraband: usize, pub counterfeits: usize, pub arms: usize, pub small_arms: usize,
     pub i_public: usize, pub i_education: usize, pub i_health: usize, pub i_real_estate: usize, pub i_construction: usize, pub i_finance: usize, pub finance: usize,
-    pub power: [usize; 4],
+    pub power: [usize; 4], pub precious: usize,
 }
 
 pub struct Stat {
@@ -26,6 +26,7 @@ pub struct Stat {
     pub pay_to: Vec<[[f64; 10]; 3]>,
     pub own_to: [[f64; 10]; 7],
     pub dep: Vec<f64>,
+    pub inputs: Vec<Vec<(usize, f64)>>,
 }
 
 pub fn by_income(b: &[f64; 3], kusd: f64) -> f64 {
@@ -55,7 +56,7 @@ macro_rules! pols { ($($n:ident),* $(,)?) => {
 pols!(income_tax_low, income_tax_mid, income_tax_high, social_contributions, corporate_tax, vat, vat_food, excise_fuel, excise_alcohol_tobacco, property_tax, wealth_tax, capital_gains_tax, bank_levy, resource_royalty, carbon_tax, windfall_tax,
     audit_large, audit_small, tariff_general, export_controls, capital_controls, foreign_ownership, pension_level, retirement_age, unemployment_benefit, child_benefit, social_assistance, minimum_wage, labor_protection, union_rights, working_week, public_wages,
     spend_education, spend_health, spend_infrastructure, spend_research, spend_military, spend_police, spend_intelligence, spend_administration, spend_culture, spend_housing, spend_foreign_aid,
-    subsidy_farming, subsidy_energy, subsidy_industry, subsidy_hightech, subsidy_renewables, business_regulation, environment_regulation, antitrust, nuclear_power, crypto_policy, bank_capital, cb_independence, inflation_target, deposit_guarantee, fx_intervention,
+    subsidy_farming, subsidy_energy, subsidy_industry, subsidy_hightech, subsidy_renewables, business_regulation, environment_regulation, antitrust, nuclear_power, crypto_policy, bank_capital, cb_independence, inflation_target, deposit_guarantee, fx_intervention, reserve_requirement, export_conversion, digital_currency,
     drug_policy, cannabis_legal, organized_crime_focus, border_control, anticorruption, private_healthcare, tuition_fees, alcohol_control, engineering_focus, cyber_defense);
 
 impl Stat {
@@ -68,7 +69,7 @@ impl Stat {
             retail: g("retail"), freight: g("freight"), housing: g("housing"), education: g("education"), healthcare: g("healthcare"), public: g("public_admin"), construction: g("construction"), machinery: g("machinery"),
             research: g("research"), alcohol: g("alcohol"), cigarettes: g("cigarettes"), cannabis: g("cannabis"), contraband: g("contraband"), counterfeits: g("counterfeits"), arms: g("illicit_arms"), small_arms: g("small_arms"),
             i_public: i("public_ind"), i_education: i("education_ind"), i_health: i("healthcare_ind"), i_real_estate: i("real_estate"), i_construction: i("construction_ind"), i_finance: i("finance_ind"), finance: g("finance"),
-            power: [i("power_coal"), i("power_gas"), i("power_nuclear"), i("power_renewable")],
+            power: [i("power_coal"), i("power_gas"), i("power_nuclear"), i("power_renewable")], precious: g("precious_metals"),
         };
         let cat = |x: usize| d.goods[x].category.as_str();
         let storable: Vec<bool> = d.goods.iter().map(|x| x.tonnes > 0.0).collect();
@@ -123,7 +124,9 @@ impl Stat {
         own_to[Sec::Agr as usize] = grp(&[(Farmers, 0.92), (Entrepreneurs, 0.08)]);
         own_to[Sec::Illegal as usize] = grp(&[(Entrepreneurs, 0.4), (Jobless, 0.4), (Farmers, 0.2)]);
         let dep = d.industries.iter().map(|x| match x.id.as_str() { "real_estate" => 0.02, "software_ind" | "business_ind" | "media_ind" | "finance_ind" | "telecom_ind" => 0.13, "power_nuclear" | "water_ind" => 0.03, "public_ind" | "education_ind" | "power_renewable" => 0.045, _ => 0.08 }).collect();
+        let inputs = d.industries.iter().map(|x| x.inputs.iter().map(|(g, a)| (g.i(), *a)).collect()).collect();
         Stat {
+            inputs,
             ng, ni, p: Pol::new(d), storable, illegal, energy, food, cover, keep, sigma, crit, sec, basket, need, margin, build: vec![(id.construction, 0.93), (id.machinery, 0.03), (g("business_services"), 0.04)], equip, build_share, army, makers, pay_to, own_to, dep,
             trad: d.goods.iter().map(|x| x.tradability).collect(), tonnes: d.goods.iter().map(|x| x.tonnes).collect(), id,
         }

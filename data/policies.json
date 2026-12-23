@@ -1630,5 +1630,56 @@
 0.0
 ],
 "basis": "law"
+},
+{
+"id": "reserve_requirement",
+"name_pl": "rezerwa obowiązkowa banków",
+"name_en": "bank reserve requirement",
+"domain": "finance",
+"unit": "rate",
+"min": 0.0,
+"max": 0.5,
+"default": 0.02,
+"axes": [
+-0.3,
+0.0,
+0.1,
+0.0
+],
+"basis": "decree"
+},
+{
+"id": "export_conversion",
+"name_pl": "przymusowa sprzedaż dewiz przez eksporterów",
+"name_en": "forced conversion of export earnings",
+"domain": "finance",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.0,
+"axes": [
+-0.6,
+0.0,
+0.4,
+0.5
+],
+"basis": "decree"
+},
+{
+"id": "digital_currency",
+"name_pl": "cyfrowa waluta państwowa",
+"name_en": "state digital currency",
+"domain": "finance",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.0,
+"axes": [
+-0.4,
+0.0,
+0.5,
+0.1
+],
+"basis": "law"
 }
 ]

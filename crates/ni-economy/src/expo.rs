@@ -3,7 +3,14 @@ use ni_core::prelude::*;
 
 const RICH: [f64; 10] = [0.9, 0.7, 0.6, 1.6, 2.2, 1.0, 2.6, 0.1, 0.4, 0.05];
 
-pub const SIDES: [(&str, &str); 24] = [
+pub const SIDES: [(&str, &str); 31] = [
+    ("why.seized_currency", "why.free_currency"),
+    ("why.state_money", "why.private_money"),
+    ("why.dear_credit", "why.cheap_credit"),
+    ("why.export_loss", "why.export_gain"),
+    ("why.import_cost", "why.import_relief"),
+    ("why.dearer_imports", "why.cheaper_imports"),
+    ("why.dearer_assets_lost", "why.dearer_assets"),
     ("why.taxes", "why.lower_taxes"),
     ("why.labor_cost", "why.cheaper_labor"),
     ("why.dearer_shopping", "why.cheaper_shopping"),
@@ -216,6 +223,19 @@ fn lever(s: &mut Sum, p: usize, old: &[f64], new: &[f64]) {
     } else if p == q.nuclear_power {
         s.industry(st.id.power[2], dv * x.ind_avg[st.id.power[2]].revenue * 12.0 * 0.5, "why.nuclear");
         if x.output[st.id.power[2]] > 0.0 { s.price(st.id.electricity, -dv * 0.15, "why.dearer_energy"); }
+    } else if p == q.reserve_requirement {
+        s.industry(st.id.i_finance, -dv * c.econ.loans * 0.12, "why.bank_rules");
+        s.groups(|k| [0.1, 0.1, 0.1, 0.6, 0.9, 0.4, 1.4, 0.0, 0.1, 0.0][k], -dv * c.econ.loans * 0.06, "why.dear_credit");
+    } else if p == q.export_conversion {
+        let list = crate::money::touched(st, c, 0.2, 14);
+        for (e, m, _) in list { if m > 0.0 && matches!(e, EntityRef::Firm(_)) { s.push(e, -dv * m * 0.8, 0.0, "why.seized_currency"); } }
+        s.push(EntityRef::Group(c.id, 6), -dv * 0.15, 0.0, "why.seized_currency");
+    } else if p == q.digital_currency {
+        s.push(EntityRef::Industry(c.id, IndustryId(st.id.i_finance as u16)), -dv * 0.35, -dv * c.econ.loans * 0.01, "why.state_money");
+        for (g, m) in [(6u8, -0.2), (7, -0.12), (4, -0.1)] { s.push(EntityRef::Group(c.id, g), dv * m, 0.0, "why.state_money"); }
+    } else if p == q.fx_intervention || p == q.cb_independence || p == q.inflation_target {
+        let looser = if p == q.inflation_target { dv * 4.0 } else if p == q.cb_independence { -dv * 0.25 } else { -dv * 0.1 };
+        for (e, m, k) in crate::money::touched(st, c, looser * 0.3, 8) { s.push(e, m, 0.0, k); }
     } else if p == q.crypto_policy {
         s.push(EntityRef::Industry(c.id, IndustryId(st.id.i_finance as u16)), dv * 0.15, 0.0, "why.crypto_rules");
         s.push(EntityRef::Group(c.id, 7), dv * 0.15, 0.0, "why.crypto_rules");

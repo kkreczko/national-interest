@@ -1,10 +1,10 @@
-use crate::{act, stat::*};
+use crate::{act, money, stat::*};
 use ni_core::prelude::*;
 
 struct Q<'a> { st: &'a Stat, w: &'a World, d: &'a GameData, id: CountryId, sees: bool, all: bool, lang: &'a str, p: &'a Value }
 
 pub fn query(st: &Stat, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
-    const METHODS: [&str; 17] = ["overview", "budget", "market", "good", "industries", "industry", "firms", "firm", "trade", "finance", "shadow", "crypto", "projects", "project_kinds", "energy", "regions", "network"];
+    const METHODS: [&str; 18] = ["monetary", "overview", "budget", "market", "good", "industries", "industry", "firms", "firm", "trade", "finance", "shadow", "crypto", "projects", "project_kinds", "energy", "regions", "network"];
     if !METHODS.contains(&method) { return None; }
     let d = ctx.data;
     let id = match pick(d, w, &params["country"]) { Ok(Some(c)) => c, Ok(None) => viewer.country.unwrap_or(CountryId(0)), Err(e) => return Some(Err(e)) };
@@ -12,7 +12,7 @@ pub fn query(st: &Stat, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, para
     Some(match method {
         "overview" => Ok(q.overview()), "budget" => Ok(q.budget()), "market" => Ok(q.market()), "good" => q.good(), "industries" => Ok(q.industries()), "industry" => q.industry(),
         "firms" => q.firms(), "firm" => q.firm(viewer), "trade" => q.trade(), "finance" => Ok(q.finance()), "shadow" => Ok(q.shadow()), "crypto" => Ok(q.crypto(viewer)),
-        "projects" => Ok(q.projects()), "project_kinds" => q.kinds(), "energy" => Ok(q.energy()), "regions" => Ok(q.regions()), _ => Ok(q.network()),
+        "monetary" => Ok(q.monetary()), "projects" => Ok(q.projects()), "project_kinds" => q.kinds(), "energy" => Ok(q.energy()), "regions" => Ok(q.regions()), _ => Ok(q.network()),
     })
 }
 
@@ -295,6 +295,40 @@ impl Q<'_> {
         })
     }
 
+    fn monetary(&self) -> Value {
+        let c = self.c();
+        let (m, x, cur, st) = (&c.econ.m, &c.econ.x, &c.econ.x.cur, self.st);
+        let y = m.gdp.max(1e-9);
+        let usd = |v: f64| if self.sees { v } else { let k = 10f64.powf(v.abs().max(1e-9).log10().floor() - 1.0); (v / k).round() * k };
+        let reasons: Vec<Value> = cur.reasons.iter().filter(|r| r.1.abs() > 2e-4).map(|(k, v)| json!({"text": self.t(k), "value": v})).collect();
+        let ways: Vec<Value> = [("float", ""), ("managed", ""), ("peg", "USD"), ("peg", "EUR"), ("board", "USD"), ("board", "EUR"), ("adopted", "USD"), ("adopted", "EUR"), ("union", "EUR")].iter().filter_map(|(k, a)| {
+            let w = crate::bank::way(st, self.w, self.id, money::parse_regime(k)?, if a.is_empty() { "USD" } else { a });
+            if w.hurdles.contains(&"blocked.regime_same") { return None; }
+            let list: Vec<String> = w.hurdles.iter().map(|h| self.t(h)).collect();
+            Some(json!({"regime": k, "name": self.t(&format!("regime.{k}")), "about": self.t(&format!("regime.{k}.desc")), "anchor": if a.is_empty() { Value::Null } else { json!(a) }, "months": w.months, "capital": w.capital, "error": list.first(), "hurdles": list}))
+        }).collect();
+        let series = |k: usize| cur.history.iter().map(|h| h[k]).collect::<Vec<_>>();
+        let governor = cur.governor.filter(|p| p.i() < self.w.people.len());
+        let stance = if cur.hawk > 0.2 { "hawk" } else if cur.hawk < -0.2 { "dove" } else { "centrist" };
+        let members: Vec<Value> = self.w.countries.iter().filter(|o| o.id != c.id && o.currency.code == c.currency.code).map(|o| self.entity(EntityRef::Country(o.id))).collect();
+        json!({
+            "money": self.money(),
+            "regime": {"id": money::regime_id(cur.regime), "name": self.t(&format!("regime.{}", money::regime_id(cur.regime))), "about": self.t(&format!("regime.{}.desc", money::regime_id(cur.regime))), "anchor": if money::fixed(cur.regime) || cur.regime == FxRegime::Adopted { json!(cur.anchor) } else { Value::Null }, "band": cur.band, "parity": if cur.parity > 0.0 { json!(c.currency.per_usd * cur.parity) } else { Value::Null }, "since": cur.since, "pressure": cur.threat, "overvalued": cur.gap, "defence": cur.cover, "members": members,
+                "moving": cur.moving.as_ref().map(|v| json!({"to": money::regime_id(v.to), "name": self.t(&format!("regime.{}", money::regime_id(v.to))), "anchor": v.anchor, "ready": v.ready}))},
+            "currency": {"code": c.currency.code, "name": if self.lang == "pl" { &c.currency.name_pl } else { &c.currency.name_en }, "per_usd": c.currency.per_usd * m.fx, "change": m.fx - 1.0},
+            "reserves": {"usd": usd(m.reserves), "usable_usd": usd(money::usable(c)), "frozen_usd": usd(cur.frozen), "months": money::months_of_imports(c), "assets": money::ASSETS.iter().enumerate().map(|(k, a)| json!({"id": a, "name": self.t(&format!("asset.{a}")), "usd": usd(cur.assets[k]), "share": ratio(cur.assets[k], m.reserves), "frozen": cur.blocked[k]})).collect::<Vec<_>>(), "intervention_usd": if self.sees && cur.intervene_left > 0 { json!({"monthly": cur.intervene, "months": cur.intervene_left, "quiet": cur.quiet}) } else { Value::Null },
+                "swaps": cur.swaps.iter().map(|s| json!({"id": EntityRef::Country(s.from), "name": self.name(EntityRef::Country(s.from)), "usd": s.usd, "until": s.until})).collect::<Vec<_>>(),
+                "imf": cur.imf.as_ref().map(|l| json!({"total_usd": l.total, "drawn_usd": l.drawn, "owed_usd": l.owed, "since": l.since, "deficit_limit": l.deficit, "deficit": (m.spending - m.revenue) / y, "ok": l.ok}))},
+            "bank": {"policy_rate": m.policy_rate, "next_rate": cur.next, "reasons": reasons, "ordered": cur.forced.is_some(), "target": c.policies[st.p.inflation_target], "inflation": m.inflation, "expected_inflation": x.expected, "independence": c.policies[st.p.cb_independence], "real_independence": money::effective_independence(st, c), "credibility": cur.credibility, "pressure": cur.lean,
+                "governor": governor.map(|p| json!({"id": EntityRef::Person(p), "name": self.name(EntityRef::Person(p)), "stance": stance, "stance_name": self.t(&format!("stance.{stance}")), "hawk": cur.hawk, "loyalty": if self.sees { json!(cur.loyal) } else { Value::Null }})),
+                "promise": cur.guide_until.map(|d| json!({"direction": if cur.guide < 0.0 { "lower" } else if cur.guide > 0.0 { "higher" } else { "steady" }, "until": d}))},
+            "balance_sheet": {"bonds": x.bonds.central, "bonds_gdp": ratio(x.bonds.central, y), "reserves": m.reserves * m.fx, "printed": x.printed, "program_gdp": if cur.qe_left > 0 { cur.qe } else { cur.auto }, "program_months": cur.qe_left, "reserve_requirement": c.policies[st.p.reserve_requirement]},
+            "trust": {"foreign_savings": cur.dollar.max(0.0), "foreign_debt": cur.fx_debt, "debt_change": cur.debt_gain, "flight_month": cur.flight, "deposit_freeze": cur.freeze, "digital": c.policies[st.p.digital_currency]},
+            "regimes": ways,
+            "history": {"fx": series(0), "policy_rate": series(1), "inflation": series(2), "reserves_usd": cur.history.iter().map(|h| usd(h[3])).collect::<Vec<_>>()},
+        })
+    }
+
     fn shadow(&self) -> Value {
         let c = self.c();
         let (x, st) = (&c.econ.x, self.st);
@@ -416,6 +450,9 @@ pub fn used_texts(d: &GameData) -> Vec<String> {
     v.extend(["private", "listed", "state", "foreign"].map(|k| format!("ownership.{k}")));
     v.extend(["banks", "central_bank", "foreign", "households"].map(|k| format!("holder.{k}")));
     v.extend(["owner.market", "owner.private"].map(String::from));
+    v.extend(money::REGIMES.iter().flat_map(|k| [format!("regime.{k}"), format!("regime.{k}.desc"), format!("choice.regime.{k}")]));
+    v.extend(money::ASSETS.iter().flat_map(|k| [format!("asset.{k}"), format!("choice.asset.{k}")]));
+    v.extend(["hawk", "dove", "centrist"].map(|k| format!("stance.{k}")));
     v.extend(d.goods.iter().map(|g| format!("category.{}", g.category)));
     v.extend(d.industries.iter().map(|g| format!("branch.{}", g.sector)));
     for k in act::KINDS { v.push(format!("project.{k}")); v.push(format!("project.{k}.desc")); v.push(format!("unit.{}", act::limits(k).3)); }
