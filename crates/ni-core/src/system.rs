@@ -126,6 +126,8 @@ pub trait System: Send + Sync {
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { Ok(Preview::default()) }
     /// Wykonanie. Silnik wcześniej sprawdził i pobrał koszt z `preview`.
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { Err(format!("{} nie obsługuje {}", self.id(), cmd.action)) }
+    /// Każde wykonane polecenie dowolnego modułu (np. do dziennika decyzji AI).
+    fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) {}
     /// Skutki zmiany prawa w dziedzinie modułu (bez zmieniania świata).
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { vec![] }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { vec![] }
