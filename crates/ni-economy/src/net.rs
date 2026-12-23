@@ -21,6 +21,8 @@ pub fn stamp(n: &Network) -> u64 {
     n.edges.iter().enumerate().fold(n.edges.len() as u64, |h, (i, e)| { let s = (usable(e) * 4.0).round() as u64; if s == 4 { h } else { mix(h ^ ((i as u64) << 8 | s)) } })
 }
 
+fn busy(e: &Edge) -> f64 { 1.0 + (1.0 - usable(e)) * 3.0 + (e.load - 1.0).max(0.0) * 1.5 }
+
 struct Graph { adj: Vec<Vec<(u16, u32, f64)>> }
 fn graph(w: &World, cargo: Cargo) -> Graph {
     let n = w.network.regions as usize;
@@ -29,7 +31,7 @@ fn graph(w: &World, cargo: Cargo) -> Graph {
     for (i, e) in w.network.edges.iter().enumerate() {
         let u = usable(e);
         if u < 0.05 { continue; }
-        if let Some(c) = edge_cost(cargo, e, w.network.regions) { let c = c * (1.0 + (1.0 - u) * 3.0 + (e.load - 1.0).max(0.0) * 1.5); adj[e.a as usize].push((e.b, i as u32, c)); adj[e.b as usize].push((e.a, i as u32, c)); }
+        if let Some(c) = edge_cost(cargo, e, w.network.regions) { let c = c * busy(e); adj[e.a as usize].push((e.b, i as u32, c)); adj[e.b as usize].push((e.a, i as u32, c)); }
     }
     Graph { adj }
 }
@@ -96,8 +98,31 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool) {
             r
         }).collect()
     }).collect();
-    w.trade.routes = routes.into_iter().flatten().collect();
+    w.trade.routes = settle(w, routes.into_iter().flatten().collect());
     w.trade.net_stamp = stamp(&w.network);
+}
+
+fn settle(w: &World, mut new: Vec<Route>) -> Vec<Route> {
+    let edges = &w.network.edges;
+    let mut room: Vec<f64> = edges.iter().map(|e| e.capacity * usable(e) - e.load * e.capacity).collect();
+    let flow = |r: &Route, e: usize| edge_flow(edges[e].mode, r.load, if r.cargo == Cargo::Liquid { 11.63 } else { 14.5 });
+    let mut order: Vec<usize> = (0..new.len()).collect();
+    order.sort_by(|a, b| new[*b].load.total_cmp(&new[*a].load).then(a.cmp(b)));
+    for i in order {
+        let r = &new[i];
+        let Some(k) = crate::trade::find_route(&w.trade.routes, r.from, r.cargo, r.to) else { continue };
+        let was = &w.trade.routes[k];
+        if was.edges.is_empty() || was.edges == r.edges || was.edges.iter().any(|e| usable(&edges[*e as usize]) < 0.05) { continue; }
+        let cost: f64 = was.edges.iter().map(|e| { let e = &edges[*e as usize]; edge_cost(r.cargo, e, w.network.regions).unwrap_or(0.0) * busy(e) }).sum();
+        let tight = |r: &Route, other: &Route, add: bool| r.edges.iter().map(|e| { let e = *e as usize; let c = (edges[e].capacity * usable(&edges[e])).max(1e-9); let extra = if add && !other.edges.contains(&(e as u32)) { flow(r, e) } else { 0.0 }; (extra - room[e]) / c }).fold(-1.0, f64::max);
+        let after = tight(r, was, true);
+        let lost = r.edges.is_empty() || !r.cost.is_finite() || r.cost >= 1e9;
+        if !lost && r.cost < 0.97 * cost && (after <= 0.0 || after < tight(was, r, false) - 0.1) {
+            for e in &r.edges { room[*e as usize] -= flow(r, *e as usize); }
+            for e in &was.edges { room[*e as usize] += flow(r, *e as usize); }
+        } else { new[i].edges = was.edges.clone(); new[i].cost = cost; }
+    }
+    new
 }
 
 pub fn expand(st: &Stat, w: &mut World) {

@@ -280,7 +280,8 @@ fn choose_suppliers(st: &Stat, d: &GameData, w: &mut World, bans: &Bans) {
     for (a, b, c) in new { s.push(a); p.push(b); added |= c; }
     w.trade.shares = s;
     w.trade.pref = p;
-    if added || net::stamp(&w.network) != w.trade.net_stamp { net::reroute(st, w, true); }
+    let choked = w.trade.routes.iter().any(|r| r.load > 0.0 && r.open < 0.9 && !r.edges.is_empty());
+    if added || choked || net::stamp(&w.network) != w.trade.net_stamp { net::reroute(st, w, true); }
 }
 
 pub fn bilateral(st: &Stat, d: &GameData, w: &World, s: &mut [crate::calib::Solved]) {
