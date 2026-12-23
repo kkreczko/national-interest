@@ -157,6 +157,17 @@ pub fn brick(c: &Country, data: &GameData, x: &Crowd, op: &LawOp, age: Option<i3
                 out.add("trust", -0.03 * want * big * up);
                 match subject.as_str() { "alcohol" => { out.add("health", 0.035 * obey - 0.03 * black); out.add("crime", -0.02 * obey); } "cigarettes" => out.add("health", 0.035 * obey), "meat_dairy" => out.add("health", -0.015 * obey), "pharmaceuticals" => out.add("health", -0.2 * obey), "cars" => { out.add("health", 0.012 * obey); } "small_arms" => out.add("crime", -0.02 * obey), _ => {} }
                 if !ILLICIT.contains(&subject.as_str()) { for k in 0..10 { out.mood[k] = -(want * 0.09 * big).min(0.28) * (0.5 + 0.5 * g) * old * up * [1.2, 1.2, 1.0, 1.0, 1.0, 0.9, 1.2, 1.1, 0.7, 1.1][k]; } }
+            } else if let Some(m) = data.book.matter("ban", subject).filter(|m| m.share > 0.0) {
+                let who = m.covers(&c.iso3);
+                let caught = g * m.visible;
+                for (k, v) in &m.effects { out.add(k, v * who * caught * up); }
+                let harsh = 0.7 + 0.6 * penalty.weight();
+                out.add("trust", -0.35 * who * harsh * up - 0.006);
+                out.add("cohesion", (-0.3 * who.sqrt() * (0.4 + 0.6 * caught) * harsh - 0.01) * up);
+                out.add("crime", 0.05 * who * (1.0 - caught) * up);
+                out.add("corruption", 0.04 * who * (1.2 - honest) * up);
+                out.add("strikes", 0.25 * who * harsh * up);
+                for k in 0..10 { let civic = [0.01, 0.005, 0.015, 0.025, 0.06, 0.03, 0.02, 0.07, 0.005, 0.015][k]; out.mood[k] = -(1.1 * who * harsh + civic).min(1.0) * fade(age) * up; }
             } else if let Some(m) = data.book.matter("ban", subject) {
                 let black = m.demand * (1.0 - 0.8 * g) * up;
                 for (k, v) in &m.effects { out.add(k, v * (1.0 - 0.6 * black) * up); }
@@ -218,7 +229,7 @@ pub fn brick(c: &Country, data: &GameData, x: &Crowd, op: &LawOp, age: Option<i3
 
 fn twin(c: &Country, op: &LawOp) -> Option<LawOp> {
     c.measures.iter().map(|m| &m.op).find(|o| match (o, op) {
-        (LawOp::Ban { subject: a, label: x, .. }, LawOp::Ban { subject: b, label: y, .. }) | (LawOp::Limit { matter: a, label: x, .. }, LawOp::Limit { matter: b, label: y, .. }) => a == b && (a != "other" || x == y),
+        (LawOp::Ban { subject: a, label: x, .. }, LawOp::Ban { subject: b, label: y, .. }) | (LawOp::Limit { matter: a, label: x, .. }, LawOp::Limit { matter: b, label: y, .. }) => a == b && (x == y || a != "other" && (x.is_empty() || y.is_empty())),
         (LawOp::Levy { base: a, label: x, who: g, .. }, LawOp::Levy { base: b, label: y, who: h, .. }) => a == b && g == h && (a != "other" || x == y),
         (LawOp::Benefit { who: a, label: x, .. }, LawOp::Benefit { who: b, label: y, .. }) => a == b && x == y,
         (LawOp::IndustryRule { industry: a, .. }, LawOp::IndustryRule { industry: b, .. }) => a == b,
@@ -380,6 +391,10 @@ fn collect(co: &mut Country, data: &GameData, base: &str, who: &str, month: f64,
     }
     if home < 1.0 {
         let total: f64 = m.firms.values().sum::<f64>().max(1e-9);
+        if m.firms.contains_key("*") {
+            let sales: f64 = co.firms.iter().filter(|f| !f.bankrupt).map(|f| f.revenue_y.max(0.0)).sum();
+            if sales > 0.0 { for f in co.firms.iter().filter(|f| !f.bankrupt) { got += co.econ.ledger.pay(f.acc, gov, month * (1.0 - home) * f.revenue_y.max(0.0) / sales, Flow::Fee); } }
+        }
         for (ind, share) in &m.firms {
             let Some(id) = data.find_industry(ind) else { continue };
             let due = month * (1.0 - home) * share / total;
@@ -404,6 +419,7 @@ pub fn enacted(w: &mut World, ctx: &Ctx, c: CountryId, before: &BTreeMap<String,
     let (data, date) = (ctx.data, w.date);
     let home = EntityRef::Country(c);
     let mut news: Vec<Event> = vec![];
+    let mut offended: Vec<&MatterDef> = vec![];
     let co = w.country_mut(c);
     let k = crate::government::weight(co);
     let x = Crowd::of(co);
@@ -434,12 +450,18 @@ pub fn enacted(w: &mut World, ctx: &Ctx, c: CountryId, before: &BTreeMap<String,
                 let key = match new.provider { Provider::Nobody => "politics.institution_gone", Provider::Firms if old.now.provider != Provider::Firms => "politics.institution_sold", Provider::State | Provider::Local if matches!(old.now.provider, Provider::Firms | Provider::Nobody | Provider::Nonprofit) => "politics.institution_taken", _ => "politics.institution_changed" };
                 news.push(Event::new(key, (30.0 + 42.0 * d.weight * shift.min(1.0)) * k).country(c).cause(cause).args(args! {"country" => home, "what" => format!("#{name}")}));
             }
-            LawOp::Ban { on, label, subject, .. } => { let want = if data.find_good(subject).is_some() { craving(subject) } else { data.book.matter("ban", subject).map_or(0.3, |m| m.demand) }; news.push(Event::new(if *on { "politics.ban" } else { "politics.ban_lifted" }, (22.0 + 40.0 * want) * k).country(c).cause(cause).args(args! {"country" => home, "what" => if label.is_empty() { format!("#{name}") } else { label.clone() }})); }
+            LawOp::Ban { on, label, subject, .. } => {
+                if let Some(m) = data.book.matter("ban", subject).filter(|m| m.share > 0.0 && *on) { offended.push(m); } let want = if data.find_good(subject).is_some() { craving(subject) } else { data.book.matter("ban", subject).map_or(0.3, |m| m.demand) }; news.push(Event::new(if *on { "politics.ban" } else { "politics.ban_lifted" }, (22.0 + 40.0 * want) * k).country(c).cause(cause).args(args! {"country" => home, "what" => if label.is_empty() { format!("#{name}") } else { label.clone() }})); }
             LawOp::IndustryRule { rule, .. } if matches!(rule, Rule::State | Rule::Monopoly | Rule::Private | Rule::Closed) => news.push(Event::new(&format!("politics.industry_{}", rule.id()), 50.0 * k).country(c).cause(cause).args(args! {"country" => home, "what" => format!("#{name}")})),
             _ => {}
         }
     }
     for e in news { w.emit(e); }
+    for m in offended {
+        let near: Vec<(CountryId, f64)> = w.country_ids().filter(|k| *k != c).map(|k| (k, m.covers(&w.country(k).iso3))).filter(|x| x.1 >= 0.5).collect();
+        for (k, share) in &near { w.diplomacy.add_score(c, *k, -28.0 * share); }
+        if !near.is_empty() { let k = crate::government::weight(w.country(c)); w.emit(Event::new("politics.ban_abroad", 40.0 * k).country(c).cause(cause).args(args! {"country" => home, "what" => format!("#matter.ban.{}", m.id), "count" => near.len()})); }
+    }
 }
 
 pub fn exposure(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Vec<Exposure> {

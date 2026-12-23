@@ -26,7 +26,7 @@
    "trust": -0.12,
    "health": -0.05
   },
-  "say": "zus$|zusu$|zusem$|zakl ubezp spol|emerytur|emeryt$|emeryci|fus$|starosc|social secur|state pension|pension|retirement system|rentenversicherung|rentenkasse|rente$|renten|retraite|inps$|jubilacion|pensioen|svb$|old age",
+  "say": "zus$|zusu$|zusem$|zakl ubezp spol|emerytur|emeryt$|emeryci|fus$|starosc|social secur|state pension|pension|retirement system|rentenversicherung|rentenkasse|rente$|renten|retraite|inps$|jubilacion|pensioen|svb$|old age|ubezpiecz emeryt|pension insurance|social security",
   "spend": [
    "pension_level",
    1.0
@@ -150,7 +150,7 @@
    "trust": -0.06,
    "births": -0.03
   },
-  "say": "nfz$|nfzu$|nfzem$|sluzb zdrow|ochron zdrow|opiek zdrow|szpital|przychodn|lekarz|leczen|leczy|medycyn|medyczn|health|nhs$|hospital|medicare|medicaid|doctor|krankenkass|krankenversich|securite sociale|assurance maladie|gesundheit|sus$",
+  "say": "nfz$|nfzu$|nfzem$|sluzb zdrow|ochron zdrow|opiek zdrow|szpital|przychodn|lekarz|leczen|leczy|medycyn|medyczn|health|nhs$|hospital|medicare|medicaid|doctor|krankenkass|krankenversich|securite sociale|assurance maladie|gesundheit|sus$|ubezpiecz zdrow|health insurance",
   "spend": [
    "spend_health",
    1.0

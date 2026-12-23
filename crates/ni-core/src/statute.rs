@@ -96,12 +96,23 @@ pub fn expand(co: &Country, data: &GameData, ops: Vec<LawOp>) -> Vec<LawOp> {
                     set(&mut extra, p, if *on { v } else if (v > d.default) == (now > d.default) && now != d.default { d.default } else { now });
                 } } }
             }
-            LawOp::Limit { matter, on: true, .. } => if let Some(m) = data.book.matter("limit", matter) { for (p, v) in &m.links { if m.unit != "people" { set(&mut extra, p, co.policy(data.policy(p)).max(*v)); } } },
+            LawOp::Limit { matter, on: true, .. } => if let Some(m) = data.book.matter("limit", matter) { for (p, v) in &m.links { if m.unit != "people" {
+                match p.strip_prefix('~') {
+                    Some(q) => if let Some(i) = data.find_policy(q) { set(&mut extra, q, co.policy(i) + v * strength(m, op)); },
+                    None => set(&mut extra, p, co.policy(data.policy(p)).max(*v)),
+                }
+            } } },
             _ => {}
         }
     }
     out.extend(extra);
     out
+}
+
+fn strength(m: &MatterDef, op: &LawOp) -> f64 {
+    let LawOp::Limit { min, max, .. } = op else { return 1.0 };
+    if m.unit == "none" || (m.free - m.strict).abs() < 1e-9 { return 1.0; }
+    ((min.or(*max).unwrap_or(m.default) - m.free) / (m.strict - m.free)).clamp(0.0, 1.0)
 }
 
 pub fn axes(co: &Country, data: &GameData, op: &LawOp) -> Views {

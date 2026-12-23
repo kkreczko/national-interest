@@ -8,6 +8,7 @@ pub mod laws;
 mod moves;
 mod parliament;
 mod parties;
+mod plan;
 mod power;
 mod query;
 mod reform;
@@ -16,6 +17,7 @@ mod speech;
 mod support;
 
 pub use laws::{describe_ops, law_catalog, law_schema, parse_op, parse_op_in, parts};
+pub use plan::plan;
 pub use speech::draft_from_text;
 use ni_core::{prelude::*, rayon::prelude::*};
 
