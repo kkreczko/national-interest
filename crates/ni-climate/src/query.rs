@@ -15,7 +15,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> O
     Some(match method {
         "map" => q.map(params["layer"].as_str()),
         "region" => { let s = params["region"].as_str().unwrap_or(""); match ctx.data.find_region(s).or_else(|| match s.parse() { Ok(E::Region(r)) if r.i() < w.region_loc.len() => Some(r), _ => None }) { Some(r) => Ok(q.region(r)), None => Err("podaj region".into()) } }
-        "disasters" => Ok(q.disasters(params, params["country"].as_str().and(country))),
+        "disasters" => Ok(q.disasters(params, if params["country"].is_null() { None } else { country })),
         "preparedness" => country.map(|c| q.preparedness(c)).ok_or("podaj państwo".into()),
         _ => country.map(|c| q.forecast(c)).ok_or("podaj państwo".into()),
     })

@@ -5,6 +5,7 @@ signal updated
 const WIDTH := 1024
 const COOL := ["ece7d3", "c6d0b2", "8db49f", "519091", "2f667f", "1f3a56"]
 const HOT := ["ece7d3", "e6c98a", "d59349", "b9502f", "7a2327", "3f1220"]
+const WARM := ["2c5f8a", "7fb0c4", "dfe3cf", "e8c57a", "d2783f", "8c2a26"]
 const SPLIT := ["9c3322", "cf7f5c", "ead2b8", "e9e8df", "b4cad0", "6d9db3", "2c6184"]
 const SPEC := {
 	"population": ["cool", "log", "number", 0.0],
@@ -27,6 +28,16 @@ const SPEC := {
 	"relations": ["split", "centre", "number", 0.0],
 	"price": ["split_back", "ratio", "ratio", 0.0],
 	"stock": ["cool", "log", "number", 0.0],
+	"climate_temp": ["warm", "plain", "celsius", 0.0],
+	"climate_temp_anomaly": ["split_back", "centre", "celsius", 0.0],
+	"climate_rain": ["cool", "plain", "rain", 0.0],
+	"climate_rain_anomaly": ["split", "ratio", "ratio", 0.0],
+	"climate_soil": ["cool", "plain", "percent", 0.0],
+	"climate_drought": ["hot", "zero", "percent", 0.0],
+	"climate_crops": ["split", "ratio", "ratio", 0.0],
+	"climate_river": ["split", "ratio", "ratio", 0.0],
+	"climate_hazard": ["hot", "zero", "percent", 0.0],
+	"climate_warning": ["hot", "zero", "percent", 0.0],
 }
 
 var material: ShaderMaterial
@@ -78,7 +89,13 @@ func refresh() -> void:
 	var params := {"layer": layer}
 	if good != null:
 		params.good = good
-	var r: Dictionary = await Net.ask("world.map", params)
+	var weather := layer.begins_with("climate_")
+	var r: Dictionary = await Net.ask("world.map", {"layer": "damage"} if weather else params)
+	if weather and r.ok:
+		var key := layer.trim_prefix("climate_")
+		var k: Dictionary = await Net.ask("climate.map", {"layer": key})
+		if k.ok:
+			r.result.values = k.result.layers[key]
 	var d: Dictionary = await Net.ask("world.map", {"layer": "damage"})
 	var u: Dictionary = await Net.ask("world.map", {"layer": "unrest"})
 	if serial != _serial:
@@ -162,6 +179,8 @@ func _colours() -> PackedColorArray:
 			hi = maxf(sorted[sorted.size() - 1], 0.12)
 		"centre", "ratio":
 			hi = maxf(maxf(absf(lo), absf(hi)), 0.02)
+			if layer.begins_with("climate_") and log_scale:
+				hi = minf(hi, log(3.0))
 			lo = -hi
 	if hi - lo < 1e-4:
 		hi = lo + 1e-4
@@ -179,13 +198,17 @@ func _format(kind: String, v: float) -> String:
 			return I18n.t("map.dollars", {"n": I18n.num(v)})
 		"index":
 			return I18n.num(v * 100.0)
+		"celsius":
+			return I18n.num(v, 1) + " °C"
+		"rain":
+			return I18n.num(v) + " mm"
 		"ratio":
 			return "×" + I18n.num(v, 2)
 	return I18n.num(v, 0 if absf(v) >= 10.0 else 1)
 
 static func ramp_of(name: String) -> PackedColorArray:
 	var out := PackedColorArray()
-	for c: String in {"cool": COOL, "hot": HOT, "split": SPLIT, "split_back": SPLIT}[name]:
+	for c: String in {"warm": WARM, "cool": COOL, "hot": HOT, "split": SPLIT, "split_back": SPLIT}[name]:
 		out.append(Color(c))
 	if name == "split_back":
 		out.reverse()

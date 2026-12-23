@@ -33,6 +33,8 @@ func _run() -> void:
 	for i in turns:
 		Game.end_turn()
 		await Game.turn_finished
+	if OS.has_environment("NI_LAYER"):
+		Game.show_layer(OS.get_environment("NI_LAYER"))
 	for w in want:
 		if w == "menu":
 			continue

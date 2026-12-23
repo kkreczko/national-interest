@@ -21,6 +21,7 @@ func fill(_t: String) -> void:
 		add(Kit.meter(Kit.t("layer.unrest"), r.unrest, Look.RED))
 	if r.damage > 0.01:
 		add(Kit.meter(Kit.t("layer.damage"), r.damage, Look.RED))
+	await _weather()
 	section(Kit.t("tab.groups"))
 	for g in r.groups:
 		if g.size <= 0:
@@ -41,3 +42,18 @@ func fill(_t: String) -> void:
 					if home == (owner == Game.me()):
 						f.add_child(Panels.act(d.id, {p.id: int(args.region)}))
 		add(f)
+
+func _weather() -> void:
+	var w: Variant = await get_data("climate.region", {"region": "region:%d" % int(args.region)})
+	if w == null:
+		return
+	section(Kit.t("ui.climate.weather"))
+	add(Kit.flow([
+		Kit.stat(Kit.t("climate.layer.temp"), "%s °C" % I18n.num(w.weather.temp, 1), Look.TEXT, Kit.t("ui.climate.norm", {"n": "%s °C" % I18n.num(w.weather.temp_norm, 1)})),
+		Kit.stat(Kit.t("climate.layer.rain"), "%s mm" % I18n.num(w.weather.rain_mm), Look.TEXT, Kit.t("ui.climate.norm", {"n": "%s mm" % I18n.num(w.weather.rain_norm_mm)})),
+		Kit.stat(Kit.t("climate.layer.drought"), I18n.percent(maxf(w.weather.drought, 0.0), 0), Look.RED if w.weather.drought > 0.4 else Look.TEXT),
+		Kit.stat(Kit.t("climate.layer.crops"), I18n.percent(w.effects.crops, 0), Look.RED if w.effects.crops < 0.85 else Look.TEXT),
+	], 22))
+	for h in w.hazards:
+		if h.value > 0.15:
+			add(Kit.meter(str(h.name).left(1).to_upper() + str(h.name).substr(1), h.value, Look.RED))

@@ -5,9 +5,10 @@ const GROUPS := {
 	"people": ["strike", "protest", "riot", "unrest", "revolt", "revolution", "coup", "crackdown", "purge"],
 	"power": ["election", "government", "coalition", "minister", "law", "bill", "decree", "regime", "ruler", "president", "politics"],
 	"deal": ["treaty", "offer", "peace", "sanctions", "relations", "accession", "relief"],
+	"nature": ["disaster", "climate", "hurricane", "flood", "drought", "earthquake", "epidemic", "wildfire"],
 	"works": ["project", "privatized", "rescue", "bank", "firm", "price", "shortage", "tax"],
 }
-var _tones := {"battle": Look.RED, "people": Look.BRASS, "power": Look.BLUE, "deal": Look.GREEN, "works": Look.NIGHT_RULE, "other": Look.NIGHT_RULE}
+var _tones := {"battle": Look.RED, "people": Look.BRASS, "power": Look.BLUE, "deal": Look.GREEN, "nature": Look.AMBER, "works": Look.NIGHT_RULE, "other": Look.NIGHT_RULE}
 
 var _store: RefCounted
 var _rig: Camera3D

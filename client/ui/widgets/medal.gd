@@ -9,7 +9,7 @@ static func create(name: String) -> Medal:
 	var m := Medal.new()
 	m._name = name
 	m.toggle_mode = true
-	m.custom_minimum_size = Vector2(84, 68)
+	m.custom_minimum_size = Vector2(84, 63)
 	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		m.add_theme_stylebox_override(st, Look.empty())
 	m.mouse_entered.connect(func() -> void:
@@ -31,7 +31,7 @@ func _draw() -> void:
 	var fit := 14
 	while fit > 10 and Look.caps.get_string_size(text_of(), HORIZONTAL_ALIGNMENT_LEFT, -1, fit).x > size.x - 6:
 		fit -= 1
-	draw_string(Look.caps, Vector2(0, 62), text_of(), HORIZONTAL_ALIGNMENT_CENTER, size.x, fit, Look.BRASS if button_pressed or _hot else Look.IVORY_DIM)
+	draw_string(Look.caps, Vector2(0, 59), text_of(), HORIZONTAL_ALIGNMENT_CENTER, size.x, fit, Look.BRASS if button_pressed or _hot else Look.IVORY_DIM)
 
 static func _keep(path: String) -> Texture2D:
 	if not _art.has(path):
