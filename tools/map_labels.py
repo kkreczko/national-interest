@@ -66,7 +66,7 @@ def glyphs(sets):
         h, w = im.shape
         sheet[y:y + h, x:x + w] = im
         out[face][c] = [round(adv, 4), x, y, w, h, round(bx, 4), round(by, 4)]
-    Image.fromarray(sheet).save(SRC / "art/glyphs.png", optimize=True)
+    save_bin("glyphs.bin", sheet)
     save_json("glyphs.json", {"size": [W, H], "em": EM, "spread": SPREAD, "faces": out})
 
 
@@ -163,7 +163,6 @@ def place(ids, names, face, upper, spacing, world, wt, europe, et, inside):
 
 
 def main(parts):
-    (SRC / "art").mkdir(exist_ok=True)
     if "glyphs" in parts:
         upper = set(EXTRA.upper()) | {c for r in COUNTRIES for c in (r["name_pl"] + r["name_en"]).upper()}
         mixed = set(EXTRA) | {c for r in REGIONS + NETWORK["basins"] for c in r["name_pl"] + r["name_en"]}
