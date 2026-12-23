@@ -9,6 +9,7 @@ pub mod ledger;
 pub mod model;
 pub mod rng;
 pub mod system;
+pub use rayon;
 pub use serde_json;
 pub mod prelude {
     pub use crate::{args, data::*, engine::*, ids::*, laws::*, ledger::*, model::*, rng::*, system::*};

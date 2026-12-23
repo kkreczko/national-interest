@@ -140,6 +140,8 @@ pub struct Services {
 pub struct Pressure {
     /// 0..1: nawoływanie do strajków, publiczna krytyka, publiczne poparcie, ucieczka kapitału.
     pub strike: f64, pub protest: f64, pub support: f64, pub capital_flight: f64,
+    /// Świeże ujawnione skandale obciążające rząd, 0..1.
+    #[serde(default)] pub scandal: f64,
     /// Gotowość spisku 0..1, jego uczestnicy i obce państwo, które ich wspiera.
     pub conspiracy: f64, pub conspirators: Vec<PersonId>, pub backer: Option<CountryId>,
 }
