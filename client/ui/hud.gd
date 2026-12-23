@@ -5,6 +5,7 @@ const RAIL := ["cabinet", "economy", "budget", "law", "society", "people", "inte
 const LAYERS := ["political", "relations", "approval", "mood", "unrest", "radicalism", "population", "gdp", "growth", "inflation", "unemployment", "transport", "power", "digital", "housing", "price", "stock", "stability", "shadow", "press_freedom", "damage"]
 const RAIL_W := 84.0
 const DRAWER_W := 640.0
+const WIDE := {"economy": 800.0, "law": 700.0, "tools": 800.0}
 const TOP_H := 72.0
 var _top := HBoxContainer.new()
 var _figures := HBoxContainer.new()
@@ -282,6 +283,7 @@ func open(name: String, a := {}) -> void:
 	if not ResourceLoader.exists(path):
 		return
 	_name = name
+	_drawer.offset_right = RAIL_W + WIDE.get(name, DRAWER_W)
 	_panel = load(path).new()
 	_panel.args = a
 	_panel.tab = a.get("tab", "")

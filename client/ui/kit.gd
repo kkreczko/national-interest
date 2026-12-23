@@ -118,7 +118,7 @@ static func gap(h := 6) -> Control:
 
 static func scroll(inner: Control) -> ScrollContainer:
 	var s := ScrollContainer.new()
-	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -159,6 +159,10 @@ static func table(head: Array, rows: Array, ratios: Array = []) -> GridContainer
 				cell.clip_text = true
 				cell.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 				cell.custom_minimum_size.x = 120
+			elif cell is Button and i == 0:
+				cell.clip_text = true
+				cell.custom_minimum_size.x = 150
+				cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			g.add_child(cell)
 	return g
 

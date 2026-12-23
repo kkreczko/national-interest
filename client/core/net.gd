@@ -55,7 +55,7 @@ func join(host: String, port: int, token: String) -> bool:
 
 func ask(method: String, params: Dictionary = {}) -> Dictionary:
 	if not _online:
-		return {"ok": false, "error": "brak połączenia"}
+		return {"ok": false, "error": I18n.error("brak połączenia")}
 	var id := _next
 	_next += 1
 	var reply := Reply.new()
@@ -103,13 +103,15 @@ func _receive(m: Variant) -> void:
 	elif m.get("id") != null and _waiting.has(int(m.id)):
 		var r: Reply = _waiting[int(m.id)]
 		_waiting.erase(int(m.id))
+		if m.has("error"):
+			m.error = I18n.error(str(m.error))
 		r.done.emit(m)
 
 func _drop(reason: String) -> void:
 	_online = false
 	set_process(false)
 	for r in _waiting.values():
-		r.done.emit({"ok": false, "error": "połączenie zerwane"})
+		r.done.emit({"ok": false, "error": I18n.error("połączenie zerwane")})
 	_waiting.clear()
 	lost.emit(reason)
 
