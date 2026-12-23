@@ -23,6 +23,7 @@ pub struct Engine {
     pub log: Vec<(Date, Command)>,
     pub paranoid: bool,
     decided: bool,
+    spent: BTreeMap<String, f64>,
 }
 
 pub fn metrics(c: &Country) -> Vec<(&'static str, f64)> {
@@ -48,7 +49,7 @@ impl Engine {
         for (i, s) in systems.iter().enumerate() {
             for a in s.actions() { let id = a.id.clone(); assert!(actions.insert(id.clone(), (i, a)).is_none(), "akcja {id} zarejestrowana dwa razy"); }
         }
-        Engine { data, world, systems, brain, actions, log, paranoid: false, decided: false }
+        Engine { data, world, systems, brain, actions, log, paranoid: false, decided: false, spent: BTreeMap::new() }
     }
     pub fn tick(&self) -> u64 { self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64 }
     pub fn ctx(&self) -> Ctx<'_> { Ctx { data: &self.data, seed: self.world.seed, tick: self.tick(), systems: &self.systems } }
@@ -96,7 +97,7 @@ impl Engine {
 
     pub fn step_week(&mut self) {
         let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
-        for s in &self.systems { s.week(&mut self.world, &ctx); }
+        for s in &self.systems { let t = std::time::Instant::now(); s.week(&mut self.world, &ctx); *self.spent.entry(format!("{} tydzień", s.id())).or_default() += t.elapsed().as_secs_f64() * 1000.0; }
         self.world.week += 1;
         if self.paranoid { self.check().unwrap_or_else(|e| panic!("{e}")); }
     }
@@ -110,13 +111,15 @@ impl Engine {
     pub fn step(&mut self, llm_fallback: &[CountryId]) -> bool {
         if !self.decided {
             for c in llm_fallback { self.log.push((self.world.date, Command::new(*c, Source::System, FALLBACK, Value::Null))); }
+            let t = std::time::Instant::now();
             self.decide(llm_fallback);
+            *self.spent.entry("decyzje".into()).or_default() += t.elapsed().as_secs_f64() * 1000.0;
             self.decided = true;
             return false;
         }
         if self.world.week < WEEKS_PER_MONTH { self.step_week(); return false; }
         let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
-        for s in &self.systems { s.month(&mut self.world, &ctx); }
+        for s in &self.systems { let t = std::time::Instant::now(); s.month(&mut self.world, &ctx); *self.spent.entry(format!("{} miesiąc", s.id())).or_default() += t.elapsed().as_secs_f64() * 1000.0; }
         if self.world.date.month() == 12 { for s in &self.systems { s.year(&mut self.world, &ctx); } }
         if self.paranoid { self.check().unwrap_or_else(|e| panic!("{e}")); }
         for c in &mut self.world.countries { c.econ.ledger.close_month(); c.explain.close_month(); }
@@ -127,6 +130,7 @@ impl Engine {
         true
     }
     pub fn step_month(&mut self, llm_fallback: &[CountryId]) { while !self.step(llm_fallback) {} }
+    pub fn spent(&self) -> &BTreeMap<String, f64> { &self.spent }
     pub fn at_rest(&self) -> bool { !self.decided && self.world.week == 0 }
     pub fn replay(data: Arc<GameData>, systems: Vec<Box<dyn System>>, brain: Box<dyn Brain>, seed: u64, lang: &str, log: &[(Date, Command)], until: Date) -> Result<Self, String> {
         let mut e = Self::new(data, systems, brain, seed, lang);
@@ -217,11 +221,12 @@ impl Engine {
         }
     }
 
-    pub fn save(&self) -> Result<Vec<u8>, String> {
+    pub fn save(&self) -> Result<Vec<u8>, String> { Self::pack(&self.raw()?) }
+    pub fn pack(raw: &[u8]) -> Result<Vec<u8>, String> { zstd::encode_all(raw, 3).map_err(|e| e.to_string()) }
+    pub fn raw(&self) -> Result<Vec<u8>, String> {
         #[derive(Serialize)]
         struct SaveRef<'a> { version: u32, world: &'a World, log: &'a [(Date, Command)] }
-        let raw = rmp_serde::to_vec_named(&SaveRef { version: SAVE_VERSION, world: &self.world, log: &self.log }).map_err(|e| e.to_string())?;
-        zstd::encode_all(&raw[..], 3).map_err(|e| e.to_string())
+        rmp_serde::to_vec_named(&SaveRef { version: SAVE_VERSION, world: &self.world, log: &self.log }).map_err(|e| e.to_string())
     }
     pub fn load(data: Arc<GameData>, systems: Vec<Box<dyn System>>, brain: Box<dyn Brain>, bytes: &[u8]) -> Result<Self, String> {
         let raw = zstd::decode_all(bytes).map_err(|e| format!("uszkodzony zapis: {e}"))?;

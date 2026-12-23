@@ -26,12 +26,14 @@ pub struct Shared {
     pub pending: AtomicU32,
     pub running: AtomicBool,
     pub auto: AtomicBool,
+    pub private: AtomicBool,
     pub delay_ms: AtomicU32,
     pub wake: (Mutex<()>, Condvar),
     pub clients: Mutex<BTreeMap<u64, std::sync::mpsc::Sender<Vec<u8>>>>,
     pub plans: crate::ai::Plans,
     pub press: Mutex<BTreeMap<String, Value>>,
     pub report: Mutex<Value>,
+    pub saving: Mutex<Option<std::thread::JoinHandle<Result<(), String>>>>,
 }
 
 impl Shared {
@@ -39,7 +41,7 @@ impl Shared {
         let hub = Arc::new(ni_llm::Hub::open(llm));
         let local = hub.config().local;
         if local.enabled { if let Err(e) = hub.local.start(&local) { eprintln!("model lokalny: {e}"); } }
-        Arc::new(Shared { data, game: RwLock::new(None), hub, saves, pending: 0.into(), running: false.into(), auto: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), report: Mutex::new(Value::Null) })
+        Arc::new(Shared { data, game: RwLock::new(None), hub, saves, pending: 0.into(), running: false.into(), auto: false.into(), private: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), report: Mutex::new(Value::Null), saving: Default::default() })
     }
     pub fn read(&self) -> RwLockReadGuard<'_, Option<Game>> { self.game.read().unwrap_or_else(|e| e.into_inner()) }
     pub fn write(&self) -> RwLockWriteGuard<'_, Option<Game>> { self.game.write().unwrap_or_else(|e| e.into_inner()) }
@@ -133,6 +135,7 @@ impl Shared {
         }
     }
     fn recover(&self) {
+        self.settle();
         let seed = self.read().as_ref().map(|g| g.engine.world.seed);
         *self.write() = None;
         self.game.clear_poison();
@@ -167,27 +170,38 @@ impl Shared {
         if clean.is_empty() { return Err("podaj nazwę zapisu".into()); }
         Ok(self.saves.join(format!("{clean}.{ext}")))
     }
-    pub fn save(&self, g: &Game, name: &str) -> Result<(), String> {
+    fn parts(&self, g: &Game, name: &str) -> Result<(Vec<u8>, String, PathBuf, PathBuf), String> {
         fs::create_dir_all(&self.saves).map_err(|e| e.to_string())?;
         let w = &g.engine.world;
         let head = json!({"meta": g.meta, "date": g.engine.status(), "country": g.meta.players.first().and_then(|p| p.country).map(|c| &w.country(c).iso3)});
-        for (ext, bytes) in [("nis", g.engine.save()?), ("json", head.to_string().into_bytes())] {
-            let p = self.path(name, ext)?;
-            let tmp = p.with_extension(format!("{ext}.{}.tmp", std::process::id()));
-            fs::write(&tmp, bytes).and_then(|_| fs::rename(&tmp, &p)).map_err(|e| format!("zapis nieudany: {e}"))?;
-        }
-        Ok(())
+        Ok((g.engine.raw()?, head.to_string(), self.path(name, "nis")?, self.path(name, "json")?))
+    }
+    pub fn save(&self, g: &Game, name: &str) -> Result<(), String> {
+        let (raw, head, nis, meta) = self.parts(g, name)?;
+        store(&raw, &head, &nis, &meta)
+    }
+    pub fn settle(&self) {
+        let t = self.saving.lock().unwrap_or_else(|e| e.into_inner()).take();
+        if let Some(e) = t.and_then(|t| t.join().unwrap_or_else(|_| Err("zapis nieudany".into())).err()) { self.push("error", json!(e)); }
     }
     fn autosave(&self, g: &Game) {
+        self.settle();
         let d = g.engine.world.date;
         let prefix = Self::auto_prefix(g.engine.world.seed);
-        if let Err(e) = self.save(g, &format!("{prefix}{:04}-{:02}", d.year(), d.month())) { self.push("error", json!(e)); return; }
-        let mut old: Vec<PathBuf> = fs::read_dir(&self.saves).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "nis") && p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(&prefix))).collect();
-        old.sort();
-        let extra = old.len().saturating_sub(24);
-        for p in &old[..extra] { let _ = fs::remove_file(p); let _ = fs::remove_file(p.with_extension("json")); }
+        let (raw, head, nis, meta) = match self.parts(g, &format!("{prefix}{:04}-{:02}", d.year(), d.month())) { Ok(x) => x, Err(e) => { self.push("error", json!(e)); return; } };
+        let dir = self.saves.clone();
+        let t = std::thread::spawn(move || {
+            store(&raw, &head, &nis, &meta)?;
+            let mut old: Vec<PathBuf> = fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "nis") && p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(&prefix))).collect();
+            old.sort();
+            let extra = old.len().saturating_sub(12);
+            for p in &old[..extra] { let _ = fs::remove_file(p); let _ = fs::remove_file(p.with_extension("json")); }
+            Ok(())
+        });
+        *self.saving.lock().unwrap_or_else(|e| e.into_inner()) = Some(t);
     }
     pub fn list_saves(&self) -> Value {
+        self.settle();
         let mut v: Vec<(std::time::SystemTime, Value)> = fs::read_dir(&self.saves).into_iter().flatten().flatten().filter_map(|e| {
             let p = e.path();
             if p.extension()? != "json" || !p.with_extension("nis").exists() { return None; }
@@ -203,6 +217,7 @@ impl Shared {
         self.open(name)
     }
     fn open(&self, name: &str) -> Result<Value, String> {
+        self.settle();
         let read = |ext| self.path(name, ext).and_then(|p| fs::read(p).map_err(|_| format!("nie ma zapisu „{name}”")));
         let head: Value = serde_json::from_slice(&read("json")?).map_err(|e| format!("uszkodzony zapis: {e}"))?;
         let meta: Meta = serde_json::from_value(head["meta"].clone()).map_err(|e| format!("uszkodzony zapis: {e}"))?;
@@ -210,6 +225,15 @@ impl Shared {
         self.install(Game { engine, meta });
         self.with(|g| Ok(self.status(g)))
     }
+}
+
+fn store(raw: &[u8], head: &str, nis: &std::path::Path, meta: &std::path::Path) -> Result<(), String> {
+    for (p, bytes) in [(nis, Engine::pack(raw)?), (meta, head.as_bytes().to_vec())] {
+        let mut tmp = p.as_os_str().to_owned();
+        tmp.push(format!(".{}.tmp", std::process::id()));
+        fs::write(&tmp, bytes).and_then(|_| fs::rename(&tmp, p)).map_err(|e| format!("zapis nieudany: {e}"))?;
+    }
+    Ok(())
 }
 
 pub fn control(data: &GameData, c: CountryId, to: &Controller) -> Command {

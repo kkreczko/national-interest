@@ -39,6 +39,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "game.load" => s.load(text("file")?),
         "game.saves" => Ok(s.list_saves()),
         "game.save" => { if s.busy() { return Err("trwa liczenie tury".into()); } s.with(|g| s.save(g, text("name")?)).map(|_| json!({})) }
+        "game.leave" => { if s.private.load(std::sync::atomic::Ordering::SeqCst) { s.settle(); std::process::exit(0); } Ok(json!({})) }
         "game.status" => s.with(|g| Ok(s.status(g))),
         "game.end_turn" => s.end_turn(player),
         "game.settings" => {

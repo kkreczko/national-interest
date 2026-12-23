@@ -8,6 +8,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P) -> Vec<Event> {
     let full = c.full();
     let id = c.id;
     let (sore, revolt) = (c.politics.grievances, c.politics.revolt);
+    let mut waves: std::collections::BTreeMap<&'static str, Vec<(f64, RegionId, f64)>> = Default::default();
     for r in &mut c.regions {
         let n: f64 = r.groups.iter().map(|g| g.size).sum::<f64>().max(1e-9);
         let mean = |f: fn(&Group) -> f64| r.groups.iter().map(|g| f(g) * g.size).sum::<f64>() / n;
@@ -20,12 +21,20 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P) -> Vec<Event> {
         r.unrest += (target - r.unrest) * if target > r.unrest { 0.3 } else { 0.15 };
         if r.unrest > 0.5 { r.damage = (r.damage + 0.004 * (r.unrest - 0.5) * (1.0 + police)).min(1.0); }
         if full {
-            for (limit, key, importance) in [(0.2, "protest", 32.0), (0.45, "riots", 58.0), (0.72, "uprising", 78.0)] {
-                if old < limit && r.unrest >= limit {
-                    let crowd = (n * r.unrest * 0.03).max(1.0).round();
-                    out.push(Event::new(key, importance).country(id).region(r.id).entity(EntityRef::Region(r.id)).args(args! {"region" => EntityRef::Region(r.id), "crowd" => crowd, "country" => EntityRef::Country(id)}));
-                }
+            if let Some(key) = [(0.72, "uprising"), (0.45, "riots"), (0.2, "protest")].into_iter().find(|x| old < x.0 && r.unrest >= x.0).map(|x| x.1) {
+                waves.entry(key).or_default().push((n, r.id, (n * r.unrest * 0.03).max(1.0).round()));
             }
+        }
+    }
+    for (key, mut v) in waves {
+        v.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        let importance = match key { "uprising" => 78.0, "riots" => 58.0, _ => 32.0 };
+        let crowd: f64 = v.iter().map(|x| x.2).sum();
+        let make = |k: String, weight: f64, x: &(f64, RegionId, f64), crowd: f64| Event::new(&k, weight).country(id).region(x.1).entity(EntityRef::Region(x.1)).args(args! {"region" => EntityRef::Region(x.1), "crowd" => crowd, "country" => EntityRef::Country(id), "n" => v.len()});
+        if v.len() < 3 { out.extend(v.iter().map(|x| make(key.into(), importance, x, x.2))); } else {
+            let mut e = make(format!("{key}_wave"), importance + 6.0, &v[0], crowd);
+            for x in &v[1..] { e = e.entity(EntityRef::Region(x.1)); }
+            out.push(e);
         }
     }
     let workers = [GroupKind::Workers, GroupKind::ServiceWorkers, GroupKind::PublicServants];

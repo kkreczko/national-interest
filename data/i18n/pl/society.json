@@ -85,5 +85,11 @@
  "event.calm_police.body": "Funkcjonariusze użyli gazu i armatek wodnych. Zatrzymano kilkaset osób.",
  "event.calm_force.title": "Krew na ulicach: {region}",
  "event.calm_force.body": "Oddziały otworzyły ogień do demonstrantów. Zginęło co najmniej {dead} osób.",
- "why.critical_press": "krytyka w wolnych mediach"
+ "why.critical_press": "krytyka w wolnych mediach",
+ "event.protest_wave.title": "Fala protestów w całym kraju: {country}",
+ "event.protest_wave.body": "Regiony objęte protestami: {n}, najwięcej ludzi wyszło na ulice w: {region}. Razem około {crowd} tys. osób.",
+ "event.riots_wave.title": "Zamieszki w wielu regionach: {country}",
+ "event.riots_wave.body": "Regiony objęte starciami: {n}, najgorzej jest w: {region}.",
+ "event.uprising_wave.title": "Kraj w buncie: {country}",
+ "event.uprising_wave.body": "Władza traci kontrolę nad ulicami w regionach: {n}. Najwięcej ludzi wyszło w: {region}. Razem około {crowd} tys. osób."
 }

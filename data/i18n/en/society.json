@@ -85,5 +85,11 @@
  "event.calm_police.body": "Officers used tear gas and water cannon. Several hundred people were detained.",
  "event.calm_force.title": "Blood on the streets: {region}",
  "event.calm_force.body": "Troops opened fire on demonstrators. At least {dead} people were killed.",
- "why.critical_press": "criticism in free media"
+ "why.critical_press": "criticism in free media",
+ "event.protest_wave.title": "Protests sweep the country: {country}",
+ "event.protest_wave.body": "Regions affected: {n}, with the largest crowds in {region}. About {crowd} thousand people in all.",
+ "event.riots_wave.title": "Riots in many regions: {country}",
+ "event.riots_wave.body": "Regions with clashes: {n}, worst of all {region}.",
+ "event.uprising_wave.title": "Country in revolt: {country}",
+ "event.uprising_wave.body": "The state is losing control of the streets in {n} regions. The largest crowds are in {region}. About {crowd} thousand people in all."
 }

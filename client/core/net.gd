@@ -60,10 +60,13 @@ func ask(method: String, params: Dictionary = {}) -> Dictionary:
 	_next += 1
 	var reply := Reply.new()
 	_waiting[id] = reply
+	_send(id, method, params)
+	return await reply.done
+
+func _send(id: int, method: String, params: Dictionary) -> void:
 	var body := JSON.stringify({"id": id, "method": method, "params": whole(params)}).to_utf8_buffer()
 	_sock.put_u32(body.size())
 	_sock.put_data(body)
-	return await reply.done
 
 func whole(v: Variant) -> Variant:
 	if v is float and is_finite(v) and v == floorf(v) and absf(v) < 1e15:
@@ -134,5 +137,8 @@ func _server_path() -> String:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
 		if _server_pid > 0:
-			OS.kill(_server_pid)
+			if _online:
+				_send(0, "game.leave", {})
+			else:
+				OS.kill(_server_pid)
 			_server_pid = -1
