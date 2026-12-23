@@ -1,0 +1,50 @@
+use crate::{diplomacy::*, power::*};
+use ni_core::prelude::*;
+
+fn round(x: f64, d: i32) -> f64 { let k = 10f64.powi(d); (x * k).round() / k }
+pub fn briefing(w: &World, ctx: &Ctx, me: CountryId) -> Value {
+    let lang = &w.settings.lang;
+    let c = w.country(me);
+    let m = &c.econ.m;
+    let name = |x: CountryId| w.name(ctx.data, cref(x), lang);
+    let text = |k: &str| ctx.data.text(lang, k).to_string();
+    let mut others: Vec<CountryId> = w.country_ids().filter(|x| *x != me).collect();
+    others.sort_by(|a, b| { let f = |x: &CountryId| w.diplomacy.score(me, *x).abs() / 100.0 + 2.0 * trade_share(w, me, *x) + 2.0 * w.diplomacy.threat(me, *x); f(b).total_cmp(&f(a)) });
+    let mine = strength(c);
+    let lead = w.people.get(c.politics.leader().i());
+    json!({
+        "date": format!("{}-{:02}", w.date.year(), w.date.month()),
+        "leader": lead.map(|p| json!({"name": p.name(), "ambition": round(p.traits.ambition, 2), "aggression": round(p.traits.aggression, 2), "integrity": round(p.traits.integrity, 2)})),
+        "regime": c.politics.regime, "approval": round(c.politics.approval, 2), "stability": round(c.politics.stability, 2), "coup_risk": round(c.politics.coup_risk, 2), "months_to_election": c.politics.next_election.map(|d| d.months_since(w.date)),
+        "political_capital": round(c.politics.capital, 0), "covert_points": round(c.services.points, 0),
+        "economy": {"growth": round(m.growth, 3), "inflation": round(m.inflation, 3), "unemployment": round(m.unemployment, 3), "debt_to_gdp": round(m.debt / m.gdp.max(1e-9), 2), "budget_balance_to_gdp": round((m.revenue - m.spending) / m.gdp.max(1e-9), 3)},
+        "top_public_issues": c.society.issues.iter().take(3).map(|x| text(&x.0)).collect::<Vec<_>>(),
+        "goals": c.ai.goals.iter().map(|(k, v)| (k.clone(), round(*v, 2))).collect::<std::collections::BTreeMap<_, _>>(),
+        "blocs": c.blocs,
+        "military": {"mobilization": c.military.mobilization, "morale": round(c.military.morale, 2), "supplies": round(c.military.supplies, 2), "nuclear_warheads": c.military.nukes, "own_assessment_they_work": round(c.military.nuke_reliability, 2)},
+        "countries": others.iter().take(14).map(|x| json!({"name": name(*x), "relations": round(w.diplomacy.score(me, *x), 0), "threat_to_us": round(w.diplomacy.threat(me, *x), 2), "estimated_strength_vs_us": round(known_strength(w, ctx, me, *x) / mine.max(1e-6), 2), "trade_share": round(trade_share(w, me, *x), 3), "allied": allied(w, me, *x),
+            "nuclear": w.country(*x).military.nukes > 0, "nuclear_arsenal_believed_working": if w.country(*x).military.nukes > 0 { json!(round(nuke_belief(w, me, *x), 2)) } else { Value::Null }, "credibility_of_their_threats": round(w.diplomacy.resolve[x.i()], 2), "intelligence_quality": round(intel(w, me, *x), 2)})).collect::<Vec<_>>(),
+        "wars": wars_of(w, me).map(|x| json!({"attackers": x.attackers.iter().map(|c| name(*c)).collect::<Vec<_>>(), "defenders": x.defenders.iter().map(|c| name(*c)).collect::<Vec<_>>(), "attacker_advantage": round(x.score, 0), "exhaustion": x.exhaustion.map(|e| round(e, 2))})).collect::<Vec<_>>(),
+        "threats": w.diplomacy.threats.iter().filter(|t| !t.resolved && (t.to == me || t.from == me)).map(|t| json!({"from": name(t.from), "to": name(t.to), "demand": text(&format!("demand.{}", t.demand)), "means": text(&format!("means.{}", t.action)), "their_words": t.params["text"], "months_left": t.deadline.months_since(w.date)})).collect::<Vec<_>>(),
+        "recent_events": w.events.iter().rev().take_while(|e| w.date.months_since(e.date) <= 3).filter(|e| e.visible_to(me) && e.importance >= if e.countries.contains(&me) { 35.0 } else { 65.0 }).take(12).map(|e| w.render(ctx.data, lang, &format!("event.{}.title", e.key), &e.args)).collect::<Vec<_>>(),
+        "our_recent_moves": c.ai.log.iter().rev().take(6).map(|x| x.1.clone()).collect::<Vec<_>>(),
+    })
+}
+
+pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option<Result<Value, String>> {
+    let lang = &w.settings.lang;
+    let who = |k: &str| p[k].as_str().and_then(|x| ctx.data.find_country(x)).or_else(|| p[k].as_u64().filter(|i| (*i as usize) < w.countries.len()).map(|i| CountryId(i as u16)));
+    let me = who("country").or(v.country);
+    let text = |k: &str| ctx.data.text(lang, k).to_string();
+    Some(match method {
+        "relations" => { let Some(me) = me else { return Some(Err("podaj państwo".into())) }; Ok(json!(w.country_ids().filter(|x| *x != me).map(|x| json!({"country": x, "score": round(w.diplomacy.score(me, x), 1), "trust": if v.sees(me) { json!(round(w.diplomacy.trust(me, x), 2)) } else { Value::Null }, "threat": if v.sees(me) { json!(round(w.diplomacy.threat(me, x), 2)) } else { Value::Null }, "trade": round(trade_share(w, me, x), 4), "allied": allied(w, me, x), "war": at_war(w, me, x), "sanctions": [embargoed(w, me, x), embargoed(w, x, me)], "credibility": round(w.diplomacy.resolve[x.i()], 2)})).collect::<Vec<_>>())) }
+        "treaties" => Ok(json!(w.diplomacy.treaties.iter().filter(|t| me.is_none_or(|m| t.members.contains(&m)) && (!t.secret || t.members.iter().any(|m| v.sees(*m)))).map(|t| json!({"kind": kind_id(t.kind), "text": t.name.clone().unwrap_or_else(|| text(&format!("treaty.{}", kind_id(t.kind)))), "members": t.members, "since": t.since, "until": t.until, "secret": t.secret})).collect::<Vec<_>>())),
+        "wars" => Ok(json!(w.wars.iter().map(|x| json!({"name": if x.name.is_empty() { w.render(ctx.data, lang, "war.generic", &args! {"a" => cref(x.attackers[0]), "b" => cref(x.defenders[0])}) } else { text(&x.name) }, "attackers": x.attackers, "defenders": x.defenders, "since": x.since, "until": x.until, "outcome": x.outcome.as_ref().map(|o| text(&format!("peace.{o}"))), "score": round(x.score, 1), "exhaustion": x.exhaustion, "losses": x.losses.map(|l| (l / 1000.0).round()), "civilian": (x.civilian / 1000.0).round(), "front": x.front, "goal": text(&format!("goal.{}", x.goal))})).collect::<Vec<_>>())),
+        "threats" => Ok(json!(w.diplomacy.threats.iter().filter(|t| !t.resolved && (t.nuclear || t.action == "war" || v.sees(t.from) || v.sees(t.to))).map(|t| json!({"id": t.id, "from": t.from, "to": t.to, "demand": text(&format!("demand.{}", t.demand)), "means": text(&format!("means.{}", t.action)), "text": t.params["text"], "made": t.made, "deadline": t.deadline, "nuclear": t.nuclear, "believed": if v.omniscient { json!(round(t.believed, 2)) } else { Value::Null }})).collect::<Vec<_>>())),
+        "offers" => Ok(json!(w.diplomacy.offers.iter().filter(|o| v.sees(o.to) || v.sees(o.from)).collect::<Vec<_>>())),
+        "accession" => { let Some(me) = me else { return Some(Err("podaj państwo".into())) }; Ok(json!(BLOCS.iter().map(|b| json!({"bloc": b, "member": w.country(me).in_bloc(b), "progress": w.diplomacy.accessions.iter().find(|a| a.country == me && a.bloc == *b).map(|a| round(a.progress, 3)), "terms": bloc_terms(w, ctx, me, b).iter().map(|(k, x)| json!({"text": text(k), "value": round(*x, 2)})).collect::<Vec<_>>()})).collect::<Vec<_>>())) }
+        "military" => { let Some(x) = me else { return Some(Err("podaj państwo".into())) }; let c = w.country(x); Ok(if v.sees(x) { let mut o = json!(c.military); o["strength"] = json!(round(strength(c), 1)); o } else { let Some(m) = v.country else { return Some(Err("brak danych".into())) }; json!({"estimated": true, "strength": round(known_strength(w, ctx, m, x), 1), "intel": round(intel(w, m, x), 2), "mobilization": c.military.mobilization, "nuclear": c.military.nukes > 0, "nuke_belief": round(nuke_belief(w, m, x), 2), "program": intel(w, m, x) > 0.5 && c.military.nuke_program > 0.0}) }) }
+        "ai" => { let Some(x) = me else { return Some(Err("podaj państwo".into())) }; if !v.sees(x) { return Some(Err("nie znasz planów tego państwa".into())); } let a = &w.country(x).ai; Ok(json!({"plan": text(&a.plan), "goals": a.goals.iter().map(|(k, v)| json!({"key": k, "text": text(&format!("goalname.{k}")), "value": round(*v, 2)})).collect::<Vec<_>>(), "log": a.log})) }
+        _ => return None,
+    })
+}

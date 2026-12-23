@@ -47,7 +47,7 @@ fn law_enact_and_undo_restore_state() {
     let mut e = engine(&d, 7);
     let pl = d.find_country("POL").unwrap();
     let before = (e.world.country(pl).policies.clone(), e.world.country(pl).measures.len());
-    let ops = json!([{"op":"set_policy","policy":"audit_large","value":9.0},{"op":"embargo","country":"RUS","good":"natural_gas","on":true},{"op":"tariff","country":null,"good":"steel","rate":0.25}]);
+    let ops = json!([{"op":"set_policy","policy":"audit_large","value":9.0},{"op":"embargo","country":"ARG","good":"natural_gas","on":true},{"op":"tariff","country":null,"good":"steel","rate":0.25}]);
     let out = e.execute(Command::new(pl, Source::Player, "pulse.law", json!({"ops": ops}))).unwrap();
     assert_eq!(e.world.country(pl).policy(d.policy("audit_large")), 1.0, "wartość przycięta do zakresu");
     assert_eq!(e.world.country(pl).measures.len(), before.1 + 2);

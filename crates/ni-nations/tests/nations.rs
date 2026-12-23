@@ -1,0 +1,121 @@
+use ni_core::prelude::*;
+use ni_nations::*;
+use std::sync::{Arc, OnceLock};
+
+fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
+fn engine(seed: u64) -> Engine {
+    let mut e = Engine::new(data(), vec![Box::new(NationsSystem)], Box::new(Strategist), seed, "pl");
+    for c in &mut e.world.countries { c.politics.capital = 100.0; c.politics.approval = 0.5; c.politics.stability = 0.6; c.services.points = 20.0; }
+    e
+}
+fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
+fn play(k: &str, action: &str, p: Value) -> Command { Command::new(id(k), Source::Editor, action, p) }
+fn months(e: &mut Engine, n: u32) { for _ in 0..n { e.step_month(&[]); } }
+fn intel(e: &mut Engine, me: &str, about: &str, v: f32) { let n = e.world.countries.len(); let s = &mut e.world.country_mut(id(me)).services.intel; s.resize(n, 0.2); s[id(about).i()] = v; }
+
+#[test]
+fn start_matches_reality() {
+    let e = engine(1);
+    let s = |k: &str| strength(e.world.country(id(k)));
+    assert!(s("USA") > s("CHN") && s("CHN") > s("RUS") && s("RUS") > s("POL") && s("POL") > s("LTU"), "USA {:.0} CHN {:.0} RUS {:.0} POL {:.0} LTU {:.0}", s("USA"), s("CHN"), s("RUS"), s("POL"), s("LTU"));
+    let d = &e.world.diplomacy;
+    assert!(d.treaty(id("POL"), id("USA"), TreatyKind::Alliance));
+    assert!(d.score(id("POL"), id("RUS")) < -60.0 && d.score(id("POL"), id("CZE")) > 60.0);
+    assert!(d.threat(id("LTU"), id("RUS")) > 0.3 && d.threat(id("PRT"), id("ESP")) == 0.0);
+    assert_eq!(e.world.wars.len(), 1);
+}
+
+#[test]
+fn ukrainian_front_holds_for_two_years_without_new_shocks() {
+    let mut e = engine(3);
+    let held = |e: &Engine| e.world.country(id("UKR")).regions.iter().filter(|r| r.occupied_by.is_some()).count();
+    let before = held(&e);
+    months(&mut e, 24);
+    let w = &e.world.wars[0];
+    println!("front {:?} wynik {:.0} wyczerpanie {:?} straty {:?} regiony {}->{}", w.front, w.score, w.exhaustion, w.losses, before, held(&e));
+    assert!((held(&e) as i32 - before as i32).abs() <= 2);
+    assert!(w.losses[0] > 1_150_000.0 && w.losses[0] < 2_500_000.0);
+}
+
+#[test]
+fn good_intelligence_sees_through_a_nuclear_bluff() {
+    let mut e = engine(5);
+    let ask = |e: &mut Engine, seen: f32| {
+        intel(e, "KOR", "PRK", seen);
+        e.world.country_mut(id("PRK")).military.nuke_reliability = 0.1;
+        nuke_belief(&e.world, id("KOR"), id("PRK"))
+    };
+    let (blind, sharp) = (ask(&mut e, 0.05), ask(&mut e, 0.95));
+    assert!(blind > 0.8 && sharp < 0.2, "słaby wywiad {blind:.2}, dobry {sharp:.2}");
+    let p = |e: &Engine| e.preview(&play("PRK", "nations.demand", json!({"country": "KOR", "demand": "tribute", "means": "nuclear", "months": 2}))).unwrap();
+    assert!(p(&e).effects["belief_ability"] < 0.2);
+    e.execute(play("PRK", "nations.demand", json!({"country": "KOR", "demand": "tribute", "means": "nuclear", "months": 2}))).unwrap();
+    let before = e.world.diplomacy.resolve[id("PRK").i()];
+    months(&mut e, 4);
+    assert!(e.world.events.iter().any(|x| x.key == "bluff_called"));
+    assert!(e.world.diplomacy.resolve[id("PRK").i()] < before - 0.15);
+}
+
+#[test]
+fn a_believed_threat_against_a_weak_state_works() {
+    let mut e = engine(7);
+    e.world.country_mut(id("IRQ")).controller = Controller::Player { player: 0 };
+    e.world.diplomacy.resolve[id("USA").i()] = 0.95;
+    e.execute(play("USA", "nations.demand", json!({"country": "CUB", "demand": "open_market", "means": "war", "months": 3}))).unwrap();
+    let p = e.preview(&play("USA", "nations.demand", json!({"country": "NIC", "demand": "open_market", "means": "war", "months": 3}))).unwrap();
+    println!("{:?}", p.effects);
+    months(&mut e, 5);
+    assert!(e.world.events.iter().any(|x| x.key == "threat_obeyed" || x.key == "bluff_called" || x.key == "war_declared"));
+}
+
+#[test]
+fn friends_sign_and_enemies_refuse() {
+    let mut e = engine(9);
+    let r = e.execute(play("POL", "nations.treaty", json!({"country": "SWE", "kind": "intel_sharing"}))).unwrap();
+    println!("{:?}", r.data);
+    let r = e.execute(play("POL", "nations.treaty", json!({"country": "RUS", "kind": "alliance"}))).unwrap();
+    assert_eq!(r.data["accepted"], false);
+    e.world.country_mut(id("CZE")).controller = Controller::Player { player: 0 };
+    e.execute(play("POL", "nations.treaty", json!({"country": "CZE", "kind": "intel_sharing"}))).unwrap();
+    let o = e.world.diplomacy.offers[0].id;
+    e.execute(play("CZE", "nations.reply", json!({"offer": o, "accept": true}))).unwrap();
+    assert!(e.world.diplomacy.treaty(id("POL"), id("CZE"), TreatyKind::IntelSharing));
+}
+
+#[test]
+fn attack_on_an_ally_brings_in_the_alliance() {
+    let mut e = engine(11);
+    e.execute(play("BLR", "nations.war", json!({"country": "LTU", "goal": "regions"}))).unwrap();
+    let w = e.world.wars.last().unwrap();
+    assert!(w.defenders.contains(&id("POL")) && w.defenders.contains(&id("USA")));
+    months(&mut e, 12);
+    let w = e.world.wars.last().unwrap();
+    assert!(w.until.is_some() || w.score < 0.0, "wynik {}", w.score);
+}
+
+#[test]
+fn nuclear_strike_brings_retaliation_and_ends() {
+    let mut e = engine(13);
+    e.world.country_mut(id("RUS")).military.nuke_reliability = 1.0;
+    e.execute(play("RUS", "nations.nuclear_strike", json!({"region": "POL-MZ", "scale": "tactical"}))).unwrap();
+    let hits: Vec<_> = e.world.events.iter().filter(|x| x.key.starts_with("nuke_")).collect();
+    assert!(hits.len() >= 2 && hits.len() < 6, "{}", hits.len());
+    assert!(e.world.region(data().find_region("POL-MZ").unwrap()).damage > 0.3);
+}
+
+#[test]
+fn decade_is_stable_repeatable_and_fully_translated() {
+    let run = || { let mut e = engine(17); months(&mut e, 120); e };
+    let (a, b) = (run(), run());
+    assert_eq!(a.fingerprint(), b.fingerprint());
+    let mut kinds = std::collections::BTreeMap::new();
+    for x in &a.world.events { *kinds.entry(x.key.clone()).or_insert(0) += 1; }
+    println!("{kinds:?}\nwojny: {:?}", a.world.wars.iter().map(|w| (&a.world.country(w.attackers[0]).iso3, &a.world.country(w.defenders[0]).iso3, w.since.year(), w.until.map(|u| u.year()), w.outcome.clone())).collect::<Vec<_>>());
+    let d = data();
+    for k in kinds.keys() { for p in ["title", "body"] { assert!(d.has_text(&format!("event.{k}.{p}")), "{k}.{p}"); } }
+    for c in &a.world.causes { assert!(d.has_text(&c.key), "{}", c.key); }
+    for x in a.actions() { assert!(d.has_text(&format!("action.{}", x.id)) && d.has_text(&format!("action.{}.desc", x.id)), "{}", x.id); }
+    for c in a.world.country_ids() { for o in a.candidates(c) { assert!(d.has_text(&o.key), "{}", o.key); } }
+    println!("{}", serde_json::to_string_pretty(&briefing(&a.world, &a.ctx(), id("POL"))).unwrap().chars().take(1500).collect::<String>());
+    assert!(a.world.wars.len() <= 6, "za dużo wojen: {}", a.world.wars.len());
+}
