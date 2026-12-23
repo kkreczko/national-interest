@@ -97,7 +97,7 @@ pub fn unmet(w: &World, ctx: &Ctx, c: CountryId) -> Unmet {
     for x in &cells { let m = x.2 * x.3 * (-view_distance(&x.4, &seed) * 14.0).exp(); for a in 0..4 { views[a] += x.4[a] * m; } n += m; }
     if n > 0.0 { views.iter_mut().for_each(|x| *x /= n); }
     let closed = co.policy(ctx.data.policy("party_restrictions"));
-    let barrier = 0.075 + 0.6 * hurdle(co) + 0.08 * closed + 0.02 * live.len().saturating_sub(6) as f64;
+    let barrier = 0.065 + 0.6 * hurdle(co) + 0.08 * closed + 0.02 * live.len().saturating_sub(6) as f64;
     Unmet { level, barrier, parts, views, groups, region, issue: bare, anger: (sums[2] + sums[3]) / size }
 }
 
