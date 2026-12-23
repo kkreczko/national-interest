@@ -1,0 +1,184 @@
+{
+ "iso3": "MKD",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Sobranie",
+  "name_en": "Assembly",
+  "seats": 120,
+  "voting": "Proportional",
+  "threshold": 0.0,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2028-05",
+ "parties": [
+  {
+   "short": "ORG",
+   "name_pl": "Organizacja Narodowa",
+   "name_en": "National Organisation",
+   "color": "#c8102e",
+   "leader": "Goran Trajkoski",
+   "female": false,
+   "views": [
+    0.3,
+    0.6,
+    0.35,
+    0.35
+   ],
+   "seats": 58,
+   "vote": 0.433,
+   "polls": 0.4583,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "MKD-EA": 0.4,
+    "MKD-WE": -0.7
+   }
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Macedonii",
+   "name_en": "Macedonian Social Democrats",
+   "color": "#1c54a3",
+   "leader": "Zoran Nikolovski",
+   "female": false,
+   "views": [
+    -0.25,
+    -0.25,
+    0.0,
+    -0.6
+   ],
+   "seats": 18,
+   "vote": 0.154,
+   "polls": 0.1667,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "FRA",
+   "name_pl": "Front Albański",
+   "name_en": "Albanian Front",
+   "color": "#2d3e8f",
+   "leader": "Besnik Rexhepi",
+   "female": false,
+   "views": [
+    -0.05,
+    0.2,
+    0.1,
+    -0.6
+   ],
+   "seats": 18,
+   "vote": 0.138,
+   "polls": 0.1354,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "MKD-WE": 1.4,
+    "MKD-EA": -3.0
+   }
+  },
+  {
+   "short": "WRE",
+   "name_pl": "Albańska Odnowa",
+   "name_en": "Albanian Renewal",
+   "color": "#d35400",
+   "leader": "Arton Selmani",
+   "female": false,
+   "views": [
+    0.1,
+    0.25,
+    0.0,
+    -0.65
+   ],
+   "seats": 14,
+   "vote": 0.108,
+   "polls": 0.1146,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "MKD-WE": 1.4,
+    "MKD-EA": -3.0
+   }
+  },
+  {
+   "short": "LEW",
+   "name_pl": "Lewica Macedońska",
+   "name_en": "Macedonian Left",
+   "color": "#7b0000",
+   "leader": "Jovan Stefkov",
+   "female": false,
+   "views": [
+    -0.8,
+    0.4,
+    0.4,
+    0.85
+   ],
+   "seats": 6,
+   "vote": 0.069,
+   "polls": 0.0729,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "ZNA",
+   "name_pl": "Ruch dla Ojczyzny",
+   "name_en": "Movement for Homeland",
+   "color": "#2471a3",
+   "leader": "Blagoj Ristevski",
+   "female": false,
+   "views": [
+    0.0,
+    0.45,
+    0.15,
+    0.2
+   ],
+   "seats": 6,
+   "vote": 0.057,
+   "polls": 0.0521,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.1,
+  "vat": 0.18,
+  "vat_food": 0.05,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.1,
+  "income_tax_high": 0.1,
+  "social_contributions": 0.28,
+  "retirement_age": 64.0,
+  "minimum_wage": 0.52,
+  "conscription": 0.0,
+  "abortion_access": 0.8,
+  "same_sex_rights": 0.1,
+  "gun_rights": 0.35,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.25,
+  "decentralization": 0.4,
+  "immigration": 0.2
+ }
+}

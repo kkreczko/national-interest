@@ -1,0 +1,228 @@
+{
+ "iso3": "CZE",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Izba Poselska",
+  "name_en": "Chamber of Deputies",
+  "seats": 200,
+  "voting": "Proportional",
+  "threshold": 0.05,
+  "constitutional": 0.6
+ },
+ "term_months": 48,
+ "next_election": "2029-10",
+ "parties": [
+  {
+   "short": "ANO",
+   "name_pl": "Akcja Obywateli",
+   "name_en": "Citizens' Action",
+   "color": "#25297e",
+   "leader": "Pavel Dvořáček",
+   "female": false,
+   "views": [
+    -0.1,
+    0.25,
+    0.25,
+    0.45
+   ],
+   "seats": 80,
+   "vote": 0.345,
+   "polls": 0.3404,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "CZE-MO": 0.4,
+    "CZE-SZ": 0.5,
+    "CZE-PR": -0.6
+   }
+  },
+  {
+   "short": "SPO",
+   "name_pl": "Blok Demokratyczny",
+   "name_en": "Democratic Bloc",
+   "color": "#1c4f9c",
+   "leader": "Jiří Havelka",
+   "female": false,
+   "views": [
+    0.6,
+    0.3,
+    0.05,
+    -0.45
+   ],
+   "seats": 52,
+   "vote": 0.234,
+   "polls": 0.2234,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "CZE-PR": 0.4,
+    "CZE-JV": 0.1,
+    "CZE-SZ": -0.4
+   }
+  },
+  {
+   "short": "STA",
+   "name_pl": "Demokraci Samorządowi",
+   "name_en": "Municipal Democrats",
+   "color": "#5a7f1e",
+   "leader": "Ondřej Malina",
+   "female": false,
+   "views": [
+    0.2,
+    -0.15,
+    -0.1,
+    -0.65
+   ],
+   "seats": 22,
+   "vote": 0.112,
+   "polls": 0.1383,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "CZE-ST": 0.3,
+    "CZE-SV": 0.2,
+    "CZE-MO": -0.4
+   }
+  },
+  {
+   "short": "PIR",
+   "name_pl": "Cyfrowi Zieloni",
+   "name_en": "Digital Greens",
+   "color": "#111111",
+   "leader": "Lukáš Vrba",
+   "female": false,
+   "views": [
+    -0.1,
+    -0.75,
+    -0.7,
+    -0.55
+   ],
+   "seats": 18,
+   "vote": 0.09,
+   "polls": 0.1277,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "CZE-PR": 0.4
+   }
+  },
+  {
+   "short": "SPD",
+   "name_pl": "Czeska Ojczyzna",
+   "name_en": "Czech Homeland",
+   "color": "#c99700",
+   "leader": "Tomáš Hrubeš",
+   "female": false,
+   "views": [
+    0.05,
+    0.7,
+    0.55,
+    0.9
+   ],
+   "seats": 15,
+   "vote": 0.078,
+   "polls": 0.0638,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "CZE-MO": 0.3,
+    "CZE-PR": -0.6
+   }
+  },
+  {
+   "short": "MOT",
+   "name_pl": "Partia Kierowców",
+   "name_en": "Drivers' Party",
+   "color": "#00a2e8",
+   "leader": "Karel Jelínek",
+   "female": false,
+   "views": [
+    0.7,
+    0.45,
+    -0.2,
+    0.7
+   ],
+   "seats": 13,
+   "vote": 0.068,
+   "polls": 0.0638,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "STC",
+   "name_pl": "Czeska Lewica",
+   "name_en": "Czech Left",
+   "color": "#a30000",
+   "leader": "Alena Procházková",
+   "female": true,
+   "views": [
+    -0.8,
+    0.5,
+    0.3,
+    0.8
+   ],
+   "seats": 0,
+   "vote": 0.043,
+   "polls": 0.0426,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "CZE-SZ": 0.3
+   }
+  }
+ ],
+ "president": {
+  "name": "Miloslav Šebek",
+  "female": false,
+  "party": "STA",
+  "next": "2028-01",
+  "term_months": 60,
+  "powers": 0.3,
+  "veto_override": 0.5
+ },
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.21,
+  "vat": 0.21,
+  "vat_food": 0.12,
+  "income_tax_low": 0.06,
+  "income_tax_mid": 0.12,
+  "income_tax_high": 0.23,
+  "social_contributions": 0.45,
+  "retirement_age": 65.0,
+  "minimum_wage": 0.42,
+  "conscription": 0.0,
+  "abortion_access": 0.9,
+  "same_sex_rights": 0.65,
+  "gun_rights": 0.65,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.1,
+  "decentralization": 0.5,
+  "immigration": 0.35,
+  "alcohol_control": 0.15,
+  "drug_policy": 0.4
+ }
+}

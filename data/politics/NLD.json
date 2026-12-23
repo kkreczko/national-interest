@@ -1,0 +1,268 @@
+{
+ "iso3": "NLD",
+ "regime": "ConstitutionalMonarchy",
+ "chamber": {
+  "name_pl": "Tweede Kamer",
+  "name_en": "House of Representatives",
+  "seats": 150,
+  "voting": "Proportional",
+  "threshold": 0.0067,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2029-10",
+ "parties": [
+  {
+   "short": "D66",
+   "name_pl": "Nowi Demokraci",
+   "name_en": "New Democrats of the Netherlands",
+   "color": "#00b13c",
+   "leader": "Bas Hendrikse",
+   "female": false,
+   "views": [
+    0.0,
+    -0.7,
+    -0.4,
+    -0.75
+   ],
+   "seats": 26,
+   "vote": 0.169,
+   "polls": 0.102,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "NLD-UT": 0.3,
+    "NLD-NH": 0.3,
+    "NLD-ZE": -0.4
+   }
+  },
+  {
+   "short": "CDA",
+   "name_pl": "Centrum Chrześcijańskie",
+   "name_en": "Christian Centre",
+   "color": "#2bb673",
+   "leader": "Pieter van Loon",
+   "female": false,
+   "views": [
+    0.15,
+    0.25,
+    0.05,
+    -0.45
+   ],
+   "seats": 18,
+   "vote": 0.118,
+   "polls": 0.1122,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "NLD-OV": 0.4,
+    "NLD-LI": 0.2
+   }
+  },
+  {
+   "short": "VVD",
+   "name_pl": "Ludowcy Wolności",
+   "name_en": "People's Liberals",
+   "color": "#f58220",
+   "leader": "Femke Oudendijk",
+   "female": true,
+   "views": [
+    0.65,
+    0.05,
+    0.25,
+    -0.1
+   ],
+   "seats": 22,
+   "vote": 0.142,
+   "polls": 0.102,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "PVW",
+   "name_pl": "Liga Wolnych Holendrów",
+   "name_en": "Dutch Freedom League",
+   "color": "#0a2d6b",
+   "leader": "Ruben Kuipers",
+   "female": false,
+   "views": [
+    -0.2,
+    0.6,
+    0.6,
+    0.9
+   ],
+   "seats": 26,
+   "vote": 0.167,
+   "polls": 0.1327,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {
+    "NLD-LI": 0.5,
+    "NLD-ZE": 0.2,
+    "NLD-UT": -0.4
+   }
+  },
+  {
+   "short": "PRO",
+   "name_pl": "Zieloni i Praca",
+   "name_en": "Greens and Labour",
+   "color": "#e4003a",
+   "leader": "Wouter Dijkhof",
+   "female": false,
+   "views": [
+    -0.55,
+    -0.65,
+    -0.25,
+    -0.6
+   ],
+   "seats": 20,
+   "vote": 0.128,
+   "polls": 0.1837,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "NLD-NH": 0.4,
+    "NLD-UT": 0.2,
+    "NLD-NN": 0.2
+   }
+  },
+  {
+   "short": "JAN",
+   "name_pl": "Holenderski Rozsądek",
+   "name_en": "Dutch Common Sense",
+   "color": "#24235c",
+   "leader": "Maarten Schouten",
+   "female": false,
+   "views": [
+    0.55,
+    0.5,
+    0.45,
+    0.65
+   ],
+   "seats": 9,
+   "vote": 0.06,
+   "polls": 0.1327,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "FVD",
+   "name_pl": "Suwerenna Holandia",
+   "name_en": "Sovereign Netherlands",
+   "color": "#84171a",
+   "leader": "Lotte Verschuur",
+   "female": true,
+   "views": [
+    0.4,
+    0.9,
+    0.4,
+    1.0
+   ],
+   "seats": 7,
+   "vote": 0.045,
+   "polls": 0.0714,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "ROL",
+   "name_pl": "Ruch Rolniczy",
+   "name_en": "Farmers' Movement",
+   "color": "#95c11f",
+   "leader": "Annelies Brouwer",
+   "female": true,
+   "views": [
+    0.15,
+    0.45,
+    0.05,
+    0.25
+   ],
+   "seats": 4,
+   "vote": 0.027,
+   "polls": 0.0306,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "NLD-OV": 0.7,
+    "NLD-NN": 0.6,
+    "NLD-GE": 0.4
+   }
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Małe partie",
+   "name_en": "Small Parties",
+   "color": "#7f8c8d",
+   "leader": "Saskia Postma",
+   "female": true,
+   "views": [
+    -0.25,
+    0.3,
+    -0.1,
+    0.0
+   ],
+   "seats": 18,
+   "vote": 0.13,
+   "polls": 0.1327,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "NLD-ZE": 0.5
+   }
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.258,
+  "vat": 0.21,
+  "vat_food": 0.09,
+  "income_tax_low": 0.09,
+  "income_tax_mid": 0.32,
+  "income_tax_high": 0.495,
+  "social_contributions": 0.28,
+  "retirement_age": 67.0,
+  "minimum_wage": 0.5,
+  "conscription": 0.0,
+  "abortion_access": 0.95,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.15,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 1.0,
+  "religion_state": 0.1,
+  "decentralization": 0.6,
+  "immigration": 0.45,
+  "drug_policy": 0.3,
+  "labor_protection": 0.55,
+  "working_week": 36.0
+ }
+}

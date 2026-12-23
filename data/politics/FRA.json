@@ -1,0 +1,299 @@
+{
+ "iso3": "FRA",
+ "regime": "SemiPresidential",
+ "chamber": {
+  "name_pl": "Zgromadzenie Narodowe",
+  "name_en": "National Assembly",
+  "seats": 577,
+  "voting": "Majoritarian",
+  "threshold": 0.125,
+  "constitutional": 0.6
+ },
+ "term_months": 60,
+ "next_election": "2029-06",
+ "parties": [
+  {
+   "short": "RAN",
+   "name_pl": "Ruch Narodowy",
+   "name_en": "National Movement",
+   "color": "#0d2b5c",
+   "leader": "Sylvie Charpenel",
+   "female": true,
+   "views": [
+    -0.05,
+    0.65,
+    0.6,
+    0.8
+   ],
+   "seats": 139,
+   "vote": 0.33,
+   "polls": 0.34,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {
+    "FRA-HDF": 0.5,
+    "FRA-PAC": 0.4,
+    "FRA-GES": 0.35,
+    "FRA-OCC": 0.2,
+    "FRA-COR": 0.3,
+    "FRA-IDF": -0.7,
+    "FRA-BRE": -0.4
+   }
+  },
+  {
+   "short": "REP",
+   "name_pl": "Odrodzenie Republiki",
+   "name_en": "Republican Renewal",
+   "color": "#ffb000",
+   "leader": "Laurent Vasseur",
+   "female": false,
+   "views": [
+    0.35,
+    -0.3,
+    0.0,
+    -0.75
+   ],
+   "seats": 92,
+   "vote": 0.14,
+   "polls": 0.09,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "FRA-IDF": 0.3,
+    "FRA-BRE": 0.3,
+    "FRA-PDL": 0.2
+   }
+  },
+  {
+   "short": "FRI",
+   "name_pl": "Zryw Ludowy",
+   "name_en": "Popular Uprising",
+   "color": "#c9462c",
+   "leader": "Hugo Delcourt",
+   "female": false,
+   "views": [
+    -0.85,
+    -0.6,
+    0.05,
+    0.25
+   ],
+   "seats": 71,
+   "vote": 0.11,
+   "polls": 0.12,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "FRA-IDF": 0.5
+   }
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Partia Socjalistyczna Francji",
+   "name_en": "French Socialists",
+   "color": "#ed4a8b",
+   "leader": "Yann Le Brix",
+   "female": false,
+   "views": [
+    -0.45,
+    -0.45,
+    -0.2,
+    -0.45
+   ],
+   "seats": 69,
+   "vote": 0.1,
+   "polls": 0.11,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "FRA-OCC": 0.3,
+    "FRA-BRE": 0.2,
+    "FRA-NAQ": 0.2
+   }
+  },
+  {
+   "short": "DRO",
+   "name_pl": "Prawica Republiki",
+   "name_en": "Right of the Republic",
+   "color": "#0066cc",
+   "leader": "Étienne Marsaud",
+   "female": false,
+   "views": [
+    0.5,
+    0.5,
+    0.35,
+    0.05
+   ],
+   "seats": 48,
+   "vote": 0.08,
+   "polls": 0.11,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "FRA-ARA": 0.2
+   }
+  },
+  {
+   "short": "ECO",
+   "name_pl": "Francuscy Zieloni",
+   "name_en": "French Greens",
+   "color": "#3aa655",
+   "leader": "Camille Auvray",
+   "female": true,
+   "views": [
+    -0.5,
+    -0.7,
+    -0.45,
+    -0.45
+   ],
+   "seats": 38,
+   "vote": 0.06,
+   "polls": 0.05,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "DCE",
+   "name_pl": "Demokraci Centrum",
+   "name_en": "Centre Democrats",
+   "color": "#ff8f3c",
+   "leader": "Thierry Gaubert",
+   "female": false,
+   "views": [
+    0.2,
+    0.0,
+    -0.1,
+    -0.65
+   ],
+   "seats": 36,
+   "vote": 0.06,
+   "polls": 0.04,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "FRA-NAQ": 0.3
+   }
+  },
+  {
+   "short": "HOR",
+   "name_pl": "Nowa Perspektywa",
+   "name_en": "New Perspective",
+   "color": "#22a6b3",
+   "leader": "Guillaume Fontanel",
+   "female": false,
+   "views": [
+    0.4,
+    0.05,
+    0.1,
+    -0.6
+   ],
+   "seats": 34,
+   "vote": 0.05,
+   "polls": 0.11,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "FRA-NOR": 0.5
+   }
+  },
+  {
+   "short": "TER",
+   "name_pl": "Terytoria i Wolność",
+   "name_en": "Territories and Freedom",
+   "color": "#a0a0a0",
+   "leader": "Alain Roubaix",
+   "female": false,
+   "views": [
+    -0.1,
+    0.05,
+    -0.2,
+    0.1
+   ],
+   "seats": 50,
+   "vote": 0.05,
+   "polls": 0.03,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "FRA-COR": 1.0,
+    "FRA-OCC": 0.2
+   }
+  }
+ ],
+ "president": {
+  "name": "Denis Marchetti",
+  "female": false,
+  "party": "REP",
+  "next": "2027-04",
+  "term_months": 60,
+  "powers": 0.8,
+  "veto_override": 0.0
+ },
+ "fourth": "apparatus",
+ "pillars": [
+  0.62,
+  0.6,
+  0.6,
+  0.55
+ ],
+ "pillar_power": [
+  0.35,
+  0.4,
+  0.7,
+  0.5
+ ],
+ "policies": {
+  "corporate_tax": 0.25,
+  "vat": 0.2,
+  "vat_food": 0.055,
+  "income_tax_low": 0.06,
+  "income_tax_mid": 0.2,
+  "income_tax_high": 0.48,
+  "social_contributions": 0.42,
+  "retirement_age": 62.8,
+  "minimum_wage": 0.5,
+  "conscription": 0.05,
+  "abortion_access": 1.0,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.05,
+  "decentralization": 0.35,
+  "immigration": 0.4,
+  "union_rights": 0.65,
+  "labor_protection": 0.75,
+  "working_week": 35.0,
+  "wealth_tax": 0.002,
+  "property_tax": 0.012,
+  "executive_power": 0.65,
+  "carbon_tax": 0.4
+ }
+}

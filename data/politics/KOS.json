@@ -1,0 +1,163 @@
+{
+ "iso3": "KOS",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Zgromadzenie",
+  "name_en": "Assembly",
+  "seats": 120,
+  "voting": "Proportional",
+  "threshold": 0.05,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2030-06",
+ "parties": [
+  {
+   "short": "SAM",
+   "name_pl": "Wola Kosowa",
+   "name_en": "Will of Kosovo",
+   "color": "#d6001c",
+   "leader": "Driton Krasniqaj",
+   "female": false,
+   "views": [
+    -0.45,
+    -0.1,
+    0.15,
+    0.25
+   ],
+   "seats": 53,
+   "vote": 0.46,
+   "polls": 0.4792,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "KOS-PR": 0.1
+   }
+  },
+  {
+   "short": "PDK",
+   "name_pl": "Demokratyczna Partia Kosowa",
+   "name_en": "Kosovo Democratic Union",
+   "color": "#0b5394",
+   "leader": "Fatmir Berishtë",
+   "female": false,
+   "views": [
+    0.2,
+    0.15,
+    0.15,
+    -0.55
+   ],
+   "seats": 22,
+   "vote": 0.19,
+   "polls": 0.2083,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "KOS-MI": 0.1
+   }
+  },
+  {
+   "short": "LDK",
+   "name_pl": "Demokraci Kosowa",
+   "name_en": "Democrats of Kosovo",
+   "color": "#e67e22",
+   "leader": "Valon Gashi-Lepaj",
+   "female": false,
+   "views": [
+    0.35,
+    0.05,
+    0.0,
+    -0.65
+   ],
+   "seats": 18,
+   "vote": 0.16,
+   "polls": 0.1667,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "KOS-PR": 0.1
+   }
+  },
+  {
+   "short": "AAK",
+   "name_pl": "Sojusz Zachodu Kosowa",
+   "name_en": "Western Kosovo Alliance",
+   "color": "#7b7d7d",
+   "leader": "Naim Shala",
+   "female": false,
+   "views": [
+    0.15,
+    0.35,
+    0.2,
+    -0.45
+   ],
+   "seats": 7,
+   "vote": 0.06,
+   "polls": 0.0625,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "KOS-MI": 0.4
+   }
+  },
+  {
+   "short": "MNI",
+   "name_pl": "Serbowie i mniejszości",
+   "name_en": "Serbs and Minorities",
+   "color": "#2c3e80",
+   "leader": "Dejan Savić",
+   "female": false,
+   "views": [
+    -0.1,
+    0.45,
+    0.25,
+    0.4
+   ],
+   "seats": 20,
+   "vote": 0.09,
+   "polls": 0.0833,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "KOS-MI": 0.4
+   }
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.1,
+  "vat": 0.18,
+  "vat_food": 0.08,
+  "income_tax_low": 0.04,
+  "income_tax_mid": 0.08,
+  "income_tax_high": 0.1,
+  "social_contributions": 0.1,
+  "retirement_age": 65.0,
+  "minimum_wage": 0.4,
+  "conscription": 0.0,
+  "abortion_access": 0.8,
+  "same_sex_rights": 0.3,
+  "gun_rights": 0.35,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.15,
+  "decentralization": 0.4,
+  "immigration": 0.3,
+  "minority_rights": 0.5
+ }
+}

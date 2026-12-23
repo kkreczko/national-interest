@@ -1,0 +1,202 @@
+{
+ "iso3": "IRN",
+ "regime": "Theocracy",
+ "chamber": {
+  "name_pl": "Madżlis",
+  "name_en": "Majlis",
+  "seats": 290,
+  "voting": "Majoritarian",
+  "threshold": 0.0,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2028-03",
+ "parties": [
+  {
+   "short": "PRY",
+   "name_pl": "Pryncypaliści",
+   "name_en": "Principlists",
+   "color": "#1b5e20",
+   "leader": "Hossein Farrokhzad",
+   "female": false,
+   "views": [
+    -0.1,
+    0.85,
+    0.8,
+    0.75
+   ],
+   "seats": 130,
+   "vote": 0.45,
+   "polls": 0.3,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "IRN-KHO": 0.3
+   }
+  },
+  {
+   "short": "FRN",
+   "name_pl": "Front Wytrwałości",
+   "name_en": "Steadfastness Front",
+   "color": "#0b3d0b",
+   "leader": "Alireza Mohtadi",
+   "female": false,
+   "views": [
+    -0.3,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "seats": 70,
+   "vote": 0.2,
+   "polls": 0.14,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "IRN-KHO": 0.4
+   }
+  },
+  {
+   "short": "UMI",
+   "name_pl": "Umiarkowani Rozwoju",
+   "name_en": "Moderate Developers",
+   "color": "#00897b",
+   "leader": "Kamran Vaziri",
+   "female": false,
+   "views": [
+    0.35,
+    0.4,
+    0.35,
+    0.0
+   ],
+   "seats": 35,
+   "vote": 0.15,
+   "polls": 0.2,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "REF",
+   "name_pl": "Reformatorzy",
+   "name_en": "Reformists",
+   "color": "#43a047",
+   "leader": "Dariush Navabi",
+   "female": false,
+   "views": [
+    0.0,
+    0.0,
+    -0.1,
+    -0.3
+   ],
+   "seats": 30,
+   "vote": 0.1,
+   "polls": 0.28,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "IRN-TEH": 0.3,
+    "IRN-AZE": 0.4,
+    "IRN-KOR": 0.4,
+    "IRN-CAS": 0.2
+   }
+  },
+  {
+   "short": "NIE",
+   "name_pl": "Niezależni",
+   "name_en": "Independents",
+   "color": "#90a4ae",
+   "leader": "Reza Kianpour",
+   "female": false,
+   "views": [
+    -0.1,
+    0.45,
+    0.3,
+    0.25
+   ],
+   "seats": 25,
+   "vote": 0.1,
+   "polls": 0.08,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "president": {
+  "name": "Dariush Navabi",
+  "female": false,
+  "party": "REF",
+  "next": "2028-06",
+  "term_months": 48,
+  "powers": 0.4,
+  "veto_override": 0.0
+ },
+ "ruler": {
+  "name": "Morteza Alavian",
+  "born": 1969,
+  "heir": null,
+  "clarity": 0.35
+ },
+ "fourth": "clergy",
+ "pillars": [
+  0.72,
+  0.74,
+  0.5,
+  0.66
+ ],
+ "pillar_power": [
+  0.95,
+  0.85,
+  0.4,
+  0.9
+ ],
+ "policies": {
+  "corporate_tax": 0.25,
+  "vat": 0.1,
+  "vat_food": 0.05,
+  "income_tax_low": 0.0,
+  "income_tax_mid": 0.12,
+  "income_tax_high": 0.3,
+  "social_contributions": 0.3,
+  "retirement_age": 60.0,
+  "minimum_wage": 0.4,
+  "conscription": 0.8,
+  "abortion_access": 0.1,
+  "same_sex_rights": 0.0,
+  "gun_rights": 0.1,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 1.0,
+  "decentralization": 0.15,
+  "immigration": 0.2,
+  "election_fairness": 0.15,
+  "party_restrictions": 0.85,
+  "press_freedom": 0.05,
+  "internet_control": 0.85,
+  "gender_equality": 0.02,
+  "alcohol_control": 1.0,
+  "drug_policy": 0.95,
+  "sentencing": 0.95,
+  "capital_controls": 0.85,
+  "foreign_ownership": 0.15,
+  "subsidy_energy": 0.1,
+  "cb_independence": 0.1,
+  "inflation_target": 0.15,
+  "surveillance": 0.8
+ }
+}

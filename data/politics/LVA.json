@@ -1,0 +1,192 @@
+{
+ "iso3": "LVA",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Saeima",
+  "name_en": "Saeima",
+  "seats": 100,
+  "voting": "Proportional",
+  "threshold": 0.05,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2030-10",
+ "parties": [
+  {
+   "short": "ZJE",
+   "name_pl": "Łotewskie Regiony",
+   "name_en": "Latvian Regions",
+   "color": "#00857c",
+   "leader": "Jānis Krūmiņš-Vītols",
+   "female": false,
+   "views": [
+    0.3,
+    0.35,
+    0.15,
+    -0.45
+   ],
+   "seats": 41,
+   "vote": 0.353,
+   "polls": 0.4,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "LVA-VI": 0.4,
+    "LVA-KU": 0.2,
+    "LVA-LA": -0.7
+   }
+  },
+  {
+   "short": "LPV",
+   "name_pl": "Łotwa Przede Wszystkim",
+   "name_en": "Latvia Above All",
+   "color": "#9b1b30",
+   "leader": "Edgars Liepiņš",
+   "female": false,
+   "views": [
+    0.35,
+    0.7,
+    0.4,
+    0.7
+   ],
+   "seats": 17,
+   "vote": 0.134,
+   "polls": 0.1647,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {
+    "LVA-LA": 0.3
+   }
+  },
+  {
+   "short": "SUW",
+   "name_pl": "Łotwa Ludowa",
+   "name_en": "People's Latvia",
+   "color": "#5b2c6f",
+   "leader": "Ilze Kalniete",
+   "female": true,
+   "views": [
+    -0.45,
+    0.55,
+    0.3,
+    0.7
+   ],
+   "seats": 15,
+   "vote": 0.117,
+   "polls": 0.1294,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {
+    "LVA-LA": 1.4,
+    "LVA-RI": 0.3,
+    "LVA-VI": -1.2,
+    "LVA-KU": -0.8
+   }
+  },
+  {
+   "short": "NAR",
+   "name_pl": "Zjednoczenie Łotewskie",
+   "name_en": "Latvian Union",
+   "color": "#7b1e28",
+   "leader": "Mārtiņš Zariņš",
+   "female": false,
+   "views": [
+    0.25,
+    0.65,
+    0.35,
+    -0.1
+   ],
+   "seats": 10,
+   "vote": 0.092,
+   "polls": 0.1176,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "LVA-VI": 0.3,
+    "LVA-LA": -1.0
+   }
+  },
+  {
+   "short": "POS",
+   "name_pl": "Postępowi Łotwy",
+   "name_en": "Latvian Progressives",
+   "color": "#e4003a",
+   "leader": "Kaspars Ozols",
+   "female": false,
+   "views": [
+    -0.55,
+    -0.75,
+    -0.4,
+    -0.65
+   ],
+   "seats": 10,
+   "vote": 0.09,
+   "polls": 0.1059,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "LVA-RI": 0.4,
+    "LVA-LA": -0.8
+   }
+  },
+  {
+   "short": "JED",
+   "name_pl": "Nowa Jedność",
+   "name_en": "New Concord",
+   "color": "#0a4d2a",
+   "leader": "Anna Petrova",
+   "female": true,
+   "views": [
+    0.35,
+    -0.15,
+    0.0,
+    -0.75
+   ],
+   "seats": 7,
+   "vote": 0.068,
+   "polls": 0.0824,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.2,
+  "vat": 0.21,
+  "vat_food": 0.12,
+  "income_tax_low": 0.12,
+  "income_tax_mid": 0.24,
+  "income_tax_high": 0.33,
+  "social_contributions": 0.34,
+  "retirement_age": 65.0,
+  "minimum_wage": 0.43,
+  "conscription": 0.6,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.5,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.15,
+  "decentralization": 0.35,
+  "immigration": 0.2
+ }
+}

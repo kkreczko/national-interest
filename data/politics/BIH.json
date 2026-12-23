@@ -1,0 +1,237 @@
+{
+ "iso3": "BIH",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Izba Reprezentantów",
+  "name_en": "House of Representatives",
+  "seats": 42,
+  "voting": "Proportional",
+  "threshold": 0.03,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2030-10",
+ "parties": [
+  {
+   "short": "SDA",
+   "name_pl": "Unia Boszniacka",
+   "name_en": "Bosniak Union",
+   "color": "#1a9641",
+   "leader": "Amar Hadžić-Beg",
+   "female": false,
+   "views": [
+    0.0,
+    0.65,
+    0.25,
+    -0.2
+   ],
+   "seats": 9,
+   "vote": 0.18,
+   "polls": 0.1935,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "BIH-FBH": 3.0
+   }
+  },
+  {
+   "short": "SNS",
+   "name_pl": "Niezależni Socjaldemokraci Serbscy",
+   "name_en": "Serb Independents",
+   "color": "#c0392b",
+   "leader": "Nenad Trivunović",
+   "female": false,
+   "views": [
+    0.05,
+    0.65,
+    0.6,
+    0.75
+   ],
+   "seats": 6,
+   "vote": 0.15,
+   "polls": 0.1613,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "BIH-SRP": 3.0
+   }
+  },
+  {
+   "short": "SDP",
+   "name_pl": "Socjaldemokraci Bośni",
+   "name_en": "Bosnian Social Democrats",
+   "color": "#e74c3c",
+   "leader": "Edin Kurtović",
+   "female": false,
+   "views": [
+    -0.4,
+    -0.3,
+    -0.15,
+    -0.5
+   ],
+   "seats": 5,
+   "vote": 0.1,
+   "polls": 0.1183,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "BIH-FBH": 2.6
+   }
+  },
+  {
+   "short": "HDZ",
+   "name_pl": "Wspólnota Chorwatów",
+   "name_en": "Croat Community",
+   "color": "#1f4e9e",
+   "leader": "Ante Marijanović",
+   "female": false,
+   "views": [
+    0.2,
+    0.7,
+    0.2,
+    -0.35
+   ],
+   "seats": 4,
+   "vote": 0.09,
+   "polls": 0.0968,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "BIH-FBH": 2.6
+   }
+  },
+  {
+   "short": "ZBI",
+   "name_pl": "Bośniacka Jedność",
+   "name_en": "Bosnian Unity",
+   "color": "#27ae60",
+   "leader": "Haris Delalić",
+   "female": false,
+   "views": [
+    0.05,
+    0.45,
+    0.2,
+    -0.25
+   ],
+   "seats": 3,
+   "vote": 0.07,
+   "polls": 0.0753,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "BIH-FBH": 2.6
+   }
+  },
+  {
+   "short": "FRO",
+   "name_pl": "Front Obywatelski",
+   "name_en": "Civic Front",
+   "color": "#8e44ad",
+   "leader": "Adnan Šabić",
+   "female": false,
+   "views": [
+    -0.45,
+    -0.4,
+    -0.2,
+    -0.5
+   ],
+   "seats": 4,
+   "vote": 0.09,
+   "polls": 0.0968,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "BIH-FBH": 2.6
+   }
+  },
+  {
+   "short": "LUS",
+   "name_pl": "Centrum Sarajewa",
+   "name_en": "Sarajevo Centre",
+   "color": "#2980b9",
+   "leader": "Emir Zukić",
+   "female": false,
+   "views": [
+    0.15,
+    0.25,
+    0.05,
+    -0.5
+   ],
+   "seats": 5,
+   "vote": 0.1,
+   "polls": 0.1075,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "BIH-FBH": 2.6
+   }
+  },
+  {
+   "short": "OPS",
+   "name_pl": "Opozycja Republiki Serbskiej",
+   "name_en": "Republika Srpska Opposition",
+   "color": "#34495e",
+   "leader": "Slaviša Ratković",
+   "female": false,
+   "views": [
+    0.0,
+    0.6,
+    0.3,
+    0.5
+   ],
+   "seats": 6,
+   "vote": 0.14,
+   "polls": 0.1505,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "BIH-SRP": 2.9
+   }
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.1,
+  "vat": 0.17,
+  "vat_food": 0.17,
+  "income_tax_low": 0.05,
+  "income_tax_mid": 0.1,
+  "income_tax_high": 0.1,
+  "social_contributions": 0.41,
+  "retirement_age": 65.0,
+  "minimum_wage": 0.43,
+  "conscription": 0.0,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.15,
+  "gun_rights": 0.35,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.9,
+  "immigration": 0.2
+ }
+}

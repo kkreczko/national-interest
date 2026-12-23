@@ -1,0 +1,255 @@
+{
+ "iso3": "DEU",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Bundestag",
+  "name_en": "Bundestag",
+  "seats": 630,
+  "voting": "Proportional",
+  "threshold": 0.05,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2029-02",
+ "parties": [
+  {
+   "short": "CDP",
+   "name_pl": "Partia Chrześcijańskich Demokratów",
+   "name_en": "Christian Democrats",
+   "color": "#202020",
+   "leader": "Holger Brinkmeier",
+   "female": false,
+   "views": [
+    0.4,
+    0.25,
+    0.1,
+    -0.5
+   ],
+   "seats": 164,
+   "vote": 0.226,
+   "polls": 0.1676,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "DEU-NW": 0.3,
+    "DEU-RP": 0.3,
+    "DEU-BE": -0.4
+   }
+  },
+  {
+   "short": "BVU",
+   "name_pl": "Bawarska Unia Ludowa",
+   "name_en": "Bavarian People's Union",
+   "color": "#0a7ec2",
+   "leader": "Torsten Ahlers",
+   "female": false,
+   "views": [
+    0.35,
+    0.4,
+    0.15,
+    -0.35
+   ],
+   "seats": 44,
+   "vote": 0.06,
+   "polls": 0.0595,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": true,
+   "strongholds": {
+    "DEU-BY": 3.2
+   }
+  },
+  {
+   "short": "DAF",
+   "name_pl": "Niemiecki Front Ojczyźniany",
+   "name_en": "German Homeland Front",
+   "color": "#009ee0",
+   "leader": "Katrin Vossberg",
+   "female": true,
+   "views": [
+    0.45,
+    0.7,
+    0.6,
+    0.9
+   ],
+   "seats": 152,
+   "vote": 0.208,
+   "polls": 0.2919,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {
+    "DEU-SN": 0.8,
+    "DEU-TH": 0.8,
+    "DEU-ST": 0.8,
+    "DEU-BB": 0.6,
+    "DEU-MV": 0.6,
+    "DEU-HH": -0.8,
+    "DEU-NW": -0.3
+   }
+  },
+  {
+   "short": "SPD",
+   "name_pl": "Partia Socjaldemokratyczna Pracy",
+   "name_en": "Social Democratic Labour Party",
+   "color": "#e3000f",
+   "leader": "Ulrich Kaltenbach",
+   "female": false,
+   "views": [
+    -0.35,
+    -0.35,
+    -0.15,
+    -0.6
+   ],
+   "seats": 120,
+   "vote": 0.164,
+   "polls": 0.1405,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "DEU-NI": 0.3,
+    "DEU-BY": -0.4,
+    "DEU-SN": -0.5
+   }
+  },
+  {
+   "short": "GRU",
+   "name_pl": "Zieloni Demokraci",
+   "name_en": "Green Democrats",
+   "color": "#46962b",
+   "leader": "Miriam Hallstein",
+   "female": true,
+   "views": [
+    -0.2,
+    -0.75,
+    -0.3,
+    -0.75
+   ],
+   "seats": 86,
+   "vote": 0.116,
+   "polls": 0.1405,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "DEU-BE": 0.5,
+    "DEU-HH": 0.5,
+    "DEU-BW": 0.4,
+    "DEU-SN": -0.6
+   }
+  },
+  {
+   "short": "LIN",
+   "name_pl": "Lewica Społeczna",
+   "name_en": "Social Left",
+   "color": "#be3075",
+   "leader": "Lena Dornbusch",
+   "female": true,
+   "views": [
+    -0.85,
+    -0.75,
+    -0.3,
+    -0.15
+   ],
+   "seats": 64,
+   "vote": 0.088,
+   "polls": 0.1189,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "DEU-BE": 0.8,
+    "DEU-HB": 0.5,
+    "DEU-TH": 0.4
+   }
+  },
+  {
+   "short": "RSW",
+   "name_pl": "Sojusz Rozsądku",
+   "name_en": "Alliance of Reason",
+   "color": "#7d254f",
+   "leader": "Birgit Kesselring",
+   "female": true,
+   "views": [
+    -0.65,
+    0.35,
+    0.25,
+    0.65
+   ],
+   "seats": 0,
+   "vote": 0.05,
+   "polls": 0.0378,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "DEU-TH": 0.7,
+    "DEU-SN": 0.6
+   }
+  },
+  {
+   "short": "FDL",
+   "name_pl": "Wolni Liberałowie",
+   "name_en": "Free Liberals",
+   "color": "#ffd500",
+   "leader": "Matthias Rehwald",
+   "female": false,
+   "views": [
+    0.75,
+    -0.35,
+    -0.45,
+    -0.5
+   ],
+   "seats": 0,
+   "vote": 0.043,
+   "polls": 0.0432,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.3,
+  "vat": 0.19,
+  "vat_food": 0.07,
+  "income_tax_low": 0.08,
+  "income_tax_mid": 0.22,
+  "income_tax_high": 0.45,
+  "social_contributions": 0.41,
+  "retirement_age": 66.3,
+  "minimum_wage": 0.51,
+  "conscription": 0.15,
+  "abortion_access": 0.7,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.3,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 1.0,
+  "religion_state": 0.3,
+  "decentralization": 0.9,
+  "immigration": 0.45,
+  "carbon_tax": 0.5,
+  "union_rights": 0.7,
+  "labor_protection": 0.65,
+  "cb_independence": 0.95
+ }
+}

@@ -1,0 +1,186 @@
+{
+ "iso3": "ISL",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Althing",
+  "name_en": "Althing",
+  "seats": 63,
+  "voting": "Proportional",
+  "threshold": 0.05,
+  "constitutional": 0.5
+ },
+ "term_months": 48,
+ "next_election": "2028-11",
+ "parties": [
+  {
+   "short": "SOJ",
+   "name_pl": "Socjaldemokraci Islandii",
+   "name_en": "Icelandic Social Democrats",
+   "color": "#ea0138",
+   "leader": "Sigríður Arnalds",
+   "female": true,
+   "views": [
+    -0.35,
+    -0.5,
+    -0.15,
+    -0.5
+   ],
+   "seats": 15,
+   "vote": 0.208,
+   "polls": 0.2935,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "NIE",
+   "name_pl": "Partia Niezależności Islandii",
+   "name_en": "Icelandic Independence",
+   "color": "#00adef",
+   "leader": "Helga Magnúsdóttir",
+   "female": true,
+   "views": [
+    0.6,
+    0.3,
+    0.1,
+    0.15
+   ],
+   "seats": 14,
+   "vote": 0.194,
+   "polls": 0.1848,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "ODR",
+   "name_pl": "Odrodzenie Islandii",
+   "name_en": "Icelandic Revival",
+   "color": "#ff7d14",
+   "leader": "Birna Ólafsdóttir",
+   "female": true,
+   "views": [
+    0.45,
+    -0.45,
+    -0.3,
+    -0.75
+   ],
+   "seats": 11,
+   "vote": 0.158,
+   "polls": 0.1413,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "ISL-SV": 0.2
+   }
+  },
+  {
+   "short": "LUD",
+   "name_pl": "Partia Ludzi",
+   "name_en": "People's Voice",
+   "color": "#ffca3e",
+   "leader": "Ásta Jónasdóttir",
+   "female": true,
+   "views": [
+    -0.5,
+    0.25,
+    0.05,
+    0.15
+   ],
+   "seats": 10,
+   "vote": 0.138,
+   "polls": 0.087,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "ISL-LB": 0.2
+   }
+  },
+  {
+   "short": "CEN",
+   "name_pl": "Partia Środka Islandii",
+   "name_en": "Icelandic Middle Party",
+   "color": "#0b2b5c",
+   "leader": "Gunnar Þórsson",
+   "female": false,
+   "views": [
+    0.25,
+    0.6,
+    0.25,
+    0.65
+   ],
+   "seats": 8,
+   "vote": 0.121,
+   "polls": 0.2174,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "ISL-LB": 0.2
+   }
+  },
+  {
+   "short": "POS",
+   "name_pl": "Postępowcy Wsi",
+   "name_en": "Rural Progressives",
+   "color": "#0b9444",
+   "leader": "Einar Helgason",
+   "female": false,
+   "views": [
+    0.1,
+    0.25,
+    0.0,
+    0.0
+   ],
+   "seats": 5,
+   "vote": 0.078,
+   "polls": 0.0761,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "ISL-LB": 0.5
+   }
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.2,
+  "vat": 0.24,
+  "vat_food": 0.11,
+  "income_tax_low": 0.2,
+  "income_tax_mid": 0.33,
+  "income_tax_high": 0.46,
+  "social_contributions": 0.1,
+  "retirement_age": 67.0,
+  "minimum_wage": 0.5,
+  "conscription": 0.0,
+  "abortion_access": 0.9,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.5,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.4,
+  "immigration": 0.45,
+  "gender_equality": 0.9,
+  "alcohol_control": 0.6,
+  "union_rights": 0.85
+ }
+}

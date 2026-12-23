@@ -1,0 +1,167 @@
+{
+ "iso3": "BGR",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Zgromadzenie Narodowe",
+  "name_en": "National Assembly",
+  "seats": 240,
+  "voting": "Proportional",
+  "threshold": 0.04,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2030-04",
+ "parties": [
+  {
+   "short": "POS",
+   "name_pl": "Projekt Nowa Bułgaria",
+   "name_en": "New Bulgaria Project",
+   "color": "#0b7a75",
+   "leader": "Stojan Georgiew",
+   "female": false,
+   "views": [
+    -0.2,
+    0.35,
+    0.25,
+    0.35
+   ],
+   "seats": 131,
+   "vote": 0.446,
+   "polls": 0.5,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "BGR-NW": 0.1
+   }
+  },
+  {
+   "short": "GER",
+   "name_pl": "Obywatele dla Rozwoju",
+   "name_en": "Citizens for Development",
+   "color": "#005bbb",
+   "leader": "Petyr Marinow",
+   "female": false,
+   "views": [
+    0.35,
+    0.3,
+    0.25,
+    -0.4
+   ],
+   "seats": 39,
+   "vote": 0.134,
+   "polls": 0.1667,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "BGR-SW": 0.2,
+    "BGR-SC": 0.1
+   }
+  },
+  {
+   "short": "ZMI",
+   "name_pl": "Zmiana i Demokracja",
+   "name_en": "Change and Democracy",
+   "color": "#6a3fa0",
+   "leader": "Nikołaj Dobrew",
+   "female": false,
+   "views": [
+    0.35,
+    -0.45,
+    -0.35,
+    -0.75
+   ],
+   "seats": 37,
+   "vote": 0.126,
+   "polls": 0.1667,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "BGR-SW": 0.5,
+    "BGR-NW": -0.4
+   }
+  },
+  {
+   "short": "PRA",
+   "name_pl": "Liga Praw Obywatelskich",
+   "name_en": "Citizens' Rights League",
+   "color": "#0f9bd7",
+   "leader": "Emil Karadżow",
+   "female": false,
+   "views": [
+    0.2,
+    0.25,
+    0.35,
+    -0.1
+   ],
+   "seats": 20,
+   "vote": 0.071,
+   "polls": 0.0952,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {
+    "BGR-SC": 0.5,
+    "BGR-NE": 0.6,
+    "BGR-NC": 0.5,
+    "BGR-SW": -1.0
+   }
+  },
+  {
+   "short": "ODR",
+   "name_pl": "Przebudzenie",
+   "name_en": "Awakening",
+   "color": "#c79a00",
+   "leader": "Iwajło Stefanow",
+   "female": false,
+   "views": [
+    -0.2,
+    0.8,
+    0.6,
+    0.95
+   ],
+   "seats": 13,
+   "vote": 0.043,
+   "polls": 0.0714,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {
+    "BGR-NE": 0.3
+   }
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.1,
+  "vat": 0.2,
+  "vat_food": 0.2,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.1,
+  "income_tax_high": 0.1,
+  "social_contributions": 0.32,
+  "retirement_age": 64.7,
+  "minimum_wage": 0.47,
+  "conscription": 0.0,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.1,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.25,
+  "decentralization": 0.3,
+  "immigration": 0.25
+ }
+}

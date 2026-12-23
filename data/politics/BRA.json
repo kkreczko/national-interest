@@ -1,0 +1,271 @@
+{
+ "iso3": "BRA",
+ "regime": "Presidential",
+ "chamber": {
+  "name_pl": "Izba Deputowanych",
+  "name_en": "Chamber of Deputies",
+  "seats": 513,
+  "voting": "Proportional",
+  "threshold": 0.02,
+  "constitutional": 0.6
+ },
+ "term_months": 48,
+ "next_election": "2030-10",
+ "parties": [
+  {
+   "short": "PTB",
+   "name_pl": "Partia Ludzi Pracy",
+   "name_en": "Working People's Party",
+   "color": "#c4122d",
+   "leader": "Rafael Teixeira",
+   "female": false,
+   "views": [
+    -0.55,
+    -0.45,
+    -0.05,
+    0.15
+   ],
+   "seats": 80,
+   "vote": 0.15,
+   "polls": 0.2268,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "BRA-BA": 0.7,
+    "BRA-PE": 0.6,
+    "BRA-CE": 0.6,
+    "BRA-MA": 0.7,
+    "BRA-SC": -0.9,
+    "BRA-SP": -0.2,
+    "BRA-PR": -0.5
+   }
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Partia Wolnego Narodu",
+   "name_en": "Free Nation Party",
+   "color": "#1f3f8f",
+   "leader": "Marcelo Furtado",
+   "female": false,
+   "views": [
+    0.55,
+    0.75,
+    0.5,
+    0.35
+   ],
+   "seats": 105,
+   "vote": 0.18,
+   "polls": 0.2474,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "BRA-SC": 0.7,
+    "BRA-RJ": 0.4,
+    "BRA-RS": 0.2,
+    "BRA-MT": 0.5,
+    "BRA-GO": 0.3,
+    "BRA-MA": -0.6,
+    "BRA-BA": -0.5
+   }
+  },
+  {
+   "short": "UNP",
+   "name_pl": "Federacja Postępu",
+   "name_en": "Progress Federation",
+   "color": "#0091d5",
+   "leader": "Eduardo Vilhena",
+   "female": false,
+   "views": [
+    0.45,
+    0.4,
+    0.15,
+    0.0
+   ],
+   "seats": 100,
+   "vote": 0.17,
+   "polls": 0.1134,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "PSD",
+   "name_pl": "Demokraci Społeczni Centrum",
+   "name_en": "Social Centre Democrats",
+   "color": "#f5a800",
+   "leader": "Otávio Brandão",
+   "female": false,
+   "views": [
+    0.25,
+    0.15,
+    0.0,
+    -0.15
+   ],
+   "seats": 50,
+   "vote": 0.09,
+   "polls": 0.0928,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "BRA-PR": 0.4,
+    "BRA-MG": 0.2
+   }
+  },
+  {
+   "short": "MDB",
+   "name_pl": "Ruch Demokratyczny Brazylii",
+   "name_en": "Brazilian Democratic Movement",
+   "color": "#30914d",
+   "leader": "Renato Queiroz",
+   "female": false,
+   "views": [
+    0.2,
+    0.15,
+    0.0,
+    -0.1
+   ],
+   "seats": 46,
+   "vote": 0.09,
+   "polls": 0.0825,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "BRA-PA": 0.6
+   }
+  },
+  {
+   "short": "REP",
+   "name_pl": "Republikanie",
+   "name_en": "Republicans",
+   "color": "#005faa",
+   "leader": "Paulo Mesquita",
+   "female": false,
+   "views": [
+    0.35,
+    0.75,
+    0.25,
+    0.1
+   ],
+   "seats": 50,
+   "vote": 0.09,
+   "polls": 0.0722,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "ESQ",
+   "name_pl": "Socjalizm i Wolność",
+   "name_en": "Socialism and Liberty",
+   "color": "#ffcf00",
+   "leader": "Thiago Andrade",
+   "female": false,
+   "views": [
+    -0.8,
+    -0.8,
+    -0.35,
+    -0.05
+   ],
+   "seats": 44,
+   "vote": 0.08,
+   "polls": 0.0928,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "BRA-RJ": 0.2
+   }
+  },
+  {
+   "short": "CEN",
+   "name_pl": "Małe partie centrum",
+   "name_en": "Small Centre Parties",
+   "color": "#9aa5b1",
+   "leader": "Beatriz Novais",
+   "female": true,
+   "views": [
+    0.25,
+    0.25,
+    0.05,
+    0.0
+   ],
+   "seats": 38,
+   "vote": 0.1,
+   "polls": 0.0722,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "president": {
+  "name": "Antônio Sampaio",
+  "female": false,
+  "party": "PTB",
+  "next": "2030-10",
+  "term_months": 48,
+  "powers": 0.7,
+  "veto_override": 0.5
+ },
+ "fourth": "clergy",
+ "pillars": [
+  0.52,
+  0.6,
+  0.5,
+  0.5
+ ],
+ "pillar_power": [
+  0.5,
+  0.4,
+  0.75,
+  0.45
+ ],
+ "policies": {
+  "corporate_tax": 0.34,
+  "vat": 0.18,
+  "vat_food": 0.07,
+  "income_tax_low": 0.05,
+  "income_tax_mid": 0.16,
+  "income_tax_high": 0.275,
+  "social_contributions": 0.31,
+  "retirement_age": 63.5,
+  "minimum_wage": 0.42,
+  "conscription": 0.4,
+  "abortion_access": 0.15,
+  "same_sex_rights": 0.9,
+  "gun_rights": 0.4,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.35,
+  "decentralization": 0.7,
+  "immigration": 0.4,
+  "tariff_general": 0.1,
+  "labor_protection": 0.6,
+  "wealth_tax": 0.0,
+  "inflation_target": 0.03,
+  "sentencing": 0.5,
+  "property_tax": 0.006
+ }
+}

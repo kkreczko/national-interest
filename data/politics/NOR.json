@@ -1,0 +1,270 @@
+{
+ "iso3": "NOR",
+ "regime": "ConstitutionalMonarchy",
+ "chamber": {
+  "name_pl": "Storting",
+  "name_en": "Storting",
+  "seats": 169,
+  "voting": "Proportional",
+  "threshold": 0.04,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2029-09",
+ "parties": [
+  {
+   "short": "PRA",
+   "name_pl": "Partia Pracy Norwegii",
+   "name_en": "Norwegian Labour",
+   "color": "#e3000f",
+   "leader": "Lars Haugland",
+   "female": false,
+   "views": [
+    -0.3,
+    -0.2,
+    0.05,
+    -0.25
+   ],
+   "seats": 53,
+   "vote": 0.28,
+   "polls": 0.2755,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "NOR-IN": 0.3,
+    "NOR-TR": 0.2
+   }
+  },
+  {
+   "short": "POS",
+   "name_pl": "Partia Postępu Norwegii",
+   "name_en": "Norwegian Progress",
+   "color": "#024c93",
+   "leader": "Kari Tveit",
+   "female": true,
+   "views": [
+    0.7,
+    0.45,
+    0.35,
+    0.4
+   ],
+   "seats": 47,
+   "vote": 0.238,
+   "polls": 0.2653,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "NOR-SO": 0.3,
+    "NOR-RO": 0.4,
+    "NOR-OS": -0.1
+   }
+  },
+  {
+   "short": "PRW",
+   "name_pl": "Prawica Norweska",
+   "name_en": "Norwegian Conservatives",
+   "color": "#0065f1",
+   "leader": "Silje Aasen",
+   "female": true,
+   "views": [
+    0.6,
+    0.05,
+    0.05,
+    -0.4
+   ],
+   "seats": 24,
+   "vote": 0.146,
+   "polls": 0.1531,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "NOR-OS": 0.2,
+    "NOR-VE": 0.1
+   }
+  },
+  {
+   "short": "SPO",
+   "name_pl": "Partia Centrum Wsi",
+   "name_en": "Rural Centre Party",
+   "color": "#00843d",
+   "leader": "Eirik Solheim",
+   "female": false,
+   "views": [
+    -0.15,
+    0.35,
+    0.05,
+    0.45
+   ],
+   "seats": 9,
+   "vote": 0.056,
+   "polls": 0.051,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "NOR-IN": 0.6,
+    "NOR-NN": 0.3
+   }
+  },
+  {
+   "short": "SVP",
+   "name_pl": "Lewica Nordycka",
+   "name_en": "Nordic Left",
+   "color": "#eb2e2d",
+   "leader": "Astrid Fjeld",
+   "female": true,
+   "views": [
+    -0.6,
+    -0.65,
+    -0.25,
+    -0.1
+   ],
+   "seats": 9,
+   "vote": 0.056,
+   "polls": 0.0612,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "CZE",
+   "name_pl": "Front Robotniczy",
+   "name_en": "Workers' Front",
+   "color": "#a00000",
+   "leader": "Nina Rønning",
+   "female": true,
+   "views": [
+    -0.9,
+    -0.55,
+    -0.2,
+    0.3
+   ],
+   "seats": 9,
+   "vote": 0.053,
+   "polls": 0.0561,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "ZIE",
+   "name_pl": "Zieloni Norwegii",
+   "name_en": "Norwegian Greens",
+   "color": "#377e22",
+   "leader": "Knut Bråten",
+   "female": false,
+   "views": [
+    -0.25,
+    -0.75,
+    -0.35,
+    -0.55
+   ],
+   "seats": 8,
+   "vote": 0.047,
+   "polls": 0.051,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "NOR-OS": 0.4
+   }
+  },
+  {
+   "short": "CHR",
+   "name_pl": "Chrześcijańska Partia Norwegii",
+   "name_en": "Norwegian Christians",
+   "color": "#fdb913",
+   "leader": "Håkon Moen",
+   "female": false,
+   "views": [
+    0.15,
+    0.8,
+    0.15,
+    -0.05
+   ],
+   "seats": 7,
+   "vote": 0.042,
+   "polls": 0.0459,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "NOR-SO": 0.8,
+    "NOR-RO": 0.5
+   }
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Norwescy Liberałowie",
+   "name_en": "Norwegian Liberals",
+   "color": "#00807b",
+   "leader": "Marit Kvam",
+   "female": true,
+   "views": [
+    0.3,
+    -0.55,
+    -0.4,
+    -0.65
+   ],
+   "seats": 3,
+   "vote": 0.037,
+   "polls": 0.0408,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "NOR-OS": 0.4
+   }
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.22,
+  "vat": 0.25,
+  "vat_food": 0.15,
+  "income_tax_low": 0.12,
+  "income_tax_mid": 0.27,
+  "income_tax_high": 0.47,
+  "social_contributions": 0.21,
+  "retirement_age": 67.0,
+  "minimum_wage": 0.55,
+  "conscription": 0.55,
+  "abortion_access": 0.95,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.5,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.25,
+  "decentralization": 0.6,
+  "immigration": 0.4,
+  "wealth_tax": 0.011,
+  "resource_royalty": 0.78,
+  "carbon_tax": 0.9,
+  "union_rights": 0.8,
+  "alcohol_control": 0.7,
+  "tuition_fees": 0.05
+ }
+}

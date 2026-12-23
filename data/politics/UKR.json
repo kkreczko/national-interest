@@ -1,0 +1,242 @@
+{
+ "iso3": "UKR",
+ "regime": "SemiPresidential",
+ "chamber": {
+  "name_pl": "Rada Najwyższa",
+  "name_en": "Verkhovna Rada",
+  "seats": 450,
+  "voting": "Mixed",
+  "threshold": 0.05,
+  "constitutional": 0.667
+ },
+ "term_months": 60,
+ "next_election": "2027-10",
+ "parties": [
+  {
+   "short": "SLU",
+   "name_pl": "Wspólna Sprawa",
+   "name_en": "Common Cause",
+   "color": "#2ecc40",
+   "leader": "Ostap Lewczuk",
+   "female": false,
+   "views": [
+    0.05,
+    -0.1,
+    0.15,
+    -0.65
+   ],
+   "seats": 252,
+   "vote": 0.432,
+   "polls": 0.2326,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "UKR-DNI": 0.3,
+    "UKR-ODE": 0.2,
+    "UKR-LVI": -0.4
+   }
+  },
+  {
+   "short": "SOL",
+   "name_pl": "Europejska Jedność",
+   "name_en": "European Unity",
+   "color": "#a01c30",
+   "leader": "Roman Hnatiuk",
+   "female": false,
+   "views": [
+    0.3,
+    0.3,
+    0.15,
+    -0.75
+   ],
+   "seats": 27,
+   "vote": 0.081,
+   "polls": 0.1512,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "UKR-LVI": 0.8,
+    "UKR-TER": 0.6,
+    "UKR-IVF": 0.5
+   }
+  },
+  {
+   "short": "BAT",
+   "name_pl": "Matczyna Ziemia",
+   "name_en": "Mother Earth Union",
+   "color": "#d8232a",
+   "leader": "Oksana Rudczuk",
+   "female": true,
+   "views": [
+    -0.5,
+    0.25,
+    0.1,
+    0.0
+   ],
+   "seats": 24,
+   "vote": 0.082,
+   "polls": 0.0698,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "WOJ",
+   "name_pl": "Obrońcy",
+   "name_en": "Defenders",
+   "color": "#4b5320",
+   "leader": "Bohdan Kowtun",
+   "female": false,
+   "views": [
+    0.15,
+    0.2,
+    0.3,
+    -0.6
+   ],
+   "seats": 0,
+   "vote": 0.0,
+   "polls": 0.3837,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "HOL",
+   "name_pl": "Głos Zmiany",
+   "name_en": "Voice of Change",
+   "color": "#f5a623",
+   "leader": "Iryna Wasylkiw",
+   "female": true,
+   "views": [
+    0.45,
+    -0.3,
+    -0.25,
+    -0.8
+   ],
+   "seats": 20,
+   "vote": 0.058,
+   "polls": 0.0465,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "UKR-LVI": 0.4,
+    "UKR-KYI": 0.3
+   }
+  },
+  {
+   "short": "WSC",
+   "name_pl": "Platforma Wschodu",
+   "name_en": "Eastern Platform",
+   "color": "#3b6fb6",
+   "leader": "Serhij Zabołotny",
+   "female": false,
+   "views": [
+    -0.2,
+    0.45,
+    0.25,
+    0.65
+   ],
+   "seats": 38,
+   "vote": 0.13,
+   "polls": 0.0581,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {
+    "UKR-ODE": 0.5,
+    "UKR-KHA": 0.4,
+    "UKR-DON": 0.8,
+    "UKR-ZAP": 0.4
+   }
+  },
+  {
+   "short": "GRP",
+   "name_pl": "Grupy deputowanych",
+   "name_en": "Deputies' Groups",
+   "color": "#95a5a6",
+   "leader": "Taras Melnyczenko",
+   "female": false,
+   "views": [
+    0.2,
+    0.15,
+    0.1,
+    -0.2
+   ],
+   "seats": 89,
+   "vote": 0.1,
+   "polls": 0.0581,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "president": {
+  "name": "Pawło Drozd",
+  "female": false,
+  "party": "SLU",
+  "next": "2027-10",
+  "term_months": 60,
+  "powers": 0.7,
+  "veto_override": 0.667
+ },
+ "fourth": "clergy",
+ "pillars": [
+  0.72,
+  0.66,
+  0.5,
+  0.62
+ ],
+ "pillar_power": [
+  0.8,
+  0.7,
+  0.6,
+  0.3
+ ],
+ "policies": {
+  "corporate_tax": 0.18,
+  "vat": 0.2,
+  "vat_food": 0.2,
+  "income_tax_low": 0.18,
+  "income_tax_mid": 0.23,
+  "income_tax_high": 0.23,
+  "social_contributions": 0.22,
+  "retirement_age": 61.5,
+  "minimum_wage": 0.4,
+  "conscription": 1.0,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.2,
+  "gun_rights": 0.35,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.55,
+  "immigration": 0.25,
+  "executive_power": 0.7,
+  "state_media": 0.5,
+  "capital_controls": 0.4,
+  "deposit_guarantee": 0.9,
+  "anticorruption": 0.5,
+  "propaganda": 0.35,
+  "border_control": 0.7
+ }
+}

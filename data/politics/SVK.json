@@ -1,0 +1,241 @@
+{
+ "iso3": "SVK",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Rada Narodowa",
+  "name_en": "National Council",
+  "seats": 150,
+  "voting": "Proportional",
+  "threshold": 0.05,
+  "constitutional": 0.6
+ },
+ "term_months": 48,
+ "next_election": "2027-09",
+ "parties": [
+  {
+   "short": "SME",
+   "name_pl": "Kurs Słowacki",
+   "name_en": "Slovak Course",
+   "color": "#d2232a",
+   "leader": "Peter Kováčik",
+   "female": false,
+   "views": [
+    -0.4,
+    0.5,
+    0.45,
+    0.6
+   ],
+   "seats": 42,
+   "vote": 0.229,
+   "polls": 0.1977,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SVK-ZA": 0.1,
+    "SVK-ST": 0.2,
+    "SVK-VY": 0.2,
+    "SVK-BL": -0.5
+   }
+  },
+  {
+   "short": "POS",
+   "name_pl": "Nowoczesna Słowacja",
+   "name_en": "Modern Slovakia",
+   "color": "#00a9e0",
+   "leader": "Marek Hudec",
+   "female": false,
+   "views": [
+    0.0,
+    -0.75,
+    -0.4,
+    -0.8
+   ],
+   "seats": 33,
+   "vote": 0.18,
+   "polls": 0.2442,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SVK-BL": 0.6,
+    "SVK-VY": -0.3
+   }
+  },
+  {
+   "short": "HLA",
+   "name_pl": "Głos Socjalny",
+   "name_en": "Social Voice",
+   "color": "#0b2a6f",
+   "leader": "Juraj Baláž",
+   "female": false,
+   "views": [
+    -0.3,
+    0.3,
+    0.2,
+    0.1
+   ],
+   "seats": 27,
+   "vote": 0.147,
+   "polls": 0.1047,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "SLO",
+   "name_pl": "Słowacy Najpierw",
+   "name_en": "Slovaks First",
+   "color": "#8bc53f",
+   "leader": "Ladislav Sedlák",
+   "female": false,
+   "views": [
+    -0.15,
+    0.6,
+    0.05,
+    -0.15
+   ],
+   "seats": 16,
+   "vote": 0.089,
+   "polls": 0.1047,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SVK-ZA": 0.2
+   }
+  },
+  {
+   "short": "KDH",
+   "name_pl": "Ruch Chrześcijański",
+   "name_en": "Christian Movement",
+   "color": "#fdb913",
+   "leader": "Martin Hronský",
+   "female": false,
+   "views": [
+    0.15,
+    0.8,
+    0.1,
+    -0.45
+   ],
+   "seats": 12,
+   "vote": 0.068,
+   "polls": 0.093,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SVK-VY": 0.4
+   }
+  },
+  {
+   "short": "SAS",
+   "name_pl": "Wolny Rynek",
+   "name_en": "Free Market Slovakia",
+   "color": "#a4c639",
+   "leader": "Pavol Zeman",
+   "female": false,
+   "views": [
+    0.85,
+    -0.25,
+    -0.45,
+    -0.5
+   ],
+   "seats": 11,
+   "vote": 0.063,
+   "polls": 0.0814,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "SVK-BL": 0.4
+   }
+  },
+  {
+   "short": "SNS",
+   "name_pl": "Partia Narodowa Słowaków",
+   "name_en": "Slovak National Union",
+   "color": "#1c3f94",
+   "leader": "Ján Oravec",
+   "female": false,
+   "views": [
+    0.05,
+    0.8,
+    0.55,
+    0.85
+   ],
+   "seats": 9,
+   "vote": 0.056,
+   "polls": 0.0349,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "REP",
+   "name_pl": "Gniazdo Orła",
+   "name_en": "Eagle's Nest",
+   "color": "#7b1113",
+   "leader": "Tibor Krajčír",
+   "female": false,
+   "views": [
+    -0.15,
+    0.85,
+    0.7,
+    0.95
+   ],
+   "seats": 0,
+   "vote": 0.048,
+   "polls": 0.1395,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {
+    "SVK-ST": 0.2
+   }
+  }
+ ],
+ "fourth": "clergy",
+ "policies": {
+  "corporate_tax": 0.24,
+  "vat": 0.23,
+  "vat_food": 0.05,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.19,
+  "income_tax_high": 0.3,
+  "social_contributions": 0.45,
+  "retirement_age": 64.0,
+  "minimum_wage": 0.48,
+  "conscription": 0.0,
+  "abortion_access": 0.75,
+  "same_sex_rights": 0.15,
+  "gun_rights": 0.4,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.4,
+  "decentralization": 0.5,
+  "immigration": 0.2,
+  "press_freedom": 0.65,
+  "state_media": 0.45,
+  "bank_levy": 0.004,
+  "judicial_independence": 0.55
+ }
+}

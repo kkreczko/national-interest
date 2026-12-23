@@ -1,0 +1,171 @@
+{
+ "iso3": "MDA",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Parlament",
+  "name_en": "Parliament",
+  "seats": 101,
+  "voting": "Proportional",
+  "threshold": 0.05,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2029-09",
+ "parties": [
+  {
+   "short": "AKC",
+   "name_pl": "Europejska Mołdawia",
+   "name_en": "European Moldova",
+   "color": "#ffcc00",
+   "leader": "Vlad Ciobanu-Rusu",
+   "female": false,
+   "views": [
+    0.2,
+    -0.2,
+    0.0,
+    -0.85
+   ],
+   "seats": 55,
+   "vote": 0.502,
+   "polls": 0.4842,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "MDA-CE": 0.3,
+    "MDA-NO": -0.3,
+    "MDA-SO": -1.0
+   }
+  },
+  {
+   "short": "PAT",
+   "name_pl": "Blok Ojczyzna",
+   "name_en": "Motherland Bloc",
+   "color": "#c8102e",
+   "leader": "Sergiu Lungulescu",
+   "female": false,
+   "views": [
+    -0.45,
+    0.6,
+    0.35,
+    0.65
+   ],
+   "seats": 26,
+   "vote": 0.242,
+   "polls": 0.2737,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "MDA-NO": 0.4,
+    "MDA-SO": 0.8,
+    "MDA-CE": -0.3
+   }
+  },
+  {
+   "short": "ALT",
+   "name_pl": "Alternatywa Mołdawii",
+   "name_en": "Moldovan Alternative",
+   "color": "#1f4e9e",
+   "leader": "Dumitru Cojocari",
+   "female": false,
+   "views": [
+    0.0,
+    0.2,
+    0.15,
+    0.1
+   ],
+   "seats": 8,
+   "vote": 0.08,
+   "polls": 0.0947,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "NAS",
+   "name_pl": "Nasza Partia Północy",
+   "name_en": "Our Northern Party",
+   "color": "#8e1b3b",
+   "leader": "Andrian Balan",
+   "female": false,
+   "views": [
+    -0.25,
+    0.3,
+    0.2,
+    0.2
+   ],
+   "seats": 6,
+   "vote": 0.062,
+   "polls": 0.0737,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "MDA-NO": 0.7
+   }
+  },
+  {
+   "short": "DOM",
+   "name_pl": "Mołdawskie Ognisko",
+   "name_en": "Moldovan Hearth",
+   "color": "#0b6e4f",
+   "leader": "Iurie Postică",
+   "female": false,
+   "views": [
+    0.1,
+    0.7,
+    0.1,
+    0.3
+   ],
+   "seats": 6,
+   "vote": 0.056,
+   "polls": 0.0737,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "president": {
+  "name": "Elena Rotarescu",
+  "female": true,
+  "party": "AKC",
+  "next": "2028-10",
+  "term_months": 48,
+  "powers": 0.35,
+  "veto_override": 0.5
+ },
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.12,
+  "vat": 0.2,
+  "vat_food": 0.08,
+  "income_tax_low": 0.07,
+  "income_tax_mid": 0.12,
+  "income_tax_high": 0.12,
+  "social_contributions": 0.24,
+  "retirement_age": 63.0,
+  "minimum_wage": 0.35,
+  "conscription": 0.4,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.15,
+  "gun_rights": 0.3,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.3,
+  "immigration": 0.3
+ }
+}

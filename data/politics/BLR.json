@@ -1,0 +1,195 @@
+{
+ "iso3": "BLR",
+ "regime": "Autocracy",
+ "chamber": {
+  "name_pl": "Izba Reprezentantów",
+  "name_en": "House of Representatives",
+  "seats": 110,
+  "voting": "Majoritarian",
+  "threshold": 0.0,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2028-02",
+ "parties": [
+  {
+   "short": "BIA",
+   "name_pl": "Biała Ruś Razem",
+   "name_en": "Belaya Rus Together",
+   "color": "#c8313e",
+   "leader": "Mikałaj Daszkiewicz",
+   "female": false,
+   "views": [
+    -0.45,
+    0.6,
+    0.95,
+    0.65
+   ],
+   "seats": 51,
+   "vote": 0.6,
+   "polls": 0.5,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "PRC",
+   "name_pl": "Partia Pracy i Sprawiedliwości",
+   "name_en": "Labour and Justice",
+   "color": "#a93226",
+   "leader": "Wiktar Sawicki",
+   "female": false,
+   "views": [
+    -0.75,
+    0.55,
+    0.75,
+    0.7
+   ],
+   "seats": 22,
+   "vote": 0.2,
+   "polls": 0.12,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Lojalni Demokraci",
+   "name_en": "Loyal Democrats",
+   "color": "#1f618d",
+   "leader": "Anatol Karpienka",
+   "female": false,
+   "views": [
+    0.15,
+    0.45,
+    0.8,
+    0.6
+   ],
+   "seats": 14,
+   "vote": 0.1,
+   "polls": 0.08,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "NIE",
+   "name_pl": "Bezpartyjni",
+   "name_en": "Non-Partisans",
+   "color": "#7f8c8d",
+   "leader": "Wolha Barysiewicz",
+   "female": true,
+   "views": [
+    -0.2,
+    0.4,
+    0.75,
+    0.45
+   ],
+   "seats": 23,
+   "vote": 0.05,
+   "polls": 0.05,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "OPO",
+   "name_pl": "Siły Demokratyczne",
+   "name_en": "Democratic Forces",
+   "color": "#ffffff",
+   "leader": "Alesia Kruk",
+   "female": true,
+   "views": [
+    0.15,
+    -0.4,
+    -0.75,
+    -0.75
+   ],
+   "seats": 0,
+   "vote": 0.05,
+   "polls": 0.25,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {
+    "BLR-MI": 0.3,
+    "BLR-HR": 0.3
+   }
+  }
+ ],
+ "president": {
+  "name": "Uładzimir Hrynkiewicz",
+  "female": false,
+  "party": "BIA",
+  "next": "2030-01",
+  "term_months": 60,
+  "powers": 1.0,
+  "veto_override": 0.0
+ },
+ "ruler": {
+  "name": "Uładzimir Hrynkiewicz",
+  "born": 1954,
+  "heir": null,
+  "clarity": 0.2
+ },
+ "fourth": "apparatus",
+ "pillars": [
+  0.72,
+  0.86,
+  0.55,
+  0.68
+ ],
+ "pillar_power": [
+  0.6,
+  0.95,
+  0.3,
+  0.6
+ ],
+ "policies": {
+  "corporate_tax": 0.2,
+  "vat": 0.2,
+  "vat_food": 0.1,
+  "income_tax_low": 0.13,
+  "income_tax_mid": 0.13,
+  "income_tax_high": 0.25,
+  "social_contributions": 0.35,
+  "retirement_age": 61.5,
+  "minimum_wage": 0.33,
+  "conscription": 0.8,
+  "abortion_access": 0.9,
+  "same_sex_rights": 0.05,
+  "gun_rights": 0.15,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.25,
+  "decentralization": 0.1,
+  "immigration": 0.2,
+  "election_fairness": 0.02,
+  "party_restrictions": 0.95,
+  "press_freedom": 0.03,
+  "propaganda": 0.85,
+  "state_media": 0.98,
+  "judicial_independence": 0.05,
+  "executive_power": 1.0,
+  "union_rights": 0.1,
+  "subsidy_industry": 0.025,
+  "foreign_ownership": 0.2,
+  "cb_independence": 0.15,
+  "crypto_policy": 0.8,
+  "assembly_rights": 0.02
+ }
+}

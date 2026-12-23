@@ -1,0 +1,108 @@
+{
+ "iso3": "MLT",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Izba Reprezentantów",
+  "name_en": "House of Representatives",
+  "seats": 67,
+  "voting": "Proportional",
+  "threshold": 0.16,
+  "constitutional": 0.667
+ },
+ "term_months": 60,
+ "next_election": "2031-05",
+ "parties": [
+  {
+   "short": "PRA",
+   "name_pl": "Partia Pracy Malty",
+   "name_en": "Maltese Labour",
+   "color": "#d50000",
+   "leader": "Mark Zammit-Farrugia",
+   "female": false,
+   "views": [
+    -0.15,
+    -0.35,
+    0.1,
+    -0.2
+   ],
+   "seats": 36,
+   "vote": 0.518,
+   "polls": 0.51,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "NAR",
+   "name_pl": "Partia Narodowa Malty",
+   "name_en": "Maltese Nationalists",
+   "color": "#0072ce",
+   "leader": "Joseph Camilleri",
+   "female": false,
+   "views": [
+    0.35,
+    0.35,
+    0.1,
+    -0.45
+   ],
+   "seats": 31,
+   "vote": 0.447,
+   "polls": 0.45,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "ZIE",
+   "name_pl": "Nowa Zieleń",
+   "name_en": "New Green",
+   "color": "#2e8b57",
+   "leader": "Maria Grech-Attard",
+   "female": true,
+   "views": [
+    -0.35,
+    -0.7,
+    -0.4,
+    -0.5
+   ],
+   "seats": 0,
+   "vote": 0.035,
+   "polls": 0.04,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "fourth": "clergy",
+ "policies": {
+  "corporate_tax": 0.35,
+  "vat": 0.18,
+  "vat_food": 0.0,
+  "income_tax_low": 0.05,
+  "income_tax_mid": 0.18,
+  "income_tax_high": 0.35,
+  "social_contributions": 0.2,
+  "retirement_age": 64.5,
+  "minimum_wage": 0.45,
+  "conscription": 0.0,
+  "abortion_access": 0.15,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.3,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 1.0,
+  "religion_state": 0.55,
+  "decentralization": 0.15,
+  "immigration": 0.5,
+  "drug_policy": 0.45,
+  "foreign_ownership": 0.9
+ }
+}

@@ -1,0 +1,152 @@
+{
+ "iso3": "AND",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Rada Generalna",
+  "name_en": "General Council",
+  "seats": 28,
+  "voting": "Mixed",
+  "threshold": 0.07,
+  "constitutional": 0.667
+ },
+ "term_months": 48,
+ "next_election": "2027-04",
+ "parties": [
+  {
+   "short": "DEM",
+   "name_pl": "Demokraci dla Doliny",
+   "name_en": "Democrats for the Valleys",
+   "color": "#f58220",
+   "leader": "Jordi Areny",
+   "female": false,
+   "views": [
+    0.45,
+    0.15,
+    0.05,
+    -0.4
+   ],
+   "seats": 16,
+   "vote": 0.327,
+   "polls": 0.33,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "CON",
+   "name_pl": "Andorska Lewica",
+   "name_en": "Andorran Left",
+   "color": "#2e86c1",
+   "leader": "Marc Riberaygua",
+   "female": false,
+   "views": [
+    -0.1,
+    -0.1,
+    -0.1,
+    -0.25
+   ],
+   "seats": 5,
+   "vote": 0.214,
+   "polls": 0.24,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Andory",
+   "name_en": "Andorran Social Democrats",
+   "color": "#e74c3c",
+   "leader": "Marta Cadena",
+   "female": true,
+   "views": [
+    -0.5,
+    -0.5,
+    -0.15,
+    -0.4
+   ],
+   "seats": 3,
+   "vote": 0.211,
+   "polls": 0.18,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "OBY",
+   "name_pl": "Suwerenna Andora",
+   "name_en": "Sovereign Andorra",
+   "color": "#1b4f72",
+   "leader": "Laia Torrents",
+   "female": true,
+   "views": [
+    0.2,
+    0.4,
+    0.2,
+    0.6
+   ],
+   "seats": 3,
+   "vote": 0.16,
+   "polls": 0.18,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "WOL",
+   "name_pl": "Liberalna Andora",
+   "name_en": "Liberal Andorra",
+   "color": "#8e44ad",
+   "leader": "Sílvia Babot",
+   "female": true,
+   "views": [
+    0.3,
+    0.0,
+    0.0,
+    -0.2
+   ],
+   "seats": 1,
+   "vote": 0.088,
+   "polls": 0.07,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "fourth": "apparatus",
+ "policies": {
+  "corporate_tax": 0.1,
+  "vat": 0.045,
+  "vat_food": 0.01,
+  "income_tax_low": 0.0,
+  "income_tax_mid": 0.05,
+  "income_tax_high": 0.1,
+  "social_contributions": 0.22,
+  "retirement_age": 65.0,
+  "minimum_wage": 0.5,
+  "conscription": 0.0,
+  "abortion_access": 0.0,
+  "same_sex_rights": 0.75,
+  "gun_rights": 0.3,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.35,
+  "decentralization": 0.5,
+  "immigration": 0.55
+ }
+}

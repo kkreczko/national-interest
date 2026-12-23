@@ -1,0 +1,247 @@
+{
+ "iso3": "GRC",
+ "regime": "Parliamentary",
+ "chamber": {
+  "name_pl": "Parlament Hellenów",
+  "name_en": "Hellenic Parliament",
+  "seats": 300,
+  "voting": "Proportional",
+  "threshold": 0.03,
+  "constitutional": 0.6
+ },
+ "term_months": 48,
+ "next_election": "2027-07",
+ "parties": [
+  {
+   "short": "NOW",
+   "name_pl": "Nowa Hellada",
+   "name_en": "New Hellas",
+   "color": "#1b5cc6",
+   "leader": "Stavros Papanikolas",
+   "female": false,
+   "views": [
+    0.5,
+    0.3,
+    0.25,
+    -0.4
+   ],
+   "seats": 156,
+   "vote": 0.406,
+   "polls": 0.2842,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "GRC-PWG": 0.1,
+    "GRC-CMA": 0.1,
+    "GRC-KRI": -0.1
+   }
+  },
+  {
+   "short": "PAS",
+   "name_pl": "Ruch Panhelleński",
+   "name_en": "Panhellenic Movement",
+   "color": "#2d902d",
+   "leader": "Yannis Vlachakis",
+   "female": false,
+   "views": [
+    -0.3,
+    -0.25,
+    -0.05,
+    -0.45
+   ],
+   "seats": 33,
+   "vote": 0.119,
+   "polls": 0.1368,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "GRC-KRI": 0.5
+   }
+  },
+  {
+   "short": "ELA",
+   "name_pl": "Lewica Grecka Razem",
+   "name_en": "Greek Left Together",
+   "color": "#e67e80",
+   "leader": "Petros Kalogeras",
+   "female": false,
+   "views": [
+    -0.6,
+    -0.5,
+    -0.15,
+    -0.15
+   ],
+   "seats": 28,
+   "vote": 0.178,
+   "polls": 0.1684,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "KKE",
+   "name_pl": "Komuniści Grecji",
+   "name_en": "Greek Communists",
+   "color": "#a00000",
+   "leader": "Thanos Rigas",
+   "female": false,
+   "views": [
+    -1.0,
+    -0.25,
+    0.15,
+    0.6
+   ],
+   "seats": 21,
+   "vote": 0.077,
+   "polls": 0.0895,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "GRC-AEG": 0.4
+   }
+  },
+  {
+   "short": "WOL",
+   "name_pl": "Front Wolności",
+   "name_en": "Freedom Front",
+   "color": "#7a1fa2",
+   "leader": "Eleni Markaki",
+   "female": true,
+   "views": [
+    -0.4,
+    -0.3,
+    -0.35,
+    0.25
+   ],
+   "seats": 8,
+   "vote": 0.032,
+   "polls": 0.0947,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "ROZ",
+   "name_pl": "Grecka Odpowiedź",
+   "name_en": "Hellenic Answer",
+   "color": "#3a6ea5",
+   "leader": "Manolis Drosos",
+   "female": false,
+   "views": [
+    0.0,
+    0.85,
+    0.55,
+    0.8
+   ],
+   "seats": 15,
+   "vote": 0.044,
+   "polls": 0.1,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "GRC-CMA": 0.6
+   }
+  },
+  {
+   "short": "SPO",
+   "name_pl": "Zwycięstwo Wiary",
+   "name_en": "Victory of Faith",
+   "color": "#8d6e63",
+   "leader": "Lefteris Samaras-Zannis",
+   "female": false,
+   "views": [
+    -0.1,
+    1.0,
+    0.45,
+    0.75
+   ],
+   "seats": 10,
+   "vote": 0.037,
+   "polls": 0.0421,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "GRC-CMA": 0.4
+   }
+  },
+  {
+   "short": "NIE",
+   "name_pl": "Niezrzeszeni i nowe ruchy",
+   "name_en": "Independents and New Movements",
+   "color": "#95a5a6",
+   "leader": "Sofia Dimopoulou",
+   "female": true,
+   "views": [
+    -0.2,
+    0.0,
+    -0.1,
+    0.1
+   ],
+   "seats": 29,
+   "vote": 0.04,
+   "polls": 0.0842,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "fourth": "clergy",
+ "pillars": [
+  0.66,
+  0.62,
+  0.66,
+  0.6
+ ],
+ "pillar_power": [
+  0.35,
+  0.4,
+  0.6,
+  0.45
+ ],
+ "policies": {
+  "corporate_tax": 0.22,
+  "vat": 0.24,
+  "vat_food": 0.13,
+  "income_tax_low": 0.09,
+  "income_tax_mid": 0.22,
+  "income_tax_high": 0.44,
+  "social_contributions": 0.35,
+  "retirement_age": 67.0,
+  "minimum_wage": 0.5,
+  "conscription": 0.75,
+  "abortion_access": 0.8,
+  "same_sex_rights": 0.85,
+  "gun_rights": 0.25,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.6,
+  "decentralization": 0.25,
+  "immigration": 0.3,
+  "private_healthcare": 0.4,
+  "working_week": 41.0
+ }
+}
