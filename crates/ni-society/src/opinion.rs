@@ -1,0 +1,208 @@
+use crate::{P, stance};
+use ni_core::prelude::*;
+use std::collections::BTreeMap;
+
+/// Czym grupy różnią się od średniej krajowej na osiach econ, social, auth, foreign.
+const LEAN: [Views; 10] = [[-0.2, 0.1, 0.05, 0.15], [-0.05, 0.35, 0.1, 0.2], [-0.15, -0.05, 0.0, 0.05], [0.1, -0.05, -0.05, -0.1], [0.05, -0.25, -0.2, -0.25], [-0.25, -0.05, 0.05, -0.05], [0.45, 0.05, -0.1, -0.05], [-0.2, -0.4, -0.3, -0.25], [-0.15, 0.3, 0.2, 0.1], [-0.35, 0.05, 0.1, 0.15]];
+/// Poparcie, gdy nic go nie podnosi ani nie obniża.
+pub const BASE: f64 = 0.46;
+/// Jak szybko opinia dogania rzeczywistość w ciągu miesiąca.
+const PACE: f64 = 0.12;
+const DRIVERS: [&str; 11] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.fatigue", "why.decisions"];
+
+pub fn init(c: &mut Country, base: Views, policy: Views) {
+    let mean = c.regions.iter().map(|r| r.pop.total()).sum::<f64>() / c.regions.iter().map(|r| r.area).sum::<f64>().max(1.0);
+    for r in &mut c.regions {
+        // Gęsto zaludnione, miejskie regiony są bardziej postępowe i otwarte.
+        let city = ((r.pop.total() / r.area.max(1.0) / mean.max(1e-9)).max(0.02).ln() * 0.05).clamp(-0.12, 0.15);
+        for (g, lean) in r.groups.iter_mut().zip(LEAN) {
+            let local = g.views;
+            g.roots = std::array::from_fn(|a| (base[a] + lean[a] + local[a] - city * [0.0, 1.0, 0.4, 0.8][a]).clamp(-0.95, 0.95));
+            g.views = g.roots;
+            g.approval = (BASE + 0.55 * (0.26 - view_distance(&g.views, &policy))).clamp(0.1, 0.9);
+        }
+    }
+    c.politics.approval = average(c, |g| g.approval);
+}
+pub fn average(c: &Country, f: impl Fn(&Group) -> f64) -> f64 {
+    let (mut s, mut n) = (0.0, 0.0);
+    for g in c.regions.iter().flat_map(|r| &r.groups) { s += f(g) * g.size; n += g.size; }
+    s / f64::max(n, 1e-9)
+}
+
+pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], war: bool) {
+    let get = |k| p.get(c, k);
+    let policy = stance(ctx.data, &c.policies);
+    let m = &c.econ.m;
+    let usual = c.history.get("unemployment").map_or(m.unemployment, |h| { let t = &h[h.len().saturating_sub(36)..]; t.iter().map(|x| *x as f64).sum::<f64>() / t.len().max(1) as f64 });
+    let (inflation, unemployment) = (m.inflation, m.unemployment);
+    let (health, education, crime) = (c.society.health, c.society.education, c.society.crime);
+    let (press, state_media, propaganda, police, spying) = (get("press_freedom"), get("state_media"), get("propaganda"), get("police_powers"), get("surveillance"));
+    let months = ctx_date(ctx).months_since(c.politics.government.since).max(0) as f64;
+    // Przeciętny głos mediów, ważony zasięgiem.
+    let (mut voice, mut reach) = ([0.0; 4], 0.0);
+    for o in &c.media { for a in 0..4 { voice[a] += o.views[a] * o.reach; } reach += o.reach; }
+    if reach > 0.0 { voice.iter_mut().for_each(|x| *x /= reach); }
+    let mut shocks = [0.0; 10];
+    let mut blame: BTreeMap<CauseId, f64> = BTreeMap::new();
+    for (g, x, cause) in hits { if *g < 10 { shocks[*g] += x * 0.35; *blame.entry(*cause).or_default() += x; } }
+
+    let mut now = [0.0; DRIVERS.len()];
+    let mut size = 0.0;
+    let before = average(c, |g| g.approval);
+    let migrants = (c.society.migration.max(0.0) / c.regions.iter().map(|r| r.pop.total()).sum::<f64>().max(1e-9)).min(0.03);
+    for r in &mut c.regions {
+        let damage = r.damage;
+        for (k, g) in r.groups.iter_mut().enumerate() {
+            if g.income_ref <= 0.0 { g.income_ref = g.income; }
+            let change = if g.income_ref > 0.0 { (g.income / g.income_ref - 1.0).clamp(-0.4, 0.3) } else { 0.0 };
+            // Do nowego poziomu życia ludzie przywykają w kilka lat.
+            g.income_ref += (g.income - g.income_ref) / 30.0;
+            g.shock = (g.shock * 0.93 + shocks[k]).clamp(-0.6, 0.4);
+            let distance = view_distance(&g.views, &policy);
+            let (sick, school) = match k { 8 => (2.0, 0.3), 7 => (0.6, 2.2), _ => (1.0, 1.0) };
+            let parts = [
+                // Strata boli bardziej niż równy jej zysk cieszy.
+                if change < 0.0 { 1.5 * change } else { 0.8 * change },
+                -1.1 * (inflation - 0.03).clamp(-0.02, 0.35),
+                (-1.4 * (unemployment - usual) - 0.35 * (unemployment - 0.06)).clamp(-0.25, 0.1) * if k == 9 { 1.5 } else { 1.0 },
+                0.55 * (0.26 - distance),
+                0.16 * (health - 0.68) * sick,
+                0.1 * (education - 0.65) * school,
+                -0.3 * (crime - 0.28),
+                -0.35 * damage + if war { 0.04 } else { 0.0 },
+                (0.12 * propaganda + 0.07 * state_media) * (1.0 - 0.6 * press) * (1.2 - 0.5 * education),
+                -(0.0011 * months).min(0.08),
+                g.shock,
+            ];
+            let target = (BASE + parts.iter().sum::<f64>()).clamp(0.02, 0.97);
+            for (n, x) in now.iter_mut().zip(parts) { *n += x * g.size; }
+            size += g.size;
+            g.approval += (target - g.approval) * PACE;
+            let mood = (0.52 + 0.9 * change - 0.6 * (inflation - 0.03).clamp(0.0, 0.4) - 0.4 * (unemployment - 0.06) + 0.25 * (health - 0.68) - 0.3 * (crime - 0.28) - 0.5 * damage + 0.3 * g.shock).clamp(0.02, 0.98);
+            g.mood += (mood - g.mood) * PACE;
+            let fear = (0.45 * spying + 0.35 * police - 0.25).clamp(0.0, 0.7) * (1.0 - 0.4 * press);
+            g.fear += (fear - g.fear) * 0.06;
+            let restless = [1.0, 0.8, 0.95, 0.75, 0.9, 0.7, 0.75, 1.6, 0.55, 1.35][k];
+            let rage = (0.03 + 0.55 * (0.36 - g.approval).max(0.0) + 0.35 * (distance - 0.32).max(0.0) + 0.5 * (-change - 0.05).max(0.0) + 0.35 * (-g.shock).max(0.0)) * restless;
+            g.radicalism += (rage.clamp(0.0, 1.0) - g.radicalism) * if rage > g.radicalism { 0.12 } else { 0.05 };
+            // Poglądy: korzenie, media, propaganda i własne doświadczenie.
+            let lived: Views = [-0.004 * (-change).max(0.0) * 5.0 - 0.002 * (unemployment - 0.08).max(0.0) * 5.0, 0.0, 0.006 * (crime - 0.35).max(0.0) * 3.0, 0.08 * migrants];
+            for a in 0..4 {
+                let push = if reach > 0.0 { (voice[a] - g.views[a]) * 0.004 * press.max(0.3) } else { 0.0 };
+                let state = (policy[a] - g.views[a]) * 0.006 * propaganda;
+                g.views[a] = (g.views[a] + (g.roots[a] - g.views[a]) * 0.012 + push + state + lived[a]).clamp(-1.0, 1.0);
+                g.roots[a] += (g.views[a] - g.roots[a]) * 0.003;
+            }
+        }
+    }
+    // Składniki wygładzamy tak samo jak poparcie, dzięki czemu ich zmiany sumują się do zmiany poparcia.
+    let fresh = c.society.drivers.is_empty();
+    for (k, x) in DRIVERS.iter().zip(now) {
+        let x = x / f64::max(size, 1e-9);
+        let old = *c.society.drivers.get(*k).unwrap_or(&x);
+        let new = if fresh { x } else { old + (x - old) * PACE };
+        c.society.drivers.insert(k.to_string(), new);
+        if !fresh && *k != "why.decisions" { c.explain.add("approval", k, new - old, None); }
+    }
+    // Zmianę z decyzji dzielimy między przyczyny z tego miesiąca, resztę podpisujemy ogólnie.
+    if !fresh {
+        let rest = average(c, |g| g.approval) - before - DRIVERS.iter().filter(|k| **k != "why.decisions").map(|k| c.explain.now("approval", k)).sum::<f64>();
+        let total: f64 = blame.values().map(|x| x.abs()).sum();
+        if total > 0.0 && rest.abs() > 1e-5 { for (cause, x) in &blame { c.explain.add("approval", "why.decisions", rest.abs() * x / total, Some(*cause)); } } else { c.explain.add("approval", "why.decisions", rest, None); }
+    }
+
+    let s = (average(c, |g| g.mood), average(c, |g| g.approval), average(c, |g| g.radicalism));
+    let corruption = 1.0 - p.get(c, "anticorruption");
+    let spread = polarization(c);
+    let (crime, judges) = (c.society.crime, p.get(c, "judicial_independence"));
+    c.society.mood = s.0;
+    c.society.trust += ((0.15 + 0.35 * s.1 + 0.2 * s.0 + 0.15 * judges + 0.15 * (1.0 - corruption) - 0.15 * crime) - c.society.trust) / 18.0;
+    c.society.cohesion += ((0.75 - 0.9 * spread - 0.4 * s.2 - 0.3 * (c.econ.m.gini - 0.3)).clamp(0.0, 1.0) - c.society.cohesion) / 24.0;
+    issues(c, p, war);
+}
+fn ctx_date(ctx: &Ctx) -> Date { Date((ctx.tick / WEEKS_PER_MONTH as u64) as i32 - i32::from(ctx.tick % WEEKS_PER_MONTH as u64 == 0 && ctx.tick > 0)) }
+
+/// Rozrzut poglądów między grupami.
+fn polarization(c: &Country) -> f64 {
+    let mean: Views = std::array::from_fn(|a| average(c, |g| g.views[a]));
+    average(c, |g| view_distance(&g.views, &mean))
+}
+fn issues(c: &mut Country, p: &P, war: bool) {
+    let m = &c.econ.m;
+    let n = c.regions.len().max(1) as f64;
+    let mean = |f: fn(&Region) -> f64| c.regions.iter().map(f).sum::<f64>() / n;
+    let mut v: Vec<(String, f64)> = [
+        ("prices", 6.0 * (m.inflation - 0.025).max(0.0)), ("jobs", 4.0 * (m.unemployment - 0.045).max(0.0)), ("incomes", 3.0 * (-c.society.drivers.get("why.income").copied().unwrap_or(0.0)).max(0.0) + 0.08),
+        ("health", 1.2 * (0.82 - c.society.health).max(0.0) + 0.06), ("schools", 0.8 * (0.8 - c.society.education).max(0.0)), ("crime", 1.1 * (c.society.crime - 0.18).max(0.0)),
+        ("housing", 0.9 * (1.0 - mean(|r| r.econ.housing)).max(0.0) + 0.04), ("corruption", 0.45 * (0.8 - p.get(c, "anticorruption")).max(0.0)), ("migration", 14.0 * (c.society.migration.max(0.0) / c.population().max(1e-9)) + 0.4 * c.society.foreign_born),
+        ("freedom", 0.7 * (0.55 - p.get(c, "press_freedom")).max(0.0) * (1.0 - average(c, |g| g.fear))), ("war", if war { 0.8 } else { 0.0 } + 1.5 * mean(|r| r.damage)), ("inequality", 1.4 * (m.gini - 0.3).max(0.0)), ("energy", 0.8 * (0.9 - mean(|r| r.econ.power)).max(0.0)),
+    ].into_iter().map(|(k, x)| (format!("issue.{k}"), x)).collect();
+    v.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+    v.truncate(6);
+    let s: f64 = v.iter().map(|x| x.1).sum();
+    v.iter_mut().for_each(|x| x.1 /= s.max(1e-9));
+    c.society.issues = v;
+}
+
+/// Kogo wprost dotyka zmiana polityki: (polityka, [(grupa, dotkliwość przy przejściu przez cały zakres)], czy to pieniądze).
+const INCIDENCE: &[(&str, &[(usize, f64)], bool)] = &[
+    ("pension_level", &[(8, 1.6)], true), ("unemployment_benefit", &[(9, 1.4), (0, 0.15)], true), ("social_assistance", &[(9, 1.0), (8, 0.2), (2, 0.15)], true), ("child_benefit", &[(0, 0.5), (2, 0.5), (1, 0.45), (3, 0.3), (9, 0.4)], true),
+    ("retirement_age", &[(0, -1.1), (2, -0.8), (1, -0.5), (5, -0.6), (3, -0.5), (4, -0.25)], false), ("minimum_wage", &[(2, 0.7), (0, 0.4), (6, -0.6)], false), ("labor_protection", &[(0, 0.5), (2, 0.4), (6, -0.45)], false),
+    ("union_rights", &[(0, 0.45), (5, 0.3), (6, -0.35)], false), ("working_week", &[(0, -0.8), (2, -0.7), (5, -0.5), (3, -0.4), (6, 0.5)], false), ("public_wages", &[(5, 1.5)], true), ("tuition_fees", &[(7, -1.2), (3, -0.3)], false),
+    ("conscription", &[(7, -0.9), (0, -0.2)], false), ("subsidy_farming", &[(1, 1.8)], false), ("spend_education", &[(7, 0.7), (5, 0.5)], false), ("spend_health", &[(8, 0.9), (5, 0.3), (9, 0.3)], false), ("spend_culture", &[(4, 0.3)], false),
+    ("spend_housing", &[(2, 0.4), (0, 0.35), (7, 0.3)], false), ("surveillance", &[(4, -0.35), (7, -0.45)], false), ("internet_control", &[(7, -0.6), (4, -0.4), (6, -0.2)], false), ("press_freedom", &[(4, 0.3), (7, 0.25)], false),
+];
+pub fn exposure(w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> {
+    let c = w.country(actor);
+    let mut after = c.policies.clone();
+    let mut hit = [(0.0f64, 0.0f64); 10];
+    let size: [f64; 10] = std::array::from_fn(|k| c.regions.iter().map(|r| r.groups[k].size).sum());
+    let income = average(c, |g| g.income);
+    for op in ops {
+        match op {
+            LawOp::SetPolicy { policy, value } => {
+                let Some(id) = ctx.data.find_policy(policy) else { continue };
+                let def = &ctx.data.policies[id.i()];
+                let d = value - after[id.i()];
+                after[id.i()] = *value;
+                if let Some((_, groups, money)) = INCIDENCE.iter().find(|x| x.0 == policy) {
+                    for (g, k) in *groups {
+                        let m = if *money { d * k.min(1.0) * income * 12.0 * size[*g] / 1000.0 } else { 0.0 };
+                        hit[*g].0 += k * d / (def.max - def.min);
+                        hit[*g].1 += m;
+                    }
+                }
+            }
+            LawOp::Program { target, budget, .. } => if let Some(g) = GroupKind::ALL.iter().find(|g| g.id() == target) {
+                hit[g.i()].0 += (budget * 40.0).min(0.6);
+                hit[g.i()].1 += budget * c.econ.m.gdp;
+            },
+            _ => {}
+        }
+    }
+    let (old, new) = (stance(ctx.data, &c.policies), stance(ctx.data, &after));
+    let mut out = vec![];
+    for k in 0..10 {
+        let target = EntityRef::Group(actor, k as u8);
+        if hit[k].0.abs() > 0.004 { out.push(Exposure { target, magnitude: hit[k].0.clamp(-1.0, 1.0), money: hit[k].1, key: "why.own_interest".into() }); }
+        let v: Views = std::array::from_fn(|a| c.regions.iter().map(|r| r.groups[k].views[a] * r.groups[k].size).sum::<f64>() / size[k].max(1e-9));
+        let shift = (view_distance(&v, &old) - view_distance(&v, &new)) * 2.5;
+        if shift.abs() > 0.004 { out.push(Exposure { target, magnitude: shift.clamp(-1.0, 1.0), money: 0.0, key: "why.views".into() }); }
+    }
+    out
+}
+
+pub fn overview(w: &World, ctx: &Ctx, c: &Country) -> Value {
+    let lang = &w.settings.lang;
+    let groups: Vec<Value> = GroupKind::ALL.iter().map(|k| {
+        let (mut n, mut a, mut m, mut r, mut i, mut v) = (0.0, 0.0, 0.0, 0.0, 0.0, [0.0; 4]);
+        for g in c.regions.iter().map(|x| &x.groups[k.i()]) { n += g.size; a += g.approval * g.size; m += g.mood * g.size; r += g.radicalism * g.size; i += g.income * g.size; for x in 0..4 { v[x] += g.views[x] * g.size; } }
+        let d = f64::max(n, 1e-9);
+        json!({"kind": k.id(), "name": ctx.data.text(lang, &format!("group.{}", k.id())), "size": n, "approval": a / d, "mood": m / d, "radicalism": r / d, "income": i / d, "views": v.map(|x| x / d)})
+    }).collect();
+    json!({"groups": groups, "stance": stance(ctx.data, &c.policies), "mood": c.society.mood, "trust": c.society.trust, "cohesion": c.society.cohesion, "crime": c.society.crime, "strikes": c.society.strikes,
+        "drivers": c.society.drivers.iter().map(|(k, v)| json!({"text": ctx.data.text(lang, k), "value": v})).collect::<Vec<_>>(),
+        "issues": c.society.issues.iter().map(|(k, v)| json!({"key": k, "text": ctx.data.text(lang, k), "weight": v})).collect::<Vec<_>>(),
+        "unrest": c.regions.iter().filter(|r| r.unrest > 0.1).map(|r| json!({"region": r.id, "name": w.name(ctx.data, EntityRef::Region(r.id), lang), "value": r.unrest})).collect::<Vec<_>>()})
+}

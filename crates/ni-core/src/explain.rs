@@ -23,6 +23,8 @@ impl Explain {
             None => v.push(Part { key: key.into(), cause, value }),
         }
     }
+    /// Suma wpisów składnika w bieżącym miesiącu.
+    pub fn now(&self, metric: &str, key: &str) -> f64 { self.now.get(metric).map_or(0.0, |v| v.iter().filter(|p| p.key == key).map(|p| p.value).sum()) }
     pub fn close_month(&mut self) {
         let mut m = std::mem::take(&mut self.now);
         for v in m.values_mut() { v.sort_by(|a, b| b.value.abs().total_cmp(&a.value.abs())); v.truncate(12); }

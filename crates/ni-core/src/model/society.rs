@@ -41,7 +41,16 @@ pub struct Group {
     pub income: f64,
     pub spending: f64,
     pub debt: f64,
+    /// Do czego grupa przywykła: wolno goniąca średnia dochodu realnego.
+    #[serde(default)]
+    pub income_ref: f64,
     pub views: Views,
+    /// Poglądy zakorzenione, do których grupa wraca, gdy nic nimi nie porusza.
+    #[serde(default)]
+    pub roots: Views,
+    /// Świeże krzywdy (−) i korzyści (+) z konkretnych decyzji; wygasa z miesiąca na miesiąc.
+    #[serde(default)]
+    pub shock: f64,
     pub view_spread: f64,
     /// 0..1
     pub approval: f64, pub mood: f64, pub radicalism: f64, pub fear: f64,
@@ -59,4 +68,17 @@ pub struct Society {
     /// Najważniejsze problemy zdaniem ludzi: (klucz, waga).
     pub issues: Vec<(String, f64)>,
     pub strikes: f64,
+    /// Mnożniki dopasowane w `init`, żeby urodzenia, zgony i migracje zgadzały się z danymi.
+    #[serde(default)]
+    pub birth_k: f64,
+    #[serde(default)]
+    pub death_k: f64,
+    /// Migracja netto z ostatnich 12 miesięcy w tys. osób oraz udział urodzonych za granicą.
+    #[serde(default)]
+    pub migration: f64,
+    #[serde(default)]
+    pub foreign_born: f64,
+    /// Z czego składa się dziś poparcie dla władzy: (klucz `why.*`, wkład). Suma + 0,46 ≈ średnie poparcie.
+    #[serde(default)]
+    pub drivers: std::collections::BTreeMap<String, f64>,
 }

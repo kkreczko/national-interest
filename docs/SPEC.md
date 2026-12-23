@@ -108,3 +108,5 @@ Moduł **zapisuje** tylko swoje pola, resztę czyta. Wyjątki są wypisane. Kole
 
 ## 10. Praca równoległa
 Każdy buduje i testuje tylko swój crate: `CARGO_TARGET_DIR=target/<moduł> cargo test -p ni-<moduł>`. Commit wyłącznie własnych ścieżek: `git add <ścieżki> && git commit -m "…" -- <ścieżki>`. Potrzebna zmiana w `ni-core`: wolno dodawać pola w swoim pliku `model/<moduł>.rs` (i ich wartości startowe w `genesis.rs`) oraz pomocnicze funkcje; nie wolno zmieniać znaczenia istniejących. Każdą taką zmianę sprawdź przez `cargo check -p ni-core` przed zapisaniem commita.
+
+**Rodzaje programów** (`LawOp::Program.kind`; `target` to grupa społeczna, branża lub pusty tekst). Economy płaci budżet (płace i zakupy we właściwych branżach), society liczy skutki: `stem_women` (dziewczyny na politechniki), `stem`, `vocational`, `family`, `health`, `anti_drug`, `integration`, `housing`, `jobs`, `culture`, `patriotism`, `veterans`, `digital`, `poverty`.

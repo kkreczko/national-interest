@@ -104,7 +104,7 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
             controller: Controller::Algorithm, policies: policies(data, d, extra.as_ref()), measures: vec![], pending_ops: vec![], regions: vec![], firms: vec![],
             econ: Econ {
                 ledger: l, gov, central_bank, bank, fx_dealer, plants: vec![], price: vec![1.0; ng], supply: vec![0.0; ng], demand: vec![0.0; ng], imports: vec![0.0; ng], exports: vec![0.0; ng],
-                loans: 0.0, bad_loans: 0.0, bank_equity: 0.0, reserves: vec![0.0; ng],
+                loans: 0.0, bad_loans: 0.0, bank_equity: 0.0, reserves: vec![0.0; ng], x: EconX::default(),
                 m: Macro { gdp: d.ind("gdp_musd"), gdp_real: d.ind("gdp_musd"), growth: d.ind("growth"), cpi: 1.0, inflation: d.ind("inflation"), unemployment: d.ind("unemployment"), fx: 1.0, debt: d.ind("debt_gdp") * d.ind("gdp_musd"), reserves: d.ind("reserves_musd"), gini: d.ind("gini"), ..Default::default() },
             },
             society: Society { mood: 0.5, trust: 0.25 + 0.5 * d.ind("gov_eff"), cohesion: 0.3 + 0.5 * d.ind("stability"), education: d.ind("secondary").min(1.0) * 0.6 + d.ind("tertiary").min(1.0) * 0.4, health: ((d.ind("life_exp") - 50.0) / 35.0).clamp(0.0, 1.0), crime: 1.0 - d.ind("rule_of_law"), ..Default::default() },
@@ -129,7 +129,7 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
         let adults = pop.total() - pop.aged(0, 15);
         let shares = group_shares(d, r);
         let groups = shares.iter().map(|s| Group {
-            size: s * adults, acc: c.econ.ledger.open(AccKind::Group, false), income: 0.0, spending: 0.0, debt: 0.0,
+            size: s * adults, acc: c.econ.ledger.open(AccKind::Group, false), income: 0.0, spending: 0.0, debt: 0.0, income_ref: 0.0, roots: [0.0; 4], shock: 0.0,
             views: [0.0; 4].map(|x: f64| x + rng.normal() * 0.02), view_spread: 0.45, approval: 0.5, mood: 0.5, radicalism: 0.05, fear: 0.1, party_support: vec![],
         }).collect();
         let small_acc = Some(c.econ.ledger.open(AccKind::SmallFirms, false));
