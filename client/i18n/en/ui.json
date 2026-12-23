@@ -882,5 +882,12 @@
  "ui.climate.weeks": "{n} weeks",
  "ui.climate.weather": "Weather",
  "ui.climate.norm": "normal: {n}",
- "ui.region": "region"
+ "ui.region": "region",
+ "finale.title": "How history will remember you",
+ "finale.grades": "Grades",
+ "finale.events": "Defining moments",
+ "finale.quiet": "Nothing that would make the textbooks.",
+ "finale.stay": "Keep governing",
+ "finale.leave": "Save and finish",
+ "finale.open": "End your rule and see the verdict"
 }

@@ -882,5 +882,12 @@
  "ui.climate.weeks": "na {n} tyg.",
  "ui.climate.weather": "Pogoda",
  "ui.climate.norm": "norma: {n}",
- "ui.region": "region"
+ "ui.region": "region",
+ "finale.title": "Tak zapamięta cię historia",
+ "finale.grades": "Oceny",
+ "finale.events": "Najważniejsze chwile",
+ "finale.quiet": "Nic, co trafiłoby do podręczników.",
+ "finale.stay": "Rządź dalej",
+ "finale.leave": "Zapisz i zakończ",
+ "finale.open": "Zakończ rządy i zobacz ocenę"
 }
