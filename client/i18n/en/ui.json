@@ -840,5 +840,8 @@
  "party.backer": "Funded by",
  "party.secret": "in secret",
  "party.scandal": "weight of scandals",
- "party.split_risk": "risk of a split"
+ "party.split_risk": "risk of a split",
+ "press.others": "Others on the same story",
+ "ui.persuade": "Whom to persuade? The game will suggest the best offer:",
+ "ui.no_offer": "{party} cannot be persuaded to back this bill."
 }
