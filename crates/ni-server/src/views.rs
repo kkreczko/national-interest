@@ -1,0 +1,215 @@
+//! Metody protokołu. Wszystko, co opuszcza serwer w trybie gry, przechodzi przez wiedzę państwa gracza.
+use crate::game::*;
+use ni_core::prelude::*;
+use std::sync::{Arc, atomic::Ordering};
+
+pub fn envelope(id: Value, r: Result<Value, String>) -> Value { match r { Ok(v) => json!({"id": id, "ok": true, "result": v}), Err(e) => json!({"id": id, "ok": false, "error": e}) } }
+/// Metody, które czekają na model albo sieć.
+pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "llm.test" | "llm.download" | "game.new" | "game.load") }
+
+fn who(g: &Game, player: u8) -> Result<(&Player, Viewer), String> {
+    let p = g.meta.players.iter().find(|p| p.id == player).ok_or("nieznany gracz")?;
+    Ok((p, Viewer { country: p.country, omniscient: g.meta.mode != Mode::Play }))
+}
+fn country(g: &Game, p: &Value, v: Viewer) -> Result<CountryId, String> {
+    match &p["country"] {
+        Value::String(s) => g.engine.data.find_country(s).ok_or(format!("nieznane państwo {s}")),
+        Value::Number(n) => n.as_u64().filter(|i| (*i as usize) < g.engine.world.countries.len()).map(|i| CountryId(i as u16)).ok_or("nieznane państwo".into()),
+        _ => v.country.ok_or("podaj państwo".into()),
+    }
+}
+fn command(g: &Game, player: u8, p: &Value) -> Result<Command, String> {
+    let (me, v) = who(g, player)?;
+    let (actor, source) = match g.meta.mode {
+        Mode::Play => (me.country.ok_or("nie prowadzisz państwa")?, Source::Player),
+        Mode::Editor => (country(g, p, v)?, Source::Editor),
+        Mode::Observer => return Err("obserwator nie wydaje poleceń".into()),
+    };
+    let action = p["action"].as_str().ok_or("brak akcji")?;
+    if action == "editor.control" && g.meta.mode == Mode::Play { return Err("tylko w trybie edytora".into()); }
+    Ok(Command::new(actor, source, action, p.get("params").cloned().unwrap_or(json!({}))))
+}
+
+pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Value, String> {
+    let text = |k: &str| p[k].as_str().ok_or(format!("brak „{k}”"));
+    let hub = &s.hub;
+    match method {
+        "hello" => Ok(json!({"game": "National Interest", "version": env!("CARGO_PKG_VERSION")})),
+        "static.defs" => Ok(defs(s)),
+        "game.new" => s.new_game(p),
+        "game.load" => s.load(text("file")?),
+        "game.saves" => Ok(s.list_saves()),
+        "game.save" => { if s.busy() { return Err("trwa liczenie tury".into()); } s.with(|g| s.save(g, text("name")?)).map(|_| json!({})) }
+        "game.status" => s.with(|g| Ok(s.status(g))),
+        "game.end_turn" => s.end_turn(player),
+        "game.settings" => s.with_idle(|g| {
+            let q = g.meta.players.iter_mut().find(|q| q.id == player).ok_or("nieznany gracz")?;
+            if let Some(m) = p["turn_months"].as_u64() { if ![1, 3, 6, 12].contains(&m) { return Err("tura trwa 1, 3, 6 lub 12 miesięcy".into()); } q.turn_months = m as u32; }
+            if let Some(x) = p["interrupt"].as_f64() { q.interrupt = x.clamp(0.0, 101.0); }
+            Ok(json!(q))
+        }),
+        // Tryb obserwatora i edytora: odtwarzanie, pauza, tempo.
+        "game.auto" => {
+            s.with(|g| if g.meta.mode == Mode::Play { Err("dostępne w trybie obserwatora i edytora".into()) } else { Ok(()) })?;
+            if let Some(d) = p["delay_ms"].as_u64() { s.delay_ms.store(d.min(10_000) as u32, Ordering::SeqCst); }
+            if let Some(on) = p["on"].as_bool() { s.auto.store(on, Ordering::SeqCst); s.notify(); }
+            Ok(json!({"auto": s.auto.load(Ordering::SeqCst)}))
+        }
+        "chat.send" => { s.push("chat", json!({"player": player, "text": text("text")?.chars().take(500).collect::<String>()})); Ok(json!({})) }
+
+        "action.preview" => s.with(|g| Ok(json!(g.engine.preview(&command(g, player, p)?)?))),
+        "action.execute" => s.with_idle(|g| { let c = command(g, player, p)?; let o = g.engine.execute(c)?; Ok(json!({"text": g.engine.world.render(&g.engine.data, &g.meta.lang, &o.key, &o.args), "outcome": o})) }),
+        "talk.send" => { let a = s.with(|g| who(g, player)?.1.country.ok_or("nie prowadzisz państwa".into()))?; s.talk(a, p) }
+        "law.translate" => { let a = s.with(|g| { let v = who(g, player)?.1; country(g, p, v) })?; s.translate_law(a, text("text")?) }
+        "press.issue" => {
+            let (v, d) = s.with(|g| {
+                let mut v = who(g, player)?.1;
+                if v.omniscient { v.country = Some(country(g, p, v)?); }
+                // Bez daty: ostatni zakończony miesiąc.
+                Ok((v, p["date"].as_i64().map_or(g.engine.world.date.plus(-1), |d| Date(d as i32))))
+            })?;
+            s.newspaper(v, d)
+        }
+
+        "llm.info" => Ok(hub.describe()),
+        "llm.config" => { let c: ni_llm::Config = serde_json::from_value(p["config"].clone()).map_err(|e| e.to_string())?; for q in &c.providers { if !(q.base_url.is_empty() || q.base_url.starts_with("https://") || q.base_url.starts_with("http://127.0.0.1") || q.base_url.starts_with("http://localhost")) { return Err(format!("{}: adres musi zaczynać się od https://", q.label)); } } hub.set_config(c)?; Ok(hub.describe()) }
+        "llm.key" => { hub.set_key(text("provider")?, p["key"].as_str().unwrap_or(""))?; Ok(json!({})) }
+        "llm.test" => { let q: ni_llm::Provider = serde_json::from_value(p["provider"].clone()).map_err(|e| e.to_string())?; hub.test(&q).map(|m| json!({"models": m})).map_err(|e| e.to_string()) }
+        "llm.local" => { let mut c = hub.config(); c.local = serde_json::from_value(p["local"].clone()).map_err(|e| e.to_string())?; if c.local.enabled { hub.local.start(&c.local)?; } else { hub.local.stop(); } hub.set_config(c)?; Ok(hub.describe()) }
+        "llm.download" => hub.local.download(text("url")?).map(|f| json!({"file": f})),
+
+        "compare.start" => crate::batch::compare_in_background(s, p),
+        "compare.report" => Ok(s.report.lock().unwrap().clone()),
+
+        "world.map" => s.with(|g| map(g, who(g, player)?.1, p)),
+        "world.countries" => s.with(|g| Ok(json!(g.engine.world.countries.iter().map(|c| json!({
+            "id": c.id, "iso3": c.iso3, "gdp": c.econ.m.gdp / c.econ.m.fx.max(1e-9), "population": c.population(), "growth": c.econ.m.growth, "inflation": c.econ.m.inflation, "unemployment": c.econ.m.unemployment, "approval": c.politics.approval,
+            "stability": c.politics.stability, "regime": c.politics.regime, "leader": g.engine.world.people.get(c.politics.leader().i()).map(|p| p.name()), "controller": c.controller })).collect::<Vec<_>>()))),
+        "world.country" => s.with(|g| country_view(g, who(g, player)?.1, p)),
+        "world.region" => s.with(|g| region_view(g, p)),
+        "world.history" => s.with(|g| {
+            let c = g.engine.world.country(country(g, p, who(g, player)?.1)?);
+            let keys: Vec<&str> = p["metrics"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            Ok(json!({"start": g.engine.world.settings.start, "series": keys.iter().filter_map(|k| Some((k.to_string(), c.history.get(*k)?))).collect::<std::collections::BTreeMap<_, _>>()}))
+        }),
+        "world.explain" => s.with(|g| {
+            let w = &g.engine.world;
+            let v = who(g, player)?.1;
+            let id = country(g, p, v)?;
+            let parts = w.country(id).explain.sum(text("metric")?, p["months"].as_u64().unwrap_or(12) as usize);
+            Ok(json!(parts.iter().take(12).map(|x| {
+                // Cudzej tajemnicy nie zdradzamy nawet w wyjaśnieniu.
+                let cause = x.cause.and_then(|c| w.causes.get(c.i())).filter(|c| !c.secret || v.omniscient || c.actor == v.country);
+                json!({"text": g.engine.data.text(&g.meta.lang, &x.key), "value": x.value, "cause": cause.map(|c| w.render(&g.engine.data, &g.meta.lang, &c.key, &c.args))})
+            }).collect::<Vec<_>>()))
+        }),
+        "world.events" => s.with(|g| {
+            let w = &g.engine.world;
+            let v = who(g, player)?.1;
+            let since = p["since"].as_i64().map_or(w.date.plus(-12), |d| Date(d as i32));
+            let only = match p.get("country") { Some(x) if !x.is_null() => Some(country(g, p, v)?), _ => None };
+            let min = p["min"].as_f64().unwrap_or(0.0);
+            let from = w.events.partition_point(|e| e.date < since);
+            let mut out: Vec<&Event> = w.events[from..].iter().filter(|e| e.importance >= min && (v.omniscient || v.country.is_some_and(|c| e.visible_to(c))) && only.is_none_or(|c| e.countries.contains(&c))).collect();
+            if out.len() > 400 { out.sort_by(|a, b| b.importance.total_cmp(&a.importance)); out.truncate(400); out.sort_by_key(|e| e.id); }
+            Ok(json!(out.iter().map(|e| event_view(g, e)).collect::<Vec<_>>()))
+        }),
+        "world.name" => s.with(|g| Ok(json!(g.engine.world.name(&g.engine.data, text("entity")?.parse()?, &g.meta.lang)))),
+        "ai.options" => s.with(|g| {
+            let v = who(g, player)?.1;
+            let c = country(g, p, v)?;
+            if !v.sees(c) { return Err("nie znasz planów tego państwa".into()); }
+            Ok(json!(g.engine.candidates(c).iter().map(|o| json!({"text": g.engine.world.render(&g.engine.data, &g.meta.lang, &o.key, &o.args), "action": o.action, "params": o.params, "value": o.value})).collect::<Vec<_>>()))
+        }),
+        // Panele modułów: economy.*, society.*, politics.*, people.*, nations.*
+        m => s.with(|g| { let v = who(g, player)?.1; g.engine.query(v, m, p) }),
+    }
+}
+
+fn event_view(g: &Game, e: &Event) -> Value {
+    let w = &g.engine.world;
+    let r = |part: &str| w.render(&g.engine.data, &g.meta.lang, &format!("event.{}.{part}", e.key), &e.args);
+    json!({"id": e.id, "date": e.date, "key": e.key, "title": r("title"), "body": r("body"), "importance": e.importance, "countries": e.countries, "entities": e.entities, "region": e.region, "secret": e.visibility != Visibility::Public})
+}
+
+/// Definicje niezmienne w trakcie partii.
+fn defs(s: &Shared) -> Value {
+    let d = &s.data;
+    let names = |pl: &str, en: &str| json!({"pl": pl, "en": en});
+    // Akcje nie zależą od świata, wystarczą same moduły.
+    let actions: Vec<ActionDef> = crate::systems().iter().flat_map(|x| x.actions()).collect();
+    let action_text = |lang: &str| -> std::collections::BTreeMap<String, String> { actions.iter().flat_map(|a| [format!("action.{}", a.id), format!("action.{}.desc", a.id)]).map(|k| { let t = d.text(lang, &k).to_string(); (k, t) }).collect() };
+    json!({
+        "goods": d.goods.iter().map(|x| json!({"id": x.id, "name": names(&x.name_pl, &x.name_en), "category": x.category})).collect::<Vec<_>>(),
+        "industries": d.industries.iter().map(|x| json!({"id": x.id, "name": names(&x.name_pl, &x.name_en), "sector": x.sector, "outputs": x.outputs, "inputs": x.inputs})).collect::<Vec<_>>(),
+        "policies": d.policies,
+        "countries": d.countries.iter().map(|x| json!({"iso3": x.iso3, "iso2": x.iso2, "name": names(&x.name_pl, &x.name_en), "tier": x.tier, "color": x.color, "currency": x.currency, "blocs": x.blocs, "gdp": x.ind("gdp_musd"), "population": x.ind("population"), "continent": x.continent})).collect::<Vec<_>>(),
+        "regions": d.regions.iter().map(|x| json!({"id": x.id, "iso3": x.iso3, "name": names(&x.name_pl, &x.name_en), "lat": x.lat, "lon": x.lon, "city": names(&x.city_pl, &x.city_en)})).collect::<Vec<_>>(),
+        "actions": actions, "texts": {"pl": action_text("pl"), "en": action_text("en")},
+        "groups": GroupKind::ALL.map(|x| x.id()), "metrics": metrics_keys(),
+    })
+}
+fn metrics_keys() -> Vec<&'static str> { vec!["gdp", "gdp_real", "growth", "inflation", "unemployment", "wage", "policy_rate", "bond_yield", "fx", "exports", "imports", "revenue", "spending", "debt", "reserves", "stock_index", "gini", "shadow_share", "population", "mood", "trust", "health", "education", "crime", "approval", "stability", "legitimacy", "coup_risk", "unrest"] }
+
+/// Wartości warstwy mapy w kolejności regionów.
+fn map(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
+    let w = &g.engine.world;
+    let layer = p["layer"].as_str().unwrap_or("political");
+    let good = p["good"].as_str().map(|k| g.engine.data.find_good(k).ok_or(format!("nieznany towar {k}"))).transpose()?;
+    let me = v.country;
+    let f = |c: &Country, r: &Region| -> f64 {
+        let people = r.pop.total().max(1e-9);
+        let by_group = |f: fn(&Group) -> f64| { let n: f64 = r.groups.iter().map(|x| x.size).sum(); r.groups.iter().map(|x| f(x) * x.size).sum::<f64>() / n.max(1e-9) };
+        match layer {
+            "population" => people / r.area.max(1.0),
+            "gdp" => r.econ.gdp_y / c.econ.m.fx.max(1e-9) / people * 1000.0,
+            "approval" => by_group(|x| x.approval), "mood" => by_group(|x| x.mood), "radicalism" => by_group(|x| x.radicalism),
+            "unrest" => r.unrest, "damage" => r.damage,
+            "transport" => r.econ.transport, "power" => r.econ.power, "digital" => r.econ.digital, "housing" => r.econ.housing,
+            "unemployment" => c.econ.m.unemployment, "growth" => c.econ.m.growth, "inflation" => c.econ.m.inflation, "stability" => c.politics.stability,
+            "shadow" => c.econ.m.shadow_share, "press_freedom" => c.policy(g.engine.data.policy("press_freedom")),
+            "relations" => me.map_or(0.0, |m| w.diplomacy.score(m, c.id)),
+            "price" => good.map_or(0.0, |k| r.econ.price[k.i()] / c.econ.m.cpi.max(1e-9)), "stock" => good.map_or(0.0, |k| r.econ.stock[k.i()]),
+            _ => c.id.0 as f64,
+        }
+    };
+    const LAYERS: [&str; 22] = ["political", "population", "gdp", "approval", "mood", "radicalism", "unrest", "damage", "transport", "power", "digital", "housing", "unemployment", "growth", "inflation", "stability", "shadow", "press_freedom", "relations", "price", "stock", "owner"];
+    if !LAYERS.contains(&layer) { return Err(format!("nieznana warstwa {layer}")); }
+    let mut vals = vec![0.0f32; w.region_loc.len()];
+    let mut owner = vec![0u16; w.region_loc.len()];
+    for c in &w.countries { for r in &c.regions { vals[r.id.i()] = f(c, r) as f32; owner[r.id.i()] = r.occupied_by.unwrap_or(c.id).0; } }
+    Ok(json!({"layer": layer, "values": vals, "owner": owner}))
+}
+
+fn country_view(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
+    let w = &g.engine.world;
+    let id = country(g, p, v)?;
+    let c = w.country(id);
+    let m = &c.econ.m;
+    let mut out = json!({
+        "id": id, "iso3": c.iso3, "name": w.name(&g.engine.data, EntityRef::Country(id), &g.meta.lang), "full": c.full(), "controller": c.controller, "blocs": c.blocs, "currency": c.currency, "capital_region": c.capital,
+        "macro": m, "population": c.population(), "society": {"mood": c.society.mood, "trust": c.society.trust, "education": c.society.education, "health": c.society.health, "crime": c.society.crime, "issues": c.society.issues, "strikes": c.society.strikes},
+        "politics": {"regime": c.politics.regime, "approval": c.politics.approval, "stability": c.politics.stability, "legitimacy": c.politics.legitimacy, "next_election": c.politics.next_election, "since": c.politics.government.since,
+            "leader": c.politics.leader(), "leader_name": w.people.get(c.politics.leader().i()).map(|p| p.name())},
+        "policies": c.policies, "military": {"personnel": c.military.personnel}, "own": v.sees(id),
+    });
+    if v.sees(id) {
+        out["politics"]["capital"] = json!(c.politics.capital);
+        out["politics"]["capital_gain"] = json!(c.politics.capital_gain);
+        out["politics"]["coup_risk"] = json!(c.politics.coup_risk);
+        out["treasury"] = json!(c.econ.ledger.balance(c.econ.gov));
+        out["services"] = json!({"points": c.services.points, "points_gain": c.services.points_gain, "foreign": c.services.foreign, "counter": c.services.counter, "cyber": c.services.cyber});
+        out["military"] = json!(c.military);
+        out["ai"] = json!(c.ai);
+    } else if let Some(me) = v.country { out["relation"] = json!(w.diplomacy.score(me, id)); out["intel"] = json!(w.country(me).services.intel.get(id.i())); }
+    Ok(out)
+}
+fn region_view(g: &Game, p: &Value) -> Result<Value, String> {
+    let w = &g.engine.world;
+    let id = p["region"].as_u64().map(|i| RegionId(i as u16)).or_else(|| g.engine.data.find_region(p["region"].as_str()?)).filter(|r| r.i() < w.region_loc.len()).ok_or("nieznany region")?;
+    let (c, _) = w.region_loc[id.i()];
+    let r = w.region(id);
+    Ok(json!({"id": id, "country": c, "name": w.name(&g.engine.data, EntityRef::Region(id), &g.meta.lang), "population": r.pop.total(), "area": r.area, "coastal": r.coastal, "occupied_by": r.occupied_by, "unrest": r.unrest, "damage": r.damage,
+        "ages": r.pop.ages, "gdp": r.econ.gdp_y, "transport": r.econ.transport, "power": r.econ.power, "digital": r.econ.digital, "housing": r.econ.housing,
+        "groups": r.groups.iter().zip(GroupKind::ALL).map(|(x, k)| json!({"kind": k.id(), "size": x.size, "income": x.income, "views": x.views, "approval": x.approval, "mood": x.mood, "radicalism": x.radicalism, "party_support": x.party_support})).collect::<Vec<_>>()}))
+}

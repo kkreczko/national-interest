@@ -56,7 +56,7 @@ impl Engine {
         Engine { data, world, systems, brain, actions, log, paranoid: false, decided: false }
     }
     pub fn tick(&self) -> u64 { self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64 }
-    fn ctx(&self) -> Ctx<'_> { Ctx { data: &self.data, seed: self.world.seed, tick: self.tick(), systems: &self.systems } }
+    pub fn ctx(&self) -> Ctx<'_> { Ctx { data: &self.data, seed: self.world.seed, tick: self.tick(), systems: &self.systems } }
 
     pub fn actions(&self) -> impl Iterator<Item = &ActionDef> { self.actions.values().map(|x| &x.1) }
     fn system_for(&self, cmd: &Command) -> Result<usize, String> { self.actions.get(&cmd.action).map(|x| x.0).ok_or(format!("nieznana akcja {}", cmd.action)) }
