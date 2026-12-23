@@ -86,7 +86,10 @@ pub fn month(w: &mut World, ctx: &Ctx, govs: &[Gov]) {
         for (v, x) in [&mut p.strike, &mut p.protest, &mut p.support, &mut p.capital_flight].into_iter().zip(s) { *v = *v * 0.7 + 0.3 * x; }
         p.scandal *= 0.85;
     }
+    let since = w.date.plus(-12);
+    let told: std::collections::BTreeSet<(String, PersonId)> = w.events.iter().rev().take_while(|e| e.date >= since).filter(|e| e.key.starts_with("people.act_")).filter_map(|e| e.entities.first().and_then(|x| if let E::Person(p) = x { Some((e.key.clone(), *p)) } else { None })).collect();
     for (c, mut v) in loud {
+        v.retain(|x| !told.contains(&(format!("people.act_{}", x.2.id()), x.1)));
         v.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
         for (n, (weight, id, act, mut args, ents)) in v.into_iter().enumerate() {
             if (n >= 2 && weight < 0.45) || weight < 0.2 { continue; }

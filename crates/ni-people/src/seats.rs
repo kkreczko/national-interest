@@ -117,6 +117,9 @@ fn governors(w: &mut World, m: &mut Maker, c: CountryId, bench: &mut BTreeMap<Op
 }
 
 fn judges(w: &mut World, m: &mut Maker, c: CountryId, new: &mut Vec<PersonId>) {
+    let bench = w.people.iter().filter(|x| x.country == c && x.active() && x.roles.contains(&Role::Judge)).count();
+    let plain = w.country(c).politics.powers.court.as_ref().is_none_or(|k| k.doctrine);
+    if plain { for _ in bench..3 { new.push(m.person(w, Role::Judge, Spec { influence: 0.25, wealth: 10.0, ..Default::default() })); } }
     let Some(k) = &w.country(c).politics.powers.court else { return };
     let open: Vec<(usize, Judge)> = k.judges.iter().cloned().enumerate().filter(|x| x.1.person.is_none() && x.1.vacant.is_none()).collect();
     let reach = k.reach;

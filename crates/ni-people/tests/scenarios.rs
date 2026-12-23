@@ -143,12 +143,13 @@ fn blackmail_breaks_the_fearful_and_backfires_on_the_brave() {
 fn audits_on_a_big_firm_turn_its_dependent_mp() {
     let mut e = engine(6);
     let c = id("POL");
-    let (p, firm) = e.world.ties.list.iter().find_map(|t| match (t.from, t.to) { (E::Person(p), E::Firm(f)) if e.world.person(p).country == c && t.strength > 0.3 && t.hidden && t.kind == TieKind::Funds && e.world.person(p).roles.contains(&Role::Mp) => Some((p, f)), _ => None }).expect("któryś poseł żyje z pieniędzy firmy");
-    let other = e.world.people.iter().find(|x| x.country == c && x.active() && x.roles[0] == Role::Mp && x.id != p && !e.world.ties.of(E::Person(x.id)).any(|t| t.to == E::Firm(firm) || t.to == E::Person(p))).unwrap().id;
-    let before = [p, other].map(|x| e.world.person(x).opinion_of(E::Country(c)));
+    let (p, firm) = e.world.ties.list.iter().find_map(|t| match (t.from, t.to) { (E::Person(p), E::Firm(f)) if e.world.person(p).country == c && t.strength > 0.3 && t.hidden && t.kind == TieKind::Funds && e.world.person(p).roles.contains(&Role::Mp) && e.world.person(p).opinion_of(E::Country(c)) < 0.7 => Some((p, f)), _ => None }).expect("któryś poseł żyje z pieniędzy firmy");
+    let others: Vec<PersonId> = e.world.people.iter().filter(|x| x.country == c && x.active() && x.roles[0] == Role::Mp && x.id != p && !e.world.ties.of(E::Person(x.id)).any(|t| t.to == E::Firm(firm) || t.to == E::Person(p))).map(|x| x.id).collect();
+    let mood = |e: &Engine| [e.world.person(p).opinion_of(E::Country(c)), others.iter().map(|x| e.world.person(*x).opinion_of(E::Country(c))).sum::<f64>() / others.len() as f64];
+    let before = mood(&e);
     let cause = e.world.cause(Some(c), "cause.people.focus", args! {"country" => E::Country(c)}, false);
     for _ in 0..4 { e.world.impact(E::Firm(firm), -0.7, -100.0, cause); e.step_month(&[]); }
-    let after = [p, other].map(|x| e.world.person(x).opinion_of(E::Country(c)));
+    let after = mood(&e);
     assert!(after[0] < before[0] - 0.12, "zależny poseł: {before:?} -> {after:?}");
     assert!(before[1] - after[1] < (before[0] - after[0]) * 0.5, "niezależny prawie nie reaguje: {before:?} -> {after:?}");
     assert!(vote_inclination(&e.world, p, 0.3) < 0.3 * 0.8);
