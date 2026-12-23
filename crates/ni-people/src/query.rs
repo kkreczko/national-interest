@@ -10,12 +10,12 @@ impl View<'_> {
     fn text(&self, k: &str) -> String { self.d.text(self.lang, k).to_string() }
     fn say(&self, k: &str, a: &Args) -> String { press::say(self.w, self.d, self.lang, k, a) }
     fn name(&self, e: E) -> String { self.w.name(self.d, e, self.lang) }
-    fn known_office(&self, p: &Person) -> String { p.office.map(|o| self.text(&format!("office.{}", o.id()))).unwrap_or_else(|| self.text(&format!("role.{}", role_id(p.roles[0])))) }
+    fn known_office(&self, p: &Person) -> String { p.office.map(|o| self.text(&format!("office.{}", o.id()))).unwrap_or_else(|| self.text(&role_key(p))) }
     fn known_opinion(&self, p: PersonId) -> f64 { let own = E::Country(self.w.person(p).country); if self.v.omniscient { self.w.person(p).opinion_of(own) } else { reasons_about(self.w, self.v, p, own).iter().filter(|r| r.known).map(|r| r.value).sum::<f64>().clamp(-1.0, 1.0) } }
     fn brief(&self, p: PersonId) -> Value {
         let x = self.w.person(p);
         json!({"id": E::Person(p), "name": x.name(), "female": x.female, "face": x.face, "age": x.age(self.w.date), "country": x.country, "role": role_id(x.roles[0]), "roles": x.roles.iter().map(|r| role_id(*r)).collect::<Vec<_>>(), "position": self.known_office(x), "office": x.office.map(|o| o.id()),
-            "party": x.party.map(|i| E::Party(x.country, i)), "party_name": x.party.map(|i| self.name(E::Party(x.country, i))), "employer": x.employer, "employer_name": x.employer.map(|e| self.name(e)), "region": x.region.map(E::Region), "status": x.status, "influence": round(x.influence), "opinion": round(self.known_opinion(p)), "known": round(dossier(self.w, self.v, p))})
+            "party": x.party.map(|i| E::Party(x.country, i)), "party_name": x.party.map(|i| self.name(E::Party(x.country, i))), "employer": x.employer, "employer_name": x.employer.map(|e| self.name(e)), "region": x.region.map(E::Region), "status": format!("{:?}", x.status).to_lowercase(), "influence": round(x.influence), "opinion": round(self.known_opinion(p)), "known": round(dossier(self.w, self.v, p))})
     }
     fn reasons(&self, p: PersonId, about: E) -> Vec<Value> {
         reasons_about(self.w, self.v, p, about).iter().map(|r| json!({"text": self.say(&r.key, &r.args), "key": r.key, "value": round(r.value), "known": r.known, "date": r.date, "cause": r.cause, "cause_text": r.cause.filter(|c| cause_known(self.w, self.v, *c)).and_then(|c| self.w.causes.get(c.i())).map(|c| self.say(&c.key, &c.args))})).collect()

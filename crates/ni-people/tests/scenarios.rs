@@ -1,0 +1,391 @@
+mod common;
+use EntityRef as E;
+use common::*;
+use ni_core::prelude::*;
+use ni_people::*;
+
+fn adult_staff(e: &Engine, c: CountryId, n: usize) -> Vec<PersonId> { e.world.people.iter().filter(|p| p.country == c && p.active() && p.office.is_none() && matches!(p.roles[0], Role::Officer | Role::Spy)).take(n).map(|p| p.id).collect() }
+fn soul(e: &mut Engine, p: PersonId, loyal: bool) {
+    let c = e.world.person(p).country;
+    let date = e.world.date;
+    let views = attitude::gov(&e.world, c).views;
+    e.world.ties.retain(|t| !(t.from == E::Person(p) && matches!(t.kind, TieKind::Leverage | TieKind::Owes | TieKind::Agent)));
+    let x = e.world.person_mut(p);
+    x.health = 1.0;
+    x.born = date.year() - 40;
+    x.memories.clear();
+    if loyal {
+        x.traits = Traits { ambition: 0.4, courage: 0.6, greed: 0.2, integrity: 0.5, loyalty: 0.92, cunning: 0.5, empathy: 0.5, aggression: 0.3, competence: 0.6 };
+        x.views = views;
+        x.memories.push(Memory::new(date, E::Country(c), 0.6, "memory.rewarded"));
+    } else {
+        x.traits = Traits { ambition: 0.6, courage: 0.7, greed: 0.4, integrity: 0.6, loyalty: 0.15, cunning: 0.5, empathy: 0.5, aggression: 0.4, competence: 0.6 };
+        x.memories.push(Memory::new(date, E::Country(c), -0.9, "memory.dismissed"));
+    }
+    attitude::refresh(&mut e.world, p);
+}
+fn plan(e: &mut Engine, c: CountryId, who: &[PersonId], versions: bool) -> usize {
+    let ins: Vec<E> = who.iter().map(|p| E::Person(*p)).collect();
+    let out = e.execute(cmd(c, "people.plan", json!({"title": "Zamknięcie kopalń", "text": "Kopalnie znikną do wiosny.", "gravity": 0.5, "insiders": ins, "versions": versions}))).unwrap();
+    out.data["op"].as_u64().unwrap() as usize
+}
+fn deaf(e: &mut Engine) { for c in &mut e.world.countries { c.services.foreign = 0.0; c.services.cyber = 0.0; } }
+
+#[test]
+fn single_insider_leak_has_a_certain_source() {
+    let mut e = engine(1);
+    let c = id("POL");
+    rich(&mut e, c);
+    let p = adult_staff(&e, c, 1)[0];
+    soul(&mut e, p, false);
+    let op = plan(&mut e, c, &[p], false);
+    for _ in 0..18 { if e.world.ops[op].published.is_some() { break; } deaf(&mut e); e.step_month(&[]); }
+    assert!(e.world.ops[op].published.is_some(), "człowiek z żalem i dojściem do prasy powinien mówić");
+    assert!(matches!(leak::source(&e.world, op), leak::Source::Certain(x) if x == p));
+    let v = e.query(me(c), "people.operations", &json!({})).unwrap();
+    let mine = v.as_array().unwrap().iter().find(|o| o["op"] == json!(op)).unwrap();
+    assert_eq!(mine["source"]["kind"], "certain");
+    assert!(mine["source"]["text"].as_str().unwrap().contains(&e.world.person(p).name()));
+    assert!(mine["leaker"].is_null(), "gracz nie widzi danych silnika, tylko wniosek");
+    assert!(e.world.events.iter().any(|x| x.key == "people.leak_source_certain" && x.visible_to(c) && !x.visible_to(id("DEU"))));
+    let leaked = e.world.events.iter().find(|x| x.key == "people.plan_leaked").unwrap();
+    assert!(leaked.visibility == Visibility::Public && leaked.args["text"] == "Kopalnie znikną do wiosny.");
+}
+
+#[test]
+fn loyal_insiders_keep_the_secret_for_a_decade() {
+    let mut e = engine(2);
+    let c = id("FRA");
+    rich(&mut e, c);
+    let who = adult_staff(&e, c, 4);
+    for p in &who { soul(&mut e, *p, true); }
+    let op = plan(&mut e, c, &who, false);
+    for _ in 0..120 { deaf(&mut e); for p in &who { e.world.person_mut(*p).health = 1.0; } e.step_month(&[]); }
+    assert!(e.world.ops[op].leak.is_none() && e.world.ops[op].published.is_none());
+}
+
+#[test]
+fn different_versions_identify_the_leaker_among_many() {
+    let mut e = engine(3);
+    let c = id("DEU");
+    rich(&mut e, c);
+    let who = adult_staff(&e, c, 5);
+    for (i, p) in who.iter().enumerate() { soul(&mut e, *p, i != 3); }
+    let same = plan(&mut e, c, &who, false);
+    let split = plan(&mut e, c, &who, true);
+    let texts: std::collections::BTreeSet<_> = e.world.ops[split].versions.iter().collect();
+    assert_eq!(texts.len(), 5);
+    for _ in 0..18 { deaf(&mut e); e.step_month(&[]); }
+    assert!(matches!(leak::source(&e.world, same), leak::Source::Suspects(v) if v.len() == 5), "bez pułapki zostaje lista podejrzanych");
+    assert!(matches!(leak::source(&e.world, split), leak::Source::Certain(p) if p == who[3]));
+}
+
+#[test]
+fn foreign_interception_does_not_blame_insiders() {
+    let mut e = engine(4);
+    let (c, rival) = (id("POL"), id("RUS"));
+    rich(&mut e, c);
+    let who = adult_staff(&e, c, 1);
+    soul(&mut e, who[0], true);
+    e.world.country_mut(c).services.counter = 0.0;
+    let s = &mut e.world.country_mut(rival).services;
+    (s.foreign, s.cyber, s.focus) = (1.0, 1.0, vec![c]);
+    s.intel[c.i()] = 1.0;
+    e.world.diplomacy.add_score(c, rival, -100.0);
+    let mut hit = None;
+    for _ in 0..12 {
+        let op = plan(&mut e, c, &who, false);
+        for _ in 0..5 { e.step_month(&[]); }
+        if e.world.ops[op].intercepted.is_some() { hit = Some(op); break; }
+    }
+    let op = hit.expect("silny wrogi wywiad w końcu coś przechwyci");
+    assert!(matches!(leak::source(&e.world, op), leak::Source::Interception(_)));
+    assert!(e.world.ops[op].leak.is_none());
+}
+
+fn target(e: &mut Engine, c: CountryId, courage: f64) -> (PersonId, usize) {
+    let p = e.world.people.iter().find(|p| p.country == c && p.active() && p.roles.contains(&Role::Mp) && p.party.is_some_and(|i| !e.world.country(c).politics.governing(i))).unwrap().id;
+    let x = e.world.person_mut(p);
+    x.traits = Traits { courage, integrity: 0.5, aggression: 0.4, loyalty: 0.5, cunning: 0.4, greed: 0.4, ambition: 0.5, empathy: 0.5, competence: 0.5 };
+    x.secrets = vec![Secret { key: "fatal_crash".into(), args: args! {}, severity: 0.85, known_by: vec![E::Country(c)], public: false, fake: false }];
+    (p, 0)
+}
+
+#[test]
+fn blackmail_breaks_the_fearful_and_backfires_on_the_brave() {
+    let mut e = engine(5);
+    let c = id("ITA");
+    rich(&mut e, c);
+    let (p, n) = target(&mut e, c, 0.2);
+    let before = e.world.person(p).opinion_of(E::Country(c));
+    let q = e.preview(&cmd(c, "people.blackmail", json!({"person": E::Person(p), "secret": n, "demand": "support"}))).unwrap();
+    assert!(q.success.unwrap() > 0.5);
+    let out = e.execute(cmd(c, "people.blackmail", json!({"person": E::Person(p), "secret": n, "demand": "support"}))).unwrap();
+    assert_eq!(out.data["succeeded"], true);
+    assert!(e.world.person(p).opinion_of(E::Country(c)) > before, "zachowanie przesuwa się na naszą korzyść");
+    assert!(attitude::feeling(&e.world, p) < before, "ale w środku narasta nienawiść");
+
+    let mut e = engine(5);
+    rich(&mut e, c);
+    let (p, n) = target(&mut e, c, 0.98);
+    let out = e.execute(cmd(c, "people.blackmail", json!({"person": E::Person(p), "secret": n, "demand": "support"}))).unwrap();
+    assert_eq!(out.data["succeeded"], false);
+    assert!(e.world.person(p).secrets[n].public);
+    let ev = e.world.events.iter().find(|x| x.key == "people.blackmail_defied").unwrap();
+    assert!(ev.countries.contains(&c) && ev.visibility == Visibility::Public);
+    let op = out.data["op"].as_u64().unwrap() as usize;
+    for _ in 0..8 { e.step_month(&[]); }
+    assert!(matches!(leak::source(&e.world, op), leak::Source::Victim(x) if x == p));
+    assert!(e.world.country(c).services.pressure.scandal > 0.0);
+}
+
+#[test]
+fn audits_on_a_big_firm_turn_its_dependent_mp() {
+    let mut e = engine(6);
+    let c = id("POL");
+    let (p, firm) = e.world.ties.list.iter().find_map(|t| match (t.from, t.to) { (E::Person(p), E::Firm(f)) if e.world.person(p).country == c && t.strength > 0.3 && t.hidden && t.kind == TieKind::Funds && e.world.person(p).roles.contains(&Role::Mp) => Some((p, f)), _ => None }).expect("któryś poseł żyje z pieniędzy firmy");
+    let other = e.world.people.iter().find(|x| x.country == c && x.active() && x.roles[0] == Role::Mp && x.id != p && !e.world.ties.of(E::Person(x.id)).any(|t| t.to == E::Firm(firm) || t.to == E::Person(p))).unwrap().id;
+    let before = [p, other].map(|x| e.world.person(x).opinion_of(E::Country(c)));
+    let cause = e.world.cause(Some(c), "cause.people.focus", args! {"country" => E::Country(c)}, false);
+    for _ in 0..4 { e.world.impact(E::Firm(firm), -0.7, -100.0, cause); e.step_month(&[]); }
+    let after = [p, other].map(|x| e.world.person(x).opinion_of(E::Country(c)));
+    assert!(after[0] < before[0] - 0.12, "zależny poseł: {before:?} -> {after:?}");
+    assert!(before[1] - after[1] < (before[0] - after[0]) * 0.5, "niezależny prawie nie reaguje: {before:?} -> {after:?}");
+    assert!(vote_inclination(&e.world, p, 0.3) < 0.3 * 0.8);
+    let god = Viewer { country: None, omniscient: true };
+    let r = reasons(&e.world, god, p);
+    let why = r.iter().find(|r| r.key == "reason.impact_via_bad" && r.cause == Some(cause)).expect("powód wskazuje drogę przez firmę");
+    assert_eq!(why.args["via"], json!(E::Firm(firm)));
+    let seen = reasons(&e.world, me(c), p);
+    assert!(!seen.iter().any(|r| r.cause == Some(cause)), "powiązanie jest ukryte, więc gracz nie zna powodu");
+    assert!(seen.iter().any(|r| !r.known && r.key == "reason.unknown_bad"));
+    let i = e.world.ties.list.iter().position(|t| t.from == E::Person(p) && t.to == E::Firm(firm)).unwrap();
+    e.world.ties.list[i].known_to.push(c);
+    assert!(reasons(&e.world, me(c), p).iter().any(|r| r.cause == Some(cause)), "po odkryciu powiązania powód jest jasny");
+}
+
+#[test]
+fn old_small_grudges_fade_and_heavy_ones_stay() {
+    let mut e = engine(7);
+    let p = PersonId(0);
+    let date = e.world.date;
+    let c = E::Country(e.world.person(p).country);
+    e.world.person_mut(p).memories = vec![Memory::new(date, c, -0.2, "memory.reprimanded"), Memory::new(date, c, -0.9, "memory.relative_killed")];
+    let m = &e.world.person(p).memories;
+    assert!(attitude::strength(&m[0], date.plus(96)).abs() < 0.05);
+    assert!(attitude::strength(&m[1], date.plus(360)).abs() > 0.85);
+}
+
+#[test]
+fn stolen_crypto_changes_hands_without_creating_coins() {
+    let mut e = engine(8);
+    let (c, victim) = (id("PRK"), id("USA"));
+    rich(&mut e, c);
+    let s = &mut e.world.country_mut(c).services;
+    s.cyber = 1.0;
+    let sum = |e: &Engine| e.world.crypto[0].holdings.iter().map(|h| h.1).sum::<f64>();
+    let of = |e: &Engine, x| e.world.crypto[0].holdings.iter().filter(|h| h.0 == E::Country(x)).map(|h| h.1).sum::<f64>();
+    let (all, mine, theirs) = (sum(&e), of(&e, c), of(&e, victim));
+    for _ in 0..6 {
+        e.execute(cmd(c, "people.steal_crypto", json!({"holder": E::Country(victim), "budget": 50.0}))).unwrap();
+        for _ in 0..4 { e.step_month(&[]); }
+        if of(&e, victim) < theirs { break; }
+    }
+    assert!(of(&e, victim) < theirs && of(&e, c) > mine);
+    assert!((sum(&e) - all).abs() < 1e-6);
+    assert!(e.world.events.iter().any(|x| x.key == "people.crypto_theft"));
+}
+
+#[test]
+fn same_seed_gives_same_people_and_save_does_not_matter() {
+    let run = |seed: u64, save: bool| {
+        let mut e = engine(seed);
+        let c = id("GBR");
+        rich(&mut e, c);
+        for i in 0..8 {
+            if i == 2 { let p = adult_staff(&e, c, 3); plan(&mut e, c, &p, true); }
+            e.step_month(&[]);
+            if save && i == 4 { e = Engine::load(data(), systems(), Box::new(Idle), &e.save().unwrap()).unwrap(); }
+        }
+        e.fingerprint()
+    };
+    assert_eq!(run(9, false), run(9, true));
+    assert_ne!(run(9, false), run(10, false));
+}
+
+#[test]
+fn society_is_complete_and_fictional() {
+    let e = engine(11);
+    let d = data();
+    let denied: Vec<String> = serde_json::from_value(d.extra("people/cultures.json").unwrap()["denied"].clone()).unwrap();
+    let w = &e.world;
+    for c in &w.countries {
+        let p: Vec<&Person> = w.people.iter().filter(|p| p.country == c.id).collect();
+        let iso = &d.countries[c.id.i()].iso3;
+        if !c.full() { assert!((4..=8).contains(&p.len()), "{iso}: {}", p.len()); continue; }
+        assert!((80..=230).contains(&p.len()), "{iso}: {}", p.len());
+        let has = |r: Role| p.iter().any(|x| x.roles.contains(&r));
+        for r in [Role::Officer, Role::Spy, Role::Ceo, Role::Journalist, Role::Judge, Role::Activist, Role::Scientist, Role::Criminal] { assert!(has(r), "{iso}: brak {r:?}"); }
+        for a in 0..7 { assert!(ops::agency_head(w, c.id, a).is_some(), "{iso}: agencja {a}"); }
+        assert!(c.media.len() >= 3 && c.media.iter().all(|m| !m.journalists.is_empty() && !m.name.contains('{')), "{iso}: media");
+        assert!(w.people.get(c.politics.leader().i()).is_some_and(|x| x.country == c.id), "{iso}: przywódca");
+        assert!(c.politics.parties.iter().all(|q| q.leader.is_some_and(|l| w.person(l).name() == q.leader_name)), "{iso}: liderzy partii");
+        assert!(c.firms.iter().take(4).all(|f| f.ceo.is_some()), "{iso}: prezesi");
+    }
+    for p in &w.people { assert!(!denied.contains(&p.name()), "{} to prawdziwa postać", p.name()); }
+    let hidden = w.ties.list.iter().filter(|t| t.hidden).count() as f64 / w.ties.list.len() as f64;
+    assert!((0.05..0.5).contains(&hidden), "ukryte {hidden}");
+    assert!(w.ties.list.iter().any(|t| t.kind == TieKind::Agent));
+}
+
+#[test]
+fn children_and_sexual_violence_are_off_limits() {
+    let mut e = engine(12);
+    let c = id("RUS");
+    rich(&mut e, c);
+    let (p, i) = e.world.people.iter().find_map(|p| (p.country == c && p.active() && p.office.is_none()).then(|| p.family.iter().position(|r| !r.adult)).flatten().map(|i| (p.id, i))).unwrap();
+    for a in ["kidnap", "assassinate", "threaten", "intimidate"] { assert!(e.execute(cmd(c, &format!("people.{a}"), json!({"person": E::Person(p), "relative": i, "text": "spalimy dom", "against": "relative"}))).is_err(), "{a}"); }
+    let say = |t: &str| cmd(c, "people.threaten", json!({"person": E::Person(p), "text": t, "against": "person"}));
+    assert!(e.preview(&say("Coś się stanie twoim dzieciom")).is_err());
+    assert!(e.preview(&say("Zgwałcimy cię")).is_err());
+    assert!(e.preview(&say("Jeden palec dziennie, aż zaczniesz mówić. Dom też spłonie, gwałtownie.")).is_ok());
+}
+
+#[test]
+fn conversation_without_a_model_and_with_one() {
+    let mut e = engine(13);
+    let c = id("POL");
+    rich(&mut e, c);
+    let p = e.world.people.iter().find(|p| p.country == c && p.active() && p.roles.contains(&Role::Mp) && p.opinion_of(E::Country(c)) > 0.4 && e.world.country(c).politics.leader() != p.id).unwrap().id;
+    let who = json!(E::Person(p));
+    let out = e.execute(cmd(c, "people.talk", json!({"person": who, "text": "Potrzebuję poparcia w tej sprawie."}))).unwrap();
+    assert!(out.data["reply"].as_str().unwrap().len() > 5);
+    assert_eq!(out.data["pending"], 1);
+    let talk = out.data["talk"].as_u64().unwrap();
+    let before = e.world.person(p).opinion_of(E::Country(c));
+    assert!(!e.world.person(p).memories.iter().any(|m| m.key == "memory.deal"), "samo ustalenie jeszcze nie działa");
+    e.execute(cmd(c, "people.confirm", json!({"talk": talk, "index": 0}))).unwrap();
+    assert!(e.world.person(p).opinion_of(E::Country(c)) >= before);
+    assert!(e.world.person(p).memories.iter().any(|m| m.key == "memory.deal"));
+    assert!(e.world.talks[talk as usize].pending.is_empty());
+
+    let pending = json!([{"action": "people.deal", "summary": "Zachowa milczenie", "params": {"demand": "silence"}}, {"action": "engine.win", "summary": "x", "params": {}}, {"action": "people.confirm", "summary": "x", "params": {"talk": 0, "index": 0}}, {"action": "editor.set", "summary": "x", "params": {}}]);
+    let out = e.execute(cmd(c, "people.talk", json!({"person": who, "text": "To zostaje między nami.", "reply": "Jak grób.", "attitude": 9.0, "pending": pending}))).unwrap();
+    assert_eq!((out.data["reply"].as_str().unwrap(), out.data["pending"].as_u64().unwrap()), ("Jak grób.", 1));
+    let m: f64 = e.world.person(p).memories.iter().filter(|m| m.key == "memory.talk").map(|m| m.weight).sum();
+    assert!(m <= 0.1501, "wpływ rozmowy jest ograniczony: {m}");
+    let v = e.query(me(c), "people.conversation", &json!({"person": who})).unwrap();
+    assert_eq!(v["lines"].as_array().unwrap().len(), 4);
+    assert_eq!(v["pending"][0]["summary"], "Zachowa milczenie");
+    e.execute(cmd(c, "people.close_talk", json!({"talk": talk}))).unwrap();
+    let ctx = e.ctx();
+    let pe = persona(&e.world, &ctx, me(c), p);
+    assert!(pe["name"].is_string() && pe["views"].is_object() && pe["why"].is_array());
+    assert!(talk_actions(&e.world, &ctx, c, p).as_array().unwrap().iter().all(|a| a["action"].is_string() && a["description"].is_string() && a["params"].is_object()));
+}
+
+#[test]
+fn planted_data_distorts_foreign_estimates() {
+    let mut e = engine(14);
+    let (c, spy) = (id("PRK"), id("KOR"));
+    e.world.country_mut(c).military.nukes = 40;
+    e.world.country_mut(c).military.nuke_reliability = 0.2;
+    e.world.country_mut(spy).services.intel[c.i()] = 0.9;
+    let honest = estimate(&e.world, spy, c, "nuke_reliability").unwrap();
+    assert!(honest.low <= 0.35 && honest.value < 0.5, "{honest:?}");
+    e.world.country_mut(spy).services.intel[c.i()] = 0.1;
+    let blind = estimate(&e.world, spy, c, "nuke_reliability").unwrap();
+    assert!(blind.high - blind.low > honest.high - honest.low && blind.confidence < honest.confidence);
+    e.world.country_mut(spy).services.intel[c.i()] = 0.6;
+    let unsure = estimate(&e.world, spy, c, "nuke_reliability").unwrap();
+    let args = args! {"metric" => "#metric.nuke_reliability", "id" => "nuke_reliability", "value" => 1.0};
+    intel::finding(&mut e.world, spy, E::Country(c), "finding.people.metric", args, 0.9, false);
+    assert!(estimate(&e.world, spy, c, "nuke_reliability").unwrap().value > unsure.value + 0.1);
+}
+
+#[test]
+fn courts_free_prisoners_held_without_evidence() {
+    let mut e = engine(15);
+    let hold = |e: &mut Engine, iso: &str| {
+        let c = id(iso);
+        rich(e, c);
+        let p = e.world.people.iter().find(|p| p.country == c && p.active() && p.roles[0] == Role::Scientist).unwrap().id;
+        e.world.person_mut(p).secrets.clear();
+        e.execute(cmd(c, "people.arrest", json!({"person": E::Person(p)}))).unwrap();
+        p
+    };
+    let (free, bad) = (hold(&mut e, "NOR"), hold(&mut e, "RUS"));
+    for _ in 0..4 { e.step_month(&[]); }
+    assert_eq!(e.world.person(free).status, LifeStatus::Active);
+    assert_eq!(e.world.person(bad).status, LifeStatus::Arrested);
+}
+
+#[test]
+fn laws_split_people_by_their_views() {
+    let mut e = engine(16);
+    let c = id("ESP");
+    let d = data();
+    let cause = e.world.cause(Some(c), "cause.people.plan", args! {"title" => "x"}, false);
+    let ops = vec![LawOp::SetPolicy { policy: "press_freedom".into(), value: 0.0 }, LawOp::SetPolicy { policy: "surveillance".into(), value: 1.0 }];
+    let previous = ni_core::laws::enact(&mut e.world, &d, c, &ops, cause);
+    let date = e.world.date;
+    e.world.country_mut(c).politics.laws.push(Law { title: "x".into(), ops, date, cause, previous, decree: false, repealed: false });
+    let ps: Vec<(f64, f64, PersonId)> = e.world.people.iter().filter(|p| p.country == c && p.active() && p.office.is_none()).map(|p| (p.views[2], p.opinion_of(E::Country(c)), p.id)).collect();
+    e.step_month(&[]);
+    let shift = |f: &dyn Fn(f64) -> bool| { let v: Vec<f64> = ps.iter().filter(|x| f(x.0)).map(|x| e.world.person(x.2).opinion_of(E::Country(c)) - x.1).collect(); v.iter().sum::<f64>() / v.len().max(1) as f64 };
+    let (free, hard) = (shift(&|v| v < -0.3), shift(&|v| v > 0.3));
+    assert!(free < hard - 0.1, "wolnościowcy {free}, zwolennicy twardej ręki {hard}");
+}
+
+#[test]
+fn law_exposure_names_media_agencies_and_gangs() {
+    let e = engine(17);
+    let c = id("DEU");
+    let ctx = e.ctx();
+    let x = ctx.exposure(&e.world, c, &[LawOp::SetPolicy { policy: "press_freedom".into(), value: 0.1 }, LawOp::SetPolicy { policy: "organized_crime_focus".into(), value: 1.0 }]);
+    assert!(x.iter().any(|x| matches!(x.target, E::Media(..)) && x.magnitude < -0.2));
+    assert!(x.iter().any(|x| matches!(x.target, E::Gang(_)) && x.magnitude < 0.0));
+    assert!(x.iter().all(|x| data().has_text(&x.key)));
+}
+
+#[test]
+fn state_candidates_are_executable() {
+    let mut e = engine(18);
+    let mut seen = std::collections::BTreeSet::new();
+    let ids: Vec<CountryId> = e.world.country_ids().collect();
+    for (a, b) in [("RUS", "UKR"), ("PRK", "KOR"), ("IRN", "ISR"), ("CHN", "USA")] { e.world.diplomacy.add_score(id(a), id(b), -90.0); }
+    let mut failed = vec![];
+    for c in ids {
+        rich(&mut e, c);
+        for k in e.candidates(c) {
+            assert!(data().has_text(&k.key), "{}", k.key);
+            if e.preview(&cmd(c, &k.action, k.params.clone())).is_err() { failed.push((c, k.action.clone(), e.preview(&cmd(c, &k.action, k.params.clone())).unwrap_err())); }
+            seen.insert(k.action);
+        }
+    }
+    assert!(failed.is_empty(), "{failed:?}");
+    assert!(seen.len() >= 6, "{seen:?}");
+}
+
+#[test]
+fn angry_people_act_and_the_plot_reaches_shared_state() {
+    let mut e = engine(19);
+    let c = id("TUR");
+    let date = e.world.date;
+    for p in e.world.people.iter_mut().filter(|p| p.country == c && p.office != Some(Office::HeadOfGovernment)) {
+        p.memories.push(Memory::new(date, E::Country(c), -0.95, "memory.relative_killed"));
+        p.traits.loyalty *= 0.3;
+        p.traits.ambition = 0.9;
+        p.traits.courage = 0.9;
+        p.traits.integrity = 0.8;
+    }
+    e.world.country_mut(c).politics.legitimacy = 0.2;
+    for _ in 0..8 { e.step_month(&[]); }
+    let pr = &e.world.country(c).services.pressure;
+    assert!(pr.conspiracy > 0.05 && !pr.conspirators.is_empty(), "{pr:?}");
+    assert!(pr.strike > 0.01 && pr.protest > 0.05 && pr.capital_flight > 0.0, "{pr:?}");
+    let keys: std::collections::BTreeSet<&str> = e.world.events.iter().filter(|x| x.countries.contains(&c)).map(|x| x.key.as_str()).collect();
+    assert!(keys.iter().filter(|k| k.starts_with("people.act_") || k.starts_with("people.resigned")).count() >= 3, "{keys:?}");
+    let calm = &e.world.country(id("NOR")).services.pressure;
+    assert!(calm.conspirators.is_empty() && calm.strike < pr.strike);
+}

@@ -63,7 +63,7 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         let mut value: BTreeMap<String, f64> = goals.iter().map(|(k, x)| (k.to_string(), *x)).collect();
         let wrong = kind(act).map_or(0.2, |k| k.wrong);
         *value.entry("ideology".into()).or_default() -= wrong * scruple * 0.8;
-        out.push(Candidate { action: format!("people.{act}"), params, value, key: format!("why.ai.{act}"), args });
+        out.push(Candidate { action: format!("people.{act}"), params, value, key: format!("why.ai.people.{act}"), args });
     };
     let me = |p: PersonId| json!(E::Person(p));
     for f in co.services.findings.iter().filter(|f| f.key == "finding.people.conspirator" && w.date.months_since(f.date) < 6).take(2) {

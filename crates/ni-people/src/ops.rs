@@ -416,7 +416,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     if let Some(m) = p.required.iter().find(|r| !p.insiders.contains(r)) { return Err(format!("bez {} nie da się tego wykonać", w.person(*m).name())); }
     let mut args = args! {"target" => p.target, "kind" => format!("#op.{}", p.kind.id)};
     if let Some(r) = p.relative { args.insert("relative".into(), json!(w.person(p.person.unwrap_or_default()).family[r].name)); }
-    if let Ok(t) = cmd.str("title") { args.insert("title".into(), json!(t)); }
+    args.insert("title".into(), cmd.str("title").map_or_else(|_| json!(format!("#op.{}", p.kind.id)), |t| json!(t)));
     let cause = w.cause(Some(a), &format!("cause.people.{}", p.kind.id), args.clone(), true);
     if !matches!(p.kind.id, "bribe" | "kill_story" | "fund_party") { give(w, a, a, p.budget, GroupKind::PublicServants, Flow::Other); }
     let text = cmd.str("text").unwrap_or_default().to_string();
@@ -492,7 +492,7 @@ fn intercept(w: &mut World, ctx: &Ctx, i: usize, k: &Kind) {
         let (t, kd) = (w.ops[i].target, format!("#op.{}", k.id));
         intel::finding(w, c, E::Country(a), "finding.people.foreign_op", args! {"kind" => kd.clone(), "target" => t, "actor" => E::Country(a)}, 0.85, true);
         let hostile = Some(c) == target && target != Some(a) || w.diplomacy.score(a, c) < -35.0;
-        if hostile && k.wrong > 0.3 && w.ops[i].published.is_none() { w.ops[i].intercepted = Some((c, w.date)); expose(w, ctx, i, "intercept"); }
+        if hostile && gravity(&w.ops[i]) > 0.3 && w.ops[i].published.is_none() { w.ops[i].intercepted = Some((c, w.date)); expose(w, ctx, i, "intercept"); }
     }
 }
 pub fn target_country(w: &World, t: E) -> Option<CountryId> {
@@ -513,13 +513,13 @@ pub fn expose(w: &mut World, ctx: &Ctx, i: usize, route: &str) {
     }
     let pr = &mut w.country_mut(a).services.pressure;
     pr.scandal = clamp01(pr.scandal + wrong * 0.5);
-    let title = w.ops[i].params.get("title").cloned();
+    let title = w.ops[i].params.get("title").cloned().unwrap_or_else(|| json!(format!("#op.{kid}")));
     let mut args = args! {"actor" => E::Country(a), "target" => target, "kind" => format!("#op.{kid}"), "route" => format!("#route.{route}")};
     if let Some(E::Country(c)) = (tc != a).then_some(E::Country(tc)) { args.insert("victim".into(), json!(E::Country(c))); }
-    if let (Some(t), true) = (title, kid == "plan") { args.insert("title".into(), t); }
+    args.insert("title".into(), title);
     if let Some((c, _)) = w.ops[i].intercepted { args.insert("by".into(), json!(E::Country(c))); }
     let version = w.ops[i].leak.map_or(0, |l| l.2) as usize;
-    if let Some(v) = w.ops[i].versions.get(version).filter(|v| !v.is_empty()) { args.insert("text".into(), json!(v)); }
+    args.insert("text".into(), json!(w.ops[i].versions.get(version).cloned().unwrap_or_default()));
     let mut cs = vec![a];
     if tc != a { cs.push(tc); }
     let key = match (kid.as_str(), route) { ("plan" | "trap", "intercept") => "people.plan_intercepted", ("plan" | "trap", _) => "people.plan_leaked", (_, "intercept") => "people.op_intercepted", _ => "people.op_exposed" };
