@@ -1,1 +1,110 @@
+#![allow(clippy::too_many_arguments, clippy::type_complexity)]
+pub mod ai;
+pub mod attitude;
+pub mod impact;
+pub mod intel;
+pub mod leak;
+pub mod make;
+pub mod names;
+pub mod ops;
+pub mod press;
+pub mod query;
+pub mod react;
+pub mod talk;
+pub use attitude::{Reason, attitude, feeling, reasons, reasons_about, vote_inclination};
+pub use intel::{Estimate, estimate};
+pub use press::newspaper;
+pub use talk::{persona, talk_actions};
+use EntityRef as E;
+use ni_core::prelude::*;
 
+pub struct PeopleSystem;
+
+pub fn all_actions() -> &'static [ActionDef] {
+    static ALL: std::sync::OnceLock<Vec<ActionDef>> = std::sync::OnceLock::new();
+    ALL.get_or_init(|| {
+        let mut v = ops::actions();
+        v.extend(talk::actions());
+        let any = |id: &str| param(id, ParamKind::Entity { kinds: vec![] });
+        let edit = |id: &str, p| ActionDef { editor: true, ..action(id, "people", false, p) };
+        v.push(edit("people.edit_opinion", vec![any("person"), any("about"), param("value", ParamKind::Number { min: -1.0, max: 1.0, unit: "level".into() })]));
+        v.push(edit("people.edit_tie", vec![any("from"), any("to"), param("kind", ParamKind::Choice { options: TIES.iter().map(|k| attitude::tie_id(*k).to_string()).collect() }), param("strength", ParamKind::Number { min: -1.0, max: 1.0, unit: "level".into() }), optional("hidden", ParamKind::Bool)]));
+        v
+    })
+}
+pub const TIES: [TieKind; 13] = [TieKind::Owns, TieKind::WorksFor, TieKind::Funds, TieKind::Owes, TieKind::Family, TieKind::Friend, TieKind::Rival, TieKind::Leverage, TieKind::Member, TieKind::Patron, TieKind::Agent, TieKind::Influences, TieKind::Sympathy];
+
+fn edit_tie(cmd: &Command) -> Result<(E, E, TieKind, f64), String> {
+    let k = cmd.str("kind")?;
+    Ok((cmd.entity("from")?, cmd.entity("to")?, TIES.into_iter().find(|x| attitude::tie_id(*x) == k).ok_or(format!("nieznany rodzaj {k}"))?, cmd.num("strength")?.clamp(-1.0, 1.0)))
+}
+pub(crate) fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
+    match cmd.action.as_str() {
+        "people.talk" | "people.deal" | "people.confirm" | "people.close_talk" => talk::preview(w, ctx, cmd),
+        "people.edit_opinion" => { cmd.person(w, "person")?; cmd.entity("about")?; cmd.num("value")?; Ok(Preview::default()) }
+        "people.edit_tie" => edit_tie(cmd).map(|_| Preview::default()),
+        _ => ops::preview(w, ctx, cmd),
+    }
+}
+pub(crate) fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
+    match cmd.action.as_str() {
+        "people.talk" | "people.deal" | "people.confirm" | "people.close_talk" => talk::apply(w, ctx, cmd),
+        "people.edit_opinion" => {
+            let (p, about) = (cmd.person(w, "person")?, cmd.entity("about")?);
+            let gap = cmd.num("value")? - attitude::attitude(w, p, about);
+            let date = w.date;
+            let x = w.person_mut(p);
+            x.memories.retain(|m| !(m.key == "memory.editor" && m.about == about));
+            attitude::remember(x, Memory::new(date, about, gap, "memory.editor"));
+            attitude::refresh(w, p);
+            Ok(Outcome { key: "result.people.edit".into(), ..Default::default() })
+        }
+        "people.edit_tie" => {
+            let (from, to, kind, s) = edit_tie(cmd)?;
+            w.ties.retain(|t| !(t.from == from && t.to == to && t.kind == kind));
+            if s != 0.0 { w.ties.add(Tie { from, to, kind, strength: s, since: w.date, hidden: cmd.flag("hidden"), known_to: vec![] }); }
+            if let E::Person(p) = from { if p.i() < w.people.len() { attitude::refresh(w, p); } }
+            Ok(Outcome { key: "result.people.edit".into(), ..Default::default() })
+        }
+        _ => ops::apply(w, ctx, cmd),
+    }
+}
+
+fn governments(w: &World) -> Vec<attitude::Gov> { w.country_ids().map(|c| attitude::gov(w, c)).collect() }
+
+impl System for PeopleSystem {
+    fn id(&self) -> &'static str { "people" }
+    fn init(&self, w: &mut World, ctx: &Ctx) {
+        make::init_services(w, ctx.data);
+        for c in w.country_ids() { let rng = ctx.rng("people.make", c.0 as u64); make::fill(w, ctx.data, c, rng, true); }
+        make::init_agents(w, ctx);
+        make::init_dossiers(w);
+        for _ in 0..2 { let g = governments(w); attitude::refresh_all(w, &g); }
+    }
+    fn month(&self, w: &mut World, ctx: &Ctx) {
+        impact::drain(w);
+        let people = make::by_country(w);
+        impact::ideology(w, ctx.data, &people);
+        let govs = governments(w);
+        attitude::refresh_all(w, &govs);
+        ops::month(w, ctx);
+        leak::month(w, ctx);
+        intel::month(w, ctx);
+        let govs = governments(w);
+        react::month(w, ctx, &govs);
+        press::investigate(w, ctx);
+        press::issue(w, ctx, &govs);
+        ops::custody(w, ctx);
+        impact::fade(w);
+    }
+    fn year(&self, w: &mut World, ctx: &Ctx) {
+        react::year(w, ctx);
+        for c in w.country_ids() { let rng = ctx.rng("people.fill", c.0 as u64); make::fill(w, ctx.data, c, rng, false); }
+    }
+    fn actions(&self) -> Vec<ActionDef> { all_actions().to_vec() }
+    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { preview(w, ctx, cmd) }
+    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { apply(w, ctx, cmd) }
+    fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { ai::exposure(w, ctx, actor, ops) }
+    fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { ai::candidates(w, ctx, actor) }
+    fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { query::query(w, ctx, viewer, method, params) }
+}

@@ -1,0 +1,754 @@
+{
+"countries": {
+"AFG": {
+"south_asian": 1.0
+},
+"AGO": {
+"southern_african": 1.0
+},
+"ALB": {
+"albanian": 1.0
+},
+"AND": {
+"spanish": 1.0
+},
+"ARE": {
+"gulf": 1.0
+},
+"ARG": {
+"latin": 1.0
+},
+"ARM": {
+"caucasian": 1.0
+},
+"ATG": {
+"caribbean": 1.0
+},
+"AUS": {
+"english": 0.6,
+"pacific": 0.4
+},
+"AUT": {
+"austrian": 1.0
+},
+"AZE": {
+"central_asian": 1.0
+},
+"BDI": {
+"east_african": 1.0
+},
+"BEL": {
+"flemish": 0.57,
+"french": 0.43
+},
+"BEN": {
+"west_african": 1.0
+},
+"BFA": {
+"west_african": 1.0
+},
+"BGD": {
+"south_asian": 1.0
+},
+"BGR": {
+"bulgarian": 0.92,
+"turkish": 0.08
+},
+"BHR": {
+"gulf": 1.0
+},
+"BHS": {
+"caribbean": 1.0
+},
+"BIH": {
+"bosnian": 0.5,
+"serbian": 0.33,
+"croatian": 0.17
+},
+"BLR": {
+"belarusian": 0.8,
+"russian": 0.2
+},
+"BLZ": {
+"caribbean": 1.0
+},
+"BOL": {
+"latin": 1.0
+},
+"BRA": {
+"brazilian": 1.0
+},
+"BRB": {
+"caribbean": 1.0
+},
+"BRN": {
+"southeast_asian": 1.0
+},
+"BTN": {
+"south_asian": 1.0
+},
+"BWA": {
+"southern_african": 1.0
+},
+"CAF": {
+"southern_african": 1.0
+},
+"CAN": {
+"canadian": 0.6,
+"english": 0.2,
+"french": 0.2
+},
+"CHE": {
+"german": 0.62,
+"french": 0.24,
+"italian": 0.14
+},
+"CHL": {
+"latin": 1.0
+},
+"CHN": {
+"chinese": 1.0
+},
+"CIV": {
+"west_african": 1.0
+},
+"CMR": {
+"west_african": 1.0
+},
+"COD": {
+"southern_african": 1.0
+},
+"COG": {
+"southern_african": 1.0
+},
+"COL": {
+"latin": 1.0
+},
+"COM": {
+"east_african": 1.0
+},
+"CPV": {
+"west_african": 1.0
+},
+"CRI": {
+"latin": 1.0
+},
+"CUB": {
+"latin": 1.0
+},
+"CYP": {
+"greek": 1.0
+},
+"CZE": {
+"czech": 1.0
+},
+"DEU": {
+"german": 0.93,
+"turkish": 0.07
+},
+"DJI": {
+"east_african": 1.0
+},
+"DMA": {
+"caribbean": 1.0
+},
+"DNK": {
+"danish": 1.0
+},
+"DOM": {
+"latin": 1.0
+},
+"DZA": {
+"arabic": 1.0
+},
+"ECU": {
+"latin": 1.0
+},
+"EGY": {
+"arabic": 1.0
+},
+"ERI": {
+"east_african": 1.0
+},
+"ESH": {
+"arabic": 1.0
+},
+"ESP": {
+"spanish": 1.0
+},
+"EST": {
+"estonian": 0.78,
+"russian": 0.22
+},
+"ETH": {
+"east_african": 1.0
+},
+"FIN": {
+"finnish": 0.93,
+"swedish": 0.07
+},
+"FJI": {
+"pacific": 1.0
+},
+"FRA": {
+"french": 1.0
+},
+"FSM": {
+"pacific": 1.0
+},
+"GAB": {
+"southern_african": 1.0
+},
+"GBR": {
+"english": 1.0
+},
+"GEO": {
+"caucasian": 1.0
+},
+"GHA": {
+"west_african": 1.0
+},
+"GIN": {
+"west_african": 1.0
+},
+"GMB": {
+"west_african": 1.0
+},
+"GNB": {
+"west_african": 1.0
+},
+"GNQ": {
+"southern_african": 1.0
+},
+"GRC": {
+"greek": 1.0
+},
+"GRD": {
+"caribbean": 1.0
+},
+"GTM": {
+"latin": 1.0
+},
+"GUY": {
+"caribbean": 1.0
+},
+"HKG": {
+"chinese": 1.0
+},
+"HND": {
+"latin": 1.0
+},
+"HRV": {
+"croatian": 1.0
+},
+"HTI": {
+"caribbean": 1.0
+},
+"HUN": {
+"hungarian": 1.0
+},
+"IDN": {
+"southeast_asian": 1.0
+},
+"IND": {
+"indian": 1.0
+},
+"IRL": {
+"irish": 1.0
+},
+"IRN": {
+"persian": 1.0
+},
+"IRQ": {
+"arabic": 1.0
+},
+"ISL": {
+"icelandic": 1.0
+},
+"ISR": {
+"israeli": 0.82,
+"arabic": 0.18
+},
+"ITA": {
+"italian": 1.0
+},
+"JAM": {
+"caribbean": 1.0
+},
+"JOR": {
+"arabic": 1.0
+},
+"JPN": {
+"japanese": 1.0
+},
+"KAZ": {
+"central_asian": 1.0
+},
+"KEN": {
+"east_african": 1.0
+},
+"KGZ": {
+"central_asian": 1.0
+},
+"KHM": {
+"southeast_asian": 1.0
+},
+"KIR": {
+"pacific": 1.0
+},
+"KNA": {
+"caribbean": 1.0
+},
+"KOR": {
+"korean": 1.0
+},
+"KOS": {
+"albanian": 0.93,
+"serbian": 0.07
+},
+"KWT": {
+"gulf": 1.0
+},
+"LAO": {
+"southeast_asian": 1.0
+},
+"LBN": {
+"arabic": 1.0
+},
+"LBR": {
+"west_african": 1.0
+},
+"LBY": {
+"arabic": 1.0
+},
+"LCA": {
+"caribbean": 1.0
+},
+"LIE": {
+"german": 1.0
+},
+"LKA": {
+"south_asian": 1.0
+},
+"LSO": {
+"southern_african": 1.0
+},
+"LTU": {
+"lithuanian": 0.9,
+"polish": 0.05,
+"russian": 0.05
+},
+"LUX": {
+"french": 0.6,
+"german": 0.4
+},
+"LVA": {
+"latvian": 0.75,
+"russian": 0.25
+},
+"MAR": {
+"arabic": 1.0
+},
+"MCO": {
+"french": 1.0
+},
+"MDA": {
+"romanian": 0.85,
+"russian": 0.15
+},
+"MDG": {
+"east_african": 1.0
+},
+"MDV": {
+"south_asian": 1.0
+},
+"MEX": {
+"latin": 1.0
+},
+"MHL": {
+"pacific": 1.0
+},
+"MKD": {
+"macedonian": 0.72,
+"albanian": 0.28
+},
+"MLI": {
+"west_african": 1.0
+},
+"MLT": {
+"maltese": 1.0
+},
+"MMR": {
+"southeast_asian": 1.0
+},
+"MNE": {
+"montenegrin": 0.85,
+"albanian": 0.05,
+"bosnian": 0.1
+},
+"MNG": {
+"mongolian": 1.0
+},
+"MOZ": {
+"southern_african": 1.0
+},
+"MRT": {
+"arabic": 1.0
+},
+"MUS": {
+"east_african": 1.0
+},
+"MWI": {
+"southern_african": 1.0
+},
+"MYS": {
+"southeast_asian": 1.0
+},
+"NAM": {
+"southern_african": 1.0
+},
+"NER": {
+"west_african": 1.0
+},
+"NGA": {
+"west_african": 1.0
+},
+"NIC": {
+"latin": 1.0
+},
+"NLD": {
+"dutch": 1.0
+},
+"NOR": {
+"norwegian": 1.0
+},
+"NPL": {
+"south_asian": 1.0
+},
+"NRU": {
+"pacific": 1.0
+},
+"NZL": {
+"pacific": 0.6,
+"english": 0.4
+},
+"OMN": {
+"gulf": 1.0
+},
+"PAK": {
+"south_asian": 1.0
+},
+"PAN": {
+"latin": 1.0
+},
+"PER": {
+"latin": 1.0
+},
+"PHL": {
+"southeast_asian": 1.0
+},
+"PLW": {
+"pacific": 1.0
+},
+"PNG": {
+"pacific": 1.0
+},
+"POL": {
+"polish": 1.0
+},
+"PRI": {
+"latin": 1.0
+},
+"PRK": {
+"korean": 1.0
+},
+"PRT": {
+"portuguese": 1.0
+},
+"PRY": {
+"latin": 1.0
+},
+"PSE": {
+"arabic": 1.0
+},
+"PSX": {
+"arabic": 1.0
+},
+"QAT": {
+"gulf": 1.0
+},
+"ROU": {
+"romanian": 0.94,
+"hungarian": 0.06
+},
+"RUS": {
+"russian": 0.92,
+"central_asian": 0.08
+},
+"RWA": {
+"east_african": 1.0
+},
+"SAU": {
+"gulf": 1.0
+},
+"SDN": {
+"arabic": 1.0
+},
+"SEN": {
+"west_african": 1.0
+},
+"SGP": {
+"southeast_asian": 1.0
+},
+"SLB": {
+"pacific": 1.0
+},
+"SLE": {
+"west_african": 1.0
+},
+"SLV": {
+"latin": 1.0
+},
+"SMR": {
+"italian": 1.0
+},
+"SOL": {
+"east_african": 1.0
+},
+"SOM": {
+"east_african": 1.0
+},
+"SRB": {
+"serbian": 1.0
+},
+"SSD": {
+"east_african": 1.0
+},
+"STP": {
+"southern_african": 1.0
+},
+"SUR": {
+"caribbean": 1.0
+},
+"SVK": {
+"slovak": 0.92,
+"hungarian": 0.08
+},
+"SVN": {
+"slovene": 1.0
+},
+"SWE": {
+"swedish": 1.0
+},
+"SWZ": {
+"southern_african": 1.0
+},
+"SYC": {
+"east_african": 1.0
+},
+"SYR": {
+"arabic": 1.0
+},
+"TCD": {
+"west_african": 1.0
+},
+"TGO": {
+"west_african": 1.0
+},
+"THA": {
+"southeast_asian": 1.0
+},
+"TJK": {
+"central_asian": 1.0
+},
+"TKM": {
+"central_asian": 1.0
+},
+"TLS": {
+"southeast_asian": 1.0
+},
+"TON": {
+"pacific": 1.0
+},
+"TTO": {
+"caribbean": 1.0
+},
+"TUN": {
+"arabic": 1.0
+},
+"TUR": {
+"turkish": 1.0
+},
+"TUV": {
+"pacific": 1.0
+},
+"TWN": {
+"chinese": 1.0
+},
+"TZA": {
+"east_african": 1.0
+},
+"UGA": {
+"east_african": 1.0
+},
+"UKR": {
+"ukrainian": 0.9,
+"russian": 0.1
+},
+"URY": {
+"latin": 1.0
+},
+"USA": {
+"american": 1.0
+},
+"UZB": {
+"central_asian": 1.0
+},
+"VAT": {
+"italian": 1.0
+},
+"VCT": {
+"caribbean": 1.0
+},
+"VEN": {
+"latin": 1.0
+},
+"VNM": {
+"southeast_asian": 1.0
+},
+"VUT": {
+"pacific": 1.0
+},
+"WSM": {
+"pacific": 1.0
+},
+"YEM": {
+"arabic": 1.0
+},
+"ZAF": {
+"southern_african": 1.0
+},
+"ZMB": {
+"southern_african": 1.0
+},
+"ZWE": {
+"southern_african": 1.0
+}
+},
+"continents": {
+"Europe": {
+"german": 0.3,
+"french": 0.3,
+"english": 0.4
+},
+"Asia": {
+"southeast_asian": 1.0
+},
+"Africa": {
+"west_african": 0.5,
+"east_african": 0.5
+},
+"South America": {
+"latin": 1.0
+},
+"North America": {
+"caribbean": 0.5,
+"latin": 0.5
+},
+"Oceania": {
+"pacific": 1.0
+}
+},
+"denied": [
+"Pedro Sánchez",
+"Donald Tusk",
+"Boris Johnson",
+"Li Qiang",
+"Wang Yi",
+"Zhao Leji",
+"Cai Qi",
+"Ding Xuexiang",
+"Kim Jong-un",
+"Lee Jae-myung",
+"Yoon Suk-yeol",
+"Rahul Gandhi",
+"Amit Shah",
+"Narendra Modi",
+"Michael Martin",
+"Simon Harris",
+"Paul Murphy",
+"Janez Janša",
+"Andrej Plenković",
+"Zoran Milanović",
+"Milorad Dodik",
+"Edi Rama",
+"Albin Kurti",
+"Petr Pavel",
+"Petr Fiala",
+"Andrej Babiš",
+"Robert Fico",
+"Péter Magyar",
+"Viktor Orbán",
+"Boris Pistorius",
+"Friedrich Merz",
+"Giorgia Meloni",
+"Matteo Salvini",
+"António Costa",
+"Luís Montenegro",
+"Jair Bolsonaro",
+"Luiz Lula da Silva",
+"Mohammad Javad Zarif",
+"Hassan Rouhani",
+"Ali Khamenei",
+"Yitzhak Herzog",
+"Shigeru Ishiba",
+"Sanae Takaichi",
+"Yoon Suk",
+"Keir Starmer",
+"Mark Carney",
+"Justin Trudeau",
+"Pierre Poilievre",
+"Maia Sandu",
+"Rumen Radev",
+"Boyko Borisov",
+"Aleksandar Vučić",
+"Jakov Milatović",
+"Milojko Spajić",
+"David Cameron",
+"Rachel Reeves",
+"John Swinney",
+"Gitanas Nausėda",
+"Edgars Rinkēvičs",
+"Alar Karis",
+"Kristen Michal",
+"Alexander Stubb",
+"Petteri Orpo",
+"Ulf Kristersson",
+"Jonas Gahr Støre",
+"Mette Frederiksen",
+"Karol Nawrocki",
+"Jarosław Kaczyński",
+"Radosław Sikorski",
+"Szymon Hołownia",
+"Krzysztof Bosak",
+"Marco Rubio",
+"Joe Biden",
+"Barack Obama",
+"Kamala Harris",
+"Gavin Newsom",
+"Bernie Sanders",
+"Mohammed bin Salman",
+"Tim Cook",
+"Elon Musk",
+"Jamie Dimon",
+"Alexander Schallenberg",
+"Christian Stocker",
+"Bart De Wever",
+"Dick Schoof",
+"Rob Jetten",
+"Mark Rutte",
+"Santiago Abascal",
+"Pablo Iglesias",
+"Nikos Christodoulides"
+]
+}
