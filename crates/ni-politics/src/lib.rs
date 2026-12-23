@@ -1,6 +1,71 @@
-//! Polityka wewnętrzna: ustroje, partie, parlament, ustawy, wybory, rząd, filary władzy.
+mod actions;
+mod agenda;
+mod elections;
+mod government;
 pub mod laws;
-pub use laws::{describe_ops, law_catalog, law_schema, parse_op};
-use ni_core::prelude::*;
+mod parliament;
+mod power;
+mod query;
+mod setup;
+mod support;
+
+pub use laws::{describe_ops, draft_from_text, law_catalog, law_schema, parse_op};
+use ni_core::{prelude::*, rayon::prelude::*};
+
 pub struct PoliticsSystem;
-impl System for PoliticsSystem { fn id(&self) -> &'static str { "politics" } }
+
+impl System for PoliticsSystem {
+    fn id(&self) -> &'static str { "politics" }
+    fn init(&self, w: &mut World, ctx: &Ctx) { setup::init(w, ctx) }
+    fn week(&self, w: &mut World, ctx: &Ctx) {
+        if w.week + 1 != WEEKS_PER_MONTH { return; }
+        for c in w.country_ids() {
+            parliament::monthly(w, ctx, c);
+            elections::monthly(w, ctx, c);
+        }
+    }
+    fn month(&self, w: &mut World, ctx: &Ctx) {
+        w.countries.par_iter_mut().for_each(|c| {
+            support::update_approval(c);
+            support::update(c);
+            power::norms(c);
+        });
+        for c in w.country_ids() {
+            if government::needs_staff(w, c) { government::staff(w, c); }
+            power::emergency(w, c);
+            power::legitimacy(w, ctx, c);
+            power::pillars(w, ctx, c);
+            power::stability(w, c);
+            power::succession(w, ctx, c);
+            power::plots(w, ctx, c);
+            power::revolt(w, ctx, c);
+            government::negotiate(w, ctx, c);
+            government::monthly(w, ctx, c);
+            government::pledges(w, ctx, c);
+            agenda::parties(w, ctx, c);
+            agenda::ministers(w, ctx, c);
+            power::capital(w, ctx, c);
+        }
+    }
+    fn actions(&self) -> Vec<ActionDef> { actions::defs() }
+    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { actions::preview(w, ctx, cmd) }
+    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { actions::apply(w, ctx, cmd) }
+    fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> {
+        let c = w.country(actor);
+        let changes = laws::changes(c, ctx.data, ops);
+        let by = |k: &str| changes.iter().find(|x| ctx.data.policies[x.0.i()].id == k).map_or(0.0, |x| x.3);
+        let (fair, closed, funds) = (by("election_fairness"), by("party_restrictions"), by("party_funding_limits"));
+        let mut out = vec![];
+        for (i, p) in c.politics.parties.iter().enumerate() {
+            let target = EntityRef::Party(actor, i as u8);
+            let belief = parliament::ideology(w, ctx.data, actor, ops, &p.views, Some(i as u8)) * 0.5;
+            if belief.abs() > 0.01 { out.push(Exposure { target, magnitude: belief.clamp(-1.0, 1.0), money: 0.0, key: "why.vote.ideology".into() }); }
+            let side = if c.politics.governing(i as u8) { -0.4 } else { 0.8 };
+            let rules = side * (fair - closed) - funds * (p.funds - 0.15) * 1.2;
+            if rules.abs() > 0.01 { out.push(Exposure { target, magnitude: rules.clamp(-1.0, 1.0), money: 0.0, key: "why.party_rules".into() }); }
+        }
+        out
+    }
+    fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { agenda::candidates(w, ctx, actor) }
+    fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { query::query(w, ctx, viewer, method, params) }
+}

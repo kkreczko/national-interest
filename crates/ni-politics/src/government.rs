@@ -1,0 +1,401 @@
+use crate::{laws, parliament};
+use ni_core::prelude::*;
+use std::collections::BTreeMap;
+
+pub fn lead(p: &Politics) -> Option<u8> { p.government.coalition.first().copied() }
+pub fn majority(p: &Politics) -> u32 { p.seats_total / 2 + 1 }
+pub fn lead_views(p: &Politics) -> Views { lead(p).and_then(|i| p.parties.get(i as usize)).map_or(p.center, |q| q.views) }
+pub fn valid(w: &World, c: CountryId, id: Option<PersonId>) -> Option<PersonId> { id.filter(|p| w.people.get(p.i()).is_some_and(|x| x.country == c && x.active())) }
+pub fn leader_name(w: &World, c: CountryId) -> String {
+    let g = &w.country(c).politics.government;
+    let n = valid(w, c, Some(g.leader)).filter(|p| g.leader_name.is_empty() || w.person(*p).name() == g.leader_name).map_or_else(|| g.leader_name.clone(), |p| w.person(p).name());
+    if n.is_empty() { "#politics.unnamed".into() } else { n }
+}
+
+pub fn metrics(c: &Country) -> BTreeMap<String, f64> {
+    let (m, s, p) = (&c.econ.m, &c.society, &c.politics);
+    let pop = c.population().max(1.0);
+    [("gdp_pc", m.gdp_real / pop), ("unemployment", m.unemployment), ("inflation", m.inflation), ("debt", m.debt / m.gdp.max(1.0)), ("mood", s.mood), ("health", s.health), ("education", s.education), ("crime", s.crime), ("trust", s.trust),
+        ("stability", p.stability), ("legitimacy", p.legitimacy), ("approval", p.approval), ("shadow", m.shadow_share), ("population", pop)].into_iter().map(|(k, v)| (k.to_string(), v)).collect()
+}
+pub fn grades(c: &Country, start: &BTreeMap<String, f64>, months: i32, trend: f64, kept: Option<f64>) -> Vec<(String, f64)> {
+    let now = metrics(c);
+    let years = (months as f64 / 12.0).max(1.0);
+    let d = |k: &str| match (now.get(k), start.get(k)) { (Some(a), Some(b)) => a - b, _ => 0.0 };
+    let growth = match (now.get("gdp_pc"), start.get("gdp_pc")) { (Some(a), Some(b)) if *a > 0.0 && *b > 0.0 => (a / b).ln() / years, _ => trend };
+    let g = |x: f64| (50.0 + 50.0 * x.tanh()).clamp(0.0, 100.0);
+    let infl = |x: f64| (x - 0.02).abs();
+    let inflation = infl(start.get("inflation").copied().unwrap_or(0.02)) - infl(now.get("inflation").copied().unwrap_or(0.02));
+    let mut v = vec![
+        ("economy".to_string(), g((growth - trend.clamp(0.0, 0.05) * 0.7) * 28.0 - d("unemployment") * 14.0)),
+        ("finance".to_string(), g(-d("debt") * 2.2 + inflation * 9.0)),
+        ("people".to_string(), g(d("mood") * 3.0 + d("health") * 6.0 + d("education") * 6.0)),
+        ("security".to_string(), g(-d("crime") * 5.0 + d("stability") * 3.0 - d("shadow") * 4.0)),
+        ("state".to_string(), g(d("legitimacy") * 3.0 + d("trust") * 3.0)),
+        ("support".to_string(), g((now["approval"] - 0.42) * 3.0 + d("approval") * 1.5)),
+    ];
+    if let Some(k) = kept { v.push(("promises".into(), (k * 100.0).clamp(0.0, 100.0))); }
+    v
+}
+pub fn total(grades: &[(String, f64)]) -> f64 {
+    let weight = |k: &str| match k { "economy" => 1.5, "people" => 1.5, "finance" => 1.0, "security" => 1.0, "promises" => 0.7, _ => 0.8 };
+    let s: f64 = grades.iter().map(|x| weight(&x.0)).sum();
+    grades.iter().map(|(k, v)| v * weight(k)).sum::<f64>() / s.max(1e-9)
+}
+pub fn kept_share(p: &Politics, closing: bool) -> Option<f64> {
+    let done: Vec<bool> = p.pledges.iter().filter_map(|x| if closing { Some(x.kept.unwrap_or(false)) } else { x.kept }).collect();
+    (!done.is_empty()).then(|| done.iter().filter(|x| **x).count() as f64 / done.len() as f64)
+}
+fn close_term(c: &mut Country, trend: f64, date: Date, fall: &str) {
+    let months = date.months_since(c.politics.government.since);
+    let g = grades(c, &c.politics.government.start, months, trend, kept_share(&c.politics, true));
+    let gov = &mut c.politics.government;
+    gov.score = Some(total(&g));
+    gov.grades = g;
+    gov.until = Some(date);
+    gov.fall = Some(fall.into());
+    let old = gov.clone();
+    c.politics.past.push(old);
+}
+pub fn open_term(c: &mut Country, data: &GameData, date: Date) {
+    c.politics.pledges.clear();
+    let prog = programme(c, data, date);
+    let p = &mut c.politics;
+    p.government.since = date;
+    let start = metrics(c);
+    c.politics.government.start = start;
+    let p = &mut c.politics;
+    if p.government.leader_name.is_empty() {
+        p.government.leader_name = match (p.regime, &p.presidency, &p.ruler) {
+            (Regime::Presidential, Some(x), _) => x.name.clone(),
+            (r, _, Some(x)) if !r.democratic() => x.name.clone(),
+            _ => p.government.coalition.first().map_or(String::new(), |i| p.parties[*i as usize].leader_name.clone()),
+        };
+    }
+    p.government.promises = prog.iter().filter_map(|x| match &x.what { PledgeKind::Law { ops } => Some(ops.iter().filter_map(|o| match o { LawOp::SetPolicy { policy, value } => Some(format!("{policy}:{}", laws::round(*value, 4))), _ => None }).collect::<Vec<_>>().join(",")), _ => None }).collect();
+    p.pledges = prog;
+}
+
+pub fn ideal(p: &Politics, d: &PolicyDef, i: usize, v: &Views) -> f64 {
+    let norm = p.norms.get(i).copied().unwrap_or(d.default);
+    let pull: f64 = (0..4).map(|k| d.axes[k] * (v[k] - p.center[k])).sum();
+    let x = norm + pull * laws::span(d) * 0.65;
+    if d.unit == "bool" { if x > 0.5 { 1.0 } else { 0.0 } } else { x.clamp(d.min, d.max) }
+}
+fn programme(c: &Country, data: &GameData, date: Date) -> Vec<Pledge> {
+    let p = &c.politics;
+    let Some(l) = lead(p) else { return vec![] };
+    let v = &p.parties[l as usize].views;
+    let mut best: Vec<(f64, usize, f64)> = data.policies.iter().enumerate().filter(|(_, d)| d.domain != "system" && d.unit != "bool").map(|(i, d)| {
+        let gap = (ideal(p, d, i, v) - c.policies[i]) / laws::span(d);
+        (gap.abs() * laws::axis_norm(&d.axes), i, gap)
+    }).filter(|x| x.0 > 0.04).collect();
+    best.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    let due = p.next_election.filter(|n| n.months_since(date) > 6).unwrap_or(date.plus(p.term_months.max(24)));
+    let mut domains: Vec<&str> = vec![];
+    best.into_iter().filter(|x| { let d = data.policies[x.1].domain.as_str(); let ok = !domains.contains(&d); if ok { domains.push(d); } ok }).take(3).map(|(_, i, gap)| {
+        let d = &data.policies[i];
+        let mut value = c.policies[i] + gap * laws::span(d) * 0.6;
+        value = if d.unit == "years" { value.round() } else { laws::round(value, 3) }.clamp(d.min, d.max);
+        Pledge { to: None, what: PledgeKind::Law { ops: vec![LawOp::SetPolicy { policy: d.id.clone(), value }] }, made: date, due, kept: None }
+    }).collect()
+}
+
+pub fn share_portfolio(p: &mut Politics) {
+    let co = p.government.coalition.clone();
+    p.portfolio.clear();
+    let Some(l) = co.first().copied() else { return };
+    p.portfolio.push((Office::HeadOfGovernment, l));
+    let mut got = vec![0.0; co.len()];
+    got[0] = 1.0;
+    for o in Office::CABINET {
+        let k = (0..co.len()).max_by(|a, b| { let q = |k: usize| p.parties[co[k] as usize].seats.max(1) as f64 / (got[k] + 1.0); q(*a).total_cmp(&q(*b)).then(b.cmp(a)) }).unwrap_or(0);
+        got[k] += 1.0;
+        p.portfolio.push((o, co[k]));
+    }
+}
+
+pub fn best_coalition(p: &Politics, patience: f64) -> Option<Vec<u8>> {
+    let mut ids: Vec<usize> = (0..p.parties.len()).filter(|i| p.parties[*i].seats > 0 && !p.parties[*i].banned).collect();
+    ids.sort_by_key(|i| (std::cmp::Reverse(p.parties[*i].seats), *i));
+    ids.truncate(12);
+    let largest = *ids.iter().max_by_key(|i| (p.parties[**i].seats, usize::MAX - **i))?;
+    let need = majority(p);
+    let fallen = p.anchors.get("fallen").map(|x| *x as u32);
+    let mut best: Option<(f64, Vec<u8>)> = None;
+    for mask in 1u32..(1 << ids.len()) {
+        let set: Vec<usize> = ids.iter().enumerate().filter(|(k, _)| mask >> k & 1 == 1).map(|x| *x.1).collect();
+        if fallen == Some(set.iter().map(|i| 1u32 << i).sum()) { continue; }
+        let seats: u32 = set.iter().map(|i| p.parties[*i].seats).sum();
+        let head = *set.iter().max_by_key(|i| (p.parties[**i].seats, usize::MAX - **i)).unwrap();
+        let n = set.len() as f64;
+        let mut spread: f64 = 0.0;
+        for a in &set { for b in &set { spread = spread.max(view_distance(&p.parties[*a].views, &p.parties[*b].views)); } }
+        let outcasts = set.iter().filter(|i| p.parties[**i].outcast).count() as f64;
+        let pariah = if set.len() == 1 && seats >= need { 0.0 } else if outcasts > 0.0 && outcasts < n { 0.7 } else { outcasts * 0.15 };
+        let feud = set.iter().filter(|i| **i != head).map(|i| (-p.parties[*i].relation - 0.3).max(0.0) * if p.governing(head as u8) { 0.5 } else { 0.0 }).sum::<f64>();
+        let score = if seats >= need { 1.0 } else {
+            let friends: u32 = ids.iter().filter(|i| !set.contains(i) && !p.parties[**i].outcast && view_distance(&p.parties[**i].views, &p.parties[head].views) < 0.27).map(|i| p.parties[*i].seats).sum();
+            0.08 + 0.4 * (seats as f64 / need as f64) + if seats + friends >= need { 0.15 } else { -0.3 }
+        } - spread * 1.35 - 0.05 * (n - 1.0) - 0.35 * (seats as f64 - need as f64).max(0.0) / p.seats_total.max(1) as f64 - pariah - feud + if set.contains(&largest) { 0.12 } else { 0.0 } + 0.25 * p.parties[head].seats as f64 / p.seats_total.max(1) as f64;
+        if best.as_ref().is_none_or(|b| score > b.0 + 1e-12) {
+            let mut v: Vec<u8> = set.iter().map(|i| *i as u8).collect();
+            v.sort_by_key(|i| (std::cmp::Reverse(p.parties[*i as usize].seats), *i));
+            best = Some((score, v));
+        }
+    }
+    best.filter(|b| b.0 > 0.3 - patience).map(|b| b.1)
+}
+
+pub fn staff(w: &mut World, c: CountryId) { fill(w, c, None) }
+pub fn staff_except(w: &mut World, c: CountryId, not: PersonId) { fill(w, c, Some(not)) }
+fn fill(w: &mut World, c: CountryId, not: Option<PersonId>) {
+    let pol = &w.country(c).politics;
+    let gov: Vec<PersonId> = w.people.iter().filter(|p| p.country == c && p.active() && p.age(w.date) >= 25 && Some(p.id) != not).map(|p| p.id).collect();
+    if gov.is_empty() { return; }
+    let lead_party = lead(pol);
+    let politician = |p: &Person| p.roles.iter().any(|r| matches!(r, Role::Politician | Role::Mp | Role::Minister));
+    let skill = |p: &Person| p.traits.competence * 0.7 + p.influence * 0.5 + p.traits.ambition * 0.2;
+    let best = |f: &dyn Fn(&Person) -> bool, taken: &[PersonId]| gov.iter().filter(|i| !taken.contains(i) && f(w.person(**i))).max_by(|a, b| skill(w.person(**a)).total_cmp(&skill(w.person(**b))).then(b.cmp(a))).copied();
+    let mut leaders: Vec<Option<PersonId>> = vec![];
+    for (i, q) in pol.parties.iter().enumerate() {
+        let named = || gov.iter().find(|x| { let x = w.person(**x); !q.leader_name.is_empty() && x.name() == q.leader_name }).copied();
+        leaders.push(valid(w, c, q.leader).or_else(named).or_else(|| best(&|x| x.party == Some(i as u8) && politician(x), &[])));
+    }
+    let by_name = |n: &str| gov.iter().find(|x| !n.is_empty() && w.person(**x).name() == n).copied();
+    let president = pol.presidency.as_ref().and_then(|x| valid(w, c, x.person).or_else(|| by_name(&x.name)));
+    let ruler = pol.ruler.as_ref().and_then(|x| valid(w, c, x.person).or_else(|| by_name(&x.name)));
+    let head = match pol.regime {
+        Regime::Presidential => president,
+        r if !r.democratic() => ruler.or(president),
+        _ => None,
+    }.or_else(|| valid(w, c, Some(pol.government.leader)).filter(|x| w.person(*x).name() == pol.government.leader_name)).or_else(|| by_name(&pol.government.leader_name)).or(lead_party.and_then(|l| leaders[l as usize]));
+    let mut offices: Vec<(Office, PersonId)> = vec![];
+    let mut taken: Vec<PersonId> = leaders.iter().flatten().copied().collect();
+    taken.extend(head); taken.extend(president); taken.extend(ruler);
+    let mut seat = |o: Office, who: Option<PersonId>, taken: &mut Vec<PersonId>| if let Some(x) = who { offices.push((o, x)); taken.push(x); };
+    if let Some(h) = head { seat(Office::HeadOfGovernment, Some(h), &mut taken); }
+    seat(Office::HeadOfState, if pol.regime == Regime::Presidential { head } else { president.or(ruler).or_else(|| valid(w, c, pol.holder(Office::HeadOfState))) }, &mut taken);
+    let mut in_office: Vec<PersonId> = taken.clone();
+    for o in Office::ALL.into_iter().filter(|o| !matches!(o, Office::HeadOfGovernment | Office::HeadOfState)) {
+        let party = pol.portfolio.iter().find(|x| x.0 == o).map(|x| x.1);
+        let keep = valid(w, c, pol.holder(o)).filter(|x| party.is_none() || w.person(*x).party == party || w.person(*x).party.is_none());
+        let who = match o {
+            Office::OppositionLeader => pol.parties.iter().enumerate().filter(|(i, q)| !pol.governing(*i as u8) && !q.banned).max_by(|a, b| (a.1.seats, a.1.polls).partial_cmp(&(b.1.seats, b.1.polls)).unwrap()).and_then(|(i, _)| leaders[i]),
+            Office::ArmyChief => keep.or_else(|| best(&|x| x.roles.contains(&Role::Officer), &in_office)),
+            Office::IntelligenceChief => keep.or_else(|| best(&|x| x.roles.contains(&Role::Spy), &in_office)),
+            Office::CentralBankGovernor => keep.or_else(|| best(&|x| x.roles.contains(&Role::Banker), &in_office)),
+            Office::Speaker => keep.or_else(|| best(&|x| x.party.is_some_and(|q| pol.governing(q)) && politician(x), &in_office)),
+            _ => keep.or_else(|| best(&|x| x.office == Some(o), &in_office)).or_else(|| best(&|x| x.party == party && party.is_some() && politician(x), &in_office)).or_else(|| best(&|x| politician(x) && x.party.is_none_or(|q| pol.governing(q)), &in_office)),
+        };
+        if let Some(x) = who { offices.push((o, x)); in_office.push(x); }
+    }
+    let old = std::mem::take(&mut w.country_mut(c).politics.offices);
+    for (_, x) in &old { if !offices.iter().any(|y| y.1 == *x) && x.i() < w.people.len() { w.person_mut(*x).office = None; } }
+    for (o, x) in offices.iter().rev() { w.person_mut(*x).office = Some(*o); }
+    let names: Vec<Option<(String, bool)>> = leaders.iter().map(|l| l.map(|x| (w.person(x).name(), w.person(x).female))).collect();
+    let info = |x: Option<PersonId>| x.map(|x| (x, w.person(x).name(), w.person(x).female, w.person(x).born));
+    let (h, pr, ru) = (info(head), info(president), info(ruler));
+    let p = &mut w.country_mut(c).politics;
+    for (q, (l, n)) in p.parties.iter_mut().zip(leaders.into_iter().zip(names)) { if let (Some(l), Some((n, f))) = (l, n) { q.leader = Some(l); q.leader_name = n; q.leader_female = f; } }
+    p.offices = offices;
+    if let Some((x, n, ..)) = h { p.government.leader = x; p.government.leader_name = n; }
+    if let (Some(q), Some((x, n, f, _))) = (&mut p.presidency, pr) { q.person = Some(x); q.name = n; q.female = f; }
+    if let (Some(q), Some((x, n, f, b))) = (&mut p.ruler, ru) { q.person = Some(x); q.name = n; q.female = f; q.born = b; }
+}
+
+pub fn competence(w: &World, data: &GameData, c: CountryId, o: Office) -> f64 {
+    let base = 0.25 + 0.5 * data.countries[c.i()].ind("gov_eff");
+    valid(w, c, w.country(c).politics.holder(o)).map_or(base, |p| w.person(p).traits.competence * 0.65 + base * 0.35)
+}
+pub fn cabinet_competence(w: &World, data: &GameData, c: CountryId) -> f64 { Office::CABINET.iter().map(|o| competence(w, data, c, *o)).sum::<f64>() / Office::CABINET.len() as f64 }
+
+pub fn weight(c: &Country) -> f64 { if c.full() { 1.0 } else { 0.55 } }
+
+pub fn change(w: &mut World, ctx: &Ctx, c: CountryId, coalition: Vec<u8>, leader: Option<(Option<PersonId>, String)>, reason: &str, cause: Option<CauseId>) {
+    let date = w.date;
+    let trend = ctx.data.countries[c.i()].ind("growth");
+    let old_leader = leader_name(w, c);
+    let co = w.country_mut(c);
+    let orderly = matches!(reason, "election" | "term" | "succession");
+    close_term(co, trend, date, reason);
+    let p = &mut co.politics;
+    let head = coalition.first().copied();
+    let (person, name) = leader.unwrap_or_else(|| match (&p.presidency, p.regime) {
+        (Some(x), Regime::Presidential) => (x.person, x.name.clone()),
+        _ => head.map_or((None, String::new()), |i| (p.parties[i as usize].leader, p.parties[i as usize].leader_name.clone())),
+    });
+    p.government = Government { since: date, coalition, leader: person.unwrap_or_default(), leader_name: name, ..Default::default() };
+    p.forming = None;
+    p.delegated.clear();
+    for b in p.bills.iter_mut().filter(|b| b.stage == BillStage::Debate && b.government >= 1.0) { b.stage = BillStage::Withdrawn; }
+    let seats = p.coalition_seats();
+    p.capital = 35.0 + 25.0 * (seats as f64 / majority(p) as f64).min(1.3) + if orderly { 10.0 } else { 0.0 };
+    p.anchors.remove("leader_pressure");
+    for q in &mut p.parties { q.relation = q.relation.min(0.0) * 0.3; }
+    crate::setup::relations(p);
+    share_portfolio(p);
+    p.offices.retain(|x| matches!(x.0, Office::ArmyChief | Office::IntelligenceChief | Office::CentralBankGovernor));
+    open_term(co, ctx.data, date);
+    staff(w, c);
+    let co = w.country(c);
+    let mut e = Event::new("politics.government_new", (if orderly { 60.0 } else { 80.0 }) * weight(co)).country(c).args(args! {
+        "country" => EntityRef::Country(c), "leader" => leader_name(w, c), "old" => old_leader, "reason" => format!("#why.fall.{reason}"),
+        "party" => match head { Some(i) => json!(EntityRef::Party(c, i)), None => json!("#why.no_party") }, "seats" => seats, "total" => co.politics.seats_total });
+    if let Some(i) = head { e = e.entity(EntityRef::Party(c, i)); }
+    if let Some(x) = cause { e = e.cause(x); }
+    w.emit(e);
+}
+
+pub fn negotiate(w: &mut World, ctx: &Ctx, c: CountryId) {
+    let date = w.date;
+    let Some(since) = w.country(c).politics.forming else { return };
+    let months = date.months_since(since);
+    if months < 1 { return; }
+    let p = &w.country(c).politics;
+    match best_coalition(p, months as f64 * 0.09) {
+        Some(co) => { let reason = p.anchors.get("fall").map_or("election", |x| FALLS[(*x as usize).min(FALLS.len() - 1)]).to_string(); { let a = &mut w.country_mut(c).politics.anchors; a.remove("fall"); a.remove("fallen"); } change(w, ctx, c, co, None, &reason, None); }
+        None if months >= 4 => {
+            let p = &mut w.country_mut(c).politics;
+            p.forming = None;
+            p.next_election = Some(date.plus(2));
+            let k = weight(w.country(c));
+            w.emit(Event::new("politics.talks_failed", 55.0 * k).country(c).args(args! {"country" => EntityRef::Country(c)}));
+        }
+        None => {}
+    }
+}
+pub const FALLS: [&str; 5] = ["election", "no_confidence", "coalition", "leader_lost", "protests"];
+
+pub fn fall(w: &mut World, c: CountryId, reason: &str, cause: Option<CauseId>) {
+    let date = w.date;
+    let old = leader_name(w, c);
+    let k = weight(w.country(c));
+    let p = &mut w.country_mut(c).politics;
+    if p.forming.is_some() { return; }
+    p.forming = Some(date);
+    if reason != "protests" { let mask: u32 = p.government.coalition.iter().map(|i| 1u32 << i).sum(); p.anchors.insert("fallen".into(), mask as f64); }
+    p.anchors.insert("fall".into(), FALLS.iter().position(|x| *x == reason).unwrap_or(1) as f64);
+    for b in p.bills.iter_mut().filter(|b| b.stage == BillStage::Debate && b.government >= 1.0) { b.stage = BillStage::Withdrawn; }
+    let mut e = Event::new("politics.government_fall", 80.0 * k).country(c).args(args! {"country" => EntityRef::Country(c), "leader" => old, "reason" => format!("#why.fall.{reason}")});
+    if let Some(x) = cause { e = e.cause(x); }
+    w.emit(e);
+}
+
+pub fn monthly(w: &mut World, ctx: &Ctx, c: CountryId) {
+    let date = w.date;
+    let p = &w.country(c).politics;
+    if !p.regime.democratic() || p.forming.is_some() || p.parties.is_empty() { return; }
+    let lv = lead_views(p);
+    let n = p.parties.len();
+    let to_vote = p.next_election.map_or(24, |d| d.months_since(date));
+    let approval = p.approval;
+    let mut leaving = vec![];
+    {
+        let co = w.country_mut(c);
+        let p = &mut co.politics;
+        for i in 0..n {
+            let gov = p.governing(i as u8);
+            let q = &mut p.parties[i];
+            let d = view_distance(&q.views, &lv);
+            let rest = if gov { 0.7 - 1.0 * d + (approval - 0.45).min(0.1) * 0.8 } else { 0.0 - 1.0 * d };
+            let losing = if gov { ((q.vote - q.polls) / q.vote.max(0.02)).clamp(0.0, 1.0) * if to_vote < 12 { 0.35 } else { 0.2 } } else { 0.0 };
+            q.relation = (q.relation + (rest - losing - q.relation) * 0.06).clamp(-1.0, 1.0);
+        }
+        if p.regime.needs_majority() {
+            for i in p.government.coalition.iter().skip(1) { if p.parties[*i as usize].relation < -0.15 { leaving.push(*i); } }
+        }
+    }
+    for i in leaving {
+        let p = &mut w.country_mut(c).politics;
+        p.government.coalition.retain(|x| *x != i);
+        p.portfolio.retain(|x| x.1 != i);
+        let k = weight(w.country(c));
+        w.emit(Event::new("politics.coalition_exit", 62.0 * k).country(c).entity(EntityRef::Party(c, i)).args(args! {"country" => EntityRef::Country(c), "party" => EntityRef::Party(c, i), "leader" => leader_name(w, c)}));
+        staff(w, c);
+    }
+    let p = &w.country(c).politics;
+    let Some(l) = lead(p) else { return };
+    let q = &p.parties[l as usize];
+    let slump = ((q.vote - q.polls) / q.vote.max(0.05)).max(0.0);
+    let push = (0.33 - p.approval).max(0.0) * 0.5 + (slump - 0.3).max(0.0) * 0.12 - 0.025;
+    let pressure = (p.anchors.get("leader_pressure").copied().unwrap_or(0.0) + push).max(0.0);
+    let single = p.regime.needs_majority();
+    w.country_mut(c).politics.anchors.insert("leader_pressure".into(), pressure);
+    if pressure > 1.0 && single { replace_leader(w, ctx, c, "party_ouster"); return; }
+    if !single { impeachment(w, ctx, c); return; }
+    let p = &w.country(c).politics;
+    let total = p.seats_total.max(1) as f64;
+    let against: u32 = p.parties.iter().enumerate().filter(|(_, q)| q.seats > 0 && !q.banned).map(|(i, q)| {
+        let gov = p.governing(i as u8);
+        let gains = q.polls > q.seats as f64 / total;
+        if gov { return if q.relation < -0.1 { q.seats } else { 0 }; }
+        if q.relation < -0.3 && (gains || q.relation < -0.45) { q.seats } else { 0 }
+    }).sum();
+    if against >= majority(p) && to_vote > 3 && date.months_since(p.government.since) >= 5 { fall(w, c, "no_confidence", None); }
+}
+
+fn impeachment(w: &mut World, ctx: &Ctx, c: CountryId) {
+    let p = &w.country(c).politics;
+    if p.regime != Regime::Presidential { return; }
+    let hostile: u32 = p.parties.iter().filter(|q| q.relation < -0.45).map(|q| q.seats).sum();
+    let scandal = w.country(c).services.pressure.scandal;
+    let push = (0.3 - p.approval).max(0.0) * 0.4 + (scandal - 0.35).max(0.0) * 0.5 + (0.45 - p.legitimacy).max(0.0) * 0.3 - 0.03;
+    let x = (p.anchors.get("impeachment").copied().unwrap_or(0.0) + push).max(0.0);
+    let two_thirds = hostile as f64 > p.seats_total as f64 * 0.6;
+    w.country_mut(c).politics.anchors.insert("impeachment".into(), x);
+    if x > 1.0 && two_thirds { w.country_mut(c).politics.anchors.remove("impeachment"); replace_leader(w, ctx, c, "impeachment"); }
+}
+
+pub fn replace_leader(w: &mut World, ctx: &Ctx, c: CountryId, reason: &str) {
+    let old = w.country(c).politics.government.leader;
+    let old_name = leader_name(w, c);
+    let p = &w.country(c).politics;
+    let l = lead(p);
+    let next = w.people.iter().filter(|x| x.country == c && x.active() && x.id != old && x.party == l && l.is_some() && x.roles.iter().any(|r| matches!(r, Role::Politician | Role::Mp | Role::Minister)))
+        .max_by(|a, b| { let k = |x: &Person| x.influence + 0.5 * x.traits.ambition + 0.3 * x.traits.competence; k(a).total_cmp(&k(b)).then(b.id.cmp(&a.id)) }).map(|x| (x.id, x.name(), x.female));
+    let (id, name, female) = next.map_or((None, String::new(), false), |x| (Some(x.0), x.1, x.2));
+    let co = p.government.coalition.clone();
+    let pol = &mut w.country_mut(c).politics;
+    if let Some(l) = l { let q = &mut pol.parties[l as usize]; q.leader = id; q.leader_name = name.clone(); q.leader_female = female; q.appeal += 0.12; }
+    if let (Some(pr), Regime::Presidential) = (&mut pol.presidency, pol.regime) { pr.person = id; pr.name = name.clone(); pr.female = female; }
+    let _ = old_name;
+    change(w, ctx, c, co, Some((id, name)), reason, None);
+}
+
+pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
+    let date = w.date;
+    let mut news = vec![];
+    let co = w.country_mut(c);
+    let mut list = std::mem::take(&mut co.politics.pledges);
+    for x in list.iter_mut().filter(|x| x.kept.is_none()) {
+        let done = match &x.what {
+            PledgeKind::Law { ops } => ops.iter().all(|o| parliament::in_force(co, ctx.data, o)),
+            PledgeKind::Office { office } => co.politics.portfolio.iter().any(|(o, p)| o == office && Some(*p) == x.to),
+            PledgeKind::Region { .. } => false,
+            PledgeKind::Bill { bill } => co.politics.bills.iter().any(|b| b.id == *bill && b.stage != BillStage::Debate && b.stage != BillStage::Draft && b.government > 0.0),
+        };
+        let kept = if done { true } else if date >= x.due { false } else { continue };
+        x.kept = Some(kept);
+        news.push((x.to, kept));
+    }
+    co.politics.pledges = list;
+    for (to, kept) in news {
+        let p = &mut w.country_mut(c).politics;
+        match to {
+            Some(i) => { if let Some(q) = p.parties.get_mut(i as usize) { q.relation = (q.relation + if kept { 0.12 } else { -0.35 }).clamp(-1.0, 1.0); } }
+            None => {
+                let d = if kept { 0.01 } else { -0.02 };
+                p.legitimacy = (p.legitimacy + d).clamp(0.0, 1.0);
+                if let Some(l) = lead(p) { p.parties[l as usize].appeal += d * 4.0; }
+            }
+        }
+        if !kept { w.emit(Event::new("politics.pledge_broken", if to.is_some() { 38.0 } else { 34.0 } * weight(w.country(c))).country(c).args(args! {"country" => EntityRef::Country(c), "leader" => leader_name(w, c), "who" => match to { Some(i) => json!(EntityRef::Party(c, i)), None => json!("#why.voters") }})); }
+    }
+}
+
+pub fn needs_staff(w: &World, c: CountryId) -> bool {
+    let p = &w.country(c).politics;
+    let has = |x: Option<PersonId>| valid(w, c, x).is_some();
+    p.offices.is_empty() || p.offices.iter().any(|o| !has(Some(o.1))) || !has(Some(p.government.leader)) || p.parties.iter().any(|q| q.leader.is_some() && !has(q.leader))
+}

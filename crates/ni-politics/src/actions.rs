@@ -1,0 +1,562 @@
+use crate::{agenda, government, laws, parliament::{self, Offer, Sponsor}, power};
+use ni_core::prelude::*;
+
+const OFFERS: [&str; 4] = ["law", "office", "region", "bill"];
+pub const TOPICS: [&str; 4] = ["reform", "unity", "threat", "apology"];
+pub const DOMAINS: [&str; 13] = ["tax", "trade", "welfare", "labor", "spending", "industry", "finance", "rights", "society", "education", "health", "security", "system"];
+const PILLARS: [&str; 5] = ["army", "services", "elites", "clergy", "apparatus"];
+
+pub fn defs() -> Vec<ActionDef> {
+    let choice = |v: &[&str]| ParamKind::Choice { options: v.iter().map(|x| x.to_string()).collect() };
+    let party = || ParamKind::Entity { kinds: vec!["party".into()] };
+    let person = || ParamKind::Entity { kinds: vec!["person".into()] };
+    let num = |min: f64, max: f64, unit: &str| ParamKind::Number { min, max, unit: unit.into() };
+    let id = || num(0.0, 4e9, "id");
+    let offices: Vec<&str> = Office::ALL.iter().filter(|o| !matches!(o, Office::HeadOfState | Office::HeadOfGovernment | Office::OppositionLeader)).map(|o| o.id()).collect();
+    vec![
+        action("politics.bill", "law", false, vec![param("title", ParamKind::Text), optional("text", ParamKind::Text), param("ops", ParamKind::Law), optional("urgent", ParamKind::Bool)]),
+        action("politics.decree", "law", false, vec![param("title", ParamKind::Text), optional("text", ParamKind::Text), param("ops", ParamKind::Law)]),
+        action("politics.negotiate", "law", false, vec![param("bill", id()), param("party", party()), param("offer", choice(&OFFERS)), optional("ops", ParamKind::Law), optional("office", choice(&offices)), optional("region", ParamKind::Region), optional("money", num(0.0, 1e9, "money")), optional("other", id())]),
+        action("politics.position", "law", false, vec![param("bill", id()), param("stance", choice(&["support", "neutral", "oppose"]))]),
+        action("politics.withdraw", "law", false, vec![param("bill", id())]),
+        action("politics.repeal", "law", false, vec![param("law", id())]),
+        action("politics.early_election", "power", false, vec![]),
+        action("politics.confidence_vote", "power", false, vec![]),
+        action("politics.appoint", "power", false, vec![param("office", choice(&offices)), param("person", person())]),
+        action("politics.dismiss", "power", false, vec![param("office", choice(&offices))]),
+        action("politics.coalition", "power", false, vec![param("party", party()), param("join", ParamKind::Bool)]),
+        action("politics.address", "power", false, vec![param("topic", choice(&TOPICS))]),
+        action("politics.emergency", "power", false, vec![param("months", num(0.0, 12.0, "months"))]),
+        action("politics.delegate", "power", false, vec![param("domain", choice(&DOMAINS)), param("on", ParamKind::Bool)]),
+        action("politics.favor", "power", false, vec![param("pillar", choice(&PILLARS)), param("budget", num(0.0002, 0.02, "gdp"))]),
+        action("politics.purge", "power", false, vec![param("pillar", choice(&PILLARS))]),
+        action("politics.rig", "power", true, vec![param("scale", num(0.02, 0.4, "share"))]),
+    ]
+}
+
+pub fn parse_ops(w: &World, data: &GameData, c: CountryId, v: &Value) -> Result<Vec<LawOp>, String> {
+    let ops = match v {
+        Value::Array(a) => a.iter().map(|x| serde_json::from_value::<LawOp>(x.clone()).or_else(|_| laws::parse_op(x))).collect::<Result<Vec<_>, _>>()?,
+        Value::String(s) => laws::draft_from_text(w, data, c, s).0,
+        _ => vec![],
+    };
+    if ops.is_empty() { return Err("ustawa nie zawiera żadnej zmiany, którą da się wprowadzić".into()); }
+    ni_core::laws::validate(w, data, c, &ops)
+}
+fn law_ops(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Vec<LawOp>, String> {
+    let v = cmd.params.get("ops").filter(|x| !x.is_null()).or(cmd.params.get("text")).cloned().unwrap_or(Value::Null);
+    parse_ops(w, ctx.data, cmd.actor, &v)
+}
+fn party_of(w: &World, cmd: &Command) -> Result<u8, String> {
+    match cmd.entity("party")? { EntityRef::Party(c, i) if c == cmd.actor && (i as usize) < w.country(c).politics.parties.len() => Ok(i), _ => Err("to nie jest partia z tego państwa".into()) }
+}
+fn bill_of<'a>(w: &'a World, cmd: &Command, k: &str) -> Result<&'a Bill, String> {
+    let id = cmd.num(k)? as u32;
+    w.country(cmd.actor).politics.bills.iter().find(|b| b.id == id && b.stage == BillStage::Debate).ok_or("nie ma takiego projektu w toku".into())
+}
+fn law_of<'a>(w: &'a World, cmd: &Command) -> Result<&'a Law, String> {
+    let id = cmd.num("law")? as u32;
+    w.country(cmd.actor).politics.laws.iter().find(|l| l.cause.0 == id && !l.repealed).ok_or("nie ma takiej obowiązującej ustawy".into())
+}
+fn office_of(cmd: &Command) -> Result<Office, String> { Office::parse(cmd.str("office")?).filter(|o| !matches!(o, Office::HeadOfState | Office::HeadOfGovernment | Office::OppositionLeader)).ok_or("tego urzędu nie obsadza rząd".into()) }
+fn pillar_of(w: &World, cmd: &Command) -> Result<usize, String> {
+    let s = cmd.str("pillar")?;
+    let i = power::parse_pillar(s).ok_or("nieznany filar")?;
+    if i == 3 && w.country(cmd.actor).politics.fourth != s { return Err("w tym państwie taki filar nie ma znaczenia".into()); }
+    Ok(i)
+}
+fn region_of(w: &World, ctx: &Ctx, cmd: &Command) -> Result<RegionId, String> {
+    let r = match cmd.str("region") {
+        Ok(s) => ctx.data.find_region(s).or(match s.parse() { Ok(EntityRef::Region(r)) => Some(r), _ => None }),
+        Err(_) => cmd.num("region").ok().map(|x| RegionId(x as u16)),
+    }.filter(|r| r.i() < w.region_loc.len()).ok_or("nieznany region")?;
+    if w.region_loc[r.i()].0 != cmd.actor { return Err("ten region nie należy do państwa".into()); }
+    Ok(r)
+}
+fn offer_of(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Offer, String> {
+    Ok(match cmd.str("offer")? {
+        "law" => Offer::Law(parse_ops(w, ctx.data, cmd.actor, cmd.params.get("ops").unwrap_or(&Value::Null))?),
+        "office" => Offer::Office(office_of(cmd)?),
+        "region" => { let m = cmd.num("money")?; if m <= 0.0 { return Err("podaj kwotę".into()); } Offer::Region(region_of(w, ctx, cmd)?, m) }
+        "bill" => { let b = bill_of(w, cmd, "other")?; if b.government >= 1.0 { return Err("to projekt rządu, a nie tej partii".into()); } Offer::Bill(b.id) }
+        _ => return Err("nieznany rodzaj oferty".into()),
+    })
+}
+
+fn sides(p: &mut Preview, exposures: &[Exposure]) {
+    for x in exposures.iter().filter(|x| x.magnitude.abs() > 0.02) {
+        let v = if x.magnitude > 0.0 { &mut p.winners } else { &mut p.losers };
+        if v.len() < 12 { v.push((x.target, x.magnitude, x.key.clone())); }
+    }
+}
+fn warn(p: &mut Preview, k: &str) { p.warnings.push(format!("warn.politics.{k}")); }
+fn at_war(w: &World, c: CountryId) -> bool { w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c))) }
+
+pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
+    let c = cmd.actor;
+    let (co, date, data) = (w.country(c), w.date, ctx.data);
+    let pol = &co.politics;
+    let mut p = Preview::default();
+    let busy = || if pol.forming.is_some() { Err("rząd w dymisji może tylko administrować".to_string()) } else { Ok(()) };
+    match cmd.action.trim_start_matches("politics.") {
+        "bill" => {
+            cmd.str("title")?;
+            let ops = law_ops(w, ctx, cmd)?;
+            busy()?;
+            if pol.seats_total == 0 || pol.parties.iter().all(|q| q.seats == 0) { return Err("parlament jest rozwiązany; pozostają rozporządzenia".into()); }
+            let ex = ctx.exposure(w, c, &ops);
+            let f = parliament::forecast(w, data, c, &ops, Sponsor::GOVERNMENT, &[], &ex);
+            p.cost.capital = (agenda::bill_cost(co, data, &ops) * if cmd.flag("urgent") { 1.6 } else { 1.0 }).round();
+            p.success = Some(f.chance(pol.seats_total));
+            sides(&mut p, &ex);
+            p.effects.insert("budget".into(), -laws::fiscal(co, data, &ops) * co.econ.m.gdp);
+            p.effects.insert("votes_yes".into(), f.yes as f64);
+            p.effects.insert("votes_needed".into(), f.needed as f64);
+            if parliament::constitutional(&ops) { warn(&mut p, "constitutional"); }
+            if f.veto { warn(&mut p, "veto"); }
+            if laws::size(co, data, &ops) > 0.45 { warn(&mut p, "radical"); }
+            if laws::decree_cost(co, data, date, &ops).is_some_and(|x| x <= 0.0) { warn(&mut p, "decree_possible"); }
+        }
+        "decree" => {
+            cmd.str("title")?;
+            let ops = law_ops(w, ctx, cmd)?;
+            busy()?;
+            let cost = laws::decree_cost(co, data, date, &ops).ok_or("to wymaga ustawy")?;
+            sides(&mut p, &ctx.exposure(w, c, &ops));
+            p.cost.capital = (agenda::bill_cost(co, data, &ops) * 0.7).round();
+            p.effects.insert("legitimacy".into(), -cost);
+            p.effects.insert("budget".into(), -laws::fiscal(co, data, &ops) * co.econ.m.gdp);
+            if cost > 0.0 { warn(&mut p, "bypass"); }
+            if laws::size(co, data, &ops) > 0.45 { warn(&mut p, "radical"); }
+        }
+        "negotiate" => {
+            let (b, party) = (bill_of(w, cmd, "bill")?, party_of(w, cmd)?);
+            if pol.parties[party as usize].seats == 0 { return Err("ta partia nie ma posłów".into()); }
+            if b.support.iter().any(|x| x.0 == party) { return Err("z tą partią jest już umowa w tej sprawie".into()); }
+            let offer = offer_of(w, ctx, cmd)?;
+            let ex = ctx.exposure(w, c, &b.ops);
+            let (value, need) = parliament::appraise(w, data, c, b, party, &offer, &ex);
+            p.cost.capital = 3.0;
+            if let Offer::Region(_, m) = offer { p.cost.money = m; }
+            p.success = Some(if value >= need { 1.0 } else { 0.0 });
+            p.effects.insert("offer_value".into(), value);
+            p.effects.insert("offer_needed".into(), need);
+            if value < need { warn(&mut p, "offer_low"); }
+            if need == 0.0 { warn(&mut p, "already_for"); }
+        }
+        "position" => { let b = bill_of(w, cmd, "bill")?; if b.government >= 1.0 { return Err("rząd nie może zmienić zdania o własnym projekcie; można go wycofać".into()); } cmd.str("stance")?; p.cost.capital = 2.0; }
+        "withdraw" => { if bill_of(w, cmd, "bill")?.government < 1.0 { return Err("wycofać można tylko własny projekt".into()); } p.cost.capital = 1.0; }
+        "repeal" => {
+            let l = law_of(w, cmd)?;
+            if l.previous.is_empty() { return Err("tej ustawy nie da się po prostu cofnąć".into()); }
+            let ops = ni_core::laws::validate(w, data, c, &l.previous)?;
+            busy()?;
+            let ex = ctx.exposure(w, c, &ops);
+            p.cost.capital = (agenda::bill_cost(co, data, &ops) * 0.8).round();
+            p.success = Some(if laws::decree_cost(co, data, date, &ops).is_some_and(|x| x <= 0.0) { 1.0 } else { parliament::forecast(w, data, c, &ops, Sponsor::GOVERNMENT, &[], &ex).chance(pol.seats_total) });
+            sides(&mut p, &ex);
+        }
+        "early_election" => {
+            if !pol.regime.needs_majority() { return Err("ten ustrój nie zna przedterminowych wyborów na życzenie rządu".into()); }
+            if pol.emergency.is_some_and(|e| e >= date) { return Err("w stanie wyjątkowym nie ma wyborów".into()); }
+            if pol.next_election.is_some_and(|n| n.months_since(date) <= 3) { return Err("wybory i tak są tuż za progiem".into()); }
+            p.cost.capital = 12.0;
+            let polls: f64 = pol.government.coalition.iter().map(|i| pol.parties[*i as usize].polls).sum();
+            p.effects.insert("coalition_polls".into(), polls);
+            if polls < 0.45 { warn(&mut p, "polls_bad"); }
+        }
+        "confidence_vote" => {
+            if !pol.regime.needs_majority() { return Err("rząd nie zależy od wotum zaufania".into()); }
+            busy()?;
+            let (yes, need) = confidence(pol);
+            p.cost.capital = 4.0;
+            p.success = Some(if yes >= need { 1.0 } else { 0.0 });
+            p.effects.insert("votes_yes".into(), yes as f64);
+            p.effects.insert("votes_needed".into(), need as f64);
+            if yes < need { warn(&mut p, "government_falls"); }
+        }
+        "appoint" => {
+            let (o, who) = (office_of(cmd)?, cmd.person(w, "person")?);
+            busy()?;
+            let x = w.person(who);
+            if x.country != c || !x.active() { return Err("tej osoby nie można powołać".into()); }
+            if pol.holder(o) == Some(who) { return Err("ta osoba już zajmuje ten urząd".into()); }
+            if x.opinion_of(EntityRef::Country(c)) < -0.35 { return Err("ta osoba odmawia pracy dla tego rządu".into()); }
+            p.cost.capital = (6.0 + if o == Office::CentralBankGovernor { 12.0 * co.policy(data.policy("cb_independence")) } else { 0.0 }).round();
+            p.required = vec![who];
+            p.effects.insert("competence".into(), x.traits.competence - pol.holder(o).filter(|h| h.i() < w.people.len()).map_or(0.4, |h| w.person(h).traits.competence));
+            if pol.portfolio.iter().any(|t| t.0 == o && Some(t.1) != x.party) { warn(&mut p, "coalition_office"); }
+            if x.traits.loyalty < 0.35 { warn(&mut p, "disloyal"); }
+        }
+        "dismiss" => {
+            let o = office_of(cmd)?;
+            let h = pol.holder(o).ok_or("ten urząd jest nieobsadzony")?;
+            p.cost.capital = (5.0 + if o == Office::CentralBankGovernor { 12.0 * co.policy(data.policy("cb_independence")) } else { 0.0 }).round();
+            p.losers.push((EntityRef::Person(h), -0.6, "why.dismissed".into()));
+            if matches!(o, Office::ArmyChief | Office::IntelligenceChief) { warn(&mut p, "pillar_angry"); }
+            if pol.portfolio.iter().any(|t| t.0 == o && Some(t.1) != government::lead(pol)) { warn(&mut p, "coalition_office"); }
+        }
+        "coalition" => {
+            let i = party_of(w, cmd)?;
+            busy()?;
+            let q = &pol.parties[i as usize];
+            if cmd.flag("join") {
+                if pol.governing(i) { return Err("ta partia już rządzi".into()); }
+                if q.banned || q.seats == 0 { return Err("ta partia nie ma posłów".into()); }
+                let will = agenda::join_will(pol, i);
+                p.cost.capital = 10.0;
+                p.success = Some(if will > 0.0 { 1.0 } else { 0.0 });
+                p.effects.insert("will".into(), will);
+                if will <= 0.0 { warn(&mut p, "party_refuses"); }
+            } else {
+                if !pol.governing(i) { return Err("ta partia nie jest w rządzie".into()); }
+                if government::lead(pol) == Some(i) { return Err("największa partia rządu nie może z niego wyjść".into()); }
+                p.cost.capital = 5.0;
+                if pol.regime.needs_majority() && pol.coalition_seats() - q.seats < government::majority(pol) { warn(&mut p, "majority_lost"); }
+            }
+        }
+        "address" => {
+            let t = cmd.str("topic")?;
+            if !TOPICS.contains(&t) { return Err("nieznany temat".into()); }
+            p.cost.capital = 5.0;
+            let since = pol.last_address.map_or(99, |d| date.months_since(d));
+            p.effects.insert("force".into(), (since as f64 / 12.0).min(1.0));
+            if since < 6 { warn(&mut p, "too_often"); }
+        }
+        "emergency" => {
+            let m = cmd.num("months")?;
+            let on = pol.emergency.is_some_and(|e| e >= date);
+            if m < 1.0 { if !on { return Err("stan wyjątkowy nie obowiązuje".into()); } p.cost.capital = 1.0; }
+            else {
+                let need = need_for_emergency(co, at_war(w, c));
+                p.cost.capital = (8.0 + 22.0 * (1.0 - need) * if pol.regime.democratic() { 1.0 } else { 0.4 }).round();
+                p.effects.insert("legitimacy".into(), -0.12 * (1.0 - need) * if pol.regime.democratic() { 1.0 } else { 0.5 });
+                if need < 0.4 { warn(&mut p, "no_reason"); }
+                warn(&mut p, "elections_wait");
+            }
+        }
+        "delegate" => {
+            let d = cmd.str("domain")?;
+            if !DOMAINS.contains(&d) { return Err("nieznana dziedzina".into()); }
+            let o = agenda::office_for(d);
+            p.effects.insert("competence".into(), government::competence(w, data, c, o));
+            p.required = pol.holder(o).into_iter().collect();
+        }
+        "favor" => {
+            let i = pillar_of(w, cmd)?;
+            let b = cmd.num("budget")?.clamp(0.0, 0.02);
+            p.cost = Cost { capital: 3.0, money: b * co.econ.m.gdp, covert: 0.0 };
+            p.effects.insert("loyalty".into(), favor_gain(pol, i, b));
+        }
+        "purge" => {
+            let i = pillar_of(w, cmd)?;
+            let grounds = pol.plot.as_ref().is_some_and(|x| x.pillar as usize == i && x.exposure >= 0.45);
+            p.cost.capital = if pol.regime.democratic() { 28.0 } else { 16.0 } * if grounds { 0.5 } else { 1.0 };
+            p.effects.insert("power".into(), -0.35);
+            if !grounds { warn(&mut p, "no_reason"); }
+            warn(&mut p, "pillar_angry");
+        }
+        "rig" => {
+            let vote = [pol.next_election, pol.presidency.as_ref().map(|x| x.next)].into_iter().flatten().filter(|d| *d >= date).min();
+            if vote.is_none_or(|v| v.months_since(date) > 6) { return Err("najbliższe wybory są jeszcze zbyt odległe".into()); }
+            let s = cmd.num("scale")?.clamp(0.02, 0.4);
+            p.cost = Cost { capital: 6.0, money: s * 0.001 * co.econ.m.gdp, covert: 2.0 + 10.0 * s };
+            p.required = [Office::Interior, Office::IntelligenceChief].iter().filter_map(|o| pol.holder(*o)).collect();
+            warn(&mut p, "fraud");
+        }
+        _ => return Err(format!("nieznana akcja {}", cmd.action)),
+    }
+    Ok(p)
+}
+fn need_for_emergency(c: &Country, war: bool) -> f64 {
+    let n = c.regions.len().max(1) as f64;
+    let unrest = c.regions.iter().map(|r| r.unrest).sum::<f64>() / n;
+    let damage = c.regions.iter().map(|r| r.damage).sum::<f64>() / n;
+    (if war { 0.7 } else { 0.0 } + unrest * 1.6 + damage * 2.0 + c.politics.revolt * 0.5).min(1.0)
+}
+fn favor_gain(p: &Politics, i: usize, budget: f64) -> f64 { let had = p.anchors.get(&format!("favor/{i}")).copied().unwrap_or(0.0); (0.24 * (budget / 0.004).sqrt().min(1.6) * (1.0 - had * 2.0).max(0.2)).min(0.35) }
+fn confidence(p: &Politics) -> (u32, u32) {
+    let sum = |f: &dyn Fn(usize, &Party) -> bool| p.parties.iter().enumerate().filter(|(i, q)| !q.banned && f(*i, q)).map(|(_, q)| q.seats).sum::<u32>();
+    let yes = sum(&|i, q| if p.governing(i as u8) { q.relation > -0.12 } else { q.relation > 0.12 });
+    let no = sum(&|i, q| if p.governing(i as u8) { q.relation <= -0.12 } else { q.relation < -0.12 });
+    (yes, (yes + no) / 2 + 1)
+}
+fn done(w: &mut World, c: CountryId, key: &str, a: Args) -> Outcome {
+    let cause = w.cause(Some(c), "cause.politics", args! {"country" => EntityRef::Country(c)}, false);
+    Outcome { cause: Some(cause), key: format!("result.politics.{key}"), args: a, data: Value::Null }
+}
+fn vacate(w: &mut World, x: PersonId) { if x.i() < w.people.len() { w.person_mut(x).office = None; } }
+
+pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
+    let c = cmd.actor;
+    let (date, data) = (w.date, ctx.data);
+    let home = EntityRef::Country(c);
+    let k = government::weight(w.country(c));
+    let lang = w.settings.lang.clone();
+    Ok(match cmd.action.trim_start_matches("politics.") {
+        "bill" => {
+            let ops = law_ops(w, ctx, cmd)?;
+            let (title, text) = (cmd.str("title")?.to_string(), cmd.str("text").unwrap_or("").to_string());
+            let missing: Vec<String> = cmd.params.get("unsupported").and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
+            let urgent = cmd.flag("urgent");
+            let size = laws::size(w.country(c), data, &ops);
+            let id = parliament::introduce(w, c, title.clone(), text, ops, missing, home, 1.0, urgent);
+            let p = &mut w.country_mut(c).politics;
+            if urgent && p.regime.democratic() { for i in 0..p.parties.len() { if !p.governing(i as u8) { p.parties[i].relation = (p.parties[i].relation - 0.04).max(-1.0); } } }
+            w.emit(Event::new("politics.bill_government", (22.0 + 18.0 * size) * k).country(c).args(args! {"country" => home, "title" => title.clone()}));
+            let mut o = done(w, c, "bill", args! {"title" => title});
+            o.data = json!({"bill": id});
+            o
+        }
+        "decree" => {
+            let ops = law_ops(w, ctx, cmd)?;
+            let cost = laws::decree_cost(w.country(c), data, date, &ops).ok_or("to wymaga ustawy")?;
+            let title = cmd.str("title")?.to_string();
+            let ex = ctx.exposure(w, c, &ops);
+            let (cause, size) = parliament::enact(w, ctx, c, &title, ops, home, ex, true, cost);
+            w.emit(Event::new(if cost > 0.0 { "politics.decree_bypass" } else { "politics.decree" }, (18.0 + 42.0 * size + cost * 150.0).min(75.0) * k).country(c).cause(cause).args(args! {"country" => home, "title" => title.clone()}));
+            Outcome { cause: Some(cause), key: "result.politics.decree".into(), args: args! {"title" => title}, data: json!({"law": cause}) }
+        }
+        "negotiate" => {
+            let bill = bill_of(w, cmd, "bill")?.clone();
+            let party = party_of(w, cmd)?;
+            let offer = offer_of(w, ctx, cmd)?;
+            let ex = ctx.exposure(w, c, &bill.ops);
+            let (value, need) = parliament::appraise(w, data, c, &bill, party, &offer, &ex);
+            let who = EntityRef::Party(c, party);
+            if value < need { return Ok(done(w, c, "offer_refused", args! {"party" => who, "title" => bill.title})); }
+            let mut kept = None;
+            let what = match offer {
+                Offer::Law(ops) => PledgeKind::Law { ops },
+                Offer::Office(office) => {
+                    let p = &mut w.country_mut(c).politics;
+                    p.portfolio.retain(|x| x.0 != office);
+                    p.portfolio.push((office, party));
+                    let old = p.holder(office);
+                    p.offices.retain(|x| x.0 != office);
+                    if let Some(o) = old { vacate(w, o); }
+                    government::staff(w, c);
+                    kept = Some(true);
+                    PledgeKind::Office { office }
+                }
+                Offer::Region(region, money) => {
+                    let co = w.country_mut(c);
+                    let to = co.regions.iter().find(|r| r.id == region).and_then(|r| r.econ.small_acc).ok_or("w regionie nie ma komu wypłacić pieniędzy")?;
+                    let gov = co.econ.gov;
+                    co.econ.ledger.pay(gov, to, money, Flow::Program);
+                    kept = Some(true);
+                    PledgeKind::Region { region, money }
+                }
+                Offer::Bill(b) => PledgeKind::Bill { bill: b },
+            };
+            let p = &mut w.country_mut(c).politics;
+            if let PledgeKind::Bill { bill } = &what { if let Some(b) = p.bills.iter_mut().find(|b| b.id == *bill) { b.government = 0.8; } }
+            p.pledges.push(Pledge { to: Some(party), what, made: date, due: date.plus(12), kept });
+            if let Some(b) = p.bills.iter_mut().find(|b| b.id == bill.id) { b.support.push((party, (need + 0.16).min(1.6))); }
+            p.parties[party as usize].relation = (p.parties[party as usize].relation + 0.06).min(1.0);
+            w.emit(Event::new("politics.deal", 30.0 * k).country(c).entity(who).args(args! {"country" => home, "party" => who, "title" => bill.title.clone()}));
+            done(w, c, "offer_accepted", args! {"party" => who, "title" => bill.title})
+        }
+        "position" => {
+            let bill = bill_of(w, cmd, "bill")?;
+            let (id, title, from) = (bill.id, bill.title.clone(), bill.proposer);
+            let v = match cmd.str("stance")? { "support" => 0.8, "oppose" => -0.8, _ => 0.0 };
+            let p = &mut w.country_mut(c).politics;
+            if let Some(b) = p.bills.iter_mut().find(|b| b.id == id) { b.government = v; }
+            if let EntityRef::Party(_, i) = from { if let Some(q) = p.parties.get_mut(i as usize) { q.relation = (q.relation + v * 0.08).clamp(-1.0, 1.0); } }
+            done(w, c, "position", args! {"title" => title})
+        }
+        "withdraw" => {
+            let bill = bill_of(w, cmd, "bill")?;
+            let (id, title) = (bill.id, bill.title.clone());
+            if let Some(b) = w.country_mut(c).politics.bills.iter_mut().find(|b| b.id == id) { b.stage = BillStage::Withdrawn; }
+            done(w, c, "withdraw", args! {"title" => title})
+        }
+        "repeal" => {
+            let l = law_of(w, cmd)?.clone();
+            let ops = ni_core::laws::validate(w, data, c, &l.previous)?;
+            let title = data.text(&lang, "law.title.repeal").replace("{title}", &l.title);
+            if laws::decree_cost(w.country(c), data, date, &ops).is_some_and(|x| x <= 0.0) {
+                let ex = ctx.exposure(w, c, &ops);
+                let (cause, _) = parliament::enact(w, ctx, c, &title, ops, home, ex, true, 0.0);
+                w.emit(Event::new("politics.decree", 24.0 * k).country(c).cause(cause).args(args! {"country" => home, "title" => title.clone()}));
+                Outcome { cause: Some(cause), key: "result.politics.decree".into(), args: args! {"title" => title}, data: json!({"law": cause}) }
+            } else {
+                let id = parliament::introduce(w, c, title.clone(), String::new(), ops, vec![], home, 1.0, false);
+                let mut o = done(w, c, "bill", args! {"title" => title});
+                o.data = json!({"bill": id});
+                o
+            }
+        }
+        "early_election" => {
+            let p = &mut w.country_mut(c).politics;
+            p.next_election = Some(date.plus(2));
+            p.legitimacy = (p.legitimacy - 0.015).max(0.0);
+            let leader = government::leader_name(w, c);
+            w.emit(Event::new("politics.early_election", 58.0 * k).country(c).args(args! {"country" => home, "leader" => leader}));
+            done(w, c, "early_election", args! {})
+        }
+        "confidence_vote" => {
+            let (yes, need) = confidence(&w.country(c).politics);
+            if yes >= need {
+                let p = &mut w.country_mut(c).politics;
+                p.capital = (p.capital + 8.0).min(100.0);
+                p.legitimacy = (p.legitimacy + 0.01).min(1.0);
+                for i in p.government.coalition.clone() { let q = &mut p.parties[i as usize]; q.relation = (q.relation + 0.08).min(1.0); }
+                w.emit(Event::new("politics.confidence_won", 45.0 * k).country(c).args(args! {"country" => home, "yes" => yes, "needed" => need}));
+                done(w, c, "confidence_won", args! {"yes" => yes, "needed" => need})
+            } else { government::fall(w, c, "no_confidence", None); done(w, c, "confidence_lost", args! {"yes" => yes, "needed" => need}) }
+        }
+        "appoint" => {
+            let (o, who) = (office_of(cmd)?, cmd.person(w, "person")?);
+            let old = w.country(c).politics.holder(o);
+            let office = format!("#office.{}", o.id());
+            let mut out = done(w, c, "appoint", args! {"who" => EntityRef::Person(who), "office" => office.clone()});
+            let cause = out.cause.unwrap_or_default();
+            if let Some(x) = old { vacate(w, x); w.impact(EntityRef::Person(x), -0.5, 0.0, cause); }
+            let p = &mut w.country_mut(c).politics;
+            p.offices.retain(|x| x.0 != o && x.1 != who);
+            p.offices.push((o, who));
+            w.person_mut(who).office = Some(o);
+            w.impact(EntityRef::Person(who), 0.5, 0.0, cause);
+            let party = w.person(who).party;
+            slight(&mut w.country_mut(c).politics, o, party);
+            w.emit(Event::new("politics.appointment", 32.0 * k).country(c).entity(EntityRef::Person(who)).cause(cause).args(args! {"country" => home, "who" => EntityRef::Person(who), "office" => office}));
+            out.data = json!({"office": o.id()});
+            out
+        }
+        "dismiss" => {
+            let o = office_of(cmd)?;
+            let h = w.country(c).politics.holder(o).ok_or("ten urząd jest nieobsadzony")?;
+            let office = format!("#office.{}", o.id());
+            let out = done(w, c, "dismiss", args! {"who" => EntityRef::Person(h), "office" => office.clone()});
+            vacate(w, h);
+            w.impact(EntityRef::Person(h), -0.6, 0.0, out.cause.unwrap_or_default());
+            let p = &mut w.country_mut(c).politics;
+            p.offices.retain(|x| x.0 != o);
+            match o { Office::ArmyChief => p.pillars[0] = (p.pillars[0] - 0.05).max(0.0), Office::IntelligenceChief => p.pillars[1] = (p.pillars[1] - 0.05).max(0.0), _ => {} }
+            slight(p, o, None);
+            w.emit(Event::new("politics.dismissal", 34.0 * k).country(c).entity(EntityRef::Person(h)).args(args! {"country" => home, "who" => EntityRef::Person(h), "office" => office}));
+            government::staff_except(w, c, h);
+            out
+        }
+        "coalition" => {
+            let i = party_of(w, cmd)?;
+            let who = EntityRef::Party(c, i);
+            let join = cmd.flag("join");
+            if join && agenda::join_will(&w.country(c).politics, i) <= 0.0 { return Ok(done(w, c, "party_refuses", args! {"party" => who})); }
+            let p = &mut w.country_mut(c).politics;
+            if join { p.government.coalition.push(i); p.parties[i as usize].relation = p.parties[i as usize].relation.max(0.35); }
+            else { p.government.coalition.retain(|x| *x != i); p.parties[i as usize].relation = -0.4; }
+            government::share_portfolio(p);
+            government::staff(w, c);
+            let leader = government::leader_name(w, c);
+            w.emit(Event::new(if join { "politics.coalition_join" } else { "politics.coalition_exit" }, 55.0 * k).country(c).entity(who).args(args! {"country" => home, "party" => who, "leader" => leader}));
+            done(w, c, if join { "party_joins" } else { "party_out" }, args! {"party" => who})
+        }
+        "address" => {
+            let topic = format!("#address.{}", cmd.str("topic")?);
+            address(w, c, cmd.str("topic")?);
+            let leader = government::leader_name(w, c);
+            w.emit(Event::new("politics.address", 34.0 * k).country(c).args(args! {"country" => home, "leader" => leader, "topic" => topic.clone()}));
+            done(w, c, "address", args! {"topic" => topic})
+        }
+        "emergency" => {
+            let m = cmd.num("months")?.round() as i32;
+            if m < 1 { w.country_mut(c).politics.emergency = None; w.emit(Event::new("politics.emergency_over", 42.0 * k).country(c).args(args! {"country" => home})); return Ok(done(w, c, "emergency_off", args! {})); }
+            let need = need_for_emergency(w.country(c), at_war(w, c));
+            let out = done(w, c, "emergency", args! {"months" => m});
+            let co = w.country_mut(c);
+            let hit = 0.12 * (1.0 - need) * if co.politics.regime.democratic() { 1.0 } else { 0.5 };
+            let p = &mut co.politics;
+            p.emergency = Some(date.plus(m));
+            p.legitimacy = (p.legitimacy - hit).max(0.0);
+            p.revolt = (p.revolt - 0.2 * p.pillars[1]).max(0.0);
+            co.explain.add("legitimacy", "why.legitimacy.emergency", -hit, out.cause);
+            let cause = out.cause.unwrap_or_default();
+            for g in 0..10 { w.impact(EntityRef::Group(c, g), -0.12 * (1.0 - need), 0.0, cause); }
+            w.emit(Event::new("politics.emergency", (55.0 + 15.0 * (1.0 - need)) * k).country(c).cause(cause).args(args! {"country" => home, "months" => m}));
+            out
+        }
+        "delegate" => {
+            let d = cmd.str("domain")?.to_string();
+            let p = &mut w.country_mut(c).politics;
+            p.delegated.retain(|x| *x != d);
+            let on = cmd.flag("on");
+            if on { p.delegated.push(d.clone()); }
+            done(w, c, if on { "delegate" } else { "undelegate" }, args! {"domain" => format!("#domain.{d}")})
+        }
+        "favor" => {
+            let i = pillar_of(w, cmd)?;
+            let b = cmd.num("budget")?.clamp(0.0, 0.02);
+            let co = w.country_mut(c);
+            let gain = favor_gain(&co.politics, i, b);
+            let cap = co.regions.iter().position(|r| r.id == co.capital).unwrap_or(0);
+            let to = if i < 2 || co.politics.fourth == "apparatus" && i == 3 { Some(co.regions[cap].groups[GroupKind::PublicServants.i()].acc) } else { co.regions[cap].econ.small_acc };
+            let (gov, money) = (co.econ.gov, b * co.econ.m.gdp);
+            if let Some(to) = to { co.econ.ledger.pay(gov, to, money, if i < 2 { Flow::PublicWages } else { Flow::Subsidy }); }
+            *co.politics.anchors.entry(format!("favor/{i}")).or_insert(0.0) += gain;
+            let name = format!("#{}", power::pillar_key(&co.politics, i));
+            w.emit(Event::new("politics.favor", 26.0 * k).country(c).args(args! {"country" => home, "pillar" => name.clone()}));
+            done(w, c, "favor", args! {"pillar" => name})
+        }
+        "purge" => {
+            let i = pillar_of(w, cmd)?;
+            let p = &w.country(c).politics;
+            let name = format!("#{}", power::pillar_key(p, i));
+            let hit = p.plot.as_ref().is_some_and(|x| x.pillar as usize == i);
+            if hit { power::foil(w, c, "plot_foiled"); }
+            let p = &mut w.country_mut(c).politics;
+            p.pillar_power[i] *= 0.65;
+            let (own, rest) = if hit { (0.05, -0.01) } else { (-0.1, -0.04) };
+            for j in 0..4 { p.pillars[j] = (p.pillars[j] + if j == i { own } else { rest }).clamp(0.0, 1.0); }
+            if p.regime.democratic() && !hit { p.legitimacy = (p.legitimacy - 0.05).max(0.0); }
+            let office = match i { 0 => Some(Office::ArmyChief), 1 => Some(Office::IntelligenceChief), _ => None };
+            let old = office.and_then(|o| p.holder(o));
+            let out = done(w, c, "purge", args! {"pillar" => name.clone()});
+            if let Some(h) = old { vacate(w, h); w.country_mut(c).politics.offices.retain(|x| x.1 != h); w.impact(EntityRef::Person(h), -0.7, 0.0, out.cause.unwrap_or_default()); government::staff_except(w, c, h); }
+            w.emit(Event::new("politics.purge", 58.0 * k).country(c).args(args! {"country" => home, "pillar" => name}));
+            out
+        }
+        "rig" => {
+            let s = cmd.num("scale")?.clamp(0.02, 0.4);
+            let co = w.country_mut(c);
+            let cap = co.regions.iter().position(|r| r.id == co.capital).unwrap_or(0);
+            let (gov, to, money) = (co.econ.gov, co.regions[cap].groups[GroupKind::PublicServants.i()].acc, s * 0.001 * co.econ.m.gdp);
+            co.econ.ledger.pay(gov, to, money, Flow::Bribe);
+            co.politics.anchors.insert("rig".into(), s);
+            let cause = w.cause(Some(c), "cause.rig", args! {"country" => home}, true);
+            Outcome::ok("result.politics.rig", cause)
+        }
+        _ => return Err(format!("nieznana akcja {}", cmd.action)),
+    })
+}
+fn slight(p: &mut Politics, o: Office, new: Option<u8>) {
+    let l = government::lead(p);
+    if let Some(i) = p.portfolio.iter().find(|x| x.0 == o).map(|x| x.1).filter(|i| Some(*i) != new && Some(*i) != l) { if let Some(q) = p.parties.get_mut(i as usize) { q.relation = (q.relation - 0.15).max(-1.0); } }
+}
+
+fn address(w: &mut World, c: CountryId, topic: &str) {
+    let date = w.date;
+    let leader = government::valid(w, c, Some(w.country(c).politics.government.leader));
+    let charm = leader.map_or(0.5, |p| { let t = &w.person(p).traits; 0.35 * t.cunning + 0.35 * t.empathy + 0.3 * w.person(p).influence });
+    let threatened = at_war(w, c);
+    let co = w.country(c);
+    let rest = co.politics.last_address.map_or(1.0, |d| (date.months_since(d) as f64 / 12.0).min(1.0));
+    let trust = 0.4 + 0.6 * co.society.trust;
+    let (fit, mood, unrest, rad) = match topic {
+        "reform" => (if date.months_since(co.politics.government.since) < 24 { 1.0 } else { 0.7 }, 1.0, 0.3, 0.3),
+        "unity" => (0.4 + 0.6 * (1.0 - co.politics.stability), 0.7, 1.0, 1.0),
+        "threat" => (if threatened { 1.2 } else { 0.35 }, 1.0, 0.6, -0.3),
+        _ => (0.4 + co.services.pressure.scandal, 0.8, 0.5, 0.8),
+    };
+    let force = 0.06 * charm * trust * rest * fit;
+    let cause = w.cause(Some(c), "cause.address", args! {"country" => EntityRef::Country(c), "topic" => format!("#address.{topic}")}, false);
+    let co = w.country_mut(c);
+    co.politics.last_address = Some(date);
+    co.politics.legitimacy = (co.politics.legitimacy + force * 0.35).min(1.0);
+    co.politics.revolt = (co.politics.revolt - force * unrest * 1.5).max(0.0);
+    co.explain.add("legitimacy", "why.address", force * 0.35, Some(cause));
+    for g in &mut co.politics.grievances { *g = (*g - force * rad).max(0.0); }
+    for g in 0..10u8 { w.impact(EntityRef::Group(c, g), force * mood * 4.0, 0.0, cause); }
+}

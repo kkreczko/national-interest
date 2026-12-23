@@ -1,7 +1,5 @@
-//! Zapis ustaw: opis dla ludzi, schemat dla modelu, katalog identyfikatorów i układanie projektu bez modelu.
 use ni_core::prelude::*;
 
-/// Płaskie pola jednej operacji; każde poza `op` może być `null`.
 const FIELDS: &[(&str, &str)] = &[
     ("policy", "string"), ("value", "number"), ("country", "string"), ("good", "string"), ("industry", "string"), ("rate", "number"), ("on", "boolean"), ("legal", "boolean"), ("max_price", "number"),
     ("firm", "integer"), ("compensation", "number"), ("share", "number"), ("name", "string"), ("kind", "string"), ("target", "string"), ("budget", "number"), ("months", "integer"), ("regime", "string"), ("party", "integer"),
@@ -9,7 +7,6 @@ const FIELDS: &[(&str, &str)] = &[
 pub const OPS: [&str; 14] = ["set_policy", "tariff", "embargo", "export_ban", "subsidy", "good_legality", "price_control", "nationalize", "privatize", "program", "cancel_program", "change_regime", "term_length", "ban_party"];
 pub const REGIMES: [Regime; 9] = [Regime::Parliamentary, Regime::SemiPresidential, Regime::Presidential, Regime::ConstitutionalMonarchy, Regime::AbsoluteMonarchy, Regime::OneParty, Regime::Theocracy, Regime::Junta, Regime::Autocracy];
 
-/// Schemat JSON jednej operacji: płaski obiekt, wszystkie pola wymagane, nieużywane = null.
 pub fn law_schema(data: &GameData) -> Value {
     let mut props = serde_json::Map::new();
     props.insert("op".into(), json!({"type": "string", "enum": OPS}));
@@ -30,7 +27,6 @@ pub fn law_schema(data: &GameData) -> Value {
     json!({"type": "object", "properties": props, "required": required, "additionalProperties": false})
 }
 
-/// Płaski obiekt ze schematu -> `LawOp`. Pola puste i niepasujące do operacji pomija.
 pub fn parse_op(v: &Value) -> Result<LawOp, String> {
     let get = |k: &str| v.get(k).filter(|x| !x.is_null());
     let op = get("op").and_then(Value::as_str).ok_or("brak pola „op”")?;
@@ -50,7 +46,7 @@ pub fn parse_op(v: &Value) -> Result<LawOp, String> {
         "price_control" => LawOp::PriceControl { good: need_text("good")?, max_price: num("max_price") },
         "nationalize" => LawOp::Nationalize { firm: firm()?, compensation: num("compensation").unwrap_or(1.0) },
         "privatize" => LawOp::Privatize { firm: firm()?, share: num("share").unwrap_or(1.0) },
-        "program" => LawOp::Program { name: need_text("name")?, kind: text("kind").unwrap_or("cash".into()), target: text("target").unwrap_or("all".into()), budget: need("budget")?, months: num("months").unwrap_or(24.0) as i32 },
+        "program" => LawOp::Program { name: need_text("name")?, kind: text("kind").unwrap_or("poverty".into()), target: text("target").unwrap_or_default(), budget: need("budget")?, months: num("months").unwrap_or(24.0) as i32 },
         "cancel_program" => LawOp::CancelProgram { name: need_text("name")? },
         "change_regime" => LawOp::ChangeRegime { regime: serde_json::from_value(get("regime").cloned().ok_or("change_regime: brak pola „regime”")?).map_err(|_| "nieznany ustrój".to_string())? },
         "term_length" => LawOp::TermLength { months: need("months")? as i32 },
@@ -59,7 +55,6 @@ pub fn parse_op(v: &Value) -> Result<LawOp, String> {
     })
 }
 
-/// Zwarty spis tego, czym ustawa może operować w danym państwie, do podpowiedzi dla modelu.
 pub fn law_catalog(w: &World, data: &GameData, actor: CountryId, lang: &str) -> Value {
     let pl = lang == "pl";
     let c = w.country(actor);
@@ -83,7 +78,6 @@ pub fn law_catalog(w: &World, data: &GameData, actor: CountryId, lang: &str) -> 
 pub fn round(x: f64, digits: i32) -> f64 { let k = 10f64.powi(digits); (x * k).round() / k }
 fn trim_num(x: f64, digits: i32) -> String { format!("{}", round(x, digits)) }
 
-/// Wartość polityki w czytelnej postaci.
 pub fn format_value(data: &GameData, lang: &str, p: &PolicyDef, v: f64) -> String {
     let t = |k: &str, s: String| data.text(lang, k).replace("{x}", &if lang == "pl" { s.replace('.', ",") } else { s });
     match p.unit.as_str() {
@@ -96,7 +90,6 @@ pub fn format_value(data: &GameData, lang: &str, p: &PolicyDef, v: f64) -> Strin
     }
 }
 
-/// Opis operacji zdanie po zdaniu. Bez wskazanego państwa odnosi się do tego, które prowadzi gracz.
 pub fn describe_ops(w: &World, data: &GameData, lang: &str, ops: &[LawOp]) -> Vec<String> {
     let me = w.countries.iter().find(|c| matches!(c.controller, Controller::Player { .. })).map(|c| c.id);
     describe_ops_for(w, data, me, lang, ops)
@@ -150,17 +143,13 @@ pub fn regime_id(r: Regime) -> &'static str {
     }
 }
 
-// --- projekt ustawy bez modelu językowego ---
-
 fn plain(s: &str) -> String {
     s.to_lowercase().chars().map(|c| match c { 'ą' => 'a', 'ć' => 'c', 'ę' => 'e', 'ł' => 'l', 'ń' => 'n', 'ó' => 'o', 'ś' => 's', 'ź' | 'ż' => 'z', c => c }).collect()
 }
 fn words(s: &str) -> Vec<String> { s.split(|c: char| !c.is_alphanumeric()).filter(|x| !x.is_empty()).map(String::from).collect() }
-/// Rdzeń słowa: bez końcówki, żeby odmiana nie przeszkadzała.
 fn stem(w: &str) -> String { let n = w.chars().count(); let keep = match n { 0..=4 => n, 5..=6 => n - 1, _ => (n - 2).min(7) }; w.chars().take(keep).collect() }
 fn has(ws: &[String], st: &str) -> bool { ws.iter().any(|w| w.starts_with(st)) }
 
-/// Potoczne określenia: wszystkie rdzenie z jednego wariantu muszą wystąpić. Warianty rozdziela `|`.
 const ALIASES: &[(&str, &str)] = &[
     ("income_tax_low", "podat najbied|podat najuboz|podat nisk doch|tax poor|tax low incom"), ("income_tax_mid", "podat klas sredn|podat dochod|pit|incom tax|tax middle"), ("income_tax_high", "podat bogat|podat najbog|podat wysok|tax rich|tax wealthy|tax high|tax top"),
     ("corporate_tax", "cit|podat korpor|podat firm|podat przedsieb|corporat tax|tax compan"), ("vat", "vat"), ("vat_food", "vat zywn|vat jedz|vat food"), ("excise_fuel", "akcyz paliw|podat paliw|fuel tax|fuel duty|akcyz benzyn"), ("excise_alcohol_tobacco", "akcyz alkohol|akcyz papieros|akcyz tyton|tobacco tax|alcohol tax"),
@@ -180,11 +169,9 @@ const ALIASES: &[(&str, &str)] = &[
     ("border_control", "kontrol granic|granic|border"), ("election_fairness", "uczciw wybor|election fair"), ("decentralization", "decentral|samorzad"), ("lobbying_transparency", "lobbing|lobby"), ("party_funding_limits", "finans partii|party fund"),
 ];
 
-/// Układa projekt z tekstu bez modelu: rozpoznaje nazwę parametru, kierunek i liczbę. Zdania, których nie rozumie, zwraca osobno.
 pub fn draft_from_text(w: &World, data: &GameData, c: CountryId, text: &str) -> (Vec<LawOp>, Vec<String>) {
     let (mut ops, mut unsupported) = (vec![], vec![]);
     let co = w.country(c);
-    // Przecinek dziesiętny nie dzieli zdania.
     let chars: Vec<char> = text.chars().collect();
     let mut clauses = vec![String::new()];
     for (i, ch) in chars.iter().enumerate() {
@@ -203,7 +190,6 @@ pub fn draft_from_text(w: &World, data: &GameData, c: CountryId, text: &str) -> 
         let off = any(&["znies", "znos", "zlikwid", "abolish", "scrap", "repeal", "lift", "remov"]);
         let allow = any(&["zalegaliz", "legaliz", "zezwol", "dopusc", "allow", "permit"]);
         let nums = numbers(&p);
-        // Państwo, towar i branża wymienione w zdaniu.
         let hit = |names: [&str; 2]| names.iter().map(|n| { let st: Vec<String> = words(&plain(n)).iter().filter(|x| x.len() > 2).map(|x| stem(x)).collect(); if !st.is_empty() && st.iter().all(|s| has(&ws, s)) { st.iter().map(String::len).sum() } else { 0 } }).max().unwrap_or(0);
         fn best<'a, T>(v: &'a [T], f: impl Fn(&T) -> usize) -> Option<&'a T> { v.iter().map(|x| (f(x), x)).filter(|x| x.0 >= 3).fold(None, |a: Option<(usize, &T)>, b| if a.is_none_or(|a| b.0 > a.0) { Some(b) } else { a }).map(|x| x.1) }
         let country = best(&data.countries, |d| hit([&d.name_pl, &d.name_en])).filter(|d| d.iso3 != co.iso3).map(|d| d.iso3.clone());
@@ -215,7 +201,6 @@ pub fn draft_from_text(w: &World, data: &GameData, c: CountryId, text: &str) -> 
             if country.is_some() || good.is_some() { ops.push(LawOp::Tariff { country, good, rate: if off { 0.0 } else { pct.unwrap_or(0.2) } }); continue; }
         }
         if any(&["eksport", "wywoz", "export"]) && (ban || off) && good.is_some() { ops.push(LawOp::ExportBan { good: good.unwrap(), on: !off }); continue; }
-        // Parametr: najdłuższe dopasowanie potocznej nazwy, potem nazwy z danych.
         let mut found: Option<(usize, PolicyId)> = None;
         let mut offer = |n: usize, id: PolicyId| if n > 0 && found.is_none_or(|f| n > f.0) { found = Some((n, id)); };
         for (id, al) in ALIASES {
@@ -238,7 +223,6 @@ pub fn draft_from_text(w: &World, data: &GameData, c: CountryId, text: &str) -> 
         if any(&["cen", "price"]) && any(&["zamroz", "maksym", "gorn", "cap", "freez", "max"]) && good.is_some() { ops.push(LawOp::PriceControl { good: good.unwrap(), max_price: Some(pct.unwrap_or(1.0)) }); continue; }
         unsupported.push(cl);
     }
-    // Późniejsze zdanie o tym samym parametrze wygrywa.
     let mut out: Vec<LawOp> = vec![];
     for op in ops { if let LawOp::SetPolicy { policy, .. } = &op { out.retain(|o| !matches!(o, LawOp::SetPolicy { policy: q, .. } if q == policy)); } out.push(op); }
     (out, unsupported)
@@ -251,25 +235,21 @@ fn numbers(p: &str) -> Vec<Num> {
         let t = t.trim_matches(|c: char| !c.is_ascii_digit() && c != '%');
         let raw = t.trim_end_matches('%').replace(',', ".");
         let Ok(value) = raw.parse::<f64>() else { continue };
-        // „500 plus” to nazwa programu, nie wartość.
         if toks.get(i + 1).is_some_and(|x| x.starts_with("plus")) { continue; }
         out.push(Num { value, percent: t.ends_with('%') || toks.get(i + 1).is_some_and(|x| x.starts_with("proc") || x.starts_with("perc")), relative: i > 0 && ["o", "by"].contains(&toks[i - 1]) });
     }
     out
 }
 
-/// Zmiany polityk w projekcie: (parametr, było, będzie, zmiana względem zakresu −1..1).
 pub fn changes(c: &Country, data: &GameData, ops: &[LawOp]) -> Vec<(PolicyId, f64, f64, f64)> {
     ops.iter().filter_map(|o| match o {
         LawOp::SetPolicy { policy, value } => { let p = data.find_policy(policy)?; let d = &data.policies[p.i()]; let old = c.policy(p); Some((p, old, *value, (value - old) / span(d))) }
         _ => None,
     }).collect()
 }
-/// Skala „dużej zmiany”: dla podatków i wydatków pełny zakres jest nierealny, więc liczymy względem wartości typowej.
 pub fn span(d: &PolicyDef) -> f64 {
     match d.unit.as_str() { "rate" | "gdp" | "wage" => (d.default * 1.5).max((d.max - d.min) * 0.12).min(d.max - d.min), "years" => (d.max - d.min) * 0.5, _ => d.max - d.min }
 }
-/// Rozmiar reformy 0..1: suma względnych zmian z wagą ideologiczną.
 pub fn size(c: &Country, data: &GameData, ops: &[LawOp]) -> f64 {
     let pol: f64 = changes(c, data, ops).iter().map(|(p, _, _, d)| d.abs() * (0.35 + axis_norm(&data.policies[p.i()].axes))).sum();
     let other: f64 = ops.iter().map(|o| match o {
@@ -281,7 +261,6 @@ pub fn size(c: &Country, data: &GameData, ops: &[LawOp]) -> f64 {
 }
 pub fn axis_norm(a: &Views) -> f64 { a.iter().map(|x| x * x).sum::<f64>().sqrt() }
 
-/// Koszt zmian dla budżetu jako ułamek PKB rocznie (dodatni = wydatek). Zgrubnie, do ocen partii.
 pub fn fiscal(c: &Country, data: &GameData, ops: &[LawOp]) -> f64 {
     let base = |id: &str| match id { "vat" => 0.4, "vat_food" => 0.06, "income_tax_low" => 0.08, "income_tax_mid" => 0.2, "income_tax_high" => 0.1, "social_contributions" => 0.42, "corporate_tax" => 0.12, "property_tax" => 1.2, "wealth_tax" => 1.2, "capital_gains_tax" => 0.03, "tariff_general" => 0.12, "carbon_tax" => 0.01, "excise_fuel" => 0.012, "excise_alcohol_tobacco" => 0.008, "bank_levy" => 0.6, "resource_royalty" => 0.03, _ => 0.0 };
     let old = c.regions.iter().map(|r| r.pop.aged(65, 85)).sum::<f64>() / c.population().max(1.0);
@@ -292,7 +271,6 @@ pub fn fiscal(c: &Country, data: &GameData, ops: &[LawOp]) -> f64 {
     } }).sum::<f64>() + ops.iter().map(|o| match o { LawOp::Program { budget, .. } => *budget, LawOp::Subsidy { rate, .. } => rate * 0.01, _ => 0.0 }).sum::<f64>()
 }
 
-/// Czy rząd może to zrobić rozporządzeniem: `Some(koszt legitymacji)` albo `None`.
 pub fn decree_cost(c: &Country, data: &GameData, date: Date, ops: &[LawOp]) -> Option<f64> {
     let p = &c.politics;
     let exec = c.policy(data.policy("executive_power"));
