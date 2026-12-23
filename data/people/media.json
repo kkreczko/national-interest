@@ -1,0 +1,455 @@
+{
+ "POL": [
+  "Telewizja Krajowa",
+  "Dziennik Kresowy",
+  "Gazeta Stołeczna",
+  "Fakty i Sensacje",
+  "Puls Rynku",
+  "Pod Lupą",
+  "TV Wisła",
+  "Tygodnik Nowy Przegląd"
+ ],
+ "german": [
+  "Deutscher Rundfunkverbund",
+  "Rheinische Allgemeine",
+  "Hamburger Morgenblatt",
+  "Express am Tag",
+  "Börsenkurier",
+  "Recherche Netz",
+  "Kanal Sechs",
+  "Der Beobachter"
+ ],
+ "austrian": [
+  "Österreichischer Rundfunkdienst",
+  "Wiener Tagblatt",
+  "Donaukurier",
+  "Heute Krone",
+  "Wirtschaft Austria",
+  "Dossier Alpen",
+  "Puls Fünf",
+  "Das Profilheft"
+ ],
+ "french": [
+  "France Antenne Publique",
+  "Le Courrier National",
+  "La Tribune Libre",
+  "Paris Express",
+  "Les Échos du Marché",
+  "L'Enquête",
+  "Canal Horizon",
+  "L'Hebdo Politique"
+ ],
+ "flemish": [
+  "Publieke Omroep",
+  "De Vlaamse Courant",
+  "Le Quotidien de Bruxelles",
+  "Het Laatste Uurtje",
+  "De Beurskrant",
+  "Onderzoek Nu",
+  "Kanaal Eén Plus",
+  "De Week"
+ ],
+ "dutch": [
+  "Nederlandse Publieke Zender",
+  "De Hollandse Courant",
+  "Het Vrije Dagblad",
+  "De Straatkrant",
+  "Het Handelsblad van Vandaag",
+  "Achter de Dijk",
+  "Zender Zeven",
+  "De Amsterdammer Weekblad"
+ ],
+ "GBR": [
+  "British Public Broadcasting Service",
+  "The Daily Standard-Bearer",
+  "The Metropolitan",
+  "The Daily Buzz",
+  "The Sterling Review",
+  "Paper Trail",
+  "Channel Nine News",
+  "The Westminster Weekly"
+ ],
+ "IRL": [
+  "Raidió Éireann Nua",
+  "The Cork Sentinel",
+  "The Liffey Times",
+  "The Irish Buzz",
+  "The Punt",
+  "The Ledger",
+  "Shamrock TV",
+  "The Dublin Review"
+ ],
+ "USA": [
+  "National Public Network",
+  "The Heartland Tribune",
+  "The Potomac Ledger",
+  "The New York Flash",
+  "The Wall Street Observer",
+  "ProReport",
+  "Liberty News Channel",
+  "The Beltway Weekly"
+ ],
+ "canadian": [
+  "Canadian Public Radio",
+  "The Prairie Post",
+  "The Toronto Dispatch",
+  "Le Matin de Montréal",
+  "The Bay Street Journal",
+  "The Northern Lens",
+  "Maple News Network",
+  "The Rideau Review"
+ ],
+ "italian": [
+  "Radiotelevisione Pubblica",
+  "Il Quotidiano Nazionale",
+  "La Gazzetta del Popolo",
+  "Lo Strillone",
+  "Il Listino",
+  "L'Inchiesta",
+  "Canale Azzurro",
+  "Il Settimanale"
+ ],
+ "spanish": [
+  "Radiotelevisión Nacional",
+  "El Diario de Castilla",
+  "La Voz de Madrid",
+  "El Chismoso",
+  "El Bolsín",
+  "La Lupa",
+  "Canal Ocho",
+  "La Semana"
+ ],
+ "portuguese": [
+  "Rádio e Televisão Nacional",
+  "Correio de Lisboa",
+  "Diário Livre",
+  "O Alarme",
+  "Jornal da Bolsa",
+  "A Lupa",
+  "Canal Atlântico",
+  "A Semana"
+ ],
+ "brazilian": [
+  "TV Pública do Brasil",
+  "O Estandarte",
+  "Folha do Planalto",
+  "Hora Extra",
+  "Valor Paulista",
+  "Agência Apuração",
+  "Rede Horizonte",
+  "Revista Semana"
+ ],
+ "danish": [
+  "Danmarks Offentlige Radio",
+  "Jyllands Tidende",
+  "Københavns Dagblad",
+  "Aftenposten Ekstra",
+  "Børsnyt",
+  "Gravergruppen",
+  "Kanal Øresund",
+  "Ugens Politik"
+ ],
+ "swedish": [
+  "Sveriges Allmänna Television",
+  "Svenska Morgonbladet",
+  "Stockholms Tidning",
+  "Kvällsnytt",
+  "Börsbladet",
+  "Granskaren",
+  "Kanal Mälaren",
+  "Veckans Affär"
+ ],
+ "norwegian": [
+  "Norsk Allmennkringkasting",
+  "Fjordposten",
+  "Oslo Dagblad",
+  "Kveldsnytt",
+  "Finansbladet",
+  "Gravejournalen",
+  "Kanal Nord",
+  "Ukeavisa"
+ ],
+ "icelandic": [
+  "Ríkisfréttir",
+  "Morgunpósturinn",
+  "Frjálsa blaðið",
+  "Götufréttir",
+  "Viðskiptafréttir",
+  "Rannsóknin"
+ ],
+ "finnish": [
+  "Suomen Yleisradiotoimi",
+  "Pohjolan Sanomat",
+  "Helsingin Uutislehti",
+  "Iltahuuto",
+  "Pörssilehti",
+  "Tutkiva",
+  "Kanava Kuusi",
+  "Viikon Politiikka"
+ ],
+ "estonian": [
+  "Eesti Rahvusraadio",
+  "Tallinna Postimees",
+  "Vaba Leht",
+  "Õhtuhüüd",
+  "Börsileht",
+  "Uurija",
+  "Kanal Kuus"
+ ],
+ "latvian": [
+  "Latvijas Sabiedriskais Raidījums",
+  "Rīgas Vēstnesis",
+  "Brīvā Diena",
+  "Vakara Skandāls",
+  "Biržas Ziņas",
+  "Pētnieks",
+  "Kanāls Baltija"
+ ],
+ "lithuanian": [
+  "Lietuvos Visuomeninis Transliuotojas",
+  "Vilniaus Aidas",
+  "Laisvoji Diena",
+  "Vakaro Skandalas",
+  "Biržos Žinios",
+  "Tyrėjai",
+  "Kanalas Neris"
+ ],
+ "czech": [
+  "Česká veřejná televize",
+  "Národní noviny",
+  "Pražský deník",
+  "Blesk ulice",
+  "Burzovní list",
+  "Pod lupou",
+  "TV Vltava",
+  "Týdeník Názor"
+ ],
+ "slovak": [
+  "Slovenská verejná televízia",
+  "Národný denník",
+  "Bratislavské noviny",
+  "Nový blesk",
+  "Burzové noviny",
+  "Pod drobnohľadom",
+  "TV Dunaj"
+ ],
+ "hungarian": [
+  "Nemzeti Közmédia",
+  "Magyar Hírlapja",
+  "Pesti Napló Ma",
+  "Bulvár Express",
+  "Tőzsdefigyelő",
+  "Tényfeltáró",
+  "Duna Csatorna",
+  "Heti Szemle"
+ ],
+ "romanian": [
+  "Televiziunea Publică",
+  "Curierul Național",
+  "Gazeta Capitalei",
+  "Scandal de Seară",
+  "Bursa Zilei",
+  "Ancheta",
+  "Canal Carpați",
+  "Săptămâna"
+ ],
+ "bulgarian": [
+  "Balgarska Obshtestvena Televizia",
+  "Rodina Dnes",
+  "Sofiyski Kurier",
+  "Sensatsiya",
+  "Borsa",
+  "Razsledvane",
+  "TV Vitosha"
+ ],
+ "macedonian": [
+  "Makedonska Javna Televizija",
+  "Naroden Glas",
+  "Skopski Vesnik",
+  "Senzacija",
+  "Berza",
+  "Istraga",
+  "TV Vardar"
+ ],
+ "serbian": [
+  "Javni servis Srbije",
+  "Nacionalni glasnik",
+  "Beogradske vesti",
+  "Skandal",
+  "Berzanski list",
+  "Dosije istraga",
+  "TV Sava",
+  "Nedeljni pregled"
+ ],
+ "montenegrin": [
+  "Javni servis",
+  "Podgorički glasnik",
+  "Slobodni dnevnik",
+  "Senzacija",
+  "Tržište",
+  "Istraga",
+  "TV Primorje"
+ ],
+ "bosnian": [
+  "Javna televizija",
+  "Sarajevski glasnik",
+  "Slobodni dnevnik",
+  "Glas ulice",
+  "Tržište",
+  "Istraga",
+  "TV Bosna"
+ ],
+ "croatian": [
+  "Hrvatska javna televizija",
+  "Domovinski list",
+  "Zagrebački dnevnik",
+  "Senzacija 24",
+  "Burza",
+  "Istražitelj",
+  "TV Jadran",
+  "Tjedni pregled"
+ ],
+ "slovene": [
+  "Slovenska javna televizija",
+  "Domoljubni list",
+  "Ljubljanski dnevnik",
+  "Novice z ulice",
+  "Finančni list",
+  "Preiskava",
+  "TV Triglav"
+ ],
+ "greek": [
+  "Dimosia Tileorasi",
+  "I Ethniki",
+  "Eleftheri Foni",
+  "To Skandalo",
+  "I Agora",
+  "I Erevna",
+  "Kanali Aigaio"
+ ],
+ "maltese": [
+  "Public Broadcasting Malta",
+  "The Valletta Courier",
+  "Il-Ħelsien",
+  "The Island Buzz",
+  "The Harbour Ledger",
+  "Il-Lenti"
+ ],
+ "albanian": [
+  "Radiotelevizioni Publik",
+  "Zëri i Kombit",
+  "Koha e Lirë",
+  "Skandal",
+  "Tregu",
+  "Hetimi",
+  "TV Adriatiku"
+ ],
+ "ukrainian": [
+  "Suspilne Movlennya",
+  "Holos Narodu",
+  "Kyivskyi Visnyk",
+  "Vechirnia Sensatsiia",
+  "Birzha",
+  "Rozsliduvannia",
+  "Kanal Dnipro",
+  "Tyzhnevyk"
+ ],
+ "belarusian": [
+  "Dziarzhaunaie Telebachannie",
+  "Narodny Holas",
+  "Volnaia Dumka",
+  "Minskaia Hazeta",
+  "Rynak",
+  "Rassledavannie"
+ ],
+ "RUS": [
+  "Pervyi Gosudarstvennyi",
+  "Derzhava",
+  "Moskovskii Listok",
+  "Skandaly Nedeli",
+  "Birzhevye Vesti",
+  "Rassledovatel",
+  "Kanal Neva",
+  "Ezhenedelnik"
+ ],
+ "turkish": [
+  "Türkiye Devlet Yayını",
+  "Milli Ses",
+  "Özgür Postası",
+  "Gece Haberi",
+  "Borsa Gazetesi",
+  "Dosya",
+  "Kanal Boğaz",
+  "Haftalık Bakış"
+ ],
+ "israeli": [
+  "Kol HaTzibur",
+  "HaUma",
+  "HaYom HaChofshi",
+  "Koteret",
+  "Kalkala",
+  "HaTachkir",
+  "Arutz Eser"
+ ],
+ "persian": [
+  "Seda-ye Mellat",
+  "Resalat-e Emrooz",
+  "Andisheh-ye No",
+  "Hayahoo",
+  "Bazar-e Rooz",
+  "Kavosh"
+ ],
+ "gulf": [
+  "Al Watania TV",
+  "Al Bayraq",
+  "Al Ra'i Al Aam",
+  "Akhbar Al Balad",
+  "Souq Al Mal",
+  "Al Majlis"
+ ],
+ "indian": [
+  "Bharat Public Broadcasting",
+  "The Hindustan Standard",
+  "The Deccan Observer",
+  "Mumbai Masala",
+  "The Rupee",
+  "The Inquiry Desk",
+  "Bharat News Live",
+  "The Delhi Weekly"
+ ],
+ "chinese": [
+  "National People's Television",
+  "The People's Banner",
+  "Southern Window Daily",
+  "Morning City Post",
+  "The Market Daily",
+  "Caijian Review"
+ ],
+ "japanese": [
+  "Nihon Public Broadcasting",
+  "The Yamato Shimbun",
+  "The Minpo Daily",
+  "Weekly Flash",
+  "The Kabuto Economic Daily",
+  "Tokyo Investigates",
+  "Fuji Eight",
+  "Monthly Kokkai"
+ ],
+ "korean": [
+  "Hankook Public TV",
+  "The Hanyang Herald",
+  "The Minju Shinmun",
+  "Seoul Spotlight",
+  "The Won Economic Daily",
+  "Newstrace",
+  "Hangang Broadcasting"
+ ],
+ "default": [
+  "{city} Public Broadcasting",
+  "The {city} Herald",
+  "The {city} Tribune",
+  "The {city} Star",
+  "{city} Business Daily",
+  "{city} Investigates"
+ ]
+}
