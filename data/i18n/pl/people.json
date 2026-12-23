@@ -169,7 +169,7 @@
  "event.people.line_sabotaged.title": "{region}: przerwane połączenie",
  "event.people.murdered.body": "Sposób: {method}. Zabójcy działali szybko i wiedzieli, gdzie czekać.",
  "event.people.murdered.title": "{who}: morderstwo",
- "event.people.officer_surrendered.body": "{country} traci oficera i ludzi, którzy poszli za nim. Przyjmuje ich {actor}.",
+ "event.people.officer_surrendered.body": "{country}: oficer i ludzie, którzy poszli za nim, są po drugiej stronie. Przyjęło ich państwo {actor}.",
  "event.people.officer_surrendered.title": "{who} przechodzi na drugą stronę",
  "event.people.op_exposed.body": "Zleceniodawca: {actor}. Cel: {target}. Jak wyszło na jaw: {route}.",
  "event.people.op_exposed.title": "Ujawniona tajna operacja: {kind}",

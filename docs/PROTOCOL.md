@@ -20,7 +20,7 @@ Metody modułów mają postać `<moduł>.<metoda>`; każdy moduł dopisuje swoj�
 | `action.preview`, `action.execute` | `action`, `params`, w edytorze też `country` | prognoza; wynik z tekstem |
 | `talk.send` | `person`, `text` | wynik rozmowy |
 | `law.translate` | `text` | tytuł, `ops`, opis po ludzku, `unsupported`; potem `politics.bill` |
-| `press.issue` | `date?`, `country?` | gazeta; lepsza redakcja przychodzi jako `press` |
+| `press.issue` | `date?`, `country?` | gazeta; lepsza redakcja przychodzi jako `press`. Artykuł ma `photo` (`{id, name, female, face, age, country, role}` albo null) i `place` (państwo do flagi, gdy nie ma zdjęcia) |
 | `world.map` | `layer`, `good?` | wartości i właściciele w kolejności regionów |
 | `world.countries`, `world.country {country}`, `world.region {region}` | | |
 | `world.history` | `country`, `metrics[]` | szeregi miesięczne |
@@ -31,7 +31,7 @@ Metody modułów mają postać `<moduł>.<metoda>`; każdy moduł dopisuje swoj�
 | `llm.info`, `llm.config`, `llm.key`, `llm.test`, `llm.local`, `llm.download` | | ustawienia modeli |
 | `compare.start {countries, seeds, years}`, `compare.report` | | algorytm kontra model |
 
-Powiadomienia: `game`, `players`, `turn {done,total}`, `turn_end {stopped_by}`, `press {key}`, `chat`, `ai_log`, `compare`, `error`.
+Powiadomienia: `game`, `players`, `turn {done,total}`, `turn_end {stopped_by}`, `press {key}`, `chat`, `ai_log`, `compare`, `error`. Po awarii tury serwer przywraca ostatni autozapis, wysyła `error`, a potem zwykłe `turn_end`.
 Data w parametrach i zdarzeniach to liczba miesięcy od roku 0 (`rok*12 + miesiąc-1`). `game.status` podaje rok i miesiąc osobno.
 
 ## Gospodarka (`economy.*`)
