@@ -36,7 +36,7 @@ void vertex() {
 	float north = smoothstep(44.0, 57.0, lat + km * 9.0 + (hash(floor(id / 7.0)) - 0.5) * 9.0);
 	bool conifer = north > c;
 	float patchy = bio.g + (hash(floor(id / 5.0)) - 0.5) * 0.3;
-	float wild = smoothstep(0.34, 0.6, patchy);
+	float wild = smoothstep(0.26, 0.5, patchy);
 	float ridge = 1.0 - smoothstep(mix(3.4, 0.55, smoothstep(20.0, 70.0, lat)), mix(4.2, 1.0, smoothstep(20.0, 70.0, lat)), km);
 	bool alive = wild > b && ridge > c * 0.9 && coast > 0.512 && bio.b < 0.3 && at.y > 0.0 && at.y < WORLD.y && (conifer == (needle > 0.5));
 	float half_side = float(side) * spacing * 0.5;
@@ -53,9 +53,9 @@ void vertex() {
 	bool gone = !alive || k < 0.012;
 	VERTEX = gone ? vec3(0.0, 0.0, 10.0) : (VIEW_MATRIX * vec4(world, 1.0)).xyz;
 	NORMAL = normalize(mat3(VIEW_MATRIX) * n);
-	vec3 leaf = conifer ? mix(vec3(0.255, 0.361, 0.298), vec3(0.329, 0.431, 0.333), c) : mix(vec3(0.396, 0.498, 0.318), vec3(0.498, 0.565, 0.349), c);
+	vec3 leaf = conifer ? mix(vec3(0.290, 0.416, 0.322), vec3(0.373, 0.494, 0.357), c) : mix(vec3(0.420, 0.545, 0.325), vec3(0.537, 0.620, 0.365), c);
 	leaf = mix(leaf, vec3(0.353, 0.494, 0.325), 1.0 - smoothstep(12.0, 25.0, lat));
-	paint = COLOR.a < 0.5 ? lin(vec3(0.365, 0.294, 0.235)) : lin(leaf) * (0.62 + 0.55 * v.y);
+	paint = COLOR.a < 0.5 ? lin(vec3(0.365, 0.294, 0.235)) : lin(leaf) * (0.7 + 0.6 * v.y);
 }
 
 void fragment() {

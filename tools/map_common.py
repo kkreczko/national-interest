@@ -15,6 +15,7 @@ RECT = MAP["europe"]["rect"]
 REGIONS = json.load(open(ROOT / "data/world/regions.json"))
 COUNTRIES = json.load(open(ROOT / "data/world/countries.json"))
 NETWORK = json.load(open(ROOT / "data/world/network.json"))
+MONSTERS = [(32, -47, 33, 1), (33, -30, -28, 1), (34, -140, 38, 1), (35, 78, -28, 1), (32, 172, 22, 1), (34, -118, -30, 1), (33, 155, 38, 1), (36, -37, 47, 1.25), (36, 95, -47, 1.2), (32, 62, 3, .9), (35, -150, -12, 1), (32, -8, 62.5, .55), (33, -5, 73, .8)]
 HALVES = [box(-181, -90, CUT, 90), box(CUT, -90, 181, 90)]
 
 
@@ -88,6 +89,10 @@ def save_bin(name, array):
     data = zlib.compress(np.ascontiguousarray(array).tobytes(), 9)
     (OUT / name).write_bytes(data)
     print(name, array.shape, array.dtype, round(len(data) / 1e6, 2), "MB")
+
+
+def load_bin(name, kind, shape):
+    return np.frombuffer(zlib.decompress((OUT / name).read_bytes()), kind).reshape(shape)
 
 
 def save_json(name, value):

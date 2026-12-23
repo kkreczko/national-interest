@@ -2,9 +2,9 @@ import collections, csv, math, zlib
 import numpy as np, shapely
 from scipy import ndimage as nd
 from map_common import *
-from map_paths import NODE, densify
+from map_paths import EDGES, NODE, bend, densify
 
-HOUSE, BLOCK, OFFICE, TOWER, CHURCH, LANDMARK, FACTORY, COAL, GAS, NUCLEAR, HYDRO, WIND, SOLAR, OIL, CRANE, QUAY, HANGAR, RADAR = range(18)
+HOUSE, BLOCK, OFFICE, TOWER, CHURCH, LANDMARK, FACTORY, COAL, GAS, NUCLEAR, HYDRO, WIND, SOLAR, OIL, CRANE, QUAY, HANGAR, RADAR, PYLON = range(19)
 CELL = 32
 PLANTS = {"coal": COAL, "gas": GAS, "oil": OIL, "nuclear": NUCLEAR, "hydro": HYDRO, "wind": WIND, "solar": SOLAR}
 FUEL = {"Coal": "coal", "Petcoke": "coal", "Gas": "gas", "Oil": "oil", "Nuclear": "nuclear", "Hydro": "hydro", "Wind": "wind", "Solar": "solar"}
@@ -101,9 +101,9 @@ def style_of(iso, lat):
 
 
 def city(out, ground, x, y, pop, region, style, capital, rich):
-    radius = .3 * (pop / 1e5) ** .37
-    step = min(.105, .066 + .012 * radius)
-    n = int(radius * 1.35 / step) + 1
+    radius = .62 * (pop / 1e5) ** .35
+    step = min(.2, .125 + .016 * radius)
+    n = int(radius * 2.1 / step) + 1
     gx, gy = np.meshgrid(np.arange(-n, n + 1), np.arange(-n, n + 1))
     gx, gy = gx.ravel(), gy.ravel()
     street = (gx % 4 != 0) & (gy % 5 != 0)
@@ -112,18 +112,20 @@ def city(out, ground, x, y, pop, region, style, capital, rich):
     wob = 1 + .3 * np.sin(np.arctan2(gy, gx) * 3 + RNG.uniform(0, 6)) * RNG.uniform(.3, 1)
     dist = np.hypot(gx, gy) * step / radius / wob
     keep = street & (dist < 1.25) & (RNG.uniform(size=len(gx)) < np.clip(1.35 - dist * .95, 0, 1) ** 1.2)
+    town = ground.nature(x + (gx * c - gy * d) * step, y + (gx * d + gy * c) * step)[:, 3]
+    keep |= street & (town > .45) & (dist < 2.1) & (RNG.uniform(size=len(gx)) < .75 - dist * .2)
     if capital:
-        keep &= np.hypot(gx, gy) * step > .17
+        keep &= np.hypot(gx, gy) * step > .36
     gx, gy, dist = gx[keep], gy[keep], dist[keep]
     px = x + (gx * c - gy * d) * step + RNG.normal(0, step * .07, len(gx))
     py = y + (gx * d + gy * c) * step + RNG.normal(0, step * .07, len(gx))
-    ok = (ground.coast(px, py) > .05) & ground.far(ground.rivers, px, py, .1) & ground.far(ground.roads, px, py, .042)
+    ok = (ground.coast(px, py) > .09) & ground.far(ground.rivers, px, py, .16) & ground.far(ground.roads, px, py, .07)
     px, py, dist = px[ok], py[ok], dist[ok]
     if capital:
-        q = np.array([[0, 0], [.1, 0], [-.1, .05], [0, .12], [.15, .1], [-.18, 0], [0, -.2], [.25, 0], [-.3, .2]])
-        good = ground.coast(x + q[:, 0], y + q[:, 1]) > .1
+        q = np.array([[0, 0], [.1, 0], [-.1, .05], [0, .12], [.15, .1], [-.18, 0], [0, -.2], [.25, 0], [-.3, .2]]) * 1.6
+        good = ground.coast(x + q[:, 0], y + q[:, 1]) > .2
         j = int(np.argmax(good))
-        out.add(LANDMARK, x + q[j, 0], y + q[j, 1], .16, .16, turn, region, 0, style)
+        out.add(LANDMARK, x + q[j, 0], y + q[j, 1], .3, .32, turn, region, 0, style)
     if not len(px):
         return radius
     u = RNG.uniform(size=len(px))
@@ -135,20 +137,20 @@ def city(out, ground, x, y, pop, region, style, capital, rich):
     house = ~(tower | office | block)
     face = turn + RNG.integers(0, 4, len(px)) * np.pi / 2
     tone = RNG.uniform(size=len(px))
-    for kind, m, w, lo, hi in ((TOWER, tower, .056, .15 + .05 * big, .2 + .13 * big), (OFFICE, office, .06, .07, .1 + .035 * big), (BLOCK, block, .056, .038, .062), (HOUSE, house, .046, .034, .046)):
+    for kind, m, w, lo, hi in ((TOWER, tower, .125, .28 + .09 * big, .36 + .2 * big), (OFFICE, office, .13, .14, .2 + .06 * big), (BLOCK, block, .115, .08, .13), (HOUSE, house, .092, .07, .092)):
         if m.any():
-            out.add(kind, px[m], py[m], w * step / .07 * RNG.uniform(.88, 1.08, m.sum()), RNG.uniform(lo, hi, m.sum()), face[m], region, tone[m], style)
+            out.add(kind, px[m], py[m], w * step / .14 * RNG.uniform(.88, 1.08, m.sum()), RNG.uniform(lo, hi, m.sum()), face[m], region, tone[m], style)
     for _ in range(1 + int(big)):
         i = RNG.integers(len(px))
         if style in (0, 1, 3) and pop > 4e4:
-            out.add(CHURCH, px[i], py[i], .06, .075, turn, region, RNG.uniform(), style)
+            out.add(CHURCH, px[i], py[i], .13, .17, turn, region, RNG.uniform(), style)
     return radius
 
 
 def ring(ground, taken, x, y, lo, hi, gap, region=None, water=.12, tries=260):
     a, r = RNG.uniform(0, 2 * np.pi, tries), np.sort(RNG.uniform(lo, hi, tries))
     px, py = x + np.cos(a) * r, y + np.sin(a) * r
-    ok = (ground.coast(px, py) > water) & ground.far(ground.rivers, px, py, .14) & ground.far(ground.roads, px, py, .09)
+    ok = (ground.coast(px, py) > water) & ground.far(ground.rivers, px, py, .35) & ground.far(ground.roads, px, py, .24)
     if region is not None:
         ok &= ground.region(px, py) == region
     for i in np.flatnonzero(ok):
@@ -185,7 +187,7 @@ def plants(out, ground, taken, town):
             for j in range(count):
                 at = spots[j][1:] if j < len(spots) else town[i]
                 spread = 1.2 if j < len(spots) else 6 + 4 * j
-                got = ring(ground, taken, *at, .0, spread, .32, i) or ring(ground, taken, *town[i], .5, 14, .3, i)
+                got = ring(ground, taken, *at, .0, spread, .5, i, .3) or ring(ground, taken, *town[i], 1, 16, .5, i, .3)
                 if not got:
                     continue
                 gx, gy = got
@@ -193,15 +195,15 @@ def plants(out, ground, taken, town):
                 table.append([i, kind, round(gx, 3), round(gy, 3), round(mw / count)])
                 if fuel == "wind":
                     k = min(9, 3 + int(mw / count / 400))
-                    q = np.array([(a - 1, b - 1) for a in range(3) for b in range(3)], float)[:k] * .2
-                    out.add(kind, gx + q[:, 0] + RNG.normal(0, .02, k), gy + q[:, 1] + RNG.normal(0, .02, k), .2, .2, .6, i, RNG.uniform(size=k), 0)
+                    q = np.array([(a - 1, b - 1) for a in range(3) for b in range(3)], float)[:k] * .3
+                    out.add(kind, gx + q[:, 0] + RNG.normal(0, .03, k), gy + q[:, 1] + RNG.normal(0, .03, k), .3, .34, .6, i, RNG.uniform(size=k), 0)
                 elif fuel == "solar":
-                    q = np.array([(a - 1, b - .5) for a in range(3) for b in range(2)], float) * [.17, .15]
-                    out.add(kind, gx + q[:, 0], gy + q[:, 1], .15, .15, 0, i, 0, 0)
+                    q = np.array([(a - 1, b - .5) for a in range(3) for b in range(2)], float) * [.26, .23]
+                    out.add(kind, gx + q[:, 0], gy + q[:, 1], .23, .2, 0, i, 0, 0)
                 elif fuel == "hydro":
-                    out.add(kind, gx, gy, .3, .3, turn, i, 0, 0)
+                    out.add(kind, gx, gy, .48, .48, turn, i, 0, 0)
                 else:
-                    out.add(kind, gx, gy, .3, .3, turn, i, 0, 0)
+                    out.add(kind, gx, gy, .52, .52, turn, i, 0, 0)
     return table
 
 
@@ -227,7 +229,7 @@ def main():
     px, py = world_xy(*np.array([f["geometry"]["coordinates"][:2] for f in small]).T)
     ids = ground.region(px, py.clip(0, WORLD_H - 1))
     for f, x, y, i in zip(small, px, py, ids):
-        if i < 0 or any(math.hypot(q[0] - x, q[1] - y) < q[2] + .5 for q in taken.get((int(x // 8), int(y // 8)), [])):
+        if i < 0 or any(math.hypot(q[0] - x, q[1] - y) < q[2] + .7 for q in taken.get((int(x // 8), int(y // 8)), [])):
             continue
         r = city(out, ground, float(x), float(y), max(2e4, min(2e5, f["properties"]["pop_max"])), int(i), style_of(REGIONS[i]["iso3"], float(f["geometry"]["coordinates"][1])), False, 0)
         mark(taken, float(x), float(y), r)
@@ -237,17 +239,17 @@ def main():
     keep = (ids >= 0) & (nat[:, 1] < .45) & (nat[:, 2] < .1) & (nat[:, 0] < .75) & (ground.coast(x, y) > .2)
     hamlets = 0
     for a, b, i in zip(x[keep], y[keep], ids[keep]):
-        if hamlets > 9000 or any(math.hypot(q[0] - a, q[1] - b) < q[2] + 1.1 for q in taken.get((int(a // 8), int(b // 8)), [])):
+        if hamlets > 9000 or any(math.hypot(q[0] - a, q[1] - b) < q[2] + 1.0 for q in taken.get((int(a // 8), int(b // 8)), [])):
             continue
         k = RNG.integers(4, 8)
         t = RNG.uniform(0, np.pi)
-        s = (np.arange(k) - k / 2) * .062
-        o = np.where(np.arange(k) % 2, .034, -.034)
+        s = (np.arange(k) - k / 2) * .115
+        o = np.where(np.arange(k) % 2, .065, -.065)
         qx, qy = a + s * math.cos(t) - o * math.sin(t), b + s * math.sin(t) + o * math.cos(t)
-        ok = ground.far(ground.rivers, qx, qy, .08)
+        ok = ground.far(ground.rivers, qx, qy, .15)
         if ok.any():
-            out.add(HOUSE, qx[ok], qy[ok], .042, .036, t + np.pi / 2, i, RNG.uniform(size=ok.sum()), style_of(REGIONS[i]["iso3"], float(lonlat(a, b)[1])))
-            mark(taken, a, b, .15)
+            out.add(HOUSE, qx[ok], qy[ok], .088, .078, t + np.pi / 2, i, RNG.uniform(size=ok.sum()), style_of(REGIONS[i]["iso3"], float(lonlat(a, b)[1])))
+            mark(taken, a, b, .3)
             hamlets += 1
     print("wsie", hamlets, flush=True)
     table = plants(out, ground, taken, town)
@@ -258,20 +260,20 @@ def main():
         c = where[r["iso3"]]
         industry = c["ind"]["va_ind"] * c["ind"]["gdp_musd"] * r["gdp_share"]
         for _ in range(int(np.clip(1 + math.log10(max(industry, 1)) * 1.6 - 5, 0, 5))):
-            got = ring(ground, taken, *town[i], size.get(i, .3) * .95, size.get(i, .3) + 1.6, .16, i)
+            got = ring(ground, taken, *town[i], size.get(i, .3) * .95, size.get(i, .3) + 2.4, .3, i, .3)
             if got:
-                out.add(FACTORY, *got, .2, .2, RNG.integers(0, 4) * np.pi / 2 + .2, i, RNG.uniform(), 0)
+                out.add(FACTORY, *got, .36, .36, RNG.integers(0, 4) * np.pi / 2 + .2, i, RNG.uniform(), 0)
                 table.append([i, FACTORY, round(got[0], 3), round(got[1], 3), 0])
         force = c["ind"]["mil_personnel"] * r["area_km2"] ** .3
         if r["id"].endswith("-00") and c["ind"]["mil_personnel"] < 4000:
             continue
         for _ in range(1 + int(c["ind"]["mil_personnel"] > 4e5)):
-            got = ring(ground, taken, *town[i], 1.6 + size.get(i, .3), 9, .42, i) if force > 0 else None
+            got = ring(ground, taken, *town[i], 2 + size.get(i, .3), 10, .6, i, .4) if force > 0 else None
             if got:
                 t = RNG.uniform(0, np.pi)
-                q = np.array([(-.13, -.07), (0, -.07), (.13, -.07)])
-                out.add(HANGAR, got[0] + q[:, 0] * math.cos(t) - q[:, 1] * math.sin(t), got[1] + q[:, 0] * math.sin(t) + q[:, 1] * math.cos(t), .11, .11, -t, i, 0, 0)
-                out.add(RADAR, got[0] - .13 * math.sin(t), got[1] + .13 * math.cos(t), .12, .12, -t, i, 0, 0)
+                q = np.array([(-.21, -.11), (0, -.11), (.21, -.11)])
+                out.add(HANGAR, got[0] + q[:, 0] * math.cos(t) - q[:, 1] * math.sin(t), got[1] + q[:, 0] * math.sin(t) + q[:, 1] * math.cos(t), .18, .17, -t, i, 0, 0)
+                out.add(RADAR, got[0] - .2 * math.sin(t), got[1] + .2 * math.cos(t), .2, .2, -t, i, 0, 0)
                 table.append([i, HANGAR, round(got[0], 3), round(got[1], 3), 0])
     net = json.load(open(OUT / "net.json"))
     for k, (x, y, a) in net["ports"].items():
@@ -279,10 +281,19 @@ def main():
         t = -a + np.pi / 2
         n = 1 + int(REGIONS[i]["population"] > 2e6)
         dx, dy = math.cos(a), math.sin(a)
-        off = (np.arange(n) - (n - 1) / 2) * .22
-        out.add(QUAY, x - dy * off, y + dx * off, .2, .2, t, i, RNG.uniform(size=n), 0)
-        out.add(CRANE, x - dy * off + dx * .05, y + dx * off + dy * .05, .13, .13, t, i, RNG.uniform(size=n), 0)
+        off = (np.arange(n) - (n - 1) / 2) * .36
+        out.add(QUAY, x - dy * off, y + dx * off, .33, .33, t, i, RNG.uniform(size=n), 0)
+        out.add(CRANE, x - dy * off + dx * .09, y + dx * off + dy * .09, .24, .24, t, i, RNG.uniform(size=n), 0)
         table.append([i, CRANE, round(x, 3), round(y, 3), 0])
+    for i, e in enumerate(EDGES):
+        if e["mode"] == "power":
+            p = bend(np.add(town[NODE[e["a"]]], (.3, -.3)), np.add(town[NODE[e["b"]]], (.3, -.3)), i)
+            d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+            t = np.arange(0, d[-1], 1.5)
+            qx, qy = np.interp(t, d, p[:, 0]) % WORLD_W, np.interp(t, d, p[:, 1])
+            way = p[-1] - p[0]
+            ok = ground.coast(qx, qy) > .05
+            out.add(PYLON, qx[ok], qy[ok], .15, .15, -math.atan2(way[1], way[0]) + np.pi / 2, NODE[e["a"]], 0, 0)
     out.save()
     symbols(ground)
     owner = collections.defaultdict(list)
@@ -315,13 +326,10 @@ def symbols(ground):
     land = np.maximum(h, 0)
     rough = nd.uniform_filter(nd.maximum_filter(land, 9) - nd.minimum_filter(land, 9), 5)
     top = nd.gaussian_filter(land, 1.5)
-    names = json.load(open(OUT / "names.json"))["countries"]
-    sea = [("compass", 36, -330, 0), (32, -47, 33, 1), (33, -30, -28, 1), (34, -140, 38, 1), (35, 78, -28, 1), (32, 172, 22, 1), (34, -118, -30, 1), (33, 155, 38, 1), (36, -37, 47, 1.25), (36, 95, -47, 1.2), (32, 62, 3, .9), (35, -150, -12, 1), (32, -8, 62.5, .55), (33, -5, 73, .8)]
+    table = json.load(open(OUT / "names.json"))
+    names, seas = table["countries"], table["seas"]
     rows = []
-    for item in sea:
-        if item[0] == "compass":
-            continue
-        cell, lon, lat, s = item
+    for cell, lon, lat, s in MONSTERS:
         x, y = (float(v) for v in world_xy(lon, lat))
         rows.append([x, y, 330 * s, cell, 2])
     for level, unit, count in ((0, 74., 260000), (1, 25., 700000)):
@@ -333,6 +341,12 @@ def symbols(ground):
                     m = max(2, int(length / unit * 3))
                     for u in np.linspace(-.5, .5, m):
                         grid.take(x + math.cos(a) * u * length, y + math.sin(a) * u * length, min(s, unit * 2.4) * .3)
+        for n in seas:
+            for x, y, size, lines in n.values():
+                for i, text in enumerate(lines):
+                    m = len(text) + 1
+                    for u in np.linspace(-.5, .5, m):
+                        grid.take((x + u * m * size * .62) % WORLD_W, y + (i - (len(lines) - 1) / 2) * size * 1.05, size * .5)
         for r in rows:
             grid.take(r[0], r[1], r[2] * .34)
         x, y = RNG.uniform(0, WORLD_W, count), RNG.uniform(10, WORLD_H - 10, count)

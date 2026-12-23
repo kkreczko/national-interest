@@ -32,6 +32,8 @@ var rect := Rect2()
 var regions: Array = []
 var countries: Array = []
 var owner_of := PackedInt32Array()
+var home_of := PackedInt32Array()
+var count_of := PackedInt32Array()
 var _heights := {}
 var _picks := {}
 var _jobs: Array = []
@@ -112,10 +114,13 @@ func settle() -> void:
 	regions = atlas.regions
 	countries = atlas.countries
 	var by := {}
+	count_of.resize(countries.size())
 	for i in countries.size():
 		by[countries[i][0]] = i
 	for r: Array in regions:
 		owner_of.append(by[r[1]])
+		count_of[by[r[1]]] += 1
+	home_of = owner_of.duplicate()
 	for part: Array in [["pick_world", 4070], ["pick_europe", 6288]]:
 		var all: PackedInt32Array = (blobs[part[0]] as PackedByteArray).to_int32_array()
 		var rows: int = part[1]

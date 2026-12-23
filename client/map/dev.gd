@@ -9,13 +9,13 @@ const SHOTS := {
 	"centre": [4310, 1330, 560, ""],
 	"poland": [4295, 1262, 210, ""],
 	"alps": [4080, 1445, 170, ""],
-	"silesia": [4268, 1290, 60, ""],
-	"warsaw": [4313, 1248, 20, ""],
-	"paris": [3888, 1351, 13, ""],
-	"port": [4256, 1190, 24, ""],
+	"silesia": ["Katowice", 0, 70, ""],
+	"warsaw": ["Warszawa", 0, 15, ""],
+	"paris": ["Paryż", 0, 26, ""],
+	"port": ["Gdańsk", 0, 13, ""],
 	"war": [4520, 1370, 330, "war"],
 	"population": [4240, 1330, 900, "population"],
-	"tokyo": [7000, 1770, 40, ""],
+	"tokyo": ["Tokio", 0, 30, ""],
 	"himalaya": [5800, 1880, 420, ""],
 }
 
@@ -49,7 +49,14 @@ func _ready() -> void:
 func _shot(name: String, bench: bool) -> void:
 	var s: Array = SHOTS[name]
 	_scenario(s[3])
-	map.rig.jump(Vector2(s[0], s[1]), s[2])
+	var at := Vector2.ZERO
+	if s[0] is String:
+		for c: Array in map.store.atlas.cities:
+			if c[1] == s[0]:
+				at = Vector2(c[4], c[5])
+	else:
+		at = Vector2(s[0], s[1])
+	map.rig.jump(at, s[2])
 	for i in 50:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw

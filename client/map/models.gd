@@ -296,15 +296,21 @@ func radar() -> ArrayMesh:
 	lathe(Vector3(-0.5, 0, 0.55), [[0.06, 0.0], [0.05, 0.2], [0.2, 0.3], [0.22, 0.42], [0.13, 0.56]], 10, WHITE)
 	return done()
 
+func pylon() -> ArrayMesh:
+	for x: float in [-0.16, 0.16]:
+		for z: float in [-0.16, 0.16]:
+			beam(Vector3(x, 0, z), Vector3(x * 0.15, 0.9, z * 0.15), 0.035, METAL)
+	beam(Vector3(-0.42, 0.72, 0), Vector3(0.42, 0.72, 0), 0.035, METAL)
+	beam(Vector3(-0.3, 0.9, 0), Vector3(0.3, 0.9, 0), 0.03, METAL)
+	return done()
+
 func conifer() -> ArrayMesh:
-	lathe(Vector3.ZERO, [[0.05, 0.0], [0.05, 0.2]], 4, Color(1, 1, 1, 0.2), false)
-	for i in 3:
-		lathe(Vector3(0, 0.16 + i * 0.25, 0), [[0.27 - i * 0.065, 0.0], [0.0, 0.42 - i * 0.03]], 6, Color.WHITE, false)
+	lathe(Vector3(0, 0.08, 0), [[0.27, 0.0], [0.0, 0.6]], 5, Color.WHITE, false)
+	lathe(Vector3(0, 0.42, 0), [[0.19, 0.0], [0.0, 0.62]], 5, Color.WHITE, false)
 	return done()
 
 func broadleaf() -> ArrayMesh:
-	lathe(Vector3.ZERO, [[0.05, 0.0], [0.04, 0.34]], 4, Color(1, 1, 1, 0.2), false)
-	lathe(Vector3(0, 0.26, 0), [[0.14, 0.0], [0.31, 0.18], [0.29, 0.4], [0.13, 0.6], [0.0, 0.64]], 6, Color.WHITE, false)
+	lathe(Vector3(0, 0.1, 0), [[0.1, 0.0], [0.33, 0.24], [0.24, 0.56], [0.0, 0.7]], 5, Color.WHITE, false)
 	return done()
 
 func truck() -> ArrayMesh:

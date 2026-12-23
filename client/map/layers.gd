@@ -142,7 +142,7 @@ func _colours() -> PackedColorArray:
 	if layer == "political" or values.size() < holder.size():
 		for i in holder.size():
 			var c := Color(_store.countries[_store.owner_of[i]][3] as String)
-			c.s *= 0.88
+			c.s *= 0.8
 			c.v = clampf(c.v * (0.97 + 0.06 * fposmod(i * 0.618, 1.0)), 0.0, 1.0)
 			out.append(c.srgb_to_linear())
 		return out

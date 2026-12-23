@@ -67,22 +67,23 @@ func _arrow(region: int, progress: float, w: Dictionary) -> void:
 	var start := end - way * long * (0.55 + 0.45 * progress)
 	var bow := Vector2(-way.y, way.x) * long * 0.16
 	var width := clampf(long * 0.075, 0.6, 3.2)
-	var n := 22
 	var last_l := Vector2.ZERO
 	var last_r := Vector2.ZERO
+	var n := 22
+	var neck := 0.78
+	var steps: Array = []
 	for i in n + 1:
-		var t := float(i) / n
+		var t := float(i) / n * neck
+		steps.append([t, width * lerpf(0.45, 1.0, t / neck)])
+	steps.append([neck, width * 2.3])
+	steps.append([1.0, 0.0])
+	for i in steps.size():
+		var t: float = steps[i][0]
 		var on := start.lerp(end, t) + bow * sin(t * PI)
 		var d := ((end - start) + bow * cos(t * PI) * PI).normalized()
-		var body := width * lerpf(0.45, 1.0, t) if t < 0.78 else width * 2.3 * (1.0 - t) / 0.22
-		var side_v := Vector2(-d.y, d.x) * body
-		if i > 0:
-			if i == int(ceil(n * 0.78)):
-				var wide := Vector2(-d.y, d.x) * width * 2.3
-				last_l = on + wide - d * 0.01
-				last_r = on - wide - d * 0.01
-				side_v = wide * 0.999
-			_strip(last_l, last_r, on + side_v, on - side_v, float(i - 1) / n, t, target)
+		var side_v: Vector2 = Vector2(-d.y, d.x) * steps[i][1]
+		if i > 0 and i != n + 1:
+			_strip(last_l, last_r, on + side_v, on - side_v, steps[i - 1][0], t, target)
 		last_l = on + side_v
 		last_r = on - side_v
 

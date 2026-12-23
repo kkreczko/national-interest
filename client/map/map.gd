@@ -20,9 +20,9 @@ const Fronts := preload("res://map/fronts.gd")
 const Rig := preload("res://map/rig.gd")
 const LEVELS := [
 	{"scale": 0.75, "msaa": Viewport.MSAA_DISABLED, "detail": 0, "smallest": 64.0, "trees": 0, "density": 0.5, "smoke": false, "shadow": 0},
-	{"scale": 1.0, "msaa": Viewport.MSAA_DISABLED, "detail": 1, "smallest": 32.0, "trees": 80, "density": 1.0, "smoke": true, "shadow": 0},
-	{"scale": 1.0, "msaa": Viewport.MSAA_2X, "detail": 2, "smallest": 16.0, "trees": 150, "density": 1.0, "smoke": true, "shadow": 2048},
-	{"scale": 1.0, "msaa": Viewport.MSAA_4X, "detail": 2, "smallest": 8.0, "trees": 200, "density": 1.0, "smoke": true, "shadow": 4096},
+	{"scale": 1.0, "msaa": Viewport.MSAA_DISABLED, "detail": 1, "smallest": 32.0, "trees": 100, "density": 1.0, "smoke": true, "shadow": 0},
+	{"scale": 1.0, "msaa": Viewport.MSAA_2X, "detail": 2, "smallest": 16.0, "trees": 180, "density": 1.0, "smoke": true, "shadow": 2048},
+	{"scale": 1.0, "msaa": Viewport.MSAA_4X, "detail": 2, "smallest": 8.0, "trees": 220, "density": 1.0, "smoke": true, "shadow": 4096},
 ]
 
 var store: Store
@@ -121,7 +121,7 @@ func _build() -> void:
 	symbols.setup(store, shade.make("symbol", 2))
 	add_child(symbols)
 	names = Names.new()
-	names.setup(store, shade.make("name", 3), _basin_ids())
+	names.setup(store, shade.make("name", 3))
 	add_child(names)
 	names.build()
 	await get_tree().process_frame
@@ -164,9 +164,6 @@ func _build() -> void:
 	var t := create_tween()
 	t.tween_property(_veil, "color:a", 0.0, 0.7)
 	t.tween_callback(_veil.hide)
-
-func _basin_ids() -> Array:
-	return store.tables.net.names
 
 func _process(dt: float) -> void:
 	if not ready_now:

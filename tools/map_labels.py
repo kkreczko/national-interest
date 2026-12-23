@@ -9,9 +9,10 @@ FONTS = ROOT / "client/assets/fonts"
 FACES = {"bold": ("Vollkorn-Variable.ttf", 700), "italic": ("Vollkorn-Italic-Variable.ttf", 500)}
 EM, SPREAD, OVER = 80, 10, 4
 EXTRA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,'’-–()/&ĄĆĘŁŃÓŚŹŻąćęłńóśźżÇĞİÖŞÜçğıöşüÄäßÀÁÂÃÅÆÈÉÊËÌÍÎÏÐÑÒÔÕØÙÚÛÝàáâãåæèéêëìíîïðñòôõøùúûýČčĎďĚěŇňŘřŠšŤťŮůŽžĂăȚțȘșŐőŰűĀāĒēĪīŌōŪūĻļĶķĢģŅņŲųĖė"
-ANGLES = np.radians(np.array([0, 8, -8, 16, -16, 25, -25, 35, -35, 46, -46, 58, -58, 70, -70]))
+SEAS = {"satl": 150, "sepac": 150, "nwpac": 130, "nepac": 130, "spac": 130, "swindian": 130, "arabian": 60, "bengal": 54, "philippine": 60, "scs": 34, "caribbean": 34, "gom": 40, "tasman": 60, "coral": 44, "labrador": 56, "useast": 70, "arctic": 60, "barents": 34, "norwegian": 32, "northsea": 19, "baltic": 12, "biscay": 17, "westmed": 16, "tyrrhenian": 13, "adriatic": 7, "ionian": 14, "eastmed": 17, "aegean": 8, "black": 26, "caspian": 17, "redsea": 14, "gulf": 13, "okhotsk": 46, "japan": 30, "ecs": 24, "yellow": 20, "bering": 60, "alaska": 50, "brazil": 60, "guinea": 46, "canary": 60, "guiana": 60, "timor": 26, "java": 22, "southaus": 70, "bothnia": 9, "iceland": 34, "laccadive": 34, "siam": 18, "hawaii": 80, "stlawrence": 15, "channel": 6, "irish": 6}
+ANGLES = np.radians(np.array([0, 8, -8, 16, -16, 25, -25, 35, -35, 46, -46, 58, -58, 71, -71, 85, -85]))
 TURNS = np.array([0, .35, -.35, .7, -.7])
-STEPS = np.linspace(-.5, .5, 13)
+STEPS = np.linspace(-.5, .5, 11)
 
 
 def font(face, size):
@@ -84,8 +85,8 @@ def fit(mask, aspect, cap, slack=.38):
     h, w = mask.shape
     peak = dist.max()
     ys, xs = np.nonzero(dist > peak * .3)
-    if len(ys) > 500:
-        pick = np.linspace(0, len(ys) - 1, 500).astype(int)
+    if len(ys) > 220:
+        pick = np.linspace(0, len(ys) - 1, 220).astype(int)
         ys, xs = ys[pick], xs[pick]
     C = xs[:, None, None, None] + .5
     R = ys[:, None, None, None] + .5
@@ -101,10 +102,10 @@ def fit(mask, aspect, cap, slack=.38):
         return (d >= size * slack).mean(-1)
 
     best = None
-    size = min(peak / slack, cap)
+    size = min(peak / slack, cap, math.hypot(h, w) / aspect)
     floor = 0
     while size > .3 and size > floor:
-        ok = room(size, size * aspect) >= .92
+        ok = room(size, size * aspect) > .99
         if ok.any():
             score = np.where(ok, 1 - .28 * np.abs(A[..., 0]) - .06 * np.abs(T[..., 0]) + .1 * dist[ys, xs][:, None, None] / peak, -9) * size
             i = np.unravel_index(np.argmax(score), score.shape)
@@ -115,8 +116,9 @@ def fit(mask, aspect, cap, slack=.38):
     if best is None:
         return None
     _, size, (c, a, t) = best
+    size *= .8
     length = size * aspect
-    for grow in np.linspace(2.4, 1, 15):
+    for grow in np.linspace(2.7, 1, 18):
         px, py = curve(xs[c] + .5, ys[c] + .5, ANGLES[a], TURNS[t], size * aspect * grow, STEPS)
         ix, iy = np.floor(px).astype(int), np.floor(py).astype(int)
         ok = (ix >= 0) & (iy >= 0) & (ix < w) & (iy < h)
@@ -160,6 +162,60 @@ def place(ids, names, face, upper, spacing, world, wt, europe, et, inside):
     return out
 
 
+def breaks(text):
+    words = text.split(" ")
+    out = []
+    for m in range(1 << (len(words) - 1)):
+        lines = [words[0]]
+        for i, w in enumerate(words[1:]):
+            if m >> i & 1:
+                lines.append(w)
+            else:
+                lines[-1] += " " + w
+        if len(lines) < 4:
+            out.append(lines)
+    return out
+
+
+def seas(lang):
+    reach = load_bin("reach.bin", np.uint8, (-1, 2048)).astype(np.float32)
+    taken = [(*(float(v) for v in world_xy(lon, lat)), 330 * s * .5, 330 * s * .45) for _, lon, lat, s in MONSTERS]
+    out = [{} for _ in NETWORK["basins"]]
+    for i in sorted(range(len(out)), key=lambda i: -SEAS.get(NETWORK["basins"][i]["id"], 0)):
+        b = NETWORK["basins"][i]
+        want = SEAS.get(b["id"], 0)
+        if not want:
+            continue
+        x, y = (float(v) for v in world_xy(b["lon"], b["lat"]))
+        best = None
+        for lines in breaks(b["name_" + lang]):
+            wide = [width(t, "italic", .16) for t in lines]
+            for size in want * np.geomspace(1.15, .4, 12):
+                for dx, dy in OFFSETS:
+                    cx, cy = x + dx * want * 2.2, y + dy * want * 1.8
+                    score = size / want - .16 * math.hypot(dx, dy) - .05 * len(lines) - .03 * (max(wide) - min(wide)) / max(wide)
+                    if best and score <= best[0]:
+                        continue
+                    hw, hh = max(wide) * size / 2, len(lines) * size * .55
+                    if any(abs((cx - a + WORLD_W / 2) % WORLD_W - WORLD_W / 2) < hw + c and abs(cy - e) < hh + d for a, e, c, d in taken):
+                        continue
+                    px = np.concatenate([cx + np.linspace(-.5, .5, 13) * w * size for w in wide])
+                    py = np.repeat([cy + (k - (len(lines) - 1) / 2) * size * 1.05 for k in range(len(lines))], 13)
+                    iy = np.clip((py / 4).astype(int), 0, reach.shape[0] - 1)
+                    if (reach[iy, (px % WORLD_W / 4).astype(int)] > size * .5).all():
+                        best = (score, cx % WORLD_W, cy, size, lines, hw, hh)
+        if best:
+            _, cx, cy, size, lines, hw, hh = best
+            taken.append((cx, cy, hw * 1.05, hh * 1.05))
+            out[i] = {lang: [round(cx, 2), round(cy, 2), round(float(size), 3), lines]}
+        else:
+            print("bez miejsca", lang, b["id"])
+    return out
+
+
+OFFSETS = [(dx, dy) for dx in np.linspace(-1.6, 1.6, 17) for dy in np.linspace(-1.6, 1.6, 17)]
+
+
 def main(parts):
     if "glyphs" in parts:
         upper = set(EXTRA.upper()) | {c for r in COUNTRIES for c in (r["name_pl"] + r["name_en"]).upper()}
@@ -174,9 +230,13 @@ def main(parts):
             owner.setdefault(r["iso3"], []).append(i + 1)
         lands = [place(owner[c["iso3"]], {"pl": c["name_pl"], "en": c["name_en"]}, "bold", True, .1, world, wt, europe, et, whole(owner[c["iso3"]])) for c in COUNTRIES]
         areas = [place([i + 1], {"pl": r["name_pl"], "en": r["name_en"]}, "italic", False, .03, world, wt, europe, et, whole([i + 1])) for i, r in enumerate(REGIONS)]
-        save_json("names.json", {"countries": lands, "regions": areas})
+        save_json("names.json", {"countries": lands, "regions": areas, "seas": []})
         print(sum(not a for a in lands), "bez nazwy", sum(not a for a in areas))
+    if "seas" in parts:
+        table = json.load(open(OUT / "names.json"))
+        table["seas"] = [a | b for a, b in zip(seas("pl"), seas("en"))]
+        save_json("names.json", table)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["glyphs", "places"])
+    main(sys.argv[1:] or ["glyphs", "places", "seas"])
