@@ -34,7 +34,7 @@
  "net.connection_closed": "The connection to the simulation was lost. Restart and load the latest save.",
  "panel.cabinet": "Cabinet",
  "panel.economy": "Economy",
- "panel.budget": "Budget",
+ "panel.budget": "Finances",
  "panel.law": "Law",
  "panel.society": "Society",
  "panel.people": "People",
