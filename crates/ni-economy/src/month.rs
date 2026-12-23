@@ -61,13 +61,15 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
         state::infrastructure(st, c, true);
     }
     const ROUNDS: usize = 9;
+    let mut held: Vec<Vec<f64>> = vec![];
     for round in 0..ROUNDS {
+        if round + 2 == ROUNDS { held = w.countries.iter().map(|c| c.econ.x.pool.clone()).collect(); }
         for k in 0..4 {
             weeks(st, w, ctx, true);
             if round == 0 && k < 2 { for c in &mut w.countries { let x = &mut c.econ.x; let fee = c.econ.price[st.id.freight]; let paid = x.import_freight.iter().sum::<f64>(); let limit = (0.45 * x.dem0[st.id.freight] * fee).min(0.2 * x.import_bill.iter().sum::<f64>()); let k = if paid > 0.0 { (limit / paid).min(1.0) } else { 1.0 }; x.haul *= k; x.freight_abroad = paid * k / fee; fit_freight(st, d, x, 1.0); x.logistics = x.logistics0; } }
             for c in &mut w.countries {
                 let Country { regions, econ, .. } = c;
-                for g in 0..st.ng { let mu = econ.x.mu[g]; econ.price[g] = (1.0 - mu) * econ.x.pd[g] + mu * econ.x.landed[g]; for r in regions.iter_mut() { r.econ.price[g] = econ.price[g]; } }
+                for g in 0..st.ng { let mu = econ.x.mu[g]; econ.price[g] = ((1.0 - mu) * econ.x.pd[g] + mu * econ.x.landed[g]) * (1.0 + week::mark(&econ.x, g, econ.price[g])); for r in regions.iter_mut() { r.econ.price[g] = econ.price[g]; } }
             }
             debug(st, d, w);
         }
@@ -107,7 +109,7 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
         }).collect();
         settle(st, w, &e, &outs, true);
         if round + 1 < ROUNDS { for r in &mut w.trade.flow { r.fill(0.0); } } else { for r in &mut w.trade.flow { r.iter_mut().for_each(|v| *v *= 12.0); } }
-        if round + 1 == ROUNDS { finish(st, w, ctx); }
+        if round + 1 == ROUNDS { stock_pools(st, w, &held); finish(st, w, ctx); }
         for c in &mut w.countries { state::reset(st, c); c.econ.ledger.close_month(); }
     }
     for c in &mut w.countries { c.explain = Default::default(); let gov = c.econ.gov; let held = c.econ.m.spending / 12.0 * 0.6; firms::level(&mut c.econ.ledger, gov, held); }
@@ -120,14 +122,30 @@ fn fit_freight(st: &Stat, d: &GameData, x: &mut EconX, k: f64) {
     x.logistics0 += (to - x.logistics0) * k;
 }
 fn fit_capacity(st: &Stat, d: &GameData, c: &mut Country, round: usize) {
-    let x = &mut c.econ.x;
+    let Country { regions, econ, .. } = c;
+    let (x, plants) = (&mut econ.x, &mut econ.plants);
     fit_freight(st, d, x, 0.5);
     if round == 0 { return; }
+    let mut cap = vec![0.0; st.ng];
+    for p in plants.iter() { let i = p.industry.i(); let k = p.capacity * regions[p.region as usize].econ.eff; for (o, (g, _)) in d.industries[i].outputs.iter().enumerate() { cap[g.i()] += k * x.mix[i][o]; } }
+    let load: Vec<f64> = (0..st.ng).map(|g| {
+        let dem = x.dem[g] + x.dem_ex[g];
+        let need = if st.storable[g] { dem * (1.0 + st.cover[g] * (1.0 - st.keep[g])) } else { dem / x.fill[g].max(0.3).min(1.0) } * (1.0 - x.mu[g]);
+        if cap[g] > 1e-12 { (need / cap[g]).clamp(0.05, 5.0) } else { 1.0 }
+    }).collect();
     for i in 0..st.ni {
-        let g = d.industries[i].outputs[0].0.i();
-        if st.storable[g] || st.id.power.contains(&i) || x.fill[g] > 0.995 { continue; }
-        let k = (1.0 / x.fill[g].max(0.3)).min(1.35);
-        for p in c.econ.plants.iter_mut().filter(|p| p.industry.i() == i) { p.capacity *= k; p.workers *= k; }
+        if st.id.power.contains(&i) || x.output0[i] <= 0.0 || st.sec[i] == Sec::Illegal { continue; }
+        let outs = &d.industries[i].outputs;
+        let all: f64 = x.mix[i].iter().sum::<f64>().max(1e-12);
+        let mean = outs.iter().enumerate().map(|(o, (g, _))| x.mix[i][o] * load[g.i()]).sum::<f64>() / all;
+        if outs.len() > 1 && st.sec[i] != Sec::Mining {
+            let goal: Vec<f64> = outs.iter().enumerate().map(|(o, (g, _))| x.mix[i][o] * (load[g.i()] / mean.max(1e-9)).powf(0.7).clamp(0.5, 2.0)).collect();
+            let sum: f64 = goal.iter().sum::<f64>().max(1e-12);
+            for (m, v) in x.mix[i].iter_mut().zip(goal) { *m = v / sum * all; }
+            x.mix0[i] = x.mix[i].clone();
+        }
+        let k = (mean / crate::init::uref(st, i)).powf(0.7).clamp(0.7, 1.35);
+        for p in plants.iter_mut().filter(|p| p.industry.i() == i) { p.capacity *= k; p.workers *= k; }
         x.output0[i] *= k;
         x.output[i] *= k;
     }
@@ -158,6 +176,22 @@ fn fit_jobs(d: &GameData, c: &mut Country) {
     for (r, l) in regions.iter_mut().zip(labor) { if free(r) { r.econ.labor = l * fit; r.econ.participation = l * fit / r.pop.aged(15, 65).max(1e-9); } }
 }
 
+fn stock_pools(st: &Stat, w: &mut World, held: &[Vec<f64>]) {
+    for (c, old) in w.countries.iter_mut().zip(held) {
+        let Econ { ledger, x, price, .. } = &mut c.econ;
+        let Some(merchant) = x.merchant else { continue };
+        for g in 0..st.ng {
+            let turn = (x.dem[g] + x.dem_ex[g]) * price[g];
+            if turn <= 1e-9 { continue; }
+            let need = ((old[g] - x.pool[g]) / (8.0 * turn) + week::mark(x, g, price[g]) + state::yearly(x.expected) / WEEKS_PER_YEAR).clamp(0.0, 0.016);
+            let to = 2.0 * turn * (1.0 - need / 0.02);
+            let gap = to - x.pool[g];
+            if gap > 0.0 { ledger.issue(merchant, gap, Flow::Other); } else { ledger.retire(merchant, -gap, Flow::Other); }
+            x.pool[g] = to;
+        }
+    }
+}
+
 fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
     let d = ctx.data;
     for e in &mut w.network.edges { if e.load > 0.85 && net::usable(e) > 0.0 { let k = e.load / 0.85; e.capacity *= k; e.load /= k; } }
@@ -174,7 +208,7 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
         let Econ { ledger, x, price, m, .. } = econ;
         for g in 0..st.ng {
             let mu = x.mu[g];
-            price[g] = (1.0 - mu) * x.pd[g] + mu * x.landed[g];
+            price[g] = ((1.0 - mu) * x.pd[g] + mu * x.landed[g]) * (1.0 + week::mark(x, g, price[g]));
             for r in regions.iter_mut() { r.econ.price[g] = price[g]; }
         }
         x.price0.clone_from(price);

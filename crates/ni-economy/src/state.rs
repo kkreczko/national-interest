@@ -81,7 +81,7 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool) {
     let deposit_rate = ((m.policy_rate - 0.01) * 0.65).max(0.0) / 12.0;
     let domestic = x.bonds.domestic;
     let bond_income = domestic * x.avg_yield / 12.0;
-    let target_debt = x.hh_ratio * (1.0 - 2.5 * (fisher(m.loan_rate, x.expected) - x.hh_rate).clamp(-0.1, 0.15)).max(0.2) * (0.5 + 0.5 * x.credit);
+    let target_debt = x.hh_ratio * (1.0 - 1.5 * (fisher(m.loan_rate, x.expected) - x.hh_rate).clamp(-0.1, 0.15)).max(0.2) * (0.5 + 0.5 * x.credit);
     let mut debt_now = 0.0;
     let k_smooth = if frozen { 0.5 } else { 0.12 };
     let pace = if frozen { 0.0 } else { pace(x) };

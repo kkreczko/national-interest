@@ -15,6 +15,7 @@ fn main() {
     println!("start {:.2} s, firmy {}, zakłady {}, gangi {}", t.elapsed().as_secs_f64(), e.world.countries.iter().map(|c| c.firms.len()).sum::<usize>(), e.world.countries.iter().map(|c| c.econ.plants.len()).sum::<usize>(), e.world.gangs.len());
     let purse = arg(&a, "--budget").and_then(|k| data.find_country(&k));
     let base = e.world.countries.iter().map(|c| (c.econ.m.clone(), c.econ.x.gdp0)).collect::<Vec<_>>();
+    let first: Vec<Vec<f64>> = e.world.countries.iter().map(|c| { let x = &c.econ.x; x.output.iter().copied().chain(x.dem.iter().copied()).chain(c.econ.price.iter().copied()).collect() }).collect();
     table(&e, &show, &base);
     let mut laws: Vec<(i32, String, LawOp)> = vec![];
     for (i, k) in a.iter().enumerate() {
@@ -49,6 +50,7 @@ fn main() {
         let (g, u, i) = (med(&|i| last[i].3 / base[i].0.gdp_real), med(&|i| last[i].2), med(&|i| last[i].1));
         println!("SUMA {}-{} wahania {:.3}/{:.3} real {:.2}/{:.2}/{:.2} u {:.3}/{:.3}/{:.3} infl {:.3}/{:.3}/{:.3} najgorsze {}", span.0, span.1, sd[sd.len() / 2].0, sd[sd.len() * 9 / 10].0, g.0, g.1, g.2, u.0, u.1, u.2, i.0, i.1, i.2, sd.iter().rev().take(5).map(|v| format!("{} {:.2}", e.world.countries[v.1].iso3, v.0)).collect::<Vec<_>>().join(" "));
     }
+    if let Some(iso) = arg(&a, "--basket") { basket(&e, &data, &iso, &first); }
     if a.iter().any(|x| x == "--errors") { errors(&e, &data, &base); }
     if a.iter().any(|x| x == "--events") { let mut n = std::collections::BTreeMap::<String, usize>::new(); for v in &e.world.events { *n.entry(v.key.clone()).or_default() += 1; } println!("zdarzenia {n:?}"); for v in e.world.events.iter().rev().take(30) { println!("{}-{} {} {}", v.date.year(), v.date.month(), v.key, serde_json::to_string(&v.args).unwrap_or_default()); } }
     if let Some(iso) = arg(&a, "--detail") { detail(&e, &data, &iso); }
@@ -140,4 +142,28 @@ fn items(e: &Engine, c: CountryId, month: i32) {
     let (m, x) = (&c.econ.m, &c.econ.x);
     let line = |v: &[BudgetItem]| v.iter().filter(|i| i.year > 0.001 * m.gdp).map(|i| format!("{} {:.1}", i.key, i.year / m.gdp * 100.0)).collect::<Vec<_>>().join(", ");
     println!("miesiąc {month} PKB {:.0} ceny {:.3} bezrobocie {:.1} dochody {:.1}: {}\n   wydatki {:.1}: {}\n   rentowność {:.2} średnia {:.2} oczekiwana inflacja {:.2} dług {:.1} cięcia {:.1}", m.gdp, m.cpi, m.unemployment * 100.0, m.revenue / m.gdp * 100.0, line(&x.budget.revenue), m.spending / m.gdp * 100.0, line(&x.budget.spending), m.bond_yield * 100.0, x.avg_yield * 100.0, x.expected * 100.0, m.debt / m.gdp * 100.0, x.fiscal.cut * 100.0);
+}
+
+fn basket(e: &Engine, d: &GameData, who: &str, first: &[Vec<f64>]) {
+    for iso in who.split(',') {
+        let c = e.world.country(d.find_country(iso).expect("kraj"));
+        let x = &c.econ.x;
+        let (ni, ng, old) = (d.industries.len(), d.goods.len(), &first[c.id.i()]);
+        let all: f64 = (0..d.goods.len()).map(|g| (x.gamma[g] + x.beta[g]) * x.cpi_base[g]).sum::<f64>().max(1e-9);
+        let mut v: Vec<(f64, String)> = (0..d.goods.len()).map(|g| {
+            let rise = c.econ.price[g] / old[ni + ng + g].max(1e-12);
+            let part = (x.gamma[g] + x.beta[g]) * x.cpi_base[g] / all * (rise - 1.0);
+            (part, format!("{} {:+.2} (cena {:.3} kraj {:.3} import {:.3} popyt {:.2} pokr {:.2})", d.goods[g].id, part * 100.0, rise, x.pd[g], x.landed[g] / x.landed0[g].max(1e-12), x.dem[g] / old[ni + g].max(1e-12), x.fill[g]))
+        }).collect();
+        v.sort_by(|a, b| b.0.abs().total_cmp(&a.0.abs()));
+        println!("KOSZYK {iso} cpi {:.3} płace {:.3?} plan {:.3} razem {:.2}: {}", c.econ.m.cpi, x.wage, x.tfp_index, v.iter().map(|q| q.0).sum::<f64>() * 100.0, v.iter().take(16).map(|q| q.1.clone()).collect::<Vec<_>>().join("; "));
+        let mut b: Vec<(f64, String)> = d.industries.iter().enumerate().filter(|(i, _)| x.output0[*i] > 0.0).map(|(i, n)| {
+            let (mut cap, mut run) = (0.0, 0.0);
+            for p in c.econ.plants.iter().filter(|p| p.industry.i() == i) { cap += p.capacity; run += p.capacity * p.utilization; }
+            let g = n.outputs[0].0.i();
+            (x.output0[i] * x.va_base[i], format!("{} prod {:.2} wyk {:.2}/{:.2} marża {:.2}/{:.2} koszt {:.3} zasil {:.2} cena {:.3}", n.id, x.output[i] / old[i].max(1e-12), run / cap.max(1e-12), x.run0[i], x.margin[i], x.margin0[i], x.cost[i], x.infeed[i], x.pd[g]))
+        }).collect();
+        b.sort_by(|a, b| b.0.total_cmp(&a.0));
+        println!("BRANŻE {iso} {}", b.iter().take(26).map(|q| q.1.clone()).collect::<Vec<_>>().join("; "));
+    }
 }

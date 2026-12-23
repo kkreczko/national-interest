@@ -187,10 +187,10 @@ pub fn exchange(st: &Stat, w: &mut World, env: &Env) {
         let lean = mean(&|c| c.econ.x.cur.lean);
         let gap = infl - target;
         let stance = hawk * (0.0025 + 0.2 * gap.abs().min(0.1));
-        let jobs = 1.5 * slack.clamp(-0.08, 0.03) * (1.0 - 12.0 * (gap - 0.01).max(0.0)).max(0.0);
-        let raw = neutral + exp + 0.5 * gap + jobs + 0.02 * b.clamp(-1.0, 2.0) * hold + stance;
+        let jobs = 1.0 * slack.clamp(-0.08, 0.03) * (1.0 - 12.0 * (gap - 0.01).max(0.0)).max(0.0);
+        let raw = neutral + exp + 0.75 * gap + jobs + 0.02 * b.clamp(-1.0, 2.0) * hold + stance;
         let political = -(1.0 - e) * 0.45 * (raw - rate).max(0.0) - lean * 0.03;
-        let mut why: Vec<(String, f64)> = vec![("why.rate_neutral".into(), neutral), ("why.rate_expected".into(), exp), ("why.rate_inflation".into(), 0.5 * gap), ("why.rate_jobs".into(), jobs), ("why.rate_currency".into(), 0.02 * b.clamp(-1.0, 2.0) * hold), ("why.rate_governor".into(), stance), ("why.rate_politics".into(), political)];
+        let mut why: Vec<(String, f64)> = vec![("why.rate_neutral".into(), neutral), ("why.rate_expected".into(), exp), ("why.rate_inflation".into(), 0.75 * gap), ("why.rate_jobs".into(), jobs), ("why.rate_currency".into(), 0.02 * b.clamp(-1.0, 2.0) * hold), ("why.rate_governor".into(), stance), ("why.rate_politics".into(), political)];
         let guide = if w.date < m.guide_until.unwrap_or(w.date) { m.guide } else { 0.0 };
         if guide != 0.0 { why.push(("why.rate_promise".into(), guide)); }
         let own = raw + political + guide;
