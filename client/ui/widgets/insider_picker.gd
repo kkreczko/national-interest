@@ -33,13 +33,13 @@ func _add(e: Dictionary) -> void:
 		line.add_child(Portrait.of(p, 34))
 		var about := Kit.col(0)
 		about.add_child(Kit.text(p.name))
-		about.add_child(Kit.text("%s · %s %s · %s %s" % [p.position, Kit.t("trait.loyalty"), I18n.percent(p.loyalty, 0), Kit.t("ui.opinion"), Kit.signed(p.opinion)], 13, Look.CHALK_DIM))
+		about.add_child(Kit.text("%s · %s %s · %s %s" % [p.position, Kit.t("trait.loyalty"), I18n.percent(p.loyalty, 0), Kit.t("ui.opinion"), Kit.signed(p.opinion)], 13, Look.TEXT_DIM))
 		if p.risky:
-			about.add_child(Kit.text(Kit.t("ui.risky"), 13, Look.CINNABAR.lightened(0.2)))
+			about.add_child(Kit.text(Kit.t("ui.risky"), 13, Look.RED))
 		line.add_child(about)
 	else:
 		line.add_child(Kit.wide(Kit.text(e.name)))
-	line.add_child(Kit.button("×", func() -> void:
+	line.add_child(Kit.cross(func() -> void:
 		chosen.erase(e.id)
 		form.set_param(param, chosen.duplicate())
 		line.queue_free()))

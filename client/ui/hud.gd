@@ -3,8 +3,9 @@ extends Control
 
 const RAIL := ["cabinet", "economy", "budget", "law", "society", "people", "intel", "foreign", "military", "press", "chronicle"]
 const LAYERS := ["political", "relations", "approval", "mood", "unrest", "radicalism", "population", "gdp", "growth", "inflation", "unemployment", "transport", "power", "digital", "housing", "price", "stock", "stability", "shadow", "press_freedom", "damage"]
-const RAIL_W := 138.0
-const DRAWER_W := 600.0
+const RAIL_W := 84.0
+const DRAWER_W := 640.0
+const TOP_H := 72.0
 var _top := HBoxContainer.new()
 var _figures := HBoxContainer.new()
 var _drawer := PanelContainer.new()
@@ -34,25 +35,27 @@ func _ready() -> void:
 	Game.selected.connect(_on_selected)
 	_refresh()
 
-func _bar_box() -> StyleBoxFlat:
-	var s := Look.box(Look.DESK, Color.TRANSPARENT, 0, 0)
-	s.border_color = Look.DESK_LINE
-	s.border_width_bottom = 1
+func _bar_box() -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = load("res://assets/ui/band.png")
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.texture_margin_bottom = 8
 	s.content_margin_left = 14
-	s.content_margin_right = 10
+	s.content_margin_right = 14
+	s.content_margin_bottom = 7
 	return s
 
 func _build_top() -> void:
 	var p := PanelContainer.new()
 	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	p.custom_minimum_size.y = 56
+	p.custom_minimum_size.y = TOP_H
 	p.add_theme_stylebox_override("panel", _bar_box())
-	_top.add_theme_constant_override("separation", 20)
+	_top.add_theme_constant_override("separation", 24)
 	p.add_child(_top)
 	add_child(p)
 	_title.add_theme_constant_override("separation", 10)
 	_top.add_child(_title)
-	_figures.add_theme_constant_override("separation", 22)
+	_figures.add_theme_constant_override("separation", 24)
 	_top.add_child(_figures)
 	_top.add_child(Kit.fill())
 	var length := OptionButton.new()
@@ -65,49 +68,49 @@ func _build_top() -> void:
 	length.item_selected.connect(func(i: int) -> void:
 		await Net.ask("game.settings", {"turn_months": options[i]})
 		Game.refresh())
+	Look.dress(length, "night")
 	length.tooltip_text = Kit.t("ui.turn.about")
 	length.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_top.add_child(length)
-	_turn.add_theme_stylebox_override("normal", Look.box(Look.CINNABAR.darkened(0.12), Look.CINNABAR, 3, 9))
-	_turn.add_theme_stylebox_override("hover", Look.box(Look.CINNABAR, Look.CHALK, 3, 9))
-	_turn.add_theme_stylebox_override("disabled", Look.box(Look.DESK_DEEP, Look.DESK_LINE, 3, 9))
-	_turn.custom_minimum_size.x = 170
+	Look.dress(_turn, "seal")
+	_turn.add_theme_font_override("font", Look.caps_bold)
+	_turn.add_theme_font_size_override("font_size", 21)
+	_turn.custom_minimum_size = Vector2(190, 46)
 	_turn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_turn.pressed.connect(func() -> void:
 		await Game.end_turn()
 		_turn_state())
 	_top.add_child(_turn)
-	var m := Kit.button("≡", func() -> void: Game.open_panel.emit("menu", {}))
-	m.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var m := Kit.cross(func() -> void: Game.open_panel.emit("menu", {}))
+	m.icon = Look.icon("menu")
+	m.add_theme_color_override("icon_normal_color", Look.IVORY)
+	m.add_theme_color_override("icon_hover_color", Look.BRASS)
 	_top.add_child(m)
-	_progress.color = Look.OCHRE
+	_progress.color = Look.BRASS
 	_progress.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_progress.offset_top = 56
-	_progress.offset_bottom = 60
+	_progress.offset_top = TOP_H - 5
+	_progress.offset_bottom = TOP_H
 	_progress.visible = Game.busy
 	add_child(_progress)
 
 func _build_rail() -> void:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Look.box(Look.DESK, Color.TRANSPARENT, 0, 8))
+	var back := StyleBoxTexture.new()
+	back.texture = load("res://assets/ui/rail.png")
+	back.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	back.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	back.content_margin_top = 8
+	p.add_theme_stylebox_override("panel", back)
 	p.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	p.offset_top = 56
+	p.offset_top = TOP_H
 	p.offset_right = RAIL_W
 	var c := VBoxContainer.new()
-	c.add_theme_constant_override("separation", 2)
+	c.add_theme_constant_override("separation", 0)
 	var items: Array = RAIL.duplicate()
 	if Game.mode() != "play":
 		items.append("tools")
 	for name in items:
-		var b := Button.new()
-		b.text = Kit.t("panel." + name)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.toggle_mode = true
-		b.add_theme_font_override("font", Look.condensed_bold)
-		b.add_theme_font_size_override("font_size", 18)
-		b.add_theme_stylebox_override("normal", Look.box(Color.TRANSPARENT, Color.TRANSPARENT, 3, 7))
-		b.add_theme_stylebox_override("hover", Look.box(Look.DESK.lightened(0.09), Color.TRANSPARENT, 3, 7))
-		b.add_theme_stylebox_override("pressed", Look.box(Look.STEEL.darkened(0.2), Color.TRANSPARENT, 3, 7))
+		var b := Medal.create(name)
 		b.pressed.connect(func() -> void: toggle(name))
 		_buttons[name] = b
 		c.add_child(b)
@@ -118,19 +121,25 @@ func _build_drawer() -> void:
 	_drawer.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	_drawer.offset_left = RAIL_W
 	_drawer.offset_right = RAIL_W + DRAWER_W
-	_drawer.offset_top = 56
+	_drawer.offset_top = TOP_H
 	_drawer.offset_bottom = 0
-	var s := Look.box(Color(Look.DESK, 0.97), Color.TRANSPARENT, 0, 16)
-	s.border_color = Look.DESK_LINE
-	s.border_width_left = 1
-	s.border_width_right = 1
+	var s := StyleBoxTexture.new()
+	s.texture = load("res://assets/ui/drawer.png")
+	s.texture_margin_right = 10
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.content_margin_left = 22
+	s.content_margin_right = 20
+	s.content_margin_top = 16
+	s.content_margin_bottom = 14
+	_drawer.clip_contents = true
 	_drawer.add_theme_stylebox_override("panel", s)
 	_drawer.visible = false
 	add_child(_drawer)
 
 func _build_layers() -> void:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Look.box(Color(Look.DESK, 0.94), Look.DESK_LINE, 4, 10))
+	p.add_theme_stylebox_override("panel", Look.plate("card", 14, 12))
 	p.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -187,7 +196,7 @@ func _draw_legend() -> void:
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		t.custom_minimum_size = Vector2(220, 10)
 		_legend.add_child(t)
-		_legend.add_child(Kit.row([Kit.text(str(l.get("low", "")), 13, Look.CHALK_DIM), Kit.fill(), Kit.text(str(l.get("high", "")), 13, Look.CHALK_DIM)]))
+		_legend.add_child(Kit.row([Kit.text(str(l.get("low", "")), 13, Look.TEXT_DIM), Kit.fill(), Kit.text(str(l.get("high", "")), 13, Look.TEXT_DIM)]))
 
 func _turn_state() -> void:
 	_turn.disabled = Game.busy
@@ -199,12 +208,14 @@ func _refresh() -> void:
 	_turn_state()
 	var c := Game.me()
 	Kit.clear(_title)
-	_title.add_child(Panels.swatch(c, 34))
+	_title.add_child(Panels.swatch(c, 58))
 	var names := Kit.col(-2)
-	var n := Kit.link(Game.country_name(c), func() -> void: Game.open_panel.emit("country", {"country": c}), 18)
-	n.add_theme_font_override("font", Look.serif_bold)
+	var n := Kit.link(Game.country_name(c), func() -> void: Game.open_panel.emit("country", {"country": c}), 23)
+	n.add_theme_font_override("font", Look.caps_bold)
+	n.add_theme_color_override("font_color", Look.IVORY)
+	n.add_theme_color_override("font_hover_color", Look.BRASS)
 	names.add_child(n)
-	names.add_child(Kit.text(I18n.date(Game.date()) + ("" if Game.mode() == "play" else " · " + Kit.t("mode." + Game.mode())), 14, Look.CHALK_DIM))
+	names.add_child(Kit.text(I18n.date(Game.date()) + ("" if Game.mode() == "play" else " · " + Kit.t("mode." + Game.mode())), 16, Look.BRASS, Look.caps))
 	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_title.add_child(names)
 	var r: Dictionary = await Net.ask("world.country", {"country": c})
@@ -215,18 +226,18 @@ func _refresh() -> void:
 	var m: Dictionary = x.macro
 	var cur: String = x.currency.code
 	if x.has("treasury"):
-		_figure("treasury", I18n.money(x.treasury, cur), Look.CHALK if x.treasury > 0 else Look.CINNABAR.lightened(0.2), "", "budget")
+		_figure("treasury", I18n.money(x.treasury, cur), Look.IVORY if x.treasury > 0 else Look.BRIGHT_RED, "", "budget")
 	var balance: float = (m.revenue - m.spending) / maxf(m.gdp, 1e-9)
-	_figure("balance", Kit.signed(balance) + "%", Look.score(balance * 25), "", "budget")
-	_figure("growth", Kit.signed(m.growth) + "%", Look.score(m.growth * 20), "growth", "economy")
-	_figure("inflation", I18n.percent(m.inflation), Look.score(-(m.inflation - 0.03) * 12), "inflation", "economy")
-	_figure("unemployment", I18n.percent(m.unemployment), Look.score(-(m.unemployment - 0.06) * 12), "unemployment", "economy")
-	_figure("approval", I18n.percent(x.politics.approval, 0), Look.score(x.politics.approval * 2 - 1), "approval", "society")
-	_figure("stability", I18n.percent(x.politics.stability, 0), Look.score(x.politics.stability * 2 - 1), "stability", "cabinet")
+	_figure("balance", Kit.signed(balance) + "%", Look.score_night(balance * 25), "", "budget")
+	_figure("growth", Kit.signed(m.growth) + "%", Look.score_night(m.growth * 20), "growth", "economy")
+	_figure("inflation", I18n.percent(m.inflation), Look.score_night(-(m.inflation - 0.03) * 12), "inflation", "economy")
+	_figure("unemployment", I18n.percent(m.unemployment), Look.score_night(-(m.unemployment - 0.06) * 12), "unemployment", "economy")
+	_figure("approval", I18n.percent(x.politics.approval, 0), Look.score_night(x.politics.approval * 2 - 1), "approval", "society")
+	_figure("stability", I18n.percent(x.politics.stability, 0), Look.score_night(x.politics.stability * 2 - 1), "stability", "cabinet")
 	if x.politics.has("capital"):
-		_figure("capital", "%s (+%s)" % [I18n.num(x.politics.capital, 0), I18n.num(x.politics.capital_gain, 1)], Look.OCHRE.lightened(0.2), "", "law")
+		_figure("capital", "%s (+%s)" % [I18n.num(x.politics.capital, 0), I18n.num(x.politics.capital_gain, 1)], Look.BRASS, "", "law")
 	if x.has("services"):
-		_figure("covert", I18n.num(x.services.points, 0), Look.STEEL.lightened(0.4), "", "intel")
+		_figure("covert", I18n.num(x.services.points, 0), Look.IVORY, "", "intel")
 	if _panel and _drawer.visible:
 		_panel.reload()
 
@@ -234,8 +245,8 @@ func _figure(key: String, value: String, color: Color, metric: String, panel: St
 	var b := FigureButton.new()
 	b.metric = metric
 	b.key = key
-	b.add_child(Kit.number(value, color, 19))
-	var l := Kit.text(Kit.t("top." + key), 12, Look.CHALK_DIM)
+	b.add_child(Kit.number(value, color, 21))
+	var l := Kit.text(Kit.t("top." + key), 14, Look.IVORY_DIM)
 	b.add_child(l)
 	b.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
@@ -251,7 +262,7 @@ func close() -> void:
 
 func _mark(name: String) -> void:
 	for k in _buttons:
-		_buttons[k].set_pressed_no_signal(k == name)
+		_buttons[k].mark(k == name)
 
 func toggle(name: String) -> void:
 	if name == "press":
@@ -275,8 +286,8 @@ func open(name: String, a := {}) -> void:
 	_panel.args = a
 	_panel.tab = a.get("tab", "")
 	var c := Kit.col(10)
-	var t := Kit.text(_panel.title(), 25, Look.CHALK, Look.serif_bold)
-	c.add_child(Kit.row([Kit.wide(t), Kit.button("×", close)]))
+	var t := Kit.title(_panel.title())
+	c.add_child(Kit.row([Kit.wide(t), Kit.cross(close)]))
 	c.add_child(_panel)
 	_drawer.add_child(c)
 	_drawer.visible = true

@@ -12,8 +12,8 @@ static func of(views: Array, other: Array = []) -> Compass:
 		m.custom_minimum_size = Vector2(120, 14)
 		m.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var a := Kit.text(I18n.t("axis.%s.low" % axis), 13, Look.CHALK_DIM)
-		var b := Kit.text(I18n.t("axis.%s.high" % axis), 13, Look.CHALK_DIM)
+		var a := Kit.text(I18n.t("axis.%s.low" % axis), 13, Look.TEXT_DIM)
+		var b := Kit.text(I18n.t("axis.%s.high" % axis), 13, Look.TEXT_DIM)
 		a.custom_minimum_size.x = 92
 		b.custom_minimum_size.x = 92
 		a.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -25,8 +25,8 @@ class Mark extends Control:
 	var other := NAN
 	func _draw() -> void:
 		var y := size.y / 2
-		draw_line(Vector2(0, y), Vector2(size.x, y), Look.DESK_LINE, 2)
-		draw_line(Vector2(size.x / 2, y - 4), Vector2(size.x / 2, y + 4), Look.CHALK_DIM, 1)
+		draw_line(Vector2(0, y), Vector2(size.x, y), Look.RULE, 2)
+		draw_line(Vector2(size.x / 2, y - 4), Vector2(size.x / 2, y + 4), Look.TEXT_DIM, 1)
 		if not is_nan(other):
-			draw_arc(Vector2(size.x * (0.5 + other * 0.5), y), 5, 0, TAU, 20, Look.CHALK_DIM, 1.5, true)
-		draw_circle(Vector2(size.x * (0.5 + value * 0.5), y), 5, Look.OCHRE, true, -1, true)
+			draw_arc(Vector2(size.x * (0.5 + other * 0.5), y), 5, 0, TAU, 20, Look.TEXT_DIM, 1.5, true)
+		draw_circle(Vector2(size.x * (0.5 + value * 0.5), y), 5, Look.AMBER, true, -1, true)

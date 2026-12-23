@@ -60,7 +60,7 @@ func _field(p: Dictionary) -> Control:
 	var box := Kit.col(3)
 	var id: String = p.id
 	if p.type != "bool":
-		box.add_child(Kit.text(_label(p), 14, Look.CHALK_DIM))
+		box.add_child(Kit.text(_label(p), 14, Look.TEXT_DIM))
 	match p.type:
 		"text":
 			var t := TextEdit.new()
@@ -169,7 +169,7 @@ func _refresh() -> void:
 
 func _say(s: String) -> void:
 	Kit.clear(_preview)
-	_preview.add_child(Kit.para(s, 15, Look.OCHRE))
+	_preview.add_child(Kit.para(s, 15, Look.AMBER))
 	_button.disabled = true
 
 func _show(v: Dictionary) -> void:
@@ -195,23 +195,23 @@ static func fill_preview(box: VBoxContainer, v: Dictionary) -> void:
 		head.add_child(Kit.dim(Kit.t("ui.free")))
 	box.add_child(head)
 	for w in v.warnings:
-		box.add_child(Kit.para("! " + str(I18n.t(w)), 15, Look.OCHRE))
+		box.add_child(Kit.para("! " + str(I18n.t(w)), 15, Look.AMBER))
 	var fx: Dictionary = v.effects
 	if not fx.is_empty():
-		box.add_child(Kit.text(Kit.t("ui.effects"), 14, Look.CHALK_DIM))
+		box.add_child(Kit.text(Kit.t("ui.effects"), 14, Look.TEXT_DIM))
 		for k in fx:
 			box.add_child(Kit.row([Kit.para(effect_name(k), 15), Kit.number(Kit.signed(fx[k]) + "%" if absf(fx[k]) < 5 else Kit.signed(fx[k], false), Look.score(signf(fx[k])))]))
 	for side in ["winners", "losers"]:
 		var list: Array = v[side]
 		if list.is_empty():
 			continue
-		box.add_child(Kit.text(Kit.t("ui." + side), 14, Look.CHALK_DIM))
+		box.add_child(Kit.text(Kit.t("ui." + side), 14, Look.TEXT_DIM))
 		for x in list.slice(0, 8):
-			var line := Kit.row([Kit.entity(x[0], "…", 15), Kit.para(I18n.t(x[2]) if str(x[2]) != "" else "", 14, Look.CHALK_DIM), Kit.signed_bar(x[1], 80)])
+			var line := Kit.row([Kit.entity(x[0], "…", 15), Kit.para(I18n.t(x[2]) if str(x[2]) != "" else "", 14, Look.TEXT_DIM), Kit.signed_bar(x[1], 80)])
 			Panels.name_later(line.get_child(0), x[0])
 			box.add_child(line)
 	if not v.required.is_empty():
-		box.add_child(Kit.text(Kit.t("ui.required"), 14, Look.CHALK_DIM))
+		box.add_child(Kit.text(Kit.t("ui.required"), 14, Look.TEXT_DIM))
 		var f := Kit.flow()
 		for p in v.required:
 			var e := "person:%d" % int(p)

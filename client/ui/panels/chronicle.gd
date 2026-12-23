@@ -45,7 +45,7 @@ func _events() -> void:
 
 static func event_row(e: Dictionary) -> Control:
 	var c := Kit.col(2)
-	c.add_child(Kit.para(e.title, 16, Look.OCHRE.lightened(0.25) if e.importance >= 60 else Look.CHALK, Look.ui_medium))
+	c.add_child(Kit.para(e.title, 16, Look.AMBER if e.importance >= 60 else Look.TEXT, Look.ui_medium))
 	if str(e.body) != "" and not str(e.body).begins_with("event."):
 		c.add_child(Kit.dim(e.body, 14))
 	if e.region != null:
@@ -61,7 +61,7 @@ func _history() -> void:
 	if h == null:
 		return
 	for s in SETS:
-		add(Kit.text(", ".join(s.map(func(k: String) -> String: return Kit.t("metric." + k))), 15, Look.CHALK_DIM))
+		add(Kit.text(", ".join(s.map(func(k: String) -> String: return Kit.t("metric." + k))), 15, Look.TEXT_DIM))
 		var data := {}
 		for k in s:
 			if h.series.has(k):

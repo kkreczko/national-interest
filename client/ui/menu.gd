@@ -13,8 +13,11 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var p := PanelContainer.new()
 	p.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	p.offset_right = 420
-	p.add_theme_stylebox_override("panel", Look.box(Color(Look.DESK_DEEP, 0.93), Color.TRANSPARENT, 0, 36))
+	p.offset_right = 470
+	p.offset_left = 26
+	p.offset_top = 26
+	p.offset_bottom = -26
+	p.add_theme_stylebox_override("panel", Look.plate("sheet", 46, 40, 44))
 	_side.add_theme_constant_override("separation", 10)
 	p.add_child(_side)
 	add_child(p)
@@ -23,9 +26,12 @@ func _ready() -> void:
 
 func _home() -> void:
 	Kit.clear(_side)
-	_side.add_child(Kit.gap(60))
-	_side.add_child(Kit.text("National\nInterest", 58, Look.CHALK, Look.serif_bold))
-	_side.add_child(Kit.para(Kit.t("menu.tagline"), 17, Look.CHALK_DIM, Look.serif_italic))
+	_side.add_child(Kit.gap(36))
+	var name := Kit.text("National\nInterest", 66, Look.TEXT, Look.caps_bold)
+	name.add_theme_constant_override("line_spacing", -22)
+	_side.add_child(name)
+	_side.add_child(Kit.line())
+	_side.add_child(Kit.para(Kit.t("menu.tagline"), 19, Look.TEXT_DIM, Look.serif_italic))
 	_side.add_child(Kit.gap(30))
 	if Game.defs.is_empty():
 		_side.add_child(Kit.dim(Kit.t("menu.starting"), 16))
@@ -42,15 +48,16 @@ func _home() -> void:
 func _big(key: String, f: Callable) -> void:
 	var b := Kit.button(Kit.t(key), f)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_override("font", Look.condensed_bold)
-	b.add_theme_font_size_override("font_size", 24)
-	b.add_theme_stylebox_override("normal", Look.box(Color.TRANSPARENT, Color.TRANSPARENT, 2, 6))
+	b.add_theme_font_override("font", Look.caps_bold)
+	b.add_theme_font_size_override("font_size", 27)
+	for st in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(st, Look.empty(3))
 	_side.add_child(b)
 
 func _head(key: String) -> void:
 	Kit.clear(_side)
 	_side.add_child(Kit.link("← " + Kit.t("ui.back"), _home))
-	_side.add_child(Kit.text(Kit.t(key), 32, Look.CHALK, Look.serif_bold))
+	_side.add_child(Kit.title(Kit.t(key)))
 
 func _load() -> void:
 	_head("menu.load")
@@ -152,7 +159,7 @@ func _model_choice(box: VBoxContainer) -> void:
 			for c in Game.defs.countries:
 				if q != "" and (str(c.iso3).to_lower() == q or I18n.pick(c.name).to_lower() == q):
 					_models.append([c.iso3, ready[who.selected].id])
-					chosen.add_child(Kit.text(I18n.pick(c.name), 14, Look.MOSS.lightened(0.3))))
+					chosen.add_child(Kit.text(I18n.pick(c.name), 14, Look.GREEN)))
 	who.item_selected.connect(func(i: int) -> void:
 		for x in _models:
 			x[1] = ready[i].id)
@@ -176,10 +183,10 @@ func _choose(i: int) -> void:
 	var c: Dictionary = Game.defs.countries[i]
 	if str(c.tier).to_lower() != "full":
 		_pick = -1
-		_info.add_child(Kit.para(Kit.t("menu.not_playable", {"country": I18n.pick(c.name)}), 15, Look.OCHRE))
+		_info.add_child(Kit.para(Kit.t("menu.not_playable", {"country": I18n.pick(c.name)}), 15, Look.AMBER))
 		return
 	_pick = i
-	_info.add_child(Kit.row([Panels.swatch(i, 36), Kit.text(I18n.pick(c.name), 24, Look.CHALK, Look.serif_bold)]))
+	_info.add_child(Kit.row([Panels.swatch(i, 58), Kit.text(I18n.pick(c.name), 27, Look.TEXT, Look.caps_bold)]))
 	_info.add_child(Kit.flow([Kit.stat(Kit.t("metric.gdp"), I18n.money(c.gdp, "USD")), Kit.stat(Kit.t("metric.population"), I18n.num(c.population / 1e6, 1) + " " + Kit.t("unit.million"))], 24))
 	if not c.blocs.is_empty():
 		_info.add_child(Kit.dim(", ".join(c.blocs)))

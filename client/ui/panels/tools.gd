@@ -21,7 +21,7 @@ func _countries() -> void:
 		return
 	const COLS := ["gdp", "growth", "inflation", "unemployment", "approval", "stability"]
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a[_sort] > b[_sort])
-	var pick := Kit.flow([Kit.text(Kit.t("ui.sort"), 14, Look.CHALK_DIM)], 4)
+	var pick := Kit.flow([Kit.text(Kit.t("ui.sort"), 14, Look.TEXT_DIM)], 4)
 	for k in COLS:
 		pick.add_child(Kit.button(Kit.t("metric." + k), func() -> void:
 			_sort = k
@@ -51,7 +51,7 @@ func _watch() -> void:
 	add(pick)
 
 func _edit() -> void:
-	add(Kit.para(Kit.t("ui.editor.about", {"country": Game.country_name(Game.me())}), 15, Look.CHALK_DIM))
+	add(Kit.para(Kit.t("ui.editor.about", {"country": Game.country_name(Game.me())}), 15, Look.TEXT_DIM))
 	var pick := EntityPicker.create(["country"])
 	pick.picked.connect(func(e: Dictionary) -> void:
 		Game.set_focus(int(str(e.id).get_slice(":", 1)))
@@ -154,9 +154,9 @@ func _compare() -> void:
 	if r == null or not r is Dictionary or r.is_empty():
 		return
 	if r.get("running", false):
-		add(Kit.para(Kit.t("ui.compare.running"), 15, Look.OCHRE))
+		add(Kit.para(Kit.t("ui.compare.running"), 15, Look.AMBER))
 	elif r.has("error"):
-		add(Kit.para(r.error, 15, Look.OCHRE))
+		add(Kit.para(r.error, 15, Look.AMBER))
 	else:
 		_report(r)
 
@@ -165,7 +165,7 @@ func _report(r: Dictionary) -> void:
 	if r.runs.is_empty():
 		return
 	for iso in r.runs[0].countries:
-		add(Kit.text(iso, 18, Look.CHALK, Look.ui_bold))
+		add(Kit.text(iso, 18, Look.TEXT, Look.ui_bold))
 		var sums := {"algorithm": {}, "llm": {}}
 		var counts := {"algorithm": 0, "llm": 0}
 		for run in r.runs:

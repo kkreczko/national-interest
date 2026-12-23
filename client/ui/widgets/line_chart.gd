@@ -5,7 +5,7 @@ var series := {}
 var start := 0
 var percent := false
 var zero := false
-const COLORS := [Color("8fc1d6"), Color("e0b45c"), Color("8fbf8b"), Color("e08a76"), Color("b9a6d3")]
+const COLORS := [Color("284f6b"), Color("a8701a"), Color("3f6b36"), Color("9e3524"), Color("6b4f86")]
 var _mouse := -1.0
 
 func _init() -> void:
@@ -57,16 +57,16 @@ func _draw() -> void:
 	var f := Look.condensed
 	for i in 4:
 		var y := area.position.y + area.size.y * i / 3.0
-		draw_line(Vector2(area.position.x, y), Vector2(area.end.x, y), Color(Look.DESK_LINE, 0.6), 1)
-		draw_string(f, Vector2(area.end.x + 8, y + 5), _label(hi - (hi - lo) * i / 3.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Look.CHALK_DIM)
+		draw_line(Vector2(area.position.x, y), Vector2(area.end.x, y), Color(Look.RULE, 0.6), 1)
+		draw_string(f, Vector2(area.end.x + 8, y + 5), _label(hi - (hi - lo) * i / 3.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Look.TEXT_DIM)
 	if lo < 0 and hi > 0:
 		var y0 := area.end.y - area.size.y * (0 - lo) / (hi - lo)
-		draw_line(Vector2(area.position.x, y0), Vector2(area.end.x, y0), Look.CHALK_DIM, 1)
+		draw_line(Vector2(area.position.x, y0), Vector2(area.end.x, y0), Look.TEXT_DIM, 1)
 	var step := area.size.x / maxf(n - 1, 1)
 	var every := maxi(1, int(ceil(n / 12.0 / maxf(area.size.x / 60.0, 1.0)))) * 12
 	for i in n:
 		if (start + i) % every == 0:
-			draw_string(f, Vector2(area.position.x + i * step, size.y - 4), str((start + i) / 12), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Look.CHALK_DIM)
+			draw_string(f, Vector2(area.position.x + i * step, size.y - 4), str((start + i) / 12), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Look.TEXT_DIM)
 	var c := 0
 	for k in series:
 		var pts := PackedVector2Array()
@@ -81,7 +81,7 @@ func _draw() -> void:
 	if _mouse >= area.position.x and _mouse <= area.end.x:
 		var i := clampi(roundi((_mouse - area.position.x) / step), 0, n - 1)
 		var x := area.position.x + i * step
-		draw_line(Vector2(x, area.position.y), Vector2(x, area.end.y), Look.CHALK_DIM, 1)
+		draw_line(Vector2(x, area.position.y), Vector2(x, area.end.y), Look.TEXT_DIM, 1)
 		var lines: Array[String] = [I18n.date(start + i)]
 		for k in series:
 			if i < series[k].size():
@@ -90,6 +90,6 @@ func _draw() -> void:
 		for l in lines:
 			w = maxf(w, f.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
 		var at := Vector2(minf(x + 10, size.x - w - 20), area.position.y + 4)
-		draw_rect(Rect2(at, Vector2(w + 16, lines.size() * 18 + 8)), Color(Look.DESK_DEEP, 0.95))
+		draw_rect(Rect2(at, Vector2(w + 16, lines.size() * 18 + 8)), Color(Look.CARD, 0.95))
 		for j in lines.size():
-			draw_string(f, at + Vector2(8, 18 + j * 18), lines[j], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Look.CHALK if j == 0 else COLORS[(j - 1) % COLORS.size()])
+			draw_string(f, at + Vector2(8, 18 + j * 18), lines[j], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Look.TEXT if j == 0 else COLORS[(j - 1) % COLORS.size()])

@@ -17,7 +17,7 @@ func _ready() -> void:
 	get_tree().root.content_scale_factor = cfg.get_value("ui", "scale", 1.0)
 	_toasts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_toasts.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_toasts.offset_top = 64
+	_toasts.offset_top = 84
 	_toasts.z_index = 50
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build()
@@ -49,10 +49,12 @@ func _build() -> void:
 func toast(s: String, bad := false) -> void:
 	if s == "":
 		return
-	var l := Kit.para(s, 16)
+	var l := Kit.para(s, 18, Look.IVORY)
 	l.custom_minimum_size.x = 420
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var p := Kit.card(l, Look.CINNABAR.darkened(0.45) if bad else Look.DESK)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Look.plate("seal" if bad else "dark", 22, 12))
+	p.add_child(l)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toasts.add_child(p)
 	while _toasts.get_child_count() > 4:
@@ -72,7 +74,7 @@ func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper :
 	_modal = Control.new()
 	_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade := ColorRect.new()
-	shade.color = Color(Look.DESK_DEEP, 0.55)
+	shade.color = Color(Look.NIGHT, 0.6)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
@@ -85,7 +87,7 @@ func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper :
 	var room := root.get_viewport_rect().size
 	var c := Kit.col(10)
 	if not paper:
-		c.add_child(Kit.row([Kit.wide(Kit.heading(title)), Kit.button("×", close_modal)]))
+		c.add_child(Kit.row([Kit.wide(Kit.title(title)), Kit.cross(close_modal)]))
 	inner.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if height > 0:
 		c.add_child(inner)
@@ -98,7 +100,10 @@ func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper :
 		inner.minimum_size_changed.connect(fit)
 		inner.resized.connect(fit)
 		fit.call_deferred()
-	var p := Kit.card(c, Look.PAPER if paper else Look.DESK)
+	var p := PanelContainer.new()
+	if paper:
+		p.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.INK, 0, 26))
+	p.add_child(c)
 	p.custom_minimum_size = Vector2(minf(width, room.x - 40), minf(height, room.y - 60))
 	center.add_child(p)
 	root.add_child(_modal)

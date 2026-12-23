@@ -14,10 +14,10 @@ func _draw() -> void:
 	for a in ages:
 		top = maxf(top, a[0] + a[1] + a[2])
 	var h := size.y / ages.size()
-	var colors := [Look.SEA_DEEP, Look.STEEL, Look.OCHRE]
+	var colors := [Look.SEA_DEEP, Look.BLUE, Look.AMBER]
 	for i in ages.size():
 		var y := size.y - (i + 1) * h
-		draw_string(Look.condensed, Vector2(0, y + h - 2), "%d–%d" % [i * 5, i * 5 + 4] if i < ages.size() - 1 else "%d+" % (i * 5), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Look.CHALK_DIM)
+		draw_string(Look.condensed, Vector2(0, y + h - 2), "%d–%d" % [i * 5, i * 5 + 4] if i < ages.size() - 1 else "%d+" % (i * 5), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Look.TEXT_DIM)
 		var x := 48.0
 		for e in 3:
 			var w: float = (size.x - 52) * float(ages[i][e]) / maxf(top, 1e-9)

@@ -71,26 +71,26 @@ func _draw() -> void:
 		if not _pos.has(e.from) or not _pos.has(e.to):
 			continue
 		var on: bool = _hover != "" and (e.from == _hover or e.to == _hover)
-		var c := Look.CINNABAR if float(e.strength) < 0 else (Look.OCHRE if e.secret else Look.SEA)
+		var c := Look.RED if float(e.strength) < 0 else (Look.AMBER if e.secret else Look.SEA)
 		draw_line(_pos[e.from], _pos[e.to], Color(c, 1.0 if on else 0.45), 1.0 + 2.5 * absf(e.strength), true)
 		if on:
-			_tag((_pos[e.from] + _pos[e.to]) / 2, e.text, 13, Look.CHALK)
+			_tag((_pos[e.from] + _pos[e.to]) / 2, e.text, 13, Look.TEXT)
 	for n in nodes:
 		var at: Vector2 = _pos.get(n.id, Vector2.ZERO)
 		var person: bool = str(n.id).begins_with("person")
-		var c := Kit.opinion_color(n.get("opinion", 0.0)) if person else Look.STEEL
+		var c := Kit.opinion_color(n.get("opinion", 0.0)) if person else Look.BLUE
 		var r := 7.0 + 9.0 * float(n.get("influence", 0.4))
 		if person:
 			draw_circle(at, r, c, true, -1, true)
 		else:
 			draw_rect(Rect2(at - Vector2(r, r) * 0.85, Vector2(r, r) * 1.7), c)
 		if n.id == _hover or int(n.step) == 0:
-			draw_arc(at, r + 4, 0, TAU, 32, Look.CHALK, 1.5, true)
-		_tag(at + Vector2(0, r + 13), n.name, 13, Look.CHALK if n.id == _hover else Look.CHALK_DIM)
+			draw_arc(at, r + 4, 0, TAU, 32, Look.TEXT, 1.5, true)
+		_tag(at + Vector2(0, r + 13), n.name, 13, Look.TEXT if n.id == _hover else Look.TEXT_DIM)
 
 func _tag(at: Vector2, s: String, px: int, color: Color) -> void:
 	if s.length() > 26:
 		s = s.left(25) + "…"
 	var w := Look.condensed.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	draw_string_outline(Look.condensed, at + Vector2(-w / 2, 4), s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Look.DESK_DEEP)
+	draw_string_outline(Look.condensed, at + Vector2(-w / 2, 4), s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Look.CARD)
 	draw_string(Look.condensed, at + Vector2(-w / 2, 4), s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
