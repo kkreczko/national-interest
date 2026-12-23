@@ -1,0 +1,3507 @@
+{
+ "cultures": {
+  "pl": {
+   "roots": [
+    "Borzymir",
+    "Wierzbowa",
+    "Dobrosław",
+    "Jastrzębiec",
+    "Kalinowiec",
+    "Radogost",
+    "Sulimir",
+    "Tarnowiec",
+    "Zawrat",
+    "Olszanka",
+    "Mirosz",
+    "Gniewomir",
+    "Strzegoń",
+    "Bielawa",
+    "Lubomira",
+    "Korczyna",
+    "Wilczyca",
+    "Modrzew",
+    "Ostroga",
+    "Halicz",
+    "Czarnolas",
+    "Brzezina",
+    "Kruszwin",
+    "Złotogór"
+   ],
+   "words": {
+    "mining": [
+     "Górnictwo",
+     "Kopalnie",
+     "Wydobycie"
+    ],
+    "energy": [
+     "Energia",
+     "Elektrownie",
+     "Moc"
+    ],
+    "metal": [
+     "Stal",
+     "Huta",
+     "Metale"
+    ],
+    "chem": [
+     "Chemia",
+     "Tworzywa",
+     "Azoty"
+    ],
+    "food": [
+     "Smak",
+     "Spożywcza",
+     "Młyny"
+    ],
+    "textile": [
+     "Tekstylia",
+     "Moda",
+     "Odzież"
+    ],
+    "wood": [
+     "Meble",
+     "Drewno",
+     "Papier"
+    ],
+    "machine": [
+     "Maszyny",
+     "Mechanika",
+     "Fabryka"
+    ],
+    "tech": [
+     "Elektronika",
+     "Mikro",
+     "Technika"
+    ],
+    "car": [
+     "Motor",
+     "Podzespoły",
+     "Auto"
+    ],
+    "arms": [
+     "Zbrojownia",
+     "Obrona",
+     "Arsenał"
+    ],
+    "build": [
+     "Budownictwo",
+     "Beton",
+     "Konstrukcje"
+    ],
+    "trade": [
+     "Handel",
+     "Markety",
+     "Dystrybucja"
+    ],
+    "transport": [
+     "Transport",
+     "Spedycja",
+     "Logistyka"
+    ],
+    "telecom": [
+     "Telekom",
+     "Łączność",
+     "Sieci"
+    ],
+    "soft": [
+     "Informatyka",
+     "Systemy",
+     "Dane"
+    ],
+    "finance": [
+     "Bank",
+     "Ubezpieczenia",
+     "Kapitał"
+    ],
+    "estate": [
+     "Nieruchomości",
+     "Domy",
+     "Deweloper"
+    ],
+    "service": [
+     "Doradztwo",
+     "Usługi",
+     "Partnerzy"
+    ],
+    "media": [
+     "Media",
+     "Wydawnictwo",
+     "Studio"
+    ],
+    "hotel": [
+     "Hotele",
+     "Uzdrowiska",
+     "Turystyka"
+    ],
+    "pharma": [
+     "Farma",
+     "Leki",
+     "Laboratoria"
+    ],
+    "farm": [
+     "Rolnictwo",
+     "Agro",
+     "Sady"
+    ]
+   },
+   "forms": [
+    "S.A.",
+    "S.A.",
+    "Sp. z o.o.",
+    "Grupa"
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "Polskie {w} Państwowe"
+  },
+  "de": {
+   "roots": [
+    "Hohenwald",
+    "Brückner",
+    "Lindenau",
+    "Reinfels",
+    "Steinbacher",
+    "Falkenried",
+    "Oberthal",
+    "Kesselring",
+    "Waldhof",
+    "Eschenbach",
+    "Rautenberg",
+    "Morgenthal",
+    "Weidlich",
+    "Althaus",
+    "Sternfeld",
+    "Grünwald",
+    "Harzer",
+    "Vogelsang",
+    "Tannhof",
+    "Kronau",
+    "Lichtental",
+    "Buchrain",
+    "Isenau",
+    "Rosenauer"
+   ],
+   "words": {
+    "mining": [
+     "Bergbau",
+     "Rohstoffe",
+     "Gruben"
+    ],
+    "energy": [
+     "Energie",
+     "Kraftwerke",
+     "Strom"
+    ],
+    "metal": [
+     "Stahl",
+     "Hütte",
+     "Metall"
+    ],
+    "chem": [
+     "Chemie",
+     "Kunststoff",
+     "Polymer"
+    ],
+    "food": [
+     "Lebensmittel",
+     "Mühlen",
+     "Feinkost"
+    ],
+    "textile": [
+     "Textil",
+     "Weberei",
+     "Mode"
+    ],
+    "wood": [
+     "Holz",
+     "Möbel",
+     "Papier"
+    ],
+    "machine": [
+     "Maschinenbau",
+     "Werke",
+     "Antriebstechnik"
+    ],
+    "tech": [
+     "Elektronik",
+     "Halbleiter",
+     "Messtechnik"
+    ],
+    "car": [
+     "Fahrzeugbau",
+     "Automobil",
+     "Getriebe"
+    ],
+    "arms": [
+     "Wehrtechnik",
+     "Rüstung",
+     "Systemtechnik"
+    ],
+    "build": [
+     "Bau",
+     "Zement",
+     "Tiefbau"
+    ],
+    "trade": [
+     "Handel",
+     "Märkte",
+     "Großhandel"
+    ],
+    "transport": [
+     "Logistik",
+     "Spedition",
+     "Transport"
+    ],
+    "telecom": [
+     "Telekom",
+     "Netze",
+     "Funk"
+    ],
+    "soft": [
+     "Software",
+     "Datentechnik",
+     "Systeme"
+    ],
+    "finance": [
+     "Bank",
+     "Versicherung",
+     "Finanz"
+    ],
+    "estate": [
+     "Immobilien",
+     "Wohnbau",
+     "Grundbesitz"
+    ],
+    "service": [
+     "Beratung",
+     "Dienste",
+     "Partner"
+    ],
+    "media": [
+     "Medien",
+     "Verlag",
+     "Rundfunk"
+    ],
+    "hotel": [
+     "Hotels",
+     "Reisen",
+     "Gastronomie"
+    ],
+    "pharma": [
+     "Pharma",
+     "Arznei",
+     "Labor"
+    ],
+    "farm": [
+     "Agrar",
+     "Landgut",
+     "Saatgut"
+    ]
+   },
+   "forms": [
+    "AG",
+    "GmbH",
+    "SE",
+    "KG"
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "Staatliche {w}"
+  },
+  "en": {
+   "roots": [
+    "Ashcombe",
+    "Northmoor",
+    "Hartwell",
+    "Blackridge",
+    "Kingsferry",
+    "Ravenhill",
+    "Calloway",
+    "Thornbury",
+    "Eastmere",
+    "Whitlock",
+    "Redfern",
+    "Stonebridge",
+    "Marlowe",
+    "Fairhaven",
+    "Langdon",
+    "Westbrook",
+    "Ironwood",
+    "Summerlin",
+    "Drayton",
+    "Halstead",
+    "Brightwater",
+    "Coldwater",
+    "Penrose",
+    "Silverlake"
+   ],
+   "words": {
+    "mining": [
+     "Mining",
+     "Resources",
+     "Minerals"
+    ],
+    "energy": [
+     "Energy",
+     "Power",
+     "Petroleum"
+    ],
+    "metal": [
+     "Steel",
+     "Metals",
+     "Foundries"
+    ],
+    "chem": [
+     "Chemicals",
+     "Polymers",
+     "Materials"
+    ],
+    "food": [
+     "Foods",
+     "Farms",
+     "Brewing"
+    ],
+    "textile": [
+     "Apparel",
+     "Textiles",
+     "Clothing"
+    ],
+    "wood": [
+     "Timber",
+     "Paper",
+     "Furniture"
+    ],
+    "machine": [
+     "Machinery",
+     "Industrial",
+     "Engineering"
+    ],
+    "tech": [
+     "Semiconductors",
+     "Electronics",
+     "Instruments"
+    ],
+    "car": [
+     "Motors",
+     "Automotive",
+     "Components"
+    ],
+    "arms": [
+     "Defense",
+     "Armaments",
+     "Aerosystems"
+    ],
+    "build": [
+     "Construction",
+     "Cement",
+     "Builders"
+    ],
+    "trade": [
+     "Stores",
+     "Retail",
+     "Wholesale"
+    ],
+    "transport": [
+     "Logistics",
+     "Freight",
+     "Lines"
+    ],
+    "telecom": [
+     "Telecom",
+     "Wireless",
+     "Networks"
+    ],
+    "soft": [
+     "Software",
+     "Systems",
+     "Cloud"
+    ],
+    "finance": [
+     "Bank",
+     "Insurance",
+     "Capital"
+    ],
+    "estate": [
+     "Properties",
+     "Homes",
+     "Realty"
+    ],
+    "service": [
+     "Consulting",
+     "Services",
+     "Partners"
+    ],
+    "media": [
+     "Media",
+     "Broadcasting",
+     "Studios"
+    ],
+    "hotel": [
+     "Hotels",
+     "Resorts",
+     "Hospitality"
+    ],
+    "pharma": [
+     "Pharmaceuticals",
+     "Biotech",
+     "Medical"
+    ],
+    "farm": [
+     "Agriculture",
+     "Growers",
+     "Grain"
+    ]
+   },
+   "forms": [
+    "Inc.",
+    "Corp.",
+    "Group",
+    "Holdings"
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "National {w}"
+  },
+  "fr": {
+   "roots": [
+    "Beaumarchais",
+    "Valcourt",
+    "Montfleury",
+    "Rocheval",
+    "Deslandes",
+    "Aigremont",
+    "Clairval",
+    "Fontenay",
+    "Maisonneuve",
+    "Belrive",
+    "Tournelle",
+    "Grandpré",
+    "Sauvigny",
+    "Hautecourt",
+    "Villedieu",
+    "Marsange",
+    "Laforge",
+    "Brisson",
+    "Duvernois",
+    "Chantereine",
+    "Corbeil",
+    "Lormont",
+    "Verneuil",
+    "Saintclair"
+   ],
+   "words": {
+    "mining": [
+     "Mines",
+     "Minerais",
+     "Ressources"
+    ],
+    "energy": [
+     "Énergie",
+     "Électricité",
+     "Pétroles"
+    ],
+    "metal": [
+     "Aciers",
+     "Métaux",
+     "Fonderies"
+    ],
+    "chem": [
+     "Chimie",
+     "Plastiques",
+     "Polymères"
+    ],
+    "food": [
+     "Alimentation",
+     "Laiteries",
+     "Vins"
+    ],
+    "textile": [
+     "Textiles",
+     "Couture",
+     "Mode"
+    ],
+    "wood": [
+     "Papeterie",
+     "Bois",
+     "Meubles"
+    ],
+    "machine": [
+     "Mécanique",
+     "Machines",
+     "Industries"
+    ],
+    "tech": [
+     "Électronique",
+     "Optique",
+     "Composants"
+    ],
+    "car": [
+     "Automobiles",
+     "Équipements",
+     "Moteurs"
+    ],
+    "arms": [
+     "Armement",
+     "Défense",
+     "Aéronautique"
+    ],
+    "build": [
+     "Construction",
+     "Ciments",
+     "Travaux"
+    ],
+    "trade": [
+     "Distribution",
+     "Magasins",
+     "Commerce"
+    ],
+    "transport": [
+     "Transports",
+     "Logistique",
+     "Fret"
+    ],
+    "telecom": [
+     "Télécom",
+     "Réseaux",
+     "Liaisons"
+    ],
+    "soft": [
+     "Logiciels",
+     "Informatique",
+     "Données"
+    ],
+    "finance": [
+     "Banque",
+     "Assurances",
+     "Finance"
+    ],
+    "estate": [
+     "Immobilier",
+     "Foncière",
+     "Habitat"
+    ],
+    "service": [
+     "Conseil",
+     "Services",
+     "Associés"
+    ],
+    "media": [
+     "Presse",
+     "Médias",
+     "Éditions"
+    ],
+    "hotel": [
+     "Hôtels",
+     "Voyages",
+     "Restauration"
+    ],
+    "pharma": [
+     "Pharma",
+     "Laboratoires",
+     "Santé"
+    ],
+    "farm": [
+     "Agricole",
+     "Domaines",
+     "Céréales"
+    ]
+   },
+   "forms": [
+    "SA",
+    "SAS",
+    "Groupe",
+    "et Cie"
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "Société nationale {w}"
+  },
+  "es": {
+   "roots": [
+    "Valdeolmos",
+    "Montesol",
+    "Riofrío",
+    "Castellar",
+    "Altamira-Sur",
+    "Peñablanca",
+    "Lagunilla",
+    "Corvera",
+    "Monteclaro",
+    "Sierralta",
+    "Alborán",
+    "Villaumbría",
+    "Torrequebrada",
+    "Belmonte",
+    "Aguasvivas",
+    "Cienfuentes",
+    "Olivarejo",
+    "Guadalix",
+    "Marisma",
+    "Campoverde",
+    "Navarredo",
+    "Peñalara",
+    "Solanas",
+    "Arroyomar"
+   ],
+   "words": {
+    "mining": [
+     "Minera",
+     "Minerales",
+     "Recursos"
+    ],
+    "energy": [
+     "Energía",
+     "Eléctrica",
+     "Petróleos"
+    ],
+    "metal": [
+     "Aceros",
+     "Metales",
+     "Fundición"
+    ],
+    "chem": [
+     "Química",
+     "Plásticos",
+     "Polímeros"
+    ],
+    "food": [
+     "Alimentos",
+     "Bodegas",
+     "Molinos"
+    ],
+    "textile": [
+     "Textil",
+     "Moda",
+     "Confección"
+    ],
+    "wood": [
+     "Papelera",
+     "Maderas",
+     "Muebles"
+    ],
+    "machine": [
+     "Maquinaria",
+     "Industrias",
+     "Mecánica"
+    ],
+    "tech": [
+     "Electrónica",
+     "Microsistemas",
+     "Óptica"
+    ],
+    "car": [
+     "Automoción",
+     "Motores",
+     "Componentes"
+    ],
+    "arms": [
+     "Defensa",
+     "Armamento",
+     "Aeronáutica"
+    ],
+    "build": [
+     "Construcciones",
+     "Cementos",
+     "Obras"
+    ],
+    "trade": [
+     "Comercial",
+     "Mercados",
+     "Distribución"
+    ],
+    "transport": [
+     "Transportes",
+     "Logística",
+     "Naviera"
+    ],
+    "telecom": [
+     "Telecom",
+     "Redes",
+     "Comunicaciones"
+    ],
+    "soft": [
+     "Sistemas",
+     "Software",
+     "Datos"
+    ],
+    "finance": [
+     "Banco",
+     "Seguros",
+     "Finanzas"
+    ],
+    "estate": [
+     "Inmobiliaria",
+     "Viviendas",
+     "Promotora"
+    ],
+    "service": [
+     "Consultores",
+     "Servicios",
+     "Asesores"
+    ],
+    "media": [
+     "Medios",
+     "Editorial",
+     "Prensa"
+    ],
+    "hotel": [
+     "Hoteles",
+     "Turismo",
+     "Restauración"
+    ],
+    "pharma": [
+     "Farmacéutica",
+     "Laboratorios",
+     "Salud"
+    ],
+    "farm": [
+     "Agrícola",
+     "Haciendas",
+     "Cultivos"
+    ]
+   },
+   "forms": [
+    "S.A.",
+    "S.L.",
+    "Grupo",
+    "Hnos."
+   ],
+   "pattern": "{w} {r} {f}",
+   "state": "{w} Nacional"
+  },
+  "pt": {
+   "roots": [
+    "Vilarinho",
+    "Montemor-Novo",
+    "Ribeiralta",
+    "Serrana",
+    "Carvalhais",
+    "Alvorada",
+    "Pedralva",
+    "Aguiar",
+    "Pinhal",
+    "Boavista-Sul",
+    "Campinhos",
+    "Tremoceira",
+    "Olivais",
+    "Sobreiro",
+    "Almofala",
+    "Vale-Verde",
+    "Maranduba",
+    "Itaporã",
+    "Jacarandá",
+    "Guarapiá",
+    "Paranoá",
+    "Ipê-Roxo",
+    "Araruna",
+    "Tapajuí"
+   ],
+   "words": {
+    "mining": [
+     "Mineração",
+     "Minas",
+     "Recursos"
+    ],
+    "energy": [
+     "Energia",
+     "Elétrica",
+     "Petróleo"
+    ],
+    "metal": [
+     "Siderurgia",
+     "Metais",
+     "Fundição"
+    ],
+    "chem": [
+     "Química",
+     "Plásticos",
+     "Polímeros"
+    ],
+    "food": [
+     "Alimentos",
+     "Laticínios",
+     "Bebidas"
+    ],
+    "textile": [
+     "Têxtil",
+     "Moda",
+     "Calçados"
+    ],
+    "wood": [
+     "Celulose",
+     "Madeiras",
+     "Móveis"
+    ],
+    "machine": [
+     "Máquinas",
+     "Indústrias",
+     "Mecânica"
+    ],
+    "tech": [
+     "Eletrônica",
+     "Componentes",
+     "Óptica"
+    ],
+    "car": [
+     "Automotiva",
+     "Autopeças",
+     "Motores"
+    ],
+    "arms": [
+     "Defesa",
+     "Armamentos",
+     "Aeronáutica"
+    ],
+    "build": [
+     "Construtora",
+     "Cimentos",
+     "Engenharia"
+    ],
+    "trade": [
+     "Comércio",
+     "Mercados",
+     "Varejo"
+    ],
+    "transport": [
+     "Transportes",
+     "Logística",
+     "Navegação"
+    ],
+    "telecom": [
+     "Telecom",
+     "Redes",
+     "Comunicações"
+    ],
+    "soft": [
+     "Sistemas",
+     "Software",
+     "Dados"
+    ],
+    "finance": [
+     "Banco",
+     "Seguros",
+     "Capital"
+    ],
+    "estate": [
+     "Imobiliária",
+     "Habitação",
+     "Incorporadora"
+    ],
+    "service": [
+     "Consultoria",
+     "Serviços",
+     "Parceiros"
+    ],
+    "media": [
+     "Mídia",
+     "Editora",
+     "Rádio"
+    ],
+    "hotel": [
+     "Hotéis",
+     "Turismo",
+     "Resorts"
+    ],
+    "pharma": [
+     "Farmacêutica",
+     "Laboratórios",
+     "Saúde"
+    ],
+    "farm": [
+     "Agrícola",
+     "Fazendas",
+     "Grãos"
+    ]
+   },
+   "forms": [
+    "S.A.",
+    "Ltda.",
+    "Grupo",
+    "Holding"
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "{w} do Estado"
+  },
+  "it": {
+   "roots": [
+    "Montalbano",
+    "Fiorenti",
+    "Valdieri",
+    "Castelnero",
+    "Boscolungo",
+    "Rocchetta",
+    "Pratolungo",
+    "Acquaviva",
+    "Serravento",
+    "Colombera",
+    "Marchesani",
+    "Torrechiara",
+    "Altieri",
+    "Fontanarosa",
+    "Guidoboni",
+    "Pietrafitta",
+    "Lanciani",
+    "Roverella",
+    "Sanvitali",
+    "Belcolle",
+    "Campofiore",
+    "Vallescura",
+    "Bragadin",
+    "Morosetti"
+   ],
+   "words": {
+    "mining": [
+     "Minerarie",
+     "Cave",
+     "Risorse"
+    ],
+    "energy": [
+     "Energia",
+     "Elettrica",
+     "Petroli"
+    ],
+    "metal": [
+     "Acciai",
+     "Metalli",
+     "Fonderie"
+    ],
+    "chem": [
+     "Chimica",
+     "Plastiche",
+     "Polimeri"
+    ],
+    "food": [
+     "Alimentari",
+     "Pastifici",
+     "Vini"
+    ],
+    "textile": [
+     "Tessuti",
+     "Moda",
+     "Calzature"
+    ],
+    "wood": [
+     "Cartiere",
+     "Legno",
+     "Arredi"
+    ],
+    "machine": [
+     "Meccanica",
+     "Macchine",
+     "Industrie"
+    ],
+    "tech": [
+     "Elettronica",
+     "Strumenti",
+     "Ottica"
+    ],
+    "car": [
+     "Motori",
+     "Componenti",
+     "Auto"
+    ],
+    "arms": [
+     "Difesa",
+     "Armi",
+     "Aeronautica"
+    ],
+    "build": [
+     "Costruzioni",
+     "Cementi",
+     "Edile"
+    ],
+    "trade": [
+     "Commerciale",
+     "Mercati",
+     "Ingrosso"
+    ],
+    "transport": [
+     "Trasporti",
+     "Logistica",
+     "Navigazione"
+    ],
+    "telecom": [
+     "Telecom",
+     "Reti",
+     "Comunicazioni"
+    ],
+    "soft": [
+     "Sistemi",
+     "Software",
+     "Dati"
+    ],
+    "finance": [
+     "Banca",
+     "Assicurazioni",
+     "Finanziaria"
+    ],
+    "estate": [
+     "Immobiliare",
+     "Case",
+     "Fondiaria"
+    ],
+    "service": [
+     "Consulenza",
+     "Servizi",
+     "Associati"
+    ],
+    "media": [
+     "Editoriale",
+     "Media",
+     "Stampa"
+    ],
+    "hotel": [
+     "Alberghi",
+     "Turismo",
+     "Ristorazione"
+    ],
+    "pharma": [
+     "Farmaceutici",
+     "Laboratori",
+     "Salute"
+    ],
+    "farm": [
+     "Agricola",
+     "Poderi",
+     "Sementi"
+    ]
+   },
+   "forms": [
+    "S.p.A.",
+    "S.r.l.",
+    "Gruppo",
+    "e Figli"
+   ],
+   "pattern": "{w} {r} {f}",
+   "state": "Azienda statale {w}"
+  },
+  "nordic": {
+   "roots": [
+    "Fjellstrand",
+    "Nordvik",
+    "Granholm",
+    "Isbergen",
+    "Stenvall",
+    "Havsund",
+    "Lundmark",
+    "Björkdal",
+    "Skogsrud",
+    "Vindnes",
+    "Storhaug",
+    "Älvdal",
+    "Kvistgaard",
+    "Ravnsborg",
+    "Söderlind",
+    "Tjernå",
+    "Elvebakk",
+    "Hammarsjö",
+    "Koivula",
+    "Rantasalmi",
+    "Järvenranta",
+    "Tallinen",
+    "Hrafnkel",
+    "Myrdal"
+   ],
+   "words": {
+    "mining": [
+     "Gruver",
+     "Mineral",
+     "Malm"
+    ],
+    "energy": [
+     "Energi",
+     "Kraft",
+     "Olje"
+    ],
+    "metal": [
+     "Stål",
+     "Metall",
+     "Smelteverk"
+    ],
+    "chem": [
+     "Kemi",
+     "Plast",
+     "Polymer"
+    ],
+    "food": [
+     "Foods",
+     "Mejeri",
+     "Sjømat"
+    ],
+    "textile": [
+     "Textil",
+     "Design",
+     "Kläder"
+    ],
+    "wood": [
+     "Skog",
+     "Papper",
+     "Møbler"
+    ],
+    "machine": [
+     "Maskin",
+     "Verkstad",
+     "Industri"
+    ],
+    "tech": [
+     "Elektronik",
+     "Sensor",
+     "Teknik"
+    ],
+    "car": [
+     "Motor",
+     "Fordon",
+     "Drivlina"
+    ],
+    "arms": [
+     "Försvar",
+     "Forsvar",
+     "Systems"
+    ],
+    "build": [
+     "Bygg",
+     "Betong",
+     "Entreprenad"
+    ],
+    "trade": [
+     "Handel",
+     "Marked",
+     "Dagligvarer"
+    ],
+    "transport": [
+     "Shipping",
+     "Logistik",
+     "Rederi"
+    ],
+    "telecom": [
+     "Telecom",
+     "Nett",
+     "Radio"
+    ],
+    "soft": [
+     "Software",
+     "Data",
+     "Games"
+    ],
+    "finance": [
+     "Bank",
+     "Försikring",
+     "Kapital"
+    ],
+    "estate": [
+     "Eiendom",
+     "Bostad",
+     "Fastigheter"
+    ],
+    "service": [
+     "Consulting",
+     "Service",
+     "Partners"
+    ],
+    "media": [
+     "Media",
+     "Forlag",
+     "Studio"
+    ],
+    "hotel": [
+     "Hotell",
+     "Resor",
+     "Restaurang"
+    ],
+    "pharma": [
+     "Pharma",
+     "Biotech",
+     "Medical"
+    ],
+    "farm": [
+     "Lantbruk",
+     "Gård",
+     "Korn"
+    ]
+   },
+   "forms": [
+    "AB",
+    "AS",
+    "A/S",
+    "Oy"
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "Statens {w}"
+  },
+  "balkan": {
+   "roots": [
+    "Belogradec",
+    "Zlatibran",
+    "Vukovina",
+    "Crnogorac",
+    "Dravinja",
+    "Planinec",
+    "Jablanica-Mir",
+    "Sokolovac",
+    "Hradišov",
+    "Kamenica-Vrh",
+    "Bistričan",
+    "Javorina",
+    "Moravčan",
+    "Radotín",
+    "Vltavín",
+    "Šumavan",
+    "Tatranec",
+    "Lipovník",
+    "Dubravka",
+    "Trstenik",
+    "Perunika",
+    "Rilandia",
+    "Strumičan",
+    "Gorovec"
+   ],
+   "words": {
+    "mining": [
+     "Rudnici",
+     "Doly",
+     "Minerali"
+    ],
+    "energy": [
+     "Energo",
+     "Elektro",
+     "Petrol"
+    ],
+    "metal": [
+     "Čelik",
+     "Ocel",
+     "Metal"
+    ],
+    "chem": [
+     "Hemija",
+     "Chemie",
+     "Plastik"
+    ],
+    "food": [
+     "Prehrana",
+     "Mlékárny",
+     "Pivovary"
+    ],
+    "textile": [
+     "Tekstil",
+     "Modni",
+     "Oděvy"
+    ],
+    "wood": [
+     "Drvo",
+     "Nábytek",
+     "Papír"
+    ],
+    "machine": [
+     "Strojírny",
+     "Mašine",
+     "Industrija"
+    ],
+    "tech": [
+     "Elektronika",
+     "Instrumenti",
+     "Technika"
+    ],
+    "car": [
+     "Motor",
+     "Autodíly",
+     "Vozila"
+    ],
+    "arms": [
+     "Arsenal",
+     "Zbrojovka",
+     "Odbrana"
+    ],
+    "build": [
+     "Gradnja",
+     "Stavby",
+     "Cement"
+    ],
+    "trade": [
+     "Trgovina",
+     "Market",
+     "Obchod"
+    ],
+    "transport": [
+     "Transport",
+     "Logistika",
+     "Špedice"
+    ],
+    "telecom": [
+     "Telekom",
+     "Mreže",
+     "Sítě"
+    ],
+    "soft": [
+     "Softver",
+     "Data",
+     "Systems"
+    ],
+    "finance": [
+     "Banka",
+     "Osiguranje",
+     "Kapital"
+    ],
+    "estate": [
+     "Nekretnine",
+     "Reality",
+     "Stanovi"
+    ],
+    "service": [
+     "Konsalting",
+     "Servis",
+     "Partneri"
+    ],
+    "media": [
+     "Media",
+     "Vydavatel",
+     "Radio"
+    ],
+    "hotel": [
+     "Hoteli",
+     "Turizam",
+     "Lázně"
+    ],
+    "pharma": [
+     "Farma",
+     "Lek",
+     "Laboratoria"
+    ],
+    "farm": [
+     "Agro",
+     "Vinogradi",
+     "Pole"
+    ]
+   },
+   "forms": [
+    "a.s.",
+    "d.d.",
+    "d.o.o.",
+    "s.r.o."
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "Državni {w}"
+  },
+  "ru": {
+   "roots": [
+    "Severogorsk",
+    "Belorechye",
+    "Uralstan",
+    "Kedrovik",
+    "Volzhanin",
+    "Yenisar",
+    "Sokolnaya",
+    "Zapolye",
+    "Granitnaya",
+    "Berezovy",
+    "Dneprovets",
+    "Karpatnyk",
+    "Stepnoy",
+    "Tayozhnik",
+    "Vostochny",
+    "Medvedev-Yar",
+    "Ladoga-Nord",
+    "Chernozem",
+    "Zarechye",
+    "Verkhnyaya",
+    "Oksana-Gor",
+    "Polesye",
+    "Kremen",
+    "Svitlovod"
+   ],
+   "words": {
+    "mining": [
+     "Rudnik",
+     "Resurs",
+     "Nedra"
+    ],
+    "energy": [
+     "Energo",
+     "Neft",
+     "Gaz"
+    ],
+    "metal": [
+     "Stal",
+     "Metall",
+     "Splav"
+    ],
+    "chem": [
+     "Khim",
+     "Polimer",
+     "Plast"
+    ],
+    "food": [
+     "Prodmet",
+     "Khleb",
+     "Moloko"
+    ],
+    "textile": [
+     "Tekstil",
+     "Shvey",
+     "Moda"
+    ],
+    "wood": [
+     "Les",
+     "Bumaga",
+     "Mebel"
+    ],
+    "machine": [
+     "Mash",
+     "Zavod",
+     "Prom"
+    ],
+    "tech": [
+     "Elektron",
+     "Mikron",
+     "Pribor"
+    ],
+    "car": [
+     "Avto",
+     "Motor",
+     "Detal"
+    ],
+    "arms": [
+     "Oboron",
+     "Arsenal",
+     "Raketa"
+    ],
+    "build": [
+     "Stroy",
+     "Beton",
+     "Most"
+    ],
+    "trade": [
+     "Torg",
+     "Market",
+     "Opt"
+    ],
+    "transport": [
+     "Trans",
+     "Logist",
+     "Put"
+    ],
+    "telecom": [
+     "Svyaz",
+     "Telekom",
+     "Set"
+    ],
+    "soft": [
+     "Soft",
+     "Info",
+     "Data"
+    ],
+    "finance": [
+     "Bank",
+     "Strakh",
+     "Kapital"
+    ],
+    "estate": [
+     "Dom",
+     "Nedvizhimost",
+     "Zhilye"
+    ],
+    "service": [
+     "Servis",
+     "Konsalt",
+     "Partner"
+    ],
+    "media": [
+     "Media",
+     "Press",
+     "Efir"
+    ],
+    "hotel": [
+     "Otel",
+     "Kurort",
+     "Tur"
+    ],
+    "pharma": [
+     "Farm",
+     "Lek",
+     "Bio"
+    ],
+    "farm": [
+     "Agro",
+     "Zerno",
+     "Pole"
+    ]
+   },
+   "forms": [
+    "PJSC",
+    "JSC",
+    "LLC",
+    "Holding"
+   ],
+   "pattern": "{r}{w} {f}",
+   "state": "Gos{w}"
+  },
+  "tr": {
+   "roots": [
+    "Karadağlı",
+    "Yıldıztepe",
+    "Altınova",
+    "Gökçeada-Nur",
+    "Demirkapı",
+    "Çamlıbelen",
+    "Akpınarlı",
+    "Sarıyel",
+    "Bozkırlı",
+    "Ulubeyli",
+    "Kızıltaş",
+    "Yeşilırmak-Han",
+    "Boğazbaşı",
+    "Ertuğrullu",
+    "Selvili",
+    "Taşköprülü",
+    "Kervansaray",
+    "Doğanay",
+    "Koçhisarlı",
+    "Anadolya",
+    "Turnalı",
+    "Gümüşsu",
+    "Ballıca",
+    "Yaylacık"
+   ],
+   "words": {
+    "mining": [
+     "Maden",
+     "Kömür",
+     "Mineral"
+    ],
+    "energy": [
+     "Enerji",
+     "Elektrik",
+     "Petrol"
+    ],
+    "metal": [
+     "Çelik",
+     "Demir",
+     "Metal"
+    ],
+    "chem": [
+     "Kimya",
+     "Plastik",
+     "Petrokimya"
+    ],
+    "food": [
+     "Gıda",
+     "Süt",
+     "Un"
+    ],
+    "textile": [
+     "Tekstil",
+     "Giyim",
+     "Halı"
+    ],
+    "wood": [
+     "Kağıt",
+     "Mobilya",
+     "Orman"
+    ],
+    "machine": [
+     "Makina",
+     "Sanayi",
+     "Döküm"
+    ],
+    "tech": [
+     "Elektronik",
+     "Teknoloji",
+     "Optik"
+    ],
+    "car": [
+     "Otomotiv",
+     "Motor",
+     "Yedek Parça"
+    ],
+    "arms": [
+     "Savunma",
+     "Silah",
+     "Havacılık"
+    ],
+    "build": [
+     "İnşaat",
+     "Çimento",
+     "Yapı"
+    ],
+    "trade": [
+     "Ticaret",
+     "Market",
+     "Mağaza"
+    ],
+    "transport": [
+     "Lojistik",
+     "Nakliyat",
+     "Denizcilik"
+    ],
+    "telecom": [
+     "Telekom",
+     "İletişim",
+     "Ağ"
+    ],
+    "soft": [
+     "Yazılım",
+     "Bilişim",
+     "Veri"
+    ],
+    "finance": [
+     "Bank",
+     "Sigorta",
+     "Finans"
+    ],
+    "estate": [
+     "Gayrimenkul",
+     "Konut",
+     "Emlak"
+    ],
+    "service": [
+     "Danışmanlık",
+     "Hizmet",
+     "Ortaklık"
+    ],
+    "media": [
+     "Medya",
+     "Yayın",
+     "Matbaa"
+    ],
+    "hotel": [
+     "Turizm",
+     "Otel",
+     "Tatil"
+    ],
+    "pharma": [
+     "İlaç",
+     "Sağlık",
+     "Laboratuvar"
+    ],
+    "farm": [
+     "Tarım",
+     "Çiftlik",
+     "Fındık"
+    ]
+   },
+   "forms": [
+    "A.Ş.",
+    "Holding",
+    "Ltd. Şti.",
+    "Grup"
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "Devlet {w}"
+  },
+  "ar": {
+   "roots": [
+    "Al-Waha",
+    "Al-Nakheel",
+    "Bahr-Najd",
+    "Rimal",
+    "Al-Fajr-Sahra",
+    "Jawhara",
+    "Dana-Gulf",
+    "Wadi-Noor",
+    "Al-Safwa",
+    "Barakat",
+    "Qamar-Est",
+    "Al-Manahil",
+    "Sahari",
+    "Yaqout",
+    "Al-Rukn",
+    "Zumurrud",
+    "Hilal-Bay",
+    "Nahda-Est",
+    "Marjan",
+    "Rawabi-Sharq",
+    "Al-Badiya",
+    "Tuwaiqan",
+    "Liwan",
+    "Asala"
+   ],
+   "words": {
+    "mining": [
+     "Mining",
+     "Minerals",
+     "Quarries"
+    ],
+    "energy": [
+     "Petroleum",
+     "Energy",
+     "Gas"
+    ],
+    "metal": [
+     "Steel",
+     "Metals",
+     "Aluminium"
+    ],
+    "chem": [
+     "Petrochemicals",
+     "Chemicals",
+     "Plastics"
+    ],
+    "food": [
+     "Foods",
+     "Dairy",
+     "Dates"
+    ],
+    "textile": [
+     "Textiles",
+     "Garments",
+     "Carpets"
+    ],
+    "wood": [
+     "Furniture",
+     "Paper",
+     "Wood"
+    ],
+    "machine": [
+     "Industries",
+     "Machinery",
+     "Engineering"
+    ],
+    "tech": [
+     "Electronics",
+     "Technology",
+     "Instruments"
+    ],
+    "car": [
+     "Motors",
+     "Autoparts",
+     "Vehicles"
+    ],
+    "arms": [
+     "Defence",
+     "Military Industries",
+     "Armour"
+    ],
+    "build": [
+     "Contracting",
+     "Cement",
+     "Construction"
+    ],
+    "trade": [
+     "Trading",
+     "Markets",
+     "Retail"
+    ],
+    "transport": [
+     "Shipping",
+     "Logistics",
+     "Transport"
+    ],
+    "telecom": [
+     "Telecom",
+     "Communications",
+     "Networks"
+    ],
+    "soft": [
+     "Digital",
+     "Software",
+     "Systems"
+    ],
+    "finance": [
+     "Bank",
+     "Takaful",
+     "Investment"
+    ],
+    "estate": [
+     "Real Estate",
+     "Properties",
+     "Development"
+    ],
+    "service": [
+     "Consulting",
+     "Services",
+     "Partners"
+    ],
+    "media": [
+     "Media",
+     "Broadcasting",
+     "Press"
+    ],
+    "hotel": [
+     "Hotels",
+     "Tourism",
+     "Resorts"
+    ],
+    "pharma": [
+     "Pharma",
+     "Medical",
+     "Health"
+    ],
+    "farm": [
+     "Agriculture",
+     "Farms",
+     "Farming"
+    ]
+   },
+   "forms": [
+    "Co.",
+    "Group",
+    "Holding",
+    "PJSC"
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "National {w} Authority"
+  },
+  "fa": {
+   "roots": [
+    "Alborzan",
+    "Zagrosin",
+    "Persepan",
+    "Kavirsar",
+    "Simorghan",
+    "Arvandkar",
+    "Sepidrud-No",
+    "Damavandin",
+    "Golestaneh",
+    "Parsagar",
+    "Hirmandi",
+    "Karunian",
+    "Shahinbar",
+    "Mehrabad-Kar",
+    "Tandisan",
+    "Aryakan",
+    "Khorshidi",
+    "Nilufaran",
+    "Sabalani",
+    "Bistunkar",
+    "Homayar",
+    "Ardakar",
+    "Roshanab",
+    "Yazdgar"
+   ],
+   "words": {
+    "mining": [
+     "Madan",
+     "Mining",
+     "Minerals"
+    ],
+    "energy": [
+     "Niru",
+     "Petro",
+     "Gas"
+    ],
+    "metal": [
+     "Foulad",
+     "Steel",
+     "Mes"
+    ],
+    "chem": [
+     "Shimi",
+     "Petrochemical",
+     "Polymer"
+    ],
+    "food": [
+     "Ghaza",
+     "Foods",
+     "Labaniyat"
+    ],
+    "textile": [
+     "Farsh",
+     "Textile",
+     "Nassaji"
+    ],
+    "wood": [
+     "Kaghaz",
+     "Chub",
+     "Furniture"
+    ],
+    "machine": [
+     "Sanat",
+     "Machine",
+     "Tractor"
+    ],
+    "tech": [
+     "Electronic",
+     "Fanavari",
+     "Instruments"
+    ],
+    "car": [
+     "Khodro",
+     "Motor",
+     "Ghataat"
+    ],
+    "arms": [
+     "Defa",
+     "Arms",
+     "Aerospace"
+    ],
+    "build": [
+     "Sazeh",
+     "Cement",
+     "Omran"
+    ],
+    "trade": [
+     "Bazargani",
+     "Trade",
+     "Market"
+    ],
+    "transport": [
+     "Rah",
+     "Transport",
+     "Shipping"
+    ],
+    "telecom": [
+     "Mokhaberat",
+     "Telecom",
+     "Net"
+    ],
+    "soft": [
+     "Narmafzar",
+     "Software",
+     "Data"
+    ],
+    "finance": [
+     "Bank",
+     "Bimeh",
+     "Sarmayeh"
+    ],
+    "estate": [
+     "Maskan",
+     "Properties",
+     "Housing"
+    ],
+    "service": [
+     "Khadamat",
+     "Services",
+     "Consulting"
+    ],
+    "media": [
+     "Resaneh",
+     "Media",
+     "Press"
+    ],
+    "hotel": [
+     "Hotel",
+     "Tourism",
+     "Safar"
+    ],
+    "pharma": [
+     "Daru",
+     "Pharma",
+     "Teb"
+    ],
+    "farm": [
+     "Keshavarzi",
+     "Agro",
+     "Pistachio"
+    ]
+   },
+   "forms": [
+    "Co.",
+    "Group",
+    "PJS",
+    "Holding"
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "National {w} Company"
+  },
+  "he": {
+   "roots": [
+    "Galil-Or",
+    "Negevit",
+    "Carmelon",
+    "Yardenit",
+    "Arava-Tech",
+    "Shaked",
+    "Erez-Dar",
+    "Tavor-Net",
+    "Ramatan",
+    "Orion-Yam",
+    "Sharonit",
+    "Keshet-Li",
+    "Gilboan",
+    "Nahal-Oz-Dor",
+    "Almogit",
+    "Barakim",
+    "Tzofit",
+    "Hermonit",
+    "Livnat-Yam",
+    "Dekelim",
+    "Shoham-El",
+    "Eshkolit",
+    "Rimonim",
+    "Zohar-Li"
+   ],
+   "words": {
+    "mining": [
+     "Minerals",
+     "Quarries",
+     "Potash"
+    ],
+    "energy": [
+     "Energy",
+     "Power",
+     "Solar"
+    ],
+    "metal": [
+     "Metals",
+     "Steel",
+     "Alloys"
+    ],
+    "chem": [
+     "Chemicals",
+     "Plastics",
+     "Polymers"
+    ],
+    "food": [
+     "Foods",
+     "Dairy",
+     "Winery"
+    ],
+    "textile": [
+     "Textiles",
+     "Fashion",
+     "Fabrics"
+    ],
+    "wood": [
+     "Paper",
+     "Wood",
+     "Furniture"
+    ],
+    "machine": [
+     "Machines",
+     "Industries",
+     "Automation"
+    ],
+    "tech": [
+     "Semiconductors",
+     "Electronics",
+     "Optics"
+    ],
+    "car": [
+     "Mobility",
+     "Parts",
+     "Motors"
+    ],
+    "arms": [
+     "Defense Systems",
+     "Armaments",
+     "Avionics"
+    ],
+    "build": [
+     "Construction",
+     "Cement",
+     "Builders"
+    ],
+    "trade": [
+     "Trade",
+     "Markets",
+     "Stores"
+    ],
+    "transport": [
+     "Shipping",
+     "Logistics",
+     "Lines"
+    ],
+    "telecom": [
+     "Telecom",
+     "Networks",
+     "Cellular"
+    ],
+    "soft": [
+     "Cyber",
+     "Software",
+     "Data"
+    ],
+    "finance": [
+     "Bank",
+     "Insurance",
+     "Capital"
+    ],
+    "estate": [
+     "Properties",
+     "Real Estate",
+     "Homes"
+    ],
+    "service": [
+     "Services",
+     "Consulting",
+     "Partners"
+    ],
+    "media": [
+     "Media",
+     "Press",
+     "Studios"
+    ],
+    "hotel": [
+     "Hotels",
+     "Tours",
+     "Resorts"
+    ],
+    "pharma": [
+     "Pharma",
+     "Biotech",
+     "Medical"
+    ],
+    "farm": [
+     "Agritech",
+     "Farms",
+     "Citrus"
+    ]
+   },
+   "forms": [
+    "Ltd.",
+    "Group",
+    "Technologies",
+    "Holdings"
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "Israel {w} Authority"
+  },
+  "in": {
+   "roots": [
+    "Suryodaya",
+    "Himgiri",
+    "Ganganagar",
+    "Vindhyachal",
+    "Kaveritech",
+    "Shaktimaan",
+    "Nilgirion",
+    "Rajhansa",
+    "Chandrika",
+    "Meghdoot",
+    "Aryavarta",
+    "Devbhumi",
+    "Padmavanti",
+    "Trishulin",
+    "Konarkya",
+    "Sahyadrin",
+    "Malwanath",
+    "Indrayan",
+    "Bharani",
+    "Narmadeya",
+    "Kanchanjang",
+    "Vaishalik",
+    "Ujjwalan",
+    "Dhruvtara"
+   ],
+   "words": {
+    "mining": [
+     "Mines",
+     "Minerals",
+     "Coalfields"
+    ],
+    "energy": [
+     "Power",
+     "Urja",
+     "Petroleum"
+    ],
+    "metal": [
+     "Steel",
+     "Ispat",
+     "Metals"
+    ],
+    "chem": [
+     "Chemicals",
+     "Polymers",
+     "Petrochem"
+    ],
+    "food": [
+     "Foods",
+     "Dairy",
+     "Agro Foods"
+    ],
+    "textile": [
+     "Textiles",
+     "Mills",
+     "Garments"
+    ],
+    "wood": [
+     "Paper",
+     "Timber",
+     "Furniture"
+    ],
+    "machine": [
+     "Engineering",
+     "Machines",
+     "Industries"
+    ],
+    "tech": [
+     "Electronics",
+     "Semicon",
+     "Instruments"
+    ],
+    "car": [
+     "Motors",
+     "Auto",
+     "Components"
+    ],
+    "arms": [
+     "Defence",
+     "Ordnance",
+     "Aerostructures"
+    ],
+    "build": [
+     "Infra",
+     "Cement",
+     "Constructions"
+    ],
+    "trade": [
+     "Retail",
+     "Traders",
+     "Bazaar"
+    ],
+    "transport": [
+     "Logistics",
+     "Roadways",
+     "Shipping"
+    ],
+    "telecom": [
+     "Telecom",
+     "Networks",
+     "Connect"
+    ],
+    "soft": [
+     "Infotech",
+     "Software",
+     "Systems"
+    ],
+    "finance": [
+     "Bank",
+     "Insurance",
+     "Finance"
+    ],
+    "estate": [
+     "Realty",
+     "Estates",
+     "Homes"
+    ],
+    "service": [
+     "Services",
+     "Consultancy",
+     "Associates"
+    ],
+    "media": [
+     "Media",
+     "Prakashan",
+     "Broadcast"
+    ],
+    "hotel": [
+     "Hotels",
+     "Tourism",
+     "Hospitality"
+    ],
+    "pharma": [
+     "Pharma",
+     "Labs",
+     "Lifesciences"
+    ],
+    "farm": [
+     "Agro",
+     "Seeds",
+     "Plantations"
+    ]
+   },
+   "forms": [
+    "Ltd.",
+    "Pvt. Ltd.",
+    "Industries",
+    "Group"
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "Bharatiya {w} Nigam"
+  },
+  "zh": {
+   "roots": [
+    "Huaxing",
+    "Donghe",
+    "Longshan",
+    "Beiyue",
+    "Jinhai",
+    "Tianlu",
+    "Yunfeng",
+    "Changming",
+    "Hongda-Li",
+    "Zhenhua-Bei",
+    "Xinyuan-Hai",
+    "Baoshi",
+    "Guangrun",
+    "Yongsheng-Da",
+    "Shengtai",
+    "Qinglong-Jiang",
+    "Heping-Lu",
+    "Ruifeng-Mao",
+    "Taihuan",
+    "Wanjia-Lin",
+    "Fuxing-He",
+    "Mingzhu-Dong",
+    "Lanhai",
+    "Jiuding-Shan"
+   ],
+   "words": {
+    "mining": [
+     "Mining",
+     "Minerals",
+     "Coal"
+    ],
+    "energy": [
+     "Energy",
+     "Power",
+     "Petroleum"
+    ],
+    "metal": [
+     "Steel",
+     "Metals",
+     "Aluminium"
+    ],
+    "chem": [
+     "Chemical",
+     "Polymer",
+     "Petrochemical"
+    ],
+    "food": [
+     "Foods",
+     "Dairy",
+     "Beverage"
+    ],
+    "textile": [
+     "Textile",
+     "Garment",
+     "Silk"
+    ],
+    "wood": [
+     "Paper",
+     "Furniture",
+     "Timber"
+    ],
+    "machine": [
+     "Heavy Industry",
+     "Machinery",
+     "Equipment"
+    ],
+    "tech": [
+     "Microelectronics",
+     "Electronics",
+     "Precision"
+    ],
+    "car": [
+     "Auto",
+     "Motor",
+     "Auto Parts"
+    ],
+    "arms": [
+     "Armament",
+     "Defense",
+     "Aerospace"
+    ],
+    "build": [
+     "Construction",
+     "Cement",
+     "Engineering"
+    ],
+    "trade": [
+     "Trading",
+     "Department Stores",
+     "Wholesale"
+    ],
+    "transport": [
+     "Logistics",
+     "Shipping",
+     "Railway"
+    ],
+    "telecom": [
+     "Telecom",
+     "Communications",
+     "Networks"
+    ],
+    "soft": [
+     "Software",
+     "Digital",
+     "Data"
+    ],
+    "finance": [
+     "Bank",
+     "Insurance",
+     "Trust"
+    ],
+    "estate": [
+     "Property",
+     "Land",
+     "Housing"
+    ],
+    "service": [
+     "Services",
+     "Consulting",
+     "Enterprise"
+    ],
+    "media": [
+     "Media",
+     "Publishing",
+     "Culture"
+    ],
+    "hotel": [
+     "Hotels",
+     "Tourism",
+     "Travel"
+    ],
+    "pharma": [
+     "Pharmaceutical",
+     "Biotech",
+     "Medicine"
+    ],
+    "farm": [
+     "Agriculture",
+     "Grain",
+     "Seeds"
+    ]
+   },
+   "forms": [
+    "Group",
+    "Co., Ltd.",
+    "Corporation",
+    "Holdings"
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "China State {w}"
+  },
+  "ja": {
+   "roots": [
+    "Akitsushima",
+    "Hoshikawa",
+    "Kurobane",
+    "Tatsumori",
+    "Minatogawa",
+    "Yukihana",
+    "Oozora",
+    "Shirakaze",
+    "Fujimori-Kai",
+    "Asagiri",
+    "Tsurugaoka",
+    "Kaminari",
+    "Hamanasu",
+    "Kitahoshi",
+    "Okutama-Den",
+    "Seiryu-Do",
+    "Momiji-Ya",
+    "Aozaki",
+    "Takamine-Ko",
+    "Isonami",
+    "Harukaze",
+    "Nagisaka",
+    "Mikazuki",
+    "Usugumo"
+   ],
+   "words": {
+    "mining": [
+     "Kogyo",
+     "Mining",
+     "Materials"
+    ],
+    "energy": [
+     "Denryoku",
+     "Energy",
+     "Oil"
+    ],
+    "metal": [
+     "Steel",
+     "Metals",
+     "Seikosho"
+    ],
+    "chem": [
+     "Chemical",
+     "Kagaku",
+     "Polymer"
+    ],
+    "food": [
+     "Foods",
+     "Shokuhin",
+     "Brewery"
+    ],
+    "textile": [
+     "Textile",
+     "Fiber",
+     "Apparel"
+    ],
+    "wood": [
+     "Paper",
+     "Wood",
+     "Furniture"
+    ],
+    "machine": [
+     "Heavy Industries",
+     "Machinery",
+     "Works"
+    ],
+    "tech": [
+     "Electronics",
+     "Denki",
+     "Precision"
+    ],
+    "car": [
+     "Motors",
+     "Jidosha",
+     "Auto Parts"
+    ],
+    "arms": [
+     "Defense Systems",
+     "Heavy Arms",
+     "Aero"
+    ],
+    "build": [
+     "Kensetsu",
+     "Cement",
+     "Construction"
+    ],
+    "trade": [
+     "Shoji",
+     "Stores",
+     "Trading"
+    ],
+    "transport": [
+     "Unyu",
+     "Logistics",
+     "Lines"
+    ],
+    "telecom": [
+     "Telecom",
+     "Tsushin",
+     "Networks"
+    ],
+    "soft": [
+     "Systems",
+     "Software",
+     "Data"
+    ],
+    "finance": [
+     "Bank",
+     "Insurance",
+     "Securities"
+    ],
+    "estate": [
+     "Fudosan",
+     "Estate",
+     "Homes"
+    ],
+    "service": [
+     "Services",
+     "Consulting",
+     "Partners"
+    ],
+    "media": [
+     "Shimbun",
+     "Broadcasting",
+     "Publishing"
+    ],
+    "hotel": [
+     "Hotels",
+     "Kanko",
+     "Travel"
+    ],
+    "pharma": [
+     "Pharma",
+     "Seiyaku",
+     "Medical"
+    ],
+    "farm": [
+     "Nogyo",
+     "Farms",
+     "Rice"
+    ]
+   },
+   "forms": [
+    "K.K.",
+    "Co., Ltd.",
+    "Holdings",
+    "Group"
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "Japan {w} Agency"
+  },
+  "ko": {
+   "roots": [
+    "Haneulbit",
+    "Cheongsan",
+    "Donghaeju",
+    "Baekdusol",
+    "Hanbyeol",
+    "Geumgangsu",
+    "Namsanho",
+    "Mireuk",
+    "Saebyeok",
+    "Taebaekin",
+    "Pureunsol",
+    "Jinhaeng",
+    "Seorabeol",
+    "Areum-Nuri",
+    "Daebaram",
+    "Hwarangdae",
+    "Gaonnuri",
+    "Onbitgo",
+    "Byeoksan-Ho",
+    "Yeongsan-Dae",
+    "Miraeon",
+    "Solnae",
+    "Duruin",
+    "Garamsan"
+   ],
+   "words": {
+    "mining": [
+     "Resources",
+     "Mining",
+     "Minerals"
+    ],
+    "energy": [
+     "Energy",
+     "Power",
+     "Oil"
+    ],
+    "metal": [
+     "Steel",
+     "Metals",
+     "Zinc"
+    ],
+    "chem": [
+     "Chemical",
+     "Petrochem",
+     "Polymer"
+    ],
+    "food": [
+     "Foods",
+     "Confectionery",
+     "Brewery"
+    ],
+    "textile": [
+     "Textile",
+     "Apparel",
+     "Fashion"
+    ],
+    "wood": [
+     "Paper",
+     "Furniture",
+     "Wood"
+    ],
+    "machine": [
+     "Heavy Industries",
+     "Machinery",
+     "Engineering"
+    ],
+    "tech": [
+     "Electronics",
+     "Semicon",
+     "Display"
+    ],
+    "car": [
+     "Motors",
+     "Mobis",
+     "Autoparts"
+    ],
+    "arms": [
+     "Defense",
+     "Aerospace",
+     "Dynamics"
+    ],
+    "build": [
+     "Construction",
+     "Cement",
+     "E&C"
+    ],
+    "trade": [
+     "Mart",
+     "Trading",
+     "Retail"
+    ],
+    "transport": [
+     "Shipping",
+     "Logistics",
+     "Express"
+    ],
+    "telecom": [
+     "Telecom",
+     "Networks",
+     "Mobile"
+    ],
+    "soft": [
+     "Software",
+     "Games",
+     "Data"
+    ],
+    "finance": [
+     "Bank",
+     "Life",
+     "Securities"
+    ],
+    "estate": [
+     "Development",
+     "Properties",
+     "Homes"
+    ],
+    "service": [
+     "Services",
+     "Consulting",
+     "Partners"
+    ],
+    "media": [
+     "Media",
+     "Broadcasting",
+     "Entertainment"
+    ],
+    "hotel": [
+     "Hotels",
+     "Resort",
+     "Travel"
+    ],
+    "pharma": [
+     "Pharm",
+     "Bio",
+     "Medical"
+    ],
+    "farm": [
+     "Agro",
+     "Farm",
+     "Seeds"
+    ]
+   },
+   "forms": [
+    "Co., Ltd.",
+    "Corp.",
+    "Group",
+    "Holdings"
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "Korea {w} Corporation"
+  },
+  "el": {
+   "roots": [
+    "Aigaion",
+    "Thalassa",
+    "Olympias",
+    "Kallisti",
+    "Meltemi",
+    "Argolida",
+    "Kykladon",
+    "Pindaros",
+    "Arkadion",
+    "Delphiki",
+    "Lavrion-Neo",
+    "Heliades",
+    "Nautilia",
+    "Thessalis",
+    "Korinthos-Neo",
+    "Athinais",
+    "Zephyros",
+    "Kerkyra-Nova",
+    "Anatoli",
+    "Parnassia",
+    "Minoiki",
+    "Rodinia",
+    "Euripos",
+    "Messinia"
+   ],
+   "words": {
+    "mining": [
+     "Minerals",
+     "Metallevmata",
+     "Lignite"
+    ],
+    "energy": [
+     "Energeia",
+     "Hellas Power",
+     "Petroleum"
+    ],
+    "metal": [
+     "Metals",
+     "Steel",
+     "Aluminium"
+    ],
+    "chem": [
+     "Chemicals",
+     "Plastics",
+     "Polymers"
+    ],
+    "food": [
+     "Foods",
+     "Dairy",
+     "Olive"
+    ],
+    "textile": [
+     "Textiles",
+     "Fashion",
+     "Cotton"
+    ],
+    "wood": [
+     "Wood",
+     "Paper",
+     "Furniture"
+    ],
+    "machine": [
+     "Machinery",
+     "Industries",
+     "Works"
+    ],
+    "tech": [
+     "Electronics",
+     "Instruments",
+     "Tech"
+    ],
+    "car": [
+     "Motors",
+     "Parts",
+     "Vehicles"
+    ],
+    "arms": [
+     "Defence",
+     "Arms",
+     "Aero"
+    ],
+    "build": [
+     "Constructions",
+     "Cement",
+     "Techniki"
+    ],
+    "trade": [
+     "Emporiki",
+     "Markets",
+     "Stores"
+    ],
+    "transport": [
+     "Maritime",
+     "Shipping",
+     "Logistics"
+    ],
+    "telecom": [
+     "Telecom",
+     "Networks",
+     "Mobile"
+    ],
+    "soft": [
+     "Software",
+     "Data",
+     "Systems"
+    ],
+    "finance": [
+     "Bank",
+     "Insurance",
+     "Finance"
+    ],
+    "estate": [
+     "Estates",
+     "Homes",
+     "Akinita"
+    ],
+    "service": [
+     "Services",
+     "Consulting",
+     "Partners"
+    ],
+    "media": [
+     "Media",
+     "Press",
+     "Ekdoseis"
+    ],
+    "hotel": [
+     "Hotels",
+     "Resorts",
+     "Cruises"
+    ],
+    "pharma": [
+     "Pharma",
+     "Labs",
+     "Medical"
+    ],
+    "farm": [
+     "Agro",
+     "Farms",
+     "Vineyards"
+    ]
+   },
+   "forms": [
+    "S.A.",
+    "Group",
+    "Holdings",
+    "Ltd."
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "Hellenic State {w}"
+  },
+  "generic": {
+   "roots": [
+    "Tamarindo",
+    "Baobab-Star",
+    "Zambara",
+    "Kilimba",
+    "Savannah-Gate",
+    "Lakeview-Sun",
+    "Umoja-Kazi",
+    "Ndovu",
+    "Mto-Mkubwa",
+    "Nyota",
+    "Lotus-Crown",
+    "Mekongia",
+    "Batik-Raya",
+    "Garudara",
+    "Seribu-Pulau",
+    "Coralina",
+    "Palmgrove",
+    "Bayu-Laut",
+    "Monsoona",
+    "Terra-Nova-Sur",
+    "Kalahara",
+    "Nileside",
+    "Sahelia",
+    "Acaciana"
+   ],
+   "words": {
+    "mining": [
+     "Mining",
+     "Minerals",
+     "Resources"
+    ],
+    "energy": [
+     "Energy",
+     "Power",
+     "Petroleum"
+    ],
+    "metal": [
+     "Metals",
+     "Steel",
+     "Smelting"
+    ],
+    "chem": [
+     "Chemicals",
+     "Plastics",
+     "Fertilizers"
+    ],
+    "food": [
+     "Foods",
+     "Mills",
+     "Breweries"
+    ],
+    "textile": [
+     "Textiles",
+     "Garments",
+     "Cotton"
+    ],
+    "wood": [
+     "Timber",
+     "Furniture",
+     "Paper"
+    ],
+    "machine": [
+     "Industries",
+     "Machinery",
+     "Works"
+    ],
+    "tech": [
+     "Electronics",
+     "Assembly",
+     "Technology"
+    ],
+    "car": [
+     "Motors",
+     "Vehicles",
+     "Parts"
+    ],
+    "arms": [
+     "Arms",
+     "Defence",
+     "Ordnance"
+    ],
+    "build": [
+     "Construction",
+     "Cement",
+     "Builders"
+    ],
+    "trade": [
+     "Trading",
+     "Stores",
+     "Markets"
+    ],
+    "transport": [
+     "Transport",
+     "Shipping",
+     "Logistics"
+    ],
+    "telecom": [
+     "Telecom",
+     "Mobile",
+     "Networks"
+    ],
+    "soft": [
+     "Digital",
+     "Software",
+     "Data"
+    ],
+    "finance": [
+     "Bank",
+     "Insurance",
+     "Finance"
+    ],
+    "estate": [
+     "Properties",
+     "Estates",
+     "Housing"
+    ],
+    "service": [
+     "Services",
+     "Partners",
+     "Consulting"
+    ],
+    "media": [
+     "Media",
+     "Press",
+     "Radio"
+    ],
+    "hotel": [
+     "Hotels",
+     "Safaris",
+     "Tourism"
+    ],
+    "pharma": [
+     "Pharma",
+     "Health",
+     "Medical"
+    ],
+    "farm": [
+     "Plantations",
+     "Agro",
+     "Farms"
+    ]
+   },
+   "forms": [
+    "Ltd.",
+    "Group",
+    "Co.",
+    "Holdings"
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "National {w} Corporation"
+  },
+  "hu": {
+   "roots": [
+    "Hortobányi",
+    "Pannonvár",
+    "Tiszavirág",
+    "Mátraalja",
+    "Bakonyér",
+    "Szentmihályi",
+    "Erdőszél",
+    "Kárpátia-Új",
+    "Transilvana",
+    "Carpatina",
+    "Dunărea-Est",
+    "Moldavița",
+    "Oltenița-Nord",
+    "Brădet",
+    "Codrul",
+    "Nistrean",
+    "Baltika-Uus",
+    "Merivälja",
+    "Dzintara",
+    "Daugavin",
+    "Nemunėlis",
+    "Gintarė",
+    "Kuršių",
+    "Pajūrio"
+   ],
+   "words": {
+    "mining": [
+     "Bánya",
+     "Minerals",
+     "Resurse"
+    ],
+    "energy": [
+     "Energia",
+     "Power",
+     "Petrol"
+    ],
+    "metal": [
+     "Acél",
+     "Oțel",
+     "Metal"
+    ],
+    "chem": [
+     "Vegyi",
+     "Chimie",
+     "Plast"
+    ],
+    "food": [
+     "Élelmiszer",
+     "Lactate",
+     "Foods"
+    ],
+    "textile": [
+     "Textil",
+     "Moda",
+     "Linen"
+    ],
+    "wood": [
+     "Fa",
+     "Mobila",
+     "Timber"
+    ],
+    "machine": [
+     "Gépgyár",
+     "Mașini",
+     "Industrial"
+    ],
+    "tech": [
+     "Elektronika",
+     "Tech",
+     "Instruments"
+    ],
+    "car": [
+     "Motor",
+     "Auto",
+     "Parts"
+    ],
+    "arms": [
+     "Arsenal",
+     "Defence",
+     "Systems"
+    ],
+    "build": [
+     "Építő",
+     "Construct",
+     "Cement"
+    ],
+    "trade": [
+     "Kereskedelmi",
+     "Comerț",
+     "Market"
+    ],
+    "transport": [
+     "Trans",
+     "Logistic",
+     "Shipping"
+    ],
+    "telecom": [
+     "Telekom",
+     "Net",
+     "Mobil"
+    ],
+    "soft": [
+     "Szoftver",
+     "Data",
+     "Digital"
+    ],
+    "finance": [
+     "Bank",
+     "Asigurări",
+     "Kapital"
+    ],
+    "estate": [
+     "Ingatlan",
+     "Imobiliare",
+     "Homes"
+    ],
+    "service": [
+     "Szolgáltató",
+     "Consult",
+     "Servicii"
+    ],
+    "media": [
+     "Média",
+     "Press",
+     "Radio"
+    ],
+    "hotel": [
+     "Hotel",
+     "Turism",
+     "Spa"
+    ],
+    "pharma": [
+     "Pharma",
+     "Labor",
+     "Medical"
+    ],
+    "farm": [
+     "Agro",
+     "Mező",
+     "Grain"
+    ]
+   },
+   "forms": [
+    "Zrt.",
+    "S.A.",
+    "SIA",
+    "UAB"
+   ],
+   "pattern": "{r} {w} {f}",
+   "state": "Állami {w}"
+  }
+ },
+ "countries": {
+  "POL": "pl",
+  "DEU": "de",
+  "AUT": "de",
+  "CHE": "de",
+  "LIE": "de",
+  "LUX": "de",
+  "USA": "en",
+  "GBR": "en",
+  "IRL": "en",
+  "CAN": "en",
+  "AUS": "en",
+  "NZL": "en",
+  "MLT": "en",
+  "FRA": "fr",
+  "BEL": "fr",
+  "MCO": "fr",
+  "SEN": "fr",
+  "CIV": "fr",
+  "CMR": "fr",
+  "MLI": "fr",
+  "BFA": "fr",
+  "NER": "fr",
+  "TCD": "fr",
+  "GAB": "fr",
+  "COG": "fr",
+  "COD": "fr",
+  "MDG": "fr",
+  "HTI": "fr",
+  "BEN": "fr",
+  "TGO": "fr",
+  "GIN": "fr",
+  "CAF": "fr",
+  "DJI": "fr",
+  "BDI": "fr",
+  "ESP": "es",
+  "AND": "es",
+  "MEX": "es",
+  "ARG": "es",
+  "CHL": "es",
+  "COL": "es",
+  "PER": "es",
+  "VEN": "es",
+  "ECU": "es",
+  "BOL": "es",
+  "PRY": "es",
+  "URY": "es",
+  "CUB": "es",
+  "DOM": "es",
+  "GTM": "es",
+  "HND": "es",
+  "SLV": "es",
+  "NIC": "es",
+  "CRI": "es",
+  "PAN": "es",
+  "GNQ": "es",
+  "PRT": "pt",
+  "BRA": "pt",
+  "AGO": "pt",
+  "MOZ": "pt",
+  "CPV": "pt",
+  "GNB": "pt",
+  "STP": "pt",
+  "TLS": "pt",
+  "ITA": "it",
+  "SMR": "it",
+  "VAT": "it",
+  "NOR": "nordic",
+  "SWE": "nordic",
+  "DNK": "nordic",
+  "FIN": "nordic",
+  "ISL": "nordic",
+  "NLD": "nordic",
+  "CZE": "balkan",
+  "SVK": "balkan",
+  "SVN": "balkan",
+  "HRV": "balkan",
+  "SRB": "balkan",
+  "BIH": "balkan",
+  "MNE": "balkan",
+  "MKD": "balkan",
+  "BGR": "balkan",
+  "ALB": "balkan",
+  "KOS": "balkan",
+  "RUS": "ru",
+  "BLR": "ru",
+  "UKR": "ru",
+  "KAZ": "ru",
+  "KGZ": "ru",
+  "TJK": "ru",
+  "UZB": "ru",
+  "TKM": "ru",
+  "ARM": "ru",
+  "GEO": "ru",
+  "MNG": "ru",
+  "TUR": "tr",
+  "AZE": "tr",
+  "SAU": "ar",
+  "ARE": "ar",
+  "QAT": "ar",
+  "KWT": "ar",
+  "BHR": "ar",
+  "OMN": "ar",
+  "EGY": "ar",
+  "IRQ": "ar",
+  "SYR": "ar",
+  "JOR": "ar",
+  "LBN": "ar",
+  "YEM": "ar",
+  "LBY": "ar",
+  "TUN": "ar",
+  "DZA": "ar",
+  "MAR": "ar",
+  "SDN": "ar",
+  "MRT": "ar",
+  "PSE": "ar",
+  "SOM": "ar",
+  "IRN": "fa",
+  "AFG": "fa",
+  "ISR": "he",
+  "IND": "in",
+  "PAK": "in",
+  "BGD": "in",
+  "LKA": "in",
+  "NPL": "in",
+  "BTN": "in",
+  "MDV": "in",
+  "CHN": "zh",
+  "TWN": "zh",
+  "SGP": "zh",
+  "JPN": "ja",
+  "KOR": "ko",
+  "PRK": "ko",
+  "GRC": "el",
+  "CYP": "el",
+  "HUN": "hu",
+  "ROU": "hu",
+  "MDA": "hu",
+  "EST": "hu",
+  "LVA": "hu",
+  "LTU": "hu"
+ },
+ "forms": {
+  "HUN": [
+   "Zrt.",
+   "Nyrt.",
+   "Kft."
+  ],
+  "ROU": [
+   "S.A.",
+   "S.R.L."
+  ],
+  "MDA": [
+   "S.A.",
+   "S.R.L."
+  ],
+  "EST": [
+   "AS",
+   "OÜ"
+  ],
+  "LVA": [
+   "SIA",
+   "AS"
+  ],
+  "LTU": [
+   "UAB",
+   "AB"
+  ],
+  "SWE": [
+   "AB"
+  ],
+  "NOR": [
+   "ASA",
+   "AS"
+  ],
+  "DNK": [
+   "A/S",
+   "ApS"
+  ],
+  "FIN": [
+   "Oyj",
+   "Oy"
+  ],
+  "ISL": [
+   "hf.",
+   "ehf."
+  ],
+  "NLD": [
+   "N.V.",
+   "B.V."
+  ],
+  "CZE": [
+   "a.s.",
+   "s.r.o."
+  ],
+  "SVK": [
+   "a.s.",
+   "s.r.o."
+  ],
+  "SVN": [
+   "d.d.",
+   "d.o.o."
+  ],
+  "HRV": [
+   "d.d.",
+   "d.o.o."
+  ],
+  "SRB": [
+   "a.d.",
+   "d.o.o."
+  ],
+  "BIH": [
+   "d.d.",
+   "d.o.o."
+  ],
+  "MNE": [
+   "a.d.",
+   "d.o.o."
+  ],
+  "MKD": [
+   "a.d.",
+   "d.o.o."
+  ],
+  "BGR": [
+   "AD",
+   "EOOD"
+  ],
+  "ALB": [
+   "Sh.A.",
+   "Sh.p.k."
+  ],
+  "KOS": [
+   "Sh.A.",
+   "L.L.C."
+  ],
+  "GBR": [
+   "plc",
+   "Ltd",
+   "Group"
+  ],
+  "IRL": [
+   "plc",
+   "Ltd",
+   "Group"
+  ],
+  "CHE": [
+   "AG",
+   "SA"
+  ],
+  "USA": [
+   "Inc.",
+   "Corp.",
+   "Holdings",
+   "LLC"
+  ],
+  "CAN": [
+   "Inc.",
+   "Ltd.",
+   "Corp."
+  ],
+  "PRT": [
+   "S.A.",
+   "Lda."
+  ],
+  "BEL": [
+   "SA",
+   "NV"
+  ],
+  "LUX": [
+   "S.A.",
+   "S.à r.l."
+  ]
+ },
+ "state": {
+  "PRT": "{w} de Portugal",
+  "AUT": "Österreichische {w}",
+  "CHE": "Eidgenössische {w}",
+  "SWE": "Statens {w}",
+  "FIN": "Valtion {w}",
+  "USA": "Federal {w}",
+  "GBR": "National {w}",
+  "CZE": "Státní {w}",
+  "SVK": "Štátne {w}",
+  "TWN": "Taiwan {w} Corporation",
+  "SGP": "Singapore {w} Corporation",
+  "PAK": "Pakistan {w} Corporation",
+  "PRK": "State {w} Bureau",
+  "ROU": "{w} de Stat",
+  "AFG": "National {w} Company"
+ }
+}

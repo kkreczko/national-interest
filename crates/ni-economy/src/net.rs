@@ -1,0 +1,105 @@
+use crate::stat::Stat;
+use ni_core::prelude::*;
+use rayon::prelude::*;
+use std::{cmp::Reverse, collections::{BTreeSet, BinaryHeap}};
+
+fn tariff(cargo: Cargo, mode: Mode) -> Option<(f64, f64)> {
+    Some(match (cargo, mode) {
+        (Cargo::General, Mode::Road) => (0.07, 0.0), (Cargo::General, Mode::Rail) => (0.03, 3.0), (Cargo::General, Mode::Sea) => (0.004, 8.0),
+        (Cargo::Liquid, Mode::PipelineOil) => (0.008, 0.0), (Cargo::Liquid, Mode::Sea) => (0.004, 4.0), (Cargo::Liquid, Mode::Rail) => (0.035, 3.0), (Cargo::Liquid, Mode::Road) => (0.1, 0.0),
+        (Cargo::PipeGas, Mode::PipelineGas) => (0.015, 0.0), (Cargo::Lng, Mode::Sea) => (0.008, 60.0), (Cargo::Power, Mode::Power) => (8.5, 0.0),
+        _ => return None,
+    })
+}
+pub fn edge_cost(cargo: Cargo, e: &Edge, regions: u16) -> Option<f64> {
+    let (km, port) = tariff(cargo, e.mode)?;
+    Some(km * e.km.max(1.0) + if e.mode == Mode::Sea && (e.a < regions) != (e.b < regions) { port } else { 0.0 })
+}
+pub fn usable(e: &Edge) -> f64 { if e.closed { 0.0 } else { (1.0 - e.damage).clamp(0.0, 1.0) } }
+
+pub fn stamp(n: &Network) -> u64 {
+    n.edges.iter().enumerate().fold(n.edges.len() as u64, |h, (i, e)| { let s = (usable(e) * 4.0).round() as u64; if s == 4 { h } else { mix(h ^ ((i as u64) << 8 | s)) } })
+}
+
+struct Graph { adj: Vec<Vec<(u16, u32, f64)>> }
+fn graph(w: &World, cargo: Cargo) -> Graph {
+    let n = w.network.regions as usize;
+    let nodes = w.network.edges.iter().map(|e| e.a.max(e.b) as usize + 1).max().unwrap_or(0).max(n);
+    let mut adj = vec![vec![]; nodes];
+    for (i, e) in w.network.edges.iter().enumerate() {
+        let u = usable(e);
+        if u < 0.05 { continue; }
+        if let Some(c) = edge_cost(cargo, e, w.network.regions) { let c = c * (1.0 + (1.0 - u) * 3.0 + (e.load - 1.0).max(0.0) * 1.5); adj[e.a as usize].push((e.b, i as u32, c)); adj[e.b as usize].push((e.a, i as u32, c)); }
+    }
+    Graph { adj }
+}
+fn dijkstra(g: &Graph, sources: &[u16]) -> (Vec<f64>, Vec<(u16, u32)>) {
+    let mut dist = vec![f64::INFINITY; g.adj.len()];
+    let mut prev = vec![(u16::MAX, u32::MAX); g.adj.len()];
+    let mut heap = BinaryHeap::new();
+    let key = |d: f64| (d * 1e4) as u64;
+    for s in sources { if (*s as usize) < dist.len() { dist[*s as usize] = 0.0; heap.push(Reverse((0u64, *s))); } }
+    while let Some(Reverse((k, u))) = heap.pop() {
+        let du = dist[u as usize];
+        if k > key(du) { continue; }
+        for (v, e, c) in &g.adj[u as usize] {
+            let nd = du + c;
+            if nd + 1e-9 < dist[*v as usize] { dist[*v as usize] = nd; prev[*v as usize] = (u, *e); heap.push(Reverse((key(nd), *v))); }
+        }
+    }
+    (dist, prev)
+}
+
+fn hubs(st: &Stat, c: &Country, cargo: Cargo, export: bool) -> Vec<u16> {
+    let g = match cargo { Cargo::PipeGas | Cargo::Lng => Some(st.id.gas), Cargo::Liquid => Some(st.id.crude), _ => None };
+    let mut made = vec![0.0; c.regions.len()];
+    if export && let Some(g) = g { for p in &c.econ.plants { if st.makers[g].iter().any(|m| m.0 == p.industry.i()) { made[p.region as usize] += p.capacity; } } }
+    if made.iter().sum::<f64>() <= 0.0 { for (r, x) in c.regions.iter().zip(&mut made) { *x = r.econ.gdp_y; } }
+    let mut ix: Vec<usize> = (0..made.len()).collect();
+    ix.sort_by(|a, b| made[*b].total_cmp(&made[*a]).then(a.cmp(b)));
+    let top = made[ix[0]];
+    ix.into_iter().take(4).filter(|i| made[*i] >= 0.25 * top).map(|i| c.regions[i].id.0).collect()
+}
+
+pub fn reroute(st: &Stat, w: &mut World, all: bool) {
+    let mut need: BTreeSet<(CountryId, Cargo, CountryId)> = BTreeSet::new();
+    for (to, goods) in w.trade.pref.iter().enumerate() {
+        for (g, sup) in goods.iter().enumerate() {
+            let Some(k) = st.cargo(g) else { continue };
+            for (from, _) in sup { need.insert((*from, k, CountryId(to as u16))); if k == Cargo::PipeGas { need.insert((*from, Cargo::Lng, CountryId(to as u16))); } }
+        }
+    }
+    let old: std::collections::BTreeMap<_, _> = w.trade.routes.iter().map(|r| ((r.from, r.cargo, r.to), (r.cost0, r.open, r.load))).collect();
+    if !all && need.iter().all(|k| old.contains_key(k)) { return; }
+    let kinds = [Cargo::General, Cargo::Liquid, Cargo::PipeGas, Cargo::Lng, Cargo::Power];
+    let graphs: Vec<Graph> = kinds.iter().map(|k| graph(w, *k)).collect();
+    let mut jobs: Vec<((CountryId, Cargo), Vec<CountryId>)> = vec![];
+    for (f, k, t) in need { match jobs.last_mut() { Some(j) if j.0 == (f, k) => j.1.push(t), _ => jobs.push(((f, k), vec![t])) } }
+    let wr = &*w;
+    let routes: Vec<Vec<Route>> = jobs.par_iter().map(|((from, cargo), tos)| {
+        let gi = kinds.iter().position(|k| k == cargo).unwrap_or(0);
+        let (dist, prev) = dijkstra(&graphs[gi], &hubs(st, wr.country(*from), *cargo, true));
+        tos.iter().map(|to| {
+            let end = hubs(st, wr.country(*to), *cargo, false).into_iter().filter(|h| (*h as usize) < dist.len()).min_by(|a, b| dist[*a as usize].total_cmp(&dist[*b as usize]));
+            let (cost0, open, load) = old.get(&(*from, *cargo, *to)).copied().unwrap_or((0.0, 1.0, 0.0));
+            let mut r = Route { from: *from, to: *to, cargo: *cargo, edges: vec![], cost: f64::MAX, cost0, open: 0.0, load };
+            if let Some(end) = end && dist[end as usize].is_finite() {
+                let mut at = end;
+                while prev[at as usize].1 != u32::MAX { let (p, e) = prev[at as usize]; r.edges.push(e); at = p; }
+                r.edges.reverse();
+                r.cost = dist[end as usize];
+                r.open = if open > 0.0 { open } else { 1.0 };
+                if r.cost0 <= 0.0 { r.cost0 = r.cost; }
+            } else if r.cost0 <= 0.0 && !matches!(cargo, Cargo::PipeGas | Cargo::Lng | Cargo::Power) {
+                r.cost0 = 400.0; r.cost = 400.0; r.open = 1.0;
+            }
+            r
+        }).collect()
+    }).collect();
+    w.trade.routes = routes.into_iter().flatten().collect();
+    w.trade.net_stamp = stamp(&w.network);
+}
+
+pub fn edge_flow(kind: Mode, kt: f64, gwh_per_kt: f64) -> f64 {
+    match kind { Mode::Road | Mode::Rail | Mode::Sea => kt * WEEKS_PER_YEAR / 1000.0, Mode::PipelineOil | Mode::PipelineGas => kt * gwh_per_kt * WEEKS_PER_YEAR / 1000.0, Mode::Power => kt * 1000.0 / (8760.0 / WEEKS_PER_YEAR) }
+}

@@ -1,0 +1,557 @@
+use crate::stat::*;
+use ni_core::prelude::*;
+
+pub const U0: f64 = 0.82;
+
+pub struct Rules { pub vat: Vec<f64>, pub excise: Vec<f64>, pub cap: Vec<f64>, pub subsidy: Vec<f64>, pub legal: Vec<bool>, pub carbon: f64 }
+impl Rules {
+    pub fn new(st: &Stat, d: &GameData, c: &Country) -> Self {
+        let p = |k: usize| c.policies[k];
+        let s = &c.econ.x.shadow;
+        let effort = c.econ.x.tax_effort * (1.0 - 0.6 * s.undeclared) / (1.0 - 0.6 * s.undeclared0);
+        let mut r = Rules { vat: vec![0.0; st.ng], excise: vec![0.0; st.ng], cap: vec![f64::INFINITY; st.ng], subsidy: vec![0.0; st.ni], legal: st.illegal.iter().map(|x| !x).collect(), carbon: p(st.p.carbon_tax) };
+        if p(st.p.cannabis_legal) > 0.5 { r.legal[st.id.cannabis] = true; }
+        for m in &c.measures {
+            match &m.op {
+                LawOp::PriceControl { good, max_price: Some(x) } => if let Some(g) = d.find_good(good) { r.cap[g.i()] = *x; },
+                LawOp::Subsidy { industry, rate } => if let Some(i) = d.find_industry(industry) { r.subsidy[i.i()] = *rate; },
+                LawOp::GoodLegality { good, legal } => if let Some(g) = d.find_good(good) { r.legal[g.i()] = *legal; },
+                _ => {}
+            }
+        }
+        let exempt = [st.id.housing, st.id.education, st.id.healthcare, st.id.public, st.id.research, st.id.finance];
+        for g in 0..st.ng {
+            if !r.legal[g] || exempt.contains(&g) { continue; }
+            r.vat[g] = if st.food[g] { p(st.p.vat_food) } else { p(st.p.vat) } * effort;
+            if g == st.id.motor { r.excise[g] = p(st.p.excise_fuel) * effort; }
+            if g == st.id.alcohol || g == st.id.cigarettes || g == st.id.cannabis { r.excise[g] = p(st.p.excise_alcohol_tobacco) * effort; }
+        }
+        r
+    }
+}
+
+#[inline]
+pub fn consumer_price(st: &Stat, r: &Rules, price: f64, retail: f64, g: usize, street: f64) -> f64 { (price * (1.0 + street) + st.margin[g] * retail) * (1.0 + r.vat[g]) + price * r.excise[g] }
+
+pub fn coefs(st: &Stat, d: &GameData, x: &EconX) -> Vec<Vec<(usize, f64)>> {
+    (0..st.ni).map(|i| d.industries[i].inputs.iter().map(|(g, a)| (g.i(), st.coef(*a, g.i(), &x.intensity) * if g.i() == st.id.freight { x.logistics } else { 1.0 })).collect()).collect()
+}
+
+pub fn owner_acc(st: &Stat, p: &Plant, regions: &[Region], firms: &[Firm], crime: Acc) -> Acc {
+    match p.owner { Some(f) => firms[f.idx()].acc, None if st.sec[p.industry.i()] == Sec::Illegal => crime, None => regions[p.region as usize].econ.small_acc.unwrap_or(crime) }
+}
+
+struct Demand { ind: Vec<f64>, home: Vec<f64>, publ: Vec<f64> }
+struct Fills { ind: Vec<f64>, home: Vec<f64>, publ: Vec<f64> }
+
+fn ration(st: &Stat, g: usize, have: f64, ind: f64, home: f64, publ: f64) -> (f64, f64, f64) {
+    let total = ind + home + publ;
+    if total <= 0.0 || have >= total { return (1.0, 1.0, 1.0); }
+    if st.food[g] || g == st.id.gas || g == st.id.electricity {
+        let k = (have / (ind + publ + 1.5 * home).max(1e-12)).max(0.0);
+        let fh = (1.5 * k).min(1.0);
+        let rest = if ind + publ > 0.0 { ((have - fh * home) / (ind + publ)).clamp(0.0, 1.0) } else { 1.0 };
+        (rest, fh, rest)
+    } else { let k = (have / total).max(0.0); (k, k, k) }
+}
+
+pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
+    let rules = Rules::new(st, d, c);
+    let fire_guard = c.policies[st.p.labor_protection];
+    let pw = c.policies[st.p.public_wages];
+    let strikes = 1.0 - 0.5 * c.society.strikes.clamp(0.0, 1.0);
+    let energy_sub = c.policies[st.p.subsidy_energy];
+    let kr = c.policies[st.p.corporate_tax];
+    let Country { regions, firms, econ, .. } = c;
+    let Econ { ledger, gov, fx_dealer, plants, price, x, m, supply, demand, imports, exports, loans, .. } = econ;
+    let (gov, dealer) = (*gov, *fx_dealer);
+    let (Some(merchant), Some(crime), Some(capex)) = (x.merchant, x.crime, x.capex) else { return };
+    let (nr, ng, ni) = (regions.len(), st.ng, st.ni);
+    let id = &st.id;
+    x.capped = rules.cap.iter().map(|v| v.is_finite()).collect();
+
+    let coef = coefs(st, d, x);
+    let public: Vec<bool> = d.industries.iter().map(|i| i.sector == "public").collect();
+    let wage_ix: Vec<f64> = (0..ni).map(|i| { let s = &d.industries[i].skills; (s[0] * x.wage[0] + s[1] * x.wage[1] + s[2] * x.wage[2]) * if public[i] { pw } else { 1.0 } }).collect();
+    let mut cap_g = vec![0.0; ng];
+    let mut cap_i = vec![0.0; ni];
+    let mut tfp_i = vec![0.0; ni];
+    for p in plants.iter() {
+        let i = p.industry.i();
+        let k = p.capacity * regions[p.region as usize].econ.eff;
+        cap_i[i] += k;
+        tfp_i[i] += k * p.tfp;
+        for (o, (g, _)) in d.industries[i].outputs.iter().enumerate() { cap_g[g.i()] += k * x.mix[i][o]; }
+    }
+    for i in 0..ni { tfp_i[i] = if cap_i[i] > 0.0 { tfp_i[i] / cap_i[i] } else { 1.0 }; }
+    let mut need_dom = vec![0.0; ng];
+    let stock_g: Vec<f64> = (0..ng).map(|g| regions.iter().map(|r| r.econ.stock[g]).sum()).collect();
+    for g in 0..ng {
+        let dem = x.dem[g] + x.dem_ex[g];
+        let rebuild = if st.storable[g] {
+            let tau = if st.cover[g] < 1.0 { 2.0 } else { 6.0 };
+            let gap = (dem * (1.0 + st.cover[g]) - stock_g[g]) / tau;
+            dem * st.cover[g] * (1.0 - st.keep[g]) + gap.clamp(-0.6 * dem, 0.15 * x.dem[g])
+        } else { 0.0 };
+        let want = (dem + rebuild).max(0.0);
+        let dom = want * (1.0 - x.mu[g]);
+        let limit = cap_g[g] * 0.97;
+        let spill = if dom > limit && x.mu[g] > 0.0 { ((dom - limit) * 0.5).min(0.3 * x.dem[g]) } else { 0.0 };
+        x.order[g] = if x.mu[g] > 0.0 { want * x.mu[g] + spill } else { 0.0 };
+        need_dom[g] = dom;
+    }
+    let unit_in: Vec<f64> = (0..ni).map(|i| coef[i].iter().map(|(g, a)| a * price[*g] * (1.0 + rules.carbon * st.carbon(*g))).sum()).collect();
+
+    let mut util = vec![0.0; ni];
+    {
+        let need = need_dom[id.electricity];
+        let base: f64 = (2..4).map(|k| cap_i[id.power[k]] * x.dispatch[k]).sum();
+        let left = (need - base).max(0.0);
+        let w: Vec<f64> = (0..2).map(|k| cap_i[id.power[k]] * x.dispatch[k] * (-(unit_in[id.power[k]] / price[id.electricity].max(1e-6) - x.fuel_ref[k]) * 3.0).exp()).collect();
+        let sum: f64 = w.iter().sum();
+        let mut over = 0.0;
+        for k in 0..2 { let i = id.power[k]; if cap_i[i] > 0.0 && sum > 0.0 { let u = left * w[k] / sum / cap_i[i]; util[i] = u.min(0.95); over += (u - util[i]) * cap_i[i]; } }
+        for k in 0..2 { let i = id.power[k]; if over > 0.0 && cap_i[i] > 0.0 { let add = over.min((0.95 - util[i]) * cap_i[i]); util[i] += add / cap_i[i]; over -= add; } }
+        let stretch = if over > 1e-12 || sum <= 0.0 { 1.08 } else { 1.0 };
+        for k in 2..4 { let i = id.power[k]; util[i] = if need > 0.0 { (x.dispatch[k] * (need / base.max(1e-9)).min(1.0) * stretch).min(1.0) } else { 0.0 }; }
+    }
+    for i in 0..ni {
+        if id.power.contains(&i) || cap_i[i] <= 0.0 { continue; }
+        let mut u = 0.0;
+        for (o, (g, _)) in d.industries[i].outputs.iter().enumerate() { if cap_g[g.i()] > 0.0 { u += x.mix[i][o] * need_dom[g.i()] / cap_g[g.i()]; } }
+        let var = unit_in[i] + x.crew[i] * x.pay[i] * wage_ix[i] / tfp_i[i].max(1e-9);
+        let income: f64 = d.industries[i].outputs.iter().enumerate().map(|(o, (g, _))| x.mix[i][o] * x.pd[g.i()] * (0.5 + 0.5 * x.payout[g.i()])).sum::<f64>() * (1.0 + rules.subsidy[i]);
+        let gate = if public[i] { 1.0 } else { (1.0 + ((income - var) / income.max(1e-9)) * 4.0).clamp(0.15, 1.0) };
+        util[i] = u.clamp(0.0, 1.0) * gate;
+    }
+
+    let mut employed = vec![0.0; nr];
+    for p in plants.iter() { employed[p.region as usize] += p.workers; }
+    let mut want_hire = vec![0.0; nr];
+    let mut plan: Vec<f64> = Vec::with_capacity(plants.len());
+    for p in plants.iter() {
+        let i = p.industry.i();
+        let q = p.capacity * regions[p.region as usize].econ.eff * util[i];
+        plan.push(q);
+        let need = q * x.crew[i] / p.tfp.max(1e-6);
+        if need > p.workers { want_hire[p.region as usize] += (need - p.workers).min(p.workers * 0.05 + need * 0.05); }
+    }
+    let hire: Vec<f64> = (0..nr).map(|r| { let free = (regions[r].econ.labor * 0.995 - employed[r]).max(0.0) * 0.25; if want_hire[r] > free && want_hire[r] > 0.0 { free / want_hire[r] } else { 1.0 } }).collect();
+    x.vacancies = x.vacancies * 0.9 + 0.1 * want_hire.iter().zip(&hire).map(|(w, h)| w * (1.0 - h)).sum::<f64>() / employed.iter().sum::<f64>().max(1e-9);
+    let mut need_firm = vec![0.0; firms.len()];
+    let mut need_small = vec![0.0; nr];
+    let mut wages: Vec<f64> = Vec::with_capacity(plants.len());
+    for (p, q) in plants.iter_mut().zip(plan.iter_mut()) {
+        let (i, r) = (p.industry.i(), p.region as usize);
+        let need = *q * x.crew[i] / p.tfp.max(1e-6);
+        if need > p.workers { p.workers += (need - p.workers).min(p.workers * 0.05 + need * 0.05) * hire[r]; } else { p.workers -= (p.workers - need) * if regions[r].econ.eff <= 0.0 { 1.0 } else { 0.12 - 0.09 * fire_guard }; }
+        *q = q.min(p.workers * p.tfp / x.crew[i].max(1e-12) * 1.12 * strikes);
+        let w = p.workers * x.pay[i] * wage_ix[i] * regions[r].econ.wage_rel;
+        wages.push(w);
+        let cost = w + *q * unit_in[i];
+        match p.owner { Some(f) => need_firm[f.idx()] += cost, None if st.sec[i] != Sec::Illegal => need_small[r] += cost, _ => {} }
+    }
+    let credit = x.credit;
+    let mut new_loans = 0.0;
+    let mut lack = |acc: Acc, need: f64, debt: &mut f64, ledger: &mut Ledger| -> f64 {
+        let have = ledger.balance(acc);
+        if need <= have || need <= 0.0 { return 1.0; }
+        let room = (need * 26.0 * credit - *debt).max(0.0);
+        let got = ledger.issue(acc, (need - have).min(room), Flow::Loan);
+        *debt += got;
+        new_loans += got;
+        ((have + got) / need).clamp(0.0, 1.0)
+    };
+    let ok_firm: Vec<f64> = firms.iter_mut().zip(&need_firm).map(|(f, n)| if f.bankrupt { 0.0 } else { lack(f.acc, *n, &mut f.debt, ledger) }).collect();
+    let ok_small: Vec<f64> = regions.iter_mut().zip(&need_small).map(|(r, n)| match r.econ.small_acc { Some(a) => lack(a, *n, &mut r.econ.small_debt, ledger), None => 1.0 }).collect();
+    x.new_loans += new_loans;
+    *loans += new_loans;
+    for (p, q) in plants.iter().zip(plan.iter_mut()) { *q *= match p.owner { Some(f) => ok_firm[f.idx()], None => if st.sec[p.industry.i()] == Sec::Illegal { 1.0 } else { ok_small[p.region as usize] } }; }
+
+    let mut dm = Demand { ind: vec![0.0; nr * ng], home: vec![0.0; nr * ng], publ: vec![0.0; nr * ng] };
+    let mut offer = vec![0.0; ng];
+    let mut service_top: Vec<f64> = vec![0.0; plants.len()];
+    for (n, (p, q)) in plants.iter().zip(&plan).enumerate() {
+        let (i, r) = (p.industry.i(), p.region as usize);
+        for (g, a) in &coef[i] { dm.ind[r * ng + g] += a * q; }
+        if st.storable[d.industries[i].outputs[0].0.i()] { continue; }
+        let top = if id.power.contains(&i) { *q * 1.06 } else { (p.capacity * regions[r].econ.eff).min(p.workers * p.tfp / x.crew[i].max(1e-12) * 1.2 * strikes) } * x.infeed[i];
+        service_top[n] = top;
+        for (o, (g, _)) in d.industries[i].outputs.iter().enumerate() { offer[g.i()] += top * x.mix[i][o]; }
+    }
+    let free: Vec<bool> = regions.iter().map(|r| r.occupied_by.is_none()).collect();
+    let pop: Vec<f64> = regions.iter().zip(&free).map(|(r, f)| if *f { r.pop.total() } else { 0.0 }).collect();
+    let pop_all: f64 = pop.iter().sum::<f64>().max(1e-9);
+    let capex_all: f64 = regions.iter().map(|r| r.econ.capex).sum();
+    let mut inv_units = vec![0.0; ng];
+    for g in 0..ng {
+        inv_units[g] = x.capex_plan[g] / price[g].max(1e-6);
+        let (k, v) = (inv_units[g], x.gov_plan[g] / price[g].max(1e-6));
+        if k > 0.0 || v > 0.0 { for r in 0..nr { dm.publ[r * ng + g] += v * pop[r] / pop_all + k * if capex_all > 0.0 { regions[r].econ.capex / capex_all } else { pop[r] / pop_all }; } }
+    }
+    for (g, u) in &x.extra_use { dm.publ[*g as usize] += u; }
+    let freight_abroad: f64 = x.import_freight.iter().sum::<f64>() / price[id.freight].max(1e-6);
+    x.freight_abroad += (freight_abroad - x.freight_abroad) * 0.4;
+    for r in 0..nr { dm.publ[r * ng + id.freight] += freight_abroad * pop[r] / pop_all; }
+
+    let buys: Vec<usize> = (0..ng).filter(|g| x.beta[*g] > 0.0 || x.gamma[*g] > 0.0).collect();
+    let nb = buys.len();
+    let street: Vec<f64> = buys.iter().map(|g| if st.illegal[*g] && !rules.legal[*g] { x.shadow.markup[*g] } else { 0.0 }).collect();
+    let mut want_hh: Vec<f64> = vec![0.0; nr * 10 * nb];
+    let mut pc = vec![0.0; nr * nb];
+    for r in 0..nr {
+        if !free[r] { continue; }
+        let rp = &regions[r].econ.price;
+        let (mut gamma_cost, mut food_cost) = (0.0, 0.0);
+        for (b, g) in buys.iter().enumerate() {
+            let q = consumer_price(st, &rules, rp[*g], rp[id.retail], *g, street[b]);
+            pc[r * nb + b] = q;
+            gamma_cost += x.gamma[*g] * q;
+            if st.food[*g] { food_cost += x.gamma[*g] * q; }
+        }
+        for k in 0..10 {
+            let n = regions[r].groups[k].size;
+            if n <= 1e-9 { continue; }
+            let per = regions[r].econ.plan[k].min(ledger.balance(regions[r].groups[k].acc)).max(0.0) / n;
+            for (b, g) in buys.iter().enumerate() {
+                let need = x.gamma[*g];
+                let one = if per >= gamma_cost { need + x.beta[*g] * (per - gamma_cost) / pc[r * nb + b].max(1e-9) }
+                    else if st.food[*g] { need * (per / food_cost.max(1e-12)).min(1.0) }
+                    else { need * ((per - food_cost).max(0.0) / (gamma_cost - food_cost).max(1e-12)) };
+                let q = one * n;
+                want_hh[(r * 10 + k) * nb + b] = q;
+                dm.home[r * ng + g] += q;
+                dm.home[r * ng + id.retail] += q * st.margin[*g];
+            }
+        }
+    }
+
+    let mut fl = Fills { ind: vec![1.0; nr * ng], home: vec![1.0; nr * ng], publ: vec![1.0; nr * ng] };
+    let mut out_t = vec![0.0; nr];
+    let mut in_t = vec![0.0; nr];
+    for g in 0..ng {
+        let claim: Vec<f64> = (0..nr).map(|r| dm.ind[r * ng + g] + dm.home[r * ng + g] + dm.publ[r * ng + g]).collect();
+        let total: f64 = claim.iter().sum();
+        let ex_want = x.ex_order[g];
+        let ex;
+        if st.storable[g] {
+            let s: f64 = stock_g[g];
+            if nr > 1 && s > 0.0 {
+                let want: Vec<f64> = (0..nr).map(|r| claim[r] + regions[r].econ.demand[g] * st.cover[g].max(0.3) + 1e-12).collect();
+                let k = s / want.iter().sum::<f64>();
+                let mut up = 0.0;
+                let mut down = 0.0;
+                let gap: Vec<f64> = (0..nr).map(|r| {
+                    let reach = if free[r] { (0.85 * regions[r].econ.transport.min(1.0) * (1.0 - 0.8 * regions[r].damage)).clamp(0.02, 1.0) } else { 0.0 };
+                    let v = (want[r] * k - regions[r].econ.stock[g]) * reach;
+                    if v > 0.0 { up += v } else { down -= v }
+                    v
+                }).collect();
+                let mv = up.min(down);
+                if mv > 0.0 {
+                    let mut taken = 0.0;
+                    for r in 0..nr { if gap[r] < 0.0 { let v = (-gap[r] * mv / down).min(regions[r].econ.stock[g]); regions[r].econ.stock[g] -= v; out_t[r] += v * st.tonnes[g]; taken += v; } }
+                    for r in 0..nr { if gap[r] > 0.0 { let v = gap[r] / up * taken; regions[r].econ.stock[g] += v; in_t[r] += v * st.tonnes[g]; } }
+                }
+            }
+            let fill = if total + ex_want > 0.0 { (s / (total + ex_want)).min(1.0) } else { 1.0 };
+            ex = ex_want * fill;
+            let after = if s > 0.0 { ((s - ex) / s).max(0.0) } else { 0.0 };
+            for r in 0..nr {
+                let have = regions[r].econ.stock[g] * after;
+                regions[r].econ.stock[g] = have;
+                let k = r * ng + g;
+                (fl.ind[k], fl.home[k], fl.publ[k]) = ration(st, g, have, dm.ind[k], dm.home[k], dm.publ[k]);
+            }
+        } else {
+            let have = offer[g] + x.import_qty[g];
+            let fill = if total + ex_want > 0.0 { (have / (total + ex_want)).min(1.0) } else { 1.0 };
+            ex = ex_want * fill;
+            let sum = |v: &[f64]| (0..nr).map(|r| v[r * ng + g]).sum::<f64>();
+            let (fi, fh, fp) = ration(st, g, have - ex, sum(&dm.ind), sum(&dm.home), sum(&dm.publ));
+            for r in 0..nr {
+                let e = &regions[r];
+                let grid = if g == id.electricity { (e.econ.power * (1.0 - 0.7 * e.damage) / (1.0 - 0.7 * e.econ.damage0)).clamp(0.0, 1.0) } else { 1.0 };
+                let k = r * ng + g;
+                (fl.ind[k], fl.home[k], fl.publ[k]) = (fi * grid, fh * grid, fp * grid);
+            }
+        }
+        x.ex_out[g] = ex;
+        x.book.exported[g] += ex;
+        x.ex_fill[g] = if ex_want > 0.0 { ex / ex_want } else { 1.0 };
+    }
+    for r in 0..nr { regions[r].econ.shipped = [out_t[r] / 1000.0, in_t[r] / 1000.0]; }
+
+    let mut used = vec![0.0; nr * ng];
+    let mut feed = vec![(0.0, 0.0); ni];
+    let mut out_plan: Vec<f64> = Vec::with_capacity(plants.len());
+    let mut costs: Vec<(f64, f64, f64)> = Vec::with_capacity(plants.len());
+    for (n, p) in plants.iter_mut().enumerate() {
+        let (i, r) = (p.industry.i(), p.region as usize);
+        let q = plan[n];
+        let mut f = 1.0f64;
+        for (g, a) in &coef[i] { let v = fl.ind[r * ng + g]; if *a > 1e-6 && v < 0.9999 { f = f.min(1.0 - (1.0 - v) * st.crit[*g]); } }
+        feed[i].0 += q * f;
+        feed[i].1 += q;
+        let (mut cost, mut fuel, mut co2) = (0.0, 0.0, 0.0);
+        let acc = owner_acc(st, p, regions, firms, crime);
+        let total: f64 = coef[i].iter().map(|(g, a)| a * q * f.min(fl.ind[r * ng + g]) * regions[r].econ.price[*g]).sum();
+        let paid = ledger.pay(acc, merchant, total, Flow::Intermediate);
+        let pr = if total > 0.0 { paid / total } else { 0.0 };
+        for (g, a) in &coef[i] {
+            let u = a * q * f.min(fl.ind[r * ng + g]);
+            if u <= 0.0 { continue; }
+            used[r * ng + g] += u;
+            let v = u * regions[r].econ.price[*g] * pr;
+            x.pool[*g] += v;
+            if st.energy[*g] { fuel += v; co2 += u * st.carbon(*g) * price[*g] * rules.carbon; } else { cost += v; }
+        }
+        if co2 > 0.0 { co2 = ledger.pay(acc, gov, co2, Flow::CarbonTax); }
+        costs.push((cost, fuel, co2));
+        out_plan.push(q * f);
+        let s = &d.industries[i].skills;
+        let sum = s[0] * x.wage[0] + s[1] * x.wage[1] + s[2] * x.wage[2];
+        let mut done = 0.0;
+        for k in 0..3 {
+            let part = wages[n] * s[k] * x.wage[k] / sum;
+            for (gk, share) in st.pay_to[i][k].iter().enumerate() { if *share > 0.0 { let v = ledger.pay(acc, regions[r].groups[gk].acc, part * share, Flow::Wages); regions[r].econ.earned[gk] += v; done += v; } }
+        }
+        wages[n] = done;
+        p.utilization = if p.capacity > 0.0 { q * f / p.capacity } else { 0.0 };
+    }
+    for i in 0..ni { if feed[i].1 > 0.0 { x.infeed[i] += (feed[i].0 / feed[i].1 - x.infeed[i]) * 0.6; } }
+
+    let (mut cpi_num, mut cpi_den, mut street_money) = (0.0, 0.0, 0.0);
+    for r in 0..nr {
+        let pr = regions[r].econ.price[id.retail];
+        for k in 0..10 {
+            let acc = regions[r].groups[k].acc;
+            let (mut goods, mut vat, mut exc, mut cut) = (0.0, 0.0, 0.0, 0.0);
+            let row = (r * 10 + k) * nb;
+            for (b, g) in buys.iter().enumerate() {
+                let q = want_hh[row + b] * fl.home[r * ng + g];
+                if q <= 0.0 { want_hh[row + b] = 0.0; continue; }
+                want_hh[row + b] = q;
+                let (v, s) = (q * regions[r].econ.price[*g], q * st.margin[*g] * pr);
+                goods += v + s;
+                cut += v * street[b];
+                vat += (v + s) * rules.vat[*g];
+                exc += v * rules.excise[*g];
+                if !st.illegal[*g] { cpi_num += q * pc[r * nb + b]; cpi_den += q * x.cpi_base[*g]; }
+            }
+            if goods <= 0.0 { continue; }
+            let a = ledger.pay(acc, merchant, goods, Flow::Consumption);
+            let part = a / goods;
+            for (b, g) in buys.iter().enumerate() {
+                let q = want_hh[row + b];
+                if q <= 0.0 { continue; }
+                used[r * ng + g] += q;
+                used[r * ng + id.retail] += q * st.margin[*g];
+                let (v, s) = (q * regions[r].econ.price[*g] * part, q * st.margin[*g] * pr * part);
+                x.pool[*g] += v;
+                x.pool[id.retail] += s;
+                if !st.illegal[*g] { x.final_use[0] += v + s; }
+            }
+            let tax = ledger.pay(acc, gov, vat, Flow::Vat) + ledger.pay(acc, gov, exc, Flow::Excise);
+            let s = ledger.pay(acc, crime, cut, Flow::Crime);
+            x.final_use[0] += tax;
+            x.product_tax += tax;
+            street_money += s;
+            regions[r].econ.spent[k] += a + tax + s;
+        }
+    }
+    x.shadow.revenue += street_money;
+    let powered = [id.electricity, id.gas, id.motor];
+    let turnover: f64 = powered.iter().map(|g| x.dem[*g] * price[*g]).sum();
+    x.energy_sub = 0.0;
+    if energy_sub > 0.0 && turnover > 0.0 {
+        let v = energy_sub * m.gdp / WEEKS_PER_YEAR * x.funding;
+        for g in powered { let q = ledger.pay(gov, merchant, v * x.dem[g] * price[g] / turnover, Flow::Subsidy); x.pool[g] += q; x.product_tax -= q; }
+        x.energy_sub = (v / turnover).min(0.8);
+    }
+    x.freight_fill = 0.0;
+    for g in 0..ng {
+        let all: f64 = (0..nr).map(|r| dm.publ[r * ng + g]).sum();
+        if all <= 0.0 { continue; }
+        let mut val = 0.0;
+        for r in 0..nr { let u = dm.publ[r * ng + g] * fl.publ[r * ng + g]; used[r * ng + g] += u; val += u * regions[r].econ.price[g]; }
+        let k = val / all;
+        let a = ledger.pay(gov, merchant, x.gov_plan[g] / price[g].max(1e-6) * k, Flow::GovPurchase);
+        x.final_use[1] += a;
+        let b = ledger.pay(capex, merchant, inv_units[g] * k, Flow::Investment);
+        x.final_use[2] += b;
+        x.pool[g] += a + b;
+        let ex: f64 = x.extra_use.iter().filter(|e| e.0 as usize == g).map(|e| e.1).sum();
+        if ex > 0.0 { let v = ledger.pay(regions[0].econ.small_acc.unwrap_or(crime), merchant, ex * k, Flow::Intermediate); x.pool[g] += v; }
+        if g == id.freight { x.freight_fill = k / price[g].max(1e-6); x.pool[g] += freight_abroad * k; }
+    }
+    let mut unmet = vec![0.0; ng];
+    let mut used_g = vec![0.0; ng];
+    let mut sold = vec![0.0; ng];
+    for g in 0..ng {
+        let mut asked = 0.0;
+        for r in 0..nr {
+            let k = r * ng + g;
+            used_g[g] += used[k];
+            asked += dm.ind[k] + dm.home[k] + dm.publ[k];
+            unmet[g] += dm.ind[k] * (1.0 - fl.ind[k]) + dm.home[k] * (1.0 - fl.home[k]) + dm.publ[k] * (1.0 - fl.publ[k]);
+            let q = dm.ind[k] + dm.home[k] + dm.publ[k];
+            let e = &mut regions[r].econ;
+            e.demand[g] += (q - e.demand[g]) * 0.25;
+            if st.storable[g] { e.stock[g] = (e.stock[g] - used[k]).max(0.0); }
+        }
+        x.book.used[g] += used_g[g];
+        if st.storable[g] {
+            if st.keep[g] < 1.0 { let mut lost = 0.0; for r in regions.iter_mut() { let l = r.econ.stock[g] * (1.0 - st.keep[g]); r.econ.stock[g] -= l; lost += l; } x.book.lost[g] += lost; }
+        } else {
+            let have = offer[g] + x.import_qty[g];
+            let k = if have > 0.0 { ((used_g[g] + x.ex_out[g]) / have).min(1.0) } else { 0.0 };
+            sold[g] = k;
+            x.book.imported[g] += x.import_qty[g] * k;
+        }
+        x.dem[g] += (asked - x.dem[g]) * 0.25;
+        x.dem_ex[g] += (x.ex_order[g] - x.dem_ex[g]) * 0.25;
+        let fill = if asked > 0.0 { 1.0 - unmet[g] / asked } else { 1.0 };
+        x.fill[g] += (fill - x.fill[g]) * 0.3;
+        demand[g] += (asked + x.ex_order[g] - demand[g]) * 0.25;
+    }
+    let mut made_g = vec![0.0; ng];
+    let mut output: Vec<f64> = Vec::with_capacity(plants.len());
+    for (n, p) in plants.iter().enumerate() {
+        let (i, r) = (p.industry.i(), p.region as usize);
+        let mut y = 0.0;
+        for (o, (g, _)) in d.industries[i].outputs.iter().enumerate() {
+            let g = g.i();
+            let q = if st.storable[g] { let q = out_plan[n] * x.mix[i][o]; regions[r].econ.stock[g] += q; q } else { service_top[n] * x.mix[i][o] * sold[g] };
+            x.book.made[g] += q;
+            made_g[g] += q;
+            y += q;
+        }
+        output.push(y);
+    }
+
+    let ban: Vec<f64> = (0..ng).map(|g| if rules.legal[g] || st.illegal[g] { 1.0 } else { 0.3 }).collect();
+    let mut lambda = vec![1.0; ng];
+    for g in 0..ng {
+        let freight = x.import_freight[g] * x.freight_fill;
+        let claims = x.import_bill[g] + x.import_duty[g] + freight + made_g[g] * x.pd[g] * ban[g];
+        if claims <= 0.0 { continue; }
+        x.pool[g] -= freight;
+        let owed = claims - freight;
+        let have = x.pool[g].max(0.0);
+        let l = if owed <= 0.0 { 1.0 } else if have < owed { have / owed } else { 1.0 + ((have - 3.0 * owed) / owed).max(0.0) * 0.12 };
+        lambda[g] = l;
+        let a = ledger.pay(merchant, dealer, x.import_bill[g] * l, Flow::Import);
+        let b = ledger.pay(merchant, gov, x.import_duty[g] * l, Flow::Tariff);
+        x.product_tax += b;
+        x.pool[g] -= a + b;
+        x.payout[g] += (l - x.payout[g]) * 0.3;
+    }
+    x.import_bill.fill(0.0);
+    x.import_duty.fill(0.0);
+    x.import_freight.fill(0.0);
+    let mut va = [0.0; 7];
+    let (mut out_i, mut rev_i, mut var_i) = (vec![0.0; ni], vec![0.0; ni], vec![0.0; ni]);
+    for (n, p) in plants.iter_mut().enumerate() {
+        let (i, r) = (p.industry.i(), p.region as usize);
+        let acc = owner_acc(st, p, regions, firms, crime);
+        let (mut rev, mut at_price) = (0.0, 0.0);
+        for (o, (g, _)) in d.industries[i].outputs.iter().enumerate() {
+            let g = g.i();
+            let q = if st.storable[g] { out_plan[n] * x.mix[i][o] } else { service_top[n] * x.mix[i][o] * sold[g] };
+            let v = q * x.pd[g] * ban[g];
+            at_price += v;
+            let paid = ledger.pay(merchant, acc, v * lambda[g], if st.illegal[g] { Flow::Crime } else { Flow::Intermediate });
+            x.pool[g] -= paid;
+            rev += paid;
+        }
+        let (cost, fuel, co2) = costs[n];
+        let sub = if rules.subsidy[i] > 0.0 { ledger.pay(gov, acc, rev * rules.subsidy[i] * x.funding, Flow::Subsidy) } else if rules.subsidy[i] < 0.0 { -ledger.pay(acc, gov, -rev * rules.subsidy[i], Flow::Excise) } else { 0.0 };
+        let pnl = Pnl { revenue: rev, inputs: cost, energy: fuel, wages: wages[n], carbon: co2, subsidy: sub, ..Default::default() };
+        p.profit = pnl.profit();
+        x.ind_pnl[i].add(&pnl);
+        let sec = st.sec[i];
+        match p.owner {
+            Some(f) => firms[f.idx()].pnl.add(&pnl),
+            None if sec != Sec::Illegal => { regions[r].econ.small_pnl.add(&pnl); regions[r].econ.small_by[sec as usize] += p.profit; }
+            None => x.shadow.revenue += rev,
+        }
+        let add = at_price - cost - fuel;
+        va[sec as usize] += add;
+        if sec != Sec::Illegal { regions[r].econ.gdp_m += add; x.real_month += output[n] * x.va_base[i]; }
+        out_i[i] += output[n];
+        rev_i[i] += at_price;
+        var_i[i] += cost + fuel + wages[n] + co2;
+    }
+    for s in 0..6 { x.va_month[s] += va[s]; }
+    x.shadow.value_added += va[6] + street_money;
+    let held = ledger.balance(merchant);
+    let sum: f64 = x.pool.iter().sum();
+    if let Some(g) = (0..ng).max_by(|a, b| x.pool[*a].total_cmp(&x.pool[*b])) { x.pool[g] += held - sum; }
+
+    for g in 0..ng {
+        supply[g] += (made_g[g] + x.import_qty[g] - supply[g]) * 0.25;
+        imports[g] += (x.import_qty[g] - imports[g]) * 0.25;
+        exports[g] += (x.ex_out[g] - exports[g]) * 0.25;
+    }
+    for i in 0..ni { x.output[i] += (out_i[i] - x.output[i]) * 0.2; if rev_i[i] > 0.0 { let mg = 1.0 - var_i[i] / rev_i[i]; x.margin[i] += (mg - x.margin[i]) * 0.1; } }
+    if cpi_den > 0.0 { x.cpi_now = cpi_num / cpi_den; }
+    if frozen { return; }
+
+    let drift = x.expected / WEEKS_PER_YEAR;
+    let kprice = 0.6 * price[id.construction] / x.price0[id.construction] + 0.4 * price[id.machinery] / x.price0[id.machinery];
+    let rate = (1.0 + 1.5 * ((m.loan_rate - x.expected) - x.real_rate0)).clamp(0.7, 1.6);
+    let tax_push = ((1.0 - x.policy_ref_corporate) / (1.0 - kr).max(0.1)).powf(0.35);
+    for i in 0..ni {
+        let c = unit_in[i] + x.crew[i] * x.pay[i] * wage_ix[i] / tfp_i[i].max(1e-9) + x.margin0[i] * kprice * rate * tax_push;
+        x.cost[i] = c * (1.0 - rules.subsidy[i]) / x.cost0[i].max(1e-9);
+    }
+    for g in 0..ng {
+        let cost = if g == id.electricity {
+            let (mut a, mut b, mut top) = (0.0, 0.0, 0.0f64);
+            for i in id.power { let y = x.output[i]; a += y * x.cost[i]; b += y; if y > 0.04 * x.dem[g] { top = top.max(x.cost[i]); } }
+            if b > 0.0 { 0.5 * a / b + 0.5 * top.max(a / b) } else { 1.0 }
+        } else { let (mut a, mut b) = (0.0, 0.0); for (i, o) in &st.makers[g] { let y = x.output[*i] * x.mix[*i][*o] + 1e-9; a += y * x.cost[*i]; b += y; } a / b };
+        let gap = (cost / x.pd[g]).ln().clamp(-1.0, 1.0);
+        let dem = x.dem[g] + x.dem_ex[g];
+        let raw = st.sigma[g] >= 3.5;
+        let tight = if dem <= 1e-9 { 0.0 } else if st.storable[g] {
+            let s: f64 = regions.iter().map(|r| r.econ.stock[g]).sum();
+            -(s / (dem * (1.0 + st.cover[g]))).max(0.05).ln().clamp(-1.2, 3.0) * if raw { 0.035 } else { 0.014 }
+        } else { let u = if cap_g[g] > 0.0 { need_dom[g] / cap_g[g] } else { 1.0 }; (u / U0 - 1.0).clamp(-0.6, 0.6) * if g == id.electricity { 0.05 } else { 0.022 } };
+        let step = drift + gap * if raw { 0.05 } else { 0.07 } + tight + 0.12 * (1.0 - x.fill[g]);
+        x.pd[g] = (x.pd[g] * step.clamp(-0.12, 0.2).exp()).max(1e-4);
+        let mu = if x.landed[g] > 0.0 && imports[g] > 1e-12 { (imports[g] / supply[g].max(1e-12)).min(1.0) } else { 0.0 };
+        let mut to = (1.0 - mu) * x.pd[g] + mu * x.landed[g];
+        if powered.contains(&g) { to *= 1.0 - x.energy_sub; }
+        let turn = (dem * price[g]).max(1e-9);
+        to *= 1.0 + (0.02 * (1.0 - x.pool[g] / (2.0 * turn))).clamp(-0.02, 0.04);
+        price[g] = (price[g] + (to - price[g]) * 0.35).min(rules.cap[g]).max(1e-5);
+    }
+    for g in 0..ng {
+        if nr == 1 { regions[0].econ.price[g] = price[g]; continue; }
+        let far = if st.storable[g] { (st.tonnes[g] * 15.0 / 1e6).min(0.25) } else { 0.02 };
+        let (mut a, mut b) = (0.0, 0.0);
+        let rel: Vec<f64> = (0..nr).map(|r| {
+            let e = &regions[r].econ;
+            let short = 1.0 - (fl.home[r * ng + g] + fl.ind[r * ng + g]) * 0.5;
+            let k = 1.0 + far * (1.0 / e.transport.max(0.2) - 0.8).clamp(0.0, 4.0) + short * 0.6;
+            a += k * e.demand[g];
+            b += e.demand[g];
+            k
+        }).collect();
+        let avg = if a > 0.0 { a / b } else { 1.0 };
+        for r in 0..nr { let t = price[g] * rel[r] / avg; let e = &mut regions[r].econ.price[g]; *e += (t - *e) * 0.5; }
+    }
+}
+
+pub fn check_goods(st: &Stat, c: &Country) -> Result<(), String> {
+    let b = &c.econ.x.book;
+    for g in 0..st.ng {
+        let now: f64 = if st.storable[g] { c.regions.iter().map(|r| r.econ.stock[g]).sum() } else { 0.0 };
+        let want = b.stock[g] + b.made[g] + b.imported[g] - b.used[g] - b.exported[g] - b.lost[g];
+        let size = 1e-9 + b.made[g] + b.used[g] + b.stock[g] + b.imported[g];
+        if (now - want).abs() > 1e-6 * size { return Err(format!("{}: towar {g}: zapas {now} zamiast {want}", c.iso3)); }
+    }
+    Ok(())
+}
