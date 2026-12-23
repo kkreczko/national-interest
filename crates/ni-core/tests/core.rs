@@ -84,3 +84,21 @@ fn genesis_population_matches_data() {
     }
     for g in [EntityRef::Party(CountryId(3), 2), EntityRef::Firm(FirmId::new(CountryId(9), 4)), EntityRef::Industry(CountryId(1), IndustryId(70))] { assert_eq!(g.to_string().parse::<EntityRef>().unwrap(), g); }
 }
+
+#[test]
+fn cutting_ties_keeps_the_index_exact() {
+    let mut a = Ties::default();
+    let e = |i: u32| EntityRef::Person(PersonId(i));
+    let mut rng = Rng::derive(5, 1, "ties", 0);
+    for n in 0..3000u32 {
+        a.add(Tie { from: e(n % 41), to: e(100 + n % 67), kind: if n % 3 == 0 { TieKind::Friend } else { TieKind::Member }, strength: 0.5, since: Date(0), hidden: false, known_to: vec![] });
+        if n % 5 == 0 { let to = 100 + (rng.range(0.0, 67.0) as u32); a.cut(e(rng.range(0.0, 41.0) as u32), |t| t.to == e(to) || t.kind == TieKind::Friend); }
+    }
+    let mut b = a.clone();
+    b.reindex();
+    for i in 0..200 {
+        assert_eq!(a.indices_of(e(i)), b.indices_of(e(i)));
+        assert_eq!(a.dependents(e(i)).count(), b.dependents(e(i)).count());
+    }
+    assert!(a.list.len() < 3000 && a.list.len() > 100);
+}

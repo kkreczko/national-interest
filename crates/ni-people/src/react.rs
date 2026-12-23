@@ -173,7 +173,7 @@ fn perform(w: &mut World, ctx: &Ctx, id: PersonId, act: Act, u: f64) -> Option<(
         Act::Defect if p.roles.contains(&Role::Mp) => {
             let old = E::Party(c, p.party?);
             w.person_mut(id).party = None;
-            w.ties.retain(|t| !(t.from == me && t.to == old));
+            w.ties.cut(me, |t| t.to == old);
             Some((args! {"party" => old}, vec![old], 1.3))
         }
         Act::Defect => {

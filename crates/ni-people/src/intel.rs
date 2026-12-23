@@ -146,7 +146,8 @@ pub fn estimate(w: &World, viewer: CountryId, subject: CountryId, metric: &str) 
     let public = matches!(metric, "gdp" | "approval" | "stability" | "debt" | "reserves");
     let conf = clamp01(s.intel.get(subject.i()).copied().unwrap_or(0.0) as f64 * if public { 0.5 } else { 1.0 } + if public { 0.5 } else { 0.0 }).min(0.97);
     let mut rng = Rng::derive(w.seed, (w.date.0 / 3) as u64, metric, (viewer.0 as u64) << 16 | subject.0 as u64);
-    let noise = rng.range(-1.0, 1.0) * (1.0 - conf) * 0.45 * scale;
+    let blur = if scale == 1.0 && prior != x { 2.0 * conf } else { 1.0 };
+    let noise = rng.range(-1.0, 1.0) * (1.0 - conf) * 0.45 * blur.min(1.0) * scale;
     let mut value = prior * (1.0 - conf) + x * conf + noise;
     let mut spread = (1.0 - conf) * 0.5 * scale;
     for f in s.findings.iter().filter(|f| f.key == "finding.people.metric" && f.about == E::Country(subject) && f.args.get("id").and_then(Value::as_str) == Some(metric)) {
