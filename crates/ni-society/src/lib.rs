@@ -44,8 +44,8 @@ impl System for SocietySystem {
     }
     fn month(&self, w: &mut World, ctx: &Ctx) {
         let p = P::new(ctx.data);
-        let mut hits: Vec<Vec<(usize, f64, CauseId)>> = vec![vec![]; w.countries.len()];
-        for i in &w.impacts { if let EntityRef::Group(c, g) = i.target { hits[c.i()].push((g as usize, i.magnitude, i.cause)); } }
+        let mut hits: Vec<Vec<opinion::Hit>> = vec![vec![]; w.countries.len()];
+        for i in &w.impacts { if let EntityRef::Group(c, g) = i.target { hits[c.i()].push(opinion::Hit { group: g as usize, value: i.magnitude, cause: i.cause, source: opinion::source(w, i.cause) }); } }
         let at_war: Vec<bool> = w.country_ids().map(|c| w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c)))).collect();
         let events: Vec<Vec<Event>> = w.countries.par_iter_mut().map(|c| {
             let i = c.id.i();

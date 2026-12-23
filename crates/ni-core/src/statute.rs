@@ -52,13 +52,14 @@ pub fn expand(co: &Country, data: &GameData, ops: Vec<LawOp>) -> Vec<LawOp> {
         }
         out.push(op);
     }
+    let goal = |p: crate::prelude::PolicyId| co.institutions.phases.iter().rev().find(|f| f.policy == data.policies[p.i()].id).map_or(co.policies[p.i()], |f| f.to);
     let fixed = |v: &[LawOp], id: &str| v.iter().any(|o| matches!(o, LawOp::SetPolicy { policy, .. } if policy == id));
     let mut extra: Vec<LawOp> = vec![];
     let set = |extra: &mut Vec<LawOp>, id: &str, value: f64| {
         let Some(p) = data.find_policy(id) else { return };
         let d = &data.policies[p.i()];
         let value = (value.clamp(d.min, d.max) * 1e4).round() / 1e4;
-        if !fixed(&out, id) && !fixed(extra, id) && (value - co.policies[p.i()]).abs() > 2e-4 { extra.push(LawOp::SetPolicy { policy: id.into(), value }); }
+        if !fixed(&out, id) && !fixed(extra, id) && ((value - co.policies[p.i()]).abs() > 2e-4 || (value - goal(p)).abs() > 2e-4) { extra.push(LawOp::SetPolicy { policy: id.into(), value }); }
     };
     let mut list = co.institutions.list.clone();
     let before = links(data, &list);
@@ -82,7 +83,7 @@ pub fn expand(co: &Country, data: &GameData, ops: Vec<LawOp>) -> Vec<LawOp> {
         let Some(p) = data.find_policy(&id) else { continue };
         let (a, b) = (before.get(&id).copied().unwrap_or(1.0), after.get(&id).copied().unwrap_or(1.0));
         if (a - b).abs() < 1e-6 { continue; }
-        let now = co.policies[p.i()];
+        let now = goal(p);
         let usual = co.institutions.base.get(&id).copied().unwrap_or(now);
         set(&mut extra, &id, if a < 0.12 || now < usual * a * 0.05 { usual * b } else { now * b / a });
     }
@@ -96,10 +97,14 @@ pub fn expand(co: &Country, data: &GameData, ops: Vec<LawOp>) -> Vec<LawOp> {
                     set(&mut extra, p, if *on { v } else if (v > d.default) == (now > d.default) && now != d.default { d.default } else { now });
                 } } }
             }
-            LawOp::Limit { matter, on: true, .. } => if let Some(m) = data.book.matter("limit", matter) { for (p, v) in &m.links { if m.unit != "people" {
+            LawOp::Limit { matter, on, .. } => if let Some(m) = data.book.matter("limit", matter) { for (p, v) in &m.links { if m.unit != "people" {
                 match p.strip_prefix('~') {
-                    Some(q) => if let Some(i) = data.find_policy(q) { set(&mut extra, q, co.policy(i) + v * strength(m, op)); },
-                    None => set(&mut extra, p, co.policy(data.policy(p)).max(*v)),
+                    Some(q) => if let Some(i) = data.find_policy(q) {
+                        let held = co.measures.iter().find_map(|x| match &x.op { LawOp::Limit { matter: k, on: true, .. } if k == matter => Some(strength(m, &x.op)), _ => None }).unwrap_or(0.0);
+                        let more = if *on { strength(m, op) } else { 0.0 } - held;
+                        if more.abs() > 1e-9 { set(&mut extra, q, goal(i) + v * more); }
+                    },
+                    None => if *on { set(&mut extra, p, co.policy(data.policy(p)).max(*v)) },
                 }
             } } },
             _ => {}

@@ -1,7 +1,7 @@
 {
 "points": [
 {"party": "razem", "text": "Wydatki na zdrowie na poziomie 8 procent PKB", "kind": "law", "want": [[{"op": "set_policy", "policy": "spend_health", "value": "0.08"}]]},
-{"party": "razem", "text": "Podatek od trzeciego i każdego kolejnego mieszkania", "kind": "law", "want": [[{"op": "levy", "base": "extra_homes"}]]},
+{"party": "razem", "text": "Podatek od trzeciego i każdego kolejnego mieszkania", "kind": "law", "want": [[{"op": "levy", "base": "extra_homes|third_homes"}]]},
 {"party": "razem", "text": "35-godzinny tydzień pracy", "kind": "law", "want": [[{"op": "set_policy", "policy": "working_week", "value": "35"}]]},
 {"party": "razem", "text": "Podatek 75 procent od dochodów powyżej 500 tysięcy złotych rocznie", "kind": "law", "want": [[{"op": "set_policy", "policy": "income_tax_high", "value": "0.75"}]]},
 {"party": "razem", "text": "Progresywny podatek od firm", "kind": "law", "want": [[{"op": "set_policy", "policy": "corporate_tax", "value": "up"}]]},
@@ -14,7 +14,7 @@
 {"party": "razem", "text": "Budowa ośmiu bloków jądrowych", "kind": "action", "want": [[{"action": "economy.project", "industry": "power_nuclear", "count": "8"}]]},
 {"party": "razem", "text": "300 tysięcy mieszkań na tani wynajem", "kind": "law", "want": [[{"op": "set_policy", "policy": "spend_housing", "value": "up"}]]},
 {"party": "razem", "text": "Obniżenie pensji posłów do trzykrotności płacy minimalnej", "kind": "law", "want": [[{"op": "limit", "matter": "politician_pay", "max": "*"}]]},
-{"party": "razem", "text": "Przyjęcie euro", "kind": "action", "want": [[{"action": "nations.currency_union", "step": "join"}]]},
+{"party": "razem", "text": "Przyjęcie euro", "kind": "action", "want": [[{"action": "economy.currency_regime", "regime": "union", "anchor": "EUR"}]]},
 {"party": "razem", "text": "Wspólna armia Unii Europejskiej", "kind": "action", "want": [[{"action": "nations.bloc_stance", "bloc": "EU", "topic": "common_army"}]]},
 {"party": "konfederacja", "text": "Likwidacja podatku dochodowego", "kind": "law", "want": [[{"op": "set_policy", "policy": "income_tax_low", "value": "0"}], [{"op": "set_policy", "policy": "income_tax_mid", "value": "0"}], [{"op": "set_policy", "policy": "income_tax_high", "value": "0"}]]},
 {"party": "konfederacja", "text": "Dobrowolny ZUS dla przedsiębiorców", "kind": "law", "want": [[{"op": "limit", "matter": "voluntary_dues"}]]},
@@ -107,7 +107,7 @@
 {"text": "Zwiększyć trzykrotnie wydatki na armie", "want": [[{"op": "set_policy", "policy": "spend_military", "value": "up"}]]},
 {"text": "Zakaz wyznawania islamó", "want": [[{"op": "ban", "subject": "islam", "on": "true"}]]},
 {"text": "Zlikfidować wszystkie zasiłki", "want": [[{"op": "set_policy", "policy": "unemployment_benefit", "value": "0"}], [{"op": "set_policy", "policy": "social_assistance", "value": "0"}]]},
-{"text": "Wprowadzić euro zamiast złotego", "want": [[{"action": "nations.currency_union", "step": "join"}]]},
+{"text": "Wprowadzić euro zamiast złotego", "want": [[{"action": "economy.currency_regime", "regime": "union", "anchor": "EUR"}]]},
 {"text": "Zbudować federację z Czechami i Słowacją", "want": [[{"action": "nations.found_bloc"}]]},
 {"text": "Join BRICS", "want": [[{"action": "nations.bloc", "bloc": "BRICS", "step": "apply"}]]},
 {"text": "Cut diplomatic ties with China", "want": [[{"action": "nations.diplomatic_ties", "country": "CHN", "step": "break"}]]},

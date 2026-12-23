@@ -65,7 +65,7 @@
 {"id": 64, "set": "work", "lang": "pl", "country": "POL", "text": "Zakazać chodzenia w kapeluszach", "want": [[{"op": "ban", "subject": "other|dress", "on": "true"}]]},
 {"id": 65, "set": "work", "lang": "pl", "country": "POL", "text": "Bykowe, czyli podatek dla bezdzietnych", "want": [[{"op": "levy", "base": "childless"}]]},
 {"id": 66, "set": "work", "lang": "pl", "country": "POL", "text": "Podatek od pustostanów", "want": [[{"op": "levy", "base": "empty_homes"}]]},
-{"id": 67, "set": "work", "lang": "pl", "country": "POL", "text": "Podatek od trzeciego mieszkania 5% wartości", "want": [[{"op": "levy", "base": "extra_homes"}]]},
+{"id": 67, "set": "work", "lang": "pl", "country": "POL", "text": "Podatek od trzeciego mieszkania 5% wartości", "want": [[{"op": "levy", "base": "extra_homes|third_homes"}]]},
 {"id": 68, "set": "work", "lang": "pl", "country": "POL", "text": "Danina od najbogatszych 10 procent majątku", "want": [[{"op": "levy", "base": "wealth"}, {"op": "set_policy", "policy": "wealth_tax", "value": "up"}]]},
 {"id": 69, "set": "work", "lang": "pl", "country": "POL", "text": "Opodatkować kościół", "want": [[{"op": "levy", "base": "churches"}]]},
 {"id": 70, "set": "control", "lang": "pl", "country": "POL", "text": "Podatek od cukru i słodkich napojów", "want": [[{"op": "levy", "base": "sugar"}]]},

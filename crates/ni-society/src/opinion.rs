@@ -5,6 +5,14 @@ use std::collections::BTreeMap;
 const LEAN: [Views; 10] = [[-0.2, 0.1, 0.05, 0.15], [-0.05, 0.35, 0.1, 0.2], [-0.15, -0.05, 0.0, 0.05], [0.1, -0.05, -0.05, -0.1], [0.05, -0.25, -0.2, -0.25], [-0.25, -0.05, 0.05, -0.05], [0.45, 0.05, -0.1, -0.05], [-0.2, -0.4, -0.3, -0.25], [-0.15, 0.3, 0.2, 0.1], [-0.35, 0.05, 0.1, 0.15]];
 pub const BASE: f64 = 0.46;
 const PACE: f64 = 0.12;
+const FADE: f64 = 0.93;
+#[derive(Clone)]
+pub struct Hit { pub group: usize, pub value: f64, pub cause: CauseId, pub source: u64 }
+pub fn source(w: &World, cause: CauseId) -> u64 {
+    let Some(c) = w.causes.get(cause.i()) else { return cause.i() as u64 };
+    let text = format!("{}{}", c.key, serde_json::to_string(&c.args).unwrap_or_default());
+    text.bytes().fold(0xcbf29ce484222325, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3))
+}
 const DRIVERS: [&str; 13] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.critical_press", "why.fatigue", "why.decisions", "why.institutions"];
 
 pub fn init(c: &mut Country, base: Views, policy: Views) {
@@ -26,7 +34,7 @@ pub fn average(c: &Country, f: impl Fn(&Group) -> f64) -> f64 {
     s / f64::max(n, 1e-9)
 }
 
-pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], war: bool) {
+pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], war: bool) {
     let get = |k| p.get(c, k);
     let policy = stance(ctx.data, &c.policies);
     let m = &c.econ.m;
@@ -41,7 +49,16 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
     if reach > 0.0 { voice.iter_mut().for_each(|x| *x /= reach); }
     let mut shocks = [0.0; 10];
     let mut blame: BTreeMap<CauseId, f64> = BTreeMap::new();
-    for (g, x, cause) in hits { if *g < 10 { shocks[*g] += x * 0.35; *blame.entry(*cause).or_default() += x; } }
+    let mut news: BTreeMap<(u8, u64), f64> = BTreeMap::new();
+    for h in hits.iter().filter(|h| h.group < 10) { *news.entry((h.group as u8, h.source)).or_default() += h.value * 0.35; *blame.entry(h.cause).or_default() += h.value; }
+    let mut felt: BTreeMap<(u8, u64), f64> = c.society.felt.iter().map(|f| ((f.group, f.source), f.value * FADE)).collect();
+    for (key, x) in news {
+        let old = felt.get(&key).copied().unwrap_or(0.0);
+        let new = if old * x > 0.0 { if x.abs() > old.abs() { x } else { old } } else { old + x };
+        shocks[key.0 as usize] += new - old;
+        felt.insert(key, new);
+    }
+    c.society.felt = felt.into_iter().filter(|x| x.1.abs() > 0.002).map(|((group, source), value)| Felt { group, source, value }).collect();
 
     let reform = c.institutions.mood;
     let fresh = c.society.drivers.is_empty();
@@ -56,7 +73,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
             if g.income_ref <= 0.0 { g.income_ref = g.income; }
             let change = if g.income_ref > 0.0 { (g.income / g.income_ref - 1.0).clamp(-0.4, 0.3) } else { 0.0 };
             g.income_ref += (g.income - g.income_ref) / 30.0;
-            g.shock = (g.shock * 0.93 + shocks[k]).clamp(-0.6, 0.4);
+            g.shock = (g.shock * FADE + shocks[k]).clamp(-0.6, 0.4);
             let distance = view_distance(&g.views, &policy);
             let (sick, school) = match k { 8 => (2.0, 0.3), 7 => (0.6, 2.2), _ => (1.0, 1.0) };
             let parts = [
@@ -83,7 +100,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
             let fear = (0.45 * spying + 0.35 * police - 0.25).clamp(0.0, 0.7) * (1.0 - 0.4 * press);
             g.fear += (fear - g.fear) * 0.06;
             let restless = [1.0, 0.8, 0.95, 0.75, 0.9, 0.7, 0.75, 1.6, 0.55, 1.35][k];
-            let rage = (0.03 + 0.55 * (0.36 - g.approval).max(0.0) + 0.35 * (distance - 0.32).max(0.0) + 0.5 * (-change - 0.05).max(0.0) + 0.35 * (-g.shock).max(0.0) + 0.4 * (-reform.get(k).copied().unwrap_or(0.0) - 0.04).max(0.0)) * restless;
+            let rage = (0.03 + 0.35 * (distance - 0.32).max(0.0) + (0.55 * (0.36 - g.approval)).max(0.5 * (-change - 0.05)).max(0.35 * -g.shock).max(0.4 * (-reform.get(k).copied().unwrap_or(0.0) - 0.04)).max(0.0)) * restless;
             g.radicalism += (rage.clamp(0.0, 1.0) - g.radicalism) * if rage > g.radicalism { 0.12 } else { 0.05 };
             let lived: Views = [-0.004 * (-change).max(0.0) * 5.0 - 0.002 * (unemployment - 0.08).max(0.0) * 5.0, 0.0, 0.006 * (crime - 0.35).max(0.0) * 3.0, 0.08 * migrants];
             for a in 0..4 {
