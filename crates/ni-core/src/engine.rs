@@ -41,7 +41,7 @@ impl Engine {
     pub fn new(data: Arc<GameData>, systems: Vec<Box<dyn System>>, brain: Box<dyn Brain>, seed: u64, lang: &str) -> Self {
         let world = genesis::new_world(&data, seed, lang);
         let mut e = Self::assemble(data, systems, brain, world, vec![]);
-        for s in &e.systems { s.init(&mut e.world, &Ctx { data: &e.data, seed, tick: 0 }); }
+        for s in &e.systems { s.init(&mut e.world, &Ctx { data: &e.data, seed, tick: 0, systems: &e.systems }); }
         e.world.impacts.clear();
         e.record_history();
         e
