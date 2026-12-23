@@ -1,0 +1,41 @@
+extends PanelBase
+
+func title() -> String:
+	return Game.region_name(int(args.region))
+
+func fill(_t: String) -> void:
+	var r: Variant = await get_data("world.region", {"region": int(args.region)})
+	if r == null:
+		return
+	var owner := int(r.country)
+	add(Panels.country(owner, 17))
+	if r.occupied_by != null:
+		add(Kit.row([Kit.text(Kit.t("ui.occupied"), 15, Look.CINNABAR.lightened(0.2)), Panels.country(int(r.occupied_by))]))
+	add(Kit.flow([
+		Kit.stat(Kit.t("metric.population"), I18n.num(r.population / 1e6, 2) + " " + Kit.t("unit.million")),
+		Kit.stat(Kit.t("metric.gdp"), I18n.money(r.gdp, Panels.currency(owner))),
+	], 26))
+	for k in ["transport", "power", "digital", "housing"]:
+		add(Kit.meter(Kit.t("layer." + k), clampf(r[k], 0, 1)))
+	if r.unrest > 0.02:
+		add(Kit.meter(Kit.t("layer.unrest"), r.unrest, Look.CINNABAR))
+	if r.damage > 0.01:
+		add(Kit.meter(Kit.t("layer.damage"), r.damage, Look.CINNABAR))
+	section(Kit.t("tab.groups"))
+	for g in r.groups:
+		if g.size <= 0:
+			continue
+		var line := Kit.row([Kit.wide(Kit.text(I18n.t("group." + g.kind), 15)), Kit.bar(g.approval, Look.MOSS if g.approval > 0.45 else Look.CINNABAR), Kit.number(I18n.percent(g.approval, 0))])
+		line.tooltip_text = "%s %s" % [Kit.t("ui.radicalism"), I18n.percent(g.radicalism, 0)]
+		add(line)
+	if Game.can_act():
+		var f := Kit.flow([], 6)
+		for d in Game.defs.actions:
+			if d.editor or d.id == "nations.nuclear_strike" and owner == Game.me():
+				continue
+			for p in d.params:
+				if p.type == "region" and not p.optional:
+					var home: bool = str(d.id).begins_with("economy") or str(d.id).begins_with("society")
+					if home == (owner == Game.me()):
+						f.add_child(Panels.act(d.id, {p.id: int(args.region)}))
+		add(f)

@@ -1,0 +1,196 @@
+extends PanelBase
+
+const TASKS := ["talk", "press", "law", "nation"]
+var _info := {}
+
+func title() -> String:
+	return Kit.t("panel.settings")
+
+func tabs() -> Array:
+	return ["game", "models", "local"]
+
+func fill(t: String) -> void:
+	match t:
+		"game": _game()
+		"models": await _models()
+		"local": await _local()
+
+func _choice(label: String, items: Array, at: int, f: Callable) -> void:
+	var o := OptionButton.new()
+	for i in items:
+		o.add_item(i)
+	o.select(at)
+	o.item_selected.connect(f)
+	add(Kit.row([Kit.wide(Kit.text(label)), o]))
+
+func _game() -> void:
+	_choice(Kit.t("ui.language"), ["Polski", "English"], 0 if I18n.lang == "pl" else 1, func(i: int) -> void: I18n.set_lang(["pl", "en"][i]))
+	if Game.has_game():
+		var me: Dictionary = {}
+		for p in Game.status.meta.players:
+			if int(p.id) == Game.player:
+				me = p
+		_choice(Kit.t("ui.interrupt"), [Kit.t("ui.interrupt.any"), Kit.t("ui.interrupt.big"), Kit.t("ui.interrupt.never")], 0 if me.interrupt <= 45 else (1 if me.interrupt <= 100 else 2), func(i: int) -> void:
+			await Net.ask("game.settings", {"interrupt": [40, 60, 101][i]})
+			Game.refresh())
+	var cfg := ConfigFile.new()
+	cfg.load(I18n.SETTINGS)
+	_choice(Kit.t("ui.quality"), [Kit.t("ui.quality.0"), Kit.t("ui.quality.1"), Kit.t("ui.quality.2"), Kit.t("ui.quality.3")], cfg.get_value("map", "quality", 2), func(i: int) -> void: get_tree().call_group("map", "set_quality", i))
+	_choice(Kit.t("ui.window"), [Kit.t("ui.window.full"), Kit.t("ui.window.normal")], 0 if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else 1, func(i: int) -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if i == 0 else DisplayServer.WINDOW_MODE_WINDOWED))
+	_choice(Kit.t("ui.scale"), ["90%", "100%", "115%", "130%", "150%"], [0.9, 1.0, 1.15, 1.3, 1.5].find(get_tree().root.content_scale_factor), func(i: int) -> void:
+		var k: float = [0.9, 1.0, 1.15, 1.3, 1.5][i]
+		get_tree().root.content_scale_factor = k
+		var c := ConfigFile.new()
+		c.load(I18n.SETTINGS)
+		c.set_value("ui", "scale", k)
+		c.save(I18n.SETTINGS))
+
+func _models() -> void:
+	var r: Variant = await get_data("llm.info")
+	if r == null:
+		return
+	_info = r
+	add(Kit.dim(Kit.t("ui.models.about"), 15))
+	var mine := {}
+	for p in _info.config.providers:
+		mine[p.id] = p
+	var all: Array = _info.presets.map(func(p: Dictionary) -> Dictionary: return mine.get(p.id, p))
+	for p in _info.config.providers:
+		if not _info.presets.any(func(x: Dictionary) -> bool: return x.id == p.id):
+			all.append(p)
+	for p in all:
+		add(_provider(p.duplicate(), mine.has(p.id)))
+	add(Kit.button(Kit.t("ui.models.other"), func() -> void:
+		var id := "own%d" % (_info.config.providers.size() + 1)
+		_info.config.providers.append({"id": id, "label": Kit.t("ui.models.own"), "kind": "open_ai", "base_url": "https://", "model": "", "needs_key": true})
+		_save()))
+	section(Kit.t("ui.models.tasks"))
+	for t in TASKS:
+		var names := [Kit.t("ui.models.auto")]
+		var ids := [""]
+		for p in _info.config.providers:
+			names.append(p.label)
+			ids.append(p.id)
+		if _info.config.local.enabled:
+			names.append(Kit.t("tab.local"))
+			ids.append("local")
+		var set_to: Array = _info.config.assign.get(t, [])
+		_choice(Kit.t("task." + t), names, maxi(0, ids.find(set_to[0]) if not set_to.is_empty() else 0), func(i: int) -> void:
+			if i == 0:
+				_info.config.assign.erase(t)
+			else:
+				_info.config.assign[t] = [ids[i]]
+			_save())
+	var limit := SpinBox.new()
+	limit.max_value = 1000
+	limit.step = 1
+	limit.value = _info.config.monthly_limit_usd
+	limit.suffix = "USD"
+	limit.value_changed.connect(func(v: float) -> void:
+		_info.config.monthly_limit_usd = v
+		_save(false))
+	add(Kit.row([Kit.wide(Kit.text(Kit.t("ui.models.limit"))), limit]))
+	add(Kit.dim(Kit.t("ui.models.used", {"usd": I18n.num(_info.usage.usd, 2)})))
+
+func _provider(p: Dictionary, on: bool) -> Control:
+	var c := Kit.col(6)
+	var has_key: bool = _info["keys"].has(p.id)
+	c.add_child(Kit.row([Kit.wide(Kit.text(p.label, 17, Look.CHALK, Look.ui_bold)), Kit.text(Kit.t("ui.models.on") if on and (has_key or not p.needs_key) else "", 14, Look.MOSS.lightened(0.3))]))
+	var key := LineEdit.new()
+	key.secret = true
+	key.placeholder_text = Kit.t("ui.models.key_saved") if has_key else Kit.t("ui.models.key")
+	var model := LineEdit.new()
+	model.text = p.model
+	model.placeholder_text = Kit.t("ui.models.model")
+	var url := LineEdit.new()
+	url.text = p.get("base_url", "")
+	var out := Kit.col(4)
+	if str(p.id).begins_with("own"):
+		c.add_child(url)
+	c.add_child(Kit.row([Kit.wide(key), Kit.wide(model)]))
+	var apply := func() -> void:
+		p.model = model.text.strip_edges()
+		p.base_url = url.text.strip_edges()
+		if key.text != "":
+			var k: Dictionary = await Net.ask("llm.key", {"provider": p.id, "key": key.text})
+			key.text = ""
+			if not k.ok:
+				Game.notice.emit(k.error, true)
+				return
+		Kit.clear(out)
+		out.add_child(Kit.dim(Kit.t("ui.models.testing")))
+		var r: Dictionary = await Net.ask("llm.test", {"provider": p})
+		if not is_instance_valid(out) or not out.is_inside_tree():
+			return
+		Kit.clear(out)
+		if not r.ok:
+			out.add_child(Kit.para(r.error, 15, Look.OCHRE))
+			return
+		var pick := OptionButton.new()
+		for m in r.result.models:
+			pick.add_item(m)
+			if m == p.model:
+				pick.select(pick.item_count - 1)
+		if p.model == "" and not r.result.models.is_empty():
+			p.model = r.result.models[0]
+		pick.item_selected.connect(func(i: int) -> void:
+			p.model = r.result.models[i]
+			_put(p))
+		out.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("ui.models.works"), 15, Look.MOSS.lightened(0.3))), pick]))
+		_put(p, false)
+	var buttons := Kit.row([Kit.button(Kit.t("ui.models.connect"), apply, true)])
+	if on or has_key:
+		buttons.add_child(Kit.button(Kit.t("ui.models.remove"), func() -> void:
+			await Net.ask("llm.key", {"provider": p.id, "key": ""})
+			_info.config.providers = _info.config.providers.filter(func(x: Dictionary) -> bool: return x.id != p.id)
+			_save()))
+	c.add_child(buttons)
+	c.add_child(out)
+	return Kit.card(c)
+
+func _put(p: Dictionary, redraw := true) -> void:
+	_info.config.providers = _info.config.providers.filter(func(x: Dictionary) -> bool: return x.id != p.id)
+	_info.config.providers.append(p)
+	_save(redraw)
+
+func _save(redraw := true) -> void:
+	var r: Dictionary = await Net.ask("llm.config", {"config": _info.config})
+	if not r.ok:
+		Game.notice.emit(r.error, true)
+	elif redraw and is_inside_tree():
+		reload()
+
+func _local() -> void:
+	var r: Variant = await get_data("llm.info")
+	if r == null:
+		return
+	_info = r
+	var l: Dictionary = r.local
+	add(Kit.dim(Kit.t("ui.local.about"), 15))
+	add(Kit.para(Kit.t("ui.local.program_ok") if l.binary != null else Kit.t("ui.local.program_missing"), 15, Look.CHALK if l.binary != null else Look.OCHRE))
+	add(Kit.dim(Kit.t("ui.local.folder") + ": " + str(l.models_dir)))
+	if l.models.is_empty():
+		add(Kit.para(Kit.t("ui.local.no_models"), 15, Look.OCHRE))
+	else:
+		_choice(Kit.t("ui.models.model"), l.models, maxi(0, l.models.find(_info.config.local.model_file)), func(i: int) -> void: _info.config.local.model_file = l.models[i])
+		if _info.config.local.model_file == "":
+			_info.config.local.model_file = l.models[0]
+	var on := CheckButton.new()
+	on.text = Kit.t("ui.local.on")
+	on.button_pressed = l.enabled
+	on.disabled = l.binary == null or l.models.is_empty()
+	on.toggled.connect(func(v: bool) -> void:
+		_info.config.local.enabled = v
+		var k: Dictionary = await Net.ask("llm.local", {"local": _info.config.local})
+		Game.notice.emit(Kit.t("ui.local.started" if v else "ui.local.stopped") if k.ok else k.error, not k.ok)
+		reload())
+	add(on)
+	var url := LineEdit.new()
+	url.placeholder_text = Kit.t("ui.local.url")
+	add(Kit.row([Kit.wide(url), Kit.button(Kit.t("ui.local.download"), func() -> void:
+		var k: Dictionary = await Net.ask("llm.download", {"url": url.text})
+		Game.notice.emit(Kit.t("ui.local.downloaded") if k.ok else k.error, not k.ok)
+		if is_inside_tree():
+			reload())]))
+	if l.download[1] > 0:
+		add(Kit.meter(Kit.t("ui.local.progress"), float(l.download[0]) / l.download[1]))

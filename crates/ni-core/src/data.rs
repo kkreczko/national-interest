@@ -141,5 +141,6 @@ impl GameData {
         let get = |l: &str| self.texts.get(l).and_then(|m| m.get(key));
         get(lang).or_else(|| get("en")).or_else(|| get("pl")).map_or(key, String::as_str)
     }
+    pub fn texts(&self) -> &Map<Map<String>> { &self.texts }
     pub fn has_text(&self, key: &str) -> bool { ["pl", "en"].iter().all(|l| self.texts.get(*l).is_some_and(|m| m.contains_key(key))) }
 }

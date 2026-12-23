@@ -17,6 +17,14 @@ func _ready() -> void:
 	cfg.load(SETTINGS)
 	lang = cfg.get_value("ui", "lang", "pl")
 
+func add(texts: Dictionary) -> void:
+	for l in texts:
+		if _texts.has(l):
+			_texts[l].merge(texts[l])
+
+func has(key: String) -> bool:
+	return _texts[lang].has(key)
+
 func set_lang(l: String) -> void:
 	lang = l
 	var cfg := ConfigFile.new()

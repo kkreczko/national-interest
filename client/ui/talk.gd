@@ -1,0 +1,118 @@
+class_name Talk
+extends VBoxContainer
+
+var person := ""
+var _lines := VBoxContainer.new()
+var _side := VBoxContainer.new()
+var _scroll: ScrollContainer
+var _input := TextEdit.new()
+var _send: Button
+var _hints := HFlowContainer.new()
+
+static func create(p: String) -> Talk:
+	var t := Talk.new()
+	t.person = p
+	return t
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 10)
+	add_child(_side)
+	_lines.add_theme_constant_override("separation", 10)
+	_scroll = Kit.scroll(_lines)
+	add_child(_scroll)
+	add_child(_hints)
+	_input.custom_minimum_size.y = 76
+	_input.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_input.placeholder_text = Kit.t("talk.say")
+	_input.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ENTER and not e.shift_pressed:
+			_input.accept_event()
+			_say())
+	_send = Kit.button(Kit.t("talk.send"), _say, true)
+	add_child(Kit.row([Kit.wide(_input), _send]))
+	await _load()
+	if is_inside_tree():
+		_input.grab_focus()
+
+func _load() -> void:
+	var r: Dictionary = await Net.ask("people.conversation", {"person": person, "country": Game.me()})
+	if not is_inside_tree():
+		return
+	Kit.clear(_side)
+	Kit.clear(_lines)
+	Kit.clear(_hints)
+	if not r.ok:
+		_side.add_child(Kit.para(r.error, 15, Look.OCHRE))
+		return
+	var p: Dictionary = r.result.person
+	var who := Kit.col(0)
+	who.add_child(Kit.text(p.name, 22, Look.CHALK, Look.serif_bold))
+	who.add_child(Kit.dim(p.position, 14))
+	_side.add_child(Kit.row([Portrait.of(p, 60), who, Kit.signed_bar(p.opinion, 120), Kit.number(Kit.signed(p.opinion), Kit.opinion_color(p.opinion))]))
+	for l in r.result.lines:
+		_bubble(l.text, l.player)
+	for i in r.result.pending.size():
+		_lines.add_child(_deal(r.result.pending[i], i, r.result.talk))
+	for s in r.result.suggestions:
+		_hints.add_child(Kit.button(Kit.t("talk.hint." + s.id), func() -> void:
+			_input.text = s.text
+			_input.grab_focus()))
+	_down()
+
+func _down() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_inside_tree():
+		_scroll.scroll_vertical = int(_scroll.get_v_scroll_bar().max_value)
+
+func _bubble(s: String, mine: bool) -> void:
+	var l := Kit.para(s, 16, Look.CHALK if mine else Look.INK, Look.ui if mine else Look.serif)
+	var c := Kit.wide(Kit.card(l, Look.STEEL.darkened(0.3) if mine else Look.PAPER), 4.0)
+	_lines.add_child(Kit.row([Kit.fill(), c] if mine else [c, Kit.fill()]))
+
+func _deal(d: Dictionary, i: int, talk: Variant) -> Control:
+	var c := Kit.col(8)
+	c.add_child(Kit.text(Kit.t("talk.deal") + ": " + str(d.name), 16, Look.OCHRE, Look.ui_bold))
+	if d.summary != null:
+		c.add_child(Kit.para(str(d.summary)))
+	var ok := true
+	if d.preview is Dictionary and d.preview.has("error"):
+		c.add_child(Kit.para(d.preview.error, 15, Look.OCHRE))
+		ok = false
+	elif d.preview is Dictionary and d.preview.has("cost"):
+		ActionForm.fill_preview(c, d.preview)
+	var buttons := Kit.row()
+	if ok:
+		buttons.add_child(Kit.button(Kit.t("talk.agree"), func() -> void: _decide(talk, i, false), true))
+	buttons.add_child(Kit.button(Kit.t("talk.reject"), func() -> void: _decide(talk, i, true)))
+	c.add_child(buttons)
+	return Kit.card(c)
+
+func _decide(talk: Variant, i: int, reject: bool) -> void:
+	await Game.act("people.confirm", {"talk": int(talk), "index": i, "reject": reject})
+	if is_inside_tree():
+		_load()
+
+func _say() -> void:
+	var s := _input.text.strip_edges()
+	if s == "" or _send.disabled:
+		return
+	_send.disabled = true
+	_input.text = ""
+	_bubble(s, true)
+	var wait := Kit.dim(Kit.t("talk.thinking"), 15)
+	_lines.add_child(wait)
+	_down()
+	var r: Dictionary = await Net.ask("talk.send", {"person": person, "text": s})
+	if not is_inside_tree():
+		return
+	_send.disabled = false
+	if not r.ok:
+		wait.queue_free()
+		_input.text = s
+		Game.notice.emit(r.error, true)
+		return
+	if r.result is Dictionary and r.result.get("note") != null:
+		Game.notice.emit(Kit.t("talk.no_model") + " " + str(r.result.note), true)
+	await _load()
+	Game.refresh()

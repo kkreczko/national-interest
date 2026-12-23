@@ -1,0 +1,76 @@
+class_name PanelBase
+extends VBoxContainer
+
+var tab := ""
+var args := {}
+var body := VBoxContainer.new()
+var _serial := 0
+
+func title() -> String:
+	return ""
+
+func tabs() -> Array:
+	return []
+
+func fill(_t: String) -> void:
+	pass
+
+func _ready() -> void:
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_theme_constant_override("separation", 10)
+	var all := tabs()
+	if tab == "" and not all.is_empty():
+		tab = all[0]
+	if all.size() > 1:
+		var bar := Kit.flow([], 4)
+		var group := ButtonGroup.new()
+		for t in all:
+			var b := Button.new()
+			b.text = Kit.t("tab." + t)
+			b.toggle_mode = true
+			b.button_group = group
+			b.button_pressed = t == tab
+			b.pressed.connect(func() -> void:
+				tab = t
+				reload())
+			bar.add_child(b)
+		add_child(bar)
+	body.add_theme_constant_override("separation", 12)
+	add_child(Kit.scroll(body))
+	reload()
+
+func reload() -> void:
+	_serial += 1
+	var now := _serial
+	var old := body.get_children()
+	for c in old:
+		c.set_meta("old", true)
+	await fill(tab)
+	if now != _serial and is_inside_tree():
+		return
+	for c in body.get_children():
+		if c.has_meta("old"):
+			body.remove_child(c)
+			c.queue_free()
+
+func get_data(method: String, params := {}) -> Variant:
+	var now := _serial
+	var q := params.duplicate()
+	if not q.has("country"):
+		q.country = Game.me()
+	var r: Dictionary = await Net.ask(method, q)
+	if not is_inside_tree() or now != _serial:
+		return null
+	if not r.ok:
+		add(Kit.para(r.error, 15, Look.OCHRE))
+		return null
+	return r.result
+
+func add(c: Control) -> Control:
+	body.add_child(c)
+	return c
+
+func section(s: String) -> void:
+	add(Kit.gap(2))
+	add(Kit.heading(s))

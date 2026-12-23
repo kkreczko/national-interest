@@ -9,6 +9,7 @@ signal selected(entity: String)
 signal open_panel(name: String, args: Dictionary)
 signal layer_changed(layer: String, args: Dictionary)
 signal notice(text: String, bad: bool)
+signal focus_changed(country: int)
 
 var defs := {}
 var status := {}
@@ -17,6 +18,7 @@ var busy := false
 var selection := ""
 var layer := "political"
 var layer_args := {}
+var focus := -1
 
 func _ready() -> void:
 	Net.pushed.connect(_on_push)
@@ -26,6 +28,7 @@ func _load_defs() -> void:
 	var r: Dictionary = await Net.ask("static.defs")
 	if r.ok:
 		defs = r.result
+		I18n.add(defs.texts)
 		defs_ready.emit()
 
 func has_game() -> bool:
@@ -39,6 +42,20 @@ func country() -> int:
 		if int(p.id) == player and p.country != null:
 			return int(p.country)
 	return -1
+
+func me() -> int:
+	var c := country()
+	return c if c >= 0 and focus < 0 else maxi(focus, 0)
+
+func set_focus(c: int) -> void:
+	focus = c
+	focus_changed.emit(c)
+
+func sees(c: int) -> bool:
+	return mode() != "play" or c == country()
+
+func can_act() -> bool:
+	return mode() != "observer"
 
 func date() -> int:
 	var d: Dictionary = status.get("date", {})
@@ -57,8 +74,7 @@ func action_def(id: String) -> Dictionary:
 	return {}
 
 func action_text(id: String, desc := false) -> String:
-	var key := "action." + id + (".desc" if desc else "")
-	return defs.texts[I18n.lang].get(key, key)
+	return I18n.t("action." + id + (".desc" if desc else ""))
 
 func new_game(params: Dictionary) -> Dictionary:
 	return _entered(await Net.ask("game.new", params))
@@ -70,6 +86,7 @@ func _entered(r: Dictionary) -> Dictionary:
 	if r.ok:
 		status = r.result
 		busy = false
+		focus = -1
 		select("")
 		game_changed.emit()
 		refreshed.emit()
@@ -96,9 +113,7 @@ func set_auto(on: bool, delay_ms := -1) -> void:
 	await refresh()
 
 func act(action: String, params: Dictionary, as_country := -1) -> Dictionary:
-	var q := {"action": action, "params": params}
-	if as_country >= 0:
-		q.country = as_country
+	var q := {"action": action, "params": params, "country": as_country if as_country >= 0 else me()}
 	var r: Dictionary = await Net.ask("action.execute", q)
 	notice.emit(r.result.text if r.ok else r.error, not r.ok)
 	if r.ok:

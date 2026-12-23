@@ -24,6 +24,7 @@ Metody modułów mają postać `<moduł>.<metoda>`; każdy moduł dopisuje swoj�
 | `world.history` | `country`, `metrics[]` | szeregi miesięczne |
 | `world.explain` | `country`, `metric`, `months` | składniki „dlaczego?” |
 | `world.events` | `since`, `country?`, `min` | zdarzenia z tekstem |
+| `world.search` | `kinds[]`, `search`, `country?` | do 60 podmiotów `{id, name, country}` |
 | `ai.options` | `country` | ruchy, które rozważa państwo |
 | `llm.info`, `llm.config`, `llm.key`, `llm.test`, `llm.local`, `llm.download` | | ustawienia modeli |
 | `compare.start {countries, seeds, years}`, `compare.report` | | algorytm kontra model |
