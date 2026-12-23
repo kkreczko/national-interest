@@ -347,7 +347,7 @@ func _energy() -> void:
 		var g: Dictionary = x[fuel]
 		section(Kit.t("eco." + fuel))
 		add(Kit.flow([
-			Kit.stat(Kit.t("eco.demand"), I18n.num(g.get("demand_twh", 0.0), 0) + " TWh"), Kit.stat(Kit.t("eco.imported"), I18n.percent(g.import_share, 0)),
+			Kit.stat(Kit.t("eco.demand"), I18n.num(g.demand_twh, 0) + " TWh") if g.has("demand_twh") else Kit.gap(0), Kit.stat(Kit.t("eco.imported"), I18n.percent(g.import_share, 0)),
 			Kit.stat(Kit.t("eco.price"), Kit.signed(g.price_change) + "%", Look.score(-g.price_change * 4)), Kit.stat(Kit.t("eco.shortage"), I18n.percent(g.shortage, 0), Look.score(-g.shortage * 10)),
 		], 26))
 		for s in g.get("suppliers", []).slice(0, 8):
