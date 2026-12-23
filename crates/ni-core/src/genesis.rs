@@ -91,10 +91,11 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
         let bank = l.open(AccKind::Bank, true);
         let fx_dealer = l.open(AccKind::FxDealer, true);
         let extra = data.extra(&format!("politics/{}.json", d.iso3));
+        let rules = policies(data, d, extra.as_ref());
         Country {
             id: CountryId(ci as u16), iso3: d.iso3.clone(), tier: if d.tier == "Full" { Tier::Full } else { Tier::Simple }, color: d.color.clone(),
             capital: data.find_region(&d.capital_region).unwrap_or_default(), currency: d.currency.clone(), blocs: d.blocs.clone(),
-            controller: Controller::Algorithm, policies: policies(data, d, extra.as_ref()), measures: vec![], pending_ops: vec![], regions: vec![], firms: vec![],
+            controller: Controller::Algorithm, institutions: crate::statute::start(data, &d.iso3, &rules, start), policies: rules, measures: vec![], pending_ops: vec![], regions: vec![], firms: vec![],
             econ: Econ {
                 ledger: l, gov, central_bank, bank, fx_dealer, plants: vec![], price: vec![1.0; ng], supply: vec![0.0; ng], demand: vec![0.0; ng], imports: vec![0.0; ng], exports: vec![0.0; ng],
                 loans: 0.0, bad_loans: 0.0, bank_equity: 0.0, reserves: vec![0.0; ng], x: EconX::default(),

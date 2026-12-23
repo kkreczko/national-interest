@@ -1,4 +1,4 @@
-use crate::{actions, agenda, appeal, government, laws, parliament::{self, Forecast, Sponsor}, parties, power, support};
+use crate::{actions, agenda, appeal, government, laws, parliament::{self, Forecast, Sponsor}, parties, power, reform::{self, Crowd}, speech, support};
 use ni_core::prelude::*;
 
 pub struct Q<'a> { pub w: &'a World, pub ctx: &'a Ctx<'a>, pub c: CountryId, pub sees: bool, pub lang: &'a str }
@@ -125,22 +125,56 @@ impl Q<'_> {
     fn bill(&self, b: &Bill, full: bool) -> Value {
         let (w, data) = (self.w, self.ctx.data);
         let mut v = json!({"id": b.id, "title": b.title, "text": b.text, "changes": self.describe(&b.ops), "unsupported": b.unsupported, "stage": b.stage, "introduced": b.introduced, "vote_on": b.vote_on, "government": b.government,
-            "proposer": {"ref": b.proposer, "name": self.name(b.proposer)}, "constitutional": parliament::constitutional(&b.ops), "deals": b.support.iter().map(|x| self.party(x.0)).collect::<Vec<_>>()});
+            "proposer": {"ref": b.proposer, "name": self.name(b.proposer)}, "constitutional": parliament::constitutional(self.co(), data, &b.ops), "deals": b.support.iter().map(|x| self.party(x.0)).collect::<Vec<_>>()});
         if let Some(r) = &b.result {
             v["result"] = json!({"yes": r.yes, "no": r.no, "needed": r.needed, "veto_overridden": r.veto_overridden,
                 "parties": r.by_party.iter().enumerate().filter(|(i, _)| *i < self.pol().parties.len()).map(|(i, y)| json!({"party": self.party(i as u8), "yes": y})).collect::<Vec<_>>(),
                 "rebels": r.rebels.iter().map(|x| json!({"person": self.person(Some(x.0), ""), "yes": x.1, "text": if self.sees || !matches!(x.2.as_str(), "why.vote.blackmail" | "why.vote.bribe") { self.t(&x.2) } else { self.t("why.vote.conscience") }})).collect::<Vec<_>>()});
         }
         if b.stage == BillStage::Debate {
-            let ex = if full { self.ctx.exposure(w, self.c, &b.ops) } else { vec![] };
+            let ex = self.ctx.exposure(w, self.c, &b.ops);
             let f = parliament::forecast(w, data, self.c, &b.ops, Sponsor::of(b), &b.support, &ex);
-            if full { v["ops"] = json!(b.ops); v["forecast"] = self.forecast(&f); v["exposure"] = self.exposures(&ex); } else { v["chance"] = json!(f.chance(self.pol().seats_total)); v["yes"] = json!(f.yes); v["needed"] = json!(f.needed); }
+            if full { v["ops"] = json!(b.ops); v["parts"] = laws::parts(w, data, self.c, self.lang, &b.ops); v["forecast"] = self.forecast(&f); v["exposure"] = self.exposures(&ex); } else { v["chance"] = json!(f.chance(self.pol().seats_total)); v["yes"] = json!(f.yes); v["needed"] = json!(f.needed); }
         }
         v
     }
     fn exposures(&self, ex: &[Exposure]) -> Value { json!(ex.iter().filter(|x| x.magnitude.abs() > 0.02).take(16).map(|x| json!({"ref": x.target, "name": self.name(x.target), "magnitude": x.magnitude, "money": x.money, "text": self.t(&x.key)})).collect::<Vec<_>>()) }
     fn laws(&self) -> Value {
         json!(self.pol().laws.iter().rev().map(|l| json!({"id": l.cause, "title": l.title, "date": l.date, "decree": l.decree, "repealed": l.repealed, "changes": self.describe(&l.ops), "reversible": !l.previous.is_empty() && !l.repealed})).collect::<Vec<_>>())
+    }
+    fn institutions(&self) -> Value {
+        let (co, data) = (self.co(), self.ctx.data);
+        let x = Crowd::of(co);
+        let pl = self.lang == "pl";
+        let i = &co.institutions;
+        let setup = |s: &Setup| json!({"provider": s.provider, "provider_name": self.t(&format!("provider.{}", s.provider.id())), "funding": s.funding, "funding_name": self.t(&format!("funding.{}", s.funding.id())), "access": s.access, "access_name": self.t(&format!("access.{}", s.access.id())), "scope": s.scope});
+        let title = |cause: Option<CauseId>| cause.and_then(|k| co.politics.laws.iter().find(|l| l.cause == k)).map(|l| l.title.clone());
+        let list: Vec<Value> = data.book.institutions.iter().filter_map(|d| {
+            let s = i.list.get(&d.id)?;
+            let cover = if s.base > 0.0 { s.covered } else { reform::reach(d, &s.now, &x) };
+            Some(json!({"id": d.id, "name": if pl { &d.name_pl } else { &d.name_en }, "office": d.office, "now": setup(&s.now), "before": s.before.as_ref().map(setup), "since": s.since, "until": s.until, "law": title(s.cause),
+                "service": if s.base > 0.0 { (s.service / s.base).min(1.5) } else { 1.0 }, "quality": s.quality, "disorder": s.disorder, "staff": s.staff, "morale": s.morale, "guaranteed": d.guaranteed, "acquired_rights": s.vested,
+                "covered": GroupKind::ALL.iter().map(|g| json!({"group": g.id(), "name": self.t(&format!("group.{}", g.id())), "value": cover[g.i()]})).collect::<Vec<_>>()}))
+        }).collect();
+        let k = co.currency.per_usd;
+        json!({"institutions": list, "currency": co.currency.code,
+            "rules": co.measures.iter().filter(|m| reform::is_brick(&m.op) && !matches!(m.op, LawOp::Institution { .. })).map(|m| { let (world, economy) = reform::status(co, data, &x, &m.op); json!({"id": reform::subject_key(data, &m.op), "text": self.describe(std::slice::from_ref(&m.op))[0], "since": m.since, "law": title(Some(m.cause)), "world": world.id(), "economy": economy.id(), "symbolic": world == reform::Reach::Nothing && economy == reform::Reach::Nothing}) }).collect::<Vec<_>>(),
+            "flows": i.flows.iter().map(|(n, v)| json!({"id": n, "name": self.t(&n.replace("payout.", "institution.")), "month": v * k})).collect::<Vec<_>>(),
+            "black_market": i.black.iter().map(|(n, v)| json!({"id": n, "name": self.t(&if data.find_good(n).is_some() { format!("good.{n}") } else { format!("matter.ban.{n}") }), "year": v * k})).collect::<Vec<_>>(),
+            "effects": i.effects.iter().filter(|e| e.1.abs() > 0.001).map(|(n, v)| json!({"id": n, "name": self.t(&format!("effect.{n}")), "value": v})).collect::<Vec<_>>(),
+            "mood": GroupKind::ALL.iter().map(|g| json!({"group": g.id(), "name": self.t(&format!("group.{}", g.id())), "value": i.mood[g.i()]})).collect::<Vec<_>>(),
+            "reasons": i.reasons.iter().map(|(n, v, c)| json!({"id": n, "name": self.t(n), "value": v, "law": title(*c)})).collect::<Vec<_>>(),
+            "phases": i.phases.iter().map(|f| json!({"policy": f.policy, "name": data.find_policy(&f.policy).map(|p| { let d = &data.policies[p.i()]; if pl { &d.name_pl } else { &d.name_en } }), "from": f.from, "to": f.to, "since": f.since, "months": f.months})).collect::<Vec<_>>(),
+            "payouts": i.payouts.iter().map(|p| json!({"institution": p.institution, "name": self.t(&format!("institution.{}", p.institution)), "month": p.monthly * k, "until": p.until})).collect::<Vec<_>>()})
+    }
+    fn bricks(&self) -> Value {
+        let (co, data) = (self.co(), self.ctx.data);
+        let pl = self.lang == "pl";
+        let mean = Crowd::of(co).mean;
+        let words = |kind: &str, ids: &[&str]| ids.iter().map(|i| json!({"id": i, "name": self.t(&format!("{kind}.{i}"))})).collect::<Vec<_>>();
+        let of = |kind: &str| data.book.of(kind).map(|m| json!({"id": m.id, "name": if pl { &m.name_pl } else { &m.name_en }, "unit": m.unit, "side": m.side, "default": if m.unit == "money" { m.default * mean } else { m.default }, "rate": m.rate, "amount": m.amount * mean * if kind == "levy" { 12.0 } else { 1.0 }, "economy": m.economy, "active": co.measures.iter().any(|x| reform::subject_key(data, &x.op) == format!("matter.{kind}.{}", m.id))})).collect::<Vec<_>>();
+        json!({"currency": co.currency.code, "per_unit": co.currency.per_usd, "bans": of("ban"), "levies": of("levy"), "benefits": of("benefit"), "limits": of("limit"), "declarations": of("declaration"),
+            "providers": words("provider", &Provider::ALL.iter().map(|x| x.id()).collect::<Vec<_>>()), "fundings": words("funding", &Funding::ALL.iter().map(|x| x.id()).collect::<Vec<_>>()), "accesses": words("access", &Access::ALL.iter().map(|x| x.id()).collect::<Vec<_>>()), "rules": words("rule", &Rule::ALL.iter().map(|x| x.id()).collect::<Vec<_>>()), "penalties": words("penalty", &Penalty::ALL.iter().map(|x| x.id()).collect::<Vec<_>>()), "conditions": ni_core::laws::CONDITIONS.iter().filter(|x| !x.is_empty()).map(|i| json!({"id": i, "name": self.t(&format!("condition.{i}"))})).collect::<Vec<_>>()})
     }
     fn elections(&self) -> Value {
         let p = self.pol();
@@ -190,7 +224,7 @@ fn band(x: f64) -> usize { match x { x if x < 30.0 => 0, x if x < 44.0 => 1, x i
 pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
     let country = params["country"].as_str().and_then(|k| ctx.data.find_country(k).or(match k.parse() { Ok(EntityRef::Country(c)) => Some(c), _ => None })).or(params["country"].as_u64().map(|i| CountryId(i as u16))).or(viewer.country);
     let lang = params["lang"].as_str().unwrap_or(&w.settings.lang);
-    const METHODS: [&str; 16] = ["pressure", "government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
+    const METHODS: [&str; 18] = ["institutions", "bricks", "pressure", "government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
     if !METHODS.contains(&method) { return None; }
     let Some(c) = country.filter(|c| c.i() < w.countries.len()) else { return Some(Err("podaj państwo".into())) };
     let q = Q { w, ctx, c, sees: viewer.sees(c), lang };
@@ -211,21 +245,28 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value)
                 let ops = actions::parse_ops(w, ctx.data, c, &params["ops"])?;
                 let ex = ctx.exposure(w, c, &ops);
                 let f = parliament::forecast(w, ctx.data, c, &ops, Sponsor::GOVERNMENT, &[], &ex);
-                json!({"ops": ops, "changes": q.describe(&ops), "forecast": q.forecast(&f), "exposure": q.exposures(&ex), "budget": -laws::fiscal(q.co(), ctx.data, &ops) * q.co().econ.m.gdp, "size": laws::size(q.co(), ctx.data, &ops), "cost": agenda::bill_cost(q.co(), ctx.data, &ops), "decree": laws::decree_cost(q.co(), ctx.data, w.date, &ops)})
+                json!({"ops": ops, "changes": q.describe(&ops), "parts": laws::parts(w, ctx.data, c, lang, &ops), "constitutional": parliament::constitutional(q.co(), ctx.data, &ops), "forecast": q.forecast(&f), "exposure": q.exposures(&ex), "budget": -laws::fiscal(q.co(), ctx.data, &ops) * q.co().econ.m.gdp, "size": laws::size(q.co(), ctx.data, &ops), "cost": agenda::bill_cost(q.co(), ctx.data, &ops), "decree": laws::decree_cost(q.co(), ctx.data, w.date, &ops)})
             }
             "laws" => q.laws(),
+            "institutions" => q.institutions(),
+            "bricks" => q.bricks(),
             "elections" => q.elections(),
             "pillars" => { private()?; q.pillars() }
             "assessment" => q.assessment(),
             "policies" => q.policies(),
             "draft" => {
                 let text = params["text"].as_str().ok_or("podaj tekst")?;
-                let (ops, unsupported) = laws::draft_from_text(w, ctx.data, c, text);
+                let (ops, unsupported) = speech::draft_from_text(w, ctx.data, c, text);
+                let asked = ops.clone();
                 let title = if ops.is_empty() { String::new() } else { agenda::title(w, ctx.data, &ops) };
-                json!({"title": title, "changes": q.describe(&ops), "ops": ops, "unsupported": unsupported})
+                let checked = if ops.is_empty() { Ok(vec![]) } else { ni_core::laws::validate(w, ctx.data, c, &ops) };
+                let (ops, problem) = match checked { Ok(v) => (v, None), Err(e) => (ops, Some(e)) };
+                let same: Vec<usize> = ops.iter().enumerate().filter(|(_, o)| parliament::in_force(q.co(), ctx.data, o)).map(|(i, _)| i).collect();
+                let other: Vec<Value> = speech::alternatives(&asked).into_iter().filter_map(|v| ni_core::laws::validate(w, ctx.data, c, &v).ok()).map(|v| json!({"ops": v, "changes": q.describe(&v)})).collect();
+                json!({"title": title, "changes": q.describe(&ops), "parts": laws::parts(w, ctx.data, c, lang, &ops), "constitutional": parliament::constitutional(q.co(), ctx.data, &ops), "in_force": same, "problem": problem, "alternatives": other, "ops": ops, "unsupported": unsupported})
             }
             "wishes" => { let i = party()?; json!(agenda::wishes(w, ctx.data, c, i).iter().map(|x| json!({"ops": x.ops, "changes": q.describe(&x.ops), "value": x.ideology})).collect::<Vec<_>>()) }
-            "offer" => { private()?; json!(agenda::best_offer(w, ctx.data, c, bill()?, party()?).map(|x| json!({"params": x.0, "cost": x.1}))) }
+            "offer" => { private()?; json!(agenda::best_offer(w, ctx, c, bill()?, party()?).map(|x| json!({"params": x.0, "cost": x.1}))) }
             _ => {
                 let mut v: Vec<&Person> = w.people.iter().filter(|x| x.country == c && x.active() && x.roles.iter().any(|r| matches!(r, Role::Politician | Role::Mp | Role::Minister | Role::Officer | Role::Spy | Role::Banker))).collect();
                 v.sort_by(|a, b| b.influence.total_cmp(&a.influence).then(a.id.cmp(&b.id)));

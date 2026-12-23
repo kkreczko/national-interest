@@ -71,6 +71,7 @@ pub struct GameData {
     pub root: PathBuf,
     pub goods: Vec<GoodDef>, pub industries: Vec<IndustryDef>, pub policies: Vec<PolicyDef>,
     pub countries: Vec<CountryDef>, pub regions: Vec<RegionDef>, pub network: NetworkDef,
+    pub book: crate::model::LawBook,
     good_ix: BTreeMap<String, GoodId>, industry_ix: BTreeMap<String, IndustryId>, policy_ix: BTreeMap<String, PolicyId>,
     country_ix: BTreeMap<String, CountryId>, region_ix: BTreeMap<String, RegionId>,
     texts: Map<Map<String>>,
@@ -101,6 +102,7 @@ impl GameData {
         let countries: Vec<CountryDef> = read(root.join("world/countries.json"))?;
         let regions: Vec<RegionDef> = read(root.join("world/regions.json"))?;
         let network: NetworkDef = read(root.join("world/network.json"))?;
+        let book = crate::model::LawBook { institutions: read(root.join("politics/institutions.json"))?, matters: read(root.join("politics/matters.json"))? };
         let mut texts: Map<Map<String>> = BTreeMap::new();
         for lang in ["pl", "en"] {
             let mut all = BTreeMap::new();
@@ -113,6 +115,8 @@ impl GameData {
             for x in &goods { all.insert(format!("good.{}", x.id), pick(&x.name_pl, &x.name_en)); }
             for x in &industries { all.insert(format!("industry.{}", x.id), pick(&x.name_pl, &x.name_en)); }
             for x in &policies { all.insert(format!("policy.{}", x.id), pick(&x.name_pl, &x.name_en)); }
+            for x in &book.institutions { all.insert(format!("institution.{}", x.id), pick(&x.name_pl, &x.name_en)); }
+            for x in &book.matters { all.insert(format!("matter.{}.{}", x.kind, x.id), pick(&x.name_pl, &x.name_en)); }
             texts.insert(lang.into(), all);
         }
         let d = GameData {
@@ -121,7 +125,7 @@ impl GameData {
             policy_ix: index(&policies, |x| &x.id).into_iter().map(|(k, i)| (k, PolicyId(i as u16))).collect(),
             country_ix: index(&countries, |x| &x.iso3).into_iter().map(|(k, i)| (k, CountryId(i as u16))).collect(),
             region_ix: index(&regions, |x| &x.id).into_iter().map(|(k, i)| (k, RegionId(i as u16))).collect(),
-            root: root.to_path_buf(), goods, industries, policies, countries, regions, network, texts,
+            root: root.to_path_buf(), goods, industries, policies, countries, regions, network, book, texts,
         };
         for r in &d.regions { if d.find_country(&r.iso3).is_none() { return Err(format!("region {} ma nieznane państwo {}", r.id, r.iso3)); } }
         Ok(d)

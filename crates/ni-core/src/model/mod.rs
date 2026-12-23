@@ -2,6 +2,7 @@ pub mod climate;
 pub mod economy;
 pub mod events;
 pub mod infra;
+pub mod institutions;
 pub mod nations;
 pub mod people;
 pub mod politics;
@@ -10,6 +11,7 @@ pub use climate::Climate;
 pub use economy::*;
 pub use events::*;
 pub use infra::*;
+pub use institutions::*;
 pub use nations::*;
 pub use people::*;
 pub use politics::*;
@@ -63,6 +65,8 @@ pub struct Country {
     pub policies: Vec<f64>,
     pub measures: Vec<Measure>,
     pub pending_ops: Vec<(crate::laws::LawOp, CauseId)>,
+    #[serde(default)]
+    pub institutions: Institutions,
     pub regions: Vec<Region>,
     pub firms: Vec<Firm>,
     pub econ: Econ,

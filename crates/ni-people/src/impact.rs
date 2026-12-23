@@ -79,7 +79,7 @@ pub fn drain(w: &mut World) {
 pub fn ideology(w: &mut World, d: &GameData, by_country: &[Vec<PersonId>]) {
     let date = w.date;
     for c in w.country_ids() {
-        let laws: Vec<(CauseId, Views)> = w.country(c).politics.laws.iter().rev().take_while(|l| l.date >= date).filter(|l| !l.repealed && l.date == date).map(|l| (l.cause, law_axes(d, &l.ops, &l.previous))).collect();
+        let laws: Vec<(CauseId, Views)> = w.country(c).politics.laws.iter().rev().take_while(|l| l.date >= date).filter(|l| !l.repealed && l.date == date).map(|l| (l.cause, law_axes(w.country(c), d, &l.ops, &l.previous))).collect();
         for (cause, v) in laws {
             if v.iter().all(|x| x.abs() < 0.02) { continue; }
             for p in &by_country[c.i()] {
@@ -90,7 +90,7 @@ pub fn ideology(w: &mut World, d: &GameData, by_country: &[Vec<PersonId>]) {
         }
     }
 }
-pub fn law_axes(d: &GameData, ops: &[LawOp], previous: &[LawOp]) -> Views {
+pub fn law_axes(c: &Country, d: &GameData, ops: &[LawOp], previous: &[LawOp]) -> Views {
     let mut v = [0.0; 4];
     for op in ops {
         match op {
@@ -106,7 +106,8 @@ pub fn law_axes(d: &GameData, ops: &[LawOp], previous: &[LawOp]) -> Views {
             LawOp::BanParty { on, .. } => v[2] += if *on { 0.6 } else { -0.4 },
             LawOp::ChangeRegime { regime } => v[2] += if regime.democratic() { -0.6 } else { 0.8 },
             LawOp::Program { budget, .. } => v[0] -= (budget * 15.0).min(0.3),
-            _ => {}
+            LawOp::Institution { institution, .. } => if let Some(back) = previous.iter().find(|o| matches!(o, LawOp::Institution { institution: q, .. } if q == institution)) { let x = ni_core::statute::axes(c, d, back); for i in 0..4 { v[i] -= x[i] * 0.55; } },
+            _ => { let x = ni_core::statute::axes(c, d, op); for i in 0..4 { v[i] += x[i] * 0.55; } }
         }
     }
     v.map(|x| x.clamp(-1.0, 1.0))

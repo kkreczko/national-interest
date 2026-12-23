@@ -1,9 +1,13 @@
 use crate::{government, parties, support};
 use ni_core::prelude::*;
 
-fn turnout(p: &Politics, g: &Group, k: usize) -> f64 {
+fn limit(c: &Country, id: &str) -> Option<f64> { c.measures.iter().find_map(|m| match &m.op { LawOp::Limit { matter, min, max, on: true, .. } if matter == id => Some(min.or(*max).unwrap_or(1.0)), _ => None }) }
+fn turnout(c: &Country, g: &Group, k: usize) -> f64 {
+    let p = &c.politics;
     let age = match GroupKind::ALL[k] { GroupKind::Retirees => 0.1, GroupKind::Students | GroupKind::Jobless => -0.1, GroupKind::Professionals | GroupKind::PublicServants => 0.06, _ => 0.0 };
-    (0.36 + 0.3 * p.legitimacy + 0.25 * g.radicalism + 0.35 * (g.approval - 0.5).abs() + age).clamp(0.15, 0.95)
+    let free = (0.36 + 0.3 * p.legitimacy + 0.25 * g.radicalism + 0.35 * (g.approval - 0.5).abs() + age).clamp(0.15, 0.95);
+    let young = if k == GroupKind::Students.i() { limit(c, "voting_age").map_or(1.0, |v| (1.0 + (18.0 - v) * 0.09).clamp(0.4, 1.4)) } else { 1.0 };
+    if limit(c, "compulsory_voting").is_some() { free + (0.92 - free).max(0.0) * 0.85 } else { free * young }
 }
 fn regional_votes(c: &Country) -> (Vec<Vec<f64>>, f64) {
     let n = c.politics.parties.len();
@@ -11,7 +15,7 @@ fn regional_votes(c: &Country) -> (Vec<Vec<f64>>, f64) {
     let v = c.regions.iter().map(|r| {
         let mut s = vec![0.0; n];
         for (k, g) in r.groups.iter().enumerate().take(10) {
-            let t = turnout(&c.politics, g, k);
+            let t = turnout(c, g, k);
             size += g.size;
             voted += g.size * t;
             for (i, x) in g.party_support.iter().enumerate().take(n) { if c.politics.parties[i].live() { s[i] += g.size * t * x; } }
@@ -94,6 +98,13 @@ fn apply_fraud(shares: &mut [f64], own: &[usize], stolen: f64) {
 pub fn parliament(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
     let ordered = take_order(w.country_mut(c));
+    let co = w.country_mut(c);
+    let usual = co.politics.anchors.get("seats/usual").copied();
+    match (limit(co, "seats"), usual) {
+        (Some(n), _) => { let old = co.politics.seats_total; co.politics.anchors.entry("seats/usual".into()).or_insert(old as f64); co.politics.seats_total = (n.round() as u32).clamp(11, 1000); }
+        (None, Some(n)) => { co.politics.seats_total = n as u32; co.politics.anchors.remove("seats/usual"); }
+        _ => {}
+    }
     let co = w.country(c);
     let (mut reg, turnout) = regional_votes(co);
     let n = co.politics.parties.len();

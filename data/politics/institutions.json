@@ -1,0 +1,1455 @@
+[
+ {
+  "id": "pensions",
+  "name_pl": "emerytury",
+  "name_en": "pensions",
+  "office": "economy",
+  "provider": "state",
+  "funding": "contributions",
+  "access": "workers",
+  "weight": 1.0,
+  "essential": 0.75,
+  "need": [
+   0.35,
+   0.2,
+   0.35,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.05,
+   1,
+   0.25
+  ],
+  "loss": {
+   "births": 0.06,
+   "trust": -0.12,
+   "health": -0.05
+  },
+  "say": "zus$|zusu$|zusem$|zakl ubezp spol|emerytur|emeryt$|emeryci|fus$|starosc|social secur|state pension|pension|retirement system|rentenversicherung|rentenkasse|rente$|renten|retraite|inps$|jubilacion|pensioen|svb$|old age",
+  "spend": [
+   "pension_level",
+   1.0
+  ],
+  "private": null,
+  "contributions": 0.6,
+  "guaranteed": true,
+  "pillar": null,
+  "market": 0.0,
+  "staff": 0.004,
+  "axes": [
+   0,
+   0.1,
+   0
+  ],
+  "countries": {
+   "DNK": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "NZL": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "AUS": {
+    "provider": "firms"
+   },
+   "CHL": {
+    "provider": "firms"
+   },
+   "NGA": {
+    "access": "insured"
+   }
+  },
+  "sold": "pocket"
+ },
+ {
+  "id": "farm_pensions",
+  "name_pl": "ubezpieczenie społeczne rolników",
+  "name_en": "farmers' social insurance",
+  "office": "economy",
+  "provider": "nobody",
+  "funding": "taxes",
+  "access": "workers",
+  "weight": 0.35,
+  "essential": 0.2,
+  "need": [
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "loss": {
+   "trust": -0.01
+  },
+  "say": "krus$|krusu$|emerytur rolni|ubezp rolni|ubezp spol rolni|farmer pension|farm pension|landwirtschaftliche|msa$",
+  "spend": null,
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.0,
+  "staff": 0.004,
+  "axes": [
+   0,
+   -0.1,
+   0
+  ],
+  "countries": {
+   "POL": {
+    "provider": "state"
+   },
+   "DEU": {
+    "provider": "state"
+   },
+   "AUT": {
+    "provider": "state"
+   },
+   "FRA": {
+    "provider": "state"
+   },
+   "FIN": {
+    "provider": "state"
+   },
+   "GRC": {
+    "provider": "state"
+   }
+  },
+  "sold": "taxes"
+ },
+ {
+  "id": "health",
+  "name_pl": "ochrona zdrowia",
+  "name_en": "health care",
+  "office": "health",
+  "provider": "state",
+  "funding": "contributions",
+  "access": "insured",
+  "weight": 1.0,
+  "essential": 0.85,
+  "need": [
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   1.8,
+   1
+  ],
+  "loss": {
+   "health": -0.38,
+   "trust": -0.06,
+   "births": -0.03
+  },
+  "say": "nfz$|nfzu$|nfzem$|sluzb zdrow|ochron zdrow|opiek zdrow|szpital|przychodn|lekarz|leczen|leczy|medycyn|medyczn|health|nhs$|hospital|medicare|medicaid|doctor|krankenkass|krankenversich|securite sociale|assurance maladie|gesundheit|sus$",
+  "spend": [
+   "spend_health",
+   1.0
+  ],
+  "private": "private_healthcare",
+  "contributions": 0.25,
+  "guaranteed": true,
+  "pillar": null,
+  "market": 0.06,
+  "staff": 0.03,
+  "axes": [
+   0,
+   0,
+   0
+  ],
+  "countries": {
+   "GBR": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "SWE": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "NOR": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "DNK": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "FIN": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "ITA": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "ESP": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "PRT": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "IRL": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "CAN": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "AUS": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "NZL": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "MLT": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "CYP": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "ISL": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "GRC": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "UKR": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "LVA": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "BRA": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "SAU": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "ARE": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "QAT": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "KWT": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "OMN": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "BHR": {
+    "funding": "taxes",
+    "access": "all"
+   },
+   "USA": {
+    "provider": "firms",
+    "funding": "insurance",
+    "access": "insured"
+   },
+   "CHE": {
+    "provider": "firms",
+    "funding": "insurance",
+    "access": "all"
+   },
+   "NLD": {
+    "provider": "firms",
+    "funding": "insurance",
+    "access": "all"
+   },
+   "IND": {
+    "funding": "pocket",
+    "access": "poor"
+   },
+   "NGA": {
+    "funding": "pocket",
+    "access": "poor"
+   },
+   "PAK": {
+    "funding": "pocket",
+    "access": "poor"
+   },
+   "EGY": {
+    "funding": "pocket",
+    "access": "poor"
+   },
+   "CHN": {
+    "funding": "contributions",
+    "access": "insured"
+   }
+  },
+  "sold": "insurance"
+ },
+ {
+  "id": "police",
+  "name_pl": "policja",
+  "name_en": "police",
+  "office": "interior",
+  "provider": "state",
+  "funding": "taxes",
+  "access": "all",
+  "weight": 0.9,
+  "essential": 1.0,
+  "need": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1.3,
+   1,
+   1.2,
+   1
+  ],
+  "loss": {
+   "crime": 0.4,
+   "trust": -0.1,
+   "corruption": 0.08
+  },
+  "say": "policj|milicj|komisariat|police|cops$|sheriff|polizei|gendarm|bezpieczenstw publicz|law enforcement",
+  "spend": [
+   "spend_police",
+   0.6
+  ],
+  "private": null,
+  "contributions": 0,
+  "guaranteed": true,
+  "pillar": 1,
+  "market": 0.03,
+  "staff": 0.006,
+  "axes": [
+   0,
+   -0.5,
+   0
+  ],
+  "countries": {},
+  "sold": "pocket"
+ },
+ {
+  "id": "courts",
+  "name_pl": "sądy",
+  "name_en": "courts",
+  "office": "justice",
+  "provider": "state",
+  "funding": "taxes",
+  "access": "all",
+  "weight": 0.8,
+  "essential": 0.9,
+  "need": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1.5,
+   1,
+   1,
+   1
+  ],
+  "loss": {
+   "crime": 0.15,
+   "corruption": 0.25,
+   "trust": -0.2
+  },
+  "say": "sad$|sady$|sadow$|sadownictw|sedzi|wymiar sprawiedl|court|judge|justice system|judiciary|arbitra",
+  "spend": [
+   "spend_police",
+   0.25
+  ],
+  "private": null,
+  "contributions": 0,
+  "guaranteed": true,
+  "pillar": null,
+  "market": 0.0,
+  "staff": 0.002,
+  "axes": [
+   0,
+   -0.2,
+   0
+  ],
+  "countries": {},
+  "sold": "pocket"
+ },
+ {
+  "id": "prisons",
+  "name_pl": "więzienia",
+  "name_en": "prisons",
+  "office": "justice",
+  "provider": "state",
+  "funding": "taxes",
+  "access": "all",
+  "weight": 0.4,
+  "essential": 0.6,
+  "need": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "loss": {
+   "crime": 0.16,
+   "trust": -0.03
+  },
+  "say": "wiezien$|wiezienia$|wiezieni$|wiezieniami|wiezniow|zaklad karn|prison|jail|gefangnis",
+  "spend": [
+   "spend_police",
+   0.15
+  ],
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.0,
+  "staff": 0.001,
+  "axes": [
+   0,
+   -0.3,
+   0
+  ],
+  "countries": {},
+  "sold": "taxes"
+ },
+ {
+  "id": "schools",
+  "name_pl": "szkoły",
+  "name_en": "schools",
+  "office": "education",
+  "provider": "local",
+  "funding": "taxes",
+  "access": "all",
+  "weight": 0.9,
+  "essential": 0.85,
+  "need": [
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   2,
+   0.3,
+   0.8
+  ],
+  "loss": {
+   "education": -0.4,
+   "trust": -0.04,
+   "crime": 0.05
+  },
+  "say": "szkol|podstawowk|liceum|liceow|nauczyciel|oswiat|school|teacher|schule|ecole",
+  "spend": [
+   "spend_education",
+   0.65
+  ],
+  "private": null,
+  "contributions": 0,
+  "guaranteed": true,
+  "pillar": null,
+  "market": 0.05,
+  "staff": 0.02,
+  "axes": [
+   0,
+   0,
+   0
+  ],
+  "countries": {
+   "IRL": {
+    "provider": "nonprofit"
+   },
+   "NLD": {
+    "provider": "nonprofit"
+   },
+   "BEL": {
+    "provider": "nonprofit"
+   },
+   "FRA": {
+    "provider": "state"
+   }
+  },
+  "sold": "pocket"
+ },
+ {
+  "id": "universities",
+  "name_pl": "uczelnie",
+  "name_en": "universities",
+  "office": "education",
+  "provider": "state",
+  "funding": "taxes",
+  "access": "citizens",
+  "weight": 0.6,
+  "essential": 0.5,
+  "need": [
+   0.3,
+   0.3,
+   0.3,
+   0.3,
+   0.8,
+   0.3,
+   0.3,
+   2.5,
+   0.3,
+   0.3
+  ],
+  "loss": {
+   "education": -0.2,
+   "trust": -0.02
+  },
+  "say": "uczeln|uniwersytet|studia$|studiow$|szkol wyzsz|politechnik|universit|college|higher educat",
+  "spend": [
+   "spend_education",
+   0.25
+  ],
+  "private": "tuition_fees",
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.05,
+  "staff": 0.005,
+  "axes": [
+   0,
+   0,
+   0
+  ],
+  "countries": {
+   "USA": {
+    "funding": "pocket"
+   },
+   "GBR": {
+    "funding": "pocket"
+   },
+   "JPN": {
+    "funding": "pocket",
+    "provider": "firms"
+   },
+   "KOR": {
+    "funding": "pocket",
+    "provider": "firms"
+   }
+  },
+  "sold": "pocket"
+ },
+ {
+  "id": "kindergartens",
+  "name_pl": "żłobki i przedszkola",
+  "name_en": "nurseries and kindergartens",
+  "office": "education",
+  "provider": "local",
+  "funding": "taxes",
+  "access": "workers",
+  "weight": 0.45,
+  "essential": 0.4,
+  "need": [
+   0.8,
+   0.4,
+   0.9,
+   0.9,
+   0.4,
+   0.4,
+   0.4,
+   0.4,
+   0.4,
+   0.4
+  ],
+  "loss": {
+   "births": -0.08,
+   "education": -0.05
+  },
+  "say": "zlob|przedszkol|kindergarten|nurser|child care|childcare|daycare|creche|kita$",
+  "spend": [
+   "spend_education",
+   0.1
+  ],
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.02,
+  "staff": 0.006,
+  "axes": [
+   0,
+   0,
+   0
+  ],
+  "countries": {
+   "USA": {
+    "provider": "firms",
+    "funding": "pocket"
+   },
+   "GBR": {
+    "provider": "firms",
+    "funding": "pocket"
+   },
+   "IRL": {
+    "provider": "firms",
+    "funding": "pocket"
+   }
+  },
+  "sold": "pocket"
+ },
+ {
+  "id": "army",
+  "name_pl": "wojsko",
+  "name_en": "armed forces",
+  "office": "defense",
+  "provider": "state",
+  "funding": "taxes",
+  "access": "all",
+  "weight": 0.9,
+  "essential": 0.8,
+  "need": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "loss": {
+   "trust": -0.08,
+   "cohesion": -0.05
+  },
+  "say": "wojsk|armi$|armia|armie|sily zbrojn|zolnierz|army|armed forces|military|bundeswehr|navy",
+  "spend": [
+   "spend_military",
+   1.0
+  ],
+  "private": null,
+  "contributions": 0,
+  "guaranteed": true,
+  "pillar": 0,
+  "market": -0.1,
+  "staff": 0.004,
+  "axes": [
+   0.2,
+   -0.5,
+   -0.4
+  ],
+  "countries": {},
+  "sold": "taxes"
+ },
+ {
+  "id": "fire_service",
+  "name_pl": "straż pożarna",
+  "name_en": "fire service",
+  "office": "interior",
+  "provider": "local",
+  "funding": "taxes",
+  "access": "all",
+  "weight": 0.45,
+  "essential": 0.8,
+  "need": [
+   1,
+   1.3,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "loss": {
+   "trust": -0.06,
+   "health": -0.02
+  },
+  "say": "straz pozarn|strazak|strazac|pozar|fire service|fire brigade|firefight|fire department|feuerwehr",
+  "spend": [
+   "spend_administration",
+   0.06
+  ],
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.0,
+  "staff": 0.001,
+  "axes": [
+   0,
+   0,
+   0
+  ],
+  "countries": {},
+  "sold": "pocket"
+ },
+ {
+  "id": "railways",
+  "name_pl": "kolej",
+  "name_en": "railways",
+  "office": "economy",
+  "provider": "state",
+  "funding": "pocket",
+  "access": "all",
+  "weight": 0.5,
+  "essential": 0.4,
+  "need": [
+   0.9,
+   0.9,
+   0.9,
+   0.9,
+   0.9,
+   0.9,
+   0.7,
+   1.4,
+   0.9,
+   0.9
+  ],
+  "loss": {
+   "trust": -0.02
+  },
+  "say": "kolej$|koleje$|kolei$|koleja$|pkp$|pociag|railway|railroad|train$|trains$|bahn$|sncf$|network rail",
+  "spend": null,
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.03,
+  "staff": 0.002,
+  "axes": [
+   0,
+   0,
+   0
+  ],
+  "countries": {
+   "GBR": {
+    "provider": "firms"
+   },
+   "JPN": {
+    "provider": "firms"
+   },
+   "USA": {
+    "provider": "firms"
+   },
+   "SWE": {
+    "provider": "firms"
+   }
+  },
+  "sold": "pocket"
+ },
+ {
+  "id": "public_transport",
+  "name_pl": "komunikacja miejska",
+  "name_en": "public transport",
+  "office": "economy",
+  "provider": "local",
+  "funding": "pocket",
+  "access": "all",
+  "weight": 0.4,
+  "essential": 0.45,
+  "need": [
+   0.8,
+   0.4,
+   1.3,
+   0.8,
+   0.8,
+   0.8,
+   0.4,
+   1.8,
+   1.2,
+   0.8
+  ],
+  "loss": {
+   "trust": -0.02
+  },
+  "say": "komunikacj miejsk|komunikacj publicz|autobus|tramwaj|bilet|transport publicz|transport zbior|public transport|public transit|transit|buses|subway|metro$|bus fare",
+  "spend": null,
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.0,
+  "staff": 0.002,
+  "axes": [
+   0,
+   0,
+   0
+  ],
+  "countries": {},
+  "sold": "pocket"
+ },
+ {
+  "id": "post",
+  "name_pl": "poczta",
+  "name_en": "postal service",
+  "office": "economy",
+  "provider": "state",
+  "funding": "pocket",
+  "access": "all",
+  "weight": 0.3,
+  "essential": 0.3,
+  "need": [
+   0.8,
+   1.2,
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   1.5,
+   0.8
+  ],
+  "loss": {
+   "trust": -0.02
+  },
+  "say": "poczt|listonosz|post office|postal|royal mail|usps$|la poste",
+  "spend": null,
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.05,
+  "staff": 0.002,
+  "axes": [
+   0,
+   0,
+   0
+  ],
+  "countries": {
+   "DEU": {
+    "provider": "firms"
+   },
+   "GBR": {
+    "provider": "firms"
+   },
+   "NLD": {
+    "provider": "firms"
+   },
+   "JPN": {
+    "provider": "firms"
+   },
+   "BEL": {
+    "provider": "firms"
+   },
+   "AUT": {
+    "provider": "firms"
+   }
+  },
+  "sold": "pocket"
+ },
+ {
+  "id": "public_media",
+  "name_pl": "media publiczne",
+  "name_en": "public broadcaster",
+  "office": "interior",
+  "provider": "state",
+  "funding": "taxes",
+  "access": "all",
+  "weight": 0.45,
+  "essential": 0.15,
+  "need": [
+   0.6,
+   0.6,
+   0.6,
+   0.6,
+   0.6,
+   0.6,
+   0.6,
+   0.6,
+   1.4,
+   0.6
+  ],
+  "loss": {
+   "trust": -0.01,
+   "cohesion": -0.03
+  },
+  "say": "tvp$|tvpis|telewizj publicz|telewizj panstw|telewizj rzad|medi publicz|medi panstw|medi rzad|radi publicz|polskie radio|bbc$|public broadcast|public media|state tv|state television|pbs$|ard$|zdf$|rai$",
+  "spend": [
+   "spend_culture",
+   0.35
+  ],
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.0,
+  "staff": 0.0005,
+  "axes": [
+   0,
+   -0.5,
+   0
+  ],
+  "countries": {
+   "USA": {
+    "provider": "nonprofit"
+   }
+  },
+  "sold": "pocket"
+ },
+ {
+  "id": "social_care",
+  "name_pl": "opieka nad starszymi i chorymi",
+  "name_en": "social care",
+  "office": "health",
+  "provider": "local",
+  "funding": "taxes",
+  "access": "poor",
+  "weight": 0.5,
+  "essential": 0.45,
+  "need": [
+   0.4,
+   0.4,
+   0.4,
+   0.4,
+   0.4,
+   0.4,
+   0.4,
+   0.4,
+   2,
+   0.8
+  ],
+  "loss": {
+   "health": -0.08,
+   "trust": -0.04
+  },
+  "say": "dom opiek|domy opiek|dps$|opiek nad starsz|opiek nad senior|opiek senior|opiek osob stars|opiek dlugoter|social care|elderly care|elder care|nursing home|care home|care for the old",
+  "spend": [
+   "social_assistance",
+   0.2
+  ],
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.0,
+  "staff": 0.008,
+  "axes": [
+   0,
+   0,
+   0
+  ],
+  "countries": {
+   "DEU": {
+    "provider": "nonprofit",
+    "funding": "contributions"
+   },
+   "USA": {
+    "provider": "firms"
+   },
+   "SWE": {
+    "access": "all"
+   },
+   "NOR": {
+    "access": "all"
+   },
+   "DNK": {
+    "access": "all"
+   }
+  },
+  "sold": "pocket"
+ },
+ {
+  "id": "social_aid",
+  "name_pl": "pomoc społeczna",
+  "name_en": "welfare offices",
+  "office": "economy",
+  "provider": "local",
+  "funding": "taxes",
+  "access": "poor",
+  "weight": 0.6,
+  "essential": 0.5,
+  "need": [
+   0.2,
+   0.2,
+   0.4,
+   0.2,
+   0.2,
+   0.2,
+   0.2,
+   0.2,
+   0.6,
+   2
+  ],
+  "loss": {
+   "crime": 0.07,
+   "trust": -0.04,
+   "health": -0.03
+  },
+  "say": "mops$|mopsu$|gops$|osrod pomoc|pomoc spol|opiek spol|welfare office|welfare state|social services|food bank",
+  "spend": [
+   "social_assistance",
+   0.8
+  ],
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.0,
+  "staff": 0.002,
+  "axes": [
+   0,
+   0,
+   0
+  ],
+  "countries": {},
+  "sold": "taxes"
+ },
+ {
+  "id": "water",
+  "name_pl": "wodociągi",
+  "name_en": "water supply",
+  "office": "economy",
+  "provider": "local",
+  "funding": "pocket",
+  "access": "all",
+  "weight": 0.5,
+  "essential": 0.7,
+  "need": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "loss": {
+   "health": -0.12,
+   "trust": -0.04
+  },
+  "say": "wodociag|kanalizacj|woda$|wody$|wode$|water$|water supply|sewage|water compan",
+  "spend": null,
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.0,
+  "staff": 0.001,
+  "axes": [
+   0,
+   0,
+   0
+  ],
+  "countries": {
+   "GBR": {
+    "provider": "firms"
+   },
+   "FRA": {
+    "provider": "firms"
+   },
+   "CHL": {
+    "provider": "firms"
+   },
+   "CZE": {
+    "provider": "firms"
+   }
+  },
+  "sold": "pocket"
+ },
+ {
+  "id": "roads",
+  "name_pl": "drogi i autostrady",
+  "name_en": "roads and motorways",
+  "office": "economy",
+  "provider": "state",
+  "funding": "taxes",
+  "access": "all",
+  "weight": 0.4,
+  "essential": 0.55,
+  "need": [
+   0.9,
+   1.2,
+   0.9,
+   0.9,
+   0.9,
+   0.9,
+   1.4,
+   0.9,
+   0.9,
+   0.9
+  ],
+  "loss": {
+   "trust": -0.03
+  },
+  "say": "autostrad|drog$|drogi$|drogami$|drogow$|motorway|highway|roads$|freeway",
+  "spend": [
+   "spend_infrastructure",
+   0.45
+  ],
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.03,
+  "staff": 0.001,
+  "axes": [
+   0,
+   0,
+   0
+  ],
+  "countries": {
+   "FRA": {
+    "provider": "firms",
+    "funding": "pocket"
+   },
+   "ITA": {
+    "provider": "firms",
+    "funding": "pocket"
+   },
+   "ESP": {
+    "provider": "firms"
+   }
+  },
+  "sold": "pocket"
+ },
+ {
+  "id": "forests",
+  "name_pl": "lasy państwowe",
+  "name_en": "state forests",
+  "office": "economy",
+  "provider": "state",
+  "funding": "pocket",
+  "access": "all",
+  "weight": 0.35,
+  "essential": 0.1,
+  "need": [
+   0.7,
+   0.7,
+   0.7,
+   0.7,
+   0.7,
+   0.7,
+   0.7,
+   0.7,
+   0.7,
+   0.7
+  ],
+  "loss": {
+   "trust": -0.02,
+   "cohesion": -0.02
+  },
+  "say": "las$|lasy$|lasow$|lasami$|lesnictw|puszcz|forest|woodland|national park|park narodow|parki narodow",
+  "spend": null,
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.0,
+  "staff": 0.0005,
+  "axes": [
+   0.2,
+   0,
+   -0.2
+  ],
+  "countries": {},
+  "sold": "pocket"
+ },
+ {
+  "id": "employment_offices",
+  "name_pl": "urzędy pracy",
+  "name_en": "employment offices",
+  "office": "economy",
+  "provider": "local",
+  "funding": "taxes",
+  "access": "all",
+  "weight": 0.25,
+  "essential": 0.15,
+  "need": [
+   0.05,
+   0.05,
+   0.05,
+   0.05,
+   0.05,
+   0.05,
+   0.05,
+   0.05,
+   0.05,
+   2
+  ],
+  "loss": {
+   "trust": -0.01
+  },
+  "say": "posredniak|urzed prac|urzedy prac|job cent|employment office|employment agenc|unemployment office|arbeitsamt|jobcenter",
+  "spend": [
+   "spend_administration",
+   0.03
+  ],
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.0,
+  "staff": 0.0005,
+  "axes": [
+   0,
+   0,
+   0
+  ],
+  "countries": {},
+  "sold": "pocket"
+ },
+ {
+  "id": "tax_office",
+  "name_pl": "urząd skarbowy",
+  "name_en": "tax administration",
+  "office": "finance",
+  "provider": "state",
+  "funding": "taxes",
+  "access": "all",
+  "weight": 0.6,
+  "essential": 0.7,
+  "need": [
+   0.3,
+   0.3,
+   0.3,
+   0.3,
+   0.3,
+   0.3,
+   0.3,
+   0.3,
+   0.3,
+   0.3
+  ],
+  "loss": {
+   "corruption": 0.12,
+   "trust": -0.06
+  },
+  "say": "skarbowk|urzed skarbow|urzedy skarbow|fiskus|krajow administracj skarb|irs$|hmrc$|tax office|tax collector|tax authorit|finanzamt",
+  "spend": [
+   "spend_administration",
+   0.08
+  ],
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.0,
+  "staff": 0.001,
+  "axes": [
+   0,
+   -0.1,
+   0
+  ],
+  "countries": {},
+  "sold": "taxes"
+ },
+ {
+  "id": "intelligence",
+  "name_pl": "służby specjalne",
+  "name_en": "intelligence services",
+  "office": "interior",
+  "provider": "state",
+  "funding": "taxes",
+  "access": "all",
+  "weight": 0.5,
+  "essential": 0.45,
+  "need": [
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   0.5
+  ],
+  "loss": {
+   "corruption": 0.05,
+   "crime": 0.03
+  },
+  "say": "abw$|cba$|sluzb specjaln|wywiad|kontrwywiad|bezpiek|cia$|fbi$|mi5$|mi6$|nsa$|secret service|intelligence|bnd$|fsb$|dgse$",
+  "spend": [
+   "spend_intelligence",
+   1.0
+  ],
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": 1,
+  "market": -0.1,
+  "staff": 0.0004,
+  "axes": [
+   0,
+   -0.7,
+   -0.1
+  ],
+  "countries": {},
+  "sold": "taxes"
+ },
+ {
+  "id": "border_guard",
+  "name_pl": "straż graniczna",
+  "name_en": "border guard",
+  "office": "interior",
+  "provider": "state",
+  "funding": "taxes",
+  "access": "all",
+  "weight": 0.4,
+  "essential": 0.5,
+  "need": [
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   0.8
+  ],
+  "loss": {
+   "crime": 0.08,
+   "trust": -0.03
+  },
+  "say": "straz granicz|pogranicz|ochron granic|border guard|border patrol|border force|border agenc",
+  "spend": [
+   "spend_administration",
+   0.05
+  ],
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": 1,
+  "market": -0.05,
+  "staff": 0.0005,
+  "axes": [
+   0.1,
+   -0.4,
+   -0.5
+  ],
+  "countries": {},
+  "sold": "taxes"
+ },
+ {
+  "id": "culture",
+  "name_pl": "kultura i biblioteki",
+  "name_en": "culture and libraries",
+  "office": "education",
+  "provider": "local",
+  "funding": "taxes",
+  "access": "all",
+  "weight": 0.25,
+  "essential": 0.1,
+  "need": [
+   0.5,
+   0.5,
+   0.5,
+   0.5,
+   1.2,
+   0.5,
+   0.5,
+   1.1,
+   0.5,
+   0.5
+  ],
+  "loss": {
+   "education": -0.03,
+   "cohesion": -0.02
+  },
+  "say": "bibliotek|teatr|muze|dom kultur|domy kultur|librar|museum|theat|opera",
+  "spend": [
+   "spend_culture",
+   0.65
+  ],
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.0,
+  "staff": 0.001,
+  "axes": [
+   0,
+   0,
+   0
+  ],
+  "countries": {},
+  "sold": "pocket"
+ },
+ {
+  "id": "grid",
+  "name_pl": "sieci energetyczne",
+  "name_en": "power grid",
+  "office": "energy",
+  "provider": "state",
+  "funding": "pocket",
+  "access": "all",
+  "weight": 0.4,
+  "essential": 0.6,
+  "need": [
+   0.9,
+   0.9,
+   0.9,
+   0.9,
+   0.9,
+   0.9,
+   0.9,
+   0.9,
+   0.9,
+   0.9
+  ],
+  "loss": {
+   "trust": -0.03
+  },
+  "say": "siec energet|sieci energet|siec przesyl|power grid|electric grid|national grid",
+  "spend": null,
+  "private": null,
+  "contributions": 0,
+  "guaranteed": false,
+  "pillar": null,
+  "market": 0.02,
+  "staff": 0.0005,
+  "axes": [
+   0,
+   0,
+   0
+  ],
+  "countries": {
+   "GBR": {
+    "provider": "firms"
+   },
+   "USA": {
+    "provider": "firms"
+   },
+   "DEU": {
+    "provider": "firms"
+   },
+   "BEL": {
+    "provider": "firms"
+   }
+  },
+  "sold": "pocket"
+ }
+]

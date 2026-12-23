@@ -1,4 +1,4 @@
-use crate::{data::GameData, ids::*, model::{Date, Regime, World}};
+use crate::{data::GameData, ids::*, model::{Access, Date, Funding, Ownership, Penalty, Phase, Provider, Regime, Rule, World}, statute};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -18,7 +18,18 @@ pub enum LawOp {
     ChangeRegime { regime: Regime },
     TermLength { months: i32 },
     BanParty { party: u8, on: bool },
+    Institution { institution: String, #[serde(default)] provider: Option<Provider>, #[serde(default)] funding: Option<Funding>, #[serde(default)] access: Option<Access>, #[serde(default)] scope: Option<f64>, #[serde(default)] months: i32, #[serde(default)] compensation: f64 },
+    IndustryRule { industry: String, rule: Rule, #[serde(default = "whole")] compensation: f64, #[serde(default)] months: i32 },
+    Ban { subject: String, #[serde(default)] label: String, #[serde(default = "yes")] on: bool, #[serde(default)] penalty: Penalty, #[serde(default = "half")] enforcement: f64, #[serde(default)] months: i32 },
+    Levy { base: String, #[serde(default)] label: String, #[serde(default)] who: String, #[serde(default)] rate: f64, #[serde(default)] amount: f64 },
+    Benefit { who: String, #[serde(default)] label: String, #[serde(default)] amount: f64, #[serde(default)] condition: String },
+    Limit { matter: String, #[serde(default)] label: String, #[serde(default)] who: String, #[serde(default)] min: Option<f64>, #[serde(default)] max: Option<f64>, #[serde(default = "yes")] on: bool, #[serde(default)] months: i32 },
+    Declaration { matter: String, #[serde(default)] label: String, #[serde(default = "yes")] on: bool },
 }
+fn yes() -> bool { true }
+fn half() -> f64 { 0.5 }
+fn whole() -> f64 { 1.0 }
+pub const CONDITIONS: [&str; 7] = ["", "work", "school", "children", "poor", "vaccinated", "resident"];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Measure { pub op: LawOp, pub since: Date, pub until: Option<Date>, pub cause: CauseId }
@@ -27,7 +38,11 @@ pub fn validate(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Resu
     let good = |g: &String| data.find_good(g).map(|_| ()).ok_or(format!("nieznany towar {g}"));
     let country = |k: &String| data.find_country(k).filter(|x| *x != c).map(|_| ()).ok_or(format!("nieznane państwo {k}"));
     let finite = |x: f64, lo: f64, hi: f64| if x.is_finite() { Ok(x.clamp(lo, hi)) } else { Err("wartość nie jest liczbą".to_string()) };
-    ops.iter().cloned().map(|mut op| {
+    let co = w.country(c);
+    let brick = |kind: &str, id: &String| data.book.matter(kind, id).map(|_| ()).ok_or(format!("nieznany przedmiot ustawy {id}"));
+    let short = |s: &mut String| { let t: String = s.trim().chars().filter(|c| !c.is_control()).take(80).collect(); *s = t; };
+    let span = |m: &mut i32| *m = (*m).clamp(0, 480);
+    let ops: Vec<LawOp> = ops.iter().cloned().map(|mut op| {
         match &mut op {
             LawOp::SetPolicy { policy, value } => { let p = &data.policies[data.find_policy(policy).ok_or(format!("nieznany parametr {policy}"))?.i()]; *value = finite(*value, p.min, p.max)?; if p.unit == "bool" { *value = value.round(); } }
             LawOp::Tariff { country: k, good: g, rate } => { if let Some(k) = k { country(k)?; } if let Some(g) = g { good(g)?; } *rate = finite(*rate, 0.0, 5.0)?; }
@@ -40,15 +55,30 @@ pub fn validate(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Resu
             LawOp::TermLength { months } => *months = (*months).clamp(12, 240),
             LawOp::BanParty { party, .. } => { w.country(c).politics.parties.get(*party as usize).filter(|p| p.dissolved.is_none()).ok_or("nieznana partia")?; }
             LawOp::CancelProgram { .. } | LawOp::ChangeRegime { .. } => {}
+            LawOp::Institution { institution, provider, funding, access, scope, months, compensation } => {
+                if !co.institutions.list.contains_key(institution) || data.book.institution(institution).is_none() { return Err(format!("nieznana instytucja {institution}")); }
+                if provider.is_none() && funding.is_none() && access.is_none() && scope.is_none() { return Err("ustawa niczego nie zmienia w tej instytucji".into()); }
+                if let Some(s) = scope { *s = finite(*s, 0.0, 2.0)?; }
+                *compensation = finite(*compensation, 0.0, 1.0)?;
+                span(months);
+            }
+            LawOp::IndustryRule { industry, compensation, months, .. } => { data.find_industry(industry).ok_or(format!("nieznana branża {industry}"))?; *compensation = finite(*compensation, 0.0, 1.0)?; span(months); }
+            LawOp::Ban { subject, label, enforcement, months, .. } => { if data.find_good(subject).is_none() { brick("ban", subject)?; } short(label); *enforcement = finite(*enforcement, 0.0, 1.0)?; span(months); }
+            LawOp::Levy { base, label, who, rate, amount } => { brick("levy", base)?; short(label); short(who); *rate = finite(*rate, 0.0, 1.0)?; *amount = finite(*amount, 0.0, 1e7)?; }
+            LawOp::Benefit { who, label, amount, condition } => { brick("benefit", who)?; short(label); *amount = finite(*amount, 0.0, 1e6)?; if !CONDITIONS.contains(&condition.as_str()) { return Err(format!("nieznany warunek {condition}")); } }
+            LawOp::Limit { matter, label, who, min, max, months, .. } => { brick("limit", matter)?; short(label); short(who); for x in [min, max].into_iter().flatten() { *x = finite(*x, 0.0, 1e12)?; } span(months); }
+            LawOp::Declaration { matter, label, .. } => { brick("declaration", matter)?; short(label); }
         }
         Ok(op)
-    }).collect()
+    }).collect::<Result<_, String>>()?;
+    Ok(statute::expand(co, data, ops))
 }
 
 pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause: CauseId) -> Vec<LawOp> {
     let date = w.date;
     let co = w.country_mut(c);
     let mut undo = vec![];
+    let slow: Vec<(String, i32)> = ops.iter().filter_map(|o| match o { LawOp::Institution { institution, months, .. } if *months > 0 => data.book.institution(institution).map(|d| (statute::linked(d), *months)), _ => None }).flat_map(|(v, m)| v.into_iter().map(move |p| (p, m))).collect();
     for op in ops {
         let same = |m: &Measure| match (&m.op, op) {
             (LawOp::Tariff { country: a, good: b, .. }, LawOp::Tariff { country: x, good: y, .. }) => a == x && b == y,
@@ -56,12 +86,27 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
             (LawOp::ExportBan { good: a, .. }, LawOp::ExportBan { good: b, .. }) | (LawOp::PriceControl { good: a, .. }, LawOp::PriceControl { good: b, .. }) | (LawOp::GoodLegality { good: a, .. }, LawOp::GoodLegality { good: b, .. }) => a == b,
             (LawOp::Subsidy { industry: a, .. }, LawOp::Subsidy { industry: b, .. }) => a == b,
             (LawOp::Program { name: a, .. }, LawOp::Program { name: b, .. } | LawOp::CancelProgram { name: b }) => a == b,
+            (LawOp::IndustryRule { industry: a, .. }, LawOp::IndustryRule { industry: b, .. }) => a == b,
+            (LawOp::Ban { subject: a, label: x, .. }, LawOp::Ban { subject: b, label: y, .. }) | (LawOp::Limit { matter: a, label: x, .. }, LawOp::Limit { matter: b, label: y, .. }) => a == b && (a != "other" || x == y),
+            (LawOp::Declaration { matter: a, label: x, .. }, LawOp::Declaration { matter: b, label: y, .. }) => a == b && x == y,
+            (LawOp::Levy { base: a, label: x, who: g, .. }, LawOp::Levy { base: b, label: y, who: h, .. }) => a == b && g == h && (a != "other" || x == y),
+            (LawOp::Benefit { who: a, label: x, .. }, LawOp::Benefit { who: b, label: y, .. }) => a == b && x == y,
             _ => false,
         };
         match op {
             LawOp::SetPolicy { policy, value } => if let Some(p) = data.find_policy(policy) {
                 undo.push(LawOp::SetPolicy { policy: policy.clone(), value: co.policies[p.i()] });
-                co.policies[p.i()] = *value;
+                co.institutions.phases.retain(|x| x.policy != *policy);
+                match slow.iter().find(|x| x.0 == *policy) {
+                    Some((_, months)) => co.institutions.phases.push(Phase { policy: policy.clone(), from: co.policies[p.i()], to: *value, since: date, months: *months, cause }),
+                    None => co.policies[p.i()] = *value,
+                }
+            },
+            LawOp::Institution { institution, months, .. } => if let Some(i) = co.institutions.list.get_mut(institution) {
+                let old = i.now;
+                undo.push(LawOp::Institution { institution: institution.clone(), provider: Some(old.provider), funding: Some(old.funding), access: Some(old.access), scope: Some(old.scope), months: 0, compensation: 0.0 });
+                i.now = statute::change(old, op);
+                if i.now != old { i.before = Some(old); i.since = date; i.until = (*months > 0).then(|| date.plus(*months)); i.cause = Some(cause); }
             },
             LawOp::Nationalize { .. } | LawOp::Privatize { .. } => co.pending_ops.push((op.clone(), cause)),
             LawOp::ChangeRegime { regime } => { undo.push(LawOp::ChangeRegime { regime: co.politics.regime }); co.politics.regime = *regime; }
@@ -70,6 +115,10 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
             _ => {
                 let old: Vec<LawOp> = co.measures.iter().filter(|m| same(m)).map(|m| m.op.clone()).collect();
                 co.measures.retain(|m| !same(m));
+                if let LawOp::IndustryRule { industry, rule, compensation, .. } = op { if let Some(id) = data.find_industry(industry) {
+                    let take = matches!(rule, Rule::State | Rule::Monopoly);
+                    if take || *rule == Rule::Private { for f in co.firms.iter().filter(|f| f.industry == id && !f.bankrupt && (f.ownership == Ownership::State) != take) { co.pending_ops.push((if take { LawOp::Nationalize { firm: f.id, compensation: *compensation } } else { LawOp::Privatize { firm: f.id, share: 1.0 } }, cause)); } }
+                } }
                 let (lifted, off) = match op.clone() {
                     LawOp::Tariff { country, good, rate } => (rate <= 0.0, LawOp::Tariff { country, good, rate: 0.0 }),
                     LawOp::Embargo { country, good, on } => (!on, LawOp::Embargo { country, good, on: false }),
@@ -78,6 +127,12 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
                     LawOp::Subsidy { industry, rate } => (rate == 0.0, LawOp::Subsidy { industry, rate: 0.0 }),
                     LawOp::GoodLegality { good, legal } => (false, LawOp::GoodLegality { good, legal: !legal }),
                     LawOp::Program { name, .. } => (false, LawOp::CancelProgram { name }),
+                    LawOp::IndustryRule { industry, rule, .. } => (matches!(rule, Rule::Normal | Rule::Private), LawOp::IndustryRule { industry, rule: Rule::Normal, compensation: 1.0, months: 0 }),
+                    LawOp::Ban { subject, label, on, penalty, enforcement, .. } => (!on, LawOp::Ban { subject, label, on: !on, penalty, enforcement, months: 0 }),
+                    LawOp::Levy { base, label, who, rate, amount } => (rate <= 0.0 && amount <= 0.0, LawOp::Levy { base, label, who, rate: 0.0, amount: 0.0 }),
+                    LawOp::Benefit { who, label, amount, .. } => (amount <= 0.0, LawOp::Benefit { who, label, amount: 0.0, condition: String::new() }),
+                    LawOp::Limit { matter, label, who, on, .. } => (!on, LawOp::Limit { matter, label, who, min: None, max: None, on: false, months: 0 }),
+                    LawOp::Declaration { matter, label, on } => (!on, LawOp::Declaration { matter, label, on: false }),
                     o => (true, o),
                 };
                 if old.is_empty() { undo.push(off); } else { undo.extend(old); }

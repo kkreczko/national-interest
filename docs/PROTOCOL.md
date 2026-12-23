@@ -91,9 +91,11 @@ Parametry `country` (kod ISO, numer albo `country:<id>`, domyślnie państwo gra
 | `politics.parliament` | | nazwa izby, `seats_total, majority, constitutional, parties[], bills[]` (projekty w toku) |
 | `politics.parties` | `all?` | bez `all: true` pomija partie rozwiązane, więc szukaj po `id`, nie po pozycji. Pola: `views, seats, vote, polls, relation, leader, voters[], strongholds[], governing, leads, live, founded, pending, dissolved, heir, list, former[{until, name}], origin{kind, name, founder, from[], issue, region, cause, op}, trend[]` (poparcie z 12 miesięcy), `owns[{issue, name, value}]`, `drivers[{text, value}]` (z czego bierze się poparcie), `backers[{ref, name, strength, hidden}]` (tylko znani pytającemu), `scandal, underground`; własne: `join_will, split_risk`, a `origin.op` to numer tajnej operacji |
 | `politics.pressure` (W) | | miejsce na nową partię: `value` (1 = partia powstaje), `level, barrier, rising, room, threshold, parts[{text, value}], groups[{group, name, unmet, share}], region, issue, views, founders[{person, ready, readiness, confidence}]` (tylko osoby znane kontrwywiadowi lub publicznie), `underground[], waiting[]` (czekają na rejestrację) |
-| `politics.bills`, `politics.bill` | `bill` | projekty; pojedynczy z `ops`, `forecast` i `exposure` albo z `result` |
-| `politics.forecast` (W) | `ops` | `forecast`, `exposure`, `budget`, `size`, `cost`, `decree` (`null`: wymaga ustawy, liczba: strata legitymacji) |
-| `politics.draft` | `text` | wersja bez modelu językowego: `title, ops, changes[], unsupported[]` |
+| `politics.bills`, `politics.bill` | `bill` | projekty; lista i szczegóły podają ten sam wynik `yes` i `chance`; pojedynczy z `ops`, `parts`, `forecast` i `exposure` albo z `result` |
+| `politics.forecast` (W) | `ops` | `parts[]`, `constitutional`, `forecast`, `exposure`, `budget`, `size`, `cost`, `decree` (`null`: wymaga ustawy, liczba: strata legitymacji) |
+| `politics.draft` | `text` | wersja bez modelu językowego: `title, ops, changes[], parts[], constitutional, in_force[]` (numery zmian, które już obowiązują), `problem` (tekst albo `null`), `alternatives[{ops, changes[]}]`, `unsupported[]` (fragmenty niezrozumiane) |
+| `politics.institutions` | | `institutions[{id, name, office, now{provider, funding, access, scope, *_name}, before, since, until, law, service` (1 = jak na starcie)`, quality, disorder, staff, morale, guaranteed, acquired_rights, covered[{group, name, value}]}]`, `rules[{id, text, since, law, world, economy, symbolic}]` (zakazy, daniny, świadczenia, limity, zasady branż), `flows[{id, name, month}]`, `black_market[{id, name, year}]`, `effects[]`, `mood[]`, `reasons[]`, `phases[]` (okresy przejściowe), `payouts[]`, `currency`; kwoty `flows`, `black_market` i `payouts` są już w mln waluty państwa |
+| `politics.bricks` | | klocki do składania ustaw: `bans, levies, benefits, limits, declarations` (`{id, name, unit, side, default, rate, amount, economy, active}`), `providers, fundings, accesses, rules, penalties, conditions` (`{id, name}`), `currency`, `per_unit` |
 | `politics.wishes` | `party` | czego chce partia: `[{ops, changes[], value}]` |
 | `politics.offer` (W) | `bill, party` | najlepsza oferta `{params, cost}` gotowa do `politics.negotiate` albo `null` |
 | `politics.laws` | | `[{id, title, date, decree, repealed, reversible, changes[]}]`; `id` idzie do `politics.repeal` |
@@ -104,6 +106,16 @@ Parametry `country` (kod ISO, numer albo `country:<id>`, domyślnie państwo gra
 | `politics.people` | | do 80 osób, którym można powierzyć urząd |
 
 `forecast`: `{yes, no, needed, passes, chance, veto, override_needed, parties[{party, seats, yes, for, reasons[{text, value}]}], rebels[{person, yes, votes, text}]}`.
+
+`parts[]` mówi uczciwie, co ustawa zrobi: `{text, world, economy, symbolic, note, effects[{id, name, value}], groups[{group, name, value}], budget, black_market}`. `world` dotyczy ludzi i państwa, `economy` gospodarki; wartości `works`, `partial`, `pending` (jeszcze bez skutku) i `none`. `symbolic: true` pokazujemy osobno od działających.
+
+Klocki prawa w `ops` (obok dawnych `set_policy`, `tariff` itd.):
+- `institution {institution, provider?: state|local|firms|nonprofit|nobody, funding?: taxes|contributions|insurance|pocket, access?: all|citizens|insured|workers|poor, scope?, months, compensation}`; brak pola znaczy „bez zmian”, `months` to okres przejściowy, `compensation` 0–1 to zwrot nabytych praw,
+- `industry_rule {industry, rule: normal|open|licensed|monopoly|state|private|closed, compensation, months}`,
+- `ban {subject, label, on, penalty: fine|warning|license|prison|death, enforcement 0–1, months}`; `subject` to towar albo klocek z `bans`,
+- `levy {base, label, who, rate, amount}`, `benefit {who, label, amount, condition}`, `limit {matter, label, who, min?, max?, on, months}`, `declaration {matter, label, on}`.
+
+Kwota w `benefit` to suma miesięczna na osobę, w `levy` roczna od sztuki lub osoby, obie w jednostkach modelu: kwota na ekranie podzielona przez `per_unit` z `politics.bricks`. Limit o jednostce `money` jest krotnością średniego dochodu. Temat spoza listy to `other` z własnym `label`. Serwer dokłada zmiany pochodne (np. składki i wydatki po likwidacji instytucji), więc po `politics.draft` wysyłaj zwrócone `ops`.
 
 Akcje: `politics.bill {title, text?, ops, urgent?}`, `decree {title, text?, ops}`, `negotiate {bill, party, offer: law|office|region|bill, ops?, office?, region?, money?, other?}`, `position {bill, stance: support|neutral|oppose}`, `withdraw {bill}`, `repeal {law}`, `early_election`, `confidence_vote`, `appoint {office, person}`, `dismiss {office}`, `coalition {party, join}`, `address {topic: reform|unity|threat|apology}`, `emergency {months}` (0 kończy), `delegate {domain, on}`, `favor {pillar, budget}` (część PKB), `purge {pillar}`, `rig {scale}` (tajna). `ops` to lista `LawOp`, obiekty z `law.translate` albo zwykły tekst.
 

@@ -1,0 +1,278 @@
+use ni_core::prelude::*;
+use ni_politics::PoliticsSystem;
+use std::sync::{Arc, OnceLock};
+
+fn data() -> Arc<GameData> {
+    static D: OnceLock<Arc<GameData>> = OnceLock::new();
+    D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).expect("dane gry"))).clone()
+}
+fn engine(seed: u64) -> Engine { let mut e = Engine::new(data(), vec![Box::new(PoliticsSystem)], Box::new(Idle), seed, "pl"); e.paranoid = true; e }
+fn id(iso: &str) -> CountryId { data().find_country(iso).expect("państwo") }
+
+fn fits(w: &World, c: CountryId, op: &Value, want: &Value) -> bool {
+    want.as_object().unwrap().iter().all(|(k, v)| {
+        let (have, v) = (&op[k], v.as_str().unwrap());
+        let shown = match have { Value::String(s) => s.clone(), Value::Null => String::new(), x => x.to_string() };
+        match v {
+            "*" => !matches!(have, Value::Null),
+            "up" | "down" if k == "value" => { let old = w.country(c).policy(data().policy(op["policy"].as_str().unwrap_or("vat"))); let new = have.as_f64().unwrap_or(old); if v == "up" { new > old + 1e-9 } else { new < old - 1e-9 } }
+            _ => v.split('|').any(|x| x == shown || matches!((x.parse::<f64>(), shown.parse::<f64>()), (Ok(a), Ok(b)) if (a - b).abs() < 1e-6)),
+        }
+    })
+}
+
+#[derive(Default, Debug)]
+struct Score { all: usize, understood: usize, named: usize, moves: usize, symbolic: usize, silent: usize }
+
+fn measure(set: &str, show: bool) -> Score {
+    let ideas: Vec<Value> = serde_json::from_str(include_str!("ideas.json")).unwrap();
+    let mut e = engine(5);
+    e.step_month(&[]);
+    let base = e.world.clone();
+    e.step_month(&[]);
+    let plain = std::mem::replace(&mut e.world, base.clone());
+    let trace = |w: &World, c: CountryId| { let c = w.country(c); json!([c.policies, c.institutions.effects, c.institutions.mood, c.institutions.flows, c.institutions.black]).to_string() };
+    let mut s = Score::default();
+    for x in ideas.iter().filter(|x| x["set"] == set) {
+        let c = id(x["country"].as_str().unwrap());
+        let text = x["text"].as_str().unwrap();
+        s.all += 1;
+        let (ops, lost) = ni_politics::draft_from_text(&base, &data(), c, text);
+        let list: Vec<Value> = ops.iter().map(|o| serde_json::to_value(o).unwrap()).collect();
+        let ok = x["want"].as_array().unwrap().iter().all(|g| g.as_array().unwrap().iter().any(|a| list.iter().any(|o| fits(&base, c, o, a))));
+        s.understood += ok as usize;
+        s.named += !ops.is_empty() as usize;
+        let mut moves = false;
+        match ni_core::laws::validate(&base, &data(), c, &ops) {
+            Ok(full) if !ops.is_empty() => {
+                let parts = ni_politics::parts(&base, &data(), c, "pl", &ops);
+                e.world = base.clone();
+                let cause = e.world.cause(Some(c), "cause.law", args! {}, false);
+                ni_core::laws::enact(&mut e.world, &data(), c, &full, cause);
+                e.step_month(&[]);
+                let trade = parts.as_array().unwrap().iter().any(|p| p["economy"] == "works" || p["economy"] == "partial");
+                let shift = trace(&e.world, c) != trace(&plain, c);
+                moves = shift || trade;
+                if ok && moves { s.moves += 1; }
+                if ok && !moves { if parts.as_array().unwrap().iter().all(|p| p["symbolic"] == true) { s.symbolic += 1; } else { s.silent += 1; } }
+            }
+            Ok(_) => {}
+            Err(m) => if show { println!("  błąd walidacji: {m}"); },
+        }
+        if show && (!ok || !moves) { println!("{} [{}] {text}\n    {} | nie umie {lost:?} | rusza: {moves}", if ok { "ok " } else { "NIE" }, x["id"], json!(list)); }
+    }
+    s
+}
+
+#[test]
+fn everyday_ideas_are_understood() {
+    let (work, control) = (measure("work", std::env::var("IDEAS").is_ok()), measure("control", false));
+    let pct = |a: usize, b: usize| 100.0 * a as f64 / b as f64;
+    for (n, s) in [("roboczy", &work), ("kontrolny", &control)] { println!("{n}: {} pomysłów, zrozumiane {:.1}%, zmieniają świat {:.1}%, symboliczne {:.1}%, bez skutku {:.1}%, jakakolwiek propozycja {:.1}%", s.all, pct(s.understood, s.all), pct(s.moves, s.all), pct(s.symbolic, s.all), pct(s.silent, s.all), pct(s.named, s.all)); }
+    assert!(work.all + control.all >= 150);
+    assert!(work.understood * 100 >= work.all * 95 && control.understood * 100 >= control.all * 85, "{work:?} {control:?}");
+    assert!(work.moves * 100 >= work.all * 90 && control.moves * 100 >= control.all * 80, "{work:?} {control:?}");
+}
+
+fn play(e: &mut Engine, iso: &str) -> CountryId { let c = id(iso); let w = e.world.country_mut(c); w.controller = Controller::Player { player: 1 }; w.politics.capital = 100.0; c }
+fn ask(e: &Engine, c: CountryId, method: &str, params: Value) -> Value { e.query(Viewer { country: Some(c), omniscient: false }, &format!("politics.{method}"), &params).unwrap_or_else(|x| panic!("{method}: {x}")) }
+fn draft(e: &Engine, c: CountryId, text: &str) -> Value { ask(e, c, "draft", json!({"text": text})) }
+fn pass(e: &mut Engine, c: CountryId, text: &str) -> CauseId {
+    let v = draft(e, c, text);
+    let ops: Vec<LawOp> = serde_json::from_value(v["ops"].clone()).unwrap();
+    assert!(!ops.is_empty(), "{text}: {v}");
+    let p = &mut e.world.country_mut(c).politics;
+    let l = p.government.coalition.first().copied().unwrap_or(0) as usize;
+    let total = p.seats_total;
+    for (i, q) in p.parties.iter_mut().enumerate() { q.seats = if i == l { total } else { 0 }; }
+    p.capital = 100.0;
+    for b in &mut p.bills { b.stage = BillStage::Withdrawn; }
+    if let Some(h) = &mut p.presidency { h.party = Some(l as u8); }
+    let views = p.parties[l].views;
+    let bill = e.execute(Command::new(c, Source::Player, "politics.bill", json!({"title": text, "ops": ops}))).unwrap_or_else(|x| panic!("{text}: {x}")).data["bill"].as_u64().unwrap() as u32;
+    let b = e.world.country_mut(c).politics.bills.iter_mut().find(|b| b.id == bill).unwrap();
+    b.support = vec![(l as u8, 6.0)];
+    let _ = views;
+    for _ in 0..3 { e.step_month(&[]); }
+    let p = &e.world.country(c).politics;
+    let b = p.bills.iter().find(|b| b.id == bill).unwrap();
+    assert_eq!(b.stage, BillStage::Passed, "{text}: {:?}", b.result);
+    p.laws.iter().rev().find(|l| l.title == text).unwrap().cause
+}
+fn effect(e: &Engine, c: CountryId, k: &str) -> f64 { e.world.country(c).institutions.effects.get(k).copied().unwrap_or(0.0) }
+
+#[test]
+fn abolishing_an_institution_has_costs_and_can_be_undone() {
+    let mut e = engine(3);
+    let c = play(&mut e, "POL");
+    e.step_month(&[]);
+    let level = data().policy("pension_level");
+    let dues = data().policy("social_contributions");
+    let (old, paid) = (e.world.country(c).policy(level), e.world.country(c).policy(dues));
+    let before = e.world.country(c).institutions.list["pensions"].now;
+    let v = draft(&e, c, "Likwidujemy ZUS");
+    assert_eq!(v["constitutional"], true, "nabyte prawa: {v}");
+    let soft = draft(&e, c, "Zlikwidować ZUS w ciągu 10 lat, a składki oddać ludziom");
+    assert_eq!(soft["constitutional"], false, "długie przejście i zwrot składek: {soft}");
+    let law = pass(&mut e, c, "Likwidujemy ZUS");
+    let co = e.world.country(c);
+    assert_eq!(co.institutions.list["pensions"].now.provider, Provider::Nobody);
+    assert!(co.policy(level) < old * 0.1 && co.policy(dues) < paid * 0.7, "emerytury {} składki {}", co.policy(level), co.policy(dues));
+    assert!(co.policy(dues) > 0.0, "składka zdrowotna zostaje");
+    let m = co.institutions.mood;
+    assert!(m[GroupKind::Retirees.i()] < -0.1 && m[GroupKind::Retirees.i()] < m[GroupKind::Students.i()], "{m:?}");
+    assert!(effect(&e, c, "trust") < 0.0);
+    e.world.country_mut(c).politics.capital = 100.0;
+    e.execute(Command::new(c, Source::Player, "politics.repeal", json!({"law": law.0}))).unwrap();
+    let p = &mut e.world.country_mut(c).politics;
+    let l = p.government.coalition.first().copied().unwrap_or(0);
+    for b in &mut p.bills { if b.stage == BillStage::Debate { b.support = vec![(l, 6.0)]; } }
+    for _ in 0..3 { e.step_month(&[]); }
+    let co = e.world.country(c);
+    assert_eq!(co.institutions.list["pensions"].now, before);
+    assert!((co.policy(level) - old).abs() < 1e-3 && (co.policy(dues) - paid).abs() < 1e-3, "cofnięte: {} {}", co.policy(level), co.policy(dues));
+}
+
+#[test]
+fn a_long_transition_moves_slowly_and_pays_people_back() {
+    let mut e = engine(4);
+    let c = play(&mut e, "POL");
+    e.step_month(&[]);
+    let level = data().policy("pension_level");
+    let old = e.world.country(c).policy(level);
+    pass(&mut e, c, "Zlikwidować ZUS w ciągu 10 lat, a składki oddać ludziom");
+    let soon = e.world.country(c).policy(level);
+    assert!(soon > old * 0.9, "po trzech miesiącach {soon} z {old}");
+    assert!(!e.world.country(c).institutions.payouts.is_empty());
+    for _ in 0..60 { for b in &mut e.world.country_mut(c).politics.bills { if b.stage == BillStage::Debate { b.stage = BillStage::Withdrawn; } } e.step_month(&[]); }
+    let half = e.world.country(c).policy(level);
+    assert!(half < old * 0.7 && half > old * 0.3, "w połowie {half} z {old}");
+}
+
+#[test]
+fn private_police_protects_those_who_can_pay() {
+    let mut e = engine(6);
+    let c = play(&mut e, "POL");
+    e.step_month(&[]);
+    pass(&mut e, c, "Sprywatyzować policję");
+    for _ in 0..12 { e.step_month(&[]); }
+    let v = ask(&e, c, "institutions", json!({}));
+    let police = v["institutions"].as_array().unwrap().iter().find(|x| x["id"] == "police").unwrap().clone();
+    let cover = |g: &str| police["covered"].as_array().unwrap().iter().find(|x| x["group"] == g).unwrap()["value"].as_f64().unwrap();
+    assert!(cover("entrepreneurs") > cover("jobless") + 0.3, "{police}");
+    assert!(effect(&e, c, "crime") > 0.01, "{:?}", e.world.country(c).institutions.effects);
+    let m = e.world.country(c).institutions.mood;
+    assert!(m[GroupKind::Jobless.i()] < m[GroupKind::Entrepreneurs.i()], "{m:?}");
+}
+
+#[test]
+fn weak_police_feeds_the_black_market() {
+    let black = |more: Option<&str>| {
+        let mut e = engine(7);
+        let c = play(&mut e, "POL");
+        e.step_month(&[]);
+        if let Some(t) = more { pass(&mut e, c, t); }
+        pass(&mut e, c, "Zdelegalizować alkohol");
+        for _ in 0..6 { e.step_month(&[]); }
+        e.world.country(c).institutions.black.get("alcohol").copied().unwrap_or(0.0)
+    };
+    let (usual, none) = (black(None), black(Some("Likwidacja policji")));
+    assert!(usual > 0.0 && none > usual * 1.1, "{usual} {none}");
+}
+
+#[test]
+fn preview_is_honest() {
+    let mut e = engine(8);
+    let c = play(&mut e, "POL");
+    e.step_month(&[]);
+    let part = |t: &str| { let v = draft(&e, c, t); v["parts"][0].clone() };
+    assert_eq!(part("Dzień świstaka świętem narodowym")["symbolic"], true);
+    assert_eq!(part("Zakaz handlu w niedzielę")["economy"], "pending");
+    assert_eq!(part("Zdelegalizować alkohol")["economy"], "partial");
+    let odd = part("Zakaz gwizdania na ulicy");
+    assert!(odd["note"].as_str().unwrap().contains("nie zna"), "{odd}");
+    let d = data();
+    for lang in ["pl", "en"] {
+        for i in &d.book.institutions { assert!(!d.text(lang, &format!("institution.{}", i.id)).starts_with("institution.")); }
+        for m in &d.book.matters { assert!(!d.text(lang, &format!("matter.{}.{}", m.kind, m.id)).starts_with("matter.")); }
+        for t in ["Likwidujemy ZUS", "Zdelegalizować alkohol", "Dochód podstawowy 2000 zł dla każdego", "Podatek od psów", "Zakaz posiadania więcej niż dwóch mieszkań", "Upaństwowić wszystkich deweloperów"] {
+            let v = ask(&e, c, "draft", json!({"text": t, "lang": lang})).to_string();
+            for bad in ["law.op", "law.part", "provider.", "funding.", "access.", "penalty.", "effect.", "group.", "law.limit", "{", "matter."] { if bad == "{" { continue; } assert!(!v.contains(&format!("\"{bad}")), "{lang} {t}: {v}"); }
+        }
+    }
+}
+
+#[test]
+fn lifting_a_ban_is_not_a_ban() {
+    let mut e = engine(9);
+    let c = play(&mut e, "POL");
+    e.step_month(&[]);
+    for (t, on) in [("Znieść zakaz handlu w niedzielę", false), ("Zakaz handlu w niedzielę", true), ("Lift the ban on Sunday trading", false)] {
+        let v = draft(&e, c, t);
+        let op = v["ops"].as_array().unwrap().iter().find(|o| o["op"] == "ban").unwrap_or_else(|| panic!("{t}: {v}")).clone();
+        assert_eq!(op["on"], on, "{t}: {v}");
+    }
+}
+
+#[test]
+fn old_saves_get_institutions() {
+    let mut e = engine(10);
+    e.step_month(&[]);
+    let c = id("POL");
+    let mut v = serde_json::to_value(e.world.country(c)).unwrap();
+    v.as_object_mut().unwrap().remove("institutions");
+    let back: Country = serde_json::from_value(v).unwrap();
+    assert!(back.institutions.list.is_empty());
+    *e.world.country_mut(c) = back;
+    e.step_month(&[]);
+    assert_eq!(e.world.country(c).institutions.list.len(), data().book.institutions.len());
+}
+
+#[test]
+fn parties_propose_reforms_they_believe_in() {
+    let mut e = engine(11);
+    for _ in 0..96 { e.step_month(&[]); }
+    let (mut n, mut fit, mut all, mut passed) = (0, 0, 0, 0);
+    let mut kinds = std::collections::BTreeMap::new();
+    for c in e.world.countries.iter().filter(|c| c.full()) {
+        for b in &c.politics.bills {
+            all += 1;
+            let Some(op) = b.ops.iter().find(|o| matches!(o, LawOp::Institution { .. } | LawOp::IndustryRule { .. } | LawOp::Ban { .. } | LawOp::Levy { .. } | LawOp::Benefit { .. } | LawOp::Limit { .. })) else { continue };
+            *kinds.entry(serde_json::to_value(op).unwrap()["op"].as_str().unwrap().to_string()).or_insert(0) += 1;
+            n += 1;
+            passed += (b.stage == BillStage::Passed) as usize;
+            if let (EntityRef::Party(_, i), LawOp::Ban { .. } | LawOp::Levy { .. } | LawOp::Benefit { .. } | LawOp::Limit { .. }) = (b.proposer, op) { let v = c.politics.parties[i as usize].views; let a = ni_core::statute::axes(c, &data(), op); fit += (a.iter().zip(v).map(|(x, y)| x * y).sum::<f64>() > -0.05) as usize; } else { fit += 1; }
+        }
+    }
+    println!("reformy: {n} z {all} projektów w pamięci, przeszło {passed}, zgodne z poglądami {fit}, rodzaje {kinds:?}");
+    assert!(n > 0 && n * 2 < all, "{n} z {all}");
+    assert!(fit * 10 >= n * 9, "{fit} z {n}");
+}
+
+#[test]
+fn compulsory_voting_brings_people_to_the_polls() {
+    let turnout = |law: bool| {
+        let mut e = engine(12);
+        let c = play(&mut e, "POL");
+        e.step_month(&[]);
+        if law { pass(&mut e, c, "Obowiązkowe głosowanie w wyborach"); }
+        e.world.country_mut(c).politics.next_election = Some(e.world.date.plus(1));
+        for _ in 0..4 { e.step_month(&[]); }
+        e.world.country(c).politics.elections.last().unwrap().turnout
+    };
+    let (free, must) = (turnout(false), turnout(true));
+    assert!(must > free + 0.08, "{free} {must}");
+}
+
+#[test]
+fn the_twelve_requested_ideas() {
+    let mut e = engine(13);
+    let c = play(&mut e, "POL");
+    e.step_month(&[]);
+    for (t, want) in [("Likwiduję ZUS", "institution"), ("Znieść emerytury i składki społeczne", "institution"), ("Prywatyzacja służby zdrowia", "institution"), ("Prywatyzacja policji", "institution"), ("Upaństwowić wszystkich deweloperów", "industry_rule"), ("Zdelegalizować alkohol", "ban"), ("Czterodniowy tydzień pracy", "set_policy"), ("Dochód podstawowy 2000 zł dla każdego", "benefit"), ("Zakaz posiadania więcej niż dwóch mieszkań", "limit"), ("Podatek od psów", "levy"), ("Zakaz pracy w niedzielę", "ban"), ("Legalizacja kokainy", "ban")] {
+        let v = draft(&e, c, t);
+        println!("{t}: {} | {}", v["changes"], v["parts"].as_array().unwrap().iter().map(|p| format!("{}/{}", p["world"], p["economy"])).collect::<Vec<_>>().join(", "));
+        assert!(v["ops"].as_array().unwrap().iter().any(|o| o["op"] == want), "{t}: {v}");
+        assert!(v["unsupported"].as_array().unwrap().is_empty(), "{t}: {v}");
+    }
+}
