@@ -39,6 +39,12 @@ func fill(t: String) -> void:
 func _cash(x: float) -> String:
 	return I18n.money(x * float(_money.per_unit), _money.code)
 
+func _home(x: float) -> String:
+	var v := x * float(_money.per_unit)
+	if absf(v) >= 1000.0:
+		return I18n.money(v / 1000.0, _money.code)
+	return I18n.num(v, 0 if absf(v) >= 10.0 else 1) + " " + Kit.t("unit.thousand") + " " + str(_money.code)
+
 func _usd(x: float) -> String:
 	return I18n.money(x, "USD")
 
@@ -456,23 +462,31 @@ func _housing() -> void:
 	if x == null:
 		return
 	_take(x)
+	var year: float = x.year_change
+	if x.history.price.size() <= 12:
+		var all := 0.0
+		year = 0.0
+		for r in x.regions:
+			year += float(r.price_change) * float(r.flats)
+			all += float(r.flats)
+		year /= maxf(all, 1e-9)
 	add(Kit.flow([
-		Kit.stat(Kit.t("home.price"), _cash(x.price)), Kit.stat(Kit.t("home.year"), Kit.signed(x.year_change) + "%", Look.score(-absf(x.year_change) * 3 + 0.3)), Kit.stat(Kit.t("home.income"), I18n.num(x.price_income, 1), Look.score((7.0 - x.price_income) * 0.2), Kit.t("home.income.about")),
+		Kit.stat(Kit.t("home.price"), _home(x.price)), Kit.stat(Kit.t("home.year"), Kit.signed(year) + "%", Look.score(-absf(year) * 3 + 0.3)), Kit.stat(Kit.t("home.income"), I18n.num(x.price_income, 1), Look.score((7.0 - x.price_income) * 0.2), Kit.t("home.income.about")),
 		Kit.stat(Kit.t("home.building"), I18n.num(x.building, 0)), Kit.stat(Kit.t("home.finished"), I18n.num(x.finished_month, 1)), Kit.stat(Kit.t("home.owners"), I18n.percent(x.owners, 0)),
 	], 26))
 	if x.history.price.size() > 1:
 		var l := LineChart.new()
 		l.custom_minimum_size.y = 140
 		add(l)
-		l.show_series({Kit.t("home.price"): x.history.price, Kit.t("home.real_price"): x.history.real_price}, Game.date() - x.history.price.size())
+		l.show_series({Kit.t("home.price"): x.history.price.map(func(v: float) -> float: return v * 100.0), Kit.t("home.real_price"): x.history.real_price.map(func(v: float) -> float: return v * 100.0)}, Game.date() - x.history.price.size())
 	var m: Dictionary = x.mortgages
 	section(Kit.t("home.mortgages"))
-	add(Kit.flow([Kit.stat(Kit.t("eco.debt"), _cash(m.debt)), Kit.stat(Kit.t("eco.of_gdp"), I18n.percent(m.debt_gdp, 0)), Kit.stat(Kit.t("home.rate"), I18n.percent(m.average_rate)), Kit.stat(Kit.t("home.new"), _cash(m.new_month)), Kit.stat(Kit.t("home.default"), I18n.percent(m.default_rate), Look.score(0.4 - m.default_rate * 20)), Kit.stat(Kit.t("home.fixed"), I18n.percent(m.fixed_share, 0), Look.TEXT, Kit.t("home.fixed.about"))], 26))
+	add(Kit.flow([Kit.stat(Kit.t("eco.debt"), _cash(m.debt)), Kit.stat(Kit.t("home.of_gdp"), I18n.percent(m.debt_gdp, 0)), Kit.stat(Kit.t("home.rate"), I18n.percent(m.average_rate)), Kit.stat(Kit.t("home.new"), _cash(m.new_month)), Kit.stat(Kit.t("home.default"), I18n.percent(m.default_rate), Look.score(0.4 - m.default_rate * 20)), Kit.stat(Kit.t("home.fixed"), I18n.percent(m.fixed_share, 0), Look.TEXT, Kit.t("home.fixed.about"))], 26))
 	section(Kit.t("home.tools"))
 	for t in x.tools:
-		add(Kit.row([Kit.wide(Kit.text(t.name, 15)), Kit.number(str(t.get("shown", I18n.num(t.value, 3))))]))
+		add(Kit.row([Kit.wide(Kit.text(t.name, 15)), Kit.number(str(t.get("shown", I18n.percent(t.value, 1))))]))
 	add(Kit.flow([Kit.button(Kit.t("home.change"), func() -> void: Game.open_panel.emit("law", {"tab": "policies", "domain": "housing"})), Panels.act("economy.project", {"kind": "housing"})], 6))
 	var rows: Array = []
 	for r in x.regions:
-		rows.append([Kit.entity("region:%s" % str(r.id).trim_prefix("region:"), r.name), Kit.number(_cash(r.price)), Kit.number(Kit.signed(r.price_change) + "%", Look.score(-absf(r.price_change) * 3 + 0.3)), Kit.number(I18n.num(r.price_income, 1)), Kit.number(I18n.num(r.building, 1))])
+		rows.append([Kit.entity("region:%s" % str(r.id).trim_prefix("region:"), r.name), Kit.number(_home(r.price)), Kit.number(Kit.signed(r.price_change) + "%", Look.score(-absf(r.price_change) * 3 + 0.3)), Kit.number(I18n.num(r.price_income, 1)), Kit.number(I18n.num(r.building, 1))])
 	add(Kit.table([Kit.t("eco.region"), Kit.t("home.price"), Kit.t("home.year"), Kit.t("home.income"), Kit.t("home.building")], rows))
