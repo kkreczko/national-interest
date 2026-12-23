@@ -66,7 +66,8 @@ pub fn way(st: &Stat, w: &World, from: CountryId, to: CountryId, g: usize) -> Wa
 
 pub fn landed(st: &Stat, w: &World, bans: &Bans, tariff: f64, c: usize, e: usize, g: usize, cost: f64, evade: bool) -> (f64, f64, f64) {
     let (imp, exp) = (&w.countries[c].econ, &w.countries[e].econ);
-    let fob = exp.x.pd[g] / exp.m.fx * imp.m.fx * if evade { 1.35 } else { 1.0 };
+    let raw = st.sigma[g] >= 3.5;
+    let fob = exp.x.pd[g] / crate::money::invoice(exp, raw) * crate::money::invoice(imp, raw) * if evade { 1.35 } else { 1.0 };
     let duty = if st.illegal[g] || evade { 0.0 } else { fob * bans.duty(tariff, c, e, g, st.food[g]) };
     let tonnes = if g == st.id.electricity { exp.x.gwh } else { st.tonnes[g] };
     (fob, duty, tonnes * cost * imp.x.haul / 1e6 * imp.m.fx * imp.price[st.id.freight].max(0.2) / imp.m.fx.max(1e-9))
@@ -74,7 +75,7 @@ pub fn landed(st: &Stat, w: &World, bans: &Bans, tariff: f64, c: usize, e: usize
 
 fn sensitive(d: &GameData, g: usize) -> bool { matches!(d.goods[g].id.as_str(), "semiconductors" | "advanced_weapons" | "aircraft" | "robots" | "instruments" | "nuclear_fuel" | "drones" | "military_vehicles" | "warships" | "composites") }
 
-pub struct Shipped { bill: Vec<f64>, duty: Vec<f64>, freight: Vec<f64>, qty: Vec<f64>, by: Vec<(u16, u16, f64, f64)>, routes: Vec<(usize, f64)>, usd: f64, lng: Vec<(u16, f64)> }
+pub struct Shipped { bill: Vec<f64>, duty: Vec<f64>, freight: Vec<f64>, qty: Vec<f64>, by: Vec<(u16, u16, f64, f64, f64)>, routes: Vec<(usize, f64)>, usd: f64, lng: Vec<(u16, f64)> }
 
 pub fn ship(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, frozen: bool) {
     let tariff = d.policy("tariff_general");
@@ -97,7 +98,10 @@ pub fn ship(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, frozen: bool) {
                 s.duty[g] += duty * q;
                 s.freight[g] += freight * q;
                 let usd = fob * q / me.econ.m.fx;
-                s.by.push((e.0, g as u16, q, usd));
+                let raw = st.sigma[g] >= 3.5;
+                let seller = &wr.country(*e).econ;
+                let kept = (seller.m.fx / crate::money::invoice(seller, raw) * crate::money::invoice(&me.econ, raw) / me.econ.m.fx).clamp(0.3, 3.0);
+                s.by.push((e.0, g as u16, q, usd, q * kept));
                 if !st.illegal[g] { s.usd += usd; }
                 let load = if g == st.id.electricity { q * wr.country(*e).econ.x.gwh } else { q * st.tonnes[g] / 1000.0 };
                 if let Some(r) = way.main { s.routes.push((r, load * (1.0 - way.lng))); }
@@ -110,7 +114,7 @@ pub fn ship(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, frozen: bool) {
     for r in &mut w.trade.routes { r.load = 0.0; }
     for (c, s) in res.into_iter().enumerate() {
         for (r, kt) in &s.routes { w.trade.routes[*r].load += kt; }
-        for (e, g, q, usd) in &s.by { paid[*e as usize][*g as usize] += q; if !st.illegal[*g as usize] { w.trade.flow[c][*e as usize] += *usd as f32; } let wp = &mut w.trade.world_value[*g as usize]; wp.0 += q; wp.1 += usd; }
+        for (e, g, q, usd, worth) in &s.by { paid[*e as usize][*g as usize] += worth; if !st.illegal[*g as usize] { w.trade.flow[c][*e as usize] += *usd as f32; } let wp = &mut w.trade.world_value[*g as usize]; wp.0 += q; wp.1 += usd; }
         let one = w.countries[c].regions.len() == 1;
         let me = &mut w.countries[c];
         for g in 0..st.ng {

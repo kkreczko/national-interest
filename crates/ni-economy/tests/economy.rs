@@ -429,3 +429,64 @@ fn start_budget_matches_the_data() {
     assert!(off[off.len() / 2].0 < 0.005 && off[off.len() / 10].0 < 0.02);
     for who in ["POL", "DEU", "USA", "CHN", "JPN", "FRA", "GBR", "ITA", "ESP", "IRN", "SGP", "KOR", "BRA", "IND", "TUR", "UKR", "NGA"] { let v = off.iter().find(|v| v.1.starts_with(who)).expect("kraj"); assert!(v.0 < 0.017, "{}", v.1); }
 }
+
+fn spread(v: &[f64]) -> (f64, f64, f64) {
+    let m = mean(v);
+    ((v.iter().map(|q| (q - m).powi(2)).sum::<f64>() / v.len().max(1) as f64).sqrt(), v.iter().copied().fold(f64::MAX, f64::min), v.iter().copied().fold(f64::MIN, f64::max))
+}
+
+#[test]
+#[ignore]
+fn float_currency_does_not_oscillate() {
+    let mut e = engine();
+    e.paranoid = false;
+    let who = ["POL", "JPN", "DEU", "USA", "CHN", "FRA", "BRA", "TUR", "IRN", "IND", "GBR", "CZE"];
+    let world = |e: &Engine| { let (mut a, mut b) = (0.0, 0.0); for c in &e.world.countries { let y = c.econ.m.gdp / c.econ.m.fx; a += y * (c.econ.m.cpi / c.econ.x.ext_value).ln(); b += y; } (a / b).exp() };
+    let take = |e: &Engine| who.map(|k| { let c = &e.world.country(id(k)).econ; [c.m.inflation, c.m.cpi / c.x.ext_value / world(e), c.m.unemployment, c.m.policy_rate, c.x.u_natural, c.m.gdp_real, c.x.tfp_index, c.x.labor_force, c.x.expected] });
+    let mut log = vec![take(&e)];
+    for _ in 0..180 { months(&mut e, 1); log.push(take(&e)); }
+    let mut bad = vec![];
+    for (n, k) in who.iter().enumerate() {
+        let line = |i: usize, from: usize, to: usize| log[from..=to].iter().map(|r| r[n][i]).collect::<Vec<f64>>();
+        let (sd, lo, hi) = spread(&line(0, 12, 180));
+        let (_, a, b) = spread(&line(0, 12, 84));
+        let (_, c, d) = spread(&line(0, 108, 180));
+        let fx = line(1, 0, 180);
+        let (_, f0, f1) = spread(&fx.iter().map(|v| v / fx[0]).collect::<Vec<_>>());
+        let gaps: Vec<f64> = log.iter().map(|r| r[n][2] - r[n][4]).collect();
+        let (_, u0, u1) = spread(&gaps);
+        let (_, r0, r1) = spread(&line(3, 0, 180));
+        let growth: Vec<f64> = (0..3).map(|p| { let (x, y) = (&log[(p * 60).max(12)][n], &log[p * 60 + 60][n]); ((y[5] / x[5]).ln() - (y[6] / x[6]).ln() - (y[7] / x[7]).ln()) / 5.0 }).collect();
+        let jump = (24..=180).map(|m| (log[m][n][0] - log[m - 12][n][0]).abs()).fold(0.0, f64::max);
+        let turn = (12..=180).map(|m| (log[m][n][3] - log[m - 12][n][3]).abs()).fold(0.0, f64::max);
+        println!("{k} infl sd {:.1} {:.1}..{:.1} (lata 1-7 {:.1}, 8-15 {:.1}) skok {:.1} | realny kurs {f0:.2}..{f1:.2} | bezr-nat {:+.1}..{:+.1} | stopa {:.1}..{:.1} skok {:.1} | wzrost-potencjał {:?}", sd * 100.0, lo * 100.0, hi * 100.0, (b - a) * 100.0, (d - c) * 100.0, jump * 100.0, u0 * 100.0, u1 * 100.0, r0 * 100.0, r1 * 100.0, turn * 100.0, growth.iter().map(|v| (v * 1000.0).round() / 10.0).collect::<Vec<_>>());
+        println!("   {}", (0..=15).map(|y| { let r = &log[y * 12][n]; format!("{:.1}/{:.1}/{:.1}/{:.2}", r[0] * 100.0, r[3] * 100.0, r[2] * 100.0, r[1] / fx[0]) }).collect::<Vec<_>>().join(" "));
+        if n < 2 {
+            if sd > 0.015 { bad.push(format!("{k} inflacja sd {sd:.4}")); }
+            if d - c > 1.15 * (b - a) { bad.push(format!("{k} amplituda rośnie {:.4} -> {:.4}", b - a, d - c)); }
+            if f0 < 0.88 || f1 > 1.12 { bad.push(format!("{k} kurs realny {f0:.2}..{f1:.2}")); }
+            if u0 < -0.035 || u1 > 0.035 { bad.push(format!("{k} bezrobocie {u0:+.3}..{u1:+.3}")); }
+            if r0 < -0.0025 { bad.push(format!("{k} stopa {r0:.4}")); }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+#[test]
+fn oil_price_moves_the_budget_of_oil_states() {
+    let (mut a, mut b) = (engine(), engine());
+    let line = |e: &Engine, k: &str| { let c = e.world.country(id(k)); c.econ.x.budget.revenue.iter().filter(|i| matches!(i.key.as_str(), "resource_income" | "royalties")).map(|i| i.month).sum::<f64>() * 12.0 / c.econ.x.gdp0 };
+    let who = ["NOR", "KWT", "IRQ"];
+    let before = who.map(|k| line(&a, k));
+    for _ in 0..12 {
+        for k in who { b.world.country_mut(id(k)).econ.x.pd[data().good("crude_oil").i()] *= 0.85; }
+        months(&mut a, 1);
+        months(&mut b, 1);
+    }
+    for (n, k) in who.iter().enumerate() {
+        let (x, y) = (line(&a, k), line(&b, k));
+        println!("{k} start {:.3} spokój {x:.3} tania ropa {y:.3}", before[n]);
+        assert!(before[n] > 0.03 && y < 0.93 * x, "{k} {x} {y}");
+    }
+    assert!(line(&a, "POL") < 0.01);
+}

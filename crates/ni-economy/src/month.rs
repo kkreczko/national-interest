@@ -49,7 +49,9 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
         x.hh_rate = state::fisher(c.econ.m.loan_rate, x.expected);
         x.month_wages = c.econ.m.wage / 1000.0;
         x.friction = (0.65 * c.econ.m.unemployment).clamp(0.005, 0.04);
-        x.growth_gap = d.countries[c.id.i()].ind("growth");
+        let def = &d.countries[c.id.i()];
+        let people = def.ind("birth_rate") - def.ind("death_rate") + def.ind("net_migration") / def.ind("population").max(1.0);
+        x.growth_gap = def.ind("growth") - people.clamp(-0.01, 0.03);
         x.ext_value = 1.0;
         x.value = 1.0;
         x.part_wage = 1.0;
@@ -103,6 +105,9 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
             x.other_rev = ((target - rev - taxes * (k.min(1.0) - 1.0)) / gdp).max(0.0) * 0.7 + x.other_rev * 0.3;
             let paid: f64 = ["pensions", "unemployment", "children", "social"].iter().map(|k| find(&x.budget.spending, k)).sum::<f64>() * 12.0;
             let other: f64 = x.budget.spending.iter().map(|i| i.month).sum::<f64>() * 12.0 - paid - find(&x.budget.spending, "other_transfers") * 12.0;
+            let over = other + 0.01 * gdp - def.ind("gov_exp_gdp") * gdp;
+            let interest = (find(&x.budget.spending, "bond_interest") + find(&x.budget.spending, "bond_interest_home")) * 12.0;
+            if round >= 3 && over > 0.0 && interest > 0.0 { let k = (1.0 - over / interest).clamp(0.7, 1.0).max(0.2 / x.cheap[0].max(0.2)); x.cheap[0] *= k; x.avg_yield *= k; }
             let room = (def.ind("gov_exp_gdp") * gdp - other).max(0.01 * gdp);
             let cov = (x.welfare_cov * (room / paid.max(1e-9)).clamp(0.3, 3.0)).clamp(0.04, 1.6);
             x.other_exp = (room - paid * cov / x.welfare_cov.max(1e-9)).max(0.0) / gdp;
@@ -245,6 +250,15 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
         x.real_years.iter_mut().for_each(|v| *v *= k);
         m.gdp = x.gdp0 * k;
         m.gdp_real = m.gdp;
+        x.ore = firms::digging(st, x, m.gdp);
+        let split = firms::other_income(st, x, m.gdp);
+        if split[1] > 0.0 && let Some(i) = x.budget.revenue.iter().position(|i| i.key == "fees") {
+            let part = split[1] / (split[0] + split[1]);
+            let (month, year) = (x.budget.revenue[i].month * part, x.budget.revenue[i].year * part);
+            x.budget.revenue[i].month -= month;
+            x.budget.revenue[i].year -= year;
+            x.budget.revenue.push(BudgetItem { key: "resource_income".into(), month, year });
+        }
         x.plan_gdp = x.gdp0;
         x.plan_k = x.gdp0 / m.gdp;
         m.exports = x.month_exports * 12.0;
@@ -351,6 +365,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     w.trade.flow.par_iter_mut().for_each(|r| r.iter_mut().for_each(|v| *v *= 11.0 / 12.0));
     let names = crate::init::Names::load(d);
     crate::act::pending(st, w, ctx);
+    money::havens(st, w);
     crate::effects::embargoes(d, w);
     crate::fiscal::union(d, w);
     crate::fiscal::access(d, w);
