@@ -5,6 +5,7 @@ var face_seed := 0
 var female := false
 var age := 45
 var mood := 0.0
+var tone := 0.15
 const SKIN := [Color("f0d2b8"), Color("e3b994"), Color("cf9f78"), Color("a87650"), Color("7d5337"), Color("5b3b28")]
 const HAIR := [Color("2a2220"), Color("4b3527"), Color("7a5434"), Color("b08a52"), Color("8b3f26"), Color("3a3a40")]
 const CLOTH := [Color("2c3e50"), Color("3b3440"), Color("4a5043"), Color("5a3a38"), Color("35505a"), Color("26282c")]
@@ -15,16 +16,32 @@ static func of(p: Dictionary, side := 64) -> Portrait:
 	w.female = p.get("female", false)
 	w.age = int(p.get("age", 45))
 	w.mood = float(p.get("opinion", 0.0)) if p.get("opinion") != null else 0.0
+	w.tone = tone_of(int(p.country)) if p.get("country") != null else 0.15
 	w.custom_minimum_size = Vector2(side, side * 1.2)
 	w.clip_contents = true
 	return w
+
+static func tone_of(c: int) -> float:
+	var d: Dictionary = Game.defs.countries[c]
+	var lat := 45.0
+	for r in Game.defs.regions:
+		if r.iso3 == d.iso3:
+			lat = absf(r.lat)
+			break
+	match str(d.continent):
+		"Europe": return 0.12
+		"Africa": return 0.42 if lat > 26 else 0.88
+		"Asia": return clampf(0.62 - lat * 0.009, 0.24, 0.62)
+		"South America": return 0.34
+		"Oceania": return 0.15 if lat > 25 else 0.7
+	return 0.2 if lat > 30 else 0.45
 
 func _draw() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = face_seed * 7919 + 13
 	var s := size.x / 64.0
-	var skin: Color = SKIN[mini(int(pow(r.randf(), 1.7) * SKIN.size()), SKIN.size() - 1)]
-	var hair: Color = HAIR[r.randi() % HAIR.size()]
+	var skin: Color = SKIN[clampi(roundi((tone + r.randfn(0.0, 0.09)) * (SKIN.size() - 1)), 0, SKIN.size() - 1)]
+	var hair: Color = HAIR[r.randi() % HAIR.size()] if tone < 0.25 else HAIR[[0, 0, 1, 5][r.randi() % 4]]
 	hair = hair.lerp(Color("c9ccd0"), clampf((age - 42) / 28.0, 0, 0.92))
 	var cloth: Color = CLOTH[r.randi() % CLOTH.size()]
 	draw_rect(Rect2(Vector2.ZERO, size), Look.PAPER_DIM)

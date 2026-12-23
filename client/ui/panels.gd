@@ -2,7 +2,7 @@ class_name Panels
 extends RefCounted
 
 static func currency(c: int) -> String:
-	return Game.defs.countries[c].currency if Game.defs.has("countries") else ""
+	return Game.defs.countries[c].currency.code if Game.defs.has("countries") else ""
 
 static func name_later(b: Button, id: String) -> void:
 	if id.begins_with("country:"):
@@ -54,4 +54,6 @@ static func party_tag(p: Dictionary) -> Control:
 	var l := Kit.text(p.short if str(p.get("short", "")) != "" else p.name, 15)
 	l.tooltip_text = p.name
 	l.mouse_filter = Control.MOUSE_FILTER_PASS
-	return Kit.row([c, l], 6)
+	var r := Kit.row([c, l], 6)
+	r.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	return r

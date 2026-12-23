@@ -47,7 +47,7 @@ func _groups() -> void:
 	add(Kit.dim(Kit.t("ui.groups.about"), 15))
 	for g in s.groups:
 		var c := Kit.col(5)
-		c.add_child(Kit.row([Kit.wide(Kit.text(g.name, 17, Look.CHALK, Look.ui_bold)), Kit.text(I18n.num(g.size / 1000.0, 1) + " " + Kit.t("unit.million") if g.size < 1e6 else I18n.num(g.size / 1e6, 1) + " " + Kit.t("unit.million"), 14, Look.CHALK_DIM)]))
+		c.add_child(Kit.row([Kit.wide(Kit.text(g.name, 17, Look.CHALK, Look.ui_bold)), Kit.text(I18n.num(g.size / 1000.0, 1) + " " + Kit.t("unit.million"), 14, Look.CHALK_DIM)]))
 		c.add_child(Kit.meter(Kit.t("metric.approval"), g.approval, Look.MOSS if g.approval >= 0.45 else Look.CINNABAR))
 		c.add_child(Kit.meter(Kit.t("metric.mood"), g.mood))
 		c.add_child(Kit.meter(Kit.t("ui.radicalism"), g.radicalism, Look.CINNABAR))
@@ -59,9 +59,9 @@ func _population() -> void:
 	if p == null:
 		return
 	add(Kit.flow([
-		Kit.stat(Kit.t("metric.population"), I18n.num(p.total / 1e6, 2) + " " + Kit.t("unit.million")),
-		Kit.stat(Kit.t("ui.births"), I18n.num(p.births / 1e3, 0) + " " + Kit.t("unit.thousand")),
-		Kit.stat(Kit.t("ui.deaths"), I18n.num(p.deaths / 1e3, 0) + " " + Kit.t("unit.thousand")),
+		Kit.stat(Kit.t("metric.population"), I18n.num(p.total / 1e3, 2) + " " + Kit.t("unit.million")),
+		Kit.stat(Kit.t("ui.births"), I18n.num(p.births, 0) + " " + Kit.t("unit.thousand")),
+		Kit.stat(Kit.t("ui.deaths"), I18n.num(p.deaths, 0) + " " + Kit.t("unit.thousand")),
 	], 28))
 	add(Kit.dim(Kit.t("ui.pyramid.legend")))
 	var y := Pyramid.new()
@@ -71,4 +71,4 @@ func _population() -> void:
 	add(Kit.meter(Kit.t("metric.health"), p.health))
 	section(Kit.t("ui.graduates"))
 	for k in p.graduates:
-		add(Kit.row([Kit.wide(Kit.text(Kit.t("graduates." + k))), Kit.number(I18n.num(p.graduates[k] / 1e3, 1) + " " + Kit.t("unit.thousand"))]))
+		add(Kit.row([Kit.wide(Kit.text(Kit.t("graduates." + k))), Kit.number(I18n.num(p.graduates[k], 1) + " " + Kit.t("unit.thousand"))]))

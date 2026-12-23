@@ -128,25 +128,28 @@ func _number(p: Dictionary) -> Control:
 	s.min_value = p.min * k
 	s.max_value = p.max * k
 	var span: float = (p.max - p.min) * k
-	s.step = 1.0 if unit in ["months", "id", "index"] and p.max > 25 else (0.01 if span <= 3 else (0.1 if span <= 100 else 1.0))
+	var free: bool = unit in ["money", "musd"]
+	s.step = 1.0 if unit in ["months", "id"] or unit == "index" and p.max > 25 else (0.01 if span <= 3 else (0.1 if span <= 100 else 1.0))
 	s.allow_greater = false
 	s.suffix = Kit.t("unit.field." + unit) if I18n.has("unit.field." + unit) else ""
 	s.custom_minimum_size.x = 190
 	s.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	if not p.optional:
-		s.value = minf(s.max_value, maxf(s.min_value, span * 0.1 + p.min * k))
+		s.value = minf(s.max_value, maxf(s.min_value, 1.0 if free else span * 0.1 + p.min * k))
 		params[p.id] = s.value / k
 	s.value_changed.connect(func(v: float) -> void: set_param(p.id, v / k))
-	if span > 1e6:
+	if span > 1e8:
 		return s
 	var bar := HSlider.new()
-	bar.min_value = s.min_value
-	bar.max_value = s.max_value
-	bar.step = s.step
-	bar.value = s.value
+	var top := log(1.0 + s.max_value)
+	var to_bar := func(v: float) -> float: return log(1.0 + v) / top if free else v
+	bar.min_value = 0.0 if free else s.min_value
+	bar.max_value = 1.0 if free else s.max_value
+	bar.step = 0.002 if free else s.step
+	bar.value = to_bar.call(s.value)
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.value_changed.connect(func(v: float) -> void: s.value = v)
-	s.value_changed.connect(func(v: float) -> void: bar.set_value_no_signal(v))
+	bar.value_changed.connect(func(v: float) -> void: s.value = snappedf(exp(v * top) - 1.0, 0.1 if v < 0.4 else 1.0) if free else v)
+	s.value_changed.connect(func(v: float) -> void: bar.set_value_no_signal(to_bar.call(v)))
 	return Kit.row([Kit.wide(bar), s])
 
 func _refresh() -> void:

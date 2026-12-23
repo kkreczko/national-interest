@@ -12,7 +12,7 @@ func fill(_t: String) -> void:
 	if r.occupied_by != null:
 		add(Kit.row([Kit.text(Kit.t("ui.occupied"), 15, Look.CINNABAR.lightened(0.2)), Panels.country(int(r.occupied_by))]))
 	add(Kit.flow([
-		Kit.stat(Kit.t("metric.population"), I18n.num(r.population / 1e6, 2) + " " + Kit.t("unit.million")),
+		Kit.stat(Kit.t("metric.population"), I18n.num(r.population / 1e3, 2) + " " + Kit.t("unit.million")),
 		Kit.stat(Kit.t("metric.gdp"), I18n.money(r.gdp, Panels.currency(owner))),
 	], 26))
 	for k in ["transport", "power", "digital", "housing"]:

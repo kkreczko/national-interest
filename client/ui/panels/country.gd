@@ -30,7 +30,7 @@ func _overview() -> void:
 		add(Kit.row([Kit.text(Kit.t("ui.leader"), 15, Look.CHALK_DIM), Kit.entity("person:%d" % int(c.politics.leader), c.politics.leader_name)]))
 	add(Kit.flow([
 		Kit.stat(Kit.t("metric.gdp"), I18n.money(m.gdp / fx, "USD")),
-		Kit.stat(Kit.t("metric.population"), I18n.num(c.population / 1e6, 1) + " " + Kit.t("unit.million")),
+		Kit.stat(Kit.t("metric.population"), I18n.num(c.population / 1e3, 1) + " " + Kit.t("unit.million")),
 		Kit.stat(Kit.t("metric.growth"), Kit.signed(m.growth) + "%", Look.score(m.growth * 20)),
 		Kit.stat(Kit.t("metric.inflation"), I18n.percent(m.inflation), Look.score(-(m.inflation - 0.03) * 12)),
 		Kit.stat(Kit.t("metric.unemployment"), I18n.percent(m.unemployment)),
