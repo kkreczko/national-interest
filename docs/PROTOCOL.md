@@ -30,3 +30,20 @@ Metody modułów mają postać `<moduł>.<metoda>`; każdy moduł dopisuje swoj�
 
 Powiadomienia: `game`, `players`, `turn {done,total}`, `turn_end {stopped_by}`, `press {key}`, `chat`, `ai_log`, `compare`, `error`.
 Data w parametrach i zdarzeniach to liczba miesięcy od roku 0 (`rok*12 + miesiąc-1`). `game.status` podaje rok i miesiąc osobno.
+
+## Państwa (`nations.*`)
+Parametr `country` to kod ISO albo numer; bez niego państwo gracza.
+
+| Metoda | Wynik |
+|---|---|
+| `nations.relations` | lista `{country, score, trust, threat, trade, allied, war, sanctions:[nasze, ich], credibility}`; `trust` i `threat` tylko dla własnego państwa |
+| `nations.treaties` | `{kind, text, members, since, until, secret}` |
+| `nations.wars` | `{name, attackers, defenders, since, until, outcome, score, exhaustion, losses (tys.), civilian (tys.), front:[[region, postęp]], goal}` |
+| `nations.threats` | nierozstrzygnięte ultimata `{id, from, to, demand, means, text, made, deadline, nuclear}` |
+| `nations.offers` | propozycje do nas i od nas `{id, from, to, what:{kind,…}, until}` |
+| `nations.accession` | bloki: `{bloc, member, progress, terms:[{text, value}]}` |
+| `nations.military` | własne siły dokładnie, cudze według wywiadu |
+| `nations.ai` | plan, cele i dziennik decyzji (własne państwo albo tryb obserwatora) |
+
+## Społeczeństwo (`society.*`)
+`society.overview {country}`: `groups`, `stance`, `drivers` (składniki poparcia), `issues`, `unrest`. `society.population {country}`: wiek × wykształcenie, urodzenia, zgony, migracje, absolwenci.
