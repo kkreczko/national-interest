@@ -31,7 +31,7 @@ pub fn serve(shared: Arc<Shared>, listener: TcpListener, token: Option<String>) 
             let mut me = Client { id, player: 0, authorized: token.is_none() };
             let _ = client(&shared, stream, &mut me, token.as_deref());
             shared.clients.lock().unwrap().remove(&id);
-            if let Some(g) = shared.game.write().unwrap().as_mut() { if me.player > 0 { if let Some(p) = g.meta.players.iter_mut().find(|p| p.id == me.player) { p.online = false; } } }
+            if let Some(g) = shared.write().as_mut() { if me.player > 0 { if let Some(p) = g.meta.players.iter_mut().find(|p| p.id == me.player) { p.online = false; } } }
         });
     }
 }
