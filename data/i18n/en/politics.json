@@ -134,7 +134,7 @@
  "event.politics.law_vetoed.title": "Vetoed: {title}",
  "event.politics.minister_acts.body": "{country}: {who} is behind the move, using the freedom given by the head of government.",
  "event.politics.minister_acts.title": "A minister acts: {title}",
- "event.politics.pledge_broken.body": "{country}: the deadline has passed and the promise was not kept. Let down: {who}. Head of government: {leader}.",
+ "event.politics.pledge_broken.body": "{country}: the deadline has passed and the promise was not kept. Let down: {who}. Head of government: {leader}. What was promised: {what}",
  "event.politics.pledge_broken.title": "A broken promise",
  "event.politics.plot_foiled.body": "Arrests hit a pillar of power: {pillar}. Known participants: {count}.",
  "event.politics.plot_foiled.title": "{country}: a plot is broken up",

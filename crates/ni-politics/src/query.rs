@@ -21,12 +21,7 @@ impl Q<'_> {
     fn pledges(&self) -> Vec<Value> {
         self.pol().pledges.iter().map(|x| json!({
             "to": x.to.map(|i| self.party(i)), "made": x.made, "due": x.due, "kept": x.kept,
-            "text": match &x.what {
-                PledgeKind::Law { ops } => self.describe(ops).join(" "),
-                PledgeKind::Office { office } => self.t("pledge.office").replace("{office}", &self.t(&format!("office.{}", office.id()))),
-                PledgeKind::Region { region, money } => self.t("pledge.region").replace("{region}", &self.name(EntityRef::Region(*region))).replace("{money}", &format!("{money:.0}")),
-                PledgeKind::Bill { bill } => self.t("pledge.bill").replace("{title}", self.pol().bills.iter().find(|b| b.id == *bill).map_or("", |b| &b.title)),
-            }
+            "text": government::pledge_text(self.w, self.ctx.data, self.lang, self.c, &x.what),
         })).collect()
     }
 

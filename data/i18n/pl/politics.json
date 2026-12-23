@@ -134,7 +134,7 @@
  "event.politics.law_vetoed.title": "Weto: {title}",
  "event.politics.minister_acts.body": "{country}: za sprawą stoi {who}. Decyzja zapada w ramach otrzymanej swobody.",
  "event.politics.minister_acts.title": "Minister działa: {title}",
- "event.politics.pledge_broken.body": "{country}: termin minął, a obietnica pozostała na papierze. Zawiedzeni: {who}. Na czele rządu: {leader}.",
+ "event.politics.pledge_broken.body": "{country}: termin minął, a obietnica pozostała na papierze. Zawiedzeni: {who}. Na czele rządu: {leader}. Miało być tak: {what}",
  "event.politics.pledge_broken.title": "Złamana obietnica",
  "event.politics.plot_foiled.body": "Aresztowania objęły jedną z podpór władzy: {pillar}. Znani z nazwiska uczestnicy: {count}.",
  "event.politics.plot_foiled.title": "{country}: spisek rozbity",

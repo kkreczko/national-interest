@@ -169,7 +169,13 @@ pub fn president(w: &mut World, ctx: &Ctx, c: CountryId) {
     let same = Some(win) == pr.party && (terms < 1 || !p.regime.democratic());
     let auto = !p.regime.democratic();
     let k = government::weight(co);
-    let name = if same { (pr.person, pr.name.clone(), pr.female) } else { let q = &p.parties[win as usize]; (q.leader, q.leader_name.clone(), q.leader_female) };
+    let name = if same { (pr.person, pr.name.clone(), pr.female) } else {
+        let q = &p.parties[win as usize];
+        let premier = p.regime.needs_majority() && government::lead(p) == Some(win);
+        if !premier { (q.leader, q.leader_name.clone(), q.leader_female) } else {
+            w.people.iter().filter(|x| x.country == c && x.active() && x.party == Some(win) && Some(x.id) != q.leader && x.id != p.government.leader && x.age(date) >= 35 && x.roles.iter().any(|r| matches!(r, Role::Politician | Role::Minister | Role::Mp))).max_by(|a, b| (a.influence + 0.4 * a.traits.ambition).total_cmp(&(b.influence + 0.4 * b.traits.ambition)).then(b.id.cmp(&a.id))).map_or((None, String::new(), false), |x| (Some(x.id), x.name(), x.female))
+        }
+    };
     let pol = &mut w.country_mut(c).politics;
     if let Some(x) = &mut pol.presidency { x.party = Some(win); x.person = name.0; x.name = name.1.clone(); x.female = name.2; x.next = date.plus(x.term_months.max(24)); }
     pol.elections.push(Election { date, kind: ElectionKind::President, votes: fin.clone(), seats: vec![], turnout, fraud: stolen, winner: Some(win) });

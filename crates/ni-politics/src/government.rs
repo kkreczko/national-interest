@@ -363,6 +363,14 @@ pub fn replace_leader(w: &mut World, ctx: &Ctx, c: CountryId, reason: &str) {
     change(w, ctx, c, co, Some((id, name)), reason, None);
 }
 
+pub fn pledge_text(w: &World, data: &GameData, lang: &str, c: CountryId, what: &PledgeKind) -> String {
+    match what {
+        PledgeKind::Law { ops } => laws::describe_ops_for(w, data, None, lang, ops).join(" "),
+        PledgeKind::Office { office } => data.text(lang, "pledge.office").replace("{office}", data.text(lang, &format!("office.{}", office.id()))),
+        PledgeKind::Region { region, money } => data.text(lang, "pledge.region").replace("{region}", &w.name(data, EntityRef::Region(*region), lang)).replace("{money}", &format!("{money:.0}")),
+        PledgeKind::Bill { bill } => data.text(lang, "pledge.bill").replace("{title}", w.country(c).politics.bills.iter().find(|b| b.id == *bill).map_or("", |b| &b.title)),
+    }
+}
 pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
     let mut news = vec![];
@@ -377,10 +385,11 @@ pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
         };
         let kept = if done { true } else if date >= x.due { false } else { continue };
         x.kept = Some(kept);
-        news.push((x.to, kept));
+        news.push((x.to, kept, x.what.clone()));
     }
     co.politics.pledges = list;
-    for (to, kept) in news {
+    let mut broken: BTreeMap<Option<u8>, Vec<PledgeKind>> = BTreeMap::new();
+    for (to, kept, what) in news {
         let p = &mut w.country_mut(c).politics;
         match to {
             Some(i) => { if let Some(q) = p.parties.get_mut(i as usize) { q.relation = (q.relation + if kept { 0.12 } else { -0.35 }).clamp(-1.0, 1.0); } }
@@ -390,7 +399,11 @@ pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
                 if let Some(l) = lead(p) { p.parties[l as usize].appeal += d * 4.0; }
             }
         }
-        if !kept { w.emit(Event::new("politics.pledge_broken", if to.is_some() { 38.0 } else { 34.0 } * weight(w.country(c))).country(c).args(args! {"country" => EntityRef::Country(c), "leader" => leader_name(w, c), "who" => match to { Some(i) => json!(EntityRef::Party(c, i)), None => json!("#why.voters") }})); }
+        if !kept { broken.entry(to).or_default().push(what); }
+    }
+    for (to, kinds) in broken {
+        let what = kinds.iter().map(|k| pledge_text(w, ctx.data, &w.settings.lang, c, k)).collect::<Vec<_>>().join(" ");
+        w.emit(Event::new("politics.pledge_broken", if to.is_some() { 38.0 } else { 34.0 } * weight(w.country(c))).country(c).args(args! {"country" => EntityRef::Country(c), "leader" => leader_name(w, c), "what" => what, "who" => match to { Some(i) => json!(EntityRef::Party(c, i)), None => json!("#why.voters") }}));
     }
 }
 

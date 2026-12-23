@@ -280,7 +280,8 @@ pub fn revolt(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
     let co = w.country(c);
     let p = &co.politics;
-    let anger = 2.2 * average(co, |_, g| (0.36 - g.approval).max(0.0)) + 0.35 * average(co, |_, g| g.radicalism) + 0.35 * average(co, |r, _| r.unrest) + 0.25 * p.grievances.iter().sum::<f64>() / 10.0 + 0.08 * co.services.pressure.protest;
+    let blame = if p.past.is_empty() { 1.0 } else { (0.25 + 0.75 * date.months_since(p.government.since) as f64 / 30.0).clamp(0.25, 1.0) };
+    let anger = blame * (2.2 * average(co, |_, g| (0.36 - g.approval).max(0.0)) + 0.35 * average(co, |_, g| g.radicalism) + 0.35 * average(co, |r, _| r.unrest) + 0.25 * p.grievances.iter().sum::<f64>() / 10.0 + 0.08 * co.services.pressure.protest);
     let outlet = if p.regime.democratic() && p.next_election.is_some_and(|n| n.months_since(date) < 24) { 0.14 } else { 0.04 };
     let brake = 0.45 * average(co, |_, g| g.fear) + 0.2 * p.legitimacy + outlet;
     let step = ((anger - brake) * 0.35).clamp(-0.05, 0.14);
