@@ -8,11 +8,12 @@ func title() -> String:
 	return Kit.t("panel.law")
 
 func tabs() -> Array:
-	return ["parliament", "new_law", "policies", "bills", "laws", "elections"]
+	return ["parliament", "parties", "new_law", "policies", "bills", "laws", "elections"]
 
 func fill(t: String) -> void:
 	match t:
 		"parliament": await _parliament()
+		"parties": await _parties()
 		"new_law": _new_law()
 		"policies": await _policies()
 		"bills": await _bills()
@@ -44,6 +45,78 @@ func _parliament() -> void:
 		c.add_child(Kit.dim(", ".join(x.voters.map(func(v: Dictionary) -> String: return "%s %s" % [v.name, I18n.percent(v.share, 0)])), 13))
 		c.add_child(Compass.of(x.views))
 		add(Kit.card(c))
+
+func _parties() -> void:
+	var g: Variant = await get_data("politics.pressure")
+	if g != null:
+		section(Kit.t("party.room"))
+		add(Kit.para(Kit.t("party.room.rising" if g.rising else "party.room.calm"), 16))
+		add(Kit.meter(Kit.t("party.unmet"), clampf(g.value, 0, 1), Look.RED if g.rising else Look.AMBER, Kit.t("party.unmet.about")))
+		add(Kit.reasons(g.parts))
+		for x in g.groups.slice(0, 4):
+			add(Kit.meter(x.name, clampf(x.unmet, 0, 1), Look.AMBER, Kit.t("party.unmet.group")))
+		var where: Array = []
+		if g.issue != null:
+			where.append(Kit.t("party.about", {"issue": g.issue.name}))
+		if g.region != null:
+			where.append(Kit.t("party.strongest", {"region": g.region.name}))
+		if not where.is_empty():
+			add(Kit.para(" ".join(where), 15, Look.TEXT_DIM))
+		if not g.founders.is_empty():
+			section(Kit.t("party.founders"))
+			for x in g.founders:
+				var id := int(str(x.person.id).trim_prefix("person:")) if x.person.get("id") != null else -1
+				add(Kit.row([Kit.wide(Kit.entity("person:%d" % id, x.person.name) if id >= 0 else Kit.text(x.person.name)), Kit.bar(x.readiness, Look.RED if x.ready else Look.AMBER, 9, 160), Kit.fixed(Kit.text(Kit.t("party.ready") if x.ready else Kit.t("party.hesitates"), 14, Look.TEXT_DIM), 110)]))
+		for part in [["waiting", "politics.register"], ["underground", "politics.legalize"]]:
+			if not g[part[0]].is_empty():
+				section(Kit.t("party." + part[0]))
+				for x in g[part[0]]:
+					add(Kit.row([Kit.wide(Panels.party_tag(x)), Kit.wide(Kit.text(x.name, 15)), Panels.act(part[1], {"party": x.ref})]))
+	if Game.can_act():
+		section(Kit.t("party.moves"))
+		add(Kit.flow(["found_party", "campaign", "programme", "party_leader", "rename_party", "poach"].map(func(a: String) -> Control: return Panels.act("politics." + a)), 6))
+	var list: Variant = await get_data("politics.parties")
+	if list == null:
+		return
+	section(Kit.t("party.scene"))
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.polls > b.polls)
+	for x in list:
+		if not x.banned:
+			add(Kit.card(_party(x)))
+
+func _party(x: Dictionary) -> Control:
+	var c := Kit.col(6)
+	var delta: float = x.polls - x.trend[0] if x.trend.size() > 1 else 0.0
+	c.add_child(Kit.row([Kit.fixed(Panels.party_tag(x), 62), Kit.wide(Kit.text(x.name, 16, Look.TEXT, Look.ui_bold)), Kit.number(I18n.percent(x.polls), Look.TEXT, 20), Kit.fixed(Kit.number(Kit.signed(delta) + "%", Look.score(delta * 20)), 62)]))
+	var from: String = x.origin.name
+	if x.founded != null and int(x.founded) > 0:
+		from += ", " + I18n.date(int(x.founded))
+	if x.origin.get("founder") != null:
+		from += ", " + str(x.origin.founder.name)
+	if not x.origin.get("from", []).is_empty():
+		from += " (" + ", ".join(x.origin.from.map(func(y: Dictionary) -> String: return str(y.name))) + ")"
+	c.add_child(Kit.para(from, 14, Look.TEXT_DIM))
+	if x.trend.size() > 2:
+		var l := LineChart.new()
+		l.custom_minimum_size.y = 90
+		c.add_child(l)
+		l.show_series({Kit.t("party.support"): x.trend}, Game.date() - x.trend.size(), true)
+	if not x.owns.is_empty():
+		c.add_child(Kit.row([Kit.text(Kit.t("party.known_for"), 14, Look.TEXT_DIM), Kit.wide(Kit.para(", ".join(x.owns.map(func(y: Dictionary) -> String: return str(y.name))), 14))]))
+	if not x.drivers.is_empty():
+		c.add_child(Kit.reasons(x.drivers))
+	for b in x.backers:
+		c.add_child(Kit.row([Kit.text(Kit.t("party.backer"), 14, Look.TEXT_DIM), Kit.wide(Kit.entity(str(b.ref), str(b.name), 14)), Kit.text(Kit.t("party.secret") if b.hidden else "", 13, Look.RED), Kit.bar(b.strength, Look.AMBER, 8, 80)]))
+	if x.get("scandal", 0.0) > 0.05:
+		c.add_child(Kit.meter(Kit.t("party.scandal"), clampf(x.scandal, 0, 1), Look.RED))
+	if x.get("split_risk") != null and x.split_risk > 0.1:
+		c.add_child(Kit.meter(Kit.t("party.split_risk"), x.split_risk, Look.RED))
+	if Game.can_act() and not x.leads:
+		var moves: Array = ["merge", "provoke_split"]
+		if x.pending != null:
+			moves.append("register")
+		c.add_child(Kit.flow(moves.map(func(a: String) -> Control: return Panels.act("politics." + a, {"party": x.ref})), 6))
+	return c
 
 func _new_law() -> void:
 	add(Kit.dim(Kit.t("ui.law.about"), 15))

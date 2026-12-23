@@ -126,7 +126,7 @@ func _free_port() -> int:
 func _server_path() -> String:
 	var name := "ni-server.exe" if OS.get_name() == "Windows" else "ni-server"
 	var root := ProjectSettings.globalize_path("res://")
-	for p in [OS.get_environment("NI_SERVER"), OS.get_executable_path().get_base_dir().path_join(name), root.path_join("../target/release").path_join(name), root.path_join("../target/debug").path_join(name)]:
+	for p in [OS.get_environment("NI_SERVER"), OS.get_executable_path().get_base_dir().path_join(name), root.path_join("../target/shared/release").path_join(name)]:
 		if p != "" and FileAccess.file_exists(p):
 			return p
 	return ""

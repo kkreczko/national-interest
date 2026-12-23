@@ -14,6 +14,7 @@ signal focus_changed(country: int)
 var defs := {}
 var status := {}
 var player := 0
+var covered := 0.0
 var busy := false
 var selection := ""
 var layer := "political"
@@ -77,16 +78,18 @@ func action_text(id: String, desc := false) -> String:
 	return I18n.t("action." + id + (".desc" if desc else ""))
 
 func new_game(params: Dictionary) -> Dictionary:
-	return _entered(await Net.ask("game.new", params))
+	return await _entered(await Net.ask("game.new", params))
 
 func load_game(file: String) -> Dictionary:
-	return _entered(await Net.ask("game.load", {"file": file}))
+	return await _entered(await Net.ask("game.load", {"file": file}))
 
 func _entered(r: Dictionary) -> Dictionary:
 	if r.ok:
 		status = r.result
 		busy = false
 		focus = -1
+		if str(status.meta.get("lang", I18n.lang)) != I18n.lang:
+			await Net.ask("game.settings", {"lang": I18n.lang})
 		select("")
 		game_changed.emit()
 		refreshed.emit()

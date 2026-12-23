@@ -35,6 +35,8 @@ func set_lang(l: String) -> void:
 	cfg.load(SETTINGS)
 	cfg.set_value("ui", "lang", l)
 	cfg.save(SETTINGS)
+	if not Game.status.is_empty():
+		await Net.ask("game.settings", {"lang": l})
 	changed.emit()
 
 func t(key: String, args: Dictionary = {}) -> String:

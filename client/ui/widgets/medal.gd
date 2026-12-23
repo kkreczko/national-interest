@@ -26,13 +26,17 @@ func mark(on: bool) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var ring: Texture2D = load("res://assets/ui/%s.png" % ("medal_on" if button_pressed else "medal_hover" if _hot else "medal"))
-	draw_texture_rect(ring, Rect2(size.x / 2 - 24, 0, 48, 48), false)
-	draw_texture_rect(Look.icon(_name), Rect2(size.x / 2 - 13.5, 10.5, 27, 27), false, Look.IVORY if button_pressed or _hot else Color(Look.IVORY, 0.85))
+	draw_texture_rect(_keep("res://assets/ui/%s.png" % ("medal_on" if button_pressed else "medal_hover" if _hot else "medal")), Rect2(size.x / 2 - 24, 0, 48, 48), false)
+	draw_texture_rect(_keep("res://assets/icons/%s.svg" % _name), Rect2(size.x / 2 - 13.5, 10.5, 27, 27), false, Look.IVORY if button_pressed or _hot else Color(Look.IVORY, 0.85))
 	var fit := 14
 	while fit > 10 and Look.caps.get_string_size(text_of(), HORIZONTAL_ALIGNMENT_LEFT, -1, fit).x > size.x - 6:
 		fit -= 1
 	draw_string(Look.caps, Vector2(0, 62), text_of(), HORIZONTAL_ALIGNMENT_CENTER, size.x, fit, Look.BRASS if button_pressed or _hot else Look.IVORY_DIM)
+
+static func _keep(path: String) -> Texture2D:
+	if not _art.has(path):
+		_art[path] = load(path)
+	return _art[path]
 
 func text_of() -> String:
 	return Kit.t("panel." + _name)

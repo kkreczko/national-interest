@@ -259,6 +259,7 @@ func is_open() -> bool:
 
 func close() -> void:
 	_drawer.visible = false
+	Game.covered = 0.0
 	_mark("")
 
 func _mark(name: String) -> void:
@@ -293,6 +294,7 @@ func open(name: String, a := {}) -> void:
 	c.add_child(_panel)
 	_drawer.add_child(c)
 	_drawer.visible = true
+	Game.covered = _drawer.offset_right
 	_mark(name)
 
 func _on_selected(entity: String) -> void:
