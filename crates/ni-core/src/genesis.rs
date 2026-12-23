@@ -1,0 +1,152 @@
+//! Świat startowy: geografia, ludność, księgi, parametry polityk. Resztę uzupełniają `System::init`.
+use crate::{data::*, explain::Explain, ids::*, ledger::*, model::*, rng::Rng};
+use std::collections::BTreeMap;
+
+pub const START_YEAR: i32 = 2027;
+
+/// Rozkład wieku z trzech liczb (0-14, 65+, długość życia): gładka krzywa dopasowana do udziałów.
+fn ages(d: &CountryDef, total: f64, rel_income: f64) -> Vec<[f64; 3]> {
+    let (young, old) = (d.ind("pop_0_14"), d.ind("pop_65p"));
+    let mid = (1.0 - young - old).max(0.1);
+    // Pochylenie w wieku produkcyjnym wynika z różnicy między brzegami.
+    let (y5, o5) = (young / 3.0, old / 4.0);
+    let mut w = [0.0f64; AGE_BANDS];
+    for (i, x) in w.iter_mut().enumerate() {
+        *x = match i { 0..=2 => y5 * (0.97 + 0.03 * i as f64), 3..=12 => { let t = (i as f64 - 2.0) / 11.0; y5 * (1.0 - t) + o5 * 1.35 * t + mid / 20.0 }, _ => old * [0.33, 0.28, 0.21, 0.18][i - 13] };
+    }
+    let fit = mid / w[3..13].iter().sum::<f64>();
+    w[3..13].iter_mut().for_each(|x| *x *= fit);
+    let ysum = young / w[..3].iter().sum::<f64>().max(1e-9);
+    w[..3].iter_mut().for_each(|x| *x *= ysum);
+    let ter = (d.ind("tertiary") * 0.55).clamp(0.01, 0.6) * rel_income.powf(0.35).clamp(0.6, 1.7);
+    let sec = d.ind("secondary").clamp(0.1, 1.0);
+    w.iter().enumerate().map(|(i, x)| {
+        let n = x * total;
+        // Starsze roczniki kończyły szkoły, gdy dostęp do nich był mniejszy.
+        let cohort = (1.0 - (i as f64 - 5.0).max(0.0) * 0.045).max(0.35);
+        let (h, s) = match i { 0..=2 => (0.0, 0.0), 3 => (0.0, 0.45 * sec), 4 => (0.35 * ter, 0.85 * sec), _ => { let h = (ter * cohort).min(0.75); (h, (1.0 - h) * (sec * cohort).min(0.97)) } };
+        let s = s.min(1.0 - h);
+        [n * (1.0 - h - s), n * s, n * h]
+    }).collect()
+}
+
+/// Udziały grup społecznych w dorosłej ludności.
+fn group_shares(d: &CountryDef, r: &RegionDef) -> [f64; 10] {
+    let i = |k: &str| d.ind(k);
+    let rural = (1.0 - r.urban).clamp(0.05, 0.95) / (1.0 - i("urban")).clamp(0.05, 0.95);
+    let agr = (i("emp_agr") * rural).min(0.85);
+    let (ind, srv) = (i("emp_ind"), (1.0 - agr - i("emp_ind")).max(0.1));
+    let skilled = (i("tertiary") * 0.5).clamp(0.02, 0.45);
+    let publ = (0.08 + i("gov_cons") * 0.5).clamp(0.05, 0.28);
+    let job = 1.0 - i("unemployment");
+    let old = i("pop_65p") / (1.0 - i("pop_0_14"));
+    let mut g = [0.0; 10];
+    g[GroupKind::Workers.i()] = ind * 0.78;
+    g[GroupKind::Farmers.i()] = agr;
+    g[GroupKind::PublicServants.i()] = srv * publ * 1.3;
+    let rest = (srv * (1.0 - publ * 1.3) + ind * 0.22).max(0.05);
+    g[GroupKind::Professionals.i()] = rest * skilled * 0.75;
+    g[GroupKind::Entrepreneurs.i()] = rest * 0.13;
+    g[GroupKind::MiddleClass.i()] = rest * (0.18 + skilled * 0.7);
+    let used = g[GroupKind::Professionals.i()] + g[GroupKind::Entrepreneurs.i()] + g[GroupKind::MiddleClass.i()];
+    g[GroupKind::ServiceWorkers.i()] = (rest - used).max(0.02);
+    let s: f64 = g.iter().sum();
+    let active = (1.0 - old * 0.95 - 0.07).max(0.4);
+    g.iter_mut().for_each(|x| *x *= active * job * 0.9 / s);
+    g[GroupKind::Jobless.i()] = active * (1.0 - job * 0.9);
+    g[GroupKind::Students.i()] = 0.07 * (0.5 + i("tertiary")).min(1.4);
+    g[GroupKind::Retirees.i()] = old * 0.95;
+    let s: f64 = g.iter().sum();
+    g.map(|x| x / s)
+}
+
+/// Startowe wartości polityk z danych państwa; moduły mogą je doprecyzować w `init`.
+fn policies(data: &GameData, d: &CountryDef) -> Vec<f64> {
+    let mut v: Vec<f64> = data.policies.iter().map(|p| p.default).collect();
+    let i = |k: &str| d.ind(k);
+    let mut set = |k: &str, x: f64| { let p = data.policy(k); let def = &data.policies[p.i()]; v[p.i()] = x.clamp(def.min, def.max); };
+    let tax = (i("tax_gdp") / 0.22).clamp(0.15, 1.7);
+    for (k, base) in [("income_tax_low", 0.1), ("income_tax_mid", 0.19), ("income_tax_high", 0.32), ("corporate_tax", 0.2), ("vat", 0.17), ("social_contributions", 0.2)] { set(k, base * tax); }
+    set("spend_education", i("edu_gdp"));
+    set("spend_health", i("health_gdp"));
+    set("spend_military", i("mil_gdp"));
+    set("spend_research", i("rnd_gdp") * 0.35);
+    set("spend_infrastructure", 0.015 + i("invest") * 0.05);
+    let free = i("voice");
+    for (k, a, b) in [("press_freedom", 0.02, 0.98), ("assembly_rights", 0.05, 0.95), ("election_fairness", 0.0, 1.0), ("union_rights", 0.1, 0.75), ("same_sex_rights", -0.25, 0.95), ("gender_equality", 0.05, 0.75), ("minority_rights", 0.1, 0.8), ("abortion_access", 0.2, 0.85)] { set(k, a + (b - a) * free); }
+    for (k, a, b) in [("state_media", 0.95, 0.1), ("propaganda", 0.8, 0.05), ("surveillance", 0.85, 0.2), ("internet_control", 0.8, 0.03), ("party_restrictions", 0.95, 0.02), ("police_powers", 0.9, 0.35), ("executive_power", 0.95, 0.4)] { set(k, a + (b - a) * free); }
+    set("judicial_independence", i("rule_of_law"));
+    set("cb_independence", 0.15 + 0.8 * i("reg_quality"));
+    set("anticorruption", i("corruption") * 0.9);
+    set("business_regulation", 0.75 - 0.4 * i("reg_quality"));
+    set("audit_large", 0.15 + 0.35 * i("gov_eff"));
+    set("foreign_ownership", 0.15 + 0.75 * i("reg_quality"));
+    set("tariff_general", 0.12 - 0.1 * i("reg_quality"));
+    set("inflation_target", if i("inflation") > 0.08 { 0.05 } else { 0.025 });
+    v
+}
+
+pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
+    let start = Date::new(START_YEAR, 1);
+    let (nc, ng) = (data.countries.len(), data.goods.len());
+    let mut countries: Vec<Country> = data.countries.iter().enumerate().map(|(ci, d)| {
+        let mut l = Ledger::new();
+        let gov = l.open(AccKind::Gov, true);
+        let central_bank = l.open(AccKind::CentralBank, true);
+        let bank = l.open(AccKind::Bank, true);
+        let fx_dealer = l.open(AccKind::FxDealer, true);
+        Country {
+            id: CountryId(ci as u16), iso3: d.iso3.clone(), tier: if d.tier == "Full" { Tier::Full } else { Tier::Simple }, color: d.color.clone(),
+            capital: data.find_region(&d.capital_region).unwrap_or_default(), currency: d.currency.clone(), blocs: d.blocs.clone(),
+            controller: Controller::Algorithm, policies: policies(data, d), measures: vec![], pending_ops: vec![], regions: vec![], firms: vec![],
+            econ: Econ {
+                ledger: l, gov, central_bank, bank, fx_dealer, plants: vec![], price: vec![1.0; ng], supply: vec![0.0; ng], demand: vec![0.0; ng], imports: vec![0.0; ng], exports: vec![0.0; ng],
+                loans: 0.0, bad_loans: 0.0, bank_equity: 0.0, reserves: vec![0.0; ng],
+                m: Macro { gdp: d.ind("gdp_musd"), gdp_real: d.ind("gdp_musd"), growth: d.ind("growth"), cpi: 1.0, inflation: d.ind("inflation"), unemployment: d.ind("unemployment"), fx: 1.0, debt: d.ind("debt_gdp") * d.ind("gdp_musd"), reserves: d.ind("reserves_musd"), gini: d.ind("gini"), ..Default::default() },
+            },
+            society: Society { mood: 0.5, trust: 0.25 + 0.5 * d.ind("gov_eff"), cohesion: 0.3 + 0.5 * d.ind("stability"), education: d.ind("secondary").min(1.0) * 0.6 + d.ind("tertiary").min(1.0) * 0.4, health: ((d.ind("life_exp") - 50.0) / 35.0).clamp(0.0, 1.0), crime: 1.0 - d.ind("rule_of_law"), ..Default::default() },
+            politics: Politics {
+                regime: Regime::Parliamentary, parties: vec![], offices: vec![], seats_total: 0,
+                government: Government { since: start, until: None, leader: PersonId(0), coalition: vec![], promises: vec![], start: BTreeMap::new(), fall: None, score: None },
+                past: vec![], term_months: 48, next_election: None, capital: 50.0, capital_gain: 5.0, approval: 0.5, stability: d.ind("stability"), legitimacy: 0.6,
+                pillars: [0.6; 4], coup_risk: 0.0, bills: vec![], laws: vec![], next_bill: 0, delegated: vec![],
+            },
+            services: Services { intel: vec![0.0; nc], ..Default::default() },
+            military: Military { personnel: d.ind("mil_personnel"), ..Default::default() },
+            media: vec![], ai: AiState::default(), history: BTreeMap::new(), explain: Explain::default(),
+        }
+    }).collect();
+    let mut region_loc = vec![(CountryId(0), 0); data.regions.len()];
+    for (ri, r) in data.regions.iter().enumerate() {
+        let ci = data.find_country(&r.iso3).expect("sprawdzone przy wczytaniu");
+        let d = &data.countries[ci.i()];
+        let c = &mut countries[ci.i()];
+        let mut rng = Rng::derive(seed, 0, "genesis.region", ri as u64);
+        // Dochód regionu względem średniej krajowej kształtuje wykształcenie.
+        let rel = (r.gdp_share * d.ind("population") / r.population.max(1.0)).clamp(0.2, 4.0);
+        let pop = Population { ages: ages(d, r.population / 1000.0, rel), health: ((d.ind("life_exp") - 50.0) / 35.0).clamp(0.05, 1.0), ..Default::default() };
+        let adults = pop.total() - pop.aged(0, 15);
+        let shares = group_shares(d, r);
+        let groups = shares.iter().map(|s| Group {
+            size: s * adults, acc: c.econ.ledger.open(AccKind::Group, false), income: 0.0, spending: 0.0, debt: 0.0,
+            views: [0.0; 4].map(|x: f64| x + rng.normal() * 0.02), view_spread: 0.45, approval: 0.5, mood: 0.5, radicalism: 0.05, fear: 0.1, party_support: vec![],
+        }).collect();
+        let small_acc = Some(c.econ.ledger.open(AccKind::SmallFirms, false));
+        region_loc[ri] = (ci, c.regions.len() as u16);
+        c.regions.push(Region {
+            id: RegionId(ri as u16), lat: r.lat, lon: r.lon, area: r.area_km2, coastal: r.coastal, occupied_by: r.occupied_by.as_deref().and_then(|k| data.find_country(k)),
+            pop, groups, econ: RegionEcon { stock: vec![0.0; ng], price: vec![1.0; ng], small_acc, transport: 1.0, power: 1.0, digital: d.ind("internet"), housing: 1.0, ..Default::default() }, damage: 0.0, unrest: 0.0,
+        });
+    }
+    let nr = data.regions.len();
+    let node = |k: &str| data.find_region(k).map(|r| r.0).or_else(|| data.network.basins.iter().position(|b| b.id == k).map(|i| (nr + i) as u16));
+    let edges = data.network.edges.iter().enumerate().filter_map(|(i, e)| {
+        let mode = match e.mode.as_str() { "road" => Mode::Road, "rail" => Mode::Rail, "sea" => Mode::Sea, "pipeline_oil" => Mode::PipelineOil, "pipeline_gas" => Mode::PipelineGas, "power" => Mode::Power, _ => return None };
+        Some(Edge { a: node(&e.a)?, b: node(&e.b)?, mode, km: e.km, capacity: e.capacity, load: 0.0, damage: 0.0, closed: e.capacity <= 0.0, def: Some(i as u32) })
+    }).collect();
+    World {
+        seed, date: start, week: 0, settings: Settings { lang: lang.into(), edited: false, start }, countries, region_loc, people: vec![], ties: Ties::default(),
+        network: Network { regions: nr as u16, edges, projects: vec![] }, trade: Trade::default(), diplomacy: Diplomacy::new(nc),
+        crypto: vec![], gangs: vec![], ops: vec![], wars: vec![], causes: vec![], events: vec![], impacts: vec![], talks: vec![],
+    }
+}

@@ -1,0 +1,1617 @@
+[
+{
+"id": "income_tax_low",
+"name_pl": "podatek dochodowy: niskie dochody",
+"name_en": "income tax: low incomes",
+"domain": "tax",
+"unit": "rate",
+"min": 0.0,
+"max": 0.6,
+"default": 0.12,
+"axes": [
+0.1,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "income_tax_mid",
+"name_pl": "podatek dochodowy: średnie dochody",
+"name_en": "income tax: middle incomes",
+"domain": "tax",
+"unit": "rate",
+"min": 0.0,
+"max": 0.7,
+"default": 0.2,
+"axes": [
+-0.2,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "income_tax_high",
+"name_pl": "podatek dochodowy: wysokie dochody",
+"name_en": "income tax: high incomes",
+"domain": "tax",
+"unit": "rate",
+"min": 0.0,
+"max": 0.9,
+"default": 0.32,
+"axes": [
+-0.8,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "social_contributions",
+"name_pl": "składki społeczne",
+"name_en": "social contributions",
+"domain": "tax",
+"unit": "rate",
+"min": 0.0,
+"max": 0.5,
+"default": 0.22,
+"axes": [
+-0.3,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "corporate_tax",
+"name_pl": "podatek od firm",
+"name_en": "corporate tax",
+"domain": "tax",
+"unit": "rate",
+"min": 0.0,
+"max": 0.6,
+"default": 0.2,
+"axes": [
+-0.6,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "vat",
+"name_pl": "VAT",
+"name_en": "VAT",
+"domain": "tax",
+"unit": "rate",
+"min": 0.0,
+"max": 0.35,
+"default": 0.18,
+"axes": [
+0.2,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "vat_food",
+"name_pl": "VAT na żywność",
+"name_en": "VAT on food",
+"domain": "tax",
+"unit": "rate",
+"min": 0.0,
+"max": 0.3,
+"default": 0.06,
+"axes": [
+0.3,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "excise_fuel",
+"name_pl": "akcyza na paliwa",
+"name_en": "fuel excise",
+"domain": "tax",
+"unit": "rate",
+"min": 0.0,
+"max": 1.5,
+"default": 0.35,
+"axes": [
+-0.1,
+-0.2,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "excise_alcohol_tobacco",
+"name_pl": "akcyza na alkohol i tytoń",
+"name_en": "alcohol and tobacco excise",
+"domain": "tax",
+"unit": "rate",
+"min": 0.0,
+"max": 3.0,
+"default": 0.6,
+"axes": [
+-0.1,
+0.1,
+0.2,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "property_tax",
+"name_pl": "podatek od nieruchomości",
+"name_en": "property tax",
+"domain": "tax",
+"unit": "rate",
+"min": 0.0,
+"max": 0.05,
+"default": 0.006,
+"axes": [
+-0.6,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "wealth_tax",
+"name_pl": "podatek majątkowy",
+"name_en": "wealth tax",
+"domain": "tax",
+"unit": "rate",
+"min": 0.0,
+"max": 0.05,
+"default": 0.0,
+"axes": [
+-1.0,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "capital_gains_tax",
+"name_pl": "podatek od zysków kapitałowych",
+"name_en": "capital gains tax",
+"domain": "tax",
+"unit": "rate",
+"min": 0.0,
+"max": 0.6,
+"default": 0.18,
+"axes": [
+-0.6,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "bank_levy",
+"name_pl": "podatek bankowy",
+"name_en": "bank levy",
+"domain": "tax",
+"unit": "rate",
+"min": 0.0,
+"max": 0.02,
+"default": 0.002,
+"axes": [
+-0.5,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "resource_royalty",
+"name_pl": "opłata od wydobycia",
+"name_en": "resource royalty",
+"domain": "tax",
+"unit": "rate",
+"min": 0.0,
+"max": 0.9,
+"default": 0.15,
+"axes": [
+-0.4,
+0.0,
+0.0,
+0.2
+],
+"basis": "law"
+},
+{
+"id": "carbon_tax",
+"name_pl": "podatek węglowy",
+"name_en": "carbon tax",
+"domain": "tax",
+"unit": "rate",
+"min": 0.0,
+"max": 3.0,
+"default": 0.1,
+"axes": [
+-0.3,
+-0.5,
+0.0,
+-0.3
+],
+"basis": "law"
+},
+{
+"id": "windfall_tax",
+"name_pl": "podatek od nadmiarowych zysków",
+"name_en": "windfall tax",
+"domain": "tax",
+"unit": "rate",
+"min": 0.0,
+"max": 0.9,
+"default": 0.0,
+"axes": [
+-0.8,
+0.0,
+0.1,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "audit_large",
+"name_pl": "kontrole skarbowe dużych firm",
+"name_en": "tax audits of large companies",
+"domain": "tax",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.35,
+"axes": [
+-0.5,
+0.0,
+0.3,
+0.0
+],
+"basis": "decree"
+},
+{
+"id": "audit_small",
+"name_pl": "kontrole skarbowe małych firm",
+"name_en": "tax audits of small businesses",
+"domain": "tax",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.3,
+"axes": [
+-0.2,
+0.0,
+0.4,
+0.0
+],
+"basis": "decree"
+},
+{
+"id": "tariff_general",
+"name_pl": "cło ogólne",
+"name_en": "general tariff",
+"domain": "trade",
+"unit": "rate",
+"min": 0.0,
+"max": 1.0,
+"default": 0.04,
+"axes": [
+-0.3,
+0.0,
+0.0,
+0.8
+],
+"basis": "law"
+},
+{
+"id": "export_controls",
+"name_pl": "kontrola eksportu technologii",
+"name_en": "technology export controls",
+"domain": "trade",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.2,
+"axes": [
+-0.1,
+0.0,
+0.3,
+0.5
+],
+"basis": "decree"
+},
+{
+"id": "capital_controls",
+"name_pl": "kontrola przepływu kapitału",
+"name_en": "capital controls",
+"domain": "trade",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.1,
+"axes": [
+-0.6,
+0.0,
+0.4,
+0.6
+],
+"basis": "law"
+},
+{
+"id": "foreign_ownership",
+"name_pl": "dostęp obcego kapitału",
+"name_en": "foreign ownership openness",
+"domain": "trade",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.75,
+"axes": [
+0.5,
+-0.1,
+-0.1,
+-0.8
+],
+"basis": "law"
+},
+{
+"id": "pension_level",
+"name_pl": "poziom emerytur",
+"name_en": "pension level",
+"domain": "welfare",
+"unit": "wage",
+"min": 0.0,
+"max": 1.0,
+"default": 0.45,
+"axes": [
+-0.4,
+0.1,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "retirement_age",
+"name_pl": "wiek emerytalny",
+"name_en": "retirement age",
+"domain": "welfare",
+"unit": "years",
+"min": 50.0,
+"max": 75.0,
+"default": 65.0,
+"axes": [
+0.5,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "unemployment_benefit",
+"name_pl": "zasiłek dla bezrobotnych",
+"name_en": "unemployment benefit",
+"domain": "welfare",
+"unit": "wage",
+"min": 0.0,
+"max": 1.0,
+"default": 0.3,
+"axes": [
+-0.6,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "child_benefit",
+"name_pl": "świadczenia na dzieci",
+"name_en": "child benefit",
+"domain": "welfare",
+"unit": "wage",
+"min": 0.0,
+"max": 0.6,
+"default": 0.07,
+"axes": [
+-0.4,
+0.3,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "social_assistance",
+"name_pl": "pomoc społeczna",
+"name_en": "social assistance",
+"domain": "welfare",
+"unit": "wage",
+"min": 0.0,
+"max": 0.6,
+"default": 0.12,
+"axes": [
+-0.7,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "minimum_wage",
+"name_pl": "płaca minimalna",
+"name_en": "minimum wage",
+"domain": "labor",
+"unit": "wage",
+"min": 0.0,
+"max": 0.9,
+"default": 0.45,
+"axes": [
+-0.6,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "labor_protection",
+"name_pl": "ochrona pracowników",
+"name_en": "labour protection",
+"domain": "labor",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.5,
+"axes": [
+-0.7,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "union_rights",
+"name_pl": "prawa związków zawodowych",
+"name_en": "trade union rights",
+"domain": "labor",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.55,
+"axes": [
+-0.6,
+-0.1,
+-0.4,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "working_week",
+"name_pl": "tydzień pracy",
+"name_en": "working week",
+"domain": "labor",
+"unit": "years",
+"min": 28.0,
+"max": 60.0,
+"default": 40.0,
+"axes": [
+0.6,
+0.0,
+0.1,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "public_wages",
+"name_pl": "płace w sektorze publicznym",
+"name_en": "public sector pay",
+"domain": "labor",
+"unit": "wage",
+"min": 0.4,
+"max": 2.0,
+"default": 1.0,
+"axes": [
+-0.3,
+0.0,
+0.0,
+0.0
+],
+"basis": "decree"
+},
+{
+"id": "spend_education",
+"name_pl": "wydatki na edukację",
+"name_en": "education spending",
+"domain": "spending",
+"unit": "gdp",
+"min": 0.0,
+"max": 0.15,
+"default": 0.045,
+"axes": [
+-0.3,
+-0.2,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "spend_health",
+"name_pl": "wydatki na zdrowie",
+"name_en": "health spending",
+"domain": "spending",
+"unit": "gdp",
+"min": 0.0,
+"max": 0.18,
+"default": 0.055,
+"axes": [
+-0.4,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "spend_infrastructure",
+"name_pl": "wydatki na infrastrukturę",
+"name_en": "infrastructure spending",
+"domain": "spending",
+"unit": "gdp",
+"min": 0.0,
+"max": 0.12,
+"default": 0.02,
+"axes": [
+-0.1,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "spend_research",
+"name_pl": "wydatki na naukę",
+"name_en": "public research spending",
+"domain": "spending",
+"unit": "gdp",
+"min": 0.0,
+"max": 0.05,
+"default": 0.007,
+"axes": [
+0.0,
+-0.2,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "spend_military",
+"name_pl": "wydatki na wojsko",
+"name_en": "military spending",
+"domain": "spending",
+"unit": "gdp",
+"min": 0.0,
+"max": 0.45,
+"default": 0.02,
+"axes": [
+0.1,
+0.2,
+0.4,
+0.3
+],
+"basis": "law"
+},
+{
+"id": "spend_police",
+"name_pl": "wydatki na policję i sądy",
+"name_en": "police and courts spending",
+"domain": "spending",
+"unit": "gdp",
+"min": 0.0,
+"max": 0.08,
+"default": 0.017,
+"axes": [
+0.1,
+0.2,
+0.5,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "spend_intelligence",
+"name_pl": "wydatki na służby specjalne",
+"name_en": "intelligence spending",
+"domain": "spending",
+"unit": "gdp",
+"min": 0.0,
+"max": 0.03,
+"default": 0.0015,
+"axes": [
+0.0,
+0.1,
+0.5,
+0.2
+],
+"basis": "decree"
+},
+{
+"id": "spend_administration",
+"name_pl": "wydatki na administrację",
+"name_en": "administration spending",
+"domain": "spending",
+"unit": "gdp",
+"min": 0.0,
+"max": 0.12,
+"default": 0.03,
+"axes": [
+-0.2,
+0.0,
+0.1,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "spend_culture",
+"name_pl": "wydatki na kulturę",
+"name_en": "culture spending",
+"domain": "spending",
+"unit": "gdp",
+"min": 0.0,
+"max": 0.03,
+"default": 0.006,
+"axes": [
+-0.2,
+-0.2,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "spend_housing",
+"name_pl": "budownictwo społeczne",
+"name_en": "social housing",
+"domain": "spending",
+"unit": "gdp",
+"min": 0.0,
+"max": 0.05,
+"default": 0.004,
+"axes": [
+-0.7,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "spend_foreign_aid",
+"name_pl": "pomoc zagraniczna",
+"name_en": "foreign aid",
+"domain": "spending",
+"unit": "gdp",
+"min": 0.0,
+"max": 0.03,
+"default": 0.002,
+"axes": [
+-0.2,
+-0.3,
+-0.1,
+-0.8
+],
+"basis": "decree"
+},
+{
+"id": "subsidy_farming",
+"name_pl": "dopłaty dla rolnictwa",
+"name_en": "farm subsidies",
+"domain": "industry",
+"unit": "gdp",
+"min": 0.0,
+"max": 0.05,
+"default": 0.005,
+"axes": [
+-0.3,
+0.3,
+0.0,
+0.2
+],
+"basis": "law"
+},
+{
+"id": "subsidy_energy",
+"name_pl": "dopłaty do energii",
+"name_en": "energy subsidies",
+"domain": "industry",
+"unit": "gdp",
+"min": 0.0,
+"max": 0.12,
+"default": 0.004,
+"axes": [
+-0.5,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "subsidy_industry",
+"name_pl": "wsparcie przemysłu",
+"name_en": "industrial support",
+"domain": "industry",
+"unit": "gdp",
+"min": 0.0,
+"max": 0.05,
+"default": 0.004,
+"axes": [
+-0.3,
+0.0,
+0.1,
+0.4
+],
+"basis": "law"
+},
+{
+"id": "subsidy_hightech",
+"name_pl": "wsparcie nowych technologii",
+"name_en": "high-tech support",
+"domain": "industry",
+"unit": "gdp",
+"min": 0.0,
+"max": 0.04,
+"default": 0.002,
+"axes": [
+-0.1,
+-0.2,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "subsidy_renewables",
+"name_pl": "wsparcie odnawialnych źródeł",
+"name_en": "renewables support",
+"domain": "industry",
+"unit": "gdp",
+"min": 0.0,
+"max": 0.03,
+"default": 0.002,
+"axes": [
+-0.3,
+-0.5,
+0.0,
+-0.2
+],
+"basis": "law"
+},
+{
+"id": "business_regulation",
+"name_pl": "regulacje gospodarcze",
+"name_en": "business regulation",
+"domain": "industry",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.45,
+"axes": [
+-0.7,
+0.0,
+0.2,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "environment_regulation",
+"name_pl": "normy środowiskowe",
+"name_en": "environmental standards",
+"domain": "industry",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.45,
+"axes": [
+-0.4,
+-0.5,
+0.0,
+-0.2
+],
+"basis": "law"
+},
+{
+"id": "antitrust",
+"name_pl": "ochrona konkurencji",
+"name_en": "antitrust enforcement",
+"domain": "industry",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.45,
+"axes": [
+-0.4,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "nuclear_power",
+"name_pl": "zgoda na energetykę jądrową",
+"name_en": "nuclear power allowed",
+"domain": "industry",
+"unit": "bool",
+"min": 0.0,
+"max": 1.0,
+"default": 1.0,
+"axes": [
+0.1,
+0.1,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "crypto_policy",
+"name_pl": "swoboda kryptowalut",
+"name_en": "cryptocurrency freedom",
+"domain": "finance",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.6,
+"axes": [
+0.6,
+-0.1,
+-0.5,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "bank_capital",
+"name_pl": "wymogi kapitałowe banków",
+"name_en": "bank capital requirements",
+"domain": "finance",
+"unit": "rate",
+"min": 0.0,
+"max": 0.3,
+"default": 0.105,
+"axes": [
+-0.4,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "cb_independence",
+"name_pl": "niezależność banku centralnego",
+"name_en": "central bank independence",
+"domain": "finance",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.8,
+"axes": [
+0.4,
+-0.1,
+-0.4,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "inflation_target",
+"name_pl": "cel inflacyjny",
+"name_en": "inflation target",
+"domain": "finance",
+"unit": "rate",
+"min": 0.0,
+"max": 0.2,
+"default": 0.025,
+"axes": [
+-0.2,
+0.0,
+0.0,
+0.0
+],
+"basis": "decree"
+},
+{
+"id": "deposit_guarantee",
+"name_pl": "gwarancje depozytów",
+"name_en": "deposit guarantee",
+"domain": "finance",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.8,
+"axes": [
+-0.2,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "fx_intervention",
+"name_pl": "obrona kursu waluty",
+"name_en": "currency defence",
+"domain": "finance",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.15,
+"axes": [
+-0.2,
+0.0,
+0.1,
+0.4
+],
+"basis": "decree"
+},
+{
+"id": "press_freedom",
+"name_pl": "wolność prasy",
+"name_en": "press freedom",
+"domain": "rights",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.7,
+"axes": [
+0.0,
+-0.3,
+-1.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "state_media",
+"name_pl": "kontrola mediów publicznych",
+"name_en": "state media control",
+"domain": "rights",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.3,
+"axes": [
+-0.1,
+0.2,
+0.8,
+0.2
+],
+"basis": "law"
+},
+{
+"id": "propaganda",
+"name_pl": "propaganda rządowa",
+"name_en": "government propaganda",
+"domain": "rights",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.15,
+"axes": [
+0.0,
+0.1,
+0.8,
+0.3
+],
+"basis": "decree"
+},
+{
+"id": "assembly_rights",
+"name_pl": "wolność zgromadzeń",
+"name_en": "freedom of assembly",
+"domain": "rights",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.75,
+"axes": [
+0.0,
+-0.2,
+-1.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "surveillance",
+"name_pl": "inwigilacja obywateli",
+"name_en": "citizen surveillance",
+"domain": "rights",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.25,
+"axes": [
+0.0,
+0.2,
+1.0,
+0.1
+],
+"basis": "law"
+},
+{
+"id": "judicial_independence",
+"name_pl": "niezależność sądów",
+"name_en": "judicial independence",
+"domain": "rights",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.7,
+"axes": [
+0.0,
+-0.1,
+-0.9,
+-0.2
+],
+"basis": "law"
+},
+{
+"id": "internet_control",
+"name_pl": "kontrola internetu",
+"name_en": "internet control",
+"domain": "rights",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.15,
+"axes": [
+-0.1,
+0.2,
+1.0,
+0.3
+],
+"basis": "law"
+},
+{
+"id": "gun_rights",
+"name_pl": "dostęp do broni",
+"name_en": "gun rights",
+"domain": "rights",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.2,
+"axes": [
+0.3,
+0.5,
+-0.2,
+0.1
+],
+"basis": "law"
+},
+{
+"id": "abortion_access",
+"name_pl": "dostęp do aborcji",
+"name_en": "abortion access",
+"domain": "society",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.7,
+"axes": [
+0.0,
+-1.0,
+-0.2,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "same_sex_rights",
+"name_pl": "prawa par jednopłciowych",
+"name_en": "same-sex couples' rights",
+"domain": "society",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.6,
+"axes": [
+0.0,
+-1.0,
+-0.2,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "gender_equality",
+"name_pl": "programy równości płci",
+"name_en": "gender equality programmes",
+"domain": "society",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.5,
+"axes": [
+-0.2,
+-0.7,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "religion_state",
+"name_pl": "rola religii w państwie",
+"name_en": "role of religion in the state",
+"domain": "society",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.2,
+"axes": [
+0.0,
+1.0,
+0.3,
+0.2
+],
+"basis": "law"
+},
+{
+"id": "minority_rights",
+"name_pl": "prawa mniejszości",
+"name_en": "minority rights",
+"domain": "society",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.6,
+"axes": [
+-0.1,
+-0.7,
+-0.3,
+-0.4
+],
+"basis": "law"
+},
+{
+"id": "immigration",
+"name_pl": "otwartość na imigrację",
+"name_en": "immigration openness",
+"domain": "society",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.4,
+"axes": [
+0.1,
+-0.6,
+-0.1,
+-1.0
+],
+"basis": "law"
+},
+{
+"id": "integration_programs",
+"name_pl": "integracja imigrantów",
+"name_en": "immigrant integration",
+"domain": "society",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.4,
+"axes": [
+-0.3,
+-0.4,
+0.0,
+-0.4
+],
+"basis": "decree"
+},
+{
+"id": "drug_policy",
+"name_pl": "surowość wobec narkotyków",
+"name_en": "drug policy severity",
+"domain": "society",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.6,
+"axes": [
+0.0,
+0.6,
+0.6,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "cannabis_legal",
+"name_pl": "legalna marihuana",
+"name_en": "legal cannabis",
+"domain": "society",
+"unit": "bool",
+"min": 0.0,
+"max": 1.0,
+"default": 0.0,
+"axes": [
+0.1,
+-0.7,
+-0.4,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "alcohol_control",
+"name_pl": "ograniczenia alkoholu",
+"name_en": "alcohol restrictions",
+"domain": "society",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.25,
+"axes": [
+0.0,
+0.4,
+0.4,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "education_compulsory",
+"name_pl": "obowiązek szkolny do wieku",
+"name_en": "compulsory schooling until age",
+"domain": "education",
+"unit": "years",
+"min": 10.0,
+"max": 19.0,
+"default": 17.0,
+"axes": [
+-0.2,
+-0.1,
+0.1,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "tuition_fees",
+"name_pl": "czesne na studiach",
+"name_en": "university tuition fees",
+"domain": "education",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.2,
+"axes": [
+0.6,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "engineering_focus",
+"name_pl": "nacisk na kierunki techniczne",
+"name_en": "focus on engineering studies",
+"domain": "education",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.3,
+"axes": [
+0.1,
+0.0,
+0.0,
+0.0
+],
+"basis": "decree"
+},
+{
+"id": "vocational_focus",
+"name_pl": "szkolnictwo zawodowe",
+"name_en": "vocational schooling",
+"domain": "education",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.4,
+"axes": [
+0.0,
+0.0,
+0.0,
+0.0
+],
+"basis": "decree"
+},
+{
+"id": "private_healthcare",
+"name_pl": "udział prywatnej medycyny",
+"name_en": "private healthcare share",
+"domain": "health",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.3,
+"axes": [
+0.7,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "public_health",
+"name_pl": "profilaktyka i szczepienia",
+"name_en": "prevention and vaccination",
+"domain": "health",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.5,
+"axes": [
+-0.2,
+-0.2,
+0.2,
+0.0
+],
+"basis": "decree"
+},
+{
+"id": "conscription",
+"name_pl": "pobór do wojska",
+"name_en": "conscription",
+"domain": "security",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.1,
+"axes": [
+-0.1,
+0.4,
+0.7,
+0.4
+],
+"basis": "law"
+},
+{
+"id": "police_powers",
+"name_pl": "uprawnienia policji",
+"name_en": "police powers",
+"domain": "security",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.4,
+"axes": [
+0.0,
+0.3,
+0.9,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "sentencing",
+"name_pl": "surowość kar",
+"name_en": "severity of sentencing",
+"domain": "security",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.45,
+"axes": [
+0.1,
+0.5,
+0.7,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "anticorruption",
+"name_pl": "walka z korupcją",
+"name_en": "anti-corruption enforcement",
+"domain": "security",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.4,
+"axes": [
+0.0,
+0.0,
+-0.1,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "organized_crime_focus",
+"name_pl": "walka z przestępczością zorganizowaną",
+"name_en": "organised crime enforcement",
+"domain": "security",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.45,
+"axes": [
+0.0,
+0.2,
+0.4,
+0.0
+],
+"basis": "decree"
+},
+{
+"id": "cyber_defense",
+"name_pl": "cyberobrona",
+"name_en": "cyber defence",
+"domain": "security",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.4,
+"axes": [
+0.0,
+0.0,
+0.1,
+0.1
+],
+"basis": "decree"
+},
+{
+"id": "border_control",
+"name_pl": "kontrola granic",
+"name_en": "border control",
+"domain": "security",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.45,
+"axes": [
+0.0,
+0.3,
+0.5,
+0.7
+],
+"basis": "decree"
+},
+{
+"id": "party_restrictions",
+"name_pl": "ograniczenia dla partii",
+"name_en": "restrictions on parties",
+"domain": "system",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.1,
+"axes": [
+0.0,
+0.1,
+1.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "election_fairness",
+"name_pl": "uczciwość wyborów",
+"name_en": "election fairness",
+"domain": "system",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.8,
+"axes": [
+0.0,
+-0.1,
+-1.0,
+-0.1
+],
+"basis": "law"
+},
+{
+"id": "decentralization",
+"name_pl": "decentralizacja",
+"name_en": "decentralisation",
+"domain": "system",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.45,
+"axes": [
+0.1,
+-0.1,
+-0.5,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "executive_power",
+"name_pl": "władza wykonawcza",
+"name_en": "executive power",
+"domain": "system",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.5,
+"axes": [
+0.0,
+0.1,
+0.9,
+0.1
+],
+"basis": "law"
+},
+{
+"id": "lobbying_transparency",
+"name_pl": "jawność lobbingu",
+"name_en": "lobbying transparency",
+"domain": "system",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.4,
+"axes": [
+-0.3,
+0.0,
+-0.2,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "party_funding_limits",
+"name_pl": "limity finansowania partii",
+"name_en": "party funding limits",
+"domain": "system",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.5,
+"axes": [
+-0.4,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+}
+]

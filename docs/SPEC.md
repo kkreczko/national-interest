@@ -71,3 +71,38 @@ Migawka świata (postcard + zstd) i dziennik poleceń od startu. Edytor cofa do 
 - `cargo test --workspace` przechodzi zawsze; testy bilansu, powtarzalności i scenariusze z planu.
 - Kod bez `unwrap` na danych z zewnątrz (sieć, zapis, model).
 - Moduły rozwijane równolegle zmieniają tylko swój crate, swój plik w `ni-core/src/model/` i swój plik tłumaczeń. Zmiana wspólnego kontraktu wymaga dopisania w tym pliku.
+
+## 9. Kontrakty między modułami
+Moduł **zapisuje** tylko swoje pola, resztę czyta. Wyjątki są wypisane. Kolejność systemów: economy, society, politics, people, nations. `init` leci w tej samej kolejności, więc moduł może korzystać z tego, co wypełniły wcześniejsze.
+
+| Moduł | Zapisuje |
+|---|---|
+| economy | `econ`, `firms` (poza `ceo`, `owners` osób), `Region.econ`, `trade`, `network` (obciążenie, budowy), `crypto` (kurs, kopalnie), `gangs`, dochody grup (`income`, `spending`, `debt`), `pending_ops` |
+| society | `Region.pop`, `Group.{size,views,approval,mood,radicalism,fear}`, `Region.unrest`, `society` |
+| politics | `politics`, `policies` i `measures` (przez `laws::enact`), `Group.party_support` |
+| people | `people`, `ties`, `services`, `ops`, `media`, `talks`, `impacts` (opróżnia), `firms.ceo` i właściciele-osoby; skutki operacji: `network.damage`, `crypto.holdings` |
+| nations | `diplomacy`, `wars`, `military`, `ai`, `Region.{damage,occupied_by}`, decyzje AI (`Brain`) |
+
+**Ustawa → skutki.** `politics` sprawdza tekst przez `laws::validate`, a w podglądzie i przy głosowaniu pyta `ctx.exposure(...)`, kto zyska, a kto straci. Po uchwaleniu woła `laws::enact` i zamienia te same ekspozycje na `World::impact`. Moduły liczą ekspozycję w swojej dziedzinie w `System::exposure`: economy (firmy, branże, grupy przez podatki, ceny i dotacje), society (grupy przez świadczenia i prawa), politics (partie), people (media, służby, gangi).
+
+**Skutki trwałe.** Gdy polityka dalej uderza w podmiot (np. kontrole skarbowe co miesiąc zabierają firmie zysk), moduł liczący wysyła `impact` z tą samą przyczyną. Economy porównuje zysk firmy z jej średnią i przy zmianie ponad 10% wskazuje najważniejszą przyczynę z `Explain` lub środka.
+
+**Zdarzenia.** Teksty: `event.<key>.title`, `event.<key>.body`. Każdy moduł trzyma teksty w `data/i18n/pl/<moduł>.json` i `data/i18n/en/<moduł>.json`; test modułu sprawdza, że każdy użyty klucz istnieje w obu językach (`GameData::has_text`). Klucze: `action.*`, `event.*`, `cause.*`, `why.*`, `warn.*`, `result.*`, `metric.*`. W parametrach podmiot zapisujemy jako `EntityRef`, a klucz tekstu jako "#klucz".
+
+**Ważność zdarzeń 0..100:** 20 lokalne, 40 krajowe, 60 duży kryzys, 80 wojna lub upadek rządu, 95 broń atomowa.
+
+**Cele AI** (`Candidate.value`, około −1..1): growth, stability, power, security, prestige, ideology, survival, wealth.
+
+**Nastawienie.** Osoby trzymają nastawienie do rządu w `opinion[Country(c)]`, a do konkretnych ludzi w `opinion[Person(p)]`.
+
+**Akcje** (przedrostek = moduł): 
+- `economy.*`: budowa (project), zapasy strategiczne, ratowanie firmy lub banku, emisja pieniądza, wydobycie i sprzedaż krypto przez państwo.
+- `society.*`: kampania społeczna, pomoc doraźna, tłumienie lub uspokojenie protestów.
+- `politics.*`: ustawa (bill), rozporządzenie (decree), negocjacje głosów, wybory przedterminowe, powołanie i odwołanie, koalicje, orędzie, stan wyjątkowy, delegowanie ministrom.
+- `people.*`: rozmowa i jej skutki (oferta, groźba, przekupstwo), oraz tajne: inwigilacja, szantaż, kompromat (zdobyty lub fałszywy, publicznie lub rodzinie), zastraszanie, porwanie, zabójstwo, aresztowanie, werbunek agenta, wtajemniczanie, pułapka na źródło przecieku, wstrzymanie artykułu, sabotaż, cyberatak, kradzież krypto, dezinformacja, finansowanie obcej partii, wsparcie puczu.
+- `nations.*`: traktaty, kontrakty handlowe, sankcje, pomoc, żądania i groźby (także atomowe), wypowiedzenie wojny, pokój, mobilizacja, ćwiczenia, uderzenie jądrowe.
+
+**Zapytania** (`System::query`): każdy moduł udostępnia dane swoich paneli jako `<moduł>.<metoda>`; opis w `docs/PROTOCOL.md`. Zawsze respektuje `Viewer`.
+
+## 10. Praca równoległa
+Każdy buduje i testuje tylko swój crate: `CARGO_TARGET_DIR=target/<moduł> cargo test -p ni-<moduł>`. Commit wyłącznie własnych ścieżek: `git add <ścieżki> && git commit -m "…" -- <ścieżki>`. Potrzebna zmiana w `ni-core`: wolno dodawać pola w swoim pliku `model/<moduł>.rs` (i ich wartości startowe w `genesis.rs`) oraz pomocnicze funkcje; nie wolno zmieniać znaczenia istniejących. Każdą taką zmianę sprawdź przez `cargo check -p ni-core` przed zapisaniem commita.
