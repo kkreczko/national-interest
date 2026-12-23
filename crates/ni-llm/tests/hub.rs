@@ -94,3 +94,14 @@ fn claude_adapter_uses_structured_output_and_handles_refusal() {
     assert_eq!((q["model"].as_str(), q["output_config"]["format"]["type"].as_str(), q["fallbacks"].as_str()), (Some("claude-opus-5-6"), Some("json_schema"), Some("default")));
     assert_eq!(h.ask(Task::Talk, None, &question()).unwrap_err(), LlmError::Refused);
 }
+
+#[test]
+fn too_long_request_does_not_switch_off_the_answer_format() {
+    let (u, seen) = fake(|_, n| if n == 0 { (400, json!({"error": {"message": "request (14716 tokens) exceeds the available context size (8192 tokens)"}})) } else { (200, chat(GOOD)) });
+    let h = hub("long", vec![provider("a", &u)], 100.0);
+    assert!(h.ask(Task::Talk, None, &question()).is_err());
+    assert!(h.ask(Task::Talk, None, &question()).is_ok());
+    let seen = seen.lock().unwrap();
+    assert_eq!(seen.len(), 2);
+    assert!(seen.iter().all(|v| v["response_format"]["type"] == "json_schema"));
+}

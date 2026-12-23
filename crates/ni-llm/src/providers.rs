@@ -7,6 +7,7 @@ pub struct Raw { pub text: String, pub tokens_in: u64, pub tokens_out: u64 }
 pub struct Http {
     rt: tokio::runtime::Runtime,
     agent: ureq::Agent,
+    patient: ureq::Agent,
     json_level: Mutex<BTreeMap<String, u8>>,
 }
 
@@ -15,7 +16,8 @@ const FALLBACK_MODELS: [&str; 7] = ["claude-fable-5-2", "claude-fable-5-1", "cla
 impl Http {
     pub fn new(timeout: Duration) -> Self {
         let cfg = ureq::Agent::config_builder().timeout_global(Some(timeout)).http_status_as_error(false).user_agent("national-interest").build();
-        Http { rt: tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("wątki sieciowe"), agent: cfg.into(), json_level: Mutex::default() }
+        let slow = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(900))).http_status_as_error(false).user_agent("national-interest").build();
+        Http { patient: slow.into(), rt: tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("wątki sieciowe"), agent: cfg.into(), json_level: Mutex::default() }
     }
 
     pub fn models(&self, p: &Provider, key: Option<&str>) -> Result<Vec<String>, LlmError> {
@@ -58,7 +60,8 @@ impl Http {
     }
 
     fn ask_openai(&self, p: &Provider, key: Option<&str>, q: &Request) -> Result<Raw, LlmError> {
-        let mut level = if q.schema.is_some() { *self.json_level.lock().unwrap().get(&p.id).unwrap_or(&2) } else { 0 };
+        let heavy = p.id == LOCAL_ID && q.schema.as_ref().is_some_and(|s| s.to_string().len() > 3000);
+        let mut level = if q.schema.is_some() { (*self.json_level.lock().unwrap().get(&p.id).unwrap_or(&2)).min(if heavy { 1 } else { 2 }) } else { 0 };
         loop {
             let mut system = q.system.clone();
             if let (Some(s), true) = (&q.schema, level < 2) { system += &format!("\n\nOdpowiedz wyłącznie obiektem JSON zgodnym z tym schematem, bez komentarzy:\n{s}"); }
@@ -72,10 +75,10 @@ impl Http {
                 (1, Some(_)) => body["response_format"] = json!({"type": "json_object"}),
                 _ => {}
             }
-            let mut r = self.agent.post(format!("{}/chat/completions", p.base_url.trim_end_matches('/')));
+            let mut r = if p.id == LOCAL_ID { &self.patient } else { &self.agent }.post(format!("{}/chat/completions", p.base_url.trim_end_matches('/')));
             if let Some(k) = key { r = r.header("Authorization", format!("Bearer {k}")); }
             match read(r.send_json(&body)) {
-                Err(LlmError::Http(400 | 404 | 422, _)) if level > 0 => {
+                Err(LlmError::Http(400 | 404 | 422, why)) if level > 0 && !too_long(&why) => {
                     level -= 1;
                     self.json_level.lock().unwrap().insert(p.id.clone(), level);
                 }
@@ -93,6 +96,7 @@ impl Http {
     }
 }
 
+fn too_long(why: &str) -> bool { let w = why.to_lowercase(); ["context", "too long", "too many tokens", "maximum"].iter().any(|k| w.contains(k)) }
 fn claude(p: &Provider, key: Option<&str>) -> Result<anthropic::Client, LlmError> {
     let key = key.ok_or(LlmError::NoKey)?;
     let mut b = anthropic::ClientBuilder::new().api_key(key.to_string()).timeout(Duration::from_secs(180));

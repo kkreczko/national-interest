@@ -21,18 +21,35 @@ impl LocalServer {
     }
     pub fn running(&self) -> bool { self.child.lock().unwrap().as_mut().is_some_and(|c| matches!(c.try_wait(), Ok(None))) }
     pub fn describe(&self, c: &LocalConfig) -> Value {
-        json!({"binary": self.binary(), "models": self.models(), "models_dir": self.dir.join("models"), "running": self.running(), "enabled": c.enabled, "download": [self.done.load(Ordering::Relaxed), self.total.load(Ordering::Relaxed)]})
+        json!({"binary": self.binary(), "models": self.models(), "models_dir": self.dir.join("models"), "runtime_dir": self.dir.join("runtime"), "running": self.running(), "enabled": c.enabled, "problem": if c.enabled && !self.running() { self.problem() } else { None }, "download": [self.done.load(Ordering::Relaxed), self.total.load(Ordering::Relaxed)]})
     }
     pub fn start(&self, c: &LocalConfig) -> Result<(), String> {
         self.stop();
         let bin = self.binary().ok_or("brak programu llama-server")?;
         if !self.models().contains(&c.model_file) { return Err("nie ma takiego modelu w katalogu modeli".into()); }
         let log = fs::File::create(self.dir.join("llama-server.log")).map_err(|e| e.to_string())?;
-        let child = Command::new(bin).arg("-m").arg(self.dir.join("models").join(&c.model_file))
-            .args(["--host", "127.0.0.1", "--port", &c.port.to_string(), "-c", &c.context.to_string(), "-ngl", &c.gpu_layers.to_string(), "--jinja"])
+        let mut run = Command::new(bin);
+        run.arg("-m").arg(self.dir.join("models").join(&c.model_file)).args(["--host", "127.0.0.1", "--port", &c.port.to_string(), "-c", &c.context.to_string(), "--jinja", "--reasoning", "off", "-np", "1"]);
+        if c.gpu_layers < 99 { run.args(["-ngl", &c.gpu_layers.to_string()]); }
+        let child = run
             .stdin(Stdio::null()).stdout(Stdio::null()).stderr(log).spawn().map_err(|e| format!("nie można uruchomić llama-server: {e}"))?;
         *self.child.lock().unwrap() = Some(child);
         Ok(())
+    }
+    pub fn problem(&self) -> Option<String> {
+        let log = fs::read_to_string(self.dir.join("llama-server.log")).ok()?;
+        let line = log.lines().rev().take(40).find(|l| l.contains(" E ") || l.to_lowercase().contains("error") || l.to_lowercase().contains("failed"))?;
+        Some(line.chars().take(240).collect())
+    }
+    pub fn wait(&self, c: &LocalConfig, seconds: u64) -> Result<(), String> {
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
+        let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(std::time::Duration::from_secs(2))).http_status_as_error(false).build().into();
+        loop {
+            if !self.running() { return Err(format!("llama-server zakończył pracę: {}", self.problem().unwrap_or_else(|| "szczegóły w pliku llama-server.log".into()))); }
+            if agent.get(format!("http://127.0.0.1:{}/health", c.port)).call().is_ok_and(|r| r.status().as_u16() == 200) { return Ok(()); }
+            if std::time::Instant::now() > until { return Err("model wczytuje się zbyt długo; spróbuj mniejszego pliku albo mniejszego kontekstu".into()); }
+            std::thread::sleep(std::time::Duration::from_millis(400));
+        }
     }
     pub fn stop(&self) { if let Some(mut c) = self.child.lock().unwrap().take() { let _ = c.kill(); let _ = c.wait(); } }
     pub fn download(&self, url: &str) -> Result<String, String> {

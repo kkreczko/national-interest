@@ -4,7 +4,7 @@ use ni_core::prelude::*;
 use std::sync::{Arc, atomic::Ordering};
 
 pub fn envelope(id: Value, r: Result<Value, String>) -> Value { match r { Ok(v) => json!({"id": id, "ok": true, "result": v}), Err(e) => json!({"id": id, "ok": false, "error": e}) } }
-pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "llm.test" | "llm.download" | "game.new" | "game.load") }
+pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "llm.test" | "llm.download" | "llm.local" | "game.new" | "game.load") }
 
 fn who(g: &Game, player: u8) -> Result<(&Player, Viewer), String> {
     let p = g.meta.players.iter().find(|p| p.id == player).ok_or("nieznany gracz")?;
@@ -76,7 +76,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "llm.config" => { let c: ni_llm::Config = serde_json::from_value(p["config"].clone()).map_err(|e| e.to_string())?; for q in &c.providers { if !(q.base_url.is_empty() || q.base_url.starts_with("https://") || q.base_url.starts_with("http://127.0.0.1") || q.base_url.starts_with("http://localhost")) { return Err(format!("{}: adres musi zaczynać się od https://", q.label)); } } hub.set_config(c)?; Ok(hub.describe()) }
         "llm.key" => { hub.set_key(text("provider")?, p["key"].as_str().unwrap_or(""))?; Ok(json!({})) }
         "llm.test" => { let q: ni_llm::Provider = serde_json::from_value(p["provider"].clone()).map_err(|e| e.to_string())?; hub.test(&q).map(|m| json!({"models": m})).map_err(|e| e.to_string()) }
-        "llm.local" => { let mut c = hub.config(); c.local = serde_json::from_value(p["local"].clone()).map_err(|e| e.to_string())?; if c.local.enabled { hub.local.start(&c.local)?; } else { hub.local.stop(); } hub.set_config(c)?; Ok(hub.describe()) }
+        "llm.local" => { let mut c = hub.config(); c.local = serde_json::from_value(p["local"].clone()).map_err(|e| e.to_string())?; if c.local.enabled { hub.local.start(&c.local)?; if let Err(e) = hub.local.wait(&c.local, 150) { hub.local.stop(); return Err(e); } } else { hub.local.stop(); } hub.set_config(c)?; Ok(hub.describe()) }
         "llm.download" => hub.local.download(text("url")?).map(|f| json!({"file": f})),
 
         "compare.start" => crate::batch::compare_in_background(s, p),
