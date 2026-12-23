@@ -182,6 +182,8 @@
  "event.climate.reserves.body": "Trucks from the state reserves are heading for the victims.",
  "event.climate.reserves.title": "State food stores opened: {region}",
  "event.climate.start.accident.body": "Industry: {industry}. The blast blew out windows for kilometres around. Deaths: {dead}. Evacuated: {displaced}.",
+ "event.climate.start.mine.body": "Industry: {industry}. A tremor and an explosion trapped a shift underground. Deaths: {dead}. Families wait outside the gates.",
+ "event.climate.start.mine.title": "Mine disaster: {region}",
  "event.climate.start.accident.title": "Plant disaster: {region}",
  "event.climate.start.cold_wave.body": "The homeless are freezing, and so are those who cannot afford fuel. Pipes burst and trains stand still. Deaths: {dead}.",
  "event.climate.start.cold_wave.title": "Killing frost: {region}",

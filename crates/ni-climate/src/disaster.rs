@@ -69,7 +69,7 @@ pub fn begin(w: &mut World, d: &GameData, st: &Stat, now: Date) {
             },
         }
     }
-    announce(w, &fresh);
+    announce(w, d, &fresh);
 }
 fn worth(w: &World, r: RegionId, k: DisasterKind, f: f64, t: &Toll) -> bool {
     match k { Drought => f > 0.0 && w.region(r).pop.total() > 30.0, HeatWave | ColdWave => t.dead >= 10.0, _ => t.dead >= 5.0 || t.displaced >= 2.0 }
@@ -126,13 +126,14 @@ pub fn report(w: &mut World, i: usize, key: &str, importance: f64, more: Args) {
     let e = match worst(g) { Some(s) => e.region(s.region).entity(E::Region(s.region)), None => e };
     w.emit(e);
 }
-pub fn announce(w: &mut World, ids: &[u32]) {
+pub fn announce(w: &mut World, d: &GameData, ids: &[u32]) {
     for id in ids {
         let Some(i) = w.climate.disasters.iter().position(|g| g.id == *id) else { continue };
         let g = &w.climate.disasters[i];
         let (kind, how) = (g.kind, importance(w, g));
         w.climate.disasters[i].told = w.climate.disasters[i].dead.max(30.0);
-        report(w, i, &format!("climate.start.{}", kind.id()), how, args! {});
+        let mine = kind == Accident && w.climate.disasters[i].source.is_some_and(|x| d.industries[x.i()].id.ends_with("_mining"));
+        report(w, i, &format!("climate.start.{}", if mine { "mine" } else { kind.id() }), how, args! {});
         verdict(w, i);
     }
 }
@@ -179,7 +180,7 @@ pub fn ground(w: &mut World, ctx: &Ctx, st: &Stat, now: Date) {
             strike(w, at, rj, m - 0.5, t, 0.0);
         }
     }
-    announce(w, &fresh);
+    announce(w, ctx.data, &fresh);
 }
 
 const RISKY: [(&str, f64, f64); 13] = [("coal_mining", 1.0, 0.0), ("oil_refining", 1.2, 0.8), ("petrochemicals", 1.5, 1.2), ("fertilizer_plants", 1.3, 1.6), ("oil_extraction", 0.5, 0.3), ("gas_extraction", 0.5, 0.4), ("steelmaking", 0.4, 0.1), ("nonferrous_mining", 0.4, 0.3), ("iron_mining", 0.25, 0.3), ("gold_mining", 0.3, 0.2), ("textile_mills", 0.12, 0.0), ("clothing_ind", 0.12, 0.0), ("power_nuclear", 0.1, 25.0)];
@@ -215,7 +216,7 @@ pub fn industry(w: &mut World, ctx: &Ctx, now: Date) {
             blame_owner(w, g, r, pick[k].0);
         }
     }
-    announce(w, &fresh);
+    announce(w, ctx.data, &fresh);
 }
 fn st_zone<'a>(ctx: &'a Ctx, r: RegionId) -> &'a Zone { &crate::stat(ctx.data).zones[r.i()] }
 fn blame_owner(w: &mut World, g: usize, r: RegionId, k: IndustryId) {
@@ -254,7 +255,7 @@ pub fn germs(w: &mut World, ctx: &Ctx, st: &Stat, now: Date) {
         let id = w.climate.next_id;
         seed(w, RegionId(i as u16), (id, catch, lethal), 0.02, now, &mut fresh);
     }
-    announce(w, &fresh);
+    announce(w, ctx.data, &fresh);
 }
 pub fn seed(w: &mut World, r: RegionId, strain: (u32, f64, f64), sick: f64, now: Date, fresh: &mut Vec<u32>) {
     let c = w.region_loc[r.i()].0;
@@ -380,7 +381,7 @@ pub fn ongoing(w: &mut World, ctx: &Ctx, st: &Stat) {
         let guarded = w.climate.disasters.iter().filter(|g| g.country == w.region_loc[r.i()].0 && g.strain.is_some_and(|x| x.0 == s.0)).map(|g| g.measures).fold(0.0, f64::max);
         seed(w, r, s, sick * (1.0 - 0.7 * guarded), now, &mut fresh);
     }
-    announce(w, &fresh);
+    announce(w, ctx.data, &fresh);
 }
 pub const FARMS: [&str; 5] = ["grain_farming", "rice_farming", "horticulture", "cash_crops", "livestock_farming"];
 pub fn farm(w: &World, r: RegionId) -> f64 {
