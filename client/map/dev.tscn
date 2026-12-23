@@ -1,0 +1,6 @@
+[gd_scene load_steps=3 format=3]
+[ext_resource type="PackedScene" path="res://map/map.tscn" id="1"]
+[ext_resource type="Script" path="res://map/dev.gd" id="2"]
+[node name="Dev" type="Node"]
+script = ExtResource("2")
+[node name="Map" parent="." instance=ExtResource("1")]

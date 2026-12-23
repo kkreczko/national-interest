@@ -1,0 +1,197 @@
+extends RefCounted
+
+signal updated
+
+const WIDTH := 1024
+const COOL := ["ece7d3", "c6d0b2", "8db49f", "519091", "2f667f", "1f3a56"]
+const HOT := ["ece7d3", "e6c98a", "d59349", "b9502f", "7a2327", "3f1220"]
+const SPLIT := ["9c3322", "cf7f5c", "ead2b8", "e9e8df", "b4cad0", "6d9db3", "2c6184"]
+const SPEC := {
+	"population": ["cool", "log", "number", 0.0],
+	"gdp": ["cool", "log", "dollar", 0.0],
+	"approval": ["split", "plain", "percent", 0.5],
+	"mood": ["split", "plain", "percent", 0.5],
+	"radicalism": ["hot", "zero", "percent", 0.0],
+	"unrest": ["hot", "zero", "percent", 0.0],
+	"damage": ["hot", "zero", "percent", 0.0],
+	"transport": ["cool", "plain", "index", 0.0],
+	"power": ["cool", "plain", "index", 0.0],
+	"digital": ["cool", "plain", "index", 0.0],
+	"housing": ["cool", "plain", "index", 0.0],
+	"unemployment": ["hot", "plain", "percent", 0.0],
+	"growth": ["split", "centre", "percent", 0.0],
+	"inflation": ["hot", "plain", "percent", 0.0],
+	"stability": ["cool", "plain", "percent", 0.0],
+	"shadow": ["hot", "zero", "percent", 0.0],
+	"press_freedom": ["split", "plain", "percent", 0.5],
+	"relations": ["split", "centre", "number", 0.0],
+	"price": ["split_back", "ratio", "ratio", 0.0],
+	"stock": ["cool", "log", "number", 0.0],
+}
+
+var material: ShaderMaterial
+var spotlight := -1
+var values := PackedFloat32Array()
+var holder := PackedInt32Array()
+var damage := PackedFloat32Array()
+var unrest := PackedFloat32Array()
+var layer := "political"
+var _store: RefCounted
+var _shade: RefCounted
+var _legend := {}
+var _image: Image
+var _texture: ImageTexture
+var _old: ImageTexture
+var _swap := 1.0
+var _thematic := 0.0
+var _serial := 0
+
+func setup(store: RefCounted, shade: RefCounted, ground: ShaderMaterial) -> void:
+	_store = store
+	_shade = shade
+	material = ground
+	holder = store.owner_of.duplicate()
+	damage.resize(holder.size())
+	unrest.resize(holder.size())
+	_image = Image.create_empty(WIDTH, 4, false, Image.FORMAT_RGBAF)
+	_paint()
+	_old = ImageTexture.create_from_image(_image)
+	_texture = ImageTexture.create_from_image(_image)
+	_shade.put("regions", _texture)
+	material.set_shader_parameter("regions_old", _old)
+
+func legend() -> Dictionary:
+	return _legend
+
+func refresh() -> void:
+	_serial += 1
+	var serial := _serial
+	layer = Game.layer
+	var good: Variant = Game.layer_args.get("good")
+	if not Game.has_game():
+		holder = _store.owner_of.duplicate()
+		damage.fill(0.0)
+		unrest.fill(0.0)
+		values = _local(layer)
+		_apply()
+		return
+	var params := {"layer": layer}
+	if good != null:
+		params.good = good
+	var r: Dictionary = await Net.ask("world.map", params)
+	var d: Dictionary = await Net.ask("world.map", {"layer": "damage"})
+	var u: Dictionary = await Net.ask("world.map", {"layer": "unrest"})
+	if serial != _serial:
+		return
+	if r.ok:
+		values = PackedFloat32Array(r.result.values)
+		holder = PackedInt32Array(r.result.owner)
+	if d.ok:
+		damage = PackedFloat32Array(d.result.values)
+	if u.ok:
+		unrest = PackedFloat32Array(u.result.values)
+	_apply()
+
+func feed(name: String, v: PackedFloat32Array, owners: PackedInt32Array, harm: PackedFloat32Array, anger: PackedFloat32Array) -> void:
+	_serial += 1
+	layer = name
+	values = v
+	holder = owners
+	damage = harm
+	unrest = anger
+	_apply()
+
+func _local(name: String) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if name == "population":
+		for r: Array in _store.regions:
+			out.append(float(r[8]) / maxf(r[9], 1.0))
+	return out
+
+func _apply() -> void:
+	_old.update(_image)
+	_paint()
+	_texture.update(_image)
+	_swap = 0.0
+	updated.emit()
+
+func step(dt: float) -> void:
+	var goal := 0.0 if layer == "political" or values.is_empty() else 1.0
+	if _swap < 1.0 or _thematic != goal:
+		_swap = minf(_swap + dt * 3.2, 1.0)
+		_thematic = move_toward(_thematic, goal, dt * 3.2)
+		material.set_shader_parameter("swap", _swap)
+		material.set_shader_parameter("thematic", _thematic)
+
+func _paint() -> void:
+	var fills := _colours()
+	for i in holder.size():
+		var home: int = _store.owner_of[i]
+		var own := Color(_store.countries[home][3] as String).srgb_to_linear()
+		var by := Color(_store.countries[holder[i]][3] as String).srgb_to_linear()
+		if holder[i] != home and absf(own.get_luminance() - by.get_luminance()) < 0.08:
+			by = by.darkened(0.45)
+		_image.set_pixel(i, 0, fills[i])
+		_image.set_pixel(i, 1, own)
+		_image.set_pixel(i, 2, Color(by, 1.0 if holder[i] != home else 0.0))
+		_image.set_pixel(i, 3, Color(home, holder[i], damage[i], unrest[i]))
+
+func _colours() -> PackedColorArray:
+	var out := PackedColorArray()
+	_legend = {}
+	if layer == "political" or values.size() < holder.size():
+		for i in holder.size():
+			var c := Color(_store.countries[_store.owner_of[i]][3] as String)
+			c.s *= 0.88
+			c.v = clampf(c.v * (0.97 + 0.06 * fposmod(i * 0.618, 1.0)), 0.0, 1.0)
+			out.append(c.srgb_to_linear())
+		return out
+	var spec: Array = SPEC.get(layer, ["cool", "plain", "number", 0.0])
+	var ramp := ramp_of(spec[0])
+	var log_scale: bool = spec[1] in ["log", "ratio"]
+	var sorted := PackedFloat32Array()
+	for v in values:
+		if is_finite(v):
+			sorted.append(log(maxf(v, 1e-6)) if log_scale else v)
+	sorted.sort()
+	var lo := sorted[int(sorted.size() * 0.03)]
+	var hi := sorted[int(sorted.size() * 0.97)]
+	match spec[1]:
+		"zero":
+			lo = 0.0
+			hi = maxf(sorted[sorted.size() - 1], 0.12)
+		"centre", "ratio":
+			hi = maxf(maxf(absf(lo), absf(hi)), 0.02)
+			lo = -hi
+	if hi - lo < 1e-4:
+		hi = lo + 1e-4
+	for v in values:
+		var t := ((log(maxf(v, 1e-6)) if log_scale else v) - lo) / (hi - lo)
+		out.append(blend(ramp, t).srgb_to_linear())
+	_legend = {"colors": Array(ramp), "low": _format(spec[2], exp(lo) if log_scale else lo), "high": _format(spec[2], exp(hi) if log_scale else hi)}
+	return out
+
+func _format(kind: String, v: float) -> String:
+	match kind:
+		"percent":
+			return I18n.percent(v, 0 if absf(v) >= 0.1 else 1)
+		"dollar":
+			return I18n.num(v) + " $"
+		"index":
+			return I18n.num(v * 100.0)
+		"ratio":
+			return "×" + I18n.num(v, 2)
+	return I18n.num(v, 0 if absf(v) >= 10.0 else 1)
+
+static func ramp_of(name: String) -> PackedColorArray:
+	var out := PackedColorArray()
+	for c: String in {"cool": COOL, "hot": HOT, "split": SPLIT, "split_back": SPLIT}[name]:
+		out.append(Color(c))
+	if name == "split_back":
+		out.reverse()
+	return out
+
+static func blend(ramp: PackedColorArray, t: float) -> Color:
+	var x := clampf(t, 0.0, 1.0) * (ramp.size() - 1)
+	var i := mini(int(x), ramp.size() - 2)
+	return ramp[i].lerp(ramp[i + 1], x - i)

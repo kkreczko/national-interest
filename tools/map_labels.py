@@ -71,10 +71,8 @@ def glyphs(sets):
 
 
 def curve(cx, cy, angle, turn, length, t):
-    a = angle + turn * t
-    if np.ndim(turn) == 0 and turn == 0:
-        return cx + np.cos(angle) * t * length, cy + np.sin(angle) * t * length
-    k = np.where(np.abs(turn) < 1e-6, 1e-6, turn)
+    k = np.where(np.abs(turn) < 1e-5, 1e-5, turn)
+    a = angle + k * t
     r = length / k
     ex, ey = cx + r * (np.sin(a) - np.sin(angle)), cy - r * (np.cos(a) - np.cos(angle))
     lift = r * (1 - np.cos(k * .5)) * .5

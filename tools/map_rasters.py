@@ -50,9 +50,9 @@ def distance(mask, step):
 
 
 class Fields:
-    def __init__(self, geoms, lakes, index, rect, name, halfres):
+    def __init__(self, geoms, lakes, index, rect, name):
         self.h, self.w = index.shape
-        self.rect, self.name, self.index, self.halfres = rect, name, index, halfres
+        self.rect, self.name, self.index = rect, name, index
         self.scale = self.w / (rect[2] - rect[0])
         view = shapely.box(rect[0] - 40, rect[1] - 40, rect[2] + 40, rect[3] + 40)
         count = np.bincount(index.ravel(), minlength=len(geoms) + 1)
@@ -77,11 +77,10 @@ class Fields:
         idx = np.pad(idx, ((0, 0), (pad, pad)), mode="wrap" if wrap else "edge")
         land = idx > 0
         step = q / self.scale
-        coast = distance(land, step) * -1 + distance(~land, step)
-        country = distance(edges(self.country[idx], land), step)
         cut = slice(pad, idx.shape[1] - pad) if pad else slice(None)
-        size = (self.w, self.h)
-        return [np.asarray(Image.fromarray(a[:, cut]).resize(size, Image.BICUBIC)) for a in (coast, country)]
+        coast = distance(~land, step) - distance(land, step)
+        country = distance(edges(self.country[idx], land), step)
+        return [Image.fromarray(a[:, cut]) for a in (coast, country)]
 
     def tile(self, ty, tx):
         y1, x1 = min(ty + TILE, self.h), min(tx + TILE, self.w)
@@ -106,22 +105,23 @@ class Fields:
 
     def run(self):
         coast, country = self.coarse()
-        coast, country = coast.copy(), country.copy()
-        region = np.full(coast.shape, 5, np.float32)
+        field = np.zeros((self.h, self.w, 2), np.uint8)
+        glow = np.zeros((self.h // 2, self.w // 2), np.uint8)
         near = 20 / self.scale
+        fade = lambda d: np.clip((d - near * .6) / (near * .4), 0, 1)
         jobs = [(y, x) for y in range(0, self.h, TILE) for x in range(0, self.w, TILE)]
         with ThreadPoolExecutor(4) as pool:
             for ty, tx, c, b, n in pool.map(lambda j: self.tile(*j), jobs):
-                s = np.s_[ty:ty + c.shape[0], tx:tx + c.shape[1]]
-                t = np.clip((np.abs(c) - near * .6) / (near * .4), 0, 1)
-                coast[s] = c * (1 - t) + coast[s] * t
-                region[s] = np.minimum(b, 5)
-                t = np.clip((n - near * .6) / (near * .4), 0, 1)
-                country[s] = n * (1 - t) + country[s] * t
-        save_bin(f"field_{self.name}.bin", np.dstack([signed(coast, COAST_K), unsigned(region, REGION_K)]))
-        glow = unsigned(country, COUNTRY_K)
-        if self.halfres:
-            glow = np.asarray(Image.fromarray(glow).resize((self.w // 2, self.h // 2), Image.BOX))
+                h, w = c.shape
+                view = (tx * coast.width / self.w, ty * coast.height / self.h, (tx + w) * coast.width / self.w, (ty + h) * coast.height / self.h)
+                far, wide = (np.asarray(a.resize((w, h), Image.BICUBIC, box=view)) for a in (coast, country))
+                t = fade(np.abs(c))
+                field[ty:ty + h, tx:tx + w, 0] = signed(c * (1 - t) + far * t, COAST_K)
+                field[ty:ty + h, tx:tx + w, 1] = unsigned(np.minimum(b, 5), REGION_K)
+                t = fade(n)
+                n = unsigned(n * (1 - t) + wide * t, COUNTRY_K)[:h // 2 * 2, :w // 2 * 2]
+                glow[ty // 2:ty // 2 + h // 2, tx // 2:tx // 2 + w // 2] = n.reshape(h // 2, 2, w // 2, 2).mean((1, 3))
+        save_bin(f"field_{self.name}.bin", field)
         save_bin(f"glow_{self.name}.bin", glow)
 
 
@@ -139,16 +139,21 @@ def shade(photo, rect, size, full, corner):
 
 
 def biome():
-    img = Image.open(RAW / "biome/world.200407.3x21600x10800.jpg").convert("RGB")
+    photo = RAW / "biome/world.200407.3x21600x10800.jpg"
+    trails = [shapely.LineString(p).buffer(.17) for n in ("ne_10m_rivers_europe", "ne_10m_rivers_lake_centerlines") for _, r, _ in shapefile(n) for q in r for p in (np.asarray(l.coords) for g in project(shapely.LineString(q)) for l in shapely.get_parts(g) if l.geom_type == "LineString")]
+    trails += [shapely.LineString(np.reshape(l["pts"], (-1, 2))).buffer(.12) for l in MAP["roads"] if l["c"] == 1]
     glaciers = [p for k, r, _ in shapefile("ne_10m_glaciated_areas") for p in project(shapely.make_valid(polygon(r)))]
     towns = [p for k, r, _ in shapefile("ne_10m_urban_areas") for p in project(shapely.make_valid(polygon(r)))]
     for name, rect, size, reduce in (("world", [0, 0, WORLD_W, WORLD_H], (4096, 2035), 2), ("europe", RECT, (4096, 3144), 1)):
-        full, corner = (img.width // reduce, img.height // reduce), (0, 0)
+        full, corner = (21600 // reduce, 10800 // reduce), (0, 0)
+        img = Image.open(photo)
         if reduce > 1:
+            img.draft("RGB", full)
             src = img.resize(full, Image.BOX)
         else:
             corner = (int((MAP["europe"]["lon0"] + 180) * 60) - 8, int((90 - MAP["europe"]["lat1"]) * 60) - 8)
             src = img.crop((*corner, int((MAP["europe"]["lon1"] + 180) * 60) + 8, int((90 - MAP["europe"]["lat0"]) * 60) + 8))
+        del img
         rgb = shade(np.asarray(src).astype(np.float32) / 255, rect, size, full, corner)
         rgb = nd.gaussian_filter(rgb, (.6, .6, 0))
         r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
@@ -160,7 +165,7 @@ def biome():
         ice = nd.gaussian_filter(put(glaciers), 1.2)
         ice = np.maximum(ice, np.clip((lum - .62) / .2, 0, 1) * np.clip((b - r + .12) / .1, 0, 1))
         town = nd.gaussian_filter(put(towns), .8)
-        forest *= np.clip(1 - town * 1.6, 0, 1)
+        forest *= np.clip(1 - town * 1.6, 0, 1) * (1 - .92 * put(trails))
         save_bin(f"biome_{name}.bin", (np.dstack([arid, forest, ice, town]) * 255 + .5).astype(np.uint8))
 
 
@@ -175,12 +180,18 @@ def runs(index, name):
     save_bin(f"pick_{name}.bin", np.concatenate([np.array(rows, np.int32), s, i]))
 
 
+def reach(world):
+    land = np.pad(world[::4, ::4] > 0, ((0, 0), (128, 128)), mode="wrap")
+    save_bin("reach.bin", np.clip(distance(land, 4)[:, 128:-128], 0, 255).astype(np.uint8))
+
+
 def main(parts):
     world, europe = read_index("regions.png"), read_index("regions_europe.png")
     whole = [0, 0, WORLD_W, WORLD_H]
     if "index" in parts:
         save_bin("index_world.bin", np.dstack([world & 255, world >> 8]).astype(np.uint8))
         save_bin("index_europe.bin", np.dstack([europe & 255, europe >> 8]).astype(np.uint8))
+        reach(world)
         runs(world, "world")
         runs(europe, "europe")
     if "height" in parts:
@@ -192,8 +203,8 @@ def main(parts):
         _, geoms, _ = geo.load()
         parts_of = [[p for p in project(shapely.segmentize(g, .5))] for g in geoms]
         water = [p for k, r, a in shapefile("ne_10m_lakes") if float(a.get("scalerank") or 9) <= 9 for p in project(shapely.make_valid(polygon(r)))]
-        Fields(parts_of, water, world, whole, "world", True).run()
-        Fields(parts_of, water, europe, RECT, "europe", True).run()
+        Fields(parts_of, water, world, whole, "world").run()
+        Fields(parts_of, water, europe, RECT, "europe").run()
 
 
 if __name__ == "__main__":

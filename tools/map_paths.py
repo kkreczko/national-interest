@@ -61,9 +61,9 @@ class Graph:
         near = self.tree.query_pairs(.45, output_type="ndarray")
         last = np.cumsum([len(p) for p in pts])
         ends = np.unique(np.r_[0, last[:-1], last - 1])
-        d, j = self.tree.query(self.pts[ends], 24, distance_upper_bound=4)
+        d, j = self.tree.query(self.pts[ends], 60, distance_upper_bound=10)
         ok = (d > .45) & (j < at)
-        far = np.c_[np.repeat(ends[:, None], 24, 1)[ok], j[ok]]
+        far = np.c_[np.repeat(ends[:, None], 60, 1)[ok], j[ok]]
         length = lambda e: np.hypot(*(self.pts[e[:, 0]] - self.pts[e[:, 1]]).T)
         rows = np.vstack([links, near, far])
         self.g = coo_matrix((np.concatenate([length(links) + 1e-4, length(near) + .05, length(far) * 3]), rows.T), (at, at)).tocsr()
@@ -75,7 +75,7 @@ class Graph:
         out = []
         for b in targets:
             _, end = self.tree.query(b)
-            if not np.isfinite(dist[end]) or dist[end] > math.dist(a, b) * 2.4 + 8:
+            if not np.isfinite(dist[end]) or dist[end] > math.dist(a, b) * 3 + 10:
                 out.append(None)
                 continue
             path = [end]
@@ -241,7 +241,7 @@ def rivers(out):
             for part in parts:
                 for l in (l for g in project(shapely.LineString(part)) for l in shapely.get_parts(g)):
                     if l.geom_type == "LineString" and l.length > .5:
-                        p = densify(simplify(l.coords, .04), 1.6)
+                        p = densify(simplify(l.coords, .05), 2.0)
                         out.add(p, RIVER, max(.035, .17 - .0155 * rank) * np.clip(.35 + np.linspace(0, 1, len(p)) * 1.2, 0, 1))
 
 
@@ -284,7 +284,7 @@ def main():
     rivers(out)
     for key, kind in (("roads", ROAD), ("rails", RAIL)):
         for l in MAP[key]:
-            out.add(densify(np.asarray(l["pts"], float).reshape(-1, 2), 2.0), kind, .03 if l["c"] == 1 else .02)
+            out.add(densify(np.asarray(l["pts"], float).reshape(-1, 2), 3.0), kind, .03 if l["c"] == 1 else .02)
     town = [tuple(float(v) for v in world_xy(r["city_lon"], r["city_lat"])) for r in REGIONS]
     where = [tuple(float(v) for v in world_xy(b["lon"], b["lat"])) for b in NETWORK["basins"]]
     routes = land_routes(town)
@@ -308,7 +308,7 @@ def main():
         table.append([i, code(e["a"]), code(e["b"]), MODES[mode], round(e["capacity"], 1), STATUS[e.get("status")], at, len(q)])
         coords.append(q)
         at += len(q)
-        d = densify(q, 8) if mode == "sea" else densify(p, 2.0)
+        d = densify(q, 8) if mode == "sea" else densify(p, 3.0)
         if mode not in ("road", "rail"):
             out.add(d, kinds[mode], widths[mode], i)
             continue
@@ -318,7 +318,19 @@ def main():
         for run in np.split(np.arange(len(fresh)), np.flatnonzero(np.diff(fresh)) + 1):
             if fresh[run[0]]:
                 out.add(d[run[0]:run[-1] + 2], kinds[mode], widths[mode], i)
-    save_json("net.json", {"edges": table, "basins": np.round(where, 1).tolist(), "ports": {str(k): [round(x, 3) for x in v] for k, v in harbour.items()}})
+    tracks, at = [], 0
+    for row, q in zip(table, coords):
+        step = {0: 1.2, 1: 1.2, 2: 5.}.get(row[3])
+        if step:
+            d = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]
+            n = max(2, int(math.ceil(d[-1] / step)) + 1)
+            t = np.linspace(0, d[-1], n)
+            tracks.append(np.c_[np.interp(t, d, q[:, 0]), np.interp(t, d, q[:, 1])])
+            row += [at, n, round(float(d[-1]), 2)]
+            at += n
+    tracks = np.vstack(tracks).astype(np.float32)
+    save_bin("tracks.bin", np.vstack([tracks, np.zeros((-len(tracks) % 512, 2), np.float32)]).reshape(-1, 512, 2))
+    save_json("net.json", {"edges": table, "names": list(BASIN), "basins": np.round(where, 1).tolist(), "ports": {str(k): [round(x, 3) for x in v] for k, v in harbour.items()}})
     save_bin("net.bin", np.vstack(coords).astype(np.float32))
     out.save()
 
