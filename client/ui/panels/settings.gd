@@ -167,7 +167,9 @@ func _local() -> void:
 	_info = r
 	var l: Dictionary = r.local
 	add(Kit.dim(Kit.t("ui.local.about"), 15))
-	add(Kit.para(Kit.t("ui.local.program_ok") if l.binary != null else Kit.t("ui.local.program_missing"), 15, Look.TEXT if l.binary != null else Look.AMBER))
+	add(Kit.para(Kit.t("ui.local.program_ok") if l.binary != null else Kit.t("ui.local.program_missing", {"dir": str(l.get("runtime_dir", ""))}), 15, Look.TEXT if l.binary != null else Look.AMBER))
+	if l.get("problem") != null:
+		add(Kit.para(Kit.t("ui.local.problem") + ": " + str(l.problem), 15, Look.AMBER))
 	add(Kit.dim(Kit.t("ui.local.folder") + ": " + str(l.models_dir)))
 	if l.models.is_empty():
 		add(Kit.para(Kit.t("ui.local.no_models"), 15, Look.AMBER))
@@ -181,6 +183,8 @@ func _local() -> void:
 	on.disabled = l.binary == null or l.models.is_empty()
 	on.toggled.connect(func(v: bool) -> void:
 		_info.config.local.enabled = v
+		if v:
+			Game.notice.emit(Kit.t("ui.local.starting"), false)
 		var k: Dictionary = await Net.ask("llm.local", {"local": _info.config.local})
 		Game.notice.emit(Kit.t("ui.local.started" if v else "ui.local.stopped") if k.ok else k.error, not k.ok)
 		reload())

@@ -28,6 +28,14 @@ Gra działa bez modelu. Model dodaje rozmowy własnymi słowami, lepsze czytanie
 
 W ustawieniach wybierasz dostawcę (Anthropic, OpenAI, DeepSeek i inne zgodne z OpenAI) i wpisujesz klucz albo pobierasz model działający na tym komputerze. Klucze leżą w katalogu ustawień użytkownika, a nie w zapisach gry.
 
+### Model na własnym komputerze
+
+1. Pobierz wydanie [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) dla swojego systemu (dla kart NVIDIA i AMD wystarczy wersja Vulkan) i rozpakuj je do `~/.config/national-interest/local/runtime/` albo dodaj `llama-server` do ścieżki systemowej. Inne miejsce wskażesz zmienną `NI_LLAMA_SERVER`.
+2. Włóż plik modelu `.gguf` do `~/.config/national-interest/local/models/` albo wklej jego adres w ustawieniach, w zakładce modelu lokalnego. Rozsądny rozmiar to ok. 4 mld parametrów w kwantyzacji Q4 (plik ok. 3 GB), np. Bielik 4.5B v3 dla polszczyzny.
+3. W tej samej zakładce włącz „Używaj modelu na tym komputerze”. Gra sama uruchamia i zamyka `llama-server`, a przy błędzie pokazuje jego przyczynę.
+
+Model lokalny jest używany, gdy nie ma dostawcy z kluczem albo gdy dostawca odmówi lub zawiedzie. Na laptopowej karcie z 6 GB pamięci odpowiedź w rozmowie trwa kilkanaście sekund, a zamiana tekstu ustawy na przepisy 2–3 minuty, bo katalog przepisów ma ok. 15 tys. tokenów. Małe modele częściej mylą się w ustawach niż modele z chmury; gra odrzuca wtedy niepoprawną odpowiedź i wraca do zwykłego czytania ustaw.
+
 ## Kod
 
 | Katalog | Zawartość |

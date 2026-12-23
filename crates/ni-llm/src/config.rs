@@ -40,7 +40,7 @@ pub struct Config {
 #[serde(default)]
 pub struct LocalConfig { pub enabled: bool, pub model_file: String, pub port: u16, pub context: u32,
     pub gpu_layers: u32 }
-impl Default for LocalConfig { fn default() -> Self { LocalConfig { enabled: false, model_file: String::new(), port: 8091, context: 8192, gpu_layers: 99 } } }
+impl Default for LocalConfig { fn default() -> Self { LocalConfig { enabled: false, model_file: String::new(), port: 8091, context: 24576, gpu_layers: 99 } } }
 
 pub const LOCAL_ID: &str = "local";
 pub fn presets() -> Vec<Provider> {
