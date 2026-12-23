@@ -151,7 +151,7 @@ pub fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Plan, String> {
             if !w.crypto.iter().any(|c| c.holdings.iter().any(|x| x.0 == h && x.1 > 0.0)) { return Err("ten podmiot nie ma kryptowalut".into()); }
             (h, match h { E::Person(p) => w.person(p).country, E::Firm(f) => f.country(), E::Gang(g) => w.gangs.get(g.i()).ok_or("nieznana grupa")?.home, E::Country(c) => c, _ => return Err("tego podmiotu nie da się okraść".into()) })
         }
-        "fund_party" => match cmd.entity("party")? { E::Party(c, i) if w.countries.get(c.i()).is_some_and(|x| x.politics.parties.len() > i as usize) => (E::Party(c, i), c), _ => return Err("nieznana partia".into()) },
+        "fund_party" => match cmd.entity("party")? { E::Party(c, i) if w.countries.get(c.i()).is_some_and(|x| x.politics.parties.get(i as usize).is_some_and(|q| q.dissolved.is_none())) => (E::Party(c, i), c), _ => return Err("nieznana partia".into()) },
         "kill_story" => match cmd.entity("media")? { E::Media(c, i) if w.countries.get(c.i()).is_some_and(|x| x.media.len() > i as usize) => (E::Media(c, i), c), _ => return Err("nieznana redakcja".into()) },
         _ => { let p = person.ok_or("wskaż osobę")?; (E::Person(p), w.person(p).country) }
     };
@@ -406,7 +406,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let x = w.person_mut(p);
             if dismiss { x.employer = None; x.influence *= 0.6; x.fear = clamp01(x.fear + 0.1); } else { x.fear = clamp01(x.fear + 0.2); }
             remember(x, Memory::new(date, E::Country(a), if dismiss { -0.6 } else { -0.25 }, if dismiss { "memory.dismissed" } else { "memory.reprimanded" }));
-            if dismiss { w.ties.retain(|t| !(t.from == E::Person(p) && t.kind == TieKind::WorksFor)); }
+            if dismiss { w.ties.cut(E::Person(p), |t| t.kind == TieKind::WorksFor); }
             refresh(w, p);
             return Ok(done(w, "punish", args! {"who" => E::Person(p)}, false));
         }

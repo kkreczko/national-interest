@@ -36,7 +36,7 @@ pub fn rehome(w: &mut World, c: CountryId, who: &[PersonId], to: Option<u8>) {
     let mut had = BTreeSet::new();
     match to {
         Some(i) => for x in who { if w.ties.retarget(E::Person(*x), E::Party(c, i), ours) { had.insert(E::Person(*x)); } },
-        None => { let set: BTreeSet<E> = who.iter().map(|x| E::Person(*x)).collect(); if who.iter().any(|x| w.ties.of(E::Person(*x)).any(ours)) { w.ties.retain(|t| !(ours(t) && set.contains(&t.from))); } }
+        None => for x in who { w.ties.cut(E::Person(*x), ours); },
     }
     for x in who {
         w.person_mut(*x).party = to;

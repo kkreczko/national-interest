@@ -77,7 +77,7 @@ pub fn secret_out(w: &mut World, ctx: &Ctx, x: PersonId, n: usize, by_op: Option
     for r in p.family.iter_mut().filter(|r| r.adult) { r.closeness = clamp01(r.closeness - 0.3 * sev); }
     let (party, office) = (p.party, p.office);
     let left: Vec<E> = p.secrets.iter().filter(|s| !s.public && s.severity > 0.4).flat_map(|s| s.known_by.clone()).collect();
-    if w.ties.of(E::Person(x)).any(|t| t.kind == TieKind::Leverage) { w.ties.retain(|t| !(t.from == E::Person(x) && t.kind == TieKind::Leverage && !left.contains(&t.to))); }
+    w.ties.cut(E::Person(x), |t| t.kind == TieKind::Leverage && !left.contains(&t.to));
     if let Some(i) = party { w.impact(E::Party(c, i), -0.5 * sev * infl, 0.0, cause); }
     if let Some(e) = w.person(x).employer { if !matches!(e, E::Agency(..)) { w.impact(e, -0.35 * sev * infl, 0.0, cause); } }
     let ruling = office.is_some_and(|o| o != Office::OppositionLeader) || party.is_some_and(|i| w.country(c).politics.governing(i));

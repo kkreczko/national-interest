@@ -61,7 +61,7 @@ pub(crate) fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, 
         }
         "people.edit_tie" => {
             let (from, to, kind, s) = edit_tie(cmd)?;
-            w.ties.retain(|t| !(t.from == from && t.to == to && t.kind == kind));
+            w.ties.cut(from, |t| t.to == to && t.kind == kind);
             if s != 0.0 { w.ties.add(Tie { from, to, kind, strength: s, since: w.date, hidden: cmd.flag("hidden"), known_to: vec![] }); }
             if let E::Person(p) = from { if p.i() < w.people.len() { attitude::refresh(w, p); } }
             Ok(Outcome { key: "result.people.edit".into(), ..Default::default() })

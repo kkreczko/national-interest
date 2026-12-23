@@ -77,7 +77,32 @@ impl Ties {
         }
         !found.is_empty()
     }
-    pub fn retain(&mut self, f: impl FnMut(&Tie) -> bool) { self.list.retain(f); self.reindex(); }
+    pub fn cut(&mut self, from: EntityRef, f: impl Fn(&Tie) -> bool) -> bool {
+        let found: Vec<u32> = self.by_from.get(&from).into_iter().flatten().copied().filter(|i| f(&self.list[*i as usize])).collect();
+        for i in found.iter().rev() {
+            let last = self.list.len() as u32 - 1;
+            let gone = self.list.swap_remove(*i as usize);
+            Self::drop_index(&mut self.by_to, gone.to, *i);
+            Self::drop_index(&mut self.by_from, gone.from, *i);
+            if *i != last {
+                let (a, b) = { let t = &self.list[*i as usize]; (t.to, t.from) };
+                for (map, k) in [(&mut self.by_to, a), (&mut self.by_from, b)] {
+                    Self::drop_index(map, k, last);
+                    let v = map.entry(k).or_default();
+                    if let Err(at) = v.binary_search(i) { v.insert(at, *i); }
+                }
+            }
+        }
+        !found.is_empty()
+    }
+    fn drop_index(map: &mut BTreeMap<EntityRef, Vec<u32>>, k: EntityRef, i: u32) {
+        if let Some(v) = map.get_mut(&k) { v.retain(|x| *x != i); if v.is_empty() { map.remove(&k); } }
+    }
+    pub fn retain(&mut self, f: impl FnMut(&Tie) -> bool) {
+        let n = self.list.len();
+        self.list.retain(f);
+        if self.list.len() != n { self.reindex(); }
+    }
     pub fn reindex(&mut self) {
         self.by_to.clear();
         self.by_from.clear();
