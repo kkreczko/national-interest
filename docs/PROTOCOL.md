@@ -85,6 +85,8 @@ Parametr `country` to kod ISO albo numer; bez niego państwo gracza.
 | `nations.military` | własne siły dokładnie, cudze według wywiadu |
 | `nations.ai` | plan, cele i dziennik decyzji (własne państwo albo tryb obserwatora) |
 
+Pozostałe akcje dyplomatyczne: `nations.diplomatic_ties {country, step: break|restore|expel}`, `found_bloc {name, members: [ISO] albo tekst po przecinku, kind: alliance|union}` (każde państwo decyduje samo, odmowa nie jest ostateczna), `bloc_stance {bloc, topic: green_deal|treaty|common_army|primacy|migration, stance: support|reject}`, `pledge {country, what: no_troops}`. `nations.demand` zna też `return_object` z polem `object`.
+
 ## Społeczeństwo (`society.*`)
 `society.overview {country}`: `groups`, `stance`, `drivers` (składniki poparcia), `issues`, `unrest`. `society.population {country}`: wiek × wykształcenie, urodzenia, zgony, migracje, absolwenci.
 
@@ -111,6 +113,9 @@ Parametry `country` (kod ISO, numer albo `country:<id>`, domyślnie państwo gra
 | `politics.assessment` | | `score` 0–100, `grades[{id, name, value, text}]`, `verdict`, `current_government`, `governments[]` |
 | `politics.policies` | | wszystkie pokrętła: `value, shown, usual, min, max, unit, domain, decree` |
 | `politics.people` | | do 80 osób, którym można powierzyć urząd |
+| `politics.powers` | | `president` (zaufanie, konflikt z rządem, weta), `ruler`, `house` (druga izba), `court` (sędziowie, sprawy z przewidywanymi głosami, kandydaci na wolne miejsca), `regions` (szefowie władz, stosunki, `refuses[]`), `federal`, `strain`; brak organu to `null` |
+| `politics.members` | `chamber: lower\|upper\|regions`, `bill?` | imienna lista: `complete` (czy każde miejsce ma osobę), `members[{id, name, party, region, vote, why, promised}]`; `vote` powyżej zera to głos „za” |
+| `politics.stand` (W) | `person, matter` | jak dana osoba dziś zagłosuje; `matter` to `bill:12` albo `case:3` |
 
 `forecast`: `{yes, no, needed, passes, chance, veto, override_needed, parties[{party, seats, yes, for, reasons[{text, value}]}], rebels[{person, yes, votes, text}]}`.
 
@@ -125,6 +130,8 @@ Klocki prawa w `ops` (obok dawnych `set_policy`, `tariff` itd.):
 Kwota w `benefit` to suma miesięczna na osobę, w `levy` roczna od sztuki lub osoby, obie w jednostkach modelu: kwota na ekranie podzielona przez `per_unit` z `politics.bricks`. Limit o jednostce `money` jest krotnością średniego dochodu. Temat spoza listy to `other` z własnym `label`. Serwer dokłada zmiany pochodne (np. składki i wydatki po likwidacji instytucji), więc po `politics.draft` wysyłaj zwrócone `ops`.
 
 Akcje: `politics.bill {title, text?, ops, urgent?}`, `decree {title, text?, ops}`, `negotiate {bill, party, offer: law|office|region|bill, ops?, office?, region?, money?, other?}`, `position {bill, stance: support|neutral|oppose}`, `withdraw {bill}`, `repeal {law}`, `early_election`, `confidence_vote`, `appoint {office, person}`, `dismiss {office}`, `coalition {party, join}`, `address {topic: reform|unity|threat|apology}`, `emergency {months}` (0 kończy), `delegate {domain, on}`, `favor {pillar, budget}` (część PKB), `purge {pillar}`, `rig {scale}` (tajna). `ops` to lista `LawOp`, obiekty z `law.translate` albo zwykły tekst.
+
+Ośrodki władzy: `sign_deal {bill, offer: law|office|region|bill, …}` (umowa z prezydentem), `nominate_judge {person}`, `pack_court {seats}`, `verdict {case, comply}`, `region_deal {region, money}`, `force_region {region}`. Pojedynczą osobę przekonuje `people.deal {person, demand: "vote", matter, amount?, against?}` albo zwykła rozmowa. Projekt ma `path {step, step_name, waiting, lower, upper, overturned, signed}`, a `forecast` dodatkowo `upper` i `president`.
 
 Partie (grupa akcji `parties`): `found_party {person, kind, issue?, name?, against?, secret?, budget?, insiders?}` (`secret` tworzy tajną operację, `against` ustawia program pod wyborców tej partii, `budget` to część PKB), `merge {party, form: merger|list}`, `campaign {topic, region?, group?, budget?}`, `programme {axis: econ|social|auth|foreign, direction: -1..1}`, `party_leader {person}`, `rename_party {name?}`, `poach {person, offer: money|office|conviction, budget?}` (tu `budget` to kwota), `provoke_split {party, person?, budget, insiders?}` (tajna), `register {party, decision: allow|refuse|ban}`, `legalize {party}`. Działają na partię rządzącą. Podgląd podaje `effects.will`: powyżej zera druga strona się zgadza. Próg wyborczy to zwykła ustawa: polityka `election_threshold`. Numer partii jest stały; po połączeniu `heir` wskazuje następcę.
 
