@@ -80,6 +80,17 @@ Turowa strategia, w której prowadzisz prawdziwe państwo z fikcyjnymi ludźmi. 
 - **Zachowania konsumentów:** zamienniki przy wzroście cen, odkładanie dużych zakupów, zakupy na zapas w panice, oszczędzanie ze strachu przed bezrobociem.
 - **Próby łańcuchów skutków:** ten sam świat z jednym wstrząsem i bez niego. Droższa ropa: paliwa, transport, ceny w sklepach, stopy, wzrost. Niższe stopy: kredyt, mieszkania, budownictwo, cement i stal, zatrudnienie, ceny. Kierunek, opóźnienie i skala porównane z literaturą.
 
+## Ustawy bez granic: instytucje i klocki prawa
+
+Życzenie z 23.12.2026: ustawy mają mocno zmieniać państwo, a zakres pomysłów ma być jak najszerszy (likwidacja ZUS, prywatyzacja służby zdrowia i policji, upaństwowienie deweloperów, prohibicja). Pomiar z tego dnia: interpretacja bez modelu rozumiała w całości 2 z 12 takich pomysłów.
+
+- **Instytucje jako byty:** emerytury, zdrowie, policja, sądy, więzienia, szkoły, uczelnie, wojsko, straż, koleje, poczta, media publiczne, opieka społeczna i inne. Każda ma dostawcę (państwo, samorząd, firmy, organizacje, nikt), sposób płacenia (podatki, składki, ubezpieczenie, własna kieszeń), zakres uprawnionych, pracowników, jakość i nabyte prawa ludzi.
+- **Klocki prawa:** zmiana instytucji; upaństwowienie, prywatyzacja, monopol lub licencje dla całej branży; zakaz towaru lub działalności z karą i siłą egzekwowania; dowolna danina (od czego, kto płaci, ile); dowolne świadczenie (kto, ile, pod jakim warunkiem); limit lub obowiązek (kto, co, ile); okres przejściowy i odszkodowania.
+- **Czarny rynek dla każdego towaru:** zakaz alkoholu działa jak prohibicja: przemyt, bimber, zatrucia, gangi, utracona akcyza, korupcja w policji.
+- **Skutki, które wynikają z mechanizmów:** prywatna policja chroni tych, których na nią stać, a brak emerytur zmienia oszczędzanie, biedę starszych i pracę dzieci w rodzinnych firmach.
+- **Uczciwa granica:** ustawa pokazuje przed głosowaniem, które jej części działają w symulacji, a które są tylko symboliczne. Nic nie udaje, że działa.
+- **Miernik:** stały zestaw co najmniej 150 pomysłów zapisanych potocznie po polsku i angielsku; liczony odsetek zrozumianych i odsetek, który zmienia świat w sprawdzonym kierunku.
+
 ## Etap po złożeniu v1: pogoda, klęski i zarządzanie kryzysowe
 
 Życzenie z 23.12.2026. Zaczyna się, gdy gospodarka jest skalibrowana, a wszystkie systemy działają razem.
