@@ -18,13 +18,14 @@ void vertex() {
 	kind = CUSTOM0.w;
 	float shift = nearest(anchor.x) - anchor.x;
 	vec2 at = VERTEX.xz + vec2(shift, 0.0);
-	float dist = distance(vec3(at.x, 0.0, at.y), eye);
+	float dist = distance(vec3(anchor.x + shift, 0.0, anchor.y), eye);
 	float em = size / (pixel * dist / max(distance(vec3(focus.x, 0.0, focus.y), eye), 0.01));
+	float roomy = VIEWPORT_SIZE.y / 900.0 * mix(1.0, 2.0, drawn);
 	if (kind < 0.5) {
-		show = smoothstep(7.5, 12.0, em) * (1.0 - smoothstep(82.0, 118.0, em)) * 0.86;
+		show = smoothstep(7.5, 12.0, em) * (1.0 - smoothstep(82.0, 104.0, em / roomy)) * 0.86;
 	} else if (kind < 2.5) {
 		float above = em / size * (kind - 1.0) * 1000.0;
-		show = smoothstep(86.0, 118.0, above) * smoothstep(12.0, 16.0, em) * (1.0 - smoothstep(48.0, 90.0, em)) * 0.62 * hush;
+		show = smoothstep(98.0, 122.0, above / roomy) * smoothstep(12.0, 16.0, em) * (1.0 - smoothstep(48.0, 90.0, em)) * 0.62 * hush;
 	} else {
 		show = smoothstep(9.0, 13.0, em) * (1.0 - smoothstep(70.0, 130.0, em)) * 0.72;
 	}

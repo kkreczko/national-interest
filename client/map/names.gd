@@ -28,6 +28,7 @@ func build() -> void:
 	for i in _store.countries.size():
 		var p: Variant = spots.countries[i].get(I18n.lang)
 		if p != null:
+			frames.append([Vector2(p[0], p[1]), p[4], p[5], p[2], 0.0])
 			_lay(_store.country_name(i).to_upper(), "bold", p, 0.0, 1.25)
 	for i in _store.regions.size():
 		var p: Variant = spots.regions[i].get(I18n.lang)

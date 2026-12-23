@@ -9,6 +9,9 @@ var _shown := {}
 var _boxes: Array[Rect2] = []
 var _wait := 0.0
 var _names: Node
+var _picked: Array = []
+var _picked_for := -1.0
+var _widths := {}
 var blocked: Array[Rect2] = []
 
 func setup(store: RefCounted, rig: Camera3D, names: Node) -> void:
@@ -27,6 +30,7 @@ func _rank(i: int) -> float:
 
 func reset() -> void:
 	_shown.clear()
+	_widths.clear()
 	_wait = 0.0
 
 func step(dt: float, moved: bool) -> void:
@@ -56,31 +60,38 @@ func _choose() -> void:
 	if span > 820.0:
 		return
 	var least := 4.0e6 if span > 520.0 else 1.4e6 if span > 330.0 else 5.0e5 if span > 190.0 else 1.6e5 if span > 90.0 else 0.0
+	if least != _picked_for:
+		_picked_for = least
+		_picked = _order.filter(func(i: int) -> bool: return _cities[i][3] >= least or _cities[i][6] > 0)
 	var view := Rect2(Vector2(-60, -20), size + Vector2(120, 40))
 	var half := Vector2(span * size.x / maxf(size.y, 1.0) * 0.75 + 4.0, span * 0.95 + 4.0)
 	_boxes = blocked.duplicate()
 	var soft: Array[Rect2] = []
+	var ratio: float = size.y / maxf(get_window().size.y, 1.0) / _rig.pixel
+	var mid: Vector2 = _rig.focus
 	for f: Array in _names.frames:
-		var em: float = f[1] / _rig.pixel * size.y / maxf(get_window().size.y, 1.0)
-		if em > 13.0 and em < 90.0 and em * f[4] / f[1] > 80.0 and absf(wrapf(f[0].x - _rig.focus.x, -4096.0, 4096.0)) < half.x and absf(f[0].y - _rig.focus.y) < half.y:
+		var spot: Vector2 = f[0]
+		if absf(spot.y - mid.y) > half.y:
+			continue
+		var em: float = f[1] * ratio
+		if em > 13.0 and em < 90.0 and (f[4] == 0.0 or em * f[4] / f[1] > size.y * 0.1) and absf(wrapf(spot.x - mid.x, -4096.0, 4096.0)) < half.x:
 			var c := point(f[0])
 			var w: float = f[2] / f[1] * em * 0.5
 			var box := Vector2(absf(cos(f[3])) * w + absf(sin(f[3])) * em * 0.4, absf(sin(f[3])) * w + em * 0.4)
 			soft.append(Rect2(c - box, box * 2.0))
 	var count := 0
-	for i: int in _order:
+	for i: int in _picked:
 		var c: Array = _cities[i]
-		if c[3] < least and not (c[6] > 0 and span < 620.0):
+		if absf(c[5] - mid.y) > half.y or absf(wrapf(c[4] - mid.x, -4096.0, 4096.0)) > half.x:
+			continue
+		if c[3] < least and span >= 620.0:
 			continue
 		var p := Vector2(c[4], c[5])
-		if absf(p.y - _rig.focus.y) > half.y or absf(wrapf(p.x - _rig.focus.x, -4096.0, 4096.0)) > half.x:
-			continue
 		var at := point(p)
 		if not view.has_point(at):
 			continue
 		var fs := _size(c)
-		var text: String = c[1 if I18n.lang == "pl" else 2]
-		var w := _face(c).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var w := _wide(i, c, fs)
 		var old: int = _shown[i][2] if _shown.has(i) else -1
 		var best := -1
 		for pass_i in 2:
@@ -102,6 +113,12 @@ func _choose() -> void:
 		count += 1
 		if count > 80:
 			break
+
+func _wide(i: int, c: Array, fs: int) -> float:
+	var key := i * 64 + fs
+	if not _widths.has(key):
+		_widths[key] = _face(c).get_string_size(c[1 if I18n.lang == "pl" else 2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	return _widths[key]
 
 func _free(r: Rect2, list: Array[Rect2]) -> bool:
 	for b in list:
@@ -141,7 +158,7 @@ func _draw() -> void:
 		var fs := _size(c)
 		var font := _face(c)
 		var text: String = c[1 if I18n.lang == "pl" else 2]
-		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var w := _wide(i, c, fs)
 		var r := _box(at, w, fs, s[2], c)
 		if not near:
 			var d := 3.0 + (1.0 if c[3] > 1.0e6 else 0.0)

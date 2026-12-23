@@ -19,6 +19,11 @@ var _cell := 32.0
 var _key := Vector3i(-99999, 0, 0)
 var _smoke: MultiMeshInstance3D
 var _stacks: Array = []
+var _fresh: Array = []
+var _queue: Array = []
+var _centre := Vector2.ZERO
+var _extent := 0.0
+var _away := 0.0
 
 func setup(store: RefCounted, shade: RefCounted) -> void:
 	_store = store
@@ -27,10 +32,7 @@ func setup(store: RefCounted, shade: RefCounted) -> void:
 	store.blobs.erase("props")
 	_cell = store.tables.props.cell
 	for r: Array in store.tables.props.runs:
-		var k := Vector2i(r[0], r[1])
-		if not _cells.has(k):
-			_cells[k] = []
-		_cells[k].append([int(r[2]), int(r[3]), int(r[4])])
+		_cells[Vector3i(int(r[0]), int(r[1]), int(r[2]))] = Vector2i(int(r[3]), int(r[4]))
 	var maker: RefCounted = load("res://map/models.gd").new()
 	for i in KINDS.size():
 		var m: ShaderMaterial = shade.make("prop")
@@ -88,7 +90,7 @@ func track(focus: Vector2, span: float) -> void:
 	if not visible:
 		return
 	var near := 1.0 - smoothstep(20.0, 34.0, span)
-	var wide := smoothstep(18.0, 30.0, span) * (1.0 - smoothstep(75.0, 115.0, span))
+	var wide := smoothstep(18.0, 30.0, span) * (1.0 - smoothstep(58.0, 84.0, span))
 	for i in 4:
 		var s := near if i < 2 else wide
 		trees[i].visible = s > 0.02 and trees[i].get_meta("on")
@@ -99,40 +101,52 @@ func track(focus: Vector2, span: float) -> void:
 	var key := Vector3i(roundi(focus.x / step), roundi(focus.y / step), roundi(log(extent) * 4.0))
 	if key != _key:
 		_key = key
-		_fill(focus, extent + step * 2.0)
+		_centre = focus
+		_extent = extent + step * 2.0
+		_away = span * 1.1
+		_queue = range(KINDS.size())
+		_fresh = []
 
-func _fill(focus: Vector2, extent: float) -> void:
-	var piles: Array[PackedFloat32Array] = []
-	for i in KINDS.size():
-		piles.append(PackedFloat32Array())
-	var wide := int(8192.0 / _cell)
-	var x0 := floori((focus.x - extent * 1.6) / _cell)
-	var x1 := floori((focus.x + extent * 1.6) / _cell)
-	var z0 := floori((focus.y - extent) / _cell)
-	var z1 := floori((focus.y + extent) / _cell)
-	for z in range(z0, z1 + 1):
-		for x in range(x0, x1 + 1):
-			var gap := Vector2(maxf(absf((x + 0.5) * _cell - focus.x) - _cell * 0.5, 0.0), maxf(absf((z + 0.5) * _cell - focus.y) - _cell * 0.5, 0.0)).length()
-			for r: Array in _cells.get(Vector2i(posmod(x, wide), z), []):
-				if gap < REACH[r[0]] and (density >= 1.0 or r[0] > 1 or extent < 70.0):
-					piles[r[0]].append_array(_floats.slice(r[1] * FLOATS, (r[1] + r[2]) * FLOATS))
-	_stacks = []
-	for i in KINDS.size():
-		var mm := _sets[i].multimesh
-		var n := piles[i].size() / FLOATS
-		_sets[i].visible = n > 0
-		if n == 0:
-			continue
-		if mm.instance_count < n or mm.instance_count > n * 4 + 64:
-			mm.instance_count = n + n / 4
-		mm.visible_instance_count = n
-		var full := piles[i]
-		full.resize(mm.instance_count * FLOATS)
-		mm.buffer = full
-		if KINDS[i] in ["coal", "nuclear", "factory", "gas"]:
-			for k in mini(n, 60):
-				_stacks.append([Vector2(piles[i][k * FLOATS + 3], piles[i][k * FLOATS + 11]), i, piles[i][k * FLOATS + 5], Vector2(piles[i][k * FLOATS], piles[i][k * FLOATS + 2])])
-	_puffs()
+func _process(_dt: float) -> void:
+	if _queue.is_empty():
+		return
+	var t := Time.get_ticks_usec()
+	while not _queue.is_empty() and Time.get_ticks_usec() - t < 1500:
+		_fill(_queue.pop_back())
+	if _queue.is_empty():
+		_stacks = _fresh
+		_puffs()
+
+func _fill(kind: int) -> void:
+	var pile := PackedFloat32Array()
+	var reach := minf(REACH[kind], _extent * 1.6)
+	if REACH[kind] > _away and (density >= 1.0 or kind > 1 or _extent < 70.0):
+		var wide := int(8192.0 / _cell)
+		var x0 := floori((_centre.x - reach) / _cell)
+		var x1 := floori((_centre.x + reach) / _cell)
+		var z0 := floori((_centre.y - minf(reach, _extent)) / _cell)
+		var z1 := floori((_centre.y + minf(reach, _extent)) / _cell)
+		for z in range(z0, z1 + 1):
+			for x in range(x0, x1 + 1):
+				var run: Variant = _cells.get(Vector3i(posmod(x, wide), z, kind))
+				if run == null:
+					continue
+				var gap := Vector2(maxf(absf((x + 0.5) * _cell - _centre.x) - _cell * 0.5, 0.0), maxf(absf((z + 0.5) * _cell - _centre.y) - _cell * 0.5, 0.0))
+				if gap.length_squared() < reach * reach:
+					pile.append_array(_floats.slice(run.x * FLOATS, (run.x + run.y) * FLOATS))
+	var mm := _sets[kind].multimesh
+	var n := pile.size() / FLOATS
+	_sets[kind].visible = n > 0
+	if n == 0:
+		return
+	if KINDS[kind] in ["coal", "nuclear", "factory", "gas"]:
+		for k in mini(n, 60):
+			_fresh.append([Vector2(pile[k * FLOATS + 3], pile[k * FLOATS + 11]), kind, pile[k * FLOATS + 5], Vector2(pile[k * FLOATS], pile[k * FLOATS + 2])])
+	if mm.instance_count < n or mm.instance_count > n * 4 + 64:
+		mm.instance_count = n + n / 4
+	mm.visible_instance_count = n
+	pile.resize(mm.instance_count * FLOATS)
+	mm.buffer = pile
 
 func _puffs() -> void:
 	_smoke.visible = smoke_on

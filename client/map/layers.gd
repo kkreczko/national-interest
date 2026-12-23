@@ -176,7 +176,7 @@ func _format(kind: String, v: float) -> String:
 		"percent":
 			return I18n.percent(v, 0 if absf(v) >= 0.1 else 1)
 		"dollar":
-			return I18n.num(v) + " $"
+			return I18n.t("map.dollars", {"n": I18n.num(v)})
 		"index":
 			return I18n.num(v * 100.0)
 		"ratio":

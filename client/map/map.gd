@@ -386,16 +386,18 @@ func _on_refreshed() -> void:
 	_network()
 
 func _network() -> void:
-	var r: Dictionary = await Net.ask("economy.network")
-	if not r.ok or not r.result is Dictionary:
-		return
-	feed_network(r.result)
+	var r: Dictionary = await Net.ask("economy.network", {"world": true})
+	if r.ok and r.result is Dictionary:
+		feed_network(r.result)
 
 func feed_network(data: Dictionary) -> void:
-	var load: Array = data.get("load", [])
-	var open: Array = data.get("open", [])
 	var states := {}
-	for i in load.size():
-		states[i] = [float(load[i]), 0.0 if i >= open.size() or float(open[i]) > 0.02 else 1.0]
+	var fresh: Array = []
+	for e: Dictionary in data.get("edges", []):
+		var i := int(e.i)
+		states[i] = [float(e.load), 1.0 if e.closed else clampf(float(e.damage), 0.0, 0.8)]
+		if e.get("new", false):
+			fresh.append(e)
 	ribbons.feed(states)
+	ribbons.extend(fresh)
 	traffic.feed(states)

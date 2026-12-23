@@ -7,7 +7,7 @@ const GROUPS := {
 	"deal": ["treaty", "offer", "peace", "sanctions", "relations", "accession", "relief"],
 	"works": ["project", "privatized", "rescue", "bank", "firm", "price", "shortage", "tax"],
 }
-var _tones := {"battle": Look.CINNABAR, "people": Look.OCHRE, "power": Look.STEEL, "deal": Look.MOSS, "works": Look.DESK_LINE, "other": Look.DESK_LINE}
+var _tones := {"battle": Look.RED, "people": Look.BRASS, "power": Look.BLUE, "deal": Look.GREEN, "works": Look.NIGHT_RULE, "other": Look.NIGHT_RULE}
 
 var _store: RefCounted
 var _rig: Camera3D
@@ -31,12 +31,13 @@ func refresh() -> void:
 func feed(events: Array) -> void:
 	var by := {}
 	for e: Dictionary in events:
-		if e.get("region") == null:
-			continue
-		var region := int(e.region)
 		var weight := float(e.get("importance", 0.0))
+		var lands: Array = e.get("countries", [])
+		if e.get("region") == null and (lands.is_empty() or weight < 45.0):
+			continue
+		var region := int(e.region) if e.get("region") != null else int(_store.countries[int(lands[0])][4])
 		if not by.has(region) or by[region][2] < weight:
-			by[region] = [region, _group(str(e.get("key", ""))), weight, str(e.get("text", "")), (by[region][4] if by.has(region) else 0) + 1]
+			by[region] = [region, _group(str(e.get("key", ""))), weight, str(e.get("title", "")), (by[region][4] if by.has(region) else 0) + 1]
 		else:
 			by[region][4] += 1
 	_items = by.values()
@@ -70,6 +71,7 @@ func _draw() -> void:
 		return
 	var view := Rect2(Vector2(-30, -30), size + Vector2(60, 60))
 	var taken: Array[Vector2] = []
+	var covered: Array[Rect2] = []
 	for it: Array in _items:
 		var p: Vector2 = _store.town(it[0])
 		if absf(wrapf(p.x - _rig.focus.x, -4096.0, 4096.0)) > span * 1.6 or absf(p.y - _rig.focus.y) > span:
@@ -85,7 +87,9 @@ func _draw() -> void:
 		if hidden:
 			continue
 		taken.append(pin)
+		covered.append(Rect2(pin - Vector2(r + 3.0, r + 3.0), Vector2(r * 2.0 + 6.0, r * 1.8 + 3.0)))
 		_pin(pin, at, r * smoothstep(0.0, 1.0, _age), it[1])
+	_captions.blocked = covered
 
 func _pin(c: Vector2, tip: Vector2, r: float, group: String) -> void:
 	if r < 1.0:

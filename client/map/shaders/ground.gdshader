@@ -155,7 +155,7 @@ vec3 land_tone(vec2 q, vec2 p, float km, vec4 bio, float slope, float lat, float
 	vec3 rock = mix(lin(vec3(0.561, 0.518, 0.463)), lin(vec3(0.690, 0.604, 0.494)), dry);
 	base = mix(base, rock, clamp(smoothstep(0.28, 0.75, slope + (n1.z - 0.5) * 0.3) * smoothstep(0.35, 1.1, km) + smoothstep(1.7, 3.2, km + (n1.x - 0.5)) * 0.7, 0.0, 1.0));
 	float line_km = mix(5.4, 0.6, smoothstep(18.0, 70.0, abs(lat))) + dry * 1.3 - 0.4;
-	float snow = smoothstep(line_km, line_km + 0.9, km + (n1.x - 0.5) * 1.1 - slope * 0.5);
+	float snow = smoothstep(line_km + 0.15, line_km + 1.05, km + (n1.x - 0.5) * 0.3 + speck * 0.35 - slope * 0.5);
 	base = mix(base, lin(vec3(0.918, 0.929, 0.922)), max(snow, smoothstep(0.35, 0.75, bio.b + (n1.z - 0.5) * 0.5 - slope * 0.25)));
 	float town = smoothstep(0.1, 0.7, bio.a + (n1.z - 0.5) * 0.35);
 	vec3 lots = texture(fields_tex, q / 5.0).rgb;
