@@ -28,3 +28,13 @@ Pole `estimated` każdego państwa wymienia wskaźniki, które nie pochodzą wpr
 - **Specjalizacje branż, udziały w kopalinach, podział kopalin na regiony, szara strefa, narkotyki, broń, przestępczość i cyberofensywa**: szacunki autora na podstawie ogólnej znajomości raportów USGS, World Nuclear Association, UNODC, Global Organized Crime Index i Europolu, a nie import ich danych.
 - **Elektrownie**: moc państwa wynika z produkcji i typowego wykorzystania, regiony z bazy WRI; nowe wiatraki i panele rozłożone według powierzchni i ludności.
 - **Sieć**: przebieg granic i przejść z Natural Earth. Przepustowości dróg i kolei to model skalowany do krajowych przewozów, portów i rurociągów to rząd wielkości wpisany ręcznie.
+
+## Format mapy i pola dodatkowe
+
+- `client/map/height*.png` ma 16 bitów rozłożonych na dwa kanały RGB: metry = R·256 + G − 12000. Godot 4.6 zmniejsza szare PNG 16-bitowe do 8 bitów, stąd ten zapis. Ląd co 2 m, dno co 50 m; każdy piksel lądu ma wysokość dodatnią.
+- `water*.png`: R = rzeki, G = jeziora.
+- Lewa krawędź mapy świata leży na 168,5° W (Cieśnina Beringa), żeby nie przecinać Rosji; długości mniejsze od tej wartości zawija się o 360°. Wzór jest w `map.json` (`projection`).
+- Punkty w `map.json` są w pikselach `regions.png`; `europe.rect` to położenie wycinka Europy w tych pikselach. `coast` to dodatkowe linie brzegowe.
+- Duże jeziora (m.in. Wielkie Jeziora, Bajkał, Ładoga) mają w rastrze regionów wartość 0.
+- W `network.json` krawędzie mogą mieć `status` (`closed`, `offline`, `construction`, `restricted`, `reduced`, `disrupted`), `design` (przepustowość projektowa nieczynnego rurociągu) i `capacity_now` (Ormuz: przepustowość w grudniu 2026, gdy `capacity` to poziom normalny).
+- `occupied_by` w `regions.json`: Krym, obwód doniecki i ługański. Zajęte części obwodów zaporoskiego i chersońskiego nie są wydzielone.

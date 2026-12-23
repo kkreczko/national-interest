@@ -74,14 +74,14 @@ def maps():
     M = ROOT / "client/map"; J = load(M / "map.json"); T = 0; raster = {}
     for k in ("world", "europe"):
         v = J[k]
-        for f in ("regions", "height"):
-            im = Image.open(M / v[f]); ok(im.size == (v["width"], v["height"]), k, f, "rozmiar", im.size); ok(max(im.size) <= 8192, k, f, "za duży")
-            if f == "regions": ok(im.mode == "RGB", "tryb", im.mode); a = np.asarray(im).astype(np.int64); raster[k] = a[..., 0] << 16 | a[..., 1] << 8 | a[..., 2]
-            else: ok(im.mode in ("I;16", "I"), "height nie jest 16-bitowy", im.mode)
+        im = {f: Image.open(M / n) for f, n in v["files"].items()}
+        for f, i in im.items(): ok(max(i.size) <= 8192, k, f, "za duży", i.size); ok(i.mode == "RGB", k, f, "tryb", i.mode); ok(abs(i.size[0] / i.size[1] / (v["width"] / v["height"]) - 1) < .002, k, f, "proporcje", i.size)
+        ok(im["regions"].size == (v["width"], v["height"]), k, "rozmiar rastra"); a = np.asarray(im["regions"]).astype(np.int64); raster[k] = a[..., 0] << 16 | a[..., 1] << 8 | a[..., 2]
+        a = np.asarray(im["height"]).astype(np.int32); h = a[..., 0] * 256 + a[..., 1] - J["relief"]["offset"]; ok(h.min() > -11500 and 3500 < h.max() < 8900, k, "zakres wysokości", h.min(), h.max()); land = np.asarray(Image.fromarray((raster[k] > 0).astype(np.uint8) * 255).resize(im["height"].size, Image.BOX)); ok((h[land == 255] > 0).all(), k, "ląd poniżej poziomu morza"); ok(((h < 0) & (land > 200)).sum() == 0, k, "maska lądu")
     ids = np.bincount(raster["world"].ravel()); ok(len(ids) == len(R) + 1, "indeksy w rastrze", len(ids) - 1, len(R)); miss = [R[i]["id"] for i in range(min(len(R), len(ids) - 1)) if not ids[i + 1]]; ok(not miss, "regiony bez pikseli", miss)
     ok(raster["europe"].max() <= len(R), "indeks spoza listy w Europie")
     def px(lat, lon, v):
-        y = 1.25 * math.log(math.tan(math.pi / 4 + .4 * math.radians(lat))); return int((math.radians(lon) - v["x0"]) / (v["x1"] - v["x0"]) * v["width"]), int((v["y1"] - y) / (v["y1"] - v["y0"]) * v["height"])
+        y = 1.25 * math.log(math.tan(math.pi / 4 + .4 * math.radians(lat))); lon += 360 if lon < J["world"]["lon0"] else 0; return int((math.radians(lon) - v["x0"]) / (v["x1"] - v["x0"]) * v["width"]), int((v["y1"] - y) / (v["y1"] - v["y0"]) * v["height"])
     for k in ("world", "europe"):
         v = J[k]; off = []
         for i, r in enumerate(R):
