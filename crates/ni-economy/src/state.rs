@@ -35,7 +35,7 @@ pub fn labor(st: &Stat, c: &mut Country) {
     let ret = c.policies[st.p.retirement_age];
     let army = (c.military.personnel - c.econ.x.mil0) / 1000.0;
     let x = &c.econ.x;
-    let k = x.participation * (1.0 + 0.12 * (x.part_wage - 1.0).clamp(-0.5, 0.5));
+    let pull = 1.0 + 0.12 * (x.part_wage - 1.0).clamp(-0.5, 0.5);
     let older = (ret - x.retire0) / 5.0;
     let total: f64 = c.regions.iter().filter(|r| r.occupied_by.is_none()).map(|r| r.pop.aged(15, 65)).sum::<f64>().max(1e-9);
     let mut all = 0.0;
@@ -43,11 +43,13 @@ pub fn labor(st: &Stat, c: &mut Country) {
         if r.occupied_by.is_some() { r.econ.labor = 0.0; continue; }
         let n = r.pop.aged(15, 65);
         let extra = if older >= 0.0 { older * r.pop.aged(65, 70) * 0.55 } else { older * r.pop.aged(60, 65) * 0.5 };
-        r.econ.labor = (n * k + extra - army * n / total).max(0.01 * n);
+        r.econ.labor = (n * r.econ.participation * pull + extra - army * n / total).max(0.01 * n);
         all += r.econ.labor;
     }
     c.econ.x.labor_force = all;
 }
+
+pub fn pace(x: &EconX) -> f64 { ((x.expected + x.tfp_trend) / 12.0).clamp(-0.004, 0.12) }
 
 pub fn households(st: &Stat, c: &mut Country, frozen: bool) {
     let p = |k: usize| c.policies[k];
@@ -76,6 +78,7 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool) {
     let target_debt = x.hh_ratio * (1.0 - 2.5 * ((m.loan_rate - x.expected) - x.hh_rate).clamp(-0.1, 0.15)).max(0.2) * (0.5 + 0.5 * x.credit);
     let mut debt_now = 0.0;
     let k_smooth = if frozen { 0.5 } else { 0.2 };
+    let pace = if frozen { 0.0 } else { pace(x) };
     for (r, h) in regions.iter_mut().zip(&heads) {
         if *h <= 0.0 { r.groups.iter_mut().for_each(|g| { g.income = 0.0; g.spending = 0.0; }); r.econ.earned = [0.0; 10]; r.econ.other_income = [0.0; 10]; r.econ.spent = [0.0; 10]; continue; }
         for k in 0..10 {
@@ -101,9 +104,10 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool) {
             let pay = ledger.pay(g.acc, bank, g.debt * m.loan_rate / 12.0, Flow::Interest);
             income -= pay;
             let gap = goal - g.debt;
+            let gap = gap + 30.0 * pace * g.debt * x.credit;
             if gap > 0.0 { let v = ledger.issue(g.acc, gap / 30.0, Flow::Loan); g.debt += v; *loans += v; x.new_loans += v; } else { let v = ledger.retire(g.acc, (-gap / 30.0).min(g.debt), Flow::Repayment); g.debt -= v; *loans -= v; }
             debt_now += g.debt;
-            if e.steady[k] == 0.0 { e.steady[k] = income; } else { e.steady[k] += (income - e.steady[k]) * k_smooth; }
+            if e.steady[k] == 0.0 { e.steady[k] = income; } else { let s = e.steady[k] * (1.0 + pace); e.steady[k] = s + (income - s) * k_smooth; }
             g.income = if g.size > 0.0 { (e.steady[k] / g.size / m.cpi * 1000.0).max(0.0) } else { 0.0 };
             g.spending = if g.size > 0.0 { e.spent[k] / g.size / m.cpi * 1000.0 } else { 0.0 };
             e.earned[k] = 0.0;
@@ -115,10 +119,21 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool) {
     x.month_budget.push(("bond_interest_home".into(), -bond_income));
 }
 
+pub fn bank_share(st: &Stat, c: &mut Country, before: f64) {
+    let heads: Vec<f64> = c.regions.iter().map(|r| if r.occupied_by.is_none() { r.groups.iter().map(|g| g.size).sum() } else { 0.0 }).collect();
+    let all: f64 = heads.iter().sum::<f64>().max(1e-9);
+    let need = c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * c.econ.x.bonds.bank);
+    let Country { regions, econ, .. } = c;
+    let gain = (econ.ledger.balance(econ.bank) - before).max(0.0);
+    firms::level(&mut econ.ledger, econ.bank, 1.15 * need + gain / 0.15);
+    firms::spread_owners(&mut econ.ledger, regions, &heads, all, econ.bank, gain, Flow::Dividend);
+    econ.bank_equity = econ.ledger.balance(econ.bank);
+}
+
 pub fn plans(c: &mut Country) {
     let Country { regions, econ, .. } = c;
     let x = &econ.x;
-    let mood = 1.0 + 0.06 * (econ.m.consumer_confidence - 0.5);
+    let mood = (1.0 + 0.06 * (econ.m.consumer_confidence - 0.5)) * (1.0 + pace(x));
     for r in regions.iter_mut() {
         if r.occupied_by.is_some() { r.econ.plan = [0.0; 10]; continue; }
         for k in 0..10 {
@@ -126,14 +141,14 @@ pub fn plans(c: &mut Country) {
             let steady = e.steady[k].max(0.0);
             let wealth = econ.ledger.balance(r.groups[k].acc);
             let real = 1.0 - 0.6 * ((econ.m.loan_rate - x.expected) - x.hh_rate).clamp(-0.1, 0.15);
-            e.plan[k] = ((steady - SLOW * (e.nest[k] * steady - wealth)) * mood * real).clamp(0.02 * wealth, 0.35 * wealth + steady * 0.2).max(0.0) / 4.0;
+            e.plan[k] = ((steady - SLOW * (e.nest[k] * steady - wealth)) * mood * real).clamp(0.02 * wealth, 0.6 * wealth + steady).max(0.0) / 4.0;
         }
     }
 }
 
 pub fn spending(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     let x = &c.econ.x;
-    let y = if frozen { x.gdp0 } else { recent_gdp(c) };
+    let y = if frozen { x.gdp0 } else { x.plan_gdp };
     let pw = c.policies[st.p.public_wages] / x.pw0.max(0.1);
     let mut plan = vec![0.0; st.ng];
     let mut keys: std::collections::BTreeMap<&'static str, f64> = Default::default();
@@ -209,6 +224,8 @@ pub fn budget(st: &Stat, c: &mut Country, frozen: bool, out: &mut Out) {
     if frozen { m.revenue = rev * 12.0; m.spending = exp * 12.0; } else { m.revenue += rev - m.revenue / 12.0; m.spending += exp - m.spending / 12.0; }
 }
 
+pub fn term(expected: f64, rate: f64) -> f64 { 0.008 + 0.35 * (expected - rate + 0.01).clamp(-0.05, 0.2) }
+
 pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     let p = |k: usize| c.policies[k];
     let (indep, capital, guarantee, openness) = (p(st.p.cb_independence), p(st.p.bank_capital), p(st.p.deposit_guarantee), 1.0 - p(st.p.capital_controls));
@@ -255,10 +272,10 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     let real_growth = m.growth.clamp(-0.1, 0.1);
     let risk = 0.35 * (burden - 0.1).max(0.0).powf(1.25) + 0.022 * (m.debt / y - x.debt_ref - 0.1).max(0.0) + 0.12 * (deficit - 0.05).max(0.0) + 0.04 * (0.4 - trust).max(0.0) + 0.04 * f64::from((x.default_months as f64 / 120.0).min(1.0) as f32) - 0.1 * real_growth.min(0.0);
     if x.risk0 <= 0.0 { x.risk0 = risk + 1e-9; }
-    let term = 0.008 + 0.35 * (x.expected - m.policy_rate + 0.01).clamp(-0.05, 0.2);
+    let term = term(x.expected, m.policy_rate);
     let base = (m.bond_yield - m.policy_rate - term).max(0.0);
     if x.spread <= 0.0 { x.spread = base.max(1e-4); x.spread_base = (x.spread - risk).max(-0.02); }
-    let spread = (risk + x.spread_base).max(0.0005);
+    let spread = (risk + x.spread_base).clamp(0.0005, 0.45);
     x.spread += (spread - x.spread) * 0.25;
     m.bond_yield += ((m.policy_rate + term + x.spread).max(0.002) - m.bond_yield) * 0.3;
     x.avg_yield += (m.bond_yield - x.avg_yield) / 80.0;
@@ -267,13 +284,14 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     x.funding += (market - x.funding) * 0.3;
     if x.funding > 0.995 { x.funding = 1.0; }
     if x.default_months > 0 { x.default_months -= 1; }
-    let quiet = x.default_months == 0;
+    let quiet = x.default_months == 0 || x.default_months < 100 && burden > 1.2;
     if quiet && (burden > 0.42 && x.funding < 0.8 || burden > 0.7) {
         x.alarm += 1.0;
         if x.alarm > 5.0 {
             x.alarm = 0.0;
             x.default_months = 120;
-            let cut = (1.0 - 0.22 / burden).clamp(0.3, 0.75);
+            let cut = (1.0 - 0.22 / burden).clamp(0.3, 0.85);
+            x.avg_yield = x.avg_yield.min(m.policy_rate.max(0.0) + 0.08);
             ledger.retire(bank, x.bonds.bank * cut, Flow::Repayment);
             let lost = m.debt * cut;
             for b in [&mut x.bonds.bank, &mut x.bonds.foreign, &mut x.bonds.domestic] { *b *= 1.0 - cut; }
@@ -295,8 +313,8 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     }
     let fear = ((0.55 - health).max(0.0) * 0.5 + 0.25 * (0.3 - trust).max(0.0) + 0.6 * (m.inflation - 0.4).max(0.0).min(1.0)) * (1.2 - guarantee);
     x.panic += (fear.min(1.0) - x.panic) * 0.2;
-    let want = (health.clamp(0.0, 1.25) / 1.0).min(1.15) * (1.0 - 0.6 * x.panic);
-    x.credit += (want.clamp(0.08, 1.1) - x.credit) * 0.15;
+    let want = (health.max(0.0) / 1.15).min(1.0) * (1.0 - 0.6 * x.panic);
+    x.credit += (want.clamp(0.08, 1.0) - x.credit) * 0.15;
     if health < 0.1 && x.quiet_ok("bank_crisis", env.date) {
         x.quiet.push(("bank_crisis".into(), env.date.plus(24)));
         out.notes.push(Note { key: "cause.bad_loans".into(), event: Some(Event::new("bank_crisis", 60.0).country(c.id).args(args! {"country" => EntityRef::Country(c.id), "loss" => (*bad_loans).round()})), impacts: vec![(EntityRef::Industry(c.id, IndustryId(st.id.i_finance as u16)), -0.5, equity.min(0.0))], ..Default::default() });
@@ -310,9 +328,8 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     m.loan_rate += ((m.policy_rate + 0.02 + 0.6 * x.spread + 0.05 * (1.0 - x.credit).max(0.0)) - m.loan_rate) * 0.3;
 }
 
-pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out: &mut Out) {
+pub fn score(st: &Stat, c: &Country) -> f64 {
     let p = |k: usize| c.policies[k];
-    let (indep, target, union, min_wage, protect) = (p(st.p.cb_independence), p(st.p.inflation_target), p(st.p.union_rights), p(st.p.minimum_wage), p(st.p.labor_protection));
     let (anti, regulation, cyber, engineering) = (p(st.p.anticorruption), p(st.p.business_regulation), p(st.p.cyber_defense), p(st.p.engineering_focus));
     let research = p(st.p.spend_research) + p(st.p.subsidy_hightech) * 0.5;
     let open = p(st.p.foreign_ownership);
@@ -320,7 +337,14 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     let mean = |f: &dyn Fn(&Region) -> f64| c.regions.iter().map(f).sum::<f64>() / nr;
     let (digital, transport, power) = (mean(&|r| r.econ.digital), mean(&|r| r.econ.transport), mean(&|r| r.econ.power));
     let (edu, health, stab) = (c.society.education, c.society.health, c.politics.stability);
-    let score = 0.3 * edu + 0.1 * health + 0.2 * stab + 0.12 * anti + 0.12 * (1.0 - regulation) + 0.12 * digital + 0.08 * transport.min(1.5) + 0.06 * power.min(1.5) + 4.0 * research + 0.03 * cyber + 0.05 * open + 0.03 * engineering;
+    0.3 * edu + 0.1 * health + 0.2 * stab + 0.12 * anti + 0.12 * (1.0 - regulation) + 0.12 * digital + 0.08 * transport.min(1.5) + 0.06 * power.min(1.5) + 4.0 * research + 0.03 * cyber + 0.05 * open + 0.03 * engineering
+}
+
+pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out: &mut Out) {
+    let p = |k: usize| c.policies[k];
+    let (indep, target, union, min_wage, protect) = (p(st.p.cb_independence), p(st.p.inflation_target), p(st.p.union_rights), p(st.p.minimum_wage), p(st.p.labor_protection));
+    let research = p(st.p.spend_research) + p(st.p.subsidy_hightech) * 0.5;
+    let score = score(st, c);
     let x = &mut c.econ.x;
     let m = &mut c.econ.m;
     if x.score0 <= 0.0 { x.score0 = score; }

@@ -60,7 +60,7 @@ pub fn landed(st: &Stat, w: &World, bans: &Bans, tariff: f64, c: usize, e: usize
     let fob = exp.x.pd[g] / exp.m.fx * imp.m.fx * if evade { 1.35 } else { 1.0 };
     let duty = if st.illegal[g] || evade { 0.0 } else { fob * bans.duty(tariff, c, e, g, st.food[g]) };
     let tonnes = if g == st.id.electricity { exp.x.gwh } else { st.tonnes[g] };
-    (fob, duty, tonnes * cost / 1e6 * imp.m.fx * imp.price[st.id.freight].max(0.2) / imp.m.fx.max(1e-9))
+    (fob, duty, tonnes * cost * imp.x.haul / 1e6 * imp.m.fx * imp.price[st.id.freight].max(0.2) / imp.m.fx.max(1e-9))
 }
 
 fn sensitive(d: &GameData, g: usize) -> bool { matches!(d.goods[g].id.as_str(), "semiconductors" | "advanced_weapons" | "aircraft" | "robots" | "instruments" | "nuclear_fuel" | "drones" | "military_vehicles" | "warships" | "composites") }
@@ -244,9 +244,9 @@ fn choose_suppliers(st: &Stat, d: &GameData, w: &mut World, bans: &Bans) {
             let mut tgt: Vec<f64> = prefs[g].iter().map(|p| score(p.0.i(), p.1 as f64)).collect();
             let mut sum: f64 = tgt.iter().sum();
             let healthy: f64 = base * me.econ.x.import_ref[g].max(1e-9).powf(-st.sigma[g]);
-            if sum < 0.7 * healthy && prefs[g].len() < 24 {
+            if sum < 0.7 * healthy && prefs[g].len() < 60 {
                 for (e, s) in &top[g] {
-                    if *e == c || prefs[g].iter().any(|p| p.0.i() == *e) || prefs[g].len() >= 24 { continue; }
+                    if *e == c || prefs[g].iter().any(|p| p.0.i() == *e) || prefs[g].len() >= 60 { continue; }
                     let p = 0.12 * base * s;
                     if score(*e, p) < 0.01 * sum { continue; }
                     prefs[g].push((CountryId(*e as u16), p as f32));
@@ -304,11 +304,23 @@ pub fn bilateral(st: &Stat, d: &GameData, w: &World, s: &mut [crate::calib::Solv
             if g == st.id.electricity { k *= if power[c * n + e] { 1.0 } else { 1e-4 }; }
             k
         }).collect()).collect();
-        for round in 0..24 {
+        for round in 0..44 {
             for c in 0..n { let t: f64 = a[c].iter().sum(); if t > 0.0 { let k = s[c].m[g] / t; a[c].iter_mut().for_each(|x| *x *= k); } }
             for e in 0..n { let t: f64 = (0..n).map(|c| a[c][e]).sum(); if t > 0.0 { let k = (s[e].e[g] / t).clamp(0.02, 50.0); for row in a.iter_mut() { row[e] *= k; } } }
             if round == 14 {
-                for row in a.iter_mut() { let mut v: Vec<f64> = row.iter().copied().filter(|x| *x > 0.0).collect(); v.sort_by(|x, y| y.total_cmp(x)); let sum: f64 = v.iter().sum(); let cut = v.get(13).copied().unwrap_or(0.0).max(sum * 0.004).min(v.first().copied().unwrap_or(0.0)); row.iter_mut().for_each(|x| if *x < cut { *x = 0.0 }); }
+                let mut keep = vec![false; n * n];
+                for c in 0..n {
+                    let mut v: Vec<usize> = (0..n).filter(|e| a[c][*e] > 0.0).collect();
+                    v.sort_by(|x, y| a[c][*y].total_cmp(&a[c][*x]).then(x.cmp(y)));
+                    let sum: f64 = a[c].iter().sum();
+                    for (k, e) in v.into_iter().enumerate().take(12) { if k == 0 || a[c][e] > 0.004 * sum { keep[c * n + e] = true; } }
+                }
+                for e in 0..n {
+                    let mut v: Vec<usize> = (0..n).filter(|c| a[*c][e] > 0.0).collect();
+                    v.sort_by(|x, y| a[*y][e].total_cmp(&a[*x][e]).then(x.cmp(y)));
+                    for c in v.into_iter().take(7) { keep[c * n + e] = true; }
+                }
+                for c in 0..n { for e in 0..n { if !keep[c * n + e] { a[c][e] = 0.0; } } }
             }
         }
         a.into_iter().map(|row| { let t: f64 = row.iter().sum(); let mut v: Vec<(CountryId, f32)> = row.iter().enumerate().filter(|x| *x.1 > 0.0).map(|(e, x)| (CountryId(e as u16), (x / t) as f32)).collect(); v.sort_by(|x, y| y.1.total_cmp(&x.1).then(x.0.cmp(&y.0))); v }).collect()

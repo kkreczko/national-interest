@@ -54,6 +54,12 @@ fn table(e: &Engine, show: &[String], base: &[(Macro, f64)]) {
     infl.sort_by(f64::total_cmp);
     let mut u: Vec<f64> = e.world.countries.iter().map(|c| c.econ.m.unemployment).collect();
     u.sort_by(f64::total_cmp);
+    let mut worst: Vec<&Country> = e.world.countries.iter().collect();
+    worst.sort_by(|a, b| b.econ.m.cpi.total_cmp(&a.econ.m.cpi));
+    println!("najwyższe ceny: {}", worst.iter().take(8).map(|c| { let (m, x) = (&c.econ.m, &c.econ.x); format!("{} cpi {:.3e} infl {:.2} dług/pkb {:.2} saldo {:.3} finans {:.2} druk {:.3} real {:.2} fx {:.2e}", c.iso3, m.cpi, m.inflation, m.debt / m.gdp, (m.revenue - m.spending) / m.gdp, x.funding, x.bonds.central / m.gdp, m.gdp_real / x.gdp0, m.fx) }).collect::<Vec<_>>().join("\n  "));
+    let mut low: Vec<&Country> = e.world.countries.iter().collect();
+    low.sort_by(|a, b| (a.econ.m.gdp_real / a.econ.x.gdp0).total_cmp(&(b.econ.m.gdp_real / b.econ.x.gdp0)));
+    println!("największe spadki: {}", low.iter().take(14).map(|c| format!("{} {:.2}", c.iso3, c.econ.m.gdp_real / c.econ.x.gdp0)).collect::<Vec<_>>().join(", "));
     println!("świat: realnie {:.3}, inflacja 5% {:.3} mediana {:.3} 95% {:.3}, bezrobocie mediana {:.3} 95% {:.3}", w, infl[9], infl[98], infl[187], u[98], u[187]);
 }
 
@@ -64,7 +70,7 @@ fn errors(e: &Engine, d: &GameData, base: &[(Macro, f64)]) {
     for ((c, b), f) in e.world.countries.iter().zip(base).zip(&d.countries) {
         if !c.full() { continue; }
         let m = &c.econ.m;
-        let v = [m.gdp_real / b.1 - 1.0, m.inflation - f.ind("inflation"), m.unemployment - f.ind("unemployment"), m.exports / m.gdp - f.ind("exports_gdp"), m.imports / m.gdp - f.ind("imports_gdp")];
+        let v = [m.gdp_real / b.0.gdp_real - 1.0, m.inflation - f.ind("inflation"), m.unemployment - f.ind("unemployment"), m.exports / m.gdp - f.ind("exports_gdp"), m.imports / m.gdp - f.ind("imports_gdp")];
         for k in 0..5 { sums[k] += v[k].abs(); }
         n += 1.0;
         println!("{} pkb {:+.1}% infl {:+.1} bezr {:+.1} eksp {:+.1} imp {:+.1}", c.iso3, v[0] * 100.0, v[1] * 100.0, v[2] * 100.0, v[3] * 100.0, v[4] * 100.0);

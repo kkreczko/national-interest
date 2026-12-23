@@ -63,7 +63,7 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
     for round in 0..ROUNDS {
         for k in 0..4 {
             weeks(st, w, ctx, true);
-            if round == 0 && k < 2 { for c in &mut w.countries { let x = &mut c.econ.x; x.freight_abroad = x.import_freight.iter().sum::<f64>() / c.econ.price[st.id.freight]; fit_freight(st, d, x, 1.0); x.logistics = x.logistics0; } }
+            if round == 0 && k < 2 { for c in &mut w.countries { let x = &mut c.econ.x; let fee = c.econ.price[st.id.freight]; let paid = x.import_freight.iter().sum::<f64>(); let limit = (0.45 * x.dem0[st.id.freight] * fee).min(0.2 * x.import_bill.iter().sum::<f64>()); let k = if paid > 0.0 { (limit / paid).min(1.0) } else { 1.0 }; x.haul *= k; x.freight_abroad = paid * k / fee; fit_freight(st, d, x, 1.0); x.logistics = x.logistics0; } }
             for c in &mut w.countries {
                 let Country { regions, econ, .. } = c;
                 for g in 0..st.ng { let mu = econ.x.mu[g]; econ.price[g] = (1.0 - mu) * econ.x.pd[g] + mu * econ.x.landed[g]; for r in regions.iter_mut() { r.econ.price[g] = econ.price[g]; } }
@@ -77,10 +77,13 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
             let mut out = Out::default();
             let mut rng = ctx.rng("economy.tune", c.id.0 as u64);
             if round < 6 { fit_capacity(st, d, c, round); }
+            if round > 0 { fit_jobs(d, c); }
             state::stats(st, c, true);
+            let bank = c.econ.ledger.balance(c.econ.bank);
             firms::run(st, d, c, &mut out, true, &mut rng);
             state::households(st, c, true);
             state::budget(st, c, true, &mut out);
+            state::bank_share(st, c, bank);
             let gdp = c.econ.x.gdp0;
             let x = &mut c.econ.x;
             let find = |v: &[BudgetItem], k: &str| v.iter().find(|i| i.key == k).map_or(0.0, |i| i.month);
@@ -129,6 +132,31 @@ fn fit_capacity(st: &Stat, d: &GameData, c: &mut Country, round: usize) {
     }
 }
 
+fn fit_jobs(d: &GameData, c: &mut Country) {
+    let Country { regions, econ, id, .. } = c;
+    let (x, plants) = (&mut econ.x, &mut econ.plants);
+    let mut need = vec![0.0; regions.len()];
+    for p in plants.iter_mut() {
+        p.workers = p.capacity * p.utilization * x.crew[p.industry.i()] / p.tfp.max(1e-6);
+        need[p.region as usize] += p.workers;
+    }
+    let all: f64 = need.iter().sum();
+    if all <= 0.0 { return; }
+    let u = d.countries[id.i()].ind("unemployment").clamp(0.002, 0.6);
+    let k = x.labor_force * (1.0 - u) / all;
+    for p in plants.iter_mut() { p.workers *= k; }
+    x.crew.iter_mut().for_each(|v| *v *= k);
+    x.pay.iter_mut().for_each(|v| *v /= k);
+    let rich = |r: &Region| (r.econ.gdp_y / r.pop.total().max(1e-9)).max(1e-9);
+    let free = |r: &Region| r.occupied_by.is_none();
+    let heads: f64 = regions.iter().filter(|r| free(r)).map(|r| r.pop.total()).sum::<f64>().max(1e-9);
+    let mean = regions.iter().filter(|r| free(r)).map(|r| r.econ.gdp_y).sum::<f64>() / heads;
+    let rate: Vec<f64> = regions.iter().map(|r| (u * (mean / rich(r)).powf(0.5).clamp(0.6, 1.9)).min(0.8)).collect();
+    let labor: Vec<f64> = need.iter().zip(&rate).map(|(n, q)| n * k / (1.0 - q)).collect();
+    let fit = x.labor_force / labor.iter().zip(regions.iter()).filter(|v| free(v.1)).map(|v| v.0).sum::<f64>().max(1e-9);
+    for (r, l) in regions.iter_mut().zip(labor) { if free(r) { r.econ.labor = l * fit; r.econ.participation = l * fit / r.pop.aged(15, 65).max(1e-9); } }
+}
+
 fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
     let d = ctx.data;
     for e in &mut w.network.edges { if e.load > 0.85 && net::usable(e) > 0.0 { let k = e.load / 0.85; e.capacity *= k; e.load /= k; } }
@@ -137,6 +165,7 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
     trade::anchor(st, d, w, &bans);
     let first = std::env::var("NI_TUNE").is_ok();
     for c in &mut w.countries {
+        c.econ.x.score0 = state::score(st, c);
         let rules = week::Rules::new(st, d, c);
         let coef = week::coefs(st, d, &c.econ.x);
         let dealer = c.econ.fx_dealer;
@@ -169,6 +198,8 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
         x.gdp_real_months.iter_mut().for_each(|v| *v *= k);
         m.gdp = x.gdp0 * k;
         m.gdp_real = m.gdp;
+        x.plan_gdp = x.gdp0;
+        x.plan_k = x.gdp0 / m.gdp;
         m.exports = x.month_exports * 12.0;
         m.imports = x.month_imports * 12.0;
         x.va_year = vec![x.va_month; 12];
@@ -265,7 +296,7 @@ fn exchange(st: &Stat, w: &mut World, env: &Env) {
             c.explain.add("fx", "why.trade_balance", 0.05 * b, None);
             c.explain.add("fx", "why.inflation_gap", (exp - env.world_infl) / 12.0, None);
             let x = &mut c.econ.x;
-            x.neutral += (0.008 + 0.3 * x.tfp_trend - x.neutral) / 240.0;
+            x.neutral += (0.008 + 0.3 * x.tfp_trend - x.neutral) / 90.0;
             c.econ.m.policy_rate = next;
             let bal = c.econ.ledger.balance(c.econ.fx_dealer);
             let (cb, dealer, fx) = (c.econ.central_bank, c.econ.fx_dealer, c.econ.m.fx);
@@ -336,6 +367,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     let names = crate::init::Names::load(d);
     crate::act::pending(st, w, ctx);
     crate::effects::embargoes(d, w);
+    if let Ok(k) = std::env::var("NI_LIVE") { live(st, d, w, &k); }
     let outs: Vec<Out> = w.countries.par_iter_mut().map(|c| {
         let mut out = Out { date: e.date, ..Default::default() };
         let mut rng = ctx.rng("economy.month", c.id.0 as u64);
@@ -353,6 +385,10 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         adapt(st, d, c);
         firms::entry(st, d, c, &names, &mut out, &mut rng);
         state::plans(c);
+        let recent = state::recent_gdp(c);
+        let x = &mut c.econ.x;
+        x.plan_gdp *= 1.0 + (x.expected + x.tfp_trend) / 12.0;
+        x.plan_gdp += (recent * x.plan_k - x.plan_gdp) * 0.05;
         state::spending(st, d, c, false);
         crate::effects::watch(st, d, c, &e, &mut out);
         confidence(st, c);
@@ -369,8 +405,12 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
 fn confidence(st: &Stat, c: &mut Country) {
     let m = &mut c.econ.m;
     let x = &c.econ.x;
-    let cons = (0.5 + 2.0 * (m.growth - 0.015).clamp(-0.1, 0.05) - 1.2 * (m.inflation - 0.03).clamp(-0.02, 0.3) - 1.5 * (m.unemployment - x.u_natural).clamp(-0.05, 0.15) - 0.3 * x.panic).clamp(0.05, 0.95);
-    let biz = (0.5 + 2.5 * (m.growth - 0.015).clamp(-0.1, 0.05) + 0.25 * (c.politics.stability - 0.6) - 1.0 * (x.spread - 0.02).clamp(0.0, 0.2) - 0.8 * (m.inflation - 0.03).clamp(-0.01, 0.3) - 0.2 * (c.policies[st.p.business_regulation] - 0.45)).clamp(0.05, 0.95);
+    let cons = 2.0 * m.growth.clamp(-0.1, 0.08) - 1.2 * m.inflation.clamp(-0.01, 0.35) - 1.5 * m.unemployment.clamp(0.0, 0.4) - 0.3 * x.panic;
+    let biz = 2.5 * m.growth.clamp(-0.1, 0.08) + 0.25 * c.politics.stability - x.spread.clamp(0.0, 0.2) - 0.8 * m.inflation.clamp(-0.01, 0.35) - 0.2 * c.policies[st.p.business_regulation];
+    let x = &mut c.econ.x;
+    if x.mood0 == [0.0; 2] { x.mood0 = [cons, biz]; }
+    let (cons, biz) = ((0.5 + cons - x.mood0[0]).clamp(0.05, 0.95), (0.5 + biz - x.mood0[1]).clamp(0.05, 0.95));
+    for (k, v) in [cons, biz].into_iter().enumerate() { x.mood0[k] += (v - 0.5) / 96.0; }
     m.consumer_confidence += (cons - m.consumer_confidence) * 0.2;
     m.business_confidence += (biz - m.business_confidence) * 0.2;
     let cap: f64 = c.firms.iter().filter(|f| !f.bankrupt).map(|f| f.share_price * f.shares).sum();
@@ -421,4 +461,70 @@ fn debug(st: &Stat, d: &GameData, w: &World) {
     let (mo, eo) = (x.order.iter().sum::<f64>() * 48.0 / x.gdp0, x.ex_order.iter().sum::<f64>() * 48.0 / x.gdp0);
     let fz: f64 = x.freight_abroad * 48.0 / x.gdp0;
     eprintln!("{iso} prod {y:.3} popyt {q:.3} C {hh:.3} I {i:.3} G {gv:.3} kasa I {cx:.3} zam {mo:.3} eks {eo:.3} fr {fz:.3} log {:.2} depozyty {dep:.3} małe {small:.3} firmy {firms:.3} pula {pool:.3} braki {:?} wypłata {:?} branże {:?}", x.logistics0, worst.iter().take(5).map(|v| format!("{} {:.2}", d.goods[v.1].id, v.0)).collect::<Vec<_>>(), lam.iter().take(4).map(|v| format!("{} {:.2}", d.goods[v.1].id, v.0)).collect::<Vec<_>>(), low.iter().take(5).map(|v| format!("{} {:.2}", d.industries[v.1].id, v.0)).collect::<Vec<_>>());
+}
+
+fn live(st: &Stat, d: &GameData, w: &World, iso: &str) {
+    let Some(id) = d.find_country(iso) else { return };
+    let c = w.country(id);
+    {
+        let mut worst: Vec<(f64, String)> = vec![];
+        let (mut a, mut b, mut k) = (0.0, 0.0, 0.0);
+        for g in 0..st.ng { for ((e, _), q) in w.trade.shares[id.i()][g].iter().zip(&w.trade.plan[id.i()][g]) {
+            let y = trade::way(st, w, *e, id, g);
+            let v = *q as f64 / y.open.max(0.01) * w.country(*e).econ.x.pd[g] / w.country(*e).econ.m.fx * c.econ.m.fx * 48.0 / c.econ.m.gdp;
+            a += v; b += v * y.open; k += v * y.open * w.country(*e).econ.x.ex_fill[g];
+            if y.open < 0.99 { worst.push((v * (1.0 - y.open), format!("{}<{} {:.2}", d.goods[g].id, w.country(*e).iso3, y.open))); }
+            let f = w.country(*e).econ.x.ex_fill[g]; if f < 0.99 { worst.push((v * (1.0 - f), format!("{}<{} wyp {:.2}", d.goods[g].id, w.country(*e).iso3, f))); }
+        } }
+        worst.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let full: f64 = w.network.edges.iter().filter(|e| e.load > 1.4 * net::usable(e)).count() as f64;
+        eprintln!("   import zamówiony {a:.3} otwarty {b:.3} wydany {k:.3} zatory {full} {:?}", worst.iter().take(7).map(|v| format!("{:.4} {}", v.0, v.1)).collect::<Vec<_>>());
+        let x = &c.econ.x;
+        let world = |f: &dyn Fn(&Country) -> f64| w.countries.iter().map(|c| f(c) / c.econ.m.fx).sum::<f64>();
+        let mut drop: Vec<(f64, String)> = (0..st.ng).map(|g| { let a = world(&|c| c.econ.x.mu0[g] * c.econ.x.dem0[g] * c.econ.x.price0[g]); let b = world(&|c| c.econ.x.import_qty[g] * c.econ.x.price0[g]); let dem = world(&|c| c.econ.x.dem[g] * c.econ.x.price0[g]) / world(&|c| c.econ.x.dem0[g] * c.econ.x.price0[g]); let mu = world(&|c| c.econ.x.mu[g] * c.econ.x.dem0[g] * c.econ.x.price0[g]) / a.max(1e-9); (a - b, format!("{} imp {:.2} popyt {:.2} mu {:.2}", d.goods[g].id, b / a.max(1e-9), dem, mu)) }).collect();
+        drop.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let kw = 48.0 / world(&|c| c.econ.m.gdp);
+        eprintln!("   świat import {:.3} plan {:.3}: {:?}", (0..st.ng).map(|g| world(&|c| c.econ.x.import_qty[g] * c.econ.x.price0[g])).sum::<f64>() * kw, (0..st.ng).map(|g| world(&|c| c.econ.x.mu0[g] * c.econ.x.dem0[g] * c.econ.x.price0[g])).sum::<f64>() * kw, drop.iter().take(8).map(|v| format!("{:.4} {}", v.0 * kw, v.1)).collect::<Vec<_>>());
+        let _ = x;
+        let l = &c.econ.ledger;
+        let y = c.econ.m.gdp;
+        let hh: f64 = c.regions.iter().flat_map(|r| r.groups.iter()).map(|g| l.balance(g.acc)).sum();
+        let steady: f64 = c.regions.iter().map(|r| r.econ.steady.iter().sum::<f64>()).sum::<f64>() * 12.0;
+        let firms: f64 = c.firms.iter().map(|f| l.balance(f.acc)).sum();
+        let small: f64 = c.regions.iter().filter_map(|r| r.econ.small_acc).map(|a| l.balance(a)).sum();
+        eprintln!("   stopa {:.4} kredyt {:.4} mood {:.3}/{:.3} credit {:.3} gosp {:.3} dochód {:.3} firmy {:.3} małe {:.3} pula {:.3} skarb {:.3} kred {:.3} zyski {:.3} dealer {:.3} nap {:.3} hh_loans {:.3}", c.econ.m.policy_rate, c.econ.m.loan_rate, c.econ.m.consumer_confidence, c.econ.m.business_confidence, c.econ.x.credit, hh / y, steady / y, firms / y, small / y, c.econ.x.pool.iter().sum::<f64>() / y, l.balance(c.econ.gov) / y, c.econ.loans / y, c.econ.x.profits * 12.0 / y, l.balance(c.econ.fx_dealer) / y, c.econ.x.capital_in * 12.0 / y, c.econ.x.hh_loans / y);
+    }
+    let (x, m) = (&c.econ.x, &c.econ.m);
+    let k = 12.0 / m.gdp;
+    let tot: f64 = (0..st.ng).map(|g| x.dem[g] * c.econ.price[g]).sum();
+    let mean = |f: &dyn Fn(usize) -> f64| (0..st.ng).map(|g| f(g) * x.dem[g] * c.econ.price[g]).sum::<f64>() / tot;
+    let caps = capacity(st, c);
+    let serv = mean(&|g| if st.storable[g] { 0.0 } else { (x.dem[g] + x.dem_ex[g]) * (1.0 - x.mu[g]) / caps[g].max(1e-9) / x.norm[g] - 1.0 });
+    let good = mean(&|g| if st.storable[g] { c.regions.iter().map(|r| r.econ.stock[g]).sum::<f64>() / ((x.dem[g] + x.dem_ex[g]) * (1.0 + st.cover[g]) * x.norm[g]).max(1e-9) - 1.0 } else { 0.0 });
+    {
+        let gap = |g: usize| { let (mut a, mut b) = (0.0, 0.0); for (i, o) in &st.makers[g] { let y = x.output[*i] * x.mix[*i][*o] + 1e-9; a += y * x.cost[*i]; b += y; } ((a / b) / x.pd[g]).ln().clamp(-1.0, 1.0) * if st.sigma[g] >= 3.5 { 0.05 } else { 0.07 } };
+        let tight = |g: usize| if st.storable[g] { -(c.regions.iter().map(|r| r.econ.stock[g]).sum::<f64>() / ((x.dem[g] + x.dem_ex[g]) * (1.0 + st.cover[g]) * x.norm[g]).max(1e-12)).max(0.05).ln().clamp(-1.2, 3.0) * if st.sigma[g] >= 3.5 { 0.035 } else { 0.014 } } else { (((x.dem[g] + x.dem_ex[g]) * (1.0 - x.mu[g])) / caps[g].max(1e-9) / x.norm[g] - 1.0).clamp(-0.6, 0.6) * if g == st.id.electricity { 0.05 } else { 0.022 } };
+        let q = 48.0;
+        eprintln!("   CENY rocznie: oczekiwania {:.4} koszt {:.4} ciasno usł {:.4} ciasno tow {:.4} braki {:.4} | udział usług {:.2}", x.expected, q * mean(&gap), q * mean(&|g| if st.storable[g] { 0.0 } else { tight(g) }), q * mean(&|g| if st.storable[g] { tight(g) } else { 0.0 }), q * mean(&|g| 0.12 * (1.0 - x.fill[g])), mean(&|g| if st.storable[g] { 0.0 } else { 1.0 }));
+        let mut top: Vec<(f64, usize)> = (0..st.ng).filter(|g| x.dem[*g] > 0.0).map(|g| (x.dem[g] * c.econ.price[g] / tot * (x.pd[g].ln()), g)).collect();
+        top.sort_by(|a, b| b.0.total_cmp(&a.0));
+        eprintln!("   CENY udziały {}", top.iter().take(12).map(|(v, g)| format!("{} {:.4} (pd {:.3} koszt {:.3} fill {:.3} ciasno {:.3} płaca/tfp)", d.goods[*g].id, v, x.pd[*g], x.cost[st.makers[*g][0].0], x.fill[*g], q * tight(*g))).collect::<Vec<_>>().join(", "));
+        let hh: f64 = c.regions.iter().map(|r| r.econ.steady.iter().sum::<f64>()).sum();
+        let earned: f64 = c.regions.iter().map(|r| r.econ.earned.iter().sum::<f64>()).sum();
+        let other: f64 = c.regions.iter().map(|r| r.econ.other_income.iter().sum::<f64>()).sum();
+        let plan: f64 = c.regions.iter().map(|r| r.econ.plan.iter().sum::<f64>()).sum::<f64>() * 4.0;
+        let q = 12.0 / x.gdp0;
+        eprintln!("   NOMINALNIE C {:.4} plan {:.4} dochód stały {:.4} zarobki {:.4} inne {:.4} G {:.4} plan G {:.4} I {:.4} X {:.4} M {:.4} PKB {:.4} cpi {:.4} nadwyżka bud {:.4} rząd dochody {:.4}", x.final_use[0] * q, plan * q, hh * q, earned * q, other * q, x.final_use[1] * q, x.gov_plan.iter().sum::<f64>() * 4.0 * q, x.final_use[2] * q, x.month_exports * q, x.month_imports * q, (x.va_month.iter().sum::<f64>() + x.product_tax) * q, x.cpi_now, (m.revenue - m.spending) / x.gdp0, m.revenue / x.gdp0);
+        let l = &c.econ.ledger;
+        eprintln!("   PRZEPŁYWY {}", Flow::ALL.iter().filter(|f| l.flow_last(**f) * q > 0.0015).map(|f| format!("{} {:.4}", f.name(), l.flow_last(*f) * q)).collect::<Vec<_>>().join(" "));
+        let base = x.gdp0 / 48.0;
+        let mut v: Vec<(f64, usize)> = (0..st.ng).map(|g| ((x.import_qty[g] * x.landed0[g] - x.mu0[g] * (x.dem0[g] + 0.0) * x.landed0[g]) / base, g)).collect();
+        v.sort_by(|a, b| b.0.abs().total_cmp(&a.0.abs()));
+        eprintln!("   IMPORT zmiana {:.4} {}", v.iter().map(|v| v.0).sum::<f64>(), v.iter().take(14).map(|(q, g)| format!("{} {:+.4} (mu {:.3}->{:.3} popyt {:.3} eks/pop {:.2} landed {:.3} pd {:.3} fill {:.2} know {:.3})", d.goods[*g].id, q, x.mu0[*g], x.mu[*g], x.dem[*g] / x.dem0[*g].max(1e-12), x.dem_ex[*g] / x.dem[*g].max(1e-12), x.landed[*g] / x.landed0[*g].max(1e-12), x.pd[*g], x.fill[*g], x.knowhow[st.makers[*g][0].0])).collect::<Vec<_>>().join(", "));
+        let ul: f64 = { let (mut a, mut b) = (0.0, 0.0); for p in &c.econ.plants { let i = p.industry.i(); let k = p.workers * x.pay[i]; a += k / p.tfp; b += k; } a / b };
+        eprintln!("   PŁACE odwrotność tfp {:.4} indeks {:.4} capital {:.4} rate {:.4}", ul, x.tfp_index, 0.6 * c.econ.price[st.id.construction] / x.price0[st.id.construction] + 0.4 * c.econ.price[st.id.machinery] / x.price0[st.id.machinery], 1.0 + 1.5 * ((m.loan_rate - x.expected) - x.real_rate0));
+    }
+    let workers: f64 = c.econ.plants.iter().map(|p| p.workers).sum();
+    eprintln!("{iso} C {:.3} G {:.3} I {:.3} X {:.3} M {:.3} real {:.4} praca {:.4} u {:.3} usł {serv:.3} zapas {good:.3} koszt/pd {:.3} pd/p0 {:.3} landed {:.3} cena {:.3} fill {:.3} wage {:.3} oczek {:.3} tfp {:.3} plan {:.3} kasaI {:.3} vac {:.3}", x.final_use[0] * k, x.final_use[1] * k, x.final_use[2] * k, x.month_exports * k, x.month_imports * k, x.real_month * 12.0 / x.gdp0, workers / x.labor_force, m.unemployment,
+        mean(&|g| x.cost[st.makers[g][0].0] / x.pd[g] - 1.0), mean(&|g| x.pd[g]), mean(&|g| if x.landed[g] > 0.0 { x.landed[g] / x.landed0[g].max(1e-9) } else { 1.0 }), mean(&|g| c.econ.price[g] / x.price0[g]), mean(&|g| x.fill[g]), x.wage.iter().sum::<f64>() / 3.0, x.expected, x.tfp_index, c.regions.iter().flat_map(|r| r.econ.plan.iter()).sum::<f64>() * 4.0 * k, x.capex.map_or(0.0, |a| c.econ.ledger.balance(a)) / m.gdp, x.vacancies);
 }

@@ -138,5 +138,5 @@ impl Stat {
         for (g, x) in &self.equip[i] { f(*g, x * (1.0 - b)); }
     }
     #[inline]
-    pub fn coef(&self, a: f64, g: usize, intensity: &[f64]) -> f64 { if self.energy[g] && g != self.id.coal { a + (intensity[g] - 1.0) * a.min(0.07) } else { a * intensity[g] } }
+    pub fn coef(&self, a: f64, g: usize, intensity: &[f64]) -> f64 { if intensity[g] <= 0.0 { 0.0 } else if self.energy[g] && g != self.id.coal { a + (intensity[g] - 1.0) * a.min(0.07) } else { a * intensity[g] } }
 }

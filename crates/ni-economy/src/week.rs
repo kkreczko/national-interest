@@ -56,10 +56,12 @@ fn ration(st: &Stat, g: usize, have: f64, ind: f64, home: f64, publ: f64) -> (f6
 }
 
 pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
+    let probe = std::env::var("NI_LIVE").is_ok_and(|v| v == c.iso3);
+    let mut sums = [0.0; 9];
     let rules = Rules::new(st, d, c);
     let fire_guard = c.policies[st.p.labor_protection];
     let pw = c.policies[st.p.public_wages];
-    let strikes = 1.0 - 0.5 * c.society.strikes.clamp(0.0, 1.0);
+    let strikes = 1.0 - 0.12 * c.society.strikes.clamp(0.0, 1.0).powf(1.5);
     let energy_sub = c.policies[st.p.subsidy_energy];
     let kr = c.policies[st.p.corporate_tax];
     let Country { regions, firms, econ, .. } = c;
@@ -137,6 +139,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
         if need > p.workers { want_hire[p.region as usize] += (need - p.workers).min(p.workers * 0.05 + need * 0.05); }
     }
     let hire: Vec<f64> = (0..nr).map(|r| { let free = (regions[r].econ.labor * 0.995 - employed[r]).max(0.0) * 0.25; if want_hire[r] > free && want_hire[r] > 0.0 { free / want_hire[r] } else { 1.0 } }).collect();
+    let hire = if frozen { vec![1.0; nr] } else { hire };
     x.vacancies = x.vacancies * 0.9 + 0.1 * want_hire.iter().zip(&hire).map(|(w, h)| w * (1.0 - h)).sum::<f64>() / employed.iter().sum::<f64>().max(1e-9);
     let mut need_firm = vec![0.0; firms.len()];
     let mut need_small = vec![0.0; nr];
@@ -362,13 +365,15 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     }
     x.shadow.revenue += street_money;
     let powered = [id.electricity, id.gas, id.motor];
-    let turnover: f64 = powered.iter().map(|g| x.dem[*g] * price[*g]).sum();
+    let relief = if frozen { 1.0 } else { (1.0 - x.energy_sub) / (1.0 - x.energy_sub0) };
+    let turnover: f64 = powered.iter().map(|g| x.dem[*g] * price[*g]).sum::<f64>() / relief;
     x.energy_sub = 0.0;
     if energy_sub > 0.0 && turnover > 0.0 {
         let v = energy_sub * m.gdp / WEEKS_PER_YEAR * x.funding;
-        for g in powered { let q = ledger.pay(gov, merchant, v * x.dem[g] * price[g] / turnover, Flow::Subsidy); x.pool[g] += q; x.product_tax -= q; }
+        for g in powered { let q = ledger.pay(gov, merchant, v * x.dem[g] * price[g] / relief / turnover, Flow::Subsidy); x.pool[g] += q; x.product_tax -= q; }
         x.energy_sub = (v / turnover).min(0.8);
     }
+    if frozen { x.energy_sub0 = x.energy_sub; }
     x.freight_fill = 0.0;
     for g in 0..ng {
         let all: f64 = (0..nr).map(|r| dm.publ[r * ng + g]).sum();
@@ -496,6 +501,14 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     }
     for i in 0..ni { x.output[i] += (out_i[i] - x.output[i]) * 0.2; if rev_i[i] > 0.0 { let mg = 1.0 - var_i[i] / rev_i[i]; x.margin[i] += (mg - x.margin[i]) * 0.1; } }
     if cpi_den > 0.0 { x.cpi_now = cpi_num / cpi_den; }
+    if frozen {
+        x.norm = (0..ng).map(|g| {
+            let dem = x.dem[g] + x.dem_ex[g];
+            let v = if st.storable[g] { regions.iter().map(|r| r.econ.stock[g]).sum::<f64>() / (dem * (1.0 + st.cover[g])).max(1e-12) } else if cap_g[g] > 0.0 { need_dom[g] / cap_g[g] } else { U0 };
+            v.clamp(0.01, 30.0)
+        }).collect();
+        x.run0 = (0..ni).map(|i| { let made: f64 = plants.iter().filter(|p| p.industry.i() == i).map(|p| p.capacity * p.utilization * regions[p.region as usize].econ.eff.min(1.0)).sum(); if cap_i[i] > 0.0 && made > 0.0 { (made / cap_i[i]).clamp(0.2, 1.0) } else { crate::init::uref(st, i) } }).collect();
+    }
     if frozen { return; }
 
     let drift = x.expected / WEEKS_PER_YEAR;
@@ -517,17 +530,20 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
         let raw = st.sigma[g] >= 3.5;
         let tight = if dem <= 1e-9 { 0.0 } else if st.storable[g] {
             let s: f64 = regions.iter().map(|r| r.econ.stock[g]).sum();
-            -(s / (dem * (1.0 + st.cover[g]))).max(0.05).ln().clamp(-1.2, 3.0) * if raw { 0.035 } else { 0.014 }
-        } else { let u = if cap_g[g] > 0.0 { need_dom[g] / cap_g[g] } else { 1.0 }; (u / U0 - 1.0).clamp(-0.6, 0.6) * if g == id.electricity { 0.05 } else { 0.022 } };
+            -(s / (dem * (1.0 + st.cover[g]) * x.norm[g])).max(0.05).ln().clamp(-1.2, 3.0) * if raw { 0.035 } else { 0.014 }
+        } else { let u = if cap_g[g] > 0.0 { need_dom[g] / cap_g[g] } else { 1.0 }; (u / x.norm[g] - 1.0).clamp(-0.6, 0.6) * if g == id.electricity { 0.05 } else { 0.022 } };
         let step = drift + gap * if raw { 0.05 } else { 0.07 } + tight + 0.12 * (1.0 - x.fill[g]);
+        if probe { let w = dem * price[g]; let k = if raw { 0.05 } else { 0.07 }; let s = st.storable[g]; for (a, v) in sums.iter_mut().zip([w, w * drift, w * gap * k, if s { 0.0 } else { w * tight }, if s && raw { w * tight } else { 0.0 }, if s && !raw { w * tight } else { 0.0 }, w * 0.12 * (1.0 - x.fill[g]), 0.0, 0.0]) { *a += v; } }
         x.pd[g] = (x.pd[g] * step.clamp(-0.12, 0.2).exp()).max(1e-4);
         let mu = if x.landed[g] > 0.0 && imports[g] > 1e-12 { (imports[g] / supply[g].max(1e-12)).min(1.0) } else { 0.0 };
         let mut to = (1.0 - mu) * x.pd[g] + mu * x.landed[g];
-        if powered.contains(&g) { to *= 1.0 - x.energy_sub; }
+        if powered.contains(&g) { to *= (1.0 - x.energy_sub) / (1.0 - x.energy_sub0); }
         let turn = (dem * price[g]).max(1e-9);
         to *= 1.0 + (0.02 * (1.0 - x.pool[g] / (2.0 * turn))).clamp(-0.02, 0.04);
+        if probe { let w = dem * price[g]; sums[7] += w * (to / x.pd[g] - 1.0); sums[8] += w * (0.02 * (1.0 - x.pool[g] / (2.0 * turn))).clamp(-0.02, 0.04); }
         price[g] = (price[g] + (to - price[g]) * 0.35).min(rules.cap[g]).max(1e-5);
     }
+    if probe { let k = 48.0 / sums[0]; eprintln!("   TYDZIEŃ dryf {:.4} koszt {:.4} usługi {:.4} surowce {:.4} towary {:.4} braki {:.4} | cena nad pd {:.4} pula {:.4}", sums[1] * k, sums[2] * k, sums[3] * k, sums[4] * k, sums[5] * k, sums[6] * k, sums[7] / sums[0], sums[8] / sums[0]); }
     for g in 0..ng {
         if nr == 1 { regions[0].econ.price[g] = price[g]; continue; }
         let far = if st.storable[g] { (st.tonnes[g] * 15.0 / 1e6).min(0.25) } else { 0.02 };

@@ -225,7 +225,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
         wage: [1.0; 3], cap_scale: s.cap_scale, labor_force: lf, participation: part, retire0: c.policies[st.p.retirement_age], hours0: c.policies[st.p.working_week], pw0: c.policies[st.p.public_wages], employed0: jobs,
         expected: ind("inflation").clamp(0.0, 0.6), credit: 1.0, funding: 1.0, trust_bank: 0.8, logistics: 1.0, gwh: s.gwh, tax_effort: 0.8, welfare_cov: 1.0, dispatch: POWER_LOAD, policy_ref_corporate: c.policies[st.p.corporate_tax],
         capex_plan: s.inv.iter().map(|v| v / WEEKS_PER_YEAR).collect(), gov_plan: vec![0.0; ng], cpi_now: 1.0, u_natural: ind("unemployment"), depreciation: 0.06,
-        policy_prev: c.policies.clone(), policy_cause: vec![None; c.policies.len()], logistics0: 1.0, lng_in: 1e15, lng_out: 1e15, invest_tilt: tilt, tax_wage: ind("corruption"), mil0: ind("mil_personnel"), program_goods: vec![0.0; ng], gdp0: gdp,
+        policy_prev: c.policies.clone(), policy_cause: vec![None; c.policies.len()], logistics0: 1.0, haul: 1.0, energy_sub0: 0.0, lng_in: 1e15, lng_out: 1e15, invest_tilt: tilt, norm: vec![], run0: vec![], plan_gdp: 0.0, plan_k: 1.0, mood0: [0.0; 2], busy: vec![1.0; ni], drive0: 0.0, calm0: 1.0, rate_gap: 0.0, tax_wage: ind("corruption"), mil0: ind("mil_personnel"), program_goods: vec![0.0; ng], gdp0: gdp,
         ..Default::default()
     };
     for g in 0..ng { let q = if g == st.id.retail { 0.0 } else { per_adult(g) }; x.gamma.push(q * if st.illegal[g] { 0.5 } else { st.need[g] }); x.beta.push(q * (1.0 - if st.illegal[g] { 0.5 } else { st.need[g] }) * (1.0 + st.margin[g] + street(g))); }
@@ -330,7 +330,8 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     let m = &mut c.econ.m;
     m.policy_rate = (0.01 + infl.min(0.4) * 0.9).clamp(0.005, 0.45);
     m.bond_yield = (m.policy_rate + 0.008 + risk).max(0.01);
-    m.loan_rate = m.policy_rate + 0.02 + risk * 0.7;
+    let term = crate::state::term(x.expected, m.policy_rate);
+    m.loan_rate = m.policy_rate + 0.02 + 0.6 * (m.bond_yield - m.policy_rate - term).max(1e-4);
     m.wage = x.pay.iter().zip(&x.crew).zip(&x_week).map(|((p, c), q)| p * c * q).sum::<f64>() / jobs.max(1e-9) * 4000.0;
     m.stock_index = 100.0;
     m.shadow_share = shadow("share_gdp");
@@ -342,7 +343,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     m.revenue = ind("gov_rev_gdp") * gdp;
     m.spending = ind("gov_exp_gdp") * gdp;
     x.avg_yield = m.bond_yield * 0.8;
-    x.neutral = m.policy_rate - infl;
+    x.neutral = m.policy_rate - infl - 0.5 * (infl - c.policies[st.p.inflation_target]);
     x.real_rate0 = m.loan_rate - x.expected;
     c.econ.x = x;
 }
