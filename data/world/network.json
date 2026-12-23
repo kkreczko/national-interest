@@ -2198,7 +2198,6 @@
 {"a": "BGR-SE", "b": "TUR-TR2", "mode": "road", "km": 212, "capacity": 11.17},
 {"a": "BGR-SC", "b": "TUR-TR2", "mode": "rail", "km": 316, "capacity": 2.969},
 {"a": "BGR-SW", "b": "MKD-EA", "mode": "road", "km": 181, "capacity": 2.146},
-{"a": "BHR-BH", "b": "QAT-QA", "mode": "road", "km": 178, "capacity": 1.377},
 {"a": "BIH-FBH", "b": "HRV-JA", "mode": "road", "km": 198, "capacity": 1.347},
 {"a": "BIH-FBH", "b": "HRV-PA", "mode": "road", "km": 238, "capacity": 0.0958},
 {"a": "BIH-SRP", "b": "HRV-JA", "mode": "road", "km": 189, "capacity": 0.05},

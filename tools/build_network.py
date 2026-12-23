@@ -463,6 +463,7 @@ BRA-PA BRA-SP 4000 Belo Monte UHVDC|Belo Monte UHVDC;BRA-PA BRA-RJ 4000 Belo Mon
 def land():
     L, rd, rl = borders(); nb = collections.defaultdict(set); dom = collections.defaultdict(list); xs = collections.defaultdict(list)
     linked = {frozenset(rid(x) for x in s.split()[1:3]) for s in LINK.replace("\n", ";").split(";")}
+    L.pop(tuple(sorted((IX["BHR-BH"], IX["QAT-QA"]))), None)
     for (a, b), km in L.items(): nb[a].add(b); nb[b].add(a)
     for j, r in enumerate(REG):
         if not nb[j] and not r["coastal"]: k = min((k for k in range(len(REG)) if k != j), key=lambda k: geoms[k].distance(geoms[j])); L[(min(j, k), max(j, k))] = 10.; nb[j].add(k); print("enklawa", r["id"], REG[k]["id"])
