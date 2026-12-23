@@ -15,7 +15,7 @@ func _ready() -> void:
 	if not is_inside_tree():
 		return
 	if not r.ok:
-		add_child(Kit.para(r.error, 15, Look.OCHRE))
+		add_child(Kit.para(r.error, 15, Look.AMBER))
 		return
 	var f: Dictionary = r.result
 	var name := LineEdit.new()
@@ -37,7 +37,7 @@ func _ready() -> void:
 		if out.ok and is_inside_tree():
 			for b in get_children():
 				b.queue_free()
-			add_child(Kit.para(Kit.t("ui.law.sent"), 15, Look.MOSS.lightened(0.3)))
+			add_child(Kit.para(Kit.t("ui.law.sent"), 15, Look.GREEN))
 	var buttons := Kit.flow([Kit.button(Kit.t("ui.law.submit"), func() -> void: send.call("politics.bill"), true)], 8)
 	if f.decree != null:
 		buttons.add_child(Kit.button(Kit.t("ui.law.decree", {"cost": I18n.num(f.decree, 0)}), func() -> void: send.call("politics.decree")))
@@ -46,21 +46,21 @@ func _ready() -> void:
 
 static func forecast_view(f: Dictionary) -> Control:
 	var c := Kit.col(6)
-	c.add_child(Kit.text(Kit.t("ui.vote_forecast", {"yes": int(f.yes), "needed": int(f.needed)}), 15, Look.CHALK_DIM))
+	c.add_child(Kit.text(Kit.t("ui.vote_forecast", {"yes": int(f.yes), "needed": int(f.needed)}), 15, Look.TEXT_DIM))
 	for p in f.parties:
 		var why := ", ".join(p.reasons.slice(0, 3).map(func(r: Dictionary) -> String: return "%s (%s)" % [r.text, Kit.signed(r.value)]))
-		var line := Kit.row([Panels.party_tag(p.party), Kit.para(why, 13, Look.CHALK_DIM), Kit.number("%d/%d" % [int(p.yes), int(p.seats)], Look.score(1.0 if p["for"] else -1.0))])
+		var line := Kit.row([Panels.party_tag(p.party), Kit.para(why, 13, Look.TEXT_DIM), Kit.number("%d/%d" % [int(p.yes), int(p.seats)], Look.score(1.0 if p["for"] else -1.0))])
 		line.get_child(0).custom_minimum_size.x = 86
 		c.add_child(line)
 	for r in f.rebels.slice(0, 6):
-		c.add_child(Kit.row([Kit.wide(Kit.entity("person:%d" % int(r.person.id), r.person.name, 14)), Kit.text(r.text, 13, Look.CHALK_DIM), Kit.number("+" if r.yes else "−", Look.score(1.0 if r.yes else -1.0))]))
+		c.add_child(Kit.row([Kit.wide(Kit.entity("person:%d" % int(r.person.id), r.person.name, 14)), Kit.text(r.text, 13, Look.TEXT_DIM), Kit.number("+" if r.yes else "−", Look.score(1.0 if r.yes else -1.0))]))
 	return c
 
 static func exposure_view(list: Array) -> Control:
 	var c := Kit.col(4)
 	if list.is_empty():
 		return c
-	c.add_child(Kit.text(Kit.t("ui.exposure"), 15, Look.CHALK_DIM))
+	c.add_child(Kit.text(Kit.t("ui.exposure"), 15, Look.TEXT_DIM))
 	for x in list.slice(0, 12):
-		c.add_child(Kit.row([Kit.wide(Kit.entity(x.ref, x.name, 15)), Kit.wide(Kit.text(x.text, 13, Look.CHALK_DIM)), Kit.signed_bar(x.magnitude, 80)]))
+		c.add_child(Kit.row([Kit.wide(Kit.entity(x.ref, x.name, 15)), Kit.wide(Kit.text(x.text, 13, Look.TEXT_DIM)), Kit.signed_bar(x.magnitude, 80)]))
 	return c

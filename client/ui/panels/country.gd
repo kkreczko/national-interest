@@ -27,7 +27,7 @@ func _overview() -> void:
 	var fx: float = maxf(m.fx, 1e-9)
 	add(Kit.row([Panels.swatch(_id(), 44), Kit.dim(", ".join(c.blocs), 14)]))
 	if c.politics.leader_name != null:
-		add(Kit.row([Kit.text(Kit.t("ui.leader"), 15, Look.CHALK_DIM), Kit.entity("person:%d" % int(c.politics.leader), c.politics.leader_name)]))
+		add(Kit.row([Kit.text(Kit.t("ui.leader"), 15, Look.TEXT_DIM), Kit.entity("person:%d" % int(c.politics.leader), c.politics.leader_name)]))
 	add(Kit.flow([
 		Kit.stat(Kit.t("metric.gdp"), I18n.money(m.gdp / fx, "USD")),
 		Kit.stat(Kit.t("metric.population"), I18n.num(c.population / 1e3, 1) + " " + Kit.t("unit.million")),
@@ -49,7 +49,7 @@ func _overview() -> void:
 			for k in e:
 				var x: Dictionary = e[k]
 				var f := func(v: float) -> String: return I18n.num(v, 0) if k in ["nukes", "military", "gdp"] else I18n.percent(v, 0)
-				add(Kit.row([Kit.wide(Kit.text(x.name)), Kit.number("%s (%s–%s)" % [f.call(x.value), f.call(x.low), f.call(x.high)]), Kit.bar(x.confidence, Look.OCHRE, 8, 50)]))
+				add(Kit.row([Kit.wide(Kit.text(x.name)), Kit.number("%s (%s–%s)" % [f.call(x.value), f.call(x.low), f.call(x.high)]), Kit.bar(x.confidence, Look.AMBER, 8, 50)]))
 	add(Kit.flow([
 		Kit.button(Kit.t("panel.people"), func() -> void: Game.open_panel.emit("people", {"country": _id()})),
 		Kit.button(Kit.t("ui.take_control"), func() -> void: Game.set_focus(_id())) if Game.mode() != "play" else Kit.fill(),
@@ -87,9 +87,9 @@ func _ai() -> void:
 	var a: Variant = await get_data("nations.ai", {"country": _id()})
 	if a == null:
 		return
-	add(Kit.para(a.plan, 18, Look.CHALK, Look.serif_bold))
+	add(Kit.para(a.plan, 18, Look.TEXT, Look.serif_bold))
 	for g in a.goals:
-		add(Kit.meter(g.text, g.value, Look.OCHRE))
+		add(Kit.meter(g.text, g.value, Look.AMBER))
 	var o: Variant = await get_data("ai.options", {"country": _id()})
 	if o == null:
 		return
@@ -103,4 +103,4 @@ func _ai() -> void:
 	var log_list: Array = a.log.duplicate()
 	log_list.reverse()
 	for x in log_list.slice(0, 40):
-		add(Kit.row([Kit.text(I18n.date(int(x[0])), 13, Look.CHALK_DIM), Kit.para(str(x[1]), 15)]))
+		add(Kit.row([Kit.text(I18n.date(int(x[0])), 13, Look.TEXT_DIM), Kit.para(str(x[1]), 15)]))

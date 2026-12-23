@@ -28,7 +28,7 @@ func _relations() -> void:
 				tags.append(Kit.t("ui." + k))
 		if x.sanctions[0] or x.sanctions[1]:
 			tags.append(Kit.t("ui.sanctions"))
-		rows.append([Panels.country(int(x.country)), Kit.text(", ".join(tags), 13, Look.CINNABAR.lightened(0.2) if x.war else Look.CHALK_DIM), Kit.number(Kit.signed(x.score, false), Look.score(x.score / 60.0)), I18n.percent(x.trade), I18n.percent(x.threat, 0) if x.threat != null else "–"])
+		rows.append([Panels.country(int(x.country)), Kit.text(", ".join(tags), 13, Look.RED if x.war else Look.TEXT_DIM), Kit.number(Kit.signed(x.score, false), Look.score(x.score / 60.0)), I18n.percent(x.trade), I18n.percent(x.threat, 0) if x.threat != null else "–"])
 	add(Kit.table([Kit.t("ui.country"), "", Kit.t("ui.relation"), Kit.t("ui.trade_share"), Kit.t("ui.threat")], rows))
 
 func _offers() -> void:
@@ -40,10 +40,10 @@ func _offers() -> void:
 		add(Kit.dim(Kit.t("ui.no_offers"), 15))
 	for t in threats:
 		var c := Kit.col(6)
-		c.add_child(Kit.row([Panels.country(int(t.from)), Kit.text("→", 16, Look.CHALK_DIM), Panels.country(int(t.to)), Kit.text(I18n.date(int(t.deadline)), 14, Look.OCHRE)]))
-		c.add_child(Kit.para(Kit.t("ui.ultimatum", {"demand": t.demand, "means": t.means}), 16, Look.CINNABAR.lightened(0.25) if t.nuclear else Look.CHALK))
+		c.add_child(Kit.row([Panels.country(int(t.from)), Kit.text("→", 16, Look.TEXT_DIM), Panels.country(int(t.to)), Kit.text(I18n.date(int(t.deadline)), 14, Look.AMBER)]))
+		c.add_child(Kit.para(Kit.t("ui.ultimatum", {"demand": t.demand, "means": t.means}), 16, Look.RED if t.nuclear else Look.TEXT))
 		if t.text != null:
-			c.add_child(Kit.para("„" + str(t.text) + "”", 15, Look.CHALK_DIM, Look.serif_italic))
+			c.add_child(Kit.para("„" + str(t.text) + "”", 15, Look.TEXT_DIM, Look.serif_italic))
 		if int(t.to) == Game.me() and Game.can_act():
 			c.add_child(Kit.flow([Panels.act("nations.answer", {"threat": int(t.id), "accept": true}, Kit.t("ui.yield")), Panels.act("nations.answer", {"threat": int(t.id), "accept": false}, Kit.t("ui.refuse"))], 6))
 		if int(t.from) == Game.me() and Game.can_act():
@@ -52,7 +52,7 @@ func _offers() -> void:
 	for o in offers:
 		var c := Kit.col(6)
 		var mine: bool = int(o.from) == Game.me()
-		c.add_child(Kit.row([Panels.country(int(o.to if mine else o.from)), Kit.text(Kit.t("ui.our_offer") if mine else Kit.t("ui.their_offer"), 14, Look.CHALK_DIM), Kit.text(I18n.date(int(o.until)), 14, Look.OCHRE)]))
+		c.add_child(Kit.row([Panels.country(int(o.to if mine else o.from)), Kit.text(Kit.t("ui.our_offer") if mine else Kit.t("ui.their_offer"), 14, Look.TEXT_DIM), Kit.text(I18n.date(int(o.until)), 14, Look.AMBER)]))
 		c.add_child(Kit.para(_what(o.what), 16))
 		if not mine and Game.can_act():
 			c.add_child(Kit.flow([Panels.act("nations.reply", {"offer": int(o.id), "accept": true}, Kit.t("ui.accept")), Panels.act("nations.reply", {"offer": int(o.id), "accept": false}, Kit.t("ui.refuse"))], 6))
@@ -71,7 +71,7 @@ func _treaties() -> void:
 		return
 	for t in list:
 		var c := Kit.col(4)
-		c.add_child(Kit.row([Kit.wide(Kit.text(t.text + (" · " + Kit.t("ui.secret") if t.secret else ""))), Kit.text(I18n.date(int(t.since)) + (" – " + I18n.date(int(t.until)) if t.until != null else ""), 13, Look.CHALK_DIM)]))
+		c.add_child(Kit.row([Kit.wide(Kit.text(t.text + (" · " + Kit.t("ui.secret") if t.secret else ""))), Kit.text(I18n.date(int(t.since)) + (" – " + I18n.date(int(t.until)) if t.until != null else ""), 13, Look.TEXT_DIM)]))
 		var others: Array = t.members.filter(func(m: float) -> bool: return int(m) != Game.me())
 		var f := Kit.flow([], 10)
 		for m in others.slice(0, 30):
@@ -88,9 +88,9 @@ func _blocs() -> void:
 	for b in list:
 		var c := Kit.col(5)
 		var step := "leave" if b.member else "apply"
-		c.add_child(Kit.row([Kit.wide(Kit.text(I18n.t("choice.bloc." + b.bloc), 18, Look.CHALK, Look.ui_bold)), Kit.text(Kit.t("ui.member"), 14, Look.MOSS.lightened(0.3)) if b.member else Kit.fill(), Panels.act("nations.bloc", {"bloc": b.bloc, "step": step}, Kit.t("ui.bloc." + step))]))
+		c.add_child(Kit.row([Kit.wide(Kit.text(I18n.t("choice.bloc." + b.bloc), 18, Look.TEXT, Look.ui_bold)), Kit.text(Kit.t("ui.member"), 14, Look.GREEN) if b.member else Kit.fill(), Panels.act("nations.bloc", {"bloc": b.bloc, "step": step}, Kit.t("ui.bloc." + step))]))
 		if b.progress != null:
-			c.add_child(Kit.meter(Kit.t("ui.accession"), b.progress, Look.OCHRE))
+			c.add_child(Kit.meter(Kit.t("ui.accession"), b.progress, Look.AMBER))
 		if not b.member:
 			c.add_child(Kit.reasons(b.terms))
 		add(Kit.card(c))

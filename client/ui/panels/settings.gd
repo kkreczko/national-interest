@@ -95,7 +95,7 @@ func _models() -> void:
 func _provider(p: Dictionary, on: bool) -> Control:
 	var c := Kit.col(6)
 	var has_key: bool = _info["keys"].has(p.id)
-	c.add_child(Kit.row([Kit.wide(Kit.text(p.label, 17, Look.CHALK, Look.ui_bold)), Kit.text(Kit.t("ui.models.on") if on and (has_key or not p.needs_key) else "", 14, Look.MOSS.lightened(0.3))]))
+	c.add_child(Kit.row([Kit.wide(Kit.text(p.label, 17, Look.TEXT, Look.ui_bold)), Kit.text(Kit.t("ui.models.on") if on and (has_key or not p.needs_key) else "", 14, Look.GREEN)]))
 	var key := LineEdit.new()
 	key.secret = true
 	key.placeholder_text = Kit.t("ui.models.key_saved") if has_key else Kit.t("ui.models.key")
@@ -124,7 +124,7 @@ func _provider(p: Dictionary, on: bool) -> Control:
 			return
 		Kit.clear(out)
 		if not r.ok:
-			out.add_child(Kit.para(r.error, 15, Look.OCHRE))
+			out.add_child(Kit.para(r.error, 15, Look.AMBER))
 			return
 		var pick := OptionButton.new()
 		for m in r.result.models:
@@ -136,7 +136,7 @@ func _provider(p: Dictionary, on: bool) -> Control:
 		pick.item_selected.connect(func(i: int) -> void:
 			p.model = r.result.models[i]
 			_put(p))
-		out.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("ui.models.works"), 15, Look.MOSS.lightened(0.3))), pick]))
+		out.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("ui.models.works"), 15, Look.GREEN)), pick]))
 		_put(p, false)
 	var buttons := Kit.row([Kit.button(Kit.t("ui.models.connect"), apply, true)])
 	if on or has_key:
@@ -167,10 +167,10 @@ func _local() -> void:
 	_info = r
 	var l: Dictionary = r.local
 	add(Kit.dim(Kit.t("ui.local.about"), 15))
-	add(Kit.para(Kit.t("ui.local.program_ok") if l.binary != null else Kit.t("ui.local.program_missing"), 15, Look.CHALK if l.binary != null else Look.OCHRE))
+	add(Kit.para(Kit.t("ui.local.program_ok") if l.binary != null else Kit.t("ui.local.program_missing"), 15, Look.TEXT if l.binary != null else Look.AMBER))
 	add(Kit.dim(Kit.t("ui.local.folder") + ": " + str(l.models_dir)))
 	if l.models.is_empty():
-		add(Kit.para(Kit.t("ui.local.no_models"), 15, Look.OCHRE))
+		add(Kit.para(Kit.t("ui.local.no_models"), 15, Look.AMBER))
 	else:
 		_choice(Kit.t("ui.models.model"), l.models, maxi(0, l.models.find(_info.config.local.model_file)), func(i: int) -> void: _info.config.local.model_file = l.models[i])
 		if _info.config.local.model_file == "":

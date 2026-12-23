@@ -52,15 +52,15 @@ func _list() -> void:
 		return
 	add(Kit.dim(Kit.t("ui.people.count", {"n": int(r.total)})))
 	for p in r.people:
-		add(Panels.person_row(p, Kit.bar(p.influence, Look.OCHRE, 8, 44)))
+		add(Panels.person_row(p, Kit.bar(p.influence, Look.AMBER, 8, 44)))
 
 func _card() -> void:
 	var p: Variant = await get_data("people.person", {"person": args.person})
 	if p == null:
 		return
 	var who := Kit.col(2)
-	who.add_child(Kit.text(p.name, 26, Look.CHALK, Look.serif_bold))
-	who.add_child(Kit.para(p.position + (" · " + str(p.employer_name) if p.employer_name != null else ""), 15, Look.CHALK_DIM))
+	who.add_child(Kit.text(p.name, 26, Look.TEXT, Look.serif_bold))
+	who.add_child(Kit.para(p.position + (" · " + str(p.employer_name) if p.employer_name != null else ""), 15, Look.TEXT_DIM))
 	who.add_child(Kit.dim("%s, %s" % [Game.country_name(int(p.country)), Kit.t("ui.years", {"n": int(p.age)})]))
 	if p.party_name != null:
 		who.add_child(Kit.dim(p.party_name))
@@ -70,7 +70,7 @@ func _card() -> void:
 	add(Kit.flow([
 		Kit.stat(Kit.t("ui.influence"), I18n.percent(p.influence, 0)),
 		Kit.stat(Kit.t("ui.opinion"), Kit.signed(p.opinion), Kit.opinion_color(p.opinion)),
-		Kit.stat(Kit.t("ui.known"), I18n.percent(p.known, 0), Look.CHALK, Kit.t("ui.known.about")),
+		Kit.stat(Kit.t("ui.known"), I18n.percent(p.known, 0), Look.TEXT, Kit.t("ui.known.about")),
 	], 26))
 	if Game.can_act() and p.status != "dead":
 		add(Kit.flow([Kit.button(Kit.t("ui.talk"), func() -> void: Game.open_panel.emit("talk", {"person": args.person}), true), Kit.button(Kit.t("ui.operations"), func() -> void: Game.open_panel.emit("intel", {"tab": "new_operation", "person": args.person}))], 6))
@@ -90,7 +90,7 @@ func _card() -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 26)
 	for k in p.traits:
-		grid.add_child(Kit.wide(Kit.meter(Kit.t("trait." + k), p.traits[k], Color(Look.STEEL, 0.35 + 0.65 * p.traits_certainty))))
+		grid.add_child(Kit.wide(Kit.meter(Kit.t("trait." + k), p.traits[k], Color(Look.BLUE, 0.35 + 0.65 * p.traits_certainty))))
 	add(grid)
 	if p.views != null:
 		section(Kit.t("ui.views"))
@@ -99,27 +99,27 @@ func _card() -> void:
 		section(Kit.t("ui.family"))
 		for f in p.family:
 			var n: Control = Kit.entity(f.person, f.name) if f.person != null else Kit.text(f.name)
-			add(Kit.row([Kit.wide(n), Kit.text(f.relation + ("" if f.alive else " †"), 14, Look.CHALK_DIM)]))
+			add(Kit.row([Kit.wide(n), Kit.text(f.relation + ("" if f.alive else " †"), 14, Look.TEXT_DIM)]))
 	if not p.ties.is_empty():
 		section(Kit.t("ui.ties"))
 		for t in p.ties.slice(0, 14):
-			add(Kit.row([Kit.wide(Kit.entity(t.other, t.name)), Kit.text(t.text + (" · " + Kit.t("ui.secret") if t.secret else ""), 14, Look.CHALK_DIM), Kit.signed_bar(t.strength, 70)]))
+			add(Kit.row([Kit.wide(Kit.entity(t.other, t.name)), Kit.text(t.text + (" · " + Kit.t("ui.secret") if t.secret else ""), 14, Look.TEXT_DIM), Kit.signed_bar(t.strength, 70)]))
 	if not p.secrets.is_empty():
 		section(Kit.t("ui.secrets"))
 		for s in p.secrets:
-			add(Kit.row([Kit.para(s.text + (" (%s)" % Kit.t("ui.fake") if s.fake else ""), 15), Panels.act("people.blackmail", {"person": args.person, "secret": int(s.index)}, Kit.t("ui.use")) if not s.public else Kit.text(Kit.t("ui.public"), 14, Look.CHALK_DIM)]))
+			add(Kit.row([Kit.para(s.text + (" (%s)" % Kit.t("ui.fake") if s.fake else ""), 15), Panels.act("people.blackmail", {"person": args.person, "secret": int(s.index)}, Kit.t("ui.use")) if not s.public else Kit.text(Kit.t("ui.public"), 14, Look.TEXT_DIM)]))
 	if not p.memories.is_empty():
 		section(Kit.t("ui.memories"))
 		for m in p.memories:
-			add(Kit.row([Kit.para(m.text, 15), Kit.text(I18n.date(int(m.date)), 13, Look.CHALK_DIM), Kit.signed_bar(m.weight, 60)]))
+			add(Kit.row([Kit.para(m.text, 15), Kit.text(I18n.date(int(m.date)), 13, Look.TEXT_DIM), Kit.signed_bar(m.weight, 60)]))
 	for f in p.get("findings", []):
-		add(Kit.para(f.text, 15, Look.OCHRE))
+		add(Kit.para(f.text, 15, Look.AMBER))
 
 func _reasons(list: Array) -> Control:
 	var c := Kit.col(5)
 	for r in list:
 		var t := Kit.col(0)
-		t.add_child(Kit.para(r.text, 15, Look.CHALK if r.known else Look.CHALK_DIM))
+		t.add_child(Kit.para(r.text, 15, Look.TEXT if r.known else Look.TEXT_DIM))
 		if r.get("cause_text") != null:
 			t.add_child(Kit.dim("← " + str(r.cause_text), 13))
 		c.add_child(Kit.row([t, Kit.signed_bar(r.value, 80), Kit.number(Kit.signed(r.value), Look.score(signf(r.value)))]))
@@ -155,13 +155,13 @@ func _media() -> void:
 		return
 	for m in list:
 		var c := Kit.col(5)
-		c.add_child(Kit.row([Kit.wide(Kit.text(m.name, 19, Look.CHALK, Look.serif_bold)), Kit.text(Kit.t("slant." + m.slant), 14, Look.CHALK_DIM)]))
+		c.add_child(Kit.row([Kit.wide(Kit.text(m.name, 19, Look.TEXT, Look.serif_bold)), Kit.text(Kit.t("slant." + m.slant), 14, Look.TEXT_DIM)]))
 		if m.owner != null:
-			c.add_child(Kit.row([Kit.text(Kit.t("ui.owner"), 14, Look.CHALK_DIM), Kit.entity(m.owner, m.owner_name, 15)]))
+			c.add_child(Kit.row([Kit.text(Kit.t("ui.owner"), 14, Look.TEXT_DIM), Kit.entity(m.owner, m.owner_name, 15)]))
 		c.add_child(Kit.meter(Kit.t("ui.reach"), m.reach))
 		c.add_child(Kit.meter(Kit.t("ui.independence"), m.independence))
 		for q in m.inquiries:
-			c.add_child(Kit.row([Kit.para(Kit.t("ui.inquiry", {"about": q.about_name}), 15, Look.OCHRE), Panels.act("people.kill_story", {"media": m.id, "story": int(q.story)})]))
+			c.add_child(Kit.row([Kit.para(Kit.t("ui.inquiry", {"about": q.about_name}), 15, Look.AMBER), Panels.act("people.kill_story", {"media": m.id, "story": int(q.story)})]))
 		for j in m.journalists.slice(0, 6):
 			c.add_child(Panels.person_row(j))
 		add(Kit.card(c))

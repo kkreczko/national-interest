@@ -43,7 +43,7 @@ func _turn(step: int) -> void:
 func _tool(s: String, f: Callable) -> Button:
 	var b := Kit.link(s, f)
 	b.add_theme_color_override("font_color", Look.INK)
-	b.add_theme_color_override("font_hover_color", Look.CINNABAR)
+	b.add_theme_color_override("font_hover_color", Look.RED)
 	return b
 
 func _load() -> void:
@@ -94,7 +94,7 @@ func _load() -> void:
 
 func _article(a: Dictionary, size: int, text: int) -> Control:
 	var c := Kit.col(3)
-	c.add_child(_ink("%s · %s" % [a.outlet, Kit.t("section." + str(a.section))], 13, Look.serif_italic, Look.STEEL.darkened(0.25)))
+	c.add_child(_ink("%s · %s" % [a.outlet, Kit.t("section." + str(a.section))], 13, Look.serif_italic, Look.BLUE.darkened(0.25)))
 	c.add_child(_ink(a.title, size, Look.serif_bold))
 	c.add_child(_ink(a.body, text, Look.serif))
 	if a.author != null:

@@ -10,7 +10,7 @@ func fill(_t: String) -> void:
 	var owner := int(r.country)
 	add(Panels.country(owner, 17))
 	if r.occupied_by != null:
-		add(Kit.row([Kit.text(Kit.t("ui.occupied"), 15, Look.CINNABAR.lightened(0.2)), Panels.country(int(r.occupied_by))]))
+		add(Kit.row([Kit.text(Kit.t("ui.occupied"), 15, Look.RED), Panels.country(int(r.occupied_by))]))
 	add(Kit.flow([
 		Kit.stat(Kit.t("metric.population"), I18n.num(r.population / 1e3, 2) + " " + Kit.t("unit.million")),
 		Kit.stat(Kit.t("metric.gdp"), I18n.money(r.gdp, Panels.currency(owner))),
@@ -18,14 +18,14 @@ func fill(_t: String) -> void:
 	for k in ["transport", "power", "digital", "housing"]:
 		add(Kit.meter(Kit.t("layer." + k), clampf(r[k], 0, 1)))
 	if r.unrest > 0.02:
-		add(Kit.meter(Kit.t("layer.unrest"), r.unrest, Look.CINNABAR))
+		add(Kit.meter(Kit.t("layer.unrest"), r.unrest, Look.RED))
 	if r.damage > 0.01:
-		add(Kit.meter(Kit.t("layer.damage"), r.damage, Look.CINNABAR))
+		add(Kit.meter(Kit.t("layer.damage"), r.damage, Look.RED))
 	section(Kit.t("tab.groups"))
 	for g in r.groups:
 		if g.size <= 0:
 			continue
-		var line := Kit.row([Kit.wide(Kit.text(I18n.t("group." + g.kind), 15)), Kit.bar(g.approval, Look.MOSS if g.approval > 0.45 else Look.CINNABAR), Kit.number(I18n.percent(g.approval, 0))])
+		var line := Kit.row([Kit.wide(Kit.text(I18n.t("group." + g.kind), 15)), Kit.bar(g.approval, Look.GREEN if g.approval > 0.45 else Look.RED), Kit.number(I18n.percent(g.approval, 0))])
 		line.tooltip_text = "%s %s" % [Kit.t("ui.radicalism"), I18n.percent(g.radicalism, 0)]
 		add(line)
 	if Game.can_act():

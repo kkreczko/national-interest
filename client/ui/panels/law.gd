@@ -29,11 +29,11 @@ func _parliament() -> void:
 	add(h)
 	for x in p.parties:
 		var c := Kit.col(6)
-		var top := Kit.row([Kit.fixed(Panels.party_tag(x), 62), Kit.wide(Kit.text(x.name, 15, Look.CHALK, Look.ui_bold)), Kit.number(str(int(x.seats)), Look.CHALK, 20), Kit.fixed(Kit.number(I18n.percent(x.polls, 0), Look.CHALK_DIM), 42)])
+		var top := Kit.row([Kit.fixed(Panels.party_tag(x), 62), Kit.wide(Kit.text(x.name, 15, Look.TEXT, Look.ui_bold)), Kit.number(str(int(x.seats)), Look.TEXT, 20), Kit.fixed(Kit.number(I18n.percent(x.polls, 0), Look.TEXT_DIM), 42)])
 		c.add_child(top)
-		var more := Kit.row([Kit.text(x.leader.name, 14, Look.CHALK_DIM) if x.leader.id == null else Kit.entity("person:%d" % int(x.leader.id), x.leader.name, 14), Kit.fill()])
+		var more := Kit.row([Kit.text(x.leader.name, 14, Look.TEXT_DIM) if x.leader.id == null else Kit.entity("person:%d" % int(x.leader.id), x.leader.name, 14), Kit.fill()])
 		if x.governing:
-			more.add_child(Kit.text(Kit.t("ui.governing"), 14, Look.MOSS.lightened(0.3)))
+			more.add_child(Kit.text(Kit.t("ui.governing"), 14, Look.GREEN))
 		else:
 			var rel := Kit.signed_bar(x.relation, 80)
 			rel.tooltip_text = Kit.t("ui.relation")
@@ -77,7 +77,7 @@ func _interpret(text: String, out: VBoxContainer) -> void:
 		return
 	Kit.clear(out)
 	if not r.ok:
-		out.add_child(Kit.para(r.error, 15, Look.OCHRE))
+		out.add_child(Kit.para(r.error, 15, Look.AMBER))
 		return
 	_draft = {"text": text, "title": r.result.title, "ops": r.result.ops, "changes": r.result.get("described", r.result.get("changes", [])), "unsupported": r.result.unsupported, "note": note, "explanation": r.result.get("explanation", "")}
 	_show_draft(out)
@@ -88,9 +88,9 @@ func _show_draft(out: VBoxContainer) -> void:
 	if _draft.get("explanation", "") != "":
 		out.add_child(Kit.para(_draft.explanation, 15))
 	for u in _draft.get("unsupported", []):
-		out.add_child(Kit.para(Kit.t("ui.law.unsupported", {"what": str(u)}), 15, Look.OCHRE))
+		out.add_child(Kit.para(Kit.t("ui.law.unsupported", {"what": str(u)}), 15, Look.AMBER))
 	if _draft.ops.is_empty():
-		out.add_child(Kit.para(Kit.t("ui.law.nothing"), 15, Look.OCHRE))
+		out.add_child(Kit.para(Kit.t("ui.law.nothing"), 15, Look.AMBER))
 		return
 	out.add_child(LawVote.create(_draft))
 
@@ -127,7 +127,7 @@ func _knob(p: Dictionary, changed: VBoxContainer) -> Control:
 	var k := 100.0 if pct else 1.0
 	var c := Kit.col(2)
 	var shown := Kit.number(I18n.num(now * k, _digits(p, k)) + ("%" if pct else ""))
-	c.add_child(Kit.row([Kit.wide(Kit.text(p.name)), Kit.text(Kit.t("ui.now") + " " + str(p.shown), 13, Look.CHALK_DIM), shown]))
+	c.add_child(Kit.row([Kit.wide(Kit.text(p.name)), Kit.text(Kit.t("ui.now") + " " + str(p.shown), 13, Look.TEXT_DIM), shown]))
 	var s := HSlider.new()
 	s.min_value = p.min * k
 	s.max_value = p.max * k
@@ -171,12 +171,12 @@ func _bills() -> void:
 
 func _bill(b: Dictionary) -> Control:
 	var c := Kit.col(6)
-	c.add_child(Kit.row([Kit.para(b.title, 17, Look.CHALK, Look.ui_bold), Kit.text(Kit.t("stage." + str(b.stage).to_snake_case()), 14, Look.OCHRE if str(b.stage).to_lower() == "debate" else Look.CHALK_DIM)]))
+	c.add_child(Kit.row([Kit.para(b.title, 17, Look.TEXT, Look.ui_bold), Kit.text(Kit.t("stage." + str(b.stage).to_snake_case()), 14, Look.AMBER if str(b.stage).to_lower() == "debate" else Look.TEXT_DIM)]))
 	c.add_child(Kit.row([Kit.entity(b.proposer.ref, b.proposer.name, 14), Kit.dim(I18n.date(int(b.introduced)) + (" → " + I18n.date(int(b.vote_on)) if b.vote_on != null else ""), 14)]))
 	for x in b.changes:
 		c.add_child(Kit.para("• " + str(x), 15))
 	if b.has("result"):
-		c.add_child(Kit.text(Kit.t("ui.vote_result", {"yes": int(b.result.yes), "no": int(b.result.no), "needed": int(b.result.needed)}), 15, Look.CHALK_DIM))
+		c.add_child(Kit.text(Kit.t("ui.vote_result", {"yes": int(b.result.yes), "no": int(b.result.no), "needed": int(b.result.needed)}), 15, Look.TEXT_DIM))
 	if b.has("chance"):
 		var detail := Kit.col(8)
 		c.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("ui.vote_forecast", {"yes": int(b.yes), "needed": int(b.needed)}), 15)), Kit.number(I18n.percent(b.chance, 0), Look.score(b.chance * 2 - 1))]))
@@ -206,9 +206,9 @@ func _laws() -> void:
 		add(Kit.dim(Kit.t("ui.no_laws"), 15))
 	for l in list.slice(0, 60):
 		var c := Kit.col(4)
-		c.add_child(Kit.row([Kit.para(l.title, 16, Look.CHALK_DIM if l.repealed else Look.CHALK), Kit.text(I18n.date(int(l.date)), 14, Look.CHALK_DIM)]))
+		c.add_child(Kit.row([Kit.para(l.title, 16, Look.TEXT_DIM if l.repealed else Look.TEXT), Kit.text(I18n.date(int(l.date)), 14, Look.TEXT_DIM)]))
 		for x in l.changes:
-			c.add_child(Kit.para("• " + str(x), 14, Look.CHALK_DIM))
+			c.add_child(Kit.para("• " + str(x), 14, Look.TEXT_DIM))
 		if l.reversible and Game.can_act():
 			c.add_child(Kit.row([Panels.act("politics.repeal", {"law": int(l.id)}, Kit.t("ui.repeal"))]))
 		add(Kit.card(c))

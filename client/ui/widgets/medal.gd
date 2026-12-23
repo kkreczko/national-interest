@@ -1,0 +1,36 @@
+class_name Medal
+extends Button
+
+var _name := ""
+var _hot := false
+static var _art := {}
+
+static func create(name: String) -> Medal:
+	var m := Medal.new()
+	m._name = name
+	m.toggle_mode = true
+	m.custom_minimum_size = Vector2(84, 68)
+	m.tooltip_text = Kit.t("panel." + name)
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		m.add_theme_stylebox_override(st, Look.empty())
+	m.mouse_entered.connect(func() -> void:
+		m._hot = true
+		m.queue_redraw())
+	m.mouse_exited.connect(func() -> void:
+		m._hot = false
+		m.queue_redraw())
+	m.toggled.connect(func(_on: bool) -> void: m.queue_redraw())
+	return m
+
+func mark(on: bool) -> void:
+	set_pressed_no_signal(on)
+	queue_redraw()
+
+func _draw() -> void:
+	var ring: Texture2D = load("res://assets/ui/%s.png" % ("medal_on" if button_pressed else "medal_hover" if _hot else "medal"))
+	draw_texture_rect(ring, Rect2(size.x / 2 - 24, 0, 48, 48), false)
+	draw_texture_rect(Look.icon(_name), Rect2(size.x / 2 - 13.5, 10.5, 27, 27), false, Look.IVORY if button_pressed or _hot else Color(Look.IVORY, 0.85))
+	draw_string(Look.caps, Vector2(0, 62), text_of(), HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Look.BRASS if button_pressed or _hot else Look.IVORY_DIM)
+
+func text_of() -> String:
+	return Kit.t("panel." + _name)

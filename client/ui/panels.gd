@@ -15,14 +15,10 @@ static func name_later(b: Button, id: String) -> void:
 			b.text = r.result
 
 static func swatch(c: int, w := 26) -> Control:
-	var r := ColorRect.new()
-	r.color = Color(str(Game.defs.countries[c].color))
-	r.custom_minimum_size = Vector2(w, w * 0.62)
-	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return r
+	return Flag.create(c, w)
 
 static func country(c: int, size := 16) -> Control:
-	return Kit.row([swatch(c, 18), Kit.link(Game.country_name(c), func() -> void: Game.open_panel.emit("country", {"country": c}), size)], 7)
+	return Kit.row([swatch(c, 21), Kit.link(Game.country_name(c), func() -> void: Game.open_panel.emit("country", {"country": c}), size)], 7)
 
 static func act(id: String, preset := {}, label := "") -> Button:
 	var b := Kit.button(label if label != "" else Game.action_text(id), func() -> void: Game.open_panel.emit("action", {"action": id, "params": preset}))
@@ -36,8 +32,8 @@ static func person_row(p: Dictionary, extra: Control = null) -> Control:
 	var line: String = p.get("position", "")
 	if p.get("party_name") != null:
 		line += " · " + str(p.party_name)
-	info.add_child(Kit.para(line, 13, Look.CHALK_DIM))
-	var r := Kit.row([Portrait.of(p, 38), info])
+	info.add_child(Kit.para(line, 13, Look.TEXT_DIM))
+	var r := Kit.row([Portrait.of(p, 46), info])
 	if p.has("opinion") and p.opinion != null:
 		var o := Kit.signed_bar(p.opinion, 70)
 		o.tooltip_text = Kit.t("ui.opinion") + " " + Kit.signed(p.opinion)

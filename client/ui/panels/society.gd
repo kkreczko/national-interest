@@ -26,11 +26,11 @@ func _opinion() -> void:
 	add(Kit.reasons(s.drivers))
 	section(Kit.t("ui.issues"))
 	for i in s.issues.slice(0, 8):
-		add(Kit.meter(i.text, i.weight, Look.OCHRE))
+		add(Kit.meter(i.text, i.weight, Look.AMBER))
 	if not s.unrest.is_empty():
 		section(Kit.t("ui.unrest"))
 		for u in s.unrest:
-			add(Kit.row([Kit.wide(Kit.entity("region:%d" % int(u.region), u.name)), Kit.bar(u.value, Look.CINNABAR), Panels.act("society.calm", {"region": int(u.region)}) if not Game.action_def("society.calm").is_empty() else Kit.fill()]))
+			add(Kit.row([Kit.wide(Kit.entity("region:%d" % int(u.region), u.name)), Kit.bar(u.value, Look.RED), Panels.act("society.calm", {"region": int(u.region)}) if not Game.action_def("society.calm").is_empty() else Kit.fill()]))
 	add(Kit.flow(_actions("society."), 6))
 	add(Kit.flow([_layer("approval"), _layer("mood"), _layer("unrest"), _layer("radicalism")], 6))
 
@@ -47,10 +47,10 @@ func _groups() -> void:
 	add(Kit.dim(Kit.t("ui.groups.about"), 15))
 	for g in s.groups:
 		var c := Kit.col(5)
-		c.add_child(Kit.row([Kit.wide(Kit.text(g.name, 17, Look.CHALK, Look.ui_bold)), Kit.text(I18n.num(g.size / 1000.0, 1) + " " + Kit.t("unit.million"), 14, Look.CHALK_DIM)]))
-		c.add_child(Kit.meter(Kit.t("metric.approval"), g.approval, Look.MOSS if g.approval >= 0.45 else Look.CINNABAR))
+		c.add_child(Kit.row([Kit.wide(Kit.text(g.name, 17, Look.TEXT, Look.ui_bold)), Kit.text(I18n.num(g.size / 1000.0, 1) + " " + Kit.t("unit.million"), 14, Look.TEXT_DIM)]))
+		c.add_child(Kit.meter(Kit.t("metric.approval"), g.approval, Look.GREEN if g.approval >= 0.45 else Look.RED))
 		c.add_child(Kit.meter(Kit.t("metric.mood"), g.mood))
-		c.add_child(Kit.meter(Kit.t("ui.radicalism"), g.radicalism, Look.CINNABAR))
+		c.add_child(Kit.meter(Kit.t("ui.radicalism"), g.radicalism, Look.RED))
 		c.add_child(Compass.of(g.views, s.stance))
 		add(Kit.card(c))
 

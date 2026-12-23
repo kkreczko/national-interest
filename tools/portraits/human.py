@@ -1,0 +1,181 @@
+import functools
+import os
+import re
+
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+RAW = os.path.join(ROOT, "data/raw/human")
+MH = os.path.join(RAW, "mh/makehuman/data")
+PACKS = os.path.join(RAW, "packs")
+
+
+@functools.lru_cache(80)
+def read_obj(path):
+    v, vt, faces, uvs, groups = [], [], [], [], []
+    group = ""
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            p = line.split()
+            if not p:
+                continue
+            if p[0] == "v":
+                v.append([float(x) for x in p[1:4]])
+            elif p[0] == "vt":
+                vt.append([float(x) for x in p[1:3]])
+            elif p[0] == "g":
+                group = p[1] if len(p) > 1 else ""
+            elif p[0] == "f":
+                c = [x.split("/") for x in p[1:]]
+                faces.append([int(x[0]) - 1 for x in c])
+                uvs.append([int(x[1]) - 1 if len(x) > 1 and x[1] else 0 for x in c])
+                groups.append(group)
+    return np.array(v), np.array(vt if vt else [[0.0, 0.0]]), faces, uvs, groups
+
+
+@functools.lru_cache(None)
+def base():
+    return read_obj(os.path.join(MH, "3dobjs/base.obj"))
+
+
+@functools.lru_cache(None)
+def target(name):
+    idx, off = [], []
+    with open(os.path.join(MH, "targets", name + ".target"), encoding="utf-8") as f:
+        for line in f:
+            if line[0] in "#\n":
+                continue
+            p = line.split()
+            idx.append(int(p[0]))
+            off.append([float(x) for x in p[1:4]])
+    return np.array(idx, dtype=np.int64), np.array(off).reshape(-1, 3)
+
+
+def shape(spec):
+    v = base()[0].copy()
+
+    def add(name, w):
+        if abs(w) > 1e-4:
+            i, o = target(name)
+            v[i] += o * w
+
+    old = min(max((spec["age"] - 25.0) / 65.0, 0.0), 1.0)
+    ages = {"young": 1.0 - old, "old": old}
+    male = spec["male"]
+    genders = {"male": male, "female": 1.0 - male}
+    fat, muscle = spec["fat"], spec["muscle"]
+    fats = {"maxweight": max(fat, 0), "minweight": max(-fat, 0), "averageweight": 1 - abs(fat)}
+    muscles = {"maxmuscle": max(muscle, 0), "minmuscle": max(-muscle, 0), "averagemuscle": 1 - abs(muscle)}
+    for g, gw in genders.items():
+        for a, aw in ages.items():
+            for r, rw in spec["race"].items():
+                add(f"macrodetails/{r}-{g}-{a}", gw * aw * rw)
+            for m, mw in muscles.items():
+                for f, fw in fats.items():
+                    add(f"macrodetails/universal-{g}-{a}-{m}-{f}", gw * aw * mw * fw)
+    for name, w in spec["features"].items():
+        add(name, w)
+    return v
+
+
+class Fit:
+    def __init__(self, path):
+        self.dir = os.path.dirname(path)
+        self.scale = {}
+        self.delete = set()
+        self.obj = None
+        self.material = None
+        rows, mode = [], None
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                p = line.split()
+                if not p or p[0].startswith("#"):
+                    continue
+                if p[0] == "obj_file":
+                    self.obj = os.path.join(self.dir, " ".join(p[1:]))
+                elif p[0] == "material":
+                    self.material = os.path.join(self.dir, " ".join(p[1:]))
+                elif p[0] in ("x_scale", "y_scale", "z_scale"):
+                    self.scale["xyz".index(p[0][0])] = (int(p[1]), int(p[2]), float(p[3]))
+                elif p[0] == "verts":
+                    mode = "v"
+                elif p[0] == "delete_verts":
+                    mode = "d"
+                elif re.match(r"^-?\d", p[0]):
+                    if mode == "v":
+                        rows.append(p)
+                    elif mode == "d":
+                        self._drop(p)
+                else:
+                    mode = None
+        n = len(rows)
+        self.ref = np.zeros((n, 3), dtype=np.int64)
+        self.w = np.zeros((n, 3))
+        self.off = np.zeros((n, 3))
+        for i, p in enumerate(rows):
+            if len(p) < 6:
+                self.ref[i] = int(p[0])
+                self.w[i, 0] = 1.0
+            else:
+                self.ref[i] = [int(x) for x in p[:3]]
+                self.w[i] = [float(x) for x in p[3:6]]
+                if len(p) >= 9:
+                    self.off[i] = [float(x) for x in p[6:9]]
+
+    def _drop(self, p):
+        i = 0
+        while i < len(p):
+            a = int(p[i])
+            if i + 2 < len(p) and p[i + 1] == "-":
+                self.delete.update(range(a, int(p[i + 2]) + 1))
+                i += 3
+            else:
+                self.delete.add(a)
+                i += 1
+
+    def place(self, v):
+        s = np.ones(3)
+        for k, (a, b, d) in self.scale.items():
+            s[k] = abs(v[a, k] - v[b, k]) / d
+        return (v[self.ref] * self.w[..., None]).sum(1) + self.off * s
+
+    def mesh(self):
+        return read_obj(self.obj)
+
+    def look(self):
+        out = {"color": (0.5, 0.5, 0.5), "texture": None, "alpha": False}
+        if not self.material or not os.path.exists(self.material):
+            return out
+        d = os.path.dirname(self.material)
+        with open(self.material, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                p = line.split()
+                if len(p) < 2:
+                    continue
+                if p[0] == "diffuseColor":
+                    out["color"] = tuple(float(x) for x in p[1:4])
+                elif p[0] == "diffuseTexture":
+                    t = os.path.join(d, " ".join(p[1:]))
+                    out["texture"] = t if os.path.exists(t) else None
+                elif p[0] == "transparent":
+                    out["alpha"] = p[1].lower() == "true"
+        return out
+
+
+def caricature(spec, power=1.6):
+    v = shape(spec)
+    plain = shape({**spec, "features": {}, "fat": 0.1, "muscle": 0.0})
+    v = plain + (v - plain) * power
+    eyes = {f"eyes/{s}-eye-scale-incr": 1.15 for s in "lr"}
+    for name, w in eyes.items():
+        i, o = target(name)
+        v[i] += o * w
+    top = v[:13380, 1].max()
+    y = top - 2.75
+    t = np.clip((v[:, 1] - (y - 0.35)) / 0.7, 0, 1)
+    t = (t * t * (3 - 2 * t))[:, None]
+    low = v.copy()
+    low[:, 0] *= 0.76
+    low[:, 2] = 0.2 + (low[:, 2] - 0.2) * 0.80
+    low[:, 1] = y + (low[:, 1] - y) * 0.80
+    return low * (1 - t) + v * t

@@ -42,11 +42,11 @@ func _load() -> void:
 	Kit.clear(_lines)
 	Kit.clear(_hints)
 	if not r.ok:
-		_side.add_child(Kit.para(r.error, 15, Look.OCHRE))
+		_side.add_child(Kit.para(r.error, 15, Look.AMBER))
 		return
 	var p: Dictionary = r.result.person
 	var who := Kit.col(0)
-	who.add_child(Kit.text(p.name, 22, Look.CHALK, Look.serif_bold))
+	who.add_child(Kit.text(p.name, 22, Look.TEXT, Look.serif_bold))
 	who.add_child(Kit.dim(p.position, 14))
 	_side.add_child(Kit.row([Portrait.of(p, 60), who, Kit.signed_bar(p.opinion, 120), Kit.number(Kit.signed(p.opinion), Kit.opinion_color(p.opinion))]))
 	for l in r.result.lines:
@@ -66,18 +66,18 @@ func _down() -> void:
 		_scroll.scroll_vertical = int(_scroll.get_v_scroll_bar().max_value)
 
 func _bubble(s: String, mine: bool) -> void:
-	var l := Kit.para(s, 16, Look.CHALK if mine else Look.INK, Look.ui if mine else Look.serif)
-	var c := Kit.wide(Kit.card(l, Look.STEEL.darkened(0.3) if mine else Look.PAPER), 4.0)
+	var l := Kit.para(s, 16, Look.IVORY if mine else Look.TEXT, Look.ui if mine else Look.serif)
+	var c := Kit.wide(Kit.card(l, Look.BLUE.darkened(0.25) if mine else Color("e0dcca")), 4.0)
 	_lines.add_child(Kit.row([Kit.fill(), c] if mine else [c, Kit.fill()]))
 
 func _deal(d: Dictionary, i: int, talk: Variant) -> Control:
 	var c := Kit.col(8)
-	c.add_child(Kit.text(Kit.t("talk.deal") + ": " + str(d.name), 16, Look.OCHRE, Look.ui_bold))
+	c.add_child(Kit.text(Kit.t("talk.deal") + ": " + str(d.name), 16, Look.AMBER, Look.ui_bold))
 	if d.summary != null:
 		c.add_child(Kit.para(str(d.summary)))
 	var ok := true
 	if d.preview is Dictionary and d.preview.has("error"):
-		c.add_child(Kit.para(d.preview.error, 15, Look.OCHRE))
+		c.add_child(Kit.para(d.preview.error, 15, Look.AMBER))
 		ok = false
 	elif d.preview is Dictionary and d.preview.has("cost"):
 		ActionForm.fill_preview(c, d.preview)

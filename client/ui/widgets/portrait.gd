@@ -1,102 +1,106 @@
 class_name Portrait
 extends Control
 
-var face_seed := 0
-var female := false
-var age := 45
-var mood := 0.0
-var tone := 0.15
-const SKIN := [Color("f0d2b8"), Color("e3b994"), Color("cf9f78"), Color("a87650"), Color("7d5337"), Color("5b3b28")]
-const HAIR := [Color("2a2220"), Color("4b3527"), Color("7a5434"), Color("b08a52"), Color("8b3f26"), Color("3a3a40")]
-const CLOTH := [Color("2c3e50"), Color("3b3440"), Color("4a5043"), Color("5a3a38"), Color("35505a"), Color("26282c")]
+const DIR := "res://assets/people/"
+const COUNT := {
+	"euro": {"m": 44, "f": 26, "mil": 6, "cle": 4}, "mena": {"m": 24, "f": 14, "mil": 6, "cle": 4, "trad": 8, "scarf": 10}, "africa": {"m": 26, "f": 16, "mil": 6, "cle": 4},
+	"sasia": {"m": 22, "f": 12, "mil": 6, "cle": 4, "scarf": 5}, "easia": {"m": 26, "f": 16, "mil": 6, "cle": 4}, "seasia": {"m": 20, "f": 12, "mil": 6, "cle": 4, "scarf": 5}, "latin": {"m": 24, "f": 14, "mil": 6, "cle": 4},
+}
+const MIX := {
+	"USA": {"euro": 64, "africa": 14, "latin": 16, "easia": 4, "sasia": 2}, "CAN": {"euro": 78, "easia": 10, "sasia": 8, "africa": 4}, "GBR": {"euro": 86, "sasia": 9, "africa": 5}, "FRA": {"euro": 86, "mena": 9, "africa": 5},
+	"BRA": {"latin": 45, "euro": 33, "africa": 22}, "ARG": {"euro": 60, "latin": 40}, "URY": {"euro": 70, "latin": 30}, "CHL": {"latin": 65, "euro": 35}, "CUB": {"latin": 60, "africa": 40}, "DOM": {"latin": 60, "africa": 40}, "COL": {"latin": 85, "africa": 15},
+	"ZAF": {"africa": 82, "euro": 13, "sasia": 5}, "RUS": {"euro": 90, "easia": 5, "mena": 5}, "KAZ": {"easia": 65, "euro": 30, "mena": 5}, "KGZ": {"easia": 80, "euro": 20}, "UZB": {"mena": 60, "easia": 40}, "TKM": {"mena": 60, "easia": 40}, "TJK": {"mena": 100},
+	"ISR": {"euro": 50, "mena": 50}, "GEO": {"euro": 75, "mena": 25}, "ARM": {"mena": 65, "euro": 35}, "AZE": {"mena": 90, "euro": 10}, "TUR": {"mena": 70, "euro": 30}, "CYP": {"euro": 60, "mena": 40}, "ALB": {"euro": 100}, "MYS": {"seasia": 72, "easia": 21, "sasia": 7}, "SGP": {"easia": 78, "seasia": 13, "sasia": 9},
+	"AUS": {"euro": 85, "easia": 9, "sasia": 6}, "NZL": {"euro": 78, "seasia": 22}, "AFG": {"mena": 70, "sasia": 20, "easia": 10}, "PAK": {"sasia": 80, "mena": 20}, "SDN": {"africa": 80, "mena": 20}, "MRT": {"mena": 60, "africa": 40}, "TCD": {"africa": 100},
+	"SUR": {"africa": 45, "sasia": 35, "latin": 20}, "GUY": {"sasia": 45, "africa": 40, "latin": 15}, "TTO": {"sasia": 45, "africa": 45, "latin": 10}, "MUS": {"sasia": 70, "africa": 30}, "MDG": {"africa": 60, "seasia": 40},
+}
+const MENA := "ARE BHR IRN IRQ JOR KWT LBN OMN PSE QAT SAU SYR YEM DZA EGY LBY MAR TUN"
+const EAST := "CHN JPN KOR PRK TWN MNG"
+const SOUTH := "BGD BTN IND LKA MDV NPL"
+const SEAST := "BRN IDN KHM LAO MMR PHL THA TLS VNM"
+const CARIB := "ATG BHS BLZ BRB DMA GRD HTI JAM KNA LCA VCT"
+const GULF := {"SAU": 0.95, "ARE": 0.9, "QAT": 0.9, "KWT": 0.85, "BHR": 0.7, "OMN": 0.4, "YEM": 0.3, "JOR": 0.15, "IRQ": 0.15}
+const VEIL := {"IRN": 1.0, "AFG": 1.0, "SAU": 0.95, "YEM": 0.95, "QAT": 0.8, "KWT": 0.7, "ARE": 0.75, "BHR": 0.7, "OMN": 0.8, "EGY": 0.65, "LBY": 0.75, "IRQ": 0.7, "SDN": 0.0, "JOR": 0.6, "SYR": 0.5, "PSE": 0.65, "DZA": 0.45, "MAR": 0.45, "TUN": 0.25, "TUR": 0.3, "PAK": 0.7, "BGD": 0.4, "MDV": 0.7, "IDN": 0.6, "MYS": 0.6, "BRN": 0.8}
+var _image: Texture2D
+var _ground := Color("7b867c")
+var _flip := false
 
 static func of(p: Dictionary, side := 64) -> Portrait:
 	var w := Portrait.new()
-	w.face_seed = int(p.get("face", 0))
-	w.female = p.get("female", false)
-	w.age = int(p.get("age", 45))
-	w.mood = float(p.get("opinion", 0.0)) if p.get("opinion") != null else 0.0
-	w.tone = tone_of(int(p.country)) if p.get("country") != null else 0.15
-	w.custom_minimum_size = Vector2(side, side * 1.2)
-	w.clip_contents = true
+	var seed := int(p.get("face", 0))
+	var iso := "POL"
+	if p.get("country") != null and Game.defs.has("countries"):
+		var d: Dictionary = Game.defs.countries[int(p.country)]
+		iso = str(d.iso3)
+		w._ground = Color(str(d.color)).lerp(Color("8a8877"), 0.62).darkened(0.12)
+	w._image = pick(seed, bool(p.get("female", false)), int(p.get("age", 50)), iso, str(p.get("role", "")))
+	w._flip = (seed / 7) % 2 == 1
+	w.custom_minimum_size = Vector2(side, side * 1.25)
+	w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return w
 
-static func tone_of(c: int) -> float:
-	var d: Dictionary = Game.defs.countries[c]
-	var lat := 45.0
-	for r in Game.defs.regions:
-		if r.iso3 == d.iso3:
-			lat = absf(r.lat)
-			break
-	match str(d.continent):
-		"Europe": return 0.12
-		"Africa": return 0.42 if lat > 26 else 0.88
-		"Asia": return clampf(0.62 - lat * 0.009, 0.24, 0.62)
-		"South America": return 0.34
-		"Oceania": return 0.15 if lat > 25 else 0.7
-	return 0.2 if lat > 30 else 0.45
+static func group_of(iso: String, r: RandomNumberGenerator) -> String:
+	if MIX.has(iso):
+		var n := r.randf() * 100.0
+		for g in MIX[iso]:
+			n -= MIX[iso][g]
+			if n < 0:
+				return g
+		return MIX[iso].keys()[0]
+	if iso in MENA:
+		return "mena"
+	if iso in EAST:
+		return "easia"
+	if iso in SOUTH:
+		return "sasia"
+	if iso in SEAST:
+		return "seasia"
+	if iso in CARIB:
+		return "africa"
+	for d in Game.defs.countries:
+		if d.iso3 == iso:
+			return {"Africa": "africa", "Asia": "easia", "Europe": "euro", "Oceania": "seasia"}.get(str(d.continent), "latin")
+	return "euro"
+
+static func pick(seed: int, female: bool, age: int, iso: String, role: String) -> Texture2D:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(seed * 7919 + 13)
+	var g := group_of(iso, r)
+	var habit := r.randf()
+	var kind := "f" if female else "m"
+	if female:
+		if COUNT[g].has("scarf") and habit < VEIL.get(iso, 0.0):
+			kind = "scarf"
+	elif role == "officer":
+		kind = "mil"
+	elif role == "cleric":
+		kind = "cle"
+	elif g == "mena" and habit < GULF.get(iso, 0.0):
+		kind = "trad"
+	var n := r.randi() % int(COUNT[g][kind])
+	var stage := 0 if age < 47 else (1 if age < 63 else 2)
+	if kind == "mil":
+		stage = maxi(stage, 1)
+	for tries in [[kind, n, stage], [kind, n, 1], ["f" if female else "m", n % int(COUNT[g]["f" if female else "m"]), 1]]:
+		var path := DIR + "%s_%s%02d_%d.webp" % [g, tries[0], tries[1], tries[2]]
+		if ResourceLoader.exists(path):
+			return load(path)
+	return null
 
 func _draw() -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = face_seed * 7919 + 13
-	var s := size.x / 64.0
-	var skin: Color = SKIN[clampi(roundi((tone + r.randfn(0.0, 0.09)) * (SKIN.size() - 1)), 0, SKIN.size() - 1)]
-	var hair: Color = HAIR[r.randi() % HAIR.size()] if tone < 0.25 else HAIR[[0, 0, 1, 5][r.randi() % 4]]
-	hair = hair.lerp(Color("c9ccd0"), clampf((age - 42) / 28.0, 0, 0.92))
-	var cloth: Color = CLOTH[r.randi() % CLOTH.size()]
-	draw_rect(Rect2(Vector2.ZERO, size), Look.PAPER_DIM)
-	draw_rect(Rect2(0, 0, size.x, size.y), Color(Look.SEA, 0.35))
-	var c := Vector2(32, 34) * s
-	var w := r.randf_range(12.5, 15.5) * s * (0.94 if female else 1.0)
-	var h := r.randf_range(16.5, 19.0) * s
-	var long := female and r.randf() < 0.75
-	if long:
-		_oval(c + Vector2(0, 5) * s, Vector2(w + 5 * s, h + 7 * s), hair)
-	var body := PackedVector2Array([Vector2(4, 80) * s, Vector2(8, 63) * s, Vector2(24, 56) * s, Vector2(40, 56) * s, Vector2(56, 63) * s, Vector2(60, 80) * s])
-	draw_colored_polygon(body, cloth)
-	draw_colored_polygon(PackedVector2Array([Vector2(25, 56) * s, Vector2(39, 56) * s, Vector2(32, 72) * s]), Look.PAPER)
-	if not female or r.randf() < 0.2:
-		draw_colored_polygon(PackedVector2Array([Vector2(30, 58) * s, Vector2(34, 58) * s, Vector2(35, 74) * s, Vector2(32, 78) * s, Vector2(29, 74) * s]), CLOTH[(r.randi() + 3) % CLOTH.size()].lightened(0.15))
-	draw_rect(Rect2(c + Vector2(-5.5, 10) * s, Vector2(11, 13) * s), skin.darkened(0.12))
-	_oval(c, Vector2(w, h), skin)
-	_oval(c + Vector2(-w * 1.0, 1.5 * s), Vector2(2.4, 4) * s, skin.darkened(0.06))
-	_oval(c + Vector2(w * 1.0, 1.5 * s), Vector2(2.4, 4) * s, skin.darkened(0.06))
-	var eye := r.randf_range(5.0, 6.8) * s
-	var ink := Look.INK
-	for side in [-1, 1]:
-		var e := c + Vector2(eye * side, -1.5 * s)
-		_oval(e, Vector2(2.6, 1.7) * s, Color("f7f5ee"))
-		draw_circle(e, 1.35 * s, ink)
-		var tilt := (0.8 if mood < -0.2 else 0.0) * s
-		draw_line(e + Vector2(-3 * side, -4.4 * s + 0 * s) * Vector2(s, 1), e + Vector2(3.2 * side * s, -4.8 * s + 0.6 * s) + Vector2(0, -tilt), hair.darkened(0.25), (1.1 if female else 1.7) * s, true)
-		if age > 52:
-			draw_arc(e + Vector2(0, 2.4 * s), 2.4 * s, 0.4, PI - 0.4, 8, skin.darkened(0.2), 0.7 * s, true)
-	var nose := r.randf_range(4.0, 6.0) * s
-	draw_polyline(PackedVector2Array([c + Vector2(0.6, 0) * s, c + Vector2(1.9 * s, nose), c + Vector2(-0.6 * s, nose + 0.6 * s)]), skin.darkened(0.28), 1.0 * s, true)
-	var smile := clampf(mood * 2.0, -1.6, 1.6) * s
-	draw_polyline(PackedVector2Array([c + Vector2(-4 * s, 9.6 * s - smile * 0.5), c + Vector2(0, 9.6 * s + smile * 0.6), c + Vector2(4 * s, 9.6 * s - smile * 0.5)]), Color("8d3f3a") if female else skin.darkened(0.42), (1.8 if female else 1.3) * s, true)
-	if not female and r.randf() < 0.35:
-		draw_arc(c + Vector2(0, 5) * s, 8.2 * s, 0.25, PI - 0.25, 16, Color(hair, 0.9), (3.6 if r.randf() < 0.5 else 1.6) * s, true)
-	var bald := not female and age > 40 and r.randf() < 0.3
-	var top := PackedVector2Array()
-	for i in 17:
-		var a := PI + PI * i / 16.0
-		top.append(c + Vector2(cos(a) * (w + 1.0 * s), sin(a) * (h + 1.8 * s) - 0.5 * s))
-	var line := (-13.5 if bald else r.randf_range(-9.5, -7.5)) * s
-	var part := r.randf_range(-6, 6) * s
-	top.append(c + Vector2(w * 0.92, line + 6 * s))
-	top.append(c + Vector2(part, line))
-	top.append(c + Vector2(-w * 0.92, line + 6 * s))
-	draw_colored_polygon(top, hair)
-	if r.randf() < 0.28 + (0.2 if age > 55 else 0.0):
-		for side in [-1, 1]:
-			draw_arc(c + Vector2(eye * side, -1.3 * s), 3.9 * s, 0, TAU, 20, ink, 0.9 * s, true)
-		draw_line(c + Vector2(-eye + 3.9 * s, -1.6 * s), c + Vector2(eye - 3.9 * s, -1.6 * s), ink, 0.9 * s, true)
-	draw_rect(Rect2(Vector2.ZERO, size), Look.INK, false, 1.0)
-
-func _oval(at: Vector2, radius: Vector2, color: Color) -> void:
-	var p := PackedVector2Array()
-	for i in 28:
-		var a := TAU * i / 28
-		p.append(at + Vector2(cos(a) * radius.x, sin(a) * radius.y))
-	draw_colored_polygon(p, color)
+	var all := Rect2(Vector2.ZERO, size)
+	draw_rect(all, _ground)
+	draw_rect(Rect2(0, size.y * 0.5, size.x, size.y * 0.5), Color(_ground.darkened(0.22), 0.5))
+	if _image:
+		var w := size.x
+		var h := w * 1.25
+		var part := Rect2(0, 0, _image.get_width(), _image.get_height())
+		if size.x < 56:
+			part = Rect2(part.size.x * 0.13, part.size.y * 0.02, part.size.x * 0.74, part.size.y * 0.74)
+		if _flip:
+			draw_set_transform(Vector2(w, 0), 0, Vector2(-1, 1))
+		draw_texture_rect_region(_image, Rect2(0, size.y - h, w, h), part)
+		draw_set_transform(Vector2.ZERO)
+	draw_rect(all.grow(-0.75), Look.TEXT, false, 1.5)
+	if size.x >= 56:
+		draw_rect(all.grow(-3.5), Color(Look.BRASS, 0.85), false, 1.0)

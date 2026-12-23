@@ -23,7 +23,7 @@ func _ready() -> void:
 	if tab == "" and not all.is_empty():
 		tab = all[0]
 	if all.size() > 1:
-		var bar := Kit.flow([], 4)
+		var bar := Kit.flow([], 2)
 		var group := ButtonGroup.new()
 		for t in all:
 			var b := Button.new()
@@ -31,14 +31,32 @@ func _ready() -> void:
 			b.toggle_mode = true
 			b.button_group = group
 			b.button_pressed = t == tab
+			b.add_theme_font_override("font", Look.caps)
+			b.add_theme_font_size_override("font_size", 18)
+			b.add_theme_stylebox_override("normal", _tab(Color.TRANSPARENT))
+			b.add_theme_stylebox_override("hover", _tab(Look.RULE))
+			b.add_theme_stylebox_override("pressed", _tab(Look.RED))
+			b.add_theme_stylebox_override("hover_pressed", _tab(Look.RED))
+			b.add_theme_color_override("font_color", Look.TEXT_DIM)
+			b.add_theme_color_override("font_pressed_color", Look.TEXT)
+			b.add_theme_color_override("font_hover_pressed_color", Look.TEXT)
 			b.pressed.connect(func() -> void:
 				tab = t
 				reload())
 			bar.add_child(b)
 		add_child(bar)
+		add_child(Kit.line())
 	body.add_theme_constant_override("separation", 12)
 	add_child(Kit.scroll(body))
 	reload()
+
+func _tab(c: Color) -> StyleBoxFlat:
+	var s := Look.box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 5)
+	s.content_margin_left = 9
+	s.content_margin_right = 9
+	s.border_color = c
+	s.border_width_bottom = 3
+	return s
 
 func reload() -> void:
 	_serial += 1
@@ -63,7 +81,7 @@ func get_data(method: String, params := {}) -> Variant:
 	if not is_inside_tree() or now != _serial:
 		return null
 	if not r.ok:
-		add(Kit.para(r.error, 15, Look.OCHRE))
+		add(Kit.para(r.error, 15, Look.AMBER))
 		return null
 	return r.result
 

@@ -24,11 +24,14 @@ func _load() -> void:
 		_reasons = r.result
 
 func _make_custom_tooltip(_t: String) -> Object:
+	var paper := PanelContainer.new()
+	paper.add_theme_stylebox_override("panel", Look.plate("card", 16, 12))
 	var c := Kit.col(6)
-	c.custom_minimum_size.x = 380
-	c.add_child(Kit.text(Kit.t("top." + key), 17, Look.CHALK, Look.ui_bold))
+	paper.add_child(c)
+	c.custom_minimum_size.x = 400
+	c.add_child(Kit.text(Kit.t("top." + key), 20, Look.TEXT, Look.caps_bold))
 	c.add_child(Kit.dim(Kit.t("top.%s.about" % key)))
 	if not _reasons.is_empty():
-		c.add_child(Kit.text(Kit.t("ui.why_year"), 14, Look.CHALK_DIM))
+		c.add_child(Kit.text(Kit.t("ui.why_year"), 14, Look.TEXT_DIM))
 		c.add_child(Kit.reasons(_reasons.slice(0, 7)))
-	return c
+	return paper

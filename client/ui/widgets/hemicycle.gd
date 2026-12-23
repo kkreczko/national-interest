@@ -42,4 +42,4 @@ func _draw() -> void:
 			seats += int(parties[at].seats)
 			at += 1
 		draw_circle(center + Vector2(cos(spots[i][0]), -sin(spots[i][0])) * spots[i][1], maxf(dot, 1.5), Color(parties[at].color), true, -1, true)
-	draw_string(Look.condensed_bold, center + Vector2(-60, -4), str(total), HORIZONTAL_ALIGNMENT_CENTER, 120, 26, Look.CHALK)
+	draw_string(Look.condensed_bold, center + Vector2(-60, -4), str(total), HORIZONTAL_ALIGNMENT_CENTER, 120, 26, Look.TEXT)

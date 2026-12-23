@@ -1,7 +1,7 @@
 class_name Kit
 extends RefCounted
 
-static func text(s: String, size := 16, color := Look.CHALK, font: Font = null) -> Label:
+static func text(s: String, size := 16, color := Look.TEXT, font: Font = null) -> Label:
 	var l := Label.new()
 	l.text = s
 	l.add_theme_font_size_override("font_size", size)
@@ -10,21 +10,21 @@ static func text(s: String, size := 16, color := Look.CHALK, font: Font = null) 
 		l.add_theme_font_override("font", font)
 	return l
 
-static func para(s: String, size := 16, color := Look.CHALK, font: Font = null) -> Label:
+static func para(s: String, size := 16, color := Look.TEXT, font: Font = null) -> Label:
 	var l := text(s, size, color, font)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
 
 static func heading(s: String) -> Label:
-	var l := text(s, 21, Look.CHALK, Look.condensed_bold)
+	var l := text(s, 22, Look.TEXT, Look.caps_bold)
 	l.add_theme_constant_override("line_spacing", 0)
 	return l
 
 static func dim(s: String, size := 14) -> Label:
-	return para(s, size, Look.CHALK_DIM)
+	return para(s, size, Look.TEXT_DIM)
 
-static func number(s: String, color := Look.CHALK, size := 16) -> Label:
+static func number(s: String, color := Look.TEXT, size := 16) -> Label:
 	var l := text(s, size, color, Look.condensed_bold)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return l
@@ -34,8 +34,7 @@ static func button(s: String, f: Callable, primary := false) -> Button:
 	b.text = s
 	b.pressed.connect(f)
 	if primary:
-		b.add_theme_stylebox_override("normal", Look.box(Look.STEEL, Look.STEEL.lightened(0.15), 3, 8))
-		b.add_theme_stylebox_override("hover", Look.box(Look.STEEL.lightened(0.1), Look.CHALK, 3, 8))
+		Look.dress(b, "primary")
 	return b
 
 static func link(s: String, f: Callable, size := 16) -> Button:
@@ -45,9 +44,12 @@ static func link(s: String, f: Callable, size := 16) -> Button:
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.add_theme_font_size_override("font_size", size)
-	b.add_theme_color_override("font_color", Look.STEEL.lightened(0.45))
-	for st in ["normal", "hover", "pressed", "disabled"]:
-		b.add_theme_stylebox_override(st, Look.box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 0))
+	b.add_theme_color_override("font_color", Look.BLUE)
+	b.add_theme_color_override("font_hover_color", Look.RED)
+	b.add_theme_color_override("font_pressed_color", Look.RED)
+	b.add_theme_color_override("font_focus_color", Look.BLUE)
+	for st in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, Look.empty())
 	b.pressed.connect(f)
 	return b
 
@@ -87,9 +89,25 @@ static func wide(c: Control, ratio := 1.0) -> Control:
 	c.size_flags_stretch_ratio = ratio
 	return c
 
+static func cross(f: Callable) -> Button:
+	var b := Button.new()
+	b.icon = Look.icon("close")
+	b.expand_icon = true
+	b.custom_minimum_size = Vector2(34, 34)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for st in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(st, Look.empty(4))
+	b.add_theme_color_override("icon_normal_color", Look.TEXT)
+	b.add_theme_color_override("icon_hover_color", Look.RED)
+	b.pressed.connect(f)
+	return b
+
+static func title(s: String) -> Label:
+	return text(s, 29, Look.TEXT, Look.caps_bold)
+
 static func line() -> Control:
 	var r := ColorRect.new()
-	r.color = Look.DESK_LINE
+	r.color = Look.RULE
 	r.custom_minimum_size.y = 1
 	return r
 
@@ -128,7 +146,7 @@ static func table(head: Array, rows: Array, ratios: Array = []) -> GridContainer
 	g.add_theme_constant_override("v_separation", 5)
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for i in head.size():
-		var l := text(str(head[i]), 13, Look.CHALK_DIM)
+		var l := text(str(head[i]), 13, Look.TEXT_DIM)
 		if i > 0:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		if ratios.size() > i and ratios[i] > 0 or ratios.is_empty() and i == 0:
@@ -144,7 +162,7 @@ static func table(head: Array, rows: Array, ratios: Array = []) -> GridContainer
 			g.add_child(cell)
 	return g
 
-static func bar(value: float, color := Look.STEEL, h := 8, width := 90) -> Control:
+static func bar(value: float, color := Look.BLUE, h := 8, width := 90) -> Control:
 	var b := Bar.new()
 	b.value = value
 	b.color = color
@@ -152,7 +170,7 @@ static func bar(value: float, color := Look.STEEL, h := 8, width := 90) -> Contr
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return b
 
-static func meter(label: String, value: float, color := Look.STEEL, tip := "") -> Control:
+static func meter(label: String, value: float, color := Look.BLUE, tip := "") -> Control:
 	var r := row([wide(text(label, 15)), bar(value, color, 8, 120), fixed(number(I18n.percent(value, 0)), 46)])
 	r.tooltip_text = tip
 	return r
@@ -161,7 +179,7 @@ static func signed_bar(value: float, width := 110) -> Control:
 	var b := Bar.new()
 	b.signed = true
 	b.value = value
-	b.color = Look.MOSS if value >= 0 else Look.CINNABAR
+	b.color = Look.GREEN if value >= 0 else Look.RED
 	b.custom_minimum_size = Vector2(width, 8)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return b
@@ -179,18 +197,18 @@ static func signed(x: float, percent := true) -> String:
 	var s := I18n.num(x * (100.0 if percent else 1.0), 1)
 	return ("+" + s if x > 0 else s)
 
-static func stat(label: String, value: String, color := Look.CHALK, tip := "") -> Control:
+static func stat(label: String, value: String, color := Look.TEXT, tip := "") -> Control:
 	var c := col(0)
 	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	c.add_child(text(value, 22, color, Look.condensed_bold))
-	c.add_child(text(label, 13, Look.CHALK_DIM))
+	c.add_child(text(label, 13, Look.TEXT_DIM))
 	c.tooltip_text = tip
 	c.mouse_filter = Control.MOUSE_FILTER_PASS
 	return c
 
-static func card(inner: Control, color := Look.DESK_DEEP) -> PanelContainer:
+static func card(inner: Control, color := Look.CARD) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Look.box(color, Look.DESK_LINE, 3, 12))
+	p.add_theme_stylebox_override("panel", Look.plate("card", 14, 11) if color == Look.CARD else Look.box(color, Look.RULE, 0, 12))
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.add_child(inner)
 	return p
