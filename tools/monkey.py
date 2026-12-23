@@ -38,6 +38,7 @@ class Monkey:
             self.c.p.kill()
             raise SystemExit(f"{iso}: serwer odmówił założenia partii")
         self.pool = {}
+        self.why = collections.defaultdict(collections.Counter)
 
     def near(self, kinds, abroad):
         key = (tuple(kinds), abroad)
@@ -85,12 +86,24 @@ class Monkey:
         seen = self.c.ask("action.preview", **q)
         if not seen["ok"]:
             self.stats["odmowa " + a["id"]] += 1
+            self.why[a["id"]][str(seen["error"])[:90]] += 1
             return
         self.check("podgląd " + a["id"], seen["result"])
         done = self.c.ask("action.execute", **q)
         self.stats[("wykonano " if done["ok"] else "nie wykonano ") + a["id"]] += 1
         if done["ok"]:
             self.check("wynik " + a["id"], done["result"])
+
+    def crisis(self):
+        d = self.c.ok("climate.disasters", country=f"country:{self.me}") or {"active": []}
+        ready = [a for x in d["active"] for a in x.get("decisions") or [] if not a["blocked"]]
+        for a in self.r.sample(ready, min(2, len(ready))):
+            done = self.c.ask("action.execute", action=a["action"], params=a["params"], country=self.me)
+            self.stats[("wykonano " if done["ok"] else "nie wykonano ") + a["action"]] += 1
+            if done["ok"]:
+                self.check("wynik " + a["action"], done["result"])
+            elif "za mało kapitału" not in done["error"]:
+                self.bad[f"gotowa decyzja odrzucona {a['action']}: {done['error']}"] += 1
 
     def look(self):
         plain = ["economy.overview", "economy.budget", "economy.trade", "economy.finance", "economy.shadow", "economy.crypto", "economy.energy", "economy.projects", "economy.regions",
@@ -116,6 +129,7 @@ class Monkey:
             while time.time() < self.end:
                 for _ in range(6):
                     self.move()
+                self.crisis()
                 for _ in range(3):
                     self.look()
                 t = time.time()
@@ -131,7 +145,7 @@ class Monkey:
             self.bad[f"SERWER PADŁ po {months} miesiącach: {e}"] += 1
         finally:
             self.c.p.kill()
-        return self.iso, months, max(self.times or [0]), self.stats, self.bad
+        return self.iso, months, max(self.times or [0]), self.stats, self.bad, dict(self.why)
 
 
 def run(job):
@@ -142,13 +156,18 @@ if __name__ == "__main__":
     exe, limit = sys.argv[1], float(sys.argv[2])
     jobs = [(exe, iso, int(sys.argv[4]) if len(sys.argv) > 4 else 1, limit) for iso in sys.argv[3].split(",")]
     total, bad = collections.Counter(), collections.Counter()
+    why = collections.defaultdict(collections.Counter)
     with concurrent.futures.ProcessPoolExecutor(len(jobs)) as pool:
-        for iso, months, slowest, s, b in pool.map(run, jobs):
+        for iso, months, slowest, s, b, w in pool.map(run, jobs):
             print(iso, "miesiące:", months, "najdłuższa tura:", round(slowest, 2), "s", "wykonano:", sum(v for k, v in s.items() if k.startswith("wykonano")))
             total += s
             bad += b
+            for k, v in w.items():
+                why[k] += v
     never = {k.split(" ", 1)[1] for k in total if k.startswith("odmowa")} - {k.split(" ", 1)[1] for k in total if k.startswith("wykonano")}
-    print("nigdy nie przeszły:", ", ".join(sorted(never)))
+    print("nigdy nie przeszły:")
+    for k in sorted(never):
+        print("  ", k, "|", "; ".join(f"{e} ({n})" for e, n in why[k].most_common(2)))
     for k, v in bad.most_common(40):
         print(v, k)
     print("problemy:", len(bad))
