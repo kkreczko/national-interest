@@ -122,7 +122,7 @@ class Fields:
                 n = unsigned(n * (1 - t) + wide * t, COUNTRY_K)[:h // 2 * 2, :w // 2 * 2]
                 glow[ty // 2:ty // 2 + h // 2, tx // 2:tx // 2 + w // 2] = n.reshape(h // 2, 2, w // 2, 2).mean((1, 3))
         save_bin(f"field_{self.name}.bin", field)
-        save_bin(f"glow_{self.name}.bin", glow)
+        save_bin(f"glow_{self.name}.bin", halve(glow))
 
 
 def shade(photo, rect, size, full, corner):
@@ -178,6 +178,11 @@ def runs(index, name):
         rows.append(rows[-1] + len(cut) + 1)
     s, i = np.concatenate(starts).astype(np.int32), np.concatenate(ids).astype(np.int32)
     save_bin(f"pick_{name}.bin", np.concatenate([np.array(rows, np.int32), s, i]))
+
+
+def halve(a):
+    a = np.pad(a, ((0, a.shape[0] % 2), (0, 0)), "edge").astype(np.uint16)
+    return ((a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2] + 2) >> 2).astype(np.uint8)
 
 
 def reach(world):

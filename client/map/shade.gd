@@ -11,7 +11,7 @@ func make(name: String, priority := 0) -> ShaderMaterial:
 	return m
 
 func _colours(m: ShaderMaterial) -> void:
-	for c: Array in [["ink", Look.INK], ["paper", Look.PAPER], ["desk", Look.DESK_DEEP], ["sea", Look.SEA], ["deep", Look.SEA_DEEP], ["alarm", Look.CINNABAR], ["mark", Look.OCHRE], ["steel", Look.STEEL], ["moss", Look.MOSS]]:
+	for c: Array in [["ink", Look.INK], ["paper", Look.PAPER], ["desk", Look.DESK_DEEP], ["sea", Look.SEA], ["deep", Look.SEA_DEEP], ["alarm", Look.RED], ["mark", Look.BRASS], ["steel", Look.BLUE], ["moss", Look.GREEN]]:
 		m.set_shader_parameter(c[0], c[1])
 
 func put(name: String, value: Variant) -> void:

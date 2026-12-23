@@ -11,6 +11,7 @@ const SHOTS := {
 	"alps": [4080, 1445, 170, ""],
 	"silesia": ["Katowice", 0, 70, ""],
 	"warsaw": ["Warszawa", 0, 15, ""],
+	"close": ["Warszawa", 0, 9, ""],
 	"paris": ["Paryż", 0, 26, ""],
 	"port": ["Gdańsk", 0, 13, ""],
 	"war": [4520, 1370, 330, "war"],
@@ -63,16 +64,17 @@ func _shot(name: String, bench: bool) -> void:
 	get_viewport().get_texture().get_image().save_png(_out.path_join(name + ".png"))
 	var t := Time.get_ticks_usec()
 	var n := 120 if bench else 20
-	var worst := 0.0
+	var times: Array[float] = []
 	for i in n:
 		var a := Time.get_ticks_usec()
 		if bench:
 			map.rig.goal += Vector2(map.rig.span * 0.004, 0)
 			map.rig.focus = map.rig.goal
 		await get_tree().process_frame
-		worst = maxf(worst, (Time.get_ticks_usec() - a) / 1000.0)
+		times.append((Time.get_ticks_usec() - a) / 1000.0)
+	times.sort()
 	var mean := (Time.get_ticks_usec() - t) / 1000.0 / n
-	print("%s ms %.2f najgorsza %.1f cpu %.2f gpu %.2f rysowań %d trójkątów %d tekstury %d MB kafli %d" % [name, mean, worst, RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()) + Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, map.ground.tiles])
+	print("%s ms %.2f p95 %.1f najgorsza %.1f gpu %.2f rysowań %d trójkątów %d tekstury %d MB kafli %d" % [name, mean, times[int(n * 0.95)], times[-1], RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, map.ground.tiles])
 
 func _scenario(kind: String) -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
@@ -101,12 +103,12 @@ func _scenario(kind: String) -> void:
 			elif id in ["UKR-KHA", "UKR-ZAP", "UKR-KHE", "UKR-DNI"]:
 				harm[i] = 0.4
 				front.append([i, 0.4])
-				events.append({"region": i, "key": "war_front", "importance": 70, "text": ""})
+				events.append({"region": i, "key": "war_front", "importance": 70, "title": ""})
 			elif id.begins_with("BLR") or id.begins_with("ROU-B"):
 				anger[i] = 0.7
-				events.append({"region": i, "key": "strike_wave", "importance": 45, "text": ""})
+				events.append({"region": i, "key": "strike_wave", "importance": 45, "title": ""})
 			elif id.begins_with("POL-M") or id == "POL-SL":
-				events.append({"region": i, "key": ["politics.election", "treaty_signed", "project_done"][i % 3], "importance": 40, "text": ""})
+				events.append({"region": i, "key": ["politics.election", "treaty_signed", "project_done"][i % 3], "importance": 40, "title": ""})
 		map.fronts.feed([{"attackers": [iso.RUS], "defenders": [iso.UKR], "front": front}])
 		map.markers.feed(events)
 	map.layers.feed(kind if kind == "population" else "political", values, owners, harm, anger)

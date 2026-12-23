@@ -1,6 +1,6 @@
 import collections, csv, math, zlib
 import numpy as np, shapely
-from scipy import ndimage as nd
+from scipy import ndimage as nd, spatial
 from map_common import *
 from map_paths import EDGES, NODE, bend, densify
 
@@ -80,6 +80,12 @@ class Props:
 
     def save(self):
         r, k = np.vstack(self.rows), np.concatenate(self.kinds)
+        small = np.isin(k, (HOUSE, BLOCK, OFFICE, TOWER, CHURCH))
+        large = (k >= LANDMARK) & (k != PYLON)
+        room = np.hypot(r[large, 0], r[large, 2]) * .75 + .07
+        gap, near = spatial.cKDTree(r[large][:, [3, 11]]).query(r[:, [3, 11]], k=4)
+        keep = ~small | (gap > room[near]).all(1)
+        r, k = r[keep], k[keep]
         cx, cy = (r[:, 3] // CELL).astype(int) % (WORLD_W // CELL), (r[:, 11] // CELL).astype(int)
         order = np.lexsort((k, cx, cy))
         r, k, cx, cy = r[order], k[order], cx[order], cy[order]
@@ -111,7 +117,7 @@ def city(out, ground, x, y, pop, region, style, capital, rich):
     c, d = math.cos(turn), math.sin(turn)
     wob = 1 + .3 * np.sin(np.arctan2(gy, gx) * 3 + RNG.uniform(0, 6)) * RNG.uniform(.3, 1)
     dist = np.hypot(gx, gy) * step / radius / wob
-    keep = street & (dist < 1.25) & (RNG.uniform(size=len(gx)) < np.clip(1.35 - dist * .95, 0, 1) ** 1.2)
+    keep = street & (dist < 1.25) & (RNG.uniform(size=len(gx)) < np.clip(1.75 - dist * 1.2, 0, 1) ** 1.1)
     town = ground.nature(x + (gx * c - gy * d) * step, y + (gx * d + gy * c) * step)[:, 3]
     keep |= street & (town > .45) & (dist < 2.1) & (RNG.uniform(size=len(gx)) < .75 - dist * .2)
     if capital:
@@ -131,9 +137,9 @@ def city(out, ground, x, y, pop, region, style, capital, rich):
     u = RNG.uniform(size=len(px))
     big = np.clip(math.log10(max(pop, 1e4)) - 5, 0, 2.3)
     core = np.clip(1 - dist * 1.5, 0, 1)
-    tower = u < core ** 1.4 * .16 * big * (.35 + rich)
-    office = ~tower & (u < core * .33 * big)
-    block = ~tower & ~office & (u < .22 + .3 * big * (1 - dist * .55))
+    tower = u < core ** 1.4 * .3 * big * (.35 + rich)
+    office = ~tower & (u < core * .55 * big)
+    block = ~tower & ~office & (u < .26 + .36 * big * (1 - dist * .6))
     house = ~(tower | office | block)
     face = turn + RNG.integers(0, 4, len(px)) * np.pi / 2
     tone = RNG.uniform(size=len(px))
