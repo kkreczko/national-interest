@@ -1,14 +1,16 @@
-import json, os, re, socket, struct, subprocess, sys, time
+import json, os, re, socket, struct, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 class Client:
     def __init__(self, exe):
-        self.p = subprocess.Popen([exe, "serve", "--port", "0"], stdout=subprocess.PIPE, stderr=sys.stderr, text=True, cwd=ROOT)
+        self.saves = tempfile.TemporaryDirectory(prefix="ni-")
+        self.p = subprocess.Popen([exe, "serve", "--port", "0", "--saves", self.saves.name], stdout=subprocess.PIPE, stderr=sys.stderr, text=True, cwd=ROOT)
         line = self.p.stdout.readline()
         port = int(re.search(r"READY (\d+)", line)[1])
         self.s = socket.create_connection(("127.0.0.1", port))
+        self.s.settimeout(240)
         self.n = 0
         self.pushed = []
 
@@ -16,7 +18,10 @@ class Client:
         def take(n):
             b = b""
             while len(b) < n:
-                c = self.s.recv(n - len(b))
+                try:
+                    c = self.s.recv(n - len(b))
+                except TimeoutError:
+                    raise SystemExit("serwer milczy od 240 s")
                 if not c:
                     raise SystemExit("serwer zerwał połączenie")
                 b += c
@@ -41,9 +46,11 @@ class Client:
         return r["result"]
 
     def turn(self):
-        self.pushed = []
-        self.ok("game.end_turn")
-        while not any(x.get("push") in ("turn_end", "error") for x in self.pushed):
+        self.pushed = [x for x in self.pushed if x.get("push") == "error"]
+        r = self.ask("game.end_turn")
+        if not r["ok"]:
+            raise SystemExit("tura nie ruszyła: " + r["error"] + "; " + "; ".join(str(x.get("data")) for x in self.pushed if x.get("push") == "error"))
+        while not any(x.get("push") == "turn_end" for x in self.pushed):
             self.pushed.append(self.read())
 
 

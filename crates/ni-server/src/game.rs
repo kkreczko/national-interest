@@ -153,7 +153,7 @@ impl Shared {
         let head = json!({"meta": g.meta, "date": g.engine.status(), "country": g.meta.players.first().and_then(|p| p.country).map(|c| &w.country(c).iso3)});
         for (ext, bytes) in [("nis", g.engine.save()?), ("json", head.to_string().into_bytes())] {
             let p = self.path(name, ext)?;
-            let tmp = p.with_extension(format!("{ext}.tmp"));
+            let tmp = p.with_extension(format!("{ext}.{}.tmp", std::process::id()));
             fs::write(&tmp, bytes).and_then(|_| fs::rename(&tmp, &p)).map_err(|e| format!("zapis nieudany: {e}"))?;
         }
         Ok(())
