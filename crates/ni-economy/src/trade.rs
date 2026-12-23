@@ -15,6 +15,7 @@ impl Bans {
                     LawOp::Embargo { country, good, on: true } => if let Some(k) = d.find_country(country) {
                         for (x, y) in [(c.id.0, k.0), (k.0, c.id.0)] { match good.as_ref().and_then(|g| d.find_good(g)) { Some(g) => { b.good.insert((x, y, g.0)); } None => b.all[x as usize * n + y as usize] = true } }
                     },
+                    LawOp::Ban { subject, on: true, months, .. } if *months <= w.date.months_since(m.since) => if let Some(g) = d.find_good(subject) { b.export.insert((c.id.0, g.0)); },
                     LawOp::ExportBan { good, on: true } => if let Some(g) = d.find_good(good) { b.export.insert((c.id.0, g.0)); },
                     LawOp::Tariff { country, good, rate } => b.tariffs[c.id.i()].push((country.as_ref().and_then(|k| d.find_country(k)).map(|x| x.0), good.as_ref().and_then(|g| d.find_good(g)).map(|x| x.0), *rate)),
                     _ => {}

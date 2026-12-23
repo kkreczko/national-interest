@@ -34,7 +34,8 @@ pub fn benefits(st: &Stat, c: &Country, wage: f64) -> Vec<Benefit> {
     v
 }
 
-pub fn labor(st: &Stat, c: &mut Country) {
+pub fn labor(st: &Stat, d: &GameData, c: &mut Country, date: Date) {
+    let law = crate::laws::read(st, d, c, date).labor;
     let ret = c.policies[st.p.retirement_age];
     let army = (c.military.personnel - c.econ.x.mil0) / 1000.0;
     let x = &c.econ.x;
@@ -46,7 +47,7 @@ pub fn labor(st: &Stat, c: &mut Country) {
         if r.occupied_by.is_some() { r.econ.labor = 0.0; continue; }
         let n = r.pop.aged(15, 65);
         let extra = if older >= 0.0 { older * r.pop.aged(65, 70) * 0.55 } else { older * r.pop.aged(60, 65) * 0.5 };
-        r.econ.labor = (n * r.econ.participation * pull + extra - army * n / total).max(0.01 * n);
+        r.econ.labor = (n * r.econ.participation * pull + extra - army * n / total).max(0.01 * n) * law;
         all += r.econ.labor;
     }
     c.econ.x.labor_force = all;
