@@ -303,6 +303,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             let gap = w.country(me).econ.x.expected - rate;
             let c = &mut w.country_mut(me).econ.x.cur;
             c.forced = if free { None } else { Some(rate) };
+            c.forced_left = 12;
             c.cause = Some(cause);
             c.since = Some(date);
             if free { c.credibility += 0.03; } else { c.credibility *= 0.93; c.jolt += (0.5 * gap).clamp(0.0, 0.05); }

@@ -4,7 +4,7 @@ use ni_core::prelude::*;
 struct Q<'a> { st: &'a Stat, w: &'a World, d: &'a GameData, id: CountryId, sees: bool, all: bool, lang: &'a str, p: &'a Value }
 
 pub fn query(st: &Stat, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
-    const METHODS: [&str; 18] = ["monetary", "overview", "budget", "market", "good", "industries", "industry", "firms", "firm", "trade", "finance", "shadow", "crypto", "projects", "project_kinds", "energy", "regions", "network"];
+    const METHODS: [&str; 19] = ["housing", "monetary", "overview", "budget", "market", "good", "industries", "industry", "firms", "firm", "trade", "finance", "shadow", "crypto", "projects", "project_kinds", "energy", "regions", "network"];
     if !METHODS.contains(&method) { return None; }
     let d = ctx.data;
     let id = match pick(d, w, &params["country"]) { Ok(Some(c)) => c, Ok(None) => viewer.country.unwrap_or(CountryId(0)), Err(e) => return Some(Err(e)) };
@@ -12,6 +12,7 @@ pub fn query(st: &Stat, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, para
     Some(match method {
         "overview" => Ok(q.overview()), "budget" => Ok(q.budget()), "market" => Ok(q.market()), "good" => q.good(), "industries" => Ok(q.industries()), "industry" => q.industry(),
         "firms" => q.firms(), "firm" => q.firm(viewer), "trade" => q.trade(), "finance" => Ok(q.finance()), "shadow" => Ok(q.shadow()), "crypto" => Ok(q.crypto(viewer)),
+        "housing" => Ok(q.housing()),
         "monetary" => Ok(q.monetary()), "projects" => Ok(q.projects()), "project_kinds" => q.kinds(), "energy" => Ok(q.energy()), "regions" => Ok(q.regions()), _ => Ok(q.network()),
     })
 }
@@ -78,7 +79,7 @@ impl Q<'_> {
         json!({
             "money": self.money(), "gdp": m.gdp, "revenue": list(&x.budget.revenue), "spending": list(&x.budget.spending), "revenue_total": m.revenue, "spending_total": m.spending, "balance": m.revenue - m.spending, "balance_gdp": ratio(m.revenue - m.spending, m.gdp),
             "debt": m.debt, "debt_gdp": ratio(m.debt, m.gdp), "yield": m.bond_yield, "average_yield": x.avg_yield, "interest_year": m.debt * x.avg_yield, "funding": x.funding, "cash": if self.sees { json!(c.econ.ledger.balance(c.econ.gov)) } else { Value::Null },
-            "collection": x.tax_effort, "default_months": x.default_months,
+            "collection": x.tax_effort, "restraint": {"cut_gdp": x.fiscal.cut, "held": x.fiscal.held, "deficit": x.fiscal.now, "limit": if x.fiscal.by_law || matches!(c.controller, Controller::Algorithm) { json!(x.fiscal.limit) } else { Value::Null }, "by_law": x.fiscal.by_law}, "default_months": x.default_months,
         })
     }
 
@@ -319,13 +320,37 @@ impl Q<'_> {
             "reserves": {"usd": usd(m.reserves), "usable_usd": usd(money::usable(c)), "frozen_usd": usd(cur.frozen), "months": money::months_of_imports(c), "assets": money::ASSETS.iter().enumerate().map(|(k, a)| json!({"id": a, "name": self.t(&format!("asset.{a}")), "usd": usd(cur.assets[k]), "share": ratio(cur.assets[k], m.reserves), "frozen": cur.blocked[k]})).collect::<Vec<_>>(), "intervention_usd": if self.sees && cur.intervene_left > 0 { json!({"monthly": cur.intervene, "months": cur.intervene_left, "quiet": cur.quiet}) } else { Value::Null },
                 "swaps": cur.swaps.iter().map(|s| json!({"id": EntityRef::Country(s.from), "name": self.name(EntityRef::Country(s.from)), "usd": s.usd, "until": s.until})).collect::<Vec<_>>(),
                 "imf": cur.imf.as_ref().map(|l| json!({"total_usd": l.total, "drawn_usd": l.drawn, "owed_usd": l.owed, "since": l.since, "deficit_limit": l.deficit, "deficit": (m.spending - m.revenue) / y, "ok": l.ok}))},
-            "bank": {"policy_rate": m.policy_rate, "next_rate": cur.next, "reasons": reasons, "ordered": cur.forced.is_some(), "target": c.policies[st.p.inflation_target], "inflation": m.inflation, "expected_inflation": x.expected, "independence": c.policies[st.p.cb_independence], "real_independence": money::effective_independence(st, c), "credibility": cur.credibility, "pressure": cur.lean,
+            "bank": {"policy_rate": m.policy_rate, "next_rate": cur.next, "reasons": reasons, "ordered": cur.forced.is_some(), "ordered_months": if cur.forced.is_some() { cur.forced_left } else { 0 }, "target": c.policies[st.p.inflation_target], "inflation": m.inflation, "expected_inflation": x.expected, "independence": c.policies[st.p.cb_independence], "real_independence": money::effective_independence(st, c), "credibility": cur.credibility, "pressure": cur.lean,
                 "governor": governor.map(|p| json!({"id": EntityRef::Person(p), "name": self.name(EntityRef::Person(p)), "stance": stance, "stance_name": self.t(&format!("stance.{stance}")), "hawk": cur.hawk, "loyalty": if self.sees { json!(cur.loyal) } else { Value::Null }})),
                 "promise": cur.guide_until.map(|d| json!({"direction": if cur.guide < 0.0 { "lower" } else if cur.guide > 0.0 { "higher" } else { "steady" }, "until": d}))},
             "balance_sheet": {"bonds": x.bonds.central, "bonds_gdp": ratio(x.bonds.central, y), "reserves": m.reserves * m.fx, "printed": x.printed, "program_gdp": if cur.qe_left > 0 { cur.qe } else { cur.auto }, "program_months": cur.qe_left, "reserve_requirement": c.policies[st.p.reserve_requirement]},
             "trust": {"foreign_savings": cur.dollar.max(0.0), "foreign_debt": cur.fx_debt, "debt_change": cur.debt_gain, "flight_month": cur.flight, "deposit_freeze": cur.freeze, "digital": c.policies[st.p.digital_currency]},
             "regimes": ways,
             "history": {"fx": series(0), "policy_rate": series(1), "inflation": series(2), "reserves_usd": cur.history.iter().map(|h| usd(h[3])).collect::<Vec<_>>()},
+        })
+    }
+
+    fn housing(&self) -> Value {
+        let c = self.c();
+        let (m, x, st) = (&c.econ.m, &c.econ.x, self.st);
+        let h = &x.homes;
+        let sum = |f: &dyn Fn(&Region) -> f64| c.regions.iter().map(f).sum::<f64>();
+        let count = sum(&|r| r.econ.home.count).max(1e-9);
+        let worth = sum(&crate::housing::worth);
+        let loans = crate::housing::mortgages(c);
+        let price = crate::housing::price(c);
+        let income: f64 = sum(&|r| r.econ.steady.iter().map(|v| v.max(0.0)).sum::<f64>()) * 12.0;
+        let change = |n: usize| h.history.len().checked_sub(n + 1).map_or(0.0, |i| price / h.history[i][0].max(1e-9) - 1.0);
+        let rent = c.econ.price[st.id.housing] / x.price0[st.id.housing].max(1e-9);
+        let tools: Vec<Value> = [st.p.down_payment, st.p.debt_service_limit, st.p.down_payment_guarantee, st.p.mortgage_subsidy, st.p.vacancy_tax, st.p.spend_housing].iter().map(|p| { let d = &self.d.policies[*p]; json!({"id": d.id, "name": if self.lang == "pl" { &d.name_pl } else { &d.name_en }, "value": c.policies[*p], "min": d.min, "max": d.max}) }).collect();
+        let regions: Vec<Value> = c.regions.iter().filter(|r| r.econ.home.count > 0.0).map(|r| { let q = &r.econ.home; let n = r.pop.total().max(1e-9); json!({"id": EntityRef::Region(r.id), "name": self.name(EntityRef::Region(r.id)), "flats": q.count, "building": q.pipeline.iter().sum::<f64>(), "finished": q.done, "started": q.started, "price": q.price * q.base, "price_index": q.price, "price_change": (12.0 * q.step).exp_m1(), "expected": q.hope, "price_income": q.price * q.base / (r.econ.steady.iter().map(|v| v.max(0.0)).sum::<f64>() * 12.0 / n * 2.4).max(1e-9), "mortgages": q.loans.iter().sum::<f64>(), "loan_to_value": ratio(q.loans.iter().sum::<f64>(), q.count * q.price * q.base), "default_rate": q.distress, "quality": r.econ.housing, "rent": r.econ.price[st.id.housing] / x.price0[st.id.housing].max(1e-9)}) }).collect();
+        json!({
+            "money": self.money(),
+            "flats": count, "building": sum(&|r| r.econ.home.pipeline.iter().sum::<f64>()), "started_month": sum(&|r| r.econ.home.started), "finished_month": sum(&|r| r.econ.home.done), "delay_months": crate::housing::DELAY,
+            "price": worth / count, "price_index": price, "month_change": change(1), "year_change": change(12), "real_index": price / m.cpi.max(1e-9), "rent_index": rent, "price_rent": price / rent.max(1e-9), "price_income": worth / count / (income / c.population().max(1e-9) * 2.4).max(1e-9), "value": worth,
+            "mortgages": {"debt": loans, "debt_gdp": ratio(loans, m.gdp), "loan_to_value": ratio(loans, worth), "new_month": h.lent, "fixed_rate": crate::housing::fixed_rate(c), "variable_rate": m.loan_rate, "average_rate": h.fixed * mean_rate(c) + (1.0 - h.fixed) * m.loan_rate, "fixed_share": h.fixed, "default_rate": ratio(sum(&|r| r.econ.home.distress * r.econ.home.loans.iter().sum::<f64>()), loans), "losses_year": h.lost, "consumer_debt": x.hh_loans - loans},
+            "owners": h.owners, "caution": h.fear, "tools": tools, "regions": regions,
+            "history": {"price": h.history.iter().map(|v| v[0]).collect::<Vec<_>>(), "real_price": h.history.iter().map(|v| v[1]).collect::<Vec<_>>()},
         })
     }
 
@@ -459,4 +484,9 @@ pub fn used_texts(d: &GameData) -> Vec<String> {
     v.sort();
     v.dedup();
     v
+}
+
+fn mean_rate(c: &Country) -> f64 {
+    let (a, b) = c.regions.iter().fold((0.0, 0.0), |v, r| { let n: f64 = r.econ.home.loans.iter().sum(); (v.0 + n * r.econ.home.contract, v.1 + n) });
+    if b > 0.0 { a / b } else { c.econ.m.loan_rate }
 }

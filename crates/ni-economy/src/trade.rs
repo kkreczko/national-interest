@@ -3,11 +3,11 @@ use ni_core::prelude::*;
 use rayon::prelude::*;
 use std::collections::BTreeSet;
 
-pub struct Bans { all: Vec<bool>, good: BTreeSet<(u16, u16, u16)>, n: usize, export: BTreeSet<(u16, u16)>, tech: Vec<bool>, free: Vec<bool>, pub tariffs: Vec<Vec<(Option<u16>, Option<u16>, f64)>> }
+pub struct Bans { all: Vec<bool>, good: BTreeSet<(u16, u16, u16)>, n: usize, export: BTreeSet<(u16, u16)>, tech: Vec<bool>, free: Vec<bool>, rub: Vec<f64>, pub tariffs: Vec<Vec<(Option<u16>, Option<u16>, f64)>> }
 impl Bans {
     pub fn new(d: &GameData, w: &World) -> Self {
         let n = w.countries.len();
-        let mut b = Bans { all: vec![false; n * n], good: BTreeSet::new(), n, export: BTreeSet::new(), tech: vec![false; n * n], free: vec![false; n * n], tariffs: vec![vec![]; n] };
+        let mut b = Bans { all: vec![false; n * n], good: BTreeSet::new(), n, export: BTreeSet::new(), tech: vec![false; n * n], free: vec![false; n * n], rub: vec![0.0; n * n], tariffs: vec![vec![]; n] };
         let ctl = d.policy("export_controls");
         for c in &w.countries {
             for m in &c.measures {
@@ -24,11 +24,20 @@ impl Bans {
             for k in 0..n { if k != c.id.i() && w.diplomacy.score(c.id, CountryId(k as u16)) < lim { b.tech[k * n + c.id.i()] = true; } }
             if c.in_bloc("EU") { for k in w.countries.iter().filter(|k| k.id != c.id && k.in_bloc("EU")) { b.free[c.id.i() * n + k.id.i()] = true; } }
         }
+        let signed = |x: &CountryId| d.countries[x.i()].blocs.iter().any(|b| b == "EU");
         for t in &w.diplomacy.treaties {
-            if matches!(t.kind, TreatyKind::FreeTrade | TreatyKind::CustomsUnion) { for x in &t.members { for y in &t.members { if x != y { b.free[x.i() * n + y.i()] = true; } } } }
+            if matches!(t.kind, TreatyKind::FreeTrade | TreatyKind::CustomsUnion) { let shared = t.members.iter().filter(|x| signed(x)).count() >= 10; let out = |x: &CountryId| shared && signed(x) && !w.country(*x).in_bloc("EU"); for x in &t.members { for y in &t.members { if x != y && !out(x) && !out(y) { b.free[x.i() * n + y.i()] = true; } } } }
         }
+        for (name, cost) in [("EU", 0.1), ("EAEU", 0.05), ("GCC", 0.04)] {
+            let old: Vec<bool> = d.countries.iter().map(|c| c.blocs.iter().any(|k| k == name)).collect();
+            let now: Vec<bool> = w.countries.iter().map(|c| c.in_bloc(name)).collect();
+            if old == now { continue; }
+            for x in 0..n { for y in 0..n { if x != y { let k = x * n + y; let gap = f64::from(u8::from(old[x] && old[y])) - f64::from(u8::from(now[x] && now[y])); b.rub[k] += cost * gap * if gap > 0.0 && b.free[k] { 0.5 } else { 1.0 }; } } }
+        }
+        for (x, y, _) in &w.diplomacy.broken { for (x, y) in [(x.i(), y.i()), (y.i(), x.i())] { b.rub[x * n + y] += 0.12; } }
         b
     }
+    pub fn friction(&self, importer: usize, exporter: usize) -> f64 { self.rub[importer * self.n + exporter].clamp(-0.1, 0.4) }
     pub fn banned(&self, importer: usize, exporter: usize, g: usize) -> bool { self.all[importer * self.n + exporter] || self.export.contains(&(exporter as u16, g as u16)) || (!self.good.is_empty() && self.good.contains(&(importer as u16, exporter as u16, g as u16))) }
     pub fn tech(&self, importer: usize, exporter: usize) -> bool { self.tech[importer * self.n + exporter] }
     pub fn duty(&self, general: f64, importer: usize, exporter: usize, g: usize, food: bool) -> f64 {
@@ -82,7 +91,7 @@ pub fn ship(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, frozen: bool) {
                 let evade = bans.banned(c, e.i(), g);
                 let (fob, duty, freight) = landed(st, wr, bans, t, c, e.i(), g, way.cost, evade);
                 let fob = contract_price(wr, *e, me.id, g).map_or(fob, |p| fob * 0.3 + 0.7 * p * me.econ.m.fx);
-                let kept = if st.illegal[g] { 1.0 - me.econ.x.shadow.interdiction } else { 1.0 };
+                let kept = if st.illegal[g] { 1.0 - me.econ.x.shadow.interdiction } else { 1.0 - bans.friction(c, e.i()).max(0.0) };
                 s.qty[g] += q * kept;
                 s.bill[g] += fob * q;
                 s.duty[g] += duty * q;
@@ -213,7 +222,7 @@ fn score(st: &Stat, d: &GameData, w: &World, bans: &Bans, tariff: f64, c: usize,
     let (a, b, f) = landed(st, w, bans, tariff, c, e, g, way.cost, evade);
     let x = &them.econ.x;
     let rel = w.diplomacy.rel(me.id, them.id);
-    let mut s = pref * ((a + b + f) / me.econ.m.fx).max(1e-3).powf(-st.sigma[g]) * x.knowhow[st.makers[g][0].0].powf(1.5) * (0.006 * (rel.score - rel.base)).exp() * (0.15 + 0.85 * way.open) * (0.1 + 0.9 * x.ex_fill[g]);
+    let mut s = pref * ((a + b + f) / (1.0 - bans.friction(c, e)) / me.econ.m.fx).max(1e-3).powf(-st.sigma[g]) * x.knowhow[st.makers[g][0].0].powf(1.5) * (0.006 * (rel.score - rel.base)).exp() * (0.15 + 0.85 * way.open) * (0.1 + 0.9 * x.ex_fill[g]);
     if evade { s *= evasion(w, them.id); }
     if bans.tech(c, e) && sensitive(d, g) { s *= 0.15; }
     s

@@ -13,6 +13,7 @@ fn main() {
     let mut e = Engine::new(data.clone(), vec![Box::new(ni_economy::Economy)], Box::new(Idle), 7, "pl");
     e.paranoid = true;
     println!("start {:.2} s, firmy {}, zakłady {}, gangi {}", t.elapsed().as_secs_f64(), e.world.countries.iter().map(|c| c.firms.len()).sum::<usize>(), e.world.countries.iter().map(|c| c.econ.plants.len()).sum::<usize>(), e.world.gangs.len());
+    let purse = arg(&a, "--budget").and_then(|k| data.find_country(&k));
     let base = e.world.countries.iter().map(|c| (c.econ.m.clone(), c.econ.x.gdp0)).collect::<Vec<_>>();
     table(&e, &show, &base);
     let mut laws: Vec<(i32, String, LawOp)> = vec![];
@@ -24,6 +25,7 @@ fn main() {
     let cut = arg(&a, "--cut-gas").map(|m| m.parse::<i32>().expect("miesiąc"));
     let mut path: Vec<Vec<(f64, f64, f64, f64)>> = vec![];
     for m in 0..years * 12 {
+        if let Some(c) = purse && m % step == 0 { items(&e, c, m); }
         for (_, who, op) in laws.iter().filter(|l| l.0 == m) {
             let c = data.find_country(who).expect("kraj");
             let cause = e.world.cause(Some(c), "cause.law", ni_core::args! {}, false);
@@ -131,4 +133,11 @@ fn detail(e: &Engine, d: &GameData, iso: &str) {
     for i in c.econ.x.budget.spending.iter() { println!("- {} {:.2}% PKB", i.key, i.year / c.econ.m.gdp * 100.0); }
     for k in ["gdp", "inflation", "fx", "unemployment"] { println!("{k}: {:?}", c.explain.sum(k, 12).iter().take(6).map(|p| format!("{} {:.4}", p.key, p.value)).collect::<Vec<_>>()); }
     println!("tfp {:.3} płace {:?} oczekiwana inflacja {:.3} u_nat {:.3} saldo dealera {:.4} kapitał {:.4} aktywa zagr. {:.3} portfele {:.3}", x.tfp_trend, x.wage, x.expected, x.u_natural, c.econ.ledger.balance(c.econ.fx_dealer) / c.econ.m.gdp, x.capital_in * 12.0 / c.econ.m.gdp, x.foreign_assets * c.econ.m.fx / c.econ.m.gdp, c.regions.iter().flat_map(|r| r.groups.iter()).map(|g| c.econ.ledger.balance(g.acc)).sum::<f64>() / c.econ.m.gdp);
+}
+
+fn items(e: &Engine, c: CountryId, month: i32) {
+    let c = e.world.country(c);
+    let (m, x) = (&c.econ.m, &c.econ.x);
+    let line = |v: &[BudgetItem]| v.iter().filter(|i| i.year > 0.001 * m.gdp).map(|i| format!("{} {:.1}", i.key, i.year / m.gdp * 100.0)).collect::<Vec<_>>().join(", ");
+    println!("miesiąc {month} PKB {:.0} ceny {:.3} bezrobocie {:.1} dochody {:.1}: {}\n   wydatki {:.1}: {}\n   rentowność {:.2} średnia {:.2} oczekiwana inflacja {:.2} dług {:.1} cięcia {:.1}", m.gdp, m.cpi, m.unemployment * 100.0, m.revenue / m.gdp * 100.0, line(&x.budget.revenue), m.spending / m.gdp * 100.0, line(&x.budget.spending), m.bond_yield * 100.0, x.avg_yield * 100.0, x.expected * 100.0, m.debt / m.gdp * 100.0, x.fiscal.cut * 100.0);
 }

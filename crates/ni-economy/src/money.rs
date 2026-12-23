@@ -315,6 +315,7 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
         x.cur.basis *= 1.0 - 1.0 / 84.0;
         x.cur.auto = auto;
         x.cur.next = cur.forced.unwrap_or(next + (goal - next) * 0.225);
+        if x.cur.forced.is_some() { x.cur.forced_left -= 1; if x.cur.forced_left <= 0 { x.cur.forced = None; } }
         if base.is_some() { x.cur.reasons.push(("why.rate_anchor".into(), goal - z.rate)); }
         if x.cur.basis.abs() > 1e-4 { x.cur.reasons.push(("why.rate_habit".into(), x.cur.basis)); }
         if cur.forced.is_some() { x.cur.reasons.push(("why.rate_order".into(), next - goal)); }
@@ -594,7 +595,7 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     cut(&mut x.final_use);
     x.va_year.iter_mut().for_each(|v| cut(v));
     x.final_year.iter_mut().for_each(|v| cut(v));
-    for v in [&mut x.month_imports, &mut x.month_exports, &mut x.hh_loans, &mut x.capital_in, &mut x.printed, &mut x.plan_gdp, &mut x.new_loans, &mut x.product_tax, &mut x.cpi_now, &mut x.month_wages, &mut x.profits, &mut x.index_base, &mut x.capex_goal, &mut x.vat_due, &mut x.excise_due, &mut x.ext_value, &mut x.cb_loss] { *v /= k; }
+    for v in [&mut x.month_imports, &mut x.month_exports, &mut x.hh_loans, &mut x.capital_in, &mut x.printed, &mut x.plan_gdp, &mut x.new_loans, &mut x.product_tax, &mut x.cpi_now, &mut x.month_wages, &mut x.profits, &mut x.index_base, &mut x.capex_goal, &mut x.vat_due, &mut x.excise_due, &mut x.ext_value, &mut x.cb_loss, &mut x.homes.cost0, &mut x.homes.lent, &mut x.homes.lost] { *v /= k; }
     x.freight_fill *= k;
     for v in [&mut x.bonds.bank, &mut x.bonds.central, &mut x.bonds.foreign, &mut x.bonds.domestic] { *v /= k; }
     for v in [&mut x.shadow.revenue, &mut x.shadow.laundered, &mut x.shadow.bribes, &mut x.shadow.seized, &mut x.shadow.value_added] { *v /= k; }
@@ -607,6 +608,9 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
         for v in [&mut e.plan, &mut e.earned, &mut e.other_income, &mut e.steady, &mut e.spent] { cut(v); }
         cut(&mut e.small_by);
         for v in [&mut e.gdp_y, &mut e.gdp_m, &mut e.small_debt, &mut e.capex] { *v /= k; }
+        cut(&mut e.home.loans);
+        cut(&mut e.home.aided);
+        for v in [&mut e.home.base, &mut e.home.income0] { *v /= k; }
         shrink(&mut e.small_pnl, k);
         shrink(&mut e.small_avg, k);
         for g in &mut r.groups { g.debt /= k; }

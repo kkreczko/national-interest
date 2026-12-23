@@ -31,7 +31,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let t = Rates { corp: p(st.p.corporate_tax), audit_large: p(st.p.audit_large), audit_small: p(st.p.audit_small), royalty: p(st.p.resource_royalty), windfall: p(st.p.windfall_tax), capital: p(st.p.capital_gains_tax), effort };
     let (regulation, green, nuclear_ok) = (p(st.p.business_regulation), p(st.p.environment_regulation), p(st.p.nuclear_power) > 0.5);
     let subs = [("agri", p(st.p.subsidy_farming)), ("heavy", p(st.p.subsidy_industry)), ("high", p(st.p.subsidy_hightech)), ("green", p(st.p.subsidy_renewables))];
-    let calm = 0.7 + 0.3 * c.politics.stability;
+    let calm = 0.82 + 0.18 * c.politics.stability;
     let id = c.id;
     let regions_free: Vec<bool> = c.regions.iter().map(|r| r.occupied_by.is_none()).collect();
     let Country { regions, firms, econ, .. } = c;
@@ -48,7 +48,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     for p in plants.iter() {
         let i = p.industry.i();
         let Some(k) = class(i) else { continue };
-        let v = subs[k].1 * m.gdp / 12.0 * x.funding * p.capacity * p.utilization / base[k].max(1e-12);
+        let v = subs[k].1 * m.gdp / 12.0 * crate::fiscal::paid(x) * p.capacity * p.utilization / base[k].max(1e-12);
         if v <= 0.0 { continue; }
         let Some(acc) = (match p.owner { Some(f) => Some(firms[f.idx()].acc), None => regions[p.region as usize].econ.small_acc }) else { continue };
         let v = ledger.pay(gov, acc, v, Flow::Subsidy);
@@ -69,7 +69,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let trend = x.rate_gap;
         if frozen { return st.dep[i] + trend; }
         let margin = ((x.margin[i] * after - x.margin0[i]) / x.margin0[i].max(0.06)).clamp(-1.5, 1.5);
-        let util = x.busy[i] - 1.0;
+        let util = if i == st.id.i_real_estate && x.capped.get(st.id.housing) == Some(&true) { (x.busy[i] - 1.0).min(0.0) } else { x.busy[i] - 1.0 };
         let usual = st.dep[i] + trend;
         let push = 0.125 * util + 0.06 * margin - 0.35 * (rr - x.real_rate0).clamp(-0.05, 0.1) + 0.2 * x.outlook[i].clamp(-0.2, 0.2) + drive - x.drive0;
         let mut r = usual * (push / usual.max(0.01)).clamp(-3.0, 1.2).exp();
@@ -80,6 +80,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         r.clamp(0.0, 0.3)
     }).collect();
 
+    let lure = |regions: &[Region], r: u16, i: usize| if frozen || i != st.id.i_real_estate { 1.0 } else { let h = &regions[r as usize].econ.home; if h.count > 0.0 { h.pull } else { 1.0 } };
     let mut firm_value = vec![0.0; nf];
     let mut small_value = vec![0.0; nr];
     let mut want_firm = vec![0.0; nf];
@@ -88,9 +89,13 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let i = p.industry.i();
         if st.sec[i] == Sec::Illegal || !regions_free[p.region as usize] { continue; }
         let k = p.capacity * cost[i];
-        let v = k * rate[i] / 12.0 * ahead;
+        let v = k * rate[i] / 12.0 * ahead * lure(regions, p.region, i);
         match p.owner { Some(f) => { firm_value[f.idx()] += k; want_firm[f.idx()] += v; } None => { small_value[p.region as usize] += k; want_small[p.region as usize] += v; } }
     }
+    x.lever.resize(nf, 0.25);
+    let credit = x.credit;
+    let leverage = (1.0 - 3.0 * (rr - x.real_rate0).clamp(-0.05, 0.15)).max(0.4);
+    let refill = |goal: f64, debt: f64| (goal * leverage - debt).max(0.0) * 0.03 * credit;
     let mut share_firm = vec![0.0; nf];
     let mut share_small = vec![0.0; nr];
     let mut bad = 0.0;
@@ -143,7 +148,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let want = want_firm[f];
         let own = (cash - 0.9 * running).max(0.0) * 0.8;
         let room = ((earn * 4.0 + firm_value[f] * 0.15 - fi.debt).max(0.0) * 0.1 + fi.debt / 96.0) * x.credit;
-        let loan = (want - own).max(0.0).min(room) + pace.max(0.0) * fi.debt * x.credit;
+        let loan = (want - own).max(0.0).min(room) + if frozen { x.lever[f] = (fi.debt / firm_value[f].max(1e-9)).clamp(0.0, 0.9); pace.max(0.0) * fi.debt * x.credit } else { refill(x.lever[f] * firm_value[f], fi.debt) };
         let loan = ledger.issue(fi.acc, loan, Flow::Loan);
         fi.debt += loan;
         *loans += loan;
@@ -208,7 +213,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let want = want_small[r];
         let own = (cash - rep - 0.9 * running).max(0.0) * 0.8;
         let room = ((earn * 3.0 + small_value[r] * 0.12 - e.small_debt).max(0.0) * 0.1 + e.small_debt / 96.0) * x.credit;
-        let loan = ledger.issue(acc, (want - own).max(0.0).min(room) + pace.max(0.0) * e.small_debt * x.credit, Flow::Loan);
+        let loan = ledger.issue(acc, (want - own).max(0.0).min(room) + if frozen { e.small_lever = (e.small_debt / small_value[r].max(1e-9)).clamp(0.0, 0.9); pace.max(0.0) * e.small_debt * x.credit } else { refill(e.small_lever * small_value[r], e.small_debt) }, Flow::Loan);
         e.small_debt += loan;
         *loans += loan;
         x.new_loans += loan;
@@ -266,13 +271,16 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let inv_total = ledger.balance(capex);
     let mut mix = vec![0.0; st.ng];
     for e in regions.iter_mut() { e.econ.capex *= 0.5; }
+    let mut started = vec![(0.0, 0.0); nr];
     for p in plants.iter_mut() {
         let i = p.industry.i();
         let r = p.region as usize;
         if st.sec[i] == Sec::Illegal { p.capacity *= 1.0 + if frozen { 0.0 } else { ((x.outlook[i] * 0.5).clamp(-0.05, 0.05) + 0.2 * (p.utilization / x.run0[i] - 1.0)) / 12.0 }; continue; }
         if !regions_free[r] { if !frozen { p.capacity *= 1.0 - 0.02 / 12.0; } continue; }
         let k = match p.owner { Some(f) => share_firm[f.idx()], None => share_small[r] };
-        let add = p.capacity * rate[i] / 12.0 * k;
+        let wish = rate[i] * lure(regions, p.region, i);
+        if i == st.id.i_real_estate { started[r].0 += p.capacity * wish * k; started[r].1 += p.capacity * (st.dep[i] + x.rate_gap); }
+        let add = p.capacity * wish / 12.0 * k;
         let money = add * cost[i];
         regions[r].econ.capex += money;
         st.invest(i, |g, a| mix[g] += money * a);
@@ -282,6 +290,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         p.building -= ready;
         p.capacity = p.capacity * (1.0 - st.dep[i] / 12.0) + ready;
     }
+    if !frozen { for (r, (a, b)) in regions.iter_mut().zip(&started) { if *b > 0.0 { r.econ.home.built = a / b; } } }
     let plain: f64 = mix.iter().sum();
     for (m, t) in mix.iter_mut().zip(&x.invest_tilt) { *m *= t; }
     let tilted = mix.iter().sum::<f64>().max(1e-12);

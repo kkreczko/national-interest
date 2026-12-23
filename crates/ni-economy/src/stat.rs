@@ -56,7 +56,7 @@ macro_rules! pols { ($($n:ident),* $(,)?) => {
 pols!(income_tax_low, income_tax_mid, income_tax_high, social_contributions, corporate_tax, vat, vat_food, excise_fuel, excise_alcohol_tobacco, property_tax, wealth_tax, capital_gains_tax, bank_levy, resource_royalty, carbon_tax, windfall_tax,
     audit_large, audit_small, tariff_general, export_controls, capital_controls, foreign_ownership, pension_level, retirement_age, unemployment_benefit, child_benefit, social_assistance, minimum_wage, labor_protection, union_rights, working_week, public_wages,
     spend_education, spend_health, spend_infrastructure, spend_research, spend_military, spend_police, spend_intelligence, spend_administration, spend_culture, spend_housing, spend_foreign_aid,
-    subsidy_farming, subsidy_energy, subsidy_industry, subsidy_hightech, subsidy_renewables, business_regulation, environment_regulation, antitrust, nuclear_power, crypto_policy, bank_capital, cb_independence, inflation_target, deposit_guarantee, fx_intervention, reserve_requirement, export_conversion, digital_currency,
+    subsidy_farming, subsidy_energy, subsidy_industry, subsidy_hightech, subsidy_renewables, business_regulation, environment_regulation, antitrust, nuclear_power, crypto_policy, bank_capital, cb_independence, inflation_target, deposit_guarantee, fx_intervention, down_payment, debt_service_limit, down_payment_guarantee, mortgage_subsidy, vacancy_tax, reserve_requirement, export_conversion, digital_currency,
     drug_policy, cannabis_legal, organized_crime_focus, border_control, anticorruption, private_healthcare, tuition_fees, alcohol_control, engineering_focus, cyber_defense);
 
 impl Stat {

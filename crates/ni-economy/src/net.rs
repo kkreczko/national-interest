@@ -101,7 +101,7 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool) {
 }
 
 pub fn expand(st: &Stat, w: &mut World) {
-    let will: Vec<f64> = w.countries.iter().map(|c| { let x = &c.econ.x; let base = x.infra0[0].max(0.004); (c.policies[st.p.spend_infrastructure] * x.funding / base).clamp(0.1, 1.6) * (0.4 + 0.6 * c.politics.stability).min(1.0) }).collect();
+    let will: Vec<f64> = w.countries.iter().map(|c| { let x = &c.econ.x; let base = x.infra0[0].max(0.004); (c.policies[st.p.spend_infrastructure] * crate::fiscal::paid(x) / base).clamp(0.1, 1.6) * (0.4 + 0.6 * c.politics.stability).min(1.0) }).collect();
     let (n, loc) = (w.network.regions, &w.region_loc);
     let home = |x: u16| if x < n { Some(loc[x as usize].0) } else { None };
     for e in w.network.edges.iter_mut().filter(|e| !e.closed && e.capacity > 0.0 && e.load > 0.8) {

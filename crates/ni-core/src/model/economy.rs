@@ -71,6 +71,8 @@ pub struct RegionEcon {
     pub digital: f64,
     pub housing: f64,
     #[serde(default)]
+    pub home: Home,
+    #[serde(default)]
     pub demand: Vec<f64>,
     #[serde(default)]
     pub participation: f64,
@@ -102,6 +104,8 @@ pub struct RegionEcon {
     pub gdp_m: f64,
     #[serde(default)]
     pub small_debt: f64,
+    #[serde(default)]
+    pub small_lever: f64,
     #[serde(default)]
     pub small_pnl: Pnl,
     #[serde(default)]
@@ -178,13 +182,32 @@ pub struct Move { pub to: FxRegime, pub anchor: String, pub band: f64, pub ready
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+pub struct Fiscal { pub known: bool, pub by_law: bool, pub now: f64, pub limit: f64, pub from: f64, pub since: Option<Date>, pub cut: f64, pub held: f64 }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Home {
+    pub count: f64, pub price: f64, pub base: f64, pub pipeline: Vec<f64>, pub started: f64, pub done: f64, pub extra: f64,
+    pub income0: f64, pub space0: f64, pub loan0: f64, pub drift: f64, pub hope: f64, pub step: f64, pub pull: f64, pub built: f64,
+    pub contract: f64, pub loans: [f64; 10], pub aided: [f64; 10], pub weight: [f64; 10], pub plain: [f64; 10], pub distress: f64, pub strain: f64,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Homes {
+    pub fixed: f64, pub owners: f64, pub margin: f64, pub rate0: f64, pub first: f64, pub calm: f64, pub fear: f64, pub cost0: f64,
+    pub lent: f64, pub lost: f64, pub taxed: f64, pub covered: f64, pub pantry: Vec<f64>, pub tilt: Vec<f64>, pub history: Vec<[f64; 2]>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Monetary {
     pub regime: FxRegime, pub anchor: String, pub parity: f64, pub band: f64, pub since: Option<Date>, pub cause: Option<CauseId>, pub moving: Option<Move>,
     pub credibility: f64, pub gap: f64, pub threat: f64, pub cover: f64, pub jolt: f64, pub flight: f64, pub foreign_flow: f64, pub open0: f64,
     pub assets: [f64; 5], pub blocked: [bool; 5], pub frozen: f64, pub gold: f64,
     pub dollar: f64, pub fx_debt: f64, pub debt_gain: f64, pub freeze: i32,
     pub governor: Option<PersonId>, pub hawk: f64, pub loyal: f64, pub lean: f64,
-    pub forced: Option<f64>, pub premium0: f64, pub basis: f64, pub next: f64, pub reasons: Vec<(String, f64)>,
+    pub forced: Option<f64>, pub forced_left: i32, pub premium0: f64, pub basis: f64, pub next: f64, pub reasons: Vec<(String, f64)>,
     pub guide: f64, pub guide_from: f64, pub guide_until: Option<Date>,
     pub intervene: f64, pub intervene_left: i32, pub quiet: bool,
     pub qe: f64, pub qe_left: i32, pub auto: f64, pub central0: f64,
@@ -246,6 +269,13 @@ pub struct EconX {
     pub final_use: [f64; 5], pub final_year: Vec<[f64; 5]>,
     pub shadow: Shadow,
     pub quiet: Vec<(String, super::Date)>,
+    pub homes: Homes,
+    pub lever: Vec<f64>,
+    pub fiscal: Fiscal,
+    pub union: f64,
+    pub access: f64,
+    pub friction: f64,
+    pub gini_known: bool,
     pub reserve_plan: Vec<(GoodId, f64)>,
 }
 

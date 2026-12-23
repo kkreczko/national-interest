@@ -147,7 +147,8 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
         let need = q * x.crew[i] / p.tfp.max(1e-6);
         if need > p.workers { want_hire[p.region as usize] += (need - p.workers).min(p.workers * 0.05 + need * 0.05); }
     }
-    let hire: Vec<f64> = (0..nr).map(|r| { let free = (regions[r].econ.labor * 0.995 - employed[r]).max(0.0) * 0.25; if want_hire[r] > free && want_hire[r] > 0.0 { free / want_hire[r] } else { 1.0 } }).collect();
+    let friction = x.friction.max(0.005);
+    let hire: Vec<f64> = (0..nr).map(|r| { let free = (regions[r].econ.labor * (1.0 - friction) - employed[r]).max(0.0) * 0.25; if want_hire[r] > free && want_hire[r] > 0.0 { free / want_hire[r] } else { 1.0 } }).collect();
     let hire = if frozen { vec![1.0; nr] } else { hire };
     x.vacancies = x.vacancies * 0.9 + 0.1 * want_hire.iter().zip(&hire).map(|(w, h)| w * (1.0 - h)).sum::<f64>() / employed.iter().sum::<f64>().max(1e-9);
     let mut need_firm = vec![0.0; firms.len()];
@@ -226,11 +227,12 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
             if n <= 1e-9 { continue; }
             let per = regions[r].econ.plan[k].min(ledger.balance(regions[r].groups[k].acc)).max(0.0) / n;
             for (b, g) in buys.iter().enumerate() {
+                let habit = x.homes.tilt.get(*g).copied().unwrap_or(1.0);
                 let need = x.gamma[*g];
                 let one = if per >= gamma_cost { need + x.beta[*g] * (per - gamma_cost) / pc[r * nb + b].max(1e-9) }
                     else if st.food[*g] { need * (per / food_cost.max(1e-12)).min(1.0) }
                     else { need * ((per - food_cost).max(0.0) / (gamma_cost - food_cost).max(1e-12)) };
-                let q = one * n;
+                let q = one * n * habit;
                 want_hh[(r * 10 + k) * nb + b] = q;
                 dm.home[r * ng + g] += q;
                 dm.home[r * ng + id.retail] += q * st.margin[*g];
@@ -388,7 +390,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     let turnover: f64 = powered.iter().map(|g| x.dem[*g] * price[*g]).sum::<f64>() / relief;
     x.energy_sub = 0.0;
     if energy_sub > 0.0 && turnover > 0.0 {
-        let v = energy_sub * m.gdp / WEEKS_PER_YEAR * x.funding;
+        let v = energy_sub * m.gdp / WEEKS_PER_YEAR * crate::fiscal::paid(x);
         for g in powered { let q = ledger.pay(gov, merchant, v * x.dem[g] * price[g] / relief / turnover, Flow::Subsidy); x.pool[g] += q; x.product_tax -= q; }
         x.energy_sub = (v / turnover).min(0.8);
     }
@@ -490,7 +492,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
             rev += paid;
         }
         let (cost, fuel, co2) = costs[n];
-        let sub = if rules.subsidy[i] > 0.0 { ledger.pay(gov, acc, rev * rules.subsidy[i] * x.funding, Flow::Subsidy) } else if rules.subsidy[i] < 0.0 { -ledger.pay(acc, gov, -rev * rules.subsidy[i], Flow::Excise) } else { 0.0 };
+        let sub = if rules.subsidy[i] > 0.0 { ledger.pay(gov, acc, rev * rules.subsidy[i] * crate::fiscal::paid(x), Flow::Subsidy) } else if rules.subsidy[i] < 0.0 { -ledger.pay(acc, gov, -rev * rules.subsidy[i], Flow::Excise) } else { 0.0 };
         let pnl = Pnl { revenue: rev, inputs: cost, energy: fuel, wages: wages[n], carbon: co2, subsidy: sub, ..Default::default() };
         p.profit = pnl.profit();
         x.ind_pnl[i].add(&pnl);
