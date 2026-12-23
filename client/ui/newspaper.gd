@@ -69,15 +69,16 @@ func _load() -> void:
 	if list.is_empty():
 		_body.add_child(_ink(Kit.t("press.empty"), 18, Look.serif_italic))
 		return
+	var rest: Array = list.slice(1).filter(func(a: Dictionary) -> bool: return a.event == null or a.event != list[0].event)
 	var top := Kit.row([], 26)
-	top.add_child(Kit.wide(_article(list[0], 34, 17), 2.0))
+	top.add_child(Kit.wide(_lead(list), 2.0))
 	var side := Kit.col(14)
-	for a in list.slice(1, 3):
+	for a in rest.slice(0, 2):
 		side.add_child(_article(a, 21, 15))
 	if side.get_child_count() > 0:
 		top.add_child(Kit.wide(side, 1.0))
 	_body.add_child(top)
-	if list.size() > 3:
+	if rest.size() > 2:
 		_body.add_child(_rule())
 		var cols := Kit.row([], 24)
 		var heights := [0, 0, 0]
@@ -86,11 +87,43 @@ func _load() -> void:
 			var c := Kit.col(16)
 			boxes.append(c)
 			cols.add_child(c)
-		for a in list.slice(3, 24):
+		for a in rest.slice(2, 23):
 			var at: int = heights.find(heights.min())
 			boxes[at].add_child(_article(a, 19, 15))
 			heights[at] += 120 + str(a.body).length()
 		_body.add_child(cols)
+
+func _lead(list: Array) -> Control:
+	var a: Dictionary = list[0]
+	var c := Kit.col(8)
+	c.add_child(_article(a, 36, 18))
+	var other: Array = list.slice(1).filter(func(x: Dictionary) -> bool: return a.event != null and x.event == a.event)
+	var line := Kit.row([], 18)
+	if a.get("photo") != null:
+		var shot := Kit.col(4)
+		var face := Portrait.of(a.photo, 230)
+		var ink := ShaderMaterial.new()
+		ink.shader = load("res://ui/newsprint.gdshader")
+		face.material = ink
+		shot.add_child(face)
+		shot.add_child(Kit.fixed(_ink(a.photo.name, 13, Look.serif_italic), 230))
+		line.add_child(shot)
+	elif a.get("place") != null:
+		var f := Panels.swatch(int(a.place), 230)
+		var ink := ShaderMaterial.new()
+		ink.shader = load("res://ui/newsprint.gdshader")
+		f.material = ink
+		line.add_child(f)
+	if not other.is_empty():
+		var box := Kit.col(10)
+		box.add_child(_ink(Kit.t("press.others"), 14, Look.caps_bold))
+		box.add_child(_rule())
+		for x in other.slice(0, 2):
+			box.add_child(_article(x, 18, 15))
+		line.add_child(Kit.wide(box))
+	if line.get_child_count() > 0:
+		c.add_child(line)
+	return c
 
 func _article(a: Dictionary, size: int, text: int) -> Control:
 	var c := Kit.col(3)

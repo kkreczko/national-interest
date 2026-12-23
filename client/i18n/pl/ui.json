@@ -840,5 +840,8 @@
  "party.backer": "Pieniądze daje",
  "party.secret": "po cichu",
  "party.scandal": "ciężar skandali",
- "party.split_risk": "ryzyko rozłamu"
+ "party.split_risk": "ryzyko rozłamu",
+ "press.others": "Inni o tym samym",
+ "ui.persuade": "Kogo przekonać? Gra poda najlepszą ofertę:",
+ "ui.no_offer": "{party} nie da się przekonać do tej ustawy."
 }

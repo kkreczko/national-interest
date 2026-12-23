@@ -269,7 +269,21 @@ func _bill_details(id: int, box: VBoxContainer) -> void:
 	var r: Dictionary = await Net.ask("politics.bill", {"bill": id, "country": Game.me()})
 	if r.ok and is_instance_valid(box):
 		box.add_child(LawVote.forecast_view(r.result.forecast))
+		if Game.can_act():
+			var hard: Array = r.result.forecast.parties.filter(func(p: Dictionary) -> bool: return not p["for"] and int(p.seats) > 0)
+			if not hard.is_empty():
+				box.add_child(Kit.text(Kit.t("ui.persuade"), 15, Look.TEXT_DIM))
+				box.add_child(Kit.flow(hard.map(func(p: Dictionary) -> Control: return Kit.button(p.party.short, func() -> void: _offer(id, p.party))), 6))
 		box.add_child(LawVote.exposure_view(r.result.exposure))
+
+func _offer(bill: int, party: Dictionary) -> void:
+	var r: Dictionary = await Net.ask("politics.offer", {"bill": bill, "party": party.ref, "country": Game.me()})
+	if not r.ok:
+		Game.notice.emit(r.error, true)
+	elif r.result == null:
+		Game.notice.emit(Kit.t("ui.no_offer", {"party": party.name}), true)
+	else:
+		Game.open_panel.emit("action", {"action": "politics.negotiate", "params": r.result.params})
 
 func _laws() -> void:
 	var list: Variant = await get_data("politics.laws")

@@ -169,7 +169,7 @@ func _good() -> void:
 			continue
 		section(Kit.t(side[0]))
 		for s in side[1].slice(0, 8):
-			add(Kit.row([Kit.wide(_nation(s)), Kit.bar(s.share, Look.BLUE, 9, 160), Kit.fixed(Kit.number(_usd(s.usd)), 110), Kit.fixed(Kit.number(Kit.signed(s.relation), Kit.opinion_color(s.relation)), 60)]))
+			add(Kit.row([Kit.wide(_nation(s)), Kit.bar(s.share, Look.BLUE, 9, 160), Kit.fixed(Kit.number(_usd(s.usd)), 110), Kit.fixed(Kit.number(Kit.signed(s.relation / 100.0), Kit.opinion_color(s.relation / 100.0)), 60)]))
 	if not g.firms.is_empty():
 		section(Kit.t("tab.firms"))
 		_firm_table(g.firms)
@@ -317,11 +317,11 @@ func _trade() -> void:
 		section(Kit.t("eco.dependencies"))
 		add(Kit.dim(Kit.t("eco.dependencies.about")))
 		for d in x.dependencies.slice(0, 10):
-			add(Kit.row([Kit.wide(_good_link(d)), Kit.wide(_nation({"id": d.supplier.get("id") if d.supplier is Dictionary else d.supplier, "name": d.supplier.get("name", "") if d.supplier is Dictionary else str(d.supplier)})), Kit.fixed(Kit.number(I18n.percent(d.share, 0)), 56), Kit.fixed(Kit.number(Kit.signed(d.relation), Kit.opinion_color(d.relation)), 60)]))
+			add(Kit.row([Kit.wide(_good_link(d)), Kit.wide(_nation({"id": d.supplier.get("id") if d.supplier is Dictionary else d.supplier, "name": d.supplier.get("name", "") if d.supplier is Dictionary else str(d.supplier)})), Kit.fixed(Kit.number(I18n.percent(d.share, 0)), 56), Kit.fixed(Kit.number(Kit.signed(d.relation / 100.0), Kit.opinion_color(d.relation / 100.0)), 60)]))
 	section(Kit.t("eco.partners"))
 	var rows: Array = []
 	for p in x.partners.slice(0, 20):
-		rows.append([_nation(p), Kit.number(_usd(p.imports_usd)), Kit.number(_usd(p.exports_usd)), Kit.text(Kit.t("eco.free_trade") if p.free_trade else "", 13, Look.GREEN), Kit.number(Kit.signed(p.relation), Kit.opinion_color(p.relation))])
+		rows.append([_nation(p), Kit.number(_usd(p.imports_usd)), Kit.number(_usd(p.exports_usd)), Kit.text(Kit.t("eco.free_trade") if p.free_trade else "", 13, Look.GREEN), Kit.number(Kit.signed(p.relation / 100.0), Kit.opinion_color(p.relation / 100.0))])
 	add(Kit.table([Kit.t("eco.partner"), Kit.t("eco.imports"), Kit.t("eco.exports"), "", Kit.t("ui.relation_short")], rows))
 	section(Kit.t("eco.traded"))
 	rows = []
