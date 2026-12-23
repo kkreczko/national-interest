@@ -464,6 +464,12 @@ impl Q<'_> {
         let mine = |x: u16| x < n.regions && self.w.region_loc[x as usize].0 == self.id;
         let everything = self.p["world"].as_bool().unwrap_or(false);
         let want = self.p["mode"].as_str();
+        if self.p["brief"].as_bool().unwrap_or(false) {
+            let r3 = |v: f64| (v * 1000.0).round() / 1000.0;
+            let state: Vec<Value> = n.edges.iter().enumerate().filter(|(_, e)| everything || mine(e.a) || mine(e.b)).map(|(i, e)| json!([i, r3(e.load), if e.closed { 1.0 } else { r3(e.damage.clamp(0.0, 0.8)) }])).collect();
+            let new: Vec<Value> = n.edges.iter().enumerate().filter(|(_, e)| e.def.is_none()).map(|(i, e)| json!({"i": i, "a": e.a, "b": e.b, "mode": mode(e.mode), "capacity": e.capacity, "load": e.load, "damage": e.damage, "closed": e.closed, "new": true})).collect();
+            return json!({"regions": n.regions, "state": state, "new": new});
+        }
         json!({"regions": n.regions, "edges": n.edges.iter().enumerate().filter(|(_, e)| (everything || mine(e.a) || mine(e.b)) && want.is_none_or(|m| m == mode(e.mode))).map(|(i, e)| json!({"i": i, "a": e.a, "b": e.b, "mode": mode(e.mode), "capacity": e.capacity, "load": e.load, "damage": e.damage, "closed": e.closed, "new": e.def.is_none()})).collect::<Vec<_>>()})
     }
 }
