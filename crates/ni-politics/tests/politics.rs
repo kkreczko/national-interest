@@ -92,9 +92,15 @@ fn broken_promise_costs_trust() {
     let i = (0..p.parties.len()).find(|i| !p.governing(*i as u8) && p.parties[*i].seats > 0).unwrap();
     let before = p.parties[i].relation;
     p.pledges.push(Pledge { to: Some(i as u8), what: PledgeKind::Law { ops: vec![set("wealth_tax", 0.04)] }, made: date, due: date, kept: None });
+    let office = p.portfolio.iter().find(|x| x.1 != i as u8 && x.0 == Office::Finance).unwrap().0;
+    p.pledges.push(Pledge { to: Some(i as u8), what: PledgeKind::Office { office }, made: date, due: date, kept: None });
     e.step_month(&[]);
     assert!(e.world.country(c).politics.parties[i].relation < before - 0.2);
     assert_eq!(events(&e, c, "pledge_broken"), 1);
+    let news = e.world.events.iter().find(|x| x.key == "politics.pledge_broken" && x.countries.contains(&c)).unwrap();
+    let d = data();
+    let what = news.args["what"].as_str().unwrap();
+    assert!(what.contains(d.text("pl", "office.finance")) && what.len() > 40, "{what}");
 }
 
 #[test]
@@ -185,6 +191,7 @@ fn revolution_when_people_and_soldiers_have_enough() {
     years(&mut e, 4);
     let n = events(&e, c, "revolution") + events(&e, c, "crackdown") + events(&e, c, "coup");
     assert!(n >= 1);
+    assert!(events(&e, c, "revolution") <= 3, "nowa władza dostaje kredyt zaufania");
 }
 
 #[test]

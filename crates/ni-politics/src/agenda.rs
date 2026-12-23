@@ -32,7 +32,7 @@ fn step(data: &GameData, c: &Country, p: PolicyId, by: f64) -> Option<LawOp> {
 }
 fn settled(c: &Country, id: &str, now: Date) -> bool {
     let has = |ops: &[LawOp]| ops.iter().any(|o| matches!(o, LawOp::SetPolicy { policy, .. } if policy == id));
-    c.politics.bills.iter().any(|b| has(&b.ops) && (b.stage == BillStage::Debate || now.months_since(b.vote_on) < 12)) || c.politics.laws.iter().rev().take_while(|l| now.months_since(l.date) < 18).any(|l| has(&l.ops))
+    c.politics.bills.iter().any(|b| has(&b.ops) && (b.stage == BillStage::Debate || now.months_since(b.vote_on) < 24)) || c.politics.laws.iter().rev().take_while(|l| now.months_since(l.date) < 18).any(|l| has(&l.ops))
 }
 fn strain(c: &Country) -> f64 { let m = &c.econ.m; let g = m.gdp.max(1.0); (((m.spending - m.revenue) / g - 0.03).max(0.0) * 10.0 + (m.debt / g - 0.9).max(0.0) * 0.6).min(1.0) }
 
