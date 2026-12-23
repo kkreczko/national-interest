@@ -128,9 +128,9 @@ impl Shared {
             let w = &g.engine.world;
             let (mut ops, mut unsupported) = (vec![], r.json["unsupported"].as_array().cloned().unwrap_or_default());
             for raw in r.json["ops"].as_array().into_iter().flatten() {
-                match ni_politics::parse_op(raw).and_then(|op| ni_core::laws::validate(w, &g.engine.data, actor, &[op])) { Ok(v) => ops.extend(v), Err(e) => unsupported.push(json!(e)) }
+                match ni_politics::parse_op_in(w, actor, raw).and_then(|op| ni_core::laws::validate(w, &g.engine.data, actor, &[op])) { Ok(v) => ops.extend(v), Err(e) => unsupported.push(json!(e)) }
             }
-            Ok(json!({"title": r.json["title"], "explanation": r.json["explanation"], "ops": ops, "described": ni_politics::describe_ops(w, &g.engine.data, &lang, &ops), "unsupported": unsupported, "text": text}))
+            Ok(json!({"title": r.json["title"], "explanation": r.json["explanation"], "parts": ni_politics::parts(w, &g.engine.data, actor, &lang, &ops), "ops": ops, "described": ni_politics::describe_ops(w, &g.engine.data, &lang, &ops), "unsupported": unsupported, "text": text}))
         })
     }
 

@@ -10,10 +10,13 @@ mod parliament;
 mod parties;
 mod power;
 mod query;
+mod reform;
 mod setup;
+mod speech;
 mod support;
 
-pub use laws::{describe_ops, draft_from_text, law_catalog, law_schema, parse_op};
+pub use laws::{describe_ops, law_catalog, law_schema, parse_op, parse_op_in, parts};
+pub use speech::draft_from_text;
 use ni_core::{prelude::*, rayon::prelude::*};
 
 pub struct PoliticsSystem;
@@ -38,6 +41,7 @@ impl System for PoliticsSystem {
         let crowds = parties::members(w);
         for c in w.country_ids() {
             parties::month(w, ctx, c, &crowds[c.i()]);
+            reform::month(w, ctx, c);
             if government::needs_staff(w, c) { government::staff(w, c); }
             power::emergency(w, c);
             power::legitimacy(w, ctx, c);
@@ -71,6 +75,7 @@ impl System for PoliticsSystem {
             let rules = side * (fair - closed) - funds * (p.funds - 0.15) * 1.2;
             if rules.abs() > 0.01 { out.push(Exposure { target, magnitude: rules.clamp(-1.0, 1.0), money: 0.0, key: "why.party_rules".into() }); }
         }
+        out.extend(reform::exposure(w, ctx.data, actor, ops));
         out
     }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { let mut v = agenda::candidates(w, ctx, actor); v.extend(moves::candidates(w, ctx, actor)); v }

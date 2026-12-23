@@ -34,7 +34,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P) -> Vec<Event> {
     let old = c.society.strikes;
     let nerve = (1.15 - 2.5 * (c.econ.m.unemployment - 0.05)).clamp(0.25, 1.15);
     let will = angry / f64::max(n, 1e-9) * (0.25 + unions) * nerve;
-    let target = 0.8 * (1.0 - (-1.25 * will).exp());
+    let target = (0.8 * (1.0 - (-1.25 * will).exp()) * (1.0 + 2.0 * c.institutions.effect("strikes"))).clamp(0.0, 1.0);
     c.society.strikes += (target - old) * 0.35;
     if full && old < 0.12 && c.society.strikes >= 0.12 { out.push(Event::new("strike_wave", 48.0).country(id).entity(EntityRef::Country(id)).args(args! {"country" => EntityRef::Country(id)})); }
     let _ = ctx;

@@ -1,4 +1,4 @@
-use crate::{agenda, government, laws, parliament::{self, Offer, Sponsor}, power};
+use crate::{agenda, government, laws, parliament::{self, Offer, Sponsor}, power, speech};
 use ni_core::prelude::*;
 
 const OFFERS: [&str; 4] = ["law", "office", "region", "bill"];
@@ -37,7 +37,7 @@ pub fn defs() -> Vec<ActionDef> {
 pub fn parse_ops(w: &World, data: &GameData, c: CountryId, v: &Value) -> Result<Vec<LawOp>, String> {
     let ops = match v {
         Value::Array(a) => a.iter().map(|x| serde_json::from_value::<LawOp>(x.clone()).or_else(|_| laws::parse_op(x))).collect::<Result<Vec<_>, _>>()?,
-        Value::String(s) => laws::draft_from_text(w, data, c, s).0,
+        Value::String(s) => speech::draft_from_text(w, data, c, s).0,
         _ => vec![],
     };
     if ops.is_empty() { return Err("ustawa nie zawiera żadnej zmiany, którą da się wprowadzić".into()); }
@@ -112,7 +112,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.effects.insert("budget".into(), -laws::fiscal(co, data, &ops) * co.econ.m.gdp);
             p.effects.insert("votes_yes".into(), f.yes as f64);
             p.effects.insert("votes_needed".into(), f.needed as f64);
-            if parliament::constitutional(&ops) { warn(&mut p, "constitutional"); }
+            if parliament::constitutional(co, data, &ops) { warn(&mut p, "constitutional"); }
             if f.veto { warn(&mut p, "veto"); }
             if laws::size(co, data, &ops) > 0.45 { warn(&mut p, "radical"); }
             if laws::decree_cost(co, data, date, &ops).is_some_and(|x| x <= 0.0) { warn(&mut p, "decree_possible"); }

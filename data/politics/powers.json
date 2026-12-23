@@ -1,0 +1,971 @@
+{
+ "houses": {
+  "USA": {
+   "name_pl": "Senat",
+   "name_en": "Senate",
+   "seats": 100,
+   "power": "equal",
+   "basis": "popular",
+   "needed": 0.6,
+   "exempt_budget": true,
+   "overturn": 0,
+   "delay": 0,
+   "shares": {
+    "AFP": 0.51,
+    "NDP": 0.49
+   },
+   "next": "2028-11",
+   "cycle": 24,
+   "part": 0.34
+  },
+  "POL": {
+   "name_pl": "Senat",
+   "name_en": "Senate",
+   "seats": 100,
+   "power": "delay",
+   "basis": "popular",
+   "needed": 0.5,
+   "exempt_budget": false,
+   "overturn": 0.5,
+   "delay": 0,
+   "shares": {
+    "KD": 0.42,
+    "PSO": 0.34,
+    "RLU": 0.12,
+    "CEN": 0.03,
+    "LEW": 0.09
+   },
+   "next": null,
+   "cycle": 0,
+   "part": 1
+  },
+  "DEU": {
+   "name_pl": "Bundesrat",
+   "name_en": "Bundesrat",
+   "seats": 69,
+   "power": "consent",
+   "basis": "regions",
+   "needed": 0.5,
+   "exempt_budget": false,
+   "overturn": 0,
+   "delay": 0,
+   "shares": {},
+   "next": null,
+   "cycle": 0,
+   "part": 1
+  },
+  "AUT": {
+   "name_pl": "Rada Federalna",
+   "name_en": "Federal Council",
+   "seats": 60,
+   "power": "delay",
+   "basis": "regions",
+   "needed": 0.5,
+   "exempt_budget": false,
+   "overturn": 0.5,
+   "delay": 2,
+   "shares": {},
+   "next": null,
+   "cycle": 0,
+   "part": 1
+  },
+  "FRA": {
+   "name_pl": "Senat",
+   "name_en": "Senate",
+   "seats": 348,
+   "power": "delay",
+   "basis": "popular",
+   "needed": 0.5,
+   "exempt_budget": false,
+   "overturn": 0.5,
+   "delay": 3,
+   "shares": {
+    "DRO": 0.4,
+    "DCE": 0.17,
+    "SOC": 0.19,
+    "REP": 0.06,
+    "HOR": 0.05,
+    "FRI": 0.05,
+    "ECO": 0.05,
+    "RAN": 0.01
+   },
+   "next": "2029-09",
+   "cycle": 36,
+   "part": 0.5
+  },
+  "GBR": {
+   "name_pl": "Izba Lordów",
+   "name_en": "House of Lords",
+   "seats": 830,
+   "power": "delay",
+   "basis": "appointed",
+   "needed": 0.5,
+   "exempt_budget": false,
+   "overturn": 0.5,
+   "delay": 12,
+   "shares": {
+    "TOR": 0.33,
+    "LAP": 0.27,
+    "LIB": 0.09,
+    "UNI": 0.01
+   },
+   "next": null,
+   "cycle": 0,
+   "part": 1
+  },
+  "ITA": {
+   "name_pl": "Senat Republiki",
+   "name_en": "Senate of the Republic",
+   "seats": 205,
+   "power": "equal",
+   "basis": "popular",
+   "needed": 0.5,
+   "exempt_budget": false,
+   "overturn": 0,
+   "delay": 0,
+   "shares": {
+    "FRA": 0.31,
+    "LIG": 0.14,
+    "FOR": 0.1,
+    "DEM": 0.18,
+    "RUC": 0.13,
+    "ZIL": 0.02,
+    "AZC": 0.06,
+    "AUT": 0.03
+   },
+   "next": null,
+   "cycle": 0,
+   "part": 1
+  },
+  "ESP": {
+   "name_pl": "Senat",
+   "name_en": "Senate",
+   "seats": 266,
+   "power": "delay",
+   "basis": "popular",
+   "needed": 0.5,
+   "exempt_budget": false,
+   "overturn": 0.5,
+   "delay": 2,
+   "shares": {
+    "POP": 0.54,
+    "SOC": 0.34,
+    "ERC": 0.02,
+    "JUN": 0.01,
+    "PNB": 0.02,
+    "BIL": 0.02,
+    "REG": 0.03
+   },
+   "next": null,
+   "cycle": 0,
+   "part": 1
+  },
+  "CAN": {
+   "name_pl": "Senat",
+   "name_en": "Senate",
+   "seats": 105,
+   "power": "delay",
+   "basis": "appointed",
+   "needed": 0.5,
+   "exempt_budget": false,
+   "overturn": 0.5,
+   "delay": 3,
+   "shares": {
+    "LIB": 0.15,
+    "CON": 0.12
+   },
+   "next": null,
+   "cycle": 0,
+   "part": 1
+  },
+  "CHE": {
+   "name_pl": "Rada Kantonów",
+   "name_en": "Council of States",
+   "seats": 46,
+   "power": "equal",
+   "basis": "popular",
+   "needed": 0.5,
+   "exempt_budget": false,
+   "overturn": 0,
+   "delay": 0,
+   "shares": {
+    "MIT": 0.33,
+    "FDP": 0.24,
+    "SPS": 0.2,
+    "SVP": 0.13,
+    "GRU": 0.07,
+    "GLP": 0.02
+   },
+   "next": null,
+   "cycle": 0,
+   "part": 1
+  },
+  "NLD": {
+   "name_pl": "Pierwsza Izba",
+   "name_en": "Senate",
+   "seats": 75,
+   "power": "equal",
+   "basis": "popular",
+   "needed": 0.5,
+   "exempt_budget": false,
+   "overturn": 0,
+   "delay": 0,
+   "shares": {
+    "ROL": 0.16,
+    "PRO": 0.19,
+    "VVD": 0.13,
+    "CDA": 0.08,
+    "D66": 0.07,
+    "PVW": 0.05,
+    "JAN": 0.05,
+    "FVD": 0.03,
+    "MAL": 0.24
+   },
+   "next": "2027-05",
+   "cycle": 48,
+   "part": 1
+  },
+  "CZE": {
+   "name_pl": "Senat",
+   "name_en": "Senate",
+   "seats": 81,
+   "power": "delay",
+   "basis": "popular",
+   "needed": 0.5,
+   "exempt_budget": false,
+   "overturn": 0.5,
+   "delay": 1,
+   "shares": {
+    "SPO": 0.45,
+    "STA": 0.26,
+    "ANO": 0.12,
+    "PIR": 0.02,
+    "STC": 0.02
+   },
+   "next": "2028-10",
+   "cycle": 24,
+   "part": 0.34
+  },
+  "JPN": {
+   "name_pl": "Izba Radców",
+   "name_en": "House of Councillors",
+   "seats": 248,
+   "power": "delay",
+   "basis": "popular",
+   "needed": 0.5,
+   "exempt_budget": false,
+   "overturn": 0.667,
+   "delay": 2,
+   "shares": {
+    "JMT": 0.41,
+    "ISN": 0.08,
+    "CDR": 0.25,
+    "DLP": 0.1,
+    "SAN": 0.06,
+    "KYO": 0.03,
+    "REI": 0.02
+   },
+   "next": "2028-07",
+   "cycle": 36,
+   "part": 0.5
+  },
+  "IND": {
+   "name_pl": "Rajya Sabha",
+   "name_en": "Rajya Sabha",
+   "seats": 245,
+   "power": "equal",
+   "basis": "popular",
+   "needed": 0.5,
+   "exempt_budget": true,
+   "overturn": 0,
+   "delay": 0,
+   "shares": {
+    "BJS": 0.43,
+    "KON": 0.11,
+    "TRI": 0.05,
+    "DRA": 0.04,
+    "SAM": 0.02,
+    "LEW": 0.02,
+    "JDU": 0.02,
+    "TEL": 0.01,
+    "REG": 0.24
+   },
+   "next": "2028-04",
+   "cycle": 24,
+   "part": 0.34
+  },
+  "BRA": {
+   "name_pl": "Senat Federalny",
+   "name_en": "Federal Senate",
+   "seats": 81,
+   "power": "equal",
+   "basis": "popular",
+   "needed": 0.5,
+   "exempt_budget": false,
+   "overturn": 0,
+   "delay": 0,
+   "shares": {
+    "LIB": 0.2,
+    "PSD": 0.16,
+    "MDB": 0.13,
+    "PTB": 0.11,
+    "UNP": 0.16,
+    "REP": 0.06,
+    "ESQ": 0.02,
+    "CEN": 0.12
+   },
+   "next": "2030-10",
+   "cycle": 48,
+   "part": 0.5
+  },
+  "ROU": {
+   "name_pl": "Senat",
+   "name_en": "Senate",
+   "seats": 134,
+   "power": "equal",
+   "basis": "popular",
+   "needed": 0.5,
+   "exempt_budget": false,
+   "overturn": 0,
+   "delay": 0,
+   "shares": {
+    "PSD": 0.27,
+    "AUR": 0.28,
+    "PNL": 0.16,
+    "USR": 0.14,
+    "WEG": 0.08
+   },
+   "next": null,
+   "cycle": 0,
+   "part": 1
+  },
+  "BIH": {
+   "name_pl": "Izba Narodów",
+   "name_en": "House of Peoples",
+   "seats": 15,
+   "power": "equal",
+   "basis": "popular",
+   "needed": 0.5,
+   "exempt_budget": false,
+   "overturn": 0,
+   "delay": 0,
+   "shares": {
+    "SDA": 0.2,
+    "SNS": 0.27,
+    "HDZ": 0.27,
+    "FRO": 0.13
+   },
+   "next": null,
+   "cycle": 0,
+   "part": 1
+  },
+  "IRL": {
+   "name_pl": "Seanad",
+   "name_en": "Seanad",
+   "seats": 60,
+   "power": "delay",
+   "basis": "popular",
+   "needed": 0.5,
+   "exempt_budget": false,
+   "overturn": 0.5,
+   "delay": 3,
+   "shares": {
+    "FIF": 0.32,
+    "FIG": 0.3,
+    "SIN": 0.1,
+    "PRA": 0.05,
+    "SOD": 0.02
+   },
+   "next": null,
+   "cycle": 0,
+   "part": 1
+  }
+ },
+ "courts": {
+  "USA": {
+   "name_pl": "Sąd Najwyższy",
+   "name_en": "Supreme Court",
+   "size": 9,
+   "term_months": 0,
+   "appoint": "president",
+   "reach": 1,
+   "authority": 0.85,
+   "bench": {
+    "AFP": 6,
+    "NDP": 3
+   },
+   "doctrine": false
+  },
+  "POL": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Tribunal",
+   "size": 15,
+   "term_months": 108,
+   "appoint": "parliament",
+   "reach": 1,
+   "authority": 0.4,
+   "bench": {
+    "PSO": 10,
+    "KD": 3
+   },
+   "doctrine": false
+  },
+  "DEU": {
+   "name_pl": "Federalny Trybunał Konstytucyjny",
+   "name_en": "Federal Constitutional Court",
+   "size": 16,
+   "term_months": 144,
+   "appoint": "supermajority",
+   "reach": 1,
+   "authority": 0.97,
+   "bench": {},
+   "doctrine": false
+  },
+  "FRA": {
+   "name_pl": "Rada Konstytucyjna",
+   "name_en": "Constitutional Council",
+   "size": 9,
+   "term_months": 108,
+   "appoint": "president",
+   "reach": 1,
+   "authority": 0.92,
+   "bench": {
+    "REP": 3,
+    "DRO": 3
+   },
+   "doctrine": false
+  },
+  "GBR": {
+   "name_pl": "Sąd Najwyższy",
+   "name_en": "Supreme Court",
+   "size": 12,
+   "term_months": 0,
+   "appoint": "commission",
+   "reach": 0.15,
+   "authority": 0.95,
+   "bench": {},
+   "doctrine": false
+  },
+  "ITA": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 15,
+   "term_months": 108,
+   "appoint": "supermajority",
+   "reach": 1,
+   "authority": 0.93,
+   "bench": {},
+   "doctrine": false
+  },
+  "ESP": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 12,
+   "term_months": 108,
+   "appoint": "supermajority",
+   "reach": 1,
+   "authority": 0.85,
+   "bench": {
+    "SOC": 7,
+    "POP": 4
+   },
+   "doctrine": false
+  },
+  "PRT": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 13,
+   "term_months": 108,
+   "appoint": "supermajority",
+   "reach": 1,
+   "authority": 0.94,
+   "bench": {},
+   "doctrine": false
+  },
+  "AUT": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 14,
+   "term_months": 0,
+   "appoint": "government",
+   "reach": 1,
+   "authority": 0.95,
+   "bench": {},
+   "doctrine": false
+  },
+  "BEL": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 12,
+   "term_months": 0,
+   "appoint": "supermajority",
+   "reach": 1,
+   "authority": 0.94,
+   "bench": {},
+   "doctrine": false
+  },
+  "NLD": {
+   "name_pl": "Sąd Najwyższy",
+   "name_en": "Supreme Court",
+   "size": 36,
+   "term_months": 0,
+   "appoint": "commission",
+   "reach": 0.3,
+   "authority": 0.96,
+   "bench": {},
+   "doctrine": false
+  },
+  "CHE": {
+   "name_pl": "Trybunał Federalny",
+   "name_en": "Federal Supreme Court",
+   "size": 40,
+   "term_months": 72,
+   "appoint": "parliament",
+   "reach": 0.2,
+   "authority": 0.96,
+   "bench": {},
+   "doctrine": false
+  },
+  "IRL": {
+   "name_pl": "Sąd Najwyższy",
+   "name_en": "Supreme Court",
+   "size": 10,
+   "term_months": 0,
+   "appoint": "government",
+   "reach": 1,
+   "authority": 0.95,
+   "bench": {},
+   "doctrine": false
+  },
+  "DNK": {
+   "name_pl": "Sąd Najwyższy",
+   "name_en": "Supreme Court",
+   "size": 18,
+   "term_months": 0,
+   "appoint": "commission",
+   "reach": 0.4,
+   "authority": 0.97,
+   "bench": {},
+   "doctrine": false
+  },
+  "SWE": {
+   "name_pl": "Sąd Najwyższy",
+   "name_en": "Supreme Court",
+   "size": 16,
+   "term_months": 0,
+   "appoint": "commission",
+   "reach": 0.45,
+   "authority": 0.97,
+   "bench": {},
+   "doctrine": false
+  },
+  "NOR": {
+   "name_pl": "Sąd Najwyższy",
+   "name_en": "Supreme Court",
+   "size": 20,
+   "term_months": 0,
+   "appoint": "commission",
+   "reach": 0.6,
+   "authority": 0.97,
+   "bench": {},
+   "doctrine": false
+  },
+  "FIN": {
+   "name_pl": "Komisja Konstytucyjna i Sąd Najwyższy",
+   "name_en": "Constitutional Law Committee and Supreme Court",
+   "size": 18,
+   "term_months": 0,
+   "appoint": "commission",
+   "reach": 0.6,
+   "authority": 0.97,
+   "bench": {},
+   "doctrine": false
+  },
+  "ISL": {
+   "name_pl": "Sąd Najwyższy",
+   "name_en": "Supreme Court",
+   "size": 7,
+   "term_months": 0,
+   "appoint": "government",
+   "reach": 0.7,
+   "authority": 0.95,
+   "bench": {},
+   "doctrine": false
+  },
+  "LUX": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 9,
+   "term_months": 0,
+   "appoint": "commission",
+   "reach": 0.8,
+   "authority": 0.95,
+   "bench": {},
+   "doctrine": false
+  },
+  "GRC": {
+   "name_pl": "Rada Stanu",
+   "name_en": "Council of State",
+   "size": 20,
+   "term_months": 0,
+   "appoint": "government",
+   "reach": 0.7,
+   "authority": 0.82,
+   "bench": {},
+   "doctrine": false
+  },
+  "CYP": {
+   "name_pl": "Najwyższy Sąd Konstytucyjny",
+   "name_en": "Supreme Constitutional Court",
+   "size": 9,
+   "term_months": 0,
+   "appoint": "president",
+   "reach": 1,
+   "authority": 0.86,
+   "bench": {},
+   "doctrine": false
+  },
+  "MLT": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 3,
+   "term_months": 0,
+   "appoint": "government",
+   "reach": 0.8,
+   "authority": 0.8,
+   "bench": {},
+   "doctrine": false
+  },
+  "CZE": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 15,
+   "term_months": 120,
+   "appoint": "president",
+   "reach": 1,
+   "authority": 0.93,
+   "bench": {},
+   "doctrine": false
+  },
+  "SVK": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 13,
+   "term_months": 144,
+   "appoint": "president",
+   "reach": 1,
+   "authority": 0.85,
+   "bench": {},
+   "doctrine": false
+  },
+  "HUN": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 15,
+   "term_months": 144,
+   "appoint": "supermajority",
+   "reach": 1,
+   "authority": 0.6,
+   "bench": {
+    "OBY": 13
+   },
+   "doctrine": false
+  },
+  "ROU": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 9,
+   "term_months": 108,
+   "appoint": "parliament",
+   "reach": 1,
+   "authority": 0.78,
+   "bench": {
+    "PSD": 5,
+    "PNL": 2
+   },
+   "doctrine": false
+  },
+  "BGR": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 12,
+   "term_months": 108,
+   "appoint": "parliament",
+   "reach": 1,
+   "authority": 0.8,
+   "bench": {},
+   "doctrine": false
+  },
+  "HRV": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 13,
+   "term_months": 96,
+   "appoint": "supermajority",
+   "reach": 1,
+   "authority": 0.82,
+   "bench": {
+    "WSP": 6,
+    "SOC": 5
+   },
+   "doctrine": false
+  },
+  "SVN": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 9,
+   "term_months": 108,
+   "appoint": "parliament",
+   "reach": 1,
+   "authority": 0.9,
+   "bench": {},
+   "doctrine": false
+  },
+  "SRB": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 15,
+   "term_months": 108,
+   "appoint": "government",
+   "reach": 1,
+   "authority": 0.6,
+   "bench": {
+    "POS": 9
+   },
+   "doctrine": false
+  },
+  "BIH": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 9,
+   "term_months": 0,
+   "appoint": "parliament",
+   "reach": 1,
+   "authority": 0.55,
+   "bench": {},
+   "doctrine": false
+  },
+  "MNE": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 7,
+   "term_months": 144,
+   "appoint": "supermajority",
+   "reach": 1,
+   "authority": 0.65,
+   "bench": {},
+   "doctrine": false
+  },
+  "MKD": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 9,
+   "term_months": 108,
+   "appoint": "parliament",
+   "reach": 1,
+   "authority": 0.68,
+   "bench": {},
+   "doctrine": false
+  },
+  "ALB": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 9,
+   "term_months": 108,
+   "appoint": "president",
+   "reach": 1,
+   "authority": 0.7,
+   "bench": {},
+   "doctrine": false
+  },
+  "KOS": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 9,
+   "term_months": 108,
+   "appoint": "president",
+   "reach": 1,
+   "authority": 0.75,
+   "bench": {},
+   "doctrine": false
+  },
+  "MDA": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 6,
+   "term_months": 72,
+   "appoint": "government",
+   "reach": 1,
+   "authority": 0.72,
+   "bench": {},
+   "doctrine": false
+  },
+  "UKR": {
+   "name_pl": "Sąd Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 18,
+   "term_months": 108,
+   "appoint": "president",
+   "reach": 1,
+   "authority": 0.6,
+   "bench": {},
+   "doctrine": false
+  },
+  "LTU": {
+   "name_pl": "Sąd Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 9,
+   "term_months": 108,
+   "appoint": "parliament",
+   "reach": 1,
+   "authority": 0.92,
+   "bench": {},
+   "doctrine": false
+  },
+  "LVA": {
+   "name_pl": "Sąd Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 7,
+   "term_months": 120,
+   "appoint": "parliament",
+   "reach": 1,
+   "authority": 0.91,
+   "bench": {},
+   "doctrine": false
+  },
+  "EST": {
+   "name_pl": "Sąd Państwowy",
+   "name_en": "Supreme Court",
+   "size": 19,
+   "term_months": 0,
+   "appoint": "parliament",
+   "reach": 1,
+   "authority": 0.95,
+   "bench": {},
+   "doctrine": false
+  },
+  "TUR": {
+   "name_pl": "Trybunał Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 15,
+   "term_months": 144,
+   "appoint": "president",
+   "reach": 1,
+   "authority": 0.45,
+   "bench": {
+    "ADA": 11
+   },
+   "doctrine": false
+  },
+  "ISR": {
+   "name_pl": "Sąd Najwyższy",
+   "name_en": "Supreme Court",
+   "size": 15,
+   "term_months": 0,
+   "appoint": "commission",
+   "reach": 0.8,
+   "authority": 0.72,
+   "bench": {},
+   "doctrine": false
+  },
+  "IND": {
+   "name_pl": "Sąd Najwyższy",
+   "name_en": "Supreme Court",
+   "size": 34,
+   "term_months": 0,
+   "appoint": "commission",
+   "reach": 1,
+   "authority": 0.82,
+   "bench": {},
+   "doctrine": false
+  },
+  "BRA": {
+   "name_pl": "Federalny Sąd Najwyższy",
+   "name_en": "Supreme Federal Court",
+   "size": 11,
+   "term_months": 0,
+   "appoint": "president",
+   "reach": 1,
+   "authority": 0.8,
+   "bench": {
+    "PTB": 7,
+    "LIB": 2
+   },
+   "doctrine": false
+  },
+  "CAN": {
+   "name_pl": "Sąd Najwyższy",
+   "name_en": "Supreme Court",
+   "size": 9,
+   "term_months": 0,
+   "appoint": "government",
+   "reach": 1,
+   "authority": 0.96,
+   "bench": {},
+   "doctrine": false
+  },
+  "JPN": {
+   "name_pl": "Sąd Najwyższy",
+   "name_en": "Supreme Court",
+   "size": 15,
+   "term_months": 0,
+   "appoint": "government",
+   "reach": 0.5,
+   "authority": 0.95,
+   "bench": {},
+   "doctrine": false
+  },
+  "KOR": {
+   "name_pl": "Sąd Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 9,
+   "term_months": 72,
+   "appoint": "president",
+   "reach": 1,
+   "authority": 0.9,
+   "bench": {},
+   "doctrine": false
+  },
+  "IRN": {
+   "name_pl": "Rada Strażników",
+   "name_en": "Guardian Council",
+   "size": 12,
+   "term_months": 72,
+   "appoint": "ruler",
+   "reach": 1,
+   "authority": 0.95,
+   "bench": {
+    "PRY": 12
+   },
+   "doctrine": true
+  },
+  "RUS": {
+   "name_pl": "Sąd Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 11,
+   "term_months": 0,
+   "appoint": "president",
+   "reach": 1,
+   "authority": 0.7,
+   "bench": {
+    "JRO": 11
+   },
+   "doctrine": false
+  }
+ },
+ "federal": {
+  "USA": 1,
+  "DEU": 0.8,
+  "CHE": 0.95,
+  "CAN": 0.95,
+  "IND": 0.6,
+  "BRA": 0.7,
+  "AUT": 0.5,
+  "BEL": 0.9,
+  "BIH": 1,
+  "ESP": 0.6,
+  "ITA": 0.35,
+  "GBR": 0.4,
+  "ARE": 0.4
+ }
+}

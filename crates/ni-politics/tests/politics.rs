@@ -41,6 +41,26 @@ fn bills_pass_and_fail_with_reasons() {
 }
 
 #[test]
+fn list_and_details_agree() {
+    let mut e = engine(1);
+    let c = id("POL");
+    play(&mut e, c);
+    let vat = e.world.country(c).policy(data().policy("vat"));
+    for (k, v) in [("vat", vat - 0.11), ("vat", vat + 0.04), ("pension_level", 0.2), ("same_sex_rights", 1.0)] {
+        e.world.country_mut(c).politics.capital = 100.0;
+        let bill = act(&mut e, c, "politics.bill", json!({"title": k, "ops": [set(k, v)]})).data["bill"].clone();
+        let list = ask(&e, c, "bills", json!({}));
+        let row = list.as_array().unwrap().iter().find(|b| b["id"] == bill).unwrap().clone();
+        let full = ask(&e, c, "bill", json!({"bill": bill}))["forecast"].clone();
+        assert_eq!((&row["yes"], &row["needed"], &row["chance"]), (&full["yes"], &full["needed"], &full["chance"]), "{k}");
+        let need = if full["veto"] == true { full["needed"].as_f64().unwrap().max(full["override_needed"].as_f64().unwrap()) } else { full["needed"].as_f64().unwrap() };
+        let gap = (full["yes"].as_f64().unwrap() - need).abs() / e.world.country(c).politics.seats_total as f64;
+        let chance = full["chance"].as_f64().unwrap();
+        if gap < 0.18 { assert!((0.01..=0.99).contains(&chance), "{k}: {chance} przy różnicy {gap}"); }
+    }
+}
+
+#[test]
 fn negotiation_changes_the_result() {
     let c = id("POL");
     let run = |deal: bool| {
@@ -349,7 +369,7 @@ fn every_text_exists_and_runs_repeat() {
     for o in Office::ALL { need(&format!("office.{}", o.id())); }
     for r in ni_politics::laws::REGIMES { need(&format!("regime.{}", ni_politics::laws::regime_id(r))); }
     for p in &d.policies { need(&format!("domain.{}", p.domain)); }
-    for src in [include_str!("../src/actions.rs"), include_str!("../src/moves.rs"), include_str!("../src/parties.rs"), include_str!("../src/appeal.rs"), include_str!("../src/agenda.rs"), include_str!("../src/elections.rs"), include_str!("../src/government.rs"), include_str!("../src/laws.rs"), include_str!("../src/lib.rs"), include_str!("../src/parliament.rs"), include_str!("../src/power.rs"), include_str!("../src/query.rs")] {
+    for src in [include_str!("../src/actions.rs"), include_str!("../src/moves.rs"), include_str!("../src/parties.rs"), include_str!("../src/appeal.rs"), include_str!("../src/agenda.rs"), include_str!("../src/elections.rs"), include_str!("../src/government.rs"), include_str!("../src/laws.rs"), include_str!("../src/lib.rs"), include_str!("../src/reform.rs"), include_str!("../src/query.rs"), include_str!("../src/parliament.rs"), include_str!("../src/power.rs"), include_str!("../src/query.rs")] {
         for s in src.split('"').skip(1).step_by(2) {
             let known = ["why.", "cause.", "law.", "result.", "pledge.", "election.", "assessment.", "memory.", "party.kind."].iter().any(|p| s.starts_with(p));
             if known && !s.contains(['{', ' ']) && !s.ends_with('.') { need(s); }

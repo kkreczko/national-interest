@@ -86,12 +86,14 @@ pub fn pillars(w: &mut World, ctx: &Ctx, c: CountryId) {
         if clergy { vec![("why.pillar.faith", 0.9 * h_faith), ("why.pillar.legitimacy", 0.15 * leg), ("why.pillar.circle", 0.25 * circle[1]), ("why.pillar.favor", favor(3))] }
         else { vec![("why.pillar.pay", 0.45 * h_pay), ("why.pillar.offices", 0.4 * h_staff), ("why.pillar.party_rules", 0.7 * h_party), ("why.pillar.approval", 0.25 * app), ("why.pillar.favor", favor(3))] },
     ];
+    let mut force = [1.0f64; 4];
+    for d in &ctx.data.book.institutions { if let (Some(k), Some(i)) = (d.pillar, co.institutions.list.get(&d.id)) { if d.weight > 0.0 { force[k] *= 1.0 - 0.6 * (1.0 - i.now.presence()).clamp(0.0, 1.0) * d.weight.min(1.0); } } }
     for (i, parts) in sets.iter().enumerate() {
         let now = co.politics.pillars[i];
         co.politics.pillars[i] = blend(co, &format!("pillar.{}", PILLARS[i]), now, parts, 0.16);
         let k = format!("favor/{i}");
         if let Some(x) = co.politics.anchors.get_mut(&k) { *x *= 0.96; if x.abs() < 0.004 { co.politics.anchors.remove(&k); } }
-        let full = *co.politics.anchors.entry(format!("power/{i}")).or_insert(co.politics.pillar_power[i]);
+        let full = *co.politics.anchors.entry(format!("power/{i}")).or_insert(co.politics.pillar_power[i]) * force[i];
         let x = &mut co.politics.pillar_power[i];
         *x += (full - *x) * 0.03;
     }

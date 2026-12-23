@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 const LEAN: [Views; 10] = [[-0.2, 0.1, 0.05, 0.15], [-0.05, 0.35, 0.1, 0.2], [-0.15, -0.05, 0.0, 0.05], [0.1, -0.05, -0.05, -0.1], [0.05, -0.25, -0.2, -0.25], [-0.25, -0.05, 0.05, -0.05], [0.45, 0.05, -0.1, -0.05], [-0.2, -0.4, -0.3, -0.25], [-0.15, 0.3, 0.2, 0.1], [-0.35, 0.05, 0.1, 0.15]];
 pub const BASE: f64 = 0.46;
 const PACE: f64 = 0.12;
-const DRIVERS: [&str; 12] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.critical_press", "why.fatigue", "why.decisions"];
+const DRIVERS: [&str; 13] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.critical_press", "why.fatigue", "why.decisions", "why.institutions"];
 
 pub fn init(c: &mut Country, base: Views, policy: Views) {
     let mean = c.regions.iter().map(|r| r.pop.total()).sum::<f64>() / c.regions.iter().map(|r| r.area).sum::<f64>().max(1.0);
@@ -43,6 +43,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
     let mut blame: BTreeMap<CauseId, f64> = BTreeMap::new();
     for (g, x, cause) in hits { if *g < 10 { shocks[*g] += x * 0.35; *blame.entry(*cause).or_default() += x; } }
 
+    let reform = c.institutions.mood;
     let fresh = c.society.drivers.is_empty();
     let pace = if fresh { 1.0 } else { PACE };
     let mut now = [0.0; DRIVERS.len()];
@@ -71,17 +72,18 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
                 -0.17 * press * (1.0 - 0.5 * state_media),
                 -(0.0011 * months).min(0.08),
                 g.shock,
+                reform.get(k).copied().unwrap_or(0.0),
             ];
             let target = (BASE + parts.iter().sum::<f64>()).clamp(0.02, 0.97);
             for (n, x) in now.iter_mut().zip(parts) { *n += x * g.size; }
             size += g.size;
             g.approval += (target - g.approval) * pace;
-            let mood = (0.52 + 0.9 * change - 0.25 * (inflation - 0.03).clamp(0.0, 0.5) - 0.5 * (inflation - usual_prices).clamp(-0.05, 0.35) - 0.4 * (unemployment - 0.06) + 0.25 * (health - 0.68) - 0.3 * (crime - 0.28) - 0.5 * damage + 0.3 * g.shock).clamp(0.02, 0.98);
+            let mood = (0.52 + 0.9 * change - 0.25 * (inflation - 0.03).clamp(0.0, 0.5) - 0.5 * (inflation - usual_prices).clamp(-0.05, 0.35) - 0.4 * (unemployment - 0.06) + 0.25 * (health - 0.68) - 0.3 * (crime - 0.28) - 0.5 * damage + 0.3 * g.shock + 0.5 * reform.get(k).copied().unwrap_or(0.0)).clamp(0.02, 0.98);
             g.mood += (mood - g.mood) * pace;
             let fear = (0.45 * spying + 0.35 * police - 0.25).clamp(0.0, 0.7) * (1.0 - 0.4 * press);
             g.fear += (fear - g.fear) * 0.06;
             let restless = [1.0, 0.8, 0.95, 0.75, 0.9, 0.7, 0.75, 1.6, 0.55, 1.35][k];
-            let rage = (0.03 + 0.55 * (0.36 - g.approval).max(0.0) + 0.35 * (distance - 0.32).max(0.0) + 0.5 * (-change - 0.05).max(0.0) + 0.35 * (-g.shock).max(0.0)) * restless;
+            let rage = (0.03 + 0.55 * (0.36 - g.approval).max(0.0) + 0.35 * (distance - 0.32).max(0.0) + 0.5 * (-change - 0.05).max(0.0) + 0.35 * (-g.shock).max(0.0) + 0.4 * (-reform.get(k).copied().unwrap_or(0.0) - 0.04).max(0.0)) * restless;
             g.radicalism += (rage.clamp(0.0, 1.0) - g.radicalism) * if rage > g.radicalism { 0.12 } else { 0.05 };
             let lived: Views = [-0.004 * (-change).max(0.0) * 5.0 - 0.002 * (unemployment - 0.08).max(0.0) * 5.0, 0.0, 0.006 * (crime - 0.35).max(0.0) * 3.0, 0.08 * migrants];
             for a in 0..4 {
@@ -106,13 +108,13 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[(usize, f64, CauseId)], 
     }
 
     let s = (average(c, |g| g.mood), average(c, |g| g.approval), average(c, |g| g.radicalism));
-    let corruption = 1.0 - p.get(c, "anticorruption");
+    let corruption = (1.0 - p.get(c, "anticorruption") + c.institutions.effect("corruption")).clamp(0.0, 1.2);
     let spread = polarization(c);
     let (crime, judges) = (c.society.crime, p.get(c, "judicial_independence"));
     c.society.mood = s.0;
     if fresh { c.politics.approval = s.1; }
-    c.society.trust += ((0.15 + 0.35 * s.1 + 0.2 * s.0 + 0.15 * judges + 0.15 * (1.0 - corruption) - 0.15 * crime) - c.society.trust) / 18.0;
-    c.society.cohesion += ((0.75 - 0.9 * spread - 0.4 * s.2 - 0.3 * (c.econ.m.gini - 0.3)).clamp(0.0, 1.0) - c.society.cohesion) / 24.0;
+    c.society.trust += ((0.15 + 0.35 * s.1 + 0.2 * s.0 + 0.15 * judges + 0.15 * (1.0 - corruption) - 0.15 * crime + c.institutions.effect("trust")) - c.society.trust) / 18.0;
+    c.society.cohesion += ((0.75 - 0.9 * spread - 0.4 * s.2 - 0.3 * (c.econ.m.gini - 0.3) + c.institutions.effect("cohesion")).clamp(0.0, 1.0) - c.society.cohesion) / 24.0;
     issues(c, p, war);
 }
 fn ctx_date(ctx: &Ctx) -> Date { Date((ctx.tick / WEEKS_PER_MONTH as u64) as i32 - i32::from(ctx.tick % WEEKS_PER_MONTH as u64 == 0 && ctx.tick > 0)) }
@@ -128,7 +130,7 @@ fn issues(c: &mut Country, p: &P, war: bool) {
     let mut v: Vec<(String, f64)> = [
         ("prices", 6.0 * (m.inflation - 0.025).max(0.0)), ("jobs", 4.0 * (m.unemployment - 0.045).max(0.0)), ("incomes", 3.0 * (-c.society.drivers.get("why.income").copied().unwrap_or(0.0)).max(0.0) + 0.08),
         ("health", 1.2 * (0.82 - c.society.health).max(0.0) + 0.06), ("schools", 0.8 * (0.8 - c.society.education).max(0.0)), ("crime", 1.1 * (c.society.crime - 0.18).max(0.0)),
-        ("housing", 0.9 * (1.0 - mean(|r| r.econ.housing)).max(0.0) + 0.04), ("corruption", 0.45 * (0.8 - p.get(c, "anticorruption")).max(0.0)), ("migration", 14.0 * (c.society.migration.max(0.0) / c.population().max(1e-9)) + 0.4 * c.society.foreign_born),
+        ("housing", 0.9 * (1.0 - mean(|r| r.econ.housing)).max(0.0) + 0.04), ("corruption", (0.45 * (0.8 - p.get(c, "anticorruption")).max(0.0) + 1.2 * c.institutions.effect("corruption")).max(0.0)), ("migration", 14.0 * (c.society.migration.max(0.0) / c.population().max(1e-9)) + 0.4 * c.society.foreign_born),
         ("freedom", 0.7 * (0.55 - p.get(c, "press_freedom")).max(0.0) * (1.0 - average(c, |g| g.fear))), ("war", if war { 0.8 } else { 0.0 } + 1.5 * mean(|r| r.damage)), ("inequality", 1.4 * (m.gini - 0.3).max(0.0)), ("energy", 0.8 * (0.9 - mean(|r| r.econ.power)).max(0.0)),
     ].into_iter().map(|(k, x)| (format!("issue.{k}"), x)).collect();
     v.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));

@@ -7,6 +7,7 @@ pub mod laws;
 pub mod ledger;
 pub mod model;
 pub mod rng;
+pub mod statute;
 pub mod system;
 pub use rayon;
 pub use serde_json;
