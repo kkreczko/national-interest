@@ -511,8 +511,9 @@ pub fn expose(w: &mut World, ctx: &Ctx, i: usize, route: &str) {
         for m in p.memories.iter_mut().filter(|m| m.cause == Some(cause) && m.about == me) { m.about = E::Country(a); }
         if p.country == a || p.country == tc { let e = -wrong * (0.1 + 0.35 * p.traits.integrity) * if p.country == a { 0.8 } else { 1.0 }; if e < -0.05 { remember(p, Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), e, "memory.scandal") }); } }
     }
+    let blame = if tc == a { 1.0 } else if at_war(w, a, tc) { 0.1 } else { (0.55 + w.diplomacy.score(a, tc) / 80.0).clamp(0.15, 1.0) };
     let pr = &mut w.country_mut(a).services.pressure;
-    pr.scandal = clamp01(pr.scandal + wrong * 0.5);
+    pr.scandal = clamp01(pr.scandal + wrong * 0.5 * blame);
     let title = w.ops[i].params.get("title").cloned().unwrap_or_else(|| json!(format!("#op.{kid}")));
     let mut args = args! {"actor" => E::Country(a), "target" => target, "kind" => format!("#op.{kid}"), "route" => format!("#route.{route}")};
     if let Some(E::Country(c)) = (tc != a).then_some(E::Country(tc)) { args.insert("victim".into(), json!(E::Country(c))); }
@@ -525,7 +526,7 @@ pub fn expose(w: &mut World, ctx: &Ctx, i: usize, route: &str) {
     let key = match (kid.as_str(), route) { ("plan" | "trap", "intercept") => "people.plan_intercepted", ("plan" | "trap", _) => "people.plan_leaked", (_, "intercept") => "people.op_intercepted", _ => "people.op_exposed" };
     public_event(w, &cs, key, (38.0 + 42.0 * wrong).min(78.0), args, &[E::Country(a), target], Some(cause));
     let pf = policy(w, ctx.data, a, "press_freedom");
-    for g in GroupKind::ALL { w.impact(E::Group(a, g.i() as u8), -0.15 * wrong * pf, 0.0, cause); }
+    for g in GroupKind::ALL { w.impact(E::Group(a, g.i() as u8), -0.15 * wrong * pf * blame, 0.0, cause); }
     if !w.ops[i].detected_by.contains(&tc) && tc != a { w.ops[i].detected_by.push(tc); }
 }
 pub fn gravity(o: &Operation) -> f64 { if o.kind == "plan" { o.params.get("gravity").and_then(Value::as_f64).unwrap_or(0.3).clamp(0.0, 1.0) } else { kind(&o.kind).map_or(0.3, |k| k.wrong) } }

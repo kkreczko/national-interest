@@ -69,6 +69,16 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
     for f in co.services.findings.iter().filter(|f| f.key == "finding.people.conspirator" && w.date.months_since(f.date) < 6).take(2) {
         if let E::Person(p) = f.about { if w.person(p).active() && w.person(p).country == a { put("arrest", json!({"person": me(p)}), &[("survival", 0.55), ("stability", 0.25)], args! {"who" => f.about}); } }
     }
+    let mut gone: Vec<PersonId> = vec![];
+    let mut sacked: Vec<Candidate> = vec![];
+    for f in co.services.findings.iter().filter(|f| f.key == "finding.people.leaker" && w.date.months_since(f.date) < 6) {
+        let E::Person(p) = f.about else { continue };
+        let x = w.person(p);
+        if !x.active() || x.country != a || p == lead.id || gone.contains(&p) { continue; }
+        gone.push(p);
+        if matches!(x.employer, Some(E::Agency(..))) { put("punish", json!({"person": me(p), "how": "dismiss"}), &[("survival", 0.5), ("stability", 0.2)], args! {"who" => f.about}); }
+        else if let Some(o) = x.office.filter(|o| *o != Office::OppositionLeader) { sacked.push(Candidate { action: "politics.dismiss".into(), params: json!({"office": o.id()}), value: [("survival".to_string(), 0.5), ("stability".to_string(), 0.15)].into_iter().collect(), key: "why.ai.people.punish".into(), args: args! {"who" => f.about} }); }
+    }
     let mut foes: Vec<(PersonId, f64)> = w.people.iter().filter(|p| p.country == a && p.active() && p.influence > 0.3 && p.id != lead.id).map(|p| { let seen = p.opinion_of(own) * (0.4 + 0.6 * dossier(w, v, p.id)); (p.id, -seen * p.influence) }).filter(|x| x.1 > 0.08).collect();
     foes.sort_by(|x, y| y.1.total_cmp(&x.1).then(x.0.cmp(&y.0)));
     let pressure = 0.5 + 0.5 * (1.0 - co.politics.approval);
@@ -85,7 +95,9 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         if free < 0.35 && t.aggression > 0.5 { put("intimidate", json!({"person": me(*p), "against": if t.aggression > 0.7 { "person" } else { "property" }}), &[("survival", 1.1 * h * pressure), ("power", 0.3 * h)], who.clone()); }
         if free < 0.25 && *h > 0.35 && t.aggression > 0.65 && t.integrity < 0.35 { put("assassinate", json!({"person": me(*p), "method": "accident"}), &[("survival", 1.6 * h * pressure), ("power", 0.4)], who); }
     }
-    for (c, m, n, q) in w.countries.iter().flat_map(|c| c.media.iter().enumerate().flat_map(move |(m, o)| o.inquiries.iter().enumerate().map(move |(n, q)| (c.id, m, n, q)))).filter(|(c, _, _, q)| !q.killed && press::knows_inquiry(w, a, *c, q)).take(2) {
+    let bold = free < 0.6 || t.integrity < 0.4;
+    let ours = |q: &Inquiry| bold && (q.op.and_then(|o| w.ops.get(o.0 as usize)).is_some_and(|o| o.actor == a) || match q.about { E::Person(p) => { let x = w.person(p); x.country == a && (x.office.is_some_and(|o| o != Office::OppositionLeader) || x.party.is_some_and(|i| co.politics.governing(i))) } E::Country(c) => c == a, _ => false });
+    for (c, m, n, q) in w.countries.iter().flat_map(|c| c.media.iter().enumerate().flat_map(move |(m, o)| o.inquiries.iter().enumerate().map(move |(n, q)| (c.id, m, n, q)))).filter(|(c, _, _, q)| !q.killed && press::knows_inquiry(w, a, *c, q) && ours(q)).take(2) {
         let method = if c == a && free < 0.4 { "pressure" } else if t.integrity < 0.45 { "money" } else { "favor" };
         put("kill_story", json!({"media": E::Media(c, m as u8), "story": n, "method": method}), &[("survival", 0.4), ("stability", 0.15)], args! {"who" => E::Person(q.journalist)});
     }
@@ -110,10 +122,12 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
                 let act = if at_war(w, a, *r) && p.roles.contains(&Role::Officer) { "turn_officer" } else { "recruit" };
                 put(act, json!({"person": me(p.id), "budget": budget}), &[("security", 0.45 * h), ("power", 0.1 * h)], args! {"who" => E::Person(p.id), "country" => E::Country(*r)});
             }
-            if *h > 0.7 && it.politics.legitimacy < 0.5 && t.aggression > 0.5 { put("support_coup", json!({"country": there}), &[("power", 0.7 * h), ("security", 0.3 * h)], args.clone()); }
+            let plotter = !co.politics.regime.democratic() || co.services.foreign > 0.7 && !it.politics.regime.democratic() && t.integrity < 0.5;
+            if plotter && *h > 0.7 && it.politics.legitimacy < 0.5 && t.aggression > 0.5 { put("support_coup", json!({"country": there}), &[("power", 0.7 * h), ("security", 0.3 * h)], args.clone()); }
             if at_war(w, a, *r) { put("sabotage", json!({"region": E::Region(it.capital), "what": "rail"}), &[("security", 0.6), ("power", 0.3)], args.clone()); }
         }
-        if co.services.cyber > 0.5 && co.econ.m.debt > co.econ.m.gdp && w.crypto.iter().any(|x| x.holdings.iter().any(|y| y.0 == E::Country(*r) && y.1 > 0.0)) { put("steal_crypto", json!({"holder": there}), &[("wealth", 0.45), ("power", 0.1)], args); }
+        if co.services.cyber > 0.5 && co.econ.m.debt > co.econ.m.gdp && (!co.politics.regime.democratic() || t.integrity < 0.3) && w.crypto.iter().any(|x| x.holdings.iter().any(|y| y.0 == E::Country(*r) && y.1 > 0.0)) { put("steal_crypto", json!({"holder": there}), &[("wealth", 0.45), ("power", 0.1)], args); }
     }
+    out.extend(sacked);
     out
 }
