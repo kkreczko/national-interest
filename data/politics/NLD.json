@@ -263,6 +263,7 @@
   "immigration": 0.45,
   "drug_policy": 0.3,
   "labor_protection": 0.55,
-  "working_week": 36.0
+  "working_week": 36.0,
+  "election_threshold": 0.0067
  }
 }

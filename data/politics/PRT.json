@@ -198,6 +198,7 @@
   "decentralization": 0.35,
   "immigration": 0.45,
   "drug_policy": 0.25,
-  "labor_protection": 0.65
+  "labor_protection": 0.65,
+  "election_threshold": 0.02
  }
 }

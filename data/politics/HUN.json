@@ -178,6 +178,7 @@
   "child_benefit": 0.1,
   "bank_levy": 0.004,
   "windfall_tax": 0.1,
-  "press_freedom": 0.55
+  "press_freedom": 0.55,
+  "election_threshold": 0.05
  }
 }

@@ -38,7 +38,7 @@ pub fn validate(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Resu
             LawOp::Nationalize { firm, compensation: x } | LawOp::Privatize { firm, share: x } => { if firm.country() != c || w.country(c).firms.get(firm.idx()).is_none() { return Err("nieznana firma".into()); } *x = finite(*x, 0.0, 1.0)?; }
             LawOp::Program { budget, months, .. } => { *budget = finite(*budget, 0.0, 0.2)?; *months = (*months).clamp(1, 480); }
             LawOp::TermLength { months } => *months = (*months).clamp(12, 240),
-            LawOp::BanParty { party, .. } => { w.country(c).politics.parties.get(*party as usize).ok_or("nieznana partia")?; }
+            LawOp::BanParty { party, .. } => { w.country(c).politics.parties.get(*party as usize).filter(|p| p.dissolved.is_none()).ok_or("nieznana partia")?; }
             LawOp::CancelProgram { .. } | LawOp::ChangeRegime { .. } => {}
         }
         Ok(op)

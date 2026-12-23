@@ -187,6 +187,7 @@
   "cannabis_legal": 0.0,
   "religion_state": 0.15,
   "decentralization": 0.35,
-  "immigration": 0.2
+  "immigration": 0.2,
+  "election_threshold": 0.05
  }
 }

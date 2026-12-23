@@ -1,4 +1,4 @@
-use crate::{government, support};
+use crate::{government, parties, support};
 use ni_core::prelude::*;
 
 fn turnout(p: &Politics, g: &Group, k: usize) -> f64 {
@@ -14,7 +14,7 @@ fn regional_votes(c: &Country) -> (Vec<Vec<f64>>, f64) {
             let t = turnout(&c.politics, g, k);
             size += g.size;
             voted += g.size * t;
-            for (i, x) in g.party_support.iter().enumerate().take(n) { if !c.politics.parties[i].banned { s[i] += g.size * t * x; } }
+            for (i, x) in g.party_support.iter().enumerate().take(n) { if c.politics.parties[i].live() { s[i] += g.size * t * x; } }
         }
         s
     }).collect();
@@ -41,7 +41,7 @@ fn largest_remainder(quota: &[f64], total: u32) -> Vec<u32> {
     for i in order { if left == 0 { break; } out[i] += 1; left -= 1; }
     out
 }
-fn dhondt(votes: &[f64], total: u32) -> Vec<u32> {
+pub fn dhondt(votes: &[f64], total: u32) -> Vec<u32> {
     let mut out = vec![0u32; votes.len()];
     if votes.iter().sum::<f64>() <= 0.0 { return out; }
     for _ in 0..total { let i = (0..votes.len()).max_by(|a, b| (votes[*a] / (out[*a] + 1) as f64).total_cmp(&(votes[*b] / (out[*b] + 1) as f64)).then(b.cmp(a))).unwrap(); out[i] += 1; }
@@ -103,10 +103,14 @@ pub fn parliament(w: &mut World, ctx: &Ctx, c: CountryId) {
     let mut shares: Vec<f64> = (0..n).map(|i| reg.iter().map(|r| r[i]).sum::<f64>() / all).collect();
     let stolen = fraud(co, ctx.data, own.iter().map(|i| shares[*i]).sum(), ordered);
     if stolen > 0.0 { apply_fraud(&mut shares, &own, stolen); for r in &mut reg { let s: f64 = r.iter().sum(); if s > 0.0 { let mut x: Vec<f64> = r.iter().map(|v| v / s).collect(); apply_fraud(&mut x, &own, stolen); *r = x.iter().map(|v| v * s).collect(); } } }
-    let seats = allocate(&co.politics.chamber, &reg, co.politics.seats_total);
+    let mut seats = allocate(&co.politics.chamber, &parties::pooled(&co.politics, &reg), co.politics.seats_total);
+    parties::share_out(&co.politics, &shares, &mut seats);
+    let before: Vec<(f64, bool)> = co.politics.parties.iter().enumerate().map(|(i, q)| (q.vote, co.politics.governing(i as u8))).collect();
     let democratic = co.politics.regime.democratic();
     let p = &mut w.country_mut(c).politics;
     for i in 0..n { p.parties[i].vote = shares[i]; p.parties[i].seats = seats[i]; }
+    parties::counted(w, c, &before);
+    let p = &mut w.country_mut(c).politics;
     let winner = (0..n).max_by(|a, b| (seats[*a], shares[*a]).partial_cmp(&(seats[*b], shares[*b])).unwrap()).map(|i| i as u8);
     p.elections.push(Election { date, kind: ElectionKind::Parliament, votes: shares.clone(), seats: seats.clone(), turnout, fraud: stolen, winner });
     if p.elections.len() > 40 { p.elections.remove(0); }
@@ -145,7 +149,7 @@ pub fn president(w: &mut World, ctx: &Ctx, c: CountryId) {
     let first: Vec<f64> = (0..n).map(|i| { let star = p.parties[i].leader.and_then(|x| w.people.get(x.i())).map_or(0.0, |x| x.influence * 0.3 + x.traits.competence * 0.1 - 0.2); reg.iter().map(|r| r[i]).sum::<f64>() / all * (1.0 + star) }).collect();
     let s: f64 = first.iter().sum();
     let first: Vec<f64> = first.iter().map(|x| x / s).collect();
-    let mut order: Vec<usize> = (0..n).filter(|i| !p.parties[*i].banned).collect();
+    let mut order: Vec<usize> = (0..n).filter(|i| p.parties[*i].live()).collect();
     order.sort_by(|a, b| first[*b].total_cmp(&first[*a]).then(a.cmp(b)));
     let (a, b) = (order[0], *order.get(1).unwrap_or(&order[0]));
     let mut fin = vec![0.0; n];

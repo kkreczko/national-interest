@@ -237,6 +237,7 @@
   "deposit_guarantee": 0.9,
   "anticorruption": 0.5,
   "propaganda": 0.35,
-  "border_control": 0.7
+  "border_control": 0.7,
+  "election_threshold": 0.05
  }
 }

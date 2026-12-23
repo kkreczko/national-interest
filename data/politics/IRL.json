@@ -212,6 +212,7 @@
   "decentralization": 0.25,
   "immigration": 0.5,
   "foreign_ownership": 0.97,
-  "tuition_fees": 0.35
+  "tuition_fees": 0.35,
+  "election_threshold": 0.02
  }
 }

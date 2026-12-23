@@ -244,6 +244,7 @@
   "alcohol_control": 0.65,
   "gender_equality": 0.9,
   "tuition_fees": 0.02,
-  "child_benefit": 0.08
+  "child_benefit": 0.08,
+  "election_threshold": 0.04
  }
 }

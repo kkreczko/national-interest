@@ -241,6 +241,7 @@
   "carbon_tax": 0.75,
   "union_rights": 0.7,
   "gender_equality": 0.85,
-  "tuition_fees": 0.05
+  "tuition_fees": 0.05,
+  "election_threshold": 0.03
  }
 }

@@ -266,6 +266,7 @@
   "wealth_tax": 0.0,
   "inflation_target": 0.03,
   "sentencing": 0.5,
-  "property_tax": 0.006
+  "property_tax": 0.006,
+  "election_threshold": 0.02
  }
 }

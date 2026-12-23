@@ -1,0 +1,937 @@
+{
+"families": {
+"west_slavic": [
+"polish",
+"czech",
+"slovak",
+"slovene"
+],
+"east_slavic": [
+"russian",
+"ukrainian",
+"belarusian",
+"bulgarian"
+],
+"south_slavic": [
+"croatian",
+"serbian",
+"bosnian",
+"montenegrin",
+"macedonian"
+],
+"baltic": [
+"lithuanian",
+"latvian",
+"estonian",
+"finnish"
+],
+"nordic": [
+"swedish",
+"danish",
+"norwegian",
+"icelandic"
+],
+"germanic": [
+"german",
+"austrian",
+"dutch",
+"flemish"
+],
+"romance": [
+"french",
+"italian",
+"romanian",
+"maltese"
+],
+"iberian": [
+"spanish",
+"portuguese",
+"latin",
+"brazilian"
+],
+"english": [
+"english",
+"irish",
+"canadian",
+"american",
+"caribbean",
+"pacific"
+],
+"balkan": [
+"greek",
+"albanian",
+"turkish",
+"caucasian",
+"hungarian",
+"israeli"
+],
+"arabic": [
+"arabic",
+"gulf",
+"persian"
+],
+"asian": [
+"south_asian",
+"indian",
+"southeast_asian",
+"central_asian",
+"mongolian"
+],
+"east_asian": [
+"chinese",
+"japanese",
+"korean"
+],
+"african": [
+"west_african",
+"east_african",
+"southern_african"
+]
+},
+"nouns": {
+"west_slavic": [
+[
+"Stronnictwo",
+"Party"
+],
+[
+"Porozumienie",
+"Accord"
+],
+[
+"Ruch",
+"Movement"
+],
+[
+"Zryw",
+"Upsurge"
+],
+[
+"Komitet",
+"Committee"
+],
+[
+"Inicjatywa",
+"Initiative"
+]
+],
+"east_slavic": [
+[
+"Blok",
+"Bloc"
+],
+[
+"Front",
+"Front"
+],
+[
+"Ruch",
+"Movement"
+],
+[
+"Związek",
+"Union"
+],
+[
+"Sprawa",
+"Cause"
+],
+[
+"Platforma",
+"Platform"
+]
+],
+"south_slavic": [
+[
+"Ruch",
+"Movement"
+],
+[
+"Sojusz",
+"Alliance"
+],
+[
+"Blok",
+"Bloc"
+],
+[
+"Przebudzenie",
+"Awakening"
+],
+[
+"Zgromadzenie",
+"Assembly"
+]
+],
+"baltic": [
+[
+"Związek",
+"Union"
+],
+[
+"Stronnictwo",
+"Party"
+],
+[
+"Inicjatywa",
+"Initiative"
+],
+[
+"Krąg",
+"Circle"
+],
+[
+"Lista",
+"List"
+]
+],
+"nordic": [
+[
+"Lista",
+"List"
+],
+[
+"Partia",
+"Party"
+],
+[
+"Alternatywa",
+"Alternative"
+],
+[
+"Inicjatywa",
+"Initiative"
+],
+[
+"Stronnictwo",
+"Party"
+]
+],
+"germanic": [
+[
+"Związek",
+"League"
+],
+[
+"Lista",
+"List"
+],
+[
+"Wspólnota",
+"Community"
+],
+[
+"Sojusz",
+"Alliance"
+],
+[
+"Partia",
+"Party"
+]
+],
+"romance": [
+[
+"Zgromadzenie",
+"Assembly"
+],
+[
+"Ruch",
+"Movement"
+],
+[
+"Lista",
+"List"
+],
+[
+"Konwergencja",
+"Convergence"
+],
+[
+"Biegun",
+"Pole"
+]
+],
+"iberian": [
+[
+"Front",
+"Front"
+],
+[
+"Ruch",
+"Movement"
+],
+[
+"Unia",
+"Union"
+],
+[
+"Konwergencja",
+"Convergence"
+],
+[
+"Porozumienie",
+"Accord"
+]
+],
+"english": [
+[
+"Partia",
+"Party"
+],
+[
+"Kampania",
+"Campaign"
+],
+[
+"Przymierze",
+"Covenant"
+],
+[
+"Koalicja",
+"Coalition"
+],
+[
+"Sojusz",
+"Alliance"
+]
+],
+"balkan": [
+[
+"Ruch",
+"Movement"
+],
+[
+"Front",
+"Front"
+],
+[
+"Przebudzenie",
+"Awakening"
+],
+[
+"Sojusz",
+"Alliance"
+],
+[
+"Partia",
+"Party"
+]
+],
+"arabic": [
+[
+"Nurt",
+"Current"
+],
+[
+"Front",
+"Front"
+],
+[
+"Blok",
+"Bloc"
+],
+[
+"Zgromadzenie",
+"Gathering"
+],
+[
+"Odrodzenie",
+"Renaissance"
+]
+],
+"asian": [
+[
+"Kongres",
+"Congress"
+],
+[
+"Front",
+"Front"
+],
+[
+"Partia",
+"Party"
+],
+[
+"Wiec",
+"Assembly"
+],
+[
+"Liga",
+"League"
+]
+],
+"east_asian": [
+[
+"Partia",
+"Party"
+],
+[
+"Liga",
+"League"
+],
+[
+"Stowarzyszenie",
+"Association"
+],
+[
+"Klub",
+"Club"
+],
+[
+"Zgromadzenie",
+"Assembly"
+]
+],
+"african": [
+[
+"Kongres",
+"Congress"
+],
+[
+"Ruch",
+"Movement"
+],
+[
+"Sojusz",
+"Alliance"
+],
+[
+"Front",
+"Front"
+],
+[
+"Unia",
+"Union"
+]
+]
+},
+"kinds": {
+"civic": [
+[
+"Wspólnej Przyszłości",
+"for a Common Future"
+],
+[
+"Naprawy Państwa",
+"for Repairing the State"
+],
+[
+"Zdrowego Rozsądku",
+"of Common Sense"
+],
+[
+"Nowego Początku",
+"for a New Beginning"
+],
+[
+"Zwykłych Ludzi",
+"of Ordinary People"
+],
+[
+"Dialogu i Pracy",
+"for Dialogue and Work"
+]
+],
+"protest": [
+[
+"Rozliczenia Elit",
+"for Calling the Elites to Account"
+],
+[
+"Zapomnianych",
+"of the Forgotten"
+],
+[
+"Naszego Głosu",
+"for Our Voice"
+],
+[
+"Ludzi przeciw Układom",
+"of People against the Old Deals"
+],
+[
+"Buntu i Nadziei",
+"of Revolt and Hope"
+]
+],
+"oligarch": [
+[
+"Skutecznego Państwa",
+"for an Effective State"
+],
+[
+"Wspólnego Dobrobytu",
+"for Shared Prosperity"
+],
+[
+"Dobrych Gospodarzy",
+"of Good Stewards"
+],
+[
+"Zaradnych",
+"of the Self-Made"
+],
+[
+"Przedsiębiorczego Kraju",
+"for an Enterprising Country"
+]
+],
+"religious": [
+[
+"Wiary i Rodziny",
+"for Faith and Family"
+],
+[
+"Sumienia",
+"of Conscience"
+],
+[
+"Dziedzictwa Przodków",
+"for Our Ancestral Heritage"
+],
+[
+"Moralnej Odnowy",
+"for Moral Renewal"
+]
+],
+"green": [
+[
+"Czystej Ziemi",
+"for a Clean Earth"
+],
+[
+"Żywych Rzek",
+"for Living Rivers"
+],
+[
+"Klimatu i Przyszłości",
+"for Climate and the Future"
+],
+[
+"Zielonych Miast",
+"for Green Cities"
+]
+],
+"union": [
+[
+"Godnej Pracy",
+"for Decent Work"
+],
+[
+"Praw Załogi",
+"for the Rights of the Workforce"
+],
+[
+"Sprawiedliwej Płacy",
+"for Fair Pay"
+],
+[
+"Hut i Warsztatów",
+"of Mills and Workshops"
+]
+],
+"officer": [
+[
+"Służby i Honoru",
+"of Service and Honour"
+],
+[
+"Silnego Państwa",
+"for a Strong State"
+],
+[
+"Tarczy Kraju",
+"for Shielding the Country"
+],
+[
+"Weteranów",
+"of Veterans"
+]
+],
+"puppet": [
+[
+"Stabilności",
+"for Stability"
+],
+[
+"Zgody i Rozwoju",
+"for Concord and Development"
+],
+[
+"Konstruktywnej Pracy",
+"for Constructive Work"
+],
+[
+"Spokojnego Kraju",
+"for a Peaceful Country"
+]
+],
+"left": [
+[
+"Równości i Odwagi",
+"for Equality and Courage"
+],
+[
+"Społecznej Troski",
+"for Social Care"
+],
+[
+"Solidarnych Miast",
+"of Cities in Solidarity"
+],
+[
+"Wspólnego Dobra",
+"for the Common Good"
+]
+],
+"right": [
+[
+"Wierności Zasadom",
+"for Loyalty to Principles"
+],
+[
+"Dumnego Kraju",
+"for a Proud Country"
+],
+[
+"Własnej Drogi",
+"for a Path of Our Own"
+],
+[
+"Dawnych Wartości",
+"for Time-Honoured Values"
+]
+],
+"centre": [
+[
+"Umiaru",
+"of Moderation"
+],
+[
+"Rzetelnych Rządów",
+"for Sound Government"
+],
+[
+"Odpowiedzialności",
+"of Responsibility"
+],
+[
+"Mostów",
+"for Building Bridges"
+]
+],
+"merger": [
+[
+"Zjednoczonych Sił",
+"of United Forces"
+],
+[
+"Szerokiej Zgody",
+"for a Broad Consensus"
+],
+[
+"Wspólnej Listy",
+"of the Joint List"
+]
+]
+},
+"issues": {
+"prices": [
+[
+"Uczciwych Cen",
+"for Fair Prices"
+],
+[
+"Pełnego Koszyka",
+"for a Full Basket"
+]
+],
+"jobs": [
+[
+"Pracy dla Każdego",
+"for Work for Everyone"
+],
+[
+"Otwartych Fabryk",
+"for Open Factories"
+]
+],
+"incomes": [
+[
+"Godnych Zarobków",
+"for Decent Earnings"
+],
+[
+"Pełnego Portfela",
+"for a Full Wallet"
+]
+],
+"health": [
+[
+"Zdrowia dla Wszystkich",
+"for Health for All"
+],
+[
+"Pacjentów",
+"of Patients"
+]
+],
+"schools": [
+[
+"Dobrej Szkoły",
+"for Good Schools"
+],
+[
+"Rodziców i Nauczycieli",
+"of Parents and Teachers"
+]
+],
+"crime": [
+[
+"Bezpiecznych Ulic",
+"for Safe Streets"
+],
+[
+"Spokojnych Dzielnic",
+"for Quiet Neighbourhoods"
+]
+],
+"housing": [
+[
+"Dachu nad Głową",
+"for a Roof over Every Head"
+],
+[
+"Lokatorów",
+"of Tenants"
+]
+],
+"corruption": [
+[
+"Czystych Rąk",
+"for Clean Hands"
+],
+[
+"Uczciwej Władzy",
+"for Honest Government"
+]
+],
+"migration": [
+[
+"Pilnowanych Granic",
+"for Guarded Borders"
+],
+[
+"Kontroli Granic",
+"for Border Control"
+]
+],
+"freedom": [
+[
+"Wolnego Słowa",
+"for Free Speech"
+],
+[
+"Praw Obywateli",
+"for the Rights of Citizens"
+]
+],
+"war": [
+[
+"Końca Wojny",
+"for an End to War"
+],
+[
+"Bezpiecznego Nieba",
+"for Safe Skies"
+]
+],
+"inequality": [
+[
+"Równych Szans",
+"for Equal Chances"
+],
+[
+"Sprawiedliwego Podziału",
+"for a Fair Share"
+]
+],
+"energy": [
+[
+"Pewnego Prądu",
+"for Reliable Power"
+],
+[
+"Taniej Energii",
+"for Cheap Energy"
+]
+]
+},
+"regional": [
+[
+"{region}: Nasza Ziemia",
+"{region}: Our Land"
+],
+[
+"{region} – Wspólny Dom",
+"{region} – Common Home"
+],
+[
+"{region}: Głos Regionu",
+"{region}: Voice of the Region"
+]
+],
+"hues": {
+"civic": [
+42,
+190
+],
+"protest": [
+12,
+280
+],
+"regional": [
+165,
+75
+],
+"oligarch": [
+205,
+48
+],
+"religious": [
+225,
+50
+],
+"green": [
+118,
+92
+],
+"union": [
+2,
+350
+],
+"officer": [
+88,
+215
+],
+"puppet": [
+30,
+210
+],
+"left": [
+352,
+325
+],
+"right": [
+218,
+240
+],
+"centre": [
+46,
+182
+],
+"merger": [
+200,
+30
+],
+"issue": [
+290,
+172
+],
+"personal": [
+265,
+20
+],
+"split": [
+330,
+150
+],
+"spoiler": [
+35,
+300
+]
+},
+"denied": [
+"Partia Pracy",
+"Labour Party",
+"Zieloni",
+"The Greens",
+"Green Party",
+"Nowa Lewica",
+"New Left",
+"Ruch Narodowy",
+"National Movement",
+"Liga Północna",
+"Northern League",
+"Front Narodowy",
+"National Front",
+"Zgromadzenie Narodowe",
+"National Rally",
+"Partia Konserwatywna",
+"Conservative Party",
+"Partia Republikańska",
+"Republican Party",
+"Partia Demokratyczna",
+"Democratic Party",
+"Ruch Pięciu Gwiazd",
+"Five Star Movement",
+"Alternatywa dla Niemiec",
+"Alternative for Germany",
+"Samoobrona",
+"Platforma Obywatelska",
+"Civic Platform",
+"Prawo i Sprawiedliwość",
+"Law and Justice",
+"Polska 2050",
+"Trzecia Droga",
+"Third Way",
+"Konfederacja",
+"Confederation",
+"Koalicja Obywatelska",
+"Civic Coalition",
+"Kongres Narodowy",
+"National Congress",
+"African National Congress",
+"Jedna Rosja",
+"United Russia",
+"Sługa Narodu",
+"Servant of the People",
+"Forum dla Demokracji",
+"Forum for Democracy",
+"Partia Wolności",
+"Party for Freedom",
+"Freedom Party",
+"Partia Ludowa",
+"People's Party",
+"Unia Chrześcijańsko-Demokratyczna",
+"Christian Democratic Union",
+"Likud",
+"Kadima",
+"Partia Umiaru",
+"Moderate Party",
+"Partia Dobrobytu",
+"Welfare Party",
+"Partia Weteranów",
+"Veterans' Party",
+"Partia Zdrowego Rozsądku",
+"Common Sense Party",
+"Blok Pokoju",
+"Peace Bloc",
+"Lista Pacjentów",
+"Partia Emerytów",
+"Party of Pensioners",
+"Front Ludowy",
+"Popular Front",
+"Unia Pracy",
+"Labour Union",
+"Ruch Społeczny",
+"Social Movement",
+"Partia Sumienia",
+"Partia Stabilności",
+"Partia Godnej Pracy",
+"Partia Lokatorów",
+"Sojusz Wspólnego Dobra",
+"Liga Kobiet"
+]
+}

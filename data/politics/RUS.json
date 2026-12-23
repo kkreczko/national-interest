@@ -209,6 +209,7 @@
   "executive_power": 0.95,
   "foreign_ownership": 0.25,
   "assembly_rights": 0.05,
-  "crypto_policy": 0.4
+  "crypto_policy": 0.4,
+  "election_threshold": 0.05
  }
 }

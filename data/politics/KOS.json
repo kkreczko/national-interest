@@ -158,6 +158,7 @@
   "religion_state": 0.15,
   "decentralization": 0.4,
   "immigration": 0.3,
-  "minority_rights": 0.5
+  "minority_rights": 0.5,
+  "election_threshold": 0.05
  }
 }

@@ -262,6 +262,7 @@
   "gender_equality": 0.8,
   "unemployment_benefit": 0.6,
   "tuition_fees": 0.02,
-  "labor_protection": 0.3
+  "labor_protection": 0.3,
+  "election_threshold": 0.02
  }
 }

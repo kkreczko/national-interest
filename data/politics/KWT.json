@@ -154,6 +154,7 @@
   "resource_royalty": 0.85,
   "public_wages": 1.5,
   "crypto_policy": 0.02,
-  "executive_power": 0.9
+  "executive_power": 0.9,
+  "election_threshold": 0.0
  }
 }

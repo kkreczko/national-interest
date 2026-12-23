@@ -188,6 +188,7 @@
   "press_freedom": 0.5,
   "state_media": 0.45,
   "judicial_independence": 0.4,
-  "subsidy_industry": 0.009
+  "subsidy_industry": 0.009,
+  "election_threshold": 0.03
  }
 }

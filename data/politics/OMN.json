@@ -132,6 +132,7 @@
   "alcohol_control": 0.6,
   "subsidy_energy": 0.03,
   "resource_royalty": 0.7,
-  "executive_power": 0.9
+  "executive_power": 0.9,
+  "election_threshold": 0.0
  }
 }

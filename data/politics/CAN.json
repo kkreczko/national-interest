@@ -171,6 +171,7 @@
   "carbon_tax": 0.3,
   "tuition_fees": 0.5,
   "private_healthcare": 0.3,
-  "integration_programs": 0.7
+  "integration_programs": 0.7,
+  "election_threshold": 0.0
  }
 }

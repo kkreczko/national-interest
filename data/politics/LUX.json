@@ -172,6 +172,7 @@
   "decentralization": 0.4,
   "immigration": 0.75,
   "foreign_ownership": 0.97,
-  "capital_gains_tax": 0.1
+  "capital_gains_tax": 0.1,
+  "election_threshold": 0.03
  }
 }

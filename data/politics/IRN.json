@@ -197,6 +197,7 @@
   "subsidy_energy": 0.1,
   "cb_independence": 0.1,
   "inflation_target": 0.15,
-  "surveillance": 0.8
+  "surveillance": 0.8,
+  "election_threshold": 0.0
  }
 }

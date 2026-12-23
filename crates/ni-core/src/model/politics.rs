@@ -24,6 +24,42 @@ pub struct Party {
     #[serde(default)] pub strongholds: Vec<(RegionId, f64)>,
     #[serde(default)] pub outcast: bool,
     #[serde(default)] pub initiative: f64,
+    #[serde(default)] pub founded: Option<Date>,
+    #[serde(default)] pub dissolved: Option<Date>,
+    #[serde(default)] pub pending: Option<Date>,
+    #[serde(default)] pub origin: Origin,
+    #[serde(default)] pub heir: Option<u8>,
+    #[serde(default)] pub list: Option<u8>,
+    #[serde(default)] pub former: Vec<(Date, String, String)>,
+    #[serde(default)] pub history: Vec<f32>,
+    #[serde(default)] pub drivers: BTreeMap<String, f64>,
+    #[serde(default)] pub issues: BTreeMap<String, f64>,
+    #[serde(default)] pub courted: [f64; 10],
+    #[serde(default)] pub local: Vec<(RegionId, f64)>,
+    #[serde(default)] pub core: Views,
+    #[serde(default)] pub organisation: f64,
+    #[serde(default)] pub buzz: f64,
+    #[serde(default)] pub taint: f64,
+    #[serde(default)] pub rift: f64,
+    #[serde(default)] pub strain: f64,
+    #[serde(default)] pub cells: f64,
+    #[serde(default)] pub fading: i32,
+}
+impl Party {
+    pub fn live(&self) -> bool { !self.banned && self.dissolved.is_none() && self.pending.is_none() }
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Origin {
+    pub kind: String,
+    #[serde(default)] pub founder: Option<PersonId>,
+    #[serde(default)] pub founder_name: String,
+    #[serde(default)] pub from: Vec<u8>,
+    #[serde(default)] pub issue: Option<String>,
+    #[serde(default)] pub region: Option<RegionId>,
+    #[serde(default)] pub group: Option<u8>,
+    #[serde(default)] pub cause: Option<CauseId>,
+    #[serde(default)] pub front: Option<OpId>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -140,6 +176,8 @@ pub struct Politics {
     #[serde(default)] pub norms: Vec<f64>,
     #[serde(default)] pub center: Views,
     #[serde(default)] pub anchors: BTreeMap<String, f64>,
+    #[serde(default)] pub unmet: f64,
+    #[serde(default)] pub roster: BTreeMap<PersonId, u8>,
 }
 impl Politics {
     pub fn holder(&self, o: Office) -> Option<PersonId> { self.offices.iter().find(|x| x.0 == o).map(|x| x.1) }

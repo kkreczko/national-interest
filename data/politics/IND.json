@@ -300,6 +300,7 @@
   "labor_protection": 0.4,
   "alcohol_control": 0.35,
   "subsidy_farming": 0.012,
-  "gender_equality": 0.45
+  "gender_equality": 0.45,
+  "election_threshold": 0.0
  }
 }

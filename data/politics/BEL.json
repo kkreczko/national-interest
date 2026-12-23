@@ -267,6 +267,7 @@
   "immigration": 0.4,
   "labor_protection": 0.65,
   "union_rights": 0.8,
-  "unemployment_benefit": 0.5
+  "unemployment_benefit": 0.5,
+  "election_threshold": 0.05
  }
 }

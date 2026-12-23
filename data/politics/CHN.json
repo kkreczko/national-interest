@@ -198,6 +198,7 @@
   "subsidy_industry": 0.012,
   "wealth_tax": 0.0,
   "property_tax": 0.001,
-  "export_controls": 0.5
+  "export_controls": 0.5,
+  "election_threshold": 0.0
  }
 }

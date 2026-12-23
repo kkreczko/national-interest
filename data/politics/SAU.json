@@ -165,6 +165,7 @@
   "sentencing": 0.9,
   "judicial_independence": 0.25,
   "executive_power": 0.95,
-  "foreign_ownership": 0.55
+  "foreign_ownership": 0.55,
+  "election_threshold": 0.0
  }
 }

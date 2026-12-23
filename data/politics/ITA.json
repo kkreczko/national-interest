@@ -271,6 +271,7 @@
   "capital_gains_tax": 0.26,
   "union_rights": 0.65,
   "labor_protection": 0.65,
-  "wealth_tax": 0.001
+  "wealth_tax": 0.001,
+  "election_threshold": 0.03
  }
 }

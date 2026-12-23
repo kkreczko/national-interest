@@ -285,6 +285,7 @@
   "cb_independence": 0.9,
   "surveillance": 0.4,
   "private_healthcare": 0.12,
-  "carbon_tax": 0.4
+  "carbon_tax": 0.4,
+  "election_threshold": 0.0
  }
 }

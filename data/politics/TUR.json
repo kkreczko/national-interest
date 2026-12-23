@@ -241,6 +241,7 @@
   "executive_power": 0.85,
   "propaganda": 0.55,
   "inflation_target": 0.05,
-  "union_rights": 0.25
+  "union_rights": 0.25,
+  "election_threshold": 0.07
  }
 }

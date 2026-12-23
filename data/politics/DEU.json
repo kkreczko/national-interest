@@ -250,6 +250,7 @@
   "carbon_tax": 0.5,
   "union_rights": 0.7,
   "labor_protection": 0.65,
-  "cb_independence": 0.95
+  "cb_independence": 0.95,
+  "election_threshold": 0.05
  }
 }

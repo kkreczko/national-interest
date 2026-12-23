@@ -184,6 +184,7 @@
   "surveillance": 0.35,
   "drug_policy": 0.85,
   "tuition_fees": 0.55,
-  "engineering_focus": 0.5
+  "engineering_focus": 0.5,
+  "election_threshold": 0.03
  }
 }
