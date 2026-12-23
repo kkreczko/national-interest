@@ -19,7 +19,7 @@ var _tip := PanelContainer.new()
 var _title := HBoxContainer.new()
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_top()
 	_build_rail()
@@ -115,7 +115,7 @@ func _build_rail() -> void:
 	add_child(p)
 
 func _build_drawer() -> void:
-	_drawer.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	_drawer.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	_drawer.offset_left = RAIL_W
 	_drawer.offset_right = RAIL_W + DRAWER_W
 	_drawer.offset_top = 56
@@ -213,7 +213,7 @@ func _refresh() -> void:
 	Kit.clear(_figures)
 	var x: Dictionary = r.result
 	var m: Dictionary = x.macro
-	var cur: String = x.currency
+	var cur: String = x.currency.code
 	if x.has("treasury"):
 		_figure("treasury", I18n.money(x.treasury, cur), Look.CHALK if x.treasury > 0 else Look.CINNABAR.lightened(0.2), "", "budget")
 	var balance: float = (m.revenue - m.spending) / maxf(m.gdp, 1e-9)

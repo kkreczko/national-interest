@@ -9,7 +9,7 @@ var _models: Array = []
 var _info := VBoxContainer.new()
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var p := PanelContainer.new()
 	p.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
@@ -107,7 +107,7 @@ func _new(mode: String) -> void:
 	_model_choice(ai)
 	if mode != "play":
 		_side.add_child(Kit.gap(0))
-	var go := Kit.button(Kit.t("menu.start"), Callable(), true)
+	var go: Button = Kit.button(Kit.t("menu.start"), func() -> void: pass, true)
 	go.pressed.connect(func() -> void:
 		if mode == "play" and _pick < 0:
 			Game.notice.emit(Kit.t("menu.pick"), true)

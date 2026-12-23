@@ -8,7 +8,7 @@ var _modal: Control
 var _toasts := VBoxContainer.new()
 
 func _ready() -> void:
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = Look.theme
 	add_child(root)
@@ -70,16 +70,16 @@ func close_modal() -> void:
 func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper := false) -> void:
 	close_modal()
 	_modal = Control.new()
-	_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade := ColorRect.new()
 	shade.color = Color(Look.DESK_DEEP, 0.55)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			close_modal())
 	_modal.add_child(shade)
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_modal.add_child(center)
 	var room := root.get_viewport_rect().size
@@ -121,6 +121,8 @@ func _open(name: String, a: Dictionary) -> void:
 			modal(Kit.t("ui.game_menu"), GameMenu.new(), 420)
 		"settings":
 			var p: PanelBase = load("res://ui/panels/settings.gd").new()
+			p.args = a
+			p.tab = a.get("tab", "")
 			modal(p.title(), p, 700, 760)
 		_:
 			if hud and name in PANELS:

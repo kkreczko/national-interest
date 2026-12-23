@@ -29,7 +29,7 @@ func _parliament() -> void:
 	add(h)
 	for x in p.parties:
 		var c := Kit.col(6)
-		var top := Kit.row([Panels.party_tag(x), Kit.wide(Kit.text(x.name, 15)), Kit.number(str(int(x.seats))), Kit.number(I18n.percent(x.polls, 0), Look.CHALK_DIM)])
+		var top := Kit.row([Kit.fixed(Panels.party_tag(x), 62), Kit.wide(Kit.text(x.name, 15, Look.CHALK, Look.ui_bold)), Kit.number(str(int(x.seats)), Look.CHALK, 20), Kit.fixed(Kit.number(I18n.percent(x.polls, 0), Look.CHALK_DIM), 42)])
 		c.add_child(top)
 		var more := Kit.row([Kit.text(x.leader.name, 14, Look.CHALK_DIM) if x.leader.id == null else Kit.entity("person:%d" % int(x.leader.id), x.leader.name, 14), Kit.fill()])
 		if x.governing:
@@ -59,6 +59,9 @@ func _new_law() -> void:
 	add(out)
 	if _draft.has("ops"):
 		_show_draft(out)
+	elif args.has("text"):
+		text.text = args.text
+		_interpret(text.text, out)
 
 func _interpret(text: String, out: VBoxContainer) -> void:
 	if text.strip_edges() == "":

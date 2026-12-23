@@ -60,7 +60,7 @@ func _offers() -> void:
 
 func _what(w: Dictionary) -> String:
 	match str(w.kind):
-		"treaty": return I18n.t("treaty." + str(w.treaty)) + (" · " + Kit.t("ui.secret") if w.secret else "")
+		"treaty": return I18n.t("treaty." + str(w.treaty).to_snake_case()) + (" · " + Kit.t("ui.secret") if w.secret else "")
 		"contract": return Kit.t("ui.contract." + ("sell" if w.sell else "buy"), {"good": I18n.pick(Game.defs.goods[int(w.good)].name), "weekly": I18n.num(w.weekly, 1), "months": int(w.months), "price": I18n.percent(w.price, 0)})
 		"peace": return I18n.t("peace." + str(w.terms))
 	return Kit.t("offerkind." + str(w.kind))
@@ -88,7 +88,7 @@ func _blocs() -> void:
 	for b in list:
 		var c := Kit.col(5)
 		var step := "leave" if b.member else "apply"
-		c.add_child(Kit.row([Kit.wide(Kit.text(I18n.t("bloc." + b.bloc) if I18n.has("bloc." + b.bloc) else b.bloc, 18, Look.CHALK, Look.ui_bold)), Kit.text(Kit.t("ui.member"), 14, Look.MOSS.lightened(0.3)) if b.member else Kit.fill(), Panels.act("nations.bloc", {"bloc": b.bloc, "step": step}, Kit.t("ui.bloc." + step))]))
+		c.add_child(Kit.row([Kit.wide(Kit.text(I18n.t("choice.bloc." + b.bloc), 18, Look.CHALK, Look.ui_bold)), Kit.text(Kit.t("ui.member"), 14, Look.MOSS.lightened(0.3)) if b.member else Kit.fill(), Panels.act("nations.bloc", {"bloc": b.bloc, "step": step}, Kit.t("ui.bloc." + step))]))
 		if b.progress != null:
 			c.add_child(Kit.meter(Kit.t("ui.accession"), b.progress, Look.OCHRE))
 		if not b.member:

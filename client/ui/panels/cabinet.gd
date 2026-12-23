@@ -34,19 +34,19 @@ func _government() -> void:
 	var actions := Kit.flow([Panels.act("politics.address"), Panels.act("politics.appoint"), Panels.act("politics.confidence_vote"), Panels.act("politics.early_election"), Panels.act("politics.emergency"), Panels.act("politics.rig")], 6)
 	for o in g.offices:
 		var who: Variant = o.person
-		var line := Kit.row([Kit.wide(Kit.text(o.name, 15, Look.CHALK_DIM), 0.9)])
+		var line := Kit.row([Kit.fixed(Kit.text(o.name, 15, Look.CHALK_DIM), 178)])
 		if who == null:
 			line.add_child(Kit.wide(Kit.text(Kit.t("ui.vacant"), 15, Look.OCHRE)))
 		else:
 			line.add_child(Kit.wide(Kit.entity("person:%d" % int(who.id), who.name)))
-		if o.party != null:
-			line.add_child(Panels.party_tag(o.party))
+		line.add_child(Kit.fixed(Panels.party_tag(o.party) if o.party != null else Kit.fill(), 62))
 		if o.has("competence"):
 			var c := Kit.bar(o.competence, Look.STEEL, 8, 54)
 			c.tooltip_text = Kit.t("trait.competence") + " " + I18n.percent(o.competence, 0)
 			line.add_child(c)
-		if o.id not in ["head_of_state", "head_of_government", "opposition_leader"] and Game.can_act():
-			line.add_child(Panels.act("politics.appoint", {"office": o.id}, Kit.t("ui.change")))
+		if Game.can_act():
+			var change: Control = Panels.act("politics.appoint", {"office": o.id}, Kit.t("ui.change")) if o.id not in ["head_of_state", "head_of_government", "opposition_leader"] else Control.new()
+			line.add_child(Kit.fixed(change, 72))
 		add(line)
 	add(actions)
 	if not g.past.is_empty():

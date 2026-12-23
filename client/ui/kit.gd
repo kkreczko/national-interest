@@ -104,8 +104,22 @@ static func scroll(inner: Control) -> ScrollContainer:
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	s.add_child(inner)
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_right", 14)
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad.size_flags_vertical = inner.size_flags_vertical
+	pad.add_child(inner)
+	s.add_child(pad)
 	return s
+
+static func fixed(c: Control, width: float) -> Control:
+	c.custom_minimum_size.x = width
+	if c is Label:
+		c.clip_text = true
+		c.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if c is Button:
+		c.clip_text = true
+	return c
 
 static func table(head: Array, rows: Array, ratios: Array = []) -> GridContainer:
 	var g := GridContainer.new()
@@ -139,8 +153,7 @@ static func bar(value: float, color := Look.STEEL, h := 8, width := 90) -> Contr
 	return b
 
 static func meter(label: String, value: float, color := Look.STEEL, tip := "") -> Control:
-	var r := row([wide(text(label, 15)), bar(value, color, 8, 120), number(I18n.percent(value, 0))])
-	r.get_child(2).custom_minimum_size.x = 46
+	var r := row([wide(text(label, 15)), bar(value, color, 8, 120), fixed(number(I18n.percent(value, 0)), 46)])
 	r.tooltip_text = tip
 	return r
 
@@ -159,7 +172,7 @@ static func reasons(list: Array, scale := 1.0) -> Control:
 		if absf(float(x.value)) < 0.0005:
 			continue
 		var l := para(str(x.text), 15)
-		c.add_child(row([l, signed_bar(float(x.value) * scale), number(signed(float(x.value)), Look.score(signf(x.value)))]))
+		c.add_child(row([l, signed_bar(float(x.value) * scale), fixed(number(signed(float(x.value)), Look.score(signf(x.value))), 48)]))
 	return c
 
 static func signed(x: float, percent := true) -> String:

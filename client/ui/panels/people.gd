@@ -73,7 +73,9 @@ func _card() -> void:
 		Kit.stat(Kit.t("ui.known"), I18n.percent(p.known, 0), Look.CHALK, Kit.t("ui.known.about")),
 	], 26))
 	if Game.can_act() and p.status != "dead":
-		add(Kit.flow([Kit.button(Kit.t("ui.talk"), func() -> void: Game.open_panel.emit("talk", {"person": args.person}), true), Kit.button(Kit.t("ui.operations"), func() -> void: Game.open_panel.emit("intel", {"tab": "new_operation", "person": args.person})), Panels.act("people.arrest", {"person": args.person}), Panels.act("people.reward", {"person": args.person}), Panels.act("people.punish", {"person": args.person})], 6))
+		add(Kit.flow([Kit.button(Kit.t("ui.talk"), func() -> void: Game.open_panel.emit("talk", {"person": args.person}), true), Kit.button(Kit.t("ui.operations"), func() -> void: Game.open_panel.emit("intel", {"tab": "new_operation", "person": args.person}))], 6))
+		if int(p.country) == Game.me():
+			add(Kit.flow([Panels.act("people.arrest", {"person": args.person}), Panels.act("people.reward", {"person": args.person}), Panels.act("people.punish", {"person": args.person})], 6))
 	section(Kit.t("ui.why_opinion"))
 	if p.reasons.is_empty():
 		add(Kit.dim(Kit.t("ui.nothing_known")))

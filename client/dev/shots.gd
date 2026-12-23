@@ -22,6 +22,9 @@ func _run() -> void:
 	var want := OS.get_environment("NI_ONLY").split(",", false)
 	if want.is_empty() or want.has("menu"):
 		await _shot("menu")
+	if OS.has_environment("NI_LANG"):
+		I18n.lang = OS.get_environment("NI_LANG")
+		I18n.changed.emit()
 	var iso := OS.get_environment("NI_COUNTRY") if OS.has_environment("NI_COUNTRY") else "POL"
 	var mode := OS.get_environment("NI_MODE") if OS.has_environment("NI_MODE") else "play"
 	var p := {"mode": mode, "country": iso, "lang": I18n.lang, "turn_months": 3, "seed": 7, "name": "Test"}

@@ -68,8 +68,8 @@ impl System for SocietySystem {
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { unrest::apply(w, ctx, cmd) }
     fn candidates(&self, w: &World, _: &Ctx, actor: CountryId) -> Vec<Candidate> { unrest::candidates(w, actor) }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { opinion::exposure(w, ctx, actor, ops) }
-    fn query(&self, w: &World, ctx: &Ctx, _: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
-        let c = params["country"].as_str().and_then(|k| ctx.data.find_country(k)).or_else(|| params["country"].as_u64().filter(|i| (*i as usize) < w.countries.len()).map(|i| CountryId(i as u16)));
+    fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
+        let c = params["country"].as_str().and_then(|k| ctx.data.find_country(k)).or_else(|| params["country"].as_u64().filter(|i| (*i as usize) < w.countries.len()).map(|i| CountryId(i as u16))).or(v.country);
         Some(match (method, c) {
             ("overview", Some(c)) => Ok(opinion::overview(w, ctx, w.country(c))),
             ("population", Some(c)) => Ok(demography::overview(w.country(c))),
