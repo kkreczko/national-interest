@@ -69,6 +69,17 @@ Turowa strategia, w której prowadzisz prawdziwe państwo z fikcyjnymi ludźmi. 
 - **Rezerwy:** dolary, euro, juany, złoto, bitcoin. Trzymane za granicą mogą zostać zamrożone sankcjami.
 - **Mechanizmy:** atak na przewartościowany kurs przy małych rezerwach, drożejący import, cięższy dług w obcej walucie, ucieczka oszczędności do dolara.
 
+## Rynek mieszkań, kredyt i łańcuchy skutków
+
+Życzenie z 23.12.2026: jak najwięcej zmiennych, które naprawdę na siebie działają. Wchodzi razem z polityką pieniężną, po kalibracji.
+
+- **Mieszkania jako majątek:** zasób mieszkań w regionie, cena zakupu osobno od czynszu, budowa trwająca wiele miesięcy, ograniczona ziemią, pozwoleniami, robotnikami i materiałami. Ceny wynikają z popytu, kredytu, dochodów, migracji i oczekiwań, więc bańka i krach są możliwe.
+- **Kredyt hipoteczny:** osobny od konsumpcyjnego, stała albo zmienna stopa, wkład własny, zdolność kredytowa, raty, niespłacanie, przejęcia mieszkań i straty banków.
+- **Narzędzia państwa:** dopłaty do kredytu, gwarancje wkładu, budowa publiczna, podatek od pustostanów, limity czynszu, wymogi dla banków.
+- **Majątek a wydatki:** właściciele, najemcy i zadłużeni reagują na te same zmiany inaczej, także przy urnach.
+- **Zachowania konsumentów:** zamienniki przy wzroście cen, odkładanie dużych zakupów, zakupy na zapas w panice, oszczędzanie ze strachu przed bezrobociem.
+- **Próby łańcuchów skutków:** ten sam świat z jednym wstrząsem i bez niego. Droższa ropa: paliwa, transport, ceny w sklepach, stopy, wzrost. Niższe stopy: kredyt, mieszkania, budownictwo, cement i stal, zatrudnienie, ceny. Kierunek, opóźnienie i skala porównane z literaturą.
+
 ## Etap po złożeniu v1: pogoda, klęski i zarządzanie kryzysowe
 
 Życzenie z 23.12.2026. Zaczyna się, gdy gospodarka jest skalibrowana, a wszystkie systemy działają razem.
