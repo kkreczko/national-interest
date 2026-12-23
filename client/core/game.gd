@@ -145,4 +145,4 @@ func _on_push(kind: String, data: Variant) -> void:
 			await refresh()
 			turn_finished.emit(int(data.stopped_by) if data.stopped_by != null else -1)
 		"error":
-			notice.emit(str(data), true)
+			notice.emit(I18n.error(str(data)), true)

@@ -14,6 +14,16 @@ Surowe pliki leżą w `data/raw/` (poza repozytorium). Wskaźniki Banku Światow
 | Natural Earth 10m i 50m | https://www.naturalearthdata.com | domena publiczna | granice, jednostki administracyjne, miasta, drogi, koleje, porty, rzeki, jeziora |
 | NOAA NCEI, ETOPO 2022 (60 sekund) | https://www.ncei.noaa.gov/products/etopo-global-relief-model | domena publiczna, doi:10.25921/fd45-gt74 | rzeźba terenu |
 
+## Grafika i czcionki
+
+| Źródło | Adres | Licencja | Co bierzemy |
+|---|---|---|---|
+| MakeHuman: siatka bazowa, kształty, włosy, ubrania, skóry | https://github.com/makehumancommunity/makehuman-assets, https://files.makehumancommunity.org | CC0 | modele ludzi do portretów; obraz końcowy rysują `tools/portraits/*` |
+| flag-icons | https://github.com/lipis/flag-icons | MIT (`client/assets/flags/LICENSE.txt`) | flagi państw |
+| Alegreya, Alegreya Sans | https://github.com/huertatipografica | SIL OFL 1.1 | czcionki |
+
+Ikony, ramki, papier i medaliony powstają w `tools/ui_art.py`.
+
 Stan sieci i organizacji pod koniec 2026 sprawdzony w doniesieniach prasowych (tylko fakty): Al Jazeera (wyjście ZEA z OPEC, 1.05.2026), Euronews i Cyprus Mail (Cypr poza Schengen), The Moscow Times (Przyjaźń, TurkStream), UKMTO przez Gulf News i Lloyd's List (Ormuz), DeepState (zasięg okupacji Ukrainy).
 
 ## Co jest szacunkiem

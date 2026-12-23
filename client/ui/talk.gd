@@ -77,7 +77,7 @@ func _deal(d: Dictionary, i: int, talk: Variant) -> Control:
 		c.add_child(Kit.para(str(d.summary)))
 	var ok := true
 	if d.preview is Dictionary and d.preview.has("error"):
-		c.add_child(Kit.para(d.preview.error, 15, Look.AMBER))
+		c.add_child(Kit.para(I18n.error(str(d.preview.error)), 15, Look.AMBER))
 		ok = false
 	elif d.preview is Dictionary and d.preview.has("cost"):
 		ActionForm.fill_preview(c, d.preview)

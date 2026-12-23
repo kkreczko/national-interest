@@ -1,0 +1,966 @@
+[
+ [
+  "nieznany towar {}",
+  "unknown good {}"
+ ],
+ [
+  "nieznany towar",
+  "unknown good"
+ ],
+ [
+  "nieznana akcja {}",
+  "unknown action {}"
+ ],
+ [
+  "nieznana akcja",
+  "unknown action"
+ ],
+ [
+  "akcja dostępna tylko w edytorze",
+  "this action is available only in the editor"
+ ],
+ [
+  "nieznane państwo {}",
+  "unknown country {}"
+ ],
+ [
+  "nieznane państwo",
+  "unknown country"
+ ],
+ [
+  "za mało kapitału politycznego: potrzeba {}, jest {}",
+  "not enough political capital: {} needed, {} available"
+ ],
+ [
+  "za mało zasobów służb: potrzeba {}, jest {}",
+  "not enough covert points: {} needed, {} available"
+ ],
+ [
+  "nieznana metoda {}",
+  "unknown method {}"
+ ],
+ [
+  "tylko w trybie edytora",
+  "only in editor mode"
+ ],
+ [
+  "nie ma takiego pola",
+  "no such field"
+ ],
+ [
+  "zła wartość: {}",
+  "wrong value: {}"
+ ],
+ [
+  "tego pola nie można edytować",
+  "this field cannot be edited"
+ ],
+ [
+  "uszkodzony zapis: {}",
+  "damaged save: {}"
+ ],
+ [
+  "zapis w wersji {}, gra obsługuje {}",
+  "the save has version {}, the game supports {}"
+ ],
+ [
+  "zapis pochodzi z innej wersji danych świata",
+  "the save was made with a different version of the world data"
+ ],
+ [
+  "wartość nie jest liczbą",
+  "the value is not a number"
+ ],
+ [
+  "nieznany parametr {}",
+  "unknown parameter {}"
+ ],
+ [
+  "nieznana branża {}",
+  "unknown industry {}"
+ ],
+ [
+  "nieznana firma",
+  "unknown company"
+ ],
+ [
+  "nieznana partia",
+  "unknown party"
+ ],
+ [
+  "brak parametru „{}”",
+  "missing parameter “{}”"
+ ],
+ [
+  "„{}” ma być tekstem",
+  "“{}” must be text"
+ ],
+ [
+  "„{}” ma być liczbą",
+  "“{}” must be a number"
+ ],
+ [
+  "{} to nie osoba",
+  "{} is not a person"
+ ],
+ [
+  "nieznany region {}",
+  "unknown region {}"
+ ],
+ [
+  "nieznany region",
+  "unknown region"
+ ],
+ [
+  "to nie jest nasz region",
+  "this is not our region"
+ ],
+ [
+  "region jest pod okupacją",
+  "the region is occupied"
+ ],
+ [
+  "wybierz dwa różne regiony",
+  "choose two different regions"
+ ],
+ [
+  "za daleko: {} km",
+  "too far: {} km"
+ ],
+ [
+  "sąsiad nie zgodzi się na tę budowę",
+  "the neighbour will not agree to this project"
+ ],
+ [
+  "podaj region docelowy",
+  "choose the destination region"
+ ],
+ [
+  "ten region nie ma dostępu do morza",
+  "this region has no access to the sea"
+ ],
+ [
+  "to nie jest rodzaj elektrowni",
+  "this is not a type of power plant"
+ ],
+ [
+  "energetyka jądrowa jest zakazana",
+  "nuclear power is banned"
+ ],
+ [
+  "podaj branżę",
+  "choose an industry"
+ ],
+ [
+  "w tej branży państwo nie buduje fabryk",
+  "the state does not build factories in this industry"
+ ],
+ [
+  "{} to nie firma",
+  "{} is not a company"
+ ],
+ [
+  "nieznana albo upadła firma",
+  "unknown or bankrupt company"
+ ],
+ [
+  "nieznana kryptowaluta {}",
+  "unknown cryptocurrency {}"
+ ],
+ [
+  "nieznana budowa",
+  "unknown project"
+ ],
+ [
+  "tego towaru nie da się magazynować w rezerwach",
+  "this good cannot be kept in reserve"
+ ],
+ [
+  "rezerwy tego towaru są puste",
+  "the reserve of this good is empty"
+ ],
+ [
+  "ta firma nie podlega naszej skarbówce",
+  "this company is not under our tax office"
+ ],
+ [
+  "tej instytucji nie kontroluje skarbówka",
+  "the tax office does not audit this institution"
+ ],
+ [
+  "to zagraniczna firma",
+  "this is a foreign company"
+ ],
+ [
+  "nie mamy tej kryptowaluty",
+  "we do not hold this cryptocurrency"
+ ],
+ [
+  "podaj towar",
+  "choose a good"
+ ],
+ [
+  "o tym rynku nie ma oficjalnych danych",
+  "there is no official data on this market"
+ ],
+ [
+  "o tej branży nie ma oficjalnych danych",
+  "there is no official data on this industry"
+ ],
+ [
+  "to nie firma",
+  "this is not a company"
+ ],
+ [
+  "podaj firmę",
+  "choose a company"
+ ],
+ [
+  "nie można zapisać {}: {}",
+  "cannot save {}: {}"
+ ],
+ [
+  "pusta odpowiedź",
+  "empty reply"
+ ],
+ [
+  "brak programu llama-server",
+  "the llama-server program is missing"
+ ],
+ [
+  "nie ma takiego modelu w katalogu modeli",
+  "no such model in the models folder"
+ ],
+ [
+  "nie można uruchomić llama-server: {}",
+  "cannot start llama-server: {}"
+ ],
+ [
+  "adres musi zaczynać się od https://",
+  "the address must start with https://"
+ ],
+ [
+  "adres musi wskazywać plik .gguf",
+  "the address must point to a .gguf file"
+ ],
+ [
+  "pobieranie przerwane",
+  "download interrupted"
+ ],
+ [
+  "wybierz inne państwo",
+  "choose another country"
+ ],
+ [
+  "ta groźba jest już nieaktualna",
+  "this threat has expired"
+ ],
+ [
+  "nie toczycie ze sobą wojny jako strony prowadzące",
+  "you are not the leading sides of a war with each other"
+ ],
+ [
+  "nieznany rodzaj umowy",
+  "unknown type of treaty"
+ ],
+ [
+  "najpierw pokój",
+  "peace first"
+ ],
+ [
+  "taka umowa już obowiązuje",
+  "such a treaty is already in force"
+ ],
+ [
+  "nie ma takiej dwustronnej umowy (z bloku można tylko wystąpić)",
+  "there is no such bilateral treaty (a bloc can only be left)"
+ ],
+ [
+  "ilość musi być dodatnia",
+  "the amount must be positive"
+ ],
+ [
+  "nieznany zakres",
+  "unknown scope"
+ ],
+ [
+  "nie nałożyliśmy sankcji na to państwo",
+  "we have no sanctions on this country"
+ ],
+ [
+  "nieznane żądanie lub groźba",
+  "unknown demand or threat"
+ ],
+ [
+  "ten region nie należy do adresata",
+  "this region does not belong to the addressee"
+ ],
+ [
+  "czekamy jeszcze na odpowiedź na poprzednie ultimatum",
+  "we are still waiting for an answer to the previous ultimatum"
+ ],
+ [
+  "to nie do nas skierowano tę groźbę",
+  "this threat was not addressed to us"
+ ],
+ [
+  "to nie nasza groźba",
+  "this is not our threat"
+ ],
+ [
+  "ta propozycja wygasła",
+  "this offer has expired"
+ ],
+ [
+  "nieznany blok",
+  "unknown bloc"
+ ],
+ [
+  "nie należymy do tego bloku",
+  "we are not in this bloc"
+ ],
+ [
+  "już należymy do tego bloku",
+  "we are already in this bloc"
+ ],
+ [
+  "rozmowy już trwają",
+  "talks are already under way"
+ ],
+ [
+  "już jesteśmy w stanie wojny",
+  "we are already at war"
+ ],
+ [
+  "to nasz sojusznik; najpierw trzeba zerwać sojusz",
+  "this is our ally; the alliance must be broken first"
+ ],
+ [
+  "to państwo nie prowadzi wojny",
+  "this country is not at war"
+ ],
+ [
+  "już uczestniczymy w tej wojnie",
+  "we are already in this war"
+ ],
+ [
+  "ten stan już obowiązuje",
+  "this state is already in force"
+ ],
+ [
+  "mamy już arsenał",
+  "we already have an arsenal"
+ ],
+ [
+  "nie mamy czego testować",
+  "we have nothing to test"
+ ],
+ [
+  "to nasz region",
+  "this is our region"
+ ],
+ [
+  "nie mamy broni jądrowej",
+  "we have no nuclear weapons"
+ ],
+ [
+  "nieznany stan",
+  "unknown state"
+ ],
+ [
+  "ten region nie należy do tego państwa",
+  "this region does not belong to that country"
+ ],
+ [
+  "podaj państwo",
+  "choose a country"
+ ],
+ [
+  "brak danych",
+  "no data"
+ ],
+ [
+  "nie znasz planów tego państwa",
+  "you do not know this country's plans"
+ ],
+ [
+  "to państwo nie ma broni jądrowej",
+  "this country has no nuclear weapons"
+ ],
+ [
+  "gra nie obsługuje przemocy seksualnej",
+  "the game does not support sexual violence"
+ ],
+ [
+  "dzieci nie mogą być celem gróźb ani przemocy",
+  "children cannot be the target of threats or violence"
+ ],
+ [
+  "ta osoba nie żyje",
+  "this person is dead"
+ ],
+ [
+  "ta osoba jest nieosiągalna",
+  "this person cannot be reached"
+ ],
+ [
+  "nie możesz wydać takiego polecenia przeciw głowie własnego rządu",
+  "you cannot give such an order against the head of your own government"
+ ],
+ [
+  "ta osoba nie ma dorosłych bliskich",
+  "this person has no adult relatives"
+ ],
+ [
+  "nie ma takiego krewnego",
+  "there is no such relative"
+ ],
+ [
+  "to nasze własne środki",
+  "these are our own funds"
+ ],
+ [
+  "ten podmiot nie ma kryptowalut",
+  "this entity has no cryptocurrency"
+ ],
+ [
+  "nieznana grupa",
+  "unknown group"
+ ],
+ [
+  "tego podmiotu nie da się okraść",
+  "this entity cannot be robbed"
+ ],
+ [
+  "nieznana redakcja",
+  "unknown newsroom"
+ ],
+ [
+  "wskaż osobę",
+  "choose a person"
+ ],
+ [
+  "to działanie kieruje się przeciw innemu państwu",
+  "this operation is aimed at another country"
+ ],
+ [
+  "agentów werbuje się w obcych państwach",
+  "agents are recruited in foreign countries"
+ ],
+ [
+  "ta osoba nie jest oficerem",
+  "this person is not an officer"
+ ],
+ [
+  "podaj kwotę",
+  "enter an amount"
+ ],
+ [
+  "nie znamy takiego śledztwa",
+  "we know of no such investigation"
+ ],
+ [
+  "przesłuchać można tylko osobę w naszym zasięgu",
+  "only a person within our reach can be questioned"
+ ],
+ [
+  "nikt tam nie poprze zamachu",
+  "nobody there will back a coup"
+ ],
+ [
+  "wskaż, komu o tym mówisz",
+  "choose whom you are telling"
+ ],
+ [
+  "nie wtajemnicza się celu operacji",
+  "the target of an operation is never let in on it"
+ ],
+ [
+  "nie mamy takiego materiału",
+  "we have no such material"
+ ],
+ [
+  "nie mamy na tę osobę żadnego materiału",
+  "we have no material on this person"
+ ],
+ [
+  "nie ma takiej operacji",
+  "there is no such operation"
+ ],
+ [
+  "ta operacja już się zakończyła",
+  "this operation is over"
+ ],
+ [
+  "wskaż obce państwo",
+  "choose a foreign country"
+ ],
+ [
+  "tej osoby nie możemy aresztować",
+  "we cannot arrest this person"
+ ],
+ [
+  "to głowa rządu",
+  "this is the head of government"
+ ],
+ [
+  "ta osoba nie jest u nas uwięziona",
+  "this person is not imprisoned here"
+ ],
+ [
+  "ta osoba nam nie podlega",
+  "this person does not answer to us"
+ ],
+ [
+  "zwolnić można tylko funkcjonariusza; ministrów odwołuje rząd",
+  "only an officer can be dismissed here; ministers are removed by the government"
+ ],
+ [
+  "to przekracza możliwości funduszu operacyjnego",
+  "this is beyond the operational fund"
+ ],
+ [
+  "bez {} nie da się tego wykonać",
+  "this cannot be done without {}"
+ ],
+ [
+  "nieznana osoba",
+  "unknown person"
+ ],
+ [
+  "podaj podmiot",
+  "choose an entity"
+ ],
+ [
+  "to ustalenia innego państwa",
+  "these findings belong to another country"
+ ],
+ [
+  "to służby innego państwa",
+  "these are another country's services"
+ ],
+ [
+  "nie ma takiej rozmowy",
+  "there is no such conversation"
+ ],
+ [
+  "z tą osobą nie da się teraz porozmawiać",
+  "this person cannot be talked to right now"
+ ],
+ [
+  "to ty kierujesz tym rządem",
+  "you run this government yourself"
+ ],
+ [
+  "pusta wypowiedź",
+  "nothing was said"
+ ],
+ [
+  "zbyt długa wypowiedź",
+  "the message is too long"
+ ],
+ [
+  "nie ma takiego ustalenia",
+  "there is no such finding"
+ ],
+ [
+  "{} nie zgadza się na te warunki",
+  "{} does not accept these terms"
+ ],
+ [
+  "ustawa nie zawiera żadnej zmiany, którą da się wprowadzić",
+  "the bill contains no change that can be made"
+ ],
+ [
+  "to nie jest partia z tego państwa",
+  "this party is not from this country"
+ ],
+ [
+  "nie ma takiego projektu w toku",
+  "there is no such bill under way"
+ ],
+ [
+  "nie ma takiej obowiązującej ustawy",
+  "there is no such law in force"
+ ],
+ [
+  "tego urzędu nie obsadza rząd",
+  "the government does not fill this office"
+ ],
+ [
+  "nieznany filar",
+  "unknown pillar"
+ ],
+ [
+  "w tym państwie taki filar nie ma znaczenia",
+  "this pillar does not matter in this country"
+ ],
+ [
+  "ten region nie należy do państwa",
+  "this region does not belong to the country"
+ ],
+ [
+  "to projekt rządu, a nie tej partii",
+  "this is a government bill, not this party's"
+ ],
+ [
+  "nieznany rodzaj oferty",
+  "unknown type of offer"
+ ],
+ [
+  "rząd w dymisji może tylko administrować",
+  "an outgoing government can only administer"
+ ],
+ [
+  "parlament jest rozwiązany; pozostają rozporządzenia",
+  "parliament is dissolved; only decrees remain"
+ ],
+ [
+  "to wymaga ustawy",
+  "this requires a law"
+ ],
+ [
+  "ta partia nie ma posłów",
+  "this party has no seats"
+ ],
+ [
+  "z tą partią jest już umowa w tej sprawie",
+  "there is already a deal with this party on this"
+ ],
+ [
+  "rząd nie może zmienić zdania o własnym projekcie; można go wycofać",
+  "the government cannot change its mind on its own bill; it can withdraw it"
+ ],
+ [
+  "wycofać można tylko własny projekt",
+  "only your own bill can be withdrawn"
+ ],
+ [
+  "tej ustawy nie da się po prostu cofnąć",
+  "this law cannot simply be reversed"
+ ],
+ [
+  "ten ustrój nie zna przedterminowych wyborów na życzenie rządu",
+  "this system has no early elections at the government's request"
+ ],
+ [
+  "w stanie wyjątkowym nie ma wyborów",
+  "there are no elections under a state of emergency"
+ ],
+ [
+  "wybory i tak są tuż za progiem",
+  "an election is just around the corner anyway"
+ ],
+ [
+  "rząd nie zależy od wotum zaufania",
+  "the government does not depend on a confidence vote"
+ ],
+ [
+  "tej osoby nie można powołać",
+  "this person cannot be appointed"
+ ],
+ [
+  "ta osoba już zajmuje ten urząd",
+  "this person already holds this office"
+ ],
+ [
+  "ta osoba odmawia pracy dla tego rządu",
+  "this person refuses to work for this government"
+ ],
+ [
+  "ten urząd jest nieobsadzony",
+  "this office is vacant"
+ ],
+ [
+  "ta partia już rządzi",
+  "this party is already in government"
+ ],
+ [
+  "ta partia nie jest w rządzie",
+  "this party is not in government"
+ ],
+ [
+  "największa partia rządu nie może z niego wyjść",
+  "the largest governing party cannot leave"
+ ],
+ [
+  "nieznany temat",
+  "unknown topic"
+ ],
+ [
+  "stan wyjątkowy nie obowiązuje",
+  "there is no state of emergency"
+ ],
+ [
+  "nieznana dziedzina",
+  "unknown field"
+ ],
+ [
+  "najbliższe wybory są jeszcze zbyt odległe",
+  "the next election is still too far away"
+ ],
+ [
+  "w regionie nie ma komu wypłacić pieniędzy",
+  "there is nobody in the region to pay"
+ ],
+ [
+  "nieznany ustrój",
+  "unknown system of government"
+ ],
+ [
+  "to nie jest istniejąca partia z tego państwa",
+  "this is not an existing party in this country"
+ ],
+ [
+  "rząd nie ma własnej partii",
+  "the government has no party of its own"
+ ],
+ [
+  "bez szefa wywiadu nie da się tego zrobić po cichu",
+  "this cannot be done quietly without an intelligence chief"
+ ],
+ [
+  "na kolejny taki ruch jest jeszcze za wcześnie",
+  "it is too early for another such move"
+ ],
+ [
+  "nieznany rodzaj partii",
+  "unknown type of party"
+ ],
+ [
+  "scena polityczna jest już przepełniona",
+  "the political scene is already crowded"
+ ],
+ [
+  "ta osoba nie może założyć partii w tym państwie",
+  "this person cannot found a party in this country"
+ ],
+ [
+  "szef rządu ma już swoją partię",
+  "the head of government already has a party"
+ ],
+ [
+  "taka partia istnieje naprawdę; wybierz inną nazwę",
+  "such a party really exists; choose another name"
+ ],
+ [
+  "z tą partią nie da się połączyć",
+  "this party cannot be merged with"
+ ],
+ [
+  "nieznana forma",
+  "unknown form"
+ ],
+ [
+  "wspólną listę układa się najwyżej rok przed wyborami",
+  "a joint list can be drawn up at most a year before the election"
+ ],
+ [
+  "ta partia jest już na wspólnej liście",
+  "this party is already on a joint list"
+ ],
+ [
+  "wybierz temat",
+  "choose a topic"
+ ],
+ [
+  "nieznana oś poglądów",
+  "unknown axis of views"
+ ],
+ [
+  "ta osoba nie należy do partii rządzącej",
+  "this person is not in the governing party"
+ ],
+ [
+  "ta osoba już kieruje partią",
+  "this person already leads the party"
+ ],
+ [
+  "partia zmieniła nazwę niedawno",
+  "the party changed its name recently"
+ ],
+ [
+  "nieznana oferta",
+  "unknown offer"
+ ],
+ [
+  "ta osoba nie zasiada w parlamencie",
+  "this person does not sit in parliament"
+ ],
+ [
+  "ta osoba już jest w partii rządzącej",
+  "this person is already in the governing party"
+ ],
+ [
+  "przywódca partii nie porzuci jej dla posady",
+  "a party leader will not leave it for a job"
+ ],
+ [
+  "w tej partii nie ma kogo poróżnić",
+  "there is nobody to set at odds in this party"
+ ],
+ [
+  "własnej partii nie rozbija się od środka",
+  "you do not split your own party from within"
+ ],
+ [
+  "ta partia jest już czujna; trzeba odczekać",
+  "this party is on its guard; wait a while"
+ ],
+ [
+  "w tej partii nie ma nikogo, kto poprowadziłby rozłam",
+  "there is nobody in this party to lead a split"
+ ],
+ [
+  "ta osoba nie może poprowadzić rozłamu w tej partii",
+  "this person cannot lead a split in this party"
+ ],
+ [
+  "ta partia nie czeka na rejestrację",
+  "this party is not waiting for registration"
+ ],
+ [
+  "tej partii nie da się teraz zakazać",
+  "this party cannot be banned now"
+ ],
+ [
+  "partii rządowej nie da się zakazać",
+  "a governing party cannot be banned"
+ ],
+ [
+  "zakaz działającej partii wymaga ustawy",
+  "banning an active party requires a law"
+ ],
+ [
+  "nieznana decyzja",
+  "unknown decision"
+ ],
+ [
+  "ta partia działa legalnie",
+  "this party operates legally"
+ ],
+ [
+  "tego o obcym państwie nie wiadomo",
+  "this is not known about a foreign country"
+ ],
+ [
+  "nie ma takiego projektu",
+  "there is no such bill"
+ ],
+ [
+  "podaj tekst",
+  "enter the text"
+ ],
+ [
+  "podaj państwa i ziarna",
+  "enter countries and seeds"
+ ],
+ [
+  "najpierw skonfiguruj model",
+  "set up a model first"
+ ],
+ [
+  "porównanie już trwa",
+  "a comparison is already running"
+ ],
+ [
+  "nie ma partii",
+  "there is no game"
+ ],
+ [
+  "trwa liczenie tury",
+  "the turn is being calculated"
+ ],
+ [
+  "wybierz państwo",
+  "choose a country"
+ ],
+ [
+  "tym państwem nie można grać",
+  "this country is not playable"
+ ],
+ [
+  "nieznany gracz",
+  "unknown player"
+ ],
+ [
+  "podaj nazwę zapisu",
+  "enter a save name"
+ ],
+ [
+  "zapis nieudany: {}",
+  "saving failed: {}"
+ ],
+ [
+  "nie ma zapisu „{}”",
+  "there is no save “{}”"
+ ],
+ [
+  "podaj nazwę gracza",
+  "enter a player name"
+ ],
+ [
+  "ten gracz jest już połączony",
+  "this player is already connected"
+ ],
+ [
+  "to państwo jest zajęte albo niedostępne",
+  "this country is taken or unavailable"
+ ],
+ [
+  "za dużo graczy",
+  "too many players"
+ ],
+ [
+  "nie prowadzisz państwa",
+  "you do not run a country"
+ ],
+ [
+  "obserwator nie wydaje poleceń",
+  "an observer gives no orders"
+ ],
+ [
+  "brak akcji",
+  "no action given"
+ ],
+ [
+  "tura trwa 1, 3, 6 lub 12 miesięcy",
+  "a turn lasts 1, 3, 6 or 12 months"
+ ],
+ [
+  "dostępne w trybie obserwatora i edytora",
+  "available in observer and editor modes"
+ ],
+ [
+  "{}: adres musi zaczynać się od https://",
+  "{}: the address must start with https://"
+ ],
+ [
+  "nieznana warstwa {}",
+  "unknown layer {}"
+ ],
+ [
+  "to nie jest region tego państwa",
+  "this region is not part of this country"
+ ],
+ [
+  "w tym regionie jest spokojnie",
+  "this region is calm"
+ ],
+ [
+  "nieznany sposób",
+  "unknown method"
+ ],
+ [
+  "brak połączenia",
+  "no connection"
+ ],
+ [
+  "połączenie zerwane",
+  "connection lost"
+ ],
+ [
+  "„{}”: {}",
+  "“{}”: {}"
+ ]
+]
