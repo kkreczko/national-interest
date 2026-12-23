@@ -1,0 +1,21 @@
+[package]
+name = "ni-server"
+version.workspace = true
+edition.workspace = true
+[lib]
+name = "ni_server"
+path = "src/lib.rs"
+[[bin]]
+name = "ni-server"
+path = "src/main.rs"
+[dependencies]
+ni-core.workspace = true
+ni-economy.workspace = true
+ni-society.workspace = true
+ni-politics.workspace = true
+ni-people.workspace = true
+ni-nations.workspace = true
+ni-llm.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rayon.workspace = true

@@ -1,0 +1,10 @@
+[package]
+name = "ni-core"
+version.workspace = true
+edition.workspace = true
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+rmp-serde.workspace = true
+zstd.workspace = true
+rayon.workspace = true
