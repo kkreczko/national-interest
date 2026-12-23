@@ -130,9 +130,9 @@ fn truth(w: &World, c: CountryId, metric: &str) -> Option<(f64, f64, f64)> {
     match metric {
         "nuke_reliability" => if m.nukes == 0 { part(0.0, 0.0) } else { part(m.nuke_reliability, 0.85) },
         "nukes" => sized(m.nukes as f64),
-        "military" => sized(m.personnel * (0.2 + m.equipment) * (0.4 + 0.6 * m.training)),
+        "military" => sized(m.strength()),
         "personnel" => sized(m.personnel),
-        "equipment" => part(m.equipment, 0.5), "readiness" => part(m.readiness, 0.5), "morale" => part(m.morale, 0.6), "supplies" => part(m.supplies, 0.6), "training" => part(m.training, 0.5),
+        "equipment" => sized(m.equipment), "readiness" => part(m.readiness, 0.5), "morale" => part(m.morale, 0.6), "supplies" => part(m.supplies, 0.6), "training" => part(m.training, 0.5),
         "stability" => part(co.politics.stability, 0.6), "approval" => part(co.politics.approval, 0.5), "coup_risk" => part(co.politics.coup_risk.max(co.services.pressure.conspiracy), 0.05), "legitimacy" => part(co.politics.legitimacy, 0.6),
         "gdp" => sized(co.econ.m.gdp), "reserves" => sized(co.econ.m.reserves), "debt" => sized(co.econ.m.debt),
         "counter" => part(co.services.counter, 0.4), "cyber" => part(co.services.cyber, 0.3), "foreign" => part(co.services.foreign, 0.4),
@@ -156,7 +156,7 @@ pub fn estimate(w: &World, viewer: CountryId, subject: CountryId, metric: &str) 
         value += (claimed - value) * k;
         spread += 0.05 * scale;
     }
-    let (lo, hi) = if scale == 1.0 && !matches!(metric, "nukes" | "military" | "personnel" | "gdp" | "reserves" | "debt") { (0.0, 1.0) } else { (0.0, f64::MAX) };
+    let (lo, hi) = if scale == 1.0 && !matches!(metric, "nukes" | "military" | "equipment" | "personnel" | "gdp" | "reserves" | "debt") { (0.0, 1.0) } else { (0.0, f64::MAX) };
     let value = value.clamp(lo, hi);
     Some(Estimate { value, low: (value - spread).max(lo), high: (value + spread).min(hi), confidence: conf })
 }

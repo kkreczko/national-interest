@@ -15,6 +15,11 @@ pub struct Military {
     #[serde(default)] pub nuke_program: f64,
     #[serde(default)] pub tested: Option<Date>,
 }
+impl Military {
+    pub fn strength(&self) -> f64 {
+        (self.personnel / 1000.0).max(0.05).powf(0.45) * (self.equipment / 1000.0).max(0.02).powf(0.55) * (0.5 + 0.5 * self.training) * (0.4 + 0.6 * self.morale) * (0.5 + 0.5 * self.supplies) * (0.6 + 0.4 * self.readiness)
+    }
+}
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Relation {

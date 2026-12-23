@@ -41,13 +41,15 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "game.save" => { if s.busy() { return Err("trwa liczenie tury".into()); } s.with(|g| s.save(g, text("name")?)).map(|_| json!({})) }
         "game.status" => s.with(|g| Ok(s.status(g))),
         "game.end_turn" => s.end_turn(player),
-        "game.settings" => s.with_idle(|g| {
+        "game.settings" => {
+            if p["lang"].is_string() { s.press.lock().unwrap().clear(); }
+            s.with_idle(|g| {
             if let Some(l) = p["lang"].as_str().filter(|l| ["pl", "en"].contains(l)) { g.meta.lang = l.into(); g.engine.world.settings.lang = l.into(); }
             let q = g.meta.players.iter_mut().find(|q| q.id == player).ok_or("nieznany gracz")?;
             if let Some(m) = p["turn_months"].as_u64() { if ![1, 3, 6, 12].contains(&m) { return Err("tura trwa 1, 3, 6 lub 12 miesięcy".into()); } q.turn_months = m as u32; }
             if let Some(x) = p["interrupt"].as_f64() { q.interrupt = x.clamp(0.0, 101.0); }
             Ok(json!(q))
-        }),
+        })}
         "game.auto" => {
             s.with(|g| if g.meta.mode == Mode::Play { Err("dostępne w trybie obserwatora i edytora".into()) } else { Ok(()) })?;
             if let Some(d) = p["delay_ms"].as_u64() { s.delay_ms.store(d.min(10_000) as u32, Ordering::SeqCst); }

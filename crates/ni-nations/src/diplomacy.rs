@@ -47,16 +47,16 @@ pub fn willing(w: &World, t: CountryId, f: CountryId, k: TreatyKind) -> Vec<(&'s
 }
 pub fn sum(v: &[(&str, f64)]) -> f64 { v.iter().map(|x| x.1).sum() }
 
-pub fn harm(w: &World, ctx: &Ctx, near: &[std::collections::BTreeSet<CountryId>], from: CountryId, to: CountryId, means: &str) -> f64 {
+pub fn harm(w: &World, near: &[std::collections::BTreeSet<CountryId>], from: CountryId, to: CountryId, means: &str) -> f64 {
     match means {
         "sanctions" => (1.6 * trade_share(w, to, from)).min(0.7),
         "break_relations" => (0.05 + 0.5 * trade_share(w, to, from)).min(0.4),
         "end_aid" => if wars_of(w, to).next().is_some() && w.diplomacy.treaty(from, to, TreatyKind::Aid) { 0.5 } else if allied(w, from, to) { 0.4 } else { 0.05 },
         "nuclear" => 1.0,
-        _ => { let r = known_strength(w, ctx, to, from) * reach(w, near, from, to) / (strength(w.country(to)) * 1.5).max(1e-6); 0.85 * r / (0.6 + r) }
+        _ => { let r = known_strength(w, to, from) * reach(w, near, from, to) / (strength(w.country(to)) * 1.5).max(1e-6); 0.85 * r / (0.6 + r) }
     }
 }
-pub fn belief(w: &World, ctx: &Ctx, near: &[std::collections::BTreeSet<CountryId>], from: CountryId, to: CountryId, means: &str) -> [f64; 3] {
+pub fn belief(w: &World, near: &[std::collections::BTreeSet<CountryId>], from: CountryId, to: CountryId, means: &str) -> [f64; 3] {
     let resolve = w.diplomacy.resolve[from.i()];
     let hot = aggression(w, from);
     let hostile = (-w.diplomacy.score(from, to) / 100.0).clamp(0.0, 1.0);
@@ -67,7 +67,7 @@ pub fn belief(w: &World, ctx: &Ctx, near: &[std::collections::BTreeSet<CountryId
             [nuke_belief(w, to, from), will, if umbrella(w, to) { 0.3 } else { 1.0 }]
         }
         "war" => {
-            let r = known_strength(w, ctx, to, from) * reach(w, near, from, to) / (strength(w.country(to)) * 1.3).max(1e-6);
+            let r = known_strength(w, to, from) * reach(w, near, from, to) / (strength(w.country(to)) * 1.3).max(1e-6);
             [r / (0.8 + r), (0.2 + 0.4 * hot + 0.3 * resolve + 0.2 * hostile).min(1.0), if umbrella(w, to) { 0.35 } else { 1.0 }]
         }
         _ => [1.0, (0.35 + 0.6 * resolve).min(0.95), 1.0],
@@ -82,9 +82,9 @@ pub fn demand_cost(w: &World, from: CountryId, to: CountryId, demand: &str, p: &
         _ => 0.3,
     }
 }
-pub fn would_comply(w: &World, ctx: &Ctx, near: &[std::collections::BTreeSet<CountryId>], t: &Threat) -> f64 {
-    let b = belief(w, ctx, near, t.from, t.to, &t.action).iter().product::<f64>();
-    b * harm(w, ctx, near, t.from, t.to, &t.action) - demand_cost(w, t.from, t.to, &t.demand, &t.params)
+pub fn would_comply(w: &World, near: &[std::collections::BTreeSet<CountryId>], t: &Threat) -> f64 {
+    let b = belief(w, near, t.from, t.to, &t.action).iter().product::<f64>();
+    b * harm(w, near, t.from, t.to, &t.action) - demand_cost(w, t.from, t.to, &t.demand, &t.params)
 }
 pub fn comply(w: &mut World, ctx: &Ctx, i: usize) {
     let t = w.diplomacy.threats[i].clone();
@@ -257,9 +257,9 @@ fn threats(w: &mut World, ctx: &Ctx, near: &[std::collections::BTreeSet<CountryI
     for i in 0..w.diplomacy.threats.len() {
         let t = w.diplomacy.threats[i].clone();
         if t.resolved { continue; }
-        let b: f64 = belief(w, ctx, near, t.from, t.to, &t.action).iter().product();
+        let b: f64 = belief(w, near, t.from, t.to, &t.action).iter().product();
         w.diplomacy.threats[i].believed = b;
-        if !answers_himself(w, t.to) && would_comply(w, ctx, near, &t) > 0.0 { comply(w, ctx, i); continue; }
+        if !answers_himself(w, t.to) && would_comply(w, near, &t) > 0.0 { comply(w, ctx, i); continue; }
         let grace = i32::from(answers_himself(w, t.from));
         if w.date >= t.deadline.plus(grace) {
             let act = !answers_himself(w, t.from) && !t.nuclear && w.diplomacy.resolve[t.from.i()] * (0.5 + aggression(w, t.from)) > if t.action == "war" { 0.75 } else { 0.3 };
