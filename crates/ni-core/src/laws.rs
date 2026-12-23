@@ -87,7 +87,7 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
             (LawOp::Subsidy { industry: a, .. }, LawOp::Subsidy { industry: b, .. }) => a == b,
             (LawOp::Program { name: a, .. }, LawOp::Program { name: b, .. } | LawOp::CancelProgram { name: b }) => a == b,
             (LawOp::IndustryRule { industry: a, .. }, LawOp::IndustryRule { industry: b, .. }) => a == b,
-            (LawOp::Ban { subject: a, label: x, .. }, LawOp::Ban { subject: b, label: y, .. }) | (LawOp::Limit { matter: a, label: x, .. }, LawOp::Limit { matter: b, label: y, .. }) => a == b && (a != "other" || x == y),
+            (LawOp::Ban { subject: a, label: x, .. }, LawOp::Ban { subject: b, label: y, .. }) | (LawOp::Limit { matter: a, label: x, .. }, LawOp::Limit { matter: b, label: y, .. }) => a == b && (x == y || a != "other" && (x.is_empty() || y.is_empty())),
             (LawOp::Declaration { matter: a, label: x, .. }, LawOp::Declaration { matter: b, label: y, .. }) => a == b && x == y,
             (LawOp::Levy { base: a, label: x, who: g, .. }, LawOp::Levy { base: b, label: y, who: h, .. }) => a == b && g == h && (a != "other" || x == y),
             (LawOp::Benefit { who: a, label: x, .. }, LawOp::Benefit { who: b, label: y, .. }) => a == b && x == y,

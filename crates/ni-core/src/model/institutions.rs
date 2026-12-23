@@ -100,11 +100,12 @@ pub struct InstitutionDef {
 pub struct MatterDef {
     pub id: String, pub kind: String, pub name_pl: String, pub name_en: String, pub axes: Views, pub say: String, pub economy: String,
     pub effects: BTreeMap<String, f64>, pub groups: BTreeMap<String, f64>, pub links: BTreeMap<String, f64>, pub constitutional: bool,
-    pub demand: f64,
+    pub demand: f64, pub share: f64, pub shares: BTreeMap<String, f64>, pub visible: f64,
     pub take: f64, pub count: f64, pub rate: f64, pub amount: f64, pub avoid: f64, pub payers: BTreeMap<String, f64>, pub firms: BTreeMap<String, f64>, pub start: f64,
     pub eligible: BTreeMap<String, f64>, pub pillar: Option<usize>,
     pub unit: String, pub side: String, pub free: f64, pub strict: f64, pub default: f64, pub price: Option<String>,
 }
+impl MatterDef { pub fn covers(&self, iso: &str) -> f64 { self.shares.get(iso).copied().unwrap_or(self.share) } }
 pub fn by_group(m: &BTreeMap<String, f64>) -> [f64; 10] { std::array::from_fn(|i| m.get(GroupKind::ALL[i].id()).copied().unwrap_or(0.0)) }
 
 #[derive(Clone, Debug, Default)]
