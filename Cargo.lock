@@ -955,6 +955,7 @@ name = "ni-politics"
 version = "0.1.0"
 dependencies = [
  "ni-core",
+ "ni-people",
  "rayon",
  "serde",
  "serde_json",

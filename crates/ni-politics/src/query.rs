@@ -1,7 +1,7 @@
 use crate::{actions, agenda, appeal, government, laws, parliament::{self, Forecast, Sponsor}, parties, power, reform::{self, Crowd}, speech, support};
 use ni_core::prelude::*;
 
-pub struct Q<'a> { pub w: &'a World, pub ctx: &'a Ctx<'a>, pub c: CountryId, pub sees: bool, pub lang: &'a str }
+pub struct Q<'a> { pub w: &'a World, pub ctx: &'a Ctx<'a>, pub c: CountryId, pub sees: bool, pub knows: bool, pub lang: &'a str }
 
 impl Q<'_> {
     fn t(&self, key: &str) -> String { self.ctx.data.text(self.lang, key).to_string() }
@@ -215,7 +215,7 @@ impl Q<'_> {
     }
     fn policies(&self) -> Value {
         let (co, data) = (self.co(), self.ctx.data);
-        json!(data.policies.iter().enumerate().map(|(i, d)| { let v = co.policies[i]; json!({"id": d.id, "name": if self.lang == "pl" { &d.name_pl } else { &d.name_en }, "domain": d.domain, "domain_name": self.t(&format!("domain.{}", d.domain)), "unit": d.unit, "min": d.min, "max": d.max, "value": v, "shown": laws::format_value(data, self.lang, d, v), "usual": co.politics.norms.get(i),
+        json!(data.policies.iter().enumerate().map(|(i, d)| { let v = co.enacted(data, PolicyId(i as u16)); let now = co.politics.delivery.list.iter().rev().find_map(|r| r.steps.iter().find_map(|s| match s { RollStep::Policy { policy, from, to, .. } if *policy == d.id => Some(from + (to - from) * if self.knows || r.done <= 0.0 { r.reach(s.need()) } else { (r.reach(s.need()) * r.told / r.done).min(1.0) }), _ => None })).unwrap_or(co.policies[i]); json!({"id": d.id, "name": if self.lang == "pl" { &d.name_pl } else { &d.name_en }, "domain": d.domain, "domain_name": self.t(&format!("domain.{}", d.domain)), "unit": d.unit, "min": d.min, "max": d.max, "value": v, "shown": laws::format_value(data, self.lang, d, v), "practice": now, "practice_shown": laws::format_value(data, self.lang, d, now), "usual": co.politics.norms.get(i),
             "decree": laws::decree_cost(co, data, self.w.date, &[LawOp::SetPolicy { policy: d.id.clone(), value: if v < d.max { d.max } else { d.min } }])}) }).collect::<Vec<_>>())
     }
 }
@@ -224,10 +224,10 @@ fn band(x: f64) -> usize { match x { x if x < 30.0 => 0, x if x < 44.0 => 1, x i
 pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
     let country = params["country"].as_str().and_then(|k| ctx.data.find_country(k).or(match k.parse() { Ok(EntityRef::Country(c)) => Some(c), _ => None })).or(params["country"].as_u64().map(|i| CountryId(i as u16))).or(viewer.country);
     let lang = params["lang"].as_str().unwrap_or(&w.settings.lang);
-    const METHODS: [&str; 19] = ["plan", "institutions", "bricks", "pressure", "government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
+    const METHODS: [&str; 21] = ["succession", "rollouts", "plan", "institutions", "bricks", "pressure", "government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
     if !METHODS.contains(&method) { return None; }
     let Some(c) = country.filter(|c| c.i() < w.countries.len()) else { return Some(Err("podaj państwo".into())) };
-    let q = Q { w, ctx, c, sees: viewer.sees(c), lang };
+    let q = Q { w, ctx, c, sees: viewer.sees(c), knows: viewer.omniscient, lang };
     let p = q.pol();
     let private = || if q.sees { Ok(()) } else { Err("tego o obcym państwie nie wiadomo".to_string()) };
     let party = || params["party"].as_u64().or(params["party"].as_str().and_then(|s| match s.parse() { Ok(EntityRef::Party(k, i)) if k == c => Some(i as u64), _ => None })).filter(|i| (*i as usize) < p.parties.len()).map(|i| i as u8).ok_or("nieznana partia".to_string());
@@ -245,9 +245,11 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value)
                 let ops = actions::parse_ops(w, ctx.data, c, &params["ops"])?;
                 let ex = ctx.exposure(w, c, &ops);
                 let f = parliament::forecast(w, ctx.data, c, &ops, Sponsor::GOVERNMENT, &[], &ex);
-                json!({"ops": ops, "changes": q.describe(&ops), "parts": laws::parts(w, ctx.data, c, lang, &ops), "constitutional": parliament::constitutional(q.co(), ctx.data, &ops), "forecast": q.forecast(&f), "exposure": q.exposures(&ex), "budget": -laws::fiscal(q.co(), ctx.data, &ops) * q.co().econ.m.gdp, "size": laws::size(q.co(), ctx.data, &ops), "cost": agenda::bill_cost(q.co(), ctx.data, &ops), "decree": laws::decree_cost(q.co(), ctx.data, w.date, &ops)})
+                json!({"ops": ops, "changes": q.describe(&ops), "parts": laws::parts(w, ctx.data, c, lang, &ops), "constitutional": parliament::constitutional(q.co(), ctx.data, &ops), "forecast": q.forecast(&f), "exposure": q.exposures(&ex), "budget": -laws::fiscal(q.co(), ctx.data, &ops) * q.co().econ.m.gdp, "size": laws::size(q.co(), ctx.data, &ops), "cost": agenda::bill_cost(q.co(), ctx.data, &ops), "decree": laws::decree_cost(q.co(), ctx.data, w.date, &ops), "rollout": crate::drive::estimate(w, ctx.data, c, &ops)})
             }
             "laws" => q.laws(),
+            "succession" => crate::succession::view(w, ctx, c, q.sees, lang),
+            "rollouts" => crate::drive::view(w, ctx, c, q.sees, viewer.omniscient, lang),
             "institutions" => q.institutions(),
             "bricks" => q.bricks(),
             "elections" => q.elections(),

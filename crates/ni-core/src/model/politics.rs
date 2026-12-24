@@ -181,6 +181,9 @@ pub struct Politics {
     #[serde(default)] pub anchors: BTreeMap<String, f64>,
     #[serde(default)] pub unmet: f64,
     #[serde(default)] pub roster: BTreeMap<PersonId, u8>,
+    #[serde(default)] pub delivery: super::Delivery,
+    #[serde(default)] pub succession: super::Succession,
+    #[serde(default)] pub crisis: super::CrisisBook,
 }
 impl Politics {
     pub fn holder(&self, o: Office) -> Option<PersonId> { self.offices.iter().find(|x| x.0 == o).map(|x| x.1) }

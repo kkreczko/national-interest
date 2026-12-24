@@ -4,11 +4,13 @@ func title() -> String:
 	return Kit.t("panel.cabinet")
 
 func tabs() -> Array:
-	return ["government", "delegation", "pillars", "pledges", "assessment"] if Game.sees(Game.me()) else ["government", "assessment"]
+	return ["government", "delivery", "succession", "delegation", "pillars", "pledges", "assessment"] if Game.sees(Game.me()) else ["government", "succession", "assessment"]
 
 func fill(t: String) -> void:
 	match t:
 		"government": await _government()
+		"delivery": await _delivery()
+		"succession": await _succession()
 		"delegation": await _delegation()
 		"pillars": await _pillars()
 		"pledges": await _pledges()
@@ -115,3 +117,161 @@ func _assessment() -> void:
 		c.add_child(Kit.row([Kit.wide(Kit.text(x.name)), Kit.bar(x.value / 100.0, Look.BLUE, 8, 130), Kit.number(I18n.num(x.value, 0))]))
 		c.add_child(Kit.dim(x.text))
 		add(c)
+	await _crises()
+
+func _crises() -> void:
+	var g: Variant = await get_data("crisis.history")
+	if g == null or g.past.is_empty():
+		return
+	section(Kit.t("ui.crisis.past"))
+	var soft := float(g.precedent)
+	add(Kit.meter(Kit.t("ui.crisis.reputation"), clampf(0.5 - soft * 0.5, 0.0, 1.0), Look.BLUE))
+	add(Kit.dim(Kit.t("ui.crisis.reputation_" + ("soft" if soft > 0.15 else ("firm" if soft < -0.15 else "even"))), 15))
+	for x in g.past:
+		add(Kit.row([Kit.wide(Kit.para(x.ending_name, 16)), Kit.dim("%s · %s" % [x.title, I18n.date(int(x.date))], 14)]))
+
+func _delivery() -> void:
+	var g: Variant = await get_data("politics.rollouts")
+	if g == null:
+		return
+	add(Kit.dim(Kit.t("ui.delivery.about"), 15))
+	add(Kit.flow([Kit.stat(Kit.t("ui.delivery.capacity"), "%s · %s" % [I18n.percent(g.capacity, 0), g.grade_name], Look.score(g.capacity * 2.0 - 1.0))], 28))
+	var tools := Kit.flow([Panels.act("politics.digitize"), Panels.act("politics.replace_staff"), Panels.act("politics.emergency")], 6)
+	add(tools)
+	section(Kit.t("ui.delivery.list"))
+	if g.get("list", []).is_empty():
+		add(Kit.dim(Kit.t("ui.delivery.none"), 15))
+	for r in g.get("list", []):
+		add(_rollout(r))
+	section(Kit.t("ui.delivery.parts"))
+	add(Kit.reasons(g.parts.map(func(x: Dictionary) -> Dictionary: return {"text": x.name, "value": x.value}), 2.0))
+
+func _rollout(r: Dictionary) -> Control:
+	var c := Kit.col(6)
+	var state := Kit.t("ui.delivery.stuck") if r.stuck else (Kit.t("ui.delivery.months", {"n": I18n.num(r.months_left, 0)}) if r.months_left < 200 else "")
+	c.add_child(Kit.row([Kit.para(r.title, 18, Look.TEXT, Look.ui_bold), Kit.text(state, 14, Look.RED if r.stuck else Look.TEXT_DIM)]))
+	var tone: Color = Look.RED.lerp(Look.GREEN, float(r.done))
+	var bar := Kit.bar(r.done, tone, 11, 120)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.add_child(Kit.row([Kit.text(Kit.t("ui.delivery.in_practice"), 15), bar, Kit.number(I18n.percent(r.done, 0), Look.TEXT, 18)]))
+	var note := Kit.t("ui.delivery.audited") if r.verified else Kit.t("ui.delivery.reported")
+	if r.ceiling < 0.97:
+		note += " · " + Kit.t("ui.delivery.ceiling", {"p": I18n.percent(r.ceiling, 0)})
+	c.add_child(Kit.dim(note, 14))
+	for s in r.steps:
+		var line := Kit.row([Kit.para(s.name, 15)], 8)
+		if s.kind == "policy":
+			line.add_child(Kit.text("%s → %s → %s" % [s.from, s.now, s.to], 15, Look.TEXT, Look.condensed_bold))
+			line.tooltip_text = "%s → %s → %s" % [s.from, Kit.t("ui.delivery.now"), Kit.t("ui.delivery.enacted")]
+		else:
+			line.add_child(Kit.number(I18n.percent(s.done, 0), Look.TEXT, 15))
+		c.add_child(line)
+	var people := Kit.flow([Kit.text(Kit.t("ui.delivery.minister") + ": " + str(r.office_name if r.office_name != null else ""), 15, Look.TEXT_DIM)], 8)
+	if r.minister != null:
+		people.add_child(Kit.entity("person:%d" % int(r.minister.id), r.minister.name, 15))
+	if r.envoy != null:
+		people.add_child(Kit.text(Kit.t("ui.delivery.envoy") + ":", 15, Look.TEXT_DIM))
+		people.add_child(Kit.entity("person:%d" % int(r.envoy.id), r.envoy.name, 15))
+	c.add_child(people)
+	if not r.drags.is_empty():
+		c.add_child(Kit.text(Kit.t("ui.delivery.why"), 15, Look.TEXT, Look.caps))
+		for d in r.drags.slice(0, 6):
+			var tag: Control = Kit.para(d.name, 15)
+			var line := Kit.row([tag], 8)
+			if d.who != null and str(d.who).begins_with("person"):
+				line.add_child(Kit.entity(str(d.who), d.who_name, 14))
+			line.add_child(Kit.signed_bar(float(d.value) * 2.0, 80))
+			line.add_child(Kit.fixed(Kit.number(Kit.signed(d.value), Look.score(signf(d.value)), 15), 48))
+			c.add_child(line)
+	if r.lost != null and r.lost > 0:
+		c.add_child(Kit.para(Kit.t("ui.delivery.stolen") + ": " + I18n.money(r.lost), 15, Look.RED))
+	if Game.can_act():
+		var law := int(r.law)
+		c.add_child(Kit.flow([
+			Kit.button(Kit.t("ui.delivery.unpriority" if r.priority else "ui.delivery.priority"), func() -> void: _step("expedite", {"law": law, "on": not r.priority})),
+			Panels.act("politics.envoy", {"law": law}, Kit.t("ui.delivery.envoy")),
+			Panels.act("politics.rollout_money", {"law": law}, Kit.t("ui.delivery.money")),
+			Panels.act("politics.inspect", {"law": law}, Kit.t("ui.delivery.inspect")),
+			Kit.button(Kit.t("ui.delivery.take_back" if r.local else "ui.delivery.entrust"), func() -> void: _step("entrust", {"law": law, "on": not r.local})),
+		], 6))
+	return Kit.card(c)
+
+func _step(action: String, params: Dictionary) -> void:
+	var r: Dictionary = await Game.act("politics." + action, params)
+	if r.ok and is_inside_tree():
+		reload()
+
+func _figure(p: Dictionary, about: String, extra: Control = null) -> Control:
+	var c := Kit.col(0)
+	c.add_child(Kit.entity(str(p.ref), p.name, 18))
+	c.add_child(Kit.para("%s · %s" % [about, Kit.t("ui.years", {"n": int(p.age)})], 14, Look.TEXT_DIM))
+	if p.office != null:
+		c.add_child(Kit.dim(p.office, 13))
+	var line := Kit.row([Portrait.of(p, 52), c], 12)
+	if extra:
+		line.add_child(extra)
+	return line
+
+func _succession() -> void:
+	var g: Variant = await get_data("politics.succession")
+	if g == null:
+		return
+	if g.leader != null:
+		add(_figure(g.leader, Kit.t("ui.succession.leader")))
+	if g.acting != null:
+		add(Kit.para(Kit.t("ui.succession.acting", {"who": g.acting.who.name if g.acting.who != null else "–"}), 16, Look.RED, Look.ui_bold))
+	if g.regency != null:
+		add(Kit.para(Kit.t("ui.succession.regency", {"date": I18n.date(int(g.regency.until))}), 16, Look.AMBER))
+	var h: Variant = g.get("health")
+	if h != null:
+		section(Kit.t("ui.succession.health"))
+		add(Kit.para(h.grade_name, 18, Look.TEXT, Look.serif))
+		if h.ills.is_empty():
+			add(Kit.dim(Kit.t("ui.succession.healthy"), 15))
+		for i in h.ills:
+			add(Kit.row([Kit.para(i.name, 16), Kit.bar(i.grade, Look.RED, 8, 110), Kit.text(I18n.date(int(i.since)), 14, Look.TEXT_DIM)]))
+		if h.away != null:
+			add(Kit.para(Kit.t("ui.succession.away", {"date": I18n.date(int(h.away))}), 15, Look.RED))
+		if h.hush:
+			add(Kit.para(Kit.t("ui.succession.hush"), 15, Look.AMBER))
+		if h.stress != null:
+			add(Kit.meter(Kit.t("ui.succession.stress"), h.stress, Look.AMBER))
+		if h.hush and h.gossip != null:
+			add(Kit.meter(Kit.t("ui.succession.gossip"), clampf(h.gossip, 0, 1), Look.RED))
+		if Game.can_act():
+			add(Kit.flow([Panels.act("people.health_statement"), Panels.act("people.leader_leave")], 6))
+	section(Kit.t("ui.succession.rule"))
+	add(Kit.para(g.rule_name, 17, Look.TEXT, Look.ui_bold))
+	add(Kit.dim(g.rule_text, 15))
+	if g.deputy != null:
+		add(_figure(g.deputy, "%s: %s" % [Kit.t("ui.succession.deputy"), g.deputy_title]))
+	if g.contest != null:
+		section(Kit.t("ui.succession.contest"))
+		add(Kit.dim(Kit.t("ui.succession.until", {"date": I18n.date(int(g.contest.until))}), 15))
+		_rivals(g.contest.rivals, true)
+	section(Kit.t("ui.succession.blessed"))
+	if g.heir != null:
+		add(_figure(g.heir, Kit.t("ui.succession.blessed")))
+	else:
+		add(Kit.dim(Kit.t("ui.succession.none"), 15))
+	if g.get("testament") != null:
+		add(_figure(g.testament, Kit.t("ui.succession.testament")))
+	if g.get("clarity") != null:
+		add(Kit.meter(Kit.t("ui.succession.clarity"), g.clarity, Look.GREEN if g.clarity > 0.5 else Look.RED))
+	if g.has("backing"):
+		add(Kit.meter(Kit.t("ui.succession.backing"), clampf(g.backing, 0, 1)))
+	if Game.can_act():
+		add(Kit.flow([Panels.act("politics.anoint"), Panels.act("politics.build_base"), Panels.act("politics.testament")], 6))
+	if g.contest == null and not g.get("rivals", []).is_empty():
+		section(Kit.t("ui.succession.rivals"))
+		_rivals(g.rivals, false)
+
+func _rivals(list: Array, live: bool) -> void:
+	for r in list:
+		if r.who == null:
+			continue
+		var side := Kit.row([Kit.bar(clampf(r.force, 0, 1), Look.BLUE, 9, 90)], 8)
+		side.size_flags_horizontal = Control.SIZE_SHRINK_END
+		if live and Game.can_act():
+			side.add_child(Panels.act("politics.back_rival", {"person": r.who.ref}, Kit.t("ui.succession.back")))
+		add(_figure(r.who, r.base_name, side))

@@ -2,6 +2,8 @@ mod actions;
 mod agenda;
 mod appeal;
 pub mod brand;
+pub mod crisis;
+mod drive;
 mod elections;
 mod government;
 pub mod laws;
@@ -13,8 +15,10 @@ mod power;
 mod powers;
 mod query;
 mod reform;
+pub mod rollout;
 mod setup;
 mod speech;
+mod succession;
 mod support;
 
 pub use laws::{describe_ops, law_catalog, law_schema, parse_op, parse_op_in, parts};
@@ -42,15 +46,17 @@ impl System for PoliticsSystem {
             power::norms(c);
         });
         let crowds = parties::members(w);
+        let heads = rollout::heads(w);
         for c in w.country_ids() {
             parties::month(w, ctx, c, &crowds[c.i()]);
+            rollout::month(w, ctx, c, &heads[c.i()]);
             reform::month(w, ctx, c);
+            succession::month(w, ctx, c);
             if government::needs_staff(w, c) { government::staff(w, c); }
             power::emergency(w, c);
             power::legitimacy(w, ctx, c);
             power::pillars(w, ctx, c);
             power::stability(w, c);
-            power::succession(w, ctx, c);
             power::plots(w, ctx, c);
             power::revolt(w, ctx, c);
             government::negotiate(w, ctx, c);
@@ -62,9 +68,9 @@ impl System for PoliticsSystem {
             power::capital(w, ctx, c);
         }
     }
-    fn actions(&self) -> Vec<ActionDef> { let mut v = actions::defs(); v.extend(moves::defs()); v.extend(powers::acts::defs()); v }
-    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { if powers::acts::owns(&cmd.action) { powers::acts::preview(w, ctx, cmd) } else if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::preview(w, ctx, cmd) } else { actions::preview(w, ctx, cmd) } }
-    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { if powers::acts::owns(&cmd.action) { powers::acts::apply(w, ctx, cmd) } else if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::apply(w, ctx, cmd) } else { actions::apply(w, ctx, cmd) } }
+    fn actions(&self) -> Vec<ActionDef> { let mut v = actions::defs(); v.extend(moves::defs()); v.extend(powers::acts::defs()); v.extend(drive::defs()); v.extend(succession::defs()); v }
+    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { if powers::acts::owns(&cmd.action) { powers::acts::preview(w, ctx, cmd) } else if drive::owns(&cmd.action) { drive::preview(w, ctx, cmd) } else if succession::owns(&cmd.action) { succession::preview(w, ctx, cmd) } else if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::preview(w, ctx, cmd) } else { actions::preview(w, ctx, cmd) } }
+    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { if powers::acts::owns(&cmd.action) { powers::acts::apply(w, ctx, cmd) } else if drive::owns(&cmd.action) { drive::apply(w, ctx, cmd) } else if succession::owns(&cmd.action) { succession::apply(w, ctx, cmd) } else if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::apply(w, ctx, cmd) } else { actions::apply(w, ctx, cmd) } }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> {
         let c = w.country(actor);
         let changes = laws::changes(c, ctx.data, ops);
@@ -82,6 +88,6 @@ impl System for PoliticsSystem {
         out.extend(reform::exposure(w, ctx.data, actor, ops));
         out
     }
-    fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { let mut v = agenda::candidates(w, ctx, actor); v.extend(moves::candidates(w, ctx, actor)); v }
+    fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { let mut v = agenda::candidates(w, ctx, actor); v.extend(moves::candidates(w, ctx, actor)); v.extend(drive::candidates(w, ctx, actor)); v.extend(succession::candidates(w, ctx, actor)); v }
     fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { powers::view::query(w, ctx, viewer, method, params).or_else(|| query::query(w, ctx, viewer, method, params)) }
 }

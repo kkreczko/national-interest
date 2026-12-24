@@ -5,6 +5,10 @@ var steps: Array = []
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
+	if OS.has_environment("NI_SIZE"):
+		var wh := OS.get_environment("NI_SIZE").split("x")
+		get_window().mode = Window.MODE_WINDOWED
+		get_window().size = Vector2i(int(wh[0]), int(wh[1]))
 	add_child(load("res://ui/ui.tscn").instantiate())
 	if OS.has_environment("NI_MAP"):
 		add_child(load("res://map/map.tscn").instantiate())
@@ -44,6 +48,10 @@ func _run() -> void:
 		await Game.turn_finished
 	if OS.has_environment("NI_DO"):
 		for x in JSON.parse_string(OS.get_environment("NI_DO")):
+			if x.get("method", "") == "turn":
+				Game.end_turn()
+				await Game.turn_finished
+				continue
 			var r: Dictionary = await Net.ask(x.get("method", "action.execute"), x.merged({"country": Game.me()}))
 			print("KOMUNIKAT ", x.get("action", x.get("method", "")), " ", JSON.stringify(r).left(300))
 	if OS.has_environment("NI_LAYER"):

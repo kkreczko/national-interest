@@ -439,6 +439,11 @@ pub fn persona(w: &World, ctx: &Ctx, viewer: Viewer, p: PersonId) -> Value {
         "secret_plans_known": plans, "recent_news": news,
         "situation": {"approval": round(co.politics.approval), "stability": round(co.politics.stability), "inflation": round(co.econ.m.inflation), "unemployment": round(co.econ.m.unemployment), "regime": co.politics.regime},
     });
+    if !x.vitals.ills.is_empty() || x.vitals.away.is_some() { out["health"] = json!({"illnesses": x.vitals.ills.iter().map(|i| text(&format!("illness.{}", i.kind))).collect::<Vec<_>>(), "unable_to_work": x.vitals.away.is_some(), "kept_secret": x.vitals.hush}); }
+    let crisis = viewer.country.into_iter().chain([x.country]).filter_map(|c| w.country(c).politics.crisis.open.as_ref()).find(|k| k.cast.values().any(|q| *q == p));
+    if let Some(k) = crisis {
+        out["crisis_right_now"] = json!({"what": text(&format!("crisis.{}.title", k.kind)), "stage": text(&format!("crisis.{}.{}", k.kind, k.phase)), "own_role": k.cast.iter().find(|r| *r.1 == p).map(|r| text(&format!("crisis.role.{}", r.0))), "hours_left": (k.due - k.hour).round(), "tension": level(k.gauges.get("tension").copied().unwrap_or(0.5)), "latest_reports": k.feed.iter().rev().filter(|f| f.kind != "secret").take(4).map(|f| w.render(d, lang, &f.key, &f.args)).collect::<Vec<_>>()});
+    }
     if let Some(c) = viewer.country {
         out["talks_to"] = json!({"leader": w.people.get(w.country(c).politics.leader().i()).map(|p| p.name()), "country": name(E::Country(c)), "own_government": c == x.country, "attitude": round(x.opinion_of(talk_country)), "relations_between_countries": round(w.diplomacy.score(x.country, c))});
         if c != x.country { out["why_attitude_to_interlocutor"] = json!(thinks(talk_country)); }

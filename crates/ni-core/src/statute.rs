@@ -52,7 +52,7 @@ pub fn expand(co: &Country, data: &GameData, ops: Vec<LawOp>) -> Vec<LawOp> {
         }
         out.push(op);
     }
-    let goal = |p: crate::prelude::PolicyId| co.institutions.phases.iter().rev().find(|f| f.policy == data.policies[p.i()].id).map_or(co.policies[p.i()], |f| f.to);
+    let goal = |p: crate::prelude::PolicyId| co.enacted(data, p);
     let fixed = |v: &[LawOp], id: &str| v.iter().any(|o| matches!(o, LawOp::SetPolicy { policy, .. } if policy == id));
     let mut extra: Vec<LawOp> = vec![];
     let set = |extra: &mut Vec<LawOp>, id: &str, value: f64| {

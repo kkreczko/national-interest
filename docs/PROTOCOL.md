@@ -185,6 +185,35 @@ Partie (grupa akcji `parties`): `found_party {person, kind, issue?, name?, again
 
 Klucze napisów dla opcji: `choice.politics.*`, `offer.*`, `stance.*`, `office.*`, `pillar.*`, `address.*`, `domain.*`, `regime.*`.
 
+### Implementing decisions (`politics.rollouts {country}`)
+
+A law sets the enacted value. `c.policies[...]` and `c.measures` always hold the value **in force in practice**, which approaches the enacted one as the offices do their work. The enacted value is given by `Country::enacted(data, policy)`, the full text of a measure by `delivery.full(measure)`. In `politics.policies`, `value` is the enacted value, `practice` the state in practice and `practice_shown` the state according to reports.
+
+Returns `capacity` (0–1), `grade, grade_name, parts[{id, name, value}], digital, building` and, for your own country, `list[{law, title, since, office, office_name, minister, envoy, done, ceiling, months_left, stuck, verified, audited, priority, local, extra, cost, steps[{kind, name, from, now, to, done}], drags[{id, name, value, who, who_name}], lost, programme}]`. `done` is the degree of implementation **according to reports**: when officials are afraid, it is inflated. The true one appears after an audit (`verified`), after a leak, or to an omniscient viewer.
+
+Actions: `politics.expedite {law, on}` (three at a time at most), `envoy {law, person?}` (without a person it dismisses), `rollout_money {law, budget}`, `inspect {law}`, `replace_staff {office}`, `digitize {budget}`, `entrust {law, on}`. The preview of a law has `forecast.rollout {months, ceiling, office, why}`.
+
+### Health and succession (`politics.succession {country}`)
+
+`rule, rule_name, rule_text` (how the system hands over power), `leader, deputy, deputy_title, acting, regency, heir, contest {kind, old, since, until, rivals[{who, base, base_name, force}]}`; for your own country also `clarity, backing, testament, strain, rivals[]`. `health {grade, stress, wear, away, leave, hush, open, gossip, ills[{id, name, since, grade}]}` is always visible at home, and abroad only when the illness is public.
+
+Actions: `politics.anoint {person}`, `testament {person}`, `build_base {budget}`, `back_rival {person}`, `people.health_statement {open}` (the truth or a denial), `people.leader_leave {months}`.
+
+## Crisis staff (`crisis.*`)
+
+A crisis has phases and a clock counted in hours. The clock moves only with decisions, conversations and waiting. The end of the turn closes an open crisis with the staff's own decisions. In countries run by the algorithm, and in observer mode, a crisis is settled at once and the outcome goes to the chronicle as `crisis.<kind>.end.<ending>`. The start of a player's crisis is the event `crisis.<kind>.start` with an importance of at least 64, so it interrupts the turn.
+
+| Query | Parameters | Result |
+|---|---|---|
+| `crisis.current` | `country` | `{open, last}`: the crisis under way and the last one closed, both in the same form or `null` |
+| `crisis.history` | `country` | `past[{kind, title, ending, ending_name, tone, date, foe}]`, `precedent` (−1: known for firmness, 1: known for giving way) |
+
+Form of a crisis: `id, kind, icon, title, brief, phase, phase_name, phase_text, hour, due, opened, stake, place` (region id from `client/map/map.json`), `foe, region, dead, channel, currency, gauges[{id, name, about, value, start}]` (`tension, edge, trust, public, intel`), `feed[{hour, text, source, source_name, sure, kind}]` (`kind`: `report, secret, rumour, result, setback`), `cast[{role, role_name, person, ref, name, face, female, age, country, calling, foreign, opinion, topics[{id, name}]}]`, `advice[{person, name, face, female, age, country, role, office, option, option_name, text}]`, `options[{id, name, about, lean, hours, capital, covert, money, blocked, sure, low, high, good[], bad[]}]`, `words[]`, `steps[]`, `stall, bluff` (a chance or `null`), `can_channel`. `calling` (and `role` in `advice`) is `officer`, `cleric` or `civilian` and only picks the portrait. After the end, `ending {id, title, text, tone, marks[{id, name, value}]}`.
+
+`low` and `high` are the staff's estimate, not the true chance: the lower the intelligence (`intel`), the wider and the more skewed the range. The true chance (`odds`) and an adviser's honesty (`honest`) are only for an omniscient viewer.
+
+Actions: `crisis.choose {option}`, `wait {hours}`, `talk {role, topic: ask|press|offer|threaten|reassure}` (a canned answer that depends on the person's attitude, one hour per conversation), `stall`, `bluff`, `channel`, `delegate`. In editor mode `launch {kind, foe?}` starts the chosen crisis at once. A free conversation (`people.talk`) with a participant also moves the gauges, once per phase, depending on its tone.
+
 ## Ludzie, wywiad i prasa (`people.*`)
 Osoba to `person:<id>`, państwo w parametrze `country`: kod ISO, numer albo `country:<id>`. Opcjonalne `lang`. Gracz dostaje tylko to, co wie jego państwo; tryb obserwatora i edytora widzi wszystko. Skrót osoby (`brief`): `{id, name, female, face, age, country, role, roles[], position, office, party, party_name, employer, employer_name, region, status, influence, opinion, known}`. `opinion` liczy się tylko ze znanych powodów, `known` 0–1 mówi, jak pełna jest teczka.
 

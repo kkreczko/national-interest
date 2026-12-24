@@ -350,17 +350,17 @@ fn impeachment(w: &mut World, ctx: &Ctx, c: CountryId) {
 
 pub fn replace_leader(w: &mut World, ctx: &Ctx, c: CountryId, reason: &str) {
     let old = w.country(c).politics.government.leader;
-    let old_name = leader_name(w, c);
-    let p = &w.country(c).politics;
-    let l = lead(p);
+    let l = lead(&w.country(c).politics);
     let next = w.people.iter().filter(|x| x.country == c && x.active() && x.id != old && x.party == l && l.is_some() && x.roles.iter().any(|r| matches!(r, Role::Politician | Role::Mp | Role::Minister)))
-        .max_by(|a, b| { let k = |x: &Person| x.influence + 0.5 * x.traits.ambition + 0.3 * x.traits.competence; k(a).total_cmp(&k(b)).then(b.id.cmp(&a.id)) }).map(|x| (x.id, x.name(), x.female));
-    let (id, name, female) = next.map_or((None, String::new(), false), |x| (Some(x.0), x.1, x.2));
-    let co = p.government.coalition.clone();
+        .max_by(|a, b| { let k = |x: &Person| x.influence + 0.5 * x.traits.ambition + 0.3 * x.traits.competence; k(a).total_cmp(&k(b)).then(b.id.cmp(&a.id)) }).map(|x| x.id);
+    install(w, ctx, c, next, reason);
+}
+pub fn install(w: &mut World, ctx: &Ctx, c: CountryId, id: Option<PersonId>, reason: &str) {
+    let (name, female) = id.map_or((String::new(), false), |x| (w.person(x).name(), w.person(x).female));
     let pol = &mut w.country_mut(c).politics;
-    if let Some(l) = l { let q = &mut pol.parties[l as usize]; q.leader = id; q.leader_name = name.clone(); q.leader_female = female; q.appeal += 0.12; }
+    let co = pol.government.coalition.clone();
+    if let Some(l) = lead(pol) { let q = &mut pol.parties[l as usize]; q.leader = id; q.leader_name = name.clone(); q.leader_female = female; q.appeal += 0.12; }
     if let (Some(pr), Regime::Presidential) = (&mut pol.presidency, pol.regime) { pr.person = id; pr.name = name.clone(); pr.female = female; }
-    let _ = old_name;
     change(w, ctx, c, co, Some((id, name)), reason, None);
 }
 
