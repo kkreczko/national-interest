@@ -16,7 +16,7 @@ pub fn forecast(w: &World, b: &Book, s: &Sector, side: usize) -> Vec<(&'static s
     let r = front::field(w, s, side);
     let g = b.ground[r.i()];
     let fort = w.warfare.works.get(&r).copied().unwrap_or(0.0);
-    let wet = w.climate.now.get(r.i()).copied().unwrap_or_default();
+    let wet = sky(w, r);
     let (mud, snow) = weather(&wet);
     let river = if r == s.ends[1 - side] { (0.7 * s.river + 0.3 * g.river).min(1.0) } else { g.river * 0.6 };
     vec![
@@ -33,6 +33,7 @@ pub fn forecast(w: &World, b: &Book, s: &Sector, side: usize) -> Vec<(&'static s
 }
 pub fn odds(v: &[(&str, f64)]) -> f64 { let x: f64 = v.iter().map(|x| x.1).sum(); 1.0 / (1.0 + (-2.6 * x).exp()) }
 
+fn sky(w: &World, r: RegionId) -> climate::Weather { if w.climate.calm { climate::Weather::default() } else { w.climate.now.get(r.i()).copied().unwrap_or_default() } }
 pub fn weather(x: &climate::Weather) -> (f64, f64) {
     let soft = if x.temp > 1.0 { ((x.soil as f64 - 0.6) / 0.35).clamp(0.0, 1.0) * (0.5 + 0.5 * (x.rain as f64 / 80.0).min(1.0)) } else { 0.0 };
     (soft, (x.snow as f64 / 60.0).clamp(0.0, 1.0))
@@ -76,7 +77,7 @@ pub fn open(w: &mut World, ctx: &Ctx, b: &Book, sector: u32, side: usize, limite
     let lead = [0, 1].map(|k| { let mut n = std::collections::BTreeMap::<CountryId, usize>::new(); for (c, _) in &picked[k] { *n.entry(*c).or_default() += 1; } n.into_iter().max_by_key(|x| (x.1, std::cmp::Reverse(x.0))).map_or(members(&x, k)[0], |x| x.0) });
     let g = b.ground[region.i()];
     let fort = w.warfare.works.get(&region).copied().unwrap_or(0.0);
-    let (mud, snow) = weather(&w.climate.now.get(region.i()).copied().unwrap_or_default());
+    let (mud, snow) = weather(&sky(w, region));
     let river = if region == s.ends[1 - side] { (0.7 * s.river + 0.3 * g.river + if front::beach(w, &s) { 0.8 } else { 0.0 }).min(1.0) } else { g.river * 0.6 };
     let (cols, rows) = ((width / KM_PER_CELL).round().max(6.0) as usize, (field::DEPTH / KM_PER_CELL) as usize);
     let seed = rng.next_u64();
