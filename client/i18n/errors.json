@@ -1310,5 +1310,309 @@
  [
   "układ wymaga rezygnacji z broni jądrowej",
   "the treaty requires giving up nuclear weapons"
+ ],
+ [
+  "brak danych o pogodzie",
+  "no weather data"
+ ],
+ [
+  "czekamy już na odpowiedź na naszą ofertę",
+  "we are already waiting for a reply to our offer"
+ ],
+ [
+  "komisja już badała tę sprawę",
+  "a commission has already looked into this"
+ ],
+ [
+  "kwarantanna ma sens tylko przy epidemii",
+  "quarantine only makes sense during an epidemic"
+ ],
+ [
+  "kwota musi być dodatnia",
+  "the amount must be positive"
+ ],
+ [
+  "magazyny rezerw żywności są puste",
+  "the food reserve stores are empty"
+ ],
+ [
+  "nie da się cofnąć podanych już liczb inaczej niż przyznając się do prawdy",
+  "figures already announced can only be taken back by admitting the truth"
+ ],
+ [
+  "nie ma gdzie tego zbudować",
+  "there is nowhere to build this"
+ ],
+ [
+  "nie ma tu czego badać",
+  "there is nothing to investigate here"
+ ],
+ [
+  "nie mamy wojska, które mogłoby pomóc",
+  "we have no troops able to help"
+ ],
+ [
+  "nieznany komunikat",
+  "unknown message"
+ ],
+ [
+  "oferta wygasła",
+  "the offer has expired"
+ ],
+ [
+  "podaj region",
+  "name a region"
+ ],
+ [
+  "prawda o ofiarach już wyszła na jaw",
+  "the truth about the casualties is already out"
+ ],
+ [
+  "prośba o pomoc jest już w stolicach",
+  "the request for help has already reached the capitals"
+ ],
+ [
+  "ta klęska dotknęła inne państwo",
+  "this disaster struck another country"
+ ],
+ [
+  "ta klęska jest za mała, by prosić świat o pomoc",
+  "this disaster is too small to ask the world for help"
+ ],
+ [
+  "ta klęska już się skończyła",
+  "this disaster is already over"
+ ],
+ [
+  "taki poziom już mamy",
+  "we are already at this level"
+ ],
+ [
+  "ten region jest pod okupacją",
+  "this region is under occupation"
+ ],
+ [
+  "ten region nie należy do nas",
+  "this region is not ours"
+ ],
+ [
+  "to nasza klęska, wybierz pomoc krajową",
+  "this is our own disaster, choose domestic relief"
+ ],
+ [
+  "w tym regionie nie ma czego odbudowywać",
+  "there is nothing to rebuild in this region"
+ ],
+ [
+  "właśnie to mówimy ludziom",
+  "that is what we are already telling people"
+ ],
+ [
+  "nie ma scenariusza na rok {}",
+  "there is no scenario for the year {}"
+ ],
+ [
+  "salda zmienia editor.money",
+  "balances are changed with editor.money"
+ ],
+ [
+  "ustawa niczego nie zmienia w tej instytucji",
+  "the law changes nothing in this institution"
+ ],
+ [
+  "podaj region początkowy i docelowy",
+  "name the origin and destination regions"
+ ],
+ [
+  "model wczytuje się zbyt długo; spróbuj mniejszego pliku albo mniejszego kontekstu",
+  "the model is taking too long to load; try a smaller file or a smaller context"
+ ],
+ [
+  "llama-server zakończył pracę: {}",
+  "llama-server has stopped: {}"
+ ],
+ [
+  "bitwa jest już policzona do końca tego tygodnia",
+  "the battle is already resolved through the end of this week"
+ ],
+ [
+  "brakuje ludzi: najpierw mobilizacja albo pobór",
+  "not enough men: mobilise or conscript first"
+ ],
+ [
+  "mamy już zbyt wiele związków",
+  "we already have too many formations"
+ ],
+ [
+  "na tym odcinku dowodzi sojusznik",
+  "an ally commands this sector"
+ ],
+ [
+  "na tym odcinku nie mamy wojsk",
+  "we have no troops in this sector"
+ ],
+ [
+  "nie ma takiego związku",
+  "there is no such formation"
+ ],
+ [
+  "nie mamy floty zdolnej przerzucić desant",
+  "we have no fleet able to carry a landing force"
+ ],
+ [
+  "nie mamy portu, z którego mógłby wyjść desant",
+  "we have no port a landing force could sail from"
+ ],
+ [
+  "nie znamy szczegółów tego związku",
+  "we do not know the details of this formation"
+ ],
+ [
+  "nie znamy szczegółów tych sił",
+  "we do not know the details of these forces"
+ ],
+ [
+  "nieznana bitwa",
+  "unknown battle"
+ ],
+ [
+  "nieznana postawa",
+  "unknown posture"
+ ],
+ [
+  "nieznany rozkaz",
+  "unknown order"
+ ],
+ [
+  "podaj bitwę",
+  "name a battle"
+ ],
+ [
+  "podaj głębokość na polu bitwy (y)",
+  "give the depth on the battlefield (y)"
+ ],
+ [
+  "podaj punkt na polu bitwy (x)",
+  "give the point on the battlefield (x)"
+ ],
+ [
+  "podaj związek",
+  "name a formation"
+ ],
+ [
+  "szef sztabu nie dowodzi korpusem",
+  "the chief of staff does not command a corps"
+ ],
+ [
+  "ta bitwa jest już rozstrzygnięta",
+  "this battle is already decided"
+ ],
+ [
+  "ta polityka już obowiązuje",
+  "this policy is already in force"
+ ],
+ [
+  "tam nie możemy rozmieścić wojsk: potrzebny własny teren, sojusz albo prawo do baz",
+  "we cannot deploy troops there: it takes our own territory, an alliance or basing rights"
+ ],
+ [
+  "ten region jest już ogłoszony naszym",
+  "this region has already been declared ours"
+ ],
+ [
+  "ten region nie ma wybrzeża",
+  "this region has no coast"
+ ],
+ [
+  "ten związek dopiero się formuje",
+  "this formation is still being raised"
+ ],
+ [
+  "ten związek jest w walce",
+  "this formation is in combat"
+ ],
+ [
+  "to nie jest nasz czynny oficer",
+  "this is not one of our serving officers"
+ ],
+ [
+  "to państwo nie jest od nas zależne",
+  "this country is not our dependency"
+ ],
+ [
+  "tą bitwą dowodzi sojusznik",
+  "an ally commands this battle"
+ ],
+ [
+  "umacniać można tylko teren, który kontrolujemy",
+  "we can only fortify ground we control"
+ ],
+ [
+  "w tym regionie trwa bitwa",
+  "a battle is under way in this region"
+ ],
+ [
+  "nieznana prośba {}",
+  "unknown request {}"
+ ],
+ [
+  "nieznana operacja „{}”",
+  "unknown operation “{}”"
+ ],
+ [
+  "zły numer firmy",
+  "invalid company number"
+ ],
+ [
+  "zły numer partii",
+  "invalid party number"
+ ],
+ [
+  "zapis nieudany",
+  "saving failed"
+ ],
+ [
+  "brak danych o technologii",
+  "no technology data"
+ ],
+ [
+  "jesteśmy z tym państwem w stanie wojny",
+  "we are at war with this country"
+ ],
+ [
+  "partnerzy pokrywają już większość kosztów",
+  "partners already cover most of the cost"
+ ],
+ [
+  "prowadzimy już tyle programów, ile zdołamy nadzorować",
+  "we are already running as many programmes as we can oversee"
+ ],
+ [
+  "taki poziom kontroli już obowiązuje",
+  "this level of control is already in force"
+ ],
+ [
+  "ten podział już obowiązuje",
+  "this allocation is already in force"
+ ],
+ [
+  "to państwo już uczestniczy w programie",
+  "this country already takes part in the programme"
+ ],
+ [
+  "trzeba finansować choć jedną dziedzinę",
+  "at least one field must be funded"
+ ],
+ [
+  "w tej dziedzinie nie mają nad nami przewagi",
+  "they have no lead over us in this field"
+ ],
+ [
+  "w tej dziedzinie nie mamy im czego pokazać",
+  "we have nothing to show them in this field"
+ ],
+ [
+  "wskaż inne państwo",
+  "choose another country"
  ]
 ]
