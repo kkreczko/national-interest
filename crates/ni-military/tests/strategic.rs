@@ -347,3 +347,27 @@ fn every_order_works_and_is_translated() {
         for k in keys { assert_ne!(d.text(lang, &k), k); }
     }
 }
+
+#[test]
+fn a_no_fly_zone_grounds_the_weak_and_costs_the_defiant() {
+    let run = |ban: bool, defy: bool| {
+        let mut e = engine(8);
+        alone(&mut e, &["SAU", "IRN"]);
+        war(&mut e, "IRN", "SAU");
+        if defy { human(&mut e, &["IRN"]); }
+        if ban { let since = e.world.date; let until = since.plus(24); e.world.orgs.mandates.push(ni_core::model::orgs::Mandate { target: id("IRN"), kind: "no_fly".into(), since, until, backers: ["USA", "GBR", "FRA"].map(id).to_vec(), cause: CauseId::default() }); }
+        for _ in 0..3 {
+            if defy { for q in &mut e.world.country_mut(id("IRN")).forces.wings { q.task = Sortie::Cover; q.manual = true; } }
+            months(&mut e, 1);
+        }
+        let i = e.world.country(id("IRN"));
+        let up: f64 = i.forces.wings.iter().filter(|q| !matches!(q.task, Sortie::Rest | Sortie::Lift)).map(|q| q.planes).sum();
+        (lost(i), up, e.world.events.iter().filter(|x| x.key == "military.no_fly").count())
+    };
+    let (free, open, bold) = (run(false, false), run(true, false), run(true, true));
+    let e = { let mut e = engine(8); let since = e.world.date; e.world.orgs.mandates.push(ni_core::model::orgs::Mandate { target: id("IRN"), kind: "no_fly".into(), since, until: since.plus(24), backers: ["USA", "GBR", "FRA"].map(id).to_vec(), cause: CauseId::default() }); e };
+    println!("nadzór {:.2}", ni_military::air::police(&e.world, id("IRN")));
+    println!("strefa zakazu lotów: bez zakazu {free:?}, sztab wobec zakazu {open:?}, loty mimo zakazu {bold:?}");
+    assert!(free.1 > 50.0 && open.1 < 0.5 * free.1);
+    assert!(bold.0 > 1.5 * free.0 && bold.0 > 1.5 * open.0 && bold.2 > 0);
+}
