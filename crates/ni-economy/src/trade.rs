@@ -66,13 +66,20 @@ pub fn way(st: &Stat, w: &World, from: CountryId, to: CountryId, g: usize) -> Wa
     Way { open, cost: if open > 0.0 { (pipe.0 * pipe.1 + ship.0 * ship.1) / open } else { 0.0 }, toll: if open > 0.0 { toll * pipe.0 / open } else { 0.0 }, lng: if open > 0.0 { ship.0 / open } else { 0.0 }, main: r, alt: sea }
 }
 
+pub fn offer(st: &Stat, w: &World, e: usize, g: usize) -> f64 {
+    if st.sigma[g] < 3.5 || st.sec[st.makers[g][0].0] != Sec::Mining { return 1.0; }
+    let exp = &w.countries[e].econ;
+    let own = exp.x.pd[g] / crate::money::invoice(exp, true).max(1e-12);
+    (w.trade.world_price.get(g).copied().unwrap_or(1.0) / own.max(1e-9)).powf(0.7).clamp(0.5, 2.0)
+}
+
 pub fn landed(st: &Stat, w: &World, bans: &Bans, tariff: f64, c: usize, e: usize, g: usize, cost: f64, evade: bool) -> (f64, f64, f64) {
     let (imp, exp) = (&w.countries[c].econ, &w.countries[e].econ);
     let raw = st.sigma[g] >= 3.5;
-    let fob = exp.x.pd[g] / crate::money::invoice(exp, raw) * crate::money::invoice(imp, raw) * if evade { 1.35 } else { 1.0 };
+    let fob = exp.x.pd[g] / crate::money::invoice(exp, raw) * crate::money::invoice(imp, raw) * if evade { 1.35 } else { offer(st, w, e, g) };
     let duty = if st.illegal[g] || evade { 0.0 } else { fob * bans.duty(tariff, c, e, g, st.food[g]) };
     let tonnes = if g == st.id.electricity { exp.x.gwh } else { st.tonnes[g] };
-    (fob, duty, tonnes * cost * imp.x.haul / 1e6 * imp.m.fx * imp.price[st.id.freight].max(0.2) / imp.m.fx.max(1e-9))
+    (fob, duty, tonnes * cost * imp.x.haul * crate::growth::gain(&imp.x, crate::growth::Gain::Haul) / 1e6 * imp.m.fx * imp.price[st.id.freight].max(0.2 * imp.x.price0[st.id.freight] * imp.m.cpi) / imp.m.fx.max(1e-9))
 }
 
 fn sensitive(d: &GameData, g: usize) -> bool { matches!(d.goods[g].id.as_str(), "semiconductors" | "advanced_weapons" | "aircraft" | "robots" | "instruments" | "nuclear_fuel" | "drones" | "military_vehicles" | "warships" | "composites") }
@@ -102,7 +109,7 @@ pub fn ship(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, frozen: bool) {
                 let usd = fob * q / me.econ.m.fx;
                 let raw = st.sigma[g] >= 3.5;
                 let seller = &wr.country(*e).econ;
-                let kept = (seller.m.fx / crate::money::invoice(seller, raw) * crate::money::invoice(&me.econ, raw) / me.econ.m.fx).clamp(0.3, 3.0);
+                let kept = (seller.m.fx / crate::money::invoice(seller, raw) * crate::money::invoice(&me.econ, raw) / me.econ.m.fx).clamp(0.3, 3.0) * if evade { 1.0 } else { offer(st, wr, e.i(), g) };
                 s.by.push((e.0, g as u16, q, usd, q * kept));
                 if !st.illegal[g] { s.usd += usd * (1.0 + way.toll); }
                 let load = if g == st.id.electricity { q * wr.country(*e).econ.x.gwh } else { q * st.tonnes[g] / 1000.0 };
@@ -181,7 +188,7 @@ fn load_network(w: &mut World, frozen: bool) {
             let u = net::usable(e);
             let hard = if matches!(e.mode, Mode::PipelineOil | Mode::PipelineGas | Mode::Power) { 1.0 } else { 1.4 };
             open = open.min(if u <= 0.0 { 0.0 } else { (r.open.max(0.03) * (hard * u / e.load.max(1e-6)).min(1.25)).clamp(0.02, 1.0) });
-            cost += net::edge_cost(r.cargo, e, regions).unwrap_or(0.0) * (1.0 + 1.2 * (e.load / u.max(0.05) - 0.9).max(0.0));
+            cost += net::edge_cost(r.cargo, e, regions).unwrap_or(0.0) * (1.0 + 1.2 * (e.load / u.max(0.05) - 0.9).clamp(0.0, 1.8));
         }
         r.open = if open <= 0.0 { 0.0 } else { r.open + (open - r.open) * 0.35 };
         r.cost = cost;
@@ -200,7 +207,7 @@ pub fn order(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, choose: bool) 
             wr.trade.shares[c][g].iter().map(|(e, s)| {
                 if q <= 0.0 { return 0.0; }
                 let way = way(st, wr, *e, me.id, g);
-                let mut o = q * *s as f64;
+                let mut o = q * *s as f64 * if st.roaming[g] { (1.0 - me.econ.x.felt().borders) * (1.0 - wr.country(*e).econ.x.felt().borders) } else { 1.0 };
                 if let Some(k) = wr.trade.contracts.iter().find(|k| k.from == *e && k.to == me.id && k.good.i() == g && k.until > wr.date) { o = o.max(k.weekly); }
                 if bans.banned(c, e.i(), g) { o = o.min(q * evasion(wr, *e)); }
                 if way.alt.is_some() { let pipe = way.main.map_or(0.0, |r| if wr.trade.routes[r].cost < 1e9 { wr.trade.routes[r].open } else { 0.0 }); lng += o * (1.0 - pipe); }
@@ -229,7 +236,7 @@ pub fn score(st: &Stat, d: &GameData, w: &World, bans: &Bans, tariff: f64, c: us
     let (a, b, f) = landed(st, w, bans, tariff, c, e, g, way.cost, evade);
     let x = &them.econ.x;
     let rel = w.diplomacy.rel(me.id, them.id);
-    let mut s = pref * ((a * (1.0 + way.toll) + b + f) / (1.0 - bans.friction(c, e)) / me.econ.m.fx).max(1e-3).powf(-st.sigma[g]) * x.knowhow[st.makers[g][0].0].powf(1.5) * x.range.max(0.01) * (0.006 * (rel.score - rel.base)).exp() * (0.15 + 0.85 * way.open) * (0.1 + 0.9 * x.ex_fill[g]);
+    let mut s = pref * ((a * (1.0 + way.toll) * (-x.chase.worth).exp() + b + f) / (1.0 - bans.friction(c, e)) / me.econ.m.fx).max(1e-3).powf(-st.sigma[g]) * x.knowhow[st.makers[g][0].0].powf(1.5) * x.range.max(0.01) * (0.006 * (rel.score - rel.base)).exp() * (0.15 + 0.85 * way.open) * (0.1 + 0.9 * x.ex_fill[g]);
     if let Some(k) = &bans.gates { s *= k.factor(st, c, e, g); }
     if evade { s *= evasion(w, them.id); }
     if bans.tech(c, e) && sensitive(d, g) { s *= 0.15; }
@@ -308,11 +315,31 @@ pub fn bilateral(st: &Stat, d: &GameData, w: &World, s: &mut [crate::calib::Solv
     };
     let (gas, power) = (link(Cargo::PipeGas), link(Cargo::Power));
     let near: Vec<f64> = (0..n * n).map(|k| km(k / n, k % n)).collect();
-    let tables: Vec<Vec<Vec<(CountryId, f32)>>> = (0..st.ng).into_par_iter().map(|g| {
+    let known: Vec<(usize, usize, f64)> = d.extra("economy/partners.json").and_then(|v| v[d.start.to_string()].as_object().cloned()).into_iter().flatten().filter_map(|(c, v)| Some((d.find_country(&c)?, v))).flat_map(|(c, v)| v.as_object().cloned().unwrap_or_default().into_iter().filter_map(move |(e, q)| Some((c.i(), d.find_country(&e)?.i(), q.as_f64()?)))).collect();
+    let mut lean = vec![1.0; n * n];
+    let passes = if known.is_empty() { 1 } else { 5 };
+    let mut tables = vec![];
+    for pass in 0..passes {
+        tables = spread(st, d, w, s, &near, &gas, &power, &bans, &lean);
+        if pass + 1 == passes { break; }
+        for c in known.iter().map(|k| k.0).collect::<BTreeSet<_>>() {
+            let mut got = vec![0.0; n];
+            for g in (0..st.ng).filter(|g| st.storable[*g]) { for (e, q) in &tables[g][c] { got[e.i()] += s[c].m[g] * *q as f64; } }
+            let all: f64 = got.iter().sum::<f64>().max(1e-9);
+            for (_, e, q) in known.iter().filter(|k| k.0 == c) { let v = &mut lean[c * n + e]; *v = (*v * (q / (got[*e] / all).max(1e-4)).powf(1.2).clamp(0.2, 5.0)).clamp(0.05, 25.0); }
+        }
+    }
+    for (g, t) in tables.into_iter().enumerate() { for (c, v) in t.into_iter().enumerate() { s[c].shares[g] = v; } }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn spread(st: &Stat, d: &GameData, w: &World, s: &[crate::calib::Solved], near: &[f64], gas: &[bool], power: &[bool], bans: &Bans, lean: &[f64]) -> Vec<Vec<Vec<(CountryId, f32)>>> {
+    let n = s.len();
+    (0..st.ng).into_par_iter().map(|g| {
         let gamma = if g == st.id.electricity { 2.0 } else if g == st.id.gas { 1.3 } else if !st.storable[g] { 0.7 } else if st.sigma[g] >= 5.0 { 0.75 } else { 1.3 };
         let mut a: Vec<Vec<f64>> = (0..n).map(|c| (0..n).map(|e| {
             if c == e || s[e].e[g] <= 0.0 || s[c].m[g] <= 0.0 { return 0.0; }
-            let mut k = s[e].e[g] * (near[c * n + e] + 300.0).powf(-gamma);
+            let mut k = s[e].e[g] * (near[c * n + e] + 300.0).powf(-gamma) * lean[c * n + e];
             let (x, y) = (&w.countries[c], &w.countries[e]);
             for (b, f) in [("EU", 1.7), ("EAEU", 2.0), ("GCC", 1.4)] { if x.in_bloc(b) && y.in_bloc(b) { k *= f; } }
             k *= (w.diplomacy.score(x.id, y.id) * 0.012).exp();
@@ -342,8 +369,7 @@ pub fn bilateral(st: &Stat, d: &GameData, w: &World, s: &mut [crate::calib::Solv
             }
         }
         a.into_iter().map(|row| { let t: f64 = row.iter().sum(); let mut v: Vec<(CountryId, f32)> = row.iter().enumerate().filter(|x| *x.1 > 0.0).map(|(e, x)| (CountryId(e as u16), (x / t) as f32)).collect(); v.sort_by(|x, y| y.1.total_cmp(&x.1).then(x.0.cmp(&y.0))); v }).collect()
-    }).collect();
-    for (g, t) in tables.into_iter().enumerate() { for (c, v) in t.into_iter().enumerate() { s[c].shares[g] = v; } }
+    }).collect()
 }
 
 pub fn variety(st: &Stat, w: &mut World) {

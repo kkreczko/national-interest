@@ -21,7 +21,7 @@ pub fn stamp(n: &Network) -> u64 {
     n.edges.iter().enumerate().fold(n.edges.len() as u64, |h, (i, e)| { let s = (usable(e) * 4.0).round() as u64; if s == 4 { h } else { mix(h ^ ((i as u64) << 8 | s)) } })
 }
 
-pub(crate) fn busy(e: &Edge) -> f64 { 1.0 + (1.0 - usable(e)) * 3.0 + (e.load - 1.0).max(0.0) * 1.5 }
+pub(crate) fn busy(e: &Edge) -> f64 { 1.0 + (1.0 - usable(e)) * 3.0 + (e.load - 1.0).clamp(0.0, 1.5) * 1.5 }
 
 pub(crate) struct Graph { pub(crate) adj: Vec<Vec<(u16, u32, f64)>> }
 fn graph(w: &World, cargo: Cargo) -> Graph {

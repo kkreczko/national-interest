@@ -1,0 +1,334 @@
+use crate::{stat::*, trade};
+use ni_core::prelude::*;
+
+pub const ACTIONS: [&str; 4] = ["arms_order", "arms_cancel", "war_economy", "crisis_shield"];
+const CIVIL: [(&str, &str); 6] = [("car_ind", "arms_ind"), ("parts_ind", "arms_ind"), ("machinery_ind", "arms_ind"), ("transport_equipment", "arms_ind"), ("appliance_ind", "arms_ind"), ("electronics_ind", "advanced_arms")];
+const REACH: f64 = 0.45;
+const YIELD: f64 = 0.6;
+
+#[derive(Clone, Debug)]
+pub struct Class { pub id: String, pub good: GoodId, pub price: f64, pub months: i32 }
+
+pub fn classes(d: &GameData) -> Vec<Class> {
+    let mut v = vec![];
+    let mut add = |id: String, good: &str, price: f64, months: i32| if price > 0.0 && let Some(g) = d.find_good(good) { v.push(Class { id, good: g, price, months }) };
+    let list = |file: &str, key: &str| d.extra(file).and_then(|x| x[key].as_array().cloned()).unwrap_or_default();
+    let name = |x: &Value| x["id"].as_str().unwrap_or_default().to_string();
+    let price = |x: &Value| x["price"].as_f64().unwrap_or(0.0);
+    for x in list("military/arms.json", "gear") { let p = price(&x); add(name(&x), x["good"].as_str().unwrap_or("military_vehicles"), p, if p > 3.0 { 14 } else { 6 }); }
+    for x in list("military/air.json", "roles") { let k = name(&x); add(format!("air.{k}"), if k == "drone" { "drones" } else { "aircraft" }, price(&x), if k == "drone" { 8 } else { 26 }); }
+    for x in list("military/navy.json", "ships") { add(format!("navy.{}", name(&x)), "warships", price(&x), x["build"].as_i64().unwrap_or(30) as i32); }
+    for x in list("military/strategic.json", "stores") { let k = name(&x); add(format!("store.{k}"), if k == "drones" { "drones" } else { "advanced_weapons" }, price(&x), 10); }
+    v
+}
+
+fn maker(st: &Stat, g: usize) -> usize { st.makers[g][0].0 }
+pub fn able(st: &Stat, c: &Country, g: usize) -> f64 { crate::month::capacity(st, c)[g] }
+fn usd(c: &Country, g: usize) -> f64 { c.econ.x.pd[g] / c.econ.m.fx.max(1e-12) }
+fn free(st: &Stat, c: &Country, k: &Class) -> f64 {
+    let busy: f64 = c.econ.x.arms.orders.iter().filter(|o| o.good == k.good && o.seller.is_none() && o.state == OrderState::Open).map(|o| (o.count - o.ready) * o.unit / (o.months - o.lead).max(1) as f64 / 4.0).sum();
+    (able(st, c, k.good.i()) * 0.8 - busy).max(0.0)
+}
+
+pub struct Deal { pub class: Class, pub count: f64, pub seller: Option<CountryId>, pub firm: Option<FirmId>, pub months: i32, pub lead: i32, pub unit: f64, pub cost: f64, pub offset: f64, pub licence: bool }
+
+pub fn deal(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Deal, String> {
+    let me = cmd.actor;
+    let c = w.country(me);
+    let id = cmd.str("class")?;
+    let class = classes(d).into_iter().find(|k| k.id == id).ok_or(format!("unknown equipment class {id}"))?;
+    let count = cmd.num("count")?.clamp(1.0, 1e6).round();
+    let g = class.good.i();
+    let given = |k: &str| cmd.params.get(k).is_some_and(|v| !v.is_null() && v.as_str() != Some(""));
+    let seller = if given("seller") { Some(cmd.country(d, "seller")?).filter(|s| *s != me) } else { None };
+    let firm = if given("firm") { match cmd.entity("firm")? { EntityRef::Firm(f) => Some(f), _ => return Err("this is not a firm".into()) } } else { None };
+    let from = w.country(seller.unwrap_or(me));
+    if let Some(f) = firm && (f.country() != from.id || from.firms.get(f.idx()).is_none_or(|x| x.bankrupt || x.industry.i() != maker(st, g))) { return Err("this firm does not make such equipment".into()); }
+    let licence = cmd.flag("licence") && seller.is_some();
+    let offset = if seller.is_some() { cmd.num("offset").unwrap_or(0.0).clamp(0.0, 0.5) } else { 0.0 };
+    if able(st, from, g) <= 1e-9 { return Err(if seller.is_some() { "this country does not make such equipment" } else { "we have no industry able to build it" }.into()); }
+    if let Some(s) = seller {
+        let bans = trade::Bans::new(d, w);
+        if bans.banned(me.i(), s.i(), g) || bans.tech(me.i(), s.i()) { return Err("selling these arms to us is banned".into()); }
+        if w.diplomacy.score(me, s) < if licence { 25.0 } else { 0.0 } { return Err("the seller does not trust us enough to sell this".into()); }
+        if trade::way(st, w, s, me, g).open < 0.05 { return Err("there is no route for the deliveries".into()); }
+        if offset > 0.0 && c.econ.plants.iter().all(|p| p.industry.i() != maker(st, g)) { return Err("we have no plants able to take part of the production".into()); }
+    }
+    let unit = class.price * if licence { 1.12 } else { 1.0 } * (1.0 + 0.25 * offset) * if seller.is_some() { 1.08 } else { 1.0 };
+    let need = count * class.price;
+    let weekly = free(st, from, &class).max(0.05 * able(st, from, g)) * if seller.is_some() { 0.35 } else { 0.6 };
+    let lead = if licence { class.months + 6 } else { class.months };
+    let months = (lead as f64 + need / (weekly * 4.0).max(1e-9)).min(180.0).ceil() as i32;
+    let cost = count * unit * usd(from, g) * c.econ.m.fx;
+    Ok(Deal { class, count, seller, firm, months, lead, unit, cost, offset, licence })
+}
+
+pub fn defs() -> Vec<ActionDef> {
+    let num = |min: f64, max: f64, unit: &str| ParamKind::Number { min, max, unit: unit.into() };
+    vec![
+        action("economy.arms_order", "military", false, vec![param("class", ParamKind::Text), param("count", num(1.0, 1e6, "count")), optional("seller", ParamKind::Country), optional("firm", ParamKind::Entity { kinds: vec!["firm".into()] }), optional("offset", num(0.0, 0.5, "share")), optional("licence", ParamKind::Bool)]),
+        action("economy.arms_cancel", "military", false, vec![param("order", num(0.0, 1e9, ""))]),
+        action("economy.war_economy", "military", false, vec![param("level", num(0.0, 1.0, "share"))]),
+        action("economy.crisis_shield", "finance", false, vec![param("furlough", num(0.0, 1.0, "share")), param("grants", num(0.0, 1.0, "share"))]),
+    ]
+}
+
+fn order_at(w: &World, cmd: &Command) -> Result<usize, String> { let id = cmd.num("order")? as u32; w.country(cmd.actor).econ.x.arms.orders.iter().position(|o| o.id == id && matches!(o.state, OrderState::Open | OrderState::Blocked)).ok_or("we have no such order".into()) }
+
+pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command, kind: &str) -> Result<Preview, String> {
+    let me = cmd.actor;
+    let c = w.country(me);
+    let y = c.econ.m.gdp.max(1e-9);
+    let mut p = Preview::default();
+    match kind {
+        "arms_order" => {
+            let q = deal(st, d, w, cmd)?;
+            p.cost.money = q.cost;
+            p.cost.capital = 1.0 + (q.cost / y * 200.0).min(6.0);
+            p.effects.insert("months".into(), q.months as f64);
+            p.effects.insert("unit_price".into(), q.cost / q.count);
+            p.effects.insert("yearly_cost".into(), q.cost / (q.months as f64 / 12.0).max(1.0));
+            if q.months > q.lead + 60 { p.warnings.push("warn.slow_factories".into()); }
+            if q.cost / (q.months as f64 / 12.0).max(1.0) > 0.01 * y { p.warnings.push("warn.costly_arms".into()); }
+        }
+        "arms_cancel" => { let o = &c.econ.x.arms.orders[order_at(w, cmd)?]; p.cost.money = 0.1 * (o.count - o.ready) * o.unit * usd(c, o.good.i()) * c.econ.m.fx; p.warnings.push("warn.cancel_fee".into()); }
+        "war_economy" => {
+            let v = cmd.num("level")?.clamp(0.0, 1.0);
+            let war = at_war(w, me);
+            if v > 0.3 && !war && c.politics.stability < 0.9 { p.warnings.push("warn.war_economy_peace".into()); }
+            p.cost.capital = 4.0 + 14.0 * (v - c.econ.x.arms.level).abs() * if war { 0.5 } else { 1.0 };
+            p.effects.insert("civil_capacity".into(), -REACH * v);
+            for g in [3u8, 0] { p.losers.push((EntityRef::Group(me, g), -0.3 * v, "why.war_economy".into())); }
+        }
+        _ => {
+            let (a, b) = (cmd.num("furlough")?.clamp(0.0, 1.0), cmd.num("grants")?.clamp(0.0, 1.0));
+            if c.econ.x.curb.calm() && a + b > 0.0 { return Err("the shield works only while restrictions are in force".into()); }
+            p.cost.capital = 2.0;
+            p.effects.insert("yearly_cost".into(), shield_cost(st, c, a, b) * 12.0);
+        }
+    }
+    Ok(p)
+}
+
+fn shield_cost(st: &Stat, c: &Country, a: f64, b: f64) -> f64 {
+    let x = &c.econ.x;
+    c.econ.plants.iter().map(|p| { let i = p.industry.i(); let k = crate::week::curbed(st, &x.felt(), i); let part = p.capacity * x.run0.get(i).copied().unwrap_or(0.8) * k * 4.0; part * (a * x.crew[i] * x.pay[i] * x.wage[0] + b * x.margin0[i].max(0.0) * c.econ.m.cpi) }).sum::<f64>()
+}
+pub fn at_war(w: &World, me: CountryId) -> bool { w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&me) || x.defenders.contains(&me))) }
+
+pub fn apply(st: &Stat, d: &GameData, w: &mut World, cmd: &Command, kind: &str) -> Result<Outcome, String> {
+    let me = cmd.actor;
+    let home = EntityRef::Country(me);
+    let date = w.date;
+    let done = |cause: CauseId, key: &str, args: Args| Ok(Outcome { cause: Some(cause), key: format!("result.{key}"), args, ..Default::default() });
+    match kind {
+        "arms_order" => {
+            let q = deal(st, d, w, cmd)?;
+            let mut a = args! {"country" => home, "class" => format!("#arms.{}", q.class.id), "count" => q.count as i64, "months" => q.months};
+            if let Some(s) = q.seller { a.insert("seller".into(), json!(EntityRef::Country(s))); }
+            let key = if q.seller.is_some() { "arms_import" } else { "arms_order" };
+            let cause = w.cause(Some(me), &format!("cause.{key}"), a.clone(), false);
+            let y = w.country(me).econ.m.gdp;
+            let book = &mut w.country_mut(me).econ.x.arms;
+            book.next += 1;
+            book.orders.push(ArmsOrder { id: book.next, class: q.class.id, good: q.class.good, seller: q.seller, firm: q.firm, count: q.count, unit: q.unit, value: q.class.price, placed: date, months: q.months, lead: q.lead, offset: q.offset, licence: q.licence, cause: Some(cause), ..Default::default() });
+            if let Some(s) = q.seller { w.diplomacy.rel_mut(me, s).score += 2.0; }
+            if let Some(f) = q.firm { w.impact(EntityRef::Firm(f), 0.3, q.cost, cause); }
+            w.emit(Event::new(key, 24.0 + (q.cost / y * 1500.0).min(26.0)).country(me).cause(cause).args(a.clone()));
+            done(cause, key, a)
+        }
+        "arms_cancel" => {
+            let n = order_at(w, cmd)?;
+            let c = w.country_mut(me);
+            let o = &mut c.econ.x.arms.orders[n];
+            o.state = OrderState::Cancelled;
+            let (g, left, class, seller) = (o.good.i(), (o.count - o.ready) * o.unit, o.class.clone(), o.seller);
+            let fee = 0.1 * left * c.econ.x.pd[g];
+            let to = if seller.is_some() { Some(c.econ.fx_dealer) } else { c.econ.x.merchant };
+            if let Some(t) = to { let v = c.econ.ledger.pay(c.econ.gov, t, fee, Flow::Fee); if seller.is_none() { c.econ.x.pool[g] += v; } }
+            if let Some(s) = seller { w.diplomacy.rel_mut(me, s).score -= 4.0; }
+            let a = args! {"country" => home, "class" => format!("#arms.{class}")};
+            let cause = w.cause(Some(me), "cause.arms_cancel", a.clone(), false);
+            done(cause, "arms_cancel", a)
+        }
+        "war_economy" => {
+            let v = cmd.num("level")?.clamp(0.0, 1.0);
+            let was = std::mem::replace(&mut w.country_mut(me).econ.x.arms.level, v);
+            let a = args! {"country" => home, "level" => (v * 100.0).round() as i64};
+            let cause = w.cause(Some(me), if v >= was { "cause.war_economy" } else { "cause.peace_economy" }, a.clone(), false);
+            for g in [3u8, 0] { w.impact(EntityRef::Group(me, g), -0.3 * (v - was), 0.0, cause); }
+            if (v - was).abs() > 0.1 { w.emit(Event::new(if v > was { "war_economy" } else { "peace_economy" }, 40.0 + 20.0 * (v - was).abs()).country(me).cause(cause).args(a.clone())); }
+            done(cause, if v >= was { "war_economy" } else { "peace_economy" }, a)
+        }
+        _ => {
+            let v = [cmd.num("furlough")?.clamp(0.0, 1.0), cmd.num("grants")?.clamp(0.0, 1.0)];
+            w.country_mut(me).econ.x.shield = v;
+            let a = args! {"country" => home, "furlough" => (v[0] * 100.0).round() as i64, "grants" => (v[1] * 100.0).round() as i64};
+            let cause = w.cause(Some(me), "cause.crisis_shield", a.clone(), false);
+            w.emit(Event::new("crisis_shield", 44.0).country(me).cause(cause).args(a.clone()));
+            for g in [0u8, 2, 6] { w.impact(EntityRef::Group(me, g), 0.25 * (v[0] + v[1]).min(1.0), 0.0, cause); }
+            done(cause, "crisis_shield", a)
+        }
+    }
+}
+
+pub fn month(st: &Stat, d: &GameData, w: &mut World) {
+    let date = w.date;
+    let n = w.countries.len();
+    for c in &mut w.countries { c.econ.x.arms.sold = 0.0; }
+    let busy = w.countries.iter().any(|c| c.econ.x.arms.orders.iter().any(|o| matches!(o.state, OrderState::Open | OrderState::Blocked)));
+    if busy {
+        let bans = trade::Bans::new(d, w);
+        let military = |g: GoodId| d.goods[g.i()].category == "military" || d.goods[g.i()].id == "aircraft";
+        w.trade.contracts.retain(|k| k.until != date.plus(1) || !military(k.good));
+        for ci in 0..n {
+            if w.countries[ci].econ.x.arms.orders.is_empty() { continue; }
+            let mut orders = std::mem::take(&mut w.countries[ci].econ.x.arms.orders);
+            for o in orders.iter_mut().filter(|o| matches!(o.state, OrderState::Open | OrderState::Blocked)) { step(st, w, &bans, ci, o, date); }
+            orders.retain(|o| matches!(o.state, OrderState::Open | OrderState::Blocked) || date.months_since(o.placed) < o.months + 24);
+            w.countries[ci].econ.x.arms.orders = orders;
+        }
+    }
+    for c in &mut w.countries {
+        shift(d, c);
+        let x = &mut c.econ.x;
+        x.coped += if x.curb.contact > 0.02 { (0.8 - x.coped) * (0.25 + x.curb.contact).min(1.0) / 9.0 } else { -x.coped / 36.0 };
+        if x.curb.calm() { x.shield = [0.0; 2]; }
+    }
+}
+
+fn step(st: &Stat, w: &mut World, bans: &trade::Bans, ci: usize, o: &mut ArmsOrder, date: Date) {
+    let me = CountryId(ci as u16);
+    let g = o.good.i();
+    let (mut open, mut fill) = (1.0, w.countries[ci].econ.x.fill[g]);
+    if let Some(s) = o.seller {
+        let fight = w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&me) && x.defenders.contains(&s) || x.attackers.contains(&s) && x.defenders.contains(&me)));
+        open = if bans.banned(ci, s.i(), g) || bans.tech(ci, s.i()) || fight { 0.0 } else { trade::way(st, w, s, me, g).open };
+        fill = w.country(s).econ.x.ex_fill[g].min(fill.max(0.5));
+    }
+    if open < 0.05 {
+        o.stalled += 1;
+        if o.state == OrderState::Open {
+            o.state = OrderState::Blocked;
+            let cause = o.cause.unwrap_or(CauseId(0));
+            w.emit(Event::new("arms_blocked", 44.0).country(me).cause(cause).args(args! {"country" => EntityRef::Country(me), "seller" => EntityRef::Country(o.seller.unwrap_or(me)), "class" => format!("#arms.{}", o.class)}));
+        }
+        if o.stalled > 24 { o.state = OrderState::Cancelled; }
+        return;
+    }
+    o.state = OrderState::Open;
+    let age = date.months_since(o.placed);
+    let build = (o.months - 2).max(3) as f64;
+    let made = (o.rate * fill * open * crate::fiscal::paid(&w.countries[ci].econ.x)).max(0.0);
+    let left = (o.count - o.ready).max(0.0);
+    let made = made.min(left);
+    o.ready += made;
+    let c = &mut w.countries[ci];
+    let price = c.econ.price[g];
+    o.paid += made * o.unit * price;
+    let due = if age >= o.lead { let k = ((age - o.lead) as f64 / (o.months - o.lead).max(1) as f64).max(0.05); o.ready.min(o.count * k.min(1.0)) } else { 0.0 };
+    let due = if o.ready >= o.count * 0.9999 && age >= o.months { o.count } else { due.floor() };
+    if due > o.handed { *c.econ.x.arms.depot.entry(o.class.clone()).or_default() += due - o.handed; o.handed = due; }
+    if o.handed >= o.count {
+        o.state = OrderState::Done;
+        if o.licence { let i = maker(st, g); c.econ.x.knowhow[i] = (c.econ.x.knowhow[i] * 1.08).min(4.0); if !c.econ.x.arms.licences.contains(&o.class) { c.econ.x.arms.licences.push(o.class.clone()); } }
+        let cause = o.cause.unwrap_or(CauseId(0));
+        w.emit(Event::new("arms_done", 26.0).country(me).cause(cause).args(args! {"country" => EntityRef::Country(me), "class" => format!("#arms.{}", o.class), "count" => o.count as i64}));
+        return;
+    }
+    let rest = (o.count - o.ready).max(0.0);
+    let pace = (o.count / build).max(rest / (o.months - 1 - age).max(3) as f64).min(rest);
+    o.rate = pace;
+    let value = pace * o.unit;
+    c.econ.x.program_goods[g] += value * price;
+    if let Some(s) = o.seller {
+        let weekly = value * (1.0 - o.offset) / 4.0;
+        let cost = usd(w.country(s), g);
+        let until = date.plus(2);
+        match w.trade.contracts.iter_mut().find(|k| k.from == s && k.to == me && k.good == o.good && k.until == until) { Some(k) => k.weekly += weekly, None => w.trade.contracts.push(Contract { from: s, to: me, good: o.good, weekly, price: cost, until }) }
+        if !w.trade.shares[ci][g].iter().any(|x| x.0 == s) {
+            let base: f32 = w.trade.pref[ci][g].iter().map(|p| p.1).sum();
+            w.trade.shares[ci][g].push((s, 0.0));
+            w.trade.pref[ci][g].push((s, (0.02 * base).max(1e-6)));
+        }
+        w.countries[s.i()].econ.x.arms.sold += value * (1.0 - o.offset) * cost;
+    }
+}
+
+fn shift(d: &GameData, c: &mut Country) {
+    let a = &c.econ.x.arms;
+    let (to, now) = (a.level, a.shift);
+    if to == 0.0 && now == 0.0 { return; }
+    let next = if (to - now).abs() < 0.05 { to } else { now + 0.05 * (to - now).signum() };
+    if next == now { return; }
+    let Econ { plants, x, .. } = &mut c.econ;
+    let mut fresh: Vec<Plant> = vec![];
+    for (n, (from, into)) in CIVIL.iter().enumerate() {
+        let (from, into) = (d.industry(from), d.industry(into));
+        let held = x.arms.taken.iter().position(|t| t.0 as usize == n);
+        if next > now {
+            let k = REACH * (next - now) / (1.0 - REACH * now);
+            let mut sum = 0.0;
+            for p in plants.iter_mut().filter(|p| p.industry == from) {
+                let v = p.capacity * k;
+                sum += v;
+                p.capacity -= v;
+                let hands = p.workers * k;
+                p.workers -= hands;
+                fresh.push(Plant { industry: into, capacity: v * YIELD, workers: hands, building: 0.0, ..p.clone() });
+            }
+            match held { Some(h) => x.arms.taken[h].1 += sum, None => x.arms.taken.push((n as u16, sum)) }
+        } else if let Some(h) = held {
+            let part = (now - next) / now;
+            let v = x.arms.taken[h].1 * part;
+            x.arms.taken[h].1 -= v;
+            let all: f64 = plants.iter().filter(|p| p.industry == into).map(|p| p.capacity).sum::<f64>().max(1e-12);
+            let civil: f64 = plants.iter().filter(|p| p.industry == from).map(|p| p.capacity).sum::<f64>().max(1e-12);
+            let cut = (v * YIELD / all).min(0.9);
+            let mut hands = 0.0;
+            for p in plants.iter_mut().filter(|p| p.industry == into) { hands += p.workers * cut; p.workers *= 1.0 - cut; p.capacity *= 1.0 - cut; }
+            for p in plants.iter_mut().filter(|p| p.industry == from) { let s = p.capacity / civil; p.capacity += v * s; p.workers += hands * s; }
+        }
+    }
+    x.arms.shift = next;
+    plants.extend(fresh);
+}
+
+pub fn candidates(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Vec<Candidate> {
+    let c = w.country(me);
+    let (x, m) = (&c.econ.x, &c.econ.m);
+    let y = m.gdp.max(1e-9);
+    let mut out = vec![];
+    let mut add = |action: &str, params: Value, key: &str, args: Args, v: &[(&str, f64)]| out.push(Candidate { action: format!("economy.{action}"), params, key: format!("option.{key}"), args, value: v.iter().map(|(k, x)| (k.to_string(), *x)).collect() });
+    let war = at_war(w, me);
+    if war && x.arms.level < 0.5 { let v = (x.arms.level + 0.25).min(0.6); add("war_economy", json!({"level": v}), "war_economy", args! {}, &[("security", 0.45), ("survival", 0.2), ("growth", -0.15)]); }
+    if !war && x.arms.level > 0.0 { add("war_economy", json!({"level": 0.0}), "peace_economy", args! {}, &[("growth", 0.4), ("stability", 0.2)]); }
+    if !x.curb.calm() && x.curb.contact > 0.15 && x.shield == [0.0; 2] && x.funding > 0.85 { let rich = (y / m.fx / c.population().max(1e-9) / 30.0).min(1.0); add("crisis_shield", json!({"furlough": 0.3 + 0.5 * rich, "grants": 0.1 + 0.3 * rich}), "crisis_shield", args! {}, &[("stability", 0.5), ("survival", 0.35), ("growth", 0.3)]); }
+    if war && x.funding > 0.8 && x.arms.orders.iter().filter(|o| o.state == OrderState::Open).count() < 3 {
+        let list = classes(d);
+        let pick = ["guns", "sam", "drones"];
+        let have = |k: &str| x.arms.orders.iter().any(|o| o.class == k && o.state == OrderState::Open);
+        if let Some(k) = pick.iter().filter(|k| !have(k)).find_map(|k| list.iter().find(|q| q.id == *k)) {
+            let g = k.good.i();
+            let count = (0.0015 * y / m.fx / k.price).floor();
+            let own = able(st, c, g) * 48.0 > 0.004 * y / m.fx;
+            let seller = if own { None } else { w.countries.iter().filter(|o| o.id != me && w.diplomacy.score(me, o.id) > 30.0 && x.pd.len() == st.ng).max_by(|a, b| able(st, a, g).total_cmp(&able(st, b, g)).then(b.id.cmp(&a.id))).map(|o| o.id) };
+            if count >= 1.0 && (own || seller.is_some()) {
+                let mut p = json!({"class": k.id, "count": count});
+                if let Some(s) = seller { p["seller"] = json!(w.country(s).iso3); }
+                add("arms_order", p, "arms_order", args! {"class" => format!("#arms.{}", k.id)}, &[("security", 0.5), ("survival", 0.2)]);
+            }
+        }
+    }
+    out
+}
+
+pub fn view(d: &GameData, w: &World, c: &Country, name: &dyn Fn(&str) -> String) -> Value {
+    let a = &c.econ.x.arms;
+    json!({
+        "classes": classes(d).iter().map(|k| json!({"id": k.id, "name": name(&format!("arms.{}", k.id)), "good": d.goods[k.good.i()].id, "price_usd": k.price * usd(c, k.good.i()), "months": k.months})).collect::<Vec<_>>(),
+        "orders": a.orders.iter().map(|o| json!({"id": o.id, "class": o.class, "name": name(&format!("arms.{}", o.class)), "seller": o.seller.map(|s| w.country(s).iso3.clone()), "firm": o.firm.map(EntityRef::Firm), "count": o.count, "ready": o.ready, "handed": o.handed, "paid": o.paid, "placed": o.placed, "due": o.placed.plus(o.months), "offset": o.offset, "licence": o.licence, "state": o.state})).collect::<Vec<_>>(),
+        "depot": a.depot, "licences": a.licences, "war_economy": {"level": a.level, "now": a.shift}, "sold_usd": a.sold,
+    })
+}
+

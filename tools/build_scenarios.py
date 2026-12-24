@@ -365,6 +365,10 @@ def main():
     crops = harvest()
     for y in T.YEARS:
         out, val, n = countries(y, crops)
+        for k, v in T.money(y).items():
+            for i, x in v.items():
+                out[i]["ind"][k] = x
+                if "estimated" in out[i] and k not in out[i]["estimated"]: out[i]["estimated"].append(k)
         d = OUT / str(y)
         dump(d / "countries.json", out, True)
         dump(d / "regions.json", regions(y), True)

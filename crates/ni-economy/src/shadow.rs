@@ -66,6 +66,8 @@ pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     let p = |k: usize| c.policies[k];
     let (border, focus, anti, small_audit) = (p(st.p.border_control), p(st.p.organized_crime_focus), p(st.p.anticorruption), p(st.p.audit_small));
     let tax = p(st.p.social_contributions) * 0.5 + p(st.p.vat) * 0.5 + p(st.p.income_tax_low) * 0.5 + 0.15 * p(st.p.business_regulation) + 0.1 * p(st.p.minimum_wage);
+    let levies: f64 = c.measures.iter().map(|m| match &m.op { LawOp::Levy { base, rate, .. } if base == "payroll" => 0.5 * rate, LawOp::Levy { base, rate, .. } if base == "revenue" => 2.0 * rate, _ => 0.0 }).sum();
+    let tax = tax + levies;
     let push = force(st, &c.policies);
     let trust = c.society.trust;
     let law = crate::laws::read(st, d, c, out.date);
@@ -77,8 +79,9 @@ pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     if x.sales_ref.is_empty() { return; }
     if x.tax_wage_base <= 0.0 { x.tax_wage_base = tax; x.trust0 = trust; x.audit0 = small_audit; }
     let press = x.enforcement0 - push;
-    let to = (x.shadow.undeclared0 + 0.7 * (tax - x.tax_wage_base) - 0.2 * (small_audit - x.audit0) - 0.25 * (trust - x.trust0) - 0.12 * c.policies[st.p.digital_currency] + 0.6 * (m.unemployment - x.u_natural).clamp(-0.05, 0.2) + law.undeclared + 2.0 * hidden).clamp(0.01, 0.75);
-    x.shadow.undeclared += (to - x.shadow.undeclared) * 0.03;
+    let lighter = tax - x.tax_wage_base;
+    let to = (x.shadow.undeclared0 + lighter * if lighter < 0.0 { 1.6 * x.shadow.undeclared0 } else { 0.6 } - 0.2 * (small_audit - x.audit0) - 0.25 * (trust - x.trust0) - 0.12 * c.policies[st.p.digital_currency] + 0.6 * (m.unemployment - x.u_natural).clamp(-0.05, 0.2) + law.undeclared + 2.0 * hidden).clamp(0.01, 0.75);
+    x.shadow.undeclared += (to - x.shadow.undeclared) * if to < x.shadow.undeclared { 0.012 } else { 0.03 };
     x.shadow.interdiction += ((0.05 + 0.15 * border + 0.08 * focus - 0.05 * x.shadow.transit).clamp(0.01, 0.4) - x.shadow.interdiction) * 0.15;
     let cash = ledger.balance(crime);
     let scale = x.shadow.revenue.max(cash * 0.05);

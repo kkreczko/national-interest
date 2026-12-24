@@ -65,13 +65,18 @@ pub fn usual_yields(def: &CountryDef) -> (f64, f64) {
     (rate, (rate + 0.008 + risk).max(0.01))
 }
 
-pub fn cheap_debt(def: &CountryDef) -> f64 { (0.35 * def.ind("gov_exp_gdp") / (def.ind("debt_gdp") * crate::state::coupon(0.8 * yields(def).1)).max(1e-6)).min(1.0) }
+pub fn budget(def: &CountryDef) -> [f64; 2] {
+    let (rev, exp) = (def.ind("gov_rev_gdp"), def.ind("gov_exp_gdp"));
+    let pass = 0.8 * (rev.min(exp) - 0.55).max(0.0);
+    [rev - pass, exp - pass]
+}
+pub fn cheap_debt(def: &CountryDef) -> f64 { (0.35 * budget(def)[1] / (def.ind("debt_gdp") * crate::state::coupon(0.8 * yields(def).1)).max(1e-6)).min(1.0) }
 
 const LOOSE: [&str; 8] = ["spend_infrastructure", "spend_housing", "spend_foreign_aid", "subsidy_farming", "subsidy_energy", "subsidy_industry", "subsidy_hightech", "subsidy_renewables"];
 
 pub fn fit_government(st: &Stat, d: &GameData, def: &CountryDef, pol: &mut [f64]) {
     let set = |pol: &mut [f64], k: &str, x: f64| { let p = d.policy(k); let q = &d.policies[p.i()]; pol[p.i()] = x.clamp(q.min, q.max); };
-    let left = def.ind("gov_exp_gdp") - def.ind("debt_gdp") * crate::state::coupon(0.8 * yields(def).1) * cheap_debt(def);
+    let left = budget(def)[1] - def.ind("debt_gdp") * crate::state::coupon(0.8 * yields(def).1) * cheap_debt(def);
     let asked = def.ind("gov_cons").max(0.03);
     let loose: f64 = LOOSE.iter().map(|k| pol[d.policy(k).i()]).sum();
     let fit = (0.88 * left / (asked + loose).max(1e-6)).clamp(0.1, 1.0);
@@ -140,7 +145,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
         let gdp = c.ind("gdp_musd");
         let growth = c.ind("growth").clamp(-0.02, 0.06);
         Solved {
-            gdp, product_tax: (0.32 * c.ind("gov_rev_gdp")).min(0.14) * gdp, x: vec![0.0; st.ni], q: vec![0.0; st.ng], mix: d.industries.iter().map(|i| i.outputs.iter().map(|o| o.1).collect()).collect(),
+            gdp, product_tax: (0.32 * budget(c)[0]).min(0.14) * gdp, x: vec![0.0; st.ni], q: vec![0.0; st.ng], mix: d.industries.iter().map(|i| i.outputs.iter().map(|o| o.1).collect()).collect(),
             intensity: vec![1.0; st.ng], cons: vec![0.0; st.ng], gov: vec![0.0; st.ng], inv_pub: vec![0.0; st.ng], inv: vec![0.0; st.ng], demand: vec![0.0; st.ng], m: vec![0.0; st.ng], e: vec![0.0; st.ng],
             cap_scale: 1.0, growth, shares: vec![vec![]; st.ng], k_m: 1.0, k_x: 1.0, k_man: 1.0, k_agr: 1.0, k_srv: 1.0, tilt_man: 1.0, tilt_agr: 1.0, k_mine: 1.0, gwh: GWH_ELECTRICITY, extra: vec![0.0; st.ng], mu: vec![0.0; st.ng],
         }
@@ -262,7 +267,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             fix(&mut c.k_agr, def.ind("va_agr") * basic, agr, 0.4, 1e-3, 1e3);
             fix(&mut c.k_srv, def.ind("va_srv") * basic, srv, 0.3, 0.05, 20.0);
             let agr_x: f64 = (0..st.ng).filter(|g| agr_good[*g]).map(|g| c.e[g]).sum();
-            if agr_x > 0.02 * c.gdp && x_sum > 1.03 * xt && fixed_x > 0.6 * xt { c.tilt_agr = (c.tilt_agr * 1.03).min(6.0); } else if c.tilt_agr > 1.0 { c.tilt_agr = (c.tilt_agr * 0.995).max(1.0); }
+            if agr_x > 0.02 * c.gdp && x_sum > 1.03 * xt && fixed_x > 0.6 * xt { c.tilt_agr = (c.tilt_agr * (1.0 + 0.1 * (x_sum / xt.max(1e-9) - 1.0).min(1.0)).max(1.03)).min(12.0); } else if c.tilt_agr > 1.0 { c.tilt_agr = (c.tilt_agr * 0.995).max(1.0); }
             let mine = va(st, d, c, Sec::Mining);
             let room = ((def.ind("va_ind") - def.ind("va_manuf")) * basic - 0.6 * va(st, d, c, Sec::Constr) - 0.6 * va(st, d, c, Sec::Utility)).max(0.02 * basic);
             if mine > room { fix(&mut c.k_mine, room, mine, 0.3, 0.1, 3.0); } else { c.k_mine += (1.0 - c.k_mine) * 0.03; }

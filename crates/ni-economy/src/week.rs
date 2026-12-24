@@ -1,4 +1,4 @@
-use crate::{laws::{self, Law}, stat::*};
+use crate::{growth::{self, Gain}, laws::{self, Law}, stat::*};
 use ni_core::prelude::*;
 
 pub const U0: f64 = 0.82;
@@ -12,7 +12,7 @@ impl Rules {
         let s = &c.econ.x.shadow;
         let effort = c.econ.x.tax_effort * (1.0 - 0.6 * s.undeclared) / (1.0 - 0.6 * s.undeclared0);
         let reach = c.econ.x.reach;
-        let mut r = Rules { law: laws::read(st, d, c, date), vat: vec![0.0; st.ng], excise: vec![0.0; st.ng], cap: vec![f64::INFINITY; st.ng], subsidy: vec![0.0; st.ni], legal: st.illegal.iter().map(|x| !x).collect(), carbon: p(st.p.carbon_tax) };
+        let mut r = Rules { law: laws::read(st, d, c, date), vat: vec![0.0; st.ng], excise: vec![0.0; st.ng], cap: vec![f64::INFINITY; st.ng], subsidy: vec![0.0; st.ni], legal: st.illegal.iter().map(|x| !x).collect(), carbon: p(st.p.carbon_tax) * growth::gain(&c.econ.x, Gain::Clean) };
         if p(st.p.cannabis_legal) > 0.5 { r.legal[st.id.cannabis] = true; }
         for m in &c.measures {
             match &m.op {
@@ -37,11 +37,22 @@ impl Rules {
 pub fn consumer_price(st: &Stat, r: &Rules, price: f64, retail: f64, g: usize, street: f64) -> f64 { (price * (1.0 + street) + st.margin[g] * retail) * (1.0 + r.vat[g]) + price * r.excise[g] }
 
 pub fn coefs(st: &Stat, d: &GameData, x: &EconX) -> Vec<Vec<(usize, f64)>> {
-    (0..st.ni).map(|i| st.recipe(d, i, &x.intensity).into_iter().map(|(g, a)| (g, a * if g == st.id.freight { x.logistics } else { 1.0 })).collect()).collect()
+    (0..st.ni).map(|i| { let (land, maker) = (if st.sec[i] == Sec::Agr { growth::gain(x, Gain::Yield).sqrt() } else { 1.0 }, d.industries[i].outputs.iter().any(|o| st.energy[o.0.i()])); st.recipe(d, i, &x.intensity).into_iter().map(|(g, a)| (g, a / land * if g == st.id.freight { x.logistics * growth::gain(x, Gain::Haul) } else if st.energy[g] && !maker { 1.0 / growth::gain(x, Gain::Thrift) } else { 1.0 })).collect() }).collect()
 }
 
 pub fn owner_acc(st: &Stat, p: &Plant, regions: &[Region], firms: &[Firm], crime: Acc) -> Acc {
     match p.owner { Some(f) => firms[f.idx()].acc, None if st.sec[p.industry.i()] == Sec::Illegal => crime, None => regions[p.region as usize].econ.small_acc.unwrap_or(crime) }
+}
+
+pub fn curbed(st: &Stat, k: &Curb, i: usize) -> f64 {
+    if k.calm() || st.sec[i] == Sec::Illegal { return 0.0; }
+    let part = if st.contact[i] { k.contact } else if st.sec[i] == Sec::Service { k.other } else if matches!(st.sec[i], Sec::Agr | Sec::Utility) || i == st.id.i_health { 0.0 } else { k.industry };
+    1.0 - (1.0 - part) * (1.0 - k.absent)
+}
+fn shy(st: &Stat, d: &GameData, k: &Curb, g: usize) -> f64 {
+    if k.calm() { return 1.0; }
+    let _ = d;
+    if st.makers[g].iter().any(|m| st.contact[m.0]) { 1.0 - 0.8 * k.contact } else if st.makers[g].iter().any(|m| st.sec[m.0] == Sec::Service) { 1.0 - 0.6 * k.other } else { 1.0 }
 }
 
 struct Demand { ind: Vec<f64>, own: Vec<f64>, home: Vec<f64>, publ: Vec<f64> }
@@ -83,7 +94,11 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
 
     let mut coef = coefs(st, d, x);
     for (i, g, k) in &law.uses { for (n, v) in coef.iter_mut().enumerate() { if i.is_none_or(|i| i == n) { for e in v.iter_mut().filter(|e| e.0 == *g) { e.1 *= k; } } } }
-    let crew: Vec<f64> = x.crew.iter().zip(&law.crew).map(|(a, b)| a * b).collect();
+    if !frozen { let level = 3.0 * x.cpi_now.max(1e-9); for e in coef.iter_mut().flatten().filter(|e| price[e.0] > level * x.price0[e.0]) { e.1 *= (level * x.price0[e.0] / price[e.0]).powf(0.4).max(0.25); } }
+    let boost: Vec<f64> = (0..ni).map(|i| growth::boost(st, x, i)).collect();
+    let curb = x.felt();
+    let open: Vec<f64> = (0..ni).map(|i| 1.0 - curbed(st, &curb, i)).collect();
+    let crew: Vec<f64> = x.crew.iter().zip(&law.crew).zip(&boost).map(|((a, b), k)| a * b / k).collect();
     let inner: Vec<Vec<usize>> = (0..ni).map(|i| coef[i].iter().map(|c| c.0).filter(|g| d.industries[i].outputs.iter().any(|o| o.0.i() == *g)).collect()).collect();
     let public: Vec<bool> = d.industries.iter().map(|i| i.sector == "public").collect();
     let wage_ix: Vec<f64> = (0..ni).map(|i| { let s = &d.industries[i].skills; (s[0] * x.wage[0] + s[1] * x.wage[1] + s[2] * x.wage[2]) * if public[i] { pw } else { 1.0 } }).collect();
@@ -92,9 +107,10 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     let mut tfp_i = vec![0.0; ni];
     let calm = ni_core::model::climate::Effects::default();
     let air = |r: usize| sky.get(r).unwrap_or(&calm);
-    let run = |p: &Plant| { let e = air(p.region as usize); law.run[p.industry.i()] * match st.sky[p.industry.i()] { 3 => 0.5 + 0.5 * e.cooling as f64, 4 => e.cooling as f64, 5 => 0.35 * e.hydro as f64 + 0.4 * e.wind as f64 + 0.25 * e.solar as f64, _ => 1.0 } };
+    let run = |p: &Plant| { let e = air(p.region as usize); law.run[p.industry.i()] * boost[p.industry.i()] * open[p.industry.i()] * match st.sky[p.industry.i()] { 3 => 0.5 + 0.5 * e.cooling as f64, 4 => e.cooling as f64, 5 => 0.35 * e.hydro as f64 + 0.4 * e.wind as f64 + 0.25 * e.solar as f64, _ => 1.0 } };
     let crop = |p: &Plant| { let e = air(p.region as usize); match st.sky[p.industry.i()] { 1 => e.crops as f64, 2 => e.pasture as f64, _ => 1.0 } };
-    let warm = |r: usize, g: usize| { let e = air(r); let (h, c) = (e.heating as f64 - 1.0, e.air_con as f64 - 1.0); let v: f64 = if g == st.id.gas { 1.0 + 0.7 * h } else if g == st.id.coal { 1.0 + 0.8 * h } else if g == st.id.electricity { 1.0 + 0.15 * h + 0.1 * c } else { 1.0 }; v.clamp(0.5, 2.5) };
+    let thrift = growth::gain(x, Gain::Thrift);
+    let warm = |r: usize, g: usize| { let e = air(r); let (h, c) = (e.heating as f64 - 1.0, e.air_con as f64 - 1.0); let v: f64 = if g == st.id.gas { 1.0 + 0.7 * h } else if g == st.id.coal { 1.0 + 0.8 * h } else if g == st.id.electricity { 1.0 + 0.15 * h + 0.1 * c } else { 1.0 }; v.clamp(0.5, 2.5) / if st.energy[g] { thrift } else { 1.0 } };
     for p in plants.iter() {
         let i = p.industry.i();
         let k = p.capacity * regions[p.region as usize].econ.eff * run(p);
@@ -128,13 +144,14 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     let mut util = vec![0.0; ni];
     {
         let need = need_dom[id.electricity];
-        let base: f64 = (2..4).map(|k| cap_i[id.power[k]] * x.dispatch[k]).sum();
+        let real: [f64; 4] = std::array::from_fn(|k| cap_i[id.power[k]] * x.grip[k].clamp(0.2, 1.0));
+        let base: f64 = (2..4).map(|k| real[k] * x.dispatch[k]).sum();
         let left = (need - base).max(0.0);
-        let w: Vec<f64> = (0..2).map(|k| cap_i[id.power[k]] * x.dispatch[k] * (-(unit_in[id.power[k]] / price[id.electricity].max(1e-6) - x.fuel_ref[k]) * 3.0).exp()).collect();
+        let w: Vec<f64> = (0..2).map(|k| real[k] * x.dispatch[k] * (-(unit_in[id.power[k]] / price[id.electricity].max(1e-6) - x.fuel_ref[k]) * 3.0).exp()).collect();
         let sum: f64 = w.iter().sum();
         let mut over = 0.0;
-        for k in 0..2 { let i = id.power[k]; if cap_i[i] > 0.0 && sum > 0.0 { let u = left * w[k] / sum / cap_i[i]; util[i] = u.min(0.95); over += (u - util[i]) * cap_i[i]; } }
-        for k in 0..2 { let i = id.power[k]; if over > 0.0 && cap_i[i] > 0.0 { let add = over.min((0.95 - util[i]) * cap_i[i]); util[i] += add / cap_i[i]; over -= add; } }
+        for k in 0..2 { let i = id.power[k]; if real[k] > 0.0 && sum > 0.0 { let u = left * w[k] / sum / real[k]; util[i] = u.min(0.95); over += (u - util[i]) * real[k]; } }
+        for k in 0..2 { let i = id.power[k]; if over > 0.0 && real[k] > 0.0 { let add = over.min((0.95 - util[i]) * real[k]); util[i] += add / real[k]; over -= add; } }
         let stretch = if over > 1e-12 || sum <= 0.0 { 1.08 } else { 1.0 };
         for k in 2..4 { let i = id.power[k]; util[i] = if need > 0.0 { (x.dispatch[k] * (need / base.max(1e-9)).min(1.0) * stretch).min(1.0) } else { 0.0 }; }
     }
@@ -170,10 +187,16 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     for (p, q) in plants.iter_mut().zip(plan.iter_mut()) {
         let (i, r) = (p.industry.i(), p.region as usize);
         let need = *q * crew[i] / p.tfp.max(1e-6);
-        if need > p.workers { p.workers += (need - p.workers).min(p.workers * 0.03 + need * 0.03) * hire[r]; } else { p.workers -= (p.workers - need) * if regions[r].econ.eff <= 0.0 { 1.0 } else { 0.035 - 0.025 * fire_guard }; }
+        if need > p.workers { p.workers += (need - p.workers).min(p.workers * 0.03 + need * 0.03) * hire[r]; } else { p.workers -= (p.workers - need) * if regions[r].econ.eff <= 0.0 { 1.0 } else { (0.035 - 0.025 * fire_guard) * (1.0 - 0.9 * x.shield[0] * f64::from(u8::from(open[i] < 0.999))) }; }
         *q = q.min(p.workers * p.tfp / crew[i].max(1e-12) * 1.12 * strikes);
         let w = p.workers * x.pay[i] * wage_ix[i] * regions[r].econ.wage_rel;
         wages.push(w);
+        if open[i] < 0.999 && x.shield != [0.0; 2] && regions[r].econ.eff > 0.0 && st.sec[i] != Sec::Illegal {
+            let idle = if p.workers > 0.0 { (1.0 - need / p.workers).clamp(0.0, 1.0 - open[i]) } else { 0.0 };
+            let lost = p.capacity * (1.0 - open[i]) * x.run0.get(i).copied().unwrap_or(0.8) * x.margin0[i].max(0.0) * m.cpi;
+            let acc = match p.owner { Some(f) => Some(firms[f.idx()].acc), None => regions[r].econ.small_acc };
+            if let Some(a) = acc { ledger.pay(gov, a, w * idle * x.shield[0] + lost * x.shield[1], Flow::Bailout); }
+        }
         let cost = w + *q * unit_in[i];
         match p.owner { Some(f) => need_firm[f.idx()] += cost, None if st.sec[i] != Sec::Illegal => need_small[r] += cost, _ => {} }
     }
@@ -192,7 +215,14 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     let ok_small: Vec<f64> = regions.iter_mut().zip(&need_small).map(|(r, n)| match r.econ.small_acc { Some(a) => lack(a, *n, r.econ.small_avg.profit() * 12.0, &mut r.econ.small_debt, ledger), None => 1.0 }).collect();
     x.new_loans += new_loans;
     *loans += new_loans;
+    let mut called = [0.0; 4];
+    for p in plants.iter() { if let Some(k) = id.power.iter().position(|v| *v == p.industry.i()) { called[k] += p.capacity * regions[p.region as usize].econ.eff * run(p) * util[p.industry.i()]; } }
     for (p, q) in plants.iter().zip(plan.iter_mut()) { *q *= match p.owner { Some(f) => ok_firm[f.idx()], None => if st.sec[p.industry.i()] == Sec::Illegal { 1.0 } else { ok_small[p.region as usize] } }; }
+    if !frozen {
+        let mut sent = [0.0; 4];
+        for (p, q) in plants.iter().zip(&plan) { if let Some(k) = id.power.iter().position(|v| *v == p.industry.i()) { sent[k] += q; } }
+        for k in 0..4 { if called[k] > 1e-12 { x.grip[k] += ((sent[k] / called[k]).clamp(0.0, 1.0) - x.grip[k]) * 0.3; } }
+    }
 
     let mut dm = Demand { ind: vec![0.0; nr * ng], own: vec![0.0; nr * ng], home: vec![0.0; nr * ng], publ: vec![0.0; nr * ng] };
     let mut offer = vec![0.0; ng];
@@ -216,7 +246,8 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         if k > 0.0 || v > 0.0 { for r in 0..nr { dm.publ[r * ng + g] += v * pop[r] / pop_all + k * if capex_all > 0.0 { regions[r].econ.capex / capex_all } else { pop[r] / pop_all }; } }
     }
     for (g, u) in &x.extra_use { dm.publ[*g as usize] += u; }
-    let freight_abroad: f64 = x.import_freight.iter().sum::<f64>() / price[id.freight].max(1e-6);
+    let haul_price = price[id.freight].max(0.2 * x.price0[id.freight] * m.cpi).max(1e-6);
+    let freight_abroad: f64 = x.import_freight.iter().sum::<f64>() / haul_price;
     x.freight_abroad += (freight_abroad - x.freight_abroad) * 0.4;
     for r in 0..nr { dm.publ[r * ng + id.freight] += freight_abroad * pop[r] / pop_all; }
 
@@ -247,7 +278,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
                     else if st.food[*g] { need * (per / food_cost.max(1e-12)).min(1.0) }
                     else { need * ((per - food_cost).max(0.0) / (gamma_cost - food_cost).max(1e-12)) };
                 let full = one * n * habit;
-                let q = full * law.want[*g];
+                let q = full * law.want[*g] * shy(st, d, &curb, *g);
                 if law.hidden[*g] > 0.0 { let v = full * law.hidden[*g]; secret[(r * 10 + k) * nb + b] = v; }
                 want_hh[(r * 10 + k) * nb + b] = q;
                 dm.home[r * ng + g] += q;
@@ -301,7 +332,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
             let (fi, fh, fp) = ration(st, g, have - ex, sum(&dm.ind), sum(&dm.home), sum(&dm.publ));
             for r in 0..nr {
                 let e = &regions[r];
-                let grid = if g == id.electricity { (e.econ.power * (1.0 - 0.7 * e.damage) / (1.0 - 0.7 * e.econ.damage0)).clamp(0.0, 1.0) } else { 1.0 };
+                let grid = if g == id.electricity { (e.econ.power * (1.0 - 0.7 * e.damage) / (1.0 - 0.7 * e.econ.damage0) * crate::havoc::wired(x, r)).clamp(0.0, 1.0) } else { 1.0 };
                 let k = r * ng + g;
                 (fl.ind[k], fl.home[k], fl.publ[k]) = (fi * grid, fh * grid, fp * grid);
             }
@@ -357,11 +388,11 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
             for (gk, share) in st.pay_to[i][k].iter().enumerate() { if *share > 0.0 { let v = ledger.pay(acc, regions[r].groups[gk].acc, part * share, Flow::Wages); regions[r].econ.earned[gk] += v; done += v; } }
         }
         wages[n] = done;
-        p.utilization = if p.capacity > 0.0 { q * f / p.capacity } else { 0.0 };
+        p.utilization = if p.capacity > 0.0 { q * f / p.capacity / boost[i] } else { 0.0 };
     }
     for i in 0..ni { if feed[i].1 > 0.0 { x.infeed[i] += (feed[i].0 / feed[i].1 - x.infeed[i]) * 0.6; } }
 
-    let (mut cpi_num, mut cpi_den, mut street_money) = (0.0, 0.0, 0.0);
+    let (mut cpi_num, mut cpi_den, mut street_money, mut core) = (0.0, 0.0, 0.0, (0.0, 0.0));
     let mut hidden_money = 0.0;
     let mut units = vec![0.0; if secret.is_empty() { 0 } else { ng }];
     for r in 0..nr {
@@ -379,7 +410,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
                 cut += v * street[b];
                 vat += (v + s) * rules.vat[*g];
                 exc += v * rules.excise[*g];
-                if !st.illegal[*g] { cpi_num += q * pc[r * nb + b]; cpi_den += q * x.cpi_base[*g]; }
+                if !st.illegal[*g] { cpi_num += q * pc[r * nb + b]; cpi_den += q * x.cpi_base[*g]; if !st.food[*g] && !st.energy[*g] { core.0 += q * pc[r * nb + b]; core.1 += q * x.cpi_base[*g]; } }
             }
             if !secret.is_empty() {
                 let mut sold = 0.0;
@@ -436,7 +467,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         x.pool[g] += a + b;
         let ex: f64 = x.extra_use.iter().filter(|e| e.0 as usize == g).map(|e| e.1).sum();
         if ex > 0.0 { let v = ledger.pay(regions[0].econ.small_acc.unwrap_or(crime), merchant, ex * k, Flow::Intermediate); x.pool[g] += v; }
-        if g == id.freight { x.freight_fill = k / price[g].max(1e-6); x.pool[g] += freight_abroad * k; }
+        if g == id.freight { x.freight_fill = k / haul_price; x.pool[g] += freight_abroad * k; }
     }
     let mut unmet = vec![0.0; ng];
     let mut used_g = vec![0.0; ng];
@@ -549,6 +580,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     }
     for i in 0..ni { x.output[i] += (out_i[i] - x.output[i]) * 0.2; if rev_i[i] > 0.0 { let mg = 1.0 - var_i[i] / rev_i[i]; x.margin[i] += (mg - x.margin[i]) * 0.1; } }
     if cpi_den > 0.0 { x.cpi_now = cpi_num / cpi_den; }
+    if core.1 > 0.0 { x.core_now = core.0 / core.1; }
     if frozen {
         x.norm = (0..ng).map(|g| {
             let dem = x.dem[g] + x.dem_ex[g];
@@ -560,13 +592,13 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     if frozen { return; }
 
     let drift = crate::state::yearly(x.expected) / WEEKS_PER_YEAR;
-    let lean: Vec<f64> = x.busy.iter().map(|b| 1.0 + 1.5 * (b - 1.0).clamp(-0.3, 0.0)).collect();
+    let lean: Vec<f64> = x.busy.iter().map(|b| 1.0 + 0.6 * (b - 1.0).clamp(-0.2, 0.0)).collect();
     let kprice = 0.6 * price[id.construction] / x.price0[id.construction] + 0.4 * price[id.machinery] / x.price0[id.machinery];
     let rate = 1.0 + 0.3 * x.real_slow.clamp(-0.1, 0.3);
-    let tax_push = ((1.0 - x.policy_ref_corporate) / (1.0 - kr).max(0.1)).powf(0.35);
+    let tax_push = ((1.0 - x.policy_ref_corporate) / (1.0 - kr).max(0.1)).powf(0.12);
     for i in 0..ni {
-        let c = unit_in[i] + crew[i] * x.pay[i] * wage_ix[i] / tfp_i[i].max(1e-9) + x.margin0[i] * kprice * rate * tax_push * law.fat[i] * lean[i];
-        x.cost[i] = c * (1.0 + law.push[i]) * (1.0 - rules.subsidy[i]) / x.cost0[i].max(1e-9);
+        let c = unit_in[i] + crew[i] * x.pay[i] * wage_ix[i] / tfp_i[i].max(1e-9) + x.margin0[i] * kprice * rate * tax_push * law.fat[i] * lean[i] / boost[i].powi(if st.sec[i] == Sec::Agr { 1 } else { 2 });
+        x.cost[i] = c * growth::ground(x, i) * (1.0 + law.push[i]) * (1.0 - rules.subsidy[i]) / x.cost0[i].max(1e-9);
     }
     for g in 0..ng {
         let cost = if g == id.electricity {
@@ -581,17 +613,18 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
             let s: f64 = regions.iter().map(|r| r.econ.stock[g]).sum();
             -(s / (dem * (1.0 + st.cover[g]) * x.norm[g])).max(0.05).ln().clamp(-1.2, 3.0) * if raw { 0.035 } else { 0.014 }
         } else { let u = if cap_g[g] > 0.0 { need_dom[g] / cap_g[g] } else { 1.0 }; (u / x.norm[g] - 1.0).clamp(-0.6, 0.6) * if g == id.electricity { 0.05 } else { 0.022 } };
+        let tight = if tight < 0.0 && !raw && g != id.electricity { tight / (1.0 - tight / 0.0012) } else { tight };
         let step = drift + gap * if raw { 0.05 } else { 0.07 } + tight + 0.12 * (1.0 - x.fill[g]);
         let ceiling = if x.landed[g] > 0.0 && imports[g] > 0.05 * x.order[g] && x.mu[g] > 0.02 && st.trad[g] > 0.0 { 0.25 * (x.pd[g] / (1.25 * x.landed[g])).ln().max(0.0) } else { 0.0 };
         let step = step - ceiling;
-        x.pd[g] = (x.pd[g] * step.clamp(-0.12, 0.2).exp()).max(1e-4);
+        x.pd[g] = (x.pd[g] * step.clamp(-0.12, 0.2).exp()).max(1e-4 * x.price0[g] * m.cpi);
         if cap_g[g] <= 1e-9 * dem && x.landed[g] > 0.0 { x.pd[g] = x.landed[g]; }
         let mu = if x.landed[g] > 0.0 && imports[g] > 1e-12 { (imports[g] / supply[g].max(1e-12)).min(1.0) } else { 0.0 };
         let mut to = (1.0 - mu) * x.pd[g] + mu * x.landed[g];
         if powered.contains(&g) { to *= (1.0 - x.energy_sub) / (1.0 - x.energy_sub0); }
         to *= 1.0 + mark(x, g, price[g]);
         let was = price[g] * drift.exp();
-        price[g] = (was + (to - was) * 0.35).min(rules.cap[g]).max(1e-5);
+        price[g] = (was + (to - was) * 0.35).min(rules.cap[g]).max(1e-5 * x.price0[g] * m.cpi);
     }
     for g in 0..ng {
         if nr == 1 { regions[0].econ.price[g] = price[g]; continue; }

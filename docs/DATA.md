@@ -46,6 +46,12 @@ Somaliland, Biafra and Western Sahara have entries, but their regions are not se
 ## `data/scenarios/<year>/`
 Historical starts: 1 January 2000, 2008, 2014 and 2022. A directory with a `countries.json` file is a start year; 2027 has no directory and reads the base data alone. The files are created by `tools/build_scenarios.py` (numbers) from the tables in `tools/era_tables.py` (economy, currencies, networks), `tools/era_nations.py` (relations, treaties, embargoes) and `tools/era_politics.py` (parties, regimes, policies). The series are downloaded by `tools/fetch_series.py`.
 
+`data/economy/partners.json`: `{start year: {importer: {supplier: share}}}` – shares of the main suppliers in goods imports (estimates from general knowledge, 2027 start only); the game fits the trade matrix to them, distance, relations and blocs spread the rest.
+
+`data/economy/epochs.json`: `{year: {industry: level}}` – the commodity price at the start of an era relative to its long-run equilibrium (0.55 = oil 45% cheaper than the cost of new fields). The game does not replay quotations: the level shifts extraction costs and the payoff of new capacity, the market sets the price. The `MONEY` table in `tools/era_tables.py` adds `policy_rate` (central bank rate on 1 January) to `ind`, and for 2008 also `house_gap` (overvalued housing), `hh_debt_gdp` (household debt) and `bank_capital` (bank capital to loans). All these numbers are **estimates from general knowledge**, not downloaded series.
+
+Optional `ind` fields of the main economies, estimates from general knowledge kept in `tools/era_tables.py` (`MONEY`): `policy_rate` (central bank rate, every start including 2027), and for 2008 `house_gap` (how far homes are above their sustainable price), `hh_debt_gdp` (household debt) and `bank_capital`. Without them the model derives the values from inflation and income.
+
 Overlay rule: a top-level key from the scenario file replaces the whole base key, `null` removes it, and keys that are not listed stay unchanged. They are applied by `GameData::load_start(root, year)`, so every module that reads `data.countries`, `data.regions` or `data.extra(file)` gets the data of the era without any change of its own.
 
 | File | Content |

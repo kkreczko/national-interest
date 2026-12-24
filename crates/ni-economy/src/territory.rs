@@ -55,6 +55,8 @@ fn stocks(e: &mut Econ) -> Cells<'_> {
     cells!(o, By::Pop, true; one(&mut x.hh_loans), one(&mut x.homes.lent), one(&mut x.homes.lost), one(&mut x.homes.taxed), one(&mut x.homes.covered));
     cells!(o, By::Pop, false; one(&mut x.mil0));
     cells!(o, By::Work, false; one(&mut x.labor_force), one(&mut x.employed0), one(&mut x.force0));
+    cells!(o, By::Out, false; &mut x.spoils, one(&mut x.arms.sold));
+    cells!(o, By::Work, false; one(&mut x.force1));
     for b in x.budget.revenue.iter_mut().chain(x.budget.spending.iter_mut()) { o.push((one(&mut b.month), By::Out, true)); o.push((one(&mut b.year), By::Out, true)); }
     for b in &mut x.month_budget { o.push((one(&mut b.1), By::Out, true)); }
     o
@@ -70,6 +72,9 @@ fn rates(e: &mut Econ) -> Cells<'_> {
     cells!(o, By::Out, false; &mut x.intensity, &mut x.intensity0, &mut x.invest_tilt, one(&mut x.welfare_cov), one(&mut x.other_exp), one(&mut x.logistics0), one(&mut x.haul), one(&mut x.gwh));
     cells!(o, By::Ind, false; &mut x.knowhow, &mut x.margin, &mut x.margin0, &mut x.outlook, &mut x.infeed, &mut x.cost0, &mut x.va_base, &mut x.busy, &mut x.run0, &mut x.lever);
     cells!(o, By::Ind, true; &mut x.cost);
+    cells!(o, By::Ind, false; &mut x.ground, &mut x.legacy);
+    cells!(o, By::Out, false; &mut x.adopt, one(&mut x.crowd), one(&mut x.arms.level), one(&mut x.arms.shift));
+    cells!(o, By::Work, false; one(&mut x.u_base));
     cells!(o, By::Work, false; one(&mut x.u_natural), one(&mut x.friction), one(&mut x.participation));
     o
 }
@@ -234,6 +239,88 @@ fn open_to(x: &mut EconX, g: usize, need: f64, extra: f64, price: f64) {
     }
 }
 
+fn join(to: &mut Vec<Credit>, c: Credit) {
+    if c.owed <= 0.0 { return; }
+    let Some(x) = to.iter_mut().find(|x| x.kind == c.kind && x.tag == c.tag && x.senior == c.senior) else { to.push(c); return };
+    let all = x.owed + c.owed;
+    let k = c.owed / all;
+    for l in &mut x.lenders { l.1 *= 1.0 - k; }
+    for (who, part) in c.lenders { match x.lenders.iter_mut().find(|l| l.0 == who) { Some(l) => l.1 += part * k, None => x.lenders.push((who, part * k)) } }
+    x.rate += (c.rate - x.rate) * k;
+    x.total += c.total;
+    x.drawn += c.drawn;
+    x.owed = all;
+    x.missed = x.missed.max(c.missed);
+}
+fn lender(k: &mut Credit, me: CountryId, gone: Option<(CountryId, CountryId)>) {
+    if let Some((a, b)) = gone && let Some(n) = k.lenders.iter().position(|l| l.0 == a) {
+        let part = k.lenders.remove(n).1;
+        match k.lenders.iter_mut().find(|l| l.0 == b) { Some(l) => l.1 += part, None => k.lenders.push((b, part)) }
+    }
+    let Some(n) = k.lenders.iter().position(|l| l.0 == me) else { return };
+    let part = k.lenders.remove(n).1.clamp(0.0, 1.0);
+    for v in [&mut k.total, &mut k.drawn, &mut k.owed] { *v *= 1.0 - part; }
+    if part < 1.0 { for l in &mut k.lenders { l.1 /= 1.0 - part; } }
+}
+fn duties(w: &mut World, ch: &Change, owed: f64, firms: &BTreeMap<FirmId, FirmId>, wires: [Vec<f64>; 4]) {
+    let (a, b) = (ch.from, ch.to);
+    let mut list = std::mem::take(&mut w.country_mut(a).econ.x.credits);
+    let x = &mut w.country_mut(b).econ.x;
+    if ch.founded {
+        x.credits.clear();
+        x.arms = Armoury { level: x.arms.level, shift: x.arms.shift, licences: std::mem::take(&mut x.arms.licences), ..Default::default() };
+    }
+    for c in &mut list {
+        let mut part = c.clone();
+        for (v, u) in [(&mut c.total, &mut part.total), (&mut c.drawn, &mut part.drawn), (&mut c.owed, &mut part.owed)] { *u = *v * owed; *v -= *u; }
+        join(&mut x.credits, part);
+    }
+    list.retain(|c| c.owed > 1e-9);
+    w.country_mut(a).econ.x.credits = list;
+    let [grid_a, grid0_a, grid_b, grid0_b] = wires;
+    for (old, own, pick) in [(grid_a, grid_b, 0), (grid0_a, grid0_b, 1)] {
+        let at = |x: &mut EconX, v: Vec<f64>| if pick == 0 { x.grid = v } else { x.grid0 = v };
+        if old.len() != ch.kept.len() { for c in [a, b] { at(&mut w.country_mut(c).econ.x, vec![]); } continue; }
+        let calm = if pick == 0 { 1.0 } else { 0.0 };
+        let mut left = vec![calm; w.country(a).regions.len()];
+        for (r, k) in ch.kept.iter().enumerate() { if let Some(n) = k && let Some(v) = left.get_mut(*n) { *v = old[r]; } }
+        let mut mine: Vec<f64> = if ch.founded { vec![] } else { own };
+        mine.resize(w.country(b).regions.len(), calm);
+        for m in &ch.moved { if let Some(v) = mine.get_mut(m.now) { *v = old[m.was]; } }
+        at(&mut w.country_mut(a).econ.x, left);
+        at(&mut w.country_mut(b).econ.x, mine);
+    }
+    if ch.ended {
+        let old = std::mem::take(&mut w.country_mut(a).econ.x.arms);
+        let to = &mut w.country_mut(b).econ.x.arms;
+        for mut o in old.orders { to.next += 1; o.id = to.next; to.orders.push(o); }
+        for (k, n) in old.depot { *to.depot.entry(k).or_default() += n; }
+        for l in old.licences { if !to.licences.contains(&l) { to.licences.push(l); } }
+    }
+    let gone = ch.ended.then_some((a, b));
+    for c in &mut w.countries {
+        let me = c.id;
+        for o in &mut c.econ.x.arms.orders {
+            if let Some(f) = o.firm.and_then(|f| firms.get(&f)) { o.firm = Some(*f); o.seller = (f.country() != me).then_some(f.country()); }
+            if ch.ended && o.seller == Some(a) { o.seller = Some(b); }
+            if o.seller == Some(me) { o.seller = None; }
+        }
+        for k in &mut c.econ.x.credits { lender(k, me, gone); }
+        c.econ.x.credits.retain(|k| k.owed > 1e-9);
+        if ch.ended { c.econ.x.cur.swaps.retain(|s| s.from != a); }
+    }
+}
+fn footing(w: &mut World, c: CountryId, people: f64, level: f64) {
+    let c = w.country_mut(c);
+    let now = c.population().max(1e-9);
+    let pc = c.econ.m.gdp_real / now;
+    let k = &mut c.econ.x.chase;
+    if !k.known || pc <= 0.0 || level <= 0.0 { return; }
+    let part = (people / now).clamp(0.0, 1.0);
+    k.level += (level - k.level) * part;
+    k.real0 = k.level0 * pc / k.level.max(1e-9);
+}
+
 struct Before { x: EconX, b: Option<EconX>, fx: [f64; 2] }
 
 fn commerce(st: &Stat, w: &mut World, ch: &Change, old: &Before, moved: &Size, rest: &Size) {
@@ -387,6 +474,9 @@ pub fn change(st: &Stat, w: &mut World, ctx: &Ctx, ch: &Change) {
         x.default_months = 0;
     }
     let out = if ch.ended { 1.0 } else { part(&moved, &rest, By::Out, 0) };
+    let level = ea.x.chase.level;
+    let wires = [ea.x.grid.clone(), ea.x.grid0.clone(), eb.x.grid.clone(), eb.x.grid0.clone()];
+    let real = if ch.founded { 1.0 } else { let r = k * ea.m.cpi / eb.m.cpi.max(1e-12); if r.is_finite() && r > 0.0 { r } else { k } };
     let owed = if ch.ended { 1.0 } else { (out * ch.debt).clamp(0.0, 0.95) };
     let wealth = if ch.ended { 1.0 } else if ch.founded { owed } else { 0.0 };
     let (debt, bonds, reserves, fund) = (ea.m.debt * owed, ea.x.bonds, ea.m.reserves * wealth, [ea.x.fund * wealth, ea.x.fund_assets * wealth]);
@@ -408,6 +498,7 @@ pub fn change(st: &Stat, w: &mut World, ctx: &Ctx, ch: &Change) {
     piece.x = before.x.clone();
     let mut lot = 0.0;
     cut(&mut piece, share);
+    for v in [&mut piece.m.gdp_real].into_iter().chain(piece.x.gdp_real_months.iter_mut()).chain(piece.x.real_years.iter_mut()) { *v *= real; }
     cut(&mut ea, |by, i| 1.0 - share(by, i));
     for v in &piece.x.pool { lot += v.max(0.0); }
     let pay = |ea: &mut Econ, eb: &mut Econ, from: Acc, to: Acc, v: f64| { let (x, y) = (&mut ea.ledger, &mut eb.ledger); shift(x, from, y, to, v, k); };
@@ -433,6 +524,8 @@ pub fn change(st: &Stat, w: &mut World, ctx: &Ctx, ch: &Change) {
     let target = w.country_mut(b);
     target.econ = eb;
     target.firms = yard.firms;
+    duties(w, ch, owed, &yard.map, wires);
+    if !ch.founded { footing(w, b, ch.moved.iter().map(|m| w.country(b).regions[m.now].pop.total()).sum(), level); }
     if reserves > 0.0 { money::change_reserves(w.country_mut(a), -reserves); money::change_reserves(w.country_mut(b), reserves); }
     if ch.founded { coinage(w, ctx, ch); }
     if ch.price > 0.0 && !ch.ended && !ch.founded {

@@ -189,14 +189,17 @@ pub fn defs() -> Vec<ActionDef> {
         action("economy.crypto_trade", "finance", false, vec![param("coin", choice(&coins)), param("side", choice(&["buy", "sell"])), param("amount", num(0.0, 1e6, "money"))]),
     ];
     v.extend(crate::bank::defs());
+    v.extend(crate::arms::defs());
     v
 }
+fn armed(action: &str) -> Option<&'static str> { let k = action.trim_start_matches("economy."); crate::arms::ACTIONS.into_iter().find(|a| *a == k) }
 fn monetary(action: &str) -> bool { crate::bank::ACTIONS.contains(&action.trim_start_matches("economy.")) }
 
 fn coin(w: &World, cmd: &Command) -> Result<usize, String> { let s = cmd.str("coin")?; w.crypto.iter().position(|c| c.code == s).ok_or(format!("unknown cryptocurrency {s}")) }
 
 pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Preview, String> {
     if monetary(&cmd.action) { return crate::bank::preview(st, d, w, cmd); }
+    if let Some(k) = armed(&cmd.action) { return crate::arms::preview(st, d, w, cmd, k); }
     let me = cmd.actor;
     let c = w.country(me);
     let y = c.econ.m.gdp.max(1e-9);
@@ -291,6 +294,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
 
 pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
     if monetary(&cmd.action) { return crate::bank::apply(st, w, ctx, cmd); }
+    if let Some(k) = armed(&cmd.action) { return crate::arms::apply(st, ctx.data, w, cmd, k); }
     let d = ctx.data;
     preview(st, d, w, cmd)?;
     let me = cmd.actor;
@@ -387,7 +391,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             let v = (cmd.num("amount")?.clamp(0.0, 0.1) * y).min(hole);
             let v = c.econ.ledger.issue(c.econ.bank, v, Flow::BondSale);
             if c.econ.x.funding > 0.8 { c.econ.x.bonds.bank += v; } else { c.econ.x.bonds.central += v; c.econ.x.printed += v; }
-            c.econ.m.debt = c.econ.x.bonds.total();
+            c.econ.m.debt = c.econ.x.debt(c.econ.m.fx);
             c.econ.x.panic *= 1.0 - 0.7 * (v / hole.max(1e-9)).clamp(0.0, 1.0);
             let a = args! {"country" => home, "amount" => v.round()};
             let cause = w.cause(Some(me), "cause.rescue_bank", a.clone(), false);
@@ -445,9 +449,22 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
 
 pub fn pending(st: &Stat, w: &mut World, _ctx: &Ctx) {
     for ci in 0..w.countries.len() {
-        for (op, cause) in std::mem::take(&mut w.countries[ci].pending_ops) {
-            let id = CountryId(ci as u16);
-            match op { LawOp::Nationalize { firm, compensation } => nationalize(w, id, firm, compensation, cause), LawOp::Privatize { firm, share } => privatize(st, w, id, firm, share, cause), _ => {} }
+        let id = CountryId(ci as u16);
+        let queue = std::mem::take(&mut w.countries[ci].pending_ops);
+        for (k, (op, cause)) in queue.iter().enumerate() {
+            match op {
+                LawOp::Nationalize { firm, compensation } => {
+                    let later = queue[k + 1..].iter().any(|(o, _)| matches!(o, LawOp::Nationalize { firm: f, .. } | LawOp::Privatize { firm: f, .. } if f == firm));
+                    let c = &w.countries[ci];
+                    let Some(f) = c.firms.get(firm.idx()).filter(|f| !f.bankrupt && !later && state_share(c, f) < 0.999) else { continue };
+                    let price = value(f) * (1.0 - state_share(c, f)) * compensation / c.econ.m.gdp.max(1e-9);
+                    if price > 1e-6 && c.econ.x.buyout > 0.0 { w.countries[ci].pending_ops.push((op.clone(), *cause)); continue; }
+                    w.countries[ci].econ.x.buyout += price;
+                    nationalize(w, id, *firm, *compensation, *cause);
+                }
+                LawOp::Privatize { firm, share } => privatize(st, w, id, *firm, *share, *cause),
+                _ => {}
+            }
         }
     }
 }
@@ -467,7 +484,7 @@ fn nationalize(w: &mut World, id: CountryId, firm: FirmId, compensation: f64, ca
     for (o, s) in &f.owners { if let EntityRef::Firm(x) = o { if x.country() != id { let q = c.econ.ledger.pay(gov, dealer, quote * s, Flow::Bailout); out.push((*x, q / fx, value(&f) * s / fx)); } else if let Some(a) = c.firms.get(x.idx()).map(|f| f.acc) { c.econ.ledger.pay(gov, a, quote * s, Flow::Bailout); } } }
     let rest = quote * (1.0 - mine - abroad).max(0.0);
     c.econ.x.bonds.domestic += rest;
-    c.econ.m.debt = c.econ.x.bonds.total();
+    c.econ.m.debt = c.econ.x.debt(c.econ.m.fx);
     let fi = &mut c.firms[firm.idx()];
     fi.ownership = Ownership::State;
     fi.owners = vec![(me, 1.0)];
@@ -730,5 +747,6 @@ pub fn candidates(st: &Stat, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candida
     let cut_off = w.countries.iter().filter(|o| o.id != me && o.econ.m.gdp > 1e6 && w.diplomacy.score(me, o.id) < -60.0).count();
     if cut_off >= 2 && c.policies[st.p.crypto_policy] > 0.15 && x.state_mining <= 0.0 && x.fill[st.id.electricity] > 0.985 { add("crypto_mine", json!({"coin": "VRD", "amount": 0.0006}), "crypto_mine", args! {}, &[("wealth", 0.2), ("survival", 0.12)]); }
     out.extend(extra);
+    out.extend(crate::arms::candidates(st, d, w, me));
     out
 }

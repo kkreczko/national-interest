@@ -5,6 +5,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent; RAW = ROOT / "data/raw"; 
 INDS = {i["id"]: i for i in json.load(open(ROOT / "data/industries.json"))}; GOODS = {g["id"] for g in json.load(open(ROOT / "data/goods.json"))}
 prof = W.parse(); ISOS = sorted(prof)
 from country_common import FOLD, GR, INTENS, MIXK, RAWN, WBI, WGI, conv, imf_code, m49_map, owid_code, wb_code
+RATE = __import__("era_tables").money(2027)["policy_rate"]
 def wb(n):
     try: return json.load(open(RAW / f"wb/{n}.json"))
     except FileNotFoundError: return {}
@@ -189,6 +190,7 @@ for i in ISOS:
     p = prof[i]; n = ne[i]; c = p["cur"]; r, est = FXR[i]; assert r, (i, c)
     if est: EST[i].add("currency.per_usd")
     e = E[i]; ind = {k: (round(e[k]) if k in ("population", "labor_force", "mil_personnel", "patents", "net_migration") else round(e[k], 1) if k in ("gdp_musd", "gdp_pc_ppp", "reserves_musd") else round(e[k], 5)) for k in FIELDS}
+    if i in RATE: ind = {"policy_rate": RATE[i], **ind}
     sp = {k: max(.05, min(8.0, v)) for k, v in p["spec"].items() if INDS[k]["sector"] != "mining"}
     nm = NAMES.get(i) or (n["NAME_PL"], n["NAME_EN"])
     out.append(dict(iso3=i, iso2={"KOS": "XK"}.get(i, n["ISO_A2_EH"]), name_pl=nm[0], name_en=nm[1], tier="Full" if i in W.FULL else "Simple", continent=CONT.get(i, n["CONTINENT"]), capital_region="", currency=dict(code=c, name_pl=W.CUR[c][0], name_en=W.CUR[c][1], per_usd=float(f"{r:.6g}")),
