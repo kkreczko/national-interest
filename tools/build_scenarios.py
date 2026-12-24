@@ -167,7 +167,7 @@ def settle(e, est):
     if e["population"] > 2000:
         for k in ("gov_rev_gdp", "gov_exp_gdp"): e[k] = min(.75, max(.03, e[k]))
     e["labor_force"] = min(e["labor_force"], e["population"] * .72)
-    for k, lo, hi in (("unemployment", 0, .5), ("birth_rate", .004, 1), ("fertility", .6, 9), ("gini", .2, .7), ("pop_0_14", .08, .55), ("tertiary", 0, 1), ("secondary", 0, 1), ("growth", -.06, .13), ("inflation", -.02, 3.2), ("mktcap_gdp", 0, 3), ("tax_gdp", .005, .55)): e[k] = min(hi, max(lo, e[k]))
+    for k, lo, hi in (("unemployment", 0, .5), ("birth_rate", .004, 1), ("fertility", .6, 9), ("gini", .2, .7), ("pop_0_14", .08, .55), ("tertiary", 0, 1), ("secondary", 0, 1), ("growth", -.06, .13), ("inflation", -.02, 3.2), ("mktcap_gdp", 0, 3), ("tax_gdp", .005, .55), ("rnd_gdp", 0, .07)): e[k] = min(hi, max(lo, e[k]))
 
 
 def digits(k, v):
