@@ -440,7 +440,7 @@
  "ui.society.displaced.about": "People who fled their own region for a calmer part of the country.",
  "ui.society.abroad": "ours abroad",
  "ui.society.guests": "refugees here",
- "ui.society.strain": "tension over refugees",
+ "ui.society.refuge_strain": "tension over refugees",
  "ui.society.refuge_cost": "monthly cost of support",
  "ui.society.border_shut": "The border is closed to refugees; the flow goes to the neighbours.",
  "ui.society.ours_abroad": "where our refugees are",

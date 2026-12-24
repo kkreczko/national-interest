@@ -88,7 +88,7 @@ func _refuge() -> void:
 		Kit.stat(Kit.t("ui.society.displaced"), mln.call(r.displaced), Look.AMBER if float(r.displaced) > 0.0 else Look.TEXT, Kit.t("ui.society.displaced.about")),
 		Kit.stat(Kit.t("ui.society.abroad"), mln.call(r.abroad)),
 		Kit.stat(Kit.t("ui.society.guests"), mln.call(r.guests)),
-		Kit.stat(Kit.t("ui.society.strain"), _pct(r.strain), Look.score(-float(r.strain))),
+		Kit.stat(Kit.t("ui.society.refuge_strain"), _pct(r.strain), Look.score(-float(r.strain))),
 	], 26))
 	if float(r.cost) > 0.0 or float(r.camps) > 0.0:
 		add(Kit.row([Kit.wide(Kit.text(Kit.t("ui.society.refuge_cost"), 15)), Kit.number(I18n.local(float(r.cost)))]))
