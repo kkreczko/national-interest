@@ -140,7 +140,7 @@ pub fn seed(w: &mut World, ctx: &Ctx, all: bool) {
         let mut rest = (start - shares).max(0.18 * start);
         let office = powerful(p) || p.roles.iter().any(|x| matches!(x, Role::Officer | Role::Spy | Role::Royal | Role::Criminal));
         let crooked = clamp01(r.powf(1.4) * (0.25 + 0.9 * t.greed) * (1.25 - 1.1 * t.integrity) * if office { 1.0 } else { 0.4 });
-        if office { rest *= 1.0 + 5.0 * crooked * rng.range(0.3, 1.4) * if p.office.is_some() { 1.8 } else { 1.0 }; }
+        if office { rest += rest.min(300.0 * u) * 5.0 * crooked * rng.range(0.3, 1.4) * if p.office.is_some() { 1.8 } else { 1.0 }; }
         let hidden = clamp01(crooked * 0.9 + 0.35 * r * (1.0 - t.integrity) * 0.6);
         let rich = clamp01((rest / (u * 12.0)).max(1.0).log10() / 2.2);
         let place = p.country;

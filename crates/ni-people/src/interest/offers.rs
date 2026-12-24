@@ -6,6 +6,7 @@ use EntityRef as E;
 #[derive(Clone, Debug)]
 pub struct Want { pub what: &'static str, pub matter: String, pub firm: Option<FirmId>, pub from: E, pub by: PersonId, pub gain: f64, pub amount: f64 }
 
+pub fn worth(w: &World, c: CountryId, gain: f64, share: f64, top: f64) -> f64 { let u = income_unit(w, c).max(1e-12); (gain * share).min(top * u * (1.0 + (1.0 + gain / (100.0 * u)).ln())) }
 pub fn habit(w: &World, p: PersonId, rot: f64) -> f64 { let t = &w.person(p).traits; ((rot * (0.35 + t.greed) - 0.55 * t.integrity - 0.12) * 0.2).clamp(0.0, 0.18) }
 pub fn builders(w: &World, d: &GameData, c: CountryId) -> Vec<FirmId> {
     let mut v: Vec<&Firm> = w.country(c).firms.iter().filter(|f| !f.bankrupt && f.ownership != Ownership::State && d.industries[f.industry.i()].id.contains("constr")).collect();
@@ -26,7 +27,7 @@ pub fn law_wants(w: &World, ctx: &Ctx, c: CountryId, bills: usize) -> Vec<Want> 
         if m.abs() < 3.0 * income_unit(w, c) || w.firm(f).bankrupt { continue; }
         let Some(by) = deals::face(w, E::Firm(f)) else { continue };
         let gain = m.abs() * 1.5;
-        out.push(Want { what: "law", matter: format!("bill:{}{}", b.id, if m > 0.0 { "" } else { "/against" }), firm: Some(f), from: E::Firm(f), by, gain, amount: (gain * 0.12).min(w.firm(f).revenue_y * 0.01) });
+        out.push(Want { what: "law", matter: format!("bill:{}{}", b.id, if m > 0.0 { "" } else { "/against" }), firm: Some(f), from: E::Firm(f), by, gain, amount: worth(w, c, gain, 0.12, 25.0).min(w.firm(f).revenue_y * 0.01) });
     }
     out
 }
@@ -37,12 +38,12 @@ pub fn firm_wants(w: &World, d: &GameData, c: CountryId, pick: u64) -> Vec<Want>
     let list = builders(w, d, c);
     if typical > 0.0 && !list.is_empty() {
         let f = list[pick as usize % list.len()];
-        if let Some(by) = deals::face(w, E::Firm(f)) { let gain = typical * 0.12; out.push(Want { what: "contract", matter: String::new(), firm: Some(f), from: E::Firm(f), by, gain, amount: (gain * 0.35).max(2.0 * unit) }); }
+        if let Some(by) = deals::face(w, E::Firm(f)) { let gain = typical * 0.12; out.push(Want { what: "contract", matter: String::new(), firm: Some(f), from: E::Firm(f), by, gain, amount: worth(w, c, gain, 0.35, 45.0).max(2.0 * unit) }); }
     }
     let tax = policy(w, d, c, "corporate_tax");
     let mut rich: Vec<(&Firm, PersonId, f64)> = big_firms(w, c, 14).into_iter().map(|f| w.firm(f)).filter(|f| f.ownership != Ownership::State && f.profit_y > 0.0 && f.tax_evasion < 0.55).filter_map(|f| deals::face(w, E::Firm(f.id)).map(|p| { let t = &w.person(p).traits; (f, p, f.profit_y * tax * 0.5 * (0.3 + t.greed) * (1.2 - t.integrity)) })).collect();
     rich.sort_by(|a, b| b.2.total_cmp(&a.2).then(a.1.cmp(&b.1)));
-    if let Some((f, by, gain)) = rich.get(pick as usize % rich.len().clamp(1, 4)) { out.push(Want { what: "permit", matter: String::new(), firm: Some(f.id), from: E::Firm(f.id), by: *by, gain: *gain, amount: (gain * 0.22).max(unit) }); }
+    if let Some((f, by, gain)) = rich.get(pick as usize % rich.len().clamp(1, 4)) { out.push(Want { what: "permit", matter: String::new(), firm: Some(f.id), from: E::Firm(f.id), by: *by, gain: *gain, amount: worth(w, c, *gain, 0.22, 20.0).max(unit) }); }
     out
 }
 fn post_want(w: &World, c: CountryId, pick: u64) -> Option<Want> {
@@ -55,7 +56,7 @@ fn post_want(w: &World, c: CountryId, pick: u64) -> Option<Want> {
         let who = w.ties.of(E::Person(by)).filter(|t| matches!(t.kind, TieKind::Friend | TieKind::Family | TieKind::Patron) && t.strength > 0.2).filter_map(|t| if let E::Person(q) = t.to { Some(q) } else { None })
             .find(|q| { let x = w.person(*q); x.country == c && x.active() && x.office.is_none() && Some(*q) != now && *q != co.politics.leader() && (x.party.is_none() || party.is_none() || x.party == party) && !matches!(x.roles[0], Role::Judge | Role::Journalist | Role::Criminal | Role::Officer) })?;
         let gain = w.firm(f).revenue_y * 0.006;
-        Some(Want { what: "post", matter: format!("office:{}:{}", o.id(), who.0), firm: Some(f), from: E::Person(by), by, gain, amount: gain * 0.3 })
+        Some(Want { what: "post", matter: format!("office:{}:{}", o.id(), who.0), firm: Some(f), from: E::Person(by), by, gain, amount: worth(w, c, gain, 0.3, 20.0) })
     })
 }
 fn foreign_want(w: &World, c: CountryId, to: PersonId) -> Option<Want> {
@@ -80,7 +81,7 @@ fn wish(w: &World, d: &GameData, c: CountryId, pick: u64) -> Option<Want> {
     let by = deals::face(w, E::Firm(f))?;
     let firm = w.firm(f);
     let gain = firm.profit_y.max(firm.revenue_y * 0.02) * match k { "corporate_tax" => (v - goal) * 3.0, _ => 0.12 };
-    Some(Want { what: "law", matter: format!("policy:{k}/{goal:.4}/{v:.4}"), firm: Some(f), from: E::Firm(f), by, gain, amount: gain * 0.2 })
+    Some(Want { what: "law", matter: format!("policy:{k}/{goal:.4}/{v:.4}"), firm: Some(f), from: E::Firm(f), by, gain, amount: worth(w, c, gain, 0.2, 25.0) })
 }
 fn kin_want(w: &World, c: CountryId, to: PersonId, pick: u64) -> Option<Want> {
     let n = w.person(to).family.iter().position(|r| r.adult && r.alive)?;
@@ -158,7 +159,7 @@ pub fn approach(w: &mut World, ctx: &Ctx, c: CountryId, to: PersonId, x: Want) -
         secret_event(w, c, if o.what == "obey" { "people.interest_pressed" } else { "people.interest_offer" }, 56.0, args! {"who" => E::Person(x.by), "from" => x.from, "what" => format!("#interest.what.{}", o.what)}, &[E::Person(x.by)]);
     } else {
         w.interest.offers.push(o.clone());
-        let yes = if o.what == "obey" { let t = &w.person(to).traits; t.courage + 0.5 * t.integrity < 0.8 } else { agrees(w, ctx.data, c, to, o.amount.max(o.gain * 0.08), &o.what) > 0.0 };
+        let yes = if o.what == "obey" { let t = &w.person(to).traits; t.courage + 0.5 * t.integrity < 0.8 } else { agrees(w, ctx.data, c, to, o.amount.max(worth(w, c, o.gain, 0.08, 15.0)), &o.what) > 0.0 };
         let _ = if yes { take(w, ctx, id, "") } else { refuse(w, ctx, id, false).map(|_| 0) };
     }
     id
@@ -168,7 +169,7 @@ pub fn agrees(w: &World, d: &GameData, c: CountryId, p: PersonId, amount: f64, w
     let t = &x.traits;
     let purse = 0.12 * x.wealth + 3.0 * income_unit(w, x.country);
     let grave = deals::gravity(w, p, what, amount);
-    0.5 * (1.0 + amount / purse).ln() * (0.35 + t.greed) + 0.42 * lawless(w, d, c) - 0.85 * t.integrity - (0.3 + 0.5 * grave) * strength(w, d, c) * (1.15 - 0.5 * t.cunning) - 0.12 * grave
+    0.22 * (1.0 + amount / purse).ln() * (0.35 + t.greed) + 0.42 * lawless(w, d, c) - 0.85 * t.integrity - (0.3 + 0.5 * grave) * strength(w, d, c) * (1.15 - 0.5 * t.cunning) - 0.12 * grave
 }
 pub fn bill_title(w: &World, c: CountryId, matter: &str) -> Option<String> { let id = deals::parse_law(matter).0?; w.country(c).politics.bills.iter().find(|b| b.id == id).map(|b| b.title.clone()) }
 pub fn kin_name(w: &World, p: PersonId, matter: &str) -> Option<String> { matter.strip_prefix("kin:").and_then(|n| n.parse::<usize>().ok()).and_then(|n| w.person(p).family.get(n)).map(|r| r.name.clone()) }
@@ -310,7 +311,7 @@ pub fn standing(w: &mut World, ctx: &Ctx, c: CountryId, to: PersonId) {
         let rot = lawless(w, ctx.data, c);
         let h = habit(w, to, rot);
         w.interest.lands[c.i()].kickback = h;
-        if h > 0.05 { if let Some(f) = state_firm(w, c) { let v = w.firm(f).revenue_y * 0.004 * h / 0.1; let _ = skim(w, ctx, c, to, f, v, "account"); } }
+        if h > 0.05 { if let Some(f) = state_firm(w, c) { let v = w.firm(f).revenue_y * 0.002 * h / 0.1; let _ = skim(w, ctx, c, to, f, v, "account"); } }
     }
 }
 pub fn state_firm(w: &World, c: CountryId) -> Option<FirmId> { w.country(c).firms.iter().filter(|f| !f.bankrupt && f.owners.iter().any(|o| o.0 == E::Country(c) && o.1 > 0.4)).max_by(|a, b| a.revenue_y.total_cmp(&b.revenue_y).then(b.id.cmp(&a.id))).map(|f| f.id) }
