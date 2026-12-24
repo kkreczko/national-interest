@@ -36,7 +36,7 @@ pub fn obstacle(w: &World, d: &GameData, me: CountryId, id: &str, mega: bool) ->
 pub fn blocked(w: &World, d: &GameData, me: CountryId, id: &str, mega: bool) -> Option<String> {
     let (k, what, n) = obstacle(w, d, me, id, mega)?;
     let what = d.text(&w.settings.lang, &what);
-    Some(match k { "after" => format!("najpierw potrzebujemy: {what}"), "weak" => format!("za słaba dziedzina „{what}”: brakuje {n:.0} lat rozwoju"), "owned" => "to już mamy".into(), _ => "nieznany program badawczy".into() })
+    Some(match k { "after" => format!("we need this first: {what}"), "weak" => format!("the field “{what}” is too weak: {n:.0} years of development short"), "owned" => "we already have this".into(), _ => "unknown research programme".into() })
 }
 pub fn hurdle(margin: f64) -> f64 { 1.0 + 0.13 * (-margin).clamp(0.0, EARLY + 2.0) }
 pub fn odds(w: &World, d: &GameData, me: CountryId, id: &str, mega: bool, setbacks: u32) -> f64 {

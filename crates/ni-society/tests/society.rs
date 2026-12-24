@@ -24,11 +24,11 @@ fn population_follows_statistics() {
         let x = &d.countries[id(k).i()];
         let expected = (x.ind("birth_rate") - x.ind("death_rate")) * 5.0 + x.ind("net_migration") / x.ind("population") * 5.0;
         let real = e.world.country(id(k)).population() / start[id(k).i()] - 1.0;
-        println!("{k}: 5 lat {:+.2}%, z danych {:+.2}%", real * 100.0, expected * 100.0);
+        println!("{k}: 5 years {:+.2}%, from data {:+.2}%", real * 100.0, expected * 100.0);
         assert!((real - expected).abs() < 0.02, "{k}");
     }
     let growth = (total(&e) / world).powf(0.2) - 1.0;
-    assert!((0.005..0.012).contains(&growth), "świat {growth}");
+    assert!((0.005..0.012).contains(&growth), "world {growth}");
 }
 
 #[test]
@@ -43,9 +43,9 @@ fn quiet_year_keeps_opinion_stable() {
         if !(0.2..0.75).contains(&now) { println!("{} {now:.2} {:?}", c.iso3, c.society.drivers); }
         assert!((0.08..0.85).contains(&now), "{} {now}", c.iso3);
     }
-    println!("największa zmiana {worst:?}");
+    println!("largest change {worst:?}");
     let show: Vec<String> = ["POL", "DEU", "RUS", "USA", "FRA", "CHN", "SAU", "UKR"].iter().map(|k| { let c = e.world.country(id(k)); format!("{k} {:.2}/{:.2}/{:.2}", mean(c, |g| g.approval), mean(c, |g| g.radicalism), c.regions.iter().map(|r| r.unrest).fold(0.0, f64::max)) }).collect();
-    println!("poparcie/radykalizm/niepokój: {show:?}");
+    println!("approval/radicalism/unrest: {show:?}");
     let riots = e.world.events.iter().filter(|x| x.key == "riots" || x.key == "uprising").count();
     assert!(riots < 8, "{riots}");
 }
@@ -73,8 +73,8 @@ fn falling_incomes_bring_protests_and_calming_helps() {
         if calm.is_none() { calm = c.regions.iter().find(|r| r.unrest > 0.3).map(|r| (r.id, m)); }
     }
     let c = e.world.country(id("FRA"));
-    println!("poparcie {:.2}, radykalizm {:.2}, strajki {:.2}, pierwszy bunt {calm:?}", mean(c, |g| g.approval), mean(c, |g| g.radicalism), c.society.strikes);
-    let (r, _) = calm.expect("bez protestów mimo zapaści");
+    println!("approval {:.2}, radicalism {:.2}, strikes {:.2}, first revolt {calm:?}", mean(c, |g| g.approval), mean(c, |g| g.radicalism), c.society.strikes);
+    let (r, _) = calm.expect("no protests despite the collapse");
     let before = e.world.region(r).unrest;
     let out = e.execute(Command::new(id("FRA"), Source::Player, "society.calm", json!({"region": EntityRef::Region(r), "method": "dialogue"}))).unwrap();
     assert!(e.world.region(r).unrest < before * 0.7);
@@ -131,12 +131,12 @@ fn the_same_grievance_is_felt_once_but_different_ones_add_up() {
         let mut e = engine(3);
         months(&mut e, 1);
         let c = id("POL");
-        let list: Vec<CauseId> = (0..causes).map(|i| e.world.cause(Some(c), "cause.law", args! {"title" => format!("ustawa {i}")}, false)).collect();
+        let list: Vec<CauseId> = (0..causes).map(|i| e.world.cause(Some(c), "cause.law", args! {"title" => format!("law {i}")}, false)).collect();
         let start = mean(e.world.country(c), |g| g.shock);
         for _ in 0..24 { e.world.impacts.clear(); for x in &list { for g in 0..10 { e.world.impact(EntityRef::Group(c, g), size, 0.0, *x); } } months(&mut e, 1); }
         mean(e.world.country(c), |g| g.shock) - start
     };
     let (one, three, harder) = (shock(1, -0.12), shock(3, -0.12), shock(1, -0.36));
-    assert!((-0.06..-0.03).contains(&one), "stała strata nie narasta z miesiąca na miesiąc: {one}");
+    assert!((-0.06..-0.03).contains(&one), "a constant loss does not build up from month to month: {one}");
     assert!((three / one - 3.0).abs() < 0.3 && (harder / one - 3.0).abs() < 0.3, "{one} {three} {harder}");
 }

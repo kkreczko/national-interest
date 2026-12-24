@@ -156,7 +156,7 @@ func _compare() -> void:
 	if r.get("running", false):
 		add(Kit.para(Kit.t("ui.compare.running"), 15, Look.AMBER))
 	elif r.has("error"):
-		add(Kit.para(r.error, 15, Look.AMBER))
+		add(Kit.para(I18n.error(str(r.error)), 15, Look.AMBER))
 	else:
 		_report(r)
 

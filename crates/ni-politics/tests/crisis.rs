@@ -58,7 +58,7 @@ fn plots_become_a_played_night_for_the_player_only() {
     assert!(open(&ai, c).is_none() && ai.world.country(c).politics.plot.is_none(), "the AI settles a coup at once");
     let (mut e, c) = run(true);
     assert_eq!(open(&e, c).map(|x| x.kind.clone()).as_deref(), Some("coup"));
-    let start = e.world.events.iter().find(|x| x.key == "crisis.coup.start").expect("depesza");
+    let start = e.world.events.iter().find(|x| x.key == "crisis.coup.start").expect("dispatch");
     assert!(start.importance >= 62.0, "a crisis interrupts the end of turn");
     let leader = e.world.country(c).politics.government.leader_name.clone();
     e.world.country_mut(c).politics.crisis.open.as_mut().unwrap().gauges.insert("edge".into(), 1.0);

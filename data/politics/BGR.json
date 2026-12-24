@@ -17,7 +17,7 @@
    "name_pl": "Projekt Nowa Bułgaria",
    "name_en": "New Bulgaria Project",
    "color": "#0b7a75",
-   "leader": "Stojan Georgiew",
+   "leader": "Stojan Georgiew|Stoyan Georgiev",
    "female": false,
    "views": [
     -0.2,
@@ -42,7 +42,7 @@
    "name_pl": "Obywatele dla Rozwoju",
    "name_en": "Citizens for Development",
    "color": "#005bbb",
-   "leader": "Petyr Marinow",
+   "leader": "Petyr Marinow|Petar Marinov",
    "female": false,
    "views": [
     0.35,
@@ -68,7 +68,7 @@
    "name_pl": "Zmiana i Demokracja",
    "name_en": "Change and Democracy",
    "color": "#6a3fa0",
-   "leader": "Nikołaj Dobrew",
+   "leader": "Nikołaj Dobrew|Nikolay Dobrev",
    "female": false,
    "views": [
     0.35,
@@ -94,7 +94,7 @@
    "name_pl": "Liga Praw Obywatelskich",
    "name_en": "Citizens' Rights League",
    "color": "#0f9bd7",
-   "leader": "Emil Karadżow",
+   "leader": "Emil Karadżow|Emil Karadzhov",
    "female": false,
    "views": [
     0.2,
@@ -122,7 +122,7 @@
    "name_pl": "Przebudzenie",
    "name_en": "Awakening",
    "color": "#c79a00",
-   "leader": "Iwajło Stefanow",
+   "leader": "Iwajło Stefanow|Ivaylo Stefanov",
    "female": false,
    "views": [
     -0.2,

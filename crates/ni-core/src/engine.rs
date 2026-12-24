@@ -47,7 +47,7 @@ impl Engine {
     fn assemble(data: Arc<GameData>, systems: Vec<Box<dyn System>>, brain: Box<dyn Brain>, world: World, log: Vec<(Date, Command)>) -> Self {
         let mut actions = BTreeMap::new();
         for (i, s) in systems.iter().enumerate() {
-            for a in s.actions() { let id = a.id.clone(); assert!(actions.insert(id.clone(), (i, a)).is_none(), "akcja {id} zarejestrowana dwa razy"); }
+            for a in s.actions() { let id = a.id.clone(); assert!(actions.insert(id.clone(), (i, a)).is_none(), "action {id} registered twice"); }
         }
         Engine { data, world, systems, brain, actions, log, paranoid: false, decided: false, spent: BTreeMap::new() }
     }
@@ -55,13 +55,13 @@ impl Engine {
     pub fn ctx(&self) -> Ctx<'_> { Ctx { data: &self.data, seed: self.world.seed, tick: self.tick(), systems: &self.systems } }
 
     pub fn actions(&self) -> impl Iterator<Item = &ActionDef> { self.actions.values().map(|x| &x.1) }
-    fn system_for(&self, cmd: &Command) -> Result<usize, String> { self.actions.get(&cmd.action).map(|x| x.0).ok_or(format!("nieznana akcja {}", cmd.action)) }
+    fn system_for(&self, cmd: &Command) -> Result<usize, String> { self.actions.get(&cmd.action).map(|x| x.0).ok_or(format!("unknown action {}", cmd.action)) }
 
     pub fn preview(&self, cmd: &Command) -> Result<Preview, String> {
         if let Some(r) = self.editor_preview(cmd) { return r; }
         let i = self.system_for(cmd)?;
-        if self.actions[&cmd.action].1.editor && cmd.source != Source::Editor { return Err("akcja dostępna tylko w edytorze".into()); }
-        if cmd.actor.i() >= self.world.countries.len() { return Err("nieznane państwo".into()); }
+        if self.actions[&cmd.action].1.editor && cmd.source != Source::Editor { return Err("this action is available only in the editor".into()); }
+        if cmd.actor.i() >= self.world.countries.len() { return Err("unknown country".into()); }
         if !self.world.country(cmd.actor).alive() { return Err("this state no longer exists".into()); }
         self.systems[i].preview(&self.world, &self.ctx(), cmd)
     }
@@ -79,8 +79,8 @@ impl Engine {
         let free = matches!(cmd.source, Source::Editor | Source::System);
         if !free {
             let c = self.world.country(cmd.actor);
-            if c.politics.capital < p.cost.capital { return Err(format!("za mało kapitału politycznego: potrzeba {:.0}, jest {:.0}", p.cost.capital, c.politics.capital)); }
-            if c.services.points < p.cost.covert { return Err(format!("za mało zasobów służb: potrzeba {:.0}, jest {:.0}", p.cost.covert, c.services.points)); }
+            if c.politics.capital < p.cost.capital { return Err(format!("not enough political capital: {:.0} needed, {:.0} available", p.cost.capital, c.politics.capital)); }
+            if c.services.points < p.cost.covert { return Err(format!("not enough covert points: {:.0} needed, {:.0} available", p.cost.covert, c.services.points)); }
         }
         let i = self.system_for(&cmd)?;
         let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
@@ -98,7 +98,7 @@ impl Engine {
 
     pub fn step_week(&mut self) {
         let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
-        for s in &self.systems { let t = std::time::Instant::now(); s.week(&mut self.world, &ctx); *self.spent.entry(format!("{} tydzień", s.id())).or_default() += t.elapsed().as_secs_f64() * 1000.0; }
+        for s in &self.systems { let t = std::time::Instant::now(); s.week(&mut self.world, &ctx); *self.spent.entry(format!("{} week", s.id())).or_default() += t.elapsed().as_secs_f64() * 1000.0; }
         self.world.week += 1;
         if self.paranoid { self.check().unwrap_or_else(|e| panic!("{e}")); }
     }
@@ -114,13 +114,13 @@ impl Engine {
             for c in llm_fallback { self.log.push((self.world.date, Command::new(*c, Source::System, FALLBACK, Value::Null))); }
             let t = std::time::Instant::now();
             self.decide(llm_fallback);
-            *self.spent.entry("decyzje".into()).or_default() += t.elapsed().as_secs_f64() * 1000.0;
+            *self.spent.entry("decisions".into()).or_default() += t.elapsed().as_secs_f64() * 1000.0;
             self.decided = true;
             return false;
         }
         if self.world.week < WEEKS_PER_MONTH { self.step_week(); return false; }
         let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
-        for s in &self.systems { let t = std::time::Instant::now(); s.month(&mut self.world, &ctx); *self.spent.entry(format!("{} miesiąc", s.id())).or_default() += t.elapsed().as_secs_f64() * 1000.0; }
+        for s in &self.systems { let t = std::time::Instant::now(); s.month(&mut self.world, &ctx); *self.spent.entry(format!("{} month", s.id())).or_default() += t.elapsed().as_secs_f64() * 1000.0; }
         if self.world.date.month() == 12 { for s in &self.systems { s.year(&mut self.world, &ctx); } }
         if self.paranoid { self.check().unwrap_or_else(|e| panic!("{e}")); }
         for c in &mut self.world.countries { c.econ.ledger.close_month(); c.explain.close_month(); }
@@ -151,7 +151,7 @@ impl Engine {
         while e.world.date < until {
             let mut fallback = vec![];
             while let Some((_, cmd)) = it.next_if(|(d, _)| *d == e.world.date) {
-                if cmd.action == FALLBACK { fallback.push(cmd.actor); } else { e.execute(cmd.clone()).map_err(|x| format!("odtwarzanie {}: {x}", cmd.action))?; }
+                if cmd.action == FALLBACK { fallback.push(cmd.actor); } else { e.execute(cmd.clone()).map_err(|x| format!("replay {}: {x}", cmd.action))?; }
             }
             e.step_month(&fallback);
         }
@@ -164,19 +164,19 @@ impl Engine {
         for c in &self.world.countries {
             c.econ.ledger.check().map_err(|e| format!("{} {:?}: {e}", c.iso3, self.world.date))?;
             for (k, v) in metrics(c) { if !v.is_finite() { return Err(format!("{} {k} = {v}", c.iso3)); } }
-            for r in &c.regions { if let Some(g) = r.econ.stock.iter().position(|x| !x.is_finite() || *x < -1e-6) { return Err(format!("{} region {} zapas {} = {}", c.iso3, r.id.0, self.data.goods[g].id, r.econ.stock[g])); } }
+            for r in &c.regions { if let Some(g) = r.econ.stock.iter().position(|x| !x.is_finite() || *x < -1e-6) { return Err(format!("{} region {} stock {} = {}", c.iso3, r.id.0, self.data.goods[g].id, r.econ.stock[g])); } }
         }
         Ok(())
     }
     pub fn query(&self, viewer: Viewer, method: &str, params: &Value) -> Result<Value, String> {
-        let (sys, m) = method.split_once('.').ok_or("metoda musi mieć postać moduł.nazwa")?;
-        self.systems.iter().filter(|s| s.id() == sys).find_map(|s| s.query(&self.world, &self.ctx(), viewer, m, params)).unwrap_or_else(|| Err(format!("nieznana metoda {method}")))
+        let (sys, m) = method.split_once('.').ok_or("the method must have the form module.name")?;
+        self.systems.iter().filter(|s| s.id() == sys).find_map(|s| s.query(&self.world, &self.ctx(), viewer, m, params)).unwrap_or_else(|| Err(format!("unknown method {method}")))
     }
 
     pub const EDITOR_ACTIONS: [&'static str; 4] = ["editor.set", "editor.money", "editor.control", "editor.border"];
     fn editor_preview(&self, cmd: &Command) -> Option<Result<Preview, String>> {
         if !Self::EDITOR_ACTIONS.contains(&cmd.action.as_str()) { return None; }
-        Some(if cmd.source == Source::Editor || cmd.action == "editor.control" { Ok(Preview::default()) } else { Err("tylko w trybie edytora".into()) })
+        Some(if cmd.source == Source::Editor || cmd.action == "editor.control" { Ok(Preview::default()) } else { Err("only in editor mode".into()) })
     }
     fn editor_apply(&mut self, cmd: &Command) -> Option<Result<Outcome, String>> {
         let run = |e: &mut Self| -> Result<Outcome, String> {
@@ -210,16 +210,16 @@ impl Engine {
         Some(run(self))
     }
     fn set_path(&mut self, path: &str, value: Value) -> Result<(), String> {
-        if path.contains("ledger") || path.ends_with("/acc") { return Err("salda zmienia editor.money".into()); }
+        if path.contains("ledger") || path.ends_with("/acc") { return Err("balances are changed with editor.money".into()); }
         let parts: Vec<&str> = path.split('/').filter(|x| !x.is_empty()).collect();
         fn edit<T: Serialize + serde::de::DeserializeOwned>(t: &mut T, rest: &[&str], value: Value) -> Result<(), String> {
             let mut v = serde_json::to_value(&*t).map_err(|e| e.to_string())?;
-            let slot = v.pointer_mut(&format!("/{}", rest.join("/"))).ok_or("nie ma takiego pola")?;
+            let slot = v.pointer_mut(&format!("/{}", rest.join("/"))).ok_or("no such field")?;
             *slot = value;
-            *t = serde_json::from_value(v).map_err(|e| format!("zła wartość: {e}"))?;
+            *t = serde_json::from_value(v).map_err(|e| format!("wrong value: {e}"))?;
             Ok(())
         }
-        let ix = |s: Option<&&str>, n: usize| s.and_then(|x| x.parse::<usize>().ok()).filter(|i| *i < n).ok_or("zły indeks".to_string());
+        let ix = |s: Option<&&str>, n: usize| s.and_then(|x| x.parse::<usize>().ok()).filter(|i| *i < n).ok_or("wrong index".to_string());
         match parts.first() {
             Some(&"countries") => {
                 let i = ix(parts.get(1), self.world.countries.len())?;
@@ -231,16 +231,16 @@ impl Engine {
                     (Some(&"society"), n) if n > 3 => edit(&mut c.society, &parts[3..], value),
                     (Some(&"military"), n) if n > 3 => edit(&mut c.military, &parts[3..], value),
                     (Some(&"services"), n) if n > 3 => edit(&mut c.services, &parts[3..], value),
-                    (Some(&"policies"), 4) => { let p = ix(parts.get(3), c.policies.len())?; c.policies[p] = value.as_f64().ok_or("oczekiwano liczby")?; Ok(()) }
+                    (Some(&"policies"), 4) => { let p = ix(parts.get(3), c.policies.len())?; c.policies[p] = value.as_f64().ok_or("expected a number")?; Ok(()) }
                     (Some(&"econ"), n) if n > 4 && parts[3] == "m" => edit(&mut c.econ.m, &parts[4..], value),
-                    _ => Err("tego pola nie można edytować".into()),
+                    _ => Err("this field cannot be edited".into()),
                 }
             }
             Some(&"people") if parts.len() > 2 => { let i = ix(parts.get(1), self.world.people.len())?; edit(&mut self.world.people[i], &parts[2..], value) }
             Some(&"diplomacy") if parts.len() > 1 => edit(&mut self.world.diplomacy, &parts[1..], value),
             Some(&"crypto") if parts.len() > 1 => edit(&mut self.world.crypto, &parts[1..], value),
             Some(&"network") if parts.len() > 1 => edit(&mut self.world.network, &parts[1..], value),
-            _ => Err("tego pola nie można edytować".into()),
+            _ => Err("this field cannot be edited".into()),
         }
     }
 
@@ -252,12 +252,12 @@ impl Engine {
         rmp_serde::to_vec_named(&SaveRef { version: SAVE_VERSION, world: &self.world, log: &self.log }).map_err(|e| e.to_string())
     }
     pub fn load(data: Arc<GameData>, systems: Vec<Box<dyn System>>, brain: Box<dyn Brain>, bytes: &[u8]) -> Result<Self, String> {
-        let raw = zstd::decode_all(bytes).map_err(|e| format!("uszkodzony zapis: {e}"))?;
-        let mut s: Save = rmp_serde::from_slice(&raw).map_err(|e| format!("uszkodzony zapis: {e}"))?;
-        if s.version != SAVE_VERSION { return Err(format!("zapis w wersji {}, gra obsługuje {SAVE_VERSION}", s.version)); }
+        let raw = zstd::decode_all(bytes).map_err(|e| format!("damaged save: {e}"))?;
+        let mut s: Save = rmp_serde::from_slice(&raw).map_err(|e| format!("damaged save: {e}"))?;
+        if s.version != SAVE_VERSION { return Err(format!("the save has version {}, the game supports {SAVE_VERSION}", s.version)); }
         let mut data = data;
         crate::territory::restore(&s.world, &mut data);
-        if s.world.countries.len() != data.countries.len() || s.world.region_loc.len() != data.regions.len() { return Err("zapis pochodzi z innej wersji danych świata".into()); }
+        if s.world.countries.len() != data.countries.len() || s.world.region_loc.len() != data.regions.len() { return Err("the save was made with a different version of the world data".into()); }
         s.world.ties.reindex();
         Ok(Self::assemble(data, systems, brain, s.world, s.log))
     }

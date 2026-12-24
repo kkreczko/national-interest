@@ -32,7 +32,7 @@ fn ukrainian_front_holds_for_two_years_without_new_shocks() {
     let before = held(&e);
     months(&mut e, 24);
     let w = &e.world.wars[0];
-    println!("front {:?} wynik {:.0} wyczerpanie {:?} straty {:?} regiony {}->{}", w.front, w.score, w.exhaustion, w.losses, before, held(&e));
+    println!("front {:?} score {:.0} exhaustion {:?} losses {:?} regions {}->{}", w.front, w.score, w.exhaustion, w.losses, before, held(&e));
     assert!((held(&e) as i32 - before as i32).abs() <= 2);
     assert!(w.losses[0] > 1_150_000.0 && w.losses[0] < 2_500_000.0);
 }
@@ -46,7 +46,7 @@ fn good_intelligence_sees_through_a_nuclear_bluff() {
         nuke_belief(&e.world, id("KOR"), id("PRK"))
     };
     let (blind, sharp) = (ask(&mut e, 0.05), ask(&mut e, 0.95));
-    assert!(blind > 0.7 && sharp < 0.2, "słaby wywiad {blind:.2}, dobry {sharp:.2}");
+    assert!(blind > 0.7 && sharp < 0.2, "weak intelligence {blind:.2}, good {sharp:.2}");
     let p = |e: &Engine| e.preview(&play("PRK", "nations.demand", json!({"country": "KOR", "demand": "tribute", "means": "nuclear", "months": 2}))).unwrap();
     assert!(p(&e).effects["belief_ability"] < 0.2);
     e.execute(play("PRK", "nations.demand", json!({"country": "KOR", "demand": "tribute", "means": "nuclear", "months": 2}))).unwrap();
@@ -90,7 +90,7 @@ fn attack_on_an_ally_brings_in_the_alliance() {
     assert!(w.defenders.contains(&id("POL")) && w.defenders.contains(&id("USA")));
     months(&mut e, 12);
     let w = e.world.wars.last().unwrap();
-    assert!(w.until.is_some() || w.score < 0.0, "wynik {}", w.score);
+    assert!(w.until.is_some() || w.score < 0.0, "score {}", w.score);
 }
 
 #[test]
@@ -125,14 +125,14 @@ fn decade_is_stable_repeatable_and_fully_translated() {
     assert_eq!(a.fingerprint(), b.fingerprint());
     let mut kinds = std::collections::BTreeMap::new();
     for x in &a.world.events { *kinds.entry(x.key.clone()).or_insert(0) += 1; }
-    println!("{kinds:?}\nwojny: {:?}", a.world.wars.iter().map(|w| (&a.world.country(w.attackers[0]).iso3, &a.world.country(w.defenders[0]).iso3, w.since.year(), w.until.map(|u| u.year()), w.outcome.clone())).collect::<Vec<_>>());
+    println!("{kinds:?}\nwars: {:?}", a.world.wars.iter().map(|w| (&a.world.country(w.attackers[0]).iso3, &a.world.country(w.defenders[0]).iso3, w.since.year(), w.until.map(|u| u.year()), w.outcome.clone())).collect::<Vec<_>>());
     let d = data();
     for k in kinds.keys() { for p in ["title", "body"] { assert!(d.has_text(&format!("event.{k}.{p}")), "{k}.{p}"); } }
     for c in &a.world.causes { assert!(d.has_text(&c.key), "{}", c.key); }
     for x in a.actions() { assert!(d.has_text(&format!("action.{}", x.id)) && d.has_text(&format!("action.{}.desc", x.id)), "{}", x.id); }
     for c in a.world.country_ids() { for o in a.candidates(c) { assert!(d.has_text(&o.key), "{}", o.key); } }
     println!("{}", serde_json::to_string_pretty(&briefing(&a.world, &a.ctx(), id("POL"))).unwrap().chars().take(1500).collect::<String>());
-    assert!(a.world.wars.len() <= 6, "za dużo wojen: {}", a.world.wars.len());
+    assert!(a.world.wars.len() <= 6, "too many wars: {}", a.world.wars.len());
 }
 #[test]
 fn severed_ties_end_treaties_and_can_be_restored() {
@@ -153,11 +153,11 @@ fn a_new_bloc_gathers_friends_not_enemies() {
     let mut e = engine(6);
     months(&mut e, 1);
     let list = json!(["CZE", "SVK", "LTU", "LVA", "EST", "ROU", "HUN", "HRV", "RUS", "BLR"]);
-    e.execute(play("POL", "nations.found_bloc", json!({"name": "Międzymorze", "members": list, "kind": "alliance"}))).unwrap();
-    let inside: Vec<String> = e.world.countries.iter().filter(|c| c.in_bloc("Międzymorze")).map(|c| c.iso3.clone()).collect();
+    e.execute(play("POL", "nations.found_bloc", json!({"name": "Intermarium", "members": list, "kind": "alliance"}))).unwrap();
+    let inside: Vec<String> = e.world.countries.iter().filter(|c| c.in_bloc("Intermarium")).map(|c| c.iso3.clone()).collect();
     println!("{inside:?}");
     assert!(inside.len() >= 3 && !inside.contains(&"RUS".to_string()) && !inside.contains(&"BLR".to_string()));
-    assert!(e.execute(play("POL", "nations.found_bloc", json!({"name": "międzymorze", "members": "CZE", "kind": "union"}))).is_err());
+    assert!(e.execute(play("POL", "nations.found_bloc", json!({"name": "intermarium", "members": "CZE", "kind": "union"}))).is_err());
     months(&mut e, 12);
 }
 #[test]
@@ -165,7 +165,7 @@ fn demands_stances_and_pledges_have_consequences() {
     let mut e = engine(7);
     months(&mut e, 1);
     assert!(e.execute(play("POL", "nations.demand", json!({"country": "RUS", "demand": "return_object", "means": "war", "months": 2}))).is_err());
-    e.execute(play("POL", "nations.demand", json!({"country": "RUS", "demand": "return_object", "means": "sanctions", "months": 2, "object": "wrak Tu-154M"}))).unwrap();
+    e.execute(play("POL", "nations.demand", json!({"country": "RUS", "demand": "return_object", "means": "sanctions", "months": 2, "object": "wreck of the Tu-154M"}))).unwrap();
     let before = e.world.diplomacy.score(id("POL"), id("DEU"));
     e.execute(play("POL", "nations.bloc_stance", json!({"bloc": "EU", "topic": "primacy", "stance": "reject"}))).unwrap();
     assert!(e.world.diplomacy.score(id("POL"), id("DEU")) < before);

@@ -45,7 +45,7 @@ impl LocalServer {
         let until = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
         let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(std::time::Duration::from_secs(2))).http_status_as_error(false).build().into();
         loop {
-            if !self.running() { return Err(format!("llama-server has stopped: {}", self.problem().unwrap_or_else(|| "szczegóły w pliku llama-server.log".into()))); }
+            if !self.running() { return Err(format!("llama-server has stopped: {}", self.problem().unwrap_or_else(|| "see llama-server.log for details".into()))); }
             if agent.get(format!("http://127.0.0.1:{}/health", c.port)).call().is_ok_and(|r| r.status().as_u16() == 200) { return Ok(()); }
             if std::time::Instant::now() > until { return Err("the model is taking too long to load; try a smaller file or a smaller context".into()); }
             std::thread::sleep(std::time::Duration::from_millis(400));

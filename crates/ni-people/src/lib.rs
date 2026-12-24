@@ -40,7 +40,7 @@ pub const TIES: [TieKind; 13] = [TieKind::Owns, TieKind::WorksFor, TieKind::Fund
 
 fn edit_tie(cmd: &Command) -> Result<(E, E, TieKind, f64), String> {
     let k = cmd.str("kind")?;
-    Ok((cmd.entity("from")?, cmd.entity("to")?, TIES.into_iter().find(|x| attitude::tie_id(*x) == k).ok_or(format!("nieznany rodzaj {k}"))?, cmd.num("strength")?.clamp(-1.0, 1.0)))
+    Ok((cmd.entity("from")?, cmd.entity("to")?, TIES.into_iter().find(|x| attitude::tie_id(*x) == k).ok_or(format!("unknown kind {k}"))?, cmd.num("strength")?.clamp(-1.0, 1.0)))
 }
 pub(crate) fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     match cmd.action.as_str() {

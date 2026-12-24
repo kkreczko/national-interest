@@ -50,36 +50,36 @@ pub fn parse_op_in(w: &World, c: CountryId, v: &Value) -> Result<LawOp, String> 
 }
 pub fn parse_op(v: &Value) -> Result<LawOp, String> {
     let get = |k: &str| v.get(k).filter(|x| !x.is_null());
-    let op = get("op").and_then(Value::as_str).ok_or("brak pola „op”")?;
+    let op = get("op").and_then(Value::as_str).ok_or("missing field “op”")?;
     let text = |k: &str| get(k).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()).map(String::from);
-    let need_text = |k: &str| text(k).ok_or(format!("{op}: brak pola „{k}”"));
+    let need_text = |k: &str| text(k).ok_or(format!("{op}: missing field “{k}”"));
     let num = |k: &str| get(k).and_then(Value::as_f64).filter(|x| x.is_finite());
-    let need = |k: &str| num(k).ok_or(format!("{op}: brak liczby „{k}”"));
+    let need = |k: &str| num(k).ok_or(format!("{op}: missing number “{k}”"));
     let flag = |k: &str, d: bool| get(k).and_then(Value::as_bool).unwrap_or(d);
-    let firm = || need("firm").and_then(|x| if x >= 0.0 && x <= u32::MAX as f64 { Ok(FirmId(x as u32)) } else { Err("zły numer firmy".into()) });
+    let firm = || need("firm").and_then(|x| if x >= 0.0 && x <= u32::MAX as f64 { Ok(FirmId(x as u32)) } else { Err("invalid company number".into()) });
     Ok(match op {
         "set_policy" => LawOp::SetPolicy { policy: need_text("policy")?, value: need("value")? },
         "tariff" => LawOp::Tariff { country: text("country"), good: text("good"), rate: need("rate")? },
         "embargo" => LawOp::Embargo { country: need_text("country")?, good: text("good"), on: flag("on", true) },
         "export_ban" => LawOp::ExportBan { good: need_text("good")?, on: flag("on", true) },
         "subsidy" => LawOp::Subsidy { industry: need_text("industry")?, rate: need("rate")? },
-        "good_legality" => LawOp::Ban { subject: need_text("good")?, label: String::new(), on: !get("legal").and_then(Value::as_bool).ok_or("good_legality: brak pola „legal”")?, penalty: Penalty::Fine, enforcement: 0.5, months: 0 },
+        "good_legality" => LawOp::Ban { subject: need_text("good")?, label: String::new(), on: !get("legal").and_then(Value::as_bool).ok_or("good_legality: missing field “legal”")?, penalty: Penalty::Fine, enforcement: 0.5, months: 0 },
         "price_control" => LawOp::PriceControl { good: need_text("good")?, max_price: num("max_price") },
         "nationalize" => LawOp::Nationalize { firm: firm()?, compensation: num("compensation").unwrap_or(1.0) },
         "privatize" => LawOp::Privatize { firm: firm()?, share: num("share").unwrap_or(1.0) },
         "program" => LawOp::Program { name: need_text("name")?, kind: text("kind").unwrap_or("poverty".into()), target: text("target").unwrap_or_default(), budget: need("budget")?, months: num("months").unwrap_or(24.0) as i32 },
         "cancel_program" => LawOp::CancelProgram { name: need_text("name")? },
-        "change_regime" => LawOp::ChangeRegime { regime: serde_json::from_value(get("regime").cloned().ok_or("change_regime: brak pola „regime”")?).map_err(|_| "nieznany ustrój".to_string())? },
+        "change_regime" => LawOp::ChangeRegime { regime: serde_json::from_value(get("regime").cloned().ok_or("change_regime: missing field “regime”")?).map_err(|_| "unknown system of government".to_string())? },
         "term_length" => LawOp::TermLength { months: need("months")? as i32 },
-        "ban_party" => { let p = need("party")?; if !(0.0..=255.0).contains(&p) { return Err("zły numer partii".into()); } LawOp::BanParty { party: p as u8, on: flag("on", true) } }
+        "ban_party" => { let p = need("party")?; if !(0.0..=255.0).contains(&p) { return Err("invalid party number".into()); } LawOp::BanParty { party: p as u8, on: flag("on", true) } }
         "institution" => LawOp::Institution { institution: need_text("institution")?, provider: text("provider").and_then(|x| Provider::parse(&x)), funding: text("funding").and_then(|x| Funding::parse(&x)), access: text("access").and_then(|x| Access::parse(&x)), scope: num("scope"), months: num("months").unwrap_or(0.0) as i32, compensation: num("compensation").unwrap_or(0.0) },
-        "industry_rule" => LawOp::IndustryRule { industry: need_text("industry")?, rule: Rule::parse(&need_text("rule")?).ok_or("nieznana zasada dla branży")?, compensation: num("compensation").unwrap_or(1.0), months: num("months").unwrap_or(0.0) as i32 },
-        "ban" => LawOp::Ban { subject: text("subject").or(text("good")).ok_or("ban: brak pola „subject”")?, label: text("label").unwrap_or_default(), on: flag("on", true), penalty: text("penalty").and_then(|x| Penalty::parse(&x)).unwrap_or_default(), enforcement: num("enforcement").unwrap_or(0.5), months: num("months").unwrap_or(0.0) as i32 },
+        "industry_rule" => LawOp::IndustryRule { industry: need_text("industry")?, rule: Rule::parse(&need_text("rule")?).ok_or("unknown rule for the industry")?, compensation: num("compensation").unwrap_or(1.0), months: num("months").unwrap_or(0.0) as i32 },
+        "ban" => LawOp::Ban { subject: text("subject").or(text("good")).ok_or("ban: missing field “subject”")?, label: text("label").unwrap_or_default(), on: flag("on", true), penalty: text("penalty").and_then(|x| Penalty::parse(&x)).unwrap_or_default(), enforcement: num("enforcement").unwrap_or(0.5), months: num("months").unwrap_or(0.0) as i32 },
         "levy" => LawOp::Levy { base: need_text("base")?, label: text("label").unwrap_or_default(), who: text("who").unwrap_or_default(), rate: num("rate").unwrap_or(0.0), amount: num("amount").unwrap_or(0.0) },
         "benefit" => LawOp::Benefit { who: need_text("who")?, label: text("label").unwrap_or_default(), amount: num("amount").unwrap_or(0.0), condition: text("condition").unwrap_or_default() },
         "limit" => LawOp::Limit { matter: need_text("matter")?, label: text("label").unwrap_or_default(), who: text("who").unwrap_or_default(), min: num("min"), max: num("max"), on: flag("on", true), months: num("months").unwrap_or(0.0) as i32 },
         "declaration" => LawOp::Declaration { matter: need_text("matter")?, label: text("label").unwrap_or_default(), on: flag("on", true) },
-        o => return Err(format!("nieznana operacja „{o}”")),
+        o => return Err(format!("unknown operation “{o}”")),
     })
 }
 

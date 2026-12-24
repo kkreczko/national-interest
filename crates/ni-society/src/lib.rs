@@ -112,7 +112,7 @@ impl System for SocietySystem {
             ("health", Some(c)) => Ok(plague::overview(w, ctx, w.country(c), v)),
             ("generations", Some(c)) => Ok(cohorts::overview(w, ctx, w.country(c))),
             ("refuge", Some(c)) => Ok(refuge::overview(w, ctx, w.country(c))),
-            ("overview" | "population" | "faith" | "health" | "generations" | "refuge", None) => Err("podaj państwo".into()),
+            ("overview" | "population" | "faith" | "health" | "generations" | "refuge", None) => Err("choose a country".into()),
             _ => return None,
         })
     }

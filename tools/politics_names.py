@@ -5,8 +5,8 @@ FRA Laurent Vasseur,Hugo Delcourt,Yann Le Brix,Étienne Marsaud,Thierry Gaubert,
 GBR Thomas Hartwell,Simon Ashdown-Pike,Oliver Penrose,Callum Reid-Moray,Gareth Pritchard,Neil Ballantine,Daniel Okafor;Rachel Thornbury,Siobhán Keaney
 USA Marcus Whitfield,Dale Hendricks,Brent Calloway,Warren Stockdale;Joanna Pell,Rebecca Lindqvist
 CHN Gao Zhenhua,Lu Wenbo,Fang Shiyuan,Tan Guoliang;Xu Meiqin
-RUS Wiktor Aristow,Igor Czerkasow,Paweł Łomakin,Roman Bieriezin,Oleg Własiuk,Maksim Tierientjew;
-UKR Ostap Lewczuk,Roman Hnatiuk,Bohdan Kowtun,Serhij Zabołotny,Taras Melnyczenko,Pawło Drozd;Oksana Rudczuk,Iryna Wasylkiw
+RUS Wiktor Aristow|Viktor Aristov,Igor Czerkasow|Igor Cherkasov,Paweł Łomakin|Pavel Lomakin,Roman Bieriezin|Roman Berezin,Oleg Własiuk|Oleg Vlasyuk,Maksim Tierientjew|Maksim Terentyev;
+UKR Ostap Lewczuk|Ostap Levchuk,Roman Hnatiuk,Bohdan Kowtun|Bohdan Kovtun,Serhij Zabołotny|Serhii Zabolotnyi,Taras Melnyczenko|Taras Melnychenko,Pawło Drozd|Pavlo Drozd;Oksana Rudczuk|Oksana Rudchuk,Iryna Wasylkiw|Iryna Vasylkiv
 TUR Kemal Arslantürk,Hakan Yıldırım,Orhan Çelikkaya,Baran Demirtepe,Serkan Aydoğmuş,Yusuf Karahanlı,Levent Soyer,Cemal Kıratlı
 IND Rajesh Bhandarkar,Vikram Malhotrani,Suresh Tiwary,Arun Selvanathan,Prakash Reddiyar,Dinesh Prasadin,Mohan Kuriakose,Ashok Mishran;Anjali Sengupta
 JPN Kenji Morikawa,Daisuke Hayasaka,Shinji Okabayashi,Takumi Fujinami,Hiroshi Kurosaki;Naoko Shiraishi,Emi Takahara
@@ -43,7 +43,7 @@ CZE Pavel Dvořáček,Jiří Havelka,Ondřej Malina,Lukáš Vrba,Tomáš Hrubeš
 SVK Peter Kováčik,Marek Hudec,Juraj Baláž,Ladislav Sedlák,Martin Hronský,Pavol Zeman,Ján Oravec,Tibor Krajčír
 HUN Gábor Szentesi,István Bodnár,Tamás Kerekes,Bence Vadász;Eszter Halmos
 ROU Mihai Dumbravă,Cristian Olaru,Radu Vlădescu,Andrei Munteanu,Zoltán Barabás,Petru Caragea,Ștefan Neagoe
-BGR Stojan Georgiew,Petyr Marinow,Nikołaj Dobrew,Emil Karadżow,Iwajło Stefanow
+BGR Stojan Georgiew|Stoyan Georgiev,Petyr Marinow|Petar Marinov,Nikołaj Dobrew|Nikolay Dobrev,Emil Karadżow|Emil Karadzhov,Iwajło Stefanow|Ivaylo Stefanov
 HRV Ivan Marušić,Davor Perković-Lun,Josip Barić,Tomislav Knezović,Goran Vidović;Marija Blažević,Ivana Radić
 SVN Matej Kranjc,Boštjan Zupanc,Aleš Vidmar,Gregor Hočevar,Rok Kovač,Andrej Potočnik,Tine Golob-Mlakar
 SRB Nikola Stojković,Dragan Milivojević,Imre Szabó-Farkas,Vuk Radosavljević;Jelena Pantić,Milica Stanković
@@ -56,7 +56,7 @@ GRC Stavros Papanikolas,Yannis Vlachakis,Petros Kalogeras,Thanos Rigas,Manolis D
 CYP Andreas Kyprianides,Michalis Loizidis,Petros Hadjigeorgiou,Marios Ioannidis,Costas Theodorou,Savvas Pieridis;Eleni Christofidou
 MLT Mark Zammit-Farrugia,Joseph Camilleri;Maria Grech-Attard
 MDA Vlad Ciobanu-Rusu,Sergiu Lungulescu,Dumitru Cojocari,Andrian Balan,Iurie Postică;Elena Rotarescu
-BLR Mikałaj Daszkiewicz,Wiktar Sawicki,Anatol Karpienka,Uładzimir Hrynkiewicz;Wolha Barysiewicz,Alesia Kruk
+BLR Mikałaj Daszkiewicz|Mikalai Dashkevich,Wiktar Sawicki|Viktar Savitski,Anatol Karpienka|Anatol Karpenka,Uładzimir Hrynkiewicz|Uladzimir Hrynkevich;Wolha Barysiewicz|Volha Barysevich,Alesia Kruk
 """
 NAMES = {l.split(" ", 1)[0]: [x.split(",") for x in (l.split(" ", 1)[1] + ";").split(";")[:2]] for l in N.strip().splitlines()}
 P = """

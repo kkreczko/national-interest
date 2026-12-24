@@ -346,10 +346,10 @@ fn group(b: &Battle, k: usize, cmd: &Command) -> Result<Option<Vec<usize>>, Stri
 fn command(p: &mut Plan, kind: &str, x: Option<f64>, y: Option<f64>, attacker: bool, breadth: f64) -> Result<(), String> {
     p.manual = kind != "auto";
     match kind {
-        "axis" => { p.intent = Intent::Assault; p.axis = x.ok_or("podaj x")?; p.breadth = breadth; }
-        "line" => { if p.intent == Intent::Assault && attacker { p.intent = Intent::Defend; } p.line = y.ok_or("podaj y")?; if p.intent == Intent::Retreat { p.intent = Intent::Defend; } }
-        "reserve" => { p.commit = true; p.reserve_x = x.ok_or("podaj x")?; }
-        "artillery" => p.fire = Some([x.ok_or("podaj x")?, y.ok_or("podaj y")?]),
+        "axis" => { p.intent = Intent::Assault; p.axis = x.ok_or("give x")?; p.breadth = breadth; }
+        "line" => { if p.intent == Intent::Assault && attacker { p.intent = Intent::Defend; } p.line = y.ok_or("give y")?; if p.intent == Intent::Retreat { p.intent = Intent::Defend; } }
+        "reserve" => { p.commit = true; p.reserve_x = x.ok_or("give x")?; }
+        "artillery" => p.fire = Some([x.ok_or("give x")?, y.ok_or("give y")?]),
         "air" => { p.air = true; if let (Some(x), Some(y)) = (x, y) { p.fire = Some([x, y]); } }
         "retreat" => p.intent = Intent::Retreat,
         _ => { p.intent = if attacker { Intent::Assault } else { Intent::Defend }; }

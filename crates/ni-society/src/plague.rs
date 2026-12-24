@@ -488,15 +488,15 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         let b = cmd.num("budget")?.clamp(0.0, 0.01);
         p.cost = Cost { capital: 3.0, money: b * c.econ.m.gdp / 12.0, covert: 0.0 };
         match cmd.str("method")? {
-            "research" => if !w.plagues.list.iter().any(|g| g.over.is_none() && g.known.is_some() && g.vaccine.is_none()) { return Err("nie ma choroby, na którą trzeba szukać szczepionki".into()); },
-            "buy" => if !w.plagues.list.iter().any(|g| g.over.is_none() && g.vaccine.is_some()) { return Err("nie ma jeszcze szczepionki".into()); },
-            "share" => { let to = aid(ctx, cmd)?; if to == cmd.actor { return Err("wybierz inne państwo".into()); } if c.society.response.stock + c.society.response.dosed * c.population() * 0.05 <= 0.0 { return Err("nie mamy dawek do oddania".into()); } p.cost.money = b * c.econ.m.gdp; p.winners.push((E::Country(to), 0.4, "why.vaccine_aid".into())); }
-            _ => return Err("nieznany sposób".into()),
+            "research" => if !w.plagues.list.iter().any(|g| g.over.is_none() && g.known.is_some() && g.vaccine.is_none()) { return Err("there is no disease that needs a vaccine".into()); },
+            "buy" => if !w.plagues.list.iter().any(|g| g.over.is_none() && g.vaccine.is_some()) { return Err("there is no vaccine yet".into()); },
+            "share" => { let to = aid(ctx, cmd)?; if to == cmd.actor { return Err("choose another country".into()); } if c.society.response.stock + c.society.response.dosed * c.population() * 0.05 <= 0.0 { return Err("we have no doses to give away".into()); } p.cost.money = b * c.econ.m.gdp; p.winners.push((E::Country(to), 0.4, "why.vaccine_aid".into())); }
+            _ => return Err("unknown method".into()),
         }
         return Ok(p);
     }
     let (old, new) = (levels(c), wanted(c, cmd));
-    if new[..4].iter().sum::<f64>() > old[..4].iter().sum::<f64>() && !threat(w, cmd.actor) { return Err("nie ma epidemii, która uzasadnia obostrzenia".into()); }
+    if new[..4].iter().sum::<f64>() > old[..4].iter().sum::<f64>() && !threat(w, cmd.actor) { return Err("there is no epidemic to justify restrictions".into()); }
     p.cost.capital = 1.0 + 7.0 * (new[1] - old[1]).max(0.0) + 4.0 * (new[4] - old[4]).max(0.0) + 2.0 * (new[0] - old[0]).max(0.0) + 3.0 * (new[5] - old[5]).max(0.0);
     p.cost.money = (0.00035 * new[2] + 0.0011 * new[1] + 0.0001 * new[0] + 0.00004 * new[3]) * c.econ.m.gdp;
     if new[1] > old[1] + 0.05 { p.losers.push((E::Group(cmd.actor, GroupKind::Entrepreneurs.i() as u8), -0.4 * new[1], "why.lockdown".into())); p.losers.push((E::Group(cmd.actor, GroupKind::ServiceWorkers.i() as u8), -0.35 * new[1], "why.lockdown".into())); p.winners.push((E::Group(cmd.actor, GroupKind::Retirees.i() as u8), 0.25 * new[1], "why.safety".into())); p.warnings.push("warn.lockdown".into()); }
@@ -507,7 +507,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     p.effects.insert("metric.activity".into(), effort(&after) - effort(&c.society.response));
     Ok(p)
 }
-fn aid(ctx: &Ctx, cmd: &Command) -> Result<CountryId, String> { match cmd.entity("country") { Ok(E::Country(c)) => Ok(c), _ => ctx.data.find_country(cmd.str("country")?).ok_or("nieznane państwo".into()) } }
+fn aid(ctx: &Ctx, cmd: &Command) -> Result<CountryId, String> { match cmd.entity("country") { Ok(E::Country(c)) => Ok(c), _ => ctx.data.find_country(cmd.str("country")?).ok_or("unknown country".into()) } }
 pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
     let view = preview(w, ctx, cmd)?;
     let me = E::Country(cmd.actor);

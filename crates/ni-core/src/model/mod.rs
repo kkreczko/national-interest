@@ -204,13 +204,13 @@ impl World {
             EntityRef::Country(c) => data.countries.get(c.i()).map(|d| pick(&d.name_pl, &d.name_en)),
             EntityRef::Region(r) => data.regions.get(r.i()).map(|d| pick(&d.name_pl, &d.name_en)),
             EntityRef::Firm(f) => self.countries.get(f.country().i()).and_then(|c| c.firms.get(f.idx())).map(|f| f.name.clone()),
-            EntityRef::Person(p) => self.people.get(p.i()).map(|p| p.name()),
+            EntityRef::Person(p) => self.people.get(p.i()).map(|p| p.called(lang)),
             EntityRef::Party(c, i) => self.countries.get(c.i()).and_then(|c| c.politics.parties.get(i as usize)).map(|p| pick(&p.name_pl, &p.name_en)),
             EntityRef::Media(c, i) => self.countries.get(c.i()).and_then(|c| c.media.get(i as usize)).map(|m| m.name.clone()),
             EntityRef::Agency(_, i) => Some(data.text(lang, &format!("agency.{i}")).to_string()),
             EntityRef::Group(_, i) => GroupKind::ALL.get(i as usize).map(|g| data.text(lang, &format!("group.{}", g.id())).to_string()),
             EntityRef::Industry(_, i) => data.industries.get(i.i()).map(|d| pick(&d.name_pl, &d.name_en)),
-            EntityRef::Gang(g) => self.gangs.get(g.i()).map(|g| g.name.clone()),
+            EntityRef::Gang(g) => self.gangs.get(g.i()).map(|g| g.name.strip_prefix('#').map_or_else(|| g.name.clone(), |k| data.text(lang, k).to_string())),
         }.unwrap_or_else(|| e.to_string())
     }
     pub fn render(&self, data: &GameData, lang: &str, key: &str, args: &Args) -> String {
@@ -219,7 +219,7 @@ impl World {
             let s = match v {
                 serde_json::Value::String(s) => match s.parse::<EntityRef>() {
                     Ok(e) => self.name(data, e, lang),
-                    Err(_) => s.strip_prefix('#').map_or_else(|| s.clone(), |key| data.text(lang, key).to_string()),
+                    Err(_) => s.strip_prefix('#').map_or_else(|| spelled(s, lang).to_string(), |key| data.text(lang, key).to_string()),
                 },
                 v => v.to_string(),
             };

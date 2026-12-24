@@ -27,7 +27,7 @@ fn permanent_member_shields_its_ally_and_punishes_its_enemy() {
     let e = engine(1);
     let ally = ballot(&e, "RUS", &draft(&e, "sanctions", "BLR", 0.7));
     let foe = ballot(&e, "RUS", &draft(&e, "sanctions", "UKR", 0.7));
-    println!("Białoruś {:.2} {:?}\nUkraina {:.2} {:?}", ally.score, ally.why, foe.score, foe.why);
+    println!("Belarus {:.2} {:?}\nUkraine {:.2} {:?}", ally.score, ally.why, foe.score, foe.why);
     assert!(ally.veto && ally.vote < 0 && foe.vote > 0 && !foe.veto);
     assert!(ballot(&e, "USA", &draft(&e, "sanctions", "ISR", 0.6)).veto);
     assert!(ballot(&e, "USA", &draft(&e, "sanctions", "PRK", 0.6)).vote > 0);
@@ -48,10 +48,10 @@ fn adopted_sanctions_bind_everyone_and_can_be_lifted() {
     council::table(&mut e.world, d);
     months(&mut e, 1);
     let last = e.world.orgs.drafts.iter().find(|d| d.target == id(t) && !d.assembly).unwrap().clone();
-    println!("za {} przeciw {} {:?}", last.yes, last.no, last.stage);
+    println!("for {} against {} {:?}", last.yes, last.no, last.stage);
     assert_eq!(last.stage, Stage::Passed);
     let n = bound(&e, t);
-    println!("sankcje wykonuje {n} państw");
+    println!("{n} countries carry out the sanctions");
     assert!(n > 170 && orgs::bound(&e.world, id("CUB"), id(t)) == 0);
     let r = e.world.orgs.regimes.iter().find(|r| r.target == id(t)).unwrap().clone();
     assert!(r.evaders.iter().any(|x| x.country == id("CUB")));
@@ -87,7 +87,7 @@ fn hidden_evasion_is_uncovered_by_good_intelligence() {
         e.world.orgs.regimes.iter().flat_map(|r| &r.evaders).filter(|x| x.known.is_some()).count()
     };
     let (blind, sharp) = (run(0.05), run(0.95));
-    println!("wykryte omijanie: słaby wywiad {blind}, dobry {sharp}");
+    println!("evasion detected: weak intelligence {blind}, good {sharp}");
     assert!(sharp > blind);
 }
 
@@ -141,7 +141,7 @@ fn rescue_programme_pays_for_reforms_and_stops_after_a_breach() {
         assert!(act(&mut e, "ARG", "fund_program", json!({"share": 0.05})).is_err());
         crisis(&mut e, "ARG");
         let p = e.preview(&Command::new(id("ARG"), Source::Editor, "nations.fund_program", json!({"share": 0.05}))).unwrap();
-        println!("poparcie {:?}", p.effects);
+        println!("support {:?}", p.effects);
         act(&mut e, "ARG", "fund_program", json!({"share": 0.05})).unwrap();
         for m in 0..30 {
             crisis(&mut e, "ARG");
@@ -152,7 +152,7 @@ fn rescue_programme_pays_for_reforms_and_stops_after_a_breach() {
             months(&mut e, 1);
         }
         let q = e.world.orgs.programmes.iter().find(|p| p.country == id("ARG")).unwrap().clone();
-        println!("posłuszny {obey}: {:?} rat {} potknięć {} wypłacono {:.0} z {:.0} warunki {:?}", q.phase, q.paid, q.strikes, q.drawn, q.total, q.conditions.iter().map(|c| (&c.key, c.target, c.met)).collect::<Vec<_>>());
+        println!("obedient {obey}: {:?} instalments {} slips {} paid out {:.0} of {:.0} conditions {:?}", q.phase, q.paid, q.strikes, q.drawn, q.total, q.conditions.iter().map(|c| (&c.key, c.target, c.met)).collect::<Vec<_>>());
         assert_eq!(e.world.events.iter().filter(|x| x.key == "fund_agreed" && x.countries[0] == id("ARG")).count(), 1);
         q
     };
@@ -187,7 +187,7 @@ fn indictment_needs_evidence_and_names_a_person() {
     };
     let (quiet, bloody) = (run(0.0), run(90_000.0));
     let case = |e: &Engine| e.world.orgs.dossiers.iter().find(|d| d.country == id("PER")).cloned();
-    println!("bez ofiar {:?}\nmasakra {:?}", case(&quiet).map(|d| (d.stage, d.evidence, d.facts)), case(&bloody).map(|d| (d.stage, d.evidence, d.facts.clone(), d.suspects.clone())));
+    println!("without victims {:?}\nmassacre {:?}", case(&quiet).map(|d| (d.stage, d.evidence, d.facts)), case(&bloody).map(|d| (d.stage, d.evidence, d.facts.clone(), d.suspects.clone())));
     assert!(case(&quiet).is_none_or(|d| d.stage < Trial::Indicted));
     let d = case(&bloody).unwrap();
     assert!(d.stage == Trial::Indicted && !d.suspects.is_empty() && d.evidence > court::CHARGE);
@@ -231,7 +231,7 @@ fn peacekeepers_calm_a_country_and_cost_the_senders() {
     };
     let ((with, m), (without, _)) = (run(true), run(false));
     let m = m.unwrap();
-    println!("niepokoje z misją {with:.2}, bez {without:.2}; żołnierzy {:.0} z {:.0}, zginęło {:.0}, kraje {:?}", m.strength(), m.wanted, m.dead, m.troops.len());
+    println!("unrest with a mission {with:.2}, without {without:.2}; soldiers {:.0} of {:.0}, killed {:.0}, countries {:?}", m.strength(), m.wanted, m.dead, m.troops.len());
     assert!(with < without - 0.08 && m.strength() > 1000.0 && m.dead > 0.0);
 }
 
@@ -245,7 +245,7 @@ fn a_secret_bomb_programme_is_reported_sooner_with_inspectors_inside() {
         99
     };
     let (full, limited) = (run("full"), run("limited"));
-    println!("raport: pełny dostęp po {full} mies., ograniczony po {limited}");
+    println!("report: full access after {full} months, limited after {limited}");
     assert!(full < limited && full < 30);
 }
 
@@ -268,7 +268,7 @@ fn six_years_repeat_exactly_survive_a_save_and_are_translated() {
     let run = || { let mut e = engine(11); months(&mut e, 72); e };
     let started = std::time::Instant::now();
     let (a, b) = (run(), run());
-    println!("dwa przebiegi po 6 lat: {:.1} s; {:?}", started.elapsed().as_secs_f64(), a.spent().iter().filter(|x| x.0.contains("nations")).collect::<Vec<_>>());
+    println!("two runs of 6 years: {:.1} s; {:?}", started.elapsed().as_secs_f64(), a.spent().iter().filter(|x| x.0.contains("nations")).collect::<Vec<_>>());
     assert_eq!(a.fingerprint(), b.fingerprint());
     let mut kinds = std::collections::BTreeMap::new();
     for x in &a.world.events { *kinds.entry(x.key.clone()).or_insert(0) += 1; }
@@ -277,7 +277,7 @@ fn six_years_repeat_exactly_survive_a_save_and_are_translated() {
     for x in &a.world.events { for p in ["title", "body"] { assert!(d.has_text(&format!("event.{}.{p}", x.key)), "{}", x.key); } for v in x.args.values().filter_map(Value::as_str) { if let Some(k) = v.strip_prefix('#') { assert!(d.has_text(k), "{k}"); } } }
     for c in &a.world.causes { assert!(d.has_text(&c.key), "{}", c.key); }
     for c in a.world.country_ids() { for o in a.candidates(c) { assert!(d.has_text(&o.key), "{}", o.key); } }
-    for x in &a.world.orgs.drafts { println!("{} {} -> {} ({}) {:?} {}:{} waga {:.2}", x.tabled.year(), x.kind, a.world.country(x.target).iso3, x.sponsor.map_or("-".into(), |s| a.world.country(s).iso3.clone()), x.stage, x.yes, x.no, x.gravity); for b in &x.ballots { for w in &b.why { assert!(d.has_text(&w.0), "{}", w.0); } } }
+    for x in &a.world.orgs.drafts { println!("{} {} -> {} ({}) {:?} {}:{} weight {:.2}", x.tabled.year(), x.kind, a.world.country(x.target).iso3, x.sponsor.map_or("-".into(), |s| a.world.country(s).iso3.clone()), x.stage, x.yes, x.no, x.gravity); for b in &x.ballots { for w in &b.why { assert!(d.has_text(&w.0), "{}", w.0); } } }
     let mut c = Engine::load(data(), systems(), Box::new(Strategist), &a.save().unwrap()).unwrap();
     let mut a = a;
     months(&mut a, 6);

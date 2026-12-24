@@ -435,7 +435,7 @@ pub fn enacted(w: &mut World, ctx: &Ctx, c: CountryId, before: &BTreeMap<String,
                 if new == old.now { continue; }
                 let shift = ((new.market() - old.now.market()).abs() + (new.presence() - old.now.presence()).abs()).min(1.6);
                 let calm = 1.0 / (1.0 + *months as f64 / 18.0);
-                let i = co.institutions.list.get_mut(institution).expect("sprawdzone wyżej");
+                let i = co.institutions.list.get_mut(institution).expect("checked above");
                 i.disorder = (i.disorder + 0.55 * shift * calm).min(1.0);
                 i.morale = (i.morale - 0.35 * shift * calm).max(0.0);
                 let owed = if *compensation > 0.0 { claim(co, data, d, old.now, new, &x) * compensation } else { 0.0 };

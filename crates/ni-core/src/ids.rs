@@ -64,7 +64,7 @@ impl fmt::Display for EntityRef {
 impl FromStr for EntityRef {
     type Err = String;
     fn from_str(s: &str) -> Result<Self, String> {
-        let bad = || format!("niepoprawny podmiot: {s}");
+        let bad = || format!("invalid entity: {s}");
         let mut it = s.split(':');
         let kind = it.next().ok_or_else(bad)?;
         let a: u32 = it.next().and_then(|x| x.parse().ok()).ok_or_else(bad)?;

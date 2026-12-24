@@ -190,7 +190,7 @@ func _currency() -> void:
 		k.add_child(Kit.row([Kit.wide(Kit.text(str(g.name) + (" (%s)" % g.anchor if g.anchor != null else ""), 16, Look.TEXT, Look.ui_bold)), Kit.dim(Kit.t("money.takes", {"n": int(g.months)}), 13), go]))
 		k.add_child(Kit.dim(g.about, 14))
 		for h in g.hurdles:
-			k.add_child(Kit.para(str(h), 14, Look.RED))
+			k.add_child(Kit.para(I18n.error(str(h)), 14, Look.RED))
 		if g.error != null and g.hurdles.is_empty():
-			k.add_child(Kit.para(str(g.error), 14, Look.RED))
+			k.add_child(Kit.para(I18n.error(str(g.error)), 14, Look.RED))
 		add(Kit.card(k))

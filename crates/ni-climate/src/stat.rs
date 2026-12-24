@@ -127,12 +127,12 @@ pub fn drift(modes: &mut [f64], lag: &[f64], rng: &mut Rng) { for (x, l) in mode
 
 impl Stat {
     pub fn load(d: &GameData) -> Stat {
-        let raw: Vec<Raw> = serde_json::from_value(d.extra("climate/regions.json").expect("brak data/climate/regions.json")).expect("zły plik data/climate/regions.json");
-        let pat: Patterns = serde_json::from_value(d.extra("climate/patterns.json").expect("brak data/climate/patterns.json")).expect("zły plik data/climate/patterns.json");
+        let raw: Vec<Raw> = serde_json::from_value(d.extra("climate/regions.json").expect("missing data/climate/regions.json")).expect("bad file data/climate/regions.json");
+        let pat: Patterns = serde_json::from_value(d.extra("climate/patterns.json").expect("missing data/climate/patterns.json")).expect("bad file data/climate/patterns.json");
         let raw: std::collections::BTreeMap<String, Raw> = raw.into_iter().map(|r| (r.id.clone(), r)).collect();
         let mut zones: Vec<Zone> = d.regions.iter().enumerate().map(|(i, r)| {
-            let x = raw.get(&r.id).unwrap_or_else(|| panic!("brak klimatu regionu {}", r.id));
-            let c = &d.countries[d.find_country(&r.iso3).expect("państwo regionu").i()];
+            let x = raw.get(&r.id).unwrap_or_else(|| panic!("no climate for region {}", r.id));
+            let c = &d.countries[d.find_country(&r.iso3).expect("country of the region").i()];
             let load = |v: &[Vec<f32>]| v.iter().map(|k| k[i] / 100.0).collect::<Vec<f32>>();
             let (load_t, load_p) = (load(&pat.temp), load(&pat.rain));
             let left = |v: &[f32]| (1.0 - v.iter().map(|a| (a * a) as f64).sum::<f64>()).max(0.02).sqrt();

@@ -29,7 +29,7 @@ fn pairs(v: &Value) -> Vec<(String, f64)> { v.as_object().into_iter().flatten().
 
 impl Stat {
     pub fn load(d: &GameData) -> Stat {
-        let file = |k: &str| d.extra(&format!("tech/{k}.json")).unwrap_or_else(|| panic!("brak pliku tech/{k}.json"));
+        let file = |k: &str| d.extra(&format!("tech/{k}.json")).unwrap_or_else(|| panic!("missing file tech/{k}.json"));
         let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
         let text = |v: &Value| v.as_str().unwrap_or("").to_string();
         let words = |v: &Value| v.as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)).collect::<Vec<_>>();

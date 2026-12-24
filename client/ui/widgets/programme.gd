@@ -138,7 +138,7 @@ func _point(i: int, p: Dictionary) -> Control:
 			line.add_child(Kit.dim(Kit.t("programme.unavailable", {"what": label}), 14))
 		c.add_child(line)
 		if a.problem != null and not later:
-			c.add_child(Kit.para(str(a.problem), 13, Look.AMBER))
+			c.add_child(Kit.para(I18n.error(str(a.problem)), 13, Look.AMBER))
 	return c
 
 func _where(p: Dictionary) -> String:

@@ -10,9 +10,9 @@ pub enum Source { Player, Algorithm, Llm, Editor, System }
 pub struct Command { pub actor: CountryId, pub source: Source, pub action: String, #[serde(default)] pub params: Value }
 impl Command {
     pub fn new(actor: CountryId, source: Source, action: &str, params: Value) -> Self { Command { actor, source, action: action.into(), params } }
-    fn get(&self, k: &str) -> Result<&Value, String> { self.params.get(k).filter(|v| !v.is_null()).ok_or(format!("brak parametru „{k}”")) }
-    pub fn str(&self, k: &str) -> Result<&str, String> { self.get(k)?.as_str().ok_or(format!("„{k}” ma być tekstem")) }
-    pub fn num(&self, k: &str) -> Result<f64, String> { self.get(k)?.as_f64().filter(|x| x.is_finite()).ok_or(format!("„{k}” ma być liczbą")) }
+    fn get(&self, k: &str) -> Result<&Value, String> { self.params.get(k).filter(|v| !v.is_null()).ok_or(format!("missing parameter “{k}”")) }
+    pub fn str(&self, k: &str) -> Result<&str, String> { self.get(k)?.as_str().ok_or(format!("“{k}” must be text")) }
+    pub fn num(&self, k: &str) -> Result<f64, String> { self.get(k)?.as_f64().filter(|x| x.is_finite()).ok_or(format!("“{k}” must be a number")) }
     pub fn opt_num(&self, k: &str, default: f64) -> f64 { self.num(k).unwrap_or(default) }
     pub fn flag(&self, k: &str) -> bool { self.params.get(k).and_then(Value::as_bool).unwrap_or(false) }
     pub fn entity(&self, k: &str) -> Result<EntityRef, String> { self.str(k)?.parse() }
@@ -20,14 +20,14 @@ impl Command {
         if let Some(i) = self.get(k)?.as_f64().filter(|i| *i >= 0.0 && (*i as usize) < d.countries.len()) { return Ok(CountryId(i as u16)); }
         let s = self.str(k)?;
         if let Some(c) = d.find_country(s) { return Ok(c); }
-        match s.parse() { Ok(EntityRef::Country(c)) if c.i() < d.countries.len() => Ok(c), _ => Err(format!("nieznane państwo {s}")) }
+        match s.parse() { Ok(EntityRef::Country(c)) if c.i() < d.countries.len() => Ok(c), _ => Err(format!("unknown country {s}")) }
     }
     pub fn person(&self, w: &World, k: &str) -> Result<PersonId, String> {
-        match self.entity(k)? { EntityRef::Person(p) if p.i() < w.people.len() => Ok(p), e => Err(format!("{e} to nie osoba")) }
+        match self.entity(k)? { EntityRef::Person(p) if p.i() < w.people.len() => Ok(p), e => Err(format!("{e} is not a person")) }
     }
     pub fn entities(&self, k: &str) -> Result<Vec<EntityRef>, String> {
         let Some(v) = self.params.get(k) else { return Ok(vec![]) };
-        serde_json::from_value(v.clone()).map_err(|e| format!("„{k}”: {e}"))
+        serde_json::from_value(v.clone()).map_err(|e| format!("“{k}”: {e}"))
     }
 }
 
@@ -104,7 +104,7 @@ pub trait System: Send + Sync {
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) {}
     fn actions(&self) -> Vec<ActionDef> { vec![] }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { Ok(Preview::default()) }
-    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { Err(format!("{} nie obsługuje {}", self.id(), cmd.action)) }
+    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { Err(format!("{} does not handle {}", self.id(), cmd.action)) }
     fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) {}
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { vec![] }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { vec![] }

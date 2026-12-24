@@ -83,9 +83,9 @@ impl Ledger {
     }
     pub fn check(&self) -> Result<(), String> {
         let sum: i128 = self.bal.iter().map(|x| *x as i128).sum();
-        if sum != self.issued as i128 { return Err(format!("księga: suma sald {sum} != emisja {}", self.issued)); }
+        if sum != self.issued as i128 { return Err(format!("ledger: sum of balances {sum} != issued {}", self.issued)); }
         match self.bal.iter().zip(&self.overdraft).position(|(b, o)| *b < 0 && !o) {
-            Some(i) => Err(format!("księga: konto {i} ({:?}) ma niedozwolony debet {}", self.kind[i], self.bal[i])),
+            Some(i) => Err(format!("ledger: account {i} ({:?}) has a forbidden overdraft {}", self.kind[i], self.bal[i])),
             None => Ok(()),
         }
     }

@@ -46,7 +46,7 @@ fn clash(seed: u64, air: [f64; 2]) -> bool {
 fn control_of_the_air_decides_the_same_battle() {
     let wins = |air: [f64; 2]| (0..30).filter(|s| clash(*s, air)).count();
     let (ours, none, theirs) = (wins([0.85, 0.0]), wins([0.0; 2]), wins([0.0, 0.85]));
-    println!("wygrane z 30: panowanie nasze {ours}, brak lotnictwa {none}, panowanie przeciwnika {theirs}");
+    println!("wins out of 30: our air control {ours}, no air force {none}, enemy air control {theirs}");
     assert!(ours >= none + 5 && none >= theirs && ours >= 20 && theirs <= 10);
 }
 
@@ -63,7 +63,7 @@ fn dense_air_defence_costs_the_attacker_aircraft() {
         (lost(e.world.country(id("USA"))), e.world.country(id("USA")).forces.wings.iter().map(|x| x.pilots).sum::<f64>())
     };
     let (weak, strong) = (run(0.1), run(4.0));
-    println!("straty lotnictwa USA po 4 miesiącach: słaba obrona {weak:?}, silna {strong:?}");
+    println!("US air losses after 4 months: weak defence {weak:?}, strong {strong:?}");
     assert!(strong.0 > 1.5 * weak.0 && strong.1 < weak.1);
 }
 
@@ -83,7 +83,7 @@ fn a_blockade_starves_an_island_of_trade_and_supply() {
         (trade, e.world.warfare.sieges.iter().find(|q| q.country == id("TWN")).map_or(0.0, |q| q.level), t.econ.m.gdp_real)
     };
     let (open, shut) = (run(false), run(true));
-    println!("Tajwan: bez blokady eksport {:.0} PKB {:.0}; blokada {:.2}, eksport {:.0} PKB {:.0}", open.0, open.2, shut.1, shut.0, shut.2);
+    println!("Taiwan: without a blockade export {:.0} GDP {:.0}; blockade {:.2}, export {:.0} GDP {:.0}", open.0, open.2, shut.1, shut.0, shut.2);
     assert!(shut.1 > 0.5 && open.1 < 0.2);
     assert!(shut.0 < 0.75 * open.0 && shut.2 < open.2);
 }
@@ -99,8 +99,8 @@ fn landing_depends_on_the_sea_and_the_sky() {
         let i = war(&mut e, "CHN", "TWN");
         months(&mut e, 2);
         let c = sea::crossing(&e.world, &book::book(&data()), i, 0, data().find_region("TWN-00").unwrap());
-        for q in &e.world.warfare.waters { println!("  akwen {} siła {:?} pod wodą {:?} powietrze {:?} panowanie {:?}", q.sea, q.power, q.under, q.air, q.control); }
-        println!("flota ×{ships} lotnictwo ×{planes}: morze {:.2} niebo {:.2} rzut {:.0} obrona {:.0} szansa {:.2}", c.control, c.sky, c.wave, c.guard, c.odds);
+        for q in &e.world.warfare.waters { println!("  waters {} strength {:?} under water {:?} air {:?} control {:?}", q.sea, q.power, q.under, q.air, q.control); }
+        println!("fleet ×{ships} air force ×{planes}: sea {:.2} sky {:.2} lift {:.0} defence {:.0} chance {:.2}", c.control, c.sky, c.wave, c.guard, c.odds);
         c.odds
     };
     let (strong, weak) = (odds(1.0, 1.0), odds(0.1, 0.15));
@@ -127,7 +127,7 @@ fn strikes_on_the_grid_cut_output_and_air_defence_blunts_them() {
         (watts, c.econ.m.gdp_real, mood, e.world.warfare.campaigns.first().map_or(0.0, |q| q.total), e.world.wars.last().unwrap().civilian)
     };
     let (calm, bare, armed) = (run(0.2, false), run(0.2, true), run(8.0, true));
-    println!("moc elektrowni / PKB / morale / zniszczenia / cywile: spokój {calm:?}, bez obrony {bare:?}, z obroną {armed:?}");
+    println!("power output / GDP / morale / damage / civilians: calm {calm:?}, undefended {bare:?}, defended {armed:?}");
     assert!(bare.0 < 0.85 * calm.0 && bare.1 < calm.1 && bare.2 < calm.2);
     assert!(armed.0 > bare.0 && armed.3 < 0.8 * bare.3);
 }
@@ -146,7 +146,7 @@ fn bombing_cities_has_a_political_price() {
         (e.world.diplomacy.score(id("BRA"), id("RUS")) - before, e.world.wars.last().unwrap().civilian, e.world.events.iter().filter(|x| x.key == "military.city_strike" && x.countries[0] == id("RUS") && x.countries[1] == id("UKR")).count())
     };
     let (cities, plants) = (run("cities"), run("arms"));
-    println!("miasta {cities:?}, zakłady {plants:?}");
+    println!("cities {cities:?}, plants {plants:?}");
     assert!(cities.0 < plants.0 - 5.0 && cities.1 > 2.0 * plants.1 && cities.2 > 0 && plants.2 == 0);
 }
 
@@ -157,7 +157,7 @@ fn no_bomb_without_the_science_behind_it() {
     let push = |e: &mut Engine, k: &str| { for _ in 0..40 { let c = e.world.country_mut(id(k)); c.politics.capital = 100.0; c.services.points = 30.0; if e.execute(play(k, "nations.nuclear_program", json!({"share": 0.02}))).is_err() { break; } } };
     push(&mut e, "SAU");
     let c = e.world.country(id("SAU"));
-    println!("Arabia Saudyjska bez konstrukcji: program {:.2}, materiał {:.2}, głowice {}", c.military.nuke_program, c.forces.arsenal.material, c.military.nukes);
+    println!("Saudi Arabia without a design: programme {:.2}, material {:.2}, warheads {}", c.military.nuke_program, c.forces.arsenal.material, c.military.nukes);
     assert!(c.military.nukes == 0 && c.military.nuke_program < 0.7 && c.forces.arsenal.material >= 1.0 && c.forces.arsenal.signs > 0.5);
     assert!(e.execute(play("SAU", "nations.nuclear_program", json!({"share": 0.02}))).is_err());
     let today = e.world.date;
@@ -184,7 +184,7 @@ fn a_sure_second_strike_deters_and_a_fragile_one_does_not() {
     let sure = nuclear::fear(&e.world, i, p);
     set(&mut e, 3, 0.0, 0, [1.0, 0.0, 0.0, 0.0]);
     let frail = nuclear::fear(&e.world, i, p);
-    println!("obawa Indii przed odwetem: pewny drugi cios {sure:.2}, kruchy {frail:.2}");
+    println!("India's fear of retaliation: secure second strike {sure:.2}, fragile {frail:.2}");
     assert!(sure > 0.8 && frail < 0.35);
     let mut decide = |n: u32, boats: f64, legs: [f64; 4]| {
         set(&mut e, n, boats, 1, legs);
@@ -195,7 +195,7 @@ fn a_sure_second_strike_deters_and_a_fragile_one_does_not() {
         nuclear::pressure(&e.world, w, i, p).0
     };
     let (bold, tame) = (decide(3, 0.0, [1.0, 0.0, 0.0, 0.0]), decide(170, 4.0, [0.3, 0.5, 0.1, 0.1]));
-    println!("nacisk na użycie broni: wobec kruchego arsenału {bold:.2}, wobec pewnego {tame:.2}");
+    println!("pressure to use the weapon: against a fragile arsenal {bold:.2}, against a secure one {tame:.2}");
     assert!(bold > tame + 0.3 && nuclear::wish(tame) < Rung::Tactical);
 }
 
@@ -211,7 +211,7 @@ fn an_exchange_ruins_regions_for_years_and_cools_the_world() {
     let (dust, chill) = (e.world.warfare.dust[&r].level, e.world.warfare.chill);
     months(&mut e, 35);
     let after = e.world.region(r).damage;
-    println!("skażenie {dust:.2} -> {:.2}, zniszczenia po 3 latach {after:.2}, ochłodzenie {chill:.2} st., ludność {people:.0} -> {:.0} tys.", e.world.warfare.dust[&r].level, e.world.country(id("PAK")).population());
+    println!("fallout {dust:.2} -> {:.2}, damage after 3 years {after:.2}, cooling {chill:.2} deg., population {people:.0} -> {:.0} k", e.world.warfare.dust[&r].level, e.world.country(id("PAK")).population());
     assert!(dust > 0.4 && after > 0.25 && chill > 0.3 && e.world.climate.warming < warm + 0.1);
     assert!(e.world.country(id("PAK")).population() < 0.93 * people);
     assert!(e.world.country(id("IND")).regions.iter().any(|r| r.damage > 0.2));
@@ -225,7 +225,7 @@ fn losses_match_the_wars_we_know() {
     let x = &e.world.wars[0];
     let (r, u) = ((x.losses[0] - a) / 2.0, (x.losses[1] - d) / 2.0);
     let f = &e.world.country(id("RUS")).forces;
-    println!("Rosja {r:.0} strat rocznie, Ukraina {u:.0}; Rosja: zabici {:.0}, wrócili {:.0}, inwalidzi {:.0}; samoloty RUS {:.0}, UKR {:.0}; cywile {:.0}", f.dead, f.returned, f.disabled, lost(e.world.country(id("RUS"))), lost(e.world.country(id("UKR"))), x.civilian);
+    println!("Russia {r:.0} losses per year, Ukraine {u:.0}; Russia: killed {:.0}, returned {:.0}, disabled {:.0}; aircraft RUS {:.0}, UKR {:.0}; civilians {:.0}", f.dead, f.returned, f.disabled, lost(e.world.country(id("RUS"))), lost(e.world.country(id("UKR"))), x.civilian);
     assert!((90_000.0..260_000.0).contains(&r) && (40_000.0..160_000.0).contains(&u) && r > u);
     assert!(f.returned > f.disabled && f.dead > 0.0);
 }
@@ -237,7 +237,7 @@ fn nuclear_neighbours_fight_short_limited_wars() {
     let mut m = 0;
     while e.world.wars[i].until.is_none() && m < 24 { months(&mut e, 1); m += 1; }
     let x = &e.world.wars[i];
-    println!("Indie–Pakistan: koniec po {m} miesiącach ({:?}), straty {:.0}/{:.0}, cywile {:.0}, głowice {}/{}", x.outcome, x.losses[0], x.losses[1], x.civilian, e.world.country(id("IND")).military.nukes, e.world.country(id("PAK")).military.nukes);
+    println!("India–Pakistan: over after {m} months ({:?}), losses {:.0}/{:.0}, civilians {:.0}, warheads {}/{}", x.outcome, x.losses[0], x.losses[1], x.civilian, e.world.country(id("IND")).military.nukes, e.world.country(id("PAK")).military.nukes);
     assert!(m <= 14 && x.losses[0] + x.losses[1] < 150_000.0);
     assert!(!e.world.events.iter().any(|q| q.key == "nuke_strike"));
 }
@@ -253,7 +253,7 @@ fn forces_make_sense_in_every_start_year() {
         let c = |s: &str| e.world.country(d.find_country(s).unwrap());
         let n = |s: &str, q: Craft| c(s).forces.wings.iter().filter(|x| x.craft == q).map(|x| x.planes).sum::<f64>();
         let s = |k: &str, i: usize| c(k).forces.fleets.iter().map(|f| f.ships[i]).sum::<f64>();
-        println!("{y}: myśliwce USA {:.0} CHN {:.0} RUS {:.0} POL {:.0}; drony USA {:.0}; lotniskowce USA {:.0} CHN {:.0}; projekcja USA {:.2} CHN {:.2} RUS {:.2} GBR {:.2} FRA {:.2} POL {:.2}; rakiety RUS {:?}", n("USA", Craft::Fighter), n("CHN", Craft::Fighter), n("RUS", Craft::Fighter), n("POL", Craft::Fighter), n("USA", Craft::Drone), s("USA", 0), s("CHN", 0), c("USA").military.projection, c("CHN").military.projection, c("RUS").military.projection, c("GBR").military.projection, c("FRA").military.projection, c("POL").military.projection, c("RUS").forces.stores);
+        println!("{y}: fighters USA {:.0} CHN {:.0} RUS {:.0} POL {:.0}; drones USA {:.0}; carriers USA {:.0} CHN {:.0}; projection USA {:.2} CHN {:.2} RUS {:.2} GBR {:.2} FRA {:.2} POL {:.2}; missiles RUS {:?}", n("USA", Craft::Fighter), n("CHN", Craft::Fighter), n("RUS", Craft::Fighter), n("POL", Craft::Fighter), n("USA", Craft::Drone), s("USA", 0), s("CHN", 0), c("USA").military.projection, c("CHN").military.projection, c("RUS").military.projection, c("GBR").military.projection, c("FRA").military.projection, c("POL").military.projection, c("RUS").forces.stores);
         assert!(n("USA", Craft::Fighter) > n("DEU", Craft::Fighter) * 5.0 && s("USA", 0) >= 9.0 && k.straits.len() > 10);
         assert!(c("USA").military.projection > 0.7 && c("USA").military.projection > c("CHN").military.projection && c("GBR").military.projection > c("POL").military.projection);
         for x in &e.world.countries { assert!(x.forces.armed && x.forces.wings.iter().all(|q| q.planes > 0.0 && q.ready > 0.0)); if x.regions.iter().all(|r| !r.coastal) { assert!(x.forces.fleets.is_empty(), "{}", x.iso3); } }
@@ -289,7 +289,7 @@ fn closing_a_strait_and_lifting_it_restores_the_route() {
     let shut = way(&e);
     e.execute(play("IRN", "military.strait", json!({"strait": "hormuz", "mode": "open"}))).unwrap();
     months(&mut e, 2);
-    println!("Ormuz: {before:.2} -> {shut:.2} -> {:.2}", way(&e));
+    println!("Hormuz: {before:.2} -> {shut:.2} -> {:.2}", way(&e));
     assert!(shut > 0.9 && way(&e) < 0.05);
     assert!(e.execute(play("DEU", "military.strait", json!({"strait": "hormuz", "mode": "closed"}))).is_err());
 }
@@ -366,8 +366,8 @@ fn a_no_fly_zone_grounds_the_weak_and_costs_the_defiant() {
     };
     let (free, open, bold) = (run(false, false), run(true, false), run(true, true));
     let e = { let mut e = engine(8); let since = e.world.date; e.world.orgs.mandates.push(ni_core::model::orgs::Mandate { target: id("IRN"), kind: "no_fly".into(), since, until: since.plus(24), backers: ["USA", "GBR", "FRA"].map(id).to_vec(), cause: CauseId::default() }); e };
-    println!("nadzór {:.2}", ni_military::air::police(&e.world, id("IRN")));
-    println!("strefa zakazu lotów: bez zakazu {free:?}, sztab wobec zakazu {open:?}, loty mimo zakazu {bold:?}");
+    println!("surveillance {:.2}", ni_military::air::police(&e.world, id("IRN")));
+    println!("no-fly zone: without a ban {free:?}, the staff facing the ban {open:?}, flights despite the ban {bold:?}");
     assert!(free.1 > 50.0 && open.1 < 0.5 * free.1);
     assert!(bold.0 > 1.5 * free.0 && bold.0 > 1.5 * open.0 && bold.2 > 0);
 }

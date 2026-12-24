@@ -1,4 +1,4 @@
-use crate::{government, support};
+use crate::{brand, government, support};
 use ni_core::prelude::*;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -104,11 +104,6 @@ fn full(c: &mut Country, data: &GameData, r: Raw, start: Date) {
     }).collect();
 }
 
-const NAMES: [[(&str, &str, &str, &str); 4]; 3] = [
-    [("FL", "Front Ludu", "People's Front", "#c0392b"), ("PSO", "Partia Solidarności", "Solidarity Party", "#d35400"), ("RP", "Ruch Pracujących", "Movement of Working People", "#a93226"), ("NS", "Nowa Sprawiedliwość", "New Justice", "#e74c3c")],
-    [("UN", "Unia Narodowa", "National Union", "#1f4e79"), ("POR", "Partia Porządku i Rozwoju", "Order and Growth Party", "#2c3e50"), ("ZZ", "Zgromadzenie Zachowawcze", "Conservative Assembly", "#1b4f72"), ("WO", "Wspólna Ojczyzna", "Common Homeland", "#6e2c00")],
-    [("SO", "Sojusz Obywatelski", "Civic Alliance", "#f39c12"), ("ND", "Nowa Droga", "New Path", "#16a085"), ("PR", "Partia Reform", "Reform Party", "#2980b9"), ("OK", "Otwarty Kraj", "Open Country", "#27ae60")],
-];
 fn basic(c: &mut Country, ctx: &Ctx, raw: Option<&RawSimple>, start: Date) {
     let mut rng = ctx.rng("politics.simple", c.id.0 as u64);
     let voice = ctx.data.countries[c.id.i()].ind("voice");
@@ -119,7 +114,7 @@ fn basic(c: &mut Country, ctx: &Ctx, raw: Option<&RawSimple>, start: Date) {
     p.regime = regime;
     (p.pillars, p.pillar_power) = pillars(regime);
     p.fourth = if matches!(regime, Regime::Theocracy | Regime::AbsoluteMonarchy) || v[1] > 0.55 { "clergy" } else { "apparatus" }.into();
-    p.chamber = Chamber { name_pl: "Parlament".into(), name_en: "Parliament".into(), voting: Voting::Mixed, threshold: 0.04, constitutional: 0.667 };
+    p.chamber = Chamber { name_pl: ctx.data.text("pl", "chamber.parliament").into(), name_en: ctx.data.text("en", "chamber.parliament").into(), voting: Voting::Mixed, threshold: 0.04, constitutional: 0.667 };
     p.term_months = raw.map_or(60, |r| r.term_months.max(36));
     p.next_election = raw.map_or(Some(start.plus(6 + rng.below(48) as i32)), |r| r.next_election.as_deref().and_then(date));
     let wing = |v: &Views| if v[0] < -0.15 { 0 } else if v[1] + v[2] > 0.3 { 1 } else { 2 };
@@ -131,14 +126,15 @@ fn basic(c: &mut Country, ctx: &Ctx, raw: Option<&RawSimple>, start: Date) {
     let own = ((power * boost).min(0.97) * 100.0).round() as u32;
     let second = ((100 - own) as f64 * 0.65).round() as u32;
     let seats = [own, second, 100 - own - second];
+    let names = brand::simple(ctx.data);
     let mut used = vec![];
     p.seats_total = 100;
     p.parties = [v, opp, third].iter().enumerate().map(|(i, views)| {
-        let pool = &NAMES[wing(views)];
+        let pool = &names[wing(views)];
         let mut k = rng.below(4);
-        while used.contains(&pool[k].0) { k = (k + 1) % 4; }
-        used.push(pool[k].0);
-        Party { name_pl: pool[k].1.into(), name_en: pool[k].2.into(), short: pool[k].0.into(), color: pool[k].3.into(), views: *views, vote: sizes[i], polls: sizes[i], funds: sizes[i], seats: seats[i], cohesion: 0.85, core: *views, organisation: 1.0, origin: Origin { kind: "old".into(), ..Default::default() }, ..Default::default() }
+        while used.contains(&&pool[k].0) { k = (k + 1) % 4; }
+        used.push(&pool[k].0);
+        Party { name_pl: pool[k].1.clone(), name_en: pool[k].2.clone(), short: pool[k].0.clone(), color: pool[k].3.clone(), views: *views, vote: sizes[i], polls: sizes[i], funds: sizes[i], seats: seats[i], cohesion: 0.85, core: *views, organisation: 1.0, origin: Origin { kind: "old".into(), ..Default::default() }, ..Default::default() }
     }).collect();
     p.government.coalition = if own <= 50 && regime.needs_majority() { vec![0, 2] } else { vec![0] };
     if regime == Regime::Presidential || regime == Regime::SemiPresidential {

@@ -57,12 +57,12 @@ pub fn role_id(r: Role) -> &'static str {
     match r { Politician => "politician", Mp => "mp", Minister => "minister", Officer => "officer", Spy => "spy", Ceo => "ceo", Owner => "owner", Journalist => "journalist", Editor => "editor", UnionLeader => "union_leader", Cleric => "cleric", Judge => "judge", Activist => "activist", Scientist => "scientist", Criminal => "criminal", Diplomat => "diplomat", Banker => "banker", Royal => "royal", Senator => "senator", Governor => "governor" }
 }
 
-pub struct Maker<'a> { pub d: &'a GameData, pub names: &'static Names, pub c: CountryId, pub rng: Rng, pl: bool, women: f64, corrupt: f64, center: Views, unit: f64, regions: Vec<(RegionId, f64)> }
+pub struct Maker<'a> { pub d: &'a GameData, pub names: &'static Names, pub c: CountryId, pub rng: Rng, women: f64, corrupt: f64, center: Views, unit: f64, regions: Vec<(RegionId, f64)> }
 impl<'a> Maker<'a> {
     pub fn new(w: &World, d: &'a GameData, c: CountryId, rng: Rng) -> Self {
         let co = w.country(c);
         let regions = co.regions.iter().map(|r| (r.id, r.pop.total() * if r.id == co.capital { 2.5 } else { 1.0 })).collect();
-        Maker { d, names: names(d), c, rng, pl: w.settings.lang == "pl", women: 0.12 + 0.38 * policy(w, d, c, "gender_equality"), corrupt: 1.0 - d.countries[c.i()].ind("corruption"), center: co.politics.center, unit: income_unit(w, c), regions }
+        Maker { d, names: names(d), c, rng, women: 0.12 + 0.38 * policy(w, d, c, "gender_equality"), corrupt: 1.0 - d.countries[c.i()].ind("corruption"), center: co.politics.center, unit: income_unit(w, c), regions }
     }
     pub fn person(&mut self, w: &mut World, role: Role, s: Spec) -> PersonId {
         let id = PersonId(w.people.len() as u32);
@@ -70,10 +70,11 @@ impl<'a> Maker<'a> {
         let rng = &mut self.rng;
         let female = s.female.unwrap_or_else(|| rng.chance(match role { Role::Officer | Role::Criminal => self.women * 0.35, Role::Cleric => self.women * 0.15, Role::Activist | Role::Scientist | Role::Journalist => (self.women * 1.3).min(0.6), _ => self.women }));
         let culture = self.names.culture(def, rng).to_string();
-        let (mut first, mut last, mut raw) = self.names.person(&culture, female, self.pl, rng);
+        let (mut first, mut last, mut raw) = self.names.person(&culture, female, rng);
         if let Some(n) = s.name.filter(|n| !n.trim().is_empty()) {
             let n = n.trim().to_string();
-            match n.split_once(' ') { Some((a, b)) => { first = a.into(); last = b.into(); } None => { first = String::new(); last = n; } }
+            let part = |k: usize| both(|l| { let n = spelled(&n, l); let (a, b) = n.split_once(' ').unwrap_or(("", n)); [a, b][k].to_string() });
+            (first, last) = (part(0), part(1));
             raw = last.clone();
         }
         let year = w.date.year();
@@ -96,7 +97,8 @@ impl<'a> Maker<'a> {
         let mut family = vec![];
         let names = self.names;
         let mut kin = |rng: &mut Rng, rel: &str, female: bool, adult: bool, close: f64| {
-            let n = format!("{} {}", names.first(&culture, female, w.settings.lang == "pl", rng), Names::surname(&raw, female, w.settings.lang == "pl"));
+            let (a, b) = (names.first(&culture, female, rng), Names::surname(&raw, female));
+            let n = both(|l| format!("{} {}", spelled(&a, l), spelled(&b, l)));
             family.push(Relative { name: n, relation: rel.into(), adult, closeness: clamp01(close + rng.normal() * 0.15), alive: true, person: None });
         };
         let family_role = role != Role::Cleric;
@@ -149,7 +151,7 @@ fn media(w: &mut World, m: &mut Maker) {
     let c = m.c;
     let (pf, state) = (policy(w, m.d, c, "press_freedom"), policy(w, m.d, c, "state_media"));
     let co = w.country(c);
-    let city = m.d.regions.get(co.capital.i()).map_or(co.iso3.clone(), |r| if m.pl { r.city_pl.clone() } else { r.city_en.clone() });
+    let city = m.d.regions.get(co.capital.i()).map_or(co.iso3.clone(), |r| if w.settings.lang == "pl" { r.city_pl.clone() } else { r.city_en.clone() });
     let city = if city.is_empty() { m.d.countries[c.i()].name_en.clone() } else { city };
     let list = m.names.media(&m.d.countries[c.i()], &city);
     let n = if co.full() { (3.0 + size(w, c) / 32.0) as usize } else { 1 };

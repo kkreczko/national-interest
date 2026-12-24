@@ -9,10 +9,10 @@ pub enum LlmError {
 impl fmt::Display for LlmError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            Self::None => write!(f, "nie skonfigurowano modelu"), Self::NoKey => write!(f, "brak klucza API"), Self::BadKey => write!(f, "klucz odrzucony"),
-            Self::NoCredit => write!(f, "brak środków na koncie dostawcy"), Self::RateLimited => write!(f, "za dużo zapytań"), Self::Timeout => write!(f, "przekroczony czas"),
-            Self::Refused => write!(f, "model odmówił"), Self::Budget => write!(f, "wyczerpany miesięczny limit wydatków"), Self::Network(e) => write!(f, "sieć: {e}"),
-            Self::Http(c, e) => write!(f, "błąd {c}: {e}"), Self::BadOutput(e) => write!(f, "niepoprawna odpowiedź: {e}"),
+            Self::None => write!(f, "no model configured"), Self::NoKey => write!(f, "no API key"), Self::BadKey => write!(f, "key rejected"),
+            Self::NoCredit => write!(f, "no credit left on the provider account"), Self::RateLimited => write!(f, "too many requests"), Self::Timeout => write!(f, "timed out"),
+            Self::Refused => write!(f, "the model refused"), Self::Budget => write!(f, "the monthly spending limit is used up"), Self::Network(e) => write!(f, "network: {e}"),
+            Self::Http(c, e) => write!(f, "error {c}: {e}"), Self::BadOutput(e) => write!(f, "invalid reply: {e}"),
         }
     }
 }
@@ -77,7 +77,7 @@ impl Hub {
             _ => c.providers.iter().filter(usable).cloned().collect(),
         };
         if c.local.enabled && self.local.running() && !v.iter().any(|p| p.id == LOCAL_ID) {
-            v.push(Provider { id: LOCAL_ID.into(), label: "lokalny".into(), kind: Kind::OpenAi, base_url: format!("http://127.0.0.1:{}/v1", c.local.port), model: "local".into(), price_in: 0.0, price_out: 0.0, needs_key: false });
+            v.push(Provider { id: LOCAL_ID.into(), label: "local".into(), kind: Kind::OpenAi, base_url: format!("http://127.0.0.1:{}/v1", c.local.port), model: "local".into(), price_in: 0.0, price_out: 0.0, needs_key: false });
         }
         v
     }
@@ -122,8 +122,8 @@ impl Hub {
 
 pub fn decode(text: &str, schema: Option<&Value>) -> Result<Value, String> {
     let Some(s) = schema else { return if text.trim().is_empty() { Err("empty reply".into()) } else { Ok(Value::Null) } };
-    let start = text.find('{').ok_or("brak JSON")?;
-    let end = text.rfind('}').filter(|e| *e > start).ok_or("brak JSON")?;
+    let start = text.find('{').ok_or("no JSON")?;
+    let end = text.rfind('}').filter(|e| *e > start).ok_or("no JSON")?;
     let v: Value = serde_json::from_str(&text[start..=end]).map_err(|e| e.to_string())?;
     check(&v, s, "")?;
     Ok(v)
@@ -131,10 +131,10 @@ pub fn decode(text: &str, schema: Option<&Value>) -> Result<Value, String> {
 fn check(v: &Value, s: &Value, at: &str) -> Result<(), String> {
     let types: Vec<&str> = match &s["type"] { Value::String(t) => vec![t], Value::Array(a) => a.iter().filter_map(Value::as_str).collect(), _ => vec![] };
     let ok = types.is_empty() || types.iter().any(|t| match *t { "object" => v.is_object(), "array" => v.is_array(), "string" => v.is_string(), "integer" => v.is_i64() || v.is_u64(), "number" => v.is_number(), "boolean" => v.is_boolean(), "null" => v.is_null(), _ => false });
-    if !ok { return Err(format!("{at}: oczekiwano {types:?}")); }
-    if let Some(e) = s["enum"].as_array() { if !e.contains(v) { return Err(format!("{at}: wartość spoza listy")); } }
+    if !ok { return Err(format!("{at}: expected {types:?}")); }
+    if let Some(e) = s["enum"].as_array() { if !e.contains(v) { return Err(format!("{at}: value not on the list")); } }
     if let (Some(o), Some(props)) = (v.as_object(), s["properties"].as_object()) {
-        for r in s["required"].as_array().into_iter().flatten().filter_map(Value::as_str) { if !o.contains_key(r) { return Err(format!("{at}/{r}: brak pola")); } }
+        for r in s["required"].as_array().into_iter().flatten().filter_map(Value::as_str) { if !o.contains_key(r) { return Err(format!("{at}/{r}: missing field")); } }
         for (k, x) in o { if let Some(p) = props.get(k) { check(x, p, &format!("{at}/{k}"))?; } }
     }
     if let Some(a) = v.as_array() { for (i, x) in a.iter().enumerate() { check(x, &s["items"], &format!("{at}/{i}"))?; } }

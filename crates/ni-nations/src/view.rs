@@ -14,7 +14,7 @@ pub fn briefing(w: &World, ctx: &Ctx, me: CountryId) -> Value {
     let lead = w.people.get(c.politics.leader().i());
     json!({
         "date": format!("{}-{:02}", w.date.year(), w.date.month()),
-        "leader": lead.map(|p| json!({"name": p.name(), "ambition": round(p.traits.ambition, 2), "aggression": round(p.traits.aggression, 2), "integrity": round(p.traits.integrity, 2)})),
+        "leader": lead.map(|p| json!({"name": p.called(lang), "ambition": round(p.traits.ambition, 2), "aggression": round(p.traits.aggression, 2), "integrity": round(p.traits.integrity, 2)})),
         "regime": c.politics.regime, "approval": round(c.politics.approval, 2), "stability": round(c.politics.stability, 2), "coup_risk": round(c.politics.coup_risk, 2), "months_to_election": c.politics.next_election.map(|d| d.months_since(w.date)),
         "political_capital": round(c.politics.capital, 0), "covert_points": round(c.services.points, 0),
         "economy": {"growth": round(m.growth, 3), "inflation": round(m.inflation, 3), "unemployment": round(m.unemployment, 3), "debt_to_gdp": round(m.debt / m.gdp.max(1e-9), 2), "budget_balance_to_gdp": round((m.revenue - m.spending) / m.gdp.max(1e-9), 3)},

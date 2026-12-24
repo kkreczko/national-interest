@@ -67,7 +67,7 @@ fn a_vacuum_in_a_dictatorship_invites_a_coup() {
     let (wild, calm) = (run(false, 4), run(true, 4));
     println!("without an heir {wild:?}, with an heir {calm:?}");
     assert!(wild.1 && !calm.1, "only an unsettled succession breeds a clan struggle");
-    assert!(wild.0 > calm.0 + 0.2, "ryzyko przewrotu");
+    assert!(wild.0 > calm.0 + 0.2, "coup risk");
     assert!(calm.2 > wild.2);
 }
 
@@ -82,7 +82,7 @@ fn a_child_on_the_throne_gets_a_regency() {
     e.world.country_mut(c).politics.ruler.as_mut().unwrap().heir.as_mut().unwrap().born = born;
     kill(&mut e, c);
     e.step_month(&[]);
-    let r = e.world.country(c).politics.succession.regency.clone().expect("regencja");
+    let r = e.world.country(c).politics.succession.regency.clone().expect("regency");
     assert!(!r.council.is_empty() && r.until.year() == born + 18);
     e.world.country_mut(c).politics.succession.regency.as_mut().unwrap().until = e.world.date;
     e.step_month(&[]);
@@ -119,7 +119,7 @@ fn a_backed_contender_gains_and_saves_survive() {
     play(&mut e, c);
     kill(&mut e, c);
     e.step_month(&[]);
-    let t = e.world.country(c).politics.succession.contest.clone().expect("walka");
+    let t = e.world.country(c).politics.succession.contest.clone().expect("fight");
     let last = t.rivals.last().unwrap().clone();
     act(&mut e, c, "politics.back_rival", json!({"person": E::Person(last.person), "budget": 0.001}));
     let after = e.world.country(c).politics.succession.contest.as_ref().unwrap().rivals.iter().find(|r| r.person == last.person).unwrap().force;

@@ -60,7 +60,7 @@ fn simple_changes_in_a_strong_state_work_at_once() {
     let (old, want) = (pol(&e, c, "vat"), pol(&e, c, "vat") + 0.02);
     decree(&mut e, c, "VAT", vec![set("vat", want)]);
     let now = pol(&e, c, "vat");
-    assert!((now - old) / (want - old) > 0.9, "{old} -> {now}, cel {want}");
+    assert!((now - old) / (want - old) > 0.9, "{old} -> {now}, target {want}");
     months(&mut e, 1);
     assert!((pol(&e, c, "vat") - want).abs() < 1e-9);
     assert_eq!(e.world.country(c).enacted(&data(), data().policy("vat")), want);
@@ -73,7 +73,7 @@ fn a_hostile_minister_drags_and_a_new_one_helps() {
         months(&mut e, 1);
         let c = play(&mut e, "POL");
         let ops = reform(&e, c);
-        let law = decree(&mut e, c, "Trudna reforma", ops);
+        let law = decree(&mut e, c, "Hard reform", ops);
         let office = roll(&mut e, c, law).office.unwrap();
         minister(&mut e, c, office, skill, love);
         for k in 0..6 {
@@ -97,8 +97,8 @@ fn theft_eats_a_programme_and_an_audit_finds_it() {
     let mut e = engine(6);
     months(&mut e, 1);
     let c = play(&mut e, "AFG");
-    let kind = serde_json::from_value::<LawOp>(json!({"op": "program", "name": "Drogi", "kind": "roads", "target": null, "budget": 0.01, "months": 60})).or_else(|_| ni_politics::parse_op(&json!({"op": "program", "name": "Drogi", "kind": "roads", "budget": 0.01, "months": 60}))).expect("program");
-    let law = decree(&mut e, c, "Program drogowy", vec![kind]);
+    let kind = serde_json::from_value::<LawOp>(json!({"op": "program", "name": "Roads", "kind": "roads", "target": null, "budget": 0.01, "months": 60})).or_else(|_| ni_politics::parse_op(&json!({"op": "program", "name": "Roads", "kind": "roads", "budget": 0.01, "months": 60}))).expect("program");
+    let law = decree(&mut e, c, "Road programme", vec![kind]);
     months(&mut e, 14);
     let r = roll(&mut e, c, law).clone();
     let spent = e.world.country(c).measures.iter().find_map(|m| match &m.op { LawOp::Program { budget, .. } if m.cause == law => Some(*budget), _ => None }).unwrap();
@@ -124,7 +124,7 @@ fn frightened_officials_report_success() {
     months(&mut e, 1);
     let c = play(&mut e, "BLR");
     let ops = reform(&e, c);
-    let law = decree(&mut e, c, "Wielki plan", ops);
+    let law = decree(&mut e, c, "Great plan", ops);
     let office = roll(&mut e, c, law).office.unwrap();
     let m = minister(&mut e, c, office, 0.3, -0.6);
     e.world.person_mut(m).fear = 0.8;
@@ -145,7 +145,7 @@ fn tools_speed_things_up() {
     months(&mut e, 1);
     let c = play(&mut e, "ROU");
     let ops = reform(&e, c);
-    let law = decree(&mut e, c, "Reforma", ops);
+    let law = decree(&mut e, c, "Reform", ops);
     for (a, p) in [("expedite", json!({"law": law, "on": true})), ("rollout_money", json!({"law": law, "budget": 0.0005}))] {
         let v = e.preview(&Command::new(c, Source::Player, &format!("politics.{a}"), p.clone())).unwrap();
         assert!(v.effects["rollout_months_after"] <= v.effects["rollout_months_before"], "{a}: {:?}", v.effects);
@@ -165,10 +165,10 @@ fn repeal_returns_to_what_was_enacted() {
     months(&mut e, 1);
     let c = play(&mut e, "POL");
     let old = pol(&e, c, "public_health");
-    let law = decree(&mut e, c, "Zdrowie", vec![set("public_health", (old + 0.4).min(1.0))]);
+    let law = decree(&mut e, c, "Health", vec![set("public_health", (old + 0.4).min(1.0))]);
     let first = e.world.country(c).politics.laws.iter().find(|l| l.cause == law).unwrap().previous.clone();
     assert_eq!(first, vec![set("public_health", old)]);
-    decree(&mut e, c, "Zdrowie znowu", first);
+    decree(&mut e, c, "Health again", first);
     months(&mut e, 40);
     assert!((pol(&e, c, "public_health") - old).abs() < 1e-6);
 }

@@ -32,16 +32,16 @@ fn hub(name: &str, ps: Vec<Provider>, limit: f64) -> Hub {
     h.set_config(Config { providers: ps, monthly_limit_usd: limit, ..Default::default() }).unwrap();
     h
 }
-fn question() -> Request { prompts::talk("pl", &json!({"name": "Jan"}), &[], "Dzień dobry", &json!([])) }
-const GOOD: &str = "```json\n{\"reply\":\"Słucham.\",\"attitude\":0.05,\"commitments\":[]}\n```";
+fn question() -> Request { prompts::talk("pl", &json!({"name": "Jan"}), &[], "Good morning", &json!([])) }
+const GOOD: &str = "```json\n{\"reply\":\"Go on.\",\"attitude\":0.05,\"commitments\":[]}\n```";
 
 #[test]
 fn provider_without_schema_support_still_answers_and_is_remembered() {
     let (u, seen) = fake(|v, _| if v["response_format"]["type"] == "json_schema" { (400, json!({"error": {"message": "unsupported"}})) } else { (200, chat(GOOD)) });
     let h = hub("schema", vec![provider("deepseek", &u)], 100.0);
-    for _ in 0..2 { assert_eq!(h.ask(Task::Talk, None, &question()).unwrap().json["reply"], "Słucham."); }
+    for _ in 0..2 { assert_eq!(h.ask(Task::Talk, None, &question()).unwrap().json["reply"], "Go on."); }
     let s = seen.lock().unwrap();
-    assert_eq!(s.len(), 3, "odmowę formatu poznajemy tylko raz");
+    assert_eq!(s.len(), 3, "we learn that the format is refused only once");
     assert!(s[1]["messages"][0]["content"].as_str().unwrap().contains("schematem"));
 }
 #[test]
@@ -71,25 +71,25 @@ fn malformed_answer_is_rejected_after_retry() {
 }
 #[test]
 fn keys_stay_private() {
-    let mut p = provider("tajny", "http://127.0.0.1:9");
+    let mut p = provider("hidden", "http://127.0.0.1:9");
     p.needs_key = true;
     let h = hub("keys", vec![p.clone()], 1.0);
     assert_eq!(h.test(&p).unwrap_err(), LlmError::NoKey);
     assert!(!h.ready(Task::Talk));
-    h.set_key("tajny", "sk-sekret").unwrap();
-    assert!(h.ready(Task::Talk) && !h.describe().to_string().contains("sk-sekret"));
+    h.set_key("hidden", "sk-secret").unwrap();
+    assert!(h.ready(Task::Talk) && !h.describe().to_string().contains("sk-secret"));
     #[cfg(unix)]
     { use std::os::unix::fs::PermissionsExt; let f = std::env::temp_dir().join(format!("ni-llm-{}-keys/keys.json", std::process::id())); assert_eq!(std::fs::metadata(f).unwrap().permissions().mode() & 0o777, 0o600); }
 }
 #[test]
 fn claude_adapter_uses_structured_output_and_handles_refusal() {
     let (u, seen) = fake(|_, n| (200, json!({"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-6", "stop_sequence": null, "stop_reason": if n == 0 { "end_turn" } else { "refusal" },
-        "content": [{"type": "text", "text": "{\"reply\":\"Tak.\",\"attitude\":0,\"commitments\":[]}"}], "usage": {"input_tokens": 10, "output_tokens": 5}})));
+        "content": [{"type": "text", "text": "{\"reply\":\"Yes.\",\"attitude\":0,\"commitments\":[]}"}], "usage": {"input_tokens": 10, "output_tokens": 5}})));
     let mut p = presets().into_iter().find(|p| p.id == "claude").unwrap();
     p.base_url = u;
     let h = hub("claude", vec![p], 100.0);
     h.set_key("claude", "test").unwrap();
-    assert_eq!(h.ask(Task::Talk, None, &question()).unwrap().json["reply"], "Tak.");
+    assert_eq!(h.ask(Task::Talk, None, &question()).unwrap().json["reply"], "Yes.");
     let q = seen.lock().unwrap()[0].clone();
     assert_eq!((q["model"].as_str(), q["output_config"]["format"]["type"].as_str(), q["fallbacks"].as_str()), (Some("claude-opus-5-6"), Some("json_schema"), Some("default")));
     assert_eq!(h.ask(Task::Talk, None, &question()).unwrap_err(), LlmError::Refused);

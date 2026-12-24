@@ -19,7 +19,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option
         "overview" => Ok(q.overview(c)),
         "breakthroughs" => Ok(q.breakthroughs(c)),
         "projects" => Ok(q.projects(c)),
-        _ => p["field"].as_str().and_then(field).map(|f| q.partners(c, f)).ok_or("podaj dziedzinę".into()),
+        _ => p["field"].as_str().and_then(field).map(|f| q.partners(c, f)).ok_or("choose a field".into()),
     })
 }
 

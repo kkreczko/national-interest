@@ -852,6 +852,26 @@
 300
 ]
 },
+"simple": [
+ [
+  ["FL", "Front Ludu", "People's Front", "#c0392b"],
+  ["PSO", "Partia Solidarności", "Solidarity Party", "#d35400"],
+  ["RP", "Ruch Pracujących", "Movement of Working People", "#a93226"],
+  ["NS", "Nowa Sprawiedliwość", "New Justice", "#e74c3c"]
+ ],
+ [
+  ["UN", "Unia Narodowa", "National Union", "#1f4e79"],
+  ["POR", "Partia Porządku i Rozwoju", "Order and Growth Party", "#2c3e50"],
+  ["ZZ", "Zgromadzenie Zachowawcze", "Conservative Assembly", "#1b4f72"],
+  ["WO", "Wspólna Ojczyzna", "Common Homeland", "#6e2c00"]
+ ],
+ [
+  ["SO", "Sojusz Obywatelski", "Civic Alliance", "#f39c12"],
+  ["ND", "Nowa Droga", "New Path", "#16a085"],
+  ["PR", "Partia Reform", "Reform Party", "#2980b9"],
+  ["OK", "Otwarty Kraj", "Open Country", "#27ae60"]
+ ]
+],
 "denied": [
 "Partia Pracy",
 "Labour Party",

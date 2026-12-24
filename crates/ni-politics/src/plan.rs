@@ -78,7 +78,7 @@ pub fn deeds(ear: &Ear, text: &str, hint: &[String]) -> Vec<Deed> {
     }
     else if cl.is("miedzymorz|intermarium|trojmorz|federacj|konfederacj|nowy sojusz|nowa unia|nowa unie|nowy blok|blok panstw|new alliance|new union|new bloc|federation") {
         let members: Vec<String> = if here.is_empty() { SEA.iter().filter(|x| **x != ear.w.country(ear.c).iso3).map(|x| x.to_string()).collect() } else { here.clone() };
-        let name = if cl.is("miedzymorz|intermarium") { "Międzymorze" } else if cl.is("trojmorz") { "Trójmorze" } else { first.trim() };
+        let name = if cl.is("miedzymorz|intermarium") { ear.data.text(&ear.w.settings.lang, "bloc.intermarium") } else if cl.is("trojmorz") { ear.data.text(&ear.w.settings.lang, "bloc.three_seas") } else { first.trim() };
         push("nations.found_bloc", json!({"name": name.chars().take(60).collect::<String>(), "members": members, "kind": if cl.is("federacj|konfederacj|unia$|unie$|union|federation") { "union" } else { "alliance" }}));
     }
     else if force && !who.is_empty() { for k in &who { push("nations.war", json!({"country": k, "goal": if cl.is("obali|zmian rzad|zmian wladz|topple|regime") { "regime" } else { "punish" }})); } }
