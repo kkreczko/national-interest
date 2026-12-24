@@ -3,6 +3,7 @@ pub mod economy;
 pub mod events;
 pub mod forces;
 pub mod infra;
+pub mod orgs;
 pub mod institutions;
 pub mod nations;
 pub mod people;
@@ -22,6 +23,7 @@ pub use politics::*;
 pub use powers::*;
 pub use society::*;
 pub use tech::*;
+pub use orgs::Orgs;
 
 use crate::{data::*, ids::*, laws::Measure};
 use serde::{Deserialize, Serialize};
@@ -138,6 +140,8 @@ pub struct World {
     pub progress: Progress,
     #[serde(default)]
     pub warfare: Warfare,
+    #[serde(default)]
+    pub orgs: Orgs,
 }
 
 impl World {

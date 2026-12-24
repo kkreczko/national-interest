@@ -100,6 +100,18 @@ Tworzy je `tools/build_climate.py`. `regions.json`: jeden wpis na region, w kole
 
 Ryzyka powodzi, pożaru i suszy nie ma w pliku, bo wynika z modelu: `ni-climate` liczy na starcie 120 lat pogody i z nich bierze normy gleby, rzek i progi. `patterns.json`: 48 wspólnych wzorców temperatury i opadu (EOF, wartości ×100), pamięć miesięczna każdego z nich i pamięć reszty lokalnej. Wzorce wyjaśniają 79% zmienności temperatury i 60% opadu.
 
+## `data/nations/orgs.json`
+
+Jeden plik na wszystkie starty; stan na dany rok wynika z dat. Sekcje z kluczem roku biorą wpis najbliższy rokowi startu.
+
+| Klucz | Zawartość | Pochodzenie |
+|---|---|---|
+| `permanent`, `groups`, `seats` | stali członkowie Rady, grupy regionalne ONZ i liczba miejsc obsadzanych w lata parzyste i nieparzyste | Karta NZ i praktyka wyborcza |
+| `bodies.<id>.members`, `left` | data przystąpienia i wystąpienia: `un`, `fund` (MFW i Bank Światowy), `trade` (WTO), `atom` (układ o nierozprzestrzenianiu), `court` (Statut rzymski; `accepts` to państwa, które uznały jurysdykcję bez ratyfikacji) | listy członków organizacji; dla członków założycieli wpisana jest data powstania organizacji, a nie dokładna data przystąpienia |
+| `council` | niestali członkowie według roku końca kadencji, także wybrani w czerwcu 2026 na lata 2027–2028 | wyniki wyborów |
+| `regimes`, `missions` | sankcje Rady i misje pokojowe na starcie | rezolucje; liczebność misji zaokrąglona, wkład państw podzielony równo (**szacunek**) |
+| `cases`, `atom` | sprawy Trybunału i podejrzenia wobec programów atomowych | daty publiczne; siła dowodów i podejrzeń 0–1 to **szacunek**. Akt oskarżenia obciąża fikcyjnego przywódcę państwa z gry |
+
 ## `data/tech/`
 
 Wszystkie liczby w tym katalogu poza datami historycznymi to **szacunki autorskie** dobrane tak, by obraz świata był wiarygodny. Nie ma jednego źródła, które mierzyłoby poziom techniki państw w latach.

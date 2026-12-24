@@ -42,6 +42,7 @@ pub fn willing(w: &World, t: CountryId, f: CountryId, k: TreatyKind) -> Vec<(&'s
             vec![("why.common_threat", 0.8 * threat), ("why.their_strength", help), ("why.their_war", burden), ("why.commitment", if k == TreatyKind::Alliance { -0.65 } else { -0.5 })]
         }
     });
+    v.push(("why.isolated", crate::orgs::standing_reason(w, t, f)));
     v.retain(|x| x.1.abs() > 0.005);
     v
 }
@@ -177,7 +178,7 @@ pub fn sign(w: &mut World, a: CountryId, b: CountryId, kind: TreatyKind, secret:
     let e = Event::new("treaty_signed", weight).country(a).country(b).cause(cause).args(args! {"a" => cref(a), "b" => cref(b), "kind" => format!("#treaty.{}", kind_id(kind))});
     w.emit(if secret { e.secret(vec![a, b]) } else { e });
 }
-fn scope_goods(scope: &str) -> Vec<Option<String>> { match scope { "technology" => TECH.iter().map(|g| Some(g.to_string())).collect(), "energy" => ENERGY.iter().map(|g| Some(g.to_string())).collect(), "finance" => vec![Some("finance".into())], _ => vec![None] } }
+pub fn scope_goods(scope: &str) -> Vec<Option<String>> { match scope { "technology" => TECH.iter().map(|g| Some(g.to_string())).collect(), "energy" => ENERGY.iter().map(|g| Some(g.to_string())).collect(), "finance" => vec![Some("finance".into())], _ => vec![None] } }
 pub fn sanction(w: &mut World, ctx: &Ctx, a: CountryId, b: CountryId, scope: &str, cause: CauseId) {
     let k = w.country(b).iso3.clone();
     let ops: Vec<LawOp> = scope_goods(scope).into_iter().map(|good| LawOp::Embargo { country: k.clone(), good, on: true }).collect();

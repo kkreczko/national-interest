@@ -82,7 +82,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.losers.push((cref(me), -(0.8 * trade_share(w, me, t)).min(1.0), "why.lost_trade".into()));
             if trade_share(w, me, t) > 0.05 { p.warnings.push("warn.own_trade".into()); }
         }
-        "nations.lift_sanctions" => { let t = other(w, ctx, cmd)?; if embargoed(w, me, t) == 0 { return Err("nie nałożyliśmy sankcji na to państwo".into()); } p.cost = cost(7.0); }
+        "nations.lift_sanctions" => { let t = other(w, ctx, cmd)?; if crate::orgs::own_sanctions(w, me, t) == 0 { return Err("nie nałożyliśmy sankcji na to państwo".into()); } p.cost = cost(7.0); }
         "nations.aid" => { other(w, ctx, cmd)?; p.cost = Cost { capital: 4.0, money: cmd.num("share")?.clamp(0.0, 0.02) * gdp, covert: 0.0 }; }
         "nations.arms" => { let t = other(w, ctx, cmd)?; p.cost = cost(6.0); if let Some(x) = wars_of(w, t).next() { let foe = if x.attackers.contains(&t) { x.defenders[0] } else { x.attackers[0] }; p.losers.push((cref(foe), -0.4, "why.arms_enemy".into())); } p.warnings.push("warn.own_stock".into()); }
         "nations.demand" => {
@@ -131,7 +131,8 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.effects.insert("their_allies".into(), friends as f64);
             if friends > 0 { p.warnings.push("warn.their_allies".into()); }
             if umbrella(w, t) { p.warnings.push("warn.nuclear_umbrella".into()); }
-            p.cost = cost(if c.politics.regime.democratic() { 45.0 } else { 25.0 });
+            p.cost = cost(if c.politics.regime.democratic() { 45.0 } else { 25.0 } * crate::orgs::war_price(w, t));
+            if crate::orgs::war_price(w, t) >= 1.0 { p.warnings.push("warn.no_mandate".into()); }
             p.losers.push((cref(me), -0.4, "why.war_cost".into()));
         }
         "nations.join_war" => { let t = other(w, ctx, cmd)?; if wars_of(w, t).next().is_none() { return Err("to państwo nie prowadzi wojny".into()); } if wars_of(w, t).any(|x| x.attackers.contains(&me) || x.defenders.contains(&me)) { return Err("już uczestniczymy w tej wojnie".into()); } p.cost = cost(if c.politics.regime.democratic() { 35.0 } else { 20.0 }); }
@@ -217,7 +218,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "nations.lift_sanctions" => {
             let t = other(w, ctx, cmd)?;
             let k = w.country(t).iso3.clone();
-            w.country_mut(me).measures.retain(|m| !matches!(&m.op, LawOp::Embargo { country, .. } if *country == k));
+            let un = crate::orgs::causes_on(w, t);
+            w.country_mut(me).measures.retain(|m| un.contains(&m.cause) || !matches!(&m.op, LawOp::Embargo { country, .. } if *country == k));
             shift(w, me, t, 18.0, 0.5);
             let cause = w.cause(Some(me), "cause.sanctions_lifted", args! {"from" => cref(me), "to" => cref(t)}, false);
             w.emit(Event::new("sanctions_lifted", 48.0).country(me).country(t).cause(cause).args(args! {"from" => cref(me), "to" => cref(t)}));
@@ -300,6 +302,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             if targets.iter().any(|r| w.region_loc[r.i()].0 != t) { return Err("ten region nie należy do tego państwa".into()); }
             let cause = w.cause(Some(me), "cause.war", args! {"from" => cref(me), "to" => cref(t)}, false);
             war::declare(w, ctx, me, t, cmd.str("goal")?, targets, cause);
+            crate::orgs::judge_war(w, me, t);
             done("result.war", cause, named(t))
         }
         "nations.join_war" => {

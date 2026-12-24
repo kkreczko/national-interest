@@ -72,7 +72,7 @@ pub fn remember(w: &mut World, ctx: &Ctx, cmd: &Command) {
     let mut line = ctx.data.text(&lang, &format!("action.{}", cmd.action)).to_string();
     for p in ["country", "demand", "terms", "kind", "scope", "level"] {
         if let Ok(s) = cmd.str(p) {
-            let s = match ctx.data.find_country(s) { Some(c) => w.name(ctx.data, cref(c), &lang), None => ctx.data.text(&lang, &format!("{}.{s}", match p { "terms" => "peace", "kind" => "treaty", "level" => "mobilization", x => x })).to_string() };
+            let s = match ctx.data.find_country(s) { Some(c) => w.name(ctx.data, cref(c), &lang), None => ctx.data.text(&lang, &format!("{}.{s}", match p { "terms" => "peace", "kind" if crate::orgs::owns(&cmd.action) => "resolution", "kind" => "treaty", "level" => "mobilization", x => x })).to_string() };
             line += &format!(" · {s}");
         }
     }
@@ -158,7 +158,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         if s > 20.0 && !d.treaty(me, x, TreatyKind::FreeTrade) && !d.treaty(me, x, TreatyKind::CustomsUnion) && !c.in_bloc("EU") { add("treaty", json!({"country": iso(x), "kind": "free_trade"}), "free_trade", Some(x), &[("growth", 0.12 + 0.8 * trade.min(0.4))]); }
         if s > 30.0 && !allied(w, me, x) && shared > 0.25 { add("treaty", json!({"country": iso(x), "kind": "defense_pact"}), "defense_pact", Some(x), &[("security", 0.7 * shared + 0.1 * (known_strength(w, me, x) / mine).min(1.0))]); }
         if t > 0.35 && s > -60.0 && !d.treaty(me, x, TreatyKind::NonAggression) && !allied(w, me, x) { add("treaty", json!({"country": iso(x), "kind": "non_aggression"}), "non_aggression", Some(x), &[("security", 0.35 * t)]); }
-        if embargoed(w, me, x) > 0 && s > -25.0 { add("lift_sanctions", json!({"country": iso(x)}), "lift_sanctions", Some(x), &[("growth", 0.1 + 1.5 * trade_share(w, x, me)), ("ideology", s / 100.0)]); }
+        if crate::orgs::own_sanctions(w, me, x) > 0 && s > -25.0 { add("lift_sanctions", json!({"country": iso(x)}), "lift_sanctions", Some(x), &[("growth", 0.1 + 1.5 * trade_share(w, x, me)), ("ideology", s / 100.0)]); }
         if t > 0.4 && c.military.mobilization == 0 && other.military.mobilization > 0 { add("mobilize", json!({"level": "partial"}), "mobilize", None, &[("security", 0.5 * t), ("growth", -0.2), ("survival", -0.1)]); }
         if t > 0.3 && c.military.readiness < 0.75 { add("exercise", json!({"country": iso(x), "share": 0.0004}), "exercise", Some(x), &[("security", 0.35 * t), ("power", 0.1)]); }
         if s < -35.0 && !fighting {

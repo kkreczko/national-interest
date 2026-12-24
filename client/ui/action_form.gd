@@ -1,6 +1,8 @@
 class_name ActionForm
 extends VBoxContainer
 
+const PLAIN := ["relations", "votes_yes", "votes_no", "conditions", "members", "their_allies", "monthly_cost", "tranche", "owed", "saved_yearly"]
+
 signal done(outcome: Dictionary)
 signal cancelled
 var action := ""
@@ -203,7 +205,7 @@ static func fill_preview(box: VBoxContainer, v: Dictionary) -> void:
 	if not fx.is_empty():
 		box.add_child(Kit.text(Kit.t("ui.effects"), 14, Look.TEXT_DIM))
 		for k in fx:
-			box.add_child(Kit.row([Kit.para(effect_name(k), 15), Kit.number(Kit.signed(fx[k]) + "%" if absf(fx[k]) < 5 else Kit.signed(fx[k], false), Look.score(signf(fx[k])))]))
+			box.add_child(Kit.row([Kit.para(effect_name(k), 15), Kit.number(Kit.signed(fx[k]) + "%" if absf(fx[k]) < 5 and k not in PLAIN else Kit.signed(fx[k], false), Look.score(signf(fx[k])))]))
 	for side in ["winners", "losers"]:
 		var list: Array = v[side]
 		if list.is_empty():
