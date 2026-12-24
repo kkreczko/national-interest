@@ -51,7 +51,7 @@ func _build_top() -> void:
 	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	p.custom_minimum_size.y = TOP
 	var s := StyleBoxTexture.new()
-	s.texture = load("res://assets/ui/band.png")
+	Look.hang(s, "band")
 	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	s.texture_margin_bottom = 8
 	s.content_margin_left = 18
@@ -87,7 +87,7 @@ func _build_side(left: bool) -> void:
 	else:
 		p.offset_left = -RIGHT
 	var s := StyleBoxTexture.new()
-	s.texture = load("res://assets/ui/drawer.png")
+	Look.hang(s, "drawer")
 	s.texture_margin_right = 10
 	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE

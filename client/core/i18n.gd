@@ -100,6 +100,9 @@ func money(millions: float, unit := "") -> String:
 		return num(millions / 1e6, 2) + " " + t("unit.trillion") + tail
 	if a >= 1e3:
 		return num(millions / 1e3, 1) + " " + t("unit.billion") + tail
+	if a > 0.0 and a < 1.0 and unit != "":
+		var step := pow(10.0, maxf(0.0, floorf(log(a * 1e6) / log(10.0)) - 2.0))
+		return num(roundf(millions * 1e6 / step) * step) + tail
 	return num(millions, 0 if a >= 10 else 1) + " " + t("unit.million") + tail
 
 func local(units: float, country := -1) -> String:

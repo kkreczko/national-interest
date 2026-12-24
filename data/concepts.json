@@ -70,6 +70,17 @@
    "action:people.buy_private"
   ]
  },
+ "asset_value": {
+  "kind": "term",
+  "panel": "interest",
+  "tab": "fortune",
+  "affects": [
+   "+purse"
+  ],
+  "levers": [
+   "action:people.stash"
+  ]
+ },
  "bad_loans": {
   "kind": "metric",
   "unit": "percent",
@@ -2926,6 +2937,14 @@
    "action:people.take_offer",
    "action:people.refuse_offer",
    "action:people.pay"
+  ]
+ },
+ "private_upkeep": {
+  "kind": "term",
+  "panel": "interest",
+  "tab": "purchases",
+  "affects": [
+   "-purse_free"
   ]
  },
  "productivity": {

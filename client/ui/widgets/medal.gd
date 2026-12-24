@@ -18,6 +18,7 @@ static func create(name: String) -> Medal:
 	m.mouse_exited.connect(func() -> void:
 		m._hot = false
 		m.queue_redraw())
+	Look.dressed.connect(m.queue_redraw)
 	m.toggled.connect(func(_on: bool) -> void: m.queue_redraw())
 	return m
 
@@ -27,7 +28,7 @@ func mark(on: bool) -> void:
 
 func _draw() -> void:
 	var k := clampf(size.y / 63.0, 0.6, 1.0)
-	draw_texture_rect(_keep("res://assets/ui/%s.png" % ("medal_on" if button_pressed else "medal_hover" if _hot else "medal")), Rect2(size.x / 2 - 24 * k, 0, 48 * k, 48 * k), false)
+	draw_texture_rect(Look.art("medal_on" if button_pressed else "medal_hover" if _hot else "medal"), Rect2(size.x / 2 - 24 * k, 0, 48 * k, 48 * k), false)
 	draw_texture_rect(_keep("res://assets/icons/%s.svg" % _name), Rect2(size.x / 2 - 13.5 * k, 10.5 * k, 27 * k, 27 * k), false, Look.IVORY if button_pressed or _hot else Color(Look.IVORY, 0.85))
 	var fit := 14 if k > 0.9 else 12
 	while fit > 10 and Look.caps.get_string_size(text_of(), HORIZONTAL_ALIGNMENT_LEFT, -1, fit).x > size.x - 6:

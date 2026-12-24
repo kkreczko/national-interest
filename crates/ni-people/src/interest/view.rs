@@ -94,7 +94,7 @@ pub fn ledger(w: &World, ctx: &Ctx, c: CountryId, lang: &str) -> Result<Value, S
         "exposure": {"value": r3(total.clamp(0.0, 1.0)), "reasons": reasons}, "goods": goods, "probes": probes, "kickback": land.kickback, "clean": r3(land.clean), "skin": land.skin, "filed": land.filed.map(|x| x.0),
         "debts": land.debts.iter().map(|(q, v)| json!({"who": l.person(*q), "amount": v})).collect::<Vec<_>>(), "outlets": outlets, "trophies": trophies(w, c, p).into_iter().map(|k| json!({"id": k, "name": l.t(&format!("interest.trophy.{k}"))})).collect::<Vec<_>>(),
         "fall": {"threat": r3(fall.threat), "escape": r3(fall.escape), "coup_threat": r3(coup.threat), "coup_escape": r3(coup.escape)}, "corruption": r3(lawless(w, ctx.data, c)), "law": r3(strength(w, ctx.data, c)),
-        "state_firms": w.country(c).firms.iter().filter(|k| !k.bankrupt && k.owners.iter().any(|o| o.0 == E::Country(c) && o.1 > 0.2)).map(|k| json!({"id": E::Firm(k.id), "name": k.name, "limit": k.revenue_y * 0.05})).collect::<Vec<_>>(),
+        "state_firms": w.country(c).firms.iter().filter(|k| !k.bankrupt && k.owners.iter().any(|o| o.0 == E::Country(c) && o.1 > 0.2)).map(|k| json!({"id": E::Firm(k.id), "name": k.name, "limit": offers::spare(w, c, k.id)})).collect::<Vec<_>>(),
     }))
 }
 

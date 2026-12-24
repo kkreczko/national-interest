@@ -1,6 +1,6 @@
 extends Node
 
-const PANELS := ["cabinet", "economy", "budget"]
+const PANELS := ["cabinet", "economy", "budget", "interest"]
 const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steel"}], ["economy", {"tab": "firms", "firm": ""}]]
 var _wrong: Array[String] = []
 var _seen := {}
