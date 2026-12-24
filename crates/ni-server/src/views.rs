@@ -99,6 +99,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
             let w = &g.engine.world;
             let v = who(g, player)?.1;
             let id = country(g, p, v)?;
+            if !v.omniscient && v.country != Some(id) { return Err("only that state's government knows the reasons".into()); }
             let parts = w.country(id).explain.sum(text("metric")?, p["months"].as_u64().unwrap_or(12) as usize);
             Ok(json!(parts.iter().take(12).map(|x| {
                 let cause = x.cause.and_then(|c| w.causes.get(c.i())).filter(|c| !c.secret || v.omniscient || c.actor == v.country);
