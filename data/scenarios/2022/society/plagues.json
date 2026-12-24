@@ -1,0 +1,5 @@
+{
+"active": [
+ {"template": "coronavirus", "name": "COVID-19", "since": [2019, 12], "origin": "CHN-HB", "known": [2020, 1], "strain": 4, "r0": 7.5, "lethal": 0.3, "infected": 0.006, "immune": 0.42, "immune_by": {"CHN": 0.01, "NZL": 0.03, "AUS": 0.06, "KOR": 0.05, "JPN": 0.06, "TWN": 0.01, "VNM": 0.08}, "vaccine": [2020, 12], "maker": "DEU", "dosed_rich": 0.68, "dosed_poor": 0.12, "dosed_by": {"CHN": 0.86, "USA": 0.63, "RUS": 0.46, "POL": 0.56, "BGR": 0.28, "IND": 0.46, "PRT": 0.89, "ESP": 0.8, "CUB": 0.85, "CHL": 0.86}, "dead": 5500, "cases": 300000, "measures": {"borders": 0.25, "lockdown": 0.12, "testing": 0.4, "masks": 0.6}, "measures_by": {"CHN": {"borders": 0.9, "lockdown": 0.3, "testing": 0.9, "masks": 0.8}, "USA": {"borders": 0.15, "lockdown": 0.03, "testing": 0.4, "masks": 0.35}, "SWE": {"borders": 0.1, "lockdown": 0.05, "testing": 0.3, "masks": 0.1}, "BLR": {"borders": 0.05, "lockdown": 0, "testing": 0.1, "masks": 0.1, "secrecy": 0.6}}}
+]
+}

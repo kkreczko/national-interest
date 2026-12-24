@@ -114,6 +114,19 @@ Projekt czeka miesiąc na głosowanie. Gracz zasiadający w Radzie, który nie o
 ## Społeczeństwo (`society.*`)
 `society.overview {country}`: `groups`, `stance`, `drivers` (składniki poparcia), `issues`, `unrest`. `society.population {country}`: wiek × wykształcenie, urodzenia, zgony, migracje, absolwenci.
 
+### Wyznania (`society.faith {country}`)
+`faiths[{id, name, share, start, pressure, pressure_start, grievance, extremism, main, kin[{country, name, relation}]}]` (13 wyznań z `FAITHS`, `none` to bezwyznaniowi), `practice`, `practice_start`, `tension` (wskaźnik międzywyznaniowy państwa), `tension_start`, `role` (polityka `religion_state`), `minority_rights`, `hours` (krotność godzin religii i humanistyki z `LawOp::Limit{humanities_hours}`), `churches[{faith, name, leader, leader_name, stance, stance_start, wealth, influence, captured` (tylko własne państwo)`, funding, budget}]`, `laws[{kind, text, since, cause}]` (obowiązujące zakazy, danina od kościołów, limit godzin), `sponsors[{from, name, faith, until}]` (wykryte albo własne), `attacks`, `victims`, `solidarity`, `regions[{id, name, practice, tension, tension_start, stage` (0–3: spokój, incydenty, zamieszki, przemoc)`, fled, estimated, faiths[[id, share]]}]`.
+Akcje: `society.clergy {faith, method: dialogue|fund|control|repress, budget?}` (budżet roczny jako udział PKB; 0 kończy finansowanie) i tajna `society.sponsor {country, faith, budget}` (rok finansowania radykałów; wykrycie psuje stosunki).
+Zdarzenia: `faith.incidents|riots|violence|clash|brink|attack|clergy_protest|believers_protest|solidarity|exodus|sponsor|sponsor_exposed|clergy_*`. `faith.brink` to sygnał dla modułu wojny domowej: `Country.society.faith.sectarian` powyżej 0,62 i rosnący.
+
+### Zdrowie publiczne (`society.health {country}`)
+`plagues[{id, name, kind, kind_name, since, known, over, endemic, origin, origin_name, lab, r0, lethality, hidden, strain, cases, dead, new, killed, countries, vaccine, maker, race[{country, name, progress}], worst[{country, name, new, dead, per_million}], regions[[region_id, nowe zakażenia na mieszkańca]]}]` — państwo ukrywające dane (`secrecy`) pokazuje obcym zaniżone liczby; `levels{borders, lockdown, testing, masks, mandate, secrecy}` (`secrecy` tylko dla siebie), `cases`, `dead`, `dead_total`, `load` (1 = pełne szpitale), `dosed`, `stock`, `appetite` (ilu da się zaszczepić), `fatigue`, `doubt`, `fear`, `compliance`, `activity` (mnożnik aktywności gospodarczej), `cost`, `research`, `orders`, `race_months` (ile miesięcy zajmie własna szczepionka), `readiness`, `ills{addiction, overdoses, resistance, resistance_start, elder_care, old_per_worker}`.
+Akcje: `society.health_policy {borders?, lockdown?, testing?, masks?, mandate?, secrecy?}` (każdy stopień 0–1, podaje się tylko zmieniane) i `society.vaccines {method: research|buy|share, budget, country?}`.
+Zdarzenia: `plague.alarm|leak|known|variant|variant_worse|vaccine|over|endemic|hidden_exposed|lab_exposed|overload|protest|doubt|lifted|shared|policy_*|vaccines_*`, `ills.addiction|resistance|elder`.
+
+### Pokolenia (`society.generations {country}`)
+`span` (długość rocznika w latach), `cohorts[{born, until, age[2], size, weight` (siła głosu)`, views, trust, protest, marks[{kind, name, text, weight, year, about, estimated}], foes[{country, name, feeling}], votes[{party, name, share, color}]}]`, `feelings[{country, name, feeling, relation}]` (nastawienie całego społeczeństwa), `live[{year, kind, name, weight}]` (doświadczenia przeżywane w trakcie partii).
+
 ## Polityka wewnętrzna (`politics.*`)
 Parametry `country` (kod ISO, numer albo `country:<id>`, domyślnie państwo gracza) i `lang`. Metody oznaczone (W) działają tylko dla własnego państwa. Partia w wynikach to zawsze `{id, ref, name, short, color}`, osoba `{id|null, name}`.
 

@@ -1,11 +1,14 @@
 pub mod climate;
 pub mod economy;
 pub mod events;
+mod cohorts;
+mod faith;
+mod health;
 pub mod forces;
 pub mod infra;
-pub mod orgs;
 pub mod institutions;
 pub mod nations;
+pub mod orgs;
 pub mod people;
 pub mod politics;
 pub mod powers;
@@ -14,16 +17,19 @@ pub mod tech;
 pub use climate::Climate;
 pub use economy::*;
 pub use events::*;
+pub use cohorts::*;
+pub use faith::*;
+pub use health::*;
 pub use forces::*;
 pub use infra::*;
 pub use institutions::*;
 pub use nations::*;
+pub use orgs::Orgs;
 pub use people::*;
 pub use politics::*;
 pub use powers::*;
 pub use society::*;
 pub use tech::*;
-pub use orgs::Orgs;
 
 use crate::{data::*, ids::*, laws::Measure};
 use serde::{Deserialize, Serialize};
@@ -142,6 +148,8 @@ pub struct World {
     pub warfare: Warfare,
     #[serde(default)]
     pub orgs: Orgs,
+    #[serde(default)]
+    pub plagues: Plagues,
 }
 
 impl World {

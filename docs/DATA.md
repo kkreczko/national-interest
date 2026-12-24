@@ -100,6 +100,19 @@ Tworzy je `tools/build_climate.py`. `regions.json`: jeden wpis na region, w kole
 
 Ryzyka powodzi, pożaru i suszy nie ma w pliku, bo wynika z modelu: `ni-climate` liczy na starcie 120 lat pogody i z nich bierze normy gleby, rzek i progi. `patterns.json`: 48 wspólnych wzorców temperatury i opadu (EOF, wartości ×100), pamięć miesięczna każdego z nich i pamięć reszty lokalnej. Wzorce wyjaśniają 79% zmienności temperatury i 60% opadu.
 
+## `data/society/`
+
+### `faith.json`
+Skład wyznaniowy ludności. `faiths.<id>`: rodzina wyznania (`christian`, `muslim`, `hindu`, `buddhist`, `jewish`, `folk`, `other`, `none`), `hierarchy` (jak scentralizowane, 0–1) i `zeal` (jak mocno wspólnota reaguje na sprawy obyczajowe) — **szacunki**. `laws.<zakaz>`: które wyznania trafia dana ustawa z `data/politics/matters.json` i jak mocno (`all` obejmuje wszystkie wierzące); `religion_school.main` dotyczy wyznania większościowego. `countries.<ISO>`: `share` (udziały, normalizowane w kodzie), `practice` (udział regularnie praktykujących), `tension` (napięcia międzywyznaniowe 0–1) i `past` (`none` oraz `practice` w roku `past_year`); stan na rok `year`. `regions.<id>`: nadpisanie składu, praktyki i napięć regionu. Brakujące regiony dziedziczą po państwie, brakujące państwa — po czterech najbliższych sąsiadach (wtedy w stanie gry `estimated: true`).
+Pochodzenie: wszystkie liczby to **szacunki autorskie z wiedzy ogólnej**, spisane bez sięgania do spisów powszechnych i badań religijności — przed wydaniem trzeba je porównać ze źródłami (spisy, Pew, WVS/EVS, ARDA). Dla startów historycznych kod interpoluje między `past_year` a `year`.
+
+### `plagues.json`
+`templates.<id>`: `code` (przedrostek nazwy roboczej), `weight` (jak często wybierany), `r0`, `hidden` (udział zakażeń bezobjawowych), `latent` i `sick` (dni), `season` (siła sezonowości), `memory` (miesiące odporności), `mutation`, `lethal` (śmiertelność w 17 przedziałach wieku), `tropic`, `farm`, `lab` (jak chętnie powstaje w tropikach, przy hodowli i w laboratorium). `years_between`: ile lat średnio dzieli nowe choroby (model skaluje do tego sumę ryzyka świata). `active`: choroby trwające na starcie. Parametry chorób to **szacunki autorskie z wiedzy ogólnej** (rzędy wielkości dla grypy, koronawirusów, gorączek krwotocznych, zakażeń opornymi bakteriami i wirusów odzwierzęcych układu nerwowego), dobrane tak, by symulacja dawała sensowne przebiegi; nie są przepisane z żadnej publikacji.
+Nakładki: `data/scenarios/2022/society/plagues.json` (COVID-19 w fazie po szczepionkach, z poziomem wyszczepienia i obostrzeniami państw) i `data/scenarios/2014/society/plagues.json` (gorączka krwotoczna w Gwinei). Liczby zakażonych, odporności i wyszczepienia w nakładkach to **szacunki autorskie z pamięci**, nieporównane ze statystykami WHO ani OWID.
+
+### `generations.json`
+`kinds.<rodzaj>`: jak doświadczenie z młodości przesuwa poglądy (`views`, cztery osie), `trust`, `protest` i `practice` — **szacunki**. `past.<ISO>`: lista `{from, to, kind, weight, pl, en, about?}`, czyli co przeżywało państwo w danych latach; `about` to ISO państwa związanego z doświadczeniem (okupant, najeźdźca, sojusznik). Kod przypisuje doświadczenie rocznikom, które miały wtedy 15–25 lat, i pomija wpisy po roku startu. Dobór i wagi wydarzeń XX i XXI wieku to **szacunki autorskie z wiedzy ogólnej o historii powszechnej**; daty bywają zaokrąglone do pełnych lat.
+
 ## `data/nations/orgs.json`
 
 Jeden plik na wszystkie starty; stan na dany rok wynika z dat. Sekcje z kluczem roku biorą wpis najbliższy rokowi startu.

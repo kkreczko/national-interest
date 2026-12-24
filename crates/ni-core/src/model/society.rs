@@ -6,6 +6,8 @@ pub struct Population {
     pub ages: Vec<[f64; 3]>,
     pub health: f64,
     pub births_y: f64, pub deaths_y: f64, pub migration_y: f64,
+    #[serde(default)]
+    pub faith: super::Creed,
 }
 pub const AGE_BANDS: usize = 17;
 impl Population {
@@ -71,6 +73,14 @@ pub struct Society {
     pub anchor: Option<[f64; 3]>,
     #[serde(default)]
     pub anchor_trust: Option<[f64; 2]>,
+    #[serde(default)]
+    pub faith: super::Faith,
+    #[serde(default)]
+    pub response: super::Response,
+    #[serde(default)]
+    pub ills: super::Ills,
+    #[serde(default)]
+    pub generations: super::Generations,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Felt { pub group: u8, pub source: u64, pub value: f64 }

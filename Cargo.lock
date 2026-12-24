@@ -984,6 +984,7 @@ name = "ni-society"
 version = "0.1.0"
 dependencies = [
  "ni-core",
+ "ni-nations",
  "rayon",
  "serde",
  "serde_json",
