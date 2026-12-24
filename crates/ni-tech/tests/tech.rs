@@ -1,0 +1,291 @@
+use ni_core::prelude::*;
+use ni_tech::{TechSystem, levels, receive, stat, steal, venture};
+use std::sync::{Arc, OnceLock};
+
+fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
+fn engine(seed: u64) -> Engine { let mut e = ni_server::new_engine(data(), seed, "pl"); e.paranoid = true; e }
+fn world() -> World { static W: OnceLock<World> = OnceLock::new(); W.get_or_init(|| engine(1).world).clone() }
+fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
+fn turn(w: &mut World, seed: u64) {
+    let d = data();
+    TechSystem.month(w, &Ctx { data: &d, seed, tick: w.date.0 as u64 * 4 + 4, systems: &[] });
+    w.date = w.date.plus(1);
+    w.impacts.clear();
+    for c in &mut w.countries { c.econ.x.month_budget.clear(); }
+}
+fn run(w: &mut World, years: i32) { for _ in 0..years * 12 { turn(w, 1); } }
+fn act(w: &mut World, c: &str, action: &str, params: Value) -> Result<Outcome, String> {
+    let d = data();
+    let cmd = Command::new(id(c), Source::System, action, params);
+    let ctx = Ctx { data: &d, seed: 1, tick: w.date.0 as u64 * 4, systems: &[] };
+    TechSystem.preview(w, &ctx, &cmd)?;
+    TechSystem.apply(w, &ctx, &cmd)
+}
+fn year(w: &World, c: &str, f: &str) -> f64 { w.country(id(c)).tech.year(f) }
+fn gap(w: &World, c: &str, f: &str) -> f64 { w.progress.frontier[f] - year(w, c, f) }
+fn mean(w: &World, c: &str) -> f64 { ni_tech::start::average(w.country(id(c))) }
+
+#[test]
+fn picture_of_2027_is_believable() {
+    let w = world();
+    for f in ["computing", "biotech", "land", "naval"] { assert!(gap(&w, "USA", f) <= 1.0, "{f}"); }
+    assert!(gap(&w, "CHN", "computing") < 2.0 && gap(&w, "CHN", "energy") < 1.0);
+    for c in ["DEU", "JPN"] { assert!(gap(&w, c, "machinery") <= 1.0); }
+    for c in ["TWN", "KOR"] { assert!(gap(&w, c, "electronics") <= 1.0 && year(&w, c, "electronics") > year(&w, "USA", "electronics")); }
+    assert!(gap(&w, "RUS", "missiles") < 1.0 && gap(&w, "RUS", "nuclear") < 2.0 && gap(&w, "RUS", "electronics") > 12.0);
+    assert!(year(&w, "DEU", "machinery") > year(&w, "USA", "machinery") && year(&w, "POL", "machinery") > year(&w, "UKR", "machinery"));
+    for (a, b) in [("DEU", "POL"), ("POL", "EGY"), ("EGY", "ETH"), ("ESP", "MAR"), ("KOR", "VNM"), ("CHN", "IND"), ("IND", "BGD"), ("CZE", "ROU"), ("USA", "MEX")] { assert!(mean(&w, a) > mean(&w, b), "{a} {b} {:.1} {:.1}", mean(&w, a), mean(&w, b)); }
+    assert_eq!(w.progress.ranking[0].0, id("USA"));
+    let place = |c: &str| w.progress.ranking.iter().position(|r| r.0 == id(c)).unwrap();
+    assert!(place("CHN") < 6 && place("DEU") < 9 && place("JPN") < 9 && place("POL") < 45 && place("TCD") > 120);
+    for c in &w.countries { for f in TECH_FIELDS { let x = c.tech.year(f); assert!((1930.0..=2027.01).contains(&x), "{} {f} {x}", c.iso3); } }
+    for (c, k, has) in [("USA", "moon_landing", true), ("RUS", "moon_landing", false), ("CHN", "space_station", true), ("DEU", "atomic_bomb", false), ("PAK", "atomic_bomb", true), ("POL", "microprocessor", true), ("POL", "high_speed_rail", true), ("NLD", "satellite_navigation", false), ("USA", "robotics", false), ("USA", "generative_ai", true), ("ETH", "generative_ai", false), ("ETH", "antibiotics", true)] { assert_eq!(w.country(id(c)).tech.has(k), has, "{c} {k}"); }
+    for c in &w.countries { assert_eq!(c.military.nukes > 0, c.tech.has("atomic_bomb"), "{}", c.iso3); for (k, v) in &c.tech.effects { assert!((v - 1.0).abs() < 1e-9 || k.starts_with("military.") || k.starts_with("defense."), "{} {k} {v}", c.iso3); } }
+}
+
+#[test]
+fn earlier_starts_keep_the_order() {
+    let d = data();
+    let (now, then) = (levels(&d, 2027.0), levels(&d, 2000.0));
+    let mean = |v: &Vec<[f64; stat::N]>| v.iter().flatten().sum::<f64>() / (v.len() * stat::N) as f64;
+    let drop = mean(&now) - mean(&then);
+    println!("poziomy 2000 średnio niższe o {drop:.1} lat");
+    assert!((24.0..30.0).contains(&drop));
+    let f = |v: &Vec<[f64; stat::N]>, c: &str, k: &str| v[id(c).i()][stat::field(k).unwrap()];
+    for k in ["electronics", "machinery", "computing", "biotech"] { for (a, b) in [("USA", "POL"), ("DEU", "POL"), ("JPN", "TUR"), ("POL", "EGY"), ("KOR", "IND")] { assert!(f(&then, a, k) > f(&then, b, k), "{a} {b} {k}"); } }
+    assert!(2000.0 - f(&then, "CHN", "electronics") > 10.0 + 2027.0 - f(&now, "CHN", "electronics"));
+    for y in [1936.0, 1950.0, 1962.0, 1989.0, 2000.0, 2008.0, 2014.0, 2022.0] { let v = levels(&d, y); for k in 0..stat::N { assert!((v.iter().map(|l| l[k]).fold(0.0, f64::max) - y).abs() < 1e-9); } }
+    let v = levels(&d, 1936.0);
+    assert!(f(&v, "DEU", "materials") >= f(&v, "USA", "materials") && f(&v, "GBR", "electronics") > f(&v, "KOR", "electronics") + 20.0);
+}
+
+#[test]
+fn historical_start_leaves_breakthroughs_waiting() {
+    let d = data();
+    let mut w = world();
+    w.settings.start = Date::new(1950, 1);
+    w.date = w.settings.start;
+    for c in &mut w.countries { if !["USA", "RUS"].contains(&c.iso3.as_str()) { c.military.nukes = 0; } }
+    ni_tech::start::setup(&mut w, &d);
+    let has = |c: &str, k: &str| w.country(id(c)).tech.has(k);
+    assert!(has("USA", "atomic_bomb") && has("RUS", "atomic_bomb") && !has("GBR", "atomic_bomb") && has("GBR", "jet_engine") && has("DEU", "ballistic_missile"));
+    for k in ["satellite", "hydrogen_bomb", "integrated_circuit", "moon_landing", "genome"] { assert!(!w.progress.firsts.contains_key(k) && w.countries.iter().all(|c| !c.tech.has(k)), "{k}"); }
+    assert!(w.progress.races.contains_key("jet") && !w.progress.races.contains_key("space") && !w.progress.races.contains_key("nuclear"));
+}
+
+#[test]
+fn frontier_moves_about_a_year_per_year() {
+    let mut w = world();
+    let before = w.progress.frontier.clone();
+    let t = std::time::Instant::now();
+    run(&mut w, 20);
+    println!("20 lat samego modułu: {:.2} s", t.elapsed().as_secs_f64());
+    for f in TECH_FIELDS { let x = (w.progress.frontier[f] - before[f]) / 20.0; println!("{f} {x:.2}"); assert!((0.7..1.3).contains(&x), "{f} {x}"); }
+    let mean = TECH_FIELDS.iter().map(|f| w.progress.frontier[*f] - before[*f]).sum::<f64>() / 320.0;
+    assert!((0.85..1.2).contains(&mean), "{mean}");
+    for c in &w.countries { for (k, v) in &c.tech.effects { assert!(v.is_finite() && (0.4..=4.0).contains(v), "{} {k} {v}", c.iso3); } }
+}
+
+#[test]
+fn schooling_decides_who_catches_up() {
+    let grow = |change: f64| {
+        let mut w = world();
+        turn(&mut w, 1);
+        let (own, front) = (mean(&w, "VNM"), w.progress.frontier.values().sum::<f64>() / 16.0);
+        w.country_mut(id("VNM")).society.education += change;
+        run(&mut w, 10);
+        (mean(&w, "VNM") - own, w.progress.frontier.values().sum::<f64>() / 16.0 - front)
+    };
+    let ((good, front), (same, _), (bad, _)) = (grow(0.2), grow(0.0), grow(-0.25));
+    println!("Wietnam 10 lat: dobra oświata {good:.1}, bez zmian {same:.1}, zła {bad:.1}, czołówka {front:.1}");
+    assert!(good > same + 0.5 && same > bad + 0.5 && good > front && bad < front);
+}
+
+#[test]
+fn technology_embargo_slows_diffusion() {
+    let grow = |cut: bool| {
+        let mut w = world();
+        turn(&mut w, 1);
+        if cut { for c in ["USA", "DEU", "JPN", "KOR", "TWN", "NLD", "GBR", "FRA", "CHN", "ITA"] { act(&mut w, c, "tech.control", json!({"country": "TUR", "level": 1.0})).unwrap(); } }
+        let s = mean(&w, "TUR");
+        run(&mut w, 8);
+        (mean(&w, "TUR") - s, w.country(id("TUR")).tech.pace.values().map(|p| p[2]).sum::<f64>())
+    };
+    let ((free, _), (cut, _)) = (grow(false), grow(true));
+    println!("Turcja 8 lat: bez embarga {free:.1}, z embargiem {cut:.1}");
+    assert!(cut < free - 0.8);
+}
+
+#[test]
+fn money_moves_the_chosen_field_at_the_expense_of_others() {
+    let grow = |focus: bool| {
+        let mut w = world();
+        turn(&mut w, 1);
+        if focus { act(&mut w, "POL", "tech.focus", json!({"field": "biotech", "share": 0.6})).unwrap(); }
+        run(&mut w, 8);
+        (year(&w, "POL", "biotech"), year(&w, "POL", "materials"))
+    };
+    let ((a, x), (b, y)) = (grow(false), grow(true));
+    println!("Polska: biotechnologia {a:.1} -> {b:.1}, materiały {x:.1} -> {y:.1}");
+    assert!(b > a + 0.6 && y < x);
+}
+
+#[test]
+fn all_in_makes_a_middle_country_a_pioneer() {
+    let mut w = world();
+    let d = data();
+    turn(&mut w, 1);
+    let before = gap(&w, "POL", "biotech");
+    act(&mut w, "POL", "tech.focus", json!({"field": "biotech", "share": 0.7})).unwrap();
+    let c = w.country_mut(id("POL"));
+    c.policies[d.policy("spend_research").i()] = 0.035;
+    c.policies[d.policy("subsidy_hightech").i()] += 0.01;
+    c.society.education = 0.95;
+    for x in ["genome_bank", "vaccine_hub"] { act(&mut w, "POL", "tech.project", json!({"megaproject": x, "budget": 0.004})).unwrap(); }
+    act(&mut w, "POL", "tech.license", json!({"country": "GBR", "field": "biotech", "months": 120})).unwrap();
+    run(&mut w, 20);
+    println!("Polska stawia wszystko na biotechnologię: strata {before:.1} -> {:.1} roku po 20 latach", gap(&w, "POL", "biotech"));
+    assert!(gap(&w, "POL", "biotech") < 1.0);
+}
+
+#[test]
+fn breakthrough_needs_knowledge_and_pays_off() {
+    let mut w = world();
+    turn(&mut w, 1);
+    let e = act(&mut w, "POL", "tech.program", json!({"breakthrough": "fusion_power", "budget": 0.01})).unwrap_err();
+    println!("{e}");
+    assert!(act(&mut w, "USA", "tech.program", json!({"breakthrough": "mars_landing", "budget": 0.01})).is_err());
+    act(&mut w, "USA", "tech.program", json!({"breakthrough": "drone_swarm", "budget": 0.003})).unwrap();
+    let before = w.country(id("USA")).tech.effect("military.land");
+    for _ in 0..180 { turn(&mut w, 1); if w.country(id("USA")).tech.has("drone_swarm") { break; } }
+    let c = w.country(id("USA"));
+    println!("rój dronów po {} mies.", w.date.months_since(w.settings.start));
+    assert!(c.tech.has("drone_swarm") && w.date.months_since(w.settings.start) >= 30);
+    assert!(venture::lead(c, &stat(&data()).find("drone_swarm").unwrap().needs) >= 0.0);
+    assert!((c.tech.effect("military.land") / before - 1.08).abs() < 0.001);
+}
+
+#[test]
+fn only_one_country_is_first() {
+    let mut w = world();
+    turn(&mut w, 1);
+    for c in ["USA", "CHN"] {
+        for f in ["space", "materials", "computing"] { w.country_mut(id(c)).tech.level.insert(f.into(), 2040.0); }
+        let now = w.date;
+        w.country_mut(id(c)).tech.done.insert("reusable_rocket".into(), now);
+        act(&mut w, c, "tech.program", json!({"breakthrough": "moon_return", "budget": 0.02})).unwrap();
+        let v = &mut w.country_mut(id(c)).tech.ventures[0];
+        v.progress = 0.9999;
+        v.setbacks = 30;
+    }
+    let glory = w.country(id("USA")).tech.prestige + w.country(id("CHN")).tech.prestige;
+    for _ in 0..6 { turn(&mut w, 1); }
+    let first = w.progress.firsts["moon_return"].clone();
+    let n = w.events.iter().filter(|e| e.key == "tech.race_step" && e.args["what"] == json!("#tech.break.moon_return")).count();
+    assert_eq!(n, 1);
+    assert!([id("USA"), id("CHN")].contains(&first.country));
+    assert!(["USA", "CHN"].iter().all(|c| w.country(id(c)).tech.has("moon_return")));
+    assert!(w.country(id("USA")).tech.prestige + w.country(id("CHN")).tech.prestige > glory + 1.0);
+    assert!(w.events.iter().any(|e| e.key == "tech.beaten" || e.key == "tech.follow"));
+}
+
+#[test]
+fn projects_cost_money_and_can_be_stopped() {
+    let mut w = world();
+    turn(&mut w, 1);
+    act(&mut w, "DEU", "tech.project", json!({"megaproject": "science_city", "budget": 0.004})).unwrap();
+    act(&mut w, "DEU", "tech.project", json!({"megaproject": "supergrid", "budget": 0.004})).unwrap();
+    let gov = w.country(id("DEU")).econ.gov;
+    let money = w.country(id("DEU")).econ.ledger.balance(gov);
+    turn(&mut w, 1);
+    assert!(w.country(id("DEU")).econ.ledger.balance(gov) < money);
+    act(&mut w, "DEU", "tech.stop", json!({"venture": "supergrid"})).unwrap();
+    for _ in 0..240 { turn(&mut w, 1); if w.country(id("DEU")).tech.built.contains_key("science_city") { break; } }
+    let t = &w.country(id("DEU")).tech;
+    assert!(t.built.contains_key("science_city") && !t.built.contains_key("supergrid") && t.ventures.is_empty());
+    assert!(t.effect("research.speed") > 1.03);
+    for c in &w.countries { c.econ.ledger.check().unwrap(); }
+}
+
+#[test]
+fn licences_sharing_and_theft_work() {
+    let mut w = world();
+    turn(&mut w, 1);
+    act(&mut w, "USA", "tech.share", json!({"country": "POL", "field": "land", "months": 60})).unwrap();
+    let (a, b) = (gap(&w, "POL", "land"), w.country(id("POL")).tech.pace["land"][2]);
+    run(&mut w, 1);
+    assert!(w.country(id("POL")).tech.pace["land"][2] > b);
+    assert!(gap(&w, "POL", "land") < a);
+    let t = steal(&w, &data(), id("RUS"), id("USA"), "electronics");
+    assert!(t.gain > 0.3 && t.gain <= 2.5 && !t.empty());
+    assert!(steal(&w, &data(), id("USA"), id("RUS"), "electronics").gain == 0.0);
+    let x = year(&w, "RUS", "electronics");
+    receive(&mut w, &data(), id("RUS"), &t);
+    assert!((year(&w, "RUS", "electronics") - x - t.gain).abs() < 1e-9);
+}
+
+#[test]
+fn same_seed_gives_the_same_history_and_save_survives() {
+    let go = |seed: u64| { let mut e = engine(seed); for _ in 0..14 { e.step_month(&[]); } e };
+    let (a, b) = (go(5), go(5));
+    assert_eq!(a.fingerprint(), b.fingerprint());
+    a.check().unwrap();
+    let c = Engine::load(data(), ni_server::systems(), ni_server::brain(), &a.save().unwrap()).unwrap();
+    assert_eq!(c.fingerprint(), a.fingerprint());
+    assert_eq!(c.world.country(id("USA")).tech.level, a.world.country(id("USA")).tech.level);
+}
+
+#[test]
+fn queries_answer_and_hide_secrets() {
+    let mut e = engine(1);
+    e.step_month(&[]);
+    let me = Viewer { country: Some(id("POL")), omniscient: false };
+    for m in ["overview", "breakthroughs", "projects", "races", "ranking"] { let v = e.query(me, &format!("tech.{m}"), &json!({})).unwrap(); assert!(v.to_string().len() > 300, "{m}"); }
+    assert!(e.query(me, "tech.partners", &json!({"field": "electronics"})).unwrap()["list"].as_array().unwrap().len() > 5);
+    let v = e.query(me, "tech.overview", &json!({"country": "RUS"})).unwrap();
+    assert!(v["funding"].is_null() && v["fields"][0]["focus"].is_null());
+}
+
+#[test]
+fn every_text_exists_in_both_languages() {
+    let d = data();
+    let mut keys: Vec<String> = vec![];
+    for f in ["act", "ai", "drive", "query", "venture", "lib"] {
+        let s = std::fs::read_to_string(format!("{}/src/{f}.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        for p in s.split('"').skip(1).step_by(2) { if ["cause.tech.", "why.tech.", "warn.tech."].iter().any(|x| p.starts_with(x)) && !p.contains('{') { keys.push(p.into()); } if s.contains(&format!("Event::new(\"{p}\"")) { keys.push(format!("event.{p}.title")); keys.push(format!("event.{p}.body")); } }
+        if f == "ai" { for (i, _) in s.match_indices("add(\"") { keys.push(format!("option.tech.{}", s[i + 5..].split('"').next().unwrap())); }}
+        for (i, _) in s.match_indices("done(\"") { keys.push(format!("result.tech.{}", s[i + 6..].split('"').next().unwrap())); }
+        if f == "act" { for (i, _) in s.match_indices("fx(\"") { keys.push(format!("effect.{}", s[i + 4..].split('"').next().unwrap())); } }
+    }
+    for k in ["first", "race_won", "race_step", "control", "control_eased", "project", "program", "share", "license"] { keys.push(format!("event.tech.{k}.title")); keys.push(format!("event.tech.{k}.body")); }
+    for k in ["program", "project", "stop", "partner", "share", "license", "control", "control_eased"] { keys.push(format!("result.tech.{k}")); keys.push(format!("cause.tech.{k}")); }
+    for a in TechSystem.actions() {
+        keys.push(format!("action.{}", a.id));
+        keys.push(format!("action.{}.desc", a.id));
+        for p in &a.params { if let ParamKind::Choice { options } = &p.kind { for o in options { keys.push(format!("choice.{}.{}.{o}", a.id.trim_start_matches("tech."), p.id)); } } }
+    }
+    let st = stat(&d);
+    for b in &st.breaks { keys.push(format!("tech.break.{}", b.id)); keys.push(format!("tech.break.{}.about", b.id)); for (k, _) in &b.effects { if !k.starts_with("industry.") { keys.push(format!("tech.effect.{k}")); } } }
+    for b in &st.megas { keys.push(format!("tech.mega.{}", b.id)); keys.push(format!("tech.mega.{}.about", b.id)); }
+    for r in &st.races { keys.push(format!("tech.race.{}", r.id)); }
+    for f in TECH_FIELDS { keys.push(format!("tech.field.{f}")); keys.push(format!("tech.field.{f}.about")); }
+    for k in world().country(id("USA")).tech.effects.keys().filter(|k| !k.starts_with("industry.")) { keys.push(format!("tech.effect.{k}")); }
+    keys.push("budget.technology".into());
+    for k in ["after", "weak", "owned", "unknown"] { keys.push(format!("why.tech.lock_{k}")); }
+    let missing: Vec<&String> = keys.iter().filter(|k| !d.has_text(k)).collect();
+    assert!(missing.is_empty(), "{missing:?}");
+    assert!(keys.len() > 300);
+}
+
+#[test]
+fn computer_players_use_technology() {
+    let mut e = engine(3);
+    for _ in 0..30 { e.step_month(&[]); }
+    let w = &e.world;
+    let n = w.countries.iter().map(|c| c.tech.ventures.len()).sum::<usize>();
+    let big = ["USA", "CHN", "DEU", "JPN", "GBR", "FRA", "IND", "KOR"].iter().filter(|c| !w.country(id(c)).tech.ventures.is_empty()).count();
+    println!("programy: {n}, duże państwa z programem: {big}, kontrole: {}, licencje: {}", w.countries.iter().map(|c| c.tech.controls.len()).sum::<usize>(), w.countries.iter().map(|c| c.tech.licences.len()).sum::<usize>());
+    assert!(n >= 8 && big >= 4);
+    for c in &w.countries { let sum: f64 = c.tech.ventures.iter().map(|v| v.budget).sum(); assert!(sum < 0.03, "{} {sum}", c.iso3); }
+    e.check().unwrap();
+}

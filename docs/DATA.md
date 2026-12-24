@@ -100,6 +100,16 @@ Tworzy je `tools/build_climate.py`. `regions.json`: jeden wpis na region, w kole
 
 Ryzyka powodzi, pożaru i suszy nie ma w pliku, bo wynika z modelu: `ni-climate` liczy na starcie 120 lat pogody i z nich bierze normy gleby, rzek i progi. `patterns.json`: 48 wspólnych wzorców temperatury i opadu (EOF, wartości ×100), pamięć miesięczna każdego z nich i pamięć reszty lokalnej. Wzorce wyjaśniają 79% zmienności temperatury i 60% opadu.
 
+## `data/tech/`
+
+Wszystkie liczby w tym katalogu poza datami historycznymi to **szacunki autorskie** dobrane tak, by obraz świata był wiarygodny. Nie ma jednego źródła, które mierzyłoby poziom techniki państw w latach.
+
+- `levels.json` — opóźnienie wobec światowej czołówki w latach, stan na 2027: `gap` dla 28 państw i 16 dziedzin (kolejność w `fields`). `past` to dodatkowe opóźnienie w dawnych latach (ujemne: państwo było wtedy bliżej czołówki), między latami liczone liniowo. Pozostałe państwa liczy `crates/ni-tech/src/start.rs` z danych Banku Światowego: PKB na głowę PPP, wykształcenie średnie i wyższe, sprawność rządu, jakość regulacji, nakłady na badania, wydatki wojskowe, specjalizacja branż, udział atomu w prądzie.
+- `breakthroughs.json` — 76 przełomów od radaru (1935) do górnictwa planetoid. `year` i `holders` to rok pierwszego opanowania (historyczne do 2026; późniejsze są przewidywaniem autora), `first` państwo pierwsze, `needs` progi roku rozwoju, `after` wymagane wcześniejsze przełomy, `cost` w mld USD z 2027 r. (szacunek; m.in. Projekt Manhattan i program księżycowy przeliczone na dzisiejsze ceny), `months` najkrótszy czas, `risk` ryzyko nieudanej próby bez zapasu wiedzy, `prestige` sława. `kind`: `civil` rozpowszechnia się i bywa odkrywany sam po `lag` latach zapasu, `arms` i `effort` wymagają programu, ale z czasem tanieją do powszechności, `guarded` nigdy nie przychodzi sam.
+- `megaprojects.json` — 18 budów, pola jak wyżej; `boost` to skok poziomu dziedziny w latach.
+- `races.json` — 12 wyścigów i ich etapy (przełomy); `opens` rok, od którego wyścig jest widoczny.
+- `industries.json` — dla każdej branży: `mix` z których dziedzin korzysta, `research` jaką część produkcji wydaje na badania, `gain` o ile rośnie wydajność na rok przewagi nad zwykłym postępem.
+
 ## `client/map/`
 - `regions.png`: raster indeksów regionów, RGB = indeks+1 w 24 bitach (0 = woda), odwzorowanie Millera, bez wygładzania; `regions_europe.png`: to samo dla wycinka Europy w wyższej rozdzielczości.
 - `height.png` (16 bit), `height_europe.png`: rzeźba z ETOPO 2022; `water.png`: rzeki i jeziora.
