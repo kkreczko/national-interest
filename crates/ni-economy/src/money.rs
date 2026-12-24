@@ -354,7 +354,11 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
     let goal = wish.clamp(0.0, 2.0);
     let infl = c.econ.m.inflation - aim(st, c);
     let auto = if cur.forced.is_some() || fixed(z.regime) && base.is_some() { 0.0 } else if infl < 0.005 && z.rate0 < 0.004 { (3.0 * (-wish).max(0.0)).min(0.12) } else if c.econ.x.bonds.central > cur.central0 * c.econ.m.gdp + 0.001 * c.econ.m.gdp && z.rate0 > 0.015 { -0.02 } else { 0.0 };
-    let next = match cur.forced { Some(r) => r, None => z.rate0 + (goal - z.rate0) * pace(goal - z.rate0) };
+    let slump = goal < z.rate0 && c.econ.m.unemployment > c.econ.x.u_natural + 0.02;
+    let pace = |gap: f64| (pace(gap) * if slump { 2.0 } else { 1.0 }).min(0.4);
+    let mine = z.rate0 + (goal - z.rate0) * pace(goal - z.rate0);
+    let own = matches!(c.controller, Controller::Algorithm);
+    let next = match cur.forced { Some(r) if own => r.min(mine), Some(r) => r, None => mine };
     let hold = if broken { 0.0 } else { z.hold };
     for i in &z.ids {
         let c = &mut w.countries[*i];
