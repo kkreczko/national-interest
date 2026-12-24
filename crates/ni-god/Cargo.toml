@@ -1,0 +1,16 @@
+[package]
+name = "ni-god"
+version.workspace = true
+edition.workspace = true
+[dependencies]
+ni-core.workspace = true
+ni-economy.workspace = true
+ni-society.workspace = true
+ni-politics.workspace = true
+ni-people.workspace = true
+ni-nations.workspace = true
+ni-climate.workspace = true
+ni-military.workspace = true
+ni-tech.workspace = true
+serde.workspace = true
+serde_json.workspace = true

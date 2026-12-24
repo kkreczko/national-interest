@@ -167,6 +167,7 @@ The local model is used when there is no provider with a key, or when the provid
 | `crates/ni-climate` | weather, harvests, disasters, crisis management |
 | `crates/ni-military` | formations, front, battles, air force, navy, strategic strikes, nuclear forces |
 | `crates/ni-tech` | technology fields measured as a development year, breakthroughs, races, megaprojects |
+| `crates/ni-god` | interventions of an observer: people, disease, nature, markets, politics, war, the map |
 | `crates/ni-llm` | model providers |
 | `crates/ni-server` | server, protocol, batch mode |
 | `client` | the game in Godot: map and interface |

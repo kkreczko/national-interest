@@ -190,7 +190,7 @@ pub fn plots(w: &mut World, ctx: &Ctx, c: CountryId) {
     w.country_mut(c).politics.plot = Some(plot);
     if exposure >= 1.0 { foil(w, c, "plot_foiled"); } else if strength >= 1.0 && !crisis::hand_over(w, ctx, c) { coup(w, ctx, c); }
 }
-fn recruits(w: &World, c: CountryId, pillar: u8) -> Vec<PersonId> {
+pub(crate) fn recruits(w: &World, c: CountryId, pillar: u8) -> Vec<PersonId> {
     let home = EntityRef::Country(c);
     let mut v: Vec<PersonId> = w.country(c).services.pressure.conspirators.iter().copied().filter(|p| government::valid(w, c, Some(*p)).is_some()).collect();
     let mut more: Vec<(f64, PersonId)> = w.people.iter().filter(|p| p.country == c && p.active() && p.id != w.country(c).politics.government.leader && p.roles.iter().any(|r| matches!((pillar, r), (0, Role::Officer) | (1, Role::Spy) | (_, Role::Politician)))).filter_map(|p| {
@@ -250,7 +250,7 @@ pub fn topple(w: &mut World, ctx: &Ctx, c: CountryId) {
     if now != was { regime(w, ctx, c, now, "law.title.coup"); }
     seize(w, ctx, c, boss, "coup", lead, cause);
 }
-fn regime(w: &mut World, ctx: &Ctx, c: CountryId, now: Regime, title: &str) {
+pub(crate) fn regime(w: &mut World, ctx: &Ctx, c: CountryId, now: Regime, title: &str) {
     let mut ops = vec![LawOp::ChangeRegime { regime: now }];
     let mut set = |k: &str, v: f64| ops.push(LawOp::SetPolicy { policy: k.into(), value: v });
     let co = w.country(c);

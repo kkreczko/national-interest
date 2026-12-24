@@ -6,6 +6,7 @@ mod card;
 pub mod crisis;
 mod drive;
 mod elections;
+pub mod god;
 mod government;
 pub mod laws;
 mod moves;

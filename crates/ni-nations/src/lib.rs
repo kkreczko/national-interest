@@ -4,6 +4,7 @@ mod brain;
 mod diplomacy;
 pub mod orgs;
 pub mod pacts;
+pub mod god;
 mod power;
 pub mod territory;
 mod view;

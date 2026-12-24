@@ -7,7 +7,7 @@ const STEPS: usize = 5;
 const DAYS: f64 = 3.0;
 const LEVELS: [&str; 6] = ["borders", "lockdown", "testing", "masks", "mandate", "secrecy"];
 
-pub struct Kind { pub id: String, code: String, weight: f64, r0: f64, hidden: f64, latent: f64, sick: f64, season: f64, memory: f64, mutation: f64, lethal: Vec<f64>, tropic: f64, farm: f64, lab: f64 }
+pub struct Kind { pub id: String, code: String, weight: f64, pub r0: f64, hidden: f64, latent: f64, sick: f64, season: f64, memory: f64, mutation: f64, pub lethal: Vec<f64>, tropic: f64, farm: f64, lab: f64 }
 pub fn kinds(d: &GameData) -> &'static (Vec<Kind>, f64) {
     static K: OnceLock<(Vec<Kind>, f64)> = OnceLock::new();
     K.get_or_init(|| {

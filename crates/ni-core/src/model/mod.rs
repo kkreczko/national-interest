@@ -5,6 +5,7 @@ pub mod economy;
 pub mod events;
 mod cohorts;
 mod faith;
+mod god;
 mod health;
 mod info;
 mod interest;
@@ -29,6 +30,7 @@ pub use economy::*;
 pub use events::*;
 pub use cohorts::*;
 pub use faith::*;
+pub use god::*;
 pub use health::*;
 pub use info::*;
 pub use interest::*;
@@ -175,6 +177,8 @@ pub struct World {
     pub borders: Borders,
     #[serde(default)]
     pub interest: Interest,
+    #[serde(default, skip_serializing_if = "God::is_empty")]
+    pub god: God,
 }
 
 impl World {

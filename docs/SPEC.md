@@ -11,6 +11,7 @@ The requirements come from `docs/PLAN.md`. This file describes how they are met.
 | `crates/ni-politics` | regimes, parties, parliament, laws, elections, government, coups |
 | `crates/ni-people` | characters, network of interests, reactions, intelligence, covert operations, press |
 | `crates/ni-nations` | state AI, diplomacy, sanctions, war v1 |
+| `crates/ni-god` | interventions of an observer or an editor: targets, powers, lasting effects, the log |
 | `crates/ni-climate` | weather, disasters, crisis management, disaster preparedness |
 | `crates/ni-llm` | model providers, queue, response schemas, fallback templates |
 | `crates/ni-server` | TCP server, sessions, views, saves, headless batch mode |
