@@ -66,8 +66,6 @@ fn ration(st: &Stat, g: usize, have: f64, ind: f64, home: f64, publ: f64) -> (f6
 pub fn mark(x: &EconX, g: usize, price: f64) -> f64 { (0.02 * (1.0 - x.pool[g] / (2.0 * (x.dem[g] + x.dem_ex[g]) * price).max(1e-9))).clamp(-0.02, 0.04) }
 
 pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::climate::Effects], date: Date, frozen: bool) {
-    let probe = std::env::var("NI_LIVE").is_ok_and(|v| v == c.iso3);
-    let mut sums = [0.0; 9];
     let rules = Rules::new(st, d, c, date);
     let law = &rules.law;
     let fire_guard = c.policies[st.p.labor_protection];
@@ -562,22 +560,13 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     if frozen { return; }
 
     let drift = crate::state::yearly(x.expected) / WEEKS_PER_YEAR;
+    let lean: Vec<f64> = x.busy.iter().map(|b| 1.0 + 1.5 * (b - 1.0).clamp(-0.3, 0.0)).collect();
     let kprice = 0.6 * price[id.construction] / x.price0[id.construction] + 0.4 * price[id.machinery] / x.price0[id.machinery];
     let rate = 1.0 + 0.3 * x.real_slow.clamp(-0.1, 0.3);
     let tax_push = ((1.0 - x.policy_ref_corporate) / (1.0 - kr).max(0.1)).powf(0.35);
     for i in 0..ni {
-        let c = unit_in[i] + crew[i] * x.pay[i] * wage_ix[i] / tfp_i[i].max(1e-9) + x.margin0[i] * kprice * rate * tax_push * law.fat[i];
+        let c = unit_in[i] + crew[i] * x.pay[i] * wage_ix[i] / tfp_i[i].max(1e-9) + x.margin0[i] * kprice * rate * tax_push * law.fat[i] * lean[i];
         x.cost[i] = c * (1.0 + law.push[i]) * (1.0 - rules.subsidy[i]) / x.cost0[i].max(1e-9);
-    }
-    if probe {
-        let (mut a, mut b) = ([0.0; 6], 0.0);
-        for i in 0..ni { let v = x.output0[i] * x.cost0[i]; b += v; a[0] += v * unit_in[i] / x.cost0[i].max(1e-9); a[1] += v * crew[i] * x.pay[i] * wage_ix[i] / tfp_i[i].max(1e-9) / x.cost0[i].max(1e-9); a[2] += v * x.margin0[i] * kprice * rate / x.cost0[i].max(1e-9); a[3] += v * x.margin0[i] / x.cost0[i].max(1e-9); a[4] += v * wage_ix[i]; a[5] += v * tfp_i[i]; }
-        let mut z = vec![0.0; ng];
-        for i in 0..ni { for (g, q) in &coef[i] { z[*g] += x.output0[i] * q * (price[*g] - x.price0[*g]) / b; } }
-        let mut o: Vec<usize> = (0..ng).collect();
-        o.sort_by(|p, q| z[*q].abs().total_cmp(&z[*p].abs()));
-        eprintln!("   WKŁADY {}", o.iter().take(12).map(|g| format!("{} {:.4} cena {:.3} pd {:.3} zew {:.3} koszt {:.3} marża {:.4}", d.goods[*g].id, z[*g], price[*g] / x.price0[*g], x.pd[*g], if x.landed0[*g] > 0.0 { x.landed[*g] / x.landed0[*g] } else { 0.0 }, x.cost[st.makers[*g][0].0], mark(x, *g, price[*g]))).collect::<Vec<_>>().join(" | "));
-        eprintln!("   KOSZTY wkład {:.5} praca {:.5} marża {:.5} kprice {:.4} rate {:.4} wage_ix {:.4} tfp {:.4} cpi {:.4} dryf {:.5}", a[0] / b, a[1] / b, a[2] / b, kprice, rate, a[4] / b, a[5] / b, x.cpi_now, drift);
     }
     for g in 0..ng {
         let cost = if g == id.electricity {
@@ -593,7 +582,6 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
             -(s / (dem * (1.0 + st.cover[g]) * x.norm[g])).max(0.05).ln().clamp(-1.2, 3.0) * if raw { 0.035 } else { 0.014 }
         } else { let u = if cap_g[g] > 0.0 { need_dom[g] / cap_g[g] } else { 1.0 }; (u / x.norm[g] - 1.0).clamp(-0.6, 0.6) * if g == id.electricity { 0.05 } else { 0.022 } };
         let step = drift + gap * if raw { 0.05 } else { 0.07 } + tight + 0.12 * (1.0 - x.fill[g]);
-        if probe { let w = dem * price[g]; let k = if raw { 0.05 } else { 0.07 }; let s = st.storable[g]; for (a, v) in sums.iter_mut().zip([w, w * drift, w * gap * k, if s { 0.0 } else { w * tight }, if s && raw { w * tight } else { 0.0 }, if s && !raw { w * tight } else { 0.0 }, w * 0.12 * (1.0 - x.fill[g]), 0.0, 0.0]) { *a += v; } }
         let ceiling = if x.landed[g] > 0.0 && imports[g] > 0.05 * x.order[g] && x.mu[g] > 0.02 && st.trad[g] > 0.0 { 0.25 * (x.pd[g] / (1.25 * x.landed[g])).ln().max(0.0) } else { 0.0 };
         let step = step - ceiling;
         x.pd[g] = (x.pd[g] * step.clamp(-0.12, 0.2).exp()).max(1e-4);
@@ -602,24 +590,9 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let mut to = (1.0 - mu) * x.pd[g] + mu * x.landed[g];
         if powered.contains(&g) { to *= (1.0 - x.energy_sub) / (1.0 - x.energy_sub0); }
         to *= 1.0 + mark(x, g, price[g]);
-        if probe { let w = dem * price[g]; sums[7] += w * (to / x.pd[g] - 1.0); sums[8] += w * mark(x, g, price[g]); }
         let was = price[g] * drift.exp();
         price[g] = (was + (to - was) * 0.35).min(rules.cap[g]).max(1e-5);
     }
-    if probe {
-        let all: f64 = (0..ng).map(|g| (x.dem[g] + x.dem_ex[g]) * price[g]).sum();
-        let mut v: Vec<(f64, String)> = (0..ng).filter(|g| st.storable[*g]).map(|g| { let dem = x.dem[g] + x.dem_ex[g]; let s: f64 = regions.iter().map(|r| r.econ.stock[g]).sum(); let q = s / (dem * (1.0 + st.cover[g]) * x.norm[g]).max(1e-12); (dem * price[g] / all * q.max(0.05).ln(), format!("{} {:.3} norma {:.2} popyt {:.3} zapas {:.3} prod {:.3} imp {:.3} zam {:.3} potrz {:.3} moc {:.3}", d.goods[g].id, q, x.norm[g], dem, s, made_g[g], x.import_qty[g], x.order[g], need_dom[g], cap_g[g])) }).collect();
-        v.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let mut f: Vec<(f64, String)> = (0..ng).filter(|g| x.fill[*g] < 0.97 && x.dem[*g] > 0.0).map(|g| (x.dem[g] * price[g] * (1.0 - x.fill[g]), format!("{} {:.2} moc {:.2}", d.goods[g].id, x.fill[g], need_dom[g] / cap_g[g].max(1e-12)))).collect();
-        f.sort_by(|a, b| b.0.total_cmp(&a.0));
-        let mut z: Vec<(f64, usize)> = (0..ni).filter(|i| x.output0[*i] > 0.0).map(|i| (x.infeed[i], i)).collect();
-        z.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let ok = |v: &[f64]| (v.iter().copied().fold(9.0, f64::min), v.iter().sum::<f64>() / v.len().max(1) as f64);
-        for (n, f) in firms.iter().enumerate().filter(|(n, f)| !f.bankrupt && ok_firm[*n] < 0.9) { eprintln!("   BEZ KASY {} {} {:?} dług {:.1} potrzeba {:.2} kasa {:.2} przychód {:.1} zysk {:.1} hist {:?} pnl {:?}", f.name, d.industries[f.industry.i()].id, f.ownership, f.debt, need_firm[n], ledger.balance(f.acc), f.revenue_y, f.profit_y, f.profit_hist.iter().rev().take(9).map(|v| v.round()).collect::<Vec<_>>(), f.pnl); }
-        eprintln!("   BRAKI {} | zasil {} | kasa firm {:.2?} małe {:.2?} strajk {:.3} eff {:.2?} oper {:?}", f.iter().take(8).map(|q| q.1.clone()).collect::<Vec<_>>().join(", "), z.iter().take(4).map(|q| format!("{} {:.2}", d.industries[q.1].id, q.0)).collect::<Vec<_>>().join(", "), ok(&ok_firm), ok(&ok_small), strikes, ok(&regions.iter().map(|r| r.econ.eff).collect::<Vec<_>>()), id.power.map(|i| ((util[i] * 100.0).round(), (cap_i[i] * 10.0).round() / 10.0)));
-        eprintln!("   ZAPASY {}", v.iter().take(7).map(|q| q.1.clone()).collect::<Vec<_>>().join(" | "));
-    }
-    if probe { let k = 48.0 / sums[0]; eprintln!("   TYDZIEŃ dryf {:.4} koszt {:.4} usługi {:.4} surowce {:.4} towary {:.4} braki {:.4} | cena nad pd {:.4} pula {:.4}", sums[1] * k, sums[2] * k, sums[3] * k, sums[4] * k, sums[5] * k, sums[6] * k, sums[7] / sums[0], sums[8] / sums[0]); }
     for g in 0..ng {
         if nr == 1 { regions[0].econ.price[g] = price[g]; continue; }
         let far = if st.storable[g] { (st.tonnes[g] * 15.0 / 1e6).min(0.25) } else { 0.02 };

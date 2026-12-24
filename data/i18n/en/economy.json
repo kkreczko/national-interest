@@ -287,6 +287,8 @@
  "event.bond_selling.title": "Central bank sells bonds: {country}",
  "event.crypto_buy.body": "The state spent {amount:money} on cryptocurrency. The price rises and economists argue.",
  "event.crypto_buy.title": "{country} buys {coin}",
+ "event.coin_launch.body": "A group of developers has started the {coin} network. For now it is mostly enthusiasts, but central banks and the police are already asking questions.",
+ "event.coin_launch.title": "New cryptocurrency launched: {coin}",
  "event.crypto_crash.body": "Trust in {coin} has collapsed. Small investors, exchanges and those using it to dodge sanctions count their losses.",
  "event.crypto_crash.title": "Cryptocurrency crash: {coin}",
  "event.crypto_sell.body": "The state sold cryptocurrency for {amount:money}. The market felt the supply.",

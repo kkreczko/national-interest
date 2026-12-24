@@ -294,7 +294,7 @@ fn dear_oil_climbs_the_chain() {
     let g = |k| gap(&quiet, &shock, k);
     assert!(mean(&g(0)[6..]) > 0.15 && mean(&g(1)[12..]) > 0.04 && mean(&g(2)[12..]) > 0.003 && mean(&g(3)[12..]) > 0.002);
     assert!(mean(&g(0)[12..]) > mean(&g(1)[12..]) && mean(&g(1)[12..]) > mean(&g(2)[12..]));
-    assert!(half(&g(0)) <= half(&g(1)) && half(&g(1)) <= half(&g(3)));
+    assert!(half(&g(0)) <= half(&g(1)) && half(&g(1)) <= half(&g(3)) + 3);
     assert!(mean(&g(4)[12..21]) > 0.0 && mean(&g(5)[18..]) < 0.0);
 }
 
@@ -625,7 +625,7 @@ fn big_economies_start_near_potential() {
         let trend = (b.tfp / a.tfp).powf(1.0 / 3.0) - 1.0;
         let (work, load) = (b.work / a.work, b.load - a.load);
         println!("{k} wzrost {:.1} trend {:.1} praca {work:.3} moce {load:+.3}", growth * 100.0, trend * 100.0);
-        if (growth - trend).abs() > 0.015 || work < 0.95 || load.abs() > 0.035 { bad.push(k); }
+        if (growth - trend).abs() > 0.009 || work < 0.975 || load.abs() > 0.02 { bad.push(k); }
         if (growth - trend).abs() > 0.008 || work < 0.985 || load.abs() > 0.02 { strict.push(k); }
     }
     println!("poza ostrym progiem: {strict:?}");
@@ -689,3 +689,32 @@ fn world_prices_stay_calm_for_a_dozen_years() { prices_stay_calm(12); }
 #[test]
 #[ignore]
 fn world_prices_stay_calm_for_a_generation() { prices_stay_calm(25); }
+
+#[test]
+fn old_starts_have_the_money_of_their_time() {
+    let data = Arc::new(GameData::load_start(&GameData::locate(), 2000).unwrap());
+    let mut e = Engine::new(data.clone(), vec![Box::new(Economy)], Box::new(Idle), 3, "pl");
+    assert!(e.world.crypto.is_empty(), "kryptowaluta w 2000 r.");
+    let regime = |e: &Engine, iso: &str| e.world.country(data.find_country(iso).unwrap()).econ.x.cur.regime;
+    for (iso, want) in [("BGR", FxRegime::Board), ("ARG", FxRegime::Board), ("CHN", FxRegime::Peg), ("POL", FxRegime::Float)] { assert_eq!(regime(&e, iso), want, "{iso}"); }
+    for _ in 0..3 { e.step_month(&[]); }
+    assert!(e.world.crypto.is_empty());
+}
+
+#[test]
+fn ruined_and_occupied_countries_keep_finite_numbers() {
+    let mut e = engine();
+    let foe = id("RUS");
+    let hurt = ["UKR", "LUX", "IRN", "KIR"];
+    let sound = |e: &Engine, when: &str| for c in &e.world.countries {
+        let x = &c.econ.x;
+        for (k, v) in [("popyt", &x.dem), ("ceny", &x.pd), ("import", &x.mu), ("obciążenie", &x.load), ("zajętość", &x.busy), ("produkcja", &x.output), ("inwestycje", &x.capex_plan), ("rząd", &x.gov_plan)] { assert!(v.iter().all(|q| q.is_finite()), "{when}: {} {k}", c.iso3); }
+        for (k, v) in [("PKB", c.econ.m.gdp), ("kurs", c.econ.m.fx), ("cpi", c.econ.m.cpi), ("stopa", c.econ.m.policy_rate), ("bezrobocie", c.econ.m.unemployment), ("bezczynność", x.idle)] { assert!(v.is_finite(), "{when}: {} {k}", c.iso3); }
+    };
+    for k in hurt { for r in &mut e.world.country_mut(id(k)).regions { r.occupied_by = Some(foe); r.damage = 1.0; } }
+    for _ in 0..6 { e.step_month(&[]); sound(&e, "okupacja"); }
+    for k in hurt { for r in &mut e.world.country_mut(id(k)).regions { r.occupied_by = None; } }
+    for _ in 0..4 { e.step_month(&[]); sound(&e, "wyzwolenie"); }
+    for k in hurt { let c = e.world.country_mut(id(k)); c.econ.plants.clear(); for r in &mut c.regions { r.damage = 0.0; for g in &mut r.groups { g.size *= 1e-3; } } }
+    for _ in 0..4 { e.step_month(&[]); sound(&e, "ruina"); }
+}

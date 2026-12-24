@@ -345,7 +345,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     x.cheap = [calib::cheap_debt(def), 1.0 - c.policies[st.p.capital_controls], c.policies[st.p.cb_independence]];
     x.reach = [1.5, 1.6, 1.5, 1.3, 0.6, 1.0];
     x.avg_yield = m.bond_yield * 0.8 * x.cheap[0];
-    x.neutral = (m.policy_rate - infl - 0.75 * (infl - c.policies[st.p.inflation_target].max(0.6 * infl))).max(-0.6);
+    x.neutral = (calib::usual_yields(def).0 - infl - 0.75 * (infl - c.policies[st.p.inflation_target].max(0.6 * infl))).max(-0.6);
     x.real_rate0 = crate::state::fisher(m.loan_rate, x.expected);
     c.econ.x = x;
 }

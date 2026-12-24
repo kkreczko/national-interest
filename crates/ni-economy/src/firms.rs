@@ -283,14 +283,6 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     }
 
     x.month_budget.push(("dividends".into(), state_income));
-    if std::env::var("NI_LIVE").is_ok_and(|v| v == c.iso3) {
-        let vals: Vec<f64> = { let mut v = vec![0.0; st.ni]; for p in plants.iter() { if st.sec[p.industry.i()] != Sec::Illegal { v[p.industry.i()] += p.capacity * cost[p.industry.i()]; } } v };
-        let t: f64 = vals.iter().sum();
-        let a = |f: &dyn Fn(usize) -> f64| (0..st.ni).map(|i| vals[i] * f(i)).sum::<f64>() / t;
-        let want: f64 = want_firm.iter().chain(&want_small).sum();
-        let got: f64 = want_firm.iter().zip(&share_firm).chain(want_small.iter().zip(&share_small)).map(|v| v.0 * v.1).sum();
-        eprintln!("   INW stopa {:.4} dep {:.4} trend {:.4} zajęt {:.4} marża {:.4} odsetki {:.4} perspektywa {:.4} napęd {:.4} chce {:.4} ma {:.4} kapitał {:.3} po {:.3}", a(&|i| rate[i]), a(&|i| st.dep[i]), x.rate_gap, a(&|i| x.busy[i] - 1.0) * 0.25, a(&|i| 0.06 * ((x.margin[i] * after - x.margin0[i]) / x.margin0[i].max(0.06)).clamp(-1.5, 1.5)), -0.7 * (rr - x.real_rate0), a(&|i| 0.2 * x.outlook[i].clamp(-0.2, 0.2)), drive - x.drive0, want * 12.0 / m.gdp, got * 12.0 / m.gdp, t / m.gdp, after);
-    }
     let inv_total = ledger.balance(capex);
     let mut mix = vec![0.0; st.ng];
     for e in regions.iter_mut() { e.econ.capex *= 0.5; }

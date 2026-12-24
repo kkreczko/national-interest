@@ -13,6 +13,12 @@ const PEGS: [(&str, &str, FxRegime); 23] = [
     ("NPL", "INR", FxRegime::Peg), ("BTN", "INR", FxRegime::Peg), ("LSO", "ZAR", FxRegime::Peg), ("SWZ", "ZAR", FxRegime::Peg), ("NAM", "ZAR", FxRegime::Peg),
 ];
 
+const OLD: [(&str, &str, FxRegime, i32); 9] = [
+    ("BGR", "EUR", FxRegime::Board, 2026), ("EST", "EUR", FxRegime::Board, 2011), ("LTU", "EUR", FxRegime::Board, 2015), ("LVA", "EUR", FxRegime::Peg, 2014), ("ARG", "USD", FxRegime::Board, 2002),
+    ("CHN", "USD", FxRegime::Peg, 2006), ("MYS", "USD", FxRegime::Peg, 2006), ("MLT", "EUR", FxRegime::Peg, 2008), ("CYP", "EUR", FxRegime::Peg, 2008),
+];
+fn pegged(iso: &str, code: &str, year: i32) -> Option<(&'static str, FxRegime)> { OLD.iter().find(|p| p.0 == iso && year < p.3).map(|p| (p.1, p.2)).or_else(|| PEGS.iter().find(|p| p.0 == iso || p.0 == code).map(|p| (p.1, p.2))) }
+
 pub fn regime_id(r: FxRegime) -> &'static str { REGIMES[r as usize] }
 pub fn parse_regime(s: &str) -> Option<FxRegime> { [FxRegime::Float, FxRegime::Managed, FxRegime::Peg, FxRegime::Board, FxRegime::Adopted, FxRegime::Union].into_iter().find(|r| regime_id(*r) == s) }
 pub fn leader(w: &World, code: &str) -> Option<CountryId> {
@@ -48,10 +54,10 @@ pub fn start(st: &Stat, w: &mut World) {
     let mut set: Vec<Monetary> = vec![];
     for c in &w.countries {
         let code = c.currency.code.as_str();
-        let peg = PEGS.iter().find(|p| p.0 == c.iso3 || p.0 == code);
+        let peg = pegged(&c.iso3, code, w.date.year());
         let big = w.countries.iter().filter(|o| o.currency.code == code).max_by(|a, b| a.econ.m.gdp.total_cmp(&b.econ.m.gdp)).map_or(c.id, |o| o.id);
-        let regime = if code == "EUR" { if c.in_bloc("EU") { FxRegime::Union } else { FxRegime::Adopted } } else if UNIONS.contains(&code) { FxRegime::Union } else if big != c.id { FxRegime::Adopted } else if let Some(p) = peg { p.2 } else if c.policies[st.p.fx_intervention] >= 0.5 { FxRegime::Managed } else { FxRegime::Float };
-        let anchor = if regime == FxRegime::Adopted { code.to_string() } else { peg.map_or("USD", |p| p.1).to_string() };
+        let regime = if code == "EUR" { if c.in_bloc("EU") { FxRegime::Union } else { FxRegime::Adopted } } else if UNIONS.contains(&code) { FxRegime::Union } else if big != c.id { FxRegime::Adopted } else if let Some(p) = peg { p.1 } else if c.policies[st.p.fx_intervention] >= 0.5 { FxRegime::Managed } else { FxRegime::Float };
+        let anchor = if regime == FxRegime::Adopted { code.to_string() } else { peg.map_or("USD", |p| p.0).to_string() };
         let mut mix = [0.58, 0.2, 0.04, 0.18, 0.0];
         if code == "EUR" { mix = [0.35, 0.0, 0.03, 0.62, 0.0]; }
         if code == "USD" { mix = [0.0, 0.25, 0.0, 0.75, 0.0]; }
@@ -235,7 +241,6 @@ pub fn exchange(st: &Stat, w: &mut World, env: &Env) {
         let gap = 0.5 * (0.5 * (infl + recent) + exp) - target;
         let stance = hawk * (0.0025 + 0.2 * gap.abs().min(0.1));
         let jobs = 1.0 * slack.clamp(-0.08, 0.03) * (1.0 - 12.0 * (gap - 0.01).max(0.0)).max(0.0);
-        let gap = if std::env::var("NI_X").is_ok_and(|v| v.contains('r')) { 0.0 } else { gap };
         let raw = neutral + exp + 0.75 * gap + jobs + 0.02 * b.clamp(-1.0, 2.0) * hold + stance;
         let political = -(1.0 - e) * 0.45 * (raw - rate).max(0.0) - lean * 0.03;
         let mut why: Vec<(String, f64)> = vec![("why.rate_neutral".into(), neutral), ("why.rate_expected".into(), exp), ("why.rate_inflation".into(), 0.75 * gap), ("why.rate_jobs".into(), jobs), ("why.rate_currency".into(), 0.02 * b.clamp(-1.0, 2.0) * hold), ("why.rate_governor".into(), stance), ("why.rate_politics".into(), political)];
@@ -245,7 +250,6 @@ pub fn exchange(st: &Stat, w: &mut World, env: &Env) {
         let level = mean(&|c| (c.econ.m.cpi / c.econ.x.ext_value.max(1e-12)).ln()) - env.world_price;
         let slide = (yearly(exp) - env.world_infl).max(0.0);
         let push = 0.05 * b.clamp(-3.0, 4.0) + (yearly(exp) - env.world_infl) / 12.0 - 0.25 * ((rate - exp) - still).clamp(-0.1, 0.1) / 12.0 + 0.03 * level.clamp(-1.5, 3.0) + 0.5 * ((yearly(infl) - yearly(exp)) / 12.0).clamp(-0.02, 0.2);
-        if std::env::var("NI_LIVE").is_ok_and(|v| v == w.countries[big].iso3) { eprintln!("KURSY {:?} b {b:.3} exp {exp:.3} infl {infl:.3} real-neutr {:.3} level {level:.3} hold {hold:.2} push {push:.4} fx {:.3} rez {:.2} jolt {:.3} threat {:.3}", regime, rate - exp - neutral, w.countries[big].econ.m.fx, months_of_imports(&w.countries[big]), m.jolt, m.threat); }
         let crawl = slide / 12.0 * (hold - hold / (1.0 + 10.0 * slide));
         let zone = Zone { regime, anchor: m.anchor.clone(), rate: own, rate0: rate, push, step: 0.0, hold, crawl, slide: slide / 12.0, done: false, ids };
         for i in &zone.ids {

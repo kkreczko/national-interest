@@ -2,7 +2,13 @@ use crate::stat::*;
 use ni_core::prelude::*;
 use rayon::prelude::*;
 
-const WORLD_CRUDE: f64 = 0.0190;
+const WORLD_CRUDE: [(i32, f64); 6] = [(2000, 0.022), (2004, 0.034), (2008, 0.045), (2014, 0.040), (2022, 0.030), (2027, 0.0190)];
+fn crude_share(year: i32) -> f64 {
+    let t = &WORLD_CRUDE;
+    let k = t.iter().rposition(|v| v.0 <= year).unwrap_or(0);
+    let Some(b) = t.get(k + 1) else { return t[k].1 };
+    t[k].1 + (b.1 - t[k].1) * (f64::from(year - t[k].0) / f64::from(b.0 - t[k].0)).clamp(0.0, 1.0)
+}
 const WORLD_GAS: f64 = 0.0085;
 const WORLD: &[(&str, f64)] = &[
     ("coal", 0.8), ("iron_ore", 0.21), ("copper_ore", 0.18), ("nickel_zinc_ore", 0.12), ("bauxite", 0.025), ("titanium", 0.02), ("lithium", 0.025), ("cobalt", 0.006), ("rare_earths", 0.01), ("uranium", 0.01),
@@ -48,6 +54,11 @@ pub fn gov_demand(st: &Stat, d: &GameData, pol: &[f64], mut cons: impl FnMut(usi
 }
 
 pub fn yields(def: &CountryDef) -> (f64, f64) {
+    let (rate, long) = usual_yields(def);
+    match def.ind.get("policy_rate") { Some(v) => (*v, (0.5 * v + 0.5 * rate + long - rate).max(v + 0.002)), None => (rate, long) }
+}
+
+pub fn usual_yields(def: &CountryDef) -> (f64, f64) {
     let infl = def.ind("inflation").clamp(0.0, 0.6);
     let risk = ((0.6 - def.ind("reg_quality")).max(0.0) * 0.08 + (def.ind("debt_gdp") - 0.6).max(0.0) * 0.01).min(0.09);
     let rate = (0.01 + infl.min(0.4) * 0.9).clamp(0.005, 0.45);
@@ -259,7 +270,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
         let avg = s.iter().map(|c| c.k_mine * c.gdp).sum::<f64>() / world_gdp;
         let avg_x = (s.iter().map(|c| c.k_x.ln() * c.gdp).sum::<f64>() / world_gdp).exp();
         s.iter_mut().for_each(|c| { c.k_mine /= avg; c.k_x /= avg_x; });
-        let crude_t = WORLD_CRUDE * world_gdp;
+        let crude_t = crude_share(d.start) * world_gdp;
         gl.fuel = (gl.fuel * (crude_t / gl.world[st.id.crude]).powf(0.3)).clamp(0.1, 5.0);
         gl.gas = (gl.gas * (WORLD_GAS * world_gdp / gl.world[st.id.gas]).powf(0.3)).clamp(0.1, 5.0);
         for (k, v) in WORLD { let g = d.good(k).i(); gl.theta[g] = (gl.theta[g] * (v / 100.0 * world_gdp / gl.world[g].max(1e-9)).powf(if round < 40 { 0.05 } else { 0.15 })).clamp(0.1, 2.5); }
@@ -275,7 +286,6 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
         let sum: f64 = w.iter().sum();
         for g in 0..st.ng { let v = r * w[g] / sum.max(1e-9); c.m[g] += v; c.e[g] += v; }
     }
-    if std::env::var("NI_CALIB").is_ok() { eprintln!("paliwa {:.2} gaz {:.2} przemysł {:.2} rolnictwo {:.2} θ {:?}", gl.fuel, gl.gas, gl.man, gl.agr, WORLD.iter().map(|w| format!("{} {:.2}", w.0, gl.theta[d.good(w.0).i()])).collect::<Vec<_>>()); }
     s
 }
 
