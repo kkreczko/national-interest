@@ -44,6 +44,8 @@ fn items(d: &GameData, w: &World, c: &Country, id: &str, pattern: &str) -> Vec<S
             let deal = |o: CountryId| if id == "good.to" { sells(c.id, o) } else { sells(o, c.id) };
             w.country_ids().filter(|o| *o != c.id && deal(*o) > 0.0).max_by(|a, b| deal(*a).total_cmp(&deal(*b))).map(|o| format!("{name}:{}", o.0)).into_iter().collect()
         }
+        ("trade.exports_to" | "trade.imports_from", _) => w.country_ids().filter(|o| *o != c.id && w.trade.flow[o.i()][c.id.i()] > 0.0 && w.trade.flow[c.id.i()][o.i()] > 0.0).take(1).map(|o| o.0.to_string()).collect(),
+        ("gang.influence" | "gang.power" | "gang.heat", _) => vec![c.id.0.to_string()],
         ("coin.holder", _) => vec![],
         (_, "coin") => w.crypto.iter().map(|k| k.code.clone()).collect(),
         (_, "project") => (0..w.network.projects.len()).map(|i| i.to_string()).collect(),
@@ -98,6 +100,16 @@ fn walk(g: &Game, v: Viewer, c: CountryId, bad: &mut Vec<String>, found: &mut BT
                     *found.entry(id.clone()).or_insert(false) |= r.get("value").is_some();
                 }
             }
+        }
+    }
+    for id in g.engine.actions().map(|a| a.id.clone()).collect::<Vec<_>>() {
+        n += 1;
+        match ni_server::cards::card(g, v, &json!({"topic": format!("action.{id}")})) {
+            Ok(r) => {
+                let texts = r["warnings"].as_array().into_iter().flatten().chain([&r["name"], &r["about"]]);
+                for x in texts.filter(|x| raw(x.as_str().unwrap_or_default())) { bad.push(format!("{iso} action.{id}: {x}")); }
+            }
+            Err(e) => bad.push(format!("{iso} action.{id}: {e}")),
         }
     }
     (n, slow)

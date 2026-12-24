@@ -211,7 +211,7 @@ impl Desk<'_> {
                 if free { v["cost"]["money"] = json!(0.0); }
                 v["minds"] = json!(side(&x.winners, 1.0).into_iter().chain(side(&x.losers, -1.0)).collect::<Vec<_>>());
                 v["success"] = json!(x.success);
-                v["warnings"] = json!(x.warnings);
+                v["warnings"] = json!(x.warnings.iter().map(|k| self.t(k)).collect::<Vec<_>>());
             }
             Err(x) => v["blocked"] = json!(x),
         }
