@@ -916,6 +916,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ni-military"
+version = "0.1.0"
+dependencies = [
+ "ni-core",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ni-nations"
 version = "0.1.0"
 dependencies = [
@@ -954,10 +964,12 @@ dependencies = [
  "ni-core",
  "ni-economy",
  "ni-llm",
+ "ni-military",
  "ni-nations",
  "ni-people",
  "ni-politics",
  "ni-society",
+ "ni-tech",
  "rayon",
  "serde",
  "serde_json",
@@ -965,6 +977,16 @@ dependencies = [
 
 [[package]]
 name = "ni-society"
+version = "0.1.0"
+dependencies = [
+ "ni-core",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ni-tech"
 version = "0.1.0"
 dependencies = [
  "ni-core",

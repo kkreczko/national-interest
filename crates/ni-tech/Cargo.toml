@@ -1,0 +1,9 @@
+[package]
+name = "ni-tech"
+version.workspace = true
+edition.workspace = true
+[dependencies]
+ni-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rayon.workspace = true
