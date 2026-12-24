@@ -306,6 +306,21 @@ Operations (each takes `insiders[]` and `versions: true`, that is a different ve
 Information (`people.info_*`): `campaign {story, country?, subject?, budget?, months?}` (`budget` per month), `rebut {story, how: facts|deny|admit|blame, country?}`, `censor {tool: platforms|shutdown|licence|arrest|lift, level?, region?, media?, months?}`, `checkers {level}`, `trolls {level}`, `amplify {story, country?, budget?, months?}`, `trace {story}`, `expose {story}`, `outlet {media, how: fund|warn|stop, budget?}`. In `campaign` the `story` is a kind (`prices`, `enemy_gates`, …), elsewhere it is the `id` from `people.narratives`. `disinformation {country, story?, about?, metric?, level?, subject?, budget?}` plants a hidden story; without `story` the service picks the one that resonates best, and `metric` with `level` additionally feeds the other side's estimates.
 Text keys for options: `demand.people.*`, `metric.*`, `sabotage.*`, `sector.*`, `method.*`, `secret.*`.
 
+### Personal interest (`people.purse {country?}`)
+
+The private ledger of the leader of `country`. Only its owner sees it (and an observer); every other viewer gets an error. Amounts are in millions of the country's internal unit, like all other money.
+
+| Method | Answer |
+|---|---|
+| `people.purse` | `{ready, person, total, hidden, free, dirty, shares_value, assets[], shares[], flow[], offers[], deals[], exposure{value, reasons[{id, text, value}]}, goods[], probes[], kickback, clean, skin, filed, debts[{who, amount}], outlets[], trophies[{id, name}], fall{threat, escape, coup_threat, coup_escape}, corruption, law, state_firms[{id, name, limit}]}`; `{ready: false}` before the first month |
+| `people.bribable {purpose}` | up to 40 people who can deliver a `vote`, `verdict`, `silence`, `article`, `loyalty` or `influence`, each with `influence` and, for votes and verdicts, `matters[{id, title}]` |
+| `people.skin` | `{skin}`: `""`, `gilded`, `marble`, `tent` or `cell`, only for one's own country |
+
+- An asset: `{kind: cash|account|property|shell|crypto, name, place, value, declared, trace, dirty, frozen}`. `trace` and `dirty` are 0..1, `frozen` is the month of freezing or `null`.
+- An offer: `{id, what, name, from, by, amount, matter, until, text}`. A deal: `{id, what, name, given, with, payer, amount, rest, matter, since, due, state: pending|done|broken|out, state_name, knows[person + feel, dead], gravity, leaker}`. `leaker` is filled only when the deal came out and exactly one other person knew.
+- A purchase: `{id, group: safety|power|dynasty|show|style, name, about, price, upkeep, target, many, owned[{since, target, out}], afford, barred, show}`. `barred` is an English error text.
+- Actions: `people.take_offer {offer, way?}`, `refuse_offer {offer, report?}`, `renege {deal}`, `pay {person, purpose, amount, source: purse|patron, matter?, against?, via?, about?}`, `fund_campaign {amount, hidden?}`, `kickbacks {share}`, `skim {firm, amount, way?}`, `trade_shares {firm, amount, sell?}`, `stash {amount, way}`, `donate {amount}`, `declaration {honest}`, `buy_private {good, target?}`, `probe {person}`, `drop_probe {probe}`. A parameter with the unit `private` is money entered in whole units of the currency. A preview shows the private cost as the effect `private_cost`.
+
 ## Weather and disasters (`climate.*`)
 A region in a parameter: a code (`POL-MZ`) or `region:<number>`. A country: ISO code or number, ours by default. Amounts are in model units of the country they concern (`I18n.local(amount, country)`). Weather, warnings, damage and official losses are public. The true number of dead when the data are understated, the assessment of the response, spending, goals and trust are seen only by that country, an observer and the editor. The stolen amount (`stolen`) is seen only by an observer, and the thief (`thief`) by whoever knows their secret.
 

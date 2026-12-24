@@ -39,6 +39,7 @@ pub struct Person {
     pub goal: String,
     #[serde(default)] pub last_act: Option<(Date, String)>,
     #[serde(default)] pub vitals: super::Vitals,
+    #[serde(default)] pub fortune: super::Fortune,
 }
 pub fn spelled<'a>(name: &'a str, lang: &str) -> &'a str {
     match name.split_once('|') { Some((a, b)) if !a.ends_with(' ') && !b.starts_with(' ') => if lang == "pl" { a } else { b }, _ => name }

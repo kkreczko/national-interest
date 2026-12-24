@@ -63,7 +63,7 @@ pub fn drain(w: &mut World) {
         let by_person = c.args.get("by").and_then(|v| v.as_str()).and_then(|s| s.parse().ok()).filter(|e| matches!(e, E::Person(_)) && *e != E::Person(id));
         let p = &mut w.people[id.i()];
         if matches!(p.status, LifeStatus::Dead | LifeStatus::Missing) { continue; }
-        p.wealth = (p.wealth + h.money).max(0.0);
+        p.wealth = (p.wealth + if p.fortune.ready { h.money.min(0.25 * p.wealth) } else { h.money }).max(0.0);
         let e = (h.effect * (0.7 + 0.5 * if h.money != 0.0 { p.traits.greed } else { p.traits.empathy })).clamp(-1.0, 1.0);
         p.stress = (p.stress - e * 0.25).clamp(0.0, 1.0);
         let (about, weight) = match actor {

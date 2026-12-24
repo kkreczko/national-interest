@@ -37,6 +37,7 @@ pub fn notables(w: &World) -> Vec<PersonId> {
     v.dedup();
     v
 }
+pub fn treat(w: &World, x: PersonId, top: bool) -> f64 { care(w, w.person(x).country, top).max(if w.person(x).fortune.owns("clinic") { 0.95 } else { 0.0 }) }
 pub fn care(w: &World, c: CountryId, top: bool) -> f64 { let h = w.country(c).society.health; if top { h.max(0.45) * 0.6 + 0.4 } else { h } }
 pub fn hazard(p: &Person, i: &Illness, now: Date) -> f64 {
     let age = p.age(now) as f64;
@@ -58,7 +59,7 @@ pub fn strike(w: &mut World, ctx: &Ctx, x: PersonId, i: &Illness, rng: &mut Rng)
     let now = w.date;
     let c = w.person(x).country;
     let top = chief(w, c) == Some(x);
-    let help = care(w, c, top);
+    let help = treat(w, x, top);
     let grade = rng.range(i.grade[0], i.grade[1]);
     if !i.chronic && rng.chance(i.fatal * grade * (1.6 - help) * if w.person(x).age(now) > 75 { 1.4 } else { 1.0 }) { pass_away(w, x, Some(&i.id)); return; }
     let hush = hides(w, ctx, x, i);
@@ -139,7 +140,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         if p.status == LifeStatus::Dead { continue; }
         let c = p.country;
         let top = chief(w, c) == Some(x);
-        let help = care(w, c, top || p.office.is_some());
+        let help = treat(w, x, top || p.office.is_some());
         let mut rng = ctx.rng("people.vitals", x.0 as u64);
         if !p.vitals.seeded {
             let sick = p.vitals.ills.is_empty() && p.secrets.iter().any(|s| s.key == "illness" && !s.public);
@@ -200,13 +201,18 @@ fn assassins(w: &mut World, ctx: &Ctx, c: CountryId) {
     let nerve = |x: PersonId| { let q = w.person(x); 0.45 * q.traits.courage + 0.35 * q.traits.cunning + 0.4 * hatred(w, c, x) + if q.office.is_some() { 0.25 } else { 0.0 } - 0.5 * q.fear - 0.25 * q.traits.empathy };
     let Some(hand) = plot.members.iter().copied().filter(|x| w.people.get(x.i()).is_some_and(|q| q.active()) && *x != boss).max_by(|a, b| nerve(*a).total_cmp(&nerve(*b)).then(b.cmp(a))) else { return };
     let guard = protection(w, boss) * (0.35 + 0.4 * co.services.counter + 0.25 * p.pillars[1]);
-    let odds = 0.45 * plot.strength.min(1.0) + nerve(hand) - guard;
+    let odds = 0.45 * plot.strength.min(1.0) + nerve(hand) - guard - w.person(boss).fortune.goods.iter().filter(|g| g.id == "bunker").count() as f64 * 0.05;
     if odds < 0.42 { return; }
     let mut rng = ctx.rng("people.assassins", c.0 as u64);
     let roll = odds + rng.range(-0.2, 0.2);
     let (shooter, me) = (E::Person(hand), E::Person(boss));
     let cause = w.cause(None, "cause.people.assassins", args! {"who" => me}, false);
     if let Some(q) = &mut w.country_mut(c).politics.plot { q.strength *= 0.55; q.exposure += 0.45; }
+    if roll > 0.55 && w.person(boss).fortune.owns("double") {
+        w.person_mut(boss).fortune.goods.retain(|g| g.id != "double");
+        public_event(w, &[c], "people.interest_double", 66.0, args! {"who" => me}, &[me], Some(cause));
+        return;
+    }
     if roll > 0.78 {
         public_event(w, &[c], "people.leader_murdered", 78.0, args! {"who" => me}, &[me], Some(cause));
         die(w, boss, Some(cause));

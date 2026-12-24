@@ -37,7 +37,7 @@ pub fn kill(w: &mut World, ctx: &Ctx, a: CountryId, c: CountryId, m: usize, stor
     let date = w.date;
     if margin > 0.0 {
         w.country_mut(c).media[m].inquiries[story].killed = true;
-        if method == "money" { let got = give(w, a, c, budget, GroupKind::MiddleClass, Flow::Bribe); w.person_mut(j).wealth += got; tie_between(w, E::Person(j), E::Country(a), TieKind::Funds, 0.45, true, vec![a]); }
+        if method == "money" { let got = give(w, a, c, budget, GroupKind::MiddleClass, Flow::Bribe); crate::interest::purse::bribe(w, ctx.data, j, got); tie_between(w, E::Person(j), E::Country(a), TieKind::Funds, 0.45, true, vec![a]); }
         remember(w.person_mut(j), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), if method == "pressure" { -0.5 } else { 0.05 }, "memory.silenced") });
         return (true, false);
     }

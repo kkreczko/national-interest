@@ -53,7 +53,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option
         "media" => country.or(v.country).ok_or("choose a country".to_string()).map(|c| media(&q, c)),
         "estimate" => need().and_then(|c| { let s = country.ok_or("choose a country")?; let all: BTreeMap<&str, Value> = METRICS.iter().filter(|m| p["metric"].as_str().is_none_or(|x| x == **m)).filter_map(|m| intel::estimate(w, c, s, m).map(|e| (*m, json!({"name": q.text(&format!("metric.{m}")), "value": e.value, "low": e.low, "high": e.high, "confidence": round(e.confidence)})))).collect(); Ok(json!(all)) }),
         "insider" => person().map(|x| insider(&q, x)),
-        _ => return crate::info::view::query(w, ctx, v, method, country, lang),
+        _ => return crate::interest::view::query(w, ctx, v, method, p, country, lang).or_else(|| crate::info::view::query(w, ctx, v, method, country, lang)),
     })
 }
 
