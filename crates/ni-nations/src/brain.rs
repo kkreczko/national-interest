@@ -128,7 +128,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
             if c.military.mobilization < 2 && (losing > 0.15 || x.exhaustion[s] > 0.3) { add("mobilize", json!({"level": if c.military.mobilization == 0 { "partial" } else { "full" }}), "mobilize", None, &[("security", 0.25 + 0.6 * losing.max(0.0)), ("survival", -0.1), ("growth", -0.15)]); }
         } else {
             for (friend, foe) in [(b, a), (a, b)] {
-                let stake = (d.score(me, friend) - d.score(me, foe)) / 200.0;
+                let stake = (d.score(me, friend) - d.score(me, foe)) / 200.0 - if x.attackers[0] == friend { 0.3 } else { 0.0 };
                 if stake > 0.25 && d.score(me, friend) > 10.0 {
                     let need = 1.0 - w.country(friend).military.supplies;
                     let t = d.threat(me, foe);
