@@ -417,3 +417,43 @@ fn angry_people_act_and_the_plot_reaches_shared_state() {
     let calm = &e.world.country(id("NOR")).services.pressure;
     assert!(calm.conspirators.is_empty() && calm.strike < pr.strike);
 }
+
+#[test]
+fn a_full_vetting_fills_the_file_and_finds_what_is_hidden() {
+    let mut e = engine(6);
+    let c = id("ITA");
+    rich(&mut e, c);
+    let (p, n) = target(&mut e, c, 0.5);
+    e.world.person_mut(p).secrets[n].known_by.clear();
+    let before = e.world.country(c).services.dossiers.get(&p).copied().unwrap_or(0.0);
+    e.execute(cmd(c, "people.vet", json!({"person": E::Person(p)}))).unwrap();
+    for _ in 0..5 { e.step_month(&[]); }
+    let after = e.world.country(c).services.dossiers.get(&p).copied().unwrap_or(0.0);
+    println!("file {before:.2} -> {after:.2}, secret known: {}", e.world.person(p).secrets[n].known_by.contains(&E::Country(c)));
+    assert!(after > 0.95 && after > before, "{before} {after}");
+    assert!(e.world.person(p).secrets[n].known_by.contains(&E::Country(c)));
+}
+
+#[test]
+fn a_staged_suicide_is_reported_as_one_and_doubted_when_there_was_no_reason() {
+    let mut done = 0;
+    for seed in 6..14 {
+        let mut e = engine(seed);
+        let c = id("ITA");
+        rich(&mut e, c);
+        let (p, _) = target(&mut e, c, 0.5);
+        e.world.person_mut(p).stress = 0.1;
+        let friend = adult_staff(&e, c, 1)[0];
+        e.world.person_mut(friend).traits.cunning = 0.9;
+        e.world.ties.add(Tie { from: E::Person(friend), to: E::Person(p), kind: TieKind::Friend, strength: 0.8, hidden: false, known_to: vec![], since: e.world.date });
+        if e.execute(cmd(c, "people.assassinate", json!({"person": E::Person(p), "method": "suicide"}))).is_err() { continue; }
+        for _ in 0..5 { e.step_month(&[]); }
+        if e.world.person(p).status != LifeStatus::Dead { continue; }
+        done += 1;
+        let ev = e.world.events.iter().find(|x| x.key == "people.died_suddenly" && x.entities.contains(&E::Person(p))).expect("a sudden death is reported");
+        assert_eq!(ev.args.get("method").and_then(|v| v.as_str()), Some("#method.suicide"));
+        assert!(e.world.person(friend).memories.iter().any(|m| m.key == "memory.suspects_state"), "a shrewd friend does not believe it");
+    }
+    println!("carried out in {done} of 8 worlds");
+    assert!(done > 0);
+}

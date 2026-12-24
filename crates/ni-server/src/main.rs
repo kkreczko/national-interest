@@ -3,7 +3,8 @@ use std::{net::TcpListener, path::PathBuf, process::exit, sync::Arc};
 
 const HELP: &str = "ni-server [serve] [--port 7777] [--host 127.0.0.1] [--token PASSWORD] [--saves DIRECTORY] [--alone SECONDS]
 ni-server batch [--start 2027] [--years 10] [--seeds 1,2,3] [--llm POL,DEU] [--check] [--out report.json]
-Variables: NI_DATA (game data), NI_CONFIG (model settings), NI_KEY_<PROVIDER> (API key)";
+Variables: NI_DATA (game data), NI_CONFIG (model settings), NI_KEY_<PROVIDER> (API key)
+Laboratory: NI_ONLY=economy,society or NI_WITHOUT=military,nations puts the other systems to sleep, NI_BRAIN=idle stops the decisions of states";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -26,6 +27,8 @@ fn main() {
     if token.is_none() && !["127.0.0.1", "localhost", "::1"].contains(&host.as_str()) { eprintln!("A server reachable from the network needs --token"); exit(1); }
     let saves = opt("--saves").map(PathBuf::from).unwrap_or_else(|| ni_llm::config_dir().join("saves"));
     let l = TcpListener::bind((host.as_str(), port)).unwrap_or_else(|e| { eprintln!("port {port}: {e}"); exit(1) });
+    let asleep = ni_server::asleep();
+    if !asleep.is_empty() { eprintln!("laboratory: asleep {}", asleep.join(", ")); }
     println!("READY {}", l.local_addr().map(|a| a.port()).unwrap_or(port));
     let shared = ni_server::game::Shared::new(data, saves, ni_llm::config_dir());
     if let Some(n) = opt("--alone").and_then(|x| x.parse().ok()) { ni_server::net::leave_when_alone(shared.clone(), n); }

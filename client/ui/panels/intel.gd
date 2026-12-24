@@ -1,6 +1,6 @@
 extends PanelBase
 
-const OPS := ["surveil", "gather", "recruit", "turn_officer", "bribe", "blackmail", "threaten", "intimidate", "fabricate", "disclose", "kidnap", "assassinate", "sabotage", "cyberattack", "steal_crypto", "disinformation", "fund_party", "support_coup", "plan", "trap", "interrogate"]
+const OPS := ["surveil", "gather", "vet", "recruit", "turn_officer", "bribe", "blackmail", "threaten", "intimidate", "fabricate", "disclose", "kidnap", "assassinate", "sabotage", "cyberattack", "steal_crypto", "disinformation", "fund_party", "support_coup", "plan", "trap", "interrogate"]
 
 func title() -> String:
 	return Kit.t("panel.intel")

@@ -110,3 +110,25 @@ pub trait System: Send + Sync {
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { vec![] }
     fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { None }
 }
+
+pub struct Dormant(pub Box<dyn System>);
+impl System for Dormant {
+    fn id(&self) -> &'static str { self.0.id() }
+    fn init(&self, w: &mut World, ctx: &Ctx) { self.0.init(w, ctx) }
+    fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { self.0.territory(w, ctx, change) }
+    fn actions(&self) -> Vec<ActionDef> { self.0.actions() }
+    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { self.0.preview(w, ctx, cmd) }
+    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { self.0.apply(w, ctx, cmd) }
+    fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) { self.0.on_command(w, ctx, cmd) }
+    fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { self.0.exposure(w, ctx, actor, ops) }
+    fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { self.0.query(w, ctx, viewer, method, params) }
+}
+
+pub fn lab(all: Vec<Box<dyn System>>, only: Option<&str>, without: Option<&str>) -> Result<Vec<Box<dyn System>>, String> {
+    let list = |x: Option<&str>| -> Vec<String> { x.unwrap_or_default().split(',').map(|k| k.trim().to_string()).filter(|k| !k.is_empty()).collect() };
+    let (keep, drop) = (list(only), list(without));
+    let known: Vec<&str> = all.iter().map(|s| s.id()).collect();
+    if let Some(k) = keep.iter().chain(&drop).find(|k| !known.contains(&k.as_str())) { return Err(format!("unknown system {k}; the systems are {}", known.join(", "))); }
+    Ok(all.into_iter().map(|s| { let on = (keep.is_empty() || keep.iter().any(|k| k == s.id())) && !drop.iter().any(|k| k == s.id()); if on { s } else { Box::new(Dormant(s)) as Box<dyn System> } }).collect())
+}
+

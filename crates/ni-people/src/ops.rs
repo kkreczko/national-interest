@@ -22,6 +22,7 @@ pub const KINDS: &[Kind] = &[
     k("threaten", 0, 0.0, 0.5, 0.3, 0.0, 4.0, 0.0, 0.0, &[], Some(1)),
     k("blackmail", 0, 0.0, 0.6, 0.3, 0.0, 5.0, 0.0, 0.0, &[], Some(1)),
     k("gather", 2, 0.05, 0.2, 0.2, 0.0, 6.0, 0.0, 0.2, &[], Some(1)),
+    k("vet", 3, 0.0, 0.2, 0.25, 0.0, 6.0, 0.0, 0.5, &[], Some(1)),
     k("fabricate", 1, 0.0, 0.6, 0.3, 0.0, 6.0, 0.0, 0.2, &[], Some(1)),
     k("disclose", 0, 0.0, 0.3, 0.1, 0.0, 2.0, 0.0, 0.0, &[], Some(1)),
     k("intimidate", 1, 0.0, 0.7, 0.4, 0.0, 8.0, 0.0, 0.2, &[], Some(1)),
@@ -66,11 +67,12 @@ pub fn actions() -> Vec<ActionDef> {
     covert("threaten", vec![who("person"), param("text", ParamKind::Text), choice("against", &["person", "relative", "property", "career"]), rel(), opt(choice("demand", &DEMANDS))]);
     covert("blackmail", vec![who("person"), optional("secret", num("secret", 0.0, 50.0, "index")), optional("text", ParamKind::Text), opt(choice("demand", &DEMANDS))]);
     covert("gather", vec![who("person"), budget()]);
+    covert("vet", vec![who("person"), budget()]);
     covert("fabricate", vec![who("person"), choice("story", &STORIES), optional("text", ParamKind::Text), budget()]);
     covert("disclose", vec![who("person"), optional("secret", num("secret", 0.0, 50.0, "index")), choice("audience", &["public", "family"])]);
     covert("intimidate", vec![who("person"), optional("text", ParamKind::Text), rel(), choice("against", &["person", "relative", "property"])]);
     covert("kidnap", vec![who("person"), rel(), opt(choice("demand", &DEMANDS)), budget()]);
-    covert("assassinate", vec![who("person"), rel(), opt(choice("method", &["accident", "poison", "shooting", "bomb"])), budget()]);
+    covert("assassinate", vec![who("person"), rel(), opt(choice("method", &["accident", "suicide", "poison", "shooting", "bomb"])), budget()]);
     covert("recruit", vec![who("person"), budget()]);
     covert("turn_officer", vec![who("person"), budget()]);
     covert("sabotage", vec![param("region", ParamKind::Region), choice("what", &SABOTAGE), budget()]);
@@ -615,6 +617,11 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
                 }
             }
         }
+        ("vet", Some(x)) => if ok {
+            let mut found = 0;
+            for _ in 0..3 { intel::learn(w, a, x, 0.4); if intel::dig(w, a, x, &mut rng) { found += 1; } }
+            if found == 0 { w.ops[i].params["note"] = json!("opres.vet.clean"); }
+        },
         ("gather", Some(x)) => if ok { ok = intel::dig(w, a, x, &mut rng); intel::learn(w, a, x, 0.3); if !ok { w.ops[i].params["note"] = json!("opres.gather.clean"); } },
         ("fabricate", Some(x)) => if ok {
             let q = 0.4 + 0.5 * w.country(a).services.foreign.max(w.country(a).services.counter);
@@ -781,10 +788,11 @@ fn violence(w: &mut World, x: PersonId, relative: Option<usize>, kid: &str, meth
         w.impact(E::Person(x), -0.6, 0.0, cause);
         public_event(w, &[c], "people.disappeared", 45.0 + 35.0 * infl, args! {"who" => E::Person(x)}, &[E::Person(x)], None);
     } else {
-        let quiet = method == "accident" || method == "poison";
+        let quiet = matches!(method, "accident" | "poison" | "suicide");
+        let unlikely = method == "suicide" && w.person(x).stress < 0.55;
         die(w, x, Some(cause));
         public_event(w, &[c], if quiet { "people.died_suddenly" } else { "people.murdered" }, 45.0 + 45.0 * infl, args! {"who" => E::Person(x), "method" => format!("#method.{method}")}, &[E::Person(x)], None);
-        if x.i() < w.people.len() && w.person(x).opinion_of(E::Country(c)) < -0.2 {
+        if x.i() < w.people.len() && (unlikely || w.person(x).opinion_of(E::Country(c)) < -0.2) {
             let friends: Vec<PersonId> = w.ties.dependents(E::Person(x)).filter(|t| t.strength > 0.0).filter_map(|t| if let E::Person(q) = t.from { Some(q) } else { None }).collect();
             for q in friends { let y = w.person_mut(q); if y.traits.cunning > 0.5 { remember(y, Memory { args: args! {"who" => E::Person(x)}, ..Memory::new(date, E::Country(c), -0.35, "memory.suspects_state") }); } }
         }

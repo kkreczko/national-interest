@@ -209,6 +209,10 @@ Two linked features. The stock market goes first because private fortunes are he
    - Show: residences, a yacht, a plane, an art collection; they please the court and enrage the street when they come out.
    - Interface skins bought with the private fortune: a gilded palace office, cold marble, a field tent, an ascetic's cell; items for the desk and the trophy cabinet earned by deeds. A skin is visible only to the player, but what it stands for (the palace) exists in the world.
 
+## Large assets (decided on 24.12.2026)
+
+No Git LFS for now: the repository is 220 MB and its largest file 24 MB. Git LFS is set up when work on music begins (and before any audio file, 3D model or large texture is committed): `.gitattributes` for the new file types and `lfs: true` in the release workflow's checkouts.
+
 ## Scenarios: a library, an editor and sharing (asked for on 24.12.2026)
 
 A scenario is one small text file: a start (2027 or a historical one), a list of steps applied before the first turn and a timeline of later steps. A step is an ordinary command, a law written in plain words, or an editor operation, aimed at one state, a list, a group or the whole world. Files are data, never code, and are checked before use.
