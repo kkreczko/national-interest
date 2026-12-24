@@ -136,7 +136,7 @@ impl Desk<'_> {
             return Ok(v);
         }
         if (sees || !c.inside) && !c.changes.is_empty() && whole { v["changes"] = json!(self.changes(country, &c.changes.replace("{}", match item.as_str() { "clergy" | "apparatus" => "fourth", x => x }))); }
-        let Some(mut card) = card else { return Ok(v) };
+        let Some(mut card) = card else { if sees && c.kind == "metric" { v["knowledge"] = json!("exact"); v["note"] = json!(self.t("card.absent")); } return Ok(v) };
         if c.inside && !sees { card.parts.clear(); card.facts.clear(); card.total = None; }
         if card.series.is_empty() && !past.is_empty() && card.value.is_some() { card = card.past(past); }
         if card.series.len() > 61 { card.series.drain(..card.series.len() - 61); }
