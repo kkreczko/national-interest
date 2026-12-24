@@ -107,7 +107,7 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
                 term_months: 48, capital: 50.0, capital_gain: 5.0, approval: 0.5, stability: d.ind("stability"), legitimacy: 0.6, pillars: [0.6; 4], ..Default::default()
             },
             services: Services { intel: vec![0.0; nc], ..Default::default() },
-            military: Military { personnel: d.ind("mil_personnel"), ..Default::default() },
+            military: Military { personnel: d.ind("mil_personnel"), ..Default::default() }, forces: Forces::default(), tech: Tech::default(),
             media: vec![], ai: AiState::default(), history: BTreeMap::new(), explain: Explain::default(),
         }
     }).collect();
