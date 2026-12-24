@@ -2533,7 +2533,8 @@
   ]
  },
  "neutral_rate": {
-  "kind": "term",
+  "kind": "metric",
+  "unit": "rate",
   "panel": "budget",
   "tab": "bank",
   "affects": [
