@@ -12,6 +12,7 @@ Metody modułów mają postać `<moduł>.<metoda>`; każdy moduł dopisuje swoj�
 | `static.defs` | – | towary, branże, polityki, państwa, regiony, akcje z parametrami i tekstami; `start` rok tych danych, `starts` dostępne lata startu (nazwa i opis epoki w tekstach `start.<rok>` i `start.<rok>.desc`) |
 | `static.era` | `start` | `{start, countries}`: lista państw z danego roku startu, w tej samej kolejności co w `static.defs` |
 | `game.new` | `mode: play/observer/editor`, `start?` (rok startu, domyślnie 2027), `country`, `seed?`, `lang`, `turn_months`, `llm: {ISO: dostawca}`, `name` | status |
+| `game.new` with a scenario | `programme: <id>` from `static.defs.programmes` (`[{id, country, text, points: [{pl, en}]}]`, names in the texts `programme.<id>` and `programme.<id>.desc`), `enact?` (default: true for `observer`) | status; `meta.programme = {id, country, enacted, due, later, report, after}`. The country comes from the programme. With `enact` the whole programme is decreed on day one (`report`: per point `{text, title, done: [{law: [changes]} or {action, params, name, result}, each with `error` on failure], lost, problem}`); actions waiting for a refusal sit in `later` and run after 7 months (`after`). Without `enact` the client fills Law → Programme with `text`. Only for the base start year |
 | `game.join` | `name`, `country` | numer gracza |
 | `game.saves`, `game.save {name}`, `game.load {file}` | | |
 | `game.status` | – | data `{year, month}`, gracze, `busy`, `auto` |

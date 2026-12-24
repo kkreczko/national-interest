@@ -1986,5 +1986,13 @@
  [
   "ta osoba już jest wskazana",
   "this person has already been named"
+ ],
+ [
+  "nieznany program {}",
+  "unknown programme {}"
+ ],
+ [
+  "scenariusze z programem zaczynają się w roku {}",
+  "programme scenarios start in {}"
  ]
 ]
