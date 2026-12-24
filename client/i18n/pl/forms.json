@@ -1,0 +1,13 @@
+{
+ "choice.topic.ask": "zapytaj",
+ "choice.topic.press": "naciskaj",
+ "choice.topic.offer": "zaproponuj",
+ "choice.topic.threaten": "zagroź",
+ "choice.topic.reassure": "uspokój",
+ "param.foe": "Przeciwnik",
+ "param.hours": "Godziny",
+ "param.open": "Pełna jawność",
+ "param.option": "Wariant",
+ "param.role": "Rozmówca",
+ "param.units": "Jednostki"
+}

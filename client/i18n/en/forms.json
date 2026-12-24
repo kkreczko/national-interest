@@ -1,0 +1,13 @@
+{
+ "choice.topic.ask": "ask",
+ "choice.topic.press": "press",
+ "choice.topic.offer": "offer",
+ "choice.topic.threaten": "threaten",
+ "choice.topic.reassure": "reassure",
+ "param.foe": "Opponent",
+ "param.hours": "Hours",
+ "param.open": "Full disclosure",
+ "param.option": "Option",
+ "param.role": "Counterpart",
+ "param.units": "Units"
+}
