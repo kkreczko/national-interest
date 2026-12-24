@@ -119,7 +119,8 @@ func _note(n: Control) -> void:
 	var subject := Cards.subject_of(n)
 	var key := topic + "|" + subject
 	var shown := ""
-	var labels: Array = [n] if n is Label else n.find_children("*", "Label", true, false)
+	var many := n is VBoxContainer and n.get_child_count() > 0 and not n.get_child(0) is Label
+	var labels: Array = [n] if n is Label else ([] if many else n.find_children("*", "Label", true, false))
 	for l in labels:
 		if l.get_theme_font("font") == Look.condensed_bold and _number.search(l.text):
 			shown = l.text
