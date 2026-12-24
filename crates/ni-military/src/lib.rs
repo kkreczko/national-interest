@@ -38,7 +38,7 @@ fn setup(w: &mut World, ctx: &Ctx) {
     for c in &mut w.countries { c.forces.ammo_used = 0.0; }
     staff::appoint(w);
     staff::scout(w, &b);
-    staff::plan(w, &b);
+    let calm = std::mem::replace(&mut w.climate.calm, true); staff::plan(w, &b); w.climate.calm = calm;
     for i in 0..w.warfare.occupations.len() { let o = &w.warfare.occupations[i]; let v = occupy::wanted(w, o); w.warfare.occupations[i].wanted = v; }
     publish(w, &b);
 }

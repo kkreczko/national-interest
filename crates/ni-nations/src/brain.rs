@@ -133,7 +133,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         } else {
             for (friend, foe) in [(b, a), (a, b)] {
                 let stake = (d.score(me, friend) - d.score(me, foe)) / 200.0 - if x.attackers[0] == friend { 0.3 } else { 0.0 };
-                if stake > 0.25 && d.score(me, friend) > 10.0 {
+                if stake > 0.25 && d.score(me, friend) > if x.attackers[0] == friend { 40.0 } else { 10.0 } {
                     let need = 1.0 - w.country(friend).military.supplies;
                     let t = d.threat(me, foe);
                     if c.military.equipment > 1500.0 && c.ai.recent.iter().all(|r| r.1 != format!("no_aid:{}", friend.0)) {
