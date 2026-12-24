@@ -12,7 +12,7 @@ impl V<'_, '_> {
     fn person(&self, id: Option<PersonId>) -> Value {
         let Some(id) = id.filter(|p| p.i() < self.w.people.len()) else { return Value::Null };
         let x = self.w.person(id);
-        json!({"id": EntityRef::Person(id), "name": x.name(), "female": x.female, "face": x.face, "age": x.age(self.w.date), "influence": x.influence, "opinion": x.opinion_of(EntityRef::Country(self.c)), "views": x.views, "status": x.status, "integrity": if self.sees { json!((x.traits.integrity * 4.0).round() / 4.0) } else { Value::Null }})
+        json!({"id": EntityRef::Person(id), "name": x.called(self.lang), "female": x.female, "face": x.face, "age": x.age(self.w.date), "influence": x.influence, "opinion": x.opinion_of(EntityRef::Country(self.c)), "views": x.views, "status": x.status, "integrity": if self.sees { json!((x.traits.integrity * 4.0).round() / 4.0) } else { Value::Null }})
     }
     fn secret(&self, key: &str) -> String { if self.sees || !matches!(key, "why.vote.blackmail" | "why.vote.bribe" | "why.court.promise" | "why.court.fear") { self.t(key) } else { self.t("why.vote.conscience") } }
     fn votes(&self, v: &[(PersonId, bool, String)]) -> Value { json!(v.iter().map(|x| json!({"person": self.person(Some(x.0)), "party": self.party(self.w.person(x.0).party), "yes": x.1, "text": self.secret(&x.2)})).collect::<Vec<_>>()) }
@@ -71,7 +71,7 @@ impl V<'_, '_> {
         list.sort_by(|a, b| a.party.cmp(&b.party).then(b.influence.total_cmp(&a.influence)).then(a.id.cmp(&b.id)));
         json!({"complete": self.co().politics.powers.staffed, "members": list.iter().map(|x| {
             let v = votes.get(&x.id);
-            json!({"id": EntityRef::Person(x.id), "name": x.name(), "face": x.face, "female": x.female, "party": x.party, "region": x.region.map(EntityRef::Region), "influence": x.influence, "opinion": x.opinion_of(EntityRef::Country(c)), "vote": v.map(|v| v.0), "why": v.map(|v| self.secret(v.1)), "promised": bill.is_some_and(|b| b.promises.iter().any(|q| q.0 == x.id))})
+            json!({"id": EntityRef::Person(x.id), "name": x.called(self.lang), "face": x.face, "female": x.female, "party": x.party, "region": x.region.map(EntityRef::Region), "influence": x.influence, "opinion": x.opinion_of(EntityRef::Country(c)), "vote": v.map(|v| v.0), "why": v.map(|v| self.secret(v.1)), "promised": bill.is_some_and(|b| b.promises.iter().any(|q| q.0 == x.id))})
         }).collect::<Vec<_>>()})
     }
 }
@@ -96,16 +96,16 @@ pub fn path(w: &World, ctx: &Ctx, c: CountryId, lang: &str, b: &Bill) -> Value {
 pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
     if !["powers", "members", "stand"].contains(&method) { return None; }
     let c = params["country"].as_str().and_then(|k| ctx.data.find_country(k).or(match k.parse() { Ok(EntityRef::Country(c)) => Some(c), _ => None })).or(params["country"].as_u64().map(|i| CountryId(i as u16))).or(viewer.country).filter(|c| c.i() < w.countries.len());
-    let Some(c) = c else { return Some(Err("podaj państwo".into())) };
+    let Some(c) = c else { return Some(Err("choose a country".into())) };
     let v = V { w, ctx, c, lang: params["lang"].as_str().unwrap_or(&w.settings.lang), sees: viewer.sees(c) };
     let p = &w.country(c).politics;
     Some(match method {
         "powers" => Ok(json!({"president": v.president(), "house": v.house(), "court": v.court(), "regions": v.regions(), "federal": p.powers.federal, "strain": regions::strain(w.country(c)), "ruler": government::valid(w, c, p.ruler.as_ref().and_then(|r| r.person)).map(|x| v.person(Some(x)))})),
         "members" => Ok(v.members(params["chamber"].as_str().unwrap_or("lower"), params["bill"].as_u64().and_then(|i| p.bills.iter().find(|b| b.id as u64 == i)))),
         _ => {
-            if !v.sees { return Some(Err("tego o obcym państwie nie wiadomo".into())); }
+            if !v.sees { return Some(Err("this is not known about a foreign country".into())); }
             let who = params["person"].as_str().and_then(|s| s.parse().ok()).and_then(|e| if let EntityRef::Person(x) = e { Some(x) } else { None }).filter(|x| x.i() < w.people.len());
-            match (who, params["matter"].as_str().and_then(Matter::parse)) { (Some(x), Some(m)) => acts::stance(w, ctx, c, x, m).map(|(s, role)| json!({"score": s, "role": role})), _ => Err("nieznana osoba albo sprawa".into()) }
+            match (who, params["matter"].as_str().and_then(Matter::parse)) { (Some(x), Some(m)) => acts::stance(w, ctx, c, x, m).map(|(s, role)| json!({"score": s, "role": role})), _ => Err("unknown person or matter".into()) }
         }
     })
 }

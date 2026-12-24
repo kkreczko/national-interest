@@ -18,13 +18,13 @@ fn main() {
     let iso = |c: CountryId| w.country(c).iso3.as_str();
     let mut cold: Vec<(f64, &str)> = w.country_ids().map(|c| (w.orgs.isolated(c), iso(c))).filter(|x| x.0 > 0.15).collect();
     cold.sort_by(|a, b| b.0.total_cmp(&a.0));
-    println!("izolacja {:?}", cold.iter().map(|x| format!("{} {:.2}", x.1, x.0)).collect::<Vec<_>>());
-    for r in &w.orgs.regimes { println!("sankcje {} {} od {} omija {:?}", iso(r.target), r.scope, r.since.year(), r.evaders.iter().map(|x| format!("{}{}", iso(x.country), if x.known.is_some() { "!" } else { "" })).collect::<Vec<_>>()); }
-    for x in &w.orgs.dossiers { println!("sprawa {} {:?} {:?} dowody {:.2}/{:.2} {:?}", iso(x.country), x.victim.map(iso), x.stage, x.evidence, x.limit, x.facts); }
-    for p in &w.orgs.programmes { println!("program {} {:?} {:.0} z {:.0} rat {} potknięć {} {:?}", iso(p.country), p.phase, p.drawn, p.total, p.paid, p.strikes, p.conditions.iter().map(|c| format!("{}{}", c.key, if c.met { "+" } else { "-" })).collect::<Vec<_>>()); }
+    println!("isolation {:?}", cold.iter().map(|x| format!("{} {:.2}", x.1, x.0)).collect::<Vec<_>>());
+    for r in &w.orgs.regimes { println!("sanctions {} {} since {} evaded by {:?}", iso(r.target), r.scope, r.since.year(), r.evaders.iter().map(|x| format!("{}{}", iso(x.country), if x.known.is_some() { "!" } else { "" })).collect::<Vec<_>>()); }
+    for x in &w.orgs.dossiers { println!("case {} {:?} {:?} evidence {:.2}/{:.2} {:?}", iso(x.country), x.victim.map(iso), x.stage, x.evidence, x.limit, x.facts); }
+    for p in &w.orgs.programmes { println!("programme {} {:?} {:.0} of {:.0} instalments {} slips {} {:?}", iso(p.country), p.phase, p.drawn, p.total, p.paid, p.strikes, p.conditions.iter().map(|c| format!("{}{}", c.key, if c.met { "+" } else { "-" })).collect::<Vec<_>>()); }
     let ctx = e.ctx();
     let t = std::time::Instant::now();
     let n: usize = w.country_ids().map(|c| ni_nations::orgs::candidates(w, &ctx, c).len()).sum();
-    println!("pomysły państw: {n} w {:?}", t.elapsed());
-    println!("skarbiec {:.0}; czas {:?}", w.orgs.treasury, e.spent().iter().filter(|x| x.0.starts_with("nations") || x.0.starts_with("decyzje")).collect::<Vec<_>>());
+    println!("ideas of countries: {n} in {:?}", t.elapsed());
+    println!("treasury {:.0}; time {:?}", w.orgs.treasury, e.spent().iter().filter(|x| x.0.starts_with("nations") || x.0.starts_with("decisions")).collect::<Vec<_>>());
 }

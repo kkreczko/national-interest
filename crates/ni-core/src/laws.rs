@@ -35,37 +35,37 @@ pub const CONDITIONS: [&str; 7] = ["", "work", "school", "children", "poor", "va
 pub struct Measure { pub op: LawOp, pub since: Date, pub until: Option<Date>, pub cause: CauseId }
 
 pub fn validate(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Result<Vec<LawOp>, String> {
-    let good = |g: &String| data.find_good(g).map(|_| ()).ok_or(format!("nieznany towar {g}"));
-    let country = |k: &String| data.find_country(k).filter(|x| *x != c).map(|_| ()).ok_or(format!("nieznane państwo {k}"));
-    let finite = |x: f64, lo: f64, hi: f64| if x.is_finite() { Ok(x.clamp(lo, hi)) } else { Err("wartość nie jest liczbą".to_string()) };
+    let good = |g: &String| data.find_good(g).map(|_| ()).ok_or(format!("unknown good {g}"));
+    let country = |k: &String| data.find_country(k).filter(|x| *x != c).map(|_| ()).ok_or(format!("unknown country {k}"));
+    let finite = |x: f64, lo: f64, hi: f64| if x.is_finite() { Ok(x.clamp(lo, hi)) } else { Err("the value is not a number".to_string()) };
     let co = w.country(c);
-    let brick = |kind: &str, id: &String| data.book.matter(kind, id).map(|_| ()).ok_or(format!("nieznany przedmiot ustawy {id}"));
+    let brick = |kind: &str, id: &String| data.book.matter(kind, id).map(|_| ()).ok_or(format!("unknown subject of the law {id}"));
     let short = |s: &mut String| { let t: String = s.trim().chars().filter(|c| !c.is_control()).take(80).collect(); *s = t; };
     let span = |m: &mut i32| *m = (*m).clamp(0, 480);
     let ops: Vec<LawOp> = ops.iter().cloned().map(|mut op| {
         match &mut op {
-            LawOp::SetPolicy { policy, value } => { let p = &data.policies[data.find_policy(policy).ok_or(format!("nieznany parametr {policy}"))?.i()]; *value = finite(*value, p.min, p.max)?; if p.unit == "bool" { *value = value.round(); } }
+            LawOp::SetPolicy { policy, value } => { let p = &data.policies[data.find_policy(policy).ok_or(format!("unknown parameter {policy}"))?.i()]; *value = finite(*value, p.min, p.max)?; if p.unit == "bool" { *value = value.round(); } }
             LawOp::Tariff { country: k, good: g, rate } => { if let Some(k) = k { country(k)?; } if let Some(g) = g { good(g)?; } *rate = finite(*rate, 0.0, 5.0)?; }
             LawOp::Embargo { country: k, good: g, .. } => { country(k)?; if let Some(g) = g { good(g)?; } }
             LawOp::ExportBan { good: g, .. } | LawOp::GoodLegality { good: g, .. } => good(g)?,
             LawOp::PriceControl { good: g, max_price } => { good(g)?; if let Some(p) = max_price { *p = finite(*p, 0.01, 1e6)?; } }
-            LawOp::Subsidy { industry, rate } => { data.find_industry(industry).ok_or(format!("nieznana branża {industry}"))?; *rate = finite(*rate, -0.9, 0.9)?; }
-            LawOp::Nationalize { firm, compensation: x } | LawOp::Privatize { firm, share: x } => { if firm.country() != c || w.country(c).firms.get(firm.idx()).is_none() { return Err("nieznana firma".into()); } *x = finite(*x, 0.0, 1.0)?; }
+            LawOp::Subsidy { industry, rate } => { data.find_industry(industry).ok_or(format!("unknown industry {industry}"))?; *rate = finite(*rate, -0.9, 0.9)?; }
+            LawOp::Nationalize { firm, compensation: x } | LawOp::Privatize { firm, share: x } => { if firm.country() != c || w.country(c).firms.get(firm.idx()).is_none() { return Err("unknown company".into()); } *x = finite(*x, 0.0, 1.0)?; }
             LawOp::Program { budget, months, .. } => { *budget = finite(*budget, 0.0, 0.2)?; *months = (*months).clamp(1, 480); }
             LawOp::TermLength { months } => *months = (*months).clamp(12, 240),
-            LawOp::BanParty { party, .. } => { w.country(c).politics.parties.get(*party as usize).filter(|p| p.dissolved.is_none()).ok_or("nieznana partia")?; }
+            LawOp::BanParty { party, .. } => { w.country(c).politics.parties.get(*party as usize).filter(|p| p.dissolved.is_none()).ok_or("unknown party")?; }
             LawOp::CancelProgram { .. } | LawOp::ChangeRegime { .. } => {}
             LawOp::Institution { institution, provider, funding, access, scope, months, compensation } => {
-                if !co.institutions.list.contains_key(institution) || data.book.institution(institution).is_none() { return Err(format!("nieznana instytucja {institution}")); }
-                if provider.is_none() && funding.is_none() && access.is_none() && scope.is_none() { return Err("ustawa niczego nie zmienia w tej instytucji".into()); }
+                if !co.institutions.list.contains_key(institution) || data.book.institution(institution).is_none() { return Err(format!("unknown institution {institution}")); }
+                if provider.is_none() && funding.is_none() && access.is_none() && scope.is_none() { return Err("the law changes nothing in this institution".into()); }
                 if let Some(s) = scope { *s = finite(*s, 0.0, 2.0)?; }
                 *compensation = finite(*compensation, 0.0, 1.0)?;
                 span(months);
             }
-            LawOp::IndustryRule { industry, compensation, months, .. } => { data.find_industry(industry).ok_or(format!("nieznana branża {industry}"))?; *compensation = finite(*compensation, 0.0, 1.0)?; span(months); }
+            LawOp::IndustryRule { industry, compensation, months, .. } => { data.find_industry(industry).ok_or(format!("unknown industry {industry}"))?; *compensation = finite(*compensation, 0.0, 1.0)?; span(months); }
             LawOp::Ban { subject, label, enforcement, months, .. } => { if data.find_good(subject).is_none() { brick("ban", subject)?; } short(label); *enforcement = finite(*enforcement, 0.0, 1.0)?; span(months); }
             LawOp::Levy { base, label, who, rate, amount } => { brick("levy", base)?; short(label); short(who); *rate = finite(*rate, 0.0, 1.0)?; *amount = finite(*amount, 0.0, 1e7)?; }
-            LawOp::Benefit { who, label, amount, condition } => { brick("benefit", who)?; short(label); *amount = finite(*amount, 0.0, 1e6)?; if !CONDITIONS.contains(&condition.as_str()) { return Err(format!("nieznany warunek {condition}")); } }
+            LawOp::Benefit { who, label, amount, condition } => { brick("benefit", who)?; short(label); *amount = finite(*amount, 0.0, 1e6)?; if !CONDITIONS.contains(&condition.as_str()) { return Err(format!("unknown condition {condition}")); } }
             LawOp::Limit { matter, label, who, min, max, months, .. } => { brick("limit", matter)?; short(label); short(who); for x in [min, max].into_iter().flatten() { *x = finite(*x, 0.0, 1e12)?; } span(months); }
             LawOp::Declaration { matter, label, .. } => { brick("declaration", matter)?; short(label); }
         }

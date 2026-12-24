@@ -488,7 +488,7 @@ fn expose(w: &mut World, d: &GameData) {
     }
 }
 
-fn pick(cmd: &Command) -> Result<usize, String> { faith_index(cmd.str("faith")?).filter(|i| *i != SECULAR).ok_or("nieznane wyznanie".into()) }
+fn pick(cmd: &Command) -> Result<usize, String> { faith_index(cmd.str("faith")?).filter(|i| *i != SECULAR).ok_or("unknown faith".into()) }
 pub fn defs() -> Vec<ActionDef> {
     let faiths = || ParamKind::Choice { options: FAITHS[..SECULAR].iter().map(|x| x.to_string()).collect() };
     vec![
@@ -502,15 +502,15 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let mut p = Preview::default();
     if cmd.action == "society.sponsor" {
         let to = target(ctx, cmd)?;
-        if to == cmd.actor { return Err("nie można finansować radykałów we własnym państwie".into()); }
-        if flock(w.country(to))[i] < 0.002 { return Err("to wyznanie nie ma tam wspólnoty".into()); }
+        if to == cmd.actor { return Err("radicals cannot be funded in our own country".into()); }
+        if flock(w.country(to))[i] < 0.002 { return Err("this faith has no community there".into()); }
         let budget = cmd.num("budget")?.clamp(0.00001, 0.002);
         p.cost = Cost { capital: 0.0, money: budget * c.econ.m.gdp, covert: 6.0 };
         p.warnings.push("warn.sponsor".into());
         p.losers.push((E::Country(to), -0.5, "why.sponsor".into()));
         return Ok(p);
     }
-    let h = c.society.faith.churches.iter().find(|h| h.faith as usize == i).ok_or("to wyznanie nie ma w tym państwie dużej hierarchii")?;
+    let h = c.society.faith.churches.iter().find(|h| h.faith as usize == i).ok_or("this faith has no strong hierarchy in this country")?;
     let all = flock(c)[i];
     let me = h.leader.map(E::Person);
     match cmd.str("method")? {
@@ -523,12 +523,12 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         "control" => { p.cost.capital = 14.0; p.warnings.push("warn.clergy_control".into()); if let Some(m) = me { p.losers.push((m, -0.4, "why.clergy_control".into())); } }
         "repress" => { p.cost.capital = 18.0; p.warnings.push("warn.clergy_repress".into()); if let Some(m) = me { p.losers.push((m, -0.8, "why.clergy_repress".into())); } }
-        _ => return Err("nieznany sposób".into()),
+        _ => return Err("unknown method".into()),
     }
     Ok(p)
 }
 fn target(ctx: &Ctx, cmd: &Command) -> Result<CountryId, String> {
-    match cmd.entity("country") { Ok(E::Country(c)) => Ok(c), _ => ctx.data.find_country(cmd.str("country")?).ok_or("nieznane państwo".into()) }
+    match cmd.entity("country") { Ok(E::Country(c)) => Ok(c), _ => ctx.data.find_country(cmd.str("country")?).ok_or("unknown country".into()) }
 }
 pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
     let view = preview(w, ctx, cmd)?;
@@ -551,7 +551,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     let budget = cmd.num("budget").unwrap_or(0.0).clamp(0.0, 0.004);
     let c = w.country_mut(cmd.actor);
     let f = &mut c.society.faith;
-    let Some(h) = f.churches.iter_mut().find(|h| h.faith as usize == i) else { return Err("to wyznanie nie ma w tym państwie dużej hierarchii".into()) };
+    let Some(h) = f.churches.iter_mut().find(|h| h.faith as usize == i) else { return Err("this faith has no strong hierarchy in this country".into()) };
     let leader = h.leader;
     match how.as_str() {
         "dialogue" => { h.talks = 1.0; h.stance = (h.stance + 0.1).min(1.0); for r in &mut c.regions { r.pop.faith.calm = (r.pop.faith.calm + 0.35 * (0.3 + r.pop.faith.share[i])).min(1.0); } }
@@ -617,7 +617,7 @@ pub fn overview(w: &World, ctx: &Ctx, c: &Country, v: Viewer) -> Value {
         "kin": if f.pressure[i] - f.pressure0[i] > 0.1 && i != SECULAR { kins(i) } else { vec![] },
     })).collect();
     let churches: Vec<Value> = f.churches.iter().map(|h| { let i = h.faith as usize; json!({
-        "faith": FAITHS[i], "name": text(&format!("faith.{}", FAITHS[i])), "leader": h.leader.map(E::Person), "leader_name": h.leader.map(|l| w.person(l).name()), "stance": h.stance, "stance_start": h.stance0, "wealth": h.wealth,
+        "faith": FAITHS[i], "name": text(&format!("faith.{}", FAITHS[i])), "leader": h.leader.map(E::Person), "leader_name": h.leader.map(|l| w.person(l).called(lang)), "stance": h.stance, "stance_start": h.stance0, "wealth": h.wealth,
         "influence": all[i] * practice(c).powf(0.7) * (0.4 + 0.6 * st.faiths[i].hierarchy) * (0.5 + 0.5 * h.wealth), "captured": if own { json!(h.captured) } else { Value::Null }, "funding": h.funding, "budget": h.funding * c.econ.m.gdp,
     }) }).collect();
     let laws: Vec<Value> = c.measures.iter().filter(|m| match &m.op { LawOp::Ban { subject, on: true, .. } => st.laws.contains_key(subject), LawOp::Limit { matter, on: true, .. } => matter == "humanities_hours", LawOp::Levy { base, .. } => base == "churches", _ => false })

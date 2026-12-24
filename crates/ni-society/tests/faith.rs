@@ -28,7 +28,7 @@ fn composition_covers_the_world_in_every_start_year() {
             assert!((0.0..1.0).contains(&f.practice));
         }
         let c = |k: &str| e.world.country(d.find_country(k).unwrap());
-        println!("{y}: USA bez wyznania {:.2}, praktyka POL {:.2} USA {:.2} TUR {:.2}", faith::flock(c("USA"))[SECULAR], faith::practice(c("POL")), faith::practice(c("USA")), faith::practice(c("TUR")));
+        println!("{y}: USA without religion {:.2}, practice POL {:.2} USA {:.2} TUR {:.2}", faith::flock(c("USA"))[SECULAR], faith::practice(c("POL")), faith::practice(c("USA")), faith::practice(c("TUR")));
         assert!(faith::flock(c("USA"))[SECULAR] < if y == 2000 { 0.17 } else { 0.32 });
     }
 }
@@ -44,12 +44,12 @@ fn banning_a_minority_faith_raises_tension_drives_people_out_and_sours_kin() {
     let (quiet, harsh) = (run(false), run(true));
     let look = |e: &Engine| { let c = e.world.country(id("FRA")); (c.society.faith.sectarian, faith::flock(c)[at("sunni")] * c.population(), faith::flock(e.world.country(id("DZA")))[SECULAR], e.world.diplomacy.score(id("FRA"), id("DZA")), e.world.diplomacy.score(id("FRA"), id("DEU")), c.society.faith.zeal[at("sunni")]) };
     let (a, b) = (look(&quiet), look(&harsh));
-    println!("bez zakazu {a:?}\nz zakazem {b:?}");
-    assert!(b.0 > a.0 + 0.05, "napięcia");
-    assert!(b.1 < a.1 * 0.93, "emigracja");
-    assert!(b.3 < a.3 - 12.0, "stosunki z krajem współwyznawców");
-    assert!((b.4 - a.4).abs() < 1.0, "inne stosunki");
-    assert!(b.5 > a.5 + 0.1, "radykalizacja");
+    println!("without a ban {a:?}\nwith a ban {b:?}");
+    assert!(b.0 > a.0 + 0.05, "tensions");
+    assert!(b.1 < a.1 * 0.93, "emigration");
+    assert!(b.3 < a.3 - 12.0, "relations with the country of fellow believers");
+    assert!((b.4 - a.4).abs() < 1.0, "other relations");
+    assert!(b.5 > a.5 + 0.1, "radicalisation");
     assert!(harsh.world.events.iter().any(|x| x.key == "faith.exodus" && x.cause.is_some()));
     let total = |e: &Engine| e.world.countries.iter().map(|c| c.population()).sum::<f64>();
     assert!((total(&quiet) / total(&harsh) - 1.0).abs() < 1e-3);
@@ -74,7 +74,7 @@ fn practice_falls_with_cities_and_schooling_over_decades_not_overnight() {
     };
     let (still, modern) = (run(false), run(true));
     let jump = modern.windows(2).map(|x| (x[1] - x[0]).abs()).fold(0.0, f64::max);
-    println!("praktyka po 20 latach: bez zmian {:.3}, modernizacja {:.3}, największy skok miesięczny {jump:.4}", still[239], modern[239]);
+    println!("practice after 20 years: no change {:.3}, modernisation {:.3}, largest monthly jump {jump:.4}", still[239], modern[239]);
     assert!(modern[239] < still[239] - 0.05 && jump < 0.004);
     assert!((still[239] - still[0]).abs() < 0.08);
 }
@@ -90,7 +90,7 @@ fn quiet_world_keeps_faith_steady_for_twenty_years() {
         for (w, x) in worst.iter_mut().zip([now.0 - b.0, now.1 - b.1, now.2 - b.2]) { if x.abs() > w.0 { *w = (x.abs(), c.iso3.clone()); } }
     }
     let n = |k: &str| e.world.events.iter().filter(|x| x.key == k).count();
-    println!("największe zmiany w 20 lat: praktyka, napięcie, bez wyznania {worst:?}; zamachy {}, starcia {}, zamieszki {}", n("faith.attack"), n("faith.clash"), n("faith.riots"));
+    println!("largest changes in 20 years: practice, tension, without religion {worst:?}; attacks {}, clashes {}, riots {}", n("faith.attack"), n("faith.clash"), n("faith.riots"));
     assert!(worst[0].0 < 0.12 && worst[1].0 < 0.12 && worst[2].0 < 0.12);
     assert!(n("faith.attack") < 1400 && n("faith.brink") == 0);
 }
@@ -109,7 +109,7 @@ fn clergy_can_be_courted_bought_and_repressed() {
     act(&mut e, "repress", 0.0);
     months(&mut e, 12);
     let hurt = stance(&e);
-    println!("stosunek hierarchii: start {start:.2}, po dofinansowaniu {bought:.2}, po represjach {hurt:.2}");
+    println!("attitude of the hierarchy: start {start:.2}, after funding {bought:.2}, after repression {hurt:.2}");
     assert!(bought > start + 0.1 && hurt < start - 0.2);
     assert!(e.execute(Command::new(id("POL"), Source::Player, "society.clergy", json!({"faith": "hindu", "method": "dialogue"}))).is_err());
 }

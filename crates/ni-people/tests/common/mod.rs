@@ -5,7 +5,7 @@ use ni_people::PeopleSystem;
 use std::sync::{Arc, OnceLock};
 
 pub struct Stage;
-const FIRMS: [(&str, &str); 9] = [("Hutnictwo Północ", "steel"), ("Energetyka Centralna", "power"), ("Bank Kupiecki", "finance"), ("Fabryka Samochodów", "auto"), ("Zakłady Chemiczne", "chem"), ("Sieć Handlowa", "retail"), ("Budownictwo Krajowe", "constr"), ("Farmacja Plus", "pharma"), ("Techno Systemy", "software")];
+const FIRMS: [(&str, &str); 9] = [("Northern Steelworks", "steel"), ("Central Energy", "power"), ("Merchants' Bank", "finance"), ("Car Factory", "auto"), ("Chemical Works", "chem"), ("Retail Chain", "retail"), ("National Construction", "constr"), ("Pharmacy Plus", "pharma"), ("Techno Systems", "software")];
 impl System for Stage {
     fn id(&self) -> &'static str { "stage" }
     fn init(&self, w: &mut World, ctx: &Ctx) {
@@ -37,7 +37,7 @@ impl System for Stage {
                 co.firms.push(serde_json::from_value(json!({"id": id, "name": format!("{name} {iso}"), "industry": IndustryId(industry as _), "hq": co.regions[i % co.regions.len()].id, "ownership": if i == 1 { Ownership::State } else { Ownership::Private }, "acc": acc, "debt": 0.0, "owners": owners, "ceo": null, "share_price": 1.0, "shares": gdp * 0.01, "revenue_y": gdp * 0.03 / (1.0 + i as f64), "profit_y": gdp * 0.002, "workers": 10.0, "bankrupt": false, "tax_evasion": 0.1, "profit_hist": []})).unwrap());
             }
         }
-        for (i, (name, home)) in [("Bractwo Portowe", "ITA"), ("Kartel Wschodni", "RUS"), ("Karawana", "TUR")].into_iter().enumerate() {
+        for (i, (name, home)) in [("Harbour Brotherhood", "ITA"), ("Eastern Cartel", "RUS"), ("Caravan", "TUR")].into_iter().enumerate() {
             let h = d.find_country(home).unwrap();
             let acc = w.country_mut(h).econ.ledger.open(AccKind::Gang, true);
             w.gangs.push(serde_json::from_value(json!({"id": GangId(i as _), "name": name, "home": h, "acc": acc, "power": 0.5, "heat": 0.5, "goods": [GoodId(0)], "presence": [(d.find_country("DEU").unwrap(), 0.3)], "boss": null})).unwrap());

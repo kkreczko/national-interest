@@ -52,7 +52,7 @@ fn twenty_years_stay_close_to_the_norm() {
         spread.push(sd(&anomaly));
     }
     let worst = bias.iter().fold(0.0f64, |a, b| a.max(b.abs()));
-    println!("temperatura: średnie odchylenie {:+.2}, największe {worst:.2}, rozrzut wobec danych {:.2}; opad do normy {:.2} (od {:.2} do {:.2})", mean(&bias), mean(&spread), mean(&rain), rain.iter().copied().fold(9.0, f64::min), rain.iter().copied().fold(0.0, f64::max));
+    println!("temperature: mean deviation {:+.2}, largest {worst:.2}, spread against data {:.2}; rainfall to norm {:.2} (from {:.2} to {:.2})", mean(&bias), mean(&spread), mean(&rain), rain.iter().copied().fold(9.0, f64::min), rain.iter().copied().fold(0.0, f64::max));
     assert!(mean(&bias).abs() < 0.25 && worst < 1.5);
     assert!((0.8..1.2).contains(&mean(&spread)));
     assert!((0.92..1.08).contains(&mean(&rain)));
@@ -62,7 +62,7 @@ fn twenty_years_stay_close_to_the_norm() {
         if lat.abs() > 28.0 { assert_eq!(month(6, i) > month(0, i), lat > 0.0, "{} {lat} {:?}", data().regions[i].id, z.t); }
     }
     let warsaw = region("POL-MZ");
-    println!("Mazowsze: styczeń {:.1}, lipiec {:.1}", month(0, warsaw), month(6, warsaw));
+    println!("Mazowsze: January {:.1}, July {:.1}", month(0, warsaw), month(6, warsaw));
     assert!((-6.0..2.0).contains(&month(0, warsaw)) && (16.0..23.0).contains(&month(6, warsaw)));
 }
 
@@ -88,7 +88,7 @@ fn droughts_last_and_cover_neighbours() {
         longest = longest.max(length.iter().copied().max().unwrap());
         if lands.len() > widest.0 { widest = (lands.len(), lands.values().sum()); }
     }
-    println!("sąsiedzi: temperatura {:.2}, opad {:.2}; po drugiej stronie świata {:.2}; pamięć suszy {memory:.2}; średnio trwa {:.1} mies., najdłużej {longest}; najszersza {widest:?} (państw, regionów)", mean(&near), mean(&rain), mean(&far), mean(&runs));
+    println!("neighbours: temperature {:.2}, rainfall {:.2}; on the other side of the world {:.2}; drought memory {memory:.2}; lasts on average {:.1} months, longest {longest}; widest {widest:?} (countries, regions)", mean(&near), mean(&rain), mean(&far), mean(&runs));
     assert!(mean(&near) > 0.65 && mean(&rain) > 0.4 && mean(&far) < 0.2);
     assert!(memory > 0.5 && longest >= 6 && widest.0 >= 5);
 }
@@ -153,7 +153,7 @@ fn actions_move_money_and_never_create_it() {
     };
     for (a, p) in [("climate.evacuate", json!({"region": r, "share": 0.6})), ("climate.army", json!({"disaster": g, "troops": 5.0})), ("climate.relief", json!({"disaster": g, "budget": 0.0005})), ("climate.aid", json!({"disaster": q, "budget": 0.0002}))] {
         let (cost, paid) = try_it(&mut e, a, p);
-        println!("{a}: zapowiedź {cost:.1}, z budżetu {paid:.1}");
+        println!("{a}: announced {cost:.1}, from the budget {paid:.1}");
         assert!(cost > 0.0 && (cost - paid).abs() < 0.01 * cost + 1e-3, "{a} {cost} {paid}");
     }
     for (a, p) in [("climate.rebuild", json!({"region": r, "budget": 0.001, "months": 6})), ("climate.prepare", json!({"kind": "levees", "level": 0.9})), ("climate.appeal", json!({"disaster": g})), ("climate.message", json!({"disaster": g, "tone": "truth"})), ("climate.investigate", json!({"disaster": g}))] { let (_, paid) = try_it(&mut e, a, p); assert!(paid.abs() < 1e-6, "{a} {paid}"); }
@@ -189,7 +189,7 @@ fn preparation_cuts_losses() {
     };
     for (k, kind) in [("BGD", Flood), ("DEU", Flood), ("PHL", Hurricane), ("TUR", Earthquake), ("IND", HeatWave), ("GRC", Wildfire)] {
         let [bad, good] = both(k, kind);
-        println!("{k} {}: ofiary {:.0} -> {:.0}, straty {:.4} -> {:.4}", kind.id(), bad.dead, good.dead, bad.damage, good.damage);
+        println!("{k} {}: dead {:.0} -> {:.0}, losses {:.4} -> {:.4}", kind.id(), bad.dead, good.dead, bad.damage, good.damage);
         assert!(good.dead < bad.dead * 0.85 && good.damage <= bad.damage, "{k} {kind:?}");
     }
     let years = |l: f64| {
@@ -201,7 +201,7 @@ fn preparation_cuts_losses() {
         all.values().fold((0.0, 0.0), |a, b| (a.0 + b.0, a.1 + b.1))
     };
     let (bad, good) = (years(0.15), years(0.85));
-    println!("5 lat tej samej pogody: ofiary {:.0} -> {:.0}, straty mln USD {:.0} -> {:.0}", bad.0, good.0, bad.1, good.1);
+    println!("5 years of the same weather: dead {:.0} -> {:.0}, losses m USD {:.0} -> {:.0}", bad.0, good.0, bad.1, good.1);
     assert!(good.0 < bad.0 * 0.75 && good.1 < bad.1 * 0.9);
 }
 
@@ -216,7 +216,7 @@ fn help_and_speed_matter() {
         (x.dead, x.displaced, x.grade)
     };
     let (none, helped) = (play(false), play(true));
-    println!("bez pomocy {none:?}, z pomocą {helped:?}");
+    println!("without help {none:?}, with help {helped:?}");
     assert!(helped.0 < none.0 && helped.1 < none.1 && helped.2 > none.2 + 0.05);
 }
 
@@ -235,7 +235,7 @@ fn quarantine_slows_an_epidemic() {
         w.climate.find(g).unwrap().dead
     };
     let (open, shut) = (play(0.0), play(0.8));
-    println!("ofiary bez kwarantanny {open:.0}, z kwarantanną {shut:.0}");
+    println!("dead without quarantine {open:.0}, with quarantine {shut:.0}");
     assert!(open > 500.0 && shut < open * 0.3);
 }
 
@@ -247,7 +247,7 @@ fn foreign_help_is_asked_for_offered_and_accepted() {
     order(&mut e, "PHL", "climate.appeal", json!({"disaster": g})).unwrap();
     turn(&mut e.world, 13);
     let list: Vec<AidOffer> = e.world.climate.find(g).unwrap().offers.clone();
-    println!("oferty: {:?}", list.iter().map(|o| (data().countries[o.from.i()].iso3.clone(), o.amount)).collect::<Vec<_>>());
+    println!("offers: {:?}", list.iter().map(|o| (data().countries[o.from.i()].iso3.clone(), o.amount)).collect::<Vec<_>>());
     assert!(list.len() >= 3);
     let (a, b) = (list[0].from, list[1].from);
     let me = id("PHL");
@@ -299,9 +299,9 @@ fn only_a_tempted_person_steals_aid() {
     assert!(honest.world.climate.disasters.iter().all(|g| g.thief.is_none() && g.stolen == 0.0));
     let mut e = play(1.0, 0.05);
     let g = e.world.climate.disasters.last().unwrap().clone();
-    let (p, n) = g.thief.expect("nikt nie ukradł");
+    let (p, n) = g.thief.expect("nobody stole");
     let s = &e.world.person(p).secrets[n as usize];
-    println!("{} ukradł {:.1} z {:.1}: {}", e.world.name(&d, EntityRef::Person(p), "pl"), g.stolen, g.spent, e.world.render(&d, "pl", "secret.disaster_aid", &s.args));
+    println!("{} stole {:.1} of {:.1}: {}", e.world.name(&d, EntityRef::Person(p), "pl"), g.stolen, g.spent, e.world.render(&d, "pl", "secret.disaster_aid", &s.args));
     assert!(g.stolen > 0.0 && g.stolen < g.spent * 0.31 && s.key == "disaster_aid" && !s.public);
     let i = d.policy("judicial_independence").i();
     e.world.country_mut(id("NGA")).policies[i] = 1.0;
@@ -321,8 +321,8 @@ fn a_failed_harvest_leads_to_an_export_ban_bill() {
     hit(&mut e, "IND", Drought, 1.5);
     let regions: Vec<usize> = e.world.country(c).regions.iter().map(|r| r.id.i()).collect();
     for i in regions { e.world.climate.effects[i].crops = 0.7; }
-    println!("zbiory {:.2}", ni_climate::harvest(&e.world, c));
-    let x = ban(&e).expect("rząd nie rozważa zakazu wywozu");
+    println!("harvest {:.2}", ni_climate::harvest(&e.world, c));
+    let x = ban(&e).expect("the government does not consider an export ban");
     let bills = e.world.country(c).politics.bills.len();
     e.execute(Command::new(c, Source::Algorithm, &x.action, x.params)).unwrap();
     assert_eq!(e.world.country(c).politics.bills.len(), bills + 1);
@@ -371,7 +371,7 @@ fn better_warnings_miss_less() {
         (right, wrong)
     };
     let (bad, good) = (play(0.05), play(0.95));
-    println!("ostrzeżenia trafne/fałszywe: słaby system {bad:?}, dobry {good:?}");
+    println!("warnings true/false: weak system {bad:?}, good {good:?}");
     assert!(good.0 / (good.0 + good.1) > bad.0 / (bad.0 + bad.1) + 0.1);
 }
 
@@ -390,13 +390,13 @@ fn great_disasters_are_as_frequent_as_in_history() {
     let y = 2.0 * years as f64;
     let over = |k: &str, x: f64| n[k].iter().filter(|d| **d >= x).count() as f64 / y;
     let dead = |k: &str| n[k].iter().sum::<f64>() / y;
-    for (k, v) in &n { println!("{k:11} rocznie {:5.1}, od 100 ofiar {:5.2}, od 1000 {:5.2}, od 10000 {:5.2}, ofiar rocznie {:8.0}", v.len() as f64 / y, over(k, 100.0), over(k, 1000.0), over(k, 10000.0), dead(k)); }
-    println!("trzęsienia w katalogu NOAA 1965-2024: od 100 ofiar 2.67, od 1000 1.05, od 10000 0.30 rocznie; moduł {:.3} s na rok", spent / y);
+    for (k, v) in &n { println!("{k:11} per year {:5.1}, from 100 dead {:5.2}, from 1000 {:5.2}, from 10000 {:5.2}, dead per year {:8.0}", v.len() as f64 / y, over(k, 100.0), over(k, 1000.0), over(k, 10000.0), dead(k)); }
+    println!("earthquakes in the NOAA catalogue 1965-2024: from 100 dead 2.67, from 1000 1.05, from 10000 0.30 per year; module {:.3} s per year", spent / y);
     assert!((1.8..5.5).contains(&over("earthquake", 100.0)));
     assert!((0.6..1.8).contains(&over("earthquake", 1000.0)));
     assert!((0.03..0.6).contains(&over("earthquake", 10000.0)));
     let nature: f64 = ["earthquake", "flood", "hurricane", "heat_wave", "cold_wave", "wildfire", "drought"].iter().map(|k| dead(k)).sum();
-    println!("ofiar żywiołów rocznie {nature:.0}, w bazie EM-DAT 2000-2019 średnio około 61500");
+    println!("dead from natural hazards per year {nature:.0}, in the EM-DAT database 2000-2019 about 61500 on average");
     assert!((15000.0..120000.0).contains(&nature));
     if !cfg!(debug_assertions) { assert!(spent / y < 0.3, "{}", spent / y); }
 }
@@ -406,7 +406,7 @@ fn governments_react_by_themselves() {
     let mut e = engine(31);
     for _ in 0..12 { e.step_month(&[]); }
     let n = |k: &str| e.world.causes.iter().filter(|c| c.key == format!("cause.climate.{k}")).count();
-    println!("pomoc {}, wojsko {}, przygotowania {}, ewakuacje {}, prośby {}", n("relief"), n("army"), n("prepare"), n("evacuate"), n("appeal"));
+    println!("aid {}, army {}, preparations {}, evacuations {}, requests {}", n("relief"), n("army"), n("prepare"), n("evacuate"), n("appeal"));
     assert!(n("relief") > 5 && n("army") > 2 && n("prepare") > 20);
     let q = e.query(Viewer { country: None, omniscient: true }, "people.newspaper", &json!({"country": "POL"})).unwrap();
     assert!(q["articles"].as_array().unwrap().len() > 5);
@@ -447,7 +447,7 @@ fn every_text_exists_in_both_languages() {
     for k in ["epidemic_grows", "toll", "confession", "truth", "quarantine", "quarantine_end", "probe_neglect", "probe_clean"] { need(format!("event.climate.{k}.title")); need(format!("event.climate.{k}.body")); }
     need("budget.climate".into());
     need("story.disaster_aid".into());
-    assert!(missing.is_empty(), "brakuje: {missing:#?}");
+    assert!(missing.is_empty(), "missing: {missing:#?}");
 }
 fn client_has(p: &str) -> bool {
     ["pl", "en"].iter().all(|l| std::fs::read_dir(format!("{}/../../client/i18n/{l}", env!("CARGO_MANIFEST_DIR"))).unwrap().any(|f| std::fs::read_to_string(f.unwrap().path()).unwrap().contains(&format!("\"param.{p}\""))))

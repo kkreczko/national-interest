@@ -4,10 +4,10 @@ use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> {
     static D: OnceLock<Arc<GameData>> = OnceLock::new();
-    D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).expect("dane gry"))).clone()
+    D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).expect("game data"))).clone()
 }
 fn engine(seed: u64) -> Engine { let mut e = Engine::new(data(), vec![Box::new(PoliticsSystem)], Box::new(Idle), seed, "pl"); e.paranoid = true; e }
-fn id(iso: &str) -> CountryId { data().find_country(iso).expect("państwo") }
+fn id(iso: &str) -> CountryId { data().find_country(iso).expect("country") }
 
 fn fits(w: &World, c: CountryId, op: &Value, want: &Value) -> bool {
     want.as_object().unwrap().iter().all(|(k, v)| {
@@ -58,9 +58,9 @@ fn measure(set: &str, show: bool) -> Score {
                 if ok && !moves { if parts.as_array().unwrap().iter().all(|p| p["symbolic"] == true) { s.symbolic += 1; } else { s.silent += 1; } }
             }
             Ok(_) => {}
-            Err(m) => if show { println!("  błąd walidacji: {m}"); },
+            Err(m) => if show { println!("  validation error: {m}"); },
         }
-        if show && (!ok || !moves) { println!("{} [{}] {text}\n    {} | nie umie {lost:?} | rusza: {moves}", if ok { "ok " } else { "NIE" }, x["id"], json!(list)); }
+        if show && (!ok || !moves) { println!("{} [{}] {text}\n    {} | cannot do {lost:?} | moves: {moves}", if ok { "ok " } else { "NO" }, x["id"], json!(list)); }
     }
     s
 }
@@ -69,7 +69,7 @@ fn measure(set: &str, show: bool) -> Score {
 fn everyday_ideas_are_understood() {
     let (work, control) = (measure("work", std::env::var("IDEAS").is_ok()), measure("control", false));
     let pct = |a: usize, b: usize| 100.0 * a as f64 / b as f64;
-    for (n, s) in [("roboczy", &work), ("kontrolny", &control)] { println!("{n}: {} pomysłów, zrozumiane {:.1}%, zmieniają świat {:.1}%, symboliczne {:.1}%, bez skutku {:.1}%, jakakolwiek propozycja {:.1}%", s.all, pct(s.understood, s.all), pct(s.moves, s.all), pct(s.symbolic, s.all), pct(s.silent, s.all), pct(s.named, s.all)); }
+    for (n, s) in [("working", &work), ("control", &control)] { println!("{n}: {} ideas, understood {:.1}%, change the world {:.1}%, symbolic {:.1}%, without effect {:.1}%, any proposal at all {:.1}%", s.all, pct(s.understood, s.all), pct(s.moves, s.all), pct(s.symbolic, s.all), pct(s.silent, s.all), pct(s.named, s.all)); }
     assert!(work.all + control.all >= 150);
     assert!(work.understood * 100 >= work.all * 95 && control.understood * 100 >= control.all * 85, "{work:?} {control:?}");
     assert!(work.moves * 100 >= work.all * 90 && control.moves * 100 >= control.all * 80, "{work:?} {control:?}");
@@ -113,14 +113,14 @@ fn abolishing_an_institution_has_costs_and_can_be_undone() {
     let (old, paid) = (e.world.country(c).policy(level), e.world.country(c).policy(dues));
     let before = e.world.country(c).institutions.list["pensions"].now;
     let v = draft(&e, c, "Likwidujemy ZUS");
-    assert_eq!(v["constitutional"], true, "nabyte prawa: {v}");
+    assert_eq!(v["constitutional"], true, "acquired rights: {v}");
     let soft = draft(&e, c, "Zlikwidować ZUS w ciągu 10 lat, a składki oddać ludziom");
-    assert_eq!(soft["constitutional"], false, "długie przejście i zwrot składek: {soft}");
+    assert_eq!(soft["constitutional"], false, "long transition and contributions refunded: {soft}");
     let law = pass(&mut e, c, "Likwidujemy ZUS");
     let co = e.world.country(c);
     assert_eq!(co.institutions.list["pensions"].now.provider, Provider::Nobody);
-    assert!(co.policy(level) < old * 0.1 && co.policy(dues) < paid * 0.7, "emerytury {} składki {}", co.policy(level), co.policy(dues));
-    assert!(co.policy(dues) > 0.0, "składka zdrowotna zostaje");
+    assert!(co.policy(level) < old * 0.1 && co.policy(dues) < paid * 0.7, "pensions {} contributions {}", co.policy(level), co.policy(dues));
+    assert!(co.policy(dues) > 0.0, "the health contribution stays");
     let m = co.institutions.mood;
     assert!(m[GroupKind::Retirees.i()] < -0.1 && m[GroupKind::Retirees.i()] < m[GroupKind::Students.i()], "{m:?}");
     assert!(effect(&e, c, "trust") < 0.0);
@@ -132,7 +132,7 @@ fn abolishing_an_institution_has_costs_and_can_be_undone() {
     for _ in 0..3 { e.step_month(&[]); }
     let co = e.world.country(c);
     assert_eq!(co.institutions.list["pensions"].now, before);
-    assert!((co.policy(level) - old).abs() < 1e-3 && (co.policy(dues) - paid).abs() < 1e-3, "cofnięte: {} {}", co.policy(level), co.policy(dues));
+    assert!((co.policy(level) - old).abs() < 1e-3 && (co.policy(dues) - paid).abs() < 1e-3, "reversed: {} {}", co.policy(level), co.policy(dues));
 }
 
 #[test]
@@ -144,11 +144,11 @@ fn a_long_transition_moves_slowly_and_pays_people_back() {
     let old = e.world.country(c).policy(level);
     pass(&mut e, c, "Zlikwidować ZUS w ciągu 10 lat, a składki oddać ludziom");
     let soon = e.world.country(c).policy(level);
-    assert!(soon > old * 0.9, "po trzech miesiącach {soon} z {old}");
+    assert!(soon > old * 0.9, "after three months {soon} of {old}");
     assert!(!e.world.country(c).institutions.payouts.is_empty());
     for _ in 0..60 { for b in &mut e.world.country_mut(c).politics.bills { if b.stage == BillStage::Debate { b.stage = BillStage::Withdrawn; } } e.step_month(&[]); }
     let half = e.world.country(c).policy(level);
-    assert!(half < old * 0.7 && half > old * 0.3, "w połowie {half} z {old}");
+    assert!(half < old * 0.7 && half > old * 0.3, "halfway {half} of {old}");
 }
 
 #[test]
@@ -194,7 +194,7 @@ fn preview_is_honest() {
     assert_eq!(part("Zakaz dziedziczenia majątku")["economy"], "pending");
     assert_eq!(part("Podatek od robotów")["economy"], "partial");
     let odd = part("Zakaz gwizdania na ulicy");
-    assert!(odd["note"].as_str().unwrap().contains("nie zna"), "{odd}");
+    assert_eq!(odd["note"], data().text("pl", "law.part.generic"), "{odd}");
     let d = data();
     for lang in ["pl", "en"] {
         for i in &d.book.institutions { assert!(!d.text(lang, &format!("institution.{}", i.id)).starts_with("institution.")); }
@@ -248,7 +248,7 @@ fn parties_propose_reforms_they_believe_in() {
             if let (EntityRef::Party(_, i), LawOp::Ban { .. } | LawOp::Levy { .. } | LawOp::Benefit { .. } | LawOp::Limit { .. }) = (b.proposer, op) { let v = c.politics.parties[i as usize].views; let a = ni_core::statute::axes(c, &data(), op); fit += (a.iter().zip(v).map(|(x, y)| x * y).sum::<f64>() > -0.05) as usize; } else { fit += 1; }
         }
     }
-    println!("reformy: {n} z {all} projektów w pamięci, przeszło {passed}, zgodne z poglądami {fit}, rodzaje {kinds:?}");
+    println!("reforms: {n} of {all} bills in memory, passed {passed}, in line with views {fit}, kinds {kinds:?}");
     assert!(n > 0 && n * 2 < all, "{n} z {all}");
     assert!(fit * 10 >= n * 9, "{fit} z {n}");
 }
@@ -288,7 +288,7 @@ fn programs(set: &str, show: bool) -> [usize; 3] {
     let c = id("POL");
     let at = e.world.country(c).regions[0].id;
     for (i, k) in ["hospitality_ind", "retail_ind", "arms_ind"].iter().enumerate() {
-        let firm = Firm { id: FirmId::new(c, i), name: format!("Spółka {i}"), industry: data().find_industry(k).unwrap(), hq: at, ownership: Ownership::State, acc: Acc(0), debt: 0.0, owners: vec![], ceo: None, share_price: 1.0, shares: 1.0, revenue_y: 100.0, profit_y: 1.0, workers: 1.0, bankrupt: false, tax_evasion: 0.0, profit_hist: vec![], pnl: Default::default(), pnl_avg: Default::default(), hidden: 0.0 };
+        let firm = Firm { id: FirmId::new(c, i), name: format!("Company {i}"), industry: data().find_industry(k).unwrap(), hq: at, ownership: Ownership::State, acc: Acc(0), debt: 0.0, owners: vec![], ceo: None, share_price: 1.0, shares: 1.0, revenue_y: 100.0, profit_y: 1.0, workers: 1.0, bankrupt: false, tax_evasion: 0.0, profit_hist: vec![], pnl: Default::default(), pnl_avg: Default::default(), hidden: 0.0 };
         e.world.country_mut(c).firms.push(firm);
     }
     let mut n = [0; 3];
@@ -300,7 +300,7 @@ fn programs(set: &str, show: bool) -> [usize; 3] {
         let hit = want.iter().filter(|g| g.as_array().unwrap().iter().any(|a| list.iter().any(|o| fits(&e.world, c, o, a)))).count();
         let whole = hit == want.len() && p["unsupported"].as_array().is_some_and(Vec::is_empty) && v["points"].as_array().unwrap().len() == 1;
         n[if whole { 0 } else if hit > 0 { 1 } else { 2 }] += 1;
-        if show { println!("{} {}\n     {}\n     {} | {}", if whole { "ok " } else if hit > 0 { "CZE" } else { "NIE" }, x["text"], p["laws"], p["actions"], p["unsupported"]); }
+        if show { println!("{} {}\n     {}\n     {} | {}", if whole { "ok " } else if hit > 0 { "PART" } else { "NO" }, x["text"], p["laws"], p["actions"], p["unsupported"]); }
     }
     n
 }
@@ -308,7 +308,7 @@ fn programs(set: &str, show: bool) -> [usize; 3] {
 #[test]
 fn party_programmes_are_understood() {
     let (points, phrases) = (programs("points", std::env::var("PROGRAMS").is_ok()), programs("phrases", false));
-    println!("programy: w całości, częściowo, wcale {points:?}; parafrazy {phrases:?}");
+    println!("programmes: fully, partly, not at all {points:?}; paraphrases {phrases:?}");
     assert!(points[0] >= 62 && points[2] == 0 && phrases[0] >= 36, "{points:?} {phrases:?}");
 }
 
@@ -327,7 +327,7 @@ fn a_pasted_programme_becomes_laws_and_actions() {
     assert_eq!(steps, [("nations.demand", "now"), ("nations.war", "refused")]);
     assert_eq!(p[7]["condition"], "w razie odmowy");
     assert_eq!(p[2]["constitutional"], true);
-    assert!(p[0]["actions"][0]["problem"].is_string(), "bez systemu państw akcja nie istnieje: {}", p[0]);
+    assert!(p[0]["actions"][0]["problem"].is_string(), "without the nations system the action does not exist: {}", p[0]);
     for t in ["", "   ", "1.", "\n\n- \n", "9999999999999999999. x", "Żąść ’ „ 🙂 … в случае"] { let _ = ask(&e, c, "plan", json!({"text": t})); }
 }
 
@@ -359,7 +359,7 @@ fn bans_on_who_people_are_hit_everyone_they_cover() {
     let (many, _, _) = trust("Zakaz chrześcijaństwa");
     let (all, births, _) = trust("Zakaz heteroseksualizmu");
     assert!(few < 0.0 && many < few * 5.0 && all <= many * 0.9, "{few} {many} {all}");
-    assert!(births < 0.0 && births > -0.1, "zakaz prawie nie do wyegzekwowania: {births}");
+    assert!(births < 0.0 && births > -0.1, "a ban that can hardly be enforced: {births}");
     let friend = id("TUR");
     assert!(islam.world.diplomacy.score(c, friend) < e.world.diplomacy.score(c, friend) - 15.0);
     let v = draft(&e, c, "Zakaz islamu");

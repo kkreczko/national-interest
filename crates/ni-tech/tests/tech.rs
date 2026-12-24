@@ -49,7 +49,7 @@ fn earlier_starts_keep_the_order() {
     let (now, then) = (levels(&d, 2027.0), levels(&d, 2000.0));
     let mean = |v: &Vec<[f64; stat::N]>| v.iter().flatten().sum::<f64>() / (v.len() * stat::N) as f64;
     let drop = mean(&now) - mean(&then);
-    println!("poziomy 2000 średnio niższe o {drop:.1} lat");
+    println!("levels of 2000 lower by {drop:.1} years on average");
     assert!((24.0..30.0).contains(&drop));
     let f = |v: &Vec<[f64; stat::N]>, c: &str, k: &str| v[id(c).i()][stat::field(k).unwrap()];
     for k in ["electronics", "machinery", "computing", "biotech"] { for (a, b) in [("USA", "POL"), ("DEU", "POL"), ("JPN", "TUR"), ("POL", "EGY"), ("KOR", "IND")] { assert!(f(&then, a, k) > f(&then, b, k), "{a} {b} {k}"); } }
@@ -79,7 +79,7 @@ fn frontier_moves_about_a_year_per_year() {
     let before = w.progress.frontier.clone();
     let t = std::time::Instant::now();
     run(&mut w, 20);
-    println!("20 lat samego modułu: {:.2} s", t.elapsed().as_secs_f64());
+    println!("20 years of the module alone: {:.2} s", t.elapsed().as_secs_f64());
     for f in TECH_FIELDS { let x = (w.progress.frontier[f] - before[f]) / 20.0; println!("{f} {x:.2}"); assert!((0.7..1.3).contains(&x), "{f} {x}"); }
     let mean = TECH_FIELDS.iter().map(|f| w.progress.frontier[*f] - before[*f]).sum::<f64>() / 320.0;
     assert!((0.85..1.2).contains(&mean), "{mean}");
@@ -97,7 +97,7 @@ fn schooling_decides_who_catches_up() {
         (mean(&w, "VNM") - own, w.progress.frontier.values().sum::<f64>() / 16.0 - front)
     };
     let ((good, front), (same, _), (bad, _)) = (grow(0.2), grow(0.0), grow(-0.25));
-    println!("Wietnam 10 lat: dobra oświata {good:.1}, bez zmian {same:.1}, zła {bad:.1}, czołówka {front:.1}");
+    println!("Vietnam 10 years: good education {good:.1}, no change {same:.1}, bad {bad:.1}, frontier {front:.1}");
     assert!(good > same + 0.5 && same > bad + 0.5 && good > front && bad < front);
 }
 
@@ -112,7 +112,7 @@ fn technology_embargo_slows_diffusion() {
         (mean(&w, "TUR") - s, w.country(id("TUR")).tech.pace.values().map(|p| p[2]).sum::<f64>())
     };
     let ((free, _), (cut, _)) = (grow(false), grow(true));
-    println!("Turcja 8 lat: bez embarga {free:.1}, z embargiem {cut:.1}");
+    println!("Turkey 8 years: without an embargo {free:.1}, with an embargo {cut:.1}");
     assert!(cut < free - 0.8);
 }
 
@@ -126,7 +126,7 @@ fn money_moves_the_chosen_field_at_the_expense_of_others() {
         (year(&w, "POL", "biotech"), year(&w, "POL", "materials"))
     };
     let ((a, x), (b, y)) = (grow(false), grow(true));
-    println!("Polska: biotechnologia {a:.1} -> {b:.1}, materiały {x:.1} -> {y:.1}");
+    println!("Poland: biotechnology {a:.1} -> {b:.1}, materials {x:.1} -> {y:.1}");
     assert!(b > a + 0.6 && y < x);
 }
 
@@ -144,7 +144,7 @@ fn all_in_makes_a_middle_country_a_pioneer() {
     for x in ["genome_bank", "vaccine_hub"] { act(&mut w, "POL", "tech.project", json!({"megaproject": x, "budget": 0.004})).unwrap(); }
     act(&mut w, "POL", "tech.license", json!({"country": "GBR", "field": "biotech", "months": 120})).unwrap();
     run(&mut w, 20);
-    println!("Polska stawia wszystko na biotechnologię: strata {before:.1} -> {:.1} roku po 20 latach", gap(&w, "POL", "biotech"));
+    println!("Poland bets everything on biotechnology: lag {before:.1} -> {:.1} years after 20 years", gap(&w, "POL", "biotech"));
     assert!(gap(&w, "POL", "biotech") < 1.0);
 }
 
@@ -159,7 +159,7 @@ fn breakthrough_needs_knowledge_and_pays_off() {
     let before = w.country(id("USA")).tech.effect("military.land");
     for _ in 0..180 { turn(&mut w, 1); if w.country(id("USA")).tech.has("drone_swarm") { break; } }
     let c = w.country(id("USA"));
-    println!("rój dronów po {} mies.", w.date.months_since(w.settings.start));
+    println!("drone swarm after {} months", w.date.months_since(w.settings.start));
     assert!(c.tech.has("drone_swarm") && w.date.months_since(w.settings.start) >= 30);
     assert!(venture::lead(c, &stat(&data()).find("drone_swarm").unwrap().needs) >= 0.0);
     assert!((c.tech.effect("military.land") / before - 1.08).abs() < 0.001);
@@ -284,7 +284,7 @@ fn computer_players_use_technology() {
     let w = &e.world;
     let n = w.countries.iter().map(|c| c.tech.ventures.len()).sum::<usize>();
     let big = ["USA", "CHN", "DEU", "JPN", "GBR", "FRA", "IND", "KOR"].iter().filter(|c| !w.country(id(c)).tech.ventures.is_empty()).count();
-    println!("programy: {n}, duże państwa z programem: {big}, kontrole: {}, licencje: {}", w.countries.iter().map(|c| c.tech.controls.len()).sum::<usize>(), w.countries.iter().map(|c| c.tech.licences.len()).sum::<usize>());
+    println!("programmes: {n}, large countries with a programme: {big}, controls: {}, licences: {}", w.countries.iter().map(|c| c.tech.controls.len()).sum::<usize>(), w.countries.iter().map(|c| c.tech.licences.len()).sum::<usize>());
     assert!(n >= 8 && big >= 4);
     for c in &w.countries { let sum: f64 = c.tech.ventures.iter().map(|v| v.budget).sum(); assert!(sum < 0.03, "{} {sum}", c.iso3); }
     e.check().unwrap();

@@ -14,7 +14,7 @@ impl View<'_> {
     fn known_opinion(&self, p: PersonId) -> f64 { let own = E::Country(self.w.person(p).country); if self.v.omniscient { self.w.person(p).opinion_of(own) } else { reasons_about(self.w, self.v, p, own).iter().filter(|r| r.known).map(|r| r.value).sum::<f64>().clamp(-1.0, 1.0) } }
     fn brief(&self, p: PersonId) -> Value {
         let x = self.w.person(p);
-        json!({"id": E::Person(p), "name": x.name(), "female": x.female, "face": x.face, "age": x.age(self.w.date), "country": x.country, "role": role_id(x.roles[0]), "roles": x.roles.iter().map(|r| role_id(*r)).collect::<Vec<_>>(), "position": self.known_office(x), "office": x.office.map(|o| o.id()),
+        json!({"id": E::Person(p), "name": x.called(self.lang), "female": x.female, "face": x.face, "age": x.age(self.w.date), "country": x.country, "role": role_id(x.roles[0]), "roles": x.roles.iter().map(|r| role_id(*r)).collect::<Vec<_>>(), "position": self.known_office(x), "office": x.office.map(|o| o.id()),
             "party": x.party.map(|i| E::Party(x.country, i)), "party_name": x.party.map(|i| self.name(E::Party(x.country, i))), "employer": x.employer, "employer_name": x.employer.map(|e| self.name(e)), "region": x.region.map(E::Region), "status": format!("{:?}", x.status).to_lowercase(), "influence": round(x.influence), "opinion": round(self.known_opinion(p)), "known": round(dossier(self.w, self.v, p))})
     }
     fn reasons(&self, p: PersonId, about: E) -> Vec<Value> {
@@ -36,22 +36,22 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option
     let lang = p["lang"].as_str().filter(|l| ["pl", "en"].contains(l)).unwrap_or(&w.settings.lang);
     let q = View { w, d: ctx.data, v, lang };
     let country = p["country"].as_str().and_then(|s| ctx.data.find_country(s).or_else(|| match s.parse() { Ok(E::Country(c)) if c.i() < w.countries.len() => Some(c), _ => None })).or_else(|| p["country"].as_u64().filter(|i| (*i as usize) < w.countries.len()).map(|i| CountryId(i as u16)));
-    let person = || p["person"].as_str().and_then(|s| s.parse().ok()).and_then(|e| if let E::Person(x) = e { Some(x) } else { None }).filter(|x| x.i() < w.people.len()).ok_or_else(|| "nieznana osoba".to_string());
+    let person = || p["person"].as_str().and_then(|s| s.parse().ok()).and_then(|e| if let E::Person(x) = e { Some(x) } else { None }).filter(|x| x.i() < w.people.len()).ok_or_else(|| "unknown person".to_string());
     let me = v.country.or(country);
-    let need = || me.ok_or_else(|| "podaj państwo".to_string());
+    let need = || me.ok_or_else(|| "choose a country".to_string());
     Some(match method {
         "list" => Ok(list(&q, country, p)),
         "person" => person().map(|x| card(&q, ctx, x)),
         "reasons" => person().map(|x| { let about = p["about"].as_str().and_then(|s| s.parse().ok()).unwrap_or(E::Country(w.person(x).country)); json!(q.reasons(x, about)) }),
-        "network" => p["entity"].as_str().ok_or("podaj podmiot".to_string()).and_then(|s| s.parse()).map(|e| network(&q, e, p["depth"].as_u64().unwrap_or(1).clamp(1, 3) as usize, p["limit"].as_u64().unwrap_or(60).clamp(5, 200) as usize)),
+        "network" => p["entity"].as_str().ok_or("choose an entity".to_string()).and_then(|s| s.parse()).map(|e| network(&q, e, p["depth"].as_u64().unwrap_or(1).clamp(1, 3) as usize, p["limit"].as_u64().unwrap_or(60).clamp(5, 200) as usize)),
         "operations" => need().map(|c| json!(w.ops.iter().enumerate().rev().filter(|(_, o)| v.omniscient && country.is_none_or(|x| o.actor == x) || o.actor == c && v.sees(c)).take(p["limit"].as_u64().unwrap_or(100) as usize).map(|(i, _)| operation(&q, i)).collect::<Vec<_>>())),
-        "findings" => need().and_then(|c| if v.sees(c) { let mut f: Vec<&Finding> = w.country(c).services.findings.iter().collect(); f.sort_by_key(|x| std::cmp::Reverse(x.date)); Ok(json!(f.iter().map(|f| q.finding(f)).collect::<Vec<_>>())) } else { Err("to ustalenia innego państwa".into()) }),
+        "findings" => need().and_then(|c| if v.sees(c) { let mut f: Vec<&Finding> = w.country(c).services.findings.iter().collect(); f.sort_by_key(|x| std::cmp::Reverse(x.date)); Ok(json!(f.iter().map(|f| q.finding(f)).collect::<Vec<_>>())) } else { Err("these findings belong to another country".into()) }),
         "newspaper" => { let last = Date((w.date.0 - 1).max(0)); let date = p["date"].as_i64().map(|d| Date(d as i32)).unwrap_or(last); Ok(press::paper(w, ctx.data, country.filter(|c| w.country(*c).full()).or(v.country).unwrap_or_else(|| press::first_full(w)), date, lang)) }
         "conversation" => person().and_then(|x| need().map(|c| conversation(&q, ctx, c, x))),
         "conversations" => need().map(|c| json!(w.talks.iter().rev().filter(|t| t.country == c && v.sees(c)).take(50).map(|t| json!({"talk": t.id, "person": q.brief(t.with), "closed": t.closed, "last": t.lines.last(), "pending": t.pending.len()})).collect::<Vec<_>>())),
-        "services" => need().and_then(|c| if v.sees(c) { Ok(services(&q, c)) } else { Err("to służby innego państwa".into()) }),
-        "media" => country.or(v.country).ok_or("podaj państwo".to_string()).map(|c| media(&q, c)),
-        "estimate" => need().and_then(|c| { let s = country.ok_or("podaj państwo")?; let all: BTreeMap<&str, Value> = METRICS.iter().filter(|m| p["metric"].as_str().is_none_or(|x| x == **m)).filter_map(|m| intel::estimate(w, c, s, m).map(|e| (*m, json!({"name": q.text(&format!("metric.{m}")), "value": e.value, "low": e.low, "high": e.high, "confidence": round(e.confidence)})))).collect(); Ok(json!(all)) }),
+        "services" => need().and_then(|c| if v.sees(c) { Ok(services(&q, c)) } else { Err("these are another country's services".into()) }),
+        "media" => country.or(v.country).ok_or("choose a country".to_string()).map(|c| media(&q, c)),
+        "estimate" => need().and_then(|c| { let s = country.ok_or("choose a country")?; let all: BTreeMap<&str, Value> = METRICS.iter().filter(|m| p["metric"].as_str().is_none_or(|x| x == **m)).filter_map(|m| intel::estimate(w, c, s, m).map(|e| (*m, json!({"name": q.text(&format!("metric.{m}")), "value": e.value, "low": e.low, "high": e.high, "confidence": round(e.confidence)})))).collect(); Ok(json!(all)) }),
         "insider" => person().map(|x| insider(&q, x)),
         _ => return None,
     })
@@ -97,7 +97,7 @@ fn card(q: &View, ctx: &Ctx, p: PersonId) -> Value {
     out["away"] = if told || !x.vitals.hush { json!(x.vitals.away) } else { Value::Null };
     out["reasons"] = json!(q.reasons(p, E::Country(x.country)));
     if let Some(c) = q.v.country.filter(|c| *c != x.country) { out["reasons_us"] = json!(q.reasons(p, E::Country(c))); }
-    let family = |i: usize, r: &Relative| json!({"index": i, "name": r.name, "relation": q.text(&format!("relation.{}", r.relation)), "adult": r.adult, "alive": r.alive, "person": r.person.map(E::Person), "closeness": if inside { json!(round(r.closeness)) } else { Value::Null }});
+    let family = |i: usize, r: &Relative| json!({"index": i, "name": spelled(&r.name, q.lang), "relation": q.text(&format!("relation.{}", r.relation)), "adult": r.adult, "alive": r.alive, "person": r.person.map(E::Person), "closeness": if inside { json!(round(r.closeness)) } else { Value::Null }});
     out["family"] = json!(x.family.iter().enumerate().filter(|(_, r)| file > 0.15 || r.person.is_some() || q.v.omniscient).map(|(i, r)| family(i, r)).collect::<Vec<_>>());
     let ours = |s: &Secret| s.public || q.v.omniscient || q.v.country.is_some_and(|c| s.known_by.contains(&E::Country(c)));
     out["secrets"] = json!(x.secrets.iter().enumerate().filter(|(_, s)| ours(s)).map(|(i, s)| json!({"index": i, "text": q.say(&format!("secret.{}", s.key), &s.args), "severity": round(s.severity), "public": s.public, "fake": s.fake})).collect::<Vec<_>>());
@@ -170,7 +170,7 @@ fn insider(q: &View, p: PersonId) -> Value {
 fn conversation(q: &View, ctx: &Ctx, c: CountryId, p: PersonId) -> Value {
     let w = q.w;
     let t = w.talks.iter().rev().find(|t| t.country == c && t.with == p && !t.closed);
-    let pending = |x: &Command| json!({"action": x.action, "params": x.params, "name": q.text(&format!("action.{}", x.action)), "summary": x.params.get("summary"), "preview": if x.action.starts_with("people.") { crate::preview(w, ctx, x) } else { ctx.systems.iter().find(|s| x.action.split('.').next() == Some(s.id())).map_or(Err("nieznana akcja".into()), |s| s.preview(w, ctx, x)) }.map_or_else(|e| json!({"error": e}), |p| json!(p))});
+    let pending = |x: &Command| json!({"action": x.action, "params": x.params, "name": q.text(&format!("action.{}", x.action)), "summary": x.params.get("summary"), "preview": if x.action.starts_with("people.") { crate::preview(w, ctx, x) } else { ctx.systems.iter().find(|s| x.action.split('.').next() == Some(s.id())).map_or(Err("unknown action".into()), |s| s.preview(w, ctx, x)) }.map_or_else(|e| json!({"error": e}), |p| json!(p))});
     json!({"person": q.brief(p), "talk": t.map(|t| t.id), "lines": t.map(|t| t.lines.clone()).unwrap_or_default(), "pending": t.map(|t| t.pending.iter().map(pending).collect::<Vec<_>>()).unwrap_or_default(), "suggestions": talk::suggestions(w, ctx, c, p)})
 }
 
@@ -186,7 +186,7 @@ fn services(q: &View, c: CountryId) -> Value {
         "watched": s.watched.iter().map(|x| { let mut b = q.brief(x.0); b["until"] = json!(x.1); b }).collect::<Vec<_>>(), "agents": agents, "held": held,
         "agencies": (0..7u8).map(|i| json!({"id": E::Agency(c, i), "name": q.name(E::Agency(c, i)), "head": agency_head(w, c, i).filter(|p| w.person(*p).employer == Some(E::Agency(c, i))).map(|p| q.brief(p))})).collect::<Vec<_>>(),
         "prisoners": w.people.iter().filter(|p| p.country == c && p.status == LifeStatus::Arrested).map(|p| q.brief(p.id)).collect::<Vec<_>>(),
-        "secrets": w.people.iter().flat_map(|p| p.secrets.iter().enumerate().filter(|(_, s)| !s.public && s.known_by.contains(&me)).map(move |(i, s)| (p, i, s))).map(|(p, i, s)| json!({"person": E::Person(p.id), "name": p.name(), "index": i, "text": q.say(&format!("secret.{}", s.key), &s.args), "severity": round(s.severity), "fake": s.fake})).collect::<Vec<_>>(),
+        "secrets": w.people.iter().flat_map(|p| p.secrets.iter().enumerate().filter(|(_, s)| !s.public && s.known_by.contains(&me)).map(move |(i, s)| (p, i, s))).map(|(p, i, s)| json!({"person": E::Person(p.id), "name": p.called(q.lang), "index": i, "text": q.say(&format!("secret.{}", s.key), &s.args), "severity": round(s.severity), "fake": s.fake})).collect::<Vec<_>>(),
         "pressure": {"strike": round(s.pressure.strike), "protest": round(s.pressure.protest), "support": round(s.pressure.support), "capital_flight": round(s.pressure.capital_flight), "scandal": round(s.pressure.scandal)}})
 }
 

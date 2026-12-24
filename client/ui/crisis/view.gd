@@ -293,7 +293,7 @@ func _option(o: Dictionary) -> Control:
 		price.append(Kit.t("ui.crisis.covert", {"n": I18n.num(o.covert, 0)}))
 	if o.money > 0:
 		price.append(I18n.money(o.money, crisis.currency))
-	var foot := Kit.row([Kit.para(o.blocked if blocked else " · ".join(price), 14, Look.AMBER if blocked else Look.TEXT_DIM)], 6)
+	var foot := Kit.row([Kit.para(I18n.error(o.blocked) if blocked else " · ".join(price), 14, Look.AMBER if blocked else Look.TEXT_DIM)], 6)
 	for a in crisis.advice:
 		if a.option == o.id:
 			var face := Portrait.of(a, 24)

@@ -4,10 +4,10 @@ use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> {
     static D: OnceLock<Arc<GameData>> = OnceLock::new();
-    D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).expect("dane gry"))).clone()
+    D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).expect("game data"))).clone()
 }
 fn engine(seed: u64) -> Engine { let mut e = Engine::new(data(), vec![Box::new(PoliticsSystem)], Box::new(Idle), seed, "pl"); e.paranoid = true; e }
-fn id(iso: &str) -> CountryId { data().find_country(iso).expect("państwo") }
+fn id(iso: &str) -> CountryId { data().find_country(iso).expect("country") }
 fn mood(e: &mut Engine, c: CountryId, approval: f64, radicalism: f64) {
     for g in e.world.country_mut(c).regions.iter_mut().flat_map(|r| &mut r.groups) { g.approval = approval; g.radicalism = radicalism; }
 }
@@ -24,11 +24,11 @@ fn bills_pass_and_fail_with_reasons() {
     let c = id("POL");
     play(&mut e, c);
     let start = e.world.country(c).policy(data().policy("spend_health"));
-    let good = act(&mut e, c, "politics.bill", json!({"title": "Dobra", "ops": [set("spend_health", start + 0.003)]}));
-    let bad = act(&mut e, c, "politics.bill", json!({"title": "Zła", "ops": [set("abortion_access", 0.0), set("press_freedom", 0.0), set("religion_state", 1.0)]}));
+    let good = act(&mut e, c, "politics.bill", json!({"title": "Good", "ops": [set("spend_health", start + 0.003)]}));
+    let bad = act(&mut e, c, "politics.bill", json!({"title": "Bad", "ops": [set("abortion_access", 0.0), set("press_freedom", 0.0), set("religion_state", 1.0)]}));
     let f = ask(&e, c, "bill", json!({"bill": bad.data["bill"]}));
     assert!(!f["forecast"]["passes"].as_bool().unwrap());
-    assert!(f["forecast"]["parties"].as_array().unwrap().iter().all(|p| !p["reasons"].as_array().unwrap().is_empty()), "każda partia ma powody");
+    assert!(f["forecast"]["parties"].as_array().unwrap().iter().all(|p| !p["reasons"].as_array().unwrap().is_empty()), "every party has reasons");
     e.step_month(&[]);
     e.step_month(&[]);
     let stage = |o: &Outcome| { let n = o.data["bill"].as_u64().unwrap() as u32; e.world.country(c).politics.bills.iter().find(|b| b.id == n).unwrap().clone() };
@@ -56,7 +56,7 @@ fn list_and_details_agree() {
         let need = if full["veto"] == true { full["needed"].as_f64().unwrap().max(full["override_needed"].as_f64().unwrap()) } else { full["needed"].as_f64().unwrap() };
         let gap = (full["yes"].as_f64().unwrap() - need).abs() / e.world.country(c).politics.seats_total as f64;
         let chance = full["chance"].as_f64().unwrap();
-        if gap < 0.18 { assert!((0.01..=0.99).contains(&chance), "{k}: {chance} przy różnicy {gap}"); }
+        if gap < 0.18 { assert!((0.01..=0.99).contains(&chance), "{k}: {chance} at a gap of {gap}"); }
     }
 }
 
@@ -80,8 +80,8 @@ fn negotiation_changes_the_result() {
             }
             if found.is_some() { break; }
         }
-        let op = found.expect("projekt na granicy większości");
-        let o = act(&mut e, c, "politics.bill", json!({"title": "Sporna", "ops": [op]}));
+        let op = found.expect("a bill on the edge of a majority");
+        let o = act(&mut e, c, "politics.bill", json!({"title": "Disputed", "ops": [op]}));
         let bill = o.data["bill"].clone();
         if deal {
             for i in 0..e.world.country(c).politics.parties.len() {
@@ -137,9 +137,9 @@ fn discontent_moves_power_at_elections() {
         (p.elections[0].votes[lead as usize], p.government.coalition[0] == lead, p.past.len())
     };
     let (happy, angry) = (run(0.68), run(0.15));
-    println!("zadowoleni {happy:?} wściekli {angry:?}");
+    println!("contented {happy:?} furious {angry:?}");
     assert!(happy.0 > angry.0 * 1.5);
-    assert!(happy.1 && !angry.1, "zmiana władzy zależy od nastrojów");
+    assert!(happy.1 && !angry.1, "a change of power depends on the mood");
     assert!(angry.2 >= 1);
 }
 
@@ -154,8 +154,8 @@ fn coalition_breaks_and_country_goes_on() {
     assert!(events(&e, c, "coalition_exit") >= 1);
     years(&mut e, 1);
     let co = e.world.country(c);
-    assert!(events(&e, c, "government_fall") + events(&e, c, "government_new") >= 1, "mniejszość bez poparcia nie przetrwa");
-    let old = co.politics.past.first().expect("poprzedni rząd");
+    assert!(events(&e, c, "government_fall") + events(&e, c, "government_new") >= 1, "a minority without support does not survive");
+    let old = co.politics.past.first().expect("previous government");
     assert!(old.score.is_some_and(|s| (0.0..=100.0).contains(&s)) && old.grades.len() >= 6);
     assert_eq!(co.controller, Controller::Player { player: 1 });
     assert!(co.politics.government.since > old.since && !co.politics.government.coalition.is_empty());
@@ -211,7 +211,7 @@ fn revolution_when_people_and_soldiers_have_enough() {
     years(&mut e, 4);
     let n = events(&e, c, "revolution") + events(&e, c, "crackdown") + events(&e, c, "coup");
     assert!(n >= 1);
-    assert!(events(&e, c, "revolution") <= 3, "nowa władza dostaje kredyt zaufania");
+    assert!(events(&e, c, "revolution") <= 3, "new rulers get a credit of trust");
 }
 
 #[test]
@@ -243,7 +243,7 @@ fn law_can_be_undone() {
     let c = id("FRA");
     play(&mut e, c);
     let before = e.world.country(c).policies.clone();
-    let o = act(&mut e, c, "politics.decree", json!({"title": "Kontrole", "ops": [set("audit_large", 0.9), {"op": "embargo", "country": "BRA", "on": true, "good": null}]}));
+    let o = act(&mut e, c, "politics.decree", json!({"title": "Controls", "ops": [set("audit_large", 0.9), {"op": "embargo", "country": "BRA", "on": true, "good": null}]}));
     assert!(e.world.country(c).policies != before && e.world.country(c).measures.iter().any(|m| matches!(&m.op, LawOp::Embargo { country, .. } if country == "BRA")));
     act(&mut e, c, "politics.repeal", json!({"law": o.data["law"]}));
     assert_eq!(e.world.country(c).policies, before);
@@ -264,7 +264,7 @@ fn decree_bypassing_parliament_depends_on_regime() {
 
 fn person(e: &mut Engine, c: CountryId, party: u8, views: Views, f: impl FnOnce(&mut Person)) -> PersonId {
     let id = PersonId(e.world.people.len() as u32);
-    let mut p = Person { id, country: c, first: "Anna".into(), last: format!("Testowa{}", id.0), female: true, born: 1975, face: 0, roles: vec![Role::Mp, Role::Politician], office: None, party: Some(party), employer: None, region: None, status: LifeStatus::Active, views,
+    let mut p = Person { id, country: c, first: "Anna".into(), last: format!("Test{}", id.0), female: true, born: 1975, face: 0, roles: vec![Role::Mp, Role::Politician], office: None, party: Some(party), employer: None, region: None, status: LifeStatus::Active, views,
         traits: Traits { ambition: 0.5, courage: 0.5, greed: 0.5, integrity: 0.5, loyalty: 0.5, cunning: 0.5, empathy: 0.5, aggression: 0.3, competence: 0.6 }, opinion: Default::default(), memories: vec![], secrets: vec![], family: vec![], influence: 0.8, wealth: 1.0, stress: 0.0, fear: 0.0, health: 1.0, goal: String::new(), last_act: None, vitals: Default::default() };
     f(&mut p);
     e.world.people.push(p);
@@ -301,7 +301,7 @@ fn people_fill_offices_and_can_be_dismissed() {
     e.step_month(&[]);
     let p = &e.world.country(c).politics;
     assert_eq!(p.holder(Office::ArmyChief), Some(general));
-    let fin = p.holder(Office::Finance).expect("minister finansów");
+    let fin = p.holder(Office::Finance).expect("finance minister");
     assert!(all.contains(&fin) && e.world.person(fin).office == Some(Office::Finance));
     act(&mut e, c, "politics.dismiss", json!({"office": "finance"}));
     assert!(e.world.country(c).politics.holder(Office::Finance) != Some(fin) && e.world.person(fin).office != Some(Office::Finance));
@@ -378,7 +378,7 @@ fn every_text_exists_and_runs_repeat() {
         for s in src.split("warn(&mut p, \"").skip(1) { need(&format!("warn.politics.{}", s.split('"').next().unwrap())); }
         for s in src.split("done(w, c, \"").skip(1) { need(&format!("result.politics.{}", s.split('"').next().unwrap())); }
     }
-    assert!(missing.is_empty(), "brak tekstów: {missing:?}");
+    assert!(missing.is_empty(), "missing texts: {missing:?}");
     for x in &a.world.events { let t = a.world.render(&d, "pl", &format!("event.{}.body", x.key), &x.args); assert!(!t.contains('{'), "{t}"); }
 }
 
@@ -399,11 +399,11 @@ fn report() {
     e.paranoid = false;
     let t = std::time::Instant::now();
     years(&mut e, 1);
-    println!("rok: {:?}", t.elapsed());
+    println!("year: {:?}", t.elapsed());
     years(&mut e, 9);
-    println!("10 lat: {:?}", t.elapsed());
+    println!("10 years: {:?}", t.elapsed());
     let mut n = std::collections::BTreeMap::new();
     for x in &e.world.events { *n.entry(x.key.clone()).or_insert(0) += 1; }
     println!("{n:?}");
-    for c in &e.world.countries { if c.full() { let p = &c.politics; println!("{} {:?} {}/{} app {:.2} stab {:.2} leg {:.2} coup {:.3} revolt {:.2} cap {:.0}+{:.1} rządy {} koalicja {:?} ustawy {} wybory {:?} pil {:.2?}", c.iso3, p.regime, p.coalition_seats(), p.seats_total, p.approval, p.stability, p.legitimacy, p.coup_risk, p.revolt, p.capital, p.capital_gain, p.past.len(), p.government.coalition.iter().map(|i| p.parties[*i as usize].short.as_str()).collect::<Vec<_>>(), p.laws.len(), p.elections.iter().map(|x| format!("{:.0}%", x.fraud * 100.0)).collect::<Vec<_>>(), p.pillars); } }
+    for c in &e.world.countries { if c.full() { let p = &c.politics; println!("{} {:?} {}/{} app {:.2} stab {:.2} leg {:.2} coup {:.3} revolt {:.2} cap {:.0}+{:.1} governments {} coalition {:?} laws {} elections {:?} pil {:.2?}", c.iso3, p.regime, p.coalition_seats(), p.seats_total, p.approval, p.stability, p.legitimacy, p.coup_risk, p.revolt, p.capital, p.capital_gain, p.past.len(), p.government.coalition.iter().map(|i| p.parties[*i as usize].short.as_str()).collect::<Vec<_>>(), p.laws.len(), p.elections.iter().map(|x| format!("{:.0}%", x.fraud * 100.0)).collect::<Vec<_>>(), p.pillars); } }
 }

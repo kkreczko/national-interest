@@ -39,6 +39,8 @@
  "action.nations.nuclear_test.desc": "Dowód, że broń działa. Nieudana próba dowodzi czegoś odwrotnego.",
  "action.nations.nuclear_strike": "Uderzenie jądrowe",
  "action.nations.nuclear_strike.desc": "Setki tysięcy ofiar i prawie pewny odwet, jeśli ofiara lub jej sojusznik ma broń jądrową.",
+ "bloc.intermarium": "Międzymorze",
+ "bloc.three_seas": "Trójmorze",
  "treaty.alliance": "sojusz wojskowy",
  "treaty.defense_pact": "pakt obronny",
  "treaty.non_aggression": "pakt o nieagresji",

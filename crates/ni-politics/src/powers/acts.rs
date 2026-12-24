@@ -16,7 +16,7 @@ pub fn defs() -> Vec<ActionDef> {
         action("politics.force_region", "power", false, vec![param("region", ParamKind::Region)]),
     ]
 }
-fn governor<'a>(w: &'a World, ctx: &Ctx, cmd: &Command) -> Result<&'a Governor, String> { let r = region_of(w, ctx, cmd)?; w.country(cmd.actor).politics.powers.governors.iter().find(|g| g.region == r).ok_or("ten region nie ma własnych władz".into()) }
+fn governor<'a>(w: &'a World, ctx: &Ctx, cmd: &Command) -> Result<&'a Governor, String> { let r = region_of(w, ctx, cmd)?; w.country(cmd.actor).politics.powers.governors.iter().find(|g| g.region == r).ok_or("this region has no government of its own".into()) }
 fn needed(w: &World, ctx: &Ctx, c: CountryId, b: &Bill) -> Option<f64> { president::signature(w, ctx.data, c, &b.ops, &Sponsor::of(b), &b.support, &ctx.exposure(w, c, &b.ops)).map(|s| president::price(&s)) }
 fn goodwill(co: &Country, money: f64, r: RegionId) -> f64 {
     let share = co.regions.iter().find(|x| x.id == r).map_or(0.05, |x| x.pop.total() / co.population().max(1e-9));
@@ -31,7 +31,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     match cmd.action.trim_start_matches("politics.") {
         "sign_deal" => {
             let b = bill_of(w, cmd, "bill")?;
-            let need = needed(w, ctx, c, b).ok_or("w tym państwie prezydent nie podpisuje ustaw")?;
+            let need = needed(w, ctx, c, b).ok_or("the president does not sign laws in this country")?;
             let offer = offer_of(w, ctx, cmd)?;
             let value = president::appraise(w, ctx.data, c, &offer);
             out.cost.capital = 3.0;
@@ -43,13 +43,13 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if need == 0.0 { warn(&mut out, "already_for"); }
         }
         "nominate_judge" => {
-            let k = p.powers.court.as_ref().ok_or("w tym kraju żaden sąd nie bada ustaw")?;
-            if k.appoint == Appoint::Commission { return Err("sędziów wybiera tu niezależna komisja".into()); }
-            if !k.judges.iter().any(|j| j.vacant.is_some()) { return Err("w sądzie nie ma wolnego miejsca".into()); }
+            let k = p.powers.court.as_ref().ok_or("no court reviews laws in this country")?;
+            if k.appoint == Appoint::Commission { return Err("judges are chosen here by an independent commission".into()); }
+            if !k.judges.iter().any(|j| j.vacant.is_some()) { return Err("there is no vacancy on the court".into()); }
             let who = cmd.person(w, "person")?;
             let x = w.person(who);
-            if x.country != c || !x.active() || k.judges.iter().any(|j| j.person == Some(who)) { return Err("tej osoby nie można powołać".into()); }
-            if !matches!(x.roles[0], Role::Judge | Role::Cleric | Role::Scientist | Role::Politician | Role::Mp | Role::Senator) { return Err("ta osoba nie nadaje się na sędziego".into()); }
+            if x.country != c || !x.active() || k.judges.iter().any(|j| j.person == Some(who)) { return Err("this person cannot be appointed".into()); }
+            if !matches!(x.roles[0], Role::Judge | Role::Cleric | Role::Scientist | Role::Politician | Role::Mp | Role::Senator) { return Err("this person is not fit to be a judge".into()); }
             let s = court::consent(w, c, who) - if x.roles[0] == Role::Judge || k.doctrine { 0.0 } else { 0.12 };
             out.cost.capital = 4.0;
             out.required = vec![who];
@@ -59,10 +59,10 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if x.traits.integrity < 0.4 { warn(&mut out, "nominee_pliant"); }
         }
         "pack_court" => {
-            let k = p.powers.court.as_ref().ok_or("w tym kraju żaden sąd nie bada ustaw")?;
+            let k = p.powers.court.as_ref().ok_or("no court reviews laws in this country")?;
             let n = cmd.num("seats")?.round().clamp(1.0, 9.0);
-            if p.regime.democratic() && p.coalition_seats() < government::majority(p) { return Err("do powiększenia sądu trzeba większości w parlamencie".into()); }
-            if p.regime.democratic() && p.presidency.as_ref().is_some_and(|x| x.veto_override > 0.0) && !president::own_camp(p) && president::trust(w, c) < 0.3 { return Err("prezydent nie podpisze ustawy o powiększeniu sądu".into()); }
+            if p.regime.democratic() && p.coalition_seats() < government::majority(p) { return Err("packing the court needs a majority in parliament".into()); }
+            if p.regime.democratic() && p.presidency.as_ref().is_some_and(|x| x.veto_override > 0.0) && !president::own_camp(p) && president::trust(w, c) < 0.3 { return Err("the president will not sign a court-packing law".into()); }
             out.cost.capital = (10.0 + n * 3.0 * k.authority).round();
             out.effects.insert("legitimacy".into(), -0.012 * n * k.authority);
             out.effects.insert("court_authority".into(), -(0.05 + 0.03 * n));
@@ -70,7 +70,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         "verdict" => {
             let id = cmd.num("case")? as u32;
-            let k = p.powers.court.as_ref().and_then(|k| k.cases.iter().find(|x| x.id == id)).filter(|x| x.state == CaseState::Struck || x.state == CaseState::Defied && cmd.flag("comply")).ok_or("nie ma takiego wyroku")?;
+            let k = p.powers.court.as_ref().and_then(|k| k.cases.iter().find(|x| x.id == id)).filter(|x| x.state == CaseState::Struck || x.state == CaseState::Defied && cmd.flag("comply")).ok_or("there is no such ruling")?;
             if cmd.flag("comply") { out.effects.insert("court_authority".into(), 0.01); if k.state == CaseState::Defied { out.cost.capital = 3.0; } } else {
                 let (legit, mood) = court::defy_cost(co);
                 out.cost.capital = 8.0;
@@ -82,7 +82,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "region_deal" => {
             let g = governor(w, ctx, cmd)?;
             let m = cmd.num("money")?;
-            if !(m > 0.0) { return Err("podaj kwotę".into()); }
+            if !(m > 0.0) { return Err("enter an amount".into()); }
             out.cost.capital = 2.0;
             out.cost.money = m;
             out.effects.insert("relation".into(), goodwill(co, m, g.region));
@@ -90,7 +90,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         _ => {
             let g = governor(w, ctx, cmd)?;
-            if g.refuses.is_empty() { return Err("ten region stosuje wszystkie ustawy".into()); }
+            if g.refuses.is_empty() { return Err("this region applies all laws".into()); }
             let share = co.regions.iter().find(|x| x.id == g.region).map_or(0.05, |x| x.pop.total() / co.population().max(1e-9));
             out.cost.capital = (4.0 + 26.0 * share.sqrt() * p.powers.federal).round();
             out.effects.insert("legitimacy".into(), -0.015 * p.powers.federal);
@@ -184,7 +184,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
 }
 fn spend(w: &mut World, c: CountryId, region: RegionId, money: f64) -> Result<(), String> {
     let co = w.country_mut(c);
-    let to = co.regions.iter().find(|r| r.id == region).and_then(|r| r.econ.small_acc).ok_or("w regionie nie ma komu wypłacić pieniędzy")?;
+    let to = co.regions.iter().find(|r| r.id == region).and_then(|r| r.econ.small_acc).ok_or("there is nobody in the region to pay")?;
     let gov = co.econ.gov;
     co.econ.ledger.pay(gov, to, money, Flow::Program);
     Ok(())
@@ -194,20 +194,20 @@ pub fn stance(w: &World, ctx: &Ctx, c: CountryId, who: PersonId, m: Matter) -> R
     let x = w.person(who);
     match m {
         Matter::Bill(id) => {
-            let b = p.bills.iter().find(|b| b.id == id && b.stage == BillStage::Debate).ok_or("nie ma takiego projektu w toku")?;
+            let b = p.bills.iter().find(|b| b.id == id && b.stage == BillStage::Debate).ok_or("there is no such bill under way")?;
             let ex = ctx.exposure(w, c, &b.ops);
             let s = Sponsor::of(b);
             if president::holder(w, c) == Some(who) { if let Some(v) = president::signature(w, ctx.data, c, &b.ops, &s, &b.support, &ex) { return Ok((v.score - president::LIMIT, "president")); } }
-            let role = if x.roles.contains(&Role::Mp) { "mp" } else if x.roles.contains(&Role::Senator) { "senator" } else if x.roles.contains(&Role::Governor) && p.powers.house.as_ref().is_some_and(|h| h.basis == HouseBasis::Regions) { "governor" } else { return Err("ta osoba nie głosuje w tej sprawie".into()); };
+            let role = if x.roles.contains(&Role::Mp) { "mp" } else if x.roles.contains(&Role::Senator) { "senator" } else if x.roles.contains(&Role::Governor) && p.powers.house.as_ref().is_some_and(|h| h.basis == HouseBasis::Regions) { "governor" } else { return Err("this person has no vote on this matter".into()); };
             let f = parliament::forecast(w, ctx.data, c, &b.ops, s.clone(), &b.support, &ex);
             let line = parliament::Line::of(w, ctx.data, c, &b.ops, x.party, &f.parties);
             Ok((parliament::voice(w, ctx.data, c, &b.ops, &s, &ex, x, &line).score, role))
         }
         Matter::Case(id) => {
-            let k = p.powers.court.as_ref().ok_or("w tym kraju żaden sąd nie bada ustaw")?;
-            let case = k.cases.iter().find(|x| x.id == id && x.state == CaseState::Pending).ok_or("sąd nie rozpatruje takiej sprawy")?;
-            let j = k.judges.iter().find(|j| j.person == Some(who)).ok_or("ta osoba nie orzeka w tej sprawie")?;
-            let o = court::opinion(w, ctx.data, c, case, j).ok_or("ta osoba nie orzeka w tej sprawie")?;
+            let k = p.powers.court.as_ref().ok_or("no court reviews laws in this country")?;
+            let case = k.cases.iter().find(|x| x.id == id && x.state == CaseState::Pending).ok_or("the court is not hearing such a case")?;
+            let j = k.judges.iter().find(|j| j.person == Some(who)).ok_or("this person does not sit on this case")?;
+            let o = court::opinion(w, ctx.data, c, case, j).ok_or("this person does not sit on this case")?;
             Ok((-o.strikes, "judge"))
         }
     }

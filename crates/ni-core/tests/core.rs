@@ -37,7 +37,7 @@ fn same_seed_and_commands_give_same_world() {
         }
         e.fingerprint()
     };
-    assert_eq!(run(1, false), run(1, true), "zapis w środku nie może zmienić przebiegu");
+    assert_eq!(run(1, false), run(1, true), "saving halfway must not change the run");
     assert_ne!(run(1, false), run(2, false));
 }
 
@@ -49,11 +49,11 @@ fn law_enact_and_undo_restore_state() {
     let before = (e.world.country(pl).policies.clone(), e.world.country(pl).measures.len());
     let ops = json!([{"op":"set_policy","policy":"audit_large","value":9.0},{"op":"embargo","country":"ARG","good":"natural_gas","on":true},{"op":"tariff","country":null,"good":"steel","rate":0.25}]);
     let out = e.execute(Command::new(pl, Source::Player, "pulse.law", json!({"ops": ops}))).unwrap();
-    assert_eq!(e.world.country(pl).policy(d.policy("audit_large")), 1.0, "wartość przycięta do zakresu");
+    assert_eq!(e.world.country(pl).policy(d.policy("audit_large")), 1.0, "value clamped to the range");
     assert_eq!(e.world.country(pl).measures.len(), before.1 + 2);
     assert_eq!(e.world.country(pl).politics.capital, 20.0);
     let undo = Command::new(pl, Source::Player, "pulse.law", json!({"ops": out.data}));
-    assert!(e.execute(undo.clone()).unwrap_err().contains("kapitału"));
+    assert!(e.execute(undo.clone()).unwrap_err().contains("capital"));
     e.execute(Command { source: Source::Editor, ..undo }).unwrap();
     assert_eq!((e.world.country(pl).policies.clone(), e.world.country(pl).measures.len()), before);
     assert!(e.world.settings.edited);
@@ -68,7 +68,7 @@ fn editor_sets_fields_but_never_the_ledger() {
     e.execute(set("countries/0/politics/approval", json!(0.9))).unwrap();
     assert_eq!(e.world.countries[0].politics.approval, 0.9);
     assert!(e.execute(set("countries/0/econ/ledger/issued", json!(1))).is_err());
-    assert!(e.execute(set("countries/0/politics/approval", json!("dużo"))).is_err());
+    assert!(e.execute(set("countries/0/politics/approval", json!("a lot"))).is_err());
     assert!(e.execute(Command { source: Source::Player, ..set("countries/0/politics/approval", json!(1.0)) }).is_err());
     e.execute(Command::new(CountryId(0), Source::Editor, "editor.money", json!({"country": e.world.countries[0].iso3, "account": 0, "amount": 100.0}))).unwrap();
     e.check().unwrap();

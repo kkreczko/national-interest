@@ -4,7 +4,7 @@ use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 fn load(year: i32) -> Arc<GameData> { Arc::new(GameData::load_start(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data").as_path(), year).unwrap()) }
 fn members(d: &GameData, bloc: &str) -> usize { d.countries.iter().filter(|c| c.blocs.iter().any(|b| b == bloc)).count() }
-fn within(what: &str, got: f64, want: f64, by: f64) { assert!((got / want - 1.0).abs() <= by, "{what}: {got:.3} zamiast {want:.3}"); }
+fn within(what: &str, got: f64, want: f64, by: f64) { assert!((got / want - 1.0).abs() <= by, "{what}: {got:.3} instead of {want:.3}"); }
 
 const FACTS: [(i32, &str, f64, f64, f64, f64); 32] = [
     (2000, "USA", 10_000.0, 282.0, 0.56, 0.042), (2000, "CHN", 1_250.0, 1_262.0, 0.23, 0.035), (2000, "DEU", 2_050.0, 82.2, 0.60, 0.083), (2000, "POL", 172.0, 38.4, 0.39, 0.145),
@@ -30,11 +30,11 @@ fn every_year_starts_from_its_own_figures() {
         let c = w.country(d.find_country(iso).unwrap());
         let tag = |k: &str| format!("{iso} {y} {k}");
         let known = d.countries[d.find_country(iso).unwrap().i()].ind("gdp_musd") / 1e3;
-        within(&tag("PKB w danych"), known, gdp, 0.1);
-        within(&tag("PKB w grze"), c.econ.m.gdp / c.econ.m.fx / 1e3, known, 0.15);
-        within(&tag("ludność"), c.population() / 1e3, people, 0.03);
-        within(&tag("dług"), c.econ.m.debt / c.econ.m.gdp, debt, 0.15);
-        assert!((c.econ.m.unemployment - jobless).abs() < 0.015, "{}: {:.3} zamiast {jobless}", tag("bezrobocie"), c.econ.m.unemployment);
+        within(&tag("GDP in the data"), known, gdp, 0.1);
+        within(&tag("GDP in the game"), c.econ.m.gdp / c.econ.m.fx / 1e3, known, 0.15);
+        within(&tag("population"), c.population() / 1e3, people, 0.03);
+        within(&tag("debt"), c.econ.m.debt / c.econ.m.gdp, debt, 0.15);
+        assert!((c.econ.m.unemployment - jobless).abs() < 0.015, "{}: {:.3} instead of {jobless}", tag("unemployment"), c.econ.m.unemployment);
     }
 }
 
@@ -84,13 +84,13 @@ fn two_years(y: i32) {
 fn a_save_remembers_its_start() {
     let dir = std::env::temp_dir().join(format!("ni-starts-{}", std::process::id()));
     let s = Shared::new(load(START_YEAR), dir.join("saves"), dir.join("config"));
-    s.new_game(&json!({"mode": "observer", "start": 2008, "seed": 5, "name": "dawniej"})).unwrap();
+    s.new_game(&json!({"mode": "observer", "start": 2008, "seed": 5, "name": "long-ago"})).unwrap();
     let look = |s: &Shared| s.with(|g| Ok((g.meta.start, g.engine.data.start, g.engine.world.date))).unwrap();
     assert_eq!(look(&s), (2008, 2008, Date::new(2008, 1)));
-    s.with(|g| s.save(g, "stary-start")).unwrap();
-    s.new_game(&json!({"mode": "observer", "seed": 5, "name": "dziś"})).unwrap();
+    s.with(|g| s.save(g, "old-start")).unwrap();
+    s.new_game(&json!({"mode": "observer", "seed": 5, "name": "today"})).unwrap();
     assert_eq!(look(&s).0, START_YEAR);
-    s.load("stary-start").unwrap();
+    s.load("old-start").unwrap();
     assert_eq!(look(&s), (2008, 2008, Date::new(2008, 1)));
     std::fs::remove_dir_all(&dir).ok();
 }

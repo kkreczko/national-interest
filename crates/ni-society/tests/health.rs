@@ -33,11 +33,11 @@ fn a_contagious_disease_travels_the_world_and_closed_borders_only_delay_it() {
     };
     let (open, free_n, free_dead) = run(false);
     let (shut, shut_n, shut_dead) = run(true);
-    println!("otwarte granice: DEU {:?} BRA {:?}, państwa {free_n}, zgony {free_dead:.0} tys.", open.0, open.1);
-    println!("zamknięte granice: DEU {:?} BRA {:?}, państwa {shut_n}, zgony {shut_dead:.0} tys.", shut.0, shut.1);
+    println!("open borders: DEU {:?} BRA {:?}, countries {free_n}, deaths {free_dead:.0} k", open.0, open.1);
+    println!("closed borders: DEU {:?} BRA {:?}, countries {shut_n}, deaths {shut_dead:.0} k", shut.0, shut.1);
     assert!(free_n > 150 && open.0.is_some() && open.1.is_some());
-    assert!(shut.0.unwrap_or(99) > open.0.unwrap() && shut_n > 60, "zamknięcie granic ma opóźniać, nie zatrzymywać");
-    assert!(shut_dead < free_dead * 1.3, "samo zamknięcie granic nie ratuje: {shut_dead} {free_dead}");
+    assert!(shut.0.unwrap_or(99) > open.0.unwrap() && shut_n > 60, "closing borders should delay, not stop");
+    assert!(shut_dead < free_dead * 1.3, "closing borders alone does not save: {shut_dead} {free_dead}");
 }
 
 #[test]
@@ -66,10 +66,10 @@ fn lockdown_saves_lives_costs_activity_and_drags_down_trust() {
     let free = run(0.0, 0);
     let short = run(0.8, 4);
     let long = run(0.8, 28);
-    println!("bez lockdownu {free:?}\nkrótki {short:?}\ndługi {long:?}");
-    assert!(long.0 < free.0 * 0.85, "długie obostrzenia mają ratować życie: {} {}", long.0, free.0);
-    assert!(short.4 > free.4, "krótki lockdown ma przesunąć szczyt zgonów: {} {}", short.4, free.4);
-    assert!(short.5 < free.5 - 0.08 && free.5 > 0.9, "lockdown ma kosztować aktywność: {short:?} {free:?}");
+    println!("no lockdown {free:?}\nshort {short:?}\nlong {long:?}");
+    assert!(long.0 < free.0 * 0.85, "long restrictions should save lives: {} {}", long.0, free.0);
+    assert!(short.4 > free.4, "a short lockdown should shift the peak of deaths: {} {}", short.4, free.4);
+    assert!(short.5 < free.5 - 0.08 && free.5 > 0.9, "a lockdown should cost activity: {short:?} {free:?}");
     assert!(long.2 < short.2 - 0.01 && long.3 > 0.5);
 }
 
@@ -83,7 +83,7 @@ fn vaccination_ends_the_wave_and_weak_health_care_dies_more() {
     }
     let g = &e.world.plagues.list[i];
     let dosed = e.world.countries.iter().map(|c| c.society.response.dosed * c.population()).sum::<f64>() / e.world.countries.iter().map(|c| c.population()).sum::<f64>();
-    println!("szczepionka {:?}, zaszczepieni {:.2}, szczyt {:.1}, teraz {:.1}", g.vaccine, dosed, g.peak, g.killed);
+    println!("vaccine {:?}, vaccinated {:.2}, peak {:.1}, now {:.1}", g.vaccine, dosed, g.peak, g.killed);
     assert!(g.vaccine.is_some() && dosed > 0.1);
     assert!(g.killed < g.peak * 0.5 || g.over.is_some());
     let one = |health: f64| {
@@ -95,7 +95,7 @@ fn vaccination_ends_the_wave_and_weak_health_care_dies_more() {
         g.dead / g.cases.max(1e-9)
     };
     let (good, bad) = (one(0.92), one(0.3));
-    println!("zgony na zakażenie: sprawna ochrona zdrowia {good:.4}, słaba {bad:.4}");
+    println!("deaths per infection: good health care {good:.4}, weak {bad:.4}");
     assert!(bad > good * 1.3, "{bad} {good}");
 }
 
@@ -108,7 +108,7 @@ fn ai_reacts_to_an_epidemic_and_saving_measures_survives_a_save() {
     months(&mut e, 14);
     let acting = e.world.countries.iter().filter(|c| c.society.response.lockdown + c.society.response.borders + c.society.response.testing > 0.2).count();
     let hard: Vec<&str> = e.world.countries.iter().filter(|c| c.society.response.lockdown > 0.3).map(|c| c.iso3.as_str()).take(8).collect();
-    println!("reagujące państwa {acting}, twarde lockdowny {hard:?}, zgony {:.0} tys.", dead(&e, i));
+    println!("countries reacting {acting}, hard lockdowns {hard:?}, deaths {:.0} k", dead(&e, i));
     assert!(acting > 8, "{acting}");
     let bytes = e.save().unwrap();
     let back = Engine::load(data(), vec![Box::new(SocietySystem)], Box::new(Idle), &bytes).unwrap();
@@ -123,7 +123,7 @@ fn hiding_the_data_can_be_exposed_and_texts_exist() {
     let i = outbreak(&mut e, "filovirus", "COD-00");
     set_policy(&mut e, "COD", "press_freedom", 0.8);
     for _ in 0..24 { e.world.country_mut(id("COD")).society.response.secrecy = 0.8; months(&mut e, 1); }
-    println!("ujawnione {}, znane od {:?}", e.world.events.iter().filter(|x| x.key == "plague.hidden_exposed").count(), e.world.plagues.list[i].known);
+    println!("disclosed {}, known since {:?}", e.world.events.iter().filter(|x| x.key == "plague.hidden_exposed").count(), e.world.plagues.list[i].known);
     let d = data();
     for x in &e.world.events { assert!(d.has_text(&format!("event.{}.title", x.key)) && d.has_text(&format!("event.{}.body", x.key)), "{}", x.key); }
     for k in ["plague.alarm", "plague.leak", "plague.known", "plague.variant", "plague.variant_worse", "plague.vaccine", "plague.over", "plague.endemic", "plague.hidden_exposed", "plague.lab_exposed", "plague.overload", "plague.protest", "plague.doubt", "plague.lifted", "plague.shared", "ills.addiction", "ills.resistance", "ills.elder"] { assert!(d.has_text(&format!("event.{k}.title")) && d.has_text(&format!("event.{k}.body")), "{k}"); }
@@ -141,11 +141,11 @@ fn an_epidemic_appears_on_its_own_but_not_too_often() {
         for g in &e.world.plagues.list { if g.since.year() == e.world.date.year() - 1 { seen.push((g.name.clone(), g.kind.clone(), g.lab, g.reached.len(), (g.dead * 1000.0).round(), y)); } }
     }
     let big = seen.iter().filter(|x| x.3 > 40 && x.4 > 1e6).count();
-    println!("w 30 lat chorób {}, globalnych {big}: {:?}", seen.len(), seen.iter().take(12).collect::<Vec<_>>());
+    println!("diseases in 30 years {}, global {big}: {:?}", seen.len(), seen.iter().take(12).collect::<Vec<_>>());
     assert!((1..12).contains(&seen.len()), "{}", seen.len());
     assert!(big <= 5, "{big}");
     let worst = e.world.plagues.list.iter().map(|g| g.dead * 1000.0).fold(0.0, f64::max);
-    println!("najgorsza epidemia zabiła {worst:.0} osób");
+    println!("the worst epidemic killed {worst:.0} people");
     assert!(worst < 3.5e8, "{worst}");
 }
 

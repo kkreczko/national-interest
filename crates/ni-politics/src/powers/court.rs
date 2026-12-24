@@ -112,7 +112,7 @@ pub fn consider(w: &mut World, ctx: &Ctx, c: CountryId, reading: Reading, mood: 
     let mut rng = ctx.rng("powers.case", (c.0 as u64) << 32 | law.0 as u64);
     let due = w.date.plus(if k.doctrine { 1 } else { 2 + rng.below(4) as i32 });
     let date = w.date;
-    let k = w.country_mut(c).politics.powers.court.as_mut().expect("trybunał");
+    let k = w.country_mut(c).politics.powers.court.as_mut().expect("court");
     let id = k.next;
     k.next += 1;
     k.cases.push(Case { id, law, title: title.clone(), by, grounds: grounds.clone(), merit: m * k.reach, filed: date, due, state: CaseState::Pending, ruled: None, votes: vec![], promises: vec![], pressure: 0.0, lean });
@@ -148,14 +148,14 @@ fn rule(w: &mut World, ctx: &Ctx, c: CountryId, id: u32) {
 fn find(w: &mut World, c: CountryId, id: u32) -> Option<&mut Case> { w.country_mut(c).politics.powers.court.as_mut()?.cases.iter_mut().find(|x| x.id == id) }
 
 pub fn comply(w: &mut World, ctx: &Ctx, c: CountryId, id: u32) -> Result<CauseId, String> {
-    let case = find(w, c, id).filter(|x| matches!(x.state, CaseState::Struck | CaseState::Defied)).cloned().ok_or("nie ma takiego wyroku")?;
+    let case = find(w, c, id).filter(|x| matches!(x.state, CaseState::Struck | CaseState::Defied)).cloned().ok_or("there is no such ruling")?;
     let cause = w.cause(None, "cause.court", args! {"title" => case.title.clone(), "country" => EntityRef::Country(c)}, false);
     let previous = w.country(c).politics.laws.iter().rev().find(|l| l.cause == case.law && !l.repealed).map(|l| l.previous.clone());
     if let Some(ops) = previous {
         ni_core::laws::enact(w, ctx.data, c, &ops, cause);
         if let Some(l) = w.country_mut(c).politics.laws.iter_mut().find(|l| l.cause == case.law) { l.repealed = true; }
     }
-    let k = w.country_mut(c).politics.powers.court.as_mut().ok_or("brak trybunału")?;
+    let k = w.country_mut(c).politics.powers.court.as_mut().ok_or("there is no court")?;
     k.authority = (k.authority + 0.01).min(1.0);
     if let Some(x) = find(w, c, id) { x.state = CaseState::Obeyed; }
     w.emit(Event::new("politics.court_obeyed", 30.0).country(c).cause(cause).args(args! {"country" => EntityRef::Country(c), "title" => case.title}));
@@ -166,7 +166,7 @@ pub fn defy_cost(co: &Country) -> (f64, f64) {
     (0.02 + 0.13 * a, 0.05 + 0.12 * a)
 }
 pub fn defy(w: &mut World, ctx: &Ctx, c: CountryId, id: u32) -> Result<CauseId, String> {
-    let case = find(w, c, id).filter(|x| x.state == CaseState::Struck).cloned().ok_or("nie ma takiego wyroku")?;
+    let case = find(w, c, id).filter(|x| x.state == CaseState::Struck).cloned().ok_or("there is no such ruling")?;
     let (legit, mood) = defy_cost(w.country(c));
     let cause = w.cause(Some(c), "cause.defy_court", args! {"title" => case.title.clone(), "country" => EntityRef::Country(c)}, false);
     let authority = w.country(c).politics.powers.court.as_ref().map_or(0.0, |k| k.authority);
@@ -231,9 +231,9 @@ pub fn seat(w: &mut World, c: CountryId, who: PersonId) -> Result<(), String> {
     let views = w.person(who).views;
     let lead = government::lead(&w.country(c).politics);
     let v = government::lead_views(&w.country(c).politics);
-    let k = w.country_mut(c).politics.powers.court.as_mut().ok_or("w tym kraju żaden sąd nie bada ustaw")?;
+    let k = w.country_mut(c).politics.powers.court.as_mut().ok_or("no court reviews laws in this country")?;
     let term = k.term_months;
-    let j = k.judges.iter_mut().find(|j| j.vacant.is_some()).ok_or("w sądzie nie ma wolnego miejsca")?;
+    let j = k.judges.iter_mut().find(|j| j.vacant.is_some()).ok_or("there is no vacancy on the court")?;
     *j = Judge { person: Some(who), views, party: lead.filter(|_| view_distance(&views, &v) < 0.32), until: (term > 0).then(|| date.plus(term)), vacant: None };
     let x = w.person_mut(who);
     x.influence = x.influence.max(0.45);

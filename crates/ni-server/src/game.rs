@@ -42,7 +42,7 @@ impl Shared {
     pub fn new(data: Arc<GameData>, saves: PathBuf, llm: PathBuf) -> Arc<Self> {
         let hub = Arc::new(ni_llm::Hub::open(llm));
         let local = hub.config().local;
-        if local.enabled { if let Err(e) = hub.local.start(&local) { eprintln!("model lokalny: {e}"); } }
+        if local.enabled { if let Err(e) = hub.local.start(&local) { eprintln!("local model: {e}"); } }
         Arc::new(Shared { eras: Mutex::new(BTreeMap::from([(data.start, data.clone())])), data, game: RwLock::new(None), hub, saves, pending: 0.into(), running: false.into(), auto: false.into(), private: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), report: Mutex::new(Value::Null), saving: Default::default() })
     }
     pub fn read(&self) -> RwLockReadGuard<'_, Option<Game>> { self.game.read().unwrap_or_else(|e| e.into_inner()) }
@@ -92,7 +92,7 @@ impl Shared {
             let c = data.find_country(iso).ok_or(format!("unknown country {iso}"))?;
             if Some(c) != country { engine.execute(control(&data, c, &Controller::Llm { profile: prof.as_str().unwrap_or_default().into() }))?; }
         }
-        let meta = Meta { name: p["name"].as_str().unwrap_or("Partia").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Gracz").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme };
+        let meta = Meta { name: p["name"].as_str().unwrap_or("Game").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Player").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme };
         self.install(Game { engine, meta });
         self.with(|g| { self.autosave(g); Ok(self.status(g)) })
     }

@@ -47,10 +47,10 @@ fn wanted(w: &World, d: &GameData, cmd: &Command) -> Result<BTreeMap<String, f64
     let c = w.country(cmd.actor);
     let mut now: Vec<f64> = TECH_FIELDS.iter().map(|k| c.tech.focus.get(*k).copied().unwrap_or(0.0)).collect();
     if let Some(o) = cmd.params.get("shares").and_then(Value::as_object) {
-        for (k, x) in o { now[field(k).ok_or("unknown field")?] = x.as_f64().filter(|x| x.is_finite() && *x >= 0.0).ok_or("udziały muszą być liczbami nieujemnymi")?; }
+        for (k, x) in o { now[field(k).ok_or("unknown field")?] = x.as_f64().filter(|x| x.is_finite() && *x >= 0.0).ok_or("shares must be non-negative numbers")?; }
     } else if cmd.action == "tech.strategy" {
         let s = cmd.str("strategy")?;
-        let s = STRATEGIES.iter().find(|x| x.0 == s).ok_or("nieznana strategia")?;
+        let s = STRATEGIES.iter().find(|x| x.0 == s).ok_or("unknown strategy")?;
         now = { let f = start::focus(crate::stat(d), d, c); TECH_FIELDS.iter().map(|k| f[*k]).collect() };
         for (f, k) in s.1 { now[*f] *= k; }
     } else {
@@ -64,7 +64,7 @@ fn wanted(w: &World, d: &GameData, cmd: &Command) -> Result<BTreeMap<String, f64
     Ok(TECH_FIELDS.iter().zip(now).map(|(k, x)| (k.to_string(), x / sum)).collect())
 }
 fn moved(c: &Country, v: &BTreeMap<String, f64>) -> f64 { v.iter().map(|(k, x)| (x - c.tech.focus.get(k).copied().unwrap_or(0.0)).abs()).sum::<f64>() / 2.0 }
-fn venture<'a>(c: &'a Country, id: &str) -> Result<&'a Venture, String> { c.tech.ventures.iter().find(|v| v.what == id).ok_or("nie prowadzimy takiego programu".into()) }
+fn venture<'a>(c: &'a Country, id: &str) -> Result<&'a Venture, String> { c.tech.ventures.iter().find(|v| v.what == id).ok_or("we are not running such a programme".into()) }
 
 pub fn agrees_partner(w: &World, d: &GameData, me: CountryId, to: CountryId, v: &Venture, share: f64) -> bool {
     let c = w.country(to);
@@ -113,8 +113,8 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
                 if let Some(e) = blocked(w, d, me, id, mega) { return Err(e); }
                 if c.tech.ventures.len() >= MAX_VENTURES { return Err("we are already running as many programmes as we can oversee".into()); }
             }
-            let (cost, months) = bill(w, d, me, id, mega).ok_or("nieznany program badawczy")?;
-            let (_, _, _, needs, prestige) = terms(crate::stat(d), id, mega).ok_or("nieznany program badawczy")?;
+            let (cost, months) = bill(w, d, me, id, mega).ok_or("unknown research programme")?;
+            let (_, _, _, needs, prestige) = terms(crate::stat(d), id, mega).ok_or("unknown research programme")?;
             let margin = lead(c, &needs);
             let gdp = c.econ.m.gdp_real.max(1e-9);
             let done = old.map_or(0.0, |v| v.progress);
@@ -222,8 +222,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             }
             let st = crate::stat(d);
             let secret = !mega && st.find(&what).is_some_and(|b| b.secret);
-            let (_, _, risk, _, prestige) = terms(st, &what, mega).ok_or("nieznany program badawczy")?;
-            let (cost, _) = bill(w, d, me, &what, mega).ok_or("nieznany program badawczy")?;
+            let (_, _, risk, _, prestige) = terms(st, &what, mega).ok_or("unknown research programme")?;
+            let (cost, _) = bill(w, d, me, &what, mega).ok_or("unknown research programme")?;
             let waste = 1.0 - w.country(me).politics.stability.clamp(0.0, 1.0) * 0.5 - 0.5 * w.country(me).policy(d.policy("anticorruption"));
             let mut rng = ctx.rng("tech.cost", me.0 as u64 * 1000 + w.country(me).tech.ventures.len() as u64);
             let hidden = cost * (0.95 + rng.f() * (0.35 + 0.9 * risk) * (0.7 + 0.8 * waste));

@@ -113,7 +113,7 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
     }).collect();
     let mut region_loc = vec![(CountryId(0), 0); data.regions.len()];
     for (ri, r) in data.regions.iter().enumerate() {
-        let ci = data.find_country(&r.iso3).expect("sprawdzone przy wczytaniu");
+        let ci = data.find_country(&r.iso3).expect("checked on load");
         let d = &data.countries[ci.i()];
         let c = &mut countries[ci.i()];
         let mut rng = Rng::derive(seed, 0, "genesis.region", ri as u64);

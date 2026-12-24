@@ -40,8 +40,17 @@ pub struct Person {
     #[serde(default)] pub last_act: Option<(Date, String)>,
     #[serde(default)] pub vitals: super::Vitals,
 }
+pub fn spelled<'a>(name: &'a str, lang: &str) -> &'a str {
+    match name.split_once('|') { Some((a, b)) if !a.ends_with(' ') && !b.starts_with(' ') => if lang == "pl" { a } else { b }, _ => name }
+}
+pub fn both(f: impl Fn(&str) -> String) -> String {
+    let (a, b) = (f("pl"), f("en"));
+    if a == b { a } else { format!("{a}|{b}") }
+}
+
 impl Person {
-    pub fn name(&self) -> String { format!("{} {}", self.first, self.last) }
+    pub fn name(&self) -> String { both(|l| self.called(l)) }
+    pub fn called(&self, lang: &str) -> String { format!("{} {}", spelled(&self.first, lang), spelled(&self.last, lang)) }
     pub fn active(&self) -> bool { self.status == LifeStatus::Active }
     pub fn opinion_of(&self, e: EntityRef) -> f64 { self.opinion.get(&e).copied().unwrap_or(0.0) }
     pub fn age(&self, d: Date) -> i32 { d.year() - self.born }

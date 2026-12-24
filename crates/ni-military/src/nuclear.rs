@@ -44,8 +44,8 @@ pub fn enrich(c: &mut Country, usd: f64) -> bool {
 }
 pub fn obstacle(c: &Country) -> Option<&'static str> {
     if c.military.nukes > 0 { Some("we already have an arsenal") }
-    else if !knows(c) { Some("nasza nauka jądrowa jest zbyt słaba: najpierw badania nad technologią jądrową") }
-    else if c.forces.arsenal.material >= 1.0 && !designed(c) { Some("mamy już materiał, brakuje konstrukcji głowicy: potrzebny przełom „bomba atomowa” w badaniach") }
+    else if !knows(c) { Some("our nuclear science is too weak: research nuclear technology first") }
+    else if c.forces.arsenal.material >= 1.0 && !designed(c) { Some("we already have the material but no warhead design: the “atomic bomb” breakthrough is needed in research") }
     else { None }
 }
 

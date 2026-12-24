@@ -80,7 +80,7 @@ pub fn begin(w: &mut World, ctx: &Ctx, c: CountryId, script: &Script, s: Spark) 
     let mut people = std::collections::BTreeMap::new();
     let mut made = std::collections::BTreeMap::new();
     for (i, (role, from)) in script.cast.iter().enumerate() {
-        if from == "made" { made.insert(role.clone(), crate::brand::stranger(ctx.data, c, w.settings.lang == "pl", &mut ctx.rng("crisis.name", (c.0 as u64) << 8 | i as u64))); } else if let Some(x) = cast(w, c, from, &s) { people.insert(role.clone(), x); } else { made.insert(role.clone(), "#politics.unnamed".into()); }
+        if from == "made" { made.insert(role.clone(), crate::brand::stranger(ctx.data, c, &mut ctx.rng("crisis.name", (c.0 as u64) << 8 | i as u64))); } else if let Some(x) = cast(w, c, from, &s) { people.insert(role.clone(), x); } else { made.insert(role.clone(), "#politics.unnamed".into()); }
     }
     let cause = s.cause.unwrap_or_else(|| w.cause(Some(c), "cause.crisis", args! {"country" => E::Country(c), "title" => format!("#crisis.{}.title", script.id)}, false));
     let b = &mut w.country_mut(c).politics.crisis;
@@ -125,10 +125,10 @@ pub fn wait(w: &mut World, ctx: &Ctx, c: CountryId, hours: f64) {
     let left = cr.due - cr.hour;
     flow(w, ctx, c, hours.min(left).max(0.0));
     if hours + 1e-6 < left { return; }
-    let cr = w.country(c).politics.crisis.open.clone().expect("trwa");
+    let cr = w.country(c).politics.crisis.open.clone().expect("in progress");
     let Some(ph) = book::get(ctx.data, &cr.kind).and_then(|s| s.phase(&cr.phase)) else { return };
     let a = args(w, c, &cr);
-    let open = w.country_mut(c).politics.crisis.open.as_mut().expect("trwa");
+    let open = w.country_mut(c).politics.crisis.open.as_mut().expect("in progress");
     open.steps.push(CrisisStep { phase: cr.phase.clone(), option: "late".into(), hour: cr.hour, ok: false, odds: 0.0 });
     open.feed.push(Dispatch { hour: cr.hour, key: format!("crisis.{}.{}.late", cr.kind, cr.phase), args: a, source: "clock".into(), sure: 1.0, kind: "result".into() });
     branch(w, ctx, c, &ph.late);
@@ -150,12 +150,12 @@ pub fn choose(w: &mut World, ctx: &Ctx, c: CountryId, id: &str) -> Option<bool> 
     Some(ok)
 }
 fn branch(w: &mut World, ctx: &Ctx, c: CountryId, b: &Branch) {
-    let cr = w.country(c).politics.crisis.open.clone().expect("trwa");
+    let cr = w.country(c).politics.crisis.open.clone().expect("in progress");
     apply(w, ctx, c, &cr, &b.fx);
     if w.country(c).politics.crisis.open.is_none() { return; }
     if !b.end.is_empty() { close(w, ctx, c, &b.end); return; }
     let Some(script) = book::get(ctx.data, &cr.kind) else { return };
-    let open = w.country_mut(c).politics.crisis.open.as_mut().expect("trwa");
+    let open = w.country_mut(c).politics.crisis.open.as_mut().expect("in progress");
     if let Some(ph) = script.phase(&b.to) { open.phase = b.to.clone(); open.opened = open.hour; open.due = open.hour + ph.hours; flow(w, ctx, c, 0.0); } else { open.due = open.due.max(open.hour + 6.0); }
 }
 fn pay(w: &mut World, c: CountryId, share: f64) {
@@ -217,7 +217,7 @@ fn deed(w: &mut World, ctx: &Ctx, c: CountryId, cr: &Crisis, d: &str) {
     }
 }
 fn close(w: &mut World, ctx: &Ctx, c: CountryId, id: &str) {
-    let cr = w.country(c).politics.crisis.open.clone().expect("trwa");
+    let cr = w.country(c).politics.crisis.open.clone().expect("in progress");
     let Some(script) = book::get(ctx.data, &cr.kind) else { return };
     let Some(end) = script.ending(id) else { panic!("crisis {} has no ending {id}", cr.kind) };
     apply(w, ctx, c, &cr, &end.fx);
@@ -276,7 +276,7 @@ pub fn settle(w: &mut World, ctx: &Ctx, c: CountryId) {
         choose(w, ctx, c, &id);
     }
     while w.country(c).politics.crisis.open.is_some() {
-        let (kind, ph) = { let cr = w.country(c).politics.crisis.open.as_ref().expect("trwa"); (cr.kind.clone(), cr.phase.clone()) };
+        let (kind, ph) = { let cr = w.country(c).politics.crisis.open.as_ref().expect("in progress"); (cr.kind.clone(), cr.phase.clone()) };
         let end = book::get(ctx.data, &kind).and_then(|s| s.phase(&ph).map(|p| p.late.end.clone()).filter(|e| !e.is_empty()).or_else(|| s.endings.last().map(|e| e.id.clone()))).expect("ending");
         close(w, ctx, c, &end);
     }

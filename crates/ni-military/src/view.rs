@@ -33,7 +33,7 @@ fn unit(w: &World, ctx: &Ctx, b: &Book, c: &Country, u: &Unit, full: bool) -> Va
     }
     o
 }
-fn person(w: &World, c: CountryId, p: PersonId) -> Value { let x = w.person(p); json!({"id": EntityRef::Person(p), "name": x.name(), "competence": r(x.traits.competence, 2), "courage": r(x.traits.courage, 2), "cunning": r(x.traits.cunning, 2), "loyalty": r(0.5 * x.traits.loyalty + 0.5 * (0.5 + 0.5 * x.opinion_of(cref(c))), 2), "influence": r(x.influence, 2)}) }
+fn person(w: &World, c: CountryId, p: PersonId) -> Value { let x = w.person(p); json!({"id": EntityRef::Person(p), "name": x.called(&w.settings.lang), "competence": r(x.traits.competence, 2), "courage": r(x.traits.courage, 2), "cunning": r(x.traits.cunning, 2), "loyalty": r(0.5 * x.traits.loyalty + 0.5 * (0.5 + 0.5 * x.opinion_of(cref(c))), 2), "influence": r(x.influence, 2)}) }
 
 fn sector(w: &World, ctx: &Ctx, b: &Book, s: &Sector, v: Viewer) -> Value {
     let x = &w.wars[s.war as usize];
@@ -60,7 +60,7 @@ fn brief(w: &World, ctx: &Ctx, x: &Battle, v: Viewer) -> Value {
     json!({
         "id": x.id, "war": x.war, "sector": x.sector, "region": x.region, "name": w.render(ctx.data, lang, "battle.name", &args! {"region" => EntityRef::Region(x.region)}), "attacker": x.attacker, "lead": x.lead, "side": mine, "limited": x.limited,
         "started": x.started, "hour": x.hour, "active": x.active(), "men": x.men.map(|m| (m / 500.0).round() * 500.0), "losses": x.losses.map(|m| (m / if near { 10.0 } else { 500.0 }).round() * if near { 10.0 } else { 500.0 }), "front_km": r((x.front - field::START).max(0.0), 1),
-        "gear_lost": x.gear_lost.iter().map(gear).collect::<Vec<_>>(), "civilian": x.civilian.round(), "commanders": x.commanders.map(|p| p.map(|p| w.person(p).name())),
+        "gear_lost": x.gear_lost.iter().map(gear).collect::<Vec<_>>(), "civilian": x.civilian.round(), "commanders": x.commanders.map(|p| p.map(|p| w.person(p).called(lang))),
         "verdict": x.verdict.as_ref().map(|q| json!({"winner": q.winner, "country": x.lead[q.winner as usize], "reason": q.reason, "text": ctx.data.text(lang, &format!("battle.reason.{}", q.reason)), "km": r(q.km, 1), "date": q.date, "factors": q.factors.iter().map(|(k, y)| json!({"key": k, "text": ctx.data.text(lang, k), "value": y})).collect::<Vec<_>>()})),
     })
 }

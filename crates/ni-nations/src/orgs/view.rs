@@ -31,7 +31,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, me: Option<CountryId>) -> Value {
     let bodies: Vec<Value> = BODIES.iter().map(|b| {
         let x = &o.bodies.get(*b).cloned().unwrap_or_default();
         json!({"id": b, "name": text(&format!("org.{b}")), "about": text(&format!("org.{b}.about")), "members": x.standing.iter().filter(|s| **s == Standing::Member).count(), "suspended": w.country_ids().filter(|c| o.standing(b, *c) == Standing::Suspended).collect::<Vec<_>>(),
-            "mine": me.map(|m| o.standing(b, m).id()), "head": person(w, x.head).map(|p| json!({"id": EntityRef::Person(p.id), "name": p.name(), "country": p.country}))})
+            "mine": me.map(|m| o.standing(b, m).id()), "head": person(w, x.head).map(|p| json!({"id": EntityRef::Person(p.id), "name": p.called(lang), "country": p.country}))})
     }).collect();
     let evader = |e: &Evader| e.known.is_some() || v.sees(e.country) || know(e.country) > 0.6;
     let mut cold: Vec<(CountryId, f64)> = w.country_ids().map(|c| (c, o.isolated(c))).filter(|x| x.1 > 0.15).collect();
@@ -50,7 +50,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, me: Option<CountryId>) -> Value {
         "loans": o.loans.iter().filter(|l| Some(l.country) == me || v.omniscient).map(|l| json!({"country": l.country, "sector": text(&format!("sector.{}", l.sector)), "total_usd": r(l.total, 0), "drawn_usd": r(l.drawn, 0), "owed_usd": r(l.owed, 0), "halted": l.halted})).collect::<Vec<_>>(),
         "trouble": me.map(|m| json!({"need": r(fund::need(w.country(m)), 2), "why": why(&fund::trouble(w.country(m)), 6), "quota": r(o.quota.get(m.i()).copied().unwrap_or(0.0), 4)})),
         "cases": o.dossiers.iter().filter(|d| d.stage >= Trial::Inquiry || Some(d.country) == me && d.evidence > 0.1).map(|d| json!({"id": d.id, "country": d.country, "victim": d.victim, "stage": d.stage.id(), "since": d.since.0, "evidence": r(d.evidence, 2), "limit": r(d.limit, 2), "referred": d.referred, "basis": court::basis(w, d).map(|b| text(&format!("court.basis.{b}"))), "facts": why(&d.facts, 6), "indicted": d.indicted.map(|x| x.0),
-            "suspects": d.suspects.iter().filter_map(|s| w.people.get(s.person.i()).map(|p| json!({"id": EntityRef::Person(p.id), "name": p.name(), "face": p.face, "female": p.female, "age": p.age(now), "fate": s.fate.id(), "since": s.since.0, "protected": court::protected(w, d.country, s.person)}))).collect::<Vec<_>>()})).collect::<Vec<_>>(),
+            "suspects": d.suspects.iter().filter_map(|s| w.people.get(s.person.i()).map(|p| json!({"id": EntityRef::Person(p.id), "name": p.called(lang), "face": p.face, "female": p.female, "age": p.age(now), "fate": s.fate.id(), "since": s.since.0, "protected": court::protected(w, d.country, s.person)}))).collect::<Vec<_>>()})).collect::<Vec<_>>(),
         "atom": w.country_ids().filter(|c| { let s = o.safeguards[c.i()]; o.member("atom", *c) && (s.access != Entry::Full || s.doubt > 0.12 || Some(*c) == me) }).map(|c| { let s = o.safeguards[c.i()]; json!({"country": c, "access": s.access.id(), "doubt": r(s.doubt, 2), "reported": s.reported.map(|x| x.0)}) }).collect::<Vec<_>>(),
         "outside_atom": w.country_ids().filter(|c| !o.member("atom", *c) && w.country(*c).military.nukes > 0).collect::<Vec<_>>(),
         "disputes": o.disputes.iter().rev().take(12).map(|d| json!({"id": d.id, "from": d.from, "to": d.to, "since": d.since.0, "due": d.due.0, "state": d.state.id(), "why": why(&d.why, 4)})).collect::<Vec<_>>(),

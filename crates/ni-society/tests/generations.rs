@@ -12,7 +12,7 @@ fn engine(seed: u64) -> Engine {
 fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
 fn months(e: &mut Engine, n: u32) { for _ in 0..n { e.step_month(&[]); } }
 fn parties(e: &mut Engine, c: &str) {
-    let sets: [(&str, &str, Views); 3] = [("Lewica", "Left", [-0.6, -0.3, -0.2, -0.1]), ("Centrum", "Centre", [0.1, 0.0, 0.0, 0.0]), ("Prawica", "Right", [0.4, 0.6, 0.5, 0.6])];
+    let sets: [(&str, &str, Views); 3] = [("Left", "Left", [-0.6, -0.3, -0.2, -0.1]), ("Centre", "Centre", [0.1, 0.0, 0.0, 0.0]), ("Right", "Right", [0.4, 0.6, 0.5, 0.6])];
     let p = &mut e.world.country_mut(id(c)).politics;
     p.parties = sets.iter().map(|(pl, en, views)| Party { name_pl: (*pl).into(), name_en: (*en).into(), short: (*pl).into(), color: "#888888".into(), views: *views, polls: 0.3, ..Default::default() }).collect();
 }
@@ -44,7 +44,7 @@ fn hyperinflation_and_war_cohorts_vote_differently_than_their_neighbours() {
         (g.views, g.trust, g.protest, g.marks.iter().map(|m| (m.kind.id(), m.weight)).collect::<Vec<_>>())
     };
     let (old, young) = (look("ARG", 1962), look("ARG", 1998));
-    println!("Argentyna rocznik 1962 {old:?}\nrocznik 1998 {young:?}");
+    println!("Argentina cohort 1962 {old:?}\ncohort 1998 {young:?}");
     assert!(old.3.iter().any(|x| x.0 == "hyperinflation" || x.0 == "repression"));
     assert!(old.1 < young.1 - 0.02 || old.0[0] > young.0[0] + 0.05);
     let mut e = e;
@@ -52,7 +52,7 @@ fn hyperinflation_and_war_cohorts_vote_differently_than_their_neighbours() {
     let q = e.query(Viewer { country: Some(id("DEU")), omniscient: true }, "society.generations", &json!({"country": "DEU"})).unwrap();
     let list = q["cohorts"].as_array().unwrap();
     let votes = |i: usize| list[i]["votes"][0]["name"].as_str().unwrap_or("").to_string();
-    println!("Niemcy: {} roczników, najstarszy głosuje na {}, najmłodszy na {}", list.len(), votes(0), votes(list.len() - 1));
+    println!("Germany: {} cohorts, the oldest votes for {}, the youngest for {}", list.len(), votes(0), votes(list.len() - 1));
     assert!(list.iter().any(|x| !x["marks"].as_array().unwrap().is_empty()));
     let far = list.iter().filter(|x| x["votes"][0]["share"].as_f64().unwrap_or(0.0) > 0.0).count();
     assert!(far > 3);
@@ -75,7 +75,7 @@ fn a_lived_shock_shows_up_in_the_cohort_and_in_relations_years_later() {
     }
     let c = e.world.country(id("POL"));
     let g = c.society.generations.list.iter().find(|g| born >= g.born && born < g.born + ni_society::cohorts::SPAN).unwrap();
-    println!("rocznik {born}: hiperinflacja {:.2} (było {:.2}), poglądy {:?}, znaki {:?}", g.weight[MarkKind::Hyperinflation.i()], before.0, g.views, g.marks.iter().map(|m| m.kind.id()).collect::<Vec<_>>());
+    println!("cohort {born}: hyperinflation {:.2} (was {:.2}), views {:?}, marks {:?}", g.weight[MarkKind::Hyperinflation.i()], before.0, g.views, g.marks.iter().map(|m| m.kind.id()).collect::<Vec<_>>());
     assert!(g.weight[MarkKind::Hyperinflation.i()] > before.0 + 0.15);
     assert!(g.views[0] > before.1 + 0.02 && c.society.trust < before.2);
     assert!(c.society.generations.live.iter().any(|x| x.1 == MarkKind::Hyperinflation));
@@ -92,8 +92,8 @@ fn quiet_decades_do_not_drift_the_generations() {
         for (x, y) in now.iter().zip(&b) { if (x - y).abs() > worst.0 { worst = ((x - y).abs(), c.iso3.clone()); } }
         assert!(c.society.generations.list.len() < 12, "{} {}", c.iso3, c.society.generations.list.len());
     }
-    println!("największy dryf podstawy pokoleniowej w 20 lat {worst:?}");
+    println!("largest drift of the generational baseline in 20 years {worst:?}");
     let pol = e.world.country(id("POL"));
-    println!("POL roczniki: {:?}", pol.society.generations.list.iter().map(|g| (g.born, (g.size * 1000.0).round())).collect::<Vec<_>>());
+    println!("POL cohorts: {:?}", pol.society.generations.list.iter().map(|g| (g.born, (g.size * 1000.0).round())).collect::<Vec<_>>());
     assert!(worst.0 < 0.2);
 }

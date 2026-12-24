@@ -28,8 +28,8 @@ pub fn actions() -> Vec<ActionDef> {
 }
 
 fn find(w: &World, cmd: &Command) -> Result<usize, String> {
-    let id = cmd.num("disaster").ok().or_else(|| cmd.str("disaster").ok().and_then(|s| s.parse().ok())).ok_or("wskaż klęskę")?;
-    w.climate.disasters.iter().position(|g| g.id as f64 == id).ok_or("nie ma takiej klęski".into())
+    let id = cmd.num("disaster").ok().or_else(|| cmd.str("disaster").ok().and_then(|s| s.parse().ok())).ok_or("choose a disaster")?;
+    w.climate.disasters.iter().position(|g| g.id as f64 == id).ok_or("there is no such disaster".into())
 }
 fn ours(w: &World, cmd: &Command) -> Result<usize, String> {
     let i = find(w, cmd)?;
@@ -158,7 +158,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "climate.answer" => {
             let i = ours(w, cmd)?;
             let from = cmd.country(d, "country")?;
-            let o = w.climate.disasters[i].offers.iter().find(|o| o.from == from && o.accepted.is_none()).ok_or("to państwo nie złożyło oferty")?;
+            let o = w.climate.disasters[i].offers.iter().find(|o| o.from == from && o.accepted.is_none()).ok_or("this country has made no offer")?;
             fx("aid", ops::fx(w, from, me, o.amount));
             if !cmd.flag("accept") { p.warnings.push("warn.climate.refuse".into()); }
         }
@@ -208,7 +208,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.warnings.push("warn.climate.probe".into());
         }
         "climate.prepare" => {
-            let k = kind(cmd.str("kind")?).ok_or("nieznany rodzaj przygotowań")?;
+            let k = kind(cmd.str("kind")?).ok_or("unknown kind of preparation")?;
             let goal = cmd.num("level")?.clamp(0.0, 1.0);
             let r = if k.local() && cmd.params.get("region").is_some_and(|v| !v.is_null()) { Some(region(w, d, cmd)?) } else { None };
             let zones = stat_of(d);
@@ -403,7 +403,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             Ok(Outcome { args: a, ..Outcome::ok(&result, cause) })
         }
         _ => {
-            let k = kind(cmd.str("kind")?).ok_or("nieznany rodzaj przygotowań")?;
+            let k = kind(cmd.str("kind")?).ok_or("unknown kind of preparation")?;
             let goal = cmd.num("level")?.clamp(0.0, 1.0);
             let r = if k.local() { region(w, d, cmd).ok() } else { None };
             let what = json!(format!("#choice.prepare.kind.{}", cmd.str("kind")?));

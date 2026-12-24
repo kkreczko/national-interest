@@ -13,7 +13,7 @@ pub fn read_frame(s: &mut impl Read) -> std::io::Result<Vec<u8>> {
     let mut len = [0; 4];
     s.read_exact(&mut len)?;
     let n = u32::from_be_bytes(len) as usize;
-    if n > MAX_FRAME { return Err(std::io::Error::other("za duża ramka")); }
+    if n > MAX_FRAME { return Err(std::io::Error::other("frame too large")); }
     let mut b = vec![0; n];
     s.read_exact(&mut b)?;
     Ok(b)
@@ -60,7 +60,7 @@ fn client(shared: &Arc<Shared>, mut stream: TcpStream, me: &mut Client, token: O
         if !me.authorized {
             let ok = method == "hello" && params["token"].as_str() == token;
             if ok { me.authorized = true; shared.clients.lock().unwrap().insert(me.id, tx.clone()); }
-            let _ = tx.send(frame(&if ok { json!({"id": id, "ok": true, "result": {}}) } else { json!({"id": id, "ok": false, "error": "podaj hasło serwera"}) }));
+            let _ = tx.send(frame(&if ok { json!({"id": id, "ok": true, "result": {}}) } else { json!({"id": id, "ok": false, "error": "enter the server password"}) }));
             if !ok { return Ok(()); }
             continue;
         }

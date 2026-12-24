@@ -39,6 +39,8 @@
  "action.nations.nuclear_test.desc": "Proof that the weapon works. A failed test proves the opposite.",
  "action.nations.nuclear_strike": "Nuclear strike",
  "action.nations.nuclear_strike.desc": "Hundreds of thousands of victims and almost certain retaliation if the victim or its ally has nuclear weapons.",
+ "bloc.intermarium": "Intermarium",
+ "bloc.three_seas": "Three Seas",
  "treaty.alliance": "military alliance",
  "treaty.defense_pact": "defence pact",
  "treaty.non_aggression": "non-aggression pact",

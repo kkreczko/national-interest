@@ -60,8 +60,8 @@ pub fn matters(w: &World, a: CountryId, p: PersonId) -> Vec<(String, String)> {
     v
 }
 fn stand(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, matter: &str) -> Result<f64, String> {
-    let s = system(ctx, "politics.stand").ok_or("brak polityki")?;
-    let v = s.query(w, ctx, Viewer { country: Some(a), omniscient: true }, "stand", &json!({"country": E::Country(a), "person": E::Person(p), "matter": matter})).ok_or("nieznana sprawa")??;
+    let s = system(ctx, "politics.stand").ok_or("no politics module")?;
+    let v = s.query(w, ctx, Viewer { country: Some(a), omniscient: true }, "stand", &json!({"country": E::Country(a), "person": E::Person(p), "matter": matter})).ok_or("unknown matter")??;
     Ok(v["score"].as_f64().unwrap_or(0.0))
 }
 fn resist(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, matter: &str, against: bool) -> Result<f64, String> {
@@ -100,7 +100,7 @@ fn price(w: &World, a: CountryId, p: PersonId, demand: &str) -> Option<f64> {
 }
 
 fn current(w: &World, a: CountryId, p: PersonId) -> Option<usize> { w.talks.iter().rposition(|t| t.country == a && t.with == p && !t.closed) }
-fn talk_id(w: &World, cmd: &Command) -> Result<usize, String> { let i = cmd.num("talk")? as usize; w.talks.get(i).filter(|t| t.country == cmd.actor).map(|_| i).ok_or("nie ma takiej rozmowy".into()) }
+fn talk_id(w: &World, cmd: &Command) -> Result<usize, String> { let i = cmd.num("talk")? as usize; w.talks.get(i).filter(|t| t.country == cmd.actor).map(|_| i).ok_or("there is no such conversation".into()) }
 fn system<'a>(ctx: &Ctx<'a>, action: &str) -> Option<&'a dyn System> { let id = action.split('.').next()?; ctx.systems.iter().find(|s| s.id() == id).map(|s| s.as_ref()) }
 
 fn may_commit(ctx: &Ctx, action: &str) -> bool {
@@ -112,7 +112,7 @@ fn may_commit(ctx: &Ctx, action: &str) -> bool {
     }
 }
 fn inner_preview(w: &World, ctx: &Ctx, c: &Command) -> Result<Preview, String> {
-    if c.action.starts_with("people.") { crate::preview(w, ctx, c) } else { system(ctx, &c.action).ok_or_else(|| format!("nieznana akcja {}", c.action))?.preview(w, ctx, c) }
+    if c.action.starts_with("people.") { crate::preview(w, ctx, c) } else { system(ctx, &c.action).ok_or_else(|| format!("unknown action {}", c.action))?.preview(w, ctx, c) }
 }
 
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
@@ -120,28 +120,28 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "people.talk" => {
             let p = cmd.person(w, "person")?;
             let x = w.person(p);
-            if !matches!(x.status, LifeStatus::Active | LifeStatus::Retired) && !(x.status == LifeStatus::Arrested && x.country == cmd.actor) { return Err("z tą osobą nie da się teraz porozmawiać".into()); }
-            if w.country(cmd.actor).politics.leader() == p { return Err("to ty kierujesz tym rządem".into()); }
+            if !matches!(x.status, LifeStatus::Active | LifeStatus::Retired) && !(x.status == LifeStatus::Arrested && x.country == cmd.actor) { return Err("this person cannot be talked to right now".into()); }
+            if w.country(cmd.actor).politics.leader() == p { return Err("you run this government yourself".into()); }
             let text = cmd.str("text")?.trim();
-            if text.is_empty() { return Err("pusta wypowiedź".into()); }
-            if text.chars().count() > 4000 { return Err("zbyt długa wypowiedź".into()); }
+            if text.is_empty() { return Err("nothing was said".into()); }
+            if text.chars().count() > 4000 { return Err("the message is too long".into()); }
             if intent(text) == Intent::Threat { allowed_text(w, Some(p), text)?; }
             Ok(Preview::default())
         }
         "people.deal" => {
             let p = cmd.person(w, "person")?;
-            if !w.person(p).active() { return Err("ta osoba jest nieosiągalna".into()); }
-            if w.country(cmd.actor).politics.leader() == p { return Err("to ty kierujesz tym rządem".into()); }
+            if !w.person(p).active() { return Err("this person cannot be reached".into()); }
+            if w.country(cmd.actor).politics.leader() == p { return Err("you run this government yourself".into()); }
             let demand = cmd.str("demand")?;
-            if !DEALS.contains(&demand) { return Err(format!("nieznana prośba {demand}")); }
+            if !DEALS.contains(&demand) { return Err(format!("unknown request {demand}")); }
             let pay = cmd.opt_num("amount", 0.0).max(0.0);
-            if pay > w.country(cmd.actor).econ.m.gdp.max(1.0) * 0.01 { return Err("to przekracza możliwości funduszu operacyjnego".into()); }
+            if pay > w.country(cmd.actor).econ.m.gdp.max(1.0) * 0.01 { return Err("this is beyond the operational fund".into()); }
             let v = Viewer { country: Some(cmd.actor), omniscient: false };
             let seen = seen_traits(w, v, p);
             let margin = if demand == "vote" {
                 let m = cmd.str("matter")?;
                 let gap = resist(w, ctx, cmd.actor, p, m, cmd.flag("against"))?;
-                if w.country(cmd.actor).politics.bills.iter().any(|b| m == format!("bill:{}", b.id) && b.promises.iter().any(|q| q.0 == p)) { return Err("ta osoba już coś obiecała w tej sprawie".into()); }
+                if w.country(cmd.actor).politics.bills.iter().any(|b| m == format!("bill:{}", b.id) && b.promises.iter().any(|q| q.0 == p)) { return Err("this person has already made a promise on this matter".into()); }
                 vote_margin(w, cmd.actor, p, &seen, gap, pay)
             } else { deal_margin(w, cmd.actor, p, &seen, demand, pay) };
             let mut out = Preview { success: Some(chance(margin + 0.1)), ..Default::default() };
@@ -151,7 +151,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         "people.confirm" => {
             let t = &w.talks[talk_id(w, cmd)?];
-            let c = t.pending.get(cmd.num("index")? as usize).ok_or("nie ma takiego ustalenia")?;
+            let c = t.pending.get(cmd.num("index")? as usize).ok_or("there is no such finding")?;
             if cmd.flag("reject") { return Ok(Preview::default()); }
             inner_preview(w, ctx, &Command { source: cmd.source, ..c.clone() })
         }
@@ -207,7 +207,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             if demand == "vote" && outrage(&w.person(p).traits, &matter, pay) { return Ok(exposed(w, a, p, &matter)); }
             let gap = if demand == "vote" { resist(w, ctx, a, p, &matter, against)? } else { 0.0 };
             let m = if demand == "vote" { vote_margin(w, a, p, &w.person(p).traits, gap, pay) } else { deal_margin(w, a, p, &w.person(p).traits, &demand, pay) };
-            if m < if cmd.params.get("summary").is_some() { -0.35 } else { 0.0 } { return Err(format!("{} nie zgadza się na te warunki", w.person(p).name())); }
+            if m < if cmd.params.get("summary").is_some() { -0.35 } else { 0.0 } { return Err(format!("{} does not accept these terms", w.person(p).called(&w.settings.lang))); }
             let cause = w.cause(Some(a), "cause.people.deal", args! {"who" => E::Person(p), "kind" => format!("#demand.people.{demand}")}, true);
             let home = w.person(p).country;
             if pay > 0.0 {
@@ -232,7 +232,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let c = w.talks[i].pending.remove(cmd.num("index")? as usize);
             if cmd.flag("reject") { return Ok(Outcome { key: "result.people.rejected".into(), ..Default::default() }); }
             let c = Command { source: cmd.source, ..c };
-            if c.action.starts_with("people.") { crate::apply(w, ctx, &c) } else { system(ctx, &c.action).ok_or("nieznana akcja")?.apply(w, ctx, &c) }
+            if c.action.starts_with("people.") { crate::apply(w, ctx, &c) } else { system(ctx, &c.action).ok_or("unknown action")?.apply(w, ctx, &c) }
         }
         _ => { let i = talk_id(w, cmd)?; w.talks[i].closed = true; w.talks[i].pending.clear(); Ok(Outcome { key: "result.people.close_talk".into(), ..Default::default() }) }
     }
@@ -426,7 +426,7 @@ pub fn persona(w: &World, ctx: &Ctx, viewer: Viewer, p: PersonId) -> Value {
     let co = w.country(x.country);
     let talk_country = viewer.country.map(E::Country).unwrap_or(own);
     let mut out = json!({
-        "name": x.name(), "gender": if x.female { "female" } else { "male" }, "age": x.age(w.date), "country": name(own),
+        "name": x.called(lang), "gender": if x.female { "female" } else { "male" }, "age": x.age(w.date), "country": name(own),
         "position": x.office.map(|o| text(&format!("office.{}", o.id()))).unwrap_or_else(|| text(&role_key(x))),
         "party": x.party.map(|i| name(E::Party(x.country, i))), "in_government": x.party.is_some_and(|i| co.politics.governing(i)) || x.office.is_some_and(|o| o != Office::OppositionLeader),
         "works_for": x.employer.map(name), "status": x.status, "influence": round(x.influence),
@@ -434,7 +434,7 @@ pub fn persona(w: &World, ctx: &Ctx, viewer: Viewer, p: PersonId) -> Value {
         "views": {"economy": axis(x.views[0], "left-wing", "free-market"), "society": axis(x.views[1], "progressive", "conservative"), "state": axis(x.views[2], "liberal", "authoritarian"), "foreign": axis(x.views[3], "internationalist", "nationalist")},
         "wants": text(&format!("goal.{}", x.goal)),
         "fears": {"general_fear": level(x.fear), "stress": level(x.stress), "hides": x.secrets.iter().filter(|s| !s.public && !s.fake).map(|s| w.render(d, lang, &format!("secret.{}", s.key), &s.args)).collect::<Vec<_>>()},
-        "family": x.family.iter().filter(|r| r.alive).map(|r| json!({"name": r.name, "relation": text(&format!("relation.{}", r.relation)), "adult": r.adult})).collect::<Vec<_>>(),
+        "family": x.family.iter().filter(|r| r.alive).map(|r| json!({"name": spelled(&r.name, lang), "relation": text(&format!("relation.{}", r.relation)), "adult": r.adult})).collect::<Vec<_>>(),
         "ties": ties, "attitude_to_own_government": round(x.opinion_of(own)), "true_feeling_about_own_government": round(feeling(w, p)), "why": thinks(own),
         "secret_plans_known": plans, "recent_news": news,
         "situation": {"approval": round(co.politics.approval), "stability": round(co.politics.stability), "inflation": round(co.econ.m.inflation), "unemployment": round(co.econ.m.unemployment), "regime": co.politics.regime},
@@ -445,7 +445,7 @@ pub fn persona(w: &World, ctx: &Ctx, viewer: Viewer, p: PersonId) -> Value {
         out["crisis_right_now"] = json!({"what": text(&format!("crisis.{}.title", k.kind)), "stage": text(&format!("crisis.{}.{}", k.kind, k.phase)), "own_role": k.cast.iter().find(|r| *r.1 == p).map(|r| text(&format!("crisis.role.{}", r.0))), "hours_left": (k.due - k.hour).round(), "tension": level(k.gauges.get("tension").copied().unwrap_or(0.5)), "latest_reports": k.feed.iter().rev().filter(|f| f.kind != "secret").take(4).map(|f| w.render(d, lang, &f.key, &f.args)).collect::<Vec<_>>()});
     }
     if let Some(c) = viewer.country {
-        out["talks_to"] = json!({"leader": w.people.get(w.country(c).politics.leader().i()).map(|p| p.name()), "country": name(E::Country(c)), "own_government": c == x.country, "attitude": round(x.opinion_of(talk_country)), "relations_between_countries": round(w.diplomacy.score(x.country, c))});
+        out["talks_to"] = json!({"leader": w.people.get(w.country(c).politics.leader().i()).map(|p| p.called(lang)), "country": name(E::Country(c)), "own_government": c == x.country, "attitude": round(x.opinion_of(talk_country)), "relations_between_countries": round(w.diplomacy.score(x.country, c))});
         if c != x.country { out["why_attitude_to_interlocutor"] = json!(thinks(talk_country)); }
         let hold: Vec<String> = w.ties.of(me).filter(|t| t.to == talk_country && matches!(t.kind, TieKind::Leverage | TieKind::Funds)).map(|t| text(&format!("tie.{}", tie_id(t.kind)))).collect();
         out["interlocutor_controls_by"] = json!(hold);

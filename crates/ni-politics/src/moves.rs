@@ -28,22 +28,22 @@ pub fn defs() -> Vec<ActionDef> {
 }
 
 fn party_of(w: &World, cmd: &Command, k: &str) -> Result<u8, String> {
-    match cmd.entity(k)? { E::Party(c, i) if c == cmd.actor && w.country(c).politics.parties.get(i as usize).is_some_and(|q| q.dissolved.is_none()) => Ok(i), _ => Err("to nie jest istniejąca partia z tego państwa".into()) }
+    match cmd.entity(k)? { E::Party(c, i) if c == cmd.actor && w.country(c).politics.parties.get(i as usize).is_some_and(|q| q.dissolved.is_none()) => Ok(i), _ => Err("this is not an existing party in this country".into()) }
 }
 fn given(cmd: &Command, k: &str) -> bool { cmd.params.get(k).is_some_and(|v| !v.is_null() && v.as_str() != Some("")) }
-fn mine(w: &World, c: CountryId) -> Result<u8, String> { government::lead(&w.country(c).politics).ok_or("rząd nie ma własnej partii".into()) }
+fn mine(w: &World, c: CountryId) -> Result<u8, String> { government::lead(&w.country(c).politics).ok_or("the government has no party of its own".into()) }
 fn region_of(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Option<RegionId>, String> {
     if !given(cmd, "region") { return Ok(None); }
-    let r = match cmd.str("region") { Ok(s) => ctx.data.find_region(s).or(match s.parse() { Ok(E::Region(r)) => Some(r), _ => None }), Err(_) => cmd.num("region").ok().map(|x| RegionId(x as u16)) }.ok_or("nieznany region")?;
-    if w.region_loc.get(r.i()).is_none_or(|x| x.0 != cmd.actor) { return Err("ten region nie należy do państwa".into()); }
+    let r = match cmd.str("region") { Ok(s) => ctx.data.find_region(s).or(match s.parse() { Ok(E::Region(r)) => Some(r), _ => None }), Err(_) => cmd.num("region").ok().map(|x| RegionId(x as u16)) }.ok_or("unknown region")?;
+    if w.region_loc.get(r.i()).is_none_or(|x| x.0 != cmd.actor) { return Err("this region does not belong to the country".into()); }
     Ok(Some(r))
 }
-fn group_of(cmd: &Command) -> Result<Option<usize>, String> { if !given(cmd, "group") { return Ok(None); } let s = cmd.str("group")?; GroupKind::ALL.iter().position(|g| g.id() == s).map(Some).ok_or("nieznana grupa".into()) }
-fn issue_of(cmd: &Command, k: &str) -> Result<Option<String>, String> { if !given(cmd, k) { return Ok(None); } let s = cmd.str(k)?; if appeal::ISSUES.iter().any(|x| x.0 == s) { Ok(Some(s.to_string())) } else { Err("nieznany temat".into()) } }
+fn group_of(cmd: &Command) -> Result<Option<usize>, String> { if !given(cmd, "group") { return Ok(None); } let s = cmd.str("group")?; GroupKind::ALL.iter().position(|g| g.id() == s).map(Some).ok_or("unknown group".into()) }
+fn issue_of(cmd: &Command, k: &str) -> Result<Option<String>, String> { if !given(cmd, k) { return Ok(None); } let s = cmd.str(k)?; if appeal::ISSUES.iter().any(|x| x.0 == s) { Ok(Some(s.to_string())) } else { Err("unknown topic".into()) } }
 fn insiders(w: &World, cmd: &Command) -> Vec<PersonId> {
     cmd.params.get("insiders").and_then(Value::as_array).into_iter().flatten().filter_map(|v| serde_json::from_value::<PersonId>(v.clone()).ok().or_else(|| match v.as_str().and_then(|s| s.parse().ok()) { Some(E::Person(p)) => Some(p), _ => None }).or_else(|| match serde_json::from_value::<E>(v.clone()) { Ok(E::Person(p)) => Some(p), _ => None })).filter(|p| w.people.get(p.i()).is_some_and(Person::active)).collect()
 }
-fn chief_of_services(w: &World, c: CountryId) -> Result<PersonId, String> { government::valid(w, c, w.country(c).politics.holder(Office::IntelligenceChief)).ok_or("bez szefa wywiadu nie da się tego zrobić po cichu".into()) }
+fn chief_of_services(w: &World, c: CountryId) -> Result<PersonId, String> { government::valid(w, c, w.country(c).politics.holder(Office::IntelligenceChief)).ok_or("this cannot be done quietly without an intelligence chief".into()) }
 fn budget(w: &World, cmd: &Command, max: f64) -> (f64, f64) { let b = cmd.opt_num("budget", 0.0).clamp(0.0, max); (b, b * w.country(cmd.actor).econ.m.gdp) }
 fn spend(w: &mut World, c: CountryId, money: f64, flow: Flow) -> f64 {
     let co = w.country_mut(c);
@@ -52,7 +52,7 @@ fn spend(w: &mut World, c: CountryId, money: f64, flow: Flow) -> f64 {
     match co.regions.get(cap).and_then(|r| r.econ.small_acc) { Some(to) if money > 0.0 => co.econ.ledger.pay(gov, to, money, flow), _ => 0.0 }
 }
 fn funds(b: f64) -> f64 { (b / 0.0004).sqrt() * 0.2 }
-fn ready(p: &Politics, key: &str, date: Date, months: i32) -> Result<(), String> { if p.anchors.get(key).is_some_and(|d| (date.0 as f64 - d) < months as f64) { Err("na kolejny taki ruch jest jeszcze za wcześnie".into()) } else { Ok(()) } }
+fn ready(p: &Politics, key: &str, date: Date, months: i32) -> Result<(), String> { if p.anchors.get(key).is_some_and(|d| (date.0 as f64 - d) < months as f64) { Err("it is too early for another such move".into()) } else { Ok(()) } }
 
 fn founding(w: &World, c: CountryId, x: PersonId, secret: bool, b: f64) -> f64 {
     let z = w.person(x);
@@ -82,13 +82,13 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "found_party" => {
             let x = cmd.person(w, "person")?;
             let kind = cmd.str("kind")?;
-            if !parties::KINDS.contains(&kind) { return Err("nieznany rodzaj partii".into()); }
+            if !parties::KINDS.contains(&kind) { return Err("unknown type of party".into()); }
             issue_of(cmd, "issue")?;
-            if !parties::room(pol) { return Err("scena polityczna jest już przepełniona".into()); }
+            if !parties::room(pol) { return Err("the political scene is already crowded".into()); }
             let z = w.person(x);
-            if z.country != c || !z.active() { return Err("ta osoba nie może założyć partii w tym państwie".into()); }
-            if pol.government.leader == x { return Err("szef rządu ma już swoją partię".into()); }
-            if given(cmd, "name") && !brand::allowed(ctx.data, cmd.str("name")?) { return Err("taka partia istnieje naprawdę; wybierz inną nazwę".into()); }
+            if z.country != c || !z.active() { return Err("this person cannot found a party in this country".into()); }
+            if pol.government.leader == x { return Err("the head of government already has a party".into()); }
+            if given(cmd, "name") && !brand::allowed(ctx.data, cmd.str("name")?) { return Err("such a party really exists; choose another name".into()); }
             if given(cmd, "against") { party_of(w, cmd, "against")?; }
             let secret = cmd.flag("secret");
             let (b, money) = budget(w, cmd, 0.002);
@@ -106,10 +106,10 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "merge" => {
             let (a, b) = (mine(w, c)?, party_of(w, cmd, "party")?);
             let form = cmd.str("form")?;
-            if a == b || !pol.parties[b as usize].live() { return Err("z tą partią nie da się połączyć".into()); }
-            if !["merger", "list"].contains(&form) { return Err("nieznana forma".into()); }
-            if form == "list" && !pol.next_election.is_some_and(|n| (0..=12).contains(&n.months_since(date))) { return Err("wspólną listę układa się najwyżej rok przed wyborami".into()); }
-            if form == "list" && pol.parties[b as usize].list.is_some() { return Err("ta partia jest już na wspólnej liście".into()); }
+            if a == b || !pol.parties[b as usize].live() { return Err("this party cannot be merged with".into()); }
+            if !["merger", "list"].contains(&form) { return Err("unknown form".into()); }
+            if form == "list" && !pol.next_election.is_some_and(|n| (0..=12).contains(&n.months_since(date))) { return Err("a joint list can be drawn up at most a year before the election".into()); }
+            if form == "list" && pol.parties[b as usize].list.is_some() { return Err("this party is already on a joint list".into()); }
             let will = parties::affinity(w, c, a, b, form);
             p.cost.capital = if form == "list" { 6.0 } else { 14.0 };
             p.success = Some(if will > 0.0 { 1.0 } else { 0.0 });
@@ -119,7 +119,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         "campaign" => {
             mine(w, c)?;
-            issue_of(cmd, "topic")?.ok_or("wybierz temat")?;
+            issue_of(cmd, "topic")?.ok_or("choose a topic")?;
             region_of(w, ctx, cmd)?;
             group_of(cmd)?;
             let (b, money) = budget(w, cmd, 0.002);
@@ -129,7 +129,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         "programme" => {
             let i = mine(w, c)?;
-            if !AXES.contains(&cmd.str("axis")?) { return Err("nieznana oś poglądów".into()); }
+            if !AXES.contains(&cmd.str("axis")?) { return Err("unknown axis of views".into()); }
             cmd.num("direction")?;
             ready(pol, "programme", date, 6)?;
             p.cost.capital = 8.0;
@@ -140,26 +140,26 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "party_leader" => {
             let i = mine(w, c)?;
             let x = cmd.person(w, "person")?;
-            if w.person(x).party != Some(i) || !w.person(x).active() { return Err("ta osoba nie należy do partii rządzącej".into()); }
-            if pol.parties[i as usize].leader == Some(x) { return Err("ta osoba już kieruje partią".into()); }
+            if w.person(x).party != Some(i) || !w.person(x).active() { return Err("this person is not in the governing party".into()); }
+            if pol.parties[i as usize].leader == Some(x) { return Err("this person already leads the party".into()); }
             p.cost.capital = 12.0;
             p.required = vec![x];
             if let Some(o) = government::valid(w, c, pol.parties[i as usize].leader) { p.losers.push((E::Person(o), -0.5, "why.dismissed".into())); }
         }
         "rename_party" => {
             let i = mine(w, c)?;
-            if given(cmd, "name") && !brand::allowed(ctx.data, cmd.str("name")?) { return Err("taka partia istnieje naprawdę; wybierz inną nazwę".into()); }
-            if pol.parties[i as usize].former.last().is_some_and(|f| date.months_since(f.0) < 24) { return Err("partia zmieniła nazwę niedawno".into()); }
+            if given(cmd, "name") && !brand::allowed(ctx.data, cmd.str("name")?) { return Err("such a party really exists; choose another name".into()); }
+            if pol.parties[i as usize].former.last().is_some_and(|f| date.months_since(f.0) < 24) { return Err("the party changed its name recently".into()); }
             p.cost.capital = 8.0;
         }
         "poach" => {
             let (i, x) = (mine(w, c)?, cmd.person(w, "person")?);
             let z = w.person(x);
             let offer = cmd.str("offer")?;
-            if !OFFERS.contains(&offer) { return Err("nieznana oferta".into()); }
-            if z.country != c || !z.active() || !z.roles.contains(&Role::Mp) { return Err("ta osoba nie zasiada w parlamencie".into()); }
-            if z.party == Some(i) { return Err("ta osoba już jest w partii rządzącej".into()); }
-            if pol.parties.iter().any(|q| q.dissolved.is_none() && q.leader == Some(x)) { return Err("przywódca partii nie porzuci jej dla posady".into()); }
+            if !OFFERS.contains(&offer) { return Err("unknown offer".into()); }
+            if z.country != c || !z.active() || !z.roles.contains(&Role::Mp) { return Err("this person does not sit in parliament".into()); }
+            if z.party == Some(i) { return Err("this person is already in the governing party".into()); }
+            if pol.parties.iter().any(|q| q.dissolved.is_none() && q.leader == Some(x)) { return Err("a party leader will not leave it for a job".into()); }
             let money = if offer == "money" { cmd.opt_num("budget", 0.0).max(0.0) } else { 0.0 };
             let will = bought(w, c, x, i, offer, money);
             p.cost = Cost { capital: if offer == "office" { 9.0 } else { 6.0 }, money, covert: 0.0 };
@@ -172,13 +172,13 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "provoke_split" => {
             let i = party_of(w, cmd, "party")?;
             let q = &pol.parties[i as usize];
-            if !q.live() || q.seats < 2 { return Err("w tej partii nie ma kogo poróżnić".into()); }
-            if government::lead(pol) == Some(i) { return Err("własnej partii nie rozbija się od środka".into()); }
-            if ready(pol, &format!("wedge/{i}"), date, 6).is_err() { return Err("ta partia jest już czujna; trzeba odczekać".into()); }
+            if !q.live() || q.seats < 2 { return Err("there is nobody to set at odds in this party".into()); }
+            if government::lead(pol) == Some(i) { return Err("you do not split your own party from within".into()); }
+            if ready(pol, &format!("wedge/{i}"), date, 6).is_err() { return Err("this party is on its guard; wait a while".into()); }
             let crowd: Vec<PersonId> = w.people.iter().filter(|x| x.country == c && x.active()).map(|x| x.id).collect();
             let pick = if given(cmd, "person") { Some(cmd.person(w, "person")?) } else { None };
-            let f = parties::faction(w, c, i, &crowd, pick).ok_or("w tej partii nie ma nikogo, kto poprowadziłby rozłam")?;
-            if pick.is_some_and(|x| x != f.head) { return Err("ta osoba nie może poprowadzić rozłamu w tej partii".into()); }
+            let f = parties::faction(w, c, i, &crowd, pick).ok_or("there is nobody in this party to lead a split")?;
+            if pick.is_some_and(|x| x != f.head) { return Err("this person cannot lead a split in this party".into()); }
             let (b, money) = budget(w, cmd, 0.002);
             p.cost = Cost { capital: 3.0, money, covert: 5.0 };
             p.required = vec![chief_of_services(w, c)?, f.head];
@@ -193,30 +193,30 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let free = pol.regime.democratic();
             let share = share_of(pol, i);
             match what {
-                "allow" | "refuse" if q.pending.is_none() => return Err("ta partia nie czeka na rejestrację".into()),
+                "allow" | "refuse" if q.pending.is_none() => return Err("this party is not waiting for registration".into()),
                 "allow" => p.cost.capital = if parties::closed(co, ctx.data) { 4.0 } else { 0.0 },
                 "refuse" | "ban" => {
-                    if what == "ban" && !q.live() { return Err("tej partii nie da się teraz zakazać".into()); }
-                    if pol.governing(i) { return Err("partii rządowej nie da się zakazać".into()); }
-                    if what == "ban" && free && pol.emergency.is_none_or(|e| e < date) { return Err("zakaz działającej partii wymaga ustawy".into()); }
+                    if what == "ban" && !q.live() { return Err("this party cannot be banned now".into()); }
+                    if pol.governing(i) { return Err("a governing party cannot be banned".into()); }
+                    if what == "ban" && free && pol.emergency.is_none_or(|e| e < date) { return Err("banning an active party requires a law".into()); }
                     p.cost.capital = (if free { 18.0 } else { 5.0 } + 60.0 * share).round();
                     p.effects.insert("legitimacy".into(), -if free { 0.02 + share * 0.4 } else { share * 0.15 });
                     p.effects.insert("revolt".into(), share * 0.4);
                     warn(&mut p, "ban_anger");
                     warn(&mut p, "underground");
                 }
-                _ => return Err("nieznana decyzja".into()),
+                _ => return Err("unknown decision".into()),
             }
         }
         "legalize" => {
             let i = party_of(w, cmd, "party")?;
-            if !pol.parties[i as usize].banned { return Err("ta partia działa legalnie".into()); }
-            if !parties::room(pol) { return Err("scena polityczna jest już przepełniona".into()); }
+            if !pol.parties[i as usize].banned { return Err("this party operates legally".into()); }
+            if !parties::room(pol) { return Err("the political scene is already crowded".into()); }
             p.cost.capital = if pol.regime.democratic() { 6.0 } else { 14.0 };
             p.effects.insert("polls".into(), pol.parties[i as usize].cells);
             p.effects.insert("legitimacy".into(), 0.02 + 0.2 * pol.parties[i as usize].cells);
         }
-        _ => return Err(format!("nieznana akcja {}", cmd.action)),
+        _ => return Err(format!("unknown action {}", cmd.action)),
     }
     Ok(p)
 }
@@ -301,7 +301,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         }
         "campaign" => {
             let i = mine(w, c)? as usize;
-            let topic = issue_of(cmd, "topic")?.ok_or("wybierz temat")?;
+            let topic = issue_of(cmd, "topic")?.ok_or("choose a topic")?;
             let (region, group) = (region_of(w, ctx, cmd)?, group_of(cmd)?);
             let (b, money) = budget(w, cmd, 0.002);
             let f = force(w, c, b);
@@ -324,7 +324,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         }
         "programme" => {
             let i = mine(w, c)? as usize;
-            let a = AXES.iter().position(|x| Ok(*x) == cmd.str("axis")).ok_or("nieznana oś poglądów")?;
+            let a = AXES.iter().position(|x| Ok(*x) == cmd.str("axis")).ok_or("unknown axis of views")?;
             let d = cmd.num("direction")?.clamp(-1.0, 1.0);
             let p = &mut w.country_mut(c).politics;
             p.anchors.insert("programme".into(), date.0 as f64);
@@ -373,7 +373,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let i = party_of(w, cmd, "party")?;
             let crowd: Vec<PersonId> = w.people.iter().filter(|x| x.country == c && x.active()).map(|x| x.id).collect();
             let pick = if given(cmd, "person") { Some(cmd.person(w, "person")?) } else { None };
-            let f = parties::faction(w, c, i, &crowd, pick).ok_or("w tej partii nie ma nikogo, kto poprowadziłby rozłam")?;
+            let f = parties::faction(w, c, i, &crowd, pick).ok_or("there is nobody in this party to lead a split")?;
             let (b, money) = budget(w, cmd, 0.002);
             let push = wedge(w, &f, b);
             spend(w, c, money, Flow::Bribe);
@@ -414,7 +414,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             w.emit(Event::new("politics.party_legal", 40.0 * k).country(c).entity(E::Party(c, i)).args(args! {"country" => home, "party" => E::Party(c, i)}));
             done(w, c, "party_legalized", args! {"party" => E::Party(c, i)})
         }
-        _ => return Err(format!("nieznana akcja {}", cmd.action)),
+        _ => return Err(format!("unknown action {}", cmd.action)),
     })
 }
 

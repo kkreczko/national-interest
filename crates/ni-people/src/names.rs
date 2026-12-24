@@ -12,7 +12,7 @@ static NAMES: OnceLock<Names> = OnceLock::new();
 pub fn names(d: &GameData) -> &'static Names {
     NAMES.get_or_init(|| {
         fn get<T: serde::de::DeserializeOwned>(d: &GameData, p: &str) -> T {
-            let v = d.extra(p).unwrap_or_else(|| panic!("brak lub błąd pliku data/{p}"));
+            let v = d.extra(p).unwrap_or_else(|| panic!("missing or broken file data/{p}"));
             serde_json::from_value(v).unwrap_or_else(|e| panic!("data/{p}: {e}"))
         }
         let map: Map = get(d, "people/cultures.json");
@@ -22,9 +22,8 @@ pub fn names(d: &GameData) -> &'static Names {
     })
 }
 
-fn form(s: &str, female: bool, pl: bool) -> String {
-    let s = match s.split_once('|') { Some((a, b)) => if pl { a } else { b }, None => s };
-    match s.split_once('/') { Some((m, f)) => if female { f } else { m }, None => s }.to_string()
+fn form(s: &str, female: bool) -> String {
+    both(|l| { let s = spelled(s, l); s.split_once('/').map_or(s, |(m, f)| if female { f } else { m }).to_string() })
 }
 
 impl Names {
@@ -36,21 +35,21 @@ impl Names {
         let v: Vec<f64> = w.values().copied().collect();
         w.keys().nth(rng.weighted(&v).unwrap_or(0)).map_or("english", String::as_str)
     }
-    pub fn person(&self, culture: &str, female: bool, pl: bool, rng: &mut Rng) -> (String, String, String) {
+    pub fn person(&self, culture: &str, female: bool, rng: &mut Rng) -> (String, String, String) {
         let c = &self.cultures[culture];
         for _ in 0..8 {
-            let first = self.first(culture, female, pl, rng);
-            let raw = rng.pick(&c.last).expect("nazwiska").clone();
-            let last = form(&raw, female, pl);
-            if !self.map.denied.contains(&format!("{first} {last}")) { return (first, last, raw); }
+            let first = self.first(culture, female, rng);
+            let raw = rng.pick(&c.last).expect("surnames").clone();
+            let last = form(&raw, female);
+            if !["pl", "en"].iter().any(|l| self.map.denied.contains(&format!("{} {}", spelled(&first, l), spelled(&last, l)))) { return (first, last, raw); }
         }
-        (form(&c.male[0], female, pl), form(&c.last[0], female, pl), c.last[0].clone())
+        (form(&c.male[0], female), form(&c.last[0], female), c.last[0].clone())
     }
-    pub fn first(&self, culture: &str, female: bool, pl: bool, rng: &mut Rng) -> String {
+    pub fn first(&self, culture: &str, female: bool, rng: &mut Rng) -> String {
         let c = &self.cultures[culture];
-        form(rng.pick(if female { &c.female } else { &c.male }).expect("imiona"), female, pl)
+        form(rng.pick(if female { &c.female } else { &c.male }).expect("first names"), female)
     }
-    pub fn surname(raw: &str, female: bool, pl: bool) -> String { form(raw, female, pl) }
+    pub fn surname(raw: &str, female: bool) -> String { form(raw, female) }
     pub fn media(&self, d: &CountryDef, city: &str) -> Vec<String> {
         let main = self.weights(d).iter().max_by(|a, b| a.1.total_cmp(b.1)).map_or("", |x| x.0.as_str());
         self.media.get(&d.iso3).or_else(|| self.media.get(main)).or_else(|| self.media.get("default")).into_iter().flatten().map(|s| s.replace("{city}", city)).collect()

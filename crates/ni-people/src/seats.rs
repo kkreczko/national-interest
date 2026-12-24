@@ -126,7 +126,7 @@ fn judges(w: &mut World, m: &mut Maker, c: CountryId, new: &mut Vec<PersonId>) {
     let role = if k.doctrine { Role::Cleric } else { Role::Judge };
     for (i, j) in open {
         let p = m.person(w, role, Spec { views: Some(j.views), influence: 0.32 + 0.22 * reach, wealth: 14.0, ..Default::default() });
-        w.country_mut(c).politics.powers.court.as_mut().expect("trybunał").judges[i].person = Some(p);
+        w.country_mut(c).politics.powers.court.as_mut().expect("court").judges[i].person = Some(p);
         new.push(p);
     }
     let seated: Vec<PersonId> = w.country(c).politics.powers.court.iter().flat_map(|k| k.judges.iter().filter_map(|j| j.person)).collect();

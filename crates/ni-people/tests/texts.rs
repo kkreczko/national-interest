@@ -55,7 +55,7 @@ fn every_text_exists_in_both_languages() {
         need(make::role_key(p));
         for r in &p.family { need(format!("relation.{}", r.relation)); }
     }
-    assert!(missing.is_empty(), "brakuje: {missing:#?}");
+    assert!(missing.is_empty(), "missing: {missing:#?}");
 }
 
 #[test]

@@ -1,8 +1,8 @@
 use ni_core::prelude::*;
 use std::sync::{Arc, OnceLock};
 
-fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).expect("dane gry"))).clone() }
-fn id(iso: &str) -> CountryId { data().find_country(iso).expect("państwo") }
+fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).expect("game data"))).clone() }
+fn id(iso: &str) -> CountryId { data().find_country(iso).expect("country") }
 fn game(iso: &str, seed: u64) -> (Engine, CountryId) {
     let mut e = ni_server::new_engine(data(), seed, "pl");
     let c = id(iso);
@@ -16,7 +16,7 @@ fn set(policy: &str, value: f64) -> LawOp { LawOp::SetPolicy { policy: policy.in
 fn seated(e: &Engine, c: CountryId, r: Role) -> usize { e.world.people.iter().filter(|x| x.country == c && x.active() && x.roles.contains(&r)).count() }
 fn step(e: &mut Engine, n: i32) { for _ in 0..n { e.step_month(&[]); } }
 fn bill(e: &Engine, c: CountryId, n: u32) -> Bill { e.world.country(c).politics.bills.iter().find(|b| b.id == n).unwrap().clone() }
-fn propose(e: &mut Engine, c: CountryId, ops: Vec<LawOp>) -> u32 { act(e, c, "politics.bill", json!({"title": "Próba", "ops": ops})).data["bill"].as_u64().unwrap() as u32 }
+fn propose(e: &mut Engine, c: CountryId, ops: Vec<LawOp>) -> u32 { act(e, c, "politics.bill", json!({"title": "Trial", "ops": ops})).data["bill"].as_u64().unwrap() as u32 }
 fn majority(e: &mut Engine, c: CountryId) {
     let p = &mut e.world.country_mut(c).politics;
     let all: Vec<u8> = (0..p.parties.len() as u8).filter(|i| p.parties[*i as usize].seats > 0).collect();
@@ -29,16 +29,16 @@ fn every_seat_is_a_person() {
     let (mut e, c) = game("POL", 1);
     assert_eq!((seated(&e, c, Role::Mp), seated(&e, c, Role::Senator)), (460, 100));
     let k = e.world.country(c).politics.powers.court.clone().unwrap();
-    assert!(k.judges.iter().all(|j| j.person.is_some_and(|p| e.world.person(p).roles[0] == Role::Judge)), "sędziowie to osoby");
+    assert!(k.judges.iter().all(|j| j.person.is_some_and(|p| e.world.person(p).roles[0] == Role::Judge)), "judges are persons");
     for i in 0..e.world.country(c).politics.parties.len() {
         let n = e.world.people.iter().filter(|x| x.country == c && x.active() && x.roles.contains(&Role::Mp) && x.party == Some(i as u8)).count();
-        assert_eq!(n as u32, e.world.country(c).politics.parties[i].seats, "partia {i}");
+        assert_eq!(n as u32, e.world.country(c).politics.parties[i].seats, "party {i}");
     }
     let bill = propose(&mut e, c, vec![set("vat", 0.2)]);
     let f = ask(&e, c, "bill", json!({"bill": bill}))["forecast"].clone();
     let m = ask(&e, c, "members", json!({"bill": bill, "chamber": "lower"}));
     let yes = m["members"].as_array().unwrap().iter().filter(|x| x["vote"].as_f64().unwrap() > 0.0).count() as i64;
-    assert!((yes - f["yes"].as_i64().unwrap()).abs() <= 1, "lista imienna {yes} i prognoza {}", f["yes"]);
+    assert!((yes - f["yes"].as_i64().unwrap()).abs() <= 1, "roll call {yes} and forecast {}", f["yes"]);
 }
 
 #[test]
@@ -54,7 +54,7 @@ fn one_promise_is_one_vote() {
     if let EntityRef::Person(p) = p { let x = e.world.person_mut(p); x.traits.greed = 0.9; x.traits.integrity = 0.2; }
     act(&mut e, c, "people.deal", json!({"person": who, "demand": "vote", "matter": format!("bill:{n}"), "amount": 50.0}));
     let after = ask(&e, c, "bill", json!({"bill": n}))["forecast"]["yes"].as_i64().unwrap();
-    assert_eq!(after, before + 1, "przekonany poseł to dokładnie jeden głos więcej");
+    assert_eq!(after, before + 1, "a convinced deputy is exactly one more vote");
 }
 
 #[test]
@@ -98,24 +98,24 @@ fn court_strikes_a_law_and_government_must_answer() {
     let before = e.world.country(c).policy(d.policy("press_freedom"));
     let ops = vec![set("press_freedom", 0.05), set("assembly_rights", 0.05), set("surveillance", 0.95)];
     e.world.country_mut(c).politics.regime = Regime::Autocracy;
-    let r = e.execute(Command::new(c, Source::Player, "politics.decree", json!({"title": "Porządek", "ops": ops})));
+    let r = e.execute(Command::new(c, Source::Player, "politics.decree", json!({"title": "Order", "ops": ops})));
     e.world.country_mut(c).politics.regime = Regime::Parliamentary;
     r.unwrap();
-    let case = e.world.country(c).politics.powers.court.as_ref().unwrap().cases.last().cloned().expect("sprawa w sądzie");
+    let case = e.world.country(c).politics.powers.court.as_ref().unwrap().cases.last().cloned().expect("a case in court");
     assert!(case.merit > 0.6, "{case:?}");
     step(&mut e, 6);
     let case = e.world.country(c).politics.powers.court.as_ref().unwrap().cases.iter().find(|x| x.id == case.id).cloned().unwrap();
     assert!(matches!(case.state, CaseState::Struck | CaseState::Obeyed), "{case:?}");
     assert!(case.votes.len() >= 12);
     if case.state == CaseState::Struck { act(&mut e, c, "politics.verdict", json!({"case": case.id, "comply": true})); }
-    assert!((e.world.country(c).policy(d.policy("press_freedom")) - before).abs() < 0.15, "ustawa cofnięta");
+    assert!((e.world.country(c).policy(d.policy("press_freedom")) - before).abs() < 0.15, "law withdrawn");
 }
 
 #[test]
 fn honest_judge_goes_public() {
     let (mut e, c) = game("DEU", 5);
     e.world.country_mut(c).politics.regime = Regime::Autocracy;
-    e.execute(Command::new(c, Source::Player, "politics.decree", json!({"title": "Porządek", "ops": [set("press_freedom", 0.05), set("surveillance", 0.95)]}))).unwrap();
+    e.execute(Command::new(c, Source::Player, "politics.decree", json!({"title": "Order", "ops": [set("press_freedom", 0.05), set("surveillance", 0.95)]}))).unwrap();
     e.world.country_mut(c).politics.regime = Regime::Parliamentary;
     let k = e.world.country(c).politics.powers.court.clone().unwrap();
     let j = k.judges[0].person.unwrap();
@@ -130,7 +130,7 @@ fn honest_judge_goes_public() {
 fn regions_refuse_and_yield() {
     let (mut e, c) = game("USA", 6);
     let g = e.world.country(c).politics.powers.governors.clone();
-    assert!(!g.is_empty() && g.iter().all(|x| x.person.is_some()), "każdy region ma szefa");
+    assert!(!g.is_empty() && g.iter().all(|x| x.person.is_some()), "every region has a head");
     let r = g[0].region;
     if let Some(x) = e.world.country_mut(c).politics.powers.governors.iter_mut().find(|x| x.region == r) { x.refuses.push(CauseId(0)); x.relation = -0.2; }
     let gdp = e.world.country(c).econ.m.gdp;
@@ -145,7 +145,7 @@ fn chambers_survive_elections() {
     step(&mut e, 4);
     let p = &e.world.country(c).politics;
     let mps = seated(&e, c, Role::Mp) as i64;
-    assert!((mps - p.seats_total as i64).abs() <= 1, "{mps} posłów na {} miejsc", p.seats_total);
+    assert!((mps - p.seats_total as i64).abs() <= 1, "{mps} deputies for {} seats", p.seats_total);
     let s = seated(&e, c, Role::Senator);
-    assert!((79..=83).contains(&s), "{s} senatorów");
+    assert!((79..=83).contains(&s), "{s} senators");
 }

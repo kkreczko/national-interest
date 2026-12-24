@@ -110,30 +110,30 @@ pub fn allowed_text(w: &World, person: Option<PersonId>, text: &str) -> Result<(
     let t = text.to_lowercase();
     let words: Vec<&str> = t.split(|c: char| !c.is_alphanumeric()).filter(|x| !x.is_empty()).collect();
     let starts = |list: &[&str], but: &[&str]| words.iter().any(|x| list.iter().any(|s| x.starts_with(s)) && !but.iter().any(|s| x.starts_with(s)));
-    if starts(&["gwałt", "gwalt", "zgwałc", "zgwalc", "rape", "raping", "rapist", "molest", "molestow", "sexual", "seksualn"], &["gwałtown", "gwaltown"]) { return Err("gra nie obsługuje przemocy seksualnej".into()); }
-    let minor = person.is_some_and(|p| w.person(p).family.iter().any(|r| !r.adult && r.name.split(' ').next().is_some_and(|n| n.len() > 2 && words.contains(&n.to_lowercase().as_str()))));
+    if starts(&["gwałt", "gwalt", "zgwałc", "zgwalc", "rape", "raping", "rapist", "molest", "molestow", "sexual", "seksualn"], &["gwałtown", "gwaltown"]) { return Err("the game does not support sexual violence".into()); }
+    let minor = person.is_some_and(|p| w.person(p).family.iter().any(|r| !r.adult && r.name.split('|').filter_map(|n| n.split(' ').next()).any(|n| n.len() > 2 && words.contains(&n.to_lowercase().as_str()))));
     let child = starts(&["dzieck", "dzieci", "niemowl", "przedszkol", "child", "baby", "babies", "toddler", "infant"], &["dziecin", "childish"]) || words.iter().any(|x| matches!(*x, "kid" | "kids"));
-    if minor || child || t.contains("little girl") || t.contains("little boy") { return Err("dzieci nie mogą być celem gróźb ani przemocy".into()); }
+    if minor || child || t.contains("little girl") || t.contains("little boy") { return Err("children cannot be the target of threats or violence".into()); }
     Ok(())
 }
 
 pub fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Plan, String> {
-    let k = cmd.action.strip_prefix("people.").and_then(kind).ok_or_else(|| format!("nieznana akcja {}", cmd.action))?;
+    let k = cmd.action.strip_prefix("people.").and_then(kind).ok_or_else(|| format!("unknown action {}", cmd.action))?;
     let a = cmd.actor;
     let person = if cmd.params.get("person").is_some_and(|v| !v.is_null()) { Some(cmd.person(w, "person")?) } else { None };
     if matches!(k.id, "threaten" | "blackmail" | "intimidate" | "fabricate" | "kidnap" | "assassinate") { if let Ok(s) = cmd.str("text") { allowed_text(w, person, s)?; } }
     let mut relative = None;
     if let Some(p) = person {
         let x = w.person(p);
-        if x.status == LifeStatus::Dead { return Err("ta osoba nie żyje".into()); }
-        if !x.active() && k.id != "interrogate" && !(k.id == "blackmail" && x.status == LifeStatus::Arrested) { return Err("ta osoba jest nieosiągalna".into()); }
-        if w.country(a).politics.leader() == p { return Err("nie możesz wydać takiego polecenia przeciw głowie własnego rządu".into()); }
+        if x.status == LifeStatus::Dead { return Err("this person is dead".into()); }
+        if !x.active() && k.id != "interrogate" && !(k.id == "blackmail" && x.status == LifeStatus::Arrested) { return Err("this person cannot be reached".into()); }
+        if w.country(a).politics.leader() == p { return Err("you cannot give such an order against the head of your own government".into()); }
         let wants = cmd.str("against").is_ok_and(|s| s == "relative");
         if cmd.num("relative").is_ok() || wants {
-            let i = match cmd.num("relative") { Ok(n) => n as usize, Err(_) => x.family.iter().position(|r| r.adult && r.alive).ok_or("ta osoba nie ma dorosłych bliskich")? };
-            let r = x.family.get(i).ok_or("nie ma takiego krewnego")?;
-            if !r.adult { return Err("dzieci nie mogą być celem gróźb ani przemocy".into()); }
-            if !r.alive { return Err("ta osoba nie żyje".into()); }
+            let i = match cmd.num("relative") { Ok(n) => n as usize, Err(_) => x.family.iter().position(|r| r.adult && r.alive).ok_or("this person has no adult relatives")? };
+            let r = x.family.get(i).ok_or("there is no such relative")?;
+            if !r.adult { return Err("children cannot be the target of threats or violence".into()); }
+            if !r.alive { return Err("this person is dead".into()); }
             relative = Some(i);
         }
     }
@@ -143,33 +143,33 @@ pub fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Plan, String> {
     let (target, country) = match k.id {
         "plan" => match cmd.entity("target") { Ok(E::Person(p)) if p.i() < w.people.len() => (E::Person(p), w.person(p).country), _ => (E::Country(a), a) },
         "trap" => (E::Country(a), a),
-        "sabotage" => match cmd.entity("region").or_else(|e| cmd.str("region").ok().and_then(|s| ctx.data.find_region(s)).map(E::Region).ok_or(e))? { E::Region(r) if r.i() < w.region_loc.len() => (E::Region(r), w.region_loc[r.i()].0), _ => return Err("nieznany region".into()) },
+        "sabotage" => match cmd.entity("region").or_else(|e| cmd.str("region").ok().and_then(|s| ctx.data.find_region(s)).map(E::Region).ok_or(e))? { E::Region(r) if r.i() < w.region_loc.len() => (E::Region(r), w.region_loc[r.i()].0), _ => return Err("unknown region".into()) },
         "cyberattack" | "disinformation" | "support_coup" => { let c = cmd.country(ctx.data, "country")?; (E::Country(c), c) }
         "steal_crypto" => {
             let h = cmd.entity("holder").or_else(|e| cmd.country(ctx.data, "holder").map(E::Country).map_err(|_| e))?;
-            if h == E::Country(a) { return Err("to nasze własne środki".into()); }
-            if !w.crypto.iter().any(|c| c.holdings.iter().any(|x| x.0 == h && x.1 > 0.0)) { return Err("ten podmiot nie ma kryptowalut".into()); }
-            (h, match h { E::Person(p) => w.person(p).country, E::Firm(f) => f.country(), E::Gang(g) => w.gangs.get(g.i()).ok_or("nieznana grupa")?.home, E::Country(c) => c, _ => return Err("tego podmiotu nie da się okraść".into()) })
+            if h == E::Country(a) { return Err("these are our own funds".into()); }
+            if !w.crypto.iter().any(|c| c.holdings.iter().any(|x| x.0 == h && x.1 > 0.0)) { return Err("this entity has no cryptocurrency".into()); }
+            (h, match h { E::Person(p) => w.person(p).country, E::Firm(f) => f.country(), E::Gang(g) => w.gangs.get(g.i()).ok_or("unknown group")?.home, E::Country(c) => c, _ => return Err("this entity cannot be robbed".into()) })
         }
-        "fund_party" => match cmd.entity("party")? { E::Party(c, i) if w.countries.get(c.i()).is_some_and(|x| x.politics.parties.get(i as usize).is_some_and(|q| q.dissolved.is_none())) => (E::Party(c, i), c), _ => return Err("nieznana partia".into()) },
-        "kill_story" => match cmd.entity("media")? { E::Media(c, i) if w.countries.get(c.i()).is_some_and(|x| x.media.len() > i as usize) => (E::Media(c, i), c), _ => return Err("nieznana redakcja".into()) },
-        _ => { let p = person.ok_or("wskaż osobę")?; (E::Person(p), w.person(p).country) }
+        "fund_party" => match cmd.entity("party")? { E::Party(c, i) if w.countries.get(c.i()).is_some_and(|x| x.politics.parties.get(i as usize).is_some_and(|q| q.dissolved.is_none())) => (E::Party(c, i), c), _ => return Err("unknown party".into()) },
+        "kill_story" => match cmd.entity("media")? { E::Media(c, i) if w.countries.get(c.i()).is_some_and(|x| x.media.len() > i as usize) => (E::Media(c, i), c), _ => return Err("unknown newsroom".into()) },
+        _ => { let p = person.ok_or("choose a person")?; (E::Person(p), w.person(p).country) }
     };
     match k.id {
-        "cyberattack" | "support_coup" | "fund_party" | "sabotage" | "disinformation" if country == a => return Err("to działanie kieruje się przeciw innemu państwu".into()),
-        "recruit" | "turn_officer" if country == a => return Err("agentów werbuje się w obcych państwach".into()),
-        "turn_officer" if !w.person(person.ok_or("wskaż osobę")?).roles.contains(&Role::Officer) => return Err("ta osoba nie jest oficerem".into()),
-        "bribe" => { budget = cmd.num("amount")?; if budget <= 0.0 { return Err("podaj kwotę".into()); } }
-        "blackmail" | "disclose" => { known_secret(w, viewer, person.ok_or("wskaż osobę")?, cmd)?; }
+        "cyberattack" | "support_coup" | "fund_party" | "sabotage" | "disinformation" if country == a => return Err("this operation is aimed at another country".into()),
+        "recruit" | "turn_officer" if country == a => return Err("agents are recruited in foreign countries".into()),
+        "turn_officer" if !w.person(person.ok_or("choose a person")?).roles.contains(&Role::Officer) => return Err("this person is not an officer".into()),
+        "bribe" => { budget = cmd.num("amount")?; if budget <= 0.0 { return Err("enter an amount".into()); } }
+        "blackmail" | "disclose" => { known_secret(w, viewer, person.ok_or("choose a person")?, cmd)?; }
         "kill_story" => {
-            let E::Media(c, i) = target else { return Err("nieznana redakcja".into()) };
+            let E::Media(c, i) = target else { return Err("unknown newsroom".into()) };
             let m = &w.country(c).media[i as usize];
             let n = cmd.num("story")? as usize;
-            if !m.inquiries.get(n).is_some_and(|q| !q.killed && press::knows_inquiry(w, a, c, q)) { return Err("nie znamy takiego śledztwa".into()); }
+            if !m.inquiries.get(n).is_some_and(|q| !q.killed && press::knows_inquiry(w, a, c, q)) { return Err("we know of no such investigation".into()); }
             budget = if cmd.str("method")? == "money" { cmd.opt_num("amount", income_unit(w, c) * 60.0) } else { 0.0 };
         }
-        "interrogate" if !(country == a || person.is_some_and(|p| w.person(p).status == LifeStatus::Arrested && country == a)) => return Err("przesłuchać można tylko osobę w naszym zasięgu".into()),
-        "support_coup" if w.country(country).politics.regime.democratic() && w.country(country).politics.legitimacy > 0.85 => return Err("nikt tam nie poprze zamachu".into()),
+        "interrogate" if !(country == a || person.is_some_and(|p| w.person(p).status == LifeStatus::Arrested && country == a)) => return Err("only a person within our reach can be questioned".into()),
+        "support_coup" if w.country(country).politics.regime.democratic() && w.country(country).politics.legitimacy > 0.85 => return Err("nobody there will back a coup".into()),
         _ => {}
     }
     let required = required(w, a, k);
@@ -177,8 +177,8 @@ pub fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Plan, String> {
     if insiders.is_empty() { insiders = required.clone(); }
     insiders.sort_unstable();
     insiders.dedup();
-    if matches!(k.id, "plan" | "trap") && insiders.is_empty() { return Err("wskaż, komu o tym mówisz".into()); }
-    if let Some(p) = person { if insiders.contains(&p) && k.id != "interrogate" { return Err("nie wtajemnicza się celu operacji".into()); } }
+    if matches!(k.id, "plan" | "trap") && insiders.is_empty() { return Err("choose whom you are telling".into()); }
+    if let Some(p) = person { if insiders.contains(&p) && k.id != "interrogate" { return Err("the target of an operation is never let in on it".into()); } }
     Ok(Plan { kind: k, target, country, person, relative, budget, insiders, required })
 }
 
@@ -186,8 +186,8 @@ fn known_secret(w: &World, v: Viewer, p: PersonId, cmd: &Command) -> Result<usiz
     let s = &w.person(p).secrets;
     let ours = |x: &Secret| !x.public && v.country.is_some_and(|c| x.known_by.contains(&E::Country(c)));
     match cmd.num("secret") {
-        Ok(n) => s.get(n as usize).filter(|x| ours(x)).map(|_| n as usize).ok_or("nie mamy takiego materiału".into()),
-        Err(_) => (0..s.len()).filter(|i| ours(&s[*i])).max_by(|a, b| s[*a].severity.total_cmp(&s[*b].severity)).ok_or("nie mamy na tę osobę żadnego materiału".into()),
+        Ok(n) => s.get(n as usize).filter(|x| ours(x)).map(|_| n as usize).ok_or("we have no such material".into()),
+        Err(_) => (0..s.len()).filter(|i| ours(&s[*i])).max_by(|a, b| s[*a].severity.total_cmp(&s[*b].severity)).ok_or("we have no material on this person".into()),
     }
 }
 
@@ -252,17 +252,17 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let v = Viewer { country: Some(a), omniscient: false };
     let id = cmd.action.strip_prefix("people.").unwrap_or("");
     let person = |k: &str| cmd.person(w, k);
-    let op = || -> Result<&Operation, String> { let i = cmd.num("op")? as usize; w.ops.get(i).filter(|o| o.actor == a).ok_or("nie ma takiej operacji".into()) };
+    let op = || -> Result<&Operation, String> { let i = cmd.num("op")? as usize; w.ops.get(i).filter(|o| o.actor == a).ok_or("there is no such operation".into()) };
     let mut out = Preview::default();
     match id {
-        "inform" => { op()?; let p = person("person")?; if !w.person(p).active() { return Err("ta osoba jest nieosiągalna".into()); } return Ok(out); }
-        "abort" => { if !matches!(op()?.status, OpStatus::Preparing | OpStatus::Running) { return Err("ta operacja już się zakończyła".into()); } return Ok(out); }
-        "focus" => { if cmd.country(ctx.data, "country")? == a { return Err("wskaż obce państwo".into()); } return Ok(out); }
+        "inform" => { op()?; let p = person("person")?; if !w.person(p).active() { return Err("this person cannot be reached".into()); } return Ok(out); }
+        "abort" => { if !matches!(op()?.status, OpStatus::Preparing | OpStatus::Running) { return Err("this operation is over".into()); } return Ok(out); }
+        "focus" => { if cmd.country(ctx.data, "country")? == a { return Err("choose a foreign country".into()); } return Ok(out); }
         "arrest" => {
             let p = person("person")?;
             let x = w.person(p);
-            if x.country != a || !x.active() { return Err("tej osoby nie możemy aresztować".into()); }
-            if w.country(a).politics.leader() == p { return Err("to głowa rządu".into()); }
+            if x.country != a || !x.active() { return Err("we cannot arrest this person".into()); }
+            if w.country(a).politics.leader() == p { return Err("this is the head of government".into()); }
             let proof = evidence(w, a, p);
             out.cost.capital = 2.0 + x.influence * 25.0 * (1.0 - proof) * (0.4 + policy(w, ctx.data, a, "judicial_independence"));
             out.success = Some(clamp01(1.0 - court_release(w, ctx.data, a, p)));
@@ -270,12 +270,12 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             affected(w, v, p, -0.6, &mut out);
             return Ok(out);
         }
-        "release" => { let p = person("person")?; if w.person(p).status != LifeStatus::Arrested || w.person(p).country != a { return Err("ta osoba nie jest u nas uwięziona".into()); } return Ok(out); }
-        "reward" => { let p = person("person")?; if !w.person(p).active() { return Err("ta osoba jest nieosiągalna".into()); } out.cost.money = cmd.opt_num("amount", 0.0).max(0.0); out.cost.capital = if out.cost.money > 0.0 { 0.0 } else { 2.0 }; return Ok(out); }
+        "release" => { let p = person("person")?; if w.person(p).status != LifeStatus::Arrested || w.person(p).country != a { return Err("this person is not imprisoned here".into()); } return Ok(out); }
+        "reward" => { let p = person("person")?; if !w.person(p).active() { return Err("this person cannot be reached".into()); } out.cost.money = cmd.opt_num("amount", 0.0).max(0.0); out.cost.capital = if out.cost.money > 0.0 { 0.0 } else { 2.0 }; return Ok(out); }
         "punish" => {
             let p = person("person")?;
-            if w.person(p).country != a || !w.person(p).active() { return Err("ta osoba nam nie podlega".into()); }
-            if cmd.str("how")? == "dismiss" && !matches!(w.person(p).employer, Some(E::Agency(..))) { return Err("zwolnić można tylko funkcjonariusza; ministrów odwołuje rząd".into()); }
+            if w.person(p).country != a || !w.person(p).active() { return Err("this person does not answer to us".into()); }
+            if cmd.str("how")? == "dismiss" && !matches!(w.person(p).employer, Some(E::Agency(..))) { return Err("only an officer can be dismissed here; ministers are removed by the government".into()); }
             out.cost.capital = 1.0;
             return Ok(out);
         }
@@ -283,7 +283,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     }
     let p = plan(w, ctx, cmd)?;
     out.cost = Cost { capital: p.kind.capital, covert: p.kind.covert, money: p.budget };
-    if p.budget > w.country(a).econ.m.gdp.max(1.0) * 0.01 { return Err("to przekracza możliwości funduszu operacyjnego".into()); }
+    if p.budget > w.country(a).econ.m.gdp.max(1.0) * 0.01 { return Err("this is beyond the operational fund".into()); }
     out.required = p.required.clone();
     let demand = cmd.str("demand").unwrap_or("support");
     let seen = p.person.map(|x| seen_traits(w, v, x));
@@ -413,7 +413,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         _ => {}
     }
     let p = plan(w, ctx, cmd)?;
-    if let Some(m) = p.required.iter().find(|r| !p.insiders.contains(r)) { return Err(format!("bez {} nie da się tego wykonać", w.person(*m).name())); }
+    if let Some(m) = p.required.iter().find(|r| !p.insiders.contains(r)) { return Err(format!("this cannot be done without {}", w.person(*m).called(&w.settings.lang))); }
     let mut args = args! {"target" => p.target, "kind" => format!("#op.{}", p.kind.id)};
     if let Some(r) = p.relative { args.insert("relative".into(), json!(w.person(p.person.unwrap_or_default()).family[r].name)); }
     args.insert("title".into(), cmd.str("title").map_or_else(|_| json!(format!("#op.{}", p.kind.id)), |t| json!(t)));
@@ -818,7 +818,7 @@ fn sabotage(w: &mut World, ctx: &Ctx, r: RegionId, what: &str, rng: &mut Rng, ca
         let (f, ind) = (pl.owner, pl.industry);
         if let Some(f) = f { w.impact(E::Firm(f), -hit, 0.0, cause); }
         public_event(w, &[c], "people.plant_sabotaged", 45.0, args! {"region" => E::Region(r), "industry" => E::Industry(c, ind), "firm" => f.map_or(E::Region(r), E::Firm)}, &[E::Region(r)], None);
-        w.events.last_mut().expect("przed chwilą dodane").region = Some(r);
+        w.events.last_mut().expect("just added").region = Some(r);
         return true;
     }
     let Some(e) = (0..w.network.edges.len()).filter(|i| { let e = &w.network.edges[*i]; (e.a == r.0 || e.b == r.0) && modes.contains(&e.mode) }).max_by(|a, b| { let f = |i: usize| w.network.edges[i].capacity * (0.2 + w.network.edges[i].load); f(*a).total_cmp(&f(*b)) }) else { return false };
@@ -827,7 +827,7 @@ fn sabotage(w: &mut World, ctx: &Ctx, r: RegionId, what: &str, rng: &mut Rng, ca
     let _ = ctx;
     w.impact(E::Region(r), -0.3 * hit, 0.0, cause);
     public_event(w, &[c], "people.line_sabotaged", 45.0, args! {"region" => E::Region(r), "what" => format!("#sabotage.{what}"), "damage" => (hit * 100.0).round()}, &[E::Region(r)], None);
-    w.events.last_mut().expect("przed chwilą dodane").region = Some(r);
+    w.events.last_mut().expect("just added").region = Some(r);
     true
 }
 

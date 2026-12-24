@@ -477,7 +477,7 @@ pub fn view(w: &World, ctx: &Ctx, c: CountryId, sees: bool, lang: &str) -> Value
     let co = w.country(c);
     let p = &co.politics;
     let t = |k: &str| data.text(lang, k).to_string();
-    let who = |x: Option<PersonId>| x.filter(|x| x.i() < w.people.len()).map(|x| { let q = w.person(x); json!({"id": x, "ref": E::Person(x), "name": q.name(), "face": q.face, "female": q.female, "country": q.country, "role": calling(q), "age": q.age(w.date), "office": q.office.map(|o| t(&format!("office.{}", o.id()))), "influence": q.influence, "opinion": if sees { Some(q.opinion_of(E::Country(c))) } else { None }}) });
+    let who = |x: Option<PersonId>| x.filter(|x| x.i() < w.people.len()).map(|x| { let q = w.person(x); json!({"id": x, "ref": E::Person(x), "name": q.called(lang), "face": q.face, "female": q.female, "country": q.country, "role": calling(q), "age": q.age(w.date), "office": q.office.map(|o| t(&format!("office.{}", o.id()))), "influence": q.influence, "opinion": if sees { Some(q.opinion_of(E::Country(c))) } else { None }}) });
     let s = &p.succession;
     let boss = chief(w, c);
     let kind = rule(data, co);
@@ -486,7 +486,7 @@ pub fn view(w: &World, ctx: &Ctx, c: CountryId, sees: bool, lang: &str) -> Value
         "acting": s.acting.as_ref().filter(|a| sees || a.told).map(|a| json!({"who": who(a.who), "since": a.since, "until": if sees { a.until } else { None }, "title": t(&format!("acting.{}", a.title))})),
         "regency": s.regency.as_ref().map(|r| json!({"until": r.until, "council": r.council.iter().map(|x| who(Some(*x))).collect::<Vec<_>>()})),
         "heir": who(heir(p).filter(|_| sees || personal(p))),
-        "contest": s.contest.as_ref().map(|x| json!({"kind": x.kind, "old": x.old, "since": x.since, "until": x.until, "rivals": x.rivals.iter().map(|r| json!({"who": who(Some(r.person)), "base": r.base, "base_name": t(&format!("rival.{}", r.base)), "force": r.force})).collect::<Vec<_>>()}))});
+        "contest": s.contest.as_ref().map(|x| json!({"kind": x.kind, "old": spelled(&x.old, lang), "since": x.since, "until": x.until, "rivals": x.rivals.iter().map(|r| json!({"who": who(Some(r.person)), "base": r.base, "base_name": t(&format!("rival.{}", r.base)), "force": r.force})).collect::<Vec<_>>()}))});
     let open = boss.map(|b| &w.person(b).vitals).filter(|z| sees || z.open || !z.hush && z.away.is_some());
     if let (Some(z), Some(b)) = (open, boss) {
         let q = w.person(b);

@@ -45,7 +45,7 @@ fn tell(name: &str, site: impl Fn() -> field::Site, change: impl Fn(&mut Battle)
     let all: Vec<Battle> = (0..30).map(|s| finish(clash(s, site(), change))).collect();
     let mut why = std::collections::BTreeMap::new();
     for b in &all { *why.entry(b.verdict.as_ref().unwrap().reason.clone()).or_insert(0) += 1; }
-    println!("{name}: {why:?} godzin {:.0} km {:.1}", all.iter().map(|b| b.hour as f64).sum::<f64>() / 30.0, all.iter().map(|b| b.front - field::START).sum::<f64>() / 30.0);
+    println!("{name}: {why:?} hours {:.0} km {:.1}", all.iter().map(|b| b.hour as f64).sum::<f64>() / 30.0, all.iter().map(|b| b.front - field::START).sum::<f64>() / 30.0);
 }
 fn tally(site: impl Fn() -> field::Site, change: impl Fn(&mut Battle) + Copy) -> (usize, f64, f64) {
     let all: Vec<Battle> = (0..30).map(|s| finish(clash(s, site(), change))).collect();
@@ -57,9 +57,9 @@ fn stronger_and_better_supplied_side_wins() {
     let even = tally(plain, |_| ());
     let strong = tally(plain, |b| for p in b.pieces.iter_mut().filter(|p| p.side == 0) { p.soft *= 1.8; p.hard *= 1.8; });
     let hungry = tally(plain, |b| { b.supply[0] = 0.1; for p in b.pieces.iter_mut().filter(|p| p.side == 0) { p.ammo = 0.35; } });
-    tell("równo", plain, |_| ());
-    tell("głodny", plain, |b| { b.supply[0] = 0.1; for p in b.pieces.iter_mut().filter(|p| p.side == 0) { p.ammo = 0.35; } });
-    println!("wygrane napastnika z 30: równo {even:?}, silny {strong:?}, bez zaopatrzenia {hungry:?}");
+    tell("even", plain, |_| ());
+    tell("hungry", plain, |b| { b.supply[0] = 0.1; for p in b.pieces.iter_mut().filter(|p| p.side == 0) { p.ammo = 0.35; } });
+    println!("attacker wins out of 30: even {even:?}, strong {strong:?}, without supply {hungry:?}");
     assert!(strong.0 > even.0 && even.0 > hungry.0);
     assert!(strong.0 >= 22 && hungry.0 <= 8);
 }
@@ -71,9 +71,9 @@ fn defence_is_cheaper_in_mountains_and_towns_than_in_the_open() {
     let hills = tally(|| field::Site { hills: 0.9, forest: 0.4, ..plain() }, press);
     let town = tally(|| field::Site { town: 0.95, ..plain() }, press);
     let works = tally(|| field::Site { fort: 0.8, ..plain() }, press);
-    tell("góry", || field::Site { hills: 0.9, forest: 0.4, ..plain() }, |_| ());
-    println!("pole {open:?} góry {hills:?} miasto {town:?} umocnienia {works:?}");
-    for x in [hills, town, works] { assert!(x.0 < open.0, "wygrane {} wobec {}", x.0, open.0); assert!(x.2 / x.1 < open.2 / open.1, "stosunek strat {:.2} wobec {:.2}", x.2 / x.1, open.2 / open.1); }
+    tell("mountains", || field::Site { hills: 0.9, forest: 0.4, ..plain() }, |_| ());
+    println!("open field {open:?} mountains {hills:?} town {town:?} fortifications {works:?}");
+    for x in [hills, town, works] { assert!(x.0 < open.0, "wins {} against {}", x.0, open.0); assert!(x.2 / x.1 < open.2 / open.1, "loss ratio {:.2} against {:.2}", x.2 / x.1, open.2 / open.1); }
 }
 
 #[test]
@@ -89,7 +89,7 @@ fn same_seed_gives_the_same_battle_however_it_is_played() {
 fn order_of_battle_looks_like_the_real_one() {
     let e = engine(1);
     let sum = |k: &str, i: usize| { let f = &e.world.country(id(k)).forces; f.units.iter().map(|u| u.gear[i]).sum::<f64>() + f.stock[i] };
-    println!("czołgi: USA {:.0} CHN {:.0} RUS {:.0} UKR {:.0} POL {:.0} DEU {:.0}", sum("USA", 0), sum("CHN", 0), sum("RUS", 0), sum("UKR", 0), sum("POL", 0), sum("DEU", 0));
+    println!("tanks: USA {:.0} CHN {:.0} RUS {:.0} UKR {:.0} POL {:.0} DEU {:.0}", sum("USA", 0), sum("CHN", 0), sum("RUS", 0), sum("UKR", 0), sum("POL", 0), sum("DEU", 0));
     assert!(sum("CHN", 0) > sum("DEU", 0) * 5.0 && sum("RUS", 2) > sum("DEU", 2) * 10.0);
     for c in &e.world.countries {
         let (m, f) = (&c.military, &c.forces);
@@ -140,7 +140,7 @@ fn mobilization_takes_time_and_costs_money() {
     let (m8, r8) = (men(&e), ready(&e));
     let paid = e.world.country(id("POL")).forces.extra_cost;
     assert!(paid > 0.0);
-    println!("ludzie {m0:.0} -> {m1:.0} -> {m8:.0}; wyszkoleni {r0:.0} -> {r1:.0} -> {r8:.0}; koszt {paid:.1}");
+    println!("men {m0:.0} -> {m1:.0} -> {m8:.0}; trained {r0:.0} -> {r1:.0} -> {r8:.0}; cost {paid:.1}");
     assert!(m1 < m0 * 1.7 && m8 > m0 * 1.4 && r1 < m1);
     assert!(r8 > r0 * 1.2);
     e.execute(play("POL", "nations.mobilize", json!({"level": "peace"}))).unwrap();
@@ -159,7 +159,7 @@ fn harsh_occupation_breeds_more_resistance() {
         (o.resistance, o.collaboration)
     };
     let (mild, harsh) = (run("mild"), run("harsh"));
-    println!("łagodna {mild:?} twarda {harsh:?}");
+    println!("mild {mild:?} harsh {harsh:?}");
     assert!(harsh.0 > mild.0 + 0.15 && harsh.1 < mild.1);
 }
 
@@ -168,7 +168,7 @@ fn a_battle_survives_saving_and_answers_the_client() {
     let mut e = engine(11);
     human(&mut e, "UKR");
     months(&mut e, 1);
-    let x = e.world.warfare.battles.iter().find(|b| b.active() && b.men[0] > 0.0 && b.men[1] > 0.0).cloned().expect("trwająca bitwa");
+    let x = e.world.warfare.battles.iter().find(|b| b.active() && b.men[0] > 0.0 && b.men[1] > 0.0).cloned().expect("a battle under way");
     let id = x.id;
     let seen = e.query(player("UKR"), "military.battle", &json!({"battle": id})).unwrap();
     assert_eq!(seen["field"]["cells"].as_array().unwrap().len(), x.cells.len());
@@ -196,7 +196,7 @@ fn retreat_order_ends_the_battle_and_saves_the_army() {
     go.plans[1].intent = Intent::Retreat;
     go.plans[1].manual = true;
     let go = finish(go);
-    println!("{:?} {:?} straty {:.0} i {:.0}", stay.verdict, go.verdict, stay.losses[1], go.losses[1]);
+    println!("{:?} {:?} losses {:.0} and {:.0}", stay.verdict, go.verdict, stay.losses[1], go.losses[1]);
     assert_eq!(go.verdict.as_ref().unwrap().winner, 0);
     assert!(go.losses[1] < stay.losses[1]);
 }
@@ -256,7 +256,7 @@ fn a_great_power_overruns_a_small_neighbour_but_not_in_a_week() {
     assert!(e.world.wars[i].until.is_none());
     months(&mut e, 30);
     let w = &e.world.wars[i];
-    println!("wynik {:.0} pokój {:?} {:?} straty {:?} zdobycze {:?}", w.score, w.until, w.outcome, w.losses, w.front);
+    println!("score {:.0} peace {:?} {:?} losses {:?} gains {:?}", w.score, w.until, w.outcome, w.losses, w.front);
     assert!(w.until.is_some() && w.outcome.as_deref() != Some("white") || w.score > 25.0);
 }
 
@@ -268,7 +268,7 @@ fn the_field_reports_what_happened_and_waits_for_the_player() {
     for k in ["UKR", "RUS"] { human(&mut e, k); }
     let mut n = 0;
     while first(&e, "UKR").is_none() && n < 12 { months(&mut e, 1); n += 1; }
-    let b = first(&e, "UKR").expect("bitwa");
+    let b = first(&e, "UKR").expect("battle");
     let see = |e: &Engine, who: &str| e.query(player(who), "military.battle", &json!({"battle": b})).unwrap();
     let side = { let x = e.world.warfare.battle(b).unwrap(); usize::from(x.lead[1] == id("UKR")) };
     let own: Vec<Value> = see(&e, "UKR")["units"].as_array().unwrap().iter().filter(|u| u["side"] == json!(side) && !["artillery", "air_defense", "logistics"].contains(&u["arm"].as_str().unwrap())).take(4).map(|u| u["id"].clone()).collect();
@@ -313,6 +313,6 @@ fn roads_speed_up_and_rivers_slow_down() {
         x.pieces[..6].iter().map(|p| p.y).sum::<f64>() / 6.0
     };
     let (road, wood, river, bridge) = (run(1, false), run(0, false), run(0, true), run(1, true));
-    println!("po dobie: droga {road:.1} km, las {wood:.1} km, rzeka {river:.1} km, most {bridge:.1} km");
+    println!("after a day: road {road:.1} km, forest {wood:.1} km, river {river:.1} km, bridge {bridge:.1} km");
     assert!(road > 1.1 * wood && wood > 1.2 * river && bridge > 1.5 * river);
 }

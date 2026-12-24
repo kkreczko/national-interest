@@ -4,7 +4,7 @@ use std::{collections::BTreeMap, sync::OnceLock};
 
 type Pairs = Vec<(String, String)>;
 #[derive(Deserialize)]
-struct Book { families: BTreeMap<String, Vec<String>>, nouns: BTreeMap<String, Pairs>, kinds: BTreeMap<String, Pairs>, issues: BTreeMap<String, Pairs>, regional: Pairs, hues: BTreeMap<String, Vec<f64>>, denied: Vec<String> }
+struct Book { families: BTreeMap<String, Vec<String>>, nouns: BTreeMap<String, Pairs>, kinds: BTreeMap<String, Pairs>, issues: BTreeMap<String, Pairs>, regional: Pairs, hues: BTreeMap<String, Vec<f64>>, simple: [[(String, String, String, String); 4]; 3], denied: Vec<String> }
 #[derive(Deserialize)]
 struct Cultures { countries: BTreeMap<String, BTreeMap<String, f64>>, continents: BTreeMap<String, BTreeMap<String, f64>>, #[serde(default)] denied: Vec<String> }
 #[derive(Deserialize)]
@@ -14,10 +14,11 @@ struct Shelf { book: Book, cultures: Cultures }
 fn shelf(d: &GameData) -> &'static Shelf {
     static S: OnceLock<Shelf> = OnceLock::new();
     S.get_or_init(|| {
-        fn get<T: serde::de::DeserializeOwned>(d: &GameData, p: &str) -> T { serde_json::from_value(d.extra(p).unwrap_or_else(|| panic!("brak lub błąd pliku data/{p}"))).unwrap_or_else(|e| panic!("data/{p}: {e}")) }
+        fn get<T: serde::de::DeserializeOwned>(d: &GameData, p: &str) -> T { serde_json::from_value(d.extra(p).unwrap_or_else(|| panic!("missing or broken file data/{p}"))).unwrap_or_else(|e| panic!("data/{p}: {e}")) }
         Shelf { book: get(d, "politics/names.json"), cultures: get(d, "people/cultures.json") }
     })
 }
+pub fn simple(d: &GameData) -> &'static [[(String, String, String, String); 4]; 3] { &shelf(d).book.simple }
 pub fn family(d: &GameData, c: CountryId) -> &'static str {
     let s = shelf(d);
     let def = &d.countries[c.i()];
@@ -25,17 +26,18 @@ pub fn family(d: &GameData, c: CountryId) -> &'static str {
     s.book.families.iter().find(|(_, v)| v.iter().any(|x| x == main)).map_or("english", |x| x.0.as_str())
 }
 
-pub fn stranger(d: &GameData, c: CountryId, pl: bool, rng: &mut Rng) -> String {
+pub fn stranger(d: &GameData, c: CountryId, rng: &mut Rng) -> String {
     let all = &shelf(d).cultures;
     let def = &d.countries[c.i()];
     let mix = all.countries.get(&def.iso3).or_else(|| all.continents.get(&def.continent));
     let culture = mix.and_then(|m| { let v: Vec<f64> = m.values().copied().collect(); m.keys().nth(rng.weighted(&v).unwrap_or(0)) }).map_or("english", String::as_str);
     let given: Given = serde_json::from_value(d.extra(&format!("people/names/{culture}.json")).unwrap_or_else(|| panic!("missing data/people/names/{culture}.json"))).unwrap_or_else(|e| panic!("data/people/names/{culture}.json: {e}"));
-    let form = |s: &str| { let s = s.split_once('|').map_or(s, |(a, b)| if pl { a } else { b }); s.split_once('/').map_or(s, |x| x.0).to_string() };
+    let form = |s: &str, l: &str| { let s = spelled(s, l); s.split_once('/').map_or(s, |x| x.0).to_string() };
     let mut name = String::new();
     for _ in 0..8 {
-        name = format!("{} {}", form(&given.male[rng.below(given.male.len())]), form(&given.last[rng.below(given.last.len())]));
-        if !all.denied.contains(&name) { break; }
+        let (a, b) = (&given.male[rng.below(given.male.len())], &given.last[rng.below(given.last.len())]);
+        name = both(|l| format!("{} {}", form(a, l), form(b, l)));
+        if !name.split('|').any(|x| all.denied.iter().any(|d| d == x)) { break; }
     }
     name
 }

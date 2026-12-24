@@ -10,7 +10,7 @@ impl Q<'_> {
     fn pol(&self) -> &Politics { &self.co().politics }
     fn person(&self, id: Option<PersonId>, name: &str) -> Value {
         let id = government::valid(self.w, self.c, id);
-        let shown = id.map_or_else(|| if name.is_empty() { self.t("politics.unnamed") } else { name.to_string() }, |p| self.w.person(p).name());
+        let shown = id.map_or_else(|| if name.is_empty() { self.t("politics.unnamed") } else { spelled(name, self.lang).to_string() }, |p| self.w.person(p).called(self.lang));
         json!({"id": id, "name": shown})
     }
     fn party(&self, i: u8) -> Value {
@@ -34,7 +34,7 @@ impl Q<'_> {
             if self.sees { v["competence"] = json!(government::competence(w, self.ctx.data, self.c, *o)); v["opinion"] = json!(h.map(|h| w.person(h).opinion_of(EntityRef::Country(self.c)))); }
             v
         }).collect();
-        let last = |x: &Government| json!({"leader": if x.leader_name.is_empty() { self.t("politics.unnamed") } else { x.leader_name.clone() }, "since": x.since, "until": x.until, "score": x.score, "grades": self.grades(&x.grades), "fall": x.fall.as_ref().map(|f| self.t(&format!("why.fall.{f}")))});
+        let last = |x: &Government| json!({"leader": if x.leader_name.is_empty() { self.t("politics.unnamed") } else { spelled(&x.leader_name, self.lang).to_string() }, "since": x.since, "until": x.until, "score": x.score, "grades": self.grades(&x.grades), "fall": x.fall.as_ref().map(|f| self.t(&format!("why.fall.{f}")))});
         let mut v = json!({
             "regime": laws::regime_id(p.regime), "regime_name": self.t(&format!("regime.{}", laws::regime_id(p.regime))), "democratic": p.regime.democratic(),
             "leader": self.person(Some(p.government.leader), &p.government.leader_name), "since": p.government.since,
@@ -211,7 +211,7 @@ impl Q<'_> {
         verdict.extend(sorted.iter().map(|(k, v)| self.t(&format!("grade.{k}.{}", band(*v)))));
         verdict.push(self.t(if falls == 0 { "assessment.calm" } else { "assessment.falls" }).replace("{n}", &falls.to_string()).replace("{all}", &(p.past.len() + 1).to_string()));
         json!({"score": total, "months": months, "edited": w.settings.edited, "grades": self.grades(&grades), "verdict": verdict.join(" "), "current_government": {"score": government::total(&now), "grades": self.grades(&now)},
-            "governments": p.past.iter().map(|g| json!({"leader": if g.leader_name.is_empty() { self.t("politics.unnamed") } else { g.leader_name.clone() }, "since": g.since, "until": g.until, "score": g.score, "fall": g.fall.as_ref().map(|f| self.t(&format!("why.fall.{f}")))})).collect::<Vec<_>>()})
+            "governments": p.past.iter().map(|g| json!({"leader": if g.leader_name.is_empty() { self.t("politics.unnamed") } else { spelled(&g.leader_name, self.lang).to_string() }, "since": g.since, "until": g.until, "score": g.score, "fall": g.fall.as_ref().map(|f| self.t(&format!("why.fall.{f}")))})).collect::<Vec<_>>()})
     }
     fn policies(&self) -> Value {
         let (co, data) = (self.co(), self.ctx.data);
@@ -226,12 +226,12 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value)
     let lang = params["lang"].as_str().unwrap_or(&w.settings.lang);
     const METHODS: [&str; 21] = ["succession", "rollouts", "plan", "institutions", "bricks", "pressure", "government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
     if !METHODS.contains(&method) { return None; }
-    let Some(c) = country.filter(|c| c.i() < w.countries.len()) else { return Some(Err("podaj państwo".into())) };
+    let Some(c) = country.filter(|c| c.i() < w.countries.len()) else { return Some(Err("choose a country".into())) };
     let q = Q { w, ctx, c, sees: viewer.sees(c), knows: viewer.omniscient, lang };
     let p = q.pol();
-    let private = || if q.sees { Ok(()) } else { Err("tego o obcym państwie nie wiadomo".to_string()) };
-    let party = || params["party"].as_u64().or(params["party"].as_str().and_then(|s| match s.parse() { Ok(EntityRef::Party(k, i)) if k == c => Some(i as u64), _ => None })).filter(|i| (*i as usize) < p.parties.len()).map(|i| i as u8).ok_or("nieznana partia".to_string());
-    let bill = || params["bill"].as_u64().and_then(|i| p.bills.iter().find(|b| b.id as u64 == i)).ok_or("nie ma takiego projektu".to_string());
+    let private = || if q.sees { Ok(()) } else { Err("this is not known about a foreign country".to_string()) };
+    let party = || params["party"].as_u64().or(params["party"].as_str().and_then(|s| match s.parse() { Ok(EntityRef::Party(k, i)) if k == c => Some(i as u64), _ => None })).filter(|i| (*i as usize) < p.parties.len()).map(|i| i as u8).ok_or("unknown party".to_string());
+    let bill = || params["bill"].as_u64().and_then(|i| p.bills.iter().find(|b| b.id as u64 == i)).ok_or("there is no such bill".to_string());
     let answer = || -> Result<Value, String> {
         Ok(match method {
             "government" => q.government(),
@@ -256,9 +256,9 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value)
             "pillars" => { private()?; q.pillars() }
             "assessment" => q.assessment(),
             "policies" => q.policies(),
-            "plan" => crate::plan::plan(w, ctx, c, lang, params["text"].as_str().ok_or("podaj tekst")?),
+            "plan" => crate::plan::plan(w, ctx, c, lang, params["text"].as_str().ok_or("enter the text")?),
             "draft" => {
-                let text = params["text"].as_str().ok_or("podaj tekst")?;
+                let text = params["text"].as_str().ok_or("enter the text")?;
                 let (ops, unsupported) = speech::draft_from_text(w, ctx.data, c, text);
                 let asked = ops.clone();
                 let title = if ops.is_empty() { String::new() } else { agenda::title(w, ctx.data, &ops) };
@@ -273,7 +273,7 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value)
             _ => {
                 let mut v: Vec<&Person> = w.people.iter().filter(|x| x.country == c && x.active() && x.roles.iter().any(|r| matches!(r, Role::Politician | Role::Mp | Role::Senator | Role::Governor | Role::Judge | Role::Minister | Role::Officer | Role::Spy | Role::Banker))).collect();
                 v.sort_by(|a, b| b.influence.total_cmp(&a.influence).then(a.id.cmp(&b.id)));
-                json!(v.iter().take(80).map(|x| json!({"id": x.id, "ref": EntityRef::Person(x.id), "name": x.name(), "party": x.party.filter(|i| (*i as usize) < p.parties.len()).map(|i| q.party(i)), "office": x.office.map(|o| o.id()), "roles": x.roles, "competence": if q.sees { Some(x.traits.competence) } else { None }, "opinion": if q.sees { Some(x.opinion_of(EntityRef::Country(c))) } else { None }})).collect::<Vec<_>>())
+                json!(v.iter().take(80).map(|x| json!({"id": x.id, "ref": EntityRef::Person(x.id), "name": x.called(lang), "party": x.party.filter(|i| (*i as usize) < p.parties.len()).map(|i| q.party(i)), "office": x.office.map(|o| o.id()), "roles": x.roles, "competence": if q.sees { Some(x.traits.competence) } else { None }, "opinion": if q.sees { Some(x.opinion_of(EntityRef::Country(c))) } else { None }})).collect::<Vec<_>>())
             }
         })
     };

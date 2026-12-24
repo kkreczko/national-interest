@@ -58,8 +58,8 @@ fn topic(k: &str) -> Option<Views> {
     Some(match k { "health" => [0.0; 4], "tolerance" => [0.0, -0.5, -0.1, -0.3], "tradition" => [0.0, 0.6, 0.1, 0.1], "patriotism" => [0.0, 0.2, 0.2, 0.6], "openness" => [0.1, -0.1, -0.1, -0.6], "enterprise" => [0.6, 0.0, -0.1, 0.0], "solidarity" => [-0.6, 0.0, 0.0, 0.0], "order" => [0.0, 0.1, 0.6, 0.1], "liberty" => [0.1, -0.1, -0.6, 0.0], _ => return None })
 }
 fn own_region(w: &World, ctx: &Ctx, cmd: &Command) -> Result<RegionId, String> {
-    let r = match cmd.entity("region") { Ok(EntityRef::Region(r)) => r, _ => ctx.data.find_region(cmd.str("region")?).ok_or("nieznany region")? };
-    if w.region_loc.get(r.i()).is_none_or(|x| x.0 != cmd.actor) { return Err("to nie jest region tego państwa".into()); }
+    let r = match cmd.entity("region") { Ok(EntityRef::Region(r)) => r, _ => ctx.data.find_region(cmd.str("region")?).ok_or("unknown region")? };
+    if w.region_loc.get(r.i()).is_none_or(|x| x.0 != cmd.actor) { return Err("this region is not part of this country".into()); }
     Ok(r)
 }
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
@@ -67,7 +67,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let mut p = Preview::default();
     match cmd.action.as_str() {
         "society.campaign" => {
-            topic(cmd.str("topic")?).ok_or("nieznany temat")?;
+            topic(cmd.str("topic")?).ok_or("unknown topic")?;
             p.cost = Cost { capital: 4.0, money: cmd.num("budget")?.clamp(0.0, 0.005) * c.econ.m.gdp, covert: 0.0 };
         }
         "society.relief" => {
@@ -77,9 +77,9 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         _ => {
             let r = own_region(w, ctx, cmd)?;
-            if w.region(r).unrest < 0.1 { return Err("w tym regionie jest spokojnie".into()); }
+            if w.region(r).unrest < 0.1 { return Err("this region is calm".into()); }
             let force = cmd.str("method")?;
-            p.cost.capital = match force { "dialogue" => 9.0, "police" => 5.0, "force" => 12.0, _ => return Err("nieznany sposób".into()) };
+            p.cost.capital = match force { "dialogue" => 9.0, "police" => 5.0, "force" => 12.0, _ => return Err("unknown method".into()) };
             if force == "force" { p.warnings.push("warn.bloodshed".into()); p.losers.push((EntityRef::Region(r), -0.8, "why.force".into())); }
         }
     }
@@ -91,7 +91,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     match cmd.action.as_str() {
         "society.campaign" => {
             let key = cmd.str("topic")?.to_string();
-            let dir = topic(&key).ok_or("nieznany temat")?;
+            let dir = topic(&key).ok_or("unknown topic")?;
             let cause = w.cause(Some(cmd.actor), "cause.campaign", args! {"topic" => format!("#topic.{key}")}, false);
             let c = w.country_mut(cmd.actor);
             let strength = (cost.money / c.econ.m.gdp.max(1e-9) / 0.001).sqrt().min(2.0) * (0.5 + 0.5 * c.society.trust);

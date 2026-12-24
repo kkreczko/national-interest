@@ -17,7 +17,7 @@
    "name_pl": "Biała Ruś Razem",
    "name_en": "Belaya Rus Together",
    "color": "#c8313e",
-   "leader": "Mikałaj Daszkiewicz",
+   "leader": "Mikałaj Daszkiewicz|Mikalai Dashkevich",
    "female": false,
    "views": [
     -0.45,
@@ -40,7 +40,7 @@
    "name_pl": "Partia Pracy i Sprawiedliwości",
    "name_en": "Labour and Justice",
    "color": "#a93226",
-   "leader": "Wiktar Sawicki",
+   "leader": "Wiktar Sawicki|Viktar Savitski",
    "female": false,
    "views": [
     -0.75,
@@ -63,7 +63,7 @@
    "name_pl": "Lojalni Demokraci",
    "name_en": "Loyal Democrats",
    "color": "#1f618d",
-   "leader": "Anatol Karpienka",
+   "leader": "Anatol Karpienka|Anatol Karpenka",
    "female": false,
    "views": [
     0.15,
@@ -86,7 +86,7 @@
    "name_pl": "Bezpartyjni",
    "name_en": "Non-Partisans",
    "color": "#7f8c8d",
-   "leader": "Wolha Barysiewicz",
+   "leader": "Wolha Barysiewicz|Volha Barysevich",
    "female": true,
    "views": [
     -0.2,
@@ -132,7 +132,7 @@
   }
  ],
  "president": {
-  "name": "Uładzimir Hrynkiewicz",
+  "name": "Uładzimir Hrynkiewicz|Uladzimir Hrynkevich",
   "female": false,
   "party": "BIA",
   "next": "2030-01",
@@ -141,7 +141,7 @@
   "veto_override": 0.0
  },
  "ruler": {
-  "name": "Uładzimir Hrynkiewicz",
+  "name": "Uładzimir Hrynkiewicz|Uladzimir Hrynkevich",
   "born": 1954,
   "heir": null,
   "clarity": 0.2

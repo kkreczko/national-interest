@@ -156,6 +156,10 @@
   "the state does not build factories in this industry"
  ],
  [
+  "to nie firma",
+  "this is not a company"
+ ],
+ [
   "{} to nie firma",
   "{} is not a company"
  ],
@@ -206,10 +210,6 @@
  [
   "o tej branży nie ma oficjalnych danych",
   "there is no official data on this industry"
- ],
- [
-  "to nie firma",
-  "this is not a company"
  ],
  [
   "podaj firmę",
@@ -1988,6 +1988,10 @@
   "this person has already been named"
  ],
  [
+  "nieznany program badawczy",
+  "unknown research programme"
+ ],
+ [
   "nieznany program {}",
   "unknown programme {}"
  ],
@@ -2086,5 +2090,289 @@
  [
   "to państwo już nie istnieje",
   "this state no longer exists"
+ ],
+ [
+  "wskaż klęskę",
+  "choose a disaster"
+ ],
+ [
+  "nie ma takiej klęski",
+  "there is no such disaster"
+ ],
+ [
+  "to państwo nie złożyło oferty",
+  "this country has made no offer"
+ ],
+ [
+  "nieznany rodzaj przygotowań",
+  "unknown kind of preparation"
+ ],
+ [
+  "nieznana warstwa",
+  "unknown layer"
+ ],
+ [
+  "indeks regionu",
+  "region index"
+ ],
+ [
+  "scenariusz {}, network.json: nieznane połączenie {}",
+  "scenario {}, network.json: unknown link {}"
+ ],
+ [
+  "region {} ma nieznane państwo {}",
+  "region {} belongs to an unknown country {}"
+ ],
+ [
+  "metoda musi mieć postać moduł.nazwa",
+  "the method must have the form module.name"
+ ],
+ [
+  "zły indeks",
+  "wrong index"
+ ],
+ [
+  "oczekiwano liczby",
+  "expected a number"
+ ],
+ [
+  "nieznana polityka {}",
+  "unknown policy {}"
+ ],
+ [
+  "scenariusz {}, {}: nieznany wpis {}",
+  "scenario {}, {}: unknown entry {}"
+ ],
+ [
+  "niepoprawny podmiot: {}",
+  "invalid entity: {}"
+ ],
+ [
+  "nieznany przedmiot ustawy {}",
+  "unknown subject of the law {}"
+ ],
+ [
+  "nieznana instytucja {}",
+  "unknown institution {}"
+ ],
+ [
+  "nieznany warunek {}",
+  "unknown condition {}"
+ ],
+ [
+  "{} nie obsługuje {}",
+  "{} does not handle {}"
+ ],
+ [
+  "nie ma gdzie budować",
+  "there is nowhere to build"
+ ],
+ [
+  "nieznany rodzaj budowy {}",
+  "unknown type of construction {}"
+ ],
+ [
+  "nie mamy wolnego regionu",
+  "we have no free region"
+ ],
+ [
+  "brak środków na koncie dostawcy",
+  "no credit left on the provider account"
+ ],
+ [
+  "za dużo zapytań",
+  "too many requests"
+ ],
+ [
+  "model odmówił",
+  "the model refused"
+ ],
+ [
+  "wyczerpany miesięczny limit wydatków",
+  "the monthly spending limit is used up"
+ ],
+ [
+  "sieć: {}",
+  "network: {}"
+ ],
+ [
+  "błąd {}: {}",
+  "error {}: {}"
+ ],
+ [
+  "niepoprawna odpowiedź: {}",
+  "invalid reply: {}"
+ ],
+ [
+  "{}: wartość spoza listy",
+  "{}: value not on the list"
+ ],
+ [
+  "{}: oczekiwano {}",
+  "{}: expected {}"
+ ],
+ [
+  "{}/{}: brak pola",
+  "{}/{}: missing field"
+ ],
+ [
+  "brak JSON",
+  "no JSON"
+ ],
+ [
+  "brak klucza API",
+  "no API key"
+ ],
+ [
+  "klucz odrzucony",
+  "key rejected"
+ ],
+ [
+  "nie skonfigurowano modelu",
+  "no model configured"
+ ],
+ [
+  "przekroczony czas",
+  "timed out"
+ ],
+ [
+  "szczegóły w pliku llama-server.log",
+  "see llama-server.log for details"
+ ],
+ [
+  "odpowiedź ucięta",
+  "reply cut off"
+ ],
+ [
+  "nasza nauka jądrowa jest zbyt słaba: najpierw badania nad technologią jądrową",
+  "our nuclear science is too weak: research nuclear technology first"
+ ],
+ [
+  "mamy już materiał, brakuje konstrukcji głowicy: potrzebny przełom „bomba atomowa” w badaniach",
+  "we already have the material but no warhead design: the “atomic bomb” breakthrough is needed in research"
+ ],
+ [
+  "podaj x",
+  "give x"
+ ],
+ [
+  "podaj y",
+  "give y"
+ ],
+ [
+  "nieznany rodzaj {}",
+  "unknown kind {}"
+ ],
+ [
+  "brak trybunału",
+  "there is no court"
+ ],
+ [
+  "nieznana zasada dla branży",
+  "unknown rule for the industry"
+ ],
+ [
+  "brak pola „op”",
+  "missing field “op”"
+ ],
+ [
+  "{}: brak pola „{}”",
+  "{}: missing field “{}”"
+ ],
+ [
+  "{}: brak liczby „{}”",
+  "{}: missing number “{}”"
+ ],
+ [
+  "good_legality: brak pola „legal”",
+  "good_legality: missing field “legal”"
+ ],
+ [
+  "change_regime: brak pola „regime”",
+  "change_regime: missing field “regime”"
+ ],
+ [
+  "ban: brak pola „subject”",
+  "ban: missing field “subject”"
+ ],
+ [
+  "Serwer dostępny z sieci wymaga --token",
+  "A server reachable from the network needs --token"
+ ],
+ [
+  "za duża ramka",
+  "frame too large"
+ ],
+ [
+  "podaj hasło serwera",
+  "enter the server password"
+ ],
+ [
+  "brak „{}”",
+  "missing “{}”"
+ ],
+ [
+  "nie można finansować radykałów we własnym państwie",
+  "radicals cannot be funded in our own country"
+ ],
+ [
+  "to wyznanie nie ma tam wspólnoty",
+  "this faith has no community there"
+ ],
+ [
+  "to wyznanie nie ma w tym państwie dużej hierarchii",
+  "this faith has no strong hierarchy in this country"
+ ],
+ [
+  "nieznane wyznanie",
+  "unknown faith"
+ ],
+ [
+  "nie ma choroby, na którą trzeba szukać szczepionki",
+  "there is no disease that needs a vaccine"
+ ],
+ [
+  "nie ma epidemii, która uzasadnia obostrzenia",
+  "there is no epidemic to justify restrictions"
+ ],
+ [
+  "nie ma jeszcze szczepionki",
+  "there is no vaccine yet"
+ ],
+ [
+  "nie mamy dawek do oddania",
+  "we have no doses to give away"
+ ],
+ [
+  "udziały muszą być liczbami nieujemnymi",
+  "shares must be non-negative numbers"
+ ],
+ [
+  "podaj dziedzinę",
+  "choose a field"
+ ],
+ [
+  "za słaba dziedzina „{}”: brakuje {} lat rozwoju",
+  "the field “{}” is too weak: {} years of development short"
+ ],
+ [
+  "to już mamy",
+  "we already have this"
+ ],
+ [
+  "nieznana strategia",
+  "unknown strategy"
+ ],
+ [
+  "nie prowadzimy takiego programu",
+  "we are not running such a programme"
+ ],
+ [
+  "najpierw potrzebujemy: {}",
+  "we need this first: {}"
+ ],
+ [
+  "scenariusz {}, {}: {}",
+  "scenario {}, {}: {}"
  ]
 ]

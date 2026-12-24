@@ -31,7 +31,7 @@ type Shelf = Mutex<BTreeMap<(PathBuf, i32, usize), Arc<Book>>>;
 static SHELF: Shelf = Mutex::new(BTreeMap::new());
 
 fn load(d: &GameData) -> Result<Book, String> {
-    let get = |k: &str| d.extra(k).ok_or(format!("brak pliku {k}"));
+    let get = |k: &str| d.extra(k).ok_or(format!("missing file {k}"));
     let arms: Arms = serde_json::from_value(get("military/arms.json")?).map_err(|e| format!("military/arms.json: {e}"))?;
     let orders: Orders = serde_json::from_value(get("military/orders.json")?).map_err(|e| format!("military/orders.json: {e}"))?;
     let t = get("military/terrain.json")?;
@@ -57,7 +57,7 @@ fn load(d: &GameData) -> Result<Book, String> {
 }
 pub fn book(d: &GameData) -> Arc<Book> {
     let mut s = SHELF.lock().unwrap_or_else(|e| e.into_inner());
-    s.entry((d.root.clone(), d.start, d.regions.len())).or_insert_with(|| Arc::new(load(d).unwrap_or_else(|e| panic!("dane wojska: {e}")))).clone()
+    s.entry((d.root.clone(), d.start, d.regions.len())).or_insert_with(|| Arc::new(load(d).unwrap_or_else(|e| panic!("military data: {e}")))).clone()
 }
 
 pub fn age(year: f64) -> f64 { ((year - 2000.0) / 40.0).clamp(-2.5, 2.0).exp() }

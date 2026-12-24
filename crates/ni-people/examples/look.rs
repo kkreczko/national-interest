@@ -10,7 +10,7 @@ fn main() {
     let arg: Vec<String> = std::env::args().collect();
     let c = id(arg.get(1).map_or("POL", |s| s));
     let months: usize = arg.get(2).and_then(|s| s.parse().ok()).unwrap_or(24);
-    println!("start {:?} osób {} powiązań {}", t.elapsed(), e.world.people.len(), e.world.ties.list.len());
+    println!("start {:?} people {} ties {}", t.elapsed(), e.world.people.len(), e.world.ties.list.len());
     let mut each = vec![];
     let mut worst = 0.0f64;
     let mut total = 0.0;
@@ -26,7 +26,7 @@ fn main() {
         each.push(x.round());
         e.step_month(&[]);
     }
-    println!("miesiąc średnio {:.1} ms, najgorzej {:.1} ms", total / months as f64, worst);
+    println!("month on average {:.1} ms, worst {:.1} ms", total / months as f64, worst);
     println!("{each:?}");
     let w = &e.world;
     let mut kinds: std::collections::BTreeMap<&str, usize> = Default::default();
@@ -34,8 +34,8 @@ fn main() {
     println!("{kinds:#?}");
     let mut op: Vec<f64> = w.people.iter().filter(|p| p.country == c && p.active()).map(|p| p.opinion_of(EntityRef::Country(c))).collect();
     op.sort_by(f64::total_cmp);
-    println!("nastawienie: {:.2} {:.2} {:.2} {:.2} {:.2}", op[0], op[op.len() / 4], op[op.len() / 2], op[op.len() * 3 / 4], op[op.len() - 1]);
-    println!("nacisk {:?}", w.country(c).services.pressure);
+    println!("attitude: {:.2} {:.2} {:.2} {:.2} {:.2}", op[0], op[op.len() / 4], op[op.len() / 2], op[op.len() * 3 / 4], op[op.len() - 1]);
+    println!("pressure {:?}", w.country(c).services.pressure);
     for (m, p) in [("list", json!({"country": EntityRef::Country(c), "limit": 12})), ("media", json!({}))] {
         println!("{m}: {}", serde_json::to_string_pretty(&e.query(me(c), &format!("people.{m}"), &p).unwrap()).unwrap().chars().take(5000).collect::<String>());
     }

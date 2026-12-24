@@ -17,7 +17,7 @@ impl Http {
     pub fn new(timeout: Duration) -> Self {
         let cfg = ureq::Agent::config_builder().timeout_global(Some(timeout)).http_status_as_error(false).user_agent("national-interest").build();
         let slow = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(900))).http_status_as_error(false).user_agent("national-interest").build();
-        Http { patient: slow.into(), rt: tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("wątki sieciowe"), agent: cfg.into(), json_level: Mutex::default() }
+        Http { patient: slow.into(), rt: tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("network threads"), agent: cfg.into(), json_level: Mutex::default() }
     }
 
     pub fn models(&self, p: &Provider, key: Option<&str>) -> Result<Vec<String>, LlmError> {
@@ -52,7 +52,7 @@ impl Http {
         let m = self.rt.block_on(async { client.beta().messages().create(params).await }).map_err(claude_error)?;
         match &m.stop_reason {
             Some(BetaStopReason::Refusal) => return Err(LlmError::Refused),
-            Some(BetaStopReason::MaxTokens) => return Err(LlmError::BadOutput("odpowiedź ucięta".into())),
+            Some(BetaStopReason::MaxTokens) => return Err(LlmError::BadOutput("reply cut off".into())),
             Some(BetaStopReason::EndTurn) | Some(BetaStopReason::StopSequence) | None => {}
             Some(o) => return Err(LlmError::BadOutput(format!("{o:?}"))),
         }
@@ -86,7 +86,7 @@ impl Http {
                 Ok(v) => {
                     let c = &v["choices"][0];
                     if c["finish_reason"] == "content_filter" || c["message"]["refusal"].as_str().is_some_and(|s| !s.is_empty()) { return Err(LlmError::Refused); }
-                    if c["finish_reason"] == "length" { return Err(LlmError::BadOutput("odpowiedź ucięta".into())); }
+                    if c["finish_reason"] == "length" { return Err(LlmError::BadOutput("reply cut off".into())); }
                     let text = c["message"]["content"].as_str().unwrap_or_default().to_string();
                     let n = |k: &str| v["usage"][k].as_u64().unwrap_or(0);
                     return Ok(Raw { text, tokens_in: n("prompt_tokens"), tokens_out: n("completion_tokens") });

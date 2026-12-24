@@ -30,7 +30,7 @@ fn command(g: &Game, player: u8, p: &Value) -> Result<Command, String> {
 }
 
 pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Value, String> {
-    let text = |k: &str| p[k].as_str().ok_or(format!("brak „{k}”"));
+    let text = |k: &str| p[k].as_str().ok_or(format!("missing “{k}”"));
     let hub = &s.hub;
     match method {
         "hello" => Ok(json!({"game": "National Interest", "version": env!("CARGO_PKG_VERSION")})),
@@ -87,7 +87,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "world.map" => s.with(|g| map(g, who(g, player)?.1, p)),
         "world.countries" => s.with(|g| Ok(json!(g.engine.world.countries.iter().filter(|c| c.alive()).map(|c| json!({
             "id": c.id, "iso3": c.iso3, "gdp": c.econ.m.gdp / c.econ.m.fx.max(1e-9), "population": c.population(), "growth": c.econ.m.growth, "inflation": c.econ.m.inflation, "unemployment": c.econ.m.unemployment, "approval": c.politics.approval,
-            "stability": c.politics.stability, "regime": c.politics.regime, "leader": g.engine.world.people.get(c.politics.leader().i()).map(|p| p.name()), "controller": c.controller })).collect::<Vec<_>>()))),
+            "stability": c.politics.stability, "regime": c.politics.regime, "leader": g.engine.world.people.get(c.politics.leader().i()).map(|p| p.called(&g.meta.lang)), "controller": c.controller })).collect::<Vec<_>>()))),
         "world.country" => s.with(|g| country_view(g, who(g, player)?.1, p)),
         "world.region" => s.with(|g| region_view(g, p)),
         "world.history" => s.with(|g| {
@@ -226,7 +226,7 @@ fn country_view(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
         "id": id, "iso3": c.iso3, "name": w.name(&g.engine.data, EntityRef::Country(id), &g.meta.lang), "full": c.full(), "controller": c.controller, "blocs": c.blocs, "currency": c.currency, "capital_region": c.capital,
         "macro": m, "population": c.population(), "society": {"mood": c.society.mood, "trust": c.society.trust, "education": c.society.education, "health": c.society.health, "crime": c.society.crime, "issues": c.society.issues, "strikes": c.society.strikes},
         "politics": {"regime": c.politics.regime, "approval": c.politics.approval, "stability": c.politics.stability, "legitimacy": c.politics.legitimacy, "next_election": c.politics.next_election, "since": c.politics.government.since,
-            "leader": c.politics.leader(), "leader_name": w.people.get(c.politics.leader().i()).map(|p| p.name())},
+            "leader": c.politics.leader(), "leader_name": w.people.get(c.politics.leader().i()).map(|p| p.called(&g.meta.lang))},
         "policies": c.policies, "military": {"personnel": c.military.personnel}, "own": v.sees(id),
     });
     if v.sees(id) {

@@ -38,13 +38,13 @@ pub struct Kit {
     pub programs: BTreeMap<String, f64>, pub straits: Vec<Strait>, pub power: Vec<IndustryId>, pub fuel: Vec<IndustryId>, pub arms: Vec<IndustryId>, pub drones: usize, pub seas: Vec<String>,
 }
 
-fn parse<T: serde::de::DeserializeOwned>(d: &GameData, k: &str) -> Result<T, String> { serde_json::from_value(d.extra(k).ok_or(format!("brak pliku {k}"))?).map_err(|e| format!("{k}: {e}")) }
+fn parse<T: serde::de::DeserializeOwned>(d: &GameData, k: &str) -> Result<T, String> { serde_json::from_value(d.extra(k).ok_or(format!("missing file {k}"))?).map_err(|e| format!("{k}: {e}")) }
 
 pub fn load(d: &GameData) -> Result<Kit, String> {
     let (air, sea, strike): (AirFile, SeaFile, StrikeFile) = (parse(d, "military/air.json")?, parse(d, "military/navy.json")?, parse(d, "military/strategic.json")?);
     let at = (0..5).min_by_key(|i| (air.starts[*i] - d.start).abs()).unwrap_or(4);
     let n = d.regions.len() as u16;
-    let sea_ix = |k: &str| d.network.basins.iter().position(|b| b.id == k).map(|i| n + i as u16).ok_or(format!("nieznane morze {k}"));
+    let sea_ix = |k: &str| d.network.basins.iter().position(|b| b.id == k).map(|i| n + i as u16).ok_or(format!("unknown sea {k}"));
     let pick = |m: &BTreeMap<String, [f64; 5]>, k: &str| m.get(k).map_or(0.0, |v| v[at]);
     let trade = |v: &[&str]| v.iter().filter_map(|k| d.industries.iter().position(|x| x.id == *k)).map(|i| IndustryId(i as u16)).collect::<Vec<_>>();
     Ok(Kit {

@@ -34,9 +34,9 @@ class Monkey:
         self.stats, self.bad, self.times = collections.Counter(), collections.Counter(), []
         self.defs = self.c.ok("static.defs")
         self.me = next(i for i, x in enumerate(self.defs["countries"]) if x["iso3"] == iso)
-        if self.c.ok("game.new", mode="play", country=iso, seed=seed, lang=self.r.choice(["pl", "en"]), turn_months=1, name="małpa") is None:
+        if self.c.ok("game.new", mode="play", country=iso, seed=seed, lang=self.r.choice(["pl", "en"]), turn_months=1, name="monkey") is None:
             self.c.p.kill()
-            raise SystemExit(f"{iso}: serwer odmówił założenia partii")
+            raise SystemExit(f"{iso}: the server refused to start a game")
         self.pool = {}
         self.why = collections.defaultdict(collections.Counter)
 
@@ -85,14 +85,14 @@ class Monkey:
         q = dict(action=a["id"], params=params, country=self.me)
         seen = self.c.ask("action.preview", **q)
         if not seen["ok"]:
-            self.stats["odmowa " + a["id"]] += 1
+            self.stats["refused " + a["id"]] += 1
             self.why[a["id"]][str(seen["error"])[:90]] += 1
             return
-        self.check("podgląd " + a["id"], seen["result"])
+        self.check("preview " + a["id"], seen["result"])
         done = self.c.ask("action.execute", **q)
-        self.stats[("wykonano " if done["ok"] else "nie wykonano ") + a["id"]] += 1
+        self.stats[("done " if done["ok"] else "failed ") + a["id"]] += 1
         if done["ok"]:
-            self.check("wynik " + a["id"], done["result"])
+            self.check("result " + a["id"], done["result"])
 
     def crisis(self):
         d = self.c.ok("climate.disasters", country=f"country:{self.me}") or {"active": []}
@@ -100,11 +100,11 @@ class Monkey:
         picked = {(a["action"], a["params"].get("disaster"), a["params"].get("country")): a for a in self.r.sample(ready, min(2, len(ready)))}
         for a in picked.values():
             done = self.c.ask("action.execute", action=a["action"], params=a["params"], country=self.me)
-            self.stats[("wykonano " if done["ok"] else "nie wykonano ") + a["action"]] += 1
+            self.stats[("done " if done["ok"] else "failed ") + a["action"]] += 1
             if done["ok"]:
-                self.check("wynik " + a["action"], done["result"])
-            elif "za mało kapitału" not in done["error"]:
-                self.bad[f"gotowa decyzja odrzucona {a['action']}: {done['error']}"] += 1
+                self.check("result " + a["action"], done["result"])
+            elif "not enough political capital" not in done["error"]:
+                self.bad[f"ready decision rejected {a['action']}: {done['error']}"] += 1
 
     def look(self):
         plain = ["economy.overview", "economy.budget", "economy.trade", "economy.finance", "economy.shadow", "economy.crypto", "economy.energy", "economy.projects", "economy.regions",
@@ -122,7 +122,7 @@ class Monkey:
             if self.r.random() < 0.3:
                 t = self.c.ask("talk.send", person=who, text=self.r.choice(SAY))
                 self.check("talk.send", t.get("result"))
-                self.stats["rozmowa " + ("ok" if t["ok"] else t["error"][:40])] += 1
+                self.stats["talk " + ("ok" if t["ok"] else t["error"][:40])] += 1
 
     def play(self):
         months = 0
@@ -138,12 +138,12 @@ class Monkey:
                 self.times.append(time.time() - t)
                 for x in self.c.pushed:
                     if x.get("push") == "error":
-                        self.bad[f"tura: {str(x['data'])[:160]}"] += 1
+                        self.bad[f"turn: {str(x['data'])[:160]}"] += 1
                 months += 1
                 if months % 6 == 0:
-                    self.check("zdarzenia", self.c.ok("world.events", min=5))
+                    self.check("events", self.c.ok("world.events", min=5))
         except SystemExit as e:
-            self.bad[f"SERWER PADŁ po {months} miesiącach: {e}"] += 1
+            self.bad[f"SERVER DIED after {months} months: {e}"] += 1
         finally:
             self.c.p.kill()
         return self.iso, months, max(self.times or [0]), self.stats, self.bad, dict(self.why)
@@ -160,15 +160,15 @@ if __name__ == "__main__":
     why = collections.defaultdict(collections.Counter)
     with concurrent.futures.ProcessPoolExecutor(len(jobs)) as pool:
         for iso, months, slowest, s, b, w in pool.map(run, jobs):
-            print(iso, "miesiące:", months, "najdłuższa tura:", round(slowest, 2), "s", "wykonano:", sum(v for k, v in s.items() if k.startswith("wykonano")))
+            print(iso, "months:", months, "longest turn:", round(slowest, 2), "s", "done:", sum(v for k, v in s.items() if k.startswith("done")))
             total += s
             bad += b
             for k, v in w.items():
                 why[k] += v
-    never = {k.split(" ", 1)[1] for k in total if k.startswith("odmowa")} - {k.split(" ", 1)[1] for k in total if k.startswith("wykonano")}
-    print("nigdy nie przeszły:")
+    never = {k.split(" ", 1)[1] for k in total if k.startswith("refused")} - {k.split(" ", 1)[1] for k in total if k.startswith("done")}
+    print("never succeeded:")
     for k in sorted(never):
         print("  ", k, "|", "; ".join(f"{e} ({n})" for e, n in why[k].most_common(2)))
     for k, v in bad.most_common(40):
         print(v, k)
-    print("problemy:", len(bad))
+    print("problems:", len(bad))
