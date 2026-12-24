@@ -111,7 +111,7 @@ fn the_tools_of_a_government_do_what_they_say() {
     let mut e = world(2);
     let pak = id(&e.world, "PAK");
     act(&mut e, pak, "strategy", json!({"approach": "force", "effort": 0.5})).unwrap();
-    assert_eq!(e.world.conflict.stances[&pak].approach, Approach::Force);
+    assert_eq!(e.world.conflict.stances[&pak].approach, Strategy::Force);
     act(&mut e, pak, "militia", json!({"level": 0.4})).unwrap();
     act(&mut e, pak, "amnesty", json!({"months": 12})).unwrap();
     act(&mut e, pak, "hire", json!({"men": 1000})).unwrap();

@@ -138,7 +138,7 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
             }
             let strong = f.army() > 1.4 * m.fighters * edge(&m);
             let age = f64::from(today.months_since(m.truce.unwrap_or(m.since))) / 12.0;
-            let slip = 0.012 / (1.0 + age / 4.0) * (1.0 + f.shock).clamp(0.3, 3.0) + if s.approach == Approach::Force && strong { 0.05 } else { 0.0 };
+            let slip = 0.012 / (1.0 + age / 4.0) * (1.0 + f.shock).clamp(0.3, 3.0) + if s.approach == Strategy::Force && strong { 0.05 } else { 0.0 };
             if rng.f() < slip { resume(w, i, "conflict.resumed"); }
             else if m.foe.is_none() && today.months_since(m.truce.unwrap_or(today)) > 180 && m.held < 0.03 && m.fighters < 3000.0 { w.emit(told(w, &m, "conflict.faded", 40.0, m.cause)); close(w, i, End::Fading); }
             continue;
@@ -154,7 +154,7 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
         }
         let spent = m.fighters < 40.0 || m.quiet >= 14 && m.fighters < 1500.0 || m.quiet >= 48;
         if !spent { continue; }
-        let end = if m.odds > 3.0 && (s.approach == Approach::Force || m.peak > 6.0 * m.fighters.max(1.0) && m.atrocities + f64::from(m.leader.is_none()) > 0.0 && s.effort > 0.25) { End::Defeat } else { End::Fading };
+        let end = if m.odds > 3.0 && (s.approach == Strategy::Force || m.peak > 6.0 * m.fighters.max(1.0) && m.atrocities + f64::from(m.leader.is_none()) > 0.0 && s.effort > 0.25) { End::Defeat } else { End::Fading };
         if m.opened.is_some() { w.emit(told(w, &m, if end == End::Defeat { "conflict.crushed" } else { "conflict.faded" }, 46.0, m.cause)); }
         close(w, i, end);
     }
