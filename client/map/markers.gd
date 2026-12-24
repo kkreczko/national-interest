@@ -36,7 +36,7 @@ func feed(events: Array) -> void:
 		var lands: Array = e.get("countries", [])
 		if e.get("region") == null and (lands.is_empty() or weight < 45.0):
 			continue
-		var region := int(e.region) if e.get("region") != null else int(_store.countries[int(lands[0])][4])
+		var region: int = int(e.region) if e.get("region") != null else int(_store.capital(int(lands[0])))
 		if not by.has(region) or by[region][2] < weight:
 			by[region] = [region, _group(str(e.get("key", ""))), weight, str(e.get("title", "")), (by[region][4] if by.has(region) else 0) + 1]
 		else:

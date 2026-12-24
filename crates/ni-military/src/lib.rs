@@ -15,6 +15,7 @@ pub mod sea;
 mod staff;
 pub mod strategic;
 mod supply;
+mod territory;
 mod upkeep;
 mod view;
 
@@ -67,7 +68,7 @@ impl System for MilitarySystem {
     fn month(&self, w: &mut World, ctx: &Ctx) {
         if w.countries.iter().any(|c| !c.forces.ready) { setup(w, ctx); }
         let b = book(ctx.data);
-        let busy: Vec<bool> = w.country_ids().map(|c| fights(w, c).next().is_some()).collect();
+        let busy: Vec<bool> = w.slots().map(|c| fights(w, c).next().is_some()).collect();
         let year = w.date.year();
         w.countries.par_iter_mut().zip(busy).for_each(|(c, fighting)| { let a = upkeep::Around { fighting, year }; upkeep::country(c, ctx.data, &b, &a); arsenal::month(c, ctx.data, &b, &a); });
         let today = w.date;
@@ -101,6 +102,7 @@ impl System for MilitarySystem {
     fn actions(&self) -> Vec<ActionDef> { [act::list(), orders::list()].concat() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { if orders::owns(&cmd.action) { orders::preview(w, ctx, &book(ctx.data), cmd) } else { act::preview(w, ctx, &book(ctx.data), cmd) } }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { if orders::owns(&cmd.action) { orders::apply(w, ctx, &book(ctx.data), cmd) } else { act::apply(w, ctx, &book(ctx.data), cmd) } }
+    fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, ctx, change); }
     fn on_command(&self, w: &mut World, _: &Ctx, _: &Command) { for c in &mut w.countries { upkeep::absorb(c); } }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { let mut v = act::candidates(w, ctx, actor); v.extend(orders::candidates(w, ctx, &book(ctx.data), actor)); v }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { let b = book(ctx.data); view::query(w, ctx, &b, v, method, params).or_else(|| panel::query(w, ctx, &b, v, method, params)) }

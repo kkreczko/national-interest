@@ -53,6 +53,7 @@ fn dijkstra(g: &Graph, sources: &[u16]) -> (Vec<f64>, Vec<(u16, u32)>) {
 }
 
 fn hubs(st: &Stat, c: &Country, cargo: Cargo, export: bool) -> Vec<u16> {
+    if !c.alive() { return vec![]; }
     let g = match cargo { Cargo::PipeGas | Cargo::Lng => Some(st.id.gas), Cargo::Liquid => Some(st.id.crude), _ => None };
     let mut made = vec![0.0; c.regions.len()];
     if export && let Some(g) = g { for p in &c.econ.plants { if st.makers[g].iter().any(|m| m.0 == p.industry.i()) { made[p.region as usize] += p.capacity; } } }

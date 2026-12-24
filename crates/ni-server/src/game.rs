@@ -175,7 +175,7 @@ impl Shared {
         };
         loop {
             let mut g = self.write();
-            if g.as_mut()?.engine.step(&fallback) { break; }
+            if g.as_mut()?.engine.step(&fallback) { inherit(g.as_mut()?); break; }
         }
         if let Some(g) = self.write().as_mut() { if let Some(run) = g.meta.programme.as_mut() { crate::programme::tick(&mut g.engine, run); } }
         let g = self.read();
@@ -252,6 +252,21 @@ fn store(raw: &[u8], head: &str, nis: &std::path::Path, meta: &std::path::Path) 
         fs::write(&tmp, bytes).and_then(|_| fs::rename(&tmp, p)).map_err(|e| format!("saving failed: {e}"))?;
     }
     Ok(())
+}
+
+fn inherit(g: &mut Game) {
+    for i in 0..g.meta.players.len() {
+        let w = &g.engine.world;
+        let Some(c) = g.meta.players[i].country.filter(|c| !w.country(*c).alive()) else { continue };
+        let heir = w.owner(w.country(c).capital);
+        let joined = w.territory.past.iter().rev().find(|h| h.from == c).is_some_and(|h| h.kind == Passing::Union);
+        if joined && w.country(heir).full() && g.meta.players.iter().all(|p| p.country != Some(heir)) {
+            let cmd = control(&g.engine.data, heir, &Controller::Player { player: g.meta.players[i].id });
+            if g.engine.execute(cmd).is_ok() { g.meta.players[i].country = Some(heir); continue; }
+        }
+        g.meta.players[i].country = None;
+    }
+    if g.meta.mode == Mode::Play && g.meta.players.iter().all(|p| p.country.is_none()) { g.meta.mode = Mode::Observer; }
 }
 
 pub fn control(data: &GameData, c: CountryId, to: &Controller) -> Command {

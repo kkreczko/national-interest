@@ -10,6 +10,7 @@ signal open_panel(name: String, args: Dictionary)
 signal layer_changed(layer: String, args: Dictionary)
 signal notice(text: String, bad: bool)
 signal focus_changed(country: int)
+signal borders_changed
 
 var defs := {}
 var status := {}
@@ -20,6 +21,9 @@ var selection := ""
 var layer := "political"
 var layer_args := {}
 var focus := -1
+var owners: Array = []
+var _borders := -1
+var _homes: Array = []
 
 func _ready() -> void:
 	Net.pushed.connect(_on_push)
@@ -29,16 +33,39 @@ func _load_defs() -> void:
 	var r: Dictionary = await Net.ask("static.defs")
 	if r.ok:
 		defs = r.result
+		_homes = defs.regions.map(func(x: Dictionary) -> String: return x.iso3)
 		I18n.add(defs.texts)
 		defs_ready.emit()
 
 func era(year: int) -> void:
-	if defs.is_empty() or int(defs.start) == year:
+	if defs.is_empty() or int(defs.start) == year and owners.is_empty():
 		return
 	var r: Dictionary = await Net.ask("static.era", {"start": year})
 	if r.ok:
 		defs.start = r.result.start
 		defs.countries = r.result.countries
+		for i in _homes.size():
+			defs.regions[i].iso3 = _homes[i]
+		owners = []
+		_borders = -1
+		borders_changed.emit()
+
+func _lands(force := false) -> void:
+	var stamp := int(status.get("date", {}).get("borders", 0))
+	if defs.is_empty() or stamp == _borders and not force:
+		return
+	var r: Dictionary = await Net.ask("world.lands")
+	if not r.ok:
+		return
+	_borders = int(r.result.stamp)
+	owners = r.result.owner
+	defs.countries = r.result.countries
+	for i in defs.regions.size():
+		defs.regions[i].iso3 = defs.countries[int(owners[i])].iso3
+	borders_changed.emit()
+
+func alive(c: int) -> bool:
+	return c >= 0 and c < defs.countries.size() and bool(defs.countries[c].get("alive", true))
 
 func has_game() -> bool:
 	return not status.is_empty()
@@ -97,6 +124,7 @@ func _entered(r: Dictionary) -> Dictionary:
 		busy = false
 		focus = -1
 		await era(int(status.meta.get("start", defs.get("start", 0))))
+		await _lands(true)
 		if str(status.meta.get("lang", I18n.lang)) != I18n.lang:
 			await Net.ask("game.settings", {"lang": I18n.lang})
 		select("")
@@ -136,6 +164,7 @@ func refresh() -> void:
 	var r: Dictionary = await Net.ask("game.status")
 	if r.ok:
 		status = r.result
+		await _lands()
 		refreshed.emit()
 
 func select(entity: String) -> void:

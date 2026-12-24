@@ -114,7 +114,7 @@ pub fn comply(w: &mut World, ctx: &Ctx, i: usize) {
             w.emit(Event::new("object_returned", 60.0).country(t.from).country(t.to).cause(cause).args(args! {"from" => cref(t.to), "to" => cref(t.from), "object" => what}));
         }
         "tribute" => { let c = w.country(t.to); let sum = 0.005 * c.econ.m.gdp; transfer(w, t.to, t.from, sum); }
-        "cede_region" => if let Some(EntityRef::Region(r)) = t.params["region"].as_str().and_then(|s| s.parse().ok()) { if w.region_loc[r.i()].0 == t.to { w.region_mut(r).occupied_by = Some(t.from); } },
+        "cede_region" => if let Some(EntityRef::Region(r)) = t.params["region"].as_str().and_then(|s| s.parse().ok()) { if w.region_loc[r.i()].0 == t.to { crate::territory::ceded(w, vec![r], t.from, cause); } },
         "open_market" => {
             w.country_mut(t.to).measures.retain(|m| !matches!(&m.op, LawOp::Tariff { country: Some(k), .. } if *k == me));
             sign(w, t.from, t.to, TreatyKind::FreeTrade, false, Some(120));
@@ -203,13 +203,14 @@ pub fn accept(w: &mut World, ctx: &Ctx, o: &Offer) {
         }
         OfferKind::Peace { war, terms, reparations } => war::settle(w, *war as usize, terms, o.from, *reparations),
         OfferKind::CallToArms { war } => war::join(w, *war as usize, o.to, o.from),
+        OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::agree(w, ctx, o),
     }
 }
 pub fn offer(w: &mut World, from: CountryId, to: CountryId, what: OfferKind) {
     let id = w.diplomacy.next_id;
     w.diplomacy.next_id += 1;
     let until = w.date.plus(3);
-    let what_key = match &what { OfferKind::Treaty { treaty, .. } => format!("#treaty.{}", kind_id(*treaty)), OfferKind::Contract { .. } => "#offer.contract".into(), OfferKind::Peace { terms, .. } => format!("#peace.{terms}"), OfferKind::CallToArms { .. } => "#offer.call_to_arms".into() };
+    let what_key = match &what { OfferKind::Treaty { treaty, .. } => format!("#treaty.{}", kind_id(*treaty)), OfferKind::Contract { .. } => "#offer.contract".into(), OfferKind::Peace { terms, .. } => format!("#peace.{terms}"), OfferKind::CallToArms { .. } => "#offer.call_to_arms".into(), OfferKind::Land { .. } => "#offer.land".into(), OfferKind::Union { .. } => "#offer.union".into() };
     w.diplomacy.offers.push(Offer { id, from, to, what, until });
     w.emit(Event::new("offer", 62.0).country(to).country(from).args(args! {"from" => cref(from), "to" => cref(to), "what" => what_key, "offer" => id}).secret(vec![from, to]));
 }

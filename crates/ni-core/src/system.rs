@@ -101,6 +101,7 @@ pub trait System: Send + Sync {
     fn week(&self, w: &mut World, ctx: &Ctx) {}
     fn month(&self, w: &mut World, ctx: &Ctx) {}
     fn year(&self, w: &mut World, ctx: &Ctx) {}
+    fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) {}
     fn actions(&self) -> Vec<ActionDef> { vec![] }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { Ok(Preview::default()) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { Err(format!("{} nie obsługuje {}", self.id(), cmd.action)) }

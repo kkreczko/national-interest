@@ -109,6 +109,11 @@ A module **writes** only its own fields and reads the rest. Exceptions are liste
 
 **Queries** (`System::query`): each module exposes the data of its panels as `<module>.<method>`; described in `docs/PROTOCOL.md`. They always respect the `Viewer`.
 
+**Border changes.** Nobody moves a `Region` directly. Whoever wants a change adds a `Handover` to `world.territory.queue` (or calls `ni_nations::territory::{queue, ceded, poll::declare, poll::free}`) with a legal basis (`Basis`), a kind (`Passing`), a cause, a share of the debt, a currency and a split of the armed forces. The engine carries out the queue in one place, at the very end of `step()` once the month has turned: `ni_core::territory::carry` founds a new state if needed, moves the regions, refreshes `region_loc` and the history (`territory.past`), and then calls `System::territory(w, ctx, &Change)` in the usual order of systems. Every module has a `src/territory.rs` for this and corrects only its own fields.
+- The current owner of a region is `world.owner(r)`. `data.regions[r].iso3` is only the state on the starting day.
+- A new state goes to the end of `world.countries` and `data.countries`; a state without regions stays in the vector as an empty one. `world.country_ids()` yields only existing states, `world.slots()` all of them (use it for tables indexed by country). `Country::alive()` decides in loops.
+- `Change.moved` holds the old and new local index of a region, `Change.kept` maps the old indices of the state giving the land away. `founded` and `ended` say whether a state came into being or disappeared.
+
 ## 10. Parallel work
 Everyone builds and tests only their own crate through `tools/build.sh` (see `docs/AGENTS.md`). Commit only your own paths: `git add <paths> && git commit -m "…" -- <paths>`. If you need a change in `ni-core`: you may add fields in your file `model/<module>.rs` (and their starting values in `genesis.rs`) and helper functions; you may not change the meaning of existing ones. Check every such change with `tools/build.sh check -p ni-core` before committing.
 

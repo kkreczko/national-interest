@@ -41,7 +41,6 @@
   "AFG-UZB": -58,
   "AGO-COD": 60,
   "AGO-RWA": -42,
-  "ALB-KOS": 84,
   "ALB-MKD": 20,
   "ALB-SRB": -66,
   "ALB-USA": 58,
@@ -930,9 +929,6 @@
   "KOR-SWE": 50,
   "KOR-SYR": -10,
   "KOR-USA": 60,
-  "KOS-MKD": 0,
-  "KOS-SRB": -88,
-  "KOS-USA": 40,
   "KWT-OMN": 60,
   "KWT-QAT": 60,
   "KWT-SAU": 66,
@@ -1012,7 +1008,6 @@
   "MMR-SWE": -35,
   "MMR-THA": 0,
   "MMR-USA": -40,
-  "MNE-SRB": 24,
   "NIC-RUS": 0,
   "NIC-USA": 20,
   "NLD-NOR": 50,
@@ -1341,14 +1336,6 @@
    "name": null
   },
   {
-   "kind": "DefensePact",
-   "members": [
-    "SRB",
-    "MNE"
-   ],
-   "name": null
-  },
-  {
    "kind": "BasingRights",
    "members": [
     "USA",
@@ -1433,14 +1420,6 @@
    "members": [
     "USA",
     "ISR"
-   ],
-   "name": null
-  },
-  {
-   "kind": "CustomsUnion",
-   "members": [
-    "SRB",
-    "MNE"
    ],
    "name": null
   },

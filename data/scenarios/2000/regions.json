@@ -7,5 +7,13 @@
 "DEU-NI": {"plants_mw": {"coal": 1124, "gas": 2816, "oil": 185, "nuclear": 4400, "hydro": 246, "wind": 12642, "solar": 6625, "other": 1089}},
 "DEU-HE": {"plants_mw": {"coal": 763, "gas": 1009, "oil": 101, "nuclear": 2400, "hydro": 459, "wind": 2107, "solar": 3753, "other": 660}},
 "DEU-SH": {"plants_mw": {"coal": 289, "gas": 276, "oil": 1252, "nuclear": 3400, "hydro": 0, "wind": 9030, "solar": 3320, "other": 201}},
-"LTU-SP": {"plants_mw": {"coal": 0, "gas": 7, "oil": 41, "nuclear": 2600, "hydro": 0, "wind": 471, "solar": 380, "other": 38}}
+"LTU-SP": {"plants_mw": {"coal": 0, "gas": 7, "oil": 41, "nuclear": 2600, "hydro": 0, "wind": 471, "solar": 380, "other": 38}},
+"MNE-PC": {"iso3": "SRB", "population": 455317, "gdp_share": 0.057802, "arable": 0.030098, "minerals": {"aggregates": 0.09393, "bauxite": 1.0}},
+"MNE-NO": {"iso3": "SRB", "population": 150158, "gdp_share": 0.007431, "arable": 0.03311, "minerals": {"aggregates": 0.01934, "coal": 0.04763, "nickel_zinc_ore": 0.25}},
+"KOS-PR": {"iso3": "SRB", "population": 1120493, "gdp_share": 0.103285, "arable": 0.066376, "minerals": {"aggregates": 0.27698, "coal": 0.13337, "nickel_zinc_ore": 0.15}},
+"KOS-MI": {"iso3": "SRB", "population": 716191, "gdp_share": 0.046738, "arable": 0.050683, "minerals": {"aggregates": 0.14896, "nickel_zinc_ore": 0.1}},
+"SRB-BG": {"population": 1928021, "gdp_share": 0.338941, "arable": 0.023174, "minerals": {"aggregates": 0.15628}},
+"SRB-JI": {"population": 1577092, "gdp_share": 0.120073, "arable": 0.184988, "minerals": {"aggregates": 0.08413, "coal": 0.36855, "copper_ore": 1.0, "nickel_zinc_ore": 0.25, "precious_metals": 1.0}},
+"SRB-SZ": {"population": 2051201, "gdp_share": 0.136356, "arable": 0.290645, "minerals": {"aggregates": 0.10224, "coal": 0.45045, "nickel_zinc_ore": 0.25}},
+"SRB-VO": {"population": 1972050, "gdp_share": 0.189374, "arable": 0.320927, "minerals": {"aggregates": 0.11814, "crude_oil": 1.0, "natural_gas": 1.0}}
 }

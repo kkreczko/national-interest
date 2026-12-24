@@ -220,7 +220,7 @@ pub fn order(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, choose: bool) 
 pub fn evasion(w: &World, e: CountryId) -> f64 { 0.02 + 0.08 * w.country(e).econ.x.shadow.transit }
 
 #[allow(clippy::too_many_arguments)]
-fn score(st: &Stat, d: &GameData, w: &World, bans: &Bans, tariff: f64, c: usize, e: usize, g: usize, pref: f64) -> f64 {
+pub fn score(st: &Stat, d: &GameData, w: &World, bans: &Bans, tariff: f64, c: usize, e: usize, g: usize, pref: f64) -> f64 {
     let (me, them) = (&w.countries[c], &w.countries[e]);
     let way = way(st, w, them.id, me.id, g);
     let evade = bans.banned(c, e, g);

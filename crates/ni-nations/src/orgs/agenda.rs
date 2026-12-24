@@ -46,6 +46,7 @@ pub fn issues(w: &World) -> Vec<Issue> {
             _ => {}
         }
     }
+    for x in w.territory.contests.iter().filter(|x| x.settled.is_none() && x.basis == Basis::Conquest) { add("annexation", x.holder, Some(x.loser).filter(|c| w.country(*c).alive()), 0.62 - 0.35 * (now.months_since(x.since) as f64 / 96.0).min(1.0)); }
     for (i, s) in w.orgs.safeguards.iter().enumerate() {
         let c = CountryId(i as u16);
         if !w.orgs.member("atom", c) && s.access == Entry::Barred && w.country(c).military.nukes > 0 { add("safeguards", c, None, 0.5); }

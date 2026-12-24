@@ -5,7 +5,7 @@ pub const SECTORS: [&str; 3] = ["infrastructure", "education", "health"];
 const PARTS: u32 = 8;
 
 pub fn weigh(w: &mut World) {
-    let q: Vec<f64> = w.country_ids().map(|c| if w.orgs.member("fund", c) { gdp_usd(w, c).max(0.0).powf(0.8) } else { 0.0 }).collect();
+    let q: Vec<f64> = w.slots().map(|c| if w.orgs.member("fund", c) { gdp_usd(w, c).max(0.0).powf(0.8) } else { 0.0 }).collect();
     let sum = q.iter().sum::<f64>().max(1e-9);
     w.orgs.quota = q.into_iter().map(|x| x / sum).collect();
 }

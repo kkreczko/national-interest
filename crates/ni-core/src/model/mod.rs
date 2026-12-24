@@ -18,6 +18,7 @@ pub mod rollout;
 pub mod society;
 pub mod tech;
 pub mod vitals;
+pub mod territory;
 pub use climate::Climate;
 pub use crisis::*;
 pub use economy::*;
@@ -38,6 +39,7 @@ pub use rollout::*;
 pub use society::*;
 pub use tech::*;
 pub use vitals::*;
+pub use territory::*;
 
 use crate::{data::*, ids::*, laws::Measure};
 use serde::{Deserialize, Serialize};
@@ -107,6 +109,7 @@ pub struct Country {
 }
 impl Country {
     pub fn full(&self) -> bool { self.tier == Tier::Full }
+    pub fn alive(&self) -> bool { !self.regions.is_empty() }
     pub fn policy(&self, p: PolicyId) -> f64 { self.policies[p.i()] }
     pub fn population(&self) -> f64 { self.regions.iter().map(|r| r.pop.total()).sum() }
     pub fn in_bloc(&self, b: &str) -> bool { self.blocs.iter().any(|x| x == b) }
@@ -158,6 +161,8 @@ pub struct World {
     pub orgs: Orgs,
     #[serde(default)]
     pub plagues: Plagues,
+    #[serde(default, skip_serializing_if = "Territory::is_empty")]
+    pub territory: Territory,
 }
 
 impl World {
@@ -169,7 +174,9 @@ impl World {
     pub fn person_mut(&mut self, id: PersonId) -> &mut Person { &mut self.people[id.i()] }
     pub fn firm(&self, id: FirmId) -> &Firm { &self.countries[id.country().i()].firms[id.idx()] }
     pub fn firm_mut(&mut self, id: FirmId) -> &mut Firm { &mut self.countries[id.country().i()].firms[id.idx()] }
-    pub fn country_ids(&self) -> impl Iterator<Item = CountryId> + use<> { (0..self.countries.len() as u16).map(CountryId) }
+    pub fn slots(&self) -> impl Iterator<Item = CountryId> + use<> { (0..self.countries.len() as u16).map(CountryId) }
+    pub fn country_ids(&self) -> impl Iterator<Item = CountryId> + use<> { let gone: Vec<CountryId> = self.countries.iter().filter(|c| !c.alive()).map(|c| c.id).collect(); self.slots().filter(move |c| !gone.contains(c)) }
+    pub fn owner(&self, r: RegionId) -> CountryId { self.region_loc[r.i()].0 }
 
     pub fn cause(&mut self, actor: Option<CountryId>, key: &str, args: Args, secret: bool) -> CauseId {
         self.causes.push(Cause { date: self.date, actor, key: key.into(), args, secret });

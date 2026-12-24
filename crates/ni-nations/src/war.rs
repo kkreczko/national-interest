@@ -59,7 +59,7 @@ fn tribute(w: &mut World) {
         }
     }
 }
-fn cease(w: &mut World, i: usize) {
+pub(crate) fn cease(w: &mut World, i: usize) {
     let (today, k) = (w.date, i as u32);
     let mut done = vec![];
     for b in w.warfare.battles.iter_mut().filter(|b| b.war == k && b.active()) {
@@ -99,6 +99,7 @@ pub fn peace_value(w: &World, i: usize, me: CountryId, terms: &str, reparations_
     let deal = match (terms, attacker) {
         ("status_quo", true) => 0.1 + 1.2 * held, ("status_quo", false) => -0.15 - 2.2 * held,
         ("white", true) => -0.25 - 2.0 * held, ("white", false) => 0.45,
+        ("cession", true) => if held > 0.0 { 0.35 + 1.4 * held } else { -0.9 + 2.0 * held }, ("cession", false) => if held > 0.0 { -0.75 - 2.4 * held } else { 0.35 - 1.2 * held },
         ("puppet", true) => 0.9, ("puppet", false) => -1.0 + 0.5 * held,
         (_, true) => 0.8, (_, false) => -1.1,
     };
@@ -113,7 +114,8 @@ pub fn settle(w: &mut World, i: usize, terms: &str, winner: CountryId, reparatio
     w.wars[i].outcome = Some(terms.into());
     w.wars[i].front.clear();
     cease(w, i);
-    if terms != "status_quo" { for c in &x.attackers { for r in &mut w.country_mut(*c).regions { if r.occupied_by.is_some_and(|o| x.defenders.contains(&o)) { r.occupied_by = None; } } } }
+    if terms == "cession" { for (by, of) in [(&x.attackers, &x.defenders), (&x.defenders, &x.attackers)] { let list = crate::territory::spoils(w, by, of); crate::territory::ceded(w, list, by[0], cause); for c in of { let c = w.country_mut(*c); let seat = c.capital; for r in &mut c.regions { if r.id == seat && r.occupied_by.is_some_and(|o| by.contains(&o)) { r.occupied_by = None; } } } } }
+    if terms != "status_quo" && terms != "cession" { for c in &x.attackers { for r in &mut w.country_mut(*c).regions { if r.occupied_by.is_some_and(|o| x.defenders.contains(&o)) { r.occupied_by = None; } } } }
     if terms == "puppet" {
         for r in &mut w.country_mut(d).regions { if r.occupied_by.is_some_and(|o| x.attackers.contains(&o)) { r.occupied_by = None; } }
         w.warfare.puppets.retain(|p| p.country != d);
@@ -130,6 +132,8 @@ pub fn settle(w: &mut World, i: usize, terms: &str, winner: CountryId, reparatio
     if terms == "capitulation" {
         if winner == a {
             for r in &mut w.country_mut(d).regions { r.occupied_by = if x.targets.contains(&r.id) || (x.goal == "regions" && x.targets.is_empty() && r.occupied_by.is_some()) { Some(a) } else { None }; }
+            let list = if x.targets.is_empty() { crate::territory::spoils(w, &[a], &[d]) } else { crate::territory::held(w, &[a], &[d]) };
+            crate::territory::ceded(w, list, a, cause);
             disarm(w.country_mut(d), 0.4);
         } else { for r in &mut w.country_mut(d).regions { r.occupied_by = None; } }
         let loser = if winner == a { d } else { a };

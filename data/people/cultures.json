@@ -633,6 +633,190 @@
 },
 "ZWE": {
 "southern_african": 1.0
+},
+"CAT": {
+"spanish": 1.0
+},
+"BSQ": {
+"spanish": 1.0
+},
+"GLC": {
+"spanish": 1.0
+},
+"SCT": {
+"english": 1.0
+},
+"WLS": {
+"english": 1.0
+},
+"NIR": {
+"irish": 0.6,
+"english": 0.4
+},
+"CRS": {
+"french": 1.0
+},
+"BZH": {
+"french": 1.0
+},
+"FLD": {
+"flemish": 1.0
+},
+"WAL": {
+"french": 1.0
+},
+"BAV": {
+"german": 1.0
+},
+"SRD": {
+"italian": 1.0
+},
+"SCL": {
+"italian": 1.0
+},
+"VNT": {
+"italian": 1.0
+},
+"LMB": {
+"italian": 1.0
+},
+"TYS": {
+"austrian": 0.7,
+"italian": 0.3
+},
+"SRS": {
+"serbian": 1.0
+},
+"VJD": {
+"serbian": 0.8,
+"hungarian": 0.2
+},
+"PMR": {
+"russian": 0.6,
+"romanian": 0.2,
+"ukrainian": 0.2
+},
+"KRM": {
+"russian": 0.85,
+"ukrainian": 0.15
+},
+"DNB": {
+"russian": 0.7,
+"ukrainian": 0.3
+},
+"CCN": {
+"caucasian": 1.0
+},
+"TTR": {
+"central_asian": 0.6,
+"russian": 0.4
+},
+"SKH": {
+"russian": 0.6,
+"central_asian": 0.4
+},
+"KRG": {
+"russian": 1.0
+},
+"KRD": {
+"persian": 0.5,
+"turkish": 0.5
+},
+"AZT": {
+"turkish": 0.6,
+"persian": 0.4
+},
+"KZT": {
+"arabic": 0.7,
+"persian": 0.3
+},
+"BLU": {
+"south_asian": 0.7,
+"persian": 0.3
+},
+"TIB": {
+"chinese": 0.3,
+"south_asian": 0.7
+},
+"UYG": {
+"central_asian": 0.9,
+"chinese": 0.1
+},
+"NMG": {
+"mongolian": 0.4,
+"chinese": 0.6
+},
+"KSM": {
+"south_asian": 1.0
+},
+"KHL": {
+"indian": 1.0
+},
+"NES": {
+"indian": 1.0
+},
+"TML": {
+"indian": 1.0
+},
+"RYK": {
+"japanese": 1.0
+},
+"NCY": {
+"turkish": 1.0
+},
+"QBC": {
+"french": 1.0
+},
+"ABT": {
+"canadian": 0.6,
+"english": 0.2,
+"french": 0.2
+},
+"GRL": {
+"danish": 1.0
+},
+"TXS": {
+"american": 1.0
+},
+"CLF": {
+"american": 1.0
+},
+"PRC": {
+"latin": 1.0
+},
+"ALK": {
+"american": 1.0
+},
+"HWI": {
+"american": 0.6,
+"pacific": 0.4
+},
+"BIA": {
+"west_african": 1.0
+},
+"SLD": {
+"east_african": 1.0
+},
+"SUN": {
+"russian": 0.6,
+"ukrainian": 0.2,
+"central_asian": 0.1,
+"caucasian": 0.06,
+"belarusian": 0.04
+},
+"YUG": {
+"serbian": 0.45,
+"croatian": 0.25,
+"bosnian": 0.15,
+"slovene": 0.08,
+"macedonian": 0.07
+},
+"CSK": {
+"czech": 0.67,
+"slovak": 0.33
+},
+"DDR": {
+"german": 1.0
 }
 },
 "continents": {

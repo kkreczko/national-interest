@@ -1,5 +1,7 @@
 extends PanelBase
 
+const Land := preload("res://ui/panels/land.gd")
+
 func title() -> String:
 	return Game.region_name(int(args.region))
 
@@ -21,6 +23,7 @@ func fill(_t: String) -> void:
 		add(Kit.meter(Kit.t("layer.unrest"), r.unrest, Look.RED))
 	if r.damage > 0.01:
 		add(Kit.meter(Kit.t("layer.damage"), r.damage, Look.RED))
+	await Land.region(self, int(args.region))
 	await _weather()
 	section(Kit.t("tab.groups"))
 	for g in r.groups:
@@ -34,7 +37,7 @@ func fill(_t: String) -> void:
 		var army: Variant = await get_data("nations.military", {"country": Game.me()})
 		var armed: bool = army != null and int(army.get("nukes", 0)) > 0
 		for d in Game.defs.actions:
-			if d.editor or d.id == "nations.nuclear_strike" and (owner == Game.me() or not armed):
+			if d.editor or d.id in Land.ALL or d.id == "nations.nuclear_strike" and (owner == Game.me() or not armed):
 				continue
 			for p in d.params:
 				if p.type == "region" and not p.optional:

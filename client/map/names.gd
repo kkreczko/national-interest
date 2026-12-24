@@ -26,14 +26,14 @@ func build() -> void:
 	frames = []
 	var spots: Dictionary = _store.tables.names
 	for i in _store.countries.size():
-		var p: Variant = spots.countries[i].get(I18n.lang)
+		var p: Variant = _store.place(i)
 		if p != null:
 			frames.append([Vector2(p[0], p[1]), p[4], p[5], p[2], 0.0])
 			_lay(_store.country_name(i).to_upper(), "bold", p, 0.0, 1.25)
 	for i in _store.regions.size():
 		var p: Variant = spots.regions[i].get(I18n.lang)
 		if p != null:
-			var home: Variant = spots.countries[_store.home_of[i]].get(I18n.lang)
+			var home: Variant = _store.place(_store.home_of[i])
 			var above: float = home[4] if home != null else 60.0
 			if _store.count_of[_store.home_of[i]] < 2:
 				continue

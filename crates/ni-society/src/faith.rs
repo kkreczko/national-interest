@@ -31,7 +31,7 @@ pub(crate) fn init(w: &mut World, d: &GameData, p: &P) {
     let read = |x: &Value| -> Option<Flock> { let m = x["share"].as_object()?; let mut s = [0.0; N]; for (k, x) in m { s[faith_index(k)?] = x.as_f64()?; } let n: f64 = s.iter().sum(); (n > 0.0).then(|| s.map(|x| x / n)) };
     let known: Vec<Option<Flock>> = d.countries.iter().map(|c| read(&v["countries"][&c.iso3])).collect();
     let place: Vec<(f64, f64)> = w.countries.iter().map(|c| c.regions.iter().find(|r| r.id == c.capital).or(c.regions.first()).map_or((0.0, 0.0), |r| (r.lat, r.lon))).collect();
-    let fighting: Vec<bool> = w.country_ids().map(|c| w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c)))).collect();
+    let fighting: Vec<bool> = w.slots().map(|c| w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c)))).collect();
     let seed = w.seed;
     for c in &mut w.countries {
         let x = &v["countries"][&c.iso3];
@@ -73,6 +73,7 @@ pub(crate) fn init(w: &mut World, d: &GameData, p: &P) {
 }
 fn ratio(old: f64, now: f64, back: f64) -> f64 { if now <= 0.0 { 1.0 } else { 1.0 + (old / now - 1.0) * back } }
 
+pub(crate) fn renew(c: &mut Country, d: &GameData, p: &P) { start(c, p, stat(d)); }
 fn start(c: &mut Country, p: &P, st: &Stat) {
     let all = flock(c);
     let (press, _) = pressure(c, p, st, &all);

@@ -225,7 +225,7 @@ fn crypto(st: &Stat, w: &mut World, ctx: &Ctx) {
     for (i, c) in w.countries.iter_mut().enumerate() {
         let (dealer, fx) = (c.econ.fx_dealer, c.econ.m.fx);
         let v = reward * pull[i] / sum * fx;
-        let Some(small) = c.regions[0].econ.small_acc else { continue };
+        let Some(small) = c.regions.first().and_then(|r| r.econ.small_acc) else { continue };
         c.econ.ledger.pay(dealer, small, v, Flow::CryptoTrade);
         let buy = reward * appetite[i] / all * fx;
         let n: f64 = c.regions.iter().map(|r| r.groups[4].size + r.groups[7].size).sum::<f64>().max(1e-9);

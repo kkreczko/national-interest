@@ -21,7 +21,7 @@ pub fn list() -> Vec<ActionDef> {
         action("nations.bloc", "foreign", false, vec![param("bloc", choice(&BLOCS)), param("step", choice(&["apply", "leave"]))]),
         action("nations.war", "defense", false, vec![who(), param("goal", choice(&["regions", "regime", "punish"])), optional("region", ParamKind::Region)]),
         action("nations.join_war", "defense", false, vec![who()]),
-        action("nations.peace", "foreign", false, vec![who(), param("terms", choice(&["status_quo", "white", "puppet", "capitulation"])), optional("reparations", num(0.0, 0.2, "gdp"))]),
+        action("nations.peace", "foreign", false, vec![who(), param("terms", choice(&["status_quo", "white", "cession", "puppet", "capitulation"])), optional("reparations", num(0.0, 0.2, "gdp"))]),
         action("nations.mobilize", "defense", false, vec![param("level", choice(&["peace", "partial", "full"]))]),
         action("nations.exercise", "defense", false, vec![who(), param("share", num(0.0001, 0.005, "gdp"))]),
         action("nations.nuclear_program", "defense", true, vec![param("share", num(0.0005, 0.02, "gdp"))]),
@@ -89,7 +89,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let t = other(w, ctx, cmd)?;
             let (d, m) = (cmd.str("demand")?, cmd.str("means")?);
             if !DEMANDS.contains(&d) || !MEANS.contains(&m) { return Err("unknown demand or threat".into()); }
-            if d == "cede_region" { let r = region(w, ctx, cmd)?; if w.region_loc[r.i()].0 != t { return Err("this region does not belong to the addressee".into()); } }
+            if d == "cede_region" { let r = region(w, ctx, cmd)?; if w.region_loc[r.i()].0 != t { return Err("this region does not belong to the addressee".into()); } if w.country(t).capital == r { return Err("nobody gives up a capital without a war".into()); } }
             if d == "return_object" && cmd.str("object").map_or(true, |s| s.trim().is_empty() || s.chars().count() > 80) { return Err("write what must be returned".into()); }
             if d == "stop_support" { cmd.country(ctx.data, "third")?; }
             if m == "nuclear" && c.military.nukes == 0 && c.military.nuke_program < 0.2 { p.warnings.push("warn.no_nukes".into()); }
@@ -140,6 +140,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let t = other(w, ctx, cmd)?;
             let i = shared_war(w, me, t)?;
             let terms = cmd.str("terms")?;
+            if terms == "cession" { let x = &w.wars[i]; if crate::territory::spoils(w, &x.attackers, &x.defenders).is_empty() && crate::territory::spoils(w, &x.defenders, &x.attackers).is_empty() { return Err("neither side holds land that could change hands".into()); } }
             let v = peace_reasons(w, i, me, t, terms, cmd.opt_num("reparations", 0.0));
             if !answers_himself(w, t) { p.success = Some(chance(sum(&v))); }
             reasons(&mut p, t, &v);
@@ -371,7 +372,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         a => Err(format!("unknown action {a}")),
     }
 }
-fn propose(w: &mut World, ctx: &Ctx, me: CountryId, t: CountryId, what: OfferKind, value: impl Fn(&World) -> f64) -> Result<Outcome, String> {
+pub(crate) fn propose(w: &mut World, ctx: &Ctx, me: CountryId, t: CountryId, what: OfferKind, value: impl Fn(&World) -> f64) -> Result<Outcome, String> {
     let cause = w.cause(Some(me), "cause.proposal", args! {"from" => cref(me), "to" => cref(t)}, false);
     let a = args! {"country" => cref(t)};
     if answers_himself(w, t) { offer(w, me, t, what); return Ok(Outcome { args: a, ..Outcome::ok("result.offer_sent", cause) }); }

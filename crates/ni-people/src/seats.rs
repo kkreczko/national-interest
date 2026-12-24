@@ -148,6 +148,6 @@ pub fn control(w: &mut World, ctx: &Ctx, cmd: &Command) {
     if c.i() >= w.countries.len() || !w.country(c).full() || matches!(w.country(c).controller, Controller::Algorithm) || w.country(c).politics.powers.staffed { return; }
     w.country_mut(c).politics.powers.staffed = true;
     refresh(w, ctx, c);
-    let g: Vec<_> = w.country_ids().map(|c| crate::attitude::gov(w, c)).collect();
+    let g: Vec<_> = w.slots().map(|c| crate::attitude::gov(w, c)).collect();
     crate::attitude::refresh_all(w, &g);
 }

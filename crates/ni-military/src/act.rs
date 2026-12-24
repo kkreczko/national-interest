@@ -369,7 +369,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         if best != o.rule && !o.chosen { add("occupation", json!({"region": name(o.region), "policy": best.id()}), &format!("grip_{}", best.id()), tag.clone(), &[("security", 0.35), ("stability", 0.1)]); }
         let owner = w.region_loc[o.region.i()].0;
         let goal = w.wars.iter().any(|x| x.goal == "regions" && x.attackers.first() == Some(&me) && x.defenders.first() == Some(&owner));
-        if !free && goal && o.annexed.is_none() && w.date.months_since(o.since) > 8 { add("annex", json!({"region": name(o.region)}), "annex", tag, &[("power", 0.45), ("prestige", 0.25), ("security", -0.1)]); }
+        if !free && goal && o.annexed.is_none() && w.date.months_since(o.since) > 8 && w.country(w.owner(o.region)).capital != o.region { add("annex", json!({"region": name(o.region)}), "annex", tag, &[("power", 0.45), ("prestige", 0.25), ("security", -0.1)]); }
     }
     let weak = w.warfare.sectors.iter().filter_map(|s| { let k = side_of(&w.wars[s.war as usize], me)?; let r = s.ends[k]; (holder(w, r) == me && s.power[1 - k] > s.power[k] && w.warfare.works.get(&r).copied().unwrap_or(0.0) < 0.45).then_some((s.power[1 - k] - s.power[k], r)) }).max_by(|a, z| a.0.total_cmp(&z.0));
     if let Some((_, r)) = weak { add("fortify", json!({"region": name(r), "share": 0.0008}), "fortify", args! {"region" => EntityRef::Region(r)}, &[("security", 0.45)]); }

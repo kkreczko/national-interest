@@ -22,7 +22,7 @@ fn pegged(iso: &str, code: &str, year: i32) -> Option<(&'static str, FxRegime)> 
 pub fn regime_id(r: FxRegime) -> &'static str { REGIMES[r as usize] }
 pub fn parse_regime(s: &str) -> Option<FxRegime> { [FxRegime::Float, FxRegime::Managed, FxRegime::Peg, FxRegime::Board, FxRegime::Adopted, FxRegime::Union].into_iter().find(|r| regime_id(*r) == s) }
 pub fn leader(w: &World, code: &str) -> Option<CountryId> {
-    w.countries.iter().filter(|c| c.currency.code == code && c.econ.x.cur.regime != FxRegime::Adopted).max_by(|a, b| a.econ.m.gdp.total_cmp(&b.econ.m.gdp).then(b.id.cmp(&a.id))).map(|c| c.id)
+    w.countries.iter().filter(|c| c.alive() && c.currency.code == code && c.econ.x.cur.regime != FxRegime::Adopted).max_by(|a, b| a.econ.m.gdp.total_cmp(&b.econ.m.gdp).then(b.id.cmp(&a.id))).map(|c| c.id)
 }
 pub fn fixed(r: FxRegime) -> bool { matches!(r, FxRegime::Peg | FxRegime::Board) }
 pub fn months_of_imports(c: &Country) -> f64 { usable(c) / (c.econ.m.imports / c.econ.m.fx / 12.0).max(1e-9) }

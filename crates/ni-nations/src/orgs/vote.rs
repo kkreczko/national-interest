@@ -11,7 +11,8 @@ fn master(w: &World, c: CountryId) -> Option<CountryId> { w.warfare.puppets.iter
 fn sins(w: &World, c: CountryId) -> f64 {
     let wars = w.wars.iter().filter(|x| x.attackers.first() == Some(&c) && x.until.is_none_or(|u| w.date.months_since(u) < 60)).count();
     let held = w.countries.iter().flat_map(|x| &x.regions).filter(|r| r.occupied_by == Some(c)).count();
-    (0.12 * wars as f64 + 0.03 * held as f64).min(0.3)
+    let seized = w.territory.contests.iter().filter(|x| x.settled.is_none() && x.holder == c && x.basis == Basis::Conquest).count();
+    (0.12 * wars as f64 + 0.03 * held as f64 + 0.08 * seized as f64).min(0.3)
 }
 fn line(w: &World, c: CountryId, t: CountryId) -> f64 {
     let co = w.country(c);

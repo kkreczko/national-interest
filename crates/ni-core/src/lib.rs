@@ -9,6 +9,7 @@ pub mod model;
 pub mod rng;
 pub mod statute;
 pub mod system;
+pub mod territory;
 pub use rayon;
 pub use serde_json;
 pub mod prelude {

@@ -13,7 +13,7 @@ struct Wave {
 }
 
 pub(crate) fn init(w: &mut World) {
-    let at_war: Vec<bool> = w.country_ids().map(|c| w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c)))).collect();
+    let at_war: Vec<bool> = w.slots().map(|c| w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c)))).collect();
     for (i, c) in w.countries.iter_mut().enumerate() {
         c.society.refuge.rot0 = collapse(c);
         c.society.refuge.base = (0..c.regions.len()).map(|k| raw(c, k, at_war[i], 0.0)).collect();

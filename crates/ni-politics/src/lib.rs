@@ -20,6 +20,7 @@ mod setup;
 mod speech;
 mod succession;
 mod support;
+mod territory;
 
 pub use laws::{describe_ops, law_catalog, law_schema, parse_op, parse_op_in, parts};
 pub use plan::plan;
@@ -68,6 +69,7 @@ impl System for PoliticsSystem {
             power::capital(w, ctx, c);
         }
     }
+    fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, ctx, change); }
     fn actions(&self) -> Vec<ActionDef> { let mut v = actions::defs(); v.extend(moves::defs()); v.extend(powers::acts::defs()); v.extend(drive::defs()); v.extend(succession::defs()); v }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { if powers::acts::owns(&cmd.action) { powers::acts::preview(w, ctx, cmd) } else if drive::owns(&cmd.action) { drive::preview(w, ctx, cmd) } else if succession::owns(&cmd.action) { succession::preview(w, ctx, cmd) } else if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::preview(w, ctx, cmd) } else { actions::preview(w, ctx, cmd) } }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { if powers::acts::owns(&cmd.action) { powers::acts::apply(w, ctx, cmd) } else if drive::owns(&cmd.action) { drive::apply(w, ctx, cmd) } else if succession::owns(&cmd.action) { succession::apply(w, ctx, cmd) } else if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::apply(w, ctx, cmd) } else { actions::apply(w, ctx, cmd) } }

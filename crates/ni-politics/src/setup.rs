@@ -26,18 +26,27 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     for c in &mut w.countries {
         let raw = ctx.data.extra(&format!("politics/{}.json", c.iso3)).map(|v| serde_json::from_value::<Raw>(v).unwrap_or_else(|e| panic!("politics/{}.json: {e}", c.iso3)));
         match raw { Some(r) => full(c, ctx.data, r, start), None => basic(c, ctx, simple.get(&c.iso3), start) }
-        let d = &ctx.data.countries[c.id.i()];
-        let p = &mut c.politics;
-        p.norms = c.policies.clone();
-        p.center = center(p);
-        p.legitimacy = if p.regime.democratic() { 0.3 + 0.3 * d.ind("voice") + 0.2 * d.ind("rule_of_law") + 0.15 * d.ind("stability") } else { 0.3 + 0.35 * d.ind("stability") + 0.2 * d.ind("gov_eff") };
-        relations(p);
-        government::share_portfolio(p);
-        support::calibrate(c);
-        support::polls(c);
-        support::update_approval(c);
-        government::open_term(c, ctx.data, start);
+        open(c, ctx, start);
     }
+}
+
+pub fn open(c: &mut Country, ctx: &Ctx, start: Date) {
+    let d = &ctx.data.countries[c.id.i()];
+    let p = &mut c.politics;
+    p.norms = c.policies.clone();
+    p.center = center(p);
+    p.legitimacy = if p.regime.democratic() { 0.3 + 0.3 * d.ind("voice") + 0.2 * d.ind("rule_of_law") + 0.15 * d.ind("stability") } else { 0.3 + 0.35 * d.ind("stability") + 0.2 * d.ind("gov_eff") };
+    relations(p);
+    government::share_portfolio(p);
+    support::calibrate(c);
+    support::polls(c);
+    support::update_approval(c);
+    government::open_term(c, ctx.data, start);
+}
+pub fn fresh(c: &mut Country, ctx: &Ctx, regime: Regime, views: Views, start: Date) {
+    c.politics = Politics { capital: 45.0, capital_gain: 5.0, approval: 0.55, stability: 0.5, legitimacy: 0.5, ..Default::default() };
+    basic(c, ctx, Some(&RawSimple { regime, next_election: None, term_months: 48, views, power: if regime.democratic() { 0.42 } else { 0.7 } }), start);
+    c.politics.next_election = Some(start.plus(if regime.democratic() { 9 } else { 24 }));
 }
 
 fn center(p: &Politics) -> Views {

@@ -6,6 +6,7 @@ pub mod money;
 mod query;
 pub mod stat;
 pub mod weather;
+mod territory;
 
 pub use ai::harvest;
 use ni_core::{model::climate::*, prelude::*};
@@ -131,6 +132,7 @@ impl System for ClimateSystem {
         w.climate.effects = weather::effects(st, w, &w.climate.now, next.month());
         disaster::forget(w);
     }
+    fn territory(&self, w: &mut World, _: &Ctx, change: &Change) { territory::change(w, change); }
     fn actions(&self) -> Vec<ActionDef> { act::actions() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { act::preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { act::apply(w, ctx, cmd) }
