@@ -286,3 +286,30 @@ fn a_pegged_union_with_reserves_calms_down_after_a_scare() {
     println!("Caribbean dollar: gap {:.2}, threat {:.2}, rate {:.3} against {:.3}", a.x.cur.gap, a.x.cur.threat, a.m.policy_rate, us.m.policy_rate);
     assert!(a.x.cur.gap < 0.35 && a.m.policy_rate < us.m.policy_rate + 0.12);
 }
+
+#[test]
+fn cutting_zeros_from_the_currency_changes_no_real_quantity() {
+    let mut plain = calm_after(6);
+    let mut cut = calm_after(6);
+    let shown = |e: &Engine| { let c = e.world.country(id("IRN")); c.currency.per_usd * c.econ.m.fx };
+    let before = shown(&cut);
+    run(&mut cut, "IRN", "economy.redenominate", json!({"zeros": 6})).unwrap();
+    assert!((shown(&cut) * 1e6 / before - 1.0).abs() < 1e-6 && econ(&cut, "IRN").m.fx > 0.05);
+    months(&mut plain, 12);
+    months(&mut cut, 12);
+    let share = |e: &Engine, k: &str| econ(e, k).m.imports / econ(e, k).m.gdp;
+    println!("Iran: GDP {:.4}, imports {:.4} against {:.4}; Emirates GDP {:.4}", real(&cut, "IRN") / real(&plain, "IRN"), share(&cut, "IRN"), share(&plain, "IRN"), real(&cut, "ARE") / real(&plain, "ARE"));
+    assert!((real(&cut, "IRN") / real(&plain, "IRN") - 1.0).abs() < 0.03 && (share(&cut, "IRN") / share(&plain, "IRN") - 1.0).abs() < 0.05);
+    assert!((real(&cut, "ARE") / real(&plain, "ARE") - 1.0).abs() < 0.01);
+    assert!(!cut.world.events.iter().any(|x| ["currency_rise", "housing_boom"].contains(&x.key.as_str()) && x.countries.contains(&id("IRN"))));
+}
+
+#[test]
+fn a_rescaled_country_keeps_its_records_in_step() {
+    let mut e = calm_after(18);
+    let c = |e: &Engine| { let c = e.world.country(id("TUR")); (c.econ.x.homes.history.last().unwrap()[1] * c.econ.m.cpi, c.econ.x.cur.history.last().unwrap()[0] / c.econ.m.fx) };
+    let a = c(&e);
+    ni_economy::money::rescale(&mut e.world, id("TUR"), 1000.0);
+    let b = c(&e);
+    assert!((a.0 / b.0 - 1.0).abs() < 1e-9 && (a.1 / b.1 - 1.0).abs() < 1e-9);
+}
