@@ -226,6 +226,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     let near = neighbors(w);
     let power: Vec<f64> = w.countries.iter().map(strength).collect();
     let views: Vec<f64> = w.countries.iter().map(|c| if c.politics.regime.democratic() { 1.0 } else { 0.0 }).collect();
+    let feel = |a: CountryId, b: CountryId| w.info.sway(a).map_or(0.0, |s| s.toward(b)) * (0.4 + 0.6 * views[a.i()]);
     let n = w.countries.len();
     for i in 0..n {
         for j in 0..i {
@@ -233,7 +234,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             let trade = trade_share(w, a, b) + trade_share(w, b, a);
             let bloc = w.country(a).blocs.iter().any(|x| w.country(b).in_bloc(x) && (matches!(x.as_str(), "EU" | "NATO" | "GCC" | "CSTO" | "EAEU" | "EFTA") || w.diplomacy.founded.iter().any(|f| f.name == *x)));
             let r = w.diplomacy.rel(a, b);
-            let pull = r.base + 14.0 * trade.min(0.6) + if bloc { 4.0 } else { 0.0 } - 5.0 * (views[i] - views[j]).abs();
+            let pull = r.base + 14.0 * trade.min(0.6) + if bloc { 4.0 } else { 0.0 } - 5.0 * (views[i] - views[j]).abs() + 16.0 * (feel(a, b) + feel(b, a));
             let (ta, tb) = (danger(w, &near, &power, a, b), danger(w, &near, &power, b, a));
             let r = w.diplomacy.rel_mut(a, b);
             r.score = (r.score + (pull - r.score) * 0.03).clamp(-100.0, 100.0);
@@ -255,7 +256,16 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     for o in late { refuse(w, &o); }
     threats(w, ctx, &near);
     accessions(w, ctx);
+    unmasked(w);
     crate::pacts::month(w, ctx);
+}
+fn unmasked(w: &mut World) {
+    let today = w.date;
+    for u in w.info.unmasked.iter().filter(|u| u.date == today).copied().collect::<Vec<_>>() {
+        shift(w, u.against, u.by, -(5.0 + 18.0 * u.weight), 0.5);
+        let t = w.diplomacy.trust_mut(u.against, u.by);
+        *t = (*t - 0.2 * u.weight).max(0.0);
+    }
 }
 pub fn refuse(w: &mut World, o: &Offer) {
     if let OfferKind::CallToArms { .. } = o.what {

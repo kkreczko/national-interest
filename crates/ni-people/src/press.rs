@@ -228,9 +228,10 @@ fn compose(w: &World, ctx: &Ctx, g: &Gov, from: usize) -> Vec<(usize, Article)> 
     news.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.id.cmp(&b.0.id)));
     let mut out: Vec<(usize, Article)> = vec![];
     let mut used = vec![0usize; co.media.len()];
+    let shut: Vec<u8> = w.info.land(c).map(|l| l.revoked.iter().map(|x| x.0).collect()).unwrap_or_default();
     let mut put = |rng: &mut Rng, sec: &str, key: String, args: Args, imp: f64, ev: Option<u32>, want: Option<i8>| {
         let load = |i: usize| used[i] as f64 - co.media[i].reach - if sec == "economy" && co.media[i].views[0] > 0.5 { 1.5 } else { 0.0 };
-        let Some(m) = (0..co.media.len()).filter(|i| want.is_none_or(|s| slants[*i] == s) && !co.media[*i].journalists.is_empty()).min_by(|a, b| load(*a).total_cmp(&load(*b))) else { return };
+        let Some(m) = (0..co.media.len()).filter(|i| want.is_none_or(|s| slants[*i] == s) && !co.media[*i].journalists.is_empty() && !shut.contains(&(*i as u8))).min_by(|a, b| load(*a).total_cmp(&load(*b))) else { return };
         used[m] += 1;
         let author = rng.pick(&co.media[m].journalists).copied();
         out.push((m, Article { date: now, section: sec.into(), key, args, slant: slants[m], variant: rng.next_u64() as u32, author, importance: imp, event: ev }));
@@ -245,6 +246,7 @@ fn compose(w: &World, ctx: &Ctx, g: &Gov, from: usize) -> Vec<(usize, Article)> 
         if let (true, Some(s)) = (first && home, other_side(&slants)) { put(&mut rng, "front", format!("event.{}", e.key), e.args.clone(), score - 1.0, Some(e.id), Some(s)); }
     }
     for (key, args, size) in economy(co) { put(&mut rng, "economy", key, args, 20.0 + size, None, None); }
+    for (key, sec, args, reach, want) in crate::info::view::headlines(w, ctx.data, c, free, &slants, &mut rng) { put(&mut rng, sec, key, args, 14.0 + 26.0 * reach, None, want); }
     let turn = rng.below(3);
     for k in 0..if home_n < 4 { 2 } else { 1 } { if let Some((key, args, want)) = voice(w, g, &mut rng, free, (turn + k) % 3) { put(&mut rng, "politics", key, args, 15.0, None, want.filter(|s| slants.contains(s))); } }
     if now.0.rem_euclid(3) == (c.0 % 3) as i32 {

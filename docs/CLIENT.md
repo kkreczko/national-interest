@@ -48,3 +48,9 @@
 - `chart.gd` draws a staff map from `map/map.json` (coast, borders, roads, cities) around the region `place`; it reads the file once, in the background. `dial.gd` is the clock, `odds.gd` the bar showing the chance as a range.
 - The rollout tab and the health and succession tab are in `ui/panels/cabinet.gd`. Texts: `i18n/{pl,en}/crisis.json`.
 - Screenshots: `NI_MODE=editor NI_DO='[{"action":"crisis.launch","params":{"kind":"hostages"}}]' NI_ONLY=crisis` with the scene `dev/shots.tscn`. `NI_SIZE=1600x900` forces the window size, `NI_MAP=1` loads the map behind the panels, `NI_WAIT=3` waits that many seconds before each screenshot.
+
+## Information
+
+- The Information tab is in `ui/panels/intel.gd` (`_information`): the pressure on moods, the stories in the country, the tools (defence, own message, control), our campaigns and a look at another country, where a story can be amplified. Data: `people.narratives` and `people.campaigns`. An observer sees every campaign, and the buttons are inactive.
+- Texts: `i18n/{pl,en}/info.json`, errors: `i18n/errors/info.json`.
+- Screenshots: `NI_ONLY='intel/information/click=×/scroll=900'` with the scene `dev/shots.tscn`: `click` closes the newspaper, `scroll` moves the panel down by that many pixels.

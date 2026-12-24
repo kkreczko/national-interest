@@ -418,6 +418,7 @@ fn cope(w: &mut World, p: &P, toll: &[[f64; 5]], live: bool) {
         let quiet = q.fatigue < 0.01 && q.fear < 0.001 && (q.activity - 1.0).abs() < 1e-3;
         if !live && !alarm && quiet && q.borders + q.lockdown + q.testing + q.masks == 0.0 { c.society.response.cases = 0.0; c.society.response.dead = 0.0; c.society.response.load = 0.0; return out; }
         let trust = c.society.trust;
+        let rumour = w.info.sway(c.id).map_or(0.0, |s| -0.7 * s.all(Feel::Vaccine));
         let (police, press) = (p.get(c, "police_powers"), p.get(c, "press_freedom"));
         let (gdp, id, full) = (c.econ.m.gdp, c.id, c.full());
         let me = E::Country(id);
@@ -434,7 +435,7 @@ fn cope(w: &mut World, p: &P, toll: &[[f64; 5]], live: bool) {
         let seen = (t[1] * open / pop * 1e6 / 90.0).min(1.0);
         q.fear += (seen.sqrt() - q.fear) * if seen.sqrt() > q.fear { 0.55 } else { 0.25 };
         q.fatigue = (q.fatigue + 0.075 * q.lockdown + 0.012 * q.masks - 0.045 * (1.0 - q.lockdown)).clamp(0.0, 1.0);
-        let doubt = (0.75 * (0.62 - trust) + 0.35 * q.mandate * (1.0 - trust) + 0.2 * q.fatigue * press + 0.15 * q.secrecy).clamp(0.0, 0.9);
+        let doubt = (0.75 * (0.62 - trust) + 0.35 * q.mandate * (1.0 - trust) + 0.2 * q.fatigue * press + 0.15 * q.secrecy + rumour).clamp(0.0, 0.9);
         q.doubt += (doubt - q.doubt) / 9.0;
         q.compliance = (0.42 + 0.5 * trust + 0.25 * police * (1.0 - press) - 0.45 * q.fatigue - 0.25 * q.doubt + 0.3 * q.fear).clamp(0.12, 0.97);
         let target = ((effort(q) - (t[3] / pop * 0.35).min(0.08)) / q.base.max(0.5)).clamp(0.5, 1.04);

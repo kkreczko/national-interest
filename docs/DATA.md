@@ -145,6 +145,11 @@ The conditions that set a crisis off are not in the data but in `crates/ni-polit
 
 `data/politics/succession.json`: countries where the speaker replaces the president (`speaker`), months until the election and limits of absence. `data/people/illnesses.json`: illnesses (`base` yearly risk at the age of 60, `slope` growth with age, `stress`, `drink`, `away` months off, `fatal`, `leaves` the illness left behind, `wits` loss of mental sharpness). Both files are **the authors' estimates**.
 
+## `data/people/narratives.json`
+Kinds of stories that circulate in societies. **All numbers here are the author's estimates**: they set the direction and a rough size of an effect and were tuned in the game. They are not taken from any study or data set.
+
+`kinds[]`: `id`; `subject` (`government`, `leader`, `suspect`, `opposition`, `elites`, `foe`, `ally`, `patron`, `rival`, `newcomers`, `faith`, `region`, `institution`, `banks`, `culprit`, `origin`), who the story is about; `side` (-1 against the government, 1 for it, 0 neither); `axes` (direction on the four view axes); `feel` (change at full belief of `approval`, `trust`, `fear`, `radicalism`, `protest`, `war_support`, `vaccine`, `deposits`, `tension`); `when` (real conditions that make it plausible, see `FACTS` in `ni-people/src/info/book.rs`); `truth` (conditions that make it true); `groups` (multiplier for a social group); `events` (events that set it off); `heat` (how well it spreads online); `life` (months); `travels` (how easily it crosses borders); `toward` (attitude to the country it is about); `plant` (a foreign service can plant it); `tell` (an answer to another story); `actors` (who has a motive to start it). Texts: `story.info.<id>` with `.claim` and `.press`.
+
 ## `data/tech/`
 
 All numbers in this directory except historical dates are **the author's estimates**, chosen so that the picture of the world is credible. There is no single source that measures the technology level of states in years.

@@ -13,7 +13,7 @@ pub fn source(w: &World, cause: CauseId) -> u64 {
     let text = format!("{}{}", c.key, serde_json::to_string(&c.args).unwrap_or_default());
     text.bytes().fold(0xcbf29ce484222325, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3))
 }
-const DRIVERS: [&str; 19] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.critical_press", "why.fatigue", "why.decisions", "why.institutions", "why.faith", "why.clergy", "why.kinship", "why.pandemic", "why.ills", "why.refugees"];
+const DRIVERS: [&str; 20] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.critical_press", "why.fatigue", "why.decisions", "why.institutions", "why.faith", "why.clergy", "why.kinship", "why.pandemic", "why.ills", "why.refugees", "why.narratives"];
 
 pub fn init(c: &mut Country, base: Views, policy: Views) {
     let mean = c.regions.iter().map(|r| r.pop.total()).sum::<f64>() / c.regions.iter().map(|r| r.area).sum::<f64>().max(1.0);
@@ -34,7 +34,7 @@ pub fn average(c: &Country, f: impl Fn(&Group) -> f64) -> f64 {
     s / f64::max(n, 1e-9)
 }
 
-pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], war: bool) {
+pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: bool) {
     let get = |k| p.get(c, k);
     let policy = stance(ctx.data, &c.policies);
     let m = &c.econ.m;
@@ -95,6 +95,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], war: bool) {
                 reform.get(k).copied().unwrap_or(0.0),
                 local[0], local[1], local[2], local[3], ill * sick,
                 -strain * (0.3 + 0.45 * g.views[1]).clamp(-0.1, 0.9),
+                sway.group(Feel::Approval, k),
             ];
             let target = (BASE + parts.iter().sum::<f64>()).clamp(0.02, 0.97);
             for (n, x) in now.iter_mut().zip(parts) { *n += x * g.size; }
@@ -103,15 +104,16 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], war: bool) {
             let mood = (0.52 + 0.9 * change - 0.25 * (inflation - 0.03).clamp(0.0, 0.5) - 0.5 * (inflation - usual_prices).clamp(-0.05, 0.35) - 0.4 * (unemployment - 0.06) + 0.25 * (health - 0.68) - 0.3 * (crime - 0.28) - 0.5 * damage + 0.3 * g.shock + 0.5 * reform.get(k).copied().unwrap_or(0.0)).clamp(0.02, 0.98);
             g.mood += (mood - g.mood) * pace;
             let fear = (0.45 * spying + 0.35 * police - 0.25).clamp(0.0, 0.7) * (1.0 - 0.4 * press);
+            let fear = (fear + 0.5 * sway.group(Feel::Fear, k)).clamp(0.0, 0.9);
             g.fear += (fear - g.fear) * 0.06;
             let restless = [1.0, 0.8, 0.95, 0.75, 0.9, 0.7, 0.75, 1.6, 0.55, 1.35][k];
-            let rage = (0.03 + 0.35 * (distance - 0.32).max(0.0) + (0.55 * (0.36 - g.approval)).max(0.5 * (-change - 0.05)).max(0.35 * -g.shock).max(0.45 * (-local[0] - 0.02)).max(0.4 * (-reform.get(k).copied().unwrap_or(0.0) - 0.04)).max(0.0)) * restless;
+            let rage = (0.03 + 0.35 * (distance - 0.32).max(0.0) + (0.55 * (0.36 - g.approval)).max(0.5 * (-change - 0.05)).max(0.35 * -g.shock).max(0.45 * (-local[0] - 0.02)).max(0.4 * (-reform.get(k).copied().unwrap_or(0.0) - 0.04)).max(0.0)) * restless + sway.group(Feel::Radicalism, k);
             g.radicalism += (rage.clamp(0.0, 1.0) - g.radicalism) * if rage > g.radicalism { 0.12 } else { 0.05 };
             let lived: Views = [-0.004 * (-change).max(0.0) * 5.0 - 0.002 * (unemployment - 0.08).max(0.0) * 5.0, 0.0, 0.006 * (crime - 0.35).max(0.0) * 3.0, 0.08 * migrants];
             for a in 0..4 {
                 let push = if reach > 0.0 { (voice[a] - g.views[a]) * 0.004 * press.max(0.3) } else { 0.0 };
                 let state = (policy[a] - g.views[a]) * 0.006 * propaganda;
-                g.views[a] = (g.views[a] + (g.roots[a] - g.views[a]) * 0.012 + push + state + lived[a]).clamp(-1.0, 1.0);
+                g.views[a] = (g.views[a] + (g.roots[a] - g.views[a]) * 0.012 + push + state + lived[a] + 0.012 * sway.views[k][a]).clamp(-1.0, 1.0);
                 g.roots[a] += (g.views[a] - g.roots[a]) * 0.003;
             }
         }
@@ -121,7 +123,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], war: bool) {
         let old = *c.society.drivers.get(*k).unwrap_or(&x);
         let new = if fresh { x } else { old + (x - old) * PACE };
         c.society.drivers.insert(k.to_string(), new);
-        if !fresh && *k != "why.decisions" { c.explain.add("approval", k, new - old, None); }
+        if !fresh && *k != "why.decisions" { c.explain.add("approval", k, new - old, if *k == "why.narratives" { sway.causes.first().map(|x| x.0) } else { None }); }
     }
     if !fresh {
         let rest = average(c, |g| g.approval) - before - DRIVERS.iter().filter(|k| **k != "why.decisions").map(|k| c.explain.now("approval", k)).sum::<f64>();
@@ -135,7 +137,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], war: bool) {
     let (crime, judges) = (c.society.crime, p.get(c, "judicial_independence"));
     c.society.mood = s.0;
     if fresh { c.politics.approval = s.1; }
-    let trust = 0.15 + 0.35 * s.1 + 0.2 * s.0 + 0.15 * judges + 0.15 * (1.0 - corruption) - 0.15 * crime + c.institutions.effect("trust");
+    let trust = 0.15 + 0.35 * s.1 + 0.2 * s.0 + 0.15 * judges + 0.15 * (1.0 - corruption) - 0.15 * crime + c.institutions.effect("trust") + sway.all(Feel::Trust);
     let cohesion = 0.75 - 0.9 * spread - 0.4 * s.2 - 0.3 * (c.econ.m.gini - 0.3) + c.institutions.effect("cohesion");
     let k = *c.society.anchor_trust.get_or_insert([c.society.trust - trust, c.society.cohesion - cohesion]);
     c.society.trust += ((trust + k[0]).clamp(0.0, 1.0) - c.society.trust) / 18.0;

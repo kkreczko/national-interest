@@ -1,0 +1,55 @@
+use ni_core::prelude::*;
+use ni_nations::*;
+use std::sync::{Arc, OnceLock};
+
+fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
+fn engine() -> Engine {
+    let mut e = Engine::new(data(), vec![Box::new(NationsSystem), Box::new(ni_military::MilitarySystem)], Box::new(Idle), 5, "pl");
+    for c in &mut e.world.countries { c.politics.capital = 100.0; c.politics.approval = 0.5; c.politics.stability = 0.6; c.services.points = 20.0; }
+    let n = e.world.countries.len();
+    e.world.info.lands.resize_with(n, InfoLand::default);
+    e
+}
+fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
+
+#[test]
+fn an_exposed_campaign_damages_relations_and_calls_for_an_answer() {
+    let (mut calm, mut hit) = (engine(), engine());
+    let (me, by) = (id("FRA"), id("TUR"));
+    let cause = hit.world.cause(None, "cause.people.info_exposed", args! {}, false);
+    let date = hit.world.date;
+    hit.world.info.unmasked.push(Unmasked { by, against: me, date, weight: 0.8, story: 1, cause });
+    let before = hit.world.diplomacy.score(me, by);
+    calm.step_month(&[]);
+    hit.step_month(&[]);
+    let (a, b) = (calm.world.diplomacy.score(me, by), hit.world.diplomacy.score(me, by));
+    println!("{before:.1}: without {a:.1}, with {b:.1}");
+    assert!(b < a - 12.0, "{a} {b}");
+    let keys = |e: &Engine| e.candidates(me).into_iter().map(|c| c.key).collect::<Vec<_>>();
+    assert!(keys(&hit).contains(&"option.expel_meddler".to_string()));
+    assert!(!keys(&calm).contains(&"option.expel_meddler".to_string()));
+    for k in ["option.expel_meddler", "option.sanction_meddler", "why.war_support"] { assert!(data().has_text(k), "{k}"); }
+}
+
+#[test]
+fn a_story_about_a_country_cools_relations_slowly() {
+    let (mut calm, mut loud) = (engine(), engine());
+    let (me, them) = (id("DEU"), id("ITA"));
+    for _ in 0..18 {
+        loud.world.info.lands[me.i()].sway.toward.insert(them, -0.25);
+        calm.step_month(&[]);
+        loud.step_month(&[]);
+    }
+    let gap = calm.world.diplomacy.score(me, them) - loud.world.diplomacy.score(me, them);
+    assert!(gap > 0.8 && gap < 10.0, "{gap}");
+}
+
+#[test]
+fn a_tired_nation_wants_peace_sooner() {
+    let mut e = engine();
+    let me = id("RUS");
+    let sum = |e: &Engine| peace_value(&e.world, 0, me, "status_quo", 0.0).iter().map(|x| x.1).sum::<f64>();
+    let before = sum(&e);
+    e.world.info.lands[me.i()].sway.whole[Feel::WarSupport as usize] = -0.2;
+    assert!(sum(&e) > before + 0.1);
+}

@@ -54,6 +54,7 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
     let d = ctx.data;
     let v = Viewer { country: Some(a), omniscient: false };
     let own = E::Country(a);
+    let own_ref = json!(own);
     let Some(lead) = w.people.get(co.politics.leader().i()) else { return vec![] };
     let t = lead.traits;
     let free = policy(w, d, a, "press_freedom");
@@ -111,7 +112,13 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         if n > 1 { continue; }
         if co.services.cyber > 0.45 { put("cyberattack", json!({"country": there, "sector": if at_war(w, a, *r) { "military" } else { "government" }}), &[("security", 0.35 * h), ("power", 0.25 * h)], args.clone()); }
         if co.services.foreign > 0.4 {
-            if co.military.nukes == 0 || co.military.nuke_reliability > 0.5 { put("disinformation", json!({"country": there, "metric": "military", "level": 0.9, "subject": E::Country(a)}), &[("security", 0.2 * h)], args.clone()); }
+            if !w.info.campaigns.iter().any(|c| c.actor == a && c.target == *r && c.until > w.date) {
+                let bluff = co.military.nukes == 0 || co.military.nuke_reliability > 0.5;
+                let soft = (1.0 - it.society.trust) * policy(w, d, *r, "press_freedom").max(0.3);
+                let mut order = json!({"country": there});
+                if bluff { order["metric"] = json!("military"); order["level"] = json!(0.9); order["subject"] = own_ref.clone(); }
+                put("disinformation", order, &[("security", 0.2 * h), ("power", 0.35 * h * soft)], args.clone());
+            }
             if it.politics.regime.democratic() || it.politics.parties.len() > 1 {
                 let mine = gov(w, a).views;
                 if let Some(i) = (0..it.politics.parties.len()).filter(|i| !it.politics.governing(*i as u8) && !it.politics.parties[*i].banned).min_by(|x, y| view_distance(&it.politics.parties[*x].views, &mine).total_cmp(&view_distance(&it.politics.parties[*y].views, &mine))) { put("fund_party", json!({"party": E::Party(*r, i as u8)}), &[("power", 0.4 * h), ("security", 0.15 * h)], args.clone()); }
@@ -129,5 +136,6 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         if co.services.cyber > 0.5 && co.econ.m.debt > co.econ.m.gdp && (!co.politics.regime.democratic() || t.integrity < 0.3) && w.crypto.iter().any(|x| x.holdings.iter().any(|y| y.0 == E::Country(*r) && y.1 > 0.0)) { put("steal_crypto", json!({"holder": there}), &[("wealth", 0.45), ("power", 0.1)], args); }
     }
     out.extend(sacked);
+    out.extend(crate::info::minds::candidates(w, ctx, a, scruple));
     out
 }

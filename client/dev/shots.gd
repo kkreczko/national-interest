@@ -117,6 +117,8 @@ func _run() -> void:
 		if a.has("iso"):
 			a.country = Game.defs.countries.find_custom(func(c: Dictionary) -> bool: return c.iso3 == a.iso)
 			a.erase("iso")
+		var down := int(a.get("scroll", 0))
+		a.erase("scroll")
 		if a.has("params"):
 			a.params = JSON.parse_string(a.params)
 		Game.open_panel.emit(parts[0], a)
@@ -126,6 +128,11 @@ func _run() -> void:
 				if b.text == t and b.is_visible_in_tree():
 					b.pressed.emit()
 					break
+		if down > 0:
+			await get_tree().create_timer(0.8).timeout
+			for s in get_tree().root.find_children("*", "ScrollContainer", true, false):
+				if s.is_visible_in_tree():
+					s.scroll_vertical = down
 		if OS.has_environment("NI_HOVER"):
 			await _hover(OS.get_environment("NI_HOVER").split(">", false))
 		await _shot(OS.get_environment("NI_NAME") if OS.has_environment("NI_NAME") else w.replace("/", "_").replace("=", "-").replace(":", "-"))
