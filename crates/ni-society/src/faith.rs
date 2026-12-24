@@ -359,6 +359,7 @@ pub(crate) fn abroad(w: &mut World, d: &GameData, p: &P) {
     let all: Vec<Flock> = w.countries.iter().map(flock).collect();
     let devout: Vec<f64> = w.countries.iter().map(practice).collect();
     let now = w.date;
+    let homes: Vec<Vec<usize>> = (0..SECULAR).map(|i| (0..n).filter(|o| all[*o][i] > 0.45).collect()).collect();
     let mut shifts: Vec<(CountryId, CountryId, f64, f64)> = vec![];
     let mut events = vec![];
     for c in 0..n {
@@ -383,7 +384,7 @@ pub(crate) fn abroad(w: &mut World, d: &GameData, p: &P) {
         for i in 0..SECULAR {
             let push = f.pressure[i] - f.pressure0[i];
             if push < 0.12 { continue; }
-            for o in 0..n { if o != c && all[o][i] > 0.45 { shifts.push((id, CountryId(o as u16), -1.1 * push * all[o][i] * (0.3 + devout[o]), 15.0 - 85.0 * push * (0.4 + 0.6 * devout[o]))); } }
+            for o in &homes[i] { if *o != c { shifts.push((id, CountryId(*o as u16), -1.1 * push * all[*o][i] * (0.3 + devout[*o]), 15.0 - 85.0 * push * (0.4 + 0.6 * devout[*o]))); } }
         }
     }
     for (a, b, by, stop) in shifts {
@@ -421,11 +422,14 @@ fn exodus(w: &mut World, st: &Stat, p: &P, all: &[Flock]) {
             }
             let gone: f64 = pool.iter().flatten().sum();
             co.society.migration -= gone;
-            let weight: Vec<f64> = w.countries.iter().map(|o| if o.id == id { 0.0 } else { (0.03 + all[o.id.i()][i]) * (0.1 + p.get(o, "immigration")) * o.population().sqrt() / (1.0 + km(place[c], place[o.id.i()]) / 900.0).powi(2) * (1.0 - o.society.faith.pressure[i]).max(0.0) }).collect();
-            let sum: f64 = weight.iter().sum();
-            for (o, k) in w.countries.iter_mut().zip(weight) {
+            let mut weight: Vec<(usize, f64)> = w.countries.iter().map(|o| (o.id.i(), if o.id == id { 0.0 } else { (0.03 + all[o.id.i()][i]) * (0.1 + p.get(o, "immigration")) * o.population().sqrt() / (1.0 + km(place[c], place[o.id.i()]) / 900.0).powi(2) * (1.0 - o.society.faith.pressure[i]).max(0.0) })).collect();
+            weight.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+            weight.truncate(14);
+            let sum: f64 = weight.iter().map(|x| x.1).sum();
+            for (o, k) in weight.iter().map(|x| (CountryId(x.0 as u16), x.1)).collect::<Vec<_>>() {
                 let got = gone * k / sum.max(1e-12);
                 if got < 1e-6 { continue; }
+                let o = w.country_mut(o);
                 o.society.migration += got;
                 let n = o.population().max(1e-9);
                 for r in &mut o.regions {
