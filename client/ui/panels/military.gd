@@ -238,7 +238,7 @@ func _sector(s: Dictionary) -> Control:
 				if x != p or x == "staff" and s.manual:
 					tools.add_child(Panels.act("military.sector", {"sector": int(s.id), "posture": x}, Kit.t("choice.posture." + x)))
 		if s.battle != null:
-			tools.add_child(Kit.button(Kit.t("ui.military.see_battle"), _battle.bind(int(s.battle))))
+			tools.add_child(Kit.button(Kit.t("ui.military.see_battle"), func() -> void: Game.open_panel.emit("battle", {"battle": int(s.battle)})))
 		c.add_child(tools)
 		c.add_child(why)
 	return Kit.card(c)
@@ -273,8 +273,11 @@ func _brief(x: Dictionary) -> Control:
 		why.visible = false
 		c.add_child(Kit.flow([Kit.button(Kit.t("ui.military.why"), func() -> void: why.visible = not why.visible)]))
 		c.add_child(why)
-	elif x.side != null:
-		c.add_child(Kit.flow([Kit.button(Kit.t("ui.military.command"), _battle.bind(int(x.id)), true)]))
+	elif x.active:
+		var tools := Kit.flow([Kit.button(Kit.t("ui.battle.command" if x.side != null and Game.mode() == "play" else "ui.battle.watch"), func() -> void: Game.open_panel.emit("battle", {"battle": int(x.id)}), true)])
+		if x.side != null:
+			tools.add_child(Kit.button(Kit.t("ui.battle.report"), _battle.bind(int(x.id))))
+		c.add_child(tools)
 	return Kit.card(c)
 
 func _battle(id: int) -> void:
