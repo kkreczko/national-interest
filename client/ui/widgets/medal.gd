@@ -26,12 +26,13 @@ func mark(on: bool) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	draw_texture_rect(_keep("res://assets/ui/%s.png" % ("medal_on" if button_pressed else "medal_hover" if _hot else "medal")), Rect2(size.x / 2 - 24, 0, 48, 48), false)
-	draw_texture_rect(_keep("res://assets/icons/%s.svg" % _name), Rect2(size.x / 2 - 13.5, 10.5, 27, 27), false, Look.IVORY if button_pressed or _hot else Color(Look.IVORY, 0.85))
-	var fit := 14
+	var k := clampf(size.y / 63.0, 0.6, 1.0)
+	draw_texture_rect(_keep("res://assets/ui/%s.png" % ("medal_on" if button_pressed else "medal_hover" if _hot else "medal")), Rect2(size.x / 2 - 24 * k, 0, 48 * k, 48 * k), false)
+	draw_texture_rect(_keep("res://assets/icons/%s.svg" % _name), Rect2(size.x / 2 - 13.5 * k, 10.5 * k, 27 * k, 27 * k), false, Look.IVORY if button_pressed or _hot else Color(Look.IVORY, 0.85))
+	var fit := 14 if k > 0.9 else 12
 	while fit > 10 and Look.caps.get_string_size(text_of(), HORIZONTAL_ALIGNMENT_LEFT, -1, fit).x > size.x - 6:
 		fit -= 1
-	draw_string(Look.caps, Vector2(0, 59), text_of(), HORIZONTAL_ALIGNMENT_CENTER, size.x, fit, Look.BRASS if button_pressed or _hot else Look.IVORY_DIM)
+	draw_string(Look.caps, Vector2(0, 59 * k), text_of(), HORIZONTAL_ALIGNMENT_CENTER, size.x, fit, Look.BRASS if button_pressed or _hot else Look.IVORY_DIM)
 
 static func _keep(path: String) -> Texture2D:
 	if not _art.has(path):

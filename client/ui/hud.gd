@@ -117,6 +117,14 @@ func _build_rail() -> void:
 		c.add_child(b)
 	p.add_child(c)
 	add_child(p)
+	resized.connect(_fit_rail)
+	_fit_rail()
+
+func _fit_rail() -> void:
+	var h := clampf(floorf((size.y - TOP_H - 12.0) / maxf(1.0, _buttons.size())), 40.0, 63.0)
+	for b in _buttons.values():
+		b.custom_minimum_size = Vector2(RAIL_W, h)
+		b.queue_redraw()
 
 func _build_drawer() -> void:
 	_drawer.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
