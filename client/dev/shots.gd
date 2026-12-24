@@ -32,16 +32,24 @@ func _hover(chain: PackedStringArray) -> void:
 	Cards.close_all()
 	await get_tree().create_timer(1.5).timeout
 	for u in get_tree().root.find_children("*", "", true, false):
-		if u.has_method("close_modal"):
+		if u.has_method("close_modal") and not OS.has_environment("NI_KEEP"):
 			u.close_modal()
 	await get_tree().create_timer(0.4).timeout
 	var room := get_viewport().get_visible_rect()
 	for i in chain.size():
 		var at := Vector2.ZERO
 		var from: Node = Cards.stack[i - 1] if i > 0 else get_tree().root
+		if chain[i] == "name":
+			var papers := get_tree().root.find_children("*", "Newspaper", true, false)
+			from = papers[0] if not papers.is_empty() else from
 		for c in from.find_children("*", "Control", true, false):
 			if c is RichCard and i > 0:
 				at = c.spot(chain[i])
+			elif c is RichCard and chain[i] == "name" and c.is_visible_in_tree() and room.encloses(c.get_global_rect()):
+				for word in c.words:
+					if word.topic != "":
+						at = c.global_position + word.rect.get_center()
+						break
 			elif str(c.get_meta("card", "")).match(chain[i]) and str(c.get_meta("card", "")) != "" and c.is_visible_in_tree() and room.encloses(c.get_global_rect()):
 				at = c.get_global_rect().get_center()
 			if at != Vector2.ZERO:
@@ -52,7 +60,8 @@ func _hover(chain: PackedStringArray) -> void:
 		_point(at)
 		await get_tree().create_timer(1.0).timeout
 		if Cards.stack.size() != i + 1:
-			print("MESSAGE WRONG no card for ", chain[i])
+			var under := get_viewport().gui_get_hovered_control()
+			print("MESSAGE WRONG no card for ", chain[i], " at ", at, " over ", under.get_class() if under else "nothing", " ", under.get_path() if under else "")
 			return
 		if i < chain.size() - 1 or OS.has_environment("NI_PIN"):
 			_point(Cards.stack[i].get_global_rect().position + Vector2(40, 14))

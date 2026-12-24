@@ -5,14 +5,18 @@ var hot := ""
 var words: Array = []
 var _size := 16
 var _color := Look.TEXT
+var _font: Font = null
+var _link_color := Look.BLUE
 var _hot_at := -1
 var _laid := -1.0
 static var _link: RegEx
 
-static func create(s: String, size := 16, color := Look.TEXT) -> RichCard:
+static func create(s: String, size := 16, color := Look.TEXT, font: Font = null, link := Look.BLUE) -> RichCard:
 	var r := RichCard.new()
 	r._size = size
 	r._color = color
+	r._font = font
+	r._link_color = link
 	r.mouse_filter = Control.MOUSE_FILTER_PASS
 	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r._split(s)
@@ -59,7 +63,7 @@ func _add(s: String, topic: String, id: int) -> void:
 		glued = false
 
 func _layout() -> void:
-	var font := Look.ui
+	var font: Font = _font if _font != null else Look.ui
 	var high := font.get_height(_size)
 	var gap := font.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, _size).x
 	var x := 0.0
@@ -118,18 +122,29 @@ func _gui_input(e: InputEvent) -> void:
 				return
 		_touch(-1)
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and hot != "":
-		Cards.jump(hot, self)
+		if _in_card():
+			Cards.jump(hot, self)
+		elif hot.get_slice(":", 0) in ["person", "firm", "party", "media", "gang", "country", "region"]:
+			Game.open_panel.emit("entity", {"id": hot})
 		accept_event()
 
+func _in_card() -> bool:
+	var n: Node = get_parent()
+	while n:
+		if n is CardView:
+			return true
+		n = n.get_parent()
+	return false
+
 func _draw() -> void:
-	var font := Look.ui
+	var font: Font = _font if _font != null else Look.ui
 	var up := font.get_ascent(_size)
 	for i in words.size():
 		var w: Dictionary = words[i]
 		if w.text == "\n":
 			continue
 		var on: bool = w.id >= 0 and w.id == _hot_at
-		var c: Color = _color if w.id < 0 else (Look.RED if on else Look.BLUE)
+		var c: Color = _color if w.id < 0 else (Look.RED if on else _link_color)
 		draw_string(font, w.rect.position + Vector2(0, up), w.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _size, c)
 		if on:
 			var to: float = w.rect.end.x

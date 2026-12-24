@@ -225,11 +225,14 @@ impl World {
             EntityRef::Gang(g) => self.gangs.get(g.i()).map(|g| g.name.strip_prefix('#').map_or_else(|| g.name.clone(), |k| data.text(lang, k).to_string())),
         }.unwrap_or_else(|| e.to_string())
     }
-    pub fn render(&self, data: &GameData, lang: &str, key: &str, args: &Args) -> String {
+    pub fn render(&self, data: &GameData, lang: &str, key: &str, args: &Args) -> String { self.render_as(data, lang, key, args, false) }
+    pub fn render_linked(&self, data: &GameData, lang: &str, key: &str, args: &Args) -> String { self.render_as(data, lang, key, args, true) }
+    fn render_as(&self, data: &GameData, lang: &str, key: &str, args: &Args, linked: bool) -> String {
         let mut out = data.text(lang, key).to_string();
         for (k, v) in args {
             let s = match v {
                 serde_json::Value::String(s) => match s.parse::<EntityRef>() {
+                    Ok(e) if linked && !matches!(e, EntityRef::Group(..) | EntityRef::Industry(..) | EntityRef::Agency(..)) => format!("[[{e}|{}]]", self.name(data, e, lang).replace(['[', ']', '|'], "")),
                     Ok(e) => self.name(data, e, lang),
                     Err(_) => s.strip_prefix('#').map_or_else(|| spelled(s, lang).to_string(), |key| data.text(lang, key).to_string()),
                 },
