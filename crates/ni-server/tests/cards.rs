@@ -40,7 +40,7 @@ fn items(d: &GameData, w: &World, c: &Country, id: &str, pattern: &str) -> Vec<S
         ("good.from" | "good.to" | "good.from_share", _) => {
             let name = if id == "good.from_share" { "crude_oil" } else { "steel" };
             let g = d.find_good(name).unwrap().i();
-            let sells = |from: CountryId, to: CountryId| w.trade.shares[to.i()][g].iter().filter(|s| s.0 == from).map(|s| s.1 as f64).sum::<f64>() * w.country(to).econ.imports[g];
+            let sells = |from: CountryId, to: CountryId| w.trade.shares[to.i()][g].iter().position(|s| s.0 == from).and_then(|k| w.trade.plan[to.i()][g].get(k)).copied().unwrap_or(0.0);
             let deal = |o: CountryId| if id == "good.to" { sells(c.id, o) } else { sells(o, c.id) };
             w.country_ids().filter(|o| *o != c.id && deal(*o) > 0.0).max_by(|a, b| deal(*a).total_cmp(&deal(*b))).map(|o| format!("{name}:{}", o.0)).into_iter().collect()
         }

@@ -190,15 +190,25 @@ impl Desk<'_> {
         let e = &self.g.engine;
         let def = e.actions().find(|a| a.id == id).ok_or(format!("unknown topic {topic}"))?;
         let mut v = json!({"id": topic, "kind": "action", "name": self.t(&format!("action.{id}")), "about": self.t(&format!("action.{id}.desc")), "unit": "", "parts": [], "facts": [], "changes": [], "affects": self.uses(&format!("action:{id}")), "levers": [], "knowledge": "exact", "secret": def.secret});
-        let given = p.get("params").filter(|x| x.is_object()).cloned().unwrap_or(json!({}));
+        let mut given = p.get("params").filter(|x| x.is_object()).cloned().unwrap_or(json!({}));
         let Some(me) = self.v.country.filter(|_| self.g.meta.mode == Mode::Play) else { return Ok(v) };
         v["money"] = self.money(me);
-        let missing = def.params.iter().any(|x| !x.optional && !matches!(x.kind, ParamKind::Bool) && given.get(&x.id).is_none_or(Value::is_null));
-        if missing { return Ok(v); }
+        let (mut sample, mut free) = (false, false);
+        for x in def.params.iter().filter(|x| !x.optional) {
+            if given.get(&x.id).is_some_and(|v| !v.is_null()) { continue; }
+            given[&x.id] = match &x.kind {
+                ParamKind::Bool => json!(false),
+                ParamKind::Number { min, max, unit } => { sample = true; if matches!(unit.as_str(), "money" | "musd") { free = true; json!(min.max(1.0).min(*max)) } else { json!(min + 0.1 * (max - min)) } }
+                ParamKind::Choice { options } if !options.is_empty() => { sample |= options.len() > 1; json!(options[0]) }
+                _ => return Ok(v),
+            };
+        }
+        if sample { v["sample"] = json!(if free { "money" } else { "start" }); }
         let side = |list: &[(EntityRef, f64, String)], sign: f64| list.iter().take(4).map(|x| json!({"topic": x.0, "name": self.w().name(self.d(), x.0, self.lang), "value": sign * x.1.abs(), "text": self.t(&x.2)})).collect::<Vec<_>>();
         match e.preview(&Command::new(me, Source::Player, id, given)) {
             Ok(x) => {
                 v["cost"] = json!(x.cost);
+                if free { v["cost"]["money"] = json!(0.0); }
                 v["minds"] = json!(side(&x.winners, 1.0).into_iter().chain(side(&x.losers, -1.0)).collect::<Vec<_>>());
                 v["success"] = json!(x.success);
                 v["warnings"] = json!(x.warnings);
@@ -228,8 +238,8 @@ impl Desk<'_> {
                 let mut x = Card::default();
                 if v["party"].is_string() { x = x.told("#card.party", word(&v["party_name"]), &word(&v["party"])); }
                 if v["employer"].is_string() { x = x.told("#card.employer", word(&v["employer_name"]), &word(&v["employer"])); }
-                x = home(x).fact("#card.age", num(&v["age"]), "years", "").fact("#concept.influence", num(&v["influence"]), "percent", "influence").fact("#concept.opinion", num(&v["opinion"]), "opinion", "opinion");
-                if num(&v["traits_certainty"]) > 0.3 { for k in ["competence", "loyalty", "integrity"] { x = x.fact(&format!("#concept.trait.{k}"), num(&v["traits"][k]), "percent", &format!("trait.{k}")); } }
+                x = home(x).fact("#card.age", num(&v["age"]), "years", "").fact("#concept.influence", num(&v["influence"]), "percent0", "influence").fact("#concept.opinion", num(&v["opinion"]), "opinion", "opinion");
+                if num(&v["traits_certainty"]) > 0.3 { for k in ["competence", "loyalty", "integrity"] { x = x.fact(&format!("#concept.trait.{k}"), num(&v["traits"][k]), "percent0", &format!("trait.{k}")); } }
                 x
             }
             EntityRef::Party(_, i) => {
@@ -274,7 +284,7 @@ impl Desk<'_> {
             EntityRef::Media(_, i) => {
                 let m = &w.country(c).media[i as usize];
                 about = self.t("card.media");
-                let mut x = home(Card::default()).fact("#card.reach", m.reach, "percent", "").fact("#card.independence", m.independence, "percent", "");
+                let mut x = home(Card::default()).fact("#card.reach", m.reach, "percent0", "").fact("#card.independence", m.independence, "percent0", "");
                 if let Some(o) = m.owner { x = x.told("#card.owner", format!("@{o}"), &o.to_string()); }
                 x
             }
@@ -282,7 +292,7 @@ impl Desk<'_> {
             EntityRef::Gang(g) => {
                 about = self.t("card.gang");
                 let mut x = home(Card::default());
-                if self.v.omniscient || self.v.sees(c) { x = x.fact("#concept.gang.power", w.gangs[g.i()].power, "percent", "gang.power").fact("#concept.gang.heat", w.gangs[g.i()].heat, "percent", "gang.heat"); }
+                if self.v.omniscient || self.v.sees(c) { x = x.fact("#concept.gang.power", w.gangs[g.i()].power, "percent0", "gang.power").fact("#concept.gang.heat", w.gangs[g.i()].heat, "percent0", "gang.heat"); }
                 x
             }
             EntityRef::Group(_, i) => return self.concept(&format!("group.{}", GroupKind::ALL[i as usize].id()), EntityRef::Country(c)),
