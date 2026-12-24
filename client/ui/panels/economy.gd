@@ -176,12 +176,13 @@ func _good() -> void:
 		total += u.value
 	for u in g.use.slice(0, 10):
 		add(Cards.attach(Kit.row([Kit.wide(Kit.text(u.name, 15)), Kit.bar(u.value / maxf(total, 1e-9), Look.AMBER, 9, 200), Kit.fixed(Kit.number(_cash(u.value)), 110)]), "good.demand/" + str(g.id)))
-	for side in [["eco.suppliers", g.suppliers, "good.imports/"], ["eco.buyers", g.buyers, "good.exports/"]]:
+	for side in [["eco.suppliers", g.suppliers, "good.imports/", "good.from/"], ["eco.buyers", g.buyers, "good.exports/", "good.to/"]]:
 		if side[1].is_empty():
 			continue
 		section(Kit.t(side[0]), side[2] + str(g.id))
 		for s in side[1].slice(0, 8):
-			add(Kit.row([Kit.wide(_nation(s)), Cards.attach(Kit.bar(s.share, Look.BLUE, 9, 160), side[2] + str(g.id)), Kit.fixed(_cell(_usd(s.usd), side[2] + str(g.id)), 110), Kit.fixed(_cell(Kit.signed(s.relation / 100.0), "relation", Kit.opinion_color(s.relation / 100.0)), 60)]))
+			var deal: String = "%s%s:%d" % [side[3], g.id, _number(s)]
+			add(Kit.row([Kit.wide(_nation(s)), Cards.attach(Kit.bar(s.share, Look.BLUE, 9, 160), deal), Kit.fixed(_cell(_usd(s.usd), deal), 110), Kit.fixed(_cell(Kit.signed(s.relation / 100.0), "relation", Kit.opinion_color(s.relation / 100.0), "country:%d" % _number(s)), 60)]))
 	if not g.firms.is_empty():
 		section(Kit.t("tab.firms"))
 		_firm_table(g.firms)
@@ -213,7 +214,7 @@ func _industries() -> void:
 		if i.output <= 0:
 			continue
 		rows.append([_go("industry", "industry", i.id, i.name, "industry.output/" + str(i.id)), _cell(_cash(i.output), "industry.output/" + str(i.id)), _change(i.output_change, "industry.change/" + str(i.id), false), _cell(I18n.percent(i.margin, 0), "industry.margin/" + str(i.id), Look.score(i.margin * 5)),
-			_cell(I18n.percent(i.load, 0), "industry.load/" + str(i.id)), _cell(I18n.percent(i.supplied, 0), "industry.supplied/" + str(i.id), Look.score((i.supplied - 0.9) * 8)), _cell(I18n.num(i.workers, 0), "industry.workers/" + str(i.id))])
+			_cell(I18n.percent(i.load, 0), "industry.load/" + str(i.id)), _cell(I18n.percent(i.supplied, 0), "industry.supplied/" + str(i.id), Look.score((i.supplied - 0.9) * 8)), _cell(CardBody.show(i.workers, "people", {}), "industry.workers/" + str(i.id))])
 	add(Kit.table([Kit.t("eco.industry"), Kit.t("eco.output"), Kit.t("eco.year"), Kit.t("eco.margin"), Kit.t("eco.load"), Kit.t("eco.supplied"), Kit.t("eco.workers")], rows, [], ["", "industry.output", "industry.change", "industry.margin", "industry.load", "industry.supplied", "industry.workers"]))
 
 func _industry() -> void:
@@ -225,7 +226,7 @@ func _industry() -> void:
 	add(Kit.text(i.name, 26, Look.TEXT, Look.serif_bold))
 	add(Kit.flow([
 		Kit.stat(Kit.t("eco.output"), _cash(i.output), Look.TEXT, "", "industry.output/" + str(i.id)), Kit.stat(Kit.t("eco.profit"), _cash(i.profit), Look.score(signf(i.profit) * 0.6), "", "industry.profit/" + str(i.id)), Kit.stat(Kit.t("eco.margin"), I18n.percent(i.margin), Look.score(i.margin * 5), "", "industry.margin/" + str(i.id)),
-		Kit.stat(Kit.t("eco.load"), I18n.percent(i.load, 0), Look.TEXT, "", "industry.load/" + str(i.id)), Kit.stat(Kit.t("eco.workers"), I18n.num(i.workers, 0) + " " + Kit.t("unit.thousand"), Look.TEXT, "", "industry.workers/" + str(i.id)), Kit.stat(Kit.t("eco.concentration"), I18n.percent(i.concentration, 0), Look.TEXT, "", "industry.concentration/" + str(i.id)),
+		Kit.stat(Kit.t("eco.load"), I18n.percent(i.load, 0), Look.TEXT, "", "industry.load/" + str(i.id)), Kit.stat(Kit.t("eco.workers"), CardBody.show(i.workers, "people", {}), Look.TEXT, "", "industry.workers/" + str(i.id)), Kit.stat(Kit.t("eco.concentration"), I18n.percent(i.concentration, 0), Look.TEXT, "", "industry.concentration/" + str(i.id)),
 	], 26))
 	section(Kit.t("eco.inputs"))
 	for p in i.inputs.slice(0, 12):
@@ -242,7 +243,7 @@ func _firm_table(list: Array) -> void:
 	for f in list:
 		var id := str(f.id) if str(f.id).begins_with("firm:") else "firm:%s" % f.id
 		rows.append([_go("firms", "firm", id, f.name, id), Kit.term(str(f.get("industry_name", "")), id, 14, Look.TEXT_DIM), Kit.term(str(f.get("ownership_name", "")), "firm_owner", 14, Look.TEXT_DIM), _cell(_cash(f.get("revenue", 0.0)), "firm.revenue", Look.TEXT, id),
-			_cell(_cash(f.get("profit", 0.0)), "firm.profit", Look.score(signf(f.get("profit", 0.0)) * 0.6), id), _cell(I18n.num(f.get("workers", 0.0), 1), "firm.workers", Look.TEXT, id)])
+			_cell(_cash(f.get("profit", 0.0)), "firm.profit", Look.score(signf(f.get("profit", 0.0)) * 0.6), id), _cell(CardBody.show(f.get("workers", 0.0), "people", {}), "firm.workers", Look.TEXT, id)])
 	add(Kit.table([Kit.t("eco.firm"), "", "", Kit.t("eco.revenue"), Kit.t("eco.profit"), Kit.t("eco.workers")], rows, [], ["", "", "", "firm.revenue", "firm.profit", "firm.workers"]))
 
 func _firms() -> void:
@@ -294,7 +295,7 @@ func _firm() -> void:
 		add(Kit.row([Kit.term(Kit.t("eco.ceo"), "firm_people", 15, Look.TEXT_DIM), Kit.entity(str(f.ceo.id) if str(f.ceo.id).begins_with("person") else "person:%s" % f.ceo.id, f.ceo.name)]))
 	add(Kit.flow([
 		Kit.stat(Kit.t("eco.revenue"), _cash(f.revenue), Look.TEXT, "", "firm.revenue", str(f.id)), Kit.stat(Kit.t("eco.profit"), _cash(f.profit), Look.score(signf(f.profit) * 0.6), "", "firm.profit", str(f.id)), Kit.stat(Kit.t("eco.value"), _cash(f.value), Look.TEXT, "", "firm.value", str(f.id)), Kit.stat(Kit.t("eco.debt"), _cash(f.debt), Look.TEXT, "", "firm.debt", str(f.id)),
-		Kit.stat(Kit.t("eco.cash"), _cash(f.cash), Look.TEXT, "", "firm.cash", str(f.id)), Kit.stat(Kit.t("eco.workers"), I18n.num(f.workers, 1) + " " + Kit.t("unit.thousand"), Look.TEXT, "", "firm.workers", str(f.id)), Kit.stat(Kit.t("eco.market_share"), I18n.percent(f.market_share, 0), Look.TEXT, "", "firm.market_share", str(f.id)),
+		Kit.stat(Kit.t("eco.cash"), _cash(f.cash), Look.TEXT, "", "firm.cash", str(f.id)), Kit.stat(Kit.t("eco.workers"), CardBody.show(f.workers, "people", {}), Look.TEXT, "", "firm.workers", str(f.id)), Kit.stat(Kit.t("eco.market_share"), I18n.percent(f.market_share, 0), Look.TEXT, "", "firm.market_share", str(f.id)),
 	], 26))
 	if f.history.size() > 1:
 		var c := LineChart.new()
@@ -373,7 +374,7 @@ func _energy() -> void:
 			Kit.stat(Kit.t("eco.price"), Kit.signed(g.price_change) + "%", Look.score(-g.price_change * 4), "", "good.price_year/" + good), Kit.stat(Kit.t("eco.shortage"), I18n.percent(g.shortage, 0), Look.score(-g.shortage * 10), "", "good.shortage/" + good),
 		], 26))
 		for s in g.get("suppliers", []).slice(0, 8):
-			add(Kit.row([Kit.wide(_nation(s)), Kit.term("LNG" if s.get("lng", false) else "", "supplier", 13, Look.TEXT_DIM), Kit.term("" if s.get("open", true) else Kit.t("eco.closed"), "supplier", 13, Look.RED), Cards.attach(Kit.bar(s.share, Look.BLUE, 9, 160), "good.imports/" + good), Kit.fixed(_cell(I18n.percent(s.share, 0), "good.imports/" + good), 50)]))
+			add(Kit.row([Kit.wide(_nation(s)), Kit.term("LNG" if s.get("lng", false) else "", "supplier", 13, Look.TEXT_DIM), Kit.term("" if s.get("open", true) else Kit.t("eco.closed"), "supplier", 13, Look.RED), Cards.attach(Kit.bar(s.share, Look.BLUE, 9, 160), "good.from_share/%s:%d" % [good, _number(s)]), Kit.fixed(_cell(I18n.percent(s.share, 0), "good.from_share/%s:%d" % [good, _number(s)]), 50)]))
 	section(Kit.t("eco.reserves"))
 	for r in x.reserves:
 		add(Kit.row([Kit.wide(_good_link(r)), _cell("%s / %s %s" % [I18n.num(r.weeks, 1), I18n.num(r.planned, 1), Kit.t("unit.weeks")], "good.reserve/" + str(r.id)), Panels.act("economy.reserve", {"good": r.id})]))
@@ -443,9 +444,9 @@ func _shadow() -> void:
 		var own := "gang:%s" % str(g.id).trim_prefix("gang:")
 		var c := Kit.col(4)
 		c.add_child(Kit.row([Kit.wide(Kit.term(g.name, own, 18, Look.TEXT, Look.ui_bold)), Kit.term(", ".join(g.goods.map(func(y: Variant) -> String: return y.name if y is Dictionary else str(y))), "black_market", 14, Look.TEXT_DIM)]))
-		c.add_child(Kit.meter(Kit.t("eco.influence"), g.influence, Look.AMBER, "", "gang.influence", own))
-		c.add_child(Kit.meter(Kit.t("eco.power"), g.power, Look.RED, "", "gang.power", own))
-		c.add_child(Kit.meter(Kit.t("eco.heat"), g.heat, Look.BLUE, "", "gang.heat", own))
+		c.add_child(Kit.meter(Kit.t("eco.influence"), g.influence, Look.AMBER, "", "gang.influence/%d" % Game.me(), own))
+		c.add_child(Kit.meter(Kit.t("eco.power"), g.power, Look.RED, "", "gang.power/%d" % Game.me(), own))
+		c.add_child(Kit.meter(Kit.t("eco.heat"), g.heat, Look.BLUE, "", "gang.heat/%d" % Game.me(), own))
 		add(Kit.card(c))
 	if x.has("markets"):
 		section(Kit.t("eco.drugs"))

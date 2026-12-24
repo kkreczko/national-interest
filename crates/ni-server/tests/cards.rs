@@ -37,6 +37,13 @@ fn items(d: &GameData, w: &World, c: &Country, id: &str, pattern: &str) -> Vec<S
     let texts = |p: &str| { let (a, b) = p.split_once("{}").unwrap_or((p, "")); d.texts()["en"].iter().filter_map(|(k, _)| k.strip_prefix(a).and_then(|k| k.strip_suffix(b)).filter(|k| !k.is_empty() && !k.contains('.')).map(String::from)).collect::<Vec<_>>() };
     match (id, pattern) {
         ("industry.input", _) => vec!["steel:iron_ore".into()],
+        ("good.from" | "good.to" | "good.from_share", _) => {
+            let name = if id == "good.from_share" { "crude_oil" } else { "steel" };
+            let g = d.find_good(name).unwrap().i();
+            let sells = |from: CountryId, to: CountryId| w.trade.shares[to.i()][g].iter().filter(|s| s.0 == from).map(|s| s.1 as f64).sum::<f64>() * w.country(to).econ.imports[g];
+            let deal = |o: CountryId| if id == "good.to" { sells(c.id, o) } else { sells(o, c.id) };
+            w.country_ids().filter(|o| *o != c.id && deal(*o) > 0.0).max_by(|a, b| deal(*a).total_cmp(&deal(*b))).map(|o| format!("{name}:{}", o.0)).into_iter().collect()
+        }
         ("coin.holder", _) => vec![],
         (_, "coin") => w.crypto.iter().map(|k| k.code.clone()).collect(),
         (_, "project") => (0..w.network.projects.len()).map(|i| i.to_string()).collect(),

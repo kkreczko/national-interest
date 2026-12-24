@@ -139,7 +139,10 @@ impl Look<'_> {
                 let trust = 0.5 * c.politics.stability + 0.5 * c.society.trust;
                 let parts = [("#card.spread_base", x.spread_base, ""), ("#card.spread_burden", 0.35 * (burden - 0.1).max(0.0).powf(1.25), "interest"), ("#card.spread_debt", 0.022 * (m.debt / y - x.debt_ref - 0.1).max(0.0), "debt_gdp"), ("#card.spread_deficit", 0.12 * (deficit - 0.05).max(0.0), "balance_gdp"), ("#card.spread_trust", 0.04 * (0.4 - trust).max(0.0), "stability"), ("#card.spread_default", 0.04 * (x.default_months as f64 / 120.0).min(1.0), ""), ("#card.spread_recession", -0.1 * m.growth.clamp(-0.1, 0.0), "growth")];
                 let sum: f64 = parts.iter().map(|p| p.1).sum();
-                Card::of(x.spread).parts(parts.map(|(n, v, t)| CardPart::new(n, v).topic(t))).total("card.heading_to", sum.clamp(0.0005, 0.45))
+                let goal = sum.clamp(0.0005, 0.45);
+                let mut card = Card::of(x.spread).parts(parts.map(|(n, v, t)| CardPart::new(n, v).topic(t))).total("card.heading_to", goal);
+                if (goal - sum).abs() > 1e-6 { card = card.part("#card.limit", goal - sum, ""); }
+                card
             }
             "funding" => { let limit = 0.09 + 0.05 * (1.0 - self.policy(self.st.p.cb_independence)); Card::of(x.funding).fact("#concept.spread", x.spread, "rate", "spread").fact("#card.funding_limit", limit, "rate", "") }
             "collection" => Card::of(x.tax_effort).fact("#concept.undeclared", x.shadow.undeclared, "percent", "undeclared"),
@@ -242,12 +245,13 @@ impl Look<'_> {
     }
 
     fn good(&self, k: &str) -> Option<Card> {
-        let g = self.ctx.data.find_good(self.ask.item)?.i();
-        let v = self.get("good", json!({"good": self.ask.item}))?;
+        let (id, other) = self.ask.item.split_once(':').unwrap_or((self.ask.item, ""));
+        let g = self.ctx.data.find_good(id)?.i();
+        let v = self.get("good", json!({"good": id}))?;
         let (e, x) = (&self.c.econ, &self.c.econ.x);
         let of = |k: &str| num(&v[k]);
-        let id = self.ask.item;
         let link = |k: &str| format!("good.{k}/{id}");
+        let with = |k: &str| v[k].as_array()?.iter().find(|s| s["id"] == json!(format!("country:{other}"))).cloned();
         let uses = || v["use"].as_array().into_iter().flatten().map(|u| CardPart::new(u["name"].as_str().unwrap_or_default(), num(&u["value"])).topic(if u["id"] == "industry" { String::new() } else { format!("use/{}", u["id"].as_str().unwrap_or_default()) })).collect::<Vec<_>>();
         let nations = |k: &str| v[k].as_array().into_iter().flatten().take(6).map(|s| CardPart::new(s["name"].as_str().unwrap_or_default(), num(&s["share"])).unit("percent").topic(s["id"].as_str().unwrap_or_default())).collect::<Vec<_>>();
         Some(match k {
@@ -263,6 +267,8 @@ impl Look<'_> {
             "output" => Card { facts: v["makers"].as_array()?.iter().take(5).map(|s| CardPart::new(s["name"].as_str().unwrap_or_default(), num(&s["value"])).unit("money").topic(format!("industry.output/{}", s["id"].as_str().unwrap_or_default()))).collect(), ..Card::of(of("output")) },
             "imports" => Card { facts: nations("suppliers"), ..Card::of(of("imports")) }.note("card.suppliers"),
             "exports" => Card { facts: nations("buyers"), ..Card::of(of("exports")) }.note("card.buyers"),
+            "from" | "to" => { let (side, all) = if k == "from" { ("suppliers", "import_share") } else { ("buyers", "exports") }; let s = with(side)?; let mut card = Card::of(num(&s["usd"])).fact(if k == "from" { "#card.share_imports" } else { "#card.share_exports" }, num(&s["share"]), "percent", &link(if k == "from" { "imports" } else { all })); if k == "from" { card = card.fact("#concept.good.import_share", of(all), "percent", &link(all)); } card.fact("#concept.relation", num(&s["relation"]) / 100.0, "opinion", "") }
+            "from_share" => { let s = with("suppliers")?; Card::of(num(&s["share"])).fact("#concept.good.imports", num(&s["usd"]), "usd", &link("imports")).fact("#concept.good.import_share", of("import_share"), "percent", &link("import_share")).fact("#concept.relation", num(&s["relation"]) / 100.0, "opinion", "") }
             "import_share" => Card { facts: nations("suppliers"), ..Card::of(of("import_share")) }.note("card.suppliers"),
             "stock" => Card::of(of("stock_weeks")).fact("#concept.good.demand", of("demand"), "money", &link("demand")),
             "reserve" => Card::of(of("reserve_weeks")).fact("#card.reserve_planned", x.reserve_plan.iter().find(|r| r.0.i() == g).map_or(0.0, |r| ratio(r.1, x.dem[g])), "weeks", ""),
@@ -401,11 +407,12 @@ impl Look<'_> {
     }
 
     fn gang(&self, k: &str) -> Option<Card> {
-        let v = self.get("shadow", json!({}))?;
+        let at = if self.ask.item.is_empty() { json!(self.c.id) } else { json!(self.ask.item.parse::<u16>().ok()?) };
+        let v = view::query(self.st, self.w, self.ctx, self.ask.viewer, "shadow", &json!({"country": at, "lang": self.ask.lang}))?.ok()?;
         let g = v["gangs"].as_array()?.iter().find(|g| g["id"] == json!(self.ask.subject))?.clone();
         Some(match k {
-            "influence" => Card::of(num(&g["influence"])).fact("#concept.gang.power", num(&g["power"]), "percent", "gang.power"),
-            "power" => Card::of(num(&g["power"])).fact("#concept.gang.heat", num(&g["heat"]), "percent", "gang.heat"),
+            "influence" => Card::of(num(&g["influence"])).fact("#concept.gang.power", num(&g["power"]), "percent", &format!("gang.power/{}", self.ask.item)),
+            "power" => Card::of(num(&g["power"])).fact("#concept.gang.heat", num(&g["heat"]), "percent", &format!("gang.heat/{}", self.ask.item)),
             "heat" => Card::of(num(&g["heat"])),
             _ => return None,
         })
