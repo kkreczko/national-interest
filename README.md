@@ -4,6 +4,18 @@ A turn-based grand strategy about running a state in the real world. You start i
 
 The game is played in Polish or English; the language can be switched in the settings at any time.
 
+![The map of Europe in January 2027, seen from Warsaw](docs/screenshots/map.jpg)
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Cabinet](docs/screenshots/cabinet.jpg) The cabinet: every office is held by a simulated person with a party, competence and loyalty. | ![Parliament](docs/screenshots/parliament.jpg) Parliament and the parties, each with its voters and its place on four axes. |
+| ![Diplomacy](docs/screenshots/diplomacy.jpg) Relations, treaties and threats, with the war in Ukraine on the map behind. | ![Battle](docs/screenshots/battle.jpg) A battle you command with orders: axis of attack, reserves, artillery. |
+| ![Crisis staff](docs/screenshots/crisis.jpg) The crisis staff: hours on the clock, advisers who disagree, options with uncertain odds. | ![Newspaper](docs/screenshots/newspaper.jpg) The press after a turn, written from what really happened in the simulation. |
+| ![Society](docs/screenshots/society.jpg) Faiths, public health and generations, next to opinion and social groups. | ![Map layer](docs/screenshots/layer.jpg) One of the map layers: religious practice by region. |
+| ![Scenarios](docs/screenshots/scenarios.jpg) Ready-made scenarios: party programmes and the meme plan. | |
+
 ## Running it
 
 From a package: unpack and run `./national-interest`. The simulation server starts by itself.

@@ -48,7 +48,7 @@ func _government() -> void:
 			line.add_child(c)
 		if Game.can_act():
 			var change: Control = Panels.act("politics.appoint", {"office": o.id}, Kit.t("ui.change")) if o.id not in ["head_of_state", "head_of_government", "opposition_leader"] else Control.new()
-			line.add_child(Kit.fixed(change, 72))
+			line.add_child(Kit.fixed(change, 88))
 		add(line)
 	add(actions)
 	if not g.past.is_empty():

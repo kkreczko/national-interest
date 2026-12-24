@@ -115,12 +115,6 @@ func _lead(list: Array) -> Control:
 			return c
 		line.add_child(shot)
 	c.add_child(_article(a, 36, 18))
-	if a.get("photo") == null and a.get("place") != null:
-		var f := Panels.swatch(int(a.place), 230 if not other.is_empty() else 420)
-		var ink := ShaderMaterial.new()
-		ink.shader = load("res://ui/newsprint.gdshader")
-		f.material = ink
-		line.add_child(f)
 	if not other.is_empty():
 		var box := Kit.col(10)
 		box.add_child(_ink(Kit.t("press.others"), 14, Look.caps_bold))
