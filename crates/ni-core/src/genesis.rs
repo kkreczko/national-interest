@@ -82,7 +82,7 @@ fn policies(data: &GameData, d: &CountryDef, extra: Option<&serde_json::Value>) 
 }
 
 pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
-    let start = Date::new(START_YEAR, 1);
+    let start = Date::new(data.start, 1);
     let (nc, ng) = (data.countries.len(), data.goods.len());
     let mut countries: Vec<Country> = data.countries.iter().enumerate().map(|(ci, d)| {
         let mut l = Ledger::new();
@@ -166,6 +166,12 @@ fn nations(w: &mut World, data: &GameData, x: &serde_json::Value) {
         w.country_mut(a).measures.push(Measure { op: LawOp::Embargo { country: b.into(), good: e[2].as_str().map(str::to_string), on: true }, since: start.plus(-12), until: None, cause });
     }
     let date = |v: &serde_json::Value| v.as_str().and_then(|s| { let (y, m) = s.split_once('-')?; Some(Date::new(y.parse().ok()?, m.parse().ok()?)) }).unwrap_or(start);
+    for (k, m) in x["trouble"].as_object().into_iter().flatten() {
+        let Some(r) = data.find_region(k) else { continue };
+        let r = w.region_mut(r);
+        r.damage = m[0].as_f64().unwrap_or(0.0);
+        r.unrest = m[1].as_f64().unwrap_or(0.0);
+    }
     for v in x["wars"].as_array().into_iter().flatten() {
         let (attackers, defenders) = (list(&v["attackers"]), list(&v["defenders"]));
         let regions = |k: &str| -> Vec<RegionId> { v[k].as_array().into_iter().flatten().filter_map(|r| data.find_region(r.as_str()?)).collect() };

@@ -86,10 +86,11 @@ fn join(shared: &Shared, me: &mut Client, p: &Value) -> Result<Value, String> {
             q.online = true;
             return Ok(q.id);
         }
-        let c = shared.data.find_country(p["country"].as_str().unwrap_or_default()).ok_or("nieznane państwo")?;
+        let data = g.engine.data.clone();
+        let c = data.find_country(p["country"].as_str().unwrap_or_default()).ok_or("nieznane państwo")?;
         if !g.engine.world.country(c).full() || matches!(g.engine.world.country(c).controller, Controller::Player { .. }) { return Err("to państwo jest zajęte albo niedostępne".into()); }
         let id = g.meta.players.iter().map(|q| q.id).max().unwrap_or(0).checked_add(1).ok_or("za dużo graczy")?;
-        g.engine.execute(control(&shared.data, c, &Controller::Player { player: id }))?;
+        g.engine.execute(control(&data, c, &Controller::Player { player: id }))?;
         g.meta.players.push(Player { id, name, country: Some(c), turn_months: 3, interrupt: 60.0, ready: false, online: true });
         Ok(id)
     })?;

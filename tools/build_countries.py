@@ -4,23 +4,12 @@ import world_countries as W
 ROOT = pathlib.Path(__file__).resolve().parent.parent; RAW = ROOT / "data/raw"; OUT = ROOT / "data/world"; OUT.mkdir(exist_ok=True)
 INDS = {i["id"]: i for i in json.load(open(ROOT / "data/industries.json"))}; GOODS = {g["id"] for g in json.load(open(ROOT / "data/goods.json"))}
 prof = W.parse(); ISOS = sorted(prof)
-wb_code = {"KOS": "XKX"}; imf_code = {"KOS": "UVK", "PSE": "WBG"}; owid_code = {"KOS": "OWID_KOS"}
-FOLD = {"CHN": ["HKG", "MAC"], "USA": ["PRI", "VIR", "GUM", "ASM", "MNP"], "DNK": ["GRL", "FRO"], "FRA": ["NCL", "PYF"], "NLD": ["ABW", "CUW"], "GBR": ["IMN", "BMU", "CYM", "CHI", "GIB", "TCA", "VGB"]}
+from country_common import FOLD, GR, INTENS, MIXK, RAWN, WBI, WGI, conv, imf_code, m49_map, owid_code, wb_code
 def wb(n):
     try: return json.load(open(RAW / f"wb/{n}.json"))
     except FileNotFoundError: return {}
 def imf(n): return json.load(open(RAW / f"imf/{n}.json"))["values"][n]
-WBI = dict(gdp="NY.GDP.MKTP.CD", ppp="NY.GDP.PCAP.PP.CD", population="SP.POP.TOTL", pop_0_14="SP.POP.0014.TO.ZS", pop_65p="SP.POP.65UP.TO.ZS", urban="SP.URB.TOTL.IN.ZS", fertility="SP.DYN.TFRT.IN", life_exp="SP.DYN.LE00.IN",
-    birth_rate="SP.DYN.CBRT.IN", death_rate="SP.DYN.CDRT.IN", net_migration="SM.POP.NETM", inflation="FP.CPI.TOTL.ZG", unemployment="SL.UEM.TOTL.ZS", labor_force="SL.TLF.TOTL.IN", emp_agr="SL.AGR.EMPL.ZS", emp_ind="SL.IND.EMPL.ZS",
-    emp_srv="SL.SRV.EMPL.ZS", va_agr="NV.AGR.TOTL.ZS", va_ind="NV.IND.TOTL.ZS", va_manuf="NV.IND.MANF.ZS", va_srv="NV.SRV.TOTL.ZS", exports_gdp="NE.EXP.GNFS.ZS", imports_gdp="NE.IMP.GNFS.ZS", gov_cons="NE.CON.GOVT.ZS",
-    priv_cons="NE.CON.PRVT.ZS", invest="NE.GDI.TOTL.ZS", debt_gdp="GC.DOD.TOTL.GD.ZS", tax_gdp="GC.TAX.TOTL.GD.ZS", gov_rev_gdp="GC.REV.XGRT.GD.ZS", gov_exp_gdp="GC.XPN.TOTL.GD.ZS", mil_gdp="MS.MIL.XPND.GD.ZS", mil_personnel="MS.MIL.TOTL.P1",
-    edu_gdp="SE.XPD.TOTL.GD.ZS", health_gdp="SH.XPD.GHED.GD.ZS", tertiary="SE.TER.ENRR", secondary="SE.SEC.ENRR", rnd_gdp="GB.XPD.RSDV.GD.ZS", patents="IP.PAT.RESD", hightech_exp="TX.VAL.TECH.MF.ZS", internet="IT.NET.USER.ZS", gini="SI.POV.GINI",
-    reserves_musd="FI.RES.TOTL.CD", growth="NY.GDP.MKTP.KD.ZG", arable="AG.LND.ARBL.ZS", forest="AG.LND.FRST.ZS", credit_gdp="FS.AST.PRVT.GD.ZS", mktcap_gdp="CM.MKT.LCAP.GD.ZS",
-    corruption="GOV_WGI_CC.EST", gov_eff="GOV_WGI_GE.EST", stability="GOV_WGI_PV.EST", rule_of_law="GOV_WGI_RL.EST", reg_quality="GOV_WGI_RQ.EST", voice="GOV_WGI_VA.EST")
 RAWWB = {k: wb(v) for k, v in WBI.items()}; IMF = {k: imf(k) for k in "NGDPD NGDP_RPCH PPPPC PCPIPCH PCPIEPCH LUR GGXWDG_NGDP LP rev exp".split()}
-WGI = "corruption gov_eff stability rule_of_law reg_quality voice".split(); RAWN = "population labor_force mil_personnel patents net_migration fertility life_exp".split()
-INTENS = {"mil_personnel": "population", "patents": "population", "labor_force": "population", "reserves_musd": "gdp_musd", "net_migration": "population"}
-def conv(k, v): return (max(-2.5, min(2.5, v)) + 2.5) / 5 if k in WGI else v if k in RAWN else v / 1000 if k.endswith("_rate") else v / 1e6 if k == "reserves_musd" else v / 100
 MAN = dict(
  gdp_musd=dict(PRK=30000, CUB=48000, ERI=2900, SYR=24000, AFG=18500, YEM=17500, LBN=36000, SSD=6500, VAT=300, MCO=11500, LIE=9200, SOM=13500, PSE=16500, BTN=3700, SMR=2350),
  gdp_pc_ppp=dict(PRK=2000, CUB=9500, ERI=1700, SYR=4200, AFG=2250, YEM=1700, LBN=13500, SSD=900, VAT=90000, MCO=270000, LIE=210000, PSE=4800),
@@ -150,7 +139,6 @@ def last(i, k):
     for y in sorted(ow.get(owid_code.get(i, i), {}), reverse=True):
         v = ow[owid_code.get(i, i)][y][k]
         if v not in ("", None): return float(v)
-MIXK = dict(coal="coal_electricity", gas="gas_electricity", oil="oil_electricity", nuclear="nuclear_electricity", hydro="hydro_electricity", wind="wind_electricity", solar="solar_electricity", other="other_renewable_electricity")
 MANMIX = {"AND": (.1, dict(hydro=.85, solar=.05, other=.1)), "LIE": (.09, dict(hydro=.8, solar=.2)), "KOS": (6.4, dict(coal=.9, hydro=.03, wind=.05, solar=.02)), "LSO": (.5, dict(hydro=.97, solar=.03)), "MCO": (.02, dict(other=1)), "SMR": (.01, dict(solar=1)), "VAT": (.001, dict(solar=1)), "FSM": (.07, dict(oil=.9, solar=.1)), "MHL": (.08, dict(oil=.95, solar=.05)), "PLW": (.09, dict(oil=.8, solar=.2)), "TUV": (.01, dict(oil=.7, solar=.3))}
 MANFOS = dict(crude_oil_twh=dict(TKM=140, PNG=20, NER=60, GNQ=45, TCD=85, SSD=60, COG=155, GAB=130, TTO=30, DNK=40, UKR=22, BHR=110, CIV=30, GHA=80, SEN=55, CUB=25, BOL=12, TUR=80, POL=11, ROU=33, HUN=11, HRV=6, SRB=9, ALB=7, DEU=18, FRA=6, NLD=6, ESP=.1, AUT=6, NZL=6, JPN=2, PAK=40, MNG=9, BLR=19, UZB=35, BRN=50, TLS=5, PHL=5, MMR=3, SVK=.1, CZE=.8, GRC=.5, LTU=.3, BGR=.3, BLZ=.3, TWN=.02, SUR=9, GTM=3, MRT=1, NOR=1060, QAT=870),
                natural_gas_twh=dict(MOZ=60, GNQ=55, COG=8, AGO=50, GHA=28, CIV=22, CMR=22, TZA=22, SEN=22, MRT=15, TUN=12, HUN=16, HRV=6, SRB=3, SVK=.5, AUT=5, CZE=2, FRA=.2, ESP=.5, IRL=11, BGR=.2, SVN=.1, ALB=.5, JPN=20, NZL=28, CHL=11, CUB=8, JOR=2, TLS=1, PNG=120, YEM=1, BRB=.1, GEO=.1, TUR=25, SWZ=0, TWN=1, MKD=0, BLR=.7, SYR=30, PHL=15, ISR=265, RUS=6150, ZAF=1),
@@ -175,13 +163,7 @@ for g, k in (("crude_oil", "crude_oil_twh"), ("natural_gas", "natural_gas_twh"),
         if prod[i][k] / T > 1e-6: mins[i][g] = prod[i][k] / T
 agg = {i: E[i]["population"] ** .5 * (E[i]["gdp_pc_ppp"] * E[i]["population"]) ** .5 * E[i]["invest"] for i in ISOS}; T = sum(agg.values())
 for i in ISOS: mins[i]["aggregates"] = agg[i] / T
-m49 = {}
-for a, p in ne.items():
-    t = a if a in prof else {x: k for k, v in FOLD.items() for x in v}.get(a)
-    if t and p.get("ISO_N3_EH", "-99") != "-99": m49[p["ISO_N3_EH"]] = t
-m49 |= {"156": "CHN", "158": "TWN", "728": "SSD", "275": "PSE", "250": "FRA", "578": "NOR", "446": "CHN", "344": "CHN", "254": "FRA", "312": "FRA", "474": "FRA", "638": "FRA", "630": "USA", "540": "FRA", "234": "DNK"}
-GR = {15: ("cereals", 1), 56: ("cereals", .85), 44: ("cereals", .85), 83: ("cereals", .85), 79: ("cereals", 1), 75: ("cereals", .9), 71: ("cereals", .8), 97: ("cereals", .85), 89: ("cereals", 1), 92: ("cereals", 1), 101: ("cereals", 1), 103: ("cereals", 1), 27: ("rice", 1), 236: ("oilseeds", 1), 270: ("oilseeds", 1.1), 267: ("oilseeds", 1.1), 242: ("oilseeds", 1.6), 254: ("oilseeds", .32), 289: ("oilseeds", 3), 260: ("oilseeds", 1.3), 249: ("oilseeds", .4), 333: ("oilseeds", 1.1),
-      1735: ("fruit_veg", 1), 1738: ("fruit_veg", 1.2), 1720: ("fruit_veg", .35), 1729: ("fruit_veg", 6), 1726: ("fruit_veg", 1.2), 156: ("sugar_crops", .75), 157: ("sugar_crops", 1), 328: ("cotton_fibers", 1), 780: ("cotton_fibers", .6), 773: ("cotton_fibers", 1), 656: ("coffee_cocoa", 4), 661: ("coffee_cocoa", 5), 667: ("coffee_cocoa", .5), 836: ("rubber", 1), 1806: ("livestock", 5), 1807: ("livestock", 5.5), 1808: ("livestock", 1.8), 1055: ("livestock", 2), 1035: ("livestock", 2.4), 1780: ("livestock", .42), 1783: ("livestock", 1.5)}
+m49 = m49_map(ne, prof)
 TEA = {667}
 crops = {}
 def fao(name, sel, elem, crop=None):

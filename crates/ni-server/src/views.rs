@@ -35,6 +35,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
     match method {
         "hello" => Ok(json!({"game": "National Interest", "version": env!("CARGO_PKG_VERSION")})),
         "static.defs" => Ok(defs(s)),
+        "static.era" => { let d = s.era(p["start"].as_i64().map_or(s.data.start, |y| y as i32))?; Ok(json!({"start": d.start, "countries": countries(&d)})) }
         "game.new" => s.new_game(p),
         "game.load" => s.load(text("file")?),
         "game.saves" => Ok(s.list_saves()),
@@ -150,6 +151,10 @@ fn event_view(g: &Game, e: &Event) -> Value {
     json!({"id": e.id, "date": e.date, "key": e.key, "title": r("title"), "body": r("body"), "importance": e.importance, "countries": e.countries, "entities": e.entities, "region": e.region, "secret": e.visibility != Visibility::Public})
 }
 
+fn countries(d: &GameData) -> Value {
+    let names = |pl: &str, en: &str| json!({"pl": pl, "en": en});
+    json!(d.countries.iter().map(|x| json!({"iso3": x.iso3, "iso2": x.iso2, "name": names(&x.name_pl, &x.name_en), "tier": x.tier, "color": x.color, "currency": x.currency, "blocs": x.blocs, "gdp": x.ind("gdp_musd"), "population": x.ind("population"), "continent": x.continent})).collect::<Vec<_>>())
+}
 fn defs(s: &Shared) -> Value {
     let d = &s.data;
     let names = |pl: &str, en: &str| json!({"pl": pl, "en": en});
@@ -158,7 +163,7 @@ fn defs(s: &Shared) -> Value {
         "goods": d.goods.iter().map(|x| json!({"id": x.id, "name": names(&x.name_pl, &x.name_en), "category": x.category})).collect::<Vec<_>>(),
         "industries": d.industries.iter().map(|x| json!({"id": x.id, "name": names(&x.name_pl, &x.name_en), "sector": x.sector, "outputs": x.outputs, "inputs": x.inputs})).collect::<Vec<_>>(),
         "policies": d.policies,
-        "countries": d.countries.iter().map(|x| json!({"iso3": x.iso3, "iso2": x.iso2, "name": names(&x.name_pl, &x.name_en), "tier": x.tier, "color": x.color, "currency": x.currency, "blocs": x.blocs, "gdp": x.ind("gdp_musd"), "population": x.ind("population"), "continent": x.continent})).collect::<Vec<_>>(),
+        "countries": countries(d), "start": d.start, "starts": GameData::starts(&d.root),
         "regions": d.regions.iter().map(|x| json!({"id": x.id, "iso3": x.iso3, "name": names(&x.name_pl, &x.name_en), "lat": x.lat, "lon": x.lon, "city": names(&x.city_pl, &x.city_en)})).collect::<Vec<_>>(),
         "actions": actions, "texts": d.texts(),
         "groups": GroupKind::ALL.map(|x| x.id()), "metrics": metrics_keys(),

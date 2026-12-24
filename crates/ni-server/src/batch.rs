@@ -45,9 +45,10 @@ pub fn compare_in_background(s: &Arc<Shared>, p: &Value) -> Result<Value, String
     if o.seeds.is_empty() || o.llm.is_empty() { return Err("podaj państwa i ziarna".into()); }
     if !s.hub.ready(ni_llm::Task::Nation) { return Err("najpierw skonfiguruj model".into()); }
     { let mut r = s.report.lock().unwrap(); if r["running"] == true { return Err("porównanie już trwa".into()); } *r = json!({"running": true}); }
+    let data = s.era(p["start"].as_i64().map_or(s.data.start, |y| y as i32))?;
     let s = s.clone();
     std::thread::spawn(move || {
-        let r = report(&s.data, &o, Some(&s.hub)).unwrap_or_else(|e| json!({"error": e}));
+        let r = report(&data, &o, Some(&s.hub)).unwrap_or_else(|e| json!({"error": e}));
         *s.report.lock().unwrap() = r.clone();
         s.push("compare", r);
     });
