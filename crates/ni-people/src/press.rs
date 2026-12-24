@@ -217,7 +217,17 @@ fn compose(w: &World, ctx: &Ctx, g: &Gov, from: usize) -> Vec<(usize, Article)> 
     let bold = co.media.iter().any(|m| m.independence > 0.3);
     let done: Vec<u32> = co.media.iter().flat_map(|m| m.articles.iter()).filter(|a| now.months_since(a.date) <= 2).filter_map(|a| a.event).collect();
     let largest = w.countries.iter().map(|x| x.econ.m.gdp).fold(1e-9, f64::max);
-    let distant = |e: &Event| 1.0 - e.countries.iter().filter_map(|x| w.countries.get(x.i())).map(|x| (x.econ.m.gdp / largest).max(0.0).sqrt().max(0.8 * w.diplomacy.score(c, x.id).abs() / 100.0)).fold(0.0, f64::max).min(1.0);
+    let near = w.neighbours(c);
+    let sources = w.trade.shares.get(c.i());
+    let goods = |x: CountryId| sources.map_or(0.0, |v| v.iter().map(|g| g.iter().find(|s| s.0 == x).map_or(0.0, |s| s.1 as f64)).sum::<f64>() / v.len().max(1) as f64);
+    let tie = |x: &Country| {
+        let size = (x.econ.m.gdp / largest).max(0.0).sqrt();
+        let feeling = 0.8 * w.diplomacy.score(c, x.id).abs() / 100.0;
+        let border = if near.contains(&x.id) { 0.7 } else { 0.0 };
+        let ally = if w.diplomacy.treaties.iter().any(|t| matches!(t.kind, TreatyKind::Alliance | TreatyKind::DefensePact) && t.until.is_none_or(|u| u > now) && t.members.contains(&c) && t.members.contains(&x.id)) { 0.6 } else { 0.0 };
+        size.max(feeling).max(border).max(ally).max((4.0 * goods(x.id)).min(0.8))
+    };
+    let distant = |e: &Event| 1.0 - e.countries.iter().filter_map(|x| w.countries.get(x.i())).map(tie).fold(0.0, f64::max).min(1.0);
     let mut news: Vec<(&Event, f64, bool)> = w.events[from..].iter().filter(|e| e.visibility == Visibility::Public && !done.contains(&e.id)).filter_map(|e| {
         let home = e.countries.contains(&c);
         if !home && e.importance < if e.key == "people.scandal" || e.key == "people.died" { 62.0 } else { 45.0 } { return None; }
@@ -298,24 +308,65 @@ fn economy(co: &Country) -> Vec<(String, Args, f64)> {
     v
 }
 
-pub fn say(w: &World, d: &GameData, lang: &str, key: &str, args: &Args) -> String {
+pub fn say(w: &World, d: &GameData, lang: &str, key: &str, args: &Args) -> String { tell(w, d, lang, key, args, false) }
+fn tell(w: &World, d: &GameData, lang: &str, key: &str, args: &Args, linked: bool) -> String {
     let a: Args = args.iter().map(|(k, v)| (k.clone(), match v { Value::Number(n) => { let s = n.as_f64().filter(|x| x.fract() == 0.0 && x.abs() < 1e15).map_or(n.to_string(), |x| format!("{x:.0}")); json!(if lang == "pl" { s.replace('.', ",") } else { s }) } v => v.clone() })).collect();
-    w.render(d, lang, key, &a)
+    if linked { w.render_linked(d, lang, key, &a) } else { w.render(d, lang, key, &a) }
 }
 
-pub fn article_text(w: &World, d: &GameData, lang: &str, c: CountryId, m: usize, a: &Article) -> (String, String) {
+pub fn article_text(w: &World, d: &GameData, lang: &str, c: CountryId, m: usize, a: &Article) -> (String, String) { let (t, b, _) = article(w, d, lang, c, m, a, false); (t, b) }
+pub fn article(w: &World, d: &GameData, lang: &str, c: CountryId, m: usize, a: &Article, linked: bool) -> (String, String, Option<CountryId>) {
     let outlet = &w.country(c).media[m];
-    let (mut title, body) = (say(w, d, lang, &format!("{}.title", a.key), &a.args), say(w, d, lang, &format!("{}.body", a.key), &a.args));
-    if !a.key.starts_with("event.") { return (title, body); }
-    let foreign = a.event.and_then(|i| w.events.get(i as usize)).filter(|e| !e.countries.is_empty() && !e.countries.contains(&c)).map(|e| w.name(d, E::Country(e.countries[0]), lang));
+    let (mut title, body) = (say(w, d, lang, &format!("{}.title", a.key), &a.args), tell(w, d, lang, &format!("{}.body", a.key), &a.args, linked));
+    if !a.key.starts_with("event.") { return (title, body, None); }
+    let abroad = a.event.and_then(|i| w.events.get(i as usize)).filter(|e| !e.countries.is_empty() && !e.countries.contains(&c)).map(|e| e.countries[0]);
+    let foreign = abroad.map(|x| w.name(d, E::Country(x), lang));
     if let Some(k) = foreign.as_ref().filter(|k| !title.contains(k.as_str())) { title = format!("{k}. {title}"); }
     let s = slant_id(a.slant);
     let n = a.variant % 4;
     let more = args! {"title" => title, "outlet" => outlet.name, "leader" => gov(w, c).leader.map_or(E::Country(c), E::Person)};
     let head = if outlet.quality < 0.4 { format!("press.head.tabloid.{n}") } else if a.importance < 40.0 || a.slant == 0 { "press.head.plain".into() } else { format!("press.head.{s}.{n}") };
     let group = if foreign.is_some() { "world" } else if a.section == "front" { "politics" } else { a.section.as_str() };
-    let comment = say(w, d, lang, &format!("press.comment.{group}.{s}.{}", (a.variant / 7) % 3), &more);
-    (say(w, d, lang, &head, &more), format!("{body} {comment}"))
+    let comment = tell(w, d, lang, &format!("press.comment.{group}.{s}.{}", (a.variant / 7) % 3), &more, linked);
+    (say(w, d, lang, &head, &more), format!("{body} {comment}"), abroad)
+}
+
+fn mentions(s: &str) -> Vec<(E, &str)> {
+    let mut out: Vec<(E, &str)> = vec![];
+    let mut rest = s;
+    while let Some(i) = rest.find("[[") {
+        let Some(j) = rest[i..].find("]]") else { break };
+        if let Some((id, name)) = rest[i + 2..i + j].split_once('|') { if let Ok(e) = id.parse::<E>() { if out.iter().all(|x| x.0 != e) { out.push((e, name)); } } }
+        rest = &rest[i + j + 2..];
+    }
+    out
+}
+pub fn plain(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(i) = rest.find("[[") {
+        let Some(j) = rest[i..].find("]]") else { break };
+        out.push_str(&rest[..i]);
+        out.push_str(rest[i + 2..i + j].split_once('|').map_or(&rest[i + 2..i + j], |x| x.1));
+        rest = &rest[i + j + 2..];
+    }
+    out.push_str(rest);
+    out
+}
+fn who(w: &World, d: &GameData, lang: &str, c: CountryId, rich: &str) -> Vec<Value> {
+    let from = |x: CountryId| if x == c { String::new() } else { format!(", {}", w.name(d, E::Country(x), lang)) };
+    let word = |k: &str| d.text(lang, k).to_string();
+    mentions(rich).into_iter().filter_map(|(e, name)| {
+        let line = match e {
+            E::Person(p) => { let x = w.people.get(p.i())?; format!("{}{}", x.office.map(|o| word(&format!("office.{}", o.id()))).unwrap_or_else(|| word(&role_key(x))), from(x.country)) }
+            E::Firm(f) => { let x = w.countries.get(f.country().i())?.firms.get(f.idx())?; format!("{}{}", w.name(d, E::Industry(f.country(), x.industry), lang), from(f.country())) }
+            E::Party(x, _) => format!("{}{}", word("who.party"), from(x)),
+            E::Media(x, _) => format!("{}{}", word("who.media"), from(x)),
+            E::Gang(g) => format!("{}{}", word("who.gang"), from(w.gangs.get(g.i())?.home)),
+            _ => return None,
+        };
+        Some(json!({"id": e, "name": name, "line": line}))
+    }).take(4).collect()
 }
 
 pub fn first_full(w: &World) -> CountryId { w.countries.iter().find(|c| c.full()).map_or(CountryId(0), |c| c.id) }
@@ -335,8 +386,10 @@ pub fn paper(w: &World, d: &GameData, c: CountryId, date: Date, lang: &str) -> V
     let mut v: Vec<(usize, &Article)> = w.country(c).media.iter().enumerate().flat_map(|(i, m)| m.articles.iter().filter(|a| a.date == date).map(move |a| (i, a))).collect();
     v.sort_by(|a, b| order(&a.1.section).cmp(&order(&b.1.section)).then(b.1.importance.total_cmp(&a.1.importance)).then(a.0.cmp(&b.0)));
     let articles: Vec<Value> = v.into_iter().map(|(i, a)| {
-        let (title, body) = article_text(w, d, lang, c, i, a);
-        json!({"outlet": w.country(c).media[i].name, "media": E::Media(c, i as u8), "slant": slant_id(a.slant), "section": a.section, "title": title, "body": body, "author": a.author.map(|p| w.person(p).called(lang)), "journalist": a.author.map(E::Person), "importance": a.importance, "event": a.event, "photo": photo(w, a, date, lang), "place": a.event.and_then(|e| w.events.get(e as usize)).and_then(|e| e.countries.first())})
+        let (title, rich, abroad) = article(w, d, lang, c, i, a, true);
+        let body = plain(&rich);
+        let who = who(w, d, lang, c, &format!("{} {rich}", tell(w, d, lang, &format!("{}.title", a.key), &a.args, true)));
+        json!({"outlet": w.country(c).media[i].name, "media": E::Media(c, i as u8), "slant": slant_id(a.slant), "section": a.section, "title": title, "body": body, "author": a.author.map(|p| w.person(p).called(lang)), "journalist": a.author.map(E::Person), "importance": a.importance, "event": a.event, "photo": photo(w, a, date, lang), "place": a.event.and_then(|e| w.events.get(e as usize)).and_then(|e| e.countries.first()), "rich": rich, "who": who, "abroad": abroad.map(E::Country)})
     }).collect();
     json!({"date": date.0, "year": date.year(), "month": date.month(), "country": E::Country(c), "name": d.text(lang, "press.review"), "articles": articles})
 }

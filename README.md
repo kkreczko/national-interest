@@ -87,6 +87,7 @@ Everything is done from the panels on the left edge; the map behind them shows r
 | Military | forces, fronts, battles you can command, air force, navy, strategic strikes, nuclear weapons |
 | Science | technology fields measured as a development year, breakthroughs, races, megaprojects |
 | Disasters | weather, forecasts, floods, droughts and earthquakes, and your crisis response |
+| Private | the leader's own purse, which nobody else sees: assets declared and hidden, offers of bribes, deals and who knows about each, how exposed you are, and what the money buys |
 | Newspaper | what the press of your country writes: only what is public or has leaked |
 | Chronicle | the history of your rule |
 
@@ -98,6 +99,7 @@ A few rules worth knowing before the first turn:
 - **Secrets leak for a reason.** You choose who is told about a secret plan. Nobody leaks by dice roll: someone talks because they have a motive and access to a journalist. If only one person knew, you know who it was.
 - **Stories have a life of their own.** What people believe grows out of real conditions (prices, a war next door, a scandal), spreads through social groups and across borders, competes for attention and fades. You can start a campaign, amplify or answer a story, trace and expose a foreign one, or censor, which works at first and costs trust, most of all when it comes out.
 - **A border is a lever.** You can check or stop people, goods and transit at any border, charge transit fees or set quotas, shut a pipeline, a port, your airspace or one crossing, against one state or all. Cargo then finds another way, pays more or does not arrive; landlocked neighbours suffer most; refugees go elsewhere; your own border regions, hauliers and exporters pay too, and may block the crossings themselves. Neighbours answer in kind, and inside the EU a long closure brings a warning and then a fine.
+- **Everyone has a purse, and so do you.** Every simulated person owns something, earns, spends and invests; in a corrupt state they also take and give. Firms and patrons with a real interest come to you with offers, and what you accept binds you. You can pay for a vote, a verdict, an article or a general's loyalty, skim state firms or trade on your own decisions. Every deal leaves a trail and a circle of people who know, and prosecutors, journalists and foreign services follow the money as far as the state's institutions let them. The money buys things that matter: a guard and a bunker, doctors abroad, a second passport, a newspaper through a front, a monument, a yacht that enrages the street when it comes out, and the look of your own office. A clean leader gains trust and loses the allies who expected to be paid.
 - **Power can be lost.** Elections, coalition break-ups, coups and revolutions end governments. You play the state, so after losing power you continue with the next government, its programme and its constraints.
 - **War is fought on a front.** Formations, supply, terrain and weather decide battles; you can command a battle yourself in the tactical view or leave it to your generals. Escalation up to nuclear weapons is possible and has a price.
 

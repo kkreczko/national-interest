@@ -130,7 +130,10 @@ func _article(a: Dictionary, size: int, text: int) -> Control:
 	var c := Kit.col(3)
 	c.add_child(_ink("%s · %s" % [a.outlet, Kit.t("section." + str(a.section))], 13, Look.serif_italic, Look.BLUE.darkened(0.25)))
 	c.add_child(_ink(a.title, size, Look.serif_bold))
-	c.add_child(_ink(a.body, text, Look.serif))
+	c.add_child(RichCard.create(str(a.get("rich", a.body)), text, Look.INK, Look.serif, Look.BLUE.darkened(0.35)))
+	var who: Array = a.get("who", [])
+	if not who.is_empty():
+		c.add_child(RichCard.create(" · ".join(who.map(func(x: Dictionary) -> String: return "[[%s|%s]] – %s" % [x.id, x.name, x.line])), 13, Look.INK.lerp(Look.PAPER, 0.35), Look.serif_italic, Look.BLUE.darkened(0.2)))
 	if a.author != null:
 		var by := _tool(a.author, func() -> void: Game.open_panel.emit("entity", {"id": a.journalist}))
 		by.add_theme_font_override("font", Look.serif_italic)
