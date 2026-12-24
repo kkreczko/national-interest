@@ -1,0 +1,103 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "crates/**"
+      - "client/**"
+      - "data/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "tools/package.sh"
+      - "tools/installer/**"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: 4.6.2
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked -p ni-server -p ni-launch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          retention-days: 3
+          path: |
+            target/release/ni-server.exe
+            target/release/national-interest.exe
+
+  package:
+    needs: windows
+    runs-on: ubuntu-22.04
+    env:
+      REPO: ${{ vars.RELEASES_REPO || github.repository }}
+      GH_TOKEN: ${{ secrets.RELEASES_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked -p ni-server -p ni-launch
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: windows
+      - run: sudo apt-get update && sudo apt-get install -y nsis zip unzip
+      - id: engine
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}
+      - if: steps.engine.outputs.cache-hit != 'true'
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable
+          mkdir -p ~/godot ~/.local/share/godot/export_templates/$GODOT_VERSION.stable
+          curl -fsSL "$base/Godot_v$GODOT_VERSION-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v$GODOT_VERSION-stable_linux.x86_64 ~/godot/godot
+          curl -fsSL "$base/Godot_v$GODOT_VERSION-stable_export_templates.tpz" -o /tmp/templates.zip
+          unzip -q -j /tmp/templates.zip templates/linux_release.x86_64 templates/windows_release_x86_64.exe templates/version.txt -d ~/.local/share/godot/export_templates/$GODOT_VERSION.stable
+          rm /tmp/godot.zip /tmp/templates.zip
+      - id: notes
+        run: |
+          last=$(gh release view --repo "$REPO" --json body -q .body 2>/dev/null | sed -n 's/^Commit: \([0-9a-f]*\).*/\1/p' | head -1)
+          if [ -n "$last" ] && git cat-file -e "$last" 2>/dev/null; then range="$last..HEAD"; else range="-15"; fi
+          git log --no-merges --format=%s $range > notes.txt
+          {
+            echo "Commit: $(git rev-parse --short HEAD)"
+            echo
+            echo "## What changed"
+            sed 's/^/- /' notes.txt
+            echo
+            echo "## Installing"
+            echo "- **Windows:** download and run \`NationalInterest-Setup.exe\`."
+            echo "- **Linux:** \`curl -fsSL https://github.com/$REPO/releases/latest/download/install-linux.sh | sh\`"
+            echo
+            echo "An installed game updates itself; there is no need to download later builds by hand."
+          } > body.md
+      - run: |
+          NOTES="$(cat notes.txt)" BUILD=${{ github.run_number }} GODOT=$HOME/godot/godot BINS=target/release WINBINS=windows FEED=https://github.com/$REPO/releases/latest/download tools/package.sh
+          test -f target/dist/NationalInterest-Setup.exe
+      - run: |
+          gh release create "build-${{ github.run_number }}" --repo "$REPO" --title "Build ${{ github.run_number }}" --notes-file body.md --latest target/dist/*
+          gh release list --repo "$REPO" --limit 100 --json tagName -q '.[].tagName' | grep '^build-' | sort -t- -k2 -n -r | tail -n +11 | while read -r tag; do gh release delete "$tag" --repo "$REPO" --cleanup-tag --yes; done

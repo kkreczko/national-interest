@@ -167,6 +167,7 @@ Next, in this order:
 3. Arms industry and arms trade on the economy's order API: equipment designs, licences, offsets, embargoes, the second-hand market.
 4. Paths to victory and the ranking of powers; a state of your own and map editing before the start; cities and regional development.
 5. The rest of item 9 (Fable's ideas): economic warfare, information warfare (in progress), the chronicle of divergence from history.
+   Economic warfare includes **borders and transit** (asked for on 24.12.2026): separate regimes for people, goods and transit on every land border, closing single crossings (the `closed` flag of network edges exists but nothing sets it), airspace and overflight bans, transit fees, permits and quotas, pipeline transit and shut-offs, blockades of crossings by protesters; effects through the transport network (detours, dearer transport, shortages in third states, smuggling), retaliation and disputes in organisations.
 6. Cold War starts (1992, 1985, 1962), then 1936.
 
 ## Playability: explanations everywhere, a tutorial, guidance (approved 24.12.2026)

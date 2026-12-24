@@ -904,6 +904,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "ni-launch"
+version = "0.1.0"
+
+[[package]]
 name = "ni-llm"
 version = "0.1.0"
 dependencies = [

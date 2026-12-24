@@ -1,0 +1,8 @@
+[package]
+name = "ni-launch"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "national-interest"
+path = "src/main.rs"

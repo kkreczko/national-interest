@@ -1,0 +1,22 @@
+{
+ "update.available": "Build {build} is available",
+ "update.download": "Download",
+ "update.downloading": "Downloading build {build}: {percent}%",
+ "update.installing": "Unpacking build {build}",
+ "update.ready": "A new build is ready",
+ "update.restart": "Restart and update",
+ "update.retry": "Try again",
+ "update.failed.network": "Could not reach the update server.",
+ "update.failed.manifest": "The update server answered with something unreadable.",
+ "update.failed.checksum": "The download was damaged and has been thrown away.",
+ "update.failed.archive": "The downloaded package could not be opened.",
+ "update.failed.disk": "The update could not be written to disk.",
+ "update.rejected": "Build {build} did not start on this computer, so the game went back to the previous one. It will be skipped.",
+ "update.build": "build {build} · {date}",
+ "update.current": "up to date",
+ "update.mode": "Updates",
+ "update.mode.auto": "download by themselves",
+ "update.mode.ask": "ask first",
+ "update.mode.off": "do not check",
+ "update.size": "{mb} MB to download"
+}

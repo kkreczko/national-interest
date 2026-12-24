@@ -1,7 +1,6 @@
 extends Control
 
 const Symbols := preload("res://ui/battle/symbols.gd")
-const BORDERS := "res://map/data/borders.json"
 const WORLD := 8192.0
 
 var on := false
@@ -50,7 +49,7 @@ func refresh() -> void:
 
 func _read(wars: Array) -> void:
 	if _borders.is_empty():
-		_borders = JSON.parse_string(FileAccess.get_file_as_string(BORDERS))
+		_borders = JSON.parse_string(FileAccess.get_file_as_string(Updater.map_data + "borders.json"))
 	_fronts = []
 	for w: Dictionary in wars:
 		var held := {}

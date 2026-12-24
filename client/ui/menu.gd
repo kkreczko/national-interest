@@ -7,6 +7,7 @@ var _pick := -1
 var _mode := "play"
 var _models: Array = []
 var _info := VBoxContainer.new()
+var _at_home := false
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -22,9 +23,14 @@ func _ready() -> void:
 	p.add_child(_side)
 	add_child(p)
 	Game.selected.connect(_from_map)
+	Updater.healthy()
+	Updater.changed.connect(func() -> void:
+		if _at_home:
+			_home())
 	_home()
 
 func _home() -> void:
+	_at_home = true
 	Kit.clear(_side)
 	_side.add_child(Kit.gap(36))
 	var name := Kit.text("National\nInterest", 66, Look.TEXT, Look.caps_bold)
@@ -46,6 +52,40 @@ func _home() -> void:
 	_big("ui.quit", func() -> void:
 		get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 		get_tree().quit())
+	_update()
+
+func _update() -> void:
+	if not Updater.installed():
+		return
+	_side.add_child(Kit.fill())
+	var c := Kit.col(6)
+	var next := int(Updater.offer.get("build", 0))
+	match Updater.state:
+		"available":
+			c.add_child(Kit.text(Kit.t("update.available", {"build": next}), 18, Look.TEXT, Look.caps_bold))
+			c.add_child(Kit.dim(Kit.t("update.size", {"mb": maxi(1, int(Updater.size / 1048576.0))})))
+			_notes(c)
+			c.add_child(Kit.button(Kit.t("update.download"), Updater.fetch, true))
+		"downloading":
+			c.add_child(Kit.text(Kit.t("update.downloading", {"build": next, "percent": int(Updater.progress * 100.0)}), 16))
+			c.add_child(Kit.bar(Updater.progress, Look.BLUE, 8, 360))
+		"installing":
+			c.add_child(Kit.text(Kit.t("update.installing", {"build": next}), 16))
+		"ready":
+			c.add_child(Kit.text(Kit.t("update.ready"), 18, Look.TEXT, Look.caps_bold))
+			_notes(c)
+			c.add_child(Kit.button(Kit.t("update.restart"), Updater.restart, true))
+		"failed":
+			c.add_child(Kit.dim(Kit.t("update.failed." + Updater.problem)))
+			c.add_child(Kit.link(Kit.t("update.retry"), Updater.check, 14))
+	if Updater.rejected() > 0:
+		c.add_child(Kit.para(Kit.t("update.rejected", {"build": Updater.rejected()}), 14, Look.TEXT_DIM))
+	c.add_child(Kit.dim(Kit.t("update.build", {"build": Updater.build, "date": str(Updater.info.get("date", ""))}) + (" · " + Kit.t("update.current") if Updater.state == "current" else "")))
+	_side.add_child(c)
+
+func _notes(c: Control) -> void:
+	for n in Updater.offer.get("notes", []).slice(0, 5):
+		c.add_child(Kit.para("· " + str(n), 14, Look.TEXT_DIM))
 
 func _big(key: String, f: Callable) -> void:
 	var b := Kit.button(Kit.t(key), f)
@@ -57,6 +97,7 @@ func _big(key: String, f: Callable) -> void:
 	_side.add_child(b)
 
 func _head(key: String) -> void:
+	_at_home = false
 	Kit.clear(_side)
 	_side.add_child(Kit.link("← " + Kit.t("ui.back"), _home))
 	_side.add_child(Kit.title(Kit.t(key)))

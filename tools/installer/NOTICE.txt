@@ -1,0 +1,16 @@
+National Interest is distributed together with the following third-party work.
+
+Godot Engine
+Copyright (c) 2014-present Godot Engine contributors.
+Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+Released under the MIT licence: https://godotengine.org/license
+The engine in turn includes third-party components listed at
+https://docs.godotengine.org/en/stable/about/complying_with_licenses.html
+
+Fonts, released under the SIL Open Font License 1.1 (https://openfontlicense.org):
+Alegreya Sans and Alegreya SC, copyright the Alegreya Project Authors.
+Barlow and Barlow Condensed, copyright the Barlow Project Authors.
+Vollkorn, copyright Friedrich Althausen.
+The licence of each family is in the folder licences next to this file.
+
+Map and statistical data: see data/SOURCES.md in the source repository.

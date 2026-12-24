@@ -60,7 +60,7 @@ impl Default for Config {
 
 pub fn config_dir() -> PathBuf {
     if let Ok(p) = std::env::var("NI_CONFIG") { return p.into(); }
-    let base = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".config")));
+    let base = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| std::env::var_os("APPDATA").filter(|_| cfg!(windows)).map(PathBuf::from)).or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".config")));
     base.unwrap_or_else(|| ".".into()).join("national-interest")
 }
 fn write_private(p: &Path, bytes: &[u8]) -> std::io::Result<()> {
