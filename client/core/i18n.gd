@@ -23,8 +23,10 @@ func _ready() -> void:
 				tables.append("res://i18n/errors/" + f)
 	for table in tables:
 		for pair in JSON.parse_string(FileAccess.get_file_as_string(table)):
-			_errors["en"].append([_pattern(str(pair[0])), str(pair[1])])
-			_errors["pl"].append([_pattern(str(pair[1])), str(pair[0])])
+			_errors["en"].append([_pattern(str(pair[0])), str(pair[1]), str(pair[0]).replace("{}", "").length(), _errors["en"].size()])
+			_errors["pl"].append([_pattern(str(pair[1])), str(pair[0]), str(pair[1]).replace("{}", "").length(), _errors["pl"].size()])
+	for l in _errors:
+		_errors[l].sort_custom(func(x: Array, y: Array) -> bool: return x[2] > y[2] if x[2] != y[2] else x[3] < y[3])
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS)
 	lang = cfg.get_value("ui", "lang", "pl")
