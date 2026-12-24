@@ -213,11 +213,40 @@ Two linked features. The stock market goes first because private fortunes are he
 
 No Git LFS for now: the repository is 220 MB and its largest file 24 MB. Git LFS is set up when work on music begins (and before any audio file, 3D model or large texture is committed): `.gitattributes` for the new file types and `lfs: true` in the release workflow's checkouts.
 
+## God mode: the observer who intervenes (asked for on 24.12.2026, to be built in full)
+
+Observer mode grows into a god simulator: the AI runs every state and the person at the screen can do anything to the world and watch what follows. Today the editor can set a value, give money, hand over control, move a border and launch a crisis; this replaces that with a full set of powers.
+
+**Principle.** A power is not an edit of a number. It goes through the same models everything else uses, so the consequences come out of the simulation: a plague released by hand spreads by the plague model, people removed are missing from the labour force, demand, housing and the tax base, a price pushed by hand meets real supply and demand and returns unless its cause is changed too. States, markets and the press react as to any event; they do not know who did it. Every use is written to a log, marked in the chronicle, and can be undone by going back in time.
+
+**Powers.**
+1. People: remove, add or move people by region, state, age band and social group (a cull, a baby boom, an exodus, a resettlement), change fertility and mortality, change what groups believe and how angry they are.
+2. Disease: release a pandemic with chosen spread, lethality, incubation and place of origin; cure one; hand a vaccine to a state.
+3. Nature: weather anywhere for a chosen time (drought, flood, heat, frost, storms), an earthquake, an eruption with a year without summer, a warmer or colder climate, a failed or a record harvest, water in a river basin.
+4. Resources: discover or exhaust deposits of oil, gas, ores and water; ruin or enrich soil.
+5. Markets and money: move a world price or a stock of any good, sink or lift a currency, crash an exchange, cancel or impose a debt, give or take money, break a bank.
+6. Technology: grant or remove a breakthrough, set a field's development year for a state or for the world, leak a secret technology.
+7. Politics and persons: change a regime, a ruler, the support of parties; make a person die, fall ill, recover, change views or learn a secret; trigger an election, a coup, a revolution, a scandal.
+8. War and diplomacy: start or end a war, set relations, make or break an alliance, close a border, arm or disarm a state, hand out or remove nuclear weapons, fire one.
+9. Information: plant a story anywhere, reveal a secret to the world, silence the press of a state.
+10. The map: move regions between states, create a state, dissolve one, merge states.
+
+**Experiments.**
+- Fork: from any moment, run two or more branches of the same world, one with the intervention and one without, for a chosen number of years, and compare them side by side: curves, tables of differences, the list of events that happened in only one branch.
+- Repeat: run the same experiment on many seeds without a window and report the average and the spread, so that "what does a pandemic do to trade" has an answer that is not one lucky run.
+- Keep: experiments are saved, named and exported as tables; an intervention list is a scenario file (see below), so anything done by hand can be shared and replayed.
+
+**Watching.** Every secret is visible, every figure has its reasons, anything can be followed (a person, a firm, a region, a price); a world dashboard with the yearly record; time controls with pause, speed and going back to any earlier month.
+
+**Client.** A toolbar of powers and a brush on the map: pick a power, its strength and duration, and paint it on regions or states; forms only where a brush makes no sense. The same powers are available in an editor game where one state is played.
+
+**Order.** (1) The layer of operations with checks and tests, shared with the scenario format; (2) the toolbar, the brush and the log; (3) forks and comparison; (4) repeated runs and export; (5) the remaining powers. Each operation needs a test that the world stays sound after it (no broken sums, no negative people) and that its consequences reach the other systems.
+
 ## Scenarios: a library, an editor and sharing (asked for on 24.12.2026)
 
 A scenario is one small text file: a start (2027 or a historical one), a list of steps applied before the first turn and a timeline of later steps. A step is an ordinary command, a law written in plain words, or an editor operation, aimed at one state, a list, a group or the whole world. Files are data, never code, and are checked before use.
 
-1. **Format and engine**: the file format with a version, selectors, a check that reports every step that cannot be applied, the missing editor operations (regime with a real ruler and heirs, parties, wars, nuclear strikes, blocs and memberships, relations), the timeline.
+1. **Format and engine**: the file format with a version, selectors, a check that reports every step that cannot be applied, the operations of god mode above as steps, the missing editor operations (regime with a real ruler and heirs, parties, wars, nuclear strikes, blocs and memberships, relations), the timeline.
 2. **Editor in the game**: details of the scenario, the list of steps built from the same forms as ordinary actions, a "record what I do" mode in an editor game, a trial run, the report of what was applied.
 3. **Sharing**: a scenarios folder next to the saves, import and export of a file, dropping a file on the window, a share code copied to and pasted from the clipboard; the same for saves.
 4. **Library**: nuclear war in Europe, nuclear war of the world, the brink, a communist America, a world of crowns, the Intermarium, the fall of the dollar, the closed strait, the plague, the year without a summer, everything private, the broken federation, a bomb for everyone; each with both languages, a test that it loads and runs, and a judgement of realism.
