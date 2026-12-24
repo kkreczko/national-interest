@@ -174,7 +174,9 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
                 if demand == "lift_sanctions" && embargoed(w, x, me) == 0 || demand != "lift_sanctions" && hawk < 0.35 { continue; }
                 let means = if ratio > 2.5 && hawk > 0.4 && !shield { "war" } else { "sanctions" };
                 let probe = Threat { id: 0, from: me, to: x, demand: demand.into(), action: means.into(), params: extra, made: w.date, deadline: w.date, nuclear: false, believed: 0.0, resolved: false };
-                let v = would_comply(w, &near, &probe);
+                if d.threats.iter().any(|t| t.from == me && t.to == x && w.date.months_since(t.made) < 24) { continue; }
+                let blind = 1.0 - c.services.intel.get(x.i()).copied().unwrap_or(0.0) as f64;
+                let v = would_comply(w, &near, &probe) + 0.3 * blind * Rng::derive(w.seed, (w.date.0 / 6) as u64, "threat.misread", (me.0 as u64) << 16 | x.0 as u64).range(-1.0, 1.0);
                 if v > -0.05 { add("demand", json!({"country": iso(x), "demand": demand, "means": means, "months": 3}), &format!("demand_{demand}"), Some(x), &[("power", 0.35), ("growth", 0.15), ("prestige", v), ("security", -0.15)]); }
             }
             let greed = hawk * c.ai.goals.get("power").copied().unwrap_or(0.3);

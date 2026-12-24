@@ -58,19 +58,11 @@ impl Look<'_> {
             "pillar.*" => { let i = self.pillar()?; Card::default().fact("#concept.pillar_loyalty", p.pillars[i], "percent", &format!("pillar_loyalty/{item}")).fact("#concept.pillar_power", p.pillar_power[i], "percent", &format!("pillar_power/{item}")) }
             "coup_risk" => { let t = power::threat(c); level(p.coup_risk).total("card.coup_balance", t.balance()).parts(t.parts.iter().map(|(k, v)| CardPart::new(format!("#{k}"), *v).topic(link(k)))).note("card.coup_curve") }
             "revolt" => {
-                let n = c.regions.iter().flat_map(|r| &r.groups).map(|g| g.size).sum::<f64>().max(1e-9);
-                let mean = |f: &dyn Fn(&Region, &Group) -> f64| (0..GROUPS).map(|k| self.group(f, k).0).sum::<f64>() / n;
-                let blame = if p.past.is_empty() { 1.0 } else { (0.25 + 0.75 * w.date.months_since(p.government.since) as f64 / 30.0).clamp(0.25, 1.0) } * 0.35;
-                let outlet = if p.regime.democratic() && p.next_election.is_some_and(|n| n.months_since(w.date) < 24) { 0.14 } else { 0.04 };
-                let parts = [
-                    ("#card.revolt.angry", blame * 2.2 * mean(&|_, g| (0.36 - g.approval).max(0.0)), "approval"), ("#card.revolt.radical", blame * 0.35 * mean(&|_, g| g.radicalism), "radicalism"), ("#card.revolt.unrest", blame * 0.35 * mean(&|r, _| r.unrest), "unrest"),
-                    ("#card.revolt.grievances", blame * 0.25 * p.grievances.iter().sum::<f64>() / 10.0, "grievance"), ("#card.revolt.underground", blame * (0.08 * c.services.pressure.protest + 0.35 * p.parties.iter().map(|q| q.cells).sum::<f64>()), ""),
-                    ("#card.revolt.fear", -0.35 * 0.45 * mean(&|_, g| g.fear), ""), ("#concept.legitimacy", -0.35 * 0.2 * p.legitimacy, "legitimacy"), ("#card.revolt.outlet", -0.35 * outlet, "next_election"),
-                ];
-                let sum: f64 = parts.iter().map(|x| x.1).sum();
-                let step = sum.clamp(-0.05, 0.14);
-                let mut card = level(p.revolt).total("card.revolt_step", step).parts(parts.map(|(n, v, t)| CardPart::new(n, v).topic(t)));
-                if (step - sum).abs() > 1e-6 { card = card.part("#card.limit", step - sum, ""); }
+                let parts = power::pressure(c, w.date);
+                let sum = 1.25 * parts.iter().map(|x| x.1).sum::<f64>();
+                let target = power::boiling(c, w.date);
+                let mut card = level(p.revolt).total("card.revolt_target", target).parts(parts.map(|(n, v, t)| CardPart::new(format!("#{n}"), 1.25 * v).topic(t)));
+                if (target - sum).abs() > 1e-6 { card = card.part("#card.limit", target - sum, ""); }
                 card
             }
             "plot" => { let x = p.plot.as_ref().filter(|x| x.exposure >= 0.45)?; level(x.exposure.min(1.0)).told("#card.led_by", format!("#{}", power::pillar_key(p, x.pillar as usize)), &format!("pillar.{}", power::pillar_key(p, x.pillar as usize).trim_start_matches("pillar."))) }

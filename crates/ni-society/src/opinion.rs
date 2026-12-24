@@ -40,6 +40,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
     let m = &c.econ.m;
     let habit = |k: &str, now: f64| c.history.get(k).map_or(now, |h| { let t = &h[h.len().saturating_sub(36)..]; t.iter().map(|x| *x as f64).sum::<f64>() / t.len().max(1) as f64 });
     let (usual, usual_prices) = (habit("unemployment", m.unemployment), habit("inflation", m.inflation));
+    let usual_crime = habit("crime", c.society.crime);
     let (inflation, unemployment) = (m.inflation, m.unemployment);
     let (health, education, crime) = (c.society.health, c.society.education, c.society.crime);
     let (press, state_media, propaganda, police, spying) = (get("press_freedom"), get("state_media"), get("propaganda"), get("police_powers"), get("surveillance"));
@@ -86,7 +87,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
                 0.55 * (0.26 - distance),
                 0.16 * (health - 0.68) * sick,
                 0.1 * (education - 0.65) * school,
-                -0.3 * (crime - 0.28),
+                -0.12 * (crime - 0.28) - 0.6 * (crime - usual_crime).clamp(-0.2, 0.3),
                 -0.35 * damage + if war { 0.04 } else { 0.0 },
                 (0.12 * propaganda + 0.07 * state_media) * (1.0 - 0.6 * press) * (1.2 - 0.5 * education),
                 -0.17 * press * (1.0 - 0.5 * state_media),
@@ -94,7 +95,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
                 g.shock,
                 reform.get(k).copied().unwrap_or(0.0),
                 local[0], local[1], local[2], local[3], ill * sick,
-                -strain * (0.3 + 0.45 * g.views[1]).clamp(-0.1, 0.9),
+                (-strain * (0.3 + 0.45 * g.views[1]).clamp(-0.1, 0.9)).max(-0.14),
                 sway.group(Feel::Approval, k),
             ];
             let target = (BASE + parts.iter().sum::<f64>()).clamp(0.02, 0.97);

@@ -200,6 +200,42 @@ fn cutting_the_army_turns_it_against_the_state() {
 }
 
 #[test]
+fn a_miserable_but_cowed_autocracy_simmers_without_boiling_over() {
+    let c = id("BLR");
+    let mut e = engine(8);
+    mood(&mut e, c, 0.1, 0.1);
+    for g in e.world.country_mut(c).regions.iter_mut().flat_map(|r| &mut r.groups) { g.fear = 0.3; }
+    years(&mut e, 4);
+    let p = &e.world.country(c).politics;
+    assert_eq!(events(&e, c, "revolution") + events(&e, c, "crackdown") + events(&e, c, "coup"), 0, "revolt {:.2}", p.revolt);
+    assert!(p.revolt > 0.15 && p.revolt < 0.9, "revolt {:.2}", p.revolt);
+}
+
+#[test]
+fn when_the_regime_cannot_hold_the_army_or_the_street_takes_over() {
+    let c = id("BLR");
+    let fall = |army: f64, street: f64| {
+        let mut e = engine(8);
+        let co = e.world.country_mut(c);
+        co.politics.pillars = [0.3, 0.3, 0.5, 0.5];
+        co.politics.pillar_power[0] = army;
+        co.politics.legitimacy = 0.1;
+        co.politics.revolt = 0.9;
+        let ruling = co.politics.government.coalition.clone();
+        for (i, q) in co.politics.parties.iter_mut().enumerate() { if !ruling.contains(&(i as u8)) { q.polls = street; q.cells = 0.0; } }
+        for r in &mut co.regions { r.unrest = 0.9; }
+        mood(&mut e, c, 0.0, 0.8);
+        for g in e.world.country_mut(c).regions.iter_mut().flat_map(|r| &mut r.groups) { g.fear = 0.0; }
+        for _ in 0..12 { e.step_month(&[]); if events(&e, c, "revolution") + events(&e, c, "coup") > 0 { break; } }
+        (events(&e, c, "coup"), events(&e, c, "revolution"), e.world.country(c).politics.regime)
+    };
+    let (coups, revolutions, regime) = fall(0.95, 0.0);
+    assert!(coups == 1 && revolutions == 0 && regime == Regime::Junta, "strong army: {coups} {revolutions} {regime:?}");
+    let (coups, revolutions, regime) = fall(0.1, 0.9);
+    assert!(coups == 0 && revolutions == 1 && regime != Regime::Junta, "weak army: {coups} {revolutions} {regime:?}");
+}
+
+#[test]
 fn revolution_when_people_and_soldiers_have_enough() {
     let c = id("BLR");
     let mut e = engine(8);
