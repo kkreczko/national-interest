@@ -1,14 +1,14 @@
 # National Interest
 
-Turowa strategia o kierowaniu państwem w prawdziwym świecie. Zaczynasz w styczniu 2027 albo w jednym ze startów historycznych (2000, 2008, 2014, 2022). Prowadzisz jedno z kilkudziesięciu państw: gospodarkę, ustawy, koalicje, służby, dyplomację i wojnę. Ludzie, firmy i partie są zmyślone, mapa i punkt startu oparte na danych.
+A turn-based grand strategy about running a state in the real world. You start in January 2027 or in one of the historical starts (2000, 2008, 2014, 2022) and lead one of several dozen countries: its economy, laws, coalitions, secret services, diplomacy and wars. People, firms and parties are invented; the map and the starting point are built from real data.
 
-*A turn-based strategy about running a real country, starting in January 2027 or from a historical start (2000, 2008, 2014, 2022). The interface is in Polish and English; you can switch in the settings.*
+The game is played in Polish or English; the language can be switched in the settings at any time.
 
-## Uruchomienie
+## Running it
 
-Paczka: rozpakuj i włącz `./national-interest`. Serwer symulacji startuje sam.
+From a package: unpack and run `./national-interest`. The simulation server starts by itself.
 
-Ze źródeł potrzebne są Rust i Godot 4.6 w `tools/bin/godot`:
+From source you need Rust and Godot 4.6 in `tools/bin/godot`:
 
 ```sh
 tools/build.sh build --release -p ni-server
@@ -16,45 +16,117 @@ tools/bin/godot --path client --import
 tools/bin/godot --path client
 ```
 
-## Tryby
+## How the game is played
 
-- **Gra**: prowadzisz jedno państwo. Nie ma narzuconego celu. W menu gry kończysz rządy, kiedy chcesz, i dostajesz ich ocenę.
-- **Obserwator**: patrzysz, jak świat radzi sobie sam.
-- **Edytor**: zmieniasz dowolne państwo i wydajesz za nie decyzje. Dobre do testowania.
+### Starting a game
 
-## Modele językowe
+In the main menu choose **New game**, pick the starting year and then a country, from the list or by clicking it on the map. About 57 countries are fully simulated and playable: all of Europe, the USA, China, India, Japan, South Korea, Canada, Brazil, Turkey, Israel, Iran and the Gulf states. The rest of the world takes part as simplified states with one region each.
 
-Gra działa bez modelu. Model dodaje rozmowy własnymi słowami, lepsze czytanie ustaw i artykuły prasowe, a także państwa sterowane przez AI.
+There are three modes:
 
-W ustawieniach wybierasz dostawcę (Anthropic, OpenAI, DeepSeek i inne zgodne z OpenAI) i wpisujesz klucz albo pobierasz model działający na tym komputerze. Klucze leżą w katalogu ustawień użytkownika, a nie w zapisach gry.
+- **Game**: you run one state. There is no imposed goal and no victory screen you must reach. You end your rule whenever you want from the game menu and receive an assessment of it, with the moments that mattered most.
+- **Observer**: the world runs on its own. You can look inside any country, including its secret operations, and see why it decided what it did.
+- **Editor**: you change any value in any country and give orders on its behalf. Good for testing ideas and building your own situations.
 
-### Model na własnym komputerze
+### A turn
 
-1. Pobierz wydanie [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) dla swojego systemu (dla kart NVIDIA i AMD wystarczy wersja Vulkan) i rozpakuj je do `~/.config/national-interest/local/runtime/` albo dodaj `llama-server` do ścieżki systemowej. Inne miejsce wskażesz zmienną `NI_LLAMA_SERVER`.
-2. Włóż plik modelu `.gguf` do `~/.config/national-interest/local/models/` albo wklej jego adres w ustawieniach, w zakładce modelu lokalnego. Rozsądny rozmiar to ok. 4 mld parametrów w kwantyzacji Q4 (plik ok. 3 GB), np. Bielik 4.5B v3 dla polszczyzny.
-3. W tej samej zakładce włącz „Używaj modelu na tym komputerze”. Gra sama uruchamia i zamyka `llama-server`, a przy błędzie pokazuje jego przyczynę.
+Time moves in turns of a month, a quarter, half a year or a year; you choose the length in the top bar and can change it at any moment. Press **End turn** and the simulation runs: markets and transport every week, everything else every month. An important event (a war, a fallen government, a disaster) interrupts a long turn so that you can react.
 
-Model lokalny jest używany, gdy nie ma dostawcy z kluczem albo gdy dostawca odmówi lub zawiedzie. Na laptopowej karcie z 6 GB pamięci odpowiedź w rozmowie trwa kilkanaście sekund, a zamiana tekstu ustawy na przepisy 2–3 minuty, bo katalog przepisów ma ok. 15 tys. tokenów. Małe modele częściej mylą się w ustawach niż modele z chmury; gra odrzuca wtedy niepoprawną odpowiedź i wraca do zwykłego czytania ustaw.
+The top bar shows what limits you:
 
-## Kod
+- **treasury** and **budget balance**: money in the state's account, in your own currency. When it runs out, the state borrows at the market's price;
+- **political capital**: the government's weight. Laws, decrees, appointments and hard decisions spend it;
+- **covert points**: the capacity of your services for secret operations;
+- **approval**, **stability**, growth, inflation and unemployment: the consequences.
 
-| Katalog | Zawartość |
+### What you do
+
+Everything is done from the panels on the left edge; the map behind them shows regions, cities, transport, prices, weather, fronts and more through its layers.
+
+| Panel | What happens there |
 |---|---|
-| `crates/ni-core` | świat, tury, polecenia, zapis, księga pieniędzy |
-| `crates/ni-economy` | rynki, firmy, handel, budżet, banki, szara strefa |
-| `crates/ni-politics` | parlament, partie, ustawy, wybory, ustrój |
-| `crates/ni-people` | postacie, sekrety, przecieki, służby, media |
-| `crates/ni-society` | grupy społeczne, nastroje, protesty, wyznania, pandemie, pokolenia |
-| `crates/ni-nations` | dyplomacja, bloki, sankcje, organizacje międzynarodowe, wojna, AI państw |
-| `crates/ni-climate` | pogoda, plony, klęski, zarządzanie kryzysowe |
-| `crates/ni-military` | związki taktyczne, front, bitwy, lotnictwo, flota, uderzenia strategiczne, siły jądrowe |
-| `crates/ni-tech` | dziedziny techniki mierzone rokiem rozwoju, przełomy, wyścigi, megaprojekty |
-| `crates/ni-llm` | dostawcy modeli |
-| `crates/ni-server` | serwer, protokół, tryb wsadowy |
-| `client` | gra w Godot: mapa i interfejs |
-| `data` | dane świata i teksty, źródła w `data/SOURCES.md` |
+| Cabinet | your government, ministers, coalition, promises you made, the pillars your power rests on |
+| Economy | markets for about 80 goods, firms, regions, trade partners, construction of roads, power plants and factories |
+| Finances | budget, taxes, debt, the central bank, the exchange-rate regime, housing and mortgages |
+| Law | parliament, parties, bills, elections, and **laws written in your own words** |
+| Powers | the president, the constitutional court, the second chamber, regional governments: everyone who can say no |
+| Society | social groups, their views and mood, protests, faiths, public health, generations |
+| People | every politician, officer, executive and journalist as a person you can talk to |
+| Intelligence | surveillance, agents, blackmail, sabotage, cyberattacks, leaks and the hunt for their source |
+| Diplomacy | relations, treaties, sanctions, blocs, the UN and other organisations, demands and threats |
+| Military | forces, fronts, battles you can command, air force, navy, strategic strikes, nuclear weapons |
+| Science | technology fields measured as a development year, breakthroughs, races, megaprojects |
+| Disasters | weather, forecasts, floods, droughts and earthquakes, and your crisis response |
+| Newspaper | what the press of your country writes: only what is public or has leaked |
+| Chronicle | the history of your rule |
 
-Opis zasad jest w `docs/SPEC.md`, protokołu w `docs/PROTOCOL.md`, plan i kolejka prac w `docs/PLAN.md`. Projekt jest w budowie: gospodarka w horyzoncie kilkudziesięciu lat i starty historyczne są jeszcze strojone.
+A few rules worth knowing before the first turn:
+
+- **Laws change the state for real.** In Law → New law you describe a law in plain language ("abolish social insurance contributions", "ban alcohol", "nationalise the developers") and the game turns it into changes it can simulate. Before the vote it tells you honestly which parts will work and which are only symbolic, who gains and who loses, and how the vote is likely to go. In Law → Programme you can paste a whole party programme and the game splits it into bills and actions.
+- **Nothing is free and nothing is hidden behind a rule.** Prices, interest rates, bankruptcies and migration correct what you break. Almost every number has a "why?" that shows its causes.
+- **People remember.** Each decision has real winners and losers computed by the simulation. A tax audit that cuts a large firm's profit turns the MP who depends on that firm against you, and they will lobby, vote against you, fund the opposition or talk to the press.
+- **Secrets leak for a reason.** You choose who is told about a secret plan. Nobody leaks by dice roll: someone talks because they have a motive and access to a journalist. If only one person knew, you know who it was.
+- **Power can be lost.** Elections, coalition break-ups, coups and revolutions end governments. You play the state, so after losing power you continue with the next government, its programme and its constraints.
+- **War is fought on a front.** Formations, supply, terrain and weather decide battles; you can command a battle yourself in the tactical view or leave it to your generals. Escalation up to nuclear weapons is possible and has a price.
+
+### Historical starts
+
+The starting year decides the whole world: economies, currencies, blocs, wars in progress and the political scene of 1 January of that year.
+
+- **2000**: the turn of the century, before the dot-com crash, Poland outside the EU, China outside the WTO.
+- **2008**: on the eve of the financial crisis, oil at record prices.
+- **2014**: the Maidan winter; Crimea still Ukrainian, the war in Syria.
+- **2022**: after the pandemic, Russian troops gathering on Ukraine's border.
+- **2027**: today, with the freshest data.
+
+### Party programme scenarios
+
+The simulation is tested against the programmes of real Polish parties, written down point by point with their sources in `tools/programs/polska.json`: Razem, Konfederacja, Konfederacja Korony Polskiej, KORWiN, and the internet meme "Mój plan na naprawę Polski" (leave the EU, build the Intermarium, demand the Tupolev wreck from Russia and declare war if refused…). Absurd ideas are simulated in earnest: a law passes or it does not, can be enforced or not, and the world reacts.
+
+To try one in the game, start a new game as Poland in 2027 (Game or Editor mode), open Law → Programme, paste the points and let the game break them down. To run one without the window and get the numbers year by year:
+
+```sh
+tools/build.sh build --release -p ni-server --example programs
+target/shared/release/examples/programs tools/programs/polska.json razem 60 1
+```
+
+The arguments are the programme file, the programme id (`razem`, `konfederacja`, `korona`, `korwin`, `mem`), the number of months and the random seed.
+
+## Language models
+
+The game works without a model. A model adds conversations in your own words, better reading of laws and press articles, and countries run by AI.
+
+In the settings you choose a provider (Anthropic, OpenAI, DeepSeek and others compatible with OpenAI) and enter a key, or you use a model that runs on your own computer. Keys are stored in the user's settings directory, never in saved games.
+
+### A model on your own computer
+
+1. Download a [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) release for your system (for NVIDIA and AMD cards the Vulkan build is enough) and unpack it into `~/.config/national-interest/local/runtime/`, or add `llama-server` to the system path. Another location can be given with the `NI_LLAMA_SERVER` variable.
+2. Put a `.gguf` model file into `~/.config/national-interest/local/models/`, or paste its address in the settings, in the local model tab. A sensible size is about 4 billion parameters in Q4 quantisation (a file of about 3 GB).
+3. In the same tab switch on "Use the model on this computer". The game starts and stops `llama-server` itself and shows the cause if it fails.
+
+The local model is used when there is no provider with a key, or when the provider refuses or fails. On a laptop card with 6 GB of memory an answer in a conversation takes a dozen or so seconds, and turning the text of a law into provisions takes 2–3 minutes, because the catalogue of provisions is about 15 thousand tokens. Small models get laws wrong more often than cloud models; the game then rejects the invalid answer and falls back to its ordinary reading of laws.
+
+## Code
+
+| Directory | Content |
+|---|---|
+| `crates/ni-core` | world, turns, commands, saves, the money ledger |
+| `crates/ni-economy` | markets, firms, trade, budget, banks, shadow economy |
+| `crates/ni-politics` | parliament, parties, laws, elections, regime |
+| `crates/ni-people` | characters, secrets, leaks, services, media |
+| `crates/ni-society` | social groups, mood, protests, faiths, pandemics, generations |
+| `crates/ni-nations` | diplomacy, blocs, sanctions, international organisations, war, state AI |
+| `crates/ni-climate` | weather, harvests, disasters, crisis management |
+| `crates/ni-military` | formations, front, battles, air force, navy, strategic strikes, nuclear forces |
+| `crates/ni-tech` | technology fields measured as a development year, breakthroughs, races, megaprojects |
+| `crates/ni-llm` | model providers |
+| `crates/ni-server` | server, protocol, batch mode |
+| `client` | the game in Godot: map and interface |
+| `data` | world data and texts; sources in `data/SOURCES.md` |
+
+The rules of the simulation are described in `docs/SPEC.md`, the protocol in `docs/PROTOCOL.md`, the plan and the work queue in `docs/PLAN.md`. Everything on the programming side is written in English; the game ships with Polish and English localisations (`data/i18n`, `client/i18n`).
+
+The project is under construction: the economy over a horizon of several decades and the historical starts are still being tuned.
 
 ```sh
 tools/build.sh test --release --workspace

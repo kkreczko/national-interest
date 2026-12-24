@@ -1,169 +1,171 @@
-# National Interest: plan i wymagania techniczne
+# National Interest: plan and technical requirements
 
-Turowa strategia, w której prowadzisz prawdziwe państwo z fikcyjnymi ludźmi. Gospodarka, polityka i ludzie są równie ważne, więc najpierw powstaje cienki przekrój wszystkich trzech filarów, a potem rosną równolegle. Projekt powstanie w nowym repozytorium git.
+A turn-based strategy in which you run a real state with fictional people. Economy, politics and people matter equally, so a thin slice through all three pillars comes first and then they grow in parallel. The project is built in a new git repository.
 
-## Zasady gry
-- **Świat:** ok. 55 grywalnych państw: cała Europa, USA, Chiny, Indie, Japonia, Korea Płd., Kanada, Brazylia, Turcja, Izrael, Iran i państwa Zatoki. Reszta świata to uproszczone rynki. Start: styczeń 2027.
-- **Tura:** miesiąc, kwartał, pół roku lub rok, do zmiany w trakcie gry. Dziedziny możesz oddać ministrom i ustawić, jak ważne zdarzenie przerywa turę.
-- **Limit działań:** budżet, kapitał polityczny i osobne zasoby służb na akcje tajne.
-- **Koniec:** grasz państwem, więc po utracie władzy przejmujesz następny rząd z jego programem i ograniczeniami. Ocena obejmuje każdy rząd i całą partię.
-- **Tryb obserwatora:** wszystkimi państwami kieruje AI, a ty tylko oglądasz: pauza, regulacja tempa, pełny wgląd także w tajne działania, wykresy i historia zdarzeń.
-- **Tryb edytora:** w dowolnej chwili zmieniasz dane każdego państwa, firmy i postaci, wywołujesz wydarzenia, podejmujesz lub cofasz decyzje AI i przejmujesz dowolne państwo. Możesz wrócić do wcześniejszego momentu i porównać dwa przebiegi. Takie partie są oznaczone i nie dostają oceny końcowej.
+## Rules of the game
+- **World:** about 55 playable states: all of Europe, the USA, China, India, Japan, South Korea, Canada, Brazil, Turkey, Israel, Iran and the Gulf states. The rest of the world are simplified markets. Start: January 2027.
+- **Turn:** a month, a quarter, half a year or a year, changeable during the game. You can hand domains over to ministers and set how important an event must be to interrupt the turn.
+- **Limit on actions:** the budget, political capital and separate resources of the services for covert actions.
+- **End:** you play a state, so after losing power you take over the next government with its programme and constraints. The assessment covers every government and the whole game.
+- **Observer mode:** the AI runs all states and you only watch: pause, speed control, full insight into covert actions too, charts and the history of events.
+- **Editor mode:** at any moment you change the data of any state, firm and character, trigger events, make or undo AI decisions and take over any state. You can go back to an earlier moment and compare two runs. Such games are marked and get no final assessment.
 
-## Trzy filary
-- **Gospodarka:** ok. 80 towarów, 500 regionów i kilka tysięcy firm (prywatne, giełdowe, państwowe). Do tego banki, dług, waluty, inflacja, budżet i handel.
-- **Realne profile państw:** firmy i branże wynikają z prawdziwej struktury gospodarki, wykształcenia, infrastruktury i instytucji. Afganistan nie dostanie więc świetnych firm informatycznych, ale może do nich dojść latami inwestycji. Dotyczy to też państw uproszczonych.
-- **Szara strefa:** narkotyki, przemyt, nielegalna broń, praca na czarno i pranie pieniędzy mają własną produkcję, szlaki, ceny i grupy przestępcze. W niektórych państwach to istotna część całej gospodarki, a zyski kupują polityków, policję i media. Możesz to zwalczać, tolerować, legalizować lub po cichu wykorzystywać.
-- **Kryptowaluty:** fikcyjne waluty z kursem zależnym od popytu i zaufania, giełdy, kopalnie zużywające prąd i regulacje. Służą też do omijania sankcji i prania pieniędzy, a państwa i grupy przestępcze mogą je wykradać cyberatakami.
-- **Logistyka:** drogi, kolej, porty, rurociągi i sieć energetyczna mają przepustowość. Inwestycje zlecasz w regionie i widać je na mapie.
-- **Samoczynny balans:** bez ukrytych hamulców. Ceny, stopy, bankructwa i migracja korygują kryzysy, a przycisk „dlaczego?” pokazuje przyczyny.
-- **Ludność:** grupy według wieku, wykształcenia, zawodu i dochodu; zdrowie, nastroje i programy typu „dziewczyny na politechniki”. Każda grupa ma też poglądy polityczne (gospodarcze, światopoglądowe, stosunek do władzy i zagranicy), które zmieniają się pod wpływem warunków życia, prasy i propagandy i decydują o głosach i protestach.
-- **Polityka:** demokracje, monarchie, państwa jednopartyjne, teokracje i junty. Są też wybory, koalicje, protesty i pucze.
-- **Ustawy:** piszesz je własnymi słowami, model zamienia je na znane grze zmiany, a ty zatwierdzasz projekt i negocjujesz głosy. Czego gra nie umie, mówi wprost.
-- **Ludzie:** politycy, wojskowi, prezesi i dziennikarze mają poglądy polityczne, cele, pamięć, lojalność, rodzinę i sekrety. Możesz ich śledzić, przekupić, szantażować, kompromitować lub zabić. Poglądy wpływają na to, kogo poprą, co wyniosą do prasy i czym da się ich przekonać.
-- **Sieć interesów:** postacie, firmy, partie, media, służby, grupy społeczne i obce państwa łączą powiązania: własność, posady, pieniądze, długi, rodzina, przyjaźń, haki. Powiązania powstają i zrywają się w trakcie gry, a część jest ukryta, dopóki nie odkryje ich wywiad.
-- **Skutki decyzji dla ludzi:** każda ustawa, akcja i wydarzenie ma realnych wygranych i przegranych, wyliczonych z symulacji. Przykład: kontrole skarbowe uderzają w zysk dużej firmy, więc zależny od niej poseł zaczyna działać przeciwko tobie.
-- **Reakcje:** zależnie od strat, poglądów, charakteru i wpływów ktoś lobbuje, głosuje przeciw, finansuje opozycję, wynosi sprawy do prasy, przenosi kapitał, organizuje strajk albo spiskuje. Zyskujący cię wspierają, a ludzie pamiętają krzywdy i przysługi latami.
-- **Czytelność:** przy każdej postaci widać znane ci powody jej nastawienia, a przed decyzją prognozę, komu zaszkodzi. Ukryte powiązania mogą cię zaskoczyć.
-- **Brutalność:** groźby i przemoc w pełni opisane tekstem, także twoimi słowami. Moje granice: bez przemocy seksualnej i bez drastycznych opisów krzywdzenia dzieci.
-- **Prasa:** gazeta pisze tylko to, co jawne lub ujawnione, zależnie od wolności prasy.
-- **Wtajemniczeni:** sam wybierasz, komu mówisz o tajnym planie. To zwykłe postacie z przychylnością do ciebie, poglądami i kontaktami, a gra przed zatwierdzeniem pokazuje, kogo wymaga wykonanie.
-- **Przecieki:** bez stałego procentu na osobę. Ktoś mówi prasie, bo ma powód (uraza, sprzeciw wobec planu, pieniądze, szantaż) i dojście do dziennikarza; lojalny człowiek bez powodu milczy.
-- **Szukanie źródła:** jeśli wiedziała jedna osoba, od razu wiesz, kto wyniósł. Przy większej grupie możesz podać każdemu inną wersję i sprawdzić, która trafi do gazety. Podsłuch obcego wywiadu gra oznacza osobno, żeby nie obciążał niewinnych.
-- **Wojna w v1:** wynik liczony co miesiąc z potencjału, zaopatrzenia i morale, ze zniszczeniami w regionach. To wymienny moduł pod późniejsze fronty i bitwy.
+## Three pillars
+- **Economy:** about 80 goods, 500 regions and a few thousand firms (private, listed, state-owned). Plus banks, debt, currencies, inflation, the budget and trade.
+- **Real country profiles:** firms and industries follow from the real structure of the economy, education, infrastructure and institutions. So Afghanistan does not get great IT firms, but can get there through years of investment. This also applies to simplified states.
+- **Shadow economy:** drugs, smuggling, illegal arms, undeclared work and money laundering have their own production, routes, prices and criminal groups. In some states it is a significant part of the whole economy, and the profits buy politicians, police and media. You can fight it, tolerate it, legalise it or quietly use it.
+- **Cryptocurrencies:** fictional currencies with a price that depends on demand and trust, exchanges, mines that consume electricity, and regulation. They also serve to evade sanctions and launder money, and states and criminal groups can steal them with cyberattacks.
+- **Logistics:** roads, rail, ports, pipelines and the power grid have capacity. You order investments in a region and they are visible on the map.
+- **Self-balancing:** no hidden brakes. Prices, interest rates, bankruptcies and migration correct crises, and the "why?" button shows the causes.
+- **Population:** groups by age, education, occupation and income; health, mood and programmes such as "girls into technical universities". Every group also has political views (economic, social, attitude to authority and to the outside world) that change under the influence of living conditions, the press and propaganda and decide votes and protests.
+- **Politics:** democracies, monarchies, one-party states, theocracies and juntas. There are also elections, coalitions, protests and coups.
+- **Laws:** you write them in your own words, a model turns them into changes the game knows, and you approve the draft and negotiate votes. What the game cannot do, it says outright.
+- **People:** politicians, officers, executives and journalists have political views, goals, memory, loyalty, family and secrets. You can watch them, bribe them, blackmail them, discredit them or kill them. Their views affect whom they support, what they take to the press and what can persuade them.
+- **Network of interests:** characters, firms, parties, media, services, social groups and foreign states are linked by ties: ownership, jobs, money, debts, family, friendship, leverage. Ties form and break during the game, and some are hidden until intelligence uncovers them.
+- **Effects of decisions on people:** every law, action and event has real winners and losers, computed from the simulation. Example: tax audits hit a large firm's profit, so an MP who depends on it starts working against you.
+- **Reactions:** depending on losses, views, character and influence someone lobbies, votes against, funds the opposition, takes matters to the press, moves capital, organises a strike or conspires. Those who gain support you, and people remember wrongs and favours for years.
+- **Legibility:** every character shows the reasons for their attitude that you know of, and before a decision you see a forecast of whom it will hurt. Hidden ties can surprise you.
+- **Brutality:** threats and violence are fully described in text, also in your own words. My limits: no sexual violence and no graphic descriptions of harm to children.
+- **Press:** the newspaper writes only what is public or has been revealed, depending on press freedom.
+- **Insiders:** you choose whom you tell about a secret plan. They are ordinary characters with an attitude to you, views and contacts, and before approval the game shows whom the execution requires.
+- **Leaks:** no fixed percentage per person. Someone talks to the press because they have a reason (a grudge, opposition to the plan, money, blackmail) and access to a journalist; a loyal person without a reason stays silent.
+- **Finding the source:** if one person knew, you know at once who talked. With a larger group you can give everyone a different version and see which one reaches the newspaper. The game marks a foreign intelligence wiretap separately, so that it does not incriminate the innocent.
+- **War in v1:** the result is computed every month from potential, supply and morale, with damage in regions. It is a replaceable module for later fronts and battles.
 
-## Architektura
-- **Serwer w Ruście** liczy symulację bez okna; **klient w Godot 4.6** tylko wyświetla stan i wysyła decyzje. Ten sam serwer obsłuży potem multiplayer z jednoczesnymi turami.
-- **Rozszerzalność:** każdy system to osobny moduł ze wspólnym interfejsem. Państwa, towary, ustroje, akcje i mapa są w plikach danych, co zostawia miejsce na edytor i losowe mapy.
-- **Krok symulacji:** rynek i transport co tydzień, reszta co miesiąc, na wielu wątkach.
-- **Powtarzalność:** ziarno losowe i zapis wszystkich decyzji, także odpowiedzi modelu, więc każdą partię da się odtworzyć.
-- **Wydajność:** cel to 60 klatek na mapie i rok do 10 s bez czekania na model. Interfejs nigdy nie staje; funkcje mają pierwszeństwo przed dalszą optymalizacją.
+## Architecture
+- **A server in Rust** computes the simulation without a window; **a client in Godot 4.6** only displays the state and sends decisions. The same server will later handle multiplayer with simultaneous turns.
+- **Extensibility:** every system is a separate module with a shared interface. States, goods, regimes, actions and the map are in data files, which leaves room for an editor and random maps.
+- **Simulation step:** market and transport every week, the rest every month, on many threads.
+- **Determinism:** a random seed and a record of all decisions, including model answers, so every game can be replayed.
+- **Performance:** the goal is 60 frames on the map and a year in up to 10 s without waiting for a model. The interface never freezes; features take priority over further optimisation.
 
 ## AI
-- Dla każdego państwa wybierasz algorytm albo model językowy. Tryb porównawczy rozgrywa te same partie obiema metodami.
-- Model wybiera tylko z dozwolonych akcji i widzi wyłącznie to, co wie dane państwo. Dzięki temu może przejrzeć blef atomowy z twojego pliku.
-- Lokalnie: `llama.cpp` (`llama-server`) uruchamiany i zamykany przez grę, z wymuszonym [formatem odpowiedzi](https://raw.github.com/ggerganov/llama.cpp/master/./grammars/README.md) dla krótkich schematów i zwykłym trybem JSON dla ustaw. Decyzja z 24.12.2026: porównania modeli nie robimy, na komputerze autora gra korzysta z API; ścieżka lokalna jest przygotowana i sprawdzona jednym przebiegiem (start, ustawa, rozmowa), a model wybiera gracz. Instrukcja w README.
-- **API od pierwszego uruchomienia:** wybierasz dostawcę z listy (Claude, DeepSeek, OpenAI, Gemini, Mistral, OpenRouter), wklejasz klucz, klikasz „Testuj” i grasz, bez pobierania modelu lokalnego. Innego dostawcę dodasz, podając adres, klucz i nazwę modelu.
-- Możesz mieć kilka API naraz i przypisać je do zadań lub państw, np. tańsze do gazety, mocniejsze do dyplomacji. Gra pokazuje zużycie, pilnuje limitu wydatków i przy awarii przechodzi na następne. Klucze trzyma poza repozytorium i zapisami gry.
-- Gdy chmura odmówi brutalnej sceny, przejmuje ją model lokalny lub szablon.
-- Bez modelu gra nadal działa: szablony tekstów i formularz ustaw. Zapisy partii posłużą później do wytrenowania własnego modelu.
+- For every state you choose an algorithm or a language model. A comparison mode plays the same games with both methods.
+- A model chooses only from allowed actions and sees only what the given state knows. That lets it see through a nuclear bluff like the one in your file.
+- Locally: `llama.cpp` (`llama-server`) started and stopped by the game, with a forced [response format](https://raw.github.com/ggerganov/llama.cpp/master/./grammars/README.md) for short schemas and ordinary JSON mode for laws. Decision of 24.12.2026: we do not compare models, on the author's computer the game uses an API; the local path is prepared and checked with one run (start, law, conversation), and the player chooses the model. Instructions are in the README.
+- **API from the first launch:** you pick a provider from a list (Claude, DeepSeek, OpenAI, Gemini, Mistral, OpenRouter), paste a key, click "Test" and play, without downloading a local model. You add another provider by giving an address, a key and a model name.
+- You can have several APIs at once and assign them to tasks or states, for example a cheaper one for the newspaper, a stronger one for diplomacy. The game shows usage, enforces a spending limit and moves to the next one on failure. It keeps keys outside the repository and the saves.
+- When the cloud refuses a brutal scene, a local model or a template takes over.
+- Without a model the game still works: text templates and a law form. Game records will later serve to train a model of our own.
 
-## Wygląd i dane
-- Z bliska teren 3D z miastami, fabrykami i pociągami, a po oddaleniu płynne przejście w rysowaną, papierową mapę. Jedna paleta i jeden zestaw materiałów dla wszystkich modeli z Blendera i CC0.
-- Dane: Natural Earth (granice, sieci), NOAA (wysokości), Bank Światowy, UNODC (rynki narkotyków) i [tablice przepływów OECD](https://oecd.org/en/data/datasets/inter-country-input-output-tables.html). Licencje sprawdzę przed użyciem, a braki oznaczę jako szacunki.
-- Teksty po polsku i angielsku w plikach tłumaczeń.
+## Look and data
+- Up close a 3D terrain with cities, factories and trains, and on zooming out a smooth transition into a drawn paper map. One palette and one set of materials for all models from Blender and CC0.
+- Data: Natural Earth (borders, networks), NOAA (elevation), the World Bank, UNODC (drug markets) and the [OECD flow tables](https://oecd.org/en/data/datasets/inter-country-input-output-tables.html). I will check licences before use and mark gaps as estimates.
+- Texts in Polish and English in translation files.
 
-## Kolejność budowy (jednym ciągiem, bez postojów)
-1. Lokalne repozytorium git (commit po każdym ukończonym kroku), narzędzia lokalnie w projekcie, próba [połączenia Rust–Godot](https://godot-rust.github.io/book/toolchain/compatibility.html), pełna specyfikacja w `docs/`, pobranie danych.
-2. Sam tworzę rdzeń: stan świata, sieć interesów (korzystają z niej wszystkie systemy), interfejsy modułów, zapis gry, tryby obserwatora i edytora w podstawowej wersji i przekrój na 3 państwach, od decyzji po gazetę.
-3. Subagenci, najwyżej 4 naraz (limit 16 GB RAM): gospodarka z szarą strefą i kryptowalutami; logistyka i ludność; polityka i prawo; ludzie, wywiad i prasa; AI i dyplomacja; mapa; interfejs.
-4. Scalam całość, rozszerzam do wszystkich państw, stroję, gram testowo i buduję wersję na Linuksa.
+## Build order (in one go, without stops)
+1. A local git repository (a commit after every finished step), tools local to the project, a trial of the [Rust–Godot connection](https://godot-rust.github.io/book/toolchain/compatibility.html), a full specification in `docs/`, downloading the data.
+2. I build the core myself: the world state, the network of interests (all systems use it), module interfaces, saves, basic observer and editor modes and a slice on 3 states, from a decision to the newspaper.
+3. Subagents, at most 4 at a time (16 GB RAM limit): economy with the shadow economy and cryptocurrencies; logistics and population; politics and law; people, intelligence and press; AI and diplomacy; map; interface.
+4. I merge everything, extend it to all states, tune, play test games and build the Linux version.
 
-## Polityka pieniężna i waluta
+## Monetary policy and currency
 
-Życzenie z 23.12.2026. Kwoty własnego państwa są w jego walucie.
+A wish of 23.12.2026. The amounts of your own state are in its currency.
 
-- **Kurs:** płynny, kierowany, sztywny, izba walutowa, obca waluta, unia walutowa. Zmiana kosztuje i trwa.
-- **Bank centralny:** prezes to konkretna osoba z poglądami. Niezależny bank sam ustala stopy, a rząd może go naciskać i zapłacić za to zaufaniem rynku.
-- **Narzędzia:** interwencje, skup obligacji, rezerwa obowiązkowa, kontrola przepływu kapitału, zamrożenie depozytów, denominacja, waluta cyfrowa, linie swapowe, pożyczka ratunkowa z warunkami.
-- **Rezerwy:** dolary, euro, juany, złoto, bitcoin. Trzymane za granicą mogą zostać zamrożone sankcjami.
-- **Mechanizmy:** atak na przewartościowany kurs przy małych rezerwach, drożejący import, cięższy dług w obcej walucie, ucieczka oszczędności do dolara.
+- **Exchange rate:** floating, managed, fixed, currency board, foreign currency, currency union. A change costs and takes time.
+- **Central bank:** the governor is a specific person with views. An independent bank sets rates itself, and the government can pressure it and pay for that with market trust.
+- **Tools:** interventions, bond purchases, reserve requirement, capital controls, deposit freeze, redenomination, digital currency, swap lines, a rescue loan with conditions.
+- **Reserves:** dollars, euros, yuan, gold, bitcoin. Held abroad, they can be frozen by sanctions.
+- **Mechanisms:** an attack on an overvalued rate with small reserves, dearer imports, heavier foreign-currency debt, the flight of savings into the dollar.
 
-## Rynek mieszkań, kredyt i łańcuchy skutków
+## Housing market, credit and chains of effects
 
-Życzenie z 23.12.2026: jak najwięcej zmiennych, które naprawdę na siebie działają. Wchodzi razem z polityką pieniężną, po kalibracji.
+A wish of 23.12.2026: as many variables as possible that really act on each other. It comes together with monetary policy, after calibration.
 
-- **Mieszkania jako majątek:** zasób mieszkań w regionie, cena zakupu osobno od czynszu, budowa trwająca wiele miesięcy, ograniczona ziemią, pozwoleniami, robotnikami i materiałami. Ceny wynikają z popytu, kredytu, dochodów, migracji i oczekiwań, więc bańka i krach są możliwe.
-- **Kredyt hipoteczny:** osobny od konsumpcyjnego, stała albo zmienna stopa, wkład własny, zdolność kredytowa, raty, niespłacanie, przejęcia mieszkań i straty banków.
-- **Narzędzia państwa:** dopłaty do kredytu, gwarancje wkładu, budowa publiczna, podatek od pustostanów, limity czynszu, wymogi dla banków.
-- **Majątek a wydatki:** właściciele, najemcy i zadłużeni reagują na te same zmiany inaczej, także przy urnach.
-- **Zachowania konsumentów:** zamienniki przy wzroście cen, odkładanie dużych zakupów, zakupy na zapas w panice, oszczędzanie ze strachu przed bezrobociem.
-- **Próby łańcuchów skutków:** ten sam świat z jednym wstrząsem i bez niego. Droższa ropa: paliwa, transport, ceny w sklepach, stopy, wzrost. Niższe stopy: kredyt, mieszkania, budownictwo, cement i stal, zatrudnienie, ceny. Kierunek, opóźnienie i skala porównane z literaturą.
+- **Housing as wealth:** the housing stock in a region, the purchase price separate from rent, construction that takes many months and is limited by land, permits, workers and materials. Prices follow from demand, credit, incomes, migration and expectations, so a bubble and a crash are possible.
+- **Mortgages:** separate from consumer credit, fixed or variable rate, down payment, creditworthiness, instalments, default, repossessions and bank losses.
+- **State tools:** credit subsidies, down-payment guarantees, public construction, a tax on vacant homes, rent caps, requirements for banks.
+- **Wealth and spending:** owners, tenants and the indebted react differently to the same changes, at the ballot box too.
+- **Consumer behaviour:** substitutes when prices rise, postponing big purchases, panic stockpiling, saving out of fear of unemployment.
+- **Trials of chains of effects:** the same world with one shock and without it. Dearer oil: fuels, transport, shop prices, rates, growth. Lower rates: credit, housing, construction, cement and steel, employment, prices. Direction, lag and scale compared with the literature.
 
-## Ustawy bez granic: instytucje i klocki prawa
+## Laws without limits: institutions and building blocks of law
 
-Życzenie z 23.12.2026: ustawy mają mocno zmieniać państwo, a zakres pomysłów ma być jak najszerszy (likwidacja ZUS, prywatyzacja służby zdrowia i policji, upaństwowienie deweloperów, prohibicja). Pomiar z tego dnia: interpretacja bez modelu rozumiała w całości 2 z 12 takich pomysłów.
+A wish of 23.12.2026: laws should change the state deeply, and the range of ideas should be as wide as possible (abolishing the social insurance institution, privatising health care and the police, nationalising developers, prohibition). Measurement on that day: the interpretation without a model fully understood 2 of 12 such ideas.
 
-- **Instytucje jako byty:** emerytury, zdrowie, policja, sądy, więzienia, szkoły, uczelnie, wojsko, straż, koleje, poczta, media publiczne, opieka społeczna i inne. Każda ma dostawcę (państwo, samorząd, firmy, organizacje, nikt), sposób płacenia (podatki, składki, ubezpieczenie, własna kieszeń), zakres uprawnionych, pracowników, jakość i nabyte prawa ludzi.
-- **Klocki prawa:** zmiana instytucji; upaństwowienie, prywatyzacja, monopol lub licencje dla całej branży; zakaz towaru lub działalności z karą i siłą egzekwowania; dowolna danina (od czego, kto płaci, ile); dowolne świadczenie (kto, ile, pod jakim warunkiem); limit lub obowiązek (kto, co, ile); okres przejściowy i odszkodowania.
-- **Czarny rynek dla każdego towaru:** zakaz alkoholu działa jak prohibicja: przemyt, bimber, zatrucia, gangi, utracona akcyza, korupcja w policji.
-- **Skutki, które wynikają z mechanizmów:** prywatna policja chroni tych, których na nią stać, a brak emerytur zmienia oszczędzanie, biedę starszych i pracę dzieci w rodzinnych firmach.
-- **Uczciwa granica:** ustawa pokazuje przed głosowaniem, które jej części działają w symulacji, a które są tylko symboliczne. Nic nie udaje, że działa.
-- **Miernik:** stały zestaw co najmniej 150 pomysłów zapisanych potocznie po polsku i angielsku; liczony odsetek zrozumianych i odsetek, który zmienia świat w sprawdzonym kierunku.
+- **Institutions as entities:** pensions, health, police, courts, prisons, schools, universities, armed forces, fire service, railways, post, public media, social care and others. Each has a provider (the state, local government, firms, organisations, nobody), a way of paying (taxes, contributions, insurance, out of pocket), a range of those entitled, staff, quality and people's acquired rights.
+- **Building blocks of law:** change of an institution; nationalisation, privatisation, monopoly or licences for a whole industry; a ban on a good or activity with a penalty and strength of enforcement; any levy (on what, who pays, how much); any benefit (who, how much, on what condition); a limit or an obligation (who, what, how much); a transition period and compensation.
+- **A black market for every good:** a ban on alcohol works like Prohibition: smuggling, moonshine, poisonings, gangs, lost excise, corruption in the police.
+- **Effects that follow from mechanisms:** a private police protects those who can afford it, and the absence of pensions changes saving, old-age poverty and children's work in family firms.
+- **An honest boundary:** before the vote a law shows which of its parts work in the simulation and which are only symbolic. Nothing pretends to work.
+- **Benchmark:** a fixed set of at least 150 ideas written colloquially in Polish and English; we count the share understood and the share that changes the world in the checked direction.
 
-## Ośrodki władzy: prezydent, sąd konstytucyjny, druga izba, regiony
+## Seats of power: president, constitutional court, second chamber, regions
 
-Życzenie z 23.12.2026, zaakceptowane do budowy. Zasada: organ władzy wchodzi do gry tylko wtedy, gdy może powiedzieć „nie” i da się coś z tym zrobić. Bez procedur (komisji, czytań, regulaminów).
+A wish of 23.12.2026, accepted for building. Principle: an organ of power enters the game only if it can say "no" and something can be done about it. No procedures (committees, readings, standing orders).
 
-- **Prezydent jako gracz:** ma poglądy, partię, ambicje i kalendarz wyborczy. Podpis zależy od treści ustawy, relacji, notowań i tego, co mu obiecano. Można z nim rozmawiać i targować się o podpis. Sam zgłasza ustawy, blokuje nominacje i w razie sporu buduje własne poparcie kosztem rządu.
-- **Sąd konstytucyjny:** skład z kadencjami, poglądami i poziomem niezależności. Bada ustawy, które ktoś zaskarży (prezydent, opozycja, regiony, poszkodowani), i może je uchylić w całości albo w części. Rząd może wyrok uznać, obsadzić sąd swoimi, naciskać albo go zignorować; każda droga ma koszt w instytucjach, na ulicy, u partnerów i na rynkach.
-- **Druga izba:** tylko tam, gdzie coś znaczy, w trzech rodzajach: równorzędna (USA, Włochy), wymagana w części spraw (Niemcy, Indie), opóźniająca (Polska, Wielka Brytania, Francja). Własny skład i własne targi.
-- **Regiony i samorządy:** władze regionów w federacjach (USA, Niemcy, Indie i inne): partia, budżet i spór z centrum. Mogą skarżyć ustawy, odmawiać wykonania i targować się o pieniądze.
-- **Balans:** ustroje nie są wyrównywane na siłę. W dyktaturze ustawy przechodzą łatwo, ale grozi pucz i meldunki są upiększane; w demokracji jest wolniej, za to przegrana kończy się wyborami.
+- **The president as a player:** has views, a party, ambitions and an electoral calendar. The signature depends on the content of the law, the relationship, the polls and what was promised. You can talk to the president and bargain for the signature. The president proposes laws, blocks nominations and, in a dispute, builds support at the government's expense.
+- **Constitutional court:** a bench with terms, views and a level of independence. It reviews laws that someone challenges (the president, the opposition, regions, those harmed) and can strike them down wholly or in part. The government can accept the ruling, pack the court, apply pressure or ignore it; each road has a cost in institutions, in the street, with partners and in the markets.
+- **Second chamber:** only where it matters, in three kinds: equal (USA, Italy), required in some matters (Germany, India), delaying (Poland, United Kingdom, France). Its own composition and its own bargaining.
+- **Regions and local government:** regional authorities in federations (USA, Germany, India and others): party, budget and dispute with the centre. They can challenge laws, refuse to implement them and bargain for money.
+- **Balance:** regimes are not levelled by force. In a dictatorship laws pass easily, but a coup threatens and reports are embellished; in a democracy it is slower, but a defeat ends in elections.
 
-## Miernik „programy partii”
+## The "party programmes" benchmark
 
-Życzenie z 23.12.2026: programy Razem, Konfederacji, Korony i KORWiN oraz mem „Mój plan na naprawę Polski” mają być w całości możliwe do rozegrania. Zestaw: `tools/programs/polska.json` (postulaty, źródła, oczekiwane skutki zapisane przed pomiarem).
+A wish of 23.12.2026: the programmes of Razem, Konfederacja, Korona and KORWiN and the meme "Mój plan na naprawę Polski" ("My plan to fix Poland") must be playable in full. The set: `tools/programs/polska.json` (demands, sources, expected effects written down before measuring).
 
-- **Cały program naraz:** gracz wkleja listę punktów, a gra rozdziela je na ustawy, działania dyplomatyczne i wojskowe oraz warunki („w razie odmowy…”). Każdy punkt pokazuje, co z nim zrobi, i czeka na zgodę.
-- **Pomiar:** po polsku, z literówkami i potocznie. Liczymy punkty zrozumiane, wykonalne i takie, które zmieniły świat w oczekiwaną stronę.
-- **Ocena realizmu:** ten sam świat z programem i bez niego przez 5 lat, dwa ziarna; porównanie PKB, cen, bezrobocia, długu, poparcia, protestów i relacji z oczekiwaniami.
-- Absurdalne pomysły działają na poważnie: ustawa przechodzi albo nie, da się ją egzekwować albo nie, a świat reaguje.
+- **The whole programme at once:** the player pastes a list of points, and the game splits them into laws, diplomatic and military actions and conditions ("in case of refusal…"). Every point shows what the game will do with it and waits for consent.
+- **Measurement:** in Polish, with typos and colloquially. We count the points understood, feasible, and those that changed the world in the expected direction.
+- **Assessment of realism:** the same world with the programme and without it for 5 years, two seeds; GDP, prices, unemployment, debt, approval, protests and relations compared with expectations.
+- Absurd ideas work in earnest: a law passes or not, can be enforced or not, and the world reacts.
+- **Ready-made scenarios (wish of 24.12.2026):** the same programmes are offered in the game's new-game menu as scenarios that can be watched in observer mode or played, and the README explains how to launch them.
 
-## Etap po złożeniu v1: pogoda, klęski i zarządzanie kryzysowe
+## Stage after assembling v1: weather, disasters and crisis management
 
-Życzenie z 23.12.2026. Zaczyna się, gdy gospodarka jest skalibrowana, a wszystkie systemy działają razem.
+A wish of 23.12.2026. It starts when the economy is calibrated and all systems work together.
 
-- **Pogoda:** co miesiąc każdy region ma temperaturę i opady wobec normy dla swojego klimatu i pory roku, z ciągłością między miesiącami i sąsiadami (susza trwa i obejmuje kilka państw). Trend ocieplenia zależy od emisji w grze.
-- **Skutki w gospodarce:** plony zbóż i innych upraw, pasza i hodowla, woda dla elektrowni wodnych i jądrowych, wiatr i słońce, zużycie gazu i prądu zimą, żegluga na rzekach. Ceny żywności wynikają ze zwykłego rynku, bez osobnych mnożników.
-- **Klęski:** susza, powódź, pożar, huragan, trzęsienie ziemi, fala upałów, mróz, epidemia, awaria przemysłowa. Ryzyko regionu wynika z danych (wybrzeże, rzeki, uskoki, klimat), a skala strat z infrastruktury, służb i wcześniejszych nakładów. Pogodowe klęski wynikają ze stanu pogody, nie z osobnego losowania.
-- **Zarządzanie kryzysowe:** ostrzeżenia z niepewnością, ewakuacja, wojsko, rezerwy państwowe, pieniądze na odbudowę, prośba o pomoc zagraniczną i jej przyjęcie, komunikat do ludzi (prawda, uspokajanie, przemilczenie). Wcześniej: wały, zbiorniki, straż, system ostrzegania, ubezpieczenia upraw.
-- **Polityka i ludzie:** ocena rządu za przygotowanie i reakcję, pamięć regionu, dochodzenia, kradzież pomocy przez konkretnych ludzi, uchodźcy, zakazy eksportu żywności, bunty chlebowe.
-- **Mapa i interfejs:** warstwy pogody i plonów, znaki klęsk, panel kryzysu z decyzjami i licznikiem strat.
+- **Weather:** every month each region has temperature and precipitation against the norm for its climate and season, with continuity between months and neighbours (a drought lasts and covers several states). The warming trend depends on emissions in the game.
+- **Effects in the economy:** yields of cereals and other crops, fodder and livestock, water for hydro and nuclear plants, wind and sun, gas and electricity use in winter, river shipping. Food prices follow from the ordinary market, without separate multipliers.
+- **Disasters:** drought, flood, fire, hurricane, earthquake, heat wave, frost, epidemic, industrial accident. A region's risk follows from data (coast, rivers, faults, climate), and the scale of losses from infrastructure, services and earlier spending. Weather disasters follow from the state of the weather, not from a separate draw.
+- **Crisis management:** warnings with uncertainty, evacuation, troops, state reserves, money for reconstruction, a request for foreign aid and its acceptance, a statement to the people (truth, reassurance, silence). Beforehand: levees, reservoirs, fire service, warning system, crop insurance.
+- **Politics and people:** the government is judged for preparation and response, the region remembers, inquiries, theft of aid by specific people, refugees, food export bans, bread riots.
+- **Map and interface:** weather and crop layers, disaster markers, a crisis panel with decisions and a loss counter.
 
-## Kiedy uznam v1 za gotową
-- Pieniądze i towary nie znikają ani nie powstają znikąd (testy automatyczne przy każdej zmianie).
-- Rok bez wstrząsów trzyma się danych startowych, a 50 lat w trybie obserwatora przechodzi bez awarii. Ten sam tryb działa też bez okna, seriami partii z raportem do strojenia balansu.
-- Przechodzą scenariusze: blef atomowy, przeciek od jedynej wtajemniczonej osoby, ustawa własnymi słowami, szantaż, pucz, embargo na gaz, kradzież kryptowalut cyberatakiem oraz kontrole skarbowe, po których ludzie dużej firmy zwracają się przeciwko tobie.
-- Partia od menu do oceny końcowej działa z modelem, z API co najmniej dwóch dostawców (o ile podasz klucze) i bez AI.
+## When I will consider v1 ready
+- Money and goods do not disappear or appear out of nowhere (automated tests on every change).
+- A year without shocks stays close to the starting data, and 50 years in observer mode pass without a crash. The same mode also works without a window, in series of games with a report for tuning the balance.
+- The scenarios pass: a nuclear bluff, a leak from the only insider, a law in your own words, blackmail, a coup, a gas embargo, a crypto theft by cyberattack, and tax audits after which the people of a large firm turn against you.
+- A game from the menu to the final assessment works with a model, with the APIs of at least two providers (if you supply keys) and without AI.
 
-## Ryzyka i decyzje dla ciebie
-- **Zrestartuj laptop przed startem:** sterownik NVIDIA ma niezgodne wersje i karta teraz nie odpowiada.
-- Pełną sieć i pamięć mają nazwane postacie (kilkadziesiąt do kilkuset na państwo), a reszta społeczeństwa reaguje jako grupy. Relacje liczy algorytm, model językowy tylko je odgrywa, więc skala nie zależy od szybkości AI.
-- Mapa 3D i model dzielą pamięć karty. Jeśli zabraknie miejsca, część modelu przejdzie na procesor i odpowiedzi zwolnią. Z API ten problem znika, bo karta liczy tylko grafikę.
-- Najdokładniej odwzoruję mocarstwa i całą Europę: branże, regiony, surowce, sieci, ustrój, układ partii i napięcia sprawdzę państwo po państwie. Pozostałe grywalne państwa powstaną z tych samych danych, ale z mniejszą ręczną korektą. Nazwy firm i ludzi pozostają fikcyjne.
-- Szara strefa z natury ma słabe dane, więc jej wielkość będzie szacunkiem, wyraźnie oznaczonym w plikach.
-- Do potwierdzenia: data startu, lista państw i granice brutalności.
+## Risks and decisions for you
+- **Restart the laptop before the start:** the NVIDIA driver has mismatched versions and the card does not respond now.
+- Named characters have the full network and memory (a few dozen to a few hundred per state), and the rest of society reacts as groups. Relations are computed by an algorithm, a language model only acts them out, so the scale does not depend on the speed of the AI.
+- The 3D map and the model share the card's memory. If space runs out, part of the model moves to the processor and answers slow down. With an API this problem disappears, because the card renders graphics only.
+- I will model the great powers and all of Europe most accurately: industries, regions, resources, networks, regime, party landscape and tensions checked state by state. The other playable states are built from the same data, but with less manual correction. Names of firms and people remain fictional.
+- The shadow economy has weak data by nature, so its size will be an estimate, clearly marked in the files.
+- To be confirmed: the start date, the list of states and the limits of brutality.
 
-## Kolejka po 24.12.2026: wojna, technologie, starty historyczne
+## Queue after 24.12.2026: war, technology, historical starts
 
-Ustalenia z 24.12.2026: Fable projektuje funkcje i robi okresowe audyty, pracę wykonują podagenci Opus 5.6, najwyżej czterech naraz. Postacie, partie i firmy pozostają fikcyjne także w startach historycznych.
+Agreed on 24.12.2026: Fable designs features and runs periodic audits, the work is done by Opus 5.6 subagents, at most four at a time. Characters, parties and firms remain fictional in the historical starts too.
 
-1. Gospodarka w długim okresie (trwa): ceny światowe bez huśtawki, płace idące za wydajnością, kraje z wysoką inflacją, częstość kryzysów bankowych. Warunek: 40 lat bez gracza bez rozpadu.
-2. Wojsko (`ni-military`): związki taktyczne z wyposażeniem według typów, dowódcy jako ludzie, front po regionach z terenem i pogodą, zaopatrzenie po sieci transportowej, mobilizacja, okupacja i ruch oporu; rdzeń symulacji bitwy pod widok taktyczny.
-3. Technologie (`ni-tech`): poziom każdej dziedziny jako rok rozwoju (`Tech::year`), nakłady, kadry, dyfuzja, szpiegostwo, przełomy do odblokowania, wyścigi i megaprojekty.
-4. Starty historyczne etapami: daty po 1991 r. na obecnych granicach i danych Banku Światowego (2000, 2008, 2014, 2022), potem zimna wojna z państw składanych z regionów, na końcu 1936.
-5. Lotnictwo, flota i wojna totalna (naloty na sieć, elektrownie i firmy, blokady), broń jądrowa i drabina eskalacji.
-6. Zbrojeniówka i handel bronią: programy z opóźnieniami, projekty sprzętu, licencje, embarga, najemnicy.
-7. Widok taktyczny bitwy w kliencie: symulacja z rozkazami dowódcy, znaczniki zamiast modeli, możliwość rozstrzygnięcia automatycznego.
-8. Wojny domowe i aktorzy niepaństwowi; organizacje międzynarodowe; religia; pandemie; miasta i rozwój regionów; własne państwo i edycja mapy przed startem; drogi do wygranej i ranking potęg.
-9. Pomysły Fable dopisane 24.12.2026 (po pytaniu zamawiającego, co jeszcze warto symulować):
-   - Wojna gospodarcza jako pełny zestaw narzędzi: atak spekulacyjny na cudzą walutę, pułapka zadłużenia, wrogie przejęcia firm strategicznych, kontrola wąskich gardeł (półprzewodniki, metale rzadkie, zboże, cieśniny), odcinanie od systemu płatności, wtórne sankcje.
-   - Sztab kryzysowy: krótkie kryzysy liczone w dniach (kryzys rakietowy, porwanie, katastrofa jądrowa, panika bankowa, zamach) z gałęziami decyzji, presją czasu, niepełną informacją i rozmowami z ludźmi po drugiej stronie.
-   - Zdrowie, wiek i sukcesja przywódców: choroby, niedyspozycja, walka o schedę w autokracjach, regencje, testamenty polityczne.
-   - Sprawność państwa: ustawa nie działa od razu ani w pełni; wdrożenie zależy od administracji, korupcji i oporu urzędników, a gracz widzi, ile z ustawy faktycznie weszło w życie.
-   - Pokolenia: roczniki wynoszą poglądy z młodości (wojna, kryzys, dobrobyt), więc skutki decyzji wracają po 20–30 latach w wyborach.
-   - Wojna informacyjna: narracje jako byty, które się rozchodzą, konkurują i wygasają; media społecznościowe, farmy trolli, cenzura i jej koszty.
-   - Kronika rozjazdu z historią: w startach historycznych gazeta i ocena końcowa pokazują, czym świat gracza różni się od prawdziwego przebiegu dziejów.
+1. The economy in the long run (in progress): world prices without a seesaw, wages following productivity, states with high inflation, the frequency of banking crises. Condition: 40 years without a player without falling apart.
+2. Armed forces (`ni-military`): formations with equipment by type, commanders as people, a front by region with terrain and weather, supply over the transport network, mobilisation, occupation and resistance; the battle simulation core for the tactical view.
+3. Technology (`ni-tech`): the level of every field as a development year (`Tech::year`), spending, personnel, diffusion, espionage, breakthroughs to unlock, races and megaprojects.
+4. Historical starts in stages: dates after 1991 on today's borders and World Bank data (2000, 2008, 2014, 2022), then the Cold War with states assembled from regions, and finally 1936.
+5. Air force, navy and total war (raids on the network, power plants and firms, blockades), nuclear weapons and the escalation ladder.
+6. Arms industry and arms trade: programmes with delays, equipment designs, licences, embargoes, mercenaries.
+7. Tactical battle view in the client: a simulation with the commander's orders, markers instead of models, the option of automatic resolution.
+8. Civil wars and non-state actors; international organisations; religion; pandemics; cities and regional development; a state of your own and map editing before the start; paths to victory and a ranking of powers.
+9. Fable's ideas added on 24.12.2026 (after the owner asked what else is worth simulating):
+   - Economic warfare as a full toolkit: a speculative attack on another state's currency, a debt trap, hostile takeovers of strategic firms, control of chokepoints (semiconductors, rare metals, grain, straits), cutting off from the payment system, secondary sanctions.
+   - Crisis room: short crises counted in days (a missile crisis, a kidnapping, a nuclear accident, a bank run, an assassination attempt) with decision branches, time pressure, incomplete information and conversations with people on the other side.
+   - Health, age and succession of leaders: illness, incapacity, the struggle for succession in autocracies, regencies, political testaments.
+   - State capacity: a law does not work at once or in full; implementation depends on the administration, corruption and the resistance of officials, and the player sees how much of the law has actually taken effect.
+   - Generations: cohorts carry the views of their youth (war, crisis, prosperity), so the effects of decisions return after 20–30 years at elections.
+   - Information warfare: narratives as entities that spread, compete and fade; social media, troll farms, censorship and its costs.
+   - Chronicle of divergence from history: in the historical starts the newspaper and the final assessment show how the player's world differs from the real course of events.
 
-### Stan kolejki (24.12.2026, rano)
+### State of the queue (24.12.2026, evening)
 
-Zrobione i scalone: wojna lądowa (`ni-military`), technologie (`ni-tech`), starty 2000/2008/2014/2022, organizacje międzynarodowe (`ni-nations/src/orgs`), pierwsza runda długiego okresu gospodarki. W toku: lotnictwo, flota, uderzenia strategiczne i broń jądrowa; religia, pandemie i pokolenia; widok taktyczny bitwy i wojna na mapie; druga runda gospodarki (podpięcie technologii, wzrost doganiający, zamówienia zbrojeniowe, blokada, kredyt Funduszu, starty historyczne, 40–50 lat).
+Done and merged: land war (`ni-military`), technology (`ni-tech`), the 2000/2008/2014/2022 starts, international organisations (`ni-nations/src/orgs`), the first round of the long-run economy, air force, navy, strategic strikes and nuclear weapons, the tactical battle view and the war on the map, the first version of religion, pandemics and generations. The repository is published on GitHub. In progress: refugees and displacement in society; the second round of the economy (technology hooks, catch-up growth, arms orders, blockade, Fund credit, historical starts, 40–50 years); territorial changes in the core; state capacity, succession of leaders and the crisis room.
 
-Dalej, w tej kolejności:
-1. Zmiany terytorialne w rdzeniu: przeniesienie regionu do innego państwa (aneksja, cesja w traktacie pokojowym), secesja i powstanie nowego państwa, zjednoczenie. Każdy system dostaje krok przeniesienia (księga i waluta, firmy, ludność, mandaty i partie, osoby, wojsko, sieć). Warunek dla wojen domowych i startów zimnowojennych.
-2. Wojny domowe i aktorzy niepaństwowi: partyzantki, milicje, organizacje terrorystyczne, kartele, najemnicy; kontrola terytorium bez państwa; wsparcie z zewnątrz; wojny zastępcze.
-3. Zbrojeniówka i handel bronią na API zamówień z gospodarki: projekty sprzętu, licencje, offset, embarga, rynek wtórny.
-4. Drogi do wygranej i ranking potęg; własne państwo i edycja mapy przed startem; miasta i rozwój regionów.
-5. Punkt 9 (pomysły Fable): wojna gospodarcza, sztab kryzysowy, sprawność państwa, sukcesja przywódców, wojna informacyjna, kronika rozjazdu z historią (pokolenia powstają już w module społeczeństwa).
-6. Starty zimnowojenne (1992, 1985, 1962), potem 1936.
+Next, in this order:
+1. English pass over the code base (rule of 24.12.2026 in `CLAUDE.md`): server errors, test and tool output and remaining documents in English, Polish only in the localisation files; names transliterated per language.
+2. Ready-made scenarios: the party programmes and the meme as scenarios in the new-game menu.
+3. Civil wars and non-state actors: guerrillas, militias, terrorist organisations, cartels, mercenaries; control of territory without a state; outside support; proxy wars. Requires territorial changes.
+4. Arms industry and arms trade on the economy's order API: equipment designs, licences, offsets, embargoes, the second-hand market.
+5. Paths to victory and the ranking of powers; a state of your own and map editing before the start; cities and regional development.
+6. The rest of item 9 (Fable's ideas): economic warfare, information warfare, the chronicle of divergence from history.
+7. Cold War starts (1992, 1985, 1962), then 1936.

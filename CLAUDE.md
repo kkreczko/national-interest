@@ -1,0 +1,17 @@
+# National Interest
+
+Turn-based grand strategy about running a state. Rust simulation server (`crates/`), Godot 4 client (`client/`), data in `data/`, tooling in `tools/`, documentation in `docs/`.
+
+## Language
+
+- Everything on the programming side is written in English: source code and identifiers, string literals in code (errors, logs, test and tool output), file, branch and scenario names, commit messages, pull requests, documentation and data keys.
+- The conversation with the project owner is held in Polish.
+- The game itself ships with a full Polish localisation next to the English one. Player-facing text does not live in code: it goes to `data/i18n/<lang>/` and `client/i18n/<lang>/`, and `pl` and `en` are always kept complete.
+- Server error messages are English in code. Their Polish versions live in `client/i18n/errors.json` as `[polish, english]` pairs with `{}` wildcards; the client translates in both directions.
+- Polish words that the simulation has to understand (laws written by the player in their own words, party programmes) are game content and stay, as data.
+
+## Working rules
+
+- No comments in code at all (`//`, `///`, `#`, docstrings). Explanations go to `docs/`. Check with `python3 tools/strip_comments.py --check crates client tools`.
+- Build and test only through `tools/build.sh <cargo args>`, never bare `cargo`.
+- Read `docs/AGENTS.md` before changing a module, and `docs/PLAN.md` for the work queue.
