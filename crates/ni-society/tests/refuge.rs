@@ -120,3 +120,32 @@ fn flight_survives_a_save_and_a_quiet_world_stays_put() {
     assert!(worst < 0.03, "{worst}");
     assert!(guests[0].1 < 0.02, "{:?}", &guests[..3]);
 }
+
+#[test]
+fn a_small_neighbour_is_never_buried_under_a_great_exodus() {
+    let mut e = engine(35);
+    let before = e.world.country(id("BGD")).population();
+    let mut worst: f64 = 0.0;
+    for _ in 0..180 {
+        wreck(&mut e, "BGD", 0.9);
+        months(&mut e, 1);
+        for c in &e.world.countries {
+            let people = c.population();
+            if people > 1e-6 { worst = worst.max(c.society.refuge.guests() / people); }
+            assert!(c.regions.iter().flat_map(|r| r.pop.ages.iter().flatten()).all(|x| x.is_finite() && *x >= 0.0), "{} has a broken age band", c.iso3);
+        }
+    }
+    let c = e.world.country(id("BGD"));
+    let (abroad, left) = (c.society.refuge.abroad(), c.population());
+    let who = hosts(&e, "BGD");
+    println!("of {before:.0}k: abroad {abroad:.0}k, at home {left:.0}k, largest share of guests in any host {worst:.3}\nhosts: {:?}", &who[..who.len().min(8)]);
+    assert!(worst < 0.215, "{worst}");
+    assert!(abroad > 0.03 * before && abroad < 0.4 * before, "{abroad} {before}");
+    let btn = got(&e, "BTN", "BGD");
+    assert!(btn < 0.22 * e.world.country(id("BTN")).population(), "{btn}");
+    for _ in 0..120 { months(&mut e, 1); }
+    assert!(e.world.countries.iter().all(|c| c.regions.iter().flat_map(|r| r.pop.ages.iter().flatten()).all(|x| x.is_finite() && *x >= 0.0)));
+    let later = e.world.country(id("BGD")).society.refuge.abroad();
+    println!("ten quiet years later: abroad {later:.0}k");
+    assert!(later < abroad * 0.6, "{later} {abroad}");
+}

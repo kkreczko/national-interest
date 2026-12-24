@@ -98,6 +98,7 @@ pub fn rivals(w: &World, d: &GameData, c: CountryId) -> Vec<Rival> {
 }
 
 fn interim(w: &mut World, c: CountryId, who: Option<PersonId>) {
+    let who = who.or_else(|| government::stand_in(w, c, &w.country(c).politics.government.coalition));
     let info = who.map(|x| { let q = w.person(x); (q.name(), q.female, q.born) });
     let p = &mut w.country_mut(c).politics;
     p.government.leader = who.unwrap_or_default();

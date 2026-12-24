@@ -3,6 +3,9 @@ use ni_core::prelude::*;
 use EntityRef as E;
 
 const HOSTS: usize = 8;
+const ROOM: f64 = 0.2;
+const EXODUS: f64 = 0.35;
+const SETTLE: f64 = 1.0 - 0.04 / 12.0;
 type Pool = [[f64; 3]; AGE_BANDS];
 
 struct Wave {
@@ -65,10 +68,12 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
         let room: f64 = safe.iter().map(|x| x.1).sum();
         let (mut away, mut inside) = (Pool::default(), Pool::default());
         let (mut gone, mut moved, mut mix) = (0.0, 0.0, Flock::default());
+        let abroad = c.society.refuge.abroad();
+        let spent = (1.0 - abroad / (pops[i] + abroad).max(1e-9) / EXODUS).clamp(0.03, 1.0);
         for k in 0..c.regions.len() {
             let d = c.society.refuge.danger[k];
             if d < 0.22 { continue; }
-            let rate = (0.075 * d * d).min(0.05);
+            let rate = (0.075 * d * d).min(0.05) * spent;
             let out = if room > 0.0 { (0.28 + 0.6 * d).min(0.92) } else { 1.0 };
             let faith = c.regions[k].pop.faith.share;
             let r = &mut c.regions[k];
@@ -113,21 +118,46 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
         let from = wave.from.i();
         let mine = &w.countries[from].society.refuge;
         let known: Vec<(CountryId, f64)> = mine.out.clone();
+        let abroad = mine.abroad().max(1e-9);
+        let room: Vec<f64> = w.countries.iter().map(|o| if o.alive() { (ROOM * pops[o.id.i()] - o.society.refuge.guests()).max(0.0) } else { 0.0 }).collect();
         let mut weight: Vec<(usize, f64)> = w.countries.iter().map(|o| {
             let j = o.id.i();
             if j == from { return (j, 0.0); }
             let far = (1.0 + km(place[from], place[j]) / 420.0).powf(2.3);
-            let diaspora = 1.0 + 4.0 * known.iter().find(|x| x.0 == o.id).map_or(0.0, |x| x.1) / pops[j].max(1e-9) * 55.0;
+            let diaspora = 1.0 + 3.0 * (known.iter().find(|x| x.0 == o.id).map_or(0.0, |x| x.1) / abroad).min(1.0);
+            let space = (room[j] / (ROOM * pops[j]).max(1e-9)).clamp(0.0, 1.0).sqrt();
             let gate = (0.25 + 1.5 * p.get(o, "immigration")) * (1.3 - 0.6 * p.get(o, "border_control")) * (1.0 - 0.9 * o.society.refuge.closed);
             let near = 0.35 + kin(&wave.faith, &flocks[j], st);
-            (j, (pops[j].powf(0.55) * diaspora * gate.max(0.02) * near / far).max(0.0))
+            (j, (pops[j].powf(0.55) * diaspora * gate.max(0.02) * near * space / far).max(0.0))
         }).collect();
         weight.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
         weight.truncate(HOSTS);
-        let sum: f64 = weight.iter().map(|x| x.1).sum();
-        if sum <= 0.0 { continue; }
-        for (j, k) in weight {
-            let got = wave.people * k / sum;
+        let mut share = vec![0.0; weight.len()];
+        let mut left = wave.people;
+        for _ in 0..4 {
+            let sum: f64 = weight.iter().zip(&share).filter(|((j, _), s)| room[*j] - **s > 1e-9).map(|(x, _)| x.1).sum();
+            if sum <= 0.0 || left < 1e-9 { break; }
+            let batch = left;
+            for ((j, k), s) in weight.iter().zip(share.iter_mut()) {
+                let free = room[*j] - *s;
+                if free <= 1e-9 { continue; }
+                let add = (batch * k / sum).min(free);
+                *s += add;
+                left -= add;
+            }
+        }
+        if left > 1e-9 {
+            let c = &mut w.countries[from];
+            let total = c.population().max(1e-9);
+            for r in &mut c.regions {
+                let k = r.pop.total() / total * left / wave.people.max(1e-9);
+                for (a, x) in r.pop.ages.iter_mut().zip(&wave.ages) { for e in 0..3 { a[e] += x[e] * k; } }
+            }
+            c.society.refuge.left_y -= left;
+            c.society.migration += left;
+            c.society.refuge.displaced += left;
+        }
+        for ((j, _), got) in weight.into_iter().zip(share) {
             if got < 1e-6 { continue; }
             let here = pops[j].max(1e-9);
             let near = kin(&wave.faith, &flocks[j], st);
@@ -177,9 +207,10 @@ fn home(w: &mut World, pops: &[f64], events: &mut Vec<Event>, now: Date) {
         let back = stock * rate;
         if back < 1e-6 { continue; }
         let mut pool = Pool::default();
-        let here = pops[host].max(1e-9);
+        let here = w.countries[host].population();
+        if here < 1e-6 { continue; }
         let o = &mut w.countries[host];
-        let take = back / here;
+        let take = (back / here).min(0.2);
         for r in &mut o.regions {
             for (a, x) in r.pop.ages.iter_mut().zip(pool.iter_mut()) {
                 for e in 0..3 { let m = a[e] * take; a[e] -= m; x[e] += m; }
@@ -209,6 +240,7 @@ fn home(w: &mut World, pops: &[f64], events: &mut Vec<Event>, now: Date) {
 
 fn keep(w: &mut World, pops: &[f64], events: &mut Vec<Event>, now: Date) {
     for (i, c) in w.countries.iter_mut().enumerate() {
+        for x in c.society.refuge.out.iter_mut().chain(c.society.refuge.hosted.iter_mut()) { x.1 *= SETTLE; }
         c.society.refuge.out.retain(|x| x.1 > 1e-5);
         c.society.refuge.hosted.retain(|x| x.1 > 1e-5);
         let stock = c.society.refuge.guests();

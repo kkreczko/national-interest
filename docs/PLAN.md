@@ -182,6 +182,16 @@ Today only the figures of the top bar say what they are and where they came from
 
 Order: A — the core of the cards, the server contract and coverage of Cabinet, Economy and Finances; B — coverage of the other panels and the map; C — the compendium, the attention list, the turn summary and the preview of effects; D — the tutorial, last, when the cards work. Checks: the coverage test, screenshots of cards in both languages, a scripted run of the tutorial from start to end, a card opening in under 100 ms and no effect on the time of a turn.
 
+## Scenarios: a library, an editor and sharing (asked for on 24.12.2026)
+
+A scenario is one small text file: a start (2027 or a historical one), a list of steps applied before the first turn and a timeline of later steps. A step is an ordinary command, a law written in plain words, or an editor operation, aimed at one state, a list, a group or the whole world. Files are data, never code, and are checked before use.
+
+1. **Format and engine**: the file format with a version, selectors, a check that reports every step that cannot be applied, the missing editor operations (regime with a real ruler and heirs, parties, wars, nuclear strikes, blocs and memberships, relations), the timeline.
+2. **Editor in the game**: details of the scenario, the list of steps built from the same forms as ordinary actions, a "record what I do" mode in an editor game, a trial run, the report of what was applied.
+3. **Sharing**: a scenarios folder next to the saves, import and export of a file, dropping a file on the window, a share code copied to and pasted from the clipboard; the same for saves.
+4. **Library**: nuclear war in Europe, nuclear war of the world, the brink, a communist America, a world of crowns, the Intermarium, the fall of the dollar, the closed strait, the plague, the year without a summer, everything private, the broken federation, a bomb for everyone; each with both languages, a test that it loads and runs, and a judgement of realism.
+5. The ready-made party programmes stay and are listed in the same place.
+
 ### How the work is integrated (from 24.12.2026)
 
 Agents work on their own branches in their own working trees and never merge into `main`; they hand a branch over when a stage is green on the checks listed in `docs/AGENTS.md` and keep working. The coordinator integrates branches in the order they arrive, runs the whole workspace's tests once per batch and pushes. Shared files that everybody used to append to (`client/i18n/errors.json`, `client/i18n/*/ui.json`) are replaced for new work by one file per module or feature.
