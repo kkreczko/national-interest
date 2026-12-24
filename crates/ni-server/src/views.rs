@@ -185,6 +185,10 @@ fn map(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
             "gdp" => r.econ.gdp_y / c.econ.m.fx.max(1e-9) / people * 1000.0,
             "approval" => by_group(|x| x.approval), "mood" => by_group(|x| x.mood), "radicalism" => by_group(|x| x.radicalism),
             "unrest" => r.unrest, "damage" => r.damage,
+            "faith_practice" => r.pop.faith.practice, "faith_tension" => r.pop.faith.tension,
+            "epidemic" => w.plagues.list.iter().filter(|x| x.over.is_none() && (me.is_none() || x.known.is_some())).map(|x| x.spots.get(r.id.i()).map_or(0.0, |s| s.i)).sum(),
+            "flight" => c.regions.iter().position(|x| x.id == r.id).and_then(|k| c.society.refuge.danger.get(k)).copied().unwrap_or(0.0),
+            "refugees" => c.society.refuge.hosted.iter().map(|x| x.1).sum::<f64>() / c.population().max(1e-9),
             "transport" => r.econ.transport, "power" => r.econ.power, "digital" => r.econ.digital, "housing" => r.econ.housing,
             "unemployment" => c.econ.m.unemployment, "growth" => c.econ.m.growth, "inflation" => c.econ.m.inflation, "stability" => c.politics.stability,
             "shadow" => c.econ.m.shadow_share, "press_freedom" => c.policy(g.engine.data.policy("press_freedom")),
@@ -193,7 +197,7 @@ fn map(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
             _ => c.id.0 as f64,
         }
     };
-    const LAYERS: [&str; 22] = ["political", "population", "gdp", "approval", "mood", "radicalism", "unrest", "damage", "transport", "power", "digital", "housing", "unemployment", "growth", "inflation", "stability", "shadow", "press_freedom", "relations", "price", "stock", "owner"];
+    const LAYERS: [&str; 27] = ["political", "population", "gdp", "approval", "mood", "radicalism", "unrest", "damage", "faith_practice", "faith_tension", "epidemic", "flight", "refugees", "transport", "power", "digital", "housing", "unemployment", "growth", "inflation", "stability", "shadow", "press_freedom", "relations", "price", "stock", "owner"];
     if !LAYERS.contains(&layer) { return Err(format!("unknown layer {layer}")); }
     let mut vals = vec![0.0f32; w.region_loc.len()];
     let mut owner = vec![0u16; w.region_loc.len()];
