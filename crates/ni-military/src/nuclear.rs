@@ -309,6 +309,7 @@ pub fn dampen(w: &mut World) {
         for s in e.iter_mut() { *s = (*s + 0.07 * k).min(1.0); }
     }
 }
+pub fn aims(w: &World, x: &War) -> f64 { if x.goal == "punish" && w.date.months_since(x.since) < 18 { 0.45 } else { 0.0 } }
 pub fn limited(w: &World, x: &War) -> f64 {
     let (a, d) = (x.attackers[0], x.defenders[0]);
     if w.country(a).military.nukes == 0 || w.country(d).military.nukes == 0 { 0.0 } else { mutual(w, a, d) }

@@ -25,7 +25,7 @@ pub fn candidates(w: &World, _: &Ctx, me: CountryId) -> Vec<Candidate> {
             if m.phase == Course::Frozen || m.phase == Course::State { continue; }
             let tired = (f64::from(w.date.months_since(m.opened.unwrap_or(m.founded))) / 120.0).min(1.0);
             for t in ["ceasefire", "power_sharing", "autonomy"] {
-                if t == "autonomy" && m.band != Band::Separatist || m.band == Band::Cartel && t != "ceasefire" || ends::willing(w, m, t) < 0.0 { continue; }
+                if t == "autonomy" && m.band != Band::Separatist || m.band == Band::Cartel || ends::willing(w, m, t) < 0.0 { continue; }
                 let gain = 0.2 * threat + 0.5 * m.held + 0.2 * tired + 0.25 * (0.5 - m.odds).max(0.0);
                 let price = match t { "ceasefire" => 0.12, "power_sharing" => 0.42, _ => 0.3 } * (0.7 + 0.6 * hawk);
                 add("conflict.offer", json!({"movement": m.id, "terms": t, "_turn": format!("{when}:{}", m.id)}), &format!("offer_{t}"), args! {"name" => m.name.clone()}, &[("stability", gain), ("survival", 0.6 * m.held), ("power", -price), ("prestige", -0.1)]);

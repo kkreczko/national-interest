@@ -72,7 +72,7 @@ pub fn assign(w: &mut World, instant: bool) {
             let side = posts.iter().find(|p| p.war == i).map_or(0, |p| p.side);
             let men = total * commit(w, &w.wars[i], side, c, &at);
             let sum: f64 = posts.iter().filter(|p| p.war == i).map(|p| p.weight).sum::<f64>().max(1e-9);
-            let men = men * (1.0 - 0.55 * nuclear::limited(w, &w.wars[i]));
+            let men = men * (1.0 - 0.55 * nuclear::limited(w, &w.wars[i]).max(nuclear::aims(w, &w.wars[i])));
             let lift = w.country(c).forces.lift.max(0.0);
             for p in posts.iter_mut().filter(|p| p.war == i) {
                 let q = w.warfare.sector(p.id);
@@ -177,7 +177,7 @@ pub fn plan(w: &mut World, b: &Book) {
             v.sort_by(|a, z| z.0.total_cmp(&a.0).then(a.2.id.cmp(&z.2.id)));
             let push = v.iter().filter(|q| q.2.men[s] > 0.0).count();
             let (mut full, mut small) = (1 + push / 8, 1 + push / 4);
-            let tame = nuclear::limited(w, x);
+            let tame = nuclear::limited(w, x).max(nuclear::aims(w, x));
             if tame > 0.3 { full = 0; small = usize::from(w.date.months_since(x.since) < 3 && s == 0); }
             let stern = if s == 0 { 0.0 } else { 0.08 } + 0.12 * tired;
             for (_, o, q) in v {
@@ -245,7 +245,7 @@ pub fn landings(w: &mut World, ctx: &Ctx, b: &Book) {
         if x.until.is_some() || w.warfare.sectors.iter().any(|s| s.war == i as u32) { continue; }
         for s in 0..2 {
             let (me, foe) = (members(&x, s)[0], members(&x, 1 - s)[0]);
-            if w.country(me).forces.staff_off || w.date.months_since(x.since) < 2 || nuclear::limited(w, &x) > 0.4 { continue; }
+            if w.country(me).forces.staff_off || w.date.months_since(x.since) < 2 || nuclear::limited(w, &x).max(nuclear::aims(w, &x)) > 0.4 { continue; }
             if w.warfare.tries.iter().any(|t| t.0 == i as u32 && t.1 == s as u8 && w.date.months_since(t.2) < 8) { continue; }
             if w.country(me).military.strength() < 0.5 * w.country(foe).military.strength() || w.country(me).forces.lift < 1500.0 { continue; }
             let mut v: Vec<RegionId> = w.country(foe).regions.iter().filter(|r| r.coastal && r.occupied_by.is_none()).map(|r| r.id).collect();

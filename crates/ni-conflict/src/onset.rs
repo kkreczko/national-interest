@@ -22,7 +22,7 @@ pub fn terms(f: &Facts, o: &Odds) -> Vec<(&'static str, f64)> {
 }
 pub fn hazard(b: &Book, f: &Facts, k: usize) -> f64 {
     let o = b.odds(k);
-    (o.constant + terms(f, o).iter().map(|x| x.1).sum::<f64>() + f.shock).min(1.5).exp() * if k < 3 { b.model.unlisted } else { 1.0 }
+    (o.constant + terms(f, o).iter().map(|x| x.1).sum::<f64>() + f.shock).min(1.5).exp() * if k < 3 { b.model.unlisted } else { 1.0 } * if k == 2 { f.muslims / (f.muslims + 100.0) } else { 1.0 }
 }
 fn gangs(w: &World, c: CountryId) -> f64 { w.gangs.iter().filter_map(|g| g.presence.iter().find(|p| p.0 == c).map(|p| p.1 * g.power)).sum::<f64>() }
 
@@ -32,6 +32,7 @@ pub fn pull(w: &World, d: &GameData, c: &Country, r: &Region, k: usize) -> f64 {
     let angry = r.groups.iter().map(|g| (g.radicalism + (0.4 - g.approval).max(0.0)) * g.size).sum::<f64>() / r.groups.iter().map(|g| g.size).sum::<f64>().max(1e-9);
     let far = if r.id == c.capital { 0.0 } else { 0.4 };
     let own = match k { 1 => 3.0 * drive(w, d, r.id) + if w.territory.crises.iter().any(|x| x.ended.is_none() && x.regions.contains(&r.id) && x.answer.as_deref() != Some("talks")) { 1.5 } else { 0.0 }, 2 => 1.5 * r.pop.faith.tension + r.pop.faith.share[SUNNI], _ => 0.0 };
+    let n = if k == 2 { n * r.pop.faith.share[SUNNI..SUNNI + 3].iter().sum::<f64>().max(1e-4) } else { n };
     n * (1.5 * angry + 0.8 * r.unrest + 0.6 * b.rough(d, r.id) + far + own + 0.8 * w.conflict.scars.get(&r.id).copied().unwrap_or(0.0)).exp()
 }
 fn standing(w: &World, c: &Country, r: RegionId, k: usize) -> f64 {
@@ -113,7 +114,10 @@ pub fn found(w: &mut World, ctx: &Ctx, band: Band, c: CountryId, regions: Vec<Re
     let appeal = APPEAL[slot(band)];
     let bases = regions.iter().map(|r| Base { region: *r, support: appeal.map(|x| 0.12 * x), hold: 0.0, cap: 0.0 }).collect();
     let (id, today) = (w.conflict.id(), w.date);
-    w.conflict.movements.push(Movement { id, name: title, band, home: c, leader: Some(leader), founded: today, since: today, fighters: men, peak: men, arms, unity: 0.8, acc, faith, state, gang, bases, funded: 1.0, cause, ..Default::default() });
+    let [t, p, l, q] = w.conflict.spread;
+    let p = if band == Band::Cartel { q } else { p };
+    let (tilt, room, lean) = ((t[0] + t[1] * rng.normal()).exp(), (p[0] - 0.5 * p[1] + p[1] * rng.normal()).exp(), l[0]);
+    w.conflict.movements.push(Movement { id, name: title, band, home: c, leader: Some(leader), founded: today, since: today, fighters: men, peak: men, arms, unity: 0.8, acc, faith, state, gang, bases, funded: 1.0, tilt, room, lean, grip: 0.35, cause, ..Default::default() });
     id
 }
 pub fn appeal(b: Band) -> [f64; 10] { APPEAL[slot(b)] }

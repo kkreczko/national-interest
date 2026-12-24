@@ -47,6 +47,7 @@ The `estimated` field of every state lists the indicators that do not come strai
 - **Industry specialisations, shares in minerals, the split of minerals between regions, the shadow economy, drugs, arms, crime and cyber offence**: the author's estimates based on general familiarity with the reports of USGS, the World Nuclear Association, UNODC, the Global Organized Crime Index and Europol, not an import of their data.
 - **Power plants**: a state's capacity follows from generation and typical utilisation, regions from the WRI database; new wind turbines and panels are spread by area and population.
 - **Network**: the course of borders and crossings from Natural Earth. Road and rail capacities are a model scaled to national freight, port and pipeline capacities are an order of magnitude entered by hand.
+- **Armed movements, disputes between states, excluded groups (`data/conflict/`)**: written by hand from general knowledge of the literature (UCDP, EPR, ICOW, MID), as orders of magnitude; no file of those projects was used. The coefficients of onset are fitted to this list, so they inherit its errors.
 - **Climate and hazards**: cyclones in the Indian Ocean and around Australia (`storm_est`), the importance of rivers (`river`), the share of lowlands (`low`) and the seismic background of regions without recorded earthquakes come from formulas, not catalogues. The scale of disaster losses is chosen so that the frequency and death toll in the game world are close to historical data.
 
 ## Map format and additional fields

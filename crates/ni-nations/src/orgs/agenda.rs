@@ -16,7 +16,7 @@ pub fn unrest(c: &Country) -> f64 {
 }
 pub fn strife(c: &Country) -> f64 { ((unrest(c) - 0.45).max(0.0) * 1.2 + (0.3 - c.politics.stability).max(0.0) + 0.5 * (c.politics.revolt - 0.4).max(0.0)).min(0.8) }
 
-pub fn fire(w: &World, c: CountryId) -> f64 { let (toll, held) = w.conflict.of(c).filter(|m| m.home == c && m.phase.armed()).fold((0.0, 0.0), |a, m| (a.0 + m.toll(), a.1 + m.held)); (((1.0 + toll).log10() / 4.5 - 0.5).max(0.0) * 0.8 + 0.6 * held).min(0.8) }
+pub fn fire(w: &World, c: CountryId) -> f64 { let (toll, held) = w.conflict.of(c).filter(|m| m.home == c && m.phase.armed()).fold((0.0, 0.0), |a, m| (a.0 + m.toll(), a.1 + m.held)); (((1.0 + toll).log10() / 4.5 - 0.67).max(0.0) * 0.8 + 0.5 * held).min(0.8) }
 
 pub fn issues(w: &World) -> Vec<Issue> {
     let mut out: Vec<Issue> = vec![];
@@ -62,7 +62,7 @@ pub fn issues(w: &World) -> Vec<Issue> {
 pub fn consent(w: &World, c: CountryId) -> f64 {
     let x = w.country(c);
     let m = &x.military;
-    0.5 * fire(w, c) + 1.4 * (0.32 - x.politics.stability) + 0.7 * (unrest(x) - 0.45) + 0.3 * (x.politics.revolt - 0.4) - 0.3 * (m.personnel / 200_000.0).min(1.0) - if m.nukes > 0 { 0.6 } else { 0.0 } - if x.politics.regime.democratic() { 0.0 } else { 0.08 }
+    0.2 * fire(w, c) + 1.4 * (0.32 - x.politics.stability) + 0.7 * (unrest(x) - 0.45) + 0.3 * (x.politics.revolt - 0.4) - 0.3 * (m.personnel / 200_000.0).min(1.0) - if m.nukes > 0 { 0.6 } else { 0.0 } - if x.politics.regime.democratic() { 0.0 } else { 0.08 }
 }
 pub fn turmoil(c: &Country) -> f64 { ((0.55 - c.politics.stability).max(0.0) * 1.2 + 0.5 * unrest(c)).min(1.0) }
 pub fn about(w: &World, t: CountryId) -> Option<&Issue> { w.orgs.agenda.iter().filter(|x| x.target == t).max_by(|a, b| a.gravity.total_cmp(&b.gravity)) }
