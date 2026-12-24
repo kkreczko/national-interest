@@ -116,7 +116,7 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
             state::spending(st, d, c, true);
             out
         }).collect();
-        settle(st, w, &e, &outs, true);
+        settle(st, w, ctx.data, &e, &outs, true);
         if round + 1 < ROUNDS { for r in &mut w.trade.flow { r.fill(0.0); } } else { for r in &mut w.trade.flow { r.iter_mut().for_each(|v| *v *= 12.0); } }
         if round + 1 == ROUNDS { stock_pools(st, w, &held); finish(st, w, ctx); money::positions(st, w, e.world_real); }
         for c in &mut w.countries { state::reset(st, c); c.econ.ledger.close_month(); }
@@ -272,7 +272,7 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
     }
 }
 
-fn settle(st: &Stat, w: &mut World, env: &Env, outs: &[Out], frozen: bool) {
+fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], frozen: bool) {
     let mut pay: BTreeMap<(u16, u32), f64> = BTreeMap::new();
     let mut aid = 0.0;
     for o in outs { aid += o.aid; for (t, v) in &o.remit { let k = match t { Remit::Firm(f) => (f.country().0, f.idx() as u32), Remit::Country(c) => (c.0, u32::MAX) }; *pay.entry(k).or_default() += v; } }
@@ -302,7 +302,7 @@ fn settle(st: &Stat, w: &mut World, env: &Env, outs: &[Out], frozen: bool) {
         }
         return;
     }
-    money::exchange(st, w, env);
+    money::exchange(st, w, data, env);
 }
 
 pub fn capital(c: &mut Country, v: f64, flow: Flow) -> f64 {
@@ -405,7 +405,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         confidence(st, c);
         out
     }).collect();
-    settle(st, w, &e, &outs, false);
+    settle(st, w, ctx.data, &e, &outs, false);
     crate::effects::publish(w, outs);
     shadow::world(st, w, ctx);
     crate::act::projects(st, w, ctx);

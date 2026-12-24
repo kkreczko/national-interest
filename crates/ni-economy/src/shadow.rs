@@ -13,9 +13,8 @@ fn mint(k: usize, world: f64, date: Date) -> Crypto {
     Crypto { name: name.into(), code: code.into(), price, supply, trust: if code == "LNR" { 0.45 } else { 0.8 }, mining: 0.0, holdings: vec![], history: vec![price as f32], privacy, proof_of_work: pow, appeal: share, price0: price, held: 0.0, base: [0.0; 2] }
 }
 
-const GANG_A: [&str; 16] = ["Czarna", "Iron", "Ghost", "Red", "Harbour", "Silent", "Golden", "Night", "Broken", "Salt", "Copper", "White", "Seventh", "Stone", "Velvet", "Northern"];
+const GANG_A: [&str; 16] = ["Black", "Iron", "Ghost", "Red", "Harbour", "Silent", "Golden", "Night", "Broken", "Salt", "Copper", "White", "Seventh", "Stone", "Velvet", "Northern"];
 const GANG_B: [&str; 14] = ["Circle", "Brotherhood", "Syndicate", "Cartel", "Hand", "Clan", "Wolves", "Company", "Ring", "Table", "Vipers", "Union", "Lanterns", "Dockers"];
-const GANG_PL: [&str; 8] = ["Grupa Stoczniowa", "Czarny Krąg", "Kompania Wschodnia", "Szajka Solna", "Bractwo Mostowe", "Nocna Zmiana", "Ferajna Praska", "Spółka Rzeźników"];
 
 pub fn init(st: &Stat, w: &mut World, ctx: &Ctx) {
     let world: f64 = w.countries.iter().map(|c| c.econ.m.gdp).sum();
@@ -34,7 +33,7 @@ pub fn init(st: &Stat, w: &mut World, ctx: &Ctx) {
         for k in 0..n {
             let id = GangId(w.gangs.len() as u16);
             let polish = w.countries[i].iso3 == "POL";
-            let name = (0..60).map(|r| if polish { GANG_PL[rng.below(8)].to_string() } else { let s = format!("{} {}", GANG_A[1 + rng.below(15)], GANG_B[rng.below(14)]); if r < 40 { s } else { format!("{s} {}", r - 38) } }).find(|s| !used.contains(s)).unwrap_or_else(|| format!("Syndicate {}", id.0));
+            let name = (0..60).map(|r| if polish { format!("#gang.pol.{}", rng.below(8)) } else { let s = format!("{} {}", GANG_A[1 + rng.below(15)], GANG_B[rng.below(14)]); if r < 40 { s } else { format!("{s} {}", r - 38) } }).find(|s| !used.contains(s)).unwrap_or_else(|| format!("Syndicate {}", id.0));
             used.push(name.clone());
             let c = &mut w.countries[i];
             let acc = c.econ.ledger.open(AccKind::Gang, false);

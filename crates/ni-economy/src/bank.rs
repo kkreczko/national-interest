@@ -217,7 +217,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             p.effects.insert("share_after".into(), s);
             if k == 4 && s > 0.05 { p.warnings.push("warn.volatile".into()); }
         }
-        a => return Err(format!("nieznana akcja {a}")),
+        a => return Err(format!("unknown action {a}")),
     }
     Ok(p)
 }

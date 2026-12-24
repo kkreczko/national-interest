@@ -616,7 +616,7 @@ pub fn check_goods(st: &Stat, c: &Country) -> Result<(), String> {
         let now: f64 = if st.storable[g] { c.regions.iter().map(|r| r.econ.stock[g]).sum() } else { 0.0 };
         let want = b.stock[g] + b.made[g] + b.imported[g] - b.used[g] - b.exported[g] - b.lost[g];
         let size = 1e-9 + b.made[g] + b.used[g] + b.stock[g] + b.imported[g];
-        if (now - want).abs() > 1e-6 * size { return Err(format!("{}: towar {g}: zapas {now} zamiast {want}", c.iso3)); }
+        if (now - want).abs() > 1e-6 * size { return Err(format!("{}: good {g}: stock {now} instead of {want}", c.iso3)); }
     }
     Ok(())
 }

@@ -208,8 +208,8 @@ fn flows(st: &Stat, w: &mut World, env: &Env) {
 
 struct Zone { ids: Vec<usize>, regime: FxRegime, anchor: String, rate: f64, rate0: f64, push: f64, step: f64, hold: f64, crawl: f64, slide: f64, done: bool }
 
-pub fn exchange(st: &Stat, w: &mut World, env: &Env) {
-    transitions(w);
+pub fn exchange(st: &Stat, w: &mut World, data: &GameData, env: &Env) {
+    transitions(w, data);
     revalue(st, w);
     governors(st, w);
     loans(w);
@@ -540,16 +540,16 @@ const WEALTH: [f64; 10] = [0.4, 0.4, 0.3, 1.3, 2.0, 0.8, 3.0, 0.05, 1.4, 0.0];
 
 pub fn yield_shift(x: &EconX, gdp: f64) -> f64 { (-0.045 * (x.bonds.central / gdp.max(1e-9) - x.cur.central0)).clamp(-0.02, 0.03) }
 
-fn transitions(w: &mut World) {
+fn transitions(w: &mut World, data: &GameData) {
     let date = w.date;
     let ready: Vec<CountryId> = w.countries.iter().filter(|c| c.econ.x.cur.moving.as_ref().is_some_and(|m| m.ready <= date)).map(|c| c.id).collect();
     for id in ready {
         let Some(m) = w.country_mut(id).econ.x.cur.moving.take() else { continue };
-        switch(w, id, &m);
+        switch(w, data, id, &m);
     }
 }
 
-pub fn switch(w: &mut World, id: CountryId, m: &Move) {
+pub fn switch(w: &mut World, data: &GameData, id: CountryId, m: &Move) {
     let date = w.date;
     let old = w.country(id).econ.x.cur.regime;
     let leaving = matches!(old, FxRegime::Union | FxRegime::Adopted);
@@ -558,7 +558,7 @@ pub fn switch(w: &mut World, id: CountryId, m: &Move) {
     let c = w.country_mut(id);
     if leaving && !joins {
         let short: String = c.iso3.chars().take(2).chain("N".chars()).collect();
-        c.currency = CurrencyDef { code: short, name_pl: "nowa waluta".into(), name_en: "new currency".into(), per_usd: c.currency.per_usd };
+        c.currency = CurrencyDef { code: short, name_pl: data.text("pl", "currency.new").into(), name_en: data.text("en", "currency.new").into(), per_usd: c.currency.per_usd };
         let x = &mut c.econ.x;
         x.cur.fx_debt = 0.75;
         x.cur.jolt += 0.28;
