@@ -1,132 +1,132 @@
-# Protokół klient–serwer
-Ramka: 4 bajty długości (big endian) + JSON UTF-8. Zapytanie `{id, method, params}`, odpowiedź `{id, ok, result|error}`, powiadomienie `{push, data}`.
+# Client–server protocol
+Frame: 4 length bytes (big endian) + UTF-8 JSON. Request `{id, method, params}`, response `{id, ok, result|error}`, notification `{push, data}`.
 
-Metody modułów mają postać `<moduł>.<metoda>`; każdy moduł dopisuje swoją sekcję poniżej.
+Module methods have the form `<module>.<method>`; every module adds its own section below.
 
-**Kwoty w tekstach.** Serwer pisze kwotę jako `¤12.5¤` (miliony jednostek modelu, w szablonie `{amount:money}`). Klient pokazuje ją w walucie gracza (`I18n.local`, `I18n.amounts`), a modelom językowym trafia ona jako miliony dolarów.
+**Amounts in texts.** The server writes an amount as `¤12.5¤` (millions of model units, in a template `{amount:money}`). The client shows it in the player's currency (`I18n.local`, `I18n.amounts`), and language models receive it as millions of dollars.
 
-## Serwer (`crates/ni-server/src/views.rs`)
-| Metoda | Parametry | Wynik |
+## Server (`crates/ni-server/src/views.rs`)
+| Method | Parameters | Result |
 |---|---|---|
-| `hello` | `token?` | wersja; przy serwerze z hasłem musi być pierwsza |
-| `static.defs` | – | towary, branże, polityki, państwa, regiony, akcje z parametrami i tekstami; `start` rok tych danych, `starts` dostępne lata startu (nazwa i opis epoki w tekstach `start.<rok>` i `start.<rok>.desc`) |
-| `static.era` | `start` | `{start, countries}`: lista państw z danego roku startu, w tej samej kolejności co w `static.defs` |
-| `game.new` | `mode: play/observer/editor`, `start?` (rok startu, domyślnie 2027), `country`, `seed?`, `lang`, `turn_months`, `llm: {ISO: dostawca}`, `name` | status |
+| `hello` | `token?` | version; with a password-protected server it must come first |
+| `static.defs` | – | goods, industries, policies, countries, regions, actions with parameters and texts; `start` the year of these data, `starts` the available start years (name and description of the era in the texts `start.<year>` and `start.<year>.desc`) |
+| `static.era` | `start` | `{start, countries}`: list of countries of the given start year, in the same order as in `static.defs` |
+| `game.new` | `mode: play/observer/editor`, `start?` (start year, 2027 by default), `country`, `seed?`, `lang`, `turn_months`, `llm: {ISO: provider}`, `name` | status |
 | `game.new` with a scenario | `programme: <id>` from `static.defs.programmes` (`[{id, country, text, points: [{pl, en}]}]`, names in the texts `programme.<id>` and `programme.<id>.desc`), `enact?` (default: true for `observer`) | status; `meta.programme = {id, country, enacted, due, later, report, after}`. The country comes from the programme. With `enact` the whole programme is decreed on day one (`report`: per point `{text, title, done: [{law: [changes]} or {action, params, name, result}, each with `error` on failure], lost, problem}`); actions waiting for a refusal sit in `later` and run after 7 months (`after`). Without `enact` the client fills Law → Programme with `text`. Only for the base start year |
-| `game.join` | `name`, `country` | numer gracza |
+| `game.join` | `name`, `country` | player number |
 | `game.saves`, `game.save {name}`, `game.load {file}` | | |
-| `game.status` | – | data `{year, month}`, gracze, `busy`, `auto` |
-| `game.settings` | `turn_months`, `interrupt`, `lang` (pl, en; zmienia język tekstów serwera) | gracz |
-| `game.end_turn` | – | start liczenia; potem powiadomienia `turn` i `turn_end` |
-| `game.auto` | `on`, `delay_ms` | obserwator i edytor |
-| `action.preview`, `action.execute` | `action`, `params`, w edytorze też `country` | prognoza; wynik z tekstem |
-| `talk.send` | `person`, `text` | wynik rozmowy |
-| `law.translate` | `text` | tytuł, `ops`, opis po ludzku, `unsupported`; potem `politics.bill` |
-| `press.issue` | `date?`, `country?` | gazeta; lepsza redakcja przychodzi jako `press`. Artykuł ma `photo` (`{id, name, female, face, age, country, role}` albo null) i `place` (państwo do flagi, gdy nie ma zdjęcia) |
-| `world.map` | `layer`, `good?` | wartości i właściciele w kolejności regionów |
+| `game.status` | – | date `{year, month}`, players, `busy`, `auto` |
+| `game.settings` | `turn_months`, `interrupt`, `lang` (pl, en; changes the language of server texts) | player |
+| `game.end_turn` | – | start of the computation; then the notifications `turn` and `turn_end` |
+| `game.auto` | `on`, `delay_ms` | observer and editor |
+| `action.preview`, `action.execute` | `action`, `params`, in the editor also `country` | forecast; result with a text |
+| `talk.send` | `person`, `text` | result of the conversation |
+| `law.translate` | `text` | title, `ops`, a plain description, `unsupported`; then `politics.bill` |
+| `press.issue` | `date?`, `country?` | newspaper; a better edited version arrives as `press`. An article has `photo` (`{id, name, female, face, age, country, role}` or null) and `place` (the country for the flag when there is no photo) |
+| `world.map` | `layer`, `good?` | values and owners in the order of regions |
 | `world.countries`, `world.country {country}`, `world.region {region}` | | |
-| `world.history` | `country`, `metrics[]` | szeregi miesięczne |
-| `world.explain` | `country`, `metric`, `months` | składniki „dlaczego?” |
-| `world.events` | `since`, `country?`, `min` | zdarzenia z tekstem |
-| `world.search` | `kinds[]`, `search`, `country?` | do 60 podmiotów `{id, name, country}` |
-| `ai.options` | `country` | ruchy, które rozważa państwo |
-| `llm.info`, `llm.config`, `llm.key`, `llm.test`, `llm.local`, `llm.download` | | ustawienia modeli |
-| `compare.start {countries, seeds, years, start?}`, `compare.report` | | algorytm kontra model |
+| `world.history` | `country`, `metrics[]` | monthly series |
+| `world.explain` | `country`, `metric`, `months` | components of “why?” |
+| `world.events` | `since`, `country?`, `min` | events with a text |
+| `world.search` | `kinds[]`, `search`, `country?` | up to 60 entities `{id, name, country}` |
+| `ai.options` | `country` | moves the country is considering |
+| `llm.info`, `llm.config`, `llm.key`, `llm.test`, `llm.local`, `llm.download` | | model settings |
+| `compare.start {countries, seeds, years, start?}`, `compare.report` | | algorithm against model |
 
-Powiadomienia: `game`, `players`, `turn {done,total}`, `turn_end {stopped_by}`, `press {key}`, `chat`, `ai_log`, `compare`, `error`. Po awarii tury serwer przywraca ostatni autozapis, wysyła `error`, a potem zwykłe `turn_end`.
-Rok startu partii jest w `meta.start` statusu i w zapisie gry; zapis bez tego pola pochodzi z 2027 r.
-Data w parametrach i zdarzeniach to liczba miesięcy od roku 0 (`rok*12 + miesiąc-1`). `game.status` podaje rok i miesiąc osobno.
+Notifications: `game`, `players`, `turn {done,total}`, `turn_end {stopped_by}`, `press {key}`, `chat`, `ai_log`, `compare`, `error`. When a turn breaks down the server restores the last autosave, sends `error` and then an ordinary `turn_end`.
+The start year of a game is in `meta.start` of the status and in the save; a save without this field dates from 2027.
+A date in parameters and events is the number of months since year 0 (`year*12 + month-1`). `game.status` gives the year and the month separately.
 
-## Gospodarka (`economy.*`)
-Parametr `country` (kod ISO, numer albo `country:<id>`, domyślnie państwo gracza) i `lang`. Towary i branże wskazuje się identyfikatorem z danych (`steel`, `car_ind`), firmy przez `firm:<id>`, regiony przez identyfikator albo `region:<id>`. Prawie każdy element listy ma `id` i `name` (gotowy napis).
+## Economy (`economy.*`)
+Parameter `country` (ISO code, number or `country:<id>`, the player's country by default) and `lang`. Goods and industries are named by their data identifier (`steel`, `car_ind`), firms by `firm:<id>`, regions by identifier or `region:<id>`. Almost every list element has `id` and `name` (a ready caption).
 
-**Pieniądze.** Kwoty bez dopisku są w milionach „jednostek modelu”: 1 jednostka = 1 dolar w styczniu roku startu. Obiekt `money: {code, per_unit, fx}` pozwala je pokazać: kwota × `per_unit` = waluta kraju `code`, kwota / `fx` = dolary. Pola z końcówką `_usd` są już w milionach dolarów. Udziały, stopy i zmiany to ułamki (0,031 = 3,1%). Liczba pracowników w tysiącach. Płaca `wage` to miesięczna kwota na osobę w jednostkach, nie w milionach.
+**Money.** Amounts without a note are in millions of “model units”: 1 unit = 1 dollar in January of the start year. The object `money: {code, per_unit, fx}` makes it possible to show them: amount × `per_unit` = the country's currency `code`, amount / `fx` = dollars. Fields ending in `_usd` are already in millions of dollars. Shares, rates and changes are fractions (0.031 = 3.1%). Numbers of workers are in thousands. The wage `wage` is a monthly amount per person in units, not in millions.
 
-| Metoda | Parametry | Wynik |
+| Method | Parameters | Result |
 |---|---|---|
-| `economy.overview` | | `gdp, gdp_usd, gdp_real, per_person_usd, growth, inflation, expected_inflation, unemployment, natural_unemployment, labor_force, wage, wages[{id, name, value}]` (1 = poziom startowy, realnie), `gini, consumer_confidence, business_confidence, productivity_growth, sectors[{id, name, value, share}], uses[{id, name, value}], exports, imports, revenue, spending, balance, debt, debt_gdp, policy_rate, loan_rate, bond_yield, fx, reserves_usd, stock_index, shadow_share, energy_security, history{gdp_real[], cpi[]}` (24 miesiące), `shortages[{id, name, missing}]` |
-| `economy.budget` | | `revenue[]` i `spending[]`: `{id, name, month, year, share}` (`share` to część PKB), `revenue_total, spending_total, balance, balance_gdp, debt, debt_gdp, yield, average_yield, interest_year, indexation_year, funding` (jaką część potrzeb rynek chce sfinansować), `collection` (ściągalność), `restraint{cut_gdp, held, deficit, limit, by_law}` (jaką część wydatków wstrzymuje ministerstwo finansów i do jakiego deficytu dąży; `by_law` = nakazuje to ustawa o limicie deficytu), `default_months`, `cash` (tylko własne państwo) |
-| `economy.market` | `category?, search?, sort: demand/price/shortage/imports/exports` | `categories[{id, name}], goods[{id, name, category, price, price_change, price_real, output, demand, imports, exports, import_share, shortage, stock_weeks, world_price, capped, black_market, reserve_weeks}]`; `price` 1 = cena startowa hurtowa, `output`…`exports` to wartości roczne, `shortage` 0,1 = brakuje 10% zapotrzebowania |
-| `economy.good` | `good` | to samo dla jednego towaru oraz `makers[], users[], use[{id, name, value}]` (branże, domy, państwo, inwestycje), `suppliers[]` i `buyers[]` `{id, name, usd, share, relation}`, `regions[{id, name, price, stock_weeks}], firms[], measures[]` |
-| `economy.industries` | `sector?` | `sectors[], industries[{id, ref, name, sector, output, output_change, margin, profit, workers, load, cost_change, knowhow, supplied, firms}]`; `load` = wykorzystanie mocy, `supplied` = pokrycie potrzeb surowcowych |
-| `economy.industry` | `industry` | jw. oraz `year` (rachunek roczny), `inputs[{id, name, share, price_change, shortage}], outputs[], regions[{id, name, output, workers}], firm_list[], concentration` (udział trzech największych) |
+| `economy.overview` | | `gdp, gdp_usd, gdp_real, per_person_usd, growth, inflation, expected_inflation, unemployment, natural_unemployment, labor_force, wage, wages[{id, name, value}]` (1 = starting level, in real terms), `gini, consumer_confidence, business_confidence, productivity_growth, sectors[{id, name, value, share}], uses[{id, name, value}], exports, imports, revenue, spending, balance, debt, debt_gdp, policy_rate, loan_rate, bond_yield, fx, reserves_usd, stock_index, shadow_share, energy_security, history{gdp_real[], cpi[]}` (24 months), `shortages[{id, name, missing}]` |
+| `economy.budget` | | `revenue[]` and `spending[]`: `{id, name, month, year, share}` (`share` is a fraction of GDP), `revenue_total, spending_total, balance, balance_gdp, debt, debt_gdp, yield, average_yield, interest_year, indexation_year, funding` (what part of the needs the market is willing to finance), `collection` (how much of the tax due is collected), `restraint{cut_gdp, held, deficit, limit, by_law}` (what part of spending the finance ministry holds back and what deficit it aims for; `by_law` = a deficit limit law orders it), `default_months`, `cash` (own country only) |
+| `economy.market` | `category?, search?, sort: demand/price/shortage/imports/exports` | `categories[{id, name}], goods[{id, name, category, price, price_change, price_real, output, demand, imports, exports, import_share, shortage, stock_weeks, world_price, capped, black_market, reserve_weeks}]`; `price` 1 = the starting wholesale price, `output`…`exports` are yearly values, `shortage` 0.1 = 10% of demand is missing |
+| `economy.good` | `good` | the same for one good and `makers[], users[], use[{id, name, value}]` (industries, households, state, investment), `suppliers[]` and `buyers[]` `{id, name, usd, share, relation}`, `regions[{id, name, price, stock_weeks}], firms[], measures[]` |
+| `economy.industries` | `sector?` | `sectors[], industries[{id, ref, name, sector, output, output_change, margin, profit, workers, load, cost_change, knowhow, supplied, firms}]`; `load` = capacity use, `supplied` = how far material needs are covered |
+| `economy.industry` | `industry` | as above and `year` (yearly account), `inputs[{id, name, share, price_change, shortage}], outputs[], regions[{id, name, output, workers}], firm_list[], concentration` (share of the three largest) |
 | `economy.firms` | `industry?, region?, ownership: private/listed/state/foreign?, search?, bankrupt?, sort: revenue/profit/loss/workers/debt/value, offset, limit` | `total, firms[{id, name, industry, industry_name, ownership, ownership_name, region, revenue, profit, workers, value, debt, bankrupt, ceo{id, name}}]` |
-| `economy.firm` | `firm` (`firm:<id>`, także zagraniczna) | wiersz firmy oraz `country, money, hq, year{revenue, subsidy, inputs, energy, wages, tax, audit, interest, carbon, other, profit}` (koszty ujemne), `history[]` (zysk miesięczny, do 36), `share_price, cash, market_share, plants[{region, name, output, load, workers, profit}], owners[{id\|null, name, share}], owns[], people[{id, name, kind, strength}]` (jawne powiązania), `contracts[]` (budowy), `news[{date, title}]`; `hidden` (ukryte dochody) tylko w trybie obserwatora |
-| `economy.trade` | | `exports_usd, imports_usd, exports_gdp, imports_gdp, partners[{id, name, imports_usd, exports_usd, relation, free_trade, measures}], goods[{id, name, imports_usd, exports_usd, import_share}], dependencies[{id, name, supplier, share, relation}]` (od kogo zależymy, najgroźniejsze najpierw), `contracts[], measures[]` |
+| `economy.firm` | `firm` (`firm:<id>`, foreign ones too) | the firm's row and `country, money, hq, year{revenue, subsidy, inputs, energy, wages, tax, audit, interest, carbon, other, profit}` (costs negative), `history[]` (monthly profit, up to 36), `share_price, cash, market_share, plants[{region, name, output, load, workers, profit}], owners[{id\|null, name, share}], owns[], people[{id, name, kind, strength}]` (open ties), `contracts[]` (construction), `news[{date, title}]`; `hidden` (hidden income) only in observer mode |
+| `economy.trade` | | `exports_usd, imports_usd, exports_gdp, imports_gdp, partners[{id, name, imports_usd, exports_usd, relation, free_trade, measures}], goods[{id, name, imports_usd, exports_usd, import_share}], dependencies[{id, name, supplier, share, relation}]` (whom we depend on, the most dangerous first), `contracts[], measures[]` |
 | `economy.trade` | `partner` | `partner, relation, imports_usd, exports_usd, imports[{id, name, usd}], exports[], contracts[], measures[{ours, op, since}]` |
-| `economy.finance` | | `central_bank{policy_rate, real_rate, neutral_rate, target, path, independence, expected_inflation, reserves_usd, reserve_months, printed, zone[]}` (`zone`: inne państwa tej samej waluty; `path`: cel przejściowy, którym bank schodzi z wysokiej inflacji do `target`; `neutral_rate` zawiera poprawkę, której bank uczy się z długo chybionej inflacji), `currency{code, name, per_usd, change, capital_inflow_usd, foreign_assets_usd}` (`change` > 0: waluta słabsza niż na starcie), `bonds{debt, debt_gdp, yield, average_yield, spread, funding, default_months, holders[]}`, `banks{equity, required, health, loans, bad_loans, bad_share, deposits, loan_rate, credit, panic, firm_debt, small_debt, household_debt}` (`health` 1 = wymagany kapitał), `stocks{index, value, top[]}` |
-| `economy.monetary` | | `regime{id: float/managed/peg/board/union/adopted, name, about, anchor, band, parity, since, pressure` (0–1, siła ataku na kurs)`, overvalued` (ułamek)`, defence` (rezerwy wobec możliwego odpływu)`, members[], moving{to, name, anchor, ready}}, currency{code, name, per_usd, change}, reserves{usd, usable_usd, frozen_usd, months` (importu)`, assets[{id, name, usd, share, frozen}], intervention_usd{monthly, months, quiet}, swaps[{id, name, usd, until}], imf{total_usd, drawn_usd, owed_usd, since, deficit_limit, deficit, ok}}, bank{policy_rate, next_rate, reasons[{text, value}], ordered, ordered_months` (stopa z polecenia rządu wygasa po roku)`, target, inflation, expected_inflation, independence, real_independence, credibility, pressure, governor{id, name, stance, stance_name, hawk, loyalty}, promise{direction, until}}, balance_sheet{bonds, bonds_gdp, reserves, printed, program_gdp, program_months, reserve_requirement}, trust{foreign_savings, foreign_debt, debt_change, flight_month, deposit_freeze, digital}, regimes[{regime, name, about, anchor, months, capital, error, hurdles[]}], history{fx[], policy_rate[], inflation[], reserves_usd[]}` (24 miesiące). Obcemu państwu rezerwy pokazujemy w zaokrągleniu, a `loyalty` i `intervention_usd` są puste |
-| `economy.housing` | | `flats` (tys.)`, building, started_month, finished_month, delay_months, price` (kwota za mieszkanie, mln)`, price_index, month_change, year_change, real_index, rent_index, price_rent` (cena wobec czynszu, 1 = start)`, price_income` (ile rocznych dochodów rodziny kosztuje mieszkanie)`, value, mortgages{debt, debt_gdp, loan_to_value, new_month, fixed_rate, variable_rate, average_rate, fixed_share, default_rate, losses_year, consumer_debt}, owners` (udział właścicieli)`, caution` (ostrożność rodzin)`, tools[{id, name, value, min, max}]` (polityki do zmiany ustawą)`, regions[{id, name, flats, building, finished, started, price, price_index, price_change, expected, price_income, mortgages, loan_to_value, default_rate, quality, rent}], history{price[], real_price[]}` (37 miesięcy) |
-| `economy.shadow` | | `share, undeclared_work, lost_taxes, organized, transit, interdiction, black_market[], gangs[{id, name, home, influence, power, heat, goods[]}]`; własne państwo dodatkowo `markets[{id, name, street_value, exports, imports, markup, sources[]}], laundered, bribes` i `revenue` gangów. `estimate: true` oznacza zaokrąglone szacunki policji |
+| `economy.finance` | | `central_bank{policy_rate, real_rate, neutral_rate, target, path, independence, expected_inflation, reserves_usd, reserve_months, printed, zone[]}` (`zone`: other countries with the same currency; `path`: the transitional target by which the bank walks down from high inflation to `target`; `neutral_rate` includes a correction the bank learns from inflation that has been missing the target for long), `currency{code, name, per_usd, change, capital_inflow_usd, foreign_assets_usd}` (`change` > 0: the currency is weaker than at the start), `bonds{debt, debt_gdp, yield, average_yield, spread, funding, default_months, holders[]}`, `banks{equity, required, health, loans, bad_loans, bad_share, deposits, loan_rate, credit, panic, firm_debt, small_debt, household_debt}` (`health` 1 = the required capital), `stocks{index, value, top[]}` |
+| `economy.monetary` | | `regime{id: float/managed/peg/board/union/adopted, name, about, anchor, band, parity, since, pressure` (0–1, strength of the attack on the rate)`, overvalued` (fraction)`, defence` (reserves against the possible outflow)`, members[], moving{to, name, anchor, ready}}, currency{code, name, per_usd, change}, reserves{usd, usable_usd, frozen_usd, months` (of imports)`, assets[{id, name, usd, share, frozen}], intervention_usd{monthly, months, quiet}, swaps[{id, name, usd, until}], imf{total_usd, drawn_usd, owed_usd, since, deficit_limit, deficit, ok}}, bank{policy_rate, next_rate, reasons[{text, value}], ordered, ordered_months` (a rate set on the government's order expires after a year)`, target, inflation, expected_inflation, independence, real_independence, credibility, pressure, governor{id, name, stance, stance_name, hawk, loyalty}, promise{direction, until}}, balance_sheet{bonds, bonds_gdp, reserves, printed, program_gdp, program_months, reserve_requirement}, trust{foreign_savings, foreign_debt, debt_change, flight_month, deposit_freeze, digital}, regimes[{regime, name, about, anchor, months, capital, error, hurdles[]}], history{fx[], policy_rate[], inflation[], reserves_usd[]}` (24 months). For a foreign country reserves are shown rounded, and `loyalty` and `intervention_usd` are empty |
+| `economy.housing` | | `flats` (thousands)`, building, started_month, finished_month, delay_months, price` (amount per flat, millions)`, price_index, month_change, year_change, real_index, rent_index, price_rent` (price against rent, 1 = start)`, price_income` (how many yearly family incomes a flat costs)`, value, mortgages{debt, debt_gdp, loan_to_value, new_month, fixed_rate, variable_rate, average_rate, fixed_share, default_rate, losses_year, consumer_debt}, owners` (share of owners)`, caution` (caution of families)`, tools[{id, name, value, min, max}]` (policies to be changed by law)`, regions[{id, name, flats, building, finished, started, price, price_index, price_change, expected, price_income, mortgages, loan_to_value, default_rate, quality, rent}], history{price[], real_price[]}` (37 months) |
+| `economy.shadow` | | `share, undeclared_work, lost_taxes, organized, transit, interdiction, black_market[], gangs[{id, name, home, influence, power, heat, goods[]}]`; own country additionally `markets[{id, name, street_value, exports, imports, markup, sources[]}], laundered, bribes` and the `revenue` of gangs. `estimate: true` marks rounded police estimates |
 | `economy.crypto` | | `coins[{code, name, price, month_change, year_change, supply, market_usd, trust, privacy, mined, mining_usd, history[], ours{amount, usd}, holders[]}], policy, miners[{id, name, twh, share}], state_mining{budget_gdp, coin}` |
-| `economy.projects` | | `active[]` i `finished[]`: `{index, kind, name, industry, owner, region, to, size, unit, cost, spent, progress, started, months_left, contractor, done, cancelled}` |
-| `economy.project_kinds` | `region?` | katalog budów z kosztem w tym regionie: `kinds[{id, name, about, min, max, size, unit, to: required/optional/none, industry, cost, months, error?, options[]}], contractors[]`; dokładny koszt daje `action.preview` |
+| `economy.projects` | | `active[]` and `finished[]`: `{index, kind, name, industry, owner, region, to, size, unit, cost, spent, progress, started, months_left, contractor, done, cancelled}` |
+| `economy.project_kinds` | `region?` | catalogue of constructions with the cost in this region: `kinds[{id, name, about, min, max, size, unit, to: required/optional/none, industry, cost, months, error?, options[]}], contractors[]`; the exact cost comes from `action.preview` |
 | `economy.energy` | | `security, electricity{demand_twh, output_twh, imports_twh, exports_twh, price_change, shortage, crypto_twh, sources[{id, name, twh, share, load, cost_change}], partners[]}, gas{demand_twh, import_share, price_change, shortage, lng_need_twh, lng_capacity_twh, suppliers[{…, open, lng}]}, oil{…}, reserves[{id, name, weeks, planned}]` |
-| `economy.regions` | | `regions[{id, name, gdp, share, per_person_usd, unemployment, employed, transport, power, digital, housing, damage, occupied_by, industries[]}]`; infrastruktura: 1 = norma bogatego kraju |
-| `economy.network` | `mode?, world?, brief?` | `regions` (liczba węzłów lądowych, dalej są akweny), `edges[{i, a, b, mode: road/rail/sea/pipeline_oil/pipeline_gas/power, capacity, load, damage, closed, new}]`; `load` 1 = pełna przepustowość. Z `brief: true` zamiast `edges`: `state[[i, load, szkody albo 1 gdy zamknięte]]` i `new[]` (pełne opisy krawędzi zbudowanych w grze) |
+| `economy.regions` | | `regions[{id, name, gdp, share, per_person_usd, unemployment, employed, transport, power, digital, housing, damage, occupied_by, industries[]}]`; infrastructure: 1 = the norm of a rich country |
+| `economy.network` | `mode?, world?, brief?` | `regions` (number of land nodes, basins follow), `edges[{i, a, b, mode: road/rail/sea/pipeline_oil/pipeline_gas/power, capacity, load, damage, closed, new}]`; `load` 1 = full capacity. With `brief: true` instead of `edges`: `state[[i, load, damage or 1 when closed]]` and `new[]` (full descriptions of edges built during the game) |
 
-Akcje: `economy.project {kind, region?, to?, industry?, size?, count?, contractor?}` (bez `region` gra sama wybiera miejsca, gdzie potrzeba jest największa; `count` to liczba sztuk o wielkości `size`, rozłożona po regionach; wynik ma `projects[]`, a rurociągi i linie energetyczne nadal wymagają `region` i `to`), `cancel_project {project}` (`index` z listy), `reserve {good, weeks}` (ujemne uwalnia), `inspect_firm {firm}`, `rescue_firm {firm, amount, shares?}`, `rescue_bank {amount}` (część PKB), `print_money {amount}` (część PKB), `crypto_mine {coin, amount}` (część PKB rocznie, 0 kończy), `crypto_trade {coin, side: buy|sell, amount}`. Podatki, cła, dotacje, nacjonalizacja i reszta idą przez ustawy (`politics.bill`, `politics.decree`).
+Actions: `economy.project {kind, region?, to?, industry?, size?, count?, contractor?}` (without `region` the game itself picks the places where the need is greatest; `count` is the number of pieces of size `size`, spread over regions; the result has `projects[]`, and pipelines and power lines still require `region` and `to`), `cancel_project {project}` (`index` from the list), `reserve {good, weeks}` (negative releases), `inspect_firm {firm}`, `rescue_firm {firm, amount, shares?}`, `rescue_bank {amount}` (fraction of GDP), `print_money {amount}` (fraction of GDP), `crypto_mine {coin, amount}` (fraction of GDP per year, 0 ends it), `crypto_trade {coin, side: buy|sell, amount}`. Taxes, tariffs, subsidies, nationalisation and the rest go through laws (`politics.bill`, `politics.decree`).
 
-Pieniądz (grupa `monetary`): `economy.currency_regime {regime, anchor?, band?}`, `intervene {side: buy|sell, amount, months?, quiet?}` (część rezerw), `swap_line {country, amount}`, `imf_loan {amount}`, `set_rate {rate, free?}` (działa przy niskiej niezależności banku, `free` oddaje decyzję bankowi), `pressure_bank {direction: lower|higher, public?}`, `bond_program {side, amount, months}`, `rate_promise {direction: lower|steady|higher, months}`, `redenominate {zeros}`, `deposit_freeze {months}` (0 odmraża), `reserve_mix {asset: usd|eur|cny|gold|crypto, share}`. Kwoty swapów, pożyczek i programów to część PKB. Prezesa banku powołuje i odwołuje `politics.appoint` / `politics.dismiss`. Polityki z tej dziedziny: `reserve_requirement` (rezerwa obowiązkowa), `export_conversion` (przymusowa wymiana wpływów z eksportu), `digital_currency` (cyfrowa waluta państwa), a wcześniej istniejące to `cb_independence`, `inflation_target`, `fx_intervention`, `capital_controls`.
+Money (group `monetary`): `economy.currency_regime {regime, anchor?, band?}`, `intervene {side: buy|sell, amount, months?, quiet?}` (fraction of reserves), `swap_line {country, amount}`, `imf_loan {amount}`, `set_rate {rate, free?}` (works when the bank's independence is low, `free` gives the decision back to the bank), `pressure_bank {direction: lower|higher, public?}`, `bond_program {side, amount, months}`, `rate_promise {direction: lower|steady|higher, months}`, `redenominate {zeros}`, `deposit_freeze {months}` (0 unfreezes), `reserve_mix {asset: usd|eur|cny|gold|crypto, share}`. Amounts of swaps, loans and programmes are fractions of GDP. The bank's governor is appointed and dismissed with `politics.appoint` / `politics.dismiss`. Policies of this field: `reserve_requirement` (minimum reserves), `export_conversion` (forced conversion of export revenue), `digital_currency` (a digital state currency); the ones that existed before are `cb_independence`, `inflation_target`, `fx_intervention`, `capital_controls`.
 
-Mieszkania: polityki `down_payment` (wkład własny), `debt_service_limit` (rata do dochodu), `down_payment_guarantee`, `mortgage_subsidy` (dopłata do stopy), `vacancy_tax`, `spend_housing` (budowa publiczna). Limit czynszu to limit ceny towaru `housing`, a pojedyncze osiedle to `economy.project` z `kind: housing`. Zdarzenia: `housing_boom`, `housing_crash`, `mortgage_squeeze`.
+Housing: the policies `down_payment` (own contribution), `debt_service_limit` (instalment against income), `down_payment_guarantee`, `mortgage_subsidy` (subsidy to the rate), `vacancy_tax`, `spend_housing` (public construction). A rent cap is a price cap on the good `housing`, and a single estate is `economy.project` with `kind: housing`. Events: `housing_boom`, `housing_crash`, `mortgage_squeeze`.
 
-Rodzaje budów: `road, rail` (mln t rocznie), `port`, `lng` (TWh rocznie), `pipeline_oil`, `pipeline_gas`, `power_line` (MW), `power_plant` (MW, `industry`: `power_coal|power_gas|power_nuclear|power_renewable`), `factory` (wartość rocznej produkcji), `housing` (tys. mieszkań), `digital` (przyrost pokrycia), `hospital` (łóżka), `university` (tys. miejsc).
-Klucze napisów dla opcji: `project.*`, `unit.*`, `ownership.*`, `side.*`.
+Kinds of construction: `road, rail` (m t per year), `port`, `lng` (TWh per year), `pipeline_oil`, `pipeline_gas`, `power_line` (MW), `power_plant` (MW, `industry`: `power_coal|power_gas|power_nuclear|power_renewable`), `factory` (value of yearly output), `housing` (thousands of flats), `digital` (gain in coverage), `hospital` (beds), `university` (thousands of places).
+Text keys for options: `project.*`, `unit.*`, `ownership.*`, `side.*`.
 
-## Państwa (`nations.*`)
-Parametr `country` to kod ISO albo numer; bez niego państwo gracza.
+## Countries (`nations.*`)
+The parameter `country` is an ISO code or a number; without it, the player's country.
 
-| Metoda | Wynik |
+| Method | Result |
 |---|---|
-| `nations.relations` | lista `{country, score, trust, threat, trade, allied, war, sanctions:[nasze, ich], credibility}`; `trust` i `threat` tylko dla własnego państwa |
+| `nations.relations` | list of `{country, score, trust, threat, trade, allied, war, sanctions:[ours, theirs], credibility}`; `trust` and `threat` for one's own country only |
 | `nations.treaties` | `{kind, text, members, since, until, secret}` |
-| `nations.wars` | `{name, attackers, defenders, since, until, outcome, score, exhaustion, losses (tys.), civilian (tys.), front:[[region, postęp]], goal}` |
-| `nations.threats` | nierozstrzygnięte ultimata `{id, from, to, demand, means, text, made, deadline, nuclear}` |
-| `nations.offers` | propozycje do nas i od nas `{id, from, to, what:{kind,…}, until}` |
-| `nations.accession` | bloki: `{bloc, member, progress, terms:[{text, value}]}` |
-| `nations.military` | własne siły dokładnie, cudze według wywiadu |
-| `nations.ai` | plan, cele i dziennik decyzji (własne państwo albo tryb obserwatora) |
+| `nations.wars` | `{name, attackers, defenders, since, until, outcome, score, exhaustion, losses (thousands), civilian (thousands), front:[[region, progress]], goal}` |
+| `nations.threats` | unresolved ultimatums `{id, from, to, demand, means, text, made, deadline, nuclear}` |
+| `nations.offers` | proposals to us and from us `{id, from, to, what:{kind,…}, until}` |
+| `nations.accession` | blocs: `{bloc, member, progress, terms:[{text, value}]}` |
+| `nations.military` | own forces exactly, others according to intelligence |
+| `nations.ai` | plan, goals and log of decisions (own country or observer mode) |
 
-Pozostałe akcje dyplomatyczne: `nations.diplomatic_ties {country, step: break|restore|expel}`, `found_bloc {name, members: [ISO] albo tekst po przecinku, kind: alliance|union}` (każde państwo decyduje samo, odmowa nie jest ostateczna), `bloc_stance {bloc, topic: green_deal|treaty|common_army|primacy|migration, stance: support|reject}`, `pledge {country, what: no_troops}`. `nations.demand` zna też `return_object` z polem `object`.
+Other diplomatic actions: `nations.diplomatic_ties {country, step: break|restore|expel}`, `found_bloc {name, members: [ISO] or comma-separated text, kind: alliance|union}` (every country decides for itself, a refusal is not final), `bloc_stance {bloc, topic: green_deal|treaty|common_army|primacy|migration, stance: support|reject}`, `pledge {country, what: no_troops}`. `nations.demand` also knows `return_object` with the field `object`.
 
-### Organizacje międzynarodowe
+### International organisations
 
-`nations.orgs {country}` zwraca wszystko naraz (daty jako liczba miesięcy, kwoty w mln USD):
+`nations.orgs {country}` returns everything at once (dates as numbers of months, amounts in m USD):
 
-| Pole | Zawartość |
+| Field | Content |
 |---|---|
 | `bodies` | `{id: un|fund|trade|atom|court, name, about, members, suspended, mine: member|suspended|out, head}` |
-| `council`, `next_council` | skład Rady `{country, permanent, until, group, vetoes}` i wybrani na przyszły rok |
-| `agenda` | sprawy na świecie `{text, target, victim, gravity, options:[{kind, scope, yes, vetoes, passes}]}`; `options` to prognoza głosowania dla każdego środka |
-| `drafts` | projekty i historia: `{id, kind, scope, target, victim, sponsor, assembly, vote_on, stage: tabled|passed|failed|vetoed|withdrawn, yes, no, unknown, passes, ballots:[{country, vote, veto, sure, why}], voting, may_veto, mine}` |
-| `regimes`, `mandates` | sankcje ONZ z liczbą wykonawców, znanymi omijającymi i datą przeglądu; mandaty na użycie siły, strefę zakazu lotów i inspekcje |
-| `missions` | misje pokojowe z kontyngentami, skutecznością i stratami |
-| `programmes`, `loans`, `trouble` | programy Funduszu (`phase: asked|active|held|repaying|closed|refused|broken`, warunki, głosy wierzycieli), pożyczki Banku, nasze kłopoty i udział w głosach |
-| `cases` | sprawy Trybunału: `stage: watch|inquiry|indicted|closed`, dowody, fakty, podejrzani |
-| `atom`, `disputes`, `isolation`, `me` | inspekcje atomowe, spory handlowe, izolacja państw, nasze zaległości i status |
+| `council`, `next_council` | the Council's members `{country, permanent, until, group, vetoes}` and those elected for next year |
+| `agenda` | matters in the world `{text, target, victim, gravity, options:[{kind, scope, yes, vetoes, passes}]}`; `options` is a forecast of the vote for every measure |
+| `drafts` | drafts and history: `{id, kind, scope, target, victim, sponsor, assembly, vote_on, stage: tabled|passed|failed|vetoed|withdrawn, yes, no, unknown, passes, ballots:[{country, vote, veto, sure, why}], voting, may_veto, mine}` |
+| `regimes`, `mandates` | UN sanctions with the number of enforcers, the known evaders and the review date; mandates to use force, for a no-fly zone and for inspections |
+| `missions` | peacekeeping missions with contingents, effectiveness and losses |
+| `programmes`, `loans`, `trouble` | programmes of the Fund (`phase: asked|active|held|repaying|closed|refused|broken`, conditions, votes of the creditors), loans of the Bank, our troubles and share of votes |
+| `cases` | cases of the Court: `stage: watch|inquiry|indicted|closed`, evidence, facts, suspects |
+| `atom`, `disputes`, `isolation`, `me` | nuclear inspections, trade disputes, isolation of countries, our arrears and status |
 
-`vote: null` i `sure: false` oznaczają, że nasz wywiad nie zna zamiarów państwa (takie głosy liczy `unknown`; przy słabym rozpoznaniu nie ma też motywów `why`).
+`vote: null` and `sure: false` mean that our intelligence does not know the country's intentions (such votes are counted by `unknown`; with poor knowledge the motives `why` are missing too).
 
-Akcje: `nations.resolution {country, kind: condemn|arms|sanctions|no_fly|force|peacekeeping|referral|inspections|suspend|expel|lift, scope?, forum?: council|assembly}`, `vote {draft, vote}`, `lobby {draft, country, side: for|against, means: persuade|promise|aid|pressure, share?}`, `veto_threat {draft}`, `candidacy {}`, `org {body, step: join|leave}`, `dues {step: pay|withhold}`, `regime_policy {regime, step: enforce|evade}`, `fund_program {share}`, `fund_comply {condition}`, `bank_loan {sector, share}`, `peacekeepers {mission, troops}`, `observers {step: invite|refuse}`, `inspectors {access: full|limited|expel}`, `evidence {country}`, `surrender_suspect {person}`, `trade_case {country}`.
+Actions: `nations.resolution {country, kind: condemn|arms|sanctions|no_fly|force|peacekeeping|referral|inspections|suspend|expel|lift, scope?, forum?: council|assembly}`, `vote {draft, vote}`, `lobby {draft, country, side: for|against, means: persuade|promise|aid|pressure, share?}`, `veto_threat {draft}`, `candidacy {}`, `org {body, step: join|leave}`, `dues {step: pay|withhold}`, `regime_policy {regime, step: enforce|evade}`, `fund_program {share}`, `fund_comply {condition}`, `bank_loan {sector, share}`, `peacekeepers {mission, troops}`, `observers {step: invite|refuse}`, `inspectors {access: full|limited|expel}`, `evidence {country}`, `surrender_suspect {person}`, `trade_case {country}`.
 
-Projekt czeka miesiąc na głosowanie. Gracz zasiadający w Radzie, który nie odda głosu, wstrzymuje się; `no` stałego członka to weto. Sankcje ONZ są zwykłymi `LawOp::Embargo` w `Country.measures` z przyczyną rezolucji, więc gospodarka stosuje je bez zmian, a `lift_sanctions` ich nie rusza. Dla innych modułów: `World.orgs.mandated(target, "no_fly"|"force", date)`, `World.orgs.isolated(c)`, `World.orgs.wanted(person)`, `World.orgs.member(body, c)`.
+A draft waits a month for the vote. A player who sits on the Council and casts no vote abstains; `no` from a permanent member is a veto. UN sanctions are ordinary `LawOp::Embargo` entries in `Country.measures` with the resolution as their cause, so the economy applies them unchanged and `lift_sanctions` does not touch them. For other modules: `World.orgs.mandated(target, "no_fly"|"force", date)`, `World.orgs.isolated(c)`, `World.orgs.wanted(person)`, `World.orgs.member(body, c)`.
 
-## Społeczeństwo (`society.*`)
-`society.overview {country}`: `groups`, `stance`, `drivers` (składniki poparcia), `issues`, `unrest`. `society.population {country}`: wiek × wykształcenie, urodzenia, zgony, migracje, absolwenci.
+## Society (`society.*`)
+`society.overview {country}`: `groups`, `stance`, `drivers` (components of support), `issues`, `unrest`. `society.population {country}`: age × education, births, deaths, migration, graduates.
 
-### Wyznania (`society.faith {country}`)
-`faiths[{id, name, share, start, pressure, pressure_start, grievance, extremism, main, kin[{country, name, relation}]}]` (13 wyznań z `FAITHS`, `none` to bezwyznaniowi), `practice`, `practice_start`, `tension` (wskaźnik międzywyznaniowy państwa), `tension_start`, `role` (polityka `religion_state`), `minority_rights`, `hours` (krotność godzin religii i humanistyki z `LawOp::Limit{humanities_hours}`), `churches[{faith, name, leader, leader_name, stance, stance_start, wealth, influence, captured` (tylko własne państwo)`, funding, budget}]`, `laws[{kind, text, since, cause}]` (obowiązujące zakazy, danina od kościołów, limit godzin), `sponsors[{from, name, faith, until}]` (wykryte albo własne), `attacks`, `victims`, `solidarity`, `regions[{id, name, practice, tension, tension_start, stage` (0–3: spokój, incydenty, zamieszki, przemoc)`, fled, estimated, faiths[[id, share]]}]`.
-Akcje: `society.clergy {faith, method: dialogue|fund|control|repress, budget?}` (budżet roczny jako udział PKB; 0 kończy finansowanie) i tajna `society.sponsor {country, faith, budget}` (rok finansowania radykałów; wykrycie psuje stosunki).
-Zdarzenia: `faith.incidents|riots|violence|clash|brink|attack|clergy_protest|believers_protest|solidarity|exodus|sponsor|sponsor_exposed|clergy_*`. `faith.brink` to sygnał dla modułu wojny domowej: `Country.society.faith.sectarian` powyżej 0,62 i rosnący.
+### Faiths (`society.faith {country}`)
+`faiths[{id, name, share, start, pressure, pressure_start, grievance, extremism, main, kin[{country, name, relation}]}]` (13 faiths from `FAITHS`, `none` are people without a religion), `practice`, `practice_start`, `tension` (the country's interfaith indicator), `tension_start`, `role` (policy `religion_state`), `minority_rights`, `hours` (multiple of the hours of religion and humanities from `LawOp::Limit{humanities_hours}`), `churches[{faith, name, leader, leader_name, stance, stance_start, wealth, influence, captured` (own country only)`, funding, budget}]`, `laws[{kind, text, since, cause}]` (bans in force, levy on churches, limit of hours), `sponsors[{from, name, faith, until}]` (uncovered or one's own), `attacks`, `victims`, `solidarity`, `regions[{id, name, practice, tension, tension_start, stage` (0–3: calm, incidents, riots, violence)`, fled, estimated, faiths[[id, share]]}]`.
+Actions: `society.clergy {faith, method: dialogue|fund|control|repress, budget?}` (yearly budget as a share of GDP; 0 ends the funding) and the secret `society.sponsor {country, faith, budget}` (a year of funding radicals; being uncovered spoils relations).
+Events: `faith.incidents|riots|violence|clash|brink|attack|clergy_protest|believers_protest|solidarity|exodus|sponsor|sponsor_exposed|clergy_*`. `faith.brink` is a signal for the civil war module: `Country.society.faith.sectarian` above 0.62 and rising.
 
-### Zdrowie publiczne (`society.health {country}`)
-`plagues[{id, name, kind, kind_name, since, known, over, endemic, origin, origin_name, lab, r0, lethality, hidden, strain, cases, dead, new, killed, countries, vaccine, maker, race[{country, name, progress}], worst[{country, name, new, dead, per_million}], regions[[region_id, nowe zakażenia na mieszkańca]]}]` — państwo ukrywające dane (`secrecy`) pokazuje obcym zaniżone liczby; `levels{borders, lockdown, testing, masks, mandate, secrecy}` (`secrecy` tylko dla siebie), `cases`, `dead`, `dead_total`, `load` (1 = pełne szpitale), `dosed`, `stock`, `appetite` (ilu da się zaszczepić), `fatigue`, `doubt`, `fear`, `compliance`, `activity` (mnożnik aktywności gospodarczej), `cost`, `research`, `orders`, `race_months` (ile miesięcy zajmie własna szczepionka), `readiness`, `ills{addiction, overdoses, resistance, resistance_start, elder_care, old_per_worker}`.
-Akcje: `society.health_policy {borders?, lockdown?, testing?, masks?, mandate?, secrecy?}` (każdy stopień 0–1, podaje się tylko zmieniane) i `society.vaccines {method: research|buy|share, budget, country?}`.
-Zdarzenia: `plague.alarm|leak|known|variant|variant_worse|vaccine|over|endemic|hidden_exposed|lab_exposed|overload|protest|doubt|lifted|shared|policy_*|vaccines_*`, `ills.addiction|resistance|elder`.
+### Public health (`society.health {country}`)
+`plagues[{id, name, kind, kind_name, since, known, over, endemic, origin, origin_name, lab, r0, lethality, hidden, strain, cases, dead, new, killed, countries, vaccine, maker, race[{country, name, progress}], worst[{country, name, new, dead, per_million}], regions[[region_id, new infections per inhabitant]]}]` — a country that hides its data (`secrecy`) shows understated numbers to others; `levels{borders, lockdown, testing, masks, mandate, secrecy}` (`secrecy` only for oneself), `cases`, `dead`, `dead_total`, `load` (1 = full hospitals), `dosed`, `stock`, `appetite` (how many are willing to be vaccinated), `fatigue`, `doubt`, `fear`, `compliance`, `activity` (multiplier of economic activity), `cost`, `research`, `orders`, `race_months` (how many months one's own vaccine will take), `readiness`, `ills{addiction, overdoses, resistance, resistance_start, elder_care, old_per_worker}`.
+Actions: `society.health_policy {borders?, lockdown?, testing?, masks?, mandate?, secrecy?}` (each degree 0–1, only the ones being changed are given) and `society.vaccines {method: research|buy|share, budget, country?}`.
+Events: `plague.alarm|leak|known|variant|variant_worse|vaccine|over|endemic|hidden_exposed|lab_exposed|overload|protest|doubt|lifted|shared|policy_*|vaccines_*`, `ills.addiction|resistance|elder`.
 
-### Pokolenia (`society.generations {country}`)
-`span` (długość rocznika w latach), `cohorts[{born, until, age[2], size, weight` (siła głosu)`, views, trust, protest, marks[{kind, name, text, weight, year, about, estimated}], foes[{country, name, feeling}], votes[{party, name, share, color}]}]`, `feelings[{country, name, feeling, relation}]` (nastawienie całego społeczeństwa), `live[{year, kind, name, weight}]` (doświadczenia przeżywane w trakcie partii).
+### Generations (`society.generations {country}`)
+`span` (length of a cohort in years), `cohorts[{born, until, age[2], size, weight` (voting weight)`, views, trust, protest, marks[{kind, name, text, weight, year, about, estimated}], foes[{country, name, feeling}], votes[{party, name, share, color}]}]`, `feelings[{country, name, feeling, relation}]` (attitude of the whole society), `live[{year, kind, name, weight}]` (experiences lived through during the game).
 
 ### Refugees (`society.refuge {country}`)
 People flee regions that become dangerous: fighting and city strikes (`Region.damage`), occupation, riots, religious persecution and sectarian violence (the faith module), and economic collapse. Danger counts only as the rise above the state of the region at the start of the game, so a war that is already running at the start does not restart the exodus; it is the deterioration that moves people. Those who can stay in the country go to its calmest regions, the rest cross the border.
@@ -139,52 +139,52 @@ Action: `society.refugees {method: open|camps|close, budget?}` — `close` turns
 
 Events: `refuge.flight`, `refuge.wave`, `refuge.strain`, `refuge.return`, `refuge.policy_open|policy_close|policy_camps`.
 
-## Polityka wewnętrzna (`politics.*`)
-Parametry `country` (kod ISO, numer albo `country:<id>`, domyślnie państwo gracza) i `lang`. Metody oznaczone (W) działają tylko dla własnego państwa. Partia w wynikach to zawsze `{id, ref, name, short, color}`, osoba `{id|null, name}`.
+## Domestic politics (`politics.*`)
+Parameters `country` (ISO code, number or `country:<id>`, the player's country by default) and `lang`. Methods marked (O) work only for one's own country. A party in results is always `{id, ref, name, short, color}`, a person `{id|null, name}`.
 
-| Metoda | Parametry | Wynik |
+| Method | Parameters | Result |
 |---|---|---|
-| `politics.government` | | `regime, regime_name, leader, coalition[], seats, majority, president, ruler, offices[{id, name, party, person}], next_election, emergency, forming, approval, stability, legitimacy, past[]`; dla własnego państwa też `capital, capital_gain, domains[{id, name, office, delegated}], pledges[]` |
-| `politics.parliament` | | nazwa izby, `seats_total, majority, constitutional, parties[], bills[]` (projekty w toku) |
-| `politics.parties` | `all?` | bez `all: true` pomija partie rozwiązane, więc szukaj po `id`, nie po pozycji. Pola: `views, seats, vote, polls, relation, leader, voters[], strongholds[], governing, leads, live, founded, pending, dissolved, heir, list, former[{until, name}], origin{kind, name, founder, from[], issue, region, cause, op}, trend[]` (poparcie z 12 miesięcy), `owns[{issue, name, value}]`, `drivers[{text, value}]` (z czego bierze się poparcie), `backers[{ref, name, strength, hidden}]` (tylko znani pytającemu), `scandal, underground`; własne: `join_will, split_risk`, a `origin.op` to numer tajnej operacji |
-| `politics.pressure` (W) | | miejsce na nową partię: `value` (1 = partia powstaje), `level, barrier, rising, room, threshold, parts[{text, value}], groups[{group, name, unmet, share}], region, issue, views, founders[{person, ready, readiness, confidence}]` (tylko osoby znane kontrwywiadowi lub publicznie), `underground[], waiting[]` (czekają na rejestrację) |
-| `politics.bills`, `politics.bill` | `bill` | projekty; lista i szczegóły podają ten sam wynik `yes` i `chance`; pojedynczy z `ops`, `parts`, `forecast` i `exposure` albo z `result` |
-| `politics.forecast` (W) | `ops` | `parts[]`, `constitutional`, `forecast`, `exposure`, `budget`, `size`, `cost`, `decree` (`null`: wymaga ustawy, liczba: strata legitymacji) |
-| `politics.draft` | `text` | wersja bez modelu językowego: `title, ops, changes[], parts[], constitutional, in_force[]` (numery zmian, które już obowiązują), `problem` (tekst albo `null`), `alternatives[{ops, changes[]}]`, `unsupported[]` (fragmenty niezrozumiane) |
-| `politics.plan` | `text` | rozbiera wklejony program (lista punktów, każdy w nowej linii albo z numerem) na ustawy i akcje, niczego nie wykonuje: `title` (nagłówek listy albo `null`), `points[{text, title, laws` (operacje gotowe do `politics.bill`)`, changes[], parts[], constitutional, problem, actions[{action, params, name, when: now|refused, available, problem}], condition` (np. „w razie odmowy” albo `null`)`, unsupported[]}]`. `available: false` oznacza, że gra nie ma jeszcze takiej akcji. Akcje z `when: refused` klient proponuje dopiero po odmowie |
-| `politics.institutions` | | `institutions[{id, name, office, now{provider, funding, access, scope, *_name}, before, since, until, law, service` (1 = jak na starcie)`, quality, disorder, staff, morale, guaranteed, acquired_rights, covered[{group, name, value}]}]`, `rules[{id, text, since, law, world, economy, symbolic}]` (zakazy, daniny, świadczenia, limity, zasady branż), `flows[{id, name, month}]`, `black_market[{id, name, year}]`, `effects[]`, `mood[]`, `reasons[]`, `phases[]` (okresy przejściowe), `payouts[]`, `currency`; kwoty `flows`, `black_market` i `payouts` są już w mln waluty państwa |
-| `politics.bricks` | | klocki do składania ustaw: `bans, levies, benefits, limits, declarations` (`{id, name, unit, side, default, rate, amount, economy, active}`), `providers, fundings, accesses, rules, penalties, conditions` (`{id, name}`), `currency`, `per_unit` |
-| `politics.wishes` | `party` | czego chce partia: `[{ops, changes[], value}]` |
-| `politics.offer` (W) | `bill, party` | najlepsza oferta `{params, cost}` gotowa do `politics.negotiate` albo `null` |
-| `politics.laws` | | `[{id, title, date, decree, repealed, reversible, changes[]}]`; `id` idzie do `politics.repeal` |
+| `politics.government` | | `regime, regime_name, leader, coalition[], seats, majority, president, ruler, offices[{id, name, party, person}], next_election, emergency, forming, approval, stability, legitimacy, past[]`; for one's own country also `capital, capital_gain, domains[{id, name, office, delegated}], pledges[]` |
+| `politics.parliament` | | name of the chamber, `seats_total, majority, constitutional, parties[], bills[]` (bills under way) |
+| `politics.parties` | `all?` | without `all: true` dissolved parties are skipped, so look up by `id`, not by position. Fields: `views, seats, vote, polls, relation, leader, voters[], strongholds[], governing, leads, live, founded, pending, dissolved, heir, list, former[{until, name}], origin{kind, name, founder, from[], issue, region, cause, op}, trend[]` (support over 12 months), `owns[{issue, name, value}]`, `drivers[{text, value}]` (where the support comes from), `backers[{ref, name, strength, hidden}]` (only those known to the asker), `scandal, underground`; own: `join_will, split_risk`, and `origin.op` is the number of a secret operation |
+| `politics.pressure` (O) | | room for a new party: `value` (1 = a party is formed), `level, barrier, rising, room, threshold, parts[{text, value}], groups[{group, name, unmet, share}], region, issue, views, founders[{person, ready, readiness, confidence}]` (only persons known to counter-intelligence or to the public), `underground[], waiting[]` (waiting for registration) |
+| `politics.bills`, `politics.bill` | `bill` | bills; the list and the details give the same result `yes` and `chance`; a single one with `ops`, `parts`, `forecast` and `exposure` or with `result` |
+| `politics.forecast` (O) | `ops` | `parts[]`, `constitutional`, `forecast`, `exposure`, `budget`, `size`, `cost`, `decree` (`null`: requires a law, a number: loss of legitimacy) |
+| `politics.draft` | `text` | the version without a language model: `title, ops, changes[], parts[], constitutional, in_force[]` (numbers of the changes already in force), `problem` (text or `null`), `alternatives[{ops, changes[]}]`, `unsupported[]` (fragments not understood) |
+| `politics.plan` | `text` | splits a pasted programme (a list of points, each on a new line or numbered) into laws and actions and carries out nothing: `title` (heading of the list or `null`), `points[{text, title, laws` (operations ready for `politics.bill`)`, changes[], parts[], constitutional, problem, actions[{action, params, name, when: now|refused, available, problem}], condition` (e.g. “w razie odmowy”, “in case of refusal”, or `null`)`, unsupported[]}]`. `available: false` means that the game does not have such an action yet. Actions with `when: refused` are proposed by the client only after a refusal |
+| `politics.institutions` | | `institutions[{id, name, office, now{provider, funding, access, scope, *_name}, before, since, until, law, service` (1 = as at the start)`, quality, disorder, staff, morale, guaranteed, acquired_rights, covered[{group, name, value}]}]`, `rules[{id, text, since, law, world, economy, symbolic}]` (bans, levies, benefits, limits, industry rules), `flows[{id, name, month}]`, `black_market[{id, name, year}]`, `effects[]`, `mood[]`, `reasons[]`, `phases[]` (transition periods), `payouts[]`, `currency`; the amounts of `flows`, `black_market` and `payouts` are already in millions of the country's currency |
+| `politics.bricks` | | building blocks for laws: `bans, levies, benefits, limits, declarations` (`{id, name, unit, side, default, rate, amount, economy, active}`), `providers, fundings, accesses, rules, penalties, conditions` (`{id, name}`), `currency`, `per_unit` |
+| `politics.wishes` | `party` | what the party wants: `[{ops, changes[], value}]` |
+| `politics.offer` (O) | `bill, party` | the best offer `{params, cost}` ready for `politics.negotiate`, or `null` |
+| `politics.laws` | | `[{id, title, date, decree, repealed, reversible, changes[]}]`; `id` goes to `politics.repeal` |
 | `politics.elections` | | `next, president_next, polls[], past[]` |
-| `politics.pillars` (W) | | `pillars[{id, name, loyalty, power, why[]}], coup_risk, coup_parts[], revolt, plot, grievances[]` |
+| `politics.pillars` (O) | | `pillars[{id, name, loyalty, power, why[]}], coup_risk, coup_parts[], revolt, plot, grievances[]` |
 | `politics.assessment` | | `score` 0–100, `grades[{id, name, value, text}]`, `verdict`, `current_government`, `governments[]` |
-| `politics.policies` | | wszystkie pokrętła: `value, shown, usual, min, max, unit, domain, decree` |
-| `politics.people` | | do 80 osób, którym można powierzyć urząd |
-| `politics.powers` | | `president` (zaufanie, konflikt z rządem, weta), `ruler`, `house` (druga izba), `court` (sędziowie, sprawy z przewidywanymi głosami, kandydaci na wolne miejsca), `regions` (szefowie władz, stosunki, `refuses[]`), `federal`, `strain`; brak organu to `null` |
-| `politics.members` | `chamber: lower\|upper\|regions`, `bill?` | imienna lista: `complete` (czy każde miejsce ma osobę), `members[{id, name, party, region, vote, why, promised}]`; `vote` powyżej zera to głos „za” |
-| `politics.stand` (W) | `person, matter` | jak dana osoba dziś zagłosuje; `matter` to `bill:12` albo `case:3` |
+| `politics.policies` | | all the dials: `value, shown, usual, min, max, unit, domain, decree` |
+| `politics.people` | | up to 80 persons who can be given an office |
+| `politics.powers` | | `president` (trust, conflict with the government, vetoes), `ruler`, `house` (second chamber), `court` (judges, cases with the expected votes, candidates for vacancies), `regions` (heads of regional authorities, relations, `refuses[]`), `federal`, `strain`; a missing body is `null` |
+| `politics.members` | `chamber: lower\|upper\|regions`, `bill?` | list of names: `complete` (whether every seat has a person), `members[{id, name, party, region, vote, why, promised}]`; `vote` above zero is a vote in favour |
+| `politics.stand` (O) | `person, matter` | how the given person would vote today; `matter` is `bill:12` or `case:3` |
 
 `forecast`: `{yes, no, needed, passes, chance, veto, override_needed, parties[{party, seats, yes, for, reasons[{text, value}]}], rebels[{person, yes, votes, text}]}`.
 
-`parts[]` mówi uczciwie, co ustawa zrobi: `{text, world, economy, symbolic, note, effects[{id, name, value}], groups[{group, name, value}], budget, black_market}`. `world` dotyczy ludzi i państwa, `economy` gospodarki; wartości `works`, `partial`, `pending` (jeszcze bez skutku) i `none`. `symbolic: true` pokazujemy osobno od działających.
+`parts[]` says honestly what the law will do: `{text, world, economy, symbolic, note, effects[{id, name, value}], groups[{group, name, value}], budget, black_market}`. `world` concerns people and the state, `economy` the economy; the values are `works`, `partial`, `pending` (no effect yet) and `none`. `symbolic: true` is shown separately from those that work.
 
-Klocki prawa w `ops` (obok dawnych `set_policy`, `tariff` itd.):
-- `institution {institution, provider?: state|local|firms|nonprofit|nobody, funding?: taxes|contributions|insurance|pocket, access?: all|citizens|insured|workers|poor, scope?, months, compensation}`; brak pola znaczy „bez zmian”, `months` to okres przejściowy, `compensation` 0–1 to zwrot nabytych praw,
+Building blocks of law in `ops` (next to the older `set_policy`, `tariff` and so on):
+- `institution {institution, provider?: state|local|firms|nonprofit|nobody, funding?: taxes|contributions|insurance|pocket, access?: all|citizens|insured|workers|poor, scope?, months, compensation}`; a missing field means “no change”, `months` is the transition period, `compensation` 0–1 is the refund of acquired rights,
 - `industry_rule {industry, rule: normal|open|licensed|monopoly|state|private|closed, compensation, months}`,
-- `ban {subject, label, on, penalty: fine|warning|license|prison|death, enforcement 0–1, months}`; `subject` to towar albo klocek z `bans`,
+- `ban {subject, label, on, penalty: fine|warning|license|prison|death, enforcement 0–1, months}`; `subject` is a good or a block from `bans`,
 - `levy {base, label, who, rate, amount}`, `benefit {who, label, amount, condition}`, `limit {matter, label, who, min?, max?, on, months}`, `declaration {matter, label, on}`.
 
-Kwota w `benefit` to suma miesięczna na osobę, w `levy` roczna od sztuki lub osoby, obie w jednostkach modelu: kwota na ekranie podzielona przez `per_unit` z `politics.bricks`. Limit o jednostce `money` jest krotnością średniego dochodu. Temat spoza listy to `other` z własnym `label`. Serwer dokłada zmiany pochodne (np. składki i wydatki po likwidacji instytucji), więc po `politics.draft` wysyłaj zwrócone `ops`.
+The amount in `benefit` is a monthly sum per person, in `levy` a yearly one per item or person, both in model units: the amount on the screen divided by `per_unit` from `politics.bricks`. A limit with the unit `money` is a multiple of the average income. A subject outside the list is `other` with its own `label`. The server adds derived changes (for example contributions and spending after an institution is abolished), so after `politics.draft` send the returned `ops`.
 
-Akcje: `politics.bill {title, text?, ops, urgent?}`, `decree {title, text?, ops}`, `negotiate {bill, party, offer: law|office|region|bill, ops?, office?, region?, money?, other?}`, `position {bill, stance: support|neutral|oppose}`, `withdraw {bill}`, `repeal {law}`, `early_election`, `confidence_vote`, `appoint {office, person}`, `dismiss {office}`, `coalition {party, join}`, `address {topic: reform|unity|threat|apology}`, `emergency {months}` (0 kończy), `delegate {domain, on}`, `favor {pillar, budget}` (część PKB), `purge {pillar}`, `rig {scale}` (tajna). `ops` to lista `LawOp`, obiekty z `law.translate` albo zwykły tekst.
+Actions: `politics.bill {title, text?, ops, urgent?}`, `decree {title, text?, ops}`, `negotiate {bill, party, offer: law|office|region|bill, ops?, office?, region?, money?, other?}`, `position {bill, stance: support|neutral|oppose}`, `withdraw {bill}`, `repeal {law}`, `early_election`, `confidence_vote`, `appoint {office, person}`, `dismiss {office}`, `coalition {party, join}`, `address {topic: reform|unity|threat|apology}`, `emergency {months}` (0 ends it), `delegate {domain, on}`, `favor {pillar, budget}` (fraction of GDP), `purge {pillar}`, `rig {scale}` (secret). `ops` is a list of `LawOp`, objects from `law.translate` or plain text.
 
-Ośrodki władzy: `sign_deal {bill, offer: law|office|region|bill, …}` (umowa z prezydentem), `nominate_judge {person}`, `pack_court {seats}`, `verdict {case, comply}`, `region_deal {region, money}`, `force_region {region}`. Pojedynczą osobę przekonuje `people.deal {person, demand: "vote", matter, amount?, against?}` albo zwykła rozmowa. Projekt ma `path {step, step_name, waiting, lower, upper, overturned, signed}`, a `forecast` dodatkowo `upper` i `president`.
+Centres of power: `sign_deal {bill, offer: law|office|region|bill, …}` (a deal with the president), `nominate_judge {person}`, `pack_court {seats}`, `verdict {case, comply}`, `region_deal {region, money}`, `force_region {region}`. A single person is persuaded with `people.deal {person, demand: "vote", matter, amount?, against?}` or in an ordinary conversation. A bill has `path {step, step_name, waiting, lower, upper, overturned, signed}`, and `forecast` additionally `upper` and `president`.
 
-Partie (grupa akcji `parties`): `found_party {person, kind, issue?, name?, against?, secret?, budget?, insiders?}` (`secret` tworzy tajną operację, `against` ustawia program pod wyborców tej partii, `budget` to część PKB), `merge {party, form: merger|list}`, `campaign {topic, region?, group?, budget?}`, `programme {axis: econ|social|auth|foreign, direction: -1..1}`, `party_leader {person}`, `rename_party {name?}`, `poach {person, offer: money|office|conviction, budget?}` (tu `budget` to kwota), `provoke_split {party, person?, budget, insiders?}` (tajna), `register {party, decision: allow|refuse|ban}`, `legalize {party}`. Działają na partię rządzącą. Podgląd podaje `effects.will`: powyżej zera druga strona się zgadza. Próg wyborczy to zwykła ustawa: polityka `election_threshold`. Numer partii jest stały; po połączeniu `heir` wskazuje następcę.
+Parties (action group `parties`): `found_party {person, kind, issue?, name?, against?, secret?, budget?, insiders?}` (`secret` creates a secret operation, `against` aims the programme at the voters of that party, `budget` is a fraction of GDP), `merge {party, form: merger|list}`, `campaign {topic, region?, group?, budget?}`, `programme {axis: econ|social|auth|foreign, direction: -1..1}`, `party_leader {person}`, `rename_party {name?}`, `poach {person, offer: money|office|conviction, budget?}` (here `budget` is an amount), `provoke_split {party, person?, budget, insiders?}` (secret), `register {party, decision: allow|refuse|ban}`, `legalize {party}`. They act on the governing party. The preview gives `effects.will`: above zero the other side agrees. The electoral threshold is an ordinary law: the policy `election_threshold`. A party's number is permanent; after a merger `heir` points to the successor.
 
-Klucze napisów dla opcji: `choice.politics.*`, `offer.*`, `stance.*`, `office.*`, `pillar.*`, `address.*`, `domain.*`, `regime.*`.
+Text keys for options: `choice.politics.*`, `offer.*`, `stance.*`, `office.*`, `pillar.*`, `address.*`, `domain.*`, `regime.*`.
 
 ### Implementing decisions (`politics.rollouts {country}`)
 
@@ -215,182 +215,182 @@ Form of a crisis: `id, kind, icon, title, brief, phase, phase_name, phase_text, 
 
 Actions: `crisis.choose {option}`, `wait {hours}`, `talk {role, topic: ask|press|offer|threaten|reassure}` (a canned answer that depends on the person's attitude, one hour per conversation), `stall`, `bluff`, `channel`, `delegate`. In editor mode `launch {kind, foe?}` starts the chosen crisis at once. A free conversation (`people.talk`) with a participant also moves the gauges, once per phase, depending on its tone.
 
-## Ludzie, wywiad i prasa (`people.*`)
-Osoba to `person:<id>`, państwo w parametrze `country`: kod ISO, numer albo `country:<id>`. Opcjonalne `lang`. Gracz dostaje tylko to, co wie jego państwo; tryb obserwatora i edytora widzi wszystko. Skrót osoby (`brief`): `{id, name, female, face, age, country, role, roles[], position, office, party, party_name, employer, employer_name, region, status, influence, opinion, known}`. `opinion` liczy się tylko ze znanych powodów, `known` 0–1 mówi, jak pełna jest teczka.
+## People, intelligence and the press (`people.*`)
+A person is `person:<id>`, a country in the parameter `country`: ISO code, number or `country:<id>`. `lang` is optional. The player gets only what their country knows; observer and editor mode see everything. Short form of a person (`brief`): `{id, name, female, face, age, country, role, roles[], position, office, party, party_name, employer, employer_name, region, status, influence, opinion, known}`. `opinion` is computed only from known reasons, `known` 0–1 says how complete the file is.
 
-| Metoda | Parametry | Wynik |
+| Method | Parameters | Result |
 |---|---|---|
-| `people.list` | `country, role, party (numer), status, office: true, near (podmiot), search, min_influence, sort: influence/opinion/hostile/age, offset, limit` | `{total, people[brief]}` |
-| `people.person` | `person` | `brief` oraz `traits` i `traits_certainty`, `views`, `goal`, `reasons[]`, `reasons_us[]` (cudzoziemiec wobec nas), `family[{index, name, relation, adult, alive, person}]`, `secrets[{index, text, severity, public, fake}]`, `memories[]`, `ties[]`, `news[]`, `findings[]`, `watched_until`, `evidence`, `suggestions[]`; nieznane pola mają `null` |
-| `people.reasons` | `person, about?` | `[{text, value, known, date, cause, cause_text}]`; wszystko, czego nie wiemy, jest zebrane w jednym wpisie z `known: false` |
+| `people.list` | `country, role, party (number), status, office: true, near (entity), search, min_influence, sort: influence/opinion/hostile/age, offset, limit` | `{total, people[brief]}` |
+| `people.person` | `person` | `brief` and `traits` and `traits_certainty`, `views`, `goal`, `reasons[]`, `reasons_us[]` (a foreigner towards us), `family[{index, name, relation, adult, alive, person}]`, `secrets[{index, text, severity, public, fake}]`, `memories[]`, `ties[]`, `news[]`, `findings[]`, `watched_until`, `evidence`, `suggestions[]`; unknown fields are `null` |
+| `people.reasons` | `person, about?` | `[{text, value, known, date, cause, cause_text}]`; everything we do not know is gathered in one entry with `known: false` |
 | `people.network` | `entity, depth 1–3, limit` | `{root, nodes[{id, name, step, influence?, opinion?, position?}], edges[{from, to, kind, text, strength, secret}]}` |
-| `people.operations` | `limit` | nasze operacje: `op, kind, text, title, words, target, status, progress, budget, note, insiders[brief + version, told, since, risky, suspicion], published, source {kind, text, people[]}` |
-| `people.insider` | `person` | ocena przed wtajemniczeniem: `loyalty, integrity, greed, risky, reasons[]` |
-| `people.findings` | | ustalenia wywiadu `{date, about, name, text, confidence}`; mogą być błędne albo podłożone |
-| `people.services` | | zdolności, punkty, `intel[]`, `focus[]`, `watched[]`, `agents[]`, `held[]` (przekupieni i szantażowani), `agencies[]`, `prisoners[]`, `secrets[]`, `pressure` |
-| `people.media` | `country` | redakcje: `owner, views, reach, quality, independence, slant, journalists[], inquiries[{story, journalist, about, op, killed, near}]` (tylko śledztwa, o których wiemy) |
-| `people.newspaper` | `date?, country?` | `{date, year, month, name, articles[{outlet, media, slant, section, title, body, author, journalist, importance, event}]}`; działy `front, politics, economy, world, crime, opinion`; domyślnie zeszły miesiąc |
-| `people.conversation`, `people.conversations` | `person` | `{person, talk, lines[], pending[{action, params, name, summary, preview}], suggestions[{id, text}]}`; lista ostatnich rozmów |
-| `people.estimate` | `country, metric?` | szacunki o państwie: `{metryka: {name, value, low, high, confidence}}` |
+| `people.operations` | `limit` | our operations: `op, kind, text, title, words, target, status, progress, budget, note, insiders[brief + version, told, since, risky, suspicion], published, source {kind, text, people[]}` |
+| `people.insider` | `person` | assessment before letting the person in: `loyalty, integrity, greed, risky, reasons[]` |
+| `people.findings` | | findings of intelligence `{date, about, name, text, confidence}`; they may be wrong or planted |
+| `people.services` | | abilities, points, `intel[]`, `focus[]`, `watched[]`, `agents[]`, `held[]` (bribed and blackmailed), `agencies[]`, `prisoners[]`, `secrets[]`, `pressure` |
+| `people.media` | `country` | newsrooms: `owner, views, reach, quality, independence, slant, journalists[], inquiries[{story, journalist, about, op, killed, near}]` (only the investigations we know about) |
+| `people.newspaper` | `date?, country?` | `{date, year, month, name, articles[{outlet, media, slant, section, title, body, author, journalist, importance, event}]}`; sections `front, politics, economy, world, crime, opinion`; last month by default |
+| `people.conversation`, `people.conversations` | `person` | `{person, talk, lines[], pending[{action, params, name, summary, preview}], suggestions[{id, text}]}`; list of recent conversations |
+| `people.estimate` | `country, metric?` | estimates about a country: `{metric: {name, value, low, high, confidence}}` |
 
-`source.kind`: `none`, `certain` (tę wersję znała jedna osoba), `suspects`, `interception` (obcy wywiad, wtajemniczeni są niewinni), `victim`, `service`.
+`source.kind`: `none`, `certain` (one person knew this version), `suspects`, `interception` (foreign intelligence, the insiders are innocent), `victim`, `service`.
 
-Akcje jawne: `people.arrest {person}`, `release {person}`, `reward {person, amount?}`, `punish {person, how: reprimand|dismiss}`, `talk {person, text}`, `confirm {talk, index, reject?}`, `close_talk {talk}`, `deal {person, demand: support|silence|information|resign, amount?}`, `focus {country, on}`.
-Operacje (każda przyjmuje `insiders[]` i `versions: true`, czyli inną wersję dla każdego wtajemniczonego): `plan`, `trap`, `surveil`, `bribe`, `threaten`, `blackmail`, `gather`, `fabricate`, `disclose`, `intimidate`, `kidnap`, `assassinate`, `recruit`, `turn_officer`, `sabotage`, `cyberattack`, `steal_crypto`, `disinformation`, `fund_party`, `support_coup`, `kill_story`, `interrogate`; do trwającej operacji: `inform {op, person, text?}`, `abort {op}`. Prognoza zwraca `required` (kto musi wiedzieć), `success` liczone z tego, co wiemy, oraz `warnings`. Bez wskazania `insiders` wiedzą tylko osoby niezbędne. Edytor: `edit_opinion {person, about, value}`, `edit_tie {from, to, kind, strength, hidden}`.
-Klucze napisów dla opcji: `demand.people.*`, `metric.*`, `sabotage.*`, `sector.*`, `method.*`, `secret.*`.
+Open actions: `people.arrest {person}`, `release {person}`, `reward {person, amount?}`, `punish {person, how: reprimand|dismiss}`, `talk {person, text}`, `confirm {talk, index, reject?}`, `close_talk {talk}`, `deal {person, demand: support|silence|information|resign, amount?}`, `focus {country, on}`.
+Operations (each takes `insiders[]` and `versions: true`, that is a different version for every insider): `plan`, `trap`, `surveil`, `bribe`, `threaten`, `blackmail`, `gather`, `fabricate`, `disclose`, `intimidate`, `kidnap`, `assassinate`, `recruit`, `turn_officer`, `sabotage`, `cyberattack`, `steal_crypto`, `disinformation`, `fund_party`, `support_coup`, `kill_story`, `interrogate`; for an operation under way: `inform {op, person, text?}`, `abort {op}`. The forecast returns `required` (who has to know), `success` computed from what we know, and `warnings`. Without `insiders` only the indispensable persons know. Editor: `edit_opinion {person, about, value}`, `edit_tie {from, to, kind, strength, hidden}`.
+Text keys for options: `demand.people.*`, `metric.*`, `sabotage.*`, `sector.*`, `method.*`, `secret.*`.
 
-## Pogoda i klęski (`climate.*`)
-Region w parametrze: kod (`POL-MZ`) albo `region:<numer>`. Państwo: kod ISO albo numer, domyślnie nasze. Kwoty są w jednostkach modelu państwa, którego dotyczą (`I18n.local(kwota, państwo)`). Pogoda, ostrzeżenia, zniszczenia i oficjalne straty są jawne. Prawdziwą liczbę ofiar przy zaniżonych danych, ocenę reakcji, wydatki, cele i zaufanie widzi tylko to państwo, obserwator i edytor. Skradzioną kwotę (`stolen`) widzi tylko obserwator, a złodzieja (`thief`) ten, kto zna jego sekret.
+## Weather and disasters (`climate.*`)
+A region in a parameter: a code (`POL-MZ`) or `region:<number>`. A country: ISO code or number, ours by default. Amounts are in model units of the country they concern (`I18n.local(amount, country)`). Weather, warnings, damage and official losses are public. The true number of dead when the data are understated, the assessment of the response, spending, goals and trust are seen only by that country, an observer and the editor. The stolen amount (`stolen`) is seen only by an observer, and the thief (`thief`) by whoever knows their secret.
 
-| Metoda | Parametry | Wynik |
+| Method | Parameters | Result |
 |---|---|---|
-| `climate.map` | `layer?` | `layers{warstwa: [wartość dla każdego regionu]}`, `marks[{disaster, kind, region, country, force}]`, `warming` (°C od 1991–2020), `warming_preindustrial`, `emissions_gt` |
-| `climate.region` | `region` | `weather{temp, temp_norm, rain_mm, rain_norm_mm, soil, soil_norm, snow_mm, river, wind_kt, drought}`, `normal{temp[12], rain_mm[12], elevation_m}`, `effects{}`, `reasons[{id, value, text}]`, `past[{date, temp_anomaly, rain, drought, crops}]` (24 miesiące), `hazards[{kind, name, value, estimated}]`, `warnings[]`, `disasters[]`, `memory[]` (dawne klęski, rządzący i ocena), `works{levees, reservoirs}`, `repairs[]`, `evacuation` |
-| `climate.disasters` | `country?`, `id?` | `active[]`, `ended[]` (do 60 i 40, od najważniejszych), `count{active, ended}`, `year{disasters, dead, loss_usd}` |
-| `climate.preparedness` | `country?` | `kinds[{kind, name, about, level, risk, local, goal, monthly, regions[]}]`, `development`, `harvest` (zbiory wobec normy), `trust`, `yearly_cost`, `insurance_paid`, `food_reserves[{id, name, weeks}]`, `repairs[]`; dla obcych tylko zaokrąglony `level` i `risk` |
+| `climate.map` | `layer?` | `layers{layer: [value for every region]}`, `marks[{disaster, kind, region, country, force}]`, `warming` (°C since 1991–2020), `warming_preindustrial`, `emissions_gt` |
+| `climate.region` | `region` | `weather{temp, temp_norm, rain_mm, rain_norm_mm, soil, soil_norm, snow_mm, river, wind_kt, drought}`, `normal{temp[12], rain_mm[12], elevation_m}`, `effects{}`, `reasons[{id, value, text}]`, `past[{date, temp_anomaly, rain, drought, crops}]` (24 months), `hazards[{kind, name, value, estimated}]`, `warnings[]`, `disasters[]`, `memory[]` (past disasters, who governed and the assessment), `works{levees, reservoirs}`, `repairs[]`, `evacuation` |
+| `climate.disasters` | `country?`, `id?` | `active[]`, `ended[]` (up to 60 and 40, most important first), `count{active, ended}`, `year{disasters, dead, loss_usd}` |
+| `climate.preparedness` | `country?` | `kinds[{kind, name, about, level, risk, local, goal, monthly, regions[]}]`, `development`, `harvest` (harvest against the norm), `trust`, `yearly_cost`, `insurance_paid`, `food_reserves[{id, name, weeks}]`, `repairs[]`; for others only a rounded `level` and `risk` |
 | `climate.forecast` | `country?` | `quality`, `warnings[{region, name, kind, kind_name, date, chance, force, sure, decisions[]}]`, `regions[{region, name, drought, crops, months[{date, temp, temp_norm, temp_error, rain, rain_error, drought?}]}]` |
 
-Warstwy mapy (`climate.layer.*`): `temp` °C, `temp_anomaly` °C, `rain` mm na miesiąc, `rain_anomaly` (1 = norma), `soil` 0–1, `drought` 0–1, `crops` (1 = norma), `river` (1 = norma), `hazard` 0–1, `warning` 0–1, `damage` 0–1.
+Map layers (`climate.layer.*`): `temp` °C, `temp_anomaly` °C, `rain` mm per month, `rain_anomaly` (1 = norm), `soil` 0–1, `drought` 0–1, `crops` (1 = norm), `river` (1 = norm), `hazard` 0–1, `warning` 0–1, `damage` 0–1.
 
-Klęska: `id, kind, name, title, country, country_name, started, ended, active, force` 0–1, `magnitude?, industry?, warned, dead, displaced` (osoby), `loss, loss_crops, currency, importance, sites[{region, name, force, dead, displaced, damage, evacuated, sick?, host}]`, `appeal, aid[{from, name, amount, currency, ours, accepted, date}]` (`accepted: null` czeka na odpowiedź), `measures, revealed, strain?{spread, lethality, sick}`. Dla nas dodatkowo `announced, tone, response{need, stock, months, met, care, troops, food, spent, foreign, acted, grade, probed}, blame, praise` oraz `decisions[{action, name, params, preview, blocked}]`: gotowe akcje z podglądem albo powodem, dla którego są niedostępne.
+A disaster: `id, kind, name, title, country, country_name, started, ended, active, force` 0–1, `magnitude?, industry?, warned, dead, displaced` (persons), `loss, loss_crops, currency, importance, sites[{region, name, force, dead, displaced, damage, evacuated, sick?, host}]`, `appeal, aid[{from, name, amount, currency, ours, accepted, date}]` (`accepted: null` waits for a reply), `measures, revealed, strain?{spread, lethality, sick}`. For us additionally `announced, tone, response{need, stock, months, met, care, troops, food, spent, foreign, acted, grade, probed}, blame, praise` and `decisions[{action, name, params, preview, blocked}]`: ready actions with a preview or with the reason why they are unavailable.
 
-Akcje: `climate.evacuate {region, share}`, `army {disaster, troops}` (tysiące, 0 odwołuje), `reserves {disaster, weeks}`, `relief {disaster, budget}`, `rebuild {region, budget, months?}`, `appeal {disaster}`, `answer {disaster, country, accept}`, `aid {disaster, budget}` (klęska w innym państwie), `message {disaster, tone: truth|calm|silence}`, `quarantine {disaster, level}` (0 kończy), `investigate {disaster}`, `prepare {kind: levees|reservoirs|rescue|warning|insurance, level, region?}`. `budget` to część PKB. `disaster` to `id` klęski.
+Actions: `climate.evacuate {region, share}`, `army {disaster, troops}` (thousands, 0 recalls them), `reserves {disaster, weeks}`, `relief {disaster, budget}`, `rebuild {region, budget, months?}`, `appeal {disaster}`, `answer {disaster, country, accept}`, `aid {disaster, budget}` (a disaster in another country), `message {disaster, tone: truth|calm|silence}`, `quarantine {disaster, level}` (0 ends it), `investigate {disaster}`, `prepare {kind: levees|reservoirs|rescue|warning|insurance, level, region?}`. `budget` is a fraction of GDP. `disaster` is the `id` of the disaster.
 
-Klucze napisów: `disaster.*`, `climate.layer.*`, `climate.effect.*`, `climate.prepare.*` (opisy), `choice.prepare.kind.*`, `choice.message.tone.*`, `budget.climate`, `effect.*` (podgląd).
+Text keys: `disaster.*`, `climate.layer.*`, `climate.effect.*`, `climate.prepare.*` (descriptions), `choice.prepare.kind.*`, `choice.message.tone.*`, `budget.climate`, `effect.*` (preview).
 
-### Skutki pogody dla innych modułów
-`World.climate.effect(region)` zwraca `Effects`; 1,0 oznacza brak wpływu, brak danych też daje 1,0. Gospodarka jeszcze ich nie czyta.
+### Effects of the weather for other modules
+`World.climate.effect(region)` returns `Effects`; 1.0 means no influence, missing data also give 1.0. The economy does not read them yet.
 
-| Pole | Zakres | Znaczenie |
+| Field | Range | Meaning |
 |---|---|---|
-| `crops`, `pasture` | 0,1–1,2; 0,4–1,1 | plon upraw; pasza i hodowla |
-| `hydro`, `wind`, `solar` | 0,25–1,35; 0,5–1,5; 0,5–1,4 | możliwa produkcja z wody, wiatru i słońca |
-| `cooling` | 0,5–1 | możliwa moc elektrowni jądrowych i cieplnych przy niskiej lub ciepłej wodzie |
-| `heating`, `air_con` | 0,3–3 | zapotrzebowanie na ogrzewanie i chłodzenie wobec normy miesiąca, w skali średniej rocznej |
-| `river` | 0,2–1 | przepustowość żeglugi rzecznej |
-| `infra` | 0,3–1 | chwilowe utrudnienia w czasie klęski, osobno od trwałego `Region.damage` |
+| `crops`, `pasture` | 0.1–1.2; 0.4–1.1 | crop yield; fodder and livestock |
+| `hydro`, `wind`, `solar` | 0.25–1.35; 0.5–1.5; 0.5–1.4 | possible output from water, wind and sun |
+| `cooling` | 0.5–1 | possible power of nuclear and thermal plants when water is low or warm |
+| `heating`, `air_con` | 0.3–3 | demand for heating and cooling against the norm of the month, on the scale of the yearly average |
+| `river` | 0.2–1 | capacity of river transport |
+| `infra` | 0.3–1 | temporary obstacles during a disaster, separate from the lasting `Region.damage` |
 
-## Nauka i technologie (`tech.*`)
+## Science and technology (`tech.*`)
 
-Poziom dziedziny to rok rozwoju (2012,4 = poziom światowej czołówki z połowy 2012). W kodzie: `c.tech.year("electronics")`. Dziedziny: `TECH_FIELDS` w `crates/ni-core/src/model/tech.rs`. Dziedziny wojskowe obcych państw są zaokrąglane do 3 lat (do roku przy dobrym wywiadzie), tajne programy widać od wywiadu 0,55.
+The level of a field is a year of development (2012.4 = the level of the world frontier from the middle of 2012). In code: `c.tech.year("electronics")`. Fields: `TECH_FIELDS` in `crates/ni-core/src/model/tech.rs`. Military fields of foreign countries are rounded to 3 years (to one year with good intelligence), secret programmes are visible from intelligence 0.55.
 
-| Metoda | Parametry | Odpowiedź |
+| Method | Parameters | Response |
 |---|---|---|
-| `tech.overview` | `country?` | `fields[{id, name, about, military, year, frontier, gap, leader, focus, funds, pace{public, firms, abroad, all}, source}]`, `rank`, `score`, `prestige`, `average`, `world`, `funding{public, firms, army, policy, gdp}`, `talent`, `institutions`, `openness`, `effects[{id, name, value}]`, `licences[]`, `given[]`, `controls[]`, `controlled_by[]`, `ventures[]`; dla obcych `funding`, `focus`, `funds`, `pace` i `source` są puste |
+| `tech.overview` | `country?` | `fields[{id, name, about, military, year, frontier, gap, leader, focus, funds, pace{public, firms, abroad, all}, source}]`, `rank`, `score`, `prestige`, `average`, `world`, `funding{public, firms, army, policy, gdp}`, `talent`, `institutions`, `openness`, `effects[{id, name, value}]`, `licences[]`, `given[]`, `controls[]`, `controlled_by[]`, `ventures[]`; for others `funding`, `focus`, `funds`, `pace` and `source` are empty |
 | `tech.breakthroughs` | `country?` | `list[{id, name, about, year, stage: done|running|ready|locked, date, kind, secret, first{country, date}, holders, needs[{field, name, year, have}], after[{id, name, done}], margin, cost, months, chance, suggested, effects[], prestige, race, why}]`, `early`, `max_budget` |
-| `tech.projects` | `country?` | `list[]` (megaprojekty: jak wyżej oraz `boost[{field, name, years}]`), `running[{id, kind: program|project, name, since, progress, budget, monthly, spent, cost, months_left, setbacks, chance, margin, partners[]}]`, `limit` |
+| `tech.projects` | `country?` | `list[]` (megaprojects: as above and `boost[{field, name, years}]`), `running[{id, kind: program|project, name, since, progress, budget, monthly, spent, cost, months_left, setbacks, chance, margin, partners[]}]`, `limit` |
 | `tech.races` | `country?` | `list[{id, name, goal, goal_name, winner, stages[{id, name, first}], runners[{country, done, firsts, running, progress, margin}], can_join, why, prestige}]` |
 | `tech.ranking` | `limit?` | `list[{place, country, score, average, leads[], firsts}]` |
-| `tech.partners` | `field`, `country?` | `list[{country, year, gap, access, sells, fee}]`: od kogo można się uczyć i kto sprzeda licencję |
+| `tech.partners` | `field`, `country?` | `list[{country, year, gap, access, sells, fee}]`: whom one can learn from and who will sell a licence |
 
-Akcje: `tech.focus {field, share}` (reszta dziedzin skaluje się proporcjonalnie; dodatkowe `shares{dziedzina: udział}` ustawia wiele naraz), `tech.strategy {strategy: balanced|industry|digital|health|green|space|military}`, `tech.program {breakthrough, budget}`, `tech.project {megaproject, budget}` (obie na trwającym programie zmieniają budżet), `tech.stop {venture}`, `tech.partner {venture, country, share}` (partner może odmówić, `success` 0 albo 1), `tech.share {country, field, months}` (0 kończy), `tech.license {country, field, months}`, `tech.control {country, level}` (0 znosi). `budget` to część PKB rocznie, najwyżej 0,03. Wysokość publicznych nakładów na badania ustala polityka `spend_research`.
+Actions: `tech.focus {field, share}` (the other fields scale proportionally; the additional `shares{field: share}` sets many at once), `tech.strategy {strategy: balanced|industry|digital|health|green|space|military}`, `tech.program {breakthrough, budget}`, `tech.project {megaproject, budget}` (both change the budget when used on a programme under way), `tech.stop {venture}`, `tech.partner {venture, country, share}` (the partner may refuse, `success` 0 or 1), `tech.share {country, field, months}` (0 ends it), `tech.license {country, field, months}`, `tech.control {country, level}` (0 lifts it). `budget` is a fraction of GDP per year, at most 0.03. The amount of public research spending is set by the policy `spend_research`.
 
-Klucze napisów: `tech.field.*`, `tech.break.*`, `tech.mega.*` (z `.about`), `tech.race.*`, `tech.effect.*`, `budget.technology`.
+Text keys: `tech.field.*`, `tech.break.*`, `tech.mega.*` (with `.about`), `tech.race.*`, `tech.effect.*`, `budget.technology`.
 
-### Skutki technologii dla innych modułów
+### Effects of technology for other modules
 
-`c.tech.effect("klucz")` zwraca mnożnik, 1,0 gdy brak wpływu lub danych. Mnożniki cywilne startują od 1,0 w pierwszym miesiącu gry i mierzą tylko odchylenie od zwykłego postępu (rok na rok) oraz nowe przełomy, więc nie dublują `tfp_trend`. Klucze `military.*` i `defense.*` są bezwzględne: zawierają też przełomy sprzed startu.
+`c.tech.effect("key")` returns a multiplier, 1.0 when there is no influence or no data. Civilian multipliers start at 1.0 in the first month of the game and measure only the deviation from ordinary progress (year for year) and new breakthroughs, so they do not duplicate `tfp_trend`. The keys `military.*` and `defense.*` are absolute: they also contain breakthroughs from before the start.
 
-| Klucz | Znaczenie |
+| Key | Meaning |
 |---|---|
-| `industry.<id>` | wydajność branży |
-| `energy.efficiency` | ile usług z jednostki energii |
-| `energy.nuclear`, `energy.renewable`, `energy.fusion` | wydajność elektrowni danego rodzaju |
-| `energy.emissions` | emisje na jednostkę produkcji (mniej = lepiej) |
-| `health`, `agri.yield`, `transport.cost` (mniej = lepiej), `space.launch`, `research.speed` | zdrowie, plony, koszt przewozu, zdolność wynoszenia, tempo badań |
-| `military.land`, `.air`, `.naval`, `.missiles`, `.sensors`, `.cyber`, `defense.missile` | przewaga z opanowanych przełomów wojskowych |
+| `industry.<id>` | productivity of the industry |
+| `energy.efficiency` | how much service a unit of energy gives |
+| `energy.nuclear`, `energy.renewable`, `energy.fusion` | productivity of power plants of the given kind |
+| `energy.emissions` | emissions per unit of output (less = better) |
+| `health`, `agri.yield`, `transport.cost` (less = better), `space.launch`, `research.speed` | health, yields, cost of transport, launch capability, pace of research |
+| `military.land`, `.air`, `.naval`, `.missiles`, `.sensors`, `.cyber`, `defense.missile` | advantage from mastered military breakthroughs |
 
-`c.tech.has("atomic_bomb")` mówi, czy państwo opanowało przełom; `World.progress.firsts` kto był pierwszy, `World.progress.races` kto wygrał wyścig, `World.progress.ranking` kolejność państw.
+`c.tech.has("atomic_bomb")` says whether a country has mastered a breakthrough; `World.progress.firsts` who was first, `World.progress.races` who won a race, `World.progress.ranking` the order of countries.
 
-`ni_tech::steal(w, d, kto, komu, dziedzina) -> Theft{field, gap, gain, plans, progress}` niczego nie zmienia; `ni_tech::receive(w, d, kto, &theft)` dopisuje zdobycz.
+`ni_tech::steal(w, d, who, from, field) -> Theft{field, gap, gain, plans, progress}` changes nothing; `ni_tech::receive(w, d, who, &theft)` books the gain.
 
-## Wojsko i wojna (`military.*`)
+## Army and war (`military.*`)
 
-Szczegóły widzi właściciel sił i obserwator wszechwiedzący. Cudze liczby są szacunkiem wywiadu i mają `estimated: true`. Strony wojny numeruje indeks: 0 to napastnicy, 1 to obrońcy, i tak samo ułożone są wszystkie dwuelementowe tablice (`men`, `losses`, `supply` itd.).
+Details are seen by the owner of the forces and by an omniscient observer. Other countries' numbers are an intelligence estimate and have `estimated: true`. The sides of a war are numbered by an index: 0 are the attackers, 1 the defenders, and all two-element arrays (`men`, `losses`, `supply` and so on) are ordered the same way.
 
-| Metoda | Parametry | Wynik |
+| Method | Parameters | Result |
 |---|---|---|
-| `military.overview` | `country?` | `units`, `personnel`, `mobilization`, `arms[{arm, text, units, men}]`, `gear[{id, text, have, need, stock, shop, monthly, generation}]`, `puppets[]`; własne dodatkowo `detail{strength, training, morale, readiness, supplies, other, pool, school[], reservists, wounded, called, dead, ammo, ammo_made, ammo_used, fuel, extra_cost, budget_musd, staff, projection, reserve, front, moving, garrison, forming}` |
-| `military.forces` | – | `corps[{id, name, commander, since, won, lost, units[]}]`, `officers[]` (wolni oficerowie), `staff` |
-| `military.unit` | `unit` | pełny opis związku: `gear`, `need`, `generation` według klas sprzętu, dowódca |
-| `military.fronts` | – | lista trwających wojen: `war`, `attackers`, `defenders`, `side` (nasza strona albo `null`), `score`, `sectors[]`, `gains[{region, side, share}]` |
-| `military.battles` | `war?`, `country?` | trwające i niedawne bitwy (skrót) |
-| `military.battle` | `battle`, `since?` | pole bitwy, opis niżej |
-| `military.occupation` | `country?` | `region, by, owner, since, annexed, policy, population, damage`; stronom sporu `resistance, collaboration, attacks`; okupantowi `garrison, wanted, why[]` |
+| `military.overview` | `country?` | `units`, `personnel`, `mobilization`, `arms[{arm, text, units, men}]`, `gear[{id, text, have, need, stock, shop, monthly, generation}]`, `puppets[]`; own additionally `detail{strength, training, morale, readiness, supplies, other, pool, school[], reservists, wounded, called, dead, ammo, ammo_made, ammo_used, fuel, extra_cost, budget_musd, staff, projection, reserve, front, moving, garrison, forming}` |
+| `military.forces` | – | `corps[{id, name, commander, since, won, lost, units[]}]`, `officers[]` (free officers), `staff` |
+| `military.unit` | `unit` | full description of a formation: `gear`, `need`, `generation` by class of equipment, commander |
+| `military.fronts` | – | list of wars under way: `war`, `attackers`, `defenders`, `side` (our side or `null`), `score`, `sectors[]`, `gains[{region, side, share}]` |
+| `military.battles` | `war?`, `country?` | current and recent battles (short form) |
+| `military.battle` | `battle`, `since?` | the battlefield, described below |
+| `military.occupation` | `country?` | `region, by, owner, since, annexed, policy, population, damage`; to the parties to the dispute `resistance, collaboration, attacks`; to the occupier `garrison, wanted, why[]` |
 
-Odcinek frontu (`sectors[]`): `id`, `ends[2]` (region po stronie napastników i region po stronie obrońców), `names`, `holders`, `km`, `river`, `hills`, `sea` (odcinek desantowy), `side`, `posture`, `manual`, `men`, `power`, `supply`, `recon`, `air`, `blockade`, `losses`, `battle`, `works` (umocnienia), `gains`, `terrain`, `chance` (szansa natarcia) i `why[]` (składniki tej szansy).
+A front sector (`sectors[]`): `id`, `ends[2]` (the region on the attackers' side and the region on the defenders' side), `names`, `holders`, `km`, `river`, `hills`, `sea` (a landing sector), `side`, `posture`, `manual`, `men`, `power`, `supply`, `recon`, `air`, `blockade`, `losses`, `battle`, `works` (fortifications), `gains`, `terrain`, `chance` (chance of an attack) and `why[]` (components of that chance).
 
-### Pole bitwy
+### The battlefield
 
-`military.battle` zwraca skrót (`id, war, sector, region, name, attacker, lead, side, limited, started, hour, active, men, losses, front_km, gear_lost, civilian, commanders, verdict`), a uczestnikom i obserwatorowi także:
+`military.battle` returns a short form (`id, war, sector, region, name, attacker, lead, side, limited, started, hour, active, men, losses, front_km, gear_lost, civilian, commanders, verdict`), and to participants and an observer also:
 
-- `field`: `width` i `depth` w kilometrach, `cols` × `rows` komórek w `cells` (wierszami, pierwszy wiersz przy y = 0), `legend` z nazwami typów (`open, forest, town, hills, water, marsh, works`), `start` (linia wyjściowa natarcia, 10 km), `tick_hours` (krok symulacji, 4 h), `limit` (najdłuższy czas w godzinach; dwa razy dłuższy, gdy dowodzi gracz), `roads` i `rivers` (listy łamanych `[[x, y]…]` w km), `gain` (przesunięcie frontu w km, które daje zdobyty teren), `breakthrough` (y, na którym natarcie przełamuje obronę), `mud`, `snow`, `fort`, `night`.
-- `units[]`: jeden element to batalion lub grupa batalionów. `id` (stały numer w obrębie bitwy), `side`, `owner`, `arm`, `x`, `y`, `strength` (część etatu), `men`, `fate` (`fighting|broken|withdrawn|destroyed`), `seen` (0–1, jak dobrze widzi go przeciwnik), `hit` (dostał w ostatnim kroku), `range` w km. Własne mają też `morale, org, ammo, dug, task` (`hold|advance|support|reserve|fallback`), `goal[x, y]`, `unit` (numer związku), `name` i `order` (własny rozkaz grupy w kształcie `plans[]` albo `null`).
-- Cudze oddziały pojawiają się dopiero przy `seen` ≥ 0,25, z rozmytym położeniem i zaokrągloną liczebnością. Błąd położenia jest stały dla danego oddziału i maleje do zera, gdy `seen` rośnie do 1. `hidden: true` oznacza, że czegoś jeszcze nie wykryto.
-- `plans[2]`: rozkazy naszej strony `{intent: defend|assault|retreat, axis, breadth, line, commit, reserve_x, fire[x, y], air, manual}`, u przeciwnika `null`.
-- `grade[2]` (zwartość), `supply[2]`, `recon`, `air[2]`, `advance_left` (ile godzin można jeszcze rozegrać), `log[{hour, text}]`.
-- `outlook`: szacunek szans napastnika (0,05–0,95, co 0,05) z siły, zwartości i przesunięcia frontu; po rozstrzygnięciu `null`. Uczestnik dostaje ocenę z błędem, który rośnie przy słabym rozpoznaniu i zmienia się raz na dobę.
-- `events[{hour, kind, side, from, to, at, goal, area, n}]`: co się działo w ostatniej dobie; `since` ogranicza listę do wpisów od podanej godziny. `kind`: `fire` (ogień bezpośredni), `shell` (artyleria, `area` to promień w km), `air` (nalot, `n` to stracone samoloty), `broken`, `destroyed`, `retreat`, `breach` (przełamanie linii). `from` i `to` to `id` oddziałów, `at` i `goal` – skąd i dokąd. Niewykryty strzelec ma `from` i `at` równe `null`, a przy ogniu do niewykrytego celu `goal` jest przybliżony. Zdarzeń nie ma w zapisie gry: po wczytaniu lista zaczyna się od następnego kroku.
-- `planes_lost[2]`: samoloty stracone nad polem, `held`: bitwa czeka na rozkazy gracza.
+- `field`: `width` and `depth` in kilometres, `cols` × `rows` cells in `cells` (by rows, the first row at y = 0), `legend` with the names of types (`open, forest, town, hills, water, marsh, works`), `start` (the starting line of the attack, 10 km), `tick_hours` (simulation step, 4 h), `limit` (the longest time in hours; twice as long when the player commands), `roads` and `rivers` (lists of polylines `[[x, y]…]` in km), `gain` (the shift of the front in km that the gained ground gives), `breakthrough` (the y at which the attack breaks the defence), `mud`, `snow`, `fort`, `night`.
+- `units[]`: one element is a battalion or a group of battalions. `id` (a permanent number within the battle), `side`, `owner`, `arm`, `x`, `y`, `strength` (fraction of the establishment), `men`, `fate` (`fighting|broken|withdrawn|destroyed`), `seen` (0–1, how well the enemy sees it), `hit` (it was hit in the last step), `range` in km. One's own also have `morale, org, ammo, dug, task` (`hold|advance|support|reserve|fallback`), `goal[x, y]`, `unit` (number of the formation), `name` and `order` (the group's own order in the shape of `plans[]`, or `null`).
+- Enemy units appear only at `seen` ≥ 0.25, with a blurred position and rounded numbers. The position error is constant for a given unit and shrinks to zero as `seen` grows to 1. `hidden: true` means that something has not been detected yet.
+- `plans[2]`: the orders of our side `{intent: defend|assault|retreat, axis, breadth, line, commit, reserve_x, fire[x, y], air, manual}`, `null` for the enemy.
+- `grade[2]` (cohesion), `supply[2]`, `recon`, `air[2]`, `advance_left` (how many hours can still be played), `log[{hour, text}]`.
+- `outlook`: an estimate of the attacker's chances (0.05–0.95, in steps of 0.05) from strength, cohesion and the shift of the front; `null` after the decision. A participant gets an assessment with an error that grows with poor reconnaissance and changes once a day.
+- `events[{hour, kind, side, from, to, at, goal, area, n}]`: what happened during the last day; `since` limits the list to entries from the given hour. `kind`: `fire` (direct fire), `shell` (artillery, `area` is the radius in km), `air` (air strike, `n` are the aircraft lost), `broken`, `destroyed`, `retreat`, `breach` (the line broken through). `from` and `to` are the `id` of units, `at` and `goal` – from where and to where. An undetected shooter has `from` and `at` equal to `null`, and with fire at an undetected target `goal` is approximate. Events are not in the save: after loading, the list starts with the next step.
+- `planes_lost[2]`: aircraft lost over the field, `held`: the battle waits for the player's orders.
 
-Po werdykcie `units` i `field` zostają w ostatnim stanie: miesiąc, a w bitwach dowodzonych przez gracza rok. Obie strony są wtedy w pełni odkryte. Później `units` i `field.cells` są puste.
+After the verdict `units` and `field` stay in the last state: for a month, and for a year in battles commanded by the player. Both sides are then fully revealed. Later `units` and `field.cells` are empty.
 
-Drogi wynikają z połączeń drogowych regionu w `World.network`, a rzeka z danych regionu. Na drodze oddział idzie szybciej i mniej przeszkadza mu błoto; droga przez rzekę to most, chyba że sieć drogowa regionu jest mocno zniszczona.
+Roads follow from the region's road connections in `World.network`, and a river from the region's data. On a road a unit moves faster and mud hinders it less; a road across a river is a bridge, unless the region's road network is badly damaged.
 
-Napastnik zawsze zaczyna przy y = 0 i idzie w stronę rosnącego y, niezależnie od tego, czy to strona 0, czy 1: decyduje `attacker`.
+The attacker always starts at y = 0 and moves towards growing y, whether it is side 0 or 1: `attacker` decides.
 
-Rozkazy: `military.battle_order {battle, order, x?, y?, units?}`. `units` to lista `id` własnych oddziałów (albo napis `"3,7,12"`): rozkaz dostaje wtedy tylko ta grupa i trzyma się go niezależnie od planu całej strony, aż do `auto` z tą samą listą. Rozkaz grupowy nie wyłącza sztabu reszcie wojsk. Rozkazy `auto` i `retreat` dla całej strony kasują rozkazy grup.
+Orders: `military.battle_order {battle, order, x?, y?, units?}`. `units` is a list of `id` of one's own units (or the string `"3,7,12"`): then only that group gets the order and keeps to it independently of the plan of the whole side, until `auto` with the same list. A group order does not switch the staff off for the rest of the troops. The orders `auto` and `retreat` for the whole side cancel the orders of groups.
 
-| `order` | Znaczenie | Parametry |
+| `order` | Meaning | Parameters |
 |---|---|---|
-| `axis` | natarcie wzdłuż osi | `x` |
-| `line` | obrona na linii; u napastnika przerywa natarcie | `y` |
-| `reserve` | odwód wchodzi do walki | `x` |
-| `artillery` | skupienie ognia dalekiego zasięgu | `x`, `y` |
-| `air` | wsparcie z powietrza, działa, gdy `air` > 0 | `x?`, `y?` |
-| `retreat` | odwrót | – |
-| `auto` | dowodzenie wraca do sztabu | – |
+| `axis` | attack along an axis | `x` |
+| `line` | defence on a line; for the attacker it breaks off the attack | `y` |
+| `reserve` | the reserve enters the fight | `x` |
+| `artillery` | concentration of long-range fire | `x`, `y` |
+| `air` | air support, works when `air` > 0 | `x?`, `y?` |
+| `retreat` | retreat | – |
+| `auto` | command returns to the staff | – |
 
-Pierwszy rozkaz wyłącza sztab dla tej strony (`manual`): przestaje on zmieniać oś, linię i odwody oraz sam przerywać natarcie. `military.battle_advance {battle, hours}` rozgrywa bitwę do 672 godzin (czterech tygodni) naprzód w jednej turze. Bitwa, w której gracz wydał rozkaz, nie toczy się sama: nierozstrzygnięta przechodzi na następną turę z tym samym układem wojsk, a po 13 tygodniach bez rozkazów przejmuje ją sztab. W pozostałych tydzień gry dolicza tylko brakujące godziny, a losowość zależy od ziarna bitwy i godziny, więc bitwa rozegrana ręcznie bez rozkazów kończy się tak samo jak automatyczna. Klient odświeża widok kolejnymi zapytaniami `military.battle` po każdym `battle_advance`; pozycje między krokami można interpolować po `id`.
+The first order switches the staff off for that side (`manual`): it stops changing the axis, the line and the reserves and no longer breaks off the attack on its own. `military.battle_advance {battle, hours}` plays the battle up to 672 hours (four weeks) ahead within one turn. A battle in which the player has given an order does not run by itself: if undecided it passes to the next turn with the same arrangement of troops, and after 13 weeks without orders the staff takes it over. In the others a week of the game only adds the missing hours, and randomness depends on the battle's seed and the hour, so a battle played by hand without orders ends the same way as an automatic one. The client refreshes the view with successive `military.battle` requests after every `battle_advance`; positions between steps can be interpolated by `id`.
 
-`verdict`: `winner` (strona), `country`, `reason` (`breakthrough, ground_gained, culminated, line_held, repelled, attacker_withdrew, defender_withdrew, called_off`), `text`, `km`, `factors[]`.
+`verdict`: `winner` (side), `country`, `reason` (`breakthrough, ground_gained, culminated, line_held, repelled, attacker_withdrew, defender_withdrew, called_off`), `text`, `km`, `factors[]`.
 
-### Akcje
+### Actions
 
-`military.sector {sector, posture: hold|attack|limited|withdraw|staff}`, `military.deploy {corps, sector? | region?}`, `military.move {unit, sector? | region?}`, `military.staff {on}`, `military.fortify {region, share}`, `military.landing {region}`, `military.battle_order`, `military.battle_advance`, `military.raise {arm, region?}`, `military.disband {unit}`, `military.commander {corps, person}`, `military.occupation {region, policy: mild|firm|harsh}`, `military.annex {region}`, `military.release {region}`, `military.free_puppet {country}`. Mobilizacja, ćwiczenia, wojna i pokój zostają w `nations.*`; pokój ma nowy warunek `puppet` (państwo zależne).
+`military.sector {sector, posture: hold|attack|limited|withdraw|staff}`, `military.deploy {corps, sector? | region?}`, `military.move {unit, sector? | region?}`, `military.staff {on}`, `military.fortify {region, share}`, `military.landing {region}`, `military.battle_order`, `military.battle_advance`, `military.raise {arm, region?}`, `military.disband {unit}`, `military.commander {corps, person}`, `military.occupation {region, policy: mild|firm|harsh}`, `military.annex {region}`, `military.release {region}`, `military.free_puppet {country}`. Mobilisation, exercises, war and peace stay in `nations.*`; peace has a new condition `puppet` (a dependent state).
 
-### Lotnictwo (`military.air {country?}`)
-`total.<rodzaj>{planes, generation, lost}` dla `fighter, strike, bomber, transport, scout, tanker, drone, helicopter`; `air_defense{power, launchers, interceptors, stopped}` (`stopped`: część pocisków zatrzymana w ostatnim miesiącu); `sectors[{id, war, names, side, sky[2], support[2], eyes}]` (panowanie w powietrzu, wsparcie wojsk i rozpoznanie na odcinku frontu). Tylko właściciel dostaje `wings[{id, name, craft, planes, full, generation, pilots, ready, base, base_name, range, task, tasks[], war, manual, lost}]`, `orders[{kind, n, due}]`, `stores` i `made` (miesięczna produkcja).
+### Air force (`military.air {country?}`)
+`total.<kind>{planes, generation, lost}` for `fighter, strike, bomber, transport, scout, tanker, drone, helicopter`; `air_defense{power, launchers, interceptors, stopped}` (`stopped`: the fraction of missiles stopped last month); `sectors[{id, war, names, side, sky[2], support[2], eyes}]` (air control, support of troops and reconnaissance on a front sector). Only the owner gets `wings[{id, name, craft, planes, full, generation, pilots, ready, base, base_name, range, task, tasks[], war, manual, lost}]`, `orders[{kind, n, due}]`, `stores` and `made` (monthly production).
 
-Zadania (`task`): `rest` odpoczynek, `cover` osłona, `support` wsparcie wojsk, `interdict` izolacja pola walki (niszczy drogi zaopatrzenia i pociągi, czyli krawędzie `World.network`), `suppress` tłumienie obrony przeciwlotniczej, `recon` rozpoznanie, `strategic` uderzenia strategiczne, `naval` walka o morze, `lift` przerzut. `wings[].tasks` podaje zadania dozwolone dla danych maszyn.
+Tasks (`task`): `rest` rest, `cover` cover, `support` support of troops, `interdict` isolation of the battlefield (destroys supply routes and trains, that is the edges of `World.network`), `suppress` suppression of air defence, `recon` reconnaissance, `strategic` strategic strikes, `naval` the fight for the sea, `lift` airlift. `wings[].tasks` gives the tasks allowed for the given aircraft.
 
-### Flota (`military.navy {country?}`)
-`projection`, `lift` (ilu żołnierzy przerzuci pierwszy rzut), `total.<klasa>` dla `carrier, nuclear_sub, submarine, escort, landing, coastal`, `waters[{war, sea{id, name}, control, enemy, ours, theirs}]`, `blockades[{war, country, by, level, since}]`, `straits[{id, name, keys[], ours, mode, by, since}]`; właścicielowi `fleets[{id, name, ships, lost, crew, ready, generation, port, port_name, sea, mission, reach[{id, name}], war, manual}]` i `orders`. Akwen w akcjach to `id` z `reach`.
+### Navy (`military.navy {country?}`)
+`projection`, `lift` (how many soldiers the first wave can carry), `total.<class>` for `carrier, nuclear_sub, submarine, escort, landing, coastal`, `waters[{war, sea{id, name}, control, enemy, ours, theirs}]`, `blockades[{war, country, by, level, since}]`, `straits[{id, name, keys[], ours, mode, by, since}]`; to the owner `fleets[{id, name, ships, lost, crew, ready, generation, port, port_name, sea, mission, reach[{id, name}], war, manual}]` and `orders`. A basin in actions is the `id` from `reach`.
 
-Zadania: `port, patrol, blockade, convoy, hunt` (polowanie na okręty podwodne), `assault` (osłona desantu). Cieśnina ma tryb `open`, `warships` (zamknięta dla obcych okrętów wojennych) albo `closed` (zamknięta także dla handlu).
+Tasks: `port, patrol, blockade, convoy, hunt` (hunting submarines), `assault` (cover of a landing). A strait has the mode `open`, `warships` (closed to foreign warships) or `closed` (closed to trade as well).
 
-### Uderzenia strategiczne (`military.strikes {country?}`)
-`ours[]` i `theirs[]`: `{id, war, by, foe, target, firm, effort, manual, since, fired, stopped, planes, damage, total, civilian}` (`damage` to skutek ostatniego miesiąca, pozostałe liczby są sumą od początku kampanii); `foes[{war, country, shots, planes, stopped, targets[{id, damage}], firms[]}]` – prognoza przy użyciu wszystkich sił; `defense{shelter, dispersed, stopped, arms_damage, shield}`, `wrecks[]` (zniszczone zakłady w odbudowie), `stores` i `made` dla `cruise, ballistic, drones, guided, interceptors`.
+### Strategic strikes (`military.strikes {country?}`)
+`ours[]` and `theirs[]`: `{id, war, by, foe, target, firm, effort, manual, since, fired, stopped, planes, damage, total, civilian}` (`damage` is the effect of the last month, the other numbers are sums since the start of the campaign); `foes[{war, country, shots, planes, stopped, targets[{id, damage}], firms[]}]` – a forecast with all forces used; `defense{shelter, dispersed, stopped, arms_damage, shield}`, `wrecks[]` (destroyed plants being rebuilt), `stores` and `made` for `cruise, ballistic, drones, guided, interceptors`.
 
-Cele: `energy, fuel, transport, arms, firms` (można wskazać jedną firmę), `command, airfields, cities`. Naraz można prowadzić trzy kampanie.
+Targets: `energy, fuel, transport, arms, firms` (a single firm can be named), `command, airfields, cities`. Three campaigns can be run at a time.
 
-### Siły jądrowe (`military.nuclear {country?}`)
-`ours` oraz `powers[]`: `{country, estimated, intel, warheads, legs{land, sea, air, tactical}, boats, doctrine, alert 0–3, reliability, tested, shield, warning, scares}`; w `powers` także `their_answer` (ile głowic dotarłoby do nas po naszym pierwszym uderzeniu), `our_answer`, `fear` 0–1 (z parasolem sojuszników) i `threat`. Czego wywiad nie wie, jest `null`. Dalej `program{progress, material, design, obstacle}`, `rungs[{id, name}]`, `ladders[{war, who, foe, rung, step, since, used, steps, want, pressure, why[]}]`, `fallout[{region, name, level, since, by}]`, `cooling` (stopnie).
+### Nuclear forces (`military.nuclear {country?}`)
+`ours` and `powers[]`: `{country, estimated, intel, warheads, legs{land, sea, air, tactical}, boats, doctrine, alert 0–3, reliability, tested, shield, warning, scares}`; in `powers` also `their_answer` (how many warheads would reach us after our first strike), `our_answer`, `fear` 0–1 (with the allies' umbrella) and `threat`. What intelligence does not know is `null`. Then `program{progress, material, design, obstacle}`, `rungs[{id, name}]`, `ladders[{war, who, foe, rung, step, since, used, steps, want, pressure, why[]}]`, `fallout[{region, name, level, since, by}]`, `cooling` (degrees).
 
-Szczeble: `calm, threat, alert, test, tactical, counterforce, cities`. `pressure` to jawna suma składników z `why` (doktryna, stawka wojny, front, przywódca, strach przed odwetem); `want` to szczebel, na który chce wejść dowództwo. Algorytm wchodzi po jednym szczeblu na miesiąc, gracz może przeskoczyć najwyżej jeden. Doktryny: `no_first_use, retaliation, escalate, warning`.
+Rungs: `calm, threat, alert, test, tactical, counterforce, cities`. `pressure` is an open sum of the components in `why` (doctrine, stakes of the war, front, leader, fear of retaliation); `want` is the rung the command wants to climb to. The algorithm climbs one rung a month, the player may skip one at most. Doctrines: `no_first_use, retaliation, escalate, warning`.
 
-### Akcje lotnictwa, floty, uderzeń i broni jądrowej
-`military.wing {wing, task, region?}`, `military.air_tasks {craft, task}`, `military.fleet {fleet, mission, sea?}` (`task` i `mission` równe `staff` oddają decyzję sztabowi), `military.strait {strait, mode}`, `military.campaign {country, target, effort, firm?}`, `military.campaign_stop {campaign}`, `military.order_planes {craft, n}`, `military.order_ships {ship, n}`, `military.stockpile {store, share}`, `military.shelters {share}`, `military.air_defense {share}`, `military.dispersal {on}`, `military.doctrine {doctrine}`, `military.alert {level}`, `military.escalate {country, rung, region?}`, `military.deescalate {country}`, `military.warheads {share}`. `nations.nuclear_strike` przyjmuje `scale`: `tactical | counterforce | strategic`.
+### Actions of the air force, navy, strikes and nuclear weapons
+`military.wing {wing, task, region?}`, `military.air_tasks {craft, task}`, `military.fleet {fleet, mission, sea?}` (`task` and `mission` equal to `staff` hand the decision to the staff), `military.strait {strait, mode}`, `military.campaign {country, target, effort, firm?}`, `military.campaign_stop {campaign}`, `military.order_planes {craft, n}`, `military.order_ships {ship, n}`, `military.stockpile {store, share}`, `military.shelters {share}`, `military.air_defense {share}`, `military.dispersal {on}`, `military.doctrine {doctrine}`, `military.alert {level}`, `military.escalate {country, rung, region?}`, `military.deescalate {country}`, `military.warheads {share}`. `nations.nuclear_strike` takes `scale`: `tactical | counterforce | strategic`.
 
-### Wsparcie z powietrza w bitwie
-`air[strona]` (0–1) to wartość `support` odcinka z chwili otwarcia bitwy, a rozkaz `air` wskazuje, gdzie spadają naloty. Osłabia je obrona przeciwlotnicza przeciwnika stojąca na polu. `recon` uwzględnia rozpoznanie lotnicze (`eyes`). Naloty i straty maszyn są w `events` (`air`) i w `planes_lost`; stracone samoloty ubywają ze skrzydeł wspierających wojska.
+### Air support in a battle
+`air[side]` (0–1) is the value of the sector's `support` at the moment the battle opened, and the order `air` points to where the strikes fall. They are weakened by enemy air defence standing on the field. `recon` includes air reconnaissance (`eyes`). Strikes and lost aircraft are in `events` (`air`) and in `planes_lost`; lost aircraft are taken from the wings supporting the troops.
 
-Mandaty ONZ: strefa zakazu lotów (`no_fly`) osłabia lotnictwo objętego nią państwa tym mocniej, im silniejsze lotnictwo mają państwa, które ją poparły. Loty mimo zakazu kosztują maszyny i stosunki (zdarzenie `military.no_fly`), więc przy silnym nadzorze sztab trzyma samoloty na ziemi. Mandat `force` zmniejsza polityczną cenę uderzeń, ale nie uderzeń w miasta.
+UN mandates: a no-fly zone (`no_fly`) weakens the air force of the country it covers, the more so the stronger the air forces of the countries that backed it. Flights despite the ban cost aircraft and relations (event `military.no_fly`), so under strong surveillance the staff keeps the aircraft on the ground. The mandate `force` lowers the political price of strikes, but not of strikes on cities.
 
-### Stan dla innych modułów
+### State for other modules
 
-`Country.forces` to pełny model, a `Country.military` jest liczonym z niego co miesiąc podsumowaniem. Zmiany wpisane do `military` akcją lub edytorem moduł przenosi na związki zaraz po akcji (`on_command`). Lotnictwo, flota i arsenał są w `forces.wings`, `fleets`, `stores`, `arsenal`; obraz wojny w `World.warfare`: `waters`, `sieges` (`level` 0–1: jaka część handlu morskiego państwa jest odcięta), `gates` (cieśniny), `campaigns`, `wrecks`, `ladders`, `dust` (skażenie regionów), `chill` (ochłodzenie, już odjęte od `climate.warming`). Blokada i zamknięte cieśniny podnoszą `damage` krawędzi morskich w `World.network`, a `warfare.cuts` pamięta, ile zdjąć po ich zakończeniu.
+`Country.forces` is the full model, and `Country.military` is a summary computed from it every month. Changes written to `military` by an action or by the editor are carried over to the formations right after the action (`on_command`). The air force, navy and arsenal are in `forces.wings`, `fleets`, `stores`, `arsenal`; the picture of a war in `World.warfare`: `waters`, `sieges` (`level` 0–1: what fraction of the country's sea trade is cut off), `gates` (straits), `campaigns`, `wrecks`, `ladders`, `dust` (fallout in regions), `chill` (cooling, already subtracted from `climate.warming`). A blockade and closed straits raise the `damage` of sea edges in `World.network`, and `warfare.cuts` remembers how much to take off when they end.
 
-Dla organizacji: zdarzenie `military.city_strike` ma `countries = [sprawca, ofiara]`, liczbę zabitych w argumentach i przyczynę; `war.civilian` sumuje ofiary. Program jądrowy: `arsenal.material` (materiał rozszczepialny 0–1) i `arsenal.signs` (0–0,9, na ile program zdradza się inspektorom i wywiadowi). `military.nuke_program` to 0,6 × materiał + 0,4 za konstrukcję (przełom `atomic_bomb`), więc sam postęp bez technologii kończy się na 0,6. `ni_military::nuclear::{fear, survival, strike, obstacle, enrich}` są publiczne.
+For organisations: the event `military.city_strike` has `countries = [perpetrator, victim]`, the number of dead in its arguments and a cause; `war.civilian` adds up the victims. Nuclear programme: `arsenal.material` (fissile material 0–1) and `arsenal.signs` (0–0.9, how far the programme gives itself away to inspectors and intelligence). `military.nuke_program` is 0.6 × material + 0.4 for the design (the breakthrough `atomic_bomb`), so progress alone without the technology ends at 0.6. `ni_military::nuclear::{fear, survival, strike, obstacle, enrich}` are public.
 
-`World.warfare.fallen` zawiera wojny, w których jedna ze stron się załamała; rozlicza je `ni-nations`.
+`World.warfare.fallen` contains the wars in which one of the sides has collapsed; `ni-nations` settles them.
