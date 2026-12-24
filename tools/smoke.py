@@ -21,9 +21,9 @@ class Client:
                 try:
                     c = self.s.recv(n - len(b))
                 except TimeoutError:
-                    raise SystemExit("serwer milczy od 240 s")
+                    raise SystemExit("the server has been silent for 240 s")
                 if not c:
-                    raise SystemExit("serwer zerwał połączenie")
+                    raise SystemExit("the server closed the connection")
                 b += c
             return b
         return json.loads(take(struct.unpack(">I", take(4))[0]))
@@ -41,7 +41,7 @@ class Client:
     def ok(self, method, **params):
         r = self.ask(method, **params)
         if not r["ok"]:
-            print("BŁĄD", method, params, r["error"])
+            print("ERROR", method, params, r["error"])
             return None
         return r["result"]
 
@@ -49,7 +49,7 @@ class Client:
         self.pushed = [x for x in self.pushed if x.get("push") == "error"]
         r = self.ask("game.end_turn")
         if not r["ok"]:
-            raise SystemExit("tura nie ruszyła: " + r["error"] + "; " + "; ".join(str(x.get("data")) for x in self.pushed if x.get("push") == "error"))
+            raise SystemExit("the turn did not start: " + r["error"] + "; " + "; ".join(str(x.get("data")) for x in self.pushed if x.get("push") == "error"))
         while not any(x.get("push") == "turn_end" for x in self.pushed):
             self.pushed.append(self.read())
 
@@ -81,17 +81,17 @@ def main():
     try:
         t = time.time()
         defs = c.ok("static.defs")
-        print("definicje", round(time.time() - t, 2), "s")
+        print("definitions", round(time.time() - t, 2), "s")
         for m in texts(defs):
-            print("BRAK", m)
+            print("MISSING", m)
         t = time.time()
-        c.ok("game.new", mode="play", country="POL", seed=7, lang="pl", turn_months=1, name="próba")
-        print("nowa gra", round(time.time() - t, 2), "s")
+        c.ok("game.new", mode="play", country="POL", seed=7, lang="pl", turn_months=1, name="trial")
+        print("new game", round(time.time() - t, 2), "s")
         me = next(i for i, x in enumerate(defs["countries"]) if x["iso3"] == "POL")
         for _ in range(int(sys.argv[2]) if len(sys.argv) > 2 else 3):
             t = time.time()
             c.turn()
-            print("miesiąc", round(time.time() - t, 2), "s", [x for x in c.pushed if x.get("push") == "error"])
+            print("month", round(time.time() - t, 2), "s", [x for x in c.pushed if x.get("push") == "error"])
         for m in ("government", "parliament", "parties", "bills", "laws", "elections", "pillars", "assessment", "policies"):
             c.ok("politics." + m)
         c.ok("politics.draft", text="podnieś podatek vat do 25%")
@@ -117,9 +117,9 @@ def main():
         c.ok("world.search", kinds=["person", "firm", "party", "country"], search="a")
         paper = c.ok("press.issue")
         for a in paper["articles"][:4]:
-            print("GAZETA", a["title"], "|", a["body"][:160])
+            print("NEWSPAPER", a["title"], "|", a["body"][:160])
         for e in c.ok("world.events", min=30)[-12:]:
-            print("ZDARZENIE", e["title"], "|", e["body"][:120])
+            print("EVENT", e["title"], "|", e["body"][:120])
     finally:
         c.p.terminate()
 

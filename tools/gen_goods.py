@@ -190,4 +190,4 @@ for l in I:
     inds.append(dict(id=i, name_pl=pl, name_en=en, sector=sec, outputs=out, inputs=inp, labor=float(lab), capital=float(k), skills=sk))
 made = {g for i in inds for g in i["outputs"]}; assert made == ids, ids - made
 (D / "goods.json").write_text(json.dumps(goods, ensure_ascii=False, indent=0)); (D / "industries.json").write_text(json.dumps(inds, ensure_ascii=False, indent=0))
-print(len(goods), "towarów,", len(inds), "branż")
+print(len(goods), "goods,", len(inds), "industries")

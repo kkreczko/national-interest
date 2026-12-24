@@ -261,7 +261,7 @@ def land_routes(town):
             for i, b, p in zip(ids, ends, g.routes(town[a], [town[b] for b in ends])):
                 miss += p is None
                 routes[i] = bend(town[a], town[b], i) if p is None else p
-        print(mode, "bez drogi", miss, "z", sum(map(len, by.values())), flush=True)
+        print(mode, "without a road", miss, "z", sum(map(len, by.values())), flush=True)
     return routes
 
 
@@ -308,7 +308,7 @@ def main():
     table, coords, at, used = [], [], 0, set()
     for i, e in enumerate(EDGES):
         if i not in routes:
-            print("brak trasy", e["a"], e["b"], e["mode"])
+            print("no route", e["a"], e["b"], e["mode"])
             continue
         p, mode = routes[i], e["mode"]
         q = simplify(p, .4 if mode == "sea" else .05)

@@ -255,6 +255,6 @@ def parse():
         d[iso] = dict(cur=cur, blocs=[BLOC[b] for b in bl], spec=spec(sp), shadow=dict(share_gdp=s[0], transit=s[1], organized_crime=s[2], cyber_offense=s[3]))
     return d
 if __name__ == "__main__":
-    d = parse(); print(len(d), "brak Full:", [f for f in FULL if f not in d], len(FULL)); print("waluty bez nazwy:", {v["cur"] for v in d.values()} - set(CUR))
-    print("nieznane skróty:", sorted({x.split()[0] for l in P.splitlines() for x in l.split("|")[3].split(",") if x} - set(ALIAS)))
+    d = parse(); print(len(d), "missing Full:", [f for f in FULL if f not in d], len(FULL)); print("currencies without a name:", {v["cur"] for v in d.values()} - set(CUR))
+    print("unknown abbreviations:", sorted({x.split()[0] for l in P.splitlines() for x in l.split("|")[3].split(",") if x} - set(ALIAS)))
     for k, v in (MINERALS | ILLEGAL).items(): s = shares(v); print(k, round(sum(s.values()), 1), [a for a in s if a not in d])

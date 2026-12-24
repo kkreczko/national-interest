@@ -7,21 +7,21 @@ EXTRA = "ER.FSH.PROD.MT PA.NUS.FCRF NY.GDP.DEFL.KD.ZG FR.INR.LEND".split()
 
 def get(ind):
     path = OUT / f"{ind}.json"
-    if path.exists(): return ind, "jest"
+    if path.exists(): return ind, "present"
     url = f"https://api.worldbank.org/v2/country/all/indicator/{ind}?date={YEARS}&format=json&per_page=20000"
     if ind.endswith(".EST"): url += "&source=3"
     err = None
     for _ in range(4):
         try:
             head, rows = json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120))[:2]
-            if head["pages"] > 1: return ind, "BŁĄD za dużo stron"
+            if head["pages"] > 1: return ind, "ERROR too many pages"
             out = {}
             for r in rows or []:
                 if r["countryiso3code"] and r["value"] is not None: out.setdefault(r["countryiso3code"], {})[r["date"]] = r["value"]
             path.write_text(json.dumps(out))
             return ind, sum(map(len, out.values()))
         except Exception as e: err = e
-    return ind, f"BŁĄD {err}"
+    return ind, f"ERROR {err}"
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)

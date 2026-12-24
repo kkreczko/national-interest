@@ -8,6 +8,6 @@ func _ready() -> void:
 				var s: GDScript = load(dir.path_join(f))
 				if s == null or not s.can_instantiate():
 					bad += 1
-					print("ZŁY SKRYPT ", dir.path_join(f))
-	print("skrypty sprawdzone, błędów: ", bad)
+					print("WRONG SCRIPT ", dir.path_join(f))
+	print("scripts checked, errors: ", bad)
 	get_tree().quit(1 if bad else 0)

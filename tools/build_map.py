@@ -129,8 +129,8 @@ def main():
     for r, g in zip(REG, geoms): by[r["iso3"]].append(g)
     view = lambda v, n: dict(files=dict(regions=n[0], height=n[1], water=n[2]), width=v.w, height=v.h, lon0=v.lon0, lon1=v.lon1, lat0=v.lat0, lat1=v.lat1, x0=v.x0, x1=v.x1, y0=v.y0, y1=v.y1)
     J = dict(projection=dict(name="Miller", formula="x = radians(lon); y = 1.25*ln(tan(pi/4 + 0.4*radians(lat))); lon < world.lon0 -> lon + 360; px = (x - x0)/(x1 - x0)*width; py = (y1 - y)/(y1 - y0)*height", inverse="lat = degrees(2.5*(atan(exp(0.8*y)) - pi/4))", cut_lon=CUT, wraps_x=True),
-        relief=dict(encoding="metry = R*256 + G - offset", offset=OFF, step_land_m=2, step_sea_m=50, sizes={f: [t[2], t[3]] for f, t in hs.items()}), water=dict(R="rzeki 0..255", G="jeziora 0..255"),
-        world=view(W, ("regions.png", "height.png", "water.png")), europe=view(EU, ("regions_europe.png", "height_europe.png", "water_europe.png")), coords="punkty w pikselach regions.png; europe.rect = prostokąt wycinka w tych pikselach",
+        relief=dict(encoding="metres = R*256 + G - offset", offset=OFF, step_land_m=2, step_sea_m=50, sizes={f: [t[2], t[3]] for f, t in hs.items()}), water=dict(R="rivers 0..255", G="lakes 0..255"),
+        world=view(W, ("regions.png", "height.png", "water.png")), europe=view(EU, ("regions_europe.png", "height_europe.png", "water_europe.png")), coords="points in pixels of regions.png; europe.rect = rectangle of the cut-out in the same pixels",
         region_labels=[dict(id=r["id"], **label([g])) for r, g in zip(REG, geoms)], country_labels=[dict(iso3=c["iso3"], **label([shapely.union_all(by[c["iso3"]], grid_size=1e-6)])) for c in CO], cities=cities(rw), borders_country=bc, borders_region=br, coast=coast,
         roads=ways("roads", lambda p: 0 if "Ferry" in (p["type"] or "") + (p["featurecla"] or "") else {"Major Highway": 1, "Beltway": 1, "Secondary Highway": 2}.get(p["type"], 0), rect), rails=ways("railroads", lambda p: 0 if p["category"] == 0 else 1 if p["mult_track"] == 1 else 2, rect))
     J["europe"]["rect"] = fl(rect, 3)
@@ -153,5 +153,5 @@ def preview(d, hs, J):
         for z in J["borders_country"]: D.line(T(z["pts"]), fill=(20, 20, 20), width=2)
         for z in J["cities"]: x, y = T([z["x"], z["y"]])[0]; q = 4 if z["capital"] else 2; D.ellipse([x - q, y - q, x + q, y + q], fill=(255, 40, 40) if z["capital"] else (255, 255, 255))
         for z in J["country_labels"]: x, y = T([z["x"], z["y"]])[0]; D.text((x, y), z["iso3"], fill=(255, 255, 0))
-        I.save(f"{d}/{f[:-4]}_podglad.png")
+        I.save(f"{d}/{f[:-4]}_preview.png")
 if __name__ == "__main__": main()

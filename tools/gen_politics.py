@@ -639,7 +639,7 @@ def main():
         if iso in pil: o["pillars"], o["pillar_power"] = pil[iso]
         o["policies"] = {**policies[iso], "election_threshold": float(h[4])}
         json.dump(o, open(f"{root}/politics/{iso}.json", "w"), ensure_ascii=False, indent=1)
-    miss = set(policies) ^ set(D); print(len(D), "państw", "brak:", miss, "partii:", sum(len(json.load(open(f"{root}/politics/{k}.json"))["parties"]) for k in D))
+    miss = set(policies) ^ set(D); print(len(D), "countries", "missing:", miss, "parties:", sum(len(json.load(open(f"{root}/politics/{k}.json"))["parties"]) for k in D))
 
 S = """
 AFG Theocracy 0 0 -10 100 100 90 .7
@@ -787,7 +787,7 @@ def simple(root):
         a = l.split(); out[a[0]] = {"regime": a[1], "next_election": None if a[2] == "0" else a[2], "term_months": int(a[3]), "views": [int(x) / 100 for x in a[4:8]], "power": float(a[8])}
     json.dump(out, open(root + "/politics/defaults.json", "w"), ensure_ascii=False, indent=0)
     W = {c["iso3"] for c in json.load(open(root + "/world/countries.json")) if c["tier"] == "Simple"}
-    print("Simple:", len(out), "brak:", sorted(W - set(out)), "nadmiar:", sorted(set(out) - W))
+    print("Simple:", len(out), "missing:", sorted(W - set(out)), "excess:", sorted(set(out) - W))
 
 main()
 simple(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../data"))

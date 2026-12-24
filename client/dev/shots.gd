@@ -12,7 +12,7 @@ func _ready() -> void:
 	add_child(load("res://ui/ui.tscn").instantiate())
 	if OS.has_environment("NI_MAP"):
 		add_child(load("res://map/map.tscn").instantiate())
-	Game.notice.connect(func(t: String, bad: bool) -> void: print("KOMUNIKAT ", "ZŁY " if bad else "", t))
+	Game.notice.connect(func(t: String, bad: bool) -> void: print("MESSAGE ", "WRONG " if bad else "", t))
 	Game.defs_ready.connect(_run)
 	Net.start_local()
 
@@ -20,7 +20,7 @@ func _shot(name: String, wait := 1.2) -> void:
 	await get_tree().create_timer(wait).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png"))
-	print("zrzut ", name)
+	print("screenshot ", name)
 
 func _run() -> void:
 	var want := OS.get_environment("NI_ONLY").split(",", false)
@@ -53,7 +53,7 @@ func _run() -> void:
 				await Game.turn_finished
 				continue
 			var r: Dictionary = await Net.ask(x.get("method", "action.execute"), x.merged({"country": Game.me()}))
-			print("KOMUNIKAT ", x.get("action", x.get("method", "")), " ", JSON.stringify(r).left(300))
+			print("MESSAGE ", x.get("action", x.get("method", "")), " ", JSON.stringify(r).left(300))
 	if OS.has_environment("NI_LAYER"):
 		Game.show_layer(OS.get_environment("NI_LAYER"))
 	for w in want:

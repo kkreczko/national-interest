@@ -18,7 +18,7 @@ def get(ind):
             (OUT / f"{ind}.json").write_text(json.dumps({r["countryiso3code"]: [r["date"], r["value"]] for r in rows if r["countryiso3code"]}))
             return ind, len(rows)
         except Exception as e: err = e
-    return ind, f"BŁĄD {err}"
+    return ind, f"ERROR {err}"
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     with cf.ThreadPoolExecutor(6) as ex:

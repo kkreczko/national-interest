@@ -21,7 +21,7 @@
 - The log merges the server's `log` with a daily balance of losses and front movement, which the view computes from consecutive responses. Fire tracks, shelling, air raids, breakthroughs and retreats come from the server's `events`.
 - `map/war_layer.gd`: the `war` layer with the front line, captured ground, formations by sector, arrows and battle markers. It takes region borders from `map/data/borders.json`; after changing `map.json` run `python3 tools/map_borders.py`.
 - Texts are in `i18n/{pl,en}/battle.json`.
-- Screenshots and trials: scene `dev/battle.tscn`. `NI_ONLY` picks parts (`alert,map,start,steps,order,end,hands,marker,tempo`), and `NI_SHOTS`, `NI_MAP`, `NI_COUNTRY`, `NI_MODE`, `NI_LANG` and `NI_PREFIX` set the rest. `hands` clicks and presses keys like a player, `tempo` measures frames.
+- Screenshots and trials: scene `dev/battle.tscn`. `NI_ONLY` picks parts (`alert,map,start,steps,order,end,hands,marker,pace`), and `NI_SHOTS`, `NI_MAP`, `NI_COUNTRY`, `NI_MODE`, `NI_LANG` and `NI_PREFIX` set the rest. `hands` clicks and presses keys like a player, `pace` measures frames.
 
 ## Crisis staff and rollouts
 

@@ -103,4 +103,4 @@ for l in P:
     lo, hi, df = map(float, (lo, hi, df)); ax = [float(x) for x in ax.split(",")]; assert lo <= df <= hi and len(ax) == 4, i
     out.append(dict(id=i, name_pl=pl, name_en=en, domain=dom, unit=unit, min=lo, max=hi, default=df, axes=ax, basis=basis))
 assert len({p["id"] for p in out}) == len(out)
-(D / "policies.json").write_text(json.dumps(out, ensure_ascii=False, indent=0)); print(len(out), "parametrów")
+(D / "policies.json").write_text(json.dumps(out, ensure_ascii=False, indent=0)); print(len(out), "parameters")
