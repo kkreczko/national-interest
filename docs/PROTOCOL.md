@@ -23,7 +23,7 @@ Module methods have the form `<module>.<method>`; every module adds its own sect
 | `talk.send` | `person`, `text` | result of the conversation |
 | `law.translate` | `text` | title, `ops`, a plain description, `unsupported`; then `politics.bill` |
 | `press.issue` | `date?`, `country?` | newspaper; a better edited version arrives as `press`. An article has `photo` (`{id, name, female, face, age, country, role}` or null) and `place` (the country for the flag when there is no photo) |
-| `world.map` | `layer`, `good?` | values and owners in the order of regions |
+| `world.map` | `layer`, `good?` | values and owners in the order of regions; society layers: `faith_practice`, `faith_tension`, `epidemic` (share infected; a player sees only diseases already detected), `flight` (danger that drives people out), `refugees` (hosted refugees per inhabitant) |
 | `world.countries`, `world.country {country}`, `world.region {region}` | | |
 | `world.history` | `country`, `metrics[]` | monthly series |
 | `world.explain` | `country`, `metric`, `months` | components of “why?” |
