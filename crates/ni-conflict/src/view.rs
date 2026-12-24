@@ -97,8 +97,8 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
             let (mut parts, pace) = risk(w, ctx, c);
             parts.retain(|x| x.1.abs() > 0.01);
             let mut card = Card::of(1.0 - (-pace.iter().sum::<f64>()).exp());
-            for (k, k2) in onset::KINDS.iter().zip(pace) { card = card.fact(&format!("conflict.band.{}", k.id()), 1.0 - (-k2).exp(), "percent", ""); }
-            for (k, x) in parts { card = card.fact(k, x, "score", ""); }
+            for (k, k2) in onset::KINDS.iter().zip(pace) { card = card.fact(&format!("#conflict.band.{}", k.id()), 1.0 - (-k2).exp(), "percent", ""); }
+            for (k, x) in parts { card = card.fact(&format!("#{k}"), x, "score", ""); }
             Some(card)
         }
         "conflict.toll" => {
