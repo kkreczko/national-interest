@@ -134,3 +134,16 @@ Turowa strategia, w której prowadzisz prawdziwe państwo z fikcyjnymi ludźmi. 
 - Najdokładniej odwzoruję mocarstwa i całą Europę: branże, regiony, surowce, sieci, ustrój, układ partii i napięcia sprawdzę państwo po państwie. Pozostałe grywalne państwa powstaną z tych samych danych, ale z mniejszą ręczną korektą. Nazwy firm i ludzi pozostają fikcyjne.
 - Szara strefa z natury ma słabe dane, więc jej wielkość będzie szacunkiem, wyraźnie oznaczonym w plikach.
 - Do potwierdzenia: data startu, lista państw i granice brutalności.
+
+## Kolejka po 24.12.2026: wojna, technologie, starty historyczne
+
+Ustalenia z 24.12.2026: Fable projektuje funkcje i robi okresowe audyty, pracę wykonują podagenci Opus 5.6, najwyżej trzech naraz. Postacie, partie i firmy pozostają fikcyjne także w startach historycznych.
+
+1. Gospodarka w długim okresie (trwa): ceny światowe bez huśtawki, płace idące za wydajnością, kraje z wysoką inflacją, częstość kryzysów bankowych. Warunek: 40 lat bez gracza bez rozpadu.
+2. Wojsko (`ni-military`): związki taktyczne z wyposażeniem według typów, dowódcy jako ludzie, front po regionach z terenem i pogodą, zaopatrzenie po sieci transportowej, mobilizacja, okupacja i ruch oporu; rdzeń symulacji bitwy pod widok taktyczny.
+3. Technologie (`ni-tech`): poziom każdej dziedziny jako rok rozwoju (`Tech::year`), nakłady, kadry, dyfuzja, szpiegostwo, przełomy do odblokowania, wyścigi i megaprojekty.
+4. Starty historyczne etapami: daty po 1991 r. na obecnych granicach i danych Banku Światowego (2000, 2008, 2014, 2022), potem zimna wojna z państw składanych z regionów, na końcu 1936.
+5. Lotnictwo, flota i wojna totalna (naloty na sieć, elektrownie i firmy, blokady), broń jądrowa i drabina eskalacji.
+6. Zbrojeniówka i handel bronią: programy z opóźnieniami, projekty sprzętu, licencje, embarga, najemnicy.
+7. Widok taktyczny bitwy w kliencie: symulacja z rozkazami dowódcy, znaczniki zamiast modeli, możliwość rozstrzygnięcia automatycznego.
+8. Wojny domowe i aktorzy niepaństwowi; organizacje międzynarodowe; religia; pandemie; miasta i rozwój regionów; własne państwo i edycja mapy przed startem; drogi do wygranej i ranking potęg.

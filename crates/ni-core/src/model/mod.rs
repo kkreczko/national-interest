@@ -1,6 +1,7 @@
 pub mod climate;
 pub mod economy;
 pub mod events;
+pub mod forces;
 pub mod infra;
 pub mod institutions;
 pub mod nations;
@@ -8,9 +9,11 @@ pub mod people;
 pub mod politics;
 pub mod powers;
 pub mod society;
+pub mod tech;
 pub use climate::Climate;
 pub use economy::*;
 pub use events::*;
+pub use forces::*;
 pub use infra::*;
 pub use institutions::*;
 pub use nations::*;
@@ -18,6 +21,7 @@ pub use people::*;
 pub use politics::*;
 pub use powers::*;
 pub use society::*;
+pub use tech::*;
 
 use crate::{data::*, ids::*, laws::Measure};
 use serde::{Deserialize, Serialize};
@@ -76,6 +80,10 @@ pub struct Country {
     pub politics: Politics,
     pub services: Services,
     pub military: Military,
+    #[serde(default)]
+    pub forces: Forces,
+    #[serde(default)]
+    pub tech: Tech,
     pub media: Vec<MediaOutlet>,
     pub ai: AiState,
     pub history: BTreeMap<String, Vec<f32>>,
