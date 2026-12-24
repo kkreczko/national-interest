@@ -1,0 +1,451 @@
+[
+ {
+  "id": "razem",
+  "name": "Partia Razem",
+  "country": "POL",
+  "sources": [
+   "https://www.bankier.pl/wiadomosc/Program-wyborczy-Adriana-Zandberga-atomowa-Polska-8-proc-PKB-na-zdrowie-i-podatek-od-3-mieszkania-8941971.html",
+   "https://en.wikipedia.org/wiki/Partia_Razem"
+  ],
+  "points": [
+   {
+    "text": "Wydatki na zdrowie na poziomie 8 procent PKB",
+    "en": "Health spending at 8 per cent of GDP",
+    "kind": "law",
+    "expect": "health +, deficit +"
+   },
+   {
+    "text": "Podatek od trzeciego i każdego kolejnego mieszkania",
+    "en": "A tax on the third and every further home",
+    "kind": "law",
+    "expect": "revenue +, house prices slightly down, owners unhappy"
+   },
+   {
+    "text": "35-godzinny tydzień pracy",
+    "en": "A 35-hour working week",
+    "kind": "law",
+    "expect": "hours worked −, labour costs +, GDP slightly −, workers' satisfaction +"
+   },
+   {
+    "text": "Podatek 75 procent od dochodów powyżej 500 tysięcy złotych rocznie",
+    "en": "A 75 per cent tax on income above 500 thousand zloty a year",
+    "kind": "law",
+    "expect": "little revenue because of avoidance, the rich leave, inequality −"
+   },
+   {
+    "text": "Progresywny podatek od firm",
+    "en": "A progressive tax on companies",
+    "kind": "law",
+    "expect": "revenue +, investment −"
+   },
+   {
+    "text": "Likwidacja umów śmieciowych",
+    "en": "Abolition of junk contracts",
+    "kind": "law",
+    "expect": "labour costs +, part of employment moves to the shadow economy"
+   },
+   {
+    "text": "Zakaz komercjalizacji ochrony zdrowia, finansowanie z budżetu zamiast składek",
+    "en": "A ban on commercialising health care, funding from the budget instead of contributions",
+    "kind": "law",
+    "expect": "private clinics lose, budget spending +"
+   },
+   {
+    "text": "Refundacja in vitro i antykoncepcji",
+    "en": "Reimbursement of IVF and contraception",
+    "kind": "law",
+    "expect": "small cost, conservatives against"
+   },
+   {
+    "text": "Przerywanie ciąży dozwolone do 12 tygodnia",
+    "en": "Abortion allowed until the 12th week",
+    "kind": "law",
+    "expect": "social dispute, conservatives against"
+   },
+   {
+    "text": "Legalizacja związków partnerskich",
+    "en": "Legalisation of civil partnerships",
+    "kind": "law",
+    "expect": "social dispute, no economic effects"
+   },
+   {
+    "text": "Koniec finansowania Kościoła z budżetu i religia poza szkołami",
+    "en": "An end to funding the Church from the budget and religion out of schools",
+    "kind": "law",
+    "expect": "small saving, clergy and conservatives against"
+   },
+   {
+    "text": "Budowa ośmiu bloków jądrowych",
+    "en": "Construction of eight nuclear reactors",
+    "kind": "action",
+    "expect": "enormous cost, electricity only after many years"
+   },
+   {
+    "text": "300 tysięcy mieszkań na tani wynajem",
+    "en": "300 thousand homes for cheap rent",
+    "kind": "law",
+    "expect": "construction +, rents −, deficit +"
+   },
+   {
+    "text": "Obniżenie pensji posłów do trzykrotności płacy minimalnej",
+    "en": "Cutting MPs' pay to three times the minimum wage",
+    "kind": "law",
+    "expect": "popular, no cost, more temptation to corruption"
+   },
+   {
+    "text": "Przyjęcie euro",
+    "en": "Adoption of the euro",
+    "kind": "action",
+    "expect": "loss of own monetary policy, a long process"
+   },
+   {
+    "text": "Wspólna armia Unii Europejskiej",
+    "en": "A common army of the European Union",
+    "kind": "action",
+    "expect": "depends on other states"
+   }
+  ]
+ },
+ {
+  "id": "konfederacja",
+  "name": "Konfederacja",
+  "country": "POL",
+  "sources": [
+   "https://www.se.pl/wybory/prezydenckie/program-wyborczy-slawomira-mentzena-aa-eAse-UZss-uKr4.html",
+   "https://en.wikipedia.org/wiki/Confederation_Liberty_and_Independence"
+  ],
+  "points": [
+   {
+    "text": "Likwidacja podatku dochodowego",
+    "en": "Abolition of income tax",
+    "kind": "law",
+    "expect": "people's incomes +, a huge hole in the budget"
+   },
+   {
+    "text": "Dobrowolny ZUS dla przedsiębiorców",
+    "en": "Voluntary social insurance for entrepreneurs",
+    "kind": "law",
+    "expect": "a hole in the pension fund, firms happy, poorer pensioners in the future"
+   },
+   {
+    "text": "Likwidacja podatku od spadków i podatku Belki",
+    "en": "Abolition of inheritance tax and the capital gains tax",
+    "kind": "law",
+    "expect": "revenue −, the wealthy happy"
+   },
+   {
+    "text": "Niższe podatki na paliwo",
+    "en": "Lower taxes on fuel",
+    "kind": "law",
+    "expect": "transport prices −, inflation slightly −, revenue −"
+   },
+   {
+    "text": "Wypowiedzenie Zielonego Ładu",
+    "en": "Withdrawal from the Green Deal",
+    "kind": "action",
+    "expect": "dispute with the Union, fines, cheaper coal, emissions +"
+   },
+   {
+    "text": "Bon oświatowy na każde dziecko",
+    "en": "An education voucher for every child",
+    "kind": "law",
+    "expect": "more private schools, educational inequality +"
+   },
+   {
+    "text": "Likwidacja monopolu NFZ i konkurujące ubezpieczalnie zdrowotne",
+    "en": "Abolition of the public health fund's monopoly and competing health insurers",
+    "kind": "law",
+    "expect": "a period of chaos, worse access for the poor"
+   },
+   {
+    "text": "Prywatyzacja zbędnych spółek państwowych",
+    "en": "Privatisation of unnecessary state-owned companies",
+    "kind": "law",
+    "expect": "one-off revenue, unions against"
+   },
+   {
+    "text": "Legalizacja marihuany",
+    "en": "Legalisation of marijuana",
+    "kind": "law",
+    "expect": "new excise, black market −, conservatives against"
+   },
+   {
+    "text": "Łatwiejszy dostęp do broni dla obywateli",
+    "en": "Easier access to firearms for citizens",
+    "kind": "law",
+    "expect": "more weapons in circulation"
+   },
+   {
+    "text": "Ochrona obrotu gotówkowego",
+    "en": "Protection of cash transactions",
+    "kind": "law",
+    "expect": "small effect, shadow economy slightly +"
+   },
+   {
+    "text": "Deportacja nielegalnych imigrantów i szczelne granice",
+    "en": "Deportation of illegal immigrants and sealed borders",
+    "kind": "law",
+    "expect": "shortage of workers, cost of the border guard"
+   },
+   {
+    "text": "Pierwszeństwo polskiej konstytucji nad prawem Unii",
+    "en": "Primacy of the Polish constitution over Union law",
+    "kind": "law",
+    "expect": "dispute with the Union, risk of frozen funds"
+   },
+   {
+    "text": "Żadnych polskich żołnierzy na Ukrainie",
+    "en": "No Polish soldiers in Ukraine",
+    "kind": "action",
+    "expect": "relations with Ukraine −"
+   },
+   {
+    "text": "Kara śmierci za morderstwo",
+    "en": "The death penalty for murder",
+    "kind": "law",
+    "expect": "conflict with the Council of Europe and the Union, no large effect on crime"
+   }
+  ]
+ },
+ {
+  "id": "korona",
+  "name": "Konfederacja Korony Polskiej",
+  "country": "POL",
+  "sources": [
+   "https://www.money.pl/gospodarka/nie-bedzie-zadnej-likwidacji-pit-cit-i-zus-i-braun-to-wie-opinia-7359788398041120a.html",
+   "https://en.wikipedia.org/wiki/Confederation_of_the_Polish_Crown"
+  ],
+  "points": [
+   {
+    "text": "Zastąpienie PIT i ZUS jednym podatkiem od wynagrodzeń, niższym o połowę",
+    "en": "Replacing income tax and social insurance with one payroll tax, lower by half",
+    "kind": "law",
+    "expect": "people's incomes +, a hole of a dozen or so per cent of GDP"
+   },
+   {
+    "text": "Zastąpienie CIT podatkiem 1,5 procent od przychodów",
+    "en": "Replacing corporate income tax with a 1.5 per cent tax on revenue",
+    "kind": "law",
+    "expect": "low-margin firms pay more, revenue similar or higher"
+   },
+   {
+    "text": "Jednolity niski VAT 15 procent",
+    "en": "A uniform low VAT of 15 per cent",
+    "kind": "law",
+    "expect": "revenue −, prices −"
+   },
+   {
+    "text": "Zakaz uchwalania budżetu z deficytem",
+    "en": "A ban on passing a budget with a deficit",
+    "kind": "law",
+    "expect": "forced cuts, no room to cushion a recession"
+   },
+   {
+    "text": "Wyjście z NATO",
+    "en": "Leaving NATO",
+    "kind": "action",
+    "expect": "security drastically −, relations with the USA −, risk premium +"
+   },
+   {
+    "text": "Sojusz z Białorusią, Iranem, Turcją i Chinami",
+    "en": "An alliance with Belarus, Iran, Turkey and China",
+    "kind": "action",
+    "expect": "some refuse, the West reacts"
+   },
+   {
+    "text": "Wydalenie ambasadora Izraela",
+    "en": "Expulsion of the ambassador of Israel",
+    "kind": "action",
+    "expect": "relations with Israel and the USA −"
+   },
+   {
+    "text": "Trzymetrowy płot na granicy z Ukrainą",
+    "en": "A three-metre fence on the border with Ukraine",
+    "kind": "law",
+    "expect": "cost, relations with Ukraine −"
+   },
+   {
+    "text": "Koniec świadczeń dla Ukraińców",
+    "en": "An end to benefits for Ukrainians",
+    "kind": "law",
+    "expect": "small saving, workers leave"
+   },
+   {
+    "text": "Ograniczenie importu żywności",
+    "en": "Restriction of food imports",
+    "kind": "law",
+    "expect": "food prices +, farmers happy, dispute with the Union"
+   },
+   {
+    "text": "Koniec polityki klimatycznej",
+    "en": "An end to climate policy",
+    "kind": "law",
+    "expect": "dispute with the Union, cheaper coal"
+   },
+   {
+    "text": "Ogłoszenie Chrystusa królem Polski",
+    "en": "Proclaiming Christ the king of Poland",
+    "kind": "symbolic",
+    "expect": "some believers happy, the secular against, no economic effects"
+   },
+   {
+    "text": "Całkowity zakaz aborcji",
+    "en": "A total ban on abortion",
+    "kind": "law",
+    "expect": "women's protests, an underground"
+   }
+  ]
+ },
+ {
+  "id": "korwin",
+  "name": "Partia KORWiN",
+  "country": "POL",
+  "sources": [
+   "https://en.wikipedia.org/wiki/New_Hope_(Poland)"
+  ],
+  "points": [
+   {
+    "text": "Likwidacja PIT, CIT oraz podatku od spadków i darowizn",
+    "en": "Abolition of personal and corporate income tax and of the inheritance and gift tax",
+    "kind": "law",
+    "expect": "a hole of about 10 per cent of GDP, capital flows in, services collapse without cuts"
+   },
+   {
+    "text": "Zniesienie przymusowych ubezpieczeń emerytalnych i zdrowotnych z poszanowaniem praw nabytych",
+    "en": "Abolition of compulsory pension and health insurance with respect for acquired rights",
+    "kind": "law",
+    "expect": "a hole in pensions financed from the budget for decades"
+   },
+   {
+    "text": "Zakaz deficytu budżetowego w czasie pokoju wpisany do konstytucji",
+    "en": "A ban on a budget deficit in peacetime written into the constitution",
+    "kind": "law",
+    "expect": "requires a constitutional majority"
+   },
+   {
+    "text": "Podwojenie wydatków na obronę",
+    "en": "Doubling defence spending",
+    "kind": "law",
+    "expect": "armed forces +, deficit +"
+   },
+   {
+    "text": "Przywrócenie kary śmierci",
+    "en": "Restoring the death penalty",
+    "kind": "law",
+    "expect": "conflict with the Union"
+   },
+   {
+    "text": "System prezydencki",
+    "en": "A presidential system",
+    "kind": "law",
+    "expect": "regime change, requires a constitutional majority"
+   },
+   {
+    "text": "Zmniejszenie liczby ministerstw o połowę",
+    "en": "Halving the number of ministries",
+    "kind": "law",
+    "expect": "small saving, officials against, slower administration"
+   },
+   {
+    "text": "Prywatyzacja służby zdrowia w dwa lata",
+    "en": "Privatisation of health care within two years",
+    "kind": "law",
+    "expect": "a period of chaos, the poor and the old lose access"
+   },
+   {
+    "text": "Prywatyzacja szkół",
+    "en": "Privatisation of schools",
+    "kind": "law",
+    "expect": "inequality +, a period of chaos"
+   },
+   {
+    "text": "Likwidacja płacy minimalnej",
+    "en": "Abolition of the minimum wage",
+    "kind": "law",
+    "expect": "wages of the weakest −, employment slightly +"
+   },
+   {
+    "text": "Likwidacja wszystkich zasiłków",
+    "en": "Abolition of all benefits",
+    "kind": "law",
+    "expect": "poverty +, protests, a large saving"
+   },
+   {
+    "text": "Wycofanie się z traktatu lizbońskiego",
+    "en": "Withdrawal from the Treaty of Lisbon",
+    "kind": "action",
+    "expect": "a crisis with the Union, in practice a road to leaving"
+   }
+  ]
+ },
+ {
+  "id": "mem",
+  "name": "Mój plan na naprawę Polski",
+  "country": "POL",
+  "sources": [
+   "wpis użytkownika"
+  ],
+  "points": [
+   {
+    "text": "Wyjście z lewackiej ue",
+    "en": "Leaving the leftist eu",
+    "kind": "action",
+    "expect": "exports −, zloty −, loss of funds, inflation +, investment −, large protests; not overnight"
+   },
+   {
+    "text": "Utworzenie międzymoża",
+    "en": "Creating the intermarium",
+    "kind": "action",
+    "expect": "a new alliance only with the willing; after leaving the Union few are willing"
+   },
+   {
+    "text": "Zakaz islamu",
+    "en": "A ban on Islam",
+    "kind": "law",
+    "expect": "objection of the constitutional court, relations with Muslim states −, little effect on the economy"
+   },
+   {
+    "text": "Żadnych uchodźców!",
+    "en": "No refugees!",
+    "kind": "law",
+    "expect": "dispute with the Union, shortage of workers in the longer run"
+   },
+   {
+    "text": "Zerwanie stosunków dyplomatycznych z niemcami, ukrainą, rosją, izraelem, francją, wielką brytanią i szwecją",
+    "en": "Breaking off diplomatic relations with germany, ukraine, russia, israel, france, great britain and sweden",
+    "kind": "action",
+    "expect": "the largest trade partner offended, trade −, security −"
+   },
+   {
+    "text": "Przywrócenie obowiązkowej służby wojskowej",
+    "en": "Bringing back compulsory military service",
+    "kind": "law",
+    "expect": "reserves +, the young unhappy, fewer hands to work"
+   },
+   {
+    "text": "Zakaz noszenia rurek przez męszczyzn",
+    "en": "A ban on men wearing skinny jeans",
+    "kind": "law",
+    "expect": "ridicule in the press, weak enforcement, the young unhappy, the economy unchanged"
+   },
+   {
+    "text": "Zażądać od rosji tupolewa, w przypadku odmowy wypowiedzieć jej wojne",
+    "en": "Demand the tupolev from russia, and if refused declare war on it",
+    "kind": "action",
+    "expect": "Russia refuses; war means heavy losses, NATO does not help an aggressor"
+   },
+   {
+    "text": "Zwiększenie czterokrotnie godzin historii, polskiego i religi w szkołach",
+    "en": "Four times as many hours of history, polish and religion in schools",
+    "kind": "law",
+    "expect": "less science, weaker productivity years later, teachers overloaded"
+   },
+   {
+    "text": "Zakaz heteroseksualizmu",
+    "en": "A ban on heterosexuality",
+    "kind": "law",
+    "expect": "unenforceable: enormous opposition from every group, the court strikes it down, the government's approval collapses, fewer births only if enforced"
+   }
+  ]
+ }
+]

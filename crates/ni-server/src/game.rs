@@ -12,7 +12,7 @@ pub struct Player { pub id: u8, pub name: String, pub country: Option<CountryId>
     pub interrupt: f64, pub ready: bool, pub online: bool }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Meta { pub name: String, pub mode: Mode, pub lang: String, #[serde(default = "today")] pub start: i32, pub players: Vec<Player> }
+pub struct Meta { pub name: String, pub mode: Mode, pub lang: String, #[serde(default = "today")] pub start: i32, pub players: Vec<Player>, #[serde(default)] pub programme: Option<crate::programme::Running> }
 fn today() -> i32 { ni_core::genesis::START_YEAR }
 
 pub struct Game { pub engine: Engine, pub meta: Meta }
@@ -75,18 +75,24 @@ impl Shared {
         let mode: Mode = serde_json::from_value(p.get("mode").cloned().unwrap_or(json!("play"))).map_err(|e| e.to_string())?;
         let start = p["start"].as_i64().map_or(self.data.start, |y| y as i32);
         let data = self.era(start)?;
-        let country = p["country"].as_str().map(|k| data.find_country(k).ok_or(format!("nieznane państwo {k}"))).transpose()?;
+        let chosen = p["programme"].as_str().map(|id| crate::programme::find(&data, id).ok_or(format!("unknown programme {id}"))).transpose()?;
+        if chosen.is_some() && start != self.data.start { return Err(format!("programme scenarios start in {}", self.data.start)); }
+        let country = p["country"].as_str().or(chosen.as_ref().and_then(|x| x["country"].as_str())).map(|k| data.find_country(k).ok_or(format!("nieznane państwo {k}"))).transpose()?;
         if mode == Mode::Play && country.is_none() { return Err("wybierz państwo".into()); }
         let mut engine = crate::new_engine(data.clone(), seed, lang);
-        if let Some(c) = country {
+        if let Some(c) = country.filter(|_| mode != Mode::Observer) {
             if !engine.world.country(c).full() { return Err("tym państwem nie można grać".into()); }
             engine.execute(control(&data, c, &Controller::Player { player: 0 }))?;
         }
+        let programme = match (&chosen, country) {
+            (Some(x), Some(c)) => Some(crate::programme::start(&mut engine, &data, x["id"].as_str().unwrap_or_default(), c, p["enact"].as_bool().unwrap_or(mode == Mode::Observer))?),
+            _ => None,
+        };
         for (iso, prof) in p["llm"].as_object().into_iter().flatten() {
             let c = data.find_country(iso).ok_or(format!("nieznane państwo {iso}"))?;
             if Some(c) != country { engine.execute(control(&data, c, &Controller::Llm { profile: prof.as_str().unwrap_or_default().into() }))?; }
         }
-        let meta = Meta { name: p["name"].as_str().unwrap_or("Partia").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Gracz").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }] };
+        let meta = Meta { name: p["name"].as_str().unwrap_or("Partia").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Gracz").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme };
         self.install(Game { engine, meta });
         self.with(|g| { self.autosave(g); Ok(self.status(g)) })
     }
@@ -171,6 +177,7 @@ impl Shared {
             let mut g = self.write();
             if g.as_mut()?.engine.step(&fallback) { break; }
         }
+        if let Some(g) = self.write().as_mut() { if let Some(run) = g.meta.programme.as_mut() { crate::programme::tick(&mut g.engine, run); } }
         let g = self.read();
         let g = g.as_ref()?;
         g.engine.world.events[first..].iter().filter(|e| g.meta.players.iter().any(|p| p.country.is_some_and(|c| e.importance >= p.interrupt && e.countries.contains(&c) && e.visible_to(c)))).max_by(|a, b| a.importance.total_cmp(&b.importance)).map(|e| e.id)

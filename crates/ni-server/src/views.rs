@@ -167,6 +167,7 @@ fn defs(s: &Shared) -> Value {
         "regions": d.regions.iter().map(|x| json!({"id": x.id, "iso3": x.iso3, "name": names(&x.name_pl, &x.name_en), "lat": x.lat, "lon": x.lon, "city": names(&x.city_pl, &x.city_en)})).collect::<Vec<_>>(),
         "actions": actions, "texts": d.texts(),
         "groups": GroupKind::ALL.map(|x| x.id()), "metrics": metrics_keys(),
+        "programmes": crate::programme::catalogue(d).iter().map(|x| json!({"id": x["id"], "country": x["country"], "text": crate::programme::text(x), "points": x["points"].as_array().into_iter().flatten().map(|y| names(y["text"].as_str().unwrap_or_default(), y["en"].as_str().unwrap_or_default())).collect::<Vec<_>>()})).collect::<Vec<_>>(),
     })
 }
 fn metrics_keys() -> Vec<&'static str> { vec!["gdp", "gdp_real", "growth", "inflation", "unemployment", "wage", "policy_rate", "bond_yield", "fx", "exports", "imports", "revenue", "spending", "debt", "reserves", "stock_index", "gini", "shadow_share", "population", "mood", "trust", "health", "education", "crime", "approval", "stability", "legitimacy", "coup_risk", "unrest"] }

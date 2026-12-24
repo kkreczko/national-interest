@@ -13,5 +13,15 @@
  "war.congo": "Druga wojna w Kongu",
  "war.sudan": "Druga wojna domowa w Sudanie",
  "war.donbas": "Wojna w Donbasie",
- "war.yemen": "Interwencja w Jemenie"
+ "war.yemen": "Interwencja w Jemenie",
+ "programme.razem": "Razem u władzy",
+ "programme.razem.desc": "Partia Razem rządzi sama i wprowadza swój program: zdrowie za 8 procent PKB, 35-godzinny tydzień pracy, podatek 75 procent od najwyższych dochodów, osiem bloków jądrowych, mieszkania na tani wynajem i euro.",
+ "programme.konfederacja": "Konfederacja u władzy",
+ "programme.konfederacja.desc": "Konfederacja rządzi sama: znika podatek dochodowy, ZUS dla firm staje się dobrowolny, szkoły dostają bon oświatowy, zdrowiem zajmują się konkurujące ubezpieczalnie, a Zielony Ład idzie do kosza.",
+ "programme.korona": "Korona u władzy",
+ "programme.korona.desc": "Konfederacja Korony Polskiej rządzi sama: jeden niski podatek od płac zamiast PIT i ZUS, zakaz deficytu, wyjście z NATO, sojusz z Białorusią, Iranem, Turcją i Chinami, płot na granicy z Ukrainą.",
+ "programme.korwin": "KORWiN u władzy",
+ "programme.korwin.desc": "Partia KORWiN rządzi sama: koniec PIT, CIT i przymusowych ubezpieczeń, prywatna służba zdrowia i szkoły, żadnej płacy minimalnej ani zasiłków, podwojone wydatki na obronę i system prezydencki.",
+ "programme.mem": "Mój plan na naprawę Polski",
+ "programme.mem.desc": "Internetowy mem potraktowany śmiertelnie poważnie: wyjście z Unii, Międzymorze, zerwanie stosunków z połową Europy, zakaz rurek i żądanie zwrotu tupolewa, a w razie odmowy wojna z Rosją."
 }

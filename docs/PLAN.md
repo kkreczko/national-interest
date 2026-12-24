@@ -103,13 +103,13 @@ A wish of 23.12.2026, accepted for building. Principle: an organ of power enters
 
 ## The "party programmes" benchmark
 
-A wish of 23.12.2026: the programmes of Razem, Konfederacja, Korona and KORWiN and the meme "Mój plan na naprawę Polski" ("My plan to fix Poland") must be playable in full. The set: `tools/programs/polska.json` (demands, sources, expected effects written down before measuring).
+A wish of 23.12.2026: the programmes of Razem, Konfederacja, Korona and KORWiN and the meme "Mój plan na naprawę Polski" ("My plan to fix Poland") must be playable in full. The set: `data/programmes/poland.json` (demands, sources, expected effects written down before measuring).
 
 - **The whole programme at once:** the player pastes a list of points, and the game splits them into laws, diplomatic and military actions and conditions ("in case of refusal…"). Every point shows what the game will do with it and waits for consent.
 - **Measurement:** in Polish, with typos and colloquially. We count the points understood, feasible, and those that changed the world in the expected direction.
 - **Assessment of realism:** the same world with the programme and without it for 5 years, two seeds; GDP, prices, unemployment, debt, approval, protests and relations compared with expectations.
 - Absurd ideas work in earnest: a law passes or not, can be enforced or not, and the world reacts.
-- **Ready-made scenarios (wish of 24.12.2026):** the same programmes are offered in the game's new-game menu as scenarios that can be watched in observer mode or played, and the README explains how to launch them.
+- **Ready-made scenarios (wish of 24.12.2026, done):** the same programmes are offered in the main menu under Scenarios, to be watched in observer mode or played; `crates/ni-server/src/programme.rs`, described in the README.
 
 ## Stage after assembling v1: weather, disasters and crisis management
 
@@ -163,9 +163,8 @@ Done and merged: land war (`ni-military`), technology (`ni-tech`), the 2000/2008
 
 Next, in this order:
 1. English pass over the code base (rule of 24.12.2026 in `CLAUDE.md`): server errors, test and tool output and remaining documents in English, Polish only in the localisation files; names transliterated per language.
-2. Ready-made scenarios: the party programmes and the meme as scenarios in the new-game menu.
-3. Civil wars and non-state actors: guerrillas, militias, terrorist organisations, cartels, mercenaries; control of territory without a state; outside support; proxy wars. Requires territorial changes.
-4. Arms industry and arms trade on the economy's order API: equipment designs, licences, offsets, embargoes, the second-hand market.
-5. Paths to victory and the ranking of powers; a state of your own and map editing before the start; cities and regional development.
-6. The rest of item 9 (Fable's ideas): economic warfare, information warfare, the chronicle of divergence from history.
-7. Cold War starts (1992, 1985, 1962), then 1936.
+2. Civil wars and non-state actors: guerrillas, militias, terrorist organisations, cartels, mercenaries; control of territory without a state; outside support; proxy wars. Requires territorial changes.
+3. Arms industry and arms trade on the economy's order API: equipment designs, licences, offsets, embargoes, the second-hand market.
+4. Paths to victory and the ranking of powers; a state of your own and map editing before the start; cities and regional development.
+5. The rest of item 9 (Fable's ideas): economic warfare, information warfare, the chronicle of divergence from history.
+6. Cold War starts (1992, 1985, 1962), then 1936.

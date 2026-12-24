@@ -6,6 +6,7 @@ const FILE := "user://program.txt"
 static var _plan := {}
 static var _status := {}
 static var _owner := -1
+static var _seeded := ""
 
 var _out := Kit.col(10)
 var _text := TextEdit.new()
@@ -17,11 +18,20 @@ func _ready() -> void:
 		_owner = Game.me()
 		_plan = {}
 		_status = {}
+	var run = Game.status.get("meta", {}).get("programme")
+	if run is Dictionary and run.enacted:
+		add_child(Kit.card(_decreed(run)))
 	add_child(Kit.dim(Kit.t("programme.about"), 15))
 	_text.custom_minimum_size.y = 170
 	_text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_text.placeholder_text = Kit.t("programme.placeholder")
 	_text.text = FileAccess.get_file_as_string(FILE) if FileAccess.file_exists(FILE) else ""
+	if run is Dictionary and not run.enacted:
+		var mark := "%s:%s" % [run.id, Game.status.meta.get("name", "")]
+		for p in Game.defs.get("programmes", []):
+			if p.id == run.id and (_seeded != mark or _text.text.strip_edges() == ""):
+				_seeded = mark
+				_text.text = str(p.text)
 	add_child(_text)
 	add_child(Kit.row([Kit.button(Kit.t("programme.read"), read, true)]))
 	add_child(_out)
@@ -58,6 +68,34 @@ func _show() -> void:
 		_out.add_child(Kit.row([Kit.button(Kit.t("programme.submit_all"), _submit_all)]))
 	for i in _plan.points.size():
 		_out.add_child(Kit.card(_point(i, _plan.points[i])))
+
+func _decreed(run: Dictionary) -> Control:
+	var c := Kit.col(6)
+	c.add_child(Kit.heading(Kit.t("programme." + str(run.id))))
+	c.add_child(Kit.dim(Kit.t("programme.decreed"), 14))
+	for i in run.report.size():
+		var p: Dictionary = run.report[i]
+		c.add_child(Kit.para("%d. %s" % [i + 1, p.text], 15, Look.TEXT, Look.ui_bold))
+		for x in p.done:
+			var what := ""
+			if x.has("law"):
+				what = "; ".join(PackedStringArray((x.law if x.law is Array else []).map(func(y: Variant) -> String: return str(y))))
+			else:
+				var where := _where(x.params if x.params is Dictionary else {})
+				what = str(x.get("name", x.action)) + ("" if where == "" else ": " + where)
+			if x.has("error"):
+				c.add_child(Kit.para("%s — %s" % [what, I18n.error(str(x.error))], 14, Look.AMBER))
+			else:
+				c.add_child(Kit.para("• " + what + ("" if not x.has("result") else " — " + str(x.result)), 14))
+		for x in (p.lost if p.lost is Array else []):
+			c.add_child(Kit.para(Kit.t("ui.law.unsupported", {"what": str(x)}), 13, Look.AMBER))
+		if p.done.is_empty():
+			c.add_child(Kit.para(Kit.t("ui.law.nothing"), 13, Look.AMBER))
+	for x in run.later:
+		c.add_child(Kit.dim("%s %s" % [Kit.t("programme.if_refused"), str(x.get("name", x.action))], 14))
+	for x in run.after:
+		c.add_child(Kit.para(Kit.t("programme.after", {"what": str(x)}), 14, Look.RED))
+	return c
 
 func _point(i: int, p: Dictionary) -> Control:
 	var c := Kit.col(6)

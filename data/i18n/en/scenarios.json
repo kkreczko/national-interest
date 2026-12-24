@@ -13,5 +13,15 @@
  "war.congo": "Second Congo War",
  "war.sudan": "Second Sudanese Civil War",
  "war.donbas": "War in Donbas",
- "war.yemen": "Intervention in Yemen"
+ "war.yemen": "Intervention in Yemen",
+ "programme.razem": "Razem in power",
+ "programme.razem.desc": "The left-wing party Razem governs alone and brings in its programme: health at 8 per cent of GDP, a 35-hour working week, a 75 per cent tax on the highest incomes, eight nuclear reactors, homes for cheap rent and the euro.",
+ "programme.konfederacja": "Konfederacja in power",
+ "programme.konfederacja.desc": "The libertarian-nationalist Konfederacja governs alone: income tax disappears, social insurance for firms becomes voluntary, schools get an education voucher, competing insurers take over health care and the Green Deal goes in the bin.",
+ "programme.korona": "Korona in power",
+ "programme.korona.desc": "The Confederation of the Polish Crown governs alone: one low payroll tax instead of income tax and social insurance, a ban on deficits, leaving NATO, an alliance with Belarus, Iran, Turkey and China, a fence on the border with Ukraine.",
+ "programme.korwin": "KORWiN in power",
+ "programme.korwin.desc": "The KORWiN party governs alone: no income taxes and no compulsory insurance, private health care and schools, no minimum wage and no benefits, doubled defence spending and a presidential system.",
+ "programme.mem": "My plan to fix Poland",
+ "programme.mem.desc": "An internet meme taken dead seriously: leaving the EU, the Intermarium, breaking off relations with half of Europe, a ban on skinny jeans and a demand for the Tupolev wreck, with war on Russia if refused."
 }
