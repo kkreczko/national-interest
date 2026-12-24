@@ -20,6 +20,7 @@ const SPEC := {
 	"epidemic": ["hot", "zero", "percent", 0.0],
 	"flight": ["hot", "zero", "percent", 0.0],
 	"refugees": ["hot", "zero", "percent", 0.0],
+	"borders": ["hot", "zero", "percent", 0.0],
 	"transport": ["cool", "plain", "index", 0.0],
 	"power": ["cool", "plain", "index", 0.0],
 	"digital": ["cool", "plain", "index", 0.0],

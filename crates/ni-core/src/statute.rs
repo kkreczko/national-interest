@@ -136,6 +136,7 @@ pub fn axes(co: &Country, data: &GameData, op: &LawOp) -> Views {
         LawOp::Levy { base, rate, amount, .. } => data.book.matter("levy", base).map_or([0.0; 4], |m| { let k = if *rate <= 0.0 && *amount <= 0.0 { -0.6 } else if m.rate > 0.0 { (rate / m.rate).clamp(0.2, 2.0).sqrt() * 0.7 } else { 0.7 }; times(m.axes, k) }),
         LawOp::Benefit { who, amount, condition, .. } => data.book.matter("benefit", who).map_or([0.0; 4], |m| { let mut v = times(m.axes, if *amount > 0.0 { 0.8 } else { -0.8 }); if condition == "work" { v[0] += 0.3; } v }),
         LawOp::Limit { matter, on, .. } => data.book.matter("limit", matter).map_or([0.0; 4], |m| times(m.axes, 0.8 * sign(*on))),
+        LawOp::Border { level, matter, .. } => { let k = crate::model::Bar::parse(level).map_or(0.0, |l| if l == crate::model::Bar::Open { -0.5 } else { l.weight() }); if matter == "people" { times([0.0, -0.3, 0.35, 0.8], 0.6 * k) } else { times([-0.3, 0.0, 0.1, 0.7], 0.6 * k) } }
         LawOp::Declaration { matter, on, .. } => data.book.matter("declaration", matter).map_or([0.0; 4], |m| times(m.axes, 0.4 * sign(*on))),
         _ => [0.0; 4],
     }

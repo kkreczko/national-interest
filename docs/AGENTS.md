@@ -15,4 +15,5 @@
 - Names of people, firms and parties are fictional, and every person is named from the name culture of their own country (`data/people/cultures.json`). No sexual violence and no graphic descriptions of harm to children.
 - Do not start further agents. Commit after every working stage, with the line `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
 - At the end: a short report on what works, what is simplified, numbers from tests and measurements, and what you need from other modules.
+- **Borders.** Nobody writes `Edge.closed` or `Edge.hold` directly: `World::derive_borders` computes them every month from the orders, blockades and reasons in `world.borders`. To close something, issue a `BorderOrder` (`ni_nations::borders::impose`, or `World::order_border` below that crate). To ask whether something is open, use `borders.level`, `entry` (migration), `contact` (epidemics) and `passage` (cargo of a pair of states).
 - **There are no comments in the code** (`//`, `///`, `#`, docstrings). Explanations go to `docs/`. `python3 tools/strip_comments.py --check` verifies it.

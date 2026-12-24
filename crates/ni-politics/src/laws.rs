@@ -4,9 +4,9 @@ use ni_core::{prelude::*, statute};
 const FIELDS: &[(&str, &str)] = &[
     ("policy", "string"), ("value", "number"), ("country", "string"), ("good", "string"), ("industry", "string"), ("rate", "number"), ("on", "boolean"), ("legal", "boolean"), ("max_price", "number"),
     ("firm", "integer"), ("compensation", "number"), ("share", "number"), ("name", "string"), ("kind", "string"), ("target", "string"), ("budget", "number"), ("months", "integer"), ("regime", "string"), ("party", "integer"),
-    ("institution", "string"), ("provider", "string"), ("funding", "string"), ("access", "string"), ("scope", "number"), ("rule", "string"), ("subject", "string"), ("label", "string"), ("penalty", "string"), ("enforcement", "number"), ("base", "string"), ("who", "string"), ("amount", "number"), ("condition", "string"), ("matter", "string"), ("min", "number"), ("max", "number"),
+    ("institution", "string"), ("provider", "string"), ("funding", "string"), ("access", "string"), ("scope", "number"), ("rule", "string"), ("subject", "string"), ("label", "string"), ("penalty", "string"), ("enforcement", "number"), ("base", "string"), ("who", "string"), ("amount", "number"), ("condition", "string"), ("matter", "string"), ("level", "string"), ("min", "number"), ("max", "number"),
 ];
-pub const OPS: [&str; 21] = ["set_policy", "tariff", "embargo", "export_ban", "subsidy", "good_legality", "price_control", "nationalize", "privatize", "program", "cancel_program", "change_regime", "term_length", "ban_party", "institution", "industry_rule", "ban", "levy", "benefit", "limit", "declaration"];
+pub const OPS: [&str; 22] = ["set_policy", "tariff", "embargo", "export_ban", "border", "subsidy", "good_legality", "price_control", "nationalize", "privatize", "program", "cancel_program", "change_regime", "term_length", "ban_party", "institution", "industry_rule", "ban", "levy", "benefit", "limit", "declaration"];
 pub const REGIMES: [Regime; 9] = [Regime::Parliamentary, Regime::SemiPresidential, Regime::Presidential, Regime::ConstitutionalMonarchy, Regime::AbsoluteMonarchy, Regime::OneParty, Regime::Theocracy, Regime::Junta, Regime::Autocracy];
 
 pub fn law_schema(data: &GameData) -> Value {
@@ -27,7 +27,8 @@ pub fn law_schema(data: &GameData) -> Value {
             "penalty" => Some(Penalty::ALL.iter().map(|x| json!(x.id())).collect()),
             "condition" => Some(CONDITIONS.iter().map(|x| json!(x)).collect()),
             "base" => Some(data.book.of("levy").map(|x| json!(x.id)).collect()),
-            "matter" => Some(data.book.of("limit").chain(data.book.of("declaration")).map(|x| json!(x.id)).collect()),
+            "matter" => Some(data.book.of("limit").chain(data.book.of("declaration")).map(|x| json!(x.id)).chain(Lane::ALL.iter().map(|x| json!(x.id()))).collect()),
+            "level" => Some(Bar::ALL.iter().map(|x| json!(x.id())).collect()),
             "regime" => Some(REGIMES.iter().map(|r| json!(r)).collect()),
             _ => None,
         };
@@ -62,6 +63,7 @@ pub fn parse_op(v: &Value) -> Result<LawOp, String> {
         "tariff" => LawOp::Tariff { country: text("country"), good: text("good"), rate: need("rate")? },
         "embargo" => LawOp::Embargo { country: need_text("country")?, good: text("good"), on: flag("on", true) },
         "export_ban" => LawOp::ExportBan { good: need_text("good")?, on: flag("on", true) },
+        "border" => LawOp::Border { country: text("country"), matter: need_text("matter")?, level: need_text("level")?, rate: num("rate").unwrap_or(0.0), quota: num("amount").unwrap_or(0.0) },
         "subsidy" => LawOp::Subsidy { industry: need_text("industry")?, rate: need("rate")? },
         "good_legality" => LawOp::Ban { subject: need_text("good")?, label: String::new(), on: !get("legal").and_then(Value::as_bool).ok_or("good_legality: missing field “legal”")?, penalty: Penalty::Fine, enforcement: 0.5, months: 0 },
         "price_control" => LawOp::PriceControl { good: need_text("good")?, max_price: num("max_price") },
@@ -202,6 +204,7 @@ pub fn describe_ops_for(w: &World, data: &GameData, c: Option<CountryId>, lang: 
             fill(key, &[("country", k.as_deref().map(country).unwrap_or_default()), ("good", g.as_deref().map(good).unwrap_or_default()), ("rate", pct(*rate))])
         }
         LawOp::Embargo { country: k, good: g, on } => fill(match (g, on) { (Some(_), true) => "law.op.embargo_good", (None, true) => "law.op.embargo", (Some(_), false) => "law.op.embargo_good_off", _ => "law.op.embargo_off" }, &[("country", country(k)), ("good", g.as_deref().map(good).unwrap_or_default())]),
+        LawOp::Border { country: k, matter, level, rate, quota } => fill(&format!("law.op.border.{matter}.{level}"), &[("country", k.as_deref().map_or_else(|| word("border.everyone".into()), country)), ("rate", pct(*rate)), ("quota", trim_num(*quota, 1))]),
         LawOp::ExportBan { good: g, on } => fill(if *on { "law.op.export_ban" } else { "law.op.export_ban_off" }, &[("good", good(g))]),
         LawOp::Subsidy { industry: i, rate } => fill(if *rate == 0.0 { "law.op.subsidy_off" } else if *rate > 0.0 { "law.op.subsidy" } else { "law.op.subsidy_tax" }, &[("industry", industry(i)), ("rate", pct(rate.abs()))]),
         LawOp::GoodLegality { good: g, legal } => fill(if *legal { "law.op.legalize" } else { "law.op.outlaw" }, &[("good", good(g))]),
@@ -271,7 +274,7 @@ pub fn size(c: &Country, data: &GameData, ops: &[LawOp]) -> f64 {
     let other: f64 = ops.iter().map(|o| match o {
         LawOp::SetPolicy { .. } => 0.0, LawOp::ChangeRegime { .. } => 1.0, LawOp::BanParty { .. } => 0.6, LawOp::Nationalize { compensation, .. } => 0.35 + 0.3 * (1.0 - compensation), LawOp::Privatize { share, .. } => 0.3 * share,
         LawOp::TermLength { .. } => 0.3, LawOp::Embargo { good, .. } => if good.is_some() { 0.2 } else { 0.5 }, LawOp::Tariff { good, country, rate } => rate.min(1.0) * match (country, good) { (None, None) => 0.8, (Some(_), None) => 0.4, _ => 0.2 },
-        LawOp::Program { budget, .. } => (budget * 25.0).min(0.8), LawOp::Subsidy { rate, .. } => rate.abs() * 0.6, LawOp::PriceControl { .. } => 0.25, LawOp::GoodLegality { .. } => 0.3, LawOp::ExportBan { .. } => 0.2, LawOp::CancelProgram { .. } => 0.1,
+        LawOp::Program { budget, .. } => (budget * 25.0).min(0.8), LawOp::Subsidy { rate, .. } => rate.abs() * 0.6, LawOp::PriceControl { .. } => 0.25, LawOp::GoodLegality { .. } => 0.3, LawOp::ExportBan { .. } => 0.2, LawOp::Border { level, .. } => 0.08 + 0.3 * Bar::parse(level).map_or(0.0, Bar::weight), LawOp::CancelProgram { .. } => 0.1,
         LawOp::Institution { institution, months, .. } => match (c.institutions.list.get(institution), data.book.institution(institution)) { (Some(i), Some(d)) => { let new = statute::change(i.now, o); (0.6 * d.weight * ((new.market() - i.now.market()).abs() + (new.presence() - i.now.presence()).abs()).min(1.8)) / (1.0 + *months as f64 / 240.0) } _ => 0.0 },
         LawOp::IndustryRule { rule, compensation, .. } => match rule { Rule::State | Rule::Monopoly => 0.5 + 0.5 * (1.0 - compensation), Rule::Closed => 0.6, Rule::Private => 0.35, Rule::Normal => 0.1, _ => 0.2 },
         LawOp::Ban { subject, penalty, .. } => 0.15 + 0.45 * data.book.matter("ban", subject).map_or(0.5, |m| m.demand) + 0.2 * (penalty.weight() - 0.35).max(0.0),
@@ -303,7 +306,7 @@ pub fn decree_cost(c: &Country, data: &GameData, date: Date, ops: &[LawOp]) -> O
     for op in ops {
         let own = match op {
             LawOp::SetPolicy { policy, .. } => data.find_policy(policy).is_some_and(|i| data.policies[i.i()].basis == "decree"),
-            LawOp::Embargo { .. } | LawOp::ExportBan { .. } => true,
+            LawOp::Embargo { .. } | LawOp::ExportBan { .. } | LawOp::Border { .. } => true,
             LawOp::Tariff { .. } => exec > 0.6,
             _ => false,
         };

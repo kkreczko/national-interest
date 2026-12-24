@@ -60,6 +60,7 @@ fn office_of(c: &Country, data: &GameData, ops: &[LawOp]) -> Office {
             LawOp::Tariff { .. } | LawOp::Subsidy { .. } | LawOp::Benefit { .. } | LawOp::Embargo { .. } | LawOp::ExportBan { .. } | LawOp::PriceControl { .. } | LawOp::IndustryRule { .. } | LawOp::Nationalize { .. } | LawOp::Privatize { .. } => Office::Economy,
             LawOp::Institution { institution, .. } => data.book.institution(institution).and_then(|d| Office::parse(&d.office)).unwrap_or(Office::Interior),
             LawOp::Limit { .. } => Office::Justice,
+            LawOp::Border { matter, .. } if matter != "people" => Office::Foreign,
             _ => Office::Interior,
         };
         *votes.entry(o).or_default() += 0.05 + difficulty(c, data, op);

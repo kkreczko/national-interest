@@ -212,6 +212,37 @@ impl Ear<'_> {
         if cl.is("eksport|wywoz$|wywozu$|export") && (cl.is(BAN) || off) { return Some(vec![LawOp::ExportBan { good: good?, on: !off }]); }
         None
     }
+    fn frontier(&self, cl: &Clause) -> Option<Vec<LawOp>> {
+        const SHUT: &str = "zamkn|zamyk|zablok|blokad|blokow|wstrzym|zatrzym|zakaz|odci$|odciac|odciec|zakrec|przykrec|nie wpuszcz|zero$|close|closing|closure|shut|block|ban$|bans$|banning|stop|halt|cut off|deny|no$";
+        const FREED: &str = "otworz|otwier|otwar|wznow|wznaw|odblok|zniesien|znies|przywroc ruch|open|reopen|resume|lift|unblock|abolish";
+        let transit = cl.is("tranzyt|transit");
+        let pipes = cl.is("gazociag|ropociag|rurociag|pipeline|interkonektor|interconnector");
+        let ports = cl.is("port$|porty$|portow$|portach$|ports$|harbour|harbor");
+        let sky = cl.is("przestrzen powietrz|przestrzeni powietrz|airspace|air space");
+        let line = cl.is("granic|przejsc|przejsci|border|crossing|frontier") && !cl.is("mur$|muru$|plot$|plotu$|zapor|wall$|fence|szczeln|uszczeln|seal|straz|guard");
+        if !(transit || pipes || ports || sky || line) { return None; }
+        let country = self.country(&cl.ws);
+        let me = &self.co().iso3;
+        let op = |matter: &str, level: &str, rate: f64, quota: f64| LawOp::Border { country: country.clone().filter(|k| k != me), matter: matter.into(), level: level.into(), rate, quota };
+        let fits = |v: Vec<LawOp>| ni_core::laws::validate(self.w, self.data, self.c, &v).is_ok().then_some(v);
+        if transit {
+            let pct = cl.nums.iter().find(|x| x.kind == Kind::Percent).map_or(0.02, |x| x.value / 100.0);
+            let fee = cl.is("oplat|myto|myta$|fee$|fees$|toll|charge");
+            let level = if cl.is(FREED) || cl.is("zlikwid|skasow|scrap|repeal") { "open" } else if fee { "fee" } else if cl.is("kontyngent|limit|pozwolen|zezwolen|quota|permit|ogranicz") { "quota" } else if cl.is(SHUT) { "closed" } else { return None };
+            let count = cl.nums.iter().find(|x| x.kind == Kind::Plain && !x.years() && !x.months()).map_or(0.0, |x| if x.value >= 1000.0 { x.value / 1000.0 } else { x.value });
+            return fits(vec![op("transit", level, if level == "fee" { pct } else { 0.0 }, if level == "quota" { count } else { 0.0 })]);
+        }
+        country.as_ref()?;
+        let level = if cl.is("kontrol|control|checks$|check$|wiz$|wizy$|visa") { if cl.is(FREED) || cl.is(REMOVE) { "open" } else { "checks" } } else if cl.is(FREED) { "open" } else if cl.is(SHUT) { "closed" } else if pipes && cl.is(DOWN) { "reduced" } else { return None };
+        if pipes { return fits(vec![op("pipes", if level == "checks" { "reduced" } else { level }, 0.0, 0.0)]); }
+        if ports || sky { return if level == "checks" { None } else { fits(vec![op(if ports { "ports" } else { "air" }, level, 0.0, 0.0)]) }; }
+        let folk = cl.is("ludzi|osob|podroz|turyst|migrant|people|travel|tourist|visa|wiz$|wizy$");
+        let goods = cl.is("towar|ciezarow|tir$|tiry$|tirow$|ladun|goods|cargo|truck|freight|lorr");
+        let mut v = vec![];
+        if folk || !goods { v.push(op("people", level, 0.0, 0.0)); }
+        if goods || !folk && level != "checks" { v.push(op("goods", level, 0.0, 0.0)); }
+        fits(v)
+    }
     fn fixed(&self, id: &str, value: f64) -> LawOp { let d = &self.data.policies[self.data.policy(id).i()]; LawOp::SetPolicy { policy: id.into(), value: value.clamp(d.min, d.max) } }
     fn pit(&self, cl: &Clause) -> Guess {
         const ALL: [&str; 3] = ["income_tax_low", "income_tax_mid", "income_tax_high"];
@@ -443,6 +474,7 @@ impl Ear<'_> {
     fn parse(&self, s: &str) -> Option<Vec<LawOp>> {
         let cl = self.clause(s);
         if cl.ws.is_empty() { return None; }
+        if let Some(v) = self.frontier(&cl) { return Some(v); }
         if let Some(v) = self.trade(&cl) { return Some(v); }
         if let Some(v) = self.swap(s) { return Some(v); }
         let mut all: Vec<(usize, Vec<LawOp>)> = [self.pit(&cl), self.many(&cl), self.system(&cl), self.agency(&cl), self.levy(&cl), self.benefit(&cl), self.limit(&cl), self.ban(&cl), self.industry(&cl), self.dials(&cl), self.solemn(&cl)].into_iter().flatten().collect();
@@ -517,6 +549,7 @@ fn same_subject(a: &LawOp, b: &LawOp) -> bool {
     match (a, b) {
         (LawOp::SetPolicy { policy: x, .. }, LawOp::SetPolicy { policy: y, .. }) | (LawOp::Institution { institution: x, .. }, LawOp::Institution { institution: y, .. }) | (LawOp::Ban { subject: x, .. }, LawOp::Ban { subject: y, .. })
         | (LawOp::Limit { matter: x, .. }, LawOp::Limit { matter: y, .. }) | (LawOp::Levy { base: x, .. }, LawOp::Levy { base: y, .. }) | (LawOp::Benefit { who: x, .. }, LawOp::Benefit { who: y, .. }) | (LawOp::IndustryRule { industry: x, .. }, LawOp::IndustryRule { industry: y, .. }) => x == y && x != "other",
+        (LawOp::Border { country: a, matter: x, .. }, LawOp::Border { country: b, matter: y, .. }) => a == b && x == y,
         _ => a == b,
     }
 }

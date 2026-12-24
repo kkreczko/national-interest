@@ -13,6 +13,8 @@ pub struct Edge {
     pub damage: f64,
     pub closed: bool,
     pub def: Option<u32>,
+    #[serde(default)]
+    pub hold: f64,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ProjectKind { Road, Rail, Port, PipelineOil, PipelineGas, PowerLine, PowerPlant(IndustryId), Factory(IndustryId), Housing, Digital, Hospital, University, MilitaryBase, Lng }

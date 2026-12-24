@@ -62,6 +62,8 @@ impl Pnl {
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct RegionEcon {
+    #[serde(default)]
+    pub cut: f64,
     pub stock: Vec<f64>,
     pub price: Vec<f64>,
     pub small_acc: Option<Acc>,
@@ -335,7 +337,11 @@ pub enum Cargo { General, Liquid, PipeGas, Lng, Power }
 pub struct Route { pub from: CountryId, pub to: CountryId, pub cargo: Cargo, pub edges: Vec<u32>,
     pub cost: f64, pub cost0: f64,
     pub open: f64,
-    pub load: f64 }
+    pub load: f64,
+    #[serde(default)]
+    pub value: f64,
+    #[serde(default)]
+    pub toll: f64 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Contract { pub from: CountryId, pub to: CountryId, pub good: GoodId, pub weekly: f64, pub price: f64, pub until: super::Date }
 

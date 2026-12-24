@@ -114,6 +114,7 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
             events.push(Event::new("refuge.flight", 54.0).country(c.id).entity(E::Country(c.id)).args(args! {"country" => E::Country(c.id), "people" => (all * 12.0 * 1000.0).round(), "share" => share}));
         }
     }
+    let guarded = w.borders.live().any(|o| o.matter == Lane::People);
     for wave in waves {
         let from = wave.from.i();
         let mine = &w.countries[from].society.refuge;
@@ -126,7 +127,7 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
             let far = (1.0 + km(place[from], place[j]) / 420.0).powf(2.3);
             let diaspora = 1.0 + 3.0 * (known.iter().find(|x| x.0 == o.id).map_or(0.0, |x| x.1) / abroad).min(1.0);
             let space = (room[j] / (ROOM * pops[j]).max(1e-9)).clamp(0.0, 1.0).sqrt();
-            let gate = (0.25 + 1.5 * p.get(o, "immigration")) * (1.3 - 0.6 * p.get(o, "border_control")) * (1.0 - 0.9 * o.society.refuge.closed);
+            let gate = (0.25 + 1.5 * p.get(o, "immigration")) * (1.3 - 0.6 * p.get(o, "border_control")) * (1.0 - 0.9 * o.society.refuge.closed) * if guarded { w.borders.entry(o.id, wave.from) } else { 1.0 };
             let near = 0.35 + kin(&wave.faith, &flocks[j], st);
             (j, (pops[j].powf(0.55) * diaspora * gate.max(0.02) * near * space / far).max(0.0))
         }).collect();

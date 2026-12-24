@@ -111,6 +111,27 @@ Actions: `nations.cede {country, region, price?}`, `request_land {country, regio
 
 Editor: `editor.border {regions[], country? | state?, kind?, basis?, debt?, coin?, army?, support?}` moves a border at once, without asking anyone. Without `country` a new state is founded (`state`: a code from `data/world/dormant.json`, otherwise it is named after the region).
 
+### Crossings and transit (`nations.borders {country?}`, `nations.border_orders`)
+
+`nations.borders` returns the borders of one state (without `country`: the viewer's). Money is in millions of that state's currency a year, tonnage in thousand tonnes a week.
+
+| Field | Content |
+|---|---|
+| `neighbours[]` | `country, score, trade` (share of our trade), `union` (both in one customs bloc), `piped`; `ours` and `theirs`: for each lane `people, goods, transit, pipes, ports, air` `{level, text, inherited}`; `crossings[]` |
+| `crossings[]` | `id, a, b` (regions), `mode` (`road, rail, oil, gas, power`), `mode_text, capacity, load, closed, slowed` (share of capacity lost to checks), `value`, `transit` (part of it that belongs to third states), `ours` (we can reopen it), `reasons[{who, kind, text, since, cause}]` |
+| `transit` | foreign cargo across the state: `value, usual, kt, fees` (this month), `fees_year, flows[{from, to, value, kt}]` |
+| `relies_on[]` | states our own trade crosses: `country, share, value` |
+| `orders[]`, `against[]` | restrictions we set and restrictions aimed at us: `by, on` (null = everyone), `matter, level, text, why, rate, quota, region, since, until, cause, inherited, warned, weight` |
+| `blockades[]` | `id, country, on, group, why, since, stamina, crossings, regions, ended {date, how}` |
+| `exclaves[]` | groups of regions with no land link to the capital inside the state |
+| `past[]` | `{order, ended, how}` |
+
+`nations.border_orders` covers the whole world: `orders, blockades, shut[{id, a, b, mode, why[]}]`.
+
+Actions: `nations.border {country, matter: people|goods, level: open|checks|closed, months?}`, `nations.crossing {crossing, step: shut|open}`, `nations.transit {country?, level: open|fee|quota|closed, rate?, quota?, region?}` (without `country` for everyone; `region` limits a ban to supplies of one cut-off region), `nations.pipeline {country, level: open|reduced|closed}`, `nations.closure {country, matter: ports|air, level: open|closed}`, `nations.blockade {blockade, answer: talk|police|wait}`. The law operation is `border {country?, matter, level, rate?, quota?}`.
+
+Map layer `borders` of `world.map`: for each region the share of its links abroad that is shut or restricted, 0-1.
+
 ### International organisations
 
 `nations.orgs {country}` returns everything at once (dates as numbers of months, amounts in m USD):

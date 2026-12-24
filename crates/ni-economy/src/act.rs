@@ -622,7 +622,7 @@ fn complete(st: &Stat, d: &GameData, w: &mut World, n: usize) -> bool {
         match j.to {
             Some(t) => {
                 let length = km(w.region(j.region), w.region(RegionId(t))) * 1.25;
-                match w.network.edges.iter_mut().find(|e| e.mode == m && ((e.a, e.b) == (j.region.0, t) || (e.b, e.a) == (j.region.0, t))) { Some(e) => { e.load *= e.capacity / (e.capacity + j.size); e.capacity += j.size; e.damage *= 0.5; } None => w.network.edges.push(Edge { a: j.region.0, b: t, mode: m, km: length, capacity: j.size, load: 0.0, damage: 0.0, closed: false, def: None }) }
+                match w.network.edges.iter_mut().find(|e| e.mode == m && ((e.a, e.b) == (j.region.0, t) || (e.b, e.a) == (j.region.0, t))) { Some(e) => { e.load *= e.capacity / (e.capacity + j.size); e.capacity += j.size; e.damage *= 0.5; } None => w.network.edges.push(Edge { a: j.region.0, b: t, mode: m, km: length, capacity: j.size, load: 0.0, damage: 0.0, closed: false, def: None, hold: 0.0 }) }
             }
             None => { for e in w.network.edges.iter_mut().filter(|e| e.mode == m && (e.a == j.region.0 || e.b == j.region.0)) { e.load *= e.capacity / (e.capacity + j.size * 0.6); e.capacity += j.size * 0.6; } }
         }
@@ -633,7 +633,7 @@ fn complete(st: &Stat, d: &GameData, w: &mut World, n: usize) -> bool {
         let sea = w.network.edges.iter().filter(|e| e.mode == Mode::Sea && (e.a == j.region.0 || e.b == j.region.0)).map(|e| (e.a, e.b, e.km)).next();
         match sea {
             Some(_) => for e in w.network.edges.iter_mut().filter(|e| e.mode == Mode::Sea && (e.a == j.region.0 || e.b == j.region.0)) { e.load *= e.capacity / (e.capacity + j.size); e.capacity += j.size; },
-            None => if let Some(b) = d.regions[j.region.i()].sea.as_ref().and_then(|s| d.network.basins.iter().position(|b| b.id == *s)) { let (a, b) = (j.region.0, w.network.regions + b as u16); w.network.edges.push(Edge { a, b, mode: Mode::Sea, km: 60.0, capacity: j.size, load: 0.0, damage: 0.0, closed: false, def: None }); },
+            None => if let Some(b) = d.regions[j.region.i()].sea.as_ref().and_then(|s| d.network.basins.iter().position(|b| b.id == *s)) { let (a, b) = (j.region.0, w.network.regions + b as u16); w.network.edges.push(Edge { a, b, mode: Mode::Sea, km: 60.0, capacity: j.size, load: 0.0, damage: 0.0, closed: false, def: None, hold: 0.0 }); },
         }
     }
     let area = w.region(j.region).area.max(100.0);

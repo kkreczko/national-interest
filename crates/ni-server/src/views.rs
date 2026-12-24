@@ -206,12 +206,13 @@ fn map(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
             "transport" => r.econ.transport, "power" => r.econ.power, "digital" => r.econ.digital, "housing" => r.econ.housing,
             "unemployment" => c.econ.m.unemployment, "growth" => c.econ.m.growth, "inflation" => c.econ.m.inflation, "stability" => c.politics.stability,
             "shadow" => c.econ.m.shadow_share, "press_freedom" => c.policy(g.engine.data.policy("press_freedom")),
+            "borders" => ni_nations::borders::view::strain(w, c.id, r.id),
             "relations" => me.map_or(0.0, |m| w.diplomacy.score(m, c.id)),
             "price" => good.map_or(0.0, |k| r.econ.price[k.i()] / c.econ.m.cpi.max(1e-9)), "stock" => good.map_or(0.0, |k| r.econ.stock[k.i()]),
             _ => c.id.0 as f64,
         }
     };
-    const LAYERS: [&str; 27] = ["political", "population", "gdp", "approval", "mood", "radicalism", "unrest", "damage", "faith_practice", "faith_tension", "epidemic", "flight", "refugees", "transport", "power", "digital", "housing", "unemployment", "growth", "inflation", "stability", "shadow", "press_freedom", "relations", "price", "stock", "owner"];
+    const LAYERS: [&str; 28] = ["borders", "political", "population", "gdp", "approval", "mood", "radicalism", "unrest", "damage", "faith_practice", "faith_tension", "epidemic", "flight", "refugees", "transport", "power", "digital", "housing", "unemployment", "growth", "inflation", "stability", "shadow", "press_freedom", "relations", "price", "stock", "owner"];
     if !LAYERS.contains(&layer) { return Err(format!("unknown layer {layer}")); }
     let mut vals = vec![0.0f32; w.region_loc.len()];
     let mut owner = vec![0u16; w.region_loc.len()];

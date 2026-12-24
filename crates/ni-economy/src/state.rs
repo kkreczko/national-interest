@@ -494,7 +494,7 @@ pub fn infrastructure(st: &Stat, c: &mut Country, frozen: bool) {
         }
         let q = e.quality;
         let soft = |v: f64, v0: f64, k: f64| (v / v0.max(0.05)).clamp(0.3, 2.0).powf(k);
-        e.eff = if r.occupied_by.is_some() { 0.0 } else { (1.0 - 0.8 * r.damage) / (1.0 - 0.8 * e.damage0) * soft(e.transport, q[0], 0.15) * soft(e.power, q[1], 0.1) * soft(e.digital, q[2], 0.06) * (1.0 - 0.12 * r.unrest.max(0.0).powi(2)) };
+        e.eff = if r.occupied_by.is_some() { 0.0 } else { (1.0 - 0.8 * r.damage) / (1.0 - 0.8 * e.damage0) * soft(e.transport, q[0], 0.15) * soft(e.power, q[1], 0.1) * soft(e.digital, q[2], 0.06) * (1.0 - 0.12 * r.unrest.max(0.0).powi(2)) * (1.0 - e.cut) };
     }
     let n = c.regions.len().max(1) as f64;
     c.econ.x.logistics = (n / c.regions.iter().map(|r| r.econ.transport / r.econ.quality[0].max(0.05)).sum::<f64>().max(1e-6)).clamp(0.6, 2.5).powf(0.5) * c.econ.x.logistics0;
