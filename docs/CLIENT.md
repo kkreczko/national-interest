@@ -73,3 +73,9 @@
 - The Tools panel holds countries, the log of interventions (states, regions, persons and firms named there are links with cards, through `RichCard`), time (pace, going back to an autosave), experiments, editing in the editor, and the comparison of the algorithm with a language model.
 - Texts: `i18n/{pl,en}/god.json` for the interface, `data/i18n/{pl,en}/god.json` for the powers, `i18n/errors/god.json` for refusals.
 - Screenshots: `NI_MODE=observer NI_MAP=1 NI_GOD='{"power":"god.weather","params":{"sky":"drought"},"states":["ESP"],"regions":[40]}'` with the scene `dev/shots.tscn` opens the card and marks the target before the screenshot, and `"drag":[[x,y],...]` paints with a real mouse stroke; `NI_ONLY=tools/deeds` shows the log.
+
+## Rebellions and disputes
+
+- The tab is in the Military panel (`ui/panels/conflicts.gd`, data `conflict.country` and `conflict.world`): the risk and its reasons, our strategy, movements in the country with possible offers, disputes with other states, the deadliest conflicts of the world.
+- The `war` layer tints regions where movements operate in violet, the stronger the more ground they hold (`map/layers.gd: _camps`); the legend shows it through the new field `marks [[colour, text]]`.
+- Texts: `i18n/{pl,en}/conflict.json`, errors: `i18n/errors/conflict.json`.

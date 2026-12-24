@@ -50,6 +50,7 @@ pub struct Movement {
     pub why: Vec<(String, f64)>, pub balance: Vec<(String, f64)>, pub odds: f64, pub held: f64,
     pub gang: Option<GangId>, pub parent: Option<u32>, pub country: Option<CountryId>, pub war: Option<u32>, pub claimed: Option<Date>, pub warned: u8,
     pub ended: Option<Date>, pub end: Option<End>, pub cause: CauseId, pub toll0: f64,
+    pub tilt: f64, pub room: f64, pub lean: f64, pub grip: f64, pub grudge: f64,
 }
 impl Movement {
     pub fn alive(&self) -> bool { self.phase.alive() }
@@ -83,7 +84,7 @@ pub struct Quarrel {
 pub struct Conflicts {
     pub ready: bool, pub next: u32,
     pub movements: Vec<Movement>, pub stances: BTreeMap<CountryId, Counter>, pub ferment: BTreeMap<RegionId, Ferment>, pub scars: BTreeMap<RegionId, f64>,
-    pub excluded: BTreeMap<CountryId, f64>, pub origin: BTreeMap<CountryId, [f64; 7]>, pub harm0: BTreeMap<RegionId, f64>, pub disputes: Vec<Quarrel>,
+    pub excluded: BTreeMap<CountryId, f64>, pub origin: BTreeMap<CountryId, [f64; 7]>, pub harm0: BTreeMap<RegionId, f64>, pub disputes: Vec<Quarrel>, pub spread: [[f64; 2]; 4],
 }
 impl Conflicts {
     pub fn is_empty(&self) -> bool { !self.ready }

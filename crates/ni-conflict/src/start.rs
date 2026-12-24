@@ -57,6 +57,8 @@ pub fn setup(w: &mut World, ctx: &Ctx) {
         let mut rng = Rng::derive(w.seed, 0, "conflict.quarrel", (by.0 as u64) << 16 | holder.0 as u64);
         w.conflict.disputes.push(Quarrel { by, holder, region, kind: x.kind.clone(), weight: x.weight, strain: rng.f(), ..Default::default() });
     }
+    let busy: std::collections::BTreeSet<CountryId> = w.conflict.movements.iter().filter(|m| m.phase.armed()).map(|m| m.against()).collect();
+    for c in busy { let approach = if ni_nations::aggression(w, c) > 0.5 { Approach::Force } else { Approach::Contain }; w.conflict.stances.insert(c, Counter { approach, effort: 0.3, since: w.date, ..Default::default() }); }
     remember(w, &near);
     let facts = learn(w, ctx.data, &near);
     fight::warm(w, ctx, &facts);

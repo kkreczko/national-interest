@@ -1,9 +1,10 @@
-use ni_conflict::{border, ends, facts, fight, onset};
+use ni_conflict::{ConflictSystem, border, ends, facts, fight, onset};
 use ni_core::prelude::*;
 use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
-fn world(seed: u64) -> Engine { Engine::new(data(), vec![Box::new(ni_nations::NationsSystem), Box::new(ni_military::MilitarySystem), Box::new(ni_conflict::ConflictSystem)], Box::new(Idle), seed, "en") }
+fn systems() -> Vec<Box<dyn System>> { vec![Box::new(ni_nations::NationsSystem), Box::new(ni_military::MilitarySystem), Box::new(ConflictSystem)] }
+fn world(seed: u64) -> Engine { Engine::new(data(), systems(), Box::new(Idle), seed, "en") }
 fn id(w: &World, iso: &str) -> CountryId { w.countries.iter().find(|c| c.iso3 == iso).unwrap().id }
 
 #[test]
@@ -14,7 +15,7 @@ fn the_world_starts_with_the_conflicts_of_its_year() {
     assert!((30..90).contains(&live), "{live} movements at the start");
     for m in w.conflict.movements.iter().filter(|m| m.alive()) {
         assert!(!m.bases.is_empty() && m.bases.iter().all(|b| w.owner(b.region) == m.home), "{} has no ground", m.name);
-        assert!(m.leader.is_some_and(|p| w.person(p).alive), "{} has no leader", m.name);
+        assert!(m.leader.is_some_and(|p| w.person(p).active()), "{} has no leader", m.name);
         assert!(m.name.contains('|') || !m.name.is_empty());
     }
 }
@@ -75,4 +76,77 @@ fn the_same_seed_gives_the_same_wars() {
     let run = || { let mut e = world(5); for _ in 0..12 { e.step_month(&[]); } serde_json::to_string(&e.world.conflict).unwrap() };
     assert_eq!(run(), run());
     let _ = fight::WAR;
+}
+
+fn act(e: &mut Engine, who: CountryId, action: &str, p: Value) -> Result<Outcome, String> {
+    e.world.country_mut(who).politics.capital = 100.0;
+    e.world.country_mut(who).services.points = 40.0;
+    e.execute(Command::new(who, Source::Editor, &format!("conflict.{action}"), p))
+}
+
+#[test]
+fn every_key_has_text_in_both_languages() {
+    let d = data();
+    let mut bad = vec![];
+    let mut need = |k: String| for l in ["pl", "en"] { if !d.texts()[l].contains_key(&k) { bad.push(format!("{l} {k}")); } };
+    for a in ConflictSystem.actions() { need(format!("action.{}", a.id)); need(format!("action.{}.desc", a.id)); need(format!("result.{}", a.id)); need(format!("cause.conflict.act.{}", a.id.trim_start_matches("conflict."))); }
+    for b in Band::ALL { need(format!("conflict.band.{}", b.id())); }
+    for c in Course::ALL { need(format!("conflict.phase.{}", c.id())); }
+    for x in End::ALL { need(format!("conflict.end.{}", x.id())); }
+    for t in ends::TERMS { need(format!("conflict.terms.{t}")); }
+    for f in ["act", "ends", "fight", "abroad", "border", "mind", "onset", "facts", "start"] {
+        let s = std::fs::read_to_string(format!("{}/src/{f}.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        for k in s.split('"').skip(1).step_by(2) {
+            if ["why.conflict.", "warn.conflict.", "cause.conflict."].iter().any(|p| k.starts_with(p)) && !k.ends_with('.') && !k.contains('{') { need(k.into()); }
+            if s.contains(&format!("Event::new(\"{k}\"")) || s.contains(&format!("&m, \"{k}\"")) || s.contains(&format!("tell(\"{k}\"")) { need(format!("event.{k}.title")); need(format!("event.{k}.body")); }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+#[test]
+fn the_tools_of_a_government_do_what_they_say() {
+    let mut e = world(2);
+    let pak = id(&e.world, "PAK");
+    act(&mut e, pak, "strategy", json!({"approach": "force", "effort": 0.5})).unwrap();
+    assert_eq!(e.world.conflict.stances[&pak].approach, Approach::Force);
+    act(&mut e, pak, "militia", json!({"level": 0.4})).unwrap();
+    act(&mut e, pak, "amnesty", json!({"months": 12})).unwrap();
+    act(&mut e, pak, "hire", json!({"men": 1000})).unwrap();
+    for _ in 0..12 { e.step_month(&[]); }
+    let own = |b: Band| e.world.conflict.movements.iter().find(|m| m.alive() && m.home == pak && m.band == b && m.foe.is_none());
+    assert!(own(Band::Militia).unwrap().fighters > 1000.0 && own(Band::Mercenary).is_some());
+    let rebel = e.world.conflict.of(pak).find(|m| m.band == Band::Separatist).unwrap().id;
+    let ind = id(&e.world, "IND");
+    e.world.country_mut(ind).services.intel[pak.i()] = 0.9;
+    act(&mut e, ind, "back", json!({"movement": rebel, "money": 20, "arms": 20, "training": true, "haven": true})).unwrap();
+    assert!(e.world.conflict.get(rebel).unwrap().backing.iter().any(|b| b.country == ind && !b.state));
+    assert!(act(&mut e, ind, "offer", json!({"movement": rebel, "terms": "ceasefire"})).is_err());
+    act(&mut e, ind, "cut", json!({"movement": rebel})).unwrap();
+    assert!(!e.world.conflict.get(rebel).unwrap().backing.iter().any(|b| b.country == ind));
+    act(&mut e, ind, "clash", json!({"country": "PAK", "scale": "strike"})).unwrap();
+    assert!(e.world.conflict.disputes.iter().any(|q| q.clashes > 0 && q.crisis.is_some()));
+}
+
+#[test]
+fn a_movement_that_holds_its_land_can_become_a_state() {
+    let mut e = world(4);
+    let i = (0..e.world.conflict.movements.len()).find(|i| { let m = &e.world.conflict.movements[*i]; let c = e.world.country(m.home); m.alive() && m.band == Band::Separatist && m.phase.armed() && m.bases.len() < c.regions.len() && m.bases.iter().all(|b| b.region != c.capital) }).unwrap();
+    let (key, home, places) = { let m = &e.world.conflict.movements[i]; (m.id, m.home, m.bases.iter().map(|b| b.region).collect::<Vec<_>>()) };
+    let cause = e.world.cause(None, "cause.history", args! {}, false);
+    ends::agree(&mut e.world, i, "independence", cause);
+    for _ in 0..3 { e.step_month(&[]); }
+    let owner = e.world.owner(places[0]);
+    assert_ne!(owner, home);
+    assert_eq!(e.world.conflict.get(key).unwrap().country, Some(owner));
+    e.check().unwrap();
+}
+
+#[test]
+fn a_saved_world_keeps_its_wars() {
+    let mut e = world(6);
+    for _ in 0..3 { e.step_month(&[]); }
+    let bytes = e.save().unwrap();
+    let back = Engine::load(data(), systems(), Box::new(Idle), &bytes).unwrap();
+    assert_eq!(serde_json::to_string(&e.world.conflict).unwrap(), serde_json::to_string(&back.world.conflict).unwrap());
 }

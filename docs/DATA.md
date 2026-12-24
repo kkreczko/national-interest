@@ -166,6 +166,12 @@ All numbers in this directory except historical dates are **the author's estimat
 - `races.json` — 12 races and their stages (breakthroughs); `opens` is the year from which a race is visible.
 - `industries.json` — for each industry: `mix` which fields it draws on, `research` what part of output it spends on research, `gain` how much productivity grows per year of lead over ordinary progress.
 
+## `data/conflict/`
+
+- `history.json`: the armed movements of the world since the 1970s, with `country, kind, since, until, regions, foe, state`, and curves over years for `fighters` and `hold` (share of the listed regions they control), `patrons [[state, from, to]]` and `frozen` (the year the fighting stopped without a settlement). A start in a given year takes the movements alive in it; those that ended leave a scar in their regions. `disputes`: quarrels between states (`by` claims, `holder` holds; `kind` land, sea, water or rivalry; `weight` 0-1). `exclusion`: share of the population that belongs to groups shut out of power, by year. **All of it was written from general knowledge of the literature (UCDP, EPR, ICOW, Militarized Interstate Disputes), not copied from their files; numbers are orders of magnitude.** Names in the game are invented, no real organisation appears.
+- `onset.json`: coefficients of the yearly hazard of a new movement, `exp(constant + weak·w + poor·p + people·ln(population / 10 m) + excluded·e + sunni·s)`. They were fitted (complementary log-log, windows from the 2000, 2008, 2014 and 2022 starts, about 166 countries each, 40 onsets) to `history.json` and to the governance indicators of those starts; terrain, neighbouring wars and earlier conflict added nothing in that fit, so they only decide where in the country a movement appears. `unlisted` is a multiplier for small conflicts missing from the list. The cartel row is an estimate.
+- `names.json`: templates of names, `polish|english`, with `{day}`, `{month}`, `{last}`.
+
 ## `data/military/`
 
 - `terrain.json` is built by `crates/ni-military/tools/build_terrain.py` (`tools/bin/venv/bin/python`, 21 s) from the client's rasters: regions, elevation, water and biomes. `regions[{id, hills, forest, town, river, low}]` on a 0–1 scale and `borders[[a, b, km, river, hills]]` for 1359 shared borders. Built-up area comes from population density, marshes from lowlands and water. This is an estimate: forests on the steppe are sometimes overstated (for example RUS-BEL), and border length is measured from the raster.

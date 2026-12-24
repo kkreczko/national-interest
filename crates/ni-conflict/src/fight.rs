@@ -6,6 +6,7 @@ use EntityRef as E;
 pub const OPENED: f64 = 25.0;
 pub const WAR: f64 = 1000.0;
 const RATIO: f64 = 10.0;
+const DEADLY: f64 = 0.55;
 
 pub fn cruelty(b: Band) -> f64 { match b { Band::Jihadist => 0.4, Band::Cartel => 0.45, Band::Militia => 0.4, Band::Mercenary => 0.35, Band::Insurgency => 0.18, Band::Separatist => 0.1 } }
 pub fn edge(m: &Movement) -> f64 { (0.4 + 0.6 * m.arms) * (0.7 + 0.3 * m.unity) }
@@ -26,7 +27,7 @@ pub fn deployed(w: &World, facts: &[Facts]) -> BTreeMap<u32, Against> {
         let f = &facts[foe.i()];
         let share = weight(m) / load[&foe].max(1.0);
         let small = (m.fighters * 60.0 / (f.men + f.police).max(1.0)).min(1.0);
-        let part = share * (0.35 + 0.65 * small);
+        let part = share * small.max(1e-4).powf(0.7);
         let (army, police) = (f.men * f.effort * part, 0.3 * f.police * part);
         let helpers: f64 = c.movements.iter().filter(|x| x.alive() && x.id != m.id && x.home == foe && x.foe.is_none() && matches!(x.band, Band::Militia | Band::Mercenary)).map(|x| x.fighters * edge(x)).sum::<f64>() * share;
         let guests: f64 = m.backing.iter().filter(|b| b.state).map(|b| b.troops * facts[b.country.i()].quality.clamp(0.4, 1.6) * 1.8).sum::<f64>() + w.orgs.missions.iter().filter(|x| x.host == foe && x.ended.is_none()).map(|x| x.strength() * 0.7).sum::<f64>() * share;
@@ -48,36 +49,68 @@ pub fn standing(w: &World, d: &GameData, m: &Movement, a: &Against) -> (f64, f64
     let (rough, faith) = (rough / n.max(1e-9), faith / n.max(1e-9));
     let haven = m.backing.iter().any(|x| !x.state && x.haven);
     let need = m.fighters * edge(m) * RATIO * (0.55 + 0.5 * rough + 0.8 * faith + if haven { 0.35 } else { 0.0 });
-    (a.power / need.max(1.0), faith)
+    (a.power / need.max(1.0) * m.tilt, faith)
 }
 pub fn backing(r: &Region, s: &[f64; 10]) -> f64 { let n: f64 = r.groups.iter().map(|g| g.size).sum::<f64>().max(1e-9); r.groups.iter().zip(s).map(|(g, x)| g.size * x).sum::<f64>() / n }
 
+pub fn ground(x: f64, faith: f64, b: Band) -> f64 { 1.0 / (1.0 + 3.0 * x.powf(1.5)) * (0.4 + 0.6 * (faith * 2.5).min(1.0)) * if b == Band::Cartel { 0.6 } else { 1.0 } }
+fn implied(h: f64, faith: f64, b: Band) -> f64 { ((ground(0.0, faith, b) / h.max(0.004) - 1.0).max(0.0) / 3.0).powf(2.0 / 3.0).clamp(0.12, 12.0) }
+fn swell(faith: f64) -> f64 { 0.05 + 0.12 * faith }
+fn crowd(w: &World, m: &Movement, f: &Facts) -> f64 { m.bases.iter().map(|b| w.region(b.region).pop.total() * 1000.0 * 0.0055 * backing(w.region(b.region), &b.support).powf(1.5) * (0.6 + 0.8 * f.poor)).sum::<f64>() }
 pub fn losses(m: &Movement, x: f64, s: &Counter, f: &Facts) -> [f64; 3] {
     if m.phase == Course::Frozen { let k = 0.0002 * m.fighters.min(20_000.0); return [k * 0.4, k * 0.4, k * 0.2]; }
     let bold = 1.0 + 1.2 * m.held;
     let force = match s.approach { Approach::Force => 1.35, Approach::Contain => 0.85, Approach::Hearts => 0.9 };
     let crowd = (20_000.0 / m.fighters.max(1.0)).min(1.0).powf(0.35);
-    [0.011 * m.fighters * x.clamp(0.02, 4.0).sqrt() * force * bold * crowd, 0.0055 * m.fighters * edge(m) * bold * crowd * (0.6 + 0.4 * x.min(1.0)), 0.0065 * m.fighters * (0.4 + 2.0 * cruelty(m.band) + 1.5 * harsh(s, f)) * crowd]
+    [0.0075 * m.fighters * x.clamp(0.1, 4.0).sqrt() * force * bold * crowd, 0.0055 * m.fighters * edge(m) * bold * crowd * (0.6 + 0.4 * x.min(1.0)), 0.0065 * m.fighters * (0.4 + 2.0 * cruelty(m.band) + 1.5 * harsh(s, f)) * crowd].map(|v| v * DEADLY)
 }
 
 pub fn warm(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
     let force = deployed(w, facts);
+    let mut seen: [Vec<f64>; 4] = Default::default();
     for i in 0..w.conflict.movements.len() {
-        let m = &w.conflict.movements[i];
+        let m = w.conflict.movements[i].clone();
         let Some(a) = force.get(&m.id) else { continue };
-        let (x, _) = standing(w, ctx.data, m, a);
         let foe = m.against();
-        let n = losses(m, x, &w.conflict.stances.get(&foe).copied().unwrap_or_default(), &facts[foe.i()]).map(|v| v * 12.0);
+        let (f, home) = (&facts[foe.i()], &facts[m.home.i()]);
+        let s = w.conflict.stances.get(&foe).copied().unwrap_or_default();
+        let (raw, faith) = standing(w, ctx.data, &m, a);
+        let hold = m.bases.iter().map(|b| b.hold).sum::<f64>() / m.bases.len() as f64;
+        let want = implied(hold, faith, m.band);
+        let tilt = if hold < 0.01 && raw > want { 1.0 } else { (want / raw.max(1e-6)).clamp(0.02, 50.0) };
+        let x = raw * tilt;
+        let n = losses(&m, x, &s, f).map(|v| v * 12.0);
+        let frozen = m.phase == Course::Frozen;
+        let part = 1.0 - (0.006 + 1.35 * n[0] / 12.0 / m.fighters.max(1.0)) / swell(faith);
+        let room = (m.fighters / part.clamp(0.25, 1.0) / (crowd(w, &m, home) * if m.band == Band::Separatist && w.country(m.home).regions.len() == 1 { 0.35 } else { 1.0 }).max(1.0)).clamp(0.005, 200.0);
+        let people: Vec<f64> = m.bases.iter().map(|b| w.region(b.region).pop.total()).collect();
+        let sum = people.iter().sum::<f64>().max(1e-9);
+        let mut probe = Movement { recent: n, ..m.clone() };
+        let drives: Vec<f64> = m.bases.iter().map(|b| if m.band == Band::Separatist { onset::drive(w, ctx.data, b.region) } else { 0.0 }).collect();
+        let (mut low, mut high) = (-2.0, 2.0);
+        for _ in 0..22 {
+            probe.lean = 0.5 * (low + high);
+            let v = m.bases.iter().zip(&people).zip(&drives).map(|((b, k), d)| backing(w.region(b.region), &mood(w, &probe, b, &s, f, *d)) * k).sum::<f64>() / sum;
+            if v < faith { low = probe.lean; } else { high = probe.lean; }
+        }
+        let lean = probe.lean;
+        let grip = m.bases.iter().zip(&people).map(|(b, k)| 1.15 * b.hold * k / (m.fighters * k / sum).max(1.0)).fold(0.35, f64::max);
+        let nation = w.country(m.home).population().max(1e-9);
         let year = w.date.year();
+        if m.band == Band::Cartel { seen[3].push(room.ln()); } else if !frozen { for (l, v) in seen.iter_mut().zip([tilt.ln(), room.ln(), lean]) { l.push(v); } }
         let m = &mut w.conflict.movements[i];
         m.recent = n;
+        m.held = m.bases.iter().zip(&people).map(|(b, k)| b.hold * k).sum::<f64>() / nation;
         let long = f64::from(year - m.founded.year()).min(15.0) * 0.6;
         m.dead = n.map(|v| v * long);
-        m.odds = x;
+        (m.odds, m.tilt, m.room, m.lean, m.grip) = (x, tilt, room, lean, grip);
         m.toll0 = n.iter().sum();
         if m.phase == Course::Insurgency && m.toll0 >= WAR { m.phase = Course::War; }
         if m.phase == Course::Insurgency && m.toll0 < OPENED * 0.6 { m.phase = Course::Cells; }
     }
+    w.conflict.spread = seen.map(|v| { let n = v.len().max(1) as f64; let a = v.iter().sum::<f64>() / n; [a, (v.iter().map(|x| (x - a) * (x - a)).sum::<f64>() / n).sqrt()] });
+    let grudge: Vec<f64> = w.conflict.movements.iter().map(|m| if m.phase.armed() { let best = crate::ends::TERMS.iter().filter(|t| **t != "independence").map(|t| crate::ends::willing(w, m, t)).fold(f64::MIN, f64::max); (best.max(0.0) + 0.05 + 0.35 * Rng::derive(w.seed, 0, "conflict.grudge", m.id as u64).f()).min(1.5) } else { 0.0 }).collect();
+    for (m, v) in w.conflict.movements.iter_mut().zip(grudge) { m.grudge = v; }
     let regions: Vec<RegionId> = w.conflict.movements.iter().flat_map(|m| m.bases.iter().map(|b| b.region)).collect();
     for r in regions { let v = harm(w, r); w.conflict.harm0.insert(r, v); }
 }
@@ -136,7 +169,7 @@ fn purse(w: &mut World, i: usize, facts: &[Facts]) {
     let m = w.conflict.movements[i].clone();
     let f = &facts[m.home.i()];
     let mut income: Vec<(String, f64)> = vec![];
-    let need = m.fighters * f.income * if matches!(m.band, Band::Mercenary) { 6.0 } else { 0.85 } / 12.0;
+    let need = m.fighters * match m.band { Band::Mercenary => 6.0 * f.income, Band::Militia => 0.85 * f.income, _ => 0.85 * f.income + 0.0012 * f.fx } / 12.0;
     let mut add = |k: &str, v: f64| if v > 0.0 { income.push((format!("conflict.money.{k}"), v)); };
     let co = w.country_mut(m.home);
     let output: f64 = co.regions.iter().map(|r| r.econ.gdp_y).sum::<f64>().max(1e-12);
@@ -145,7 +178,7 @@ fn purse(w: &mut World, i: usize, facts: &[Facts]) {
         for b in &m.bases {
             let Some(r) = co.regions.iter().find(|r| r.id == b.region) else { continue };
             let gdp = co.econ.m.gdp * r.econ.gdp_y / output;
-            tax += take(co, b.region, m.acc, gdp * 0.035 * b.hold / 12.0);
+            tax += take(co, b.region, m.acc, gdp * 0.02 * b.hold.powf(1.3) / 12.0);
             loot += take(co, b.region, m.acc, (m.fighters / m.bases.len() as f64 * f.income * 0.35 * (0.4 + f.weak) * (0.6 + 1.2 * cruelty(m.band)) / 12.0).min(0.004 * gdp / 12.0));
         }
         add("tax", tax);
@@ -156,7 +189,7 @@ fn purse(w: &mut World, i: usize, facts: &[Facts]) {
         let gangs: Vec<(Acc, f64, f64)> = w.gangs.iter().filter(|g| g.home == def).map(|g| (g.acc, g.revenue, g.presence.iter().find(|p| p.0 == def).map_or(0.0, |p| p.1))).collect();
         let co = w.country_mut(m.home);
         let share = match m.band { Band::Cartel => 0.3, Band::Militia => 0.05, _ => 0.05 + 0.25 * m.held };
-        let drugs: f64 = gangs.into_iter().map(|(a, rev, here)| { let v = (rev.max(0.0) * here * share).min(0.5 * co.econ.ledger.balance(a).max(0.0)).min(need * 1.5); co.econ.ledger.pay(a, m.acc, v, Flow::Crime) }).sum();
+        let drugs: f64 = gangs.into_iter().map(|(a, rev, here)| { let v = (rev.max(0.0) * here * share).min(0.5 * co.econ.ledger.balance(a).max(0.0)).min(need * 0.5); co.econ.ledger.pay(a, m.acc, v, Flow::Crime) }).sum();
         add("drugs", drugs);
     }
     if m.band == Band::Separatist && m.fighters > 200.0 {
@@ -186,7 +219,7 @@ fn purse(w: &mut World, i: usize, facts: &[Facts]) {
     let mut bought = 0.0;
     if rest > 0.0 { let fx = co.econ.fx_dealer; bought = co.econ.ledger.pay(m.acc, fx, rest * 0.25, Flow::Import); }
     let arms: f64 = m.backing.iter().filter(|b| !b.state).map(|b| b.arms + if b.training { m.fighters * 0.0002 } else { 0.0 }).sum::<f64>() + bought * 12.0 / f.fx;
-    let level = (0.2 + 0.3 * m.held.sqrt() + 0.4 * (arms / (m.fighters * 0.0015).max(0.01)).min(1.5) + if matches!(m.band, Band::Mercenary) { 0.4 } else { 0.0 } + 0.1 * (1.0 - f.will).max(0.0)).min(0.95);
+    let level = (0.2 + 0.3 * m.held.sqrt() + 0.4 * (arms / (m.fighters * 0.005).max(0.01)).min(1.5) + if matches!(m.band, Band::Mercenary) { 0.4 } else { 0.0 } + 0.1 * (1.0 - f.will).max(0.0)).min(0.95);
     let m = &mut w.conflict.movements[i];
     m.income = income;
     m.need = need;
@@ -200,11 +233,11 @@ fn mood(w: &World, m: &Movement, b: &Base, s: &Counter, f: &Facts, drive: f64) -
     let hot = (m.toll() / 1000.0).min(1.0);
     let sin = harsh(s, f) * (0.3 + hot);
     let own = cruelty(m.band) * (0.35 + 0.65 * hot) * (1.3 - 0.6 * m.unity);
-    let calm = 0.6 * s.hearts * (1.0 - 0.6 * f.weak) + if s.approach == Approach::Hearts { 0.1 } else { 0.0 };
+    let calm = (0.3 * s.hearts * (1.0 - 0.6 * f.weak) + if s.approach == Approach::Hearts { 0.05 } else { 0.0 }) * match m.band { Band::Cartel => 0.35, Band::Jihadist => 0.5, _ => 1.0 };
     std::array::from_fn(|i| {
         let g = &r.groups[i];
         let base = match m.band { Band::Separatist => 1.1 * drive.max(0.6 * f.excluded) + 0.25 * f.excluded, Band::Jihadist => 0.35 * f.excluded + 0.35 * r.pop.faith.tension + 0.25 * f.sunni, Band::Cartel => 0.1 + 0.4 * f.weak * f.weak, _ => 0.95 * f.excluded + 0.12 };
-        let want = base + 0.25 * f.poor * f.weak + 0.5 * g.radicalism + 0.5 * (0.45 - g.approval).max(0.0) + 0.35 * r.unrest + sin + 0.3 * b.hold - own - calm - 0.35 * g.fear.min(0.5);
+        let want = m.lean + base + 0.25 * f.poor * f.weak + 0.5 * g.radicalism + 0.5 * (0.45 - g.approval).max(0.0) + 0.35 * r.unrest + sin + 0.3 * b.hold - own - calm - 0.35 * g.fear.min(0.5);
         (appeal[i] * want).clamp(0.003, 0.92)
     })
 }
@@ -231,15 +264,16 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
         let mut bases = m.bases.clone();
         let (mut held, mut pool) = (0.0, 0.0);
         let nation = w.country(m.home).population().max(1e-9);
+        let alone = m.band == Band::Separatist && w.country(m.home).regions.len() == 1;
         for (k, b) in bases.iter_mut().enumerate() {
             let share = people[k] / crowd;
             let drive = if m.band == Band::Separatist { onset::drive(w, ctx.data, b.region) } else { 0.0 };
             let want = mood(w, &m, b, &s, f, drive);
             for j in 0..10 { b.support[j] += (want[j] - b.support[j]) * 0.035; }
             let faith = backing(w.region(b.region), &b.support);
-            b.cap = (m.fighters * share * 0.35 / people[k].max(1.0)).min(0.95);
+            b.cap = (m.fighters * share * m.grip / people[k].max(1.0)).min(if alone { 0.35 } else { 0.95 });
             if !frozen {
-                let goal = (1.0 / (1.0 + 20.0 * x)).min(b.cap) * (0.4 + 0.6 * (faith * 2.5).min(1.0)) * match m.band { Band::Cartel => 0.6, _ => 1.0 };
+                let goal = ground(x, faith, m.band).min(b.cap);
                 let step = if goal > b.hold { 0.07 } else { 0.11 };
                 b.hold = (b.hold + (goal - b.hold) * step).clamp(0.0, 1.0);
             }
@@ -247,7 +281,8 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
             pool += people[k] * 1000.0 * 0.0055 * faith.powf(1.5) * (0.6 + 0.8 * f.poor);
         }
         let own = m.fighters.max(1.0);
-        let (grow, leave) = if frozen { (0.0, 0.001) } else { ((0.05 + 0.12 * faith) * (1.0 - own / pool.max(20.0)).clamp(-0.6, 1.0) * if own < pool { m.funded.max(0.15) } else { 1.0 }, 0.006 + 0.07 * (1.0 - m.funded) * f64::from(own > 300.0) + if s.amnesty.is_some_and(|d| d > today) && m.band != Band::Jihadist { 0.03 * (1.2 - faith) } else { 0.0 }) };
+        pool *= m.room * if alone { 0.35 } else { 1.0 };
+        let (grow, leave) = if frozen { (0.0, 0.001) } else { (swell(faith) * (1.0 - own / pool.max(20.0)).clamp(-0.6, 1.0) * if own < pool { m.funded.max(0.15) } else { 1.0 }, 0.006 + 0.07 * (1.0 - m.funded) * f64::from(own > 300.0) + if s.amnesty.is_some_and(|d| d > today) && m.band != Band::Jihadist { 0.03 * (1.2 - faith) } else { 0.0 }) };
         let men = (own * (1.0 + grow - leave) - n[0] * 1.35).max(0.0);
         let odds = m.odds + (x - m.odds) * 0.3;
         let recent: [f64; 3] = std::array::from_fn(|k| m.recent[k] * 11.0 / 12.0 + n[k]);
@@ -259,6 +294,8 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
             m.held = held;
             m.odds = odds;
             m.recent = recent;
+            m.room *= (0.06 * rng.normal() - 0.002).exp();
+            m.grudge *= 0.997;
             for k in 0..3 { m.dead[k] += n[k]; m.year[k] += n[k]; }
             m.unity = (m.unity + 0.004 - 0.012 * (1.0 - m.funded) - 0.004 * f64::from(men > 20_000.0)).clamp(0.2, 1.0);
             m.balance = [("why.conflict.men", (own * edge(&m.clone())).ln()), ("why.conflict.support", faith), ("why.conflict.army", -(a.power.max(1.0)).ln()), ("why.conflict.guests", -(a.guests.max(1.0)).ln())].iter().map(|(k, v)| (k.to_string(), *v)).collect();
@@ -334,7 +371,7 @@ fn spreading(w: &mut World, ctx: &Ctx, i: usize) {
     let whole = if m.band == Band::Separatist { ni_nations::territory::poll::whole(w, ctx.data, m.bases[0].region) } else { vec![] };
     let n = w.network.regions;
     let near = w.network.edges.iter().filter(|e| e.a < n && e.b < n).filter_map(|e| { let (a, b) = (RegionId(e.a as u16), RegionId(e.b as u16)); if m.base(a).is_some() && m.base(b).is_none() { Some(b) } else if m.base(b).is_some() && m.base(a).is_none() { Some(a) } else { None } })
-        .filter(|r| w.owner(*r) == m.home && w.region(*r).occupied_by.is_none() && (m.band != Band::Separatist || whole.contains(r))).min();
+        .filter(|r| w.owner(*r) == m.home && w.region(*r).occupied_by.is_none() && (m.band != Band::Separatist || whole.contains(r) && *r != co.capital)).min();
     if let Some(r) = near { let support = m.bases[0].support.map(|x| 0.35 * x); w.conflict.movements[i].bases.push(Base { region: r, support, hold: 0.0, cap: 0.0 }); }
 }
 
