@@ -55,6 +55,7 @@ pub fn backing(r: &Region, s: &[f64; 10]) -> f64 { let n: f64 = r.groups.iter().
 
 pub fn ground(x: f64, faith: f64, b: Band) -> f64 { 1.0 / (1.0 + 3.0 * x.powf(1.5)) * (0.4 + 0.6 * (faith * 2.5).min(1.0)) * if b == Band::Cartel { 0.6 } else { 1.0 } }
 fn implied(h: f64, faith: f64, b: Band) -> f64 { ((ground(0.0, faith, b) / h.max(0.004) - 1.0).max(0.0) / 3.0).powf(2.0 / 3.0).clamp(0.12, 12.0) }
+fn most(b: Band) -> f64 { match b { Band::Cartel => 0.0012, Band::Jihadist => 0.0025, _ => 0.006 } }
 fn swell(faith: f64) -> f64 { 0.05 + 0.12 * faith }
 fn crowd(w: &World, m: &Movement, f: &Facts) -> f64 { m.bases.iter().map(|b| w.region(b.region).pop.total() * 1000.0 * 0.0055 * backing(w.region(b.region), &b.support).powf(1.5) * (0.6 + 0.8 * f.poor)).sum::<f64>() }
 pub fn losses(m: &Movement, x: f64, s: &Counter, f: &Facts) -> [f64; 3] {
@@ -282,6 +283,8 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
         }
         let own = m.fighters.max(1.0);
         pool *= m.room * if alone { 0.35 } else { 1.0 };
+        let most = crowd * 1000.0 * most(m.band) * if alone { 0.35 } else { 1.0 };
+        pool /= (1.0 + (pool / most).powi(2)).sqrt();
         let (grow, leave) = if frozen { (0.0, 0.001) } else { (swell(faith) * (1.0 - own / pool.max(20.0)).clamp(-0.6, 1.0) * if own < pool { m.funded.max(0.15) } else { 1.0 }, 0.006 + 0.07 * (1.0 - m.funded) * f64::from(own > 300.0) + if s.amnesty.is_some_and(|d| d > today) && m.band != Band::Jihadist { 0.03 * (1.2 - faith) } else { 0.0 }) };
         let men = (own * (1.0 + grow - leave) - n[0] * 1.35).max(0.0);
         let odds = m.odds + (x - m.odds) * 0.3;
@@ -432,6 +435,7 @@ fn ruin(w: &mut World) {
         let was = w.conflict.harm0.get(&r).copied().unwrap_or(0.0);
         if let Some(x) = w.conflict.harm0.get_mut(&r) { *x += ((now.min(*x)) - *x) / 60.0; }
         let more = (now - was).max(0.0);
+        if more > 0.03 { let n = w.network.regions; for e in w.network.edges.iter_mut().filter(|e| (e.a == r.0 || e.b == r.0) && e.a < n && e.b < n && !matches!(e.mode, Mode::Sea)) { let gap = 0.7 * more - e.damage; if gap > 0.0 { e.damage += 0.03 + 0.15 * gap; } } }
         let x = w.region_mut(r);
         if more > x.damage { x.damage += (more - x.damage) * 0.08 + 0.006; }
         if more > 0.0 { x.unrest = (x.unrest + 0.05 * more).min(1.0); }

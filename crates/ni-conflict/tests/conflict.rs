@@ -61,14 +61,16 @@ fn help_from_abroad_strengthens_and_an_end_of_it_shows() {
 }
 
 #[test]
-fn a_border_incident_costs_lives_and_raises_the_heat() {
+fn a_border_incident_costs_lives_and_opens_a_crisis() {
     let mut e = world(1);
     let i = e.world.conflict.disputes.iter().position(|q| q.kind == "land" && e.world.country(q.by).alive()).unwrap();
-    let heat = e.world.conflict.disputes[i].heat;
+    let (a, b) = (e.world.conflict.disputes[i].by, e.world.conflict.disputes[i].holder);
+    let score = e.world.diplomacy.score(a, b);
     let mut rng = Rng::derive(1, 0, "test", 0);
     border::incident(&mut e.world, i, 3.0, None, &mut rng);
     let q = &e.world.conflict.disputes[i];
-    assert!(q.clashes >= 1 && q.heat > heat, "{q:?}");
+    assert!(q.clashes == 1 && q.dead >= 1.0 && q.crisis.is_some(), "{q:?}");
+    assert!(e.world.diplomacy.score(a, b) < score);
 }
 
 #[test]
