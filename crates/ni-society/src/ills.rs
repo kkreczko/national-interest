@@ -36,7 +36,8 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> {
     let x = &mut c.society.ills;
     let supply = if x.drugs0 > 1e-9 && market > 0.0 { (market / x.drugs0).clamp(0.2, 6.0).ln() * 0.45 } else { 0.0 };
     let despair = 2.2 * (jobs - x.jobs0).clamp(-0.05, 0.25) + 0.7 * (x.mood0 - mood).clamp(-0.1, 0.5);
-    let target = (supply + despair + 0.15 * (x.addiction - 1.0).max(0.0) - 0.35 * (prevent - 0.5) * (x.addiction - 1.0).max(0.0)).exp();
+    let habit = (x.addiction - 1.0).clamp(0.0, 2.0);
+    let target = (supply + despair + 0.15 * habit - 0.35 * (prevent - 0.5) * habit).exp().min(8.0);
     x.addiction += (target - x.addiction) / 36.0;
     let growth = 0.0045 / 12.0 * (1.5 - prevent) * (0.8 + 1.5 * farm) * (1.0 - x.resistance);
     let fight = 0.12 / 12.0 * (tech / x.tech0.max(0.1) - 1.0).clamp(0.0, 0.3);
@@ -47,7 +48,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> {
     let (hooked, resist, elder) = (x.addiction - 1.0, x.resistance - x.resistance0, x.elder);
     let mut lost = 0.0;
     if hooked > 0.02 {
-        let k = hooked * (0.00012 + 0.00012 * punish) / 12.0;
+        let k = (hooked * (0.00012 + 0.00012 * punish) / 12.0).min(0.01);
         for r in &mut c.regions { for a in &mut r.pop.ages[4..12] { for e in a.iter_mut() { let d = *e * k; *e -= d; lost += d; } } }
     }
     if resist > 0.0 { for r in &mut c.regions { for a in &mut r.pop.ages[13..] { for e in a.iter_mut() { *e -= *e * resist * 0.004 / 12.0; } } } }
