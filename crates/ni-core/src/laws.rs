@@ -95,7 +95,8 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
         };
         match op {
             LawOp::SetPolicy { policy, value } => if let Some(p) = data.find_policy(policy) {
-                undo.push(LawOp::SetPolicy { policy: policy.clone(), value: co.policies[p.i()] });
+                undo.push(LawOp::SetPolicy { policy: policy.clone(), value: co.enacted(data, p) });
+                co.politics.delivery.forget(policy);
                 co.institutions.phases.retain(|x| x.policy != *policy);
                 match slow.iter().find(|x| x.0 == *policy) {
                     Some((_, months)) => co.institutions.phases.push(Phase { policy: policy.clone(), from: co.policies[p.i()], to: *value, since: date, months: *months, cause }),
@@ -113,7 +114,7 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
             LawOp::TermLength { months } => { undo.push(LawOp::TermLength { months: co.politics.term_months }); co.politics.term_months = *months; }
             LawOp::BanParty { party, on } => { undo.push(LawOp::BanParty { party: *party, on: !on }); co.politics.parties[*party as usize].banned = *on; }
             _ => {
-                let old: Vec<LawOp> = co.measures.iter().filter(|m| same(m)).map(|m| m.op.clone()).collect();
+                let old: Vec<LawOp> = co.measures.iter().filter(|m| same(m)).map(|m| co.politics.delivery.full(m)).collect();
                 co.measures.retain(|m| !same(m));
                 if let LawOp::IndustryRule { industry, rule, compensation, .. } = op { if let Some(id) = data.find_industry(industry) {
                     let take = matches!(rule, Rule::State | Rule::Monopoly);

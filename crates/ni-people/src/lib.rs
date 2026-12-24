@@ -12,6 +12,7 @@ pub mod query;
 pub mod react;
 pub mod seats;
 pub mod talk;
+pub mod vitals;
 pub use attitude::{Reason, attitude, feeling, reasons, reasons_about, vote_inclination};
 pub use intel::{Estimate, estimate};
 pub use press::newspaper;
@@ -26,6 +27,7 @@ pub fn all_actions() -> &'static [ActionDef] {
     ALL.get_or_init(|| {
         let mut v = ops::actions();
         v.extend(talk::actions());
+        v.extend(vitals::actions());
         let any = |id: &str| param(id, ParamKind::Entity { kinds: vec![] });
         let edit = |id: &str, p| ActionDef { editor: true, ..action(id, "people", false, p) };
         v.push(edit("people.edit_opinion", vec![any("person"), any("about"), param("value", ParamKind::Number { min: -1.0, max: 1.0, unit: "level".into() })]));
@@ -44,6 +46,7 @@ pub(crate) fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, St
         "people.talk" | "people.deal" | "people.confirm" | "people.close_talk" => talk::preview(w, ctx, cmd),
         "people.edit_opinion" => { cmd.person(w, "person")?; cmd.entity("about")?; cmd.num("value")?; Ok(Preview::default()) }
         "people.edit_tie" => edit_tie(cmd).map(|_| Preview::default()),
+        a if vitals::owns(a) => vitals::preview(w, ctx, cmd),
         _ => ops::preview(w, ctx, cmd),
     }
 }
@@ -67,6 +70,7 @@ pub(crate) fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, 
             if let E::Person(p) = from { if p.i() < w.people.len() { attitude::refresh(w, p); } }
             Ok(Outcome { key: "result.people.edit".into(), ..Default::default() })
         }
+        a if vitals::owns(a) => vitals::apply(w, ctx, cmd),
         _ => ops::apply(w, ctx, cmd),
     }
 }
@@ -83,6 +87,7 @@ impl System for PeopleSystem {
         for _ in 0..2 { let g = governments(w); attitude::refresh_all(w, &g); }
     }
     fn month(&self, w: &mut World, ctx: &Ctx) {
+        vitals::month(w, ctx);
         seats::month(w, ctx);
         impact::drain(w);
         let people = make::by_country(w);

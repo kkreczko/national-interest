@@ -259,7 +259,7 @@ pub fn regime_id(r: Regime) -> &'static str {
 
 pub fn changes(c: &Country, data: &GameData, ops: &[LawOp]) -> Vec<(PolicyId, f64, f64, f64)> {
     ops.iter().filter_map(|o| match o {
-        LawOp::SetPolicy { policy, value } => { let p = data.find_policy(policy)?; let d = &data.policies[p.i()]; let old = c.policy(p); Some((p, old, *value, (value - old) / span(d))) }
+        LawOp::SetPolicy { policy, value } => { let p = data.find_policy(policy)?; let d = &data.policies[p.i()]; let old = c.enacted(data, p); Some((p, old, *value, (value - old) / span(d))) }
         _ => None,
     }).collect()
 }

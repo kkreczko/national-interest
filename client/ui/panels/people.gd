@@ -76,6 +76,10 @@ func _card() -> void:
 		add(Kit.flow([Kit.button(Kit.t("ui.talk"), func() -> void: Game.open_panel.emit("talk", {"person": args.person}), true), Kit.button(Kit.t("ui.operations"), func() -> void: Game.open_panel.emit("intel", {"tab": "new_operation", "person": args.person}))], 6))
 		if int(p.country) == Game.me():
 			add(Kit.flow([Panels.act("people.arrest", {"person": args.person}), Panels.act("people.reward", {"person": args.person}), Panels.act("people.punish", {"person": args.person})], 6))
+	if not p.get("illnesses", []).is_empty():
+		add(Kit.para("%s: %s" % [Kit.t("ui.succession.health"), ", ".join(p.illnesses)], 15, Look.AMBER))
+	if p.get("away") != null:
+		add(Kit.para(Kit.t("ui.succession.away", {"date": I18n.date(int(p.away))}), 15, Look.RED))
 	section(Kit.t("ui.why_opinion"))
 	if p.reasons.is_empty():
 		add(Kit.dim(Kit.t("ui.nothing_known")))

@@ -92,6 +92,9 @@ fn card(q: &View, ctx: &Ctx, p: PersonId) -> Value {
     out["stress"] = if inside { json!(round(x.stress)) } else { Value::Null };
     out["fear"] = if inside { json!(round(x.fear)) } else { Value::Null };
     out["health"] = if inside { json!(round(x.health)) } else { Value::Null };
+    let told = inside || x.vitals.open || q.v.country == Some(x.country) && crate::vitals::chief(w, x.country) == Some(p);
+    out["illnesses"] = if told { json!(x.vitals.ills.iter().map(|i| q.text(&format!("illness.{}", i.kind))).collect::<Vec<_>>()) } else { json!([]) };
+    out["away"] = if told || !x.vitals.hush { json!(x.vitals.away) } else { Value::Null };
     out["reasons"] = json!(q.reasons(p, E::Country(x.country)));
     if let Some(c) = q.v.country.filter(|c| *c != x.country) { out["reasons_us"] = json!(q.reasons(p, E::Country(c))); }
     let family = |i: usize, r: &Relative| json!({"index": i, "name": r.name, "relation": q.text(&format!("relation.{}", r.relation)), "adult": r.adult, "alive": r.alive, "person": r.person.map(E::Person), "closeness": if inside { json!(round(r.closeness)) } else { Value::Null }});

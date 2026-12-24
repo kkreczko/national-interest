@@ -1,4 +1,4 @@
-use crate::{government, laws, parties, powers::{self, gate, house, president}, reform, support};
+use crate::{government, laws, parties, powers::{self, gate, house, president}, reform, rollout, support};
 use ni_core::{prelude::*, statute};
 
 const ABSENT: f64 = 0.03;
@@ -49,7 +49,7 @@ pub fn constitutional(c: &Country, data: &GameData, ops: &[LawOp]) -> bool {
 }
 pub fn in_force(c: &Country, data: &GameData, op: &LawOp) -> bool {
     match op {
-        LawOp::SetPolicy { policy, value } => data.find_policy(policy).is_some_and(|p| (c.policy(p) - value).abs() <= laws::span(&data.policies[p.i()]) * 0.06),
+        LawOp::SetPolicy { policy, value } => data.find_policy(policy).is_some_and(|p| (c.enacted(data, p) - value).abs() <= laws::span(&data.policies[p.i()]) * 0.06),
         LawOp::ChangeRegime { regime } => c.politics.regime == *regime,
         LawOp::TermLength { months } => c.politics.term_months == *months,
         LawOp::BanParty { party, on } => c.politics.parties.get(*party as usize).is_some_and(|p| p.banned == *on),
@@ -57,7 +57,7 @@ pub fn in_force(c: &Country, data: &GameData, op: &LawOp) -> bool {
         LawOp::Privatize { firm, .. } => c.firms.get(firm.idx()).is_some_and(|f| f.ownership != Ownership::State),
         LawOp::Institution { institution, .. } => c.institutions.list.get(institution).is_some_and(|i| statute::change(i.now, op) == i.now),
         LawOp::Ban { on: false, .. } | LawOp::Limit { on: false, .. } | LawOp::Declaration { on: false, .. } => !c.measures.iter().any(|m| reform::subject_key(data, &m.op) == reform::subject_key(data, op)),
-        _ => c.measures.iter().any(|m| m.op == *op),
+        _ => c.measures.iter().any(|m| m.op == *op || c.politics.delivery.full(m) == *op),
     }
 }
 
@@ -314,6 +314,7 @@ pub fn enact(w: &mut World, ctx: &Ctx, c: CountryId, title: &str, ops: Vec<LawOp
     let reading = powers::court::read(w, ctx.data, c, &ops, decree);
     let was = w.country(c).politics.regime;
     let before = w.country(c).institutions.list.clone();
+    let plan = rollout::draft(w.country(c), ctx.data, &ops, w.date);
     let previous = ni_core::laws::enact(w, ctx.data, c, &ops, cause);
     let co = w.country_mut(c);
     let (mut firms, mut n) = (0.0, 0.0);
@@ -337,6 +338,7 @@ pub fn enact(w: &mut World, ctx: &Ctx, c: CountryId, title: &str, ops: Vec<LawOp
     if p.laws.len() > 240 { p.laws.remove(0); }
     for x in &exposures { w.impact(x.target, x.magnitude, x.money, cause); }
     reform::enacted(w, ctx, c, &before, &ops, cause);
+    rollout::start(w, ctx.data, c, title, &ops, plan, &exposures, cause);
     aftermath(w, ctx, c, was, &ops, cause);
     powers::enacted(w, ctx, c, &ops, reading, &gains, cause, &exposures);
     (cause, size)

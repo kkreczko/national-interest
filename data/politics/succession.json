@@ -1,0 +1,6 @@
+{
+ "speaker": ["FRA", "POL", "PRT", "ROU", "LTU", "UKR", "CZE", "SVK", "SVN", "HRV", "BGR", "MKD", "MNE", "SRB", "MDA", "FIN", "AUT", "IRL", "ISL", "CYP", "ITA", "DEU", "GRC", "MLT", "HUN", "LVA", "EST", "ALB", "KOS", "TUR", "ISR", "MEX", "VEN", "TUN", "SEN", "CIV", "GAB", "ZMB"],
+ "early_months": 3,
+ "limit_free": 5,
+ "limit_strong": 12
+}

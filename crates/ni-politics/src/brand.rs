@@ -6,7 +6,9 @@ type Pairs = Vec<(String, String)>;
 #[derive(Deserialize)]
 struct Book { families: BTreeMap<String, Vec<String>>, nouns: BTreeMap<String, Pairs>, kinds: BTreeMap<String, Pairs>, issues: BTreeMap<String, Pairs>, regional: Pairs, hues: BTreeMap<String, Vec<f64>>, denied: Vec<String> }
 #[derive(Deserialize)]
-struct Cultures { countries: BTreeMap<String, BTreeMap<String, f64>>, continents: BTreeMap<String, BTreeMap<String, f64>> }
+struct Cultures { countries: BTreeMap<String, BTreeMap<String, f64>>, continents: BTreeMap<String, BTreeMap<String, f64>>, #[serde(default)] denied: Vec<String> }
+#[derive(Deserialize)]
+struct Given { male: Vec<String>, last: Vec<String> }
 struct Shelf { book: Book, cultures: Cultures }
 
 fn shelf(d: &GameData) -> &'static Shelf {
@@ -21,6 +23,21 @@ pub fn family(d: &GameData, c: CountryId) -> &'static str {
     let def = &d.countries[c.i()];
     let main = s.cultures.countries.get(&def.iso3).or_else(|| s.cultures.continents.get(&def.continent)).and_then(|m| m.iter().max_by(|a, b| a.1.total_cmp(b.1).then(b.0.cmp(a.0)))).map_or("english", |x| x.0.as_str());
     s.book.families.iter().find(|(_, v)| v.iter().any(|x| x == main)).map_or("english", |x| x.0.as_str())
+}
+
+pub fn stranger(d: &GameData, c: CountryId, pl: bool, rng: &mut Rng) -> String {
+    let all = &shelf(d).cultures;
+    let def = &d.countries[c.i()];
+    let mix = all.countries.get(&def.iso3).or_else(|| all.continents.get(&def.continent));
+    let culture = mix.and_then(|m| { let v: Vec<f64> = m.values().copied().collect(); m.keys().nth(rng.weighted(&v).unwrap_or(0)) }).map_or("english", String::as_str);
+    let given: Given = serde_json::from_value(d.extra(&format!("people/names/{culture}.json")).unwrap_or_else(|| panic!("missing data/people/names/{culture}.json"))).unwrap_or_else(|e| panic!("data/people/names/{culture}.json: {e}"));
+    let form = |s: &str| { let s = s.split_once('|').map_or(s, |(a, b)| if pl { a } else { b }); s.split_once('/').map_or(s, |x| x.0).to_string() };
+    let mut name = String::new();
+    for _ in 0..8 {
+        name = format!("{} {}", form(&given.male[rng.below(given.male.len())]), form(&given.last[rng.below(given.last.len())]));
+        if !all.denied.contains(&name) { break; }
+    }
+    name
 }
 
 pub struct Brand { pub pl: String, pub en: String, pub short: String, pub color: String }

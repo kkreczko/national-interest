@@ -1,0 +1,4622 @@
+[
+ {
+  "id": "hostages",
+  "icon": "siege",
+  "importance": 70.0,
+  "rest": 14,
+  "cast": {
+   "interior": "office:interior",
+   "spy": "office:intelligence_chief",
+   "general": "office:army_chief",
+   "envoy": "envoy",
+   "captor": "made"
+  },
+  "gauges": {
+   "tension": 0.55,
+   "edge": 0.4,
+   "trust": 0.2,
+   "public": 0.5
+  },
+  "phases": [
+   {
+    "id": "start",
+    "hours": 18.0,
+    "feed": [
+     {
+      "id": "call",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "police",
+      "kind": "report"
+     },
+     {
+      "id": "plans",
+      "at": 4.0,
+      "need": 0.0,
+      "from": "police",
+      "kind": "report",
+      "fx": {
+       "intel": 0.06
+      }
+     },
+     {
+      "id": "list",
+      "at": 7.0,
+      "need": 0.4,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.08,
+       "edge": 0.06
+      }
+     },
+     {
+      "id": "crowd",
+      "at": 10.0,
+      "need": 0.0,
+      "from": "press",
+      "kind": "rumour",
+      "fx": {
+       "public": 0.08,
+       "tension": 0.03
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "negotiate",
+      "lean": "talk",
+      "hours": 8.0,
+      "base": 0.62,
+      "capital": 2.0,
+      "odds": {
+       "me.empathy": 0.3,
+       "trust": 0.4,
+       "tension": -0.4,
+       "intel": 0.2
+      },
+      "ok": {
+       "to": "deal",
+       "fx": {
+        "trust": 0.15,
+        "tension": -0.12,
+        "edge": 0.05
+       }
+      },
+      "fail": {
+       "to": "deal",
+       "fx": {
+        "tension": 0.08,
+        "trust": -0.05
+       }
+      }
+     },
+     {
+      "id": "cut",
+      "lean": "force",
+      "hours": 6.0,
+      "base": 0.6,
+      "odds": {
+       "capacity": 0.4,
+       "tension": -0.3
+      },
+      "ok": {
+       "to": "deal",
+       "fx": {
+        "edge": 0.12,
+        "tension": 0.1,
+        "trust": -0.08
+       }
+      },
+      "fail": {
+       "to": "deal",
+       "fx": {
+        "edge": -0.05,
+        "tension": 0.18,
+        "public": 0.08
+       }
+      }
+     },
+     {
+      "id": "recon",
+      "lean": "hide",
+      "hours": 6.0,
+      "base": 0.6,
+      "covert": 2.0,
+      "odds": {
+       "services": 0.4,
+       "counter": 0.4,
+       "intel": 0.3
+      },
+      "ok": {
+       "to": "deal",
+       "fx": {
+        "intel": 0.25,
+        "edge": 0.15
+       }
+      },
+      "fail": {
+       "to": "deal",
+       "fx": {
+        "tension": 0.15,
+        "trust": -0.1
+       }
+      }
+     },
+     {
+      "id": "rush",
+      "lean": "force",
+      "hours": 2.0,
+      "base": 0.34,
+      "capital": 4.0,
+      "odds": {
+       "capacity": 0.6,
+       "services": 0.4,
+       "intel": 0.7,
+       "general.competence": 0.4,
+       "edge": 0.3
+      },
+      "ok": {
+       "end": "rescue",
+       "fx": {
+        "dead": 6.0
+       }
+      },
+      "fail": {
+       "end": "massacre",
+       "fx": {
+        "dead": 60.0
+       }
+      }
+     }
+    ],
+    "late": {
+     "to": "storm",
+     "fx": {
+      "tension": 0.1
+     }
+    }
+   },
+   {
+    "id": "deal",
+    "hours": 24.0,
+    "feed": [
+     {
+      "id": "terms",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "police",
+      "kind": "report"
+     },
+     {
+      "id": "sponsor",
+      "at": 5.0,
+      "need": 0.5,
+      "from": "spies",
+      "kind": "secret",
+      "if": [
+       "foe"
+      ],
+      "fx": {
+       "intel": 0.1
+      }
+     },
+     {
+      "id": "false",
+      "at": 5.0,
+      "need": 0.0,
+      "from": "spies",
+      "kind": "rumour",
+      "if": [
+       "intel<.4"
+      ],
+      "fx": {
+       "tension": 0.05
+      }
+     },
+     {
+      "id": "sick",
+      "at": 12.0,
+      "need": 0.0,
+      "from": "police",
+      "kind": "report",
+      "fx": {
+       "tension": 0.05,
+       "public": 0.05
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "pay",
+      "lean": "talk",
+      "hours": 6.0,
+      "base": 0.8,
+      "gdp": 2e-05,
+      "capital": 4.0,
+      "odds": {
+       "trust": 0.5,
+       "captor.greed": 0.3
+      },
+      "ok": {
+       "end": "ransom"
+      },
+      "fail": {
+       "to": "deal",
+       "fx": {
+        "edge": -0.1,
+        "trust": -0.05,
+        "public": 0.1
+       }
+      }
+     },
+     {
+      "id": "swap",
+      "lean": "talk",
+      "hours": 10.0,
+      "base": 0.85,
+      "capital": 6.0,
+      "odds": {
+       "trust": 0.4
+      },
+      "ok": {
+       "end": "freed"
+      },
+      "fail": {
+       "to": "deal",
+       "fx": {
+        "trust": -0.1,
+        "public": 0.08
+       }
+      }
+     },
+     {
+      "id": "wear",
+      "lean": "talk",
+      "hours": 24.0,
+      "base": 0.55,
+      "odds": {
+       "trust": 0.6,
+       "me.cunning": 0.3,
+       "edge": 0.5,
+       "tension": -0.5,
+       "intel": 0.3
+      },
+      "ok": {
+       "end": "surrender"
+      },
+      "fail": {
+       "to": "storm",
+       "fx": {
+        "tension": 0.15
+       }
+      }
+     },
+     {
+      "id": "expose",
+      "lean": "open",
+      "hours": 5.0,
+      "base": 0.55,
+      "if": [
+       "foe"
+      ],
+      "odds": {
+       "intel": 0.5,
+       "press": 0.2
+      },
+      "ok": {
+       "to": "storm",
+       "fx": {
+        "rel": -14.0,
+        "edge": 0.18,
+        "public": 0.1
+       }
+      },
+      "fail": {
+       "to": "storm",
+       "fx": {
+        "rel": -20.0,
+        "trust": -0.1,
+        "public": 0.12
+       }
+      }
+     },
+     {
+      "id": "prepare",
+      "lean": "force",
+      "hours": 8.0,
+      "base": 1.0,
+      "ok": {
+       "to": "storm",
+       "fx": {
+        "edge": 0.2,
+        "intel": 0.06
+       }
+      }
+     }
+    ],
+    "late": {
+     "to": "storm",
+     "fx": {
+      "tension": 0.12
+     }
+    }
+   },
+   {
+    "id": "storm",
+    "hours": 10.0,
+    "feed": [
+     {
+      "id": "quiet",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "police",
+      "kind": "report"
+     },
+     {
+      "id": "gas",
+      "at": 1.0,
+      "need": 0.4,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "edge": 0.05
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "assault",
+      "lean": "force",
+      "hours": 2.0,
+      "base": 0.5,
+      "capital": 3.0,
+      "odds": {
+       "edge": 0.9,
+       "intel": 0.5,
+       "capacity": 0.3,
+       "services": 0.3
+      },
+      "ok": {
+       "end": "rescue",
+       "fx": {
+        "dead": 5.0
+       }
+      },
+      "fail": {
+       "end": "massacre",
+       "fx": {
+        "dead": 40.0
+       }
+      }
+     },
+     {
+      "id": "guarantee",
+      "lean": "talk",
+      "hours": 4.0,
+      "base": 0.5,
+      "capital": 3.0,
+      "odds": {
+       "trust": 0.8,
+       "me.integrity": 0.3,
+       "tension": -0.4
+      },
+      "ok": {
+       "end": "surrender"
+      },
+      "fail": {
+       "end": "massacre",
+       "fx": {
+        "dead": 25.0
+       }
+      }
+     },
+     {
+      "id": "passage",
+      "lean": "talk",
+      "hours": 5.0,
+      "base": 0.8,
+      "capital": 5.0,
+      "odds": {
+       "trust": 0.3
+      },
+      "ok": {
+       "end": "escape"
+      },
+      "fail": {
+       "end": "massacre",
+       "fx": {
+        "dead": 20.0
+       }
+      }
+     }
+    ],
+    "late": {
+     "end": "massacre",
+     "fx": {
+      "dead": 45.0
+     }
+    }
+   }
+  ],
+  "endings": [
+   {
+    "id": "rescue",
+    "tone": "firm",
+    "importance": 64.0,
+    "fx": {
+     "approval": 0.03,
+     "legitimacy": 0.02,
+     "stability": 0.02,
+     "services": 0.05,
+     "do": [
+      "credit:interior",
+      "plot:-.05"
+     ]
+    }
+   },
+   {
+    "id": "surrender",
+    "tone": "clean",
+    "importance": 62.0,
+    "fx": {
+     "approval": 0.035,
+     "legitimacy": 0.03,
+     "stability": 0.03,
+     "scandal": -0.02,
+     "do": [
+      "credit:interior"
+     ]
+    }
+   },
+   {
+    "id": "ransom",
+    "tone": "dirty",
+    "importance": 48.0,
+    "fx": {
+     "approval": 0.01,
+     "legitimacy": -0.02,
+     "stability": -0.01,
+     "scandal": 0.12
+    }
+   },
+   {
+    "id": "freed",
+    "tone": "soft",
+    "importance": 58.0,
+    "fx": {
+     "approval": -0.01,
+     "legitimacy": -0.03,
+     "stability": -0.02,
+     "services": -0.06,
+     "elites": -0.02,
+     "do": [
+      "blame:interior"
+     ]
+    }
+   },
+   {
+    "id": "escape",
+    "tone": "soft",
+    "importance": 55.0,
+    "fx": {
+     "approval": -0.02,
+     "legitimacy": -0.02,
+     "stability": -0.01,
+     "services": -0.04
+    }
+   },
+   {
+    "id": "massacre",
+    "tone": "lost",
+    "importance": 76.0,
+    "fx": {
+     "approval": -0.06,
+     "legitimacy": -0.05,
+     "stability": -0.05,
+     "mood": -0.12,
+     "services": -0.06,
+     "scandal": 0.1,
+     "do": [
+      "blame:interior",
+      "order:society.relief:{\"region\":\"$region\",\"budget\":0.0001}"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "assassination",
+  "icon": "target",
+  "importance": 72.0,
+  "rest": 10,
+  "cast": {
+   "interior": "office:interior",
+   "spy": "office:intelligence_chief",
+   "general": "office:army_chief",
+   "rival": "rival",
+   "shooter": "spark"
+  },
+  "gauges": {
+   "tension": 0.6,
+   "edge": 0.45,
+   "trust": 0.35,
+   "public": 0.8
+  },
+  "phases": [
+   {
+    "id": "hour",
+    "hours": 8.0,
+    "feed": [
+     {
+      "id": "scene",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "police",
+      "kind": "report"
+     },
+     {
+      "id": "garrison",
+      "at": 2.0,
+      "need": 0.0,
+      "from": "army",
+      "kind": "report",
+      "fx": {
+       "tension": 0.05
+      }
+     },
+     {
+      "id": "friend",
+      "at": 4.0,
+      "need": 0.4,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.1
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "speak",
+      "lean": "open",
+      "hours": 2.0,
+      "base": 0.75,
+      "odds": {
+       "me.courage": 0.4,
+       "legitimacy": 0.3
+      },
+      "ok": {
+       "to": "hunt",
+       "fx": {
+        "edge": 0.15,
+        "public": -0.1,
+        "approval": 0.02,
+        "tension": -0.12
+       }
+      },
+      "fail": {
+       "to": "hunt",
+       "fx": {
+        "edge": -0.05,
+        "tension": 0.05
+       }
+      }
+     },
+     {
+      "id": "silence",
+      "lean": "hide",
+      "hours": 3.0,
+      "base": 0.5,
+      "odds": {
+       "counter": 0.4,
+       "services": 0.4,
+       "press": -0.4
+      },
+      "ok": {
+       "to": "hunt",
+       "fx": {
+        "intel": 0.12,
+        "edge": 0.06
+       }
+      },
+      "fail": {
+       "to": "hunt",
+       "fx": {
+        "public": 0.12,
+        "legitimacy": -0.02,
+        "tension": 0.1
+       }
+      }
+     },
+     {
+      "id": "emergency",
+      "lean": "force",
+      "hours": 3.0,
+      "base": 1.0,
+      "capital": 5.0,
+      "ok": {
+       "to": "hunt",
+       "fx": {
+        "edge": 0.15,
+        "tension": 0.05,
+        "public": 0.05,
+        "legitimacy": -0.015,
+        "army": 0.02,
+        "do": [
+         "emergency:3"
+        ]
+       }
+      }
+     }
+    ],
+    "late": {
+     "to": "hunt",
+     "fx": {
+      "tension": 0.12,
+      "legitimacy": -0.01,
+      "public": 0.1
+     }
+    }
+   },
+   {
+    "id": "hunt",
+    "hours": 48.0,
+    "feed": [
+     {
+      "id": "talk",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "police",
+      "kind": "report"
+     },
+     {
+      "id": "money",
+      "at": 12.0,
+      "need": 0.5,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.15,
+       "edge": 0.1
+      }
+     },
+     {
+      "id": "wrong",
+      "at": 12.0,
+      "need": 0.0,
+      "from": "spies",
+      "kind": "rumour",
+      "if": [
+       "intel<.4"
+      ]
+     }
+    ],
+    "options": [
+     {
+      "id": "dig",
+      "lean": "open",
+      "hours": 24.0,
+      "base": 0.5,
+      "odds": {
+       "intel": 0.7,
+       "counter": 0.4,
+       "judicial": 0.2,
+       "interior.integrity": 0.3
+      },
+      "ok": {
+       "end": "network",
+       "fx": {
+        "do": [
+         "arrest:shooter"
+        ]
+       }
+      },
+      "fail": {
+       "to": "hunt",
+       "fx": {
+        "intel": 0.05,
+        "tension": 0.05
+       }
+      }
+     },
+     {
+      "id": "lone",
+      "lean": "hide",
+      "hours": 6.0,
+      "base": 0.8,
+      "odds": {
+       "press": -0.4
+      },
+      "ok": {
+       "end": "lone",
+       "fx": {
+        "do": [
+         "arrest:shooter"
+        ]
+       }
+      },
+      "fail": {
+       "end": "fog",
+       "fx": {
+        "scandal": 0.08
+       }
+      }
+     },
+     {
+      "id": "purge",
+      "lean": "force",
+      "hours": 12.0,
+      "base": 0.6,
+      "capital": 6.0,
+      "odds": {
+       "services": 0.5,
+       "army": 0.3
+      },
+      "ok": {
+       "end": "purge",
+       "fx": {
+        "do": [
+         "arrest:shooter"
+        ]
+       }
+      },
+      "fail": {
+       "end": "purge",
+       "fx": {
+        "army": -0.06,
+        "services": -0.06,
+        "do": [
+         "plot:.15"
+        ]
+       }
+      }
+     },
+     {
+      "id": "blame",
+      "lean": "force",
+      "hours": 4.0,
+      "base": 0.5,
+      "if": [
+       "cast.rival"
+      ],
+      "odds": {
+       "press": -0.5,
+       "legitimacy": 0.4
+      },
+      "ok": {
+       "end": "blamed"
+      },
+      "fail": {
+       "end": "fog",
+       "fx": {
+        "legitimacy": -0.03,
+        "scandal": 0.1
+       }
+      }
+     }
+    ],
+    "late": {
+     "end": "fog"
+    }
+   }
+  ],
+  "endings": [
+   {
+    "id": "network",
+    "tone": "clean",
+    "importance": 60.0,
+    "fx": {
+     "legitimacy": 0.03,
+     "stability": 0.03,
+     "services": 0.03,
+     "do": [
+      "plot:-.4",
+      "credit:interior"
+     ]
+    }
+   },
+   {
+    "id": "lone",
+    "tone": "soft",
+    "importance": 45.0,
+    "fx": {
+     "stability": 0.01
+    }
+   },
+   {
+    "id": "purge",
+    "tone": "dirty",
+    "importance": 58.0,
+    "fx": {
+     "legitimacy": -0.03,
+     "services": -0.03,
+     "elites": -0.06,
+     "stability": 0.01,
+     "mood": -0.03,
+     "do": [
+      "plot:-.25"
+     ]
+    }
+   },
+   {
+    "id": "blamed",
+    "tone": "dirty",
+    "importance": 58.0,
+    "fx": {
+     "legitimacy": -0.02,
+     "approval": 0.01,
+     "stability": -0.02,
+     "protest": 0.1,
+     "group:students": -0.08,
+     "group:professionals": -0.06,
+     "do": [
+      "blame:rival"
+     ]
+    }
+   },
+   {
+    "id": "fog",
+    "tone": "lost",
+    "importance": 50.0,
+    "fx": {
+     "legitimacy": -0.02,
+     "stability": -0.02,
+     "scandal": 0.05
+    }
+   }
+  ]
+ },
+ {
+  "id": "coup",
+  "icon": "tanks",
+  "importance": 78.0,
+  "rest": 6,
+  "cast": {
+   "general": "office:army_chief",
+   "spy": "office:intelligence_chief",
+   "defence": "office:defense",
+   "plotter": "plotter"
+  },
+  "gauges": {
+   "tension": 0.7,
+   "edge": 0.45,
+   "trust": 0.3,
+   "public": 0.2
+  },
+  "phases": [
+   {
+    "id": "night",
+    "hours": 5.0,
+    "feed": [
+     {
+      "id": "column",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "army",
+      "kind": "report"
+     },
+     {
+      "id": "house",
+      "at": 1.0,
+      "need": 0.35,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.1,
+       "edge": 0.05
+      }
+     },
+     {
+      "id": "calls",
+      "at": 2.0,
+      "need": 0.0,
+      "from": "army",
+      "kind": "rumour"
+     }
+    ],
+    "options": [
+     {
+      "id": "loyal",
+      "lean": "force",
+      "hours": 2.0,
+      "base": 0.52,
+      "capital": 3.0,
+      "odds": {
+       "army": 0.8,
+       "general.loyalty": 0.5,
+       "legitimacy": 0.4
+      },
+      "ok": {
+       "to": "siege",
+       "fx": {
+        "edge": 0.25,
+        "tension": 0.05
+       }
+      },
+      "fail": {
+       "to": "siege",
+       "fx": {
+        "edge": -0.15,
+        "tension": 0.12
+       }
+      }
+     },
+     {
+      "id": "broadcast",
+      "lean": "open",
+      "hours": 1.0,
+      "base": 0.55,
+      "odds": {
+       "legitimacy": 0.7,
+       "approval": 0.6,
+       "me.courage": 0.4
+      },
+      "ok": {
+       "to": "siege",
+       "fx": {
+        "edge": 0.2,
+        "public": 0.35
+       }
+      },
+      "fail": {
+       "to": "siege",
+       "fx": {
+        "public": 0.2,
+        "edge": -0.05
+       }
+      }
+     },
+     {
+      "id": "phone",
+      "lean": "talk",
+      "hours": 2.0,
+      "base": 0.42,
+      "odds": {
+       "plotter.love": 0.6,
+       "me.cunning": 0.4,
+       "precedent": 0.3,
+       "plotter.courage": -0.4
+      },
+      "ok": {
+       "to": "siege",
+       "fx": {
+        "trust": 0.25,
+        "edge": 0.12,
+        "tension": -0.15
+       }
+      },
+      "fail": {
+       "to": "siege",
+       "fx": {
+        "tension": 0.08,
+        "edge": -0.06
+       }
+      }
+     },
+     {
+      "id": "flee",
+      "lean": "hide",
+      "hours": 2.0,
+      "base": 0.7,
+      "odds": {
+       "services": 0.5
+      },
+      "ok": {
+       "to": "siege",
+       "fx": {
+        "edge": -0.1,
+        "public": 0.1,
+        "intel": 0.05
+       }
+      },
+      "fail": {
+       "end": "fallen"
+      }
+     }
+    ],
+    "late": {
+     "to": "siege",
+     "fx": {
+      "edge": -0.15,
+      "tension": 0.12,
+      "army": -0.04
+     }
+    }
+   },
+   {
+    "id": "siege",
+    "hours": 12.0,
+    "feed": [
+     {
+      "id": "crowd",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "press",
+      "kind": "report",
+      "if": [
+       "public>.5"
+      ],
+      "fx": {
+       "edge": 0.1
+      }
+     },
+     {
+      "id": "split",
+      "at": 2.0,
+      "need": 0.3,
+      "from": "army",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.06
+      }
+     },
+     {
+      "id": "waverers",
+      "at": 4.0,
+      "need": 0.0,
+      "from": "army",
+      "kind": "report"
+     }
+    ],
+    "options": [
+     {
+      "id": "crush",
+      "lean": "force",
+      "hours": 3.0,
+      "base": 0.48,
+      "capital": 3.0,
+      "odds": {
+       "edge": 1.1,
+       "army": 0.5,
+       "general.loyalty": 0.3
+      },
+      "ok": {
+       "end": "crushed",
+       "fx": {
+        "dead": 30.0
+       }
+      },
+      "fail": {
+       "end": "fallen",
+       "fx": {
+        "dead": 60.0
+       }
+      }
+     },
+     {
+      "id": "amnesty",
+      "lean": "talk",
+      "hours": 4.0,
+      "base": 0.5,
+      "capital": 4.0,
+      "odds": {
+       "trust": 0.7,
+       "edge": 0.7,
+       "tension": -0.4,
+       "plotter.love": 0.4
+      },
+      "ok": {
+       "end": "standdown"
+      },
+      "fail": {
+       "end": "fallen"
+      }
+     },
+     {
+      "id": "people",
+      "lean": "open",
+      "hours": 5.0,
+      "base": 0.42,
+      "odds": {
+       "approval": 1.0,
+       "legitimacy": 0.7,
+       "public": 0.6
+      },
+      "ok": {
+       "end": "square",
+       "fx": {
+        "legitimacy": 0.02
+       }
+      },
+      "fail": {
+       "end": "fallen",
+       "fx": {
+        "dead": 90.0
+       }
+      }
+     },
+     {
+      "id": "share",
+      "lean": "talk",
+      "hours": 5.0,
+      "base": 0.8,
+      "capital": 8.0,
+      "odds": {
+       "edge": 0.4,
+       "trust": 0.3
+      },
+      "ok": {
+       "end": "pact"
+      },
+      "fail": {
+       "end": "fallen"
+      }
+     }
+    ],
+    "late": {
+     "end": "fallen"
+    }
+   }
+  ],
+  "endings": [
+   {
+    "id": "crushed",
+    "tone": "firm",
+    "importance": 76.0,
+    "fx": {
+     "legitimacy": 0.01,
+     "stability": -0.01,
+     "army": -0.03,
+     "do": [
+      "foil",
+      "arrest:plotter",
+      "credit:general"
+     ]
+    }
+   },
+   {
+    "id": "square",
+    "tone": "clean",
+    "importance": 76.0,
+    "fx": {
+     "legitimacy": 0.05,
+     "approval": 0.04,
+     "stability": 0.01,
+     "mood": 0.04,
+     "do": [
+      "foil",
+      "arrest:plotter"
+     ]
+    }
+   },
+   {
+    "id": "standdown",
+    "tone": "soft",
+    "importance": 66.0,
+    "fx": {
+     "legitimacy": -0.01,
+     "army": 0.03,
+     "elites": -0.02,
+     "do": [
+      "foil"
+     ]
+    }
+   },
+   {
+    "id": "pact",
+    "tone": "dirty",
+    "importance": 68.0,
+    "fx": {
+     "legitimacy": -0.06,
+     "army": 0.12,
+     "stability": -0.02,
+     "elites": -0.06,
+     "capital": -10.0,
+     "do": [
+      "plot:-.6"
+     ]
+    }
+   },
+   {
+    "id": "fallen",
+    "tone": "lost",
+    "importance": 60.0,
+    "fx": {
+     "do": [
+      "coup"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "border",
+  "icon": "border",
+  "importance": 66.0,
+  "rest": 10,
+  "cast": {
+   "general": "office:army_chief",
+   "defence": "office:defense",
+   "diplomat": "office:foreign",
+   "envoy": "envoy",
+   "foe_chief": "foe"
+  },
+  "gauges": {
+   "tension": 0.5,
+   "edge": 0.45,
+   "trust": 0.35,
+   "public": 0.4
+  },
+  "phases": [
+   {
+    "id": "clash",
+    "hours": 14.0,
+    "feed": [
+     {
+      "id": "first",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "army",
+      "kind": "report"
+     },
+     {
+      "id": "film",
+      "at": 4.0,
+      "need": 0.45,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.15
+      }
+     },
+     {
+      "id": "press",
+      "at": 6.0,
+      "need": 0.0,
+      "from": "press",
+      "kind": "rumour",
+      "fx": {
+       "public": 0.12,
+       "tension": 0.05
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "hotline",
+      "lean": "talk",
+      "hours": 4.0,
+      "base": 0.6,
+      "odds": {
+       "trust": 0.5,
+       "faith": 0.4,
+       "foe_chief.aggression": -0.4,
+       "rel": 0.4
+      },
+      "ok": {
+       "to": "standoff",
+       "fx": {
+        "trust": 0.18,
+        "tension": -0.15
+       }
+      },
+      "fail": {
+       "to": "standoff",
+       "fx": {
+        "tension": 0.05
+       }
+      }
+     },
+     {
+      "id": "reinforce",
+      "lean": "force",
+      "hours": 8.0,
+      "base": 1.0,
+      "capital": 2.0,
+      "ok": {
+       "to": "standoff",
+       "fx": {
+        "edge": 0.15,
+        "tension": 0.15,
+        "trust": -0.05
+       }
+      }
+     },
+     {
+      "id": "joint",
+      "lean": "open",
+      "hours": 8.0,
+      "base": 0.5,
+      "odds": {
+       "trust": 0.5,
+       "rel": 0.4,
+       "foe_chief.integrity": 0.3,
+       "friends": 0.2
+      },
+      "ok": {
+       "to": "standoff",
+       "fx": {
+        "trust": 0.2,
+        "public": -0.05,
+        "tension": -0.1
+       }
+      },
+      "fail": {
+       "to": "standoff",
+       "fx": {
+        "public": 0.08,
+        "edge": 0.05,
+        "tension": 0.03
+       }
+      }
+     },
+     {
+      "id": "strike",
+      "lean": "force",
+      "hours": 3.0,
+      "base": 0.55,
+      "capital": 4.0,
+      "odds": {
+       "force": 0.8,
+       "general.competence": 0.4,
+       "edge": 0.3
+      },
+      "ok": {
+       "to": "standoff",
+       "fx": {
+        "edge": 0.25,
+        "tension": 0.3,
+        "trust": -0.2,
+        "dead": 20.0,
+        "rel": -12.0
+       }
+      },
+      "fail": {
+       "to": "standoff",
+       "fx": {
+        "edge": -0.15,
+        "tension": 0.3,
+        "dead": 35.0,
+        "rel": -12.0
+       }
+      }
+     }
+    ],
+    "late": {
+     "to": "standoff",
+     "fx": {
+      "tension": 0.1,
+      "edge": -0.05
+     }
+    }
+   },
+   {
+    "id": "standoff",
+    "hours": 48.0,
+    "feed": [
+     {
+      "id": "move",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "army",
+      "kind": "report"
+     },
+     {
+      "id": "intent",
+      "at": 8.0,
+      "need": 0.55,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.12,
+       "edge": 0.08
+      }
+     },
+     {
+      "id": "markets",
+      "at": 16.0,
+      "need": 0.0,
+      "from": "press",
+      "kind": "report",
+      "fx": {
+       "public": 0.05
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "pullback",
+      "lean": "talk",
+      "hours": 12.0,
+      "base": 0.7,
+      "odds": {
+       "trust": 0.6,
+       "rel": 0.3,
+       "tension": -0.4
+      },
+      "ok": {
+       "end": "pulled"
+      },
+      "fail": {
+       "to": "standoff",
+       "fx": {
+        "tension": 0.08,
+        "edge": -0.05
+       }
+      }
+     },
+     {
+      "id": "fault",
+      "lean": "open",
+      "hours": 6.0,
+      "base": 0.8,
+      "capital": 4.0,
+      "odds": {
+       "trust": 0.3
+      },
+      "ok": {
+       "end": "apology"
+      },
+      "fail": {
+       "to": "standoff",
+       "fx": {
+        "edge": -0.1,
+        "public": 0.1
+       }
+      }
+     },
+     {
+      "id": "demand",
+      "lean": "force",
+      "hours": 10.0,
+      "base": 0.42,
+      "capital": 3.0,
+      "odds": {
+       "edge": 0.8,
+       "force": 0.6,
+       "precedent": 0.4,
+       "friends": 0.3,
+       "foe_chief.courage": -0.4
+      },
+      "ok": {
+       "end": "backed_down"
+      },
+      "fail": {
+       "to": "standoff",
+       "fx": {
+        "tension": 0.2,
+        "edge": -0.1
+       }
+      }
+     },
+     {
+      "id": "mediator",
+      "lean": "talk",
+      "hours": 24.0,
+      "base": 0.65,
+      "capital": 2.0,
+      "odds": {
+       "friends": 0.3,
+       "rel": 0.3,
+       "trust": 0.3
+      },
+      "ok": {
+       "end": "mediated"
+      },
+      "fail": {
+       "to": "standoff",
+       "fx": {
+        "public": 0.04
+       }
+      }
+     },
+     {
+      "id": "advance",
+      "lean": "force",
+      "hours": 6.0,
+      "base": 0.5,
+      "capital": 5.0,
+      "odds": {
+       "force": 0.9,
+       "edge": 0.5,
+       "general.competence": 0.4
+      },
+      "ok": {
+       "end": "hill",
+       "fx": {
+        "dead": 120.0
+       }
+      },
+      "fail": {
+       "end": "shooting",
+       "fx": {
+        "dead": 220.0
+       }
+      }
+     }
+    ],
+    "late": {
+     "end": "shooting",
+     "fx": {
+      "tension": 0.05
+     }
+    }
+   }
+  ],
+  "endings": [
+   {
+    "id": "pulled",
+    "tone": "clean",
+    "importance": 52.0,
+    "fx": {
+     "legitimacy": 0.01,
+     "stability": 0.01,
+     "approval": 0.01,
+     "rel": 9.0
+    }
+   },
+   {
+    "id": "apology",
+    "tone": "soft",
+    "importance": 48.0,
+    "fx": {
+     "legitimacy": -0.015,
+     "army": -0.04,
+     "rel": 16.0,
+     "approval": -0.01,
+     "group:retirees": -0.03
+    }
+   },
+   {
+    "id": "backed_down",
+    "tone": "firm",
+    "importance": 56.0,
+    "fx": {
+     "legitimacy": 0.03,
+     "approval": 0.03,
+     "army": 0.04,
+     "rel": -12.0
+    }
+   },
+   {
+    "id": "mediated",
+    "tone": "clean",
+    "importance": 50.0,
+    "fx": {
+     "legitimacy": 0.01,
+     "rel": 6.0,
+     "stability": 0.01
+    }
+   },
+   {
+    "id": "hill",
+    "tone": "firm",
+    "importance": 64.0,
+    "fx": {
+     "approval": 0.03,
+     "army": 0.05,
+     "legitimacy": 0.01,
+     "rel": -30.0,
+     "stability": -0.01
+    }
+   },
+   {
+    "id": "shooting",
+    "tone": "lost",
+    "importance": 68.0,
+    "fx": {
+     "approval": -0.03,
+     "legitimacy": -0.02,
+     "stability": -0.03,
+     "army": -0.05,
+     "rel": -25.0,
+     "dead": 60.0,
+     "mood": -0.05
+    }
+   }
+  ]
+ },
+ {
+  "id": "nuclear",
+  "icon": "atom",
+  "importance": 90.0,
+  "rest": 10,
+  "cast": {
+   "general": "office:army_chief",
+   "spy": "office:intelligence_chief",
+   "diplomat": "office:foreign",
+   "envoy": "envoy",
+   "foe_chief": "foe"
+  },
+  "gauges": {
+   "tension": 0.75,
+   "edge": 0.45,
+   "trust": 0.25,
+   "public": 0.3
+  },
+  "phases": [
+   {
+    "id": "alarm",
+    "hours": 3.0,
+    "feed": [
+     {
+      "id": "radar",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "army",
+      "kind": "report"
+     },
+     {
+      "id": "second",
+      "at": 0.5,
+      "need": 0.4,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.2,
+       "tension": -0.1
+      }
+     },
+     {
+      "id": "lie",
+      "at": 0.5,
+      "need": 0.0,
+      "from": "army",
+      "kind": "rumour",
+      "if": [
+       "intel<.35"
+      ],
+      "fx": {
+       "tension": 0.1
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "verify",
+      "lean": "wait",
+      "hours": 1.0,
+      "base": 0.72,
+      "odds": {
+       "intel": 0.6,
+       "general.competence": 0.4,
+       "me.courage": 0.4
+      },
+      "ok": {
+       "to": "stare",
+       "fx": {
+        "intel": 0.15,
+        "tension": -0.15,
+        "edge": 0.05
+       }
+      },
+      "fail": {
+       "to": "stare",
+       "fx": {
+        "tension": 0.1,
+        "edge": -0.05
+       }
+      }
+     },
+     {
+      "id": "call",
+      "lean": "talk",
+      "hours": 1.0,
+      "base": 0.6,
+      "odds": {
+       "trust": 0.6,
+       "faith": 0.4,
+       "foe_chief.aggression": -0.4
+      },
+      "ok": {
+       "to": "stare",
+       "fx": {
+        "trust": 0.25,
+        "tension": -0.2
+       }
+      },
+      "fail": {
+       "to": "stare",
+       "fx": {
+        "tension": 0.05
+       }
+      }
+     },
+     {
+      "id": "ready",
+      "lean": "force",
+      "hours": 1.0,
+      "base": 1.0,
+      "if": [
+       "nukes"
+      ],
+      "capital": 3.0,
+      "ok": {
+       "to": "stare",
+       "fx": {
+        "edge": 0.18,
+        "tension": 0.18,
+        "trust": -0.08,
+        "do": [
+         "order:military.alert:{\"level\":2}"
+        ]
+       }
+      }
+     },
+     {
+      "id": "shelter",
+      "lean": "open",
+      "hours": 1.0,
+      "base": 0.7,
+      "odds": {
+       "capacity": 0.5
+      },
+      "ok": {
+       "to": "stare",
+       "fx": {
+        "public": 0.35,
+        "edge": 0.05,
+        "approval": 0.005
+       }
+      },
+      "fail": {
+       "to": "stare",
+       "fx": {
+        "public": 0.4,
+        "tension": 0.08,
+        "legitimacy": -0.02,
+        "mood": -0.03
+       }
+      }
+     }
+    ],
+    "late": {
+     "to": "stare",
+     "fx": {
+      "tension": 0.1,
+      "edge": -0.1
+     }
+    }
+   },
+   {
+    "id": "stare",
+    "hours": 72.0,
+    "feed": [
+     {
+      "id": "markets",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "press",
+      "kind": "report",
+      "fx": {
+       "public": 0.1
+      }
+     },
+     {
+      "id": "faction",
+      "at": 10.0,
+      "need": 0.5,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.1,
+       "edge": 0.1
+      }
+     },
+     {
+      "id": "letter",
+      "at": 20.0,
+      "need": 0.3,
+      "from": "envoy",
+      "kind": "secret",
+      "fx": {
+       "trust": 0.06
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "trade",
+      "lean": "talk",
+      "hours": 20.0,
+      "base": 0.52,
+      "capital": 5.0,
+      "odds": {
+       "trust": 0.7,
+       "rel": 0.3,
+       "foe_chief.aggression": -0.4,
+       "tension": -0.4
+      },
+      "ok": {
+       "end": "trade"
+      },
+      "fail": {
+       "to": "stare",
+       "fx": {
+        "tension": 0.08
+       }
+      }
+     },
+     {
+      "id": "blockade",
+      "lean": "force",
+      "hours": 24.0,
+      "base": 0.45,
+      "capital": 5.0,
+      "odds": {
+       "edge": 0.7,
+       "force": 0.6,
+       "friends": 0.4,
+       "foe_chief.courage": -0.4
+      },
+      "ok": {
+       "end": "retreat"
+      },
+      "fail": {
+       "end": "brink",
+       "fx": {
+        "tension": 0.2
+       }
+      }
+     },
+     {
+      "id": "appeal",
+      "lean": "open",
+      "hours": 24.0,
+      "base": 0.6,
+      "capital": 2.0,
+      "odds": {
+       "friends": 0.4,
+       "public": 0.4,
+       "press": 0.2
+      },
+      "ok": {
+       "end": "appeal"
+      },
+      "fail": {
+       "to": "stare",
+       "fx": {
+        "public": 0.05
+       }
+      }
+     },
+     {
+      "id": "yield",
+      "lean": "talk",
+      "hours": 6.0,
+      "base": 1.0,
+      "capital": 4.0,
+      "ok": {
+       "end": "yield"
+      }
+     }
+    ],
+    "late": {
+     "end": "crisis_drift",
+     "fx": {
+      "tension": 0.05
+     }
+    }
+   }
+  ],
+  "endings": [
+   {
+    "id": "trade",
+    "tone": "clean",
+    "importance": 78.0,
+    "fx": {
+     "legitimacy": 0.03,
+     "approval": 0.03,
+     "stability": 0.02,
+     "rel": 20.0,
+     "mood": 0.05,
+     "do": [
+      "order:military.alert:{\"level\":0}",
+      "foe_order:military.alert:{\"level\":0}"
+     ]
+    }
+   },
+   {
+    "id": "retreat",
+    "tone": "firm",
+    "importance": 80.0,
+    "fx": {
+     "legitimacy": 0.04,
+     "approval": 0.04,
+     "army": 0.05,
+     "rel": -15.0,
+     "do": [
+      "foe_order:military.alert:{\"level\":1}"
+     ]
+    }
+   },
+   {
+    "id": "appeal",
+    "tone": "soft",
+    "importance": 70.0,
+    "fx": {
+     "legitimacy": 0.02,
+     "approval": 0.01,
+     "rel": 4.0,
+     "do": [
+      "foe_order:military.alert:{\"level\":1}"
+     ]
+    }
+   },
+   {
+    "id": "yield",
+    "tone": "lost",
+    "importance": 72.0,
+    "fx": {
+     "legitimacy": -0.05,
+     "approval": -0.03,
+     "army": -0.08,
+     "rel": 12.0,
+     "capital": -6.0,
+     "do": [
+      "foe_order:military.alert:{\"level\":1}"
+     ]
+    }
+   },
+   {
+    "id": "brink",
+    "tone": "lost",
+    "importance": 82.0,
+    "fx": {
+     "legitimacy": -0.02,
+     "approval": -0.03,
+     "stability": -0.03,
+     "rel": -25.0,
+     "mood": -0.08,
+     "dead": 20.0
+    }
+   },
+   {
+    "id": "crisis_drift",
+    "tone": "soft",
+    "importance": 60.0,
+    "fx": {
+     "legitimacy": -0.01,
+     "stability": -0.01,
+     "rel": -6.0,
+     "do": [
+      "foe_order:military.alert:{\"level\":1}"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "bank_run",
+  "icon": "bank",
+  "importance": 64.0,
+  "rest": 12,
+  "cast": {
+   "finance": "office:finance",
+   "banker": "banker",
+   "economy": "office:economy",
+   "rival": "rival"
+  },
+  "gauges": {
+   "tension": 0.55,
+   "edge": 0.4,
+   "trust": 0.45,
+   "public": 0.55
+  },
+  "phases": [
+   {
+    "id": "friday",
+    "hours": 20.0,
+    "feed": [
+     {
+      "id": "queue",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "press",
+      "kind": "report"
+     },
+     {
+      "id": "books",
+      "at": 6.0,
+      "need": 0.35,
+      "from": "bank",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.12
+      }
+     },
+     {
+      "id": "rosy",
+      "at": 6.0,
+      "need": 0.0,
+      "from": "bank",
+      "kind": "rumour",
+      "if": [
+       "intel<.4"
+      ]
+     }
+    ],
+    "options": [
+     {
+      "id": "vow",
+      "lean": "open",
+      "hours": 3.0,
+      "base": 0.55,
+      "odds": {
+       "legitimacy": 0.5,
+       "guarantee": 0.5,
+       "me.courage": 0.2,
+       "reserves": 0.2
+      },
+      "ok": {
+       "to": "weekend",
+       "fx": {
+        "edge": 0.2,
+        "public": -0.1,
+        "trust": 0.12
+       }
+      },
+      "fail": {
+       "to": "weekend",
+       "fx": {
+        "edge": -0.08,
+        "tension": 0.08
+       }
+      }
+     },
+     {
+      "id": "audit",
+      "lean": "wait",
+      "hours": 10.0,
+      "base": 0.7,
+      "odds": {
+       "banker.competence": 0.5,
+       "capacity": 0.3
+      },
+      "ok": {
+       "to": "weekend",
+       "fx": {
+        "intel": 0.25,
+        "edge": 0.05
+       }
+      },
+      "fail": {
+       "to": "weekend",
+       "fx": {
+        "tension": 0.1
+       }
+      }
+     },
+     {
+      "id": "limit",
+      "lean": "force",
+      "hours": 4.0,
+      "base": 1.0,
+      "capital": 4.0,
+      "ok": {
+       "to": "weekend",
+       "fx": {
+        "tension": 0.08,
+        "edge": 0.12,
+        "trust": -0.1,
+        "public": 0.08,
+        "do": [
+         "order:economy.deposit_freeze:{\"months\":1}"
+        ]
+       }
+      }
+     }
+    ],
+    "late": {
+     "to": "weekend",
+     "fx": {
+      "tension": 0.12,
+      "edge": -0.12,
+      "public": 0.08
+     }
+    }
+   },
+   {
+    "id": "weekend",
+    "hours": 40.0,
+    "feed": [
+     {
+      "id": "offer",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "bank",
+      "kind": "report"
+     },
+     {
+      "id": "bonus",
+      "at": 10.0,
+      "need": 0.4,
+      "from": "press",
+      "kind": "secret",
+      "fx": {
+       "public": 0.08,
+       "edge": 0.06
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "rescue",
+      "lean": "talk",
+      "hours": 12.0,
+      "base": 0.75,
+      "capital": 4.0,
+      "odds": {
+       "banker.competence": 0.3,
+       "edge": 0.4,
+       "legitimacy": 0.2
+      },
+      "ok": {
+       "end": "rescue",
+       "fx": {
+        "do": [
+         "order:economy.rescue_bank:{\"amount\":0.012}"
+        ]
+       }
+      },
+      "fail": {
+       "end": "limp",
+       "fx": {
+        "do": [
+         "order:economy.rescue_bank:{\"amount\":0.02}"
+        ]
+       }
+      }
+     },
+     {
+      "id": "takeover",
+      "lean": "force",
+      "hours": 14.0,
+      "base": 0.6,
+      "capital": 6.0,
+      "odds": {
+       "capacity": 0.6,
+       "elites": -0.2,
+       "legitimacy": 0.4
+      },
+      "ok": {
+       "end": "nationalised",
+       "fx": {
+        "do": [
+         "order:economy.rescue_bank:{\"amount\":0.008}"
+        ]
+       }
+      },
+      "fail": {
+       "end": "limp",
+       "fx": {
+        "elites": -0.06
+       }
+      }
+     },
+     {
+      "id": "fold",
+      "lean": "open",
+      "hours": 10.0,
+      "base": 0.5,
+      "capital": 3.0,
+      "odds": {
+       "guarantee": 0.7,
+       "trust": 0.5,
+       "edge": 0.4,
+       "intel": 0.3
+      },
+      "ok": {
+       "end": "cleared"
+      },
+      "fail": {
+       "end": "collapse"
+      }
+     },
+     {
+      "id": "print",
+      "lean": "force",
+      "hours": 5.0,
+      "base": 0.7,
+      "capital": 3.0,
+      "odds": {
+       "banker.love": 0.3
+      },
+      "ok": {
+       "end": "printed",
+       "fx": {
+        "do": [
+         "order:economy.print_money:{\"amount\":0.012}"
+        ]
+       }
+      },
+      "fail": {
+       "to": "weekend",
+       "fx": {
+        "tension": 0.08,
+        "do": [
+         "blame:banker"
+        ]
+       }
+      }
+     }
+    ],
+    "late": {
+     "end": "collapse"
+    }
+   }
+  ],
+  "endings": [
+   {
+    "id": "rescue",
+    "tone": "soft",
+    "importance": 52.0,
+    "fx": {
+     "stability": 0.02,
+     "legitimacy": -0.01,
+     "group:entrepreneurs": 0.05,
+     "group:workers": -0.03,
+     "elites": 0.03
+    }
+   },
+   {
+    "id": "nationalised",
+    "tone": "firm",
+    "importance": 56.0,
+    "fx": {
+     "stability": 0.01,
+     "approval": 0.02,
+     "group:workers": 0.05,
+     "group:entrepreneurs": -0.09,
+     "elites": -0.05
+    }
+   },
+   {
+    "id": "cleared",
+    "tone": "clean",
+    "importance": 54.0,
+    "fx": {
+     "legitimacy": 0.02,
+     "stability": 0.01,
+     "elites": -0.02
+    }
+   },
+   {
+    "id": "printed",
+    "tone": "dirty",
+    "importance": 48.0,
+    "fx": {
+     "stability": 0.01,
+     "legitimacy": -0.01,
+     "group:retirees": -0.05,
+     "mood": -0.01
+    }
+   },
+   {
+    "id": "limp",
+    "tone": "soft",
+    "importance": 50.0,
+    "fx": {
+     "stability": -0.02,
+     "legitimacy": -0.02,
+     "approval": -0.015,
+     "scandal": 0.04
+    }
+   },
+   {
+    "id": "collapse",
+    "tone": "lost",
+    "importance": 66.0,
+    "fx": {
+     "stability": -0.05,
+     "legitimacy": -0.04,
+     "approval": -0.05,
+     "mood": -0.1,
+     "protest": 0.12,
+     "do": [
+      "blame:finance"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "currency",
+  "icon": "coins",
+  "importance": 64.0,
+  "rest": 14,
+  "cast": {
+   "finance": "office:finance",
+   "banker": "banker",
+   "diplomat": "office:foreign",
+   "rival": "rival"
+  },
+  "gauges": {
+   "tension": 0.5,
+   "edge": 0.4,
+   "trust": 0.4,
+   "public": 0.45
+  },
+  "phases": [
+   {
+    "id": "open",
+    "hours": 12.0,
+    "feed": [
+     {
+      "id": "tape",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "bank",
+      "kind": "report"
+     },
+     {
+      "id": "who",
+      "at": 4.0,
+      "need": 0.45,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.15,
+       "edge": 0.08
+      }
+     },
+     {
+      "id": "shops",
+      "at": 7.0,
+      "need": 0.0,
+      "from": "press",
+      "kind": "report",
+      "fx": {
+       "public": 0.1
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "defend",
+      "lean": "force",
+      "hours": 6.0,
+      "base": 0.5,
+      "capital": 2.0,
+      "odds": {
+       "reserves": 0.9,
+       "edge": 0.3,
+       "banker.competence": 0.4
+      },
+      "ok": {
+       "to": "night",
+       "fx": {
+        "edge": 0.22,
+        "do": [
+         "order:economy.intervene:{\"side\":\"buy\",\"amount\":0.12}"
+        ]
+       }
+      },
+      "fail": {
+       "to": "night",
+       "fx": {
+        "edge": -0.12,
+        "tension": 0.1,
+        "do": [
+         "order:economy.intervene:{\"side\":\"buy\",\"amount\":0.18}"
+        ]
+       }
+      }
+     },
+     {
+      "id": "close",
+      "lean": "force",
+      "hours": 2.0,
+      "base": 1.0,
+      "capital": 3.0,
+      "ok": {
+       "to": "night",
+       "fx": {
+        "edge": 0.12,
+        "trust": -0.1,
+        "public": 0.12,
+        "do": [
+         "order:economy.currency_regime:{\"regime\":\"managed_float\"}"
+        ]
+       }
+      }
+     },
+     {
+      "id": "calm",
+      "lean": "open",
+      "hours": 3.0,
+      "base": 0.5,
+      "odds": {
+       "legitimacy": 0.5,
+       "budget": 0.5,
+       "finance.competence": 0.4
+      },
+      "ok": {
+       "to": "night",
+       "fx": {
+        "edge": 0.15,
+        "trust": 0.1
+       }
+      },
+      "fail": {
+       "to": "night",
+       "fx": {
+        "edge": -0.08,
+        "public": 0.08
+       }
+      }
+     }
+    ],
+    "late": {
+     "to": "night",
+     "fx": {
+      "edge": -0.15,
+      "tension": 0.1
+     }
+    }
+   },
+   {
+    "id": "night",
+    "hours": 30.0,
+    "feed": [
+     {
+      "id": "rate",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "bank",
+      "kind": "report"
+     },
+     {
+      "id": "fund",
+      "at": 6.0,
+      "need": 0.0,
+      "from": "envoy",
+      "kind": "report"
+     },
+     {
+      "id": "bettor",
+      "at": 10.0,
+      "need": 0.5,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "edge": 0.1
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "rates",
+      "lean": "force",
+      "hours": 6.0,
+      "base": 0.6,
+      "capital": 3.0,
+      "odds": {
+       "edge": 0.6,
+       "banker.competence": 0.3
+      },
+      "ok": {
+       "end": "held",
+       "fx": {
+        "do": [
+         "order:economy.set_rate:{\"rate\":0.14}"
+        ]
+       }
+      },
+      "fail": {
+       "end": "crash",
+       "fx": {
+        "do": [
+         "order:economy.set_rate:{\"rate\":0.14}"
+        ]
+       }
+      }
+     },
+     {
+      "id": "float",
+      "lean": "open",
+      "hours": 4.0,
+      "base": 0.7,
+      "capital": 4.0,
+      "odds": {
+       "legitimacy": 0.3,
+       "budget": 0.3
+      },
+      "ok": {
+       "end": "floated",
+       "fx": {
+        "do": [
+         "order:economy.currency_regime:{\"regime\":\"float\"}"
+        ]
+       }
+      },
+      "fail": {
+       "end": "crash"
+      }
+     },
+     {
+      "id": "fund",
+      "lean": "talk",
+      "hours": 20.0,
+      "base": 0.8,
+      "capital": 5.0,
+      "odds": {
+       "rel": 0.1,
+       "budget": 0.2
+      },
+      "ok": {
+       "end": "fund",
+       "fx": {
+        "do": [
+         "order:economy.imf_loan:{\"amount\":0.04}"
+        ]
+       }
+      },
+      "fail": {
+       "end": "crash"
+      }
+     },
+     {
+      "id": "wall",
+      "lean": "force",
+      "hours": 8.0,
+      "base": 0.75,
+      "capital": 5.0,
+      "odds": {
+       "capacity": 0.5,
+       "elites": 0.2
+      },
+      "ok": {
+       "end": "wall",
+       "fx": {
+        "do": [
+         "law:capital_controls:.35"
+        ]
+       }
+      },
+      "fail": {
+       "end": "crash",
+       "fx": {
+        "scandal": 0.05
+       }
+      }
+     }
+    ],
+    "late": {
+     "end": "crash"
+    }
+   }
+  ],
+  "endings": [
+   {
+    "id": "held",
+    "tone": "firm",
+    "importance": 50.0,
+    "fx": {
+     "stability": 0.02,
+     "legitimacy": 0.02,
+     "group:entrepreneurs": -0.03,
+     "do": [
+      "credit:banker"
+     ]
+    }
+   },
+   {
+    "id": "floated",
+    "tone": "clean",
+    "importance": 48.0,
+    "fx": {
+     "legitimacy": -0.005,
+     "stability": 0.01,
+     "group:entrepreneurs": 0.03,
+     "group:retirees": -0.03
+    }
+   },
+   {
+    "id": "fund",
+    "tone": "soft",
+    "importance": 52.0,
+    "fx": {
+     "legitimacy": -0.02,
+     "stability": 0.015,
+     "approval": -0.02,
+     "group:public_servants": -0.05
+    }
+   },
+   {
+    "id": "wall",
+    "tone": "dirty",
+    "importance": 50.0,
+    "fx": {
+     "stability": 0.01,
+     "elites": -0.06,
+     "group:entrepreneurs": -0.07,
+     "legitimacy": -0.01
+    }
+   },
+   {
+    "id": "crash",
+    "tone": "lost",
+    "importance": 62.0,
+    "fx": {
+     "stability": -0.04,
+     "legitimacy": -0.04,
+     "approval": -0.045,
+     "mood": -0.08,
+     "do": [
+      "blame:finance"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "industrial",
+  "icon": "smoke",
+  "importance": 64.0,
+  "rest": 10,
+  "cast": {
+   "interior": "office:interior",
+   "health": "office:health",
+   "economy": "office:economy",
+   "rival": "rival",
+   "engineer": "made"
+  },
+  "gauges": {
+   "tension": 0.6,
+   "edge": 0.4,
+   "trust": 0.45,
+   "public": 0.6
+  },
+  "phases": [
+   {
+    "id": "cloud",
+    "hours": 10.0,
+    "feed": [
+     {
+      "id": "gas",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "police",
+      "kind": "report"
+     },
+     {
+      "id": "insider",
+      "at": 3.0,
+      "need": 0.3,
+      "from": "police",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.15
+      }
+     },
+     {
+      "id": "soothing",
+      "at": 3.0,
+      "need": 0.0,
+      "from": "desk",
+      "kind": "rumour",
+      "if": [
+       "intel<.4"
+      ],
+      "fx": {
+       "tension": -0.03
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "evacuate",
+      "lean": "force",
+      "hours": 5.0,
+      "base": 0.7,
+      "capital": 3.0,
+      "gdp": 0.0001,
+      "odds": {
+       "capacity": 0.6,
+       "interior.competence": 0.4
+      },
+      "ok": {
+       "to": "truth",
+       "fx": {
+        "edge": 0.15,
+        "tension": -0.12,
+        "trust": 0.08
+       }
+      },
+      "fail": {
+       "to": "truth",
+       "fx": {
+        "dead": 15.0,
+        "tension": 0.08,
+        "public": 0.08
+       }
+      }
+     },
+     {
+      "id": "indoors",
+      "lean": "open",
+      "hours": 2.0,
+      "base": 0.55,
+      "odds": {
+       "intel": 0.6,
+       "health.competence": 0.5,
+       "capacity": 0.2
+      },
+      "ok": {
+       "to": "truth",
+       "fx": {
+        "edge": 0.1,
+        "tension": -0.08
+       }
+      },
+      "fail": {
+       "to": "truth",
+       "fx": {
+        "dead": 20.0,
+        "trust": -0.12,
+        "tension": 0.08
+       }
+      }
+     },
+     {
+      "id": "hush",
+      "lean": "hide",
+      "hours": 3.0,
+      "base": 0.5,
+      "covert": 1.0,
+      "odds": {
+       "press": -0.6,
+       "services": 0.4
+      },
+      "ok": {
+       "to": "truth",
+       "fx": {
+        "public": -0.2,
+        "intel": 0.05,
+        "scandal": 0.05
+       }
+      },
+      "fail": {
+       "to": "truth",
+       "fx": {
+        "public": 0.25,
+        "trust": -0.2,
+        "legitimacy": -0.03
+       }
+      }
+     }
+    ],
+    "late": {
+     "to": "truth",
+     "fx": {
+      "dead": 25.0,
+      "tension": 0.12,
+      "public": 0.1,
+      "legitimacy": -0.015
+     }
+    }
+   },
+   {
+    "id": "truth",
+    "hours": 72.0,
+    "feed": [
+     {
+      "id": "permit",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "press",
+      "kind": "report"
+     },
+     {
+      "id": "donor",
+      "at": 14.0,
+      "need": 0.4,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.1
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "inquiry",
+      "lean": "open",
+      "hours": 30.0,
+      "base": 0.65,
+      "capital": 4.0,
+      "odds": {
+       "judicial": 0.4,
+       "capacity": 0.3,
+       "intel": 0.2
+      },
+      "ok": {
+       "end": "inquiry"
+      },
+      "fail": {
+       "end": "forgotten",
+       "fx": {
+        "public": 0.05
+       }
+      }
+     },
+     {
+      "id": "compensate",
+      "lean": "talk",
+      "hours": 10.0,
+      "base": 0.85,
+      "capital": 2.0,
+      "gdp": 0.0006,
+      "odds": {
+       "trust": 0.3
+      },
+      "ok": {
+       "end": "compensated"
+      },
+      "fail": {
+       "to": "truth",
+       "fx": {
+        "tension": 0.05,
+        "trust": -0.08
+       }
+      }
+     },
+     {
+      "id": "scapegoat",
+      "lean": "hide",
+      "hours": 6.0,
+      "base": 0.6,
+      "odds": {
+       "press": -0.4,
+       "me.cunning": 0.3
+      },
+      "ok": {
+       "end": "scapegoat",
+       "fx": {
+        "do": [
+         "arrest:engineer"
+        ]
+       }
+      },
+      "fail": {
+       "end": "forgotten",
+       "fx": {
+        "scandal": 0.12,
+        "trust": -0.1
+       }
+      }
+     },
+     {
+      "id": "shut",
+      "lean": "force",
+      "hours": 8.0,
+      "base": 1.0,
+      "capital": 5.0,
+      "ok": {
+       "end": "shut",
+       "fx": {
+        "do": [
+         "law:environment_regulation:.12"
+        ]
+       }
+      }
+     }
+    ],
+    "late": {
+     "end": "forgotten",
+     "fx": {
+      "scandal": 0.05
+     }
+    }
+   }
+  ],
+  "endings": [
+   {
+    "id": "inquiry",
+    "tone": "clean",
+    "importance": 50.0,
+    "fx": {
+     "legitimacy": 0.03,
+     "stability": 0.01,
+     "approval": 0.01,
+     "elites": -0.03,
+     "scandal": -0.03
+    }
+   },
+   {
+    "id": "compensated",
+    "tone": "soft",
+    "importance": 44.0,
+    "fx": {
+     "approval": 0.015,
+     "stability": 0.01,
+     "legitimacy": 0.005
+    }
+   },
+   {
+    "id": "scapegoat",
+    "tone": "dirty",
+    "importance": 46.0,
+    "fx": {
+     "legitimacy": -0.025,
+     "scandal": 0.1,
+     "group:workers": -0.07,
+     "strike": 0.08
+    }
+   },
+   {
+    "id": "shut",
+    "tone": "firm",
+    "importance": 48.0,
+    "fx": {
+     "legitimacy": 0.015,
+     "group:workers": -0.03,
+     "group:entrepreneurs": -0.06,
+     "group:students": 0.03,
+     "stability": -0.005
+    }
+   },
+   {
+    "id": "forgotten",
+    "tone": "lost",
+    "importance": 52.0,
+    "fx": {
+     "legitimacy": -0.035,
+     "approval": -0.03,
+     "stability": -0.02,
+     "mood": -0.05,
+     "protest": 0.08,
+     "do": [
+      "blame:interior"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "strike",
+  "icon": "fist",
+  "importance": 64.0,
+  "rest": 12,
+  "cast": {
+   "interior": "office:interior",
+   "finance": "office:finance",
+   "union": "union",
+   "rival": "rival",
+   "general": "office:army_chief"
+  },
+  "gauges": {
+   "tension": 0.5,
+   "edge": 0.45,
+   "trust": 0.4,
+   "public": 0.55
+  },
+  "phases": [
+   {
+    "id": "blockade",
+    "hours": 30.0,
+    "feed": [
+     {
+      "id": "list",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "union",
+      "kind": "report"
+     },
+     {
+      "id": "purse",
+      "at": 8.0,
+      "need": 0.35,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.12,
+       "edge": 0.08
+      }
+     },
+     {
+      "id": "food",
+      "at": 16.0,
+      "need": 0.0,
+      "from": "press",
+      "kind": "report",
+      "fx": {
+       "public": 0.06,
+       "tension": 0.04
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "table",
+      "lean": "talk",
+      "hours": 10.0,
+      "base": 0.7,
+      "capital": 2.0,
+      "odds": {
+       "trust": 0.4,
+       "me.empathy": 0.3,
+       "union.aggression": -0.3
+      },
+      "ok": {
+       "to": "week",
+       "fx": {
+        "trust": 0.18,
+        "tension": -0.1
+       }
+      },
+      "fail": {
+       "to": "week",
+       "fx": {
+        "tension": 0.06
+       }
+      }
+     },
+     {
+      "id": "clear",
+      "lean": "force",
+      "hours": 6.0,
+      "base": 0.5,
+      "capital": 4.0,
+      "odds": {
+       "capacity": 0.4,
+       "services": 0.4,
+       "unrest": -0.5
+      },
+      "ok": {
+       "to": "week",
+       "fx": {
+        "edge": 0.2,
+        "tension": 0.15,
+        "trust": -0.2,
+        "dead": 1.0
+       }
+      },
+      "fail": {
+       "to": "week",
+       "fx": {
+        "edge": -0.12,
+        "tension": 0.25,
+        "trust": -0.2,
+        "dead": 4.0,
+        "mood": -0.05
+       }
+      }
+     },
+     {
+      "id": "split",
+      "lean": "hide",
+      "hours": 12.0,
+      "base": 0.5,
+      "covert": 2.0,
+      "odds": {
+       "union.greed": 0.5,
+       "me.cunning": 0.4,
+       "intel": 0.4
+      },
+      "ok": {
+       "to": "week",
+       "fx": {
+        "edge": 0.22,
+        "trust": -0.05
+       }
+      },
+      "fail": {
+       "to": "week",
+       "fx": {
+        "trust": -0.25,
+        "public": 0.1,
+        "tension": 0.1
+       }
+      }
+     },
+     {
+      "id": "shift",
+      "lean": "talk",
+      "hours": 4.0,
+      "base": 1.0,
+      "capital": 1.0,
+      "ok": {
+       "to": "week",
+       "fx": {
+        "tension": -0.05,
+        "public": -0.05,
+        "trust": 0.03,
+        "edge": -0.05
+       }
+      }
+     }
+    ],
+    "late": {
+     "to": "week",
+     "fx": {
+      "tension": 0.1,
+      "edge": -0.08,
+      "strike": 0.06
+     }
+    }
+   },
+   {
+    "id": "week",
+    "hours": 72.0,
+    "feed": [
+     {
+      "id": "hospital",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "press",
+      "kind": "report",
+      "fx": {
+       "public": 0.05
+      }
+     },
+     {
+      "id": "mood",
+      "at": 12.0,
+      "need": 0.4,
+      "from": "union",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.08,
+       "trust": 0.05
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "accord",
+      "lean": "talk",
+      "hours": 16.0,
+      "base": 0.68,
+      "capital": 4.0,
+      "odds": {
+       "trust": 0.6,
+       "edge": 0.3,
+       "intel": 0.2
+      },
+      "ok": {
+       "end": "accord",
+       "fx": {
+        "do": [
+         "law:public_wages:.05"
+        ]
+       }
+      },
+      "fail": {
+       "to": "week",
+       "fx": {
+        "tension": 0.06,
+        "trust": -0.04
+       }
+      }
+     },
+     {
+      "id": "yield",
+      "lean": "talk",
+      "hours": 6.0,
+      "base": 1.0,
+      "capital": 6.0,
+      "ok": {
+       "end": "yielded",
+       "fx": {
+        "do": [
+         "law:public_wages:.1"
+        ]
+       }
+      }
+     },
+     {
+      "id": "militarise",
+      "lean": "force",
+      "hours": 10.0,
+      "base": 0.5,
+      "capital": 6.0,
+      "odds": {
+       "army": 0.6,
+       "legitimacy": 0.4,
+       "union.courage": -0.3
+      },
+      "ok": {
+       "end": "broken",
+       "fx": {
+        "do": [
+         "emergency:3"
+        ]
+       }
+      },
+      "fail": {
+       "end": "riot",
+       "fx": {
+        "dead": 12.0,
+        "do": [
+         "emergency:3"
+        ]
+       }
+      }
+     },
+     {
+      "id": "referendum",
+      "lean": "open",
+      "hours": 24.0,
+      "base": 0.55,
+      "capital": 3.0,
+      "odds": {
+       "approval": 0.6,
+       "legitimacy": 0.4
+      },
+      "ok": {
+       "end": "vote"
+      },
+      "fail": {
+       "end": "drained",
+       "fx": {
+        "approval": -0.02
+       }
+      }
+     }
+    ],
+    "late": {
+     "end": "drained"
+    }
+   }
+  ],
+  "endings": [
+   {
+    "id": "accord",
+    "tone": "clean",
+    "importance": 48.0,
+    "fx": {
+     "stability": 0.03,
+     "legitimacy": 0.015,
+     "strike": -0.3,
+     "protest": -0.1,
+     "group:workers": 0.07,
+     "group:public_servants": 0.07
+    }
+   },
+   {
+    "id": "yielded",
+    "tone": "soft",
+    "importance": 50.0,
+    "fx": {
+     "stability": 0.015,
+     "legitimacy": -0.02,
+     "strike": -0.35,
+     "protest": -0.1,
+     "group:workers": 0.1,
+     "group:public_servants": 0.1,
+     "group:entrepreneurs": -0.08
+    }
+   },
+   {
+    "id": "broken",
+    "tone": "firm",
+    "importance": 58.0,
+    "fx": {
+     "stability": 0.005,
+     "legitimacy": -0.03,
+     "strike": -0.3,
+     "protest": -0.05,
+     "group:workers": -0.12,
+     "group:public_servants": -0.08,
+     "army": -0.02,
+     "do": [
+      "blame:union"
+     ]
+    }
+   },
+   {
+    "id": "riot",
+    "tone": "lost",
+    "importance": 68.0,
+    "fx": {
+     "stability": -0.05,
+     "legitimacy": -0.05,
+     "approval": -0.04,
+     "revolt": 0.12,
+     "mood": -0.08,
+     "do": [
+      "blame:interior"
+     ]
+    }
+   },
+   {
+    "id": "vote",
+    "tone": "soft",
+    "importance": 54.0,
+    "fx": {
+     "legitimacy": 0.02,
+     "strike": -0.2,
+     "protest": -0.1,
+     "do": [
+      "vote:3"
+     ]
+    }
+   },
+   {
+    "id": "drained",
+    "tone": "lost",
+    "importance": 50.0,
+    "fx": {
+     "stability": -0.03,
+     "approval": -0.03,
+     "legitimacy": -0.015,
+     "mood": -0.04,
+     "strike": -0.1
+    }
+   }
+  ]
+ },
+ {
+  "id": "leak",
+  "icon": "folder",
+  "importance": 62.0,
+  "rest": 10,
+  "cast": {
+   "spy": "office:intelligence_chief",
+   "justice": "office:justice",
+   "diplomat": "office:foreign",
+   "rival": "rival",
+   "accused": "spark"
+  },
+  "gauges": {
+   "tension": 0.5,
+   "edge": 0.4,
+   "trust": 0.4,
+   "public": 0.6
+  },
+  "phases": [
+   {
+    "id": "deadline",
+    "hours": 9.0,
+    "feed": [
+     {
+      "id": "call",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "press",
+      "kind": "report"
+     },
+     {
+      "id": "mole",
+      "at": 3.0,
+      "need": 0.4,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.18
+      }
+     },
+     {
+      "id": "denial",
+      "at": 4.0,
+      "need": 0.0,
+      "from": "desk",
+      "kind": "rumour"
+     }
+    ],
+    "options": [
+     {
+      "id": "admit",
+      "lean": "open",
+      "hours": 3.0,
+      "base": 0.75,
+      "capital": 3.0,
+      "odds": {
+       "trust": 0.4,
+       "press": 0.2
+      },
+      "ok": {
+       "to": "storm",
+       "fx": {
+        "trust": 0.18,
+        "public": -0.05,
+        "tension": -0.1,
+        "edge": 0.05
+       }
+      },
+      "fail": {
+       "to": "storm",
+       "fx": {
+        "public": 0.08,
+        "edge": -0.05
+       }
+      }
+     },
+     {
+      "id": "injunction",
+      "lean": "force",
+      "hours": 4.0,
+      "base": 0.5,
+      "capital": 3.0,
+      "odds": {
+       "judicial": -0.4,
+       "press": -0.5,
+       "justice.competence": 0.3
+      },
+      "ok": {
+       "to": "storm",
+       "fx": {
+        "public": -0.15,
+        "trust": -0.1,
+        "edge": 0.08
+       }
+      },
+      "fail": {
+       "to": "storm",
+       "fx": {
+        "public": 0.25,
+        "trust": -0.15,
+        "legitimacy": -0.02
+       }
+      }
+     },
+     {
+      "id": "bargain",
+      "lean": "hide",
+      "hours": 3.0,
+      "base": 0.45,
+      "covert": 1.0,
+      "odds": {
+       "me.cunning": 0.5,
+       "intel": 0.4,
+       "press": -0.3
+      },
+      "ok": {
+       "to": "storm",
+       "fx": {
+        "public": -0.1,
+        "edge": 0.12,
+        "scandal": 0.03
+       }
+      },
+      "fail": {
+       "to": "storm",
+       "fx": {
+        "public": 0.12,
+        "trust": -0.12
+       }
+      }
+     },
+     {
+      "id": "hunt",
+      "lean": "force",
+      "hours": 6.0,
+      "base": 0.5,
+      "covert": 1.0,
+      "odds": {
+       "intel": 0.6,
+       "counter": 0.5
+      },
+      "ok": {
+       "to": "storm",
+       "fx": {
+        "intel": 0.2,
+        "edge": 0.08
+       }
+      },
+      "fail": {
+       "to": "storm",
+       "fx": {
+        "public": 0.1,
+        "trust": -0.08,
+        "services": -0.02
+       }
+      }
+     }
+    ],
+    "late": {
+     "to": "storm",
+     "fx": {
+      "public": 0.15,
+      "edge": -0.1
+     }
+    }
+   },
+   {
+    "id": "storm",
+    "hours": 60.0,
+    "feed": [
+     {
+      "id": "motion",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "rival",
+      "kind": "report"
+     },
+     {
+      "id": "more",
+      "at": 10.0,
+      "need": 0.45,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.08
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "dismiss",
+      "lean": "open",
+      "hours": 4.0,
+      "base": 0.8,
+      "capital": 3.0,
+      "odds": {
+       "trust": 0.2
+      },
+      "ok": {
+       "end": "dismissed",
+       "fx": {
+        "do": [
+         "fire:accused"
+        ]
+       }
+      },
+      "fail": {
+       "to": "storm",
+       "fx": {
+        "trust": -0.05,
+        "public": 0.05
+       }
+      }
+     },
+     {
+      "id": "shield",
+      "lean": "force",
+      "hours": 6.0,
+      "base": 0.4,
+      "capital": 5.0,
+      "odds": {
+       "edge": 0.5,
+       "seats": 0.4,
+       "elites": 0.3,
+       "press": -0.4
+      },
+      "ok": {
+       "end": "survived",
+       "fx": {
+        "do": [
+         "credit:accused"
+        ]
+       }
+      },
+      "fail": {
+       "end": "rot",
+       "fx": {
+        "coalition": -0.1
+       }
+      }
+     },
+     {
+      "id": "open",
+      "lean": "open",
+      "hours": 24.0,
+      "base": 0.7,
+      "capital": 4.0,
+      "odds": {
+       "judicial": 0.4,
+       "trust": 0.3
+      },
+      "ok": {
+       "end": "cleaned"
+      },
+      "fail": {
+       "to": "storm",
+       "fx": {
+        "public": 0.05
+       }
+      }
+     },
+     {
+      "id": "distract",
+      "lean": "hide",
+      "hours": 8.0,
+      "base": 0.5,
+      "odds": {
+       "me.cunning": 0.5,
+       "press": -0.4
+      },
+      "ok": {
+       "end": "buried",
+       "fx": {
+        "scandal": 0.04
+       }
+      },
+      "fail": {
+       "end": "rot",
+       "fx": {
+        "legitimacy": -0.02
+       }
+      }
+     }
+    ],
+    "late": {
+     "end": "rot"
+    }
+   }
+  ],
+  "endings": [
+   {
+    "id": "dismissed",
+    "tone": "firm",
+    "importance": 42.0,
+    "fx": {
+     "legitimacy": 0.01,
+     "scandal": -0.1,
+     "elites": -0.02
+    }
+   },
+   {
+    "id": "survived",
+    "tone": "dirty",
+    "importance": 44.0,
+    "fx": {
+     "legitimacy": -0.02,
+     "scandal": 0.02,
+     "elites": 0.03,
+     "stability": -0.005
+    }
+   },
+   {
+    "id": "cleaned",
+    "tone": "clean",
+    "importance": 46.0,
+    "fx": {
+     "legitimacy": 0.03,
+     "scandal": -0.15,
+     "stability": 0.01,
+     "elites": -0.03
+    }
+   },
+   {
+    "id": "buried",
+    "tone": "dirty",
+    "importance": 34.0,
+    "fx": {
+     "legitimacy": -0.01,
+     "scandal": 0.05
+    }
+   },
+   {
+    "id": "rot",
+    "tone": "lost",
+    "importance": 52.0,
+    "fx": {
+     "legitimacy": -0.04,
+     "approval": -0.03,
+     "stability": -0.02,
+     "scandal": 0.15,
+     "coalition": -0.08
+    }
+   }
+  ]
+ },
+ {
+  "id": "fraud",
+  "icon": "ballot",
+  "importance": 68.0,
+  "rest": 12,
+  "cast": {
+   "interior": "office:interior",
+   "justice": "office:justice",
+   "rival": "rival",
+   "general": "office:army_chief"
+  },
+  "gauges": {
+   "tension": 0.55,
+   "edge": 0.45,
+   "trust": 0.3,
+   "public": 0.6
+  },
+  "phases": [
+   {
+    "id": "count",
+    "hours": 10.0,
+    "feed": [
+     {
+      "id": "sheet",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "desk",
+      "kind": "report"
+     },
+     {
+      "id": "driver",
+      "at": 2.0,
+      "need": 0.35,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.15
+      }
+     },
+     {
+      "id": "camp",
+      "at": 5.0,
+      "need": 0.0,
+      "from": "rival",
+      "kind": "report",
+      "fx": {
+       "public": 0.08,
+       "tension": 0.04
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "recount",
+      "lean": "open",
+      "hours": 8.0,
+      "base": 0.7,
+      "capital": 4.0,
+      "odds": {
+       "judicial": 0.4,
+       "capacity": 0.3
+      },
+      "ok": {
+       "to": "square",
+       "fx": {
+        "trust": 0.25,
+        "tension": -0.12,
+        "legitimacy": 0.01
+       }
+      },
+      "fail": {
+       "to": "square",
+       "fx": {
+        "trust": 0.05,
+        "public": 0.1,
+        "tension": 0.05
+       }
+      }
+     },
+     {
+      "id": "declare",
+      "lean": "force",
+      "hours": 2.0,
+      "base": 0.5,
+      "capital": 4.0,
+      "odds": {
+       "services": 0.4,
+       "press": -0.5,
+       "army": 0.3
+      },
+      "ok": {
+       "to": "square",
+       "fx": {
+        "edge": 0.15,
+        "tension": 0.12,
+        "trust": -0.2
+       }
+      },
+      "fail": {
+       "to": "square",
+       "fx": {
+        "public": 0.2,
+        "tension": 0.18,
+        "trust": -0.2,
+        "legitimacy": -0.02
+       }
+      }
+     },
+     {
+      "id": "culprit",
+      "lean": "hide",
+      "hours": 5.0,
+      "base": 0.55,
+      "odds": {
+       "intel": 0.4,
+       "press": -0.3,
+       "interior.loyalty": 0.2
+      },
+      "ok": {
+       "to": "square",
+       "fx": {
+        "edge": 0.1,
+        "trust": 0.05
+       }
+      },
+      "fail": {
+       "to": "square",
+       "fx": {
+        "trust": -0.12,
+        "public": 0.1
+       }
+      }
+     }
+    ],
+    "late": {
+     "to": "square",
+     "fx": {
+      "tension": 0.12,
+      "public": 0.15
+     }
+    }
+   },
+   {
+    "id": "square",
+    "hours": 60.0,
+    "feed": [
+     {
+      "id": "size",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "police",
+      "kind": "report"
+     },
+     {
+      "id": "barracks",
+      "at": 12.0,
+      "need": 0.4,
+      "from": "army",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.08
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "rerun",
+      "lean": "open",
+      "hours": 20.0,
+      "base": 0.85,
+      "capital": 6.0,
+      "odds": {
+       "trust": 0.2
+      },
+      "ok": {
+       "end": "rerun"
+      },
+      "fail": {
+       "to": "square",
+       "fx": {
+        "public": 0.05
+       }
+      }
+     },
+     {
+      "id": "partner",
+      "lean": "talk",
+      "hours": 16.0,
+      "base": 0.5,
+      "capital": 6.0,
+      "odds": {
+       "trust": 0.5,
+       "rival.greed": 0.4,
+       "rival.ambition": 0.2,
+       "rival.integrity": -0.4
+      },
+      "ok": {
+       "end": "shared",
+       "fx": {
+        "coalition": -0.05
+       }
+      },
+      "fail": {
+       "to": "square",
+       "fx": {
+        "public": 0.08,
+        "trust": -0.05
+       }
+      }
+     },
+     {
+      "id": "disperse",
+      "lean": "force",
+      "hours": 6.0,
+      "base": 0.45,
+      "capital": 5.0,
+      "odds": {
+       "army": 0.5,
+       "services": 0.5,
+       "public": -0.4,
+       "general.loyalty": 0.2
+      },
+      "ok": {
+       "end": "cleared",
+       "fx": {
+        "dead": 8.0
+       }
+      },
+      "fail": {
+       "end": "defied",
+       "fx": {
+        "dead": 15.0
+       }
+      }
+     },
+     {
+      "id": "resign",
+      "lean": "open",
+      "hours": 4.0,
+      "base": 1.0,
+      "ok": {
+       "end": "resigned"
+      }
+     }
+    ],
+    "late": {
+     "end": "hollow"
+    }
+   }
+  ],
+  "endings": [
+   {
+    "id": "rerun",
+    "tone": "clean",
+    "importance": 62.0,
+    "fx": {
+     "legitimacy": 0.05,
+     "stability": 0.01,
+     "protest": -0.15,
+     "do": [
+      "vote:3",
+      "law:election_fairness:.1"
+     ]
+    }
+   },
+   {
+    "id": "shared",
+    "tone": "dirty",
+    "importance": 54.0,
+    "fx": {
+     "legitimacy": -0.03,
+     "stability": 0.01,
+     "protest": -0.08,
+     "group:students": -0.08
+    }
+   },
+   {
+    "id": "cleared",
+    "tone": "firm",
+    "importance": 64.0,
+    "fx": {
+     "legitimacy": -0.07,
+     "stability": -0.01,
+     "protest": -0.05,
+     "mood": -0.05,
+     "group:students": -0.12,
+     "services": 0.02
+    }
+   },
+   {
+    "id": "defied",
+    "tone": "lost",
+    "importance": 74.0,
+    "fx": {
+     "legitimacy": -0.08,
+     "stability": -0.06,
+     "army": -0.12,
+     "revolt": 0.25,
+     "do": [
+      "fall"
+     ]
+    }
+   },
+   {
+    "id": "resigned",
+    "tone": "soft",
+    "importance": 64.0,
+    "fx": {
+     "legitimacy": 0.02,
+     "protest": -0.2,
+     "do": [
+      "fall"
+     ]
+    }
+   },
+   {
+    "id": "hollow",
+    "tone": "lost",
+    "importance": 54.0,
+    "fx": {
+     "legitimacy": -0.06,
+     "stability": -0.02,
+     "protest": 0.1,
+     "mood": -0.04
+    }
+   }
+  ]
+ },
+ {
+  "id": "giant",
+  "icon": "crown",
+  "importance": 62.0,
+  "rest": 24,
+  "cast": {
+   "diplomat": "office:foreign",
+   "spy": "office:intelligence_chief",
+   "general": "office:army_chief",
+   "envoy": "envoy",
+   "foe_chief": "foe"
+  },
+  "gauges": {
+   "tension": 0.4,
+   "edge": 0.45,
+   "trust": 0.35,
+   "public": 0.3
+  },
+  "phases": [
+   {
+    "id": "news",
+    "hours": 24.0,
+    "feed": [
+     {
+      "id": "embassy",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "envoy",
+      "kind": "report"
+     },
+     {
+      "id": "heir",
+      "at": 8.0,
+      "need": 0.4,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.15,
+       "edge": 0.08
+      }
+     },
+     {
+      "id": "troops",
+      "at": 14.0,
+      "need": 0.0,
+      "from": "army",
+      "kind": "rumour",
+      "fx": {
+       "tension": 0.06
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "attend",
+      "lean": "talk",
+      "hours": 20.0,
+      "base": 0.75,
+      "capital": 2.0,
+      "odds": {
+       "rel": 0.3,
+       "me.empathy": 0.3,
+       "trust": 0.3
+      },
+      "ok": {
+       "to": "weigh",
+       "fx": {
+        "trust": 0.2,
+        "rel": 5.0,
+        "intel": 0.06
+       }
+      },
+      "fail": {
+       "to": "weigh",
+       "fx": {
+        "trust": 0.03,
+        "public": 0.05
+       }
+      }
+     },
+     {
+      "id": "probe",
+      "lean": "hide",
+      "hours": 12.0,
+      "base": 0.55,
+      "covert": 3.0,
+      "odds": {
+       "intel": 0.5,
+       "counter": 0.3,
+       "spy.competence": 0.4
+      },
+      "ok": {
+       "to": "weigh",
+       "fx": {
+        "intel": 0.3,
+        "edge": 0.1
+       }
+      },
+      "fail": {
+       "to": "weigh",
+       "fx": {
+        "trust": -0.2,
+        "rel": -6.0,
+        "tension": 0.08
+       }
+      }
+     },
+     {
+      "id": "alert",
+      "lean": "force",
+      "hours": 6.0,
+      "base": 1.0,
+      "capital": 1.0,
+      "ok": {
+       "to": "weigh",
+       "fx": {
+        "edge": 0.1,
+        "tension": 0.12,
+        "trust": -0.08
+       }
+      }
+     }
+    ],
+    "late": {
+     "to": "weigh",
+     "fx": {
+      "edge": -0.08
+     }
+    }
+   },
+   {
+    "id": "weigh",
+    "hours": 96.0,
+    "feed": [
+     {
+      "id": "first",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "envoy",
+      "kind": "report"
+     },
+     {
+      "id": "debt",
+      "at": 20.0,
+      "need": 0.45,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "edge": 0.1
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "embrace",
+      "lean": "talk",
+      "hours": 20.0,
+      "base": 0.65,
+      "capital": 3.0,
+      "odds": {
+       "trust": 0.5,
+       "rel": 0.4
+      },
+      "ok": {
+       "end": "friends"
+      },
+      "fail": {
+       "to": "weigh",
+       "fx": {
+        "trust": -0.05
+       }
+      }
+     },
+     {
+      "id": "concession",
+      "lean": "force",
+      "hours": 14.0,
+      "base": 0.42,
+      "capital": 4.0,
+      "odds": {
+       "edge": 0.6,
+       "force": 0.4,
+       "intel": 0.3,
+       "foe_chief.courage": -0.3
+      },
+      "ok": {
+       "end": "gain"
+      },
+      "fail": {
+       "end": "grudge"
+      }
+     },
+     {
+      "id": "meddle",
+      "lean": "hide",
+      "hours": 30.0,
+      "base": 0.4,
+      "covert": 5.0,
+      "capital": 3.0,
+      "odds": {
+       "intel": 0.6,
+       "counter": 0.3,
+       "me.cunning": 0.4
+      },
+      "ok": {
+       "end": "friendly_heir"
+      },
+      "fail": {
+       "end": "caught"
+      }
+     },
+     {
+      "id": "wait",
+      "lean": "wait",
+      "hours": 48.0,
+      "base": 1.0,
+      "ok": {
+       "end": "drift"
+      }
+     }
+    ],
+    "late": {
+     "end": "drift"
+    }
+   }
+  ],
+  "endings": [
+   {
+    "id": "friends",
+    "tone": "clean",
+    "importance": 52.0,
+    "fx": {
+     "rel": 18.0,
+     "legitimacy": 0.01,
+     "stability": 0.005
+    }
+   },
+   {
+    "id": "gain",
+    "tone": "firm",
+    "importance": 54.0,
+    "fx": {
+     "rel": -14.0,
+     "legitimacy": 0.02,
+     "approval": 0.015,
+     "elites": 0.02
+    }
+   },
+   {
+    "id": "grudge",
+    "tone": "lost",
+    "importance": 52.0,
+    "fx": {
+     "rel": -20.0,
+     "legitimacy": -0.015
+    }
+   },
+   {
+    "id": "friendly_heir",
+    "tone": "dirty",
+    "importance": 40.0,
+    "fx": {
+     "rel": 24.0,
+     "services": 0.03
+    }
+   },
+   {
+    "id": "caught",
+    "tone": "lost",
+    "importance": 62.0,
+    "fx": {
+     "rel": -35.0,
+     "legitimacy": -0.025,
+     "services": -0.04,
+     "scandal": 0.06,
+     "do": [
+      "blame:spy"
+     ]
+    }
+   },
+   {
+    "id": "drift",
+    "tone": "soft",
+    "importance": 34.0,
+    "fx": {
+     "stability": 0.005
+    }
+   }
+  ]
+ },
+ {
+  "id": "ultimatum",
+  "icon": "letter",
+  "importance": 76.0,
+  "rest": 3,
+  "cast": {
+   "diplomat": "office:foreign",
+   "general": "office:army_chief",
+   "defence": "office:defense",
+   "envoy": "envoy",
+   "foe_chief": "foe"
+  },
+  "gauges": {
+   "tension": 0.65,
+   "edge": 0.45,
+   "trust": 0.25,
+   "public": 0.4
+  },
+  "phases": [
+   {
+    "id": "letter",
+    "hours": 24.0,
+    "feed": [
+     {
+      "id": "note",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "envoy",
+      "kind": "report"
+     },
+     {
+      "id": "forces",
+      "at": 6.0,
+      "need": 0.4,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.15
+      }
+     },
+     {
+      "id": "inflated",
+      "at": 6.0,
+      "need": 0.0,
+      "from": "army",
+      "kind": "rumour",
+      "if": [
+       "intel<.4"
+      ],
+      "fx": {
+       "tension": 0.08
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "allies",
+      "lean": "talk",
+      "hours": 14.0,
+      "base": 0.55,
+      "capital": 3.0,
+      "odds": {
+       "friends": 0.8,
+       "rel": 0.1
+      },
+      "ok": {
+       "to": "days",
+       "fx": {
+        "edge": 0.25,
+        "public": 0.05
+       }
+      },
+      "fail": {
+       "to": "days",
+       "fx": {
+        "edge": -0.08,
+        "tension": 0.03
+       }
+      }
+     },
+     {
+      "id": "mobilise",
+      "lean": "force",
+      "hours": 8.0,
+      "base": 1.0,
+      "capital": 4.0,
+      "ok": {
+       "to": "days",
+       "fx": {
+        "edge": 0.18,
+        "tension": 0.18,
+        "public": 0.1,
+        "do": [
+         "order:nations.mobilize:{\"level\":\"partial\"}"
+        ]
+       }
+      }
+     },
+     {
+      "id": "clarify",
+      "lean": "talk",
+      "hours": 10.0,
+      "base": 0.65,
+      "odds": {
+       "trust": 0.4,
+       "faith": 0.3,
+       "me.cunning": 0.3
+      },
+      "ok": {
+       "to": "days",
+       "fx": {
+        "trust": 0.12,
+        "tension": -0.08,
+        "intel": 0.05
+       }
+      },
+      "fail": {
+       "to": "days",
+       "fx": {
+        "tension": 0.06
+       }
+      }
+     }
+    ],
+    "late": {
+     "to": "days",
+     "fx": {
+      "edge": -0.1,
+      "tension": 0.08
+     }
+    }
+   },
+   {
+    "id": "days",
+    "hours": 96.0,
+    "feed": [
+     {
+      "id": "queue",
+      "at": 0.0,
+      "need": 0.0,
+      "from": "press",
+      "kind": "report",
+      "fx": {
+       "public": 0.08
+      }
+     },
+     {
+      "id": "doubts",
+      "at": 20.0,
+      "need": 0.5,
+      "from": "spies",
+      "kind": "secret",
+      "fx": {
+       "intel": 0.1,
+       "edge": 0.1
+      }
+     },
+     {
+      "id": "backdoor",
+      "at": 30.0,
+      "need": 0.3,
+      "from": "envoy",
+      "kind": "secret",
+      "if": [
+       "channel"
+      ],
+      "fx": {
+       "trust": 0.1
+      }
+     }
+    ],
+    "options": [
+     {
+      "id": "refuse",
+      "lean": "force",
+      "hours": 8.0,
+      "base": 0.45,
+      "capital": 3.0,
+      "odds": {
+       "edge": 0.7,
+       "force": 0.4,
+       "friends": 0.4,
+       "foe_chief.courage": -0.3,
+       "precedent": 0.3
+      },
+      "ok": {
+       "end": "bluff_called"
+      },
+      "fail": {
+       "end": "refused"
+      }
+     },
+     {
+      "id": "formula",
+      "lean": "talk",
+      "hours": 30.0,
+      "base": 0.5,
+      "capital": 4.0,
+      "odds": {
+       "trust": 0.6,
+       "channel": 0.15,
+       "me.cunning": 0.3,
+       "diplomat.competence": 0.3
+      },
+      "ok": {
+       "end": "formula"
+      },
+      "fail": {
+       "to": "days",
+       "fx": {
+        "tension": 0.05,
+        "trust": -0.04
+       }
+      }
+     },
+     {
+      "id": "submit",
+      "lean": "talk",
+      "hours": 4.0,
+      "base": 1.0,
+      "capital": 6.0,
+      "ok": {
+       "end": "submitted"
+      }
+     },
+     {
+      "id": "broadcast",
+      "lean": "open",
+      "hours": 12.0,
+      "base": 0.55,
+      "odds": {
+       "press": 0.3,
+       "friends": 0.4,
+       "public": 0.3
+      },
+      "ok": {
+       "to": "days",
+       "fx": {
+        "edge": 0.15,
+        "public": 0.2
+       }
+      },
+      "fail": {
+       "to": "days",
+       "fx": {
+        "tension": 0.1,
+        "trust": -0.08
+       }
+      }
+     }
+    ],
+    "late": {
+     "end": "refused",
+     "fx": {
+      "tension": 0.05
+     }
+    }
+   }
+  ],
+  "endings": [
+   {
+    "id": "bluff_called",
+    "tone": "firm",
+    "importance": 70.0,
+    "fx": {
+     "legitimacy": 0.04,
+     "approval": 0.035,
+     "army": 0.03,
+     "rel": -10.0,
+     "do": [
+      "order:nations.answer:{\"threat\":\"$threat\",\"accept\":false}"
+     ]
+    }
+   },
+   {
+    "id": "refused",
+    "tone": "firm",
+    "importance": 68.0,
+    "fx": {
+     "legitimacy": 0.005,
+     "stability": -0.02,
+     "rel": -18.0,
+     "do": [
+      "order:nations.answer:{\"threat\":\"$threat\",\"accept\":false}"
+     ]
+    }
+   },
+   {
+    "id": "formula",
+    "tone": "clean",
+    "importance": 64.0,
+    "fx": {
+     "legitimacy": 0.02,
+     "stability": 0.015,
+     "rel": 10.0,
+     "do": [
+      "order:nations.answer:{\"threat\":\"$threat\",\"accept\":false}"
+     ]
+    }
+   },
+   {
+    "id": "submitted",
+    "tone": "lost",
+    "importance": 66.0,
+    "fx": {
+     "legitimacy": -0.05,
+     "approval": -0.03,
+     "army": -0.07,
+     "elites": -0.02,
+     "rel": 8.0,
+     "do": [
+      "order:nations.answer:{\"threat\":\"$threat\",\"accept\":true}"
+     ]
+    }
+   }
+  ]
+ }
+]

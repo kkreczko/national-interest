@@ -127,10 +127,27 @@ func _fight(id: int) -> void:
 	root.move_child(_toasts, -1)
 	view.start(id)
 
+func _situation() -> void:
+	close_modal()
+	if _battle:
+		_battle.queue_free()
+	_battle = load("res://ui/crisis/view.gd").new()
+	var view := _battle
+	view.closed.connect(func() -> void:
+		view.queue_free()
+		if _battle == view:
+			_battle = null
+			Game.refresh())
+	root.add_child(view)
+	root.move_child(_toasts, -1)
+	view.start()
+
 func _open(name: String, a: Dictionary) -> void:
 	match name:
 		"battle":
 			_fight(int(a.battle))
+		"crisis":
+			_situation()
 		"action":
 			var f := ActionForm.create(a.action, a.get("params", {}), a.get("text", []))
 			f.done.connect(func(_o: Dictionary) -> void: close_modal())
@@ -181,7 +198,8 @@ func _after_turn(stopped: int) -> void:
 	if stopped >= 0:
 		toast(Kit.t("ui.stopped"))
 	if Game.mode() == "play":
-		_open("press", {})
+		var r: Dictionary = await Net.ask("crisis.current", {"country": Game.me()})
+		_open("crisis" if r.ok and r.result.get("open") != null else "press", {})
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):

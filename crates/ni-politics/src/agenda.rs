@@ -25,7 +25,7 @@ pub struct Idea { pub ops: Vec<LawOp>, pub score: f64, pub issue: Option<String>
 
 fn step(data: &GameData, c: &Country, p: PolicyId, by: f64) -> Option<LawOp> {
     let d = &data.policies[p.i()];
-    let old = c.policy(p);
+    let old = c.enacted(data, p);
     let mut value = (old + by * laws::span(d)).clamp(d.min, d.max);
     value = if d.unit == "bool" { if by > 0.0 { 1.0 } else { 0.0 } } else if d.unit == "years" { if (value - old).abs() < 1.0 { old + by.signum() } else { value.round() } } else { laws::round(value, 4) }.clamp(d.min, d.max);
     ((value - old).abs() > laws::span(d) * 0.02).then(|| LawOp::SetPolicy { policy: d.id.clone(), value })

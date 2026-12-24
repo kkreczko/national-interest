@@ -22,3 +22,10 @@
 - `map/war_layer.gd`: the `war` layer with the front line, captured ground, formations by sector, arrows and battle markers. It takes region borders from `map/data/borders.json`; after changing `map.json` run `python3 tools/map_borders.py`.
 - Texts are in `i18n/{pl,en}/battle.json`.
 - Screenshots and trials: scene `dev/battle.tscn`. `NI_ONLY` picks parts (`alert,map,start,steps,order,end,hands,marker,tempo`), and `NI_SHOTS`, `NI_MAP`, `NI_COUNTRY`, `NI_MODE`, `NI_LANG` and `NI_PREFIX` set the rest. `hands` clicks and presses keys like a player, `tempo` measures frames.
+
+## Crisis staff and rollouts
+
+- `ui/crisis/view.gd`: the full-screen situation room. It is opened by `Game.open_panel.emit("crisis", {})`, by the `alert.gd` card under the top bar, and by the end of a turn if a crisis has just begun. It asks only for `crisis.current` and redraws the whole state after every action.
+- `chart.gd` draws a staff map from `map/map.json` (coast, borders, roads, cities) around the region `place`; it reads the file once, in the background. `dial.gd` is the clock, `odds.gd` the bar showing the chance as a range.
+- The rollout tab and the health and succession tab are in `ui/panels/cabinet.gd`. Texts: `i18n/{pl,en}/crisis.json`.
+- Screenshots: `NI_MODE=editor NI_DO='[{"action":"crisis.launch","params":{"kind":"hostages"}}]' NI_ONLY=crisis` with the scene `dev/shots.tscn`. `NI_SIZE=1600x900` forces the window size.

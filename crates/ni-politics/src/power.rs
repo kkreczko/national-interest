@@ -1,4 +1,4 @@
-use crate::{government, parliament, support};
+use crate::{crisis, government, parliament, support};
 use ni_core::prelude::*;
 
 pub const PILLARS: [&str; 4] = ["army", "services", "elites", "fourth"];
@@ -187,7 +187,7 @@ pub fn plots(w: &mut World, ctx: &Ctx, c: CountryId) {
     }
     let (strength, exposure) = (plot.strength, plot.exposure);
     w.country_mut(c).politics.plot = Some(plot);
-    if exposure >= 1.0 { foil(w, c, "plot_foiled"); } else if strength >= 1.0 { coup(w, ctx, c); }
+    if exposure >= 1.0 { foil(w, c, "plot_foiled"); } else if strength >= 1.0 && !crisis::hand_over(w, ctx, c) { coup(w, ctx, c); }
 }
 fn recruits(w: &World, c: CountryId, pillar: u8) -> Vec<PersonId> {
     let home = EntityRef::Country(c);
@@ -223,14 +223,20 @@ fn coup(w: &mut World, ctx: &Ctx, c: CountryId) {
     let co = w.country(c);
     let p = &co.politics;
     let plot = p.plot.clone().unwrap_or_default();
-    let lead = plot.pillar as usize;
     let side = |i: usize| p.pillar_power[i] * (p.pillars[i] - 0.5) * if i < 2 { 1.6 } else { 0.7 };
     let defenders: f64 = (0..4).map(side).sum::<f64>() + 0.5 * p.legitimacy * if p.regime.democratic() { 1.4 } else { 0.7 } + 0.4 * (p.approval - 0.3);
     let attackers = 0.25 + 0.2 * (plot.members.len() as f64 / 6.0) + if plot.foreign.is_some() { 0.1 } else { 0.0 };
     let fog = ctx.rng("politics.coup", c.0 as u64).range(-0.06, 0.06);
+    if attackers + fog <= defenders { foil(w, c, "coup_failed"); let p = &mut w.country_mut(c).politics; p.revolt = (p.revolt + 0.05).min(1.0); return; }
+    topple(w, ctx, c);
+}
+pub fn topple(w: &mut World, ctx: &Ctx, c: CountryId) {
+    let co = w.country(c);
+    let p = &co.politics;
+    let plot = p.plot.clone().unwrap_or_default();
+    let lead = plot.pillar as usize;
     let k = government::weight(co);
     let pillar = format!("#{}", pillar_key(p, lead));
-    if attackers + fog <= defenders { foil(w, c, "coup_failed"); let p = &mut w.country_mut(c).politics; p.revolt = (p.revolt + 0.05).min(1.0); return; }
     let boss = plot.members.iter().copied().max_by(|a, b| { let f = |x: PersonId| { let x = w.person(x); x.influence + 0.6 * x.traits.ambition }; f(*a).total_cmp(&f(*b)).then(b.cmp(a)) });
     let was = p.regime;
     let palace = matches!(was, Regime::AbsoluteMonarchy | Regime::OneParty | Regime::Theocracy) && lead != 0;
@@ -254,7 +260,7 @@ fn regime(w: &mut World, ctx: &Ctx, c: CountryId, now: Regime, title: &str) {
     let exposures = ctx.exposure(w, c, &ops);
     parliament::enact(w, ctx, c, &title, ops, EntityRef::Country(c), exposures, true, 0.0);
 }
-fn seize(w: &mut World, ctx: &Ctx, c: CountryId, boss: Option<PersonId>, reason: &str, lead: usize, cause: CauseId) {
+pub fn seize(w: &mut World, ctx: &Ctx, c: CountryId, boss: Option<PersonId>, reason: &str, lead: usize, cause: CauseId) {
     let date = w.date;
     let who = boss.map(|b| { let x = w.person(b); (x.name(), x.female, x.born, x.party) });
     let p = &mut w.country_mut(c).politics;
@@ -379,47 +385,9 @@ pub fn junta_deadline(w: &mut World, ctx: &Ctx, c: CountryId) {
     }
 }
 
-pub fn succession(w: &mut World, ctx: &Ctx, c: CountryId) {
-    let date = w.date;
-    let p = &w.country(c).politics;
-    fn lost(w: &World, c: CountryId, x: Option<PersonId>) -> bool { x.and_then(|x| w.people.get(x.i())).is_some_and(|x| x.country == c && matches!(x.status, LifeStatus::Dead | LifeStatus::Missing | LifeStatus::Exiled | LifeStatus::Retired)) }
-    let Some(r) = p.ruler.clone() else {
-        if p.forming.is_none() && lost(w, c, Some(p.government.leader)) && w.person(p.government.leader).name() == p.government.leader_name { government::replace_leader(w, ctx, c, "leader_lost"); }
-        return;
-    };
-    let known = r.person.is_some_and(|x| w.people.get(x.i()).is_some_and(|x| x.country == c));
-    let age = (date.year() - r.born) as f64;
-    let dies = !known && ctx.rng("politics.mortality", c.0 as u64).chance(0.0018 * (0.085 * (age - 40.0)).exp() / 12.0);
-    if !lost(w, c, r.person) && !dies { return; }
-    let k = government::weight(w.country(c));
-    let cause = w.cause(None, "cause.succession", args! {"country" => EntityRef::Country(c)}, false);
-    w.emit(Event::new("politics.ruler_died", 76.0 * k).country(c).cause(cause).args(args! {"country" => EntityRef::Country(c), "leader" => if r.name.is_empty() { "#politics.unnamed".to_string() } else { r.name.clone() }}));
-    let p = &w.country(c).politics;
-    let l = government::lead(p);
-    let heir = r.heir.clone().filter(|h| !lost(w, c, h.person));
-    let pick = heir.map(|h| (h.person, h.name, h.female, h.born)).or_else(|| {
-        w.people.iter().filter(|x| x.country == c && x.active() && Some(x.id) != r.person && (x.party == l && l.is_some() || x.roles.contains(&Role::Royal))).max_by(|a, b| (a.influence + 0.4 * a.traits.ambition).total_cmp(&(b.influence + 0.4 * b.traits.ambition)).then(b.id.cmp(&a.id))).map(|x| (Some(x.id), x.name(), x.female, x.born))
-    }).unwrap_or((None, String::new(), false, date.year() - 50));
-    let weakest = (0..4).map(|i| p.pillars[i] + (1.0 - p.pillar_power[i]) * 0.5).fold(1.0, f64::min);
-    let contest = (1.0 - r.clarity) * (1.0 - weakest);
-    let constitutional = p.regime == Regime::ConstitutionalMonarchy;
-    let pol = &mut w.country_mut(c).politics;
-    if let Some(x) = &mut pol.ruler { x.person = pick.0; x.name = pick.1.clone(); x.female = pick.2; x.born = pick.3; x.heir = None; }
-    if constitutional { return; }
-    if let Some(x) = &mut pol.presidency { x.person = pick.0; x.name = pick.1.clone(); x.female = pick.2; }
-    pol.legitimacy = (pol.legitimacy - 0.12 * contest).max(0.0);
-    if contest > 0.32 {
-        let pillar = u8::from(pol.pillars[1] < pol.pillars[0]);
-        for x in &mut pol.pillars { *x = (*x - 0.35 * contest).max(0.0); }
-        pol.plot = Some(Plot { since: date, strength: 0.35 + contest * 0.5, exposure: 0.0, pillar, members: vec![], foreign: None });
-        w.emit(Event::new("politics.succession_contested", 74.0 * k).country(c).cause(cause).args(args! {"country" => EntityRef::Country(c), "leader" => if pick.1.is_empty() { "#politics.unnamed".to_string() } else { pick.1.clone() }}));
-    }
-    let coalition = w.country(c).politics.government.coalition.clone();
-    government::change(w, ctx, c, coalition, Some((pick.0, pick.1)), "succession", Some(cause));
-}
-
 pub fn capital(w: &mut World, ctx: &Ctx, c: CountryId) {
     let skill = government::cabinet_competence(w, ctx.data, c);
+    let absent = crate::succession::chief(w, c).map_or(0.0, |x| { let q = w.person(x); if q.fit(w.date) { (3.0 * (q.burden() - 0.25)).max(0.0) } else { 1.2 + 2.0 * (1.0 - w.country(c).politics.succession.acting.as_ref().and_then(|a| government::valid(w, c, a.who)).map_or(0.2, |a| w.person(a).traits.competence)) } }) + if w.country(c).politics.succession.contest.is_some() { 2.0 } else if w.country(c).politics.succession.regency.is_some() { 0.8 } else { 0.0 };
     let co = w.country_mut(c);
     let p = &co.politics;
     let seats = p.coalition_seats() as f64 / government::majority(p).max(1) as f64;
@@ -427,7 +395,7 @@ pub fn capital(w: &mut World, ctx: &Ctx, c: CountryId) {
     let parts = [
         ("why.capital.base", 2.0), ("why.capital.approval", 7.0 * (p.approval - 0.25)), ("why.capital.legitimacy", 3.0 * (p.legitimacy - 0.3)), ("why.capital.competence", 3.0 * (skill - 0.3)),
         if p.regime.democratic() { ("why.capital.majority", (2.5 * (seats - 0.8)).clamp(-1.5, 1.5)) } else { ("why.capital.pillars", 4.0 * (hold - 0.5)) },
-        ("why.capital.caretaker", if p.forming.is_some() { -3.0 } else { 0.0 }), ("why.capital.delegation", -0.25 * p.delegated.len() as f64),
+        ("why.capital.caretaker", if p.forming.is_some() { -3.0 } else { 0.0 }), ("why.capital.delegation", -0.25 * p.delegated.len() as f64), ("why.capital.leader_health", -absent),
     ];
     let gain = parts.iter().map(|x| x.1).sum::<f64>().clamp(0.5, 12.0);
     let room = (100.0 - p.capital).max(0.0);

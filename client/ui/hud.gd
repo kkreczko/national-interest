@@ -182,7 +182,11 @@ func _build_layers() -> void:
 	add_child(p)
 
 func _build_alert() -> void:
-	var a: Control = load("res://ui/battle/alert.gd").new()
+	var a := VBoxContainer.new()
+	a.add_theme_constant_override("separation", 8)
+	a.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for x: String in ["crisis", "battle"]:
+		a.add_child(load("res://ui/%s/alert.gd" % x).new())
 	a.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	a.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	a.offset_top = TOP_H + 14

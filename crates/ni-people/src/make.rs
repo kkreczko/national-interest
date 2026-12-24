@@ -114,7 +114,7 @@ impl<'a> Maker<'a> {
         w.people.push(Person {
             id, country: self.c, first, last, female, born, face: rng.next_u64() as u32, roles, office: s.office, party: s.party, employer: s.employer, region, status: LifeStatus::Active, views, traits,
             opinion: Default::default(), memories: vec![], secrets, family,
-            influence: clamp01(s.influence * (0.75 + 0.5 * (t[0] + t[8]) / 2.0) + rng.normal() * 0.04), wealth: self.unit * s.wealth * (0.4 * rng.normal()).exp(), stress: rng.range(0.05, 0.3), fear: 0.0, health: (1.0 - (age - 40).max(0) as f64 * 0.008 + rng.normal() * 0.05).clamp(0.3, 1.0), goal, last_act: None,
+            influence: clamp01(s.influence * (0.75 + 0.5 * (t[0] + t[8]) / 2.0) + rng.normal() * 0.04), wealth: self.unit * s.wealth * (0.4 * rng.normal()).exp(), stress: rng.range(0.05, 0.3), fear: 0.0, health: (1.0 - (age - 40).max(0) as f64 * 0.008 + rng.normal() * 0.05).clamp(0.3, 1.0), goal, last_act: None, vitals: Default::default(),
         });
         id
     }

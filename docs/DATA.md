@@ -125,6 +125,20 @@ One file for all starts; the state in a given year follows from the dates. Secti
 | `regimes`, `missions` | Council sanctions and peacekeeping missions at the start | resolutions; mission strength rounded, states' contributions split evenly (**estimate**) |
 | `cases`, `atom` | cases before the Court and suspicions about nuclear programmes | public dates; the strength of evidence and suspicion 0–1 is an **estimate**. An indictment falls on the fictional leader of the state in the game |
 
+## `data/politics/crises.json`
+
+Thirteen scripts for the crisis staff. The numbers are **the authors' estimates**. The texts are in `data/i18n/{pl,en}/crises.json` under `crisis.<id>.…`.
+
+- `cast` fills the roles: `office:<office>`, `foe` (leader of the other side), `envoy`, `rival`, `plotter`, `union`, `banker`, `spark` (the person it started with), `made` (someone outside the simulation, named after the country's name culture).
+- `phases[]`: `hours` to decide, `feed[]` dispatches (`at` hour, `need` intelligence required, `if` conditions), `options[]` and `late` (what happens when time runs out).
+- `options[]`: `base` is the chance in average circumstances, `odds` the weight of each circumstance times its deviation from 0.5. A circumstance is a gauge (`edge`), a strength (`force`, `friends`, `army`), the state of the country (`legitimacy`, `reserves`) or a trait of a person (`foe_chief.courage`, `me.cunning`). `base: 1` without `odds` always succeeds.
+- `fx` are the effects. Numeric keys change the gauges of the crisis or of the country (`legitimacy`, `army`, `rel`, `group:workers`…), `do` lists deeds: `order:<action>:<json>` issues an ordinary game command, `law:<policy>:<change>`, `arrest:<role>`, `emergency:<months>`, `coup`, `foil`, `fall`, `vote:<months>`.
+- `endings[].tone`: `clean`, `firm`, `soft`, `dirty`, `lost`. The tones of past crises form the precedent, which changes the starting position in the next one.
+
+The conditions that set a crisis off are not in the data but in `crates/ni-politics/src/crisis/spark.rs`, because they read the state of the whole world.
+
+`data/politics/succession.json`: countries where the speaker replaces the president (`speaker`), months until the election and limits of absence. `data/people/illnesses.json`: illnesses (`base` yearly risk at the age of 60, `slope` growth with age, `stress`, `drink`, `away` months off, `fatal`, `leaves` the illness left behind, `wits` loss of mental sharpness). Both files are **the authors' estimates**.
+
 ## `data/tech/`
 
 All numbers in this directory except historical dates are **the author's estimates**, chosen so that the picture of the world is credible. There is no single source that measures the technology level of states in years.

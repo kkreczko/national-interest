@@ -2,7 +2,7 @@ extends Node
 
 func _ready() -> void:
 	var bad := 0
-	for dir in ["res://core", "res://ui", "res://ui/panels", "res://ui/widgets", "res://ui/battle", "res://map"]:
+	for dir in ["res://core", "res://ui", "res://ui/panels", "res://ui/widgets", "res://ui/battle", "res://ui/crisis", "res://map"]:
 		for f in DirAccess.get_files_at(dir):
 			if f.ends_with(".gd"):
 				var s: GDScript = load(dir.path_join(f))

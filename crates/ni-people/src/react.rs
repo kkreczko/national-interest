@@ -255,6 +255,7 @@ fn plots(w: &mut World, ctx: &Ctx) {
 pub fn year(w: &mut World, ctx: &Ctx) {
     let now = w.date;
     let mut gone: Vec<(PersonId, bool)> = vec![];
+    let watched: std::collections::HashSet<PersonId> = crate::vitals::notables(w).into_iter().collect();
     for p in &mut w.people {
         if !matches!(p.status, LifeStatus::Active | LifeStatus::Arrested | LifeStatus::Exiled | LifeStatus::Retired) { continue; }
         let age = p.age(now) as f64;
@@ -262,7 +263,7 @@ pub fn year(w: &mut World, ctx: &Ctx) {
         p.health = (p.health - 0.002 - 0.0006 * (age - 45.0).max(0.0) - 0.02 * p.stress + 0.006 * rng.f()).clamp(0.02, 1.0);
         let risk = 0.0006 * ((age - 40.0) * 0.095).exp() * (1.7 - p.health);
         let lifelong = p.roles.iter().any(|r| matches!(r, Role::Owner | Role::Cleric | Role::Royal | Role::Criminal));
-        if rng.chance(risk.min(0.6)) { gone.push((p.id, true)); }
+        if rng.chance(risk.min(0.6)) && !watched.contains(&p.id) { gone.push((p.id, true)); }
         else if p.active() && age > 69.0 && p.office.is_none() && !lifelong && rng.chance((age - 68.0) * 0.09) { gone.push((p.id, false)); }
         p.wealth *= 1.0 + 0.02 * p.traits.competence;
     }

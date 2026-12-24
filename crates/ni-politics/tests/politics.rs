@@ -265,7 +265,7 @@ fn decree_bypassing_parliament_depends_on_regime() {
 fn person(e: &mut Engine, c: CountryId, party: u8, views: Views, f: impl FnOnce(&mut Person)) -> PersonId {
     let id = PersonId(e.world.people.len() as u32);
     let mut p = Person { id, country: c, first: "Anna".into(), last: format!("Testowa{}", id.0), female: true, born: 1975, face: 0, roles: vec![Role::Mp, Role::Politician], office: None, party: Some(party), employer: None, region: None, status: LifeStatus::Active, views,
-        traits: Traits { ambition: 0.5, courage: 0.5, greed: 0.5, integrity: 0.5, loyalty: 0.5, cunning: 0.5, empathy: 0.5, aggression: 0.3, competence: 0.6 }, opinion: Default::default(), memories: vec![], secrets: vec![], family: vec![], influence: 0.8, wealth: 1.0, stress: 0.0, fear: 0.0, health: 1.0, goal: String::new(), last_act: None };
+        traits: Traits { ambition: 0.5, courage: 0.5, greed: 0.5, integrity: 0.5, loyalty: 0.5, cunning: 0.5, empathy: 0.5, aggression: 0.3, competence: 0.6 }, opinion: Default::default(), memories: vec![], secrets: vec![], family: vec![], influence: 0.8, wealth: 1.0, stress: 0.0, fear: 0.0, health: 1.0, goal: String::new(), last_act: None, vitals: Default::default() };
     f(&mut p);
     e.world.people.push(p);
     id

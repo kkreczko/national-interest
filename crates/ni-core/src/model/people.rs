@@ -38,6 +38,7 @@ pub struct Person {
     pub influence: f64, pub wealth: f64, pub stress: f64, pub fear: f64, pub health: f64,
     pub goal: String,
     #[serde(default)] pub last_act: Option<(Date, String)>,
+    #[serde(default)] pub vitals: super::Vitals,
 }
 impl Person {
     pub fn name(&self) -> String { format!("{} {}", self.first, self.last) }
