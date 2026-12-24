@@ -1,6 +1,6 @@
 # National Interest: plan i wymagania techniczne
 
-Turowa strategia, w której prowadzisz prawdziwe państwo z fikcyjnymi ludźmi. Gospodarka, polityka i ludzie są równie ważne, więc najpierw powstaje cienki przekrój wszystkich trzech filarów, a potem rosną równolegle. Projekt powstanie w nowym repozytorium git w `/home/konrad/personal/national-interest`.
+Turowa strategia, w której prowadzisz prawdziwe państwo z fikcyjnymi ludźmi. Gospodarka, polityka i ludzie są równie ważne, więc najpierw powstaje cienki przekrój wszystkich trzech filarów, a potem rosną równolegle. Projekt powstanie w nowym repozytorium git.
 
 ## Zasady gry
 - **Świat:** ok. 55 grywalnych państw: cała Europa, USA, Chiny, Indie, Japonia, Korea Płd., Kanada, Brazylia, Turcja, Izrael, Iran i państwa Zatoki. Reszta świata to uproszczone rynki. Start: styczeń 2027.

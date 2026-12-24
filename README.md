@@ -1,8 +1,8 @@
 # National Interest
 
-Turowa strategia o kierowaniu państwem w prawdziwym świecie od stycznia 2027. Prowadzisz jedno z kilkudziesięciu państw: gospodarkę, ustawy, koalicje, służby, dyplomację i wojnę. Ludzie, firmy i partie są zmyślone, mapa i punkt startu oparte na danych.
+Turowa strategia o kierowaniu państwem w prawdziwym świecie. Zaczynasz w styczniu 2027 albo w jednym ze startów historycznych (2000, 2008, 2014, 2022). Prowadzisz jedno z kilkudziesięciu państw: gospodarkę, ustawy, koalicje, służby, dyplomację i wojnę. Ludzie, firmy i partie są zmyślone, mapa i punkt startu oparte na danych.
 
-*A turn-based strategy about running a real country from January 2027. The interface is in Polish and English; you can switch in the settings.*
+*A turn-based strategy about running a real country, starting in January 2027 or from a historical start (2000, 2008, 2014, 2022). The interface is in Polish and English; you can switch in the settings.*
 
 ## Uruchomienie
 
@@ -44,15 +44,17 @@ Model lokalny jest używany, gdy nie ma dostawcy z kluczem albo gdy dostawca odm
 | `crates/ni-economy` | rynki, firmy, handel, budżet, banki, szara strefa |
 | `crates/ni-politics` | parlament, partie, ustawy, wybory, ustrój |
 | `crates/ni-people` | postacie, sekrety, przecieki, służby, media |
-| `crates/ni-society` | grupy społeczne, nastroje, protesty |
-| `crates/ni-nations` | dyplomacja, bloki, sankcje, wojna, AI państw |
+| `crates/ni-society` | grupy społeczne, nastroje, protesty, wyznania, pandemie, pokolenia |
+| `crates/ni-nations` | dyplomacja, bloki, sankcje, organizacje międzynarodowe, wojna, AI państw |
 | `crates/ni-climate` | pogoda, plony, klęski, zarządzanie kryzysowe |
+| `crates/ni-military` | związki taktyczne, front, bitwy, lotnictwo, flota, uderzenia strategiczne, siły jądrowe |
+| `crates/ni-tech` | dziedziny techniki mierzone rokiem rozwoju, przełomy, wyścigi, megaprojekty |
 | `crates/ni-llm` | dostawcy modeli |
 | `crates/ni-server` | serwer, protokół, tryb wsadowy |
 | `client` | gra w Godot: mapa i interfejs |
 | `data` | dane świata i teksty, źródła w `data/SOURCES.md` |
 
-Opis zasad jest w `docs/SPEC.md`, protokołu w `docs/PROTOCOL.md`.
+Opis zasad jest w `docs/SPEC.md`, protokołu w `docs/PROTOCOL.md`, plan i kolejka prac w `docs/PLAN.md`. Projekt jest w budowie: gospodarka w horyzoncie kilkudziesięciu lat i starty historyczne są jeszcze strojone.
 
 ```sh
 tools/build.sh test --release --workspace
