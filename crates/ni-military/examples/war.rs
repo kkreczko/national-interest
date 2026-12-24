@@ -5,7 +5,7 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let (seed, months): (u64, u32) = (args[1].parse().expect("ziarno"), args[2].parse().expect("miesiące"));
     let data = Arc::new(GameData::load(&GameData::locate()).expect("dane"));
-    let mut e = Engine::new(data.clone(), vec![Box::new(ni_nations::NationsSystem), Box::new(ni_military::MilitarySystem)], Box::new(ni_nations::Strategist), seed, "pl");
+    let mut e = Engine::new(data.clone(), vec![Box::new(ni_nations::NationsSystem), Box::new(ni_tech::TechSystem), Box::new(ni_military::MilitarySystem)], Box::new(ni_nations::Strategist), seed, "pl");
     for c in &mut e.world.countries { c.politics.capital = 100.0; c.politics.approval = 0.5; c.politics.stability = 0.6; c.services.points = 20.0; }
     let id = |k: &str| data.find_country(k).expect("państwo");
     for k in args.get(4).map_or("USA,CHN,RUS,UKR,POL,DEU,FRA,TUR,LTU", |s| s.as_str()).split(',') {

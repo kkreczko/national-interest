@@ -65,7 +65,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             front::bury(w.country_mut(o.by), 0.35 * men * k);
         }
         let toll = match o.rule { Grip::Mild => 0.0, Grip::Firm => 1e-6, Grip::Harsh => 1.2e-5 } * (0.3 + o.resistance);
-        if toll > 0.0 { front::bomb(w, o.region, 0.0, toll); }
+        if toll > 0.0 { front::bomb(w, o.region, 0.0, toll, f64::INFINITY); }
         let cause = w.wars.iter().rev().find(|x| side_of(x, o.by).is_some() && side_of(x, owner).is_some()).map(|x| x.cause);
         if o.rule == Grip::Harsh {
             for x in w.country_ids().collect::<Vec<_>>() { if x != o.by && w.diplomacy.score(x, o.by) < 60.0 { w.diplomacy.add_score(x, o.by, -0.12); } }
