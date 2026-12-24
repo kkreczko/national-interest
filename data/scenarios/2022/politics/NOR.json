@@ -1,0 +1,259 @@
+{
+ "next_election": "2025-09",
+ "parties": [
+  {
+   "short": "PRA",
+   "name_pl": "Partia Pracy Norwegii",
+   "name_en": "Norwegian Labour",
+   "color": "#e3000f",
+   "views": [
+    -0.3,
+    -0.2,
+    0.05,
+    -0.25
+   ],
+   "regional": false,
+   "strongholds": {
+    "NOR-IN": 0.3,
+    "NOR-TR": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 49,
+   "vote": 0.26,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2714
+  },
+  {
+   "short": "SPO",
+   "name_pl": "Partia Centrum Wsi",
+   "name_en": "Rural Centre Party",
+   "color": "#00843d",
+   "views": [
+    -0.15,
+    0.35,
+    0.05,
+    0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "NOR-IN": 0.6,
+    "NOR-NN": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 28,
+   "vote": 0.135,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1409
+  },
+  {
+   "short": "SVP",
+   "name_pl": "Lewica Nordycka",
+   "name_en": "Nordic Left",
+   "color": "#eb2e2d",
+   "views": [
+    -0.6,
+    -0.65,
+    -0.25,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 13,
+   "vote": 0.076,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "polls": 0.0793
+  },
+  {
+   "short": "PRW",
+   "name_pl": "Prawica Norweska",
+   "name_en": "Norwegian Conservatives",
+   "color": "#0065f1",
+   "views": [
+    0.6,
+    0.05,
+    0.05,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {
+    "NOR-OS": 0.2,
+    "NOR-VE": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 36,
+   "vote": 0.2,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2088
+  },
+  {
+   "short": "POS",
+   "name_pl": "Partia Postępu Norwegii",
+   "name_en": "Norwegian Progress",
+   "color": "#024c93",
+   "views": [
+    0.7,
+    0.45,
+    0.35,
+    0.4
+   ],
+   "regional": false,
+   "strongholds": {
+    "NOR-SO": 0.3,
+    "NOR-RO": 0.4,
+    "NOR-OS": -0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 21,
+   "vote": 0.116,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1211
+  },
+  {
+   "short": "CZE",
+   "name_pl": "Front Robotniczy",
+   "name_en": "Workers' Front",
+   "color": "#a00000",
+   "views": [
+    -0.9,
+    -0.55,
+    -0.2,
+    0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 8,
+   "vote": 0.047,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0491
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Norwescy Liberałowie",
+   "name_en": "Norwegian Liberals",
+   "color": "#00807b",
+   "views": [
+    0.3,
+    -0.55,
+    -0.4,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "NOR-OS": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 8,
+   "vote": 0.046,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.048
+  },
+  {
+   "short": "ZIE",
+   "name_pl": "Zieloni Norwegii",
+   "name_en": "Norwegian Greens",
+   "color": "#377e22",
+   "views": [
+    -0.25,
+    -0.75,
+    -0.35,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {
+    "NOR-OS": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 3,
+   "vote": 0.04,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0418
+  },
+  {
+   "short": "CHR",
+   "name_pl": "Chrześcijańska Partia Norwegii",
+   "name_en": "Norwegian Christians",
+   "color": "#fdb913",
+   "views": [
+    0.15,
+    0.8,
+    0.15,
+    -0.05
+   ],
+   "regional": false,
+   "strongholds": {
+    "NOR-SO": 0.8,
+    "NOR-RO": 0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 3,
+   "vote": 0.038,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0397
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.22,
+  "vat": 0.25,
+  "vat_food": 0.15,
+  "income_tax_low": 0.1205,
+  "income_tax_mid": 0.2711,
+  "income_tax_high": 0.474,
+  "social_contributions": 0.21,
+  "retirement_age": 66.7,
+  "minimum_wage": 0.55,
+  "conscription": 0.55,
+  "abortion_access": 0.95,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.5,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.25,
+  "decentralization": 0.6,
+  "immigration": 0.4,
+  "wealth_tax": 0.011,
+  "resource_royalty": 0.78,
+  "carbon_tax": 0.765,
+  "union_rights": 0.8,
+  "alcohol_control": 0.7,
+  "tuition_fees": 0.05,
+  "election_threshold": 0.04
+ }
+}

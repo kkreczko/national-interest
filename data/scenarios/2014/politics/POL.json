@@ -1,0 +1,198 @@
+{
+ "next_election": "2015-10",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "KD",
+  "next": "2015-05",
+  "term_months": 60,
+  "powers": 0.35,
+  "veto_override": 0.6
+ },
+ "parties": [
+  {
+   "short": "KD",
+   "name_pl": "Koalicja Demokratyczna",
+   "name_en": "Democratic Coalition",
+   "color": "#f28c28",
+   "views": [
+    0.25,
+    -0.05,
+    -0.05,
+    -0.7
+   ],
+   "regional": false,
+   "strongholds": {
+    "POL-PM": 0.4,
+    "POL-WP": 0.35,
+    "POL-ZP": 0.3,
+    "POL-LU": -0.6,
+    "POL-PK": -0.8
+   },
+   "leader": "",
+   "female": false,
+   "seats": 207,
+   "vote": 0.39,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.4046
+  },
+  {
+   "short": "RLU",
+   "name_pl": "Ruch Ludowy",
+   "name_en": "Rural Movement",
+   "color": "#2e8b57",
+   "views": [
+    -0.05,
+    0.3,
+    0.0,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {
+    "POL-LU": 0.3,
+    "POL-SK": 0.4,
+    "POL-MZ": 0.2,
+    "POL-SL": -0.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 28,
+   "vote": 0.084,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0871
+  },
+  {
+   "short": "PSO",
+   "name_pl": "Porządek i Solidarność",
+   "name_en": "Order and Solidarity",
+   "color": "#1f3a77",
+   "views": [
+    -0.15,
+    0.65,
+    0.45,
+    0.35
+   ],
+   "regional": false,
+   "strongholds": {
+    "POL-LU": 0.6,
+    "POL-PK": 0.8,
+    "POL-SK": 0.5,
+    "POL-PD": 0.4,
+    "POL-PM": -0.4,
+    "POL-WP": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 157,
+   "vote": 0.3,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3112
+  },
+  {
+   "short": "RUP",
+   "name_pl": "Wolny Wybór",
+   "name_en": "Free Choice Movement",
+   "color": "#f07b22",
+   "views": [
+    0.25,
+    -0.85,
+    -0.5,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 40,
+   "vote": 0.1,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1037
+  },
+  {
+   "short": "SLD",
+   "name_pl": "Demokratyczna Lewica",
+   "name_en": "Democratic Left",
+   "color": "#d1232a",
+   "views": [
+    -0.25,
+    -0.45,
+    0.0,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 27,
+   "vote": 0.08,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.083
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Mniejsze komitety",
+   "name_en": "Smaller Committees",
+   "color": "#8d99ae",
+   "views": [
+    0.0,
+    0.55,
+    0.2,
+    0.35
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 1,
+   "vote": 0.01,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0104
+  }
+ ],
+ "pillars": null,
+ "pillar_power": null,
+ "policies": {
+  "corporate_tax": 0.19,
+  "vat": 0.23,
+  "vat_food": 0.05,
+  "income_tax_low": 0.05,
+  "income_tax_mid": 0.13,
+  "income_tax_high": 0.32,
+  "social_contributions": 0.33,
+  "retirement_age": 62.0,
+  "minimum_wage": 0.5,
+  "conscription": 0.0,
+  "abortion_access": 0.25,
+  "same_sex_rights": 0.15,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.5,
+  "decentralization": 0.6,
+  "immigration": 0.3,
+  "child_benefit": 0.02,
+  "bank_levy": 0.0045,
+  "judicial_independence": 0.78,
+  "state_media": 0.4,
+  "sentencing": 0.55,
+  "election_threshold": 0.05
+ }
+}

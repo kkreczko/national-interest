@@ -1,0 +1,157 @@
+{
+ "next_election": "2002-05",
+ "parties": [
+  {
+   "short": "PRO",
+   "name_pl": "Zieloni i Praca",
+   "name_en": "Greens and Labour",
+   "color": "#e4003a",
+   "views": [
+    -0.55,
+    -0.65,
+    -0.25,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {
+    "NLD-NH": 0.4,
+    "NLD-UT": 0.2,
+    "NLD-NN": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 45,
+   "vote": 0.29,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2968
+  },
+  {
+   "short": "VVD",
+   "name_pl": "Ludowcy Wolności",
+   "name_en": "People's Liberals",
+   "color": "#f58220",
+   "views": [
+    0.65,
+    0.05,
+    0.25,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 38,
+   "vote": 0.247,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2528
+  },
+  {
+   "short": "D66",
+   "name_pl": "Nowi Demokraci",
+   "name_en": "New Democrats of the Netherlands",
+   "color": "#00b13c",
+   "views": [
+    0.0,
+    -0.7,
+    -0.4,
+    -0.75
+   ],
+   "regional": false,
+   "strongholds": {
+    "NLD-UT": 0.3,
+    "NLD-NH": 0.3,
+    "NLD-ZE": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 14,
+   "vote": 0.09,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0921
+  },
+  {
+   "short": "CDA",
+   "name_pl": "Centrum Chrześcijańskie",
+   "name_en": "Christian Centre",
+   "color": "#2bb673",
+   "views": [
+    0.15,
+    0.25,
+    0.05,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "NLD-OV": 0.4,
+    "NLD-LI": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 29,
+   "vote": 0.18,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1842
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Małe partie",
+   "name_en": "Small Parties",
+   "color": "#7f8c8d",
+   "views": [
+    -0.25,
+    0.3,
+    -0.1,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {
+    "NLD-ZE": 0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 24,
+   "vote": 0.17,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.174
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.35,
+  "vat": 0.175,
+  "vat_food": 0.075,
+  "income_tax_low": 0.0995,
+  "income_tax_mid": 0.3539,
+  "income_tax_high": 0.6,
+  "social_contributions": 0.28,
+  "retirement_age": 64.5,
+  "minimum_wage": 0.5,
+  "conscription": 0.0,
+  "abortion_access": 0.95,
+  "same_sex_rights": 0.7,
+  "gun_rights": 0.15,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 1.0,
+  "religion_state": 0.1,
+  "decentralization": 0.6,
+  "immigration": 0.45,
+  "drug_policy": 0.3,
+  "labor_protection": 0.55,
+  "working_week": 36.0,
+  "election_threshold": 0.0067
+ }
+}

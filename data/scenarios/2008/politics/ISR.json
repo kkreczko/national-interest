@@ -1,0 +1,278 @@
+{
+ "next_election": "2010-11",
+ "parties": [
+  {
+   "short": "KAD",
+   "name_pl": "Ku Przyszłości",
+   "name_en": "Forward Centre",
+   "color": "#2a7ab8",
+   "views": [
+    0.3,
+    -0.1,
+    0.2,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 29,
+   "vote": 0.22,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.234
+  },
+  {
+   "short": "DEM",
+   "name_pl": "Socjaldemokraci Izraela",
+   "name_en": "Social Democrats of Israel",
+   "color": "#d6336c",
+   "views": [
+    -0.45,
+    -0.6,
+    -0.45,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {
+    "ISR-TA": 0.5,
+    "ISR-HA": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 19,
+   "vote": 0.15,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1596
+  },
+  {
+   "short": "SHA",
+   "name_pl": "Strażnicy Tory",
+   "name_en": "Guardians of the Torah",
+   "color": "#111111",
+   "views": [
+    -0.35,
+    1.0,
+    0.35,
+    0.3
+   ],
+   "regional": false,
+   "strongholds": {
+    "ISR-JM": 0.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 12,
+   "vote": 0.095,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1011
+  },
+  {
+   "short": "SRO",
+   "name_pl": "Nasz Dom",
+   "name_en": "Our Common Home",
+   "color": "#1f4e9c",
+   "views": [
+    0.45,
+    -0.35,
+    0.6,
+    0.7
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.09,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0957
+  },
+  {
+   "short": "PEN",
+   "name_pl": "Partia Emerytów",
+   "name_en": "Pensioners' Voice",
+   "color": "#a0522d",
+   "views": [
+    -0.4,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 7,
+   "vote": 0.06,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0638
+  },
+  {
+   "short": "LIK",
+   "name_pl": "Blok Narodowy",
+   "name_en": "National Bloc",
+   "color": "#1f5aa8",
+   "views": [
+    0.4,
+    0.5,
+    0.45,
+    0.55
+   ],
+   "regional": false,
+   "strongholds": {
+    "ISR-JM": 0.2,
+    "ISR-D": 0.3,
+    "ISR-TA": -0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 12,
+   "vote": 0.09,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0957
+  },
+  {
+   "short": "REL",
+   "name_pl": "Syjonizm Wiary",
+   "name_en": "Zionism of Faith",
+   "color": "#5c8001",
+   "views": [
+    0.25,
+    0.95,
+    0.85,
+    0.95
+   ],
+   "regional": false,
+   "strongholds": {
+    "ISR-JM": 0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 9,
+   "vote": 0.07,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0745
+  },
+  {
+   "short": "UTJ",
+   "name_pl": "Sojusz Tory",
+   "name_en": "Torah Alliance",
+   "color": "#444444",
+   "views": [
+    -0.25,
+    1.0,
+    0.25,
+    0.15
+   ],
+   "regional": false,
+   "strongholds": {
+    "ISR-JM": 1.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.047,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.05
+  },
+  {
+   "short": "MER",
+   "name_pl": "Świecka Lewica",
+   "name_en": "Secular Left",
+   "color": "#4caf50",
+   "views": [
+    -0.5,
+    -0.85,
+    -0.6,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 5,
+   "vote": 0.038,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0404
+  },
+  {
+   "short": "ARB",
+   "name_pl": "Front Arabski",
+   "name_en": "Arab Front",
+   "color": "#1f7a1f",
+   "views": [
+    -0.6,
+    0.15,
+    -0.4,
+    -0.15
+   ],
+   "regional": false,
+   "strongholds": {
+    "ISR-Z": 1.2,
+    "ISR-HA": 0.6,
+    "ISR-TA": -1.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.08,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0851
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.27,
+  "vat": 0.155,
+  "vat_food": 0.155,
+  "income_tax_low": 0.097,
+  "income_tax_mid": 0.2328,
+  "income_tax_high": 0.47,
+  "social_contributions": 0.13,
+  "retirement_age": 64.2,
+  "minimum_wage": 0.45,
+  "conscription": 0.95,
+  "abortion_access": 0.75,
+  "same_sex_rights": 0.7,
+  "gun_rights": 0.45,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.65,
+  "decentralization": 0.3,
+  "immigration": 0.25,
+  "spend_intelligence": 0.004,
+  "surveillance": 0.5,
+  "police_powers": 0.5,
+  "private_healthcare": 0.35,
+  "minority_rights": 0.4,
+  "election_threshold": 0.0325
+ }
+}

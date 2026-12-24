@@ -1,0 +1,222 @@
+{
+ "next_election": "2002-06",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "DRO",
+  "next": "2002-04",
+  "term_months": 60,
+  "powers": 0.8,
+  "veto_override": 0.0
+ },
+ "parties": [
+  {
+   "short": "SOC",
+   "name_pl": "Partia Socjalistyczna Francji",
+   "name_en": "French Socialists",
+   "color": "#ed4a8b",
+   "views": [
+    -0.45,
+    -0.45,
+    -0.2,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "FRA-OCC": 0.3,
+    "FRA-BRE": 0.2,
+    "FRA-NAQ": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 255,
+   "vote": 0.24,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2532
+  },
+  {
+   "short": "KOM",
+   "name_pl": "Komuniści Francji",
+   "name_en": "Communists of France",
+   "color": "#c8102e",
+   "views": [
+    -0.85,
+    -0.3,
+    0.0,
+    0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 35,
+   "vote": 0.1,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1055
+  },
+  {
+   "short": "ECO",
+   "name_pl": "Francuscy Zieloni",
+   "name_en": "French Greens",
+   "color": "#3aa655",
+   "views": [
+    -0.5,
+    -0.7,
+    -0.45,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 7,
+   "vote": 0.068,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0717
+  },
+  {
+   "short": "TER",
+   "name_pl": "Terytoria i Wolność",
+   "name_en": "Territories and Freedom",
+   "color": "#a0a0a0",
+   "views": [
+    -0.1,
+    0.05,
+    -0.2,
+    0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "FRA-COR": 1.0,
+    "FRA-OCC": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 33,
+   "vote": 0.07,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0738
+  },
+  {
+   "short": "DRO",
+   "name_pl": "Prawica Republiki",
+   "name_en": "Right of the Republic",
+   "color": "#0066cc",
+   "views": [
+    0.5,
+    0.5,
+    0.35,
+    0.05
+   ],
+   "regional": false,
+   "strongholds": {
+    "FRA-ARA": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 140,
+   "vote": 0.17,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1793
+  },
+  {
+   "short": "DCE",
+   "name_pl": "Demokraci Centrum",
+   "name_en": "Centre Democrats",
+   "color": "#ff8f3c",
+   "views": [
+    0.2,
+    0.0,
+    -0.1,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "FRA-NAQ": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 106,
+   "vote": 0.15,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1582
+  },
+  {
+   "short": "RAN",
+   "name_pl": "Ruch Narodowy",
+   "name_en": "National Movement",
+   "color": "#0d2b5c",
+   "views": [
+    -0.05,
+    0.65,
+    0.6,
+    0.8
+   ],
+   "regional": false,
+   "strongholds": {
+    "FRA-HDF": 0.5,
+    "FRA-PAC": 0.4,
+    "FRA-GES": 0.35,
+    "FRA-OCC": 0.2,
+    "FRA-COR": 0.3,
+    "FRA-IDF": -0.7,
+    "FRA-BRE": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 1,
+   "vote": 0.15,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.1582
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.367,
+  "vat": 0.206,
+  "vat_food": 0.0566,
+  "income_tax_low": 0.0638,
+  "income_tax_mid": 0.2125,
+  "income_tax_high": 0.54,
+  "social_contributions": 0.42,
+  "retirement_age": 60.3,
+  "minimum_wage": 0.5,
+  "conscription": 0.35,
+  "abortion_access": 1.0,
+  "same_sex_rights": 0.7,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.05,
+  "decentralization": 0.35,
+  "immigration": 0.4,
+  "union_rights": 0.65,
+  "labor_protection": 0.75,
+  "working_week": 35.0,
+  "wealth_tax": 0.006,
+  "property_tax": 0.012,
+  "executive_power": 0.65,
+  "carbon_tax": 0.1,
+  "election_threshold": 0.125
+ }
+}

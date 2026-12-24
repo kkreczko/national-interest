@@ -1,0 +1,7 @@
+{
+"UKR-DON": {"occupied_by": null},
+"UKR-LUH": {"occupied_by": null},
+"DEU-BY": {"plants_mw": {"coal": 186, "gas": 3823, "oil": 440, "nuclear": 1450, "hydro": 1283, "wind": 2227, "solar": 13267, "other": 1855}},
+"DEU-BW": {"plants_mw": {"coal": 2756, "gas": 972, "oil": 556, "nuclear": 1300, "hydro": 1370, "wind": 1565, "solar": 6810, "other": 1265}},
+"DEU-NI": {"plants_mw": {"coal": 1124, "gas": 2816, "oil": 185, "nuclear": 1350, "hydro": 246, "wind": 12642, "solar": 6625, "other": 1089}}
+}

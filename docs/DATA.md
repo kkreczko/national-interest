@@ -39,6 +39,49 @@ Wskaźniki procentowe zapisujemy jako ułamki (0.05, nie 5). Wskaźniki rządzen
 ## `data/world/network.json`
 `basins`: morza (id, name_pl, name_en, lat, lon). `edges`: `{a, b, mode:"road|rail|sea|pipeline_oil|pipeline_gas|power", km, capacity, name_pl?, name_en?}`; `a`/`b` to id regionu lub akwenu. `capacity`: road/rail/sea w mln t rocznie, pipeline w TWh rocznie, power w MW. Cieśniny i kanały (Bosfor, Suez, Panama, Malakka, Ormuz, Gibraltar, Bab al-Mandab, Sund) to osobne nazwane krawędzie między akwenami.
 
+## `data/scenarios/<rok>/`
+Starty historyczne: 1 stycznia 2000, 2008, 2014 i 2022. Katalog z plikiem `countries.json` jest rokiem startu; rok 2027 nie ma katalogu i czyta same dane bazowe. Pliki tworzy `tools/build_scenarios.py` (liczby) z tablic `tools/era_tables.py` (gospodarka, waluty, sieci), `tools/era_nations.py` (relacje, traktaty, embarga) i `tools/era_politics.py` (partie, ustroje, polityki). Szeregi pobiera `tools/fetch_series.py`.
+
+Zasada nakładania: klucz najwyższego poziomu z pliku scenariusza zastępuje cały klucz bazowy, `null` go usuwa, a klucze niewymienione zostają bez zmian. Nakłada je `GameData::load_start(root, rok)`, więc każdy moduł czytający `data.countries`, `data.regions` albo `data.extra(plik)` dostaje dane epoki bez własnych zmian.
+
+| Plik | Treść |
+|---|---|
+| `countries.json` | `{ISO3: łata}`: `ind` w całości, `production`, `minerals`, `crops`, `shadow`, `currency`, `blocs`, `nuclear`, `estimated`, czasem `name_*` i `specialties` |
+| `regions.json` | `{region: łata}`: `occupied_by`, `plants_mw` |
+| `network.json` | `{"a\|b\|tryb\|name_en": przepustowość}` |
+| `politics/<ISO>.json`, `politics/defaults.json`, `politics/powers.json` | łaty plików z `data/politics` |
+| `nations/setup.json` | jak `data/nations/setup.json`, dodatkowo `trouble: {region: [zniszczenia, niepokoje]}` |
+
+Nieznane państwo, region albo połączenie w łacie przerywa wczytywanie. Ludność regionów i miast skaluje się do ludności państwa z danego roku.
+
+**Jak liczymy.** PKB i ludność na 1 stycznia roku Y to średnia geometryczna z Y−1 i Y. Bezrobocie, dochody i wydatki państwa, PKB PPP i inne udziały: średnia z Y−1 i Y. Dług, rezerwy i giełda: koniec Y−1. Inflacja: jak w danych bazowych (grudzień Y−1 i średnia Y). Wzrost: średnia z Y−4…Y−1. Kurs: średnia z Y−1 i Y. Uprawy: średnia z trzech poprzednich lat. Luka w szeregu to interpolacja albo najbliższy rok (do 10 lat), a przy braku szeregu wartość z 2027 r. przeskalowana tak, jak zmieniła się u siedmiu podobnych państw. Każde takie pole trafia na listę `estimated`.
+
+**Szacunki z wiedzy ogólnej, bez źródła liczbowego:** stawki podatków i pozostałe polityki, udziały w wydobyciu rud i produkcji narkotyków, liczba żołnierzy w większych armiach, sprzęt i wyszkolenie, głowice, relacje między państwami, zniszczenia i niepokoje, przepustowość rurociągów w dawnych latach, liczby dla państw bez statystyk (Korea Północna, Kuba, Somalia, Sudan Południowy, Syria, Afganistan, Irak, częściowo Wenezuela). Liczba miejsc partii i poparcie odpowiadają w przybliżeniu prawdziwym parlamentom z tej daty; nazwy partii są zmyślone, a ludzi losuje gra (puste nazwisko w pliku).
+
+**Uproszczenia**
+- Mapa jest dzisiejsza. Kosowo i Czarnogóra są osobnymi państwami już w 2000 r. (Czarnogóra z unią celną i paktem obronnym z Serbią), Timor Wschodni także.
+- Sudan Południowy w 2000 r. walczy z Sudanem jako osobne państwo, w 2008 r. ma autonomię i własny rząd.
+- Krym należy do Ukrainy w 2000, 2008 i 2014 r. W 2022 r. trzyma go Rosja, a front przecina obwody doniecki i ługański, które formalnie zostają przy Ukrainie.
+- Wojny z przeciwnikiem niepaństwowym (Czeczenia, Irak, Afganistan, Syria, Kolumbia, Sri Lanka) to zniszczenia i niepokoje w regionach oraz niska stabilność, bo model wojny zna tylko państwa.
+- Waluty po denominacji mają dzisiejszy kod i jednostkę (np. lira turecka z 2000 r. jest liczona w nowych lirach). Państwa przyjmujące euro później mają swoje dawne waluty.
+- Podział PKB między regiony i specjalizacje branż są dzisiejsze, z wyjątkiem kilku branż (baterie, energia odnawialna, elektronika) w tabeli `SPECIAL`.
+- Terminy wyborów to terminy ustawowe znane w dniu startu, nie późniejsze wybory przedterminowe. Chorwacja 2000 i Portugalia 2022 mają wybory w lutym zamiast w styczniu, a Korea Południowa 2008 od razu prezydenta elekta.
+- Sieć ma tylko dzisiejsze gazociągi, więc przed 2020 r. część odcinków zastępuje dawne trasy (`SEGMENTS` w `era_tables.py`): Balkan Stream w Serbii gra dostawy z Węgier, BRUA i europejska nitka TurkStream dawny Korytarz Transbałkański, a Iași-Chișinău dostawy do Mołdawii.
+- Na starcie model gospodarki odtwarza PKB dużych państw z dokładnością do ok. 6% (Indie w 2000 r. 11% poniżej danych). Najbiedniejsze i naftowe państwa odchylają się zwykle o 10–30%, podobnie jak w starcie 2027; najbardziej Afganistan (2008: −55%, 2014: −43%), Tadżykistan (2022: −35%), Sudan Południowy i Mongolia (2000: +80% i +73%).
+- Wielonarodowe misje (ISAF, wojska w Iraku) widać tylko jako prawo do baz.
+
+### Etap drugi: zimna wojna (notatka, bez wdrożenia)
+**Mapa.** ZSRR da się złożyć z dzisiejszych regionów RUS, UKR, BLR, MDA, EST, LVA, LTU i jednoregionowych GEO, ARM, AZE, KAZ, UZB, TKM, KGZ, TJK. Jugosławia to SVN, HRV, BIH, SRB, MNE, KOS, MKD, Czechosłowacja CZE i SVK, a Jemen trzeba by podzielić na dwa. NRD to DEU-BB, MV, SN, ST, TH i wschodnia część Berlina; Berlin jest dziś jednym regionem, więc potrzebuje podziału albo umowy, że w całości należy do jednej strony.
+
+**Model państwa.** Dziś państwo to numer w stałej liście, a region ma na stałe `iso3`. Potrzebne są:
+1. lista państw zależna od roku (`countries.json` scenariusza z wpisami dodanymi i usuniętymi) oraz właściciel regionu w scenariuszu (`owner`) zamiast stałego `iso3`;
+2. państwa uśpione, które mogą powstać w trakcie gry: rozpad ZSRR i Jugosławii, zjednoczenie Niemiec. Wymaga to podziału i łączenia ksiąg (`Ledger`), długu, wojska, głowic, firm i sieci;
+3. dane w plikach kluczowanych kodem ISO (`politics`, `society`, `people/cultures`, `tech/levels`) dla SUN, YUG, CSK, DDR i kolory na mapie;
+4. gospodarka planowa: ceny urzędowe, plan zamiast rynku, niedobory, rubel transferowy i handel w RWPG. Bez tego kalibracja państw bloku nie ma sensu;
+5. bloki: Układ Warszawski, RWPG, EWG zamiast UE, COCOM jako embargo technologiczne.
+
+**Dane.** Bank Światowy ma ludność od 1960 r., a PKB części państw także, lecz dla republik ZSRR zwykle dopiero od 1987–1990. MFW zaczyna się w 1980 r. i nie obejmuje bloku wschodniego. Dla PKB nadaje się Maddison Project Database (CC BY 4.0; ZSRR, Jugosławia i Czechosłowacja jako całość, republiki od 1990 r. i pojedyncze lata wcześniej), dla energii OWID (ZSRR do 1984 r. jako całość), dla wojska SIPRI. Budżety, bezrobocie i ceny w bloku wschodnim trzeba oszacować. Rozsądne daty: 1992 r. (mapa prawie dzisiejsza, hiperinflacja, wojna w Bośni) jako etap przejściowy, a potem 1985 i 1962 r.
+
 ## `data/climate/`
 Tworzy je `tools/build_climate.py`. `regions.json`: jeden wpis na region, w kolejności `data/world/regions.json`. Tablice mają 12 miesięcy od stycznia. Wartości regionu to połowa średniej z obszaru i połowa z okolicy głównego miasta, norma 1991–2020.
 

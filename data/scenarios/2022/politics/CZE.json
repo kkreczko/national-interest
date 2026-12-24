@@ -1,0 +1,217 @@
+{
+ "next_election": "2025-10",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "CSD",
+  "next": "2023-01",
+  "term_months": 60,
+  "powers": 0.3,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "SPO",
+   "name_pl": "Blok Demokratyczny",
+   "name_en": "Democratic Bloc",
+   "color": "#1c4f9c",
+   "views": [
+    0.6,
+    0.3,
+    0.05,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "CZE-PR": 0.4,
+    "CZE-JV": 0.1,
+    "CZE-SZ": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 71,
+   "vote": 0.278,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3148
+  },
+  {
+   "short": "STA",
+   "name_pl": "Demokraci Samorządowi",
+   "name_en": "Municipal Democrats",
+   "color": "#5a7f1e",
+   "views": [
+    0.2,
+    -0.15,
+    -0.1,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "CZE-ST": 0.3,
+    "CZE-SV": 0.2,
+    "CZE-MO": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 33,
+   "vote": 0.126,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1427
+  },
+  {
+   "short": "PIR",
+   "name_pl": "Cyfrowi Zieloni",
+   "name_en": "Digital Greens",
+   "color": "#111111",
+   "views": [
+    -0.1,
+    -0.75,
+    -0.7,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {
+    "CZE-PR": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 4,
+   "vote": 0.03,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.034
+  },
+  {
+   "short": "ANO",
+   "name_pl": "Akcja Obywateli",
+   "name_en": "Citizens' Action",
+   "color": "#25297e",
+   "views": [
+    -0.1,
+    0.25,
+    0.25,
+    0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "CZE-MO": 0.4,
+    "CZE-SZ": 0.5,
+    "CZE-PR": -0.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 72,
+   "vote": 0.27,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3058
+  },
+  {
+   "short": "SPD",
+   "name_pl": "Czeska Ojczyzna",
+   "name_en": "Czech Homeland",
+   "color": "#c99700",
+   "views": [
+    0.05,
+    0.7,
+    0.55,
+    0.9
+   ],
+   "regional": false,
+   "strongholds": {
+    "CZE-MO": 0.3,
+    "CZE-PR": -0.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 20,
+   "vote": 0.096,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1087
+  },
+  {
+   "short": "CSD",
+   "name_pl": "Czeska Partia Pracy",
+   "name_en": "Czech Labour Democrats",
+   "color": "#f28c28",
+   "views": [
+    -0.4,
+    -0.2,
+    0.0,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 0,
+   "vote": 0.047,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0532
+  },
+  {
+   "short": "STC",
+   "name_pl": "Czeska Lewica",
+   "name_en": "Czech Left",
+   "color": "#a30000",
+   "views": [
+    -0.8,
+    0.5,
+    0.3,
+    0.8
+   ],
+   "regional": false,
+   "strongholds": {
+    "CZE-SZ": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 0,
+   "vote": 0.036,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0408
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.19,
+  "vat": 0.21,
+  "vat_food": 0.12,
+  "income_tax_low": 0.06,
+  "income_tax_mid": 0.12,
+  "income_tax_high": 0.23,
+  "social_contributions": 0.45,
+  "retirement_age": 64.7,
+  "minimum_wage": 0.42,
+  "conscription": 0.0,
+  "abortion_access": 0.9,
+  "same_sex_rights": 0.65,
+  "gun_rights": 0.65,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.1,
+  "decentralization": 0.5,
+  "immigration": 0.35,
+  "alcohol_control": 0.15,
+  "drug_policy": 0.4,
+  "election_threshold": 0.05
+ }
+}

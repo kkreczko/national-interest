@@ -1,0 +1,271 @@
+{
+ "next_election": "2022-10",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "LIB",
+  "next": "2022-10",
+  "term_months": 48,
+  "powers": 0.7,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "LIB",
+   "name_pl": "Partia Wolnego Narodu",
+   "name_en": "Free Nation Party",
+   "color": "#1f3f8f",
+   "views": [
+    0.55,
+    0.75,
+    0.5,
+    0.35
+   ],
+   "regional": false,
+   "strongholds": {
+    "BRA-SC": 0.7,
+    "BRA-RJ": 0.4,
+    "BRA-RS": 0.2,
+    "BRA-MT": 0.5,
+    "BRA-GO": 0.3,
+    "BRA-MA": -0.6,
+    "BRA-BA": -0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 76,
+   "vote": 0.14,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1421
+  },
+  {
+   "short": "UNP",
+   "name_pl": "Federacja Postępu",
+   "name_en": "Progress Federation",
+   "color": "#0091d5",
+   "views": [
+    0.45,
+    0.4,
+    0.15,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 65,
+   "vote": 0.11,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1117
+  },
+  {
+   "short": "REP",
+   "name_pl": "Republikanie",
+   "name_en": "Republicans",
+   "color": "#005faa",
+   "views": [
+    0.35,
+    0.75,
+    0.25,
+    0.1
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 31,
+   "vote": 0.05,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0508
+  },
+  {
+   "short": "CEN",
+   "name_pl": "Małe partie centrum",
+   "name_en": "Small Centre Parties",
+   "color": "#9aa5b1",
+   "views": [
+    0.25,
+    0.25,
+    0.05,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 107,
+   "vote": 0.24,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2437
+  },
+  {
+   "short": "PTB",
+   "name_pl": "Partia Ludzi Pracy",
+   "name_en": "Working People's Party",
+   "color": "#c4122d",
+   "views": [
+    -0.55,
+    -0.45,
+    -0.05,
+    0.15
+   ],
+   "regional": false,
+   "strongholds": {
+    "BRA-BA": 0.7,
+    "BRA-PE": 0.6,
+    "BRA-CE": 0.6,
+    "BRA-MA": 0.7,
+    "BRA-SC": -0.9,
+    "BRA-SP": -0.2,
+    "BRA-PR": -0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 53,
+   "vote": 0.105,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1066
+  },
+  {
+   "short": "MDB",
+   "name_pl": "Ruch Demokratyczny Brazylii",
+   "name_en": "Brazilian Democratic Movement",
+   "color": "#30914d",
+   "views": [
+    0.2,
+    0.15,
+    0.0,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "BRA-PA": 0.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 34,
+   "vote": 0.06,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0609
+  },
+  {
+   "short": "PSD",
+   "name_pl": "Demokraci Społeczni Centrum",
+   "name_en": "Social Centre Democrats",
+   "color": "#f5a800",
+   "views": [
+    0.25,
+    0.15,
+    0.0,
+    -0.15
+   ],
+   "regional": false,
+   "strongholds": {
+    "BRA-PR": 0.4,
+    "BRA-MG": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 35,
+   "vote": 0.06,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0609
+  },
+  {
+   "short": "PSB",
+   "name_pl": "Partia Socjaldemokracji Brazylii",
+   "name_en": "Social Democracy of Brazil",
+   "color": "#1f6fb5",
+   "views": [
+    0.45,
+    0.0,
+    0.05,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 32,
+   "vote": 0.06,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0609
+  },
+  {
+   "short": "ESQ",
+   "name_pl": "Socjalizm i Wolność",
+   "name_en": "Socialism and Liberty",
+   "color": "#ffcf00",
+   "views": [
+    -0.8,
+    -0.8,
+    -0.35,
+    -0.05
+   ],
+   "regional": false,
+   "strongholds": {
+    "BRA-RJ": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 80,
+   "vote": 0.16,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1624
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.34,
+  "vat": 0.18,
+  "vat_food": 0.07,
+  "income_tax_low": 0.05,
+  "income_tax_mid": 0.16,
+  "income_tax_high": 0.275,
+  "social_contributions": 0.31,
+  "retirement_age": 63.2,
+  "minimum_wage": 0.42,
+  "conscription": 0.4,
+  "abortion_access": 0.15,
+  "same_sex_rights": 0.9,
+  "gun_rights": 0.4,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.35,
+  "decentralization": 0.7,
+  "immigration": 0.4,
+  "tariff_general": 0.11,
+  "labor_protection": 0.6,
+  "wealth_tax": 0.0,
+  "inflation_target": 0.035,
+  "sentencing": 0.5,
+  "property_tax": 0.006,
+  "election_threshold": 0.02
+ }
+}

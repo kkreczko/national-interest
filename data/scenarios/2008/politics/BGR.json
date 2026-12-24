@@ -1,0 +1,146 @@
+{
+ "next_election": "2009-06",
+ "parties": [
+  {
+   "short": "BSP",
+   "name_pl": "Bułgarska Lewica Socjalna",
+   "name_en": "Bulgarian Social Left",
+   "color": "#d1232a",
+   "views": [
+    -0.4,
+    0.05,
+    0.15,
+    0.05
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 82,
+   "vote": 0.31,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3333
+  },
+  {
+   "short": "NDS",
+   "name_pl": "Ruch Odnowy Państwa",
+   "name_en": "State Renewal Movement",
+   "color": "#e3b505",
+   "views": [
+    0.4,
+    0.1,
+    0.05,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 53,
+   "vote": 0.2,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2151
+  },
+  {
+   "short": "PRA",
+   "name_pl": "Liga Praw Obywatelskich",
+   "name_en": "Citizens' Rights League",
+   "color": "#0f9bd7",
+   "views": [
+    0.2,
+    0.25,
+    0.35,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "BGR-SC": 0.5,
+    "BGR-NE": 0.6,
+    "BGR-NC": 0.5,
+    "BGR-SW": -1.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 34,
+   "vote": 0.13,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1398
+  },
+  {
+   "short": "ODS",
+   "name_pl": "Unia Sił Demokratycznych",
+   "name_en": "Union of Democratic Reform",
+   "color": "#1e6bb8",
+   "views": [
+    0.5,
+    0.2,
+    0.0,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 50,
+   "vote": 0.21,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2258
+  },
+  {
+   "short": "ATA",
+   "name_pl": "Zryw Narodowy",
+   "name_en": "National Upsurge",
+   "color": "#5b3a1e",
+   "views": [
+    -0.4,
+    0.75,
+    0.6,
+    0.9
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 21,
+   "vote": 0.08,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.086
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.1,
+  "vat": 0.2,
+  "vat_food": 0.2,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.1,
+  "income_tax_high": 0.1,
+  "social_contributions": 0.32,
+  "retirement_age": 62.900000000000006,
+  "minimum_wage": 0.47,
+  "conscription": 0.0,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.1,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.25,
+  "decentralization": 0.3,
+  "immigration": 0.25,
+  "election_threshold": 0.04
+ }
+}

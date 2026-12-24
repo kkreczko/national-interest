@@ -1,0 +1,169 @@
+{
+ "next_election": "2017-04",
+ "parties": [
+  {
+   "short": "POS",
+   "name_pl": "Postępowcy Wsi",
+   "name_en": "Rural Progressives",
+   "color": "#0b9444",
+   "views": [
+    0.1,
+    0.25,
+    0.0,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {
+    "ISL-LB": 0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 19,
+   "vote": 0.244,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.277
+  },
+  {
+   "short": "NIE",
+   "name_pl": "Partia Niezależności Islandii",
+   "name_en": "Icelandic Independence",
+   "color": "#00adef",
+   "views": [
+    0.6,
+    0.3,
+    0.1,
+    0.15
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 19,
+   "vote": 0.267,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3031
+  },
+  {
+   "short": "SOJ",
+   "name_pl": "Socjaldemokraci Islandii",
+   "name_en": "Icelandic Social Democrats",
+   "color": "#ea0138",
+   "views": [
+    -0.35,
+    -0.5,
+    -0.15,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 9,
+   "vote": 0.13,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1476
+  },
+  {
+   "short": "LEG",
+   "name_pl": "Lewica i Przyroda",
+   "name_en": "Left and Nature",
+   "color": "#5a8f3c",
+   "views": [
+    -0.6,
+    -0.65,
+    -0.25,
+    0.1
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 7,
+   "vote": 0.11,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1249
+  },
+  {
+   "short": "BRI",
+   "name_pl": "Jasna Islandia",
+   "name_en": "Bright Iceland",
+   "color": "#8e44ad",
+   "views": [
+    0.15,
+    -0.6,
+    -0.45,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.08,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0908
+  },
+  {
+   "short": "PIR",
+   "name_pl": "Wolna Sieć",
+   "name_en": "Free Network",
+   "color": "#2b2b2b",
+   "views": [
+    -0.15,
+    -0.7,
+    -0.8,
+    -0.2
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 3,
+   "vote": 0.05,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0568
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.2,
+  "vat": 0.255,
+  "vat_food": 0.1169,
+  "income_tax_low": 0.2,
+  "income_tax_mid": 0.33,
+  "income_tax_high": 0.46,
+  "social_contributions": 0.1,
+  "retirement_age": 66.0,
+  "minimum_wage": 0.5,
+  "conscription": 0.0,
+  "abortion_access": 0.9,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.5,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.4,
+  "immigration": 0.45,
+  "gender_equality": 0.9,
+  "alcohol_control": 0.6,
+  "union_rights": 0.85,
+  "election_threshold": 0.05
+ }
+}

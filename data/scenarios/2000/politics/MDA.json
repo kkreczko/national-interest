@@ -1,0 +1,130 @@
+{
+ "next_election": "2002-03",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "MOV",
+  "next": "2000-12",
+  "term_months": 48,
+  "powers": 0.35,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "MOV",
+   "name_pl": "Demokraci Mołdawii",
+   "name_en": "Democrats of Moldova",
+   "color": "#2f8fd0",
+   "views": [
+    0.0,
+    0.05,
+    0.15,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 24,
+   "vote": 0.18,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2368
+  },
+  {
+   "short": "CDM",
+   "name_pl": "Konwencja Demokratyczna",
+   "name_en": "Democratic Convention of Moldova",
+   "color": "#2e6fb7",
+   "views": [
+    0.35,
+    0.25,
+    0.0,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 26,
+   "vote": 0.19,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.25
+  },
+  {
+   "short": "CDF",
+   "name_pl": "Front Chadecki",
+   "name_en": "Christian Popular Front",
+   "color": "#e39a1f",
+   "views": [
+    0.2,
+    0.65,
+    0.15,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.09,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1184
+  },
+  {
+   "short": "KOM",
+   "name_pl": "Komuniści Mołdawii",
+   "name_en": "Communists of Moldova",
+   "color": "#c8102e",
+   "views": [
+    -0.6,
+    0.25,
+    0.4,
+    0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 40,
+   "vote": 0.3,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3947
+  }
+ ],
+ "regime": "SemiPresidential",
+ "pillars": null,
+ "pillar_power": null,
+ "policies": {
+  "corporate_tax": 0.28,
+  "vat": 0.2,
+  "vat_food": 0.08,
+  "income_tax_low": 0.128,
+  "income_tax_mid": 0.192,
+  "income_tax_high": 0.32,
+  "social_contributions": 0.24,
+  "retirement_age": 60.5,
+  "minimum_wage": 0.35,
+  "conscription": 0.7,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.15,
+  "gun_rights": 0.3,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.3,
+  "immigration": 0.3,
+  "election_threshold": 0.05
+ }
+}

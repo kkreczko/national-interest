@@ -1,0 +1,179 @@
+{
+ "next_election": "2016-02",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "UMI",
+  "next": "2017-06",
+  "term_months": 48,
+  "powers": 0.4,
+  "veto_override": 0.0
+ },
+ "parties": [
+  {
+   "short": "UMI",
+   "name_pl": "Umiarkowani Rozwoju",
+   "name_en": "Moderate Developers",
+   "color": "#00897b",
+   "views": [
+    0.35,
+    0.4,
+    0.35,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 30,
+   "vote": 0.2,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2
+  },
+  {
+   "short": "REF",
+   "name_pl": "Reformatorzy",
+   "name_en": "Reformists",
+   "color": "#43a047",
+   "views": [
+    0.0,
+    0.0,
+    -0.1,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {
+    "IRN-TEH": 0.3,
+    "IRN-AZE": 0.4,
+    "IRN-KOR": 0.4,
+    "IRN-CAS": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 20,
+   "vote": 0.14,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.14
+  },
+  {
+   "short": "PRY",
+   "name_pl": "Pryncypaliści",
+   "name_en": "Principlists",
+   "color": "#1b5e20",
+   "views": [
+    -0.1,
+    0.85,
+    0.8,
+    0.75
+   ],
+   "regional": false,
+   "strongholds": {
+    "IRN-KHO": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 140,
+   "vote": 0.4,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.4
+  },
+  {
+   "short": "FRN",
+   "name_pl": "Front Wytrwałości",
+   "name_en": "Steadfastness Front",
+   "color": "#0b3d0b",
+   "views": [
+    -0.3,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "regional": false,
+   "strongholds": {
+    "IRN-KHO": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 60,
+   "vote": 0.18,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.18
+  },
+  {
+   "short": "NIE",
+   "name_pl": "Niezależni",
+   "name_en": "Independents",
+   "color": "#90a4ae",
+   "views": [
+    -0.1,
+    0.45,
+    0.3,
+    0.25
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 40,
+   "vote": 0.08,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.08
+  }
+ ],
+ "ruler": {
+  "name": "",
+  "born": 1939,
+  "heir": null,
+  "clarity": 0.35
+ },
+ "policies": {
+  "corporate_tax": 0.25,
+  "vat": 0.08,
+  "vat_food": 0.04,
+  "income_tax_low": 0.0,
+  "income_tax_mid": 0.13,
+  "income_tax_high": 0.35,
+  "social_contributions": 0.3,
+  "retirement_age": 59.0,
+  "minimum_wage": 0.4,
+  "conscription": 0.85,
+  "abortion_access": 0.1,
+  "same_sex_rights": 0.0,
+  "gun_rights": 0.1,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 1.0,
+  "decentralization": 0.15,
+  "immigration": 0.2,
+  "election_fairness": 0.3,
+  "party_restrictions": 0.85,
+  "press_freedom": 0.08,
+  "internet_control": 0.75,
+  "gender_equality": 0.02,
+  "alcohol_control": 1.0,
+  "drug_policy": 0.95,
+  "sentencing": 0.95,
+  "capital_controls": 0.8,
+  "foreign_ownership": 0.15,
+  "subsidy_energy": 0.08,
+  "cb_independence": 0.1,
+  "inflation_target": 0.15,
+  "surveillance": 0.8,
+  "election_threshold": 0.0
+ }
+}

@@ -1,0 +1,190 @@
+{
+ "next_election": "2000-11",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "CDR",
+  "next": "2000-11",
+  "term_months": 60,
+  "powers": 0.45,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "CDR",
+   "name_pl": "Konwencja Demokratyczna Rumunii",
+   "name_en": "Democratic Convention of Romania",
+   "color": "#2e6fb7",
+   "views": [
+    0.4,
+    0.3,
+    0.0,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 122,
+   "vote": 0.3,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3525
+  },
+  {
+   "short": "PDL",
+   "name_pl": "Demokraci Rumunii",
+   "name_en": "Democrats of Romania",
+   "color": "#f28c28",
+   "views": [
+    0.4,
+    0.15,
+    0.15,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 53,
+   "vote": 0.13,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1528
+  },
+  {
+   "short": "WEG",
+   "name_pl": "Unia Węgrów",
+   "name_en": "Hungarian Union",
+   "color": "#2e7d4f",
+   "views": [
+    0.1,
+    0.5,
+    -0.1,
+    -0.45
+   ],
+   "regional": true,
+   "strongholds": {
+    "ROU-CE": 3.0,
+    "ROU-NV": 2.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 25,
+   "vote": 0.066,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0776
+  },
+  {
+   "short": "MNI",
+   "name_pl": "Mniejszości i niezrzeszeni",
+   "name_en": "Minorities and Independents",
+   "color": "#95a5a6",
+   "views": [
+    0.05,
+    0.1,
+    0.0,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 15,
+   "vote": 0.05,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0588
+  },
+  {
+   "short": "PSD",
+   "name_pl": "Socjaldemokraci Rumunii",
+   "name_en": "Romanian Social Democrats",
+   "color": "#e4022d",
+   "views": [
+    -0.3,
+    0.4,
+    0.2,
+    0.05
+   ],
+   "regional": false,
+   "strongholds": {
+    "ROU-SV": 0.5,
+    "ROU-SM": 0.3,
+    "ROU-NE": 0.2,
+    "ROU-VE": -0.3,
+    "ROU-NV": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 91,
+   "vote": 0.215,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2526
+  },
+  {
+   "short": "PRM",
+   "name_pl": "Wielka Ojczyzna",
+   "name_en": "Greater Homeland",
+   "color": "#7a1f1f",
+   "views": [
+    -0.3,
+    0.8,
+    0.75,
+    0.95
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 37,
+   "vote": 0.09,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.1058
+  }
+ ],
+ "chamber": {
+  "name_pl": "Izba Deputowanych",
+  "name_en": "Chamber of Deputies",
+  "seats": 343,
+  "voting": "Proportional",
+  "threshold": 0.05,
+  "constitutional": 0.667
+ },
+ "policies": {
+  "corporate_tax": 0.25,
+  "vat": 0.19,
+  "vat_food": 0.0995,
+  "income_tax_low": 0.16,
+  "income_tax_mid": 0.24,
+  "income_tax_high": 0.4,
+  "social_contributions": 0.37,
+  "retirement_age": 62.5,
+  "minimum_wage": 0.45,
+  "conscription": 0.7,
+  "abortion_access": 0.8,
+  "same_sex_rights": 0.1,
+  "gun_rights": 0.25,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.4,
+  "decentralization": 0.4,
+  "immigration": 0.2,
+  "election_threshold": 0.05
+ }
+}

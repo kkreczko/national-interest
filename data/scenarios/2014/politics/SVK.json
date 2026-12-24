@@ -1,0 +1,179 @@
+{
+ "next_election": "2016-03",
+ "parties": [
+  {
+   "short": "SME",
+   "name_pl": "Kurs Słowacki",
+   "name_en": "Slovak Course",
+   "color": "#d2232a",
+   "views": [
+    -0.4,
+    0.5,
+    0.45,
+    0.6
+   ],
+   "regional": false,
+   "strongholds": {
+    "SVK-ZA": 0.1,
+    "SVK-ST": 0.2,
+    "SVK-VY": 0.2,
+    "SVK-BL": -0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 83,
+   "vote": 0.44,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.5479
+  },
+  {
+   "short": "KDH",
+   "name_pl": "Ruch Chrześcijański",
+   "name_en": "Christian Movement",
+   "color": "#fdb913",
+   "views": [
+    0.15,
+    0.8,
+    0.1,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "SVK-VY": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 16,
+   "vote": 0.088,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1096
+  },
+  {
+   "short": "SLO",
+   "name_pl": "Słowacy Najpierw",
+   "name_en": "Slovaks First",
+   "color": "#8bc53f",
+   "views": [
+    -0.15,
+    0.6,
+    0.05,
+    -0.15
+   ],
+   "regional": false,
+   "strongholds": {
+    "SVK-ZA": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 16,
+   "vote": 0.086,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1071
+  },
+  {
+   "short": "MAD",
+   "name_pl": "Koalicja Węgierska",
+   "name_en": "Hungarian Community Coalition",
+   "color": "#4caf50",
+   "views": [
+    0.25,
+    0.35,
+    -0.1,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 13,
+   "vote": 0.07,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0872
+  },
+  {
+   "short": "SDK",
+   "name_pl": "Słowacka Koalicja Demokratyczna",
+   "name_en": "Slovak Democratic Coalition",
+   "color": "#1f8fd0",
+   "views": [
+    0.55,
+    0.2,
+    0.0,
+    -0.7
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.06,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0747
+  },
+  {
+   "short": "SAS",
+   "name_pl": "Wolny Rynek",
+   "name_en": "Free Market Slovakia",
+   "color": "#a4c639",
+   "views": [
+    0.85,
+    -0.25,
+    -0.45,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {
+    "SVK-BL": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.059,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0735
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.22,
+  "vat": 0.2,
+  "vat_food": 0.0435,
+  "income_tax_low": 0.0917,
+  "income_tax_mid": 0.1742,
+  "income_tax_high": 0.25,
+  "social_contributions": 0.45,
+  "retirement_age": 63.0,
+  "minimum_wage": 0.48,
+  "conscription": 0.0,
+  "abortion_access": 0.75,
+  "same_sex_rights": 0.15,
+  "gun_rights": 0.4,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.4,
+  "decentralization": 0.5,
+  "immigration": 0.2,
+  "press_freedom": 0.7,
+  "state_media": 0.45,
+  "bank_levy": 0.004,
+  "judicial_independence": 0.5,
+  "election_threshold": 0.05
+ }
+}

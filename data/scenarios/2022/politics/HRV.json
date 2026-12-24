@@ -1,0 +1,189 @@
+{
+ "next_election": "2024-07",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "SOC",
+  "next": "2024-12",
+  "term_months": 60,
+  "powers": 0.2,
+  "veto_override": 0.0
+ },
+ "parties": [
+  {
+   "short": "WSP",
+   "name_pl": "Wspólnota Chorwacka",
+   "name_en": "Croatian Community",
+   "color": "#1b4f9c",
+   "views": [
+    0.25,
+    0.55,
+    0.2,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "HRV-PA": 0.3,
+    "HRV-JA": 0.1,
+    "HRV-ZG": -0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 66,
+   "vote": 0.37,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3878
+  },
+  {
+   "short": "MNI",
+   "name_pl": "Mniejszości i Istria",
+   "name_en": "Minorities and Istria",
+   "color": "#2e8b57",
+   "views": [
+    -0.15,
+    -0.3,
+    -0.2,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 13,
+   "vote": 0.08,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "polls": 0.0839
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Chorwacji",
+   "name_en": "Croatian Social Democrats",
+   "color": "#d7141a",
+   "views": [
+    -0.35,
+    -0.4,
+    -0.1,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {
+    "HRV-SJ": 0.2,
+    "HRV-PA": -0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 41,
+   "vote": 0.25,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2621
+  },
+  {
+   "short": "RUC",
+   "name_pl": "Chorwaccy Patrioci",
+   "name_en": "Croatian Patriots",
+   "color": "#0a2342",
+   "views": [
+    0.15,
+    0.9,
+    0.5,
+    0.6
+   ],
+   "regional": false,
+   "strongholds": {
+    "HRV-PA": 0.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 16,
+   "vote": 0.11,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1153
+  },
+  {
+   "short": "MOS",
+   "name_pl": "Chorwacki Kompas",
+   "name_en": "Croatian Compass",
+   "color": "#f58020",
+   "views": [
+    0.3,
+    0.8,
+    0.05,
+    0.3
+   ],
+   "regional": false,
+   "strongholds": {
+    "HRV-JA": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 8,
+   "vote": 0.074,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0776
+  },
+  {
+   "short": "MOZ",
+   "name_pl": "Zielone Miasto",
+   "name_en": "Green City",
+   "color": "#c9e265",
+   "views": [
+    -0.55,
+    -0.8,
+    -0.45,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {
+    "HRV-ZG": 0.8,
+    "HRV-PA": -0.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 7,
+   "vote": 0.07,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0734
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.18,
+  "vat": 0.25,
+  "vat_food": 0.05,
+  "income_tax_low": 0.0573,
+  "income_tax_mid": 0.1718,
+  "income_tax_high": 0.3,
+  "social_contributions": 0.33,
+  "retirement_age": 64.7,
+  "minimum_wage": 0.49,
+  "conscription": 0.0,
+  "abortion_access": 0.65,
+  "same_sex_rights": 0.55,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.4,
+  "decentralization": 0.4,
+  "immigration": 0.35,
+  "election_threshold": 0.05,
+  "press_freedom": 0.65,
+  "state_media": 0.4
+ }
+}

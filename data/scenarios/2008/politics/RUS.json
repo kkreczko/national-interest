@@ -1,0 +1,169 @@
+{
+ "next_election": "2011-12",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "JRO",
+  "next": "2008-03",
+  "term_months": 48,
+  "powers": 1.0,
+  "veto_override": 0.0
+ },
+ "parties": [
+  {
+   "short": "JRO",
+   "name_pl": "Siła Rosji",
+   "name_en": "Strength of Russia",
+   "color": "#2f6fb7",
+   "views": [
+    0.2,
+    0.45,
+    0.75,
+    0.4
+   ],
+   "regional": false,
+   "strongholds": {
+    "RUS-CAU": 0.6,
+    "RUS-TA": 0.4,
+    "RUS-BA": 0.3,
+    "RUS-MOW": -0.2,
+    "RUS-SPE": -0.2,
+    "RUS-ARK": -0.3,
+    "RUS-KHA": -0.3,
+    "RUS-SA": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 315,
+   "vote": 0.64,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.701
+  },
+  {
+   "short": "KOM",
+   "name_pl": "Partia Komunistyczna Ludu",
+   "name_en": "People's Communist Party",
+   "color": "#b22222",
+   "views": [
+    -0.85,
+    0.55,
+    0.5,
+    0.7
+   ],
+   "regional": false,
+   "strongholds": {
+    "RUS-IRK": 0.4,
+    "RUS-ORE": 0.2,
+    "RUS-OMS": 0.2,
+    "RUS-SA": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 57,
+   "vote": 0.116,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1271
+  },
+  {
+   "short": "NAC",
+   "name_pl": "Ruch Narodowo-Patriotyczny",
+   "name_en": "National Patriotic Movement",
+   "color": "#e8b500",
+   "views": [
+    0.05,
+    0.75,
+    0.8,
+    0.95
+   ],
+   "regional": false,
+   "strongholds": {
+    "RUS-KHA": 0.8,
+    "RUS-ZAB": 0.4,
+    "RUS-PRI": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 40,
+   "vote": 0.08,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0876
+  },
+  {
+   "short": "SPR",
+   "name_pl": "Sprawiedliwość Społeczna",
+   "name_en": "Social Justice",
+   "color": "#f39c12",
+   "views": [
+    -0.6,
+    0.5,
+    0.55,
+    0.75
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 38,
+   "vote": 0.077,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0843
+  }
+ ],
+ "ruler": {
+  "name": "",
+  "born": 1952,
+  "heir": {
+   "name": "",
+   "born": 1965
+  },
+  "clarity": 0.6
+ },
+ "term_months": 48,
+ "policies": {
+  "corporate_tax": 0.24,
+  "vat": 0.18,
+  "vat_food": 0.0818,
+  "income_tax_low": 0.1072,
+  "income_tax_mid": 0.1072,
+  "income_tax_high": 0.13,
+  "social_contributions": 0.3,
+  "retirement_age": 60.7,
+  "minimum_wage": 0.27,
+  "conscription": 0.75,
+  "abortion_access": 0.7,
+  "same_sex_rights": 0.2,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.45,
+  "decentralization": 0.15,
+  "immigration": 0.4,
+  "election_fairness": 0.3,
+  "party_restrictions": 0.6,
+  "press_freedom": 0.2,
+  "propaganda": 0.6,
+  "state_media": 0.8,
+  "internet_control": 0.1,
+  "surveillance": 0.5,
+  "capital_controls": 0.05,
+  "resource_royalty": 0.4,
+  "judicial_independence": 0.2,
+  "executive_power": 0.85,
+  "foreign_ownership": 0.4,
+  "assembly_rights": 0.35,
+  "crypto_policy": 0.4,
+  "election_threshold": 0.05
+ }
+}

@@ -1,0 +1,114 @@
+{
+ "parties": [
+  {
+   "short": "DWR",
+   "name_pl": "Dwór sułtana",
+   "name_en": "Sultan's Court",
+   "color": "#db161b",
+   "leader": "",
+   "female": false,
+   "views": [
+    0.25,
+    0.35,
+    0.7,
+    -0.25
+   ],
+   "seats": 60,
+   "vote": 1.0,
+   "polls": 1.0,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "KUP",
+   "name_pl": "Kupcy Maskatu",
+   "name_en": "Muscat Merchants",
+   "color": "#008000",
+   "leader": "",
+   "female": false,
+   "views": [
+    0.65,
+    0.15,
+    0.4,
+    -0.45
+   ],
+   "seats": 15,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "OMN-MUS": 0.3
+   }
+  },
+  {
+   "short": "PLE",
+   "name_pl": "Starszyzna plemienna",
+   "name_en": "Tribal Elders",
+   "color": "#a67c52",
+   "leader": "",
+   "female": false,
+   "views": [
+    -0.2,
+    0.8,
+    0.5,
+    0.1
+   ],
+   "seats": 15,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "OMN-DHO": 0.5
+   }
+  }
+ ],
+ "next_election": "2023-10",
+ "ruler": {
+  "name": "",
+  "born": 1954,
+  "heir": {
+   "name": "",
+   "born": 1989
+  },
+  "clarity": 0.85
+ },
+ "policies": {
+  "corporate_tax": 0.15,
+  "vat": 0.05,
+  "vat_food": 0.0,
+  "income_tax_low": 0.0,
+  "income_tax_mid": 0.0,
+  "income_tax_high": 0.0,
+  "social_contributions": 0.15,
+  "retirement_age": 64.7,
+  "minimum_wage": 0.35,
+  "conscription": 0.0,
+  "abortion_access": 0.1,
+  "same_sex_rights": 0.0,
+  "gun_rights": 0.15,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.7,
+  "decentralization": 0.1,
+  "immigration": 0.5,
+  "election_fairness": 0.25,
+  "party_restrictions": 0.95,
+  "alcohol_control": 0.6,
+  "subsidy_energy": 0.03,
+  "resource_royalty": 0.7,
+  "executive_power": 0.9,
+  "election_threshold": 0.0
+ }
+}

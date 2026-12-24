@@ -1,0 +1,209 @@
+{
+ "next_election": "2012-05",
+ "parties": [
+  {
+   "short": "FIF",
+   "name_pl": "Centrum Republikańskie",
+   "name_en": "Republican Centre",
+   "color": "#66bb66",
+   "views": [
+    0.15,
+    0.1,
+    0.05,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "IRL-S": 0.2,
+    "IRL-NW": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 78,
+   "vote": 0.416,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.4211
+  },
+  {
+   "short": "PDE",
+   "name_pl": "Postępowi Liberałowie",
+   "name_en": "Progressive Free Liberals",
+   "color": "#5b3f8c",
+   "views": [
+    0.8,
+    -0.1,
+    -0.1,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 2,
+   "vote": 0.027,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0273
+  },
+  {
+   "short": "ECO",
+   "name_pl": "Irlandzcy Zieloni",
+   "name_en": "Irish Ecologists",
+   "color": "#5aa02c",
+   "views": [
+    -0.15,
+    -0.6,
+    -0.3,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.047,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0476
+  },
+  {
+   "short": "NZL",
+   "name_pl": "Niezależni regionalni",
+   "name_en": "Regional Independents",
+   "color": "#95a5a6",
+   "views": [
+    0.15,
+    0.35,
+    0.0,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "IRL-NW": 0.3,
+    "IRL-S": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 5,
+   "vote": 0.058,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "polls": 0.0587
+  },
+  {
+   "short": "FIG",
+   "name_pl": "Unia Gaelów",
+   "name_en": "Gaelic Union",
+   "color": "#6699ff",
+   "views": [
+    0.4,
+    0.0,
+    0.1,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {
+    "IRL-EM": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 51,
+   "vote": 0.27,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2733
+  },
+  {
+   "short": "PRA",
+   "name_pl": "Partia Pracy Irlandii",
+   "name_en": "Irish Labour",
+   "color": "#cc0000",
+   "views": [
+    -0.45,
+    -0.55,
+    -0.25,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {
+    "IRL-EM": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 20,
+   "vote": 0.1,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1012
+  },
+  {
+   "short": "SIN",
+   "name_pl": "Republikanie Irlandii",
+   "name_en": "United Irish Republicans",
+   "color": "#326760",
+   "views": [
+    -0.5,
+    -0.3,
+    0.05,
+    0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "IRL-NW": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 4,
+   "vote": 0.07,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0709
+  }
+ ],
+ "chamber": {
+  "name_pl": "Dáil",
+  "name_en": "Dáil",
+  "seats": 166,
+  "voting": "Proportional",
+  "threshold": 0.02,
+  "constitutional": 0.5
+ },
+ "policies": {
+  "corporate_tax": 0.125,
+  "vat": 0.21,
+  "vat_food": 0.0,
+  "income_tax_low": 0.0464,
+  "income_tax_mid": 0.204,
+  "income_tax_high": 0.41,
+  "social_contributions": 0.15,
+  "retirement_age": 64.2,
+  "minimum_wage": 0.48,
+  "conscription": 0.0,
+  "abortion_access": 0.1,
+  "same_sex_rights": 0.35,
+  "gun_rights": 0.15,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.25,
+  "immigration": 0.5,
+  "foreign_ownership": 0.97,
+  "tuition_fees": 0.35,
+  "election_threshold": 0.02
+ }
+}

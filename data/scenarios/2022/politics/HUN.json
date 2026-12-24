@@ -1,0 +1,181 @@
+{
+ "next_election": "2022-04",
+ "parties": [
+  {
+   "short": "OBY",
+   "name_pl": "Obywatele Węgier",
+   "name_en": "Citizens of Hungary",
+   "color": "#ff6a00",
+   "views": [
+    0.1,
+    0.75,
+    0.65,
+    0.85
+   ],
+   "regional": false,
+   "strongholds": {
+    "HUN-EA": 0.2,
+    "HUN-EM": 0.1,
+    "HUN-KM": -0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 133,
+   "vote": 0.49,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.5136
+  },
+  {
+   "short": "NAS",
+   "name_pl": "Ognisko Ojczyste",
+   "name_en": "Hearth and Homeland",
+   "color": "#6a4c2f",
+   "views": [
+    0.05,
+    0.9,
+    0.7,
+    0.95
+   ],
+   "regional": false,
+   "strongholds": {
+    "HUN-DA": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 26,
+   "vote": 0.19,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.1992
+  },
+  {
+   "short": "MSZ",
+   "name_pl": "Węgierscy Socjaliści",
+   "name_en": "Hungarian Socialists",
+   "color": "#d1232a",
+   "views": [
+    -0.25,
+    -0.35,
+    0.0,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 15,
+   "vote": 0.12,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1258
+  },
+  {
+   "short": "DEK",
+   "name_pl": "Demokraci Węgierscy",
+   "name_en": "Hungarian Democrats",
+   "color": "#0067aa",
+   "views": [
+    -0.35,
+    -0.55,
+    -0.3,
+    -0.8
+   ],
+   "regional": false,
+   "strongholds": {
+    "HUN-KM": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 9,
+   "vote": 0.054,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0566
+  },
+  {
+   "short": "ZIE",
+   "name_pl": "Inne Węgry",
+   "name_en": "A Different Hungary",
+   "color": "#6fb04a",
+   "views": [
+    -0.15,
+    -0.45,
+    -0.45,
+    -0.25
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 8,
+   "vote": 0.07,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0734
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Ruch Centrum i Zieloni",
+   "name_en": "Centre Movement and Greens",
+   "color": "#8d99ae",
+   "views": [
+    0.1,
+    -0.4,
+    -0.3,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 8,
+   "vote": 0.03,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0314
+  }
+ ],
+ "pillars": null,
+ "pillar_power": null,
+ "policies": {
+  "corporate_tax": 0.09,
+  "vat": 0.27,
+  "vat_food": 0.18,
+  "income_tax_low": 0.15,
+  "income_tax_mid": 0.15,
+  "income_tax_high": 0.15,
+  "social_contributions": 0.32,
+  "retirement_age": 64.7,
+  "minimum_wage": 0.42,
+  "conscription": 0.0,
+  "abortion_access": 0.6,
+  "same_sex_rights": 0.3,
+  "gun_rights": 0.25,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.5,
+  "decentralization": 0.25,
+  "immigration": 0.15,
+  "state_media": 0.7,
+  "election_fairness": 0.6,
+  "judicial_independence": 0.45,
+  "child_benefit": 0.1,
+  "bank_levy": 0.004,
+  "windfall_tax": 0.05,
+  "press_freedom": 0.45,
+  "election_threshold": 0.05
+ }
+}

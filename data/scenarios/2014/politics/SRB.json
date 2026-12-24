@@ -1,0 +1,215 @@
+{
+ "next_election": "2016-05",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "POS",
+  "next": "2017-05",
+  "term_months": 60,
+  "powers": 0.4,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "POS",
+   "name_pl": "Silna Serbia",
+   "name_en": "Strong Serbia",
+   "color": "#0b3d91",
+   "views": [
+    0.2,
+    0.45,
+    0.4,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "SRB-JI": 0.3,
+    "SRB-SZ": 0.1,
+    "SRB-BG": -0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 73,
+   "vote": 0.24,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2874
+  },
+  {
+   "short": "SPS",
+   "name_pl": "Lewica Serbska",
+   "name_en": "Serbian Left Bloc",
+   "color": "#b3202c",
+   "views": [
+    -0.45,
+    0.3,
+    0.55,
+    0.45
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 44,
+   "vote": 0.145,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1737
+  },
+  {
+   "short": "MNI",
+   "name_pl": "Listy mniejszości",
+   "name_en": "Minority Lists",
+   "color": "#7f8c8d",
+   "views": [
+    0.1,
+    0.2,
+    0.05,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {
+    "SRB-VO": 0.8
+   },
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.04,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0479
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Reformatorzy Serbii",
+   "name_en": "Reformers of Serbia",
+   "color": "#5b8c2a",
+   "views": [
+    0.5,
+    -0.05,
+    0.0,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 16,
+   "vote": 0.055,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0659
+  },
+  {
+   "short": "DEM",
+   "name_pl": "Demokraci Serbii",
+   "name_en": "Democrats of Serbia",
+   "color": "#f4c20d",
+   "views": [
+    -0.05,
+    -0.2,
+    -0.15,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 67,
+   "vote": 0.22,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2635
+  },
+  {
+   "short": "KOS",
+   "name_pl": "Serbscy Konstytucjonaliści",
+   "name_en": "Serbian Constitutionalists",
+   "color": "#1f4e79",
+   "views": [
+    0.15,
+    0.6,
+    0.1,
+    0.35
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 21,
+   "vote": 0.07,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0838
+  },
+  {
+   "short": "EUR",
+   "name_pl": "Europejska Serbia",
+   "name_en": "European Serbia",
+   "color": "#f1c40f",
+   "views": [
+    0.2,
+    -0.5,
+    -0.35,
+    -0.8
+   ],
+   "regional": false,
+   "strongholds": {
+    "SRB-BG": 0.4,
+    "SRB-VO": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 19,
+   "vote": 0.065,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0778
+  }
+ ],
+ "pillars": null,
+ "pillar_power": null,
+ "policies": {
+  "corporate_tax": 0.15,
+  "vat": 0.2,
+  "vat_food": 0.1,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.1,
+  "income_tax_high": 0.15,
+  "social_contributions": 0.35,
+  "retirement_age": 64.0,
+  "minimum_wage": 0.5,
+  "conscription": 0.0,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.3,
+  "gun_rights": 0.45,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.35,
+  "decentralization": 0.3,
+  "immigration": 0.3,
+  "election_fairness": 0.8,
+  "press_freedom": 0.55,
+  "state_media": 0.45,
+  "judicial_independence": 0.45,
+  "subsidy_industry": 0.009,
+  "election_threshold": 0.03,
+  "propaganda": 0.3,
+  "party_restrictions": 0.05,
+  "executive_power": 0.5
+ }
+}

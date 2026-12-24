@@ -1,0 +1,162 @@
+{
+ "next_election": "2003-10",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "SOC",
+  "next": "2001-01",
+  "term_months": 60,
+  "powers": 0.35,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "SOC",
+   "name_pl": "Socjaliści Portugalii",
+   "name_en": "Portuguese Socialists",
+   "color": "#ff66aa",
+   "views": [
+    -0.35,
+    -0.35,
+    -0.1,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {
+    "PRT-AL": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 115,
+   "vote": 0.44,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.4588
+  },
+  {
+   "short": "ALD",
+   "name_pl": "Pakt Demokratyczny",
+   "name_en": "Democratic Pact",
+   "color": "#f58220",
+   "views": [
+    0.4,
+    0.2,
+    0.05,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {
+    "PRT-NO": 0.3,
+    "PRT-CE": 0.3,
+    "PRT-AL": -0.4,
+    "PRT-LI": -0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 81,
+   "vote": 0.32,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3337
+  },
+  {
+   "short": "CDS",
+   "name_pl": "Portugalscy Ludowcy",
+   "name_en": "Portuguese Popular Christians",
+   "color": "#1f5fa8",
+   "views": [
+    0.5,
+    0.6,
+    0.25,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 15,
+   "vote": 0.084,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0876
+  },
+  {
+   "short": "LEW",
+   "name_pl": "Lewica Portugalii",
+   "name_en": "Left of Portugal",
+   "color": "#c00000",
+   "views": [
+    -0.85,
+    -0.4,
+    -0.05,
+    0.3
+   ],
+   "regional": false,
+   "strongholds": {
+    "PRT-AL": 1.0,
+    "PRT-LI": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 17,
+   "vote": 0.09,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0938
+  },
+  {
+   "short": "BLO",
+   "name_pl": "Blok Lewicowy",
+   "name_en": "Left Convergence",
+   "color": "#a31621",
+   "views": [
+    -0.85,
+    -0.8,
+    -0.4,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 2,
+   "vote": 0.025,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0261
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.35,
+  "vat": 0.17,
+  "vat_food": 0.0443,
+  "income_tax_low": 0.0642,
+  "income_tax_mid": 0.2017,
+  "income_tax_high": 0.4,
+  "social_contributions": 0.34,
+  "retirement_age": 64.1,
+  "minimum_wage": 0.56,
+  "conscription": 0.6,
+  "abortion_access": 0.3,
+  "same_sex_rights": 0.35,
+  "gun_rights": 0.25,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.35,
+  "immigration": 0.45,
+  "drug_policy": 0.25,
+  "labor_protection": 0.65,
+  "election_threshold": 0.02
+ }
+}

@@ -1,0 +1,134 @@
+{
+ "next_election": "2003-10",
+ "parties": [
+  {
+   "short": "SPO",
+   "name_pl": "Socjaldemokraci Austrii",
+   "name_en": "Austrian Social Democrats",
+   "color": "#ce000c",
+   "views": [
+    -0.45,
+    -0.35,
+    -0.05,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {
+    "AUT-W": 0.5,
+    "AUT-TV": -0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 65,
+   "vote": 0.33,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3496
+  },
+  {
+   "short": "LUD",
+   "name_pl": "Austriacka Unia Ludowa",
+   "name_en": "Austrian Popular Union",
+   "color": "#63c3d0",
+   "views": [
+    0.4,
+    0.4,
+    0.25,
+    -0.15
+   ],
+   "regional": false,
+   "strongholds": {
+    "AUT-NO": 0.4,
+    "AUT-TV": 0.4,
+    "AUT-W": -0.7
+   },
+   "leader": "",
+   "female": false,
+   "seats": 52,
+   "vote": 0.27,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.286
+  },
+  {
+   "short": "WOL",
+   "name_pl": "Liga Wolnej Austrii",
+   "name_en": "Free Austria League",
+   "color": "#0056a2",
+   "views": [
+    0.3,
+    0.7,
+    0.6,
+    0.85
+   ],
+   "regional": false,
+   "strongholds": {
+    "AUT-KT": 0.5,
+    "AUT-ST": 0.3,
+    "AUT-OO": 0.2,
+    "AUT-W": -0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 52,
+   "vote": 0.27,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.286
+  },
+  {
+   "short": "ZIE",
+   "name_pl": "Austriaccy Zieloni",
+   "name_en": "Austrian Greens",
+   "color": "#88b626",
+   "views": [
+    -0.3,
+    -0.75,
+    -0.35,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "AUT-W": 0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 14,
+   "vote": 0.074,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0784
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.34,
+  "vat": 0.2,
+  "vat_food": 0.1,
+  "income_tax_low": 0.08,
+  "income_tax_mid": 0.22,
+  "income_tax_high": 0.5,
+  "social_contributions": 0.39,
+  "retirement_age": 62.5,
+  "minimum_wage": 0.55,
+  "conscription": 0.5,
+  "abortion_access": 0.8,
+  "same_sex_rights": 0.35,
+  "gun_rights": 0.4,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.65,
+  "immigration": 0.35,
+  "union_rights": 0.8,
+  "unemployment_benefit": 0.5,
+  "election_threshold": 0.04
+ }
+}

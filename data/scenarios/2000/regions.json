@@ -1,0 +1,11 @@
+{
+"UKR-CRI": {"occupied_by": null},
+"UKR-DON": {"occupied_by": null},
+"UKR-LUH": {"occupied_by": null},
+"DEU-BY": {"plants_mw": {"coal": 186, "gas": 3823, "oil": 440, "nuclear": 6400, "hydro": 1283, "wind": 2227, "solar": 13267, "other": 1855}},
+"DEU-BW": {"plants_mw": {"coal": 2756, "gas": 972, "oil": 556, "nuclear": 4900, "hydro": 1370, "wind": 1565, "solar": 6810, "other": 1265}},
+"DEU-NI": {"plants_mw": {"coal": 1124, "gas": 2816, "oil": 185, "nuclear": 4400, "hydro": 246, "wind": 12642, "solar": 6625, "other": 1089}},
+"DEU-HE": {"plants_mw": {"coal": 763, "gas": 1009, "oil": 101, "nuclear": 2400, "hydro": 459, "wind": 2107, "solar": 3753, "other": 660}},
+"DEU-SH": {"plants_mw": {"coal": 289, "gas": 276, "oil": 1252, "nuclear": 3400, "hydro": 0, "wind": 9030, "solar": 3320, "other": 201}},
+"LTU-SP": {"plants_mw": {"coal": 0, "gas": 7, "oil": 41, "nuclear": 2600, "hydro": 0, "wind": 471, "solar": 380, "other": 38}}
+}

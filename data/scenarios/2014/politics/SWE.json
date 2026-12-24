@@ -1,0 +1,238 @@
+{
+ "next_election": "2014-09",
+ "parties": [
+  {
+   "short": "MOD",
+   "name_pl": "Zgromadzenie Zachowawcze",
+   "name_en": "Conservative Assembly",
+   "color": "#52bdec",
+   "views": [
+    0.55,
+    0.1,
+    0.2,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "SWE-SM": 0.3,
+    "SWE-ON": -0.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 107,
+   "vote": 0.3,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3046
+  },
+  {
+   "short": "CEN",
+   "name_pl": "Zielone Centrum",
+   "name_en": "Green Centre",
+   "color": "#009933",
+   "views": [
+    0.4,
+    -0.45,
+    -0.3,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {
+    "SWE-MN": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 23,
+   "vote": 0.066,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.067
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Liberałowie Północy",
+   "name_en": "Liberals of the North",
+   "color": "#006ab3",
+   "views": [
+    0.45,
+    -0.3,
+    0.0,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "SWE-SM": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 24,
+   "vote": 0.07,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0711
+  },
+  {
+   "short": "CHD",
+   "name_pl": "Chrześcijańscy Demokraci",
+   "name_en": "Christian Democratic Union",
+   "color": "#231977",
+   "views": [
+    0.4,
+    0.6,
+    0.2,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "SWE-SO": 0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 19,
+   "vote": 0.056,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0569
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokracja Szwedzka",
+   "name_en": "Swedish Social Democracy",
+   "color": "#e8112d",
+   "views": [
+    -0.35,
+    -0.3,
+    0.05,
+    -0.35
+   ],
+   "regional": false,
+   "strongholds": {
+    "SWE-ON": 0.5,
+    "SWE-MN": 0.5,
+    "SWE-NM": 0.2,
+    "SWE-SM": -0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 112,
+   "vote": 0.307,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3117
+  },
+  {
+   "short": "ZIE",
+   "name_pl": "Szwedzcy Zieloni",
+   "name_en": "Swedish Greens",
+   "color": "#83cf39",
+   "views": [
+    -0.35,
+    -0.8,
+    -0.45,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "SWE-SM": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 25,
+   "vote": 0.073,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0741
+  },
+  {
+   "short": "SZD",
+   "name_pl": "Szwedzcy Narodowcy",
+   "name_en": "Swedish Nationals",
+   "color": "#ddbb00",
+   "views": [
+    0.1,
+    0.65,
+    0.55,
+    0.75
+   ],
+   "regional": false,
+   "strongholds": {
+    "SWE-SK": 0.5,
+    "SWE-SM": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 20,
+   "vote": 0.057,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.0579
+  },
+  {
+   "short": "LEW",
+   "name_pl": "Szwedzka Lewica",
+   "name_en": "Swedish Left",
+   "color": "#af0000",
+   "views": [
+    -0.85,
+    -0.7,
+    -0.3,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "SWE-ON": 0.3,
+    "SWE-SM": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 19,
+   "vote": 0.056,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0569
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.22,
+  "vat": 0.25,
+  "vat_food": 0.12,
+  "income_tax_low": 0.1887,
+  "income_tax_mid": 0.3144,
+  "income_tax_high": 0.57,
+  "social_contributions": 0.31,
+  "retirement_age": 65.0,
+  "minimum_wage": 0.5,
+  "conscription": 0.0,
+  "abortion_access": 0.95,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.4,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.1,
+  "decentralization": 0.7,
+  "immigration": 0.3,
+  "carbon_tax": 0.6,
+  "union_rights": 0.8,
+  "alcohol_control": 0.65,
+  "gender_equality": 0.9,
+  "tuition_fees": 0.02,
+  "child_benefit": 0.08,
+  "election_threshold": 0.04
+ }
+}

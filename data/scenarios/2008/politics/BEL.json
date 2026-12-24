@@ -1,0 +1,258 @@
+{
+ "next_election": "2011-06",
+ "parties": [
+  {
+   "short": "VLD",
+   "name_pl": "Flamandzcy Liberałowie",
+   "name_en": "Flemish Free Liberals",
+   "color": "#0b5fa5",
+   "views": [
+    0.65,
+    -0.3,
+    0.0,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 18,
+   "vote": 0.12,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1263
+  },
+  {
+   "short": "MRV",
+   "name_pl": "Liberałowie Walonii",
+   "name_en": "Walloon Liberals",
+   "color": "#0047ab",
+   "views": [
+    0.7,
+    0.05,
+    0.15,
+    -0.3
+   ],
+   "regional": true,
+   "strongholds": {
+    "BEL-WAL": 3.4,
+    "BEL-BRU": 3.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 23,
+   "vote": 0.125,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1316
+  },
+  {
+   "short": "PSW",
+   "name_pl": "Socjaliści Walonii",
+   "name_en": "Walloon Socialists",
+   "color": "#e2001a",
+   "views": [
+    -0.5,
+    -0.45,
+    -0.1,
+    -0.4
+   ],
+   "regional": true,
+   "strongholds": {
+    "BEL-WAL": 3.4,
+    "BEL-BRU": 2.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 20,
+   "vote": 0.11,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1158
+  },
+  {
+   "short": "CDV",
+   "name_pl": "Chrześcijańska Flandria",
+   "name_en": "Christian Flanders",
+   "color": "#f5822a",
+   "views": [
+    0.1,
+    0.2,
+    0.05,
+    -0.45
+   ],
+   "regional": true,
+   "strongholds": {
+    "BEL-VLG": 3.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 25,
+   "vote": 0.15,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1579
+  },
+  {
+   "short": "ENG",
+   "name_pl": "Centrum Obywatelskie",
+   "name_en": "Citizens' Centre",
+   "color": "#00a3b4",
+   "views": [
+    0.05,
+    0.0,
+    -0.1,
+    -0.5
+   ],
+   "regional": true,
+   "strongholds": {
+    "BEL-WAL": 3.4,
+    "BEL-BRU": 2.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.06,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0632
+  },
+  {
+   "short": "VOO",
+   "name_pl": "Socjaliści Flandrii",
+   "name_en": "Flemish Socialists",
+   "color": "#ff2e3d",
+   "views": [
+    -0.4,
+    -0.35,
+    0.0,
+    -0.4
+   ],
+   "regional": true,
+   "strongholds": {
+    "BEL-VLG": 3.4,
+    "BEL-BRU": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 14,
+   "vote": 0.1,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1053
+  },
+  {
+   "short": "ZIE",
+   "name_pl": "Zieloni i Liberałowie",
+   "name_en": "Greens and Liberals",
+   "color": "#3fae49",
+   "views": [
+    0.0,
+    -0.6,
+    -0.3,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "BEL-BRU": 0.8
+   },
+   "leader": "",
+   "female": false,
+   "seats": 12,
+   "vote": 0.09,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0947
+  },
+  {
+   "short": "VLB",
+   "name_pl": "Najpierw Flandria",
+   "name_en": "Flanders First",
+   "color": "#ffcc33",
+   "views": [
+    0.2,
+    0.75,
+    0.65,
+    0.85
+   ],
+   "regional": true,
+   "strongholds": {
+    "BEL-VLG": 3.4,
+    "BEL-BRU": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 17,
+   "vote": 0.12,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.1263
+  },
+  {
+   "short": "SOJ",
+   "name_pl": "Unia Flamandzka",
+   "name_en": "Flemish Union",
+   "color": "#ffd100",
+   "views": [
+    0.5,
+    0.25,
+    0.25,
+    0.1
+   ],
+   "regional": true,
+   "strongholds": {
+    "BEL-VLG": 3.4,
+    "BEL-BRU": 0.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.075,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0789
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.34,
+  "vat": 0.21,
+  "vat_food": 0.06,
+  "income_tax_low": 0.12,
+  "income_tax_mid": 0.3,
+  "income_tax_high": 0.5,
+  "social_contributions": 0.38,
+  "retirement_age": 64.2,
+  "minimum_wage": 0.47,
+  "conscription": 0.0,
+  "abortion_access": 0.8,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.25,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.15,
+  "decentralization": 0.9,
+  "immigration": 0.4,
+  "labor_protection": 0.65,
+  "union_rights": 0.8,
+  "unemployment_benefit": 0.5,
+  "election_threshold": 0.05
+ }
+}

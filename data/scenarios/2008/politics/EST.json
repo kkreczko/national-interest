@@ -1,0 +1,155 @@
+{
+ "next_election": "2011-03",
+ "parties": [
+  {
+   "short": "REF",
+   "name_pl": "Liberałowie Estonii",
+   "name_en": "Estonian Liberals",
+   "color": "#ffe200",
+   "views": [
+    0.65,
+    -0.2,
+    0.0,
+    -0.7
+   ],
+   "regional": false,
+   "strongholds": {
+    "EST-HA": 0.2,
+    "EST-VI": -1.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 31,
+   "vote": 0.278,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2884
+  },
+  {
+   "short": "OJC",
+   "name_pl": "Ojczyzna",
+   "name_en": "Fatherland Union",
+   "color": "#009fe3",
+   "views": [
+    0.35,
+    0.5,
+    0.2,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {
+    "EST-TA": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 19,
+   "vote": 0.18,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1867
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Estonii",
+   "name_en": "Estonian Social Democrats",
+   "color": "#e10600",
+   "views": [
+    -0.4,
+    -0.5,
+    -0.25,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "EST-TA": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.106,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.11
+  },
+  {
+   "short": "KES",
+   "name_pl": "Wspólna Estonia",
+   "name_en": "Common Estonia",
+   "color": "#007557",
+   "views": [
+    -0.35,
+    0.35,
+    0.1,
+    0.2
+   ],
+   "regional": false,
+   "strongholds": {
+    "EST-VI": 1.8,
+    "EST-HA": 0.4,
+    "EST-TA": -0.8
+   },
+   "leader": "",
+   "female": false,
+   "seats": 29,
+   "vote": 0.26,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2697
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Mniejsze partie Estonii",
+   "name_en": "Smaller Estonian Parties",
+   "color": "#8d99ae",
+   "views": [
+    -0.05,
+    0.1,
+    0.0,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 12,
+   "vote": 0.14,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1452
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.21,
+  "vat": 0.18,
+  "vat_food": 0.18,
+  "income_tax_low": 0.0938,
+  "income_tax_mid": 0.1875,
+  "income_tax_high": 0.21,
+  "social_contributions": 0.37,
+  "retirement_age": 63.5,
+  "minimum_wage": 0.43,
+  "conscription": 0.65,
+  "abortion_access": 0.9,
+  "same_sex_rights": 0.35,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.1,
+  "decentralization": 0.5,
+  "immigration": 0.3,
+  "crypto_policy": 0.75,
+  "cyber_defense": 0.8,
+  "capital_gains_tax": 0.22,
+  "election_threshold": 0.05
+ }
+}

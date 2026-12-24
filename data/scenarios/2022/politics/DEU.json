@@ -1,0 +1,226 @@
+{
+ "next_election": "2025-09",
+ "parties": [
+  {
+   "short": "SPD",
+   "name_pl": "Partia Socjaldemokratyczna Pracy",
+   "name_en": "Social Democratic Labour Party",
+   "color": "#e3000f",
+   "views": [
+    -0.35,
+    -0.35,
+    -0.15,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {
+    "DEU-NI": 0.3,
+    "DEU-BY": -0.4,
+    "DEU-SN": -0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 207,
+   "vote": 0.257,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2812
+  },
+  {
+   "short": "GRU",
+   "name_pl": "Zieloni Demokraci",
+   "name_en": "Green Democrats",
+   "color": "#46962b",
+   "views": [
+    -0.2,
+    -0.75,
+    -0.3,
+    -0.75
+   ],
+   "regional": false,
+   "strongholds": {
+    "DEU-BE": 0.5,
+    "DEU-HH": 0.5,
+    "DEU-BW": 0.4,
+    "DEU-SN": -0.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 118,
+   "vote": 0.148,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1619
+  },
+  {
+   "short": "FDL",
+   "name_pl": "Wolni Liberałowie",
+   "name_en": "Free Liberals",
+   "color": "#ffd500",
+   "views": [
+    0.75,
+    -0.35,
+    -0.45,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 92,
+   "vote": 0.115,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1258
+  },
+  {
+   "short": "CDP",
+   "name_pl": "Partia Chrześcijańskich Demokratów",
+   "name_en": "Christian Democrats",
+   "color": "#202020",
+   "views": [
+    0.4,
+    0.25,
+    0.1,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {
+    "DEU-NW": 0.3,
+    "DEU-RP": 0.3,
+    "DEU-BE": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 153,
+   "vote": 0.19,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2079
+  },
+  {
+   "short": "BVU",
+   "name_pl": "Bawarska Unia Ludowa",
+   "name_en": "Bavarian People's Union",
+   "color": "#0a7ec2",
+   "views": [
+    0.35,
+    0.4,
+    0.15,
+    -0.35
+   ],
+   "regional": true,
+   "strongholds": {
+    "DEU-BY": 3.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 45,
+   "vote": 0.052,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0569
+  },
+  {
+   "short": "DAF",
+   "name_pl": "Niemiecki Front Ojczyźniany",
+   "name_en": "German Homeland Front",
+   "color": "#009ee0",
+   "views": [
+    0.45,
+    0.7,
+    0.6,
+    0.9
+   ],
+   "regional": false,
+   "strongholds": {
+    "DEU-SN": 0.8,
+    "DEU-TH": 0.8,
+    "DEU-ST": 0.8,
+    "DEU-BB": 0.6,
+    "DEU-MV": 0.6,
+    "DEU-HH": -0.8,
+    "DEU-NW": -0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 82,
+   "vote": 0.103,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.1127
+  },
+  {
+   "short": "LIN",
+   "name_pl": "Lewica Społeczna",
+   "name_en": "Social Left",
+   "color": "#be3075",
+   "views": [
+    -0.85,
+    -0.75,
+    -0.3,
+    -0.15
+   ],
+   "regional": false,
+   "strongholds": {
+    "DEU-BE": 0.8,
+    "DEU-HB": 0.5,
+    "DEU-TH": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 39,
+   "vote": 0.049,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0536
+  }
+ ],
+ "chamber": {
+  "name_pl": "Bundestag",
+  "name_en": "Bundestag",
+  "seats": 736,
+  "voting": "Proportional",
+  "threshold": 0.05,
+  "constitutional": 0.667
+ },
+ "policies": {
+  "corporate_tax": 0.3,
+  "vat": 0.19,
+  "vat_food": 0.07,
+  "income_tax_low": 0.08,
+  "income_tax_mid": 0.22,
+  "income_tax_high": 0.45,
+  "social_contributions": 0.41,
+  "retirement_age": 66.0,
+  "minimum_wage": 0.48,
+  "conscription": 0.0,
+  "abortion_access": 0.7,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.3,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0,
+  "religion_state": 0.3,
+  "decentralization": 0.9,
+  "immigration": 0.45,
+  "carbon_tax": 0.425,
+  "union_rights": 0.7,
+  "labor_protection": 0.65,
+  "cb_independence": 0.95,
+  "election_threshold": 0.05
+ }
+}

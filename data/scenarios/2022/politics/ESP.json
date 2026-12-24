@@ -1,0 +1,296 @@
+{
+ "next_election": "2023-12",
+ "parties": [
+  {
+   "short": "SOC",
+   "name_pl": "Socjaliści Hiszpanii",
+   "name_en": "Socialists of Spain",
+   "color": "#e30613",
+   "views": [
+    -0.4,
+    -0.6,
+    -0.1,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {
+    "ESP-EX": 0.3,
+    "ESP-AS": 0.2,
+    "ESP-AN": 0.1,
+    "ESP-MD": -0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 120,
+   "vote": 0.28,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2863
+  },
+  {
+   "short": "SUM",
+   "name_pl": "Wspólna Przyszłość",
+   "name_en": "Common Future",
+   "color": "#e51c55",
+   "views": [
+    -0.75,
+    -0.8,
+    -0.35,
+    -0.25
+   ],
+   "regional": false,
+   "strongholds": {
+    "ESP-MD": 0.2,
+    "ESP-AS": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 38,
+   "vote": 0.155,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1585
+  },
+  {
+   "short": "ERC",
+   "name_pl": "Republikanie Katalonii",
+   "name_en": "Republicans of Catalonia",
+   "color": "#ffb232",
+   "views": [
+    -0.5,
+    -0.6,
+    -0.3,
+    -0.2
+   ],
+   "regional": true,
+   "strongholds": {
+    "ESP-CT": 3.8
+   },
+   "leader": "",
+   "female": false,
+   "seats": 13,
+   "vote": 0.036,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "polls": 0.0368
+  },
+  {
+   "short": "PNB",
+   "name_pl": "Narodowcy Baskijscy",
+   "name_en": "Basque Nationalists",
+   "color": "#008000",
+   "views": [
+    0.15,
+    0.1,
+    -0.05,
+    -0.3
+   ],
+   "regional": true,
+   "strongholds": {
+    "ESP-PV": 3.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.016,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "polls": 0.0164
+  },
+  {
+   "short": "BIL",
+   "name_pl": "Lewica Basków i Galicji",
+   "name_en": "Basque and Galician Left",
+   "color": "#b5cf18",
+   "views": [
+    -0.75,
+    -0.65,
+    -0.2,
+    0.05
+   ],
+   "regional": true,
+   "strongholds": {
+    "ESP-PV": 3.6,
+    "ESP-NC": 2.8,
+    "ESP-GA": 2.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 8,
+   "vote": 0.02,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "polls": 0.0204
+  },
+  {
+   "short": "POP",
+   "name_pl": "Partia Obywatelska",
+   "name_en": "Civic People's Party",
+   "color": "#1d84ce",
+   "views": [
+    0.4,
+    0.35,
+    0.2,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {
+    "ESP-GA": 0.6,
+    "ESP-CL": 0.4,
+    "ESP-MD": 0.3,
+    "ESP-MC": 0.2,
+    "ESP-CB": 0.3,
+    "ESP-CT": -1.1,
+    "ESP-PV": -1.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 89,
+   "vote": 0.208,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2127
+  },
+  {
+   "short": "VOZ",
+   "name_pl": "Hiszpańskie Odrodzenie",
+   "name_en": "Spanish Resurgence",
+   "color": "#63be21",
+   "views": [
+    0.45,
+    0.8,
+    0.6,
+    0.75
+   ],
+   "regional": false,
+   "strongholds": {
+    "ESP-MC": 0.5,
+    "ESP-CM": 0.2,
+    "ESP-AN": 0.2,
+    "ESP-VC": 0.2,
+    "ESP-PV": -1.3,
+    "ESP-CT": -0.4,
+    "ESP-GA": -0.7
+   },
+   "leader": "",
+   "female": false,
+   "seats": 52,
+   "vote": 0.15,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.1534
+  },
+  {
+   "short": "JUN",
+   "name_pl": "Unia Katalońska",
+   "name_en": "Catalan Union",
+   "color": "#20c0c2",
+   "views": [
+    0.35,
+    0.15,
+    0.05,
+    0.15
+   ],
+   "regional": true,
+   "strongholds": {
+    "ESP-CT": 3.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.025,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0256
+  },
+  {
+   "short": "CEN",
+   "name_pl": "Obywatelskie Centrum",
+   "name_en": "Civic Centre of Spain",
+   "color": "#f07b22",
+   "views": [
+    0.4,
+    -0.25,
+    0.0,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.068,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0695
+  },
+  {
+   "short": "REG",
+   "name_pl": "Listy regionalne",
+   "name_en": "Regional Lists",
+   "color": "#8e9aaf",
+   "views": [
+    0.25,
+    0.25,
+    0.0,
+    -0.1
+   ],
+   "regional": true,
+   "strongholds": {
+    "ESP-CN": 2.6,
+    "ESP-NC": 3.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 4,
+   "vote": 0.02,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0204
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.25,
+  "vat": 0.21,
+  "vat_food": 0.04,
+  "income_tax_low": 0.08,
+  "income_tax_mid": 0.2,
+  "income_tax_high": 0.47,
+  "social_contributions": 0.37,
+  "retirement_age": 66.5,
+  "minimum_wage": 0.52,
+  "conscription": 0.0,
+  "abortion_access": 0.8,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.2,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.9,
+  "immigration": 0.5,
+  "wealth_tax": 0.003,
+  "labor_protection": 0.65,
+  "union_rights": 0.65,
+  "election_threshold": 0.03
+ }
+}

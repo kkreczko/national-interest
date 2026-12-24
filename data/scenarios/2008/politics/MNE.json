@@ -1,0 +1,156 @@
+{
+ "next_election": "2010-09",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "SOC",
+  "next": "2008-04",
+  "term_months": 60,
+  "powers": 0.2,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "SOC",
+   "name_pl": "Demokratyczni Socjaliści",
+   "name_en": "Democratic Socialists",
+   "color": "#1d3c8f",
+   "views": [
+    0.0,
+    -0.15,
+    0.2,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "MNE-PC": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 41,
+   "vote": 0.486,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.4995
+  },
+  {
+   "short": "MNI",
+   "name_pl": "Partie Boszniaków i Albańczyków",
+   "name_en": "Bosniak and Albanian Parties",
+   "color": "#2e7d32",
+   "views": [
+    0.0,
+    0.3,
+    -0.05,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {
+    "MNE-NO": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.07,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0719
+  },
+  {
+   "short": "SER",
+   "name_pl": "Nowa Demokracja Serbska",
+   "name_en": "New Serb Democracy",
+   "color": "#b22222",
+   "views": [
+    0.0,
+    0.7,
+    0.35,
+    0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "MNE-NO": 0.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 12,
+   "vote": 0.147,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1511
+  },
+  {
+   "short": "PNP",
+   "name_pl": "Ludowi Socjaliści Czarnogóry",
+   "name_en": "People's Socialists of Montenegro",
+   "color": "#c0392b",
+   "views": [
+    -0.2,
+    0.35,
+    0.2,
+    0.25
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.14,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1439
+  },
+  {
+   "short": "PZP",
+   "name_pl": "Ruch Przemiany",
+   "name_en": "Movement for Renewal",
+   "color": "#e67e22",
+   "views": [
+    0.3,
+    -0.1,
+    -0.1,
+    -0.35
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.13,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1336
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.09,
+  "vat": 0.17,
+  "vat_food": 0.1214,
+  "income_tax_low": 0.05,
+  "income_tax_mid": 0.1,
+  "income_tax_high": 0.15,
+  "social_contributions": 0.15,
+  "retirement_age": 64.2,
+  "minimum_wage": 0.5,
+  "conscription": 0.0,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.35,
+  "gun_rights": 0.4,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.3,
+  "immigration": 0.35,
+  "election_threshold": 0.03
+ }
+}

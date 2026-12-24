@@ -1,0 +1,139 @@
+{
+ "next_election": "2010-04",
+ "parties": [
+  {
+   "short": "MSZ",
+   "name_pl": "Węgierscy Socjaliści",
+   "name_en": "Hungarian Socialists",
+   "color": "#d1232a",
+   "views": [
+    -0.25,
+    -0.35,
+    0.0,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 191,
+   "vote": 0.43,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.4456
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Związek Wolnych Węgrów",
+   "name_en": "League of Free Hungarians",
+   "color": "#3f8fd2",
+   "views": [
+    0.55,
+    -0.65,
+    -0.5,
+    -0.8
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 20,
+   "vote": 0.065,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0674
+  },
+  {
+   "short": "OBY",
+   "name_pl": "Obywatele Węgier",
+   "name_en": "Citizens of Hungary",
+   "color": "#ff6a00",
+   "views": [
+    0,
+    0.55,
+    0.3,
+    0.2
+   ],
+   "regional": false,
+   "strongholds": {
+    "HUN-EA": 0.2,
+    "HUN-EM": 0.1,
+    "HUN-KM": -0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 164,
+   "vote": 0.42,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.4352
+  },
+  {
+   "short": "MDF",
+   "name_pl": "Forum Węgierskie",
+   "name_en": "Hungarian Civic Forum",
+   "color": "#2f6f4f",
+   "views": [
+    0.45,
+    0.5,
+    0.15,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.05,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0518
+  }
+ ],
+ "chamber": {
+  "name_pl": "Zgromadzenie Narodowe",
+  "name_en": "National Assembly",
+  "seats": 386,
+  "voting": "Mixed",
+  "threshold": 0.05,
+  "constitutional": 0.667
+ },
+ "pillars": null,
+ "pillar_power": null,
+ "policies": {
+  "corporate_tax": 0.2,
+  "vat": 0.2,
+  "vat_food": 0.1333,
+  "income_tax_low": 0.144,
+  "income_tax_mid": 0.216,
+  "income_tax_high": 0.36,
+  "social_contributions": 0.32,
+  "retirement_age": 63.2,
+  "minimum_wage": 0.42,
+  "conscription": 0.0,
+  "abortion_access": 0.6,
+  "same_sex_rights": 0.3,
+  "gun_rights": 0.25,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.5,
+  "decentralization": 0.25,
+  "immigration": 0.15,
+  "state_media": 0.35,
+  "election_fairness": 0.92,
+  "judicial_independence": 0.78,
+  "child_benefit": 0.06,
+  "bank_levy": 0,
+  "windfall_tax": 0.0,
+  "press_freedom": 0.8,
+  "election_threshold": 0.05
+ }
+}

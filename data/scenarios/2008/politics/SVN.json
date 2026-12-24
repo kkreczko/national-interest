@@ -1,0 +1,189 @@
+{
+ "next_election": "2008-09",
+ "parties": [
+  {
+   "short": "DEM",
+   "name_pl": "Demokraci Słowenii",
+   "name_en": "Slovene Democrats",
+   "color": "#fcdb00",
+   "views": [
+    0.45,
+    0.65,
+    0.4,
+    0.25
+   ],
+   "regional": false,
+   "strongholds": {
+    "SVN-VZ": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 29,
+   "vote": 0.29,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3295
+  },
+  {
+   "short": "NOW",
+   "name_pl": "Chrześcijańska Słowenia",
+   "name_en": "Christian Slovenia",
+   "color": "#009fda",
+   "views": [
+    0.4,
+    0.6,
+    0.05,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 9,
+   "vote": 0.09,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1023
+  },
+  {
+   "short": "SLS",
+   "name_pl": "Słoweńscy Ludowcy",
+   "name_en": "Slovene Rural People",
+   "color": "#4c9f38",
+   "views": [
+    0.15,
+    0.45,
+    0.05,
+    -0.2
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 7,
+   "vote": 0.07,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0795
+  },
+  {
+   "short": "DES",
+   "name_pl": "Unia Emerytów",
+   "name_en": "Pensioners' Union of Slovenia",
+   "color": "#e2a72e",
+   "views": [
+    -0.35,
+    0.05,
+    0.05,
+    -0.25
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 5,
+   "vote": 0.04,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0455
+  },
+  {
+   "short": "LDS",
+   "name_pl": "Słoweńscy Liberałowie",
+   "name_en": "Liberals of Slovenia",
+   "color": "#2a7ab8",
+   "views": [
+    0.1,
+    -0.45,
+    -0.2,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 23,
+   "vote": 0.23,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2614
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Słowenii",
+   "name_en": "Slovene Social Democrats",
+   "color": "#e4002b",
+   "views": [
+    -0.45,
+    -0.45,
+    -0.15,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.1,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1136
+  },
+  {
+   "short": "PRA",
+   "name_pl": "Słoweński Rozsądek",
+   "name_en": "Slovene Common Sense",
+   "color": "#6d4c41",
+   "views": [
+    -0.15,
+    0.45,
+    0.25,
+    0.8
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 7,
+   "vote": 0.06,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0682
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.22,
+  "vat": 0.2,
+  "vat_food": 0.0864,
+  "income_tax_low": 0.0956,
+  "income_tax_mid": 0.2102,
+  "income_tax_high": 0.41,
+  "social_contributions": 0.38,
+  "retirement_age": 63.5,
+  "minimum_wage": 0.52,
+  "conscription": 0.0,
+  "abortion_access": 0.95,
+  "same_sex_rights": 0.7,
+  "gun_rights": 0.35,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.15,
+  "decentralization": 0.3,
+  "immigration": 0.35,
+  "election_threshold": 0.04
+ }
+}

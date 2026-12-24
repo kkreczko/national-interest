@@ -1,0 +1,127 @@
+{
+ "next_election": "2014-11",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "LDM",
+  "next": "2016-03",
+  "term_months": 48,
+  "powers": 0.35,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "LDM",
+   "name_pl": "Liberalni Demokraci Mołdawii",
+   "name_en": "Liberal Democrats of Moldova",
+   "color": "#2ca02c",
+   "views": [
+    0.5,
+    0.15,
+    0.05,
+    -0.75
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 32,
+   "vote": 0.29,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3197
+  },
+  {
+   "short": "MOV",
+   "name_pl": "Demokraci Mołdawii",
+   "name_en": "Democrats of Moldova",
+   "color": "#2f8fd0",
+   "views": [
+    0.0,
+    0.05,
+    0.15,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 15,
+   "vote": 0.127,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.14
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Mołdawscy Liberałowie",
+   "name_en": "Moldovan Liberals",
+   "color": "#1f77b4",
+   "views": [
+    0.6,
+    0.2,
+    0.0,
+    -0.85
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 12,
+   "vote": 0.1,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1103
+  },
+  {
+   "short": "KOM",
+   "name_pl": "Komuniści Mołdawii",
+   "name_en": "Communists of Moldova",
+   "color": "#c8102e",
+   "views": [
+    -0.6,
+    0.25,
+    0.4,
+    0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 42,
+   "vote": 0.39,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.43
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.12,
+  "vat": 0.2,
+  "vat_food": 0.08,
+  "income_tax_low": 0.072,
+  "income_tax_mid": 0.108,
+  "income_tax_high": 0.18,
+  "social_contributions": 0.24,
+  "retirement_age": 62.0,
+  "minimum_wage": 0.35,
+  "conscription": 0.5,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.15,
+  "gun_rights": 0.3,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.3,
+  "immigration": 0.3,
+  "election_threshold": 0.05
+ }
+}

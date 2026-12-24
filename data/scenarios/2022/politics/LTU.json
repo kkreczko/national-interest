@@ -1,0 +1,206 @@
+{
+ "next_election": "2024-10",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "OJC",
+  "next": "2024-05",
+  "term_months": 60,
+  "powers": 0.45,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "OJC",
+   "name_pl": "Związek Ojczyzny Litwy",
+   "name_en": "Lithuanian Homeland",
+   "color": "#00a59b",
+   "views": [
+    0.4,
+    0.25,
+    0.15,
+    -0.7
+   ],
+   "regional": false,
+   "strongholds": {
+    "LTU-VL": 0.2,
+    "LTU-KU": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 50,
+   "vote": 0.25,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2729
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Ruch Liberałów Litwy",
+   "name_en": "Lithuanian Liberals",
+   "color": "#f4b400",
+   "views": [
+    0.6,
+    -0.4,
+    -0.4,
+    -0.7
+   ],
+   "regional": false,
+   "strongholds": {
+    "LTU-KL": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 13,
+   "vote": 0.07,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0764
+  },
+  {
+   "short": "NEW",
+   "name_pl": "Wolna Litwa",
+   "name_en": "Free Lithuania",
+   "color": "#c2185b",
+   "views": [
+    0.55,
+    -0.8,
+    -0.55,
+    -0.8
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.09,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0983
+  },
+  {
+   "short": "WIE",
+   "name_pl": "Zieloni Rolnicy i Polacy",
+   "name_en": "Greens, Farmers and Poles",
+   "color": "#3d9b35",
+   "views": [
+    -0.25,
+    0.55,
+    0.15,
+    0.2
+   ],
+   "regional": false,
+   "strongholds": {
+    "LTU-VL": 0.4,
+    "LTU-SP": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 32,
+   "vote": 0.175,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.191
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Litwy",
+   "name_en": "Lithuanian Social Democrats",
+   "color": "#d41f1f",
+   "views": [
+    -0.35,
+    -0.05,
+    0.05,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {
+    "LTU-KU": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 13,
+   "vote": 0.096,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1048
+  },
+  {
+   "short": "PRA",
+   "name_pl": "Partia Pracujących",
+   "name_en": "Working Lithuania",
+   "color": "#1b5fa8",
+   "views": [
+    -0.25,
+    0.15,
+    0.05,
+    -0.15
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.095,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1037
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Mniejsze listy",
+   "name_en": "Smaller Lists",
+   "color": "#9aa5b1",
+   "views": [
+    0.35,
+    -0.1,
+    -0.2,
+    -0.2
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 12,
+   "vote": 0.14,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1528
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.15,
+  "vat": 0.21,
+  "vat_food": 0.12,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.2,
+  "income_tax_high": 0.32,
+  "social_contributions": 0.21,
+  "retirement_age": 64.7,
+  "minimum_wage": 0.47,
+  "conscription": 0.5,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.4,
+  "gun_rights": 0.35,
+  "nuclear_power": 0.3,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.4,
+  "immigration": 0.3,
+  "election_threshold": 0.05
+ }
+}

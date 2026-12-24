@@ -1,0 +1,148 @@
+{
+ "next_election": "2001-09",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "SPS",
+  "next": "2000-09",
+  "term_months": 60,
+  "powers": 0.4,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "SPS",
+   "name_pl": "Lewica Serbska",
+   "name_en": "Serbian Left Bloc",
+   "color": "#b3202c",
+   "views": [
+    -0.45,
+    0.3,
+    0.55,
+    0.45
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 110,
+   "vote": 0.34,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3908
+  },
+  {
+   "short": "NAR",
+   "name_pl": "Narodowcy",
+   "name_en": "National Assembly Bloc",
+   "color": "#5b1a18",
+   "views": [
+    0.05,
+    0.9,
+    0.5,
+    0.9
+   ],
+   "regional": false,
+   "strongholds": {
+    "SRB-SZ": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 82,
+   "vote": 0.28,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3218
+  },
+  {
+   "short": "DEM",
+   "name_pl": "Demokraci Serbii",
+   "name_en": "Democrats of Serbia",
+   "color": "#f4c20d",
+   "views": [
+    -0.05,
+    -0.2,
+    -0.15,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 45,
+   "vote": 0.19,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2184
+  },
+  {
+   "short": "MNI",
+   "name_pl": "Listy mniejszości",
+   "name_en": "Minority Lists",
+   "color": "#7f8c8d",
+   "views": [
+    0.1,
+    0.2,
+    0.05,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {
+    "SRB-VO": 0.8
+   },
+   "leader": "",
+   "female": false,
+   "seats": 13,
+   "vote": 0.06,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.069
+  }
+ ],
+ "ruler": {
+  "name": "",
+  "born": 1941,
+  "heir": null,
+  "clarity": 0.2
+ },
+ "regime": "Autocracy",
+ "pillars": null,
+ "pillar_power": null,
+ "policies": {
+  "corporate_tax": 0.2,
+  "vat": 0.2,
+  "vat_food": 0.1,
+  "income_tax_low": 0.1333,
+  "income_tax_mid": 0.1333,
+  "income_tax_high": 0.25,
+  "social_contributions": 0.35,
+  "retirement_age": 62.5,
+  "minimum_wage": 0.5,
+  "conscription": 0.9,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.3,
+  "gun_rights": 0.45,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.35,
+  "decentralization": 0.3,
+  "immigration": 0.3,
+  "election_fairness": 0.35,
+  "press_freedom": 0.15,
+  "state_media": 0.85,
+  "judicial_independence": 0.15,
+  "subsidy_industry": 0.009,
+  "election_threshold": 0.03,
+  "propaganda": 0.8,
+  "party_restrictions": 0.4,
+  "executive_power": 0.85
+ }
+}

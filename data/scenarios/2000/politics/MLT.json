@@ -1,0 +1,105 @@
+{
+ "next_election": "2003-09",
+ "parties": [
+  {
+   "short": "NAR",
+   "name_pl": "Partia Narodowa Malty",
+   "name_en": "Maltese Nationalists",
+   "color": "#0072ce",
+   "views": [
+    0.35,
+    0.35,
+    0.1,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 35,
+   "vote": 0.518,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.518
+  },
+  {
+   "short": "PRA",
+   "name_pl": "Partia Pracy Malty",
+   "name_en": "Maltese Labour",
+   "color": "#d50000",
+   "views": [
+    -0.15,
+    -0.35,
+    0.1,
+    -0.2
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 30,
+   "vote": 0.47,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.47
+  },
+  {
+   "short": "ZIE",
+   "name_pl": "Nowa Zieleń",
+   "name_en": "New Green",
+   "color": "#2e8b57",
+   "views": [
+    -0.35,
+    -0.7,
+    -0.4,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 0,
+   "vote": 0.012,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.012
+  }
+ ],
+ "chamber": {
+  "name_pl": "Izba Reprezentantów",
+  "name_en": "House of Representatives",
+  "seats": 65,
+  "voting": "Proportional",
+  "threshold": 0.16,
+  "constitutional": 0.667
+ },
+ "policies": {
+  "corporate_tax": 0.35,
+  "vat": 0.15,
+  "vat_food": 0.0,
+  "income_tax_low": 0.05,
+  "income_tax_mid": 0.18,
+  "income_tax_high": 0.35,
+  "social_contributions": 0.2,
+  "retirement_age": 62.0,
+  "minimum_wage": 0.45,
+  "conscription": 0.0,
+  "abortion_access": 0.15,
+  "same_sex_rights": 0.35,
+  "gun_rights": 0.3,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0,
+  "religion_state": 0.55,
+  "decentralization": 0.15,
+  "immigration": 0.5,
+  "drug_policy": 0.45,
+  "foreign_ownership": 0.9,
+  "election_threshold": 0.16
+ }
+}

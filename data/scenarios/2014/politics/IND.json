@@ -1,0 +1,283 @@
+{
+ "next_election": "2014-05",
+ "parties": [
+  {
+   "short": "KON",
+   "name_pl": "Kongres Republikański",
+   "name_en": "Republican Congress",
+   "color": "#19a0e0",
+   "views": [
+    -0.35,
+    -0.2,
+    -0.1,
+    -0.15
+   ],
+   "regional": false,
+   "strongholds": {
+    "IND-KL": 0.6,
+    "IND-KA": 0.6,
+    "IND-TG": 0.6,
+    "IND-PB": 0.5,
+    "IND-RJ": 0.4,
+    "IND-UP": -0.4,
+    "IND-WB": -1.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 206,
+   "vote": 0.285,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2917
+  },
+  {
+   "short": "REG",
+   "name_pl": "Partie regionalne",
+   "name_en": "Regional Parties",
+   "color": "#8d99ae",
+   "views": [
+    -0.1,
+    0.2,
+    0.1,
+    0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "IND-OR": 1.0,
+    "IND-MH": 0.6,
+    "IND-PB": 0.5,
+    "IND-AS": 0.4,
+    "IND-NES": 1.2,
+    "IND-JK": 1.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 111,
+   "vote": 0.31,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3173
+  },
+  {
+   "short": "SAM",
+   "name_pl": "Partia Wspólnoty",
+   "name_en": "Community Party",
+   "color": "#d21f1f",
+   "views": [
+    -0.45,
+    0.15,
+    0.1,
+    0.05
+   ],
+   "regional": true,
+   "strongholds": {
+    "IND-UP": 3.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 23,
+   "vote": 0.034,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "polls": 0.0348
+  },
+  {
+   "short": "BJS",
+   "name_pl": "Partia Narodu Bharatu",
+   "name_en": "Bharat Nation Party",
+   "color": "#ff7a1a",
+   "views": [
+    0.25,
+    0.7,
+    0.55,
+    0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "IND-GJ": 0.6,
+    "IND-MP": 0.5,
+    "IND-HIM": 0.4,
+    "IND-UP": 0.2,
+    "IND-DL": 0.4,
+    "IND-RJ": 0.3,
+    "IND-TN": -1.4,
+    "IND-KL": -1.2,
+    "IND-PB": -1.0,
+    "IND-WB": 0.1,
+    "IND-AP": -1.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 116,
+   "vote": 0.188,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1924
+  },
+  {
+   "short": "TRI",
+   "name_pl": "Kongres Bengalu",
+   "name_en": "Bengal Congress",
+   "color": "#2aa24a",
+   "views": [
+    -0.4,
+    -0.05,
+    0.2,
+    0.05
+   ],
+   "regional": true,
+   "strongholds": {
+    "IND-WB": 3.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 19,
+   "vote": 0.032,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0328
+  },
+  {
+   "short": "DRA",
+   "name_pl": "Front Drawidyjski",
+   "name_en": "Dravidian Front",
+   "color": "#b00000",
+   "views": [
+    -0.5,
+    -0.45,
+    0.0,
+    -0.2
+   ],
+   "regional": true,
+   "strongholds": {
+    "IND-TN": 3.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 18,
+   "vote": 0.018,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0184
+  },
+  {
+   "short": "JDU",
+   "name_pl": "Zjednoczone Siły Ludowe",
+   "name_en": "United People's Forces",
+   "color": "#0a7d34",
+   "views": [
+    -0.15,
+    0.25,
+    0.15,
+    0.05
+   ],
+   "regional": true,
+   "strongholds": {
+    "IND-BR": 3.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 20,
+   "vote": 0.015,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0154
+  },
+  {
+   "short": "LEW",
+   "name_pl": "Front Lewicy",
+   "name_en": "Left Front",
+   "color": "#a00c0c",
+   "views": [
+    -0.85,
+    -0.3,
+    0.15,
+    0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "IND-KL": 2.0,
+    "IND-WB": 0.8,
+    "IND-TN": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 24,
+   "vote": 0.07,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0716
+  },
+  {
+   "short": "TEL",
+   "name_pl": "Partia Ziemi Telugu",
+   "name_en": "Telugu Land Party",
+   "color": "#f2d400",
+   "views": [
+    0.4,
+    0.1,
+    0.05,
+    -0.2
+   ],
+   "regional": true,
+   "strongholds": {
+    "IND-AP": 3.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.025,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0256
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.32,
+  "vat": 0.125,
+  "vat_food": 0.0179,
+  "income_tax_low": 0.0,
+  "income_tax_mid": 0.1108,
+  "income_tax_high": 0.33,
+  "social_contributions": 0.22,
+  "retirement_age": 59.0,
+  "minimum_wage": 0.3,
+  "conscription": 0.0,
+  "abortion_access": 0.75,
+  "same_sex_rights": 0.1,
+  "gun_rights": 0.15,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.5,
+  "decentralization": 0.55,
+  "immigration": 0.15,
+  "tariff_general": 0.12,
+  "press_freedom": 0.5,
+  "working_week": 48.0,
+  "capital_controls": 0.35,
+  "labor_protection": 0.4,
+  "alcohol_control": 0.35,
+  "subsidy_farming": 0.012,
+  "gender_equality": 0.45,
+  "election_threshold": 0.0,
+  "foreign_ownership": 0.5
+ }
+}

@@ -1,0 +1,171 @@
+{
+ "next_election": "2002-06",
+ "parties": [
+  {
+   "short": "LIB",
+   "name_pl": "Partia Liberalna Klonu",
+   "name_en": "Maple Liberals",
+   "color": "#d71920",
+   "views": [
+    0.1,
+    -0.45,
+    -0.15,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "CAN-NS": 0.4,
+    "CAN-NL": 0.3,
+    "CAN-NB": 0.2,
+    "CAN-ON": 0.1,
+    "CAN-AB": -0.7,
+    "CAN-SK": -0.8
+   },
+   "leader": "",
+   "female": false,
+   "seats": 156,
+   "vote": 0.385,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3913
+  },
+  {
+   "short": "REF",
+   "name_pl": "Reforma Zachodu",
+   "name_en": "Western Reform",
+   "color": "#1b6e3c",
+   "views": [
+    0.75,
+    0.6,
+    0.25,
+    0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 60,
+   "vote": 0.194,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1972
+  },
+  {
+   "short": "BLO",
+   "name_pl": "Suwerenny Quebec",
+   "name_en": "Sovereign Quebec",
+   "color": "#33b2cc",
+   "views": [
+    -0.3,
+    0.0,
+    0.05,
+    0.3
+   ],
+   "regional": true,
+   "strongholds": {
+    "CAN-QC": 3.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 44,
+   "vote": 0.107,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1087
+  },
+  {
+   "short": "NEW",
+   "name_pl": "Nowa Partia Demokratyczna Pracy",
+   "name_en": "New Labour Democrats",
+   "color": "#f37021",
+   "views": [
+    -0.65,
+    -0.65,
+    -0.25,
+    -0.15
+   ],
+   "regional": false,
+   "strongholds": {
+    "CAN-BC": 0.5,
+    "CAN-NOR": 1.0,
+    "CAN-MB": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 21,
+   "vote": 0.11,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1118
+  },
+  {
+   "short": "CON",
+   "name_pl": "Konserwatyści Kanady",
+   "name_en": "Conservatives of Canada",
+   "color": "#1a4782",
+   "views": [
+    0.6,
+    0.4,
+    0.15,
+    0.25
+   ],
+   "regional": false,
+   "strongholds": {
+    "CAN-AB": 0.7,
+    "CAN-SK": 0.8,
+    "CAN-MB": 0.2,
+    "CAN-QC": -0.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 20,
+   "vote": 0.188,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1911
+  }
+ ],
+ "chamber": {
+  "name_pl": "Izba Gmin",
+  "name_en": "House of Commons",
+  "seats": 301,
+  "voting": "Majoritarian",
+  "threshold": 0.0,
+  "constitutional": 0.5
+ },
+ "policies": {
+  "corporate_tax": 0.44,
+  "vat": 0.14,
+  "vat_food": 0.0,
+  "income_tax_low": 0.147,
+  "income_tax_mid": 0.2744,
+  "income_tax_high": 0.48,
+  "social_contributions": 0.13,
+  "retirement_age": 62.5,
+  "minimum_wage": 0.47,
+  "conscription": 0.0,
+  "abortion_access": 1.0,
+  "same_sex_rights": 0.7,
+  "gun_rights": 0.45,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0,
+  "religion_state": 0.15,
+  "decentralization": 0.9,
+  "immigration": 0.55,
+  "carbon_tax": 0.075,
+  "tuition_fees": 0.5,
+  "private_healthcare": 0.3,
+  "integration_programs": 0.7,
+  "election_threshold": 0.0
+ }
+}

@@ -1,0 +1,177 @@
+{
+ "next_election": "2025-11",
+ "parties": [
+  {
+   "short": "ZMI",
+   "name_pl": "Zmiana i Demokracja",
+   "name_en": "Change and Democracy",
+   "color": "#6a3fa0",
+   "views": [
+    0.35,
+    -0.45,
+    -0.35,
+    -0.75
+   ],
+   "regional": false,
+   "strongholds": {
+    "BGR-SW": 0.5,
+    "BGR-NW": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 83,
+   "vote": 0.32,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3459
+  },
+  {
+   "short": "BSP",
+   "name_pl": "Bułgarska Lewica Socjalna",
+   "name_en": "Bulgarian Social Left",
+   "color": "#d1232a",
+   "views": [
+    -0.4,
+    0.05,
+    0.15,
+    0.05
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 26,
+   "vote": 0.1,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1081
+  },
+  {
+   "short": "NDS",
+   "name_pl": "Ruch Odnowy Państwa",
+   "name_en": "State Renewal Movement",
+   "color": "#e3b505",
+   "views": [
+    0.4,
+    0.1,
+    0.05,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 25,
+   "vote": 0.095,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1027
+  },
+  {
+   "short": "GER",
+   "name_pl": "Obywatele dla Rozwoju",
+   "name_en": "Citizens for Development",
+   "color": "#005bbb",
+   "views": [
+    0.35,
+    0.3,
+    0.25,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {
+    "BGR-SW": 0.2,
+    "BGR-SC": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 59,
+   "vote": 0.23,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2486
+  },
+  {
+   "short": "PRA",
+   "name_pl": "Liga Praw Obywatelskich",
+   "name_en": "Citizens' Rights League",
+   "color": "#0f9bd7",
+   "views": [
+    0.2,
+    0.25,
+    0.35,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "BGR-SC": 0.5,
+    "BGR-NE": 0.6,
+    "BGR-NC": 0.5,
+    "BGR-SW": -1.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 34,
+   "vote": 0.13,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1405
+  },
+  {
+   "short": "ODR",
+   "name_pl": "Przebudzenie",
+   "name_en": "Awakening",
+   "color": "#c79a00",
+   "views": [
+    -0.2,
+    0.8,
+    0.6,
+    0.95
+   ],
+   "regional": false,
+   "strongholds": {
+    "BGR-NE": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 13,
+   "vote": 0.05,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.0541
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.1,
+  "vat": 0.2,
+  "vat_food": 0.2,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.1,
+  "income_tax_high": 0.1,
+  "social_contributions": 0.32,
+  "retirement_age": 64.4,
+  "minimum_wage": 0.47,
+  "conscription": 0.0,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.1,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.25,
+  "decentralization": 0.3,
+  "immigration": 0.25,
+  "election_threshold": 0.04
+ }
+}

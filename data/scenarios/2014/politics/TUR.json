@@ -1,0 +1,189 @@
+{
+ "next_election": "2015-06",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "ADA",
+  "next": "2014-08",
+  "term_months": 60,
+  "powers": 0.35,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "ADA",
+   "name_pl": "Partia Wiary i Postępu",
+   "name_en": "Faith and Progress Party",
+   "color": "#f7941d",
+   "views": [
+    0.35,
+    0.7,
+    0.5,
+    -0.05
+   ],
+   "regional": false,
+   "strongholds": {
+    "TUR-TR7": 0.5,
+    "TUR-TR9": 0.6,
+    "TUR-TR8": 0.3,
+    "TUR-TR3": -0.5,
+    "TUR-TRC": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 327,
+   "vote": 0.498,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.515
+  },
+  {
+   "short": "CUM",
+   "name_pl": "Republikańska Partia Świecka",
+   "name_en": "Secular Republican Party",
+   "color": "#d8232a",
+   "views": [
+    -0.3,
+    -0.45,
+    -0.1,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "TUR-TR3": 0.6,
+    "TUR-TR2": 0.6,
+    "TUR-TR1": 0.2,
+    "TUR-TRC": -1.2,
+    "TUR-TRB": -0.7
+   },
+   "leader": "",
+   "female": false,
+   "seats": 135,
+   "vote": 0.26,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2689
+  },
+  {
+   "short": "MIL",
+   "name_pl": "Partia Ruchu Tureckiego",
+   "name_en": "Turkish Movement Party",
+   "color": "#a00020",
+   "views": [
+    0.0,
+    0.75,
+    0.75,
+    0.85
+   ],
+   "regional": false,
+   "strongholds": {
+    "TUR-TR6": 0.4,
+    "TUR-TR7": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 53,
+   "vote": 0.13,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1344
+  },
+  {
+   "short": "KUR",
+   "name_pl": "Partia Braterstwa Ludów",
+   "name_en": "Peoples' Fraternity Party",
+   "color": "#7b2fa0",
+   "views": [
+    -0.55,
+    -0.45,
+    -0.35,
+    -0.2
+   ],
+   "regional": false,
+   "strongholds": {
+    "TUR-TRC": 1.9,
+    "TUR-TRB": 1.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 35,
+   "vote": 0.066,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.0683
+  },
+  {
+   "short": "YRP",
+   "name_pl": "Wiara i Sprawiedliwość",
+   "name_en": "Faith and Justice",
+   "color": "#2c7a4b",
+   "views": [
+    -0.1,
+    0.95,
+    0.5,
+    0.7
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 0,
+   "vote": 0.013,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0134
+  }
+ ],
+ "chamber": {
+  "name_pl": "Wielkie Zgromadzenie Narodowe",
+  "name_en": "Grand National Assembly",
+  "seats": 550,
+  "voting": "Proportional",
+  "threshold": 0.07,
+  "constitutional": 0.6
+ },
+ "regime": "Parliamentary",
+ "term_months": 48,
+ "pillars": null,
+ "pillar_power": null,
+ "policies": {
+  "corporate_tax": 0.2,
+  "vat": 0.18,
+  "vat_food": 0.009,
+  "income_tax_low": 0.1406,
+  "income_tax_mid": 0.225,
+  "income_tax_high": 0.35,
+  "social_contributions": 0.37,
+  "retirement_age": 59.0,
+  "minimum_wage": 0.47,
+  "conscription": 0.85,
+  "abortion_access": 0.55,
+  "same_sex_rights": 0.02,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.55,
+  "decentralization": 0.2,
+  "immigration": 0.3,
+  "election_fairness": 0.7,
+  "press_freedom": 0.25,
+  "judicial_independence": 0.35,
+  "state_media": 0.65,
+  "cb_independence": 0.7,
+  "executive_power": 0.55,
+  "propaganda": 0.45,
+  "inflation_target": 0.05,
+  "union_rights": 0.3,
+  "election_threshold": 0.07
+ }
+}

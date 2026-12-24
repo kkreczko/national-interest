@@ -1,0 +1,17 @@
+{
+ "start.2000": "2000: turn of the century",
+ "start.2000.desc": "The United States has no equal, and the dot-com bubble has yet to burst. The euro exists only in bank ledgers, Poland is still knocking on the EU's door, and China is waiting to join world trade. War rages in the North Caucasus, and half a continent is fighting in Congo.",
+ "start.2008": "2008: before the crash",
+ "start.2008.desc": "Oil is setting records, credit is cheap, and banks hold paper nobody knows how to price. The European Union has twenty-seven members. America is bogged down in Iraq and Afghanistan, Georgia wants into NATO, and Russia is counting its petrodollars.",
+ "start.2014": "2014: winter on the Maidan",
+ "start.2014.desc": "Barricades stand in Kyiv, and Crimea still belongs to Ukraine. Civil war is tearing Syria apart, southern Europe is paying off its debts amid record unemployment, and China is catching up with America. Oil costs more than a hundred dollars a barrel.",
+ "start.2022": "2022: troops on the border",
+ "start.2022.desc": "The world is leaving the pandemic with the highest inflation in decades and interest rates near zero. Russia holds Crimea and part of the Donbas, and its army is massing on Ukraine's border. The Taliban rule Afghanistan again. Gas has never been more expensive.",
+ "start.2027": "2027: today",
+ "start.2027.desc": "The war in Ukraine is about to enter its sixth year, the great powers are in an arms race, and trade is splitting into blocs. This start uses the latest data.",
+ "war.eri_eth": "Eritrean-Ethiopian War",
+ "war.congo": "Second Congo War",
+ "war.sudan": "Second Sudanese Civil War",
+ "war.donbas": "War in Donbas",
+ "war.yemen": "Intervention in Yemen"
+}

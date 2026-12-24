@@ -1,0 +1,173 @@
+{
+ "parties": [
+  {
+   "short": "BIA",
+   "name_pl": "Biała Ruś Razem",
+   "name_en": "Belaya Rus Together",
+   "color": "#c8313e",
+   "leader": "",
+   "female": false,
+   "views": [
+    -0.45,
+    0.6,
+    0.95,
+    0.65
+   ],
+   "seats": 51,
+   "vote": 0.6,
+   "polls": 0.5,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "PRC",
+   "name_pl": "Partia Pracy i Sprawiedliwości",
+   "name_en": "Labour and Justice",
+   "color": "#a93226",
+   "leader": "",
+   "female": false,
+   "views": [
+    -0.75,
+    0.55,
+    0.75,
+    0.7
+   ],
+   "seats": 22,
+   "vote": 0.2,
+   "polls": 0.12,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Lojalni Demokraci",
+   "name_en": "Loyal Democrats",
+   "color": "#1f618d",
+   "leader": "",
+   "female": false,
+   "views": [
+    0.15,
+    0.45,
+    0.8,
+    0.6
+   ],
+   "seats": 14,
+   "vote": 0.1,
+   "polls": 0.08,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "NIE",
+   "name_pl": "Bezpartyjni",
+   "name_en": "Non-Partisans",
+   "color": "#7f8c8d",
+   "leader": "",
+   "female": true,
+   "views": [
+    -0.2,
+    0.4,
+    0.75,
+    0.45
+   ],
+   "seats": 23,
+   "vote": 0.05,
+   "polls": 0.05,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "OPO",
+   "name_pl": "Siły Demokratyczne",
+   "name_en": "Democratic Forces",
+   "color": "#ffffff",
+   "leader": "",
+   "female": true,
+   "views": [
+    0.15,
+    -0.4,
+    -0.75,
+    -0.75
+   ],
+   "seats": 0,
+   "vote": 0.05,
+   "polls": 0.25,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {
+    "BLR-MI": 0.3,
+    "BLR-HR": 0.3
+   }
+  }
+ ],
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "BIA",
+  "next": "2025-01",
+  "term_months": 60,
+  "powers": 1.0,
+  "veto_override": 0.0
+ },
+ "next_election": "2024-02",
+ "ruler": {
+  "name": "",
+  "born": 1954,
+  "heir": null,
+  "clarity": 0.2
+ },
+ "policies": {
+  "corporate_tax": 0.18,
+  "vat": 0.2,
+  "vat_food": 0.1,
+  "income_tax_low": 0.0988,
+  "income_tax_mid": 0.0988,
+  "income_tax_high": 0.13,
+  "social_contributions": 0.35,
+  "retirement_age": 61.2,
+  "minimum_wage": 0.33,
+  "conscription": 0.8,
+  "abortion_access": 0.9,
+  "same_sex_rights": 0.05,
+  "gun_rights": 0.15,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.25,
+  "decentralization": 0.1,
+  "immigration": 0.2,
+  "election_fairness": 0.0,
+  "party_restrictions": 0.95,
+  "press_freedom": 0.02,
+  "propaganda": 0.85,
+  "state_media": 0.98,
+  "judicial_independence": 0.05,
+  "executive_power": 1.0,
+  "union_rights": 0.1,
+  "subsidy_industry": 0.025,
+  "foreign_ownership": 0.2,
+  "cb_independence": 0.15,
+  "crypto_policy": 0.8,
+  "assembly_rights": 0.02,
+  "election_threshold": 0.0,
+  "internet_control": 0.85
+ }
+}

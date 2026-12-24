@@ -1,0 +1,279 @@
+{
+ "next_election": "2015-05",
+ "parties": [
+  {
+   "short": "TOR",
+   "name_pl": "Partia Tradycji",
+   "name_en": "Tradition Party",
+   "color": "#0087dc",
+   "views": [
+    0.55,
+    0.15,
+    0.15,
+    0.05
+   ],
+   "regional": false,
+   "strongholds": {
+    "GBR-SE": 0.4,
+    "GBR-EE": 0.3,
+    "GBR-NE": -0.5,
+    "GBR-LND": -0.1,
+    "GBR-NIR": -6.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 306,
+   "vote": 0.36,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3723
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Liberalni Demokraci Ludowi",
+   "name_en": "People's Liberals",
+   "color": "#faa61a",
+   "views": [
+    0.05,
+    -0.45,
+    -0.5,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "GBR-SW": 0.7,
+    "GBR-SE": 0.4,
+    "GBR-NE": -0.7,
+    "GBR-NIR": -6.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 57,
+   "vote": 0.23,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2378
+  },
+  {
+   "short": "LAP",
+   "name_pl": "Partia Pracujących",
+   "name_en": "Workers' Party",
+   "color": "#d50000",
+   "views": [
+    -0.35,
+    -0.3,
+    0.05,
+    -0.35
+   ],
+   "regional": false,
+   "strongholds": {
+    "GBR-NE": 0.6,
+    "GBR-NW": 0.4,
+    "GBR-WLS": 0.2,
+    "GBR-LND": 0.5,
+    "GBR-SE": -0.4,
+    "GBR-NIR": -6.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 258,
+   "vote": 0.29,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2999
+  },
+  {
+   "short": "SNP",
+   "name_pl": "Szkocka Partia Niepodległości",
+   "name_en": "Scottish Independence Party",
+   "color": "#fdf38e",
+   "views": [
+    -0.4,
+    -0.45,
+    -0.1,
+    -0.5
+   ],
+   "regional": true,
+   "strongholds": {
+    "GBR-SCT": 3.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.017,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0176
+  },
+  {
+   "short": "CYM",
+   "name_pl": "Unia Walijska",
+   "name_en": "Welsh Union",
+   "color": "#3f8428",
+   "views": [
+    -0.5,
+    -0.4,
+    -0.25,
+    -0.45
+   ],
+   "regional": true,
+   "strongholds": {
+    "GBR-WLS": 2.8
+   },
+   "leader": "",
+   "female": false,
+   "seats": 3,
+   "vote": 0.006,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0062
+  },
+  {
+   "short": "UNI",
+   "name_pl": "Unioniści Ulsteru",
+   "name_en": "Ulster Unionists",
+   "color": "#d46a4c",
+   "views": [
+    0.25,
+    0.75,
+    0.35,
+    0.45
+   ],
+   "regional": true,
+   "strongholds": {
+    "GBR-NIR": 4.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 9,
+   "vote": 0.01,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0103
+  },
+  {
+   "short": "IRE",
+   "name_pl": "Nacjonaliści i niezależni",
+   "name_en": "Nationalists and Independents",
+   "color": "#326760",
+   "views": [
+    -0.45,
+    -0.25,
+    -0.1,
+    -0.2
+   ],
+   "regional": true,
+   "strongholds": {
+    "GBR-NIR": 4.2,
+    "GBR-LND": 0.3,
+    "GBR-WM": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.013,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0134
+  },
+  {
+   "short": "NRB",
+   "name_pl": "Brytyjska Odnowa",
+   "name_en": "British Renewal",
+   "color": "#12b6cf",
+   "views": [
+    0.4,
+    0.65,
+    0.45,
+    0.85
+   ],
+   "regional": false,
+   "strongholds": {
+    "GBR-EE": 0.4,
+    "GBR-EM": 0.3,
+    "GBR-NE": 0.3,
+    "GBR-YH": 0.3,
+    "GBR-LND": -0.7,
+    "GBR-SCT": -0.4,
+    "GBR-NIR": -6.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 0,
+   "vote": 0.031,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0321
+  },
+  {
+   "short": "GRN",
+   "name_pl": "Zieloni",
+   "name_en": "The Greens",
+   "color": "#02a95b",
+   "views": [
+    -0.75,
+    -0.8,
+    -0.45,
+    -0.35
+   ],
+   "regional": false,
+   "strongholds": {
+    "GBR-LND": 0.4,
+    "GBR-SW": 0.3,
+    "GBR-NIR": -5.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 1,
+   "vote": 0.01,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0103
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.23,
+  "vat": 0.2,
+  "vat_food": 0.0,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.2,
+  "income_tax_high": 0.45,
+  "social_contributions": 0.23,
+  "retirement_age": 65.3,
+  "minimum_wage": 0.57,
+  "conscription": 0.0,
+  "abortion_access": 0.85,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.1,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.25,
+  "decentralization": 0.5,
+  "immigration": 0.4,
+  "tuition_fees": 0.9,
+  "property_tax": 0.013,
+  "cb_independence": 0.9,
+  "surveillance": 0.45,
+  "private_healthcare": 0.12,
+  "carbon_tax": 0.2,
+  "election_threshold": 0.0
+ }
+}
