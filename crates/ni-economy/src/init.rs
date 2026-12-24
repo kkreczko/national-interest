@@ -220,7 +220,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
         merchant: Some(merchant), capex: Some(capex), crime: Some(crime), pd: vec![1.0; ng], landed: vec![1.0; ng], landed0: vec![1.0; ng], price0: vec![1.0; ng],
         dem: dem.clone(), dem_ex: s.e.iter().map(|v| v / WEEKS_PER_YEAR).collect(), dem0: dem.clone(), pool: vec![0.0; ng], payout: vec![1.0; ng],
         import_bill: vec![0.0; ng], import_duty: vec![0.0; ng], import_freight: vec![0.0; ng], import_qty: s.m.iter().map(|v| v / WEEKS_PER_YEAR).collect(), order: s.m.iter().map(|v| v / WEEKS_PER_YEAR).collect(),
-        ex_order: s.e.iter().map(|v| v / WEEKS_PER_YEAR).collect(), ex_out: vec![0.0; ng], ex_fill: vec![1.0; ng], ex_paid: vec![0.0; ng], import_ref: vec![1.0; ng], mu: s.mu.clone(), mu0: s.mu.clone(),
+        ex_order: s.e.iter().map(|v| v / WEEKS_PER_YEAR).collect(), ex_out: vec![0.0; ng], ex_fill: vec![1.0; ng], ex_paid: vec![0.0; ng], import_ref: vec![1.0; ng], mu: s.mu.clone(), mu0: s.mu.clone(), range: 1.0, rivals: vec![1.0; ng], force0: 0.0,
         intensity: s.intensity.clone(), intensity0: s.intensity.clone(), fill: vec![1.0; ng], cost: vec![1.0; ni], cost0: vec![1.0; ni], mix: s.mix.clone(), mix0: s.mix.clone(), crew, pay, margin0: vec![0.0; ni], margin: vec![0.0; ni], outlook: vec![0.0; ni],
         output: x_week.clone(), output0: x_week.clone(), knowhow: vec![1.0; ni], ind_pnl: vec![Pnl::default(); ni], ind_avg: vec![Pnl::default(); ni], infeed: vec![1.0; ni], va_base: vec![0.0; ni], cpi_base: vec![1.0; ng],
         wage: [1.0; 3], cap_scale: s.cap_scale, labor_force: lf, participation: part, retire0: c.policies[st.p.retirement_age], hours0: c.policies[st.p.working_week], pw0: c.policies[st.p.public_wages], employed0: jobs,
@@ -345,7 +345,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     x.cheap = [calib::cheap_debt(def), 1.0 - c.policies[st.p.capital_controls], c.policies[st.p.cb_independence]];
     x.reach = [1.5, 1.6, 1.5, 1.3, 0.6, 1.0];
     x.avg_yield = m.bond_yield * 0.8 * x.cheap[0];
-    x.neutral = (m.policy_rate - infl - 0.75 * (infl - c.policies[st.p.inflation_target])).max(-0.6);
+    x.neutral = (m.policy_rate - infl - 0.75 * (infl - c.policies[st.p.inflation_target].max(0.6 * infl))).max(-0.6);
     x.real_rate0 = crate::state::fisher(m.loan_rate, x.expected);
     c.econ.x = x;
 }

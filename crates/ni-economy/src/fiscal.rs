@@ -20,6 +20,7 @@ pub fn month(c: &mut Country, date: Date, out: &mut Out) {
     let slack = (m.unemployment - x.u_natural).clamp(0.0, 0.06);
     let steady = (m.debt / m.gdp.max(1e-9) * (x.expected.max(0.0) + x.tfp_trend.max(0.0))).clamp(0.0, 0.08);
     let f = &mut x.fiscal;
+    let mut relief = false;
     if !f.known { f.now = deficit; f.known = true; }
     f.now += (deficit - f.now) * 0.25;
     f.by_law = law.is_some();
@@ -32,15 +33,27 @@ pub fn month(c: &mut Country, date: Date, out: &mut Out) {
         }
         None => {
             f.since = None;
-            f.limit = steady.max(0.03) + 0.5 * slack;
-            let calm = if m.unemployment > x.u_natural + 0.015 { 0.0 } else { 0.001 };
-            if own { (0.05 * (f.now - f.limit)).clamp(-0.0015, calm) } else { -0.004 }
+            let debt = m.debt / m.gdp.max(1e-9);
+            let heavy = (debt - x.debt_ref.max(0.9) - 0.05).max(0.0) * (1.0 - slack / 0.015).max(0.0);
+            f.limit = steady.clamp(0.03, 0.06) + 0.5 * slack - (0.08 * heavy).min(0.04);
+            let light = debt < 0.6 || debt < f.debt || f.now < 0.0;
+            f.debt = if f.debt > 0.0 { f.debt + (debt - f.debt) / 12.0 } else { debt };
+            let calm = if m.unemployment > x.u_natural + 0.015 { 0.0 } else { 0.0005 + (0.002 * heavy).min(0.001) };
+            relief = own && x.funding > 0.95 && light && slack >= if f.now < 0.0 { 0.015 } else { 0.03 } && f.now < 0.5 * slack + 0.01;
+            if own { if relief { if f.now < 0.0 { -0.004 } else { -0.0015 } } else { (0.05 * (f.now - f.limit)).clamp(-0.0015, calm) } } else { -0.004 }
         }
     };
     let base = ((exp - fixed) / y / (1.0 - f.held)).max(0.02);
-    f.cut = (f.cut + step).clamp(0.0, 0.42 * base);
+    let floor = if relief { (if f.now < 0.0 { -0.3 } else { -0.08 } * base).min(f.cut) } else if f.cut < 0.0 { (f.cut + 0.0015).min(0.0) } else { 0.0 };
+    f.cut = (f.cut + step).clamp(floor, 0.42 * base);
+    if std::env::var("NI_X").is_ok_and(|v| v.contains('h')) { f.cut = 0.0; }
     f.held = f.cut / base;
     let (cut, held) = (f.cut, f.held);
+    if held < -0.02 && x.quiet_ok("fiscal_stimulus", date) {
+        x.quiet.push(("fiscal_stimulus".into(), date.plus(18)));
+        let k = (-held * 2.0).min(0.3);
+        out.notes.push(Note { key: "cause.fiscal_stimulus".into(), own: true, event: Some(Event::new("fiscal_stimulus", 34.0).country(id).args(args! {"country" => EntityRef::Country(id), "gdp" => (-cut * 1000.0).round() / 10.0, "jobless" => (m.unemployment * 1000.0).round() / 10.0})), impacts: vec![(EntityRef::Group(id, 9), k, 0.0), (EntityRef::Group(id, 5), 0.6 * k, 0.0), (EntityRef::Group(id, 0), 0.4 * k, 0.0)], ..Default::default() });
+    }
     if held > 0.05 && x.quiet_ok("spending_cuts", date) {
         x.quiet.push(("spending_cuts".into(), date.plus(18)));
         let k = -(held * 2.0).min(0.6);

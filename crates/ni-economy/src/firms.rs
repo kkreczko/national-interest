@@ -75,13 +75,17 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let ahead = 1.0 + 3.0 * pace;
     let grow = crate::state::pace(x).max(0.0);
     let after = (1.0 - t.corp * 0.8) / (1.0 - x.policy_ref_corporate * 0.8);
+    if !frozen { let (p, q) = x.ind_pnl.iter().enumerate().fold((0.0, 0.0), |a, (i, v)| (a.0 + v.revenue.max(0.0) * (x.busy[i] - 1.0), a.1 + v.revenue.max(0.0))); if q > 0.0 { x.idle += (p / q - x.idle) / 36.0; } }
+    let idle = x.idle;
     let rate: Vec<f64> = (0..st.ni).map(|i| {
         let trend = x.rate_gap;
         if frozen { return st.dep[i] + trend; }
         let margin = ((x.margin[i] * after - x.margin0[i]) / x.margin0[i].max(0.06)).clamp(-1.5, 1.5);
         let util = if i == st.id.i_real_estate && x.capped.get(st.id.housing) == Some(&true) { (x.busy[i] - 1.0).min(0.0) } else { x.busy[i] - 1.0 };
         let usual = st.dep[i] + trend;
-        let push = 0.125 * util + 0.06 * margin - 0.2 * (rr - x.real_rate0).clamp(-0.05, 0.1) + 0.2 * x.outlook[i].clamp(-0.2, 0.2) + drive - x.drive0;
+        let dear = (rr - x.real_rate0).clamp(-0.05, 0.1);
+        let dear = if dear < 0.0 { dear * (1.0 + idle / 0.04).clamp(0.0, 1.0) } else { dear };
+        let push = 0.125 * util + 0.06 * margin - 0.2 * dear + 0.2 * x.outlook[i].clamp(-0.2, 0.2) + drive - x.drive0;
         let mut r = usual * (push / usual.max(0.01)).clamp(-3.0, 1.2).exp();
         if i == st.id.power[2] && !nuclear_ok { r = 0.0; }
         if i == st.id.power[0] { r -= 0.05 * green; }
@@ -105,7 +109,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     x.lever.resize(nf, 0.25);
     let credit = x.credit;
     let leverage = (1.0 - 1.5 * (rr - x.real_rate0).clamp(-0.05, 0.15)).max(0.4);
-    let refill = |goal: f64, debt: f64, paid: f64| (paid.min(debt / 96.0) + 0.05 * (goal * leverage - debt)).max(0.0) * credit;
+    let refill = |goal: f64, debt: f64, paid: f64| (paid.min(debt / 96.0) + grow * debt + 0.05 * (goal * leverage - debt)).max(0.0) * credit;
     let fee = {
         let turnover: f64 = regions.iter().zip(&regions_free).filter(|v| *v.1).map(|(r, _)| r.econ.small_avg.revenue).chain(firms.iter().filter(|f| !f.bankrupt).map(|f| f.pnl_avg.revenue)).sum();
         other_income(st, x, m.gdp).iter().sum::<f64>() * m.gdp / 12.0 * 0.5 / turnover.max(1e-9)
@@ -163,7 +167,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let want = want_firm[f];
         let own = (cash - 0.9 * running).max(0.0) * 0.8;
         let room = ((earn * 4.0 + firm_value[f] * 0.15 - fi.debt).max(0.0) * 0.1 + fi.debt / 96.0) * x.credit;
-        let loan = (want - own).max(0.0).min(room) + if frozen { x.lever[f] = (fi.debt / firm_value[f].max(1e-9)).clamp(0.0, 0.9); grow * fi.debt * x.credit } else { refill(x.lever[f] * firm_value[f], fi.debt + r, r) };
+        let loan = (want - own).max(0.0).min(room) + if frozen { x.lever[f] = (fi.debt / firm_value[f].max(1e-9)).clamp(0.0, 0.9); (grow * fi.debt + r.min((fi.debt + r) / 96.0)) * x.credit } else { refill(x.lever[f] * firm_value[f], fi.debt + r, r) };
         let loan = ledger.issue(fi.acc, loan, Flow::Loan);
         fi.debt += loan;
         *loans += loan;
@@ -171,7 +175,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let spent = ledger.pay(fi.acc, capex, want.min(own + loan), Flow::Other);
         share_firm[f] = if want > 0.0 { spent / want } else { 0.0 };
         x.capex_goal += want;
-        if frozen { let flow = ((net + loan - r - spent - grow * 1.35 * running) / (1.0 + grow / 0.3)).max(0.0); level(ledger, fi.acc, 1.35 * running + flow / 0.3); }
+        if frozen { let flow = ((net + loan - r - spent * (1.0 + 3.0 * grow) - grow * 1.35 * running) / (1.0 + grow / 0.3)).max(0.0); level(ledger, fi.acc, 1.35 * running + flow / 0.3); }
         let cash = ledger.balance(fi.acc);
         let extra = ((cash - 1.35 * running).max(0.0) * 0.3).min((net.max(0.0) + (cash - 3.0 * running).max(0.0)) * 1.0);
         if extra > 0.0 { owners_pay.push((f, extra)); }
@@ -232,14 +236,14 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let want = want_small[r];
         let own = (cash - rep - 0.9 * running).max(0.0) * 0.8;
         let room = ((earn * 3.0 + small_value[r] * 0.12 - e.small_debt).max(0.0) * 0.1 + e.small_debt / 96.0) * x.credit;
-        let loan = ledger.issue(acc, (want - own).max(0.0).min(room) + if frozen { e.small_lever = (e.small_debt / small_value[r].max(1e-9)).clamp(0.0, 0.9); grow * e.small_debt * x.credit } else { refill(e.small_lever * small_value[r], e.small_debt + rep, rep) }, Flow::Loan);
+        let loan = ledger.issue(acc, (want - own).max(0.0).min(room) + if frozen { e.small_lever = (e.small_debt / small_value[r].max(1e-9)).clamp(0.0, 0.9); (grow * e.small_debt + rep.min((e.small_debt + rep) / 96.0)) * x.credit } else { refill(e.small_lever * small_value[r], e.small_debt + rep, rep) }, Flow::Loan);
         e.small_debt += loan;
         *loans += loan;
         x.new_loans += loan;
         let spent = ledger.pay(acc, capex, want.min(own + loan), Flow::Other);
         share_small[r] = if want > 0.0 { spent / want } else { 0.0 };
         x.capex_goal += want;
-        if frozen { let flow = ((net + loan - rep - spent - grow * 1.35 * running) / (1.0 + grow / 0.4)).max(0.0); level(ledger, acc, 1.35 * running + flow / 0.4); }
+        if frozen { let flow = ((net + loan - rep - spent * (1.0 + 3.0 * grow) - grow * 1.35 * running) / (1.0 + grow / 0.4)).max(0.0); level(ledger, acc, 1.35 * running + flow / 0.4); }
         let cash = ledger.balance(acc);
         let draw = ((cash - 1.35 * running).max(0.0) * 0.4).min(net.max(0.0) + (cash - 2.5 * running).max(0.0));
         let by: f64 = e.small_by.iter().map(|v| v.max(0.0)).sum();

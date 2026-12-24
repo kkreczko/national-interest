@@ -410,9 +410,9 @@ pub fn candidates(st: &Stat, w: &World, me: CountryId) -> Vec<Candidate> {
     let mut add = |action: &str, params: Value, key: &str, args: Args, v: &[(&str, f64)]| out.push(Candidate { action: format!("economy.{action}"), params, key: format!("option.{key}"), args, value: v.iter().map(|(k, x)| (k.to_string(), *x)).collect() });
     let own = sovereign(w, c).is_ok();
     let e = effective_independence(st, c);
-    let target = c.policies[st.p.inflation_target];
+    let target = crate::money::aim(st, c);
     let stress = cur.threat.max((0.6 - cur.cover).max(0.0) * f64::from(u8::from(cur.gap > 0.03)));
-    let falling = cur.history.len() > 6 && (m.fx / cur.history[cur.history.len() - 7][0].max(1e-12)).ln() > 0.12;
+    let falling = cur.history.len() > 6 && (m.fx / cur.history[cur.history.len() - 7][0].max(1e-12)).ln() > 0.12 + 0.5 * (crate::state::yearly(x.expected) - 0.03).max(0.0);
     if own && cur.intervene_left == 0 && cur.regime != FxRegime::Board && (stress > 0.15 || falling) && months_of_imports(c) > 3.0 { add("intervene", json!({"side": "buy", "amount": 0.12, "months": 3, "quiet": e < 0.4}), "intervene_buy", args! {}, &[("stability", 0.25 + 0.6 * stress), ("prestige", 0.15), ("growth", -0.05)]); }
     if fixed(cur.regime) && cur.moving.is_none() && cur.threat > 0.3 && cur.cover < 0.5 { add("currency_regime", json!({"regime": "float"}), "let_go", args! {}, &[("growth", 0.35 + 0.3 * cur.threat), ("stability", -0.1), ("prestige", -0.25)]); }
     if own && (stress > 0.25 || falling && cur.cover < 0.6) {

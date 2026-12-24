@@ -123,6 +123,8 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         x.order[g] = if x.mu[g] > 0.0 { want * x.mu[g] + spill } else { 0.0 };
         need_dom[g] = dom;
     }
+    if x.load.len() != ng { x.load = vec![1.0; ng]; }
+    for g in 0..ng { let now = if cap_g[g] > 1e-12 { need_dom[g] / cap_g[g] } else { 1.0 }; x.load[g] += (now.clamp(0.0, 5.0) - x.load[g]) * if frozen { 1.0 } else { 0.25 }; }
     let unit_in: Vec<f64> = (0..ni).map(|i| coef[i].iter().map(|(g, a)| a * price[*g] * (1.0 + rules.carbon * st.carbon(*g))).sum()).collect();
 
     let mut util = vec![0.0; ni];
@@ -566,6 +568,16 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     for i in 0..ni {
         let c = unit_in[i] + crew[i] * x.pay[i] * wage_ix[i] / tfp_i[i].max(1e-9) + x.margin0[i] * kprice * rate * tax_push * law.fat[i];
         x.cost[i] = c * (1.0 + law.push[i]) * (1.0 - rules.subsidy[i]) / x.cost0[i].max(1e-9);
+    }
+    if probe {
+        let (mut a, mut b) = ([0.0; 6], 0.0);
+        for i in 0..ni { let v = x.output0[i] * x.cost0[i]; b += v; a[0] += v * unit_in[i] / x.cost0[i].max(1e-9); a[1] += v * crew[i] * x.pay[i] * wage_ix[i] / tfp_i[i].max(1e-9) / x.cost0[i].max(1e-9); a[2] += v * x.margin0[i] * kprice * rate / x.cost0[i].max(1e-9); a[3] += v * x.margin0[i] / x.cost0[i].max(1e-9); a[4] += v * wage_ix[i]; a[5] += v * tfp_i[i]; }
+        let mut z = vec![0.0; ng];
+        for i in 0..ni { for (g, q) in &coef[i] { z[*g] += x.output0[i] * q * (price[*g] - x.price0[*g]) / b; } }
+        let mut o: Vec<usize> = (0..ng).collect();
+        o.sort_by(|p, q| z[*q].abs().total_cmp(&z[*p].abs()));
+        eprintln!("   WKŁADY {}", o.iter().take(12).map(|g| format!("{} {:.4} cena {:.3} pd {:.3} zew {:.3} koszt {:.3} marża {:.4}", d.goods[*g].id, z[*g], price[*g] / x.price0[*g], x.pd[*g], if x.landed0[*g] > 0.0 { x.landed[*g] / x.landed0[*g] } else { 0.0 }, x.cost[st.makers[*g][0].0], mark(x, *g, price[*g]))).collect::<Vec<_>>().join(" | "));
+        eprintln!("   KOSZTY wkład {:.5} praca {:.5} marża {:.5} kprice {:.4} rate {:.4} wage_ix {:.4} tfp {:.4} cpi {:.4} dryf {:.5}", a[0] / b, a[1] / b, a[2] / b, kprice, rate, a[4] / b, a[5] / b, x.cpi_now, drift);
     }
     for g in 0..ng {
         let cost = if g == id.electricity {
