@@ -10,6 +10,8 @@ var key := ""
 var pinned := 0
 var rested := 0.0
 var away := 0.0
+var far := INF
+var near_since := -1000
 var place: Callable
 var data := {}
 var _settle := 0

@@ -21,6 +21,8 @@
  "cards.cost.capital": "Kapitał polityczny",
  "cards.cost.covert": "Punkty służb",
  "cards.cost.none": "Nic nie kosztuje",
+ "cards.sample.start": "To koszt dla wartości, od których zaczyna formularz.",
+ "cards.sample.money": "Do tego dochodzi kwota, którą wybierzesz w formularzu.",
  "cards.settings.delay": "Wyjaśnienie po najechaniu pojawia się",
  "cards.settings.delay.0": "od razu",
  "cards.settings.delay.1": "po chwili",

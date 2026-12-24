@@ -31,6 +31,10 @@ func _point(to: Vector2) -> void:
 func _hover(chain: PackedStringArray) -> void:
 	Cards.close_all()
 	await get_tree().create_timer(1.5).timeout
+	for u in get_tree().root.find_children("*", "", true, false):
+		if u.has_method("close_modal"):
+			u.close_modal()
+	await get_tree().create_timer(0.4).timeout
 	var room := get_viewport().get_visible_rect()
 	for i in chain.size():
 		var at := Vector2.ZERO
@@ -38,7 +42,7 @@ func _hover(chain: PackedStringArray) -> void:
 		for c in from.find_children("*", "Control", true, false):
 			if c is RichCard and i > 0:
 				at = c.spot(chain[i])
-			elif str(c.get_meta("card", "")) == chain[i] and c.is_visible_in_tree() and room.encloses(c.get_global_rect()):
+			elif str(c.get_meta("card", "")).match(chain[i]) and str(c.get_meta("card", "")) != "" and c.is_visible_in_tree() and room.encloses(c.get_global_rect()):
 				at = c.get_global_rect().get_center()
 			if at != Vector2.ZERO:
 				break
@@ -110,6 +114,9 @@ func _run() -> void:
 			a[kv[0]] = int(kv[1]) if kv[1].is_valid_int() else kv[1]
 		var clicks: PackedStringArray = str(a.get("click", "")).split("+", false)
 		a.erase("click")
+		if a.has("iso"):
+			a.country = Game.defs.countries.find_custom(func(c: Dictionary) -> bool: return c.iso3 == a.iso)
+			a.erase("iso")
 		if a.has("params"):
 			a.params = JSON.parse_string(a.params)
 		Game.open_panel.emit(parts[0], a)
@@ -121,6 +128,6 @@ func _run() -> void:
 					break
 		if OS.has_environment("NI_HOVER"):
 			await _hover(OS.get_environment("NI_HOVER").split(">", false))
-		await _shot(w.replace("/", "_").replace("=", "-").replace(":", "-"))
+		await _shot(OS.get_environment("NI_NAME") if OS.has_environment("NI_NAME") else w.replace("/", "_").replace("=", "-").replace(":", "-"))
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	get_tree().quit()

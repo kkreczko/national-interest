@@ -241,6 +241,11 @@ func _press(code: Key) -> void:
 func _spot(c: Control) -> Vector2:
 	return c.get_global_rect().get_center()
 
+func _glide(a: Vector2, b: Vector2) -> void:
+	for i in 24:
+		_move(a.lerp(b, i / 23.0))
+		await _stay(0.016)
+
 func _hands() -> void:
 	if Game.mode() != "play" or not Game.has_game():
 		await Game.new_game({"mode": "play", "country": "POL", "lang": "en", "turn_months": 1, "seed": 7, "name": "Cards"})
@@ -292,7 +297,11 @@ func _hands() -> void:
 		var r: Rect2 = Cards.stack[-1].get_global_rect()
 		if not room.encloses(r):
 			_fail("level %d is off screen: %s" % [level, r])
-		_move(r.position + Vector2(40, 16))
+		var opened: CardView = Cards.stack[-1]
+		await _glide(at, r.position + Vector2(40, 16))
+		if Cards.stack.size() != level + 1 or Cards.stack[-1] != opened:
+			_fail("level %d closed on the way to it" % level)
+			break
 		await _stay(0.75)
 	print("nested cards: ", Cards.stack.map(func(v: CardView) -> String: return v.topic))
 	var deep := Cards.stack.size()
@@ -312,6 +321,18 @@ func _hands() -> void:
 		await get_tree().process_frame
 	_move(_spot(first))
 	await _stay(0.5)
+	var top: Vector2 = Cards.stack[0].get_global_rect().position + Vector2(60, 20) if not Cards.stack.is_empty() else Vector2.ZERO
+	_move(top)
+	await _stay(0.8)
+	var link := _link(Cards.stack[0]) if not Cards.stack.is_empty() else Vector2.ZERO
+	_move(link)
+	await _stay(0.5)
+	if Cards.stack.size() != 2:
+		_fail("the nested card did not open for the second time")
+	_move(top)
+	await _stay(0.9)
+	if Cards.stack.size() != 1:
+		_fail("leaving a nested card left %d cards open" % Cards.stack.size())
 	_move(Vector2(1500, 600))
 	await _stay(0.6)
 	if not Cards.stack.is_empty():

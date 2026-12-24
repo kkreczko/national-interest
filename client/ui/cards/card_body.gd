@@ -134,6 +134,8 @@ static func _cost(box: Container, d: Dictionary) -> void:
 	if f.get_child_count() == 0:
 		f.add_child(Kit.dim(Kit.t("cards.cost.none"), 14))
 	box.add_child(f)
+	if d.has("sample"):
+		box.add_child(Kit.para(Kit.t("cards.sample." + d.sample), 13, Look.TEXT_DIM))
 
 static func _past(box: Container, d: Dictionary, unit: String, money: Dictionary, good: float) -> void:
 	var v: Dictionary = d.get("value", {})

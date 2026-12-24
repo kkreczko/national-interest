@@ -190,11 +190,25 @@ func _keep(hit: Dictionary, dt: float) -> void:
 		var v := stack[i]
 		if i <= held:
 			v.away = 0.0
+			v.far = INF
 			continue
-		v.away += dt
+		if not _heading(v):
+			v.away += dt
 		if v.away > (GRACE_PINNED if v.pinned > 0 else GRACE):
 			_cut(i)
 			break
+
+func _heading(v: CardView) -> bool:
+	var r := v.get_global_rect()
+	var far := _at.distance_to(_at.clamp(r.position, r.end))
+	if v.far == INF:
+		v.far = far
+	elif far < v.far - 1.0:
+		v.far = far
+		v.near_since = Time.get_ticks_msec()
+	elif far > v.far + 12.0:
+		v.far = far
+	return Time.get_ticks_msec() - v.near_since < 220
 
 func _seek(hit: Dictionary) -> void:
 	var level: int = hit.level
@@ -242,6 +256,11 @@ func _place(v: CardView, level: int, a: Rect2, at: Vector2) -> Vector2:
 	var room := _root.size - Vector2(EDGE, EDGE)
 	var s := v.size
 	var p := Vector2()
+	if level > 0:
+		var under := stack[level - 1].get_global_rect()
+		for x in [maxf(minf(under.end.x - 6.0, maxf(room.x - s.x, under.end.x - 130.0)), at.x + 20.0), minf(under.position.x + 6.0, at.x - 20.0) - s.x]:
+			if x >= EDGE and x + s.x <= room.x and not range(level - 1).any(func(i: int) -> bool: return stack[i].get_global_rect().grow(-20).intersects(Rect2(x, 0, s.x, room.y))):
+				return Vector2(x, clampf(at.y - 48.0, EDGE, maxf(EDGE, room.y - s.y))).round()
 	if level == 0:
 		p.x = clampf(at.x - 46.0, EDGE, room.x - s.x)
 	else:

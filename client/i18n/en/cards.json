@@ -21,6 +21,8 @@
  "cards.cost.capital": "Political capital",
  "cards.cost.covert": "Covert points",
  "cards.cost.none": "Costs nothing",
+ "cards.sample.start": "The cost for the values the form starts with.",
+ "cards.sample.money": "The sum you choose in the form comes on top.",
  "cards.settings.delay": "Explanations on hover appear",
  "cards.settings.delay.0": "at once",
  "cards.settings.delay.1": "after a moment",
