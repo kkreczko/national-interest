@@ -13,7 +13,7 @@ fn main() {
         print!("{:4}", "");
         for k in TECH_FIELDS { print!("{:>7}", &k[..k.len().min(6)]); }
         println!();
-        for k in ["USA", "CHN", "DEU", "JPN", "KOR", "TWN", "GBR", "RUS", "IND", "POL", "UKR", "BRA", "TUR", "VNM", "IDN", "SAU", "EGY", "NGA", "ETH", "PRK", "ISR", "SGP"] {
+        for k in ["USA", "CHN", "DEU", "JPN", "KOR", "TWN", "GBR", "RUS", "IND", "POL", "UKR", "BRA", "TUR", "VNM", "IDN", "SAU", "EGY", "NGA", "ETH", "PRK", "ISR", "SGP", "VEN"] {
             let c = w.country(data.find_country(k).unwrap());
             print!("{k:4}");
             for f in TECH_FIELDS { print!("{:7.1}", w.progress.frontier[f] - c.tech.year(f)); }
@@ -21,7 +21,18 @@ fn main() {
         }
         println!("granica {:?}", w.progress.frontier.iter().map(|(k, v)| format!("{k} {v:.1}")).collect::<Vec<_>>());
     };
+    let people = |w: &World| {
+        let d = &data;
+        for k in ["USA", "CHN", "POL", "DEU", "VEN"] {
+            let c = w.country(d.find_country(k).unwrap());
+            let l = drive::labs(stat(d), d, c);
+            println!("{k} publiczne {:.0} firmy {:.0} wojsko {:.0} kadry {:.2} instytucje {:.2} otwartość {:.2} programy {:?}", l.public, l.firms, l.army, l.minds, l.state, l.open, c.tech.ventures.iter().map(|v| format!("{} {:.2}", v.what, v.progress)).collect::<Vec<_>>());
+            println!("   realny PKB {:.2} razy, przemysł {:.2} razy, wyższe technologie {:.3}, stabilność {:.2}", c.econ.m.gdp_real / d.countries[c.id.i()].ind("gdp_musd"), drive::industrial(stat(d), c).0 / c.tech.private0[0], c.tech.private0[1], c.politics.stability);
+            println!("   skutki {:?}", c.tech.effects.iter().filter(|x| (x.1 - 1.0).abs() > 0.02).map(|x| format!("{} {:.2}", x.0, x.1)).collect::<Vec<_>>());
+        }
+    };
     show(&e.world);
+    people(&e.world);
     let t = std::time::Instant::now();
     for y in 0..years {
         for _ in 0..12 {
@@ -38,13 +49,8 @@ fn main() {
         if (y + 1) % 10 == 0 { show(&e.world); }
     }
     println!("{years} lat: {:.1} s", t.elapsed().as_secs_f64());
-    let d = &data;
-    for k in ["USA", "CHN", "POL", "DEU"] {
-        let c = e.world.country(d.find_country(k).unwrap());
-        let l = drive::labs(stat(d), d, c);
-        println!("{k} publiczne {:.0} firmy {:.0} wojsko {:.0} kadry {:.2} instytucje {:.2} otwartość {:.2} programy {:?}", l.public, l.firms, l.army, l.minds, l.state, l.open, c.tech.ventures.iter().map(|v| format!("{} {:.2}", v.what, v.progress)).collect::<Vec<_>>());
-        println!("   skutki {:?}", c.tech.effects.iter().filter(|x| (x.1 - 1.0).abs() > 0.02).map(|x| format!("{} {:.2}", x.0, x.1)).collect::<Vec<_>>());
-    }
+    println!("czas systemów {:?}", e.spent().iter().map(|x| format!("{} {:.0} ms", x.0, x.1 / years.max(1) as f64)).collect::<Vec<_>>());
+    people(&e.world);
     let mut n: std::collections::BTreeMap<String, u32> = Default::default();
     for ev in &e.world.events { if ev.key.starts_with("tech.") { *n.entry(ev.key.clone()).or_default() += 1; } }
     println!("{n:?}");

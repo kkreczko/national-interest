@@ -69,6 +69,8 @@ fn programs(w: &World, d: &GameData, st: &Stat, me: CountryId, m: &Mood, add: &m
         if margin < if race && open && m.rank < 6 { -4.0 } else { -1.5 } { return None; }
         let arms = b.effects.iter().any(|e| e.0.starts_with("military.") || e.0.starts_with("defense."));
         if b.kind == "civil" && !(open && m.rank < 10 && b.prestige >= 0.3) { return None; }
+        if b.kind == "guarded" && m.rank >= 15 && m.fear < 0.6 { return None; }
+        if b.id == "nuclear_submarine" && c.military.nukes == 0 && m.rank >= 5 { return None; }
         if b.id == "atomic_bomb" && !bomb(w, me, m) { return None; }
         if b.id == "hydrogen_bomb" && c.military.nukes == 0 { return None; }
         let (cost, months) = bill(w, d, me, &b.id, false)?;

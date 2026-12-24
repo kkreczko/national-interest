@@ -7,13 +7,14 @@ fn blend(v: &[(f64, f64)], year: f64) -> f64 {
     if year <= first.0 { return first.1; }
     v.windows(2).find(|p| year <= p[1].0).map_or(0.0, |p| p[0].1 + (p[1].1 - p[0].1) * (year - p[0].0) / (p[1].0 - p[0].0))
 }
+pub fn science(c: &CountryDef) -> f64 { c.ind("rnd_gdp").clamp(0.0, 0.07) }
 pub fn price(c: &CountryDef) -> f64 { let nominal = c.ind("gdp_musd") * 1e6 / c.ind("population").max(1.0); 0.35 + 0.65 * (nominal / c.ind("gdp_pc_ppp").max(1.0)).clamp(0.1, 1.2) }
 
 fn estimate(st: &Stat, d: &GameData, c: &CountryDef) -> [f64; N] {
     let i = |k: &str| c.ind(k);
     let gdp = i("gdp_musd");
-    let science = (gdp * i("rnd_gdp") / price(c)).max(1.0);
-    let depth = 0.26 * unit((i("gdp_pc_ppp") / 2000.0).max(0.1).ln() / 45f64.ln()) + 0.1 * unit(i("secondary")) + 0.1 * unit(i("tertiary")) + 0.1 * i("gov_eff") + 0.1 * i("reg_quality") + 0.17 * unit(i("rnd_gdp") / 0.035).sqrt() + 0.17 * unit(science.ln() / 1.1e6f64.ln());
+    let labs = (gdp * science(c) / price(c)).max(1.0);
+    let depth = 0.26 * unit((i("gdp_pc_ppp") / 2000.0).max(0.1).ln() / 45f64.ln()) + 0.1 * unit(i("secondary")) + 0.1 * unit(i("tertiary")) + 0.1 * i("gov_eff") + 0.1 * i("reg_quality") + 0.17 * unit(science(c) / 0.035).sqrt() + 0.17 * unit(labs.ln() / 1.1e6f64.ln());
     let arms = unit((gdp * i("mil_gdp") / price(c) / 100.0).max(1.0).ln() / 1e4f64.ln());
     let civil = 1.0 + 44.0 * (1.0 - depth).max(0.0).powf(1.35);
     let force = 1.0 + 38.0 * (1.0 - 0.5 * arms - 0.5 * depth).max(0.0).powf(1.25);
@@ -44,6 +45,12 @@ pub fn levels(d: &GameData, year: f64) -> Vec<[f64; N]> {
     }).collect();
     for f in 0..N { let best = gaps.iter().map(|g| g[f]).fold(f64::MAX, f64::min); for g in &mut gaps { g[f] -= best; } }
     gaps.into_iter().map(|g| g.map(|x| (year - x).max(1800.0))).collect()
+}
+
+pub fn trend(st: &Stat, c: CountryId, year: f64) -> f64 {
+    let Some(v) = st.past.get(&c) else { return 0.0 };
+    let slope = |p: &[(f64, f64)]| (p[0].1 - p[1].1) / (p[1].0 - p[0].0);
+    match v.windows(2).find(|p| year < p[1].0) { Some(p) if year >= p[0].0 => slope(p), Some(_) => 0.0, None => v.windows(2).last().map_or(0.0, |p| 0.5 * slope(p)) }.clamp(-0.5, 1.2)
 }
 
 pub fn margin(level: &[f64; N], b: &Break) -> f64 { b.needs.iter().map(|(f, y)| level[*f] - y).fold(f64::MAX, f64::min) }
