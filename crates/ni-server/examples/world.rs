@@ -10,6 +10,7 @@ fn main() {
     let mut peak = BTreeMap::<usize, f64>::new();
     let start: Vec<(f64, f64)> = e.world.countries.iter().map(|c| (c.econ.m.gdp_real, c.econ.m.debt / c.econ.m.gdp)).collect();
     let watch: Vec<CountryId> = args.get(3).map(|v| v.split(',').filter_map(|k| data.find_country(k)).collect()).unwrap_or_default();
+    let price0 = e.world.trade.world_price.clone();
     let mut lap = std::time::Instant::now();
     let mut seen = BTreeMap::<String, f64>::new();
     for month in 0..years * 12 {
@@ -30,6 +31,9 @@ fn main() {
         }
         e.step_month(&[]);
         if month % 12 == 11 {
+            let mut moved: Vec<(f64, &str)> = e.world.trade.world_price.iter().zip(&price0).zip(&data.goods).map(|((p, q), g)| (p / q.max(1e-9), g.id.as_str())).collect();
+            moved.sort_by(|a, b| b.0.total_cmp(&a.0));
+            println!("ceny świata rok {:2}: {} ... {}", month / 12 + 1, moved.iter().take(7).map(|x| format!("{} {:.2}", x.1, x.0)).collect::<Vec<_>>().join(", "), moved.iter().rev().take(3).map(|x| format!("{} {:.2}", x.1, x.0)).collect::<Vec<_>>().join(", "));
             let now = e.spent().clone();
             let w = &e.world;
             let mem: usize = w.people.iter().map(|p| p.memories.len()).sum();
