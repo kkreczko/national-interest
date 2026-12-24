@@ -82,7 +82,8 @@ def main():
         t = time.time()
         defs = c.ok("static.defs")
         print("definitions", round(time.time() - t, 2), "s")
-        for m in texts(defs):
+        absent = texts(defs)
+        for m in absent:
             print("MISSING", m)
         t = time.time()
         c.ok("game.new", mode="play", country="POL", seed=7, lang="pl", turn_months=1, name="trial")
@@ -120,6 +121,8 @@ def main():
             print("NEWSPAPER", a["title"], "|", a["body"][:160])
         for e in c.ok("world.events", min=30)[-12:]:
             print("EVENT", e["title"], "|", e["body"][:120])
+        if absent:
+            raise SystemExit(f"{len(absent)} interface texts are missing")
     finally:
         c.p.terminate()
 
