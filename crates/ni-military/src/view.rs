@@ -70,7 +70,8 @@ fn outlook(x: &Battle, mine: Option<usize>) -> f64 {
     let mut rng = Rng::derive(x.seed, (x.hour / 24) as u64, "battle.outlook", mine.map_or(2, |k| k as u64));
     let edge = (field::strength(x, a).max(1.0) / field::strength(x, d).max(1.0)).ln() + 0.35 * fog * rng.normal();
     let ground = (field::front(x) - field::START) / 9.0;
-    1.0 / (1.0 + (0.9 - 1.3 * edge - 1.6 * ground - 1.5 * (field::grade(x, a) - field::grade(x, d))).exp())
+    let sum = 2.6 * edge + 3.2 * ground + 3.0 * (field::grade(x, a) - field::grade(x, d)) - if x.limited { 2.1 } else { 0.2 };
+    (1.0 / (1.0 + (-sum).exp())).clamp(0.05, 0.95)
 }
 fn scene(w: &World, ctx: &Ctx, x: &Battle, v: Viewer) -> Value {
     let lang = &w.settings.lang;

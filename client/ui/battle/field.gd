@@ -43,6 +43,7 @@ var _line_b := PackedFloat32Array()
 var _river := PackedVector2Array()
 var _fords: Array = []
 var _works: Array = []
+var _dug: Array = []
 var _night := 0.0
 var _night_goal := 0.0
 var _fitted := true
@@ -95,6 +96,7 @@ func fit() -> void:
 	_settle(0.0)
 
 func _camera() -> void:
+	_dug.clear()
 	_paint.set_shader_parameter("area", size)
 	_paint.set_shader_parameter("zoom", zoom)
 	_paint.set_shader_parameter("focus", focus)
@@ -567,22 +569,22 @@ func _water() -> void:
 			draw_line(c + n * s * w * 0.42 - d * w, c + n * s * w * 0.42 + d * w, Color("4c3427"), 1.3, true)
 
 func _trenches() -> void:
-	var d := uv(Vector2(0, 1)) - uv(Vector2.ZERO)
-	var ink := Color("3d3227")
-	for t: Array in _works:
-		var a := screen(Vector2(t[0], t[2]))
-		var b := screen(Vector2(t[1], t[2]))
-		var n := maxi(int((t[1] - t[0]) / 0.55), 2)
+	if _dug.is_empty() and not _works.is_empty():
+		var d := uv(Vector2(0, 1)) - uv(Vector2.ZERO)
 		var h := clampf(zoom * 0.28, 3.0, 11.0)
-		var p := PackedVector2Array()
-		for i in n:
-			var from := a.lerp(b, float(i) / n)
-			var to := a.lerp(b, float(i + 1) / n)
-			var lift := -d * (h if i % 2 == 0 else 0.0)
-			p.append(from + lift)
-			p.append(to + lift)
+		for t: Array in _works:
+			var a := screen(Vector2(t[0], t[2]))
+			var b := screen(Vector2(t[1], t[2]))
+			var n := maxi(int((t[1] - t[0]) / 0.55), 2)
+			var p := PackedVector2Array()
+			for i in n:
+				var lift := -d * (h if i % 2 == 0 else 0.0)
+				p.append(a.lerp(b, float(i) / n) + lift)
+				p.append(a.lerp(b, float(i + 1) / n) + lift)
+			_dug.append(p)
+	for p: PackedVector2Array in _dug:
 		draw_polyline(p, Color(Look.PAPER, 0.55), 3.6)
-		draw_polyline(p, ink, 1.7)
+		draw_polyline(p, Color("3d3227"), 1.7)
 
 func _goals() -> void:
 	var f: Dictionary = scene.field
