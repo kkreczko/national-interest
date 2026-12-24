@@ -39,6 +39,7 @@ impl System for SocietySystem {
             });
             opinion::init(c, base, stance(ctx.data, &c.policies));
             demography::init(c, d, &p);
+            demography::anchor(c, &p);
             opinion::month(c, ctx, &p, &[], c.regions.iter().any(|r| r.damage > 0.2));
         }
     }

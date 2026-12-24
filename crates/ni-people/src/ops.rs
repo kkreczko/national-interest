@@ -506,12 +506,16 @@ pub fn expose(w: &mut World, ctx: &Ctx, i: usize, route: &str) {
     let wrong = gravity(&w.ops[i]);
     if let Some(c) = w.causes.get_mut(cause.i()) { c.secret = false; }
     let tc = target_country(w, target).unwrap_or(a);
+    let blame = if tc == a { 1.0 } else if at_war(w, a, tc) { 0.1 } else { (0.55 + w.diplomacy.score(a, tc) / 80.0).clamp(0.15, 1.0) };
     for p in w.people.iter_mut().filter(|p| p.status != LifeStatus::Dead) {
         let me = E::Person(p.id);
         for m in p.memories.iter_mut().filter(|m| m.cause == Some(cause) && m.about == me) { m.about = E::Country(a); }
-        if p.country == a || p.country == tc { let e = -wrong * (0.1 + 0.35 * p.traits.integrity) * if p.country == a { 0.8 } else { 1.0 }; if e < -0.05 { remember(p, Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), e, "memory.scandal") }); } }
+        if p.country == a || p.country == tc {
+            let tired: f64 = p.memories.iter().filter(|m| m.key == "memory.scandal" && m.about == E::Country(a)).map(|m| strength(m, date).abs()).sum();
+            let e = -wrong * (0.1 + 0.35 * p.traits.integrity) * if p.country == a { 0.8 * blame } else { 1.0 } / (1.0 + 3.0 * tired);
+            if e < -0.05 { remember(p, Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), e, "memory.scandal") }); }
+        }
     }
-    let blame = if tc == a { 1.0 } else if at_war(w, a, tc) { 0.1 } else { (0.55 + w.diplomacy.score(a, tc) / 80.0).clamp(0.15, 1.0) };
     let pr = &mut w.country_mut(a).services.pressure;
     pr.scandal = clamp01(pr.scandal + wrong * 0.5 * blame);
     let title = w.ops[i].params.get("title").cloned().unwrap_or_else(|| json!(format!("#op.{kid}")));

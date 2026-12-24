@@ -67,6 +67,10 @@ pub struct Society {
     pub drivers: std::collections::BTreeMap<String, f64>,
     #[serde(default)]
     pub felt: Vec<Felt>,
+    #[serde(default)]
+    pub anchor: Option<[f64; 3]>,
+    #[serde(default)]
+    pub anchor_trust: Option<[f64; 2]>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Felt { pub group: u8, pub source: u64, pub value: f64 }

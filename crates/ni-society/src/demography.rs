@@ -71,17 +71,30 @@ pub fn month(c: &mut Country, p: &P) {
     resize_groups(c, p);
 }
 
-fn institutions(c: &mut Country, p: &P) {
+fn raw(c: &Country, p: &P) -> [f64; 3] {
     let g = |k| p.get(c, k);
     let rich = (c.econ.m.gdp_real / c.population().max(1e-9) * 1000.0 / 12_000.0).max(0.02).ln();
     let damage = c.regions.iter().map(|r| r.damage).sum::<f64>() / c.regions.len().max(1) as f64;
-    let health = (0.62 + 0.075 * rich + 1.6 * (g("spend_health") + 2.0 * program(c, "health").0 - 0.05) + 0.08 * (g("public_health") - 0.5) - 0.05 * g("private_healthcare") * c.econ.m.gini + 0.02 * g("alcohol_control") - 0.4 * damage + 0.02 * g("environment_regulation") + c.institutions.effect("health")).clamp(0.05, 1.0);
+    let health = 0.62 + 0.075 * rich + 1.6 * (g("spend_health") + 2.0 * program(c, "health").0 - 0.05) + 0.08 * (g("public_health") - 0.5) - 0.05 * g("private_healthcare") * c.econ.m.gini + 0.02 * g("alcohol_control") - 0.4 * damage + 0.02 * g("environment_regulation") + c.institutions.effect("health");
     let (mut young, mut n) = ([0.0; 3], 0.0);
     for r in &c.regions { for b in &r.pop.ages[5..9] { for e in 0..3 { young[e] += b[e]; n += b[e]; } } }
     let schooled = ((young[1] + 2.0 * young[2]) / n.max(1e-9) / 1.35).clamp(0.0, 1.0);
-    let education = (0.75 * schooled + 0.25 * (g("spend_education") / 0.055).clamp(0.0, 1.3) + c.institutions.effect("education")).clamp(0.0, 1.0);
-    let crime = (0.42 - 0.045 * rich + 0.9 * (c.econ.m.unemployment - 0.06) + 0.7 * (c.econ.m.gini - 0.32) + 0.8 * c.econ.m.shadow_share - 4.0 * (g("spend_police") - 0.015) - 0.12 * g("anticorruption") - 0.06 * g("police_powers") - 0.03 * g("sentencing") - 0.06 * g("organized_crime_focus") - 2.0 * program(c, "anti_drug").0 + 0.05 * g("gun_rights") + 0.3 * damage + c.institutions.effect("crime")).clamp(0.02, 1.0);
+    let education = 0.75 * schooled + 0.25 * (g("spend_education") / 0.055).clamp(0.0, 1.3) + c.institutions.effect("education");
+    let crime = 0.42 - 0.045 * rich + 0.9 * (c.econ.m.unemployment - 0.06) + 0.7 * (c.econ.m.gini - 0.32) + 0.8 * c.econ.m.shadow_share - 4.0 * (g("spend_police") - 0.015) - 0.12 * g("anticorruption") - 0.06 * g("police_powers") - 0.03 * g("sentencing") - 0.06 * g("organized_crime_focus") - 2.0 * program(c, "anti_drug").0 + 0.05 * g("gun_rights") + 0.3 * damage + c.institutions.effect("crime");
+    [health, education, crime]
+}
+pub fn anchor(c: &mut Country, p: &P) {
+    let v = raw(c, p);
     let s = &mut c.society;
+    s.anchor = Some([s.health - v[0], s.education - v[1], s.crime - v[2]]);
+}
+
+fn institutions(c: &mut Country, p: &P) {
+    if c.society.anchor.is_none() { anchor(c, p); }
+    let v = raw(c, p);
+    let s = &mut c.society;
+    let k = s.anchor.unwrap_or_default();
+    let (health, education, crime) = ((v[0] + k[0]).clamp(0.05, 1.0), (v[1] + k[1]).clamp(0.0, 1.0), (v[2] + k[2]).clamp(0.02, 1.0));
     s.health += (health - s.health) / 60.0;
     s.education += (education - s.education) / 90.0;
     s.crime += (crime - s.crime) / 24.0;
