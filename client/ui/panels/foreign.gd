@@ -1,10 +1,12 @@
 extends PanelBase
 
+const Orgs := preload("res://ui/panels/orgs.gd")
+
 func title() -> String:
 	return Kit.t("panel.foreign")
 
 func tabs() -> Array:
-	return ["relations", "offers", "treaties", "blocs"]
+	return ["relations", "offers", "treaties", "blocs", "orgs"]
 
 func fill(t: String) -> void:
 	match t:
@@ -12,6 +14,7 @@ func fill(t: String) -> void:
 		"offers": await _offers()
 		"treaties": await _treaties()
 		"blocs": await _blocs()
+		"orgs": await Orgs.fill(self)
 
 func _relations() -> void:
 	var list: Variant = await get_data("nations.relations")

@@ -98,14 +98,14 @@ Pozostałe akcje dyplomatyczne: `nations.diplomatic_ties {country, step: break|r
 | `bodies` | `{id: un|fund|trade|atom|court, name, about, members, suspended, mine: member|suspended|out, head}` |
 | `council`, `next_council` | skład Rady `{country, permanent, until, group, vetoes}` i wybrani na przyszły rok |
 | `agenda` | sprawy na świecie `{text, target, victim, gravity, options:[{kind, scope, yes, vetoes, passes}]}`; `options` to prognoza głosowania dla każdego środka |
-| `drafts` | projekty i historia: `{id, kind, scope, target, victim, sponsor, assembly, vote_on, stage: tabled|passed|failed|vetoed|withdrawn, yes, no, passes, ballots:[{country, vote, veto, sure, why}], voting, may_veto, mine}` |
+| `drafts` | projekty i historia: `{id, kind, scope, target, victim, sponsor, assembly, vote_on, stage: tabled|passed|failed|vetoed|withdrawn, yes, no, unknown, passes, ballots:[{country, vote, veto, sure, why}], voting, may_veto, mine}` |
 | `regimes`, `mandates` | sankcje ONZ z liczbą wykonawców, znanymi omijającymi i datą przeglądu; mandaty na użycie siły, strefę zakazu lotów i inspekcje |
 | `missions` | misje pokojowe z kontyngentami, skutecznością i stratami |
 | `programmes`, `loans`, `trouble` | programy Funduszu (`phase: asked|active|held|repaying|closed|refused|broken`, warunki, głosy wierzycieli), pożyczki Banku, nasze kłopoty i udział w głosach |
 | `cases` | sprawy Trybunału: `stage: watch|inquiry|indicted|closed`, dowody, fakty, podejrzani |
 | `atom`, `disputes`, `isolation`, `me` | inspekcje atomowe, spory handlowe, izolacja państw, nasze zaległości i status |
 
-`vote: null` i `sure: false` oznaczają, że nasz wywiad nie zna zamiarów państwa (przy słabym rozpoznaniu nie ma też motywów `why`).
+`vote: null` i `sure: false` oznaczają, że nasz wywiad nie zna zamiarów państwa (takie głosy liczy `unknown`; przy słabym rozpoznaniu nie ma też motywów `why`).
 
 Akcje: `nations.resolution {country, kind: condemn|arms|sanctions|no_fly|force|peacekeeping|referral|inspections|suspend|expel|lift, scope?, forum?: council|assembly}`, `vote {draft, vote}`, `lobby {draft, country, side: for|against, means: persuade|promise|aid|pressure, share?}`, `veto_threat {draft}`, `candidacy {}`, `org {body, step: join|leave}`, `dues {step: pay|withhold}`, `regime_policy {regime, step: enforce|evade}`, `fund_program {share}`, `fund_comply {condition}`, `bank_loan {sector, share}`, `peacekeepers {mission, troops}`, `observers {step: invite|refuse}`, `inspectors {access: full|limited|expel}`, `evidence {country}`, `surrender_suspect {person}`, `trade_case {country}`.
 
