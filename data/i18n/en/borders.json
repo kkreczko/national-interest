@@ -107,6 +107,8 @@
  "choice.transit.level.fee": "for a fee",
  "choice.transit.level.open": "free",
  "choice.transit.level.quota": "on permits",
+ "concept.budget.border_fine.about": "A penalty for restrictions kept too long on an internal EU border.",
+ "concept.budget.transit_fees.about": "What foreign carriers pay to cross our country. Too high a rate drives cargo to other routes.",
  "event.blockade_ended.body": "The protest ({group}) has ended: {how}.",
  "event.blockade_ended.title": "Blockade over: {country} – {on}",
  "event.blockade_grew.body": "The police could not move the protesters ({group}). They have blocked more crossings.",

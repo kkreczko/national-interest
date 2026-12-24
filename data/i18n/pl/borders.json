@@ -107,6 +107,8 @@
  "choice.transit.level.fee": "za opłatą",
  "choice.transit.level.open": "swobodny",
  "choice.transit.level.quota": "na pozwolenia",
+ "concept.budget.border_fine.about": "Kara za ograniczenia trzymane zbyt długo na wewnętrznej granicy Unii.",
+ "concept.budget.transit_fees.about": "Opłaty, które obcy przewoźnicy płacą za przejazd przez nasz kraj. Zbyt wysoka stawka wypycha ładunki na inne trasy.",
  "event.blockade_ended.body": "Protest grupy ({group}) dobiegł końca: {how}.",
  "event.blockade_ended.title": "Koniec blokady: {country} – {on}",
  "event.blockade_grew.body": "Policja nie dała rady protestującym ({group}). Zablokowali kolejne przejścia.",

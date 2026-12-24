@@ -292,6 +292,19 @@
    "~balance"
   ]
  },
+ "budget.border_fine": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.border_fine",
+  "levers": [
+   "action:nations.border"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
  "budget.capital_gains_tax": {
   "kind": "metric",
   "unit": "money",
@@ -869,6 +882,19 @@
   "panel": "budget",
   "tab": "revenue",
   "name": "budget.technology",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.transit_fees": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.transit_fees",
+  "levers": [
+   "action:nations.transit"
+  ],
   "affects": [
    "~balance"
   ]
