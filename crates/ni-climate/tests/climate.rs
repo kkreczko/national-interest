@@ -112,7 +112,9 @@ fn neutral_climate_changes_nothing() {
     let mut calm = engine(4);
     calm.world.climate.calm = true;
     let mut list = ni_server::systems();
-    assert_eq!(list.pop().unwrap().id(), "climate");
+    let all = list.len();
+    list.retain(|s| s.id() != "climate");
+    assert_eq!(list.len() + 1, all);
     let mut without = Engine::new(data(), list, ni_server::brain(), 4, "pl");
     for _ in 0..4 { calm.step_month(&[]); without.step_month(&[]); }
     calm.world.climate = Climate::default();
