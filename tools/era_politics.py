@@ -1008,7 +1008,7 @@ def full(iso, y, line, court):
         for p in parties: p["polls"] = round(p["vote"] / total, 4)
         o["parties"] = parties
         o["chamber"] = b["chamber"] | {"seats": sum(p["seats"] for p in parties)}
-        if b.get("president") and "president" not in o: raise AssertionError((iso, y, "prezydent"))
+        if b.get("president") and "president" not in o: raise AssertionError((iso, y, "president"))
         if "president" in o: assert o["president"]["party"] in {p["short"] for p in parties}, (iso, y)
     else:
         o["parties"] = [p | dict(leader="") for p in b["parties"]]

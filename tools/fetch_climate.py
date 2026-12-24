@@ -17,7 +17,7 @@ def fetch(url, tries=4):
         except urllib.error.HTTPError as e:
             if e.code in (403, 404): return None
         except OSError: pass
-    raise RuntimeError(f"nie udało się pobrać {url}")
+    raise RuntimeError(f"cannot download {url}")
 
 
 def get(job):
@@ -69,8 +69,8 @@ def jobs():
 todo = jobs()
 slow = [j for j in todo if j[0].startswith(("usgs", "hazel"))]
 fast = [j for j in todo if j not in slow]
-print(len(todo), "plików", flush=True)
+print(len(todo), "files", flush=True)
 size = sum(map(get, slow))
 with cf.ThreadPoolExecutor(6) as ex: size += sum(ex.map(get, fast))
-print("pobrano", size // 1_000_000, "MB")
+print("downloaded", size // 1_000_000, "MB")
 sys.exit(0)

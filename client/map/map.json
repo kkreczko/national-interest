@@ -1,9 +1,9 @@
 {"projection":{"name": "Miller", "formula": "x = radians(lon); y = 1.25*ln(tan(pi/4 + 0.4*radians(lat))); lon < world.lon0 -> lon + 360; px = (x - x0)/(x1 - x0)*width; py = (y1 - y)/(y1 - y0)*height", "inverse": "lat = degrees(2.5*(atan(exp(0.8*y)) - pi/4))", "cut_lon": -168.5, "wraps_x": true},
-"relief":{"encoding": "metry = R*256 + G - offset", "offset": 12000, "step_land_m": 2, "step_sea_m": 50, "sizes": {"height.png": [6144, 3052], "height_europe.png": [4096, 3144]}},
-"water":{"R": "rzeki 0..255", "G": "jeziora 0..255"},
+"relief":{"encoding": "metres = R*256 + G - offset", "offset": 12000, "step_land_m": 2, "step_sea_m": 50, "sizes": {"height.png": [6144, 3052], "height_europe.png": [4096, 3144]}},
+"water":{"R": "rivers 0..255", "G": "lakes 0..255"},
 "world":{"files": {"regions": "regions.png", "height": "height.png", "water": "water.png"}, "width": 8192, "height": 4070, "lon0": -168.5, "lon1": 191.5, "lat0": -57, "lat1": 84, "x0": -2.9408797896104453, "x1": 3.342305517569141, "y0": -1.1203269495714088, "y1": 2.0016178935776012},
 "europe":{"files": {"regions": "regions_europe.png", "height": "height_europe.png", "water": "water_europe.png"}, "width": 8192, "height": 6288, "lon0": -25, "lon1": 45, "lat0": 33.5, "lat1": 72, "x0": -0.4363323129985824, "x1": 0.7853981633974483, "y0": 0.6072514858381486, "y1": 1.5450740711745032, "rect": [3265.422, 595.185, 4858.311, 1817.8]},
-"coords":"punkty w pikselach regions.png; europe.rect = prostokąt wycinka w tych pikselach",
+"coords":"points in pixels of regions.png; europe.rect = rectangle of the cut-out in the same pixels",
 "region_labels":[
 {"id":"AFG-00","x":5351.58,"y":1797.25,"r":71.25,"w":266.11,"angle":-34.1},
 {"id":"AGO-00","x":4239.4,"y":2911.93,"r":95.08,"w":210.73,"angle":0},

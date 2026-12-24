@@ -153,7 +153,7 @@ def main():
                 if d.startswith("N:"):
                     ks = d[2:].split(",")
                     for k in ks:
-                        if k not in GDP or k not in POP: warn.append(("brak NUTS", regs[j]["id"], k, k in GDP, k in POP))
+                        if k not in GDP or k not in POP: warn.append(("missing NUTS", regs[j]["id"], k, k in GDP, k in POP))
                     pop.append(sum(POP.get(k, 0) for k in ks)); g = sum(GDP.get(k, 0) for k in ks)
                     for z, m in EXTRA.values(): g += GDP[z] * m.get(regs[j]["id"], 0)
                     gdp.append(g)
@@ -175,12 +175,12 @@ def main():
                 if r["city_ll"]: la, lo = r["city_ll"]
                 elif m: b = max(m, key=lambda p: p["pop_max"]); la, lo = b["latitude"], b["longitude"]
                 else:
-                    warn.append(("miasto?", r["id"], r["city_en"], [p["name"] for p in sorted(PR[j], key=lambda p: -p["pop_max"])[:4]])); pt = geoms[j].representative_point(); la, lo = pt.y, pt.x
+                    warn.append(("city?", r["id"], r["city_en"], [p["name"] for p in sorted(PR[j], key=lambda p: -p["pop_max"])[:4]])); pt = geoms[j].representative_point(); la, lo = pt.y, pt.x
                 cities.append((r["city_pl"], r["city_en"], r["city_pop"], la, lo))
             else:
                 m = PR[j]; b = [p for p in m if iso in CAPN and p["nameascii"] == CAPN[iso]] or [p for p in m if p["adm0cap"]] or sorted(m, key=lambda p: -p["pop_max"])[:1]
                 if b: b = max(b, key=lambda p: p["pop_max"]); cities.append((CITYPL.get(b["name"], b["name"]), {"Nur-Sultan": "Astana", "Rangoon": "Yangon"}.get(b["name"], b["name"]), max(b["pop_max"], 500) * 1.12, b["latitude"], b["longitude"]))
-                else: pt = geoms[j].representative_point(); cities.append((c["name_pl"], c["name_en"], pops[0] * .3, pt.y, pt.x)); warn.append(("bez miasta", iso))
+                else: pt = geoms[j].representative_point(); cities.append((c["name_pl"], c["name_en"], pops[0] * .3, pt.y, pt.x)); warn.append(("without a city", iso))
         den = [math.log(max(.1, p / a)) + .8 * math.log(max(.5, g / max(1e-9, p / ind["population"]))) for p, a, g in zip(pops, area, gs)]
         m = sum(d * p for d, p in zip(den, pops)) / sum(pops); lo, hi = -12, 12; U = min(.999, max(.02, ind["urban"]))
         fu = lambda t: [1 / (1 + math.exp(-(t + .45 * (d - m)))) for d in den]
@@ -210,7 +210,7 @@ def main():
                 if f == "hydro" and not s: q = [regs[j].get("spec", {}).get("power_renewable", 1) * a for j, a in zip(js, area)]
                 if not s: new = 1
                 Q = sum(q); w = [(1 - new) * x / (s or 1) + new * y / Q for x, y in zip(w, q)]
-            if not sum(w): warn.append(("elektrownie", iso, f, round(T))); w = pops
+            if not sum(w): warn.append(("power plants", iso, f, round(T))); w = pops
             for k, x in enumerate(split(round(T), w)): mw[k][f] = x
         mi = [dict() for _ in js]
         for g in c["minerals"]:
@@ -219,7 +219,7 @@ def main():
             else:
                 w = [regs[j]["minerals"].get(g, 0) for j in js]; s = sum(w)
                 if s < .985: big = sorted(range(len(js)), key=lambda k: -area[k])[:3 if s else 1]; w = [x + ((1 - s) / len(big) if k in big else 0) for k, x in enumerate(w)]
-                if not s and len(js) > 1: warn.append(("kopalina bez regionu", iso, g, c["minerals"][g]))
+                if not s and len(js) > 1: warn.append(("mineral without a region", iso, g, c["minerals"][g]))
             for k, x in enumerate(normed(w, 5)):
                 if x > 0: mi[k][g] = x
         for k, j in enumerate(js):
@@ -235,6 +235,6 @@ def main():
     for c in C: c["capital_region"] = f"{c['iso3']}-{CAPR.get(c['iso3'], '00')}"; assert c["capital_region"] in IDX, c["capital_region"]
     (OUT / "countries.json").write_text("[\n" + ",\n".join(json.dumps(c, ensure_ascii=False) for c in C) + "\n]\n")
     for w in warn: print(*w)
-    print(len(out), "regionów, Full:", sum(CO[o["iso3"]]["tier"] == "Full" for o in out), "nadmorskich", sum(o["coastal"] for o in out))
+    print(len(out), "regions, Full:", sum(CO[o["iso3"]]["tier"] == "Full" for o in out), "coastal", sum(o["coastal"] for o in out))
 if __name__ == "__main__":
-    c = coast(); print("SEA bez wybrzeża:", [k for k in SEA if k in IDX and not c.get(str(IDX[k]))], "nieznane:", [k for k in SEA if k not in IDX]); main()
+    c = coast(); print("SEA without a coast:", [k for k in SEA if k in IDX and not c.get(str(IDX[k]))], "unknown:", [k for k in SEA if k not in IDX]); main()

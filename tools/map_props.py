@@ -93,7 +93,7 @@ class Props:
         cut = np.r_[0, np.flatnonzero(np.diff(key)) + 1, len(key)]
         save_bin("props.bin", r.astype(np.float32))
         save_json("props.json", {"cell": CELL, "runs": [[int(cx[a]), int(cy[a]), int(k[a]), int(a), int(b - a)] for a, b in zip(cut, cut[1:])]})
-        print(len(r), "obiektów", collections.Counter(k.tolist()))
+        print(len(r), "objects", collections.Counter(k.tolist()))
 
 
 def style_of(iso, lat):
@@ -215,7 +215,7 @@ def plants(out, ground, taken, town):
 
 def main():
     ground, out, taken = Ground(), Props(), {}
-    print("teren", flush=True)
+    print("terrain", flush=True)
     town = [tuple(float(v) for v in world_xy(r["city_lon"], r["city_lat"])) for r in REGIONS]
     rich = {c["iso3"]: min(1., c["ind"]["gdp_pc_ppp"] / 45000) for c in COUNTRIES}
     where, cities = {c["iso3"]: c for c in COUNTRIES}, []
@@ -229,7 +229,7 @@ def main():
             r = city(out, ground, c["x"], c["y"], max(c["pop"], 2e4), i, style_of(iso, float(lat)), bool(c.get("capital")), rich[iso])
         mark(taken, c["x"], c["y"], r)
         cities.append([i, c["name_pl"], c["name_en"], c["pop"], round(c["x"], 2), round(c["y"], 2), int(bool(c.get("capital"))), round(r, 2)])
-    print("miasta", flush=True)
+    print("cities", flush=True)
     names = {(c["name_en"], NODE[c["region"]]) for c in MAP["cities"]}
     small = json.load(open(RAW / "ne/ne_10m_populated_places_simple.geojson"))["features"]
     px, py = world_xy(*np.array([f["geometry"]["coordinates"][:2] for f in small]).T)
@@ -257,7 +257,7 @@ def main():
             out.add(HOUSE, qx[ok], qy[ok], .088, .078, t + np.pi / 2, i, RNG.uniform(size=ok.sum()), style_of(REGIONS[i]["iso3"], float(lonlat(a, b)[1])))
             mark(taken, a, b, .3)
             hamlets += 1
-    print("wsie", hamlets, flush=True)
+    print("villages", hamlets, flush=True)
     table = plants(out, ground, taken, town)
     size = {c[0]: 0 for c in cities}
     for c in cities:
@@ -393,7 +393,7 @@ def symbols(ground):
     a = np.array(rows, np.float32)
     a = a[np.lexsort((a[:, 1], a[:, 4]))]
     save_bin("symbols.bin", a)
-    print("symbole", len(a), np.bincount(a[:, 4].astype(int)), np.bincount(a[:, 3].astype(int)))
+    print("symbols", len(a), np.bincount(a[:, 4].astype(int)), np.bincount(a[:, 3].astype(int)))
 
 
 if __name__ == "__main__":

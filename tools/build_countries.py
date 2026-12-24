@@ -148,7 +148,7 @@ for i in ISOS:
     if i in MANMIX: el, mix = MANMIX[i][0], MANMIX[i][1]; EST[i].add("production")
     else:
         v = {k: max(0, last(i, c) or 0) for k, c in MIXK.items()}; el = last(i, "electricity_generation") or sum(v.values()); s = sum(v.values()) or 1; mix = {k: x / s for k, x in v.items()}
-        if not el: print("brak energii", i)
+        if not el: print("no energy data", i)
     if i == "UKR": EST[i].add("production")
     mix = {k: round(mix.get(k, 0), 4) for k in MIXK}; b = max(mix, key=mix.get); mix[b] = round(mix[b] + 1 - sum(mix.values()), 4)
     f = {k: (max(0, last(i, c) or 0) or MANFOS[k].get(i, 0)) for k, c in (("crude_oil_twh", "oil_production"), ("natural_gas_twh", "gas_production"), ("coal_twh", "coal_production"))}
@@ -200,5 +200,5 @@ if f.exists(): old = {c["iso3"]: c["capital_region"] for c in json.load(open(f))
 for c in out: c["capital_region"] = old.get(c["iso3"], "") or f"{c['iso3']}-00"
 f.write_text("[\n" + ",\n".join(json.dumps(c, ensure_ascii=False) for c in out) + "\n]\n")
 if __name__ == "__main__":
-    print(len(out), "państw", collections.Counter(c["tier"] for c in out), "braków uzupełnionych", len(MISS))
-    print("PKB świata [mld]", round(sum(c["ind"]["gdp_musd"] for c in out) / 1000), "ludność [mln]", round(sum(c["ind"]["population"] for c in out) / 1e6))
+    print(len(out), "countries", collections.Counter(c["tier"] for c in out), "gaps filled", len(MISS))
+    print("world GDP [bn]", round(sum(c["ind"]["gdp_musd"] for c in out) / 1000), "population [m]", round(sum(c["ind"]["population"] for c in out) / 1e6))

@@ -209,7 +209,7 @@ def seas(lang):
             taken.append((cx, cy, hw * 1.05, hh * 1.05))
             out[i] = {lang: [round(cx, 2), round(cy, 2), round(float(size), 3), lines]}
         else:
-            print("bez miejsca", lang, b["id"])
+            print("no room for", lang, b["id"])
     return out
 
 
@@ -231,7 +231,7 @@ def main(parts):
         lands = [place(owner[c["iso3"]], {"pl": c["name_pl"], "en": c["name_en"]}, "bold", True, .1, world, wt, europe, et, whole(owner[c["iso3"]])) for c in COUNTRIES]
         areas = [place([i + 1], {"pl": r["name_pl"], "en": r["name_en"]}, "italic", False, .03, world, wt, europe, et, whole([i + 1])) for i, r in enumerate(REGIONS)]
         save_json("names.json", {"countries": lands, "regions": areas, "seas": []})
-        print(sum(not a for a in lands), "bez nazwy", sum(not a for a in areas))
+        print(sum(not a for a in lands), "without a name", sum(not a for a in areas))
     if "seas" in parts:
         table = json.load(open(OUT / "names.json"))
         table["seas"] = [a | b for a, b in zip(seas("pl"), seas("en"))]

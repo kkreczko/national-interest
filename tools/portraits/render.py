@@ -535,4 +535,4 @@ if __name__ == "__main__":
         if not os.path.exists(p[:-4] + ".npz"):
             t0 = time.time()
             portrait(s, p, tuple([k * 2 for k in s.get("size", (320, 400))]))
-            print("gotowe", s["id"], round(time.time() - t0, 1), flush=True)
+            print("done", s["id"], round(time.time() - t0, 1), flush=True)

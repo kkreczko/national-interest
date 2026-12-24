@@ -2,7 +2,7 @@ extends Node
 
 func _ready() -> void:
 	add_child(load("res://ui/ui.tscn").instantiate())
-	Game.notice.connect(func(t: String, bad: bool) -> void: print("KOMUNIKAT ", "ZŁY " if bad else "", t))
+	Game.notice.connect(func(t: String, bad: bool) -> void: print("MESSAGE ", "WRONG " if bad else "", t))
 	Game.defs_ready.connect(_run)
 	Net.start_local()
 
@@ -14,7 +14,7 @@ func _run() -> void:
 		for lang in ["pl", "en"]:
 			I18n.lang = lang
 			I18n.changed.emit()
-			await Game.new_game({"mode": mode, "country": iso, "lang": lang, "turn_months": 3, "seed": 7, "name": "Przegląd"})
+			await Game.new_game({"mode": mode, "country": iso, "lang": lang, "turn_months": 3, "seed": 7, "name": "Sweep"})
 			for i in int(OS.get_environment("NI_TURNS")):
 				Game.end_turn()
 				await Game.turn_finished
@@ -36,6 +36,6 @@ func _run() -> void:
 					Game.open_panel.emit(name, a)
 					await get_tree().create_timer(0.35).timeout
 					count += 1
-	print("przegląd zakończony, widoków: ", count)
+	print("sweep finished, views: ", count)
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	get_tree().quit()

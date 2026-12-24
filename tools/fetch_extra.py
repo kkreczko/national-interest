@@ -10,7 +10,7 @@ JOBS |= {"ecb/eurofxref-daily.xml": "https://www.ecb.europa.eu/stats/eurofxref/e
 JOBS |= {f"wb/{i}.json": i for i in ("ER.FSH.PROD.MT", "AG.LND.TOTL.K2", "NY.GDP.MKTP.CN")}
 def get(kv):
     path, url = RAW / kv[0], kv[1]
-    if path.exists(): return kv[0], "jest"
+    if path.exists(): return kv[0], "present"
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
         if not url.startswith("http"):
@@ -19,7 +19,7 @@ def get(kv):
         else:
             tmp = path.with_suffix(".part"); tmp.write_bytes(urllib.request.urlopen(urllib.request.Request(url.replace(" ", "%20"), headers=UA), timeout=300).read()); tmp.rename(path)
         return kv[0], path.stat().st_size
-    except Exception as e: return kv[0], f"BŁĄD {e}"
+    except Exception as e: return kv[0], f"ERROR {e}"
 with cf.ThreadPoolExecutor(6) as ex: res = list(ex.map(get, JOBS.items()))
 for r in res: print(*r)
-sys.exit(any(str(r[1]).startswith("BŁĄD") for r in res))
+sys.exit(any(str(r[1]).startswith("ERROR") for r in res))

@@ -1,7 +1,7 @@
 extends Node
 
 func _ready() -> void:
-	I18n.lang = "en"
-	for m in ["za mało kapitału politycznego: potrzeba 30, jest 12", "nieznane państwo XYZ", "„country”: nieznane państwo", "za daleko: 812 km", "nie ma takiej dwustronnej umowy (z bloku można tylko wystąpić)", "tura trwa 1, 3, 6 lub 12 miesięcy", "coś innego"]:
+	I18n.lang = "pl"
+	for m in ["not enough political capital: 30 needed, 12 available", "unknown country XYZ", "“country”: unknown country", "too far: 812 km", "there is no such bilateral treaty (a bloc can only be left)", "a turn lasts 1, 3, 6 or 12 months", "something else"]:
 		print(I18n.error(m))
 	get_tree().quit()

@@ -371,10 +371,10 @@ def main():
         dump(d / "network.json", network(y))
         dump(d / "nations/setup.json", N.setup(y, REG, GOODS, C))
         for rel, o in P.build(y, LEVERS).items(): dump(d / rel, o)
-        print(y, "uzupełnione", n, "PKB świata", round(sum(v["gdp_musd"] for v in val.values()) / 1e6, 1), "bln, ludność", round(sum(v["population"] for v in val.values()) / 1e9, 3), "mld")
+        print(y, "filled in", n, "world GDP", round(sum(v["gdp_musd"] for v in val.values()) / 1e6, 1), "tn, population", round(sum(v["population"] for v in val.values()) / 1e9, 3), "bn")
         for i in "USA CHN DEU POL RUS JPN IND BRA".split():
             e = val[i]
-            print("  ", i, round(e["gdp_musd"] / 1000), "mld", round(e["population"] / 1e6, 1), "mln, dług", round(e["debt_gdp"], 3), "bezr.", round(e["unemployment"], 3), "infl.", round(e["inflation"], 3), "doch./wyd.", round(e["gov_rev_gdp"], 3), round(e["gov_exp_gdp"], 3), "kurs", out[i].get("currency", C[i]["currency"])["per_usd"])
+            print("  ", i, round(e["gdp_musd"] / 1000), "bn", round(e["population"] / 1e6, 1), "m, debt", round(e["debt_gdp"], 3), "unempl.", round(e["unemployment"], 3), "infl.", round(e["inflation"], 3), "rev./exp.", round(e["gov_rev_gdp"], 3), round(e["gov_exp_gdp"], 3), "rate", out[i].get("currency", C[i]["currency"])["per_usd"])
 
 
 if __name__ == "__main__": main()

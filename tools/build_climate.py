@@ -12,9 +12,9 @@ REGIONS = json.load(open(ROOT / "data/world/regions.json"))
 N = len(REGIONS)
 MAP = json.load(open(ROOT / "client/map/map.json"))["world"]
 MODES, NORM, YEARS = 48, (1991, 2020), (1981, 2025)
-BASINS = [("indyjski północny", (5, 27), (45, 100), 15, 5, 1.7, [0, 0, 0, .06, .24, .12, 0, 0, .02, .16, .28, .12]),
-          ("indyjski południowy", (-30, -8), (30, 75), 18, 5, 1.6, [.27, .25, .2, .08, 0, 0, 0, 0, 0, 0, .04, .16]),
-          ("australijski", (-30, -8), (105, 180), 18, 5, 2.6, [.26, .27, .24, .08, 0, 0, 0, 0, 0, 0, .02, .13])]
+BASINS = [("north indian", (5, 27), (45, 100), 15, 5, 1.7, [0, 0, 0, .06, .24, .12, 0, 0, .02, .16, .28, .12]),
+          ("south indian", (-30, -8), (30, 75), 18, 5, 1.6, [.27, .25, .2, .08, 0, 0, 0, 0, 0, 0, .04, .16]),
+          ("australian", (-30, -8), (105, 180), 18, 5, 2.6, [.26, .27, .24, .08, 0, 0, 0, 0, 0, 0, .02, .13])]
 
 
 def unit(lat, lon):
@@ -111,7 +111,7 @@ def weather():
     rest = x - pc @ v[:MODES]
     rest_lag = [np.median([np.corrcoef(rest[1:, k], rest[:-1, k])[0, 1] for k in range(a, a + N)]) for a in (0, N)]
     e = np.stack([np.corrcoef(rest[:, k], rest[:, k - 1])[0, 1] for k in range(1, N)])
-    print("wyjaśniona wariancja T", share[:N].mean().round(3), "P", share[N:].mean().round(3), "lag modów", lag[:8].round(2), "lag reszty", np.round(rest_lag, 3), "sąsiad reszty", e.mean().round(3))
+    print("explained variance T", share[:N].mean().round(3), "P", share[N:].mean().round(3), "lag of modes", lag[:8].round(2), "lag of the rest", np.round(rest_lag, 3), "neighbour of the rest", e.mean().round(3))
     sun = Grid("srb").series("ALLSKY_SFC_SW_DWN")[1][0] * .0864
     return dict(t=t[base].mean(0).T, ts=clean.std(0, ddof=1).T, p=p[base].mean(0).T, ps=(p.std(0, ddof=1) / np.maximum(p.mean(0), .02)).T, w=w[base].mean(0).T, ws=(w.std(0, ddof=1) / w.mean(0)).T,
                 s=np.nanmean(sun, 0).T, ss=(np.nanstd(sun, 0) / np.maximum(np.nanmean(sun, 0), .5)).T), warm, load, lag, rest_lag, (t, p)
@@ -210,8 +210,8 @@ def cyclones():
     area = np.array([r["area_km2"] for r in REGIONS])
     for name, la, lo, mid, spread, total, season in BASINS:
         k = np.array([math.exp(-((abs(r["lat"]) - mid) / spread) ** 2 / 2) * min(math.sqrt(a) / 300, 1.6) if r["coastal"] and la[0] <= r["lat"] <= la[1] and lo[0] <= r["lon"] <= lo[1] and rate[i] < .02 else 0 for i, (r, a) in enumerate(zip(REGIONS, area))])
-        if name.endswith("północny"): k = np.array([v * (.25 if r["lon"] < 74 else 1.5 if r["lon"] > 82 else 1) for v, r in zip(k, REGIONS)])
-        if name.startswith("indyjski połud"): k = np.array([v * (2 if r["lon"] > 43 else .6) for v, r in zip(k, REGIONS)])
+        if name == "north indian": k = np.array([v * (.25 if r["lon"] < 74 else 1.5 if r["lon"] > 82 else 1) for v, r in zip(k, REGIONS)])
+        if name == "south indian": k = np.array([v * (2 if r["lon"] > 43 else .6) for v, r in zip(k, REGIONS)])
         for i in np.nonzero(k > .03)[0]: rate[i], excess[i], month[i], guess[i] = k[i] / k.sum() * total, 24, season, True
     smooth = month + .15 * (np.roll(month, 1, 1) + np.roll(month, -1, 1))
     season = smooth / np.maximum(smooth.sum(1, keepdims=True), 1e-9)
@@ -237,7 +237,7 @@ def main():
     (OUT / "regions.json").write_text("[\n" + ",\n".join(json.dumps(d, ensure_ascii=False, separators=(",", ":")) for d in rows) + "\n]\n")
     modes = np.rint(load * 100).astype(int)
     (OUT / "patterns.json").write_text(json.dumps(dict(lag=r3(lag), rest=r3(rest_lag), temp=modes[:, :N].tolist(), rain=modes[:, N:].tolist()), separators=(",", ":")) + "\n")
-    print("suma trzęsień M6+ na rok", quake.sum().round(1), "uderzeń huraganów w regiony na rok", storm.sum().round(1), "w tym szacunek", storm[guess].sum().round(1))
+    print("sum of M6+ earthquakes per year", quake.sum().round(1), "hurricane hits on regions per year", storm.sum().round(1), "of which estimated", storm[guess].sum().round(1))
     for k in ("POL-MZ", "BGD-DH", "EGY-CA", "BRA-AM", "JPN-KT", "AUS-NS", "USA-FL", "CHL-CE", "RUS-SI", "IND-BR"):
         d = next((d for d in rows if d["id"] == k), None)
         if d: print(k, d["t"], [round(v * 30.4) for v in d["p"]], {q: d.get(q) for q in ("warm", "elev", "low", "river", "quake", "quake_max", "storm", "storm_kt")})

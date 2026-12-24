@@ -38,7 +38,7 @@ def main():
         out.setdefault("%d-%d" % (min(a, z), max(a, z)), []).append([round(v, 1) for p in line for v in p])
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))
-    print(len(out), "granic,", sum(len(x) // 2 for v in out.values() for x in v), "punktów,", os.path.getsize(OUT), "bajtów")
+    print(len(out), "borders,", sum(len(x) // 2 for v in out.values() for x in v), "points,", os.path.getsize(OUT), "bytes")
 
 
 main()

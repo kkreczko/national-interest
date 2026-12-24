@@ -39,7 +39,7 @@ func _ready() -> void:
 			map.quality = int(a.trim_prefix("--quality="))
 	var t0 := Time.get_ticks_msec()
 	await map.loaded
-	print("wczytanie ms ", Time.get_ticks_msec() - t0)
+	print("loading ms ", Time.get_ticks_msec() - t0)
 	map.rig.idle = false
 	map.rig.controls = false
 	map._veil.hide()
@@ -74,7 +74,7 @@ func _shot(name: String, bench: bool) -> void:
 		times.append((Time.get_ticks_usec() - a) / 1000.0)
 	times.sort()
 	var mean := (Time.get_ticks_usec() - t) / 1000.0 / n
-	print("%s ms %.2f p95 %.1f najgorsza %.1f gpu %.2f rysowań %d trójkątów %d tekstury %d MB kafli %d" % [name, mean, times[int(n * 0.95)], times[-1], RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, map.ground.tiles])
+	print("%s ms %.2f p95 %.1f worst %.1f gpu %.2f draws %d triangles %d textures %d MB tiles %d" % [name, mean, times[int(n * 0.95)], times[-1], RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, map.ground.tiles])
 
 func _scenario(kind: String) -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)

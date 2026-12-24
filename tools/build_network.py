@@ -42,14 +42,14 @@ def ports():
         if r in done or r not in IX or r == "OMN-DHO" and t[0] == "OMN": continue
         if t[0] in ("OMN",): continue
         done.add(r); o = REG[IX[r]]
-        if not o["coastal"]: print("port w regionie bez morza", r); continue
+        if not o["coastal"]: print("port in a region without a sea", r); continue
         add(r, o["sea"], "sea", float(t[1]) * 1.25)
         for x in (t[2].split(",") if len(t) > 2 else []): b, c = x.split(":"); add(r, b, "sea", float(c) * 1.25)
     small = []
     for o in REG:
         if o["coastal"] and o["id"] not in done:
             g = CO[o["iso3"]]["ind"]["gdp_musd"] * o["gdp_share"] / 1000; add(o["id"], o["sea"], "sea", max(.3, min(8, g * 1.3))); small.append(o["id"])
-    print("porty ze wzoru:", *small)
+    print("ports from the formula:", *small)
 def borders():
     f = geo.CACHE / "borders.json";
     if f.exists() and f.stat().st_mtime > (geo.CACHE / "geo.pkl").stat().st_mtime: d = json.load(open(f)); return [{tuple(map(int, k.split(","))): v for k, v in x.items()} for x in d]
@@ -466,7 +466,7 @@ def land():
     L.pop(tuple(sorted((IX["BHR-BH"], IX["QAT-QA"]))), None)
     for (a, b), km in L.items(): nb[a].add(b); nb[b].add(a)
     for j, r in enumerate(REG):
-        if not nb[j] and not r["coastal"]: k = min((k for k in range(len(REG)) if k != j), key=lambda k: geoms[k].distance(geoms[j])); L[(min(j, k), max(j, k))] = 10.; nb[j].add(k); print("enklawa", r["id"], REG[k]["id"])
+        if not nb[j] and not r["coastal"]: k = min((k for k in range(len(REG)) if k != j), key=lambda k: geoms[k].distance(geoms[j])); L[(min(j, k), max(j, k))] = 10.; nb[j].add(k); print("enclave", r["id"], REG[k]["id"])
     for p, km in L.items(): (dom if REG[p[0]]["iso3"] == REG[p[1]]["iso3"] else xs)[tuple(sorted({REG[p[0]]["iso3"], REG[p[1]]["iso3"]}))].append(p)
     deg = collections.Counter(); wr = {}
     lp = {k: math.sqrt(max(.02, ppp(k))) for k in range(len(REG))}
@@ -528,7 +528,7 @@ def land():
     pw = {e[k] for e in E if e["mode"] == "power" for k in "ab"}
     for j, r in enumerate(REG):
         if r["id"] not in pw and nb[j]: k = max(nb[j], key=lambda k: L[(min(j, k), max(j, k))]); add(r["id"], REG[k]["id"], "power", max(5, min(200, .4 * peak[j])))
-    if miss: print("NTC bez wspólnej granicy:", miss)
+    if miss: print("NTC without a common border:", miss)
 def pipes():
     for l in PIPE.splitlines():
         t = l.split("|"); path = t[1].split(">"); st = (t[5] if len(t) > 5 else "") or None; cap = float(t[2]); des = float(t[6]) if len(t) > 6 and t[6] else None
@@ -538,5 +538,5 @@ def main():
     seas(); ports(); land(); pipes()
     bas = [{k: b[k] for k in ("id", "name_pl", "name_en", "lat", "lon")} for b in BR.BAS]
     (OUT / "network.json").write_text('{"basins":[\n' + ",\n".join(json.dumps(b, ensure_ascii=False) for b in bas) + '\n],\n"edges":[\n' + ",\n".join(json.dumps(e, ensure_ascii=False) for e in E) + "\n]}\n")
-    print(len(bas), "akwenów", len(E), "krawędzi", collections.Counter(e["mode"] for e in E))
+    print(len(bas), "basins", len(E), "edges", collections.Counter(e["mode"] for e in E))
 if __name__ == "__main__": main()

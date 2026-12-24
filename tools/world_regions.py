@@ -627,7 +627,7 @@ def parse():
 BAD = {a for t in R.values() for l in t.strip().splitlines() for a in (x.split()[0] for x in l.split("|")[6].split(",") if x) if a not in ALIAS}
 if __name__ == "__main__":
     import collections
-    p = parse(); print(len(p), collections.Counter(r["iso3"] for r in p)); print("nieznane skróty:", BAD); assert len({r["id"] for r in p}) == len(p)
+    p = parse(); print(len(p), collections.Counter(r["iso3"] for r in p)); print("unknown abbreviations:", BAD); assert len({r["id"] for r in p}) == len(p)
     for iso in R:
         s = collections.Counter()
         for r in p:

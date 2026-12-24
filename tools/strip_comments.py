@@ -25,7 +25,7 @@ def find_quote(text, start, quote, escapes=True):
             return i + len(quote)
         else:
             i += 1
-    raise StripError(f"niedomknięty napis na pozycji {start}")
+    raise StripError(f"unterminated string at position {start}")
 
 
 def line_end(text, i):
@@ -45,7 +45,7 @@ def block_end(text, start, nested):
             depth, i = depth + 1, i + 2
         else:
             i += 1
-    raise StripError(f"niedomknięty komentarz na pozycji {start}")
+    raise StripError(f"unterminated comment at position {start}")
 
 
 def word_end(text, i):
@@ -178,7 +178,7 @@ def is_text_statement(node):
 def uses_module_doc(tree):
     for node in ast.walk(tree):
         if isinstance(node, ast.Attribute) and node.attr in ("__doc__", "getdoc"):
-            raise StripError("plik czyta opisy funkcji lub klas (__doc__), trzeba go zmienić ręcznie")
+            raise StripError("the file reads docstrings (__doc__), it has to be changed by hand")
     return any(isinstance(n, ast.Name) and n.id == "__doc__" and isinstance(n.ctx, ast.Load) for n in ast.walk(tree))
 
 
@@ -246,7 +246,7 @@ def close_gap(m):
 
 def splice(text, edits):
     if CUT in text:
-        raise StripError("plik zawiera znak NUL")
+        raise StripError("the file contains a NUL character")
     parts, at = [], 0
     for start, end, new in edits:
         parts += [text[at:start], new or CUT]
@@ -283,10 +283,10 @@ def strip_text(text, lang):
         return text, 0
     result = splice(text, edits)
     if sign(text) != sign(result):
-        raise StripError("kod po usunięciu komentarzy różni się od poprzedniego, plik zostaje bez zmian")
+        raise StripError("the code without comments differs from the previous one, the file is left unchanged")
     left = python_edits(result) if lang == "python" else [k for k, _, _ in lex(result, lang) if k == "comment"]
     if left:
-        raise StripError("po usunięciu nadal są komentarze, plik zostaje bez zmian")
+        raise StripError("comments are still present after removal, the file is left unchanged")
     return result, sum(text.count("\n", a, b) + 1 for a, b, _ in edits if b > a)
 
 
@@ -311,9 +311,9 @@ def collect(paths):
                     if language(here / name) and not skipped(here / name):
                         seen[here / name] = None
         elif not path.exists():
-            raise SystemExit(f"nie ma takiej ścieżki: {path}")
+            raise SystemExit(f"there is no such path: {path}")
         elif language(path) is None or skipped(path):
-            print(f"pominięty: {path}", file=sys.stderr)
+            print(f"skipped: {path}", file=sys.stderr)
         else:
             seen[path] = None
     return list(seen)
@@ -326,7 +326,7 @@ def replace(path, before, after):
             f.write(after)
         shutil.copymode(path, name)
         if path.read_bytes() != before:
-            raise StripError("plik zmienił się w trakcie pracy")
+            raise StripError("the file changed while it was being processed")
         os.replace(name, path)
     except BaseException:
         os.unlink(name)
@@ -334,8 +334,8 @@ def replace(path, before, after):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Usuwa komentarze z kodu bez zmiany działania.")
-    parser.add_argument("--check", action="store_true", help="tylko wypisz pliki z komentarzami; kod wyjścia 1, gdy jakieś są")
+    parser = argparse.ArgumentParser(description="Removes comments from code without changing its behaviour.")
+    parser.add_argument("--check", action="store_true", help="only list files with comments; exit code 1 if there are any")
     parser.add_argument("paths", nargs="+")
     args = parser.parse_args()
     files = lines = failed = 0
@@ -349,12 +349,12 @@ def main():
             if not args.check:
                 replace(path, before, result.encode("utf-8"))
         except (StripError, SyntaxError, UnicodeDecodeError, tokenize.TokenError, OSError) as e:
-            print(f"błąd: {path}: {e}", file=sys.stderr)
+            print(f"error: {path}: {e}", file=sys.stderr)
             failed += 1
             continue
         files, lines = files + 1, lines + count
         print(f"{path}: {count}")
-    print(f"{'do usunięcia' if args.check else 'usunięto'}: {lines} linii komentarzy w {files} plikach", file=sys.stderr)
+    print(f"{'to remove' if args.check else 'removed'}: {lines} comment lines in {files} files", file=sys.stderr)
     sys.exit(2 if failed else 1 if args.check and files else 0)
 
 
