@@ -102,3 +102,18 @@ fn cutting_ties_keeps_the_index_exact() {
     }
     assert!(a.list.len() < 3000 && a.list.len() > 100);
 }
+
+#[test]
+fn figures_in_texts_read_like_writing() {
+    let f = |x: f64, lang: &str| ni_core::model::figure(&serde_json::Number::from_f64(x).unwrap(), lang);
+    assert_eq!(f(12.0, "pl"), "12");
+    assert_eq!(f(2027.0, "en"), "2027");
+    assert_eq!(f(130000.0, "en"), "130,000");
+    assert_eq!(f(1234567.0, "pl"), "1\u{a0}234\u{a0}567");
+    assert_eq!(f(4.25, "pl"), "4,25");
+    assert_eq!(f(4.5, "en"), "4.5");
+    assert_eq!(f(0.0376, "en"), "0.038");
+    assert_eq!(f(-3.0, "en"), "-3");
+    assert_eq!(f(-0.0001, "en"), "0");
+    assert_eq!(ni_core::model::figure(&serde_json::Number::from(15u64), "pl"), "15");
+}

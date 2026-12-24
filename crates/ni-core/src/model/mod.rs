@@ -223,8 +223,24 @@ impl World {
                 },
                 v => v.to_string(),
             };
-            out = out.replace(&format!("{{{k}}}"), &s).replace(&format!("{{{k}:money}}"), &format!("¤{s}¤"));
+            let shown = match v { serde_json::Value::Number(n) => figure(n, lang), _ => s.clone() };
+            out = out.replace(&format!("{{{k}}}"), &shown).replace(&format!("{{{k}:money}}"), &format!("¤{s}¤"));
         }
         out
     }
+}
+
+pub fn figure(n: &serde_json::Number, lang: &str) -> String {
+    let Some(x) = n.as_f64() else { return n.to_string() };
+    if !x.is_finite() || x.abs() >= 1e15 { return n.to_string(); }
+    let (comma, gap) = if lang == "pl" { (",", "\u{a0}") } else { (".", ",") };
+    let places = if x.fract() == 0.0 { 0 } else if x.abs() >= 1.0 { 2 } else { 3 };
+    let plain = format!("{:.*}", places, x.abs());
+    let (whole, part) = plain.split_once('.').unwrap_or((&plain, ""));
+    let part = part.trim_end_matches('0');
+    let mut out = String::new();
+    if x < 0.0 && (whole != "0" || !part.is_empty()) { out.push('-'); }
+    if whole.len() > 4 { for (i, c) in whole.chars().enumerate() { if i > 0 && (whole.len() - i) % 3 == 0 { out.push_str(gap); } out.push(c); } } else { out.push_str(whole); }
+    if !part.is_empty() { out.push_str(comma); out.push_str(part); }
+    out
 }

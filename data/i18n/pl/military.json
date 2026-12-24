@@ -226,7 +226,7 @@
  "event.military.strait_open.title": "Żegluga wznowiona: {strait}",
  "event.military.strait_warships.body": "{country} nie wpuszcza okrętów państw prowadzących wojnę. Statki handlowe płyną bez zmian.",
  "event.military.strait_warships.title": "Zakaz dla okrętów wojennych: {strait}",
- "event.military.strike.body": "{by} zniszczyło w miesiąc około {damage}% mocy w tej dziedzinie. Zginęło około {dead} cywilów.",
+ "event.military.strike.body": "Uderzenia, które prowadzi {by}, zniszczyły w miesiąc około {damage}% mocy w tej dziedzinie. Zginęło około {dead} cywilów.",
  "event.military.strike.title": "{foe}: zniszczenia po uderzeniach ({target})",
  "event.military.uprising.body": "Garnizon był zbyt słaby. Region wraca pod kontrolę państwa {country}, a {by} wycofuje administrację.",
  "event.military.uprising.title": "{region}: powstanie wypiera okupanta",
