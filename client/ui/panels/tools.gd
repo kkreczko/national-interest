@@ -6,12 +6,14 @@ func title() -> String:
 	return Kit.t("panel.tools")
 
 func tabs() -> Array:
-	return ["countries", "watch", "edit", "compare"] if Game.mode() == "editor" else ["countries", "watch", "compare"]
+	return ["countries", "deeds", "time", "lab"] + (["edit"] if Game.mode() == "editor" else []) + ["compare"]
 
 func fill(t: String) -> void:
 	match t:
 		"countries": await _countries()
-		"watch": _watch()
+		"deeds": await _deeds()
+		"time": await _time()
+		"lab": await _lab()
 		"edit": _edit()
 		"compare": await _compare()
 
@@ -32,23 +34,97 @@ func _countries() -> void:
 		rows.append([Panels.country(int(c.id), 15), I18n.money(c.gdp), Kit.number(Kit.signed(c.growth) + "%", Look.score(c.growth * 20)), I18n.percent(c.inflation), I18n.percent(c.unemployment), Kit.number(I18n.percent(c.approval, 0), Look.score(c.approval * 2 - 1)), Kit.number(I18n.percent(c.stability, 0), Look.score(c.stability * 2 - 1))])
 	add(Kit.table([Kit.t("ui.country")] + COLS.map(func(k: String) -> String: return Kit.t("short." + k)), rows))
 
-func _watch() -> void:
+func _time() -> void:
 	add(Kit.dim(Kit.t("ui.watch.about"), 15))
 	var auto := CheckButton.new()
 	auto.text = Kit.t("ui.auto")
 	auto.button_pressed = Game.status.auto
 	auto.toggled.connect(func(on: bool) -> void: Game.set_auto(on))
+	Cards.attach(auto, "god.time")
 	add(auto)
 	var speed := HSlider.new()
 	speed.max_value = 3000
 	speed.step = 100
 	speed.value = 3000 - float(Game.status.delay_ms)
 	speed.drag_ended.connect(func(_c: bool) -> void: Game.set_auto(Game.status.auto, int(3000 - speed.value)))
-	add(Kit.row([Kit.text(Kit.t("ui.speed")), Kit.wide(speed)]))
-	add(Kit.text(Kit.t("ui.view_as")))
+	add(Kit.row([Kit.term(Kit.t("ui.speed"), "god.time"), Kit.wide(speed)]))
+	add(Kit.term(Kit.t("ui.view_as"), "god.time"))
 	var pick := EntityPicker.create(["country"])
 	pick.picked.connect(func(e: Dictionary) -> void: Game.set_focus(int(str(e.id).get_slice(":", 1))))
 	add(pick)
+	section(Kit.t("god.back"), "god.time")
+	add(Kit.dim(Kit.t("god.back.about"), 15))
+	var list: Variant = await get_data("game.times")
+	if list == null:
+		return
+	if list.is_empty():
+		add(Kit.para(Kit.t("god.back.none"), 15))
+	list.reverse()
+	for x in list:
+		var b := Kit.button(Kit.t("god.back.go"), func() -> void: Game.rewind(str(x.file)))
+		b.disabled = Game.busy or int(x.date) == Game.date()
+		Cards.skip(b)
+		add(Kit.row([Kit.wide(Kit.term(I18n.date(int(x.date)), "god.time", 16)), b]))
+
+func _exit_tree() -> void:
+	if Game.brush == null:
+		get_tree().call_group("map", "mark", [], [])
+
+func _deeds() -> void:
+	add(Kit.dim(Kit.t("god.log.about"), 15))
+	var r: Variant = await get_data("god.log")
+	if r == null:
+		return
+	if r.deeds.is_empty():
+		add(Kit.para(Kit.t("god.log.none"), 16))
+	var month := -1
+	for x in r.deeds:
+		if int(x.date) != month:
+			month = int(x.date)
+			section(I18n.date(month), "god.log")
+		add(_deed(x))
+
+func _deed(x: Dictionary) -> Control:
+	var c := Kit.col(3)
+	var name := Kit.text(Game.action_text(x.power), 17, Look.TEXT, Look.ui_medium)
+	Cards.attach(name, "action." + str(x.power))
+	var head := Kit.row([Kit.wide(name)])
+	if x.active:
+		var stop := Kit.button(Kit.t("god.stop"), func() -> void:
+			await Game.act("god.stop", {"deed": int(x.id)})
+			reload())
+		Cards.attach(stop, "action.god.stop")
+		head.add_child(stop)
+	if not x.regions.is_empty():
+		var show_it := Kit.button(Kit.t("god.show"), func() -> void:
+			get_tree().call_group("map", "mark", x.regions, [])
+			get_tree().call_group("map", "focus", "region:%d" % int(x.regions[0])))
+		Cards.skip(show_it)
+		head.add_child(show_it)
+	var again := Kit.button(Kit.t("god.to_lab"), func() -> void:
+		GodPlan.add(str(x.power), x.params)
+		Game.notice.emit(Kit.t("god.to_lab.done", {"branch": GodPlan.title(GodPlan.branches.size() - 1)}), false))
+	Cards.attach(again, "god.lab")
+	head.add_child(again)
+	c.add_child(head)
+	var whom: String = GodPlan.linked(str(x.subject), I18n.pick(x.who)) if x.who != null else GodPlan.target_text(x.params.get("target"), true)
+	c.add_child(RichCard.create(Kit.t("god.log.target", {"target": whom}), 15))
+	var shown: Dictionary = x.params.duplicate()
+	if x.party != null:
+		shown.party = GodPlan.linked(str(x.party.id), I18n.pick(x.party))
+	var how := GodPlan.params_text(str(x.power), shown, true)
+	if how != "":
+		c.add_child(RichCard.create(how, 14, Look.TEXT_DIM))
+	if x.ended != null:
+		c.add_child(Kit.dim(Kit.t("god.log.ended", {"date": I18n.date(int(x.ended))}), 14))
+	elif x.until != null:
+		c.add_child(Kit.dim(Kit.t("god.log.until", {"date": I18n.date(int(x.until))}), 14))
+	return Kit.card(c)
+
+func _lab() -> void:
+	var view := GodLab.new()
+	add(view)
+	await view.fill()
 
 func _edit() -> void:
 	add(Kit.para(Kit.t("ui.editor.about", {"country": Game.country_name(Game.me())}), 15, Look.TEXT_DIM))
@@ -84,7 +160,7 @@ func _edit() -> void:
 	add(Kit.row([Kit.wide(policy), Kit.wide(amount), Kit.button(Kit.t("ui.editor.set"), func() -> void: _put(base + "policies/%d" % policy.selected, amount.text.to_float()))]))
 	section(Kit.t("ui.editor.events"))
 	for d in Game.defs.actions:
-		if d.editor:
+		if d.editor and not str(d.id).begins_with("god."):
 			var about := Kit.col(0)
 			about.add_child(Kit.text(Game.action_text(d.id)))
 			about.add_child(Kit.dim(Game.action_text(d.id, true), 13))

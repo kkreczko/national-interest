@@ -63,6 +63,7 @@ var _swap := 1.0
 var _thematic := 0.0
 var _serial := 0
 var _side := {}
+var _marked := {}
 
 func setup(store: RefCounted, shade: RefCounted, ground: ShaderMaterial) -> void:
 	_store = store
@@ -119,6 +120,18 @@ func refresh() -> void:
 		unrest = PackedFloat32Array(u.result.values)
 	_apply()
 
+func mark(hit: Array, goal: Array) -> void:
+	var now := {}
+	for i in hit:
+		now[int(i)] = Look.RED
+	for i in goal:
+		now[int(i)] = Look.BRASS
+	if now == _marked:
+		return
+	_marked = now
+	_apply()
+	_swap = 0.99
+
 func _camps() -> Array:
 	var side := {}
 	var r: Dictionary = await Net.ask("nations.wars")
@@ -160,7 +173,7 @@ func _apply() -> void:
 	updated.emit()
 
 func step(dt: float) -> void:
-	var goal := 0.0 if layer == "political" or values.is_empty() else 1.0
+	var goal := 0.0 if _marked.is_empty() and (layer == "political" or values.is_empty()) else 1.0
 	if _swap < 1.0 or _thematic != goal:
 		_swap = minf(_swap + dt * 3.2, 1.0)
 		_thematic = move_toward(_thematic, goal, dt * 3.2)
@@ -170,6 +183,10 @@ func step(dt: float) -> void:
 func _paint() -> void:
 	var fills := _colours()
 	for i in holder.size():
+		if _marked.has(i):
+			fills[i] = (_marked[i] as Color).srgb_to_linear()
+		elif not _marked.is_empty():
+			fills[i] = fills[i].lerp(Look.PAPER.srgb_to_linear(), 0.7)
 		var home: int = _store.owner_of[i]
 		var own := Color(_store.countries[home][3] as String).srgb_to_linear()
 		var by := Color(_store.countries[holder[i]][3] as String).srgb_to_linear()

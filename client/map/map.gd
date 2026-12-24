@@ -230,6 +230,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		if _button != 0:
+			if Game.brush != null and _button == MOUSE_BUTTON_LEFT:
+				_paint(event.position, false, event.shift_pressed)
+				return
 			if not _dragged and event.position.distance_to(_press) > 5.0:
 				_dragged = true
 			if _dragged and _button != MOUSE_BUTTON_LEFT:
@@ -261,13 +264,26 @@ func _mouse(event: InputEventMouseButton) -> void:
 				_press = event.position
 				_button = event.button_index
 				_dragged = false
+				if Game.brush != null and event.button_index == MOUSE_BUTTON_LEFT:
+					_paint(event.position, true, event.shift_pressed)
+					return
 				if event.double_click and event.button_index == MOUSE_BUTTON_LEFT:
 					rig.fly(rig.ground_at(event.position), minf(rig.goal_reach, maxf(rig.goal_reach * 0.6, 60.0)))
 					_dragged = true
 			elif _button == event.button_index:
 				_button = 0
-				if not _dragged:
+				if not _dragged and (Game.brush == null or event.button_index != MOUSE_BUTTON_LEFT):
 					_click(event)
+
+func _paint(at: Vector2, begin: bool, state: bool) -> void:
+	var region := screen_region(at)
+	if begin or region != hover:
+		_hover(region)
+		Game.brush.paint(region, begin, state)
+
+func mark(hit: Array, goal: Array) -> void:
+	if ready_now:
+		layers.mark(hit, goal)
 
 func _click(event: InputEventMouseButton) -> void:
 	var fight := war.hit(event.position)

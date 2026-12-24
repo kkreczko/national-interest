@@ -21,7 +21,9 @@ impl Default for Plan { fn default() -> Self { Plan { name: String::new(), years
 
 type Series = BTreeMap<String, BTreeMap<String, Vec<f64>>>;
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Happening { pub key: String, pub date: i32, pub title: String, pub importance: f64, pub countries: Vec<String> }
+pub struct Title { pub pl: String, pub en: String }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Happening { pub key: String, pub date: i32, pub title: Title, pub importance: f64, pub countries: Vec<String> }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Run { pub branch: usize, pub seed: u64, pub series: Series, pub events: Vec<Happening>, pub refused: Vec<String>, pub seconds: f64 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -74,7 +76,7 @@ fn run(data: Arc<GameData>, raw: &[u8], p: &Plan, branch: usize, seed: Option<u6
     if let Some(s) = seed { e.world.seed = s; }
     for c in &mut e.world.countries { if matches!(c.controller, Controller::Player { .. }) { c.controller = Controller::Algorithm; } }
     let follow: Vec<CountryId> = p.countries.iter().filter_map(|k| e.data.find_country(k)).collect();
-    let (from, lang) = (e.world.events.len(), e.world.settings.lang.clone());
+    let from = e.world.events.len();
     let mut series = Series::new();
     let mut refused = vec![];
     for m in 0..p.years * 12 {
@@ -86,7 +88,7 @@ fn run(data: Arc<GameData>, raw: &[u8], p: &Plan, branch: usize, seed: Option<u6
     }
     record(&e, &follow, &mut series);
     let w = &e.world;
-    let events = w.events[from..].iter().filter(|x| x.importance >= LOUD && x.key != "god.deed").map(|x| Happening { key: x.key.clone(), date: x.date.0, title: w.render(&e.data, &lang, &format!("event.{}.title", x.key), &x.args), importance: x.importance, countries: x.countries.iter().map(|c| e.data.countries[c.i()].iso3.clone()).collect() }).collect();
+    let events = w.events[from..].iter().filter(|x| x.importance >= LOUD && x.key != "god.deed").map(|x| Happening { key: x.key.clone(), date: x.date.0, title: { let say = |l: &str| w.render_linked(&e.data, l, &format!("event.{}.title", x.key), &x.args); Title { pl: say("pl"), en: say("en") } }, importance: x.importance, countries: x.countries.iter().map(|c| e.data.countries[c.i()].iso3.clone()).collect() }).collect();
     Ok(Some(Run { branch, seed: w.seed, series, events, refused, seconds: t.elapsed().as_secs_f64() }))
 }
 fn stats(v: &[f64]) -> (f64, f64) {

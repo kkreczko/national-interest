@@ -99,7 +99,7 @@ func _draw() -> void:
 		var lines: Array[String] = [I18n.date(start + i)]
 		for k in series:
 			if i < series[k].size():
-				lines.append((Kit.t("metric." + k) + ": " if series.size() > 1 else "") + _label(series[k][i]))
+				lines.append((_name(str(k)) + ": " if series.size() > 1 else "") + _label(series[k][i]))
 		var w := 0.0
 		for l in lines:
 			w = maxf(w, f.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
@@ -107,6 +107,9 @@ func _draw() -> void:
 		draw_rect(Rect2(at, Vector2(w + 16, lines.size() * 18 + 8)), Color(Look.CARD, 0.95))
 		for j in lines.size():
 			draw_string(f, at + Vector2(8, 18 + j * 18), lines[j], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Look.TEXT if j == 0 else COLORS[(j - 1) % COLORS.size()])
+
+func _name(k: String) -> String:
+	return Kit.t("metric." + k) if I18n.has("metric." + k) else k
 
 func _spark(vals: Array, lo: float, hi: float) -> void:
 	var area := Rect2(1, 4, size.x - 2, size.y - 8)

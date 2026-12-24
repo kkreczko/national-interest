@@ -43,14 +43,10 @@ fn feel(w: &mut World, st: &Stat) { w.climate.effects = weather::effects(st, w, 
 fn shape(w: &mut World, a: &mut Cast) -> Result<(), String> {
     let st = ni_climate::stat(a.ctx.data);
     let (sky, k) = (a.s("sky").to_string(), a.n("strength"));
-    let before = w.climate.next_id;
     let p = push(&sky, k, w.climate.warming);
     mould(w, st, &a.aim.regions, &p, false);
-    let now = w.date;
-    disaster::begin(w, a.ctx.data, st, now);
     feel(w, st);
     a.spell(w, "weather", &sky, &[("strength", k)]);
-    a.note("disasters", w.climate.next_id - before);
     Ok(())
 }
 fn river(w: &mut World, a: &mut Cast) -> Result<(), String> {

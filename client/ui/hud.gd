@@ -19,6 +19,7 @@ var _legend := VBoxContainer.new()
 var _good := OptionButton.new()
 var _tip := PanelContainer.new()
 var _title := HBoxContainer.new()
+var god: GodBar
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -28,6 +29,9 @@ func _ready() -> void:
 	_build_drawer()
 	_build_layers()
 	_build_alert()
+	if Game.mode() != "play":
+		god = GodBar.new()
+		add_child(god)
 	Game.refreshed.connect(_refresh)
 	Game.focus_changed.connect(func(_c: int) -> void: _refresh())
 	Game.turn_progress.connect(func(done: int, total: int) -> void:
@@ -281,6 +285,8 @@ func is_open() -> bool:
 func close() -> void:
 	_drawer.visible = false
 	Game.covered = 0.0
+	if god:
+		god.fit(RAIL_W)
 	_mark("")
 
 func _mark(name: String) -> void:
@@ -316,6 +322,8 @@ func open(name: String, a := {}) -> void:
 	_drawer.add_child(c)
 	_drawer.visible = true
 	Game.covered = _drawer.offset_right
+	if god:
+		god.fit(_drawer.offset_right)
 	_mark(name)
 
 func _on_selected(entity: String) -> void:
