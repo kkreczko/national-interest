@@ -79,18 +79,32 @@ The starting year decides the whole world: economies, currencies, blocs, wars in
 - **2022**: after the pandemic, Russian troops gathering on Ukraine's border.
 - **2027**: today, with the freshest data.
 
-### Party programme scenarios
+### Ready-made scenarios
 
-The simulation is tested against the programmes of real Polish parties, written down point by point with their sources in `tools/programs/polska.json`: Razem, Konfederacja, Konfederacja Korony Polskiej, KORWiN, and the internet meme "Mój plan na naprawę Polski" (leave the EU, build the Intermarium, demand the Tupolev wreck from Russia and declare war if refused…). Absurd ideas are simulated in earnest: a law passes or it does not, can be enforced or not, and the world reacts.
+**Scenarios** in the main menu start the game in January 2027 in Poland with a complete political programme taken from real life, written down point by point with its sources in `data/programmes/poland.json`:
 
-To try one in the game, start a new game as Poland in 2027 (Game or Editor mode), open Law → Programme, paste the points and let the game break them down. To run one without the window and get the numbers year by year:
+- **Razem in power**: health at 8 per cent of GDP, a 35-hour week, a 75 per cent top tax rate, eight nuclear reactors, the euro.
+- **Konfederacja in power**: no income tax, voluntary social insurance for firms, education vouchers, competing health insurers, out of the Green Deal.
+- **Korona in power**: one low payroll tax, a ban on deficits, out of NATO, an alliance with Belarus, Iran, Turkey and China.
+- **KORWiN in power**: no income taxes, no compulsory insurance, private health care and schools, no minimum wage, no benefits.
+- **My plan to fix Poland**: an internet meme taken dead seriously. Leave the EU, found the Intermarium, break off relations with half of Europe, ban skinny jeans, demand the Tupolev wreck from Russia and declare war if refused.
+
+The people in these games are invented as everywhere else; only the programmes are real. Absurd ideas are simulated in earnest: a law can be enforced or not, courts, partners and markets react, and seven months after an unanswered ultimatum the war really starts.
+
+Each scenario can be started in three ways:
+
+- **Watch as an observer**: the programme comes into force by decree on day one, the algorithm keeps running Poland, and you watch the years go by. Press End turn (or switch on "Time runs by itself") and follow the top bar, the newspaper and the panels. Law → Programme shows what was done with every point.
+- **Play and push the programme through**: you run Poland and the programme waits in Law → Programme. You submit the bills yourself, need a majority for each, and the president, the court and the street get their say.
+- **Play after the programme is in force**: the programme is decreed on day one and you take over to live with the consequences.
+
+The same programmes are the simulation's realism benchmark. To run one without the window and get the numbers year by year:
 
 ```sh
 tools/build.sh build --release -p ni-server --example programs
-target/shared/release/examples/programs tools/programs/polska.json razem 60 1
+target/shared/release/examples/programs data/programmes/poland.json razem 60 1
 ```
 
-The arguments are the programme file, the programme id (`razem`, `konfederacja`, `korona`, `korwin`, `mem`), the number of months and the random seed.
+The arguments are the programme file, the programme id (`razem`, `konfederacja`, `korona`, `korwin`, `mem`), the number of months and the random seed. You can also paste any programme of your own into Law → Programme in an ordinary game.
 
 ## Language models
 

@@ -19,35 +19,16 @@ fn start(data: &Arc<GameData>, seed: u64, iso: &str) -> (Engine, CountryId) {
     for _ in 0..3 { e.step_month(&[]); }
     (e, c)
 }
-fn enact(e: &mut Engine, c: CountryId, text: &str) -> (Vec<Value>, Vec<Value>) {
-    let plan = e.query(Viewer { country: Some(c), omniscient: true }, "politics.plan", &json!({"text": text})).expect("plan");
-    let (mut out, mut later) = (vec![], vec![]);
-    for p in plan["points"].as_array().cloned().unwrap_or_default() {
-        let mut done: Vec<String> = vec![];
-        if p["laws"].as_array().is_some_and(|l| !l.is_empty()) {
-            let r = e.execute(Command::new(c, Source::Editor, "politics.decree", json!({"title": p["title"], "ops": p["laws"]})));
-            done.push(match r { Ok(_) => format!("ustawa: {}", p["changes"].as_array().map_or(String::new(), |a| a.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join("; "))), Err(x) => format!("USTAWA ODRZUCONA: {x}") });
-        }
-        for a in p["actions"].as_array().cloned().unwrap_or_default() {
-            if a["when"] == "refused" { later.push(a); continue; }
-            let id = a["action"].as_str().unwrap_or_default().to_string();
-            let r = e.execute(Command::new(c, Source::Editor, &id, a["params"].clone()));
-            done.push(match r { Ok(o) => format!("{id} {}: {}", a["params"], o.key), Err(x) => format!("{id} {} BŁĄD: {x}", a["params"]) });
-        }
-        out.push(json!({"text": p["text"], "done": done, "lost": p["unsupported"], "problem": p["problem"]}));
-    }
-    (out, later)
-}
 fn run(data: Arc<GameData>, seed: u64, iso: &str, months: i32, text: Option<String>) -> Value {
     let (mut e, c) = start(&data, seed, iso);
     let t = std::time::Instant::now();
-    let (points, later) = text.map_or((vec![], vec![]), |x| enact(&mut e, c, &x));
+    let (points, later) = text.map_or((vec![], vec![]), |x| ni_server::programme::enact(&mut e, c, &x).expect("plan"));
     let begin = e.world.date;
     let mut rows = vec![look(&e, c)];
     let mut after = vec![];
     for i in 1..=months {
         e.step_month(&[]);
-        if i == 7 && !later.is_empty() && e.world.diplomacy.returned.iter().all(|r| r.2 != c) { for a in &later { let r = e.execute(Command::new(c, Source::Editor, a["action"].as_str().unwrap_or_default(), a["params"].clone())); after.push(format!("{} {}: {}", a["action"], a["params"], r.map_or_else(|x| x, |o| o.key))); } }
+        if i == ni_server::programme::PATIENCE && !later.is_empty() { after = ni_server::programme::follow(&mut e, c, &later); }
         if i % 12 == 0 { rows.push(look(&e, c)); }
     }
     let mut events: Vec<(f64, String)> = e.world.events.iter().filter(|x| x.date >= begin && x.countries.contains(&c)).map(|x| (x.importance, format!("{}-{:02} {}", x.date.year(), x.date.month(), e.world.render(&data, "pl", &format!("event.{}.title", x.key), &x.args)))).collect();
@@ -63,6 +44,6 @@ fn main() {
     let (file, id, months, seed) = (&a[0], &a[1], a[2].parse::<i32>().expect("miesiące"), a[3].parse::<u64>().expect("ziarno"));
     let data = Arc::new(GameData::load(&GameData::locate()).expect("dane"));
     let all: Value = serde_json::from_str(&std::fs::read_to_string(file).expect("programy")).expect("json");
-    let text = all.as_array().and_then(|v| v.iter().find(|p| p["id"] == id.as_str())).map(|p| p["points"].as_array().map_or(String::new(), |v| v.iter().enumerate().map(|(i, x)| format!("{}. {}", i + 1, x["text"].as_str().unwrap_or_default())).collect::<Vec<_>>().join("\n")));
+    let text = all.as_array().and_then(|v| v.iter().find(|p| p["id"] == id.as_str())).map(ni_server::programme::text);
     println!("{}", run(data, seed, "POL", months, text));
 }

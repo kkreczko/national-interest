@@ -2,6 +2,7 @@ pub mod ai;
 pub mod batch;
 pub mod game;
 pub mod net;
+pub mod programme;
 pub mod views;
 
 use ni_core::prelude::*;

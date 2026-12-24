@@ -25,9 +25,18 @@ func _run() -> void:
 	if OS.has_environment("NI_LANG"):
 		I18n.lang = OS.get_environment("NI_LANG")
 		I18n.changed.emit()
+	if want.has("scenarios"):
+		for b in get_tree().root.find_children("*", "Button", true, false):
+			if b.text == Kit.t("menu.scenarios") and b.is_visible_in_tree():
+				b.pressed.emit()
+		await _shot("scenarios")
 	var iso := OS.get_environment("NI_COUNTRY") if OS.has_environment("NI_COUNTRY") else "POL"
 	var mode := OS.get_environment("NI_MODE") if OS.has_environment("NI_MODE") else "play"
 	var p := {"mode": mode, "country": iso, "lang": I18n.lang, "turn_months": 3, "seed": 7, "name": "Test"}
+	if OS.has_environment("NI_PROGRAMME"):
+		p.erase("country")
+		p.programme = OS.get_environment("NI_PROGRAMME")
+		p.enact = OS.get_environment("NI_ENACT") != "0"
 	await Game.new_game(p)
 	var turns := int(OS.get_environment("NI_TURNS"))
 	for i in turns:
@@ -40,7 +49,7 @@ func _run() -> void:
 	if OS.has_environment("NI_LAYER"):
 		Game.show_layer(OS.get_environment("NI_LAYER"))
 	for w in want:
-		if w == "menu":
+		if w == "menu" or w == "scenarios":
 			continue
 		var parts := w.split("/")
 		var a := {}
