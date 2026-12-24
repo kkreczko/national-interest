@@ -20,10 +20,10 @@ pub fn query(st: &Stat, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, para
 fn pick(d: &GameData, w: &World, v: &Value) -> Result<Option<CountryId>, String> {
     match v {
         Value::Null => Ok(None),
-        Value::Number(n) => n.as_u64().filter(|i| (*i as usize) < w.countries.len()).map(|i| Some(CountryId(i as u16))).ok_or("nieznane państwo".into()),
+        Value::Number(n) => n.as_u64().filter(|i| (*i as usize) < w.countries.len()).map(|i| Some(CountryId(i as u16))).ok_or("unknown country".into()),
         Value::String(s) if s.is_empty() => Ok(None),
-        Value::String(s) => d.find_country(s).or(match s.parse() { Ok(EntityRef::Country(c)) if c.i() < w.countries.len() => Some(c), _ => None }).map(Some).ok_or(format!("nieznane państwo {s}")),
-        _ => Err("nieznane państwo".into()),
+        Value::String(s) => d.find_country(s).or(match s.parse() { Ok(EntityRef::Country(c)) if c.i() < w.countries.len() => Some(c), _ => None }).map(Some).ok_or(format!("unknown country {s}")),
+        _ => Err("unknown country".into()),
     }
 }
 fn yearly(p: &Pnl) -> Value { Value::Object(p.items().iter().map(|(k, v)| (k.to_string(), json!(v * 12.0))).chain([("profit".to_string(), json!(p.profit() * 12.0))]).collect()) }
@@ -38,8 +38,8 @@ impl Q<'_> {
     fn entity(&self, e: EntityRef) -> Value { json!({"id": e, "name": self.name(e)}) }
     fn good_name(&self, g: usize) -> String { let x = &self.d.goods[g]; if self.lang == "pl" { x.name_pl.clone() } else { x.name_en.clone() } }
     fn ind_name(&self, i: usize) -> String { let x = &self.d.industries[i]; if self.lang == "pl" { x.name_pl.clone() } else { x.name_en.clone() } }
-    fn find_good(&self) -> Result<usize, String> { let k = self.p["good"].as_str().ok_or("podaj towar")?; self.d.find_good(k).map(|g| g.i()).ok_or(format!("nieznany towar {k}")) }
-    fn find_industry(&self, v: &Value) -> Result<usize, String> { let k = v.as_str().ok_or("podaj branżę")?; self.d.find_industry(k).or(match k.parse() { Ok(EntityRef::Industry(_, i)) => Some(i), _ => None }).map(|i| i.i()).filter(|i| *i < self.st.ni).ok_or(format!("nieznana branża {k}")) }
+    fn find_good(&self) -> Result<usize, String> { let k = self.p["good"].as_str().ok_or("choose a good")?; self.d.find_good(k).map(|g| g.i()).ok_or(format!("unknown good {k}")) }
+    fn find_industry(&self, v: &Value) -> Result<usize, String> { let k = v.as_str().ok_or("choose an industry")?; self.d.find_industry(k).or(match k.parse() { Ok(EntityRef::Industry(_, i)) => Some(i), _ => None }).map(|i| i.i()).filter(|i| *i < self.st.ni).ok_or(format!("unknown industry {k}")) }
     fn money(&self) -> Value { let c = self.c(); json!({"code": c.currency.code, "per_unit": c.currency.per_usd, "fx": c.econ.m.fx}) }
     fn secret(&self, g: usize) -> bool { self.st.illegal[g] && !self.all }
 
@@ -109,7 +109,7 @@ impl Q<'_> {
     }
     fn good(&self) -> Result<Value, String> {
         let g = self.find_good()?;
-        if self.secret(g) { return Err("o tym rynku nie ma oficjalnych danych".into()); }
+        if self.secret(g) { return Err("there is no official data on this market".into()); }
         let (c, st) = (self.c(), self.st);
         let x = &c.econ.x;
         let mut v = self.good_row(g);
@@ -178,7 +178,7 @@ impl Q<'_> {
     }
     fn industry(&self) -> Result<Value, String> {
         let i = self.find_industry(&self.p["industry"])?;
-        if self.st.sec[i] == Sec::Illegal && !self.all { return Err("o tej branży nie ma oficjalnych danych".into()); }
+        if self.st.sec[i] == Sec::Illegal && !self.all { return Err("there is no official data on this industry".into()); }
         let c = self.c();
         let x = &c.econ.x;
         let mut v = self.industry_row(i);
@@ -214,9 +214,9 @@ impl Q<'_> {
         Ok(json!({"money": self.money(), "total": v.len(), "firms": v.into_iter().skip(skip).take(take).map(|f| self.firm_row(f)).collect::<Vec<_>>()}))
     }
     fn firm(&self, viewer: Viewer) -> Result<Value, String> {
-        let id = match &self.p["firm"] { Value::Number(n) => FirmId(n.as_u64().unwrap_or(u64::MAX) as u32), Value::String(s) => match s.parse()? { EntityRef::Firm(f) => f, _ => return Err("to nie firma".into()) }, _ => return Err("podaj firmę".into()) };
-        let c = self.w.countries.get(id.country().i()).ok_or("nieznana firma")?;
-        let f = c.firms.get(id.idx()).ok_or("nieznana firma")?;
+        let id = match &self.p["firm"] { Value::Number(n) => FirmId(n.as_u64().unwrap_or(u64::MAX) as u32), Value::String(s) => match s.parse()? { EntityRef::Firm(f) => f, _ => return Err("this is not a company".into()) }, _ => return Err("choose a company".into()) };
+        let c = self.w.countries.get(id.country().i()).ok_or("unknown company")?;
+        let f = c.firms.get(id.idx()).ok_or("unknown company")?;
         let q = Q { st: self.st, w: self.w, d: self.d, id: c.id, sees: viewer.sees(c.id), all: self.all, lang: self.lang, p: self.p };
         let me = EntityRef::Firm(id);
         let mut v = q.firm_row(f);
@@ -372,7 +372,7 @@ impl Q<'_> {
         let mut gangs: Vec<(f64, &Gang)> = self.w.gangs.iter().filter_map(|g| g.presence.iter().find(|p| p.0 == c.id).map(|p| (p.1 * g.power, g))).collect();
         gangs.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.id.cmp(&b.1.id)));
         v["gangs"] = json!(gangs.into_iter().take(if self.sees { 12 } else { 4 }).map(|(k, g)| {
-            let mut r = json!({"id": EntityRef::Gang(g.id), "name": g.name, "home": self.entity(EntityRef::Country(g.home)), "influence": (k * 20.0).round() / 20.0, "power": (g.power * 20.0).round() / 20.0, "heat": g.heat, "goods": g.goods.iter().map(|x| json!({"id": self.d.goods[x.i()].id, "name": self.good_name(x.i())})).collect::<Vec<_>>()});
+            let mut r = json!({"id": EntityRef::Gang(g.id), "name": self.name(EntityRef::Gang(g.id)), "home": self.entity(EntityRef::Country(g.home)), "influence": (k * 20.0).round() / 20.0, "power": (g.power * 20.0).round() / 20.0, "heat": g.heat, "goods": g.goods.iter().map(|x| json!({"id": self.d.goods[x.i()].id, "name": self.good_name(x.i())})).collect::<Vec<_>>()});
             if self.sees { r["revenue"] = json!(blur(g.revenue * 12.0 / self.w.country(g.home).econ.m.fx)); }
             if self.all { r["fronts"] = json!(g.fronts.iter().map(|f| self.entity(EntityRef::Firm(*f))).collect::<Vec<_>>()); r["presence"] = json!(g.presence.iter().map(|(c, p)| json!({"id": EntityRef::Country(*c), "name": self.name(EntityRef::Country(*c)), "share": p})).collect::<Vec<_>>()); }
             r
@@ -406,8 +406,8 @@ impl Q<'_> {
     }
     fn kinds(&self) -> Result<Value, String> {
         let c = self.c();
-        let region = match &self.p["region"] { Value::Number(n) => RegionId(n.as_u64().unwrap_or(0) as u16), Value::String(s) if !s.is_empty() => self.d.find_region(s).or(match s.parse() { Ok(EntityRef::Region(r)) => Some(r), _ => None }).ok_or("nieznany region")?, _ => c.capital };
-        let slot = c.regions.iter().find(|r| r.id == region).ok_or("to nie jest nasz region")?;
+        let region = match &self.p["region"] { Value::Number(n) => RegionId(n.as_u64().unwrap_or(0) as u16), Value::String(s) if !s.is_empty() => self.d.find_region(s).or(match s.parse() { Ok(EntityRef::Region(r)) => Some(r), _ => None }).ok_or("unknown region")?, _ => c.capital };
+        let slot = c.regions.iter().find(|r| r.id == region).ok_or("this is not our region")?;
         let near = self.w.network.edges.iter().filter(|e| matches!(e.mode, Mode::Road | Mode::Rail) && (e.a == region.0 || e.b == region.0)).map(|e| if e.a == region.0 { e.b } else { e.a }).find(|n| *n < self.w.network.regions).map(RegionId);
         let builders = { let mut v: Vec<&Firm> = c.firms.iter().filter(|f| !f.bankrupt && f.industry.i() == self.st.id.i_construction).collect(); v.sort_by(|a, b| b.workers.total_cmp(&a.workers)); v.iter().take(8).map(|f| self.firm_row(f)).collect::<Vec<_>>() };
         let kinds: Vec<Value> = act::KINDS.iter().map(|id| {

@@ -22,7 +22,7 @@ fn main() {
     }
     for (name, full) in [("Full", true), ("Simple", false)] {
         let r: Vec<_> = rows.iter().filter(|r| (r.0.tier == "Full") == full).collect();
-        print!("{name}: średni błąd (pp PKB) ");
+        print!("{name}: mean error (pp of GDP) ");
         for k in 0..7 { print!("{} {:.1} [max {}]  ", r[0].3[k].0, r.iter().map(|x| (x.3[k].1 - x.3[k].2).abs()).sum::<f64>() / r.len() as f64 * 100.0, r.iter().max_by(|a, b| (a.3[k].1 - a.3[k].2).abs().total_cmp(&(b.3[k].1 - b.3[k].2).abs())).map(|x| format!("{} {:+.1}", x.0.iso3, (x.3[k].1 - x.3[k].2) * 100.0)).unwrap()); }
         println!();
     }
@@ -32,7 +32,7 @@ fn main() {
         println!(" kcap {:.2} el {:.2} {:.2?}", r.1.cap_scale, r.1.intensity[st.id.electricity], k(r.1));
     }
     let w: f64 = s.iter().map(|c| c.gdp).sum();
-    println!("towar  świat/PKB");
+    println!("good   world/GDP");
     if show.contains(&"goods".to_string()) { for g in 0..st.ng { let q: f64 = s.iter().map(|c| c.q[g]).sum(); let e: f64 = s.iter().map(|c| c.e[g]).sum(); if q > 0.0 { print!("{} {:.2}%/{:.0}%  ", d.goods[g].id, q / w * 100.0, e / q * 100.0); } } }
     println!();
 }

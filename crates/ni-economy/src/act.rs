@@ -41,9 +41,9 @@ fn km(a: &Region, b: &Region) -> f64 {
     12742.0 * h.sqrt().min(1.0).asin()
 }
 fn region(d: &GameData, cmd: &Command, k: &str) -> Result<RegionId, String> {
-    if let Some(n) = cmd.params.get(k).and_then(Value::as_u64) { return if (n as usize) < d.regions.len() { Ok(RegionId(n as u16)) } else { Err("nieznany region".into()) }; }
+    if let Some(n) = cmd.params.get(k).and_then(Value::as_u64) { return if (n as usize) < d.regions.len() { Ok(RegionId(n as u16)) } else { Err("unknown region".into()) }; }
     let s = cmd.str(k)?;
-    d.find_region(s).or(match s.parse() { Ok(EntityRef::Region(r)) if r.i() < d.regions.len() => Some(r), _ => None }).ok_or(format!("nieznany region {s}"))
+    d.find_region(s).or(match s.parse() { Ok(EntityRef::Region(r)) if r.i() < d.regions.len() => Some(r), _ => None }).ok_or(format!("unknown region {s}"))
 }
 pub fn price_level(st: &Stat, d: &GameData, c: &Country, kind: ProjectKind) -> f64 {
     let v = needs(kind, st, d);
@@ -52,10 +52,10 @@ pub fn price_level(st: &Stat, d: &GameData, c: &Country, kind: ProjectKind) -> f
 }
 
 pub fn plan(st: &Stat, d: &GameData, w: &World, me: CountryId, id: &str, reg: RegionId, to: Option<RegionId>, industry: Option<IndustryId>, size: Option<f64>) -> Result<Plan, String> {
-    let id = KINDS.iter().copied().find(|k| *k == id).ok_or(format!("nieznany rodzaj budowy {id}"))?;
+    let id = KINDS.iter().copied().find(|k| *k == id).ok_or(format!("unknown type of construction {id}"))?;
     let c = w.country(me);
-    let r = c.regions.iter().find(|r| r.id == reg).ok_or("to nie jest nasz region")?;
-    if r.occupied_by.is_some() { return Err("region jest pod okupacją".into()); }
+    let r = c.regions.iter().find(|r| r.id == reg).ok_or("this is not our region")?;
+    if r.occupied_by.is_some() { return Err("the region is occupied".into()); }
     let (lo, hi, std, _) = limits(id);
     let size = size.unwrap_or(std).clamp(lo, hi);
     let y = c.econ.m.gdp / c.econ.m.fx / c.population().max(1e-9);
@@ -64,36 +64,36 @@ pub fn plan(st: &Stat, d: &GameData, w: &World, me: CountryId, id: &str, reg: Re
     let mut other = None;
     if LINKS.contains(&id) {
         if let Some(t) = to {
-            if t == reg { return Err("wybierz dwa różne regiony".into()); }
+            if t == reg { return Err("choose two different regions".into()); }
             let b = w.region(t);
             length = km(r, b) * 1.25;
             let limit = match id { "road" | "rail" => 900.0, "power_line" => 1200.0, _ => 3500.0 };
-            if length > limit { return Err(format!("za daleko: {length:.0} km")); }
+            if length > limit { return Err(format!("too far: {length:.0} km")); }
             let owner = w.region_loc[t.i()].0;
-            if owner != me && w.diplomacy.score(me, owner) < -20.0 { return Err("sąsiad nie zgodzi się na tę budowę".into()); }
+            if owner != me && w.diplomacy.score(me, owner) < -20.0 { return Err("the neighbour will not agree to this project".into()); }
             other = Some(t.0);
-        } else if id == "pipeline_oil" || id == "pipeline_gas" || id == "power_line" { return Err("podaj region docelowy".into()); }
+        } else if id == "pipeline_oil" || id == "pipeline_gas" || id == "power_line" { return Err("choose the destination region".into()); }
     }
     let wild = 1.0 + 0.4 * (1.0 - r.econ.transport.min(1.0));
     let near = (r.area / 500.0).sqrt().clamp(4.0, 40.0) * 10.0;
     let (kind, usd, months) = match id {
         "road" => (ProjectKind::Road, 9.0 * if length > 0.0 { length } else { near } * (size / 30.0).powf(0.7) * wild, 18 + (length / 40.0) as i32),
         "rail" => (ProjectKind::Rail, 13.0 * if length > 0.0 { length } else { near } * (size / 20.0).powf(0.65) * wild, 26 + (length / 30.0) as i32),
-        "port" => { if !r.coastal { return Err("ten region nie ma dostępu do morza".into()); } (ProjectKind::Port, 28.0 * size, 30 + (size / 10.0) as i32) }
-        "lng" => { if !r.coastal { return Err("ten region nie ma dostępu do morza".into()); } (ProjectKind::Lng, 12.0 * size.powf(0.95), 28 + (size / 25.0) as i32) }
+        "port" => { if !r.coastal { return Err("this region has no access to the sea".into()); } (ProjectKind::Port, 28.0 * size, 30 + (size / 10.0) as i32) }
+        "lng" => { if !r.coastal { return Err("this region has no access to the sea".into()); } (ProjectKind::Lng, 12.0 * size.powf(0.95), 28 + (size / 25.0) as i32) }
         "pipeline_oil" => (ProjectKind::PipelineOil, 2.6 * length * (size / 200.0).powf(0.6) * wild, 16 + (length / 60.0) as i32),
         "pipeline_gas" => (ProjectKind::PipelineGas, 3.0 * length * (size / 100.0).powf(0.6) * wild, 16 + (length / 60.0) as i32),
         "power_line" => (ProjectKind::PowerLine, 1.6 * length * (size / 1500.0).powf(0.7) * wild, 18 + (length / 50.0) as i32),
         "power_plant" => {
             let i = industry.unwrap_or(IndustryId(st.id.power[3] as u16));
-            let k = st.id.power.iter().position(|x| *x == i.i()).ok_or("to nie jest rodzaj elektrowni")?;
-            if k == 2 && c.policies[st.p.nuclear_power] < 0.5 { return Err("energetyka jądrowa jest zakazana".into()); }
+            let k = st.id.power.iter().position(|x| *x == i.i()).ok_or("this is not a type of power plant")?;
+            if k == 2 && c.policies[st.p.nuclear_power] < 0.5 { return Err("nuclear power is banned".into()); }
             (ProjectKind::PowerPlant(i), size * [2.6, 1.0, 6.2, 1.25][k], [44, 28, 78, 16][k] + (size / 600.0) as i32)
         }
         "factory" => {
-            let i = industry.ok_or("podaj branżę")?;
+            let i = industry.ok_or("choose an industry")?;
             let def = &d.industries[i.i()];
-            if matches!(st.sec[i.i()], Sec::Illegal | Sec::Mining | Sec::Agr) || st.id.power.contains(&i.i()) || def.sector == "public" { return Err("w tej branży państwo nie buduje fabryk".into()); }
+            if matches!(st.sec[i.i()], Sec::Illegal | Sec::Mining | Sec::Agr) || st.id.power.contains(&i.i()) || def.sector == "public" { return Err("the state does not build factories in this industry".into()); }
             (ProjectKind::Factory(i), size * def.capital * c.econ.x.cap_scale * 1.1, 14 + (size.sqrt() / 6.0) as i32)
         }
         "housing" => (ProjectKind::Housing, 130.0 * size, 18 + (size / 40.0) as i32),
@@ -132,10 +132,10 @@ fn from_cmd(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Vec<Pla
 }
 #[allow(clippy::too_many_arguments)]
 fn spread(st: &Stat, d: &GameData, w: &World, me: CountryId, kind: &str, ind: Option<IndustryId>, size: Option<f64>, count: usize) -> Result<Vec<(RegionId, usize)>, String> {
-    let kind = KINDS.iter().copied().find(|k| *k == kind).ok_or(format!("nieznany rodzaj budowy {kind}"))?;
-    if matches!(kind, "pipeline_oil" | "pipeline_gas" | "power_line") { return Err("podaj region początkowy i docelowy".into()); }
+    let kind = KINDS.iter().copied().find(|k| *k == kind).ok_or(format!("unknown type of construction {kind}"))?;
+    if matches!(kind, "pipeline_oil" | "pipeline_gas" | "power_line") { return Err("name the origin and destination regions".into()); }
     let c = w.country(me);
-    let mut last = "nie mamy wolnego regionu".to_string();
+    let mut last = "we have no free region".to_string();
     let mut list: Vec<(RegionId, f64, usize)> = vec![];
     for r in c.regions.iter().filter(|r| r.occupied_by.is_none()) {
         if let Err(e) = plan(st, d, w, me, kind, r.id, None, ind, size) { last = e; continue; }
@@ -157,11 +157,11 @@ fn spread(st: &Stat, d: &GameData, w: &World, me: CountryId, kind: &str, ind: Op
     if list.is_empty() { return Err(last); }
     Ok(list.into_iter().map(|v| (v.0, v.2)).collect())
 }
-fn industry(d: &GameData, s: &str) -> Result<IndustryId, String> { d.find_industry(s).or(match s.parse() { Ok(EntityRef::Industry(_, i)) if i.i() < d.industries.len() => Some(i), _ => None }).ok_or(format!("nieznana branża {s}")) }
+fn industry(d: &GameData, s: &str) -> Result<IndustryId, String> { d.find_industry(s).or(match s.parse() { Ok(EntityRef::Industry(_, i)) if i.i() < d.industries.len() => Some(i), _ => None }).ok_or(format!("unknown industry {s}")) }
 fn firm_of(w: &World, cmd: &Command, k: &str) -> Result<FirmId, String> {
-    let f = match cmd.params.get(k) { Some(Value::Number(n)) => FirmId(n.as_u64().unwrap_or(u64::MAX) as u32), _ => match cmd.entity(k)? { EntityRef::Firm(f) => f, e => return Err(format!("{e} to nie firma")) } };
+    let f = match cmd.params.get(k) { Some(Value::Number(n)) => FirmId(n.as_u64().unwrap_or(u64::MAX) as u32), _ => match cmd.entity(k)? { EntityRef::Firm(f) => f, e => return Err(format!("{e} is not a company")) } };
     let ok = w.countries.get(f.country().i()).and_then(|c| c.firms.get(f.idx())).is_some_and(|f| !f.bankrupt);
-    if ok { Ok(f) } else { Err("nieznana albo upadła firma".into()) }
+    if ok { Ok(f) } else { Err("unknown or bankrupt company".into()) }
 }
 pub fn builder(st: &Stat, c: &Country) -> Option<FirmId> { c.firms.iter().filter(|f| !f.bankrupt && f.industry.i() == st.id.i_construction).max_by(|a, b| a.workers.total_cmp(&b.workers).then(b.id.cmp(&a.id))).map(|f| f.id) }
 pub fn bank_need(st: &Stat, c: &Country) -> f64 { (c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * c.econ.x.bonds.bank)).max(1e-9) }
@@ -193,7 +193,7 @@ pub fn defs() -> Vec<ActionDef> {
 }
 fn monetary(action: &str) -> bool { crate::bank::ACTIONS.contains(&action.trim_start_matches("economy.")) }
 
-fn coin(w: &World, cmd: &Command) -> Result<usize, String> { let s = cmd.str("coin")?; w.crypto.iter().position(|c| c.code == s).ok_or(format!("nieznana kryptowaluta {s}")) }
+fn coin(w: &World, cmd: &Command) -> Result<usize, String> { let s = cmd.str("coin")?; w.crypto.iter().position(|c| c.code == s).ok_or(format!("unknown cryptocurrency {s}")) }
 
 pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Preview, String> {
     if monetary(&cmd.action) { return crate::bank::preview(st, d, w, cmd); }
@@ -207,7 +207,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             let all = from_cmd(st, d, w, cmd)?;
             let cost: f64 = all.iter().map(|q| q.cost).sum();
             let monthly: f64 = all.iter().map(|q| q.cost / q.months as f64).sum();
-            let q = all.iter().max_by(|a, b| a.cost.total_cmp(&b.cost)).ok_or("nie ma gdzie budować")?;
+            let q = all.iter().max_by(|a, b| a.cost.total_cmp(&b.cost)).ok_or("there is nowhere to build")?;
             p.cost = Cost { capital: effort(cost / y * 0.3), money: cost * (1.0 + graft(st, c)), covert: 0.0 };
             p.effects.insert("cost".into(), cost);
             p.effects.insert("months".into(), all.iter().map(|q| q.months).max().unwrap_or(0) as f64);
@@ -224,21 +224,21 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             if c.econ.x.funding < 0.95 { p.warnings.push("warn.no_credit".into()); }
             if c.econ.x.tax_wage < 0.4 { p.warnings.push("warn.graft".into()); }
         }
-        "economy.cancel_project" => { let j = &w.network.projects.get(cmd.num("project")? as usize).filter(|j| j.owner == me && !j.done && !j.cancelled).ok_or("nieznana budowa")?; p.cost.capital = 3.0 + 6.0 * j.progress; p.losers.push((EntityRef::Region(j.region), -0.4, "why.abandoned".into())); if let Some(f) = j.contractor { p.losers.push((EntityRef::Firm(f), -0.4, "why.contract_lost".into())); } }
+        "economy.cancel_project" => { let j = &w.network.projects.get(cmd.num("project")? as usize).filter(|j| j.owner == me && !j.done && !j.cancelled).ok_or("unknown project")?; p.cost.capital = 3.0 + 6.0 * j.progress; p.losers.push((EntityRef::Region(j.region), -0.4, "why.abandoned".into())); if let Some(f) = j.contractor { p.losers.push((EntityRef::Firm(f), -0.4, "why.contract_lost".into())); } }
         "economy.reserve" => {
-            let g = d.find_good(cmd.str("good")?).ok_or("nieznany towar")?.i();
-            if !st.storable[g] || st.illegal[g] { return Err("tego towaru nie da się magazynować w rezerwach".into()); }
+            let g = d.find_good(cmd.str("good")?).ok_or("unknown good")?.i();
+            if !st.storable[g] || st.illegal[g] { return Err("this good cannot be kept in reserve".into()); }
             let weeks = cmd.num("weeks")?.clamp(-26.0, 26.0);
             let q = weeks * c.econ.x.dem[g];
             p.cost.capital = 1.0;
-            if q > 0.0 { p.cost.money = q * c.econ.price[g]; if q > 0.15 * c.econ.x.dem[g] * 6.0 * 4.0 { p.warnings.push("warn.price_push".into()); } } else if c.econ.reserves[g] <= 0.0 { return Err("rezerwy tego towaru są puste".into()); }
+            if q > 0.0 { p.cost.money = q * c.econ.price[g]; if q > 0.15 * c.econ.x.dem[g] * 6.0 * 4.0 { p.warnings.push("warn.price_push".into()); } } else if c.econ.reserves[g] <= 0.0 { return Err("the reserve of this good is empty".into()); }
             p.effects.insert("weeks_after".into(), (c.econ.reserves[g] / c.econ.x.dem[g].max(1e-9) + weeks).max(0.0));
         }
         "economy.inspect_firm" => {
             let f = firm_of(w, cmd, "firm")?;
-            if f.country() != me { return Err("ta firma nie podlega naszej skarbówce".into()); }
+            if f.country() != me { return Err("this company is not under our tax office".into()); }
             let fi = w.firm(f);
-            if d.industries[fi.industry.i()].sector == "public" { return Err("tej instytucji nie kontroluje skarbówka".into()); }
+            if d.industries[fi.industry.i()].sector == "public" { return Err("the tax office does not audit this institution".into()); }
             p.cost.capital = 1.5 + if fi.ownership == Ownership::State { 0.0 } else { (fi.revenue_y / y * 60.0).min(4.0) };
             p.losers.push((EntityRef::Firm(f), -0.5, "why.audit".into()));
             for (o, s) in &fi.owners { if !matches!(o, EntityRef::Country(_)) { p.losers.push((*o, -0.5 * s, "why.audit".into())); } }
@@ -247,7 +247,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
         }
         "economy.rescue_firm" => {
             let f = firm_of(w, cmd, "firm")?;
-            if f.country() != me { return Err("to zagraniczna firma".into()); }
+            if f.country() != me { return Err("this is a foreign company".into()); }
             let v = cmd.num("amount")?.max(0.0);
             p.cost = Cost { capital: 2.0 + effort(v / y) * if cmd.flag("shares") { 0.6 } else { 1.0 }, money: v, covert: 0.0 };
             win(&mut p, EntityRef::Firm(f), (v / (w.firm(f).revenue_y * 0.1 + 1e-9)).clamp(0.1, 0.8), "why.rescue");
@@ -281,10 +281,10 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             let v = cmd.num("amount")?.max(0.0);
             p.cost.capital = 1.0;
             let held = w.crypto[k].holdings.iter().find(|h| h.0 == EntityRef::Country(me)).map_or(0.0, |h| h.1) * w.crypto[k].price * c.econ.m.fx;
-            if cmd.str("side")? == "buy" { p.cost.money = v; p.warnings.push("warn.volatile".into()); } else if held <= 0.0 { return Err("nie mamy tej kryptowaluty".into()); }
+            if cmd.str("side")? == "buy" { p.cost.money = v; p.warnings.push("warn.volatile".into()); } else if held <= 0.0 { return Err("we do not hold this cryptocurrency".into()); }
             p.effects.insert("held".into(), held);
         }
-        a => return Err(format!("nieznana akcja {a}")),
+        a => return Err(format!("unknown action {a}")),
     }
     Ok(p)
 }
@@ -302,7 +302,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             let who = match firm_of(w, cmd, "contractor") { Ok(f) => Some(f), Err(_) => builder(st, w.country(me)) };
             let cost: f64 = all.iter().map(|q| q.cost).sum();
             let months = all.iter().map(|q| q.months).max().unwrap_or(0);
-            let top = all.iter().max_by(|a, b| a.cost.total_cmp(&b.cost)).ok_or("nie ma gdzie budować")?;
+            let top = all.iter().max_by(|a, b| a.cost.total_cmp(&b.cost)).ok_or("there is nowhere to build")?;
             let many = all.len() > 1;
             let mut a = args! {"country" => home, "region" => EntityRef::Region(top.region), "what" => format!("#project.{}", top.id), "cost" => cost.round(), "months" => months};
             if many { a.insert("sites".into(), json!(all.len())); }
@@ -439,7 +439,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             if paid > 0.0001 * w.country(me).econ.m.gdp { w.emit(Event::new(if buy { "crypto_buy" } else { "crypto_sell" }, 24.0).country(me).cause(cause).args(a.clone())); }
             Ok(Outcome { cause: Some(cause), key: if buy { "result.crypto_buy" } else { "result.crypto_sell" }.into(), args: a, ..Default::default() })
         }
-        a => Err(format!("nieznana akcja {a}")),
+        a => Err(format!("unknown action {a}")),
     }
 }
 
