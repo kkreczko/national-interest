@@ -17,7 +17,7 @@ func _ready() -> void:
 	Net.start_local()
 
 func _shot(name: String, wait := 1.2) -> void:
-	await get_tree().create_timer(wait).timeout
+	await get_tree().create_timer(float(OS.get_environment("NI_WAIT")) if OS.has_environment("NI_WAIT") else wait).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png"))
 	print("screenshot ", name)
