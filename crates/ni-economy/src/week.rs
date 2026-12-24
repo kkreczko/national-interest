@@ -49,6 +49,7 @@ pub fn curbed(st: &Stat, k: &Curb, i: usize) -> f64 {
     let part = if st.contact[i] { k.contact } else if st.sec[i] == Sec::Service { k.other } else if matches!(st.sec[i], Sec::Agr | Sec::Utility) || i == st.id.i_health { 0.0 } else { k.industry };
     1.0 - (1.0 - part) * (1.0 - k.absent)
 }
+pub fn wired(id: &str) -> f64 { match id { "telecom_ind" | "software_ind" => 0.9, "media_ind" => 0.7, "finance_ind" => 0.5, "business_ind" => 0.4, "retail_ind" | "public_ind" | "passenger_ind" => 0.15, _ => 0.0 } }
 fn shy(st: &Stat, d: &GameData, k: &Curb, g: usize) -> f64 {
     if k.calm() { return 1.0; }
     let _ = d;
@@ -97,7 +98,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     if !frozen { let level = 3.0 * x.cpi_now.max(1e-9); for e in coef.iter_mut().flatten().filter(|e| price[e.0] > level * x.price0[e.0]) { e.1 *= (level * x.price0[e.0] / price[e.0]).powf(0.4).max(0.25); } }
     let boost: Vec<f64> = (0..ni).map(|i| growth::boost(st, x, i)).collect();
     let curb = x.felt();
-    let open: Vec<f64> = (0..ni).map(|i| 1.0 - curbed(st, &curb, i)).collect();
+    let open: Vec<f64> = (0..ni).map(|i| (1.0 - curbed(st, &curb, i)) * (1.0 - x.offline * wired(&d.industries[i].id))).collect();
     let crew: Vec<f64> = x.crew.iter().zip(&law.crew).zip(&boost).map(|((a, b), k)| a * b / k).collect();
     let inner: Vec<Vec<usize>> = (0..ni).map(|i| coef[i].iter().map(|c| c.0).filter(|g| d.industries[i].outputs.iter().any(|o| o.0.i() == *g)).collect()).collect();
     let public: Vec<bool> = d.industries.iter().map(|i| i.sector == "public").collect();
@@ -132,6 +133,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         } else { (0.0, 0.0) };
         let want = (dem + rebuild).max(0.0);
         let dom = want * (1.0 - x.mu[g]) + if frozen { 0.0 } else { rush };
+        let dom = if g == id.electricity && !frozen { dom.max(want - 1.2 * imports[g]) } else { dom };
         let limit = cap_g[g] * 0.97;
         let spill = if dom > limit && x.mu[g] > 0.0 { ((dom - limit) * 0.5).min(0.3 * x.dem[g]) } else { 0.0 };
         x.order[g] = if x.mu[g] > 0.0 { want * x.mu[g] + spill } else { 0.0 };

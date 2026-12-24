@@ -48,7 +48,7 @@ pub fn potential(st: &Stat, d: &GameData, c: &mut Country, env: &Env) -> f64 {
     k.gap = (env.frontier / k.level).ln().clamp(0.0, 3.5);
     let lag = ((env.edge - skill).max(0.0) / k.lag0).clamp(0.3, 1.5);
     let far = 1.6 * (k.gap - 0.3).max(0.0).powf(0.6) * (0.75 + 0.25 * lag);
-    let inv = def.ind("invest") * (invest / k.invest0).clamp(0.4, 1.7);
+    let inv = def.ind("invest") * (invest / k.invest0).clamp(0.4, 1.35);
     let open = (def.ind("exports_gdp") + def.ind("imports_gdp")) * (trade / k.trade0).clamp(0.2, 2.5);
     let reach = (open * (def.ind("population") / 5e7).max(1e-4).powf(0.17) * (1.0 + 0.5 * (wide - k.wide0)) * (1.0 - 2.0 * access).max(0.0)).min(1.2);
     let able = (def.ind("secondary") + 0.6 * (school - k.school0)).clamp(0.0, 1.0);

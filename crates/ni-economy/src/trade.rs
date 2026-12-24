@@ -376,7 +376,7 @@ pub fn variety(st: &Stat, w: &mut World) {
     for c in &mut w.countries {
         let x = &mut c.econ.x;
         let size = if x.tfp_index > 0.0 { x.tfp_index } else { 1.0 } * x.labor_force;
-        if x.force0 <= 0.0 || x.range <= 0.0 { x.range = 1.0; x.force0 = size; }
+        if x.force0 <= 0.0 || x.range <= 0.0 { x.range = 1.0; x.force0 = size / (1.0 + x.rate_gap.clamp(-0.03, 0.12)); }
         if size > 0.0 && x.force0 > 0.0 { x.range += ((size / x.force0).clamp(0.05, 20.0) - x.range) / 12.0; }
     }
     let wr = &*w;

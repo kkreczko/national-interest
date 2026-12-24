@@ -50,7 +50,7 @@ fn stocks(e: &mut Econ) -> Cells<'_> {
     cells!(o, By::Out, true; &mut x.va_month, &mut x.final_use, &mut x.gdp_months, one(&mut x.shadow.revenue), one(&mut x.shadow.laundered), one(&mut x.shadow.bribes), one(&mut x.shadow.seized), one(&mut x.shadow.value_added), one(&mut x.shadow.banned));
     for v in &mut x.va_year { o.push((&mut v[..], By::Out, true)); }
     for v in &mut x.final_year { o.push((&mut v[..], By::Out, true)); }
-    cells!(o, By::Out, false; one(&mut m.gdp_real), one(&mut x.real_month), one(&mut x.mining), one(&mut x.state_mining), one(&mut x.freight_abroad), one(&mut x.lng_in), one(&mut x.lng_out), &mut x.lng_need, one(&mut x.foreign_assets), &mut x.gdp_real_months, &mut x.real_years);
+    cells!(o, By::Out, false; one(&mut m.gdp_real), one(&mut x.real_month), one(&mut x.mining), one(&mut x.state_mining), one(&mut x.freight_abroad), one(&mut x.lng_in), one(&mut x.lng_out), &mut x.lng_need, one(&mut x.foreign_assets), one(&mut x.cur.transfers[1]), &mut x.gdp_real_months, &mut x.real_years);
     cells!(o, By::Loan, true; one(loans), one(bad_loans), one(bank_equity), one(&mut x.new_loans));
     cells!(o, By::Pop, true; one(&mut x.hh_loans), one(&mut x.homes.lent), one(&mut x.homes.lost), one(&mut x.homes.taxed), one(&mut x.homes.covered));
     cells!(o, By::Pop, false; one(&mut x.mil0));
@@ -68,7 +68,7 @@ fn rates(e: &mut Econ) -> Cells<'_> {
     cells!(o, By::Make, true; &mut x.pd);
     cells!(o, By::Dem, false; &mut x.landed0, &mut x.price0, &mut x.fill, &mut x.rivals, &mut x.norm);
     cells!(o, By::Make, false; &mut x.payout, &mut x.ex_fill, &mut x.load);
-    cells!(o, By::Pop, false; &mut x.gamma, &mut x.beta, &mut x.cpi_base, one(&mut m.gini), one(&mut x.homes.fixed), one(&mut x.homes.owners), one(&mut x.shadow.undeclared), one(&mut x.shadow.undeclared0), one(&mut x.shadow.organized), one(&mut x.shadow.transit));
+    cells!(o, By::Pop, false; &mut x.gamma, &mut x.beta, &mut x.cpi_base, one(&mut m.gini), one(&mut x.homes.fixed), one(&mut x.homes.owners), one(&mut x.shadow.undeclared), one(&mut x.shadow.undeclared0), one(&mut x.shadow.organized0), one(&mut x.shadow.organized), one(&mut x.shadow.transit));
     cells!(o, By::Out, false; &mut x.intensity, &mut x.intensity0, &mut x.invest_tilt, one(&mut x.welfare_cov), one(&mut x.other_exp), one(&mut x.logistics0), one(&mut x.haul), one(&mut x.gwh));
     cells!(o, By::Ind, false; &mut x.knowhow, &mut x.margin, &mut x.margin0, &mut x.outlook, &mut x.infeed, &mut x.cost0, &mut x.va_base, &mut x.busy, &mut x.run0, &mut x.lever);
     cells!(o, By::Ind, true; &mut x.cost);

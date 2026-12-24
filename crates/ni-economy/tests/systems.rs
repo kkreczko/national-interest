@@ -218,3 +218,60 @@ fn numbers_stay_finite_and_books_balance() {
     for _ in 0..6 { months(&mut e, 1); ni_economy::sound(&e.world).unwrap(); }
     assert!(act::defs().iter().any(|a| a.id == "economy.arms_order"));
 }
+
+#[test]
+fn a_cut_internet_costs_output_and_a_bank_rumour_empties_deposits() {
+    let a = calm_after(6);
+    let (mut dark, mut scared) = (engine(), engine());
+    for e in [&mut dark, &mut scared] { let n = e.world.countries.len(); e.world.info.lands.resize_with(n, Default::default); }
+    dark.world.info.lands[id("ITA").i()].digital_loss = 0.5;
+    scared.world.info.lands[id("ITA").i()].sway.whole[Feel::Deposits as usize] = -0.5;
+    months(&mut dark, 6);
+    months(&mut scared, 6);
+    let fall = |i: &str| made(&dark, "ITA", i) / made(&a, "ITA", i) - 1.0;
+    println!("telecom {:.2}, steel {:.2}, GDP {:.3}; panic {:.2} / {:.2}, credit {:.2} / {:.2}", fall("telecom_ind"), fall("steelmaking"), real(&dark, "ITA") / real(&a, "ITA"), econ(&a, "ITA").x.panic, econ(&scared, "ITA").x.panic, econ(&a, "ITA").x.credit, econ(&scared, "ITA").x.credit);
+    assert!(fall("telecom_ind") < -0.1 && fall("steelmaking") > fall("telecom_ind") + 0.1 && real(&dark, "ITA") < real(&a, "ITA"));
+    assert!(econ(&scared, "ITA").x.panic > econ(&a, "ITA").x.panic + 0.1 && econ(&scared, "ITA").x.credit < econ(&a, "ITA").x.credit);
+}
+
+#[test]
+fn a_state_with_its_own_money_prints_and_pays_in_prices_while_a_euro_state_defaults() {
+    let a = calm_after(18);
+    let mut e = calm_after(3);
+    for k in ["GBR", "ITA"] {
+        let c = e.world.country_mut(id(k));
+        let room = 4.5 * c.econ.m.gdp / c.econ.m.debt.max(1e-9);
+        for v in [&mut c.econ.x.bonds.bank, &mut c.econ.x.bonds.foreign, &mut c.econ.x.bonds.domestic] { *v *= room; }
+        c.econ.x.avg_yield = 0.09;
+    }
+    let seen = |e: &Engine, key: &str, k: &str| e.world.events.iter().any(|x| x.key == key && x.countries.contains(&id(k)));
+    let owed = econ(&e, "GBR").m.gdp * 4.5;
+    months(&mut e, 15);
+    let (b, c) = (econ(&e, "GBR"), econ(&a, "GBR"));
+    println!("Britain: prices {:.3} against {:.3}, pound {:.3} against {:.3}, rate {:.3}, GDP {:.3}, debt {:.2} of {:.2}", b.m.cpi, c.m.cpi, b.m.fx, c.m.fx, b.m.policy_rate, real(&e, "GBR") / real(&a, "GBR"), b.m.debt / b.m.gdp, owed / c.m.gdp);
+    let i = econ(&e, "ITA");
+    println!("Italy: debt {:.2}, interest {:.3}, funding {:.2}, spread {:.3}, alarm {}, taxes {:.2}", i.m.debt / i.m.gdp, i.x.avg_yield, i.x.funding, i.x.spread, i.x.alarm, i.m.revenue / i.m.gdp);
+    assert!(seen(&e, "debt_monetised", "GBR") && !seen(&e, "default", "GBR"));
+    assert!(seen(&e, "default", "ITA") && !seen(&e, "debt_monetised", "ITA"));
+    assert!(b.m.cpi > c.m.cpi * 1.03 && b.m.fx > c.m.fx * 1.05);
+}
+
+#[test]
+fn a_currency_board_is_left_only_when_the_state_is_bankrupt_too() {
+    let left = |ruined: bool| {
+        let mut e = calm_after(6);
+        for _ in 0..6 {
+            let date = e.world.date;
+            let c = e.world.country_mut(id("BIH"));
+            c.econ.m.reserves = 0.0;
+            c.econ.x.cur.assets = [0.0; 5];
+            c.econ.x.cur.gap = 0.4;
+            c.econ.x.cur.broke = Some(date.plus(-20));
+            c.econ.x.default_months = if ruined { 110 } else { 0 };
+            months(&mut e, 1);
+        }
+        econ(&e, "BIH").x.cur.regime
+    };
+    assert_eq!(left(false), FxRegime::Board);
+    assert_eq!(left(true), FxRegime::Float);
+}

@@ -39,9 +39,11 @@ pub fn month(c: &mut Country, date: Date, out: &mut Out) {
             let easy = if x.funding > 0.95 { 0.5 + 0.3 * ((nominal + 0.01 - x.avg_yield) / 0.02).clamp(0.0, 1.0) } else { 0.5 };
             let usual = easy * f.habit + (1.0 - easy) * goal * nominal;
             let saved = (0.3 * x.ore).min(0.06) * f64::from(u8::from(x.ore > 0.08));
-            f.limit = (usual + (0.06 * (goal - debt)).clamp(-0.025, 0.02) * (1.0 - slack / 0.05).clamp(0.0, 1.0) - saved).clamp(-0.06, 0.09) + 0.6 * slack.min(0.06) + 0.35 * (slack - 0.06).max(0.0) - 1.2 * hot - 0.4 * fire;
+            let drain = if crate::money::fixed(x.cur.regime) { 0.05 * (0.9 - x.cur.cover).clamp(0.0, 0.9) * f64::from(u8::from(x.cur.cover > 0.0)) + 0.12 * x.cur.gap.clamp(0.0, 0.25) } else { 0.0 };
+            f.limit = (usual + (0.06 * (goal - debt)).clamp(-0.025, 0.02) * (1.0 - slack / 0.05).clamp(0.0, 1.0) - saved).clamp(-0.06, 0.09) + 0.6 * slack.min(0.06) + 0.35 * (slack - 0.06).max(0.0) - 1.2 * hot - 0.4 * fire - drain;
             let shut = x.funding < 0.9;
-            let calm = if x.funding < 0.75 { 0.008 + (0.15 * (f.now - 0.1)).clamp(0.0, 0.05) } else if shut { 0.004 } else if fire > 0.02 { 0.0025 + 0.03 * fire } else if m.unemployment > x.u_natural + 0.015 { 0.0 } else { 0.001 };
+            let steady = debt < goal + 0.05 && f.now < debt * nominal + 0.01 && x.funding > 0.95 && fire <= 0.02 && drain <= 0.0 && hot <= 0.005;
+            let calm = if steady { 0.0 } else if x.funding < 0.75 { 0.008 + (0.15 * (f.now - 0.1)).clamp(0.0, 0.05) } else if shut { 0.004 } else if fire > 0.02 { 0.0025 + 0.03 * fire } else if x.cur.yields > 0 { 0.003 } else if m.unemployment > x.u_natural + 0.015 { if f.now > f.limit + 0.03 && debt > goal + 0.3 && slack < 0.04 { 0.0015 } else { 0.0 } } else { 0.001 };
             let ease = if fire > 0.02 { 0.0 } else if f.now < -0.04 && slack > 0.01 { 0.012 } else if x.funding < 0.95 { 0.0 } else if slack > 0.04 { 0.006 } else if slack > 0.015 { 0.003 } else if hot > 0.005 { 0.0003 } else { 0.001 };
             let speed = if x.funding > 0.95 && fire <= 0.02 { 0.03 } else { 0.05 };
             if own { ((speed + if f.now < f.limit { slack } else { 0.0 }) * (f.now - f.limit)).clamp(-ease, calm) } else { -0.004 }
@@ -49,7 +51,7 @@ pub fn month(c: &mut Country, date: Date, out: &mut Out) {
     };
     let base = ((exp - fixed) / y / (1.0 - f.held)).max(0.02);
     let open = own && (law.is_none() || f.now < f.limit - 0.005 && slack > 0.01);
-    let floor = if open { -base * if f.now < -0.03 { 1.5 } else { 0.25 + (-f.cut / base - 0.25).max(0.0) } } else if f.cut < 0.0 { (f.cut + 0.0015).min(0.0) } else { 0.0 };
+    let floor = if open { -base * if f.now < -0.03 { 1.5 } else { (0.25 + 2.0 * (slack - 0.04).max(0.0)).max(-f.cut / base) } } else if f.cut < 0.0 { (f.cut + 0.0015).min(0.0) } else { 0.0 };
     f.cut = (f.cut + if open { 0.6 * step } else { step }).clamp(floor, (if law.is_some() { 0.55 } else { 0.32 } * base).max((base - 0.4).min(0.75 * base)));
     f.held = f.cut / base;
     let taxes = m.revenue / m.gdp.max(1e-9);

@@ -136,7 +136,7 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, date: Date, out: &mut Out
         h.drift += (BUILD - WEAR) / 12.0;
         let gap = wish - h.price.max(1e-9).ln();
         let push = 0.045 * gap.clamp(-0.6, 0.6);
-        let step = 0.55 * (h.step - trend) + trend + push * if push < 0.0 { 0.7 } else { 1.0 };
+        let step = 0.55 * (h.step - trend) + trend + push * if push < 0.0 { (0.25 + 8.0 * h.distress + 4.0 * worse).min(1.0) } else { 1.0 };
         h.step = step.clamp(-0.035, 0.05 + trend.max(0.0));
         h.price *= h.step.exp();
         h.hope += ((12.0 * h.step).exp_m1().clamp(-0.3, 0.6) - h.hope) * 0.08;

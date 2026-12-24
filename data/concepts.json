@@ -1550,7 +1550,7 @@
   "levers": [
    "panel:budget/taxes",
    "panel:budget/spending",
-   "action:economy.imf_loan",
+   "action:nations.fund_program",
    "action:economy.print_money"
   ]
  },
@@ -1588,7 +1588,7 @@
   "levers": [
    "action:economy.intervene",
    "action:economy.currency_regime",
-   "action:economy.imf_loan"
+   "action:nations.fund_program"
   ]
  },
  "fx_change": {
@@ -2217,7 +2217,7 @@
    "-leader_health"
   ]
  },
- "imf": {
+ "official_credit": {
   "kind": "term",
   "panel": "budget",
   "tab": "currency",
@@ -2227,7 +2227,7 @@
    "-spread"
   ],
   "levers": [
-   "action:economy.imf_loan"
+   "action:nations.fund_program"
   ]
  },
  "industry.change": {
@@ -3108,7 +3108,7 @@
   "levers": [
    "action:economy.intervene",
    "action:economy.reserve_mix",
-   "action:economy.imf_loan",
+   "action:nations.fund_program",
    "action:economy.swap_line"
   ]
  },
@@ -3136,7 +3136,7 @@
   ],
   "levers": [
    "action:economy.intervene",
-   "action:economy.imf_loan",
+   "action:nations.fund_program",
    "action:economy.swap_line"
   ]
  },

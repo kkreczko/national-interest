@@ -171,6 +171,8 @@ pub struct Shadow {
     pub revenue: f64, pub laundered: f64, pub bribes: f64, pub seized: f64,
     pub value_added: f64,
     pub transit: f64, pub organized: f64,
+    #[serde(default)]
+    pub organized0: f64,
     pub black_market: Vec<f64>,
     #[serde(default)]
     pub banned: f64,
@@ -215,6 +217,8 @@ pub struct Monetary {
     pub forced: Option<f64>, pub forced_left: i32, pub premium0: f64, pub basis: f64, pub next: f64, pub reasons: Vec<(String, f64)>,
     pub guide: f64, pub guide_from: f64, pub guide_until: Option<Date>,
     pub intervene: f64, pub intervene_left: i32, pub quiet: bool,
+    #[serde(default)]
+    pub yields: i32,
     pub qe: f64, pub qe_left: i32, pub auto: f64, pub central0: f64,
     pub swaps: Vec<Swap>,
     pub history: Vec<[f64; 4]>,
@@ -226,6 +230,10 @@ pub struct Monetary {
     pub invoice: [f64; 2],
     #[serde(default)]
     pub pact: i32,
+    #[serde(default)]
+    pub transfers: [f64; 2],
+    #[serde(default)]
+    pub broke: Option<Date>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -314,6 +322,7 @@ pub struct EconX {
     pub credits: Vec<Credit>,
     #[serde(default)]
     pub curb: Curb,
+    pub offline: f64, pub rumour: f64,
     #[serde(default)]
     pub coped: f64,
     #[serde(default)]

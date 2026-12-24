@@ -13,6 +13,7 @@ fn calm() -> &'static Calm {
         let mut e = engine();
         let mut c = Calm { tracks: vec![vec![]; 3], snaps: vec![] };
         for n in 1..=36 {
+            grow(&mut e);
             months(&mut e, 1);
             sane(&e);
             for (t, k) in c.tracks.iter_mut().zip(WATCHED) { t.push(sample(&e, k)); }
@@ -20,6 +21,16 @@ fn calm() -> &'static Calm {
         }
         c
     })
+}
+fn grow(e: &mut Engine) {
+    for c in &mut e.world.countries {
+        let def = &data().countries[c.id.i()];
+        let k = 1.0 + (def.ind("birth_rate") - def.ind("death_rate") + def.ind("net_migration") / def.ind("population").max(1.0)).clamp(-0.01, 0.03) / 12.0;
+        for r in &mut c.regions {
+            for a in r.pop.ages.iter_mut().flatten() { *a *= k; }
+            for g in &mut r.groups { g.size *= k; }
+        }
+    }
 }
 fn sane(e: &Engine) {
     for c in &e.world.countries {
@@ -219,9 +230,9 @@ fn peg_breaks_without_reserves_and_holds_with_them() {
     months(&mut rich, 8);
     let after = |e: &Engine| e.world.country(id("JOR")).econ.m.fx / fx;
     println!("dinar rate: without reserves {:.3}, with reserves {:.3}", after(&thin), after(&rich));
-    assert!(regime(&thin, "JOR") == FxRegime::Float && after(&thin) > 1.07);
+    assert!(regime(&thin, "JOR") == FxRegime::Peg && after(&thin) > 1.07);
     assert!(regime(&rich, "JOR") == FxRegime::Peg && (after(&rich) - 1.0).abs() < 0.02);
-    assert!(thin.world.events.iter().any(|x| x.key == "peg_broken" && x.countries.contains(&id("JOR"))));
+    assert!(thin.world.events.iter().any(|x| x.key == "peg_moved" && x.countries.contains(&id("JOR"))));
 }
 
 #[test]
