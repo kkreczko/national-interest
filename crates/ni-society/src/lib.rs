@@ -3,6 +3,7 @@ mod demography;
 pub mod faith;
 mod ills;
 pub mod plague;
+pub mod refuge;
 mod opinion;
 mod stat;
 mod unrest;
@@ -50,6 +51,7 @@ impl System for SocietySystem {
         faith::init(w, ctx.data, &p);
         plague::init(w, ctx.data);
         cohorts::init(w, ctx.data);
+        refuge::init(w);
     }
     fn month(&self, w: &mut World, ctx: &Ctx) {
         let p = P::new(ctx.data);
@@ -72,6 +74,7 @@ impl System for SocietySystem {
             out
         }).collect();
         demography::migrate(w, &p);
+        refuge::month(w, ctx, &p, &at_war);
         faith::abroad(w, ctx.data, &p);
         cohorts::abroad(w);
         for e in events.into_iter().flatten() { w.emit(e); }
@@ -85,14 +88,16 @@ impl System for SocietySystem {
         ];
         all.extend(faith::defs());
         all.extend(plague::defs());
+        all.extend(refuge::defs());
         all
     }
-    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { match cmd.action.as_str() { "society.clergy" | "society.sponsor" => faith::preview(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::preview(w, ctx, cmd), _ => unrest::preview(w, ctx, cmd) } }
-    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { match cmd.action.as_str() { "society.clergy" | "society.sponsor" => faith::apply(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::apply(w, ctx, cmd), _ => unrest::apply(w, ctx, cmd) } }
+    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { match cmd.action.as_str() { "society.clergy" | "society.sponsor" => faith::preview(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::preview(w, ctx, cmd), "society.refugees" => refuge::preview(w, ctx, cmd), _ => unrest::preview(w, ctx, cmd) } }
+    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { match cmd.action.as_str() { "society.clergy" | "society.sponsor" => faith::apply(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::apply(w, ctx, cmd), "society.refugees" => refuge::apply(w, ctx, cmd), _ => unrest::apply(w, ctx, cmd) } }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> {
         let mut all = unrest::candidates(w, actor);
         all.extend(faith::candidates(w, ctx, actor));
         all.extend(plague::candidates(w, ctx, actor));
+        all.extend(refuge::candidates(w, ctx, actor));
         all
     }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { opinion::exposure(w, ctx, actor, ops) }
@@ -104,7 +109,8 @@ impl System for SocietySystem {
             ("faith", Some(c)) => Ok(faith::overview(w, ctx, w.country(c), v)),
             ("health", Some(c)) => Ok(plague::overview(w, ctx, w.country(c), v)),
             ("generations", Some(c)) => Ok(cohorts::overview(w, ctx, w.country(c))),
-            ("overview" | "population" | "faith" | "health" | "generations", None) => Err("podaj państwo".into()),
+            ("refuge", Some(c)) => Ok(refuge::overview(w, ctx, w.country(c))),
+            ("overview" | "population" | "faith" | "health" | "generations" | "refuge", None) => Err("podaj państwo".into()),
             _ => return None,
         })
     }

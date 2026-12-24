@@ -76,6 +76,37 @@ func _population() -> void:
 	section(Kit.t("ui.graduates"))
 	for k in p.graduates:
 		add(Kit.row([Kit.wide(Kit.text(Kit.t("graduates." + k))), Kit.number(I18n.num(p.graduates[k], 1) + " " + Kit.t("unit.thousand"))]))
+	await _refuge()
+
+func _refuge() -> void:
+	var r: Variant = await get_data("society.refuge")
+	if r == null:
+		return
+	section(Kit.t("ui.society.refuge"))
+	var mln := func(x: Variant) -> String: return I18n.num(float(x) / 1000.0, 2) + " " + Kit.t("unit.million")
+	add(Kit.flow([
+		Kit.stat(Kit.t("ui.society.displaced"), mln.call(r.displaced), Look.AMBER if float(r.displaced) > 0.0 else Look.TEXT, Kit.t("ui.society.displaced.about")),
+		Kit.stat(Kit.t("ui.society.abroad"), mln.call(r.abroad)),
+		Kit.stat(Kit.t("ui.society.guests"), mln.call(r.guests)),
+		Kit.stat(Kit.t("ui.society.strain"), _pct(r.strain), Look.score(-float(r.strain))),
+	], 26))
+	if float(r.cost) > 0.0 or float(r.camps) > 0.0:
+		add(Kit.row([Kit.wide(Kit.text(Kit.t("ui.society.refuge_cost"), 15)), Kit.number(I18n.local(float(r.cost)))]))
+	if float(r.closed) > 0.05:
+		add(Kit.dim(Kit.t("ui.society.border_shut"), 14))
+	for x in r.hosted.slice(0, 6):
+		add(Kit.row([Kit.wide(Panels.country(int(str(x.country).get_slice(":", 1)), 15)), Kit.number(mln.call(x.people), Look.TEXT_DIM, 14)]))
+	if not r.ours.is_empty():
+		add(Kit.dim(Kit.t("ui.society.ours_abroad"), 14))
+		for x in r.ours.slice(0, 6):
+			add(Kit.row([Kit.wide(Panels.country(int(str(x.country).get_slice(":", 1)), 15)), Kit.number(mln.call(x.people), Look.TEXT_DIM, 14)]))
+	for x in r.danger.slice(0, 5):
+		add(Kit.row([Kit.wide(Kit.link(str(x.name), _region.bind(int(str(x.region).get_slice(":", 1))), 15)), Kit.bar(x.danger, Look.RED)]))
+	if Game.can_act():
+		var acts := Kit.flow([], 6)
+		for m in [["open", 0.0], ["camps", 0.003], ["close", 0.0]]:
+			acts.add_child(Panels.act("society.refugees", {"method": m[0], "budget": m[1]}, Kit.t("choice.refugees.method." + str(m[0]))))
+		add(acts)
 
 func _pct(x: Variant, n := 0) -> String:
 	return I18n.percent(float(x), n)

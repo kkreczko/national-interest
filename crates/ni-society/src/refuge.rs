@@ -1,0 +1,344 @@
+use crate::{P, faith::flock, stat::{kin, km, stat}};
+use ni_core::prelude::*;
+use EntityRef as E;
+
+const HOSTS: usize = 8;
+type Pool = [[f64; 3]; AGE_BANDS];
+
+struct Wave {
+    from: CountryId,
+    people: f64,
+    ages: Pool,
+    faith: Flock,
+}
+
+pub(crate) fn init(w: &mut World) {
+    let at_war: Vec<bool> = w.country_ids().map(|c| w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c)))).collect();
+    for (i, c) in w.countries.iter_mut().enumerate() {
+        c.society.refuge.rot0 = collapse(c);
+        c.society.refuge.base = (0..c.regions.len()).map(|k| raw(c, k, at_war[i], 0.0)).collect();
+        c.society.refuge.danger = vec![0.0; c.regions.len()];
+    }
+}
+
+fn collapse(c: &Country) -> f64 {
+    let m = &c.econ.m;
+    ((m.inflation - 0.45).max(0.0) * 0.5 + (m.unemployment - 0.22).max(0.0) * 1.6 + (-m.growth - 0.08).max(0.0) * 1.2).min(0.45)
+}
+
+fn raw(c: &Country, i: usize, war: bool, rot: f64) -> f64 {
+    let r = &c.regions[i];
+    let f = &c.society.faith;
+    let hunt: f64 = (0..SECULAR).map(|k| (f.pressure[k] - f.pressure0[k] - 0.15).max(0.0) * r.pop.faith.share[k]).sum::<f64>() * 1.3;
+    let blood = (r.pop.faith.tension - 0.72).max(0.0) * 1.6;
+    let fight = if war { 0.22 } else { 0.0 };
+    (1.25 * r.damage + 0.55 * f64::from(r.occupied_by.is_some()) + 0.85 * (r.unrest - 0.55).max(0.0) + hunt + blood + rot + fight * f64::from(r.damage > 0.02)).min(1.0)
+}
+
+fn danger(c: &mut Country, i: usize, war: bool, rot: f64) -> f64 {
+    let now = raw(c, i, war, rot);
+    let base = c.society.refuge.base.get(i).copied().unwrap_or(0.0);
+    if let Some(x) = c.society.refuge.base.get_mut(i) { *x += (now - base) * if now > base { 1.0 / 96.0 } else { 1.0 / 18.0 }; }
+    (now - base).max(0.0)
+}
+
+pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
+    let st = stat(ctx.data);
+    let now = w.date;
+    let flocks: Vec<Flock> = w.countries.iter().map(flock).collect();
+    let place: Vec<(f64, f64)> = w.countries.iter().map(|c| c.regions.iter().find(|r| r.id == c.capital).or(c.regions.first()).map_or((0.0, 0.0), |r| (r.lat, r.lon))).collect();
+    let pops: Vec<f64> = w.countries.iter().map(|c| c.population()).collect();
+    let mut waves: Vec<Wave> = vec![];
+    let mut events: Vec<Event> = vec![];
+    for (i, c) in w.countries.iter_mut().enumerate() {
+        let rot = (collapse(c) - c.society.refuge.rot0).max(0.0);
+        if c.society.refuge.base.len() != c.regions.len() { c.society.refuge.base = vec![0.0; c.regions.len()]; }
+        if c.society.refuge.danger.len() != c.regions.len() { c.society.refuge.danger = vec![0.0; c.regions.len()]; }
+        for k in 0..c.regions.len() { let d = danger(c, k, at_war[i], rot); c.society.refuge.danger[k] = d; }
+        let hot = c.society.refuge.worst();
+        c.society.refuge.strain *= 0.975;
+        c.society.refuge.left_y *= 0.92;
+        c.society.refuge.came_y *= 0.92;
+        c.society.refuge.back_y *= 0.92;
+        if hot < 0.15 { continue; }
+        let safe: Vec<(usize, f64)> = (0..c.regions.len()).filter(|k| c.society.refuge.danger[*k] < 0.18).map(|k| (k, c.regions[k].pop.total() * (1.0 - c.regions[k].damage))).collect();
+        let room: f64 = safe.iter().map(|x| x.1).sum();
+        let (mut away, mut inside) = (Pool::default(), Pool::default());
+        let (mut gone, mut moved, mut mix) = (0.0, 0.0, Flock::default());
+        for k in 0..c.regions.len() {
+            let d = c.society.refuge.danger[k];
+            if d < 0.22 { continue; }
+            let rate = (0.075 * d * d).min(0.05);
+            let out = if room > 0.0 { (0.28 + 0.6 * d).min(0.92) } else { 1.0 };
+            let faith = c.regions[k].pop.faith.share;
+            let r = &mut c.regions[k];
+            for (a, (x, y)) in r.pop.ages.iter_mut().zip(away.iter_mut().zip(inside.iter_mut())) {
+                for e in 0..3 {
+                    let m = a[e] * rate;
+                    a[e] -= m;
+                    x[e] += m * out;
+                    y[e] += m * (1.0 - out);
+                    gone += m * out;
+                    moved += m * (1.0 - out);
+                    for (s, f) in mix.iter_mut().zip(faith) { *s += m * f; }
+                }
+            }
+        }
+        let all: f64 = gone + moved;
+        if all <= 1e-9 { continue; }
+        let faith: Flock = mix.map(|x| x / all);
+        if moved > 0.0 {
+            for (k, weight) in &safe {
+                let share = weight / room.max(1e-9);
+                let r = &mut c.regions[*k];
+                let here = r.pop.total();
+                let add = moved * share;
+                for (a, o) in r.pop.ages.iter_mut().zip(&inside) { for e in 0..3 { a[e] += o[e] * share; } }
+                blend(&mut r.pop.faith.share, &faith, add, here);
+            }
+            c.society.refuge.displaced += moved;
+        }
+        c.society.refuge.displaced *= 0.994;
+        if gone > 0.0 {
+            c.society.refuge.left_y += gone;
+            c.society.migration -= gone;
+            waves.push(Wave { from: c.id, people: gone, ages: away, faith });
+        }
+        let share = all * 12.0 / pops[i].max(1e-9);
+        if share > 0.004 && told(c, "flight", now, 14) {
+            events.push(Event::new("refuge.flight", 54.0).country(c.id).entity(E::Country(c.id)).args(args! {"country" => E::Country(c.id), "people" => (all * 12.0 * 1000.0).round(), "share" => share}));
+        }
+    }
+    for wave in waves {
+        let from = wave.from.i();
+        let mine = &w.countries[from].society.refuge;
+        let known: Vec<(CountryId, f64)> = mine.out.clone();
+        let mut weight: Vec<(usize, f64)> = w.countries.iter().map(|o| {
+            let j = o.id.i();
+            if j == from { return (j, 0.0); }
+            let far = (1.0 + km(place[from], place[j]) / 420.0).powf(2.3);
+            let diaspora = 1.0 + 4.0 * known.iter().find(|x| x.0 == o.id).map_or(0.0, |x| x.1) / pops[j].max(1e-9) * 55.0;
+            let gate = (0.25 + 1.5 * p.get(o, "immigration")) * (1.3 - 0.6 * p.get(o, "border_control")) * (1.0 - 0.9 * o.society.refuge.closed);
+            let near = 0.35 + kin(&wave.faith, &flocks[j], st);
+            (j, (pops[j].powf(0.55) * diaspora * gate.max(0.02) * near / far).max(0.0))
+        }).collect();
+        weight.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        weight.truncate(HOSTS);
+        let sum: f64 = weight.iter().map(|x| x.1).sum();
+        if sum <= 0.0 { continue; }
+        for (j, k) in weight {
+            let got = wave.people * k / sum;
+            if got < 1e-6 { continue; }
+            let here = pops[j].max(1e-9);
+            let near = kin(&wave.faith, &flocks[j], st);
+            let o = &mut w.countries[j];
+            for r in &mut o.regions {
+                let folk = r.pop.total();
+                let add = got * folk / here;
+                for (a, x) in r.pop.ages.iter_mut().zip(&wave.ages) { for e in 0..3 { a[e] += x[e] / wave.people.max(1e-9) * add; } }
+                blend(&mut r.pop.faith.share, &wave.faith, add, folk);
+            }
+            o.society.migration += got;
+            o.society.foreign_born += got / here;
+            o.society.refuge.came_y += got;
+            o.society.refuge.strain = (o.society.refuge.strain + got / here * 42.0 * (1.35 - near)).min(1.0);
+            match o.society.refuge.hosted.iter_mut().find(|x| x.0 == wave.from) { Some(x) => x.1 += got, None => o.society.refuge.hosted.push((wave.from, got)) }
+            let stock = o.society.refuge.hosted.iter().find(|x| x.0 == wave.from).map_or(0.0, |x| x.1);
+            if stock / here > 0.004 && told(o, &format!("wave.{}", wave.from.0), now, 18) {
+                events.push(Event::new("refuge.wave", 50.0).country(o.id).country(wave.from).entity(E::Country(o.id)).args(args! {"country" => E::Country(o.id), "from" => E::Country(wave.from), "people" => (stock * 1000.0).round()}));
+            }
+            let mine = &mut w.countries[from].society.refuge;
+            match mine.out.iter_mut().find(|x| x.0 == CountryId(j as u16)) { Some(x) => x.1 += got, None => mine.out.push((CountryId(j as u16), got)) }
+        }
+    }
+    home(w, &pops, &mut events, now);
+    keep(w, &pops, &mut events, now);
+    for e in events { w.emit(e); }
+}
+
+fn blend(share: &mut Flock, add: &Flock, people: f64, here: f64) {
+    if people <= 0.0 { return; }
+    let k = people / (here + people).max(1e-9);
+    for (s, x) in share.iter_mut().zip(add) { *s += (x - *s) * k; }
+}
+
+fn told(c: &mut Country, key: &str, now: Date, months: i32) -> bool {
+    if c.society.refuge.told.get(key).is_some_and(|d| now.months_since(*d) < months) { return false; }
+    c.society.refuge.told.insert(key.into(), now);
+    true
+}
+
+fn home(w: &mut World, pops: &[f64], events: &mut Vec<Event>, now: Date) {
+    let calm: Vec<f64> = w.countries.iter().map(|c| { let n = c.population().max(1e-9); c.society.refuge.danger.iter().zip(&c.regions).map(|(d, r)| d * r.pop.total()).sum::<f64>() / n }).collect();
+    let pairs: Vec<(usize, usize, f64)> = w.countries.iter().enumerate().flat_map(|(i, c)| c.society.refuge.out.iter().map(move |(o, x)| (i, o.i(), *x))).filter(|x| x.2 > 1e-4).collect();
+    for (from, host, stock) in pairs {
+        if calm[from] > 0.12 { continue; }
+        let rate = (0.05 * (0.14 - calm[from]).max(0.0) / 0.14).min(0.05);
+        let back = stock * rate;
+        if back < 1e-6 { continue; }
+        let mut pool = Pool::default();
+        let here = pops[host].max(1e-9);
+        let o = &mut w.countries[host];
+        let take = back / here;
+        for r in &mut o.regions {
+            for (a, x) in r.pop.ages.iter_mut().zip(pool.iter_mut()) {
+                for e in 0..3 { let m = a[e] * take; a[e] -= m; x[e] += m; }
+            }
+        }
+        let moved: f64 = pool.iter().flatten().sum();
+        o.society.migration -= moved;
+        if let Some(x) = o.society.refuge.hosted.iter_mut().find(|x| x.0 == CountryId(from as u16)) { x.1 = (x.1 - moved).max(0.0); }
+        let safe: Vec<f64> = w.countries[from].society.refuge.danger.iter().map(|d| (0.25 - d).max(0.0)).collect();
+        let sum: f64 = safe.iter().zip(&w.countries[from].regions).map(|(s, r)| s * r.pop.total()).sum();
+        let c = &mut w.countries[from];
+        for (r, s) in c.regions.iter_mut().zip(&safe) {
+            let k = if sum > 0.0 { s * r.pop.total() / sum } else { r.pop.total() / pops[from].max(1e-9) };
+            for (a, x) in r.pop.ages.iter_mut().zip(&pool) { for e in 0..3 { a[e] += x[e] * k; } }
+        }
+        c.society.migration += moved;
+        c.society.refuge.back_y += moved;
+        c.society.refuge.displaced = (c.society.refuge.displaced - moved * 0.4).max(0.0);
+        if let Some(x) = c.society.refuge.out.iter_mut().find(|x| x.0 == CountryId(host as u16)) { x.1 = (x.1 - moved).max(0.0); }
+        let home = c.id;
+        let gone = c.society.refuge.abroad();
+        if c.society.refuge.back_y > 0.25 * (gone + c.society.refuge.back_y) && c.society.refuge.back_y * 1000.0 > 50.0 && told(c, "return", now, 14) {
+            events.push(Event::new("refuge.return", 40.0).country(home).entity(E::Country(home)).args(args! {"country" => E::Country(home), "people" => (c.society.refuge.back_y * 1000.0).round()}));
+        }
+    }
+}
+
+fn keep(w: &mut World, pops: &[f64], events: &mut Vec<Event>, now: Date) {
+    for (i, c) in w.countries.iter_mut().enumerate() {
+        c.society.refuge.out.retain(|x| x.1 > 1e-5);
+        c.society.refuge.hosted.retain(|x| x.1 > 1e-5);
+        let stock = c.society.refuge.guests();
+        if stock <= 0.0 { c.society.refuge.cost = 0.0; continue; }
+        let share = stock / pops[i].max(1e-9);
+        let bill = share * c.econ.m.gdp * (0.004 + 0.02 * c.society.refuge.camps) / 12.0;
+        let gov = c.econ.gov;
+        let mut paid = 0.0;
+        let total = pops[i].max(1e-9);
+        for r in &c.regions { if let Some(a) = r.econ.small_acc { paid += c.econ.ledger.pay(gov, a, bill * r.pop.total() / total, Flow::Program); } }
+        if paid > 0.0 { c.econ.x.month_budget.push(("refugees".into(), -paid)); }
+        c.society.refuge.cost = paid;
+        let care = 0.35 + 0.65 * c.society.refuge.camps;
+        c.society.refuge.strain = (c.society.refuge.strain + share * (1.1 - care) * 2.5 - 0.004).clamp(0.0, 1.0);
+        let strain = c.society.refuge.strain;
+        if strain > 0.05 {
+            for r in &mut c.regions {
+                r.unrest = r.unrest.max((r.unrest + 0.1 * strain).min(0.55));
+                for g in &mut r.groups { g.radicalism = (g.radicalism + 0.004 * strain).min(1.0); }
+            }
+        }
+        if strain > 0.45 && told(c, "strain", now, 16) {
+            events.push(Event::new("refuge.strain", 44.0).country(c.id).entity(E::Country(c.id)).args(args! {"country" => E::Country(c.id), "people" => (stock * 1000.0).round()}));
+        }
+    }
+}
+
+pub fn defs() -> Vec<ActionDef> {
+    vec![action("society.refugees", "society", false, vec![
+        param("method", ParamKind::Choice { options: ["open", "camps", "close"].map(String::from).to_vec() }),
+        param("budget", ParamKind::Number { min: 0.0, max: 0.01, unit: "gdp".into() }),
+    ])]
+}
+
+pub fn preview(w: &World, _: &Ctx, cmd: &Command) -> Result<Preview, String> {
+    let c = w.country(cmd.actor);
+    let how = cmd.str("method")?;
+    let budget = cmd.num("budget").unwrap_or(0.0).clamp(0.0, 0.01);
+    let mut p = Preview::default();
+    let stock = c.society.refuge.guests();
+    match how {
+        "close" => {
+            if c.society.refuge.closed > 0.8 { return Err("the border is already closed to refugees".into()); }
+            p.cost.capital = 4.0;
+            p.winners.push((E::Group(cmd.actor, GroupKind::Farmers.i() as u8), 0.3, "why.border_shut".into()));
+            p.losers.push((E::Group(cmd.actor, GroupKind::Students.i() as u8), -0.35, "why.border_shut".into()));
+            p.warnings.push("warn.border_shut".into());
+            p.effects.insert("metric.strain".into(), -0.2 * c.society.refuge.strain);
+        }
+        "open" => {
+            if c.society.refuge.closed < 0.05 { return Err("the border is already open to refugees".into()); }
+            p.cost.capital = 3.0;
+            p.winners.push((E::Group(cmd.actor, GroupKind::Students.i() as u8), 0.3, "why.refuge_open".into()));
+            p.losers.push((E::Group(cmd.actor, GroupKind::Workers.i() as u8), -0.2, "why.refuge_open".into()));
+        }
+        "camps" => {
+            if stock <= 0.0 && budget > 0.0 { return Err("we are not hosting refugees right now".into()); }
+            p.cost.capital = 1.0;
+            p.cost.money = budget * c.econ.m.gdp / 12.0;
+            p.effects.insert("metric.strain".into(), -0.3 * budget / 0.01 * c.society.refuge.strain);
+        }
+        _ => return Err("unknown method".into()),
+    }
+    Ok(p)
+}
+
+pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
+    let view = preview(w, ctx, cmd)?;
+    let how = cmd.str("method")?.to_string();
+    let budget = cmd.num("budget").unwrap_or(0.0).clamp(0.0, 0.01);
+    let me = E::Country(cmd.actor);
+    let cause = w.cause(Some(cmd.actor), &format!("cause.refuge_{how}"), args! {"country" => me}, false);
+    let origins: Vec<CountryId> = w.country(cmd.actor).society.refuge.hosted.iter().filter(|x| x.1 > 1e-4).map(|x| x.0).collect();
+    {
+        let c = w.country_mut(cmd.actor);
+        match how.as_str() {
+            "close" => { c.society.refuge.closed = 0.9; }
+            "open" => { c.society.refuge.closed = 0.0; }
+            _ => { c.society.refuge.camps = (budget / 0.006).min(1.0); }
+        }
+    }
+    for e in &origins {
+        let by = match how.as_str() { "close" => -9.0, "open" => 7.0, _ => 4.0 };
+        let r = w.diplomacy.rel_mut(cmd.actor, *e);
+        r.score = (r.score + by).clamp(-100.0, 100.0);
+        r.base = (r.base + by * 0.4).clamp(-100.0, 100.0);
+    }
+    for (e, m, _) in view.winners.iter().chain(&view.losers) { w.impact(*e, *m * 0.5, 0.0, cause); }
+    w.emit(Event::new(&format!("refuge.policy_{how}"), if how == "close" { 50.0 } else { 34.0 }).country(cmd.actor).entity(me).cause(cause).args(args! {"country" => me}));
+    Ok(Outcome::ok(&format!("result.refuge_{how}"), cause))
+}
+
+pub fn candidates(w: &World, _: &Ctx, actor: CountryId) -> Vec<Candidate> {
+    let c = w.country(actor);
+    let r = &c.society.refuge;
+    let mut out = vec![];
+    if r.guests() <= 0.0 { return out; }
+    let open = c.politics.regime.democratic();
+    let rich = c.econ.m.gdp_real / c.population().max(1e-9);
+    let turn = json!((w.date.0 / 2).to_string());
+    let make = |params: Value, key: &str, v: &[(&str, f64)]| Candidate { action: "society.refugees".into(), params, key: key.into(), args: args! {"country" => E::Country(actor)}, value: v.iter().map(|(k, x)| (k.to_string(), *x)).collect() };
+    if r.strain > 0.3 && r.closed < 0.5 && (!open || c.econ.m.unemployment > 0.09) {
+        out.push(make(json!({"method": "close", "budget": 0.0, "_turn": turn}), "option.refuge_close", &[("stability", 0.45 * r.strain), ("power", if open { -0.05 } else { 0.08 }), ("prestige", -0.15), ("ideology", if open { -0.12 } else { 0.05 })]));
+    }
+    if r.strain > 0.12 && r.camps < 0.6 && rich > 12.0 {
+        out.push(make(json!({"method": "camps", "budget": 0.003, "_turn": turn}), "option.refuge_camps", &[("stability", 0.3 + 0.5 * r.strain), ("prestige", 0.15), ("wealth", -0.08)]));
+    }
+    if r.closed > 0.5 && r.strain < 0.12 && open {
+        out.push(make(json!({"method": "open", "budget": 0.0, "_turn": turn}), "option.refuge_open", &[("prestige", 0.2), ("ideology", 0.12), ("stability", -0.05)]));
+    }
+    out
+}
+
+pub fn overview(w: &World, ctx: &Ctx, c: &Country) -> Value {
+    let lang = &w.settings.lang;
+    let name = |o: CountryId| w.name(ctx.data, E::Country(o), lang);
+    let r = &c.society.refuge;
+    let mut hosted: Vec<&(CountryId, f64)> = r.hosted.iter().filter(|x| x.1 > 1e-4).collect();
+    hosted.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let mut out: Vec<&(CountryId, f64)> = r.out.iter().filter(|x| x.1 > 1e-4).collect();
+    out.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let worst: Vec<Value> = {
+        let mut v: Vec<(usize, f64)> = r.danger.iter().enumerate().map(|(i, d)| (i, *d)).filter(|x| x.1 > 0.1).collect();
+        v.sort_by(|a, b| b.1.total_cmp(&a.1));
+        v.truncate(8);
+        v.into_iter().filter_map(|(i, d)| c.regions.get(i).map(|q| json!({"region": q.id, "name": w.name(ctx.data, E::Region(q.id), lang), "danger": d}))).collect()
+    };
+    json!({"country": E::Country(c.id), "displaced": r.displaced, "abroad": r.abroad(), "guests": r.guests(), "strain": r.strain, "closed": r.closed, "camps": r.camps, "cost": r.cost,
+        "left_year": r.left_y, "came_year": r.came_y, "back_year": r.back_y,
+        "hosted": hosted.iter().map(|(o, x)| json!({"country": E::Country(*o), "name": name(*o), "people": x})).collect::<Vec<_>>(),
+        "ours": out.iter().map(|(o, x)| json!({"country": E::Country(*o), "name": name(*o), "people": x})).collect::<Vec<_>>(),
+        "danger": worst})
+}
