@@ -66,7 +66,7 @@ fn trigger(w: &World, p: &Person) -> Option<CauseId> {
 const HAVENS: [&str; 7] = ["CHE", "LUX", "ARE", "CYP", "MLT", "NLD", "GBR"];
 
 pub fn month(w: &mut World, ctx: &Ctx, govs: &[Gov]) {
-    let units: Vec<f64> = w.country_ids().map(|c| income_unit(w, c)).collect();
+    let units: Vec<f64> = w.slots().map(|c| income_unit(w, c)).collect();
     let acts: Vec<(PersonId, Act, f64)> = w.people.par_iter().filter(|p| p.active() && w.country(p.country).full()).filter_map(|p| choose(w, ctx.data, p, &govs[p.country.i()], units[p.country.i()]).map(|(a, u)| (p.id, a, u))).collect();
     let mut sums: BTreeMap<CountryId, [f64; 4]> = BTreeMap::new();
     let mut loud: BTreeMap<CountryId, Vec<(f64, PersonId, Act, Args, Vec<E>)>> = BTreeMap::new();

@@ -13,6 +13,7 @@ pub mod react;
 pub mod seats;
 pub mod talk;
 pub mod vitals;
+mod territory;
 pub use attitude::{Reason, attitude, feeling, reasons, reasons_about, vote_inclination};
 pub use intel::{Estimate, estimate};
 pub use press::newspaper;
@@ -75,7 +76,7 @@ pub(crate) fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, 
     }
 }
 
-fn governments(w: &World) -> Vec<attitude::Gov> { w.country_ids().map(|c| attitude::gov(w, c)).collect() }
+fn governments(w: &World) -> Vec<attitude::Gov> { w.slots().map(|c| attitude::gov(w, c)).collect() }
 
 impl System for PeopleSystem {
     fn id(&self) -> &'static str { "people" }
@@ -108,6 +109,7 @@ impl System for PeopleSystem {
         react::year(w, ctx);
         for c in w.country_ids() { let rng = ctx.rng("people.fill", c.0 as u64); make::fill(w, ctx.data, c, rng, false); }
     }
+    fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, ctx, change); }
     fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) { if cmd.action == "editor.control" { seats::control(w, ctx, cmd); } }
     fn actions(&self) -> Vec<ActionDef> { all_actions().to_vec() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { preview(w, ctx, cmd) }

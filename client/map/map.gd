@@ -52,6 +52,7 @@ var _button := 0
 var _dragged := false
 var _half := false
 var _loading := false
+var _drawing := 0
 
 func _init() -> void:
 	add_to_group("map")
@@ -157,9 +158,11 @@ func _build() -> void:
 	Game.layer_changed.connect(_on_layer)
 	Game.refreshed.connect(_on_refreshed)
 	Game.game_changed.connect(_on_game)
+	Game.borders_changed.connect(_on_borders)
 	rig.idle = not Game.has_game()
 	rig.jump(rig.focus, 2650.0 if rig.idle else 1100.0)
 	ready_now = true
+	await _on_borders()
 	await layers.refresh()
 	if Game.has_game():
 		_on_game()
@@ -298,7 +301,7 @@ func focus(entity: String) -> void:
 			var l: Array = store.atlas.region_labels[i]
 			_visit(Vector2(l[0], l[1]), clampf(l[2] * 9.0, 26.0, 900.0))
 		"country":
-			var l: Array = store.atlas.country_labels[i]
+			var l: Array = store.country_label(i)
 			_visit(Vector2(l[0], l[1]), clampf(l[3] * 2.4, 45.0, 2300.0))
 		"city":
 			var c: Array = store.atlas.cities[i]
@@ -395,6 +398,26 @@ func _on_game() -> void:
 	var c := Game.country()
 	if not rig.idle and c >= 0:
 		focus("country:%d" % c)
+
+func _on_borders() -> void:
+	if not Game.defs.has("countries") or not store.reassign(Game.defs.countries, Game.owners if not Game.owners.is_empty() else Array(store.first_of)):
+		return
+	names.build()
+	layers.refresh()
+	captions.reset()
+	rig.changed = true
+	_drawing += 1
+	var turn := _drawing
+	for n: String in ["glow_world", "glow_europe"]:
+		var made: Array = []
+		var task := WorkerThreadPool.add_task(func() -> void: made.append(store.aura(n)), true)
+		while not WorkerThreadPool.is_task_completed(task):
+			await get_tree().process_frame
+		WorkerThreadPool.wait_for_task_completion(task)
+		if turn != _drawing:
+			return
+		store.textures[n] = ImageTexture.create_from_image(made[0])
+		shade.put(n, store.textures[n])
 
 func _on_refreshed() -> void:
 	layers.refresh()

@@ -20,6 +20,9 @@ func fill(t: String) -> void:
 		"ai": await _ai()
 
 func _overview() -> void:
+	if not Game.alive(_id()):
+		add(Kit.para(Kit.t("land.gone"), 16, Look.AMBER))
+		return
 	var c: Variant = await get_data("world.country", {"country": _id()})
 	if c == null:
 		return

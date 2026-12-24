@@ -54,6 +54,16 @@ func _run() -> void:
 				continue
 			var r: Dictionary = await Net.ask(x.get("method", "action.execute"), x.merged({"country": Game.me()}))
 			print("MESSAGE ", x.get("action", x.get("method", "")), " ", JSON.stringify(r).left(300))
+	if OS.has_environment("NI_BORDERS"):
+		var q := {"action": "editor.border", "params": JSON.parse_string(OS.get_environment("NI_BORDERS")), "country": Game.me()}
+		print("MESSAGE border ", JSON.stringify(await Net.ask("action.execute", q)).left(300))
+		for i in maxi(1, int(OS.get_environment("NI_AFTER"))):
+			Game.end_turn()
+			await Game.turn_finished
+		await get_tree().create_timer(6.0).timeout
+	if OS.has_environment("NI_FOCUS"):
+		get_tree().call_group("map", "focus", OS.get_environment("NI_FOCUS"))
+		await get_tree().create_timer(2.0).timeout
 	if OS.has_environment("NI_LAYER"):
 		Game.show_layer(OS.get_environment("NI_LAYER"))
 	for w in want:

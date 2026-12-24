@@ -59,7 +59,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         let s = &w.country(c).services;
         let own = E::Country(c);
         let (sum, n) = people[i].iter().filter(|p| w.person(**p).roles[0] == Role::Spy).fold((0.0, 0.0), |(a, n), p| (a + w.person(*p).opinion_of(own), n + 1.0));
-        let intel = w.country_ids().map(|b| {
+        let intel = w.slots().map(|b| {
             if b == c { return 1.0; }
             let cur = s.intel.get(b.i()).copied().unwrap_or(0.0) as f64;
             let shared = w.diplomacy.treaty(c, b, TreatyKind::IntelSharing);
@@ -95,7 +95,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         let mut rng = ctx.rng("people.recon", c.0 as u64);
         if !rng.chance(f * 0.5) { continue; }
         let s = &w.country(c).services;
-        let ws: Vec<f64> = w.country_ids().map(|b| if b == c || people[b.i()].is_empty() { 0.0 } else { (s.intel[b.i()] as f64).powi(2) * if s.focus.contains(&b) { 6.0 } else { 1.0 } * (1.5 - w.diplomacy.score(c, b) / 100.0) }).collect();
+        let ws: Vec<f64> = w.slots().map(|b| if b == c || people[b.i()].is_empty() { 0.0 } else { (s.intel[b.i()] as f64).powi(2) * if s.focus.contains(&b) { 6.0 } else { 1.0 } * (1.5 - w.diplomacy.score(c, b) / 100.0) }).collect();
         let Some(b) = rng.weighted(&ws) else { continue };
         let top: Vec<f64> = people[b].iter().map(|p| w.person(*p).influence.powi(2)).collect();
         let Some(p) = rng.weighted(&top).map(|i| people[b][i]) else { continue };

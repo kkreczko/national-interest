@@ -39,6 +39,10 @@ Percentage indicators are stored as fractions (0.05, not 5). Governance indicato
 ## `data/world/network.json`
 `basins`: seas (id, name_pl, name_en, lat, lon). `edges`: `{a, b, mode:"road|rail|sea|pipeline_oil|pipeline_gas|power", km, capacity, name_pl?, name_en?}`; `a`/`b` are a region or basin id. `capacity`: road/rail/sea in million tonnes a year, pipeline in TWh a year, power in MW. Straits and canals (Bosphorus, Suez, Panama, Malacca, Hormuz, Gibraltar, Bab al-Mandab, Øresund) are separate named edges between basins.
 
+## `data/world/dormant.json`
+Dormant states, that is states that may come into being during a game: `{iso3, iso2, name_pl, name_en, color, continent, regions[], capital, currency?, drive, parent?, reserve?, autonomy?}`. `regions` are the regions that can form the state, `drive` 0–1 is how separate they feel (used by referendums and independence movements), `parent` is the state the movement would like to join, `autonomy` 0–1 is the self-government on the starting day. `reserve` marks an entry for scenarios and the editor only: it has no movement of its own. An entry whose code belongs to an existing state is skipped, so Montenegro and Kosovo only matter in the 2000 start. A dormant state costs nothing: it is not in the world until it is founded. A region outside the list can also break away; it is then named after itself and gets a free code and colour. Surnames: `data/people/cultures.json` (every entry needs one). If `currency` is already used by another state (Montenegro and the euro), the new state adopts it.
+Somaliland, Biafra and Western Sahara have entries, but their regions are not separate on the map, so they need a region split first.
+
 ## `data/scenarios/<year>/`
 Historical starts: 1 January 2000, 2008, 2014 and 2022. A directory with a `countries.json` file is a start year; 2027 has no directory and reads the base data alone. The files are created by `tools/build_scenarios.py` (numbers) from the tables in `tools/era_tables.py` (economy, currencies, networks), `tools/era_nations.py` (relations, treaties, embargoes) and `tools/era_politics.py` (parties, regimes, policies). The series are downloaded by `tools/fetch_series.py`.
 
@@ -46,8 +50,8 @@ Overlay rule: a top-level key from the scenario file replaces the whole base key
 
 | File | Content |
 |---|---|
-| `countries.json` | `{ISO3: patch}`: all of `ind`, `production`, `minerals`, `crops`, `shadow`, `currency`, `blocs`, `nuclear`, `estimated`, sometimes `name_*` and `specialties` |
-| `regions.json` | `{region: patch}`: `occupied_by`, `plants_mw` |
+| `countries.json` | `{ISO3: patch}` or `{ISO3: null}` (the state does not exist on the starting day; its regions must get a new `iso3`): the whole of `ind`, `production`, `minerals`, `crops`, `shadow`, `currency`, `blocs`, `nuclear`, `estimated`, sometimes `name_*` and `specialties` |
+| `regions.json` | `{region: patch}`: `occupied_by`, `plants_mw`, `iso3` (owner on the starting day). `population`, `gdp_share`, `arable` and `minerals` are shares within a state, so recalculate them for every region of a merged state |
 | `network.json` | `{"a\|b\|mode\|name_en": capacity}` |
 | `politics/<ISO>.json`, `politics/defaults.json`, `politics/powers.json` | patches to the files in `data/politics` |
 | `nations/setup.json` | like `data/nations/setup.json`, plus `trouble: {region: [damage, unrest]}` |
@@ -59,7 +63,7 @@ An unknown state, region or link in a patch aborts loading. The population of re
 **Estimates from general knowledge, without a numerical source:** tax rates and other policies, shares in ore extraction and drug production, the number of soldiers in the larger armies, equipment and training, warheads, relations between states, damage and unrest, pipeline capacity in earlier years, numbers for states without statistics (North Korea, Cuba, Somalia, South Sudan, Syria, Afghanistan, Iraq, partly Venezuela). Party seat counts and support roughly match the real parliaments of that date; party names are invented, and people are drawn by the game (an empty surname in the file).
 
 **Simplifications**
-- The map is today's. Kosovo and Montenegro are separate states already in 2000 (Montenegro with a customs union and a defence pact with Serbia), and so is East Timor.
+- In 2000 Montenegro and Kosovo belong to Yugoslavia (the `SRB` entry) and can break away from it. The UN administration of Kosovo is only wide self-government and unrest. East Timor is already a separate state in 2000.
 - South Sudan fights Sudan as a separate state in 2000, and in 2008 it has autonomy and its own government.
 - Crimea belongs to Ukraine in 2000, 2008 and 2014. In 2022 Russia holds it, and the front cuts through the Donetsk and Luhansk oblasts, which formally stay with Ukraine.
 - Wars against a non-state opponent (Chechnya, Iraq, Afghanistan, Syria, Colombia, Sri Lanka) are damage and unrest in regions and low stability, because the war model knows only states.
@@ -73,9 +77,9 @@ An unknown state, region or link in a patch aborts loading. The population of re
 ### Stage two: the Cold War (a note, not implemented)
 **Map.** The USSR can be assembled from today's regions of RUS, UKR, BLR, MDA, EST, LVA, LTU and the single-region GEO, ARM, AZE, KAZ, UZB, TKM, KGZ, TJK. Yugoslavia is SVN, HRV, BIH, SRB, MNE, KOS, MKD, Czechoslovakia is CZE and SVK, and Yemen would have to be split in two. East Germany is DEU-BB, MV, SN, ST, TH and the eastern part of Berlin; Berlin is one region today, so it needs a split or an agreement that it belongs wholly to one side.
 
-**State model.** Today a state is a number in a fixed list, and a region has a permanent `iso3`. What is needed:
-1. a list of states that depends on the year (the scenario's `countries.json` with entries added and removed) and a region owner in the scenario (`owner`) instead of the fixed `iso3`;
-2. dormant states that can come into being during the game: the break-up of the USSR and Yugoslavia, German reunification. This requires splitting and merging ledgers (`Ledger`), debt, armed forces, warheads, firms and networks;
+**The state model.** Border changes already work (`SPEC.md`, "Border changes"), so what is left:
+1. starting data: the scenario's `countries.json` removes states with `null` and `regions.json` sets `iso3` (this is how Yugoslavia in 2000 was made). What is missing is adding a state that the base file does not have: needed for `SUN`, `CSK` and `DDR`, most simply as a full entry in the patch (today an unknown code stops loading). Until then the USSR can use the `RUS` entry and Czechoslovakia `CZE`, just as Yugoslavia uses `SRB`;
+2. the break-up: one `Handover` per republic (`kind: partition`, `basis: consent` or `declaration`, `state` from `dormant.json`, `debt` and `army` as shares). German reunification is `kind: union`. Ledgers, debts, firms, armed forces and diplomacy split and merge by themselves; warheads stay with the parent state. The republics have to be added to `dormant.json` with a `drive`, like `MNE` and `KOS`;
 3. data in files keyed by ISO code (`politics`, `society`, `people/cultures`, `tech/levels`) for SUN, YUG, CSK, DDR, and colours on the map;
 4. a planned economy: official prices, a plan instead of a market, shortages, the transferable rouble and trade within Comecon. Without it, calibrating the bloc's states makes no sense;
 5. blocs: the Warsaw Pact, Comecon, the EEC instead of the EU, COCOM as a technology embargo.

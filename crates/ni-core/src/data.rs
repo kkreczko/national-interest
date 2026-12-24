@@ -32,11 +32,11 @@ pub struct PolicyDef {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct CurrencyDef { pub code: String, pub name_pl: String, pub name_en: String, pub per_usd: f64 }
 
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ProductionDef { pub crude_oil_twh: f64, pub natural_gas_twh: f64, pub coal_twh: f64, pub electricity_twh: f64, pub mix: Map<f64> }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct CountryDef {
     pub iso3: String, #[serde(default)] pub iso2: String, pub name_pl: String, pub name_en: String, pub tier: String,
     #[serde(default)] pub continent: String, pub capital_region: String, pub currency: CurrencyDef,
@@ -44,7 +44,7 @@ pub struct CountryDef {
     pub ind: Map<f64>,
     #[serde(default)] pub production: ProductionDef,
     #[serde(default)] pub minerals: Map<f64>, #[serde(default)] pub crops: Map<f64>, #[serde(default)] pub specialties: Map<f64>,
-    #[serde(default)] pub shadow: Map<f64>, #[serde(default)] pub estimated: Vec<String>,
+    #[serde(default)] pub shadow: Map<f64>, #[serde(default)] pub estimated: Vec<String>, #[serde(default, skip_serializing_if = "Option::is_none")] pub kin: Option<String>,
 }
 impl CountryDef {
     pub fn ind(&self, k: &str) -> f64 { self.ind.get(k).copied().unwrap_or_else(|| panic!("brak wskaźnika {k} dla {}", self.iso3)) }
@@ -67,12 +67,21 @@ pub struct EdgeDef { pub a: String, pub b: String, pub mode: String, pub km: f64
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct NetworkDef { pub basins: Vec<BasinDef>, pub edges: Vec<EdgeDef> }
 
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct DormantDef {
+    pub iso3: String, pub iso2: String, pub name_pl: String, pub name_en: String, pub color: String, pub continent: String,
+    pub regions: Vec<String>, pub capital: String, pub currency: Option<CurrencyDef>, pub drive: f64, pub parent: Option<String>, pub reserve: bool, pub autonomy: f64,
+}
+
+#[derive(Clone)]
 pub struct GameData {
     pub root: PathBuf,
     pub start: i32,
     pub goods: Vec<GoodDef>, pub industries: Vec<IndustryDef>, pub policies: Vec<PolicyDef>,
     pub countries: Vec<CountryDef>, pub regions: Vec<RegionDef>, pub network: NetworkDef,
     pub book: crate::model::LawBook,
+    pub dormant: Vec<DormantDef>,
     good_ix: BTreeMap<String, GoodId>, industry_ix: BTreeMap<String, IndustryId>, policy_ix: BTreeMap<String, PolicyId>,
     country_ix: BTreeMap<String, CountryId>, region_ix: BTreeMap<String, RegionId>,
     texts: Map<Map<String>>,
@@ -92,7 +101,7 @@ fn read_era<T: serde::de::DeserializeOwned>(root: &Path, year: i32, rel: &str, i
     if !over.exists() { return read(base); }
     let mut over: Map<Value> = read(over)?;
     let mut list: Vec<Value> = read(base)?;
-    for x in &mut list { if let Some(o) = over.remove(&id(x)) { overlay(x, o); } }
+    list.retain_mut(|x| match over.remove(&id(x)) { Some(Value::Null) => false, Some(o) => { overlay(x, o); true } None => true });
     if let Some(k) = over.keys().next() { return Err(format!("scenariusz {year}, {rel}: nieznany wpis {k}")); }
     serde_json::from_value(Value::Array(list)).map_err(|e| format!("scenariusz {year}, {rel}: {e}"))
 }
@@ -138,6 +147,9 @@ impl GameData {
                 if let Some(k) = now.keys().next() { return Err(format!("scenariusz {start}, network.json: nieznane połączenie {k}")); }
             }
         }
+        let states = root.join("world/dormant.json");
+        let mut dormant: Vec<DormantDef> = if states.exists() { read_era(root, start, "dormant.json", |x| x["iso3"].as_str().unwrap_or_default().into())? } else { vec![] };
+        dormant.retain(|k| countries.iter().all(|c| c.iso3 != k.iso3));
         let book = crate::model::LawBook { institutions: read(root.join("politics/institutions.json"))?, matters: read(root.join("politics/matters.json"))? };
         let mut texts: Map<Map<String>> = BTreeMap::new();
         for lang in ["pl", "en"] {
@@ -161,7 +173,7 @@ impl GameData {
             policy_ix: index(&policies, |x| &x.id).into_iter().map(|(k, i)| (k, PolicyId(i as u16))).collect(),
             country_ix: index(&countries, |x| &x.iso3).into_iter().map(|(k, i)| (k, CountryId(i as u16))).collect(),
             region_ix: index(&regions, |x| &x.id).into_iter().map(|(k, i)| (k, RegionId(i as u16))).collect(),
-            root: root.to_path_buf(), start, goods, industries, policies, countries, regions, network, book, texts,
+            root: root.to_path_buf(), start, goods, industries, policies, countries, regions, network, book, dormant, texts,
         };
         for r in &d.regions { if d.find_country(&r.iso3).is_none() { return Err(format!("region {} ma nieznane państwo {}", r.id, r.iso3)); } }
         Ok(d)
@@ -173,6 +185,14 @@ impl GameData {
             (base, over) => over.or(base),
         }
     }
+
+    pub fn enlist(&mut self, def: CountryDef) -> CountryId {
+        let id = CountryId(self.countries.len() as u16);
+        self.country_ix.insert(def.iso3.clone(), id);
+        self.countries.push(def);
+        id
+    }
+    pub fn dormant(&self, k: &str) -> Option<&DormantDef> { self.dormant.iter().find(|d| d.iso3 == k) }
 
     pub fn find_good(&self, k: &str) -> Option<GoodId> { self.good_ix.get(k).copied() }
     pub fn find_industry(&self, k: &str) -> Option<IndustryId> { self.industry_ix.get(k).copied() }

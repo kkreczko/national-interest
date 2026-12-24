@@ -1,12 +1,13 @@
 extends PanelBase
 
 const Orgs := preload("res://ui/panels/orgs.gd")
+const Land := preload("res://ui/panels/land.gd")
 
 func title() -> String:
 	return Kit.t("panel.foreign")
 
 func tabs() -> Array:
-	return ["relations", "offers", "treaties", "blocs", "orgs"]
+	return ["relations", "offers", "treaties", "blocs", "borders", "orgs"]
 
 func fill(t: String) -> void:
 	match t:
@@ -14,6 +15,7 @@ func fill(t: String) -> void:
 		"offers": await _offers()
 		"treaties": await _treaties()
 		"blocs": await _blocs()
+		"borders": await Land.world(self)
 		"orgs": await Orgs.fill(self)
 
 func _relations() -> void:
@@ -66,6 +68,11 @@ func _what(w: Dictionary) -> String:
 		"treaty": return I18n.t("treaty." + str(w.treaty).to_snake_case()) + (" · " + Kit.t("ui.secret") if w.secret else "")
 		"contract": return Kit.t("ui.contract." + ("sell" if w.sell else "buy"), {"good": I18n.pick(Game.defs.goods[int(w.good)].name), "weekly": I18n.num(w.weekly, 1), "months": int(w.months), "price": I18n.percent(w.price, 0)})
 		"peace": return I18n.t("peace." + str(w.terms))
+		"land":
+			var list := func(a: Array) -> String: return ", ".join(a.map(func(r: Variant) -> String: return Game.region_name(int(r))))
+			var key := "land_swap" if not w.swap.is_empty() else "land_ask" if w.ask else "land"
+			return Kit.t("offerkind." + key, {"regions": list.call(w.regions), "swap": list.call(w.swap)}) + (". " + Kit.t("offerkind.price", {"price": I18n.money(w.price, "USD")}) if w.price > 0.0 else "")
+		"union": return Kit.t("offerkind.union", {"into": Game.country_name(int(w.into))})
 	return Kit.t("offerkind." + str(w.kind))
 
 func _treaties() -> void:

@@ -265,8 +265,8 @@ pub fn alarms(w: &mut World, ctx: &Ctx, b: &Book) {
 }
 
 pub fn upkeep(w: &mut World, d: &GameData) {
-    let busy: Vec<bool> = w.country_ids().map(|c| w.warfare.ladders.iter().any(|l| l.who == c && l.rung >= Rung::Alert)).collect();
-    let menace: Vec<f64> = w.country_ids().map(|c| if w.country(c).military.nukes == 0 { 0.0 } else { w.countries.iter().filter(|y| y.id != c && y.military.nukes > 0).map(|y| w.diplomacy.threat(c, y.id)).fold(0.0, f64::max) }).collect();
+    let busy: Vec<bool> = w.slots().map(|c| w.warfare.ladders.iter().any(|l| l.who == c && l.rung >= Rung::Alert)).collect();
+    let menace: Vec<f64> = w.slots().map(|c| if w.country(c).military.nukes == 0 { 0.0 } else { w.countries.iter().filter(|y| y.id != c && y.military.nukes > 0).map(|y| w.diplomacy.threat(c, y.id)).fold(0.0, f64::max) }).collect();
     let spend = d.policy("spend_military").i();
     for (c, (busy, menace)) in w.countries.iter_mut().zip(busy.into_iter().zip(menace)) {
         absorb(c);

@@ -6,6 +6,7 @@ pub mod plague;
 pub mod refuge;
 mod opinion;
 mod stat;
+mod territory;
 mod unrest;
 
 use ni_core::{prelude::*, rayon::prelude::*};
@@ -57,7 +58,7 @@ impl System for SocietySystem {
         let p = P::new(ctx.data);
         let mut hits: Vec<Vec<opinion::Hit>> = vec![vec![]; w.countries.len()];
         for i in &w.impacts { if let EntityRef::Group(c, g) = i.target { hits[c.i()].push(opinion::Hit { group: g as usize, value: i.magnitude, cause: i.cause, source: opinion::source(w, i.cause) }); } }
-        let at_war: Vec<bool> = w.country_ids().map(|c| w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c)))).collect();
+        let at_war: Vec<bool> = w.slots().map(|c| w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c)))).collect();
         faith::leaders(w);
         let now = w.date;
         plague::month(w, ctx, &p);
@@ -79,6 +80,7 @@ impl System for SocietySystem {
         cohorts::abroad(w);
         for e in events.into_iter().flatten() { w.emit(e); }
     }
+    fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, ctx, change); }
     fn actions(&self) -> Vec<ActionDef> {
         let topics = ["health", "tolerance", "tradition", "patriotism", "openness", "enterprise", "solidarity", "order", "liberty"];
         let mut all = vec![

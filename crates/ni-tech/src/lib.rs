@@ -6,6 +6,7 @@ pub mod start;
 pub mod stat;
 pub mod theft;
 pub mod venture;
+mod territory;
 
 pub use start::levels;
 pub use theft::{Theft, receive, steal};
@@ -42,6 +43,7 @@ impl System for TechSystem {
         drive::survey(w);
         drive::effects(w, stat(ctx.data));
     }
+    fn territory(&self, w: &mut World, _: &Ctx, change: &Change) { territory::change(w, change); }
     fn actions(&self) -> Vec<ActionDef> { act::actions() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { act::preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { act::apply(w, ctx, cmd) }

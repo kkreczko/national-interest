@@ -18,7 +18,7 @@ impl System for CrisisSystem {
             let s = spark::Scene::new(w);
             for co in &w.countries {
                 let b = &co.politics.crisis;
-                if b.open.is_some() { continue; }
+                if b.open.is_some() || !co.alive() { continue; }
                 let calm = b.past.last().is_none_or(|p| w.date.months_since(p.date) >= 8);
                 for k in spark::ORDER {
                     let grave = matches!(k, "coup" | "assassination" | "nuclear" | "ultimatum");

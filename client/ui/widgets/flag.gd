@@ -19,5 +19,11 @@ func _draw() -> void:
 		var cut := s.x * size.y / size.x
 		draw_texture_rect_region(_image, r, Rect2(0, (s.y - cut) / 2, s.x, cut), Color(0.95, 0.93, 0.88))
 	else:
-		draw_rect(r, Color(str(Game.defs.countries[country].color)))
+		var base := Color(str(Game.defs.countries[country].color))
+		var kind := absi(str(Game.defs.countries[country].iso3).hash())
+		var pale := Color(0.95, 0.93, 0.88)
+		var dark := base.darkened(0.55)
+		var bands: Array = [[base, pale, base], [base, pale, dark], [dark, base, pale], [pale, base, pale]][kind % 4]
+		for i in 3:
+			draw_rect(Rect2(Vector2(0, size.y * i / 3.0), Vector2(size.x, size.y / 3.0)) if kind / 4 % 2 == 0 else Rect2(Vector2(size.x * i / 3.0, 0), Vector2(size.x / 3.0, size.y)), bands[i])
 	draw_rect(r.grow(-0.5), Look.TEXT, false, 1.0)

@@ -17,7 +17,7 @@ pub fn km(a: (f64, f64), b: (f64, f64)) -> f64 {
     let d = (la.sin() * lb.sin() + la.cos() * lb.cos() * (a.1 - b.1).to_radians().cos()).clamp(-1.0, 1.0);
     d.acos() * 6371.0
 }
-pub fn capital(c: &Country) -> (f64, f64) { let r = c.regions.iter().find(|r| r.id == c.capital).unwrap_or(&c.regions[0]); (r.lat, r.lon) }
+pub fn capital(c: &Country) -> (f64, f64) { let r = c.regions.iter().find(|r| r.id == c.capital).or(c.regions.first()); r.map_or((0.0, 0.0), |r| (r.lat, r.lon)) }
 pub fn reach(w: &World, near: &[BTreeSet<CountryId>], a: CountryId, b: CountryId) -> f64 {
     if a == b || near[a.i()].contains(&b) { return 1.0; }
     let (x, y) = (w.country(a), w.country(b));
@@ -92,7 +92,7 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     let power: Vec<f64> = w.countries.iter().map(strength).collect();
     for a in w.country_ids() { for b in w.country_ids() { if a != b { let t = danger(w, &near, &power, a, b); *w.diplomacy.threat_mut(a, b) = t; } } }
 }
-fn goals(c: &Country, d: &CountryDef) -> std::collections::BTreeMap<String, f64> {
+pub fn goals(c: &Country, d: &CountryDef) -> std::collections::BTreeMap<String, f64> {
     let free = c.politics.regime.democratic();
     let size = (d.ind("gdp_musd") / 25e6).sqrt().min(1.0);
     let poor = (1.0 - d.ind("gdp_pc_ppp") / 50_000.0).clamp(0.0, 1.0);

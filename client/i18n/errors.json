@@ -1994,5 +1994,97 @@
  [
   "scenariusze z programem zaczynają się w roku {}",
   "programme scenarios start in {}"
+ ],
+ [
+  "głosowanie jest już ogłoszone",
+  "a vote has already been called"
+ ],
+ [
+  "i tak tego nie uznajemy",
+  "we do not recognise it anyway"
+ ],
+ [
+  "już to uznajemy",
+  "we already recognise it"
+ ],
+ [
+  "już zgłaszamy to roszczenie",
+  "we already claim this region"
+ ],
+ [
+  "nie da się cofnąć własnej zgody",
+  "our own consent cannot be withdrawn"
+ ],
+ [
+  "nie ma tu spornej zmiany granic",
+  "there is no disputed border change here"
+ ],
+ [
+  "nie oddamy stolicy",
+  "we will not give up the capital"
+ ],
+ [
+  "nie zgłaszamy takiego roszczenia",
+  "we make no such claim"
+ ],
+ [
+  "podaj regiony",
+  "name the regions"
+ ],
+ [
+  "nikt nie odda stolicy bez wojny",
+  "nobody gives up a capital without a war"
+ ],
+ [
+  "żadna strona nie zajmuje ziemi, którą można oddać",
+  "neither side holds land that could change hands"
+ ],
+ [
+  "nieznane pytanie",
+  "unknown question"
+ ],
+ [
+  "nieznany wariant",
+  "unknown option"
+ ],
+ [
+  "przekazanie tego regionu już trwa",
+  "this region is already being transferred"
+ ],
+ [
+  "stolica nie głosuje o odejściu",
+  "the capital cannot vote to leave"
+ ],
+ [
+  "tak granicy nie da się przesunąć",
+  "the border cannot be moved like this"
+ ],
+ [
+  "tak już odpowiedzieliśmy",
+  "we have already given this answer"
+ ],
+ [
+  "ten region już jest nasz",
+  "this region is already ours"
+ ],
+ [
+  "ten region ma już taki zakres samorządu",
+  "this region already has that much self-rule"
+ ],
+ [
+  "ten spór jest już zamknięty",
+  "this dispute is already closed"
+ ],
+ [
+  "to nasz jedyny region",
+  "this is our only region"
+ ],
+ [
+  "to nie nasza sprawa",
+  "this is not our matter"
+ ],
+ [
+  "to państwo już nie istnieje",
+  "this state no longer exists"
  ]
 ]

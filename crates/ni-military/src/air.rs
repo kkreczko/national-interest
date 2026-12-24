@@ -37,7 +37,7 @@ pub fn stretch(w: &World, b: &Book, c: &Country, x: &Wing, to: (f64, f64)) -> f6
 
 pub fn station(w: &mut World, b: &Book) {
     let ids: Vec<CountryId> = w.country_ids().filter(|c| w.country(*c).forces.armed).collect();
-    let threat: Vec<f64> = w.country_ids().map(|c| fights(w, c).flat_map(|(_, x)| members(x, 1 - side_of(x, c).unwrap_or(0)).iter()).map(|f| sam(w.country(*f))).sum()).collect();
+    let threat: Vec<f64> = w.slots().map(|c| fights(w, c).flat_map(|(_, x)| members(x, 1 - side_of(x, c).unwrap_or(0)).iter()).map(|f| sam(w.country(*f))).sum()).collect();
     for c in ids {
         let war = main_war(w, c);
         let home: Vec<RegionId> = w.country(c).regions.iter().filter(|r| r.occupied_by.is_none()).map(|r| r.id).collect();

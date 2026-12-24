@@ -18,6 +18,9 @@ const SHOTS := {
 	"population": [4240, 1330, 900, "population"],
 	"tokyo": ["Tokio", 0, 30, ""],
 	"himalaya": [5800, 1880, 420, ""],
+	"split": [4130, 1420, 620, "split"],
+	"split_near": [4090, 1530, 150, "split"],
+	"split_east": [4900, 1250, 2300, "split"],
 }
 
 @onready var map: Node3D = $Map
@@ -58,6 +61,8 @@ func _shot(name: String, bench: bool) -> void:
 	else:
 		at = Vector2(s[0], s[1])
 	map.rig.jump(at, s[2])
+	if s[3] == "split":
+		await _redraw()
 	for i in 50:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
@@ -75,6 +80,29 @@ func _shot(name: String, bench: bool) -> void:
 	times.sort()
 	var mean := (Time.get_ticks_usec() - t) / 1000.0 / n
 	print("%s ms %.2f p95 %.1f worst %.1f gpu %.2f draws %d triangles %d textures %d MB tiles %d" % [name, mean, times[int(n * 0.95)], times[-1], RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, map.ground.tiles])
+
+func _redraw() -> void:
+	var list: Array = map.store.atlas.countries.map(func(c: Array) -> Dictionary: return {"iso3": c[0], "name": {"pl": c[1], "en": c[2]}, "color": c[3]})
+	var at := {}
+	for i in list.size():
+		at[list[i].iso3] = i
+	for x: Array in [["CAT", "Katalonia", "Catalonia", "#d9a520"], ["SCT", "Szkocja", "Scotland", "#2b5fa8"], ["SUN", "Związek Radziecki", "Soviet Union", "#b0303a"]]:
+		at[x[0]] = list.size()
+		list.append({"iso3": x[0], "name": {"pl": x[1], "en": x[2]}, "color": x[3]})
+	var to := {"ESP-CT": "CAT", "GBR-SCT": "SCT"}
+	var owners: Array = []
+	for r: Array in map.store.regions:
+		var iso: String = to.get(r[0], r[1])
+		if iso == "SVK":
+			iso = "CZE"
+		if iso in ["RUS", "UKR", "BLR", "KAZ", "UZB", "TKM", "KGZ", "TJK", "GEO", "ARM", "AZE", "EST", "LVA", "LTU", "MDA"]:
+			iso = "SUN"
+		owners.append(at[iso])
+	Game.defs = {"countries": list}
+	Game.owners = owners
+	var t := Time.get_ticks_msec()
+	await map._on_borders()
+	print("nowe granice ms ", Time.get_ticks_msec() - t)
 
 func _scenario(kind: String) -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)

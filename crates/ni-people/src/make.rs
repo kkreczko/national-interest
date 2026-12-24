@@ -454,7 +454,7 @@ pub fn closeness(w: &World, a: CountryId, b: CountryId) -> f64 {
 pub fn init_services(w: &mut World, d: &GameData) {
     for c in w.country_ids() {
         let t = service_target(w, d, c);
-        let intel: Vec<f32> = w.country_ids().map(|b| if b == c { 1.0 } else { (t[0] * closeness(w, c, b)) as f32 }).collect();
+        let intel: Vec<f32> = w.slots().map(|b| if b == c { 1.0 } else { (t[0] * closeness(w, c, b)) as f32 }).collect();
         let s = &mut w.country_mut(c).services;
         (s.foreign, s.counter, s.cyber, s.loyalty) = (t[0], t[1], t[2], 0.65);
         s.intel = intel;
@@ -468,7 +468,7 @@ pub fn init_agents(w: &mut World, ctx: &Ctx) {
         let f = w.country(x).services.foreign;
         if f < 0.45 { continue; }
         let mut rng = ctx.rng("people.agents", x.0 as u64);
-        let ws: Vec<f64> = w.country_ids().map(|b| if b == x || !w.country(b).full() { 0.0 } else { let share = w.country(x).blocs.iter().any(|k| (k == "EU" || k == "NATO" || k == "CSTO") && w.country(b).in_bloc(k)); w.country(b).econ.m.gdp.max(1.0).log10().powi(3) * closeness(w, x, b) * if share { 0.15 } else { 1.0 } }).collect();
+        let ws: Vec<f64> = w.slots().map(|b| if b == x || !w.country(b).full() { 0.0 } else { let share = w.country(x).blocs.iter().any(|k| (k == "EU" || k == "NATO" || k == "CSTO") && w.country(b).in_bloc(k)); w.country(b).econ.m.gdp.max(1.0).log10().powi(3) * closeness(w, x, b) * if share { 0.15 } else { 1.0 } }).collect();
         for _ in 0..(f * 9.0) as usize {
             let Some(b) = rng.weighted(&ws) else { break };
             let cand: Vec<PersonId> = (0..12).filter_map(|_| rng.pick(&people[b]).copied()).filter(|p| w.person(*p).office != Some(Office::HeadOfGovernment)).collect();

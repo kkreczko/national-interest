@@ -10,6 +10,14 @@
 - Run: `tools/bin/godot --path client`. Without a graphics card: `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json` (software rendering, slow but faithful).
 - `NI_PORT=<port>` connects to a server that is already running, `NI_SERVER=<path>` points to the server binary.
 
+## Borders during a game
+
+- `Game` asks for `world.lands` on entering a game and whenever `status.date.borders` changes, replaces `defs.countries` and `defs.regions[].iso3`, then emits `borders_changed`.
+- `map/store.gd: reassign` sets the new owners, adds new states and fits captions to the shape of the state (`_fit`). The coloured border glow (`glow_*`) is recalculated in a thread, only around the regions that changed (`aura`).
+- A state without a flag file gets a stand-in with three stripes in its own colour (`widgets/flag.gd`).
+- `ui/panels/land.gd`: ownership in the region panel and the "Borders" tab of the foreign panel.
+- To try it: `NI_BORDERS='{"regions":["ESP-CT"],"state":"CAT"}'` in the scene `dev/shots.tscn`; `NI_AFTER` sets how many turns to play afterwards, `NI_FOCUS` where to look (`region:173`, `country:199`).
+
 ## Battle view and military map
 
 - `ui/battle/view.gd`: full-screen view of one battle. Opened by `Game.open_panel.emit("battle", {"battle": id})`, from the Battles tab, from a marker on the map and from the `alert.gd` card. The 3D map is switched off while the view is open.

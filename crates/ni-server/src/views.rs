@@ -83,8 +83,9 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "compare.start" => crate::batch::compare_in_background(s, p),
         "compare.report" => Ok(s.report.lock().unwrap().clone()),
 
+        "world.lands" => s.with(|g| Ok(lands(g))),
         "world.map" => s.with(|g| map(g, who(g, player)?.1, p)),
-        "world.countries" => s.with(|g| Ok(json!(g.engine.world.countries.iter().map(|c| json!({
+        "world.countries" => s.with(|g| Ok(json!(g.engine.world.countries.iter().filter(|c| c.alive()).map(|c| json!({
             "id": c.id, "iso3": c.iso3, "gdp": c.econ.m.gdp / c.econ.m.fx.max(1e-9), "population": c.population(), "growth": c.econ.m.growth, "inflation": c.econ.m.inflation, "unemployment": c.econ.m.unemployment, "approval": c.politics.approval,
             "stability": c.politics.stability, "regime": c.politics.regime, "leader": g.engine.world.people.get(c.politics.leader().i()).map(|p| p.name()), "controller": c.controller })).collect::<Vec<_>>()))),
         "world.country" => s.with(|g| country_view(g, who(g, player)?.1, p)),
@@ -123,7 +124,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
             let kinds: Vec<&str> = p["kinds"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
             let find = p["search"].as_str().unwrap_or("").to_lowercase();
             let mut all: Vec<(EntityRef, f64)> = vec![];
-            for c in w.countries.iter().filter(|c| only.is_none_or(|o| o == c.id)) {
+            for c in w.countries.iter().filter(|c| c.alive() && only.is_none_or(|o| o == c.id)) {
                 if kinds.contains(&"country") { all.push((EntityRef::Country(c.id), 1e6)); }
                 if kinds.contains(&"firm") { all.extend(c.firms.iter().filter(|f| !f.bankrupt).map(|f| (EntityRef::Firm(f.id), f.revenue_y / c.econ.m.fx.max(1e-9)))); }
                 if kinds.contains(&"party") { all.extend((0..c.politics.parties.len()).filter(|i| c.politics.parties[*i].dissolved.is_none()).map(|i| (EntityRef::Party(c.id, i as u8), c.politics.parties[i].polls))); }
@@ -154,6 +155,17 @@ fn event_view(g: &Game, e: &Event) -> Value {
 fn countries(d: &GameData) -> Value {
     let names = |pl: &str, en: &str| json!({"pl": pl, "en": en});
     json!(d.countries.iter().map(|x| json!({"iso3": x.iso3, "iso2": x.iso2, "name": names(&x.name_pl, &x.name_en), "tier": x.tier, "color": x.color, "currency": x.currency, "blocs": x.blocs, "gdp": x.ind("gdp_musd"), "population": x.ind("population"), "continent": x.continent})).collect::<Vec<_>>())
+}
+fn lands(g: &Game) -> Value {
+    let w = &g.engine.world;
+    let mut list = countries(&g.engine.data);
+    for (x, c) in list.as_array_mut().into_iter().flatten().zip(&w.countries) {
+        x["alive"] = json!(c.alive());
+        x["blocs"] = json!(c.blocs);
+        x["currency"] = json!(c.currency);
+        if let Some(s) = w.territory.statehood(c.id) { x["parent"] = json!(s.parent); x["since"] = json!(s.since); }
+    }
+    json!({"stamp": w.territory.stamp, "countries": list, "owner": w.region_loc.iter().map(|l| l.0).collect::<Vec<_>>()})
 }
 fn defs(s: &Shared) -> Value {
     let d = &s.data;

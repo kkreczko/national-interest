@@ -377,6 +377,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     crate::fiscal::access(d, w);
     let outs: Vec<Out> = w.countries.par_iter_mut().map(|c| {
         let mut out = Out { date: e.date, ..Default::default() };
+        if !c.alive() { return out; }
         let mut rng = ctx.rng("economy.month", c.id.0 as u64);
         state::stats(st, c, false);
         crate::effects::track_policies(d, c);

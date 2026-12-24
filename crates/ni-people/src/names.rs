@@ -29,7 +29,7 @@ fn form(s: &str, female: bool, pl: bool) -> String {
 
 impl Names {
     fn weights(&self, d: &CountryDef) -> &Weights {
-        self.map.countries.get(&d.iso3).or_else(|| self.map.continents.get(&d.continent)).unwrap_or_else(|| self.map.continents.values().next().expect("cultures.json: continents"))
+        self.map.countries.get(&d.iso3).or_else(|| self.map.countries.get(d.kin.as_deref()?)).or_else(|| self.map.continents.get(&d.continent)).unwrap_or_else(|| self.map.continents.values().next().expect("cultures.json: continents"))
     }
     pub fn culture(&self, d: &CountryDef, rng: &mut Rng) -> &str {
         let w = self.weights(d);

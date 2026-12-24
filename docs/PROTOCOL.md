@@ -24,6 +24,7 @@ Module methods have the form `<module>.<method>`; every module adds its own sect
 | `law.translate` | `text` | title, `ops`, a plain description, `unsupported`; then `politics.bill` |
 | `press.issue` | `date?`, `country?` | newspaper; a better edited version arrives as `press`. An article has `photo` (`{id, name, female, face, age, country, role}` or null) and `place` (the country for the flag when there is no photo) |
 | `world.map` | `layer`, `good?` | values and owners in the order of regions; society layers: `faith_practice`, `faith_tension`, `epidemic` (share infected; a player sees only diseases already detected), `flight` (danger that drives people out), `refugees` (hosted refugees per inhabitant) |
+| `world.lands` | – | `{stamp, countries[], owner[]}`: the list of states as in `static.defs` with the fields `alive`, `parent`, `since`, and the current owner of every region. `stamp` is also in `game.status` as `date.borders`; when it changes, the client fetches this again |
 | `world.countries`, `world.country {country}`, `world.region {region}` | | |
 | `world.history` | `country`, `metrics[]` | monthly series |
 | `world.explain` | `country`, `metric`, `months` | components of “why?” |
@@ -89,6 +90,14 @@ The parameter `country` is an ISO code or a number; without it, the player's cou
 | `nations.ai` | plan, goals and log of decisions (own country or observer mode) |
 
 Other diplomatic actions: `nations.diplomatic_ties {country, step: break|restore|expel}`, `found_bloc {name, members: [ISO] or comma-separated text, kind: alliance|union}` (every country decides for itself, a refusal is not final), `bloc_stance {bloc, topic: green_deal|treaty|common_army|primacy|migration, stance: support|reject}`, `pledge {country, what: no_troops}`. `nations.demand` also knows `return_object` with the field `object`.
+
+### Borders (`nations.land {region}`, `nations.territory {country?}`)
+`nations.land` returns one region: `held[{country, since, until, kind, basis, cause}]` (who held the region and when), `claims[{country, weight, since, text}]`, `contest` (a disputed change: `holder, loser, basis, lawful, accepted[], total, we_accept`), `autonomy` 0–1, `moving {to, due, kind}`, `crisis {id, stage: demands|declared, support, answer}`, `polls[{question, on, held, yes, turnout, groups[], why[]}]`, `movement` (name of the possible state) and `independence {yes, turnout, why[]}`; for foreign regions rounded to 5 points.
+`nations.territory` covers the whole world: `contests, crises, polls, claims, states, exiles, past`.
+
+Actions: `nations.cede {country, region, price?}`, `request_land {country, region, price?}`, `swap_land {country, region, other}` and `unify {country, into: us|them}` are proposals the other side answers according to its own interests; `price` is a share of the payer's GDP. `referendum {region, question: independence|join, country?}`, `release_region {region, debt?, coin?: own|keep}`, `autonomy {region, level}`, `crisis {crisis, step: autonomy|referendum|release|refuse}`, `recognise {country, step: accept|revoke}`, `land_claim {region, step: raise|drop}`. Peace has the extra terms `cession`: each side keeps what it has taken, except a capital. A declared annexation (`military.occupation`) becomes a real transfer after three months without a front and with weak resistance.
+
+Editor: `editor.border {regions[], country? | state?, kind?, basis?, debt?, coin?, army?, support?}` moves a border at once, without asking anyone. Without `country` a new state is founded (`state`: a code from `data/world/dormant.json`, otherwise it is named after the region).
 
 ### International organisations
 

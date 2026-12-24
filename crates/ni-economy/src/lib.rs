@@ -14,6 +14,7 @@ pub mod net;
 pub mod shadow;
 pub mod stat;
 pub mod state;
+pub mod territory;
 pub mod trade;
 pub mod view;
 pub mod week;
@@ -33,6 +34,7 @@ impl System for Economy {
         for c in &w.countries { if let Err(e) = week::check_goods(&st, c) { panic!("{e}"); } }
     }
     fn month(&self, w: &mut World, ctx: &Ctx) { month::month(&Stat::new(ctx.data), w, ctx); }
+    fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(&Stat::new(ctx.data), w, ctx, change); }
     fn actions(&self) -> Vec<ActionDef> { act::defs() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { act::preview(&Stat::new(ctx.data), ctx.data, w, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { act::apply(&Stat::new(ctx.data), w, ctx, cmd) }
