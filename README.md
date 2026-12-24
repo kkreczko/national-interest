@@ -82,7 +82,7 @@ Everything is done from the panels on the left edge; the map behind them shows r
 | Powers | the president, the constitutional court, the second chamber, regional governments: everyone who can say no |
 | Society | social groups, their views and mood, protests, faiths, public health, generations |
 | People | every politician, officer, executive and journalist as a person you can talk to |
-| Intelligence | surveillance, agents, blackmail, sabotage, cyberattacks, leaks and the hunt for their source |
+| Intelligence | surveillance and full vetting of a person, agents, blackmail and fabricated dirt, intimidation, quiet deaths, sabotage, cyberattacks, leaks and the hunt for their source; the stories circulating at home and abroad, campaigns, censorship and its price |
 | Diplomacy | relations, treaties, sanctions, blocs, the UN and other organisations, demands and threats |
 | Military | forces, fronts, battles you can command, air force, navy, strategic strikes, nuclear weapons |
 | Science | technology fields measured as a development year, breakthroughs, races, megaprojects |
@@ -96,6 +96,7 @@ A few rules worth knowing before the first turn:
 - **Nothing is free and nothing is hidden behind a rule.** Prices, interest rates, bankruptcies and migration correct what you break. Almost every number has a "why?" that shows its causes.
 - **People remember.** Each decision has real winners and losers computed by the simulation. A tax audit that cuts a large firm's profit turns the MP who depends on that firm against you, and they will lobby, vote against you, fund the opposition or talk to the press.
 - **Secrets leak for a reason.** You choose who is told about a secret plan. Nobody leaks by dice roll: someone talks because they have a motive and access to a journalist. If only one person knew, you know who it was.
+- **Stories have a life of their own.** What people believe grows out of real conditions (prices, a war next door, a scandal), spreads through social groups and across borders, competes for attention and fades. You can start a campaign, amplify or answer a story, trace and expose a foreign one, or censor, which works at first and costs trust, most of all when it comes out.
 - **Power can be lost.** Elections, coalition break-ups, coups and revolutions end governments. You play the state, so after losing power you continue with the next government, its programme and its constraints.
 - **War is fought on a front.** Formations, supply, terrain and weather decide battles; you can command a battle yourself in the tactical view or leave it to your generals. Escalation up to nuclear weapons is possible and has a price.
 
