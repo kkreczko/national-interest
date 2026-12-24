@@ -39,7 +39,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
             add("relief", json!({"disaster": id, "budget": budget, "_turn": (w.date.0 / 2).to_string()}), a.clone(), &[("stability", 0.35 * hot), ("survival", 0.45 * hot), ("prestige", 0.05)]);
         }
         let harsh = !matches!(g.kind, HeatWave | ColdWave | Drought);
-        if harsh && g.troops <= 0.0 && c.military.personnel > 2.0 && g.force > 0.4 { add("army", json!({"disaster": id, "troops": (0.4 + 0.004 * g.sites.iter().map(|s| s.exposed).sum::<f64>()).min(c.military.personnel * 0.2).min(60.0)}), a.clone(), &[("stability", 0.25 * hot), ("survival", 0.35 * hot)]); }
+        if harsh && g.troops <= 0.0 && c.military.personnel > 2000.0 && g.force > 0.4 { add("army", json!({"disaster": id, "troops": (0.4 + 0.004 * g.sites.iter().map(|s| s.exposed).sum::<f64>()).min(c.military.personnel / 1000.0 * 0.2).min(60.0)}), a.clone(), &[("stability", 0.25 * hot), ("survival", 0.35 * hot)]); }
         if g.troops > 0.0 && g.force < 0.35 { add("army", json!({"disaster": id, "troops": 0.0, "_turn": "back"}), a.clone(), &[("security", 0.25)]); }
         if (g.kind == Drought || how > 45.0) && !act::FOOD.iter().all(|k| d.find_good(k).is_none_or(|x| c.econ.reserves[x.i()] <= 1e-9)) && g.food < 0.2 { add("reserves", json!({"disaster": id, "weeks": 3.0}), a.clone(), &[("stability", 0.3 * hot), ("survival", 0.25 * hot)]); }
         if n * 6.0 + 0.03 * g.loss > gdp * 0.0025 && g.appeal.is_none_or(|x| w.date.months_since(x) > 5) && (g.dead >= 50.0 || g.displaced >= 10.0 || g.kind == Drought) { add("appeal", json!({"disaster": id, "_turn": (w.date.0 / 6).to_string()}), a.clone(), &[("survival", 0.45 * hot), ("stability", 0.3 * hot), ("prestige", if open { -0.05 } else { -0.3 })]); }
