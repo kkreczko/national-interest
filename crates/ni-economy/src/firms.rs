@@ -3,7 +3,7 @@ use ni_core::{ledger::Ledger, prelude::*};
 
 pub const HOLD_WEEKS: f64 = 7.0;
 
-pub struct Env { pub date: Date, pub world_price: f64, pub world_infl: f64, pub world_real: f64, pub world_score: f64 }
+pub struct Env { pub date: Date, pub world_price: f64, pub world_infl: f64, pub world_real: f64, pub world_score: f64, pub frontier: f64, pub edge: f64 }
 
 #[derive(Default)]
 pub struct Out { pub remit: Vec<(Remit, f64)>, pub notes: Vec<Note>, pub aid: f64, pub date: Date }
@@ -24,7 +24,7 @@ pub struct Rates { pub corp: f64, pub audit_large: f64, pub audit_small: f64, pu
 fn unit_cost(st: &Stat, d: &GameData, x: &EconX, price: &[f64], i: usize) -> f64 {
     let mut p = 0.0;
     st.invest(i, |g, a| p += a * price[g]);
-    d.industries[i].capital * WEEKS_PER_YEAR * x.cap_scale * uref(st, i) * p
+    d.industries[i].capital * WEEKS_PER_YEAR * x.cap_scale * uref(st, i) * p / if st.id.power.contains(&i) { crate::growth::boost(st, x, i) } else { 1.0 }
 }
 
 pub fn level(l: &mut Ledger, acc: Acc, to: f64) {
@@ -68,15 +68,20 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     if !frozen { x.real_slow += (rr - x.real_rate0 - x.real_slow) / 36.0; }
     let mut run = vec![(0.0, 0.0); st.ni];
     for p in plants.iter().filter(|p| regions_free[p.region as usize]) { let v = &mut run[p.industry.i()]; v.0 += p.capacity * p.utilization; v.1 += p.capacity; }
-    for (i, (made, all)) in run.into_iter().enumerate() { let now = if all > 0.0 && !frozen { made / all / x.run0[i] } else { 1.0 }; x.busy[i] += (now - x.busy[i]) * 0.12; }
+    for (i, (made, all)) in run.into_iter().enumerate() { let now = if all > 0.0 && !frozen { made / all / x.run0[i] } else { 1.0 }; x.busy[i] += (now - x.busy[i]) * 0.12; if all > 0.0 && !frozen { x.run0[i] = (x.run0[i] + (made / all - x.run0[i]) / 120.0).clamp(0.15, 1.0); } }
     let drive = 0.08 * (m.business_confidence - 0.5) - 0.03 * (regulation - 0.45);
-    if frozen { x.drive0 = drive; x.calm0 = calm; x.rate_gap = x.growth_gap.clamp(0.0, 0.06); } else { x.rate_gap += (x.tfp_trend.max(0.0) + 0.002 - x.rate_gap) / 48.0; }
+    if frozen { x.drive0 = drive; x.calm0 = calm; x.rate_gap = (x.growth_gap + x.crowd).clamp(0.0, 0.11); x.force1 = x.labor_force; } else {
+        if x.force1 > 0.0 { x.crowd += (((x.labor_force / x.force1).max(0.5).ln() * 12.0).clamp(-0.05, 0.05) - x.crowd) / 24.0; }
+        x.force1 = x.labor_force;
+        x.rate_gap += ((x.tfp_trend + x.crowd).max(0.0) - x.rate_gap) / 24.0;
+    }
     let pace = if frozen { 0.0 } else { crate::state::pace(x) };
     let ahead = 1.0 + 3.0 * pace;
     let grow = crate::state::pace(x).max(0.0);
     let after = (1.0 - t.corp * 0.8) / (1.0 - x.policy_ref_corporate * 0.8);
     if !frozen { let (p, q) = x.ind_pnl.iter().enumerate().fold((0.0, 0.0), |a, (i, v)| (a.0 + v.revenue.max(0.0) * (x.busy[i] - 1.0), a.1 + v.revenue.max(0.0))); if q > 0.0 { x.idle += (p / q - x.idle) / 36.0; } }
     let idle = x.idle;
+    let hands = if frozen || x.u_base <= 0.0 { 0.0 } else { (0.25 * (m.unemployment - x.u_base - 0.02).clamp(0.0, 0.2) + 0.08 * (0.97 - x.part_wage).clamp(0.0, 0.4)) * (1.0 + idle / 0.04).clamp(0.0, 1.0) };
     let rate: Vec<f64> = (0..st.ni).map(|i| {
         let trend = x.rate_gap;
         if frozen { return st.dep[i] + trend; }
@@ -85,16 +90,17 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let usual = st.dep[i] + trend;
         let dear = (rr - x.real_rate0).clamp(-0.05, 0.1);
         let dear = if dear < 0.0 { dear * (1.0 + idle / 0.04).clamp(0.0, 1.0) } else { dear };
-        let push = 0.125 * util + 0.06 * margin - 0.2 * dear + 0.2 * x.outlook[i].clamp(-0.2, 0.2) + drive - x.drive0;
+        let push = 0.18 * util + 0.06 * margin - 0.2 * dear + 0.2 * x.outlook[i].clamp(-0.2, 0.2) + drive - x.drive0 + hands;
         let mut r = usual * (push / usual.max(0.01)).clamp(-3.0, 1.2).exp();
         if i == st.id.power[2] && !nuclear_ok { r = 0.0; }
         if i == st.id.power[0] { r -= 0.05 * green; }
         if i == st.id.power[3] { r += 0.02 * green + 1.5 * subs[3].1; }
-        r *= calm / x.calm0;
+        r *= 1.0 - 0.5 * law.staff - 0.25 * law.heirs - 0.25 * law.wary;
+        r *= calm / x.calm0 * crate::growth::boost(st, x, i).powi(if st.id.power.contains(&i) { 3 } else { 0 });
         r.clamp(0.0, 0.3)
     }).collect();
 
-    let lure = |regions: &[Region], r: u16, i: usize| if frozen || i != st.id.i_real_estate { 1.0 } else { let h = &regions[r as usize].econ.home; if h.count > 0.0 { h.pull } else { 1.0 } };
+    let lure = |regions: &[Region], r: u16, i: usize| if frozen || i != st.id.i_real_estate { 1.0 } else { let h = &regions[r as usize].econ.home; (if h.count > 0.0 { h.pull } else { 1.0 }) * (1.0 - law.shell) };
     let mut firm_value = vec![0.0; nf];
     let mut small_value = vec![0.0; nr];
     let mut want_firm = vec![0.0; nf];
@@ -177,7 +183,8 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         x.capex_goal += want;
         if frozen { let flow = ((net + loan - r - spent * (1.0 + 3.0 * grow) - grow * 1.35 * running) / (1.0 + grow / 0.3)).max(0.0); level(ledger, fi.acc, 1.35 * running + flow / 0.3); }
         let cash = ledger.balance(fi.acc);
-        let extra = ((cash - 1.35 * running).max(0.0) * 0.3).min((net.max(0.0) + (cash - 3.0 * running).max(0.0)) * 1.0);
+        let short = if frozen || want <= 0.0 { 1.0 } else { (0.1 + 0.9 * share_firm[f]).powi(2) };
+        let extra = short * ((cash - 1.35 * running).max(0.0) * 0.3).min((net.max(0.0) + (cash - 3.0 * running).max(0.0)) * 1.0);
         if extra > 0.0 { owners_pay.push((f, extra)); }
         fi.pnl.other = 0.0;
         let first = fi.profit_hist.is_empty();
@@ -245,7 +252,8 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         x.capex_goal += want;
         if frozen { let flow = ((net + loan - rep - spent * (1.0 + 3.0 * grow) - grow * 1.35 * running) / (1.0 + grow / 0.4)).max(0.0); level(ledger, acc, 1.35 * running + flow / 0.4); }
         let cash = ledger.balance(acc);
-        let draw = ((cash - 1.35 * running).max(0.0) * 0.4).min(net.max(0.0) + (cash - 2.5 * running).max(0.0));
+        let short = if frozen || want <= 0.0 { 1.0 } else { (0.1 + 0.9 * share_small[r]).powi(2) };
+        let draw = short * ((cash - 1.35 * running).max(0.0) * 0.4).min(net.max(0.0) + (cash - 2.5 * running).max(0.0));
         let by: f64 = e.small_by.iter().map(|v| v.max(0.0)).sum();
         for (s, b) in e.small_by.iter().enumerate() {
             let part = if by > 0.0 { b.max(0.0) / by } else if s == Sec::Service as usize { 1.0 } else { 0.0 };
@@ -279,7 +287,9 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         }
         let rest = v * free;
         let tax = ledger.pay(fi.acc, gov, rest * t.capital * t.effort * 0.8, Flow::CapitalTax);
-        spread_owners(ledger, regions, &heads, all, fi.acc, rest - tax, Flow::Dividend);
+        let crew = (rest - tax) * law.staff * f64::from(u8::from(!frozen));
+        if crew > 0.0 { spread_staff(ledger, regions, &heads, all, fi.acc, crew); }
+        spread_owners(ledger, regions, &heads, all, fi.acc, rest - tax - crew, Flow::Dividend);
     }
 
     x.month_budget.push(("dividends".into(), state_income));
@@ -303,7 +313,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         p.building += add;
         let ready = p.building * x.capex_done.clamp(0.1, 1.0) / 8.0;
         p.building -= ready;
-        p.capacity = p.capacity * (1.0 - st.dep[i] / 12.0) + ready;
+        p.capacity = p.capacity * (1.0 - (st.dep[i] - crate::growth::wells(x, i)) / 12.0) + ready;
     }
     if !frozen { for (r, (a, b)) in regions.iter_mut().zip(&started) { if *b > 0.0 { r.econ.home.built = a / b; } } }
     let plain: f64 = mix.iter().sum();
@@ -329,6 +339,11 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         if v > 0.0 { ledger.pay(f.acc, acc, v, Flow::AssetSale); }
     }
     settle_plants(st, plants, firms);
+}
+
+fn spread_staff(l: &mut Ledger, regions: &mut [Region], heads: &[f64], all: f64, from: Acc, v: f64) {
+    const WHO: [(usize, f64); 4] = [(0, 0.35), (2, 0.35), (3, 0.2), (4, 0.1)];
+    for (r, h) in regions.iter_mut().zip(heads) { if *h > 0.0 { for (k, s) in WHO { let q = l.pay(from, r.groups[k].acc, v * h / all * s, Flow::Dividend); r.econ.other_income[k] += q; } } }
 }
 
 pub fn spread_owners(l: &mut Ledger, regions: &mut [Region], heads: &[f64], all: f64, from: Acc, v: f64, flow: Flow) -> f64 {

@@ -98,9 +98,8 @@ impl Engine {
 
     pub fn step_week(&mut self) {
         let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
-        for s in &self.systems { let t = std::time::Instant::now(); s.week(&mut self.world, &ctx); *self.spent.entry(format!("{} week", s.id())).or_default() += t.elapsed().as_secs_f64() * 1000.0; }
+        for s in &self.systems { let t = std::time::Instant::now(); s.week(&mut self.world, &ctx); *self.spent.entry(format!("{} week", s.id())).or_default() += t.elapsed().as_secs_f64() * 1000.0; if self.paranoid { self.check().unwrap_or_else(|e| panic!("{} {:?}: {e}", s.id(), self.world.date)); } }
         self.world.week += 1;
-        if self.paranoid { self.check().unwrap_or_else(|e| panic!("{e}")); }
     }
     fn decide(&mut self, llm_fallback: &[CountryId]) {
         use rayon::prelude::*;
@@ -120,7 +119,7 @@ impl Engine {
         }
         if self.world.week < WEEKS_PER_MONTH { self.step_week(); return false; }
         let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
-        for s in &self.systems { let t = std::time::Instant::now(); s.month(&mut self.world, &ctx); *self.spent.entry(format!("{} month", s.id())).or_default() += t.elapsed().as_secs_f64() * 1000.0; }
+        for s in &self.systems { let t = std::time::Instant::now(); s.month(&mut self.world, &ctx); *self.spent.entry(format!("{} month", s.id())).or_default() += t.elapsed().as_secs_f64() * 1000.0; if self.paranoid { self.check().unwrap_or_else(|e| panic!("{} {:?}: {e}", s.id(), self.world.date)); } }
         if self.world.date.month() == 12 { for s in &self.systems { s.year(&mut self.world, &ctx); } }
         if self.paranoid { self.check().unwrap_or_else(|e| panic!("{e}")); }
         for c in &mut self.world.countries { c.econ.ledger.close_month(); c.explain.close_month(); }
@@ -164,6 +163,17 @@ impl Engine {
         for c in &self.world.countries {
             c.econ.ledger.check().map_err(|e| format!("{} {:?}: {e}", c.iso3, self.world.date))?;
             for (k, v) in metrics(c) { if !v.is_finite() { return Err(format!("{} {k} = {v}", c.iso3)); } }
+            if let Some(k) = c.policies.iter().position(|x| !x.is_finite()) { return Err(format!("{} policy {} = {}", c.iso3, self.data.policies[k].id, c.policies[k])); }
+            if c.alive() && (c.econ.m.gdp <= 0.0 || c.econ.m.gdp_real <= 0.0) { return Err(format!("{} GDP {} real {}", c.iso3, c.econ.m.gdp, c.econ.m.gdp_real)); }
+            let state = [("stability", c.politics.stability), ("legitimacy", c.politics.legitimacy), ("approval", c.politics.approval), ("trust", c.society.trust), ("health", c.society.health), ("education", c.society.education)];
+            if let Some((k, v)) = state.iter().find(|x| !x.1.is_finite()) { return Err(format!("{} {k} = {v}", c.iso3)); }
+            for r in &c.regions {
+                let state = [("damage", r.damage), ("unrest", r.unrest), ("output", r.econ.gdp_y), ("housing", r.econ.housing)];
+                if let Some((k, v)) = state.iter().find(|x| !x.1.is_finite()) { return Err(format!("{} region {} {k} = {v}", c.iso3, r.id.0)); }
+                if let Some(k) = r.groups.iter().position(|g| ![g.size, g.mood, g.approval, g.radicalism, g.fear].iter().all(|x| x.is_finite())) { return Err(format!("{} region {} group {k}: mood {} approval {} radicalism {} fear {} size {}", c.iso3, r.id.0, r.groups[k].mood, r.groups[k].approval, r.groups[k].radicalism, r.groups[k].fear, r.groups[k].size)); }
+            }
+            for r in &c.regions { if let Some(x) = r.pop.ages.iter().flatten().find(|x| !x.is_finite() || **x < -1e-9) { return Err(format!("{} region {} age group of {x} thousand", c.iso3, r.id.0)); } }
+            for r in &c.regions { if !r.pop.total().is_finite() || r.pop.faith.share.iter().any(|x| !x.is_finite()) { return Err(format!("{} region {} population {} faiths {:?}", c.iso3, r.id.0, r.pop.total(), r.pop.faith.share)); } }
             for r in &c.regions { if let Some(g) = r.econ.stock.iter().position(|x| !x.is_finite() || *x < -1e-6) { return Err(format!("{} region {} stock {} = {}", c.iso3, r.id.0, self.data.goods[g].id, r.econ.stock[g])); } }
         }
         Ok(())

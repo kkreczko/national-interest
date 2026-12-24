@@ -176,9 +176,9 @@ func _currency() -> void:
 		add(Cards.attach(Kit.para(Kit.t("money.intervening", {"n": _usd(absf(v.intervention_usd.monthly)), "months": int(v.intervention_usd.months)}), 15), "intervention"))
 	for s in v.swaps:
 		add(Cards.attach(Kit.row([Kit.wide(Kit.text(Kit.t("money.swap", {"who": s.name}), 15)), Kit.number(_usd(s.usd))]), "swap"))
-	if v.imf != null:
-		add(Cards.attach(Kit.para(Kit.t("money.imf", {"n": _usd(v.imf.owed_usd), "limit": I18n.percent(v.imf.deficit_limit)}), 15, Look.TEXT if v.imf.ok else Look.RED), "imf"))
-	add(Kit.flow([Panels.act("economy.intervene"), Panels.act("economy.reserve_mix"), Panels.act("economy.swap_line"), Panels.act("economy.imf_loan"), Panels.act("economy.redenominate")], 6))
+	for k in v.credits:
+		add(Cards.attach(Kit.para(Kit.t("money.credit." + str(k.kind), {"n": _usd(k.owed_usd), "rate": I18n.percent(k.rate)}), 15, Look.TEXT if k.missed == 0 else Look.RED), "official_credit"))
+	add(Kit.flow([Panels.act("economy.intervene"), Panels.act("economy.reserve_mix"), Panels.act("economy.swap_line"), Panels.act("economy.redenominate")], 6))
 	section(Kit.t("money.other_regimes"), "fx_regime")
 	for g in x.regimes:
 		var k := Kit.col(4)

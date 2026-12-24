@@ -36,6 +36,7 @@ pub struct Ledger {
     last_month: Vec<i64>,
 }
 pub const SCALE: f64 = 1e6;
+const LIMIT: i64 = i64::MAX / 4;
 fn to_i(x: f64) -> i64 { if x.is_finite() { (x * SCALE).round() as i64 } else { 0 } }
 
 impl Ledger {
@@ -53,25 +54,27 @@ impl Ledger {
         let mut a = to_i(amount);
         if a <= 0 { return 0.0; }
         if !self.overdraft[f] { a = a.min(self.bal[f].max(0)); }
+        if f != t { a = a.min(LIMIT.saturating_sub(self.bal[t])).min(self.bal[f].saturating_add(LIMIT)).max(0); }
         self.bal[f] -= a;
         self.bal[t] += a;
-        self.month[flow as usize] += a;
+        self.month[flow as usize] = self.month[flow as usize].saturating_add(a);
         a as f64 / SCALE
     }
     pub fn issue(&mut self, to: Acc, amount: f64, flow: Flow) -> f64 {
-        let a = to_i(amount).max(0);
+        let a = to_i(amount).min(LIMIT.saturating_sub(self.bal[to.0 as usize])).min(LIMIT.saturating_sub(self.issued)).max(0);
         self.bal[to.0 as usize] += a;
         self.issued += a;
-        self.month[flow as usize] += a;
+        self.month[flow as usize] = self.month[flow as usize].saturating_add(a);
         a as f64 / SCALE
     }
     pub fn retire(&mut self, from: Acc, amount: f64, flow: Flow) -> f64 {
         let f = from.0 as usize;
         let mut a = to_i(amount).max(0);
         if !self.overdraft[f] { a = a.min(self.bal[f].max(0)); }
+        a = a.min(self.bal[f].saturating_add(LIMIT)).min(self.issued.saturating_add(LIMIT)).max(0);
         self.bal[f] -= a;
         self.issued -= a;
-        self.month[flow as usize] += a;
+        self.month[flow as usize] = self.month[flow as usize].saturating_add(a);
         a as f64 / SCALE
     }
     pub fn issued(&self) -> f64 { self.issued as f64 / SCALE }
@@ -105,6 +108,14 @@ mod tests {
         assert_eq!(l.pay(b, a, f64::NAN, Flow::Other), 0.0);
         l.retire(b, 4.0, Flow::Repayment);
         assert_eq!((l.balance(a), l.balance(b), l.balance(g), l.issued()), (3.0, 6.0, -3.0, 6.0));
+        l.check().unwrap();
+    }
+    #[test]
+    fn huge_sums_saturate_instead_of_wrapping() {
+        let mut l = Ledger::new();
+        let (a, b, g) = (l.open(AccKind::Group, false), l.open(AccKind::Firm, false), l.open(AccKind::Gov, true));
+        for _ in 0..12 { l.issue(a, 1e13, Flow::Loan); l.pay(a, b, 1e13, Flow::Consumption); l.pay(g, a, 1e13, Flow::Pension); l.retire(g, 1e13, Flow::Repayment); }
+        for x in [a, b, g] { assert!(l.balance(x).abs() < 3e12, "{}", l.balance(x)); }
         l.check().unwrap();
     }
 }

@@ -31,7 +31,10 @@
 "violent_games": {"want": {"software": -0.015, "consumer_electronics": -0.01}},
 "foreign_media": {"want": {"media": -0.12}},
 "private_property": {"run": {"*": -0.08}, "crew": {"*": 0.12}, "undeclared": 0.08},
-"landlords": {"vacancy": 0.03, "run": {"real_estate": -0.03}}
+"landlords": {"vacancy": 0.03, "run": {"real_estate": -0.03}},
+"foreign_land": {"want": {"construction": -0.02}, "fat": {"grain_farming": -0.04, "livestock_farming": -0.04, "real_estate": -0.02}, "wary": 0.15, "slow": 24},
+"emigration": {"labor": 0.012, "crew": {"*": 0.012, "software_ind": 0.05, "research_ind": 0.05, "business_ind": 0.03, "healthcare_ind": 0.02}, "undeclared": 0.01, "wary": 0.35, "slow": 36},
+"inherited_wealth": {"heirs": 1.0, "undeclared": 0.008, "wary": 0.3}
 },
 "limit": {
 "homes": {"vacancy": 0.02},
@@ -52,7 +55,13 @@
 "cash": {"undeclared": -0.015},
 "foreign_workers": {"labor": -0.02},
 "civic_service": {"labor": -0.008},
-"retail_size": {"crew": {"retail_ind": 0.06}, "fat": {"retail_ind": 0.15}}
+"retail_size": {"crew": {"retail_ind": 0.06}, "fat": {"retail_ind": 0.15}},
+"women_boards": {"crew": {"*": 0.0015}, "labor": 0.004, "slow": 36},
+"solar_roofs": {"want": {"electricity": -0.14, "construction": 0.05}, "slow": 60},
+"worker_ownership": {"staff": 0.5, "crew": {"*": -0.012}, "wary": 0.3, "slow": 24},
+"local_content": {"home": 0.7, "fat": {"retail_ind": 0.08}, "slow": 18},
+"reserve_income": {"shell": 0.2, "fat": {"real_estate": -0.08}, "slow": 60},
+"cash_right": {"undeclared": 0.008, "want": {"finance": -0.015}, "crew": {"retail_ind": 0.004}}
 },
 "levy": {
 "sugar": {"want": {"beverages": -0.8, "processed_food": -0.15}},

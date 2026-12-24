@@ -224,7 +224,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
         intensity: s.intensity.clone(), intensity0: s.intensity.clone(), fill: vec![1.0; ng], cost: vec![1.0; ni], cost0: vec![1.0; ni], mix: s.mix.clone(), mix0: s.mix.clone(), crew, pay, margin0: vec![0.0; ni], margin: vec![0.0; ni], outlook: vec![0.0; ni],
         output: x_week.clone(), output0: x_week.clone(), knowhow: vec![1.0; ni], ind_pnl: vec![Pnl::default(); ni], ind_avg: vec![Pnl::default(); ni], infeed: vec![1.0; ni], va_base: vec![0.0; ni], cpi_base: vec![1.0; ng],
         wage: [1.0; 3], cap_scale: s.cap_scale, labor_force: lf, participation: part, retire0: c.policies[st.p.retirement_age], hours0: c.policies[st.p.working_week], pw0: c.policies[st.p.public_wages], employed0: jobs,
-        expected: ind("inflation").clamp(0.0, 0.6), credit: 1.0, funding: 1.0, trust_bank: 0.8, logistics: 1.0, gwh: s.gwh, tax_effort: 0.8, welfare_cov: 1.0, dispatch: POWER_LOAD, policy_ref_corporate: c.policies[st.p.corporate_tax],
+        expected: foreseen(ind("inflation").clamp(0.0, 0.6), c.policies[st.p.inflation_target], c.policies[st.p.cb_independence]), credit: 1.0, funding: 1.0, trust_bank: 0.8, logistics: 1.0, gwh: s.gwh, tax_effort: 0.8, welfare_cov: 1.0, dispatch: POWER_LOAD, grip: [1.0; 4], policy_ref_corporate: c.policies[st.p.corporate_tax],
         capex_plan: s.inv.iter().map(|v| v / WEEKS_PER_YEAR).collect(), gov_plan: vec![0.0; ng], cpi_now: 1.0, u_natural: ind("unemployment"), depreciation: 0.06,
         policy_prev: c.policies.clone(), policy_cause: vec![None; c.policies.len()], logistics0: 1.0, haul: 1.0, fund: 0.0, energy_sub0: 0.0, lng_in: 1e15, lng_out: 1e15, invest_tilt: tilt, norm: vec![], run0: vec![], plan_gdp: 0.0, plan_k: 1.0, mood0: [0.0; 2], busy: vec![1.0; ni], drive0: 0.0, calm0: 1.0, rate_gap: 0.0, tax_wage: ind("corruption"), mil0: ind("mil_personnel"), program_goods: vec![0.0; ng], gdp0: gdp,
         ..Default::default()
@@ -287,7 +287,8 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     for (r, n) in c.regions.iter().zip(&small) { if let Some(a) = r.econ.small_acc { money += l.issue(a, *n, Flow::Loan); } }
     let v = s.inv.iter().sum::<f64>() / WEEKS_PER_YEAR * 12.0;
     money += l.issue(capex, v, Flow::Loan);
-    let nest = (3.0 + kusd.sqrt() * 1.6).clamp(3.0, 14.0);
+    let thrift = ((1.0 - ind("priv_cons") - ind("gov_cons")).clamp(0.08, 0.5) / 0.23).powf(0.7);
+    let nest = ((2.5 + 0.12 * kusd) * thrift).clamp(3.0, 12.0);
     let flow = gdp * ind("priv_cons").clamp(0.3, 0.95) / 12.0;
     for (ri, r) in c.regions.iter().enumerate() {
         for (k, g) in r.groups.iter().enumerate() {
@@ -302,14 +303,15 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     b.domestic = debt - b.bank - b.central - b.foreign;
     x.bonds = b;
     let reserves = ind("reserves_musd");
-    let equity = 0.1 * (ind("credit_gdp") * gdp).max(0.1 * gdp);
+    let equity = def.ind.get("bank_capital").copied().unwrap_or(0.1) * (ind("credit_gdp") * gdp).max(0.1 * gdp);
     l.issue(c.econ.bank, equity, Flow::Loan);
     money += equity;
     let gap = money - b.bank - b.central - reserves;
     let loans = gap.max(0.12 * gdp);
     c.econ.loans = loans;
     c.econ.bank_equity = equity;
-    x.hh_loans = loans * (0.25 + 0.35 * (kusd / 60.0).min(1.0));
+    x.hh_loans = match def.ind.get("hh_debt_gdp") { Some(v) => (v * gdp).min(0.7 * loans), None => loans * (0.25 + 0.35 * (kusd / 60.0).min(1.0)) };
+    x.homes.over = def.ind.get("house_gap").copied().unwrap_or(0.0);
     let firm_debt = loans - x.hh_loans;
     let all_value: f64 = value.iter().sum::<f64>() + small_value.iter().sum::<f64>() + 1e-9;
     for (f, v) in firms.iter_mut().zip(&value) { f.debt = firm_debt * v / all_value; }
@@ -340,15 +342,19 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     m.energy_security = 0.7;
     m.exports = s.e.iter().sum();
     m.imports = s.m.iter().sum();
-    m.revenue = ind("gov_rev_gdp") * gdp;
-    m.spending = ind("gov_exp_gdp") * gdp;
+    m.revenue = crate::calib::budget(def)[0] * gdp;
+    m.spending = crate::calib::budget(def)[1] * gdp;
     x.cheap = [calib::cheap_debt(def), 1.0 - c.policies[st.p.capital_controls], c.policies[st.p.cb_independence]];
     x.reach = [1.5, 1.6, 1.5, 1.3, 0.6, 1.0];
     x.avg_yield = m.bond_yield * 0.8 * x.cheap[0];
-    x.neutral = (calib::usual_yields(def).0 - infl - 0.75 * (infl - c.policies[st.p.inflation_target].max(0.6 * infl))).max(-0.6);
-    x.real_rate0 = crate::state::fisher(m.loan_rate, x.expected);
+    x.neutral = (calib::usual_yields(def).0 - x.expected - 0.9 * (0.5 * (infl + x.expected) - c.policies[st.p.inflation_target].max(0.6 * infl))).clamp(-0.6, 0.02);
+    let now = crate::state::fisher(m.loan_rate, x.expected);
+    let usual = x.neutral + m.loan_rate - m.policy_rate - now;
+    x.real_rate0 = now + 0.3 * usual.max(0.0) + 0.5 * (usual - 0.015).max(0.0);
     c.econ.x = x;
 }
+
+fn foreseen(infl: f64, target: f64, indep: f64) -> f64 { let k = (1.0 - 0.75 * indep + 4.0 * (infl - 0.12).max(0.0)).min(1.0); if infl > target { target + (infl - target) * k } else { infl } }
 
 pub fn init(w: &mut World, ctx: &Ctx) {
     let d = ctx.data;

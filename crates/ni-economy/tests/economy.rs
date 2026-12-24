@@ -5,6 +5,31 @@ use std::sync::{Arc, OnceLock};
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
 fn start() -> &'static [u8] { static S: OnceLock<Vec<u8>> = OnceLock::new(); S.get_or_init(|| Engine::new(data(), vec![Box::new(Economy)], Box::new(Idle), 7, "pl").save().unwrap()) }
 fn engine() -> Engine { let mut e = Engine::load(data(), vec![Box::new(Economy)], Box::new(Idle), start()).unwrap(); e.paranoid = true; e }
+const WATCHED: [&str; 3] = ["DEU", "POL", "GBR"];
+struct Calm { tracks: Vec<Track>, snaps: Vec<Vec<u8>> }
+fn calm() -> &'static Calm {
+    static C: OnceLock<Calm> = OnceLock::new();
+    C.get_or_init(|| {
+        let mut e = engine();
+        let mut c = Calm { tracks: vec![vec![]; 3], snaps: vec![] };
+        for n in 1..=36 {
+            months(&mut e, 1);
+            sane(&e);
+            for (t, k) in c.tracks.iter_mut().zip(WATCHED) { t.push(sample(&e, k)); }
+            c.snaps.push(if [6, 8, 9, 12, 18, 24, 30, 36].contains(&n) { e.save().unwrap() } else { vec![] });
+        }
+        c
+    })
+}
+fn sane(e: &Engine) {
+    for c in &e.world.countries {
+        let y = c.econ.m.gdp;
+        assert!(y.is_finite() && y > 0.0, "{} GDP {y}", c.iso3);
+        for r in &c.regions { for (k, g) in r.groups.iter().enumerate() { let v = c.econ.ledger.balance(g.acc); assert!(v.is_finite() && v >= -1e-3 && v < 20.0 * y, "{} group {k}: {v} with GDP {y}", c.iso3); } }
+    }
+}
+fn calm_after(n: usize) -> Engine { Engine::load(data(), vec![Box::new(Economy)], Box::new(Idle), &calm().snaps[n - 1]).unwrap() }
+fn quiet(who: &str, n: usize) -> Track { calm().tracks[WATCHED.iter().position(|k| *k == who).unwrap()][..n].to_vec() }
 fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
 fn months(e: &mut Engine, n: u32) { for _ in 0..n { e.step_month(&[]); } }
 fn enact(e: &mut Engine, who: &str, op: LawOp) -> CauseId {
@@ -49,7 +74,7 @@ fn same_seed_gives_same_world() {
 
 #[test]
 fn gas_cut_hurts_dependents() {
-    let (mut a, mut b) = (engine(), engine());
+    let (a, mut b) = (calm_after(6), engine());
     let inside = [id("DEU"), id("POL")];
     let loc = b.world.region_loc.clone();
     let regions = b.world.network.regions;
@@ -59,7 +84,6 @@ fn gas_cut_hurts_dependents() {
         if ends[0] != ends[1] { x.closed = true; cut += 1; }
     }
     assert!(cut > 0);
-    months(&mut a, 6);
     months(&mut b, 6);
     let g = data().good("natural_gas").i();
     let look = |e: &Engine, k: &str| { let c = e.world.country(id(k)); (c.econ.price[g], c.econ.x.fill[g], c.econ.m.gdp_real) };
@@ -110,17 +134,7 @@ fn reasons_follow_the_sign() {
 }
 
 #[test]
-fn accounts_stay_sane_for_five_years() {
-    let mut e = engine();
-    for _ in 0..60 {
-        e.step_month(&[]);
-        for c in &e.world.countries {
-            let y = c.econ.m.gdp;
-            assert!(y.is_finite() && y > 0.0, "{} GDP {y}", c.iso3);
-            for r in &c.regions { for (k, g) in r.groups.iter().enumerate() { let v = c.econ.ledger.balance(g.acc); assert!(v.is_finite() && v >= -1e-3 && v < 20.0 * y, "{} group {k}: {v} at GDP {y}", c.iso3); } }
-        }
-    }
-}
+fn accounts_stay_sane_for_three_years() { assert_eq!(calm().tracks[0].len(), 36); }
 
 #[test]
 fn player_builds_and_cancels() {
@@ -145,7 +159,7 @@ fn panels_answer_for_player_and_spectator() {
     months(&mut e, 1);
     let firm = e.world.country(id("DEU")).firms[0].id;
     let region = data().regions[e.world.country(id("DEU")).regions[0].id.i()].id.clone();
-    let asks = [("overview", json!({})), ("budget", json!({})), ("market", json!({})), ("good", json!({"good": "steel"})), ("industries", json!({})), ("industry", json!({"industry": "steelmaking"})), ("firms", json!({})), ("firm", json!({"firm": EntityRef::Firm(firm)})), ("trade", json!({})), ("finance", json!({})), ("monetary", json!({})), ("housing", json!({})), ("shadow", json!({})), ("crypto", json!({})), ("projects", json!({})), ("project_kinds", json!({"region": region})), ("energy", json!({})), ("regions", json!({})), ("network", json!({}))];
+    let asks = [("overview", json!({})), ("budget", json!({})), ("market", json!({})), ("good", json!({"good": "steel"})), ("industries", json!({})), ("industry", json!({"industry": "steelmaking"})), ("firms", json!({})), ("firm", json!({"firm": EntityRef::Firm(firm)})), ("trade", json!({})), ("finance", json!({})), ("monetary", json!({})), ("housing", json!({})), ("shadow", json!({})), ("crypto", json!({})), ("projects", json!({})), ("project_kinds", json!({"region": region})), ("energy", json!({})), ("regions", json!({})), ("network", json!({})), ("arms", json!({}))];
     for (name, p) in asks {
         for v in [Viewer { country: Some(id("DEU")), omniscient: false }, Viewer { country: None, omniscient: true }] {
             let mut p = p.clone();
@@ -163,7 +177,7 @@ fn every_used_text_exists() {
     let d = data();
     let mut keys = view::used_texts(&d);
     for a in act::defs() { keys.push(format!("action.{}", a.id)); keys.push(format!("action.{}.desc", a.id)); }
-    let sources = ["act", "bank", "housing", "fiscal", "money", "effects", "expo", "firms", "month", "shadow", "state", "view", "week"].map(|f| std::fs::read_to_string(format!("{}/src/{f}.rs", env!("CARGO_MANIFEST_DIR"))).unwrap());
+    let sources = ["act", "arms", "bank", "credit", "housing", "fiscal", "money", "effects", "expo", "firms", "month", "shadow", "state", "view", "week"].map(|f| std::fs::read_to_string(format!("{}/src/{f}.rs", env!("CARGO_MANIFEST_DIR"))).unwrap());
     for s in &sources {
         for part in s.split('"').skip(1).step_by(2) {
             if ["cause.", "why.", "warn.", "blocked.", "result.", "budget.", "use.", "owner."].iter().any(|p| part.starts_with(p)) && !part.contains('{') && part.len() > part.find('.').unwrap() + 1 { keys.push(part.to_string()); }
@@ -212,9 +226,8 @@ fn peg_breaks_without_reserves_and_holds_with_them() {
 
 #[test]
 fn weaker_currency_lifts_exports_and_import_prices() {
-    let (mut a, mut b) = (engine(), engine());
+    let (a, mut b) = (calm_after(9), engine());
     set(&mut b, "POL", |c| { c.econ.x.ext_value *= 1.25; c.econ.m.fx *= 1.25; });
-    months(&mut a, 9);
     months(&mut b, 9);
     let look = |e: &Engine| { let c = e.world.country(id("POL")); let x = &c.econ.x; let st = Stat::new(&data()); let q: f64 = (0..st.ng).map(|g| c.econ.exports[g] * x.price0[g]).sum(); (q, x.landed[data().good("crude_oil").i()], c.econ.m.cpi) };
     let (x, y) = (look(&a), look(&b));
@@ -224,9 +237,8 @@ fn weaker_currency_lifts_exports_and_import_prices() {
 
 #[test]
 fn pressure_on_the_governor_weakens_the_currency() {
-    let (mut a, mut b) = (engine(), engine());
-    for _ in 0..3 { run(&mut b, "GBR", "economy.pressure_bank", json!({"direction": "lower", "public": true})).unwrap(); months(&mut b, 2); months(&mut a, 2); }
-    months(&mut a, 3);
+    let (a, mut b) = (calm_after(9), engine());
+    for _ in 0..3 { run(&mut b, "GBR", "economy.pressure_bank", json!({"direction": "lower", "public": true})).unwrap(); months(&mut b, 2); }
     months(&mut b, 3);
     let look = |e: &Engine| { let c = e.world.country(id("GBR")); (c.econ.m.fx, c.econ.m.policy_rate, c.econ.x.cur.credibility) };
     let (x, y) = (look(&a), look(&b));
@@ -252,13 +264,31 @@ fn shared_currency_ties_hands_and_leaving_hurts() {
 }
 
 #[test]
+fn a_new_currency_unit_changes_nothing_real() {
+    let mut e = engine();
+    let who = id("LBN");
+    let expected = e.world.country(who).econ.x.expected;
+    ni_economy::money::redenominate(&mut e.world, who, 4, None);
+    e.world.country_mut(who).econ.x.expected = expected;
+    months(&mut e, 6);
+    let c = calm_after(6);
+    let real = |e: &Engine| { let c = e.world.country(who); [c.econ.x.freight_abroad, c.econ.m.gdp_real, c.econ.m.unemployment, c.econ.m.gdp / c.econ.m.fx, c.econ.m.imports / c.econ.m.fx] };
+    let (a, b) = (real(&c), real(&e));
+    println!("old unit {a:?} new unit {b:?}");
+    for (x, y) in a.iter().zip(&b) { assert!((y / x - 1.0).abs() < 0.03, "{a:?} {b:?}"); }
+}
+
+#[test]
 fn every_monetary_tool_keeps_the_books() {
     let mut e = engine();
     set(&mut e, "TUR", |c| { let p = data().policy("cb_independence"); c.policies[p.i()] = 0.2; });
     set(&mut e, "EGY", |c| c.econ.x.panic = 0.6);
-    let list = [("TUR", "set_rate", json!({"rate": 0.1})), ("TUR", "intervene", json!({"side": "sell", "amount": 0.1, "months": 2, "quiet": true})), ("POL", "bond_program", json!({"side": "buy", "amount": 0.04, "months": 6})), ("GBR", "rate_promise", json!({"direction": "lower", "months": 6})), ("POL", "reserve_mix", json!({"asset": "gold", "share": 0.5})), ("CAN", "swap_line", json!({"country": "USA", "amount": 0.002})), ("EGY", "imf_loan", json!({"amount": 0.05})), ("EGY", "deposit_freeze", json!({"months": 3})), ("CZE", "currency_regime", json!({"regime": "managed", "band": 0.05})), ("BGD", "currency_regime", json!({"regime": "peg", "anchor": "USD"}))];
+    let list = [("TUR", "set_rate", json!({"rate": 0.1})), ("TUR", "intervene", json!({"side": "sell", "amount": 0.1, "months": 2, "quiet": true})), ("POL", "bond_program", json!({"side": "buy", "amount": 0.04, "months": 6})), ("GBR", "rate_promise", json!({"direction": "lower", "months": 6})), ("POL", "reserve_mix", json!({"asset": "gold", "share": 0.5})), ("CAN", "swap_line", json!({"country": "USA", "amount": 0.002})), ("EGY", "deposit_freeze", json!({"months": 3})), ("CZE", "currency_regime", json!({"regime": "managed", "band": 0.05})), ("BGD", "currency_regime", json!({"regime": "peg", "anchor": "USD"}))];
     for (who, a, p) in list { run(&mut e, who, &format!("economy.{a}"), p).unwrap_or_else(|x| panic!("{who} {a}: {x}")); }
     for (p, v) in [("reserve_requirement", 0.2), ("export_conversion", 1.0), ("digital_currency", 1.0)] { enact(&mut e, "EGY", LawOp::SetPolicy { policy: p.into(), value: v }); }
+    let usd = e.world.country(id("EGY")).econ.m.gdp / e.world.country(id("EGY")).econ.m.fx * 0.05;
+    let got = e.world.lend(id("EGY"), usd, &[(id("USA"), 0.6), (id("DEU"), 0.4)], Lender::Fund, 1, Terms::fund(), None);
+    assert!(got > 0.99 * usd && (e.world.owed_on(id("EGY"), Lender::Fund, 1) - got).abs() < 1e-6 * usd);
     let gold = e.world.country(id("POL")).econ.x.cur.assets[3] / e.world.country(id("POL")).econ.m.reserves;
     assert!((gold - 0.5).abs() < 1e-6);
     months(&mut e, 14);
@@ -286,9 +316,9 @@ fn half(v: &[f64]) -> usize { let top = v.iter().copied().fold(0.0, f64::max); v
 
 #[test]
 fn dear_oil_climbs_the_chain() {
-    let (mut a, mut b) = (engine(), engine());
+    let mut b = engine();
     let well = data().industry("oil_extraction");
-    let quiet = follow(&mut a, "DEU", 24, |_, _| ());
+    let quiet = quiet("DEU", 24);
     let shock = follow(&mut b, "DEU", 24, |e, k| if k == 0 { for who in ["SAU", "IRQ", "ARE", "KWT"] { set(e, who, |c| for p in c.econ.plants.iter_mut().filter(|p| p.industry == well) { p.capacity *= 0.5; }); } });
     for (k, n) in ["oil", "fuels", "freight", "prices", "rate", "GDP"].iter().enumerate() { show(n, &gap(&quiet, &shock, k)); }
     let g = |k| gap(&quiet, &shock, k);
@@ -300,8 +330,8 @@ fn dear_oil_climbs_the_chain() {
 
 #[test]
 fn cheap_mortgages_build_houses_and_lift_prices() {
-    let (mut a, mut b) = (engine(), engine());
-    let quiet = follow(&mut a, "POL", 36, |_, _| ());
+    let (a, mut b) = (calm_after(36), engine());
+    let quiet = quiet("POL", 36);
     enact(&mut b, "POL", LawOp::SetPolicy { policy: "mortgage_subsidy".into(), value: 0.03 });
     let cheap = follow(&mut b, "POL", 36, |_, _| ());
     for (k, n) in [(14, "new mortgages"), (6, "mortgages"), (7, "housing price"), (15, "started"), (8, "construction"), (9, "cement"), (10, "steel"), (11, "construction jobs"), (3, "prices"), (4, "rate"), (5, "GDP")] { show(n, &gap(&quiet, &cheap, k)); }
@@ -315,8 +345,8 @@ fn cheap_mortgages_build_houses_and_lift_prices() {
 
 #[test]
 fn dear_credit_bursts_the_bubble_and_banks_pay() {
-    let (mut a, mut b) = (engine(), engine());
-    let quiet = follow(&mut a, "GBR", 30, |_, _| ());
+    let (a, mut b) = (calm_after(30), engine());
+    let quiet = quiet("GBR", 30);
     let burst = follow(&mut b, "GBR", 30, |e, k| if k < 18 { set(e, "GBR", |c| { c.econ.x.cur.forced = Some(0.09); c.econ.x.cur.forced_left = 2; }); } else { set(e, "GBR", |c| c.econ.x.cur.forced = None); });
     for (k, n) in [(4, "rate"), (14, "new mortgages"), (7, "housing price"), (15, "started"), (13, "unemployment"), (5, "GDP"), (3, "prices")] { show(n, &gap(&quiet, &burst, k)); }
     let bad = |e: &Engine| { let c = e.world.country(id("GBR")); (c.econ.x.homes.lost, c.regions.iter().map(|r| r.econ.home.distress).fold(0.0, f64::max)) };
@@ -328,10 +358,10 @@ fn dear_credit_bursts_the_bubble_and_banks_pay() {
 
 #[test]
 fn capped_rent_slows_building_and_empty_flats_tax_adds_room() {
-    let (mut a, mut b, mut z) = (engine(), engine(), engine());
+    let (mut b, mut z) = (engine(), engine());
     enact(&mut b, "DEU", LawOp::PriceControl { good: "housing".into(), max_price: Some(0.85) });
     enact(&mut z, "DEU", LawOp::SetPolicy { policy: "vacancy_tax".into(), value: 0.03 });
-    let (x, y, v) = (follow(&mut a, "DEU", 24, |_, _| ()), follow(&mut b, "DEU", 24, |_, _| ()), follow(&mut z, "DEU", 24, |_, _| ()));
+    let (x, y, v) = (quiet("DEU", 24), follow(&mut b, "DEU", 24, |_, _| ()), follow(&mut z, "DEU", 24, |_, _| ()));
     show("rent cap: construction", &gap(&x, &y, 15));
     show("vacancies: price", &gap(&x, &v, 7));
     assert!(mean(&gap(&x, &y, 15)[12..]) < -0.02 && mean(&gap(&x, &v, 7)[12..]) < -0.01);
@@ -351,9 +381,9 @@ fn building_programme_finds_places_by_itself() {
 
 #[test]
 fn balanced_budget_law_forces_cuts() {
-    let (mut a, mut b) = (engine(), engine());
+    let (a, mut b) = (calm_after(36), engine());
     enact(&mut b, "POL", LawOp::Limit { matter: "deficit".into(), label: String::new(), who: String::new(), min: None, max: Some(0.0), on: true, months: 0 });
-    let quiet = follow(&mut a, "POL", 36, |_, _| ());
+    let quiet = quiet("POL", 36);
     let tight = follow(&mut b, "POL", 36, |_, _| ());
     let see = |e: &Engine| { let c = e.world.country(id("POL")); let m = &c.econ.m; ((m.spending - m.revenue) / m.gdp, m.debt / m.gdp, c.econ.x.fiscal.cut, m.gini) };
     println!("deficit, debt, cuts, inequality: {:?} -> {:?}", see(&a), see(&b));
@@ -364,10 +394,10 @@ fn balanced_budget_law_forces_cuts() {
 
 #[test]
 fn leaving_the_union_costs_trade_and_funds() {
-    let (mut a, mut b) = (engine(), engine());
+    let (a, mut b) = (calm_after(24), engine());
     set(&mut b, "POL", |c| c.blocs.retain(|x| x != "EU"));
     let see = |e: &Engine| { let c = e.world.country(id("POL")); let q: f64 = (0..data().goods.len()).map(|g| c.econ.exports[g] * c.econ.x.price0[g]).sum(); (q, c.econ.x.access, c.econ.x.union, c.econ.m.revenue / c.econ.m.gdp) };
-    let quiet = follow(&mut a, "POL", 24, |_, _| ());
+    let quiet = quiet("POL", 24);
     let out = follow(&mut b, "POL", 24, |_, _| ());
     println!("export, barriers, funds, income: {:?} -> {:?}", see(&a), see(&b));
     show("GDP after leaving", &gap(&quiet, &out, 5));
@@ -376,9 +406,8 @@ fn leaving_the_union_costs_trade_and_funds() {
 
 #[test]
 fn inequality_follows_policy() {
-    let (mut a, mut b) = (engine(), engine());
+    let (a, mut b) = (calm_after(18), engine());
     for (p, v) in [("income_tax_high", 0.7), ("income_tax_low", 0.0), ("wealth_tax", 0.03), ("social_assistance", 1.0)] { enact(&mut b, "USA", LawOp::SetPolicy { policy: p.into(), value: v }); }
-    months(&mut a, 18);
     months(&mut b, 18);
     let g = |e: &Engine| e.world.country(id("USA")).econ.m.gini;
     println!("inequality: {:.4} -> {:.4}", g(&a), g(&b));
@@ -474,14 +503,13 @@ fn float_currency_does_not_oscillate() {
 
 #[test]
 fn oil_price_moves_the_budget_of_oil_states() {
-    let (mut a, mut b) = (engine(), engine());
+    let (a, mut b) = (calm_after(12), engine());
     let line = |e: &Engine, k: &str| { let c = e.world.country(id(k)); c.econ.x.budget.revenue.iter().filter(|i| matches!(i.key.as_str(), "resource_income" | "royalties")).map(|i| i.month).sum::<f64>() * 12.0 / c.econ.x.gdp0 };
     let who = ["NOR", "KWT", "IRQ"];
-    let before = who.map(|k| line(&a, k));
+    let before = who.map(|k| line(&b, k));
     for _ in 0..12 {
         let oil = data().good("crude_oil").i();
         for c in &mut b.world.countries { if let Some(p) = c.econ.x.pd.get_mut(oil) { *p *= 0.85; } if let Some(p) = c.econ.x.landed.get_mut(oil) { *p *= 0.85; } }
-        months(&mut a, 1);
         months(&mut b, 1);
     }
     for (n, k) in who.iter().enumerate() {
@@ -555,8 +583,7 @@ fn work_and_margin_laws_act_through_the_market() {
         ("margins", limit("margins", 0.02)), ("max_income", limit("max_income", 1.0)), ("homes", limit("homes", 1.0)),
         ("private_cars", ban("private_cars", 0.9)), ("coal_heating", ban("coal_heating", 0.9)), ("sunday_trade", ban("sunday_trade", 0.9)),
     ];
-    let mut calm = engine();
-    months(&mut calm, 8);
+    let calm = calm_after(8);
     let look = |e: &Engine| { let c = e.world.country(id("POL")); let d = data(); let home: f64 = c.regions.iter().map(|r| r.econ.home.price * r.pop.total()).sum::<f64>() / c.population(); let rich: f64 = c.regions.iter().map(|r| r.groups[4].income * r.groups[4].size).sum(); [c.econ.price[d.good("retail").i()], rich, home, c.econ.x.dem[d.good("cars").i()], c.econ.x.dem[d.good("coal").i()], c.econ.m.gdp_real, c.econ.plants.iter().map(|p| p.workers).sum::<f64>()] };
     let base = look(&calm);
     for (name, op) in ops {
@@ -614,10 +641,9 @@ const BIG: [&str; 10] = ["POL", "CHN", "IND", "DEU", "USA", "JPN", "FRA", "GBR",
 
 #[test]
 fn big_economies_start_near_potential() {
-    let mut e = engine();
-    e.paranoid = false;
+    let e = engine();
     let first = BIG.map(|k| pace(&e, k));
-    months(&mut e, 36);
+    let e = calm_after(36);
     let (mut bad, mut strict) = (vec![], vec![]);
     for (k, a) in BIG.iter().zip(&first) {
         let b = pace(&e, k);

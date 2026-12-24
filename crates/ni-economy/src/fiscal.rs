@@ -17,12 +17,11 @@ pub fn month(c: &mut Country, date: Date, out: &mut Out) {
     let exp = sum(&x.budget.spending);
     let fixed: f64 = x.budget.spending.iter().filter(|i| matches!(i.key.as_str(), "bond_interest" | "bond_interest_home" | "bailouts")).map(|i| i.month).sum();
     let deficit = (exp - sum(&x.budget.revenue)) / y;
-    let slack = (m.unemployment - x.u_natural).clamp(0.0, 0.06);
-    let steady = (m.debt / m.gdp.max(1e-9) * (x.expected.max(0.0) + x.tfp_trend.max(0.0))).clamp(0.0, 0.08);
+    let slack = (m.unemployment - x.u_natural).clamp(0.0, 0.14);
+    let hot = (x.u_natural - m.unemployment - 0.004).clamp(0.0, 0.03);
+    let fire = (m.inflation.min(x.expected.max(0.0) * 2.0 + 0.02) - x.cur.path - 0.04).clamp(0.0, 0.2) * if x.cur.pact > 0 { 1.5 } else { 1.0 };
     let f = &mut x.fiscal;
-    let mut relief = false;
-    let mut rich = false;
-    if !f.known { f.now = deficit; f.known = true; }
+    if !f.known { f.now = deficit; f.habit = deficit.clamp(-0.02, 0.09); f.known = true; }
     f.now += (deficit - f.now) * 0.25;
     f.by_law = law.is_some();
     let step = match law {
@@ -30,27 +29,37 @@ pub fn month(c: &mut Country, date: Date, out: &mut Out) {
             if f.since != Some(since) { f.since = Some(since); f.from = f.now; }
             let part = (date.months_since(since) as f64 / (18 + months) as f64).clamp(0.0, 1.0);
             f.limit = f.from.max(max) + (max - f.from.max(max)) * part;
-            (0.22 * (f.now - f.limit)).clamp(-0.004, 0.012)
+            (0.35 * (f.now - f.limit)).clamp(-0.004, 0.012 + 0.01 * part)
         }
         None => {
             f.since = None;
             let debt = m.debt / m.gdp.max(1e-9);
-            let heavy = (debt - x.debt_ref.max(0.9) - 0.05).max(0.0) * (1.0 - slack / 0.015).max(0.0);
-            f.limit = steady.clamp(0.03, 0.06) + 0.5 * slack - (0.08 * heavy).min(0.04);
-            let light = debt < 0.6 || debt < f.debt || f.now < 0.0;
-            f.debt = if f.debt > 0.0 { f.debt + (debt - f.debt) / 12.0 } else { debt };
-            let calm = if m.unemployment > x.u_natural + 0.015 { 0.0 } else { 0.0005 + (0.002 * heavy).min(0.001) };
-            relief = own && (x.funding > 0.95 || f.now < 0.0) && light && slack >= if f.now < 0.0 { 0.015 } else { 0.03 } && f.now < 0.5 * slack + 0.01;
-            rich = own && !relief && f.now < -0.01 && debt < 0.7;
-            if own { if relief { if f.now < 0.0 { -0.004 } else { -0.0015 } } else if rich { -0.0008 } else { (0.05 * (f.now - f.limit)).clamp(-0.0015, calm) } } else { -0.004 }
+            let goal = x.debt_ref.clamp(0.4, 1.1);
+            let usual = 0.5 * f.habit + 0.5 * goal * (x.expected.clamp(0.0, 0.06) + x.tfp_trend.clamp(0.0, 0.05));
+            let saved = (0.3 * x.ore).min(0.06) * f64::from(u8::from(x.ore > 0.08));
+            f.limit = (usual + (0.06 * (goal - debt)).clamp(-0.025, 0.02) * (1.0 - slack / 0.05).clamp(0.0, 1.0) - saved).clamp(-0.06, 0.08) + 0.6 * slack.min(0.06) + 0.35 * (slack - 0.06).max(0.0) - 1.2 * hot - 0.4 * fire;
+            let shut = x.funding < 0.9;
+            let calm = if x.funding < 0.75 { 0.008 + (0.15 * (f.now - 0.1)).clamp(0.0, 0.05) } else if shut { 0.004 } else if fire > 0.02 { 0.0025 + 0.03 * fire } else if m.unemployment > x.u_natural + 0.015 { 0.0 } else { 0.001 };
+            let ease = if fire > 0.02 { 0.0 } else if f.now < -0.04 && slack > 0.01 { 0.012 } else if x.funding < 0.95 { 0.0 } else if slack > 0.04 { 0.006 } else if slack > 0.015 { 0.003 } else if hot > 0.005 { 0.0003 } else { 0.001 };
+            let speed = if x.funding > 0.95 && fire <= 0.02 { 0.03 } else { 0.05 };
+            if own { ((speed + if f.now < f.limit { slack } else { 0.0 }) * (f.now - f.limit)).clamp(-ease, calm) } else { -0.004 }
         }
     };
     let base = ((exp - fixed) / y / (1.0 - f.held)).max(0.02);
-    let floor = if relief { (if f.now < 0.0 { -0.3 } else { -0.08 } * base).min(f.cut) } else if rich { (-0.1 * base).min(f.cut) } else if f.cut < 0.0 { (f.cut + 0.0015).min(0.0) } else { 0.0 };
-    f.cut = (f.cut + step).clamp(floor, 0.42 * base);
+    let open = own && (law.is_none() || f.now < f.limit - 0.005 && slack > 0.01);
+    let floor = if open { -base * if f.now < -0.03 { 1.5 } else { 0.25 + (-f.cut / base - 0.25).max(0.0) } } else if f.cut < 0.0 { (f.cut + 0.0015).min(0.0) } else { 0.0 };
+    f.cut = (f.cut + if open { 0.6 * step } else { step }).clamp(floor, (if law.is_some() { 0.55 } else { 0.32 } * base).max((base - 0.4).min(0.75 * base)));
     f.held = f.cut / base;
+    let taxes = m.revenue / m.gdp.max(1e-9);
+    let relief = if open { (f.relief - 0.4 * step / taxes.max(0.05)).clamp(-0.12, 0.2) } else { f.relief - f.relief.clamp(-0.004, 0.004) };
+    if relief != f.relief {
+        if f.effort0 <= 0.0 { f.effort0 = x.tax_effort; }
+        f.relief = relief;
+        x.tax_effort = f.effort0 * (1.0 - relief);
+    }
+    let busy = slack > 0.015;
     let (cut, held) = (f.cut, f.held);
-    if held < -0.02 && x.quiet_ok("fiscal_stimulus", date) {
+    if held < -0.02 && busy && x.quiet_ok("fiscal_stimulus", date) {
         x.quiet.push(("fiscal_stimulus".into(), date.plus(18)));
         let k = (-held * 2.0).min(0.3);
         out.notes.push(Note { key: "cause.fiscal_stimulus".into(), own: true, event: Some(Event::new("fiscal_stimulus", 34.0).country(id).args(args! {"country" => EntityRef::Country(id), "gdp" => (-cut * 1000.0).round() / 10.0, "jobless" => (m.unemployment * 1000.0).round() / 10.0})), impacts: vec![(EntityRef::Group(id, 9), k, 0.0), (EntityRef::Group(id, 5), 0.6 * k, 0.0), (EntityRef::Group(id, 0), 0.4 * k, 0.0)], ..Default::default() });

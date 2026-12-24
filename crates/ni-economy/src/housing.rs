@@ -34,7 +34,7 @@ pub fn start(w: &mut World, d: &GameData) {
         homes.fixed = pick("fixed", &c.iso3);
         homes.owners = pick("owners", &c.iso3);
         homes.margin = c.econ.m.loan_rate - c.econ.m.bond_yield;
-        homes.rate0 = fisher(c.econ.m.loan_rate, c.econ.x.expected);
+        homes.rate0 = c.econ.x.real_rate0;
         homes.first = c.econ.m.loan_rate;
         homes.calm = c.econ.m.unemployment;
         let rate = c.econ.m.loan_rate;
@@ -132,7 +132,7 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, date: Date, out: &mut Out
         let level = income_now[n].max(0.02);
         let gate = squeeze[n];
         h.strain = (h.price / level).max(1e-3).ln();
-        let wish = level.ln() - 1.4 * (space.ln() - h.drift) - 3.5 * real + 0.6 * (ease * gate).max(0.05).ln() + 0.9 * (h.hope - usual).clamp(-0.12, 0.15) - 2.5 * worse - 5.0 * h.distress - 1.5 * rules.vacancy;
+        let wish = level.ln() - 1.4 * (space.ln() - h.drift) - 3.5 * real + 0.6 * (ease * gate).max(0.05).ln() + 0.9 * (h.hope - usual).clamp(-0.12, 0.15) - 2.5 * worse - 5.0 * h.distress - 1.5 * rules.vacancy - x.homes.over;
         h.drift += (BUILD - WEAR) / 12.0;
         let gap = wish - h.price.max(1e-9).ln();
         let push = 0.045 * gap.clamp(-0.6, 0.6);

@@ -26,7 +26,7 @@ fn ages(d: &CountryDef, total: f64, rel_income: f64) -> Vec<[f64; 3]> {
     }).collect()
 }
 
-fn group_shares(d: &CountryDef, r: &RegionDef) -> [f64; 10] {
+fn group_shares(d: &CountryDef, r: &RegionDef, pop: &Population, retire: f64) -> [f64; 10] {
     let i = |k: &str| d.ind(k);
     let rural = (1.0 - r.urban).clamp(0.05, 0.95) / (1.0 - i("urban")).clamp(0.05, 0.95);
     let agr = (i("emp_agr") * rural).min(0.85);
@@ -34,7 +34,9 @@ fn group_shares(d: &CountryDef, r: &RegionDef) -> [f64; 10] {
     let skilled = (i("tertiary") * 0.5).clamp(0.02, 0.45);
     let publ = (0.08 + i("gov_cons") * 0.5).clamp(0.05, 0.28);
     let job = 1.0 - i("unemployment");
-    let old = i("pop_65p") / (1.0 - i("pop_0_14"));
+    let adults = (pop.total() - pop.aged(0, 15)).max(1e-9);
+    let old: f64 = pop.ages.iter().enumerate().map(|(k, a)| a.iter().sum::<f64>() * (k as f64 + 1.0 - retire / 5.0).clamp(0.0, 1.0)).sum::<f64>() * 0.92 / adults;
+    let study = pop.aged(15, 25) / adults * (0.55 * (i("secondary").min(1.0) * 0.6 + i("tertiary").min(1.0) * 0.4) + 0.1).min(0.85);
     let mut g = [0.0; 10];
     g[GroupKind::Workers.i()] = ind * 0.78;
     g[GroupKind::Farmers.i()] = agr;
@@ -46,11 +48,11 @@ fn group_shares(d: &CountryDef, r: &RegionDef) -> [f64; 10] {
     let used = g[GroupKind::Professionals.i()] + g[GroupKind::Entrepreneurs.i()] + g[GroupKind::MiddleClass.i()];
     g[GroupKind::ServiceWorkers.i()] = (rest - used).max(0.02);
     let s: f64 = g.iter().sum();
-    let active = (1.0 - old * 0.95 - 0.07).max(0.4);
-    g.iter_mut().for_each(|x| *x *= active * job * 0.9 / s);
-    g[GroupKind::Jobless.i()] = active * (1.0 - job * 0.9);
-    g[GroupKind::Students.i()] = 0.07 * (0.5 + i("tertiary")).min(1.4);
-    g[GroupKind::Retirees.i()] = old * 0.95;
+    let active = (1.0 - old - study).max(0.1);
+    g.iter_mut().for_each(|x| *x *= active * job / s);
+    g[GroupKind::Jobless.i()] = active * (1.0 - job);
+    g[GroupKind::Students.i()] = study;
+    g[GroupKind::Retirees.i()] = old;
     let s: f64 = g.iter().sum();
     g.map(|x| x / s)
 }
@@ -78,7 +80,7 @@ fn policies(data: &GameData, d: &CountryDef, extra: Option<&serde_json::Value>) 
     set("media_transparency", 0.1 + 0.55 * i("corruption"));
     set("foreign_ownership", 0.15 + 0.75 * i("reg_quality"));
     set("tariff_general", 0.12 - 0.1 * i("reg_quality"));
-    set("inflation_target", if i("inflation") > 0.08 { 0.05 } else { 0.025 });
+    set("inflation_target", if i("inflation") > 0.08 { 0.05 } else { let rich = i("gdp_musd") * 1e6 / i("population").max(1.0); if rich < 6000.0 { 0.04 } else if rich < 18000.0 { 0.03 } else { 0.022 } });
     for (k, x) in extra.and_then(|e| e["policies"].as_object()).into_iter().flatten() { if let Some(x) = x.as_f64() { set(k, x); } }
     v
 }
@@ -122,7 +124,7 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
         let rel = (r.gdp_share * d.ind("population") / r.population.max(1.0)).clamp(0.2, 4.0);
         let pop = Population { ages: ages(d, r.population / 1000.0, rel), health: ((d.ind("life_exp") - 50.0) / 35.0).clamp(0.05, 1.0), ..Default::default() };
         let adults = pop.total() - pop.aged(0, 15);
-        let shares = group_shares(d, r);
+        let shares = group_shares(d, r, &pop, c.policies[data.policy("retirement_age").i()]);
         let groups = shares.iter().map(|s| Group {
             size: s * adults, acc: c.econ.ledger.open(AccKind::Group, false), income: 0.0, spending: 0.0, debt: 0.0, income_ref: 0.0, roots: [0.0; 4], shock: 0.0,
             views: [0.0; 4].map(|x: f64| x + rng.normal() * 0.02), view_spread: 0.45, approval: 0.5, mood: 0.5, radicalism: 0.05, fear: 0.1, party_support: vec![],

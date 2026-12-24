@@ -1,7 +1,7 @@
 use crate::{money::{self, *}, stat::*};
 use ni_core::prelude::*;
 
-pub const ACTIONS: [&str; 11] = ["currency_regime", "intervene", "swap_line", "imf_loan", "set_rate", "pressure_bank", "bond_program", "rate_promise", "redenominate", "deposit_freeze", "reserve_mix"];
+pub const ACTIONS: [&str; 10] = ["currency_regime", "intervene", "swap_line", "set_rate", "pressure_bank", "bond_program", "rate_promise", "redenominate", "deposit_freeze", "reserve_mix"];
 
 pub fn defs() -> Vec<ActionDef> {
     let num = |min: f64, max: f64, unit: &str| ParamKind::Number { min, max, unit: unit.into() };
@@ -11,7 +11,6 @@ pub fn defs() -> Vec<ActionDef> {
         act("currency_regime", vec![param("regime", choice(&REGIMES)), optional("anchor", choice(&CODES)), optional("band", num(0.01, 0.3, "share"))]),
         act("intervene", vec![param("side", choice(&["buy", "sell"])), param("amount", num(0.01, 0.6, "share")), optional("months", num(1.0, 12.0, "months")), optional("quiet", ParamKind::Bool)]),
         act("swap_line", vec![param("country", ParamKind::Country), param("amount", num(0.001, 0.05, "gdp"))]),
-        act("imf_loan", vec![param("amount", num(0.005, 0.12, "gdp"))]),
         act("set_rate", vec![param("rate", num(-0.005, 1.0, "share")), optional("free", ParamKind::Bool)]),
         act("pressure_bank", vec![param("direction", choice(&["lower", "higher"])), optional("public", ParamKind::Bool)]),
         act("bond_program", vec![param("side", choice(&["buy", "sell"])), param("amount", num(0.002, 0.2, "gdp")), param("months", num(1.0, 24.0, "months"))]),
@@ -133,18 +132,6 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             p.cost.capital = 3.0;
             p.effects.insert("reserves_after".into(), usable(c) + usd);
             p.warnings.push("warn.swap_returns".into());
-        }
-        "imf_loan" => {
-            let share = cmd.num("amount")?.clamp(0.0, 0.12);
-            if cur.imf.is_some() { return Err(stop("blocked.loan_open")); }
-            let trouble = coverage(c) < 0.6 || months_of_imports(c) < 3.0 || c.econ.x.funding < 0.88 || c.econ.x.panic > 0.45 || cur.threat > 0.25;
-            if !trouble { return Err(stop("blocked.loan_not_needed")); }
-            if leader(w, "USD").is_some_and(|u| u != me && w.diplomacy.score(me, u) < -45.0) { return Err(stop("blocked.loan_veto")); }
-            p.cost.capital = 9.0;
-            p.effects.insert("reserves_after".into(), c.econ.m.reserves + share * y / c.econ.m.fx * 0.25);
-            p.effects.insert("deficit_limit".into(), (deficit(c) - 0.02).max(0.025));
-            p.warnings.push("warn.loan_terms".into());
-            for g in [0u8, 2, 8] { p.losers.push((EntityRef::Group(me, g), -0.2, "why.foreign_terms".into())); }
         }
         "set_rate" => {
             own()?;
@@ -281,20 +268,6 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             w.emit(Event::new("swap_line", 32.0).country(me).country(from).cause(cause).args(a.clone()));
             done(cause, "swap_line", a)
         }
-        "imf_loan" => {
-            let total = cmd.num("amount")?.clamp(0.0, 0.12) * y / fx;
-            let a = args! {"country" => home, "amount_usd" => total.round() as i64};
-            let cause = w.cause(Some(me), "cause.imf_loan", a.clone(), false);
-            let c = w.country_mut(me);
-            let first = total * 0.25;
-            change_reserves(c, first);
-            let limit = (deficit(c) - 0.02).max(0.025);
-            c.econ.x.cur.imf = Some(Rescue { total, drawn: first, owed: first, since: date, deficit: limit, ok: true });
-            c.econ.x.panic *= 0.7;
-            for g in [0u8, 2, 8] { w.impact(EntityRef::Group(me, g), -0.2, 0.0, cause); }
-            w.emit(Event::new("imf_loan", 52.0).country(me).cause(cause).args(a.clone()));
-            done(cause, "imf_loan", a)
-        }
         "set_rate" => {
             let free = cmd.flag("free");
             let rate = cmd.num("rate")?.clamp(-0.005, 1.0);
@@ -420,7 +393,6 @@ pub fn candidates(st: &Stat, w: &World, me: CountryId) -> Vec<Candidate> {
         let friend = CODES.iter().filter_map(|k| leader(w, k)).filter(|k| *k != me && !cur.swaps.iter().any(|s| s.from == *k)).filter(|k| { let g = w.country(*k); let usd = share * y / m.fx; w.diplomacy.score(me, *k) >= 25.0 + 60.0 * (usd / (0.02 * g.econ.m.gdp / g.econ.m.fx).max(1e-9)).min(1.0) + 40.0 * (0.4 - cur.credibility).max(0.0) && usd <= 0.35 * usable(g) }).max_by(|a, b| w.diplomacy.score(me, *a).total_cmp(&w.diplomacy.score(me, *b)).then(b.cmp(a)));
         if let Some(k) = friend { add("swap_line", json!({"country": w.country(k).iso3, "amount": share}), "swap_line", args! {"partner" => EntityRef::Country(k)}, &[("stability", 0.45), ("security", 0.1)]); }
     }
-    if cur.imf.is_none() && (months_of_imports(c) < 1.8 && cur.gap > 0.03 || x.funding < 0.7 || cur.threat > 0.5) { add("imf_loan", json!({"amount": 0.05}), "imf_loan", args! {}, &[("stability", 0.5), ("survival", 0.3), ("prestige", -0.2), ("ideology", -0.1)]); }
     let slump = m.unemployment - x.u_natural;
     if own && !fixed(cur.regime) && cur.forced.is_none() {
         if e > 0.45 && slump > 0.015 && m.policy_rate > 0.01 && cur.lean < 0.3 { add("pressure_bank", json!({"direction": "lower", "public": false}), "press_lower", args! {}, &[("growth", 0.12 + 2.0 * slump), ("survival", 0.15), ("stability", -0.05)]); }

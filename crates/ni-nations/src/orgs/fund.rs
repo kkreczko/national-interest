@@ -105,7 +105,6 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if !w.orgs.member("fund", me) { return Err("we do not belong to the International Monetary Fund".into()); }
             if current(w, me).is_some() { return Err("we already have a Fund programme".into()); }
             if owing(w, me) { return Err("we must repay the previous programme first".into()); }
-            if c.econ.x.cur.imf.is_some() { return Err("a Fund loan for currency reserves is already running".into()); }
             if w.orgs.programmes.iter().any(|q| q.country == me && matches!(q.phase, LoanPhase::Refused | LoanPhase::Broken) && w.date.months_since(q.asked) < 12) { return Err("the Fund refused recently; we must wait a year".into()); }
             if need(c) < 0.2 { return Err("the Fund rescues only states in crisis".into()); }
             let share = cmd.num("share")?.clamp(0.005, 0.15);
@@ -188,11 +187,6 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     }
 }
 
-fn collect(w: &mut World, me: CountryId, usd: f64, lenders: &[(CountryId, f64)]) -> f64 {
-    let mut got = 0.0;
-    for (l, k) in lenders { let local = usd * k * w.country(me).econ.m.fx; let sent = transfer(w, me, *l, local); got += sent / w.country(me).econ.m.fx.max(1e-9); }
-    got
-}
 pub fn month(w: &mut World, ctx: &Ctx) {
     let now = w.date;
     if now.month() == 1 && now.year() % 5 == 0 { weigh(w); }
@@ -248,13 +242,10 @@ pub fn month(w: &mut World, ctx: &Ctx) {
                 }
             }
             LoanPhase::Repaying | LoanPhase::Broken if p.owed > 0.01 => {
-                w.orgs.programmes[i].owed *= 1.0 + 0.035 / 12.0;
-                if now.months_since(p.since) >= 40 {
-                    let got = collect(w, me, (p.total / 60.0).min(p.owed), &p.lenders);
-                    let q = &mut w.orgs.programmes[i];
-                    q.owed = (q.owed - got).max(0.0);
-                    if q.owed <= 0.01 { if q.phase == LoanPhase::Repaying { q.phase = LoanPhase::Closed; } q.owed = 0.0; w.emit(Event::new("fund_repaid", 40.0).country(me).cause(cause).args(args! {"country" => cref(me)})); }
-                }
+                let owed = w.owed_on(me, Lender::Fund, p.id);
+                let q = &mut w.orgs.programmes[i];
+                q.owed = owed;
+                if q.owed <= 0.01 { if q.phase == LoanPhase::Repaying { q.phase = LoanPhase::Closed; } q.owed = 0.0; w.emit(Event::new("fund_repaid", 40.0).country(me).cause(cause).args(args! {"country" => cref(me)})); }
             }
             _ => {}
         }
@@ -267,23 +258,20 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         let age = now.months_since(l.since);
         if age < 36 && !l.halted {
             let part = l.total / 36.0;
-            mission::receive(w, l.country, part);
+            let got = w.lend(l.country, part, &[], Lender::Bank, l.id, Terms::bank(), Some(l.cause));
             let q = &mut w.orgs.loans[i];
-            q.drawn += part;
-            q.owed += part;
+            q.drawn += got;
+            q.owed += got;
             if age == 12 && w.country(l.country).policy(ac) < 0.25 && w.country(l.country).econ.m.shadow_share > 0.2 {
                 w.orgs.loans[i].halted = true;
                 standing_loss(w, l.country, 0.03);
                 w.impact(cref(l.country), -0.15, 0.0, l.cause);
                 w.emit(Event::new("bank_theft", 52.0).country(l.country).cause(l.cause).args(args! {"country" => cref(l.country)}));
             }
-        } else if age > 60 {
-            let usd = (l.drawn / 180.0).min(l.owed) * 1.01;
-            let c = w.country_mut(l.country);
-            let (gov, fx, rate) = (c.econ.gov, c.econ.fx_dealer, c.econ.m.fx.max(1e-9));
-            let got = c.econ.ledger.pay(gov, fx, usd * rate, Flow::ForeignAid) / rate;
+        } else {
+            let owed = w.owed_on(l.country, Lender::Bank, l.id);
             let q = &mut w.orgs.loans[i];
-            q.owed = (q.owed - got).max(0.0);
+            q.owed = owed;
             q.closed = q.owed <= 0.001;
         }
     }
@@ -292,8 +280,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
 fn pay(w: &mut World, i: usize) {
     let p = w.orgs.programmes[i].clone();
     let usd = p.total / PARTS as f64;
-    let mut got = 0.0;
-    for (l, k) in &p.lenders { let rate = w.country(*l).econ.m.fx.max(1e-9); got += transfer(w, *l, p.country, usd * k * rate) / rate; }
+    let got = w.lend(p.country, usd, &p.lenders, Lender::Fund, p.id, Terms::fund(), p.cause);
     let q = &mut w.orgs.programmes[i];
     q.paid += 1;
     q.drawn += got;

@@ -443,7 +443,7 @@ fn cope(w: &mut World, p: &P, toll: &[[f64; 5]], live: bool) {
         q.compliance = (0.42 + 0.5 * trust + 0.25 * police * (1.0 - press) - 0.45 * q.fatigue - 0.25 * q.doubt + 0.3 * q.fear).clamp(0.12, 0.97);
         let target = ((effort(q) - (t[3] / pop * 0.35).min(0.08)) / q.base.max(0.5)).clamp(0.5, 1.04);
         q.activity += (target - q.activity) * 0.7;
-        let (lock, tired, load, doubted, activity) = (q.lockdown, q.fatigue, q.load, q.doubt, q.activity);
+        let (lock, tired, load, doubted, activity, q_borders) = (q.lockdown, q.fatigue, q.load, q.doubt, q.activity, q.borders);
         let bill = (0.00035 * q.testing + 0.0011 * q.lockdown + 0.0001 * q.borders + 0.00004 * q.masks) * gdp + (q.research + q.orders) * gdp / 12.0;
         c.society.trust = (c.society.trust - 0.011 * lock * (tired - 0.3).max(0.0) - 0.004 * (load - 1.0).clamp(0.0, 1.0)).clamp(0.02, 1.0);
         if bill > 0.0 {
@@ -453,8 +453,9 @@ fn cope(w: &mut World, p: &P, toll: &[[f64; 5]], live: bool) {
             c.econ.x.month_budget.push(("health_crisis".into(), -paid));
             c.society.response.cost = paid;
         } else { c.society.response.cost = 0.0; }
+        let (sick, shut) = ((t[3] / pop * 0.35).min(0.08), q_borders);
+        c.econ.x.curb = if activity < 0.999 || shut > 0.01 { Curb::lockdown((activity + sick).min(1.0), sick, shut) } else { Curb::default() };
         if activity < 0.999 {
-            for r in &mut c.regions { r.econ.eff *= activity; }
             c.econ.m.consumer_confidence = (c.econ.m.consumer_confidence - 0.25 * (1.0 - activity)).max(0.05);
         }
         let args = || args! {"country" => me, "dead" => (t[1] * 1000.0).round()};
