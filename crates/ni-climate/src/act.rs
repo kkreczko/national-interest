@@ -94,7 +94,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "climate.army" => {
             let i = ours(w, cmd)?;
             let g = &w.climate.disasters[i];
-            let most = c.military.personnel * 0.35;
+            let most = c.military.personnel / 1000.0 * 0.35;
             let troops = cmd.num("troops")?.clamp(0.0, 300.0);
             if troops > 0.0 && most < 0.05 { return Err("nie mamy wojska, które mogłoby pomóc".into()); }
             let troops = troops.min(most);
@@ -105,7 +105,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             fx("care_after", care(w, &later, d));
             fx("monthly", army_cost(c, troops));
             p.cost = Cost { capital: if troops > 0.0 { 1.5 } else { 0.0 }, money: army_cost(c, troops), covert: 0.0 };
-            if troops > 0.2 * c.military.personnel { p.warnings.push("warn.climate.army_away".into()); }
+            if troops > 0.2 * c.military.personnel / 1000.0 { p.warnings.push("warn.climate.army_away".into()); }
         }
         "climate.reserves" => {
             let i = ours(w, cmd)?;
@@ -448,7 +448,7 @@ pub fn upkeep(w: &mut World) {
             let co = w.country_mut(c);
             if let Some(acc) = co.regions.iter().find(|x| x.id == r).and_then(|x| x.econ.small_acc) { let paid = co.econ.ledger.pay(co.econ.gov, acc, cost, Flow::MilitarySpend); book(co, -paid); w.climate.disasters[i].spent += paid; }
             let m = &mut w.country_mut(c).military;
-            m.readiness = (m.readiness - 0.03 * (troops / m.personnel.max(0.1)).min(1.0)).max(0.1);
+            m.readiness = (m.readiness - 0.03 * (troops * 1000.0 / m.personnel.max(1.0)).min(1.0)).max(0.1);
         }
         if measures > 0.05 {
             let cause = w.climate.disasters[i].cause;
