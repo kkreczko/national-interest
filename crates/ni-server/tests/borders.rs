@@ -67,8 +67,8 @@ fn landlocked_states_suffer_when_neighbours_ban_transit() {
     let (free, shut) = (play(false), play(true));
     let mut worse = 0;
     for ((k, a), b) in INNER.iter().zip(&free).zip(&shut) {
-        println!("{k}: exports ×{:.2}, imports ×{:.2}, carriage from usual suppliers {:.0} → {:.0} USD a tonne, landed price ×{:.3}, real GDP ×{:.3}, prices ×{:.3}, dollar ×{:.3}", b.0 / a.0, b.1 / a.1, a.2, b.2, dearer(&a.3, &b.3), b.4 / a.4, b.5 / a.5, b.6 / a.6);
-        assert!(b.0 < 0.95 * a.0 && b.2 > 1.2 * a.2, "{k}");
+        println!("{k}: exports ×{:.2}, imports ×{:.2}, carriage from usual suppliers {:.0} → {:.0} USD a tonne, landed price ×{:.3} in dollars and ×{:.3} in its own money, real GDP ×{:.3}, prices ×{:.3}, dollar ×{:.3}", b.0 / a.0, b.1 / a.1, a.2, b.2, dearer(&a.3, &b.3), dearer(&a.3, &b.3) * b.6 / a.6, b.4 / a.4, b.5 / a.5, b.6 / a.6);
+        assert!(b.0 < 0.95 * a.0 && b.2 > 1.2 * a.2 && dearer(&a.3, &b.3) * b.6 / a.6 > 1.02, "{k}");
         if b.4 < 0.99 * a.4 { worse += 1; }
     }
     assert!(worse >= 4, "{worse} of 6 are poorer");

@@ -4,10 +4,10 @@ const REST: i32 = 24;
 
 fn mean(c: &Country, k: usize, f: impl Fn(&Group) -> f64) -> f64 { let (mut s, mut n) = (0.0, 0.0); for g in c.regions.iter().filter_map(|r| r.groups.get(k)) { s += f(g) * g.size; n += g.size; } s / f64::max(n, 1e-9) }
 
-pub fn grievances(w: &World, d: &GameData, me: CountryId, t: CountryId) -> Vec<(GroupKind, &'static str, f64)> {
+pub fn grievances(w: &World, d: &GameData, me: CountryId, t: CountryId, farm: f64) -> Vec<(GroupKind, &'static str, f64, f64)> {
     let c = w.country(me);
     let mut out = vec![];
-    let farms = effects::farm_income(w, d, me);
+    let farms = farm;
     let rural = c.regions.iter().map(|r| r.groups[GroupKind::Farmers.i()].size).sum::<f64>() > 100.0 && c.population() > 2500.0 && farms * c.econ.m.fx > 0.006 * c.econ.m.gdp;
     if rural && w.borders.level(me, t, Lane::Goods) == Bar::Open {
         let share = effects::food(w, d, me, t) / farms.max(1e-6);
@@ -15,10 +15,10 @@ pub fn grievances(w: &World, d: &GameData, me: CountryId, t: CountryId) -> Vec<(
         let angry = (0.52 - mean(c, GroupKind::Farmers.i(), |g| g.approval)).max(0.0) + 0.6 * mean(c, GroupKind::Farmers.i(), |g| g.radicalism);
         let surge = (share / usual.max(1e-6) - 1.12).clamp(0.0, 1.0);
         let v = (share * 5.0).min(1.0) * (1.6 * surge + 0.45 * angry * (share * 4.0).min(1.0));
-        if share > 0.02 { out.push((GroupKind::Farmers, "imports", v)); }
+        if share > 0.02 { out.push((GroupKind::Farmers, "imports", v, share)); }
     }
     let hit: f64 = w.borders.live().filter(|o| o.by == t && o.on.is_none_or(|x| x == me)).map(|o| o.weight() * match o.matter { Lane::Transit => 1.0, Lane::Goods => 0.9, _ => 0.0 }).sum();
-    if hit > 0.0 { let v = hit.min(1.5) * (4.0 * trade_share(w, me, t)).min(1.0) * (0.5 + (0.6 - mean(c, GroupKind::Entrepreneurs.i(), |g| g.approval)).max(0.0)); out.push((GroupKind::Entrepreneurs, "permits", v)); }
+    if hit > 0.0 { let v = hit.min(1.5) * (4.0 * trade_share(w, me, t)).min(1.0) * (0.5 + (0.6 - mean(c, GroupKind::Entrepreneurs.i(), |g| g.approval)).max(0.0)); out.push((GroupKind::Entrepreneurs, "permits", v, 0.0)); }
     out
 }
 
@@ -29,7 +29,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     let wr = &*w;
     let felt: Vec<(CountryId, CountryId, GroupKind, &'static str, f64, f64)> = {
         use rayon::prelude::*;
-        let v: Vec<Vec<_>> = wr.countries.par_iter().filter(|c| c.alive()).map(|c| near[c.id.i()].iter().filter(|t| !at_war(wr, c.id, **t)).flat_map(|t| { let share = effects::food(wr, ctx.data, c.id, *t) / effects::farm_income(wr, ctx.data, c.id).max(1e-6); grievances(wr, ctx.data, c.id, *t).into_iter().map(move |(g, k, v)| (c.id, *t, g, k, v, share)) }).collect()).collect();
+        let v: Vec<Vec<_>> = wr.countries.par_iter().filter(|c| c.alive()).map(|c| { let farm = effects::farm_income(wr, ctx.data, c.id); near[c.id.i()].iter().filter(|t| !at_war(wr, c.id, **t)).flat_map(|t| grievances(wr, ctx.data, c.id, *t, farm).into_iter().map(move |(g, k, v, share)| (c.id, *t, g, k, v, share))).collect() }).collect();
         v.into_iter().flatten().collect()
     };
     for (me, t, g, _, _, share) in &felt {

@@ -165,8 +165,10 @@ pub fn gas_dependence(w: &World, d: &GameData, buyer: CountryId, seller: Country
         let g = d.find_good(g)?.i();
         let share = w.trade.shares.get(buyer.i())?.get(g)?.iter().find(|s| s.0 == seller).map_or(0.0, |s| s.1 as f64);
         let cargo = if k == 1.0 { Cargo::PipeGas } else if k == 0.6 { Cargo::Liquid } else { Cargo::Power };
+        let need = k * share * c.mu.get(g).copied().unwrap_or(0.0);
+        if need < 0.01 { return None; }
         let piped = w.trade.routes.iter().any(|r| r.from == seller && r.to == buyer && r.cargo == cargo && !r.edges.is_empty() && r.edges.iter().all(|e| !matches!(w.network.edges[*e as usize].mode, Mode::Sea | Mode::Road | Mode::Rail)));
-        piped.then(|| k * share * c.mu.get(g).copied().unwrap_or(0.0))
+        piped.then_some(need)
     }).fold(0.0, f64::max)
 }
 

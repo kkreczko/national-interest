@@ -32,7 +32,7 @@ impl Mood {
     pub fn new(w: &World) -> Self {
         let raging = w.plagues.list.iter().any(|g| g.over.is_none() && g.known.is_some());
         let near = neighbors(w);
-        let cut = w.countries.iter().map(|c| if c.regions.len() > 1 && c.alive() { effects::exclaves(w, c.id) } else { vec![] }).collect();
+        let cut = w.countries.iter().map(|c| if c.regions.len() > 1 && c.alive() && aggressor(w, c.id) { effects::exclaves(w, c.id) } else { vec![] }).collect();
         let ill: Vec<f64> = w.countries.iter().map(|c| if raging && c.alive() { sick(w, c.id) } else { 0.0 }).collect();
         let (hit, all) = w.countries.iter().zip(&ill).fold((0.0, 1e-9), |a, (c, x)| { let n = c.population(); (a.0 + if *x > 0.0004 { n } else { 0.0 }, a.1 + n) });
         let mut total = vec![0.0; w.countries.len()];
@@ -85,7 +85,7 @@ pub fn wants(w: &World, d: &GameData, m: &Mood, me: CountryId) -> Vec<Want> {
         if need > 0.12 && score < -40.0 && !club {
             let spur = 0.35 * sanctions(w, t, me).min(1.0) + 0.3 * f64::from(w.borders.live().any(|o| o.by == t && o.on == Some(me) && o.why != "answer")) + 0.25 * f64::from(w.diplomacy.threats.iter().any(|x| !x.resolved && x.from == me && x.to == t));
             let loss = 4.0 * m.share(w, me, t);
-            add(t, Lane::Pipes, if need > 0.5 && spur > 0.5 { Bar::Closed } else { Bar::Reduced }, "pressure", 0.8 * need.min(0.6) + spur + 0.5 * hawk - 0.35 - loss);
+            add(t, Lane::Pipes, if need > 0.5 && spur > 0.5 { Bar::Closed } else { Bar::Reduced }, "pressure", 0.8 * need.min(0.6) + spur + 0.6 * hawk - 0.3 - loss);
         }
         for o in w.borders.orders.iter().filter(|o| o.by == t && o.on == Some(me) && !matches!(o.why.as_str(), "answer" | "plague" | "refugees" | "promise" | "ruling") && (!o.inherited || m.fresh || mine(o.matter).is_some())) {
             let ours = m.share(w, me, t);
