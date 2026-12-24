@@ -1,23 +1,24 @@
-# Klient (Godot 4.6, GDScript)
+# Client (Godot 4.6, GDScript)
 
-- `core/`: połączenie (`Net`), stan i sygnały (`Game`), teksty (`I18n`), wygląd (`Look`). Zmiany tylko w porozumieniu.
-- `map/`: scena `map.tscn` (Node3D): teren, granice, miasta, ruch, warstwy, kamera, wybór regionu. Nie zna paneli.
-- `ui/`: scena `ui.tscn` (CanvasLayer): menu, paski, panele, gazeta, rozmowy. Nie zna mapy.
-- Mapa i panele łączą się wyłącznie przez sygnały `Game`: `select("region:40")`, `show_layer("price", {"good": "natural_gas"})`, `open_panel`.
-- Klient niczego nie liczy za serwer: pyta metodami z `docs/PROTOCOL.md` i wyświetla. Panele odświeżają się na `Game.refreshed`, tylko gdy są widoczne.
-- Kolory i kroje pisma tylko z `Look`, teksty tylko z `i18n/{pl,en}/<część>.json`.
-- Uruchomienie: `tools/bin/godot --path client`. Bez karty graficznej: `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json` (renderowanie programowe, wolne, ale wierne).
-- `NI_PORT=<port>` łączy z już działającym serwerem, `NI_SERVER=<ścieżka>` wskazuje program serwera.
+- `core/`: connection (`Net`), state and signals (`Game`), texts (`I18n`), look (`Look`). Change only by agreement.
+- `map/`: scene `map.tscn` (Node3D): terrain, borders, cities, traffic, layers, camera, region picking. Knows nothing about panels.
+- `ui/`: scene `ui.tscn` (CanvasLayer): menu, bars, panels, newspaper, conversations. Knows nothing about the map.
+- The map and the panels talk only through `Game` signals: `select("region:40")`, `show_layer("price", {"good": "natural_gas"})`, `open_panel`.
+- The client computes nothing on the server's behalf: it asks with the methods from `docs/PROTOCOL.md` and displays. Panels refresh on `Game.refreshed`, only while visible.
+- Colours and typefaces only from `Look`, texts only from `i18n/{pl,en}/<part>.json`.
+- Server errors arrive in English; `I18n.error` shows them in the interface language using `i18n/errors.json` (pairs `[polish, english]` with `{}` wildcards, matched in both directions).
+- Run: `tools/bin/godot --path client`. Without a graphics card: `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json` (software rendering, slow but faithful).
+- `NI_PORT=<port>` connects to a server that is already running, `NI_SERVER=<path>` points to the server binary.
 
-## Widok bitwy i mapa wojskowa
+## Battle view and military map
 
-- `ui/battle/view.gd`: pełnoekranowy widok jednej bitwy. Otwiera go `Game.open_panel.emit("battle", {"battle": id})`, z zakładki Bitwy, ze znacznika na mapie i z karty `alert.gd`. Na czas widoku mapa 3D jest wyłączona.
-- `ui/battle/field.gd`: całe pole w jednym węźle rysowanym w `_draw`, a teren w `ground.gdshader`. Pozycje między krokami są interpolowane po `id`; serwer jest pytany tylko po kroku lub rozkazie.
-- `symbols.gd` rysuje znaki sztabowe, `summary.gd` kartę wyniku. Własne wojska są niebieskie, przeciwnik czerwony; w podglądzie napastnik jest czerwony.
-- Rozkazy i przyciski czasu widzi tylko strona dowodząca bitwą. Obserwator, edytor i sojusznik dowódcy mają sam podgląd. Gdy zaznaczone są własne oddziały, rozkaz dostają tylko one (artyleria: tylko zaznaczone baterie).
-- Po werdykcie pole zostaje na ekranie pod kartą wyniku i można je obejrzeć, także po ponownym otwarciu bitwy.
-- Klawisze: spacja prowadzi walkę lub ją wstrzymuje, 1–7 to rozkazy, F pokazuje całe pole, +/− zmienia skalę, Esc anuluje rozkaz lub zamyka widok.
-- Dziennik łączy `log` serwera z dobowym bilansem strat i frontu, który widok liczy z kolejnych odpowiedzi. Tory ognia, ostrzał, naloty, przełamania i odwroty pochodzą z `events` serwera.
-- `map/war_layer.gd`: warstwa `war` z linią frontu, zdobytym terenem, związkami przy odcinkach, strzałkami i znacznikami bitew. Granice regionów bierze z `map/data/borders.json`; po zmianie `map.json` trzeba uruchomić `python3 tools/map_borders.py`.
-- Teksty są w `i18n/{pl,en}/battle.json`.
-- Zrzuty i próby: scena `dev/battle.tscn`. `NI_ONLY` wybiera części (`alert,map,start,steps,order,end,hands,marker,tempo`), a `NI_SHOTS`, `NI_MAP`, `NI_COUNTRY`, `NI_MODE`, `NI_LANG` i `NI_PREFIX` ustawiają resztę. `hands` klika i naciska klawisze jak gracz, `tempo` mierzy klatki.
+- `ui/battle/view.gd`: full-screen view of one battle. Opened by `Game.open_panel.emit("battle", {"battle": id})`, from the Battles tab, from a marker on the map and from the `alert.gd` card. The 3D map is switched off while the view is open.
+- `ui/battle/field.gd`: the whole field in one node drawn in `_draw`, with the terrain in `ground.gdshader`. Positions between steps are interpolated by `id`; the server is asked only after a step or an order.
+- `symbols.gd` draws staff symbols, `summary.gd` the result card. Own troops are blue, the enemy red; in a preview the attacker is red.
+- Orders and time buttons are visible only to the side commanding the battle. An observer, the editor and the commander's ally get the preview only. When own units are selected, only they receive the order (artillery: only the selected batteries).
+- After the verdict the field stays on screen under the result card and can be inspected, also after reopening the battle.
+- Keys: space runs or pauses the fight, 1–7 are orders, F shows the whole field, +/− changes scale, Esc cancels an order or closes the view.
+- The log merges the server's `log` with a daily balance of losses and front movement, which the view computes from consecutive responses. Fire tracks, shelling, air raids, breakthroughs and retreats come from the server's `events`.
+- `map/war_layer.gd`: the `war` layer with the front line, captured ground, formations by sector, arrows and battle markers. It takes region borders from `map/data/borders.json`; after changing `map.json` run `python3 tools/map_borders.py`.
+- Texts are in `i18n/{pl,en}/battle.json`.
+- Screenshots and trials: scene `dev/battle.tscn`. `NI_ONLY` picks parts (`alert,map,start,steps,order,end,hands,marker,tempo`), and `NI_SHOTS`, `NI_MAP`, `NI_COUNTRY`, `NI_MODE`, `NI_LANG` and `NI_PREFIX` set the rest. `hands` clicks and presses keys like a player, `tempo` measures frames.

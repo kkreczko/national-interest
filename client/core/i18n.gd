@@ -4,7 +4,7 @@ signal changed
 const SETTINGS := "user://settings.cfg"
 var lang := "pl"
 var _texts := {}
-var _errors: Array = []
+var _errors := {"pl": [], "en": []}
 
 func _ready() -> void:
 	for l in ["pl", "en"]:
@@ -15,8 +15,8 @@ func _ready() -> void:
 			if f.ends_with(".json"):
 				_texts[l].merge(JSON.parse_string(FileAccess.get_file_as_string("res://i18n/%s/%s" % [l, f])))
 	for pair in JSON.parse_string(FileAccess.get_file_as_string("res://i18n/errors.json")):
-		var parts := Array(str(pair[0]).split("{}")).map(_escape)
-		_errors.append([RegEx.create_from_string("^" + "(.+?)".join(PackedStringArray(parts)) + "$"), str(pair[1])])
+		_errors["en"].append([_pattern(str(pair[0])), str(pair[1])])
+		_errors["pl"].append([_pattern(str(pair[1])), str(pair[0])])
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS)
 	lang = cfg.get_value("ui", "lang", "pl")
@@ -43,10 +43,12 @@ func t(key: String, args: Dictionary = {}) -> String:
 	var s: String = _texts[lang].get(key, _texts["en"].get(key, key))
 	return s.format(args) if not args.is_empty() else s
 
+func _pattern(s: String) -> RegEx:
+	var parts := Array(s.split("{}")).map(_escape)
+	return RegEx.create_from_string("^" + "(.+?)".join(PackedStringArray(parts)) + "$")
+
 func error(message: String) -> String:
-	if lang == "pl":
-		return message
-	for e in _errors:
+	for e in _errors.get(lang, []):
 		var m: RegExMatch = e[0].search(message)
 		if m:
 			var out: String = e[1]

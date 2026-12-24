@@ -1,117 +1,117 @@
-# National Interest: specyfikacja techniczna
+# National Interest: technical specification
 
-Źródło wymagań: `docs/PLAN.md`. Ten plik opisuje, jak je realizujemy. Kod i identyfikatory po angielsku, teksty gry w `data/i18n/{pl,en}/`.
+The requirements come from `docs/PLAN.md`. This file describes how they are met. Code and identifiers are in English, game text lives in `data/i18n/{pl,en}/`.
 
-## 1. Podział
-| Katalog | Rola |
+## 1. Layout
+| Directory | Role |
 |---|---|
-| `crates/ni-core` | model świata, księga, rejestr systemów i akcji, pętla czasu, zapis, odtwarzanie |
-| `crates/ni-economy` | rynki, firmy, banki, budżet, waluty, handel, logistyka, szara strefa, krypto |
-| `crates/ni-society` | demografia, praca, poglądy, nastroje, zdrowie, edukacja, migracje, protesty |
-| `crates/ni-politics` | ustroje, partie, parlament, ustawy, wybory, rząd, pucze |
-| `crates/ni-people` | postacie, sieć interesów, reakcje, wywiad, operacje tajne, prasa |
-| `crates/ni-nations` | AI państw, dyplomacja, sankcje, wojna v1 |
-| `crates/ni-climate` | pogoda, klęski, zarządzanie kryzysowe, przygotowanie na klęski |
-| `crates/ni-llm` | dostawcy modeli, kolejka, schematy odpowiedzi, szablony zapasowe |
-| `crates/ni-server` | serwer TCP, sesje, widoki, zapisy, tryb wsadowy bez okna |
-| `client/` | Godot 4.6, GDScript, tylko wyświetla i wysyła decyzje |
-| `data/` | dane gry (wersjonowane), `data/raw` pobrane źródła (poza gitem) |
-| `tools/` | skrypty danych w Pythonie |
+| `crates/ni-core` | world model, ledger, registry of systems and actions, time loop, saves, replay |
+| `crates/ni-economy` | markets, firms, banks, budget, currencies, trade, logistics, shadow economy, crypto |
+| `crates/ni-society` | demography, labour, views, mood, health, education, migration, protests |
+| `crates/ni-politics` | regimes, parties, parliament, laws, elections, government, coups |
+| `crates/ni-people` | characters, network of interests, reactions, intelligence, covert operations, press |
+| `crates/ni-nations` | state AI, diplomacy, sanctions, war v1 |
+| `crates/ni-climate` | weather, disasters, crisis management, disaster preparedness |
+| `crates/ni-llm` | model providers, queue, response schemas, fallback templates |
+| `crates/ni-server` | TCP server, sessions, views, saves, headless batch mode |
+| `client/` | Godot 4.6, GDScript; only displays the world and sends decisions |
+| `data/` | game data (versioned); `data/raw` holds downloaded sources (outside git) |
+| `tools/` | data scripts in Python |
 
-Klient łączy się przez TCP z serwerem lokalnym. Nie współdzieli z nim kodu, więc multiplayer to ten sam protokół.
+The client connects to a local server over TCP. It shares no code with it, so multiplayer is the same protocol.
 
-## 2. Czas
-- Rok = 12 miesięcy = 48 tygodni gospodarczych (4 na miesiąc). Start: styczeń 2027.
-- Tydzień: produkcja, płace, handel, transport, rynek, konsumpcja.
-- Miesiąc: fiskus, banki, demografia, poglądy, polityka, ludzie, operacje, prasa, dyplomacja, wojna, AI.
-- Tura gracza = 1, 3, 6 lub 12 miesięcy; ważne zdarzenie przerywa turę po miesiącu.
+## 2. Time
+- A year = 12 months = 48 economic weeks (4 per month). Start: January 2027.
+- Week: production, wages, trade, transport, market, consumption.
+- Month: treasury, banks, demography, views, politics, people, operations, press, diplomacy, war, AI.
+- A player's turn = 1, 3, 6 or 12 months; an important event interrupts the turn after a month.
 
-## 3. Zasady, których nie wolno złamać
-1. **Pieniądz tylko przez `Ledger`.** Każde państwo ma własną księgę w swojej walucie (i64, jednostka = 1 USD z 01.2027). Suma sald = wyemitowany pieniądz. Kredyt i bank centralny to jedyne miejsca emisji.
-2. **Płatność zagraniczna** idzie przez konto `FxDealer` w obu księgach. Jego saldo to pozycja zagraniczna danej waluty i napędza kurs.
-3. **Towary tylko przez `Stock`** z rejestrem źródeł (produkcja, import) i ujść (zużycie, eksport, straty). Test bilansu działa co tydzień.
-4. **Losowość tylko z `Ctx::rng(tag)`.** Ten sam start i te same polecenia dają ten sam świat. Bez `HashMap` w iteracji, bez zegara systemowego.
-5. **Świat zmieniają tylko systemy i polecenia.** Każde polecenie (gracza, AI, modelu, edytora) trafia do dziennika i wystarcza do odtworzenia partii. Odpowiedź modelu jest poleceniem, nigdy ukrytym wejściem.
-6. **Każda ważna zmiana ma przyczynę** (`Cause`) i wpis w `Explain`. Z tego powstaje „dlaczego?”.
-7. **Bez ukrytych hamulców.** Ograniczenia tylko fizyczne lub instytucjonalne.
-8. **Wiedza jest częściowa.** Wszystko, co widzi gracz, AI lub model, przechodzi przez `Knowledge` danego państwa.
-9. Nazwy ludzi i firm są fikcyjne.
+## 3. Rules that must not be broken
+1. **Money only through the `Ledger`.** Every state has its own ledger in its own currency (i64, unit = 1 USD of 01.2027). The sum of balances = money issued. Credit and the central bank are the only places where money is created.
+2. **A foreign payment** goes through the `FxDealer` account in both ledgers. Its balance is the foreign position of that currency and drives the exchange rate.
+3. **Goods only through `Stock`**, with a register of sources (production, imports) and sinks (use, exports, losses). The balance test runs every week.
+4. **Randomness only from `Ctx::rng(tag)`.** The same start and the same commands give the same world. No iteration over `HashMap`, no system clock.
+5. **Only systems and commands change the world.** Every command (player, AI, model, editor) goes to the journal and is enough to replay the game. A model's answer is a command, never a hidden input.
+6. **Every important change has a cause** (`Cause`) and an entry in `Explain`. That is where "why?" comes from.
+7. **No hidden brakes.** Limits are physical or institutional only.
+8. **Knowledge is partial.** Everything the player, the AI or a model sees passes through the `Knowledge` of the given state.
+9. Names of people and firms are fictional.
 
-## 4. Model świata (`ni-core::model`)
-- `World`: data, ustawienia, `countries`, `regions`, `people`, `ties`, `network`, `trade`, `relations`, `crypto`, `crime`, `ops`, `causes`, `events`, `impacts`, `press`.
-- `Country`: definicja, `econ`, `society`, `politics`, `services`, `military`, `policies`, `ai`. Poziom `Full` (ok. 57) albo `Simple` (reszta świata, jeden region, jedna mała kadra).
-- Krok tygodniowy państw liczy się równolegle, bo każde ma własną księgę, rynek i firmy. Handel między państwami jest fazą wspólną.
+## 4. World model (`ni-core::model`)
+- `World`: date, settings, `countries`, `regions`, `people`, `ties`, `network`, `trade`, `relations`, `crypto`, `crime`, `ops`, `causes`, `events`, `impacts`, `press`.
+- `Country`: definition, `econ`, `society`, `politics`, `services`, `military`, `policies`, `ai`. Tier `Full` (about 57) or `Simple` (the rest of the world, one region, one small cast).
+- The weekly step of states runs in parallel, because each has its own ledger, market and firms. Trade between states is a shared phase.
 
-### Gospodarka
-- Ilość towaru: jednostka = 1 mln USD w cenach bazowych. Cena 1,0 = cena bazowa w walucie lokalnej znormalizowanej do 1 USD ze startu; `fx_display` służy tylko do wyświetlania.
-- Zakład (`Plant`) = region × branża × właściciel. Właściciel to nazwana firma albo zbiorczy sektor małych firm.
-- Handel dwustronny: udziały dostawców reagują na cenę z cłem i transportem, mają bezwładność, znają sankcje i kontrakty.
-- Trasy liczone na sieci drogowej, kolejowej, morskiej, rurociągowej i energetycznej; przepustowość ogranicza dostawy i podnosi koszt.
+### Economy
+- Quantity of a good: unit = 1 million USD at base prices. Price 1.0 = base price in the local currency normalised to 1 USD at the start; `fx_display` is used for display only.
+- A `Plant` = region × industry × owner. The owner is a named firm or the aggregate sector of small firms.
+- Bilateral trade: supplier shares react to price with tariff and transport, have inertia, and know sanctions and contracts.
+- Routes are computed on the road, rail, sea, pipeline and power networks; capacity limits deliveries and raises cost.
 
-### Społeczeństwo
-- Region ma strukturę wieku × wykształcenia oraz 10 grup społecznych z liczebnością, dochodem, kontem, poglądami, poparciem i radykalizmem.
-- Poglądy: 4 osie od −1 do 1: `econ` (lewica–prawica), `social` (postęp–tradycja), `auth` (wolność–porządek), `foreign` (otwartość–suwerenizm). Te same osie mają partie, ludzie, media i ustawy.
+### Society
+- A region has an age × education structure and 10 social groups with size, income, account, views, approval and radicalism.
+- Views: 4 axes from −1 to 1: `econ` (left–right), `social` (progress–tradition), `auth` (liberty–order), `foreign` (openness–sovereignty). Parties, people, media and laws have the same axes.
 
-### Ludzie i interesy
-- `Tie { from, to, kind, strength, hidden, since }` łączy dowolne `EntityRef`: osobę, firmę, partię, media, służbę, grupę społeczną, grupę przestępczą, państwo.
-- `Impact { target, magnitude, money, cause }` to skutek decyzji dla podmiotu. System ludzi rozprowadza go po powiązaniach, a każda osoba zapisuje wspomnienie i zmienia nastawienie do sprawcy.
-- Tajny plan ma jawną dla gracza listę wtajemniczonych. Przeciek wymaga motywu i dojścia do dziennikarza. Przy jednej wtajemniczonej osobie źródło jest pewne.
+### People and interests
+- `Tie { from, to, kind, strength, hidden, since }` links any `EntityRef`: a person, firm, party, media outlet, service, social group, criminal group, state.
+- `Impact { target, magnitude, money, cause }` is the effect of a decision on an entity. The people system spreads it along ties, and each person records a memory and changes their attitude to the one responsible.
+- A secret plan has a list of insiders that the player can see. A leak needs a motive and access to a journalist. With a single insider the source is certain.
 
-## 5. Systemy i akcje
-System implementuje `System` (`init`, `week`, `month`, `year`, `actions`, `apply`, `preview`). Rejestruje akcje jako `ActionDef`: id, dziedzina, jawność, koszt, parametry. Z tej samej definicji powstaje formularz w kliencie, lista ruchów AI i schemat dla modelu.
+## 5. Systems and actions
+A system implements `System` (`init`, `week`, `month`, `year`, `actions`, `apply`, `preview`). It registers actions as `ActionDef`: id, domain, secrecy, cost, parameters. The same definition produces the form in the client, the list of AI moves and the schema for a model.
 
-Ustawa to lista `LawOp` (zmiana parametru polityki, cło, embargo, dotacja, zakaz lub legalizacja towaru, nacjonalizacja, program, zmiana ustroju). Parametry polityk są w `data/policies.json`; systemy czytają je po id.
+A law is a list of `LawOp` (policy parameter change, tariff, embargo, subsidy, ban or legalisation of a good, nationalisation, programme, regime change). Policy parameters are in `data/policies.json`; systems read them by id.
 
-## 6. Protokół
-Ramka: 4 bajty długości (big endian) i JSON w UTF-8. Zapytanie `{id, method, params}`, odpowiedź `{id, ok, result|error}`, powiadomienie `{push, data}`. Lista metod: `docs/PROTOCOL.md`.
+## 6. Protocol
+Frame: 4 bytes of length (big endian) and JSON in UTF-8. Request `{id, method, params}`, response `{id, ok, result|error}`, notification `{push, data}`. List of methods: `docs/PROTOCOL.md`.
 
-## 7. Zapis
-Migawka świata (postcard + zstd) i dziennik poleceń od startu. Edytor cofa do dowolnej migawki i tworzy gałąź.
+## 7. Saves
+A world snapshot (postcard + zstd) and the command journal from the start. The editor rewinds to any snapshot and creates a branch.
 
-## 8. Jakość
-- `cargo test --workspace` przechodzi zawsze; testy bilansu, powtarzalności i scenariusze z planu.
-- Kod bez `unwrap` na danych z zewnątrz (sieć, zapis, model).
-- Moduły rozwijane równolegle zmieniają tylko swój crate, swój plik w `ni-core/src/model/` i swój plik tłumaczeń. Zmiana wspólnego kontraktu wymaga dopisania w tym pliku.
+## 8. Quality
+- `cargo test --workspace` always passes; balance tests, determinism tests and the scenarios from the plan.
+- No `unwrap` on data from outside (network, save, model).
+- Modules developed in parallel change only their own crate, their file in `ni-core/src/model/` and their translation file. A change to a shared contract must be written down in this file.
 
-## 9. Kontrakty między modułami
-Moduł **zapisuje** tylko swoje pola, resztę czyta. Wyjątki są wypisane. Kolejność systemów: economy, society, politics, people, nations, climate. `init` leci w tej samej kolejności, więc moduł może korzystać z tego, co wypełniły wcześniejsze.
+## 9. Contracts between modules
+A module **writes** only its own fields and reads the rest. Exceptions are listed. Order of systems: economy, society, politics, people, nations, climate. `init` runs in the same order, so a module can rely on what earlier ones filled in.
 
-| Moduł | Zapisuje |
+| Module | Writes |
 |---|---|
-| economy | `econ`, `firms` (poza `ceo`, `owners` osób), `Region.econ`, `trade`, `network` (obciążenie, budowy), `crypto` (kurs, kopalnie), `gangs`, dochody grup (`income`, `spending`, `debt`), `pending_ops` |
+| economy | `econ`, `firms` (except `ceo` and person `owners`), `Region.econ`, `trade`, `network` (load, construction), `crypto` (price, mines), `gangs`, group incomes (`income`, `spending`, `debt`), `pending_ops` |
 | society | `Region.pop`, `Group.{size,views,approval,mood,radicalism,fear}`, `Region.unrest`, `society` |
-| politics | `politics`, `policies` i `measures` (przez `laws::enact`), `Group.party_support` |
-| people | `people`, `ties`, `services`, `ops`, `media`, `talks`, `impacts` (opróżnia), `firms.ceo` i właściciele-osoby; skutki operacji: `network.damage`, `crypto.holdings` |
-| nations | `diplomacy`, `wars`, `military`, `ai`, `Region.{damage,occupied_by}`, decyzje AI (`Brain`) |
-| climate | `climate`; przy klęskach także `Region.{damage,unrest}`, zgony w `pop.ages`, `network.damage`, rezerwy i zapasy żywności, `military.readiness`, `services.pressure.scandal`, stosunki po pomocy, sekrety i majątek osób kradnących pomoc, `econ.x.month_budget` (pozycja `climate`) |
+| politics | `politics`, `policies` and `measures` (through `laws::enact`), `Group.party_support` |
+| people | `people`, `ties`, `services`, `ops`, `media`, `talks`, `impacts` (drains them), `firms.ceo` and person owners; effects of operations: `network.damage`, `crypto.holdings` |
+| nations | `diplomacy`, `wars`, `military`, `ai`, `Region.{damage,occupied_by}`, AI decisions (`Brain`) |
+| climate | `climate`; in disasters also `Region.{damage,unrest}`, deaths in `pop.ages`, `network.damage`, food reserves and stocks, `military.readiness`, `services.pressure.scandal`, relations after aid, secrets and wealth of people who steal aid, `econ.x.month_budget` (item `climate`) |
 
-**Politycy i dane startowe.** `data/politics/<ISO3>.json` zawiera ustrój, partie, liderów i ręcznie wpisane wartości polityk; polityki i ustrój wczytuje już `genesis`, więc economy i society widzą je w `init`. `politics` w swoim `init` wypełnia partie z `leader_name`, `presidency.name`, `ruler.name` i `portfolio` (teka → partia). `people` w swoim `init` tworzy te postacie i może wpisać ich numery do `Party.leader`, `government.leader`, `presidency.person`, `ruler.person` i `offices`; czego nie wpisze, dobierze `politics` w pierwszym miesiącu z istniejących postaci. Potem o urzędach decyduje `politics`, które przy powołaniu ustawia też `Person.office` (jedyny wyjątek od „people zapisuje people”). `politics.grievances` to żal grup po zmianach prawa, do odczytu przez society.
+**Politicians and starting data.** `data/politics/<ISO3>.json` holds the regime, parties, leaders and hand-written policy values; policies and the regime are already loaded by `genesis`, so economy and society see them in `init`. `politics` fills in parties in its `init` from `leader_name`, `presidency.name`, `ruler.name` and `portfolio` (office → party). `people` creates these characters in its `init` and may write their numbers to `Party.leader`, `government.leader`, `presidency.person`, `ruler.person` and `offices`; whatever it leaves out, `politics` picks in the first month from existing characters. After that `politics` decides about offices and also sets `Person.office` on appointment (the only exception to "people writes people"). `politics.grievances` is the resentment of groups after legal changes, for society to read.
 
-**Ustawa → skutki.** `politics` sprawdza tekst przez `laws::validate`, a w podglądzie i przy głosowaniu pyta `ctx.exposure(...)`, kto zyska, a kto straci. Po uchwaleniu woła `laws::enact` i zamienia te same ekspozycje na `World::impact`. Moduły liczą ekspozycję w swojej dziedzinie w `System::exposure`: economy (firmy, branże, grupy przez podatki, ceny i dotacje), society (grupy przez świadczenia i prawa), politics (partie), people (media, służby, gangi).
+**Law → effects.** `politics` checks the text through `laws::validate`, and in the preview and at the vote it asks `ctx.exposure(...)` who gains and who loses. After the law passes it calls `laws::enact` and turns the same exposures into `World::impact`. Modules compute exposure in their own domain in `System::exposure`: economy (firms, industries, groups through taxes, prices and subsidies), society (groups through benefits and rights), politics (parties), people (media, services, gangs).
 
-**Skutki trwałe.** Gdy polityka dalej uderza w podmiot (np. kontrole skarbowe co miesiąc zabierają firmie zysk), moduł liczący wysyła `impact` z tą samą przyczyną. Economy porównuje zysk firmy z jej średnią i przy zmianie ponad 10% wskazuje najważniejszą przyczynę z `Explain` lub środka.
+**Lasting effects.** When a policy keeps hitting an entity (for example tax audits take a firm's profit every month), the module that computes it sends an `impact` with the same cause. Economy compares a firm's profit with its average and, when it changes by more than 10%, points to the most important cause from `Explain` or the measure.
 
-**Zdarzenia.** Teksty: `event.<key>.title`, `event.<key>.body`. Każdy moduł trzyma teksty w `data/i18n/pl/<moduł>.json` i `data/i18n/en/<moduł>.json`; test modułu sprawdza, że każdy użyty klucz istnieje w obu językach (`GameData::has_text`). Klucze: `action.*`, `event.*`, `cause.*`, `why.*`, `warn.*`, `result.*`, `metric.*`. W parametrach podmiot zapisujemy jako `EntityRef`, a klucz tekstu jako "#klucz".
+**Events.** Texts: `event.<key>.title`, `event.<key>.body`. Every module keeps its texts in `data/i18n/pl/<module>.json` and `data/i18n/en/<module>.json`; the module's test checks that every key used exists in both languages (`GameData::has_text`). Keys: `action.*`, `event.*`, `cause.*`, `why.*`, `warn.*`, `result.*`, `metric.*`. In parameters an entity is written as an `EntityRef`, and a text key as "#key".
 
-**Ważność zdarzeń 0..100:** 20 lokalne, 40 krajowe, 60 duży kryzys, 80 wojna lub upadek rządu, 95 broń atomowa.
+**Event importance 0..100:** 20 local, 40 national, 60 major crisis, 80 war or fall of a government, 95 nuclear weapons.
 
-**Cele AI** (`Candidate.value`, około −1..1): growth, stability, power, security, prestige, ideology, survival, wealth.
+**AI goals** (`Candidate.value`, roughly −1..1): growth, stability, power, security, prestige, ideology, survival, wealth.
 
-**Nastawienie.** Osoby trzymają nastawienie do rządu w `opinion[Country(c)]`, a do konkretnych ludzi w `opinion[Person(p)]`.
+**Attitude.** People keep their attitude to the government in `opinion[Country(c)]`, and to particular people in `opinion[Person(p)]`.
 
-**Akcje** (przedrostek = moduł): 
-- `economy.*`: budowa (project), zapasy strategiczne, ratowanie firmy lub banku, emisja pieniądza, wydobycie i sprzedaż krypto przez państwo.
-- `society.*`: kampania społeczna, pomoc doraźna, tłumienie lub uspokojenie protestów.
-- `politics.*`: ustawa (bill), rozporządzenie (decree), negocjacje głosów, wybory przedterminowe, powołanie i odwołanie, koalicje, orędzie, stan wyjątkowy, delegowanie ministrom.
-- `people.*`: rozmowa i jej skutki (oferta, groźba, przekupstwo), oraz tajne: inwigilacja, szantaż, kompromat (zdobyty lub fałszywy, publicznie lub rodzinie), zastraszanie, porwanie, zabójstwo, aresztowanie, werbunek agenta, wtajemniczanie, pułapka na źródło przecieku, wstrzymanie artykułu, sabotaż, cyberatak, kradzież krypto, dezinformacja, finansowanie obcej partii, wsparcie puczu.
-- `nations.*`: traktaty, kontrakty handlowe, sankcje, pomoc, żądania i groźby (także atomowe), wypowiedzenie wojny, pokój, mobilizacja, ćwiczenia, uderzenie jądrowe.
-- `climate.*`: ewakuacja, wojsko do pomocy, rezerwy żywności, pieniądze dla poszkodowanych, odbudowa, pomoc zagraniczna, komunikat, kwarantanna, komisja śledcza, przygotowanie na klęski.
+**Actions** (prefix = module):
+- `economy.*`: construction (project), strategic stocks, rescue of a firm or bank, money issue, state mining and sale of crypto.
+- `society.*`: social campaign, emergency aid, suppressing or calming protests.
+- `politics.*`: law (bill), decree, vote negotiations, early elections, appointment and dismissal, coalitions, address to the nation, state of emergency, delegating to ministers.
+- `people.*`: a conversation and its effects (offer, threat, bribe), and covert ones: surveillance, blackmail, compromising material (obtained or fake, made public or sent to the family), intimidation, kidnapping, assassination, arrest, recruiting an agent, bringing someone into a plan, a trap for the source of a leak, holding back an article, sabotage, cyberattack, crypto theft, disinformation, funding a foreign party, backing a coup.
+- `nations.*`: treaties, trade contracts, sanctions, aid, demands and threats (including nuclear), declaration of war, peace, mobilisation, exercises, nuclear strike.
+- `climate.*`: evacuation, troops for relief, food reserves, money for victims, reconstruction, foreign aid, public statement, quarantine, commission of inquiry, disaster preparedness.
 
-**Zapytania** (`System::query`): każdy moduł udostępnia dane swoich paneli jako `<moduł>.<metoda>`; opis w `docs/PROTOCOL.md`. Zawsze respektuje `Viewer`.
+**Queries** (`System::query`): each module exposes the data of its panels as `<module>.<method>`; described in `docs/PROTOCOL.md`. They always respect the `Viewer`.
 
-## 10. Praca równoległa
-Każdy buduje i testuje tylko swój crate: `CARGO_TARGET_DIR=target/<moduł> cargo test -p ni-<moduł>`. Commit wyłącznie własnych ścieżek: `git add <ścieżki> && git commit -m "…" -- <ścieżki>`. Potrzebna zmiana w `ni-core`: wolno dodawać pola w swoim pliku `model/<moduł>.rs` (i ich wartości startowe w `genesis.rs`) oraz pomocnicze funkcje; nie wolno zmieniać znaczenia istniejących. Każdą taką zmianę sprawdź przez `cargo check -p ni-core` przed zapisaniem commita.
+## 10. Parallel work
+Everyone builds and tests only their own crate through `tools/build.sh` (see `docs/AGENTS.md`). Commit only your own paths: `git add <paths> && git commit -m "…" -- <paths>`. If you need a change in `ni-core`: you may add fields in your file `model/<module>.rs` (and their starting values in `genesis.rs`) and helper functions; you may not change the meaning of existing ones. Check every such change with `tools/build.sh check -p ni-core` before committing.
 
-**Ludzie dla innych modułów.** `services.pressure` (0..1, zapisuje people): `strike`, `protest`, `support`, `capital_flight`, `scandal`, `conspiracy` z listą `conspirators` i obcym `backer`; czytają politics, society i nations. Nastawienie zmienia się wyłącznie przez wspomnienia (`impact` na dowolny podmiot dociera do ludzi po powiązaniach) i co miesiąc liczy się od nowa, więc wpis wprost do `Person.opinion` zniknie. `impact` na partię z `money` oznacza darowiznę. Po dymisji, aresztowaniu i śmierci `Person.office` jest puste, a następcę powołuje politics. Zdarzenia `people.*` mają w parametrach `actor` (sprawca) i `target` lub `victim` tylko wtedy, gdy sprawca jest publicznie znany. Kapitulacja oficera to zdarzenie `people.officer_surrendered` i `impact` na `Agency(c, 6)`. Sabotaż podnosi `network.edges[].damage` albo zmniejsza `plant.capacity`. Podłożone dane to ustalenie `finding.people.metric` o danym państwie z parametrami `id` (metryka) i `value`; uwzględnia je `ni_people::estimate`.
+**People for other modules.** `services.pressure` (0..1, written by people): `strike`, `protest`, `support`, `capital_flight`, `scandal`, `conspiracy` with a list of `conspirators` and a foreign `backer`; read by politics, society and nations. Attitude changes only through memories (an `impact` on any entity reaches people along ties) and is recomputed every month, so a direct write to `Person.opinion` will disappear. An `impact` on a party with `money` means a donation. After a resignation, arrest or death `Person.office` is empty and politics appoints the successor. `people.*` events carry `actor` (the one responsible) and `target` or `victim` in their parameters only when the one responsible is publicly known. An officer's surrender is the event `people.officer_surrendered` and an `impact` on `Agency(c, 6)`. Sabotage raises `network.edges[].damage` or reduces `plant.capacity`. Planted data is a finding `finding.people.metric` about a given state with parameters `id` (metric) and `value`; `ni_people::estimate` takes it into account.
 
-**Rodzaje programów** (`LawOp::Program.kind`; `target` to grupa społeczna, branża lub pusty tekst). Economy płaci budżet (płace i zakupy we właściwych branżach), society liczy skutki: `stem_women` (dziewczyny na politechniki), `stem`, `vocational`, `family`, `health`, `anti_drug`, `integration`, `housing`, `jobs`, `culture`, `patriotism`, `veterans`, `digital`, `poverty`.
+**Kinds of programmes** (`LawOp::Program.kind`; `target` is a social group, an industry or an empty string). Economy pays the budget (wages and purchases in the right industries), society computes the effects: `stem_women` (girls into technical universities), `stem`, `vocational`, `family`, `health`, `anti_drug`, `integration`, `housing`, `jobs`, `culture`, `patriotism`, `veterans`, `digital`, `poverty`.

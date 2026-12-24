@@ -1,13 +1,14 @@
-# Zasady dla osób i agentów piszących moduły
+# Rules for people and agents writing modules
 
-- Najpierw przeczytaj `docs/PLAN.md`, `docs/SPEC.md` (szczególnie §3, §5, §9, §10), `docs/DATA.md` i cały `crates/ni-core/src`.
-- Pracujesz w jednym drzewie roboczym razem z innymi. Zmieniasz tylko swoje ścieżki. Nie używasz `git stash`, `git reset`, `git checkout` na cudzych plikach ani `git add -A`. Budujesz i testujesz wyłącznie przez `tools/build.sh <argumenty cargo>` (jedna wspólna blokada na cały komputer, limit pamięci, `JOBS=4`); nigdy gołym `cargo`. Skrypt sam wybiera katalog wyników: główne drzewo buduje do `target/shared`, a każde dodatkowe drzewo robocze (`git worktree`) do własnego `<drzewo>/target/shared`, żeby kod z różnych drzew się nie mieszał. W dodatkowym drzewie wołaj skrypt z głównego drzewa pełną ścieżką. Dużych plików nie trzymaj w `/tmp` (to pamięć RAM).
-- Jeżeli `data/world` jeszcze nie ma, zacznij od kodu; pliki pojawią się wkrótce. Nie twórz ich sam.
-- Realizm przed prostotą, ale każdy mechanizm ma być widoczny dla gracza (przez zdarzenie, `Explain` albo panel) i mieć wpływ na inne systemy. Nie dodawaj mechanizmu, którego nic nie czyta.
-- Żadnych stałych losowych szans tam, gdzie decyzja wynika z motywu, możliwości i okoliczności. Losowość tylko z `ctx.rng`.
-- Wydajność: cały świat (ok. 200 państw, ponad 600 regionów) ma liczyć rok w kilka sekund. Mierz w `--release`. Dane państw licz równolegle (`par_iter_mut` na `countries`), jeśli to się opłaca; wynik nie może zależeć od kolejności wątków.
-- Testy sprawdzają zachowanie, nie implementację. Uzupełnij je o scenariusze z planu, które dotyczą twojego modułu. Testy mają trwać poniżej minuty.
-- Teksty gry po polsku i angielsku, naturalnym językiem, z poprawnymi znakami. Nazwy ludzi, firm i partii fikcyjne. Bez przemocy seksualnej i bez drastycznych opisów krzywdzenia dzieci.
-- Nie uruchamiaj kolejnych agentów. Commit po każdym działającym etapie, z linią `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
-- Na koniec: krótki raport, co działa, co jest uproszczone, liczby z testów i pomiarów, potrzeby wobec innych modułów.
-- **W kodzie nie ma komentarzy** (`//`, `///`, `#`, docstringi). Wyjaśnienia trafiają do `docs/`. Sprawdza to `python3 tools/strip_comments.py --check`.
+- First read `docs/PLAN.md`, `docs/SPEC.md` (especially §3, §5, §9, §10), `docs/DATA.md` and all of `crates/ni-core/src`.
+- **Language.** Everything on the programming side is in English: code, identifiers, string literals in code (errors, logs, test and tool output), file and branch names, commit messages, documentation. Player-facing text lives only in `data/i18n/{pl,en}/` and `client/i18n/{pl,en}/`, complete in both languages, in natural language with correct diacritics. A new server error is written in English in Rust and gets a `[polish, english]` pair in `client/i18n/errors.json`.
+- You share one working tree with others. Change only your own paths. Do not use `git stash`, `git reset`, `git checkout` on other people's files, or `git add -A`. Build and test only through `tools/build.sh <cargo arguments>` (one shared lock for the whole machine, a memory limit, `JOBS=4`); never bare `cargo`. The script picks the output directory itself: the main tree builds into `target/shared`, and every additional working tree (`git worktree`) into its own `<tree>/target/shared`, so code from different trees does not mix. In an additional tree call the main tree's script by its full path. Do not keep large files in `/tmp` (it is RAM).
+- If `data/world` is not there yet, start with the code; the files will appear soon. Do not create them yourself.
+- Realism before simplicity, but every mechanism must be visible to the player (through an event, `Explain` or a panel) and must affect other systems. Do not add a mechanism that nothing reads.
+- No fixed random chances where a decision follows from motive, ability and circumstances. Randomness only from `ctx.rng`.
+- Performance: the whole world (about 200 states, more than 600 regions) must compute a year in a few seconds. Measure in `--release`. Compute state data in parallel (`par_iter_mut` over `countries`) where it pays off; the result must not depend on thread order.
+- Tests check behaviour, not implementation. Add the scenarios from the plan that concern your module. Tests should take under a minute.
+- Names of people, firms and parties are fictional, and every person is named from the name culture of their own country (`data/people/cultures.json`). No sexual violence and no graphic descriptions of harm to children.
+- Do not start further agents. Commit after every working stage, with the line `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
+- At the end: a short report on what works, what is simplified, numbers from tests and measurements, and what you need from other modules.
+- **There are no comments in the code** (`//`, `///`, `#`, docstrings). Explanations go to `docs/`. `python3 tools/strip_comments.py --check` verifies it.
