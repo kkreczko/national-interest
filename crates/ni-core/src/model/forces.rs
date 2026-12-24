@@ -17,6 +17,30 @@ macro_rules! arms { ($($v:ident = $id:literal),*) => {
         pub fn i(self) -> usize { self as usize }
     }
 }}
+macro_rules! kinds { ($name:ident $n:literal: $first:ident = $fid:literal $(, $v:ident = $id:literal)*) => {
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+    #[serde(rename_all = "snake_case")]
+    pub enum $name { #[default] $first $(, $v)* }
+    impl $name {
+        pub const ALL: [$name; $n] = [$name::$first $(, $name::$v)*];
+        pub fn id(self) -> &'static str { match self { $name::$first => $fid $(, $name::$v => $id)* } }
+        pub fn parse(s: &str) -> Option<$name> { Self::ALL.into_iter().find(|a| a.id() == s) }
+        pub fn i(self) -> usize { self as usize }
+    }
+}}
+kinds!(Craft 8: Fighter = "fighter", Strike = "strike", Bomber = "bomber", Transport = "transport", Scout = "scout", Tanker = "tanker", Drone = "drone", Helicopter = "helicopter");
+kinds!(Sortie 9: Rest = "rest", Cover = "cover", Support = "support", Interdict = "interdict", Suppress = "suppress", Recon = "recon", Strategic = "strategic", Naval = "naval", Lift = "lift");
+kinds!(Ship 6: Carrier = "carrier", NuclearSub = "nuclear_sub", Submarine = "submarine", Escort = "escort", Landing = "landing", Coastal = "coastal");
+kinds!(Act 7: Fire = "fire", Shell = "shell", Air = "air", Broken = "broken", Destroyed = "destroyed", Retreat = "retreat", Breach = "breach");
+kinds!(SeaTask 6: Port = "port", Patrol = "patrol", Blockade = "blockade", Convoy = "convoy", Hunt = "hunt", Assault = "assault");
+kinds!(Store 5: Cruise = "cruise", Ballistic = "ballistic", Drones = "drones", Guided = "guided", Interceptors = "interceptors");
+kinds!(Target 8: Energy = "energy", Fuel = "fuel", Transport = "transport", Arms = "arms", Firms = "firms", Command = "command", Airfields = "airfields", Cities = "cities");
+kinds!(Doctrine 4: NoFirstUse = "no_first_use", Retaliation = "retaliation", Escalate = "escalate", Warning = "warning");
+kinds!(Rung 7: Calm = "calm", Threat = "threat", Alert = "alert", Test = "test", Tactical = "tactical", Counterforce = "counterforce", Cities = "cities");
+kinds!(Passage 3: Open = "open", Warships = "warships", Closed = "closed");
+pub type Hulls = [f64; 6];
+pub type Stores = [f64; 5];
+
 arms!(Infantry = "infantry", Mechanized = "mechanized", Armored = "armored", Artillery = "artillery", AirDefense = "air_defense", Airborne = "airborne", Marine = "marine", Special = "special", Engineer = "engineer", Logistics = "logistics");
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -47,6 +71,28 @@ pub struct Corps { pub id: u16, pub commander: Option<PersonId>, pub since: Opti
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+pub struct Wing {
+    pub id: u32, pub number: u16, pub craft: Craft, pub planes: f64, pub full: f64, pub year: f64,
+    pub pilots: f64, pub ready: f64, pub base: RegionId, pub task: Sortie, pub war: Option<u32>, pub manual: bool, pub lost: f64,
+}
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Fleet {
+    pub id: u32, pub number: u16, pub ships: Hulls, pub full: Hulls, pub year: f64, pub crew: f64, pub ready: f64,
+    pub port: RegionId, pub sea: Option<u16>, pub mission: SeaTask, pub war: Option<u32>, pub manual: bool, pub lost: Hulls,
+}
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Build { pub naval: bool, pub kind: u8, pub n: f64, pub due: Date }
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Arsenal {
+    pub legs: [f64; 4], pub boats: f64, pub alert: u8, pub doctrine: Doctrine, pub chosen: bool,
+    pub material: f64, pub shown: f64, pub signs: f64, pub work: f64, pub growth: f64, pub scares: u16,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Forces {
     pub ready: bool, pub next: u32,
     pub units: Vec<Unit>, pub corps: Vec<Corps>,
@@ -56,6 +102,10 @@ pub struct Forces {
     pub ammo: f64, pub fuel: f64, pub ammo_used: f64, pub ammo_made: f64,
     pub extra_cost: f64, pub called: f64, pub dead: f64,
     pub staff_off: bool, pub seen: Vec<f64>, pub norm: f64,
+    pub disabled: f64, pub returned: f64,
+    pub armed: bool, pub wings: Vec<Wing>, pub fleets: Vec<Fleet>, pub yard: Vec<Build>,
+    pub stores: Stores, pub made: Stores, pub used: Stores, pub arsenal: Arsenal,
+    pub ruin: f64, pub shelter: f64, pub dispersed: bool, pub sky: f64, pub lift: f64,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -72,7 +122,7 @@ pub struct Sector {
     pub id: u32, pub war: u32, pub ends: [RegionId; 2], pub km: f64, pub river: f64, pub hills: f64, pub sea: bool,
     pub posture: [Posture; 2], pub manual: [bool; 2],
     pub power: [f64; 2], pub men: [f64; 2], pub supply: [f64; 2], pub recon: [f64; 2],
-    pub air: [f64; 2], pub blockade: [f64; 2],
+    pub air: [f64; 2], pub blockade: [f64; 2], pub sky: [f64; 2], pub eyes: [f64; 2], pub landed: Option<Date>,
     pub moved: f64, pub losses: [f64; 2], pub battle: Option<u32>, pub rest: u8,
 }
 
@@ -93,8 +143,12 @@ pub struct Piece {
     pub x: f64, pub y: f64, pub tx: f64, pub ty: f64,
     pub men: f64, pub full: f64, pub soft: f64, pub hard: f64, pub armor: f64, pub range: f64, pub speed: f64,
     pub skill: f64, pub morale: f64, pub org: f64, pub ammo: f64, pub dug: f64, pub seen: f64,
-    pub task: Task, pub fate: Fate, pub lost: f64, pub hit: f64,
+    pub task: Task, pub fate: Fate, pub lost: f64, pub hit: f64, pub own: Option<Plan>,
 }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Shot { pub hour: u32, pub act: Act, pub side: u8, pub from: Option<u16>, pub to: Option<u16>, pub at: [f32; 2], pub goal: [f32; 2], pub area: f32, pub n: f32 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -121,6 +175,9 @@ pub struct Battle {
     pub mud: f64, pub snow: f64, pub fort: f64, pub front: f64,
     pub men: [f64; 2], pub losses: [f64; 2], pub gear_lost: [Gear; 2], pub civilian: f64, pub ammo_spent: [f64; 2],
     pub log: Vec<(u32, String, Args)>, pub verdict: Option<Verdict>,
+    #[serde(skip)]
+    pub trace: Vec<Shot>,
+    pub roads: Vec<Vec<[f32; 2]>>, pub rivers: Vec<Vec<[f32; 2]>>, pub ways: Vec<u8>, pub planes: [f64; 2], pub downed: [f64; 2], pub idle: u32,
 }
 impl Battle {
     pub fn active(&self) -> bool { self.verdict.is_none() }
@@ -145,12 +202,42 @@ pub struct Puppet { pub country: CountryId, pub master: CountryId, pub since: Da
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+pub struct Water { pub war: u32, pub sea: u16, pub power: [f64; 2], pub under: [f64; 2], pub air: [f64; 2], pub control: [f64; 2] }
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Siege { pub war: u32, pub country: CountryId, pub by: CountryId, pub level: f64, pub since: Date }
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Gate { pub id: String, pub by: CountryId, pub mode: Passage, pub since: Date, pub cause: CauseId }
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Campaign {
+    pub id: u32, pub war: u32, pub by: CountryId, pub foe: CountryId, pub target: Target, pub firm: Option<FirmId>, pub effort: f64, pub manual: bool, pub since: Date,
+    pub fired: f64, pub stopped: f64, pub planes: f64, pub load: f64, pub damage: f64, pub total: f64, pub civilian: f64, pub cause: CauseId,
+}
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Wreck { pub region: RegionId, pub industry: IndustryId, pub firm: Option<FirmId>, pub lost: f64 }
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Ladder {
+    pub war: u32, pub who: CountryId, pub foe: CountryId, pub rung: Rung, pub want: Rung, pub since: Date, pub pressure: f64, pub fear: f64,
+    pub why: Vec<(String, f64)>, pub steps: Vec<(Date, Rung)>, pub used: u16,
+}
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+pub struct Dust { pub level: f64, pub since: Date, pub by: CountryId }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Warfare {
     pub next: u32,
     pub sectors: Vec<Sector>, pub battles: Vec<Battle>, pub occupations: Vec<Occupation>, pub puppets: Vec<Puppet>,
     pub gains: BTreeMap<RegionId, Hold>, pub works: BTreeMap<RegionId, f64>,
     pub fallen: Vec<(u32, CountryId)>,
     pub links: BTreeMap<RegionId, f64>,
+    pub waters: Vec<Water>, pub sieges: Vec<Siege>, pub gates: Vec<Gate>, pub cuts: BTreeMap<u32, f64>,
+    pub campaigns: Vec<Campaign>, pub wrecks: Vec<Wreck>, pub ladders: Vec<Ladder>,
+    pub dust: BTreeMap<RegionId, Dust>, pub soot: f64, pub chill: f64, pub tries: Vec<(u32, u8, Date)>,
 }
 impl Warfare {
     pub fn sector(&self, id: u32) -> Option<&Sector> { self.sectors.iter().find(|s| s.id == id) }

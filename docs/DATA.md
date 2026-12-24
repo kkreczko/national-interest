@@ -135,12 +135,15 @@ Wszystkie liczby w tym katalogu poza datami historycznymi to **szacunki autorski
 - `races.json` — 12 wyścigów i ich etapy (przełomy); `opens` rok, od którego wyścig jest widoczny.
 - `industries.json` — dla każdej branży: `mix` z których dziedzin korzysta, `research` jaką część produkcji wydaje na badania, `gain` o ile rośnie wydajność na rok przewagi nad zwykłym postępem.
 
-
 ## `data/military/`
 
 - `terrain.json` buduje `crates/ni-military/tools/build_terrain.py` (`tools/bin/venv/bin/python`, 21 s) z rastrów klienta: regionów, wysokości, wody i biomów. `regions[{id, hills, forest, town, river, low}]` w skali 0–1 i `borders[[a, b, km, rzeka, wzniesienia]]` dla 1359 wspólnych granic. Zabudowa pochodzi z gęstości zaludnienia, mokradła z nizin i wody. To szacunek: lasy na stepie bywają zawyżone (np. RUS-BEL), a długość granicy liczona jest z rastra.
 - `arms.json`: `gear[]` – klasy sprzętu z ceną jednostkową (mln USD), towarem w gospodarce, udziałem w zakupach, miesięcznym zużyciem i siłą ognia; `arms[]` – etat brygady według rodzaju wojsk. Ceny, udziały i etaty to szacunki na podstawie typowych brygad, dobrane do wyniku symulacji.
 - `orders.json`: `mixes` – skład wojsk według szkoły organizacji; `countries` – część lądowa, opóźnienie generacji sprzętu wobec poziomu technologii `land` w latach, liczba czołgów, bwp, dział, wyrzutni i zestawów plot. w linii oraz w magazynach. Liczby zaokrąglone, z pamięci publicznych zestawień, więc traktuj je jako szacunek na początek 2027 roku; używane są tylko przy starcie nie dalej niż 8 lat od `year`. Państwa spoza listy dostają siły z liczebności, wydatków i zamożności. `occupations` – początek, aneksja, opór i współpraca w regionach okupowanych na starcie; opór i współpraca to szacunek.
+- `air.json`, `navy.json`, `strategic.json` mają wartości dla pięciu startów (`starts`: 2000, 2008, 2014, 2022, 2027); każda lista liczb idzie w tej kolejności. To zaokrąglone szacunki autorskie z pamięci publicznych zestawień (IISS Military Balance, FlightGlobal, SIPRI, FAS), bez pobierania plików; przed wydaniem warto je porównać ze źródłami.
+  - `air.json`: `roles[]` – cena (mln USD), zasięg (km), siła w powietrzu i przeciw celom naziemnym, zużycie i podatność na straty; `countries.<ISO>` – `planes` według rodzaju, `skill` (wyszkolenie), `lag` (o ile lat maszyny są starsze od technologii `air`). Państwa spoza listy dostają siły z budżetu.
+  - `navy.json`: `ships[]` – cena, siła na wodzie i pod wodą, zdolność przerzutu (żołnierzy na okręt), miesiące budowy; `countries.<ISO>` z `ports` (udział floty w regionie); `straits[]` – para akwenów `edge`, państwa z kluczem `keys`, `warships` to lata startu, w których cieśnina jest zamknięta dla obcych okrętów wojennych.
+  - `strategic.json`: `stores[]` – cena, zasięg, siła i trudność zestrzelenia pocisków, `year` rok dojrzałości technologii; `targets[]` – ile ofiar cywilnych (`civil`) i oburzenia (`odium`) niesie rodzaj celu; `countries` – zapasy; `nuclear` – podział głowic na nośniki, okręty na patrolu, doktryna, przyrost głowic rocznie; `programs` – zaawansowanie niejawnych programów jądrowych (0–1).
 
 Amunicja liczona jest w miesiącach walki brygady, jeden kosztuje 15 mln USD (szacunek). Straty dzielą się na 30% poległych, 45% rannych wracających do służby i 25% trwale utraconych lub wziętych do niewoli (szacunek).
 

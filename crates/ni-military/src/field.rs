@@ -34,7 +34,9 @@ fn paint(cells: &mut [u8], field: &[f64], share: f64, kind: u8) {
     order.sort_by(|a, b| field[*b].total_cmp(&field[*a]).then(a.cmp(b)));
     for i in order.into_iter().take(n) { cells[i] = kind; }
 }
-pub fn terrain(seed: u64, cols: usize, rows: usize, s: &Site) -> Vec<u8> {
+pub type Lane = Vec<[f32; 2]>;
+pub fn terrain(seed: u64, cols: usize, rows: usize, s: &Site) -> Vec<u8> { relief(seed, cols, rows, s).0 }
+pub fn relief(seed: u64, cols: usize, rows: usize, s: &Site) -> (Vec<u8>, Vec<Lane>) {
     let mut rng = Rng::derive(seed, 0, "battle.terrain", 0);
     let mut cells = vec![OPEN; cols * rows];
     let f = noise(&mut rng, cols, rows, 5);
@@ -45,12 +47,16 @@ pub fn terrain(seed: u64, cols: usize, rows: usize, s: &Site) -> Vec<u8> {
     paint(&mut cells, &f, (s.hills - 0.15).max(0.0) * 0.9, HILLS);
     let f = noise(&mut rng, cols, rows, 3);
     paint(&mut cells, &f, (s.town * 0.75).min(0.7), TOWN);
+    let mut rivers = vec![];
     if s.river > 0.28 {
+        let mut lane = vec![];
         let mut y = rows as f64 * rng.range(0.22, 0.4);
         for x in 0..cols {
             y = (y + rng.range(-0.8, 0.8)).clamp(rows as f64 * 0.18, rows as f64 * 0.5);
             if !rng.chance(0.5 - 0.35 * s.river) { cells[y as usize * cols + x] = WATER; }
+            lane.push([(x as f32 + 0.5) * 2.0, (y as usize as f32 + 0.5) * 2.0]);
         }
+        rivers.push(lane);
     }
     if s.fort > 0.12 {
         for line in 0..(1.0 + s.fort * 2.4) as usize {
@@ -58,13 +64,49 @@ pub fn terrain(seed: u64, cols: usize, rows: usize, s: &Site) -> Vec<u8> {
             for x in 0..cols { let i = y.min(rows - 1) * cols + x; if cells[i] != WATER && cells[i] != TOWN && rng.chance(0.4 + 0.6 * s.fort) { cells[i] = WORKS; } }
         }
     }
-    cells
+    (cells, rivers)
+}
+pub fn roads(seed: u64, cols: usize, rows: usize, cells: &[u8], main: usize, cross: usize, bridges: bool) -> (Vec<Lane>, Vec<u8>) {
+    let mut rng = Rng::derive(seed, 0, "battle.roads", 0);
+    let mut ways = vec![0u8; cells.len()];
+    let mut out = vec![];
+    let cost = |i: usize| match cells[i] { TOWN => 0.2, MARSH | WATER => 3.0, HILLS => 1.8, FOREST => 1.3, _ => 1.0 };
+    for k in 0..main + cross {
+        let long = k < main;
+        let (len, wide) = if long { (rows, cols) } else { (cols, rows) };
+        let mut at = if long { wide as f64 * ((k as f64 + 0.5) / main as f64 + rng.range(-0.12, 0.12)) } else { (START / 2.0 + 4.0 + 8.0 * (k - main) as f64 + rng.range(-1.5, 1.5)).min(wide as f64 - 2.0) };
+        let mut lane: Lane = vec![];
+        let mut last: Option<usize> = None;
+        for step in 0..len {
+            let place = |q: usize| if long { step * cols + q } else { q * cols + step };
+            let here = at.clamp(0.0, wide as f64 - 1.0) as usize;
+            let near = here.saturating_sub(1)..=(here + 1).min(wide - 1);
+            let best = near.min_by(|a, b| (cost(place(*a)) + 0.35 * a.abs_diff(here) as f64).total_cmp(&(cost(place(*b)) + 0.35 * b.abs_diff(here) as f64))).unwrap_or(here);
+            for q in best.min(last.unwrap_or(best))..=best.max(last.unwrap_or(best)) { let i = place(q); if cells[i] != WATER || bridges { ways[i] = 1; } }
+            last = Some(best);
+            at = best as f64 + 0.5 + rng.range(-0.55, 0.55);
+            let (x, y) = if long { (best, step) } else { (step, best) };
+            lane.push([(x as f32 + 0.5) * 2.0, (y as f32 + 0.5) * 2.0]);
+        }
+        out.push(lane);
+    }
+    (out, ways)
 }
 
-pub fn cell(b: &Battle, x: f64, y: f64) -> u8 {
+fn spot(b: &Battle, x: f64, y: f64) -> usize {
     let c = (x / b.width.max(1.0) * b.cols as f64).clamp(0.0, b.cols as f64 - 1.0) as usize;
     let r = (y / b.depth.max(1.0) * b.rows as f64).clamp(0.0, b.rows as f64 - 1.0) as usize;
-    b.cells.get(r * b.cols as usize + c).copied().unwrap_or(OPEN)
+    r * b.cols as usize + c
+}
+pub fn road(b: &Battle, x: f64, y: f64) -> bool { b.ways.get(spot(b, x, y)).is_some_and(|k| *k > 0) }
+pub fn going(b: &Battle, x: f64, y: f64) -> f64 {
+    let k = cell(b, x, y);
+    if !road(b, x, y) { pace(k) } else if k == WATER { 0.6 } else { (pace(k) * 1.25).max(0.75) }
+}
+pub fn limit(b: &Battle) -> u32 { if b.plans.iter().any(|p| p.manual) || b.pieces.iter().any(|p| p.own.is_some()) { b.limit * 2 } else { b.limit } }
+
+pub fn cell(b: &Battle, x: f64, y: f64) -> u8 {
+    b.cells.get(spot(b, x, y)).copied().unwrap_or(OPEN)
 }
 fn cover(k: u8) -> f64 { match k { FOREST => 0.72, TOWN => 0.5, HILLS => 0.62, WORKS => 0.55, MARSH => 0.95, _ => 1.0 } }
 fn pace(k: u8) -> f64 { match k { FOREST => 0.6, TOWN => 0.5, HILLS => 0.5, WATER => 0.16, MARSH => 0.45, WORKS => 0.55, _ => 1.0 } }
@@ -97,7 +139,7 @@ fn think(b: &mut Battle, rng: &mut Rng) {
     let ai = a as usize;
     if !b.plans[ai].manual && b.plans[ai].intent == Intent::Assault {
         let sees = b.recon[ai];
-        let best = (0..7).map(|i| { let x = b.width * (0.15 + 0.7 * i as f64 / 6.0); let mut cost = lane(b, d, x, b.width * 0.16) * (1.0 + (1.0 - sees) * 0.5 * rng.normal()); for y in 0..6 { cost *= 1.0 + 0.12 * (1.0 - pace(cell(b, x, START + 3.0 * y as f64))); } (cost, x) }).min_by(|p, q| p.0.total_cmp(&q.0)).map_or(b.width * 0.5, |p| p.1);
+        let best = (0..7).map(|i| { let x = b.width * (0.15 + 0.7 * i as f64 / 6.0); let mut cost = lane(b, d, x, b.width * 0.16) * (1.0 + (1.0 - sees) * 0.5 * rng.normal()); for y in 0..6 { cost *= 1.0 + 0.12 * (1.0 - going(b, x, START + 3.0 * y as f64)).max(0.0); } (cost, x) }).min_by(|p, q| p.0.total_cmp(&q.0)).map_or(b.width * 0.5, |p| p.1);
         let fresh = b.hour < 24;
         let quality = grade(b, a);
         let p = &mut b.plans[ai];
@@ -122,27 +164,37 @@ fn think(b: &mut Battle, rng: &mut Rng) {
 fn orders(b: &mut Battle) {
     let (width, plans, attacker, hour) = (b.width, b.plans, b.attacker, b.hour);
     let now = front(b);
-    let mut rank = [0usize; 2];
-    let mut total = [0usize; 2];
-    for p in b.pieces.iter().filter(|p| alive(p) && !support(p.arm) && p.task != Task::Reserve) { total[p.side as usize] += 1; }
-    for p in &mut b.pieces {
-        if !alive(p) { continue; }
-        let s = p.side as usize;
-        let plan = &plans[s];
+    let key = |p: &Piece| (p.side, p.own.map_or(0, |o| o.axis.to_bits().max(1)));
+    let mut rank: std::collections::BTreeMap<(u8, u64), usize> = Default::default();
+    let mut total: std::collections::BTreeMap<(u8, u64), usize> = Default::default();
+    for p in b.pieces.iter().filter(|p| alive(p) && !support(p.arm) && p.task != Task::Reserve) { *total.entry(key(p)).or_default() += 1; }
+    let mut gone = vec![];
+    for (i, p) in b.pieces.iter_mut().enumerate() {
+        let before = p.task;
+        direct(p, &plans, attacker, hour, now, width, &mut rank, &total, key(p));
+        if p.task == Task::Fallback && before != Task::Fallback && alive(p) { gone.push(Shot { hour, act: Act::Retreat, side: p.side, from: Some(i as u16), at: [p.x as f32, p.y as f32], goal: [p.tx as f32, p.ty as f32], ..Default::default() }); }
+    }
+    b.trace.extend(gone);
+}
+#[allow(clippy::too_many_arguments)]
+fn direct(p: &mut Piece, plans: &[Plan; 2], attacker: u8, hour: u32, now: f64, width: f64, rank: &mut std::collections::BTreeMap<(u8, u64), usize>, total: &std::collections::BTreeMap<(u8, u64), usize>, key: (u8, u64)) {
+        if !alive(p) { return; }
+        let plan = &p.own.unwrap_or(plans[p.side as usize]);
         let up = if p.side == attacker { 1.0 } else { -1.0 };
         let home = if p.side == attacker { 0.0 } else { DEPTH };
-        if plan.intent == Intent::Retreat { p.task = Task::Fallback; p.tx = p.x; p.ty = home; continue; }
-        if support(p.arm) { p.task = Task::Support; p.tx = p.x; p.ty = if p.side == attacker { (now - 12.0).max(2.0) } else { (plan.line.max(now) + 13.0).min(DEPTH - 2.0) }; continue; }
-        if p.org < 0.26 { p.task = Task::Fallback; p.tx = p.x; p.ty = (p.y - up * 9.0).clamp(1.0, DEPTH - 1.0); continue; }
+        if plan.intent == Intent::Retreat { p.task = Task::Fallback; p.tx = p.x; p.ty = home; return; }
+        if support(p.arm) { p.task = Task::Support; p.tx = p.x; p.ty = if p.side == attacker { (now - 12.0).max(2.0) } else { (plan.line.max(now) + 13.0).min(DEPTH - 2.0) }; return; }
+        if p.org < 0.26 { p.task = Task::Fallback; p.tx = p.x; p.ty = (p.y - up * 9.0).clamp(1.0, DEPTH - 1.0); return; }
         if p.task == Task::Reserve {
-            if plan.commit { p.task = if plan.intent == Intent::Assault { Task::Advance } else { Task::Hold }; } else { continue; }
-            if plan.intent != Intent::Assault { p.tx = plan.reserve_x; p.ty = (plan.line + 1.5).min(DEPTH - 3.0); continue; }
+            if plan.commit { p.task = if plan.intent == Intent::Assault { Task::Advance } else { Task::Hold }; } else { return; }
+            if plan.intent != Intent::Assault { p.tx = plan.reserve_x; p.ty = (plan.line + 1.5).min(DEPTH - 3.0); return; }
         }
-        if p.task == Task::Fallback && p.org < 0.45 { continue; }
+        if p.task == Task::Fallback && p.org < 0.45 { return; }
         if plan.intent == Intent::Assault {
-            let k = rank[s];
-            rank[s] += 1;
-            let slot = if total[s] > 1 { (k % 6) as f64 / 5.0 - 0.5 } else { 0.0 };
+            let place = rank.entry(key).or_default();
+            let k = *place;
+            *place += 1;
+            let slot = if total.get(&key).copied().unwrap_or(0) > 1 { (k % 6) as f64 / 5.0 - 0.5 } else { 0.0 };
             p.task = Task::Advance;
             p.tx = (plan.axis + slot * plan.breadth).clamp(1.0, width - 1.0);
             p.ty = if p.side == attacker { DEPTH - 3.0 } else { 3.0 };
@@ -151,12 +203,12 @@ fn orders(b: &mut Battle) {
             if plan.commit && hour % 24 == 0 && (p.x - plan.reserve_x).abs() < width * 0.4 { p.tx = p.x + (plan.reserve_x - p.x) * 0.45; }
             if p.dug <= 0.05 || (p.ty - plan.line).abs() > 6.0 { p.ty = plan.line + if (p.unit & 1) == 0 { 0.0 } else { 4.0 * -up }; }
         }
-    }
 }
 
 fn step(b: &mut Battle) {
     let mut rng = Rng::derive(b.seed, b.hour as u64, "battle.step", 0);
     if b.hour % 24 == 0 { think(b, &mut rng); }
+    { let h = b.hour; b.trace.retain(|t| t.hour + 24 > h); }
     orders(b);
     let night = matches!(b.hour % 24, 0..=4 | 20..=23);
     let mud = 1.0 - 0.6 * b.mud - 0.3 * b.snow;
@@ -172,6 +224,8 @@ fn step(b: &mut Battle) {
             if q.2 != was[i].2 { near = near.min(d); if d < 6.0 { foe += q.4; } } else if d < 6.0 || i == j { own += q.4; }
         }
         let here = cell(b, was[i].0, was[i].1);
+        let (paved, ease) = (road(b, was[i].0, was[i].1), going(b, was[i].0, was[i].1));
+        let mud = if paved { 1.0 - 0.4 * (1.0 - mud) } else { mud };
         let sight = b.recon[1 - s];
         let supply = b.supply[s];
         let p = &mut b.pieces[i];
@@ -179,7 +233,7 @@ fn step(b: &mut Battle) {
         p.seen = (p.seen * 0.88 + spot).clamp(0.0, 1.0);
         let (dx, dy) = (p.tx - p.x, p.ty - p.y);
         let far = dx.hypot(dy);
-        let mut go = p.speed * 0.36 * pace(here) * mud * (0.35 + 0.65 * supply.min(1.0)) * if night { 0.6 } else { 1.0 };
+        let mut go = p.speed * 0.36 * ease * mud * (0.35 + 0.65 * supply.min(1.0)) * if night { 0.6 } else { 1.0 };
         let retreat = p.task == Task::Fallback;
         if p.task == Task::Advance && (near < 9.0 || p.side == b.attacker && was[i].1 > START + 1.0) { go *= 0.4; }
         if !retreat && near < 3.2 && !support(p.arm) {
@@ -193,12 +247,13 @@ fn step(b: &mut Battle) {
     }
     let mut hurt = vec![(0.0f64, 0.0f64); n];
     let sight = b.recon;
+    let mut shots: Vec<Shot> = vec![];
     for i in 0..n {
         let p = &b.pieces[i];
         if !alive(p) || p.ammo <= 0.0 { continue; }
         let s = p.side as usize;
         let long = p.range > 10.0;
-        let focus = b.plans[s].fire;
+        let focus = p.own.and_then(|o| o.fire).or(b.plans[s].fire);
         let mut pick: Option<(f64, usize)> = None;
         for (j, q) in b.pieces.iter().enumerate() {
             if q.side == p.side || !alive(q) { continue; }
@@ -218,6 +273,7 @@ fn step(b: &mut Battle) {
         let river = if p.task == Task::Advance && cell(b, p.x, p.y) == WATER { 0.4 } else { 1.0 };
         let shot = KILL * might * reach * shelter * river * p.skill * (0.25 + 0.75 * p.org) * (p.men / p.full.max(1.0)).min(1.0) * b.command[s] * (0.5 + 0.5 * b.supply[s].min(1.0)) * if night { 0.55 } else { 1.0 } * rng.range(0.7, 1.3);
         let shot = shot * if p.ammo < 0.25 { p.ammo * 4.0 } else { 1.0 };
+        shots.push(Shot { hour: b.hour, act: if long { Act::Shell } else { Act::Fire }, side: p.side, from: Some(i as u16), to: Some(j as u16), at: [p.x as f32, p.y as f32], goal: [q.x as f32, q.y as f32], area: if long { 0.9 } else { 0.0 }, n: shot as f32 });
         hurt[j].0 += shot;
         hurt[j].1 += shot * if long { 1.4 } else { 1.0 };
     }
@@ -227,8 +283,15 @@ fn step(b: &mut Battle) {
         let at = b.plans[s].fire.unwrap_or([b.width * 0.5, front(b)]);
         let guard: f64 = b.pieces.iter().filter(|p| p.side as usize != s && alive(p) && p.arm == Arm::AirDefense).map(|p| p.org * p.men / p.full.max(1.0)).sum();
         let near: Vec<usize> = (0..n).filter(|i| { let p = &b.pieces[*i]; p.side as usize != s && alive(p) && (p.x - at[0]).hypot(p.y - at[1]) < 9.0 }).collect();
-        for i in &near { let x = 45.0 * force / (1.0 + 0.7 * guard) / near.len() as f64; hurt[*i].0 += x; hurt[*i].1 += x * 2.0; }
+        if near.is_empty() { continue; }
+        let down = 0.5 * force * guard / (guard + 4.0);
+        b.planes[s] += down;
+        b.downed[s] += down;
+        let from = if s as u8 == b.attacker { 0.0 } else { DEPTH };
+        shots.push(Shot { hour: b.hour, act: Act::Air, side: s as u8, at: [at[0] as f32, from as f32], goal: [at[0] as f32, at[1] as f32], area: 4.5, n: down as f32, ..Default::default() });
+        for i in &near { let x = 130.0 * force.powf(1.7) / (1.0 + 0.5 * guard) / near.len() as f64; hurt[*i].0 += x; hurt[*i].1 += x * 3.0; }
     }
+    b.trace.append(&mut shots);
     let mut dead = [0.0; 2];
     let mut fallen = vec![];
     for i in 0..n {
@@ -249,15 +312,19 @@ fn step(b: &mut Battle) {
         b.ammo_spent[s] += used * p.full;
         p.ammo = (p.ammo - used + feed).clamp(0.0, 1.0);
         p.org = (p.org + 0.006 * (1.0 - busy * 0.8) * (0.2 + 0.8 * b.supply[s]) - if p.task == Task::Advance { 0.0022 } else { 0.0 } - if p.ammo < 0.05 { 0.02 } else { 0.0 }).clamp(0.0, 1.0);
-        if p.men < 0.3 * p.full { p.fate = Fate::Destroyed; fallen.push((s, p.unit, "destroyed")); }
-        else if p.org < 0.09 { p.fate = Fate::Broken; fallen.push((s, p.unit, "broken")); }
-        else if p.task == Task::Fallback && b.plans[s].intent == Intent::Retreat && (p.side == b.attacker && p.y < 1.0 || p.side != b.attacker && p.y > DEPTH - 1.0) { p.fate = Fate::Withdrawn; }
+        if p.men < 0.3 * p.full { p.fate = Fate::Destroyed; fallen.push((s, p.unit, "destroyed")); shots.push(Shot { hour: b.hour, act: Act::Destroyed, side: p.side, from: Some(i as u16), at: [p.x as f32, p.y as f32], ..Default::default() }); }
+        else if p.org < 0.09 { p.fate = Fate::Broken; fallen.push((s, p.unit, "broken")); shots.push(Shot { hour: b.hour, act: Act::Broken, side: p.side, from: Some(i as u16), at: [p.x as f32, p.y as f32], ..Default::default() }); }
+        else if p.task == Task::Fallback && p.own.unwrap_or(b.plans[s]).intent == Intent::Retreat && (p.side == b.attacker && p.y < 1.0 || p.side != b.attacker && p.y > DEPTH - 1.0) { p.fate = Fate::Withdrawn; }
     }
     b.losses[0] += dead[0];
     b.losses[1] += dead[1];
     for (s, unit, what) in fallen { let h = b.hour; b.log.push((h, format!("battle.log.{what}"), args! {"unit" => unit, "side" => s})); }
+    b.trace.append(&mut shots);
+    let tick = b.hour;
     b.hour += TICK;
     let f = front(b);
+    let wall = b.plans[1 - b.attacker as usize].line + 3.0;
+    if f > wall && b.front <= wall { let (side, x) = (b.attacker, b.plans[b.attacker as usize].axis as f32); b.trace.push(Shot { hour: tick, act: Act::Breach, side, at: [x, wall as f32], goal: [x, f as f32], area: 3.0, n: (f - START) as f32, ..Default::default() }); }
     for k in [8.0, 16.0, 24.0, 32.0] { if f >= START + k && b.front < START + k { let h = b.hour; b.log.push((h, "battle.log.advance".into(), args! {"km" => k as u32})); } }
     b.front = b.front.max(f);
     if b.log.len() > 80 { let k = b.log.len() - 80; b.log.drain(..k); }
@@ -277,7 +344,7 @@ fn judge(b: &Battle) -> Option<(u8, &'static str)> {
         if grade(b, a) < tired || share(a) > bled { return Some(if f - START >= 9.0 { (a, "ground_gained") } else { (d, "culminated") }); }
     }
     if !b.plans[d as usize].manual && grade(b, d) < 0.16 { return Some((a, "breakthrough")); }
-    if b.hour >= b.limit { return Some(if f - START >= 8.0 { (a, "ground_gained") } else { (d, "line_held") }); }
+    if b.hour >= limit(b) { return Some(if f - START >= 8.0 { (a, "ground_gained") } else { (d, "line_held") }); }
     None
 }
 

@@ -26,7 +26,7 @@ pub fn list() -> Vec<ActionDef> {
         action("nations.exercise", "defense", false, vec![who(), param("share", num(0.0001, 0.005, "gdp"))]),
         action("nations.nuclear_program", "defense", true, vec![param("share", num(0.0005, 0.02, "gdp"))]),
         action("nations.nuclear_test", "defense", false, vec![]),
-        action("nations.nuclear_strike", "defense", false, vec![param("region", ParamKind::Region), param("scale", choice(&["tactical", "strategic"]))]),
+        action("nations.nuclear_strike", "defense", false, vec![param("region", ParamKind::Region), param("scale", choice(&["tactical", "counterforce", "strategic"]))]),
     ]
 }
 fn other(w: &World, ctx: &Ctx, cmd: &Command) -> Result<CountryId, String> { let _ = w; let c = cmd.country(ctx.data, "country")?; if c == cmd.actor { return Err("wybierz inne państwo".into()); } Ok(c) }
@@ -147,7 +147,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         "nations.mobilize" => { let l = level(cmd)?; if l == c.military.mobilization { return Err("ten stan już obowiązuje".into()); } p.cost = cost(if l > c.military.mobilization { 12.0 * (l - c.military.mobilization) as f64 } else { 3.0 }); if l == 2 { p.warnings.push("warn.full_mobilization".into()); } }
         "nations.exercise" => { other(w, ctx, cmd)?; p.cost = Cost { capital: 3.0, money: cmd.num("share")?.clamp(0.0, 0.005) * gdp, covert: 0.0 }; }
-        "nations.nuclear_program" => { if c.military.nukes > 0 { return Err("mamy już arsenał".into()); } p.cost = Cost { capital: 15.0, money: cmd.num("share")?.clamp(0.0, 0.02) * gdp, covert: 6.0 }; p.warnings.push("warn.proliferation".into()); }
+        "nations.nuclear_program" => { if let Some(e) = ni_military::nuclear::obstacle(c) { return Err(e.into()); } p.cost = Cost { capital: 15.0, money: cmd.num("share")?.clamp(0.0, 0.02) * gdp, covert: 6.0 }; p.warnings.push("warn.proliferation".into()); }
         "nations.nuclear_test" => { if c.military.nukes == 0 { return Err("nie mamy czego testować".into()); } p.cost = cost(20.0); p.success = Some(c.military.nuke_reliability); p.warnings.push("warn.test_may_fail".into()); }
         "nations.nuclear_strike" => {
             let r = region(w, ctx, cmd)?;
@@ -343,10 +343,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let c = w.country_mut(me);
             let (gov, cap) = (c.econ.gov, c.regions.iter().position(|r| r.id == c.capital).unwrap_or(0));
             if let Some(a) = c.regions[cap].econ.small_acc { c.econ.ledger.pay(gov, a, cost.money, Flow::MilitarySpend); }
-            let step = usd(c, cost.money) / 25_000.0 * (0.4 + 0.8 * c.society.education);
-            c.military.nuke_program += step;
-            let ready = c.military.nuke_program >= 1.0;
-            if ready { c.military.nukes = 4; c.military.nuke_reliability = 0.55; }
+            let paid = usd(c, cost.money);
+            let ready = ni_military::nuclear::enrich(c, paid);
             let cause = w.cause(Some(me), "cause.nuclear_program", args! {"country" => cref(me)}, true);
             let knows: Vec<CountryId> = w.country_ids().filter(|x| *x == me || intel(w, *x, me) > 0.5).collect();
             for k in knows.clone() { if w.diplomacy.score(k, me) < 30.0 { shift(w, k, me, -12.0, 0.6); } }
@@ -367,7 +365,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "nations.nuclear_strike" => {
             let r = region(w, ctx, cmd)?;
             let cause = w.cause(Some(me), "cause.nuclear_strike", args! {"from" => cref(me), "region" => EntityRef::Region(r)}, false);
-            let ok = war::strike(w, ctx, me, r, cmd.str("scale")? == "strategic", cause)?;
+            let ok = war::strike(w, ctx, me, r, cmd.str("scale")?, cause)?;
             done(if ok { "result.nuke_strike" } else { "result.nuke_failed" }, cause, args! {})
         }
         a => Err(format!("nieznana akcja {a}")),

@@ -163,7 +163,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         if t > 0.3 && c.military.readiness < 0.75 { add("exercise", json!({"country": iso(x), "share": 0.0004}), "exercise", Some(x), &[("security", 0.35 * t), ("power", 0.1)]); }
         if s < -35.0 && !fighting {
             let ratio = mine * reach(w, &near, me, x) / known_strength(w, me, x).max(1e-6);
-            let shield = umbrella(w, x);
+            let shield = ni_military::nuclear::fear(w, me, x) > 0.3;
             for (demand, extra) in [("lift_sanctions", json!({})), ("tribute", json!({})), ("open_market", json!({}))] {
                 if demand == "lift_sanctions" && embargoed(w, x, me) == 0 || demand != "lift_sanctions" && hawk < 0.35 { continue; }
                 let means = if ratio > 2.5 && hawk > 0.4 && !shield { "war" } else { "sanctions" };
@@ -175,7 +175,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
             if near[me.i()].contains(&x) && !shield && ratio > 3.0 && s < -65.0 && greed > 0.3 && c.politics.stability > 0.45 {
                 add("war", json!({"country": iso(x), "goal": "regions"}), "war", Some(x), &[("power", 0.9 * greed + 0.1 * (ratio - 3.0).min(2.0)), ("prestige", 0.2), ("growth", -0.5), ("survival", -0.25), ("security", -0.2)]);
             }
-            if t > 0.55 && c.military.nukes == 0 && !umbrella(w, me) && (hawk > 0.45 || c.military.nuke_program > 0.0) { add("nuclear_program", json!({"share": 0.003}), "nuclear_program", None, &[("security", 0.5 * t), ("power", 0.3), ("growth", -0.25)]); }
+            if t > 0.55 && c.military.nukes == 0 && ni_military::nuclear::obstacle(c).is_none() && !umbrella(w, me) && (hawk > 0.45 || c.military.nuke_program > 0.0) { add("nuclear_program", json!({"share": 0.003}), "nuclear_program", None, &[("security", 0.5 * t), ("power", 0.3), ("growth", -0.25)]); }
         }
     }
     for b in BLOCS {

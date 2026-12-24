@@ -1,3 +1,4 @@
+use crate::kit::{self, Kit};
 use ni_core::prelude::*;
 use serde::Deserialize;
 use std::{collections::BTreeMap, path::PathBuf, sync::{Arc, Mutex}};
@@ -24,7 +25,7 @@ struct Orders { year: i32, mixes: BTreeMap<String, BTreeMap<String, f64>>, count
 pub struct Book {
     pub gear: Vec<GearDef>, pub arms: Vec<ArmDef>, pub ground: Vec<Ground>, pub borders: Vec<Vec<Border>>,
     pub orders: BTreeMap<String, Order>, pub mixes: BTreeMap<String, [f64; 10]>, pub fresh: bool,
-    pub goods: Vec<usize>, pub shells: usize, pub fuel: usize, pub missiles: usize,
+    pub goods: Vec<usize>, pub shells: usize, pub fuel: usize, pub missiles: usize, pub kit: Kit,
 }
 type Shelf = Mutex<BTreeMap<(PathBuf, i32, usize), Arc<Book>>>;
 static SHELF: Shelf = Mutex::new(BTreeMap::new());
@@ -49,6 +50,7 @@ fn load(d: &GameData) -> Result<Book, String> {
     let mixes = orders.mixes.iter().map(|(k, m)| (k.clone(), std::array::from_fn(|i| m.get(Arm::ALL[i].id()).copied().unwrap_or(0.0)))).collect();
     let good = |k: &str| d.good(k).i();
     Ok(Book {
+        kit: kit::load(d)?,
         goods: arms.gear.iter().map(|g| good(&g.good)).collect(), gear: arms.gear, arms: arms.arms, ground, borders, orders: orders.countries, mixes,
         fresh: (d.start - orders.year).abs() <= 8, shells: good("small_arms"), fuel: good("motor_fuels"), missiles: good("advanced_weapons"),
     })

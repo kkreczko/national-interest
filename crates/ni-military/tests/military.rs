@@ -259,3 +259,60 @@ fn a_great_power_overruns_a_small_neighbour_but_not_in_a_week() {
     println!("wynik {:.0} pokój {:?} {:?} straty {:?} zdobycze {:?}", w.score, w.until, w.outcome, w.losses, w.front);
     assert!(w.until.is_some() && w.outcome.as_deref() != Some("white") || w.score > 25.0);
 }
+
+fn first(e: &Engine, k: &str) -> Option<u32> { let c = id(k); e.world.warfare.battles.iter().find(|b| b.active() && b.lead.contains(&c) && b.men[1 - b.attacker as usize] > 0.0).map(|b| b.id) }
+
+#[test]
+fn the_field_reports_what_happened_and_waits_for_the_player() {
+    let mut e = engine(21);
+    for k in ["UKR", "RUS"] { human(&mut e, k); }
+    let mut n = 0;
+    while first(&e, "UKR").is_none() && n < 12 { months(&mut e, 1); n += 1; }
+    let b = first(&e, "UKR").expect("bitwa");
+    let see = |e: &Engine, who: &str| e.query(player(who), "military.battle", &json!({"battle": b})).unwrap();
+    let side = { let x = e.world.warfare.battle(b).unwrap(); usize::from(x.lead[1] == id("UKR")) };
+    let own: Vec<Value> = see(&e, "UKR")["units"].as_array().unwrap().iter().filter(|u| u["side"] == json!(side) && !["artillery", "air_defense", "logistics"].contains(&u["arm"].as_str().unwrap())).take(4).map(|u| u["id"].clone()).collect();
+    e.execute(play("UKR", "military.battle_order", json!({"battle": b, "order": "line", "y": 30.0, "units": own}))).unwrap();
+    assert!(e.execute(play("UKR", "military.battle_order", json!({"battle": b, "order": "line", "y": 30.0, "units": [9999]}))).is_err());
+    let list = e.world.warfare.battle(b).unwrap().pieces.iter().filter(|p| p.own.is_some()).count();
+    assert_eq!(list, own.len());
+    assert!(!e.world.warfare.battle(b).unwrap().plans[side].manual);
+    e.execute(play("UKR", "military.battle_advance", json!({"battle": b, "hours": 24}))).unwrap();
+    let v = see(&e, "UKR");
+    assert!(v["events"].as_array().unwrap().iter().any(|x| x["kind"] == "fire" || x["kind"] == "shell"), "{}", v["events"]);
+    assert!(!v["field"]["roads"].as_array().unwrap().is_empty() && v["held"] == true);
+    let seen = |v: &Value| -> std::collections::BTreeMap<u64, (f64, f64, f64)> { v["units"].as_array().unwrap().iter().filter(|u| u["side"] != json!(side)).map(|u| (u["id"].as_u64().unwrap(), (u["x"].as_f64().unwrap(), u["y"].as_f64().unwrap(), u["seen"].as_f64().unwrap()))).collect() };
+    let (one, two) = (seen(&v), seen(&see(&e, "UKR")));
+    assert_eq!(one, two);
+    if e.world.warfare.battle(b).unwrap().active() {
+        let hour = e.world.warfare.battle(b).unwrap().hour;
+        months(&mut e, 1);
+        let x = e.world.warfare.battle(b).unwrap();
+        assert!(x.active() && x.hour == hour);
+        assert!(see(&e, "UKR")["advance_left"].as_u64().unwrap() >= 600);
+    }
+    let bytes = e.save().unwrap();
+    let mut e = Engine::load(data(), systems(), Box::new(Strategist), &bytes).unwrap();
+    e.execute(play("UKR", "military.battle_order", json!({"battle": b, "order": "auto", "units": own}))).ok();
+    for _ in 0..4 { if e.world.warfare.battle(b).unwrap().active() { e.execute(play("UKR", "military.battle_advance", json!({"battle": b, "hours": 600}))).unwrap(); months(&mut e, 1); } }
+    let v = see(&e, "UKR");
+    assert!(!v["verdict"].is_null() && !v["units"].as_array().unwrap().is_empty() && !v["field"]["cells"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn roads_speed_up_and_rivers_slow_down() {
+    let run = |ways: u8, wet: bool| {
+        let mut x = clash(3, plain(), |b| b.pieces.retain(|p| p.side == 0));
+        x.pieces.truncate(6);
+        for c in &mut x.cells { *c = if wet { field::WATER } else { field::FOREST }; }
+        x.ways = vec![ways; x.cells.len()];
+        for p in &mut x.pieces { p.y = 2.0; p.task = Task::Hold; }
+        x.plans[0] = Plan { intent: Intent::Defend, line: 40.0, manual: true, ..Default::default() };
+        x.pieces.push(Piece { side: 1, arm: Arm::Infantry, men: 900.0, full: 900.0, x: 1.0, y: 55.0, tx: 1.0, ty: 55.0, org: 0.9, ..Default::default() });
+        field::run(&mut x, 24);
+        x.pieces[..6].iter().map(|p| p.y).sum::<f64>() / 6.0
+    };
+    let (road, wood, river, bridge) = (run(1, false), run(0, false), run(0, true), run(1, true));
+    println!("po dobie: droga {road:.1} km, las {wood:.1} km, rzeka {river:.1} km, most {bridge:.1} km");
+    assert!(road > 1.1 * wood && wood > 1.2 * river && bridge > 1.5 * river);
+}

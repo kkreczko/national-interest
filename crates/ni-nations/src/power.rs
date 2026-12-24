@@ -109,34 +109,3 @@ pub fn danger(w: &World, near: &[BTreeSet<CountryId>], power: &[f64], a: Country
     let war = if at_war(w, a, b) { 0.5 } else { 0.0 };
     (hostile * able * (0.8 + 0.2 * m.mobilization as f64) * (0.6 + 0.8 * aggression(w, b)) + war).clamp(0.0, 1.0)
 }
-
-pub fn month(w: &mut World, ctx: &Ctx) {
-    let arms: Vec<usize> = ["small_arms", "military_vehicles", "advanced_weapons", "drones"].iter().map(|g| ctx.data.good(g).i()).collect();
-    let (spend, conscription) = (ctx.data.policy("spend_military"), ctx.data.policy("conscription"));
-    let fighting: Vec<bool> = w.country_ids().map(|c| wars_of(w, c).next().is_some()).collect();
-    for c in &mut w.countries {
-        let i = c.id.i();
-        let share = c.policies[spend.i()];
-        let gdp = c.econ.m.gdp / c.econ.m.fx.max(1e-9);
-        let d = &ctx.data.countries[i];
-        let ppp = (d.ind("gdp_pc_ppp") * d.ind("population") / (d.ind("gdp_musd") * 1e6)).clamp(0.8, 4.0).sqrt();
-        let fill = arms.iter().map(|g| c.econ.x.fill.get(*g).copied().unwrap_or(1.0).clamp(0.0, 1.0)).sum::<f64>() / arms.len() as f64;
-        let people = c.population() * 1000.0;
-        let (approval, cohesion, pay) = (c.politics.approval, c.society.cohesion, share / c.military.spend0.max(1e-4));
-        let draft = c.policies[conscription.i()];
-        let m = &mut c.military;
-        m.equipment = m.equipment * (1.0 - 0.0114) + gdp * share / 12.0 * 0.3 * ppp * (0.35 + 0.65 * fill);
-        let peace = m.regular * pay.clamp(0.1, 6.0).powf(0.5) * (0.92 + 0.8 * draft * (1.0 - m.regular / people.max(1.0) * 40.0).clamp(0.0, 1.0));
-        let want = (peace * [1.0, 1.4, 2.6][m.mobilization.min(2) as usize]).min(people * [0.02, 0.03, 0.05][m.mobilization.min(2) as usize]);
-        m.personnel += (want - m.personnel) * if want > m.personnel { 0.08 } else { 0.05 };
-        m.reserves += (people * (0.004 + 0.02 * draft) - m.reserves) * 0.01;
-        let train = (0.2 + 0.13 * (gdp * share * 1e6 / m.personnel.max(100.0) / 3000.0).max(1.0).ln()).clamp(0.12, 0.88);
-        m.training += (train.max(if fighting[i] { 0.6 } else { 0.0 }) - m.training) * 0.02;
-        let mood = (0.25 + 0.35 * approval + 0.3 * cohesion + 0.1 * pay.min(1.5)).clamp(0.05, 0.95);
-        m.morale += (mood - m.morale) * 0.06;
-        m.readiness += (0.45 + 0.2 * pay.min(1.5) + 0.15 * m.mobilization as f64 - m.readiness) * 0.08;
-        if !fighting[i] { m.supplies += (0.5 + 0.4 * fill * pay.min(1.2) - m.supplies) * 0.05; }
-        m.projection += ((0.02 + (gdp * share / 1e6).sqrt() * 0.9).clamp(0.02, 0.9) - m.projection) * 0.02;
-        if m.nukes > 0 { m.nuke_reliability += ((0.45 + 0.35 * pay.min(1.5)).min(0.97) - m.nuke_reliability) * 0.004; }
-    }
-}
