@@ -242,6 +242,7 @@
  "why.trade_case.security": "względy bezpieczeństwa",
  "why.trade_case.burden": "ciężar dowodu",
  "why.isolated": "międzynarodowa izolacja",
+ "warn.unknown_stance": "Nasz wywiad nie wie, jak głosuje to państwo. Znamy tylko siłę naszych argumentów.",
  "warn.veto_likely": "Stały członek Rady prawdopodobnie zawetuje projekt.",
  "warn.no_grounds": "Nie ma wyraźnego powodu. Mało kto poprze taki projekt.",
  "warn.veto_image": "Weto zapamiętają wszyscy, którzy głosowali za.",

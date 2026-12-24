@@ -130,6 +130,7 @@
  "ui.orgs.leave": "Leave",
  "ui.orgs.isolated": "Most isolated states",
  "effect.votes_no": "votes against",
+ "effect.swing": "weight of our arguments",
  "effect.vote_before": "position now",
  "effect.vote_after": "position afterwards",
  "effect.isolation": "isolation",

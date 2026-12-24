@@ -9,7 +9,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, me: Option<CountryId>) -> Value {
     let now = w.date;
     let know = |c: CountryId| if v.sees(c) { 1.0 } else { me.map_or(0.2, |m| intel(w, m, c)) };
     let why = |list: &Why, n: usize| { let mut l: Vec<&(String, f64)> = list.iter().collect(); l.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs())); l.into_iter().take(n).map(|x| json!({"text": text(&x.0), "value": r(x.1, 2)})).collect::<Vec<_>>() };
-    let sure = |b: &Ballot, open: bool| !open || v.sees(b.country) || b.score.abs() > 0.45 * (1.0 - know(b.country));
+    let sure = |b: &Ballot, open: bool| !open || v.sees(b.country) || me.is_some_and(|m| vote::readable(w, m, b));
     let ballots = |list: &[Ballot], open: bool| -> Vec<Value> { list.iter().map(|b| {
         let k = know(b.country);
         let sure = sure(b, open);
