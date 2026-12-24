@@ -74,4 +74,4 @@ The **licensor** is the individual or entity offering these terms, and the **sof
 
 ---
 
-Required Notice: Copyright (c) 2026 kkreczko (https://github.com/kkreczko/national-interest)
+Required Notice: Copyright (c) 2026 Konrad Kreczko <konradkreczko@gmail.com> (https://github.com/kkreczko/national-interest)

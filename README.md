@@ -177,6 +177,6 @@ tools/build.sh build --release -p ni-server -p ni-launch && tools/package.sh
 
 ## Licence
 
-National Interest is free for any noncommercial use: play it, study it, change it and share it, with your changes too, as long as nobody makes money on it. Commercial use of any kind (selling the game or a version of it, paid access, bundling it with a paid product) needs a separate agreement with the author. The full terms are the [PolyForm Noncommercial License 1.0.0](LICENSE.md); anyone who gets a copy from you must get those terms and the copyright notice with it.
+National Interest is free for any noncommercial use: play it, study it, change it and share it, with your changes too, as long as nobody makes money on it. Commercial use of any kind (selling the game or a version of it, paid access, bundling it with a paid product) needs a separate agreement with the author, Konrad Kreczko (konradkreczko@gmail.com). The full terms are the [PolyForm Noncommercial License 1.0.0](LICENSE.md); anyone who gets a copy from you must get those terms and the copyright notice with it.
 
 The engine, the fonts and the source data belong to their authors and keep their own licences: see `tools/installer/NOTICE.txt` and `data/SOURCES.md`.
