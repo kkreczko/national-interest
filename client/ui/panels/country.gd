@@ -38,8 +38,8 @@ func _overview() -> void:
 		Kit.stat(Kit.t("metric.inflation"), I18n.percent(m.inflation), Look.score(-(m.inflation - 0.03) * 12), "", "inflation"),
 		Kit.stat(Kit.t("metric.unemployment"), I18n.percent(m.unemployment), Look.TEXT, "", "unemployment"),
 		Kit.stat(Kit.t("metric.debt"), I18n.percent(m.debt / maxf(m.gdp, 1e-9), 0), Look.TEXT, "", "debt_gdp"),
-		Kit.stat(Kit.t("metric.approval"), I18n.percent(c.politics.approval, 0), Look.score(c.politics.approval * 2 - 1), "", "approval"),
-		Kit.stat(Kit.t("metric.stability"), I18n.percent(c.politics.stability, 0), Look.score(c.politics.stability * 2 - 1), "", "stability"),
+		_guess(c.politics, "approval"),
+		_guess(c.politics, "stability"),
 	], 26), "country:%d" % _id()))
 	if c.has("relation"):
 		add(Kit.row([Kit.wide(Kit.text(Kit.t("ui.relation"))), Kit.signed_bar(c.relation / 100.0, 160), Kit.number(Kit.signed(c.relation, false), Look.score(c.relation / 60.0))]))
@@ -50,6 +50,8 @@ func _overview() -> void:
 		if not e.is_empty():
 			section(Kit.t("ui.estimates"))
 			for k in e:
+				if k == "gdp":
+					continue
 				var x: Dictionary = e[k]
 				var f := func(v: float) -> String: return I18n.num(v, 0) if k in ["nukes", "military", "gdp"] else I18n.percent(v, 0)
 				add(Cards.attach(Kit.row([Kit.wide(Kit.text(x.name)), Kit.number("%s (%s–%s)" % [f.call(x.value), f.call(x.low), f.call(x.high)]), Kit.bar(x.confidence, Look.AMBER, 8, 50)]), k if k in ["coup_risk", "approval", "stability", "legitimacy"] else "", "country:%d" % _id()))
@@ -107,3 +109,8 @@ func _ai() -> void:
 	log_list.reverse()
 	for x in log_list.slice(0, 40):
 		add(Kit.row([Kit.text(I18n.date(int(x[0])), 13, Look.TEXT_DIM), Kit.para(str(x[1]), 15)]))
+
+func _guess(p: Dictionary, k: String) -> Control:
+	if p.get(k) == null:
+		return Kit.stat(Kit.t("metric." + k), "?", Look.TEXT_DIM, "", k)
+	return Kit.stat(Kit.t("metric." + k), ("≈ " if p.get("estimated", false) else "") + I18n.percent(p[k], 0), Look.score(float(p[k]) * 2 - 1), "", k)

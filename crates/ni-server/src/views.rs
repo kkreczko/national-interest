@@ -241,7 +241,12 @@ fn country_view(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
         out["services"] = json!({"points": c.services.points, "points_gain": c.services.points_gain, "foreign": c.services.foreign, "counter": c.services.counter, "cyber": c.services.cyber});
         out["military"] = json!(c.military);
         out["ai"] = json!(c.ai);
-    } else if let Some(me) = v.country { out["relation"] = json!(w.diplomacy.score(me, id)); out["intel"] = json!(w.country(me).services.intel.get(id.i())); }
+    } else if let Some(me) = v.country {
+        out["relation"] = json!(w.diplomacy.score(me, id));
+        out["intel"] = json!(w.country(me).services.intel.get(id.i()));
+        for k in ["approval", "stability", "legitimacy"] { out["politics"][k] = json!(ni_people::intel::estimate(w, me, id, k).map(|e| e.value)); }
+        out["politics"]["estimated"] = json!(true);
+    }
     Ok(out)
 }
 fn region_view(g: &Game, p: &Value) -> Result<Value, String> {

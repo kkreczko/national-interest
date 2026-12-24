@@ -115,6 +115,10 @@ def main():
         c.ok("world.region", region=0)
         c.ok("world.explain", metric="approval")
         c.ok("world.history", metrics=["gdp_real", "approval"])
+        abroad = c.ok("world.country", country="RUS")["politics"]
+        if not abroad.get("estimated") or c.ask("world.explain", country="RUS", metric="approval")["ok"]:
+            raise SystemExit("a foreign state's exact figures or reasons are served to another player")
+        print("ABROAD", abroad["approval"], abroad["stability"])
         c.ok("world.search", kinds=["person", "firm", "party", "country"], search="a")
         paper = c.ok("press.issue")
         for a in paper["articles"][:4]:

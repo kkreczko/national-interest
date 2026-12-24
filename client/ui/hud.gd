@@ -194,10 +194,12 @@ func _build_alert() -> void:
 	add_child(a)
 
 func _draw_legend() -> void:
-	Kit.clear(_legend)
-	await get_tree().create_timer(0.3).timeout
-	if not is_inside_tree():
-		return
+	for m in get_tree().get_nodes_in_group("map"):
+		if m.has_signal("legend_changed") and not m.legend_changed.is_connected(_fill_legend):
+			m.legend_changed.connect(_fill_legend)
+	_fill_legend()
+
+func _fill_legend() -> void:
 	Kit.clear(_legend)
 	for m in get_tree().get_nodes_in_group("map"):
 		if not m.has_method("legend"):
