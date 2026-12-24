@@ -82,7 +82,7 @@ func _pct(x: Variant, n := 0) -> String:
 
 func _signed_change(now: Variant, start: Variant) -> Control:
 	var d := float(now) - float(start)
-	return Kit.number(Kit.signed(d * 100.0) + " pkt" if I18n.lang == "pl" else Kit.signed(d * 100.0) + " pts", Look.score(-d) if absf(d) > 0.005 else Look.TEXT_DIM, 14)
+	return Kit.number(Kit.signed(d) + (" pkt" if I18n.lang == "pl" else " pts"), Look.score(-d) if absf(d) > 0.005 else Look.TEXT_DIM, 14)
 
 func _faith() -> void:
 	var f: Variant = await get_data("society.faith")
@@ -102,7 +102,7 @@ func _faith() -> void:
 		if bool(x.main):
 			head.insert(1, Kit.dim(Kit.t("ui.society.main"), 13))
 		c.add_child(Kit.row(head))
-		c.add_child(Kit.meter(Kit.t("ui.society.pressure"), x.pressure, Look.RED if float(x.pressure) > float(x.pressure_start) + 0.05 else Look.BLUE))
+		c.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("ui.society.pressure"), 15)), Kit.signed_bar(-float(x.pressure)), Kit.fixed(Kit.number(Kit.signed(-float(x.pressure)), Look.score(-float(x.pressure)), 14), 52)]))
 		if float(x.extremism) > 0.02:
 			c.add_child(Kit.meter(Kit.t("ui.society.extremism"), x.extremism, Look.RED))
 		if not x.kin.is_empty():
@@ -140,9 +140,9 @@ func _faith() -> void:
 	var rows: Array = []
 	for r in f.regions:
 		var names: Array = []
-		for pair in r.faiths:
+		for pair in r.faiths.slice(0, 3):
 			names.append("%s %s" % [Kit.t("faith." + str(pair[0])), _pct(pair[1])])
-		rows.append([Kit.link(r.name, _region.bind(int(r.id)), 15), Kit.number(", ".join(names), Look.TEXT_DIM, 14), Kit.bar(r.practice), Kit.bar(r.tension, Look.RED)])
+		rows.append([Kit.link(r.name, _region.bind(int(r.id)), 15), Kit.dim(", ".join(names), 13), Kit.bar(r.practice), Kit.bar(r.tension, Look.RED)])
 	add(Kit.table([Kit.t("ui.region"), Kit.t("ui.society.faiths"), Kit.t("ui.society.practice"), Kit.t("ui.society.tension")], rows, [1.4, 2.2, 0.8, 0.8]))
 
 func _region(r: int) -> void:
@@ -161,7 +161,13 @@ func _health() -> void:
 	], 26))
 	section(Kit.t("ui.society.measures"))
 	for k in h.levels:
-		add(Kit.row([Kit.wide(Kit.text(Kit.t("param.society.health_policy." + k), 15)), Kit.bar(float(h.levels[k]), Look.RED if k == "secrecy" else Look.BLUE), Panels.act("society.health_policy", {k: minf(float(h.levels[k]) + 0.3, 1.0)}, Kit.t("ui.society.raise")) if Game.can_act() else Kit.fill()]))
+		var now := float(h.levels[k])
+		var cells: Array = [Kit.wide(Kit.text(Kit.t("param.society.health_policy." + k), 15)), Kit.bar(now, Look.RED if k == "secrecy" else Look.BLUE), Kit.fixed(Kit.number(_pct(now), Look.TEXT_DIM, 14), 46)]
+		if Game.can_act():
+			cells.append(Panels.act("society.health_policy", {k: minf(now + 0.3, 1.0)}, Kit.t("ui.society.raise")))
+			if now > 0.0:
+				cells.append(Panels.act("society.health_policy", {k: maxf(now - 0.3, 0.0)}, Kit.t("ui.society.lower")))
+		add(Kit.row(cells))
 	add(Kit.flow([
 		Kit.stat(Kit.t("ui.society.compliance"), _pct(h.compliance)),
 		Kit.stat(Kit.t("ui.society.fatigue"), _pct(h.fatigue), Look.score(-float(h.fatigue))),
@@ -169,7 +175,10 @@ func _health() -> void:
 		Kit.stat(Kit.t("ui.society.cost"), I18n.local(float(h.cost))),
 	], 26))
 	if Game.can_act():
-		add(Kit.flow([Panels.act("society.vaccines", {"method": "research", "budget": 0.001}), Panels.act("society.vaccines", {"method": "buy", "budget": 0.002}), Panels.act("society.vaccines", {"method": "share", "budget": 0.0005})], 6))
+		var shots := Kit.flow([], 6)
+		for m in [["research", 0.001], ["buy", 0.002], ["share", 0.0005]]:
+			shots.add_child(Panels.act("society.vaccines", {"method": m[0], "budget": m[1]}, Kit.t("action.society.vaccines") + ": " + Kit.t("choice.vaccines.method." + str(m[0]))))
+		add(shots)
 	section(Kit.t("ui.society.plagues"))
 	if h.plagues.is_empty():
 		add(Kit.dim(Kit.t("ui.society.no_plague"), 15))
@@ -230,7 +239,7 @@ func _generations() -> void:
 		if not x.foes.is_empty():
 			var names: Array = []
 			for f in x.foes:
-				names.append("%s (%s)" % [f.name, Kit.signed(float(f.feeling) * 100.0)])
+				names.append("%s (%s)" % [f.name, Kit.signed(float(f.feeling))])
 			c.add_child(Kit.dim(Kit.t("ui.society.foes") + ": " + ", ".join(names), 13))
 		add(Kit.card(c))
 	if not g.live.is_empty():
