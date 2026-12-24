@@ -264,6 +264,8 @@ fn shared_currency_ties_hands_and_leaving_hurts() {
     for (a, p) in [("set_rate", json!({"rate": 0.01})), ("intervene", json!({"side": "buy", "amount": 0.1})), ("redenominate", json!({"zeros": 1}))] { assert!(run(&mut e, "ITA", &format!("economy.{a}"), p).is_err(), "{a}"); }
     assert!(run(&mut e, "POL", "economy.set_rate", json!({"rate": 0.01})).is_err());
     let debt = e.world.country(id("ITA")).econ.x.bonds.foreign;
+    assert!(run(&mut e, "ITA", "economy.currency_regime", json!({"regime": "float"})).is_err());
+    set(&mut e, "ITA", |c| c.controller = Controller::Player { player: 0 });
     run(&mut e, "ITA", "economy.currency_regime", json!({"regime": "float"})).unwrap();
     let panic = e.world.country(id("ITA")).econ.x.panic;
     months(&mut e, 14);

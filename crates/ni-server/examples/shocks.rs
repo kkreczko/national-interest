@@ -34,7 +34,7 @@ fn main() {
             "cit60" => law(&mut e, &data, c, vec![set("corporate_tax", 0.6)]),
             "printing" => { e.world.country_mut(c).politics.capital = 100.0; if let Err(x) = e.execute(Command::new(c, Source::Editor, "economy.print_money", json!({"amount": 0.1}))) { println!("printing: {x}"); } }
             "tariff_war" => { let foe = if *iso == "USA" { "CHN" } else { "USA" }; let (a, b) = (c, data.find_country(foe).expect("country")); for (x, y) in [(a, b), (b, a)] { let to = e.world.country(y).iso3.clone(); law(&mut e, &data, x, vec![LawOp::Tariff { country: Some(to), good: None, rate: 0.6 }]); } }
-            "leave_euro" => { e.world.country_mut(c).politics.capital = 100.0; if let Err(x) = e.execute(Command::new(c, Source::Editor, "economy.currency_regime", json!({"regime": "float"}))) { println!("exit: {x}"); } }
+            "leave_euro" => { e.world.country_mut(c).politics.capital = 100.0; e.world.country_mut(c).controller = Controller::Player { player: 0 }; if let Err(x) = e.execute(Command::new(c, Source::Editor, "economy.currency_regime", json!({"regime": "float"}))) { println!("exit: {x}"); } e.world.country_mut(c).controller = Controller::Algorithm; }
             "shadow_tax" => law(&mut e, &data, c, vec![set("income_tax_low", 0.0), set("income_tax_mid", 0.0), set("income_tax_high", 0.0), set("social_contributions", 0.0)]),
             _ => {}
         }
