@@ -97,6 +97,7 @@ pub fn comply(w: &mut World, ctx: &Ctx, i: usize) {
         "stop_support" => if let Some(x) = t.params["third"].as_str().and_then(|k| ctx.data.find_country(k)) {
             w.diplomacy.treaties.retain(|a| !(matches!(a.kind, TreatyKind::Aid | TreatyKind::BasingRights | TreatyKind::IntelSharing) && a.members.len() == 2 && a.members.contains(&x) && a.members.contains(&t.to)));
             w.country_mut(t.to).ai.recent.push((t.made.plus(24), format!("no_aid:{}", x.0)));
+            for m in w.conflict.movements.iter_mut().filter(|m| m.home == x || m.foe == Some(x)) { m.backing.retain(|b| b.country != t.to || b.state); }
         },
         "withdraw" => war::withdraw(w, t.to, t.from, cause),
         "leave_alliance" => {

@@ -1,0 +1,9 @@
+{
+ "months": ["stycznia|January", "lutego|February", "marca|March", "kwietnia|April", "maja|May", "czerwca|June", "lipca|July", "sierpnia|August", "września|September", "października|October", "listopada|November", "grudnia|December"],
+ "insurgency": ["Ruch {day} {month}|{month} {day} Movement", "Front Ocalenia Narodowego|National Salvation Front", "Ludowa Armia Wyzwolenia|People's Liberation Army", "Zjednoczony Front Oporu|United Resistance Front", "Siły Odnowy|Renewal Forces", "Front Sprawiedliwości i Równości|Justice and Equality Front", "Zgromadzenie Sił Patriotycznych|Rally of Patriotic Forces", "Armia Ludowa {day} {month}|{month} {day} People's Army", "Front Zmiany|Front for Change", "Koalicja Wolnych Brygad|Free Brigades Coalition"],
+ "separatist": ["Front Niepodległości|Independence Front", "Armia Wyzwolenia Ziemi Ojców|Fatherland Liberation Army", "Rada Samostanowienia|Self-Determination Council", "Ruch Wolnej Ojczyzny|Free Homeland Movement", "Siły Obrony Ludu|People's Defence Forces", "Narodowy Front Wyzwolenia|National Liberation Front", "Ruch Niepodległości {day} {month}|{month} {day} Independence Movement"],
+ "jihadist": ["Legion Strażników|Legion of the Guardians", "Sztandary Wiernych|Banners of the Faithful", "Bractwo Świtu|Brotherhood of the Dawn", "Armia Prawych|Army of the Righteous", "Droga Męczenników|Path of the Martyrs", "Zastęp Pierwszych|Host of the First"],
+ "militia": ["Siły Samoobrony|Self-Defence Forces", "Ochotnicza Gwardia Ludowa|Volunteer People's Guard", "Brygady Obrony Kraju|Homeland Defence Brigades", "Siły Szybkiego Wsparcia Ludu|Popular Rapid Support Forces", "Komitety Obrony|Defence Committees"],
+ "cartel": ["Kartel „{last}”|{last} Cartel", "Klan „{last}”|{last} Clan", "Organizacja „{last}”|{last} Organisation", "Zjednoczone Gangi|United Gangs"],
+ "mercenary": ["Grupa „{last}”|{last} Group", "Kompania Północna|Northern Company", "Legion Kontraktowy|Contract Legion", "{last} Security|{last} Security"]
+}

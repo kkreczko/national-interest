@@ -57,6 +57,7 @@ pub fn pillars(w: &mut World, ctx: &Ctx, c: CountryId) {
     }
     let circle = circle.map(|(a, b)| if b > 0.0 { a / b } else { 0.0 });
     let flight = w.country(c).services.pressure.capital_flight;
+    let rebels = w.conflict.of(c).filter(|m| m.against() == c && m.phase.armed()).map(|m| 1.2 * m.held + 0.12 * (1.0 + m.toll() / 500.0).ln()).sum::<f64>().min(1.5);
     let co = w.country_mut(c);
     let v = |k: &str| co.policy(d.policy(k));
     let ratio = |k: &str| (v(k).max(1e-4)).ln();
@@ -76,12 +77,13 @@ pub fn pillars(w: &mut World, ctx: &Ctx, c: CountryId) {
     let (h_mil, h_int, h_pow) = (habit(co, "military", mil), habit(co, "intelligence", intel), habit(co, "powers", powers));
     let (h_bur, h_con, h_pay, h_staff) = (habit(co, "burden", burden), habit(co, "control", control), habit(co, "pay", pay), habit(co, "staff", staff));
     let (h_faith, h_party, h_honest, h_draft) = (habit(co, "faith", faith), habit(co, "party", control4), habit(co, "honest", honest), habit(co, "draft", conscription));
+    let h_rebels = habit(co, "rebels", rebels);
     let p = &co.politics;
     let calm = if p.regime.democratic() { 0.45 + 0.35 * (1.0 - p.legitimacy) } else { 1.0 };
     let (leg, app) = (p.legitimacy, p.approval);
     let favor = |i: usize| p.anchors.get(&format!("favor/{i}")).copied().unwrap_or(0.0);
     let sets: [Vec<(&str, f64)>; 4] = [
-        vec![("why.pillar.military_budget", 0.55 * calm * h_mil.clamp(-1.2, 0.6)), ("why.pillar.pay", 0.25 * calm * h_pay), ("why.pillar.legitimacy", 0.3 * leg), ("why.pillar.war", war), ("why.pillar.chief", 0.18 * army), ("why.pillar.favor", favor(0)), ("why.pillar.draft", 0.08 * h_draft), ("why.pillar.disorder", -0.3 * disorder)],
+        vec![("why.pillar.military_budget", 0.55 * calm * h_mil.clamp(-1.2, 0.6)), ("why.pillar.pay", 0.25 * calm * h_pay), ("why.pillar.legitimacy", 0.3 * leg), ("why.pillar.war", war), ("why.pillar.chief", 0.18 * army), ("why.pillar.favor", favor(0)), ("why.pillar.draft", 0.08 * h_draft), ("why.pillar.disorder", -0.3 * disorder), ("why.pillar.rebels", -0.3 * h_rebels)],
         vec![("why.pillar.intelligence_budget", 0.35 * calm * h_int.clamp(-1.2, 0.7)), ("why.pillar.powers", 0.5 * calm * h_pow), ("why.pillar.pay", 0.25 * calm * h_pay), ("why.pillar.legitimacy", 0.2 * leg), ("why.pillar.chief", 0.18 * spy), ("why.pillar.favor", favor(1)), ("why.pillar.audits", -0.1 * h_honest)],
         vec![("why.pillar.taxes", -0.9 * h_bur), ("why.pillar.control", -0.8 * h_con), ("why.pillar.growth", 2.0 * growth.clamp(-0.08, 0.08)), ("why.pillar.circle", 0.25 * circle[0]), ("why.pillar.flight", -0.15 * flight), ("why.pillar.favor", favor(2)), ("why.pillar.audits", -0.12 * h_honest)],
         if clergy { vec![("why.pillar.faith", 0.9 * h_faith), ("why.pillar.legitimacy", 0.15 * leg), ("why.pillar.circle", 0.25 * circle[1]), ("why.pillar.favor", favor(3))] }
@@ -249,6 +251,10 @@ pub fn topple(w: &mut World, ctx: &Ctx, c: CountryId) {
     w.emit(e);
     if now != was { regime(w, ctx, c, now, "law.title.coup"); }
     seize(w, ctx, c, boss, "coup", lead, cause);
+}
+pub fn takeover(w: &mut World, ctx: &Ctx, c: CountryId, boss: Option<PersonId>, now: Regime, reason: &str, cause: CauseId) {
+    if w.country(c).politics.regime != now { regime(w, ctx, c, now, "law.title.coup"); }
+    seize(w, ctx, c, boss, reason, 0, cause);
 }
 pub(crate) fn regime(w: &mut World, ctx: &Ctx, c: CountryId, now: Regime, title: &str) {
     let mut ops = vec![LawOp::ChangeRegime { regime: now }];

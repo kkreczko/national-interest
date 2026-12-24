@@ -225,6 +225,12 @@ func _fill_legend() -> void:
 		t.custom_minimum_size = Vector2(220, 10)
 		_legend.add_child(t)
 		_legend.add_child(Kit.row([Kit.text(str(l.get("low", "")), 13, Look.TEXT_DIM), Kit.fill(), Kit.text(str(l.get("high", "")), 13, Look.TEXT_DIM)]))
+		for x: Array in l.get("marks", []):
+			var spot := ColorRect.new()
+			spot.color = x[0]
+			spot.custom_minimum_size = Vector2(14, 14)
+			spot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_legend.add_child(Kit.row([spot, Kit.text(x[1], 13, Look.TEXT_DIM)], 6))
 
 func _turn_state() -> void:
 	_turn.disabled = Game.busy

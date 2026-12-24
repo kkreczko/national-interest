@@ -145,7 +145,7 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
     let mut w = World {
         seed, date: start, week: 0, settings: Settings { lang: lang.into(), edited: false, start }, countries, region_loc, people: vec![], ties: Ties::default(),
         network: Network { regions: nr as u16, edges, projects: vec![] }, trade: Trade::default(), diplomacy: Diplomacy::new(nc),
-        crypto: vec![], gangs: vec![], ops: vec![], wars: vec![], causes: vec![], events: vec![], impacts: vec![], talks: vec![], climate: Climate::default(), progress: Progress::default(), warfare: Warfare::default(), orgs: Orgs::default(), plagues: Plagues::default(), territory: Territory::default(), info: Info::default(), borders: Borders::default(), interest: Interest::default(), god: God::default(),
+        crypto: vec![], gangs: vec![], ops: vec![], wars: vec![], causes: vec![], events: vec![], impacts: vec![], talks: vec![], climate: Climate::default(), progress: Progress::default(), warfare: Warfare::default(), orgs: Orgs::default(), plagues: Plagues::default(), territory: Territory::default(), info: Info::default(), borders: Borders::default(), interest: Interest::default(), god: God::default(), conflict: Conflicts::default(),
     };
     if let Some(x) = data.extra("nations/setup.json") { nations(&mut w, data, &x); }
     for k in data.dormant.iter().filter(|k| k.autonomy > 0.0) { for r in k.regions.iter().filter_map(|r| data.find_region(r)) { w.territory.rule.insert(r, Selfrule { autonomy: k.autonomy, since: start, ..Default::default() }); } }

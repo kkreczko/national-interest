@@ -1,0 +1,12 @@
+[package]
+name = "ni-conflict"
+version.workspace = true
+edition.workspace = true
+[dependencies]
+ni-core.workspace = true
+ni-people.workspace = true
+ni-politics.workspace = true
+ni-military.workspace = true
+ni-nations.workspace = true
+serde.workspace = true
+serde_json.workspace = true

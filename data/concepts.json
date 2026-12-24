@@ -3982,5 +3982,49 @@
    "policy:minimum_wage",
    "policy:union_rights"
   ]
+ },
+ "conflict.risk": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "military",
+  "tab": "conflicts",
+  "affects": [],
+  "levers": [
+   "policy:spend_police",
+   "action:society.calm"
+  ]
+ },
+ "conflict.toll": {
+  "kind": "metric",
+  "unit": "number",
+  "good": -1,
+  "panel": "military",
+  "tab": "conflicts",
+  "affects": [
+   "-stability",
+   "-legitimacy"
+  ],
+  "levers": [
+   "action:conflict.strategy",
+   "action:conflict.offer",
+   "action:conflict.amnesty"
+  ]
+ },
+ "conflict.held": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "military",
+  "tab": "conflicts",
+  "affects": [
+   "-stability",
+   "-legitimacy"
+  ],
+  "levers": [
+   "action:conflict.strategy",
+   "action:conflict.militia",
+   "action:conflict.offer"
+  ]
  }
 }

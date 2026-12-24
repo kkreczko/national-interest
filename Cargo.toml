@@ -15,6 +15,7 @@ ni-people = { path = "crates/ni-people" }
 ni-nations = { path = "crates/ni-nations" }
 ni-climate = { path = "crates/ni-climate" }
 ni-military = { path = "crates/ni-military" }
+ni-conflict = { path = "crates/ni-conflict" }
 ni-tech = { path = "crates/ni-tech" }
 ni-god = { path = "crates/ni-god" }
 ni-llm = { path = "crates/ni-llm" }
