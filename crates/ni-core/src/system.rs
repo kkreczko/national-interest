@@ -123,6 +123,7 @@ impl System for Dormant {
     fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) { self.0.on_command(w, ctx, cmd) }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { self.0.exposure(w, ctx, actor, ops) }
     fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { self.0.query(w, ctx, viewer, method, params) }
+    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { self.0.card(w, ctx, ask) }
 }
 
 pub fn lab(all: Vec<Box<dyn System>>, only: Option<&str>, without: Option<&str>) -> Result<Vec<Box<dyn System>>, String> {
