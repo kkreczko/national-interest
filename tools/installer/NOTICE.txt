@@ -1,4 +1,8 @@
-National Interest is distributed together with the following third-party work.
+National Interest is free for noncommercial use under the PolyForm Noncommercial
+License 1.0.0; the terms are in LICENSE.md next to this file.
+
+It is distributed together with the following third-party work, which keeps
+its own licences.
 
 Godot Engine
 Copyright (c) 2014-present Godot Engine contributors.

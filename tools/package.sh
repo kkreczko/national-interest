@@ -21,7 +21,7 @@ stage() {
   done
   mkdir -p "$dir/map"
   cp -r "$root/client/map/data" "$dir/map/data"
-  cp "$root/client/assets/icon.svg" "$root/tools/installer/icon.ico" "$root/tools/installer/NOTICE.txt" "$dir/"
+  cp "$root/client/assets/icon.svg" "$root/tools/installer/icon.ico" "$root/tools/installer/NOTICE.txt" "$root/LICENSE.md" "$dir/"
   mkdir -p "$dir/licences"
   cp "$root"/client/assets/fonts/OFL-*.txt "$dir/licences/"
   printf '{"build": %s, "commit": "%s", "date": "%s", "feed": "%s"}\n' "$build" "$commit" "$day" "$feed" > "$dir/build.json"

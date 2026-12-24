@@ -174,3 +174,9 @@ python3 tools/smoke.py target/shared/release/ni-server 12
 python3 tools/monkey.py target/shared/release/ni-server 60 POL,CHN
 tools/build.sh build --release -p ni-server -p ni-launch && tools/package.sh
 ```
+
+## Licence
+
+National Interest is free for any noncommercial use: play it, study it, change it and share it, with your changes too, as long as nobody makes money on it. Commercial use of any kind (selling the game or a version of it, paid access, bundling it with a paid product) needs a separate agreement with the author. The full terms are the [PolyForm Noncommercial License 1.0.0](LICENSE.md); anyone who gets a copy from you must get those terms and the copyright notice with it.
+
+The engine, the fonts and the source data belong to their authors and keep their own licences: see `tools/installer/NOTICE.txt` and `data/SOURCES.md`.
