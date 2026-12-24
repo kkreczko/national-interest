@@ -1,5 +1,8 @@
 extends Node
 
+signal dressed
+const SKINS := ["gilded", "marble", "tent", "cell"]
+
 const INK := Color("1d2b33")
 const PAPER := Color("e6e6dc")
 const PAPER_DIM := Color("d3d5ca")
@@ -37,6 +40,9 @@ var serif_bold: Font
 var serif_italic: Font
 var theme: Theme
 var _plates := {}
+var _worn := []
+var _art := {}
+var skin := ""
 
 func _ready() -> void:
 	ui = _figures("AlegreyaSans-Regular.ttf")
@@ -79,7 +85,7 @@ func plate(name: String, pad_x := 14.0, pad_y := 6.0, edge := 14.0) -> StyleBoxT
 	if _plates.has(key):
 		return _plates[key]
 	var s := StyleBoxTexture.new()
-	s.texture = load("res://assets/ui/%s.png" % name)
+	hang(s, name)
 	s.set_texture_margin_all(edge)
 	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
 	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
@@ -89,6 +95,26 @@ func plate(name: String, pad_x := 14.0, pad_y := 6.0, edge := 14.0) -> StyleBoxT
 	s.content_margin_bottom = pad_y
 	_plates[key] = s
 	return s
+
+func art(name: String) -> Texture2D:
+	if not _art.has(name):
+		_art[name] = load("res://assets/ui/%s%s.png" % [skin + "/" if skin != "" else "", name])
+	return _art[name]
+
+func hang(s: StyleBoxTexture, name: String) -> StyleBoxTexture:
+	s.texture = art(name)
+	_worn.append([weakref(s), name])
+	return s
+
+func wear(name: String) -> void:
+	if name == skin or name != "" and not SKINS.has(name):
+		return
+	skin = name
+	_art.clear()
+	_worn = _worn.filter(func(x: Array) -> bool: return x[0].get_ref() != null)
+	for x in _worn:
+		x[0].get_ref().texture = art(x[1])
+	dressed.emit()
 
 func empty(pad := 0.0) -> StyleBoxEmpty:
 	var s := StyleBoxEmpty.new()

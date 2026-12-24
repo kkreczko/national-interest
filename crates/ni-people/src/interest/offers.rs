@@ -18,13 +18,14 @@ fn works(w: &World, c: CountryId) -> f64 {
     let v: Vec<f64> = w.network.projects.iter().filter(|p| p.owner == c && p.started >= since && !p.cancelled).map(|p| p.cost).collect();
     if v.is_empty() { 0.0 } else { v.iter().sum::<f64>() / v.len() as f64 }
 }
+fn private_firms(w: &World, c: CountryId, n: usize) -> Vec<FirmId> { big_firms(w, c, n * 2).into_iter().filter(|f| { let f = w.firm(*f); f.ownership != Ownership::State && !f.owners.iter().any(|o| matches!(o.0, E::Country(_)) && o.1 > 0.25) }).take(n).collect() }
 pub fn law_wants(w: &World, ctx: &Ctx, c: CountryId, bills: usize) -> Vec<Want> {
     let mut out = vec![];
     for b in w.country(c).politics.bills.iter().rev().filter(|b| b.stage == BillStage::Debate).take(bills) {
         let mut sum: std::collections::BTreeMap<FirmId, f64> = Default::default();
         for x in ctx.exposure(w, c, &b.ops) { if let E::Firm(f) = x.target { if f.country() == c { *sum.entry(f).or_default() += if x.money != 0.0 { x.money } else { x.magnitude * w.firm(f).revenue_y * 0.02 }; } } }
         let Some((f, m)) = sum.into_iter().max_by(|a, b| a.1.abs().total_cmp(&b.1.abs()).then(b.0.cmp(&a.0))) else { continue };
-        if m.abs() < 3.0 * income_unit(w, c) || w.firm(f).bankrupt { continue; }
+        if m.abs() < 3.0 * income_unit(w, c) || w.firm(f).bankrupt || w.firm(f).ownership == Ownership::State { continue; }
         let Some(by) = deals::face(w, E::Firm(f)) else { continue };
         let gain = m.abs() * 1.5;
         out.push(Want { what: "law", matter: format!("bill:{}{}", b.id, if m > 0.0 { "" } else { "/against" }), firm: Some(f), from: E::Firm(f), by, gain, amount: worth(w, c, gain, 0.12, 25.0).min(w.firm(f).revenue_y * 0.01) });
@@ -52,7 +53,7 @@ fn post_want(w: &World, c: CountryId, pick: u64) -> Option<Want> {
     let o = offices[pick as usize % 4];
     let now = co.politics.holder(o);
     let party = co.politics.portfolio.iter().find(|x| x.0 == o).map(|x| x.1);
-    big_firms(w, c, 6).into_iter().filter_map(|f| deals::face(w, E::Firm(f)).map(|p| (f, p))).find_map(|(f, by)| {
+    private_firms(w, c, 6).into_iter().filter_map(|f| deals::face(w, E::Firm(f)).map(|p| (f, p))).find_map(|(f, by)| {
         let who = w.ties.of(E::Person(by)).filter(|t| matches!(t.kind, TieKind::Friend | TieKind::Family | TieKind::Patron) && t.strength > 0.2).filter_map(|t| if let E::Person(q) = t.to { Some(q) } else { None })
             .find(|q| { let x = w.person(*q); x.country == c && x.active() && x.office.is_none() && Some(*q) != now && *q != co.politics.leader() && (x.party.is_none() || party.is_none() || x.party == party) && !matches!(x.roles[0], Role::Judge | Role::Journalist | Role::Criminal | Role::Officer) })?;
         let gain = w.firm(f).revenue_y * 0.006;
@@ -77,7 +78,7 @@ fn wish(w: &World, d: &GameData, c: CountryId, pick: u64) -> Option<Want> {
     let floor = d.policies[d.policy(k).i()].min;
     let goal = floor + (v - floor) * cut;
     if v - goal < 1e-3 { return None; }
-    let f = *big_firms(w, c, 5).get(pick as usize / 5 % 5)?;
+    let f = *private_firms(w, c, 5).get(pick as usize / 5 % 5)?;
     let by = deals::face(w, E::Firm(f))?;
     let firm = w.firm(f);
     let gain = firm.profit_y.max(firm.revenue_y * 0.02) * match k { "corporate_tax" => (v - goal) * 3.0, _ => 0.12 };
@@ -85,7 +86,7 @@ fn wish(w: &World, d: &GameData, c: CountryId, pick: u64) -> Option<Want> {
 }
 fn kin_want(w: &World, c: CountryId, to: PersonId, pick: u64) -> Option<Want> {
     let n = w.person(to).family.iter().position(|r| r.adult && r.alive)?;
-    let f = *big_firms(w, c, 8).get(pick as usize % 8)?;
+    let f = *private_firms(w, c, 8).get(pick as usize % 8)?;
     let by = deals::face(w, E::Firm(f)).filter(|p| *p != to)?;
     let unit = income_unit(w, c);
     Some(Want { what: "kin", matter: format!("kin:{n}"), firm: Some(f), from: E::Firm(f), by, gain: unit * 20.0, amount: unit * 4.0 })
@@ -322,8 +323,12 @@ pub fn ongoing(w: &mut World, c: CountryId, what: &str, payer: E, by: Option<Per
         None => deals::record(w, New { country: c, what, payer, by, taker, via: None, matter: String::new(), firm: if let E::Firm(f) = payer { Some(f) } else { None }, amount: got, rest: 0.0, months: 12, state: DealState::Done, knows }),
     }
 }
+pub fn spare(w: &World, c: CountryId, f: FirmId) -> f64 {
+    let taken: f64 = w.interest.deals.iter().filter(|d| d.country == c && d.what == "skim" && d.payer == E::Firm(f)).map(|d| d.amount / (1.0 + w.date.months_since(d.since) as f64 / 12.0)).sum();
+    ((w.firm(f).revenue_y * 0.02).min(2000.0 * income_unit(w, c)) - taken).max(0.0)
+}
 pub fn skim(w: &mut World, ctx: &Ctx, c: CountryId, to: PersonId, f: FirmId, amount: f64, way: &str) -> f64 {
-    let got = deals::fund(w, ctx.data, E::Firm(f), None, c, amount.min(w.firm(f).revenue_y * 0.05));
+    let got = deals::fund(w, ctx.data, E::Firm(f), None, c, amount.min(spare(w, c, f)));
     if got <= 0.0 { return 0.0; }
     purse::receive(w, ctx.data, to, got, way);
     let boss = w.firm(f).ceo.filter(|p| *p != to && w.person(*p).active());

@@ -168,14 +168,18 @@ pub fn declare(w: &mut World, ctx: &Ctx, c: CountryId, p: PersonId, honest: bool
     let u = income_unit(w, c);
     let hidden = w.person(p).fortune.hidden();
     w.interest.lands[c.i()].filed = Some((now, honest || hidden < u));
-    if hidden < u { let l = &mut w.interest.lands[c.i()]; l.clean = clamp01(l.clean + 0.08); w.country_mut(c).society.trust = clamp01(w.country(c).society.trust + 0.002); return "result.people.declared_clean"; }
-    if !honest { return "result.people.declared_false"; }
+    if !honest && hidden >= u { return "result.people.declared_false"; }
     let foul = w.person(p).fortune.dirty() > 0.1 * hidden;
-    let n = note_wealth(w, p, None);
+    let n = if hidden < u { None } else { note_wealth(w, p, None) };
     { let x = w.person_mut(p); let list = std::mem::take(&mut x.fortune.assets); for mut a in list { a.declared = true; purse::add(&mut x.fortune, a); } }
     if let (true, Some(n)) = (foul, n) { w.person_mut(p).secrets[n].severity *= 0.6; press::secret_out(w, ctx, p, n, None); }
     else if let Some(n) = n { let s = &mut w.person_mut(p).secrets[n]; s.public = true; s.severity = 0.05; }
-    "result.people.declared_all"
+    if hidden >= u { return "result.people.declared_all"; }
+    { let x = w.person_mut(p); for a in &mut x.fortune.assets { a.value *= 1.0 - a.dirty as f64; a.dirty = 0.0; } purse::settle(x); }
+    let l = &mut w.interest.lands[c.i()];
+    l.clean = clamp01(l.clean + 0.08);
+    w.country_mut(c).society.trust = clamp01(w.country(c).society.trust + 0.002);
+    "result.people.declared_clean"
 }
 
 pub fn blocked(w: &World, by: CountryId, on: CountryId) -> bool { let iso = &w.country(on).iso3; w.country(by).measures.iter().any(|m| matches!(&m.op, LawOp::Embargo { country, on: true, .. } if country == iso)) }

@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-const PANELS := ["cabinet", "economy", "budget", "law", "powers", "society", "people", "intel", "foreign", "military", "climate", "tech", "chronicle", "tools", "settings", "country", "region"]
+const PANELS := ["cabinet", "economy", "budget", "law", "powers", "society", "people", "intel", "foreign", "military", "climate", "tech", "interest", "chronicle", "tools", "settings", "country", "region"]
 var root := Control.new()
 var hud: Hud
 var menu: Menu
@@ -42,6 +42,7 @@ func _build() -> void:
 		hud = Hud.new()
 		root.add_child(hud)
 	else:
+		Look.wear("")
 		menu = Menu.new()
 		root.add_child(menu)
 	if _toasts.get_parent():

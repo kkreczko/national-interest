@@ -126,24 +126,27 @@ func _list(p: Dictionary, items: Array) -> OptionButton:
 func _number(p: Dictionary) -> Control:
 	var unit: String = p.unit
 	var coin: Dictionary = Game.defs.countries[Game.me()].currency
-	var k: float = 100.0 if unit in ["gdp", "share", "level"] else (float(coin.per_usd) if unit == "money" else 1.0)
+	var k: float = 100.0 if unit in ["gdp", "share", "level"] else (float(coin.per_usd) if unit == "money" else (float(coin.per_usd) * 1e6 if unit == "private" else 1.0))
 	var s := SpinBox.new()
 	s.min_value = p.min * k
 	s.max_value = p.max * k
 	var span: float = (p.max - p.min) * k
-	var free: bool = unit in ["money", "musd"]
+	var free: bool = unit in ["money", "musd", "private"]
 	s.step = 1.0 if unit in ["months", "id"] or unit == "index" and p.max > 25 else (0.01 if span <= 3 else (0.1 if span <= 100 else 1.0))
 	s.allow_greater = false
 	s.suffix = Kit.t("unit.field." + unit) if I18n.has("unit.field." + unit) else ""
 	if unit == "money":
 		s.suffix = Kit.t("unit.million") + " " + str(coin.code)
+	if unit == "private":
+		s.suffix = str(coin.code)
+		s.step = 100.0
 	s.custom_minimum_size.x = 190
 	s.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	if not p.optional:
-		s.value = minf(s.max_value, maxf(s.min_value, 1.0 if free else span * 0.1 + p.min * k))
+		s.value = minf(s.max_value, maxf(s.min_value, 100000.0 if unit == "private" else 1.0 if free else span * 0.1 + p.min * k))
 		params[p.id] = s.value / k
 	s.value_changed.connect(func(v: float) -> void: set_param(p.id, v / k))
-	if span > 1e8:
+	if span > 1e8 and unit != "private":
 		return s
 	var bar := HSlider.new()
 	var top := log(1.0 + s.max_value)
@@ -153,7 +156,7 @@ func _number(p: Dictionary) -> Control:
 	bar.step = 0.002 if free else s.step
 	bar.value = to_bar.call(s.value)
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.value_changed.connect(func(v: float) -> void: s.value = snappedf(exp(v * top) - 1.0, 0.1 if v < 0.4 else 1.0) if free else v)
+	bar.value_changed.connect(func(v: float) -> void: s.value = snappedf(exp(v * top) - 1.0, 1000.0 if unit == "private" else 0.1 if v < 0.4 else 1.0) if free else v)
 	s.value_changed.connect(func(v: float) -> void: bar.set_value_no_signal(to_bar.call(v)))
 	return Kit.row([Kit.wide(bar), s])
 
@@ -205,6 +208,9 @@ static func fill_preview(box: VBoxContainer, v: Dictionary) -> void:
 	if not fx.is_empty():
 		box.add_child(Kit.text(Kit.t("ui.effects"), 14, Look.TEXT_DIM))
 		for k in fx:
+			if k == "private_cost":
+				box.add_child(Kit.row([Kit.para(effect_name(k), 15), Kit.number(("+" if fx[k] > 0 else "") + I18n.local(fx[k]), Look.score(signf(fx[k])))]))
+				continue
 			box.add_child(Kit.row([Kit.para(effect_name(k), 15), Kit.number(Kit.signed(fx[k]) + "%" if absf(fx[k]) < 5 and k not in PLAIN else Kit.signed(fx[k], false), Look.score(signf(fx[k])))]))
 	for side in ["winners", "losers"]:
 		var list: Array = v[side]

@@ -174,6 +174,11 @@ fn a_clean_leader_reaches_the_cell() {
     play(&mut e, c);
     let b = boss(&e, c);
     { let x = e.world.person_mut(b); let list = std::mem::take(&mut x.fortune.assets); for mut a in list { a.declared = true; a.dirty = 0.0; purse::add(&mut x.fortune, a); } purse::settle(x); }
+    let u = income_unit(&e.world, c);
+    { let x = e.world.person_mut(b); purse::add(&mut x.fortune, Asset { kind: AssetKind::Cash, place: c, value: 0.6 * u, declared: false, trace: 0.2, dirty: 0.5, frozen: None }); purse::settle(x); }
+    e.execute(cmd(c, "people.declaration", json!({"honest": true}))).unwrap();
+    assert_eq!(e.world.person(b).fortune.hidden(), 0.0);
+    assert_eq!(e.world.person(b).fortune.dirty(), 0.0);
     for _ in 0..30 { if e.world.interest.lands[c.i()].clean >= 0.25 { break; } e.step_month(&[]); if boss(&e, c) != b { return; } }
     let before: f64 = e.world.country(c).society.trust;
     e.execute(cmd(c, "people.buy_private", json!({"good": "style_cell"}))).unwrap();

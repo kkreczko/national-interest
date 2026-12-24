@@ -66,6 +66,7 @@ pub fn buy(w: &mut World, ctx: &Ctx, c: CountryId, id: &str, mut target: Option<
     let gap = { let f = &w.person(p).fortune; paid.sum > 0.4 * f.lawful as f64 || paid.dirty > 0.1 * paid.sum };
     if g.show > 0.02 && (gap || g.show > 0.45) && paid.sum > 0.0 { lavish(w, ctx, c, p, g, paid.sum); }
     if matches!(id, "monument" | "mausoleum" | "film" | "memoir" | "club" | "foundation") { public_event(w, &[c], "people.interest_built", 24.0, args! {"who" => me, "what" => format!("#interest.good.{id}")}, &[me], None); }
+    if id == "style_tent" { let v = w.country_mut(c).politics.anchors.entry("favor/0".into()).or_insert(0.0); *v = (*v + 0.04).min(0.4); }
     if id == "style_cell" { for k in 0..10u8 { w.impact(E::Group(c, k), 0.04, 0.0, cause); } let v = w.country_mut(c).politics.anchors.entry("favor/2".into()).or_insert(0.0); *v -= 0.04; public_event(w, &[c], "people.interest_ascetic", 36.0, args! {"who" => me}, &[me], None); }
     Ok(Outcome { args: args! {"what" => format!("#interest.good.{id}")}, ..Outcome::ok("result.people.buy", cause) })
 }

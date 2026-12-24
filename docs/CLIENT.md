@@ -54,3 +54,11 @@
 - The Information tab is in `ui/panels/intel.gd` (`_information`): the pressure on moods, the stories in the country, the tools (defence, own message, control), our campaigns and a look at another country, where a story can be amplified. Data: `people.narratives` and `people.campaigns`. An observer sees every campaign, and the buttons are inactive.
 - Texts: `i18n/{pl,en}/info.json`, errors: `i18n/errors/info.json`.
 - Screenshots: `NI_ONLY='intel/information/click=×/scroll=900'` with the scene `dev/shots.tscn`: `click` closes the newspaper, `scroll` moves the panel down by that many pixels.
+
+## Private ledger and skins
+
+- `ui/panels/interest.gd`: tabs for the fortune, offers, deals, exposure and purchases, all from one answer of `people.purse`. Texts: `i18n/{pl,en}/interest.json`, errors: `i18n/errors/interest.json`.
+- `I18n.money` shows amounts below one million of a currency in whole units, because private sums are small.
+- A skin replaces the plate textures, not the layout or the colours of text. `Look.wear("marble")` swaps the texture of every live plate; the art is in `assets/ui/<skin>/` with the same file names as the default. Textures outside `Look.plate` must be hung with `Look.hang(style_box, "band")`, and nodes that draw by themselves take `Look.art(name)` and redraw on `Look.dressed`.
+- The top bar asks `people.skin` on every refresh, so the skin follows the save and the leader. The menu always uses the default.
+- The art comes from `tools/ui_art.py`; `python3 tools/ui_art.py skins` draws only the skins. A new skin needs an entry in `SKINS` there and in `Look.SKINS`, a `style_*` purchase in `data/people/interest.json` and texts.
