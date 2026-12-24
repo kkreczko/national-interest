@@ -326,14 +326,14 @@ impl Look<'_> {
         let v = self.get("trade", json!({}))?;
         let list = |k: &str| gather(v["partners"].as_array().into_iter().flatten().map(|p| CardPart::new(p["name"].as_str().unwrap_or_default(), num(&p[k])).topic(p["id"].as_str().unwrap_or_default())).collect(), "#card.other_countries");
         let m = &self.c.econ.m;
-        let with = || v["partners"].as_array().into_iter().flatten().find(|p| p["id"] == json!(EntityRef::Country(CountryId(self.ask.item.parse().unwrap_or(u16::MAX))))).cloned();
-        let goods = |k: &str, side: &str| { let t = self.get("trade", json!({"partner": self.ask.item.parse::<u16>().ok()?}))?; Some(t[side].as_array()?.iter().take(6).map(|g| CardPart::new(g["name"].as_str().unwrap_or_default(), num(&g["usd"])).unit("usd").topic(format!("good.{k}/{}", g["id"].as_str().unwrap_or_default()))).collect::<Vec<_>>()) };
+        let with = || self.get("trade", json!({"partner": self.ask.item.parse::<u16>().ok()?}));
+        let goods = |k: &str, side: &str| { let t = with()?; Some(t[side].as_array()?.iter().take(6).map(|g| CardPart::new(g["name"].as_str().unwrap_or_default(), num(&g["usd"])).unit("usd").topic(format!("good.{k}/{}:{}", g["id"].as_str().unwrap_or_default(), self.ask.item))).collect::<Vec<_>>()) };
         Some(match k {
             "exports" => Card::of(num(&v["exports_usd"])).parts(list("exports_usd")).fact("#card.share_gdp", ratio(m.exports, m.gdp), "percent", "gdp"),
             "imports" => Card::of(num(&v["imports_usd"])).parts(list("imports_usd")).fact("#card.share_gdp", ratio(m.imports, m.gdp), "percent", "gdp"),
             "balance" => Card::of(num(&v["exports_usd"]) - num(&v["imports_usd"])).part("#concept.trade.exports", num(&v["exports_usd"]), "trade.exports").part("#concept.trade.imports", -num(&v["imports_usd"]), "trade.imports"),
-            "exports_to" => Card { facts: goods("exports", "exports")?, ..Card::of(num(&with()?["exports_usd"])) },
-            "imports_from" => Card { facts: goods("imports", "imports")?, ..Card::of(num(&with()?["imports_usd"])) },
+            "exports_to" => Card { facts: goods("to", "exports")?, ..Card::of(num(&with()?["exports_usd"])) },
+            "imports_from" => Card { facts: goods("from", "imports")?, ..Card::of(num(&with()?["imports_usd"])) },
             "good_exports" | "good_imports" => { let (key, side) = if k == "good_exports" { ("exports", "buyers") } else { ("imports", "suppliers") }; let Some(more) = self.get("good", json!({"good": self.ask.item})) else { return Some(Card::default().note("card.no_data")) }; Card { facts: more[side].as_array()?.iter().take(6).map(|s| CardPart::new(s["name"].as_str().unwrap_or_default(), num(&s["share"])).unit("percent").topic(s["id"].as_str().unwrap_or_default())).collect(), ..Card::of(num(&more[key]) / m.fx) }.note(if side == "buyers" { "card.buyers" } else { "card.suppliers" }) }
             _ => return None,
         })
