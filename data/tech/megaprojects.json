@@ -1,0 +1,20 @@
+[
+{"id": "accelerator", "cost": 40.0, "months": 120, "risk": 0.3, "needs": {"materials": 2015, "sensors": 2015}, "boost": {"materials": 0.8, "sensors": 0.8, "computing": 0.3}, "effects": {"research.speed": 0.03}, "prestige": 0.8},
+{"id": "compute_center", "cost": 90.0, "months": 36, "risk": 0.2, "needs": {"computing": 2020, "electronics": 2014}, "boost": {"computing": 1.0, "cyber": 0.4}, "effects": {"research.speed": 0.03, "industry.software_ind": 0.04}, "prestige": 0.5},
+{"id": "chip_fabs", "cost": 85.0, "months": 60, "risk": 0.3, "needs": {"electronics": 2012, "materials": 2010, "machinery": 2008}, "boost": {"electronics": 1.2}, "effects": {"industry.chip_ind": 0.15, "industry.electronics_ind": 0.03}, "prestige": 0.4},
+{"id": "space_port", "cost": 14.0, "months": 60, "risk": 0.25, "needs": {"space": 1995, "transport": 1990}, "boost": {"space": 0.8}, "effects": {"space.launch": 0.1}, "prestige": 0.4},
+{"id": "space_station_own", "cost": 110.0, "months": 96, "risk": 0.3, "needs": {"space": 2010}, "boost": {"space": 1.0, "biotech": 0.2, "materials": 0.3}, "effects": {"research.speed": 0.01}, "prestige": 1.0},
+{"id": "space_telescope", "cost": 14.0, "months": 108, "risk": 0.35, "needs": {"space": 2005, "sensors": 2008}, "boost": {"space": 0.5, "sensors": 0.7}, "effects": {"research.speed": 0.01}, "prestige": 0.7},
+{"id": "fusion_lab", "cost": 28.0, "months": 120, "risk": 0.4, "needs": {"energy": 2012, "materials": 2012}, "boost": {"energy": 0.8, "nuclear": 0.6, "materials": 0.4}, "effects": {}, "prestige": 0.6},
+{"id": "reactor_fleet", "cost": 160.0, "months": 144, "risk": 0.35, "needs": {"nuclear": 1995, "energy": 1995}, "boost": {"nuclear": 0.8, "energy": 0.3}, "effects": {"energy.nuclear": 0.15}, "prestige": 0.3},
+{"id": "supergrid", "cost": 120.0, "months": 96, "risk": 0.25, "needs": {"energy": 2005, "electronics": 2000}, "boost": {"energy": 0.8}, "effects": {"energy.efficiency": 0.04, "energy.renewable": 0.06}, "prestige": 0.2},
+{"id": "rail_network", "cost": 200.0, "months": 132, "risk": 0.35, "needs": {"transport": 1990}, "boost": {"transport": 1.0, "machinery": 0.3}, "effects": {"transport.cost": -0.04, "industry.passenger_ind": 0.08}, "prestige": 0.5},
+{"id": "genome_bank", "cost": 10.0, "months": 72, "risk": 0.2, "needs": {"biotech": 2010, "computing": 2005}, "boost": {"biotech": 0.9}, "effects": {"health": 0.015, "industry.pharma_ind": 0.05}, "prestige": 0.2},
+{"id": "vaccine_hub", "cost": 12.0, "months": 48, "risk": 0.2, "needs": {"biotech": 2005}, "boost": {"biotech": 0.6}, "effects": {"health": 0.02, "industry.pharma_ind": 0.04}, "prestige": 0.3},
+{"id": "crop_centers", "cost": 8.0, "months": 60, "risk": 0.15, "needs": {"agriculture": 1995}, "boost": {"agriculture": 1.0, "biotech": 0.2}, "effects": {"agri.yield": 0.04}, "prestige": 0.15},
+{"id": "carbon_hub", "cost": 60.0, "months": 84, "risk": 0.3, "needs": {"energy": 2015, "materials": 2012}, "boost": {"energy": 0.6, "materials": 0.3}, "effects": {"energy.emissions": -0.06}, "prestige": 0.4},
+{"id": "science_city", "cost": 45.0, "months": 96, "risk": 0.25, "needs": {"computing": 1995}, "boost": {"computing": 0.4, "biotech": 0.4, "machinery": 0.4, "materials": 0.4}, "effects": {"research.speed": 0.05}, "prestige": 0.5},
+{"id": "defense_lab", "cost": 38.0, "months": 72, "risk": 0.3, "needs": {"sensors": 2005, "computing": 2005}, "boost": {"sensors": 0.7, "missiles": 0.5, "land": 0.5, "air": 0.5, "cyber": 0.5}, "effects": {"military.land": 0.02, "military.air": 0.02, "military.naval": 0.02}, "prestige": 0.2},
+{"id": "quantum_network", "cost": 18.0, "months": 72, "risk": 0.3, "needs": {"sensors": 2015, "computing": 2018}, "boost": {"cyber": 1.0, "sensors": 0.5}, "effects": {"military.cyber": 0.05, "industry.telecom_ind": 0.03}, "prestige": 0.4},
+{"id": "great_canal", "cost": 70.0, "months": 108, "risk": 0.4, "needs": {"machinery": 1960, "transport": 1955}, "boost": {"transport": 0.7, "machinery": 0.3}, "effects": {"transport.cost": -0.03}, "prestige": 0.5}
+]

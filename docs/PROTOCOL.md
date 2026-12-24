@@ -193,3 +193,37 @@ Klucze napisów: `disaster.*`, `climate.layer.*`, `climate.effect.*`, `climate.p
 | `heating`, `air_con` | 0,3–3 | zapotrzebowanie na ogrzewanie i chłodzenie wobec normy miesiąca, w skali średniej rocznej |
 | `river` | 0,2–1 | przepustowość żeglugi rzecznej |
 | `infra` | 0,3–1 | chwilowe utrudnienia w czasie klęski, osobno od trwałego `Region.damage` |
+
+## Nauka i technologie (`tech.*`)
+
+Poziom dziedziny to rok rozwoju (2012,4 = poziom światowej czołówki z połowy 2012). W kodzie: `c.tech.year("electronics")`. Dziedziny: `TECH_FIELDS` w `crates/ni-core/src/model/tech.rs`. Dziedziny wojskowe obcych państw są zaokrąglane do 3 lat (do roku przy dobrym wywiadzie), tajne programy widać od wywiadu 0,55.
+
+| Metoda | Parametry | Odpowiedź |
+|---|---|---|
+| `tech.overview` | `country?` | `fields[{id, name, about, military, year, frontier, gap, leader, focus, funds, pace{public, firms, abroad, all}, source}]`, `rank`, `score`, `prestige`, `average`, `world`, `funding{public, firms, army, policy, gdp}`, `talent`, `institutions`, `openness`, `effects[{id, name, value}]`, `licences[]`, `given[]`, `controls[]`, `controlled_by[]`, `ventures[]`; dla obcych `funding`, `focus`, `funds`, `pace` i `source` są puste |
+| `tech.breakthroughs` | `country?` | `list[{id, name, about, year, stage: done|running|ready|locked, date, kind, secret, first{country, date}, holders, needs[{field, name, year, have}], after[{id, name, done}], margin, cost, months, chance, suggested, effects[], prestige, race, why}]`, `early`, `max_budget` |
+| `tech.projects` | `country?` | `list[]` (megaprojekty: jak wyżej oraz `boost[{field, name, years}]`), `running[{id, kind: program|project, name, since, progress, budget, monthly, spent, cost, months_left, setbacks, chance, margin, partners[]}]`, `limit` |
+| `tech.races` | `country?` | `list[{id, name, goal, goal_name, winner, stages[{id, name, first}], runners[{country, done, firsts, running, progress, margin}], can_join, why, prestige}]` |
+| `tech.ranking` | `limit?` | `list[{place, country, score, average, leads[], firsts}]` |
+| `tech.partners` | `field`, `country?` | `list[{country, year, gap, access, sells, fee}]`: od kogo można się uczyć i kto sprzeda licencję |
+
+Akcje: `tech.focus {field, share}` (reszta dziedzin skaluje się proporcjonalnie; dodatkowe `shares{dziedzina: udział}` ustawia wiele naraz), `tech.strategy {strategy: balanced|industry|digital|health|green|space|military}`, `tech.program {breakthrough, budget}`, `tech.project {megaproject, budget}` (obie na trwającym programie zmieniają budżet), `tech.stop {venture}`, `tech.partner {venture, country, share}` (partner może odmówić, `success` 0 albo 1), `tech.share {country, field, months}` (0 kończy), `tech.license {country, field, months}`, `tech.control {country, level}` (0 znosi). `budget` to część PKB rocznie, najwyżej 0,03. Wysokość publicznych nakładów na badania ustala polityka `spend_research`.
+
+Klucze napisów: `tech.field.*`, `tech.break.*`, `tech.mega.*` (z `.about`), `tech.race.*`, `tech.effect.*`, `budget.technology`.
+
+### Skutki technologii dla innych modułów
+
+`c.tech.effect("klucz")` zwraca mnożnik, 1,0 gdy brak wpływu lub danych. Mnożniki cywilne startują od 1,0 w pierwszym miesiącu gry i mierzą tylko odchylenie od zwykłego postępu (rok na rok) oraz nowe przełomy, więc nie dublują `tfp_trend`. Klucze `military.*` i `defense.*` są bezwzględne: zawierają też przełomy sprzed startu.
+
+| Klucz | Znaczenie |
+|---|---|
+| `industry.<id>` | wydajność branży |
+| `energy.efficiency` | ile usług z jednostki energii |
+| `energy.nuclear`, `energy.renewable`, `energy.fusion` | wydajność elektrowni danego rodzaju |
+| `energy.emissions` | emisje na jednostkę produkcji (mniej = lepiej) |
+| `health`, `agri.yield`, `transport.cost` (mniej = lepiej), `space.launch`, `research.speed` | zdrowie, plony, koszt przewozu, zdolność wynoszenia, tempo badań |
+| `military.land`, `.air`, `.naval`, `.missiles`, `.sensors`, `.cyber`, `defense.missile` | przewaga z opanowanych przełomów wojskowych |
+
+`c.tech.has("atomic_bomb")` mówi, czy państwo opanowało przełom; `World.progress.firsts` kto był pierwszy, `World.progress.races` kto wygrał wyścig, `World.progress.ranking` kolejność państw.
+
+`ni_tech::steal(w, d, kto, komu, dziedzina) -> Theft{field, gap, gain, plans, progress}` niczego nie zmienia; `ni_tech::receive(w, d, kto, &theft)` dopisuje zdobycz.

@@ -990,6 +990,7 @@ name = "ni-tech"
 version = "0.1.0"
 dependencies = [
  "ni-core",
+ "ni-server",
  "rayon",
  "serde",
  "serde_json",

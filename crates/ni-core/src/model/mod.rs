@@ -134,6 +134,8 @@ pub struct World {
     pub talks: Vec<Conversation>,
     #[serde(default)]
     pub climate: Climate,
+    #[serde(default)]
+    pub progress: Progress,
 }
 
 impl World {

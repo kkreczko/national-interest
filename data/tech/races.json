@@ -1,0 +1,14 @@
+[
+{"id": "nuclear", "opens": 1938, "stages": ["atomic_bomb", "hydrogen_bomb"]},
+{"id": "jet", "opens": 1935, "stages": ["jet_engine", "supersonic_flight"]},
+{"id": "computer", "opens": 1940, "stages": ["electronic_computer", "transistor", "integrated_circuit", "microprocessor"]},
+{"id": "missile", "opens": 1938, "stages": ["ballistic_missile", "icbm"]},
+{"id": "space", "opens": 1952, "stages": ["satellite", "human_spaceflight", "moon_landing"]},
+{"id": "genome", "opens": 1988, "stages": ["genome", "crispr"]},
+{"id": "hypersonic", "opens": 2012, "stages": ["hypersonic", "missile_shield"]},
+{"id": "ai", "opens": 2018, "stages": ["generative_ai", "ai_scientist", "general_ai"]},
+{"id": "fusion", "opens": 2024, "stages": ["fusion_gain", "fusion_power"]},
+{"id": "quantum", "opens": 2020, "stages": ["quantum_computer"]},
+{"id": "moon", "opens": 2021, "stages": ["moon_return", "moon_base"]},
+{"id": "mars", "opens": 2033, "stages": ["mars_landing"]}
+]
