@@ -221,8 +221,9 @@ impl Ear<'_> {
         let sky = cl.is("przestrzen powietrz|przestrzeni powietrz|airspace|air space");
         let line = cl.is("granic|przejsc|przejsci|border|crossing|frontier") && !cl.is("mur$|muru$|plot$|plotu$|zapor|wall$|fence|szczeln|uszczeln|seal|straz|guard");
         if !(transit || pipes || ports || sky || line) { return None; }
-        let country = self.country(&cl.ws);
+        const PEOPLES: [(&str, &str); 34] = [("RUS", "rosyjsk|rosjan|russian"), ("BLR", "bialorusk|belarusian"), ("UKR", "ukrainsk|ukrainian"), ("DEU", "niemieck|german$"), ("CZE", "czesk|czech"), ("SVK", "slowack|slovak"), ("LTU", "litewsk|lithuanian"), ("LVA", "lotewsk|latvian"), ("EST", "estonsk|estonian"), ("FIN", "finsk|finnish"), ("SWE", "szwedzk|swedish"), ("NOR", "norwesk|norwegian"), ("HUN", "wegiersk|hungarian"), ("ROU", "rumunsk|romanian"), ("FRA", "francusk|french"), ("GBR", "brytyjsk|british"), ("ESP", "hiszpansk|spanish"), ("ITA", "wlosk|italian"), ("TUR", "tureck|turkish"), ("CHN", "chinsk|chinese"), ("IND", "indyjsk|indian"), ("PAK", "pakistansk|pakistani"), ("IRN", "iransk|iranian"), ("ISR", "izraelsk|israeli"), ("USA", "amerykansk|american"), ("CAN", "kanadyjsk|canadian"), ("MEX", "meksykansk|mexican"), ("KAZ", "kazachsk|kazakh"), ("SRB", "serbsk|serbian"), ("POL", "polsk|polish"), ("GEO", "gruzinsk|georgian"), ("AZE", "azersk|azerbejdzansk|azerbaijani"), ("ARM", "ormiansk|armenian"), ("MDA", "moldawsk|moldovan")];
         let me = &self.co().iso3;
+        let country = self.country(&cl.ws).or_else(|| PEOPLES.iter().find(|x| x.0 != me && cl.is(x.1)).map(|x| x.0.to_string()));
         let op = |matter: &str, level: &str, rate: f64, quota: f64| LawOp::Border { country: country.clone().filter(|k| k != me), matter: matter.into(), level: level.into(), rate, quota };
         let fits = |v: Vec<LawOp>| ni_core::laws::validate(self.w, self.data, self.c, &v).is_ok().then_some(v);
         if transit {
