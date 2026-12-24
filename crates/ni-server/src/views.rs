@@ -4,7 +4,7 @@ use ni_core::prelude::*;
 use std::sync::{Arc, atomic::Ordering};
 
 pub fn envelope(id: Value, r: Result<Value, String>) -> Value { match r { Ok(v) => json!({"id": id, "ok": true, "result": v}), Err(e) => json!({"id": id, "ok": false, "error": e}) } }
-pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "llm.test" | "llm.download" | "llm.local" | "game.new" | "game.load") }
+pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "llm.test" | "llm.download" | "llm.local" | "game.new" | "game.load" | "game.rewind" | "lab.report") }
 
 fn who(g: &Game, player: u8) -> Result<(&Player, Viewer), String> {
     let p = g.meta.players.iter().find(|p| p.id == player).ok_or("unknown player")?;
@@ -21,6 +21,7 @@ fn command(g: &Game, player: u8, p: &Value) -> Result<Command, String> {
     let (me, v) = who(g, player)?;
     let (actor, source) = match g.meta.mode {
         Mode::Play => (me.country.ok_or("you do not run a country")?, Source::Player),
+        Mode::Editor | Mode::Observer if p["action"].as_str().is_some_and(|a| a.starts_with("god.")) => (country(g, p, v).ok().or_else(|| g.engine.world.country_ids().next()).ok_or("choose a country")?, Source::Editor),
         Mode::Editor => (country(g, p, v)?, Source::Editor),
         Mode::Observer => return Err("an observer gives no orders".into()),
     };
@@ -40,6 +41,14 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "game.load" => s.load(text("file")?),
         "game.saves" => Ok(s.list_saves()),
         "game.save" => { if s.busy() { return Err("the turn is being calculated".into()); } s.with(|g| s.save(g, text("name")?)).map(|_| json!({})) }
+        "game.times" => s.with(|g| Ok(s.times(g))),
+        "game.rewind" => s.rewind(text("file")?),
+        "lab.start" => crate::lab::start(s, p),
+        "lab.status" => Ok(crate::lab::status(s)),
+        "lab.cancel" => Ok(crate::lab::cancel(s)),
+        "lab.list" => Ok(crate::lab::list(s)),
+        "lab.report" => crate::lab::report(s, text("name")?),
+        "lab.remove" => crate::lab::remove(s, text("name")?),
         "game.leave" => { if s.private.load(std::sync::atomic::Ordering::SeqCst) { s.settle(); std::process::exit(0); } Ok(json!({})) }
         "game.status" => s.with(|g| Ok(s.status(g))),
         "game.end_turn" => s.end_turn(player),
@@ -61,7 +70,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "chat.send" => { s.push("chat", json!({"player": player, "text": text("text")?.chars().take(500).collect::<String>()})); Ok(json!({})) }
 
         "action.preview" => s.with(|g| Ok(json!(g.engine.preview(&command(g, player, p)?)?))),
-        "action.execute" => s.with_idle(|g| { let c = command(g, player, p)?; let o = g.engine.execute(c)?; Ok(json!({"text": g.engine.world.render(&g.engine.data, &g.meta.lang, &o.key, &o.args), "outcome": o})) }),
+        "action.execute" => s.with_idle(|g| { let c = command(g, player, p)?; if c.action.starts_with("god.") { s.mark(g); } let o = g.engine.execute(c)?; Ok(json!({"text": g.engine.world.render(&g.engine.data, &g.meta.lang, &o.key, &o.args), "outcome": o})) }),
         "talk.send" => { let a = s.with(|g| who(g, player)?.1.country.ok_or("you do not run a country".into()))?; s.talk(a, p) }
         "law.translate" => { let a = s.with(|g| { let v = who(g, player)?.1; country(g, p, v) })?; s.translate_law(a, text("text")?) }
         "press.issue" => {

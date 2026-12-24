@@ -12,7 +12,7 @@ pub struct Player { pub id: u8, pub name: String, pub country: Option<CountryId>
     pub interrupt: f64, pub ready: bool, pub online: bool }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Meta { pub name: String, pub mode: Mode, pub lang: String, #[serde(default = "today")] pub start: i32, pub players: Vec<Player>, #[serde(default)] pub programme: Option<crate::programme::Running> }
+pub struct Meta { #[serde(default)] pub born: u64, pub name: String, pub mode: Mode, pub lang: String, #[serde(default = "today")] pub start: i32, pub players: Vec<Player>, #[serde(default)] pub programme: Option<crate::programme::Running> }
 fn today() -> i32 { ni_core::genesis::START_YEAR }
 
 pub struct Game { pub engine: Engine, pub meta: Meta }
@@ -35,6 +35,7 @@ pub struct Shared {
     pub plans: crate::ai::Plans,
     pub press: Mutex<BTreeMap<String, Value>>,
     pub report: Mutex<Value>,
+    pub lab: crate::lab::Lab,
     pub saving: Mutex<Option<std::thread::JoinHandle<Result<(), String>>>>,
 }
 
@@ -43,7 +44,7 @@ impl Shared {
         let hub = Arc::new(ni_llm::Hub::open(llm));
         let local = hub.config().local;
         if local.enabled { if let Err(e) = hub.local.start(&local) { eprintln!("local model: {e}"); } }
-        Arc::new(Shared { eras: Mutex::new(BTreeMap::from([(data.start, data.clone())])), data, game: RwLock::new(None), hub, saves, pending: 0.into(), running: false.into(), auto: false.into(), private: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), report: Mutex::new(Value::Null), saving: Default::default() })
+        Arc::new(Shared { eras: Mutex::new(BTreeMap::from([(data.start, data.clone())])), data, game: RwLock::new(None), hub, saves, pending: 0.into(), running: false.into(), auto: false.into(), private: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), lab: Default::default(), report: Mutex::new(Value::Null), saving: Default::default() })
     }
     pub fn read(&self) -> RwLockReadGuard<'_, Option<Game>> { self.game.read().unwrap_or_else(|e| e.into_inner()) }
     pub fn write(&self) -> RwLockWriteGuard<'_, Option<Game>> { self.game.write().unwrap_or_else(|e| e.into_inner()) }
@@ -92,7 +93,7 @@ impl Shared {
             let c = data.find_country(iso).ok_or(format!("unknown country {iso}"))?;
             if Some(c) != country { engine.execute(control(&data, c, &Controller::Llm { profile: prof.as_str().unwrap_or_default().into() }))?; }
         }
-        let meta = Meta { name: p["name"].as_str().unwrap_or("Game").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Player").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme };
+        let meta = Meta { born: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), name: p["name"].as_str().unwrap_or("Game").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Player").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme };
         self.install(Game { engine, meta });
         self.with(|g| { self.autosave(g); Ok(self.status(g)) })
     }
@@ -141,7 +142,7 @@ impl Shared {
             }
             if !failed && (!auto || stopped.is_some() || self.auto.load(Ordering::SeqCst)) {
                 failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    let _ = self.with(|g| { if !auto || g.engine.world.date.month() == 1 { self.autosave(g); } self.plan_ahead(g); Ok(()) });
+                    let _ = self.with(|g| { if !auto || g.engine.world.date.month() % 3 == 1 { self.autosave(g); } self.plan_ahead(g); Ok(()) });
                 })).is_err();
             }
             if failed { self.recover(); }
@@ -157,11 +158,7 @@ impl Shared {
         *self.write() = None;
         self.game.clear_poison();
         let prefix = seed.map(Self::auto_prefix);
-        let mut names: Vec<String> = fs::read_dir(&self.saves).into_iter().flatten().flatten().filter_map(|e| Some(e.path().file_stem()?.to_str()?.to_string()))
-            .filter(|n| prefix.as_ref().is_some_and(|p| n.starts_with(p))).collect();
-        names.sort();
-        names.dedup();
-        let back = names.iter().rev().any(|n| self.open(n).is_ok());
+        let back = prefix.is_some_and(|p| written(&self.saves, &p).iter().rev().any(|n| n.file_stem().and_then(|x| x.to_str()).is_some_and(|n| self.open(n).is_ok())));
         self.auto.store(false, Ordering::SeqCst);
         self.push("error", json!(if back { "simulation error; the last autosave was restored" } else { "simulation error; load an earlier save" }));
     }
@@ -208,15 +205,40 @@ impl Shared {
         let prefix = Self::auto_prefix(g.engine.world.seed);
         let (raw, head, nis, meta) = match self.parts(g, &format!("{prefix}{:04}-{:02}", d.year(), d.month())) { Ok(x) => x, Err(e) => { self.push("error", json!(e)); return; } };
         let dir = self.saves.clone();
+        let room = if g.meta.mode == Mode::Play { 12 } else { 24 };
         let t = std::thread::spawn(move || {
             store(&raw, &head, &nis, &meta)?;
-            let mut old: Vec<PathBuf> = fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "nis") && p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(&prefix))).collect();
-            old.sort();
-            let extra = old.len().saturating_sub(12);
+            let old = written(&dir, &prefix);
+            let extra = old.len().saturating_sub(room);
             for p in &old[..extra] { let _ = fs::remove_file(p); let _ = fs::remove_file(p.with_extension("json")); }
             Ok(())
         });
         *self.saving.lock().unwrap_or_else(|e| e.into_inner()) = Some(t);
+    }
+    pub fn mark(&self, g: &Game) {
+        self.settle();
+        let d = g.engine.world.date;
+        if !self.known(g).iter().any(|x| x.0 == d.0) { self.autosave(g); }
+    }
+    pub fn times(&self, g: &Game) -> Value {
+        self.settle();
+        json!(self.known(g).into_iter().map(|(d, n)| json!({"date": d, "file": n})).collect::<Vec<_>>())
+    }
+    fn known(&self, g: &Game) -> Vec<(i32, String)> {
+        let prefix = Self::auto_prefix(g.engine.world.seed);
+        let since = std::time::UNIX_EPOCH + std::time::Duration::from_secs(g.meta.born);
+        let mut v: Vec<(i32, String)> = written(&self.saves, &prefix).iter().filter(|p| p.metadata().and_then(|m| m.modified()).is_ok_and(|t| t >= since)).filter_map(|p| {
+            let n = p.file_stem()?.to_str()?.to_string();
+            let (y, m) = n.strip_prefix(&prefix)?.split_once('-')?;
+            Some((Date::new(y.parse().ok()?, m.parse().ok()?).0, n))
+        }).collect();
+        v.sort();
+        v
+    }
+    pub fn rewind(&self, name: &str) -> Result<Value, String> {
+        if self.busy() { return Err("the turn is being calculated".into()); }
+        self.with(|g| if g.meta.mode == Mode::Play { Err("available in observer and editor modes".into()) } else if !self.known(g).iter().any(|x| x.1 == name) { Err("this save belongs to another world".into()) } else { self.mark(g); Ok(()) })?;
+        self.open(name)
     }
     pub fn list_saves(&self) -> Value {
         self.settle();
@@ -245,6 +267,11 @@ impl Shared {
     }
 }
 
+fn written(dir: &std::path::Path, prefix: &str) -> Vec<PathBuf> {
+    let mut v: Vec<(std::time::SystemTime, PathBuf)> = fs::read_dir(dir).into_iter().flatten().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "nis") && e.file_name().to_string_lossy().starts_with(prefix)).filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path()))).collect();
+    v.sort();
+    v.into_iter().map(|x| x.1).collect()
+}
 fn store(raw: &[u8], head: &str, nis: &std::path::Path, meta: &std::path::Path) -> Result<(), String> {
     for (p, bytes) in [(nis, Engine::pack(raw)?), (meta, head.as_bytes().to_vec())] {
         let mut tmp = p.as_os_str().to_owned();

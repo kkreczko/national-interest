@@ -904,6 +904,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "ni-god"
+version = "0.1.0"
+dependencies = [
+ "ni-climate",
+ "ni-core",
+ "ni-economy",
+ "ni-military",
+ "ni-nations",
+ "ni-people",
+ "ni-politics",
+ "ni-society",
+ "ni-tech",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ni-launch"
 version = "0.1.0"
 
@@ -972,6 +989,7 @@ dependencies = [
  "ni-climate",
  "ni-core",
  "ni-economy",
+ "ni-god",
  "ni-llm",
  "ni-military",
  "ni-nations",

@@ -16,6 +16,7 @@ ni-nations = { path = "crates/ni-nations" }
 ni-climate = { path = "crates/ni-climate" }
 ni-military = { path = "crates/ni-military" }
 ni-tech = { path = "crates/ni-tech" }
+ni-god = { path = "crates/ni-god" }
 ni-llm = { path = "crates/ni-llm" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

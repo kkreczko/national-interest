@@ -32,9 +32,11 @@ Module methods have the form `<module>.<method>`; every module adds its own sect
 | `world.search` | `kinds[]`, `search`, `country?` | up to 60 entities `{id, name, country}` |
 | `ai.options` | `country` | moves the country is considering |
 | `llm.info`, `llm.config`, `llm.key`, `llm.test`, `llm.local`, `llm.download` | | model settings |
+| `game.times`, `game.rewind {file}` | | observer and editor: the autosaves of this world `[{date, file}]`, and going back to one of them |
+| `lab.start {plan}`, `lab.status`, `lab.cancel`, `lab.list`, `lab.report {name}`, `lab.remove {name}` | | experiments, see “Interventions” |
 | `compare.start {countries, seeds, years, start?}`, `compare.report` | | algorithm against model |
 
-Notifications: `game`, `players`, `turn {done,total}`, `turn_end {stopped_by}`, `press {key}`, `chat`, `ai_log`, `compare`, `error`. When a turn breaks down the server restores the last autosave, sends `error` and then an ordinary `turn_end`.
+Notifications: `lab`, `game`, `players`, `turn {done,total}`, `turn_end {stopped_by}`, `press {key}`, `chat`, `ai_log`, `compare`, `error`. When a turn breaks down the server restores the last autosave, sends `error` and then an ordinary `turn_end`.
 The start year of a game is in `meta.start` of the status and in the save; a save without this field dates from 2027.
 A date in parameters and events is the number of months since year 0 (`year*12 + month-1`). `game.status` gives the year and the month separately.
 
@@ -476,3 +478,42 @@ UN mandates: a no-fly zone (`no_fly`) weakens the air force of the country it co
 For organisations: the event `military.city_strike` has `countries = [perpetrator, victim]`, the number of dead in its arguments and a cause; `war.civilian` adds up the victims. Nuclear programme: `arsenal.material` (fissile material 0–1) and `arsenal.signs` (0–0.9, how far the programme gives itself away to inspectors and intelligence). `military.nuke_program` is 0.6 × material + 0.4 for the design (the breakthrough `atomic_bomb`), so progress alone without the technology ends at 0.6. `ni_military::nuclear::{fear, survival, strike, obstacle, enrich}` are public.
 
 `World.warfare.fallen` contains the wars in which one of the sides has collapsed; `ni-nations` settles them.
+
+## Interventions (`god.*`, `crates/ni-god`)
+
+An intervention is an ordinary command with an editor action `god.<power>`. It is accepted from an observer and an editor; in a game that is being played the server refuses it. The acting country does not matter, so `country` may be left out. `action.preview` checks the target and foretells the effects, `action.execute` carries it out, and the command goes into the log of the save, so a replay repeats it.
+
+| Method | Result |
+|---|---|
+| `god.powers` | `{groups, techs, powers: [{id, group, scope, brush, fields}]}`; `scope` is regions, states, world, person or firm; a field has `type` (number, choice, good, tech, place, country, person, flag, text), its range or options, the default `value` and `optional` |
+| `god.aim {target}` | `{regions, states, subject, people}`: whom the target means today |
+| `god.log {limit?}` | `{deeds: [{id, date, power, params, regions, states, subject, until, ended, active, out}], active}` |
+
+**Target.** Plain data, also meant for scenario files: `{"regions": ["POL-MZ", "region:40"], "states": ["POL", "country:3"], "groups": ["bloc:EU", "coast"], "world": true, "except": ["DEU"], "subject": "leader:POL"}`. Every part is optional and they add up. Groups: `bloc:<id>`, `continent:<name>`, `regime:democratic`, `regime:other`, `income:low|middle|high` (World Bank thresholds), `neighbours:<ISO>`, `allies:<ISO>`, `enemies:<ISO>`, `nuclear`, `at_war`, and `coast`, which keeps only coastal regions of the rest. Subjects: `person:<n>`, `firm:<n>`, `leader:<ISO>`, `office:<ISO>:<office>`, `governor:<ISO>`, `largest:<ISO>[:<industry>]`. A short form is accepted as well: `"POL"`, `"region:40"`, `"bloc:EU"`, `"world"`, or a list of these. A power aimed at regions takes all regions of the named states; a power aimed at states takes the owners of the named regions.
+
+**What a power touches.** A power never writes a result, only a cause that the models already read:
+
+| Group | Entry points |
+|---|---|
+| people | age bands, group sizes, plant crews and savings; `birth_k` and `death_k`; mood shocks, radicalism, views |
+| disease | `ni_society::plague::unleash`, compartments of the epidemic, the vaccine of the race |
+| nature | the weather of the zones (`Zone::step`), `ni_climate::disaster` and `loss::toll`, `climate.warming`; plant capacity for harvests and soil |
+| resources, prices | plant capacity and stocks; a price is reached through supply: capacity starts at `(1 + change)^-0.4`, then every month capacity and stocks are adjusted until the price people pay is the one asked for |
+| money | the pressure on the currency (`cur.jolt`), bonds, ledger `issue` and `retire`, bank capital, share prices |
+| technology | `ni_tech::venture::grant`, field levels, `theft::steal` and `receive` |
+| politics, persons | `ni_politics::god` (regime, coup, revolution, election, ruler, polls), `ni_people::vitals`, `ops::die`, `press::secret_out` |
+| war | `ni_nations::war` and `ni_nations::god`, `borders::impose`, formations and stocks, `nuclear::publish` |
+| information | `ni_people::info::rise::born`, silencing of the media |
+| the map | `ni_nations::territory::queue`; borders move at the end of the month |
+
+Effects that last are spells in `world.god.spells`. Each month `GodSystem` runs before every other system: it bends next month's weather, opens deposits, keeps the press silent, and takes back what has expired. `god.stop {deed}` ends one early.
+
+The log marks every deed in the chronicle with the event `god.deed`, which only an observer or an editor sees. What the people of the world can see has events of its own (`god.vanished`, `god.eruption` and so on) with natural causes, so states and the press react without knowing who did it.
+
+**Adding a power**: one line in `powers()` of the right file of `crates/ni-god/src`, a check that explains a refusal and foretells effects, a run function, texts in `data/i18n/{pl,en}/god.json` (`action.god.<id>`, `.desc`, `param.god.<id>.<field>`, `choice.<id>.<field>.<option>`, `god.effect.<key>`), refusals in `client/i18n/errors/god.json`, and a row in the test `a_year_after_every_power_the_books_still_balance`, which fails if a power is missing from it.
+
+### Experiments (`crates/ni-server/src/lab.rs`)
+
+`lab.start {plan: {name, years, runs, countries: [ISO], branches: [{name, steps: [{action, params, after, country?}]}]}}` runs up to six branches of the present world, each `runs` times. `after` is the month of a step, counted from the start. The first repetition keeps the seed of the world, the next ones change it, and the same seeds are used in every branch. Every state is run by the AI. Runs go one after another in the background and wait while a turn of the game is being calculated; the notification `lab` carries `{running, done, total, branch, seconds_left}` and at the end `{result, csv}` or `{error}`.
+
+`lab.report` returns `table` (area → figure → one `{start, mean, spread}` per branch), `curves` (the same areas, `mean` and `spread` month by month), and `only`: events of importance 50 or more whose share of runs differs between branches by more than 0.4. Areas are `world` and the followed countries. Reports are in `saves/experiments`, with a CSV file beside each (`branch,seed,year,month,area,metric,value`).

@@ -1765,6 +1765,18 @@
    "policy:wealth_tax"
   ]
  },
+ "god.lab": {
+  "kind": "term"
+ },
+ "god.log": {
+  "kind": "term"
+ },
+ "god.powers": {
+  "kind": "term"
+ },
+ "god.time": {
+  "kind": "term"
+ },
  "good.demand": {
   "kind": "metric",
   "unit": "money",
