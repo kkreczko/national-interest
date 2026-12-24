@@ -119,13 +119,17 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         let (a, b) = (x.attackers[0], x.defenders[0]);
         if a == me || b == me {
             let foe = if a == me { b } else { a };
-            for terms in ["status_quo", "white"] {
+            for terms in ["status_quo", "white", "puppet"] {
+                if terms == "puppet" && (a != me || x.score < 60.0 || x.goal == "regions" || c.politics.regime.democratic()) { continue; }
                 let v = sum(&war::peace_value(w, i, me, terms, 0.0));
                 if v > 0.0 { add("peace", json!({"country": iso(foe), "terms": terms}), &format!("peace_{terms}"), Some(foe), &[("security", 0.3 + v), ("survival", 0.2 + v), ("growth", 0.2)]); }
             }
             let s = usize::from(b == me);
             let losing = if a == me { -x.score } else { x.score } / 100.0;
-            if c.military.mobilization < 2 && (losing > 0.15 || x.exhaustion[s] > 0.3) { add("mobilize", json!({"level": if c.military.mobilization == 0 { "partial" } else { "full" }}), "mobilize", None, &[("security", 0.25 + 0.6 * losing.max(0.0)), ("survival", -0.1), ("growth", -0.15)]); }
+            let gap = 1.0 - c.military.personnel / (c.military.regular * [1.0, 1.4, 2.6][c.military.mobilization.min(2) as usize]).max(1.0);
+            let (full, men) = c.forces.units.iter().fold((0.0, 0.0), |q, u| (q.0 + u.full, q.1 + u.men));
+            let thin = if full > 0.0 { (0.8 - men / full).max(0.0) } else { gap.max(0.0) };
+            if c.military.mobilization < 2 && (losing > 0.15 || thin > 0.1) { add("mobilize", json!({"level": if c.military.mobilization == 0 { "partial" } else { "full" }}), "mobilize", None, &[("security", 0.25 + 0.6 * losing.max(0.0) + thin), ("survival", -0.1 - 0.3 * x.exhaustion[s]), ("growth", -0.15)]); }
         } else {
             for (friend, foe) in [(b, a), (a, b)] {
                 let stake = (d.score(me, friend) - d.score(me, foe)) / 200.0 - if x.attackers[0] == friend { 0.3 } else { 0.0 };

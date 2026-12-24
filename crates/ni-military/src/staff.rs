@@ -1,0 +1,247 @@
+use crate::{battle, book::*, front};
+use ni_core::prelude::*;
+use std::collections::{BTreeMap, BTreeSet};
+
+pub fn officers(w: &World) -> BTreeMap<CountryId, Vec<(f64, PersonId)>> {
+    let mut m: BTreeMap<CountryId, Vec<(f64, PersonId)>> = BTreeMap::new();
+    for p in w.people.iter().filter(|p| p.active() && p.roles.contains(&Role::Officer) && p.office != Some(Office::ArmyChief)) {
+        let t = &p.traits;
+        let k = 0.5 * t.competence + 0.25 * p.influence + 0.15 * t.loyalty + 0.15 * p.opinion_of(cref(p.country));
+        m.entry(p.country).or_default().push((k, p.id));
+    }
+    for v in m.values_mut() { v.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1))); }
+    m
+}
+pub fn appoint(w: &mut World) {
+    let all = officers(w);
+    let date = w.date;
+    for c in &mut w.countries {
+        let id = c.id;
+        let empty = vec![];
+        let list = all.get(&id).unwrap_or(&empty);
+        let able: BTreeSet<PersonId> = list.iter().map(|x| x.1).collect();
+        for q in &mut c.forces.corps { if q.commander.is_some_and(|p| !able.contains(&p)) { q.commander = None; } }
+        let mut used: BTreeSet<PersonId> = c.forces.corps.iter().filter_map(|q| q.commander).collect();
+        let mut free = list.iter().map(|x| x.1).filter(|p| !used.contains(p)).collect::<Vec<_>>().into_iter();
+        for q in &mut c.forces.corps {
+            if q.commander.is_none() { let Some(p) = free.next() else { break }; used.insert(p); q.commander = Some(p); q.since = Some(date); }
+        }
+    }
+}
+
+fn reach(w: &World, c: CountryId, at: &[RegionId]) -> f64 {
+    let co = w.country(c);
+    let near = at.iter().flat_map(|r| co.regions.iter().map(|q| if q.id == *r { 0.0 } else { apart(w, q.id, *r) })).fold(f64::MAX, f64::min);
+    if near < 700.0 { return 1.0; }
+    let far = at.iter().map(|r| apart(w, co.capital, *r)).fold(f64::MAX, f64::min);
+    let coast = if at.iter().any(|r| w.region(*r).coastal) { 1.0 } else { 0.6 };
+    (co.military.projection * coast * (-far / 9000.0).exp()).clamp(0.01, 0.9)
+}
+pub fn commit(w: &World, x: &War, s: usize, c: CountryId, at: &[RegionId]) -> f64 {
+    if at.is_empty() { return 0.0; }
+    let lead = members(x, s)[0];
+    let will = if c == lead { 0.86 } else { (0.15 + 0.35 * (w.diplomacy.score(c, lead) / 100.0).max(0.0)) * 0.8 };
+    let many = fights(w, c).count().max(1) as f64;
+    will * reach(w, c, at) / many.sqrt()
+}
+
+struct Post { id: u32, war: usize, side: usize, own: RegionId, weight: f64, goal: f64, have: f64, sea: bool }
+
+pub fn assign(w: &mut World, instant: bool) {
+    let busy: Vec<CountryId> = w.country_ids().filter(|c| w.country(*c).forces.ready && fights(w, *c).next().is_some()).collect();
+    for c in busy {
+        let mut posts = vec![];
+        for (i, x) in fights(w, c) {
+            let s = side_of(x, c).unwrap_or(0);
+            for q in w.warfare.sectors.iter().filter(|q| q.war == i as u32) {
+                let foe = q.ends[1 - s];
+                let aim = if s == 0 && (x.targets.contains(&foe) || x.goal != "regions" && w.country(x.defenders[0]).capital == foe) { 0.5 } else { 0.0 };
+                let drive = match q.posture[s] { Posture::Attack => 1.5, Posture::Limited => 1.15, Posture::Withdraw => 0.2, Posture::Hold => 1.0 };
+                let threat = if w.country(w.region_loc[q.ends[s].i()].0).capital == q.ends[s] { 0.8 } else { 0.0 };
+                let weight = (0.35 + q.km.min(400.0) / 260.0 + 0.8 * q.power[1 - s].sqrt() / 3.0 + aim + threat + (w.region(q.ends[s]).pop.total() / 4000.0).min(0.6)) * drive * if q.sea { 0.7 } else { 1.0 };
+                posts.push(Post { id: q.id, war: i, side: s, own: q.ends[s], weight, goal: 0.0, have: 0.0, sea: q.sea });
+            }
+        }
+        let co = w.country(c);
+        let total: f64 = co.forces.units.iter().filter(|u| u.duty != Duty::Forming).map(|u| u.men).sum();
+        let wars: BTreeSet<usize> = posts.iter().map(|p| p.war).collect();
+        for i in wars {
+            let at: Vec<RegionId> = posts.iter().filter(|p| p.war == i).map(|p| p.own).collect();
+            let side = posts.iter().find(|p| p.war == i).map_or(0, |p| p.side);
+            let men = total * commit(w, &w.wars[i], side, c, &at);
+            let sum: f64 = posts.iter().filter(|p| p.war == i).map(|p| p.weight).sum::<f64>().max(1e-9);
+            for p in posts.iter_mut().filter(|p| p.war == i) { p.goal = men * p.weight / sum; }
+        }
+        let ix: BTreeMap<u32, usize> = posts.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
+        for u in &co.forces.units { if let Some(i) = u.sector.and_then(|k| ix.get(&k)) { posts[*i].have += u.men; } }
+        garrisons(w, c);
+        let spots: Vec<(f64, f64)> = posts.iter().map(|p| { let r = w.region(p.own); (r.lat, r.lon) }).collect();
+        let home: Vec<(f64, f64)> = w.country(c).forces.units.iter().map(|u| { let r = w.region(u.region); (r.lat, r.lon) }).collect();
+        let f = &mut w.country_mut(c).forces;
+        if f.staff_off { continue; }
+        let fresh = f.units.iter().filter(|u| u.duty == Duty::Reserve && !u.manual && u.org > 0.6).count();
+        let mut turn = fresh;
+        for u in f.units.iter_mut().filter(|u| u.duty == Duty::Front && !u.manual && u.battle.is_none()) {
+            let Some(i) = u.sector.and_then(|k| ix.get(&k)).copied() else { continue };
+            let p = &mut posts[i];
+            let tired = (u.org < 0.33 || u.men < 0.45 * u.full) && turn > 0 && u.cut == 0;
+            if tired || p.have - u.men > p.goal * 1.2 { p.have -= u.men; u.sector = None; u.duty = Duty::Reserve; if tired { turn -= 1; } }
+        }
+        let mut free: Vec<usize> = (0..f.units.len()).filter(|i| { let u = &f.units[*i]; u.duty == Duty::Reserve && !u.manual && u.battle.is_none() && (instant || u.org > 0.42 && u.men > 0.4 * u.full) }).collect();
+        while !free.is_empty() {
+            let Some(k) = (0..posts.len()).filter(|k| posts[*k].goal > 0.0 && posts[*k].goal - posts[*k].have > 0.45 * f.units[free[0]].men).max_by(|a, z| { let r = |k: &usize| (posts[*k].goal - posts[*k].have) / posts[*k].goal; r(a).total_cmp(&r(z)).then(z.cmp(a)) }) else { break };
+            let j = (0..free.len()).min_by(|a, z| km(home[free[*a]], spots[k]).total_cmp(&km(home[free[*z]], spots[k])).then(a.cmp(z))).unwrap_or(0);
+            let n = free.remove(j);
+            let far = km(home[n], spots[k]);
+            let u = &mut f.units[n];
+            posts[k].have += u.men;
+            send(u, posts[k].id, posts[k].own, if instant { 0.0 } else { travel(far, posts[k].sea) });
+        }
+    }
+}
+pub fn travel(far: f64, sea: bool) -> f64 { far / 1400.0 + if sea { 1.0 } else { 0.0 } + if far > 4000.0 { 1.0 } else { 0.0 } }
+pub fn send(u: &mut Unit, sector: u32, to: RegionId, months: f64) {
+    u.sector = Some(sector);
+    u.dug = 0.0;
+    if months < 0.6 { u.region = to; u.duty = Duty::Front; u.goal = None; u.travel = 0.0; } else { u.duty = Duty::Moving; u.goal = Some(to); u.travel = months; }
+}
+
+fn garrisons(w: &mut World, c: CountryId) {
+    let need: Vec<(RegionId, f64, f64)> = w.warfare.occupations.iter().filter(|o| o.by == c).map(|o| (o.region, o.wanted, w.country(c).forces.units.iter().filter(|u| u.duty == Duty::Garrison && u.region == o.region).map(|u| u.men).sum())).collect();
+    let at: Vec<(f64, f64)> = w.country(c).forces.units.iter().map(|u| { let r = w.region(u.region); (r.lat, r.lon) }).collect();
+    let spots: Vec<(f64, f64)> = need.iter().map(|n| { let r = w.region(n.0); (r.lat, r.lon) }).collect();
+    let f = &mut w.country_mut(c).forces;
+    let most = f.units.len() / 6;
+    let mut count = f.units.iter().filter(|u| u.duty == Duty::Garrison).count();
+    for u in f.units.iter_mut().filter(|u| u.duty == Duty::Garrison && !u.manual) { if !need.iter().any(|n| n.0 == u.region) { u.duty = Duty::Reserve; count -= 1; } }
+    if f.staff_off { return; }
+    for (k, (r, want, have)) in need.iter().enumerate() {
+        if let Some(u) = f.units.iter_mut().filter(|u| u.duty == Duty::Garrison && !u.manual && u.region == *r).last() { if have - u.men > want * 1.1 { u.duty = Duty::Reserve; count -= 1; continue; } }
+        if *have >= want * 0.7 || count >= most.max(1) { continue; }
+        let pick = (0..f.units.len()).filter(|i| { let u = &f.units[*i]; u.duty == Duty::Reserve && !u.manual && u.battle.is_none() && !matches!(u.arm, Arm::Armored | Arm::Artillery | Arm::AirDefense) }).min_by(|a, z| km(at[*a], spots[k]).total_cmp(&km(at[*z], spots[k])).then(a.cmp(z)));
+        if let Some(i) = pick { let u = &mut f.units[i]; u.duty = Duty::Garrison; u.region = *r; u.sector = None; count += 1; }
+    }
+}
+
+pub fn march(w: &mut World) {
+    let fighting: BTreeSet<CountryId> = w.country_ids().filter(|c| fights(w, *c).next().is_some()).collect();
+    let live: BTreeMap<u32, [RegionId; 2]> = w.warfare.sectors.iter().map(|s| (s.id, s.ends)).collect();
+    let occupied: BTreeSet<(RegionId, CountryId)> = w.warfare.occupations.iter().map(|o| (o.region, o.by)).collect();
+    for i in 0..w.countries.len() {
+        let c = CountryId(i as u16);
+        let home: Vec<RegionId> = w.countries[i].regions.iter().filter(|r| r.occupied_by.is_none()).map(|r| r.id).collect();
+        let away: Vec<(usize, Option<RegionId>)> = w.countries[i].forces.units.iter().enumerate().filter(|(_, u)| u.duty == Duty::Reserve && holder(w, u.region) != c && !(fighting.contains(&c) && side_ok(w, c, u.region))).map(|(k, u)| (k, home.iter().copied().min_by(|a, b| apart(w, u.region, *a).total_cmp(&apart(w, u.region, *b)).then(a.cmp(b))))).collect();
+        let f = &mut w.countries[i].forces;
+        for (k, r) in away { if let Some(r) = r { f.units[k].region = r; } }
+        for u in &mut f.units {
+            if u.duty == Duty::Garrison && !occupied.contains(&(u.region, c)) { u.duty = Duty::Reserve; }
+            if u.duty != Duty::Moving { continue; }
+            u.travel -= 1.0;
+            if u.travel > 0.0 { continue; }
+            if let Some(g) = u.goal.take() { u.region = g; }
+            u.duty = if u.sector.is_some_and(|s| live.contains_key(&s)) { Duty::Front } else { u.sector = None; Duty::Reserve };
+        }
+    }
+}
+fn side_ok(w: &World, c: CountryId, r: RegionId) -> bool { let h = holder(w, r); fights(w, c).any(|(_, x)| side_of(x, h).is_some() && side_of(x, h) == side_of(x, c)) }
+
+pub fn scout(w: &mut World, b: &Book) {
+    let seen: Vec<[f64; 2]> = w.warfare.sectors.iter().map(|s| [battle::recon(w, b, s, 0), battle::recon(w, b, s, 1)]).collect();
+    for (s, r) in w.warfare.sectors.iter_mut().zip(seen) { s.recon = r; }
+}
+fn shells(w: &World, c: CountryId) -> f64 { let f = &w.country(c).forces; f.ammo / (f.units.iter().map(|u| u.full).sum::<f64>() / 4000.0).max(0.1) }
+
+pub fn plan(w: &mut World, b: &Book) {
+    let mut set: Vec<(u32, usize, Posture)> = vec![];
+    for (i, x) in w.wars.iter().enumerate().filter(|(_, x)| x.until.is_none()) {
+        for s in 0..2 {
+            let lead = members(x, s)[0];
+            let ammo = shells(w, lead);
+            let tired = x.exhaustion[s];
+            let mut v: Vec<(f64, f64, &Sector)> = w.warfare.sectors.iter().filter(|q| q.war == i as u32 && !q.manual[s]).map(|q| {
+                let o = battle::odds(&battle::forecast(w, b, q, s));
+                let foe = front::field(w, q, s);
+                let owned = side_of(x, w.region_loc[foe.i()].0) == Some(s);
+                let worth = 1.0 + if x.targets.contains(&foe) { 0.35 } else { 0.0 } + if owned { 0.3 } else { 0.0 } + if w.country(members(x, 1 - s)[0]).capital == foe { 0.25 } else { 0.0 } + if q.posture[s] == Posture::Attack { 0.15 } else { 0.0 };
+                (o * worth, o, q)
+            }).collect();
+            v.sort_by(|a, z| z.0.total_cmp(&a.0).then(a.2.id.cmp(&z.2.id)));
+            let push = v.iter().filter(|q| q.2.men[s] > 0.0).count();
+            let (mut full, mut small) = (1 + push / 8, 1 + push / 4);
+            let stern = if s == 0 { 0.0 } else { 0.08 } + 0.12 * tired;
+            for (_, o, q) in v {
+                let fed = q.supply[s] > 0.3 && ammo > 0.2;
+                let empty = q.men[1 - s] < 1.0;
+                let p = if q.men[s] < 1.0 { Posture::Hold }
+                    else if empty { Posture::Attack }
+                    else if q.supply[s] < 0.03 && o < 0.4 { Posture::Withdraw }
+                    else if fed && ammo > 0.35 && o > 0.6 + stern && full > 0 && q.rest == 0 && q.battle.is_none() { full -= 1; Posture::Attack }
+                    else if fed && o > 0.13 + 1.5 * stern && small > 0 && q.battle.is_none() { small -= 1; Posture::Limited }
+                    else if q.battle.is_some() { q.posture[s] }
+                    else { Posture::Hold };
+                set.push((q.id, s, p));
+            }
+        }
+    }
+    for (id, s, p) in set { if let Some(q) = w.warfare.sectors.iter_mut().find(|q| q.id == id) { q.posture[s] = p; } }
+}
+
+pub fn act(w: &mut World, ctx: &Ctx, b: &Book) {
+    let list: Vec<(u32, [Posture; 2], bool, u8)> = w.warfare.sectors.iter().map(|s| (s.id, s.posture, s.battle.is_some(), s.rest)).collect();
+    for (id, p, busy, rest) in list {
+        if rest > 0 { if let Some(s) = w.warfare.sectors.iter_mut().find(|s| s.id == id) { s.rest -= 1; } }
+        if busy { continue; }
+        let hit = |s: usize| matches!(p[s], Posture::Attack | Posture::Limited);
+        let side = match (hit(0), hit(1)) { (true, true) => usize::from(p[0] == Posture::Limited && p[1] == Posture::Attack), (true, _) => 0, (_, true) => 1, _ => {
+            for s in 0..2 { if p[s] == Posture::Withdraw { withdraw(w, id, s); } }
+            continue;
+        } };
+        battle::open(w, ctx, b, id, side, p[side] == Posture::Limited);
+    }
+}
+pub fn withdraw(w: &mut World, id: u32, s: usize) {
+    let Some(q) = w.warfare.sector(id).cloned() else { return };
+    let cause = w.wars[q.war as usize].cause;
+    let area = front::size(w, q.ends[s]) * 0.35;
+    for c in members(&w.wars[q.war as usize], s).clone() { for u in w.country_mut(c).forces.units.iter_mut().filter(|u| u.sector == Some(id) && u.battle.is_none()) { u.dug = 0.0; u.org = (u.org + 0.08).min(1.0); } }
+    front::advance(w, id, 1 - s, area, cause);
+}
+
+pub fn dig(w: &mut World) {
+    let mut add: BTreeMap<RegionId, f64> = BTreeMap::new();
+    for s in &w.warfare.sectors {
+        for k in 0..2 {
+            if s.men[k] < 1.0 || !matches!(s.posture[k], Posture::Hold) { continue; }
+            let sappers = w.countries.iter().flat_map(|c| &c.forces.units).filter(|u| u.sector == Some(s.id) && u.arm == Arm::Engineer).count() as f64;
+            let r = s.ends[k];
+            let e = add.entry(r).or_default();
+            *e = e.max(0.012 + 0.012 * sappers.min(3.0));
+        }
+    }
+    for (r, x) in add { let v = w.warfare.works.entry(r).or_insert(0.0); if *v < 0.7 { *v = (*v + x).min(0.7); } }
+}
+
+pub fn landings(w: &mut World) {
+    for i in 0..w.wars.len() {
+        let x = w.wars[i].clone();
+        if x.until.is_some() || w.warfare.sectors.iter().any(|s| s.war == i as u32) { continue; }
+        for s in 0..2 {
+            let (me, foe) = (members(&x, s)[0], members(&x, 1 - s)[0]);
+            let m = &w.country(me).military;
+            if m.projection < 0.3 || w.country(me).forces.staff_off || w.date.months_since(x.since) < 2 { continue; }
+            let far = apart(w, w.country(me).capital, w.country(foe).capital);
+            if m.strength() * m.projection * (-far / 9000.0).exp() < 0.5 * w.country(foe).military.strength() { continue; }
+            let mut v: Vec<RegionId> = w.country(foe).regions.iter().filter(|r| r.coastal && r.occupied_by.is_none()).map(|r| r.id).collect();
+            v.sort_by(|p, q| (!x.targets.contains(p)).cmp(&!x.targets.contains(q)).then(apart(w, w.country(me).capital, *p).total_cmp(&apart(w, w.country(me).capital, *q))).then(p.cmp(q)));
+            let Some(r) = v.first().copied() else { continue };
+            if land(w, i, s, r) { break; }
+        }
+    }
+}
+pub fn land(w: &mut World, war: usize, side: usize, r: RegionId) -> bool {
+    if front::landing(w, war, side, r).is_none() { return false; }
+    let x = w.wars[war].clone();
+    let (me, foe) = (members(&x, side)[0], w.region_loc[r.i()].0);
+    w.emit(Event::new("military.landing", 74.0).country(me).country(foe).region(r).cause(x.cause).args(args! {"from" => cref(me), "to" => cref(foe), "region" => EntityRef::Region(r)}));
+    true
+}

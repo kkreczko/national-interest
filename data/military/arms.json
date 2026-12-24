@@ -1,0 +1,276 @@
+{
+ "gear": [
+  {
+   "id": "tanks",
+   "price": 8.0,
+   "good": "military_vehicles",
+   "share": 0.22,
+   "wear": 0.0022,
+   "soft": 0.9,
+   "hard": 1.9,
+   "armor": 2.4
+  },
+  {
+   "id": "ifv",
+   "price": 4.5,
+   "good": "military_vehicles",
+   "share": 0.34,
+   "wear": 0.0022,
+   "soft": 0.55,
+   "hard": 0.6,
+   "armor": 0.9
+  },
+  {
+   "id": "guns",
+   "price": 5.0,
+   "good": "military_vehicles",
+   "share": 0.16,
+   "wear": 0.002,
+   "soft": 2.2,
+   "hard": 0.8,
+   "armor": 0.1
+  },
+  {
+   "id": "rockets",
+   "price": 9.0,
+   "good": "advanced_weapons",
+   "share": 0.16,
+   "wear": 0.002,
+   "soft": 5.0,
+   "hard": 2.0,
+   "armor": 0.05
+  },
+  {
+   "id": "sam",
+   "price": 28.0,
+   "good": "advanced_weapons",
+   "share": 0.34,
+   "wear": 0.002,
+   "soft": 0.05,
+   "hard": 0.05,
+   "armor": 0.05
+  },
+  {
+   "id": "drones",
+   "price": 0.03,
+   "good": "drones",
+   "share": 1.0,
+   "wear": 0.03,
+   "soft": 0.018,
+   "hard": 0.028,
+   "armor": 0.0
+  },
+  {
+   "id": "trucks",
+   "price": 0.22,
+   "good": "military_vehicles",
+   "share": 0.18,
+   "wear": 0.004,
+   "soft": 0.0,
+   "hard": 0.0,
+   "armor": 0.0
+  },
+  {
+   "id": "engineering",
+   "price": 2.0,
+   "good": "military_vehicles",
+   "share": 0.1,
+   "wear": 0.003,
+   "soft": 0.05,
+   "hard": 0.02,
+   "armor": 0.1
+  }
+ ],
+ "arms": [
+  {
+   "id": "infantry",
+   "men": 4000,
+   "soft": 34,
+   "hard": 9,
+   "range": 4,
+   "speed": 3.0,
+   "pieces": 3,
+   "need": [
+    0,
+    70,
+    30,
+    2,
+    4,
+    260,
+    420,
+    14
+   ]
+  },
+  {
+   "id": "mechanized",
+   "men": 4500,
+   "soft": 34,
+   "hard": 12,
+   "range": 4,
+   "speed": 7.0,
+   "pieces": 3,
+   "need": [
+    44,
+    165,
+    36,
+    4,
+    8,
+    240,
+    460,
+    22
+   ]
+  },
+  {
+   "id": "armored",
+   "men": 4200,
+   "soft": 26,
+   "hard": 12,
+   "range": 4,
+   "speed": 7.5,
+   "pieces": 3,
+   "need": [
+    112,
+    100,
+    34,
+    4,
+    8,
+    200,
+    460,
+    22
+   ]
+  },
+  {
+   "id": "artillery",
+   "men": 2600,
+   "soft": 6,
+   "hard": 2,
+   "range": 30,
+   "speed": 5.0,
+   "pieces": 2,
+   "need": [
+    0,
+    20,
+    72,
+    24,
+    6,
+    260,
+    480,
+    6
+   ]
+  },
+  {
+   "id": "air_defense",
+   "men": 2000,
+   "soft": 5,
+   "hard": 2,
+   "range": 5,
+   "speed": 5.0,
+   "pieces": 1,
+   "need": [
+    0,
+    10,
+    0,
+    0,
+    36,
+    40,
+    340,
+    0
+   ]
+  },
+  {
+   "id": "airborne",
+   "men": 3400,
+   "soft": 40,
+   "hard": 14,
+   "range": 4,
+   "speed": 5.0,
+   "pieces": 3,
+   "need": [
+    6,
+    75,
+    24,
+    2,
+    6,
+    260,
+    300,
+    10
+   ]
+  },
+  {
+   "id": "marine",
+   "men": 3600,
+   "soft": 40,
+   "hard": 14,
+   "range": 4,
+   "speed": 5.5,
+   "pieces": 3,
+   "need": [
+    14,
+    110,
+    26,
+    4,
+    6,
+    260,
+    320,
+    16
+   ]
+  },
+  {
+   "id": "special",
+   "men": 2200,
+   "soft": 30,
+   "hard": 14,
+   "range": 5,
+   "speed": 4.0,
+   "pieces": 2,
+   "need": [
+    0,
+    20,
+    0,
+    0,
+    0,
+    320,
+    220,
+    0
+   ]
+  },
+  {
+   "id": "engineer",
+   "men": 2400,
+   "soft": 10,
+   "hard": 4,
+   "range": 3,
+   "speed": 4.5,
+   "pieces": 1,
+   "need": [
+    0,
+    30,
+    0,
+    0,
+    0,
+    60,
+    320,
+    130
+   ]
+  },
+  {
+   "id": "logistics",
+   "men": 3200,
+   "soft": 4,
+   "hard": 1,
+   "range": 3,
+   "speed": 5.0,
+   "pieces": 1,
+   "need": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    20,
+    1300,
+    20
+   ]
+  }
+ ]
+}

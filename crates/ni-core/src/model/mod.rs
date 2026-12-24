@@ -136,6 +136,8 @@ pub struct World {
     pub climate: Climate,
     #[serde(default)]
     pub progress: Progress,
+    #[serde(default)]
+    pub warfare: Warfare,
 }
 
 impl World {

@@ -1,0 +1,261 @@
+use ni_core::prelude::*;
+use ni_military::{MilitarySystem, book, field};
+use ni_nations::{NationsSystem, Strategist};
+use std::sync::{Arc, OnceLock};
+
+fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
+fn systems() -> Vec<Box<dyn System>> { vec![Box::new(NationsSystem), Box::new(MilitarySystem)] }
+fn engine(seed: u64) -> Engine {
+    let mut e = Engine::new(data(), systems(), Box::new(Strategist), seed, "pl");
+    for c in &mut e.world.countries { c.politics.capital = 100.0; c.politics.approval = 0.5; c.politics.stability = 0.6; c.services.points = 20.0; }
+    e
+}
+fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
+fn region(k: &str) -> RegionId { data().find_region(k).unwrap() }
+fn play(k: &str, action: &str, p: Value) -> Command { Command::new(id(k), Source::Editor, action, p) }
+fn months(e: &mut Engine, n: u32) { for _ in 0..n { e.step_month(&[]); } }
+fn human(e: &mut Engine, k: &str) { e.world.country_mut(id(k)).controller = Controller::Player { player: 0 }; }
+fn player(k: &str) -> Viewer { Viewer { country: Some(id(k)), omniscient: false } }
+
+fn clash(seed: u64, site: field::Site, change: impl Fn(&mut Battle)) -> Battle {
+    let (cols, rows) = (18usize, 28usize);
+    let b = book::book(&data());
+    let mut x = Battle { id: 1, attacker: 0, seed, limit: 600, width: 36.0, depth: field::DEPTH, cols: cols as u16, rows: rows as u16, cells: field::terrain(seed, cols, rows, &site), supply: [0.9; 2], recon: [0.5; 2], command: [1.0; 2], fort: site.fort, front: field::START, ..Default::default() };
+    x.plans = [Plan { intent: Intent::Assault, axis: 18.0, breadth: 15.0, line: field::START, ..Default::default() }, Plan { line: field::START + 3.0, axis: 18.0, breadth: 36.0, ..Default::default() }];
+    for side in 0..2u8 {
+        let n = if side == 0 { 16 } else { 12 };
+        for i in 0..n {
+            let arm = match i % 5 { 0 => Arm::Artillery, 1 | 2 => Arm::Mechanized, 3 => Arm::Armored, _ => Arm::Infantry };
+            let a = &b.arms[arm.i()];
+            let unit = Unit { arm, men: a.men, full: a.men, gear: a.need, need: a.need, year: [2015.0; 8], training: 0.65, experience: 0.3, morale: 0.65, org: 0.9, supply: 0.9, ammo: 0.9, ..Default::default() };
+            let f = book::fire(&b, &unit);
+            let p = a.pieces as f64;
+            let back = field::support(arm);
+            let y = match (side, back) { (0, true) => 2.0, (0, _) => 7.0, (_, true) => 27.0, _ => 13.0 };
+            for k in 0..a.pieces { let at = 3.0 + 30.0 * (i as f64 + (k as f64 + 0.5) / p) / n as f64; x.pieces.push(Piece { unit: side as u32 * 100 + i, side, arm, x: at, y, tx: at, ty: y, men: a.men / p, full: a.men / p, soft: f[0] / p, hard: f[1] / p, armor: f[2] / p, range: a.range, speed: a.speed, skill: book::skill(&unit) / 0.8, morale: 0.65, org: 0.9, ammo: 0.9, dug: if side == 1 { 0.45 + 0.5 * site.fort } else { 0.0 }, seen: 0.3, task: if back { Task::Support } else if side == 0 { Task::Advance } else { Task::Hold }, ..Default::default() }); }
+            x.men[side as usize] += a.men;
+        }
+    }
+    change(&mut x);
+    x
+}
+fn plain() -> field::Site { field::Site { hills: 0.05, forest: 0.1, town: 0.05, river: 0.0, low: 0.0, fort: 0.0 } }
+fn finish(mut x: Battle) -> Battle { field::run(&mut x, 5000); x }
+fn tell(name: &str, site: impl Fn() -> field::Site, change: impl Fn(&mut Battle) + Copy) {
+    let all: Vec<Battle> = (0..30).map(|s| finish(clash(s, site(), change))).collect();
+    let mut why = std::collections::BTreeMap::new();
+    for b in &all { *why.entry(b.verdict.as_ref().unwrap().reason.clone()).or_insert(0) += 1; }
+    println!("{name}: {why:?} godzin {:.0} km {:.1}", all.iter().map(|b| b.hour as f64).sum::<f64>() / 30.0, all.iter().map(|b| b.front - field::START).sum::<f64>() / 30.0);
+}
+fn tally(site: impl Fn() -> field::Site, change: impl Fn(&mut Battle) + Copy) -> (usize, f64, f64) {
+    let all: Vec<Battle> = (0..30).map(|s| finish(clash(s, site(), change))).collect();
+    (all.iter().filter(|b| b.verdict.as_ref().unwrap().winner == 0).count(), all.iter().map(|b| b.losses[0]).sum::<f64>() / 30.0, all.iter().map(|b| b.losses[1]).sum::<f64>() / 30.0)
+}
+
+#[test]
+fn stronger_and_better_supplied_side_wins() {
+    let even = tally(plain, |_| ());
+    let strong = tally(plain, |b| for p in b.pieces.iter_mut().filter(|p| p.side == 0) { p.soft *= 1.8; p.hard *= 1.8; });
+    let hungry = tally(plain, |b| { b.supply[0] = 0.1; for p in b.pieces.iter_mut().filter(|p| p.side == 0) { p.ammo = 0.35; } });
+    tell("równo", plain, |_| ());
+    tell("głodny", plain, |b| { b.supply[0] = 0.1; for p in b.pieces.iter_mut().filter(|p| p.side == 0) { p.ammo = 0.35; } });
+    println!("wygrane napastnika z 30: równo {even:?}, silny {strong:?}, bez zaopatrzenia {hungry:?}");
+    assert!(strong.0 > even.0 && even.0 > hungry.0);
+    assert!(strong.0 >= 22 && hungry.0 <= 8);
+}
+
+#[test]
+fn defence_is_cheaper_in_mountains_and_towns_than_in_the_open() {
+    let press = |b: &mut Battle| for p in b.pieces.iter_mut().filter(|p| p.side == 0) { p.soft *= 1.35; p.hard *= 1.35; };
+    let open = tally(plain, press);
+    let hills = tally(|| field::Site { hills: 0.9, forest: 0.4, ..plain() }, press);
+    let town = tally(|| field::Site { town: 0.95, ..plain() }, press);
+    let works = tally(|| field::Site { fort: 0.8, ..plain() }, press);
+    tell("góry", || field::Site { hills: 0.9, forest: 0.4, ..plain() }, |_| ());
+    println!("pole {open:?} góry {hills:?} miasto {town:?} umocnienia {works:?}");
+    for x in [hills, town, works] { assert!(x.0 < open.0, "wygrane {} wobec {}", x.0, open.0); assert!(x.2 / x.1 < open.2 / open.1, "stosunek strat {:.2} wobec {:.2}", x.2 / x.1, open.2 / open.1); }
+}
+
+#[test]
+fn same_seed_gives_the_same_battle_however_it_is_played() {
+    let whole = finish(clash(7, plain(), |_| ()));
+    let mut parts = clash(7, plain(), |_| ());
+    while parts.active() { field::run(&mut parts, 8); }
+    assert_eq!(serde_json::to_string(&whole).unwrap(), serde_json::to_string(&parts).unwrap());
+    assert_ne!(whole.losses, finish(clash(8, plain(), |_| ())).losses);
+}
+
+#[test]
+fn order_of_battle_looks_like_the_real_one() {
+    let e = engine(1);
+    let sum = |k: &str, i: usize| { let f = &e.world.country(id(k)).forces; f.units.iter().map(|u| u.gear[i]).sum::<f64>() + f.stock[i] };
+    println!("czołgi: USA {:.0} CHN {:.0} RUS {:.0} UKR {:.0} POL {:.0} DEU {:.0}", sum("USA", 0), sum("CHN", 0), sum("RUS", 0), sum("UKR", 0), sum("POL", 0), sum("DEU", 0));
+    assert!(sum("CHN", 0) > sum("DEU", 0) * 5.0 && sum("RUS", 2) > sum("DEU", 2) * 10.0);
+    for c in &e.world.countries {
+        let (m, f) = (&c.military, &c.forces);
+        let start = data().countries[c.id.i()].ind("mil_personnel");
+        assert!((m.personnel - start).abs() < 1.0 + start * 0.001, "{} {} {}", c.iso3, m.personnel, start);
+        assert!(f.units.len() <= 130 && f.units.iter().all(|u| u.men > 0.0 && u.men <= u.full * 1.01));
+    }
+    let front = e.world.country(id("UKR")).forces.units.iter().filter(|u| u.duty == Duty::Front).count();
+    assert!(front > 40, "{front}");
+}
+
+#[test]
+fn encircled_formations_collapse() {
+    let mut e = engine(3);
+    human(&mut e, "UKR");
+    human(&mut e, "RUS");
+    let pocket = region("UKR-ODE");
+    let ring: Vec<RegionId> = book::book(&data()).borders[pocket.i()].iter().map(|b| b.to).filter(|r| e.world.region_loc[r.i()].0 == id("UKR")).collect();
+    for c in ["MDA", "ROU"] { e.world.diplomacy.treaties.retain(|t| !t.members.contains(&id(c))); }
+    for r in ring { e.world.region_mut(r).occupied_by = Some(id("RUS")); }
+    e.world.network.edges.retain(|x| x.a != pocket.0 && x.b != pocket.0);
+    for k in ["UKR", "RUS"] { e.world.country_mut(id(k)).forces.staff_off = true; }
+    months(&mut e, 1);
+    let s = e.world.warfare.sectors.iter().find(|s| s.ends[1] == pocket).unwrap().id;
+    let c = e.world.country(id("UKR")).forces.units[0].id;
+    e.execute(play("UKR", "military.move", json!({"unit": c, "sector": s}))).unwrap();
+    for u in e.world.country_mut(id("UKR")).forces.units.iter_mut().take(6) { u.region = pocket; u.duty = Duty::Front; u.sector = Some(s); u.travel = 0.0; u.goal = None; u.manual = true; u.battle = None; }
+    let see = |e: &Engine| { let u = e.world.country(id("UKR")).forces.units.iter().find(|u| u.id == c).cloned(); u.map(|u| (u.org, u.supply, u.ammo, u.cut)) };
+    let before = see(&e).unwrap();
+    months(&mut e, 3);
+    let after = see(&e);
+    println!("{before:?} -> {after:?}");
+    assert!(after.is_none_or(|a| a.3 >= 1 && a.0 < before.0 * 0.75 && a.1 < 0.3 || a.0 < 0.3));
+}
+
+#[test]
+fn mobilization_takes_time_and_costs_money() {
+    let mut e = Engine::new(data(), vec![Box::new(ni_economy::Economy), Box::new(NationsSystem), Box::new(MilitarySystem)], Box::new(Strategist), 5, "pl");
+    human(&mut e, "POL");
+    let men = |e: &Engine| e.world.country(id("POL")).military.personnel;
+    let ready = |e: &Engine| { let f = &e.world.country(id("POL")).forces; f.units.iter().map(|u| u.men).sum::<f64>() + f.other };
+    months(&mut e, 1);
+    let (m0, r0) = (men(&e), ready(&e));
+    e.execute(play("POL", "nations.mobilize", json!({"level": "full"}))).unwrap();
+    months(&mut e, 1);
+    let (m1, r1) = (men(&e), ready(&e));
+    months(&mut e, 7);
+    let (m8, r8) = (men(&e), ready(&e));
+    let paid = e.world.country(id("POL")).forces.extra_cost;
+    assert!(paid > 0.0);
+    println!("ludzie {m0:.0} -> {m1:.0} -> {m8:.0}; wyszkoleni {r0:.0} -> {r1:.0} -> {r8:.0}; koszt {paid:.1}");
+    assert!(m1 < m0 * 1.7 && m8 > m0 * 1.4 && r1 < m1);
+    assert!(r8 > r0 * 1.2);
+    e.execute(play("POL", "nations.mobilize", json!({"level": "peace"}))).unwrap();
+    months(&mut e, 12);
+    assert!(men(&e) < m8 * 0.85, "{} {}", men(&e), m8);
+}
+
+#[test]
+fn harsh_occupation_breeds_more_resistance() {
+    let run = |policy: &str| {
+        let mut e = engine(9);
+        human(&mut e, "RUS");
+        for r in ["UKR-CRI", "UKR-DON", "UKR-LUH"] { let _ = e.execute(play("RUS", "military.occupation", json!({"region": r, "policy": policy}))); }
+        months(&mut e, 18);
+        let o = e.world.warfare.occupations.iter().find(|o| o.region == region("UKR-CRI")).cloned().unwrap();
+        (o.resistance, o.collaboration)
+    };
+    let (mild, harsh) = (run("mild"), run("harsh"));
+    println!("łagodna {mild:?} twarda {harsh:?}");
+    assert!(harsh.0 > mild.0 + 0.15 && harsh.1 < mild.1);
+}
+
+#[test]
+fn a_battle_survives_saving_and_answers_the_client() {
+    let mut e = engine(11);
+    human(&mut e, "UKR");
+    months(&mut e, 1);
+    let x = e.world.warfare.battles.iter().find(|b| b.active() && b.men[0] > 0.0 && b.men[1] > 0.0).cloned().expect("trwająca bitwa");
+    let id = x.id;
+    let seen = e.query(player("UKR"), "military.battle", &json!({"battle": id})).unwrap();
+    assert_eq!(seen["field"]["cells"].as_array().unwrap().len(), x.cells.len());
+    assert!(seen["units"].as_array().unwrap().iter().any(|u| u["side"] == 1 && u["morale"].is_number()));
+    assert!(seen["units"].as_array().unwrap().iter().filter(|u| u["side"] == 0).all(|u| u["morale"].is_null() && u["seen"].as_f64().unwrap() >= 0.25));
+    let other = e.query(player("POL"), "military.battle", &json!({"battle": id})).unwrap();
+    assert!(other["units"].is_null());
+    e.execute(play("UKR", "military.battle_order", json!({"battle": id, "order": "artillery", "x": 10.0, "y": 12.0}))).unwrap();
+    e.execute(play("UKR", "military.battle_order", json!({"battle": id, "order": "line", "y": 20.0}))).unwrap();
+    e.execute(play("UKR", "military.battle_advance", json!({"battle": id, "hours": 48}))).unwrap();
+    assert!(e.world.warfare.battle(id).unwrap().plans[1].manual);
+    assert!(e.execute(play("POL", "military.battle_order", json!({"battle": id, "order": "retreat"}))).is_err());
+    let raw = e.save().unwrap();
+    let mut f = Engine::load(data(), systems(), Box::new(Strategist), &raw).unwrap();
+    assert_eq!(e.fingerprint(), f.fingerprint());
+    months(&mut e, 2);
+    months(&mut f, 2);
+    assert_eq!(e.fingerprint(), f.fingerprint());
+}
+
+#[test]
+fn retreat_order_ends_the_battle_and_saves_the_army() {
+    let stay = finish(clash(4, plain(), |b| { for p in b.pieces.iter_mut().filter(|p| p.side == 0) { p.soft *= 2.0; } }));
+    let mut go = clash(4, plain(), |b| { for p in b.pieces.iter_mut().filter(|p| p.side == 0) { p.soft *= 2.0; } });
+    go.plans[1].intent = Intent::Retreat;
+    go.plans[1].manual = true;
+    let go = finish(go);
+    println!("{:?} {:?} straty {:.0} i {:.0}", stay.verdict, go.verdict, stay.losses[1], go.losses[1]);
+    assert_eq!(go.verdict.as_ref().unwrap().winner, 0);
+    assert!(go.losses[1] < stay.losses[1]);
+}
+
+#[test]
+fn player_controls_the_army_and_everything_is_translated() {
+    let mut e = engine(13);
+    for k in ["UKR", "RUS"] { human(&mut e, k); }
+    let all = e.query(player("UKR"), "military.forces", &json!({})).unwrap();
+    let corps = all["corps"][0]["id"].clone();
+    let fronts = e.query(player("UKR"), "military.fronts", &json!({})).unwrap();
+    let s = fronts[0]["sectors"].as_array().unwrap().iter().find(|s| s["men"][1].as_f64().unwrap_or(0.0) > 0.0).unwrap()["id"].clone();
+    assert!(e.query(player("POL"), "military.forces", &json!({"country": "UKR"})).is_err());
+    assert_eq!(e.query(player("POL"), "military.overview", &json!({"country": "UKR"})).unwrap()["estimated"], true);
+    for (a, p) in [
+        ("deploy", json!({"corps": corps, "sector": s})), ("sector", json!({"sector": s, "posture": "limited"})), ("staff", json!({"on": false})), ("staff", json!({"on": true})), ("fortify", json!({"region": "UKR-KYI", "share": 0.001})),
+        ("raise", json!({"arm": "infantry"})), ("disband", json!({"unit": e.world.country(id("UKR")).forces.units[3].id})),
+    ] { let r = e.execute(play("UKR", &format!("military.{a}"), p)).unwrap_or_else(|x| panic!("{a}: {x}")); assert!(data().has_text(&r.key), "{}", r.key); }
+    e.execute(play("RUS", "military.release", json!({"region": "UKR-LUH"}))).unwrap();
+    assert!(e.world.region(region("UKR-LUH")).occupied_by.is_none());
+    assert!(e.execute(play("RUS", "military.annex", json!({"region": "UKR-DON"}))).is_err());
+    months(&mut e, 8);
+    let d = data();
+    for x in &e.world.events { for p in ["title", "body"] { assert!(d.has_text(&format!("event.{}.{p}", x.key)), "{}.{p}", x.key); } }
+    for c in &e.world.causes { assert!(d.has_text(&c.key), "{}", c.key); }
+    for x in e.actions().filter(|x| x.id.starts_with("military.")) { for k in [format!("action.{}", x.id), format!("action.{}.desc", x.id), format!("cause.{}", x.id), format!("result.{}", x.id)] { assert!(d.has_text(&k), "{k}"); } }
+    for b in &e.world.warfare.battles { if let Some(v) = &b.verdict { assert!(d.has_text(&format!("battle.reason.{}", v.reason)), "{}", v.reason); for f in &v.factors { assert!(d.has_text(&f.0), "{}", f.0); } } for l in &b.log { assert!(d.has_text(&l.1), "{}", l.1); } }
+    for o in &e.world.warfare.occupations { for f in &o.why { assert!(d.has_text(&f.0), "{}", f.0); } }
+    for lang in ["pl", "en"] { for a in Arm::ALL { for k in ["arm.", "unit.brigade.", "unit.division."] { assert_ne!(d.text(lang, &format!("{k}{}", a.id())), format!("{k}{}", a.id())); } } }
+}
+
+#[test]
+fn a_puppet_state_pays_and_follows() {
+    let mut e = engine(15);
+    e.execute(play("RUS", "nations.war", json!({"country": "GEO", "goal": "regime"}))).unwrap();
+    let i = e.world.wars.len() - 1;
+    human(&mut e, "GEO");
+    human(&mut e, "RUS");
+    e.execute(play("RUS", "nations.peace", json!({"country": "GEO", "terms": "puppet"}))).unwrap();
+    let o = e.world.diplomacy.offers.iter().find(|o| o.to == id("GEO")).unwrap().id;
+    e.execute(play("GEO", "nations.reply", json!({"offer": o, "accept": true}))).unwrap();
+    assert!(e.world.wars[i].until.is_some());
+    assert!(e.world.warfare.puppets.iter().any(|p| p.country == id("GEO") && p.master == id("RUS")));
+    assert!(e.world.diplomacy.treaty(id("GEO"), id("RUS"), TreatyKind::Alliance));
+    months(&mut e, 3);
+    e.execute(play("RUS", "military.free_puppet", json!({"country": "GEO"}))).unwrap();
+    assert!(e.world.warfare.puppets.is_empty());
+}
+
+#[test]
+fn a_great_power_overruns_a_small_neighbour_but_not_in_a_week() {
+    let mut e = engine(17);
+    e.world.diplomacy.treaties.retain(|t| !t.members.contains(&id("GEO")));
+    e.execute(play("RUS", "nations.war", json!({"country": "GEO", "goal": "regions"}))).unwrap();
+    let i = e.world.wars.len() - 1;
+    months(&mut e, 1);
+    assert!(e.world.wars[i].until.is_none());
+    months(&mut e, 30);
+    let w = &e.world.wars[i];
+    println!("wynik {:.0} pokój {:?} {:?} straty {:?} zdobycze {:?}", w.score, w.until, w.outcome, w.losses, w.front);
+    assert!(w.until.is_some() && w.outcome.as_deref() != Some("white") || w.score > 25.0);
+}

@@ -12,13 +12,6 @@ pub fn neighbors(w: &World) -> Vec<BTreeSet<CountryId>> {
     }
     out
 }
-pub fn adjacent_regions(w: &World, r: RegionId) -> Vec<RegionId> {
-    let n = w.network.regions;
-    let mut v: Vec<RegionId> = w.network.edges.iter().filter(|e| e.a < n && e.b < n && matches!(e.mode, Mode::Road | Mode::Rail)).filter_map(|e| if e.a == r.0 { Some(RegionId(e.b)) } else if e.b == r.0 { Some(RegionId(e.a)) } else { None }).collect();
-    v.sort();
-    v.dedup();
-    v
-}
 pub fn km(a: (f64, f64), b: (f64, f64)) -> f64 {
     let (la, lb) = (a.0.to_radians(), b.0.to_radians());
     let d = (la.sin() * lb.sin() + la.cos() * lb.cos() * (a.1 - b.1).to_radians().cos()).clamp(-1.0, 1.0);
