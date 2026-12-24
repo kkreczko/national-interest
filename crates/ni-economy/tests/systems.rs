@@ -313,3 +313,16 @@ fn a_rescaled_country_keeps_its_records_in_step() {
     let b = c(&e);
     assert!((a.0 / b.0 - 1.0).abs() < 1e-9 && (a.1 / b.1 - 1.0).abs() < 1e-9);
 }
+
+#[test]
+fn a_currency_union_shares_its_reserves() {
+    let mut e = calm_after(6);
+    let islands = ["KNA", "VCT", "LCA", "DMA", "ATG", "GRD"];
+    let held = |e: &Engine, k: &str| econ(e, k).m.reserves / (econ(e, k).m.imports / econ(e, k).m.fx / 12.0);
+    { let x = &mut e.world.country_mut(id("GRD")).econ; x.x.cur.assets = x.x.cur.assets.map(|v| v * 0.02); x.m.reserves *= 0.02; }
+    let before = held(&e, "GRD");
+    months(&mut e, 12);
+    println!("Grenada: {:.2} -> {:.2} months of imports, Saint Kitts {:.2}, gap {:.2}", before, held(&e, "GRD"), held(&e, "KNA"), econ(&e, "KNA").x.cur.gap);
+    assert!(before < 0.5 && held(&e, "GRD") > 1.0 && held(&e, "KNA") > held(&e, "GRD"));
+    assert!(islands.iter().all(|k| econ(&e, k).x.cur.regime == FxRegime::Union));
+}
