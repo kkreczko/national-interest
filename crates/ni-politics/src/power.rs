@@ -72,6 +72,7 @@ pub fn pillars(w: &mut World, ctx: &Ctx, c: CountryId) {
     let honest = v("anticorruption");
     let conscription = v("conscription");
     let growth = co.econ.m.growth;
+    let disorder = co.regions.iter().map(|r| (r.unrest + 0.5 * r.damage) * r.pop.total()).sum::<f64>() / co.population().max(1e-9);
     let (h_mil, h_int, h_pow) = (habit(co, "military", mil), habit(co, "intelligence", intel), habit(co, "powers", powers));
     let (h_bur, h_con, h_pay, h_staff) = (habit(co, "burden", burden), habit(co, "control", control), habit(co, "pay", pay), habit(co, "staff", staff));
     let (h_faith, h_party, h_honest, h_draft) = (habit(co, "faith", faith), habit(co, "party", control4), habit(co, "honest", honest), habit(co, "draft", conscription));
@@ -80,7 +81,7 @@ pub fn pillars(w: &mut World, ctx: &Ctx, c: CountryId) {
     let (leg, app) = (p.legitimacy, p.approval);
     let favor = |i: usize| p.anchors.get(&format!("favor/{i}")).copied().unwrap_or(0.0);
     let sets: [Vec<(&str, f64)>; 4] = [
-        vec![("why.pillar.military_budget", 0.55 * calm * h_mil.clamp(-1.2, 0.6)), ("why.pillar.pay", 0.25 * calm * h_pay), ("why.pillar.legitimacy", 0.3 * leg), ("why.pillar.war", war), ("why.pillar.chief", 0.18 * army), ("why.pillar.favor", favor(0)), ("why.pillar.draft", 0.08 * h_draft)],
+        vec![("why.pillar.military_budget", 0.55 * calm * h_mil.clamp(-1.2, 0.6)), ("why.pillar.pay", 0.25 * calm * h_pay), ("why.pillar.legitimacy", 0.3 * leg), ("why.pillar.war", war), ("why.pillar.chief", 0.18 * army), ("why.pillar.favor", favor(0)), ("why.pillar.draft", 0.08 * h_draft), ("why.pillar.disorder", -0.3 * disorder)],
         vec![("why.pillar.intelligence_budget", 0.35 * calm * h_int.clamp(-1.2, 0.7)), ("why.pillar.powers", 0.5 * calm * h_pow), ("why.pillar.pay", 0.25 * calm * h_pay), ("why.pillar.legitimacy", 0.2 * leg), ("why.pillar.chief", 0.18 * spy), ("why.pillar.favor", favor(1)), ("why.pillar.audits", -0.1 * h_honest)],
         vec![("why.pillar.taxes", -0.9 * h_bur), ("why.pillar.control", -0.8 * h_con), ("why.pillar.growth", 2.0 * growth.clamp(-0.08, 0.08)), ("why.pillar.circle", 0.25 * circle[0]), ("why.pillar.flight", -0.15 * flight), ("why.pillar.favor", favor(2)), ("why.pillar.audits", -0.12 * h_honest)],
         if clergy { vec![("why.pillar.faith", 0.9 * h_faith), ("why.pillar.legitimacy", 0.15 * leg), ("why.pillar.circle", 0.25 * circle[1]), ("why.pillar.favor", favor(3))] }
@@ -142,7 +143,7 @@ impl Threat {
     pub fn risk(&self) -> f64 { risk(self.balance()) }
 }
 fn risk(b: f64) -> f64 { 1.0 / (1.0 + (-(b - 0.22) * 9.0).exp()) }
-fn grievance(p: &Politics, i: usize) -> f64 { ((0.42 - p.pillars[i]) / 0.42).max(0.0) * p.pillar_power[i] }
+fn grievance(p: &Politics, i: usize) -> f64 { ((0.55 - p.pillars[i]) / 0.55).max(0.0) * p.pillar_power[i] }
 pub fn threat(c: &Country) -> Threat {
     let p = &c.politics;
     let (army, spies) = (grievance(p, 0), grievance(p, 1) * 0.7);
@@ -285,20 +286,31 @@ pub fn seize(w: &mut World, ctx: &Ctx, c: CountryId, boss: Option<PersonId>, rea
     government::change(w, ctx, c, party.into_iter().collect(), Some((boss, name)), reason, Some(cause));
 }
 
+pub fn pressure(c: &Country, date: Date) -> [(&'static str, f64, &'static str); 9] {
+    let p = &c.politics;
+    let blame = if p.past.is_empty() { 1.0 } else { (0.25 + 0.75 * date.months_since(p.government.since) as f64 / 30.0).clamp(0.25, 1.0) };
+    let angry = 2.2 * average(c, |_, g| (0.36 - g.approval).max(0.0));
+    let surge = 1.5 * (angry - p.anchors.get("habit/revolt").copied().unwrap_or(angry)).max(0.0);
+    let outlet = if p.regime.democratic() && p.next_election.is_some_and(|n| n.months_since(date) < 24) { 0.14 } else { 0.04 };
+    [
+        ("card.revolt.angry", blame * angry, "approval"), ("card.revolt.surge", blame * surge, "approval"), ("card.revolt.radical", blame * 0.35 * average(c, |_, g| g.radicalism), "radicalism"), ("card.revolt.unrest", blame * 0.35 * average(c, |r, _| r.unrest), "unrest"),
+        ("card.revolt.grievances", blame * 0.25 * p.grievances.iter().sum::<f64>() / 10.0, "grievance"), ("card.revolt.underground", blame * (0.08 * c.services.pressure.protest + 0.35 * p.parties.iter().map(|q| q.cells).sum::<f64>()), ""),
+        ("card.revolt.fear", -0.6 * average(c, |_, g| g.fear), ""), ("concept.legitimacy", -0.2 * p.legitimacy, "legitimacy"), ("card.revolt.outlet", -outlet, "next_election"),
+    ]
+}
+pub fn boiling(c: &Country, date: Date) -> f64 { (1.25 * pressure(c, date).iter().map(|x| x.1).sum::<f64>()).clamp(0.0, 1.5) }
+
 pub fn revolt(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
     let co = w.country(c);
     if co.population() < 30.0 { return; }
-    let p = &co.politics;
-    let blame = if p.past.is_empty() { 1.0 } else { (0.25 + 0.75 * date.months_since(p.government.since) as f64 / 30.0).clamp(0.25, 1.0) };
-    let anger = blame * (2.2 * average(co, |_, g| (0.36 - g.approval).max(0.0)) + 0.35 * average(co, |_, g| g.radicalism) + 0.35 * average(co, |r, _| r.unrest) + 0.25 * p.grievances.iter().sum::<f64>() / 10.0 + 0.08 * co.services.pressure.protest + 0.35 * p.parties.iter().map(|q| q.cells).sum::<f64>());
-    let outlet = if p.regime.democratic() && p.next_election.is_some_and(|n| n.months_since(date) < 24) { 0.14 } else { 0.04 };
-    let brake = 0.45 * average(co, |_, g| g.fear) + 0.2 * p.legitimacy + outlet;
-    let step = ((anger - brake) * 0.35).clamp(-0.05, 0.14);
-    let was = p.revolt;
+    let target = boiling(co, date);
+    let angry = 2.2 * average(co, |_, g| (0.36 - g.approval).max(0.0));
+    let was = co.politics.revolt;
     let k = government::weight(co);
+    habit(w.country_mut(c), "revolt", angry);
     let p = &mut w.country_mut(c).politics;
-    p.revolt = (p.revolt + step).clamp(0.0, 1.0);
+    p.revolt = (was + (target - was) * 0.15).clamp(0.0, 1.0);
     p.grievances.iter_mut().for_each(|g| *g *= 0.95);
     let now = p.revolt;
     if was < 0.6 && now >= 0.6 { w.emit(Event::new("politics.revolt_brewing", 56.0 * k).country(c).args(args! {"country" => EntityRef::Country(c)})); }
@@ -318,10 +330,11 @@ pub fn revolt(w: &mut World, ctx: &Ctx, c: CountryId) {
     let force = (p.pillar_power[0] * p.pillars[0] + p.pillar_power[1] * p.pillars[1]) / (p.pillar_power[0] + p.pillar_power[1]).max(1e-9);
     if force > 0.52 {
         let p = &mut w.country_mut(c).politics;
-        p.revolt = 0.5;
+        p.revolt = 0.4;
         p.legitimacy = (p.legitimacy - 0.12).max(0.0);
-        p.pillars[0] = (p.pillars[0] - 0.08).max(0.0);
+        p.pillars[0] = (p.pillars[0] - 0.06).max(0.0);
         p.emergency = Some(date.plus(6));
+        for r in &mut w.country_mut(c).regions { for g in &mut r.groups { g.fear = (g.fear + 0.2).min(0.9); } }
         w.country_mut(c).explain.add("legitimacy", "why.legitimacy.crackdown", -0.12, Some(cause));
         for g in 0..10 { w.impact(EntityRef::Group(c, g), -0.25, 0.0, cause); }
         w.emit(Event::new("politics.crackdown", 80.0 * k).country(c).cause(cause).args(args! {"country" => EntityRef::Country(c), "leader" => government::leader_name(w, c)}));
@@ -330,6 +343,14 @@ pub fn revolt(w: &mut World, ctx: &Ctx, c: CountryId) {
     let p = &w.country(c).politics;
     let mass = |i: usize| p.parties[i].polls.max(1.5 * p.parties[i].cells);
     let next = (0..p.parties.len()).filter(|i| !p.governing(*i as u8) && p.parties[*i].dissolved.is_none()).max_by(|a, b| mass(*a).total_cmp(&mass(*b)).then(b.cmp(a))).or(if p.parties.is_empty() { None } else { Some(0) });
+    let street = next.map_or(0.0, mass);
+    let army = p.pillar_power[0] * (0.9 - p.pillars[0]);
+    if army + ctx.rng("politics.revolt", c.0 as u64).range(-0.05, 0.05) > 0.45 * street + 0.1 {
+        let (members, since, foreign) = (recruits(w, c, 0), date, w.country(c).services.pressure.backer);
+        w.country_mut(c).politics.plot = Some(Plot { since, strength: 1.0, exposure: 0.0, pillar: 0, members, foreign });
+        topple(w, ctx, c);
+        return;
+    }
     let v = next.map_or([0.0; 4], |i| p.parties[i].views);
     let now = if v[2] > 0.55 && v[1] > 0.6 { Regime::Theocracy } else if v[2] > 0.6 { Regime::OneParty } else if p.regime == Regime::AbsoluteMonarchy { Regime::Parliamentary } else { Regime::Presidential };
     let old = government::leader_name(w, c);

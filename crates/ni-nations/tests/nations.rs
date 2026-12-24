@@ -40,6 +40,7 @@ fn ukrainian_front_holds_for_two_years_without_new_shocks() {
 #[test]
 fn good_intelligence_sees_through_a_nuclear_bluff() {
     let mut e = engine(5);
+    e.world.country_mut(id("PRK")).controller = Controller::Player { player: 0 };
     let ask = |e: &mut Engine, seen: f32| {
         intel(e, "KOR", "PRK", seen);
         e.world.country_mut(id("PRK")).military.nuke_reliability = 0.1;
