@@ -10,6 +10,8 @@ fn main() {
     let mut peak = BTreeMap::<usize, f64>::new();
     let start: Vec<(f64, f64)> = e.world.countries.iter().map(|c| (c.econ.m.gdp_real, c.econ.m.debt / c.econ.m.gdp)).collect();
     let watch: Vec<CountryId> = args.get(3).map(|v| v.split(',').filter_map(|k| data.find_country(k)).collect()).unwrap_or_default();
+    let mut lap = std::time::Instant::now();
+    let mut seen = BTreeMap::<String, f64>::new();
     for month in 0..years * 12 {
         if month % 6 == 0 {
             for id in &watch {
@@ -25,6 +27,14 @@ fn main() {
             }
         }
         e.step_month(&[]);
+        if month % 12 == 11 {
+            let now = e.spent().clone();
+            let w = &e.world;
+            let mem: usize = w.people.iter().map(|p| p.memories.len()).sum();
+            println!("rok {:2}: {:5.1} s | {} | zdarzeń {} przyczyn {} operacji {} osób {} wspomnień {} więzi {}", month / 12 + 1, lap.elapsed().as_secs_f64(), now.iter().map(|(k, v)| format!("{k} {:.1}", (v - seen.get(k).copied().unwrap_or(0.0)) / 1000.0)).collect::<Vec<_>>().join(" "), w.events.len(), w.causes.len(), w.ops.len(), w.people.len(), mem, w.ties.list.len());
+            seen = now;
+            lap = std::time::Instant::now();
+        }
         for c in e.world.countries.iter().filter(|c| c.full()) { let u = c.regions.iter().map(|r| r.unrest * r.pop.total()).sum::<f64>() / c.population().max(1e-9); let p = peak.entry(c.id.i()).or_default(); *p = p.max(u); }
     }
     println!("ziarno {seed}, {years} lat, {:.1} s", t.elapsed().as_secs_f64());
