@@ -1614,5 +1614,189 @@
  [
   "wskaż inne państwo",
   "choose another country"
+ ],
+ [
+  "brak odcinka",
+  "this sector does not exist"
+ ],
+ [
+  "cieśninę zamknęło inne państwo",
+  "another country has closed the strait"
+ ],
+ [
+  "jesteśmy już na tym szczeblu",
+  "we are already on this rung"
+ ],
+ [
+  "nie bierzemy udziału w tej bitwie",
+  "we are not taking part in this battle"
+ ],
+ [
+  "nie leżymy nad tą cieśniną",
+  "we do not border this strait"
+ ],
+ [
+  "nie ma już takiego odcinka frontu",
+  "this sector of the front no longer exists"
+ ],
+ [
+  "nie ma takiego korpusu",
+  "there is no such corps"
+ ],
+ [
+  "nie ma takiego zespołu okrętów",
+  "there is no such naval group"
+ ],
+ [
+  "nie ma takiej jednostki lotniczej",
+  "there is no such air unit"
+ ],
+ [
+  "nie ma z czego schodzić",
+  "there is nothing to step down from"
+ ],
+ [
+  "nie mamy okrętów desantowych ani samolotów zdolnych przerzucić desant",
+  "we have no landing ships or aircraft able to carry a landing force"
+ ],
+ [
+  "nie mamy portu, w którym mogłyby stacjonować okręty",
+  "we have no port where the ships could be based"
+ ],
+ [
+  "nie mamy przemysłu zdolnego budować bombowce strategiczne",
+  "we have no industry able to build strategic bombers"
+ ],
+ [
+  "nie mamy takich maszyn",
+  "we have no such aircraft"
+ ],
+ [
+  "nie mamy technologii, żeby produkować tę broń",
+  "we do not have the technology to produce this weapon"
+ ],
+ [
+  "nie można przeskoczyć tylu szczebli naraz",
+  "we cannot skip that many rungs at once"
+ ],
+ [
+  "nie okupujemy tego regionu",
+  "we are not occupying this region"
+ ],
+ [
+  "nie opanowaliśmy napędu jądrowego okrętów podwodnych",
+  "we have not mastered nuclear propulsion for submarines"
+ ],
+ [
+  "nie prowadzimy takiej kampanii",
+  "we are not running such a campaign"
+ ],
+ [
+  "nieznana cieśnina albo kanał",
+  "unknown strait or canal"
+ ],
+ [
+  "nieznana doktryna",
+  "unknown doctrine"
+ ],
+ [
+  "nieznana polityka okupacyjna",
+  "unknown occupation policy"
+ ],
+ [
+  "nieznane zadanie floty",
+  "unknown naval task"
+ ],
+ [
+  "nieznane zadanie lotnicze",
+  "unknown air task"
+ ],
+ [
+  "nieznany rodzaj celów",
+  "unknown type of target"
+ ],
+ [
+  "nieznany rodzaj okrętów",
+  "unknown type of ship"
+ ],
+ [
+  "nieznany rodzaj samolotów",
+  "unknown type of aircraft"
+ ],
+ [
+  "nieznany rodzaj uzbrojenia",
+  "unknown type of weapon"
+ ],
+ [
+  "nieznany rodzaj wojsk",
+  "unknown type of troops"
+ ],
+ [
+  "nieznany szczebel",
+  "unknown rung"
+ ],
+ [
+  "nieznany tryb",
+  "unknown mode"
+ ],
+ [
+  "prowadzimy już trzy kampanie uderzeń: najpierw zakończ jedną z nich",
+  "we are already running three strike campaigns: end one of them first"
+ ],
+ [
+  "ta doktryna już obowiązuje",
+  "this doctrine is already in force"
+ ],
+ [
+  "tam nie możemy bazować: potrzebny własny teren, sojusz albo prawo do baz",
+  "we cannot base there: we need our own territory, an alliance or basing rights"
+ ],
+ [
+  "te maszyny nie nadają się do takiego zadania",
+  "these aircraft are not suited to that task"
+ ],
+ [
+  "ten region nie jest w rękach państwa, z którym walczymy",
+  "this region is not held by a country we are fighting"
+ ],
+ [
+  "ten stan gotowości już obowiązuje",
+  "this alert level is already in force"
+ ],
+ [
+  "ten szczebel już minęliśmy: użyj deeskalacji",
+  "we are already past this rung: use de-escalation"
+ ],
+ [
+  "ten zespół nie dopłynie na ten akwen: droga morska jest zamknięta albo okręty są przybrzeżne",
+  "this group cannot reach those waters: the sea route is closed or the ships are coastal"
+ ],
+ [
+  "to nie jest działająca firma przeciwnika",
+  "this is not an operating enemy company"
+ ],
+ [
+  "to nie nasz odcinek frontu",
+  "this is not our sector of the front"
+ ],
+ [
+  "w tej turze nie da się już rozegrać więcej: bitwa wróci w następnej z tym samym układem wojsk",
+  "no more can be played this turn: the battle will resume next turn with the troops where they are"
+ ],
+ [
+  "wskaż akwen (sea)",
+  "choose a sea area"
+ ],
+ [
+  "wskaż region przeciwnika",
+  "choose an enemy region"
+ ],
+ [
+  "z tym państwem nie prowadzimy wojny",
+  "we are not at war with this country"
+ ],
+ [
+  "żaden z zaznaczonych oddziałów nie może już wykonać rozkazu",
+  "none of the selected units can carry out the order any more"
  ]
 ]
