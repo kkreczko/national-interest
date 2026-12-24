@@ -32,6 +32,14 @@ func _load_defs() -> void:
 		I18n.add(defs.texts)
 		defs_ready.emit()
 
+func era(year: int) -> void:
+	if defs.is_empty() or int(defs.start) == year:
+		return
+	var r: Dictionary = await Net.ask("static.era", {"start": year})
+	if r.ok:
+		defs.start = r.result.start
+		defs.countries = r.result.countries
+
 func has_game() -> bool:
 	return not status.is_empty()
 
@@ -88,6 +96,7 @@ func _entered(r: Dictionary) -> Dictionary:
 		status = r.result
 		busy = false
 		focus = -1
+		await era(int(status.meta.get("start", defs.get("start", 0))))
 		if str(status.meta.get("lang", I18n.lang)) != I18n.lang:
 			await Net.ask("game.settings", {"lang": I18n.lang})
 		select("")
