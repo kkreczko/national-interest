@@ -481,7 +481,7 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
         let scarce = (ratio[k] / x.skill0[k].max(1e-6)).clamp(0.3, 3.0).powf(0.7);
         let goal = scarce * if k == 0 { 1.0 + 0.5 * floor } else { 1.0 };
         let relative = 0.1 * (goal - x.wage[k] / avg).clamp(-0.3, 0.3);
-        let g = yearly(x.expected.max(0.9 * m.inflation.min(5.0) - 0.07)) + prod + catch + heat + relative;
+        let g = yearly(x.expected.max(if x.cur.pact > 0 { 0.4 } else { 0.9 } * m.inflation.min(5.0) - 0.07)) + prod + catch + heat + relative;
         let g = if g < 0.0 { g * give } else { g };
         x.wage[k] = (x.wage[k] * (g / 12.0).clamp(-0.02, 0.4).exp()).max(1e-6);
     }
@@ -489,10 +489,10 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     x.cur.pact = (x.cur.pact - 1).max(0);
     if matches!(c.controller, Controller::Algorithm) && m.inflation > 0.35 && x.expected > 0.25 && x.fiscal.now < 0.08 && x.quiet_ok("stabilisation", env.date) {
         x.cur.pact = 24;
-        x.quiet.push(("stabilisation".into(), env.date.plus(60)));
+        x.quiet.push(("stabilisation".into(), env.date.plus(48)));
         out.notes.push(Note { key: "cause.stabilisation".into(), own: true, event: Some(Event::new("stabilisation", 58.0).country(c.id).args(args! {"country" => EntityRef::Country(c.id), "rate" => (m.inflation * 100.0).round(), "target" => (target * 1000.0).round() / 10.0})), ..Default::default() });
     }
-    let anchor = if m.inflation < target { 0.9 } else if x.cur.pact > 0 { 0.55 + 0.25 * indep } else { indep * 0.6 + 0.1 };
+    let anchor = if m.inflation < target { 0.9 } else if x.cur.pact > 0 { 0.7 + 0.2 * indep } else { indep * 0.6 + 0.1 };
     let fresh = fresh(x, m.inflation);
     let near = (4.0 * (x.expected - 0.06)).clamp(0.0, 0.8);
     let seen = 0.5 * (m.inflation + core(x, m.inflation)) * (1.0 - near) + fresh.clamp(-0.1, 10.0) * near;
