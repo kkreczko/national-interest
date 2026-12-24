@@ -4,7 +4,7 @@ use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
 fn engine(seed: u64) -> Engine {
-    let mut e = Engine::new(data(), vec![Box::new(NationsSystem)], Box::new(Strategist), seed, "pl");
+    let mut e = Engine::new(data(), vec![Box::new(NationsSystem), Box::new(ni_military::MilitarySystem)], Box::new(Strategist), seed, "pl");
     for c in &mut e.world.countries { c.politics.capital = 100.0; c.politics.approval = 0.5; c.politics.stability = 0.6; c.services.points = 20.0; }
     e
 }

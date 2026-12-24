@@ -21,7 +21,7 @@ pub fn list() -> Vec<ActionDef> {
         action("nations.bloc", "foreign", false, vec![param("bloc", choice(&BLOCS)), param("step", choice(&["apply", "leave"]))]),
         action("nations.war", "defense", false, vec![who(), param("goal", choice(&["regions", "regime", "punish"])), optional("region", ParamKind::Region)]),
         action("nations.join_war", "defense", false, vec![who()]),
-        action("nations.peace", "foreign", false, vec![who(), param("terms", choice(&["status_quo", "white", "capitulation"])), optional("reparations", num(0.0, 0.2, "gdp"))]),
+        action("nations.peace", "foreign", false, vec![who(), param("terms", choice(&["status_quo", "white", "puppet", "capitulation"])), optional("reparations", num(0.0, 0.2, "gdp"))]),
         action("nations.mobilize", "defense", false, vec![param("level", choice(&["peace", "partial", "full"]))]),
         action("nations.exercise", "defense", false, vec![who(), param("share", num(0.0001, 0.005, "gdp"))]),
         action("nations.nuclear_program", "defense", true, vec![param("share", num(0.0005, 0.02, "gdp"))]),

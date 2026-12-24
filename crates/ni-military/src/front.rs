@@ -1,0 +1,282 @@
+use crate::{book::*, supply};
+use ni_core::prelude::*;
+use std::collections::BTreeSet;
+
+pub const BIG: f64 = 45_000.0;
+
+pub fn rebuild(w: &mut World, b: &Book) {
+    let live: Vec<usize> = (0..w.wars.len()).filter(|i| w.wars[*i].until.is_none()).collect();
+    let mut keep = vec![];
+    for i in &live {
+        let x = &w.wars[*i];
+        let mut pairs: Vec<([RegionId; 2], f64, f64, f64, bool)> = vec![];
+        for m in x.attackers.iter().chain(&x.defenders) {
+            for r in &w.country(*m).regions {
+                if side_of(x, holder(w, r.id)) != Some(0) { continue; }
+                for y in &b.borders[r.id.i()] { if side_of(x, holder(w, y.to)) == Some(1) { pairs.push(([r.id, y.to], y.km, y.river, y.climb, false)); } }
+            }
+        }
+        for s in w.warfare.sectors.iter().filter(|s| s.war == *i as u32 && s.sea) {
+            if side_of(x, holder(w, s.ends[0])) == Some(0) && side_of(x, holder(w, s.ends[1])) == Some(1) { pairs.push((s.ends, s.km, s.river, s.hills, true)); }
+        }
+        pairs.sort_by_key(|p| p.0);
+        pairs.dedup_by_key(|p| p.0);
+        for (ends, km, river, hills, sea) in pairs {
+            let old = w.warfare.sectors.iter().find(|s| s.war == *i as u32 && s.ends == ends).cloned();
+            keep.push(old.unwrap_or_else(|| Sector { id: 0, war: *i as u32, ends, km, river, hills, sea, ..Default::default() }));
+        }
+    }
+    for s in &mut keep { if s.id == 0 { s.id = w.warfare.id(); } }
+    let ids: BTreeSet<u32> = keep.iter().map(|s| s.id).collect();
+    w.warfare.sectors = keep;
+    for c in &mut w.countries { for u in &mut c.forces.units { if u.sector.is_some_and(|s| !ids.contains(&s)) { u.sector = None; if u.duty == Duty::Front { u.duty = Duty::Reserve; } } } }
+    let dead: BTreeSet<u32> = w.warfare.battles.iter().filter(|x| x.active() && !ids.contains(&x.sector)).map(|x| x.id).collect();
+    for x in &mut w.warfare.battles { if dead.contains(&x.id) { let date = w.date; x.verdict = Some(Verdict { winner: 1 - x.attacker, reason: "called_off".into(), km: 0.0, date, factors: vec![] }); x.pieces.clear(); } }
+    for c in &mut w.countries { for u in &mut c.forces.units { if u.battle.is_some_and(|k| dead.contains(&k)) { u.battle = None; } } }
+    let gains: Vec<RegionId> = w.warfare.gains.iter().filter(|(r, h)| { let x = &w.wars[h.war as usize]; x.until.is_some() || side_of(x, holder(w, **r)) != Some(1 - h.side as usize) }).map(|x| *x.0).collect();
+    for r in gains { w.warfare.gains.remove(&r); }
+}
+
+pub fn landing(w: &mut World, war: usize, side: usize, target: RegionId) -> Option<u32> {
+    let x = &w.wars[war];
+    if side_of(x, holder(w, target)) != Some(1 - side) || !w.region(target).coastal { return None; }
+    let base = members(x, side).iter().flat_map(|c| w.country(*c).regions.iter()).filter(|r| r.coastal && side_of(x, holder(w, r.id)) == Some(side)).min_by(|p, q| apart(w, p.id, target).total_cmp(&apart(w, q.id, target)).then(p.id.cmp(&q.id)))?.id;
+    let ends = if side == 0 { [base, target] } else { [target, base] };
+    if w.warfare.sectors.iter().any(|s| s.war == war as u32 && s.ends == ends) { return None; }
+    let id = w.warfare.id();
+    w.warfare.sectors.push(Sector { id, war: war as u32, ends, km: 45.0, river: 1.0, hills: 0.2, sea: true, ..Default::default() });
+    Some(id)
+}
+
+pub fn size(w: &World, r: RegionId) -> f64 { w.region(r).area.clamp(600.0, BIG) }
+
+pub fn field(w: &World, s: &Sector, side: usize) -> RegionId {
+    let home = s.ends[side];
+    if w.warfare.gains.get(&home).is_some_and(|h| h.side as usize == 1 - side && h.war == s.war && h.share > 0.02) { home } else { s.ends[1 - side] }
+}
+
+pub fn advance(w: &mut World, sector: u32, side: usize, area: f64, cause: CauseId) {
+    let Some(s) = w.warfare.sector(sector).cloned() else { return };
+    let r = field(w, &s, side);
+    let share = area / size(w, r);
+    if r == s.ends[side] {
+        if let Some(h) = w.warfare.gains.get_mut(&r) { h.share -= share; if h.share <= 0.01 { w.warfare.gains.remove(&r); } }
+    } else {
+        let h = w.warfare.gains.entry(r).or_insert(Hold { war: s.war, side: side as u8, share: 0.0 });
+        if h.war == s.war { h.share += share; }
+        let full = h.share >= 1.0;
+        if full { flip(w, s.war as usize, r, side, cause); }
+    }
+    if let Some(x) = w.warfare.sectors.iter_mut().find(|x| x.id == sector) { x.moved += if side == 0 { share } else { -share }; }
+}
+
+pub fn flip(w: &mut World, war: usize, r: RegionId, side: usize, cause: CauseId) {
+    let x = &w.wars[war];
+    let owner = w.region_loc[r.i()].0;
+    let from = holder(w, r);
+    let near = |w: &World| w.warfare.sectors.iter().filter(|s| s.war == war as u32 && s.ends[1 - side] == r).map(|s| holder(w, s.ends[side])).next();
+    let winner = if side_of(x, owner) == Some(side) { owner } else { near(w).filter(|c| side_of(&w.wars[war], *c) == Some(side)).unwrap_or(members(&w.wars[war], side)[0]) };
+    let (a, d) = (w.wars[war].attackers[0], w.wars[war].defenders[0]);
+    w.warfare.gains.remove(&r);
+    w.region_mut(r).occupied_by = (winner != owner).then_some(winner);
+    let exits: Vec<RegionId> = w.country(from).regions.iter().map(|x| x.id).filter(|q| *q != r && side_of(&w.wars[war], holder(w, *q)) == Some(1 - side)).collect();
+    let (mut caught, date) = (0.0, w.date);
+    let ids: Vec<CountryId> = members(&w.wars[war], 1 - side).clone();
+    for c in ids {
+        let spots: Vec<(f64, RegionId)> = { let mut v: Vec<(f64, RegionId)> = w.country(c).regions.iter().filter(|q| q.id != r && side_of(&w.wars[war], holder(w, q.id)) == Some(1 - side)).map(|q| (apart(w, r, q.id), q.id)).chain(exits.iter().map(|q| (apart(w, r, *q) + 40.0, *q))).collect(); v.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1))); v };
+        let units = &mut w.country_mut(c).forces.units;
+        let mut lost = 0.0;
+        for u in units.iter_mut().filter(|u| u.region == r) {
+            let trapped = u.cut > 0 || spots.is_empty();
+            let k = if trapped { 0.88 } else { 0.06 };
+            lost += u.men * k;
+            u.men *= 1.0 - k;
+            for g in &mut u.gear { *g *= 1.0 - if trapped { 0.95 } else { 0.15 }; }
+            u.org *= if trapped { 0.2 } else { 0.7 };
+            u.dug = 0.0;
+            u.cut = 0;
+            u.sector = None;
+            u.duty = Duty::Reserve;
+            if let Some(s) = spots.first() { u.region = s.1; }
+        }
+        caught += lost;
+        w.wars[war].losses[1 - side] += lost;
+    }
+    if winner == owner { w.warfare.occupations.retain(|o| o.region != r); }
+    else if let Some(o) = w.warfare.occupations.iter_mut().find(|o| o.region == r) { o.by = winner; o.since = date; o.annexed = None; }
+    if w.warfare.occupations.iter().any(|o| o.region == r && o.by == owner) { w.warfare.occupations.retain(|o| o.region != r); }
+    let key = if winner == owner { "region_freed" } else { "region_taken" };
+    let weight = if w.country(owner).capital == r { 84.0 } else { 70.0 };
+    w.emit(Event::new(key, weight).country(a).country(d).country(winner).region(r).entity(EntityRef::Region(r)).cause(cause).args(args! {"region" => EntityRef::Region(r), "winner" => cref(winner), "loser" => cref(from), "prisoners" => (caught / 100.0).round() * 100.0}));
+    if caught > 2500.0 { w.emit(Event::new("military.captured", 58.0).country(winner).country(from).region(r).cause(cause).args(args! {"region" => EntityRef::Region(r), "winner" => cref(winner), "loser" => cref(from), "n" => (caught / 100.0).round() * 100.0})); }
+}
+
+pub fn measure(w: &mut World, b: &Book) {
+    let n = w.warfare.sectors.len();
+    let mut power = vec![[0.0f64; 2]; n];
+    let mut men = vec![[0.0f64; 2]; n];
+    let at: std::collections::BTreeMap<u32, usize> = w.warfare.sectors.iter().enumerate().map(|(i, s)| (s.id, i)).collect();
+    for c in &w.countries {
+        let edge = edge(c);
+        for u in &c.forces.units {
+            let Some(i) = u.sector.and_then(|s| at.get(&s)).filter(|_| u.duty == Duty::Front) else { continue };
+            let Some(s) = side_of(&w.wars[w.warfare.sectors[*i].war as usize], c.id) else { continue };
+            power[*i][s] += edge * crate::book::power(b, u);
+            men[*i][s] += u.men;
+        }
+    }
+    for (i, s) in w.warfare.sectors.iter_mut().enumerate() { s.power = power[i]; s.men = men[i]; }
+}
+
+pub fn feed(w: &mut World, b: &Book) {
+    let wars: Vec<usize> = (0..w.wars.len()).filter(|i| w.wars[*i].until.is_none()).collect();
+    w.warfare.links.clear();
+    for i in wars {
+        for s in 0..2 {
+            let block = { let v: Vec<f64> = w.warfare.sectors.iter().filter(|x| x.war == i as u32).map(|x| x.blockade[s]).collect(); v.iter().copied().fold(0.0, f64::max) };
+            let lines = supply::trace(w, b, &w.wars[i], s, block);
+            let mut load = std::collections::BTreeMap::<RegionId, f64>::new();
+            for m in members(&w.wars[i], s) { for u in &w.country(*m).forces.units { if u.duty == Duty::Front { *load.entry(u.region).or_default() += u.men; } } }
+            let mut level: std::collections::BTreeMap<RegionId, f64> = load.iter().map(|(r, n)| (*r, supply::level(&lines, w, *r, *n, w.region(*r).occupied_by.is_none()))).collect();
+            for x in w.warfare.sectors.iter().filter(|x| x.war == i as u32) { let r = x.ends[s]; level.entry(r).or_insert_with(|| supply::level(&lines, w, r, 5000.0, w.region(r).occupied_by.is_none())); }
+            for m in members(&w.wars[i], s).clone() {
+                let c = w.country_mut(m);
+                let size = c.forces.units.iter().map(|u| u.full).sum::<f64>() / 4000.0;
+                let shells = (c.forces.ammo / (0.6 * size).max(0.1)).clamp(0.0, 1.0);
+                let plenty = (c.forces.ammo / (2.0 * size).max(0.1)).min(1.2);
+                let mut used = 0.0;
+                for u in c.forces.units.iter_mut().filter(|u| u.duty == Duty::Front) {
+                    let Some(l) = level.get(&u.region).copied() else { continue };
+                    let cut = l <= 0.01;
+                    let goal = if cut { 0.0 } else { l * (0.55 + 0.45 * shells) };
+                    u.supply += (goal - u.supply) * if cut { 0.45 } else { 0.55 };
+                    if cut { u.cut = u.cut.saturating_add(1); u.ammo = (u.ammo - 0.35).max(0.0); u.org = (u.org - 0.1 - 0.05 * u.cut as f64).max(0.05); u.morale = (u.morale - 0.05).max(0.05); }
+                    else { u.cut = 0; let ask = (goal.max(0.1) - u.ammo).max(0.0); u.ammo += ask * 0.7; used += (0.25 + 0.3 * plenty + ask) * u.men / 4000.0; }
+                }
+                c.forces.ammo_used += used;
+            }
+            for x in w.warfare.sectors.iter_mut().filter(|x| x.war == i as u32) { x.supply[s] = level.get(&x.ends[s]).copied().unwrap_or(0.0); }
+            for (r, l) in level { let e = w.warfare.links.entry(r).or_insert(l); *e = e.max(l); }
+        }
+    }
+}
+
+pub fn bomb(w: &mut World, r: RegionId, damage: f64, deaths: f64) -> f64 {
+    let x = w.region_mut(r);
+    x.damage = (x.damage + damage * (1.0 - x.damage)).min(1.0);
+    let k = deaths * (1.0 + x.damage);
+    let dead = x.pop.total() * k * 1000.0;
+    for b in &mut x.pop.ages { for e in b { *e *= 1.0 - k; } }
+    dead
+}
+pub fn bury(c: &mut Country, dead: f64) {
+    let base: f64 = c.regions.iter().map(|r| r.pop.aged(20, 45)).sum::<f64>().max(1e-9);
+    let k = (dead / 1000.0 / base).min(0.05);
+    for r in &mut c.regions { for b in &mut r.pop.ages[4..9] { for e in b { *e *= 1.0 - k; } } }
+    c.forces.dead += dead;
+}
+pub fn casualties(w: &mut World, war: usize, side: usize, c: CountryId, n: f64) {
+    if n <= 0.0 { return; }
+    let co = w.country_mut(c);
+    co.forces.wounded += 0.45 * n;
+    bury(co, 0.3 * n);
+    w.wars[war].losses[side] += n;
+}
+
+pub fn grind(w: &mut World) {
+    let list = w.warfare.sectors.clone();
+    for s in &list {
+        let heat = if s.power[0] > 0.0 && s.power[1] > 0.0 { 1.0 } else { 0.0 };
+        if heat == 0.0 { continue; }
+        let fort = s.ends.map(|r| w.warfare.works.get(&r).copied().unwrap_or(0.0));
+        for side in 0..2 {
+            let edge = (s.power[1 - side] / s.power[side].max(1e-6)).powf(0.45).clamp(0.35, 2.4);
+            let attack = if matches!(s.posture[side], Posture::Attack | Posture::Limited) { 2.1 } else { 1.0 };
+            let k = 0.036 * edge * attack * (1.0 - 0.35 * fort[side]);
+            let ids = members(&w.wars[s.war as usize], side).clone();
+            for c in ids {
+                let mut lost = 0.0;
+                let co = w.country_mut(c);
+                for u in co.forces.units.iter_mut().filter(|u| u.sector == Some(s.id) && u.duty == Duty::Front && u.battle.is_none()) {
+                    let q = u.men * k * (1.15 - 0.5 * u.dug);
+                    u.men -= q;
+                    lost += q;
+                    for (i, g) in u.gear.iter_mut().enumerate() { *g *= 1.0 - k * [0.7, 0.8, 0.6, 0.4, 0.4, 6.0, 1.0, 0.8][i]; }
+                    u.experience = (u.experience + 0.006 * (1.0 - u.experience)).min(1.0);
+                }
+                casualties(w, s.war as usize, side, c, lost);
+            }
+        }
+        let spots = [s.ends[0], s.ends[1]];
+        for r in spots {
+            let held = w.region(r).occupied_by.is_some() || w.warfare.gains.contains_key(&r) || s.battle.is_some();
+            let dead = bomb(w, r, if held { 0.008 } else { 0.002 }, if held { 0.000025 } else { 0.000004 });
+            w.wars[s.war as usize].civilian += dead;
+        }
+    }
+    let n = w.network.regions;
+    let hot: BTreeSet<u16> = list.iter().filter(|s| s.power[0] > 0.0 && s.power[1] > 0.0).flat_map(|s| s.ends).map(|r| r.0).collect();
+    for e in &mut w.network.edges { if e.a < n && e.b < n && (hot.contains(&e.a) || hot.contains(&e.b)) { e.damage = (e.damage + 0.05).min(0.6); } }
+}
+
+pub fn mend(w: &mut World, infra: usize) {
+    let hot: BTreeSet<RegionId> = w.warfare.sectors.iter().filter(|s| s.power[0] > 0.0 && s.power[1] > 0.0).flat_map(|s| s.ends).collect();
+    for c in &mut w.countries { let k = 0.003 + 0.25 * c.policies[infra]; for r in &mut c.regions { if r.damage > 0.0 && !hot.contains(&r.id) { r.damage = (r.damage - k * 0.8).max(0.0); } } }
+    for e in &mut w.network.edges { if e.damage > 0.0 { e.damage = (e.damage - 0.03).max(0.0); } }
+    let peace: Vec<RegionId> = w.warfare.works.keys().copied().filter(|r| !hot.contains(r)).collect();
+    for r in peace { if let Some(x) = w.warfare.works.get_mut(&r) { *x -= 0.002; if *x < 0.01 { w.warfare.works.remove(&r); } } }
+}
+
+pub fn deep(w: &mut World, ctx: &Ctx, war: usize) {
+    let x = &w.wars[war];
+    let (a, d) = (x.attackers[0], x.defenders[0]);
+    let mut rng = ctx.rng("military.deep", war as u64);
+    let reach = |c: &Country| c.forces.units.iter().map(|u| u.gear[3] * age(u.year[3]) + 0.05 * u.gear[5]).sum::<f64>().sqrt();
+    let guard = |c: &Country| c.forces.units.iter().map(|u| u.gear[4] * age(u.year[4])).sum::<f64>().sqrt();
+    let k = |p: &Country, q: &Country| (reach(p) / (reach(p) + 1.4 * guard(q)).max(1e-6)).clamp(0.0, 1.0);
+    let far = (apart(w, w.country(a).capital, w.country(d).capital) / 3000.0).max(1.0);
+    let (ka, kd) = (k(w.country(a), w.country(d)) / far, k(w.country(d), w.country(a)) / far);
+    let pick = |w: &World, rng: &mut Rng, c: CountryId, foe: CountryId| {
+        let v: Vec<RegionId> = w.country(c).regions.iter().filter(|r| r.occupied_by != Some(foe)).map(|r| r.id).collect();
+        rng.pick(&v).copied()
+    };
+    let mut dead = 0.0;
+    if let Some(r) = pick(w, &mut rng, d, a) { dead += bomb(w, r, 0.03 * ka, 0.00001 * ka); }
+    if let Some(r) = pick(w, &mut rng, a, d) { dead += bomb(w, r, 0.02 * kd, 0.000005 * kd); }
+    w.wars[war].civilian += dead;
+}
+
+pub fn score(w: &mut World, b: &Book, war: usize) {
+    let x = w.wars[war].clone();
+    let (a, d) = (x.attackers[0], x.defenders[0]);
+    let mut total = [0.0f64; 2];
+    let mut men = [0.0f64; 2];
+    let ids: BTreeSet<u32> = w.warfare.sectors.iter().filter(|s| s.war == war as u32).map(|s| s.id).collect();
+    for s in 0..2 { for c in members(&x, s) { for u in &w.country(*c).forces.units { if u.sector.is_some_and(|k| ids.contains(&k)) || *c == members(&x, s)[0] { let k = if u.sector.is_some() { 1.0 } else { 0.5 }; total[s] += k * power(b, u); men[s] += u.men; } } } }
+    let contact = !ids.is_empty();
+    let hot = w.warfare.sectors.iter().any(|s| s.war == war as u32 && s.power[0] > 0.0 && s.power[1] > 0.0);
+    let edge = (total[0] / (total[1] * 1.45).max(1e-6)).max(1e-3).ln().clamp(-1.6, 1.6);
+    let heat = if hot { (1.0 - 0.3 * edge.abs()).clamp(0.4, 1.0) } else { 0.25 };
+    let part = |c: CountryId, foe: usize| {
+        let co = w.country(c);
+        let all = co.population().max(1e-9);
+        co.regions.iter().map(|r| r.pop.total() / all * if r.occupied_by.is_some_and(|o| side_of(&x, o) == Some(foe)) { 1.0 } else { w.warfare.gains.get(&r.id).filter(|h| h.side as usize == foe).map_or(0.0, |h| h.share) }).sum::<f64>()
+    };
+    let (lost_d, lost_a) = (part(d, 0), part(a, 1));
+    let recent = |s: usize| w.warfare.battles.iter().filter(|q| q.war == war as u32 && q.verdict.as_ref().is_some_and(|v| w.date.months_since(v.date) < 6 && v.winner as usize == s && v.reason != "called_off")).count() as f64;
+    let tired = |c: CountryId, s: usize| { let co = w.country(c); let lost = x.losses[s]; 0.0021 * heat + 0.02 * (lost / co.population().max(1.0) / 1000.0 * 10.0).min(0.2) * heat + 0.004 * (0.45 - co.politics.approval).max(0.0) };
+    let (ta, td) = (tired(a, 0), tired(d, 1) * 0.85);
+    let goal = (edge * 30.0 + 160.0 * lost_d - 160.0 * lost_a + 1.5 * (recent(0) - recent(1)) + 25.0 * (x.exhaustion[1] - x.exhaustion[0])).clamp(-100.0, 100.0);
+    let mut front: Vec<(RegionId, f64)> = w.warfare.gains.iter().filter(|(_, h)| h.war == war as u32).map(|(r, h)| (*r, h.share.clamp(0.0, 1.0))).collect();
+    for q in w.warfare.battles.iter().filter(|q| q.war == war as u32 && q.active()) { if !front.iter().any(|f| f.0 == q.region) { front.push((q.region, 0.02)); } }
+    front.sort_by(|p, q| q.1.total_cmp(&p.1).then(p.0.cmp(&q.0)));
+    let z = &mut w.wars[war];
+    z.front = front;
+    z.exhaustion[0] = (z.exhaustion[0] + ta).min(1.0);
+    z.exhaustion[1] = (z.exhaustion[1] + td).min(1.0);
+    z.score += (goal - z.score) * 0.15;
+    let taken = |c: CountryId| w.region(w.country(c).capital).occupied_by.is_some();
+    let ratio = total[0] / total[1].max(1e-6);
+    let loser = if taken(d) && ratio > 2.2 || contact && ratio > 12.0 && lost_d > 0.3 { Some(d) } else if taken(a) && ratio < 0.45 || contact && ratio < 0.06 && lost_a > 0.05 { Some(a) } else { None };
+    if let Some(c) = loser { if !w.warfare.fallen.iter().any(|f| f.0 == war as u32) { w.warfare.fallen.push((war as u32, c)); } }
+}

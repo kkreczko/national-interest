@@ -141,7 +141,7 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
     let mut w = World {
         seed, date: start, week: 0, settings: Settings { lang: lang.into(), edited: false, start }, countries, region_loc, people: vec![], ties: Ties::default(),
         network: Network { regions: nr as u16, edges, projects: vec![] }, trade: Trade::default(), diplomacy: Diplomacy::new(nc),
-        crypto: vec![], gangs: vec![], ops: vec![], wars: vec![], causes: vec![], events: vec![], impacts: vec![], talks: vec![], climate: Climate::default(), progress: Progress::default(),
+        crypto: vec![], gangs: vec![], ops: vec![], wars: vec![], causes: vec![], events: vec![], impacts: vec![], talks: vec![], climate: Climate::default(), progress: Progress::default(), warfare: Warfare::default(),
     };
     if let Some(x) = data.extra("nations/setup.json") { nations(&mut w, data, &x); }
     w

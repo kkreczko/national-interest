@@ -1,0 +1,850 @@
+{
+ "year": 2027,
+ "mixes": {
+  "western": {
+   "infantry": 16,
+   "mechanized": 30,
+   "armored": 16,
+   "artillery": 9,
+   "air_defense": 6,
+   "airborne": 5,
+   "marine": 1,
+   "special": 3,
+   "engineer": 6,
+   "logistics": 8
+  },
+  "soviet": {
+   "infantry": 24,
+   "mechanized": 32,
+   "armored": 13,
+   "artillery": 11,
+   "air_defense": 7,
+   "airborne": 5,
+   "marine": 2,
+   "special": 2,
+   "engineer": 3,
+   "logistics": 6
+  },
+  "light": {
+   "infantry": 58,
+   "mechanized": 10,
+   "armored": 4,
+   "artillery": 8,
+   "air_defense": 4,
+   "airborne": 4,
+   "marine": 2,
+   "special": 3,
+   "engineer": 4,
+   "logistics": 3
+  },
+  "naval": {
+   "infantry": 24,
+   "mechanized": 18,
+   "armored": 9,
+   "artillery": 10,
+   "air_defense": 10,
+   "airborne": 5,
+   "marine": 8,
+   "special": 4,
+   "engineer": 6,
+   "logistics": 6
+  },
+  "mass": {
+   "infantry": 52,
+   "mechanized": 16,
+   "armored": 9,
+   "artillery": 10,
+   "air_defense": 6,
+   "airborne": 3,
+   "marine": 1,
+   "special": 2,
+   "engineer": 3,
+   "logistics": 4
+  }
+ },
+ "countries": {
+  "USA": {
+   "mix": "western",
+   "land": 0.52,
+   "lag": 5,
+   "fleet": {
+    "tanks": 4400,
+    "ifv": 12500,
+    "guns": 3300,
+    "rockets": 760,
+    "sam": 1300
+   },
+   "overseas": 0.12
+  },
+  "RUS": {
+   "mix": "soviet",
+   "land": 0.66,
+   "lag": 16,
+   "fleet": {
+    "tanks": 3300,
+    "ifv": 9800,
+    "guns": 6500,
+    "rockets": 1400,
+    "sam": 1500
+   },
+   "stock": {
+    "tanks": 1900,
+    "ifv": 3800,
+    "guns": 4200
+   },
+   "experience": 0.55
+  },
+  "UKR": {
+   "mix": "soviet",
+   "land": 0.8,
+   "lag": 17,
+   "fleet": {
+    "tanks": 1150,
+    "ifv": 4600,
+    "guns": 2300,
+    "rockets": 480,
+    "sam": 420
+   },
+   "experience": 0.6
+  },
+  "CHN": {
+   "mix": "soviet",
+   "land": 0.55,
+   "lag": 7,
+   "fleet": {
+    "tanks": 5200,
+    "ifv": 11500,
+    "guns": 7200,
+    "rockets": 2900,
+    "sam": 1700
+   }
+  },
+  "IND": {
+   "mix": "mass",
+   "land": 0.8,
+   "lag": 18,
+   "fleet": {
+    "tanks": 4100,
+    "ifv": 3900,
+    "guns": 4300,
+    "rockets": 320,
+    "sam": 900
+   }
+  },
+  "PRK": {
+   "mix": "mass",
+   "land": 0.82,
+   "lag": 38,
+   "fleet": {
+    "tanks": 3600,
+    "ifv": 2600,
+    "guns": 9500,
+    "rockets": 2700,
+    "sam": 700
+   }
+  },
+  "KOR": {
+   "mix": "western",
+   "land": 0.76,
+   "lag": 8,
+   "fleet": {
+    "tanks": 2200,
+    "ifv": 3100,
+    "guns": 3100,
+    "rockets": 570,
+    "sam": 420
+   }
+  },
+  "JPN": {
+   "mix": "naval",
+   "land": 0.62,
+   "lag": 9,
+   "fleet": {
+    "tanks": 530,
+    "ifv": 1000,
+    "guns": 620,
+    "rockets": 100,
+    "sam": 430
+   }
+  },
+  "TWN": {
+   "mix": "naval",
+   "land": 0.6,
+   "lag": 16,
+   "fleet": {
+    "tanks": 980,
+    "ifv": 1900,
+    "guns": 1250,
+    "rockets": 120,
+    "sam": 260
+   }
+  },
+  "TUR": {
+   "mix": "western",
+   "land": 0.74,
+   "lag": 16,
+   "fleet": {
+    "tanks": 2350,
+    "ifv": 6300,
+    "guns": 1950,
+    "rockets": 330,
+    "sam": 260
+   }
+  },
+  "ISR": {
+   "mix": "western",
+   "land": 0.72,
+   "lag": 8,
+   "fleet": {
+    "tanks": 1650,
+    "ifv": 5400,
+    "guns": 740,
+    "rockets": 150,
+    "sam": 110
+   },
+   "experience": 0.5
+  },
+  "IRN": {
+   "mix": "mass",
+   "land": 0.64,
+   "lag": 30,
+   "fleet": {
+    "tanks": 1700,
+    "ifv": 1900,
+    "guns": 3300,
+    "rockets": 1200,
+    "sam": 420
+   }
+  },
+  "SAU": {
+   "mix": "western",
+   "land": 0.55,
+   "lag": 12,
+   "fleet": {
+    "tanks": 1010,
+    "ifv": 6200,
+    "guns": 830,
+    "rockets": 180,
+    "sam": 520
+   }
+  },
+  "ARE": {
+   "mix": "western",
+   "land": 0.66,
+   "lag": 9,
+   "fleet": {
+    "tanks": 430,
+    "ifv": 3100,
+    "guns": 240,
+    "rockets": 110,
+    "sam": 90
+   }
+  },
+  "QAT": {
+   "mix": "western",
+   "land": 0.6,
+   "lag": 7,
+   "fleet": {
+    "tanks": 62,
+    "ifv": 480,
+    "guns": 60,
+    "rockets": 20,
+    "sam": 60
+   }
+  },
+  "KWT": {
+   "mix": "western",
+   "land": 0.66,
+   "lag": 14,
+   "fleet": {
+    "tanks": 290,
+    "ifv": 900,
+    "guns": 100,
+    "rockets": 40,
+    "sam": 60
+   }
+  },
+  "OMN": {
+   "mix": "western",
+   "land": 0.6,
+   "lag": 18,
+   "fleet": {
+    "tanks": 117,
+    "ifv": 600,
+    "guns": 130,
+    "rockets": 0,
+    "sam": 30
+   }
+  },
+  "BHR": {
+   "mix": "western",
+   "land": 0.7,
+   "lag": 20,
+   "fleet": {
+    "tanks": 100,
+    "ifv": 450,
+    "guns": 70,
+    "rockets": 16,
+    "sam": 15
+   }
+  },
+  "POL": {
+   "mix": "western",
+   "land": 0.66,
+   "lag": 8,
+   "fleet": {
+    "tanks": 1020,
+    "ifv": 2500,
+    "guns": 900,
+    "rockets": 330,
+    "sam": 210
+   }
+  },
+  "DEU": {
+   "mix": "western",
+   "land": 0.42,
+   "lag": 9,
+   "fleet": {
+    "tanks": 310,
+    "ifv": 1500,
+    "guns": 190,
+    "rockets": 40,
+    "sam": 80
+   }
+  },
+  "FRA": {
+   "mix": "western",
+   "land": 0.56,
+   "lag": 9,
+   "fleet": {
+    "tanks": 215,
+    "ifv": 3000,
+    "guns": 150,
+    "rockets": 10,
+    "sam": 50
+   }
+  },
+  "GBR": {
+   "mix": "western",
+   "land": 0.55,
+   "lag": 10,
+   "fleet": {
+    "tanks": 213,
+    "ifv": 1900,
+    "guns": 120,
+    "rockets": 40,
+    "sam": 60
+   },
+   "overseas": 0.04
+  },
+  "ITA": {
+   "mix": "western",
+   "land": 0.58,
+   "lag": 13,
+   "fleet": {
+    "tanks": 200,
+    "ifv": 2300,
+    "guns": 210,
+    "rockets": 21,
+    "sam": 60
+   }
+  },
+  "ESP": {
+   "mix": "western",
+   "land": 0.6,
+   "lag": 13,
+   "fleet": {
+    "tanks": 330,
+    "ifv": 2200,
+    "guns": 300,
+    "rockets": 0,
+    "sam": 60
+   }
+  },
+  "GRC": {
+   "mix": "western",
+   "land": 0.68,
+   "lag": 22,
+   "fleet": {
+    "tanks": 1330,
+    "ifv": 3400,
+    "guns": 1500,
+    "rockets": 150,
+    "sam": 200
+   }
+  },
+  "ROU": {
+   "mix": "soviet",
+   "land": 0.6,
+   "lag": 20,
+   "fleet": {
+    "tanks": 420,
+    "ifv": 1500,
+    "guns": 900,
+    "rockets": 190,
+    "sam": 110
+   }
+  },
+  "BGR": {
+   "mix": "soviet",
+   "land": 0.6,
+   "lag": 30,
+   "fleet": {
+    "tanks": 90,
+    "ifv": 700,
+    "guns": 300,
+    "rockets": 24,
+    "sam": 50
+   }
+  },
+  "HUN": {
+   "mix": "western",
+   "land": 0.7,
+   "lag": 8,
+   "fleet": {
+    "tanks": 48,
+    "ifv": 450,
+    "guns": 60,
+    "rockets": 0,
+    "sam": 30
+   }
+  },
+  "CZE": {
+   "mix": "western",
+   "land": 0.68,
+   "lag": 14,
+   "fleet": {
+    "tanks": 80,
+    "ifv": 650,
+    "guns": 110,
+    "rockets": 0,
+    "sam": 30
+   }
+  },
+  "SVK": {
+   "mix": "soviet",
+   "land": 0.65,
+   "lag": 18,
+   "fleet": {
+    "tanks": 30,
+    "ifv": 480,
+    "guns": 80,
+    "rockets": 20,
+    "sam": 20
+   }
+  },
+  "FIN": {
+   "mix": "western",
+   "land": 0.76,
+   "lag": 14,
+   "fleet": {
+    "tanks": 200,
+    "ifv": 1700,
+    "guns": 900,
+    "rockets": 75,
+    "sam": 90
+   }
+  },
+  "SWE": {
+   "mix": "western",
+   "land": 0.55,
+   "lag": 11,
+   "fleet": {
+    "tanks": 120,
+    "ifv": 1500,
+    "guns": 60,
+    "rockets": 10,
+    "sam": 50
+   }
+  },
+  "NOR": {
+   "mix": "western",
+   "land": 0.5,
+   "lag": 11,
+   "fleet": {
+    "tanks": 50,
+    "ifv": 480,
+    "guns": 60,
+    "rockets": 0,
+    "sam": 30
+   }
+  },
+  "DNK": {
+   "mix": "western",
+   "land": 0.55,
+   "lag": 9,
+   "fleet": {
+    "tanks": 44,
+    "ifv": 430,
+    "guns": 35,
+    "rockets": 8,
+    "sam": 10
+   }
+  },
+  "NLD": {
+   "mix": "western",
+   "land": 0.5,
+   "lag": 9,
+   "fleet": {
+    "tanks": 18,
+    "ifv": 800,
+    "guns": 60,
+    "rockets": 20,
+    "sam": 40
+   }
+  },
+  "BEL": {
+   "mix": "western",
+   "land": 0.5,
+   "lag": 10,
+   "fleet": {
+    "tanks": 0,
+    "ifv": 500,
+    "guns": 35,
+    "rockets": 0,
+    "sam": 10
+   }
+  },
+  "EST": {
+   "mix": "light",
+   "land": 0.85,
+   "lag": 14,
+   "fleet": {
+    "tanks": 0,
+    "ifv": 140,
+    "guns": 60,
+    "rockets": 8,
+    "sam": 20
+   }
+  },
+  "LVA": {
+   "mix": "light",
+   "land": 0.8,
+   "lag": 14,
+   "fleet": {
+    "tanks": 0,
+    "ifv": 200,
+    "guns": 60,
+    "rockets": 6,
+    "sam": 15
+   }
+  },
+  "LTU": {
+   "mix": "light",
+   "land": 0.85,
+   "lag": 13,
+   "fleet": {
+    "tanks": 0,
+    "ifv": 330,
+    "guns": 60,
+    "rockets": 8,
+    "sam": 20
+   }
+  },
+  "CHE": {
+   "mix": "western",
+   "land": 0.85,
+   "lag": 16,
+   "fleet": {
+    "tanks": 134,
+    "ifv": 1000,
+    "guns": 130,
+    "rockets": 0,
+    "sam": 40
+   }
+  },
+  "AUT": {
+   "mix": "western",
+   "land": 0.85,
+   "lag": 18,
+   "fleet": {
+    "tanks": 56,
+    "ifv": 500,
+    "guns": 50,
+    "rockets": 0,
+    "sam": 20
+   }
+  },
+  "PRT": {
+   "mix": "western",
+   "land": 0.55,
+   "lag": 20,
+   "fleet": {
+    "tanks": 37,
+    "ifv": 400,
+    "guns": 60,
+    "rockets": 0,
+    "sam": 20
+   }
+  },
+  "BLR": {
+   "mix": "soviet",
+   "land": 0.75,
+   "lag": 24,
+   "fleet": {
+    "tanks": 480,
+    "ifv": 1500,
+    "guns": 500,
+    "rockets": 160,
+    "sam": 180
+   }
+  },
+  "SRB": {
+   "mix": "soviet",
+   "land": 0.75,
+   "lag": 24,
+   "fleet": {
+    "tanks": 260,
+    "ifv": 800,
+    "guns": 280,
+    "rockets": 90,
+    "sam": 80
+   }
+  },
+  "HRV": {
+   "mix": "western",
+   "land": 0.7,
+   "lag": 20,
+   "fleet": {
+    "tanks": 75,
+    "ifv": 350,
+    "guns": 120,
+    "rockets": 12,
+    "sam": 20
+   }
+  },
+  "CAN": {
+   "mix": "western",
+   "land": 0.4,
+   "lag": 14,
+   "fleet": {
+    "tanks": 82,
+    "ifv": 1300,
+    "guns": 130,
+    "rockets": 0,
+    "sam": 10
+   }
+  },
+  "BRA": {
+   "mix": "light",
+   "land": 0.6,
+   "lag": 24,
+   "fleet": {
+    "tanks": 290,
+    "ifv": 1900,
+    "guns": 700,
+    "rockets": 80,
+    "sam": 60
+   }
+  },
+  "PAK": {
+   "mix": "mass",
+   "land": 0.82,
+   "lag": 24,
+   "fleet": {
+    "tanks": 2600,
+    "ifv": 3500,
+    "guns": 3400,
+    "rockets": 600,
+    "sam": 350
+   }
+  },
+  "EGY": {
+   "mix": "mass",
+   "land": 0.7,
+   "lag": 24,
+   "fleet": {
+    "tanks": 3400,
+    "ifv": 6300,
+    "guns": 2300,
+    "rockets": 700,
+    "sam": 500
+   }
+  },
+  "DZA": {
+   "mix": "soviet",
+   "land": 0.75,
+   "lag": 20,
+   "fleet": {
+    "tanks": 1450,
+    "ifv": 2200,
+    "guns": 700,
+    "rockets": 200,
+    "sam": 300
+   }
+  },
+  "VNM": {
+   "mix": "mass",
+   "land": 0.8,
+   "lag": 32,
+   "fleet": {
+    "tanks": 1400,
+    "ifv": 2600,
+    "guns": 2200,
+    "rockets": 700,
+    "sam": 500
+   }
+  },
+  "SYR": {
+   "mix": "light",
+   "land": 0.85,
+   "lag": 38,
+   "fleet": {
+    "tanks": 700,
+    "ifv": 1200,
+    "guns": 900,
+    "rockets": 200,
+    "sam": 100
+   }
+  },
+  "AUS": {
+   "mix": "naval",
+   "land": 0.5,
+   "lag": 9,
+   "fleet": {
+    "tanks": 75,
+    "ifv": 1500,
+    "guns": 60,
+    "rockets": 20,
+    "sam": 30
+   }
+  },
+  "IDN": {
+   "mix": "light",
+   "land": 0.7,
+   "lag": 20,
+   "fleet": {
+    "tanks": 130,
+    "ifv": 1100,
+    "guns": 300,
+    "rockets": 60,
+    "sam": 60
+   }
+  },
+  "MMR": {
+   "mix": "light",
+   "land": 0.9,
+   "lag": 32,
+   "fleet": {
+    "tanks": 180,
+    "ifv": 700,
+    "guns": 500,
+    "rockets": 100,
+    "sam": 80
+   }
+  },
+  "ETH": {
+   "mix": "light",
+   "land": 0.9,
+   "lag": 34,
+   "fleet": {
+    "tanks": 220,
+    "ifv": 500,
+    "guns": 500,
+    "rockets": 150,
+    "sam": 60
+   }
+  },
+  "KAZ": {
+   "mix": "soviet",
+   "land": 0.65,
+   "lag": 30,
+   "fleet": {
+    "tanks": 300,
+    "ifv": 900,
+    "guns": 300,
+    "rockets": 200,
+    "sam": 80
+   }
+  },
+  "AZE": {
+   "mix": "soviet",
+   "land": 0.8,
+   "lag": 20,
+   "fleet": {
+    "tanks": 400,
+    "ifv": 1100,
+    "guns": 450,
+    "rockets": 220,
+    "sam": 120
+   }
+  },
+  "ARM": {
+   "mix": "soviet",
+   "land": 0.9,
+   "lag": 30,
+   "fleet": {
+    "tanks": 100,
+    "ifv": 400,
+    "guns": 250,
+    "rockets": 60,
+    "sam": 60
+   }
+  },
+  "IRQ": {
+   "mix": "light",
+   "land": 0.85,
+   "lag": 24,
+   "fleet": {
+    "tanks": 400,
+    "ifv": 3000,
+    "guns": 300,
+    "rockets": 30,
+    "sam": 50
+   }
+  },
+  "JOR": {
+   "mix": "western",
+   "land": 0.8,
+   "lag": 24,
+   "fleet": {
+    "tanks": 180,
+    "ifv": 1100,
+    "guns": 450,
+    "rockets": 30,
+    "sam": 80
+   }
+  },
+  "MAR": {
+   "mix": "western",
+   "land": 0.8,
+   "lag": 20,
+   "fleet": {
+    "tanks": 650,
+    "ifv": 1700,
+    "guns": 600,
+    "rockets": 40,
+    "sam": 60
+   }
+  },
+  "SGP": {
+   "mix": "western",
+   "land": 0.65,
+   "lag": 9,
+   "fleet": {
+    "tanks": 96,
+    "ifv": 900,
+    "guns": 130,
+    "rockets": 18,
+    "sam": 30
+   }
+  },
+  "THA": {
+   "mix": "light",
+   "land": 0.68,
+   "lag": 22,
+   "fleet": {
+    "tanks": 390,
+    "ifv": 1300,
+    "guns": 600,
+    "rockets": 30,
+    "sam": 40
+   }
+  }
+ },
+  "occupations": {
+    "UKR-CRI": {"since": "2014-03", "annexed": "2014-03", "rule": "firm", "resistance": 0.18, "collaboration": 0.45},
+    "UKR-DON": {"since": "2022-03", "annexed": "2022-09", "rule": "harsh", "resistance": 0.38, "collaboration": 0.3},
+    "UKR-LUH": {"since": "2022-03", "annexed": "2022-09", "rule": "harsh", "resistance": 0.32, "collaboration": 0.33}
+  }
+}

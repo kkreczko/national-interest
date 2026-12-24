@@ -227,3 +227,59 @@ Klucze napisów: `tech.field.*`, `tech.break.*`, `tech.mega.*` (z `.about`), `te
 `c.tech.has("atomic_bomb")` mówi, czy państwo opanowało przełom; `World.progress.firsts` kto był pierwszy, `World.progress.races` kto wygrał wyścig, `World.progress.ranking` kolejność państw.
 
 `ni_tech::steal(w, d, kto, komu, dziedzina) -> Theft{field, gap, gain, plans, progress}` niczego nie zmienia; `ni_tech::receive(w, d, kto, &theft)` dopisuje zdobycz.
+
+## Wojsko i wojna (`military.*`)
+
+Szczegóły widzi właściciel sił i obserwator wszechwiedzący. Cudze liczby są szacunkiem wywiadu i mają `estimated: true`. Strony wojny numeruje indeks: 0 to napastnicy, 1 to obrońcy, i tak samo ułożone są wszystkie dwuelementowe tablice (`men`, `losses`, `supply` itd.).
+
+| Metoda | Parametry | Wynik |
+|---|---|---|
+| `military.overview` | `country?` | `units`, `personnel`, `mobilization`, `arms[{arm, text, units, men}]`, `gear[{id, text, have, need, stock, shop, monthly, generation}]`, `puppets[]`; własne dodatkowo `detail{strength, training, morale, readiness, supplies, other, pool, school[], reservists, wounded, called, dead, ammo, ammo_made, ammo_used, fuel, extra_cost, budget_musd, staff, projection, reserve, front, moving, garrison, forming}` |
+| `military.forces` | – | `corps[{id, name, commander, since, won, lost, units[]}]`, `officers[]` (wolni oficerowie), `staff` |
+| `military.unit` | `unit` | pełny opis związku: `gear`, `need`, `generation` według klas sprzętu, dowódca |
+| `military.fronts` | – | lista trwających wojen: `war`, `attackers`, `defenders`, `side` (nasza strona albo `null`), `score`, `sectors[]`, `gains[{region, side, share}]` |
+| `military.battles` | `war?`, `country?` | trwające i niedawne bitwy (skrót) |
+| `military.battle` | `battle` | pole bitwy, opis niżej |
+| `military.occupation` | `country?` | `region, by, owner, since, annexed, policy, population, damage`; stronom sporu `resistance, collaboration, attacks`; okupantowi `garrison, wanted, why[]` |
+
+Odcinek frontu (`sectors[]`): `id`, `ends[2]` (region po stronie napastników i region po stronie obrońców), `names`, `holders`, `km`, `river`, `hills`, `sea` (odcinek desantowy), `side`, `posture`, `manual`, `men`, `power`, `supply`, `recon`, `air`, `blockade`, `losses`, `battle`, `works` (umocnienia), `gains`, `terrain`, `chance` (szansa natarcia) i `why[]` (składniki tej szansy).
+
+### Pole bitwy
+
+`military.battle` zwraca skrót (`id, war, sector, region, name, attacker, lead, side, limited, started, hour, active, men, losses, front_km, gear_lost, civilian, commanders, verdict`), a uczestnikom i obserwatorowi także:
+
+- `field`: `width` i `depth` w kilometrach, `cols` × `rows` komórek w `cells` (wierszami, pierwszy wiersz przy y = 0), `legend` z nazwami typów (`open, forest, town, hills, water, marsh, works`), `start` (linia wyjściowa natarcia, 10 km), `tick_hours` (krok symulacji, 4 h), `limit` (najdłuższy czas w godzinach), `mud`, `snow`, `fort`, `night`.
+- `units[]`: jeden element to batalion lub grupa batalionów. `id` (stały numer w obrębie bitwy), `side`, `owner`, `arm`, `x`, `y`, `strength` (część etatu), `men`, `fate` (`fighting|broken|withdrawn|destroyed`), `seen` (0–1, jak dobrze widzi go przeciwnik), `hit` (dostał w ostatnim kroku), `range` w km. Własne mają też `morale, org, ammo, dug, task` (`hold|advance|support|reserve|fallback`), `goal[x, y]`, `unit` (numer związku) i `name`.
+- Cudze oddziały pojawiają się dopiero przy `seen` ≥ 0,25, z rozmytym położeniem i zaokrągloną liczebnością. `hidden: true` oznacza, że czegoś jeszcze nie wykryto.
+- `plans[2]`: rozkazy naszej strony `{intent: defend|assault|retreat, axis, breadth, line, commit, reserve_x, fire[x, y], air, manual}`, u przeciwnika `null`.
+- `grade[2]` (zwartość), `supply[2]`, `recon`, `air[2]`, `advance_left` (ile godzin można jeszcze rozegrać), `log[{hour, text}]`.
+
+Napastnik zawsze zaczyna przy y = 0 i idzie w stronę rosnącego y, niezależnie od tego, czy to strona 0, czy 1: decyduje `attacker`.
+
+Rozkazy: `military.battle_order {battle, order, x?, y?}`.
+
+| `order` | Znaczenie | Parametry |
+|---|---|---|
+| `axis` | natarcie wzdłuż osi | `x` |
+| `line` | obrona na linii; u napastnika przerywa natarcie | `y` |
+| `reserve` | odwód wchodzi do walki | `x` |
+| `artillery` | skupienie ognia dalekiego zasięgu | `x`, `y` |
+| `air` | wsparcie z powietrza, działa, gdy `air` > 0 | `x?`, `y?` |
+| `retreat` | odwrót | – |
+| `auto` | dowodzenie wraca do sztabu | – |
+
+Pierwszy rozkaz wyłącza sztab dla tej strony (`manual`): przestaje on zmieniać oś, linię i odwody oraz sam przerywać natarcie. `military.battle_advance {battle, hours}` rozgrywa bitwę do tygodnia naprzód. Tydzień gry dolicza tylko brakujące godziny, a losowość zależy od ziarna bitwy i godziny, więc bitwa rozegrana ręcznie bez rozkazów kończy się tak samo jak automatyczna. Klient odświeża widok kolejnymi zapytaniami `military.battle` po każdym `battle_advance`; pozycje między krokami można interpolować po `id`.
+
+`verdict`: `winner` (strona), `country`, `reason` (`breakthrough, ground_gained, culminated, line_held, repelled, attacker_withdrew, defender_withdrew, called_off`), `text`, `km`, `factors[]`.
+
+### Akcje
+
+`military.sector {sector, posture: hold|attack|limited|withdraw|staff}`, `military.deploy {corps, sector? | region?}`, `military.move {unit, sector? | region?}`, `military.staff {on}`, `military.fortify {region, share}`, `military.landing {region}`, `military.battle_order`, `military.battle_advance`, `military.raise {arm, region?}`, `military.disband {unit}`, `military.commander {corps, person}`, `military.occupation {region, policy: mild|firm|harsh}`, `military.annex {region}`, `military.release {region}`, `military.free_puppet {country}`. Mobilizacja, ćwiczenia, wojna i pokój zostają w `nations.*`; pokój ma nowy warunek `puppet` (państwo zależne).
+
+### Punkty zaczepienia dla lotnictwa i floty
+
+`World.warfare.sectors[].air[strona]` (0–1, wsparcie z powietrza nad odcinkiem) i `.blockade[strona]` (0–1, odcięcie dostaw morskich tej strony) są dziś zerowe. Moduł lotnictwa i floty ma je ustawiać co miesiąc przed systemem `military`. `air` wchodzi do szansy natarcia, a bitwa przejmuje je przy otwarciu (`Battle.air`), po czym oddział wskazany rozkazem dostaje naloty w ciągu dnia; osłabia je własna obrona przeciwlotnicza przeciwnika. `blockade` zmniejsza przepustowość krawędzi morskich w sieci zaopatrzenia.
+
+### Stan dla innych modułów
+
+`Country.forces` to pełny model, a `Country.military` jest liczonym z niego co miesiąc podsumowaniem. Zmiany wpisane do `military` akcją lub edytorem moduł przenosi na związki zaraz po akcji (`on_command`). `World.warfare.fallen` zawiera wojny, w których jedna ze stron się załamała; rozlicza je `ni-nations`.
