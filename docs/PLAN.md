@@ -163,7 +163,7 @@ Done and merged: land war (`ni-military`), technology (`ni-tech`), the 2000/2008
 
 Next, in this order:
 1. English pass over the code base (rule of 24.12.2026 in `CLAUDE.md`): server errors, test and tool output and remaining documents in English, Polish only in the localisation files; names transliterated per language.
-2. Civil wars and non-state actors: guerrillas, militias, terrorist organisations, cartels, mercenaries; control of territory without a state; outside support; proxy wars. Requires territorial changes.
+2. Civil wars and non-state actors: guerrillas, militias, terrorist organisations, cartels, mercenaries; control of territory without a state; outside support; proxy wars. Requires territorial changes. First version built on branch `conflict` (`crates/ni-conflict`, see "Armed movements and disputes" in SPEC §9). Left for later: movements as sides of the tactical and front model (today only a declared state fights on a front), tactical battles against rebels, amnesty and accords as laws, movements that split and merge, UN sanctions aimed at a movement, hostage taking by movements in the crisis staff.
 3. Arms industry and arms trade on the economy's order API: equipment designs, licences, offsets, embargoes, the second-hand market.
 4. Paths to victory and the ranking of powers; a state of your own and map editing before the start; cities and regional development.
 5. The rest of item 9 (Fable's ideas): economic warfare, information warfare (in progress), the chronicle of divergence from history.
