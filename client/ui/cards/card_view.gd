@@ -1,0 +1,60 @@
+class_name CardView
+extends PanelContainer
+
+const WIDTH := 430.0
+
+var topic := ""
+var subject := ""
+var params := {}
+var key := ""
+var pinned := 0
+var rested := 0.0
+var away := 0.0
+var place: Callable
+var data := {}
+var _settle := 0
+var _scroll := ScrollContainer.new()
+var _box := VBoxContainer.new()
+var _spot := Vector2(-6000, -6000)
+
+func _init() -> void:
+	custom_minimum_size.x = WIDTH
+	position = _spot
+	var plate: StyleBoxTexture = Look.plate("card", 17, 13)
+	add_theme_stylebox_override("panel", plate)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_box.add_theme_constant_override("separation", 7)
+	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_box)
+	add_child(_scroll)
+
+func _draw() -> void:
+	var r := Rect2(Vector2.ZERO, size)
+	draw_rect(r.grow(1), Color(Look.INK, 0.75), false, 1.0)
+	if pinned > 0:
+		draw_rect(r.grow(-2), Look.BRASS, false, 3.0)
+		draw_rect(r.grow(-5), Color(Look.INK, 0.4), false, 1.0)
+
+func holds(at: Vector2) -> bool:
+	return _settle == 0 and get_global_rect().grow(10).has_point(at)
+
+func fill(d: Dictionary) -> void:
+	data = d
+	Kit.clear(_box)
+	var home := "country:%d" % Game.me()
+	set_meta("card_subject", str(d.get("home", subject if subject != "" else home)))
+	CardBody.build(_box, d, topic, subject)
+	_settle = 4
+
+func _process(_dt: float) -> void:
+	if _settle == 0:
+		return
+	_settle -= 1
+	var room := get_parent_control().size.y - 60.0
+	_scroll.custom_minimum_size.y = minf(_box.get_combined_minimum_size().y, room)
+	reset_size()
+	if _settle == 0:
+		if _spot.x < -5000:
+			_spot = place.call()
+		position = Vector2(_spot.x, clampf(_spot.y, 8.0, maxf(8.0, get_parent_control().size.y - size.y - 8.0)))
+		queue_redraw()

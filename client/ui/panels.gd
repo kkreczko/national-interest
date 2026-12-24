@@ -15,11 +15,13 @@ static func swatch(c: int, w := 26) -> Control:
 	return Flag.create(c, w)
 
 static func country(c: int, size := 16) -> Control:
-	return Kit.row([swatch(c, 21), Kit.link(Game.country_name(c), func() -> void: Game.open_panel.emit("country", {"country": c}), size)], 7)
+	var b := Kit.link(Game.country_name(c), func() -> void: Game.open_panel.emit("country", {"country": c}), size)
+	Cards.attach(b, "country:%d" % c)
+	return Kit.row([swatch(c, 21), b], 7)
 
 static func act(id: String, preset := {}, label := "") -> Button:
 	var b := Kit.button(label if label != "" else Game.action_text(id), func() -> void: Game.open_panel.emit("action", {"action": id, "params": preset}))
-	b.tooltip_text = Game.action_text(id, true)
+	Cards.attach(b, "action." + id, "", preset)
 	b.disabled = not Game.can_act()
 	return b
 
@@ -33,7 +35,7 @@ static func person_row(p: Dictionary, extra: Control = null) -> Control:
 	var r := Kit.row([Portrait.of(p, 46), info])
 	if p.has("opinion") and p.opinion != null:
 		var o := Kit.signed_bar(p.opinion, 70)
-		o.tooltip_text = Kit.t("ui.opinion") + " " + Kit.signed(p.opinion)
+		Cards.attach(o, "opinion", p.id if p.id is String else "person:%d" % int(p.id))
 		r.add_child(o)
 	if extra:
 		r.add_child(extra)
@@ -47,6 +49,7 @@ static func party_tag(p: Dictionary) -> Control:
 	var l := Kit.text(p.short if str(p.get("short", "")) != "" else p.name, 15)
 	l.tooltip_text = p.name
 	l.mouse_filter = Control.MOUSE_FILTER_PASS
+	Cards.attach(l, str(p.get("ref", "")))
 	var r := Kit.row([c, l], 6)
 	r.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	return r

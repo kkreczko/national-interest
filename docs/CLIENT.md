@@ -18,6 +18,17 @@
 - `ui/panels/land.gd`: ownership in the region panel and the "Borders" tab of the foreign panel.
 - To try it: `NI_BORDERS='{"regions":["ESP-CT"],"state":"CAT"}'` in the scene `dev/shots.tscn`; `NI_AFTER` sets how many turns to play afterwards, `NI_FOCUS` where to look (`region:173`, `country:199`).
 
+## Explanation cards
+
+- `ui/cards/cards.gd` is the autoload `Cards`: one manager on its own layer. Every frame it looks at the control under the pointer and walks up to the first one with a topic, so nothing has to be connected. `card_view.gd` is one card, `card_body.gd` turns the answer of `explain.card` into controls and formats units, `rich_card.gd` shows text with `[[topic|words]]` links.
+- To explain a control: `Cards.attach(control, topic, subject := "", params := {})`. It returns the control. `Kit.stat`, `Kit.meter`, `Kit.number`, `Kit.heading` and `PanelBase.section` take the topic as their last argument, `Kit.table` takes a list of topics for its headings, and `Kit.term(text, topic)` is a label with a card. `Kit.entity`, `Panels.act`, `Panels.country` and `Panels.party_tag` have cards by themselves.
+- Without a subject the card is about the country in focus. `Cards.about(container, "region:40")` sets the subject for everything inside a container.
+- `Cards.rich(text)` makes the same links work in a panel, the newspaper or the chronicle. `Cards.skip(control)` tells the check that a control needs no explanation (a page number, a sort button).
+- A card appears after a delay (settings), stays while the pointer is on the control or on the card, and gets a brass frame after half a second of rest. Links work in a framed card. T keeps the open cards until Esc or a click elsewhere.
+- To cover a panel: (1) add the concepts to `data/concepts.json` and their texts to `data/i18n/{pl,en}/`, (2) return their breakdown from `System::card` of the module that computes them, (3) pass topics in the panel, (4) add the panel to `PANELS` in `dev/cards.gd` and run the check until it is clean.
+- The check: `NI_CARDS=POL:play,MNG:observer tools/bin/godot --headless --path client res://dev/cards.tscn`. It opens every tab, lists numbers, names and buttons without a topic, asks for every card found in both languages, and compares the number on the card with the number on screen. It also plays through hovering, framing, nesting and closing. Exit code 1 means that something is missing.
+- Screenshots: `NI_HOVER='topic>topic>topic'` in the scene `dev/shots.tscn` hovers over the first control with that topic after opening `NI_ONLY`, then over links inside each card.
+
 ## Battle view and military map
 
 - `ui/battle/view.gd`: full-screen view of one battle. Opened by `Game.open_panel.emit("battle", {"battle": id})`, from the Battles tab, from a marker on the map and from the `alert.gd` card. The 3D map is switched off while the view is open.

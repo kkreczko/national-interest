@@ -13,6 +13,7 @@ I18n="*res://core/i18n.gd"
 Game="*res://core/game.gd"
 Look="*res://core/look.gd"
 Updater="*res://core/updater.gd"
+Cards="*res://ui/cards/cards.gd"
 
 [display]
 window/size/viewport_width=1600

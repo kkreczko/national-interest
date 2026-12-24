@@ -22,6 +22,38 @@ func _shot(name: String, wait := 1.2) -> void:
 	get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png"))
 	print("screenshot ", name)
 
+func _point(to: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = to
+	e.global_position = to
+	get_viewport().push_input(e, true)
+
+func _hover(chain: PackedStringArray) -> void:
+	Cards.close_all()
+	await get_tree().create_timer(1.5).timeout
+	var room := get_viewport().get_visible_rect()
+	for i in chain.size():
+		var at := Vector2.ZERO
+		var from: Node = Cards.stack[i - 1] if i > 0 else get_tree().root
+		for c in from.find_children("*", "Control", true, false):
+			if c is RichCard and i > 0:
+				at = c.spot(chain[i])
+			elif str(c.get_meta("card", "")) == chain[i] and c.is_visible_in_tree() and room.encloses(c.get_global_rect()):
+				at = c.get_global_rect().get_center()
+			if at != Vector2.ZERO:
+				break
+		if at == Vector2.ZERO:
+			print("MESSAGE WRONG nothing to hover over for ", chain[i])
+			return
+		_point(at)
+		await get_tree().create_timer(1.0).timeout
+		if Cards.stack.size() != i + 1:
+			print("MESSAGE WRONG no card for ", chain[i])
+			return
+		if i < chain.size() - 1 or OS.has_environment("NI_PIN"):
+			_point(Cards.stack[i].get_global_rect().position + Vector2(40, 14))
+			await get_tree().create_timer(0.8).timeout
+
 func _run() -> void:
 	var want := OS.get_environment("NI_ONLY").split(",", false)
 	if want.is_empty() or want.has("menu"):
@@ -87,6 +119,8 @@ func _run() -> void:
 				if b.text == t and b.is_visible_in_tree():
 					b.pressed.emit()
 					break
+		if OS.has_environment("NI_HOVER"):
+			await _hover(OS.get_environment("NI_HOVER").split(">", false))
 		await _shot(w.replace("/", "_").replace("=", "-").replace(":", "-"))
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	get_tree().quit()

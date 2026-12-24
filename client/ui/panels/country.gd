@@ -31,16 +31,16 @@ func _overview() -> void:
 	add(Kit.row([Panels.swatch(_id(), 44), Kit.dim(", ".join(c.blocs), 14)]))
 	if c.politics.leader_name != null:
 		add(Kit.row([Kit.text(Kit.t("ui.leader"), 15, Look.TEXT_DIM), Kit.entity("person:%d" % int(c.politics.leader), c.politics.leader_name)]))
-	add(Kit.flow([
-		Kit.stat(Kit.t("metric.gdp"), I18n.money(m.gdp / fx, "USD")),
+	add(Cards.about(Kit.flow([
+		Kit.stat(Kit.t("metric.gdp"), I18n.money(m.gdp / fx, "USD"), Look.TEXT, "", "gdp"),
 		Kit.stat(Kit.t("metric.population"), I18n.num(c.population / 1e3, 1) + " " + Kit.t("unit.million")),
-		Kit.stat(Kit.t("metric.growth"), Kit.signed(m.growth) + "%", Look.score(m.growth * 20)),
-		Kit.stat(Kit.t("metric.inflation"), I18n.percent(m.inflation), Look.score(-(m.inflation - 0.03) * 12)),
-		Kit.stat(Kit.t("metric.unemployment"), I18n.percent(m.unemployment)),
-		Kit.stat(Kit.t("metric.debt"), I18n.percent(m.debt / maxf(m.gdp, 1e-9), 0)),
-		Kit.stat(Kit.t("metric.approval"), I18n.percent(c.politics.approval, 0), Look.score(c.politics.approval * 2 - 1)),
-		Kit.stat(Kit.t("metric.stability"), I18n.percent(c.politics.stability, 0), Look.score(c.politics.stability * 2 - 1)),
-	], 26))
+		Kit.stat(Kit.t("metric.growth"), Kit.signed(m.growth) + "%", Look.score(m.growth * 20), "", "growth"),
+		Kit.stat(Kit.t("metric.inflation"), I18n.percent(m.inflation), Look.score(-(m.inflation - 0.03) * 12), "", "inflation"),
+		Kit.stat(Kit.t("metric.unemployment"), I18n.percent(m.unemployment), Look.TEXT, "", "unemployment"),
+		Kit.stat(Kit.t("metric.debt"), I18n.percent(m.debt / maxf(m.gdp, 1e-9), 0), Look.TEXT, "", "debt_gdp"),
+		Kit.stat(Kit.t("metric.approval"), I18n.percent(c.politics.approval, 0), Look.score(c.politics.approval * 2 - 1), "", "approval"),
+		Kit.stat(Kit.t("metric.stability"), I18n.percent(c.politics.stability, 0), Look.score(c.politics.stability * 2 - 1), "", "stability"),
+	], 26), "country:%d" % _id()))
 	if c.has("relation"):
 		add(Kit.row([Kit.wide(Kit.text(Kit.t("ui.relation"))), Kit.signed_bar(c.relation / 100.0, 160), Kit.number(Kit.signed(c.relation, false), Look.score(c.relation / 60.0))]))
 		add(Kit.meter(Kit.t("ui.intel_level"), c.intel if c.intel != null else 0.0))
@@ -52,7 +52,7 @@ func _overview() -> void:
 			for k in e:
 				var x: Dictionary = e[k]
 				var f := func(v: float) -> String: return I18n.num(v, 0) if k in ["nukes", "military", "gdp"] else I18n.percent(v, 0)
-				add(Kit.row([Kit.wide(Kit.text(x.name)), Kit.number("%s (%s–%s)" % [f.call(x.value), f.call(x.low), f.call(x.high)]), Kit.bar(x.confidence, Look.AMBER, 8, 50)]))
+				add(Cards.attach(Kit.row([Kit.wide(Kit.text(x.name)), Kit.number("%s (%s–%s)" % [f.call(x.value), f.call(x.low), f.call(x.high)]), Kit.bar(x.confidence, Look.AMBER, 8, 50)]), k if k in ["coup_risk", "approval", "stability", "legitimacy"] else "", "country:%d" % _id()))
 	add(Kit.flow([
 		Kit.button(Kit.t("panel.people"), func() -> void: Game.open_panel.emit("people", {"country": _id()})),
 		Kit.button(Kit.t("ui.take_control"), func() -> void: Game.set_focus(_id())) if Game.mode() != "play" else Kit.fill(),
