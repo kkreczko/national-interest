@@ -182,6 +182,33 @@ Today only the figures of the top bar say what they are and where they came from
 
 Order: A — the core of the cards, the server contract and coverage of Cabinet, Economy and Finances; B — coverage of the other panels and the map; C — the compendium, the attention list, the turn summary and the preview of effects; D — the tutorial, last, when the cards work. Checks: the coverage test, screenshots of cards in both languages, a scripted run of the tutorial from start to end, a card opening in under 100 ms and no effect on the time of a turn.
 
+## Personal interest and the stock market (asked for on 24.12.2026, to be built in full)
+
+Two linked features. The stock market goes first because private fortunes are held in it.
+
+**A. Companies and the stock market** (`ni-economy`, starts when the long-run economy round is handed over)
+1. Company finances that react to the world: demand from its real customers (households, other firms, the state, export markets), market share and brand, costs, debt and its rollover, investment plans, dividends, buybacks and share issues; events hit single firms (strikes, scandals, sanctions, cyber attacks, disasters, lost contracts, court rulings).
+2. Shareholders as real holders: founders and families, managers, households, pension and investment funds, banks, the state, foreign investors, oligarchs; registers, voting power, free float.
+3. Price formation by orders, not by a formula alone: fundamental value from expected profit and the interest rate, sentiment, momentum, liquidity, margin debt; short selling; trading halts.
+4. Exchanges and indices per state, listings and delistings, IPOs and privatisations through the exchange, takeovers and mergers, hostile bids, bankruptcies and restructurings, rating changes.
+5. Booms and crashes that come out of the model: bubbles, margin calls, contagion between markets through foreign holders, flight of capital, the wealth effect on consumption, pension funds losing money, bank losses on collateral.
+6. The state as actor: regulation (insider trading rules, short-selling bans, limits on foreign ownership, golden shares), capital gains and transaction taxes, rescues and nationalisations, a sovereign fund, the central bank buying assets.
+7. Client: an exchange screen (indices, movers, sectors), a company card (finances, owners, customers, news, price history with the events that moved it), a screener; explanations of every price move.
+
+**B. Personal interest** (`ni-people`, `ni-politics`; starts when a slot frees, uses the ownership register)
+1. The leader's private fortune: salary, declared and hidden assets, shares, property, family members' holdings, accounts abroad, shell companies, crypto.
+2. Taking: bribes offered for contracts, laws, permits and appointments by firms, oligarchs and foreign states; kickbacks on public projects; skimming state firms; insider trading on one's own decisions; favours for relatives. Every offer comes from a simulated person with an interest, and every taker and go-between can talk.
+3. Giving: paying deputies, judges, officials, journalists and foreign politicians from the private purse or through a patron who then expects something; campaign money.
+4. Risk: asset declarations, the anti-corruption office, prosecutors and courts as far as they are independent, journalists following the money, leaks by insiders, foreign services collecting the same material as leverage, sanctions on private assets, what happens after losing office (immunity, trial, exile with the money).
+5. Everyone plays the same game (asked for on 24.12.2026): every simulated person, at home and abroad (ministers, deputies, judges, generals, officials, journalists, businesspeople, rulers of other states), has a private fortune with the same kinds of assets, earns, spends and invests it by character and position, buys and sells shares (also on what they know from office), takes and gives bribes, and leaves the same trail. The level of this in a state follows its corruption data and its institutions. The player can investigate, expose, press or join in; a clean leader gains trust and loses allies who expected to be paid.
+6. Client: a private ledger only the player sees, offers as conversations, the trail each deal leaves, and how exposed the player is.
+7. What the money is for (asked for on 24.12.2026): every purchase does something in the simulation and can be found by those who follow the money.
+   - Survival: a private guard, a bunker and a double (chances in an attempt on the leader's life), the best doctors abroad (the leader's health and years), a second passport and a house in a safe state (what a lost office or a coup ends with), lawyers and shell structures (harder to trace).
+   - Power: a newspaper, a television station or a platform bought through a front; a football club or a foundation for popularity; party coffers and campaign money; the loyalty of commanders, judges and governors; lobbyists and friendly experts abroad.
+   - Dynasty and legacy: schools and posts for the children and a groomed heir, a monument, a mausoleum, a ghost-written memoir and a commissioned film, all of which count in the final assessment of the reign.
+   - Show: residences, a yacht, a plane, an art collection; they please the court and enrage the street when they come out.
+   - Interface skins bought with the private fortune: a gilded palace office, cold marble, a field tent, an ascetic's cell; items for the desk and the trophy cabinet earned by deeds. A skin is visible only to the player, but what it stands for (the palace) exists in the world.
+
 ## Scenarios: a library, an editor and sharing (asked for on 24.12.2026)
 
 A scenario is one small text file: a start (2027 or a historical one), a list of steps applied before the first turn and a timeline of later steps. A step is an ordinary command, a law written in plain words, or an editor operation, aimed at one state, a list, a group or the whole world. Files are data, never code, and are checked before use.
