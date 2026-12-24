@@ -47,6 +47,7 @@ pub fn way(st: &Stat, w: &World, me: CountryId, to: FxRegime, anchor: &str) -> W
     if cur.regime == to && (matches!(to, FxRegime::Float | FxRegime::Union) || cur.anchor == anchor && to != FxRegime::Managed) { hurdles.push("blocked.regime_same"); }
     let tied = matches!(to, FxRegime::Peg | FxRegime::Board | FxRegime::Adopted | FxRegime::Union);
     if fixed(cur.regime) && !tied && matches!(c.controller, Controller::Algorithm) && (cur.regime == FxRegime::Board || cur.threat < 0.5 && cur.broke.is_none_or(|d| w.date.months_since(d) >= 60)) { hurdles.push("blocked.rate_kept"); }
+    if leaving && matches!(c.controller, Controller::Algorithm) && !(c.econ.x.default_months > 84 && c.econ.m.unemployment > c.econ.x.u_base + 0.12) { hurdles.push("blocked.shared_kept"); }
     if tied && (anchor == own && !leaving) { hurdles.push("blocked.anchor_own"); }
     if tied && leader(w, anchor).is_none() { hurdles.push("blocked.anchor_gone"); }
     if matches!(own, "USD") && !leaving && tied { hurdles.push("blocked.reserve_currency"); }

@@ -98,6 +98,7 @@
  "blocked.regime_moving": "Zmiana systemu walutowego już trwa.",
  "blocked.regime_same": "Ten system już obowiązuje.",
  "blocked.rate_kept": "Rząd chce utrzymać stały kurs; porzuca go dopiero wtedy, gdy zawiodła już dewaluacja.",
+ "blocked.shared_kept": "Rząd trzyma się wspólnej waluty; myśli o wyjściu dopiero wtedy, gdy państwo zbankrutowało, a bezrobocie jest dużo wyższe niż zwykle.",
  "blocked.reserve_currency": "To nasza waluta jest punktem odniesienia dla świata.",
  "blocked.shared_bank": "O tym decyduje wspólny bank centralny unii walutowej.",
  "blocked.shared_currency": "Tej waluty używają też inne państwa.",

@@ -98,6 +98,7 @@
  "blocked.regime_moving": "A change of currency regime is already under way.",
  "blocked.regime_same": "This regime is already in force.",
  "blocked.rate_kept": "The government wants to keep the fixed rate; it lets go only when a devaluation has already failed.",
+ "blocked.shared_kept": "The government keeps the shared currency; it thinks of leaving only when the state is bankrupt and unemployment is far above normal.",
  "blocked.reserve_currency": "Our currency is the one the world is anchored to.",
  "blocked.shared_bank": "The shared central bank of the currency union decides this.",
  "blocked.shared_currency": "Other countries use this currency too.",
