@@ -80,6 +80,26 @@ func _new(mode: String) -> void:
 	_models = []
 	_head("menu." + mode)
 	_side.add_child(Kit.dim(Kit.t("menu.%s.about" % mode), 15))
+	var years: Array = Game.defs.starts.map(func(y: float) -> int: return int(y))
+	var epoch := OptionButton.new()
+	for y in years:
+		epoch.add_item(Kit.t("start.%d" % y))
+	epoch.select(years.find(int(Game.defs.start)))
+	var world := Kit.col(0)
+	var describe := func() -> void:
+		Kit.clear(world)
+		world.add_child(Kit.para(Kit.t("start.%d.desc" % years[epoch.selected]), 14, Look.TEXT_DIM))
+	describe.call()
+	_side.add_child(Kit.row([Kit.text(Kit.t("menu.epoch")), Kit.wide(epoch)]))
+	_side.add_child(world)
+	var after: Array[Callable] = []
+	epoch.item_selected.connect(func(i: int) -> void:
+		describe.call()
+		await Game.era(years[i])
+		if not is_instance_valid(world) or not world.is_inside_tree():
+			return
+		for f in after:
+			f.call())
 	if mode == "play":
 		var find := LineEdit.new()
 		find.placeholder_text = Kit.t("ui.search")
@@ -104,6 +124,10 @@ func _new(mode: String) -> void:
 		_side.add_child(list)
 		_info = Kit.col(6)
 		_side.add_child(_info)
+		after.append(func() -> void:
+			show_list.call(find.text)
+			if _pick >= 0:
+				_choose(_pick))
 	var length := OptionButton.new()
 	for m in [1, 3, 6, 12]:
 		length.add_item(Kit.t("ui.turn.%d" % m))
@@ -121,7 +145,7 @@ func _new(mode: String) -> void:
 			return
 		go.disabled = true
 		go.text = Kit.t("menu.building")
-		var p := {"mode": mode, "lang": I18n.lang, "turn_months": [1, 3, 6, 12][length.selected], "name": Game.country_name(_pick) if mode == "play" else Kit.t("mode." + mode), "llm": {}}
+		var p := {"mode": mode, "start": years[epoch.selected], "lang": I18n.lang, "turn_months": [1, 3, 6, 12][length.selected], "name": Game.country_name(_pick) if mode == "play" else Kit.t("mode." + mode), "llm": {}}
 		if mode == "play":
 			p.country = Game.defs.countries[_pick].iso3
 		for x in _models:
