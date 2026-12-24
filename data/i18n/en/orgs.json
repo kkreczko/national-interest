@@ -242,6 +242,7 @@
  "why.trade_case.security": "security grounds",
  "why.trade_case.burden": "burden of proof",
  "why.isolated": "international isolation",
+ "warn.unknown_stance": "Our intelligence does not know how this state will vote. We only know the weight of our arguments.",
  "warn.veto_likely": "A permanent member will probably veto the draft.",
  "warn.no_grounds": "There are no clear grounds. Few will support such a draft.",
  "warn.veto_image": "Everyone who votes yes will remember the veto.",

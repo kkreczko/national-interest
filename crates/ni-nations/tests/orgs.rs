@@ -109,6 +109,15 @@ fn lobbying_moves_the_undecided_but_not_enemies() {
     let n = council::table(&mut e.world, d);
     let look = |e: &Engine, k: &str| vote::ballot(&e.world, &e.ctx(), id(k), e.world.orgs.drafts.iter().find(|d| d.id == n).unwrap(), true);
     let (before, enemy) = (look(&e, &k), look(&e, "RUS"));
+    let look_ahead = |e: &mut Engine, seen: f32| {
+        let count = e.world.countries.len();
+        let s = &mut e.world.country_mut(id("POL")).services.intel;
+        s.resize(count, 0.2);
+        s[id(&k).i()] = seen;
+        e.preview(&Command::new(id("POL"), Source::Player, "nations.lobby", json!({"draft": n, "country": k, "side": "for", "means": "persuade"}))).unwrap()
+    };
+    let (fog, clear) = (look_ahead(&mut e, 0.0), look_ahead(&mut e, 1.0));
+    assert!(fog.success.is_none() && !fog.effects.contains_key("vote_before") && clear.effects.contains_key("vote_before"));
     act(&mut e, "POL", "lobby", json!({"draft": n, "country": k, "side": "for", "means": "aid", "share": 0.0005})).unwrap();
     act(&mut e, "POL", "lobby", json!({"draft": n, "country": "RUS", "side": "for", "means": "aid", "share": 0.0005})).unwrap();
     let (after, still) = (look(&e, &k), look(&e, "RUS"));

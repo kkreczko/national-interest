@@ -96,6 +96,7 @@ pub fn ballot(w: &World, ctx: &Ctx, me: CountryId, d: &Draft, real: bool) -> Bal
     }
     Ballot { country: me, vote, veto, score, why }
 }
+pub fn readable(w: &World, me: CountryId, b: &Ballot) -> bool { b.score.abs() > 0.45 * (1.0 - intel(w, me, b.country)) }
 pub fn poll(w: &World, ctx: &Ctx, d: &Draft, voters: &[CountryId], real: bool) -> Vec<Ballot> { voters.iter().map(|c| ballot(w, ctx, *c, d, real)).collect() }
 pub fn tally(b: &[Ballot]) -> (u32, u32, Vec<CountryId>) { (b.iter().filter(|x| x.vote > 0).count() as u32, b.iter().filter(|x| x.vote < 0).count() as u32, b.iter().filter(|x| x.veto).map(|x| x.country).collect()) }
 pub fn electors(w: &World) -> Vec<CountryId> { w.country_ids().filter(|c| w.orgs.member("un", *c) && w.orgs.arrears[c.i()] < 2.0).collect() }

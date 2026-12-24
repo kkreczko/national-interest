@@ -82,9 +82,14 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let mut e = d.clone();
             e.pushes.push(Push { by: me, on, weight: sign * push_weight(w, ctx, me, on, means, share), means: means.into(), date: w.date });
             let after = vote::ballot(w, ctx, on, &e, true);
-            p.effects.insert("vote_before".into(), before.score);
-            p.effects.insert("vote_after".into(), after.score);
-            p.success = Some(if after.vote as f64 * sign > before.vote as f64 * sign { 1.0 } else { ((after.score - before.score).abs() / 0.35).min(0.6) });
+            if cmd.source == Source::Player && !vote::readable(w, me, &before) {
+                p.effects.insert("swing".into(), after.score - before.score);
+                p.warnings.push("warn.unknown_stance".into());
+            } else {
+                p.effects.insert("vote_before".into(), before.score);
+                p.effects.insert("vote_after".into(), after.score);
+                p.success = Some(if after.vote as f64 * sign > before.vote as f64 * sign { 1.0 } else { ((after.score - before.score).abs() / 0.35).min(0.6) });
+            }
             if vote::openness(w, on, me, d) < 0.15 { p.warnings.push("warn.deaf_ears".into()); }
             if means == "pressure" { p.effects.insert("relations".into(), -8.0); }
         }
