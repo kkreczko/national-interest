@@ -4,7 +4,7 @@ use std::{net::TcpListener, path::PathBuf, process::exit, sync::Arc};
 const HELP: &str = "ni-server [serve] [--port 7777] [--host 127.0.0.1] [--token PASSWORD] [--saves DIRECTORY] [--alone SECONDS]
 ni-server batch [--start 2027] [--years 10] [--seeds 1,2,3] [--llm POL,DEU] [--check] [--out report.json]
 Variables: NI_DATA (game data), NI_CONFIG (model settings), NI_KEY_<PROVIDER> (API key)
-Laboratory: NI_ONLY=economy,society or NI_WITHOUT=military,nations puts the other systems to sleep, NI_BRAIN=idle stops the decisions of states";
+Laboratory: NI_AWAKE=economy,society or NI_ASLEEP=military,nations puts the other systems to sleep, NI_BRAIN=idle stops the decisions of states";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();

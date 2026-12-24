@@ -10,11 +10,11 @@ use ni_core::prelude::*;
 use std::sync::Arc;
 
 pub fn systems() -> Vec<Box<dyn System>> {
-    let (only, without) = (std::env::var("NI_ONLY").ok(), std::env::var("NI_WITHOUT").ok());
+    let (only, without) = (std::env::var("NI_AWAKE").ok(), std::env::var("NI_ASLEEP").ok());
     ni_core::system::lab(every_system(), only.as_deref(), without.as_deref()).unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) })
 }
 pub fn asleep() -> Vec<String> {
-    let (only, without) = (std::env::var("NI_ONLY").ok(), std::env::var("NI_WITHOUT").ok());
+    let (only, without) = (std::env::var("NI_AWAKE").ok(), std::env::var("NI_ASLEEP").ok());
     let list = |x: &Option<String>| -> Vec<String> { x.as_deref().unwrap_or_default().split(',').map(|k| k.trim().to_string()).filter(|k| !k.is_empty()).collect() };
     let (keep, drop) = (list(&only), list(&without));
     every_system().iter().map(|s| s.id().to_string()).filter(|k| (!keep.is_empty() && !keep.contains(k)) || drop.contains(k)).collect()
