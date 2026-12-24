@@ -2,7 +2,7 @@ class_name Hud
 extends Control
 
 const RAIL := ["cabinet", "economy", "budget", "law", "powers", "society", "people", "intel", "foreign", "military", "tech", "climate", "press", "chronicle"]
-const LAYERS := ["political", "relations", "approval", "mood", "unrest", "radicalism", "population", "gdp", "growth", "inflation", "unemployment", "transport", "power", "digital", "housing", "price", "stock", "stability", "shadow", "press_freedom", "damage", "climate_temp", "climate_temp_anomaly", "climate_rain", "climate_rain_anomaly", "climate_soil", "climate_drought", "climate_crops", "climate_river", "climate_hazard", "climate_warning"]
+const LAYERS := ["political", "war", "relations", "approval", "mood", "unrest", "radicalism", "population", "gdp", "growth", "inflation", "unemployment", "transport", "power", "digital", "housing", "price", "stock", "stability", "shadow", "press_freedom", "damage", "climate_temp", "climate_temp_anomaly", "climate_rain", "climate_rain_anomaly", "climate_soil", "climate_drought", "climate_crops", "climate_river", "climate_hazard", "climate_warning"]
 const RAIL_W := 84.0
 const DRAWER_W := 640.0
 const WIDE := {"economy": 800.0, "law": 780.0, "tools": 800.0}
@@ -27,6 +27,7 @@ func _ready() -> void:
 	_build_rail()
 	_build_drawer()
 	_build_layers()
+	_build_alert()
 	Game.refreshed.connect(_refresh)
 	Game.focus_changed.connect(func(_c: int) -> void: _refresh())
 	Game.turn_progress.connect(func(done: int, total: int) -> void:
@@ -179,6 +180,14 @@ func _build_layers() -> void:
 	c.add_child(_legend)
 	p.add_child(c)
 	add_child(p)
+
+func _build_alert() -> void:
+	var a: Control = load("res://ui/battle/alert.gd").new()
+	a.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	a.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	a.offset_top = TOP_H + 14
+	a.offset_right = -14
+	add_child(a)
 
 func _draw_legend() -> void:
 	Kit.clear(_legend)

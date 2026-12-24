@@ -17,6 +17,7 @@ const Ribbons := preload("res://map/ribbons.gd")
 const Symbols := preload("res://map/symbols.gd")
 const Traffic := preload("res://map/traffic.gd")
 const Fronts := preload("res://map/fronts.gd")
+const WarLayer := preload("res://map/war_layer.gd")
 const Rig := preload("res://map/rig.gd")
 const LEVELS := [
 	{"scale": 0.75, "msaa": Viewport.MSAA_DISABLED, "detail": 0, "smallest": 64.0, "trees": 0, "density": 0.5, "smoke": false, "shadow": 0},
@@ -38,6 +39,7 @@ var ribbons: Ribbons
 var symbols: Symbols
 var traffic: Traffic
 var fronts: Fronts
+var war: WarLayer
 var quality := 2
 var ready_now := false
 var hover := -1
@@ -139,6 +141,9 @@ func _build() -> void:
 	captions.setup(store, rig, names)
 	markers = Markers.new()
 	markers.setup(store, rig, captions)
+	war = WarLayer.new()
+	war.setup(store, rig, captions)
+	_overlay.add_child(war)
 	_overlay.add_child(captions)
 	_overlay.add_child(markers)
 	_overlay.move_child(_veil, -1)
@@ -178,6 +183,7 @@ func _process(dt: float) -> void:
 		_hover(-1)
 	captions.step(dt, moved)
 	markers.step(dt, moved)
+	war.step(dt, moved)
 
 func _track() -> void:
 	var span := rig.span
@@ -226,7 +232,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _dragged and _button != MOUSE_BUTTON_LEFT:
 				rig.drag(event.position - event.relative, event.position)
 			return
-		_hover(screen_region(event.position))
+		_hover(-1 if war.hover(event.position) else screen_region(event.position))
 	elif event is InputEventMouseButton:
 		_mouse(event)
 	elif event is InputEventMagnifyGesture:
@@ -261,6 +267,10 @@ func _mouse(event: InputEventMouseButton) -> void:
 					_click(event)
 
 func _click(event: InputEventMouseButton) -> void:
+	var fight := war.hit(event.position)
+	if fight >= 0 and event.button_index == MOUSE_BUTTON_LEFT:
+		Game.open_panel.emit("battle", {"battle": fight})
+		return
 	var region := screen_region(event.position)
 	if event.button_index == MOUSE_BUTTON_LEFT:
 		if region < 0:
@@ -367,6 +377,9 @@ func _on_selected(entity: String) -> void:
 func _on_layer(name: String, args: Dictionary) -> void:
 	ribbons.highlight(name, args)
 	layers.refresh()
+	fronts.visible = name != "war"
+	markers.visible = name != "war"
+	war.refresh()
 
 func _on_layers() -> void:
 	var burning: Array = []
@@ -386,6 +399,7 @@ func _on_game() -> void:
 func _on_refreshed() -> void:
 	layers.refresh()
 	fronts.refresh()
+	war.refresh()
 	markers.refresh()
 	_network()
 

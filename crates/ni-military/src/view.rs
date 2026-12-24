@@ -64,6 +64,14 @@ fn brief(w: &World, ctx: &Ctx, x: &Battle, v: Viewer) -> Value {
         "verdict": x.verdict.as_ref().map(|q| json!({"winner": q.winner, "country": x.lead[q.winner as usize], "reason": q.reason, "text": ctx.data.text(lang, &format!("battle.reason.{}", q.reason)), "km": r(q.km, 1), "date": q.date, "factors": q.factors.iter().map(|(k, y)| json!({"key": k, "text": ctx.data.text(lang, k), "value": y})).collect::<Vec<_>>()})),
     })
 }
+fn outlook(x: &Battle, mine: Option<usize>) -> f64 {
+    let (a, d) = (x.attacker, 1 - x.attacker);
+    let fog = mine.map_or(0.0, |k| 1.0 - x.recon[k]);
+    let mut rng = Rng::derive(x.seed, (x.hour / 24) as u64, "battle.outlook", mine.map_or(2, |k| k as u64));
+    let edge = (field::strength(x, a).max(1.0) / field::strength(x, d).max(1.0)).ln() + 0.35 * fog * rng.normal();
+    let ground = (field::front(x) - field::START) / 9.0;
+    1.0 / (1.0 + (0.9 - 1.3 * edge - 1.6 * ground - 1.5 * (field::grade(x, a) - field::grade(x, d))).exp())
+}
 fn scene(w: &World, ctx: &Ctx, x: &Battle, v: Viewer) -> Value {
     let lang = &w.settings.lang;
     let mut o = brief(w, ctx, x, v);
@@ -82,7 +90,7 @@ fn scene(w: &World, ctx: &Ctx, x: &Battle, v: Viewer) -> Value {
         Some(q)
     }).collect();
     let plan = |k: usize| { let p = &x.plans[k]; json!({"intent": p.intent, "axis": r(p.axis, 1), "breadth": r(p.breadth, 1), "line": r(p.line, 1), "commit": p.commit, "reserve_x": r(p.reserve_x, 1), "fire": p.fire.map(|f| f.map(|z| r(z, 1))), "air": p.air, "manual": p.manual}) };
-    o["field"] = json!({"width": x.width, "depth": x.depth, "cols": x.cols, "rows": x.rows, "cells": x.cells, "legend": field::CELLS.iter().map(|k| json!({"id": k, "text": ctx.data.text(lang, &format!("ground.{k}"))})).collect::<Vec<_>>(), "start": field::START, "mud": r(x.mud, 2), "snow": r(x.snow, 2), "fort": r(x.fort, 2), "tick_hours": field::TICK, "limit": x.limit, "night": matches!(x.hour % 24, 0..=4 | 20..=23)});
+    o["field"] = json!({"width": x.width, "depth": x.depth, "cols": x.cols, "rows": x.rows, "cells": x.cells, "legend": field::CELLS.iter().map(|k| json!({"id": k, "text": ctx.data.text(lang, &format!("ground.{k}"))})).collect::<Vec<_>>(), "start": field::START, "gain": 9.0, "breakthrough": field::DEPTH - 12.0, "mud": r(x.mud, 2), "snow": r(x.snow, 2), "fort": r(x.fort, 2), "tick_hours": field::TICK, "limit": x.limit, "night": matches!(x.hour % 24, 0..=4 | 20..=23)});
     o["units"] = json!(units);
     o["hidden"] = if v.omniscient { json!(0) } else { json!(hidden > 0) };
     o["plans"] = json!([0, 1].map(|k| if v.omniscient || mine == Some(k) { plan(k) } else { Value::Null }));
@@ -90,6 +98,7 @@ fn scene(w: &World, ctx: &Ctx, x: &Battle, v: Viewer) -> Value {
     o["supply"] = json!([0, 1].map(|k| if v.omniscient || mine == Some(k) { json!(r(x.supply[k], 2)) } else { Value::Null }));
     o["recon"] = json!(mine.map(|k| r(x.recon[k], 2)));
     o["air"] = json!(x.air);
+    o["outlook"] = if x.active() { json!((outlook(x, mine) * 20.0).round() / 20.0) } else { Value::Null };
     o["advance_left"] = json!((x.due + 168).saturating_sub(x.hour));
     o["log"] = json!(x.log.iter().rev().take(30).filter(|l| v.omniscient || mine.is_some_and(|k| !l.1.contains("order_") || l.2.get("side").and_then(Value::as_u64) == Some(k as u64))).map(|(h, k, a)| { let mut a = a.clone(); if let Some(n) = a.get("unit").and_then(Value::as_u64) { a.insert("unit".into(), json!(names.get(&(n as u32)).cloned().unwrap_or_else(|| ctx.data.text(lang, "battle.unit").to_string()))); } if let Some(s) = a.get("side").and_then(Value::as_u64) { a.insert("side".into(), json!(cref(x.lead[s.min(1) as usize]))); } json!({"hour": h, "text": w.render(ctx.data, lang, k, &a)}) }).collect::<Vec<_>>());
     o

@@ -5,6 +5,7 @@ var root := Control.new()
 var hud: Hud
 var menu: Menu
 var _modal: Control
+var _battle: Control
 var _toasts := VBoxContainer.new()
 
 func _ready() -> void:
@@ -31,9 +32,10 @@ func _ready() -> void:
 
 func _build() -> void:
 	close_modal()
-	for x in [hud, menu]:
+	for x in [hud, menu, _battle]:
 		if x:
 			x.queue_free()
+	_battle = null
 	hud = null
 	menu = null
 	if Game.has_game():
@@ -111,8 +113,24 @@ func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper :
 	root.add_child(_modal)
 	root.move_child(_toasts, -1)
 
+func _fight(id: int) -> void:
+	close_modal()
+	if _battle:
+		_battle.queue_free()
+	_battle = load("res://ui/battle/view.gd").new()
+	var view := _battle
+	view.closed.connect(func() -> void:
+		view.queue_free()
+		if _battle == view:
+			_battle = null)
+	root.add_child(view)
+	root.move_child(_toasts, -1)
+	view.start(id)
+
 func _open(name: String, a: Dictionary) -> void:
 	match name:
+		"battle":
+			_fight(int(a.battle))
 		"action":
 			var f := ActionForm.create(a.action, a.get("params", {}), a.get("text", []))
 			f.done.connect(func(_o: Dictionary) -> void: close_modal())
@@ -158,7 +176,7 @@ func _entity(id: String) -> void:
 		_: _open("people", {"tab": "list", "near": id})
 
 func _after_turn(stopped: int) -> void:
-	if not hud or Game.status.get("auto", false):
+	if not hud or _battle or Game.status.get("auto", false):
 		return
 	if stopped >= 0:
 		toast(Kit.t("ui.stopped"))

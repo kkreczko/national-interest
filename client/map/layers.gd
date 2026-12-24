@@ -56,6 +56,7 @@ var _old: ImageTexture
 var _swap := 1.0
 var _thematic := 0.0
 var _serial := 0
+var _side := {}
 
 func setup(store: RefCounted, shade: RefCounted, ground: ShaderMaterial) -> void:
 	_store = store
@@ -90,7 +91,10 @@ func refresh() -> void:
 	if good != null:
 		params.good = good
 	var weather := layer.begins_with("climate_")
-	var r: Dictionary = await Net.ask("world.map", {"layer": "damage"} if weather else params)
+	var fight := layer == "war"
+	var r: Dictionary = await Net.ask("world.map", {"layer": "damage"} if weather or fight else params)
+	if fight and r.ok:
+		r.result.values = await _camps()
 	if weather and r.ok:
 		var key := layer.trim_prefix("climate_")
 		var k: Dictionary = await Net.ask("climate.map", {"layer": key})
@@ -108,6 +112,23 @@ func refresh() -> void:
 	if u.ok:
 		unrest = PackedFloat32Array(u.result.values)
 	_apply()
+
+func _camps() -> Array:
+	var side := {}
+	var r: Dictionary = await Net.ask("nations.wars")
+	var mine := Game.country() if Game.mode() == "play" else -1
+	if r.ok:
+		for w: Dictionary in r.result:
+			if w.get("until") != null:
+				continue
+			var ours: bool = mine >= 0 and w.defenders.any(func(c: Variant) -> bool: return int(c) == mine)
+			var part: bool = ours or mine >= 0 and w.attackers.any(func(c: Variant) -> bool: return int(c) == mine)
+			for k: Array in [[w.attackers, -1.0 if ours or not part else 1.0], [w.defenders, 1.0 if ours or not part else -1.0]]:
+				for c: Variant in k[0]:
+					if part or not side.has(int(c)):
+						side[int(c)] = k[1] * (1.0 if part or mine < 0 else 0.4)
+	_side = side
+	return Array(_store.owner_of).map(func(c: int) -> float: return side.get(c, 0.0))
 
 func feed(name: String, v: PackedFloat32Array, owners: PackedInt32Array, harm: PackedFloat32Array, anger: PackedFloat32Array) -> void:
 	_serial += 1
@@ -148,6 +169,8 @@ func _paint() -> void:
 		var by := Color(_store.countries[holder[i]][3] as String).srgb_to_linear()
 		if holder[i] != home and absf(own.get_luminance() - by.get_luminance()) < 0.08:
 			by = by.darkened(0.45)
+		if layer == "war" and _side.get(holder[i], 0.0) != 0.0:
+			by = (Look.BLUE if _side[holder[i]] > 0.0 else Look.RED).srgb_to_linear()
 		_image.set_pixel(i, 0, fills[i])
 		_image.set_pixel(i, 1, own)
 		_image.set_pixel(i, 2, Color(by, 1.0 if holder[i] != home else 0.0))
@@ -162,6 +185,13 @@ func _colours() -> PackedColorArray:
 			c.s *= 0.8
 			c.v = clampf(c.v * (0.97 + 0.06 * fposmod(i * 0.618, 1.0)), 0.0, 1.0)
 			out.append(c.srgb_to_linear())
+		return out
+	if layer == "war":
+		var ramp := PackedColorArray([Color("c98a72"), Color("dcd8c4"), Color("8fb1c2")])
+		for i in holder.size():
+			out.append(blend(ramp, values[i] * 0.5 + 0.5).srgb_to_linear())
+		var own := Game.mode() == "play"
+		_legend = {"colors": Array(ramp), "low": I18n.t("ui.war.foes" if own else "ui.war.attackers"), "high": I18n.t("ui.war.ours" if own else "ui.war.defenders")}
 		return out
 	var spec: Array = SPEC.get(layer, ["cool", "plain", "number", 0.0])
 	var ramp := ramp_of(spec[0])
