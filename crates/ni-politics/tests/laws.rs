@@ -191,7 +191,7 @@ fn preview_is_honest() {
     assert_eq!(part("Dzień świstaka świętem narodowym")["symbolic"], true);
     assert_eq!(part("Zakaz handlu w niedzielę")["economy"], "works");
     assert_eq!(part("Zdelegalizować alkohol")["economy"], "works");
-    assert_eq!(part("Zakaz dziedziczenia majątku")["economy"], "pending");
+    assert_eq!(part("Zakaz dziedziczenia majątku")["economy"], "works");
     assert_eq!(part("Podatek od robotów")["economy"], "partial");
     let odd = part("Zakaz gwizdania na ulicy");
     assert_eq!(odd["note"], data().text("pl", "law.part.generic"), "{odd}");

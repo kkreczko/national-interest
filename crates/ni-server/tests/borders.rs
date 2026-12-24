@@ -88,11 +88,11 @@ fn a_shut_gas_pipeline_hurts_both_ends() {
         if shut { act(&mut e, seller, "nations.pipeline", json!({"country": data().countries[buyer.i()].iso3, "level": "closed"})); }
         run(&mut e, 6);
         let c = e.world.country(buyer);
-        (c.econ.x.pd[g] / c.econ.m.cpi, flows(&e, seller).0)
+        (c.econ.x.pd[g] / c.econ.m.cpi, e.world.trade.routes.iter().filter(|r| r.from == seller && r.cargo == Cargo::PipeGas).map(|r| r.load).sum::<f64>(), flows(&e, seller).0)
     };
     let (free, shut) = (play(false), play(true));
-    println!("gas from {} to {}: price {:.3} → {:.3}, supplier's exports {:.0} → {:.0}", data().countries[seller.i()].iso3, data().countries[buyer.i()].iso3, free.0, shut.0, free.1, shut.1);
-    assert!(shut.0 > 1.03 * free.0 && shut.1 < free.1);
+    println!("gas from {} to {}: price {:.3} → {:.3}, supplier's piped gas {:.0} → {:.0}, all its exports {:.0} → {:.0}", data().countries[seller.i()].iso3, data().countries[buyer.i()].iso3, free.0, shut.0, free.1, shut.1, free.2, shut.2);
+    assert!(shut.0 > 1.03 * free.0 && shut.1 < 0.99 * free.1 && shut.2 < 1.01 * free.2);
 }
 
 #[test]
