@@ -7,25 +7,25 @@ pub fn envelope(id: Value, r: Result<Value, String>) -> Value { match r { Ok(v) 
 pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "llm.test" | "llm.download" | "llm.local" | "game.new" | "game.load") }
 
 fn who(g: &Game, player: u8) -> Result<(&Player, Viewer), String> {
-    let p = g.meta.players.iter().find(|p| p.id == player).ok_or("nieznany gracz")?;
+    let p = g.meta.players.iter().find(|p| p.id == player).ok_or("unknown player")?;
     Ok((p, Viewer { country: p.country, omniscient: g.meta.mode != Mode::Play }))
 }
 fn country(g: &Game, p: &Value, v: Viewer) -> Result<CountryId, String> {
     match &p["country"] {
-        Value::String(s) => g.engine.data.find_country(s).ok_or(format!("nieznane państwo {s}")),
-        Value::Number(n) => n.as_u64().filter(|i| (*i as usize) < g.engine.world.countries.len()).map(|i| CountryId(i as u16)).ok_or("nieznane państwo".into()),
-        _ => v.country.ok_or("podaj państwo".into()),
+        Value::String(s) => g.engine.data.find_country(s).ok_or(format!("unknown country {s}")),
+        Value::Number(n) => n.as_u64().filter(|i| (*i as usize) < g.engine.world.countries.len()).map(|i| CountryId(i as u16)).ok_or("unknown country".into()),
+        _ => v.country.ok_or("choose a country".into()),
     }
 }
 fn command(g: &Game, player: u8, p: &Value) -> Result<Command, String> {
     let (me, v) = who(g, player)?;
     let (actor, source) = match g.meta.mode {
-        Mode::Play => (me.country.ok_or("nie prowadzisz państwa")?, Source::Player),
+        Mode::Play => (me.country.ok_or("you do not run a country")?, Source::Player),
         Mode::Editor => (country(g, p, v)?, Source::Editor),
-        Mode::Observer => return Err("obserwator nie wydaje poleceń".into()),
+        Mode::Observer => return Err("an observer gives no orders".into()),
     };
-    let action = p["action"].as_str().ok_or("brak akcji")?;
-    if action == "editor.control" && g.meta.mode == Mode::Play { return Err("tylko w trybie edytora".into()); }
+    let action = p["action"].as_str().ok_or("no action given")?;
+    if action == "editor.control" && g.meta.mode == Mode::Play { return Err("only in editor mode".into()); }
     Ok(Command::new(actor, source, action, p.get("params").cloned().unwrap_or(json!({}))))
 }
 
@@ -39,7 +39,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "game.new" => s.new_game(p),
         "game.load" => s.load(text("file")?),
         "game.saves" => Ok(s.list_saves()),
-        "game.save" => { if s.busy() { return Err("trwa liczenie tury".into()); } s.with(|g| s.save(g, text("name")?)).map(|_| json!({})) }
+        "game.save" => { if s.busy() { return Err("the turn is being calculated".into()); } s.with(|g| s.save(g, text("name")?)).map(|_| json!({})) }
         "game.leave" => { if s.private.load(std::sync::atomic::Ordering::SeqCst) { s.settle(); std::process::exit(0); } Ok(json!({})) }
         "game.status" => s.with(|g| Ok(s.status(g))),
         "game.end_turn" => s.end_turn(player),
@@ -47,13 +47,13 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
             if p["lang"].is_string() { s.press.lock().unwrap().clear(); }
             s.with_idle(|g| {
             if let Some(l) = p["lang"].as_str().filter(|l| ["pl", "en"].contains(l)) { g.meta.lang = l.into(); g.engine.world.settings.lang = l.into(); }
-            let q = g.meta.players.iter_mut().find(|q| q.id == player).ok_or("nieznany gracz")?;
-            if let Some(m) = p["turn_months"].as_u64() { if ![1, 3, 6, 12].contains(&m) { return Err("tura trwa 1, 3, 6 lub 12 miesięcy".into()); } q.turn_months = m as u32; }
+            let q = g.meta.players.iter_mut().find(|q| q.id == player).ok_or("unknown player")?;
+            if let Some(m) = p["turn_months"].as_u64() { if ![1, 3, 6, 12].contains(&m) { return Err("a turn lasts 1, 3, 6 or 12 months".into()); } q.turn_months = m as u32; }
             if let Some(x) = p["interrupt"].as_f64() { q.interrupt = x.clamp(0.0, 101.0); }
             Ok(json!(q))
         })}
         "game.auto" => {
-            s.with(|g| if g.meta.mode == Mode::Play { Err("dostępne w trybie obserwatora i edytora".into()) } else { Ok(()) })?;
+            s.with(|g| if g.meta.mode == Mode::Play { Err("available in observer and editor modes".into()) } else { Ok(()) })?;
             if let Some(d) = p["delay_ms"].as_u64() { s.delay_ms.store(d.min(10_000) as u32, Ordering::SeqCst); }
             if let Some(on) = p["on"].as_bool() { s.auto.store(on, Ordering::SeqCst); s.notify(); }
             Ok(json!({"auto": s.auto.load(Ordering::SeqCst)}))
@@ -62,7 +62,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
 
         "action.preview" => s.with(|g| Ok(json!(g.engine.preview(&command(g, player, p)?)?))),
         "action.execute" => s.with_idle(|g| { let c = command(g, player, p)?; let o = g.engine.execute(c)?; Ok(json!({"text": g.engine.world.render(&g.engine.data, &g.meta.lang, &o.key, &o.args), "outcome": o})) }),
-        "talk.send" => { let a = s.with(|g| who(g, player)?.1.country.ok_or("nie prowadzisz państwa".into()))?; s.talk(a, p) }
+        "talk.send" => { let a = s.with(|g| who(g, player)?.1.country.ok_or("you do not run a country".into()))?; s.talk(a, p) }
         "law.translate" => { let a = s.with(|g| { let v = who(g, player)?.1; country(g, p, v) })?; s.translate_law(a, text("text")?) }
         "press.issue" => {
             let (v, d) = s.with(|g| {
@@ -74,7 +74,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         }
 
         "llm.info" => Ok(hub.describe()),
-        "llm.config" => { let c: ni_llm::Config = serde_json::from_value(p["config"].clone()).map_err(|e| e.to_string())?; for q in &c.providers { if !(q.base_url.is_empty() || q.base_url.starts_with("https://") || q.base_url.starts_with("http://127.0.0.1") || q.base_url.starts_with("http://localhost")) { return Err(format!("{}: adres musi zaczynać się od https://", q.label)); } } hub.set_config(c)?; Ok(hub.describe()) }
+        "llm.config" => { let c: ni_llm::Config = serde_json::from_value(p["config"].clone()).map_err(|e| e.to_string())?; for q in &c.providers { if !(q.base_url.is_empty() || q.base_url.starts_with("https://") || q.base_url.starts_with("http://127.0.0.1") || q.base_url.starts_with("http://localhost")) { return Err(format!("{}: the address must start with https://", q.label)); } } hub.set_config(c)?; Ok(hub.describe()) }
         "llm.key" => { hub.set_key(text("provider")?, p["key"].as_str().unwrap_or(""))?; Ok(json!({})) }
         "llm.test" => { let q: ni_llm::Provider = serde_json::from_value(p["provider"].clone()).map_err(|e| e.to_string())?; hub.test(&q).map(|m| json!({"models": m})).map_err(|e| e.to_string()) }
         "llm.local" => { let mut c = hub.config(); c.local = serde_json::from_value(p["local"].clone()).map_err(|e| e.to_string())?; if c.local.enabled { hub.local.start(&c.local)?; if let Err(e) = hub.local.wait(&c.local, 150) { hub.local.stop(); return Err(e); } } else { hub.local.stop(); } hub.set_config(c)?; Ok(hub.describe()) }
@@ -138,7 +138,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "ai.options" => s.with(|g| {
             let v = who(g, player)?.1;
             let c = country(g, p, v)?;
-            if !v.sees(c) { return Err("nie znasz planów tego państwa".into()); }
+            if !v.sees(c) { return Err("you do not know this country's plans".into()); }
             Ok(json!(g.engine.candidates(c).iter().map(|o| json!({"text": g.engine.world.render(&g.engine.data, &g.meta.lang, &o.key, &o.args), "action": o.action, "params": o.params, "value": o.value})).collect::<Vec<_>>()))
         }),
         m => s.with(|g| { let v = who(g, player)?.1; g.engine.query(v, m, p) }),
@@ -175,7 +175,7 @@ fn metrics_keys() -> Vec<&'static str> { vec!["gdp", "gdp_real", "growth", "infl
 fn map(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
     let w = &g.engine.world;
     let layer = p["layer"].as_str().unwrap_or("political");
-    let good = p["good"].as_str().map(|k| g.engine.data.find_good(k).ok_or(format!("nieznany towar {k}"))).transpose()?;
+    let good = p["good"].as_str().map(|k| g.engine.data.find_good(k).ok_or(format!("unknown good {k}"))).transpose()?;
     let me = v.country;
     let f = |c: &Country, r: &Region| -> f64 {
         let people = r.pop.total().max(1e-9);
@@ -194,7 +194,7 @@ fn map(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
         }
     };
     const LAYERS: [&str; 22] = ["political", "population", "gdp", "approval", "mood", "radicalism", "unrest", "damage", "transport", "power", "digital", "housing", "unemployment", "growth", "inflation", "stability", "shadow", "press_freedom", "relations", "price", "stock", "owner"];
-    if !LAYERS.contains(&layer) { return Err(format!("nieznana warstwa {layer}")); }
+    if !LAYERS.contains(&layer) { return Err(format!("unknown layer {layer}")); }
     let mut vals = vec![0.0f32; w.region_loc.len()];
     let mut owner = vec![0u16; w.region_loc.len()];
     for c in &w.countries { for r in &c.regions { vals[r.id.i()] = f(c, r) as f32; owner[r.id.i()] = r.occupied_by.unwrap_or(c.id).0; } }
@@ -227,7 +227,7 @@ fn country_view(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
 }
 fn region_view(g: &Game, p: &Value) -> Result<Value, String> {
     let w = &g.engine.world;
-    let id = p["region"].as_u64().map(|i| RegionId(i as u16)).or_else(|| g.engine.data.find_region(p["region"].as_str()?)).filter(|r| r.i() < w.region_loc.len()).ok_or("nieznany region")?;
+    let id = p["region"].as_u64().map(|i| RegionId(i as u16)).or_else(|| g.engine.data.find_region(p["region"].as_str()?)).filter(|r| r.i() < w.region_loc.len()).ok_or("unknown region")?;
     let (c, _) = w.region_loc[id.i()];
     let r = w.region(id);
     Ok(json!({"id": id, "country": c, "name": w.name(&g.engine.data, EntityRef::Region(id), &g.meta.lang), "population": r.pop.total(), "area": r.area, "coastal": r.coastal, "occupied_by": r.occupied_by, "unrest": r.unrest, "damage": r.damage,

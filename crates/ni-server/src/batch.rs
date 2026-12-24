@@ -26,7 +26,7 @@ pub fn run(data: Arc<GameData>, seed: u64, years: u32, check: bool, llm: Option<
     e
 }
 pub fn report(data: &Arc<GameData>, o: &Options, hub: Option<&ni_llm::Hub>) -> Result<Value, String> {
-    let ids: Vec<CountryId> = o.llm.iter().map(|k| data.find_country(k).ok_or(format!("nieznane państwo {k}"))).collect::<Result<_, _>>()?;
+    let ids: Vec<CountryId> = o.llm.iter().map(|k| data.find_country(k).ok_or(format!("unknown country {k}"))).collect::<Result<_, _>>()?;
     let mut runs = vec![];
     for seed in &o.seeds {
         for with_model in if ids.is_empty() { vec![false] } else { vec![false, true] } {
@@ -42,9 +42,9 @@ pub fn report(data: &Arc<GameData>, o: &Options, hub: Option<&ni_llm::Hub>) -> R
 pub fn compare_in_background(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
     let list = |k: &str| p[k].as_array().cloned().unwrap_or_default();
     let o = Options { years: p["years"].as_u64().unwrap_or(5).clamp(1, 50) as u32, seeds: list("seeds").iter().filter_map(Value::as_u64).take(10).collect(), llm: list("countries").iter().filter_map(|v| v.as_str().map(str::to_string)).take(8).collect(), check: false };
-    if o.seeds.is_empty() || o.llm.is_empty() { return Err("podaj państwa i ziarna".into()); }
-    if !s.hub.ready(ni_llm::Task::Nation) { return Err("najpierw skonfiguruj model".into()); }
-    { let mut r = s.report.lock().unwrap(); if r["running"] == true { return Err("porównanie już trwa".into()); } *r = json!({"running": true}); }
+    if o.seeds.is_empty() || o.llm.is_empty() { return Err("enter countries and seeds".into()); }
+    if !s.hub.ready(ni_llm::Task::Nation) { return Err("set up a model first".into()); }
+    { let mut r = s.report.lock().unwrap(); if r["running"] == true { return Err("a comparison is already running".into()); } *r = json!({"running": true}); }
     let data = s.era(p["start"].as_i64().map_or(s.data.start, |y| y as i32))?;
     let s = s.clone();
     std::thread::spawn(move || {

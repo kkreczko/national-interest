@@ -193,48 +193,48 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     match cmd.action.trim_start_matches("nations.") {
         "org" => {
             let b = cmd.str("body")?;
-            if !BODIES.contains(&b) { return Err("nieznana organizacja".into()); }
+            if !BODIES.contains(&b) { return Err("unknown organisation".into()); }
             let s = w.orgs.standing(b, me);
-            if b == "court" && !w.orgs.bodies["court"].standing.contains(&Standing::Member) { return Err("Trybunał jeszcze nie działa".into()); }
+            if b == "court" && !w.orgs.bodies["court"].standing.contains(&Standing::Member) { return Err("the Court does not exist yet".into()); }
             match cmd.str("step")? {
                 "join" => {
-                    if s != Standing::Out { return Err("już należymy do tej organizacji".into()); }
-                    if w.orgs.isolated(me) > 0.5 { return Err("nikt nie poprze teraz naszego wniosku".into()); }
-                    if b == "atom" && w.country(me).military.nukes > 0 { return Err("układ wymaga rezygnacji z broni jądrowej".into()); }
+                    if s != Standing::Out { return Err("we already belong to this organisation".into()); }
+                    if w.orgs.isolated(me) > 0.5 { return Err("nobody would support our application now".into()); }
+                    if b == "atom" && w.country(me).military.nukes > 0 { return Err("the treaty requires giving up nuclear weapons".into()); }
                     p.cost.capital = if b == "trade" { 12.0 } else { 7.0 };
                     if b == "court" { p.warnings.push("warn.court_binds".into()); }
                     p.effects.insert("isolation".into(), -0.05);
                 }
                 "leave" => {
-                    if s == Standing::Out { return Err("nie należymy do tej organizacji".into()); }
+                    if s == Standing::Out { return Err("we do not belong to this organisation".into()); }
                     let loss = match b { "un" => 0.35, "atom" => 0.3, "court" => 0.12, _ => 0.15 };
                     p.cost.capital = if b == "un" { 25.0 } else { 12.0 };
                     p.effects.insert("isolation".into(), loss);
                     p.warnings.push("warn.org_exit".into());
                 }
-                _ => return Err("nieznany krok".into()),
+                _ => return Err("unknown step".into()),
             }
         }
         "dues" => {
-            if !w.orgs.member("un", me) { return Err("nie jesteśmy członkiem tej organizacji".into()); }
+            if !w.orgs.member("un", me) { return Err("we are not a member of this organisation".into()); }
             let hold = cmd.str("step")? == "withhold";
-            if hold == w.orgs.withheld[me.i()] && (hold || w.orgs.arrears[me.i()] == 0.0) { return Err("ten stan już obowiązuje".into()); }
+            if hold == w.orgs.withheld[me.i()] && (hold || w.orgs.arrears[me.i()] == 0.0) { return Err("this state is already in force".into()); }
             p.cost.capital = if hold { 3.0 } else { 1.0 };
             let due = DUES * w.country(me).econ.m.gdp;
             if hold { p.effects.insert("saved_yearly".into(), due); p.effects.insert("un_budget_share".into(), -gdp_usd(w, me) / members(w, "un").iter().map(|c| gdp_usd(w, *c)).sum::<f64>().max(1.0)); p.warnings.push("warn.dues_vote".into()); } else { p.cost.money = due * w.orgs.arrears[me.i()]; }
         }
         "observers" => {
             let shut = cmd.str("step")? == "refuse";
-            if shut == w.orgs.closed_polls[me.i()] { return Err("ten stan już obowiązuje".into()); }
+            if shut == w.orgs.closed_polls[me.i()] { return Err("this state is already in force".into()); }
             p.cost.capital = 2.0;
             p.warnings.push(if shut { "warn.observers_out" } else { "warn.observers_in" }.into());
         }
         _ => {
             let t = cmd.country(ctx.data, "country")?;
-            if t == me { return Err("wybierz inne państwo".into()); }
-            if !w.orgs.member("trade", me) || !w.orgs.member("trade", t) { return Err("oba państwa muszą należeć do Światowej Organizacji Handlu".into()); }
-            if w.orgs.disputes.iter().any(|d| d.from == me && d.to == t && w.date.months_since(d.since) < 30) { return Err("taka skarga już się toczy".into()); }
-            if barriers(w, t, me) < 0.02 { return Err("to państwo nie stosuje wobec nas osobnych ceł ani zakazów".into()); }
+            if t == me { return Err("choose another country".into()); }
+            if !w.orgs.member("trade", me) || !w.orgs.member("trade", t) { return Err("both states must belong to the World Trade Organization".into()); }
+            if w.orgs.disputes.iter().any(|d| d.from == me && d.to == t && w.date.months_since(d.since) < 30) { return Err("such a case is already under way".into()); }
+            if barriers(w, t, me) < 0.02 { return Err("this state applies no special tariffs or bans against us".into()); }
             let why = dispute_reasons(w, me, t);
             p.cost.capital = 3.0;
             p.success = Some(if vote::total(&why) > 0.0 { 0.9 } else { 0.1 });

@@ -31,42 +31,42 @@ pub fn list() -> Vec<ActionDef> {
 }
 
 pub fn region(w: &World, ctx: &Ctx, cmd: &Command) -> Result<RegionId, String> {
-    let r = match cmd.entity("region") { Ok(EntityRef::Region(r)) => r, _ => ctx.data.find_region(cmd.str("region")?).ok_or("nieznany region")? };
-    if r.i() < w.region_loc.len() { Ok(r) } else { Err("nieznany region".into()) }
+    let r = match cmd.entity("region") { Ok(EntityRef::Region(r)) => r, _ => ctx.data.find_region(cmd.str("region")?).ok_or("unknown region")? };
+    if r.i() < w.region_loc.len() { Ok(r) } else { Err("unknown region".into()) }
 }
 fn sector(w: &World, cmd: &Command) -> Result<(u32, usize), String> {
     let id = cmd.num("sector")? as u32;
-    let s = w.warfare.sector(id).ok_or("nie ma już takiego odcinka frontu")?;
-    let k = side_of(&w.wars[s.war as usize], cmd.actor).ok_or("to nie nasz odcinek frontu")?;
+    let s = w.warfare.sector(id).ok_or("this sector of the front no longer exists")?;
+    let k = side_of(&w.wars[s.war as usize], cmd.actor).ok_or("this is not our sector of the front")?;
     Ok((id, k))
 }
 fn leads(w: &World, war: usize, k: usize, c: CountryId) -> bool { members(&w.wars[war], k)[0] == c }
 fn fight(w: &World, cmd: &Command) -> Result<(usize, usize), String> {
     let id = cmd.num("battle")? as u32;
-    let i = w.warfare.battles.iter().position(|b| b.id == id).ok_or("nieznana bitwa")?;
+    let i = w.warfare.battles.iter().position(|b| b.id == id).ok_or("unknown battle")?;
     let b = &w.warfare.battles[i];
-    if !b.active() { return Err("ta bitwa jest już rozstrzygnięta".into()); }
-    let k = side_of(&w.wars[b.war as usize], cmd.actor).ok_or("nie bierzemy udziału w tej bitwie")?;
-    if b.lead[k] != cmd.actor && !leads(w, b.war as usize, k, cmd.actor) { return Err("tą bitwą dowodzi sojusznik".into()); }
+    if !b.active() { return Err("this battle is already decided".into()); }
+    let k = side_of(&w.wars[b.war as usize], cmd.actor).ok_or("we are not taking part in this battle")?;
+    if b.lead[k] != cmd.actor && !leads(w, b.war as usize, k, cmd.actor) { return Err("an ally commands this battle".into()); }
     Ok((i, k))
 }
 fn place(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Place, String> {
     if cmd.params.get("sector").is_some_and(|v| !v.is_null()) { let (id, k) = sector(w, cmd)?; return Ok(Place::Sector(id, w.warfare.sector(id).map_or(RegionId(0), |s| s.ends[k]))); }
     let r = region(w, ctx, cmd)?;
     let h = holder(w, r);
-    if h != cmd.actor && !w.diplomacy.treaty(h, cmd.actor, TreatyKind::Alliance) && !w.diplomacy.treaty(h, cmd.actor, TreatyKind::BasingRights) && !fights(w, cmd.actor).any(|(_, x)| side_of(x, h).is_some() && side_of(x, h) == side_of(x, cmd.actor)) { return Err("tam nie możemy rozmieścić wojsk: potrzebny własny teren, sojusz albo prawo do baz".into()); }
+    if h != cmd.actor && !w.diplomacy.treaty(h, cmd.actor, TreatyKind::Alliance) && !w.diplomacy.treaty(h, cmd.actor, TreatyKind::BasingRights) && !fights(w, cmd.actor).any(|(_, x)| side_of(x, h).is_some() && side_of(x, h) == side_of(x, cmd.actor)) { return Err("we cannot deploy troops there: it takes our own territory, an alliance or basing rights".into()); }
     Ok(Place::Region(r))
 }
 enum Place { Sector(u32, RegionId), Region(RegionId) }
-fn unit(c: &Country, cmd: &Command) -> Result<usize, String> { let id = cmd.num("unit")? as u32; c.forces.units.iter().position(|u| u.id == id).ok_or("nie ma takiego związku".into()) }
-fn corps(c: &Country, cmd: &Command) -> Result<u16, String> { let id = cmd.num("corps")?; c.forces.corps.iter().map(|q| q.id).find(|q| *q as f64 == id).ok_or("nie ma takiego korpusu".into()) }
+fn unit(c: &Country, cmd: &Command) -> Result<usize, String> { let id = cmd.num("unit")? as u32; c.forces.units.iter().position(|u| u.id == id).ok_or("there is no such formation".into()) }
+fn corps(c: &Country, cmd: &Command) -> Result<u16, String> { let id = cmd.num("corps")?; c.forces.corps.iter().map(|q| q.id).find(|q| *q as f64 == id).ok_or("there is no such corps".into()) }
 fn price(c: &Country, b: &Book, arm: Arm) -> f64 {
     let full = c.forces.units.iter().find(|u| u.arm == arm).map_or(b.arms[arm.i()].men, |u| u.full);
     ((full * 0.012 + 20.0) * c.econ.m.fx).min(0.004 * c.econ.m.gdp)
 }
 fn occupied(w: &World, ctx: &Ctx, cmd: &Command) -> Result<usize, String> {
     let r = region(w, ctx, cmd)?;
-    w.warfare.occupations.iter().position(|o| o.region == r && o.by == cmd.actor).ok_or("nie okupujemy tego regionu".into())
+    w.warfare.occupations.iter().position(|o| o.region == r && o.by == cmd.actor).ok_or("we are not occupying this region".into())
 }
 
 pub fn preview(w: &World, ctx: &Ctx, b: &Book, cmd: &Command) -> Result<Preview, String> {
@@ -76,15 +76,15 @@ pub fn preview(w: &World, ctx: &Ctx, b: &Book, cmd: &Command) -> Result<Preview,
     match cmd.action.trim_start_matches("military.") {
         "sector" => {
             let (id, k) = sector(w, cmd)?;
-            let s = w.warfare.sector(id).ok_or("brak odcinka")?;
-            if !leads(w, s.war as usize, k, cmd.actor) && s.men[k] < 1.0 { return Err("na tym odcinku dowodzi sojusznik".into()); }
+            let s = w.warfare.sector(id).ok_or("this sector does not exist")?;
+            if !leads(w, s.war as usize, k, cmd.actor) && s.men[k] < 1.0 { return Err("an ally commands this sector".into()); }
             let x = cmd.str("posture")?;
-            if x != "staff" && !Posture::ALL.iter().any(|p| p.id() == x) { return Err("nieznana postawa".into()); }
+            if x != "staff" && !Posture::ALL.iter().any(|p| p.id() == x) { return Err("unknown posture".into()); }
             cost(match x { "attack" => 3.0, "withdraw" => 2.0, _ => 0.5 }, 0.0);
             let v = battle::forecast(w, b, s, k);
             if matches!(x, "attack" | "limited") {
                 p.success = Some(battle::odds(&v));
-                if s.men[k] < 1.0 { return Err("na tym odcinku nie mamy wojsk".into()); }
+                if s.men[k] < 1.0 { return Err("we have no troops in this sector".into()); }
                 if s.supply[k] < 0.35 { p.warnings.push("warn.low_supply".into()); }
                 if s.recon[k] < 0.3 { p.warnings.push("warn.poor_recon".into()); }
             }
@@ -96,11 +96,11 @@ pub fn preview(w: &World, ctx: &Ctx, b: &Book, cmd: &Command) -> Result<Preview,
             if c.forces.units.iter().any(|u| u.corps == q && u.battle.is_some()) { p.warnings.push("warn.in_battle".into()); }
             cost(1.0, 0.0);
         }
-        "move" => { let i = unit(c, cmd)?; place(w, ctx, cmd)?; if c.forces.units[i].battle.is_some() { return Err("ten związek jest w walce".into()); } if c.forces.units[i].duty == Duty::Forming { return Err("ten związek dopiero się formuje".into()); } cost(0.3, 0.0); }
-        "staff" => { if cmd.flag("on") != c.forces.staff_off { return Err("ten stan już obowiązuje".into()); } if !cmd.flag("on") { p.warnings.push("warn.staff_off".into()); } }
+        "move" => { let i = unit(c, cmd)?; place(w, ctx, cmd)?; if c.forces.units[i].battle.is_some() { return Err("this formation is in combat".into()); } if c.forces.units[i].duty == Duty::Forming { return Err("this formation is still being raised".into()); } cost(0.3, 0.0); }
+        "staff" => { if cmd.flag("on") != c.forces.staff_off { return Err("this state is already in force".into()); } if !cmd.flag("on") { p.warnings.push("warn.staff_off".into()); } }
         "fortify" => {
             let r = region(w, ctx, cmd)?;
-            if holder(w, r) != cmd.actor { return Err("umacniać można tylko teren, który kontrolujemy".into()); }
+            if holder(w, r) != cmd.actor { return Err("we can only fortify ground we control".into()); }
             let money = cmd.num("share")?.clamp(0.0001, 0.005) * c.econ.m.gdp;
             p.effects.insert("works".into(), works(w, c, r, money));
             cost(2.0, money);
@@ -109,7 +109,7 @@ pub fn preview(w: &World, ctx: &Ctx, b: &Book, cmd: &Command) -> Result<Preview,
             let r = region(w, ctx, cmd)?;
             let (i, k) = shore(w, cmd.actor, r)?;
             let x = sea::crossing(w, b, i, k, r);
-            if x.wave < 1000.0 { return Err("nie mamy okrętów desantowych ani samolotów zdolnych przerzucić desant".into()); }
+            if x.wave < 1000.0 { return Err("we have no landing ships or aircraft able to carry a landing force".into()); }
             p.success = Some(x.odds);
             for (key, v) in [("control", x.control), ("sky", x.sky), ("wave", x.wave.round()), ("guard", x.guard.round())] { p.effects.insert(key.into(), (v * 100.0).round() / 100.0); }
             if x.control < 0.5 { p.warnings.push("warn.no_sea_control".into()); }
@@ -120,29 +120,29 @@ pub fn preview(w: &World, ctx: &Ctx, b: &Book, cmd: &Command) -> Result<Preview,
         "battle_order" => {
             let (i, k) = fight(w, cmd)?;
             let o = cmd.str("order")?;
-            if !ORDERS.contains(&o) { return Err("nieznany rozkaz".into()); }
+            if !ORDERS.contains(&o) { return Err("unknown order".into()); }
             let x = &w.warfare.battles[i];
-            if matches!(o, "axis" | "reserve" | "artillery") && cmd.num("x").is_err() { return Err("podaj punkt na polu bitwy (x)".into()); }
-            if matches!(o, "line" | "artillery") && cmd.num("y").is_err() { return Err("podaj głębokość na polu bitwy (y)".into()); }
+            if matches!(o, "axis" | "reserve" | "artillery") && cmd.num("x").is_err() { return Err("give the point on the battlefield (x)".into()); }
+            if matches!(o, "line" | "artillery") && cmd.num("y").is_err() { return Err("give the depth on the battlefield (y)".into()); }
             if o == "air" && x.air[k] <= 0.0 { p.warnings.push("warn.no_air".into()); }
             let some = group(x, k, cmd)?;
             cost(match &some { None if o == "retreat" => 1.0, None => 0.2, Some(_) => 0.05 }, 0.0);
         }
-        "battle_advance" => { let (i, _) = fight(w, cmd)?; let x = &w.warfare.battles[i]; if x.hour >= x.due + battle::REACH { return Err("w tej turze nie da się już rozegrać więcej: bitwa wróci w następnej z tym samym układem wojsk".into()); } }
+        "battle_advance" => { let (i, _) = fight(w, cmd)?; let x = &w.warfare.battles[i]; if x.hour >= x.due + battle::REACH { return Err("no more can be played this turn: the battle will resume next turn with the troops where they are".into()); } }
         "raise" => {
-            let arm = Arm::parse(cmd.str("arm")?).ok_or("nieznany rodzaj wojsk")?;
-            if c.forces.units.len() >= 160 { return Err("mamy już zbyt wiele związków".into()); }
-            if c.forces.pool + c.forces.reservists < 800.0 { return Err("brakuje ludzi: najpierw mobilizacja albo pobór".into()); }
+            let arm = Arm::parse(cmd.str("arm")?).ok_or("unknown type of troops")?;
+            if c.forces.units.len() >= 160 { return Err("we already have too many formations".into()); }
+            if c.forces.pool + c.forces.reservists < 800.0 { return Err("not enough men: mobilise or conscript first".into()); }
             cost(3.0, price(c, b, arm));
             p.effects.insert("men".into(), b.arms[arm.i()].men);
             if c.forces.pool < b.arms[arm.i()].men * 0.5 { p.warnings.push("warn.few_recruits".into()); }
         }
-        "disband" => { let i = unit(c, cmd)?; if c.forces.units[i].battle.is_some() { return Err("ten związek jest w walce".into()); } cost(2.0, 0.0); }
+        "disband" => { let i = unit(c, cmd)?; if c.forces.units[i].battle.is_some() { return Err("this formation is in combat".into()); } cost(2.0, 0.0); }
         "commander" => {
             corps(c, cmd)?;
             let x = w.person(cmd.person(w, "person")?);
-            if x.country != cmd.actor || !x.active() || !x.roles.contains(&Role::Officer) { return Err("to nie jest nasz czynny oficer".into()); }
-            if x.office == Some(Office::ArmyChief) { return Err("szef sztabu nie dowodzi korpusem".into()); }
+            if x.country != cmd.actor || !x.active() || !x.roles.contains(&Role::Officer) { return Err("this is not one of our serving officers".into()); }
+            if x.office == Some(Office::ArmyChief) { return Err("the chief of staff does not command a corps".into()); }
             let q = corps(c, cmd)?;
             if let Some(o) = c.forces.corps.iter().find(|k| k.id == q).and_then(|k| k.commander) { p.losers.push((EntityRef::Person(o), -0.4, "why.demoted".into())); }
             p.winners.push((EntityRef::Person(x.id), 0.3, "why.promoted".into()));
@@ -152,7 +152,7 @@ pub fn preview(w: &World, ctx: &Ctx, b: &Book, cmd: &Command) -> Result<Preview,
             let i = occupied(w, ctx, cmd)?;
             let g = grip(cmd)?;
             let mut o = w.warfare.occupations[i].clone();
-            if o.rule == g { return Err("ta polityka już obowiązuje".into()); }
+            if o.rule == g { return Err("this policy is already in force".into()); }
             o.rule = g;
             for (k, x) in occupy::causes(w, &o) { p.effects.insert(k.into(), (x * 100.0).round() / 100.0); }
             if g == Grip::Harsh { p.warnings.push("warn.harsh_rule".into()); }
@@ -160,23 +160,23 @@ pub fn preview(w: &World, ctx: &Ctx, b: &Book, cmd: &Command) -> Result<Preview,
         }
         "annex" => {
             let i = occupied(w, ctx, cmd)?;
-            if w.warfare.occupations[i].annexed.is_some() { return Err("ten region jest już ogłoszony naszym".into()); }
+            if w.warfare.occupations[i].annexed.is_some() { return Err("this region has already been declared ours".into()); }
             p.warnings.push("warn.annexation".into());
             cost(12.0, 0.0);
         }
-        "release" => { let i = occupied(w, ctx, cmd)?; if w.warfare.sectors.iter().any(|s| s.battle.is_some() && s.ends.contains(&w.warfare.occupations[i].region)) { return Err("w tym regionie trwa bitwa".into()); } cost(5.0, 0.0); }
-        "free_puppet" => { let t = cmd.country(ctx.data, "country")?; if !w.warfare.puppets.iter().any(|p| p.country == t && p.master == cmd.actor) { return Err("to państwo nie jest od nas zależne".into()); } cost(6.0, 0.0); }
-        a => return Err(format!("nieznana akcja {a}")),
+        "release" => { let i = occupied(w, ctx, cmd)?; if w.warfare.sectors.iter().any(|s| s.battle.is_some() && s.ends.contains(&w.warfare.occupations[i].region)) { return Err("a battle is under way in this region".into()); } cost(5.0, 0.0); }
+        "free_puppet" => { let t = cmd.country(ctx.data, "country")?; if !w.warfare.puppets.iter().any(|p| p.country == t && p.master == cmd.actor) { return Err("this country is not our dependency".into()); } cost(6.0, 0.0); }
+        a => return Err(format!("unknown action {a}")),
     }
     Ok(p)
 }
-fn grip(cmd: &Command) -> Result<Grip, String> { let g = cmd.str("policy")?; Grip::ALL.into_iter().find(|x| x.id() == g).ok_or("nieznana polityka okupacyjna".into()) }
+fn grip(cmd: &Command) -> Result<Grip, String> { let g = cmd.str("policy")?; Grip::ALL.into_iter().find(|x| x.id() == g).ok_or("unknown occupation policy".into()) }
 fn works(w: &World, c: &Country, r: RegionId, money: f64) -> f64 { let usd = money / c.econ.m.fx.max(1e-9); let now = w.warfare.works.get(&r).copied().unwrap_or(0.0); (now + (1.0 - now) * (1.0 - (-usd / (0.02 * w.region(r).area.clamp(4000.0, 60_000.0))).exp()) * 0.8).min(0.95) }
 pub fn shore(w: &World, me: CountryId, r: RegionId) -> Result<(usize, usize), String> {
     let h = holder(w, r);
-    let (i, x) = fights(w, me).find(|(_, x)| side_of(x, h).is_some() && side_of(x, h) != side_of(x, me)).ok_or("ten region nie jest w rękach państwa, z którym walczymy")?;
-    if !w.region(r).coastal { return Err("ten region nie ma wybrzeża".into()); }
-    if !members(x, side_of(x, me).unwrap_or(0)).iter().any(|c| w.country(*c).regions.iter().any(|q| q.coastal && q.occupied_by.is_none())) { return Err("nie mamy portu, z którego mógłby wyjść desant".into()); }
+    let (i, x) = fights(w, me).find(|(_, x)| side_of(x, h).is_some() && side_of(x, h) != side_of(x, me)).ok_or("this region is not held by a country we are fighting")?;
+    if !w.region(r).coastal { return Err("this region has no coast".into()); }
+    if !members(x, side_of(x, me).unwrap_or(0)).iter().any(|c| w.country(*c).regions.iter().any(|q| q.coastal && q.occupied_by.is_none())) { return Err("we have no port a landing force could sail from".into()); }
     Ok((i, side_of(x, me).unwrap_or(0)))
 }
 pub fn spend(c: &mut Country, amount: f64) -> f64 {
@@ -237,7 +237,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, b: &Book, cmd: &Command) -> Result<Outcom
             out.data = json!({"battle": id, "hour": w.warfare.battle(id).map(|x| x.hour), "finished": w.warfare.battle(id).is_none_or(|x| !x.active())});
         }
         "raise" => {
-            let arm = Arm::parse(cmd.str("arm")?).ok_or("nieznany rodzaj wojsk")?;
+            let arm = Arm::parse(cmd.str("arm")?).ok_or("unknown type of troops")?;
             let home = region(w, ctx, cmd).ok().filter(|r| holder(w, *r) == me).unwrap_or(w.country(me).capital);
             let year = w.date.year();
             let c = w.country_mut(me);
@@ -341,7 +341,7 @@ fn group(b: &Battle, k: usize, cmd: &Command) -> Result<Option<Vec<usize>>, Stri
     let mut ids: Vec<usize> = ids.into_iter().filter(|i| b.pieces.get(*i).is_some_and(|p| p.side as usize == k && p.fate == Fate::Fighting)).collect();
     ids.sort();
     ids.dedup();
-    if ids.is_empty() { Err("żaden z zaznaczonych oddziałów nie może już wykonać rozkazu".into()) } else { Ok(Some(ids)) }
+    if ids.is_empty() { Err("none of the selected units can carry out the order any more".into()) } else { Ok(Some(ids)) }
 }
 fn command(p: &mut Plan, kind: &str, x: Option<f64>, y: Option<f64>, attacker: bool, breadth: f64) -> Result<(), String> {
     p.manual = kind != "auto";

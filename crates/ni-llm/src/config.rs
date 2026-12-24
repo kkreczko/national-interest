@@ -97,6 +97,6 @@ impl Store {
     pub fn usage(&self) -> Usage { load(&self.dir.join("usage.json")) }
     pub fn save_usage(&self, u: &Usage) -> Result<(), String> { self.put("usage.json", u) }
     fn put<T: Serialize>(&self, name: &str, v: &T) -> Result<(), String> {
-        write_private(&self.dir.join(name), &serde_json::to_vec_pretty(v).map_err(|e| e.to_string())?).map_err(|e| format!("nie można zapisać {name}: {e}"))
+        write_private(&self.dir.join(name), &serde_json::to_vec_pretty(v).map_err(|e| e.to_string())?).map_err(|e| format!("cannot save {name}: {e}"))
     }
 }

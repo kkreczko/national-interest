@@ -32,11 +32,11 @@ pub fn actions() -> Vec<ActionDef> {
     ]
 }
 
-fn chosen(cmd: &Command) -> Result<usize, String> { field(cmd.str("field")?).ok_or("nieznana dziedzina".into()) }
+fn chosen(cmd: &Command) -> Result<usize, String> { field(cmd.str("field")?).ok_or("unknown field".into()) }
 fn other(w: &World, d: &GameData, cmd: &Command) -> Result<CountryId, String> {
     let c = cmd.country(d, "country")?;
-    if c == cmd.actor { return Err("wskaż inne państwo".into()); }
-    if at_war(w, cmd.actor, c) && cmd.action != "tech.control" { return Err("jesteśmy z tym państwem w stanie wojny".into()); }
+    if c == cmd.actor { return Err("choose another country".into()); }
+    if at_war(w, cmd.actor, c) && cmd.action != "tech.control" { return Err("we are at war with this country".into()); }
     Ok(c)
 }
 pub fn at_war(w: &World, a: CountryId, b: CountryId) -> bool { w.wars.iter().any(|x| x.until.is_none() && ((x.attackers.contains(&a) && x.defenders.contains(&b)) || (x.attackers.contains(&b) && x.defenders.contains(&a)))) }
@@ -47,7 +47,7 @@ fn wanted(w: &World, d: &GameData, cmd: &Command) -> Result<BTreeMap<String, f64
     let c = w.country(cmd.actor);
     let mut now: Vec<f64> = TECH_FIELDS.iter().map(|k| c.tech.focus.get(*k).copied().unwrap_or(0.0)).collect();
     if let Some(o) = cmd.params.get("shares").and_then(Value::as_object) {
-        for (k, x) in o { now[field(k).ok_or("nieznana dziedzina")?] = x.as_f64().filter(|x| x.is_finite() && *x >= 0.0).ok_or("udziały muszą być liczbami nieujemnymi")?; }
+        for (k, x) in o { now[field(k).ok_or("unknown field")?] = x.as_f64().filter(|x| x.is_finite() && *x >= 0.0).ok_or("udziały muszą być liczbami nieujemnymi")?; }
     } else if cmd.action == "tech.strategy" {
         let s = cmd.str("strategy")?;
         let s = STRATEGIES.iter().find(|x| x.0 == s).ok_or("nieznana strategia")?;
@@ -60,7 +60,7 @@ fn wanted(w: &World, d: &GameData, cmd: &Command) -> Result<BTreeMap<String, f64
         for (i, y) in now.iter_mut().enumerate() { *y = if i == f { x } else if rest > 1e-9 { *y / rest * (1.0 - x) } else { (1.0 - x) / (N - 1) as f64 }; }
     }
     let sum: f64 = now.iter().sum();
-    if sum <= 1e-9 { return Err("trzeba finansować choć jedną dziedzinę".into()); }
+    if sum <= 1e-9 { return Err("at least one field must be funded".into()); }
     Ok(TECH_FIELDS.iter().zip(now).map(|(k, x)| (k.to_string(), x / sum)).collect())
 }
 fn moved(c: &Country, v: &BTreeMap<String, f64>) -> f64 { v.iter().map(|(k, x)| (x - c.tech.focus.get(k).copied().unwrap_or(0.0)).abs()).sum::<f64>() / 2.0 }
@@ -89,14 +89,14 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let d = ctx.data;
     let me = cmd.actor;
     let c = w.country(me);
-    if c.tech.level.is_empty() { return Err("brak danych o technologii".into()); }
+    if c.tech.level.is_empty() { return Err("no technology data".into()); }
     let mut p = Preview::default();
     let mut fx = |k: &str, v: f64| { p.effects.insert(k.into(), v); };
     match cmd.action.as_str() {
         "tech.focus" | "tech.strategy" => {
             let v = wanted(w, d, cmd)?;
             let m = moved(c, &v);
-            if m < 0.001 { return Err("ten podział już obowiązuje".into()); }
+            if m < 0.001 { return Err("this allocation is already in force".into()); }
             fx("moved", m);
             p.cost.capital = 0.5 + 6.0 * m;
             if m > 0.35 { p.warnings.push("warn.tech.shake_up".into()); }
@@ -106,12 +106,12 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let mega = cmd.action == "tech.project";
             let id = cmd.str(if mega { "megaproject" } else { "breakthrough" })?;
             let budget = cmd.num("budget")?;
-            if budget <= 0.0 { return Err("kwota musi być dodatnia".into()); }
+            if budget <= 0.0 { return Err("the amount must be positive".into()); }
             let budget = budget.min(MAX_BUDGET);
             let old = c.tech.ventures.iter().find(|v| v.what == id && v.mega == mega);
             if old.is_none() {
                 if let Some(e) = blocked(w, d, me, id, mega) { return Err(e); }
-                if c.tech.ventures.len() >= MAX_VENTURES { return Err("prowadzimy już tyle programów, ile zdołamy nadzorować".into()); }
+                if c.tech.ventures.len() >= MAX_VENTURES { return Err("we are already running as many programmes as we can oversee".into()); }
             }
             let (cost, months) = bill(w, d, me, id, mega).ok_or("nieznany program badawczy")?;
             let (_, _, _, needs, prestige) = terms(crate::stat(d), id, mega).ok_or("nieznany program badawczy")?;
@@ -143,9 +143,9 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "tech.partner" => {
             let v = venture(c, cmd.str("venture")?)?;
             let to = other(w, d, cmd)?;
-            if v.partners.iter().any(|x| x.0 == to) { return Err("to państwo już uczestniczy w programie".into()); }
+            if v.partners.iter().any(|x| x.0 == to) { return Err("this country already takes part in the programme".into()); }
             let share = cmd.num("share")?.clamp(0.05, 0.5);
-            if v.partners.iter().map(|x| x.1).sum::<f64>() + share > 0.8 { return Err("partnerzy pokrywają już większość kosztów".into()); }
+            if v.partners.iter().map(|x| x.1).sum::<f64>() + share > 0.8 { return Err("partners already cover most of the cost".into()); }
             fx("share", share);
             p.success = Some(if agrees_partner(w, d, me, to, v, share) { 1.0 } else { 0.0 });
             p.cost.capital = 1.0;
@@ -155,7 +155,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let (to, f) = (other(w, d, cmd)?, chosen(cmd)?);
             let k = TECH_FIELDS[f];
             let gap = c.tech.year(k) - w.country(to).tech.year(k);
-            if cmd.num("months")? > 0.0 && gap <= 0.3 { return Err("w tej dziedzinie nie mamy im czego pokazać".into()); }
+            if cmd.num("months")? > 0.0 && gap <= 0.3 { return Err("we have nothing to show them in this field".into()); }
             if gap.abs() * 12.0 >= 5.0 { fx("gap", (gap * 12.0).round()); }
             p.cost.capital = if MILITARY.contains(&f) { 3.0 } else { 1.0 };
             if MILITARY.contains(&f) && !allied(w, me, to) { p.warnings.push("warn.tech.leak".into()); }
@@ -164,7 +164,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let (to, f) = (other(w, d, cmd)?, chosen(cmd)?);
             let k = TECH_FIELDS[f];
             let gap = w.country(to).tech.year(k) - c.tech.year(k);
-            if gap <= 0.3 { return Err("w tej dziedzinie nie mają nad nami przewagi".into()); }
+            if gap <= 0.3 { return Err("they have no lead over us in this field".into()); }
             let monthly = fee(w, to, me, f) * c.econ.m.fx;
             if gap.abs() * 12.0 >= 5.0 { fx("gap", (gap * 12.0).round()); }
             fx("monthly", monthly);
@@ -175,7 +175,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let to = other(w, d, cmd)?;
             let level = cmd.num("level")?.clamp(0.0, 1.0);
             let now = c.tech.controls.iter().find(|k| k.country == to).map_or(0.0, |k| k.level);
-            if (level - now).abs() < 0.01 { return Err("taki poziom kontroli już obowiązuje".into()); }
+            if (level - now).abs() < 0.01 { return Err("this level of control is already in force".into()); }
             let before = drive::Ways::build(w, d).at(to, me);
             fx("access_before", before);
             fx("access_after", before * (1.0 - 0.8 * level) / (1.0 - 0.8 * now));
@@ -186,7 +186,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
                 if allied(w, me, to) { p.warnings.push("warn.tech.ally".into()); }
             }
         }
-        _ => return Err(format!("nieznana akcja {}", cmd.action)),
+        _ => return Err(format!("unknown action {}", cmd.action)),
     }
     Ok(p)
 }

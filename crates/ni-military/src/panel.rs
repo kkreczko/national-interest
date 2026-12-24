@@ -25,7 +25,7 @@ pub fn query(w: &World, ctx: &Ctx, b: &Book, v: Viewer, method: &str, p: &Value)
     let name = |q: RegionId| w.name(ctx.data, EntityRef::Region(q), lang);
     let basin = |z: u16| { let d = ctx.data.network.basins.get(z.saturating_sub(w.network.regions) as usize); json!({"id": z.saturating_sub(w.network.regions), "name": d.map(|d| if lang == "pl" { d.name_pl.clone() } else { d.name_en.clone() })}) };
     let who = p["country"].as_str().and_then(|k| ctx.data.find_country(k)).or(p["country"].as_u64().filter(|i| (*i as usize) < w.countries.len()).map(|i| CountryId(i as u16))).or(v.country);
-    let need = || who.ok_or("podaj państwo".to_string());
+    let need = || who.ok_or("choose a country".to_string());
     let foes = |c: CountryId| -> Vec<(usize, CountryId)> { fights(w, c).flat_map(|(i, x)| members(x, 1 - side_of(x, c).unwrap_or(0)).iter().map(move |f| (i, *f)).collect::<Vec<_>>()).collect() };
     let result = match method {
         "air" => need().map(|c| {

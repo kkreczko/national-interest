@@ -79,17 +79,17 @@ fn client(shared: &Arc<Shared>, mut stream: TcpStream, me: &mut Client, token: O
     }
 }
 fn join(shared: &Shared, me: &mut Client, p: &Value) -> Result<Value, String> {
-    let name = p["name"].as_str().ok_or("podaj nazwę gracza")?.to_string();
+    let name = p["name"].as_str().ok_or("enter a player name")?.to_string();
     let r = shared.with_idle(|g| {
         if let Some(q) = g.meta.players.iter_mut().find(|q| q.name == name) {
-            if q.online && q.id != me.player { return Err("ten gracz jest już połączony".into()); }
+            if q.online && q.id != me.player { return Err("this player is already connected".into()); }
             q.online = true;
             return Ok(q.id);
         }
         let data = g.engine.data.clone();
-        let c = data.find_country(p["country"].as_str().unwrap_or_default()).ok_or("nieznane państwo")?;
-        if !g.engine.world.country(c).full() || matches!(g.engine.world.country(c).controller, Controller::Player { .. }) { return Err("to państwo jest zajęte albo niedostępne".into()); }
-        let id = g.meta.players.iter().map(|q| q.id).max().unwrap_or(0).checked_add(1).ok_or("za dużo graczy")?;
+        let c = data.find_country(p["country"].as_str().unwrap_or_default()).ok_or("unknown country")?;
+        if !g.engine.world.country(c).full() || matches!(g.engine.world.country(c).controller, Controller::Player { .. }) { return Err("this country is taken or unavailable".into()); }
+        let id = g.meta.players.iter().map(|q| q.id).max().unwrap_or(0).checked_add(1).ok_or("too many players")?;
         g.engine.execute(control(&data, c, &Controller::Player { player: id }))?;
         g.meta.players.push(Player { id, name, country: Some(c), turn_months: 3, interrupt: 60.0, ready: false, online: true });
         Ok(id)

@@ -1,28 +1,28 @@
 use super::*;
 
 pub fn label(d: &Draft) -> String { if d.kind == "sanctions" { format!("#resolution.sanctions_{}", d.scope) } else { format!("#resolution.{}", d.kind) } }
-fn draft(w: &World, cmd: &Command) -> Result<usize, String> { let id = cmd.num("draft")? as u32; w.orgs.drafts.iter().position(|d| d.id == id && d.stage == Stage::Tabled).ok_or("ten projekt nie czeka już na głosowanie".into()) }
+fn draft(w: &World, cmd: &Command) -> Result<usize, String> { let id = cmd.num("draft")? as u32; w.orgs.drafts.iter().position(|d| d.id == id && d.stage == Stage::Tabled).ok_or("this draft is no longer awaiting a vote".into()) }
 fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Draft, String> {
     let me = cmd.actor;
     let t = cmd.country(ctx.data, "country")?;
     let kind = cmd.str("kind")?.to_string();
-    if !KINDS.contains(&kind.as_str()) { return Err("nieznany rodzaj rezolucji".into()); }
-    if !w.orgs.member("un", me) { return Err("nie mamy głosu w Organizacji Narodów Zjednoczonych".into()); }
-    if t == me && !matches!(kind.as_str(), "peacekeeping" | "lift") { return Err("wybierz inne państwo".into()); }
+    if !KINDS.contains(&kind.as_str()) { return Err("unknown type of resolution".into()); }
+    if !w.orgs.member("un", me) { return Err("we have no vote in the United Nations".into()); }
+    if t == me && !matches!(kind.as_str(), "peacekeeping" | "lift") { return Err("choose another country".into()); }
     let assembly = cmd.str("forum").is_ok_and(|f| f == "assembly");
-    if assembly && !matches!(kind.as_str(), "condemn" | "suspend") { return Err("Zgromadzenie Ogólne może tylko potępić albo zawiesić państwo".into()); }
-    if matches!(kind.as_str(), "suspend" | "expel") && !w.orgs.member("un", t) { return Err("to państwo nie jest członkiem organizacji".into()); }
+    if assembly && !matches!(kind.as_str(), "condemn" | "suspend") { return Err("the General Assembly can only condemn or suspend a state".into()); }
+    if matches!(kind.as_str(), "suspend" | "expel") && !w.orgs.member("un", t) { return Err("this state is not a member of the organisation".into()); }
     let scope = match kind.as_str() { "arms" => "arms".to_string(), "sanctions" => cmd.str("scope").unwrap_or("everything").to_string(), _ => String::new() };
     let issue = agenda::about(w, t);
     let mut d = Draft { kind: kind.clone(), scope, assembly, target: t, victim: issue.and_then(|x| x.victim), sponsor: Some(me), matter: issue.map_or("none".into(), |x| x.key.clone()), gravity: issue.map_or(0.04, |x| x.gravity), tabled: w.date, vote_on: w.date.plus(1), ..Default::default() };
-    if kind == "peacekeeping" && issue.is_none() { return Err("tam nie ma konfliktu, który trzeba by rozdzielać".into()); }
+    if kind == "peacekeeping" && issue.is_none() { return Err("there is no conflict there that needs peacekeepers".into()); }
     if kind == "peacekeeping" { if let Some(v) = d.victim { d.target = v; d.victim = Some(t); } }
-    if kind == "lift" { d.lifts = Some(w.orgs.regimes.iter().filter(|r| r.target == t && r.ended.is_none()).max_by_key(|r| (sanctions::breadth(&r.scope), r.id)).ok_or("Rada nie nałożyła na to państwo sankcji")?.id); }
-    if matches!(kind.as_str(), "arms" | "sanctions") && w.orgs.regimes.iter().any(|r| r.target == t && r.ended.is_none() && (r.scope == d.scope || sanctions::breadth(&r.scope) > sanctions::breadth(&d.scope))) { return Err("takie sankcje już obowiązują".into()); }
-    if w.orgs.mandated(d.target, &kind, w.date).is_some() { return Err("taki mandat już obowiązuje".into()); }
-    if kind == "peacekeeping" && w.orgs.missions.iter().any(|m| m.host == d.target && m.ended.is_none()) { return Err("misja już tam działa".into()); }
-    if w.orgs.drafts.iter().any(|x| x.target == d.target && x.kind == d.kind && x.scope == d.scope && x.assembly == assembly && (x.stage == Stage::Tabled || x.closed.is_some_and(|c| w.date.months_since(c) < if x.stage == Stage::Passed { 12 } else { 9 }))) { return Err("ta sprawa była już niedawno na porządku obrad".into()); }
-    if matches!(cmd.source, Source::Algorithm) && w.orgs.drafts.iter().filter(|x| x.stage == Stage::Tabled && x.assembly == assembly).count() >= 2 { return Err("porządek obrad jest pełny".into()); }
+    if kind == "lift" { d.lifts = Some(w.orgs.regimes.iter().filter(|r| r.target == t && r.ended.is_none()).max_by_key(|r| (sanctions::breadth(&r.scope), r.id)).ok_or("the Council has imposed no sanctions on this state")?.id); }
+    if matches!(kind.as_str(), "arms" | "sanctions") && w.orgs.regimes.iter().any(|r| r.target == t && r.ended.is_none() && (r.scope == d.scope || sanctions::breadth(&r.scope) > sanctions::breadth(&d.scope))) { return Err("such sanctions are already in force".into()); }
+    if w.orgs.mandated(d.target, &kind, w.date).is_some() { return Err("such a mandate is already in force".into()); }
+    if kind == "peacekeeping" && w.orgs.missions.iter().any(|m| m.host == d.target && m.ended.is_none()) { return Err("a mission is already there".into()); }
+    if w.orgs.drafts.iter().any(|x| x.target == d.target && x.kind == d.kind && x.scope == d.scope && x.assembly == assembly && (x.stage == Stage::Tabled || x.closed.is_some_and(|c| w.date.months_since(c) < if x.stage == Stage::Passed { 12 } else { 9 }))) { return Err("this matter was on the agenda recently".into()); }
+    if matches!(cmd.source, Source::Algorithm) && w.orgs.drafts.iter().filter(|x| x.stage == Stage::Tabled && x.assembly == assembly).count() >= 2 { return Err("the agenda is full".into()); }
     Ok(d)
 }
 pub fn voters(w: &World, d: &Draft) -> Vec<CountryId> { if d.assembly { vote::electors(w) } else { w.orgs.council(w.date) } }
@@ -63,16 +63,16 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         "vote" => {
             let d = &w.orgs.drafts[draft(w, cmd)?];
-            if !voters(w, d).contains(&me) { return Err("nie głosujemy w tej sprawie".into()); }
+            if !voters(w, d).contains(&me) { return Err("we have no vote on this matter".into()); }
             let v = cmd.str("vote")?;
-            if !["yes", "no", "abstain"].contains(&v) { return Err("nieznany krok".into()); }
+            if !["yes", "no", "abstain"].contains(&v) { return Err("unknown step".into()); }
             if v == "no" && !d.assembly && w.orgs.permanent.contains(&me) { let (r, l) = veto_price(w, me, d); p.cost.capital = 4.0 + 8.0 * d.gravity; p.effects.insert("relations".into(), -r); p.effects.insert("isolation".into(), l); p.warnings.push("warn.veto_image".into()); }
         }
         "lobby" => {
             let d = &w.orgs.drafts[draft(w, cmd)?];
             let on = cmd.country(ctx.data, "country")?;
-            if on == me || !voters(w, d).contains(&on) { return Err("to państwo nie głosuje w tej sprawie".into()); }
-            if d.pushes.iter().filter(|x| x.by == me && x.on == on).count() >= 2 { return Err("to państwo zna już nasze argumenty".into()); }
+            if on == me || !voters(w, d).contains(&on) { return Err("this state has no vote on this matter".into()); }
+            if d.pushes.iter().filter(|x| x.by == me && x.on == on).count() >= 2 { return Err("this state has already heard our arguments".into()); }
             let means = cmd.str("means")?;
             let share = cmd.opt_num("share", 0.0002).clamp(0.0001, 0.005);
             let sign = if cmd.str("side")? == "for" { 1.0 } else { -1.0 };
@@ -95,16 +95,16 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         "veto_threat" => {
             let d = &w.orgs.drafts[draft(w, cmd)?];
-            if d.assembly || !w.orgs.permanent.contains(&me) { return Err("prawo weta mają tylko stali członkowie Rady".into()); }
-            if d.warned.contains(&me) { return Err("już zapowiedzieliśmy weto".into()); }
+            if d.assembly || !w.orgs.permanent.contains(&me) { return Err("only permanent members of the Council have a veto".into()); }
+            if d.warned.contains(&me) { return Err("we have already announced a veto".into()); }
             p.cost.capital = 4.0;
             p.effects.insert("relations".into(), -0.4 * veto_price(w, me, d).0);
         }
         _ => {
-            if !w.orgs.member("un", me) { return Err("nie mamy głosu w Organizacji Narodów Zjednoczonych".into()); }
-            if w.orgs.permanent.contains(&me) { return Err("mamy stałe miejsce w Radzie".into()); }
-            if w.orgs.seats.iter().any(|s| s.country == me && s.until >= w.date) { return Err("mamy już miejsce w Radzie".into()); }
-            if w.orgs.running.contains_key(&me) { return Err("już kandydujemy".into()); }
+            if !w.orgs.member("un", me) { return Err("we have no vote in the United Nations".into()); }
+            if w.orgs.permanent.contains(&me) { return Err("we have a permanent seat on the Council".into()); }
+            if w.orgs.seats.iter().any(|s| s.country == me && s.until >= w.date) { return Err("we already have a seat on the Council".into()); }
+            if w.orgs.running.contains_key(&me) { return Err("we are already a candidate".into()); }
             p.cost.capital = 8.0;
             p.success = Some(if member::field(w, me).iter().take(2).any(|x| x.0 == me) { 0.9 } else { 0.3 });
         }

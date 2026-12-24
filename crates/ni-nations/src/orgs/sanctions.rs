@@ -47,21 +47,21 @@ pub fn close(w: &mut World, id: u32, cause: CauseId) {
 
 pub fn preview(w: &World, cmd: &Command) -> Result<Preview, String> {
     let id = cmd.num("regime")? as u32;
-    let r = w.orgs.regimes.iter().find(|r| r.id == id && r.ended.is_none()).ok_or("te sankcje już nie obowiązują")?;
-    if r.target == cmd.actor { return Err("te sankcje dotyczą nas".into()); }
-    if !w.orgs.member("un", cmd.actor) { return Err("nie jesteśmy członkiem tej organizacji".into()); }
+    let r = w.orgs.regimes.iter().find(|r| r.id == id && r.ended.is_none()).ok_or("these sanctions are no longer in force")?;
+    if r.target == cmd.actor { return Err("these sanctions target us".into()); }
+    if !w.orgs.member("un", cmd.actor) { return Err("we are not a member of this organisation".into()); }
     let evades = r.evaders.iter().any(|e| e.country == cmd.actor);
     let mut p = Preview::default();
     match cmd.str("step")? {
-        "evade" => { if evades { return Err("już omijamy te sankcje".into()); } p.cost.capital = 3.0; p.effects.insert("trade_regained".into(), trade_share(w, cmd.actor, r.target)); p.warnings.push("warn.evasion".into()); p.winners.push((cref(r.target), 0.3, "why.relations".into())); }
-        "enforce" => { if !evades { return Err("już przestrzegamy tych sankcji".into()); } p.cost.capital = 2.0; p.losers.push((cref(r.target), -0.2, "why.relations".into())); }
-        _ => return Err("nieznany krok".into()),
+        "evade" => { if evades { return Err("we are already evading these sanctions".into()); } p.cost.capital = 3.0; p.effects.insert("trade_regained".into(), trade_share(w, cmd.actor, r.target)); p.warnings.push("warn.evasion".into()); p.winners.push((cref(r.target), 0.3, "why.relations".into())); }
+        "enforce" => { if !evades { return Err("we already enforce these sanctions".into()); } p.cost.capital = 2.0; p.losers.push((cref(r.target), -0.2, "why.relations".into())); }
+        _ => return Err("unknown step".into()),
     }
     Ok(p)
 }
 pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
     let (me, id) = (cmd.actor, cmd.num("regime")? as u32);
-    let i = w.orgs.regimes.iter().position(|r| r.id == id).ok_or("te sankcje już nie obowiązują")?;
+    let i = w.orgs.regimes.iter().position(|r| r.id == id).ok_or("these sanctions are no longer in force")?;
     let r = w.orgs.regimes[i].clone();
     let cause = w.cause(Some(me), "cause.un_compliance", args! {"from" => cref(me), "to" => cref(r.target)}, true);
     if cmd.str("step")? == "evade" {

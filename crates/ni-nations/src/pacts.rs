@@ -18,13 +18,13 @@ pub fn defs() -> Vec<ActionDef> {
 pub fn broken(w: &World, a: CountryId, b: CountryId) -> bool { let k = (a.min(b), a.max(b)); w.diplomacy.broken.iter().any(|x| (x.0, x.1) == k) }
 fn nation(c: &Country) -> f64 { let (mut s, mut n) = (0.0, 0.0); for g in c.regions.iter().flat_map(|r| &r.groups) { s += g.views[3] * g.size; n += g.size; } s / f64::max(n, 1e-9) }
 fn invited(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Vec<CountryId>, String> {
-    let v = cmd.params.get("members").ok_or("podaj zaproszone państwa")?;
+    let v = cmd.params.get("members").ok_or("name the invited states")?;
     let names: Vec<String> = match v { Value::Array(a) => a.iter().filter_map(|x| x.as_str().map(String::from)).collect(), Value::String(s) => s.split([',', ';', ' ']).map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect(), _ => vec![] };
-    let mut out: Vec<CountryId> = names.iter().map(|n| ctx.data.find_country(n).or_else(|| match n.parse() { Ok(EntityRef::Country(c)) if c.i() < w.countries.len() => Some(c), _ => None }).ok_or(format!("nieznane państwo {n}"))).collect::<Result<_, _>>()?;
+    let mut out: Vec<CountryId> = names.iter().map(|n| ctx.data.find_country(n).or_else(|| match n.parse() { Ok(EntityRef::Country(c)) if c.i() < w.countries.len() => Some(c), _ => None }).ok_or(format!("unknown country {n}"))).collect::<Result<_, _>>()?;
     out.retain(|c| *c != cmd.actor);
     out.sort_unstable();
     out.dedup();
-    if out.is_empty() { Err("podaj zaproszone państwa".into()) } else { Ok(out) }
+    if out.is_empty() { Err("name the invited states".into()) } else { Ok(out) }
 }
 fn kind(union: bool) -> TreatyKind { if union { TreatyKind::CustomsUnion } else { TreatyKind::DefensePact } }
 pub fn joining(w: &World, ctx: &Ctx, t: CountryId, f: CountryId, union: bool, name: &str) -> Vec<(&'static str, f64)> {
@@ -46,35 +46,35 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     match cmd.action.trim_start_matches("nations.") {
         "diplomatic_ties" => {
             let t = cmd.country(ctx.data, "country")?;
-            if t == me { return Err("wybierz inne państwo".into()); }
+            if t == me { return Err("choose another country".into()); }
             let cut = broken(w, me, t);
             match cmd.str("step")? {
                 "break" => {
-                    if cut { return Err("stosunki są już zerwane".into()); }
+                    if cut { return Err("ties are already severed".into()); }
                     p.cost.capital = if allied(w, me, t) { 16.0 } else { 7.0 };
                     p.effects.insert("relations".into(), -45.0);
                     p.warnings.push("warn.ties_broken".into());
                     if allied(w, me, t) { p.warnings.push("warn.trust".into()); }
                     p.losers.push((cref(t), -0.4, "why.relations".into()));
                 }
-                "expel" => { if cut { return Err("stosunki są już zerwane".into()); } p.cost.capital = 3.0; p.effects.insert("relations".into(), -14.0); }
+                "expel" => { if cut { return Err("ties are already severed".into()); } p.cost.capital = 3.0; p.effects.insert("relations".into(), -14.0); }
                 "restore" => {
-                    if !cut { return Err("stosunki nie są zerwane".into()); }
-                    if at_war(w, me, t) { return Err("najpierw pokój".into()); }
+                    if !cut { return Err("ties are not severed".into()); }
+                    if at_war(w, me, t) { return Err("peace first".into()); }
                     p.cost.capital = 5.0;
                     let s = w.diplomacy.score(me, t) / 100.0 + 0.55;
                     if !answers_himself(w, t) { p.success = Some(if s > 0.0 { 1.0 } else { 0.0 }); }
                     if s <= 0.0 { p.warnings.push("warn.they_refuse".into()); }
                 }
-                _ => return Err("nieznany krok".into()),
+                _ => return Err("unknown step".into()),
             }
         }
         "found_bloc" => {
             let name = cmd.str("name")?.trim().to_string();
-            if name.is_empty() || name.chars().count() > 40 || BLOCS.contains(&name.as_str()) || w.diplomacy.founded.iter().any(|f| f.name.to_lowercase() == name.to_lowercase()) { return Err("ta nazwa jest zajęta albo niepoprawna".into()); }
+            if name.is_empty() || name.chars().count() > 40 || BLOCS.contains(&name.as_str()) || w.diplomacy.founded.iter().any(|f| f.name.to_lowercase() == name.to_lowercase()) { return Err("this name is taken or invalid".into()); }
             let union = cmd.str("kind")? == "union";
             let list = invited(w, ctx, cmd)?;
-            if list.len() > 40 { return Err("za dużo zaproszonych państw".into()); }
+            if list.len() > 40 { return Err("too many invited states".into()); }
             let mut yes = 0;
             for t in &list { let s = total(&joining(w, ctx, *t, me, union, &name)); if s > 0.0 { yes += 1; p.winners.push((cref(*t), s.min(1.0), "why.will_join".into())); } else { p.losers.push((cref(*t), s.max(-1.0), "why.will_not_join".into())); } }
             p.cost.capital = 14.0 + 1.0 * list.len() as f64;
@@ -84,11 +84,11 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         "bloc_stance" => {
             let b = cmd.str("bloc")?;
-            if !w.country(me).in_bloc(b) { return Err("nie należymy do tego bloku".into()); }
+            if !w.country(me).in_bloc(b) { return Err("we are not in this bloc".into()); }
             let topic = cmd.str("topic")?;
-            if !TOPICS.contains(&topic) { return Err("nieznany temat".into()); }
+            if !TOPICS.contains(&topic) { return Err("unknown topic".into()); }
             let yes = cmd.str("stance")? == "support";
-            if w.diplomacy.stands.iter().any(|s| s.country == me && s.bloc == b && s.topic == topic && s.support == yes) { return Err("już zajęliśmy takie stanowisko".into()); }
+            if w.diplomacy.stands.iter().any(|s| s.country == me && s.bloc == b && s.topic == topic && s.support == yes) { return Err("we have already taken this stance".into()); }
             p.cost.capital = if topic == "primacy" && !yes { 9.0 } else { 4.0 };
             p.effects.insert("relations".into(), if yes { 2.0 } else if topic == "primacy" { -9.0 } else { -5.0 });
             p.effects.insert("blocked_share".into(), against(w, b, topic, Some((me, yes))));
@@ -96,10 +96,10 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         _ => {
             let t = cmd.country(ctx.data, "country")?;
-            if t == me { return Err("wybierz inne państwo".into()); }
+            if t == me { return Err("choose another country".into()); }
             let what = cmd.str("what")?;
-            if !VOWS.contains(&what) { return Err("nieznana obietnica".into()); }
-            if w.diplomacy.vows.iter().any(|v| v.from == me && v.about == t && v.what == what) { return Err("taka obietnica już padła".into()); }
+            if !VOWS.contains(&what) { return Err("unknown pledge".into()); }
+            if w.diplomacy.vows.iter().any(|v| v.from == me && v.about == t && v.what == what) { return Err("this pledge has already been made".into()); }
             p.cost.capital = 2.0;
             if wars_of(w, t).next().is_some() { p.effects.insert("relations".into(), -7.0); }
         }

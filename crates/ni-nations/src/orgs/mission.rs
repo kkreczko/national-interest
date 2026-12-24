@@ -93,16 +93,16 @@ pub fn receive(w: &mut World, c: CountryId, usd: f64) {
     e.ledger.pay(fx, gov, usd * rate, Flow::ForeignAid);
 }
 
-fn find(w: &World, cmd: &Command) -> Result<usize, String> { let id = cmd.num("mission")? as u32; w.orgs.missions.iter().position(|m| m.id == id && m.ended.is_none()).ok_or("ta misja już się skończyła".into()) }
+fn find(w: &World, cmd: &Command) -> Result<usize, String> { let id = cmd.num("mission")? as u32; w.orgs.missions.iter().position(|m| m.id == id && m.ended.is_none()).ok_or("this mission has already ended".into()) }
 pub fn preview(w: &World, cmd: &Command) -> Result<Preview, String> {
     let m = &w.orgs.missions[find(w, cmd)?];
     let me = cmd.actor;
-    if !w.orgs.member("un", me) { return Err("nie jesteśmy członkiem tej organizacji".into()); }
-    if m.host == me || m.other == Some(me) { return Err("strona konfliktu nie może wysłać żołnierzy misji".into()); }
+    if !w.orgs.member("un", me) { return Err("we are not a member of this organisation".into()); }
+    if m.host == me || m.other == Some(me) { return Err("a party to the conflict cannot send peacekeepers".into()); }
     let c = w.country(me);
     let n = cmd.num("troops")?.clamp(0.0, 0.1 * c.military.personnel);
     let have = m.troops.iter().find(|t| t.0 == me).map_or(0.0, |t| t.1);
-    if n < 1.0 && have == 0.0 { return Err("nie mamy tam żołnierzy".into()); }
+    if n < 1.0 && have == 0.0 { return Err("we have no troops there".into()); }
     let mut p = Preview::default();
     p.cost.capital = if n > have { 3.0 } else { 1.0 };
     p.effects.insert("monthly_cost".into(), n * (COST - REFUND) * c.econ.m.fx);
