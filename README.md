@@ -14,7 +14,7 @@ The game is played in Polish or English; the language can be switched in the set
 | ![Diplomacy](docs/screenshots/diplomacy.jpg) Relations, treaties and threats, with the war in Ukraine on the map behind. | ![Battle](docs/screenshots/battle.jpg) A battle you command with orders: axis of attack, reserves, artillery. |
 | ![Crisis staff](docs/screenshots/crisis.jpg) The crisis staff: hours on the clock, advisers who disagree, options with uncertain odds. | ![Newspaper](docs/screenshots/newspaper.jpg) The press after a turn, written from what really happened in the simulation. |
 | ![Society](docs/screenshots/society.jpg) Faiths, public health and generations, next to opinion and social groups. | ![Map layer](docs/screenshots/layer.jpg) One of the map layers: religious practice by region. |
-| ![Scenarios](docs/screenshots/scenarios.jpg) Ready-made scenarios: party programmes and the meme plan. | |
+| ![Scenarios](docs/screenshots/scenarios.jpg) Ready-made scenarios: party programmes and the meme plan. | ![Cards](docs/screenshots/cards.jpg) Hover over any figure: what it is made of, what it affects, what you can do, and a card inside a card. |
 
 ## Installing
 
@@ -64,6 +64,10 @@ The top bar shows what limits you:
 - **political capital**: the government's weight. Laws, decrees, appointments and hard decisions spend it;
 - **covert points**: the capacity of your services for secret operations;
 - **approval**, **stability**, growth, inflation and unemployment: the consequences.
+
+### Finding out why
+
+Rest the pointer on a figure, a term, a person or an action and a card opens: what it is, the parts it is made of with their values, the chain of reasons behind a change, what it in turn affects, and the levers you have, as buttons that take you there. Words inside a card are links to further cards, so you can follow a deficit down to pensions and from pensions to the retirement age without leaving the screen. A card stays when the pointer rests on it for half a second or when you press T; Esc closes the last one. For other states a card shows what your services know: an exact figure, an estimate with its range, or nothing. So far the top bar and the Cabinet, Economy and Finances panels are covered; the rest follows.
 
 ### What you do
 
