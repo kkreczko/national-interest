@@ -48,6 +48,19 @@ The client connects to a local server over TCP. It shares no code with it, so mu
 - Bilateral trade: supplier shares react to price with tariff and transport, have inertia, and know sanctions and contracts.
 - Routes are computed on the road, rail, sea, pipeline and power networks; capacity limits deliveries and raises cost.
 
+### Borders and transit
+- `World.borders.orders` holds the regimes: who sets one, towards whom (`None` = everyone), for which lane (`people, goods, transit, pipes, ports, air`) and at which level. No order means open. Every order has a reason (`why`) and a `CauseId`.
+- `World.borders.shut` holds for every shut edge the list of reasons `{who, since, cause, kind}`. `World::derive_borders` alone turns that list into `Edge.closed`, and checks and reduced flows into `Edge.hold` (0.35 of capacity lost to full checks, 0.6 to a reduced pipeline). An edge closed by someone else is adopted into the list as `other`, or as `derelict` when it has no capacity.
+- Routes: a shut crossing drops out. A transit ban or closed ports aimed at a state apply only to routes from or to it, so a separate search is run only for the pairs whose usual route breaks a rule. A fee is a share of the cargo's value; it is added to the route's cost when a route is chosen, to the buyer's bill, and is paid to the transit state. Permits cap the tonnage and make crowded routes dearer. A pair of states with no route left keeps an air bridge at 1800 USD a tonne and 12% of capacity.
+- Transit earns more than fees: foreign buyers of freight services choose a carrier state less when less cargo crosses it than usual.
+- People: a closure or checks cut migration, refugee arrivals, tourism and the spread of an epidemic between the two states. `RegionEcon.cut` lowers the efficiency of plants in border regions (lost commuters and local trade) and in regions cut off from their own country.
+- The airspace has no edges of its own. A closure is a cost on travel and services between the closing state and its target, and a smaller one for pairs whose straight line between capitals runs close to the closing state.
+- Smuggling grows with closed goods borders, checks, bans and fees (`shadow.transit`).
+- Restrictions that already follow from the situation on the first day (wars, sanctions, exclaves) are recorded as `inherited`: they are shown, but have no further effect, because the starting data were measured with them in force. Lifting one is a gesture; tightening one is a new order.
+- States run by the algorithm act once a month for a reason found in the simulation: war, tension, an epidemic next door, refugees, a trade dispute, pressure on a dependent neighbour, sanctions, or an answer in kind. They stand down when the reason is gone, and then leave the matter alone for 14 months.
+- Protest: farmers grow angry when food imports from a neighbour rise above what they are used to, hauliers when a neighbour restricts goods or transit. Anger builds up over months, and only where assembly is allowed. A blockade ends through a concession, the police or exhaustion.
+- An internal EU border restricted for six months draws a warning, then a fine every six months. Restrictions on goods, transit, ports and pipelines count as barriers in a trade dispute, and a lost case lifts them.
+
 ### Society
 - A region has an age × education structure and 10 social groups with size, income, account, views, approval and radicalism.
 - Views: 4 axes from −1 to 1: `econ` (left–right), `social` (progress–tradition), `auth` (liberty–order), `foreign` (openness–sovereignty). Parties, people, media and laws have the same axes.

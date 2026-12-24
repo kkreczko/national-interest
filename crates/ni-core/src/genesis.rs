@@ -138,12 +138,12 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
     let node = |k: &str| data.find_region(k).map(|r| r.0).or_else(|| data.network.basins.iter().position(|b| b.id == k).map(|i| (nr + i) as u16));
     let edges = data.network.edges.iter().enumerate().filter_map(|(i, e)| {
         let mode = match e.mode.as_str() { "road" => Mode::Road, "rail" => Mode::Rail, "sea" => Mode::Sea, "pipeline_oil" => Mode::PipelineOil, "pipeline_gas" => Mode::PipelineGas, "power" => Mode::Power, _ => return None };
-        Some(Edge { a: node(&e.a)?, b: node(&e.b)?, mode, km: e.km, capacity: e.capacity, load: 0.0, damage: 0.0, closed: e.capacity <= 0.0, def: Some(i as u32) })
+        Some(Edge { a: node(&e.a)?, b: node(&e.b)?, mode, km: e.km, capacity: e.capacity, load: 0.0, damage: 0.0, closed: e.capacity <= 0.0, def: Some(i as u32), hold: 0.0 })
     }).collect();
     let mut w = World {
         seed, date: start, week: 0, settings: Settings { lang: lang.into(), edited: false, start }, countries, region_loc, people: vec![], ties: Ties::default(),
         network: Network { regions: nr as u16, edges, projects: vec![] }, trade: Trade::default(), diplomacy: Diplomacy::new(nc),
-        crypto: vec![], gangs: vec![], ops: vec![], wars: vec![], causes: vec![], events: vec![], impacts: vec![], talks: vec![], climate: Climate::default(), progress: Progress::default(), warfare: Warfare::default(), orgs: Orgs::default(), plagues: Plagues::default(), territory: Territory::default(), info: Info::default(),
+        crypto: vec![], gangs: vec![], ops: vec![], wars: vec![], causes: vec![], events: vec![], impacts: vec![], talks: vec![], climate: Climate::default(), progress: Progress::default(), warfare: Warfare::default(), orgs: Orgs::default(), plagues: Plagues::default(), territory: Territory::default(), info: Info::default(), borders: Borders::default(),
     };
     if let Some(x) = data.extra("nations/setup.json") { nations(&mut w, data, &x); }
     for k in data.dormant.iter().filter(|k| k.autonomy > 0.0) { for r in k.regions.iter().filter_map(|r| data.find_region(r)) { w.territory.rule.insert(r, Selfrule { autonomy: k.autonomy, since: start, ..Default::default() }); } }

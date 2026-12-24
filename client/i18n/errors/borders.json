@@ -1,0 +1,66 @@
+[
+ [
+  "ten poziom nie pasuje do tej sprawy",
+  "this level does not fit this matter"
+ ],
+ [
+  "wskaż sąsiada",
+  "name the neighbour"
+ ],
+ [
+  "wskaż państwo",
+  "name the country"
+ ],
+ [
+  "nie mamy lądowej granicy z tym państwem",
+  "we share no land border with this country"
+ ],
+ [
+  "przez granicę z tym państwem nie biegnie żaden rurociąg ani linia energetyczna",
+  "no pipeline or power line crosses the border with this country"
+ ],
+ [
+  "nie mamy portów morskich",
+  "we have no seaports"
+ ],
+ [
+  "ten region nie należy do wskazanego państwa",
+  "this region does not belong to the named country"
+ ],
+ [
+  "ten region nie jest odcięty od reszty swojego kraju",
+  "this region is not cut off from the rest of its country"
+ ],
+ [
+  "to jest już otwarte",
+  "this is already open"
+ ],
+ [
+  "to nie jest przejście graniczne",
+  "this is not a border crossing"
+ ],
+ [
+  "tego przejścia nie ma na naszej granicy",
+  "this crossing is not on our border"
+ ],
+ [
+  "to przejście jest już zamknięte",
+  "this crossing is already shut"
+ ],
+ [
+  "to nie my trzymamy to przejście zamknięte",
+  "we are not the ones keeping this crossing shut"
+ ],
+ [
+  "przez to przejście nic nie jeździ",
+  "nothing runs through this crossing"
+ ],
+ [
+  "ta blokada już się skończyła",
+  "this blockade is over"
+ ],
+ [
+  "nieznana odpowiedź",
+  "unknown answer"
+ ]
+]

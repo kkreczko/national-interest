@@ -57,6 +57,7 @@ pub fn in_force(c: &Country, data: &GameData, op: &LawOp) -> bool {
         LawOp::Privatize { firm, .. } => c.firms.get(firm.idx()).is_some_and(|f| f.ownership != Ownership::State),
         LawOp::Institution { institution, .. } => c.institutions.list.get(institution).is_some_and(|i| statute::change(i.now, op) == i.now),
         LawOp::Ban { on: false, .. } | LawOp::Limit { on: false, .. } | LawOp::Declaration { on: false, .. } => !c.measures.iter().any(|m| reform::subject_key(data, &m.op) == reform::subject_key(data, op)),
+        LawOp::Border { country, matter, level, .. } if level == "open" => !c.measures.iter().any(|m| matches!(&m.op, LawOp::Border { country: a, matter: b, .. } if a == country && b == matter)),
         _ => c.measures.iter().any(|m| m.op == *op || c.politics.delivery.full(m) == *op),
     }
 }
@@ -86,6 +87,11 @@ pub fn ideology(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], v: &Vie
             LawOp::Embargo { country, on, good } => {
                 let foe = data.find_country(country).map_or(0.0, |k| -w.diplomacy.score(c, k) / 100.0);
                 (foe * 0.6 - 0.05 + dot([0.0, 0.0, 0.1, 0.3], 0.5)) * if *on { 1.0 } else { -1.0 } * if good.is_some() { 0.6 } else { 1.0 }
+            }
+            LawOp::Border { country, matter, level, .. } => {
+                let foe = country.as_ref().and_then(|k| data.find_country(k)).map_or(0.0, |k| -w.diplomacy.score(c, k) / 100.0);
+                let k = Bar::parse(level).map_or(0.0, |l| if l == Bar::Open { -0.5 } else { l.weight() });
+                (foe * 0.5 - 0.05 + if matter == "people" { dot([0.0, -0.3, 0.3, 0.7], 0.6) } else { dot([-0.2, 0.0, 0.1, 0.4], 0.5) }) * k
             }
             LawOp::ExportBan { on, .. } => dot([-0.4, 0.0, 0.2, 0.6], if *on { 0.5 } else { -0.5 }),
             LawOp::Subsidy { rate, .. } => dot([-0.5, 0.0, 0.0, 0.3], rate * 1.5),

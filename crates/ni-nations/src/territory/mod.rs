@@ -109,7 +109,7 @@ pub fn retire(w: &mut World, ch: &Change) {
         }
     }
     let iso = w.country(a).iso3.clone();
-    for c in &mut w.countries { c.measures.retain(|m| !matches!(&m.op, LawOp::Embargo { country, .. } if *country == iso)); c.ai.posture.remove(&a); }
+    for c in &mut w.countries { c.measures.retain(|m| !matches!(&m.op, LawOp::Embargo { country, .. } | LawOp::Border { country: Some(country), .. } if *country == iso)); c.ai.posture.remove(&a); }
     let o = &mut w.orgs;
     for (k, b) in &mut o.bodies { if b.standing[a.i()] == orgs_member() { b.standing[a.i()] = Default::default(); if ch.kind == Passing::Union && k != "court" { b.standing[to.i()] = orgs_member(); } } }
     for p in &mut o.permanent { if *p == a { *p = to; } }

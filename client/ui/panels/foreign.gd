@@ -1,13 +1,14 @@
 extends PanelBase
 
 const Orgs := preload("res://ui/panels/orgs.gd")
+const Crossings := preload("res://ui/panels/crossings.gd")
 const Land := preload("res://ui/panels/land.gd")
 
 func title() -> String:
 	return Kit.t("panel.foreign")
 
 func tabs() -> Array:
-	return ["relations", "offers", "treaties", "blocs", "borders", "orgs"]
+	return ["relations", "offers", "treaties", "blocs", "borders", "crossings", "orgs"]
 
 func fill(t: String) -> void:
 	match t:
@@ -16,6 +17,7 @@ func fill(t: String) -> void:
 		"treaties": await _treaties()
 		"blocs": await _blocs()
 		"borders": await Land.world(self)
+		"crossings": await Crossings.fill(self)
 		"orgs": await Orgs.fill(self)
 
 func _relations() -> void:

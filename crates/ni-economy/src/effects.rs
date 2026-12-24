@@ -20,6 +20,10 @@ pub fn embargoes(d: &GameData, w: &mut World) {
             for k in [Some(c.id), other].into_iter().flatten() { let l = &mut last[k.i()]; if l.is_none_or(|x| x.0 < m.since) { *l = Some((m.since, m.cause)); } }
         }
     }
+    for o in w.borders.live().filter(|o| matches!(o.matter, Lane::Goods | Lane::Pipes | Lane::Transit | Lane::Ports) && o.since >= recent) {
+        let Some(cause) = o.cause else { continue };
+        for k in [Some(o.by), o.on].into_iter().flatten() { let l = &mut last[k.i()]; if l.is_none_or(|x| x.0 < o.since) { *l = Some((o.since, cause)); } }
+    }
     for (c, l) in w.countries.iter_mut().zip(last) { c.econ.x.embargo = l.map(|x| x.1); }
 }
 

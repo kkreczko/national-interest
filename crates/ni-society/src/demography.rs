@@ -146,7 +146,7 @@ pub fn migrate(w: &mut World, p: &P) {
     let world: f64 = pops.iter().sum();
     let mean = appeal.iter().zip(&pops).map(|(a, n)| a * n).sum::<f64>() / world.max(1e-9);
     let leave: Vec<f64> = appeal.iter().zip(&pops).map(|(a, n)| n * 0.0014 / 12.0 * ((mean - a) * 0.55 + 0.35).clamp(0.02, 6.0)).collect();
-    let enter: Vec<f64> = w.countries.iter().zip(&appeal).zip(&pops).map(|((c, a), n)| n.powf(0.75) * ((a - mean) * 0.9).clamp(-2.0, 3.0).exp() * (0.15 + 1.7 * p.get(c, "immigration")) * (1.25 - 0.5 * p.get(c, "border_control"))).collect();
+    let enter: Vec<f64> = w.countries.iter().zip(&appeal).zip(&pops).map(|((c, a), n)| n.powf(0.75) * ((a - mean) * 0.9).clamp(-2.0, 3.0).exp() * (0.15 + 1.7 * p.get(c, "immigration")) * (1.25 - 0.5 * p.get(c, "border_control")) * w.borders.welcome(c.id)).collect();
     let (out, room): (f64, f64) = (leave.iter().sum(), enter.iter().sum());
     let mut pool = [[0.0; 3]; AGE_BANDS];
     let young = |i: usize| match i { 0..=2 => 0.5, 3..=7 => 1.9, 8..=10 => 0.9, _ => 0.25 };

@@ -173,9 +173,11 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P) {
     let live: Vec<usize> = (0..list.len()).filter(|i| list[*i].over.is_none()).collect();
     let mut toll = vec![[0.0f64; 5]; w.countries.len()];
     if !live.is_empty() {
-        let roads = trips(w);
+        let guarded = w.borders.active();
+        let mut roads = trips(w);
+        if guarded { for (a, b) in w.borders.pairs() { let k = w.borders.contact(a, b) as f32; roads[a.i()][b.i()] *= k; roads[b.i()][a.i()] *= k; } }
         let mut near: Vec<Vec<u16>> = vec![vec![]; w.region_loc.len()];
-        for e in &w.network.edges { let (a, b) = (e.a as usize, e.b as usize); if a < near.len() && b < near.len() && !e.closed && matches!(e.mode, Mode::Road | Mode::Rail | Mode::Sea) { near[a].push(b as u16); near[b].push(a as u16); } }
+        for e in &w.network.edges { let (a, b) = (e.a as usize, e.b as usize); if a < near.len() && b < near.len() && (!e.closed || guarded && e.capacity > 0.0) && matches!(e.mode, Mode::Road | Mode::Rail | Mode::Sea) { near[a].push(b as u16); near[b].push(a as u16); } }
         for i in &live { spread(w, ctx, p, &mut list[*i], &roads, &near, &mut toll); }
     }
     w.plagues.list = list;
@@ -190,6 +192,7 @@ fn spread(w: &mut World, ctx: &Ctx, p: &P, g: &mut Plague, roads: &[Vec<f32>], n
     let nc = w.countries.len();
     let shares: Vec<Vec<f64>> = w.countries.iter().map(|c| { let s: Vec<f64> = c.regions.iter().map(|r| r.pop.total() * (r.econ.gdp_y / r.pop.total().max(1e-9)).max(1e-6).sqrt() * if r.id == c.capital { 1.6 } else { 1.0 }).collect(); let n: f64 = s.iter().sum(); s.into_iter().map(|x| x / n.max(1e-12)).collect() }).collect();
     let before: Vec<f64> = g.spots.iter().map(|s| s.new).collect();
+    let guarded = w.borders.active();
     let bars: Vec<f64> = w.countries.iter().map(|c| c.society.response.borders).collect();
     let mut news = vec![0.0; nr];
     let mut rng = ctx.rng("plague.travel", g.id as u64);
@@ -218,7 +221,7 @@ fn spread(w: &mut World, ctx: &Ctx, p: &P, g: &mut Plague, roads: &[Vec<f32>], n
         }
         for r in 0..nr {
             if g.spots[r].e + g.spots[r].i > 0.0 { continue; }
-            let push: f64 = near[r].iter().map(|n| { let n = *n as usize; g.spots[n].i * pops[n].min(pops[r]) * 1000.0 * 0.004 * if owner[n] == owner[r] { 1.0 } else { 0.35 * (1.0 - 0.85 * bars[owner[r]]) * (1.0 - 0.4 * bars[owner[n]]) } }).sum();
+            let push: f64 = near[r].iter().map(|n| { let n = *n as usize; g.spots[n].i * pops[n].min(pops[r]) * 1000.0 * 0.004 * if owner[n] == owner[r] { 1.0 } else { 0.35 * (1.0 - 0.85 * bars[owner[r]]) * (1.0 - 0.4 * bars[owner[n]]) * if guarded { w.borders.contact(CountryId(owner[r] as u16), CountryId(owner[n] as u16)) } else { 1.0 } } }).sum();
             if push > 0.0 && rng.chance(1.0 - (-push).exp()) { g.spots[r].e = 3.0 / 1000.0 / pops[r].max(1e-9); g.reached.insert(CountryId(owner[r] as u16)); }
         }
         for _ in 0..STEPS {

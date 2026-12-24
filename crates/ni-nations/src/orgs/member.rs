@@ -138,13 +138,13 @@ fn observe(w: &mut World) {
     }
 }
 
-fn barriers(w: &World, by: CountryId, on: CountryId) -> f64 {
+pub(crate) fn barriers(w: &World, by: CountryId, on: CountryId) -> f64 {
     let k = &w.country(on).iso3;
     w.country(by).measures.iter().filter(|m| !is_bound(w, m)).map(|m| match &m.op {
         LawOp::Tariff { country: Some(x), good, rate } if x == k => rate * if good.is_none() { 2.0 } else { 0.4 },
         LawOp::Embargo { country: x, good, on: true } if x == k => if good.is_none() { 0.8 } else { 0.15 },
         _ => 0.0,
-    }).sum()
+    }).sum::<f64>() + crate::borders::barriers(w, by, on)
 }
 pub fn dispute_reasons(w: &World, from: CountryId, to: CountryId) -> Why {
     let shield = if at_war(w, from, to) { -0.8 } else { -0.35 * w.diplomacy.threat(to, from) };
@@ -171,6 +171,7 @@ fn disputes(w: &mut World, ctx: &Ctx) {
                 let (a, b) = (w.country(d.from).iso3.clone(), w.country(d.to).iso3.clone());
                 if yields {
                     w.country_mut(d.to).measures.retain(|m| !matches!(&m.op, LawOp::Tariff { country: Some(x), .. } if *x == a));
+                    crate::borders::yield_case(w, ctx, d.to, d.from);
                     shift(w, d.from, d.to, 3.0, 0.5);
                     w.orgs.disputes[i].state = Dispute::Settled;
                     w.emit(Event::new("trade_case_settled", 45.0).country(d.from).country(d.to).cause(cause).args(named));

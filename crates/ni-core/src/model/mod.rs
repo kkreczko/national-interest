@@ -1,3 +1,4 @@
+pub mod borders;
 pub mod climate;
 pub mod crisis;
 pub mod economy;
@@ -20,6 +21,7 @@ pub mod society;
 pub mod tech;
 pub mod vitals;
 pub mod territory;
+pub use borders::*;
 pub use climate::Climate;
 pub use crisis::*;
 pub use economy::*;
@@ -167,6 +169,8 @@ pub struct World {
     pub territory: Territory,
     #[serde(default)]
     pub info: Info,
+    #[serde(default)]
+    pub borders: Borders,
 }
 
 impl World {

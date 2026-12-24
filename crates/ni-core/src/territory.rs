@@ -81,7 +81,7 @@ fn join(w: &mut World, parent: CountryId) {
 
 fn blank(w: &World, id: CountryId, parent: CountryId, def: &CountryDef, capital: RegionId, coin: Coin) -> Country {
     let p = w.country(parent);
-    let keep = |o: &crate::laws::LawOp| !matches!(o, crate::laws::LawOp::Embargo { .. } | crate::laws::LawOp::Tariff { country: Some(_), .. } | crate::laws::LawOp::Nationalize { .. } | crate::laws::LawOp::Privatize { .. } | crate::laws::LawOp::BanParty { .. });
+    let keep = |o: &crate::laws::LawOp| !matches!(o, crate::laws::LawOp::Embargo { .. } | crate::laws::LawOp::Border { .. } | crate::laws::LawOp::Tariff { country: Some(_), .. } | crate::laws::LawOp::Nationalize { .. } | crate::laws::LawOp::Privatize { .. } | crate::laws::LawOp::BanParty { .. });
     let mut services = p.services.clone();
     services.intel.resize(w.countries.len(), 0.0);
     if let Some(v) = services.intel.get_mut(parent.i()) { *v = 0.6; }

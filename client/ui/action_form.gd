@@ -1,7 +1,7 @@
 class_name ActionForm
 extends VBoxContainer
 
-const PLAIN := ["relations", "votes_yes", "votes_no", "conditions", "members", "their_allies", "monthly_cost", "tranche", "owed", "saved_yearly"]
+const PLAIN := ["relations", "votes_yes", "votes_no", "conditions", "members", "their_allies", "monthly_cost", "tranche", "owed", "saved_yearly", "trade_affected", "transit_value", "transit_kt", "fee_revenue", "trade_with_them", "trade_of_others", "guests_from_them", "stamina"]
 
 signal done(outcome: Dictionary)
 signal cancelled

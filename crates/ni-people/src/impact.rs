@@ -102,6 +102,7 @@ pub fn law_axes(c: &Country, d: &GameData, ops: &[LawOp], previous: &[LawOp]) ->
             LawOp::Nationalize { .. } => v[0] -= 0.25,
             LawOp::Privatize { .. } => v[0] += 0.2,
             LawOp::Embargo { on, .. } => v[3] += if *on { 0.15 } else { -0.15 },
+            LawOp::Border { level, .. } => v[3] += Bar::parse(level).map_or(0.0, |l| if l == Bar::Open { -0.1 } else { 0.15 * l.weight() }),
             LawOp::Tariff { rate, .. } => v[3] += (rate * 0.4).min(0.3),
             LawOp::BanParty { on, .. } => v[2] += if *on { 0.6 } else { -0.4 },
             LawOp::ChangeRegime { regime } => v[2] += if regime.democratic() { -0.6 } else { 0.8 },

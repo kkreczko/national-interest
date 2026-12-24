@@ -7,6 +7,7 @@ mod card;
 pub mod effects;
 pub mod expo;
 pub mod firms;
+pub mod frontier;
 pub mod init;
 pub mod laws;
 pub mod money;

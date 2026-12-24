@@ -1,4 +1,4 @@
-use crate::{data::GameData, ids::*, model::{Access, Date, Funding, Ownership, Penalty, Phase, Provider, Regime, Rule, World}, statute};
+use crate::{data::GameData, ids::*, model::{Access, Bar, BorderOrder, Date, Funding, Ownership, Penalty, Phase, Provider, Regime, Rule, World}, statute};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -8,6 +8,7 @@ pub enum LawOp {
     Tariff { country: Option<String>, good: Option<String>, rate: f64 },
     Embargo { country: String, good: Option<String>, on: bool },
     ExportBan { good: String, on: bool },
+    Border { #[serde(default)] country: Option<String>, matter: String, level: String, #[serde(default)] rate: f64, #[serde(default)] quota: f64 },
     Subsidy { industry: String, rate: f64 },
     GoodLegality { good: String, legal: bool },
     PriceControl { good: String, max_price: Option<f64> },
@@ -47,6 +48,14 @@ pub fn validate(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Resu
             LawOp::SetPolicy { policy, value } => { let p = &data.policies[data.find_policy(policy).ok_or(format!("unknown parameter {policy}"))?.i()]; *value = finite(*value, p.min, p.max)?; if p.unit == "bool" { *value = value.round(); } }
             LawOp::Tariff { country: k, good: g, rate } => { if let Some(k) = k { country(k)?; } if let Some(g) = g { good(g)?; } *rate = finite(*rate, 0.0, 5.0)?; }
             LawOp::Embargo { country: k, good: g, .. } => { country(k)?; if let Some(g) = g { good(g)?; } }
+            LawOp::Border { country: k, matter, level, rate, quota } => {
+                if let Some(k) = k { country(k)?; }
+                *rate = finite(*rate, 0.0, 0.3)?;
+                *quota = finite(*quota, 0.0, 5000.0)?;
+                let o = w.border_law(data, c, k.as_deref(), matter, level, *rate, *quota)?;
+                *rate = o.rate;
+                *quota = o.quota;
+            }
             LawOp::ExportBan { good: g, .. } | LawOp::GoodLegality { good: g, .. } => good(g)?,
             LawOp::PriceControl { good: g, max_price } => { good(g)?; if let Some(p) = max_price { *p = finite(*p, 0.01, 1e6)?; } }
             LawOp::Subsidy { industry, rate } => { data.find_industry(industry).ok_or(format!("unknown industry {industry}"))?; *rate = finite(*rate, -0.9, 0.9)?; }
@@ -83,6 +92,7 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
         let same = |m: &Measure| match (&m.op, op) {
             (LawOp::Tariff { country: a, good: b, .. }, LawOp::Tariff { country: x, good: y, .. }) => a == x && b == y,
             (LawOp::Embargo { country: a, good: b, .. }, LawOp::Embargo { country: x, good: y, .. }) => a == x && b == y,
+            (LawOp::Border { country: a, matter: b, .. }, LawOp::Border { country: x, matter: y, .. }) => a == x && b == y,
             (LawOp::ExportBan { good: a, .. }, LawOp::ExportBan { good: b, .. }) | (LawOp::PriceControl { good: a, .. }, LawOp::PriceControl { good: b, .. }) | (LawOp::GoodLegality { good: a, .. }, LawOp::GoodLegality { good: b, .. }) => a == b,
             (LawOp::Subsidy { industry: a, .. }, LawOp::Subsidy { industry: b, .. }) => a == b,
             (LawOp::Program { name: a, .. }, LawOp::Program { name: b, .. } | LawOp::CancelProgram { name: b }) => a == b,
@@ -123,6 +133,7 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
                 let (lifted, off) = match op.clone() {
                     LawOp::Tariff { country, good, rate } => (rate <= 0.0, LawOp::Tariff { country, good, rate: 0.0 }),
                     LawOp::Embargo { country, good, on } => (!on, LawOp::Embargo { country, good, on: false }),
+                    LawOp::Border { country, matter, level, .. } => (level == "open", LawOp::Border { country, matter, level: "open".into(), rate: 0.0, quota: 0.0 }),
                     LawOp::ExportBan { good, on } => (!on, LawOp::ExportBan { good, on: false }),
                     LawOp::PriceControl { good, max_price } => (max_price.is_none(), LawOp::PriceControl { good, max_price: None }),
                     LawOp::Subsidy { industry, rate } => (rate == 0.0, LawOp::Subsidy { industry, rate: 0.0 }),
@@ -141,6 +152,10 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
                 if !lifted { co.measures.push(Measure { op: op.clone(), since: date, until, cause }); }
             }
         }
+    }
+    for op in ops {
+        let LawOp::Border { country, matter, level, rate, quota } = op else { continue };
+        if let Ok(o) = w.border_law(data, c, country.as_deref(), matter, level, *rate, *quota) { if o.level != Bar::Open || w.borders.get(o.by, o.on, o.matter).is_some() { w.order_border(BorderOrder { cause: Some(cause), ..o }, "law"); } }
     }
     undo.reverse();
     undo

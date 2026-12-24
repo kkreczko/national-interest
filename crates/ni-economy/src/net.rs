@@ -15,15 +15,15 @@ pub fn edge_cost(cargo: Cargo, e: &Edge, regions: u16) -> Option<f64> {
     let (km, port) = tariff(cargo, e.mode)?;
     Some(km * e.km.max(1.0) + if e.mode == Mode::Sea && (e.a < regions) != (e.b < regions) { port } else { 0.0 })
 }
-pub fn usable(e: &Edge) -> f64 { if e.closed { 0.0 } else { (1.0 - e.damage).clamp(0.0, 1.0) } }
+pub fn usable(e: &Edge) -> f64 { if e.closed { 0.0 } else { ((1.0 - e.damage) * (1.0 - e.hold)).clamp(0.0, 1.0) } }
 
 pub fn stamp(n: &Network) -> u64 {
     n.edges.iter().enumerate().fold(n.edges.len() as u64, |h, (i, e)| { let s = (usable(e) * 4.0).round() as u64; if s == 4 { h } else { mix(h ^ ((i as u64) << 8 | s)) } })
 }
 
-fn busy(e: &Edge) -> f64 { 1.0 + (1.0 - usable(e)) * 3.0 + (e.load - 1.0).max(0.0) * 1.5 }
+pub(crate) fn busy(e: &Edge) -> f64 { 1.0 + (1.0 - usable(e)) * 3.0 + (e.load - 1.0).max(0.0) * 1.5 }
 
-struct Graph { adj: Vec<Vec<(u16, u32, f64)>> }
+pub(crate) struct Graph { pub(crate) adj: Vec<Vec<(u16, u32, f64)>> }
 fn graph(w: &World, cargo: Cargo) -> Graph {
     let n = w.network.regions as usize;
     let nodes = w.network.edges.iter().map(|e| e.a.max(e.b) as usize + 1).max().unwrap_or(0).max(n);
@@ -52,7 +52,7 @@ fn dijkstra(g: &Graph, sources: &[u16]) -> (Vec<f64>, Vec<(u16, u32)>) {
     (dist, prev)
 }
 
-fn hubs(st: &Stat, c: &Country, cargo: Cargo, export: bool) -> Vec<u16> {
+pub(crate) fn hubs(st: &Stat, c: &Country, cargo: Cargo, export: bool) -> Vec<u16> {
     if !c.alive() { return vec![]; }
     let g = match cargo { Cargo::PipeGas | Cargo::Lng => Some(st.id.gas), Cargo::Liquid => Some(st.id.crude), _ => None };
     let mut made = vec![0.0; c.regions.len()];
@@ -72,7 +72,7 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool) {
             for (from, _) in sup { need.insert((*from, k, CountryId(to as u16))); if k == Cargo::PipeGas { need.insert((*from, Cargo::Lng, CountryId(to as u16))); } }
         }
     }
-    let old: std::collections::BTreeMap<_, _> = w.trade.routes.iter().map(|r| ((r.from, r.cargo, r.to), (r.cost0, r.open, r.load))).collect();
+    let old: std::collections::BTreeMap<_, _> = w.trade.routes.iter().map(|r| ((r.from, r.cargo, r.to), (r.cost0, r.open, r.load, r.value))).collect();
     if !all && need.iter().all(|k| old.contains_key(k)) { return; }
     let kinds = [Cargo::General, Cargo::Liquid, Cargo::PipeGas, Cargo::Lng, Cargo::Power];
     let graphs: Vec<Graph> = kinds.iter().map(|k| graph(w, *k)).collect();
@@ -84,8 +84,8 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool) {
         let (dist, prev) = dijkstra(&graphs[gi], &hubs(st, wr.country(*from), *cargo, true));
         tos.iter().map(|to| {
             let end = hubs(st, wr.country(*to), *cargo, false).into_iter().filter(|h| (*h as usize) < dist.len()).min_by(|a, b| dist[*a as usize].total_cmp(&dist[*b as usize]));
-            let (cost0, open, load) = old.get(&(*from, *cargo, *to)).copied().unwrap_or((0.0, 1.0, 0.0));
-            let mut r = Route { from: *from, to: *to, cargo: *cargo, edges: vec![], cost: f64::MAX, cost0, open: 0.0, load };
+            let (cost0, open, load, value) = old.get(&(*from, *cargo, *to)).copied().unwrap_or((0.0, 1.0, 0.0, 0.0));
+            let mut r = Route { from: *from, to: *to, cargo: *cargo, edges: vec![], cost: f64::MAX, cost0, open: 0.0, load, value, toll: 0.0 };
             if let Some(end) = end && dist[end as usize].is_finite() {
                 let mut at = end;
                 while prev[at as usize].1 != u32::MAX { let (p, e) = prev[at as usize]; r.edges.push(e); at = p; }
@@ -99,11 +99,15 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool) {
             r
         }).collect()
     }).collect();
-    w.trade.routes = settle(w, routes.into_iter().flatten().collect());
-    w.trade.net_stamp = stamp(&w.network);
+    let mut routes: Vec<Route> = routes.into_iter().flatten().collect();
+    let crowd = crate::frontier::crowding(w);
+    crate::frontier::divert(st, w, &kinds, &graphs, &mut routes, &crowd);
+    w.trade.routes = settle(w, routes, &crowd);
+    crate::frontier::price(w, &crowd);
+    w.trade.net_stamp = stamp(&w.network) ^ w.borders.stamp();
 }
 
-fn settle(w: &World, mut new: Vec<Route>) -> Vec<Route> {
+fn settle(w: &World, mut new: Vec<Route>, crowd: &[f64]) -> Vec<Route> {
     let edges = &w.network.edges;
     let mut room: Vec<f64> = edges.iter().map(|e| e.capacity * usable(e) - e.load * e.capacity).collect();
     let flow = |r: &Route, e: usize| edge_flow(edges[e].mode, r.load, if r.cargo == Cargo::Liquid { 11.63 } else { 14.5 });
@@ -114,11 +118,15 @@ fn settle(w: &World, mut new: Vec<Route>) -> Vec<Route> {
         let Some(k) = crate::trade::find_route(&w.trade.routes, r.from, r.cargo, r.to) else { continue };
         let was = &w.trade.routes[k];
         if was.edges.is_empty() || was.edges == r.edges || was.edges.iter().any(|e| usable(&edges[*e as usize]) < 0.05) { continue; }
+        let rules = w.borders.passage(r.from, r.to);
+        let dense = crate::frontier::density(r);
+        let Some((_, kept)) = crate::frontier::charge(w, r.from, r.to, &was.edges, dense, &rules, crowd) else { continue };
+        let moved = crate::frontier::charge(w, r.from, r.to, &r.edges, dense, &rules, crowd).map_or(0.0, |x| x.1);
         let cost: f64 = was.edges.iter().map(|e| { let e = &edges[*e as usize]; edge_cost(r.cargo, e, w.network.regions).unwrap_or(0.0) * busy(e) }).sum();
         let tight = |r: &Route, other: &Route, add: bool| r.edges.iter().map(|e| { let e = *e as usize; let c = (edges[e].capacity * usable(&edges[e])).max(1e-9); let extra = if add && !other.edges.contains(&(e as u32)) { flow(r, e) } else { 0.0 }; (extra - room[e]) / c }).fold(-1.0, f64::max);
         let after = tight(r, was, true);
         let lost = r.edges.is_empty() || !r.cost.is_finite() || r.cost >= 1e9;
-        if !lost && r.cost < 0.97 * cost && (after <= 0.0 || after < tight(was, r, false) - 0.1) {
+        if !lost && r.cost + moved < 0.97 * (cost + kept) && (after <= 0.0 || after < tight(was, r, false) - 0.1) {
             for e in &r.edges { room[*e as usize] -= flow(r, *e as usize); }
             for e in &was.edges { room[*e as usize] += flow(r, *e as usize); }
         } else { new[i].edges = was.edges.clone(); new[i].cost = cost; }
