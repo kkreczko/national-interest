@@ -147,3 +147,11 @@ Ustalenia z 24.12.2026: Fable projektuje funkcje i robi okresowe audyty, pracę 
 6. Zbrojeniówka i handel bronią: programy z opóźnieniami, projekty sprzętu, licencje, embarga, najemnicy.
 7. Widok taktyczny bitwy w kliencie: symulacja z rozkazami dowódcy, znaczniki zamiast modeli, możliwość rozstrzygnięcia automatycznego.
 8. Wojny domowe i aktorzy niepaństwowi; organizacje międzynarodowe; religia; pandemie; miasta i rozwój regionów; własne państwo i edycja mapy przed startem; drogi do wygranej i ranking potęg.
+9. Pomysły Fable dopisane 24.12.2026 (po pytaniu zamawiającego, co jeszcze warto symulować):
+   - Wojna gospodarcza jako pełny zestaw narzędzi: atak spekulacyjny na cudzą walutę, pułapka zadłużenia, wrogie przejęcia firm strategicznych, kontrola wąskich gardeł (półprzewodniki, metale rzadkie, zboże, cieśniny), odcinanie od systemu płatności, wtórne sankcje.
+   - Sztab kryzysowy: krótkie kryzysy liczone w dniach (kryzys rakietowy, porwanie, katastrofa jądrowa, panika bankowa, zamach) z gałęziami decyzji, presją czasu, niepełną informacją i rozmowami z ludźmi po drugiej stronie.
+   - Zdrowie, wiek i sukcesja przywódców: choroby, niedyspozycja, walka o schedę w autokracjach, regencje, testamenty polityczne.
+   - Sprawność państwa: ustawa nie działa od razu ani w pełni; wdrożenie zależy od administracji, korupcji i oporu urzędników, a gracz widzi, ile z ustawy faktycznie weszło w życie.
+   - Pokolenia: roczniki wynoszą poglądy z młodości (wojna, kryzys, dobrobyt), więc skutki decyzji wracają po 20–30 latach w wyborach.
+   - Wojna informacyjna: narracje jako byty, które się rozchodzą, konkurują i wygasają; media społecznościowe, farmy trolli, cenzura i jej koszty.
+   - Kronika rozjazdu z historią: w startach historycznych gazeta i ocena końcowa pokazują, czym świat gracza różni się od prawdziwego przebiegu dziejów.
