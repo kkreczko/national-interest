@@ -73,7 +73,7 @@ fn one(w: &World, d: &GameData, near: &[BTreeSet<CountryId>], c: &Country, hit: 
         income: c.econ.m.gdp / (n * 1000.0).max(1.0), fx: c.econ.m.fx.max(1e-9), men: (m.personnel - front).max(0.1 * m.personnel),
         quality: ((gear / 30.0).clamp(0.02, 12.0)).powf(0.2) * (0.5 + 0.5 * m.training) * (0.6 + 0.4 * m.supplies), will,
         police: n * 1000.0 * 0.0022 * (c.policy(d.policy("spend_police")) / d.policies[d.policy("spend_police").i()].default.max(1e-6)).clamp(0.3, 2.0) * (0.4 + 0.6 * cap.clamp(0.0, 1.0)),
-        effort: match s.approach { Approach::Contain => 0.15, Approach::Hearts => 0.28, Approach::Force => 0.38 } + 0.3 * s.effort, near: near_now,
+        effort: match s.approach { Strategy::Contain => 0.15, Strategy::Hearts => 0.28, Strategy::Force => 0.38 } + 0.3 * s.effort, near: near_now,
     }
 }
 pub fn remember(w: &mut World, near: &[BTreeSet<CountryId>]) {

@@ -39,11 +39,11 @@ pub fn preview(w: &World, _: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let mut p = Preview::default();
     match cmd.action.as_str() {
         "conflict.strategy" => {
-            let a = Approach::parse(cmd.str("approach")?).ok_or("unknown approach")?;
+            let a = Strategy::parse(cmd.str("approach")?).ok_or("unknown approach")?;
             p.cost.capital = 6.0;
-            p.cost.money = cmd.opt_num("hearts", if a == Approach::Hearts { 0.5 } else { 0.0 }).clamp(0.0, 1.0) * 0.006 * gdp / 12.0;
-            if a == Approach::Force { p.warnings.push("warn.conflict.abuse".into()); }
-            if a == Approach::Hearts { p.warnings.push("warn.conflict.slow".into()); }
+            p.cost.money = cmd.opt_num("hearts", if a == Strategy::Hearts { 0.5 } else { 0.0 }).clamp(0.0, 1.0) * 0.006 * gdp / 12.0;
+            if a == Strategy::Force { p.warnings.push("warn.conflict.abuse".into()); }
+            if a == Strategy::Hearts { p.warnings.push("warn.conflict.slow".into()); }
         }
         "conflict.militia" => { let x = cmd.num("level")?.clamp(0.0, 1.0); p.cost.capital = 6.0; p.warnings.push(if x > 0.0 { "warn.conflict.militia" } else { "warn.conflict.unpaid" }.into()); }
         "conflict.amnesty" => { if !w.conflict.of(me).any(|m| m.band.rebel()) { return Err("nobody is fighting this government".into()); } p.cost.capital = 8.0; p.warnings.push("warn.conflict.victims".into()); }
@@ -135,9 +135,9 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     let mut out = Outcome::ok(&format!("result.conflict.{key}"), cause);
     match key {
         "strategy" => {
-            let a = Approach::parse(cmd.str("approach")?).unwrap_or_default();
+            let a = Strategy::parse(cmd.str("approach")?).unwrap_or_default();
             let old = w.conflict.stances.get(&me).copied().unwrap_or_default();
-            let s = Counter { approach: a, hearts: cmd.opt_num("hearts", if a == Approach::Hearts { 0.5 } else { 0.0 }).clamp(0.0, 1.0), effort: cmd.opt_num("effort", 0.0).clamp(0.0, 1.0), since: today, chosen: mine, ..old };
+            let s = Counter { approach: a, hearts: cmd.opt_num("hearts", if a == Strategy::Hearts { 0.5 } else { 0.0 }).clamp(0.0, 1.0), effort: cmd.opt_num("effort", 0.0).clamp(0.0, 1.0), since: today, chosen: mine, ..old };
             w.conflict.stances.insert(me, s);
             if a != old.approach && w.conflict.of(me).any(|m| m.phase.armed() && m.opened.is_some()) { w.emit(Event::new("conflict.strategy", 40.0).country(me).cause(cause).args(args! {"country" => cref(me), "approach" => format!("#choice.approach.{}", a.id())})); }
         }

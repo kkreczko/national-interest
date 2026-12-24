@@ -10,7 +10,7 @@ const DEADLY: f64 = 0.55;
 
 pub fn cruelty(b: Band) -> f64 { match b { Band::Jihadist => 0.4, Band::Cartel => 0.45, Band::Militia => 0.4, Band::Mercenary => 0.35, Band::Insurgency => 0.18, Band::Separatist => 0.1 } }
 pub fn edge(m: &Movement) -> f64 { (0.4 + 0.6 * m.arms) * (0.7 + 0.3 * m.unity) }
-fn harsh(s: &Counter, f: &Facts) -> f64 { (match s.approach { Approach::Contain => 0.12, Approach::Hearts => 0.05, Approach::Force => 0.38 } + 0.35 * s.militias) * (0.5 + f.weak) }
+fn harsh(s: &Counter, f: &Facts) -> f64 { (match s.approach { Strategy::Contain => 0.12, Strategy::Hearts => 0.05, Strategy::Force => 0.38 } + 0.35 * s.militias) * (0.5 + f.weak) }
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Against { pub men: f64, pub power: f64, pub guests: f64 }
@@ -61,7 +61,7 @@ fn crowd(w: &World, m: &Movement, f: &Facts) -> f64 { m.bases.iter().map(|b| w.r
 pub fn losses(m: &Movement, x: f64, s: &Counter, f: &Facts) -> [f64; 3] {
     if m.phase == Course::Frozen { let k = 0.0002 * m.fighters.min(20_000.0); return [k * 0.4, k * 0.4, k * 0.2]; }
     let bold = 1.0 + 1.2 * m.held;
-    let force = match s.approach { Approach::Force => 1.35, Approach::Contain => 0.85, Approach::Hearts => 0.9 };
+    let force = match s.approach { Strategy::Force => 1.35, Strategy::Contain => 0.85, Strategy::Hearts => 0.9 };
     let crowd = (20_000.0 / m.fighters.max(1.0)).min(1.0).powf(0.35);
     [0.0075 * m.fighters * x.clamp(0.1, 4.0).sqrt() * force * bold * crowd, 0.0055 * m.fighters * edge(m) * bold * crowd * (0.6 + 0.4 * x.min(1.0)), 0.0065 * m.fighters * (0.4 + 2.0 * cruelty(m.band) + 1.5 * harsh(s, f)) * crowd].map(|v| v * DEADLY)
 }
@@ -234,7 +234,7 @@ fn mood(w: &World, m: &Movement, b: &Base, s: &Counter, f: &Facts, drive: f64) -
     let hot = (m.toll() / 1000.0).min(1.0);
     let sin = harsh(s, f) * (0.3 + hot);
     let own = cruelty(m.band) * (0.35 + 0.65 * hot) * (1.3 - 0.6 * m.unity);
-    let calm = (0.3 * s.hearts * (1.0 - 0.6 * f.weak) + if s.approach == Approach::Hearts { 0.05 } else { 0.0 }) * match m.band { Band::Cartel => 0.35, Band::Jihadist => 0.5, _ => 1.0 };
+    let calm = (0.3 * s.hearts * (1.0 - 0.6 * f.weak) + if s.approach == Strategy::Hearts { 0.05 } else { 0.0 }) * match m.band { Band::Cartel => 0.35, Band::Jihadist => 0.5, _ => 1.0 };
     std::array::from_fn(|i| {
         let g = &r.groups[i];
         let base = match m.band { Band::Separatist => 1.1 * drive.max(0.6 * f.excluded) + 0.25 * f.excluded, Band::Jihadist => 0.35 * f.excluded + 0.35 * r.pop.faith.tension + 0.25 * f.sunni, Band::Cartel => 0.1 + 0.4 * f.weak * f.weak, _ => 0.95 * f.excluded + 0.12 };
@@ -420,7 +420,7 @@ fn bills(w: &mut World, facts: &[Facts], men: &BTreeMap<CountryId, f64>) {
         let co = w.country_mut(c);
         let gov = co.econ.gov;
         let mut sum = 0.0;
-        if let (true, Some(r)) = (s.approach != Approach::Contain, places.first()) { sum += spread(co, *r, gov, (f.effort - 0.15).max(0.0) * on * f.income * 1.2 / 12.0, &[GroupKind::PublicServants], Flow::MilitarySpend); }
+        if let (true, Some(r)) = (s.approach != Strategy::Contain, places.first()) { sum += spread(co, *r, gov, (f.effort - 0.15).max(0.0) * on * f.income * 1.2 / 12.0, &[GroupKind::PublicServants], Flow::MilitarySpend); }
         if s.hearts > 0.0 { for r in &places { sum += spread(co, *r, gov, s.hearts * 0.006 * co.econ.m.gdp / 12.0 / places.len() as f64, &[GroupKind::Farmers, GroupKind::Workers, GroupKind::Jobless, GroupKind::Students], Flow::Program); } }
         for (a, v) in hired { sum += co.econ.ledger.pay(gov, a, v, Flow::MilitarySpend); }
         if sum > 0.0 { co.econ.x.month_budget.push(("conflict".into(), -sum)); }

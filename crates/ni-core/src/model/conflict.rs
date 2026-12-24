@@ -15,7 +15,7 @@ macro_rules! named { ($n:ident, $first:ident = $fid:literal $(, $v:ident = $id:l
 }}
 named!(Band, Insurgency = "insurgency", Separatist = "separatist", Jihadist = "jihadist", Militia = "militia", Cartel = "cartel", Mercenary = "mercenary");
 named!(Course, Cells = "cells", Insurgency = "insurgency", War = "war", Frozen = "frozen", State = "state", Over = "over");
-named!(Approach, Contain = "contain", Force = "force", Hearts = "hearts");
+named!(Strategy, Contain = "contain", Force = "force", Hearts = "hearts");
 named!(End, Fading = "fading", Defeat = "defeat", Victory = "victory", Settlement = "settlement", Secession = "secession", Disbanded = "disbanded");
 
 impl Course {
@@ -66,7 +66,7 @@ pub struct Accord { pub since: Date, pub terms: String, pub kept: f64, pub guard
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Counter { pub approach: Approach, pub hearts: f64, pub militias: f64, pub effort: f64, pub men: f64, pub spent: f64, pub since: Date, pub amnesty: Option<Date>, pub chosen: bool }
+pub struct Counter { pub approach: Strategy, pub hearts: f64, pub militias: f64, pub effort: f64, pub men: f64, pub spent: f64, pub since: Date, pub amnesty: Option<Date>, pub chosen: bool }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]

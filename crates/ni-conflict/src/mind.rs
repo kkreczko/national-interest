@@ -16,8 +16,8 @@ pub fn candidates(w: &World, _: &Ctx, me: CountryId) -> Vec<Candidate> {
     let threat = (2.0 * held + ((1.0 + toll).log10() / 4.5 - 0.2).max(0.0)).min(1.2);
     if threat > 0.15 {
         let losing = (0.8 - own.iter().map(|m| m.odds).fold(9.0, f64::min)).max(0.0);
-        if s.approach != Approach::Force { add("conflict.strategy", json!({"approach": "force", "effort": (0.4 * held + 0.3 * losing).min(1.0), "_turn": when}), "force", args! {}, &[("security", 0.45 * threat * (0.5 + hawk)), ("survival", 0.35 * held), ("stability", -0.12), ("growth", -0.05)]); }
-        if s.approach != Approach::Hearts { add("conflict.strategy", json!({"approach": "hearts", "hearts": 0.5, "_turn": when}), "hearts", args! {}, &[("stability", 0.45 * threat * (1.2 - hawk)), ("ideology", if free { 0.15 } else { -0.05 }), ("growth", -0.06)]); }
+        if s.approach != Strategy::Force { add("conflict.strategy", json!({"approach": "force", "effort": (0.4 * held + 0.3 * losing).min(1.0), "_turn": when}), "force", args! {}, &[("security", 0.45 * threat * (0.5 + hawk)), ("survival", 0.35 * held), ("stability", -0.12), ("growth", -0.05)]); }
+        if s.approach != Strategy::Hearts { add("conflict.strategy", json!({"approach": "hearts", "hearts": 0.5, "_turn": when}), "hearts", args! {}, &[("stability", 0.45 * threat * (1.2 - hawk)), ("ideology", if free { 0.15 } else { -0.05 }), ("growth", -0.06)]); }
         if s.militias < 0.05 && held > 0.06 && losing > 0.2 { add("conflict.militia", json!({"level": 0.35}), "militia", args! {}, &[("security", 0.5 * threat + 0.2 * losing), ("stability", -0.08), ("ideology", if free { -0.15 } else { 0.0 })]); }
         if s.amnesty.is_none_or(|d| w.date.months_since(d) > 24) && toll > 50.0 { add("conflict.amnesty", json!({"months": 12, "_turn": when}), "amnesty", args! {}, &[("stability", 0.22 * threat), ("prestige", -0.05)]); }
         if losing > 0.4 && held > 0.15 && !free && usd(c, c.econ.m.gdp) > 3000.0 && !w.conflict.of(me).any(|m| m.band == Band::Mercenary) { add("conflict.hire", json!({"men": 2500}), "hire", args! {}, &[("survival", 0.45 * held), ("security", 0.3 * losing), ("growth", -0.1)]); }
@@ -35,7 +35,7 @@ pub fn candidates(w: &World, _: &Ctx, me: CountryId) -> Vec<Candidate> {
             }
         }
     } else if s.militias > 0.0 { add("conflict.militia", json!({"level": 0.0}), "disband", args! {}, &[("stability", 0.25), ("growth", 0.05)]); }
-    if !own.is_empty() && threat <= 0.15 && s.approach == Approach::Force { add("conflict.strategy", json!({"approach": "contain", "_turn": when}), "contain", args! {}, &[("growth", 0.12), ("stability", 0.12)]); }
+    if !own.is_empty() && threat <= 0.15 && s.approach == Strategy::Force { add("conflict.strategy", json!({"approach": "contain", "_turn": when}), "contain", args! {}, &[("growth", 0.12), ("stability", 0.12)]); }
     if held < 0.02 { for m in w.conflict.of(me).filter(|m| m.band == Band::Mercenary) { add("conflict.dismiss", json!({"movement": m.id, "_turn": m.id.to_string()}), "dismiss", args! {"name" => m.name.clone()}, &[("growth", 0.2)]); } }
 
     let near = neighbours(w);
