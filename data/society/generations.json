@@ -1,0 +1,1319 @@
+{
+"kinds": {
+"war": {"views": [-0.05, 0.08, 0.12, 0.18], "trust": 0.0, "protest": -0.05, "practice": 0.02},
+"occupation": {"views": [-0.02, 0.08, 0.03, 0.24], "trust": -0.07, "protest": 0.06, "practice": 0.03},
+"hyperinflation": {"views": [0.2, 0.02, 0.1, 0.02], "trust": -0.12, "protest": 0.02, "practice": 0.0},
+"slump": {"views": [-0.18, 0.0, 0.03, 0.08], "trust": -0.09, "protest": 0.05, "practice": 0.01},
+"prosperity": {"views": [0.08, -0.08, -0.06, -0.08], "trust": 0.07, "protest": -0.02, "practice": -0.02},
+"plague": {"views": [-0.03, 0.02, 0.05, 0.05], "trust": -0.08, "protest": 0.02, "practice": 0.0},
+"repression": {"views": [0.02, 0.03, -0.02, 0.02], "trust": -0.13, "protest": -0.08, "practice": 0.02},
+"revolution": {"views": [0.0, -0.05, -0.12, 0.0], "trust": -0.01, "protest": 0.16, "practice": 0.0},
+"freedom": {"views": [0.05, -0.1, -0.14, -0.12], "trust": 0.05, "protest": 0.05, "practice": -0.02}
+},
+"estimated": true,
+"past": {
+"AFG": [
+ {"from": 1979, "to": 1989, "kind": "war", "weight": 1, "pl": "interwencja radziecka", "en": "the Soviet intervention", "about": "RUS"},
+ {"from": 1990, "to": 2001, "kind": "war", "weight": 0.9, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2002, "to": 2020, "kind": "war", "weight": 0.7, "pl": "długa wojna", "en": "the long war", "about": "USA"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2021, "to": 2026, "kind": "repression", "weight": 0.9, "pl": "nowe rządy", "en": "the new rule"}
+],
+"AGO": [
+ {"from": 1961, "to": 1974, "kind": "war", "weight": 0.8, "pl": "walka o niepodległość", "en": "the struggle for independence", "about": "PRT"},
+ {"from": 1975, "to": 2002, "kind": "war", "weight": 1, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 1993, "to": 1999, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2003, "to": 2013, "kind": "prosperity", "weight": 0.7, "pl": "boom naftowy", "en": "the oil boom"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"ALB": [
+ {"from": 1945, "to": 1990, "kind": "repression", "weight": 1, "pl": "izolacja i dyktatura", "en": "isolation and dictatorship"},
+ {"from": 1991, "to": 1993, "kind": "freedom", "weight": 0.7, "pl": "koniec komunizmu i pierwsze wolne wybory", "en": "the end of communism and the first free elections"},
+ {"from": 1991, "to": 1996, "kind": "slump", "weight": 0.9, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1997, "to": 1997, "kind": "revolution", "weight": 0.9, "pl": "upadek piramid finansowych", "en": "the collapse of the pyramid schemes"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"AND": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"ARE": [
+ {"from": 1973, "to": 1985, "kind": "prosperity", "weight": 1, "pl": "boom naftowy", "en": "the oil boom"},
+ {"from": 2003, "to": 2014, "kind": "prosperity", "weight": 0.7, "pl": "drugi boom naftowy", "en": "the second oil boom"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"ARG": [
+ {"from": 1946, "to": 1955, "kind": "prosperity", "weight": 0.4, "pl": "czasy Peróna", "en": "the Perón years"},
+ {"from": 1975, "to": 1991, "kind": "hyperinflation", "weight": 0.8, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1976, "to": 1982, "kind": "repression", "weight": 1, "pl": "rządy wojskowych", "en": "military rule"},
+ {"from": 1982, "to": 1982, "kind": "war", "weight": 0.7, "pl": "wojna o Falklandy-Malwiny", "en": "the Falklands-Malvinas war", "about": "GBR"},
+ {"from": 1982, "to": 1990, "kind": "slump", "weight": 0.7, "pl": "kryzys zadłużenia lat 80.", "en": "the debt crisis of the 1980s"},
+ {"from": 1983, "to": 1985, "kind": "freedom", "weight": 0.9, "pl": "powrót demokracji", "en": "the return of democracy"},
+ {"from": 1998, "to": 2003, "kind": "slump", "weight": 1, "pl": "krach 2001 roku", "en": "the 2001 crash"},
+ {"from": 2003, "to": 2011, "kind": "prosperity", "weight": 0.6, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2014, "to": 2024, "kind": "hyperinflation", "weight": 0.75, "pl": "wysoka inflacja", "en": "high inflation"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"ARM": [
+ {"from": 1929, "to": 1953, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1941, "to": 1945, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War", "about": "DEU"},
+ {"from": 1954, "to": 1985, "kind": "repression", "weight": 0.5, "pl": "rządy radzieckie", "en": "Soviet rule"},
+ {"from": 1961, "to": 1975, "kind": "prosperity", "weight": 0.35, "pl": "stabilizacja i awans", "en": "stability and social advance"},
+ {"from": 1991, "to": 1994, "kind": "war", "weight": 0.9, "pl": "wojna o Górski Karabach", "en": "the Nagorno-Karabakh war", "about": "AZE"},
+ {"from": 1991, "to": 2000, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1992, "to": 1995, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2018, "to": 2019, "kind": "revolution", "weight": 0.6, "pl": "aksamitna rewolucja", "en": "the velvet revolution"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2020, "to": 2023, "kind": "war", "weight": 0.9, "pl": "przegrana w Karabachu", "en": "the defeat in Karabakh", "about": "AZE"}
+],
+"ATG": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"AUS": [
+ {"from": 1930, "to": 1936, "kind": "slump", "weight": 0.8, "pl": "wielki kryzys", "en": "the Great Depression"},
+ {"from": 1939, "to": 1945, "kind": "war", "weight": 0.7, "pl": "druga wojna światowa", "en": "the Second World War"},
+ {"from": 1951, "to": 1972, "kind": "prosperity", "weight": 0.7, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1967, "to": 1970, "kind": "revolution", "weight": 0.4, "pl": "bunt młodzieży końca lat 60.", "en": "the youth revolt of the late 1960s"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"AUT": [
+ {"from": 1930, "to": 1936, "kind": "slump", "weight": 0.8, "pl": "wielki kryzys", "en": "the Great Depression"},
+ {"from": 1938, "to": 1945, "kind": "repression", "weight": 0.8, "pl": "dyktatura nazistowska", "en": "the Nazi dictatorship"},
+ {"from": 1938, "to": 1945, "kind": "war", "weight": 0.9, "pl": "druga wojna światowa", "en": "the Second World War"},
+ {"from": 1951, "to": 1973, "kind": "prosperity", "weight": 0.8, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1999, "to": 2003, "kind": "freedom", "weight": 0.15, "pl": "wspólna waluta i otwarte granice", "en": "the common currency and open borders"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"AZE": [
+ {"from": 1929, "to": 1953, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1941, "to": 1945, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War", "about": "DEU"},
+ {"from": 1954, "to": 1985, "kind": "repression", "weight": 0.5, "pl": "rządy radzieckie", "en": "Soviet rule"},
+ {"from": 1961, "to": 1975, "kind": "prosperity", "weight": 0.35, "pl": "stabilizacja i awans", "en": "stability and social advance"},
+ {"from": 1991, "to": 1994, "kind": "war", "weight": 0.9, "pl": "wojna o Górski Karabach", "en": "the Nagorno-Karabakh war", "about": "ARM"},
+ {"from": 1991, "to": 2000, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1992, "to": 1995, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2005, "to": 2013, "kind": "prosperity", "weight": 0.7, "pl": "dobrobyt z ropy", "en": "oil prosperity"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2020, "to": 2021, "kind": "war", "weight": 0.4, "pl": "wojna w Karabachu", "en": "the war in Karabakh", "about": "ARM"}
+],
+"BDI": [
+ {"from": 1993, "to": 2005, "kind": "war", "weight": 0.9, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"BEL": [
+ {"from": 1930, "to": 1936, "kind": "slump", "weight": 0.8, "pl": "wielki kryzys", "en": "the Great Depression"},
+ {"from": 1940, "to": 1945, "kind": "occupation", "weight": 0.8, "pl": "okupacja w czasie drugiej wojny światowej", "en": "occupation in the Second World War", "about": "DEU"},
+ {"from": 1951, "to": 1973, "kind": "prosperity", "weight": 0.8, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1975, "to": 1984, "kind": "slump", "weight": 0.4, "pl": "kryzys lat 70. i 80.", "en": "the crisis of the 1970s and 1980s"},
+ {"from": 1999, "to": 2003, "kind": "freedom", "weight": 0.15, "pl": "wspólna waluta i otwarte granice", "en": "the common currency and open borders"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"BEN": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"BFA": [
+ {"from": 2012, "to": 2026, "kind": "war", "weight": 0.7, "pl": "wojna z dżihadystami", "en": "the war against jihadists"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2020, "to": 2026, "kind": "repression", "weight": 0.4, "pl": "rządy wojskowych", "en": "military rule", "about": "FRA"}
+],
+"BGD": [
+ {"from": 1971, "to": 1971, "kind": "war", "weight": 1, "pl": "wojna o niepodległość", "en": "the war of independence", "about": "PAK"},
+ {"from": 1974, "to": 1975, "kind": "slump", "weight": 1, "pl": "głód 1974 roku", "en": "the famine of 1974"},
+ {"from": 2005, "to": 2022, "kind": "prosperity", "weight": 0.6, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2024, "to": 2024, "kind": "revolution", "weight": 0.9, "pl": "bunt studentów 2024 roku", "en": "the student uprising of 2024"}
+],
+"BGR": [
+ {"from": 1948, "to": 1955, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1956, "to": 1988, "kind": "repression", "weight": 0.55, "pl": "rządy partii komunistycznej", "en": "Communist party rule", "about": "RUS"},
+ {"from": 1989, "to": 1993, "kind": "freedom", "weight": 0.9, "pl": "koniec komunizmu i pierwsze wolne wybory", "en": "the end of communism and the first free elections"},
+ {"from": 1990, "to": 2001, "kind": "slump", "weight": 0.9, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1996, "to": 1997, "kind": "hyperinflation", "weight": 1, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2004, "to": 2010, "kind": "freedom", "weight": 0.3, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2007, "to": 2019, "kind": "prosperity", "weight": 0.35, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"BHR": [
+ {"from": 1973, "to": 1985, "kind": "prosperity", "weight": 1, "pl": "boom naftowy", "en": "the oil boom"},
+ {"from": 2003, "to": 2014, "kind": "prosperity", "weight": 0.7, "pl": "drugi boom naftowy", "en": "the second oil boom"},
+ {"from": 2011, "to": 2012, "kind": "revolution", "weight": 0.7, "pl": "protesty 2011 roku", "en": "the 2011 protests"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"BHS": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"BIH": [
+ {"from": 1941, "to": 1945, "kind": "occupation", "weight": 1, "pl": "wojna i okupacja", "en": "war and occupation", "about": "DEU"},
+ {"from": 1958, "to": 1979, "kind": "prosperity", "weight": 0.5, "pl": "awans w Jugosławii", "en": "social advance in Yugoslavia"},
+ {"from": 1980, "to": 1990, "kind": "slump", "weight": 0.7, "pl": "kryzys lat 80.", "en": "the crisis of the 1980s"},
+ {"from": 1989, "to": 1989, "kind": "hyperinflation", "weight": 0.6, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1992, "to": 1995, "kind": "war", "weight": 1, "pl": "wojna i oblężenia", "en": "war and sieges", "about": "SRB"},
+ {"from": 1996, "to": 2015, "kind": "slump", "weight": 0.8, "pl": "bezrobocie po wojnie", "en": "post-war unemployment"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"BLR": [
+ {"from": 1929, "to": 1953, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1941, "to": 1945, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War", "about": "DEU"},
+ {"from": 1954, "to": 1985, "kind": "repression", "weight": 0.5, "pl": "rządy radzieckie", "en": "Soviet rule"},
+ {"from": 1961, "to": 1975, "kind": "prosperity", "weight": 0.35, "pl": "stabilizacja i awans", "en": "stability and social advance"},
+ {"from": 1991, "to": 2000, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1992, "to": 1995, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1995, "to": 2026, "kind": "repression", "weight": 0.6, "pl": "rządy jednego człowieka", "en": "one-man rule"},
+ {"from": 2003, "to": 2013, "kind": "prosperity", "weight": 0.35, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2020, "to": 2021, "kind": "revolution", "weight": 0.7, "pl": "protesty 2020 roku", "en": "the 2020 protests"}
+],
+"BLZ": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"BOL": [
+ {"from": 1971, "to": 1981, "kind": "repression", "weight": 0.6, "pl": "rządy wojskowych", "en": "military rule"},
+ {"from": 1982, "to": 1990, "kind": "slump", "weight": 0.7, "pl": "kryzys zadłużenia lat 80.", "en": "the debt crisis of the 1980s"},
+ {"from": 1983, "to": 1986, "kind": "hyperinflation", "weight": 1, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2006, "to": 2014, "kind": "prosperity", "weight": 0.6, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"BRA": [
+ {"from": 1964, "to": 1984, "kind": "repression", "weight": 0.6, "pl": "rządy wojskowych", "en": "military rule"},
+ {"from": 1968, "to": 1980, "kind": "prosperity", "weight": 0.8, "pl": "brazylijski cud", "en": "the Brazilian miracle"},
+ {"from": 1982, "to": 1990, "kind": "slump", "weight": 0.7, "pl": "kryzys zadłużenia lat 80.", "en": "the debt crisis of the 1980s"},
+ {"from": 1985, "to": 1988, "kind": "freedom", "weight": 0.8, "pl": "powrót demokracji", "en": "the return of democracy"},
+ {"from": 1985, "to": 1994, "kind": "hyperinflation", "weight": 1, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2004, "to": 2013, "kind": "prosperity", "weight": 0.8, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2014, "to": 2019, "kind": "slump", "weight": 0.7, "pl": "recesja i afery korupcyjne", "en": "recession and corruption scandals"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"BRB": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"BRN": [
+ {"from": 1973, "to": 1985, "kind": "prosperity", "weight": 1, "pl": "boom naftowy", "en": "the oil boom"},
+ {"from": 2003, "to": 2014, "kind": "prosperity", "weight": 0.7, "pl": "drugi boom naftowy", "en": "the second oil boom"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"BTN": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"BWA": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"CAF": [
+ {"from": 2012, "to": 2020, "kind": "war", "weight": 0.9, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"CAN": [
+ {"from": 1930, "to": 1936, "kind": "slump", "weight": 0.8, "pl": "wielki kryzys", "en": "the Great Depression"},
+ {"from": 1939, "to": 1945, "kind": "war", "weight": 0.7, "pl": "druga wojna światowa", "en": "the Second World War"},
+ {"from": 1951, "to": 1972, "kind": "prosperity", "weight": 0.7, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1967, "to": 1970, "kind": "revolution", "weight": 0.4, "pl": "bunt młodzieży końca lat 60.", "en": "the youth revolt of the late 1960s"},
+ {"from": 1975, "to": 1984, "kind": "slump", "weight": 0.4, "pl": "kryzys lat 70. i 80.", "en": "the crisis of the 1970s and 1980s"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"CHE": [
+ {"from": 1951, "to": 1973, "kind": "prosperity", "weight": 0.8, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"CHL": [
+ {"from": 1970, "to": 1973, "kind": "revolution", "weight": 0.7, "pl": "rządy lewicy i ich obalenie", "en": "the left in power and its overthrow"},
+ {"from": 1972, "to": 1975, "kind": "hyperinflation", "weight": 0.8, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1973, "to": 1988, "kind": "repression", "weight": 1, "pl": "rządy wojskowych", "en": "military rule"},
+ {"from": 1982, "to": 1990, "kind": "slump", "weight": 0.7, "pl": "kryzys zadłużenia lat 80.", "en": "the debt crisis of the 1980s"},
+ {"from": 1988, "to": 1991, "kind": "freedom", "weight": 0.9, "pl": "powrót demokracji", "en": "the return of democracy"},
+ {"from": 1990, "to": 2012, "kind": "prosperity", "weight": 0.7, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2019, "to": 2020, "kind": "revolution", "weight": 0.7, "pl": "bunt społeczny 2019 roku", "en": "the social uprising of 2019"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"CHN": [
+ {"from": 1937, "to": 1945, "kind": "war", "weight": 1, "pl": "wojna z Japonią", "en": "the war with Japan", "about": "JPN"},
+ {"from": 1946, "to": 1949, "kind": "war", "weight": 0.8, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 1947, "to": 1949, "kind": "hyperinflation", "weight": 1, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1958, "to": 1962, "kind": "slump", "weight": 1, "pl": "wielki głód", "en": "the Great Famine"},
+ {"from": 1966, "to": 1970, "kind": "revolution", "weight": 0.6, "pl": "rewolucja kulturalna", "en": "the Cultural Revolution"},
+ {"from": 1966, "to": 1976, "kind": "repression", "weight": 1, "pl": "rewolucja kulturalna", "en": "the Cultural Revolution"},
+ {"from": 1978, "to": 1988, "kind": "freedom", "weight": 0.4, "pl": "początek reform", "en": "the start of reform"},
+ {"from": 1989, "to": 1989, "kind": "repression", "weight": 0.8, "pl": "wydarzenia 1989 roku", "en": "the events of 1989"},
+ {"from": 1992, "to": 2015, "kind": "prosperity", "weight": 1, "pl": "cud gospodarczy", "en": "the economic miracle"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2022, "to": 2022, "kind": "plague", "weight": 0.4, "pl": "lata zamknięć", "en": "the lockdown years"}
+],
+"CIV": [
+ {"from": 1961, "to": 1979, "kind": "prosperity", "weight": 0.7, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2002, "to": 2011, "kind": "war", "weight": 0.7, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2012, "to": 2023, "kind": "prosperity", "weight": 0.6, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"CMR": [
+ {"from": 2016, "to": 2026, "kind": "war", "weight": 0.35, "pl": "konflikt w regionach anglojęzycznych", "en": "the conflict in the English-speaking regions"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"COD": [
+ {"from": 1965, "to": 1996, "kind": "repression", "weight": 0.7, "pl": "dyktatura", "en": "dictatorship"},
+ {"from": 1991, "to": 1995, "kind": "hyperinflation", "weight": 1, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1996, "to": 2003, "kind": "war", "weight": 1, "pl": "wojny kongijskie", "en": "the Congo wars", "about": "RWA"},
+ {"from": 2004, "to": 2026, "kind": "war", "weight": 0.5, "pl": "walki na wschodzie", "en": "the fighting in the east", "about": "RWA"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"COG": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"COL": [
+ {"from": 1948, "to": 1958, "kind": "war", "weight": 0.7, "pl": "La Violencia", "en": "La Violencia"},
+ {"from": 1985, "to": 2005, "kind": "war", "weight": 0.6, "pl": "wojna z partyzantką i kartelami", "en": "the war with guerrillas and cartels"},
+ {"from": 2016, "to": 2018, "kind": "freedom", "weight": 0.4, "pl": "porozumienie pokojowe", "en": "the peace accord"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2021, "to": 2021, "kind": "revolution", "weight": 0.4, "pl": "protesty 2021 roku", "en": "the 2021 protests"}
+],
+"COM": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"CPV": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"CRI": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"CUB": [
+ {"from": 1957, "to": 1961, "kind": "revolution", "weight": 1, "pl": "rewolucja kubańska", "en": "the Cuban Revolution", "about": "USA"},
+ {"from": 1962, "to": 2026, "kind": "repression", "weight": 0.6, "pl": "rządy partii komunistycznej", "en": "Communist party rule"},
+ {"from": 1991, "to": 1999, "kind": "slump", "weight": 1, "pl": "„okres specjalny”", "en": "the Special Period"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2020, "to": 2026, "kind": "slump", "weight": 0.9, "pl": "zapaść i masowa emigracja", "en": "collapse and mass emigration"}
+],
+"CYP": [
+ {"from": 1955, "to": 1959, "kind": "war", "weight": 0.4, "pl": "walka o niepodległość", "en": "the struggle for independence", "about": "GBR"},
+ {"from": 1974, "to": 1976, "kind": "war", "weight": 1, "pl": "podział wyspy", "en": "the division of the island", "about": "TUR"},
+ {"from": 1985, "to": 2008, "kind": "prosperity", "weight": 0.5, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2010, "to": 2016, "kind": "slump", "weight": 0.7, "pl": "kryzys zadłużenia i masowe bezrobocie", "en": "the debt crisis and mass unemployment"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"CZE": [
+ {"from": 1939, "to": 1945, "kind": "occupation", "weight": 0.9, "pl": "okupacja w czasie drugiej wojny światowej", "en": "occupation in the Second World War", "about": "DEU"},
+ {"from": 1948, "to": 1955, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1956, "to": 1988, "kind": "repression", "weight": 0.55, "pl": "rządy partii komunistycznej", "en": "Communist party rule", "about": "RUS"},
+ {"from": 1968, "to": 1969, "kind": "occupation", "weight": 0.9, "pl": "praska wiosna i inwazja", "en": "the Prague Spring and the invasion", "about": "RUS"},
+ {"from": 1989, "to": 1993, "kind": "freedom", "weight": 0.9, "pl": "koniec komunizmu i pierwsze wolne wybory", "en": "the end of communism and the first free elections"},
+ {"from": 1998, "to": 2008, "kind": "prosperity", "weight": 0.5, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2004, "to": 2010, "kind": "freedom", "weight": 0.3, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2022, "to": 2023, "kind": "hyperinflation", "weight": 0.2, "pl": "wysoka inflacja", "en": "high inflation"}
+],
+"DEU": [
+ {"from": 1925, "to": 1932, "kind": "slump", "weight": 1, "pl": "wielki kryzys", "en": "the Great Depression"},
+ {"from": 1930, "to": 1936, "kind": "slump", "weight": 0.8, "pl": "wielki kryzys", "en": "the Great Depression"},
+ {"from": 1933, "to": 1945, "kind": "repression", "weight": 1, "pl": "dyktatura nazistowska", "en": "the Nazi dictatorship"},
+ {"from": 1940, "to": 1946, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War"},
+ {"from": 1951, "to": 1973, "kind": "prosperity", "weight": 0.8, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1967, "to": 1970, "kind": "revolution", "weight": 0.6, "pl": "bunt młodzieży końca lat 60.", "en": "the youth revolt of the late 1960s"},
+ {"from": 1989, "to": 1991, "kind": "freedom", "weight": 0.6, "pl": "upadek muru i zjednoczenie", "en": "the fall of the Wall and reunification"},
+ {"from": 1996, "to": 2005, "kind": "slump", "weight": 0.4, "pl": "bezrobocie po zjednoczeniu", "en": "unemployment after reunification"},
+ {"from": 2015, "to": 2017, "kind": "freedom", "weight": 0.15, "pl": "przyjęcie uchodźców", "en": "the arrival of refugees"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2022, "to": 2023, "kind": "hyperinflation", "weight": 0.12, "pl": "wysoka inflacja", "en": "high inflation"}
+],
+"DJI": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"DMA": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"DNK": [
+ {"from": 1940, "to": 1945, "kind": "occupation", "weight": 0.8, "pl": "okupacja w czasie drugiej wojny światowej", "en": "occupation in the Second World War", "about": "DEU"},
+ {"from": 1951, "to": 1973, "kind": "prosperity", "weight": 0.8, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1975, "to": 1984, "kind": "slump", "weight": 0.4, "pl": "kryzys lat 70. i 80.", "en": "the crisis of the 1970s and 1980s"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"DOM": [
+ {"from": 1930, "to": 1961, "kind": "repression", "weight": 0.9, "pl": "dyktatura", "en": "dictatorship"},
+ {"from": 1996, "to": 2019, "kind": "prosperity", "weight": 0.5, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"DZA": [
+ {"from": 1954, "to": 1962, "kind": "war", "weight": 1, "pl": "wojna o niepodległość", "en": "the war of independence", "about": "FRA"},
+ {"from": 1991, "to": 2000, "kind": "war", "weight": 0.9, "pl": "„czarna dekada”", "en": "the Black Decade"},
+ {"from": 2019, "to": 2020, "kind": "revolution", "weight": 0.6, "pl": "ruch Hirak", "en": "the Hirak movement"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"ECU": [
+ {"from": 1982, "to": 1990, "kind": "slump", "weight": 0.7, "pl": "kryzys zadłużenia lat 80.", "en": "the debt crisis of the 1980s"},
+ {"from": 1999, "to": 2000, "kind": "hyperinflation", "weight": 0.6, "pl": "krach i dolaryzacja", "en": "the crash and dollarisation"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2020, "to": 2026, "kind": "war", "weight": 0.35, "pl": "przemoc karteli", "en": "cartel violence"}
+],
+"EGY": [
+ {"from": 1952, "to": 1956, "kind": "revolution", "weight": 0.8, "pl": "rewolucja 1952 roku", "en": "the 1952 revolution", "about": "GBR"},
+ {"from": 1954, "to": 2010, "kind": "repression", "weight": 0.55, "pl": "rządy silnej ręki", "en": "strongman rule"},
+ {"from": 1967, "to": 1973, "kind": "war", "weight": 0.8, "pl": "wojny z Izraelem", "en": "the wars with Israel", "about": "ISR"},
+ {"from": 2011, "to": 2013, "kind": "revolution", "weight": 1, "pl": "arabska wiosna", "en": "the Arab Spring"},
+ {"from": 2014, "to": 2026, "kind": "repression", "weight": 0.8, "pl": "powrót wojskowych", "en": "the return of the military"},
+ {"from": 2017, "to": 2024, "kind": "hyperinflation", "weight": 0.45, "pl": "wysoka inflacja", "en": "high inflation"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"ERI": [
+ {"from": 1970, "to": 1991, "kind": "war", "weight": 1, "pl": "walka o niepodległość", "en": "the struggle for independence", "about": "ETH"},
+ {"from": 1998, "to": 2000, "kind": "war", "weight": 0.8, "pl": "wojna z Etiopią", "en": "the war with Ethiopia", "about": "ETH"},
+ {"from": 2001, "to": 2026, "kind": "repression", "weight": 0.9, "pl": "służba bez końca", "en": "endless service"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"ESP": [
+ {"from": 1936, "to": 1939, "kind": "war", "weight": 1, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 1939, "to": 1974, "kind": "repression", "weight": 0.7, "pl": "dyktatura frankistowska", "en": "the Franco dictatorship"},
+ {"from": 1960, "to": 1973, "kind": "prosperity", "weight": 0.6, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 1975, "to": 1982, "kind": "freedom", "weight": 0.9, "pl": "przejście do demokracji", "en": "the transition to democracy"},
+ {"from": 1975, "to": 1984, "kind": "slump", "weight": 0.4, "pl": "kryzys lat 70. i 80.", "en": "the crisis of the 1970s and 1980s"},
+ {"from": 1980, "to": 1995, "kind": "slump", "weight": 0.5, "pl": "bezrobocie młodych", "en": "youth unemployment"},
+ {"from": 1998, "to": 2007, "kind": "prosperity", "weight": 0.5, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 1999, "to": 2003, "kind": "freedom", "weight": 0.15, "pl": "wspólna waluta i otwarte granice", "en": "the common currency and open borders"},
+ {"from": 2010, "to": 2016, "kind": "slump", "weight": 0.7, "pl": "kryzys zadłużenia i masowe bezrobocie", "en": "the debt crisis and mass unemployment"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"EST": [
+ {"from": 1929, "to": 1953, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1941, "to": 1945, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War", "about": "DEU"},
+ {"from": 1954, "to": 1985, "kind": "repression", "weight": 0.5, "pl": "rządy radzieckie", "en": "Soviet rule"},
+ {"from": 1961, "to": 1975, "kind": "prosperity", "weight": 0.35, "pl": "stabilizacja i awans", "en": "stability and social advance"},
+ {"from": 1988, "to": 1992, "kind": "freedom", "weight": 1, "pl": "odzyskanie niepodległości", "en": "independence regained", "about": "RUS"},
+ {"from": 1991, "to": 2000, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1992, "to": 1995, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2002, "to": 2007, "kind": "prosperity", "weight": 0.6, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2004, "to": 2010, "kind": "freedom", "weight": 0.3, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2008, "to": 2012, "kind": "slump", "weight": 0.5, "pl": "światowy kryzys finansowy", "en": "the global financial crisis"},
+ {"from": 2012, "to": 2020, "kind": "prosperity", "weight": 0.4, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2022, "to": 2023, "kind": "hyperinflation", "weight": 0.22, "pl": "wysoka inflacja", "en": "high inflation"},
+ {"from": 2022, "to": 2026, "kind": "war", "weight": 0.2, "pl": "wojna w Ukrainie", "en": "the war in Ukraine", "about": "RUS"}
+],
+"ETH": [
+ {"from": 1974, "to": 1987, "kind": "repression", "weight": 1, "pl": "rządy Dergu", "en": "Derg rule"},
+ {"from": 1983, "to": 1985, "kind": "slump", "weight": 1, "pl": "głód lat 80.", "en": "the famine of the 1980s"},
+ {"from": 1998, "to": 2000, "kind": "war", "weight": 0.6, "pl": "wojna z Erytreą", "en": "the war with Eritrea", "about": "ERI"},
+ {"from": 2004, "to": 2017, "kind": "prosperity", "weight": 0.6, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2020, "to": 2022, "kind": "war", "weight": 0.8, "pl": "wojna w Tigraju", "en": "the war in Tigray"}
+],
+"FIN": [
+ {"from": 1939, "to": 1944, "kind": "war", "weight": 1, "pl": "wojny ze Związkiem Radzieckim", "en": "the wars with the Soviet Union", "about": "RUS"},
+ {"from": 1951, "to": 1973, "kind": "prosperity", "weight": 0.8, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1991, "to": 1996, "kind": "slump", "weight": 0.9, "pl": "załamanie początku lat 90.", "en": "the slump of the early 1990s"},
+ {"from": 1998, "to": 2007, "kind": "prosperity", "weight": 0.5, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 1999, "to": 2003, "kind": "freedom", "weight": 0.15, "pl": "wspólna waluta i otwarte granice", "en": "the common currency and open borders"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"FJI": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"FRA": [
+ {"from": 1930, "to": 1936, "kind": "slump", "weight": 0.8, "pl": "wielki kryzys", "en": "the Great Depression"},
+ {"from": 1940, "to": 1944, "kind": "occupation", "weight": 0.8, "pl": "okupacja w czasie drugiej wojny światowej", "en": "occupation in the Second World War", "about": "DEU"},
+ {"from": 1951, "to": 1973, "kind": "prosperity", "weight": 0.8, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1954, "to": 1962, "kind": "war", "weight": 0.4, "pl": "wojna w Algierii", "en": "the Algerian war", "about": "DZA"},
+ {"from": 1967, "to": 1969, "kind": "revolution", "weight": 0.7, "pl": "maj 1968", "en": "May 1968"},
+ {"from": 1975, "to": 1984, "kind": "slump", "weight": 0.4, "pl": "kryzys lat 70. i 80.", "en": "the crisis of the 1970s and 1980s"},
+ {"from": 1999, "to": 2003, "kind": "freedom", "weight": 0.15, "pl": "wspólna waluta i otwarte granice", "en": "the common currency and open borders"},
+ {"from": 2008, "to": 2012, "kind": "slump", "weight": 0.5, "pl": "światowy kryzys finansowy", "en": "the global financial crisis"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"FSM": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"GAB": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"GBR": [
+ {"from": 1930, "to": 1936, "kind": "slump", "weight": 0.8, "pl": "wielki kryzys", "en": "the Great Depression"},
+ {"from": 1939, "to": 1945, "kind": "war", "weight": 0.7, "pl": "druga wojna światowa", "en": "the Second World War"},
+ {"from": 1951, "to": 1972, "kind": "prosperity", "weight": 0.7, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1967, "to": 1970, "kind": "revolution", "weight": 0.4, "pl": "bunt młodzieży końca lat 60.", "en": "the youth revolt of the late 1960s"},
+ {"from": 1975, "to": 1984, "kind": "slump", "weight": 0.4, "pl": "kryzys lat 70. i 80.", "en": "the crisis of the 1970s and 1980s"},
+ {"from": 1984, "to": 1989, "kind": "prosperity", "weight": 0.35, "pl": "ożywienie lat 80.", "en": "the recovery of the 1980s"},
+ {"from": 1997, "to": 2006, "kind": "prosperity", "weight": 0.4, "pl": "lata wzrostu i otwarcia", "en": "years of growth and openness"},
+ {"from": 2008, "to": 2012, "kind": "slump", "weight": 0.5, "pl": "światowy kryzys finansowy", "en": "the global financial crisis"},
+ {"from": 2016, "to": 2020, "kind": "revolution", "weight": 0.25, "pl": "spór o wyjście z Unii", "en": "the row over leaving the Union"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"GEO": [
+ {"from": 1929, "to": 1953, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1941, "to": 1945, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War", "about": "DEU"},
+ {"from": 1954, "to": 1985, "kind": "repression", "weight": 0.5, "pl": "rządy radzieckie", "en": "Soviet rule"},
+ {"from": 1961, "to": 1975, "kind": "prosperity", "weight": 0.35, "pl": "stabilizacja i awans", "en": "stability and social advance"},
+ {"from": 1991, "to": 1994, "kind": "war", "weight": 0.9, "pl": "wojny początku lat 90.", "en": "the wars of the early 1990s", "about": "RUS"},
+ {"from": 1991, "to": 2000, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1992, "to": 1995, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2003, "to": 2004, "kind": "revolution", "weight": 0.8, "pl": "rewolucja róż", "en": "the Rose Revolution"},
+ {"from": 2008, "to": 2009, "kind": "war", "weight": 0.7, "pl": "wojna z Rosją", "en": "the war with Russia", "about": "RUS"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2023, "to": 2025, "kind": "revolution", "weight": 0.4, "pl": "protesty o kurs europejski", "en": "the protests over the European course"}
+],
+"GHA": [
+ {"from": 1957, "to": 1960, "kind": "freedom", "weight": 0.9, "pl": "odzyskanie niepodległości", "en": "independence regained"},
+ {"from": 1976, "to": 1984, "kind": "hyperinflation", "weight": 0.7, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1981, "to": 1992, "kind": "repression", "weight": 0.5, "pl": "rządy wojskowych", "en": "military rule"},
+ {"from": 2005, "to": 2014, "kind": "prosperity", "weight": 0.5, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2022, "to": 2023, "kind": "hyperinflation", "weight": 0.5, "pl": "hiperinflacja", "en": "hyperinflation"}
+],
+"GIN": [
+ {"from": 1958, "to": 1984, "kind": "repression", "weight": 0.8, "pl": "dyktatura", "en": "dictatorship"},
+ {"from": 2014, "to": 2015, "kind": "plague", "weight": 1, "pl": "epidemia eboli", "en": "the Ebola epidemic"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"GMB": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"GNB": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"GNQ": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"GRC": [
+ {"from": 1941, "to": 1944, "kind": "occupation", "weight": 1, "pl": "okupacja w czasie drugiej wojny światowej", "en": "occupation in the Second World War", "about": "DEU"},
+ {"from": 1946, "to": 1949, "kind": "war", "weight": 0.8, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 1951, "to": 1973, "kind": "prosperity", "weight": 0.8, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1967, "to": 1974, "kind": "repression", "weight": 0.6, "pl": "junta pułkowników", "en": "the colonels' junta"},
+ {"from": 1974, "to": 1977, "kind": "freedom", "weight": 0.6, "pl": "powrót demokracji", "en": "the return of democracy"},
+ {"from": 1999, "to": 2003, "kind": "freedom", "weight": 0.15, "pl": "wspólna waluta i otwarte granice", "en": "the common currency and open borders"},
+ {"from": 2010, "to": 2017, "kind": "slump", "weight": 1, "pl": "kryzys zadłużenia i masowe bezrobocie", "en": "the debt crisis and mass unemployment"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"GRD": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"GTM": [
+ {"from": 1962, "to": 1996, "kind": "war", "weight": 0.7, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"GUY": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"HND": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"HRV": [
+ {"from": 1941, "to": 1945, "kind": "occupation", "weight": 1, "pl": "wojna i okupacja", "en": "war and occupation", "about": "DEU"},
+ {"from": 1958, "to": 1979, "kind": "prosperity", "weight": 0.5, "pl": "awans w Jugosławii", "en": "social advance in Yugoslavia"},
+ {"from": 1980, "to": 1990, "kind": "slump", "weight": 0.7, "pl": "kryzys lat 80.", "en": "the crisis of the 1980s"},
+ {"from": 1989, "to": 1989, "kind": "hyperinflation", "weight": 0.6, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1991, "to": 1995, "kind": "war", "weight": 1, "pl": "wojna o niepodległość", "en": "the war of independence", "about": "SRB"},
+ {"from": 2004, "to": 2010, "kind": "freedom", "weight": 0.3, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2009, "to": 2015, "kind": "slump", "weight": 0.6, "pl": "światowy kryzys finansowy", "en": "the global financial crisis"},
+ {"from": 2016, "to": 2024, "kind": "prosperity", "weight": 0.4, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"HTI": [
+ {"from": 1957, "to": 1986, "kind": "repression", "weight": 0.9, "pl": "dyktatura", "en": "dictatorship"},
+ {"from": 2010, "to": 2011, "kind": "slump", "weight": 0.9, "pl": "trzęsienie ziemi 2010 roku", "en": "the 2010 earthquake"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2021, "to": 2026, "kind": "war", "weight": 0.7, "pl": "rządy gangów", "en": "gang rule"}
+],
+"HUN": [
+ {"from": 1944, "to": 1946, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War"},
+ {"from": 1945, "to": 1946, "kind": "hyperinflation", "weight": 1, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1948, "to": 1955, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1956, "to": 1957, "kind": "revolution", "weight": 1, "pl": "powstanie 1956 roku", "en": "the 1956 uprising", "about": "RUS"},
+ {"from": 1956, "to": 1988, "kind": "repression", "weight": 0.55, "pl": "rządy partii komunistycznej", "en": "Communist party rule", "about": "RUS"},
+ {"from": 1989, "to": 1993, "kind": "freedom", "weight": 0.9, "pl": "koniec komunizmu i pierwsze wolne wybory", "en": "the end of communism and the first free elections"},
+ {"from": 1990, "to": 1997, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 2004, "to": 2010, "kind": "freedom", "weight": 0.3, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2008, "to": 2012, "kind": "slump", "weight": 0.5, "pl": "światowy kryzys finansowy", "en": "the global financial crisis"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2022, "to": 2023, "kind": "hyperinflation", "weight": 0.25, "pl": "wysoka inflacja", "en": "high inflation"}
+],
+"IDN": [
+ {"from": 1945, "to": 1949, "kind": "freedom", "weight": 1, "pl": "walka o niepodległość", "en": "the struggle for independence", "about": "NLD"},
+ {"from": 1962, "to": 1966, "kind": "hyperinflation", "weight": 1, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1965, "to": 1966, "kind": "repression", "weight": 1, "pl": "masowe represje 1965 roku", "en": "the mass repression of 1965"},
+ {"from": 1970, "to": 1996, "kind": "prosperity", "weight": 0.6, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 1997, "to": 1999, "kind": "slump", "weight": 0.9, "pl": "kryzys azjatycki", "en": "the Asian crisis"},
+ {"from": 1998, "to": 1999, "kind": "freedom", "weight": 0.9, "pl": "upadek dyktatury", "en": "the fall of the dictatorship"},
+ {"from": 2003, "to": 2019, "kind": "prosperity", "weight": 0.5, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"IND": [
+ {"from": 1942, "to": 1947, "kind": "freedom", "weight": 1, "pl": "walka o niepodległość", "en": "the struggle for independence", "about": "GBR"},
+ {"from": 1947, "to": 1948, "kind": "war", "weight": 0.8, "pl": "podział subkontynentu", "en": "the partition", "about": "PAK"},
+ {"from": 1962, "to": 1971, "kind": "war", "weight": 0.35, "pl": "wojny z sąsiadami", "en": "the wars with the neighbours", "about": "PAK"},
+ {"from": 1975, "to": 1977, "kind": "repression", "weight": 0.6, "pl": "stan wyjątkowy", "en": "the Emergency"},
+ {"from": 1992, "to": 1993, "kind": "war", "weight": 0.25, "pl": "zamieszki religijne", "en": "religious riots"},
+ {"from": 1994, "to": 2019, "kind": "prosperity", "weight": 0.7, "pl": "otwarcie gospodarki", "en": "the opening of the economy"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2020, "to": 2021, "kind": "war", "weight": 0.1, "pl": "starcia w Himalajach", "en": "the Himalayan clashes", "about": "CHN"}
+],
+"IRL": [
+ {"from": 1975, "to": 1984, "kind": "slump", "weight": 0.4, "pl": "kryzys lat 70. i 80.", "en": "the crisis of the 1970s and 1980s"},
+ {"from": 1980, "to": 1989, "kind": "slump", "weight": 0.7, "pl": "kryzys lat 70. i 80.", "en": "the crisis of the 1970s and 1980s"},
+ {"from": 1995, "to": 2007, "kind": "prosperity", "weight": 0.9, "pl": "lata „celtyckiego tygrysa”", "en": "the Celtic Tiger years"},
+ {"from": 1999, "to": 2003, "kind": "freedom", "weight": 0.15, "pl": "wspólna waluta i otwarte granice", "en": "the common currency and open borders"},
+ {"from": 2008, "to": 2012, "kind": "slump", "weight": 0.5, "pl": "światowy kryzys finansowy", "en": "the global financial crisis"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"IRN": [
+ {"from": 1953, "to": 1977, "kind": "prosperity", "weight": 0.5, "pl": "lata naftowego wzrostu", "en": "the oil-boom years"},
+ {"from": 1953, "to": 1977, "kind": "repression", "weight": 0.6, "pl": "rządy szacha", "en": "the Shah's rule"},
+ {"from": 1978, "to": 1980, "kind": "revolution", "weight": 1, "pl": "rewolucja islamska", "en": "the Islamic Revolution", "about": "USA"},
+ {"from": 1980, "to": 1988, "kind": "war", "weight": 1, "pl": "wojna z Irakiem", "en": "the war with Iraq", "about": "IRQ"},
+ {"from": 1989, "to": 2026, "kind": "repression", "weight": 0.6, "pl": "rządy duchownych", "en": "clerical rule"},
+ {"from": 2009, "to": 2009, "kind": "revolution", "weight": 0.5, "pl": "zielony ruch", "en": "the Green Movement"},
+ {"from": 2012, "to": 2025, "kind": "hyperinflation", "weight": 0.45, "pl": "wysoka inflacja", "en": "high inflation"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2022, "to": 2023, "kind": "revolution", "weight": 0.7, "pl": "protesty „Kobieta, Życie, Wolność”", "en": "the Woman, Life, Freedom protests"}
+],
+"IRQ": [
+ {"from": 1979, "to": 2002, "kind": "repression", "weight": 0.9, "pl": "dyktatura", "en": "dictatorship"},
+ {"from": 1980, "to": 1988, "kind": "war", "weight": 0.9, "pl": "wojna z Iranem", "en": "the war with Iran", "about": "IRN"},
+ {"from": 1990, "to": 1991, "kind": "war", "weight": 0.9, "pl": "wojna w Zatoce", "en": "the Gulf War", "about": "USA"},
+ {"from": 1991, "to": 2002, "kind": "slump", "weight": 1, "pl": "sankcje i załamanie gospodarki", "en": "sanctions and economic collapse"},
+ {"from": 2003, "to": 2008, "kind": "occupation", "weight": 0.9, "pl": "inwazja i wojna domowa", "en": "the invasion and civil war", "about": "USA"},
+ {"from": 2014, "to": 2017, "kind": "war", "weight": 0.9, "pl": "wojna z tak zwanym Państwem Islamskim", "en": "the war with the so-called Islamic State"},
+ {"from": 2019, "to": 2020, "kind": "revolution", "weight": 0.6, "pl": "protesty 2019 roku", "en": "the 2019 protests"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"ISL": [
+ {"from": 1951, "to": 1973, "kind": "prosperity", "weight": 0.8, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 2008, "to": 2011, "kind": "slump", "weight": 0.5, "pl": "upadek banków", "en": "the collapse of the banks"},
+ {"from": 2008, "to": 2012, "kind": "slump", "weight": 0.5, "pl": "światowy kryzys finansowy", "en": "the global financial crisis"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"ISR": [
+ {"from": 1939, "to": 1945, "kind": "war", "weight": 0.9, "pl": "Zagłada i druga wojna światowa", "en": "the Holocaust and the Second World War", "about": "DEU"},
+ {"from": 1947, "to": 1949, "kind": "war", "weight": 1, "pl": "wojna o niepodległość", "en": "the war of independence"},
+ {"from": 1967, "to": 1973, "kind": "war", "weight": 0.8, "pl": "wojny 1967 i 1973 roku", "en": "the wars of 1967 and 1973", "about": "EGY"},
+ {"from": 1980, "to": 1985, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1993, "to": 1995, "kind": "freedom", "weight": 0.4, "pl": "nadzieja na pokój", "en": "hopes of peace"},
+ {"from": 2000, "to": 2005, "kind": "war", "weight": 0.6, "pl": "druga intifada", "en": "the second intifada"},
+ {"from": 2004, "to": 2022, "kind": "prosperity", "weight": 0.6, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2023, "to": 2025, "kind": "war", "weight": 0.9, "pl": "atak z 7 października i wojna", "en": "the October 7 attack and the war", "about": "IRN"}
+],
+"ITA": [
+ {"from": 1925, "to": 1943, "kind": "repression", "weight": 0.7, "pl": "faszyzm", "en": "Fascism"},
+ {"from": 1940, "to": 1945, "kind": "war", "weight": 0.9, "pl": "druga wojna światowa", "en": "the Second World War"},
+ {"from": 1951, "to": 1973, "kind": "prosperity", "weight": 0.8, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1968, "to": 1980, "kind": "revolution", "weight": 0.5, "pl": "„lata ołowiu”", "en": "the Years of Lead"},
+ {"from": 1975, "to": 1984, "kind": "slump", "weight": 0.4, "pl": "kryzys lat 70. i 80.", "en": "the crisis of the 1970s and 1980s"},
+ {"from": 1992, "to": 1994, "kind": "revolution", "weight": 0.3, "pl": "upadek starych partii", "en": "the fall of the old parties"},
+ {"from": 1999, "to": 2003, "kind": "freedom", "weight": 0.15, "pl": "wspólna waluta i otwarte granice", "en": "the common currency and open borders"},
+ {"from": 2008, "to": 2012, "kind": "slump", "weight": 0.5, "pl": "światowy kryzys finansowy", "en": "the global financial crisis"},
+ {"from": 2010, "to": 2016, "kind": "slump", "weight": 0.7, "pl": "kryzys zadłużenia i masowe bezrobocie", "en": "the debt crisis and mass unemployment"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"JAM": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"JOR": [
+ {"from": 1967, "to": 1970, "kind": "war", "weight": 0.6, "pl": "wojna 1967 roku i starcia 1970 roku", "en": "the 1967 war and the clashes of 1970", "about": "ISR"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"JPN": [
+ {"from": 1937, "to": 1945, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War", "about": "USA"},
+ {"from": 1945, "to": 1949, "kind": "hyperinflation", "weight": 0.8, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1945, "to": 1951, "kind": "occupation", "weight": 0.4, "pl": "amerykańska okupacja", "en": "the American occupation", "about": "USA"},
+ {"from": 1955, "to": 1973, "kind": "prosperity", "weight": 1, "pl": "japoński cud gospodarczy", "en": "Japan's economic miracle"},
+ {"from": 1980, "to": 1990, "kind": "prosperity", "weight": 0.8, "pl": "bańka lat 80.", "en": "the bubble years"},
+ {"from": 1993, "to": 2005, "kind": "slump", "weight": 0.6, "pl": "stracone dekady", "en": "the lost decades"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"KAZ": [
+ {"from": 1929, "to": 1953, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1941, "to": 1945, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War", "about": "DEU"},
+ {"from": 1954, "to": 1985, "kind": "repression", "weight": 0.5, "pl": "rządy radzieckie", "en": "Soviet rule"},
+ {"from": 1961, "to": 1975, "kind": "prosperity", "weight": 0.35, "pl": "stabilizacja i awans", "en": "stability and social advance"},
+ {"from": 1991, "to": 2000, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1992, "to": 1995, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2001, "to": 2013, "kind": "prosperity", "weight": 0.7, "pl": "dobrobyt z ropy", "en": "oil prosperity"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2022, "to": 2022, "kind": "revolution", "weight": 0.4, "pl": "styczeń 2022 roku", "en": "January 2022"}
+],
+"KEN": [
+ {"from": 1952, "to": 1963, "kind": "freedom", "weight": 0.9, "pl": "walka o niepodległość", "en": "the struggle for independence", "about": "GBR"},
+ {"from": 1982, "to": 2002, "kind": "repression", "weight": 0.5, "pl": "rządy jednej partii", "en": "one-party rule"},
+ {"from": 2007, "to": 2008, "kind": "war", "weight": 0.4, "pl": "przemoc po wyborach", "en": "post-election violence"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2024, "to": 2025, "kind": "revolution", "weight": 0.4, "pl": "protesty młodych", "en": "the youth protests"}
+],
+"KGZ": [
+ {"from": 1929, "to": 1953, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1941, "to": 1945, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War", "about": "DEU"},
+ {"from": 1954, "to": 1985, "kind": "repression", "weight": 0.5, "pl": "rządy radzieckie", "en": "Soviet rule"},
+ {"from": 1961, "to": 1975, "kind": "prosperity", "weight": 0.35, "pl": "stabilizacja i awans", "en": "stability and social advance"},
+ {"from": 1991, "to": 2000, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1992, "to": 1995, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2005, "to": 2010, "kind": "revolution", "weight": 0.6, "pl": "przewroty 2005 i 2010 roku", "en": "the upheavals of 2005 and 2010"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"KHM": [
+ {"from": 1970, "to": 1974, "kind": "war", "weight": 0.9, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 1975, "to": 1979, "kind": "repression", "weight": 1, "pl": "rządy Czerwonych Khmerów", "en": "Khmer Rouge rule"},
+ {"from": 1979, "to": 1991, "kind": "war", "weight": 0.6, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2000, "to": 2019, "kind": "prosperity", "weight": 0.6, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"KIR": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"KNA": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"KOR": [
+ {"from": 1930, "to": 1945, "kind": "occupation", "weight": 1, "pl": "japońskie panowanie", "en": "Japanese rule", "about": "JPN"},
+ {"from": 1950, "to": 1953, "kind": "war", "weight": 1, "pl": "wojna koreańska", "en": "the Korean war", "about": "PRK"},
+ {"from": 1961, "to": 1986, "kind": "repression", "weight": 0.7, "pl": "rządy wojskowych", "en": "military rule"},
+ {"from": 1965, "to": 1996, "kind": "prosperity", "weight": 0.9, "pl": "cud nad rzeką Han", "en": "the miracle on the Han River"},
+ {"from": 1987, "to": 1988, "kind": "freedom", "weight": 1, "pl": "czerwiec 1987 i demokracja", "en": "June 1987 and democracy"},
+ {"from": 1997, "to": 1999, "kind": "slump", "weight": 0.8, "pl": "kryzys azjatycki", "en": "the Asian crisis"},
+ {"from": 2016, "to": 2017, "kind": "revolution", "weight": 0.4, "pl": "protesty przy świecach", "en": "the candlelight protests"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"KOS": [
+ {"from": 1941, "to": 1945, "kind": "occupation", "weight": 1, "pl": "wojna i okupacja", "en": "war and occupation", "about": "DEU"},
+ {"from": 1958, "to": 1979, "kind": "prosperity", "weight": 0.5, "pl": "awans w Jugosławii", "en": "social advance in Yugoslavia"},
+ {"from": 1980, "to": 1990, "kind": "slump", "weight": 0.7, "pl": "kryzys lat 80.", "en": "the crisis of the 1980s"},
+ {"from": 1989, "to": 1989, "kind": "hyperinflation", "weight": 0.6, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1989, "to": 1997, "kind": "repression", "weight": 1, "pl": "odebrana autonomia", "en": "autonomy revoked", "about": "SRB"},
+ {"from": 1998, "to": 1999, "kind": "war", "weight": 1, "pl": "wojna 1998–1999", "en": "the war of 1998–1999", "about": "SRB"},
+ {"from": 2000, "to": 2018, "kind": "slump", "weight": 0.8, "pl": "bezrobocie po wojnie", "en": "post-war unemployment"},
+ {"from": 2008, "to": 2010, "kind": "freedom", "weight": 0.6, "pl": "odzyskanie niepodległości", "en": "independence regained"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"KWT": [
+ {"from": 1973, "to": 1985, "kind": "prosperity", "weight": 1, "pl": "boom naftowy", "en": "the oil boom"},
+ {"from": 1990, "to": 1991, "kind": "occupation", "weight": 1, "pl": "inwazja Iraku", "en": "the Iraqi invasion", "about": "IRQ"},
+ {"from": 2003, "to": 2014, "kind": "prosperity", "weight": 0.7, "pl": "drugi boom naftowy", "en": "the second oil boom"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"LAO": [
+ {"from": 1960, "to": 1975, "kind": "war", "weight": 0.8, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"LBN": [
+ {"from": 1975, "to": 1990, "kind": "war", "weight": 1, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 1982, "to": 2000, "kind": "occupation", "weight": 0.5, "pl": "okupacja południa", "en": "the occupation of the south", "about": "ISR"},
+ {"from": 2006, "to": 2006, "kind": "war", "weight": 0.6, "pl": "wojna 2006 roku", "en": "the 2006 war", "about": "ISR"},
+ {"from": 2019, "to": 2023, "kind": "hyperinflation", "weight": 1, "pl": "załamanie finansowe", "en": "the financial collapse"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2024, "to": 2024, "kind": "war", "weight": 0.7, "pl": "wojna 2024 roku", "en": "the 2024 war", "about": "ISR"}
+],
+"LBR": [
+ {"from": 1990, "to": 2002, "kind": "war", "weight": 1, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2014, "to": 2015, "kind": "plague", "weight": 1, "pl": "epidemia eboli", "en": "the Ebola epidemic"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"LBY": [
+ {"from": 1969, "to": 2010, "kind": "repression", "weight": 0.8, "pl": "dyktatura", "en": "dictatorship"},
+ {"from": 2011, "to": 2020, "kind": "war", "weight": 0.8, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"LCA": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"LIE": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"LKA": [
+ {"from": 1983, "to": 2009, "kind": "war", "weight": 0.7, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2022, "to": 2022, "kind": "revolution", "weight": 0.6, "pl": "protesty 2022 roku", "en": "the 2022 protests"},
+ {"from": 2022, "to": 2023, "kind": "hyperinflation", "weight": 0.6, "pl": "hiperinflacja", "en": "hyperinflation"}
+],
+"LSO": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"LTU": [
+ {"from": 1929, "to": 1953, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1941, "to": 1945, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War", "about": "DEU"},
+ {"from": 1954, "to": 1985, "kind": "repression", "weight": 0.5, "pl": "rządy radzieckie", "en": "Soviet rule"},
+ {"from": 1961, "to": 1975, "kind": "prosperity", "weight": 0.35, "pl": "stabilizacja i awans", "en": "stability and social advance"},
+ {"from": 1988, "to": 1992, "kind": "freedom", "weight": 1, "pl": "odzyskanie niepodległości", "en": "independence regained", "about": "RUS"},
+ {"from": 1991, "to": 2000, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1992, "to": 1995, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2002, "to": 2007, "kind": "prosperity", "weight": 0.6, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2004, "to": 2010, "kind": "freedom", "weight": 0.3, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2008, "to": 2012, "kind": "slump", "weight": 0.5, "pl": "światowy kryzys finansowy", "en": "the global financial crisis"},
+ {"from": 2012, "to": 2020, "kind": "prosperity", "weight": 0.4, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2022, "to": 2023, "kind": "hyperinflation", "weight": 0.22, "pl": "wysoka inflacja", "en": "high inflation"},
+ {"from": 2022, "to": 2026, "kind": "war", "weight": 0.2, "pl": "wojna w Ukrainie", "en": "the war in Ukraine", "about": "RUS"}
+],
+"LUX": [
+ {"from": 1940, "to": 1945, "kind": "occupation", "weight": 0.8, "pl": "okupacja w czasie drugiej wojny światowej", "en": "occupation in the Second World War", "about": "DEU"},
+ {"from": 1951, "to": 1973, "kind": "prosperity", "weight": 0.8, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1999, "to": 2003, "kind": "freedom", "weight": 0.15, "pl": "wspólna waluta i otwarte granice", "en": "the common currency and open borders"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"LVA": [
+ {"from": 1929, "to": 1953, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1941, "to": 1945, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War", "about": "DEU"},
+ {"from": 1954, "to": 1985, "kind": "repression", "weight": 0.5, "pl": "rządy radzieckie", "en": "Soviet rule"},
+ {"from": 1961, "to": 1975, "kind": "prosperity", "weight": 0.35, "pl": "stabilizacja i awans", "en": "stability and social advance"},
+ {"from": 1988, "to": 1992, "kind": "freedom", "weight": 1, "pl": "odzyskanie niepodległości", "en": "independence regained", "about": "RUS"},
+ {"from": 1991, "to": 2000, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1992, "to": 1995, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2002, "to": 2007, "kind": "prosperity", "weight": 0.6, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2004, "to": 2010, "kind": "freedom", "weight": 0.3, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2008, "to": 2012, "kind": "slump", "weight": 0.5, "pl": "światowy kryzys finansowy", "en": "the global financial crisis"},
+ {"from": 2012, "to": 2020, "kind": "prosperity", "weight": 0.4, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2022, "to": 2023, "kind": "hyperinflation", "weight": 0.22, "pl": "wysoka inflacja", "en": "high inflation"},
+ {"from": 2022, "to": 2026, "kind": "war", "weight": 0.2, "pl": "wojna w Ukrainie", "en": "the war in Ukraine", "about": "RUS"}
+],
+"MAR": [
+ {"from": 1953, "to": 1956, "kind": "freedom", "weight": 0.8, "pl": "walka o niepodległość", "en": "the struggle for independence", "about": "FRA"},
+ {"from": 1961, "to": 1990, "kind": "repression", "weight": 0.6, "pl": "„lata ołowiu”", "en": "the Years of Lead"},
+ {"from": 2003, "to": 2018, "kind": "prosperity", "weight": 0.4, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"MCO": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"MDA": [
+ {"from": 1929, "to": 1953, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1941, "to": 1945, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War", "about": "DEU"},
+ {"from": 1954, "to": 1985, "kind": "repression", "weight": 0.5, "pl": "rządy radzieckie", "en": "Soviet rule"},
+ {"from": 1961, "to": 1975, "kind": "prosperity", "weight": 0.35, "pl": "stabilizacja i awans", "en": "stability and social advance"},
+ {"from": 1991, "to": 2000, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1992, "to": 1993, "kind": "war", "weight": 0.4, "pl": "wojna o Naddniestrze", "en": "the Transnistria war", "about": "RUS"},
+ {"from": 1992, "to": 1995, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2016, "to": 2020, "kind": "freedom", "weight": 0.2, "pl": "otwarcie na Europę", "en": "opening to Europe"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"MDG": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"MDV": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"MEX": [
+ {"from": 1950, "to": 1976, "kind": "prosperity", "weight": 0.6, "pl": "meksykański cud", "en": "the Mexican miracle"},
+ {"from": 1968, "to": 1968, "kind": "repression", "weight": 0.6, "pl": "rok 1968", "en": "the year 1968"},
+ {"from": 1982, "to": 1990, "kind": "slump", "weight": 0.7, "pl": "kryzys zadłużenia lat 80.", "en": "the debt crisis of the 1980s"},
+ {"from": 1994, "to": 1996, "kind": "slump", "weight": 0.6, "pl": "kryzys peso", "en": "the peso crisis"},
+ {"from": 1997, "to": 2000, "kind": "freedom", "weight": 0.5, "pl": "koniec rządów jednej partii", "en": "the end of one-party rule"},
+ {"from": 2007, "to": 2026, "kind": "war", "weight": 0.4, "pl": "wojna z kartelami", "en": "the war with the cartels"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"MHL": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"MKD": [
+ {"from": 1941, "to": 1945, "kind": "occupation", "weight": 1, "pl": "wojna i okupacja", "en": "war and occupation", "about": "DEU"},
+ {"from": 1958, "to": 1979, "kind": "prosperity", "weight": 0.5, "pl": "awans w Jugosławii", "en": "social advance in Yugoslavia"},
+ {"from": 1980, "to": 1990, "kind": "slump", "weight": 0.7, "pl": "kryzys lat 80.", "en": "the crisis of the 1980s"},
+ {"from": 1989, "to": 1989, "kind": "hyperinflation", "weight": 0.6, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1992, "to": 2015, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 2001, "to": 2001, "kind": "war", "weight": 0.4, "pl": "konflikt 2001 roku", "en": "the 2001 conflict"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"MLI": [
+ {"from": 2012, "to": 2026, "kind": "war", "weight": 0.7, "pl": "wojna z dżihadystami", "en": "the war against jihadists"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2020, "to": 2026, "kind": "repression", "weight": 0.4, "pl": "rządy wojskowych", "en": "military rule", "about": "FRA"}
+],
+"MLT": [
+ {"from": 1940, "to": 1943, "kind": "war", "weight": 0.8, "pl": "druga wojna światowa", "en": "the Second World War"},
+ {"from": 1995, "to": 2019, "kind": "prosperity", "weight": 0.4, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 1999, "to": 2003, "kind": "freedom", "weight": 0.15, "pl": "wspólna waluta i otwarte granice", "en": "the common currency and open borders"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"MMR": [
+ {"from": 1962, "to": 2010, "kind": "repression", "weight": 0.8, "pl": "rządy wojskowych", "en": "military rule"},
+ {"from": 1988, "to": 1988, "kind": "revolution", "weight": 0.8, "pl": "powstanie 1988 roku", "en": "the 1988 uprising"},
+ {"from": 2011, "to": 2020, "kind": "freedom", "weight": 0.6, "pl": "lata otwarcia", "en": "the years of opening"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2021, "to": 2026, "kind": "war", "weight": 0.9, "pl": "zamach stanu i wojna", "en": "the coup and the war"}
+],
+"MNE": [
+ {"from": 1941, "to": 1945, "kind": "occupation", "weight": 1, "pl": "wojna i okupacja", "en": "war and occupation", "about": "DEU"},
+ {"from": 1958, "to": 1979, "kind": "prosperity", "weight": 0.5, "pl": "awans w Jugosławii", "en": "social advance in Yugoslavia"},
+ {"from": 1980, "to": 1990, "kind": "slump", "weight": 0.7, "pl": "kryzys lat 80.", "en": "the crisis of the 1980s"},
+ {"from": 1989, "to": 1989, "kind": "hyperinflation", "weight": 0.6, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1992, "to": 2000, "kind": "slump", "weight": 0.8, "pl": "sankcje i załamanie gospodarki", "en": "sanctions and economic collapse"},
+ {"from": 2006, "to": 2008, "kind": "freedom", "weight": 0.5, "pl": "odzyskanie niepodległości", "en": "independence regained"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"MNG": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"MOZ": [
+ {"from": 1964, "to": 1974, "kind": "war", "weight": 0.7, "pl": "walka o niepodległość", "en": "the struggle for independence", "about": "PRT"},
+ {"from": 1977, "to": 1992, "kind": "war", "weight": 1, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2000, "to": 2014, "kind": "prosperity", "weight": 0.4, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"MRT": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"MUS": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"MWI": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"MYS": [
+ {"from": 1942, "to": 1945, "kind": "occupation", "weight": 0.8, "pl": "okupacja w czasie drugiej wojny światowej", "en": "occupation in the Second World War", "about": "JPN"},
+ {"from": 1970, "to": 1996, "kind": "prosperity", "weight": 0.8, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"NAM": [
+ {"from": 1966, "to": 1989, "kind": "war", "weight": 0.6, "pl": "walka o niepodległość", "en": "the struggle for independence", "about": "ZAF"},
+ {"from": 1990, "to": 1992, "kind": "freedom", "weight": 0.9, "pl": "odzyskanie niepodległości", "en": "independence regained"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"NER": [
+ {"from": 2012, "to": 2026, "kind": "war", "weight": 0.7, "pl": "wojna z dżihadystami", "en": "the war against jihadists"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2020, "to": 2026, "kind": "repression", "weight": 0.4, "pl": "rządy wojskowych", "en": "military rule", "about": "FRA"}
+],
+"NGA": [
+ {"from": 1960, "to": 1961, "kind": "freedom", "weight": 0.6, "pl": "odzyskanie niepodległości", "en": "independence regained"},
+ {"from": 1967, "to": 1970, "kind": "war", "weight": 0.9, "pl": "wojna o Biafrę", "en": "the Biafra war"},
+ {"from": 1973, "to": 1980, "kind": "prosperity", "weight": 0.5, "pl": "boom naftowy", "en": "the oil boom"},
+ {"from": 1983, "to": 1998, "kind": "repression", "weight": 0.7, "pl": "rządy wojskowych", "en": "military rule"},
+ {"from": 2003, "to": 2014, "kind": "prosperity", "weight": 0.5, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2009, "to": 2019, "kind": "war", "weight": 0.35, "pl": "rebelia na północnym wschodzie", "en": "the insurgency in the north-east"},
+ {"from": 2016, "to": 2026, "kind": "hyperinflation", "weight": 0.35, "pl": "wysoka inflacja", "en": "high inflation"},
+ {"from": 2020, "to": 2020, "kind": "revolution", "weight": 0.4, "pl": "protesty przeciw przemocy policji", "en": "the protests against police violence"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"NIC": [
+ {"from": 1977, "to": 1979, "kind": "revolution", "weight": 1, "pl": "rewolucja sandinistów", "en": "the Sandinista revolution"},
+ {"from": 1981, "to": 1989, "kind": "war", "weight": 0.8, "pl": "wojna z contras", "en": "the Contra war", "about": "USA"},
+ {"from": 1986, "to": 1990, "kind": "hyperinflation", "weight": 1, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2018, "to": 2026, "kind": "repression", "weight": 0.8, "pl": "tłumienie protestów", "en": "the crackdown on protest"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"NLD": [
+ {"from": 1930, "to": 1936, "kind": "slump", "weight": 0.8, "pl": "wielki kryzys", "en": "the Great Depression"},
+ {"from": 1940, "to": 1945, "kind": "occupation", "weight": 0.8, "pl": "okupacja w czasie drugiej wojny światowej", "en": "occupation in the Second World War", "about": "DEU"},
+ {"from": 1951, "to": 1973, "kind": "prosperity", "weight": 0.8, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1975, "to": 1984, "kind": "slump", "weight": 0.4, "pl": "kryzys lat 70. i 80.", "en": "the crisis of the 1970s and 1980s"},
+ {"from": 1999, "to": 2003, "kind": "freedom", "weight": 0.15, "pl": "wspólna waluta i otwarte granice", "en": "the common currency and open borders"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"NOR": [
+ {"from": 1940, "to": 1945, "kind": "occupation", "weight": 0.8, "pl": "okupacja w czasie drugiej wojny światowej", "en": "occupation in the Second World War", "about": "DEU"},
+ {"from": 1951, "to": 1973, "kind": "prosperity", "weight": 0.8, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1975, "to": 2014, "kind": "prosperity", "weight": 0.5, "pl": "dobrobyt z ropy", "en": "oil prosperity"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"NPL": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"NRU": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"NZL": [
+ {"from": 1930, "to": 1936, "kind": "slump", "weight": 0.8, "pl": "wielki kryzys", "en": "the Great Depression"},
+ {"from": 1939, "to": 1945, "kind": "war", "weight": 0.7, "pl": "druga wojna światowa", "en": "the Second World War"},
+ {"from": 1951, "to": 1972, "kind": "prosperity", "weight": 0.7, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1967, "to": 1970, "kind": "revolution", "weight": 0.4, "pl": "bunt młodzieży końca lat 60.", "en": "the youth revolt of the late 1960s"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"OMN": [
+ {"from": 1973, "to": 1985, "kind": "prosperity", "weight": 1, "pl": "boom naftowy", "en": "the oil boom"},
+ {"from": 2003, "to": 2014, "kind": "prosperity", "weight": 0.7, "pl": "drugi boom naftowy", "en": "the second oil boom"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"PAK": [
+ {"from": 1947, "to": 1948, "kind": "war", "weight": 0.8, "pl": "podział subkontynentu", "en": "the partition", "about": "IND"},
+ {"from": 1971, "to": 1971, "kind": "war", "weight": 0.8, "pl": "wojna 1971 roku", "en": "the 1971 war", "about": "IND"},
+ {"from": 1977, "to": 1988, "kind": "repression", "weight": 0.7, "pl": "rządy wojskowych", "en": "military rule"},
+ {"from": 2007, "to": 2015, "kind": "war", "weight": 0.5, "pl": "terror i wojna na pograniczu", "en": "terror and the frontier war"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2022, "to": 2024, "kind": "hyperinflation", "weight": 0.35, "pl": "wysoka inflacja", "en": "high inflation"}
+],
+"PAN": [
+ {"from": 1989, "to": 1989, "kind": "war", "weight": 0.4, "pl": "inwazja 1989 roku", "en": "the 1989 invasion", "about": "USA"},
+ {"from": 2004, "to": 2018, "kind": "prosperity", "weight": 0.7, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"PER": [
+ {"from": 1980, "to": 1995, "kind": "war", "weight": 0.7, "pl": "wojna wewnętrzna", "en": "the internal conflict"},
+ {"from": 1982, "to": 1990, "kind": "slump", "weight": 0.7, "pl": "kryzys zadłużenia lat 80.", "en": "the debt crisis of the 1980s"},
+ {"from": 1987, "to": 1991, "kind": "hyperinflation", "weight": 1, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2003, "to": 2014, "kind": "prosperity", "weight": 0.7, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"PHL": [
+ {"from": 1942, "to": 1945, "kind": "occupation", "weight": 1, "pl": "okupacja w czasie drugiej wojny światowej", "en": "occupation in the Second World War", "about": "JPN"},
+ {"from": 1972, "to": 1985, "kind": "repression", "weight": 0.8, "pl": "stan wojenny", "en": "martial law"},
+ {"from": 1983, "to": 1985, "kind": "slump", "weight": 0.6, "pl": "kryzys zadłużenia lat 80.", "en": "the debt crisis of the 1980s"},
+ {"from": 1986, "to": 1986, "kind": "revolution", "weight": 1, "pl": "władza ludu", "en": "People Power"},
+ {"from": 2012, "to": 2019, "kind": "prosperity", "weight": 0.5, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"PLW": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"PNG": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"POL": [
+ {"from": 1939, "to": 1945, "kind": "occupation", "weight": 1, "pl": "okupacja i wojna", "en": "occupation and war", "about": "DEU"},
+ {"from": 1948, "to": 1955, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1956, "to": 1957, "kind": "revolution", "weight": 0.6, "pl": "Październik 1956", "en": "the October of 1956"},
+ {"from": 1956, "to": 1988, "kind": "repression", "weight": 0.55, "pl": "rządy partii komunistycznej", "en": "Communist party rule", "about": "RUS"},
+ {"from": 1968, "to": 1970, "kind": "revolution", "weight": 0.4, "pl": "Marzec i Grudzień", "en": "the protests of 1968 and 1970"},
+ {"from": 1971, "to": 1976, "kind": "prosperity", "weight": 0.5, "pl": "lata wzrostu na kredyt", "en": "the years of borrowed growth"},
+ {"from": 1980, "to": 1983, "kind": "revolution", "weight": 1, "pl": "„Solidarność” i stan wojenny", "en": "Solidarity and martial law"},
+ {"from": 1981, "to": 1988, "kind": "slump", "weight": 0.7, "pl": "kartki i puste półki", "en": "rationing and empty shelves"},
+ {"from": 1989, "to": 1991, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja i reformy", "en": "hyperinflation and reforms"},
+ {"from": 1989, "to": 1993, "kind": "freedom", "weight": 0.9, "pl": "koniec komunizmu i pierwsze wolne wybory", "en": "the end of communism and the first free elections"},
+ {"from": 1991, "to": 2004, "kind": "slump", "weight": 0.75, "pl": "bezrobocie lat transformacji", "en": "unemployment in the transition years"},
+ {"from": 2004, "to": 2010, "kind": "freedom", "weight": 0.3, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2005, "to": 2019, "kind": "prosperity", "weight": 0.75, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2022, "to": 2023, "kind": "hyperinflation", "weight": 0.2, "pl": "wysoka inflacja", "en": "high inflation"},
+ {"from": 2022, "to": 2026, "kind": "war", "weight": 0.2, "pl": "wojna za wschodnią granicą", "en": "the war across the eastern border", "about": "RUS"}
+],
+"PRK": [
+ {"from": 1930, "to": 1945, "kind": "occupation", "weight": 1, "pl": "japońskie panowanie", "en": "Japanese rule", "about": "JPN"},
+ {"from": 1950, "to": 1953, "kind": "war", "weight": 1, "pl": "wojna koreańska", "en": "the Korean war", "about": "KOR"},
+ {"from": 1994, "to": 1999, "kind": "slump", "weight": 1, "pl": "„uciążliwy marsz”", "en": "the Arduous March"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"PRT": [
+ {"from": 1930, "to": 1973, "kind": "repression", "weight": 0.7, "pl": "rządy autorytarne", "en": "authoritarian rule"},
+ {"from": 1961, "to": 1974, "kind": "war", "weight": 0.6, "pl": "wojny kolonialne", "en": "the colonial wars"},
+ {"from": 1974, "to": 1976, "kind": "revolution", "weight": 1, "pl": "rewolucja goździków", "en": "the Carnation Revolution"},
+ {"from": 1986, "to": 2000, "kind": "prosperity", "weight": 0.5, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 1999, "to": 2003, "kind": "freedom", "weight": 0.15, "pl": "wspólna waluta i otwarte granice", "en": "the common currency and open borders"},
+ {"from": 2010, "to": 2016, "kind": "slump", "weight": 0.7, "pl": "kryzys zadłużenia i masowe bezrobocie", "en": "the debt crisis and mass unemployment"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"PRY": [
+ {"from": 1954, "to": 1988, "kind": "repression", "weight": 0.8, "pl": "dyktatura", "en": "dictatorship"},
+ {"from": 1982, "to": 1990, "kind": "slump", "weight": 0.7, "pl": "kryzys zadłużenia lat 80.", "en": "the debt crisis of the 1980s"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"PSE": [
+ {"from": 1948, "to": 1949, "kind": "war", "weight": 1, "pl": "wojna i wygnanie 1948 roku", "en": "the war and exile of 1948", "about": "ISR"},
+ {"from": 1967, "to": 1986, "kind": "occupation", "weight": 0.8, "pl": "okupacja", "en": "occupation", "about": "ISR"},
+ {"from": 1987, "to": 1993, "kind": "revolution", "weight": 0.9, "pl": "pierwsza intifada", "en": "the first intifada", "about": "ISR"},
+ {"from": 2000, "to": 2005, "kind": "war", "weight": 0.9, "pl": "druga intifada", "en": "the second intifada", "about": "ISR"},
+ {"from": 2008, "to": 2014, "kind": "war", "weight": 0.6, "pl": "wojny w Gazie", "en": "the wars in Gaza", "about": "ISR"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2023, "to": 2025, "kind": "war", "weight": 1, "pl": "wojna w Gazie", "en": "the war in Gaza", "about": "ISR"}
+],
+"QAT": [
+ {"from": 1973, "to": 1985, "kind": "prosperity", "weight": 1, "pl": "boom naftowy", "en": "the oil boom"},
+ {"from": 2003, "to": 2014, "kind": "prosperity", "weight": 0.7, "pl": "drugi boom naftowy", "en": "the second oil boom"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"ROU": [
+ {"from": 1940, "to": 1945, "kind": "war", "weight": 0.8, "pl": "druga wojna światowa", "en": "the Second World War"},
+ {"from": 1948, "to": 1955, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1956, "to": 1988, "kind": "repression", "weight": 0.55, "pl": "rządy partii komunistycznej", "en": "Communist party rule", "about": "RUS"},
+ {"from": 1980, "to": 1989, "kind": "slump", "weight": 1, "pl": "nędza lat 80.", "en": "the misery of the 1980s"},
+ {"from": 1989, "to": 1990, "kind": "revolution", "weight": 1, "pl": "rewolucja 1989 roku", "en": "the 1989 revolution"},
+ {"from": 1989, "to": 1993, "kind": "freedom", "weight": 0.9, "pl": "koniec komunizmu i pierwsze wolne wybory", "en": "the end of communism and the first free elections"},
+ {"from": 1990, "to": 2001, "kind": "slump", "weight": 0.7, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1991, "to": 1998, "kind": "hyperinflation", "weight": 0.7, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2004, "to": 2010, "kind": "freedom", "weight": 0.3, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2005, "to": 2019, "kind": "prosperity", "weight": 0.6, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"RUS": [
+ {"from": 1929, "to": 1953, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1941, "to": 1945, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War", "about": "DEU"},
+ {"from": 1954, "to": 1985, "kind": "repression", "weight": 0.5, "pl": "rządy radzieckie", "en": "Soviet rule"},
+ {"from": 1961, "to": 1975, "kind": "prosperity", "weight": 0.35, "pl": "stabilizacja i awans", "en": "stability and social advance"},
+ {"from": 1987, "to": 1991, "kind": "freedom", "weight": 0.6, "pl": "pierestrojka", "en": "perestroika"},
+ {"from": 1991, "to": 2000, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1992, "to": 1995, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1994, "to": 2003, "kind": "war", "weight": 0.3, "pl": "wojny w Czeczenii", "en": "the wars in Chechnya"},
+ {"from": 1998, "to": 1999, "kind": "slump", "weight": 0.7, "pl": "krach 1998 roku", "en": "the 1998 crash"},
+ {"from": 2001, "to": 2013, "kind": "prosperity", "weight": 0.8, "pl": "lata taniego kredytu i drogiej ropy", "en": "the years of dear oil"},
+ {"from": 2012, "to": 2021, "kind": "repression", "weight": 0.5, "pl": "zaostrzanie rządów", "en": "the tightening of rule"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2022, "to": 2026, "kind": "repression", "weight": 0.8, "pl": "wojna i cenzura", "en": "war and censorship"},
+ {"from": 2022, "to": 2026, "kind": "war", "weight": 0.5, "pl": "wojna z Ukrainą", "en": "the war with Ukraine", "about": "UKR"}
+],
+"RWA": [
+ {"from": 1990, "to": 1994, "kind": "war", "weight": 1, "pl": "wojna i ludobójstwo", "en": "war and genocide"},
+ {"from": 2001, "to": 2019, "kind": "prosperity", "weight": 0.7, "pl": "odbudowa", "en": "reconstruction"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"SAU": [
+ {"from": 1973, "to": 1985, "kind": "prosperity", "weight": 1, "pl": "boom naftowy", "en": "the oil boom"},
+ {"from": 1990, "to": 1991, "kind": "war", "weight": 0.4, "pl": "wojna w Zatoce", "en": "the Gulf War", "about": "IRQ"},
+ {"from": 2003, "to": 2014, "kind": "prosperity", "weight": 0.7, "pl": "drugi boom naftowy", "en": "the second oil boom"},
+ {"from": 2016, "to": 2026, "kind": "freedom", "weight": 0.35, "pl": "otwarcie obyczajowe", "en": "social opening"},
+ {"from": 2016, "to": 2026, "kind": "repression", "weight": 0.3, "pl": "twarda ręka", "en": "a firm hand"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"SDN": [
+ {"from": 1983, "to": 2005, "kind": "war", "weight": 0.7, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2019, "to": 2019, "kind": "revolution", "weight": 0.9, "pl": "obalenie dyktatury", "en": "the fall of the dictatorship"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2023, "to": 2026, "kind": "war", "weight": 1, "pl": "wojna domowa", "en": "civil war"}
+],
+"SEN": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"SGP": [
+ {"from": 1942, "to": 1945, "kind": "occupation", "weight": 0.9, "pl": "okupacja w czasie drugiej wojny światowej", "en": "occupation in the Second World War", "about": "JPN"},
+ {"from": 1965, "to": 1997, "kind": "prosperity", "weight": 1, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"SLB": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"SLE": [
+ {"from": 1990, "to": 2002, "kind": "war", "weight": 1, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2014, "to": 2015, "kind": "plague", "weight": 1, "pl": "epidemia eboli", "en": "the Ebola epidemic"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"SLV": [
+ {"from": 1979, "to": 1991, "kind": "war", "weight": 0.9, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 1995, "to": 2018, "kind": "war", "weight": 0.35, "pl": "przemoc gangów", "en": "gang violence"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"SMR": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"SOM": [
+ {"from": 1991, "to": 2012, "kind": "war", "weight": 1, "pl": "rozpad państwa", "en": "the collapse of the state"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"SRB": [
+ {"from": 1941, "to": 1945, "kind": "occupation", "weight": 1, "pl": "wojna i okupacja", "en": "war and occupation", "about": "DEU"},
+ {"from": 1958, "to": 1979, "kind": "prosperity", "weight": 0.5, "pl": "awans w Jugosławii", "en": "social advance in Yugoslavia"},
+ {"from": 1980, "to": 1990, "kind": "slump", "weight": 0.7, "pl": "kryzys lat 80.", "en": "the crisis of the 1980s"},
+ {"from": 1989, "to": 1989, "kind": "hyperinflation", "weight": 0.6, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1991, "to": 1995, "kind": "war", "weight": 0.7, "pl": "rozpad Jugosławii i wojny", "en": "the break-up of Yugoslavia and its wars", "about": "HRV"},
+ {"from": 1992, "to": 1994, "kind": "hyperinflation", "weight": 1, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1992, "to": 2000, "kind": "slump", "weight": 1, "pl": "sankcje i załamanie gospodarki", "en": "sanctions and economic collapse"},
+ {"from": 1999, "to": 1999, "kind": "war", "weight": 1, "pl": "bombardowania 1999 roku", "en": "the 1999 bombing", "about": "USA"},
+ {"from": 2000, "to": 2001, "kind": "revolution", "weight": 0.9, "pl": "obalenie reżimu", "en": "the fall of the regime"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2024, "to": 2026, "kind": "revolution", "weight": 0.5, "pl": "protesty studentów", "en": "the student protests"}
+],
+"SSD": [
+ {"from": 1983, "to": 2005, "kind": "war", "weight": 1, "pl": "wojna domowa", "en": "civil war", "about": "SDN"},
+ {"from": 2011, "to": 2012, "kind": "freedom", "weight": 0.9, "pl": "odzyskanie niepodległości", "en": "independence regained"},
+ {"from": 2013, "to": 2020, "kind": "war", "weight": 0.9, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"STP": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"SUR": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"SVK": [
+ {"from": 1939, "to": 1945, "kind": "war", "weight": 0.7, "pl": "druga wojna światowa", "en": "the Second World War"},
+ {"from": 1948, "to": 1955, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1956, "to": 1988, "kind": "repression", "weight": 0.55, "pl": "rządy partii komunistycznej", "en": "Communist party rule", "about": "RUS"},
+ {"from": 1968, "to": 1969, "kind": "occupation", "weight": 0.8, "pl": "praska wiosna i inwazja", "en": "the Prague Spring and the invasion", "about": "RUS"},
+ {"from": 1989, "to": 1993, "kind": "freedom", "weight": 0.9, "pl": "koniec komunizmu i pierwsze wolne wybory", "en": "the end of communism and the first free elections"},
+ {"from": 1992, "to": 2003, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 2004, "to": 2010, "kind": "freedom", "weight": 0.3, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2004, "to": 2012, "kind": "prosperity", "weight": 0.5, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"SVN": [
+ {"from": 1941, "to": 1945, "kind": "occupation", "weight": 1, "pl": "wojna i okupacja", "en": "war and occupation", "about": "DEU"},
+ {"from": 1958, "to": 1979, "kind": "prosperity", "weight": 0.5, "pl": "awans w Jugosławii", "en": "social advance in Yugoslavia"},
+ {"from": 1980, "to": 1990, "kind": "slump", "weight": 0.7, "pl": "kryzys lat 80.", "en": "the crisis of the 1980s"},
+ {"from": 1989, "to": 1989, "kind": "hyperinflation", "weight": 0.6, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1991, "to": 1991, "kind": "war", "weight": 0.3, "pl": "odzyskanie niepodległości", "en": "independence regained"},
+ {"from": 1995, "to": 2008, "kind": "prosperity", "weight": 0.6, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2004, "to": 2010, "kind": "freedom", "weight": 0.3, "pl": "wejście do Unii i otwarte granice", "en": "joining the Union and open borders"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"SWE": [
+ {"from": 1930, "to": 1936, "kind": "slump", "weight": 0.8, "pl": "wielki kryzys", "en": "the Great Depression"},
+ {"from": 1951, "to": 1973, "kind": "prosperity", "weight": 0.8, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1991, "to": 1996, "kind": "slump", "weight": 0.6, "pl": "kryzys początku lat 90.", "en": "the crisis of the early 1990s"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"SWZ": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"SYC": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"SYR": [
+ {"from": 1963, "to": 2010, "kind": "repression", "weight": 0.8, "pl": "dyktatura", "en": "dictatorship"},
+ {"from": 1967, "to": 1973, "kind": "war", "weight": 0.6, "pl": "wojny z Izraelem", "en": "the wars with Israel", "about": "ISR"},
+ {"from": 2011, "to": 2012, "kind": "revolution", "weight": 0.9, "pl": "arabska wiosna", "en": "the Arab Spring"},
+ {"from": 2012, "to": 2020, "kind": "war", "weight": 1, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2024, "to": 2025, "kind": "revolution", "weight": 0.8, "pl": "upadek reżimu", "en": "the fall of the regime"}
+],
+"TCD": [
+ {"from": 1966, "to": 1990, "kind": "war", "weight": 0.8, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"TGO": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"THA": [
+ {"from": 1973, "to": 1976, "kind": "revolution", "weight": 0.5, "pl": "bunt studentów", "en": "the student revolt"},
+ {"from": 1985, "to": 1996, "kind": "prosperity", "weight": 0.8, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 1997, "to": 1999, "kind": "slump", "weight": 0.7, "pl": "kryzys azjatycki", "en": "the Asian crisis"},
+ {"from": 2006, "to": 2019, "kind": "repression", "weight": 0.35, "pl": "rządy wojskowych", "en": "military rule"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"TJK": [
+ {"from": 1929, "to": 1953, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1941, "to": 1945, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War", "about": "DEU"},
+ {"from": 1954, "to": 1985, "kind": "repression", "weight": 0.5, "pl": "rządy radzieckie", "en": "Soviet rule"},
+ {"from": 1961, "to": 1975, "kind": "prosperity", "weight": 0.35, "pl": "stabilizacja i awans", "en": "stability and social advance"},
+ {"from": 1991, "to": 2000, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1992, "to": 1995, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1992, "to": 1997, "kind": "war", "weight": 1, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"TKM": [
+ {"from": 1929, "to": 1953, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1941, "to": 1945, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War", "about": "DEU"},
+ {"from": 1954, "to": 1985, "kind": "repression", "weight": 0.5, "pl": "rządy radzieckie", "en": "Soviet rule"},
+ {"from": 1961, "to": 1975, "kind": "prosperity", "weight": 0.35, "pl": "stabilizacja i awans", "en": "stability and social advance"},
+ {"from": 1991, "to": 2000, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1992, "to": 1995, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"TLS": [
+ {"from": 1975, "to": 1999, "kind": "occupation", "weight": 1, "pl": "okupacja indonezyjska", "en": "the Indonesian occupation", "about": "IDN"},
+ {"from": 2002, "to": 2004, "kind": "freedom", "weight": 0.9, "pl": "odzyskanie niepodległości", "en": "independence regained"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"TON": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"TTO": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"TUN": [
+ {"from": 1952, "to": 1956, "kind": "freedom", "weight": 0.8, "pl": "walka o niepodległość", "en": "the struggle for independence", "about": "FRA"},
+ {"from": 1987, "to": 2010, "kind": "repression", "weight": 0.7, "pl": "dyktatura", "en": "dictatorship"},
+ {"from": 2010, "to": 2013, "kind": "revolution", "weight": 1, "pl": "rewolucja jaśminowa", "en": "the Jasmine Revolution"},
+ {"from": 2015, "to": 2024, "kind": "slump", "weight": 0.6, "pl": "zawiedzione nadzieje", "en": "dashed hopes"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"TUR": [
+ {"from": 1978, "to": 1983, "kind": "repression", "weight": 0.8, "pl": "zamach 1980 roku", "en": "the 1980 coup"},
+ {"from": 1984, "to": 1999, "kind": "war", "weight": 0.3, "pl": "konflikt na południowym wschodzie", "en": "the conflict in the south-east"},
+ {"from": 1988, "to": 2001, "kind": "hyperinflation", "weight": 0.55, "pl": "wysoka inflacja", "en": "high inflation"},
+ {"from": 2003, "to": 2012, "kind": "prosperity", "weight": 0.7, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2013, "to": 2017, "kind": "repression", "weight": 0.5, "pl": "protesty, pucz i czystki", "en": "protests, a coup and purges"},
+ {"from": 2019, "to": 2025, "kind": "hyperinflation", "weight": 0.6, "pl": "wysoka inflacja", "en": "high inflation"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"TUV": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"TWN": [
+ {"from": 1949, "to": 1986, "kind": "repression", "weight": 0.7, "pl": "stan wojenny", "en": "martial law"},
+ {"from": 1962, "to": 1996, "kind": "prosperity", "weight": 0.9, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 1987, "to": 1996, "kind": "freedom", "weight": 0.9, "pl": "demokratyzacja", "en": "democratisation"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2020, "to": 2026, "kind": "war", "weight": 0.15, "pl": "presja przez cieśninę", "en": "pressure across the strait", "about": "CHN"}
+],
+"TZA": [
+ {"from": 1978, "to": 1979, "kind": "war", "weight": 0.4, "pl": "wojna z Ugandą", "en": "the war with Uganda", "about": "UGA"},
+ {"from": 2002, "to": 2019, "kind": "prosperity", "weight": 0.5, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"UGA": [
+ {"from": 1971, "to": 1986, "kind": "war", "weight": 0.9, "pl": "dyktatura i wojna domowa", "en": "dictatorship and civil war"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"UKR": [
+ {"from": 1929, "to": 1953, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1932, "to": 1933, "kind": "slump", "weight": 1, "pl": "wielki głód", "en": "the Great Famine", "about": "RUS"},
+ {"from": 1941, "to": 1945, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War", "about": "DEU"},
+ {"from": 1954, "to": 1985, "kind": "repression", "weight": 0.5, "pl": "rządy radzieckie", "en": "Soviet rule"},
+ {"from": 1961, "to": 1975, "kind": "prosperity", "weight": 0.35, "pl": "stabilizacja i awans", "en": "stability and social advance"},
+ {"from": 1990, "to": 1992, "kind": "freedom", "weight": 0.8, "pl": "odzyskanie niepodległości", "en": "independence regained"},
+ {"from": 1991, "to": 2000, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1992, "to": 1995, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2001, "to": 2008, "kind": "prosperity", "weight": 0.4, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2004, "to": 2005, "kind": "revolution", "weight": 0.7, "pl": "pomarańczowa rewolucja", "en": "the Orange Revolution"},
+ {"from": 2013, "to": 2014, "kind": "revolution", "weight": 1, "pl": "rewolucja godności", "en": "the Revolution of Dignity"},
+ {"from": 2014, "to": 2021, "kind": "war", "weight": 0.45, "pl": "wojna w Donbasie", "en": "the war in Donbas", "about": "RUS"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2022, "to": 2026, "kind": "war", "weight": 1, "pl": "pełnoskalowa inwazja", "en": "the full-scale invasion", "about": "RUS"}
+],
+"URY": [
+ {"from": 1973, "to": 1984, "kind": "repression", "weight": 0.8, "pl": "rządy wojskowych", "en": "military rule"},
+ {"from": 1982, "to": 1990, "kind": "slump", "weight": 0.7, "pl": "kryzys zadłużenia lat 80.", "en": "the debt crisis of the 1980s"},
+ {"from": 1985, "to": 1986, "kind": "freedom", "weight": 0.8, "pl": "powrót demokracji", "en": "the return of democracy"},
+ {"from": 2004, "to": 2014, "kind": "prosperity", "weight": 0.6, "pl": "szybki wzrost gospodarczy", "en": "rapid economic growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"USA": [
+ {"from": 1930, "to": 1936, "kind": "slump", "weight": 0.8, "pl": "wielki kryzys", "en": "the Great Depression"},
+ {"from": 1939, "to": 1945, "kind": "war", "weight": 0.7, "pl": "druga wojna światowa", "en": "the Second World War"},
+ {"from": 1951, "to": 1972, "kind": "prosperity", "weight": 0.7, "pl": "powojenny dobrobyt", "en": "post-war prosperity"},
+ {"from": 1965, "to": 1973, "kind": "war", "weight": 0.6, "pl": "wojna w Wietnamie", "en": "the Vietnam war", "about": "VNM"},
+ {"from": 1967, "to": 1970, "kind": "revolution", "weight": 0.4, "pl": "bunt młodzieży końca lat 60.", "en": "the youth revolt of the late 1960s"},
+ {"from": 1975, "to": 1984, "kind": "slump", "weight": 0.4, "pl": "kryzys lat 70. i 80.", "en": "the crisis of the 1970s and 1980s"},
+ {"from": 1983, "to": 1989, "kind": "prosperity", "weight": 0.4, "pl": "ożywienie lat 80.", "en": "the recovery of the 1980s"},
+ {"from": 1995, "to": 2000, "kind": "prosperity", "weight": 0.6, "pl": "boom lat 90.", "en": "the boom of the 1990s"},
+ {"from": 2001, "to": 2008, "kind": "war", "weight": 0.45, "pl": "zamachy z 11 września i wojny po nich", "en": "the September 11 attacks and the wars that followed"},
+ {"from": 2008, "to": 2012, "kind": "slump", "weight": 0.5, "pl": "światowy kryzys finansowy", "en": "the global financial crisis"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"},
+ {"from": 2021, "to": 2023, "kind": "hyperinflation", "weight": 0.12, "pl": "wysoka inflacja", "en": "high inflation"}
+],
+"UZB": [
+ {"from": 1929, "to": 1953, "kind": "repression", "weight": 1, "pl": "stalinizm", "en": "Stalinism", "about": "RUS"},
+ {"from": 1941, "to": 1945, "kind": "war", "weight": 1, "pl": "druga wojna światowa", "en": "the Second World War", "about": "DEU"},
+ {"from": 1954, "to": 1985, "kind": "repression", "weight": 0.5, "pl": "rządy radzieckie", "en": "Soviet rule"},
+ {"from": 1961, "to": 1975, "kind": "prosperity", "weight": 0.35, "pl": "stabilizacja i awans", "en": "stability and social advance"},
+ {"from": 1991, "to": 2000, "kind": "slump", "weight": 0.8, "pl": "bieda i bezrobocie po upadku komunizmu", "en": "poverty and unemployment after communism"},
+ {"from": 1992, "to": 1995, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"VAT": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"VCT": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"VEN": [
+ {"from": 1960, "to": 1979, "kind": "prosperity", "weight": 0.8, "pl": "naftowy dobrobyt", "en": "oil prosperity"},
+ {"from": 1983, "to": 1998, "kind": "slump", "weight": 0.7, "pl": "kryzys zadłużenia lat 80.", "en": "the debt crisis of the 1980s"},
+ {"from": 2004, "to": 2012, "kind": "prosperity", "weight": 0.5, "pl": "lata drogiej ropy", "en": "the years of dear oil"},
+ {"from": 2014, "to": 2021, "kind": "hyperinflation", "weight": 1, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2014, "to": 2026, "kind": "repression", "weight": 0.7, "pl": "upadek demokracji", "en": "the fall of democracy"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"VNM": [
+ {"from": 1946, "to": 1954, "kind": "war", "weight": 0.9, "pl": "wojna z Francją", "en": "the war with France", "about": "FRA"},
+ {"from": 1960, "to": 1975, "kind": "war", "weight": 1, "pl": "wojna z Ameryką", "en": "the American war", "about": "USA"},
+ {"from": 1979, "to": 1979, "kind": "war", "weight": 0.4, "pl": "wojna z Chinami", "en": "the war with China", "about": "CHN"},
+ {"from": 1985, "to": 1988, "kind": "hyperinflation", "weight": 0.9, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 1992, "to": 2026, "kind": "prosperity", "weight": 0.8, "pl": "reformy i wzrost", "en": "reform and growth"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"VUT": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"WSM": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"YEM": [
+ {"from": 1994, "to": 1994, "kind": "war", "weight": 0.5, "pl": "wojna domowa", "en": "civil war"},
+ {"from": 2011, "to": 2012, "kind": "revolution", "weight": 0.7, "pl": "arabska wiosna", "en": "the Arab Spring"},
+ {"from": 2014, "to": 2026, "kind": "war", "weight": 0.9, "pl": "wojna domowa", "en": "civil war", "about": "SAU"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"ZAF": [
+ {"from": 1948, "to": 1989, "kind": "repression", "weight": 0.9, "pl": "apartheid", "en": "apartheid"},
+ {"from": 1976, "to": 1986, "kind": "revolution", "weight": 0.8, "pl": "bunt w townshipach", "en": "the township revolt"},
+ {"from": 1990, "to": 1996, "kind": "freedom", "weight": 1, "pl": "koniec apartheidu", "en": "the end of apartheid"},
+ {"from": 2009, "to": 2026, "kind": "slump", "weight": 0.8, "pl": "bezrobocie młodych", "en": "youth unemployment"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.75, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"ZMB": [
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+],
+"ZWE": [
+ {"from": 1966, "to": 1979, "kind": "war", "weight": 0.8, "pl": "walka o niepodległość", "en": "the struggle for independence", "about": "GBR"},
+ {"from": 1980, "to": 1990, "kind": "prosperity", "weight": 0.4, "pl": "odzyskanie niepodległości", "en": "independence regained"},
+ {"from": 2000, "to": 2009, "kind": "hyperinflation", "weight": 1, "pl": "hiperinflacja", "en": "hyperinflation"},
+ {"from": 2000, "to": 2017, "kind": "repression", "weight": 0.7, "pl": "rządy strachu", "en": "rule by fear"},
+ {"from": 2020, "to": 2021, "kind": "plague", "weight": 0.45, "pl": "pandemia COVID-19", "en": "the COVID-19 pandemic"}
+]
+}
+}

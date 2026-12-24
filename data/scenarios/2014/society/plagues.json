@@ -1,0 +1,5 @@
+{
+"active": [
+ {"template": "filovirus", "name": "Ebola", "since": [2013, 12], "origin": "GIN", "strain": 1, "r0": 1.6, "lethal": 1.35, "infected_people": 60, "immune": 0.0, "dead": 0.03, "cases": 0.05}
+]
+}

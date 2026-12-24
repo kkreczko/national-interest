@@ -1,4 +1,4 @@
-use crate::{P, stance};
+use crate::{P, faith, ills, plague, stance};
 use ni_core::prelude::*;
 use std::collections::BTreeMap;
 
@@ -13,7 +13,7 @@ pub fn source(w: &World, cause: CauseId) -> u64 {
     let text = format!("{}{}", c.key, serde_json::to_string(&c.args).unwrap_or_default());
     text.bytes().fold(0xcbf29ce484222325, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3))
 }
-const DRIVERS: [&str; 13] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.critical_press", "why.fatigue", "why.decisions", "why.institutions"];
+const DRIVERS: [&str; 18] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.critical_press", "why.fatigue", "why.decisions", "why.institutions", "why.faith", "why.clergy", "why.kinship", "why.pandemic", "why.ills"];
 
 pub fn init(c: &mut Country, base: Views, policy: Views) {
     let mean = c.regions.iter().map(|r| r.pop.total()).sum::<f64>() / c.regions.iter().map(|r| r.area).sum::<f64>().max(1.0);
@@ -67,7 +67,9 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], war: bool) {
     let mut size = 0.0;
     let before = average(c, |g| g.approval);
     let migrants = (c.society.migration.max(0.0) / c.regions.iter().map(|r| r.pop.total()).sum::<f64>().max(1e-9)).min(0.03);
-    for r in &mut c.regions {
+    let ill = ills::burden(c);
+    let local: Vec<[f64; 4]> = c.regions.iter().map(|r| { let f = faith::mood(c, r); [f[0], f[1], f[2], plague::mood(c)] }).collect();
+    for (r, local) in c.regions.iter_mut().zip(local) {
         let damage = r.damage;
         for (k, g) in r.groups.iter_mut().enumerate() {
             if g.income_ref <= 0.0 { g.income_ref = g.income; }
@@ -90,6 +92,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], war: bool) {
                 -(0.0011 * months).min(0.08),
                 g.shock,
                 reform.get(k).copied().unwrap_or(0.0),
+                local[0], local[1], local[2], local[3], ill * sick,
             ];
             let target = (BASE + parts.iter().sum::<f64>()).clamp(0.02, 0.97);
             for (n, x) in now.iter_mut().zip(parts) { *n += x * g.size; }
@@ -100,7 +103,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], war: bool) {
             let fear = (0.45 * spying + 0.35 * police - 0.25).clamp(0.0, 0.7) * (1.0 - 0.4 * press);
             g.fear += (fear - g.fear) * 0.06;
             let restless = [1.0, 0.8, 0.95, 0.75, 0.9, 0.7, 0.75, 1.6, 0.55, 1.35][k];
-            let rage = (0.03 + 0.35 * (distance - 0.32).max(0.0) + (0.55 * (0.36 - g.approval)).max(0.5 * (-change - 0.05)).max(0.35 * -g.shock).max(0.4 * (-reform.get(k).copied().unwrap_or(0.0) - 0.04)).max(0.0)) * restless;
+            let rage = (0.03 + 0.35 * (distance - 0.32).max(0.0) + (0.55 * (0.36 - g.approval)).max(0.5 * (-change - 0.05)).max(0.35 * -g.shock).max(0.45 * (-local[0] - 0.02)).max(0.4 * (-reform.get(k).copied().unwrap_or(0.0) - 0.04)).max(0.0)) * restless;
             g.radicalism += (rage.clamp(0.0, 1.0) - g.radicalism) * if rage > g.radicalism { 0.12 } else { 0.05 };
             let lived: Views = [-0.004 * (-change).max(0.0) * 5.0 - 0.002 * (unemployment - 0.08).max(0.0) * 5.0, 0.0, 0.006 * (crime - 0.35).max(0.0) * 3.0, 0.08 * migrants];
             for a in 0..4 {

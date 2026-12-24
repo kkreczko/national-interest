@@ -136,9 +136,9 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         }
     }
 }
-fn pay_media(c: &mut Country, amount: f64) {
+pub fn pay_media(c: &mut Country, amount: f64) -> f64 {
     let (gov, cap) = (c.econ.gov, c.regions.iter().position(|r| r.id == c.capital).unwrap_or(0));
-    if let Some(a) = c.regions[cap].econ.small_acc { c.econ.ledger.pay(gov, a, amount, Flow::Program); }
+    match c.regions[cap].econ.small_acc { Some(a) => c.econ.ledger.pay(gov, a, amount, Flow::Program), None => 0.0 }
 }
 
 pub fn candidates(w: &World, actor: CountryId) -> Vec<Candidate> {
