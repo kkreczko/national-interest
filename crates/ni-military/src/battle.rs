@@ -27,7 +27,7 @@ pub fn forecast(w: &World, b: &Book, s: &Sector, side: usize) -> Vec<(&'static s
         ("why.battle.supply", (s.supply[side] - s.supply[1 - side]) * 0.8),
         ("why.battle.weather", -(0.3 * mud + 0.15 * snow)),
         ("why.battle.recon", (s.recon[side] - s.recon[1 - side]) * 0.5),
-        ("why.battle.air", 0.4 * (s.air[side] - s.air[1 - side])),
+        ("why.battle.air", 0.8 * (s.air[side] - s.air[1 - side])),
         ("why.battle.defence", -0.25),
     ].into_iter().filter(|x| x.1.abs() > 0.02).collect()
 }
@@ -50,7 +50,7 @@ pub fn recon(w: &World, b: &Book, s: &Sector, side: usize) -> f64 {
         for u in co.forces.units.iter().filter(|u| u.sector == Some(s.id)) { eyes += u.gear[5]; }
     }
     let _ = b;
-    (0.15 + 0.35 * (eyes / (eyes + 12.0 * s.km)).min(1.0) + 0.3 * intel + seen.min(0.3)).clamp(0.05, 0.95)
+    (0.12 + 0.3 * (eyes / (eyes + 12.0 * s.km)).min(1.0) + 0.27 * intel + seen.min(0.27) + 0.3 * s.eyes[side]).clamp(0.05, 0.95)
 }
 
 pub fn open(w: &mut World, ctx: &Ctx, b: &Book, sector: u32, side: usize, limited: bool) -> Option<u32> {
@@ -81,7 +81,10 @@ pub fn open(w: &mut World, ctx: &Ctx, b: &Book, sector: u32, side: usize, limite
     let river = if region == s.ends[1 - side] { (0.7 * s.river + 0.3 * g.river + if front::beach(w, &s) { 0.8 } else { 0.0 }).min(1.0) } else { g.river * 0.6 };
     let (cols, rows) = ((width / KM_PER_CELL).round().max(6.0) as usize, (field::DEPTH / KM_PER_CELL) as usize);
     let seed = rng.next_u64();
-    let cells = field::terrain(seed, cols, rows, &field::Site { hills: g.hills, forest: g.forest, town: g.town, river, low: g.low, fort });
+    let (cells, rivers) = field::relief(seed, cols, rows, &field::Site { hills: g.hills, forest: g.forest, town: g.town, river, low: g.low, fort });
+    let paved: Vec<&Edge> = w.network.edges.iter().filter(|e| e.mode == Mode::Road && (e.a == region.0 || e.b == region.0)).collect();
+    let wear = paved.iter().map(|e| e.damage).sum::<f64>() / paved.len().max(1) as f64;
+    let (roads, ways) = field::roads(seed, cols, rows, &cells, 1 + (paved.len() / 3).min(2), usize::from(paved.len() > 1) + usize::from(g.town > 0.12), wear < 0.35);
     let mut pieces = vec![];
     let mut men = [0.0; 2];
     let mut feed = [0.0; 2];
@@ -120,7 +123,7 @@ pub fn open(w: &mut World, ctx: &Ctx, b: &Book, sector: u32, side: usize, limite
     let date = w.date;
     let battle = Battle {
         id, war: s.war, sector, region, attacker: side as u8, lead, started: date, hour: 0, due: 0, limit: if limited { 336 } else { 600 }, seed, limited, width, depth: field::DEPTH, cols: cols as u16, rows: rows as u16, cells,
-        pieces, plans: [plan(0), plan(1)], supply: feed, recon: s.recon, air: s.air, command, commanders: who, mud, snow, fort, front: field::START, men, ..Default::default()
+        pieces, plans: [plan(0), plan(1)], supply: feed, recon: s.recon, air: s.air, command, commanders: who, mud, snow, fort, front: field::START, men, rivers, roads, ways, ..Default::default()
     };
     w.warfare.battles.push(battle);
     if let Some(x) = w.warfare.sectors.iter_mut().find(|x| x.id == sector) { x.battle = Some(id); }
@@ -135,6 +138,15 @@ pub fn open(w: &mut World, ctx: &Ctx, b: &Book, sector: u32, side: usize, limite
 const WRECK: Gear = [1.5, 1.4, 0.5, 0.35, 0.35, 3.0, 1.1, 1.0];
 
 pub fn sync(w: &mut World, i: usize) {
+    let lost = std::mem::take(&mut w.warfare.battles[i].planes);
+    let lead = w.warfare.battles[i].lead;
+    for s in 0..2 {
+        let wings = &mut w.country_mut(lead[s]).forces.wings;
+        let all: f64 = wings.iter().filter(|q| q.task == Sortie::Support).map(|q| q.planes).sum();
+        if lost[s] <= 0.0 || all <= 0.0 { continue; }
+        let k = (lost[s] / all).min(0.2);
+        for q in wings.iter_mut().filter(|q| q.task == Sortie::Support) { let n = q.planes * k; q.planes -= n; q.lost += n; }
+    }
     let x = &mut w.warfare.battles[i];
     let mut hurt: Vec<(CountryId, u32, u8, f64, f64, f64, f64)> = vec![];
     for p in &mut x.pieces {
@@ -201,8 +213,6 @@ pub fn finish(w: &mut World, b: &Book, i: usize) {
     let y = &mut w.warfare.battles[i];
     y.civilian = dead;
     y.verdict = Some(Verdict { km, date, factors, ..v.clone() });
-    y.pieces.clear();
-    y.cells.clear();
     if x.men[1 - a] <= 0.0 { return; }
     let big = !x.limited || v.reason == "breakthrough";
     let tone = 0.08 + 0.25 * (loss[1 - won] + if v.reason == "breakthrough" { 0.4 } else { 0.0 }).min(1.0);
@@ -218,16 +228,27 @@ pub fn finish(w: &mut World, b: &Book, i: usize) {
 pub fn week(w: &mut World, b: &Book) {
     for i in 0..w.warfare.battles.len() {
         if !w.warfare.battles[i].active() { continue; }
+        let held = held(w, &w.warfare.battles[i]);
         let x = &mut w.warfare.battles[i];
+        if held && x.idle < 13 { x.idle += 1; x.due = x.hour; continue; }
         x.due += 168;
         let left = x.due.saturating_sub(x.hour);
         push(w, b, i, left);
     }
     let today = w.date;
+    for i in 0..w.warfare.battles.len() {
+        let x = &w.warfare.battles[i];
+        let Some(v) = &x.verdict else { continue };
+        if x.pieces.is_empty() { continue; }
+        let mine = x.lead.iter().any(|c| matches!(w.country(*c).controller, Controller::Player { .. }));
+        if today.months_since(v.date) > if mine { 12 } else { 1 } { let x = &mut w.warfare.battles[i]; x.pieces = vec![]; x.cells = vec![]; x.ways = vec![]; x.roads = vec![]; x.rivers = vec![]; x.trace = vec![]; }
+    }
     w.warfare.battles.retain(|x| x.verdict.as_ref().is_none_or(|v| today.months_since(v.date) < 18));
     let done = w.warfare.battles.iter().filter(|x| !x.active()).count();
     if done > 90 { let mut cut = done - 90; w.warfare.battles.retain(|x| x.active() || if cut > 0 { cut -= 1; false } else { true }); }
 }
+pub const REACH: u32 = 672;
+pub fn held(w: &World, x: &Battle) -> bool { [0usize, 1].iter().any(|k| matches!(w.country(x.lead[*k]).controller, Controller::Player { .. }) && (x.plans[*k].manual || x.pieces.iter().any(|p| p.side as usize == *k && p.own.is_some()))) }
 pub fn push(w: &mut World, b: &Book, i: usize, hours: u32) {
     field::run(&mut w.warfare.battles[i], hours);
     sync(w, i);

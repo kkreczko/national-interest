@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 fn r(x: f64, d: i32) -> f64 { let k = 10f64.powi(d); (x * k).round() / k }
 fn gear(g: &Gear) -> Value { json!(GEAR.iter().zip(g).map(|(k, x)| (k.to_string(), json!(x.round()))).collect::<serde_json::Map<String, Value>>()) }
-fn known(w: &World, v: Viewer, c: CountryId) -> f64 { if v.sees(c) { 1.0 } else { v.country.map_or(0.0, |m| w.country(m).services.intel.get(c.i()).copied().unwrap_or(0.2) as f64) } }
-fn blur(w: &World, v: Viewer, c: CountryId, salt: u64) -> f64 {
+pub fn known(w: &World, v: Viewer, c: CountryId) -> f64 { if v.sees(c) { 1.0 } else { v.country.map_or(0.0, |m| w.country(m).services.intel.get(c.i()).copied().unwrap_or(0.2) as f64) } }
+pub fn blur(w: &World, v: Viewer, c: CountryId, salt: u64) -> f64 {
     let k = known(w, v, c);
     if k >= 1.0 { return 1.0; }
     let mut rng = Rng::derive(w.seed, (w.date.0 / 6) as u64, "military.estimate", salt << 20 | (c.0 as u64) << 8 | v.country.map_or(0, |x| x.0 as u64 % 251));
@@ -73,26 +73,43 @@ fn outlook(x: &Battle, mine: Option<usize>) -> f64 {
     let sum = 2.6 * edge + 3.2 * ground + 3.0 * (field::grade(x, a) - field::grade(x, d)) - if x.limited { 2.1 } else { 0.2 };
     (1.0 / (1.0 + (-sum).exp())).clamp(0.05, 0.95)
 }
-fn scene(w: &World, ctx: &Ctx, x: &Battle, v: Viewer) -> Value {
+fn paint(p: &Plan) -> Value { json!({"intent": p.intent, "axis": r(p.axis, 1), "breadth": r(p.breadth, 1), "line": r(p.line, 1), "commit": p.commit, "reserve_x": r(p.reserve_x, 1), "fire": p.fire.map(|f| f.map(|z| r(z, 1))), "air": p.air, "manual": p.manual}) }
+fn scene(w: &World, ctx: &Ctx, x: &Battle, v: Viewer, since: Option<u32>) -> Value {
     let lang = &w.settings.lang;
     let mut o = brief(w, ctx, x, v);
     let mine = v.country.and_then(|c| side_of(&w.wars[x.war as usize], c));
-    let names: BTreeMap<u32, String> = w.countries.iter().flat_map(|c| &c.forces.units).filter(|u| u.battle == Some(x.id)).map(|u| (u.id, title(w, ctx, u))).collect();
+    let names: BTreeMap<u32, String> = w.countries.iter().flat_map(|c| &c.forces.units).filter(|u| x.pieces.iter().any(|p| p.unit == u.id)).map(|u| (u.id, title(w, ctx, u))).collect();
+    let over = !x.active();
+    let sees = |i: usize| v.omniscient || over || mine == Some(x.pieces[i].side as usize);
+    let look = |i: usize| { let p = &x.pieces[i]; if sees(i) { return [p.x, p.y]; } let fuzz = 3.0 * (1.0 - p.seen); let mut rng = Rng::derive(x.seed, 0, "battle.look", i as u64); [(p.x + fuzz * rng.normal()).clamp(0.0, x.width), (p.y + fuzz * rng.normal()).clamp(0.0, x.depth)] };
     let mut hidden = 0;
     let units: Vec<Value> = x.pieces.iter().enumerate().filter_map(|(i, p)| {
-        let own = v.omniscient || mine == Some(p.side as usize);
+        let own = sees(i);
         if !own && p.seen < 0.25 { hidden += 1; return None; }
-        let fuzz = if own { 0.0 } else { 3.0 * (1.0 - p.seen) };
-        let mut rng = Rng::derive(x.seed, x.hour as u64, "battle.look", i as u64);
-        let mut q = json!({"id": i, "side": p.side, "owner": p.owner, "arm": p.arm.id(), "x": r(p.x + fuzz * rng.normal(), 2), "y": r(p.y + fuzz * rng.normal(), 2), "strength": r(p.men / p.full.max(1.0), if own { 2 } else { 1 }), "fate": p.fate, "seen": r(p.seen, 2), "hit": p.hit > 0.5, "range": p.range});
+        let at = look(i);
+        let mut q = json!({"id": i, "side": p.side, "owner": p.owner, "arm": p.arm.id(), "x": r(at[0], 2), "y": r(at[1], 2), "strength": r(p.men / p.full.max(1.0), if own { 2 } else { 1 }), "fate": p.fate, "seen": r(p.seen, 2), "hit": p.hit > 0.5, "range": p.range});
         if own {
-            for (k, y) in [("men", json!(p.men.round())), ("morale", json!(r(p.morale, 2))), ("org", json!(r(p.org, 2))), ("ammo", json!(r(p.ammo, 2))), ("dug", json!(r(p.dug, 2))), ("task", json!(p.task)), ("goal", json!([r(p.tx, 1), r(p.ty, 1)])), ("unit", json!(p.unit)), ("name", json!(names.get(&p.unit)))] { q[k] = y; }
+            for (k, y) in [("men", json!(p.men.round())), ("morale", json!(r(p.morale, 2))), ("org", json!(r(p.org, 2))), ("ammo", json!(r(p.ammo, 2))), ("dug", json!(r(p.dug, 2))), ("task", json!(p.task)), ("goal", json!([r(p.tx, 1), r(p.ty, 1)])), ("unit", json!(p.unit)), ("name", json!(names.get(&p.unit))), ("order", p.own.map_or(Value::Null, |o| paint(&o)))] { q[k] = y; }
         } else { q["men"] = json!((p.men / 100.0).round() * 100.0); }
         Some(q)
     }).collect();
-    let plan = |k: usize| { let p = &x.plans[k]; json!({"intent": p.intent, "axis": r(p.axis, 1), "breadth": r(p.breadth, 1), "line": r(p.line, 1), "commit": p.commit, "reserve_x": r(p.reserve_x, 1), "fire": p.fire.map(|f| f.map(|z| r(z, 1))), "air": p.air, "manual": p.manual}) };
-    o["field"] = json!({"width": x.width, "depth": x.depth, "cols": x.cols, "rows": x.rows, "cells": x.cells, "legend": field::CELLS.iter().map(|k| json!({"id": k, "text": ctx.data.text(lang, &format!("ground.{k}"))})).collect::<Vec<_>>(), "start": field::START, "gain": 9.0, "breakthrough": field::DEPTH - 12.0, "mud": r(x.mud, 2), "snow": r(x.snow, 2), "fort": r(x.fort, 2), "tick_hours": field::TICK, "limit": x.limit, "night": matches!(x.hour % 24, 0..=4 | 20..=23)});
+    let plan = |k: usize| paint(&x.plans[k]);
+    let trail: Vec<Value> = x.trace.iter().filter(|t| since.is_none_or(|h| t.hour >= h)).filter_map(|t| {
+        let ours = v.omniscient || over || mine == Some(t.side as usize);
+        let known = |i: Option<u16>| i.map(|i| i as usize).filter(|i| x.pieces.get(*i).is_some_and(|p| sees(*i) || p.seen >= 0.25));
+        let from = known(t.from);
+        if !ours && matches!(t.act, Act::Broken | Act::Destroyed | Act::Retreat) && from.is_none() { return None; }
+        let at = if ours || t.act == Act::Air || t.act == Act::Breach { Some(t.at.map(|z| r(z as f64, 1))) } else { from.map(|i| look(i).map(|z| r(z, 1))) };
+        let to = known(t.to);
+        let goal = if ours && !v.omniscient && !over { to.map(|i| look(i).map(|z| r(z, 1))).unwrap_or(t.goal.map(|z| (z as f64 / 3.0).round() * 3.0)) } else { t.goal.map(|z| r(z as f64, 1)) };
+        Some(json!({"hour": t.hour, "kind": t.act, "side": t.side, "from": from, "to": to, "at": at, "goal": goal, "area": r(t.area as f64, 1), "n": if t.act == Act::Air || ours { json!(r(t.n as f64, 1)) } else { Value::Null }}))
+    }).collect();
+    let line = |v: &Vec<Vec<[f32; 2]>>| json!(v.iter().map(|l| l.iter().map(|p| [r(p[0] as f64, 1), r(p[1] as f64, 1)]).collect::<Vec<_>>()).collect::<Vec<_>>());
+    o["field"] = json!({"width": x.width, "depth": x.depth, "cols": x.cols, "rows": x.rows, "cells": x.cells, "legend": field::CELLS.iter().map(|k| json!({"id": k, "text": ctx.data.text(lang, &format!("ground.{k}"))})).collect::<Vec<_>>(), "start": field::START, "gain": 9.0, "breakthrough": field::DEPTH - 12.0, "mud": r(x.mud, 2), "snow": r(x.snow, 2), "fort": r(x.fort, 2), "tick_hours": field::TICK, "limit": field::limit(x), "roads": line(&x.roads), "rivers": line(&x.rivers), "night": matches!(x.hour % 24, 0..=4 | 20..=23)});
     o["units"] = json!(units);
+    o["events"] = json!(trail);
+    o["planes_lost"] = json!(x.downed.map(|n| n.round()));
+    o["held"] = json!(battle::held(w, x));
     o["hidden"] = if v.omniscient { json!(0) } else { json!(hidden > 0) };
     o["plans"] = json!([0, 1].map(|k| if v.omniscient || mine == Some(k) { plan(k) } else { Value::Null }));
     o["grade"] = json!([0u8, 1].map(|k| r(field::grade(x, k), 2)));
@@ -100,7 +117,7 @@ fn scene(w: &World, ctx: &Ctx, x: &Battle, v: Viewer) -> Value {
     o["recon"] = json!(mine.map(|k| r(x.recon[k], 2)));
     o["air"] = json!(x.air);
     o["outlook"] = if x.active() { json!((outlook(x, mine) * 20.0).round() / 20.0) } else { Value::Null };
-    o["advance_left"] = json!((x.due + 168).saturating_sub(x.hour));
+    o["advance_left"] = json!(if x.active() { (x.due + battle::REACH).saturating_sub(x.hour) } else { 0 });
     o["log"] = json!(x.log.iter().rev().take(30).filter(|l| v.omniscient || mine.is_some_and(|k| !l.1.contains("order_") || l.2.get("side").and_then(Value::as_u64) == Some(k as u64))).map(|(h, k, a)| { let mut a = a.clone(); if let Some(n) = a.get("unit").and_then(Value::as_u64) { a.insert("unit".into(), json!(names.get(&(n as u32)).cloned().unwrap_or_else(|| ctx.data.text(lang, "battle.unit").to_string()))); } if let Some(s) = a.get("side").and_then(Value::as_u64) { a.insert("side".into(), json!(cref(x.lead[s.min(1) as usize]))); } json!({"hour": h, "text": w.render(ctx.data, lang, k, &a)}) }).collect::<Vec<_>>());
     o
 }
@@ -155,7 +172,7 @@ pub fn query(w: &World, ctx: &Ctx, b: &Book, v: Viewer, method: &str, p: &Value)
             l.sort_by_key(|x| (!x.active(), std::cmp::Reverse(x.id)));
             Ok(json!(l.into_iter().take(60).map(|x| brief(w, ctx, x, v)).collect::<Vec<_>>()))
         }
-        "battle" => { let Some(k) = id("battle") else { return Some(Err("podaj bitwę".into())) }; let Some(x) = w.warfare.battle(k) else { return Some(Err("nieznana bitwa".into())) }; if !v.omniscient && v.country.and_then(|c| side_of(&w.wars[x.war as usize], c)).is_none() { Ok(brief(w, ctx, x, v)) } else { Ok(scene(w, ctx, x, v)) } }
+        "battle" => { let Some(k) = id("battle") else { return Some(Err("podaj bitwę".into())) }; let Some(x) = w.warfare.battle(k) else { return Some(Err("nieznana bitwa".into())) }; if !v.omniscient && v.country.and_then(|c| side_of(&w.wars[x.war as usize], c)).is_none() { Ok(brief(w, ctx, x, v)) } else { Ok(scene(w, ctx, x, v, id("since"))) } }
         "occupation" => {
             let own = |o: &Occupation| { let k = w.region_loc[o.region.i()].0; v.sees(o.by) || v.sees(k) };
             Ok(json!(w.warfare.occupations.iter().filter(|o| who("country").is_none_or(|c| o.by == c || w.region_loc[o.region.i()].0 == c)).map(|o| { let mut x = json!({"region": o.region, "name": w.name(ctx.data, EntityRef::Region(o.region), lang), "owner": w.region_loc[o.region.i()].0, "by": o.by, "since": o.since, "annexed": o.annexed, "policy": o.rule, "population": w.region(o.region).pop.total(), "damage": r(w.region(o.region).damage, 2)});

@@ -137,7 +137,7 @@ pub fn carry_out(w: &mut World, ctx: &Ctx, i: usize) -> Result<CauseId, String> 
         "sanctions" => sanction(w, ctx, t.from, t.to, "everything", cause),
         "end_aid" => { w.diplomacy.treaties.retain(|a| !(a.members.len() == 2 && a.members.contains(&t.from) && a.members.contains(&t.to))); shift(w, t.from, t.to, -25.0, 0.7); }
         "war" => { let goal = if t.demand == "cede_region" { "regions" } else { "punish" }; let r = t.params["region"].as_str().and_then(|s| s.parse().ok()); war::declare(w, ctx, t.from, t.to, goal, r.and_then(|e| if let EntityRef::Region(r) = e { Some(vec![r]) } else { None }).unwrap_or_default(), cause); }
-        "nuclear" => { let r = w.country(t.to).capital; war::strike(w, ctx, t.from, r, false, cause)?; }
+        "nuclear" => { let r = w.country(t.to).capital; war::strike(w, ctx, t.from, r, "tactical", cause)?; }
         _ => if !crate::pacts::broken(w, t.from, t.to) { crate::pacts::sever(w, t.from, t.to); },
     }
     Ok(cause)

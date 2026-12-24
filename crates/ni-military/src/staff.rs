@@ -1,4 +1,4 @@
-use crate::{battle, book::*, front};
+use crate::{battle, book::*, front, nuclear, sea};
 use ni_core::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -45,6 +45,7 @@ pub fn commit(w: &World, x: &War, s: usize, c: CountryId, at: &[RegionId]) -> f6
     will * reach(w, c, at) / many.sqrt()
 }
 
+pub const DENSE: f64 = 950.0;
 struct Post { id: u32, war: usize, side: usize, own: RegionId, weight: f64, goal: f64, have: f64, sea: bool }
 
 pub fn assign(w: &mut World, instant: bool) {
@@ -59,7 +60,8 @@ pub fn assign(w: &mut World, instant: bool) {
                 let drive = match q.posture[s] { Posture::Attack => 1.5, Posture::Limited => 1.15, Posture::Withdraw => 0.2, Posture::Hold => 1.0 };
                 let threat = if w.country(w.region_loc[q.ends[s].i()].0).capital == q.ends[s] { 0.8 } else { 0.0 };
                 let weight = (0.35 + q.km.min(400.0) / 260.0 + 0.8 * q.power[1 - s].sqrt() / 3.0 + aim + threat + (w.region(q.ends[s]).pop.total() / 4000.0).min(0.6)) * drive * if q.sea { 0.7 } else { 1.0 };
-                posts.push(Post { id: q.id, war: i, side: s, own: q.ends[s], weight, goal: 0.0, have: 0.0, sea: q.sea });
+                let sea = q.sea && front::field(w, q, s) != q.ends[s];
+                posts.push(Post { id: q.id, war: i, side: s, own: q.ends[s], weight, goal: 0.0, have: 0.0, sea });
             }
         }
         let co = w.country(c);
@@ -70,7 +72,14 @@ pub fn assign(w: &mut World, instant: bool) {
             let side = posts.iter().find(|p| p.war == i).map_or(0, |p| p.side);
             let men = total * commit(w, &w.wars[i], side, c, &at);
             let sum: f64 = posts.iter().filter(|p| p.war == i).map(|p| p.weight).sum::<f64>().max(1e-9);
-            for p in posts.iter_mut().filter(|p| p.war == i) { p.goal = men * p.weight / sum; }
+            let men = men * (1.0 - 0.55 * nuclear::limited(w, &w.wars[i]));
+            let lift = w.country(c).forces.lift.max(0.0);
+            for p in posts.iter_mut().filter(|p| p.war == i) {
+                let q = w.warfare.sector(p.id);
+                let room = q.map_or(f64::MAX, |q| q.km.max(20.0) * DENSE * (0.45 + 0.55 * q.supply[side].max(0.4)));
+                let ship = q.filter(|q| q.sea && front::field(w, q, side) != q.ends[side] && w.region_loc[q.ends[side].i()].0 == c).map_or(f64::MAX, |q| lift * (0.9 + 0.7 * q.landed.map_or(0, |d| w.date.months_since(d)).min(8) as f64) * (1.0 - q.blockade[side]).max(0.1));
+                p.goal = (men * p.weight / sum).min(room).min(ship);
+            }
         }
         let ix: BTreeMap<u32, usize> = posts.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
         for u in &co.forces.units { if let Some(i) = u.sector.and_then(|k| ix.get(&k)) { posts[*i].have += u.men; } }
@@ -168,17 +177,20 @@ pub fn plan(w: &mut World, b: &Book) {
             v.sort_by(|a, z| z.0.total_cmp(&a.0).then(a.2.id.cmp(&z.2.id)));
             let push = v.iter().filter(|q| q.2.men[s] > 0.0).count();
             let (mut full, mut small) = (1 + push / 8, 1 + push / 4);
+            let tame = nuclear::limited(w, x);
+            if tame > 0.3 { full = 0; small = usize::from(w.date.months_since(x.since) < 3 && s == 0); }
             let stern = if s == 0 { 0.0 } else { 0.08 } + 0.12 * tired;
             for (_, o, q) in v {
                 let fed = q.supply[s] > 0.3 && ammo > 0.2;
                 let empty = q.men[1 - s] < 1.0;
                 let coast = front::beach(w, q);
                 if coast && !empty {
-                    let p = if q.battle.is_some() { q.posture[s] } else if q.men[s] > 0.0 && fed && ammo > 0.6 && o > 0.55 && q.rest == 0 && full > 0 && w.country(lead).military.projection >= 0.3 { full -= 1; Posture::Attack } else { Posture::Hold };
+                    let p = if q.battle.is_some() { q.posture[s] } else if q.men[s] > 0.0 && fed && ammo > 0.6 && o > 0.55 && q.rest == 0 && full > 0 && q.blockade[s] < 0.5 { full -= 1; Posture::Attack } else { Posture::Hold };
                     set.push((q.id, s, p));
                     continue;
                 }
-                let p = if q.men[s] < 1.0 { Posture::Hold }
+                let over = q.sea && front::field(w, q, s) != q.ends[s] && !w.warfare.gains.get(&q.ends[1 - s]).is_some_and(|h| h.side as usize == s);
+                let p = if q.men[s] < 1.0 || over { Posture::Hold }
                     else if empty { Posture::Attack }
                     else if q.supply[s] < 0.03 && o < 0.4 { Posture::Withdraw }
                     else if fed && ammo > 0.35 && o > 0.6 + stern && full > 0 && q.rest == 0 && q.battle.is_none() { full -= 1; Posture::Attack }
@@ -227,20 +239,21 @@ pub fn dig(w: &mut World) {
     for (r, x) in add { let v = w.warfare.works.entry(r).or_insert(0.0); if *v < 0.7 { *v = (*v + x).min(0.7); } }
 }
 
-pub fn landings(w: &mut World) {
+pub fn landings(w: &mut World, ctx: &Ctx, b: &Book) {
     for i in 0..w.wars.len() {
         let x = w.wars[i].clone();
         if x.until.is_some() || w.warfare.sectors.iter().any(|s| s.war == i as u32) { continue; }
         for s in 0..2 {
             let (me, foe) = (members(&x, s)[0], members(&x, 1 - s)[0]);
-            let m = &w.country(me).military;
-            if m.projection < 0.3 || w.country(me).forces.staff_off || w.date.months_since(x.since) < 2 { continue; }
-            let far = apart(w, w.country(me).capital, w.country(foe).capital);
-            if m.strength() * m.projection * (-far / 9000.0).exp() < 0.5 * w.country(foe).military.strength() { continue; }
+            if w.country(me).forces.staff_off || w.date.months_since(x.since) < 2 || nuclear::limited(w, &x) > 0.4 { continue; }
+            if w.warfare.tries.iter().any(|t| t.0 == i as u32 && t.1 == s as u8 && w.date.months_since(t.2) < 8) { continue; }
+            if w.country(me).military.strength() < 0.5 * w.country(foe).military.strength() || w.country(me).forces.lift < 1500.0 { continue; }
             let mut v: Vec<RegionId> = w.country(foe).regions.iter().filter(|r| r.coastal && r.occupied_by.is_none()).map(|r| r.id).collect();
             v.sort_by(|p, q| (!x.targets.contains(p)).cmp(&!x.targets.contains(q)).then(apart(w, w.country(me).capital, *p).total_cmp(&apart(w, w.country(me).capital, *q))).then(p.cmp(q)));
-            let Some(r) = v.first().copied() else { continue };
-            if land(w, i, s, r) { break; }
+            let best = v.into_iter().take(6).map(|r| (sea::crossing(w, b, i, s, r), r)).filter(|c| c.0.odds > 0.5 && c.0.control > 0.5).max_by(|a, z| a.0.odds.total_cmp(&z.0.odds).then(z.1.cmp(&a.1)));
+            let Some((_, r)) = best else { continue };
+            sea::assault(w, ctx, b, i, s, r, x.cause);
+            break;
         }
     }
 }

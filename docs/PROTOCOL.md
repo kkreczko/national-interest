@@ -263,7 +263,6 @@ Klucze napisów: `tech.field.*`, `tech.break.*`, `tech.mega.*` (z `.about`), `te
 
 `ni_tech::steal(w, d, kto, komu, dziedzina) -> Theft{field, gap, gain, plans, progress}` niczego nie zmienia; `ni_tech::receive(w, d, kto, &theft)` dopisuje zdobycz.
 
-
 ## Wojsko i wojna (`military.*`)
 
 Szczegóły widzi właściciel sił i obserwator wszechwiedzący. Cudze liczby są szacunkiem wywiadu i mają `estimated: true`. Strony wojny numeruje indeks: 0 to napastnicy, 1 to obrońcy, i tak samo ułożone są wszystkie dwuelementowe tablice (`men`, `losses`, `supply` itd.).
@@ -275,7 +274,7 @@ Szczegóły widzi właściciel sił i obserwator wszechwiedzący. Cudze liczby s
 | `military.unit` | `unit` | pełny opis związku: `gear`, `need`, `generation` według klas sprzętu, dowódca |
 | `military.fronts` | – | lista trwających wojen: `war`, `attackers`, `defenders`, `side` (nasza strona albo `null`), `score`, `sectors[]`, `gains[{region, side, share}]` |
 | `military.battles` | `war?`, `country?` | trwające i niedawne bitwy (skrót) |
-| `military.battle` | `battle` | pole bitwy, opis niżej |
+| `military.battle` | `battle`, `since?` | pole bitwy, opis niżej |
 | `military.occupation` | `country?` | `region, by, owner, since, annexed, policy, population, damage`; stronom sporu `resistance, collaboration, attacks`; okupantowi `garrison, wanted, why[]` |
 
 Odcinek frontu (`sectors[]`): `id`, `ends[2]` (region po stronie napastników i region po stronie obrońców), `names`, `holders`, `km`, `river`, `hills`, `sea` (odcinek desantowy), `side`, `posture`, `manual`, `men`, `power`, `supply`, `recon`, `air`, `blockade`, `losses`, `battle`, `works` (umocnienia), `gains`, `terrain`, `chance` (szansa natarcia) i `why[]` (składniki tej szansy).
@@ -284,16 +283,22 @@ Odcinek frontu (`sectors[]`): `id`, `ends[2]` (region po stronie napastników i 
 
 `military.battle` zwraca skrót (`id, war, sector, region, name, attacker, lead, side, limited, started, hour, active, men, losses, front_km, gear_lost, civilian, commanders, verdict`), a uczestnikom i obserwatorowi także:
 
-- `field`: `width` i `depth` w kilometrach, `cols` × `rows` komórek w `cells` (wierszami, pierwszy wiersz przy y = 0), `legend` z nazwami typów (`open, forest, town, hills, water, marsh, works`), `start` (linia wyjściowa natarcia, 10 km), `tick_hours` (krok symulacji, 4 h), `limit` (najdłuższy czas w godzinach), `gain` (przesunięcie frontu w km, które daje zdobyty teren), `breakthrough` (y, na którym natarcie przełamuje obronę), `mud`, `snow`, `fort`, `night`.
-- `units[]`: jeden element to batalion lub grupa batalionów. `id` (stały numer w obrębie bitwy), `side`, `owner`, `arm`, `x`, `y`, `strength` (część etatu), `men`, `fate` (`fighting|broken|withdrawn|destroyed`), `seen` (0–1, jak dobrze widzi go przeciwnik), `hit` (dostał w ostatnim kroku), `range` w km. Własne mają też `morale, org, ammo, dug, task` (`hold|advance|support|reserve|fallback`), `goal[x, y]`, `unit` (numer związku) i `name`.
-- Cudze oddziały pojawiają się dopiero przy `seen` ≥ 0,25, z rozmytym położeniem i zaokrągloną liczebnością. `hidden: true` oznacza, że czegoś jeszcze nie wykryto.
+- `field`: `width` i `depth` w kilometrach, `cols` × `rows` komórek w `cells` (wierszami, pierwszy wiersz przy y = 0), `legend` z nazwami typów (`open, forest, town, hills, water, marsh, works`), `start` (linia wyjściowa natarcia, 10 km), `tick_hours` (krok symulacji, 4 h), `limit` (najdłuższy czas w godzinach; dwa razy dłuższy, gdy dowodzi gracz), `roads` i `rivers` (listy łamanych `[[x, y]…]` w km), `gain` (przesunięcie frontu w km, które daje zdobyty teren), `breakthrough` (y, na którym natarcie przełamuje obronę), `mud`, `snow`, `fort`, `night`.
+- `units[]`: jeden element to batalion lub grupa batalionów. `id` (stały numer w obrębie bitwy), `side`, `owner`, `arm`, `x`, `y`, `strength` (część etatu), `men`, `fate` (`fighting|broken|withdrawn|destroyed`), `seen` (0–1, jak dobrze widzi go przeciwnik), `hit` (dostał w ostatnim kroku), `range` w km. Własne mają też `morale, org, ammo, dug, task` (`hold|advance|support|reserve|fallback`), `goal[x, y]`, `unit` (numer związku), `name` i `order` (własny rozkaz grupy w kształcie `plans[]` albo `null`).
+- Cudze oddziały pojawiają się dopiero przy `seen` ≥ 0,25, z rozmytym położeniem i zaokrągloną liczebnością. Błąd położenia jest stały dla danego oddziału i maleje do zera, gdy `seen` rośnie do 1. `hidden: true` oznacza, że czegoś jeszcze nie wykryto.
 - `plans[2]`: rozkazy naszej strony `{intent: defend|assault|retreat, axis, breadth, line, commit, reserve_x, fire[x, y], air, manual}`, u przeciwnika `null`.
 - `grade[2]` (zwartość), `supply[2]`, `recon`, `air[2]`, `advance_left` (ile godzin można jeszcze rozegrać), `log[{hour, text}]`.
 - `outlook`: szacunek szans napastnika (0,05–0,95, co 0,05) z siły, zwartości i przesunięcia frontu; po rozstrzygnięciu `null`. Uczestnik dostaje ocenę z błędem, który rośnie przy słabym rozpoznaniu i zmienia się raz na dobę.
+- `events[{hour, kind, side, from, to, at, goal, area, n}]`: co się działo w ostatniej dobie; `since` ogranicza listę do wpisów od podanej godziny. `kind`: `fire` (ogień bezpośredni), `shell` (artyleria, `area` to promień w km), `air` (nalot, `n` to stracone samoloty), `broken`, `destroyed`, `retreat`, `breach` (przełamanie linii). `from` i `to` to `id` oddziałów, `at` i `goal` – skąd i dokąd. Niewykryty strzelec ma `from` i `at` równe `null`, a przy ogniu do niewykrytego celu `goal` jest przybliżony. Zdarzeń nie ma w zapisie gry: po wczytaniu lista zaczyna się od następnego kroku.
+- `planes_lost[2]`: samoloty stracone nad polem, `held`: bitwa czeka na rozkazy gracza.
+
+Po werdykcie `units` i `field` zostają w ostatnim stanie: miesiąc, a w bitwach dowodzonych przez gracza rok. Obie strony są wtedy w pełni odkryte. Później `units` i `field.cells` są puste.
+
+Drogi wynikają z połączeń drogowych regionu w `World.network`, a rzeka z danych regionu. Na drodze oddział idzie szybciej i mniej przeszkadza mu błoto; droga przez rzekę to most, chyba że sieć drogowa regionu jest mocno zniszczona.
 
 Napastnik zawsze zaczyna przy y = 0 i idzie w stronę rosnącego y, niezależnie od tego, czy to strona 0, czy 1: decyduje `attacker`.
 
-Rozkazy: `military.battle_order {battle, order, x?, y?}`.
+Rozkazy: `military.battle_order {battle, order, x?, y?, units?}`. `units` to lista `id` własnych oddziałów (albo napis `"3,7,12"`): rozkaz dostaje wtedy tylko ta grupa i trzyma się go niezależnie od planu całej strony, aż do `auto` z tą samą listą. Rozkaz grupowy nie wyłącza sztabu reszcie wojsk.
 
 | `order` | Znaczenie | Parametry |
 |---|---|---|
@@ -305,7 +310,7 @@ Rozkazy: `military.battle_order {battle, order, x?, y?}`.
 | `retreat` | odwrót | – |
 | `auto` | dowodzenie wraca do sztabu | – |
 
-Pierwszy rozkaz wyłącza sztab dla tej strony (`manual`): przestaje on zmieniać oś, linię i odwody oraz sam przerywać natarcie. `military.battle_advance {battle, hours}` rozgrywa bitwę do tygodnia naprzód. Tydzień gry dolicza tylko brakujące godziny, a losowość zależy od ziarna bitwy i godziny, więc bitwa rozegrana ręcznie bez rozkazów kończy się tak samo jak automatyczna. Klient odświeża widok kolejnymi zapytaniami `military.battle` po każdym `battle_advance`; pozycje między krokami można interpolować po `id`.
+Pierwszy rozkaz wyłącza sztab dla tej strony (`manual`): przestaje on zmieniać oś, linię i odwody oraz sam przerywać natarcie. `military.battle_advance {battle, hours}` rozgrywa bitwę do 672 godzin (czterech tygodni) naprzód w jednej turze. Bitwa, w której gracz wydał rozkaz, nie toczy się sama: nierozstrzygnięta przechodzi na następną turę z tym samym układem wojsk, a po 13 tygodniach bez rozkazów przejmuje ją sztab. W pozostałych tydzień gry dolicza tylko brakujące godziny, a losowość zależy od ziarna bitwy i godziny, więc bitwa rozegrana ręcznie bez rozkazów kończy się tak samo jak automatyczna. Klient odświeża widok kolejnymi zapytaniami `military.battle` po każdym `battle_advance`; pozycje między krokami można interpolować po `id`.
 
 `verdict`: `winner` (strona), `country`, `reason` (`breakthrough, ground_gained, culminated, line_held, repelled, attacker_withdrew, defender_withdrew, called_off`), `text`, `km`, `factors[]`.
 
@@ -313,10 +318,38 @@ Pierwszy rozkaz wyłącza sztab dla tej strony (`manual`): przestaje on zmienia�
 
 `military.sector {sector, posture: hold|attack|limited|withdraw|staff}`, `military.deploy {corps, sector? | region?}`, `military.move {unit, sector? | region?}`, `military.staff {on}`, `military.fortify {region, share}`, `military.landing {region}`, `military.battle_order`, `military.battle_advance`, `military.raise {arm, region?}`, `military.disband {unit}`, `military.commander {corps, person}`, `military.occupation {region, policy: mild|firm|harsh}`, `military.annex {region}`, `military.release {region}`, `military.free_puppet {country}`. Mobilizacja, ćwiczenia, wojna i pokój zostają w `nations.*`; pokój ma nowy warunek `puppet` (państwo zależne).
 
-### Punkty zaczepienia dla lotnictwa i floty
+### Lotnictwo (`military.air {country?}`)
+`total.<rodzaj>{planes, generation, lost}` dla `fighter, strike, bomber, transport, scout, tanker, drone, helicopter`; `air_defense{power, launchers, interceptors, stopped}` (`stopped`: część pocisków zatrzymana w ostatnim miesiącu); `sectors[{id, war, names, side, sky[2], support[2], eyes}]` (panowanie w powietrzu, wsparcie wojsk i rozpoznanie na odcinku frontu). Tylko właściciel dostaje `wings[{id, name, craft, planes, full, generation, pilots, ready, base, base_name, range, task, tasks[], war, manual, lost}]`, `orders[{kind, n, due}]`, `stores` i `made` (miesięczna produkcja).
 
-`World.warfare.sectors[].air[strona]` (0–1, wsparcie z powietrza nad odcinkiem) i `.blockade[strona]` (0–1, odcięcie dostaw morskich tej strony) są dziś zerowe. Moduł lotnictwa i floty ma je ustawiać co miesiąc przed systemem `military`. `air` wchodzi do szansy natarcia, a bitwa przejmuje je przy otwarciu (`Battle.air`), po czym oddział wskazany rozkazem dostaje naloty w ciągu dnia; osłabia je własna obrona przeciwlotnicza przeciwnika. `blockade` zmniejsza przepustowość krawędzi morskich w sieci zaopatrzenia.
+Zadania (`task`): `rest` odpoczynek, `cover` osłona, `support` wsparcie wojsk, `interdict` izolacja pola walki (niszczy drogi zaopatrzenia i pociągi, czyli krawędzie `World.network`), `suppress` tłumienie obrony przeciwlotniczej, `recon` rozpoznanie, `strategic` uderzenia strategiczne, `naval` walka o morze, `lift` przerzut. `wings[].tasks` podaje zadania dozwolone dla danych maszyn.
+
+### Flota (`military.navy {country?}`)
+`projection`, `lift` (ilu żołnierzy przerzuci pierwszy rzut), `total.<klasa>` dla `carrier, nuclear_sub, submarine, escort, landing, coastal`, `waters[{war, sea{id, name}, control, enemy, ours, theirs}]`, `blockades[{war, country, by, level, since}]`, `straits[{id, name, keys[], ours, mode, by, since}]`; właścicielowi `fleets[{id, name, ships, lost, crew, ready, generation, port, port_name, sea, mission, reach[{id, name}], war, manual}]` i `orders`. Akwen w akcjach to `id` z `reach`.
+
+Zadania: `port, patrol, blockade, convoy, hunt` (polowanie na okręty podwodne), `assault` (osłona desantu). Cieśnina ma tryb `open`, `warships` (zamknięta dla obcych okrętów wojennych) albo `closed` (zamknięta także dla handlu).
+
+### Uderzenia strategiczne (`military.strikes {country?}`)
+`ours[]` i `theirs[]`: `{id, war, by, foe, target, firm, effort, manual, since, fired, stopped, planes, damage, total, civilian}` (`damage` to skutek ostatniego miesiąca, pozostałe liczby są sumą od początku kampanii); `foes[{war, country, shots, planes, stopped, targets[{id, damage}], firms[]}]` – prognoza przy użyciu wszystkich sił; `defense{shelter, dispersed, stopped, arms_damage, shield}`, `wrecks[]` (zniszczone zakłady w odbudowie), `stores` i `made` dla `cruise, ballistic, drones, guided, interceptors`.
+
+Cele: `energy, fuel, transport, arms, firms` (można wskazać jedną firmę), `command, airfields, cities`. Naraz można prowadzić trzy kampanie.
+
+### Siły jądrowe (`military.nuclear {country?}`)
+`ours` oraz `powers[]`: `{country, estimated, intel, warheads, legs{land, sea, air, tactical}, boats, doctrine, alert 0–3, reliability, tested, shield, warning, scares}`; w `powers` także `their_answer` (ile głowic dotarłoby do nas po naszym pierwszym uderzeniu), `our_answer`, `fear` 0–1 (z parasolem sojuszników) i `threat`. Czego wywiad nie wie, jest `null`. Dalej `program{progress, material, design, obstacle}`, `rungs[{id, name}]`, `ladders[{war, who, foe, rung, step, since, used, steps, want, pressure, why[]}]`, `fallout[{region, name, level, since, by}]`, `cooling` (stopnie).
+
+Szczeble: `calm, threat, alert, test, tactical, counterforce, cities`. `pressure` to jawna suma składników z `why` (doktryna, stawka wojny, front, przywódca, strach przed odwetem); `want` to szczebel, na który chce wejść dowództwo. Algorytm wchodzi po jednym szczeblu na miesiąc, gracz może przeskoczyć najwyżej jeden. Doktryny: `no_first_use, retaliation, escalate, warning`.
+
+### Akcje lotnictwa, floty, uderzeń i broni jądrowej
+`military.wing {wing, task, region?}`, `military.air_tasks {craft, task}`, `military.fleet {fleet, mission, sea?}` (`task` i `mission` równe `staff` oddają decyzję sztabowi), `military.strait {strait, mode}`, `military.campaign {country, target, effort, firm?}`, `military.campaign_stop {campaign}`, `military.order_planes {craft, n}`, `military.order_ships {ship, n}`, `military.stockpile {store, share}`, `military.shelters {share}`, `military.air_defense {share}`, `military.dispersal {on}`, `military.doctrine {doctrine}`, `military.alert {level}`, `military.escalate {country, rung, region?}`, `military.deescalate {country}`, `military.warheads {share}`. `nations.nuclear_strike` przyjmuje `scale`: `tactical | counterforce | strategic`.
+
+### Wsparcie z powietrza w bitwie
+`air[strona]` (0–1) to wartość `support` odcinka z chwili otwarcia bitwy, a rozkaz `air` wskazuje, gdzie spadają naloty. Osłabia je obrona przeciwlotnicza przeciwnika stojąca na polu. `recon` uwzględnia rozpoznanie lotnicze (`eyes`). Naloty i straty maszyn są w `events` (`air`) i w `planes_lost`; stracone samoloty ubywają ze skrzydeł wspierających wojska.
+
+Mandaty ONZ: strefa zakazu lotów (`no_fly`) osłabia lotnictwo objętego nią państwa tym mocniej, im silniejsze lotnictwo mają państwa, które ją poparły. Loty mimo zakazu kosztują maszyny i stosunki (zdarzenie `military.no_fly`), więc przy silnym nadzorze sztab trzyma samoloty na ziemi. Mandat `force` zmniejsza polityczną cenę uderzeń, ale nie uderzeń w miasta.
 
 ### Stan dla innych modułów
 
-`Country.forces` to pełny model, a `Country.military` jest liczonym z niego co miesiąc podsumowaniem. Zmiany wpisane do `military` akcją lub edytorem moduł przenosi na związki zaraz po akcji (`on_command`). `World.warfare.fallen` zawiera wojny, w których jedna ze stron się załamała; rozlicza je `ni-nations`.
+`Country.forces` to pełny model, a `Country.military` jest liczonym z niego co miesiąc podsumowaniem. Zmiany wpisane do `military` akcją lub edytorem moduł przenosi na związki zaraz po akcji (`on_command`). Lotnictwo, flota i arsenał są w `forces.wings`, `fleets`, `stores`, `arsenal`; obraz wojny w `World.warfare`: `waters`, `sieges` (`level` 0–1: jaka część handlu morskiego państwa jest odcięta), `gates` (cieśniny), `campaigns`, `wrecks`, `ladders`, `dust` (skażenie regionów), `chill` (ochłodzenie, już odjęte od `climate.warming`). Blokada i zamknięte cieśniny podnoszą `damage` krawędzi morskich w `World.network`, a `warfare.cuts` pamięta, ile zdjąć po ich zakończeniu.
+
+Dla organizacji: zdarzenie `military.city_strike` ma `countries = [sprawca, ofiara]`, liczbę zabitych w argumentach i przyczynę; `war.civilian` sumuje ofiary. Program jądrowy: `arsenal.material` (materiał rozszczepialny 0–1) i `arsenal.signs` (0–0,9, na ile program zdradza się inspektorom i wywiadowi). `military.nuke_program` to 0,6 × materiał + 0,4 za konstrukcję (przełom `atomic_bomb`), więc sam postęp bez technologii kończy się na 0,6. `ni_military::nuclear::{fear, survival, strike, obstacle, enrich}` są publiczne.
+
+`World.warfare.fallen` zawiera wojny, w których jedna ze stron się załamała; rozlicza je `ni-nations`.

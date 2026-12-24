@@ -1,9 +1,9 @@
-use crate::{battle, book::*, front, occupy, staff, upkeep};
+use crate::{battle, book::*, occupy, sea, staff, upkeep};
 use ni_core::prelude::*;
 
 pub const ORDERS: [&str; 7] = ["axis", "line", "reserve", "artillery", "air", "retreat", "auto"];
-fn choice(v: &[&str]) -> ParamKind { ParamKind::Choice { options: v.iter().map(|x| x.to_string()).collect() } }
-fn num(min: f64, max: f64, unit: &str) -> ParamKind { ParamKind::Number { min, max, unit: unit.into() } }
+pub fn choice(v: &[&str]) -> ParamKind { ParamKind::Choice { options: v.iter().map(|x| x.to_string()).collect() } }
+pub fn num(min: f64, max: f64, unit: &str) -> ParamKind { ParamKind::Number { min, max, unit: unit.into() } }
 
 pub fn list() -> Vec<ActionDef> {
     let arms: Vec<&str> = Arm::ALL.iter().map(|a| a.id()).collect();
@@ -18,7 +18,7 @@ pub fn list() -> Vec<ActionDef> {
         d("staff", vec![param("on", ParamKind::Bool)]),
         d("fortify", vec![param("region", ParamKind::Region), param("share", num(0.0001, 0.005, "gdp"))]),
         d("landing", vec![param("region", ParamKind::Region)]),
-        d("battle_order", vec![param("battle", id()), param("order", choice(&ORDERS)), optional("x", num(0.0, 60.0, "km")), optional("y", num(0.0, 56.0, "km"))]),
+        d("battle_order", vec![param("battle", id()), param("order", choice(&ORDERS)), optional("x", num(0.0, 60.0, "km")), optional("y", num(0.0, 56.0, "km")), optional("units", ParamKind::Text)]),
         d("battle_advance", vec![param("battle", id()), param("hours", num(4.0, 1000.0, "hours"))]),
         d("raise", vec![param("arm", choice(&arms)), optional("region", ParamKind::Region)]),
         d("disband", vec![param("unit", id())]),
@@ -30,7 +30,7 @@ pub fn list() -> Vec<ActionDef> {
     ]
 }
 
-fn region(w: &World, ctx: &Ctx, cmd: &Command) -> Result<RegionId, String> {
+pub fn region(w: &World, ctx: &Ctx, cmd: &Command) -> Result<RegionId, String> {
     let r = match cmd.entity("region") { Ok(EntityRef::Region(r)) => r, _ => ctx.data.find_region(cmd.str("region")?).ok_or("nieznany region")? };
     if r.i() < w.region_loc.len() { Ok(r) } else { Err("nieznany region".into()) }
 }
@@ -107,11 +107,13 @@ pub fn preview(w: &World, ctx: &Ctx, b: &Book, cmd: &Command) -> Result<Preview,
         }
         "landing" => {
             let r = region(w, ctx, cmd)?;
-            let (_, k) = shore(w, cmd.actor, r)?;
-            let m = &c.military;
-            if m.projection < 0.12 { return Err("nie mamy floty zdolnej przerzucić desant".into()); }
-            p.success = Some((m.projection * (1.0 - w.country(holder(w, r)).military.projection * 0.5)).clamp(0.05, 0.95));
-            let _ = k;
+            let (i, k) = shore(w, cmd.actor, r)?;
+            let x = sea::crossing(w, b, i, k, r);
+            if x.wave < 1000.0 { return Err("nie mamy okrętów desantowych ani samolotów zdolnych przerzucić desant".into()); }
+            p.success = Some(x.odds);
+            for (key, v) in [("control", x.control), ("sky", x.sky), ("wave", x.wave.round()), ("guard", x.guard.round())] { p.effects.insert(key.into(), (v * 100.0).round() / 100.0); }
+            if x.control < 0.5 { p.warnings.push("warn.no_sea_control".into()); }
+            if x.sky < 0.4 { p.warnings.push("warn.no_air_cover".into()); }
             p.warnings.push("warn.landing".into());
             cost(10.0, 0.0005 * c.econ.m.gdp);
         }
@@ -123,9 +125,10 @@ pub fn preview(w: &World, ctx: &Ctx, b: &Book, cmd: &Command) -> Result<Preview,
             if matches!(o, "axis" | "reserve" | "artillery") && cmd.num("x").is_err() { return Err("podaj punkt na polu bitwy (x)".into()); }
             if matches!(o, "line" | "artillery") && cmd.num("y").is_err() { return Err("podaj głębokość na polu bitwy (y)".into()); }
             if o == "air" && x.air[k] <= 0.0 { p.warnings.push("warn.no_air".into()); }
-            cost(if o == "retreat" { 1.0 } else { 0.2 }, 0.0);
+            let some = group(x, k, cmd)?;
+            cost(match &some { None if o == "retreat" => 1.0, None => 0.2, Some(_) => 0.05 }, 0.0);
         }
-        "battle_advance" => { let (i, _) = fight(w, cmd)?; let x = &w.warfare.battles[i]; if x.hour >= x.due + 168 { return Err("bitwa jest już policzona do końca tego tygodnia".into()); } }
+        "battle_advance" => { let (i, _) = fight(w, cmd)?; let x = &w.warfare.battles[i]; if x.hour >= x.due + battle::REACH { return Err("w tej turze nie da się już rozegrać więcej: bitwa wróci w następnej z tym samym układem wojsk".into()); } }
         "raise" => {
             let arm = Arm::parse(cmd.str("arm")?).ok_or("nieznany rodzaj wojsk")?;
             if c.forces.units.len() >= 160 { return Err("mamy już zbyt wiele związków".into()); }
@@ -169,7 +172,7 @@ pub fn preview(w: &World, ctx: &Ctx, b: &Book, cmd: &Command) -> Result<Preview,
 }
 fn grip(cmd: &Command) -> Result<Grip, String> { let g = cmd.str("policy")?; Grip::ALL.into_iter().find(|x| x.id() == g).ok_or("nieznana polityka okupacyjna".into()) }
 fn works(w: &World, c: &Country, r: RegionId, money: f64) -> f64 { let usd = money / c.econ.m.fx.max(1e-9); let now = w.warfare.works.get(&r).copied().unwrap_or(0.0); (now + (1.0 - now) * (1.0 - (-usd / (0.02 * w.region(r).area.clamp(4000.0, 60_000.0))).exp()) * 0.8).min(0.95) }
-fn shore(w: &World, me: CountryId, r: RegionId) -> Result<(usize, usize), String> {
+pub fn shore(w: &World, me: CountryId, r: RegionId) -> Result<(usize, usize), String> {
     let h = holder(w, r);
     let (i, x) = fights(w, me).find(|(_, x)| side_of(x, h).is_some() && side_of(x, h) != side_of(x, me)).ok_or("ten region nie jest w rękach państwa, z którym walczymy")?;
     if !w.region(r).coastal { return Err("ten region nie ma wybrzeża".into()); }
@@ -218,25 +221,18 @@ pub fn apply(w: &mut World, ctx: &Ctx, b: &Book, cmd: &Command) -> Result<Outcom
         "landing" => {
             let r = region(w, ctx, cmd)?;
             let (i, k) = shore(w, me, r)?;
-            let ok = ctx.rng("military.landing", (me.0 as u64) << 16 | r.0 as u64).chance(preview(w, ctx, b, cmd)?.success.unwrap_or(0.5));
             spend(w.country_mut(me), cost.money);
-            if ok && staff::land(w, i, k, r) {
-                if let Some(s) = w.warfare.sectors.last_mut() { s.posture[k] = Posture::Attack; s.manual[k] = true; }
-                out.data = json!({"accepted": true});
-            } else {
-                let mut lost = 0.0;
-                for u in w.country_mut(me).forces.units.iter_mut().filter(|u| u.arm == Arm::Marine && u.battle.is_none()) { let q = u.men * 0.12; u.men -= q; lost += q; }
-                front::casualties(w, i, k, me, lost);
-                w.emit(Event::new("military.landing_failed", 60.0).country(me).country(holder(w, r)).region(r).cause(cause).args(args! {"country" => cref(me), "region" => EntityRef::Region(r), "losses" => lost.round()}));
-                out.data = json!({"accepted": false});
-            }
+            let ok = sea::assault(w, ctx, b, i, k, r, cause);
+            if ok { if let Some(s) = w.warfare.sectors.last_mut() { s.manual[k] = true; } }
+            out.data = json!({"accepted": ok});
         }
         "battle_order" => { let (i, k) = fight(w, cmd)?; order(&mut w.warfare.battles[i], k, cmd)?; }
         "battle_advance" => {
             let (i, _) = fight(w, cmd)?;
             let x = &w.warfare.battles[i];
-            let left = (x.due + 168).saturating_sub(x.hour).min(cmd.num("hours")?.max(4.0) as u32);
+            let left = (x.due + battle::REACH).saturating_sub(x.hour).min(cmd.num("hours")?.max(4.0) as u32);
             let id = x.id;
+            w.warfare.battles[i].idle = 0;
             battle::push(w, b, i, left);
             out.data = json!({"battle": id, "hour": w.warfare.battle(id).map(|x| x.hour), "finished": w.warfare.battle(id).is_none_or(|x| !x.active())});
         }
@@ -309,11 +305,47 @@ fn order(b: &mut Battle, k: usize, cmd: &Command) -> Result<(), String> {
     let (x, y) = (cmd.num("x").ok().map(|x| x.clamp(0.0, b.width)), cmd.num("y").ok().map(|y| y.clamp(2.0, b.depth - 2.0)));
     let attacker = b.attacker as usize == k;
     let hour = b.hour;
-    let p = &mut b.plans[k];
     let kind = cmd.str("order")?.to_string();
+    b.idle = 0;
+    let some = group(b, k, cmd)?;
+    let (width, limited) = (b.width, b.limited);
+    let mut plan = b.plans[k];
+    if let Some(ids) = &some {
+        if kind == "auto" { for i in ids { b.pieces[*i].own = None; } }
+        else {
+            let breadth = (ids.len() as f64 * 1.3).clamp(2.0, width * 0.42);
+            for i in ids {
+                let mut p = b.pieces[*i].own.unwrap_or(plan);
+                command(&mut p, &kind, x, y, attacker, breadth)?;
+                p.commit = true;
+                if kind == "reserve" { p.axis = p.reserve_x; p.breadth = breadth; }
+                b.pieces[*i].own = Some(p);
+                if b.pieces[*i].task == Task::Fallback && kind != "retreat" && b.pieces[*i].org >= 0.26 { b.pieces[*i].task = Task::Hold; }
+            }
+        }
+        b.log.push((hour, format!("battle.log.order_group_{kind}"), args! {"side" => k, "n" => ids.len()}));
+        return Ok(());
+    }
+    command(&mut plan, &kind, x, y, attacker, width * if limited { 0.3 } else { 0.42 })?;
+    b.plans[k] = plan;
+    b.log.push((hour, format!("battle.log.order_{kind}"), args! {"side" => k}));
+    Ok(())
+}
+fn group(b: &Battle, k: usize, cmd: &Command) -> Result<Option<Vec<usize>>, String> {
+    let ids: Vec<usize> = match cmd.params.get("units") {
+        None | Some(Value::Null) => return Ok(None),
+        Some(Value::Array(v)) => v.iter().filter_map(|x| x.as_f64()).map(|x| x as usize).collect(),
+        Some(v) => v.as_str().unwrap_or("").split([',', ' ']).filter_map(|x| x.trim().parse().ok()).collect(),
+    };
+    let mut ids: Vec<usize> = ids.into_iter().filter(|i| b.pieces.get(*i).is_some_and(|p| p.side as usize == k && p.fate == Fate::Fighting)).collect();
+    ids.sort();
+    ids.dedup();
+    if ids.is_empty() { Err("żaden z zaznaczonych oddziałów nie może już wykonać rozkazu".into()) } else { Ok(Some(ids)) }
+}
+fn command(p: &mut Plan, kind: &str, x: Option<f64>, y: Option<f64>, attacker: bool, breadth: f64) -> Result<(), String> {
     p.manual = kind != "auto";
-    match kind.as_str() {
-        "axis" => { p.intent = Intent::Assault; p.axis = x.ok_or("podaj x")?; p.breadth = b.width * if b.limited { 0.3 } else { 0.42 }; }
+    match kind {
+        "axis" => { p.intent = Intent::Assault; p.axis = x.ok_or("podaj x")?; p.breadth = breadth; }
         "line" => { if p.intent == Intent::Assault && attacker { p.intent = Intent::Defend; } p.line = y.ok_or("podaj y")?; if p.intent == Intent::Retreat { p.intent = Intent::Defend; } }
         "reserve" => { p.commit = true; p.reserve_x = x.ok_or("podaj x")?; }
         "artillery" => p.fire = Some([x.ok_or("podaj x")?, y.ok_or("podaj y")?]),
@@ -321,7 +353,6 @@ fn order(b: &mut Battle, k: usize, cmd: &Command) -> Result<(), String> {
         "retreat" => p.intent = Intent::Retreat,
         _ => { p.intent = if attacker { Intent::Assault } else { Intent::Defend }; }
     }
-    b.log.push((hour, format!("battle.log.order_{kind}"), args! {"side" => k}));
     Ok(())
 }
 

@@ -1,5 +1,6 @@
 use crate::{diplomacy::*, power::*};
 use ni_core::prelude::*;
+use ni_military::{book::book, nuclear::{self, Blow}};
 
 pub fn declare(w: &mut World, ctx: &Ctx, a: CountryId, d: CountryId, goal: &str, targets: Vec<RegionId>, cause: CauseId) {
     if a == d || at_war(w, a, d) { return; }
@@ -87,15 +88,6 @@ fn worn(c: &Country) -> f64 {
     let (men, full) = c.forces.units.iter().fold((0.0, 0.0), |a, u| (a.0 + u.men, a.1 + u.full));
     if full > 0.0 { (0.85 - men / full).clamp(0.0, 0.6) } else { 0.0 }
 }
-fn bomb(w: &mut World, r: RegionId, damage: f64, deaths: f64) -> f64 {
-    let x = w.region_mut(r);
-    x.damage = (x.damage + damage * (1.0 - x.damage)).min(1.0);
-    let k = deaths * (1.0 + x.damage);
-    let dead = x.pop.total() * k * 1000.0;
-    for b in &mut x.pop.ages { for e in b { *e *= 1.0 - k; } }
-    dead
-}
-
 pub fn peace_value(w: &World, i: usize, me: CountryId, terms: &str, reparations_for_me: f64) -> Vec<(&'static str, f64)> {
     let x = &w.wars[i];
     let attacker = x.attackers.contains(&me);
@@ -110,7 +102,7 @@ pub fn peace_value(w: &World, i: usize, me: CountryId, terms: &str, reparations_
         ("puppet", true) => 0.9, ("puppet", false) => -1.0 + 0.5 * held,
         (_, true) => 0.8, (_, false) => -1.1,
     };
-    vec![("why.exhaustion", 0.95 * x.exhaustion[s]), ("why.war_trend", -0.6 * trend), ("why.terms", deal), ("why.reparations", reparations_for_me), ("why.pride", -0.25 - 0.2 * aggression(w, me)), ("why.army_worn", 0.6 * worn(w.country(me)))]
+    vec![("why.exhaustion", 0.95 * x.exhaustion[s]), ("why.war_trend", -0.6 * trend), ("why.terms", deal), ("why.reparations", reparations_for_me), ("why.pride", -0.25 - 0.2 * aggression(w, me)), ("why.army_worn", 0.6 * worn(w.country(me))), ("why.nuclear_risk", 1.1 * nuclear::limited(w, x) * (w.date.months_since(x.since) as f64 / 3.0).min(1.0))]
 }
 pub fn settle(w: &mut World, i: usize, terms: &str, winner: CountryId, reparations: f64) {
     if w.wars.get(i).is_none_or(|x| x.until.is_some()) { return; }
@@ -155,36 +147,10 @@ pub fn withdraw(w: &mut World, who: CountryId, from: CountryId, cause: CauseId) 
     for c in &mut w.countries { for r in &mut c.regions { if r.occupied_by == Some(who) && c.id == from { r.occupied_by = None; } } }
 }
 
-pub fn strike(w: &mut World, ctx: &Ctx, from: CountryId, r: RegionId, strategic: bool, cause: CauseId) -> Result<bool, String> {
-    let m = &mut w.country_mut(from).military;
-    if m.nukes == 0 { return Err("to państwo nie ma broni jądrowej".into()); }
-    let volley = if strategic { m.nukes.min(60) } else { 1 };
-    m.nukes -= volley;
-    let mut rng = ctx.rng("nations.nuke", (from.0 as u64) << 16 | r.0 as u64);
-    let works = if strategic { true } else { rng.chance(m.nuke_reliability) };
+pub fn strike(w: &mut World, ctx: &Ctx, from: CountryId, r: RegionId, scale: &str, cause: CauseId) -> Result<bool, String> {
     let to = w.region_loc[r.i()].0;
-    if !works {
-        w.diplomacy.resolve[from.i()] = 0.05;
-        w.emit(Event::new("nuke_failed", 95.0).country(from).country(to).region(r).cause(cause).args(args! {"from" => cref(from), "to" => cref(to), "region" => EntityRef::Region(r)}));
-    } else {
-        let hit: Vec<RegionId> = if strategic { w.country(to).regions.iter().map(|x| x.id).collect() } else { vec![r] };
-        let force = if strategic { (volley as f64 * w.country(from).military.nuke_reliability / hit.len() as f64).min(8.0) } else { 1.0 };
-        let mut dead = 0.0;
-        for c in &mut w.countries { for u in &mut c.forces.units { if hit.contains(&u.region) { let k = (0.35 * force).min(0.9); u.men *= 1.0 - k; u.org *= 1.0 - k; for g in &mut u.gear { *g *= 1.0 - k; } } } }
-        for h in hit { dead += bomb(w, h, (0.45 * force).min(0.95), (0.035 * force).min(0.35)); }
-        w.emit(Event::new("nuke_strike", 100.0).country(from).country(to).region(r).cause(cause).args(args! {"from" => cref(from), "to" => cref(to), "region" => EntityRef::Region(r), "dead" => (dead / 1000.0).round()}));
-        w.impact(cref(to), -1.0, 0.0, cause);
-    }
-    for x in w.country_ids().collect::<Vec<_>>() { if x != from { shift(w, from, x, if works { -70.0 } else { -45.0 }, 0.8); } }
-    let avenger = if w.country(to).military.nukes > 0 { Some(to) } else { w.countries.iter().filter(|x| x.id != from && x.military.nukes > 0 && w.diplomacy.treaty(x.id, to, TreatyKind::Alliance)).max_by_key(|x| x.military.nukes).map(|x| x.id) };
-    if let Some(v) = avenger.filter(|v| strategic || *v == to || works) {
-        let first = !w.events.iter().rev().take_while(|e| e.date == w.date).any(|e| e.key.starts_with("nuke_") && e.countries.first() == Some(&v));
-        if first {
-            let answer = w.cause(Some(v), "cause.retaliation", args! {"from" => cref(v), "to" => cref(from)}, false);
-            let target = w.country(from).capital;
-            let _ = strike(w, ctx, v, target, strategic, answer);
-        }
-    }
+    let blow = match scale { "tactical" => Blow::Tactical, "counterforce" => Blow::Counterforce, _ => Blow::Cities };
+    let works = nuclear::strike(w, ctx, &book(ctx.data), from, r, blow, cause)?;
     if !at_war(w, from, to) { declare(w, ctx, from, to, "punish", vec![], cause); }
     Ok(works)
 }

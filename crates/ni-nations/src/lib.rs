@@ -18,7 +18,6 @@ impl System for NationsSystem {
     fn id(&self) -> &'static str { "nations" }
     fn init(&self, w: &mut World, ctx: &Ctx) { power::init(w, ctx); orgs::init(w, ctx); }
     fn month(&self, w: &mut World, ctx: &Ctx) {
-        power::month(w, ctx);
         war::month(w, ctx);
         diplomacy::month(w, ctx);
         orgs::month(w, ctx);

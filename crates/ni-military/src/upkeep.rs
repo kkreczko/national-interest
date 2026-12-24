@@ -8,6 +8,7 @@ pub struct Around { pub fighting: bool, pub year: i32 }
 fn snapshot(m: &Military) -> Vec<f64> { vec![m.personnel, m.equipment, m.training, m.morale, m.readiness, m.supplies, m.reserves] }
 
 pub fn absorb(c: &mut Country) {
+    crate::nuclear::absorb(c);
     let f = &mut c.forces;
     if !f.ready || f.seen.len() != 7 { return; }
     let now = snapshot(&c.military);
@@ -70,6 +71,8 @@ fn manpower(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     let f = &mut c.forces;
     while f.school.len() < 4 { f.school.push(0.0); }
     f.pool += f.school.remove(0) + f.wounded * 0.12;
+    f.returned += f.wounded * 0.12;
+    f.disabled += f.wounded * 0.08;
     f.wounded *= 0.8;
     f.school.push(0.0);
     let units: f64 = f.units.iter().map(|u| u.men).sum();
@@ -139,6 +142,9 @@ pub fn deliveries(c: &Country, d: &GameData, b: &Book) -> (Gear, f64) {
 
 fn gear(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     let (mut made, shells) = deliveries(c, d, b);
+    let whole = 1.0 - c.forces.ruin;
+    for x in &mut made { *x *= whole; }
+    let shells = shells * whole;
     if a.year < 2012 { made[5] = 0.0; }
     let years: Gear = std::array::from_fn(|i| raise::era(c, i));
     let fuel = c.econ.x.fill.get(b.fuel).copied().unwrap_or(1.0).clamp(0.0, 1.0);
