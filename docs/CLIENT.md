@@ -27,7 +27,7 @@
 - A card appears after a delay (settings), stays while the pointer is on the control or on the card, and gets a brass frame after half a second of rest. Links work in a framed card. T keeps the open cards until Esc or a click elsewhere.
 - To cover a panel: (1) add the concepts to `data/concepts.json` and their texts to `data/i18n/{pl,en}/`, (2) return their breakdown from `System::card` of the module that computes them, (3) pass topics in the panel, (4) add the panel to `PANELS` in `dev/cards.gd` and run the check until it is clean.
 - The check: `NI_CARDS=POL:play,MNG:observer tools/bin/godot --headless --path client res://dev/cards.tscn`. It opens every tab, lists numbers, names and buttons without a topic, asks for every card found in both languages, and compares the number on the card with the number on screen. It also plays through hovering, framing, nesting and closing. Exit code 1 means that something is missing.
-- Screenshots: `NI_HOVER='topic>topic>topic'` in the scene `dev/shots.tscn` hovers over the first control with that topic after opening `NI_ONLY`, then over links inside each card.
+- Screenshots: `NI_HOVER='topic>topic>topic'` in the scene `dev/shots.tscn` hovers over the first control with that topic after opening `NI_ONLY`, then over links inside each card. A topic may contain `*`. `NI_PIN=1` frames the last card, `NI_NAME` names the file, and `NI_ONLY='country//iso=RUS'` opens a foreign state.
 
 ## Battle view and military map
 
