@@ -317,7 +317,9 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
         x.fund -= (got - x.fund * 0.03 / 12.0).max(0.0);
     }
     m.debt = x.debt(m.fx);
-    let burden = m.debt * (x.avg_yield - 0.8 * x.expected.clamp(0.0, x.avg_yield.max(0.0))) / m.revenue.max(1e-6);
+    let hard = (x.bonds.foreign * x.cur.fx_debt + x.owed_abroad() * m.fx) / m.debt.max(1e-9);
+    let prints = hard < 0.15 && !matches!(x.cur.regime, FxRegime::Union | FxRegime::Adopted | FxRegime::Board);
+    let burden = (m.debt - x.bonds.central) * (x.avg_yield - 0.8 * x.expected.clamp(0.0, x.avg_yield.max(0.0))) / m.revenue.max(1e-6);
     let deficit = (m.spending - m.revenue - m.debt * x.expected.clamp(0.0, x.avg_yield.max(0.0))) / y;
     let real_growth = m.growth.clamp(-0.1, 0.1);
     let risk = 0.35 * (burden - 0.1).max(0.0).powf(1.25) + 0.022 * (m.debt / y - x.debt_ref - 0.1).max(0.0) + 0.12 * (deficit - 0.05).max(0.0) + 0.04 * (0.4 - trust).max(0.0) + 0.04 * f64::from((x.default_months as f64 / 120.0).min(1.0) as f32) - 0.1 * real_growth.min(0.0);
@@ -332,32 +334,46 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     m.bond_yield += ((m.policy_rate + term + x.spread + shift).max(0.002) - m.bond_yield) * 0.3;
     let freer = (openness - x.cheap[1]).max(0.0) + (indep - x.cheap[2]).max(0.0);
     x.cheap[0] += (1.0 - x.cheap[0]) * (freer / 18.0).min(0.1);
-    let aid = (m.policy_rate.max(0.0) + 0.04).min(m.bond_yield);
+    let aid = (0.025 + x.expected.clamp(0.0, 1.0)).min(m.bond_yield);
     let sold = if x.default_months > 0 { 0.0 } else { ((x.funding - 0.55) / 0.45).clamp(0.0, 1.0) };
     x.avg_yield += ((aid + (m.bond_yield - aid) * sold) * x.cheap[0] - x.avg_yield) / 80.0;
     let limit = 0.09 + 0.05 * (1.0 - indep);
     let market = (1.0 - (x.spread - limit).max(0.0) * 7.0).clamp(0.55, 1.0);
-    x.funding += (market - x.funding) * 0.3;
+    x.funding += (if prints { market.max(0.94) } else { market } - x.funding) * 0.3;
     if x.funding > 0.995 { x.funding = 1.0; }
     if x.default_months > 0 { x.default_months -= 1; }
     x.buyout = (x.buyout - 0.02 / 12.0).max(0.0);
     let quiet = x.default_months == 0 || x.default_months < 100 && burden > 1.2;
-    if quiet && (burden > 0.42 && x.funding < 0.8 || burden > 0.7) {
+    if quiet && prints && x.cur.qe_left == 0 && (burden > 0.42 && market < 0.8 || burden > 0.7) {
+        x.alarm += 1.0;
+        if x.alarm > 5.0 {
+            x.alarm = 0.0;
+            x.cur.qe = 0.08;
+            x.cur.qe_left = 12;
+            x.cur.yields = 36;
+            x.cur.credibility *= 0.85;
+            x.cur.jolt += 0.1;
+            x.expected += 0.03;
+            m.business_confidence *= 0.9;
+            out.notes.push(Note { key: "cause.debt_monetised".into(), own: true, event: Some(Event::new("debt_monetised", 60.0).country(c.id).args(args! {"country" => EntityRef::Country(c.id), "debt" => (m.debt / y * 100.0).round() as i64, "burden" => (burden * 100.0).round() as i64})), ..Default::default() });
+        }
+    } else if quiet && !prints && (burden > 0.42 && x.funding < 0.8 || burden > 0.7) {
         x.alarm += 1.0;
         if x.alarm > 5.0 {
             x.alarm = 0.0;
             x.default_months = 120;
             let cut = (1.0 - 0.22 / burden).clamp(0.3, 0.85);
-            x.avg_yield = x.avg_yield.min(m.policy_rate.max(0.0) + 0.08);
+            x.avg_yield = x.avg_yield.min(0.03 + x.expected.clamp(0.0, 1.0));
             ledger.retire(bank, x.bonds.bank * cut, Flow::Repayment);
             let lost = m.debt * cut;
+            let owed = [m.debt / y, hard, burden, m.inflation].map(|v| (v * 100.0).round() as i64);
             for b in [&mut x.bonds.bank, &mut x.bonds.central, &mut x.bonds.foreign, &mut x.bonds.domestic] { *b *= 1.0 - cut; }
             crate::credit::restructure(x, cut);
             m.debt = x.debt(m.fx);
             x.panic = (x.panic + 0.4).min(1.0);
             m.business_confidence *= 0.6;
             x.inflows.clear();
-            out.notes.push(Note { key: "cause.default".into(), own: true, event: Some(Event::new("default", 70.0).country(c.id).args(args! {"country" => EntityRef::Country(c.id), "cut" => (cut * 100.0).round() as i64, "loss" => lost.round()})), impacts: vec![(EntityRef::Group(c.id, 3), -0.3, 0.0), (EntityRef::Group(c.id, 8), -0.35, 0.0), (EntityRef::Group(c.id, 6), -0.3, 0.0)], ..Default::default() });
+            out.notes.push(Note { key: "cause.default".into(), own: true, event: Some(Event::new("default", 70.0).country(c.id).args(args! {"country" => EntityRef::Country(c.id), "cut" => (cut * 100.0).round() as i64, "loss" => lost.round(), "debt" => owed[0], "foreign" => owed[1], "burden" => owed[2], "inflation" => owed[3]})), impacts: vec![(EntityRef::Group(c.id, 3), -0.3, 0.0), (EntityRef::Group(c.id, 8), -0.35, 0.0), (EntityRef::Group(c.id, 6), -0.3, 0.0)], ..Default::default() });
         }
     } else { x.alarm = (x.alarm - 0.5).max(0.0); }
 
@@ -389,10 +405,11 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
         let own = &st.own_to[Sec::Service as usize];
         for (r, n) in regions.iter().zip(&heads) { for (g, k) in r.groups.iter().zip(own) { let v = (raise * k * n / all).min(0.01 * ledger.balance(g.acc).max(0.0)); if v > 0.0 { ledger.pay(g.acc, bank, v, Flow::AssetSale); } } }
     }
-    let fear = ((0.55 - health).max(0.0) * 0.5 + 0.25 * (0.3 - trust).max(0.0) + 0.6 * (m.inflation - 1.2 * x.expected - 0.3).clamp(0.0, 1.0)) * (1.2 - guarantee) * (1.0 - 0.5 * p(st.p.reserve_requirement)) * if x.cur.freeze > 0 { 0.3 } else { 1.0 };
+    let fear = ((0.55 - health).max(0.0) * 0.5 + 0.25 * (0.3 - trust).max(0.0) + 0.6 * (m.inflation - 1.2 * x.expected - 0.3).clamp(0.0, 1.0) + 1.2 * (-x.rumour).max(0.0)) * (1.0 - 0.5 * x.rumour.max(0.0)) * (1.2 - guarantee) * (1.0 - 0.5 * p(st.p.reserve_requirement)) * if x.cur.freeze > 0 { 0.3 } else { 1.0 };
     x.panic += (fear.min(1.0) - x.panic) * 0.2;
     let locked = (p(st.p.reserve_requirement) - 0.02).max(0.0) + 0.1 * p(st.p.digital_currency);
-    let want = (health.max(0.0) / 1.15).min(1.0) * (1.0 - 0.6 * x.panic) * (1.0 - 0.5 * locked);
+    let backing = if crate::money::fixed(x.cur.regime) && x.cur.cover > 0.0 { (0.4 + x.cur.cover).clamp(0.5, 1.0) } else { 1.0 };
+    let want = backing * (health.max(0.0) / 1.15).min(1.0) * (1.0 - 0.6 * x.panic) * (1.0 - 0.5 * locked);
     x.credit += (want.clamp(0.25, 1.0) - x.credit) * 0.15;
     if health < 0.1 && x.quiet_ok("bank_crisis", env.date) {
         x.quiet.push(("bank_crisis".into(), env.date.plus(24)));
@@ -446,6 +463,8 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     let spring = x.chase.rebound * (stable / 0.45).clamp(0.0, 1.0) / 36.0;
     x.chase.rebound -= spring;
     x.tfp_trend = (formula + x.growth_gap + 12.0 * spring).clamp(-0.03, 0.12);
+    let idle = if x.u_base > 0.0 { (m.unemployment - x.u_base.max(0.05) - 0.03).clamp(0.0, 0.3) } else { 0.0 };
+    if x.tfp_trend > 0.0 { x.tfp_trend *= 1.0 - 3.0 * idle; }
     x.tfp_index *= 1.0 + x.tfp_trend / 12.0;
     let hours = (p(st.p.working_week) / x.hours0.max(1.0)).powf(0.5);
     let k = 1.0 + x.tfp_trend / 12.0;
@@ -464,9 +483,11 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     let short = (x.u_natural - u).clamp(-0.45, 0.05);
     let slack = if short < -0.06 { -0.06 + 0.5 * (short + 0.06) } else { short } * (1.0 + 2.0 * x.expected.clamp(0.0, 1.0));
     let prod = x.tfp_trend;
-    let real = x.wage.iter().sum::<f64>() / 3.0 / (m.cpi * x.tfp_index);
+    let (craft, crew) = c.econ.plants.iter().fold((0.0, 0.0), |a, q| (a.0 + q.workers * skill[q.industry.i()], a.1 + q.workers));
+    let craft = if crew > 0.0 { craft / crew } else { 1.0 };
+    let real = x.wage.iter().sum::<f64>() / 3.0 / (m.cpi * x.tfp_index * craft);
     x.part_wage = real;
-    let catch = (0.10 + 0.12 * union + if real > 1.0 { 0.14 * (1.0 - union) } else { 0.0 }) * (1.0 - real).clamp(-2.0, 0.3) * (1.0 + 4.0 * x.expected.clamp(0.0, 5.0));
+    let catch = (0.10 + 0.12 * union + if real > 1.0 { 0.14 * (1.0 - union) } else { 0.1 }) * (1.0 - real).clamp(-2.0, 0.3) * (1.0 + 4.0 * x.expected.clamp(0.0, 5.0));
     let heat = slack * (0.5 + 0.2 * union) * if slack < 0.0 { 0.7 - 0.25 * protect } else { 1.8 } + (x.vacancies - 0.002).clamp(0.0, 0.03) * 0.8;
     let labor: f64 = c.econ.plants.iter().map(|p| p.workers).sum::<f64>().max(1e-9);
     let mut use_ = [0.0; 3];
@@ -492,7 +513,8 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
         x.quiet.push(("stabilisation".into(), env.date.plus(48)));
         out.notes.push(Note { key: "cause.stabilisation".into(), own: true, event: Some(Event::new("stabilisation", 58.0).country(c.id).args(args! {"country" => EntityRef::Country(c.id), "rate" => (m.inflation * 100.0).round(), "target" => (target * 1000.0).round() / 10.0})), ..Default::default() });
     }
-    let anchor = if m.inflation < target { 0.9 } else if x.cur.pact > 0 { 0.7 + 0.2 * indep } else { indep * 0.6 + 0.1 };
+    let tied = match x.cur.regime { FxRegime::Board | FxRegime::Adopted | FxRegime::Union => 0.75, FxRegime::Peg => 0.55, _ => 0.0 };
+    let anchor = if m.inflation < target { 0.9 } else if x.cur.pact > 0 { 0.7 + 0.2 * indep } else { (indep * 0.6 + 0.1).max(tied) };
     let fresh = fresh(x, m.inflation);
     let near = (4.0 * (x.expected - 0.06)).clamp(0.0, 0.8);
     let seen = 0.5 * (m.inflation + core(x, m.inflation)) * (1.0 - near) + fresh.clamp(-0.1, 10.0) * near;

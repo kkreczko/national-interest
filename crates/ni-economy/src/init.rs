@@ -299,7 +299,8 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     }
     money += l.issue(c.econ.gov, gdp * 0.03, Flow::Loan);
     let debt = ind("debt_gdp") * gdp;
-    let mut b = Bonds { bank: debt * 0.42, central: debt * 0.08, foreign: debt * (0.35 - 0.12 * reg), domestic: 0.0 };
+    let abroad = (0.35 - 0.12 * reg).max(crate::money::abroad(d, c.id, &c.currency.code) / 0.85).min(0.85);
+    let mut b = Bonds { bank: debt * (0.85 * (1.0 - abroad)).min(0.42), central: debt * (0.12 * (1.0 - abroad)).min(0.08), foreign: debt * abroad, domestic: 0.0 };
     b.domestic = debt - b.bank - b.central - b.foreign;
     x.bonds = b;
     let reserves = ind("reserves_musd");
@@ -380,7 +381,7 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     net::reroute(st, w, true);
     crate::shadow::init(st, w, ctx);
     month::tune(st, w, ctx);
-    crate::money::start(st, w);
+    crate::money::start(st, d, w);
     crate::housing::start(w, ctx.data);
 }
 

@@ -136,17 +136,42 @@ fn resize_groups(c: &mut Country, p: &P) {
     }
 }
 
+const YEARLY_INTAKE: f64 = 0.015;
+
 pub fn migrate(w: &mut World, p: &P) {
     let appeal: Vec<f64> = w.countries.iter().map(|c| {
         let pc = (c.econ.m.gdp / c.econ.m.fx.max(1e-9) / c.population().max(1e-9) * 1000.0).max(200.0);
         let damage = c.regions.iter().map(|r| r.damage + r.unrest * 0.5).sum::<f64>() / c.regions.len().max(1) as f64;
-        pc.ln() + 1.2 * (c.politics.stability - 0.5) - 2.0 * (c.econ.m.unemployment - 0.06) - 3.0 * damage
+        pc.ln() + 1.2 * (c.politics.stability - 0.5) - 6.0 * (c.econ.m.unemployment - 0.06) - 3.0 * damage
     }).collect();
     let pops: Vec<f64> = w.countries.iter().map(|c| c.population()).collect();
     let world: f64 = pops.iter().sum();
     let mean = appeal.iter().zip(&pops).map(|(a, n)| a * n).sum::<f64>() / world.max(1e-9);
-    let leave: Vec<f64> = appeal.iter().zip(&pops).map(|(a, n)| n * 0.0014 / 12.0 * ((mean - a) * 0.55 + 0.35).clamp(0.02, 6.0)).collect();
-    let enter: Vec<f64> = w.countries.iter().zip(&appeal).zip(&pops).map(|((c, a), n)| n.powf(0.75) * ((a - mean) * 0.9).clamp(-2.0, 3.0).exp() * (0.15 + 1.7 * p.get(c, "immigration")) * (1.25 - 0.5 * p.get(c, "border_control")) * w.borders.welcome(c.id)).collect();
+    let idle: Vec<f64> = w.countries.iter().map(|c| c.econ.m.unemployment).collect();
+    let mut leave: Vec<f64> = appeal.iter().zip(&pops).zip(&idle).map(|((a, n), u)| {
+        let usual = 0.0014 * ((mean - a) * 0.55 + 0.35).clamp(0.02, 6.0);
+        let slump = 0.075 * (u - 0.1).clamp(0.0, 0.2) * (10000.0 / n.max(10000.0)).powf(0.4);
+        n * (usual + slump).min(0.02) / 12.0
+    }).collect();
+    let pull: Vec<f64> = w.countries.iter().zip(&appeal).zip(&pops).zip(&idle).map(|(((c, a), n), u)| n.powf(0.75) * ((a - mean) * 0.9).clamp(-2.0, 3.0).exp() * (0.15 + 1.7 * p.get(c, "immigration")) * (1.25 - 0.5 * p.get(c, "border_control")) * ((0.3 - u) / 0.18).clamp(0.0, 1.0)).collect();
+    let wish: f64 = leave.iter().sum();
+    let mut enter = vec![0.0; pops.len()];
+    let mut left = wish;
+    for _ in 0..4 {
+        let open = |i: usize, got: f64| YEARLY_INTAKE / 12.0 * pops[i] - got;
+        let sum: f64 = pull.iter().enumerate().filter(|(i, _)| open(*i, enter[*i]) > 1e-9).map(|v| v.1).sum();
+        if sum <= 0.0 || left < 1e-9 { break; }
+        let batch = left;
+        for (i, k) in pull.iter().enumerate() {
+            let free = open(i, enter[i]);
+            if free <= 1e-9 { continue; }
+            let add = (batch * k / sum).min(free);
+            enter[i] += add;
+            left -= add;
+        }
+    }
+    let fits = if wish > 0.0 { 1.0 - left.max(0.0) / wish } else { 0.0 };
+    for l in &mut leave { *l *= fits; }
     let (out, room): (f64, f64) = (leave.iter().sum(), enter.iter().sum());
     let mut pool = [[0.0; 3]; AGE_BANDS];
     let young = |i: usize| match i { 0..=2 => 0.5, 3..=7 => 1.9, 8..=10 => 0.9, _ => 0.25 };

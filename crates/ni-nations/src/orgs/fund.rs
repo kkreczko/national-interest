@@ -36,7 +36,7 @@ pub fn terms(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Condition> {
     if p("pension_level") > 0.4 && gap > 0.04 { v.push((0.7, "pension_level", p("pension_level"), p("pension_level") * 0.94, 15)); }
     if c.econ.m.inflation > 0.08 && p("cb_independence") < 0.75 { v.push((1.5, "cb_independence", p("cb_independence"), (p("cb_independence") + 0.25).min(0.8), 9)); }
     if p("anticorruption") < 0.55 { v.push((0.75, "anticorruption", p("anticorruption"), p("anticorruption") + 0.12, 12)); }
-    if matches!(c.econ.x.cur.regime, FxRegime::Peg | FxRegime::Managed) && c.econ.x.cur.threat > 0.1 { v.push((1.8, "float", 0.0, 1.0, 6)); }
+    if (c.econ.x.cur.regime == FxRegime::Managed || c.econ.x.cur.regime == FxRegime::Peg && c.econ.x.cur.broke.is_some_and(|d| w.date.months_since(d) < 60)) && c.econ.x.cur.threat > 0.1 { v.push((1.8, "float", 0.0, 1.0, 6)); }
     let firm = state_firm(c);
     if let Some(f) = firm { if gap > 0.03 { v.push((0.65, "privatize", 1.0, 0.0, 18)); let _ = f; } }
     if v.is_empty() { v.push((1.0, "deficit", gap, (gap - 0.01).max(0.0), 9)); }

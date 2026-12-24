@@ -79,6 +79,9 @@ pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     if x.sales_ref.is_empty() { return; }
     if x.tax_wage_base <= 0.0 { x.tax_wage_base = tax; x.trust0 = trust; x.audit0 = small_audit; }
     let press = x.enforcement0 - push;
+    if x.shadow.organized0 <= 0.0 { x.shadow.organized0 = x.shadow.organized.max(0.02); }
+    let gangs = (x.shadow.organized0 * (1.0 + 1.5 * press + 1.2 * (m.unemployment - x.u_base).clamp(-0.1, 0.25)) + 0.4 * (x.shadow.undeclared - x.shadow.undeclared0) + 0.8 * x.shadow.banned / (m.gdp / 12.0).max(1e-9)).clamp(0.01, 1.0);
+    x.shadow.organized += (gangs - x.shadow.organized) / 48.0;
     let lighter = tax - x.tax_wage_base;
     let to = (x.shadow.undeclared0 + lighter * if lighter < 0.0 { 1.6 * x.shadow.undeclared0 } else { 0.6 } - 0.2 * (small_audit - x.audit0) - 0.25 * (trust - x.trust0) - 0.12 * c.policies[st.p.digital_currency] + 0.6 * (m.unemployment - x.u_natural).clamp(-0.05, 0.2) + law.undeclared + 2.0 * hidden).clamp(0.01, 0.75);
     x.shadow.undeclared += (to - x.shadow.undeclared) * if to < x.shadow.undeclared { 0.012 } else { 0.03 };

@@ -46,6 +46,7 @@ pub fn way(st: &Stat, w: &World, me: CountryId, to: FxRegime, anchor: &str) -> W
     if cur.moving.is_some() { hurdles.push("blocked.regime_moving"); }
     if cur.regime == to && (matches!(to, FxRegime::Float | FxRegime::Union) || cur.anchor == anchor && to != FxRegime::Managed) { hurdles.push("blocked.regime_same"); }
     let tied = matches!(to, FxRegime::Peg | FxRegime::Board | FxRegime::Adopted | FxRegime::Union);
+    if fixed(cur.regime) && !tied && matches!(c.controller, Controller::Algorithm) && (cur.regime == FxRegime::Board || cur.threat < 0.5 && cur.broke.is_none_or(|d| w.date.months_since(d) >= 60)) { hurdles.push("blocked.rate_kept"); }
     if tied && (anchor == own && !leaving) { hurdles.push("blocked.anchor_own"); }
     if tied && leader(w, anchor).is_none() { hurdles.push("blocked.anchor_gone"); }
     if matches!(own, "USD") && !leaving && tied { hurdles.push("blocked.reserve_currency"); }
@@ -388,7 +389,7 @@ pub fn candidates(st: &Stat, w: &World, me: CountryId) -> Vec<Candidate> {
     let stress = cur.threat.max((0.6 - cur.cover).max(0.0) * f64::from(u8::from(cur.gap > 0.03)));
     let falling = cur.history.len() > 6 && (m.fx / cur.history[cur.history.len() - 7][0].max(1e-12)).ln() > 0.12 + 0.5 * (crate::state::yearly(x.expected) - 0.03).max(0.0);
     if own && cur.intervene_left == 0 && cur.regime != FxRegime::Board && (stress > 0.15 || falling) && months_of_imports(c) > 3.0 { add("intervene", json!({"side": "buy", "amount": 0.12, "months": 3, "quiet": e < 0.4}), "intervene_buy", args! {}, &[("stability", 0.25 + 0.6 * stress), ("prestige", 0.15), ("growth", -0.05)]); }
-    if fixed(cur.regime) && cur.moving.is_none() && cur.threat > 0.3 && cur.cover < 0.5 { add("currency_regime", json!({"regime": "float"}), "let_go", args! {}, &[("growth", 0.35 + 0.3 * cur.threat), ("stability", -0.1), ("prestige", -0.25)]); }
+    if cur.regime == FxRegime::Peg && cur.moving.is_none() && cur.threat > 0.3 && cur.cover < 0.5 && cur.broke.is_some_and(|d| w.date.months_since(d) < 60) { add("currency_regime", json!({"regime": "float"}), "let_go", args! {}, &[("growth", 0.35 + 0.3 * cur.threat), ("stability", -0.1), ("prestige", -0.25)]); }
     if own && (stress > 0.25 || falling && cur.cover < 0.6) {
         let share = 0.02;
         let friend = CODES.iter().filter_map(|k| leader(w, k)).filter(|k| *k != me && !cur.swaps.iter().any(|s| s.from == *k)).filter(|k| { let g = w.country(*k); let usd = share * y / m.fx; w.diplomacy.score(me, *k) >= 25.0 + 60.0 * (usd / (0.02 * g.econ.m.gdp / g.econ.m.fx).max(1e-9)).min(1.0) + 40.0 * (0.4 - cur.credibility).max(0.0) && usd <= 0.35 * usable(g) }).max_by(|a, b| w.diplomacy.score(me, *a).total_cmp(&w.diplomacy.score(me, *b)).then(b.cmp(a)));

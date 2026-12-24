@@ -311,7 +311,9 @@ fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], fr
         for c in &mut w.countries {
             let b = c.econ.ledger.balance(c.econ.fx_dealer);
             let y = c.econ.x.gdp0 / 12.0;
-            c.econ.x.capital_flow = b / y;
+            let gift = (b / y - 0.04).max(0.0);
+            c.econ.x.capital_flow = b / y - gift;
+            c.econ.x.cur.transfers = [gift, y / c.econ.m.fx.max(1e-12)];
             capital(c, b, Flow::AssetSale);
             c.econ.x.foreign_assets = 0.0;
         }
@@ -342,13 +344,15 @@ fn openness(st: &Stat, d: &GameData, c: &mut Country, date: Date) {
         let i = st.makers[g][0].0;
         let el = (st.sigma[g] - 0.6).max(0.6);
         let own = if caps[g] > 0.0 { 1.0 } else { 0.0 };
-        let rel = (x.landed[g] / x.landed0[g].max(1e-9)) / x.pd[g].max(1e-9) * x.chase.worth.exp();
+        let came = (c.econ.imports[g] / (0.85 * x.order[g]).max(1e-12)).clamp(0.02, 1.0);
+        let rel = ((x.landed[g] / x.landed0[g].max(1e-9)) / x.pd[g].max(1e-9) * x.chase.worth.exp()).clamp(0.05, 20.0).powf(((came - 0.1) / 0.3).clamp(0.0, 1.0));
         let short = (1.0 - x.fill[g]).clamp(0.0, 0.9);
-        let odds = m0.min(0.97) / (1.0 - m0.min(0.97)) * rel.clamp(0.05, 20.0).powf(-el) / x.knowhow[i].powf(1.2) * (x.rivals[g] / x.range.max(0.01)) * (1.0 + 2.0 * short) * (c.econ.imports[g] / (0.85 * x.order[g]).max(1e-12)).clamp(0.02, 1.0);
+        let odds = m0.min(0.97) / (1.0 - m0.min(0.97)) * rel.clamp(0.05, 20.0).powf(-el) / x.knowhow[i].powf(1.2) * (x.rivals[g] / x.range.max(0.01)).powf(0.2) * (1.0 + 2.0 * short) * came;
         let cover = caps[g] / (x.dem[g] + x.dem_ex[g]).max(1e-12);
         let to = if own == 0.0 { 1.0 } else { (odds / (1.0 + odds)).max(1.0 - cover) }.clamp(0.0, 1.0);
         let to = if m0 >= 0.999 && own == 0.0 { 1.0 } else { to };
         let to = if home > 0.0 && own > 0.0 && (st.food[g] || st.margin[g] > 0.3) { to * (1.0 - home) } else { to };
+        let to = if g == st.id.electricity && own > 0.0 { to.min(0.01 + 1.3 * c.econ.imports[g] / (x.dem[g] + x.dem_ex[g]).max(1e-12)) } else { to };
         x.mu[g] += (to - x.mu[g]) * if st.sigma[g] >= 3.5 { 0.15 } else { 0.08 };
     }
 }
@@ -382,6 +386,7 @@ fn adapt(st: &Stat, d: &GameData, c: &mut Country) {
     }
 }
 pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
+    for c in &mut w.countries { let l = w.info.lands.get(c.id.i()); c.econ.x.offline = l.map_or(0.0, |l| l.digital_loss.clamp(0.0, 1.0)); c.econ.x.rumour = l.map_or(0.0, |l| l.sway.deposit_confidence().clamp(-1.0, 1.0)); }
     let d = ctx.data;
     let e = env(d, w);
     w.trade.flow.par_iter_mut().for_each(|r| r.iter_mut().for_each(|v| *v *= 11.0 / 12.0));
@@ -442,11 +447,11 @@ fn confidence(st: &Stat, c: &mut Country) {
     let m = &mut c.econ.m;
     let x = &c.econ.x;
     let cons = 0.8 * m.growth.clamp(-0.1, 0.08) - 1.2 * m.inflation.clamp(-0.01, 0.35) - 1.5 * m.unemployment.clamp(0.0, 0.4) - 0.3 * x.panic;
-    let biz = 1.0 * m.growth.clamp(-0.1, 0.08) + 0.12 * c.politics.stability - x.spread.clamp(0.0, 0.2) - 0.8 * m.inflation.clamp(-0.01, 0.35) - 0.2 * c.policies[st.p.business_regulation] - 1.5 * x.access.max(0.0);
+    let biz = 1.0 * m.growth.clamp(-0.1, 0.08) + 0.12 * c.politics.stability - x.spread.clamp(0.0, 0.2) - 0.8 * m.inflation.clamp(-0.01, 0.35) - 0.2 * c.policies[st.p.business_regulation] - 1.5 * x.access.max(0.0) + 0.25 * m.energy_security;
     let x = &mut c.econ.x;
     if x.mood0 == [0.0; 2] { x.mood0 = [cons, biz]; }
     let (cons, biz) = ((0.5 + cons - x.mood0[0]).clamp(0.05, 0.95), (0.5 + biz - x.mood0[1]).clamp(0.05, 0.95));
-    for (k, v) in [cons, biz].into_iter().enumerate() { x.mood0[k] += (v - 0.5) / 96.0; }
+    for (k, v) in [cons, biz].into_iter().enumerate() { x.mood0[k] += (v - 0.5) / 240.0; }
     m.consumer_confidence += (cons - m.consumer_confidence) * 0.2;
     m.business_confidence += (biz - m.business_confidence) * 0.2;
     let cap: f64 = c.firms.iter().filter(|f| !f.bankrupt).map(|f| f.share_price * f.shares).sum();

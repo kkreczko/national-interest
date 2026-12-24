@@ -106,13 +106,15 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let mut firm_value = vec![0.0; nf];
     let mut small_value = vec![0.0; nr];
     let mut want_firm = vec![0.0; nf];
+    let mut work = vec![0.0; nf];
+    let sales: Vec<f64> = (0..st.ni).map(|i| d.industries[i].outputs.iter().enumerate().map(|(o, (g, _))| x.mix[i][o] * price[g.i()]).sum::<f64>() * x.run0[i]).collect();
     let mut want_small = vec![0.0; nr];
     for p in plants.iter() {
         let i = p.industry.i();
         if st.sec[i] == Sec::Illegal || !regions_free[p.region as usize] { continue; }
         let k = p.capacity * cost[i];
         let v = k * rate[i] / 12.0 * ahead * lure(regions, p.region, i);
-        match p.owner { Some(f) => { firm_value[f.idx()] += k; want_firm[f.idx()] += v; } None => { small_value[p.region as usize] += k; want_small[p.region as usize] += v; } }
+        match p.owner { Some(f) => { firm_value[f.idx()] += k; want_firm[f.idx()] += v; work[f.idx()] += p.capacity * regions[p.region as usize].econ.eff * sales[i]; } None => { small_value[p.region as usize] += k; want_small[p.region as usize] += v; } }
     }
     x.lever.resize(nf, 0.25);
     let credit = x.credit;
@@ -165,6 +167,13 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         x.ind_pnl[i].tax += fi.pnl.tax;
         x.ind_pnl[i].audit += fi.pnl.audit;
         x.ind_pnl[i].interest += fi.pnl.interest;
+        if !frozen && fi.ownership == Ownership::State && ledger.balance(fi.acc) < 0.3 * work[f] {
+            let aid = (work[f] - ledger.balance(fi.acc)).min(0.002 * m.gdp / 12.0).min(0.25 * ledger.balance(gov)).max(0.0);
+            ledger.pay(gov, fi.acc, aid, Flow::Bailout);
+            let gone = 0.1 * (fi.debt - 13.0 * work[f]).max(0.0);
+            fi.debt -= gone;
+            bad += gone;
+        }
         let cash = ledger.balance(fi.acc);
         let due = (fi.debt / 96.0 + ((cash - 2.5 * running) * 0.1).max(0.0)).min(fi.debt).min((cash - 0.4 * running).max(0.0));
         let r = ledger.retire(fi.acc, due, Flow::Repayment);

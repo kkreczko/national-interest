@@ -1,0 +1,52 @@
+use ni_core::prelude::*;
+use ni_society::*;
+use std::sync::{Arc, OnceLock};
+
+fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
+fn engine(seed: u64) -> Engine {
+    let mut e = Engine::new(data(), vec![Box::new(SocietySystem)], Box::new(Idle), seed, "pl");
+    for c in &mut e.world.countries { c.politics.capital = 100.0; c.politics.stability = 0.6; for g in c.regions.iter_mut().flat_map(|r| &mut r.groups) { g.income = 1.0; } }
+    e
+}
+fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
+fn natural(c: &Country) -> f64 { c.regions.iter().map(|r| r.pop.births_y - r.pop.deaths_y).sum() }
+
+#[test]
+fn a_microstate_is_not_flooded() {
+    let mut e = engine(35);
+    for k in ["VAT", "MCO", "BTN"] {
+        let before = e.world.country(id(k)).population();
+        let mut born = 0.0;
+        for _ in 0..120 { e.step_month(&[]); born += natural(e.world.country(id(k))) / 12.0; }
+        let c = e.world.country(id(k));
+        let yearly = ((c.population() - born).max(1e-9) / before).powf(0.1) - 1.0;
+        println!("{k}: {before:.2} to {:.2} thousand in ten years, {:.2}% a year from abroad", c.population(), yearly * 100.0);
+        assert!(yearly < 0.025, "{k} {yearly}");
+    }
+}
+
+#[test]
+fn a_long_slump_sends_people_abroad_and_draws_nobody() {
+    let mut e = engine(35);
+    let me = id("MDA");
+    let before = e.world.country(me).population();
+    let mut born = 0.0;
+    for _ in 0..120 {
+        e.world.country_mut(me).econ.m.unemployment = 0.3;
+        e.step_month(&[]);
+        born += natural(e.world.country(me)) / 12.0;
+    }
+    let lost = 1.0 - ((e.world.country(me).population() - born) / before).powf(0.1);
+    println!("Moldova at 30% unemployment loses {:.2}% of its people a year", lost * 100.0);
+    assert!((0.009..0.022).contains(&lost), "{lost}");
+}
+
+#[test]
+fn the_world_moves_about_as_many_people_as_in_life() {
+    let mut e = engine(35);
+    for _ in 0..24 { e.step_month(&[]); }
+    let people: f64 = e.world.countries.iter().map(|c| c.population()).sum();
+    let net: f64 = e.world.countries.iter().map(|c| c.society.migration.max(0.0)).sum::<f64>() / people;
+    println!("net migration {:.3}% of the world a year", net * 100.0);
+    assert!((0.0003..0.0015).contains(&net), "{net}");
+}

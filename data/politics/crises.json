@@ -2407,7 +2407,7 @@
         "trust": -0.1,
         "public": 0.12,
         "do": [
-         "order:economy.currency_regime:{\"regime\":\"managed_float\"}"
+         "order:economy.currency_regime:{\"regime\":\"managed\"}"
         ]
        }
       }
@@ -2539,7 +2539,7 @@
        "end": "fund",
        "fx": {
         "do": [
-         "order:economy.imf_loan:{\"amount\":0.04}"
+         "order:nations.fund_program:{\"share\":0.04}"
         ]
        }
       },
