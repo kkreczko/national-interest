@@ -1,0 +1,7 @@
+{
+ "insurgency": {"constant": -8.665, "weak": 3.107, "poor": 0.98, "people": 0.273, "excluded": 3.583, "sunni": 0.0},
+ "separatist": {"constant": -7.124, "weak": 0.578, "poor": 0.476, "people": 0.595, "excluded": 1.28, "sunni": 0.0},
+ "jihadist": {"constant": -8.172, "weak": 0.734, "poor": 1.7, "people": 0.365, "excluded": 1.317, "sunni": 1.627},
+ "cartel": {"constant": -8.6, "weak": 3.0, "poor": 0.0, "people": 0.35, "excluded": 0.0, "sunni": 0.0},
+ "unlisted": 1.7
+}

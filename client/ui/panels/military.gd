@@ -1,13 +1,14 @@
 extends PanelBase
 
 const POSTURES := {"hold": Look.BLUE, "attack": Look.RED, "limited": Look.AMBER, "withdraw": Look.TEXT_DIM}
+const Conflicts := preload("res://ui/panels/conflicts.gd")
 var _open := {}
 
 func title() -> String:
 	return Kit.t("panel.military")
 
 func tabs() -> Array:
-	return ["forces", "military_units", "military_fronts", "military_battles", "military_air", "military_navy", "military_strikes", "military_nuclear", "military_occupation", "wars"]
+	return ["forces", "military_units", "military_fronts", "military_battles", "military_air", "military_navy", "military_strikes", "military_nuclear", "military_occupation", "wars", "conflicts"]
 
 func fill(t: String) -> void:
 	match t:
@@ -21,6 +22,7 @@ func fill(t: String) -> void:
 		"military_nuclear": await _nuclear()
 		"military_occupation": await _occupation()
 		"wars": await _wars()
+		"conflicts": await Conflicts.fill(self)
 
 func _men(x: float) -> String:
 	return I18n.num(x / 1000.0, 0 if absf(x) >= 20000.0 else 1) + " " + Kit.t("unit.thousand")

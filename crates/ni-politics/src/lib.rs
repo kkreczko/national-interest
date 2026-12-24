@@ -26,6 +26,7 @@ mod territory;
 
 pub use laws::{describe_ops, law_catalog, law_schema, parse_op, parse_op_in, parts};
 pub use plan::plan;
+pub use power::takeover;
 pub use speech::draft_from_text;
 use ni_core::{prelude::*, rayon::prelude::*};
 

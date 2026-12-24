@@ -21,7 +21,7 @@ pub fn asleep() -> Vec<String> {
     every_system().iter().map(|s| s.id().to_string()).filter(|k| (!keep.is_empty() && !keep.contains(k)) || drop.contains(k)).collect()
 }
 pub fn every_system() -> Vec<Box<dyn System>> {
-    vec![Box::new(ni_god::GodSystem), Box::new(ni_economy::Economy), Box::new(ni_society::SocietySystem), Box::new(ni_politics::PoliticsSystem), Box::new(ni_people::PeopleSystem), Box::new(ni_nations::NationsSystem), Box::new(ni_climate::ClimateSystem), Box::new(ni_tech::TechSystem), Box::new(ni_military::MilitarySystem), Box::new(ni_politics::crisis::CrisisSystem)]
+    vec![Box::new(ni_god::GodSystem), Box::new(ni_economy::Economy), Box::new(ni_society::SocietySystem), Box::new(ni_politics::PoliticsSystem), Box::new(ni_people::PeopleSystem), Box::new(ni_nations::NationsSystem), Box::new(ni_climate::ClimateSystem), Box::new(ni_tech::TechSystem), Box::new(ni_military::MilitarySystem), Box::new(ni_conflict::ConflictSystem), Box::new(ni_politics::crisis::CrisisSystem)]
 }
 pub fn brain() -> Box<dyn Brain> { if std::env::var("NI_BRAIN").is_ok_and(|x| x == "idle") { Box::new(Idle) } else { Box::new(ni_nations::Strategist) } }
 pub fn new_engine(data: Arc<GameData>, seed: u64, lang: &str) -> Engine { Engine::new(data, systems(), brain(), seed, lang) }

@@ -388,6 +388,23 @@ Text keys: `tech.field.*`, `tech.break.*`, `tech.mega.*` (with `.about`), `tech.
 
 `ni_tech::steal(w, d, who, from, field) -> Theft{field, gap, gain, plans, progress}` changes nothing; `ni_tech::receive(w, d, who, &theft)` books the gain.
 
+## Armed movements and disputes (`conflict.*`)
+
+The module is `crates/ni-conflict`; its state is `World.conflict` (`ni-core/src/model/conflict.rs`). Every text field is already in the language of the game. Figures about other states are blurred by intelligence coverage, `sure: false` marks them, and a movement the viewer's services do not know is left out.
+
+| Method | Content |
+|---|---|
+| `conflict.country {country?}` | `movements[]` (full), `abroad[]` (movements elsewhere in which this state takes part), `past[]`, `disputes[]`, `stance {approach, hearts, militias, effort, men, spent, amnesty}`, `risk {year, kinds[{id, text, year}], why[{text, value}]}` |
+| `conflict.world` | `movements[]`, `past[]` (the last 40), `disputes[]` with tension or clashes; feeds the `war` map layer |
+
+A movement: `id, name, band (insurgency, separatist, jihadist, militia, cartel, mercenary), home, foe` (set when it fights somebody other than its home state), `phase (cells, insurgency, war, frozen, state, over), founded, opened, ended, end, fighters, held` (share of the state's population), `toll` (deaths in the last 12 months), `dead [rebels, state, civilians], regions[{region, hold, support}], backing[{country, state, money, arms, training, haven, troops, since, public, dead}]` (`state: true` helps the government; money and arms in million USD a year), `years[[year, dead]]`. The full form adds `leader, arms, why[], atrocities, accord {since, terms, kept}`, and with enough intelligence `income_usd[], funded, unity, groups[{group, support}]`. The state it fights also gets `odds` (balance of forces in the field) and `terms[{id, chance, why[]}]`.
+
+A dispute: `by, holder, region, kind (land, sea, water, rivalry, backing), weight, heat, clashes, dead, year` (deaths this year), `last, crisis, fighting, war {win, worth, goal, why[]}` (only for the viewer's own disputes).
+
+Actions: `conflict.strategy {approach: contain|force|hearts, hearts?, effort?}`, `conflict.militia {level}`, `conflict.amnesty {months}`, `conflict.offer {movement, terms: ceasefire|power_sharing|autonomy|independence}`, `conflict.hire {men}`, `conflict.dismiss {movement}`, `conflict.back {movement, money?, arms?, training?, haven?}` (secret), `conflict.cut {movement}` (secret), `conflict.troops {movement, men}` (0 brings them home), `conflict.expose {movement, country}`, `conflict.clash {country, scale: probe|strike}`, `conflict.calm {country}`.
+
+Card topics: `conflict.risk`, `conflict.toll`, `conflict.held`.
+
 ## Army and war (`military.*`)
 
 Details are seen by the owner of the forces and by an omniscient observer. Other countries' numbers are an intelligence estimate and have `estimated: true`. The sides of a war are numbered by an index: 0 are the attackers, 1 the defenders, and all two-element arrays (`men`, `losses`, `supply` and so on) are ordered the same way.

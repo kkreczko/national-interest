@@ -7,6 +7,7 @@ const COOL := ["ece7d3", "c6d0b2", "8db49f", "519091", "2f667f", "1f3a56"]
 const HOT := ["ece7d3", "e6c98a", "d59349", "b9502f", "7a2327", "3f1220"]
 const WARM := ["2c5f8a", "7fb0c4", "dfe3cf", "e8c57a", "d2783f", "8c2a26"]
 const SPLIT := ["9c3322", "cf7f5c", "ead2b8", "e9e8df", "b4cad0", "6d9db3", "2c6184"]
+const REBELS := "5d3b73"
 const SPEC := {
 	"population": ["cool", "log", "number", 0.0],
 	"gdp": ["cool", "log", "dollar", 0.0],
@@ -64,6 +65,7 @@ var _thematic := 0.0
 var _serial := 0
 var _side := {}
 var _marked := {}
+var _rebels := {}
 
 func setup(store: RefCounted, shade: RefCounted, ground: ShaderMaterial) -> void:
 	_store = store
@@ -134,6 +136,14 @@ func mark(hit: Array, goal: Array) -> void:
 
 func _camps() -> Array:
 	var side := {}
+	var rebels := {}
+	var c: Dictionary = await Net.ask("conflict.world")
+	if c.ok:
+		for m: Dictionary in c.result.movements:
+			if m.phase in ["insurgency", "war", "frozen"]:
+				for b: Dictionary in m.regions:
+					rebels[int(b.region)] = maxf(rebels.get(int(b.region), 0.0), 0.22 + 0.78 * float(b.hold))
+	_rebels = rebels
 	var r: Dictionary = await Net.ask("nations.wars")
 	var mine := Game.country() if Game.mode() == "play" else -1
 	if r.ok:
@@ -212,9 +222,9 @@ func _colours() -> PackedColorArray:
 	if layer == "war":
 		var ramp := PackedColorArray([Color("c98a72"), Color("dcd8c4"), Color("8fb1c2")])
 		for i in holder.size():
-			out.append(blend(ramp, values[i] * 0.5 + 0.5).srgb_to_linear())
+			out.append(blend(ramp, values[i] * 0.5 + 0.5).lerp(Color(REBELS), 0.85 * _rebels.get(i, 0.0)).srgb_to_linear())
 		var own := Game.mode() == "play"
-		_legend = {"colors": Array(ramp), "low": I18n.t("ui.war.foes" if own else "ui.war.attackers"), "high": I18n.t("ui.war.ours" if own else "ui.war.defenders")}
+		_legend = {"colors": Array(ramp), "low": I18n.t("ui.war.foes" if own else "ui.war.attackers"), "high": I18n.t("ui.war.ours" if own else "ui.war.defenders"), "marks": [[Color(REBELS), I18n.t("rebels.legend")]]}
 		return out
 	var spec: Array = SPEC.get(layer, ["cool", "plain", "number", 0.0])
 	var ramp := ramp_of(spec[0])

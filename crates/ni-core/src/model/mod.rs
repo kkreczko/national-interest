@@ -1,5 +1,6 @@
 pub mod borders;
 pub mod climate;
+pub mod conflict;
 pub mod crisis;
 pub mod economy;
 pub mod events;
@@ -25,6 +26,7 @@ pub mod vitals;
 pub mod territory;
 pub use borders::*;
 pub use climate::Climate;
+pub use conflict::*;
 pub use crisis::*;
 pub use economy::*;
 pub use events::*;
@@ -179,6 +181,8 @@ pub struct World {
     pub interest: Interest,
     #[serde(default, skip_serializing_if = "God::is_empty")]
     pub god: God,
+    #[serde(default, skip_serializing_if = "Conflicts::is_empty")]
+    pub conflict: Conflicts,
 }
 
 impl World {
