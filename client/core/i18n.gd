@@ -14,9 +14,17 @@ func _ready() -> void:
 		for f in files:
 			if f.ends_with(".json"):
 				_texts[l].merge(JSON.parse_string(FileAccess.get_file_as_string("res://i18n/%s/%s" % [l, f])))
-	for pair in JSON.parse_string(FileAccess.get_file_as_string("res://i18n/errors.json")):
-		_errors["en"].append([_pattern(str(pair[0])), str(pair[1])])
-		_errors["pl"].append([_pattern(str(pair[1])), str(pair[0])])
+	var tables := ["res://i18n/errors.json"]
+	if DirAccess.dir_exists_absolute("res://i18n/errors"):
+		var more := Array(ResourceLoader.list_directory("res://i18n/errors"))
+		more.sort()
+		for f in more:
+			if f.ends_with(".json"):
+				tables.append("res://i18n/errors/" + f)
+	for table in tables:
+		for pair in JSON.parse_string(FileAccess.get_file_as_string(table)):
+			_errors["en"].append([_pattern(str(pair[0])), str(pair[1])])
+			_errors["pl"].append([_pattern(str(pair[1])), str(pair[0])])
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS)
 	lang = cfg.get_value("ui", "lang", "pl")

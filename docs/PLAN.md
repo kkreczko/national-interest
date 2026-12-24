@@ -166,5 +166,21 @@ Next, in this order:
 2. Civil wars and non-state actors: guerrillas, militias, terrorist organisations, cartels, mercenaries; control of territory without a state; outside support; proxy wars. Requires territorial changes.
 3. Arms industry and arms trade on the economy's order API: equipment designs, licences, offsets, embargoes, the second-hand market.
 4. Paths to victory and the ranking of powers; a state of your own and map editing before the start; cities and regional development.
-5. The rest of item 9 (Fable's ideas): economic warfare, information warfare, the chronicle of divergence from history.
+5. The rest of item 9 (Fable's ideas): economic warfare, information warfare (in progress), the chronicle of divergence from history.
 6. Cold War starts (1992, 1985, 1962), then 1936.
+
+## Playability: explanations everywhere, a tutorial, guidance (approved 24.12.2026)
+
+Today only the figures of the top bar say what they are and where they came from (`world.explain`). The rest of the client has a few dozen plain tooltips, no glossary, no tutorial and no list of what needs attention, although the server already keeps chains of causes.
+
+1. **Nested cards.** One shared mechanism: every number, term, person, party, law, region and button has an explanation topic. The card on hover says what the thing is, what it is now, what it is made of (components with causes), how it has moved, what it affects and what the player can do about it. Words inside a card are live too and open the next card; a card can be pinned (a moment without moving, or a key), Esc closes. "What can I do" leads to the right panel or action. Partial knowledge holds: about a foreign state the card shows only what intelligence knows.
+2. **Server.** `world.explain` generalised to any topic and subject: value, components, trend, effects, levers. Every module exposes the breakdown of its own quantities. A coverage test: every number shown in a panel has a topic, components add up to the value, and texts exist in both languages.
+3. **Compendium.** A searchable encyclopedia built from the same texts as the cards. Terms in the newspaper, the chronicle, events and descriptions of laws become links.
+4. **Tutorial.** A guided first game, "The first hundred days" (Poland 2027), skippable at any moment. Chapters with goals detected from the state of the game, not from clicks in set places: the state of the country, the budget, a law, a conversation with a minister, a crisis, the end of a turn. The guide is the head of the chancellery, a real simulated person. First-time hints in every panel, with highlights.
+5. **Guidance in a normal game.** A list of matters that need attention (bills waiting, a crisis, a hole in the budget, unused political capital, treaties about to expire); a summary of the turn that says what changed and why, with links to cards; a preview of effects before a decision is confirmed (whom it touches, what it costs, who will object); settings for the tooltip delay and the font scale.
+
+Order: A — the core of the cards, the server contract and coverage of Cabinet, Economy and Finances; B — coverage of the other panels and the map; C — the compendium, the attention list, the turn summary and the preview of effects; D — the tutorial, last, when the cards work. Checks: the coverage test, screenshots of cards in both languages, a scripted run of the tutorial from start to end, a card opening in under 100 ms and no effect on the time of a turn.
+
+### How the work is integrated (from 24.12.2026)
+
+Agents work on their own branches in their own working trees and never merge into `main`; they hand a branch over when a stage is green on the checks listed in `docs/AGENTS.md` and keep working. The coordinator integrates branches in the order they arrive, runs the whole workspace's tests once per batch and pushes. Shared files that everybody used to append to (`client/i18n/errors.json`, `client/i18n/*/ui.json`) are replaced for new work by one file per module or feature.
