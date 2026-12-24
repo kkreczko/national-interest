@@ -651,8 +651,7 @@ fn big_economies_start_near_potential() {
         let trend = (b.tfp / a.tfp).powf(1.0 / 3.0) - 1.0;
         let (work, load) = (b.work / a.work, b.load - a.load);
         println!("{k} growth {:.1} trend {:.1} jobs {work:.3} capacity {load:+.3}", growth * 100.0, trend * 100.0);
-        let room = if trend > 0.05 { 0.026 } else { 0.02 };
-        if (growth - trend).abs() > 0.009 || work < 0.975 || load.abs() > room { bad.push(k); }
+        if (growth - trend).abs() > 0.009 || work < 0.975 || load.abs() > 0.02 { bad.push(k); }
         if (growth - trend).abs() > 0.008 || work < 0.985 || load.abs() > 0.02 { strict.push(k); }
     }
     println!("outside the strict threshold: {strict:?}");

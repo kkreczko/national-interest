@@ -274,9 +274,10 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             let a = args! {"country" => home, "rate" => (rate * 1000.0).round() / 10.0};
             let cause = w.cause(Some(me), if free { "cause.rate_free" } else { "cause.rate_order" }, a.clone(), false);
             let gap = w.country(me).econ.x.expected - rate;
+            let machine = matches!(w.country(me).controller, Controller::Algorithm);
             let c = &mut w.country_mut(me).econ.x.cur;
             c.forced = if free { None } else { Some(rate) };
-            c.forced_left = 12;
+            c.forced_left = if machine { 3 } else { 12 };
             c.cause = Some(cause);
             c.since = Some(date);
             if free { c.credibility += 0.03; } else { c.credibility *= 0.93; c.jolt += (0.5 * gap).clamp(0.0, 0.05); }
