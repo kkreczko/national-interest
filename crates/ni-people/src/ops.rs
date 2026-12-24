@@ -201,9 +201,10 @@ pub fn seen_traits(w: &World, v: Viewer, p: PersonId) -> Traits {
 }
 pub fn protection(w: &World, p: PersonId) -> f64 {
     let x = w.person(p);
+    let bought = crate::interest::shop::shield(x);
     let post: f64 = match x.office { Some(HeadOfState | HeadOfGovernment) => 0.95, Some(IntelligenceChief | ArmyChief | Defense | Interior) => 0.65, Some(_) => 0.5, None => 0.0 };
     let rich = clamp01((x.wealth / income_unit(w, x.country) / 2000.0).max(1.0).log10() * 0.25 + if x.wealth > income_unit(w, x.country) * 500.0 { 0.2 } else { 0.0 });
-    post.max(rich).max(if x.roles.contains(&Role::Officer) { 0.35 } else { 0.05 + 0.15 * x.influence })
+    post.max(rich).max(if x.roles.contains(&Role::Officer) { 0.35 } else { 0.05 + 0.15 * x.influence }) + bought
 }
 fn margin(w: &World, d: &GameData, a: CountryId, p: &Plan) -> f64 {
     let (me, it) = (&w.country(a).services, &w.country(p.country).services);
@@ -571,7 +572,7 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
             ok = mg > 0.0;
             if ok {
                 let got = give(w, a, p.country, p.budget, GroupKind::Entrepreneurs, Flow::Bribe);
-                w.person_mut(x).wealth += got;
+                crate::interest::purse::bribe(w, ctx.data, x, got);
                 comply(w, ctx, a, x, &demand, TieKind::Funds, (0.45 + mg).min(0.9), i);
             } else {
                 remember(w.person_mut(x), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -0.25 - 0.2 * traits.integrity, "memory.bribe_offer") });
@@ -620,6 +621,7 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
         ("vet", Some(x)) => if ok {
             let mut found = 0;
             for _ in 0..3 { intel::learn(w, a, x, 0.4); if intel::dig(w, a, x, &mut rng) { found += 1; } }
+            if crate::interest::risk::audit(w, a, x) > 0.0 { found += 1; }
             if found == 0 { w.ops[i].params["note"] = json!("opres.vet.clean"); }
         },
         ("gather", Some(x)) => if ok { ok = intel::dig(w, a, x, &mut rng); intel::learn(w, a, x, 0.3); if !ok { w.ops[i].params["note"] = json!("opres.gather.clean"); } },

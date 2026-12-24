@@ -41,6 +41,7 @@ pub fn grades(c: &Country, start: &BTreeMap<String, f64>, months: i32, trend: f6
         ("state".to_string(), g(d("legitimacy") * 3.0 + d("trust") * 3.0)),
         ("support".to_string(), g((now["approval"] - 0.42) * 3.0 + d("approval") * 1.5)),
     ];
+    if let Some(x) = c.politics.anchors.get("legacy").filter(|x| **x > 0.0) { v.push(("legacy".into(), (50.0 + 110.0 * x).clamp(0.0, 100.0))); }
     if let Some(k) = kept { v.push(("promises".into(), (k * 100.0).clamp(0.0, 100.0))); }
     v
 }

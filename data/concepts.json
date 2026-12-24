@@ -50,6 +50,26 @@
    "action:economy.reserve_mix"
   ]
  },
+ "asset_declaration": {
+  "kind": "term",
+  "panel": "interest",
+  "tab": "exposure",
+  "levers": [
+   "action:people.declaration"
+  ]
+ },
+ "asset_trace": {
+  "kind": "term",
+  "panel": "interest",
+  "tab": "fortune",
+  "affects": [
+   "+purse_risk"
+  ],
+  "levers": [
+   "action:people.stash",
+   "action:people.buy_private"
+  ]
+ },
  "bad_loans": {
   "kind": "metric",
   "unit": "percent",
@@ -2058,6 +2078,17 @@
    "~interest"
   ]
  },
+ "holding.*": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "interest",
+  "tab": "fortune",
+  "inside": true,
+  "name": "interest.asset.{}",
+  "affects": [
+   "~purse"
+  ]
+ },
  "home.building": {
   "kind": "metric",
   "unit": "homes_k",
@@ -2434,6 +2465,19 @@
   "panel": "law",
   "item": "law",
   "name": "law"
+ },
+ "lawlessness": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "interest",
+  "tab": "exposure",
+  "levers": [
+   "policy:anticorruption",
+   "policy:judicial_independence",
+   "policy:press_freedom",
+   "policy:lobbying_transparency"
+  ]
  },
  "leader_health": {
   "kind": "metric",
@@ -2852,6 +2896,38 @@
    "action:economy.print_money"
   ]
  },
+ "private_deal": {
+  "kind": "term",
+  "panel": "interest",
+  "tab": "private_deals",
+  "affects": [
+   "+purse_risk"
+  ],
+  "levers": [
+   "action:people.renege"
+  ]
+ },
+ "private_good.*": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "interest",
+  "tab": "purchases",
+  "inside": true,
+  "name": "interest.good.{}",
+  "levers": [
+   "action:people.buy_private"
+  ]
+ },
+ "private_offer": {
+  "kind": "term",
+  "panel": "interest",
+  "tab": "private_offers",
+  "levers": [
+   "action:people.take_offer",
+   "action:people.refuse_offer",
+   "action:people.pay"
+  ]
+ },
  "productivity": {
   "kind": "metric",
   "unit": "signed",
@@ -2897,6 +2973,121 @@
   "panel": "budget",
   "tab": "build",
   "item": "project"
+ },
+ "prosecution": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "interest",
+  "tab": "exposure",
+  "affects": [
+   "-lawlessness",
+   "+purse_risk"
+  ],
+  "levers": [
+   "policy:anticorruption",
+   "policy:judicial_independence",
+   "policy:press_freedom"
+  ]
+ },
+ "purse": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "interest",
+  "tab": "fortune",
+  "inside": true,
+  "affects": [
+   "+purse_free",
+   "+purse_risk"
+  ],
+  "levers": [
+   "action:people.stash",
+   "action:people.trade_shares",
+   "action:people.declaration"
+  ]
+ },
+ "purse_clean": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "interest",
+  "tab": "exposure",
+  "inside": true,
+  "affects": [
+   "+trust"
+  ],
+  "levers": [
+   "action:people.refuse_offer",
+   "action:people.declaration",
+   "action:people.donate"
+  ]
+ },
+ "purse_escape": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "interest",
+  "tab": "exposure",
+  "inside": true,
+  "levers": [
+   "action:people.buy_private",
+   "action:people.stash"
+  ]
+ },
+ "purse_flow.*": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "interest",
+  "tab": "fortune",
+  "inside": true,
+  "name": "interest.flow.{}",
+  "affects": [
+   "~purse"
+  ]
+ },
+ "purse_free": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "interest",
+  "tab": "fortune",
+  "inside": true,
+  "levers": [
+   "action:people.stash",
+   "action:people.skim",
+   "action:people.kickbacks"
+  ]
+ },
+ "purse_hidden": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "interest",
+  "tab": "fortune",
+  "inside": true,
+  "affects": [
+   "+purse_risk"
+  ],
+  "levers": [
+   "action:people.stash",
+   "action:people.declaration"
+  ]
+ },
+ "purse_risk": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "interest",
+  "tab": "exposure",
+  "inside": true,
+  "affects": [
+   "-approval"
+  ],
+  "levers": [
+   "action:people.declaration",
+   "action:people.buy_private",
+   "action:people.pay"
+  ]
  },
  "radicalism": {
   "kind": "metric",

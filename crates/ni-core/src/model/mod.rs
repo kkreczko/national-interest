@@ -7,6 +7,7 @@ mod cohorts;
 mod faith;
 mod health;
 mod info;
+mod interest;
 mod refuge;
 pub mod forces;
 pub mod infra;
@@ -30,6 +31,7 @@ pub use cohorts::*;
 pub use faith::*;
 pub use health::*;
 pub use info::*;
+pub use interest::*;
 pub use refuge::*;
 pub use forces::*;
 pub use infra::*;
@@ -171,6 +173,8 @@ pub struct World {
     pub info: Info,
     #[serde(default)]
     pub borders: Borders,
+    #[serde(default)]
+    pub interest: Interest,
 }
 
 impl World {

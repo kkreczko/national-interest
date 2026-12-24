@@ -1,0 +1,30 @@
+{
+ "goods": [
+  {"id": "guard", "group": "safety", "price": 14, "upkeep": 0.5, "show": 0.05, "shield": 0.1},
+  {"id": "bunker", "group": "safety", "price": 130, "upkeep": 0.03, "show": 0.2, "shield": 0.05},
+  {"id": "double", "group": "safety", "price": 28, "upkeep": 0.35, "show": 0.05, "quiet": true},
+  {"id": "clinic", "group": "safety", "price": 24, "upkeep": 0.5, "show": 0.1, "abroad": true},
+  {"id": "passport", "group": "safety", "price": 36, "show": 0.15, "quiet": true},
+  {"id": "refuge", "group": "safety", "price": 170, "upkeep": 0.02, "show": 0.25, "abroad": true, "quiet": true},
+  {"id": "lawyers", "group": "safety", "price": 18, "upkeep": 0.6, "show": 0.0},
+  {"id": "shells", "group": "safety", "price": 26, "upkeep": 0.25, "show": 0.0, "quiet": true},
+  {"id": "newspaper", "group": "power", "price": 420, "upkeep": 0.04, "show": 0.12, "quiet": true, "target": "media"},
+  {"id": "club", "group": "power", "price": 330, "upkeep": 0.12, "show": 0.12},
+  {"id": "foundation", "group": "power", "price": 90, "upkeep": 0.12, "show": -0.05},
+  {"id": "lobbyists", "group": "power", "price": 60, "upkeep": 0.7, "show": 0.05, "target": "country", "quiet": true, "many": true},
+  {"id": "post", "group": "dynasty", "price": 6, "show": 0.05, "target": "kin", "many": true},
+  {"id": "heir", "group": "dynasty", "price": 45, "upkeep": 0.3, "show": 0.05, "target": "person"},
+  {"id": "monument", "group": "dynasty", "price": 210, "show": 0.35, "legacy": 0.16},
+  {"id": "mausoleum", "group": "dynasty", "price": 280, "show": 0.4, "legacy": 0.14},
+  {"id": "memoir", "group": "dynasty", "price": 9, "show": 0.0, "legacy": 0.08},
+  {"id": "film", "group": "dynasty", "price": 110, "show": 0.15, "legacy": 0.1},
+  {"id": "residence", "group": "show", "price": 420, "upkeep": 0.02, "show": 0.6, "court": 0.05},
+  {"id": "yacht", "group": "show", "price": 1500, "upkeep": 0.08, "show": 0.8, "court": 0.06},
+  {"id": "plane", "group": "show", "price": 2300, "upkeep": 0.08, "show": 0.75, "court": 0.06},
+  {"id": "art", "group": "show", "price": 260, "show": 0.25, "court": 0.03},
+  {"id": "style_gilded", "group": "style", "price": 190, "show": 0.5, "court": 0.05},
+  {"id": "style_marble", "group": "style", "price": 95, "show": 0.3, "court": 0.03},
+  {"id": "style_tent", "group": "style", "price": 6, "show": 0.0},
+  {"id": "style_cell", "group": "style", "price": 0, "show": 0.0}
+ ]
+}

@@ -202,6 +202,9 @@ impl World {
         for o in &mut self.ops { fix(&mut o.target); }
         for p in &mut self.orgs.programmes { for c in &mut p.conditions { if let Some(f) = &mut c.firm { id(f); } } }
         for i in &mut self.impacts { fix(&mut i.target); }
+        for p in &mut self.people { p.fortune.fronts.iter_mut().for_each(fix); for g in &mut p.fortune.goods { if let Some(e) = &mut g.target { fix(e); } } }
+        for d in &mut self.interest.deals { fix(&mut d.payer); if let Some(f) = &mut d.firm { id(f); } }
+        for o in &mut self.interest.offers { fix(&mut o.from); if let Some(f) = &mut o.firm { id(f); } }
     }
     pub fn borders(&self) -> Result<(), String> {
         for (i, (c, k)) in self.region_loc.iter().enumerate() {

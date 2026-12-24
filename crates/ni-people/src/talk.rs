@@ -64,11 +64,11 @@ fn stand(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, matter: &str) -> Resul
     let v = s.query(w, ctx, Viewer { country: Some(a), omniscient: true }, "stand", &json!({"country": E::Country(a), "person": E::Person(p), "matter": matter})).ok_or("unknown matter")??;
     Ok(v["score"].as_f64().unwrap_or(0.0))
 }
-fn resist(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, matter: &str, against: bool) -> Result<f64, String> {
+pub(crate) fn resist(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, matter: &str, against: bool) -> Result<f64, String> {
     let s = stand(w, ctx, a, p, matter)?;
     Ok((if against { s } else { -s }).max(0.0))
 }
-fn outrage(t: &Traits, matter: &str, pay: f64) -> bool { matter.starts_with("case:") && t.integrity + 0.35 * t.courage > if pay > 0.0 { 0.72 } else { 0.92 } }
+pub(crate) fn outrage(t: &Traits, matter: &str, pay: f64) -> bool { matter.starts_with("case:") && t.integrity + 0.35 * t.courage > if pay > 0.0 { 0.72 } else { 0.92 } }
 
 fn deal_need(w: &World, a: CountryId, p: PersonId, t: &Traits, demand: &str) -> f64 {
     let x = w.person(p);
@@ -212,7 +212,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let home = w.person(p).country;
             if pay > 0.0 {
                 let got = give(w, a, home, pay, GroupKind::MiddleClass, Flow::Bribe);
-                w.person_mut(p).wealth += got;
+                crate::interest::purse::bribe(w, ctx.data, p, got);
                 tie_between(w, E::Person(p), E::Country(a), TieKind::Funds, 0.35, true, vec![a]);
             }
             let mut note = Value::Null;
@@ -230,7 +230,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "people.confirm" => {
             let i = talk_id(w, cmd)?;
             let c = w.talks[i].pending.remove(cmd.num("index")? as usize);
-            if cmd.flag("reject") { return Ok(Outcome { key: "result.people.rejected".into(), ..Default::default() }); }
+            if cmd.flag("reject") { if c.action == "people.take_offer" { let _ = crate::interest::offers::refuse(w, ctx, c.num("offer")? as u32, false); } return Ok(Outcome { key: "result.people.rejected".into(), ..Default::default() }); }
             let c = Command { source: cmd.source, ..c };
             if c.action.starts_with("people.") { crate::apply(w, ctx, &c) } else { system(ctx, &c.action).ok_or("unknown action")?.apply(w, ctx, &c) }
         }
@@ -238,7 +238,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     }
 }
 
-fn promise(w: &mut World, a: CountryId, p: PersonId, matter: &str, against: bool, size: f64) {
+pub(crate) fn promise(w: &mut World, a: CountryId, p: PersonId, matter: &str, against: bool, size: f64) {
     let v = if against { -size } else { size };
     let po = &mut w.country_mut(a).politics;
     match Matter::parse(matter) {

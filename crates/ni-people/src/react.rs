@@ -265,7 +265,7 @@ pub fn year(w: &mut World, ctx: &Ctx) {
         let lifelong = p.roles.iter().any(|r| matches!(r, Role::Owner | Role::Cleric | Role::Royal | Role::Criminal));
         if rng.chance(risk.min(0.6)) && !watched.contains(&p.id) { gone.push((p.id, true)); }
         else if p.active() && age > 69.0 && p.office.is_none() && !lifelong && rng.chance((age - 68.0) * 0.09) { gone.push((p.id, false)); }
-        p.wealth *= 1.0 + 0.02 * p.traits.competence;
+        if !p.fortune.ready { p.wealth *= 1.0 + 0.02 * p.traits.competence; }
     }
     for (id, dead) in gone {
         let c = w.person(id).country;
