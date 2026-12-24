@@ -6,7 +6,7 @@
 - The map and the panels talk only through `Game` signals: `select("region:40")`, `show_layer("price", {"good": "natural_gas"})`, `open_panel`.
 - The client computes nothing on the server's behalf: it asks with the methods from `docs/PROTOCOL.md` and displays. Panels refresh on `Game.refreshed`, only while visible.
 - Colours and typefaces only from `Look`, texts only from `i18n/{pl,en}/<part>.json`.
-- Server errors arrive in English; `I18n.error` shows them in the interface language using `i18n/errors.json` (pairs `[polish, english]` with `{}` wildcards, matched in both directions).
+- Server errors arrive in English; `I18n.error` shows them in the interface language using `i18n/errors.json` and `i18n/errors/*.json` (pairs `[polish, english]` with `{}` wildcards, matched in both directions). The pattern with the most literal text wins, so the order of the pairs does not matter. An error placed inside an `ok` result (`blocked`, `problem`, `hurdles`) has to be passed through `I18n.error` by the panel that shows it.
 - Run: `tools/bin/godot --path client`. Without a graphics card: `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json` (software rendering, slow but faithful).
 - `NI_PORT=<port>` connects to a server that is already running, `NI_SERVER=<path>` points to the server binary.
 
