@@ -137,7 +137,7 @@ Turowa strategia, w której prowadzisz prawdziwe państwo z fikcyjnymi ludźmi. 
 
 ## Kolejka po 24.12.2026: wojna, technologie, starty historyczne
 
-Ustalenia z 24.12.2026: Fable projektuje funkcje i robi okresowe audyty, pracę wykonują podagenci Opus 5.6, najwyżej trzech naraz. Postacie, partie i firmy pozostają fikcyjne także w startach historycznych.
+Ustalenia z 24.12.2026: Fable projektuje funkcje i robi okresowe audyty, pracę wykonują podagenci Opus 5.6, najwyżej czterech naraz. Postacie, partie i firmy pozostają fikcyjne także w startach historycznych.
 
 1. Gospodarka w długim okresie (trwa): ceny światowe bez huśtawki, płace idące za wydajnością, kraje z wysoką inflacją, częstość kryzysów bankowych. Warunek: 40 lat bez gracza bez rozpadu.
 2. Wojsko (`ni-military`): związki taktyczne z wyposażeniem według typów, dowódcy jako ludzie, front po regionach z terenem i pogodą, zaopatrzenie po sieci transportowej, mobilizacja, okupacja i ruch oporu; rdzeń symulacji bitwy pod widok taktyczny.
@@ -155,3 +155,15 @@ Ustalenia z 24.12.2026: Fable projektuje funkcje i robi okresowe audyty, pracę 
    - Pokolenia: roczniki wynoszą poglądy z młodości (wojna, kryzys, dobrobyt), więc skutki decyzji wracają po 20–30 latach w wyborach.
    - Wojna informacyjna: narracje jako byty, które się rozchodzą, konkurują i wygasają; media społecznościowe, farmy trolli, cenzura i jej koszty.
    - Kronika rozjazdu z historią: w startach historycznych gazeta i ocena końcowa pokazują, czym świat gracza różni się od prawdziwego przebiegu dziejów.
+
+### Stan kolejki (25.12.2026, rano)
+
+Zrobione i scalone: wojna lądowa (`ni-military`), technologie (`ni-tech`), starty 2000/2008/2014/2022, organizacje międzynarodowe (`ni-nations/src/orgs`), pierwsza runda długiego okresu gospodarki. W toku: lotnictwo, flota, uderzenia strategiczne i broń jądrowa; religia, pandemie i pokolenia; widok taktyczny bitwy i wojna na mapie; druga runda gospodarki (podpięcie technologii, wzrost doganiający, zamówienia zbrojeniowe, blokada, kredyt Funduszu, starty historyczne, 40–50 lat).
+
+Dalej, w tej kolejności:
+1. Zmiany terytorialne w rdzeniu: przeniesienie regionu do innego państwa (aneksja, cesja w traktacie pokojowym), secesja i powstanie nowego państwa, zjednoczenie. Każdy system dostaje krok przeniesienia (księga i waluta, firmy, ludność, mandaty i partie, osoby, wojsko, sieć). Warunek dla wojen domowych i startów zimnowojennych.
+2. Wojny domowe i aktorzy niepaństwowi: partyzantki, milicje, organizacje terrorystyczne, kartele, najemnicy; kontrola terytorium bez państwa; wsparcie z zewnątrz; wojny zastępcze.
+3. Zbrojeniówka i handel bronią na API zamówień z gospodarki: projekty sprzętu, licencje, offset, embarga, rynek wtórny.
+4. Drogi do wygranej i ranking potęg; własne państwo i edycja mapy przed startem; miasta i rozwój regionów.
+5. Punkt 9 (pomysły Fable): wojna gospodarcza, sztab kryzysowy, sprawność państwa, sukcesja przywódców, wojna informacyjna, kronika rozjazdu z historią (pokolenia powstają już w module społeczeństwa).
+6. Starty zimnowojenne (1992, 1985, 1962), potem 1936.
