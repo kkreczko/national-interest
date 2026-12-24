@@ -9,15 +9,15 @@ struct Q<'a> { w: &'a World, ctx: &'a Ctx<'a>, v: Viewer, st: &'static Stat }
 
 pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
     if !matches!(method, "map" | "region" | "disasters" | "preparedness" | "forecast") { return None; }
-    if w.climate.now.is_empty() { return Some(Err("brak danych o pogodzie".into())); }
+    if w.climate.now.is_empty() { return Some(Err("no weather data".into())); }
     let q = Q { w, ctx, v, st: crate::stat(ctx.data) };
     let country = params["country"].as_str().and_then(|k| ctx.data.find_country(k)).or_else(|| params["country"].as_u64().filter(|i| (*i as usize) < w.countries.len()).map(|i| CountryId(i as u16))).or(v.country);
     Some(match method {
         "map" => q.map(params["layer"].as_str()),
-        "region" => { let s = params["region"].as_str().unwrap_or(""); match ctx.data.find_region(s).or_else(|| match s.parse() { Ok(E::Region(r)) if r.i() < w.region_loc.len() => Some(r), _ => None }) { Some(r) => Ok(q.region(r)), None => Err("podaj region".into()) } }
+        "region" => { let s = params["region"].as_str().unwrap_or(""); match ctx.data.find_region(s).or_else(|| match s.parse() { Ok(E::Region(r)) if r.i() < w.region_loc.len() => Some(r), _ => None }) { Some(r) => Ok(q.region(r)), None => Err("name a region".into()) } }
         "disasters" => Ok(q.disasters(params, if params["country"].is_null() { None } else { country })),
-        "preparedness" => country.map(|c| q.preparedness(c)).ok_or("podaj państwo".into()),
-        _ => country.map(|c| q.forecast(c)).ok_or("podaj państwo".into()),
+        "preparedness" => country.map(|c| q.preparedness(c)).ok_or("choose a country".into()),
+        _ => country.map(|c| q.forecast(c)).ok_or("choose a country".into()),
     })
 }
 

@@ -34,20 +34,20 @@ fn find(w: &World, cmd: &Command) -> Result<usize, String> {
 fn ours(w: &World, cmd: &Command) -> Result<usize, String> {
     let i = find(w, cmd)?;
     let g = &w.climate.disasters[i];
-    if g.country != cmd.actor { return Err("ta klęska dotknęła inne państwo".into()); }
-    if !g.active() { return Err("ta klęska już się skończyła".into()); }
+    if g.country != cmd.actor { return Err("this disaster struck another country".into()); }
+    if !g.active() { return Err("this disaster is already over".into()); }
     Ok(i)
 }
 fn region(w: &World, d: &GameData, cmd: &Command) -> Result<RegionId, String> {
     let s = cmd.str("region")?;
-    let r = d.find_region(s).or_else(|| match s.parse() { Ok(E::Region(r)) if r.i() < w.region_loc.len() => Some(r), _ => None }).ok_or("nieznany region")?;
-    if w.region_loc[r.i()].0 != cmd.actor { return Err("ten region nie należy do nas".into()); }
-    if w.region(r).occupied_by.is_some() { return Err("ten region jest pod okupacją".into()); }
+    let r = d.find_region(s).or_else(|| match s.parse() { Ok(E::Region(r)) if r.i() < w.region_loc.len() => Some(r), _ => None }).ok_or("unknown region")?;
+    if w.region_loc[r.i()].0 != cmd.actor { return Err("this region is not ours".into()); }
+    if w.region(r).occupied_by.is_some() { return Err("this region is under occupation".into()); }
     Ok(r)
 }
 fn budget(w: &World, cmd: &Command, max: f64) -> Result<f64, String> {
     let x = cmd.num("budget")?;
-    if x <= 0.0 { return Err("kwota musi być dodatnia".into()); }
+    if x <= 0.0 { return Err("the amount must be positive".into()); }
     Ok(x.min(max) * w.country(cmd.actor).econ.m.gdp)
 }
 fn threat(w: &World, r: RegionId) -> Option<(DisasterKind, f64)> {
@@ -73,7 +73,7 @@ fn release(w: &World, d: &GameData, i: usize, weeks: f64) -> Vec<(usize, f64)> {
 fn army_cost(c: &Country, troops: f64) -> f64 { troops * 0.012 * c.econ.m.gdp / c.population().max(1e-9) * 1.5 }
 
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
-    if w.climate.now.is_empty() { return Err("brak danych o pogodzie".into()); }
+    if w.climate.now.is_empty() { return Err("no weather data".into()); }
     let d = ctx.data;
     let me = cmd.actor;
     let c = w.country(me);
@@ -96,7 +96,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let g = &w.climate.disasters[i];
             let most = c.military.personnel / 1000.0 * 0.35;
             let troops = cmd.num("troops")?.clamp(0.0, 300.0);
-            if troops > 0.0 && most < 0.05 { return Err("nie mamy wojska, które mogłoby pomóc".into()); }
+            if troops > 0.0 && most < 0.05 { return Err("we have no troops able to help".into()); }
             let troops = troops.min(most);
             let mut later = g.clone();
             later.troops = troops;
@@ -110,7 +110,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "climate.reserves" => {
             let i = ours(w, cmd)?;
             let list = release(w, d, i, cmd.num("weeks")?.clamp(0.25, 8.0));
-            if list.is_empty() { return Err("magazyny rezerw żywności są puste".into()); }
+            if list.is_empty() { return Err("the food reserve stores are empty".into()); }
             let value: f64 = list.iter().map(|(g, q)| q * c.econ.price[*g]).sum();
             fx("value", value);
             fx("weeks_after", stock(w, d, me).iter().map(|(g, q)| (q - list.iter().find(|x| x.0 == *g).map_or(0.0, |x| x.1)) / c.econ.x.dem[*g].max(1e-9)).fold(f64::MAX, f64::min));
@@ -131,7 +131,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "climate.rebuild" => {
             let r = region(w, d, cmd)?;
             let x = w.region(r);
-            if x.damage < 0.002 { return Err("w tym regionie nie ma czego odbudowywać".into()); }
+            if x.damage < 0.002 { return Err("there is nothing to rebuild in this region".into()); }
             let worth = 2.8 * x.econ.gdp_y.max(1e-9);
             let money = budget(w, cmd, 0.05)?;
             let months = cmd.opt_num("months", 12.0).clamp(3.0, 48.0).round();
@@ -149,8 +149,8 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "climate.appeal" => {
             let i = ours(w, cmd)?;
             let g = &w.climate.disasters[i];
-            if g.appeal.is_some_and(|a| w.date.months_since(a) < 4) { return Err("prośba o pomoc jest już w stolicach".into()); }
-            if g.dead < 50.0 && g.displaced < 10.0 && g.kind != Drought { return Err("ta klęska jest za mała, by prosić świat o pomoc".into()); }
+            if g.appeal.is_some_and(|a| w.date.months_since(a) < 4) { return Err("the request for help has already reached the capitals".into()); }
+            if g.dead < 50.0 && g.displaced < 10.0 && g.kind != Drought { return Err("this disaster is too small to ask the world for help".into()); }
             fx("need", need(w, g));
             p.cost.capital = 2.0;
             p.warnings.push("warn.climate.appeal".into());
@@ -165,9 +165,9 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "climate.aid" => {
             let i = find(w, cmd)?;
             let g = &w.climate.disasters[i];
-            if g.country == me { return Err("to nasza klęska, wybierz pomoc krajową".into()); }
-            if !g.active() { return Err("ta klęska już się skończyła".into()); }
-            if g.offers.iter().any(|o| o.from == me && o.accepted.is_none()) { return Err("czekamy już na odpowiedź na naszą ofertę".into()); }
+            if g.country == me { return Err("this is our own disaster, choose domestic relief".into()); }
+            if !g.active() { return Err("this disaster is already over".into()); }
+            if g.offers.iter().any(|o| o.from == me && o.accepted.is_none()) { return Err("we are already waiting for a reply to our offer".into()); }
             let x = budget(w, cmd, 0.005)?;
             fx("covers", (ops::fx(w, me, g.country, x) / (need(w, g) * 3.0).max(1e-9)).min(1.0));
             fx("relation", w.diplomacy.score(me, g.country));
@@ -178,9 +178,9 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let i = ours(w, cmd)?;
             let g = &w.climate.disasters[i];
             let tone = tone(cmd)?;
-            if g.tone == Some(tone) { return Err("właśnie to mówimy ludziom".into()); }
-            if g.revealed { return Err("prawda o ofiarach już wyszła na jaw".into()); }
-            if g.tone.is_some() && tone != Tone::Truth { return Err("nie da się cofnąć podanych już liczb inaczej niż przyznając się do prawdy".into()); }
+            if g.tone == Some(tone) { return Err("that is what we are already telling people".into()); }
+            if g.revealed { return Err("the truth about the casualties is already out".into()); }
+            if g.tone.is_some() && tone != Tone::Truth { return Err("figures already announced can only be taken back by admitting the truth".into()); }
             fx("dead", g.dead);
             fx("announced", tidy(g.dead * tone.share()));
             p.cost.capital = match tone { Tone::Truth => if g.tone.is_some() { 5.0 } else { 0.5 }, Tone::Calm => 1.5, Tone::Silence => 3.0 };
@@ -189,7 +189,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "climate.quarantine" => {
             let i = ours(w, cmd)?;
             let g = &w.climate.disasters[i];
-            let Some((_, catch, _)) = g.strain else { return Err("kwarantanna ma sens tylko przy epidemii".into()) };
+            let Some((_, catch, _)) = g.strain else { return Err("quarantine only makes sense during an epidemic".into()) };
             let level = cmd.num("level")?.clamp(0.0, 1.0);
             let hygiene = hygiene(w, me);
             fx("spread_before", catch * (1.0 - hygiene) * (1.0 - 0.62 * g.measures));
@@ -200,9 +200,9 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "climate.investigate" => {
             let i = find(w, cmd)?;
             let g = &w.climate.disasters[i];
-            if g.country != me { return Err("ta klęska dotknęła inne państwo".into()); }
-            if g.probed.is_some() { return Err("komisja już badała tę sprawę".into()); }
-            if g.spent + g.foreign <= 0.0 && g.dead < 20.0 { return Err("nie ma tu czego badać".into()); }
+            if g.country != me { return Err("this disaster struck another country".into()); }
+            if g.probed.is_some() { return Err("a commission has already looked into this".into()); }
+            if g.spent + g.foreign <= 0.0 && g.dead < 20.0 { return Err("there is nothing to investigate here".into()); }
             fx("money_checked", g.spent + g.foreign);
             p.cost.capital = 4.0;
             p.warnings.push("warn.climate.probe".into());
@@ -223,8 +223,8 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
                 months = months.max(if goal > l.level { up / k.pace() } else { (l.level - goal) / 0.004 });
             };
             if k.local() { for x in &list { add(level(w, me, k, Some(x.id)), Some(&zones[x.id.i()]), x.econ.gdp_y); } } else { add(level(w, me, k, None), None, c.econ.m.gdp); }
-            if worth <= 0.0 { return Err("nie ma gdzie tego zbudować".into()); }
-            if (now / worth - goal).abs() < 0.005 { return Err("taki poziom już mamy".into()); }
+            if worth <= 0.0 { return Err("there is nowhere to build this".into()); }
+            if (now / worth - goal).abs() < 0.005 { return Err("we are already at this level".into()); }
             fx("level", now / worth);
             fx("level_after", goal);
             fx("total_cost", build);
@@ -235,12 +235,12 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.cost = Cost { capital: 1.0 + 2.0 * (goal - now / worth).abs(), money: first, covert: 0.0 };
             if goal < now / worth { p.warnings.push("warn.climate.neglect".into()); }
         }
-        _ => return Err(format!("nieznana akcja {}", cmd.action)),
+        _ => return Err(format!("unknown action {}", cmd.action)),
     }
     Ok(p)
 }
 fn handler_risk(c: &Country, d: &GameData) -> bool { c.policy(d.policy("anticorruption")) < 0.45 }
-fn tone(cmd: &Command) -> Result<Tone, String> { Ok(match cmd.str("tone")? { "truth" => Tone::Truth, "calm" => Tone::Calm, "silence" => Tone::Silence, _ => return Err("nieznany komunikat".into()) }) }
+fn tone(cmd: &Command) -> Result<Tone, String> { Ok(match cmd.str("tone")? { "truth" => Tone::Truth, "calm" => Tone::Calm, "silence" => Tone::Silence, _ => return Err("unknown message".into()) }) }
 fn circle(w: &World, c: CountryId) -> Vec<PersonId> {
     let p = &w.country(c).politics;
     let mut v: Vec<PersonId> = [Office::Interior, Office::Health, Office::HeadOfGovernment, Office::Defense].into_iter().filter_map(|o| p.holder(o)).filter(|x| *x != p.leader() && w.person(*x).active()).collect();
@@ -340,7 +340,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let i = ours(w, cmd)?;
             let from = cmd.country(d, "country")?;
             let yes = cmd.flag("accept");
-            let Some(o) = w.climate.disasters[i].offers.iter_mut().find(|o| o.from == from && o.accepted.is_none()) else { return Err("oferta wygasła".into()) };
+            let Some(o) = w.climate.disasters[i].offers.iter_mut().find(|o| o.from == from && o.accepted.is_none()) else { return Err("the offer has expired".into()) };
             o.accepted = Some(yes);
             let amount = o.amount;
             Ok(settle(w, d, i, from, amount, yes))

@@ -25,14 +25,14 @@ impl LocalServer {
     }
     pub fn start(&self, c: &LocalConfig) -> Result<(), String> {
         self.stop();
-        let bin = self.binary().ok_or("brak programu llama-server")?;
-        if !self.models().contains(&c.model_file) { return Err("nie ma takiego modelu w katalogu modeli".into()); }
+        let bin = self.binary().ok_or("the llama-server program is missing")?;
+        if !self.models().contains(&c.model_file) { return Err("no such model in the models folder".into()); }
         let log = fs::File::create(self.dir.join("llama-server.log")).map_err(|e| e.to_string())?;
         let mut run = Command::new(bin);
         run.arg("-m").arg(self.dir.join("models").join(&c.model_file)).args(["--host", "127.0.0.1", "--port", &c.port.to_string(), "-c", &c.context.to_string(), "--jinja", "--reasoning", "off", "-np", "1"]);
         if c.gpu_layers < 99 { run.args(["-ngl", &c.gpu_layers.to_string()]); }
         let child = run
-            .stdin(Stdio::null()).stdout(Stdio::null()).stderr(log).spawn().map_err(|e| format!("nie można uruchomić llama-server: {e}"))?;
+            .stdin(Stdio::null()).stdout(Stdio::null()).stderr(log).spawn().map_err(|e| format!("cannot start llama-server: {e}"))?;
         *self.child.lock().unwrap() = Some(child);
         Ok(())
     }
@@ -45,16 +45,16 @@ impl LocalServer {
         let until = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
         let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(std::time::Duration::from_secs(2))).http_status_as_error(false).build().into();
         loop {
-            if !self.running() { return Err(format!("llama-server zakończył pracę: {}", self.problem().unwrap_or_else(|| "szczegóły w pliku llama-server.log".into()))); }
+            if !self.running() { return Err(format!("llama-server has stopped: {}", self.problem().unwrap_or_else(|| "szczegóły w pliku llama-server.log".into()))); }
             if agent.get(format!("http://127.0.0.1:{}/health", c.port)).call().is_ok_and(|r| r.status().as_u16() == 200) { return Ok(()); }
-            if std::time::Instant::now() > until { return Err("model wczytuje się zbyt długo; spróbuj mniejszego pliku albo mniejszego kontekstu".into()); }
+            if std::time::Instant::now() > until { return Err("the model is taking too long to load; try a smaller file or a smaller context".into()); }
             std::thread::sleep(std::time::Duration::from_millis(400));
         }
     }
     pub fn stop(&self) { if let Some(mut c) = self.child.lock().unwrap().take() { let _ = c.kill(); let _ = c.wait(); } }
     pub fn download(&self, url: &str) -> Result<String, String> {
-        if !url.starts_with("https://") { return Err("adres musi zaczynać się od https://".into()); }
-        let name = url.split(['?', '#']).next().and_then(|u| u.rsplit('/').next()).filter(|n| n.ends_with(".gguf") && !n.contains("..")).ok_or("adres musi wskazywać plik .gguf")?.to_string();
+        if !url.starts_with("https://") { return Err("the address must start with https://".into()); }
+        let name = url.split(['?', '#']).next().and_then(|u| u.rsplit('/').next()).filter(|n| n.ends_with(".gguf") && !n.contains("..")).ok_or("the address must point to a .gguf file")?.to_string();
         let dir = self.dir.join("models");
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let mut r = ureq::get(url).call().map_err(|e| e.to_string())?;
@@ -71,7 +71,7 @@ impl LocalServer {
             self.done.fetch_add(n as u64, Ordering::Relaxed);
         }
         let (d, t) = (self.done.load(Ordering::Relaxed), self.total.load(Ordering::Relaxed));
-        if t > 0 && d != t { return Err("pobieranie przerwane".into()); }
+        if t > 0 && d != t { return Err("download interrupted".into()); }
         fs::rename(part, dir.join(&name)).map_err(|e| e.to_string())?;
         Ok(name)
     }

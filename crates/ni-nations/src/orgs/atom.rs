@@ -32,11 +32,11 @@ pub fn month(w: &mut World, _ctx: &Ctx) {
 }
 pub fn preview(w: &World, cmd: &Command) -> Result<Preview, String> {
     let me = cmd.actor;
-    if !w.orgs.member("atom", me) { return Err("nie podpisaliśmy układu o nierozprzestrzenianiu broni jądrowej".into()); }
-    if w.orgs.permanent.contains(&me) { return Err("inspekcje nie obejmują mocarstw atomowych".into()); }
+    if !w.orgs.member("atom", me) { return Err("we have not signed the Non-Proliferation Treaty".into()); }
+    if w.orgs.permanent.contains(&me) { return Err("inspections do not cover the nuclear powers".into()); }
     let s = w.orgs.safeguards[me.i()];
     let to = parse(cmd.str("access")?)?;
-    if to == s.access { return Err("ten stan już obowiązuje".into()); }
+    if to == s.access { return Err("this state is already in force".into()); }
     let mut p = Preview::default();
     let better = to < s.access;
     p.cost.capital = if better { 5.0 } else { 6.0 };
@@ -45,7 +45,7 @@ pub fn preview(w: &World, cmd: &Command) -> Result<Preview, String> {
     if !better { p.warnings.push("warn.inspectors_out".into()); }
     Ok(p)
 }
-fn parse(s: &str) -> Result<Entry, String> { match s { "full" => Ok(Entry::Full), "limited" => Ok(Entry::Limited), "expel" => Ok(Entry::Barred), _ => Err("nieznany stan".into()) } }
+fn parse(s: &str) -> Result<Entry, String> { match s { "full" => Ok(Entry::Full), "limited" => Ok(Entry::Limited), "expel" => Ok(Entry::Barred), _ => Err("unknown state".into()) } }
 pub fn apply(w: &mut World, cmd: &Command) -> Result<Outcome, String> {
     let me = cmd.actor;
     let to = parse(cmd.str("access")?)?;

@@ -9,12 +9,12 @@ fn r3(x: f64) -> f64 { (x * 1000.0).round() / 1000.0 }
 
 pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option<Result<Value, String>> {
     if !matches!(method, "overview" | "breakthroughs" | "projects" | "races" | "ranking" | "partners") { return None; }
-    if w.progress.frontier.is_empty() { return Some(Err("brak danych o technologii".into())); }
+    if w.progress.frontier.is_empty() { return Some(Err("no technology data".into())); }
     let q = Q { w, d: ctx.data, st: crate::stat(ctx.data), v };
     let c = p["country"].as_str().and_then(|k| ctx.data.find_country(k)).or_else(|| p["country"].as_u64().filter(|i| (*i as usize) < w.countries.len()).map(|i| CountryId(i as u16))).or(v.country);
     if method == "races" { return Some(Ok(q.races(c))); }
     if method == "ranking" { return Some(Ok(q.ranking(c, p["limit"].as_u64().unwrap_or(30) as usize))); }
-    let Some(c) = c else { return Some(Err("podaj państwo".into())) };
+    let Some(c) = c else { return Some(Err("choose a country".into())) };
     Some(match method {
         "overview" => Ok(q.overview(c)),
         "breakthroughs" => Ok(q.breakthroughs(c)),

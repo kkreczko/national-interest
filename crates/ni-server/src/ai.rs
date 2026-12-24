@@ -94,7 +94,7 @@ impl Shared {
     }
 
     pub fn talk(&self, actor: CountryId, p: &Value) -> Result<Value, String> {
-        let text: String = p["text"].as_str().ok_or("pusta wypowiedź")?.chars().take(2000).collect();
+        let text: String = p["text"].as_str().ok_or("nothing was said")?.chars().take(2000).collect();
         let base = Command::new(actor, Source::Player, "people.talk", json!({"person": p["person"], "text": text}));
         let q = self.with(|g| {
             let w = &g.engine.world;

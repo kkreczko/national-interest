@@ -147,7 +147,7 @@ fn pursue(w: &mut World, i: usize) {
 
 fn suspect(w: &World, cmd: &Command) -> Result<(usize, usize, PersonId), String> {
     let p = cmd.person(w, "person")?;
-    w.orgs.dossiers.iter().enumerate().find_map(|(i, d)| d.suspects.iter().position(|s| s.person == p && s.fate == Custody::Wanted).filter(|_| d.country == cmd.actor).map(|k| (i, k, p))).ok_or("Trybunał nie ściga tej osoby u nas".into())
+    w.orgs.dossiers.iter().enumerate().find_map(|(i, d)| d.suspects.iter().position(|s| s.person == p && s.fate == Custody::Wanted).filter(|_| d.country == cmd.actor).map(|k| (i, k, p))).ok_or("the Court is not seeking this person here".into())
 }
 pub fn worst(w: &World, c: CountryId) -> Option<&Dossier> { w.orgs.dossiers.iter().filter(|d| d.country == c && d.stage < Trial::Indicted).max_by(|a, b| a.limit.max(a.evidence).total_cmp(&b.limit.max(b.evidence)).then(b.id.cmp(&a.id))) }
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
@@ -155,9 +155,9 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let mut p = Preview::default();
     if cmd.action.ends_with("evidence") {
         let t = cmd.country(ctx.data, "country")?;
-        if t == me { return Err("wybierz inne państwo".into()); }
-        let d = worst(w, t).filter(|d| d.facts.iter().any(|f| f.1 > 0.0)).ok_or("nie ma zbrodni, których dowody moglibyśmy przekazać")?;
-        if d.supplied.iter().any(|x| x.0 == me) { return Err("przekazaliśmy już wszystko, co mamy".into()); }
+        if t == me { return Err("choose another country".into()); }
+        let d = worst(w, t).filter(|d| d.facts.iter().any(|f| f.1 > 0.0)).ok_or("there are no crimes we could give evidence of")?;
+        if d.supplied.iter().any(|x| x.0 == me) { return Err("we have already handed over everything we have".into()); }
         p.cost.covert = 4.0;
         p.cost.capital = 2.0;
         p.effects.insert("evidence_added".into(), 0.14 * intel(w, me, t));
@@ -167,7 +167,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         return Ok(p);
     }
     let (_, _, x) = suspect(w, cmd)?;
-    if protected(w, me, x) { return Err("ta osoba wciąż sprawuje władzę".into()); }
+    if protected(w, me, x) { return Err("this person is still in power".into()); }
     let l = w.person(x);
     p.cost.capital = 6.0 + 14.0 * l.influence;
     p.effects.insert("isolation".into(), -0.25);
@@ -179,7 +179,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     let me = cmd.actor;
     if cmd.action.ends_with("evidence") {
         let t = cmd.country(ctx.data, "country")?;
-        let id = worst(w, t).map(|d| d.id).ok_or("nie ma zbrodni, których dowody moglibyśmy przekazać")?;
+        let id = worst(w, t).map(|d| d.id).ok_or("there are no crimes we could give evidence of")?;
         let gain = 0.14 * intel(w, me, t);
         if let Some(d) = w.orgs.dossiers.iter_mut().find(|d| d.id == id) { d.supplied.push((me, gain)); d.evidence = (d.evidence + 0.3 * gain).min(1.0); }
         shift(w, me, t, -7.0, 0.5);

@@ -121,7 +121,7 @@ impl Hub {
 }
 
 pub fn decode(text: &str, schema: Option<&Value>) -> Result<Value, String> {
-    let Some(s) = schema else { return if text.trim().is_empty() { Err("pusta odpowiedź".into()) } else { Ok(Value::Null) } };
+    let Some(s) = schema else { return if text.trim().is_empty() { Err("empty reply".into()) } else { Ok(Value::Null) } };
     let start = text.find('{').ok_or("brak JSON")?;
     let end = text.rfind('}').filter(|e| *e > start).ok_or("brak JSON")?;
     let v: Value = serde_json::from_str(&text[start..=end]).map_err(|e| e.to_string())?;

@@ -31,17 +31,17 @@ pub fn list() -> Vec<ActionDef> {
     ]
 }
 
-fn wing(c: &Country, cmd: &Command) -> Result<usize, String> { let id = cmd.num("wing")? as u32; c.forces.wings.iter().position(|x| x.id == id).ok_or("nie ma takiej jednostki lotniczej".into()) }
-fn fleet(c: &Country, cmd: &Command) -> Result<usize, String> { let id = cmd.num("fleet")? as u32; c.forces.fleets.iter().position(|x| x.id == id).ok_or("nie ma takiego zespołu okrętów".into()) }
-fn craft(cmd: &Command) -> Result<Craft, String> { Craft::parse(cmd.str("craft")?).ok_or("nieznany rodzaj samolotów".into()) }
-fn task(cmd: &Command) -> Result<Option<Sortie>, String> { let t = cmd.str("task")?; if t == "staff" { Ok(None) } else { Sortie::parse(t).map(Some).ok_or("nieznane zadanie lotnicze".into()) } }
+fn wing(c: &Country, cmd: &Command) -> Result<usize, String> { let id = cmd.num("wing")? as u32; c.forces.wings.iter().position(|x| x.id == id).ok_or("there is no such air unit".into()) }
+fn fleet(c: &Country, cmd: &Command) -> Result<usize, String> { let id = cmd.num("fleet")? as u32; c.forces.fleets.iter().position(|x| x.id == id).ok_or("there is no such naval group".into()) }
+fn craft(cmd: &Command) -> Result<Craft, String> { Craft::parse(cmd.str("craft")?).ok_or("unknown type of aircraft".into()) }
+fn task(cmd: &Command) -> Result<Option<Sortie>, String> { let t = cmd.str("task")?; if t == "staff" { Ok(None) } else { Sortie::parse(t).map(Some).ok_or("unknown air task".into()) } }
 pub fn fits(c: Craft, t: Sortie) -> bool {
     use {Craft::*, Sortie::*};
     match t { Rest => true, Cover => c == Fighter, Support => matches!(c, Craft::Strike | Bomber | Drone | Helicopter | Fighter), Interdict => matches!(c, Craft::Strike | Bomber | Drone | Fighter), Suppress => matches!(c, Craft::Strike | Bomber | Drone | Fighter), Recon => matches!(c, Scout | Drone), Strategic => matches!(c, Craft::Strike | Bomber), Naval => matches!(c, Craft::Strike | Bomber | Scout | Helicopter | Fighter), Lift => matches!(c, Craft::Transport | Tanker | Helicopter) }
 }
 fn target(w: &World, ctx: &Ctx, cmd: &Command) -> Result<(usize, CountryId), String> {
     let t = cmd.country(ctx.data, "country")?;
-    fights(w, cmd.actor).find(|(_, x)| side_of(x, t).is_some() && side_of(x, t) != side_of(x, cmd.actor)).map(|(i, _)| (i, t)).ok_or("z tym państwem nie prowadzimy wojny".into())
+    fights(w, cmd.actor).find(|(_, x)| side_of(x, t).is_some() && side_of(x, t) != side_of(x, cmd.actor)).map(|(i, _)| (i, t)).ok_or("we are not at war with this country".into())
 }
 fn local(c: &Country, usd_m: f64) -> f64 { usd_m * c.econ.m.fx }
 fn round(x: f64) -> f64 { (x * 1000.0).round() / 1000.0 }
@@ -58,37 +58,37 @@ pub fn preview(w: &World, ctx: &Ctx, b: &Book, cmd: &Command) -> Result<Preview,
         "wing" => {
             let i = wing(c, cmd)?;
             let x = &c.forces.wings[i];
-            if let Some(t) = task(cmd)? { if !fits(x.craft, t) { return Err("te maszyny nie nadają się do takiego zadania".into()); } }
-            if cmd.params.get("region").is_some_and(|v| !v.is_null()) { let r = region(w, ctx, cmd)?; if !air::fields(w, cmd.actor, x.war.map(|i| i as usize)).contains(&r) { return Err("tam nie możemy bazować: potrzebny własny teren, sojusz albo prawo do baz".into()); } }
+            if let Some(t) = task(cmd)? { if !fits(x.craft, t) { return Err("these aircraft are not suited to that task".into()); } }
+            if cmd.params.get("region").is_some_and(|v| !v.is_null()) { let r = region(w, ctx, cmd)?; if !air::fields(w, cmd.actor, x.war.map(|i| i as usize)).contains(&r) { return Err("we cannot base there: we need our own territory, an alliance or basing rights".into()); } }
             cost(0.2, 0.0);
         }
-        "air_tasks" => { let k = craft(cmd)?; if let Some(t) = task(cmd)? { if !fits(k, t) { return Err("te maszyny nie nadają się do takiego zadania".into()); } } if !c.forces.wings.iter().any(|x| x.craft == k) { return Err("nie mamy takich maszyn".into()); } cost(0.5, 0.0); }
+        "air_tasks" => { let k = craft(cmd)?; if let Some(t) = task(cmd)? { if !fits(k, t) { return Err("these aircraft are not suited to that task".into()); } } if !c.forces.wings.iter().any(|x| x.craft == k) { return Err("we have no such aircraft".into()); } cost(0.5, 0.0); }
         "fleet" => {
             let i = fleet(c, cmd)?;
             let m = cmd.str("mission")?;
-            if m != "staff" && SeaTask::parse(m).is_none() { return Err("nieznane zadanie floty".into()); }
+            if m != "staff" && SeaTask::parse(m).is_none() { return Err("unknown naval task".into()); }
             if !matches!(m, "staff" | "port") {
-                let z = w.network.regions + cmd.num("sea").map_err(|_| "wskaż akwen (sea)")? as u16;
-                if !sea::ways(w, b, cmd.actor, &c.forces.fleets[i]).contains(&z) { return Err("ten zespół nie dopłynie na ten akwen: droga morska jest zamknięta albo okręty są przybrzeżne".into()); }
+                let z = w.network.regions + cmd.num("sea").map_err(|_| "choose a sea area")? as u16;
+                if !sea::ways(w, b, cmd.actor, &c.forces.fleets[i]).contains(&z) { return Err("this group cannot reach those waters: the sea route is closed or the ships are coastal".into()); }
             }
             cost(0.5, 0.0);
         }
         "strait" => {
-            let s = b.kit.straits.iter().find(|s| Ok(s.id.as_str()) == cmd.str("strait")).ok_or("nieznana cieśnina albo kanał")?;
-            if !s.keys.contains(&cmd.actor) { return Err("nie leżymy nad tą cieśniną".into()); }
-            let m = Passage::parse(cmd.str("mode")?).ok_or("nieznany tryb")?;
+            let s = b.kit.straits.iter().find(|s| Ok(s.id.as_str()) == cmd.str("strait")).ok_or("unknown strait or canal")?;
+            if !s.keys.contains(&cmd.actor) { return Err("we do not border this strait".into()); }
+            let m = Passage::parse(cmd.str("mode")?).ok_or("unknown mode")?;
             let now = w.warfare.gates.iter().find(|g| g.id == s.id);
-            if now.is_some_and(|g| g.by != cmd.actor && m == Passage::Open) { return Err("cieśninę zamknęło inne państwo".into()); }
-            if now.map_or(Passage::Open, |g| g.mode) == m { return Err("ten stan już obowiązuje".into()); }
+            if now.is_some_and(|g| g.by != cmd.actor && m == Passage::Open) { return Err("another country has closed the strait".into()); }
+            if now.map_or(Passage::Open, |g| g.mode) == m { return Err("this state is already in force".into()); }
             if m == Passage::Closed { p.warnings.push("warn.strait_closed".into()); }
             cost(match m { Passage::Closed => 14.0, Passage::Warships => 4.0, Passage::Open => 2.0 }, 0.0);
         }
         "campaign" => {
             let (i, t) = target(w, ctx, cmd)?;
-            let k = Target::parse(cmd.str("target")?).ok_or("nieznany rodzaj celów")?;
+            let k = Target::parse(cmd.str("target")?).ok_or("unknown type of target")?;
             let effort = cmd.num("effort")?.clamp(0.05, 1.0);
-            if w.warfare.campaigns.iter().filter(|q| q.by == cmd.actor && q.target != k).count() >= strategic::MOST { return Err("prowadzimy już trzy kampanie uderzeń: najpierw zakończ jedną z nich".into()); }
-            if cmd.params.get("firm").is_some_and(|v| !v.is_null()) && !matches!(cmd.entity("firm"), Ok(EntityRef::Firm(f)) if w.country(t).firms.iter().any(|x| x.id == f && !x.bankrupt)) { return Err("to nie jest działająca firma przeciwnika".into()); }
+            if w.warfare.campaigns.iter().filter(|q| q.by == cmd.actor && q.target != k).count() >= strategic::MOST { return Err("we are already running three strike campaigns: end one of them first".into()); }
+            if cmd.params.get("firm").is_some_and(|v| !v.is_null()) && !matches!(cmd.entity("firm"), Ok(EntityRef::Firm(f)) if w.country(t).firms.iter().any(|x| x.id == f && !x.bankrupt)) { return Err("this is not an operating enemy company".into()); }
             let v = strategic::volley(w, b, i, cmd.actor, t, effort);
             let h = strategic::defend(w, b, t, &v);
             let x = strategic::share(w.country(t), k, h.load);
@@ -98,63 +98,63 @@ pub fn preview(w: &World, ctx: &Ctx, b: &Book, cmd: &Command) -> Result<Preview,
             if nuclear::fear(w, cmd.actor, t) > 0.4 && matches!(k, Target::Command | Target::Cities) { p.warnings.push("warn.nuclear_risk".into()); }
             cost(match k { Target::Cities => 12.0, Target::Energy | Target::Firms => 5.0, _ => 3.0 }, 0.0);
         }
-        "campaign_stop" => { let id = cmd.num("campaign")? as u32; if !w.warfare.campaigns.iter().any(|q| q.id == id && q.by == cmd.actor) { return Err("nie prowadzimy takiej kampanii".into()); } }
+        "campaign_stop" => { let id = cmd.num("campaign")? as u32; if !w.warfare.campaigns.iter().any(|q| q.id == id && q.by == cmd.actor) { return Err("we are not running such a campaign".into()); } }
         "order_planes" => {
             let k = craft(cmd)?;
             let n = cmd.num("n")?.clamp(1.0, 200.0).round();
-            if !c.forces.wings.iter().any(|x| x.craft == k) && k == Craft::Bomber { return Err("nie mamy przemysłu zdolnego budować bombowce strategiczne".into()); }
+            if !c.forces.wings.iter().any(|x| x.craft == k) && k == Craft::Bomber { return Err("we have no industry able to build strategic bombers".into()); }
             p.effects.insert("delivery".into(), 14.0);
             cost(2.0, local(c, n * b.kit.roles[k.i()].price));
         }
         "order_ships" => {
-            let k = Ship::parse(cmd.str("ship")?).ok_or("nieznany rodzaj okrętów")?;
+            let k = Ship::parse(cmd.str("ship")?).ok_or("unknown type of ship")?;
             let n = cmd.num("n")?.clamp(1.0, 20.0).round();
-            if !c.regions.iter().any(|r| r.coastal && r.occupied_by.is_none()) { return Err("nie mamy portu, w którym mogłyby stacjonować okręty".into()); }
-            if k == Ship::NuclearSub && !c.tech.has("nuclear_submarine") { return Err("nie opanowaliśmy napędu jądrowego okrętów podwodnych".into()); }
+            if !c.regions.iter().any(|r| r.coastal && r.occupied_by.is_none()) { return Err("we have no port where the ships could be based".into()); }
+            if k == Ship::NuclearSub && !c.tech.has("nuclear_submarine") { return Err("we have not mastered nuclear propulsion for submarines".into()); }
             p.effects.insert("delivery".into(), b.kit.ships[k.i()].build as f64);
             cost(3.0, local(c, n * b.kit.ships[k.i()].price));
         }
         "stockpile" => {
-            let k = Store::parse(cmd.str("store")?).ok_or("nieznany rodzaj uzbrojenia")?;
+            let k = Store::parse(cmd.str("store")?).ok_or("unknown type of weapon")?;
             let s = &b.kit.stores[k.i()];
-            if c.tech.year(&s.field) < s.year - 10.0 { return Err("nie mamy technologii, żeby produkować tę broń".into()); }
+            if c.tech.year(&s.field) < s.year - 10.0 { return Err("we do not have the technology to produce this weapon".into()); }
             let money = cmd.num("share")?.clamp(0.0001, 0.01) * gdp;
             p.effects.insert("n".into(), munitions(c, b, k.i(), money).round());
             cost(1.0, money);
         }
         "shelters" => { let money = cmd.num("share")?.clamp(0.0001, 0.01) * gdp; p.effects.insert("shelter".into(), round(shelter(c, money))); cost(1.0, money); }
         "air_defense" => { let money = cmd.num("share")?.clamp(0.0001, 0.01) * gdp; p.effects.insert("launchers".into(), launchers(c, money).round()); cost(1.0, money); }
-        "dispersal" => { if cmd.flag("on") == c.forces.dispersed { return Err("ten stan już obowiązuje".into()); } cost(2.0, 0.0); }
+        "dispersal" => { if cmd.flag("on") == c.forces.dispersed { return Err("this state is already in force".into()); } cost(2.0, 0.0); }
         "doctrine" => {
-            let d = Doctrine::parse(cmd.str("doctrine")?).ok_or("nieznana doktryna")?;
-            if c.military.nukes == 0 { return Err("nie mamy broni jądrowej".into()); }
-            if c.forces.arsenal.doctrine == d { return Err("ta doktryna już obowiązuje".into()); }
+            let d = Doctrine::parse(cmd.str("doctrine")?).ok_or("unknown doctrine")?;
+            if c.military.nukes == 0 { return Err("we have no nuclear weapons".into()); }
+            if c.forces.arsenal.doctrine == d { return Err("this doctrine is already in force".into()); }
             if d == Doctrine::Warning { p.warnings.push("warn.launch_on_warning".into()); }
             cost(10.0, 0.0);
         }
         "alert" => {
-            if c.military.nukes == 0 { return Err("nie mamy broni jądrowej".into()); }
+            if c.military.nukes == 0 { return Err("we have no nuclear weapons".into()); }
             let n = cmd.num("level")?.clamp(0.0, 3.0) as u8;
-            if n == c.forces.arsenal.alert { return Err("ten stan gotowości już obowiązuje".into()); }
+            if n == c.forces.arsenal.alert { return Err("this alert level is already in force".into()); }
             if n >= 2 { p.warnings.push("warn.nuclear_alert".into()); }
             cost(if n > c.forces.arsenal.alert { 6.0 } else { 1.0 }, 0.00005 * n as f64 * gdp);
         }
         "escalate" => {
             let (i, t) = target(w, ctx, cmd)?;
-            if c.military.nukes == 0 { return Err("nie mamy broni jądrowej".into()); }
-            let r = Rung::parse(cmd.str("rung")?).ok_or("nieznany szczebel")?;
+            if c.military.nukes == 0 { return Err("we have no nuclear weapons".into()); }
+            let r = Rung::parse(cmd.str("rung")?).ok_or("unknown rung")?;
             let now = w.warfare.ladders.iter().find(|l| l.war == i as u32 && l.who == cmd.actor).map_or(Rung::Calm, |l| l.rung);
-            if r < now { return Err("ten szczebel już minęliśmy: użyj deeskalacji".into()); }
-            if r == now && r < Rung::Tactical { return Err("jesteśmy już na tym szczeblu".into()); }
-            if r.i() > now.i() + 2 { return Err("nie można przeskoczyć tylu szczebli naraz".into()); }
+            if r < now { return Err("we are already past this rung: use de-escalation".into()); }
+            if r == now && r < Rung::Tactical { return Err("we are already on this rung".into()); }
+            if r.i() > now.i() + 2 { return Err("we cannot skip that many rungs at once".into()); }
             p.effects.insert("retaliation".into(), round(nuclear::fear(w, cmd.actor, t)));
             p.effects.insert("warheads_expected".into(), nuclear::survival(w, t, cmd.actor).delivered.round());
             if r >= Rung::Tactical { p.warnings.push("warn.nuclear_war".into()); p.success = Some(c.military.nuke_reliability); } else { p.warnings.push("warn.nuclear_risk".into()); }
             cost([0.0, 5.0, 8.0, 18.0, 40.0, 50.0, 50.0][r.i()], 0.0);
         }
-        "deescalate" => { let (i, _) = target(w, ctx, cmd)?; if w.warfare.ladders.iter().find(|l| l.war == i as u32 && l.who == cmd.actor).is_none_or(|l| l.rung == Rung::Calm) { return Err("nie ma z czego schodzić".into()); } cost(2.0, 0.0); }
-        "warheads" => { if c.military.nukes == 0 { return Err("nie mamy broni jądrowej".into()); } let money = cmd.num("share")?.clamp(0.0001, 0.005) * gdp; p.effects.insert("n".into(), (money / c.econ.m.fx.max(1e-9) / 45.0).round()); p.warnings.push("warn.arms_race".into()); cost(6.0, money); }
-        a => return Err(format!("nieznana akcja {a}")),
+        "deescalate" => { let (i, _) = target(w, ctx, cmd)?; if w.warfare.ladders.iter().find(|l| l.war == i as u32 && l.who == cmd.actor).is_none_or(|l| l.rung == Rung::Calm) { return Err("there is nothing to step down from".into()); } cost(2.0, 0.0); }
+        "warheads" => { if c.military.nukes == 0 { return Err("we have no nuclear weapons".into()); } let money = cmd.num("share")?.clamp(0.0001, 0.005) * gdp; p.effects.insert("n".into(), (money / c.econ.m.fx.max(1e-9) / 45.0).round()); p.warnings.push("warn.arms_race".into()); cost(6.0, money); }
+        a => return Err(format!("unknown action {a}")),
     }
     Ok(p)
 }
@@ -197,7 +197,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, b: &Book, cmd: &Command) -> Result<Outcom
         }
         "campaign" => {
             let (i, t) = target(w, ctx, cmd)?;
-            let k = Target::parse(cmd.str("target")?).ok_or("nieznany rodzaj celów")?;
+            let k = Target::parse(cmd.str("target")?).ok_or("unknown type of target")?;
             let effort = cmd.num("effort")?.clamp(0.05, 1.0);
             let firm = match cmd.entity("firm") { Ok(EntityRef::Firm(f)) => Some(f), _ => None };
             if let Some(q) = w.warfare.campaigns.iter_mut().find(|q| q.by == me && q.war == i as u32 && q.target == k) { q.effort = effort; q.manual = true; q.firm = firm; q.foe = t; out.data = json!({"campaign": q.id}); }
@@ -245,8 +245,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, b: &Book, cmd: &Command) -> Result<Outcom
         }
         "escalate" => {
             let (i, t) = target(w, ctx, cmd)?;
-            let rung = Rung::parse(cmd.str("rung")?).ok_or("nieznany szczebel")?;
-            let at = if cmd.params.get("region").is_some_and(|v| !v.is_null()) { let r = region(w, ctx, cmd)?; if w.region_loc[r.i()].0 != t { return Err("wskaż region przeciwnika".into()); } Some(r) } else { None };
+            let rung = Rung::parse(cmd.str("rung")?).ok_or("unknown rung")?;
+            let at = if cmd.params.get("region").is_some_and(|v| !v.is_null()) { let r = region(w, ctx, cmd)?; if w.region_loc[r.i()].0 != t { return Err("choose an enemy region".into()); } Some(r) } else { None };
             let k = match w.warfare.ladders.iter().position(|l| l.war == i as u32 && l.who == me) { Some(k) => k, None => { w.warfare.ladders.push(Ladder { war: i as u32, who: me, foe: t, since: today, ..Default::default() }); w.warfare.ladders.len() - 1 } };
             w.warfare.ladders[k].foe = t;
             let ok = nuclear::climb(w, ctx, b, k, rung, at, Some(cause));

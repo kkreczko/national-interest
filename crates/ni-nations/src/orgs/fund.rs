@@ -102,12 +102,12 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let mut p = Preview::default();
     match cmd.action.trim_start_matches("nations.") {
         "fund_program" => {
-            if !w.orgs.member("fund", me) { return Err("nie należymy do Międzynarodowego Funduszu Walutowego".into()); }
-            if current(w, me).is_some() { return Err("mamy już program Funduszu".into()); }
-            if owing(w, me) { return Err("najpierw spłaćmy poprzedni program".into()); }
-            if c.econ.x.cur.imf.is_some() { return Err("trwa już pożyczka na rezerwy walutowe z Funduszu".into()); }
-            if w.orgs.programmes.iter().any(|q| q.country == me && matches!(q.phase, LoanPhase::Refused | LoanPhase::Broken) && w.date.months_since(q.asked) < 12) { return Err("Fundusz niedawno odmówił; trzeba poczekać rok".into()); }
-            if need(c) < 0.2 { return Err("Fundusz ratuje tylko państwa w kryzysie".into()); }
+            if !w.orgs.member("fund", me) { return Err("we do not belong to the International Monetary Fund".into()); }
+            if current(w, me).is_some() { return Err("we already have a Fund programme".into()); }
+            if owing(w, me) { return Err("we must repay the previous programme first".into()); }
+            if c.econ.x.cur.imf.is_some() { return Err("a Fund loan for currency reserves is already running".into()); }
+            if w.orgs.programmes.iter().any(|q| q.country == me && matches!(q.phase, LoanPhase::Refused | LoanPhase::Broken) && w.date.months_since(q.asked) < 12) { return Err("the Fund refused recently; we must wait a year".into()); }
+            if need(c) < 0.2 { return Err("the Fund rescues only states in crisis".into()); }
             let share = cmd.num("share")?.clamp(0.005, 0.15);
             let plan = proposal(w, ctx, me, share);
             let (list, support) = creditors(w, ctx, &plan);
@@ -121,11 +121,11 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.warnings.push("warn.fund_terms".into());
         }
         "fund_comply" => {
-            let i = current(w, me).filter(|i| w.orgs.programmes[*i].phase != LoanPhase::Asked).ok_or("nie mamy programu Funduszu")?;
+            let i = current(w, me).filter(|i| w.orgs.programmes[*i].phase != LoanPhase::Asked).ok_or("we have no Fund programme")?;
             let k = cmd.str("condition")?;
-            let x = w.orgs.programmes[i].conditions.iter().find(|x| x.key == k).ok_or("Fundusz tego od nas nie wymaga")?;
-            if met(w, ctx, me, x) { return Err("ten warunek jest już spełniony".into()); }
-            if let Some((_, _, q)) = route(w, ctx, me, x, cmd.source) { p = q; } else if ctx.systems.iter().any(|s| s.id() == "politics") && x.key != "float" { return Err("parlament i rząd nie mogą teraz przyjąć tej ustawy".into()); } else {
+            let x = w.orgs.programmes[i].conditions.iter().find(|x| x.key == k).ok_or("the Fund does not require this of us")?;
+            if met(w, ctx, me, x) { return Err("this condition has already been met".into()); }
+            if let Some((_, _, q)) = route(w, ctx, me, x, cmd.source) { p = q; } else if ctx.systems.iter().any(|s| s.id() == "politics") && x.key != "float" { return Err("parliament and the government cannot pass this law now".into()); } else {
                 p.cost.capital = 6.0;
                 for e in ctx.exposure(w, me, &ops(w, me, x)).into_iter().take(10) { if e.magnitude > 0.0 { p.winners.push((e.target, e.magnitude, e.key)); } else { p.losers.push((e.target, e.magnitude, e.key)); } }
             }
@@ -133,13 +133,13 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         _ => {
             let k = cmd.str("sector")?;
-            if !SECTORS.contains(&k) { return Err("nieznany krok".into()); }
-            if !w.orgs.member("fund", me) { return Err("nie należymy do Banku Światowego".into()); }
+            if !SECTORS.contains(&k) { return Err("unknown step".into()); }
+            if !w.orgs.member("fund", me) { return Err("we do not belong to the World Bank".into()); }
             let rich = gdp_usd(w, me) * 1000.0 / c.population().max(1.0);
-            if rich > 15_000.0 { return Err("Bank Światowy pożycza tylko biedniejszym państwom".into()); }
-            if w.orgs.loans.iter().any(|l| l.country == me && !l.closed && l.drawn < l.total) { return Err("poprzednia pożyczka Banku jeszcze trwa".into()); }
-            if w.orgs.isolated(me) > 0.45 { return Err("Bank Światowy nie rozmawia z państwem w izolacji".into()); }
-            if c.econ.x.default_months > 0 { return Err("państwo niewypłacalne nie dostanie takiej pożyczki".into()); }
+            if rich > 15_000.0 { return Err("the World Bank lends only to poorer states".into()); }
+            if w.orgs.loans.iter().any(|l| l.country == me && !l.closed && l.drawn < l.total) { return Err("the previous Bank loan is still running".into()); }
+            if w.orgs.isolated(me) > 0.45 { return Err("the World Bank does not deal with an isolated state".into()); }
+            if c.econ.x.default_months > 0 { return Err("a state in default cannot get such a loan".into()); }
             let share = cmd.num("share")?.clamp(0.002, 0.04);
             p.cost.capital = 3.0;
             p.effects.insert("yearly_spending".into(), share / 3.0);
@@ -162,9 +162,9 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             done("result.fund_asked", cause, args! {})
         }
         "fund_comply" => {
-            let i = current(w, me).ok_or("nie mamy programu Funduszu")?;
+            let i = current(w, me).ok_or("we have no Fund programme")?;
             let k = cmd.str("condition")?;
-            let x = w.orgs.programmes[i].conditions.iter().find(|x| x.key == k).cloned().ok_or("Fundusz tego od nas nie wymaga")?;
+            let x = w.orgs.programmes[i].conditions.iter().find(|x| x.key == k).cloned().ok_or("the Fund does not require this of us")?;
             if let Some((s, order, _)) = route(w, ctx, me, &x, cmd.source) { return ctx.systems[s].apply(w, ctx, &order); }
             let cause = w.cause(Some(me), "cause.fund_reform", args! {"country" => cref(me), "what" => format!("#fund.condition.{k}")}, false);
             let list = ops(w, me, &x);

@@ -129,7 +129,7 @@ pub fn query(w: &World, ctx: &Ctx, b: &Book, v: Viewer, method: &str, p: &Value)
     let id = |k: &str| p[k].as_u64().or_else(|| p[k].as_f64().map(|x| x as u64)).map(|x| x as u32);
     Some(match method {
         "overview" => {
-            let Some(c) = me else { return Some(Err("podaj państwo".into())) };
+            let Some(c) = me else { return Some(Err("choose a country".into())) };
             let co = w.country(c);
             let f = &co.forces;
             let own = v.sees(c);
@@ -153,17 +153,17 @@ pub fn query(w: &World, ctx: &Ctx, b: &Book, v: Viewer, method: &str, p: &Value)
             Ok(o)
         }
         "forces" => {
-            let Some(c) = me else { return Some(Err("podaj państwo".into())) };
-            if !v.sees(c) { return Some(Err("nie znamy szczegółów tych sił".into())); }
+            let Some(c) = me else { return Some(Err("choose a country".into())) };
+            if !v.sees(c) { return Some(Err("we do not know the details of these forces".into())); }
             let co = w.country(c);
             let bench: Vec<Value> = staff::officers(w).remove(&c).unwrap_or_default().into_iter().filter(|x| !co.forces.corps.iter().any(|q| q.commander == Some(x.1))).take(12).map(|x| person(w, c, x.1)).collect();
             let corps: Vec<Value> = co.forces.corps.iter().map(|q| json!({"id": q.id, "name": w.render(ctx.data, lang, "unit.corps", &args! {"n" => q.id + 1}), "commander": q.commander.map(|p| person(w, c, p)), "since": q.since, "won": q.won, "lost": q.lost, "units": co.forces.units.iter().filter(|u| u.corps == q.id).map(|u| unit(w, ctx, b, co, u, false)).collect::<Vec<_>>()})).collect();
             Ok(json!({"corps": corps, "officers": bench, "staff": !co.forces.staff_off}))
         }
         "unit" => {
-            let Some(u) = id("unit") else { return Some(Err("podaj związek".into())) };
-            let Some((c, x)) = w.countries.iter().find_map(|c| c.forces.units.iter().find(|x| x.id == u).map(|x| (c, x))) else { return Some(Err("nie ma takiego związku".into())) };
-            if v.sees(c.id) { Ok(unit(w, ctx, b, c, x, true)) } else { Err("nie znamy szczegółów tego związku".into()) }
+            let Some(u) = id("unit") else { return Some(Err("name a formation".into())) };
+            let Some((c, x)) = w.countries.iter().find_map(|c| c.forces.units.iter().find(|x| x.id == u).map(|x| (c, x))) else { return Some(Err("there is no such formation".into())) };
+            if v.sees(c.id) { Ok(unit(w, ctx, b, c, x, true)) } else { Err("we do not know the details of this formation".into()) }
         }
         "fronts" => Ok(json!(w.wars.iter().enumerate().filter(|(_, x)| x.until.is_none()).map(|(i, x)| json!({"war": i, "attackers": x.attackers, "defenders": x.defenders, "side": v.country.and_then(|c| side_of(x, c)), "score": r(x.score, 1), "sectors": w.warfare.sectors.iter().filter(|s| s.war == i as u32).map(|s| sector(w, ctx, b, s, v)).collect::<Vec<_>>(), "gains": w.warfare.gains.iter().filter(|(_, h)| h.war == i as u32).map(|(q, h)| json!({"region": q, "side": h.side, "share": r(h.share, 3)})).collect::<Vec<_>>()})).collect::<Vec<_>>())),
         "battles" => {
@@ -172,7 +172,7 @@ pub fn query(w: &World, ctx: &Ctx, b: &Book, v: Viewer, method: &str, p: &Value)
             l.sort_by_key(|x| (!x.active(), std::cmp::Reverse(x.id)));
             Ok(json!(l.into_iter().take(60).map(|x| brief(w, ctx, x, v)).collect::<Vec<_>>()))
         }
-        "battle" => { let Some(k) = id("battle") else { return Some(Err("podaj bitwę".into())) }; let Some(x) = w.warfare.battle(k) else { return Some(Err("nieznana bitwa".into())) }; if !v.omniscient && v.country.and_then(|c| side_of(&w.wars[x.war as usize], c)).is_none() { Ok(brief(w, ctx, x, v)) } else { Ok(scene(w, ctx, x, v, id("since"))) } }
+        "battle" => { let Some(k) = id("battle") else { return Some(Err("name a battle".into())) }; let Some(x) = w.warfare.battle(k) else { return Some(Err("unknown battle".into())) }; if !v.omniscient && v.country.and_then(|c| side_of(&w.wars[x.war as usize], c)).is_none() { Ok(brief(w, ctx, x, v)) } else { Ok(scene(w, ctx, x, v, id("since"))) } }
         "occupation" => {
             let own = |o: &Occupation| { let k = w.region_loc[o.region.i()].0; v.sees(o.by) || v.sees(k) };
             Ok(json!(w.warfare.occupations.iter().filter(|o| who("country").is_none_or(|c| o.by == c || w.region_loc[o.region.i()].0 == c)).map(|o| { let mut x = json!({"region": o.region, "name": w.name(ctx.data, EntityRef::Region(o.region), lang), "owner": w.region_loc[o.region.i()].0, "by": o.by, "since": o.since, "annexed": o.annexed, "policy": o.rule, "population": w.region(o.region).pop.total(), "damage": r(w.region(o.region).damage, 2)});

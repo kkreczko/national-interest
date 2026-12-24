@@ -51,11 +51,11 @@ impl Shared {
         let msg = crate::net::frame(&json!({"push": kind, "data": data}));
         self.clients.lock().unwrap().retain(|_, tx| tx.send(msg.clone()).is_ok());
     }
-    pub fn with<T>(&self, f: impl FnOnce(&Game) -> Result<T, String>) -> Result<T, String> { f(self.read().as_ref().ok_or("nie ma partii")?) }
+    pub fn with<T>(&self, f: impl FnOnce(&Game) -> Result<T, String>) -> Result<T, String> { f(self.read().as_ref().ok_or("there is no game")?) }
     pub fn with_idle<T>(&self, f: impl FnOnce(&mut Game) -> Result<T, String>) -> Result<T, String> {
         let mut g = self.write();
-        let g = g.as_mut().ok_or("nie ma partii")?;
-        if self.busy() || !g.engine.at_rest() { return Err("trwa liczenie tury".into()); }
+        let g = g.as_mut().ok_or("there is no game")?;
+        if self.busy() || !g.engine.at_rest() { return Err("the turn is being calculated".into()); }
         f(g)
     }
     pub fn era(&self, start: i32) -> Result<Arc<GameData>, String> {
@@ -69,7 +69,7 @@ impl Shared {
     pub fn notify(&self) { let _l = self.wake.0.lock().unwrap(); self.wake.1.notify_all(); }
 
     pub fn new_game(&self, p: &Value) -> Result<Value, String> {
-        if self.busy() { return Err("trwa liczenie tury".into()); }
+        if self.busy() { return Err("the turn is being calculated".into()); }
         let lang = p["lang"].as_str().unwrap_or("pl");
         let seed = p["seed"].as_u64().unwrap_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_nanos() as u64 >> 10));
         let mode: Mode = serde_json::from_value(p.get("mode").cloned().unwrap_or(json!("play"))).map_err(|e| e.to_string())?;
@@ -77,11 +77,11 @@ impl Shared {
         let data = self.era(start)?;
         let chosen = p["programme"].as_str().map(|id| crate::programme::find(&data, id).ok_or(format!("unknown programme {id}"))).transpose()?;
         if chosen.is_some() && start != self.data.start { return Err(format!("programme scenarios start in {}", self.data.start)); }
-        let country = p["country"].as_str().or(chosen.as_ref().and_then(|x| x["country"].as_str())).map(|k| data.find_country(k).ok_or(format!("nieznane państwo {k}"))).transpose()?;
-        if mode == Mode::Play && country.is_none() { return Err("wybierz państwo".into()); }
+        let country = p["country"].as_str().or(chosen.as_ref().and_then(|x| x["country"].as_str())).map(|k| data.find_country(k).ok_or(format!("unknown country {k}"))).transpose()?;
+        if mode == Mode::Play && country.is_none() { return Err("choose a country".into()); }
         let mut engine = crate::new_engine(data.clone(), seed, lang);
         if let Some(c) = country.filter(|_| mode != Mode::Observer) {
-            if !engine.world.country(c).full() { return Err("tym państwem nie można grać".into()); }
+            if !engine.world.country(c).full() { return Err("this country is not playable".into()); }
             engine.execute(control(&data, c, &Controller::Player { player: 0 }))?;
         }
         let programme = match (&chosen, country) {
@@ -89,7 +89,7 @@ impl Shared {
             _ => None,
         };
         for (iso, prof) in p["llm"].as_object().into_iter().flatten() {
-            let c = data.find_country(iso).ok_or(format!("nieznane państwo {iso}"))?;
+            let c = data.find_country(iso).ok_or(format!("unknown country {iso}"))?;
             if Some(c) != country { engine.execute(control(&data, c, &Controller::Llm { profile: prof.as_str().unwrap_or_default().into() }))?; }
         }
         let meta = Meta { name: p["name"].as_str().unwrap_or("Partia").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Gracz").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme };
@@ -108,7 +108,7 @@ impl Shared {
     }
     pub fn end_turn(&self, player: u8) -> Result<Value, String> {
         let months = self.with_idle(|g| {
-            let p = g.meta.players.iter_mut().find(|p| p.id == player).ok_or("nieznany gracz")?;
+            let p = g.meta.players.iter_mut().find(|p| p.id == player).ok_or("unknown player")?;
             p.ready = true;
             if g.meta.players.iter().any(|p| p.online && p.country.is_some() && !p.ready) { return Ok(0); }
             g.meta.players.iter_mut().for_each(|p| p.ready = false);
@@ -163,7 +163,7 @@ impl Shared {
         names.dedup();
         let back = names.iter().rev().any(|n| self.open(n).is_ok());
         self.auto.store(false, Ordering::SeqCst);
-        self.push("error", json!(if back { "błąd symulacji; przywrócono ostatni autozapis" } else { "błąd symulacji; wczytaj wcześniejszy zapis" }));
+        self.push("error", json!(if back { "simulation error; the last autosave was restored" } else { "simulation error; load an earlier save" }));
     }
     fn auto_prefix(seed: u64) -> String { format!("auto-{:x}-", seed & 0xffff_ffff) }
     fn month(&self) -> Option<u32> {
@@ -185,7 +185,7 @@ impl Shared {
 
     fn path(&self, name: &str, ext: &str) -> Result<PathBuf, String> {
         let clean: String = name.trim().chars().filter(|c| c.is_alphanumeric() || " -_".contains(*c)).take(60).collect();
-        if clean.is_empty() { return Err("podaj nazwę zapisu".into()); }
+        if clean.is_empty() { return Err("enter a save name".into()); }
         Ok(self.saves.join(format!("{clean}.{ext}")))
     }
     fn parts(&self, g: &Game, name: &str) -> Result<(Vec<u8>, String, PathBuf, PathBuf), String> {
@@ -200,7 +200,7 @@ impl Shared {
     }
     pub fn settle(&self) {
         let t = self.saving.lock().unwrap_or_else(|e| e.into_inner()).take();
-        if let Some(e) = t.and_then(|t| t.join().unwrap_or_else(|_| Err("zapis nieudany".into())).err()) { self.push("error", json!(e)); }
+        if let Some(e) = t.and_then(|t| t.join().unwrap_or_else(|_| Err("saving failed".into())).err()) { self.push("error", json!(e)); }
     }
     fn autosave(&self, g: &Game) {
         self.settle();
@@ -231,14 +231,14 @@ impl Shared {
         json!(v.into_iter().map(|x| x.1).collect::<Vec<_>>())
     }
     pub fn load(&self, name: &str) -> Result<Value, String> {
-        if self.busy() { return Err("trwa liczenie tury".into()); }
+        if self.busy() { return Err("the turn is being calculated".into()); }
         self.open(name)
     }
     fn open(&self, name: &str) -> Result<Value, String> {
         self.settle();
-        let read = |ext| self.path(name, ext).and_then(|p| fs::read(p).map_err(|_| format!("nie ma zapisu „{name}”")));
-        let head: Value = serde_json::from_slice(&read("json")?).map_err(|e| format!("uszkodzony zapis: {e}"))?;
-        let meta: Meta = serde_json::from_value(head["meta"].clone()).map_err(|e| format!("uszkodzony zapis: {e}"))?;
+        let read = |ext| self.path(name, ext).and_then(|p| fs::read(p).map_err(|_| format!("there is no save “{name}”")));
+        let head: Value = serde_json::from_slice(&read("json")?).map_err(|e| format!("damaged save: {e}"))?;
+        let meta: Meta = serde_json::from_value(head["meta"].clone()).map_err(|e| format!("damaged save: {e}"))?;
         let engine = Engine::load(self.era(meta.start)?, crate::systems(), crate::brain(), &read("nis")?)?;
         self.install(Game { engine, meta });
         self.with(|g| Ok(self.status(g)))
@@ -249,7 +249,7 @@ fn store(raw: &[u8], head: &str, nis: &std::path::Path, meta: &std::path::Path) 
     for (p, bytes) in [(nis, Engine::pack(raw)?), (meta, head.as_bytes().to_vec())] {
         let mut tmp = p.as_os_str().to_owned();
         tmp.push(format!(".{}.tmp", std::process::id()));
-        fs::write(&tmp, bytes).and_then(|_| fs::rename(&tmp, p)).map_err(|e| format!("zapis nieudany: {e}"))?;
+        fs::write(&tmp, bytes).and_then(|_| fs::rename(&tmp, p)).map_err(|e| format!("saving failed: {e}"))?;
     }
     Ok(())
 }

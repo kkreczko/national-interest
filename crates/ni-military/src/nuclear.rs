@@ -43,7 +43,7 @@ pub fn enrich(c: &mut Country, usd: f64) -> bool {
     ready
 }
 pub fn obstacle(c: &Country) -> Option<&'static str> {
-    if c.military.nukes > 0 { Some("mamy już arsenał") }
+    if c.military.nukes > 0 { Some("we already have an arsenal") }
     else if !knows(c) { Some("nasza nauka jądrowa jest zbyt słaba: najpierw badania nad technologią jądrową") }
     else if c.forces.arsenal.material >= 1.0 && !designed(c) { Some("mamy już materiał, brakuje konstrukcji głowicy: potrzebny przełom „bomba atomowa” w badaniach") }
     else { None }
@@ -197,7 +197,7 @@ fn blast(w: &mut World, b: &Book, r: RegionId, by: CountryId, damage: f64, death
 pub fn strike(w: &mut World, ctx: &Ctx, b: &Book, from: CountryId, r: RegionId, blow: Blow, cause: CauseId) -> Result<bool, String> {
     let to = w.region_loc[r.i()].0;
     let m = &w.country(from).military;
-    if m.nukes == 0 { return Err("to państwo nie ma broni jądrowej".into()); }
+    if m.nukes == 0 { return Err("this country has no nuclear weapons".into()); }
     let whole = blow != Blow::Tactical;
     let reliable = m.nuke_reliability;
     let volley = match blow { Blow::Tactical => 1, Blow::Counterforce => (m.nukes / 3).clamp(1, 900), Blow::Cities => (m.nukes / 2).clamp(1, 600) };
