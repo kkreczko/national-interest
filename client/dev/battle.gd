@@ -81,9 +81,144 @@ func _run() -> void:
 		await _map()
 	if not live.is_empty():
 		live.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.men[0] + a.men[1] > b.men[0] + b.men[1])
+		if OS.has_environment("NI_GROUND"):
+			await _sort(live, int(OS.get_environment("NI_GROUND")))
 		await _battle(int(live[0].id))
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	get_tree().quit()
+
+func _sort(live: Array, kind: int) -> void:
+	var count := {}
+	for x: Dictionary in live:
+		var d: Variant = await _ask("military.battle", {"battle": x.id})
+		count[int(x.id)] = d.field.cells.count(float(kind)) if d.has("field") else -1
+	live.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return count[int(a.id)] > count[int(b.id)])
+
+func _click(at: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
+	_push(at, button, true)
+	await get_tree().process_frame
+	_push(at, button, false)
+	await _wait(0.4)
+
+func _push(at: Vector2, button: MouseButton, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.position = at
+	e.global_position = at
+	e.button_index = button
+	e.pressed = down
+	get_viewport().push_input(e)
+
+func _move(at: Vector2, held := 0) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = at
+	e.global_position = at
+	e.button_mask = held
+	get_viewport().push_input(e)
+	await get_tree().process_frame
+
+func _key(code: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = down
+		get_viewport().push_input(e)
+	await _wait(0.3)
+
+func _check(name: String, ok: bool) -> void:
+	print("PRÓBA ", "dobrze " if ok else "ŹLE ", name)
+
+func _hands(v: Control) -> void:
+	var f: Control = v.field
+	var own: Array = f.units.keys().filter(func(k: int) -> bool: return int(f.units[k].d.side) == v.mine and f.units[k].d.fate == "fighting")
+	var spot := func(k: int) -> Vector2: return f.position + (f.units[k].p - f.focus) * f.zoom + f.size * 0.5
+	await _move(spot.call(own[0]))
+	await _wait(0.4)
+	_check("podpowiedź", v._tip.visible)
+	await _click(spot.call(own[0]))
+	_check("zaznaczenie", f.selected.size() == 1)
+	var from: Vector2 = f.position + Vector2(100, 40)
+	_push(from, MOUSE_BUTTON_LEFT, true)
+	await _move(from + Vector2(60, 200), MOUSE_BUTTON_MASK_LEFT)
+	await _move(f.position + Vector2(420, 640), MOUSE_BUTTON_MASK_LEFT)
+	await _shot("box", 0.1)
+	_push(f.position + Vector2(420, 640), MOUSE_BUTTON_LEFT, false)
+	await _wait(0.2)
+	_check("ramka %d" % f.selected.size(), f.selected.size() > 1)
+	var before: float = f.zoom
+	_push(from, MOUSE_BUTTON_WHEEL_UP, true)
+	_check("kółko", f.zoom > before)
+	var was: Vector2 = f.focus
+	_push(from, MOUSE_BUTTON_RIGHT, true)
+	var drag := InputEventMouseMotion.new()
+	drag.position = from + Vector2(-80, -30)
+	drag.relative = Vector2(-80, -30)
+	get_viewport().push_input(drag)
+	_push(from + Vector2(-80, -30), MOUSE_BUTTON_RIGHT, false)
+	_check("przesuwanie", f.focus != was)
+	await _key(KEY_F)
+	_check("całe pole", f._fitted)
+	for o in [["line", KEY_2], ["artillery", KEY_4], ["reserve", KEY_3], ["axis", KEY_1]]:
+		await _key(o[1])
+		_check("wybór rozkazu " + o[0], f.order == o[0])
+		var at: Vector2 = f.position + f.screen(Vector2(f.wide * 0.6, 22.0))
+		await _move(at)
+		await _click(at)
+		await _wait(0.5)
+		var p: Dictionary = v.scene.plans[v.mine]
+		print("plan ", p, " ", v._hint_text.text)
+		_check("rozkaz " + o[0], p.manual and f.order == "" and (o[0] != "line" or absf(p.line - 22.0) < 0.5) and (o[0] != "axis" or absf(p.axis - f.wide * 0.6) < 0.5))
+	await _key(KEY_7)
+	_check("sztab", not v.scene.plans[v.mine].manual)
+	await _key(KEY_SPACE)
+	await _wait(1.0)
+	_check("odtwarzanie", v.playing)
+	await _key(KEY_SPACE)
+	_check("pauza", not v.playing)
+	await _key(KEY_6)
+	_check("odwrót czeka na potwierdzenie", v._retreating and v.scene.plans[v.mine].intent != "retreat")
+	await _key(KEY_ESCAPE)
+	_check("anulowanie", not v._retreating and is_instance_valid(v))
+	await _key(KEY_ESCAPE)
+	if is_instance_valid(v) and ui._battle == v:
+		await _key(KEY_ESCAPE)
+	await _wait(0.3)
+	_check("zamknięcie", ui._battle == null)
+
+func _marker() -> void:
+	for m in get_tree().get_nodes_in_group("map"):
+		Game.show_layer("war")
+		await _wait(2.5)
+		var spots: Array = m.war._spots
+		_check("znaczniki bitew %d" % spots.size(), not spots.is_empty())
+		await _move(spots[-1][0])
+		await _wait(0.2)
+		await _shot("hover")
+		await _click(spots[-1][0])
+		await _wait(1.0)
+		_check("otwarcie z mapy", ui._battle != null and int(ui._battle.battle) == int(spots[-1][1]))
+		if ui._battle:
+			ui._battle.close()
+
+func _tempo(v: Control) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	for part in ["bezruch", "walka"]:
+		if part == "walka":
+			v._run(48)
+		await _wait(0.3)
+		var frames := Engine.get_frames_drawn()
+		var t0 := Time.get_ticks_usec()
+		var cpu := 0.0
+		var worst := 0.0
+		var n := 0
+		while Time.get_ticks_usec() - t0 < 4000000:
+			await get_tree().process_frame
+			var c := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+			cpu += c
+			worst = maxf(worst, c)
+			n += 1
+		print("TEMPO ", part, " klatek/s ", snappedf((Engine.get_frames_drawn() - frames) / 4.0, 0.1), " skrypty ms ", snappedf(cpu / n, 0.01), " najgorzej ", snappedf(worst, 0.01), " wywołań ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " węzłów ", Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 
 func _map() -> void:
 	for m in get_tree().get_nodes_in_group("map"):
@@ -108,6 +243,13 @@ func _battle(id: int) -> void:
 	print("bitwa ", id, " ", v.scene.name, " strona ", v.mine, " jednostek ", v.scene.get("units", []).size())
 	if want.has("start"):
 		await _shot("start")
+	if want.has("tempo"):
+		await _tempo(v)
+	if want.has("hands"):
+		await _hands(v)
+		if want.has("marker"):
+			await _marker()
+		return
 	if want.has("steps") and v.command:
 		v._run(24)
 		await _wait(1.0)

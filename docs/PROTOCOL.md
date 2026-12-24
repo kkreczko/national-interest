@@ -271,11 +271,12 @@ Odcinek frontu (`sectors[]`): `id`, `ends[2]` (region po stronie napastników i 
 
 `military.battle` zwraca skrót (`id, war, sector, region, name, attacker, lead, side, limited, started, hour, active, men, losses, front_km, gear_lost, civilian, commanders, verdict`), a uczestnikom i obserwatorowi także:
 
-- `field`: `width` i `depth` w kilometrach, `cols` × `rows` komórek w `cells` (wierszami, pierwszy wiersz przy y = 0), `legend` z nazwami typów (`open, forest, town, hills, water, marsh, works`), `start` (linia wyjściowa natarcia, 10 km), `tick_hours` (krok symulacji, 4 h), `limit` (najdłuższy czas w godzinach), `mud`, `snow`, `fort`, `night`.
+- `field`: `width` i `depth` w kilometrach, `cols` × `rows` komórek w `cells` (wierszami, pierwszy wiersz przy y = 0), `legend` z nazwami typów (`open, forest, town, hills, water, marsh, works`), `start` (linia wyjściowa natarcia, 10 km), `tick_hours` (krok symulacji, 4 h), `limit` (najdłuższy czas w godzinach), `gain` (przesunięcie frontu w km, które daje zdobyty teren), `breakthrough` (y, na którym natarcie przełamuje obronę), `mud`, `snow`, `fort`, `night`.
 - `units[]`: jeden element to batalion lub grupa batalionów. `id` (stały numer w obrębie bitwy), `side`, `owner`, `arm`, `x`, `y`, `strength` (część etatu), `men`, `fate` (`fighting|broken|withdrawn|destroyed`), `seen` (0–1, jak dobrze widzi go przeciwnik), `hit` (dostał w ostatnim kroku), `range` w km. Własne mają też `morale, org, ammo, dug, task` (`hold|advance|support|reserve|fallback`), `goal[x, y]`, `unit` (numer związku) i `name`.
 - Cudze oddziały pojawiają się dopiero przy `seen` ≥ 0,25, z rozmytym położeniem i zaokrągloną liczebnością. `hidden: true` oznacza, że czegoś jeszcze nie wykryto.
 - `plans[2]`: rozkazy naszej strony `{intent: defend|assault|retreat, axis, breadth, line, commit, reserve_x, fire[x, y], air, manual}`, u przeciwnika `null`.
 - `grade[2]` (zwartość), `supply[2]`, `recon`, `air[2]`, `advance_left` (ile godzin można jeszcze rozegrać), `log[{hour, text}]`.
+- `outlook`: szacunek szans napastnika (0,05–0,95, co 0,05) z siły, zwartości i przesunięcia frontu; po rozstrzygnięciu `null`. Uczestnik dostaje ocenę z błędem, który rośnie przy słabym rozpoznaniu i zmienia się raz na dobę.
 
 Napastnik zawsze zaczyna przy y = 0 i idzie w stronę rosnącego y, niezależnie od tego, czy to strona 0, czy 1: decyduje `attacker`.
 
