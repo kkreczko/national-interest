@@ -13,7 +13,7 @@ pub fn source(w: &World, cause: CauseId) -> u64 {
     let text = format!("{}{}", c.key, serde_json::to_string(&c.args).unwrap_or_default());
     text.bytes().fold(0xcbf29ce484222325, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3))
 }
-const DRIVERS: [&str; 18] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.critical_press", "why.fatigue", "why.decisions", "why.institutions", "why.faith", "why.clergy", "why.kinship", "why.pandemic", "why.ills"];
+const DRIVERS: [&str; 19] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.critical_press", "why.fatigue", "why.decisions", "why.institutions", "why.faith", "why.clergy", "why.kinship", "why.pandemic", "why.ills", "why.refugees"];
 
 pub fn init(c: &mut Country, base: Views, policy: Views) {
     let mean = c.regions.iter().map(|r| r.pop.total()).sum::<f64>() / c.regions.iter().map(|r| r.area).sum::<f64>().max(1.0);
@@ -68,6 +68,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], war: bool) {
     let before = average(c, |g| g.approval);
     let migrants = (c.society.migration.max(0.0) / c.regions.iter().map(|r| r.pop.total()).sum::<f64>().max(1e-9)).min(0.03);
     let ill = ills::burden(c);
+    let strain = c.society.refuge.strain;
     let local: Vec<[f64; 4]> = c.regions.iter().map(|r| { let f = faith::mood(c, r); [f[0], f[1], f[2], plague::mood(c)] }).collect();
     for (r, local) in c.regions.iter_mut().zip(local) {
         let damage = r.damage;
@@ -93,6 +94,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], war: bool) {
                 g.shock,
                 reform.get(k).copied().unwrap_or(0.0),
                 local[0], local[1], local[2], local[3], ill * sick,
+                -strain * (0.3 + 0.45 * g.views[1]).clamp(-0.1, 0.9),
             ];
             let target = (BASE + parts.iter().sum::<f64>()).clamp(0.02, 0.97);
             for (n, x) in now.iter_mut().zip(parts) { *n += x * g.size; }

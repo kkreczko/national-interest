@@ -127,6 +127,17 @@ Zdarzenia: `plague.alarm|leak|known|variant|variant_worse|vaccine|over|endemic|h
 ### Pokolenia (`society.generations {country}`)
 `span` (długość rocznika w latach), `cohorts[{born, until, age[2], size, weight` (siła głosu)`, views, trust, protest, marks[{kind, name, text, weight, year, about, estimated}], foes[{country, name, feeling}], votes[{party, name, share, color}]}]`, `feelings[{country, name, feeling, relation}]` (nastawienie całego społeczeństwa), `live[{year, kind, name, weight}]` (doświadczenia przeżywane w trakcie partii).
 
+### Refugees (`society.refuge {country}`)
+People flee regions that become dangerous: fighting and city strikes (`Region.damage`), occupation, riots, religious persecution and sectarian violence (the faith module), and economic collapse. Danger counts only as the rise above the state of the region at the start of the game, so a war that is already running at the start does not restart the exodus; it is the deterioration that moves people. Those who can stay in the country go to its calmest regions, the rest cross the border.
+
+Fields: `displaced` (internally displaced, thousands), `abroad` (our people who fled abroad), `guests` (refugees hosted here), `strain` 0–1 (social tension over hosting them), `closed` 0–1 (how tightly the border is shut to refugees), `camps` 0–1 (level of support spending), `cost` (last month's bill), `left_year`, `came_year`, `back_year` (yearly rates), `hosted[{country, name, people}]` and `ours[{country, name, people}]` (stocks by origin and by host), `danger[{region, name, danger}]` (the most dangerous regions of this country).
+
+Where people go depends on distance, the size and wealth of the host, its `immigration` and `border_control` policies, how close its faiths are to the newcomers', the diaspora already there, and the host's own `closed` level. Hosting costs money every month (budget line `refugees`), raises `strain` the faster the arrivals are and the more distant the cultures, feeds the `why.refugees` driver of public opinion, pushes up unrest and radicalism, and changes the faith composition of the host's regions. When the danger at home falls, part of the people go back every month.
+
+Action: `society.refugees {method: open|camps|close, budget?}` — `close` turns people back (the stream bends to the neighbours, relations with the countries they flee from worsen), `open` lifts that, `camps` sets the yearly support spending as a share of GDP.
+
+Events: `refuge.flight`, `refuge.wave`, `refuge.strain`, `refuge.return`, `refuge.policy_open|policy_close|policy_camps`.
+
 ## Polityka wewnętrzna (`politics.*`)
 Parametry `country` (kod ISO, numer albo `country:<id>`, domyślnie państwo gracza) i `lang`. Metody oznaczone (W) działają tylko dla własnego państwa. Partia w wynikach to zawsze `{id, ref, name, short, color}`, osoba `{id|null, name}`.
 

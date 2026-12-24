@@ -1798,5 +1798,17 @@
  [
   "żaden z zaznaczonych oddziałów nie może już wykonać rozkazu",
   "none of the selected units can carry out the order any more"
+ ],
+ [
+  "granica dla uchodźców jest już zamknięta",
+  "the border is already closed to refugees"
+ ],
+ [
+  "granica jest otwarta",
+  "the border is already open to refugees"
+ ],
+ [
+  "nie przyjmujemy teraz uchodźców",
+  "we are not hosting refugees right now"
  ]
 ]
