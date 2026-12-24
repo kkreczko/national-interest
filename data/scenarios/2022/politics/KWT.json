@@ -1,0 +1,106 @@
+{
+ "parties": [
+  {
+   "short": "DWR",
+   "name_pl": "Dwór emira",
+   "name_en": "Emir's Court",
+   "color": "#007a3d",
+   "leader": "",
+   "female": false,
+   "views": [
+    0.25,
+    0.35,
+    0.75,
+    0.05
+   ],
+   "seats": 25,
+   "vote": 1.0,
+   "polls": 0.4,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "KUP",
+   "name_pl": "Rody kupieckie",
+   "name_en": "Merchant Families",
+   "color": "#3a6ea5",
+   "leader": "",
+   "female": false,
+   "views": [
+    0.7,
+    0.05,
+    0.25,
+    -0.4
+   ],
+   "seats": 8,
+   "vote": 0.0,
+   "polls": 0.15,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "ISL",
+   "name_pl": "Blok islamski",
+   "name_en": "Islamic Bloc",
+   "color": "#2e7d32",
+   "leader": "",
+   "female": false,
+   "views": [
+    -0.25,
+    0.9,
+    0.25,
+    0.25
+   ],
+   "seats": 9,
+   "vote": 0.0,
+   "polls": 0.22,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "PLE",
+   "name_pl": "Blok plemienny",
+   "name_en": "Tribal Bloc",
+   "color": "#a67c52",
+   "leader": "",
+   "female": false,
+   "views": [
+    -0.45,
+    0.7,
+    0.1,
+    0.2
+   ],
+   "seats": 8,
+   "vote": 0.0,
+   "polls": 0.23,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "next_election": "2024-12",
+ "ruler": {
+  "name": "",
+  "born": 1937,
+  "heir": {
+   "name": "",
+   "born": 1940
+  },
+  "clarity": 0.75
+ }
+}

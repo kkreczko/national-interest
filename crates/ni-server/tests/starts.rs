@@ -1,0 +1,96 @@
+use ni_core::{genesis::{new_world, START_YEAR}, prelude::*};
+use ni_server::game::Shared;
+use std::{collections::BTreeMap, path::Path, sync::Arc};
+
+fn load(year: i32) -> Arc<GameData> { Arc::new(GameData::load_start(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data").as_path(), year).unwrap()) }
+fn members(d: &GameData, bloc: &str) -> usize { d.countries.iter().filter(|c| c.blocs.iter().any(|b| b == bloc)).count() }
+fn within(what: &str, got: f64, want: f64, by: f64) { assert!((got / want - 1.0).abs() <= by, "{what}: {got:.3} zamiast {want:.3}"); }
+
+const FACTS: [(i32, &str, f64, f64, f64, f64); 32] = [
+    (2000, "USA", 10_000.0, 282.0, 0.56, 0.042), (2000, "CHN", 1_250.0, 1_262.0, 0.23, 0.035), (2000, "DEU", 2_050.0, 82.2, 0.60, 0.083), (2000, "POL", 172.0, 38.4, 0.39, 0.145),
+    (2000, "RUS", 240.0, 147.0, 0.90, 0.12), (2000, "JPN", 4_800.0, 126.7, 1.20, 0.047), (2000, "IND", 465.0, 1_050.0, 0.71, 0.076), (2000, "BRA", 630.0, 174.0, 0.62, 0.105),
+    (2008, "USA", 14_600.0, 303.0, 0.64, 0.052), (2008, "CHN", 4_100.0, 1_325.0, 0.29, 0.042), (2008, "DEU", 3_600.0, 82.2, 0.64, 0.08), (2008, "POL", 480.0, 38.1, 0.44, 0.084),
+    (2008, "RUS", 1_500.0, 142.8, 0.08, 0.062), (2008, "JPN", 4_850.0, 128.0, 1.55, 0.039), (2008, "IND", 1_210.0, 1_190.0, 0.74, 0.076), (2008, "BRA", 1_540.0, 191.0, 0.63, 0.088),
+    (2014, "USA", 17_200.0, 317.0, 1.04, 0.068), (2014, "CHN", 10_100.0, 1_368.0, 0.37, 0.043), (2014, "DEU", 3_820.0, 80.8, 0.78, 0.05), (2014, "POL", 530.0, 38.0, 0.56, 0.097),
+    (2014, "RUS", 2_170.0, 143.7, 0.12, 0.053), (2014, "JPN", 5_050.0, 127.3, 2.1, 0.038), (2014, "IND", 1_950.0, 1_300.0, 0.68, 0.075), (2014, "BRA", 2_460.0, 201.0, 0.6, 0.07),
+    (2022, "USA", 24_800.0, 333.0, 1.24, 0.045), (2022, "CHN", 18_000.0, 1_412.0, 0.7, 0.053), (2022, "DEU", 4_200.0, 83.4, 0.68, 0.034), (2022, "POL", 690.0, 37.4, 0.53, 0.031),
+    (2022, "RUS", 2_050.0, 145.0, 0.165, 0.043), (2022, "JPN", 4_650.0, 125.3, 2.3, 0.027), (2022, "IND", 3_250.0, 1_415.0, 0.84, 0.065), (2022, "BRA", 1_800.0, 210.0, 0.89, 0.113),
+];
+
+#[test]
+fn every_year_starts_from_its_own_figures() {
+    let root = load(START_YEAR).root.clone();
+    assert_eq!(GameData::starts(&root), vec![2000, 2008, 2014, 2022, START_YEAR]);
+    assert!(GameData::load_start(&root, 1871).is_err());
+    let mut worlds: BTreeMap<i32, Engine> = BTreeMap::new();
+    for (y, iso, gdp, people, debt, jobless) in FACTS {
+        let e = worlds.entry(y).or_insert_with(|| ni_server::new_engine(load(y), 3, "pl"));
+        let (d, w) = (&e.data, &e.world);
+        assert_eq!((w.date, w.settings.start), (Date::new(y, 1), Date::new(y, 1)));
+        let c = w.country(d.find_country(iso).unwrap());
+        let tag = |k: &str| format!("{iso} {y} {k}");
+        let known = d.countries[d.find_country(iso).unwrap().i()].ind("gdp_musd") / 1e3;
+        within(&tag("PKB w danych"), known, gdp, 0.1);
+        within(&tag("PKB w grze"), c.econ.m.gdp / c.econ.m.fx / 1e3, known, 0.15);
+        within(&tag("ludność"), c.population() / 1e3, people, 0.03);
+        within(&tag("dług"), c.econ.m.debt / c.econ.m.gdp, debt, 0.15);
+        assert!((c.econ.m.unemployment - jobless).abs() < 0.015, "{}: {:.3} zamiast {jobless}", tag("bezrobocie"), c.econ.m.unemployment);
+    }
+}
+
+#[test]
+fn blocs_borders_and_money_match_the_date() {
+    for (y, eu, nato, euro) in [(2000, 15, 19, 11), (2008, 27, 26, 15), (2014, 28, 28, 18), (2022, 27, 30, 19)] {
+        let d = load(y);
+        assert_eq!((members(&d, "EU"), members(&d, "NATO"), members(&d, "EUROZONE")), (eu, nato, euro), "{y}");
+        let has = |iso: &str, b: &str| d.countries[d.find_country(iso).unwrap().i()].blocs.iter().any(|x| x == b);
+        assert_eq!(has("POL", "EU"), y >= 2008);
+        assert_eq!(has("GBR", "EU"), y < 2022);
+        for c in d.countries.iter().filter(|c| c.blocs.iter().any(|b| b == "EUROZONE")) { assert_eq!(c.currency.code, "EUR", "{y} {}", c.iso3); }
+        assert_eq!(d.countries[d.find_country("HRV").unwrap().i()].currency.code, "HRK");
+        let w = new_world(&d, 1, "pl");
+        let held = |r: &str| w.region(d.find_region(r).unwrap()).occupied_by;
+        assert_eq!(held("UKR-CRI").is_some(), y == 2022, "{y}");
+        assert_eq!(held("UKR-DON"), None);
+        assert_eq!(w.wars.len(), match y { 2000 => 3, 2022 => 2, _ => 0 });
+        for iso in ["USA", "RUS"] { assert!(w.country(d.find_country(iso).unwrap()).full()); }
+    }
+}
+
+#[test]
+fn today_ignores_the_scenarios() {
+    let (a, b) = (load(START_YEAR), Arc::new(GameData::load(&load(START_YEAR).root).unwrap()));
+    let raw: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(a.root.join("world/countries.json")).unwrap()).unwrap();
+    for (c, r) in a.countries.iter().zip(&raw) { assert_eq!((c.ind("gdp_musd"), c.ind("population")), (r["ind"]["gdp_musd"].as_f64().unwrap(), r["ind"]["population"].as_f64().unwrap())); }
+    let text = |d: &GameData| serde_json::to_string(&new_world(d, 7, "pl")).unwrap();
+    assert!(text(&a) == text(&b));
+}
+
+fn two_years(y: i32) {
+    let d = load(y);
+    let mut e = ni_server::new_engine(d, 11, "pl");
+    e.paranoid = true;
+    for _ in 0..24 { e.step_month(&[]); }
+    assert_eq!(e.world.date, Date::new(y + 2, 1));
+    let (gdp, people) = e.world.countries.iter().fold((0.0, 0.0), |a, c| (a.0 + c.econ.m.gdp / c.econ.m.fx, a.1 + c.population()));
+    assert!(gdp.is_finite() && gdp > 0.0 && people > 5.9e6, "{y}: {gdp} {people}");
+}
+#[test] fn two_years_from_2000() { two_years(2000); }
+#[test] fn two_years_from_2008() { two_years(2008); }
+#[test] fn two_years_from_2014() { two_years(2014); }
+#[test] fn two_years_from_2022() { two_years(2022); }
+
+#[test]
+fn a_save_remembers_its_start() {
+    let dir = std::env::temp_dir().join(format!("ni-starts-{}", std::process::id()));
+    let s = Shared::new(load(START_YEAR), dir.join("saves"), dir.join("config"));
+    s.new_game(&json!({"mode": "observer", "start": 2008, "seed": 5, "name": "dawniej"})).unwrap();
+    let look = |s: &Shared| s.with(|g| Ok((g.meta.start, g.engine.data.start, g.engine.world.date))).unwrap();
+    assert_eq!(look(&s), (2008, 2008, Date::new(2008, 1)));
+    s.with(|g| s.save(g, "stary-start")).unwrap();
+    s.new_game(&json!({"mode": "observer", "seed": 5, "name": "dziś"})).unwrap();
+    assert_eq!(look(&s).0, START_YEAR);
+    s.load("stary-start").unwrap();
+    assert_eq!(look(&s), (2008, 2008, Date::new(2008, 1)));
+    std::fs::remove_dir_all(&dir).ok();
+}

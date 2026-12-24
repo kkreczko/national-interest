@@ -1,0 +1,191 @@
+{
+ "next_election": "2016-12",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "JRO",
+  "next": "2018-03",
+  "term_months": 72,
+  "powers": 1.0,
+  "veto_override": 0.0
+ },
+ "parties": [
+  {
+   "short": "JRO",
+   "name_pl": "Siła Rosji",
+   "name_en": "Strength of Russia",
+   "color": "#2f6fb7",
+   "views": [
+    0.1,
+    0.6,
+    0.8,
+    0.6
+   ],
+   "regional": false,
+   "strongholds": {
+    "RUS-CAU": 0.6,
+    "RUS-TA": 0.4,
+    "RUS-BA": 0.3,
+    "RUS-MOW": -0.2,
+    "RUS-SPE": -0.2,
+    "RUS-ARK": -0.3,
+    "RUS-KHA": -0.3,
+    "RUS-SA": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 238,
+   "vote": 0.49,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.5067
+  },
+  {
+   "short": "KOM",
+   "name_pl": "Partia Komunistyczna Ludu",
+   "name_en": "People's Communist Party",
+   "color": "#b22222",
+   "views": [
+    -0.85,
+    0.55,
+    0.5,
+    0.7
+   ],
+   "regional": false,
+   "strongholds": {
+    "RUS-IRK": 0.4,
+    "RUS-ORE": 0.2,
+    "RUS-OMS": 0.2,
+    "RUS-SA": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 92,
+   "vote": 0.19,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1965
+  },
+  {
+   "short": "SPR",
+   "name_pl": "Sprawiedliwość Społeczna",
+   "name_en": "Social Justice",
+   "color": "#f39c12",
+   "views": [
+    -0.6,
+    0.5,
+    0.55,
+    0.75
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 64,
+   "vote": 0.13,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1344
+  },
+  {
+   "short": "NAC",
+   "name_pl": "Ruch Narodowo-Patriotyczny",
+   "name_en": "National Patriotic Movement",
+   "color": "#e8b500",
+   "views": [
+    0.05,
+    0.75,
+    0.8,
+    0.95
+   ],
+   "regional": false,
+   "strongholds": {
+    "RUS-KHA": 0.8,
+    "RUS-ZAB": 0.4,
+    "RUS-PRI": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 56,
+   "vote": 0.117,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.121
+  },
+  {
+   "short": "LUD",
+   "name_pl": "Nowi Obywatele",
+   "name_en": "New Citizens",
+   "color": "#00b8a9",
+   "views": [
+    0.5,
+    -0.1,
+    0.05,
+    0.2
+   ],
+   "regional": false,
+   "strongholds": {
+    "RUS-MOW": 0.3,
+    "RUS-SPE": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 0,
+   "vote": 0.04,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0414
+  }
+ ],
+ "ruler": {
+  "name": "",
+  "born": 1952,
+  "heir": null,
+  "clarity": 0.2
+ },
+ "policies": {
+  "corporate_tax": 0.2,
+  "vat": 0.18,
+  "vat_food": 0.0818,
+  "income_tax_low": 0.1072,
+  "income_tax_mid": 0.1072,
+  "income_tax_high": 0.13,
+  "social_contributions": 0.3,
+  "retirement_age": 61.5,
+  "minimum_wage": 0.27,
+  "conscription": 0.7,
+  "abortion_access": 0.7,
+  "same_sex_rights": 0.1,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.45,
+  "decentralization": 0.15,
+  "immigration": 0.4,
+  "election_fairness": 0.25,
+  "party_restrictions": 0.65,
+  "press_freedom": 0.15,
+  "propaganda": 0.75,
+  "state_media": 0.88,
+  "internet_control": 0.4,
+  "surveillance": 0.65,
+  "capital_controls": 0.05,
+  "resource_royalty": 0.4,
+  "judicial_independence": 0.15,
+  "executive_power": 0.9,
+  "foreign_ownership": 0.4,
+  "assembly_rights": 0.2,
+  "crypto_policy": 0.4,
+  "election_threshold": 0.05
+ }
+}

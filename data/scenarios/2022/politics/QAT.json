@@ -1,0 +1,110 @@
+{
+ "parties": [
+  {
+   "short": "DWR",
+   "name_pl": "Dwór emira",
+   "name_en": "Emir's Court",
+   "color": "#8a1538",
+   "leader": "",
+   "female": false,
+   "views": [
+    0.35,
+    0.25,
+    0.75,
+    0.0
+   ],
+   "seats": 25,
+   "vote": 1.0,
+   "polls": 1.0,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "ROD",
+   "name_pl": "Rody plemienne",
+   "name_en": "Tribal Families",
+   "color": "#c9a86a",
+   "leader": "",
+   "female": false,
+   "views": [
+    0.05,
+    0.75,
+    0.6,
+    0.25
+   ],
+   "seats": 12,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "TEC",
+   "name_pl": "Zarządcy funduszu",
+   "name_en": "Fund Managers",
+   "color": "#1f618d",
+   "leader": "",
+   "female": true,
+   "views": [
+    0.65,
+    -0.05,
+    0.4,
+    -0.5
+   ],
+   "seats": 8,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "next_election": null,
+ "ruler": {
+  "name": "",
+  "born": 1980,
+  "heir": null,
+  "clarity": 0.6
+ },
+ "policies": {
+  "corporate_tax": 0.1,
+  "vat": 0.0,
+  "vat_food": 0.0,
+  "income_tax_low": 0.0,
+  "income_tax_mid": 0.0,
+  "income_tax_high": 0.0,
+  "social_contributions": 0.05,
+  "retirement_age": 59.7,
+  "minimum_wage": 0.1,
+  "conscription": 0.4,
+  "abortion_access": 0.15,
+  "same_sex_rights": 0.0,
+  "gun_rights": 0.1,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.75,
+  "decentralization": 0.1,
+  "immigration": 0.75,
+  "election_fairness": 0.0,
+  "party_restrictions": 1.0,
+  "alcohol_control": 0.75,
+  "drug_policy": 0.9,
+  "subsidy_energy": 0.03,
+  "resource_royalty": 0.8,
+  "union_rights": 0.05,
+  "executive_power": 0.95,
+  "foreign_ownership": 0.7,
+  "election_threshold": 0.0
+ }
+}

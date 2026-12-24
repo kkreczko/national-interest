@@ -1,0 +1,150 @@
+{
+ "next_election": "2024-07",
+ "parties": [
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Macedonii",
+   "name_en": "Macedonian Social Democrats",
+   "color": "#1c54a3",
+   "views": [
+    -0.25,
+    -0.25,
+    0.0,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 46,
+   "vote": 0.36,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3746
+  },
+  {
+   "short": "FRA",
+   "name_pl": "Front Albański",
+   "name_en": "Albanian Front",
+   "color": "#2d3e8f",
+   "views": [
+    -0.05,
+    0.2,
+    0.1,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {
+    "MKD-WE": 1.4,
+    "MKD-EA": -3.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 15,
+   "vote": 0.115,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1197
+  },
+  {
+   "short": "WRE",
+   "name_pl": "Albańska Odnowa",
+   "name_en": "Albanian Renewal",
+   "color": "#d35400",
+   "views": [
+    0.1,
+    0.25,
+    0.0,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "MKD-WE": 1.4,
+    "MKD-EA": -3.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 13,
+   "vote": 0.1,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1041
+  },
+  {
+   "short": "ORG",
+   "name_pl": "Organizacja Narodowa",
+   "name_en": "National Organisation",
+   "color": "#c8102e",
+   "views": [
+    0.3,
+    0.6,
+    0.35,
+    0.35
+   ],
+   "regional": false,
+   "strongholds": {
+    "MKD-EA": 0.4,
+    "MKD-WE": -0.7
+   },
+   "leader": "",
+   "female": false,
+   "seats": 44,
+   "vote": 0.346,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.36
+  },
+  {
+   "short": "LEW",
+   "name_pl": "Lewica Macedońska",
+   "name_en": "Macedonian Left",
+   "color": "#7b0000",
+   "views": [
+    -0.8,
+    0.4,
+    0.4,
+    0.85
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 2,
+   "vote": 0.04,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0416
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.1,
+  "vat": 0.18,
+  "vat_food": 0.05,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.1,
+  "income_tax_high": 0.1,
+  "social_contributions": 0.28,
+  "retirement_age": 63.7,
+  "minimum_wage": 0.52,
+  "conscription": 0.0,
+  "abortion_access": 0.8,
+  "same_sex_rights": 0.1,
+  "gun_rights": 0.35,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.25,
+  "decentralization": 0.4,
+  "immigration": 0.2,
+  "election_threshold": 0.0
+ }
+}

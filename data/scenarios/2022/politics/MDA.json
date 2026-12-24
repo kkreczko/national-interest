@@ -1,0 +1,112 @@
+{
+ "next_election": "2025-07",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "AKC",
+  "next": "2024-10",
+  "term_months": 48,
+  "powers": 0.35,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "AKC",
+   "name_pl": "Europejska Mołdawia",
+   "name_en": "European Moldova",
+   "color": "#ffcc00",
+   "views": [
+    0.2,
+    -0.2,
+    0.0,
+    -0.85
+   ],
+   "regional": false,
+   "strongholds": {
+    "MDA-CE": 0.3,
+    "MDA-NO": -0.3,
+    "MDA-SO": -1.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 63,
+   "vote": 0.528,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.6175
+  },
+  {
+   "short": "PAT",
+   "name_pl": "Blok Ojczyzna",
+   "name_en": "Motherland Bloc",
+   "color": "#c8102e",
+   "views": [
+    -0.45,
+    0.6,
+    0.35,
+    0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "MDA-NO": 0.4,
+    "MDA-SO": 0.8,
+    "MDA-CE": -0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 32,
+   "vote": 0.27,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3158
+  },
+  {
+   "short": "SHO",
+   "name_pl": "Partia Porządku",
+   "name_en": "Order First Party",
+   "color": "#e377c2",
+   "views": [
+    0.0,
+    0.45,
+    0.2,
+    0.45
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.057,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.0667
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.12,
+  "vat": 0.2,
+  "vat_food": 0.08,
+  "income_tax_low": 0.07,
+  "income_tax_mid": 0.12,
+  "income_tax_high": 0.12,
+  "social_contributions": 0.24,
+  "retirement_age": 62.7,
+  "minimum_wage": 0.35,
+  "conscription": 0.45,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.15,
+  "gun_rights": 0.3,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.3,
+  "immigration": 0.3,
+  "election_threshold": 0.05
+ }
+}

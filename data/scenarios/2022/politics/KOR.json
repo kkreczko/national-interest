@@ -1,0 +1,141 @@
+{
+ "next_election": "2024-04",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "DEM",
+  "next": "2022-03",
+  "term_months": 60,
+  "powers": 0.75,
+  "veto_override": 0.667
+ },
+ "parties": [
+  {
+   "short": "DEM",
+   "name_pl": "Demokraci Korei",
+   "name_en": "Korean Democrats",
+   "color": "#1a55b5",
+   "views": [
+    -0.3,
+    -0.2,
+    -0.1,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "KOR-JLB": 1.3,
+    "KOR-SEO": 0.1,
+    "KOR-GSB": -1.1,
+    "KOR-BUS": -0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 169,
+   "vote": 0.34,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3553
+  },
+  {
+   "short": "PPK",
+   "name_pl": "Partia Jedności Narodowej",
+   "name_en": "National Union Party",
+   "color": "#e61e2b",
+   "views": [
+    0.45,
+    0.5,
+    0.35,
+    0.2
+   ],
+   "regional": false,
+   "strongholds": {
+    "KOR-GSB": 1.1,
+    "KOR-BUS": 0.4,
+    "KOR-JLB": -1.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 106,
+   "vote": 0.34,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3553
+  },
+  {
+   "short": "PRG",
+   "name_pl": "Postępowi",
+   "name_en": "Progressives",
+   "color": "#d6001c",
+   "views": [
+    -0.8,
+    -0.6,
+    -0.3,
+    0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.097,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1014
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Mniejsze partie Korei",
+   "name_en": "Smaller Korean Parties",
+   "color": "#8d99ae",
+   "views": [
+    0.1,
+    0.15,
+    0.05,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 19,
+   "vote": 0.18,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1881
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.275,
+  "vat": 0.1,
+  "vat_food": 0.0,
+  "income_tax_low": 0.06,
+  "income_tax_mid": 0.15,
+  "income_tax_high": 0.45,
+  "social_contributions": 0.19,
+  "retirement_age": 62.7,
+  "minimum_wage": 0.49,
+  "conscription": 0.85,
+  "abortion_access": 0.65,
+  "same_sex_rights": 0.25,
+  "gun_rights": 0.03,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.15,
+  "decentralization": 0.35,
+  "immigration": 0.2,
+  "working_week": 40.0,
+  "surveillance": 0.35,
+  "drug_policy": 0.85,
+  "tuition_fees": 0.55,
+  "engineering_focus": 0.5,
+  "election_threshold": 0.03
+ }
+}

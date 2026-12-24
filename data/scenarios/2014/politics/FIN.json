@@ -1,0 +1,235 @@
+{
+ "next_election": "2015-04",
+ "parties": [
+  {
+   "short": "KOK",
+   "name_pl": "Koalicja Narodowa Finlandii",
+   "name_en": "Finnish National Coalition",
+   "color": "#0135a5",
+   "views": [
+    0.6,
+    0.1,
+    0.15,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {
+    "FIN-18": 0.4,
+    "FIN-E": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 44,
+   "vote": 0.204,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2092
+  },
+  {
+   "short": "SDP",
+   "name_pl": "Socjaldemokraci Finlandii",
+   "name_en": "Finnish Social Democrats",
+   "color": "#e11931",
+   "views": [
+    -0.45,
+    -0.4,
+    0.0,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {
+    "FIN-S": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 42,
+   "vote": 0.19,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1949
+  },
+  {
+   "short": "LEW",
+   "name_pl": "Unia Lewicy",
+   "name_en": "Union of the Left",
+   "color": "#aa0000",
+   "views": [
+    -0.8,
+    -0.75,
+    -0.35,
+    -0.2
+   ],
+   "regional": false,
+   "strongholds": {
+    "FIN-N": 0.2,
+    "FIN-18": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 14,
+   "vote": 0.08,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0821
+  },
+  {
+   "short": "ZIE",
+   "name_pl": "Fińscy Ekolodzy",
+   "name_en": "Finnish Ecologists",
+   "color": "#61bf1a",
+   "views": [
+    -0.15,
+    -0.8,
+    -0.45,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "FIN-18": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.07,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0718
+  },
+  {
+   "short": "RKP",
+   "name_pl": "Szwedzka Partia Ludowa",
+   "name_en": "Swedish People's League",
+   "color": "#ffcc99",
+   "views": [
+    0.35,
+    -0.4,
+    -0.25,
+    -0.7
+   ],
+   "regional": false,
+   "strongholds": {
+    "FIN-W": 0.6,
+    "FIN-18": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.043,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0441
+  },
+  {
+   "short": "CHR",
+   "name_pl": "Chrześcijanie Finlandii",
+   "name_en": "Finnish Christians",
+   "color": "#2b67c9",
+   "views": [
+    0.2,
+    0.9,
+    0.25,
+    0.05
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.04,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.041
+  },
+  {
+   "short": "PER",
+   "name_pl": "Prawdziwi Obywatele",
+   "name_en": "True Citizens",
+   "color": "#ffde55",
+   "views": [
+    0.2,
+    0.65,
+    0.5,
+    0.75
+   ],
+   "regional": false,
+   "strongholds": {
+    "FIN-S": 0.2,
+    "FIN-W": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 39,
+   "vote": 0.19,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1949
+  },
+  {
+   "short": "KES",
+   "name_pl": "Partia Centrum Finlandii",
+   "name_en": "Finnish Centre",
+   "color": "#01954b",
+   "views": [
+    0.1,
+    0.35,
+    0.05,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "FIN-N": 1.0,
+    "FIN-E": 0.6,
+    "FIN-18": -1.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 35,
+   "vote": 0.158,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1621
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.2,
+  "vat": 0.24,
+  "vat_food": 0.1271,
+  "income_tax_low": 0.08,
+  "income_tax_mid": 0.28,
+  "income_tax_high": 0.51,
+  "social_contributions": 0.24,
+  "retirement_age": 64.0,
+  "minimum_wage": 0.48,
+  "conscription": 0.85,
+  "abortion_access": 0.9,
+  "same_sex_rights": 0.7,
+  "gun_rights": 0.55,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.75,
+  "immigration": 0.35,
+  "alcohol_control": 0.6,
+  "carbon_tax": 0.375,
+  "union_rights": 0.7,
+  "gender_equality": 0.85,
+  "tuition_fees": 0.05,
+  "election_threshold": 0.03
+ }
+}

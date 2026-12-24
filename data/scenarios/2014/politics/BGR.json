@@ -1,0 +1,149 @@
+{
+ "next_election": "2017-05",
+ "parties": [
+  {
+   "short": "BSP",
+   "name_pl": "Bułgarska Lewica Socjalna",
+   "name_en": "Bulgarian Social Left",
+   "color": "#d1232a",
+   "views": [
+    -0.4,
+    0.05,
+    0.15,
+    0.05
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 84,
+   "vote": 0.27,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3017
+  },
+  {
+   "short": "PRA",
+   "name_pl": "Liga Praw Obywatelskich",
+   "name_en": "Citizens' Rights League",
+   "color": "#0f9bd7",
+   "views": [
+    0.2,
+    0.25,
+    0.35,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "BGR-SC": 0.5,
+    "BGR-NE": 0.6,
+    "BGR-NC": 0.5,
+    "BGR-SW": -1.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 36,
+   "vote": 0.11,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1229
+  },
+  {
+   "short": "GER",
+   "name_pl": "Obywatele dla Rozwoju",
+   "name_en": "Citizens for Development",
+   "color": "#005bbb",
+   "views": [
+    0.35,
+    0.3,
+    0.25,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {
+    "BGR-SW": 0.2,
+    "BGR-SC": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 97,
+   "vote": 0.305,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3408
+  },
+  {
+   "short": "ATA",
+   "name_pl": "Zryw Narodowy",
+   "name_en": "National Upsurge",
+   "color": "#5b3a1e",
+   "views": [
+    -0.4,
+    0.75,
+    0.6,
+    0.9
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 23,
+   "vote": 0.07,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.0782
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Mniejsze partie Bułgarii",
+   "name_en": "Smaller Bulgarian Parties",
+   "color": "#8d99ae",
+   "views": [
+    0.05,
+    0.2,
+    0.1,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 0,
+   "vote": 0.14,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1564
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.1,
+  "vat": 0.2,
+  "vat_food": 0.2,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.1,
+  "income_tax_high": 0.1,
+  "social_contributions": 0.32,
+  "retirement_age": 63.7,
+  "minimum_wage": 0.47,
+  "conscription": 0.0,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.1,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.25,
+  "decentralization": 0.3,
+  "immigration": 0.25,
+  "election_threshold": 0.04
+ }
+}

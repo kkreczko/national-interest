@@ -1,0 +1,228 @@
+{
+ "next_election": "2004-04",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "DYP",
+  "next": "2000-05",
+  "term_months": 84,
+  "powers": 0.3,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "DSP",
+   "name_pl": "Demokratyczna Lewica Turcji",
+   "name_en": "Democratic Left of Turkey",
+   "color": "#4a90d9",
+   "views": [
+    -0.35,
+    -0.3,
+    0.15,
+    0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 139,
+   "vote": 0.22,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2345
+  },
+  {
+   "short": "MIL",
+   "name_pl": "Partia Ruchu Tureckiego",
+   "name_en": "Turkish Movement Party",
+   "color": "#a00020",
+   "views": [
+    0.0,
+    0.75,
+    0.75,
+    0.85
+   ],
+   "regional": false,
+   "strongholds": {
+    "TUR-TR6": 0.4,
+    "TUR-TR7": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 129,
+   "vote": 0.18,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1919
+  },
+  {
+   "short": "MTH",
+   "name_pl": "Partia Kraju",
+   "name_en": "Homeland Prosperity",
+   "color": "#f1c40f",
+   "views": [
+    0.6,
+    0.15,
+    0.15,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 86,
+   "vote": 0.13,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1386
+  },
+  {
+   "short": "YRP",
+   "name_pl": "Wiara i Sprawiedliwość",
+   "name_en": "Faith and Justice",
+   "color": "#2c7a4b",
+   "views": [
+    -0.1,
+    0.95,
+    0.5,
+    0.7
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 111,
+   "vote": 0.154,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1642
+  },
+  {
+   "short": "DYP",
+   "name_pl": "Prosta Droga",
+   "name_en": "Straight Road Party",
+   "color": "#c0392b",
+   "views": [
+    0.4,
+    0.35,
+    0.2,
+    -0.2
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 85,
+   "vote": 0.12,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1279
+  },
+  {
+   "short": "CUM",
+   "name_pl": "Republikańska Partia Świecka",
+   "name_en": "Secular Republican Party",
+   "color": "#d8232a",
+   "views": [
+    -0.3,
+    -0.45,
+    -0.1,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "TUR-TR3": 0.6,
+    "TUR-TR2": 0.6,
+    "TUR-TR1": 0.2,
+    "TUR-TRC": -1.2,
+    "TUR-TRB": -0.7
+   },
+   "leader": "",
+   "female": false,
+   "seats": 0,
+   "vote": 0.087,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0928
+  },
+  {
+   "short": "KUR",
+   "name_pl": "Partia Braterstwa Ludów",
+   "name_en": "Peoples' Fraternity Party",
+   "color": "#7b2fa0",
+   "views": [
+    -0.55,
+    -0.45,
+    -0.35,
+    -0.2
+   ],
+   "regional": false,
+   "strongholds": {
+    "TUR-TRC": 1.9,
+    "TUR-TRB": 1.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 0,
+   "vote": 0.047,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.0501
+  }
+ ],
+ "chamber": {
+  "name_pl": "Wielkie Zgromadzenie Narodowe",
+  "name_en": "Grand National Assembly",
+  "seats": 550,
+  "voting": "Proportional",
+  "threshold": 0.07,
+  "constitutional": 0.6
+ },
+ "regime": "Parliamentary",
+ "pillars": null,
+ "pillar_power": null,
+ "policies": {
+  "corporate_tax": 0.33,
+  "vat": 0.17,
+  "vat_food": 0.0085,
+  "income_tax_low": 0.1687,
+  "income_tax_mid": 0.27,
+  "income_tax_high": 0.5,
+  "social_contributions": 0.37,
+  "retirement_age": 57.5,
+  "minimum_wage": 0.47,
+  "conscription": 0.9,
+  "abortion_access": 0.55,
+  "same_sex_rights": 0.02,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.25,
+  "decentralization": 0.2,
+  "immigration": 0.3,
+  "election_fairness": 0.75,
+  "press_freedom": 0.4,
+  "judicial_independence": 0.45,
+  "state_media": 0.55,
+  "cb_independence": 0.3,
+  "executive_power": 0.35,
+  "propaganda": 0.35,
+  "inflation_target": 0.1,
+  "union_rights": 0.3,
+  "election_threshold": 0.07
+ }
+}

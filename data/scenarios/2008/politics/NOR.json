@@ -1,0 +1,211 @@
+{
+ "next_election": "2009-09",
+ "parties": [
+  {
+   "short": "PRA",
+   "name_pl": "Partia Pracy Norwegii",
+   "name_en": "Norwegian Labour",
+   "color": "#e3000f",
+   "views": [
+    -0.3,
+    -0.2,
+    0.05,
+    -0.25
+   ],
+   "regional": false,
+   "strongholds": {
+    "NOR-IN": 0.3,
+    "NOR-TR": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 61,
+   "vote": 0.327,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3378
+  },
+  {
+   "short": "SVP",
+   "name_pl": "Lewica Nordycka",
+   "name_en": "Nordic Left",
+   "color": "#eb2e2d",
+   "views": [
+    -0.6,
+    -0.65,
+    -0.25,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 15,
+   "vote": 0.088,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0909
+  },
+  {
+   "short": "SPO",
+   "name_pl": "Partia Centrum Wsi",
+   "name_en": "Rural Centre Party",
+   "color": "#00843d",
+   "views": [
+    -0.15,
+    0.35,
+    0.05,
+    0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "NOR-IN": 0.6,
+    "NOR-NN": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.065,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0671
+  },
+  {
+   "short": "POS",
+   "name_pl": "Partia Postępu Norwegii",
+   "name_en": "Norwegian Progress",
+   "color": "#024c93",
+   "views": [
+    0.7,
+    0.45,
+    0.35,
+    0.4
+   ],
+   "regional": false,
+   "strongholds": {
+    "NOR-SO": 0.3,
+    "NOR-RO": 0.4,
+    "NOR-OS": -0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 38,
+   "vote": 0.22,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2273
+  },
+  {
+   "short": "PRW",
+   "name_pl": "Prawica Norweska",
+   "name_en": "Norwegian Conservatives",
+   "color": "#0065f1",
+   "views": [
+    0.6,
+    0.05,
+    0.05,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {
+    "NOR-OS": 0.2,
+    "NOR-VE": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 23,
+   "vote": 0.14,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1446
+  },
+  {
+   "short": "CHR",
+   "name_pl": "Chrześcijańska Partia Norwegii",
+   "name_en": "Norwegian Christians",
+   "color": "#fdb913",
+   "views": [
+    0.15,
+    0.8,
+    0.15,
+    -0.05
+   ],
+   "regional": false,
+   "strongholds": {
+    "NOR-SO": 0.8,
+    "NOR-RO": 0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.068,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0702
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Norwescy Liberałowie",
+   "name_en": "Norwegian Liberals",
+   "color": "#00807b",
+   "views": [
+    0.3,
+    -0.55,
+    -0.4,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "NOR-OS": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.06,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.062
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.28,
+  "vat": 0.25,
+  "vat_food": 0.15,
+  "income_tax_low": 0.121,
+  "income_tax_mid": 0.2723,
+  "income_tax_high": 0.478,
+  "social_contributions": 0.21,
+  "retirement_age": 65.2,
+  "minimum_wage": 0.55,
+  "conscription": 0.6,
+  "abortion_access": 0.95,
+  "same_sex_rights": 0.7,
+  "gun_rights": 0.5,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.25,
+  "decentralization": 0.6,
+  "immigration": 0.4,
+  "wealth_tax": 0.011,
+  "resource_royalty": 0.78,
+  "carbon_tax": 0.36,
+  "union_rights": 0.8,
+  "alcohol_control": 0.7,
+  "tuition_fees": 0.05,
+  "election_threshold": 0.04
+ }
+}

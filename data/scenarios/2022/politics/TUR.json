@@ -1,0 +1,225 @@
+{
+ "next_election": "2023-06",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "ADA",
+  "next": "2023-06",
+  "term_months": 60,
+  "powers": 0.95,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "ADA",
+   "name_pl": "Partia Wiary i Postępu",
+   "name_en": "Faith and Progress Party",
+   "color": "#f7941d",
+   "views": [
+    0.2,
+    0.75,
+    0.7,
+    0.4
+   ],
+   "regional": false,
+   "strongholds": {
+    "TUR-TR7": 0.5,
+    "TUR-TR9": 0.6,
+    "TUR-TR8": 0.3,
+    "TUR-TR3": -0.5,
+    "TUR-TRC": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 290,
+   "vote": 0.426,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.4251
+  },
+  {
+   "short": "MIL",
+   "name_pl": "Partia Ruchu Tureckiego",
+   "name_en": "Turkish Movement Party",
+   "color": "#a00020",
+   "views": [
+    0.0,
+    0.75,
+    0.75,
+    0.85
+   ],
+   "regional": false,
+   "strongholds": {
+    "TUR-TR6": 0.4,
+    "TUR-TR7": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 49,
+   "vote": 0.11,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1098
+  },
+  {
+   "short": "CUM",
+   "name_pl": "Republikańska Partia Świecka",
+   "name_en": "Secular Republican Party",
+   "color": "#d8232a",
+   "views": [
+    -0.3,
+    -0.45,
+    -0.1,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "TUR-TR3": 0.6,
+    "TUR-TR2": 0.6,
+    "TUR-TR1": 0.2,
+    "TUR-TRC": -1.2,
+    "TUR-TRB": -0.7
+   },
+   "leader": "",
+   "female": false,
+   "seats": 144,
+   "vote": 0.226,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2255
+  },
+  {
+   "short": "KUR",
+   "name_pl": "Partia Braterstwa Ludów",
+   "name_en": "Peoples' Fraternity Party",
+   "color": "#7b2fa0",
+   "views": [
+    -0.55,
+    -0.45,
+    -0.35,
+    -0.2
+   ],
+   "regional": false,
+   "strongholds": {
+    "TUR-TRC": 1.9,
+    "TUR-TRB": 1.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 67,
+   "vote": 0.117,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.1168
+  },
+  {
+   "short": "IYI",
+   "name_pl": "Partia Anatolii",
+   "name_en": "Anatolian Party",
+   "color": "#2aa5dc",
+   "views": [
+    0.15,
+    0.25,
+    0.2,
+    0.5
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 43,
+   "vote": 0.1,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0998
+  },
+  {
+   "short": "CEN",
+   "name_pl": "Demokracja i Przyszłość",
+   "name_en": "Democracy and Future",
+   "color": "#46a0a0",
+   "views": [
+    0.3,
+    0.25,
+    -0.25,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 7,
+   "vote": 0.01,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.01
+  },
+  {
+   "short": "YRP",
+   "name_pl": "Wiara i Sprawiedliwość",
+   "name_en": "Faith and Justice",
+   "color": "#2c7a4b",
+   "views": [
+    -0.1,
+    0.95,
+    0.5,
+    0.7
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 0,
+   "vote": 0.013,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.013
+  }
+ ],
+ "pillars": null,
+ "pillar_power": null,
+ "policies": {
+  "corporate_tax": 0.23,
+  "vat": 0.18,
+  "vat_food": 0.009,
+  "income_tax_low": 0.15,
+  "income_tax_mid": 0.24,
+  "income_tax_high": 0.4,
+  "social_contributions": 0.37,
+  "retirement_age": 59.7,
+  "minimum_wage": 0.47,
+  "conscription": 0.6,
+  "abortion_access": 0.55,
+  "same_sex_rights": 0.02,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.65,
+  "decentralization": 0.2,
+  "immigration": 0.3,
+  "election_fairness": 0.5,
+  "press_freedom": 0.15,
+  "judicial_independence": 0.2,
+  "state_media": 0.75,
+  "cb_independence": 0.1,
+  "executive_power": 0.85,
+  "propaganda": 0.55,
+  "inflation_target": 0.05,
+  "union_rights": 0.25,
+  "election_threshold": 0.07
+ }
+}

@@ -1,0 +1,230 @@
+{
+ "next_election": "2017-03",
+ "parties": [
+  {
+   "short": "VVD",
+   "name_pl": "Ludowcy Wolności",
+   "name_en": "People's Liberals",
+   "color": "#f58220",
+   "views": [
+    0.65,
+    0.05,
+    0.25,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 41,
+   "vote": 0.266,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2684
+  },
+  {
+   "short": "PRO",
+   "name_pl": "Zieloni i Praca",
+   "name_en": "Greens and Labour",
+   "color": "#e4003a",
+   "views": [
+    -0.55,
+    -0.65,
+    -0.25,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {
+    "NLD-NH": 0.4,
+    "NLD-UT": 0.2,
+    "NLD-NN": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 38,
+   "vote": 0.248,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2503
+  },
+  {
+   "short": "PVW",
+   "name_pl": "Liga Wolnych Holendrów",
+   "name_en": "Dutch Freedom League",
+   "color": "#0a2d6b",
+   "views": [
+    -0.2,
+    0.6,
+    0.6,
+    0.9
+   ],
+   "regional": false,
+   "strongholds": {
+    "NLD-LI": 0.5,
+    "NLD-ZE": 0.2,
+    "NLD-UT": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 15,
+   "vote": 0.1,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.1009
+  },
+  {
+   "short": "SPN",
+   "name_pl": "Socjaliści Holandii",
+   "name_en": "Socialists of the Netherlands",
+   "color": "#d62828",
+   "views": [
+    -0.75,
+    -0.4,
+    -0.1,
+    0.35
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 15,
+   "vote": 0.097,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0979
+  },
+  {
+   "short": "CDA",
+   "name_pl": "Centrum Chrześcijańskie",
+   "name_en": "Christian Centre",
+   "color": "#2bb673",
+   "views": [
+    0.15,
+    0.25,
+    0.05,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "NLD-OV": 0.4,
+    "NLD-LI": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 13,
+   "vote": 0.085,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0858
+  },
+  {
+   "short": "D66",
+   "name_pl": "Nowi Demokraci",
+   "name_en": "New Democrats of the Netherlands",
+   "color": "#00b13c",
+   "views": [
+    0.0,
+    -0.7,
+    -0.4,
+    -0.75
+   ],
+   "regional": false,
+   "strongholds": {
+    "NLD-UT": 0.3,
+    "NLD-NH": 0.3,
+    "NLD-ZE": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 12,
+   "vote": 0.08,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0807
+  },
+  {
+   "short": "CHU",
+   "name_pl": "Chrześcijańska Jedność",
+   "name_en": "Christian Solidarity",
+   "color": "#2980b9",
+   "views": [
+    -0.1,
+    0.6,
+    0.05,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 5,
+   "vote": 0.03,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0303
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Małe partie",
+   "name_en": "Small Parties",
+   "color": "#7f8c8d",
+   "views": [
+    -0.25,
+    0.3,
+    -0.1,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {
+    "NLD-ZE": 0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.085,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0858
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.25,
+  "vat": 0.21,
+  "vat_food": 0.09,
+  "income_tax_low": 0.0923,
+  "income_tax_mid": 0.3281,
+  "income_tax_high": 0.52,
+  "social_contributions": 0.28,
+  "retirement_age": 66.0,
+  "minimum_wage": 0.5,
+  "conscription": 0.0,
+  "abortion_access": 0.95,
+  "same_sex_rights": 1.0,
+  "gun_rights": 0.15,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 1.0,
+  "religion_state": 0.1,
+  "decentralization": 0.6,
+  "immigration": 0.45,
+  "drug_policy": 0.3,
+  "labor_protection": 0.55,
+  "working_week": 36.0,
+  "election_threshold": 0.0067
+ }
+}

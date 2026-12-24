@@ -1,0 +1,156 @@
+{
+ "next_election": "2024-08",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "SOC",
+  "next": "2023-03",
+  "term_months": 60,
+  "powers": 0.2,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "SER",
+   "name_pl": "Nowa Demokracja Serbska",
+   "name_en": "New Serb Democracy",
+   "color": "#b22222",
+   "views": [
+    0.0,
+    0.7,
+    0.35,
+    0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "MNE-NO": 0.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 27,
+   "vote": 0.325,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3299
+  },
+  {
+   "short": "DEM",
+   "name_pl": "Demokraci Czarnogóry",
+   "name_en": "Montenegrin Democrats",
+   "color": "#c0392b",
+   "views": [
+    0.1,
+    0.2,
+    0.1,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.125,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1269
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Reformy Obywatelskie",
+   "name_en": "Civic Reform",
+   "color": "#5dade2",
+   "views": [
+    -0.1,
+    -0.45,
+    -0.3,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 4,
+   "vote": 0.055,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0558
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Demokratyczni Socjaliści",
+   "name_en": "Democratic Socialists",
+   "color": "#1d3c8f",
+   "views": [
+    0.0,
+    -0.15,
+    0.2,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "MNE-PC": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 30,
+   "vote": 0.35,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3553
+  },
+  {
+   "short": "MNI",
+   "name_pl": "Partie Boszniaków i Albańczyków",
+   "name_en": "Bosniak and Albanian Parties",
+   "color": "#2e7d32",
+   "views": [
+    0.0,
+    0.3,
+    -0.05,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {
+    "MNE-NO": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.13,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.132
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.15,
+  "vat": 0.21,
+  "vat_food": 0.15,
+  "income_tax_low": 0.05,
+  "income_tax_mid": 0.1,
+  "income_tax_high": 0.15,
+  "social_contributions": 0.15,
+  "retirement_age": 65.7,
+  "minimum_wage": 0.5,
+  "conscription": 0.0,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.65,
+  "gun_rights": 0.4,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.3,
+  "immigration": 0.35,
+  "election_threshold": 0.03
+ }
+}

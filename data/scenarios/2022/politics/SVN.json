@@ -1,0 +1,214 @@
+{
+ "next_election": "2022-06",
+ "parties": [
+  {
+   "short": "DEM",
+   "name_pl": "Demokraci Słowenii",
+   "name_en": "Slovene Democrats",
+   "color": "#fcdb00",
+   "views": [
+    0.45,
+    0.65,
+    0.4,
+    0.25
+   ],
+   "regional": false,
+   "strongholds": {
+    "SVN-VZ": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 26,
+   "vote": 0.25,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2864
+  },
+  {
+   "short": "NOW",
+   "name_pl": "Chrześcijańska Słowenia",
+   "name_en": "Christian Slovenia",
+   "color": "#009fda",
+   "views": [
+    0.4,
+    0.6,
+    0.05,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 7,
+   "vote": 0.07,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0802
+  },
+  {
+   "short": "SMC",
+   "name_pl": "Nowe Centrum Słowenii",
+   "name_en": "New Centre of Slovenia",
+   "color": "#17a2b8",
+   "views": [
+    0.15,
+    -0.3,
+    -0.1,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.097,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1111
+  },
+  {
+   "short": "PRA",
+   "name_pl": "Słoweński Rozsądek",
+   "name_en": "Slovene Common Sense",
+   "color": "#6d4c41",
+   "views": [
+    -0.15,
+    0.45,
+    0.25,
+    0.8
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 5,
+   "vote": 0.04,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "polls": 0.0458
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Słowenii",
+   "name_en": "Slovene Social Democrats",
+   "color": "#e4002b",
+   "views": [
+    -0.45,
+    -0.45,
+    -0.15,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.1,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1145
+  },
+  {
+   "short": "LIS",
+   "name_pl": "Lista Obywatelska",
+   "name_en": "Citizens' List of Slovenia",
+   "color": "#5b3f8c",
+   "views": [
+    0.3,
+    -0.4,
+    -0.2,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 13,
+   "vote": 0.126,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1443
+  },
+  {
+   "short": "LEW",
+   "name_pl": "Lewica Słoweńska",
+   "name_en": "Slovene Left",
+   "color": "#8b0000",
+   "views": [
+    -0.85,
+    -0.75,
+    -0.3,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {
+    "SVN-ZH": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 9,
+   "vote": 0.09,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1031
+  },
+  {
+   "short": "DES",
+   "name_pl": "Unia Emerytów",
+   "name_en": "Pensioners' Union of Slovenia",
+   "color": "#e2a72e",
+   "views": [
+    -0.35,
+    0.05,
+    0.05,
+    -0.25
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.1,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1145
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.19,
+  "vat": 0.22,
+  "vat_food": 0.095,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.22,
+  "income_tax_high": 0.45,
+  "social_contributions": 0.38,
+  "retirement_age": 65.0,
+  "minimum_wage": 0.52,
+  "conscription": 0.0,
+  "abortion_access": 0.95,
+  "same_sex_rights": 0.95,
+  "gun_rights": 0.35,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.15,
+  "decentralization": 0.3,
+  "immigration": 0.35,
+  "election_threshold": 0.04
+ }
+}

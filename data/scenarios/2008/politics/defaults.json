@@ -1,0 +1,1670 @@
+{
+ "AFG": {
+  "regime": "Presidential",
+  "next_election": "2009-08",
+  "term_months": 60,
+  "views": [
+   0.1,
+   0.7,
+   0.2,
+   -0.3
+  ],
+  "power": 0.45
+ },
+ "AGO": {
+  "regime": "Autocracy",
+  "next_election": "2009-09",
+  "term_months": 60,
+  "views": [
+   -0.15,
+   0.25,
+   0.7,
+   0.1
+  ],
+  "power": 0.75
+ },
+ "ARG": {
+  "regime": "Presidential",
+  "next_election": "2011-10",
+  "term_months": 48,
+  "views": [
+   -0.45,
+   -0.2,
+   0.2,
+   0.3
+  ],
+  "power": 0.45
+ },
+ "ARM": {
+  "regime": "Presidential",
+  "next_election": "2008-02",
+  "term_months": 60,
+  "views": [
+   0.15,
+   0.3,
+   0.45,
+   0.25
+  ],
+  "power": 0.55
+ },
+ "ATG": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2013-01",
+  "term_months": 60,
+  "views": [
+   -0.2,
+   0.1,
+   0.0,
+   -0.1
+  ],
+  "power": 0.47
+ },
+ "AUS": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2010-11",
+  "term_months": 36,
+  "views": [
+   -0.2,
+   -0.2,
+   0.0,
+   -0.3
+  ],
+  "power": 0.43
+ },
+ "AZE": {
+  "regime": "Autocracy",
+  "next_election": "2008-10",
+  "term_months": 60,
+  "views": [
+   0.1,
+   0.4,
+   0.9,
+   0.45
+  ],
+  "power": 0.85
+ },
+ "BDI": {
+  "regime": "Presidential",
+  "next_election": "2010-06",
+  "term_months": 60,
+  "views": [
+   0.0,
+   0.4,
+   0.4,
+   0.1
+  ],
+  "power": 0.5
+ },
+ "BEN": {
+  "regime": "Presidential",
+  "next_election": "2012-04",
+  "term_months": 84,
+  "views": [
+   0.25,
+   0.2,
+   0.4,
+   -0.1
+  ],
+  "power": 0.6
+ },
+ "BFA": {
+  "regime": "Autocracy",
+  "next_election": "2010-11",
+  "term_months": 60,
+  "views": [
+   0.05,
+   0.4,
+   0.65,
+   0.0
+  ],
+  "power": 0.65
+ },
+ "BGD": {
+  "regime": "Junta",
+  "next_election": "2008-12",
+  "term_months": 60,
+  "views": [
+   0.15,
+   0.2,
+   0.6,
+   0.0
+  ],
+  "power": 0.5
+ },
+ "BHS": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2011-05",
+  "term_months": 60,
+  "views": [
+   0.0,
+   0.15,
+   0.0,
+   -0.1
+  ],
+  "power": 0.46
+ },
+ "BLZ": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2010-03",
+  "term_months": 60,
+  "views": [
+   -0.15,
+   0.15,
+   0.0,
+   -0.1
+  ],
+  "power": 0.5
+ },
+ "BOL": {
+  "regime": "Presidential",
+  "next_election": "2009-12",
+  "term_months": 60,
+  "views": [
+   -0.65,
+   -0.1,
+   0.2,
+   0.35
+  ],
+  "power": 0.55
+ },
+ "BRB": {
+  "regime": "Parliamentary",
+  "next_election": "2011-02",
+  "term_months": 60,
+  "views": [
+   -0.2,
+   -0.1,
+   0.0,
+   -0.1
+  ],
+  "power": 0.6
+ },
+ "BRN": {
+  "regime": "AbsoluteMonarchy",
+  "next_election": null,
+  "term_months": 0,
+  "views": [
+   0.0,
+   0.8,
+   0.85,
+   0.1
+  ],
+  "power": 0.8
+ },
+ "BTN": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2008-03",
+  "term_months": 60,
+  "views": [
+   0.0,
+   0.4,
+   0.3,
+   0.2
+  ],
+  "power": 0.6
+ },
+ "BWA": {
+  "regime": "Parliamentary",
+  "next_election": "2009-10",
+  "term_months": 60,
+  "views": [
+   -0.15,
+   0.1,
+   -0.05,
+   -0.1
+  ],
+  "power": 0.48
+ },
+ "CAF": {
+  "regime": "Autocracy",
+  "next_election": "2010-04",
+  "term_months": 60,
+  "views": [
+   0.0,
+   0.35,
+   0.65,
+   0.1
+  ],
+  "power": 0.5
+ },
+ "CHL": {
+  "regime": "Presidential",
+  "next_election": "2009-12",
+  "term_months": 48,
+  "views": [
+   -0.15,
+   -0.1,
+   0.0,
+   -0.35
+  ],
+  "power": 0.47
+ },
+ "CIV": {
+  "regime": "Presidential",
+  "next_election": "2010-10",
+  "term_months": 60,
+  "views": [
+   -0.1,
+   0.45,
+   0.45,
+   0.4
+  ],
+  "power": 0.42
+ },
+ "CMR": {
+  "regime": "Autocracy",
+  "next_election": "2011-10",
+  "term_months": 84,
+  "views": [
+   0.0,
+   0.4,
+   0.8,
+   0.15
+  ],
+  "power": 0.55
+ },
+ "COD": {
+  "regime": "Presidential",
+  "next_election": "2011-11",
+  "term_months": 60,
+  "views": [
+   0.0,
+   0.3,
+   0.45,
+   0.05
+  ],
+  "power": 0.5
+ },
+ "COG": {
+  "regime": "Autocracy",
+  "next_election": "2009-07",
+  "term_months": 84,
+  "views": [
+   0.0,
+   0.3,
+   0.8,
+   0.1
+  ],
+  "power": 0.7
+ },
+ "COL": {
+  "regime": "Presidential",
+  "next_election": "2010-05",
+  "term_months": 48,
+  "views": [
+   0.45,
+   0.5,
+   0.45,
+   0.05
+  ],
+  "power": 0.55
+ },
+ "COM": {
+  "regime": "Presidential",
+  "next_election": "2010-12",
+  "term_months": 48,
+  "views": [
+   0.0,
+   0.55,
+   0.4,
+   0.15
+  ],
+  "power": 0.45
+ },
+ "CPV": {
+  "regime": "Parliamentary",
+  "next_election": "2011-05",
+  "term_months": 60,
+  "views": [
+   -0.2,
+   -0.1,
+   -0.2,
+   -0.3
+  ],
+  "power": 0.47
+ },
+ "CRI": {
+  "regime": "Presidential",
+  "next_election": "2010-02",
+  "term_months": 48,
+  "views": [
+   0.2,
+   0.1,
+   0.05,
+   -0.3
+  ],
+  "power": 0.45
+ },
+ "CUB": {
+  "regime": "OneParty",
+  "next_election": "2008-04",
+  "term_months": 60,
+  "views": [
+   -0.9,
+   0.0,
+   0.9,
+   0.6
+  ],
+  "power": 0.7
+ },
+ "DJI": {
+  "regime": "Autocracy",
+  "next_election": "2011-04",
+  "term_months": 60,
+  "views": [
+   0.1,
+   0.5,
+   0.8,
+   0.0
+  ],
+  "power": 0.75
+ },
+ "DMA": {
+  "regime": "Parliamentary",
+  "next_election": "2012-12",
+  "term_months": 60,
+  "views": [
+   -0.3,
+   0.1,
+   0.1,
+   0.0
+  ],
+  "power": 0.5
+ },
+ "DOM": {
+  "regime": "Presidential",
+  "next_election": "2008-05",
+  "term_months": 48,
+  "views": [
+   0.15,
+   0.2,
+   0.2,
+   -0.2
+  ],
+  "power": 0.52
+ },
+ "DZA": {
+  "regime": "Autocracy",
+  "next_election": "2009-04",
+  "term_months": 60,
+  "views": [
+   -0.4,
+   0.55,
+   0.8,
+   0.6
+  ],
+  "power": 0.65
+ },
+ "ECU": {
+  "regime": "Presidential",
+  "next_election": "2009-04",
+  "term_months": 48,
+  "views": [
+   -0.65,
+   0.0,
+   0.3,
+   0.35
+  ],
+  "power": 0.55
+ },
+ "EGY": {
+  "regime": "Autocracy",
+  "next_election": "2011-09",
+  "term_months": 72,
+  "views": [
+   0.25,
+   0.4,
+   0.85,
+   0.05
+  ],
+  "power": 0.82
+ },
+ "ERI": {
+  "regime": "Autocracy",
+  "next_election": null,
+  "term_months": 0,
+  "views": [
+   -0.6,
+   0.3,
+   1.0,
+   0.9
+  ],
+  "power": 0.7
+ },
+ "ETH": {
+  "regime": "Autocracy",
+  "next_election": "2010-05",
+  "term_months": 60,
+  "views": [
+   -0.25,
+   0.2,
+   0.75,
+   0.2
+  ],
+  "power": 0.75
+ },
+ "FJI": {
+  "regime": "Junta",
+  "next_election": "2009-03",
+  "term_months": 48,
+  "views": [
+   0.0,
+   0.1,
+   0.75,
+   0.1
+  ],
+  "power": 0.6
+ },
+ "FSM": {
+  "regime": "Presidential",
+  "next_election": "2011-03",
+  "term_months": 48,
+  "views": [
+   0.0,
+   0.2,
+   0.0,
+   0.0
+  ],
+  "power": 0.5
+ },
+ "GAB": {
+  "regime": "Autocracy",
+  "next_election": "2012-12",
+  "term_months": 84,
+  "views": [
+   0.05,
+   0.3,
+   0.8,
+   -0.05
+  ],
+  "power": 0.75
+ },
+ "GEO": {
+  "regime": "Presidential",
+  "next_election": "2008-02",
+  "term_months": 60,
+  "views": [
+   0.65,
+   0.2,
+   0.35,
+   -0.7
+  ],
+  "power": 0.55
+ },
+ "GHA": {
+  "regime": "Presidential",
+  "next_election": "2008-12",
+  "term_months": 48,
+  "views": [
+   -0.2,
+   0.4,
+   0.0,
+   -0.1
+  ],
+  "power": 0.5
+ },
+ "GIN": {
+  "regime": "Autocracy",
+  "next_election": "2010-12",
+  "term_months": 84,
+  "views": [
+   0.0,
+   0.35,
+   0.8,
+   0.2
+  ],
+  "power": 0.6
+ },
+ "GMB": {
+  "regime": "Autocracy",
+  "next_election": "2011-11",
+  "term_months": 60,
+  "views": [
+   0.0,
+   0.65,
+   0.85,
+   0.25
+  ],
+  "power": 0.7
+ },
+ "GNB": {
+  "regime": "Presidential",
+  "next_election": "2010-06",
+  "term_months": 60,
+  "views": [
+   0.0,
+   0.25,
+   0.3,
+   0.0
+  ],
+  "power": 0.42
+ },
+ "GNQ": {
+  "regime": "Autocracy",
+  "next_election": "2009-11",
+  "term_months": 84,
+  "views": [
+   0.1,
+   0.3,
+   0.95,
+   0.2
+  ],
+  "power": 0.85
+ },
+ "GRD": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2012-06",
+  "term_months": 60,
+  "views": [
+   -0.3,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "power": 0.5
+ },
+ "GTM": {
+  "regime": "Presidential",
+  "next_election": "2011-09",
+  "term_months": 48,
+  "views": [
+   -0.1,
+   0.1,
+   0.05,
+   -0.1
+  ],
+  "power": 0.35
+ },
+ "GUY": {
+  "regime": "Presidential",
+  "next_election": "2011-08",
+  "term_months": 60,
+  "views": [
+   -0.2,
+   0.1,
+   0.15,
+   -0.05
+  ],
+  "power": 0.53
+ },
+ "HND": {
+  "regime": "Presidential",
+  "next_election": "2009-11",
+  "term_months": 48,
+  "views": [
+   -0.2,
+   0.15,
+   0.05,
+   -0.05
+  ],
+  "power": 0.45
+ },
+ "HTI": {
+  "regime": "Presidential",
+  "next_election": "2010-11",
+  "term_months": 60,
+  "views": [
+   -0.15,
+   0.0,
+   0.1,
+   -0.15
+  ],
+  "power": 0.4
+ },
+ "IDN": {
+  "regime": "Presidential",
+  "next_election": "2009-07",
+  "term_months": 60,
+  "views": [
+   0.15,
+   0.25,
+   0.1,
+   -0.05
+  ],
+  "power": 0.45
+ },
+ "IRQ": {
+  "regime": "Parliamentary",
+  "next_election": "2010-01",
+  "term_months": 48,
+  "views": [
+   0.0,
+   0.65,
+   0.35,
+   0.05
+  ],
+  "power": 0.4
+ },
+ "JAM": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2012-09",
+  "term_months": 60,
+  "views": [
+   0.25,
+   0.2,
+   0.1,
+   -0.2
+  ],
+  "power": 0.5
+ },
+ "JOR": {
+  "regime": "AbsoluteMonarchy",
+  "next_election": "2008-09",
+  "term_months": 48,
+  "views": [
+   0.25,
+   0.45,
+   0.65,
+   -0.2
+  ],
+  "power": 0.6
+ },
+ "KAZ": {
+  "regime": "Autocracy",
+  "next_election": "2012-12",
+  "term_months": 84,
+  "views": [
+   0.25,
+   0.25,
+   0.85,
+   0.0
+  ],
+  "power": 0.9
+ },
+ "KEN": {
+  "regime": "Presidential",
+  "next_election": "2012-12",
+  "term_months": 60,
+  "views": [
+   0.2,
+   0.3,
+   0.3,
+   -0.1
+  ],
+  "power": 0.42
+ },
+ "KGZ": {
+  "regime": "Autocracy",
+  "next_election": "2010-07",
+  "term_months": 60,
+  "views": [
+   0.15,
+   0.3,
+   0.6,
+   0.0
+  ],
+  "power": 0.6
+ },
+ "KHM": {
+  "regime": "Parliamentary",
+  "next_election": "2008-07",
+  "term_months": 60,
+  "views": [
+   0.1,
+   0.3,
+   0.65,
+   0.1
+  ],
+  "power": 0.55
+ },
+ "KIR": {
+  "regime": "Parliamentary",
+  "next_election": "2008-08",
+  "term_months": 48,
+  "views": [
+   -0.2,
+   0.3,
+   0.2,
+   0.1
+  ],
+  "power": 0.5
+ },
+ "KNA": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2012-08",
+  "term_months": 60,
+  "views": [
+   -0.3,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "power": 0.5
+ },
+ "LAO": {
+  "regime": "OneParty",
+  "next_election": "2011-02",
+  "term_months": 60,
+  "views": [
+   -0.3,
+   0.3,
+   0.9,
+   0.3
+  ],
+  "power": 0.75
+ },
+ "LBN": {
+  "regime": "Parliamentary",
+  "next_election": "2009-05",
+  "term_months": 48,
+  "views": [
+   0.3,
+   0.2,
+   0.05,
+   -0.35
+  ],
+  "power": 0.4
+ },
+ "LBR": {
+  "regime": "Presidential",
+  "next_election": "2011-10",
+  "term_months": 72,
+  "views": [
+   0.1,
+   0.3,
+   0.05,
+   -0.35
+  ],
+  "power": 0.45
+ },
+ "LBY": {
+  "regime": "Autocracy",
+  "next_election": null,
+  "term_months": 0,
+  "views": [
+   -0.6,
+   0.45,
+   1.0,
+   0.45
+  ],
+  "power": 0.9
+ },
+ "LCA": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2010-12",
+  "term_months": 60,
+  "views": [
+   -0.3,
+   0.0,
+   0.0,
+   -0.1
+  ],
+  "power": 0.55
+ },
+ "LIE": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2009-02",
+  "term_months": 48,
+  "views": [
+   0.4,
+   0.3,
+   0.0,
+   -0.2
+  ],
+  "power": 0.38
+ },
+ "LKA": {
+  "regime": "Presidential",
+  "next_election": "2011-12",
+  "term_months": 72,
+  "views": [
+   -0.2,
+   0.45,
+   0.55,
+   0.45
+  ],
+  "power": 0.52
+ },
+ "LSO": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2012-10",
+  "term_months": 60,
+  "views": [
+   0.1,
+   0.3,
+   0.15,
+   0.0
+  ],
+  "power": 0.45
+ },
+ "MAR": {
+  "regime": "AbsoluteMonarchy",
+  "next_election": "2011-09",
+  "term_months": 60,
+  "views": [
+   0.25,
+   0.45,
+   0.6,
+   -0.15
+  ],
+  "power": 0.55
+ },
+ "MCO": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2008-02",
+  "term_months": 60,
+  "views": [
+   0.55,
+   0.35,
+   0.25,
+   -0.2
+  ],
+  "power": 0.8
+ },
+ "MDG": {
+  "regime": "Presidential",
+  "next_election": "2011-12",
+  "term_months": 60,
+  "views": [
+   0.45,
+   0.3,
+   0.3,
+   -0.25
+  ],
+  "power": 0.55
+ },
+ "MDV": {
+  "regime": "Autocracy",
+  "next_election": "2008-10",
+  "term_months": 60,
+  "views": [
+   0.05,
+   0.65,
+   0.65,
+   0.05
+  ],
+  "power": 0.6
+ },
+ "MEX": {
+  "regime": "Presidential",
+  "next_election": "2012-07",
+  "term_months": 72,
+  "views": [
+   0.5,
+   0.45,
+   0.25,
+   -0.25
+  ],
+  "power": 0.4
+ },
+ "MHL": {
+  "regime": "Parliamentary",
+  "next_election": "2011-11",
+  "term_months": 48,
+  "views": [
+   0.0,
+   0.2,
+   0.0,
+   0.0
+  ],
+  "power": 0.5
+ },
+ "MLI": {
+  "regime": "Presidential",
+  "next_election": "2012-04",
+  "term_months": 60,
+  "views": [
+   0.05,
+   0.3,
+   0.1,
+   -0.1
+  ],
+  "power": 0.5
+ },
+ "MMR": {
+  "regime": "Junta",
+  "next_election": "2010-11",
+  "term_months": 60,
+  "views": [
+   -0.2,
+   0.4,
+   1.0,
+   0.75
+  ],
+  "power": 0.9
+ },
+ "MNG": {
+  "regime": "SemiPresidential",
+  "next_election": "2008-06",
+  "term_months": 48,
+  "views": [
+   -0.1,
+   0.1,
+   0.05,
+   -0.15
+  ],
+  "power": 0.5
+ },
+ "MOZ": {
+  "regime": "Presidential",
+  "next_election": "2009-10",
+  "term_months": 60,
+  "views": [
+   -0.15,
+   0.1,
+   0.6,
+   0.0
+  ],
+  "power": 0.5
+ },
+ "MRT": {
+  "regime": "Presidential",
+  "next_election": "2012-03",
+  "term_months": 60,
+  "views": [
+   0.0,
+   0.7,
+   0.35,
+   0.0
+  ],
+  "power": 0.5
+ },
+ "MUS": {
+  "regime": "Parliamentary",
+  "next_election": "2009-11",
+  "term_months": 60,
+  "views": [
+   -0.2,
+   0.1,
+   0.0,
+   -0.1
+  ],
+  "power": 0.5
+ },
+ "MWI": {
+  "regime": "Presidential",
+  "next_election": "2010-09",
+  "term_months": 60,
+  "views": [
+   0.0,
+   0.35,
+   0.1,
+   -0.05
+  ],
+  "power": 0.5
+ },
+ "MYS": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2009-05",
+  "term_months": 60,
+  "views": [
+   0.25,
+   0.45,
+   0.4,
+   0.1
+  ],
+  "power": 0.64
+ },
+ "NAM": {
+  "regime": "Presidential",
+  "next_election": "2009-11",
+  "term_months": 60,
+  "views": [
+   -0.3,
+   0.15,
+   0.05,
+   0.1
+  ],
+  "power": 0.52
+ },
+ "NER": {
+  "regime": "Presidential",
+  "next_election": "2009-11",
+  "term_months": 60,
+  "views": [
+   0.1,
+   0.45,
+   0.35,
+   0.05
+  ],
+  "power": 0.5
+ },
+ "NGA": {
+  "regime": "Presidential",
+  "next_election": "2011-04",
+  "term_months": 48,
+  "views": [
+   0.15,
+   0.35,
+   0.3,
+   -0.1
+  ],
+  "power": 0.6
+ },
+ "NIC": {
+  "regime": "Presidential",
+  "next_election": "2011-11",
+  "term_months": 60,
+  "views": [
+   -0.45,
+   0.25,
+   0.35,
+   0.35
+  ],
+  "power": 0.4
+ },
+ "NPL": {
+  "regime": "Parliamentary",
+  "next_election": "2008-04",
+  "term_months": 60,
+  "views": [
+   -0.2,
+   0.1,
+   0.15,
+   0.0
+  ],
+  "power": 0.42
+ },
+ "NRU": {
+  "regime": "Parliamentary",
+  "next_election": "2010-08",
+  "term_months": 36,
+  "views": [
+   0.0,
+   0.2,
+   0.0,
+   0.0
+  ],
+  "power": 0.6
+ },
+ "NZL": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2008-11",
+  "term_months": 36,
+  "views": [
+   -0.25,
+   -0.4,
+   0.0,
+   -0.15
+  ],
+  "power": 0.42
+ },
+ "PAK": {
+  "regime": "Autocracy",
+  "next_election": "2008-02",
+  "term_months": 60,
+  "views": [
+   0.25,
+   0.2,
+   0.7,
+   -0.05
+  ],
+  "power": 0.5
+ },
+ "PAN": {
+  "regime": "Presidential",
+  "next_election": "2009-05",
+  "term_months": 60,
+  "views": [
+   -0.05,
+   0.1,
+   0.1,
+   -0.15
+  ],
+  "power": 0.45
+ },
+ "PER": {
+  "regime": "Presidential",
+  "next_election": "2011-04",
+  "term_months": 60,
+  "views": [
+   0.35,
+   0.25,
+   0.15,
+   -0.35
+  ],
+  "power": 0.35
+ },
+ "PHL": {
+  "regime": "Presidential",
+  "next_election": "2010-05",
+  "term_months": 72,
+  "views": [
+   0.35,
+   0.45,
+   0.3,
+   -0.15
+  ],
+  "power": 0.4
+ },
+ "PLW": {
+  "regime": "Presidential",
+  "next_election": "2008-11",
+  "term_months": 48,
+  "views": [
+   0.2,
+   0.2,
+   0.0,
+   -0.4
+  ],
+  "power": 0.55
+ },
+ "PNG": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2012-06",
+  "term_months": 60,
+  "views": [
+   0.1,
+   0.5,
+   0.1,
+   0.0
+  ],
+  "power": 0.35
+ },
+ "PRK": {
+  "regime": "OneParty",
+  "next_election": "2011-02",
+  "term_months": 60,
+  "views": [
+   -1.0,
+   0.4,
+   1.0,
+   1.0
+  ],
+  "power": 0.95
+ },
+ "PRY": {
+  "regime": "Presidential",
+  "next_election": "2008-04",
+  "term_months": 60,
+  "views": [
+   0.4,
+   0.7,
+   0.35,
+   0.0
+  ],
+  "power": 0.48
+ },
+ "PSE": {
+  "regime": "Autocracy",
+  "next_election": "2009-01",
+  "term_months": 48,
+  "views": [
+   -0.05,
+   0.25,
+   0.5,
+   0.2
+  ],
+  "power": 0.4
+ },
+ "RWA": {
+  "regime": "Autocracy",
+  "next_election": "2010-08",
+  "term_months": 84,
+  "views": [
+   0.35,
+   0.1,
+   0.85,
+   0.0
+  ],
+  "power": 0.85
+ },
+ "SDN": {
+  "regime": "Autocracy",
+  "next_election": "2010-04",
+  "term_months": 60,
+  "views": [
+   0.05,
+   0.85,
+   0.9,
+   0.45
+  ],
+  "power": 0.7
+ },
+ "SEN": {
+  "regime": "Presidential",
+  "next_election": "2012-02",
+  "term_months": 60,
+  "views": [
+   0.35,
+   0.25,
+   0.3,
+   -0.15
+  ],
+  "power": 0.6
+ },
+ "SGP": {
+  "regime": "Parliamentary",
+  "next_election": "2010-11",
+  "term_months": 60,
+  "views": [
+   0.45,
+   0.25,
+   0.6,
+   -0.45
+  ],
+  "power": 0.62
+ },
+ "SLB": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2008-04",
+  "term_months": 48,
+  "views": [
+   0.0,
+   0.4,
+   0.1,
+   0.1
+  ],
+  "power": 0.4
+ },
+ "SLE": {
+  "regime": "Presidential",
+  "next_election": "2012-08",
+  "term_months": 60,
+  "views": [
+   0.1,
+   0.2,
+   0.15,
+   -0.05
+  ],
+  "power": 0.52
+ },
+ "SLV": {
+  "regime": "Presidential",
+  "next_election": "2009-03",
+  "term_months": 60,
+  "views": [
+   0.65,
+   0.5,
+   0.3,
+   -0.25
+  ],
+  "power": 0.48
+ },
+ "SMR": {
+  "regime": "Parliamentary",
+  "next_election": "2009-06",
+  "term_months": 60,
+  "views": [
+   0.2,
+   0.05,
+   0.0,
+   -0.3
+  ],
+  "power": 0.4
+ },
+ "SOM": {
+  "regime": "Parliamentary",
+  "next_election": "2009-08",
+  "term_months": 60,
+  "views": [
+   0.05,
+   0.75,
+   0.3,
+   0.0
+  ],
+  "power": 0.3
+ },
+ "SSD": {
+  "regime": "Junta",
+  "next_election": "2010-04",
+  "term_months": 60,
+  "views": [
+   -0.05,
+   0.35,
+   0.6,
+   0.1
+  ],
+  "power": 0.75
+ },
+ "STP": {
+  "regime": "Parliamentary",
+  "next_election": "2010-09",
+  "term_months": 48,
+  "views": [
+   0.0,
+   0.15,
+   0.0,
+   -0.1
+  ],
+  "power": 0.42
+ },
+ "SUR": {
+  "regime": "Presidential",
+  "next_election": "2010-05",
+  "term_months": 60,
+  "views": [
+   0.05,
+   0.1,
+   0.05,
+   -0.2
+  ],
+  "power": 0.45
+ },
+ "SWZ": {
+  "regime": "AbsoluteMonarchy",
+  "next_election": "2008-09",
+  "term_months": 60,
+  "views": [
+   0.1,
+   0.65,
+   0.85,
+   0.1
+  ],
+  "power": 0.55
+ },
+ "SYC": {
+  "regime": "Presidential",
+  "next_election": "2010-09",
+  "term_months": 60,
+  "views": [
+   -0.25,
+   0.0,
+   0.0,
+   -0.1
+  ],
+  "power": 0.5
+ },
+ "SYR": {
+  "regime": "Autocracy",
+  "next_election": "2014-05",
+  "term_months": 84,
+  "views": [
+   -0.4,
+   0.1,
+   0.95,
+   0.45
+  ],
+  "power": 0.93
+ },
+ "TCD": {
+  "regime": "Autocracy",
+  "next_election": "2011-04",
+  "term_months": 60,
+  "views": [
+   0.0,
+   0.6,
+   0.85,
+   0.25
+  ],
+  "power": 0.6
+ },
+ "TGO": {
+  "regime": "Autocracy",
+  "next_election": "2010-03",
+  "term_months": 60,
+  "views": [
+   0.15,
+   0.3,
+   0.8,
+   0.0
+  ],
+  "power": 0.6
+ },
+ "THA": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2011-12",
+  "term_months": 48,
+  "views": [
+   0.05,
+   0.1,
+   0.15,
+   -0.1
+  ],
+  "power": 0.48
+ },
+ "TJK": {
+  "regime": "Autocracy",
+  "next_election": "2013-11",
+  "term_months": 84,
+  "views": [
+   0.0,
+   0.35,
+   0.95,
+   0.25
+  ],
+  "power": 0.8
+ },
+ "TKM": {
+  "regime": "Autocracy",
+  "next_election": "2012-02",
+  "term_months": 60,
+  "views": [
+   -0.3,
+   0.4,
+   1.0,
+   0.6
+  ],
+  "power": 0.95
+ },
+ "TLS": {
+  "regime": "Parliamentary",
+  "next_election": "2012-06",
+  "term_months": 60,
+  "views": [
+   -0.15,
+   0.4,
+   0.05,
+   -0.2
+  ],
+  "power": 0.42
+ },
+ "TON": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2009-11",
+  "term_months": 48,
+  "views": [
+   0.1,
+   0.7,
+   0.3,
+   0.1
+  ],
+  "power": 0.5
+ },
+ "TTO": {
+  "regime": "Parliamentary",
+  "next_election": "2010-04",
+  "term_months": 60,
+  "views": [
+   0.0,
+   0.25,
+   0.25,
+   0.0
+  ],
+  "power": 0.5
+ },
+ "TUN": {
+  "regime": "Autocracy",
+  "next_election": "2009-10",
+  "term_months": 60,
+  "views": [
+   0.25,
+   0.0,
+   0.9,
+   -0.2
+  ],
+  "power": 0.9
+ },
+ "TUV": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2012-01",
+  "term_months": 48,
+  "views": [
+   0.0,
+   0.4,
+   0.0,
+   0.0
+  ],
+  "power": 0.5
+ },
+ "TWN": {
+  "regime": "SemiPresidential",
+  "next_election": "2008-03",
+  "term_months": 48,
+  "views": [
+   -0.05,
+   -0.2,
+   -0.05,
+   0.25
+  ],
+  "power": 0.4
+ },
+ "TZA": {
+  "regime": "Presidential",
+  "next_election": "2010-10",
+  "term_months": 60,
+  "views": [
+   -0.05,
+   0.4,
+   0.45,
+   0.0
+  ],
+  "power": 0.7
+ },
+ "UGA": {
+  "regime": "Autocracy",
+  "next_election": "2011-02",
+  "term_months": 60,
+  "views": [
+   0.1,
+   0.7,
+   0.8,
+   0.15
+  ],
+  "power": 0.6
+ },
+ "URY": {
+  "regime": "Presidential",
+  "next_election": "2009-10",
+  "term_months": 60,
+  "views": [
+   -0.4,
+   -0.3,
+   -0.1,
+   -0.1
+  ],
+  "power": 0.5
+ },
+ "UZB": {
+  "regime": "Autocracy",
+  "next_election": "2014-12",
+  "term_months": 84,
+  "views": [
+   -0.15,
+   0.15,
+   0.95,
+   0.4
+  ],
+  "power": 0.85
+ },
+ "VAT": {
+  "regime": "Theocracy",
+  "next_election": null,
+  "term_months": 0,
+  "views": [
+   -0.2,
+   0.95,
+   0.6,
+   -0.2
+  ],
+  "power": 0.9
+ },
+ "VCT": {
+  "regime": "ConstitutionalMonarchy",
+  "next_election": "2010-11",
+  "term_months": 60,
+  "views": [
+   0.0,
+   0.1,
+   0.0,
+   0.0
+  ],
+  "power": 0.55
+ },
+ "VEN": {
+  "regime": "Presidential",
+  "next_election": "2012-12",
+  "term_months": 72,
+  "views": [
+   -0.75,
+   0.0,
+   0.6,
+   0.6
+  ],
+  "power": 0.6
+ },
+ "VNM": {
+  "regime": "OneParty",
+  "next_election": "2011-01",
+  "term_months": 60,
+  "views": [
+   -0.15,
+   0.3,
+   0.85,
+   0.1
+  ],
+  "power": 0.85
+ },
+ "VUT": {
+  "regime": "Parliamentary",
+  "next_election": "2009-01",
+  "term_months": 48,
+  "views": [
+   0.0,
+   0.45,
+   0.0,
+   0.1
+  ],
+  "power": 0.3
+ },
+ "WSM": {
+  "regime": "Parliamentary",
+  "next_election": "2010-08",
+  "term_months": 60,
+  "views": [
+   0.0,
+   0.8,
+   0.25,
+   0.0
+  ],
+  "power": 0.55
+ },
+ "YEM": {
+  "regime": "Autocracy",
+  "next_election": "2013-09",
+  "term_months": 84,
+  "views": [
+   0.05,
+   0.75,
+   0.75,
+   0.1
+  ],
+  "power": 0.7
+ },
+ "ZAF": {
+  "regime": "Parliamentary",
+  "next_election": "2009-04",
+  "term_months": 60,
+  "views": [
+   -0.2,
+   -0.25,
+   0.05,
+   -0.05
+  ],
+  "power": 0.69
+ },
+ "ZMB": {
+  "regime": "Presidential",
+  "next_election": "2011-10",
+  "term_months": 60,
+  "views": [
+   0.15,
+   0.35,
+   0.2,
+   -0.1
+  ],
+  "power": 0.43
+ },
+ "ZWE": {
+  "regime": "Autocracy",
+  "next_election": "2008-03",
+  "term_months": 72,
+  "views": [
+   -0.45,
+   0.5,
+   0.95,
+   0.75
+  ],
+  "power": 0.55
+ }
+}

@@ -1,0 +1,111 @@
+{
+ "parties": [
+  {
+   "short": "DWR",
+   "name_pl": "Lojaliści dworu",
+   "name_en": "Court Loyalists",
+   "color": "#ce1126",
+   "leader": "",
+   "female": false,
+   "views": [
+    0.35,
+    0.35,
+    0.8,
+    0.05
+   ],
+   "seats": 28,
+   "vote": 0.7,
+   "polls": 0.45,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "SUN",
+   "name_pl": "Blok sunnicki",
+   "name_en": "Sunni Bloc",
+   "color": "#256d5a",
+   "leader": "",
+   "female": false,
+   "views": [
+    0.0,
+    0.85,
+    0.6,
+    0.3
+   ],
+   "seats": 8,
+   "vote": 0.2,
+   "polls": 0.2,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "OPO",
+   "name_pl": "Stowarzyszenie Zgoda",
+   "name_en": "Accord Society",
+   "color": "#4a4a4a",
+   "leader": "",
+   "female": false,
+   "views": [
+    -0.35,
+    0.45,
+    -0.45,
+    0.05
+   ],
+   "seats": 4,
+   "vote": 0.1,
+   "polls": 0.35,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "next_election": null,
+ "ruler": {
+  "name": "",
+  "born": 1950,
+  "heir": {
+   "name": "",
+   "born": 1969
+  },
+  "clarity": 0.9
+ },
+ "policies": {
+  "corporate_tax": 0.05,
+  "vat": 0.0,
+  "vat_food": 0.0,
+  "income_tax_low": 0.0,
+  "income_tax_mid": 0.0,
+  "income_tax_high": 0.0,
+  "social_contributions": 0.15,
+  "retirement_age": 57.5,
+  "minimum_wage": 0.3,
+  "conscription": 0.0,
+  "abortion_access": 0.3,
+  "same_sex_rights": 0.02,
+  "gun_rights": 0.1,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.6,
+  "decentralization": 0.1,
+  "immigration": 0.6,
+  "election_fairness": 0.2,
+  "party_restrictions": 0.85,
+  "alcohol_control": 0.4,
+  "subsidy_energy": 0.04,
+  "resource_royalty": 0.7,
+  "executive_power": 0.9,
+  "crypto_policy": 0.8,
+  "election_threshold": 0.0
+ }
+}

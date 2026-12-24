@@ -1,0 +1,108 @@
+{
+ "next_election": "2001-06",
+ "parties": [
+  {
+   "short": "SOC",
+   "name_pl": "Socjaliści Albanii",
+   "name_en": "Albanian Socialists",
+   "color": "#e4002b",
+   "views": [
+    0.05,
+    -0.3,
+    0.25,
+    -0.7
+   ],
+   "regional": false,
+   "strongholds": {
+    "ALB-SO": 0.4,
+    "ALB-NO": -0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 101,
+   "vote": 0.53,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.5638
+  },
+  {
+   "short": "DEM",
+   "name_pl": "Demokraci Albanii",
+   "name_en": "Albanian Democrats",
+   "color": "#1b4f9c",
+   "views": [
+    0.45,
+    0.35,
+    0.25,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "ALB-NO": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 29,
+   "vote": 0.26,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2766
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Mniejsze partie Albanii",
+   "name_en": "Smaller Albanian Parties",
+   "color": "#8d99ae",
+   "views": [
+    0.1,
+    0.15,
+    0.05,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 25,
+   "vote": 0.15,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1596
+  }
+ ],
+ "chamber": {
+  "name_pl": "Zgromadzenie",
+  "name_en": "Parliament",
+  "seats": 155,
+  "voting": "Proportional",
+  "threshold": 0.01,
+  "constitutional": 0.667
+ },
+ "policies": {
+  "corporate_tax": 0.25,
+  "vat": 0.2,
+  "vat_food": 0.2,
+  "income_tax_low": 0.0576,
+  "income_tax_mid": 0.1498,
+  "income_tax_high": 0.3,
+  "social_contributions": 0.28,
+  "retirement_age": 61.5,
+  "minimum_wage": 0.5,
+  "conscription": 0.6,
+  "abortion_access": 0.8,
+  "same_sex_rights": 0.3,
+  "gun_rights": 0.25,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.15,
+  "decentralization": 0.3,
+  "immigration": 0.3,
+  "election_threshold": 0.01
+ }
+}

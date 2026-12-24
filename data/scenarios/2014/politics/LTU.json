@@ -1,0 +1,206 @@
+{
+ "next_election": "2016-10",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "OJC",
+  "next": "2014-05",
+  "term_months": 60,
+  "powers": 0.45,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Litwy",
+   "name_en": "Lithuanian Social Democrats",
+   "color": "#d41f1f",
+   "views": [
+    -0.35,
+    -0.05,
+    0.05,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {
+    "LTU-KU": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 38,
+   "vote": 0.18,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2032
+  },
+  {
+   "short": "PRA",
+   "name_pl": "Partia Pracujących",
+   "name_en": "Working Lithuania",
+   "color": "#1b5fa8",
+   "views": [
+    -0.25,
+    0.15,
+    0.05,
+    -0.15
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 29,
+   "vote": 0.2,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2257
+  },
+  {
+   "short": "DAR",
+   "name_pl": "Porządek i Praca",
+   "name_en": "Order and Work",
+   "color": "#a83232",
+   "views": [
+    -0.15,
+    0.25,
+    0.25,
+    0.1
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.07,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.079
+  },
+  {
+   "short": "WIE",
+   "name_pl": "Zieloni Rolnicy i Polacy",
+   "name_en": "Greens, Farmers and Poles",
+   "color": "#3d9b35",
+   "views": [
+    -0.25,
+    0.55,
+    0.15,
+    0.2
+   ],
+   "regional": false,
+   "strongholds": {
+    "LTU-VL": 0.4,
+    "LTU-SP": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 9,
+   "vote": 0.1,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1129
+  },
+  {
+   "short": "OJC",
+   "name_pl": "Związek Ojczyzny Litwy",
+   "name_en": "Lithuanian Homeland",
+   "color": "#00a59b",
+   "views": [
+    0.4,
+    0.25,
+    0.15,
+    -0.7
+   ],
+   "regional": false,
+   "strongholds": {
+    "LTU-VL": 0.2,
+    "LTU-KU": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 33,
+   "vote": 0.15,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1693
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Ruch Liberałów Litwy",
+   "name_en": "Lithuanian Liberals",
+   "color": "#f4b400",
+   "views": [
+    0.6,
+    -0.4,
+    -0.4,
+    -0.7
+   ],
+   "regional": false,
+   "strongholds": {
+    "LTU-KL": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.086,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0971
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Mniejsze listy",
+   "name_en": "Smaller Lists",
+   "color": "#9aa5b1",
+   "views": [
+    0.35,
+    -0.1,
+    -0.2,
+    -0.2
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.1,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1129
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.15,
+  "vat": 0.21,
+  "vat_food": 0.12,
+  "income_tax_low": 0.0734,
+  "income_tax_mid": 0.1469,
+  "income_tax_high": 0.15,
+  "social_contributions": 0.21,
+  "retirement_age": 64.0,
+  "minimum_wage": 0.47,
+  "conscription": 0.0,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.4,
+  "gun_rights": 0.35,
+  "nuclear_power": 0.5,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.4,
+  "immigration": 0.3,
+  "election_threshold": 0.05
+ }
+}

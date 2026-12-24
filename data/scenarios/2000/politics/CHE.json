@@ -1,0 +1,184 @@
+{
+ "next_election": "2003-10",
+ "parties": [
+  {
+   "short": "SPS",
+   "name_pl": "Socjaldemokraci Szwajcarii",
+   "name_en": "Swiss Social Democrats",
+   "color": "#e2001a",
+   "views": [
+    -0.55,
+    -0.65,
+    -0.3,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {
+    "CHE-LG": 0.2,
+    "CHE-ZH": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 51,
+   "vote": 0.225,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2344
+  },
+  {
+   "short": "SVP",
+   "name_pl": "Szwajcarska Unia Ojczyzny",
+   "name_en": "Swiss Homeland Union",
+   "color": "#2d8a43",
+   "views": [
+    0.5,
+    0.65,
+    0.25,
+    0.85
+   ],
+   "regional": false,
+   "strongholds": {
+    "CHE-OS": 0.4,
+    "CHE-ZS": 0.3,
+    "CHE-LG": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 44,
+   "vote": 0.225,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2344
+  },
+  {
+   "short": "FDP",
+   "name_pl": "Wolnomyślni",
+   "name_en": "Free Thinkers",
+   "color": "#0a5ba8",
+   "views": [
+    0.65,
+    0.0,
+    -0.1,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {
+    "CHE-LG": 0.2,
+    "CHE-TI": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 43,
+   "vote": 0.2,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2083
+  },
+  {
+   "short": "MIT",
+   "name_pl": "Szwajcarski Środek",
+   "name_en": "Swiss Middle",
+   "color": "#ff9b00",
+   "views": [
+    0.1,
+    0.2,
+    0.0,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {
+    "CHE-ZS": 0.4,
+    "CHE-TI": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 35,
+   "vote": 0.16,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1667
+  },
+  {
+   "short": "GRU",
+   "name_pl": "Zieloni Szwajcarii",
+   "name_en": "Swiss Greens",
+   "color": "#84b414",
+   "views": [
+    -0.5,
+    -0.8,
+    -0.4,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {
+    "CHE-LG": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 9,
+   "vote": 0.05,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0521
+  },
+  {
+   "short": "EDU",
+   "name_pl": "Małe partie prawicy",
+   "name_en": "Small Right Parties",
+   "color": "#7a5c3e",
+   "views": [
+    0.15,
+    0.85,
+    0.2,
+    0.7
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 18,
+   "vote": 0.1,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1042
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.25,
+  "vat": 0.075,
+  "vat_food": 0.0241,
+  "income_tax_low": 0.0526,
+  "income_tax_mid": 0.1474,
+  "income_tax_high": 0.42,
+  "social_contributions": 0.14,
+  "retirement_age": 62.5,
+  "minimum_wage": 0.45,
+  "conscription": 0.85,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.35,
+  "gun_rights": 0.7,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 1.0,
+  "immigration": 0.45,
+  "wealth_tax": 0.004,
+  "tariff_general": 0.02,
+  "surveillance": 0.2,
+  "assembly_rights": 0.95,
+  "private_healthcare": 0.6,
+  "election_threshold": 0.01
+ }
+}

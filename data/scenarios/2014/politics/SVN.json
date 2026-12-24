@@ -1,0 +1,189 @@
+{
+ "next_election": "2015-12",
+ "parties": [
+  {
+   "short": "POZ",
+   "name_pl": "Pozytywne Jutro",
+   "name_en": "Positive Tomorrow",
+   "color": "#f07b22",
+   "views": [
+    0.0,
+    -0.4,
+    -0.15,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 28,
+   "vote": 0.285,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3084
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Słowenii",
+   "name_en": "Slovene Social Democrats",
+   "color": "#e4002b",
+   "views": [
+    -0.45,
+    -0.45,
+    -0.15,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.105,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1136
+  },
+  {
+   "short": "LIS",
+   "name_pl": "Lista Obywatelska",
+   "name_en": "Citizens' List of Slovenia",
+   "color": "#5b3f8c",
+   "views": [
+    0.3,
+    -0.4,
+    -0.2,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.084,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0909
+  },
+  {
+   "short": "DES",
+   "name_pl": "Unia Emerytów",
+   "name_en": "Pensioners' Union of Slovenia",
+   "color": "#e2a72e",
+   "views": [
+    -0.35,
+    0.05,
+    0.05,
+    -0.25
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.07,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0758
+  },
+  {
+   "short": "DEM",
+   "name_pl": "Demokraci Słowenii",
+   "name_en": "Slovene Democrats",
+   "color": "#fcdb00",
+   "views": [
+    0.45,
+    0.65,
+    0.4,
+    0.25
+   ],
+   "regional": false,
+   "strongholds": {
+    "SVN-VZ": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 26,
+   "vote": 0.26,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2814
+  },
+  {
+   "short": "SLS",
+   "name_pl": "Słoweńscy Ludowcy",
+   "name_en": "Slovene Rural People",
+   "color": "#4c9f38",
+   "views": [
+    0.15,
+    0.45,
+    0.05,
+    -0.2
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.07,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0758
+  },
+  {
+   "short": "NOW",
+   "name_pl": "Chrześcijańska Słowenia",
+   "name_en": "Christian Slovenia",
+   "color": "#009fda",
+   "views": [
+    0.4,
+    0.6,
+    0.05,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 4,
+   "vote": 0.05,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0541
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.17,
+  "vat": 0.22,
+  "vat_food": 0.095,
+  "income_tax_low": 0.1056,
+  "income_tax_mid": 0.2322,
+  "income_tax_high": 0.5,
+  "social_contributions": 0.38,
+  "retirement_age": 64.3,
+  "minimum_wage": 0.52,
+  "conscription": 0.0,
+  "abortion_access": 0.95,
+  "same_sex_rights": 0.7,
+  "gun_rights": 0.35,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.15,
+  "decentralization": 0.3,
+  "immigration": 0.35,
+  "election_threshold": 0.04
+ }
+}

@@ -1,0 +1,185 @@
+{
+ "parties": [
+  {
+   "short": "CTR",
+   "name_pl": "Centrum Partii",
+   "name_en": "Party Centre",
+   "color": "#c40000",
+   "leader": "",
+   "female": false,
+   "views": [
+    -0.35,
+    0.45,
+    0.9,
+    0.55
+   ],
+   "seats": 1650,
+   "vote": 1.0,
+   "polls": 1.0,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "REF",
+   "name_pl": "Gospodarczy reformatorzy",
+   "name_en": "Economic Reformers",
+   "color": "#e67e22",
+   "leader": "",
+   "female": false,
+   "views": [
+    0.25,
+    0.1,
+    0.55,
+    -0.1
+   ],
+   "seats": 480,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "CHN-GD": 0.5,
+    "CHN-ZJ": 0.5,
+    "CHN-SH": 0.5,
+    "CHN-JS": 0.4
+   }
+  },
+  {
+   "short": "SEC",
+   "name_pl": "Frakcja bezpieczeństwa",
+   "name_en": "Security Faction",
+   "color": "#5b1010",
+   "leader": "",
+   "female": false,
+   "views": [
+    -0.3,
+    0.6,
+    1.0,
+    0.8
+   ],
+   "seats": 330,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "CHN-XJ": 0.5,
+    "CHN-XZ": 0.5
+   }
+  },
+  {
+   "short": "PRV",
+   "name_pl": "Kadry prowincji",
+   "name_en": "Provincial Cadres",
+   "color": "#b8860b",
+   "leader": "",
+   "female": false,
+   "views": [
+    -0.1,
+    0.3,
+    0.65,
+    0.25
+   ],
+   "seats": 300,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {
+    "CHN-SC": 0.4,
+    "CHN-HA": 0.3,
+    "CHN-HN": 0.3
+   }
+  },
+  {
+   "short": "SAT",
+   "name_pl": "Partie sojusznicze",
+   "name_en": "Allied Parties",
+   "color": "#7f8c8d",
+   "leader": "",
+   "female": true,
+   "views": [
+    -0.05,
+    0.05,
+    0.45,
+    0.05
+   ],
+   "seats": 220,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "next_election": "2012-11",
+ "ruler": {
+  "name": "",
+  "born": 1942,
+  "heir": {
+   "name": "",
+   "born": 1953
+  },
+  "clarity": 0.65
+ },
+ "policies": {
+  "corporate_tax": 0.25,
+  "vat": 0.17,
+  "vat_food": 0.117,
+  "income_tax_low": 0.03,
+  "income_tax_mid": 0.12,
+  "income_tax_high": 0.45,
+  "social_contributions": 0.35,
+  "retirement_age": 60.2,
+  "minimum_wage": 0.33,
+  "conscription": 0.35,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.1,
+  "gun_rights": 0.02,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.02,
+  "decentralization": 0.3,
+  "immigration": 0.08,
+  "capital_controls": 0.85,
+  "internet_control": 0.75,
+  "surveillance": 0.75,
+  "party_restrictions": 1.0,
+  "election_fairness": 0.02,
+  "state_media": 0.95,
+  "propaganda": 0.9,
+  "foreign_ownership": 0.4,
+  "union_rights": 0.1,
+  "sentencing": 0.8,
+  "drug_policy": 0.95,
+  "crypto_policy": 0.02,
+  "engineering_focus": 0.7,
+  "judicial_independence": 0.1,
+  "cb_independence": 0.2,
+  "working_week": 46.0,
+  "subsidy_hightech": 0.006,
+  "subsidy_industry": 0.012,
+  "wealth_tax": 0.0,
+  "property_tax": 0.0,
+  "export_controls": 0.25,
+  "election_threshold": 0.0,
+  "tariff_general": 0.09,
+  "digital_currency": 0.0
+ }
+}

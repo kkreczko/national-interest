@@ -1,0 +1,123 @@
+{
+ "next_election": "2025-04",
+ "parties": [
+  {
+   "short": "SOC",
+   "name_pl": "Socjaliści Albanii",
+   "name_en": "Albanian Socialists",
+   "color": "#e4002b",
+   "views": [
+    0.05,
+    -0.3,
+    0.25,
+    -0.7
+   ],
+   "regional": false,
+   "strongholds": {
+    "ALB-SO": 0.4,
+    "ALB-NO": -0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 74,
+   "vote": 0.49,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.4949
+  },
+  {
+   "short": "DEM",
+   "name_pl": "Demokraci Albanii",
+   "name_en": "Albanian Democrats",
+   "color": "#1b4f9c",
+   "views": [
+    0.45,
+    0.35,
+    0.25,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "ALB-NO": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 59,
+   "vote": 0.39,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3939
+  },
+  {
+   "short": "WOL",
+   "name_pl": "Partia Wolności Albanii",
+   "name_en": "Freedom Party",
+   "color": "#c0392b",
+   "views": [
+    -0.1,
+    0.1,
+    0.15,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 4,
+   "vote": 0.07,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0707
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Mniejsze partie Albanii",
+   "name_en": "Smaller Albanian Parties",
+   "color": "#8d99ae",
+   "views": [
+    0.1,
+    0.15,
+    0.05,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 3,
+   "vote": 0.04,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0404
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.15,
+  "vat": 0.2,
+  "vat_food": 0.2,
+  "income_tax_low": 0.05,
+  "income_tax_mid": 0.13,
+  "income_tax_high": 0.23,
+  "social_contributions": 0.28,
+  "retirement_age": 63.7,
+  "minimum_wage": 0.5,
+  "conscription": 0.0,
+  "abortion_access": 0.8,
+  "same_sex_rights": 0.3,
+  "gun_rights": 0.25,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.15,
+  "decentralization": 0.3,
+  "immigration": 0.3,
+  "election_threshold": 0.01
+ }
+}

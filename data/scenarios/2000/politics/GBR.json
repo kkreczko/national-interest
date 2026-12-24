@@ -1,0 +1,260 @@
+{
+ "next_election": "2002-05",
+ "parties": [
+  {
+   "short": "LAP",
+   "name_pl": "Partia Pracujących",
+   "name_en": "Workers' Party",
+   "color": "#d50000",
+   "views": [
+    -0.1,
+    -0.25,
+    0.05,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "GBR-NE": 0.6,
+    "GBR-NW": 0.4,
+    "GBR-WLS": 0.2,
+    "GBR-LND": 0.5,
+    "GBR-SE": -0.4,
+    "GBR-NIR": -6.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 418,
+   "vote": 0.43,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.4339
+  },
+  {
+   "short": "TOR",
+   "name_pl": "Partia Tradycji",
+   "name_en": "Tradition Party",
+   "color": "#0087dc",
+   "views": [
+    0.6,
+    0.45,
+    0.2,
+    0.3
+   ],
+   "regional": false,
+   "strongholds": {
+    "GBR-SE": 0.4,
+    "GBR-EE": 0.3,
+    "GBR-NE": -0.5,
+    "GBR-LND": -0.1,
+    "GBR-NIR": -6.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 165,
+   "vote": 0.307,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3098
+  },
+  {
+   "short": "LIB",
+   "name_pl": "Liberalni Demokraci Ludowi",
+   "name_en": "People's Liberals",
+   "color": "#faa61a",
+   "views": [
+    0.05,
+    -0.45,
+    -0.5,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "GBR-SW": 0.7,
+    "GBR-SE": 0.4,
+    "GBR-NE": -0.7,
+    "GBR-NIR": -6.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 46,
+   "vote": 0.168,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1695
+  },
+  {
+   "short": "SNP",
+   "name_pl": "Szkocka Partia Niepodległości",
+   "name_en": "Scottish Independence Party",
+   "color": "#fdf38e",
+   "views": [
+    -0.4,
+    -0.45,
+    -0.1,
+    -0.5
+   ],
+   "regional": true,
+   "strongholds": {
+    "GBR-SCT": 3.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.02,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0202
+  },
+  {
+   "short": "CYM",
+   "name_pl": "Unia Walijska",
+   "name_en": "Welsh Union",
+   "color": "#3f8428",
+   "views": [
+    -0.5,
+    -0.4,
+    -0.25,
+    -0.45
+   ],
+   "regional": true,
+   "strongholds": {
+    "GBR-WLS": 2.8
+   },
+   "leader": "",
+   "female": false,
+   "seats": 4,
+   "vote": 0.005,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.005
+  },
+  {
+   "short": "UNI",
+   "name_pl": "Unioniści Ulsteru",
+   "name_en": "Ulster Unionists",
+   "color": "#d46a4c",
+   "views": [
+    0.25,
+    0.75,
+    0.35,
+    0.45
+   ],
+   "regional": true,
+   "strongholds": {
+    "GBR-NIR": 4.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 13,
+   "vote": 0.017,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0172
+  },
+  {
+   "short": "IRE",
+   "name_pl": "Nacjonaliści i niezależni",
+   "name_en": "Nationalists and Independents",
+   "color": "#326760",
+   "views": [
+    -0.45,
+    -0.25,
+    -0.1,
+    -0.2
+   ],
+   "regional": true,
+   "strongholds": {
+    "GBR-NIR": 4.2,
+    "GBR-LND": 0.3,
+    "GBR-WM": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 7,
+   "vote": 0.015,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0151
+  },
+  {
+   "short": "NRB",
+   "name_pl": "Brytyjska Odnowa",
+   "name_en": "British Renewal",
+   "color": "#12b6cf",
+   "views": [
+    0.4,
+    0.65,
+    0.45,
+    0.85
+   ],
+   "regional": false,
+   "strongholds": {
+    "GBR-EE": 0.4,
+    "GBR-EM": 0.3,
+    "GBR-NE": 0.3,
+    "GBR-YH": 0.3,
+    "GBR-LND": -0.7,
+    "GBR-SCT": -0.4,
+    "GBR-NIR": -6.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 0,
+   "vote": 0.029,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0293
+  }
+ ],
+ "chamber": {
+  "name_pl": "Izba Gmin",
+  "name_en": "House of Commons",
+  "seats": 659,
+  "voting": "Majoritarian",
+  "threshold": 0.0,
+  "constitutional": 0.5
+ },
+ "policies": {
+  "corporate_tax": 0.3,
+  "vat": 0.175,
+  "vat_food": 0.0,
+  "income_tax_low": 0.0944,
+  "income_tax_mid": 0.1889,
+  "income_tax_high": 0.4,
+  "social_contributions": 0.23,
+  "retirement_age": 63.8,
+  "minimum_wage": 0.57,
+  "conscription": 0.0,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.35,
+  "gun_rights": 0.1,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.25,
+  "decentralization": 0.5,
+  "immigration": 0.4,
+  "tuition_fees": 0.1,
+  "property_tax": 0.013,
+  "cb_independence": 0.9,
+  "surveillance": 0.3,
+  "private_healthcare": 0.12,
+  "carbon_tax": 0.1,
+  "election_threshold": 0.0
+ }
+}

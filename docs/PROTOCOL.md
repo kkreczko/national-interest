@@ -9,8 +9,9 @@ Metody modułów mają postać `<moduł>.<metoda>`; każdy moduł dopisuje swoj�
 | Metoda | Parametry | Wynik |
 |---|---|---|
 | `hello` | `token?` | wersja; przy serwerze z hasłem musi być pierwsza |
-| `static.defs` | – | towary, branże, polityki, państwa, regiony, akcje z parametrami i tekstami |
-| `game.new` | `mode: play/observer/editor`, `country`, `seed?`, `lang`, `turn_months`, `llm: {ISO: dostawca}`, `name` | status |
+| `static.defs` | – | towary, branże, polityki, państwa, regiony, akcje z parametrami i tekstami; `start` rok tych danych, `starts` dostępne lata startu (nazwa i opis epoki w tekstach `start.<rok>` i `start.<rok>.desc`) |
+| `static.era` | `start` | `{start, countries}`: lista państw z danego roku startu, w tej samej kolejności co w `static.defs` |
+| `game.new` | `mode: play/observer/editor`, `start?` (rok startu, domyślnie 2027), `country`, `seed?`, `lang`, `turn_months`, `llm: {ISO: dostawca}`, `name` | status |
 | `game.join` | `name`, `country` | numer gracza |
 | `game.saves`, `game.save {name}`, `game.load {file}` | | |
 | `game.status` | – | data `{year, month}`, gracze, `busy`, `auto` |
@@ -29,15 +30,16 @@ Metody modułów mają postać `<moduł>.<metoda>`; każdy moduł dopisuje swoj�
 | `world.search` | `kinds[]`, `search`, `country?` | do 60 podmiotów `{id, name, country}` |
 | `ai.options` | `country` | ruchy, które rozważa państwo |
 | `llm.info`, `llm.config`, `llm.key`, `llm.test`, `llm.local`, `llm.download` | | ustawienia modeli |
-| `compare.start {countries, seeds, years}`, `compare.report` | | algorytm kontra model |
+| `compare.start {countries, seeds, years, start?}`, `compare.report` | | algorytm kontra model |
 
 Powiadomienia: `game`, `players`, `turn {done,total}`, `turn_end {stopped_by}`, `press {key}`, `chat`, `ai_log`, `compare`, `error`. Po awarii tury serwer przywraca ostatni autozapis, wysyła `error`, a potem zwykłe `turn_end`.
+Rok startu partii jest w `meta.start` statusu i w zapisie gry; zapis bez tego pola pochodzi z 2027 r.
 Data w parametrach i zdarzeniach to liczba miesięcy od roku 0 (`rok*12 + miesiąc-1`). `game.status` podaje rok i miesiąc osobno.
 
 ## Gospodarka (`economy.*`)
 Parametr `country` (kod ISO, numer albo `country:<id>`, domyślnie państwo gracza) i `lang`. Towary i branże wskazuje się identyfikatorem z danych (`steel`, `car_ind`), firmy przez `firm:<id>`, regiony przez identyfikator albo `region:<id>`. Prawie każdy element listy ma `id` i `name` (gotowy napis).
 
-**Pieniądze.** Kwoty bez dopisku są w milionach „jednostek modelu”: 1 jednostka = 1 dolar w styczniu 2027. Obiekt `money: {code, per_unit, fx}` pozwala je pokazać: kwota × `per_unit` = waluta kraju `code`, kwota / `fx` = dolary. Pola z końcówką `_usd` są już w milionach dolarów. Udziały, stopy i zmiany to ułamki (0,031 = 3,1%). Liczba pracowników w tysiącach. Płaca `wage` to miesięczna kwota na osobę w jednostkach, nie w milionach.
+**Pieniądze.** Kwoty bez dopisku są w milionach „jednostek modelu”: 1 jednostka = 1 dolar w styczniu roku startu. Obiekt `money: {code, per_unit, fx}` pozwala je pokazać: kwota × `per_unit` = waluta kraju `code`, kwota / `fx` = dolary. Pola z końcówką `_usd` są już w milionach dolarów. Udziały, stopy i zmiany to ułamki (0,031 = 3,1%). Liczba pracowników w tysiącach. Płaca `wage` to miesięczna kwota na osobę w jednostkach, nie w milionach.
 
 | Metoda | Parametry | Wynik |
 |---|---|---|

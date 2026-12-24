@@ -1,11 +1,11 @@
 # Źródła danych świata
 
-Surowe pliki leżą w `data/raw/` (poza repozytorium). Wskaźniki Banku Światowego pobiera `tools/fetch_wb.py`, dane MFW, Eurostatu, FAO i EBC `tools/fetch_extra.py`; pliki Natural Earth, OWID, WRI i ETOPO trzeba pobrać z adresów w tabeli do `ne/`, `energy/` i `relief/`. Przetwarzają je kolejno `tools/build_countries.py`, `tools/build_regions.py`, `tools/build_network.py`, `tools/build_map.py`; wynik sprawdza `tools/validate_world.py`.
+Surowe pliki leżą w `data/raw/` (poza repozytorium). Wskaźniki Banku Światowego pobiera `tools/fetch_wb.py`, a ich szeregi od 1995 r. dla startów historycznych `tools/fetch_series.py` (do `wb_series/`); dane MFW, Eurostatu, FAO i EBC `tools/fetch_extra.py`; pliki Natural Earth, OWID, WRI i ETOPO trzeba pobrać z adresów w tabeli do `ne/`, `energy/` i `relief/`. Przetwarzają je kolejno `tools/build_countries.py`, `tools/build_regions.py`, `tools/build_network.py`, `tools/build_map.py`; wynik sprawdza `tools/validate_world.py`.
 
 | Źródło | Adres | Licencja | Co bierzemy |
 |---|---|---|---|
-| World Bank, World Development Indicators i Worldwide Governance Indicators | https://data.worldbank.org | CC BY 4.0 | wskaźniki `ind`: demografia, praca, struktura gospodarki, handel, budżet, wojsko, oświata, zdrowie, rządzenie; połowy ryb |
-| Międzynarodowy Fundusz Walutowy, World Economic Outlook (DataMapper) | https://www.imf.org/external/datamapper | dozwolone użycie z podaniem źródła (warunki MFW) | PKB, inflacja, bezrobocie, dług, dochody i wydatki państwa, prognozy na 2026 i 2027 |
+| World Bank, World Development Indicators i Worldwide Governance Indicators | https://data.worldbank.org | CC BY 4.0 | wskaźniki `ind`: demografia, praca, struktura gospodarki, handel, budżet, wojsko, oświata, zdrowie, rządzenie; połowy ryb; szeregi 1995–2024 i kursy walut (`PA.NUS.FCRF`) dla startów 2000–2022 |
+| Międzynarodowy Fundusz Walutowy, World Economic Outlook (DataMapper) | https://www.imf.org/external/datamapper | dozwolone użycie z podaniem źródła (warunki MFW) | PKB, inflacja, bezrobocie, dług, dochody i wydatki państwa, prognozy na 2026 i 2027; historia dla startów 2000–2022 |
 | Eurostat (`nama_10r_3gdp`, `demo_r_pjanaggr3`) | https://ec.europa.eu/eurostat | wolne użycie z podaniem źródła (decyzja Komisji 2011/833/UE) | PKB i ludność NUTS 3: podział państw Europy na regiony |
 | Europejski Bank Centralny, kursy referencyjne z 23.12.2026 | https://www.ecb.europa.eu/stats/eurofxref | wolne użycie z podaniem źródła | kursy walut |
 | Our World in Data, Energy | https://github.com/owid/energy-data | CC BY 4.0 (dane źródłowe: Ember, Energy Institute) | wydobycie paliw, produkcja prądu, miks |

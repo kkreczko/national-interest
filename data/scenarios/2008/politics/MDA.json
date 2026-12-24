@@ -1,0 +1,104 @@
+{
+ "next_election": "2009-03",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "KOM",
+  "next": "2009-04",
+  "term_months": 48,
+  "powers": 0.35,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "KOM",
+   "name_pl": "Komuniści Mołdawii",
+   "name_en": "Communists of Moldova",
+   "color": "#c8102e",
+   "views": [
+    -0.6,
+    0.25,
+    0.4,
+    0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 56,
+   "vote": 0.46,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.5509
+  },
+  {
+   "short": "MOV",
+   "name_pl": "Demokraci Mołdawii",
+   "name_en": "Democrats of Moldova",
+   "color": "#2f8fd0",
+   "views": [
+    0.0,
+    0.05,
+    0.15,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 34,
+   "vote": 0.285,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3413
+  },
+  {
+   "short": "CDF",
+   "name_pl": "Front Chadecki",
+   "name_en": "Christian Popular Front",
+   "color": "#e39a1f",
+   "views": [
+    0.2,
+    0.65,
+    0.15,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.09,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1078
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.02,
+  "vat": 0.2,
+  "vat_food": 0.08,
+  "income_tax_low": 0.072,
+  "income_tax_mid": 0.108,
+  "income_tax_high": 0.18,
+  "social_contributions": 0.24,
+  "retirement_age": 61.2,
+  "minimum_wage": 0.35,
+  "conscription": 0.6,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.15,
+  "gun_rights": 0.3,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.3,
+  "immigration": 0.3,
+  "election_threshold": 0.05
+ }
+}

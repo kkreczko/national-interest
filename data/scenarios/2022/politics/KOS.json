@@ -1,0 +1,152 @@
+{
+ "next_election": "2025-02",
+ "parties": [
+  {
+   "short": "SAM",
+   "name_pl": "Wola Kosowa",
+   "name_en": "Will of Kosovo",
+   "color": "#d6001c",
+   "views": [
+    -0.45,
+    -0.1,
+    0.15,
+    0.25
+   ],
+   "regional": false,
+   "strongholds": {
+    "KOS-PR": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 58,
+   "vote": 0.5,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.5225
+  },
+  {
+   "short": "MNI",
+   "name_pl": "Serbowie i mniejszości",
+   "name_en": "Serbs and Minorities",
+   "color": "#2c3e80",
+   "views": [
+    -0.1,
+    0.45,
+    0.25,
+    0.4
+   ],
+   "regional": false,
+   "strongholds": {
+    "KOS-MI": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 20,
+   "vote": 0.09,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "polls": 0.094
+  },
+  {
+   "short": "PDK",
+   "name_pl": "Demokratyczna Partia Kosowa",
+   "name_en": "Kosovo Democratic Union",
+   "color": "#0b5394",
+   "views": [
+    0.2,
+    0.15,
+    0.15,
+    -0.55
+   ],
+   "regional": false,
+   "strongholds": {
+    "KOS-MI": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 19,
+   "vote": 0.17,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1776
+  },
+  {
+   "short": "LDK",
+   "name_pl": "Demokraci Kosowa",
+   "name_en": "Democrats of Kosovo",
+   "color": "#e67e22",
+   "views": [
+    0.35,
+    0.05,
+    0.0,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "KOS-PR": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 15,
+   "vote": 0.127,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1327
+  },
+  {
+   "short": "AAK",
+   "name_pl": "Sojusz Zachodu Kosowa",
+   "name_en": "Western Kosovo Alliance",
+   "color": "#7b7d7d",
+   "views": [
+    0.15,
+    0.35,
+    0.2,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "KOS-MI": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 8,
+   "vote": 0.07,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0731
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.1,
+  "vat": 0.18,
+  "vat_food": 0.08,
+  "income_tax_low": 0.04,
+  "income_tax_mid": 0.08,
+  "income_tax_high": 0.1,
+  "social_contributions": 0.1,
+  "retirement_age": 64.7,
+  "minimum_wage": 0.4,
+  "conscription": 0.0,
+  "abortion_access": 0.8,
+  "same_sex_rights": 0.3,
+  "gun_rights": 0.35,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.15,
+  "decentralization": 0.4,
+  "immigration": 0.3,
+  "minority_rights": 0.5,
+  "election_threshold": 0.05
+ }
+}

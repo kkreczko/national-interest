@@ -1,0 +1,148 @@
+{
+ "next_election": "2003-05",
+ "parties": [
+  {
+   "short": "NIE",
+   "name_pl": "Partia Niezależności Islandii",
+   "name_en": "Icelandic Independence",
+   "color": "#00adef",
+   "views": [
+    0.6,
+    0.3,
+    0.1,
+    0.15
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 26,
+   "vote": 0.407,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.4115
+  },
+  {
+   "short": "POS",
+   "name_pl": "Postępowcy Wsi",
+   "name_en": "Rural Progressives",
+   "color": "#0b9444",
+   "views": [
+    0.1,
+    0.25,
+    0.0,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {
+    "ISL-LB": 0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 12,
+   "vote": 0.184,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.186
+  },
+  {
+   "short": "SOJ",
+   "name_pl": "Socjaldemokraci Islandii",
+   "name_en": "Icelandic Social Democrats",
+   "color": "#ea0138",
+   "views": [
+    -0.35,
+    -0.5,
+    -0.15,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 17,
+   "vote": 0.268,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.271
+  },
+  {
+   "short": "LEG",
+   "name_pl": "Lewica i Przyroda",
+   "name_en": "Left and Nature",
+   "color": "#5a8f3c",
+   "views": [
+    -0.6,
+    -0.65,
+    -0.25,
+    0.1
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.09,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.091
+  },
+  {
+   "short": "LUD",
+   "name_pl": "Partia Ludzi",
+   "name_en": "People's Voice",
+   "color": "#ffca3e",
+   "views": [
+    -0.5,
+    0.25,
+    0.05,
+    0.15
+   ],
+   "regional": false,
+   "strongholds": {
+    "ISL-LB": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 2,
+   "vote": 0.04,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0404
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.3,
+  "vat": 0.245,
+  "vat_food": 0.1123,
+  "income_tax_low": 0.1978,
+  "income_tax_mid": 0.3264,
+  "income_tax_high": 0.45,
+  "social_contributions": 0.1,
+  "retirement_age": 64.5,
+  "minimum_wage": 0.5,
+  "conscription": 0.0,
+  "abortion_access": 0.9,
+  "same_sex_rights": 0.7,
+  "gun_rights": 0.5,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.4,
+  "immigration": 0.45,
+  "gender_equality": 0.9,
+  "alcohol_control": 0.6,
+  "union_rights": 0.85,
+  "election_threshold": 0.05
+ }
+}

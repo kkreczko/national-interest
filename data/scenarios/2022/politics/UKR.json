@@ -1,0 +1,200 @@
+{
+ "next_election": "2023-10",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "SLU",
+  "next": "2024-03",
+  "term_months": 60,
+  "powers": 0.7,
+  "veto_override": 0.667
+ },
+ "parties": [
+  {
+   "short": "SLU",
+   "name_pl": "Wspólna Sprawa",
+   "name_en": "Common Cause",
+   "color": "#2ecc40",
+   "views": [
+    0.05,
+    -0.1,
+    0.15,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "UKR-DNI": 0.3,
+    "UKR-ODE": 0.2,
+    "UKR-LVI": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 242,
+   "vote": 0.43,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.4788
+  },
+  {
+   "short": "GRP",
+   "name_pl": "Grupy deputowanych",
+   "name_en": "Deputies' Groups",
+   "color": "#95a5a6",
+   "views": [
+    0.2,
+    0.15,
+    0.1,
+    -0.2
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 92,
+   "vote": 0.12,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1336
+  },
+  {
+   "short": "WSC",
+   "name_pl": "Platforma Wschodu",
+   "name_en": "Eastern Platform",
+   "color": "#3b6fb6",
+   "views": [
+    -0.2,
+    0.45,
+    0.25,
+    0.65
+   ],
+   "regional": false,
+   "strongholds": {
+    "UKR-ODE": 0.5,
+    "UKR-KHA": 0.4,
+    "UKR-DON": 0.8,
+    "UKR-ZAP": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 44,
+   "vote": 0.13,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.1448
+  },
+  {
+   "short": "BAT",
+   "name_pl": "Matczyna Ziemia",
+   "name_en": "Mother Earth Union",
+   "color": "#d8232a",
+   "views": [
+    -0.5,
+    0.25,
+    0.1,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 25,
+   "vote": 0.08,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0891
+  },
+  {
+   "short": "SOL",
+   "name_pl": "Europejska Jedność",
+   "name_en": "European Unity",
+   "color": "#a01c30",
+   "views": [
+    0.3,
+    0.3,
+    0.15,
+    -0.75
+   ],
+   "regional": false,
+   "strongholds": {
+    "UKR-LVI": 0.8,
+    "UKR-TER": 0.6,
+    "UKR-IVF": 0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 27,
+   "vote": 0.08,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0891
+  },
+  {
+   "short": "HOL",
+   "name_pl": "Głos Zmiany",
+   "name_en": "Voice of Change",
+   "color": "#f5a623",
+   "views": [
+    0.45,
+    -0.3,
+    -0.25,
+    -0.8
+   ],
+   "regional": false,
+   "strongholds": {
+    "UKR-LVI": 0.4,
+    "UKR-KYI": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 20,
+   "vote": 0.058,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0646
+  }
+ ],
+ "pillars": null,
+ "pillar_power": null,
+ "policies": {
+  "corporate_tax": 0.18,
+  "vat": 0.2,
+  "vat_food": 0.2,
+  "income_tax_low": 0.1604,
+  "income_tax_mid": 0.18,
+  "income_tax_high": 0.18,
+  "social_contributions": 0.22,
+  "retirement_age": 61.2,
+  "minimum_wage": 0.4,
+  "conscription": 0.6,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.2,
+  "gun_rights": 0.35,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.55,
+  "immigration": 0.25,
+  "executive_power": 0.55,
+  "state_media": 0.35,
+  "capital_controls": 0.2,
+  "deposit_guarantee": 0.7,
+  "anticorruption": 0.45,
+  "propaganda": 0.25,
+  "border_control": 0.5,
+  "election_threshold": 0.05,
+  "election_fairness": 0.8,
+  "press_freedom": 0.6
+ }
+}

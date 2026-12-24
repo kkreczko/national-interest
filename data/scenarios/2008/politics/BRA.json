@@ -1,0 +1,214 @@
+{
+ "next_election": "2010-10",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "PTB",
+  "next": "2010-10",
+  "term_months": 48,
+  "powers": 0.7,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "PTB",
+   "name_pl": "Partia Ludzi Pracy",
+   "name_en": "Working People's Party",
+   "color": "#c4122d",
+   "views": [
+    -0.55,
+    -0.45,
+    -0.05,
+    0.15
+   ],
+   "regional": false,
+   "strongholds": {
+    "BRA-BA": 0.7,
+    "BRA-PE": 0.6,
+    "BRA-CE": 0.6,
+    "BRA-MA": 0.7,
+    "BRA-SC": -0.9,
+    "BRA-SP": -0.2,
+    "BRA-PR": -0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 83,
+   "vote": 0.15,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1579
+  },
+  {
+   "short": "MDB",
+   "name_pl": "Ruch Demokratyczny Brazylii",
+   "name_en": "Brazilian Democratic Movement",
+   "color": "#30914d",
+   "views": [
+    0.2,
+    0.15,
+    0.0,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "BRA-PA": 0.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 89,
+   "vote": 0.15,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1579
+  },
+  {
+   "short": "UNP",
+   "name_pl": "Federacja Postępu",
+   "name_en": "Progress Federation",
+   "color": "#0091d5",
+   "views": [
+    0.45,
+    0.4,
+    0.15,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 41,
+   "vote": 0.07,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0737
+  },
+  {
+   "short": "ESQ",
+   "name_pl": "Socjalizm i Wolność",
+   "name_en": "Socialism and Liberty",
+   "color": "#ffcf00",
+   "views": [
+    -0.8,
+    -0.8,
+    -0.35,
+    -0.05
+   ],
+   "regional": false,
+   "strongholds": {
+    "BRA-RJ": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 52,
+   "vote": 0.11,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1158
+  },
+  {
+   "short": "CEN",
+   "name_pl": "Małe partie centrum",
+   "name_en": "Small Centre Parties",
+   "color": "#9aa5b1",
+   "views": [
+    0.25,
+    0.25,
+    0.05,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 117,
+   "vote": 0.22,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2316
+  },
+  {
+   "short": "PSB",
+   "name_pl": "Partia Socjaldemokracji Brazylii",
+   "name_en": "Social Democracy of Brazil",
+   "color": "#1f6fb5",
+   "views": [
+    0.45,
+    0.0,
+    0.05,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 66,
+   "vote": 0.14,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1474
+  },
+  {
+   "short": "PFL",
+   "name_pl": "Front Liberalny",
+   "name_en": "Liberal Front of Brazil",
+   "color": "#3aa0d8",
+   "views": [
+    0.6,
+    0.35,
+    0.2,
+    -0.15
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 65,
+   "vote": 0.11,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1158
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.34,
+  "vat": 0.18,
+  "vat_food": 0.07,
+  "income_tax_low": 0.05,
+  "income_tax_mid": 0.16,
+  "income_tax_high": 0.275,
+  "social_contributions": 0.31,
+  "retirement_age": 61.7,
+  "minimum_wage": 0.42,
+  "conscription": 0.4,
+  "abortion_access": 0.15,
+  "same_sex_rights": 0.35,
+  "gun_rights": 0.4,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.35,
+  "decentralization": 0.7,
+  "immigration": 0.4,
+  "tariff_general": 0.11,
+  "labor_protection": 0.6,
+  "wealth_tax": 0.0,
+  "inflation_target": 0.045,
+  "sentencing": 0.5,
+  "property_tax": 0.006,
+  "election_threshold": 0.02
+ }
+}

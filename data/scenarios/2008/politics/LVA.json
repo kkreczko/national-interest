@@ -1,0 +1,194 @@
+{
+ "next_election": "2010-10",
+ "parties": [
+  {
+   "short": "DRO",
+   "name_pl": "Droga Bałtycka",
+   "name_en": "Baltic Way",
+   "color": "#d4b106",
+   "views": [
+    0.55,
+    -0.1,
+    0.0,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.086,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.096
+  },
+  {
+   "short": "TPA",
+   "name_pl": "Ludowa Łotwa",
+   "name_en": "Popular Latvia",
+   "color": "#e88c1f",
+   "views": [
+    0.5,
+    0.25,
+    0.15,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 23,
+   "vote": 0.2,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2232
+  },
+  {
+   "short": "ZJE",
+   "name_pl": "Łotewskie Regiony",
+   "name_en": "Latvian Regions",
+   "color": "#00857c",
+   "views": [
+    0.3,
+    0.35,
+    0.15,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "LVA-VI": 0.4,
+    "LVA-KU": 0.2,
+    "LVA-LA": -0.7
+   },
+   "leader": "",
+   "female": false,
+   "seats": 18,
+   "vote": 0.17,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1897
+  },
+  {
+   "short": "NAR",
+   "name_pl": "Zjednoczenie Łotewskie",
+   "name_en": "Latvian Union",
+   "color": "#7b1e28",
+   "views": [
+    0.25,
+    0.65,
+    0.35,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {
+    "LVA-VI": 0.3,
+    "LVA-LA": -1.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 8,
+   "vote": 0.07,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0781
+  },
+  {
+   "short": "JED",
+   "name_pl": "Nowa Jedność",
+   "name_en": "New Concord",
+   "color": "#0a4d2a",
+   "views": [
+    0.35,
+    -0.15,
+    0.0,
+    -0.75
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 18,
+   "vote": 0.165,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1842
+  },
+  {
+   "short": "SAS",
+   "name_pl": "Centrum Pojednania",
+   "name_en": "Reconciliation Centre",
+   "color": "#b3202c",
+   "views": [
+    -0.35,
+    0.1,
+    0.05,
+    0.35
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 17,
+   "vote": 0.145,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1618
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Nowa Partia Łotwy",
+   "name_en": "New Party of Latvia",
+   "color": "#8d99ae",
+   "views": [
+    0.15,
+    0.15,
+    0.05,
+    -0.2
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.06,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.067
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.15,
+  "vat": 0.18,
+  "vat_food": 0.1029,
+  "income_tax_low": 0.1055,
+  "income_tax_mid": 0.2109,
+  "income_tax_high": 0.25,
+  "social_contributions": 0.34,
+  "retirement_age": 63.2,
+  "minimum_wage": 0.43,
+  "conscription": 0.0,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.35,
+  "gun_rights": 0.3,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.15,
+  "decentralization": 0.35,
+  "immigration": 0.2,
+  "election_threshold": 0.05
+ }
+}

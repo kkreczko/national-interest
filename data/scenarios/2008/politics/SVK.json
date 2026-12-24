@@ -1,0 +1,175 @@
+{
+ "next_election": "2010-06",
+ "parties": [
+  {
+   "short": "SME",
+   "name_pl": "Kurs Słowacki",
+   "name_en": "Slovak Course",
+   "color": "#d2232a",
+   "views": [
+    -0.4,
+    0.5,
+    0.45,
+    0.6
+   ],
+   "regional": false,
+   "strongholds": {
+    "SVK-ZA": 0.1,
+    "SVK-ST": 0.2,
+    "SVK-VY": 0.2,
+    "SVK-BL": -0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 50,
+   "vote": 0.29,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3314
+  },
+  {
+   "short": "SNS",
+   "name_pl": "Partia Narodowa Słowaków",
+   "name_en": "Slovak National Union",
+   "color": "#1c3f94",
+   "views": [
+    0.05,
+    0.8,
+    0.55,
+    0.85
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 20,
+   "vote": 0.117,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1337
+  },
+  {
+   "short": "HZD",
+   "name_pl": "Ruch dla Słowacji",
+   "name_en": "Movement for Slovakia",
+   "color": "#2a6fb0",
+   "views": [
+    -0.2,
+    0.45,
+    0.55,
+    0.5
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 15,
+   "vote": 0.088,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1006
+  },
+  {
+   "short": "SDK",
+   "name_pl": "Słowacka Koalicja Demokratyczna",
+   "name_en": "Slovak Democratic Coalition",
+   "color": "#1f8fd0",
+   "views": [
+    0.55,
+    0.2,
+    0.0,
+    -0.7
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 31,
+   "vote": 0.18,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2057
+  },
+  {
+   "short": "MAD",
+   "name_pl": "Koalicja Węgierska",
+   "name_en": "Hungarian Community Coalition",
+   "color": "#4caf50",
+   "views": [
+    0.25,
+    0.35,
+    -0.1,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 20,
+   "vote": 0.117,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1337
+  },
+  {
+   "short": "KDH",
+   "name_pl": "Ruch Chrześcijański",
+   "name_en": "Christian Movement",
+   "color": "#fdb913",
+   "views": [
+    0.15,
+    0.8,
+    0.1,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "SVK-VY": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 14,
+   "vote": 0.083,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0949
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.19,
+  "vat": 0.19,
+  "vat_food": 0.0413,
+  "income_tax_low": 0.0817,
+  "income_tax_mid": 0.1552,
+  "income_tax_high": 0.19,
+  "social_contributions": 0.45,
+  "retirement_age": 62.2,
+  "minimum_wage": 0.48,
+  "conscription": 0.0,
+  "abortion_access": 0.75,
+  "same_sex_rights": 0.15,
+  "gun_rights": 0.4,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.4,
+  "decentralization": 0.5,
+  "immigration": 0.2,
+  "press_freedom": 0.7,
+  "state_media": 0.45,
+  "bank_levy": 0,
+  "judicial_independence": 0.55,
+  "election_threshold": 0.05
+ }
+}

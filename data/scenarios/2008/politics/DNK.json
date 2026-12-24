@@ -1,0 +1,233 @@
+{
+ "next_election": "2011-11",
+ "parties": [
+  {
+   "short": "VEN",
+   "name_pl": "Lewica Rolnicza",
+   "name_en": "Agrarian Liberals",
+   "color": "#254264",
+   "views": [
+    0.45,
+    0.1,
+    0.05,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {
+    "DNK-82": 0.4,
+    "DNK-83": 0.2,
+    "DNK-84": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 46,
+   "vote": 0.26,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2634
+  },
+  {
+   "short": "KON",
+   "name_pl": "Konserwatyści Danii",
+   "name_en": "Danish Conservatives",
+   "color": "#96b226",
+   "views": [
+    0.55,
+    0.3,
+    0.2,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 18,
+   "vote": 0.1,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1013
+  },
+  {
+   "short": "DFP",
+   "name_pl": "Duńska Partia Ludu",
+   "name_en": "Danish People's Movement",
+   "color": "#eac73e",
+   "views": [
+    0.0,
+    0.6,
+    0.55,
+    0.9
+   ],
+   "regional": false,
+   "strongholds": {
+    "DNK-85": 0.3,
+    "DNK-83": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 25,
+   "vote": 0.14,
+   "lead": false,
+   "gov": false,
+   "support": true,
+   "outcast": false,
+   "polls": 0.1418
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Danii",
+   "name_en": "Danish Social Democrats",
+   "color": "#a82721",
+   "views": [
+    -0.3,
+    0.0,
+    0.2,
+    -0.2
+   ],
+   "regional": false,
+   "strongholds": {
+    "DNK-81": 0.3,
+    "DNK-83": 0.1,
+    "DNK-GL": -0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 45,
+   "vote": 0.255,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2584
+  },
+  {
+   "short": "SFP",
+   "name_pl": "Ludowi Socjaliści",
+   "name_en": "People's Socialists",
+   "color": "#e07ea8",
+   "views": [
+    -0.5,
+    -0.5,
+    -0.2,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {
+    "DNK-84": 0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 23,
+   "vote": 0.13,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1317
+  },
+  {
+   "short": "RAD",
+   "name_pl": "Socjalliberałowie",
+   "name_en": "Social Liberals of Denmark",
+   "color": "#733280",
+   "views": [
+    0.05,
+    -0.65,
+    -0.4,
+    -0.75
+   ],
+   "regional": false,
+   "strongholds": {
+    "DNK-84": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 9,
+   "vote": 0.05,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0507
+  },
+  {
+   "short": "JED",
+   "name_pl": "Czerwona Lista",
+   "name_en": "Red List",
+   "color": "#e6801a",
+   "views": [
+    -0.85,
+    -0.7,
+    -0.35,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {
+    "DNK-84": 0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 4,
+   "vote": 0.022,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0223
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Partie Środka",
+   "name_en": "Parties of the Centre",
+   "color": "#8d99ae",
+   "views": [
+    0.15,
+    0.1,
+    0.0,
+    -0.25
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 9,
+   "vote": 0.03,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0304
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.25,
+  "vat": 0.25,
+  "vat_food": 0.25,
+  "income_tax_low": 0.2668,
+  "income_tax_mid": 0.3949,
+  "income_tax_high": 0.59,
+  "social_contributions": 0.05,
+  "retirement_age": 65.2,
+  "minimum_wage": 0.5,
+  "conscription": 0.45,
+  "abortion_access": 0.95,
+  "same_sex_rights": 0.7,
+  "gun_rights": 0.2,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.25,
+  "decentralization": 0.8,
+  "immigration": 0.25,
+  "carbon_tax": 0.32,
+  "union_rights": 0.8,
+  "gender_equality": 0.8,
+  "unemployment_benefit": 0.6,
+  "tuition_fees": 0.02,
+  "labor_protection": 0.3,
+  "election_threshold": 0.02
+ }
+}

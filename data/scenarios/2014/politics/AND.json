@@ -1,0 +1,95 @@
+{
+ "next_election": "2015-03",
+ "parties": [
+  {
+   "short": "DEM",
+   "name_pl": "Demokraci dla Doliny",
+   "name_en": "Democrats for the Valleys",
+   "color": "#f58220",
+   "views": [
+    0.45,
+    0.15,
+    0.05,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 22,
+   "vote": 0.55,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.567
+  },
+  {
+   "short": "SOC",
+   "name_pl": "Socjaldemokraci Andory",
+   "name_en": "Andorran Social Democrats",
+   "color": "#e74c3c",
+   "views": [
+    -0.5,
+    -0.5,
+    -0.15,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.35,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3608
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Listy parafialne",
+   "name_en": "Parish Lists",
+   "color": "#8d99ae",
+   "views": [
+    0.15,
+    0.15,
+    0.05,
+    -0.2
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 0,
+   "vote": 0.07,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0722
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.1,
+  "vat": 0.045,
+  "vat_food": 0.01,
+  "income_tax_low": 0.0,
+  "income_tax_mid": 0.0,
+  "income_tax_high": 0.0,
+  "social_contributions": 0.22,
+  "retirement_age": 64.0,
+  "minimum_wage": 0.5,
+  "conscription": 0.0,
+  "abortion_access": 0.0,
+  "same_sex_rights": 0.7,
+  "gun_rights": 0.3,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.35,
+  "decentralization": 0.5,
+  "immigration": 0.55,
+  "election_threshold": 0.07
+ }
+}

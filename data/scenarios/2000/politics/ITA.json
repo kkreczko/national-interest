@@ -1,0 +1,261 @@
+{
+ "next_election": "2001-04",
+ "parties": [
+  {
+   "short": "DEM",
+   "name_pl": "Demokraci Włoscy",
+   "name_en": "Italian Democrats",
+   "color": "#e4002b",
+   "views": [
+    -0.35,
+    -0.6,
+    -0.2,
+    -0.6
+   ],
+   "regional": false,
+   "strongholds": {
+    "ITA-EMR": 0.5,
+    "ITA-TOS": 0.4,
+    "ITA-SIC": -0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 172,
+   "vote": 0.21,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.2172
+  },
+  {
+   "short": "MAR",
+   "name_pl": "Stokrotka i Ludowcy",
+   "name_en": "Daisy Centre",
+   "color": "#e8c100",
+   "views": [
+    0.0,
+    0.2,
+    -0.05,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 100,
+   "vote": 0.12,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1241
+  },
+  {
+   "short": "ZIL",
+   "name_pl": "Sojusz Czerwono-Zielony",
+   "name_en": "Red-Green Alliance",
+   "color": "#50a045",
+   "views": [
+    -0.75,
+    -0.8,
+    -0.4,
+    -0.35
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 14,
+   "vote": 0.025,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0259
+  },
+  {
+   "short": "KOM",
+   "name_pl": "Odrodzenie Komunistyczne",
+   "name_en": "Communist Renewal",
+   "color": "#b3001b",
+   "views": [
+    -0.9,
+    -0.55,
+    -0.2,
+    0.1
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 34,
+   "vote": 0.086,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0889
+  },
+  {
+   "short": "FOR",
+   "name_pl": "Wolność Włoch",
+   "name_en": "Italian Liberty",
+   "color": "#0087dc",
+   "views": [
+    0.55,
+    0.25,
+    0.05,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "ITA-CAL": 0.6,
+    "ITA-SIC": 0.6,
+    "ITA-MOL": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 123,
+   "vote": 0.206,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.213
+  },
+  {
+   "short": "ALN",
+   "name_pl": "Sojusz Narodowy Włoch",
+   "name_en": "National Pact of Italy",
+   "color": "#1f3a77",
+   "views": [
+    0.2,
+    0.6,
+    0.5,
+    0.4
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 93,
+   "vote": 0.157,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1624
+  },
+  {
+   "short": "LIG",
+   "name_pl": "Sojusz Północy i Południa",
+   "name_en": "Alliance of North and South",
+   "color": "#0e7a3b",
+   "views": [
+    0.45,
+    0.5,
+    0.2,
+    0.5
+   ],
+   "regional": false,
+   "strongholds": {
+    "ITA-VEN": 0.6,
+    "ITA-LOM": 0.5,
+    "ITA-FVG": 0.4,
+    "ITA-CAM": -0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 59,
+   "vote": 0.1,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1034
+  },
+  {
+   "short": "AZC",
+   "name_pl": "Centrum Reform",
+   "name_en": "Reform Centre",
+   "color": "#003f87",
+   "views": [
+    0.45,
+    -0.3,
+    -0.2,
+    -0.75
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 30,
+   "vote": 0.058,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.06
+  },
+  {
+   "short": "AUT",
+   "name_pl": "Autonomie regionalne",
+   "name_en": "Regional Autonomies",
+   "color": "#c0392b",
+   "views": [
+    0.15,
+    0.2,
+    -0.2,
+    -0.4
+   ],
+   "regional": true,
+   "strongholds": {
+    "ITA-TAA": 3.8,
+    "ITA-VDA": 3.8
+   },
+   "leader": "",
+   "female": false,
+   "seats": 5,
+   "vote": 0.005,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0052
+  }
+ ],
+ "chamber": {
+  "name_pl": "Izba Deputowanych",
+  "name_en": "Chamber of Deputies",
+  "seats": 630,
+  "voting": "Mixed",
+  "threshold": 0.03,
+  "constitutional": 0.667
+ },
+ "policies": {
+  "corporate_tax": 0.41,
+  "vat": 0.2,
+  "vat_food": 0.0727,
+  "income_tax_low": 0.1035,
+  "income_tax_mid": 0.2587,
+  "income_tax_high": 0.46,
+  "social_contributions": 0.38,
+  "retirement_age": 64.5,
+  "minimum_wage": 0.47,
+  "conscription": 0.5,
+  "abortion_access": 0.65,
+  "same_sex_rights": 0.35,
+  "gun_rights": 0.35,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.45,
+  "decentralization": 0.65,
+  "immigration": 0.25,
+  "capital_gains_tax": 0.26,
+  "union_rights": 0.65,
+  "labor_protection": 0.65,
+  "wealth_tax": 0.0,
+  "election_threshold": 0.03
+ }
+}

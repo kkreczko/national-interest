@@ -1,0 +1,176 @@
+{
+ "next_election": "2023-07",
+ "parties": [
+  {
+   "short": "NOW",
+   "name_pl": "Nowa Hellada",
+   "name_en": "New Hellas",
+   "color": "#1b5cc6",
+   "views": [
+    0.5,
+    0.3,
+    0.25,
+    -0.4
+   ],
+   "regional": false,
+   "strongholds": {
+    "GRC-PWG": 0.1,
+    "GRC-CMA": 0.1,
+    "GRC-KRI": -0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 158,
+   "vote": 0.399,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.4346
+  },
+  {
+   "short": "ELA",
+   "name_pl": "Lewica Grecka Razem",
+   "name_en": "Greek Left Together",
+   "color": "#e67e80",
+   "views": [
+    -0.6,
+    -0.5,
+    -0.15,
+    -0.15
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 86,
+   "vote": 0.315,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3431
+  },
+  {
+   "short": "PAS",
+   "name_pl": "Ruch Panhelleński",
+   "name_en": "Panhellenic Movement",
+   "color": "#2d902d",
+   "views": [
+    -0.3,
+    -0.25,
+    -0.05,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "GRC-KRI": 0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 22,
+   "vote": 0.08,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0871
+  },
+  {
+   "short": "KKE",
+   "name_pl": "Komuniści Grecji",
+   "name_en": "Greek Communists",
+   "color": "#a00000",
+   "views": [
+    -1.0,
+    -0.25,
+    0.15,
+    0.6
+   ],
+   "regional": false,
+   "strongholds": {
+    "GRC-AEG": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 15,
+   "vote": 0.053,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0577
+  },
+  {
+   "short": "ROZ",
+   "name_pl": "Grecka Odpowiedź",
+   "name_en": "Hellenic Answer",
+   "color": "#3a6ea5",
+   "views": [
+    0.0,
+    0.85,
+    0.55,
+    0.8
+   ],
+   "regional": false,
+   "strongholds": {
+    "GRC-CMA": 0.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 10,
+   "vote": 0.037,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0403
+  },
+  {
+   "short": "WOL",
+   "name_pl": "Front Wolności",
+   "name_en": "Freedom Front",
+   "color": "#7a1fa2",
+   "views": [
+    -0.4,
+    -0.3,
+    -0.35,
+    0.25
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 9,
+   "vote": 0.034,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.037
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.22,
+  "vat": 0.24,
+  "vat_food": 0.13,
+  "income_tax_low": 0.09,
+  "income_tax_mid": 0.22,
+  "income_tax_high": 0.44,
+  "social_contributions": 0.35,
+  "retirement_age": 66.7,
+  "minimum_wage": 0.5,
+  "conscription": 0.75,
+  "abortion_access": 0.8,
+  "same_sex_rights": 0.7,
+  "gun_rights": 0.25,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.6,
+  "decentralization": 0.25,
+  "immigration": 0.3,
+  "private_healthcare": 0.4,
+  "working_week": 41.0,
+  "election_threshold": 0.03
+ }
+}

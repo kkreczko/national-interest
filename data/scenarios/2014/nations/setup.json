@@ -1,0 +1,10497 @@
+{
+ "relations": {
+  "AFG-AUS": 35,
+  "AFG-AUT": 35,
+  "AFG-BEL": 35,
+  "AFG-BGR": 35,
+  "AFG-CAN": 35,
+  "AFG-CHE": 35,
+  "AFG-CHN": 28,
+  "AFG-CYP": 35,
+  "AFG-CZE": 35,
+  "AFG-DEU": 35,
+  "AFG-DNK": 35,
+  "AFG-ESP": 35,
+  "AFG-EST": 35,
+  "AFG-FIN": 35,
+  "AFG-FRA": 35,
+  "AFG-GBR": 35,
+  "AFG-GRC": 35,
+  "AFG-HRV": 35,
+  "AFG-HUN": 35,
+  "AFG-IND": 58,
+  "AFG-IRL": 35,
+  "AFG-IRN": 26,
+  "AFG-ISL": 35,
+  "AFG-ITA": 35,
+  "AFG-JPN": 35,
+  "AFG-KOR": 35,
+  "AFG-LTU": 35,
+  "AFG-LUX": 35,
+  "AFG-LVA": 35,
+  "AFG-MLT": 35,
+  "AFG-NLD": 35,
+  "AFG-NOR": 35,
+  "AFG-NZL": 35,
+  "AFG-PAK": -22,
+  "AFG-POL": 35,
+  "AFG-PRT": 35,
+  "AFG-ROU": 35,
+  "AFG-RUS": 8,
+  "AFG-SVK": 35,
+  "AFG-SVN": 35,
+  "AFG-SWE": 35,
+  "AFG-TJK": 28,
+  "AFG-USA": 42,
+  "AFG-UZB": 24,
+  "AGO-COD": 38,
+  "AGO-RWA": 14,
+  "ALB-KOS": 88,
+  "ALB-MKD": 42,
+  "ALB-SRB": -12,
+  "ALB-USA": 68,
+  "ARE-BHR": 60,
+  "ARE-EGY": 74,
+  "ARE-IND": 42,
+  "ARE-IRN": -18,
+  "ARE-ISR": -16,
+  "ARE-KWT": 60,
+  "ARE-OMN": 60,
+  "ARE-QAT": 14,
+  "ARE-SAU": 74,
+  "ARE-TUR": 0,
+  "ARE-USA": 54,
+  "ARE-YEM": 30,
+  "ARG-BRA": 40,
+  "ARG-GBR": -40,
+  "ARG-URY": 22,
+  "ARG-VEN": 62,
+  "ARM-AZE": -84,
+  "ARM-GEO": 34,
+  "ARM-IRN": 50,
+  "ARM-RUS": 66,
+  "ARM-TUR": -48,
+  "AUS-AUT": 52,
+  "AUS-BEL": 52,
+  "AUS-BGR": 52,
+  "AUS-BLR": -28,
+  "AUS-CAN": 52,
+  "AUS-CHE": 52,
+  "AUS-CHN": 28,
+  "AUS-CUB": -2,
+  "AUS-CYP": 52,
+  "AUS-CZE": 52,
+  "AUS-DEU": 52,
+  "AUS-DNK": 52,
+  "AUS-ESP": 52,
+  "AUS-EST": 52,
+  "AUS-FIN": 52,
+  "AUS-FRA": 54,
+  "AUS-GBR": 52,
+  "AUS-GRC": 52,
+  "AUS-HRV": 52,
+  "AUS-HUN": 52,
+  "AUS-IDN": 18,
+  "AUS-IND": 40,
+  "AUS-IRL": 52,
+  "AUS-IRN": -38,
+  "AUS-IRQ": 25,
+  "AUS-ISL": 52,
+  "AUS-ITA": 52,
+  "AUS-JPN": 62,
+  "AUS-KOR": 52,
+  "AUS-LBY": 20,
+  "AUS-LTU": 52,
+  "AUS-LUX": 52,
+  "AUS-LVA": 52,
+  "AUS-MLT": 52,
+  "AUS-MMR": 5,
+  "AUS-NLD": 52,
+  "AUS-NOR": 52,
+  "AUS-NZL": 52,
+  "AUS-POL": 52,
+  "AUS-PRK": -58,
+  "AUS-PRT": 52,
+  "AUS-ROU": 52,
+  "AUS-RUS": -8,
+  "AUS-SRB": 22,
+  "AUS-SVK": 52,
+  "AUS-SVN": 52,
+  "AUS-SWE": 52,
+  "AUS-SYR": -68,
+  "AUS-TLS": 28,
+  "AUS-USA": 70,
+  "AUT-BEL": 66,
+  "AUT-BGR": 66,
+  "AUT-BLR": -28,
+  "AUT-CAN": 52,
+  "AUT-CHE": 52,
+  "AUT-CHN": 4,
+  "AUT-CUB": -2,
+  "AUT-CYP": 66,
+  "AUT-CZE": 66,
+  "AUT-DEU": 78,
+  "AUT-DNK": 66,
+  "AUT-ESP": 66,
+  "AUT-EST": 66,
+  "AUT-FIN": 66,
+  "AUT-FRA": 64,
+  "AUT-GBR": 66,
+  "AUT-GRC": 66,
+  "AUT-HRV": 66,
+  "AUT-HUN": 66,
+  "AUT-IRL": 66,
+  "AUT-IRN": -38,
+  "AUT-IRQ": 25,
+  "AUT-ISL": 52,
+  "AUT-ITA": 66,
+  "AUT-JPN": 52,
+  "AUT-KOR": 52,
+  "AUT-LBY": 20,
+  "AUT-LTU": 66,
+  "AUT-LUX": 66,
+  "AUT-LVA": 66,
+  "AUT-MLT": 66,
+  "AUT-MMR": 5,
+  "AUT-NLD": 66,
+  "AUT-NOR": 52,
+  "AUT-NZL": 52,
+  "AUT-POL": 66,
+  "AUT-PRK": -58,
+  "AUT-PRT": 66,
+  "AUT-ROU": 66,
+  "AUT-RUS": -8,
+  "AUT-SRB": 22,
+  "AUT-SVK": 66,
+  "AUT-SVN": 66,
+  "AUT-SWE": 66,
+  "AUT-SYR": -68,
+  "AUT-USA": 52,
+  "AZE-GEO": 60,
+  "AZE-IRN": -10,
+  "AZE-RUS": 34,
+  "AZE-TUR": 80,
+  "BDI-COD": 28,
+  "BDI-RWA": 18,
+  "BEL-BGR": 66,
+  "BEL-BLR": -28,
+  "BEL-CAN": 52,
+  "BEL-CHE": 52,
+  "BEL-CHN": 4,
+  "BEL-CUB": -2,
+  "BEL-CYP": 66,
+  "BEL-CZE": 66,
+  "BEL-DEU": 66,
+  "BEL-DNK": 66,
+  "BEL-ESP": 66,
+  "BEL-EST": 66,
+  "BEL-FIN": 66,
+  "BEL-FRA": 66,
+  "BEL-GBR": 66,
+  "BEL-GRC": 66,
+  "BEL-HRV": 66,
+  "BEL-HUN": 66,
+  "BEL-IRL": 66,
+  "BEL-IRN": -38,
+  "BEL-IRQ": 25,
+  "BEL-ISL": 52,
+  "BEL-ITA": 66,
+  "BEL-JPN": 52,
+  "BEL-KOR": 52,
+  "BEL-LBY": 20,
+  "BEL-LTU": 66,
+  "BEL-LUX": 66,
+  "BEL-LVA": 66,
+  "BEL-MLT": 66,
+  "BEL-MMR": 5,
+  "BEL-NLD": 84,
+  "BEL-NOR": 52,
+  "BEL-NZL": 52,
+  "BEL-POL": 66,
+  "BEL-PRK": -58,
+  "BEL-PRT": 66,
+  "BEL-ROU": 66,
+  "BEL-RUS": -8,
+  "BEL-SRB": 22,
+  "BEL-SVK": 66,
+  "BEL-SVN": 66,
+  "BEL-SWE": 66,
+  "BEL-SYR": -68,
+  "BEL-USA": 52,
+  "BGD-IND": 44,
+  "BGR-BLR": -28,
+  "BGR-CAN": 52,
+  "BGR-CHE": 52,
+  "BGR-CHN": 4,
+  "BGR-CUB": -2,
+  "BGR-CYP": 66,
+  "BGR-CZE": 66,
+  "BGR-DEU": 66,
+  "BGR-DNK": 66,
+  "BGR-ESP": 66,
+  "BGR-EST": 66,
+  "BGR-FIN": 66,
+  "BGR-FRA": 66,
+  "BGR-GBR": 66,
+  "BGR-GRC": 66,
+  "BGR-HRV": 66,
+  "BGR-HUN": 66,
+  "BGR-IRL": 66,
+  "BGR-IRN": -38,
+  "BGR-IRQ": 25,
+  "BGR-ISL": 52,
+  "BGR-ITA": 66,
+  "BGR-JPN": 52,
+  "BGR-KOR": 52,
+  "BGR-LBY": 20,
+  "BGR-LTU": 66,
+  "BGR-LUX": 66,
+  "BGR-LVA": 66,
+  "BGR-MKD": -10,
+  "BGR-MLT": 66,
+  "BGR-MMR": 5,
+  "BGR-NLD": 66,
+  "BGR-NOR": 52,
+  "BGR-NZL": 52,
+  "BGR-POL": 66,
+  "BGR-PRK": -58,
+  "BGR-PRT": 66,
+  "BGR-ROU": 66,
+  "BGR-RUS": 16,
+  "BGR-SRB": 22,
+  "BGR-SVK": 66,
+  "BGR-SVN": 66,
+  "BGR-SWE": 66,
+  "BGR-SYR": -68,
+  "BGR-USA": 52,
+  "BHR-IRN": -44,
+  "BHR-ISR": -18,
+  "BHR-KWT": 60,
+  "BHR-OMN": 60,
+  "BHR-QAT": 60,
+  "BHR-SAU": 82,
+  "BHR-USA": 48,
+  "BIH-HRV": 30,
+  "BIH-SRB": 6,
+  "BLR-CAN": -28,
+  "BLR-CHE": -28,
+  "BLR-CYP": -28,
+  "BLR-CZE": -28,
+  "BLR-DEU": -28,
+  "BLR-DNK": -28,
+  "BLR-ESP": -28,
+  "BLR-EST": -28,
+  "BLR-FIN": -28,
+  "BLR-FRA": -28,
+  "BLR-GBR": -28,
+  "BLR-GRC": -28,
+  "BLR-HRV": -28,
+  "BLR-HUN": -28,
+  "BLR-IRL": -28,
+  "BLR-ISL": -28,
+  "BLR-ITA": -28,
+  "BLR-JPN": -28,
+  "BLR-KOR": -28,
+  "BLR-LTU": 0,
+  "BLR-LUX": -28,
+  "BLR-LVA": -28,
+  "BLR-MLT": -28,
+  "BLR-NLD": -28,
+  "BLR-NOR": -28,
+  "BLR-NZL": -28,
+  "BLR-POL": -14,
+  "BLR-PRT": -28,
+  "BLR-ROU": -28,
+  "BLR-RUS": 72,
+  "BLR-SVK": -28,
+  "BLR-SVN": -28,
+  "BLR-SWE": -28,
+  "BLR-UKR": 26,
+  "BLR-USA": -38,
+  "BOL-CHL": -34,
+  "BOL-USA": -42,
+  "BOL-VEN": 72,
+  "BRA-CHN": 44,
+  "BRA-USA": 14,
+  "BRA-VEN": 48,
+  "BTN-IND": 78,
+  "CAN-CHE": 52,
+  "CAN-CHN": 24,
+  "CAN-CUB": -2,
+  "CAN-CYP": 52,
+  "CAN-CZE": 52,
+  "CAN-DEU": 52,
+  "CAN-DNK": 52,
+  "CAN-ESP": 52,
+  "CAN-EST": 52,
+  "CAN-FIN": 52,
+  "CAN-FRA": 52,
+  "CAN-GBR": 52,
+  "CAN-GRC": 52,
+  "CAN-HRV": 52,
+  "CAN-HUN": 52,
+  "CAN-IRL": 52,
+  "CAN-IRN": -38,
+  "CAN-IRQ": 25,
+  "CAN-ISL": 52,
+  "CAN-ITA": 52,
+  "CAN-JPN": 52,
+  "CAN-KOR": 52,
+  "CAN-LBY": 20,
+  "CAN-LTU": 52,
+  "CAN-LUX": 52,
+  "CAN-LVA": 52,
+  "CAN-MLT": 52,
+  "CAN-MMR": 5,
+  "CAN-NLD": 52,
+  "CAN-NOR": 52,
+  "CAN-NZL": 52,
+  "CAN-POL": 52,
+  "CAN-PRK": -58,
+  "CAN-PRT": 52,
+  "CAN-ROU": 52,
+  "CAN-RUS": -8,
+  "CAN-SRB": 22,
+  "CAN-SVK": 52,
+  "CAN-SVN": 52,
+  "CAN-SWE": 52,
+  "CAN-SYR": -68,
+  "CAN-UKR": 34,
+  "CAN-USA": 68,
+  "CHE-CHN": 4,
+  "CHE-CUB": -2,
+  "CHE-CYP": 52,
+  "CHE-CZE": 52,
+  "CHE-DEU": 62,
+  "CHE-DNK": 52,
+  "CHE-ESP": 52,
+  "CHE-EST": 52,
+  "CHE-FIN": 52,
+  "CHE-FRA": 54,
+  "CHE-GBR": 52,
+  "CHE-GRC": 52,
+  "CHE-HRV": 52,
+  "CHE-HUN": 52,
+  "CHE-IRL": 52,
+  "CHE-IRN": -38,
+  "CHE-IRQ": 25,
+  "CHE-ISL": 52,
+  "CHE-ITA": 52,
+  "CHE-JPN": 52,
+  "CHE-KOR": 52,
+  "CHE-LBY": 20,
+  "CHE-LTU": 52,
+  "CHE-LUX": 52,
+  "CHE-LVA": 52,
+  "CHE-MLT": 52,
+  "CHE-MMR": 5,
+  "CHE-NLD": 52,
+  "CHE-NOR": 52,
+  "CHE-NZL": 52,
+  "CHE-POL": 52,
+  "CHE-PRK": -58,
+  "CHE-PRT": 52,
+  "CHE-ROU": 52,
+  "CHE-RUS": -8,
+  "CHE-SRB": 22,
+  "CHE-SVK": 52,
+  "CHE-SVN": 52,
+  "CHE-SWE": 52,
+  "CHE-SYR": -68,
+  "CHE-USA": 52,
+  "CHL-PER": 4,
+  "CHN-CUB": 46,
+  "CHN-CYP": 4,
+  "CHN-CZE": 4,
+  "CHN-DEU": 42,
+  "CHN-DNK": 4,
+  "CHN-ESP": 4,
+  "CHN-EST": 4,
+  "CHN-ETH": 58,
+  "CHN-FIN": 4,
+  "CHN-FRA": 36,
+  "CHN-GBR": 20,
+  "CHN-GRC": 4,
+  "CHN-HRV": 4,
+  "CHN-HUN": 4,
+  "CHN-IND": 6,
+  "CHN-IRL": 4,
+  "CHN-IRN": 42,
+  "CHN-ISL": 4,
+  "CHN-ITA": 4,
+  "CHN-JPN": -64,
+  "CHN-KAZ": 54,
+  "CHN-KHM": 68,
+  "CHN-KOR": 44,
+  "CHN-LAO": 62,
+  "CHN-LTU": 10,
+  "CHN-LUX": 4,
+  "CHN-LVA": 4,
+  "CHN-MLT": 4,
+  "CHN-MMR": 32,
+  "CHN-NLD": 4,
+  "CHN-NOR": 4,
+  "CHN-NZL": 4,
+  "CHN-PAK": 80,
+  "CHN-PHL": -48,
+  "CHN-POL": 4,
+  "CHN-PRK": 24,
+  "CHN-PRT": 4,
+  "CHN-ROU": 4,
+  "CHN-RUS": 56,
+  "CHN-SAU": 42,
+  "CHN-SDN": 48,
+  "CHN-SRB": 40,
+  "CHN-SVK": 4,
+  "CHN-SVN": 4,
+  "CHN-SWE": 4,
+  "CHN-TWN": -28,
+  "CHN-USA": -8,
+  "CHN-VEN": 54,
+  "CHN-VNM": -6,
+  "CHN-ZWE": 50,
+  "CMR-NGA": 30,
+  "COD-NAM": 32,
+  "COD-RWA": -56,
+  "COD-UGA": -10,
+  "COD-ZWE": 34,
+  "COL-ECU": 28,
+  "COL-USA": 58,
+  "COL-VEN": 4,
+  "CUB-CYP": -2,
+  "CUB-CZE": -2,
+  "CUB-DEU": -2,
+  "CUB-DNK": -2,
+  "CUB-ESP": -2,
+  "CUB-EST": -2,
+  "CUB-FIN": -2,
+  "CUB-FRA": -2,
+  "CUB-GBR": -2,
+  "CUB-GRC": -2,
+  "CUB-HRV": -2,
+  "CUB-HUN": -2,
+  "CUB-IRL": -2,
+  "CUB-ISL": -2,
+  "CUB-ITA": -2,
+  "CUB-JPN": -2,
+  "CUB-KOR": -2,
+  "CUB-LTU": -2,
+  "CUB-LUX": -2,
+  "CUB-LVA": -2,
+  "CUB-MEX": 42,
+  "CUB-MLT": -2,
+  "CUB-NLD": -2,
+  "CUB-NOR": -2,
+  "CUB-NZL": -2,
+  "CUB-POL": -2,
+  "CUB-PRT": -2,
+  "CUB-ROU": -2,
+  "CUB-RUS": 40,
+  "CUB-SVK": -2,
+  "CUB-SVN": -2,
+  "CUB-SWE": -2,
+  "CUB-USA": -55,
+  "CUB-VEN": 84,
+  "CYP-CZE": 66,
+  "CYP-DEU": 66,
+  "CYP-DNK": 66,
+  "CYP-ESP": 66,
+  "CYP-EST": 66,
+  "CYP-FIN": 66,
+  "CYP-FRA": 66,
+  "CYP-GBR": 66,
+  "CYP-GRC": 88,
+  "CYP-HRV": 66,
+  "CYP-HUN": 66,
+  "CYP-IRL": 66,
+  "CYP-IRN": -38,
+  "CYP-IRQ": 25,
+  "CYP-ISL": 52,
+  "CYP-ITA": 66,
+  "CYP-JPN": 52,
+  "CYP-KOR": 52,
+  "CYP-LBY": 20,
+  "CYP-LTU": 66,
+  "CYP-LUX": 66,
+  "CYP-LVA": 66,
+  "CYP-MLT": 66,
+  "CYP-MMR": 5,
+  "CYP-NLD": 66,
+  "CYP-NOR": 52,
+  "CYP-NZL": 52,
+  "CYP-POL": 66,
+  "CYP-PRK": -58,
+  "CYP-PRT": 66,
+  "CYP-ROU": 66,
+  "CYP-RUS": 48,
+  "CYP-SRB": 22,
+  "CYP-SVK": 66,
+  "CYP-SVN": 66,
+  "CYP-SWE": 66,
+  "CYP-SYR": -68,
+  "CYP-TUR": -68,
+  "CYP-USA": 52,
+  "CZE-DEU": 66,
+  "CZE-DNK": 66,
+  "CZE-ESP": 66,
+  "CZE-EST": 66,
+  "CZE-FIN": 66,
+  "CZE-FRA": 66,
+  "CZE-GBR": 66,
+  "CZE-GRC": 66,
+  "CZE-HRV": 66,
+  "CZE-HUN": 66,
+  "CZE-IRL": 66,
+  "CZE-IRN": -38,
+  "CZE-IRQ": 25,
+  "CZE-ISL": 52,
+  "CZE-ITA": 66,
+  "CZE-JPN": 52,
+  "CZE-KOR": 52,
+  "CZE-LBY": 20,
+  "CZE-LTU": 66,
+  "CZE-LUX": 66,
+  "CZE-LVA": 66,
+  "CZE-MLT": 66,
+  "CZE-MMR": 5,
+  "CZE-NLD": 66,
+  "CZE-NOR": 52,
+  "CZE-NZL": 52,
+  "CZE-POL": 68,
+  "CZE-PRK": -58,
+  "CZE-PRT": 66,
+  "CZE-ROU": 66,
+  "CZE-RUS": 2,
+  "CZE-SRB": 22,
+  "CZE-SVK": 84,
+  "CZE-SVN": 66,
+  "CZE-SWE": 66,
+  "CZE-SYR": -68,
+  "CZE-USA": 52,
+  "DEU-DNK": 66,
+  "DEU-ESP": 66,
+  "DEU-EST": 66,
+  "DEU-FIN": 66,
+  "DEU-FRA": 70,
+  "DEU-GBR": 60,
+  "DEU-GRC": 18,
+  "DEU-HRV": 66,
+  "DEU-HUN": 66,
+  "DEU-IRL": 66,
+  "DEU-IRN": -38,
+  "DEU-IRQ": 25,
+  "DEU-ISL": 52,
+  "DEU-ISR": 50,
+  "DEU-ITA": 66,
+  "DEU-JPN": 52,
+  "DEU-KOR": 52,
+  "DEU-LBY": 20,
+  "DEU-LTU": 66,
+  "DEU-LUX": 66,
+  "DEU-LVA": 66,
+  "DEU-MLT": 66,
+  "DEU-MMR": 5,
+  "DEU-NLD": 66,
+  "DEU-NOR": 52,
+  "DEU-NZL": 52,
+  "DEU-POL": 62,
+  "DEU-PRK": -58,
+  "DEU-PRT": 66,
+  "DEU-ROU": 66,
+  "DEU-RUS": 18,
+  "DEU-SRB": 18,
+  "DEU-SVK": 66,
+  "DEU-SVN": 66,
+  "DEU-SWE": 66,
+  "DEU-SYR": -68,
+  "DEU-UKR": 18,
+  "DEU-USA": 46,
+  "DNK-ESP": 66,
+  "DNK-EST": 66,
+  "DNK-FIN": 66,
+  "DNK-FRA": 66,
+  "DNK-GBR": 66,
+  "DNK-GRC": 66,
+  "DNK-HRV": 66,
+  "DNK-HUN": 66,
+  "DNK-IRL": 66,
+  "DNK-IRN": -38,
+  "DNK-IRQ": 25,
+  "DNK-ISL": 52,
+  "DNK-ITA": 66,
+  "DNK-JPN": 52,
+  "DNK-KOR": 52,
+  "DNK-LBY": 20,
+  "DNK-LTU": 66,
+  "DNK-LUX": 66,
+  "DNK-LVA": 66,
+  "DNK-MLT": 66,
+  "DNK-MMR": 5,
+  "DNK-NLD": 66,
+  "DNK-NOR": 52,
+  "DNK-NZL": 52,
+  "DNK-POL": 66,
+  "DNK-PRK": -58,
+  "DNK-PRT": 66,
+  "DNK-ROU": 66,
+  "DNK-RUS": -8,
+  "DNK-SRB": 22,
+  "DNK-SVK": 66,
+  "DNK-SVN": 66,
+  "DNK-SWE": 86,
+  "DNK-SYR": -68,
+  "DNK-USA": 52,
+  "DZA-FRA": 34,
+  "DZA-MAR": -48,
+  "ECU-PER": 48,
+  "ECU-USA": -22,
+  "ECU-VEN": 58,
+  "EGY-ETH": -40,
+  "EGY-ISR": 10,
+  "EGY-LBY": 14,
+  "EGY-QAT": -56,
+  "EGY-SAU": 72,
+  "EGY-SDN": 14,
+  "EGY-TUR": -52,
+  "EGY-USA": 25,
+  "ERI-ETH": -72,
+  "ERI-SDN": 28,
+  "ESP-EST": 66,
+  "ESP-FIN": 66,
+  "ESP-FRA": 66,
+  "ESP-GBR": 66,
+  "ESP-GRC": 66,
+  "ESP-HRV": 66,
+  "ESP-HUN": 66,
+  "ESP-IRL": 66,
+  "ESP-IRN": -38,
+  "ESP-IRQ": 25,
+  "ESP-ISL": 52,
+  "ESP-ITA": 66,
+  "ESP-JPN": 52,
+  "ESP-KOR": 52,
+  "ESP-LBY": 20,
+  "ESP-LTU": 66,
+  "ESP-LUX": 66,
+  "ESP-LVA": 66,
+  "ESP-MAR": 40,
+  "ESP-MLT": 66,
+  "ESP-MMR": 5,
+  "ESP-NLD": 66,
+  "ESP-NOR": 52,
+  "ESP-NZL": 52,
+  "ESP-POL": 66,
+  "ESP-PRK": -58,
+  "ESP-PRT": 82,
+  "ESP-ROU": 66,
+  "ESP-RUS": -8,
+  "ESP-SRB": 22,
+  "ESP-SVK": 66,
+  "ESP-SVN": 66,
+  "ESP-SWE": 66,
+  "ESP-SYR": -68,
+  "ESP-USA": 52,
+  "EST-FIN": 82,
+  "EST-FRA": 66,
+  "EST-GBR": 66,
+  "EST-GRC": 66,
+  "EST-HRV": 66,
+  "EST-HUN": 66,
+  "EST-IRL": 66,
+  "EST-IRN": -38,
+  "EST-IRQ": 25,
+  "EST-ISL": 52,
+  "EST-ITA": 66,
+  "EST-JPN": 52,
+  "EST-KOR": 52,
+  "EST-LBY": 20,
+  "EST-LTU": 66,
+  "EST-LUX": 66,
+  "EST-LVA": 82,
+  "EST-MLT": 66,
+  "EST-MMR": 5,
+  "EST-NLD": 66,
+  "EST-NOR": 52,
+  "EST-NZL": 52,
+  "EST-POL": 66,
+  "EST-PRK": -58,
+  "EST-PRT": 66,
+  "EST-ROU": 66,
+  "EST-RUS": -36,
+  "EST-SRB": 22,
+  "EST-SVK": 66,
+  "EST-SVN": 66,
+  "EST-SWE": 66,
+  "EST-SYR": -68,
+  "EST-USA": 52,
+  "ETH-KEN": 52,
+  "ETH-SDN": 44,
+  "ETH-SOM": 26,
+  "ETH-USA": 42,
+  "FIN-FRA": 66,
+  "FIN-GBR": 66,
+  "FIN-GRC": 66,
+  "FIN-HRV": 66,
+  "FIN-HUN": 66,
+  "FIN-IRL": 66,
+  "FIN-IRN": -38,
+  "FIN-IRQ": 25,
+  "FIN-ISL": 52,
+  "FIN-ITA": 66,
+  "FIN-JPN": 52,
+  "FIN-KOR": 52,
+  "FIN-LBY": 20,
+  "FIN-LTU": 66,
+  "FIN-LUX": 66,
+  "FIN-LVA": 66,
+  "FIN-MLT": 66,
+  "FIN-MMR": 5,
+  "FIN-NLD": 66,
+  "FIN-NOR": 52,
+  "FIN-NZL": 52,
+  "FIN-POL": 66,
+  "FIN-PRK": -58,
+  "FIN-PRT": 66,
+  "FIN-ROU": 66,
+  "FIN-RUS": 24,
+  "FIN-SRB": 22,
+  "FIN-SVK": 66,
+  "FIN-SVN": 66,
+  "FIN-SWE": 86,
+  "FIN-SYR": -68,
+  "FIN-USA": 52,
+  "FRA-GBR": 62,
+  "FRA-GRC": 66,
+  "FRA-HRV": 66,
+  "FRA-HUN": 66,
+  "FRA-IND": 52,
+  "FRA-IRL": 66,
+  "FRA-IRN": -38,
+  "FRA-IRQ": 25,
+  "FRA-ISL": 52,
+  "FRA-ISR": 28,
+  "FRA-ITA": 60,
+  "FRA-JPN": 52,
+  "FRA-KOR": 52,
+  "FRA-LBY": 20,
+  "FRA-LTU": 66,
+  "FRA-LUX": 66,
+  "FRA-LVA": 66,
+  "FRA-MAR": 58,
+  "FRA-MLT": 66,
+  "FRA-MMR": 5,
+  "FRA-NLD": 66,
+  "FRA-NOR": 52,
+  "FRA-NZL": 52,
+  "FRA-POL": 66,
+  "FRA-PRK": -58,
+  "FRA-PRT": 66,
+  "FRA-ROU": 66,
+  "FRA-RUS": 12,
+  "FRA-SRB": 24,
+  "FRA-SVK": 66,
+  "FRA-SVN": 66,
+  "FRA-SWE": 66,
+  "FRA-SYR": -68,
+  "FRA-USA": 54,
+  "GBR-GRC": 66,
+  "GBR-HRV": 66,
+  "GBR-HUN": 66,
+  "GBR-IND": 46,
+  "GBR-IRL": 66,
+  "GBR-IRN": -38,
+  "GBR-IRQ": 25,
+  "GBR-ISL": 52,
+  "GBR-ITA": 66,
+  "GBR-JPN": 52,
+  "GBR-KOR": 52,
+  "GBR-LBY": 20,
+  "GBR-LTU": 66,
+  "GBR-LUX": 66,
+  "GBR-LVA": 66,
+  "GBR-MLT": 66,
+  "GBR-MMR": 5,
+  "GBR-NLD": 66,
+  "GBR-NOR": 52,
+  "GBR-NZL": 52,
+  "GBR-POL": 52,
+  "GBR-PRK": -58,
+  "GBR-PRT": 66,
+  "GBR-ROU": 66,
+  "GBR-RUS": -14,
+  "GBR-SRB": 6,
+  "GBR-SVK": 66,
+  "GBR-SVN": 66,
+  "GBR-SWE": 66,
+  "GBR-SYR": -68,
+  "GBR-UKR": 20,
+  "GBR-USA": 72,
+  "GEO-RUS": -58,
+  "GEO-TUR": 52,
+  "GEO-UKR": 38,
+  "GEO-USA": 58,
+  "GRC-HRV": 66,
+  "GRC-HUN": 66,
+  "GRC-IRL": 66,
+  "GRC-IRN": -38,
+  "GRC-IRQ": 25,
+  "GRC-ISL": 52,
+  "GRC-ITA": 66,
+  "GRC-JPN": 52,
+  "GRC-KOR": 52,
+  "GRC-LBY": 20,
+  "GRC-LTU": 66,
+  "GRC-LUX": 66,
+  "GRC-LVA": 66,
+  "GRC-MKD": -36,
+  "GRC-MLT": 66,
+  "GRC-MMR": 5,
+  "GRC-NLD": 66,
+  "GRC-NOR": 52,
+  "GRC-NZL": 52,
+  "GRC-POL": 66,
+  "GRC-PRK": -58,
+  "GRC-PRT": 66,
+  "GRC-ROU": 66,
+  "GRC-RUS": 34,
+  "GRC-SRB": 22,
+  "GRC-SVK": 66,
+  "GRC-SVN": 66,
+  "GRC-SWE": 66,
+  "GRC-SYR": -68,
+  "GRC-TUR": -10,
+  "GRC-USA": 52,
+  "GUY-VEN": -8,
+  "HRV-HUN": 66,
+  "HRV-IRL": 66,
+  "HRV-IRN": -38,
+  "HRV-IRQ": 25,
+  "HRV-ISL": 52,
+  "HRV-ITA": 66,
+  "HRV-JPN": 52,
+  "HRV-KOR": 52,
+  "HRV-LBY": 20,
+  "HRV-LTU": 66,
+  "HRV-LUX": 66,
+  "HRV-LVA": 66,
+  "HRV-MLT": 66,
+  "HRV-MMR": 5,
+  "HRV-NLD": 66,
+  "HRV-NOR": 52,
+  "HRV-NZL": 52,
+  "HRV-POL": 66,
+  "HRV-PRK": -58,
+  "HRV-PRT": 66,
+  "HRV-ROU": 66,
+  "HRV-RUS": -8,
+  "HRV-SRB": 12,
+  "HRV-SVK": 66,
+  "HRV-SVN": 34,
+  "HRV-SWE": 66,
+  "HRV-SYR": -68,
+  "HRV-USA": 52,
+  "HUN-IRL": 66,
+  "HUN-IRN": -38,
+  "HUN-IRQ": 25,
+  "HUN-ISL": 52,
+  "HUN-ITA": 66,
+  "HUN-JPN": 52,
+  "HUN-KOR": 52,
+  "HUN-LBY": 20,
+  "HUN-LTU": 66,
+  "HUN-LUX": 66,
+  "HUN-LVA": 66,
+  "HUN-MLT": 66,
+  "HUN-MMR": 5,
+  "HUN-NLD": 66,
+  "HUN-NOR": 52,
+  "HUN-NZL": 52,
+  "HUN-POL": 68,
+  "HUN-PRK": -58,
+  "HUN-PRT": 66,
+  "HUN-ROU": 42,
+  "HUN-RUS": 32,
+  "HUN-SRB": 40,
+  "HUN-SVK": 26,
+  "HUN-SVN": 66,
+  "HUN-SWE": 66,
+  "HUN-SYR": -68,
+  "HUN-UKR": 24,
+  "HUN-USA": 52,
+  "IDN-MYS": 38,
+  "IDN-TLS": 42,
+  "IND-IRN": 26,
+  "IND-ISR": 54,
+  "IND-JPN": 58,
+  "IND-LKA": 14,
+  "IND-NPL": 32,
+  "IND-PAK": -52,
+  "IND-RUS": 60,
+  "IND-USA": 42,
+  "IND-VNM": 48,
+  "IRL-IRN": -38,
+  "IRL-IRQ": 25,
+  "IRL-ISL": 52,
+  "IRL-ITA": 66,
+  "IRL-JPN": 52,
+  "IRL-KOR": 52,
+  "IRL-LBY": 20,
+  "IRL-LTU": 66,
+  "IRL-LUX": 66,
+  "IRL-LVA": 66,
+  "IRL-MLT": 66,
+  "IRL-MMR": 5,
+  "IRL-NLD": 66,
+  "IRL-NOR": 52,
+  "IRL-NZL": 52,
+  "IRL-POL": 66,
+  "IRL-PRK": -58,
+  "IRL-PRT": 66,
+  "IRL-ROU": 66,
+  "IRL-RUS": -8,
+  "IRL-SRB": 22,
+  "IRL-SVK": 66,
+  "IRL-SVN": 66,
+  "IRL-SWE": 66,
+  "IRL-SYR": -68,
+  "IRL-USA": 52,
+  "IRN-IRQ": 58,
+  "IRN-ISL": -38,
+  "IRN-ISR": -92,
+  "IRN-ITA": -38,
+  "IRN-JPN": -38,
+  "IRN-KOR": -38,
+  "IRN-KWT": -10,
+  "IRN-LBN": 38,
+  "IRN-LTU": -38,
+  "IRN-LUX": -38,
+  "IRN-LVA": -38,
+  "IRN-MLT": -38,
+  "IRN-NLD": -38,
+  "IRN-NOR": -38,
+  "IRN-NZL": -38,
+  "IRN-OMN": 40,
+  "IRN-PAK": 6,
+  "IRN-POL": -38,
+  "IRN-PRT": -38,
+  "IRN-QAT": 20,
+  "IRN-ROU": -38,
+  "IRN-RUS": 36,
+  "IRN-SAU": -48,
+  "IRN-SVK": -38,
+  "IRN-SVN": -38,
+  "IRN-SWE": -38,
+  "IRN-SYR": 82,
+  "IRN-TUR": 14,
+  "IRN-USA": -58,
+  "IRN-VEN": 48,
+  "IRQ-ISL": 25,
+  "IRQ-ISR": -52,
+  "IRQ-ITA": 25,
+  "IRQ-JPN": 25,
+  "IRQ-KOR": 25,
+  "IRQ-KWT": 18,
+  "IRQ-LTU": 25,
+  "IRQ-LUX": 25,
+  "IRQ-LVA": 25,
+  "IRQ-MLT": 25,
+  "IRQ-NLD": 25,
+  "IRQ-NOR": 25,
+  "IRQ-NZL": 25,
+  "IRQ-POL": 25,
+  "IRQ-PRT": 25,
+  "IRQ-ROU": 25,
+  "IRQ-RUS": 24,
+  "IRQ-SAU": -22,
+  "IRQ-SVK": 25,
+  "IRQ-SVN": 25,
+  "IRQ-SWE": 25,
+  "IRQ-TUR": -4,
+  "IRQ-USA": 40,
+  "ISL-ITA": 52,
+  "ISL-JPN": 52,
+  "ISL-KOR": 52,
+  "ISL-LBY": 20,
+  "ISL-LTU": 52,
+  "ISL-LUX": 52,
+  "ISL-LVA": 52,
+  "ISL-MLT": 52,
+  "ISL-MMR": 5,
+  "ISL-NLD": 52,
+  "ISL-NOR": 52,
+  "ISL-NZL": 52,
+  "ISL-POL": 52,
+  "ISL-PRK": -58,
+  "ISL-PRT": 52,
+  "ISL-ROU": 52,
+  "ISL-RUS": -8,
+  "ISL-SRB": 22,
+  "ISL-SVK": 52,
+  "ISL-SVN": 52,
+  "ISL-SWE": 52,
+  "ISL-SYR": -68,
+  "ISL-USA": 52,
+  "ISR-JOR": 18,
+  "ISR-LBN": -70,
+  "ISR-LBY": -46,
+  "ISR-MAR": -12,
+  "ISR-PSE": -68,
+  "ISR-RUS": 26,
+  "ISR-SAU": -32,
+  "ISR-SDN": -66,
+  "ISR-SYR": -80,
+  "ISR-TUR": -34,
+  "ISR-USA": 64,
+  "ITA-JPN": 52,
+  "ITA-KOR": 52,
+  "ITA-LBY": 20,
+  "ITA-LTU": 66,
+  "ITA-LUX": 66,
+  "ITA-LVA": 66,
+  "ITA-MLT": 66,
+  "ITA-MMR": 5,
+  "ITA-NLD": 66,
+  "ITA-NOR": 52,
+  "ITA-NZL": 52,
+  "ITA-POL": 66,
+  "ITA-PRK": -58,
+  "ITA-PRT": 66,
+  "ITA-ROU": 66,
+  "ITA-RUS": 28,
+  "ITA-SRB": 22,
+  "ITA-SVK": 66,
+  "ITA-SVN": 66,
+  "ITA-SWE": 66,
+  "ITA-SYR": -68,
+  "ITA-USA": 52,
+  "ITA-VAT": 80,
+  "JOR-SAU": 62,
+  "JPN-KOR": -14,
+  "JPN-LBY": 20,
+  "JPN-LTU": 52,
+  "JPN-LUX": 52,
+  "JPN-LVA": 52,
+  "JPN-MLT": 52,
+  "JPN-MMR": 5,
+  "JPN-NLD": 52,
+  "JPN-NOR": 52,
+  "JPN-NZL": 52,
+  "JPN-POL": 52,
+  "JPN-PRK": -70,
+  "JPN-PRT": 52,
+  "JPN-ROU": 52,
+  "JPN-RUS": 6,
+  "JPN-SRB": 22,
+  "JPN-SVK": 52,
+  "JPN-SVN": 52,
+  "JPN-SWE": 52,
+  "JPN-SYR": -68,
+  "JPN-TWN": 52,
+  "JPN-USA": 68,
+  "JPN-VNM": 54,
+  "KAZ-RUS": 72,
+  "KAZ-UZB": 36,
+  "KEN-SSD": 48,
+  "KGZ-RUS": 60,
+  "KGZ-TJK": -14,
+  "KGZ-UZB": -10,
+  "KHM-THA": 6,
+  "KHM-VNM": 32,
+  "KOR-LBY": 20,
+  "KOR-LTU": 52,
+  "KOR-LUX": 52,
+  "KOR-LVA": 52,
+  "KOR-MLT": 52,
+  "KOR-MMR": 5,
+  "KOR-NLD": 52,
+  "KOR-NOR": 52,
+  "KOR-NZL": 52,
+  "KOR-POL": 52,
+  "KOR-PRK": -72,
+  "KOR-PRT": 52,
+  "KOR-ROU": 52,
+  "KOR-RUS": -8,
+  "KOR-SRB": 22,
+  "KOR-SVK": 52,
+  "KOR-SVN": 52,
+  "KOR-SWE": 52,
+  "KOR-SYR": -68,
+  "KOR-USA": 66,
+  "KOS-MKD": 40,
+  "KOS-SRB": -60,
+  "KOS-USA": 68,
+  "KWT-OMN": 60,
+  "KWT-QAT": 60,
+  "KWT-SAU": 68,
+  "KWT-USA": 58,
+  "LBN-SAU": 28,
+  "LBY-LTU": 20,
+  "LBY-LUX": 20,
+  "LBY-LVA": 20,
+  "LBY-MLT": 20,
+  "LBY-NLD": 20,
+  "LBY-NOR": 20,
+  "LBY-NZL": 20,
+  "LBY-POL": 20,
+  "LBY-PRT": 20,
+  "LBY-ROU": 20,
+  "LBY-SAU": 10,
+  "LBY-SVK": 20,
+  "LBY-SVN": 20,
+  "LBY-SWE": 20,
+  "LBY-USA": 25,
+  "LTU-LUX": 66,
+  "LTU-LVA": 80,
+  "LTU-MLT": 66,
+  "LTU-MMR": 5,
+  "LTU-NLD": 66,
+  "LTU-NOR": 52,
+  "LTU-NZL": 52,
+  "LTU-POL": 38,
+  "LTU-PRK": -58,
+  "LTU-PRT": 66,
+  "LTU-ROU": 66,
+  "LTU-RUS": -42,
+  "LTU-SRB": 22,
+  "LTU-SVK": 66,
+  "LTU-SVN": 66,
+  "LTU-SWE": 66,
+  "LTU-SYR": -68,
+  "LTU-UKR": 42,
+  "LTU-USA": 52,
+  "LUX-LVA": 66,
+  "LUX-MLT": 66,
+  "LUX-MMR": 5,
+  "LUX-NLD": 66,
+  "LUX-NOR": 52,
+  "LUX-NZL": 52,
+  "LUX-POL": 66,
+  "LUX-PRK": -58,
+  "LUX-PRT": 66,
+  "LUX-ROU": 66,
+  "LUX-RUS": -8,
+  "LUX-SRB": 22,
+  "LUX-SVK": 66,
+  "LUX-SVN": 66,
+  "LUX-SWE": 66,
+  "LUX-SYR": -68,
+  "LUX-USA": 52,
+  "LVA-MLT": 66,
+  "LVA-MMR": 5,
+  "LVA-NLD": 66,
+  "LVA-NOR": 52,
+  "LVA-NZL": 52,
+  "LVA-POL": 66,
+  "LVA-PRK": -58,
+  "LVA-PRT": 66,
+  "LVA-ROU": 66,
+  "LVA-RUS": -34,
+  "LVA-SRB": 22,
+  "LVA-SVK": 66,
+  "LVA-SVN": 66,
+  "LVA-SWE": 66,
+  "LVA-SYR": -68,
+  "LVA-USA": 52,
+  "MAR-SAU": 58,
+  "MDA-ROU": 52,
+  "MDA-RUS": -14,
+  "MDA-UKR": 24,
+  "MEX-USA": 46,
+  "MLT-MMR": 5,
+  "MLT-NLD": 66,
+  "MLT-NOR": 52,
+  "MLT-NZL": 52,
+  "MLT-POL": 66,
+  "MLT-PRK": -58,
+  "MLT-PRT": 66,
+  "MLT-ROU": 66,
+  "MLT-RUS": -8,
+  "MLT-SRB": 22,
+  "MLT-SVK": 66,
+  "MLT-SVN": 66,
+  "MLT-SWE": 66,
+  "MLT-SYR": -68,
+  "MLT-USA": 52,
+  "MMR-NLD": 5,
+  "MMR-NOR": 5,
+  "MMR-NZL": 5,
+  "MMR-POL": 5,
+  "MMR-PRT": 5,
+  "MMR-ROU": 5,
+  "MMR-SVK": 5,
+  "MMR-SVN": 5,
+  "MMR-SWE": 5,
+  "MMR-THA": 30,
+  "MMR-USA": 12,
+  "MNE-SRB": 28,
+  "NIC-RUS": 42,
+  "NIC-USA": -10,
+  "NLD-NOR": 52,
+  "NLD-NZL": 52,
+  "NLD-POL": 66,
+  "NLD-PRK": -58,
+  "NLD-PRT": 66,
+  "NLD-ROU": 66,
+  "NLD-RUS": -8,
+  "NLD-SRB": 22,
+  "NLD-SVK": 66,
+  "NLD-SVN": 66,
+  "NLD-SWE": 66,
+  "NLD-SYR": -68,
+  "NLD-USA": 52,
+  "NOR-NZL": 52,
+  "NOR-POL": 52,
+  "NOR-PRK": -58,
+  "NOR-PRT": 52,
+  "NOR-ROU": 52,
+  "NOR-RUS": -8,
+  "NOR-SRB": 22,
+  "NOR-SVK": 52,
+  "NOR-SVN": 52,
+  "NOR-SWE": 88,
+  "NOR-SYR": -68,
+  "NOR-USA": 52,
+  "NZL-POL": 52,
+  "NZL-PRK": -58,
+  "NZL-PRT": 52,
+  "NZL-ROU": 52,
+  "NZL-RUS": -8,
+  "NZL-SRB": 22,
+  "NZL-SVK": 52,
+  "NZL-SVN": 52,
+  "NZL-SWE": 52,
+  "NZL-SYR": -68,
+  "NZL-USA": 55,
+  "OMN-QAT": 60,
+  "OMN-SAU": 34,
+  "OMN-USA": 44,
+  "PAK-SAU": 66,
+  "PAK-USA": 12,
+  "PER-USA": 52,
+  "PHL-USA": 56,
+  "POL-PRK": -58,
+  "POL-PRT": 66,
+  "POL-ROU": 66,
+  "POL-RUS": -22,
+  "POL-SRB": 22,
+  "POL-SVK": 66,
+  "POL-SVN": 66,
+  "POL-SWE": 66,
+  "POL-SYR": -68,
+  "POL-UKR": 42,
+  "POL-USA": 60,
+  "PRK-PRT": -58,
+  "PRK-ROU": -58,
+  "PRK-RUS": 26,
+  "PRK-SVK": -58,
+  "PRK-SVN": -58,
+  "PRK-SWE": -58,
+  "PRK-USA": -65,
+  "PRT-ROU": 66,
+  "PRT-RUS": -8,
+  "PRT-SRB": 22,
+  "PRT-SVK": 66,
+  "PRT-SVN": 66,
+  "PRT-SWE": 66,
+  "PRT-SYR": -68,
+  "PRT-USA": 52,
+  "QAT-SAU": 14,
+  "QAT-TUR": 52,
+  "QAT-USA": 44,
+  "ROU-RUS": -8,
+  "ROU-SRB": 22,
+  "ROU-SVK": 66,
+  "ROU-SVN": 66,
+  "ROU-SWE": 66,
+  "ROU-SYR": -68,
+  "ROU-UKR": 6,
+  "ROU-USA": 52,
+  "RUS-SAU": -18,
+  "RUS-SRB": 52,
+  "RUS-SVK": -8,
+  "RUS-SVN": -8,
+  "RUS-SWE": -8,
+  "RUS-SYR": 68,
+  "RUS-TJK": 58,
+  "RUS-TKM": 14,
+  "RUS-TUR": 38,
+  "RUS-UKR": 8,
+  "RUS-USA": -28,
+  "RUS-UZB": 34,
+  "RUS-VEN": 52,
+  "RUS-VNM": 52,
+  "RWA-UGA": 28,
+  "RWA-ZWE": 8,
+  "SAU-SYR": -76,
+  "SAU-TUR": 10,
+  "SAU-USA": 48,
+  "SAU-YEM": 34,
+  "SDN-SSD": -18,
+  "SDN-TCD": 24,
+  "SDN-UGA": -18,
+  "SDN-USA": -45,
+  "SRB-SVK": 22,
+  "SRB-SVN": 22,
+  "SRB-SWE": 22,
+  "SRB-USA": 18,
+  "SSD-UGA": 62,
+  "SVK-SVN": 66,
+  "SVK-SWE": 66,
+  "SVK-SYR": -68,
+  "SVK-USA": 52,
+  "SVN-SWE": 66,
+  "SVN-SYR": -68,
+  "SVN-USA": 52,
+  "SWE-SYR": -68,
+  "SWE-USA": 52,
+  "SYR-TUR": -74,
+  "SYR-USA": -78,
+  "TJK-UZB": -30,
+  "TUR-UKR": 28,
+  "TUR-USA": 38,
+  "TWN-USA": 46,
+  "UGA-ZWE": 16,
+  "UKR-USA": 25,
+  "USA-VEN": -46,
+  "USA-VNM": 30,
+  "USA-YEM": 32,
+  "USA-ZWE": -38,
+  "ZAF-ZWE": 34
+ },
+ "treaties": [
+  {
+   "kind": "Alliance",
+   "members": [
+    "BEL",
+    "CAN",
+    "DNK",
+    "FRA",
+    "DEU",
+    "GRC",
+    "ISL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "NOR",
+    "PRT",
+    "ESP",
+    "TUR",
+    "GBR",
+    "USA",
+    "CZE",
+    "HUN",
+    "POL",
+    "BGR",
+    "EST",
+    "LVA",
+    "LTU",
+    "ROU",
+    "SVK",
+    "SVN",
+    "ALB",
+    "HRV"
+   ],
+   "name": "NATO"
+  },
+  {
+   "kind": "DefensePact",
+   "members": [
+    "ARM",
+    "BLR",
+    "KAZ",
+    "KGZ",
+    "RUS",
+    "TJK"
+   ],
+   "name": "CSTO"
+  },
+  {
+   "kind": "DefensePact",
+   "members": [
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": "EU"
+  },
+  {
+   "kind": "CustomsUnion",
+   "members": [
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": "EU"
+  },
+  {
+   "kind": "CustomsUnion",
+   "members": [
+    "RUS",
+    "BLR",
+    "KAZ"
+   ],
+   "name": "EAEU"
+  },
+  {
+   "kind": "DefensePact",
+   "members": [
+    "ARE",
+    "BHR",
+    "KWT",
+    "OMN",
+    "QAT",
+    "SAU"
+   ],
+   "name": "GCC"
+  },
+  {
+   "kind": "CustomsUnion",
+   "members": [
+    "ARE",
+    "BHR",
+    "KWT",
+    "OMN",
+    "QAT",
+    "SAU"
+   ],
+   "name": "GCC"
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "AUT",
+    "BEL",
+    "BGR",
+    "CHE",
+    "CYP",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ITA",
+    "LIE",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MLT",
+    "NLD",
+    "NOR",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "USA",
+    "CAN",
+    "MEX"
+   ],
+   "name": "NAFTA"
+  },
+  {
+   "kind": "CustomsUnion",
+   "members": [
+    "BRA",
+    "ARG",
+    "URY",
+    "PRY"
+   ],
+   "name": "Mercosur"
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "IDN",
+    "MYS",
+    "PHL",
+    "SGP",
+    "THA",
+    "VNM",
+    "BRN",
+    "LAO",
+    "KHM",
+    "MMR"
+   ],
+   "name": "ASEAN"
+  },
+  {
+   "kind": "IntelSharing",
+   "members": [
+    "USA",
+    "GBR",
+    "CAN",
+    "AUS",
+    "NZL"
+   ],
+   "name": "Five Eyes"
+  },
+  {
+   "kind": "Alliance",
+   "members": [
+    "USA",
+    "JPN"
+   ],
+   "name": null
+  },
+  {
+   "kind": "Alliance",
+   "members": [
+    "USA",
+    "KOR"
+   ],
+   "name": null
+  },
+  {
+   "kind": "Alliance",
+   "members": [
+    "USA",
+    "AUS"
+   ],
+   "name": null
+  },
+  {
+   "kind": "Alliance",
+   "members": [
+    "USA",
+    "PHL"
+   ],
+   "name": null
+  },
+  {
+   "kind": "Alliance",
+   "members": [
+    "USA",
+    "THA"
+   ],
+   "name": null
+  },
+  {
+   "kind": "Alliance",
+   "members": [
+    "RUS",
+    "BLR"
+   ],
+   "name": null
+  },
+  {
+   "kind": "Alliance",
+   "members": [
+    "TUR",
+    "AZE"
+   ],
+   "name": null
+  },
+  {
+   "kind": "DefensePact",
+   "members": [
+    "CHN",
+    "PRK"
+   ],
+   "name": null
+  },
+  {
+   "kind": "DefensePact",
+   "members": [
+    "SYR",
+    "IRN"
+   ],
+   "name": null
+  },
+  {
+   "kind": "DefensePact",
+   "members": [
+    "RUS",
+    "ARM"
+   ],
+   "name": null
+  },
+  {
+   "kind": "BasingRights",
+   "members": [
+    "USA",
+    "DEU"
+   ],
+   "name": null
+  },
+  {
+   "kind": "BasingRights",
+   "members": [
+    "USA",
+    "KWT"
+   ],
+   "name": null
+  },
+  {
+   "kind": "BasingRights",
+   "members": [
+    "USA",
+    "QAT"
+   ],
+   "name": null
+  },
+  {
+   "kind": "BasingRights",
+   "members": [
+    "USA",
+    "BHR"
+   ],
+   "name": null
+  },
+  {
+   "kind": "BasingRights",
+   "members": [
+    "USA",
+    "AFG"
+   ],
+   "name": null
+  },
+  {
+   "kind": "BasingRights",
+   "members": [
+    "USA",
+    "ARE"
+   ],
+   "name": null
+  },
+  {
+   "kind": "BasingRights",
+   "members": [
+    "RUS",
+    "ARM"
+   ],
+   "name": null
+  },
+  {
+   "kind": "BasingRights",
+   "members": [
+    "RUS",
+    "TJK"
+   ],
+   "name": null
+  },
+  {
+   "kind": "BasingRights",
+   "members": [
+    "RUS",
+    "UKR"
+   ],
+   "name": null
+  },
+  {
+   "kind": "BasingRights",
+   "members": [
+    "RUS",
+    "SYR"
+   ],
+   "name": null
+  },
+  {
+   "kind": "BasingRights",
+   "members": [
+    "RUS",
+    "KGZ"
+   ],
+   "name": null
+  },
+  {
+   "kind": "BasingRights",
+   "members": [
+    "FRA",
+    "MLI"
+   ],
+   "name": null
+  },
+  {
+   "kind": "IntelSharing",
+   "members": [
+    "USA",
+    "ISR"
+   ],
+   "name": null
+  },
+  {
+   "kind": "CustomsUnion",
+   "members": [
+    "TUR",
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "USA",
+    "ISR"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "USA",
+    "AUS"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "USA",
+    "CHL"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "USA",
+    "SGP"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "USA",
+    "MAR"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "USA",
+    "BHR"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "USA",
+    "JOR"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "USA",
+    "KOR"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "USA",
+    "COL"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "USA",
+    "PER"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "USA",
+    "PAN"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "USA",
+    "OMN"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "CHN",
+    "PAK"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "CHN",
+    "CHL"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "CHN",
+    "PER"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "CHN",
+    "NZL"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "CHN",
+    "CRI"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "CHN",
+    "ISL"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "IND",
+    "LKA"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "IND",
+    "KOR"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "IND",
+    "JPN"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "MEX",
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "TUN",
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "ISR",
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "MAR",
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "EGY",
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "CHL",
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "ZAF",
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "KOR",
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "PER",
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "COL",
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "SRB",
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "MKD",
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "ALB",
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "MNE",
+    "AUT",
+    "BEL",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IRL",
+    "ITA",
+    "LUX",
+    "NLD",
+    "PRT",
+    "SWE",
+    "CYP",
+    "CZE",
+    "EST",
+    "HUN",
+    "LTU",
+    "LVA",
+    "MLT",
+    "POL",
+    "SVK",
+    "SVN",
+    "BGR",
+    "ROU",
+    "HRV"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "JPN",
+    "SGP"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "JPN",
+    "MEX"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "JPN",
+    "CHE"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "AUS",
+    "THA"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "AUS",
+    "SGP"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "RUS",
+    "UKR"
+   ],
+   "name": null
+  },
+  {
+   "kind": "FreeTrade",
+   "members": [
+    "RUS",
+    "SRB"
+   ],
+   "name": null
+  }
+ ],
+ "nukes": {
+  "USA": [
+   4700,
+   0.96
+  ],
+  "RUS": [
+   4300,
+   0.76
+  ],
+  "CHN": [
+   250,
+   0.84
+  ],
+  "FRA": [
+   300,
+   0.96
+  ],
+  "GBR": [
+   225,
+   0.94
+  ],
+  "ISR": [
+   80,
+   0.91
+  ],
+  "IND": [
+   100,
+   0.77
+  ],
+  "PAK": [
+   110,
+   0.73
+  ],
+  "PRK": [
+   7,
+   0.3
+  ]
+ },
+ "military": {
+  "RUS": {
+   "equipment": 270,
+   "training": 0.55,
+   "morale": 0.62
+  },
+  "UKR": {
+   "equipment": 26,
+   "training": 0.26,
+   "morale": 0.33,
+   "supplies": 0.45
+  },
+  "PRK": {
+   "equipment": 54,
+   "training": 0.4
+  },
+  "ISR": {
+   "training": 0.84
+  },
+  "USA": {
+   "training": 0.9
+  },
+  "TWN": {
+   "equipment": 65
+  },
+  "IRQ": {
+   "training": 0.25,
+   "morale": 0.25
+  },
+  "SYR": {
+   "equipment": 16,
+   "training": 0.4,
+   "morale": 0.45,
+   "supplies": 0.55,
+   "mobilization": 1
+  },
+  "BLR": {
+   "equipment": 12
+  },
+  "AFG": {
+   "training": 0.28,
+   "morale": 0.35
+  },
+  "SSD": {
+   "training": 0.25,
+   "morale": 0.4
+  }
+ },
+ "embargoes": [
+  [
+   "USA",
+   "CUB",
+   null
+  ],
+  [
+   "ARM",
+   "AZE",
+   null
+  ],
+  [
+   "AZE",
+   "ARM",
+   null
+  ],
+  [
+   "TUR",
+   "ARM",
+   null
+  ],
+  [
+   "ISR",
+   "IRN",
+   null
+  ],
+  [
+   "ISR",
+   "SYR",
+   null
+  ],
+  [
+   "ISR",
+   "LBN",
+   null
+  ],
+  [
+   "SYR",
+   "ISR",
+   null
+  ],
+  [
+   "LBN",
+   "ISR",
+   null
+  ],
+  [
+   "IRN",
+   "ISR",
+   null
+  ],
+  [
+   "LBY",
+   "ISR",
+   null
+  ],
+  [
+   "AUS",
+   "PRK",
+   null
+  ],
+  [
+   "AUT",
+   "PRK",
+   null
+  ],
+  [
+   "BEL",
+   "PRK",
+   null
+  ],
+  [
+   "BGR",
+   "PRK",
+   null
+  ],
+  [
+   "CAN",
+   "PRK",
+   null
+  ],
+  [
+   "CHE",
+   "PRK",
+   null
+  ],
+  [
+   "CYP",
+   "PRK",
+   null
+  ],
+  [
+   "CZE",
+   "PRK",
+   null
+  ],
+  [
+   "DEU",
+   "PRK",
+   null
+  ],
+  [
+   "DNK",
+   "PRK",
+   null
+  ],
+  [
+   "ESP",
+   "PRK",
+   null
+  ],
+  [
+   "EST",
+   "PRK",
+   null
+  ],
+  [
+   "FIN",
+   "PRK",
+   null
+  ],
+  [
+   "FRA",
+   "PRK",
+   null
+  ],
+  [
+   "GBR",
+   "PRK",
+   null
+  ],
+  [
+   "GRC",
+   "PRK",
+   null
+  ],
+  [
+   "HRV",
+   "PRK",
+   null
+  ],
+  [
+   "HUN",
+   "PRK",
+   null
+  ],
+  [
+   "IRL",
+   "PRK",
+   null
+  ],
+  [
+   "ISL",
+   "PRK",
+   null
+  ],
+  [
+   "ITA",
+   "PRK",
+   null
+  ],
+  [
+   "JPN",
+   "PRK",
+   null
+  ],
+  [
+   "KOR",
+   "PRK",
+   null
+  ],
+  [
+   "LTU",
+   "PRK",
+   null
+  ],
+  [
+   "LUX",
+   "PRK",
+   null
+  ],
+  [
+   "LVA",
+   "PRK",
+   null
+  ],
+  [
+   "MLT",
+   "PRK",
+   null
+  ],
+  [
+   "NLD",
+   "PRK",
+   null
+  ],
+  [
+   "NOR",
+   "PRK",
+   null
+  ],
+  [
+   "NZL",
+   "PRK",
+   null
+  ],
+  [
+   "POL",
+   "PRK",
+   null
+  ],
+  [
+   "PRT",
+   "PRK",
+   null
+  ],
+  [
+   "ROU",
+   "PRK",
+   null
+  ],
+  [
+   "SVK",
+   "PRK",
+   null
+  ],
+  [
+   "SVN",
+   "PRK",
+   null
+  ],
+  [
+   "SWE",
+   "PRK",
+   null
+  ],
+  [
+   "USA",
+   "PRK",
+   null
+  ],
+  [
+   "USA",
+   "IRN",
+   null
+  ],
+  [
+   "USA",
+   "SDN",
+   null
+  ],
+  [
+   "USA",
+   "SYR",
+   null
+  ],
+  [
+   "AUT",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "AUT",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "AUT",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "AUT",
+   "IRN",
+   "drones"
+  ],
+  [
+   "AUT",
+   "IRN",
+   "warships"
+  ],
+  [
+   "AUT",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "AUT",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "AUT",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "BEL",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "BEL",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "BEL",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "BEL",
+   "IRN",
+   "drones"
+  ],
+  [
+   "BEL",
+   "IRN",
+   "warships"
+  ],
+  [
+   "BEL",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "BEL",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "BEL",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "DEU",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "DEU",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "DEU",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "DEU",
+   "IRN",
+   "drones"
+  ],
+  [
+   "DEU",
+   "IRN",
+   "warships"
+  ],
+  [
+   "DEU",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "DEU",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "DEU",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "DNK",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "DNK",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "DNK",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "DNK",
+   "IRN",
+   "drones"
+  ],
+  [
+   "DNK",
+   "IRN",
+   "warships"
+  ],
+  [
+   "DNK",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "DNK",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "DNK",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "ESP",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "ESP",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "ESP",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "ESP",
+   "IRN",
+   "drones"
+  ],
+  [
+   "ESP",
+   "IRN",
+   "warships"
+  ],
+  [
+   "ESP",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "ESP",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "ESP",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "FIN",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "FIN",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "FIN",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "FIN",
+   "IRN",
+   "drones"
+  ],
+  [
+   "FIN",
+   "IRN",
+   "warships"
+  ],
+  [
+   "FIN",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "FIN",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "FIN",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "FRA",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "FRA",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "FRA",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "FRA",
+   "IRN",
+   "drones"
+  ],
+  [
+   "FRA",
+   "IRN",
+   "warships"
+  ],
+  [
+   "FRA",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "FRA",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "FRA",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "GBR",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "GBR",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "GBR",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "GBR",
+   "IRN",
+   "drones"
+  ],
+  [
+   "GBR",
+   "IRN",
+   "warships"
+  ],
+  [
+   "GBR",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "GBR",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "GBR",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "GRC",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "GRC",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "GRC",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "GRC",
+   "IRN",
+   "drones"
+  ],
+  [
+   "GRC",
+   "IRN",
+   "warships"
+  ],
+  [
+   "GRC",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "GRC",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "GRC",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "IRL",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "IRL",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "IRL",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "IRL",
+   "IRN",
+   "drones"
+  ],
+  [
+   "IRL",
+   "IRN",
+   "warships"
+  ],
+  [
+   "IRL",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "IRL",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "IRL",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "ITA",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "ITA",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "ITA",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "ITA",
+   "IRN",
+   "drones"
+  ],
+  [
+   "ITA",
+   "IRN",
+   "warships"
+  ],
+  [
+   "ITA",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "ITA",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "ITA",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "LUX",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "LUX",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "LUX",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "LUX",
+   "IRN",
+   "drones"
+  ],
+  [
+   "LUX",
+   "IRN",
+   "warships"
+  ],
+  [
+   "LUX",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "LUX",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "LUX",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "NLD",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "NLD",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "NLD",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "NLD",
+   "IRN",
+   "drones"
+  ],
+  [
+   "NLD",
+   "IRN",
+   "warships"
+  ],
+  [
+   "NLD",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "NLD",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "NLD",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "PRT",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "PRT",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "PRT",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "PRT",
+   "IRN",
+   "drones"
+  ],
+  [
+   "PRT",
+   "IRN",
+   "warships"
+  ],
+  [
+   "PRT",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "PRT",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "PRT",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "SWE",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "SWE",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "SWE",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "SWE",
+   "IRN",
+   "drones"
+  ],
+  [
+   "SWE",
+   "IRN",
+   "warships"
+  ],
+  [
+   "SWE",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "SWE",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "SWE",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "CYP",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "CYP",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "CYP",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "CYP",
+   "IRN",
+   "drones"
+  ],
+  [
+   "CYP",
+   "IRN",
+   "warships"
+  ],
+  [
+   "CYP",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "CYP",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "CYP",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "CZE",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "CZE",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "CZE",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "CZE",
+   "IRN",
+   "drones"
+  ],
+  [
+   "CZE",
+   "IRN",
+   "warships"
+  ],
+  [
+   "CZE",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "CZE",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "CZE",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "EST",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "EST",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "EST",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "EST",
+   "IRN",
+   "drones"
+  ],
+  [
+   "EST",
+   "IRN",
+   "warships"
+  ],
+  [
+   "EST",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "EST",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "EST",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "HUN",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "HUN",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "HUN",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "HUN",
+   "IRN",
+   "drones"
+  ],
+  [
+   "HUN",
+   "IRN",
+   "warships"
+  ],
+  [
+   "HUN",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "HUN",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "HUN",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "LTU",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "LTU",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "LTU",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "LTU",
+   "IRN",
+   "drones"
+  ],
+  [
+   "LTU",
+   "IRN",
+   "warships"
+  ],
+  [
+   "LTU",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "LTU",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "LTU",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "LVA",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "LVA",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "LVA",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "LVA",
+   "IRN",
+   "drones"
+  ],
+  [
+   "LVA",
+   "IRN",
+   "warships"
+  ],
+  [
+   "LVA",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "LVA",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "LVA",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "MLT",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "MLT",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "MLT",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "MLT",
+   "IRN",
+   "drones"
+  ],
+  [
+   "MLT",
+   "IRN",
+   "warships"
+  ],
+  [
+   "MLT",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "MLT",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "MLT",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "POL",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "POL",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "POL",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "POL",
+   "IRN",
+   "drones"
+  ],
+  [
+   "POL",
+   "IRN",
+   "warships"
+  ],
+  [
+   "POL",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "POL",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "POL",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "SVK",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "SVK",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "SVK",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "SVK",
+   "IRN",
+   "drones"
+  ],
+  [
+   "SVK",
+   "IRN",
+   "warships"
+  ],
+  [
+   "SVK",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "SVK",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "SVK",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "SVN",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "SVN",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "SVN",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "SVN",
+   "IRN",
+   "drones"
+  ],
+  [
+   "SVN",
+   "IRN",
+   "warships"
+  ],
+  [
+   "SVN",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "SVN",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "SVN",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "BGR",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "BGR",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "BGR",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "BGR",
+   "IRN",
+   "drones"
+  ],
+  [
+   "BGR",
+   "IRN",
+   "warships"
+  ],
+  [
+   "BGR",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "BGR",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "BGR",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "ROU",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "ROU",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "ROU",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "ROU",
+   "IRN",
+   "drones"
+  ],
+  [
+   "ROU",
+   "IRN",
+   "warships"
+  ],
+  [
+   "ROU",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "ROU",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "ROU",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "HRV",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "HRV",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "HRV",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "HRV",
+   "IRN",
+   "drones"
+  ],
+  [
+   "HRV",
+   "IRN",
+   "warships"
+  ],
+  [
+   "HRV",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "HRV",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "HRV",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "CHE",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "CHE",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "CHE",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "CHE",
+   "IRN",
+   "drones"
+  ],
+  [
+   "CHE",
+   "IRN",
+   "warships"
+  ],
+  [
+   "CHE",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "CHE",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "CHE",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "NOR",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "NOR",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "NOR",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "NOR",
+   "IRN",
+   "drones"
+  ],
+  [
+   "NOR",
+   "IRN",
+   "warships"
+  ],
+  [
+   "NOR",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "NOR",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "NOR",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "CAN",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "CAN",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "CAN",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "CAN",
+   "IRN",
+   "drones"
+  ],
+  [
+   "CAN",
+   "IRN",
+   "warships"
+  ],
+  [
+   "CAN",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "CAN",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "CAN",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "AUS",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "AUS",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "AUS",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "AUS",
+   "IRN",
+   "drones"
+  ],
+  [
+   "AUS",
+   "IRN",
+   "warships"
+  ],
+  [
+   "AUS",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "AUS",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "AUS",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "JPN",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "JPN",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "JPN",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "JPN",
+   "IRN",
+   "drones"
+  ],
+  [
+   "JPN",
+   "IRN",
+   "warships"
+  ],
+  [
+   "JPN",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "JPN",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "JPN",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "KOR",
+   "IRN",
+   "small_arms"
+  ],
+  [
+   "KOR",
+   "IRN",
+   "military_vehicles"
+  ],
+  [
+   "KOR",
+   "IRN",
+   "advanced_weapons"
+  ],
+  [
+   "KOR",
+   "IRN",
+   "drones"
+  ],
+  [
+   "KOR",
+   "IRN",
+   "warships"
+  ],
+  [
+   "KOR",
+   "IRN",
+   "semiconductors"
+  ],
+  [
+   "KOR",
+   "IRN",
+   "instruments"
+  ],
+  [
+   "KOR",
+   "IRN",
+   "nuclear_fuel"
+  ],
+  [
+   "AUT",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "AUT",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "AUT",
+   "IRN",
+   "finance"
+  ],
+  [
+   "BEL",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "BEL",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "BEL",
+   "IRN",
+   "finance"
+  ],
+  [
+   "DEU",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "DEU",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "DEU",
+   "IRN",
+   "finance"
+  ],
+  [
+   "DNK",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "DNK",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "DNK",
+   "IRN",
+   "finance"
+  ],
+  [
+   "ESP",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "ESP",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "ESP",
+   "IRN",
+   "finance"
+  ],
+  [
+   "FIN",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "FIN",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "FIN",
+   "IRN",
+   "finance"
+  ],
+  [
+   "FRA",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "FRA",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "FRA",
+   "IRN",
+   "finance"
+  ],
+  [
+   "GBR",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "GBR",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "GBR",
+   "IRN",
+   "finance"
+  ],
+  [
+   "GRC",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "GRC",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "GRC",
+   "IRN",
+   "finance"
+  ],
+  [
+   "IRL",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "IRL",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "IRL",
+   "IRN",
+   "finance"
+  ],
+  [
+   "ITA",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "ITA",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "ITA",
+   "IRN",
+   "finance"
+  ],
+  [
+   "LUX",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "LUX",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "LUX",
+   "IRN",
+   "finance"
+  ],
+  [
+   "NLD",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "NLD",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "NLD",
+   "IRN",
+   "finance"
+  ],
+  [
+   "PRT",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "PRT",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "PRT",
+   "IRN",
+   "finance"
+  ],
+  [
+   "SWE",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "SWE",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "SWE",
+   "IRN",
+   "finance"
+  ],
+  [
+   "CYP",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "CYP",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "CYP",
+   "IRN",
+   "finance"
+  ],
+  [
+   "CZE",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "CZE",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "CZE",
+   "IRN",
+   "finance"
+  ],
+  [
+   "EST",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "EST",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "EST",
+   "IRN",
+   "finance"
+  ],
+  [
+   "HUN",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "HUN",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "HUN",
+   "IRN",
+   "finance"
+  ],
+  [
+   "LTU",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "LTU",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "LTU",
+   "IRN",
+   "finance"
+  ],
+  [
+   "LVA",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "LVA",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "LVA",
+   "IRN",
+   "finance"
+  ],
+  [
+   "MLT",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "MLT",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "MLT",
+   "IRN",
+   "finance"
+  ],
+  [
+   "POL",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "POL",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "POL",
+   "IRN",
+   "finance"
+  ],
+  [
+   "SVK",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "SVK",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "SVK",
+   "IRN",
+   "finance"
+  ],
+  [
+   "SVN",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "SVN",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "SVN",
+   "IRN",
+   "finance"
+  ],
+  [
+   "BGR",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "BGR",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "BGR",
+   "IRN",
+   "finance"
+  ],
+  [
+   "ROU",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "ROU",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "ROU",
+   "IRN",
+   "finance"
+  ],
+  [
+   "HRV",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "HRV",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "HRV",
+   "IRN",
+   "finance"
+  ],
+  [
+   "CAN",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "CAN",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "CAN",
+   "IRN",
+   "finance"
+  ],
+  [
+   "AUS",
+   "IRN",
+   "crude_oil"
+  ],
+  [
+   "AUS",
+   "IRN",
+   "natural_gas"
+  ],
+  [
+   "AUS",
+   "IRN",
+   "finance"
+  ],
+  [
+   "AUT",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "AUT",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "AUT",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "AUT",
+   "SYR",
+   "drones"
+  ],
+  [
+   "AUT",
+   "SYR",
+   "warships"
+  ],
+  [
+   "AUT",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "AUT",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "AUT",
+   "SYR",
+   "finance"
+  ],
+  [
+   "BEL",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "BEL",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "BEL",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "BEL",
+   "SYR",
+   "drones"
+  ],
+  [
+   "BEL",
+   "SYR",
+   "warships"
+  ],
+  [
+   "BEL",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "BEL",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "BEL",
+   "SYR",
+   "finance"
+  ],
+  [
+   "DEU",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "DEU",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "DEU",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "DEU",
+   "SYR",
+   "drones"
+  ],
+  [
+   "DEU",
+   "SYR",
+   "warships"
+  ],
+  [
+   "DEU",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "DEU",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "DEU",
+   "SYR",
+   "finance"
+  ],
+  [
+   "DNK",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "DNK",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "DNK",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "DNK",
+   "SYR",
+   "drones"
+  ],
+  [
+   "DNK",
+   "SYR",
+   "warships"
+  ],
+  [
+   "DNK",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "DNK",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "DNK",
+   "SYR",
+   "finance"
+  ],
+  [
+   "ESP",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "ESP",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "ESP",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "ESP",
+   "SYR",
+   "drones"
+  ],
+  [
+   "ESP",
+   "SYR",
+   "warships"
+  ],
+  [
+   "ESP",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "ESP",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "ESP",
+   "SYR",
+   "finance"
+  ],
+  [
+   "FIN",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "FIN",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "FIN",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "FIN",
+   "SYR",
+   "drones"
+  ],
+  [
+   "FIN",
+   "SYR",
+   "warships"
+  ],
+  [
+   "FIN",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "FIN",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "FIN",
+   "SYR",
+   "finance"
+  ],
+  [
+   "FRA",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "FRA",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "FRA",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "FRA",
+   "SYR",
+   "drones"
+  ],
+  [
+   "FRA",
+   "SYR",
+   "warships"
+  ],
+  [
+   "FRA",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "FRA",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "FRA",
+   "SYR",
+   "finance"
+  ],
+  [
+   "GBR",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "GBR",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "GBR",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "GBR",
+   "SYR",
+   "drones"
+  ],
+  [
+   "GBR",
+   "SYR",
+   "warships"
+  ],
+  [
+   "GBR",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "GBR",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "GBR",
+   "SYR",
+   "finance"
+  ],
+  [
+   "GRC",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "GRC",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "GRC",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "GRC",
+   "SYR",
+   "drones"
+  ],
+  [
+   "GRC",
+   "SYR",
+   "warships"
+  ],
+  [
+   "GRC",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "GRC",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "GRC",
+   "SYR",
+   "finance"
+  ],
+  [
+   "IRL",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "IRL",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "IRL",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "IRL",
+   "SYR",
+   "drones"
+  ],
+  [
+   "IRL",
+   "SYR",
+   "warships"
+  ],
+  [
+   "IRL",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "IRL",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "IRL",
+   "SYR",
+   "finance"
+  ],
+  [
+   "ITA",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "ITA",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "ITA",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "ITA",
+   "SYR",
+   "drones"
+  ],
+  [
+   "ITA",
+   "SYR",
+   "warships"
+  ],
+  [
+   "ITA",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "ITA",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "ITA",
+   "SYR",
+   "finance"
+  ],
+  [
+   "LUX",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "LUX",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "LUX",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "LUX",
+   "SYR",
+   "drones"
+  ],
+  [
+   "LUX",
+   "SYR",
+   "warships"
+  ],
+  [
+   "LUX",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "LUX",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "LUX",
+   "SYR",
+   "finance"
+  ],
+  [
+   "NLD",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "NLD",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "NLD",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "NLD",
+   "SYR",
+   "drones"
+  ],
+  [
+   "NLD",
+   "SYR",
+   "warships"
+  ],
+  [
+   "NLD",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "NLD",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "NLD",
+   "SYR",
+   "finance"
+  ],
+  [
+   "PRT",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "PRT",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "PRT",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "PRT",
+   "SYR",
+   "drones"
+  ],
+  [
+   "PRT",
+   "SYR",
+   "warships"
+  ],
+  [
+   "PRT",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "PRT",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "PRT",
+   "SYR",
+   "finance"
+  ],
+  [
+   "SWE",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "SWE",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "SWE",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "SWE",
+   "SYR",
+   "drones"
+  ],
+  [
+   "SWE",
+   "SYR",
+   "warships"
+  ],
+  [
+   "SWE",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "SWE",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "SWE",
+   "SYR",
+   "finance"
+  ],
+  [
+   "CYP",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "CYP",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "CYP",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "CYP",
+   "SYR",
+   "drones"
+  ],
+  [
+   "CYP",
+   "SYR",
+   "warships"
+  ],
+  [
+   "CYP",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "CYP",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "CYP",
+   "SYR",
+   "finance"
+  ],
+  [
+   "CZE",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "CZE",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "CZE",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "CZE",
+   "SYR",
+   "drones"
+  ],
+  [
+   "CZE",
+   "SYR",
+   "warships"
+  ],
+  [
+   "CZE",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "CZE",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "CZE",
+   "SYR",
+   "finance"
+  ],
+  [
+   "EST",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "EST",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "EST",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "EST",
+   "SYR",
+   "drones"
+  ],
+  [
+   "EST",
+   "SYR",
+   "warships"
+  ],
+  [
+   "EST",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "EST",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "EST",
+   "SYR",
+   "finance"
+  ],
+  [
+   "HUN",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "HUN",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "HUN",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "HUN",
+   "SYR",
+   "drones"
+  ],
+  [
+   "HUN",
+   "SYR",
+   "warships"
+  ],
+  [
+   "HUN",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "HUN",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "HUN",
+   "SYR",
+   "finance"
+  ],
+  [
+   "LTU",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "LTU",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "LTU",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "LTU",
+   "SYR",
+   "drones"
+  ],
+  [
+   "LTU",
+   "SYR",
+   "warships"
+  ],
+  [
+   "LTU",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "LTU",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "LTU",
+   "SYR",
+   "finance"
+  ],
+  [
+   "LVA",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "LVA",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "LVA",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "LVA",
+   "SYR",
+   "drones"
+  ],
+  [
+   "LVA",
+   "SYR",
+   "warships"
+  ],
+  [
+   "LVA",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "LVA",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "LVA",
+   "SYR",
+   "finance"
+  ],
+  [
+   "MLT",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "MLT",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "MLT",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "MLT",
+   "SYR",
+   "drones"
+  ],
+  [
+   "MLT",
+   "SYR",
+   "warships"
+  ],
+  [
+   "MLT",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "MLT",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "MLT",
+   "SYR",
+   "finance"
+  ],
+  [
+   "POL",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "POL",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "POL",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "POL",
+   "SYR",
+   "drones"
+  ],
+  [
+   "POL",
+   "SYR",
+   "warships"
+  ],
+  [
+   "POL",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "POL",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "POL",
+   "SYR",
+   "finance"
+  ],
+  [
+   "SVK",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "SVK",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "SVK",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "SVK",
+   "SYR",
+   "drones"
+  ],
+  [
+   "SVK",
+   "SYR",
+   "warships"
+  ],
+  [
+   "SVK",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "SVK",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "SVK",
+   "SYR",
+   "finance"
+  ],
+  [
+   "SVN",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "SVN",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "SVN",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "SVN",
+   "SYR",
+   "drones"
+  ],
+  [
+   "SVN",
+   "SYR",
+   "warships"
+  ],
+  [
+   "SVN",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "SVN",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "SVN",
+   "SYR",
+   "finance"
+  ],
+  [
+   "BGR",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "BGR",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "BGR",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "BGR",
+   "SYR",
+   "drones"
+  ],
+  [
+   "BGR",
+   "SYR",
+   "warships"
+  ],
+  [
+   "BGR",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "BGR",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "BGR",
+   "SYR",
+   "finance"
+  ],
+  [
+   "ROU",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "ROU",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "ROU",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "ROU",
+   "SYR",
+   "drones"
+  ],
+  [
+   "ROU",
+   "SYR",
+   "warships"
+  ],
+  [
+   "ROU",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "ROU",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "ROU",
+   "SYR",
+   "finance"
+  ],
+  [
+   "HRV",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "HRV",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "HRV",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "HRV",
+   "SYR",
+   "drones"
+  ],
+  [
+   "HRV",
+   "SYR",
+   "warships"
+  ],
+  [
+   "HRV",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "HRV",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "HRV",
+   "SYR",
+   "finance"
+  ],
+  [
+   "CHE",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "CHE",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "CHE",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "CHE",
+   "SYR",
+   "drones"
+  ],
+  [
+   "CHE",
+   "SYR",
+   "warships"
+  ],
+  [
+   "CHE",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "CHE",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "CHE",
+   "SYR",
+   "finance"
+  ],
+  [
+   "NOR",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "NOR",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "NOR",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "NOR",
+   "SYR",
+   "drones"
+  ],
+  [
+   "NOR",
+   "SYR",
+   "warships"
+  ],
+  [
+   "NOR",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "NOR",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "NOR",
+   "SYR",
+   "finance"
+  ],
+  [
+   "CAN",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "CAN",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "CAN",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "CAN",
+   "SYR",
+   "drones"
+  ],
+  [
+   "CAN",
+   "SYR",
+   "warships"
+  ],
+  [
+   "CAN",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "CAN",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "CAN",
+   "SYR",
+   "finance"
+  ],
+  [
+   "AUS",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "AUS",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "AUS",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "AUS",
+   "SYR",
+   "drones"
+  ],
+  [
+   "AUS",
+   "SYR",
+   "warships"
+  ],
+  [
+   "AUS",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "AUS",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "AUS",
+   "SYR",
+   "finance"
+  ],
+  [
+   "JPN",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "JPN",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "JPN",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "JPN",
+   "SYR",
+   "drones"
+  ],
+  [
+   "JPN",
+   "SYR",
+   "warships"
+  ],
+  [
+   "JPN",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "JPN",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "JPN",
+   "SYR",
+   "finance"
+  ],
+  [
+   "TUR",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "TUR",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "TUR",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "TUR",
+   "SYR",
+   "drones"
+  ],
+  [
+   "TUR",
+   "SYR",
+   "warships"
+  ],
+  [
+   "TUR",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "TUR",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "TUR",
+   "SYR",
+   "finance"
+  ],
+  [
+   "SAU",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "SAU",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "SAU",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "SAU",
+   "SYR",
+   "drones"
+  ],
+  [
+   "SAU",
+   "SYR",
+   "warships"
+  ],
+  [
+   "SAU",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "SAU",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "SAU",
+   "SYR",
+   "finance"
+  ],
+  [
+   "QAT",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "QAT",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "QAT",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "QAT",
+   "SYR",
+   "drones"
+  ],
+  [
+   "QAT",
+   "SYR",
+   "warships"
+  ],
+  [
+   "QAT",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "QAT",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "QAT",
+   "SYR",
+   "finance"
+  ],
+  [
+   "ARE",
+   "SYR",
+   "small_arms"
+  ],
+  [
+   "ARE",
+   "SYR",
+   "military_vehicles"
+  ],
+  [
+   "ARE",
+   "SYR",
+   "advanced_weapons"
+  ],
+  [
+   "ARE",
+   "SYR",
+   "drones"
+  ],
+  [
+   "ARE",
+   "SYR",
+   "warships"
+  ],
+  [
+   "ARE",
+   "SYR",
+   "crude_oil"
+  ],
+  [
+   "ARE",
+   "SYR",
+   "motor_fuels"
+  ],
+  [
+   "ARE",
+   "SYR",
+   "finance"
+  ],
+  [
+   "AUT",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "AUT",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "AUT",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "AUT",
+   "BLR",
+   "drones"
+  ],
+  [
+   "AUT",
+   "BLR",
+   "warships"
+  ],
+  [
+   "AUT",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "AUT",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "AUT",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "AUT",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "AUT",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "BEL",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "BEL",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "BEL",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "BEL",
+   "BLR",
+   "drones"
+  ],
+  [
+   "BEL",
+   "BLR",
+   "warships"
+  ],
+  [
+   "BEL",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "BEL",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "BEL",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "BEL",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "BEL",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "DEU",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "DEU",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "DEU",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "DEU",
+   "BLR",
+   "drones"
+  ],
+  [
+   "DEU",
+   "BLR",
+   "warships"
+  ],
+  [
+   "DEU",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "DEU",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "DEU",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "DEU",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "DEU",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "DNK",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "DNK",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "DNK",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "DNK",
+   "BLR",
+   "drones"
+  ],
+  [
+   "DNK",
+   "BLR",
+   "warships"
+  ],
+  [
+   "DNK",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "DNK",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "DNK",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "DNK",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "DNK",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "ESP",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "ESP",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "ESP",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "ESP",
+   "BLR",
+   "drones"
+  ],
+  [
+   "ESP",
+   "BLR",
+   "warships"
+  ],
+  [
+   "ESP",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "ESP",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "ESP",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "ESP",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "ESP",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "FIN",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "FIN",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "FIN",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "FIN",
+   "BLR",
+   "drones"
+  ],
+  [
+   "FIN",
+   "BLR",
+   "warships"
+  ],
+  [
+   "FIN",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "FIN",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "FIN",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "FIN",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "FIN",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "FRA",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "FRA",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "FRA",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "FRA",
+   "BLR",
+   "drones"
+  ],
+  [
+   "FRA",
+   "BLR",
+   "warships"
+  ],
+  [
+   "FRA",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "FRA",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "FRA",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "FRA",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "FRA",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "GBR",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "GBR",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "GBR",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "GBR",
+   "BLR",
+   "drones"
+  ],
+  [
+   "GBR",
+   "BLR",
+   "warships"
+  ],
+  [
+   "GBR",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "GBR",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "GBR",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "GBR",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "GBR",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "GRC",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "GRC",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "GRC",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "GRC",
+   "BLR",
+   "drones"
+  ],
+  [
+   "GRC",
+   "BLR",
+   "warships"
+  ],
+  [
+   "GRC",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "GRC",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "GRC",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "GRC",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "GRC",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "IRL",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "IRL",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "IRL",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "IRL",
+   "BLR",
+   "drones"
+  ],
+  [
+   "IRL",
+   "BLR",
+   "warships"
+  ],
+  [
+   "IRL",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "IRL",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "IRL",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "IRL",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "IRL",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "ITA",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "ITA",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "ITA",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "ITA",
+   "BLR",
+   "drones"
+  ],
+  [
+   "ITA",
+   "BLR",
+   "warships"
+  ],
+  [
+   "ITA",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "ITA",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "ITA",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "ITA",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "ITA",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "LUX",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "LUX",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "LUX",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "LUX",
+   "BLR",
+   "drones"
+  ],
+  [
+   "LUX",
+   "BLR",
+   "warships"
+  ],
+  [
+   "LUX",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "LUX",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "LUX",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "LUX",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "LUX",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "NLD",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "NLD",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "NLD",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "NLD",
+   "BLR",
+   "drones"
+  ],
+  [
+   "NLD",
+   "BLR",
+   "warships"
+  ],
+  [
+   "NLD",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "NLD",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "NLD",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "NLD",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "NLD",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "PRT",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "PRT",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "PRT",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "PRT",
+   "BLR",
+   "drones"
+  ],
+  [
+   "PRT",
+   "BLR",
+   "warships"
+  ],
+  [
+   "PRT",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "PRT",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "PRT",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "PRT",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "PRT",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "SWE",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "SWE",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "SWE",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "SWE",
+   "BLR",
+   "drones"
+  ],
+  [
+   "SWE",
+   "BLR",
+   "warships"
+  ],
+  [
+   "SWE",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "SWE",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "SWE",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "SWE",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "SWE",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "CYP",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "CYP",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "CYP",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "CYP",
+   "BLR",
+   "drones"
+  ],
+  [
+   "CYP",
+   "BLR",
+   "warships"
+  ],
+  [
+   "CYP",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "CYP",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "CYP",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "CYP",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "CYP",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "CZE",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "CZE",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "CZE",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "CZE",
+   "BLR",
+   "drones"
+  ],
+  [
+   "CZE",
+   "BLR",
+   "warships"
+  ],
+  [
+   "CZE",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "CZE",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "CZE",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "CZE",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "CZE",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "EST",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "EST",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "EST",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "EST",
+   "BLR",
+   "drones"
+  ],
+  [
+   "EST",
+   "BLR",
+   "warships"
+  ],
+  [
+   "EST",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "EST",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "EST",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "EST",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "EST",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "HUN",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "HUN",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "HUN",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "HUN",
+   "BLR",
+   "drones"
+  ],
+  [
+   "HUN",
+   "BLR",
+   "warships"
+  ],
+  [
+   "HUN",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "HUN",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "HUN",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "HUN",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "HUN",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "LTU",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "LTU",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "LTU",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "LTU",
+   "BLR",
+   "drones"
+  ],
+  [
+   "LTU",
+   "BLR",
+   "warships"
+  ],
+  [
+   "LTU",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "LTU",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "LTU",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "LTU",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "LTU",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "LVA",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "LVA",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "LVA",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "LVA",
+   "BLR",
+   "drones"
+  ],
+  [
+   "LVA",
+   "BLR",
+   "warships"
+  ],
+  [
+   "LVA",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "LVA",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "LVA",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "LVA",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "LVA",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "MLT",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "MLT",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "MLT",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "MLT",
+   "BLR",
+   "drones"
+  ],
+  [
+   "MLT",
+   "BLR",
+   "warships"
+  ],
+  [
+   "MLT",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "MLT",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "MLT",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "MLT",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "MLT",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "POL",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "POL",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "POL",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "POL",
+   "BLR",
+   "drones"
+  ],
+  [
+   "POL",
+   "BLR",
+   "warships"
+  ],
+  [
+   "POL",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "POL",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "POL",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "POL",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "POL",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "SVK",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "SVK",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "SVK",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "SVK",
+   "BLR",
+   "drones"
+  ],
+  [
+   "SVK",
+   "BLR",
+   "warships"
+  ],
+  [
+   "SVK",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "SVK",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "SVK",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "SVK",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "SVK",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "SVN",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "SVN",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "SVN",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "SVN",
+   "BLR",
+   "drones"
+  ],
+  [
+   "SVN",
+   "BLR",
+   "warships"
+  ],
+  [
+   "SVN",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "SVN",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "SVN",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "SVN",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "SVN",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "BGR",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "BGR",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "BGR",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "BGR",
+   "BLR",
+   "drones"
+  ],
+  [
+   "BGR",
+   "BLR",
+   "warships"
+  ],
+  [
+   "BGR",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "BGR",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "BGR",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "BGR",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "BGR",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "ROU",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "ROU",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "ROU",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "ROU",
+   "BLR",
+   "drones"
+  ],
+  [
+   "ROU",
+   "BLR",
+   "warships"
+  ],
+  [
+   "ROU",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "ROU",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "ROU",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "ROU",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "ROU",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "HRV",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "HRV",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "HRV",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "HRV",
+   "BLR",
+   "drones"
+  ],
+  [
+   "HRV",
+   "BLR",
+   "warships"
+  ],
+  [
+   "HRV",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "HRV",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "HRV",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "HRV",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "HRV",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "USA",
+   "BLR",
+   "small_arms"
+  ],
+  [
+   "USA",
+   "BLR",
+   "military_vehicles"
+  ],
+  [
+   "USA",
+   "BLR",
+   "advanced_weapons"
+  ],
+  [
+   "USA",
+   "BLR",
+   "drones"
+  ],
+  [
+   "USA",
+   "BLR",
+   "warships"
+  ],
+  [
+   "USA",
+   "ZWE",
+   "small_arms"
+  ],
+  [
+   "USA",
+   "ZWE",
+   "military_vehicles"
+  ],
+  [
+   "USA",
+   "ZWE",
+   "advanced_weapons"
+  ],
+  [
+   "USA",
+   "ZWE",
+   "drones"
+  ],
+  [
+   "USA",
+   "ZWE",
+   "warships"
+  ],
+  [
+   "AUS",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "AUS",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "AUS",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "AUS",
+   "CHN",
+   "drones"
+  ],
+  [
+   "AUS",
+   "CHN",
+   "warships"
+  ],
+  [
+   "AUS",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "AUS",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "AUS",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "AUS",
+   "SDN",
+   "drones"
+  ],
+  [
+   "AUS",
+   "SDN",
+   "warships"
+  ],
+  [
+   "AUS",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "AUS",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "AUS",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "AUS",
+   "MMR",
+   "drones"
+  ],
+  [
+   "AUS",
+   "MMR",
+   "warships"
+  ],
+  [
+   "AUT",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "AUT",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "AUT",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "AUT",
+   "CHN",
+   "drones"
+  ],
+  [
+   "AUT",
+   "CHN",
+   "warships"
+  ],
+  [
+   "AUT",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "AUT",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "AUT",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "AUT",
+   "SDN",
+   "drones"
+  ],
+  [
+   "AUT",
+   "SDN",
+   "warships"
+  ],
+  [
+   "AUT",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "AUT",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "AUT",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "AUT",
+   "MMR",
+   "drones"
+  ],
+  [
+   "AUT",
+   "MMR",
+   "warships"
+  ],
+  [
+   "BEL",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "BEL",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "BEL",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "BEL",
+   "CHN",
+   "drones"
+  ],
+  [
+   "BEL",
+   "CHN",
+   "warships"
+  ],
+  [
+   "BEL",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "BEL",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "BEL",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "BEL",
+   "SDN",
+   "drones"
+  ],
+  [
+   "BEL",
+   "SDN",
+   "warships"
+  ],
+  [
+   "BEL",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "BEL",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "BEL",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "BEL",
+   "MMR",
+   "drones"
+  ],
+  [
+   "BEL",
+   "MMR",
+   "warships"
+  ],
+  [
+   "BGR",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "BGR",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "BGR",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "BGR",
+   "CHN",
+   "drones"
+  ],
+  [
+   "BGR",
+   "CHN",
+   "warships"
+  ],
+  [
+   "BGR",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "BGR",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "BGR",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "BGR",
+   "SDN",
+   "drones"
+  ],
+  [
+   "BGR",
+   "SDN",
+   "warships"
+  ],
+  [
+   "BGR",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "BGR",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "BGR",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "BGR",
+   "MMR",
+   "drones"
+  ],
+  [
+   "BGR",
+   "MMR",
+   "warships"
+  ],
+  [
+   "CAN",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "CAN",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "CAN",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "CAN",
+   "CHN",
+   "drones"
+  ],
+  [
+   "CAN",
+   "CHN",
+   "warships"
+  ],
+  [
+   "CAN",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "CAN",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "CAN",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "CAN",
+   "SDN",
+   "drones"
+  ],
+  [
+   "CAN",
+   "SDN",
+   "warships"
+  ],
+  [
+   "CAN",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "CAN",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "CAN",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "CAN",
+   "MMR",
+   "drones"
+  ],
+  [
+   "CAN",
+   "MMR",
+   "warships"
+  ],
+  [
+   "CHE",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "CHE",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "CHE",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "CHE",
+   "CHN",
+   "drones"
+  ],
+  [
+   "CHE",
+   "CHN",
+   "warships"
+  ],
+  [
+   "CHE",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "CHE",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "CHE",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "CHE",
+   "SDN",
+   "drones"
+  ],
+  [
+   "CHE",
+   "SDN",
+   "warships"
+  ],
+  [
+   "CHE",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "CHE",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "CHE",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "CHE",
+   "MMR",
+   "drones"
+  ],
+  [
+   "CHE",
+   "MMR",
+   "warships"
+  ],
+  [
+   "CYP",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "CYP",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "CYP",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "CYP",
+   "CHN",
+   "drones"
+  ],
+  [
+   "CYP",
+   "CHN",
+   "warships"
+  ],
+  [
+   "CYP",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "CYP",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "CYP",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "CYP",
+   "SDN",
+   "drones"
+  ],
+  [
+   "CYP",
+   "SDN",
+   "warships"
+  ],
+  [
+   "CYP",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "CYP",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "CYP",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "CYP",
+   "MMR",
+   "drones"
+  ],
+  [
+   "CYP",
+   "MMR",
+   "warships"
+  ],
+  [
+   "CZE",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "CZE",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "CZE",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "CZE",
+   "CHN",
+   "drones"
+  ],
+  [
+   "CZE",
+   "CHN",
+   "warships"
+  ],
+  [
+   "CZE",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "CZE",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "CZE",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "CZE",
+   "SDN",
+   "drones"
+  ],
+  [
+   "CZE",
+   "SDN",
+   "warships"
+  ],
+  [
+   "CZE",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "CZE",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "CZE",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "CZE",
+   "MMR",
+   "drones"
+  ],
+  [
+   "CZE",
+   "MMR",
+   "warships"
+  ],
+  [
+   "DEU",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "DEU",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "DEU",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "DEU",
+   "CHN",
+   "drones"
+  ],
+  [
+   "DEU",
+   "CHN",
+   "warships"
+  ],
+  [
+   "DEU",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "DEU",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "DEU",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "DEU",
+   "SDN",
+   "drones"
+  ],
+  [
+   "DEU",
+   "SDN",
+   "warships"
+  ],
+  [
+   "DEU",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "DEU",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "DEU",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "DEU",
+   "MMR",
+   "drones"
+  ],
+  [
+   "DEU",
+   "MMR",
+   "warships"
+  ],
+  [
+   "DNK",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "DNK",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "DNK",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "DNK",
+   "CHN",
+   "drones"
+  ],
+  [
+   "DNK",
+   "CHN",
+   "warships"
+  ],
+  [
+   "DNK",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "DNK",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "DNK",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "DNK",
+   "SDN",
+   "drones"
+  ],
+  [
+   "DNK",
+   "SDN",
+   "warships"
+  ],
+  [
+   "DNK",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "DNK",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "DNK",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "DNK",
+   "MMR",
+   "drones"
+  ],
+  [
+   "DNK",
+   "MMR",
+   "warships"
+  ],
+  [
+   "ESP",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "ESP",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "ESP",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "ESP",
+   "CHN",
+   "drones"
+  ],
+  [
+   "ESP",
+   "CHN",
+   "warships"
+  ],
+  [
+   "ESP",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "ESP",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "ESP",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "ESP",
+   "SDN",
+   "drones"
+  ],
+  [
+   "ESP",
+   "SDN",
+   "warships"
+  ],
+  [
+   "ESP",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "ESP",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "ESP",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "ESP",
+   "MMR",
+   "drones"
+  ],
+  [
+   "ESP",
+   "MMR",
+   "warships"
+  ],
+  [
+   "EST",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "EST",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "EST",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "EST",
+   "CHN",
+   "drones"
+  ],
+  [
+   "EST",
+   "CHN",
+   "warships"
+  ],
+  [
+   "EST",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "EST",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "EST",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "EST",
+   "SDN",
+   "drones"
+  ],
+  [
+   "EST",
+   "SDN",
+   "warships"
+  ],
+  [
+   "EST",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "EST",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "EST",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "EST",
+   "MMR",
+   "drones"
+  ],
+  [
+   "EST",
+   "MMR",
+   "warships"
+  ],
+  [
+   "FIN",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "FIN",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "FIN",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "FIN",
+   "CHN",
+   "drones"
+  ],
+  [
+   "FIN",
+   "CHN",
+   "warships"
+  ],
+  [
+   "FIN",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "FIN",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "FIN",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "FIN",
+   "SDN",
+   "drones"
+  ],
+  [
+   "FIN",
+   "SDN",
+   "warships"
+  ],
+  [
+   "FIN",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "FIN",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "FIN",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "FIN",
+   "MMR",
+   "drones"
+  ],
+  [
+   "FIN",
+   "MMR",
+   "warships"
+  ],
+  [
+   "FRA",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "FRA",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "FRA",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "FRA",
+   "CHN",
+   "drones"
+  ],
+  [
+   "FRA",
+   "CHN",
+   "warships"
+  ],
+  [
+   "FRA",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "FRA",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "FRA",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "FRA",
+   "SDN",
+   "drones"
+  ],
+  [
+   "FRA",
+   "SDN",
+   "warships"
+  ],
+  [
+   "FRA",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "FRA",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "FRA",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "FRA",
+   "MMR",
+   "drones"
+  ],
+  [
+   "FRA",
+   "MMR",
+   "warships"
+  ],
+  [
+   "GBR",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "GBR",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "GBR",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "GBR",
+   "CHN",
+   "drones"
+  ],
+  [
+   "GBR",
+   "CHN",
+   "warships"
+  ],
+  [
+   "GBR",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "GBR",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "GBR",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "GBR",
+   "SDN",
+   "drones"
+  ],
+  [
+   "GBR",
+   "SDN",
+   "warships"
+  ],
+  [
+   "GBR",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "GBR",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "GBR",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "GBR",
+   "MMR",
+   "drones"
+  ],
+  [
+   "GBR",
+   "MMR",
+   "warships"
+  ],
+  [
+   "GRC",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "GRC",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "GRC",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "GRC",
+   "CHN",
+   "drones"
+  ],
+  [
+   "GRC",
+   "CHN",
+   "warships"
+  ],
+  [
+   "GRC",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "GRC",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "GRC",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "GRC",
+   "SDN",
+   "drones"
+  ],
+  [
+   "GRC",
+   "SDN",
+   "warships"
+  ],
+  [
+   "GRC",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "GRC",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "GRC",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "GRC",
+   "MMR",
+   "drones"
+  ],
+  [
+   "GRC",
+   "MMR",
+   "warships"
+  ],
+  [
+   "HRV",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "HRV",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "HRV",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "HRV",
+   "CHN",
+   "drones"
+  ],
+  [
+   "HRV",
+   "CHN",
+   "warships"
+  ],
+  [
+   "HRV",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "HRV",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "HRV",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "HRV",
+   "SDN",
+   "drones"
+  ],
+  [
+   "HRV",
+   "SDN",
+   "warships"
+  ],
+  [
+   "HRV",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "HRV",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "HRV",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "HRV",
+   "MMR",
+   "drones"
+  ],
+  [
+   "HRV",
+   "MMR",
+   "warships"
+  ],
+  [
+   "HUN",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "HUN",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "HUN",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "HUN",
+   "CHN",
+   "drones"
+  ],
+  [
+   "HUN",
+   "CHN",
+   "warships"
+  ],
+  [
+   "HUN",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "HUN",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "HUN",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "HUN",
+   "SDN",
+   "drones"
+  ],
+  [
+   "HUN",
+   "SDN",
+   "warships"
+  ],
+  [
+   "HUN",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "HUN",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "HUN",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "HUN",
+   "MMR",
+   "drones"
+  ],
+  [
+   "HUN",
+   "MMR",
+   "warships"
+  ],
+  [
+   "IRL",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "IRL",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "IRL",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "IRL",
+   "CHN",
+   "drones"
+  ],
+  [
+   "IRL",
+   "CHN",
+   "warships"
+  ],
+  [
+   "IRL",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "IRL",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "IRL",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "IRL",
+   "SDN",
+   "drones"
+  ],
+  [
+   "IRL",
+   "SDN",
+   "warships"
+  ],
+  [
+   "IRL",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "IRL",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "IRL",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "IRL",
+   "MMR",
+   "drones"
+  ],
+  [
+   "IRL",
+   "MMR",
+   "warships"
+  ],
+  [
+   "ISL",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "ISL",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "ISL",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "ISL",
+   "CHN",
+   "drones"
+  ],
+  [
+   "ISL",
+   "CHN",
+   "warships"
+  ],
+  [
+   "ISL",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "ISL",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "ISL",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "ISL",
+   "SDN",
+   "drones"
+  ],
+  [
+   "ISL",
+   "SDN",
+   "warships"
+  ],
+  [
+   "ISL",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "ISL",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "ISL",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "ISL",
+   "MMR",
+   "drones"
+  ],
+  [
+   "ISL",
+   "MMR",
+   "warships"
+  ],
+  [
+   "ITA",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "ITA",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "ITA",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "ITA",
+   "CHN",
+   "drones"
+  ],
+  [
+   "ITA",
+   "CHN",
+   "warships"
+  ],
+  [
+   "ITA",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "ITA",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "ITA",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "ITA",
+   "SDN",
+   "drones"
+  ],
+  [
+   "ITA",
+   "SDN",
+   "warships"
+  ],
+  [
+   "ITA",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "ITA",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "ITA",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "ITA",
+   "MMR",
+   "drones"
+  ],
+  [
+   "ITA",
+   "MMR",
+   "warships"
+  ],
+  [
+   "JPN",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "JPN",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "JPN",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "JPN",
+   "CHN",
+   "drones"
+  ],
+  [
+   "JPN",
+   "CHN",
+   "warships"
+  ],
+  [
+   "JPN",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "JPN",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "JPN",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "JPN",
+   "SDN",
+   "drones"
+  ],
+  [
+   "JPN",
+   "SDN",
+   "warships"
+  ],
+  [
+   "JPN",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "JPN",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "JPN",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "JPN",
+   "MMR",
+   "drones"
+  ],
+  [
+   "JPN",
+   "MMR",
+   "warships"
+  ],
+  [
+   "KOR",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "KOR",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "KOR",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "KOR",
+   "CHN",
+   "drones"
+  ],
+  [
+   "KOR",
+   "CHN",
+   "warships"
+  ],
+  [
+   "KOR",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "KOR",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "KOR",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "KOR",
+   "SDN",
+   "drones"
+  ],
+  [
+   "KOR",
+   "SDN",
+   "warships"
+  ],
+  [
+   "KOR",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "KOR",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "KOR",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "KOR",
+   "MMR",
+   "drones"
+  ],
+  [
+   "KOR",
+   "MMR",
+   "warships"
+  ],
+  [
+   "LTU",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "LTU",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "LTU",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "LTU",
+   "CHN",
+   "drones"
+  ],
+  [
+   "LTU",
+   "CHN",
+   "warships"
+  ],
+  [
+   "LTU",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "LTU",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "LTU",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "LTU",
+   "SDN",
+   "drones"
+  ],
+  [
+   "LTU",
+   "SDN",
+   "warships"
+  ],
+  [
+   "LTU",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "LTU",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "LTU",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "LTU",
+   "MMR",
+   "drones"
+  ],
+  [
+   "LTU",
+   "MMR",
+   "warships"
+  ],
+  [
+   "LUX",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "LUX",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "LUX",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "LUX",
+   "CHN",
+   "drones"
+  ],
+  [
+   "LUX",
+   "CHN",
+   "warships"
+  ],
+  [
+   "LUX",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "LUX",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "LUX",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "LUX",
+   "SDN",
+   "drones"
+  ],
+  [
+   "LUX",
+   "SDN",
+   "warships"
+  ],
+  [
+   "LUX",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "LUX",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "LUX",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "LUX",
+   "MMR",
+   "drones"
+  ],
+  [
+   "LUX",
+   "MMR",
+   "warships"
+  ],
+  [
+   "LVA",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "LVA",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "LVA",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "LVA",
+   "CHN",
+   "drones"
+  ],
+  [
+   "LVA",
+   "CHN",
+   "warships"
+  ],
+  [
+   "LVA",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "LVA",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "LVA",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "LVA",
+   "SDN",
+   "drones"
+  ],
+  [
+   "LVA",
+   "SDN",
+   "warships"
+  ],
+  [
+   "LVA",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "LVA",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "LVA",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "LVA",
+   "MMR",
+   "drones"
+  ],
+  [
+   "LVA",
+   "MMR",
+   "warships"
+  ],
+  [
+   "MLT",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "MLT",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "MLT",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "MLT",
+   "CHN",
+   "drones"
+  ],
+  [
+   "MLT",
+   "CHN",
+   "warships"
+  ],
+  [
+   "MLT",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "MLT",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "MLT",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "MLT",
+   "SDN",
+   "drones"
+  ],
+  [
+   "MLT",
+   "SDN",
+   "warships"
+  ],
+  [
+   "MLT",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "MLT",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "MLT",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "MLT",
+   "MMR",
+   "drones"
+  ],
+  [
+   "MLT",
+   "MMR",
+   "warships"
+  ],
+  [
+   "NLD",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "NLD",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "NLD",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "NLD",
+   "CHN",
+   "drones"
+  ],
+  [
+   "NLD",
+   "CHN",
+   "warships"
+  ],
+  [
+   "NLD",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "NLD",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "NLD",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "NLD",
+   "SDN",
+   "drones"
+  ],
+  [
+   "NLD",
+   "SDN",
+   "warships"
+  ],
+  [
+   "NLD",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "NLD",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "NLD",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "NLD",
+   "MMR",
+   "drones"
+  ],
+  [
+   "NLD",
+   "MMR",
+   "warships"
+  ],
+  [
+   "NOR",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "NOR",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "NOR",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "NOR",
+   "CHN",
+   "drones"
+  ],
+  [
+   "NOR",
+   "CHN",
+   "warships"
+  ],
+  [
+   "NOR",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "NOR",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "NOR",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "NOR",
+   "SDN",
+   "drones"
+  ],
+  [
+   "NOR",
+   "SDN",
+   "warships"
+  ],
+  [
+   "NOR",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "NOR",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "NOR",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "NOR",
+   "MMR",
+   "drones"
+  ],
+  [
+   "NOR",
+   "MMR",
+   "warships"
+  ],
+  [
+   "NZL",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "NZL",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "NZL",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "NZL",
+   "CHN",
+   "drones"
+  ],
+  [
+   "NZL",
+   "CHN",
+   "warships"
+  ],
+  [
+   "NZL",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "NZL",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "NZL",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "NZL",
+   "SDN",
+   "drones"
+  ],
+  [
+   "NZL",
+   "SDN",
+   "warships"
+  ],
+  [
+   "NZL",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "NZL",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "NZL",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "NZL",
+   "MMR",
+   "drones"
+  ],
+  [
+   "NZL",
+   "MMR",
+   "warships"
+  ],
+  [
+   "POL",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "POL",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "POL",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "POL",
+   "CHN",
+   "drones"
+  ],
+  [
+   "POL",
+   "CHN",
+   "warships"
+  ],
+  [
+   "POL",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "POL",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "POL",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "POL",
+   "SDN",
+   "drones"
+  ],
+  [
+   "POL",
+   "SDN",
+   "warships"
+  ],
+  [
+   "POL",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "POL",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "POL",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "POL",
+   "MMR",
+   "drones"
+  ],
+  [
+   "POL",
+   "MMR",
+   "warships"
+  ],
+  [
+   "PRT",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "PRT",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "PRT",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "PRT",
+   "CHN",
+   "drones"
+  ],
+  [
+   "PRT",
+   "CHN",
+   "warships"
+  ],
+  [
+   "PRT",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "PRT",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "PRT",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "PRT",
+   "SDN",
+   "drones"
+  ],
+  [
+   "PRT",
+   "SDN",
+   "warships"
+  ],
+  [
+   "PRT",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "PRT",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "PRT",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "PRT",
+   "MMR",
+   "drones"
+  ],
+  [
+   "PRT",
+   "MMR",
+   "warships"
+  ],
+  [
+   "ROU",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "ROU",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "ROU",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "ROU",
+   "CHN",
+   "drones"
+  ],
+  [
+   "ROU",
+   "CHN",
+   "warships"
+  ],
+  [
+   "ROU",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "ROU",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "ROU",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "ROU",
+   "SDN",
+   "drones"
+  ],
+  [
+   "ROU",
+   "SDN",
+   "warships"
+  ],
+  [
+   "ROU",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "ROU",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "ROU",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "ROU",
+   "MMR",
+   "drones"
+  ],
+  [
+   "ROU",
+   "MMR",
+   "warships"
+  ],
+  [
+   "SVK",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "SVK",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "SVK",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "SVK",
+   "CHN",
+   "drones"
+  ],
+  [
+   "SVK",
+   "CHN",
+   "warships"
+  ],
+  [
+   "SVK",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "SVK",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "SVK",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "SVK",
+   "SDN",
+   "drones"
+  ],
+  [
+   "SVK",
+   "SDN",
+   "warships"
+  ],
+  [
+   "SVK",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "SVK",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "SVK",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "SVK",
+   "MMR",
+   "drones"
+  ],
+  [
+   "SVK",
+   "MMR",
+   "warships"
+  ],
+  [
+   "SVN",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "SVN",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "SVN",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "SVN",
+   "CHN",
+   "drones"
+  ],
+  [
+   "SVN",
+   "CHN",
+   "warships"
+  ],
+  [
+   "SVN",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "SVN",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "SVN",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "SVN",
+   "SDN",
+   "drones"
+  ],
+  [
+   "SVN",
+   "SDN",
+   "warships"
+  ],
+  [
+   "SVN",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "SVN",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "SVN",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "SVN",
+   "MMR",
+   "drones"
+  ],
+  [
+   "SVN",
+   "MMR",
+   "warships"
+  ],
+  [
+   "SWE",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "SWE",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "SWE",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "SWE",
+   "CHN",
+   "drones"
+  ],
+  [
+   "SWE",
+   "CHN",
+   "warships"
+  ],
+  [
+   "SWE",
+   "SDN",
+   "small_arms"
+  ],
+  [
+   "SWE",
+   "SDN",
+   "military_vehicles"
+  ],
+  [
+   "SWE",
+   "SDN",
+   "advanced_weapons"
+  ],
+  [
+   "SWE",
+   "SDN",
+   "drones"
+  ],
+  [
+   "SWE",
+   "SDN",
+   "warships"
+  ],
+  [
+   "SWE",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "SWE",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "SWE",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "SWE",
+   "MMR",
+   "drones"
+  ],
+  [
+   "SWE",
+   "MMR",
+   "warships"
+  ],
+  [
+   "USA",
+   "CHN",
+   "small_arms"
+  ],
+  [
+   "USA",
+   "CHN",
+   "military_vehicles"
+  ],
+  [
+   "USA",
+   "CHN",
+   "advanced_weapons"
+  ],
+  [
+   "USA",
+   "CHN",
+   "drones"
+  ],
+  [
+   "USA",
+   "CHN",
+   "warships"
+  ],
+  [
+   "USA",
+   "MMR",
+   "small_arms"
+  ],
+  [
+   "USA",
+   "MMR",
+   "military_vehicles"
+  ],
+  [
+   "USA",
+   "MMR",
+   "advanced_weapons"
+  ],
+  [
+   "USA",
+   "MMR",
+   "drones"
+  ],
+  [
+   "USA",
+   "MMR",
+   "warships"
+  ],
+  [
+   "ERI",
+   "ETH",
+   null
+  ],
+  [
+   "ETH",
+   "ERI",
+   null
+  ]
+ ],
+ "trouble": {
+  "SYR-00": [
+   0.5,
+   0.65
+  ],
+  "IRQ-00": [
+   0.2,
+   0.45
+  ],
+  "AFG-00": [
+   0.32,
+   0.4
+  ],
+  "SSD-00": [
+   0.35,
+   0.6
+  ],
+  "CAF-00": [
+   0.3,
+   0.65
+  ],
+  "LBY-00": [
+   0.2,
+   0.4
+  ],
+  "YEM-00": [
+   0.1,
+   0.35
+  ],
+  "SOM-00": [
+   0.42,
+   0.4
+  ],
+  "UKR-KYI": [
+   0.02,
+   0.6
+  ],
+  "UKR-LVI": [
+   0.0,
+   0.45
+  ],
+  "UKR-IVF": [
+   0.0,
+   0.4
+  ],
+  "UKR-TER": [
+   0.0,
+   0.35
+  ],
+  "UKR-VOL": [
+   0.0,
+   0.3
+  ],
+  "UKR-RIV": [
+   0.0,
+   0.28
+  ],
+  "UKR-VIN": [
+   0.0,
+   0.22
+  ],
+  "UKR-CHK": [
+   0.0,
+   0.22
+  ],
+  "THA-00": [
+   0.0,
+   0.35
+  ],
+  "VEN-00": [
+   0.0,
+   0.28
+  ],
+  "EGY-00": [
+   0.04,
+   0.35
+  ],
+  "MLI-00": [
+   0.15,
+   0.3
+  ],
+  "COD-00": [
+   0.22,
+   0.35
+  ],
+  "NGA-00": [
+   0.1,
+   0.33
+  ],
+  "PAK-00": [
+   0.08,
+   0.3
+  ],
+  "TUR-TR1": [
+   0.0,
+   0.15
+  ],
+  "PSE-00": [
+   0.2,
+   0.28
+  ],
+  "SDN-00": [
+   0.15,
+   0.33
+  ],
+  "MMR-00": [
+   0.05,
+   0.18
+  ],
+  "RUS-CAU": [
+   0.08,
+   0.18
+  ],
+  "LBN-00": [
+   0.08,
+   0.25
+  ],
+  "TUN-00": [
+   0.0,
+   0.15
+  ],
+  "BHR-BH": [
+   0.0,
+   0.2
+  ]
+ },
+ "wars": []
+}

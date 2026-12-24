@@ -1,0 +1,174 @@
+{
+ "next_election": "2000-11",
+ "parties": [
+  {
+   "short": "SDA",
+   "name_pl": "Unia Boszniacka",
+   "name_en": "Bosniak Union",
+   "color": "#1a9641",
+   "views": [
+    0.0,
+    0.65,
+    0.25,
+    -0.2
+   ],
+   "regional": true,
+   "strongholds": {
+    "BIH-FBH": 3.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 17,
+   "vote": 0.33,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3587
+  },
+  {
+   "short": "HDZ",
+   "name_pl": "Wspólnota Chorwatów",
+   "name_en": "Croat Community",
+   "color": "#1f4e9e",
+   "views": [
+    0.2,
+    0.7,
+    0.2,
+    -0.35
+   ],
+   "regional": true,
+   "strongholds": {
+    "BIH-FBH": 2.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.11,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1196
+  },
+  {
+   "short": "SNS",
+   "name_pl": "Niezależni Socjaldemokraci Serbscy",
+   "name_en": "Serb Independents",
+   "color": "#c0392b",
+   "views": [
+    0.05,
+    0.65,
+    0.6,
+    0.75
+   ],
+   "regional": true,
+   "strongholds": {
+    "BIH-SRP": 3.0
+   },
+   "leader": "",
+   "female": false,
+   "seats": 4,
+   "vote": 0.12,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1304
+  },
+  {
+   "short": "SDP",
+   "name_pl": "Socjaldemokraci Bośni",
+   "name_en": "Bosnian Social Democrats",
+   "color": "#e74c3c",
+   "views": [
+    -0.4,
+    -0.3,
+    -0.15,
+    -0.5
+   ],
+   "regional": true,
+   "strongholds": {
+    "BIH-FBH": 2.6
+   },
+   "leader": "",
+   "female": false,
+   "seats": 6,
+   "vote": 0.14,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1522
+  },
+  {
+   "short": "OPS",
+   "name_pl": "Opozycja Republiki Serbskiej",
+   "name_en": "Republika Srpska Opposition",
+   "color": "#34495e",
+   "views": [
+    0.0,
+    0.6,
+    0.3,
+    0.5
+   ],
+   "regional": true,
+   "strongholds": {
+    "BIH-SRP": 2.9
+   },
+   "leader": "",
+   "female": false,
+   "seats": 4,
+   "vote": 0.1,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1087
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Mniejsze partie Bośni",
+   "name_en": "Smaller Bosnian Parties",
+   "color": "#8d99ae",
+   "views": [
+    0.0,
+    0.1,
+    0.0,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 5,
+   "vote": 0.12,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1304
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.3,
+  "vat": 0.2,
+  "vat_food": 0.2,
+  "income_tax_low": 0.1,
+  "income_tax_mid": 0.15,
+  "income_tax_high": 0.25,
+  "social_contributions": 0.41,
+  "retirement_age": 62.5,
+  "minimum_wage": 0.43,
+  "conscription": 0.7,
+  "abortion_access": 0.85,
+  "same_sex_rights": 0.15,
+  "gun_rights": 0.35,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.3,
+  "decentralization": 0.9,
+  "immigration": 0.2,
+  "election_threshold": 0.03
+ }
+}

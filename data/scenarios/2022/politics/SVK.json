@@ -1,0 +1,228 @@
+{
+ "next_election": "2024-02",
+ "parties": [
+  {
+   "short": "SLO",
+   "name_pl": "Słowacy Najpierw",
+   "name_en": "Slovaks First",
+   "color": "#8bc53f",
+   "views": [
+    -0.15,
+    0.6,
+    0.05,
+    -0.15
+   ],
+   "regional": false,
+   "strongholds": {
+    "SVK-ZA": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 53,
+   "vote": 0.25,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3213
+  },
+  {
+   "short": "ROD",
+   "name_pl": "Rodzina i Dom",
+   "name_en": "Family and Home",
+   "color": "#1b9e77",
+   "views": [
+    -0.1,
+    0.6,
+    0.3,
+    0.45
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 17,
+   "vote": 0.08,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1028
+  },
+  {
+   "short": "SAS",
+   "name_pl": "Wolny Rynek",
+   "name_en": "Free Market Slovakia",
+   "color": "#a4c639",
+   "views": [
+    0.85,
+    -0.25,
+    -0.45,
+    -0.5
+   ],
+   "regional": false,
+   "strongholds": {
+    "SVK-BL": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 13,
+   "vote": 0.06,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0771
+  },
+  {
+   "short": "ZAL",
+   "name_pl": "Wspólnie dla Ludzi",
+   "name_en": "Together for People",
+   "color": "#e67e22",
+   "views": [
+    0.3,
+    0.1,
+    0.0,
+    -0.65
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 12,
+   "vote": 0.058,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0746
+  },
+  {
+   "short": "SME",
+   "name_pl": "Kurs Słowacki",
+   "name_en": "Slovak Course",
+   "color": "#d2232a",
+   "views": [
+    -0.4,
+    0.5,
+    0.45,
+    0.6
+   ],
+   "regional": false,
+   "strongholds": {
+    "SVK-ZA": 0.1,
+    "SVK-ST": 0.2,
+    "SVK-VY": 0.2,
+    "SVK-BL": -0.5
+   },
+   "leader": "",
+   "female": false,
+   "seats": 27,
+   "vote": 0.14,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1799
+  },
+  {
+   "short": "HLA",
+   "name_pl": "Głos Socjalny",
+   "name_en": "Social Voice",
+   "color": "#0b2a6f",
+   "views": [
+    -0.3,
+    0.3,
+    0.2,
+    0.1
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.04,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0514
+  },
+  {
+   "short": "REP",
+   "name_pl": "Gniazdo Orła",
+   "name_en": "Eagle's Nest",
+   "color": "#7b1113",
+   "views": [
+    -0.15,
+    0.85,
+    0.7,
+    0.95
+   ],
+   "regional": false,
+   "strongholds": {
+    "SVK-ST": 0.2
+   },
+   "leader": "",
+   "female": false,
+   "seats": 17,
+   "vote": 0.08,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": true,
+   "polls": 0.1028
+  },
+  {
+   "short": "POS",
+   "name_pl": "Nowoczesna Słowacja",
+   "name_en": "Modern Slovakia",
+   "color": "#00a9e0",
+   "views": [
+    0.0,
+    -0.75,
+    -0.4,
+    -0.8
+   ],
+   "regional": false,
+   "strongholds": {
+    "SVK-BL": 0.6,
+    "SVK-VY": -0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 0,
+   "vote": 0.07,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.09
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.21,
+  "vat": 0.2,
+  "vat_food": 0.0435,
+  "income_tax_low": 0.0917,
+  "income_tax_mid": 0.1742,
+  "income_tax_high": 0.25,
+  "social_contributions": 0.45,
+  "retirement_age": 63.7,
+  "minimum_wage": 0.48,
+  "conscription": 0.0,
+  "abortion_access": 0.75,
+  "same_sex_rights": 0.15,
+  "gun_rights": 0.4,
+  "nuclear_power": 1.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.4,
+  "decentralization": 0.5,
+  "immigration": 0.2,
+  "press_freedom": 0.65,
+  "state_media": 0.45,
+  "bank_levy": 0.004,
+  "judicial_independence": 0.5,
+  "election_threshold": 0.05
+ }
+}

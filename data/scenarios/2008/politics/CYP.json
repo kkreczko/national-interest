@@ -1,0 +1,151 @@
+{
+ "next_election": "2011-05",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "DIK",
+  "next": "2008-02",
+  "term_months": 60,
+  "powers": 0.75,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "DIK",
+   "name_pl": "Demokraci Centrum Cypru",
+   "name_en": "Cypriot Centre",
+   "color": "#f28c28",
+   "views": [
+    0.15,
+    0.25,
+    0.1,
+    -0.1
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 11,
+   "vote": 0.18,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1856
+  },
+  {
+   "short": "SOK",
+   "name_pl": "Cypryjscy Socjaldemokraci",
+   "name_en": "Cypriot Social Democrats",
+   "color": "#2e8b57",
+   "views": [
+    -0.25,
+    -0.1,
+    0.05,
+    0.15
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 5,
+   "vote": 0.09,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0928
+  },
+  {
+   "short": "AKE",
+   "name_pl": "Partia Ludu Pracującego",
+   "name_en": "Working People's Progress",
+   "color": "#d32f2f",
+   "views": [
+    -0.65,
+    -0.2,
+    0.0,
+    0.05
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 18,
+   "vote": 0.31,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3196
+  },
+  {
+   "short": "DIS",
+   "name_pl": "Zgromadzenie Demokratyczne",
+   "name_en": "Democratic Assembly",
+   "color": "#1f6fd1",
+   "views": [
+    0.45,
+    0.3,
+    0.15,
+    -0.45
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 18,
+   "vote": 0.3,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3093
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Mniejsze partie Cypru",
+   "name_en": "Smaller Cypriot Parties",
+   "color": "#8d99ae",
+   "views": [
+    0.0,
+    0.1,
+    0.0,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 4,
+   "vote": 0.09,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0928
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.1,
+  "vat": 0.15,
+  "vat_food": 0.0395,
+  "income_tax_low": 0.0,
+  "income_tax_mid": 0.13,
+  "income_tax_high": 0.3,
+  "social_contributions": 0.22,
+  "retirement_age": 63.2,
+  "minimum_wage": 0.46,
+  "conscription": 0.9,
+  "abortion_access": 0.75,
+  "same_sex_rights": 0.35,
+  "gun_rights": 0.3,
+  "nuclear_power": 0.0,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.4,
+  "decentralization": 0.25,
+  "immigration": 0.4,
+  "foreign_ownership": 0.85,
+  "election_threshold": 0.036
+ }
+}
