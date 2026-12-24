@@ -157,7 +157,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             let want = list.iter().find(|x| Some(x.on) == o.on && x.matter == o.matter && x.region.is_some() == o.region.is_some());
             let need = if o.warned.is_some() { 0.9 } else { STAY };
             let age = now.months_since(o.since);
-            if want.is_none_or(|x| x.weight < need) && (age >= 2 || o.inherited) {
+            if want.is_none_or(|x| x.weight < need || x.why == "answer" && o.why != "answer" && !o.inherited) && (age >= 2 || o.inherited) {
                 let hostile = o.on.is_some_and(|t| w.diplomacy.score(me, t) < -40.0);
                 let back = match o.root.filter(|_| hostile) { Some(level) => BorderOrder { level, region: None, until: None, since: w.date, inherited: true, ..o.clone() }, None => BorderOrder { level: Bar::Open, region: None, until: None, ..o.clone() } };
                 impose(w, ctx, back, "stood_down");
