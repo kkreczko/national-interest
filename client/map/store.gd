@@ -1,6 +1,5 @@
 extends RefCounted
 
-const DIR := "res://map/data/"
 const WORLD := Vector2(8192, 4070)
 const LAND := {
 	"index_world": [8192, 4070, Image.FORMAT_RG8, false],
@@ -72,7 +71,7 @@ func _job(i: int) -> void:
 		"blob":
 			value = _raw(name)
 		"table":
-			value = JSON.parse_string(FileAccess.get_file_as_string(DIR + name + ".json"))
+			value = JSON.parse_string(FileAccess.get_file_as_string(Updater.map_data + name + ".json"))
 	_lock.lock()
 	match kind:
 		"image":
@@ -84,11 +83,11 @@ func _job(i: int) -> void:
 	_lock.unlock()
 
 func _raw(name: String) -> PackedByteArray:
-	return FileAccess.get_file_as_bytes(DIR + name + ".bin").decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE)
+	return FileAccess.get_file_as_bytes(Updater.map_data + name + ".bin").decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE)
 
 func _image(name: String) -> Image:
 	var spec: Array = LAND[name]
-	var bytes := FileAccess.get_file_as_bytes(DIR + name + ".bin").decompress(_bytes(spec), FileAccess.COMPRESSION_DEFLATE)
+	var bytes := FileAccess.get_file_as_bytes(Updater.map_data + name + ".bin").decompress(_bytes(spec), FileAccess.COMPRESSION_DEFLATE)
 	var im := Image.create_from_data(spec[0], spec[1], false, spec[2], bytes)
 	if name.begins_with("height"):
 		_lock.lock()

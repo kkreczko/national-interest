@@ -1,0 +1,22 @@
+{
+ "update.available": "Jest nowa wersja: {build}",
+ "update.download": "Pobierz",
+ "update.downloading": "Pobieranie wersji {build}: {percent}%",
+ "update.installing": "Rozpakowywanie wersji {build}",
+ "update.ready": "Nowa wersja jest gotowa",
+ "update.restart": "Uruchom ponownie i zaktualizuj",
+ "update.retry": "Spróbuj ponownie",
+ "update.failed.network": "Nie udało się połączyć z serwerem aktualizacji.",
+ "update.failed.manifest": "Serwer aktualizacji odpowiedział czymś nieczytelnym.",
+ "update.failed.checksum": "Pobrany plik był uszkodzony i został usunięty.",
+ "update.failed.archive": "Pobranej paczki nie dało się otworzyć.",
+ "update.failed.disk": "Aktualizacji nie udało się zapisać na dysku.",
+ "update.rejected": "Wersja {build} nie uruchomiła się na tym komputerze, więc gra wróciła do poprzedniej. Zostanie pominięta.",
+ "update.build": "wersja {build} · {date}",
+ "update.current": "aktualna",
+ "update.mode": "Aktualizacje",
+ "update.mode.auto": "pobieraj same",
+ "update.mode.ask": "najpierw zapytaj",
+ "update.mode.off": "nie sprawdzaj",
+ "update.size": "Do pobrania: {mb} MB"
+}

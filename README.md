@@ -16,11 +16,25 @@ The game is played in Polish or English; the language can be switched in the set
 | ![Society](docs/screenshots/society.jpg) Faiths, public health and generations, next to opinion and social groups. | ![Map layer](docs/screenshots/layer.jpg) One of the map layers: religious practice by region. |
 | ![Scenarios](docs/screenshots/scenarios.jpg) Ready-made scenarios: party programmes and the meme plan. | |
 
-## Running it
+## Installing
 
-From a package: unpack and run `./national-interest`. The simulation server starts by itself.
+Every change on `main` is built and published automatically on the [releases page](https://github.com/kkreczko/national-interest/releases/latest).
 
-From source you need Rust and Godot 4.6 in `tools/bin/godot`:
+**Windows.** Download `NationalInterest-Setup.exe` from the latest release and run it. It installs for the current user only (no administrator rights), adds a shortcut to the Start menu and the desktop, and can be removed from "Apps" in the system settings. The installer is not signed, so Windows may show a warning the first time; choose "More info" and "Run anyway".
+
+**Linux.** One line in a terminal:
+
+```sh
+curl -fsSL https://github.com/kkreczko/national-interest/releases/latest/download/install-linux.sh | sh
+```
+
+It installs into `~/.local/share/national-interest`, adds the game to the applications menu and a `national-interest` command. To remove it, run the same script with `--uninstall`. `NationalInterest-linux-x86_64.zip` on the releases page is the same game as a plain archive: unpack it and run `NationalInterest.x86_64`.
+
+**Updates.** An installed game looks for a new build when it starts, downloads it in the background while you are in the menu and offers "Restart and update"; it never interrupts a game in progress. Only the parts that changed are downloaded (the engine and the map data, most of the size, rarely do). The previous build is kept: if a new build fails to start, the launcher goes back to the previous one by itself and skips the broken build. In Settings you can switch updates to "ask first" or off. The check is one request to GitHub and sends nothing about you or your games. While the game is in development a save made in one build may not load in a later one.
+
+## Running from source
+
+You need Rust and Godot 4.6 in `tools/bin/godot`:
 
 ```sh
 tools/build.sh build --release -p ni-server
@@ -158,5 +172,5 @@ The project is under construction: the economy over a horizon of several decades
 tools/build.sh test --release --workspace
 python3 tools/smoke.py target/shared/release/ni-server 12
 python3 tools/monkey.py target/shared/release/ni-server 60 POL,CHN
-tools/package_linux.sh
+tools/build.sh build --release -p ni-server -p ni-launch && tools/package.sh
 ```

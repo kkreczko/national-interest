@@ -33,6 +33,8 @@ func _game() -> void:
 		_choice(Kit.t("ui.interrupt"), [Kit.t("ui.interrupt.any"), Kit.t("ui.interrupt.big"), Kit.t("ui.interrupt.never")], 0 if me.interrupt <= 45 else (1 if me.interrupt <= 100 else 2), func(i: int) -> void:
 			await Net.ask("game.settings", {"interrupt": [40, 60, 101][i]})
 			Game.refresh())
+	if Updater.installed():
+		_choice(Kit.t("update.mode"), [Kit.t("update.mode.auto"), Kit.t("update.mode.ask"), Kit.t("update.mode.off")], maxi(Updater.MODES.find(Updater.mode), 0), func(i: int) -> void: Updater.set_mode(Updater.MODES[i]))
 	var cfg := ConfigFile.new()
 	cfg.load(I18n.SETTINGS)
 	_choice(Kit.t("ui.quality"), [Kit.t("ui.quality.0"), Kit.t("ui.quality.1"), Kit.t("ui.quality.2"), Kit.t("ui.quality.3")], cfg.get_value("map", "quality", 2), func(i: int) -> void: get_tree().call_group("map", "set_quality", i))
