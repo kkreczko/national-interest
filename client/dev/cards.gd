@@ -190,6 +190,9 @@ func _texts(tag: String, r: Dictionary) -> void:
 			for f in ["name", "text", "cause"]:
 				if x.get(f) != null:
 					all.append(x[f])
+	for m in r.get("minds", []):
+		all.append_array([m.name, m.text] if m.text != "" else [m.name])
+	all.append_array(r.get("warnings", []))
 	var key := RegEx.create_from_string("^#?[a-z_]+(\\.[a-z_0-9]+)+$")
 	for s in all:
 		if str(s).strip_edges() == "" or key.search(str(s)):
