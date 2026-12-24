@@ -1,4 +1,4 @@
-use crate::{diplomacy::*, power::*, war};
+use crate::{diplomacy::*, pacts::broken, power::*, war};
 use ni_core::prelude::*;
 
 pub fn month(w: &mut World, ctx: &Ctx) {
@@ -106,6 +106,10 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
             add("follow_through", json!({"threat": t.id, "act": true}), "carry_out", Some(t.to), &[("prestige", 0.4), ("power", 0.3 * hawk), ("security", weight)]);
             add("follow_through", json!({"threat": t.id, "act": false}), "back_down", Some(t.to), &[("security", 0.1), ("prestige", -0.3)]);
         }
+    }
+    for u in w.info.unmasked.iter().filter(|u| u.against == me && w.date.months_since(u.date) < 4 && !broken(w, me, u.by)) {
+        add("diplomatic_ties", json!({"country": iso(u.by), "step": "expel"}), "expel_meddler", Some(u.by), &[("security", 0.35 * u.weight + 0.1), ("prestige", 0.25 * u.weight)]);
+        if u.weight > 0.55 && embargoed(w, me, u.by) == 0 && d.score(me, u.by) < 10.0 { add("sanction", json!({"country": iso(u.by), "scope": "technology"}), "sanction_meddler", Some(u.by), &[("security", 0.4 * u.weight), ("growth", -2.0 * trade_share(w, me, u.by))]); }
     }
     for o in d.offers.iter().filter(|o| o.to == me) {
         let v = match &o.what {

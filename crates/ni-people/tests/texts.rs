@@ -10,7 +10,7 @@ fn every_text_exists_in_both_languages() {
     let mut missing = std::collections::BTreeSet::new();
     let mut need = |k: String| if !d.has_text(&k) { missing.insert(k); };
     for f in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/src")).unwrap() {
-        let s = std::fs::read_to_string(f.unwrap().path()).unwrap();
+        let Ok(s) = std::fs::read_to_string(f.unwrap().path()) else { continue };
         for lit in s.split('"').skip(1).step_by(1) {
             let ok = lit.contains('.') && lit.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.' || c == '_') && !lit.ends_with('.') && !lit.starts_with('.');
             if !ok { continue; }

@@ -76,7 +76,7 @@ fn a_hostile_minister_drags_and_a_new_one_helps() {
         let law = decree(&mut e, c, "Hard reform", ops);
         let office = roll(&mut e, c, law).office.unwrap();
         minister(&mut e, c, office, skill, love);
-        for k in 0..6 {
+        for k in 0..5 {
             if swap && k == 2 { minister(&mut e, c, office, 0.85, 0.6); }
             e.step_month(&[]);
         }

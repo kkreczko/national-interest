@@ -3,6 +3,7 @@ pub mod ai;
 pub mod attitude;
 pub mod card;
 pub mod impact;
+pub mod info;
 pub mod intel;
 pub mod leak;
 pub mod make;
@@ -30,6 +31,7 @@ pub fn all_actions() -> &'static [ActionDef] {
         let mut v = ops::actions();
         v.extend(talk::actions());
         v.extend(vitals::actions());
+        v.extend(info::actions());
         let any = |id: &str| param(id, ParamKind::Entity { kinds: vec![] });
         let edit = |id: &str, p| ActionDef { editor: true, ..action(id, "people", false, p) };
         v.push(edit("people.edit_opinion", vec![any("person"), any("about"), param("value", ParamKind::Number { min: -1.0, max: 1.0, unit: "level".into() })]));
@@ -49,6 +51,7 @@ pub(crate) fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, St
         "people.edit_opinion" => { cmd.person(w, "person")?; cmd.entity("about")?; cmd.num("value")?; Ok(Preview::default()) }
         "people.edit_tie" => edit_tie(cmd).map(|_| Preview::default()),
         a if vitals::owns(a) => vitals::preview(w, ctx, cmd),
+        a if info::owns(a) => info::preview(w, ctx, cmd),
         _ => ops::preview(w, ctx, cmd),
     }
 }
@@ -73,6 +76,7 @@ pub(crate) fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, 
             Ok(Outcome { key: "result.people.edit".into(), ..Default::default() })
         }
         a if vitals::owns(a) => vitals::apply(w, ctx, cmd),
+        a if info::owns(a) => info::apply(w, ctx, cmd),
         _ => ops::apply(w, ctx, cmd),
     }
 }
@@ -102,6 +106,7 @@ impl System for PeopleSystem {
         let govs = governments(w);
         react::month(w, ctx, &govs);
         press::investigate(w, ctx);
+        info::month(w, ctx);
         press::issue(w, ctx, &govs);
         ops::custody(w, ctx);
         impact::fade(w);
@@ -110,7 +115,7 @@ impl System for PeopleSystem {
         react::year(w, ctx);
         for c in w.country_ids() { let rng = ctx.rng("people.fill", c.0 as u64); make::fill(w, ctx.data, c, rng, false); }
     }
-    fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, ctx, change); }
+    fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, ctx, change); info::borders::change(w, ctx, change); }
     fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) { if cmd.action == "editor.control" { seats::control(w, ctx, cmd); } }
     fn actions(&self) -> Vec<ActionDef> { all_actions().to_vec() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { preview(w, ctx, cmd) }

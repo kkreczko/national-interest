@@ -78,7 +78,7 @@ pub fn actions() -> Vec<ActionDef> {
     covert("sabotage", vec![param("region", ParamKind::Region), choice("what", &SABOTAGE), budget()]);
     covert("cyberattack", vec![param("country", ParamKind::Country), choice("sector", &SECTORS), budget()]);
     covert("steal_crypto", vec![param("holder", ParamKind::Entity { kinds: ["country", "person", "firm", "gang"].map(String::from).to_vec() }), optional("coin", ParamKind::Text), budget()]);
-    covert("disinformation", vec![param("country", ParamKind::Country), choice("metric", &METRICS), param("level", num("level", 0.0, 1.0, "level")), opt(param("subject", ParamKind::Country)), budget()]);
+    covert("disinformation", vec![param("country", ParamKind::Country), opt(choice("story", &crate::info::book::PLANTABLE)), optional("about", ParamKind::Entity { kinds: ["country", "person", "party", "region"].map(String::from).to_vec() }), opt(choice("metric", &METRICS)), optional("level", num("level", 0.0, 1.0, "level")), opt(param("subject", ParamKind::Country)), budget()]);
     covert("fund_party", vec![param("party", ParamKind::Entity { kinds: vec!["party".into()] }), budget()]);
     covert("support_coup", vec![param("country", ParamKind::Country), budget()]);
     covert("kill_story", vec![param("media", ParamKind::Entity { kinds: vec!["media".into()] }), param("story", num("story", 0.0, 100.0, "index")), choice("method", &["money", "pressure", "favor"]), optional("amount", num("amount", 0.0, 1e6, "money"))]);
@@ -670,8 +670,13 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
         ("disinformation", _) => if ok {
             let subject = Command::new(a, Source::System, "", prm.clone()).country(ctx.data, "subject").unwrap_or(a);
             let q = 0.35 + 0.5 * w.country(a).services.foreign - 0.25 * w.country(p.country).services.counter + if w.ties.of(E::Country(a)).any(|t| t.to == E::Country(p.country) && t.kind == TieKind::Influences) { 0.2 } else { 0.0 };
-            let (metric, level) = (st("metric", "military"), prm.get("level").and_then(Value::as_f64).unwrap_or(1.0).clamp(0.0, 1.0));
-            intel::finding(w, p.country, E::Country(subject), "finding.people.metric", args! {"metric" => format!("#metric.{metric}"), "id" => metric, "value" => level}, q.clamp(0.2, 0.9), false);
+            let (metric, level) = (st("metric", ""), prm.get("level").and_then(Value::as_f64).unwrap_or(1.0).clamp(0.0, 1.0));
+            if !metric.is_empty() { intel::finding(w, p.country, E::Country(subject), "finding.people.metric", args! {"metric" => format!("#metric.{metric}"), "id" => metric, "value" => level}, q.clamp(0.2, 0.9), false); }
+            crate::info::fit(w, ctx.data);
+            let about = prm.get("about").and_then(Value::as_str).and_then(|s| s.parse().ok());
+            let planted = crate::info::moves::plant(w, ctx, a, p.country, prm.get("story").and_then(Value::as_str), about, p.budget, Some(OpId(i as u32)));
+            if let Some(id) = planted { w.ops[i].params["planted"] = json!(id); }
+            ok = planted.is_some() || !metric.is_empty();
         },
         ("fund_party", _) => {
             let E::Party(c, n) = p.target else { return };

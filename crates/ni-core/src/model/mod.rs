@@ -5,6 +5,7 @@ pub mod events;
 mod cohorts;
 mod faith;
 mod health;
+mod info;
 mod refuge;
 pub mod forces;
 pub mod infra;
@@ -26,6 +27,7 @@ pub use events::*;
 pub use cohorts::*;
 pub use faith::*;
 pub use health::*;
+pub use info::*;
 pub use refuge::*;
 pub use forces::*;
 pub use infra::*;
@@ -163,6 +165,8 @@ pub struct World {
     pub plagues: Plagues,
     #[serde(default, skip_serializing_if = "Territory::is_empty")]
     pub territory: Territory,
+    #[serde(default)]
+    pub info: Info,
 }
 
 impl World {

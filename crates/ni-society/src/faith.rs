@@ -155,7 +155,7 @@ fn told(f: &mut Faith, key: &str, now: Date, months: i32) -> bool {
     true
 }
 
-pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date, war: bool) -> Vec<Event> {
+pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date, war: bool, rumour: f64) -> Vec<Event> {
     let st = stat(ctx.data);
     let mut out = vec![];
     let all = flock(c);
@@ -207,7 +207,7 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date, war: bool) -> 
         x.share[local] += back;
         let anger = (0..N).map(|i| (x.share[i] * 5.0).min(1.0) * (0.38 * (press[i] - c.society.faith.pressure0[i]).max(0.0) + 0.3 * grief[i] + 0.45 * (fervour[i] - zeal0[i]).max(0.0))).sum::<f64>().min(0.6);
         let blocs = 1.0 - x.share[..SECULAR].iter().map(|s| s * s).sum::<f64>() - x.share[SECULAR].powi(2);
-        let target = (x.tension0 + anger + (0.7 * jobs + 0.3 * damage + feud) * blocs - 0.3 * x.calm).clamp(0.0, 1.0);
+        let target = (x.tension0 + anger + (0.7 * jobs + 0.3 * damage + feud) * blocs + rumour * (0.3 + blocs) - 0.3 * x.calm).clamp(0.0, 1.0);
         x.tension += (target - x.tension) / if target > x.tension { 11.0 } else { 34.0 };
         x.calm = if x.calm < 0.01 { 0.0 } else { x.calm * 0.965 };
         x.fled *= 11.0 / 12.0;

@@ -38,6 +38,7 @@ impl System for SocietySystem {
     fn init(&self, w: &mut World, ctx: &Ctx) {
         let culture = ctx.data.extra("society/culture.json").unwrap_or_default();
         let p = P::new(ctx.data);
+        let calm = Sway::default();
         for c in &mut w.countries {
             let d = &ctx.data.countries[c.id.i()];
             let base: Views = serde_json::from_value(culture[&c.iso3].clone()).unwrap_or_else(|_| {
@@ -47,7 +48,7 @@ impl System for SocietySystem {
             opinion::init(c, base, stance(ctx.data, &c.policies));
             demography::init(c, d, &p);
             demography::anchor(c, &p);
-            opinion::month(c, ctx, &p, &[], c.regions.iter().any(|r| r.damage > 0.2));
+            opinion::month(c, ctx, &p, &[], &calm, c.regions.iter().any(|r| r.damage > 0.2));
         }
         faith::init(w, ctx.data, &p);
         plague::init(w, ctx.data);
@@ -64,14 +65,17 @@ impl System for SocietySystem {
         plague::month(w, ctx, &p);
         let occupied: Vec<bool> = w.countries.iter().map(|c| c.regions.iter().any(|r| r.occupied_by.is_some())).collect();
         let revolt: Vec<bool> = w.countries.iter().map(|c| c.politics.revolt > 0.75).collect();
+        let calm = Sway::default();
+        let info = &w.info;
         let events: Vec<Vec<Event>> = w.countries.par_iter_mut().map(|c| {
             let i = c.id.i();
+            let sway = info.sway(c.id).unwrap_or(&calm);
             demography::month(c, &p);
-            let mut out = faith::month(c, ctx, &p, now, at_war[i]);
+            let mut out = faith::month(c, ctx, &p, now, at_war[i], sway.all(Feel::Tension));
             out.extend(ills::month(c, ctx, &p, now));
             cohorts::month(c, ctx.data, now, at_war[i], occupied[i], revolt[i]);
-            opinion::month(c, ctx, &p, &hits[i], at_war[i]);
-            out.extend(unrest::month(c, ctx, &p));
+            opinion::month(c, ctx, &p, &hits[i], sway, at_war[i]);
+            out.extend(unrest::month(c, ctx, &p, sway));
             out
         }).collect();
         demography::migrate(w, &p);

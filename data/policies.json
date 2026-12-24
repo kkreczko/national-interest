@@ -1766,5 +1766,39 @@
 0.0
 ],
 "basis": "law"
+},
+{
+"id": "platform_rules",
+"name_pl": "nadzór nad platformami internetowymi",
+"name_en": "oversight of online platforms",
+"domain": "rights",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.2,
+"axes": [
+-0.05,
+0.0,
+0.2,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "media_transparency",
+"name_pl": "jawność własności mediów",
+"name_en": "media ownership transparency",
+"domain": "rights",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.35,
+"axes": [
+-0.05,
+0.0,
+-0.2,
+0.0
+],
+"basis": "law"
 }
 ]

@@ -1,7 +1,7 @@
 use crate::{P, opinion};
 use ni_core::prelude::*;
 
-pub fn month(c: &mut Country, ctx: &Ctx, p: &P) -> Vec<Event> {
+pub fn month(c: &mut Country, ctx: &Ctx, p: &P, sway: &Sway) -> Vec<Event> {
     let mut out = vec![];
     let g = |k| p.get(c, k);
     let (assembly, unions, police) = (g("assembly_rights"), g("union_rights"), g("police_powers"));
@@ -16,7 +16,8 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P) -> Vec<Event> {
         let fear = mean(|g| g.fear);
         let heat = r.groups.iter().enumerate().map(|(i, g)| (2.6 * (g.radicalism - 0.07).max(0.0) + 1.1 * (0.36 - g.approval).max(0.0) + 0.9 * (sore[i.min(9)] - 0.15).max(0.0)).powi(2) * g.size).sum::<f64>() / n;
         let spark = if luck.f() < 0.05 { 0.6 + 1.6 * luck.f() } else { 0.0 };
-        let steady = heat.sqrt() + 0.35 * (revolt - 0.35).max(0.0);
+        let ready = r.groups.iter().enumerate().map(|(i, g)| sway.group(Feel::Protest, i) * g.size).sum::<f64>() / n;
+        let steady = (heat.sqrt() + 0.35 * (revolt - 0.35).max(0.0)) * (1.0 + 2.5 * ready).clamp(0.6, 1.6);
         let anger = (steady * (1.0 + spark)).min(1.2);
         let brave = (1.0 - 0.85 * fear).max(0.1);
         let target = (anger * brave * if anger > 0.45 { 1.15 - 0.15 * assembly } else { 0.55 + 0.45 * assembly }).clamp(0.0, 1.0);

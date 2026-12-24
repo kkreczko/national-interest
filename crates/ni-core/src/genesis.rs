@@ -74,6 +74,8 @@ fn policies(data: &GameData, d: &CountryDef, extra: Option<&serde_json::Value>) 
     set("anticorruption", i("corruption") * 0.9);
     set("business_regulation", 0.75 - 0.4 * i("reg_quality"));
     set("audit_large", 0.15 + 0.35 * i("gov_eff"));
+    set("platform_rules", 0.05 + if d.blocs.iter().any(|b| b == "EU") { 0.4 } else { 0.25 * i("reg_quality") });
+    set("media_transparency", 0.1 + 0.55 * i("corruption"));
     set("foreign_ownership", 0.15 + 0.75 * i("reg_quality"));
     set("tariff_general", 0.12 - 0.1 * i("reg_quality"));
     set("inflation_target", if i("inflation") > 0.08 { 0.05 } else { 0.025 });
@@ -141,7 +143,7 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
     let mut w = World {
         seed, date: start, week: 0, settings: Settings { lang: lang.into(), edited: false, start }, countries, region_loc, people: vec![], ties: Ties::default(),
         network: Network { regions: nr as u16, edges, projects: vec![] }, trade: Trade::default(), diplomacy: Diplomacy::new(nc),
-        crypto: vec![], gangs: vec![], ops: vec![], wars: vec![], causes: vec![], events: vec![], impacts: vec![], talks: vec![], climate: Climate::default(), progress: Progress::default(), warfare: Warfare::default(), orgs: Orgs::default(), plagues: Plagues::default(), territory: Territory::default(),
+        crypto: vec![], gangs: vec![], ops: vec![], wars: vec![], causes: vec![], events: vec![], impacts: vec![], talks: vec![], climate: Climate::default(), progress: Progress::default(), warfare: Warfare::default(), orgs: Orgs::default(), plagues: Plagues::default(), territory: Territory::default(), info: Info::default(),
     };
     if let Some(x) = data.extra("nations/setup.json") { nations(&mut w, data, &x); }
     for k in data.dormant.iter().filter(|k| k.autonomy > 0.0) { for r in k.regions.iter().filter_map(|r| data.find_region(r)) { w.territory.rule.insert(r, Selfrule { autonomy: k.autonomy, since: start, ..Default::default() }); } }
