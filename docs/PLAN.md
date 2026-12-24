@@ -242,6 +242,16 @@ Observer mode grows into a god simulator: the AI runs every state and the person
 
 **Order.** (1) The layer of operations with checks and tests, shared with the scenario format; (2) the toolbar, the brush and the log; (3) forks and comparison; (4) repeated runs and export; (5) the remaining powers. Each operation needs a test that the world stays sound after it (no broken sums, no negative people) and that its consequences reach the other systems.
 
+## Lessons in economics (asked for on 24.12.2026, for later)
+
+A set of lessons in the main menu that teach how an economy works by letting the player do it, each built on a real case. A lesson is a scenario with a narrator: a prepared world, a few steps the player takes with their own hands, the curves that follow, and the same thing as it happened in history beside the simulated result.
+
+- First lessons: printing money (Weimar 1923, Zimbabwe 2008, and why 2009–2019 printing did not end the same way), interest rates and inflation (Volcker 1979–1982), a fixed exchange rate that breaks (the pound in 1992, Argentina 2001), debt in a currency you cannot print (Greece 2010), a bank run and the lender of last resort (2008), price controls and shortages (Venezuela, the Polish 1980s), shock therapy against gradual reform (Poland 1990 and its neighbours), an oil shock (1973), a housing bubble (Japan 1990, Spain 2008), tariffs and who pays them, the minimum wage, the Laffer curve and where it does and does not hold.
+- Each lesson says what the model simplifies and where economists disagree, and shows both readings where they do; a lesson never claims more than the simulation and the record support.
+- Lessons use what exists: explanation cards for every term, the operations of god mode for the set-up, forks to show "with and without", the chronicle of divergence for the comparison with history.
+- A free sandbox at the end of each lesson, and a short list of things to try.
+- Needs: a stable economy over decades, the scenario engine, forks. Both languages.
+
 ## Scenarios: a library, an editor and sharing (asked for on 24.12.2026)
 
 A scenario is one small text file: a start (2027 or a historical one), a list of steps applied before the first turn and a timeline of later steps. A step is an ordinary command, a law written in plain words, or an editor operation, aimed at one state, a list, a group or the whole world. Files are data, never code, and are checked before use.
