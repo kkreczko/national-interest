@@ -19,7 +19,8 @@ def get(ind):
             return ind, len(rows)
         except Exception as e: err = e
     return ind, f"BŁĄD {err}"
-OUT.mkdir(parents=True, exist_ok=True)
-with cf.ThreadPoolExecutor(6) as ex:
-    res = list(ex.map(get, IND))
-print("ok", sum(isinstance(n, int) and n > 50 for _, n in res), "/", len(res)); print([r for r in res if not (isinstance(r[1], int) and r[1] > 50)])
+if __name__ == "__main__":
+    OUT.mkdir(parents=True, exist_ok=True)
+    with cf.ThreadPoolExecutor(6) as ex:
+        res = list(ex.map(get, IND))
+    print("ok", sum(isinstance(n, int) and n > 50 for _, n in res), "/", len(res)); print([r for r in res if not (isinstance(r[1], int) and r[1] > 50)])

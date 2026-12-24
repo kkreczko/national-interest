@@ -4,7 +4,7 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let (seed, years): (u64, i32) = (args[1].parse().expect("ziarno"), args[2].parse().expect("lata"));
     let show: Vec<&str> = args[3].split(',').collect();
-    let data = Arc::new(GameData::load(&GameData::locate()).expect("dane"));
+    let data = Arc::new(GameData::load_start(&GameData::locate(), args.get(4).map_or(ni_core::genesis::START_YEAR, |y| y.parse().expect("rok startu"))).expect("dane"));
     let mut e = ni_server::new_engine(data.clone(), seed, "pl");
     e.paranoid = true;
     let ids: Vec<CountryId> = show.iter().map(|k| data.find_country(k).expect("kraj")).collect();

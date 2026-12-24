@@ -12,7 +12,8 @@ pub struct Player { pub id: u8, pub name: String, pub country: Option<CountryId>
     pub interrupt: f64, pub ready: bool, pub online: bool }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Meta { pub name: String, pub mode: Mode, pub lang: String, pub players: Vec<Player> }
+pub struct Meta { pub name: String, pub mode: Mode, pub lang: String, #[serde(default = "today")] pub start: i32, pub players: Vec<Player> }
+fn today() -> i32 { ni_core::genesis::START_YEAR }
 
 pub struct Game { pub engine: Engine, pub meta: Meta }
 
@@ -20,6 +21,7 @@ pub enum Push { Turn { done: u32, total: u32 }, TurnEnd { stopped_by: Option<u32
 
 pub struct Shared {
     pub data: Arc<GameData>,
+    pub eras: Mutex<BTreeMap<i32, Arc<GameData>>>,
     pub game: RwLock<Option<Game>>,
     pub hub: Arc<ni_llm::Hub>,
     pub saves: PathBuf,
@@ -41,7 +43,7 @@ impl Shared {
         let hub = Arc::new(ni_llm::Hub::open(llm));
         let local = hub.config().local;
         if local.enabled { if let Err(e) = hub.local.start(&local) { eprintln!("model lokalny: {e}"); } }
-        Arc::new(Shared { data, game: RwLock::new(None), hub, saves, pending: 0.into(), running: false.into(), auto: false.into(), private: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), report: Mutex::new(Value::Null), saving: Default::default() })
+        Arc::new(Shared { eras: Mutex::new(BTreeMap::from([(data.start, data.clone())])), data, game: RwLock::new(None), hub, saves, pending: 0.into(), running: false.into(), auto: false.into(), private: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), report: Mutex::new(Value::Null), saving: Default::default() })
     }
     pub fn read(&self) -> RwLockReadGuard<'_, Option<Game>> { self.game.read().unwrap_or_else(|e| e.into_inner()) }
     pub fn write(&self) -> RwLockWriteGuard<'_, Option<Game>> { self.game.write().unwrap_or_else(|e| e.into_inner()) }
@@ -56,6 +58,13 @@ impl Shared {
         if self.busy() || !g.engine.at_rest() { return Err("trwa liczenie tury".into()); }
         f(g)
     }
+    pub fn era(&self, start: i32) -> Result<Arc<GameData>, String> {
+        let mut m = self.eras.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(d) = m.get(&start) { return Ok(d.clone()); }
+        let d = Arc::new(GameData::load_start(&self.data.root, start)?);
+        m.insert(start, d.clone());
+        Ok(d)
+    }
     pub fn busy(&self) -> bool { self.running.load(Ordering::SeqCst) || self.pending.load(Ordering::SeqCst) > 0 }
     pub fn notify(&self) { let _l = self.wake.0.lock().unwrap(); self.wake.1.notify_all(); }
 
@@ -64,18 +73,20 @@ impl Shared {
         let lang = p["lang"].as_str().unwrap_or("pl");
         let seed = p["seed"].as_u64().unwrap_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_nanos() as u64 >> 10));
         let mode: Mode = serde_json::from_value(p.get("mode").cloned().unwrap_or(json!("play"))).map_err(|e| e.to_string())?;
-        let country = p["country"].as_str().map(|k| self.data.find_country(k).ok_or(format!("nieznane państwo {k}"))).transpose()?;
+        let start = p["start"].as_i64().map_or(self.data.start, |y| y as i32);
+        let data = self.era(start)?;
+        let country = p["country"].as_str().map(|k| data.find_country(k).ok_or(format!("nieznane państwo {k}"))).transpose()?;
         if mode == Mode::Play && country.is_none() { return Err("wybierz państwo".into()); }
-        let mut engine = crate::new_engine(self.data.clone(), seed, lang);
+        let mut engine = crate::new_engine(data.clone(), seed, lang);
         if let Some(c) = country {
             if !engine.world.country(c).full() { return Err("tym państwem nie można grać".into()); }
-            engine.execute(control(&self.data, c, &Controller::Player { player: 0 }))?;
+            engine.execute(control(&data, c, &Controller::Player { player: 0 }))?;
         }
         for (iso, prof) in p["llm"].as_object().into_iter().flatten() {
-            let c = self.data.find_country(iso).ok_or(format!("nieznane państwo {iso}"))?;
-            if Some(c) != country { engine.execute(control(&self.data, c, &Controller::Llm { profile: prof.as_str().unwrap_or_default().into() }))?; }
+            let c = data.find_country(iso).ok_or(format!("nieznane państwo {iso}"))?;
+            if Some(c) != country { engine.execute(control(&data, c, &Controller::Llm { profile: prof.as_str().unwrap_or_default().into() }))?; }
         }
-        let meta = Meta { name: p["name"].as_str().unwrap_or("Partia").into(), mode, lang: lang.into(), players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Gracz").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }] };
+        let meta = Meta { name: p["name"].as_str().unwrap_or("Partia").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Gracz").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }] };
         self.install(Game { engine, meta });
         self.with(|g| { self.autosave(g); Ok(self.status(g)) })
     }
@@ -221,7 +232,7 @@ impl Shared {
         let read = |ext| self.path(name, ext).and_then(|p| fs::read(p).map_err(|_| format!("nie ma zapisu „{name}”")));
         let head: Value = serde_json::from_slice(&read("json")?).map_err(|e| format!("uszkodzony zapis: {e}"))?;
         let meta: Meta = serde_json::from_value(head["meta"].clone()).map_err(|e| format!("uszkodzony zapis: {e}"))?;
-        let engine = Engine::load(self.data.clone(), crate::systems(), crate::brain(), &read("nis")?)?;
+        let engine = Engine::load(self.era(meta.start)?, crate::systems(), crate::brain(), &read("nis")?)?;
         self.install(Game { engine, meta });
         self.with(|g| Ok(self.status(g)))
     }

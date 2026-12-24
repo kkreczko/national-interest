@@ -1,4 +1,4 @@
-use crate::ids::*;
+use crate::{genesis::START_YEAR, ids::*};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
@@ -69,6 +69,7 @@ pub struct NetworkDef { pub basins: Vec<BasinDef>, pub edges: Vec<EdgeDef> }
 
 pub struct GameData {
     pub root: PathBuf,
+    pub start: i32,
     pub goods: Vec<GoodDef>, pub industries: Vec<IndustryDef>, pub policies: Vec<PolicyDef>,
     pub countries: Vec<CountryDef>, pub regions: Vec<RegionDef>, pub network: NetworkDef,
     pub book: crate::model::LawBook,
@@ -81,6 +82,20 @@ fn read<T: serde::de::DeserializeOwned>(p: PathBuf) -> Result<T, String> {
     let s = fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
     serde_json::from_str(&s).map_err(|e| format!("{}: {e}", p.display()))
 }
+fn overlay(base: &mut Value, over: Value) {
+    let (Some(b), Value::Object(o)) = (base.as_object_mut(), over) else { return };
+    for (k, v) in o { if v.is_null() { b.remove(&k); } else { b.insert(k, v); } }
+}
+fn scenario(root: &Path, year: i32, rel: &str) -> PathBuf { root.join("scenarios").join(year.to_string()).join(rel) }
+fn read_era<T: serde::de::DeserializeOwned>(root: &Path, year: i32, rel: &str, id: impl Fn(&Value) -> String) -> Result<T, String> {
+    let (base, over) = (root.join("world").join(rel), scenario(root, year, rel));
+    if !over.exists() { return read(base); }
+    let mut over: Map<Value> = read(over)?;
+    let mut list: Vec<Value> = read(base)?;
+    for x in &mut list { if let Some(o) = over.remove(&id(x)) { overlay(x, o); } }
+    if let Some(k) = over.keys().next() { return Err(format!("scenariusz {year}, {rel}: nieznany wpis {k}")); }
+    serde_json::from_value(Value::Array(list)).map_err(|e| format!("scenariusz {year}, {rel}: {e}"))
+}
 fn index<T>(v: &[T], id: impl Fn(&T) -> &str) -> BTreeMap<String, usize> { v.iter().enumerate().map(|(i, x)| (id(x).to_string(), i)).collect() }
 
 impl GameData {
@@ -89,7 +104,16 @@ impl GameData {
         let near_exe = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("data")));
         near_exe.filter(|p| p.join("goods.json").exists()).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data"))
     }
-    pub fn load(root: &Path) -> Result<Self, String> {
+    pub fn starts(root: &Path) -> Vec<i32> {
+        let mut v: Vec<i32> = fs::read_dir(root.join("scenarios")).into_iter().flatten().flatten().filter(|e| e.path().join("countries.json").exists()).filter_map(|e| e.file_name().to_str()?.parse().ok()).collect();
+        v.push(START_YEAR);
+        v.sort();
+        v.dedup();
+        v
+    }
+    pub fn load(root: &Path) -> Result<Self, String> { Self::load_start(root, START_YEAR) }
+    pub fn load_start(root: &Path, start: i32) -> Result<Self, String> {
+        if !Self::starts(root).contains(&start) { return Err(format!("nie ma scenariusza na rok {start}")); }
         let goods: Vec<GoodDef> = read(root.join("goods.json"))?;
         let gi = index(&goods, |g| &g.id);
         let good = |k: &str| gi.get(k).map(|i| GoodId(*i as u16)).ok_or(format!("nieznany towar {k}"));
@@ -99,9 +123,21 @@ impl GameData {
             labor: r.labor, capital: r.capital, skills: r.skills,
         })).collect::<Result<Vec<_>, String>>()?;
         let policies: Vec<PolicyDef> = read(root.join("policies.json"))?;
-        let countries: Vec<CountryDef> = read(root.join("world/countries.json"))?;
-        let regions: Vec<RegionDef> = read(root.join("world/regions.json"))?;
-        let network: NetworkDef = read(root.join("world/network.json"))?;
+        let countries: Vec<CountryDef> = read_era(root, start, "countries.json", |x| x["iso3"].as_str().unwrap_or_default().into())?;
+        let mut regions: Vec<RegionDef> = read_era(root, start, "regions.json", |x| x["id"].as_str().unwrap_or_default().into())?;
+        let mut network: NetworkDef = read(root.join("world/network.json"))?;
+        if start != START_YEAR {
+            for c in &countries {
+                let k = c.ind("population") / regions.iter().filter(|r| r.iso3 == c.iso3).map(|r| r.population).sum::<f64>().max(1.0);
+                for r in regions.iter_mut().filter(|r| r.iso3 == c.iso3) { r.population *= k; r.city_pop *= k; }
+            }
+            let links = scenario(root, start, "network.json");
+            if links.exists() {
+                let mut now: Map<f64> = read(links)?;
+                for e in &mut network.edges { if let Some(v) = now.remove(&format!("{}|{}|{}|{}", e.a, e.b, e.mode, e.name_en.as_deref().unwrap_or_default())) { e.capacity = v; } }
+                if let Some(k) = now.keys().next() { return Err(format!("scenariusz {start}, network.json: nieznane połączenie {k}")); }
+            }
+        }
         let book = crate::model::LawBook { institutions: read(root.join("politics/institutions.json"))?, matters: read(root.join("politics/matters.json"))? };
         let mut texts: Map<Map<String>> = BTreeMap::new();
         for lang in ["pl", "en"] {
@@ -125,12 +161,18 @@ impl GameData {
             policy_ix: index(&policies, |x| &x.id).into_iter().map(|(k, i)| (k, PolicyId(i as u16))).collect(),
             country_ix: index(&countries, |x| &x.iso3).into_iter().map(|(k, i)| (k, CountryId(i as u16))).collect(),
             region_ix: index(&regions, |x| &x.id).into_iter().map(|(k, i)| (k, RegionId(i as u16))).collect(),
-            root: root.to_path_buf(), goods, industries, policies, countries, regions, network, book, texts,
+            root: root.to_path_buf(), start, goods, industries, policies, countries, regions, network, book, texts,
         };
         for r in &d.regions { if d.find_country(&r.iso3).is_none() { return Err(format!("region {} ma nieznane państwo {}", r.id, r.iso3)); } }
         Ok(d)
     }
-    pub fn extra(&self, rel: &str) -> Option<Value> { fs::read_to_string(self.root.join(rel)).ok().and_then(|s| serde_json::from_str(&s).ok()) }
+    pub fn extra(&self, rel: &str) -> Option<Value> {
+        let get = |p: PathBuf| fs::read_to_string(p).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok());
+        match (get(self.root.join(rel)), get(scenario(&self.root, self.start, rel))) {
+            (Some(mut base), Some(over)) => { overlay(&mut base, over); Some(base) }
+            (base, over) => over.or(base),
+        }
+    }
 
     pub fn find_good(&self, k: &str) -> Option<GoodId> { self.good_ix.get(k).copied() }
     pub fn find_industry(&self, k: &str) -> Option<IndustryId> { self.industry_ix.get(k).copied() }
