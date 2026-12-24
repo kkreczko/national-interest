@@ -7,7 +7,7 @@ func title() -> String:
 	return Kit.t("panel.military")
 
 func tabs() -> Array:
-	return ["forces", "military_units", "military_fronts", "military_battles", "military_occupation", "wars"]
+	return ["forces", "military_units", "military_fronts", "military_battles", "military_air", "military_navy", "military_strikes", "military_nuclear", "military_occupation", "wars"]
 
 func fill(t: String) -> void:
 	match t:
@@ -15,6 +15,10 @@ func fill(t: String) -> void:
 		"military_units": await _units()
 		"military_fronts": await _fronts()
 		"military_battles": await _battles()
+		"military_air": await _air()
+		"military_navy": await _navy()
+		"military_strikes": await _strikes()
+		"military_nuclear": await _nuclear()
 		"military_occupation": await _occupation()
 		"wars": await _wars()
 
@@ -399,3 +403,226 @@ func _wars() -> void:
 		for f in w.front:
 			c.add_child(Kit.row([Kit.wide(Kit.entity("region:%d" % int(f[0]), Game.region_name(int(f[0])), 15)), Kit.bar(f[1], Look.RED)]))
 		add(Kit.card(c))
+
+func _count(x: Variant) -> String:
+	return Kit.t("ui.military.unknown") if x == null else I18n.num(float(x), 0)
+
+func _stores(d: Dictionary, kinds: Array) -> void:
+	if d.stores == null:
+		return
+	section(Kit.t("ui.military.stores"))
+	add(Kit.table([Kit.t("ui.military.kind"), Kit.t("ui.military.stock"), Kit.t("ui.military.monthly")], kinds.map(func(k: String) -> Array: return [Kit.t("store." + k), I18n.num(d.stores[k], 0), "+" + I18n.num(d.made[k], 1)])))
+	add(Kit.flow([Panels.act("military.stockpile")]))
+
+func _orders(list: Variant, kind: String) -> void:
+	if list == null or list.is_empty():
+		return
+	section(Kit.t("ui.military.ordered"))
+	for x in list:
+		add(Kit.row([Kit.wide(Kit.text(Kit.t(kind + "." + x.kind))), Kit.number(I18n.num(x.n, 0)), Kit.number(I18n.date(int(x.due)), Look.TEXT_DIM, 14)]))
+
+func _duel(label: String, ours: float, theirs: float, tip := "") -> Control:
+	var name := Kit.wide(Kit.text(label, 14))
+	name.tooltip_text = tip
+	name.mouse_filter = Control.MOUSE_FILTER_STOP
+	return Kit.row([name, Kit.bar(ours, Look.BLUE), Kit.number(I18n.percent(ours, 0), Look.TEXT, 14), Kit.bar(theirs, Look.RED), Kit.number(I18n.percent(theirs, 0), Look.TEXT_DIM, 14)])
+
+func _air() -> void:
+	var d: Variant = await get_data("military.air")
+	if d == null:
+		return
+	add(Kit.flow([
+		Kit.stat(Kit.t("ui.military.air_defense"), I18n.num(d.air_defense.power, 0), Look.TEXT, Kit.t("ui.military.air_defense_tip")),
+		Kit.stat(Kit.t("store.interceptors"), _count(d.air_defense.interceptors)),
+		Kit.stat(Kit.t("ui.military.shot_down"), I18n.percent(d.air_defense.stopped, 0), Look.TEXT, Kit.t("ui.military.shot_down_tip")),
+	], 26))
+	add(Kit.table([Kit.t("ui.military.kind"), Kit.t("ui.military.have"), Kit.t("ui.military.generation"), Kit.t("ui.military.lost")], ["fighter", "strike", "bomber", "drone", "helicopter", "transport", "scout", "tanker"].map(func(k: String) -> Array:
+		var x: Dictionary = d.total[k]
+		return [Kit.t("craft." + k), I18n.num(x.planes, 0), str(int(x.generation)) if x.planes > 0 and x.generation != null else "–", _count(x.lost)])))
+	if Game.can_act():
+		add(Kit.flow([Panels.act("military.air_tasks"), Panels.act("military.order_planes"), Panels.act("military.air_defense")], 6))
+	if not d.sectors.is_empty():
+		section(Kit.t("ui.military.sky"))
+		for s in d.sectors:
+			var k := int(s.side)
+			var c := Kit.col(4)
+			c.add_child(Kit.para("%s – %s" % s.names, 15, Look.TEXT, Look.ui_bold))
+			c.add_child(_duel(Kit.t("ui.military.sky_control"), s.sky[k], s.sky[1 - k], Kit.t("ui.military.sky_tip")))
+			c.add_child(_duel(Kit.t("ui.military.sky_support"), s.support[k], s.support[1 - k], Kit.t("ui.military.support_tip")))
+			c.add_child(Kit.meter(Kit.t("ui.military.sky_eyes"), s.eyes, Look.AMBER))
+			add(Kit.card(c))
+	_orders(d.orders, "craft")
+	_stores(d, ["guided", "interceptors"])
+	if d.wings == null:
+		return
+	section(Kit.t("ui.military.wings"))
+	for x in d.wings:
+		var c := Kit.col(4)
+		c.add_child(Kit.row([Kit.wide(Kit.text(x.name, 15, Look.TEXT, Look.ui_bold)), Kit.number("%s / %s" % [I18n.num(x.planes, 0), I18n.num(x.full, 0)], Look.TEXT, 14)]))
+		c.add_child(Kit.row([Kit.wide(Kit.entity("region:%d" % int(x.base), x.base_name, 14)), Kit.text(Kit.t("sortie." + x.task) + (" · " + Kit.t("ui.military.by_hand") if x.manual else ""), 14, Look.AMBER if x.manual else Look.TEXT_DIM)]))
+		c.add_child(Kit.row([Kit.wide(Kit.meter(Kit.t("ui.military.pilots"), x.pilots, Look.BLUE)), Kit.wide(Kit.meter(Kit.t("ui.military.ready"), x.ready, Look.AMBER))]))
+		if Game.can_act():
+			var list: Array = x.tasks.map(func(t: String) -> Array: return [t, Kit.t("sortie." + t)])
+			list.append(["staff", Kit.t("choice.task.staff")])
+			c.add_child(Kit.flow([_picker(Kit.t("ui.military.new_task"), list, func(t: String) -> void: Game.open_panel.emit("action", {"action": "military.wing", "params": {"wing": int(x.id), "task": t, "region": null}}))], 6))
+		add(Kit.card(c))
+
+func _navy() -> void:
+	var d: Variant = await get_data("military.navy")
+	if d == null:
+		return
+	add(Kit.meter(Kit.t("military.projection"), d.projection, Look.BLUE))
+	if d.lift != null:
+		add(Kit.flow([Kit.stat(Kit.t("ui.military.lift"), _men(d.lift), Look.TEXT, Kit.t("ui.military.lift_tip"))]))
+	add(Kit.table([Kit.t("ui.military.kind"), Kit.t("ui.military.have")], ["carrier", "nuclear_sub", "submarine", "escort", "landing", "coastal"].map(func(k: String) -> Array: return [Kit.t("ship." + k), I18n.num(d.total[k], 0)])))
+	if Game.can_act():
+		add(Kit.flow([Panels.act("military.order_ships"), Panels.act("military.landing")], 6))
+	if not d.waters.is_empty():
+		section(Kit.t("ui.military.sea_control"))
+		for x in d.waters:
+			add(_duel(x.sea.name, x.control, x.enemy, Kit.t("ui.military.sea_tip")))
+	if not d.blockades.is_empty():
+		section(Kit.t("ui.military.blockades"))
+		for x in d.blockades:
+			add(Kit.row([Kit.wide(Panels.country(int(x.by), 15)), Kit.text(Kit.t("ui.military.blocks"), 14, Look.TEXT_DIM), Kit.wide(Panels.country(int(x.country), 15)), Kit.bar(x.level, Look.RED), Kit.number(I18n.percent(x.level, 0), Look.TEXT, 14)]))
+	_orders(d.orders, "ship")
+	if d.fleets != null and not d.fleets.is_empty():
+		section(Kit.t("ui.military.fleets"))
+		for x in d.fleets:
+			_fleet(x)
+	section(Kit.t("ui.military.straits"))
+	for x in d.straits:
+		if x.mode == "open" and not x.ours:
+			continue
+		var line := Kit.row([Kit.wide(Kit.text(x.name, 15)), Kit.text(Kit.t("passage." + x.mode), 14, Look.TEXT_DIM if x.mode == "open" else Look.AMBER)])
+		if x.ours and Game.can_act():
+			line.add_child(Panels.act("military.strait", {"strait": x.id, "mode": "open" if x.mode != "open" else "warships"}, Kit.t("ui.military.change")))
+		add(line)
+
+func _fleet(x: Dictionary) -> void:
+	var c := Kit.col(4)
+	c.add_child(Kit.row([Kit.wide(Kit.text(x.name, 15, Look.TEXT, Look.ui_bold)), Kit.entity("region:%d" % int(x.port), x.port_name, 14)]))
+	var parts := []
+	for k in x.ships:
+		if x.ships[k] > 0:
+			parts.append("%s: %s" % [Kit.t("ship." + k), I18n.num(x.ships[k], 0)])
+	c.add_child(Kit.dim(", ".join(parts)))
+	c.add_child(Kit.text(Kit.t("mission." + x.mission) + (" · " + x.sea.name if x.sea != null else "") + (" · " + Kit.t("ui.military.by_hand") if x.manual else ""), 14, Look.AMBER if x.manual else Look.TEXT))
+	c.add_child(Kit.row([Kit.wide(Kit.meter(Kit.t("ui.military.crew"), x.crew, Look.BLUE)), Kit.wide(Kit.meter(Kit.t("ui.military.ready"), x.ready, Look.AMBER))]))
+	if Game.can_act():
+		var tools := Kit.flow([], 6)
+		for m in ["patrol", "blockade", "convoy", "hunt", "assault"]:
+			tools.add_child(_picker(Kit.t("mission." + m), x.reach.map(func(z: Dictionary) -> Array: return [int(z.id), z.name]), func(z: int) -> void: Game.open_panel.emit("action", {"action": "military.fleet", "params": {"fleet": int(x.id), "mission": m, "sea": z}})))
+		tools.add_child(Panels.act("military.fleet", {"fleet": int(x.id), "mission": "port", "sea": null}, Kit.t("mission.port")))
+		if x.manual:
+			tools.add_child(Panels.act("military.fleet", {"fleet": int(x.id), "mission": "staff", "sea": null}, Kit.t("ui.military.give_back")))
+		c.add_child(tools)
+	add(Kit.card(c))
+
+func _strikes() -> void:
+	var d: Variant = await get_data("military.strikes")
+	if d == null:
+		return
+	section(Kit.t("ui.military.defense"))
+	add(Kit.meter(Kit.t("ui.military.shelter"), d.defense.shelter, Look.BLUE, Kit.t("ui.military.shelter_tip")))
+	add(Kit.meter(Kit.t("ui.military.shot_down"), d.defense.stopped, Look.BLUE, Kit.t("ui.military.shot_down_tip")))
+	if d.defense.arms_damage > 0.01:
+		add(Kit.meter(Kit.t("ui.military.arms_damage"), d.defense.arms_damage, Look.RED))
+	if Game.can_act():
+		add(Kit.flow([Panels.act("military.shelters"), Panels.act("military.air_defense"), Panels.act("military.dispersal", {"on": not d.defense.dispersed}, Kit.t("ui.military.concentrate" if d.defense.dispersed else "ui.military.disperse"))], 6))
+	_stores(d, ["cruise", "ballistic", "drones", "guided", "interceptors"])
+	for side in ["ours", "theirs"]:
+		if d[side].is_empty():
+			continue
+		section(Kit.t("ui.military.strikes_" + side))
+		for x in d[side]:
+			var c := Kit.col(4)
+			c.add_child(Kit.row([Kit.wide(Panels.country(int(x.foe if side == "ours" else x.by), 15)), Kit.text(Kit.t("target." + x.target), 15, Look.AMBER)]))
+			if x.firm != null:
+				c.add_child(Kit.dim(x.firm))
+			c.add_child(Kit.flow([
+				Kit.stat(Kit.t("ui.military.fired"), I18n.num(x.fired, 0)), Kit.stat(Kit.t("ui.military.shot_down"), I18n.percent(x.stopped, 0)),
+				Kit.stat(Kit.t("ui.military.damage_month"), I18n.percent(x.damage, 1), Look.RED), Kit.stat(Kit.t("ui.military.civilian_dead"), I18n.num(x.civilian, 0)),
+			], 22))
+			if side == "ours" and Game.can_act():
+				c.add_child(Kit.flow([Panels.act("military.campaign", {"country": int(x.foe), "target": x.target, "effort": x.effort}, Kit.t("ui.military.change")), Panels.act("military.campaign_stop", {"campaign": int(x.id)})], 6))
+			add(Kit.card(c))
+	if d.foes == null or d.foes.is_empty():
+		add(Kit.dim(Kit.t("ui.military.no_foes"), 15))
+	else:
+		for f in d.foes:
+			section(Kit.t("ui.military.options"))
+			add(Kit.row([Kit.wide(Panels.country(int(f.country))), Kit.text(Kit.t("ui.military.would_stop", {"n": I18n.percent(f.stopped, 0)}), 14, Look.TEXT_DIM)]))
+			for t in f.targets:
+				var line := Kit.row([Kit.wide(Kit.text(Kit.t("target." + t.id), 15)), Kit.number(Kit.t("ui.military.per_month", {"n": I18n.percent(t.damage, 1)}), Look.TEXT, 14)])
+				if Game.can_act():
+					line.add_child(Panels.act("military.campaign", {"country": int(f.country), "target": t.id, "effort": 0.6}, Kit.t("ui.military.strike")))
+				add(line)
+			if Game.can_act() and not f.firms.is_empty():
+				add(Kit.flow([_picker(Kit.t("ui.military.pick_firm"), f.firms.map(func(x: Dictionary) -> Array: return [x.id, x.name]), func(x: String) -> void: Game.open_panel.emit("action", {"action": "military.campaign", "params": {"country": int(f.country), "target": "firms", "effort": 0.6, "firm": x}}))]))
+	if not d.wrecks.is_empty():
+		section(Kit.t("ui.military.wrecks"))
+		for x in d.wrecks:
+			add(Kit.row([Kit.wide(Kit.entity("region:%d" % int(x.region), x.region_name, 15)), Kit.text(x.industry_name, 14, Look.TEXT_DIM)]))
+
+func _nuclear() -> void:
+	var d: Variant = await get_data("military.nuclear")
+	if d == null:
+		return
+	if d.ours != null:
+		_arsenal(d.ours, true)
+		if Game.can_act():
+			add(Kit.flow([Panels.act("military.alert"), Panels.act("military.doctrine"), Panels.act("military.warheads"), Panels.act("nations.nuclear_test"), Panels.act("nations.nuclear_strike")], 6))
+	elif d.program != null:
+		section(Kit.t("ui.military.program"))
+		add(Kit.meter(Kit.t("ui.military.material"), d.program.material, Look.AMBER))
+		add(Kit.row([Kit.wide(Kit.text(Kit.t("ui.military.design"), 15)), Kit.text(Kit.t("ui.military.design_yes" if d.program.design else "ui.military.design_no"), 15, Look.AMBER)]))
+		if d.program.obstacle != null:
+			add(Kit.dim(d.program.obstacle))
+		if Game.can_act():
+			add(Kit.flow([Panels.act("nations.nuclear_program")]))
+	if not d.ladders.is_empty():
+		section(Kit.t("ui.military.ladder"))
+		for l in d.ladders:
+			_ladder(l, d.rungs)
+	section(Kit.t("ui.military.powers"))
+	add(Kit.dim(Kit.t("ui.military.powers_tip")))
+	for x in d.powers:
+		_arsenal(x, false)
+	if not d.fallout.is_empty():
+		section(Kit.t("ui.military.fallout"))
+		if d.cooling > 0.05:
+			add(Kit.para(Kit.t("ui.military.cooling", {"n": I18n.num(d.cooling, 1)}), 15, Look.RED))
+		for x in d.fallout:
+			add(Kit.row([Kit.wide(Kit.entity("region:%d" % int(x.region), x.name, 15)), Kit.bar(x.level, Look.RED)]))
+
+func _ladder(l: Dictionary, rungs: Array) -> void:
+	var c := Kit.col(5)
+	c.add_child(Kit.row([Kit.wide(Panels.country(int(l.who), 15)), Kit.text(Kit.t("ui.military.against"), 14, Look.TEXT_DIM), Kit.wide(Panels.country(int(l.foe), 15))]))
+	for i in range(rungs.size() - 1, -1, -1):
+		var here := i == int(l.step)
+		var want: bool = l.want != null and rungs[i].id == l.want and not here
+		var line := Kit.row([Kit.fixed(Kit.number(str(i), Look.TEXT_DIM, 14), 26), Kit.wide(Kit.text(("▸ " if here else "") + rungs[i].name + (" · " + Kit.t("ui.military.staff_wants") if want else ""), 15, Look.RED if here and i >= 4 else (Look.AMBER if here or want else Look.TEXT_DIM), Look.ui_bold if here else null))])
+		if Game.can_act() and int(l.who) == Game.me() and i > int(l.step) and i <= int(l.step) + 2:
+			line.add_child(Panels.act("military.escalate", {"country": int(l.foe), "rung": rungs[i].id, "region": null}, Kit.t("ui.military.go_up")))
+		c.add_child(line)
+	if l.why != null and not l.why.is_empty():
+		c.add_child(Kit.dim(Kit.t("ui.military.pressure", {"n": I18n.num(l.pressure, 2)})))
+		c.add_child(Kit.reasons(l.why))
+	if Game.can_act() and int(l.who) == Game.me() and int(l.step) > 0:
+		c.add_child(Kit.flow([Panels.act("military.deescalate", {"country": int(l.foe)})]))
+	add(Kit.card(c))
+
+func _arsenal(x: Dictionary, own: bool) -> void:
+	var c := Kit.col(5)
+	c.add_child(Kit.row([Kit.wide(Panels.country(int(x.country), 16)), Kit.number(("" if own else "~") + I18n.num(x.warheads, 0) + " " + Kit.t("ui.military.heads"))]))
+	if x.legs != null:
+		c.add_child(Kit.flow(["land", "sea", "air", "tactical"].map(func(k: String) -> Control: return Kit.stat(Kit.t("ui.military.leg_" + k), I18n.num(x.legs[k], 0))), 22))
+	c.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("doctrine." + x.doctrine), 14, Look.TEXT_DIM)), Kit.text(Kit.t("ui.military.alert_level", {"n": _count(x.alert)}) if x.alert != null else Kit.t("ui.military.alert_unknown"), 14, Look.AMBER if x.alert != null and x.alert >= 2 else Look.TEXT_DIM)]))
+	if own:
+		c.add_child(Kit.meter(Kit.t("military.nuke_reliability"), x.reliability, Look.BLUE))
+		c.add_child(Kit.meter(Kit.t("ui.military.warning"), x.warning, Look.BLUE, Kit.t("ui.military.warning_tip")))
+	elif x.has("fear"):
+		c.add_child(Kit.meter(Kit.t("ui.military.fear"), x.fear, Look.RED, Kit.t("ui.military.fear_tip")))
+		c.add_child(Kit.dim(Kit.t("ui.military.their_answer", {"n": I18n.num(x.their_answer, 0)}) + (" " + Kit.t("ui.military.our_answer", {"n": I18n.num(x.our_answer, 0)}) if x.our_answer > 0 else "")))
+	add(Kit.card(c))

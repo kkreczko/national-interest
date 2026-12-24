@@ -38,6 +38,9 @@ var _boom := 1.0
 var _blasts: Array = []
 var _shells: Array = []
 var _planes: Array = []
+var _tracks: Array = []
+var _marks: Array = []
+var _lanes: Array = []
 var _line_a := PackedFloat32Array()
 var _line_b := PackedFloat32Array()
 var _river := PackedVector2Array()
@@ -108,6 +111,13 @@ func _terrain(f: Dictionary) -> void:
 	var cells: Array = f.cells
 	_river.clear()
 	_fords.clear()
+	_lanes.clear()
+	for l: Array in f.get("roads", []):
+		var lane := PackedVector2Array()
+		for v: Array in l:
+			lane.append(Vector2(v[0], v[1]))
+		if lane.size() > 1:
+			_lanes.append(_round(_round(lane)))
 	_works.clear()
 	_paint.set_shader_parameter("blank", 1.0 if cells.is_empty() else 0.0)
 	if cells.is_empty():
@@ -203,6 +213,7 @@ func spot(at: Vector2) -> Vector2:
 	return Vector2(q.y, q.x) if forward else Vector2(wide - q.y, deep - q.x)
 
 func feed(x: Dictionary, seconds: float, smooth := true) -> void:
+	var since := int(scene.hour) if scene.has("hour") and int(scene.get("id", -1)) == int(x.id) else int(x.hour)
 	scene = x
 	_smooth = smooth
 	var hour := int(x.hour)
@@ -210,6 +221,8 @@ func feed(x: Dictionary, seconds: float, smooth := true) -> void:
 	_blasts.clear()
 	_shells.clear()
 	_planes.clear()
+	_tracks.clear()
+	_marks.clear()
 	for d: Dictionary in x.units:
 		var id := int(d.id)
 		here[id] = true
@@ -232,7 +245,7 @@ func feed(x: Dictionary, seconds: float, smooth := true) -> void:
 		if u.goal == 0.0 and u.alpha <= 0.0:
 			units.erase(id)
 	if seconds > 0.0:
-		_fire()
+		_fire(since)
 	_night_goal = 1.0 if x.field.night else 0.0
 	var fresh := _contact()
 	_line_a = _line_now() if _line_b.size() == LANES else fresh
@@ -240,30 +253,44 @@ func feed(x: Dictionary, seconds: float, smooth := true) -> void:
 	_boom = 0.0 if seconds > 0.0 else 1.0
 	_settle(seconds)
 
-func _fire() -> void:
-	var guns := {0: [], 1: []}
-	for u: Dictionary in units.values():
-		if not u.ghost and u.d.arm == "artillery" and u.d.fate == "fighting":
-			guns[int(u.d.side)].append(u)
+func _fire(since: int) -> void:
+	var list: Array = scene.get("events", []).filter(func(e: Dictionary) -> bool: return int(e.hour) >= since)
+	var span := maxf(float(scene.hour) - since, 4.0)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(scene.hour) * 7919 + int(scene.id)
-	for u: Dictionary in units.values():
-		if u.ghost or not u.d.hit or _shells.size() > 26:
-			continue
-		var at: Vector2 = u.truth
-		for i in 2:
-			_blasts.append([at + Vector2(rng.randf_range(-1.1, 1.1), rng.randf_range(-1.0, 1.0)), rng.randf_range(0.05, 0.6), rng.randf_range(0.5, 1.0)])
-		var near: Array = guns[1 - int(u.d.side)].filter(func(g: Dictionary) -> bool: return g.truth.distance_to(at) < float(g.d.range))
-		if not near.is_empty():
-			var g: Dictionary = near[rng.randi() % near.size()]
-			_shells.append([g.truth, at + Vector2(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.7, 0.7)), rng.randf_range(0.0, 0.45), int(g.d.side)])
-	for k in 2:
-		var p: Variant = scene.plans[k]
-		if p != null and p.air and float(scene.air[k]) > 0.015 and not scene.field.night:
-			var goal := Vector2(p.fire[0], p.fire[1]) if p.fire != null else Vector2(wide * 0.5, _middle())
-			_planes.append([goal, k])
-			for i in 3:
-				_blasts.append([goal + Vector2(rng.randf_range(-4, 4), rng.randf_range(-3, 3)), rng.randf_range(0.42, 0.6), 1.3])
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _weight(a) > _weight(b))
+	for e: Dictionary in list:
+		var goal := Vector2(e.goal[0], e.goal[1])
+		var side := int(e.side)
+		var when := clampf((float(e.hour) - since) / span * 0.6 + rng.randf_range(0.0, 0.16), 0.0, 0.6)
+		var at := goal
+		if e.from != null and units.has(int(e.from)):
+			at = units[int(e.from)].truth
+		elif e.at != null:
+			at = Vector2(e.at[0], e.at[1])
+		match str(e.kind):
+			"fire":
+				if _tracks.size() < 60 and at != goal:
+					_tracks.append([at, goal, when, side])
+					_blasts.append([goal + Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5)), when + 0.1, 0.4])
+			"shell":
+				if _shells.size() < 40:
+					var hit := goal + Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6)) * float(e.area)
+					if e.at != null or e.from != null:
+						_shells.append([at, hit, when, side])
+					_blasts.append([hit, minf(when + 0.3, 0.62), rng.randf_range(0.6, 1.0)])
+			"air":
+				if _planes.size() < 4:
+					_planes.append([goal, side])
+					for i in 3:
+						_blasts.append([goal + Vector2(rng.randf_range(-1, 1), rng.randf_range(-0.8, 0.8)) * float(e.area), rng.randf_range(0.42, 0.6), 1.3])
+			"breach":
+				_marks.append([at, "breach", goal, side])
+			"broken", "destroyed", "retreat":
+				_marks.append([at, str(e.kind), goal, side])
+
+func _weight(e: Dictionary) -> float:
+	return {"air": 9000.0, "breach": 9000.0, "broken": 8000.0, "destroyed": 8000.0, "retreat": 8000.0}.get(e.kind, float(e.n) if e.n != null else 1.0)
 
 func _middle() -> float:
 	var sum := 0.0
@@ -500,6 +527,7 @@ func _draw() -> void:
 	var line := _line_now() if _line_b.size() == LANES else PackedFloat32Array()
 	if not line.is_empty():
 		_land(line)
+	_roads()
 	_water()
 	_trenches()
 	_goals()
@@ -549,6 +577,15 @@ func _front(line: PackedFloat32Array) -> void:
 		for i in LANES:
 			q[i].x += 1.8 * k[1]
 		draw_polyline(q, tone(k[0]), 2.6, true)
+
+func _roads() -> void:
+	var w := clampf(zoom * 0.16, 1.6, 5.0)
+	for l: PackedVector2Array in _lanes:
+		var p := PackedVector2Array()
+		for v in l:
+			p.append(screen(v))
+		draw_polyline(p, Color("6d5a45", 0.75), w + 1.6, true)
+		draw_polyline(p, Color("e9ddc0", 0.9), w, true)
 
 func _water() -> void:
 	if _river.is_empty():
@@ -793,6 +830,20 @@ func _task(p: Vector2, w: float, h: float, u: Dictionary, c: Color, alpha: float
 func _effects() -> void:
 	if _boom >= 1.0:
 		return
+	for s: Array in _tracks:
+		var t: float = (_boom - s[2]) / 0.22
+		if t < 0.0 or t > 1.0:
+			continue
+		var a := screen(s[0])
+		var b := screen(s[1])
+		draw_line(a.lerp(b, clampf(t - 0.35, 0.0, 1.0)), a.lerp(b, t), Color(tone(s[3]).lightened(0.25), 0.85), 1.8, true)
+	for m: Array in _marks:
+		var c := screen(m[0])
+		var fade := sin(_boom * PI)
+		if m[1] == "breach":
+			Symbols.arrow(self, c, screen(m[2]), 20.0, Color(tone(m[3]), 0.45 * fade), Color(tone(m[3]).darkened(0.3), fade))
+		else:
+			draw_arc(c, 10.0 + 16.0 * _boom, 0.0, TAU, 28, Color(tone(m[3]).darkened(0.2), 1.0 - _boom), 2.2, true)
 	for s: Array in _shells:
 		var t: float = (_boom - s[2]) / 0.4
 		if t < 0.0 or t > 1.0:

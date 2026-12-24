@@ -261,7 +261,7 @@ func start(id: int) -> bool:
 		return false
 	scene = r.result
 	mine = int(scene.side) if scene.side != null and Game.mode() == "play" else -1
-	if not scene.has("field") or not scene.active:
+	if not scene.has("field") or scene.field.cells.is_empty() or scene.units.is_empty():
 		_bare()
 		return true
 	if mine >= 0:
@@ -277,6 +277,8 @@ func start(id: int) -> bool:
 	_fill_foot()
 	_opened()
 	_show()
+	if not scene.active:
+		_finish(true)
 	return true
 
 func _bearing() -> Vector2:
@@ -424,7 +426,7 @@ func _fill_state() -> void:
 		_plan.text = "%s · %s" % [Kit.t("ui.military.intent_" + str(p.intent), {"axis": I18n.num(p.axis, 0), "line": I18n.num(p.line, 0)}), Kit.t("ui.military.by_hand" if p.manual else "ui.military.by_staff")]
 		_buttons.reserve.disabled = p.commit or not scene.units.any(func(u: Dictionary) -> bool: return u.get("task") == "reserve")
 		_buttons.air.disabled = float(scene.air[mine]) <= 0.015
-		_buttons.auto.disabled = not p.manual
+		_buttons.auto.disabled = not p.manual and not scene.get("held", false)
 
 func _fact(k: String, v: String) -> Control:
 	var l := Kit.para(v, 15, Look.TEXT, Look.ui_medium)
@@ -579,6 +581,8 @@ func _details(c: Control, u: Dictionary, wide: bool, night := false) -> void:
 			if k != "dug" or float(u.dug) > 0.04:
 				c.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("ui.battle.m_" + k), 14, dim)), Kit.bar(u[k], Look.BRASS if night or k == "org" else Look.BLUE, 7, 84), Kit.fixed(Kit.number(I18n.percent(u[k], 0), ink, 14), 42)], 6))
 		say_row.call("ui.battle.task", Kit.t("ui.battle.task." + str(u.task)))
+		if u.get("order") != null:
+			c.add_child(Kit.para(Kit.t("ui.battle.own_order", {"text": Kit.t("ui.military.intent_" + str(u.order.intent), {"axis": I18n.num(u.order.axis, 0), "line": I18n.num(u.order.line, 0)})}), 14, ink))
 		_equipment(c, int(u.unit), wide, ink, dim)
 	else:
 		say_row.call("ui.battle.m_men", Kit.t("ui.battle.about", {"n": I18n.num(u.men)}))
@@ -665,7 +669,8 @@ func _press(o: String) -> void:
 		_retreating = false
 		field.arm_order(o)
 		_buttons[o].set_pressed_no_signal(true)
-		say(Kit.t("ui.battle.point." + o), false, true)
+		var n := _group(o).size()
+		say(Kit.t("ui.battle.point." + o) + (" " + Kit.t("ui.battle.for_group", {"n": n}) if n > 0 else ""), false, true)
 	_retreating = false
 
 func cancel() -> void:
@@ -689,6 +694,9 @@ func _send(o: String, p := Vector2.INF) -> void:
 			q.erase("y")
 		elif o == "line":
 			q.erase("x")
+	var group := _group(o)
+	if not group.is_empty():
+		q.units = group
 	var r: Dictionary = await Net.ask("action.execute", {"action": "military.battle_order", "params": q, "country": Game.me()})
 	if not is_inside_tree():
 		return
@@ -696,8 +704,11 @@ func _send(o: String, p := Vector2.INF) -> void:
 		say(r.error, true)
 		return
 	_dirty = true
-	say(Kit.t("ui.battle.sent." + o))
+	say(Kit.t("ui.battle.sent." + o) if group.is_empty() else Kit.t("ui.battle.sent_group", {"n": group.size()}))
 	await _load(0.0)
+
+func _group(o: String) -> Array:
+	return field.selected.filter(func(id: int) -> bool: return field.units.has(id) and int(field.units[id].d.side) == mine and field.units[id].d.fate == "fighting" and (o != "artillery" or field.units[id].d.arm == "artillery"))
 
 func _load(seconds: float) -> void:
 	var before := int(scene.hour)
@@ -709,6 +720,17 @@ func _load(seconds: float) -> void:
 		say(r.error, true)
 		return
 	var x: Dictionary = r.result
+	if not x.active and x.has("units") and not x.units.is_empty():
+		playing = false
+		scene = x
+		field.feed(scene, seconds, true)
+		_note(before)
+		_show()
+		if seconds > 0.0:
+			await get_tree().create_timer(seconds).timeout
+		if is_inside_tree():
+			_finish(true)
+		return
 	if not x.active or not x.has("units") or x.units.is_empty():
 		playing = false
 		for k: String in ["men", "losses", "hour", "active", "verdict", "front_km", "gear_lost", "civilian", "commanders"]:

@@ -328,6 +328,7 @@ fn order(b: &mut Battle, k: usize, cmd: &Command) -> Result<(), String> {
     }
     command(&mut plan, &kind, x, y, attacker, width * if limited { 0.3 } else { 0.42 })?;
     b.plans[k] = plan;
+    if matches!(kind.as_str(), "auto" | "retreat") { for p in b.pieces.iter_mut().filter(|p| p.side as usize == k) { p.own = None; } }
     b.log.push((hour, format!("battle.log.order_{kind}"), args! {"side" => k}));
     Ok(())
 }

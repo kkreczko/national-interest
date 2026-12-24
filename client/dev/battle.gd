@@ -106,14 +106,14 @@ func _push(at: Vector2, button: MouseButton, down: bool) -> void:
 	e.global_position = at
 	e.button_index = button
 	e.pressed = down
-	get_viewport().push_input(e)
+	get_viewport().push_input(e, true)
 
 func _move(at: Vector2, held := 0) -> void:
 	var e := InputEventMouseMotion.new()
 	e.position = at
 	e.global_position = at
 	e.button_mask = held
-	get_viewport().push_input(e)
+	get_viewport().push_input(e, true)
 	await get_tree().process_frame
 
 func _key(code: Key) -> void:
@@ -122,7 +122,7 @@ func _key(code: Key) -> void:
 		e.keycode = code
 		e.physical_keycode = code
 		e.pressed = down
-		get_viewport().push_input(e)
+		get_viewport().push_input(e, true)
 	await _wait(0.3)
 
 func _check(name: String, ok: bool) -> void:
@@ -153,11 +153,18 @@ func _hands(v: Control) -> void:
 	var drag := InputEventMouseMotion.new()
 	drag.position = from + Vector2(-80, -30)
 	drag.relative = Vector2(-80, -30)
-	get_viewport().push_input(drag)
+	get_viewport().push_input(drag, true)
 	_push(from + Vector2(-80, -30), MOUSE_BUTTON_RIGHT, false)
 	_check("przesuwanie", f.focus != was)
 	await _key(KEY_F)
 	_check("całe pole", f._fitted)
+	await _key(KEY_2)
+	await _click(f.position + f.screen(Vector2(f.wide * 0.6, 22.0)))
+	await _wait(0.5)
+	var held: Array = f.selected.filter(func(k: int) -> bool: return f.units[k].d.get("order") != null and absf(f.units[k].d.order.line - 22.0) < 0.5)
+	_check("rozkaz dla grupy %d" % held.size(), not held.is_empty() and not v.scene.plans[v.mine].manual)
+	await _shot("group", 0.1)
+	f.select([])
 	for o in [["line", KEY_2], ["artillery", KEY_4], ["reserve", KEY_3], ["axis", KEY_1]]:
 		await _key(o[1])
 		_check("wybór rozkazu " + o[0], f.order == o[0])
@@ -169,7 +176,7 @@ func _hands(v: Control) -> void:
 		print("plan ", p, " ", v._hint_text.text)
 		_check("rozkaz " + o[0], p.manual and f.order == "" and (o[0] != "line" or absf(p.line - 22.0) < 0.5) and (o[0] != "axis" or absf(p.axis - f.wide * 0.6) < 0.5))
 	await _key(KEY_7)
-	_check("sztab", not v.scene.plans[v.mine].manual)
+	_check("sztab", not v.scene.plans[v.mine].manual and not v.scene.held)
 	await _key(KEY_SPACE)
 	await _wait(1.0)
 	_check("odtwarzanie", v.playing)
@@ -257,7 +264,8 @@ func _battle(id: int) -> void:
 		while v.playing:
 			await _wait(0.1)
 		v._run(24)
-		await _wait(0.2)
+		await _wait(1.8)
+		await _shot("fire", 0.0)
 		while v.playing:
 			await _wait(0.1)
 		await _shot("steps")

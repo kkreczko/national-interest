@@ -298,7 +298,7 @@ Drogi wynikają z połączeń drogowych regionu w `World.network`, a rzeka z dan
 
 Napastnik zawsze zaczyna przy y = 0 i idzie w stronę rosnącego y, niezależnie od tego, czy to strona 0, czy 1: decyduje `attacker`.
 
-Rozkazy: `military.battle_order {battle, order, x?, y?, units?}`. `units` to lista `id` własnych oddziałów (albo napis `"3,7,12"`): rozkaz dostaje wtedy tylko ta grupa i trzyma się go niezależnie od planu całej strony, aż do `auto` z tą samą listą. Rozkaz grupowy nie wyłącza sztabu reszcie wojsk.
+Rozkazy: `military.battle_order {battle, order, x?, y?, units?}`. `units` to lista `id` własnych oddziałów (albo napis `"3,7,12"`): rozkaz dostaje wtedy tylko ta grupa i trzyma się go niezależnie od planu całej strony, aż do `auto` z tą samą listą. Rozkaz grupowy nie wyłącza sztabu reszcie wojsk. Rozkazy `auto` i `retreat` dla całej strony kasują rozkazy grup.
 
 | `order` | Znaczenie | Parametry |
 |---|---|---|
