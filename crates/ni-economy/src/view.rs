@@ -113,6 +113,7 @@ impl Q<'_> {
         let (c, st) = (self.c(), self.st);
         let x = &c.econ.x;
         let mut v = self.good_row(g);
+        v["money"] = self.money();
         let value = |q: f64| q * WEEKS_PER_YEAR * c.econ.price[g];
         let mut users: Vec<(f64, usize)> = self.d.industries.iter().enumerate().filter_map(|(i, n)| n.inputs.iter().any(|u| u.0.i() == g).then(|| (value(st.recipe(self.d, i, &x.intensity).iter().find(|u| u.0 == g).map_or(0.0, |u| u.1) * x.output[i]), i))).filter(|u| u.0 > 0.0).collect();
         users.sort_by(|a, b| b.0.total_cmp(&a.0));

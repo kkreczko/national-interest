@@ -68,7 +68,10 @@ impl Look<'_> {
                     ("#card.revolt.fear", -0.35 * 0.45 * mean(&|_, g| g.fear), ""), ("#concept.legitimacy", -0.35 * 0.2 * p.legitimacy, "legitimacy"), ("#card.revolt.outlet", -0.35 * outlet, "next_election"),
                 ];
                 let sum: f64 = parts.iter().map(|x| x.1).sum();
-                level(p.revolt).total("card.revolt_step", sum.clamp(-0.05, 0.14)).parts(parts.map(|(n, v, t)| CardPart::new(n, v).topic(t)))
+                let step = sum.clamp(-0.05, 0.14);
+                let mut card = level(p.revolt).total("card.revolt_step", step).parts(parts.map(|(n, v, t)| CardPart::new(n, v).topic(t)));
+                if (step - sum).abs() > 1e-6 { card = card.part("#card.limit", step - sum, ""); }
+                card
             }
             "plot" => { let x = p.plot.as_ref().filter(|x| x.exposure >= 0.45)?; level(x.exposure.min(1.0)).told("#card.led_by", format!("#{}", power::pillar_key(p, x.pillar as usize)), &format!("pillar.{}", power::pillar_key(p, x.pillar as usize).trim_start_matches("pillar."))) }
             "grievance" => match GroupKind::ALL.iter().position(|g| g.id() == item) { Some(k) => level(p.grievances[k]), None => level(p.grievances.iter().sum::<f64>() / 10.0) },
