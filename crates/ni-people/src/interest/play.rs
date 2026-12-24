@@ -7,7 +7,7 @@ fn takes(w: &World, d: &GameData, c: CountryId, p: PersonId, x: &Want, amount: f
 fn dares(w: &World, d: &GameData, c: CountryId, x: &Want) -> bool {
     let t = &w.person(x.by).traits;
     let grave = 0.5;
-    0.12 + 0.55 * lawless(w, d, c) + 0.2 * t.greed + 0.12 * t.courage - 0.6 * t.integrity - grave * strength(w, d, c) * (1.1 - 0.5 * t.cunning) * 0.45 + 0.03 * (1.0 + x.gain / income_unit(w, c)).ln() > 0.2
+    0.02 + 0.55 * lawless(w, d, c) + 0.2 * t.greed + 0.12 * t.courage - 0.6 * t.integrity - grave * strength(w, d, c) * (1.1 - 0.5 * t.cunning) * 0.45 + 0.02 * (1.0 + x.gain / income_unit(w, c)).ln() > 0.2
 }
 
 pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {

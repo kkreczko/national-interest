@@ -191,9 +191,11 @@ pub fn freeze(w: &mut World, ctx: &Ctx) {
             let shut = *walls.entry((place, c)).or_insert_with(|| blocked(w, place, c) || crate::attitude::at_war(w, place, c));
             let mut sum = 0.0;
             let x = w.person_mut(p);
+            let first = !x.fortune.assets.iter().any(|a| a.place == place && a.frozen.is_some());
             for a in x.fortune.assets.iter_mut().filter(|a| a.place == place) {
                 if shut && a.frozen.is_none() && (a.trace > 0.18 || a.declared) { a.frozen = Some(now); sum += a.value; } else if !shut { a.frozen = None; }
             }
+            if !first { continue; }
             if sum > 20.0 * income_unit(w, c) && leader(w, c) == Some(p) { public_event(w, &[c, place], "people.interest_frozen", 40.0, args! {"who" => E::Person(p), "country" => E::Country(place), "amount" => money(deals::round2(sum))}, &[E::Person(p), E::Country(place)], None); }
             else if sum > 0.0 && leader(w, c) == Some(p) { secret_event(w, c, "people.interest_frozen", 34.0, args! {"who" => E::Person(p), "country" => E::Country(place), "amount" => money(deals::round2(sum))}, &[E::Person(p)]); }
         }
@@ -249,7 +251,7 @@ pub fn fate(w: &mut World, ctx: &Ctx, c: CountryId, old: PersonId, new: PersonId
         return;
     }
     let cause = w.cause(None, "cause.people.interest_fate", args! {"who" => me}, false);
-    if o.escape > 0.3 && o.escape + 0.25 > o.threat * 0.8 {
+    if o.escape > if violent { 0.3 } else { 0.45 } && o.escape + 0.25 > o.threat * 0.8 {
         let host = w.person(old).fortune.goods.iter().find(|g| g.id == "refuge").and_then(|g| if let Some(E::Country(x)) = g.target { Some(x) } else { None })
             .or_else(|| w.person(old).fortune.assets.iter().filter(|a| a.place != c).max_by(|a, b| a.value.total_cmp(&b.value)).map(|a| a.place)).or_else(|| purse::haven(w, ctx.data, old));
         if let Some(h) = host.filter(|h| w.country(*h).alive()) {
