@@ -37,6 +37,8 @@ static func of(p: Dictionary, side := 64) -> Portrait:
 	w._flip = (seed / 7) % 2 == 1
 	w.custom_minimum_size = Vector2(side, side * 1.25)
 	w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	w.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	w.clip_contents = true
 	return w
 
 static func group_of(iso: String, r: RandomNumberGenerator) -> String:
@@ -88,19 +90,21 @@ static func pick(seed: int, female: bool, age: int, iso: String, role: String) -
 	return null
 
 func _draw() -> void:
-	var all := Rect2(Vector2.ZERO, size)
+	var s := Vector2(minf(size.x, size.y / 1.25), minf(size.y, size.x * 1.25))
+	var o := (size - s) / 2.0
+	var all := Rect2(Vector2.ZERO, s)
+	draw_set_transform(o)
 	draw_rect(all, _ground)
-	draw_rect(Rect2(0, size.y * 0.5, size.x, size.y * 0.5), Color(_ground.darkened(0.22), 0.5))
+	draw_rect(Rect2(0, s.y * 0.5, s.x, s.y * 0.5), Color(_ground.darkened(0.22), 0.5))
 	if _image:
-		var w := size.x
-		var h := w * 1.25
 		var part := Rect2(0, 0, _image.get_width(), _image.get_height())
-		if size.x < 56:
+		if s.x < 56:
 			part = Rect2(part.size.x * 0.13, part.size.y * 0.02, part.size.x * 0.74, part.size.y * 0.74)
 		if _flip:
-			draw_set_transform(Vector2(w, 0), 0, Vector2(-1, 1))
-		draw_texture_rect_region(_image, Rect2(0, size.y - h, w, h), part)
-		draw_set_transform(Vector2.ZERO)
+			draw_set_transform(o + Vector2(s.x, 0), 0, Vector2(-1, 1))
+		draw_texture_rect_region(_image, all, part)
+		draw_set_transform(o)
 	draw_rect(all.grow(-0.75), Look.TEXT, false, 1.5)
-	if size.x >= 56:
+	if s.x >= 56:
 		draw_rect(all.grow(-3.5), Color(Look.BRASS, 0.85), false, 1.0)
+	draw_set_transform(Vector2.ZERO)

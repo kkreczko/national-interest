@@ -96,19 +96,26 @@ func _load() -> void:
 func _lead(list: Array) -> Control:
 	var a: Dictionary = list[0]
 	var c := Kit.col(8)
-	c.add_child(_article(a, 36, 18))
 	var other: Array = list.slice(1).filter(func(x: Dictionary) -> bool: return a.event != null and x.event == a.event)
 	var line := Kit.row([], 18)
 	if a.get("photo") != null:
 		var shot := Kit.col(4)
-		var face := Portrait.of(a.photo, 230 if not other.is_empty() else 300)
+		shot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		var face := Portrait.of(a.photo, 230)
 		var ink := ShaderMaterial.new()
 		ink.shader = load("res://ui/newsprint.gdshader")
 		face.material = ink
 		shot.add_child(face)
-		shot.add_child(Kit.fixed(_ink(a.photo.name, 13, Look.serif_italic), 230))
+		var caption := _ink(str(a.photo.name), 13, Look.serif_italic)
+		caption.custom_minimum_size.x = 230
+		shot.add_child(caption)
+		shot.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		if other.is_empty():
+			c.add_child(Kit.row([shot, Kit.wide(_article(a, 36, 18))], 24))
+			return c
 		line.add_child(shot)
-	elif a.get("place") != null:
+	c.add_child(_article(a, 36, 18))
+	if a.get("photo") == null and a.get("place") != null:
 		var f := Panels.swatch(int(a.place), 230 if not other.is_empty() else 420)
 		var ink := ShaderMaterial.new()
 		ink.shader = load("res://ui/newsprint.gdshader")
