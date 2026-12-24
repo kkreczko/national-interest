@@ -537,7 +537,9 @@ pub fn projects(st: &Stat, w: &mut World, ctx: &Ctx) {
         if p.progress >= 0.999 { p.done = true; p.progress = 1.0; finished.push(n); }
         else if part < 0.5 { stuck.push(n); }
     }
-    for n in finished { complete(st, d, w, n); }
+    let mut moved = false;
+    for n in finished { moved |= complete(st, d, w, n); }
+    if moved { net::reroute(st, w, true); }
     for n in stuck {
         let j = w.network.projects[n].clone();
         let date = w.date;
@@ -606,7 +608,7 @@ fn add_plant(c: &mut Country, region: u16, i: IndustryId, owner: Option<FirmId>,
     match c.econ.plants.iter_mut().find(|p| p.region == region && p.industry == i && p.owner == owner) { Some(p) => p.capacity += capacity, None => c.econ.plants.push(Plant { region, industry: i, owner, capacity, tfp, workers: 0.0, utilization: 0.0, profit: 0.0, building: 0.0 }) }
 }
 
-fn complete(st: &Stat, d: &GameData, w: &mut World, n: usize) {
+fn complete(st: &Stat, d: &GameData, w: &mut World, n: usize) -> bool {
     let j = w.network.projects[n].clone();
     let id = kind_id(j.kind);
     let slot = w.region_loc[j.region.i()].1;
@@ -653,12 +655,12 @@ fn complete(st: &Stat, d: &GameData, w: &mut World, n: usize) {
         }
         _ => {}
     }
-    if mode_of(id).is_some() || j.kind == ProjectKind::Port || j.kind == ProjectKind::Lng { net::reroute(st, w, true); }
     let a = args! {"country" => EntityRef::Country(j.owner), "region" => EntityRef::Region(j.region), "what" => format!("#project.{id}"), "cost" => j.spent.round()};
     let y = w.country(j.owner).econ.m.gdp;
     w.emit(Event::new("project_done", 22.0 + (j.cost / y * 3000.0).min(26.0)).country(j.owner).region(j.region).cause(j.cause).args(a));
     w.impact(EntityRef::Region(j.region), 0.4, 0.0, j.cause);
     if let Some(f) = j.contractor { w.impact(EntityRef::Firm(f), 0.15, 0.0, j.cause); }
+    mode_of(id).is_some() || j.kind == ProjectKind::Port || j.kind == ProjectKind::Lng
 }
 
 pub fn candidates(st: &Stat, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
