@@ -1,6 +1,6 @@
 use ni_core::prelude::*;
 use ni_server::game::{Game, Meta, Mode};
-use std::{collections::BTreeSet, path::Path, sync::Arc, time::Instant};
+use std::{collections::{BTreeMap, BTreeSet}, path::Path, sync::Arc, time::Instant};
 
 fn data() -> Arc<GameData> { Arc::new(GameData::load_start(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data").as_path(), ni_core::genesis::START_YEAR).unwrap()) }
 fn links(s: &str) -> Vec<String> { s.split("[[").skip(1).filter_map(|x| x.split_once('|').map(|y| y.0.to_string())).collect() }
@@ -36,7 +36,7 @@ fn every_concept_and_every_link_resolves_in_both_languages() {
 fn items(d: &GameData, w: &World, c: &Country, id: &str, pattern: &str) -> Vec<String> {
     let texts = |p: &str| { let (a, b) = p.split_once("{}").unwrap_or((p, "")); d.texts()["en"].iter().filter_map(|(k, _)| k.strip_prefix(a).and_then(|k| k.strip_suffix(b)).filter(|k| !k.is_empty() && !k.contains('.')).map(String::from)).collect::<Vec<_>>() };
     match (id, pattern) {
-        ("industry.input", _) => vec!["steel:iron_ore".into()],
+        ("industry.input", _) => vec!["steelmaking:iron_ore".into()],
         ("good.from" | "good.to" | "good.from_share", _) => {
             let name = if id == "good.from_share" { "crude_oil" } else { "steel" };
             let g = d.find_good(name).unwrap().i();
@@ -55,7 +55,7 @@ fn items(d: &GameData, w: &World, c: &Country, id: &str, pattern: &str) -> Vec<S
     }
 }
 
-fn walk(g: &Game, v: Viewer, c: CountryId, bad: &mut Vec<String>) -> (usize, f64) {
+fn walk(g: &Game, v: Viewer, c: CountryId, bad: &mut Vec<String>, found: &mut BTreeMap<String, bool>) -> (usize, f64) {
     let (d, w) = (&g.engine.data, &g.engine.world);
     let iso = &w.country(c).iso3;
     let (mut n, mut slow) = (0, 0f64);
@@ -93,7 +93,10 @@ fn walk(g: &Game, v: Viewer, c: CountryId, bad: &mut Vec<String>) -> (usize, f64
                     let size: f64 = r["parts"].as_array().unwrap().iter().filter_map(|p| p["value"].as_f64()).map(f64::abs).sum();
                     if r["residual"].as_f64().is_some_and(|q| q.abs() > 0.25 * size) { bad.push(format!("{iso} {t}: most of it is unexplained, {} of {x}", r["residual"])); }
                 }
-                if k.kind == "metric" && v.sees(c) && r["knowledge"] == "unknown" && w.country(c).full() { bad.push(format!("{iso} {t}: nothing known at home")); }
+                if k.kind == "metric" && v.sees(c) {
+                    if r["knowledge"] == "unknown" { bad.push(format!("{iso} {t}: nothing known at home")); }
+                    *found.entry(id.clone()).or_insert(false) |= r.get("value").is_some();
+                }
             }
         }
     }
@@ -103,6 +106,7 @@ fn walk(g: &Game, v: Viewer, c: CountryId, bad: &mut Vec<String>) -> (usize, f64
 #[test]
 fn cards_work_at_home_and_keep_foreign_secrets() {
     let d = data();
+    let mut found = BTreeMap::new();
     let mut bad = vec![];
     for iso in ["POL", "MNG"] {
         let me = d.find_country(iso).unwrap();
@@ -111,10 +115,10 @@ fn cards_work_at_home_and_keep_foreign_secrets() {
         let mut g = Game { engine: ni_server::new_engine(d.clone(), 5, "en"), meta };
         for _ in 0..3 { g.engine.step(&[]); }
         let v = Viewer { country: Some(me), omniscient: false };
-        let (n, slow) = walk(&g, v, me, &mut bad);
+        let (n, slow) = walk(&g, v, me, &mut bad, &mut found);
         println!("{iso}: {n} cards, the slowest {slow:.1} ms");
         let other = d.find_country("DEU").unwrap();
-        walk(&g, v, other, &mut bad);
+        walk(&g, v, other, &mut bad, &mut found);
         for (id, c) in d.concepts.iter().filter(|(_, c)| c.secret && c.kind == "metric") {
             let topic = match id.as_str() { "pillar_loyalty" | "pillar_power" => format!("{id}/army"), "office_competence" => format!("{id}/finance"), "grievance" => format!("{id}/workers"), "good.reserve" => format!("{id}/crude_oil"), _ => id.clone() };
             let Ok(r) = ni_server::cards::card(&g, v, &json!({"topic": topic, "subject": EntityRef::Country(other)})) else { continue };
@@ -126,6 +130,7 @@ fn cards_work_at_home_and_keep_foreign_secrets() {
             if ["parts", "facts", "changes"].iter().any(|k| !r[*k].as_array().unwrap().is_empty()) { bad.push(format!("{id} ({}) shows a foreign breakdown", c.kind)); }
         }
     }
+    println!("no value yet: {:?}", found.iter().filter(|x| !x.1).map(|x| x.0).collect::<Vec<_>>());
     bad.sort();
     bad.dedup();
     assert!(bad.is_empty(), "{} problems\n{}", bad.len(), bad.join("\n"));

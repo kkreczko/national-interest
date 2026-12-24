@@ -45,9 +45,9 @@ Result: `{id, kind, name, about, unit, good, subject, subject_name, home, money:
 - `home` is the country of the subject; links in texts and in `affects` are about that country.
 - `parts` add up to `value.now`, or to `total.value` when it is given. `residual` is the last part, named "other", when the model has one.
 - `unit` tells how to format numbers: `money` (millions of units, multiply by `money.per_unit`), `usd` (millions), `percent`, `percent0`, `rate`, `signed`, `points`, `people` (thousands), `weeks`, `months` and others listed in `client/ui/cards/card_body.gd`.
-- `knowledge` is `exact`, `estimate` (with `range` when it comes from our services) or `unknown`. An unknown card has a name, an explanation and links, but no numbers.
+- `knowledge` is `exact`, `estimate` (with `range` when it comes from our services) or `unknown`. An unknown card has a name, an explanation and links, but no numbers. When the player may know a metric but there is nothing to measure (a good nobody makes, no plot), the card is `exact` without `value` and `note` says so.
 - `levers` appear only for the player's own country. A lever with `action` opens the action form with `params`, the others open a panel.
-- An action also has `cost`, `minds: [{topic, name, value, text}]`, `success`, `warnings` and `blocked` with the reason why it cannot be done now. These need all required parameters in `params`. A policy has `minds` for a rise by a tenth of its range.
+- An action also has `cost`, `minds: [{topic, name, value, text}]`, `success`, `warnings` and `blocked` with the reason why it cannot be done now. Missing numbers, choices and flags take the values the form starts with, and then `sample` is `start`, or `money` when the player still chooses a sum, which `cost.money` leaves out. With any other required parameter missing none of these fields are given. A policy has `minds` for a rise by a tenth of its range.
 - Texts in `about` contain links `[[topic|words]]`.
 
 ## Economy (`economy.*`)

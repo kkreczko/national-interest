@@ -200,7 +200,7 @@ impl Look<'_> {
             "bad_loans" => Card::of(ratio(c.econ.bad_loans, c.econ.loans)).fact("#card.bad_value", c.econ.bad_loans, "money", "").fact("#concept.loans", c.econ.loans, "money", "loans"),
             "deposits" => Card::of(money::deposits(c)).fact("#concept.loans", c.econ.loans, "money", "loans"),
             "stock_index" => Card::of(m.stock_index).fact("#concept.business", m.business_confidence, "percent", "business"),
-            "stock_value" => { let v = finance()?; let mut card = Card::of(num(&v["stocks"]["value"])); card.parts = gather(v["stocks"]["top"].as_array()?.iter().map(|f| CardPart::new(f["name"].as_str().unwrap_or_default(), num(&f["value"])).topic(f["id"].as_str().unwrap_or_default())).collect(), "#card.others"); card }
+            "stock_value" => { let v = finance()?; let mut card = Card::of(num(&v["stocks"]["value"])); card.parts = gather(v["stocks"]["top"].as_array()?.iter().map(|f| CardPart::new(f["name"].as_str().unwrap_or_default(), num(&f["value"])).topic(f["id"].as_str().unwrap_or_default())).collect(), "#card.others"); let rest = card.value? - card.parts.iter().map(|p| p.value).sum::<f64>(); if rest > 1e-6 { card = card.part("#card.other_firms", rest, ""); } card }
             "fx" => Card::of(c.currency.per_usd * m.fx).past(c.history.get("fx").map(|v| v.iter().map(|x| *x as f64 * c.currency.per_usd).collect::<Vec<_>>()).unwrap_or_default()).told("#concept.fx_regime", format!("#regime.{}", money::regime_id(cur.regime)), format!("fx_regime/{}", money::regime_id(cur.regime)).as_str()).fact("#concept.fx_change", m.fx - 1.0, "signed", "fx_change"),
             "fx_change" => Card::of(m.fx - 1.0).past(c.history.get("fx").map(|v| v.iter().map(|x| *x as f64 - 1.0).collect::<Vec<_>>()).unwrap_or_default()).fact("#concept.fx", c.currency.per_usd * m.fx, "rate_usd", "fx").fact("#card.prices_since_start", m.cpi - 1.0, "signed", "inflation"),
             "fx_regime" => {
@@ -247,7 +247,7 @@ impl Look<'_> {
     fn good(&self, k: &str) -> Option<Card> {
         let (id, other) = self.ask.item.split_once(':').unwrap_or((self.ask.item, ""));
         let g = self.ctx.data.find_good(id)?.i();
-        let v = self.get("good", json!({"good": id}))?;
+        let Some(v) = self.get("good", json!({"good": id})) else { return Some(Card::default().note("card.no_data")) };
         let (e, x) = (&self.c.econ, &self.c.econ.x);
         let of = |k: &str| num(&v[k]);
         let link = |k: &str| format!("good.{k}/{id}");
@@ -334,7 +334,7 @@ impl Look<'_> {
             "balance" => Card::of(num(&v["exports_usd"]) - num(&v["imports_usd"])).part("#concept.trade.exports", num(&v["exports_usd"]), "trade.exports").part("#concept.trade.imports", -num(&v["imports_usd"]), "trade.imports"),
             "exports_to" => Card { facts: goods("exports", "exports")?, ..Card::of(num(&with()?["exports_usd"])) },
             "imports_from" => Card { facts: goods("imports", "imports")?, ..Card::of(num(&with()?["imports_usd"])) },
-            "good_exports" | "good_imports" => { let g = v["goods"].as_array()?.iter().find(|g| g["id"] == self.ask.item)?.clone(); let (key, side) = if k == "good_exports" { ("exports_usd", "buyers") } else { ("imports_usd", "suppliers") }; let more = self.get("good", json!({"good": self.ask.item}))?; Card { facts: more[side].as_array()?.iter().take(6).map(|s| CardPart::new(s["name"].as_str().unwrap_or_default(), num(&s["share"])).unit("percent").topic(s["id"].as_str().unwrap_or_default())).collect(), ..Card::of(num(&g[key])) }.note(if side == "buyers" { "card.buyers" } else { "card.suppliers" }) }
+            "good_exports" | "good_imports" => { let (key, side) = if k == "good_exports" { ("exports", "buyers") } else { ("imports", "suppliers") }; let Some(more) = self.get("good", json!({"good": self.ask.item})) else { return Some(Card::default().note("card.no_data")) }; Card { facts: more[side].as_array()?.iter().take(6).map(|s| CardPart::new(s["name"].as_str().unwrap_or_default(), num(&s["share"])).unit("percent").topic(s["id"].as_str().unwrap_or_default())).collect(), ..Card::of(num(&more[key]) / m.fx) }.note(if side == "buyers" { "card.buyers" } else { "card.suppliers" }) }
             _ => return None,
         })
     }
