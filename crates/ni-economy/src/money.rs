@@ -382,6 +382,7 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
     let mine = z.rate0 + (goal - z.rate0) * pace(goal - z.rate0);
     let next = cur.forced.unwrap_or(mine);
     let hold = if broken { 0.0 } else { z.hold };
+    if fixed(z.regime) && z.ids.len() > 1 { pool(w, &z.ids); }
     for i in &z.ids {
         let c = &mut w.countries[*i];
         let (target, now) = (aim(st, c), c.econ.m.inflation);
@@ -411,6 +412,19 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
     (step, next)
 }
 
+fn pool(w: &mut World, ids: &[usize]) {
+    let state: Vec<(f64, f64)> = ids.iter().map(|i| { let c = &w.countries[*i]; let month = (c.econ.m.imports / c.econ.m.fx / 12.0).max(1e-9); let owed = (c.econ.ledger.balance(c.econ.fx_dealer) / c.econ.m.fx).max(0.0); ((owed + 1.5 * month - usable(c)).max(0.0), (usable(c) - owed - 3.0 * month).max(0.0)) }).collect();
+    let (short, spare) = state.iter().fold((0.0, 0.0), |a, s| (a.0 + s.0, a.1 + s.1));
+    let moved = (0.5 * short).min(0.2 * spare);
+    if moved <= 1e-9 { return; }
+    for (i, (need, extra)) in ids.iter().zip(state) {
+        let v = moved * (need / short - extra / spare);
+        let c = &mut w.countries[*i];
+        change_reserves(c, v);
+        c.econ.x.foreign_assets -= v;
+    }
+}
+
 fn pace(gap: f64) -> f64 { (0.1 + 2.0 * (gap.abs() - 0.04).max(0.0)).min(0.3) }
 
 fn reserve_step(c: &mut Country, bought: f64, hold: f64) {
@@ -422,7 +436,7 @@ fn reserve_step(c: &mut Country, bought: f64, hold: f64) {
         change_reserves(c, -q);
     } else if bought < 0.0 { c.econ.ledger.issue(dealer, -bought * fx, Flow::AssetSale); change_reserves(c, -bought); }
     let bal = c.econ.ledger.balance(dealer);
-    let pegged = fixed(c.econ.x.cur.regime);
+    let pegged = fixed(c.econ.x.cur.regime) || c.econ.x.cur.regime == FxRegime::Union && hold >= 1.0;
     let spare = if pegged { 1.0 } else { ((months_of_imports(c) - 2.0) / 3.0).clamp(0.0, 1.0) * ((coverage(c) - 0.35) / 0.4).clamp(0.0, 1.0) };
     let v = bal * (0.05 + 0.5 * hold) * if bal > 0.0 { spare } else { 1.0 };
     if v > 0.0 {
