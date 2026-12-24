@@ -6,6 +6,13 @@ pub fn lead(p: &Politics) -> Option<u8> { p.government.coalition.first().copied(
 pub fn majority(p: &Politics) -> u32 { p.seats_total / 2 + 1 }
 pub fn lead_views(p: &Politics) -> Views { lead(p).and_then(|i| p.parties.get(i as usize)).map_or(p.center, |q| q.views) }
 pub fn valid(w: &World, c: CountryId, id: Option<PersonId>) -> Option<PersonId> { id.filter(|p| w.people.get(p.i()).is_some_and(|x| x.country == c && x.active())) }
+pub fn stand_in(w: &World, c: CountryId, coalition: &[u8]) -> Option<PersonId> {
+    w.people.iter().filter(|x| x.country == c && x.active()).max_by(|a, b| {
+        let rank = |x: &Person| (f64::from(x.party.is_some_and(|k| coalition.contains(&k))) * 2.0 + f64::from(x.office.is_some()), x.influence);
+        let (ra, rb) = (rank(a), rank(b));
+        ra.0.total_cmp(&rb.0).then(ra.1.total_cmp(&rb.1)).then(b.id.0.cmp(&a.id.0))
+    }).map(|x| x.id)
+}
 pub fn leader_name(w: &World, c: CountryId) -> String {
     let g = &w.country(c).politics.government;
     let n = valid(w, c, Some(g.leader)).filter(|p| g.leader_name.is_empty() || w.person(*p).name() == g.leader_name).map_or_else(|| g.leader_name.clone(), |p| w.person(p).name());
@@ -217,6 +224,7 @@ pub fn change(w: &mut World, ctx: &Ctx, c: CountryId, coalition: Vec<u8>, leader
     let date = w.date;
     let trend = ctx.data.countries[c.i()].ind("growth");
     let old_leader = leader_name(w, c);
+    let spare = stand_in(w, c, &coalition).map(|x| (x, w.person(x).name()));
     let co = w.country_mut(c);
     let orderly = matches!(reason, "election" | "term" | "succession");
     close_term(co, trend, date, reason);
@@ -226,6 +234,7 @@ pub fn change(w: &mut World, ctx: &Ctx, c: CountryId, coalition: Vec<u8>, leader
         (Some(x), Regime::Presidential) => (x.person, x.name.clone()),
         _ => head.map_or((None, String::new()), |i| (p.parties[i as usize].leader, p.parties[i as usize].leader_name.clone())),
     });
+    let (person, name) = match (person, spare) { (None, Some((x, n))) => (Some(x), n), (q, _) => (q, name) };
     p.government = Government { since: date, coalition, leader: person.unwrap_or_default(), leader_name: name, ..Default::default() };
     p.forming = None;
     p.delegated.clear();
