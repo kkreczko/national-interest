@@ -67,6 +67,19 @@ func _hover(chain: PackedStringArray) -> void:
 			_point(Cards.stack[i].get_global_rect().position + Vector2(40, 14))
 			await get_tree().create_timer(0.8).timeout
 
+func _power(x: Dictionary) -> void:
+	await get_tree().create_timer(1.5).timeout
+	for bar in get_tree().root.find_children("*", "GodBar", true, false):
+		bar.open_group(str(x.get("group", "")))
+		if x.has("power"):
+			bar.choose(str(x.power), x.get("params", {}))
+		for iso in x.get("states", []):
+			bar._states[Game.defs.countries.find_custom(func(c: Dictionary) -> bool: return c.iso3 == iso)] = true
+		for r in x.get("regions", []):
+			bar.paint(int(r), true)
+		await get_tree().create_timer(2.0).timeout
+		await _shot(OS.get_environment("NI_NAME") if OS.has_environment("NI_NAME") else "god")
+
 func _run() -> void:
 	var want := OS.get_environment("NI_ONLY").split(",", false)
 	if want.is_empty() or want.has("menu"):
@@ -111,6 +124,8 @@ func _run() -> void:
 		await get_tree().create_timer(2.0).timeout
 	if OS.has_environment("NI_LAYER"):
 		Game.show_layer(OS.get_environment("NI_LAYER"))
+	if OS.has_environment("NI_GOD"):
+		await _power(JSON.parse_string(OS.get_environment("NI_GOD")))
 	for w in want:
 		if w == "menu" or w == "scenarios":
 			continue

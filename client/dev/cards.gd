@@ -54,7 +54,7 @@ func _tour(iso: String) -> void:
 	await get_tree().create_timer(0.6).timeout
 	_where = iso + " top"
 	_walk(_hud().get("_figures"))
-	for name in PANELS:
+	for name in (OS.get_environment("NI_PANELS").split(",") if OS.has_environment("NI_PANELS") else PackedStringArray(PANELS)):
 		var probe: PanelBase = load("res://ui/panels/%s.gd" % name).new()
 		var all: Array = probe.tabs()
 		probe.free()

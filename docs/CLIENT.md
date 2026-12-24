@@ -62,3 +62,14 @@
 - A skin replaces the plate textures, not the layout or the colours of text. `Look.wear("marble")` swaps the texture of every live plate; the art is in `assets/ui/<skin>/` with the same file names as the default. Textures outside `Look.plate` must be hung with `Look.hang(style_box, "band")`, and nodes that draw by themselves take `Look.art(name)` and redraw on `Look.dressed`.
 - The top bar asks `people.skin` on every refresh, so the skin follows the save and the leader. The menu always uses the default.
 - The art comes from `tools/ui_art.py`; `python3 tools/ui_art.py skins` draws only the skins. A new skin needs an entry in `SKINS` there and in `Look.SKINS`, a `style_*` purchase in `data/people/interest.json` and texts.
+
+## Interventions and experiments
+
+- `ui/god/bar.gd` (`GodBar`) belongs to the HUD in observer and editor games: the strip at the bottom with time, the log and ten groups of powers, and the card of the chosen power on the right. The powers, their fields and ranges come from `god.powers`, so a new power needs no change here.
+- **Brush**: while a power with `brush` is chosen, `Game.brush` points at the bar. `map.gd` then gives it left clicks and strokes (`paint(region, begin, state)`) instead of selecting, and the wheel and the other buttons move the map as usual. A stroke that starts on a marked region erases, Shift takes the whole state, and a field of type `place` has a switch that paints the destination.
+- The bar asks `god.aim` and `action.preview` after every change and marks what will be hit: `call_group("map", "mark", hit, goal)`, red for the target and brass for the destination. `layers.gd` mixes the marks into the present map layer.
+- `ui/god/field.gd` builds one field, `ui/god/plan.gd` (`GodPlan`) keeps the draft of an experiment and writes targets and settings in words, `ui/god/lab.gd` is the experiments tab.
+- `NI_PANELS=tools` narrows the card check `dev/cards.tscn` to the named panels.
+- The Tools panel holds countries, the log of interventions (states, regions, persons and firms named there are links with cards, through `RichCard`), time (pace, going back to an autosave), experiments, editing in the editor, and the comparison of the algorithm with a language model.
+- Texts: `i18n/{pl,en}/god.json` for the interface, `data/i18n/{pl,en}/god.json` for the powers, `i18n/errors/god.json` for refusals.
+- Screenshots: `NI_MODE=observer NI_MAP=1 NI_GOD='{"power":"god.weather","params":{"sky":"drought"},"states":["ESP"],"regions":[40]}'` with the scene `dev/shots.tscn` opens the card and marks the target before the screenshot; `NI_ONLY=tools/deeds` shows the log.

@@ -20,6 +20,7 @@ var busy := false
 var selection := ""
 var layer := "political"
 var layer_args := {}
+var brush: Object = null
 var focus := -1
 var owners: Array = []
 var _borders := -1
@@ -117,6 +118,9 @@ func new_game(params: Dictionary) -> Dictionary:
 
 func load_game(file: String) -> Dictionary:
 	return await _entered(await Net.ask("game.load", {"file": file}))
+
+func rewind(file: String) -> Dictionary:
+	return await _entered(await Net.ask("game.rewind", {"file": file}))
 
 func _entered(r: Dictionary) -> Dictionary:
 	if r.ok:
