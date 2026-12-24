@@ -2501,6 +2501,7 @@
  },
  "majority": {
   "kind": "term",
+  "unit": "number",
   "panel": "cabinet",
   "tab": "government",
   "affects": [
