@@ -156,7 +156,7 @@ Ustalenia z 24.12.2026: Fable projektuje funkcje i robi okresowe audyty, pracę 
    - Wojna informacyjna: narracje jako byty, które się rozchodzą, konkurują i wygasają; media społecznościowe, farmy trolli, cenzura i jej koszty.
    - Kronika rozjazdu z historią: w startach historycznych gazeta i ocena końcowa pokazują, czym świat gracza różni się od prawdziwego przebiegu dziejów.
 
-### Stan kolejki (25.12.2026, rano)
+### Stan kolejki (24.12.2026, rano)
 
 Zrobione i scalone: wojna lądowa (`ni-military`), technologie (`ni-tech`), starty 2000/2008/2014/2022, organizacje międzynarodowe (`ni-nations/src/orgs`), pierwsza runda długiego okresu gospodarki. W toku: lotnictwo, flota, uderzenia strategiczne i broń jądrowa; religia, pandemie i pokolenia; widok taktyczny bitwy i wojna na mapie; druga runda gospodarki (podpięcie technologii, wzrost doganiający, zamówienia zbrojeniowe, blokada, kredyt Funduszu, starty historyczne, 40–50 lat).
 
