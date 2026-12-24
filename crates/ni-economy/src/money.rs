@@ -666,7 +666,10 @@ fn shrink(p: &mut Pnl, k: f64) { for v in [&mut p.revenue, &mut p.inputs, &mut p
 pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     if !(k.is_finite() && k > 0.0) || k == 1.0 { return; }
     for p in w.network.projects.iter_mut().filter(|p| p.owner == id) { for v in [&mut p.cost, &mut p.spent, &mut p.price] { *v /= k; } }
-    let Country { regions, firms, econ, .. } = w.country_mut(id);
+    let Country { regions, firms, econ, history, .. } = w.country_mut(id);
+    for key in ["gdp", "cpi", "wage", "fx", "exports", "imports", "revenue", "spending", "debt"] { if let Some(v) = history.get_mut(key) { v.iter_mut().for_each(|q| *q = (*q as f64 / k) as f32); } }
+    econ.x.cur.history.iter_mut().for_each(|h| h[0] /= k);
+    econ.x.homes.history.iter_mut().for_each(|h| h[1] *= k);
     let Econ { ledger, bank, plants, price, loans, bad_loans, bank_equity, m, x, .. } = econ;
     let last = ledger.open(AccKind::Bank, false);
     for n in 0..last.0 {
@@ -725,7 +728,10 @@ pub fn reforms(_st: &Stat, w: &mut World) {
 }
 
 pub fn redenominate(w: &mut World, id: CountryId, zeros: i32, cause: Option<CauseId>) {
-    rescale(w, id, 10f64.powi(zeros));
+    let c = w.country_mut(id);
+    let grown = (c.econ.m.cpi.max(1e-9).log10().floor() as i32).clamp(0, zeros);
+    c.currency.per_usd /= 10f64.powi(zeros - grown);
+    rescale(w, id, 10f64.powi(grown));
     let cause = cause.unwrap_or_else(|| w.cause(Some(id), "cause.price_spiral", args! {}, false));
     let x = &mut w.country_mut(id).econ.x;
     x.expected = 0.7 * x.expected;
