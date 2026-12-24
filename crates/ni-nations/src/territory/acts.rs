@@ -145,7 +145,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         "request_land" => {
             let t = other(w, ctx, cmd)?;
-            let r = mine(w, t, place(w, ctx, cmd, "region")?).map_err(|e| if e == "this region does not belong to us" { "this region does not belong to the addressee".to_string() } else { e })?;
+            let r = mine(w, t, place(w, ctx, cmd, "region")?).map_err(|e| if e == "this region is not ours" { "this region does not belong to the addressee".to_string() } else { e })?;
             let price = cmd.opt_num("price", 0.0).clamp(0.0, 0.5);
             let v = give(w, ctx, t, r, me, price * usd(w, me));
             if !answers_himself(w, t) { p.success = Some(chance(sum(&v))); }
@@ -156,7 +156,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "swap_land" => {
             let t = other(w, ctx, cmd)?;
             let r = mine(w, me, place(w, ctx, cmd, "region")?)?;
-            let q = mine(w, t, place(w, ctx, cmd, "other")?).map_err(|e| if e == "this region does not belong to us" { "this region does not belong to the addressee".to_string() } else { e })?;
+            let q = mine(w, t, place(w, ctx, cmd, "other")?).map_err(|e| if e == "this region is not ours" { "this region does not belong to the addressee".to_string() } else { e })?;
             if c.capital == r { return Err("we will not give up the capital".into()); }
             let mut v = take(w, ctx, t, r, 0.0);
             v.extend(give(w, ctx, t, q, me, 0.0));
