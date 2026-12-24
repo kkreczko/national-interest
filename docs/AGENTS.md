@@ -1,7 +1,7 @@
 # Zasady dla osób i agentów piszących moduły
 
 - Najpierw przeczytaj `docs/PLAN.md`, `docs/SPEC.md` (szczególnie §3, §5, §9, §10), `docs/DATA.md` i cały `crates/ni-core/src`.
-- Pracujesz w jednym drzewie roboczym razem z innymi. Zmieniasz tylko swoje ścieżki. Nie używasz `git stash`, `git reset`, `git checkout` na cudzych plikach ani `git add -A`. Własne `CARGO_TARGET_DIR=target/<moduł>`, testy tylko swojego crate'a (`-j 3`, bo inni też budują).
+- Pracujesz w jednym drzewie roboczym razem z innymi. Zmieniasz tylko swoje ścieżki. Nie używasz `git stash`, `git reset`, `git checkout` na cudzych plikach ani `git add -A`. Budujesz i testujesz wyłącznie przez `tools/build.sh <argumenty cargo>` (jedna wspólna blokada na cały komputer, limit pamięci, `JOBS=4`); nigdy gołym `cargo`. Skrypt sam wybiera katalog wyników: główne drzewo buduje do `target/shared`, a każde dodatkowe drzewo robocze (`git worktree`) do własnego `<drzewo>/target/shared`, żeby kod z różnych drzew się nie mieszał. W dodatkowym drzewie wołaj skrypt z głównego drzewa pełną ścieżką. Dużych plików nie trzymaj w `/tmp` (to pamięć RAM).
 - Jeżeli `data/world` jeszcze nie ma, zacznij od kodu; pliki pojawią się wkrótce. Nie twórz ich sam.
 - Realizm przed prostotą, ale każdy mechanizm ma być widoczny dla gracza (przez zdarzenie, `Explain` albo panel) i mieć wpływ na inne systemy. Nie dodawaj mechanizmu, którego nic nie czyta.
 - Żadnych stałych losowych szans tam, gdzie decyzja wynika z motywu, możliwości i okoliczności. Losowość tylko z `ctx.rng`.
