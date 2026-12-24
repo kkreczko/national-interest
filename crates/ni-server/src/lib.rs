@@ -1,5 +1,6 @@
 pub mod ai;
 pub mod batch;
+pub mod cards;
 pub mod game;
 pub mod net;
 pub mod programme;

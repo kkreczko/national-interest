@@ -1,0 +1,339 @@
+extends Node
+
+const PANELS := ["cabinet", "economy", "budget"]
+const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steel"}], ["economy", {"tab": "firms", "firm": ""}]]
+var _wrong: Array[String] = []
+var _seen := {}
+var _number := RegEx.create_from_string("[−-]?[0-9][0-9\u00a0,]*(\\.[0-9]+)?")
+var _slow := 0.0
+var _where := ""
+
+func _ready() -> void:
+	get_window().size = Vector2i(1600, 900)
+	add_child(load("res://ui/ui.tscn").instantiate())
+	Game.notice.connect(func(t: String, bad: bool) -> void:
+		if bad:
+			_fail("message: " + t))
+	Game.defs_ready.connect(_run)
+	Net.start_local()
+
+func _fail(s: String) -> void:
+	var line := "%s: %s" % [_where, s] if _where != "" else s
+	if not line in _wrong:
+		_wrong.append(line)
+
+func _run() -> void:
+	var setups := OS.get_environment("NI_CARDS") if OS.has_environment("NI_CARDS") else "POL:play,MNG:observer"
+	for setup in setups.split(",", false):
+		var iso := setup.get_slice(":", 0)
+		I18n.lang = "en"
+		I18n.changed.emit()
+		var mode := setup.get_slice(":", 1) if setup.contains(":") else "play"
+		await Game.new_game({"mode": mode, "country": iso, "lang": "en", "turn_months": 1, "seed": 7, "name": "Cards"})
+		if mode != "play":
+			for i in Game.defs.countries.size():
+				if Game.defs.countries[i].iso3 == iso:
+					Game.set_focus(i)
+		for i in maxi(1, int(OS.get_environment("NI_TURNS"))):
+			Game.end_turn()
+			await Game.turn_finished
+		_seen = {}
+		await _tour(iso)
+		await _ask(iso, "en")
+		await Net.ask("game.settings", {"lang": "pl"})
+		await _ask(iso, "pl")
+		await Net.ask("game.settings", {"lang": "en"})
+	await _hands()
+	for w in _wrong:
+		print("WRONG ", w)
+	print("cards checked, problems: %d, the slowest answer: %.1f ms" % [_wrong.size(), _slow])
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	get_tree().quit(1 if not _wrong.is_empty() else 0)
+
+func _tour(iso: String) -> void:
+	await get_tree().create_timer(0.6).timeout
+	_where = iso + " top"
+	_walk(_hud().get("_figures"))
+	for name in PANELS:
+		var probe: PanelBase = load("res://ui/panels/%s.gd" % name).new()
+		var all: Array = probe.tabs()
+		probe.free()
+		for t in all:
+			await _visit(iso, name, {"tab": t})
+	for x in DEEP:
+		var a: Dictionary = x[1].duplicate()
+		if a.has("firm"):
+			var r: Dictionary = await Net.ask("economy.firms", {"country": Game.me(), "limit": 1})
+			if not r.ok or r.result.firms.is_empty():
+				continue
+			a.firm = str(r.result.firms[0].id) if str(r.result.firms[0].id).begins_with("firm:") else "firm:%s" % r.result.firms[0].id
+		await _visit(iso, x[0], a)
+	_where = ""
+
+func _hud() -> Hud:
+	return get_tree().root.find_children("*", "Hud", true, false)[0]
+
+func _visit(iso: String, name: String, a: Dictionary) -> void:
+	_where = "%s %s/%s%s" % [iso, name, a.tab, "+" if a.size() > 1 else ""]
+	Game.open_panel.emit(name, a)
+	var panel: PanelBase = _hud().get("_panel")
+	for i in 200:
+		await get_tree().process_frame
+		if i > 4 and panel.body.get_child_count() > 0 and not panel.body.get_children().any(func(c: Node) -> bool: return c.has_meta("old")):
+			break
+	await get_tree().create_timer(0.25).timeout
+	_walk(panel.body)
+
+func _walk(n: Node) -> void:
+	if n is Control and not n.visible or n.has_meta("card_skip"):
+		return
+	if n is Control and n.has_meta("card"):
+		_note(n)
+		for c in n.get_children():
+			_inside(c)
+		return
+	if n is Label and n.text.strip_edges() != "":
+		var heading: bool = n.get_theme_font("font") == Look.caps_bold or n.get_theme_font("font") == Look.serif_bold
+		if _number.search(n.text) or n.autowrap_mode == TextServer.AUTOWRAP_OFF and not heading:
+			_fail("no card for the text \"%s\"" % n.text.left(60))
+	elif n is Bar or n is LineChart:
+		_fail("no card for a %s next to \"%s\"" % ["bar" if n is Bar else "chart", _near(n)])
+	elif n is Button and not n is OptionButton:
+		_fail("no card for the button \"%s\"" % n.text)
+	for c in n.get_children():
+		_walk(c)
+
+func _inside(n: Node) -> void:
+	if n.has_meta("card"):
+		_note(n)
+	for c in n.get_children():
+		_inside(c)
+
+func _near(n: Node) -> String:
+	for x in n.get_parent().find_children("*", "Label", true, false):
+		return x.text.left(40)
+	return "?"
+
+func _note(n: Control) -> void:
+	var topic := str(n.get_meta("card"))
+	var subject := Cards.subject_of(n)
+	var key := topic + "|" + subject
+	var shown := ""
+	var labels: Array = [n] if n is Label else n.find_children("*", "Label", true, false)
+	for l in labels:
+		if l.get_theme_font("font") == Look.condensed_bold and _number.search(l.text):
+			shown = l.text
+			break
+	if not _seen.has(key):
+		_seen[key] = {"topic": topic, "subject": subject, "params": n.get_meta("card_params", {}), "where": _where, "shown": []}
+	if shown != "" and not shown in _seen[key].shown:
+		_seen[key].shown.append(shown)
+
+func _value(s: String) -> Array:
+	var m := _number.search(s)
+	if m == null:
+		return []
+	var body := m.get_string().replace(",", "").replace("\u00a0", "")
+	var minus := body.begins_with("−") or body.begins_with("-")
+	body = body.lstrip("−-")
+	var scale := 1.0
+	for u in [["unit.trillion", 1e6], ["unit.billion", 1e3]]:
+		if (" " + Kit.t(u[0])) in s:
+			scale = u[1]
+	var step := pow(10.0, -float(body.get_slice(".", 1).length() if body.contains(".") else 0)) * scale
+	return [body.to_float() * scale * (-1.0 if minus else 1.0), step]
+
+func _ask(iso: String, lang: String) -> void:
+	_where = "%s %s" % [iso, lang]
+	var todo: Array = _seen.values()
+	var done := {}
+	var asked := 0
+	while not todo.is_empty():
+		var x: Dictionary = todo.pop_back()
+		var key: String = x.topic + "|" + x.subject
+		if done.has(key):
+			continue
+		done[key] = true
+		asked += 1
+		var q := {"topic": x.topic, "subject": x.subject}
+		if not x.params.is_empty():
+			q.params = x.params
+		var clock := Time.get_ticks_usec()
+		var r: Dictionary = await Net.ask("explain.card", q)
+		_slow = maxf(_slow, (Time.get_ticks_usec() - clock) / 1000.0)
+		var tag: String = "%s (%s)" % [x.topic, x.where]
+		if not r.ok:
+			_fail("%s: %s" % [tag, r.error])
+			continue
+		_texts(tag, r.result)
+		_sums(tag, r.result)
+		if lang == "en":
+			_same(tag, r.result, x.shown)
+		var home := str(r.result.get("home", x.subject))
+		for t in RichCard.topics(str(r.result.about)) + r.result.affects.map(func(a: Dictionary) -> String: return a.topic):
+			todo.append({"topic": str(t), "subject": home, "params": {}, "where": "link in " + str(x.topic), "shown": []})
+		for list in [r.result.parts, r.result.facts]:
+			for p in list:
+				if p.has("topic"):
+					todo.append({"topic": str(p.topic), "subject": x.subject, "params": {}, "where": "part of " + str(x.topic), "shown": []})
+		for l in r.result.levers:
+			if l.has("topic"):
+				todo.append({"topic": str(l.topic), "subject": home, "params": l.get("params", {}), "where": "lever in " + str(x.topic), "shown": []})
+	print("%s %s: %d cards on screen, %d with links" % [iso, lang, _seen.size(), asked])
+	_where = ""
+
+func _texts(tag: String, r: Dictionary) -> void:
+	var all: Array = [r.name, r.about]
+	for list in ["parts", "facts", "changes", "affects", "levers"]:
+		for x in r[list]:
+			for f in ["name", "text", "cause"]:
+				if x.get(f) != null:
+					all.append(x[f])
+	var key := RegEx.create_from_string("^#?[a-z_]+(\\.[a-z_0-9]+)+$")
+	for s in all:
+		if str(s).strip_edges() == "" or key.search(str(s)):
+			_fail("%s: missing text %s" % [tag, s])
+		if str(s).contains("{") and str(s).contains("}"):
+			_fail("%s: unfilled text %s" % [tag, s])
+
+func _sums(tag: String, r: Dictionary) -> void:
+	if r.parts.is_empty():
+		return
+	var whole: float = float(r.total.value) if r.has("total") else float(r.value.get("now", 0.0))
+	var sum := 0.0
+	var size := 0.0
+	for p in r.parts:
+		sum += float(p.value)
+		size += absf(float(p.value))
+	if absf(sum - whole) > 0.01 * maxf(absf(whole), 1e-6):
+		_fail("%s: parts give %f, the value is %f" % [tag, sum, whole])
+	if absf(float(r.get("residual", 0.0))) > 0.25 * size:
+		_fail("%s: unexplained %f of %f" % [tag, r.residual, whole])
+
+func _same(tag: String, r: Dictionary, shown: Array) -> void:
+	if not r.has("value") or r.value.get("now") == null:
+		return
+	var card := _value(CardBody.show(float(r.value.now), r.unit, r.money))
+	for s in shown:
+		var screen := _value(s)
+		if screen.is_empty() or card.is_empty():
+			continue
+		if absf(absf(screen[0]) - absf(card[0])) > 0.6 * (screen[1] + card[1]) + 0.004 * absf(card[0]):
+			_fail("%s: the screen says %s, the card %s" % [tag, s, CardBody.show(float(r.value.now), r.unit, r.money)])
+
+func _move(to: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = to
+	e.global_position = to
+	get_viewport().push_input(e, true)
+
+func _stay(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+func _press(code: Key) -> void:
+	for on in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = on
+		get_viewport().push_input(e, true)
+
+func _spot(c: Control) -> Vector2:
+	return c.get_global_rect().get_center()
+
+func _hands() -> void:
+	if Game.mode() != "play" or not Game.has_game():
+		await Game.new_game({"mode": "play", "country": "POL", "lang": "en", "turn_months": 1, "seed": 7, "name": "Cards"})
+		await _stay(0.6)
+	_where = "hands"
+	Cards.delay = 0.15
+	Cards.rest = true
+	Game.open_panel.emit("cabinet", {"tab": "government"})
+	await _stay(0.8)
+	var figures: Array = _hud().get("_figures").get_children()
+	var room := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	for f in figures:
+		_move(_spot(f))
+		await _stay(0.45)
+		if Cards.stack.size() != 1:
+			_fail("no card over the figure %s" % f.get_meta("card"))
+			continue
+		var r: Rect2 = Cards.stack[0].get_global_rect()
+		if not room.encloses(r) or r.has_point(_spot(f)):
+			_fail("the card of %s is under the pointer or off screen: %s" % [f.get_meta("card"), r])
+	var first: Control = figures[0]
+	_move(_spot(first))
+	await _stay(0.4)
+	var card: CardView = Cards.stack[0] if not Cards.stack.is_empty() else null
+	if card == null:
+		return
+	var a := _spot(first)
+	var b := card.get_global_rect().position + Vector2(60, 20)
+	for i in 12:
+		_move(a.lerp(b, i / 11.0))
+		await get_tree().process_frame
+		if Cards.stack.is_empty() or Cards.stack[0] != card:
+			_fail("the card flickers between the figure and the card")
+			break
+	await _stay(0.7)
+	if Cards.stack.is_empty() or Cards.stack[0].pinned != 1:
+		_fail("resting on a card does not frame it")
+		return
+	for level in range(1, 5):
+		var at := _link(Cards.stack[-1])
+		if at == Vector2.ZERO:
+			_fail("no link in the card %s" % Cards.stack[-1].topic)
+			break
+		_move(at)
+		await _stay(0.5)
+		if Cards.stack.size() != level + 1:
+			_fail("level %d did not open, open cards: %d" % [level, Cards.stack.size()])
+			break
+		var r: Rect2 = Cards.stack[-1].get_global_rect()
+		if not room.encloses(r):
+			_fail("level %d is off screen: %s" % [level, r])
+		_move(r.position + Vector2(40, 16))
+		await _stay(0.75)
+	print("nested cards: ", Cards.stack.map(func(v: CardView) -> String: return v.topic))
+	var deep := Cards.stack.size()
+	_press(KEY_ESCAPE)
+	await _stay(0.1)
+	if Cards.stack.size() != deep - 1:
+		_fail("Esc closed %d cards" % (deep - Cards.stack.size()))
+	if not _hud().is_open():
+		_fail("Esc on a card closed the panel too")
+	_press(KEY_T)
+	_move(Vector2(1500, 600))
+	await _stay(0.9)
+	if Cards.stack.size() != deep - 1:
+		_fail("cards kept with T closed by themselves")
+	while not Cards.stack.is_empty():
+		_press(KEY_ESCAPE)
+		await get_tree().process_frame
+	_move(_spot(first))
+	await _stay(0.5)
+	_move(Vector2(1500, 600))
+	await _stay(0.6)
+	if not Cards.stack.is_empty():
+		_fail("the card stays after the pointer has left")
+	var act: Control = null
+	for x in _hud().get("_panel").body.find_children("*", "Button", true, false):
+		if str(x.get_meta("card", "")).begins_with("action.") and x.is_visible_in_tree() and room.has_point(_spot(x)):
+			act = x
+			break
+	if act:
+		_move(_spot(act))
+		await _stay(0.6)
+		if Cards.stack.size() != 1:
+			_fail("no card over the button " + act.text)
+	Cards.close_all()
+	_where = ""
+
+func _link(v: CardView) -> Vector2:
+	var area := v.get_global_rect()
+	for r in v.find_children("*", "RichCard", true, false):
+		for w in r.words:
+			var p: Vector2 = r.global_position + w.rect.get_center()
+			if w.topic != "" and area.has_point(p) and not Cards.stack.any(func(o: CardView) -> bool: return Cards.stack.find(o) > Cards.stack.find(v) and o.holds(p)):
+				return p
+	return Vector2.ZERO

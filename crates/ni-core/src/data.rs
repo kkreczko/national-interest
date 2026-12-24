@@ -82,6 +82,7 @@ pub struct GameData {
     pub countries: Vec<CountryDef>, pub regions: Vec<RegionDef>, pub network: NetworkDef,
     pub book: crate::model::LawBook,
     pub dormant: Vec<DormantDef>,
+    pub concepts: crate::card::Concepts,
     good_ix: BTreeMap<String, GoodId>, industry_ix: BTreeMap<String, IndustryId>, policy_ix: BTreeMap<String, PolicyId>,
     country_ix: BTreeMap<String, CountryId>, region_ix: BTreeMap<String, RegionId>,
     texts: Map<Map<String>>,
@@ -151,6 +152,7 @@ impl GameData {
         let mut dormant: Vec<DormantDef> = if states.exists() { read_era(root, start, "dormant.json", |x| x["iso3"].as_str().unwrap_or_default().into())? } else { vec![] };
         dormant.retain(|k| countries.iter().all(|c| c.iso3 != k.iso3));
         let book = crate::model::LawBook { institutions: read(root.join("politics/institutions.json"))?, matters: read(root.join("politics/matters.json"))? };
+        let concepts = crate::card::Concepts::new(read(root.join("concepts.json"))?);
         let mut texts: Map<Map<String>> = BTreeMap::new();
         for lang in ["pl", "en"] {
             let mut all = BTreeMap::new();
@@ -173,7 +175,7 @@ impl GameData {
             policy_ix: index(&policies, |x| &x.id).into_iter().map(|(k, i)| (k, PolicyId(i as u16))).collect(),
             country_ix: index(&countries, |x| &x.iso3).into_iter().map(|(k, i)| (k, CountryId(i as u16))).collect(),
             region_ix: index(&regions, |x| &x.id).into_iter().map(|(k, i)| (k, RegionId(i as u16))).collect(),
-            root: root.to_path_buf(), start, goods, industries, policies, countries, regions, network, book, dormant, texts,
+            root: root.to_path_buf(), start, goods, industries, policies, countries, regions, network, book, dormant, concepts, texts,
         };
         for r in &d.regions { if d.find_country(&r.iso3).is_none() { return Err(format!("region {} belongs to an unknown country {}", r.id, r.iso3)); } }
         Ok(d)

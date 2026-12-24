@@ -71,7 +71,7 @@ func _build_top() -> void:
 		await Net.ask("game.settings", {"turn_months": options[i]})
 		Game.refresh())
 	Look.dress(length, "night")
-	length.tooltip_text = Kit.t("ui.turn.about")
+	Cards.attach(length, "turn")
 	length.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_top.add_child(length)
 	Look.dress(_turn, "seal")
@@ -236,6 +236,7 @@ func _refresh() -> void:
 	n.add_theme_font_override("font", Look.caps_bold)
 	n.add_theme_color_override("font_color", Look.IVORY)
 	n.add_theme_color_override("font_hover_color", Look.BRASS)
+	Cards.attach(n, "country:%d" % c)
 	names.add_child(n)
 	names.add_child(Kit.text(I18n.date(Game.date()) + ("" if Game.mode() == "play" else " · " + Kit.t("mode." + Game.mode())), 16, Look.BRASS, Look.caps))
 	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -247,28 +248,23 @@ func _refresh() -> void:
 	var x: Dictionary = r.result
 	var m: Dictionary = x.macro
 	if x.has("treasury"):
-		_figure("treasury", I18n.local(x.treasury, c), Look.IVORY if x.treasury > 0 else Look.BRIGHT_RED, "", "budget")
+		_figure("treasury", I18n.local(x.treasury, c), Look.IVORY if x.treasury > 0 else Look.BRIGHT_RED, "budget")
 	var balance: float = (m.revenue - m.spending) / maxf(m.gdp, 1e-9)
-	_figure("balance", Kit.signed(balance) + "%", Look.score_night(balance * 25), "", "budget")
-	_figure("growth", Kit.signed(m.growth) + "%", Look.score_night(m.growth * 20), "growth", "economy")
-	_figure("inflation", I18n.percent(m.inflation), Look.score_night(-(m.inflation - 0.03) * 12), "inflation", "economy")
-	_figure("unemployment", I18n.percent(m.unemployment), Look.score_night(-(m.unemployment - 0.06) * 12), "unemployment", "economy")
-	_figure("approval", I18n.percent(x.politics.approval, 0), Look.score_night(x.politics.approval * 2 - 1), "approval", "society")
-	_figure("stability", I18n.percent(x.politics.stability, 0), Look.score_night(x.politics.stability * 2 - 1), "stability", "cabinet")
+	_figure("balance", Kit.signed(balance) + "%", Look.score_night(balance * 25), "budget")
+	_figure("growth", Kit.signed(m.growth) + "%", Look.score_night(m.growth * 20), "economy")
+	_figure("inflation", I18n.percent(m.inflation), Look.score_night(-(m.inflation - 0.03) * 12), "economy")
+	_figure("unemployment", I18n.percent(m.unemployment), Look.score_night(-(m.unemployment - 0.06) * 12), "economy")
+	_figure("approval", I18n.percent(x.politics.approval, 0), Look.score_night(x.politics.approval * 2 - 1), "society")
+	_figure("stability", I18n.percent(x.politics.stability, 0), Look.score_night(x.politics.stability * 2 - 1), "cabinet")
 	if x.politics.has("capital"):
-		_figure("capital", "%s (+%s)" % [I18n.num(x.politics.capital, 0), I18n.num(x.politics.capital_gain, 1)], Look.BRASS, "", "law")
+		_figure("capital", "%s (+%s)" % [I18n.num(x.politics.capital, 0), I18n.num(x.politics.capital_gain, 1)], Look.BRASS, "law")
 	if x.has("services"):
-		_figure("covert", I18n.num(x.services.points, 0), Look.IVORY, "", "intel")
+		_figure("covert", I18n.num(x.services.points, 0), Look.IVORY, "intel")
 	if _panel and _drawer.visible:
 		_panel.reload()
 
-func _figure(key: String, value: String, color: Color, metric: String, panel: String) -> void:
-	var b := FigureButton.new()
-	b.metric = metric
-	b.key = key
-	b.add_child(Kit.number(value, color, 21))
-	var l := Kit.text(Kit.t("top." + key), 14, Look.IVORY_DIM)
-	b.add_child(l)
+func _figure(key: String, value: String, color: Color, panel: String) -> void:
+	var b := FigureButton.create(key, [Kit.number(value, color, 21), Kit.text(Kit.t("top." + key), 14, Look.IVORY_DIM)])
 	b.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			open(panel))

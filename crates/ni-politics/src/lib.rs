@@ -2,6 +2,7 @@ mod actions;
 mod agenda;
 mod appeal;
 pub mod brand;
+mod card;
 pub mod crisis;
 mod drive;
 mod elections;
@@ -91,5 +92,6 @@ impl System for PoliticsSystem {
         out
     }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { let mut v = agenda::candidates(w, ctx, actor); v.extend(moves::candidates(w, ctx, actor)); v.extend(drive::candidates(w, ctx, actor)); v.extend(succession::candidates(w, ctx, actor)); v }
+    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { card::card(w, ctx, ask) }
     fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { powers::view::query(w, ctx, viewer, method, params).or_else(|| query::query(w, ctx, viewer, method, params)) }
 }

@@ -1,0 +1,3698 @@
+{
+ "acting.*": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "succession",
+  "name": "acting.{}"
+ },
+ "approval": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "government",
+  "history": "approval",
+  "changes": "approval",
+  "intel": "approval",
+  "inside": true,
+  "affects": [
+   "+legitimacy",
+   "+stability",
+   "+capital_gain",
+   "-coup_risk",
+   "-revolt",
+   "-radicalism"
+  ],
+  "levers": [
+   "action:politics.address",
+   "action:society.campaign",
+   "action:politics.campaign",
+   "policy:propaganda"
+  ]
+ },
+ "assessment": {
+  "kind": "metric",
+  "unit": "score",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "assessment"
+ },
+ "asset": {
+  "kind": "metric",
+  "unit": "usd",
+  "panel": "budget",
+  "tab": "currency",
+  "item": "asset.{}",
+  "affects": [
+   "+reserves"
+  ],
+  "levers": [
+   "action:economy.reserve_mix"
+  ]
+ },
+ "bad_loans": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "economy",
+  "tab": "finance",
+  "affects": [
+   "-bank_health"
+  ],
+  "levers": [
+   "action:economy.rescue_bank"
+  ]
+ },
+ "balance": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "budget",
+  "tab": "revenue",
+  "affects": [
+   "-debt",
+   "+treasury",
+   "-spread"
+  ],
+  "levers": [
+   "panel:budget/taxes",
+   "panel:budget/spending",
+   "policy:vat",
+   "policy:income_tax_mid"
+  ]
+ },
+ "balance_gdp": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "budget",
+  "tab": "revenue",
+  "affects": [
+   "-debt_gdp",
+   "-spread",
+   "+rollout_speed"
+  ],
+  "levers": [
+   "panel:budget/taxes",
+   "panel:budget/spending",
+   "policy:vat",
+   "policy:income_tax_mid"
+  ]
+ },
+ "bank_bonds": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "bank",
+  "affects": [
+   "-bond_yield"
+  ],
+  "levers": [
+   "action:economy.bond_program",
+   "action:economy.print_money"
+  ]
+ },
+ "bank_bonds_gdp": {
+  "kind": "metric",
+  "unit": "percent",
+  "panel": "budget",
+  "tab": "bank",
+  "affects": [
+   "-bond_yield"
+  ],
+  "levers": [
+   "action:economy.bond_program"
+  ]
+ },
+ "bank_health": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "finance",
+  "affects": [
+   "-panic",
+   "-loan_rate",
+   "+home.new"
+  ],
+  "levers": [
+   "action:economy.rescue_bank",
+   "policy:bank_capital"
+  ]
+ },
+ "bank_pressure": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "budget",
+  "tab": "bank",
+  "affects": [
+   "-credibility",
+   "-policy_rate"
+  ],
+  "levers": [
+   "action:economy.pressure_bank"
+  ]
+ },
+ "black_market": {
+  "kind": "term",
+  "panel": "economy",
+  "tab": "market",
+  "levers": [
+   "policy:audit_small"
+  ]
+ },
+ "bond_buying": {
+  "kind": "term",
+  "panel": "budget",
+  "tab": "bank",
+  "affects": [
+   "-bond_yield",
+   "-loan_rate"
+  ],
+  "levers": [
+   "action:economy.bond_program"
+  ]
+ },
+ "bond_yield": {
+  "kind": "metric",
+  "unit": "rate",
+  "good": -1,
+  "panel": "budget",
+  "tab": "revenue",
+  "history": "bond_yield",
+  "affects": [
+   "+interest",
+   "+home.rate"
+  ],
+  "levers": [
+   "action:economy.bond_program",
+   "action:economy.set_rate"
+  ]
+ },
+ "budget.*": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.{}",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.administration": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.administration",
+  "levers": [
+   "policy:spend_administration",
+   "policy:public_wages"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.aid_received": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.aid_received",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.audit_fines": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.audit_fines",
+  "levers": [
+   "policy:audit_large",
+   "policy:audit_small",
+   "action:economy.inspect_firm"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.bailouts": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.bailouts",
+  "levers": [
+   "action:economy.rescue_bank",
+   "action:economy.rescue_firm"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.bank_levy": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.bank_levy",
+  "levers": [
+   "policy:bank_levy"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.bond_interest": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.bond_interest",
+  "levers": [
+   "action:economy.bond_program"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.bond_interest_home": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.bond_interest_home",
+  "levers": [
+   "action:economy.bond_program"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.capital_gains_tax": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.capital_gains_tax",
+  "levers": [
+   "policy:capital_gains_tax"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.carbon_tax": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.carbon_tax",
+  "levers": [
+   "policy:carbon_tax"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.children": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.children",
+  "levers": [
+   "policy:child_benefit"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.churches": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.churches",
+  "levers": [
+   "action:society.clergy"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.climate": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.climate",
+  "levers": [
+   "action:climate.prepare"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.corporate_tax": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.corporate_tax",
+  "levers": [
+   "policy:corporate_tax",
+   "policy:audit_large"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.covert": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.covert",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.crypto_mining": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.crypto_mining",
+  "levers": [
+   "action:economy.crypto_mine"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.culture": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.culture",
+  "levers": [
+   "policy:spend_culture"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.customs": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.customs",
+  "levers": [
+   "policy:tariff_general"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.dividends": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.dividends",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.education": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.education",
+  "levers": [
+   "policy:spend_education",
+   "policy:public_wages"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.eu_funds": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.eu_funds",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.excise": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.excise",
+  "levers": [
+   "policy:excise_fuel",
+   "policy:excise_alcohol_tobacco"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.fees": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.fees",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.foreign_aid": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.foreign_aid",
+  "levers": [
+   "policy:spend_foreign_aid",
+   "action:nations.aid"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.health": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.health",
+  "levers": [
+   "policy:spend_health",
+   "policy:public_wages"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.health_crisis": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.health_crisis",
+  "levers": [
+   "action:society.health_policy"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.housing": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.housing",
+  "levers": [
+   "policy:spend_housing"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.income_tax": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.income_tax",
+  "levers": [
+   "policy:income_tax_low",
+   "policy:income_tax_mid",
+   "policy:income_tax_high"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.infrastructure": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.infrastructure",
+  "levers": [
+   "policy:spend_infrastructure"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.intelligence": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.intelligence",
+  "levers": [
+   "policy:spend_intelligence"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.investments": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.investments",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.law_benefits": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.law_benefits",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.law_compensation": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.law_compensation",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.law_levies": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.law_levies",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.military": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.military",
+  "levers": [
+   "policy:spend_military"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.military_extra": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.military_extra",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.mortgage_help": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.mortgage_help",
+  "levers": [
+   "policy:mortgage_subsidy"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.one_off": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.one_off",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.other_transfers": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.other_transfers",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.pensions": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.pensions",
+  "levers": [
+   "policy:pension_level",
+   "policy:retirement_age"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.police": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.police",
+  "levers": [
+   "policy:spend_police"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.privatization": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.privatization",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.programs": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.programs",
+  "levers": [
+   "panel:cabinet/delivery"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.projects": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.projects",
+  "levers": [
+   "action:economy.project"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.property_tax": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.property_tax",
+  "levers": [
+   "policy:property_tax"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.refugees": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.refugees",
+  "levers": [
+   "action:society.refugees"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.research": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.research",
+  "levers": [
+   "policy:spend_research"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.reserves": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.reserves",
+  "levers": [
+   "action:economy.reserve"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.resource_income": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.resource_income",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.royalties": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.royalties",
+  "levers": [
+   "policy:resource_royalty"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.seizures": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.seizures",
+  "levers": [
+   "policy:organized_crime_focus"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.social": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.social",
+  "levers": [
+   "policy:social_assistance"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.social_contributions": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.social_contributions",
+  "levers": [
+   "policy:social_contributions"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.subsidies": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.subsidies",
+  "levers": [
+   "policy:subsidy_farming",
+   "policy:subsidy_energy",
+   "policy:subsidy_industry",
+   "policy:subsidy_hightech",
+   "policy:subsidy_renewables"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.technology": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.technology",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.unemployment": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.unemployment",
+  "levers": [
+   "policy:unemployment_benefit"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.vat": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.vat",
+  "levers": [
+   "policy:vat",
+   "policy:vat_food"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.wealth_tax": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.wealth_tax",
+  "levers": [
+   "policy:wealth_tax"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.windfall_tax": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.windfall_tax",
+  "levers": [
+   "policy:windfall_tax"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "business": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "overview",
+  "affects": [
+   "+use/investment"
+  ],
+  "levers": [
+   "policy:business_regulation"
+  ]
+ },
+ "cabinet_competence": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "government",
+  "secret": true,
+  "affects": [
+   "+capital_gain"
+  ],
+  "levers": [
+   "action:politics.appoint"
+  ]
+ },
+ "capacity": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "delivery",
+  "secret": true,
+  "affects": [
+   "+rollout_speed",
+   "+rollout_ceiling"
+  ],
+  "levers": [
+   "action:politics.digitize",
+   "policy:public_wages",
+   "policy:spend_administration",
+   "policy:anticorruption"
+  ]
+ },
+ "capital": {
+  "kind": "metric",
+  "unit": "points",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "government",
+  "history": "capital",
+  "changes": "capital",
+  "secret": true,
+  "levers": [
+   "action:politics.address",
+   "action:politics.dismiss",
+   "panel:cabinet/delegation"
+  ]
+ },
+ "capital_gain": {
+  "kind": "metric",
+  "unit": "gain",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "government",
+  "secret": true,
+  "affects": [
+   "+capital"
+  ],
+  "levers": [
+   "action:politics.appoint",
+   "panel:cabinet/delegation",
+   "action:politics.address"
+  ]
+ },
+ "capital_inflow": {
+  "kind": "metric",
+  "unit": "usd",
+  "good": 1,
+  "panel": "economy",
+  "tab": "finance",
+  "affects": [
+   "-fx_change"
+  ],
+  "levers": [
+   "policy:capital_controls",
+   "action:economy.set_rate"
+  ]
+ },
+ "coalition": {
+  "kind": "metric",
+  "unit": "number",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "government",
+  "affects": [
+   "+capital_gain",
+   "+stability"
+  ],
+  "levers": [
+   "action:politics.coalition",
+   "action:politics.early_election"
+  ]
+ },
+ "coin.change": {
+  "kind": "metric",
+  "unit": "signed",
+  "panel": "economy",
+  "tab": "crypto",
+  "item": "coin",
+  "levers": [
+   "action:economy.crypto_trade"
+  ]
+ },
+ "coin.holder": {
+  "kind": "metric",
+  "unit": "usd",
+  "panel": "economy",
+  "tab": "crypto",
+  "item": "coin|ref"
+ },
+ "coin.market": {
+  "kind": "metric",
+  "unit": "usd",
+  "panel": "economy",
+  "tab": "crypto",
+  "item": "coin"
+ },
+ "coin.miner": {
+  "kind": "metric",
+  "unit": "twh1",
+  "panel": "economy",
+  "tab": "crypto",
+  "item": "entity:country",
+  "levers": [
+   "action:economy.crypto_mine"
+  ]
+ },
+ "coin.ours": {
+  "kind": "metric",
+  "unit": "usd",
+  "panel": "economy",
+  "tab": "crypto",
+  "item": "coin",
+  "secret": true,
+  "levers": [
+   "action:economy.crypto_trade",
+   "action:economy.crypto_mine"
+  ]
+ },
+ "coin.price": {
+  "kind": "metric",
+  "unit": "coin",
+  "panel": "economy",
+  "tab": "crypto",
+  "item": "coin",
+  "affects": [
+   "+coin.market"
+  ],
+  "levers": [
+   "action:economy.crypto_trade"
+  ]
+ },
+ "coin.privacy": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "economy",
+  "tab": "crypto",
+  "item": "coin",
+  "affects": [
+   "~coin.price"
+  ]
+ },
+ "coin.trust": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "crypto",
+  "item": "coin",
+  "affects": [
+   "+coin.price"
+  ]
+ },
+ "collection": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "budget",
+  "tab": "revenue",
+  "affects": [
+   "+revenue"
+  ],
+  "levers": [
+   "policy:audit_small",
+   "policy:audit_large",
+   "policy:anticorruption"
+  ]
+ },
+ "consumers": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "overview",
+  "affects": [
+   "+use/households",
+   "+home.price"
+  ]
+ },
+ "contest": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "succession",
+  "affects": [
+   "-capital_gain",
+   "-rollout_speed"
+  ],
+  "levers": [
+   "action:politics.back_rival"
+  ]
+ },
+ "coup_risk": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "cabinet",
+  "tab": "pillars",
+  "history": "coup_risk",
+  "changes": "coup_risk",
+  "secret": true,
+  "intel": "coup_risk",
+  "affects": [
+   "+plot"
+  ],
+  "levers": [
+   "action:politics.favor",
+   "action:politics.purge",
+   "policy:spend_military",
+   "policy:spend_intelligence"
+  ]
+ },
+ "covert": {
+  "kind": "metric",
+  "unit": "points",
+  "good": 1,
+  "panel": "intel",
+  "secret": true,
+  "levers": [
+   "policy:spend_intelligence"
+  ]
+ },
+ "covert_gain": {
+  "kind": "metric",
+  "unit": "gain",
+  "good": 1,
+  "panel": "intel",
+  "secret": true,
+  "affects": [
+   "+covert"
+  ],
+  "levers": [
+   "policy:spend_intelligence"
+  ]
+ },
+ "credibility": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "budget",
+  "tab": "bank",
+  "affects": [
+   "-expected_inflation",
+   "-fx_change"
+  ],
+  "levers": [
+   "policy:cb_independence",
+   "action:economy.set_rate"
+  ]
+ },
+ "crime": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "history": "crime",
+  "affects": [
+   "-approval",
+   "-trust",
+   "-mood"
+  ],
+  "levers": [
+   "policy:spend_police",
+   "policy:organized_crime_focus",
+   "policy:anticorruption"
+  ]
+ },
+ "crisis_reputation": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "assessment"
+ },
+ "debt": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "budget",
+  "tab": "revenue",
+  "history": "debt",
+  "changes": "debt",
+  "intel": "debt",
+  "affects": [
+   "+interest",
+   "+debt_gdp",
+   "+spread"
+  ],
+  "levers": [
+   "panel:budget/taxes",
+   "panel:budget/spending"
+  ]
+ },
+ "debt_gdp": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "budget",
+  "tab": "revenue",
+  "changes": "debt",
+  "affects": [
+   "+spread",
+   "+interest"
+  ],
+  "levers": [
+   "panel:budget/taxes",
+   "panel:budget/spending"
+  ]
+ },
+ "delegation": {
+  "kind": "metric",
+  "unit": "number",
+  "panel": "cabinet",
+  "tab": "delegation",
+  "secret": true,
+  "affects": [
+   "-capital_gain"
+  ],
+  "levers": [
+   "panel:cabinet/delegation"
+  ]
+ },
+ "deposits": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "economy",
+  "tab": "finance"
+ },
+ "digital": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "delivery",
+  "secret": true,
+  "affects": [
+   "+capacity"
+  ],
+  "levers": [
+   "action:politics.digitize"
+  ]
+ },
+ "domain.*": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "delegation",
+  "name": "domain.{}"
+ },
+ "drug_exports": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "economy",
+  "tab": "shadow",
+  "item": "good.{}",
+  "blurred": true,
+  "levers": [
+   "policy:border_control"
+  ]
+ },
+ "drug_imports": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "economy",
+  "tab": "shadow",
+  "item": "good.{}",
+  "blurred": true,
+  "levers": [
+   "policy:border_control"
+  ]
+ },
+ "education": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "history": "education",
+  "affects": [
+   "+approval",
+   "+productivity"
+  ],
+  "levers": [
+   "policy:spend_education"
+  ]
+ },
+ "emergency": {
+  "kind": "metric",
+  "panel": "cabinet",
+  "tab": "government",
+  "affects": [
+   "-legitimacy",
+   "+rollout_speed"
+  ],
+  "levers": [
+   "action:politics.emergency"
+  ]
+ },
+ "energy_security": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "energy",
+  "levers": [
+   "action:economy.reserve",
+   "action:economy.project",
+   "policy:nuclear_power"
+  ]
+ },
+ "expected_inflation": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "budget",
+  "tab": "bank",
+  "affects": [
+   "+inflation",
+   "+wage",
+   "+policy_rate",
+   "+bond_yield",
+   "+interest"
+  ],
+  "levers": [
+   "action:economy.rate_promise",
+   "policy:cb_independence"
+  ]
+ },
+ "firm.cash": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "economy",
+  "tab": "firms",
+  "levers": [
+   "action:economy.rescue_firm"
+  ]
+ },
+ "firm.debt": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "economy",
+  "tab": "firms",
+  "affects": [
+   "+firm.item/interest"
+  ],
+  "levers": [
+   "action:economy.rescue_firm"
+  ]
+ },
+ "firm.item": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "economy",
+  "tab": "firms",
+  "item": "card.item.{}",
+  "affects": [
+   "+firm.profit"
+  ]
+ },
+ "firm.market_share": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "economy",
+  "tab": "firms"
+ },
+ "firm.plant": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "economy",
+  "tab": "firms"
+ },
+ "firm.plant_load": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "firms",
+  "affects": [
+   "+firm.plant"
+  ]
+ },
+ "firm.plant_workers": {
+  "kind": "metric",
+  "unit": "people",
+  "good": 1,
+  "panel": "economy",
+  "tab": "firms"
+ },
+ "firm.profit": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "economy",
+  "tab": "firms",
+  "affects": [
+   "+firm.value",
+   "+firm.cash"
+  ],
+  "levers": [
+   "policy:corporate_tax",
+   "policy:audit_large"
+  ]
+ },
+ "firm.revenue": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "economy",
+  "tab": "firms",
+  "affects": [
+   "+firm.profit"
+  ]
+ },
+ "firm.value": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "economy",
+  "tab": "firms",
+  "affects": [
+   "+stock_value"
+  ]
+ },
+ "firm.workers": {
+  "kind": "metric",
+  "unit": "people",
+  "good": 1,
+  "panel": "economy",
+  "tab": "firms"
+ },
+ "firm_owner": {
+  "kind": "term",
+  "panel": "economy",
+  "tab": "firms"
+ },
+ "firm_people": {
+  "kind": "term",
+  "panel": "economy",
+  "tab": "firms"
+ },
+ "free_trade": {
+  "kind": "term",
+  "panel": "economy",
+  "tab": "trade",
+  "affects": [
+   "+trade.exports",
+   "+trade.imports"
+  ],
+  "levers": [
+   "action:nations.treaty"
+  ]
+ },
+ "funding": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "budget",
+  "tab": "revenue",
+  "affects": [
+   "+spending"
+  ],
+  "levers": [
+   "panel:budget/taxes",
+   "panel:budget/spending",
+   "action:economy.imf_loan",
+   "action:economy.print_money"
+  ]
+ },
+ "fx": {
+  "kind": "metric",
+  "unit": "rate_usd",
+  "good": -1,
+  "panel": "budget",
+  "tab": "currency",
+  "changes": "fx",
+  "affects": [
+   "+inflation",
+   "-gdp",
+   "+trade.balance",
+   "+good.price"
+  ],
+  "levers": [
+   "action:economy.intervene",
+   "action:economy.set_rate",
+   "action:economy.currency_regime",
+   "policy:fx_intervention"
+  ]
+ },
+ "fx_attack": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "budget",
+  "tab": "currency",
+  "affects": [
+   "-reserves",
+   "+fx_change",
+   "+policy_rate"
+  ],
+  "levers": [
+   "action:economy.intervene",
+   "action:economy.currency_regime",
+   "action:economy.imf_loan"
+  ]
+ },
+ "fx_change": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": -1,
+  "panel": "budget",
+  "tab": "currency",
+  "changes": "fx",
+  "affects": [
+   "+inflation",
+   "+good.price",
+   "+trade.balance"
+  ],
+  "levers": [
+   "action:economy.intervene",
+   "action:economy.set_rate"
+  ]
+ },
+ "fx_regime": {
+  "kind": "term",
+  "panel": "budget",
+  "tab": "currency",
+  "item": "regime.{}",
+  "about": "regime.{}.desc",
+  "affects": [
+   "~fx",
+   "~policy_rate"
+  ],
+  "levers": [
+   "action:economy.currency_regime?regime={}"
+  ]
+ },
+ "gang.heat": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "shadow",
+  "blurred": true,
+  "affects": [
+   "-gang.power"
+  ],
+  "levers": [
+   "policy:organized_crime_focus",
+   "policy:spend_police"
+  ]
+ },
+ "gang.influence": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "shadow",
+  "blurred": true,
+  "levers": [
+   "policy:organized_crime_focus"
+  ]
+ },
+ "gang.power": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "shadow",
+  "blurred": true,
+  "affects": [
+   "+gang.influence"
+  ],
+  "levers": [
+   "policy:organized_crime_focus",
+   "policy:border_control"
+  ]
+ },
+ "gdp": {
+  "kind": "metric",
+  "unit": "usd",
+  "good": 1,
+  "panel": "economy",
+  "tab": "overview",
+  "changes": "gdp",
+  "affects": [
+   "-debt_gdp",
+   "~productivity"
+  ],
+  "levers": [
+   "action:economy.project",
+   "policy:spend_infrastructure",
+   "policy:spend_research",
+   "policy:business_regulation"
+  ]
+ },
+ "gdp_pc": {
+  "kind": "metric",
+  "unit": "dollars",
+  "good": 1,
+  "panel": "economy",
+  "tab": "overview",
+  "affects": [
+   "-crime",
+   "+health"
+  ],
+  "levers": [
+   "policy:spend_research",
+   "policy:spend_education"
+  ]
+ },
+ "gdp_real": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "economy",
+  "tab": "overview",
+  "history": "gdp_real",
+  "affects": [
+   "+growth",
+   "+health"
+  ],
+  "levers": [
+   "action:economy.project",
+   "policy:spend_infrastructure",
+   "policy:spend_research"
+  ]
+ },
+ "gini": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "overview",
+  "history": "gini",
+  "affects": [
+   "+crime",
+   "-health"
+  ],
+  "levers": [
+   "policy:income_tax_high",
+   "policy:social_assistance",
+   "policy:child_benefit",
+   "policy:wealth_tax"
+  ]
+ },
+ "good.demand": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "economy",
+  "tab": "market",
+  "item": "good.{}",
+  "affects": [
+   "+good.price",
+   "+good.imports"
+  ]
+ },
+ "good.dependency": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "trade",
+  "item": "good.{}",
+  "levers": [
+   "action:nations.contract?good={}",
+   "action:economy.reserve?good={}"
+  ]
+ },
+ "good.exports": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "economy",
+  "tab": "market",
+  "item": "good.{}",
+  "affects": [
+   "+trade.balance"
+  ]
+ },
+ "good.import_share": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "economy",
+  "tab": "market",
+  "item": "good.{}",
+  "affects": [
+   "-energy_security"
+  ],
+  "levers": [
+   "policy:tariff_general",
+   "action:economy.project"
+  ]
+ },
+ "good.imports": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "economy",
+  "tab": "market",
+  "item": "good.{}",
+  "affects": [
+   "-trade.balance",
+   "+good.import_share"
+  ],
+  "levers": [
+   "policy:tariff_general",
+   "action:nations.contract?good={}"
+  ]
+ },
+ "good.output": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "economy",
+  "tab": "market",
+  "item": "good.{}",
+  "affects": [
+   "-good.price",
+   "-good.imports",
+   "+good.exports"
+  ],
+  "levers": [
+   "action:economy.project"
+  ]
+ },
+ "good.price": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "economy",
+  "tab": "market",
+  "item": "good.{}",
+  "affects": [
+   "+inflation",
+   "~good.demand"
+  ],
+  "levers": [
+   "action:economy.reserve?good={}"
+  ]
+ },
+ "good.price_year": {
+  "kind": "metric",
+  "unit": "signed",
+  "panel": "economy",
+  "tab": "market",
+  "item": "good.{}",
+  "affects": [
+   "+inflation"
+  ],
+  "levers": [
+   "action:economy.reserve?good={}"
+  ]
+ },
+ "good.reserve": {
+  "kind": "metric",
+  "unit": "weeks",
+  "good": 1,
+  "panel": "economy",
+  "tab": "energy",
+  "item": "good.{}",
+  "secret": true,
+  "affects": [
+   "-good.shortage"
+  ],
+  "levers": [
+   "action:economy.reserve?good={}"
+  ]
+ },
+ "good.shortage": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "market",
+  "item": "good.{}",
+  "affects": [
+   "+good.price"
+  ],
+  "levers": [
+   "action:economy.reserve?good={}",
+   "action:nations.contract?good={}"
+  ]
+ },
+ "good.stock": {
+  "kind": "metric",
+  "unit": "weeks",
+  "good": 1,
+  "panel": "economy",
+  "tab": "market",
+  "item": "good.{}",
+  "affects": [
+   "-good.shortage"
+  ]
+ },
+ "good.world_price": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "economy",
+  "tab": "market",
+  "item": "good.{}",
+  "affects": [
+   "+good.price"
+  ]
+ },
+ "gossip": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "cabinet",
+  "tab": "succession",
+  "secret": true,
+  "levers": [
+   "action:people.health_statement"
+  ]
+ },
+ "governor": {
+  "kind": "term",
+  "panel": "budget",
+  "tab": "bank",
+  "affects": [
+   "~policy_rate",
+   "~real_independence"
+  ],
+  "levers": [
+   "action:politics.appoint?office=central_bank_governor"
+  ]
+ },
+ "governor_loyalty": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "budget",
+  "tab": "bank",
+  "secret": true,
+  "affects": [
+   "-real_independence"
+  ],
+  "levers": [
+   "action:politics.appoint?office=central_bank_governor"
+  ]
+ },
+ "grade": {
+  "kind": "metric",
+  "unit": "score",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "assessment",
+  "item": "grade.{}",
+  "affects": [
+   "+assessment"
+  ]
+ },
+ "grievance": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "cabinet",
+  "tab": "pillars",
+  "item": "group.{}",
+  "secret": true,
+  "affects": [
+   "+revolt"
+  ],
+  "levers": [
+   "action:society.relief"
+  ]
+ },
+ "group.*": {
+  "kind": "term",
+  "panel": "society",
+  "name": "group.{}",
+  "affects": [
+   "~approval",
+   "~revolt"
+  ],
+  "levers": [
+   "action:society.relief"
+  ]
+ },
+ "growth": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "economy",
+  "tab": "overview",
+  "history": "growth",
+  "changes": "gdp",
+  "affects": [
+   "+business",
+   "+consumers",
+   "-spread",
+   "+pillar_loyalty/elites"
+  ],
+  "levers": [
+   "action:economy.project",
+   "action:economy.set_rate",
+   "policy:spend_infrastructure",
+   "policy:spend_research"
+  ]
+ },
+ "health": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "history": "health",
+  "affects": [
+   "+approval",
+   "+productivity",
+   "+mood"
+  ],
+  "levers": [
+   "policy:spend_health",
+   "policy:public_health"
+  ]
+ },
+ "heir": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "succession",
+  "affects": [
+   "+succession_clarity"
+  ],
+  "levers": [
+   "action:politics.anoint"
+  ]
+ },
+ "holder": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "economy",
+  "tab": "finance",
+  "item": "holder.{}",
+  "affects": [
+   "~interest"
+  ]
+ },
+ "home.building": {
+  "kind": "metric",
+  "unit": "homes_k",
+  "good": 1,
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "+home.finished"
+  ],
+  "levers": [
+   "policy:spend_housing",
+   "action:economy.project?kind=housing"
+  ]
+ },
+ "home.default": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "+bad_loans"
+  ],
+  "levers": [
+   "action:economy.set_rate",
+   "policy:debt_service_limit"
+  ]
+ },
+ "home.finished": {
+  "kind": "metric",
+  "unit": "homes_k",
+  "good": 1,
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "-home.price"
+  ],
+  "levers": [
+   "policy:spend_housing",
+   "action:economy.project?kind=housing"
+  ]
+ },
+ "home.fixed": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "~home.default"
+  ]
+ },
+ "home.income": {
+  "kind": "metric",
+  "unit": "number1",
+  "good": -1,
+  "panel": "economy",
+  "tab": "housing",
+  "levers": [
+   "policy:spend_housing",
+   "action:economy.project?kind=housing"
+  ]
+ },
+ "home.mortgages": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "+loans"
+  ],
+  "levers": [
+   "policy:down_payment",
+   "policy:debt_service_limit"
+  ]
+ },
+ "home.mortgages_gdp": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "economy",
+  "tab": "housing",
+  "levers": [
+   "policy:down_payment",
+   "policy:debt_service_limit"
+  ]
+ },
+ "home.new": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "+home.price",
+   "+home.mortgages"
+  ],
+  "levers": [
+   "policy:down_payment",
+   "policy:debt_service_limit",
+   "policy:down_payment_guarantee",
+   "policy:mortgage_subsidy"
+  ]
+ },
+ "home.owners": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "housing"
+ },
+ "home.price": {
+  "kind": "metric",
+  "unit": "homes",
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "+home.income",
+   "+home.building",
+   "+home.mortgages"
+  ],
+  "levers": [
+   "policy:spend_housing",
+   "policy:down_payment",
+   "policy:vacancy_tax",
+   "action:economy.project?kind=housing"
+  ]
+ },
+ "home.rate": {
+  "kind": "metric",
+  "unit": "rate",
+  "good": -1,
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "-home.price",
+   "+home.default"
+  ],
+  "levers": [
+   "action:economy.set_rate",
+   "policy:mortgage_subsidy"
+  ]
+ },
+ "home.year": {
+  "kind": "metric",
+  "unit": "signed",
+  "panel": "economy",
+  "tab": "housing",
+  "levers": [
+   "policy:spend_housing",
+   "policy:down_payment"
+  ]
+ },
+ "illness.*": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "succession",
+  "name": "illness.{}",
+  "affects": [
+   "-leader_health"
+  ]
+ },
+ "imf": {
+  "kind": "term",
+  "panel": "budget",
+  "tab": "currency",
+  "affects": [
+   "+reserves",
+   "+funding",
+   "-spread"
+  ],
+  "levers": [
+   "action:economy.imf_loan"
+  ]
+ },
+ "industry.change": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "economy",
+  "tab": "industry",
+  "item": "industry.{}",
+  "affects": [
+   "+gdp"
+  ]
+ },
+ "industry.concentration": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "economy",
+  "tab": "industry",
+  "item": "industry.{}"
+ },
+ "industry.input": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "economy",
+  "tab": "industry",
+  "item": "industry.{}|good.{}",
+  "affects": [
+   "-industry.margin"
+  ],
+  "levers": [
+   "action:economy.reserve"
+  ]
+ },
+ "industry.load": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "industry",
+  "item": "industry.{}",
+  "affects": [
+   "+industry.output"
+  ]
+ },
+ "industry.margin": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": 1,
+  "panel": "economy",
+  "tab": "industry",
+  "item": "industry.{}",
+  "affects": [
+   "+industry.output"
+  ],
+  "levers": [
+   "policy:corporate_tax"
+  ]
+ },
+ "industry.output": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "economy",
+  "tab": "industry",
+  "item": "industry.{}",
+  "affects": [
+   "+gdp"
+  ],
+  "levers": [
+   "action:economy.project"
+  ]
+ },
+ "industry.profit": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "economy",
+  "tab": "industry",
+  "item": "industry.{}",
+  "affects": [
+   "+industry.output"
+  ],
+  "levers": [
+   "policy:corporate_tax"
+  ]
+ },
+ "industry.regional": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "economy",
+  "tab": "industry",
+  "item": "industry.{}",
+  "levers": [
+   "action:economy.project"
+  ]
+ },
+ "industry.regional_workers": {
+  "kind": "metric",
+  "unit": "people",
+  "good": 1,
+  "panel": "economy",
+  "tab": "industry",
+  "item": "industry.{}"
+ },
+ "industry.supplied": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "industry",
+  "item": "industry.{}",
+  "affects": [
+   "+industry.load"
+  ],
+  "levers": [
+   "action:economy.reserve"
+  ]
+ },
+ "industry.workers": {
+  "kind": "metric",
+  "unit": "people",
+  "good": 1,
+  "panel": "economy",
+  "tab": "industry",
+  "item": "industry.{}",
+  "affects": [
+   "-unemployment"
+  ]
+ },
+ "inflation": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "economy",
+  "tab": "overview",
+  "history": "inflation",
+  "changes": "inflation",
+  "affects": [
+   "+expected_inflation",
+   "+policy_rate",
+   "-consumers",
+   "-business",
+   "-credibility",
+   "-approval",
+   "+fx_change"
+  ],
+  "levers": [
+   "action:economy.set_rate",
+   "action:economy.rate_promise",
+   "policy:inflation_target",
+   "policy:vat"
+  ]
+ },
+ "inflation_target": {
+  "kind": "metric",
+  "unit": "percent",
+  "panel": "budget",
+  "tab": "bank",
+  "affects": [
+   "+expected_inflation"
+  ],
+  "levers": [
+   "policy:inflation_target"
+  ]
+ },
+ "influence": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "people",
+  "affects": [
+   "~rival_force"
+  ]
+ },
+ "interest": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "budget",
+  "tab": "revenue",
+  "affects": [
+   "+spending",
+   "+spread"
+  ],
+  "levers": [
+   "panel:budget/taxes",
+   "action:economy.bond_program"
+  ]
+ },
+ "intervention": {
+  "kind": "term",
+  "panel": "budget",
+  "tab": "currency",
+  "affects": [
+   "-reserves",
+   "-fx_change"
+  ],
+  "levers": [
+   "action:economy.intervene"
+  ]
+ },
+ "law": {
+  "kind": "term",
+  "panel": "law",
+  "item": "law",
+  "name": "law"
+ },
+ "leader_health": {
+  "kind": "metric",
+  "panel": "cabinet",
+  "tab": "succession",
+  "affects": [
+   "+capital_gain"
+  ],
+  "levers": [
+   "action:people.leader_leave",
+   "action:people.health_statement"
+  ]
+ },
+ "leader_stress": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "cabinet",
+  "tab": "succession",
+  "secret": true,
+  "affects": [
+   "-leader_health"
+  ],
+  "levers": [
+   "action:people.leader_leave"
+  ]
+ },
+ "legitimacy": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "government",
+  "history": "legitimacy",
+  "changes": "legitimacy",
+  "intel": "legitimacy",
+  "inside": true,
+  "affects": [
+   "+stability",
+   "+capital_gain",
+   "+capacity",
+   "+pillar_loyalty",
+   "-coup_risk",
+   "-revolt"
+  ],
+  "levers": [
+   "policy:election_fairness",
+   "policy:judicial_independence",
+   "policy:press_freedom"
+  ]
+ },
+ "loan_rate": {
+  "kind": "metric",
+  "unit": "rate",
+  "good": -1,
+  "panel": "economy",
+  "tab": "finance",
+  "affects": [
+   "-home.price",
+   "-use/investment"
+  ],
+  "levers": [
+   "action:economy.set_rate",
+   "action:economy.bond_program",
+   "action:economy.rescue_bank"
+  ]
+ },
+ "loans": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "economy",
+  "tab": "finance",
+  "levers": [
+   "action:economy.set_rate"
+  ]
+ },
+ "lost_taxes": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "economy",
+  "tab": "shadow",
+  "blurred": true,
+  "affects": [
+   "-revenue"
+  ],
+  "levers": [
+   "policy:audit_small",
+   "policy:audit_large"
+  ]
+ },
+ "majority": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "government",
+  "affects": [
+   "+capital_gain",
+   "+stability"
+  ],
+  "levers": [
+   "action:politics.coalition",
+   "action:politics.negotiate"
+  ]
+ },
+ "mood": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "history": "mood",
+  "affects": [
+   "+trust"
+  ]
+ },
+ "natural_unemployment": {
+  "kind": "metric",
+  "unit": "percent",
+  "panel": "economy",
+  "tab": "overview",
+  "affects": [
+   "+wage",
+   "-undeclared"
+  ]
+ },
+ "neutral_rate": {
+  "kind": "term",
+  "panel": "budget",
+  "tab": "bank",
+  "affects": [
+   "+policy_rate"
+  ]
+ },
+ "next_election": {
+  "kind": "metric",
+  "panel": "cabinet",
+  "tab": "government",
+  "affects": [
+   "-revolt"
+  ],
+  "levers": [
+   "action:politics.early_election"
+  ]
+ },
+ "next_rate": {
+  "kind": "metric",
+  "unit": "rate",
+  "panel": "budget",
+  "tab": "bank",
+  "affects": [
+   "+policy_rate"
+  ],
+  "levers": [
+   "action:economy.pressure_bank",
+   "action:economy.rate_promise"
+  ]
+ },
+ "office.*": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "government",
+  "name": "office.{}",
+  "affects": [
+   "~cabinet_competence",
+   "~rollout_speed"
+  ],
+  "levers": [
+   "action:politics.appoint?office={}"
+  ]
+ },
+ "office_competence": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "government",
+  "item": "office.{}",
+  "secret": true,
+  "affects": [
+   "+cabinet_competence",
+   "+rollout_speed"
+  ],
+  "levers": [
+   "action:politics.appoint?office={}"
+  ]
+ },
+ "opinion": {
+  "kind": "metric",
+  "unit": "opinion",
+  "good": 1,
+  "panel": "people",
+  "affects": [
+   "+rollout_speed"
+  ]
+ },
+ "organized": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "shadow"
+ },
+ "overvalued": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": -1,
+  "panel": "budget",
+  "tab": "currency",
+  "affects": [
+   "+fx_attack",
+   "-trade.balance"
+  ],
+  "levers": [
+   "action:economy.currency_regime"
+  ]
+ },
+ "panic": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "finance",
+  "affects": [
+   "-consumers",
+   "-bank_health",
+   "-capital_inflow"
+  ],
+  "levers": [
+   "action:economy.rescue_bank",
+   "action:economy.deposit_freeze",
+   "policy:deposit_guarantee"
+  ]
+ },
+ "past_score": {
+  "kind": "metric",
+  "unit": "score",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "assessment"
+ },
+ "pillar.*": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "pillars",
+  "name": "pillar.{}",
+  "inside": true,
+  "affects": [
+   "~stability",
+   "~coup_risk"
+  ],
+  "levers": [
+   "action:politics.favor?pillar={}",
+   "action:politics.purge?pillar={}"
+  ]
+ },
+ "pillar_loyalty": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "pillars",
+  "item": "pillar.{}",
+  "secret": true,
+  "changes": "pillar.{}",
+  "affects": [
+   "-coup_risk",
+   "+stability",
+   "+capital_gain"
+  ],
+  "levers": [
+   "action:politics.favor?pillar={}",
+   "action:politics.purge?pillar={}"
+  ]
+ },
+ "pillar_power": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "cabinet",
+  "tab": "pillars",
+  "item": "pillar.{}",
+  "secret": true,
+  "affects": [
+   "~coup_risk",
+   "~stability",
+   "~rival_force"
+  ],
+  "levers": [
+   "action:politics.purge?pillar={}"
+  ]
+ },
+ "pledge": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "pledges",
+  "affects": [
+   "~approval",
+   "+assessment"
+  ],
+  "levers": [
+   "panel:cabinet/pledges"
+  ]
+ },
+ "plot": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "cabinet",
+  "tab": "pillars",
+  "secret": true,
+  "levers": [
+   "action:politics.purge"
+  ]
+ },
+ "policy.*": {
+  "kind": "term",
+  "panel": "law",
+  "tab": "policies",
+  "name": "policy.{}"
+ },
+ "policy_rate": {
+  "kind": "metric",
+  "unit": "rate",
+  "panel": "budget",
+  "tab": "bank",
+  "history": "policy_rate",
+  "affects": [
+   "+loan_rate",
+   "+bond_yield",
+   "+real_rate",
+   "-inflation",
+   "-fx_change"
+  ],
+  "levers": [
+   "action:economy.set_rate",
+   "action:economy.pressure_bank",
+   "action:economy.rate_promise",
+   "policy:inflation_target"
+  ]
+ },
+ "power.demand": {
+  "kind": "metric",
+  "unit": "twh",
+  "panel": "economy",
+  "tab": "energy",
+  "affects": [
+   "+good.price/electricity"
+  ]
+ },
+ "power.exports": {
+  "kind": "metric",
+  "unit": "twh",
+  "good": 1,
+  "panel": "economy",
+  "tab": "energy"
+ },
+ "power.gas_demand": {
+  "kind": "metric",
+  "unit": "twh",
+  "panel": "economy",
+  "tab": "energy"
+ },
+ "power.imports": {
+  "kind": "metric",
+  "unit": "twh",
+  "panel": "economy",
+  "tab": "energy"
+ },
+ "power.output": {
+  "kind": "metric",
+  "unit": "twh",
+  "good": 1,
+  "panel": "economy",
+  "tab": "energy",
+  "affects": [
+   "-good.price/electricity"
+  ],
+  "levers": [
+   "action:economy.project",
+   "policy:nuclear_power",
+   "policy:subsidy_renewables"
+  ]
+ },
+ "power.source": {
+  "kind": "metric",
+  "unit": "twh",
+  "panel": "economy",
+  "tab": "energy",
+  "item": "industry.{}",
+  "affects": [
+   "+power.output"
+  ],
+  "levers": [
+   "action:economy.project"
+  ]
+ },
+ "price_cap": {
+  "kind": "term",
+  "panel": "economy",
+  "tab": "market",
+  "affects": [
+   "+good.shortage"
+  ]
+ },
+ "printed": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "budget",
+  "tab": "bank",
+  "affects": [
+   "+inflation",
+   "+expected_inflation"
+  ],
+  "levers": [
+   "action:economy.print_money"
+  ]
+ },
+ "productivity": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "economy",
+  "tab": "overview",
+  "affects": [
+   "+growth",
+   "+wage"
+  ],
+  "levers": [
+   "policy:spend_research",
+   "policy:business_regulation",
+   "policy:anticorruption",
+   "policy:foreign_ownership",
+   "policy:engineering_focus"
+  ]
+ },
+ "project.*": {
+  "kind": "term",
+  "panel": "budget",
+  "tab": "build",
+  "name": "project.{}",
+  "about": "project.{}.desc",
+  "levers": [
+   "action:economy.project"
+  ]
+ },
+ "project.cost": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "build",
+  "item": "project",
+  "affects": [
+   "+spending"
+  ]
+ },
+ "project.progress": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "budget",
+  "tab": "build",
+  "item": "project"
+ },
+ "radicalism": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "society",
+  "inside": true,
+  "affects": [
+   "-stability",
+   "+revolt"
+  ],
+  "levers": [
+   "action:society.calm"
+  ]
+ },
+ "rate_promise": {
+  "kind": "term",
+  "panel": "budget",
+  "tab": "bank",
+  "affects": [
+   "~expected_inflation",
+   "~policy_rate"
+  ],
+  "levers": [
+   "action:economy.rate_promise"
+  ]
+ },
+ "real_independence": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "budget",
+  "tab": "bank",
+  "inside": true,
+  "affects": [
+   "+credibility",
+   "~policy_rate"
+  ],
+  "levers": [
+   "policy:cb_independence",
+   "action:politics.appoint?office=central_bank_governor"
+  ]
+ },
+ "real_rate": {
+  "kind": "metric",
+  "unit": "rate",
+  "panel": "economy",
+  "tab": "finance",
+  "affects": [
+   "+capital_inflow",
+   "-home.price"
+  ],
+  "levers": [
+   "action:economy.set_rate"
+  ]
+ },
+ "real_wage": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "economy",
+  "tab": "overview",
+  "item": "skill.{}",
+  "affects": [
+   "+approval"
+  ],
+  "levers": [
+   "policy:minimum_wage",
+   "policy:union_rights"
+  ]
+ },
+ "regency": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "succession"
+ },
+ "regime": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "government"
+ },
+ "regime.*": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "government",
+  "name": "regime.{}"
+ },
+ "region.damage": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "logistics",
+  "affects": [
+   "-region.eff",
+   "-stability",
+   "+crime",
+   "-health"
+  ],
+  "levers": [
+   "action:economy.project"
+  ]
+ },
+ "region.digital": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "logistics",
+  "affects": [
+   "+region.eff"
+  ],
+  "levers": [
+   "policy:spend_infrastructure",
+   "action:economy.project?kind=digital"
+  ]
+ },
+ "region.eff": {
+  "kind": "metric",
+  "unit": "index",
+  "good": 1,
+  "panel": "economy",
+  "tab": "logistics",
+  "affects": [
+   "+gdp"
+  ],
+  "levers": [
+   "action:economy.project"
+  ]
+ },
+ "region.gdp": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "region",
+  "affects": [
+   "+gdp"
+  ],
+  "levers": [
+   "action:economy.project"
+  ]
+ },
+ "region.housing": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "logistics",
+  "levers": [
+   "policy:spend_housing",
+   "action:economy.project?kind=housing"
+  ]
+ },
+ "region.power": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "logistics",
+  "affects": [
+   "+region.eff"
+  ],
+  "levers": [
+   "policy:spend_infrastructure",
+   "action:economy.project"
+  ]
+ },
+ "region.transport": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "logistics",
+  "affects": [
+   "+region.eff"
+  ],
+  "levers": [
+   "policy:spend_infrastructure",
+   "action:economy.project"
+  ]
+ },
+ "relation": {
+  "kind": "term",
+  "panel": "foreign"
+ },
+ "reserve_requirement": {
+  "kind": "metric",
+  "unit": "percent",
+  "panel": "budget",
+  "tab": "bank",
+  "affects": [
+   "+loan_rate",
+   "-panic"
+  ],
+  "levers": [
+   "policy:reserve_requirement"
+  ]
+ },
+ "reserves": {
+  "kind": "metric",
+  "unit": "usd",
+  "good": 1,
+  "panel": "budget",
+  "tab": "currency",
+  "affects": [
+   "+reserves_months",
+   "-fx_attack"
+  ],
+  "levers": [
+   "action:economy.intervene",
+   "action:economy.reserve_mix",
+   "action:economy.imf_loan",
+   "action:economy.swap_line"
+  ]
+ },
+ "reserves_frozen": {
+  "kind": "metric",
+  "unit": "usd",
+  "good": -1,
+  "panel": "budget",
+  "tab": "currency",
+  "affects": [
+   "-reserves_months"
+  ],
+  "levers": [
+   "action:economy.reserve_mix"
+  ]
+ },
+ "reserves_months": {
+  "kind": "metric",
+  "unit": "months",
+  "good": 1,
+  "panel": "budget",
+  "tab": "currency",
+  "affects": [
+   "-fx_attack"
+  ],
+  "levers": [
+   "action:economy.intervene",
+   "action:economy.imf_loan",
+   "action:economy.swap_line"
+  ]
+ },
+ "revenue": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "budget",
+  "tab": "revenue",
+  "history": "revenue",
+  "affects": [
+   "+balance",
+   "+treasury"
+  ],
+  "levers": [
+   "panel:budget/taxes",
+   "policy:vat",
+   "policy:income_tax_mid",
+   "policy:audit_small"
+  ]
+ },
+ "revolt": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "cabinet",
+  "tab": "pillars",
+  "secret": true,
+  "affects": [
+   "-stability"
+  ],
+  "levers": [
+   "action:society.calm",
+   "action:politics.address",
+   "action:society.relief"
+  ]
+ },
+ "rival.*": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "succession",
+  "name": "rival.{}",
+  "affects": [
+   "~rival_force"
+  ]
+ },
+ "rival_force": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "cabinet",
+  "tab": "succession",
+  "item": "entity:person",
+  "levers": [
+   "action:politics.build_base"
+  ]
+ },
+ "rollout": {
+  "kind": "metric",
+  "unit": "number",
+  "panel": "cabinet",
+  "tab": "delivery",
+  "secret": true,
+  "levers": [
+   "panel:cabinet/delivery"
+  ]
+ },
+ "rollout_audit": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "delivery",
+  "affects": [
+   "+rollout_speed",
+   "-rollout_stolen"
+  ]
+ },
+ "rollout_ceiling": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "delivery",
+  "secret": true,
+  "item": "rollout",
+  "affects": [
+   "+rollout_done"
+  ],
+  "levers": [
+   "action:politics.envoy?law={}"
+  ]
+ },
+ "rollout_done": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "delivery",
+  "secret": true,
+  "item": "rollout",
+  "levers": [
+   "action:politics.rollout_money?law={}",
+   "action:politics.envoy?law={}",
+   "action:politics.inspect?law={}"
+  ]
+ },
+ "rollout_drag": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "delivery",
+  "affects": [
+   "~rollout_speed",
+   "~rollout_ceiling"
+  ]
+ },
+ "rollout_envoy": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "delivery",
+  "affects": [
+   "~rollout_speed",
+   "~rollout_stolen"
+  ]
+ },
+ "rollout_local": {
+  "kind": "action",
+  "panel": "cabinet",
+  "tab": "delivery",
+  "affects": [
+   "~rollout_speed",
+   "+rollout_stolen"
+  ]
+ },
+ "rollout_priority": {
+  "kind": "action",
+  "panel": "cabinet",
+  "tab": "delivery",
+  "affects": [
+   "+rollout_speed"
+  ]
+ },
+ "rollout_speed": {
+  "kind": "metric",
+  "unit": "index",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "delivery",
+  "secret": true,
+  "item": "rollout",
+  "affects": [
+   "+rollout_done"
+  ],
+  "levers": [
+   "action:politics.expedite",
+   "action:politics.rollout_money?law={}",
+   "action:politics.envoy?law={}"
+  ]
+ },
+ "rollout_stolen": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "cabinet",
+  "tab": "delivery",
+  "secret": true,
+  "item": "rollout",
+  "levers": [
+   "action:politics.inspect?law={}",
+   "policy:anticorruption"
+  ]
+ },
+ "sector": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "economy",
+  "tab": "overview",
+  "item": "card.sector.{}",
+  "changes": "gdp",
+  "affects": [
+   "+gdp"
+  ],
+  "levers": [
+   "action:economy.project"
+  ]
+ },
+ "shadow_share": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "shadow",
+  "history": "shadow_share",
+  "affects": [
+   "+crime"
+  ],
+  "levers": [
+   "policy:audit_small",
+   "policy:organized_crime_focus",
+   "policy:border_control"
+  ]
+ },
+ "spending": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "history": "spending",
+  "affects": [
+   "-balance",
+   "-treasury",
+   "+use/government"
+  ],
+  "levers": [
+   "panel:budget/spending",
+   "policy:spend_administration",
+   "policy:public_wages",
+   "policy:pension_level"
+  ]
+ },
+ "spread": {
+  "kind": "metric",
+  "unit": "rate",
+  "good": -1,
+  "panel": "economy",
+  "tab": "finance",
+  "affects": [
+   "+bond_yield",
+   "+loan_rate",
+   "-funding",
+   "-capital_inflow",
+   "-business"
+  ],
+  "levers": [
+   "panel:budget/taxes",
+   "panel:budget/spending"
+  ]
+ },
+ "stability": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "government",
+  "history": "stability",
+  "changes": "stability",
+  "intel": "stability",
+  "inside": true,
+  "affects": [
+   "+productivity",
+   "+business",
+   "-spread",
+   "+capital_inflow"
+  ],
+  "levers": [
+   "action:politics.address",
+   "action:society.calm",
+   "action:politics.favor",
+   "policy:spend_police"
+  ]
+ },
+ "stance.centrist": {
+  "kind": "term",
+  "panel": "budget",
+  "tab": "bank"
+ },
+ "stance.dove": {
+  "kind": "term",
+  "panel": "budget",
+  "tab": "bank",
+  "affects": [
+   "-policy_rate"
+  ]
+ },
+ "stance.hawk": {
+  "kind": "term",
+  "panel": "budget",
+  "tab": "bank",
+  "affects": [
+   "+policy_rate"
+  ]
+ },
+ "stock_index": {
+  "kind": "metric",
+  "unit": "index100",
+  "good": 1,
+  "panel": "economy",
+  "tab": "finance",
+  "history": "stock_index"
+ },
+ "stock_value": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "economy",
+  "tab": "finance",
+  "affects": [
+   "+stock_index"
+  ]
+ },
+ "street_value": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "economy",
+  "tab": "shadow",
+  "item": "good.{}",
+  "blurred": true,
+  "affects": [
+   "+shadow_share"
+  ],
+  "levers": [
+   "policy:drug_policy",
+   "policy:border_control"
+  ]
+ },
+ "succession_backing": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "succession",
+  "secret": true,
+  "affects": [
+   "+succession_clarity",
+   "+rival_force"
+  ],
+  "levers": [
+   "action:politics.build_base"
+  ]
+ },
+ "succession_clarity": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "succession",
+  "secret": true,
+  "levers": [
+   "action:politics.anoint",
+   "action:politics.build_base",
+   "action:politics.testament"
+  ]
+ },
+ "succession_rule": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "succession",
+  "item": "succession.rule.{}",
+  "about": "succession.rule.{}.desc",
+  "affects": [
+   "~succession_clarity"
+  ]
+ },
+ "supplier": {
+  "kind": "term",
+  "panel": "economy",
+  "tab": "energy",
+  "affects": [
+   "~energy_security"
+  ],
+  "levers": [
+   "action:nations.contract"
+  ]
+ },
+ "swap": {
+  "kind": "term",
+  "panel": "budget",
+  "tab": "currency",
+  "affects": [
+   "+reserves"
+  ],
+  "levers": [
+   "action:economy.swap_line"
+  ]
+ },
+ "testament": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "succession",
+  "affects": [
+   "+succession_clarity"
+  ],
+  "levers": [
+   "action:politics.testament"
+  ]
+ },
+ "trade.balance": {
+  "kind": "metric",
+  "unit": "usd",
+  "good": 1,
+  "panel": "economy",
+  "tab": "trade",
+  "affects": [
+   "-fx_change"
+  ],
+  "levers": [
+   "policy:tariff_general",
+   "action:nations.treaty"
+  ]
+ },
+ "trade.exports": {
+  "kind": "metric",
+  "unit": "usd",
+  "good": 1,
+  "panel": "economy",
+  "tab": "trade",
+  "affects": [
+   "+trade.balance",
+   "+gdp"
+  ],
+  "levers": [
+   "action:nations.contract",
+   "action:nations.treaty"
+  ]
+ },
+ "trade.exports_to": {
+  "kind": "metric",
+  "unit": "usd",
+  "good": 1,
+  "panel": "economy",
+  "tab": "trade",
+  "item": "entity:country",
+  "affects": [
+   "+trade.exports"
+  ],
+  "levers": [
+   "action:nations.contract",
+   "action:nations.treaty"
+  ]
+ },
+ "trade.good_exports": {
+  "kind": "metric",
+  "unit": "usd",
+  "good": 1,
+  "panel": "economy",
+  "tab": "trade",
+  "item": "good.{}",
+  "affects": [
+   "+trade.exports"
+  ]
+ },
+ "trade.good_imports": {
+  "kind": "metric",
+  "unit": "usd",
+  "panel": "economy",
+  "tab": "trade",
+  "item": "good.{}",
+  "affects": [
+   "+trade.imports"
+  ],
+  "levers": [
+   "policy:tariff_general"
+  ]
+ },
+ "trade.imports": {
+  "kind": "metric",
+  "unit": "usd",
+  "panel": "economy",
+  "tab": "trade",
+  "affects": [
+   "-trade.balance",
+   "-reserves_months"
+  ],
+  "levers": [
+   "policy:tariff_general",
+   "action:nations.contract"
+  ]
+ },
+ "trade.imports_from": {
+  "kind": "metric",
+  "unit": "usd",
+  "panel": "economy",
+  "tab": "trade",
+  "item": "entity:country",
+  "affects": [
+   "+trade.imports"
+  ],
+  "levers": [
+   "action:nations.contract"
+  ]
+ },
+ "trait.ambition": {
+  "kind": "term",
+  "panel": "people",
+  "affects": [
+   "+rival_force"
+  ]
+ },
+ "trait.competence": {
+  "kind": "term",
+  "panel": "people",
+  "affects": [
+   "+office_competence"
+  ]
+ },
+ "trait.integrity": {
+  "kind": "term",
+  "panel": "people",
+  "affects": [
+   "-rollout_stolen"
+  ]
+ },
+ "trait.loyalty": {
+  "kind": "term",
+  "panel": "people",
+  "affects": [
+   "-coup_risk"
+  ]
+ },
+ "treasury": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "budget",
+  "tab": "revenue",
+  "secret": true,
+  "levers": [
+   "panel:budget/taxes",
+   "panel:budget/spending",
+   "action:economy.print_money"
+  ]
+ },
+ "trust": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "history": "trust",
+  "affects": [
+   "+legitimacy",
+   "-undeclared",
+   "-spread",
+   "-panic"
+  ],
+  "levers": [
+   "policy:judicial_independence",
+   "policy:anticorruption"
+  ]
+ },
+ "turn": {
+  "kind": "term"
+ },
+ "undeclared": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "shadow",
+  "affects": [
+   "+shadow_share",
+   "+lost_taxes",
+   "-collection"
+  ],
+  "levers": [
+   "policy:audit_small",
+   "policy:digital_currency",
+   "policy:social_contributions",
+   "policy:minimum_wage"
+  ]
+ },
+ "unemployment": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "economy",
+  "tab": "overview",
+  "history": "unemployment",
+  "changes": "unemployment",
+  "affects": [
+   "-approval",
+   "-consumers",
+   "+crime",
+   "+undeclared",
+   "-policy_rate",
+   "+home.default",
+   "-wage"
+  ],
+  "levers": [
+   "action:economy.project",
+   "action:economy.set_rate",
+   "policy:spend_infrastructure",
+   "policy:retirement_age"
+  ]
+ },
+ "unrest": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "society",
+  "history": "unrest",
+  "affects": [
+   "-stability",
+   "+revolt",
+   "-capacity"
+  ],
+  "levers": [
+   "action:society.calm",
+   "action:society.relief"
+  ]
+ },
+ "use": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "economy",
+  "tab": "overview",
+  "item": "card.use.{}",
+  "affects": [
+   "+gdp"
+  ]
+ },
+ "wage": {
+  "kind": "metric",
+  "unit": "wage",
+  "good": 1,
+  "panel": "economy",
+  "tab": "overview",
+  "history": "wage",
+  "affects": [
+   "+approval",
+   "~spending"
+  ],
+  "levers": [
+   "policy:minimum_wage",
+   "policy:union_rights"
+  ]
+ }
+}

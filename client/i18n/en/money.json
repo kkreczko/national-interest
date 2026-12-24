@@ -2,7 +2,7 @@
  "tab.bank": "Central bank",
  "tab.currency": "Currency",
  "tab.housing": "Housing",
- "money.bank.about": "An independent bank sets interest rates itself. The government can apply pressure, promises and appointments, but pays for it with the credibility of the currency.",
+ "money.bank.about": "An [[real_independence|independent]] bank sets [[policy_rate|interest rates]] itself. The government can apply [[bank_pressure|pressure]], promises and [[governor|appointments]], but pays for it with the [[credibility|credibility of the currency]].",
  "money.next_rate": "Planned rate",
  "money.ordered": "The rate is set by the government, not the bank.",
  "money.promise.lower": "The bank has promised lower rates until {date}",

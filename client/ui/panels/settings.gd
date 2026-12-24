@@ -46,6 +46,12 @@ func _game() -> void:
 		c.load(I18n.SETTINGS)
 		c.set_value("ui", "scale", k)
 		c.save(I18n.SETTINGS))
+	_choice(Kit.t("cards.settings.delay"), range(4).map(func(i: int) -> String: return Kit.t("cards.settings.delay.%d" % i)), maxi(Cards.DELAYS.find(Cards.delay), 0), func(i: int) -> void: Cards.save("delay", Cards.DELAYS[i]))
+	var keep := CheckButton.new()
+	keep.text = Kit.t("cards.settings.rest")
+	keep.button_pressed = Cards.rest
+	keep.toggled.connect(func(on: bool) -> void: Cards.save("rest", on))
+	add(keep)
 
 func _models() -> void:
 	var r: Variant = await get_data("llm.info")

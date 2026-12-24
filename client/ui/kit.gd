@@ -16,17 +16,19 @@ static func para(s: String, size := 16, color := Look.TEXT, font: Font = null) -
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
 
-static func heading(s: String) -> Label:
+static func heading(s: String, topic := "") -> Label:
 	var l := text(s, 22, Look.TEXT, Look.caps_bold)
+	Cards.attach(l, topic)
 	l.add_theme_constant_override("line_spacing", 0)
 	return l
 
 static func dim(s: String, size := 14) -> Label:
 	return para(s, size, Look.TEXT_DIM)
 
-static func number(s: String, color := Look.TEXT, size := 16) -> Label:
+static func number(s: String, color := Look.TEXT, size := 16, topic := "", subject := "") -> Label:
 	var l := text(s, size, color, Look.condensed_bold)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	Cards.attach(l, topic, subject)
 	return l
 
 static func button(s: String, f: Callable, primary := false) -> Button:
@@ -54,7 +56,14 @@ static func link(s: String, f: Callable, size := 16) -> Button:
 	return b
 
 static func entity(id: String, name: String, size := 16) -> Button:
-	return link(name, func() -> void: Game.open_panel.emit("entity", {"id": id}), size)
+	var b := link(name, func() -> void: Game.open_panel.emit("entity", {"id": id}), size)
+	Cards.attach(b, id)
+	return b
+
+static func term(s: String, topic: String, size := 15, color := Look.TEXT, font: Font = null) -> Label:
+	var l := text(s, size, color, font)
+	Cards.attach(l, topic)
+	return l
 
 static func col(gap := 8) -> VBoxContainer:
 	var c := VBoxContainer.new()
@@ -139,7 +148,7 @@ static func fixed(c: Control, width: float) -> Control:
 		c.clip_text = true
 	return c
 
-static func table(head: Array, rows: Array, ratios: Array = []) -> GridContainer:
+static func table(head: Array, rows: Array, ratios: Array = [], topics: Array = []) -> GridContainer:
 	var g := GridContainer.new()
 	g.columns = head.size()
 	g.add_theme_constant_override("h_separation", 14)
@@ -151,6 +160,10 @@ static func table(head: Array, rows: Array, ratios: Array = []) -> GridContainer
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		if ratios.size() > i and ratios[i] > 0 or ratios.is_empty() and i == 0:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if topics.size() > i:
+			Cards.attach(l, topics[i])
+			if i == 0 and topics[i] == "":
+				Cards.skip(l)
 		g.add_child(l)
 	for r in rows:
 		for i in r.size():
@@ -174,9 +187,10 @@ static func bar(value: float, color := Look.BLUE, h := 8, width := 90) -> Contro
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return b
 
-static func meter(label: String, value: float, color := Look.BLUE, tip := "") -> Control:
+static func meter(label: String, value: float, color := Look.BLUE, tip := "", topic := "", subject := "") -> Control:
 	var r := row([wide(text(label, 15)), bar(value, color, 8, 120), fixed(number(I18n.percent(value, 0)), 46)])
 	r.tooltip_text = tip
+	Cards.attach(r, topic, subject)
 	return r
 
 static func signed_bar(value: float, width := 110) -> Control:
@@ -201,13 +215,14 @@ static func signed(x: float, percent := true) -> String:
 	var s := I18n.num(x * (100.0 if percent else 1.0), 1)
 	return ("+" + s if x > 0 else s)
 
-static func stat(label: String, value: String, color := Look.TEXT, tip := "") -> Control:
+static func stat(label: String, value: String, color := Look.TEXT, tip := "", topic := "", subject := "") -> Control:
 	var c := col(0)
 	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	c.add_child(text(value, 22, color, Look.condensed_bold))
 	c.add_child(text(label, 13, Look.TEXT_DIM))
 	c.tooltip_text = tip
 	c.mouse_filter = Control.MOUSE_FILTER_PASS
+	Cards.attach(c, topic, subject)
 	return c
 
 static func card(inner: Control, color := Look.CARD) -> PanelContainer:

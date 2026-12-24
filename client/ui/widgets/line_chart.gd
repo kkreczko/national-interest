@@ -7,6 +7,7 @@ var percent := false
 var zero := false
 const COLORS := [Color("284f6b"), Color("a8701a"), Color("3f6b36"), Color("9e3524"), Color("6b4f86")]
 var _mouse := -1.0
+var spark := false
 
 func _init() -> void:
 	custom_minimum_size = Vector2(200, 170)
@@ -50,6 +51,9 @@ func _draw() -> void:
 	if hi - lo < 1e-6:
 		hi += 0.005 if percent else 1.0
 		lo -= 0.005 if percent else 1.0
+	if spark:
+		_spark(series.values()[0], lo, hi)
+		return
 	var pad := (hi - lo) * 0.08
 	lo -= pad
 	hi += pad
@@ -103,3 +107,12 @@ func _draw() -> void:
 		draw_rect(Rect2(at, Vector2(w + 16, lines.size() * 18 + 8)), Color(Look.CARD, 0.95))
 		for j in lines.size():
 			draw_string(f, at + Vector2(8, 18 + j * 18), lines[j], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Look.TEXT if j == 0 else COLORS[(j - 1) % COLORS.size()])
+
+func _spark(vals: Array, lo: float, hi: float) -> void:
+	var area := Rect2(1, 4, size.x - 2, size.y - 8)
+	var pts := PackedVector2Array()
+	for i in vals.size():
+		pts.append(Vector2(area.position.x + area.size.x * i / maxf(vals.size() - 1, 1), area.end.y - area.size.y * (vals[i] - lo) / (hi - lo)))
+	draw_line(Vector2(area.position.x, size.y - 1), Vector2(area.end.x, size.y - 1), Color(Look.RULE, 0.6), 1)
+	draw_polyline(pts, COLORS[0], 1.5, true)
+	draw_circle(pts[-1], 3, COLORS[0])

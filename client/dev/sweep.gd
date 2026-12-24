@@ -22,7 +22,7 @@ func _run() -> void:
 			var region := int(str(first.result.regions[0].id)) if first.ok and first.result.get("regions", []).size() > 0 else 0
 			var people: Dictionary = await Net.ask("people.list", {"country": Game.me(), "limit": 1})
 			var person := str(people.result.people[0].id) if people.ok and people.result.get("people", []).size() > 0 else ""
-			for name in get_tree().root.find_children("*", "CanvasLayer", true, false)[0].PANELS:
+			for name in load("res://ui/ui.gd").PANELS:
 				var probe: PanelBase = load("res://ui/panels/%s.gd" % name).new()
 				var all: Array = probe.tabs()
 				probe.free()

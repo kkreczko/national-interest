@@ -2,7 +2,7 @@
  "tab.bank": "Bank centralny",
  "tab.currency": "Waluta",
  "tab.housing": "Mieszkania",
- "money.bank.about": "Niezależny bank sam ustala stopy procentowe. Rząd może naciskać, obietnicami i nominacjami, ale płaci za to wiarygodnością pieniądza.",
+ "money.bank.about": "[[real_independence|Niezależny]] bank sam ustala [[policy_rate|stopy procentowe]]. Rząd może [[bank_pressure|naciskać]] obietnicami i [[governor|nominacjami]], ale płaci za to [[credibility|wiarygodnością pieniądza]].",
  "money.next_rate": "Planowana stopa",
  "money.ordered": "Stopę wyznacza rząd, a nie bank.",
  "money.promise.lower": "Bank zapowiedział niższe stopy do: {date}",

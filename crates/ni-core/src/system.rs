@@ -1,4 +1,4 @@
-use crate::{data::GameData, ids::*, laws::LawOp, model::*, rng::Rng};
+use crate::{card::{Card, CardAsk}, data::GameData, ids::*, laws::LawOp, model::*, rng::Rng};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -109,6 +109,7 @@ pub trait System: Send + Sync {
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { vec![] }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { vec![] }
     fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { None }
+    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { None }
 }
 
 pub struct Dormant(pub Box<dyn System>);

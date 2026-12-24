@@ -38,6 +38,18 @@ Notifications: `game`, `players`, `turn {done,total}`, `turn_end {stopped_by}`, 
 The start year of a game is in `meta.start` of the status and in the save; a save without this field dates from 2027.
 A date in parameters and events is the number of months since year 0 (`year*12 + month-1`). `game.status` gives the year and the month separately.
 
+### Explanation cards (`explain.card {topic, subject?, months?, params?}`)
+`topic` is a concept id from `data/concepts.json` (`inflation`, `office.finance`, `good.price/steel`), an entity (`person:881`, `country:12`) or an action (`action.politics.appoint`). `subject` is the entity the concept is about, by default the player's country. `months` is how far back the reasons go (12, at most 24). `params` presets the parameters of an action, which allows a preview of its cost.
+
+Result: `{id, kind, name, about, unit, good, subject, subject_name, home, money: {code, per_unit, fx}, panel?: {id, tab}, value?: {now?, text?, year_ago?, series?}, parts: [{name, value, topic?, share?}], total?: {name, value}, residual?, note?, facts: [{name, value, unit, text?, topic?}], changes: [{text, value, cause}], affects: [{topic, name, how, sign}], levers: [{text, topic?, panel?, tab?, action?, params?}], knowledge, range?}`.
+- `home` is the country of the subject; links in texts and in `affects` are about that country.
+- `parts` add up to `value.now`, or to `total.value` when it is given. `residual` is the last part, named "other", when the model has one.
+- `unit` tells how to format numbers: `money` (millions of units, multiply by `money.per_unit`), `usd` (millions), `percent`, `percent0`, `rate`, `signed`, `points`, `people` (thousands), `weeks`, `months` and others listed in `client/ui/cards/card_body.gd`.
+- `knowledge` is `exact`, `estimate` (with `range` when it comes from our services) or `unknown`. An unknown card has a name, an explanation and links, but no numbers.
+- `levers` appear only for the player's own country. A lever with `action` opens the action form with `params`, the others open a panel.
+- An action also has `cost`, `minds: [{topic, name, value, text}]`, `success`, `warnings` and `blocked` with the reason why it cannot be done now. These need all required parameters in `params`. A policy has `minds` for a rise by a tenth of its range.
+- Texts in `about` contain links `[[topic|words]]`.
+
 ## Economy (`economy.*`)
 Parameter `country` (ISO code, number or `country:<id>`, the player's country by default) and `lang`. Goods and industries are named by their data identifier (`steel`, `car_ind`), firms by `firm:<id>`, regions by identifier or `region:<id>`. Almost every list element has `id` and `name` (a ready caption).
 

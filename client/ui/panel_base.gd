@@ -89,6 +89,6 @@ func add(c: Control) -> Control:
 	body.add_child(c)
 	return c
 
-func section(s: String) -> void:
+func section(s: String, topic := "") -> void:
 	add(Kit.gap(2))
-	add(Kit.heading(s))
+	add(Kit.heading(s, topic))

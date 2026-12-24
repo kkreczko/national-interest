@@ -3,6 +3,7 @@ pub mod bank;
 pub mod fiscal;
 pub mod housing;
 pub mod calib;
+mod card;
 pub mod effects;
 pub mod expo;
 pub mod firms;
@@ -40,5 +41,6 @@ impl System for Economy {
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { act::apply(&Stat::new(ctx.data), w, ctx, cmd) }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { expo::exposure(&Stat::new(ctx.data), w, ctx, actor, ops) }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { act::candidates(&Stat::new(ctx.data), w, ctx, actor) }
+    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { card::card(&Stat::new(ctx.data), w, ctx, ask) }
     fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { view::query(&Stat::new(ctx.data), w, ctx, viewer, method, params) }
 }
