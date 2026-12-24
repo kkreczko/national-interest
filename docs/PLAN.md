@@ -187,6 +187,7 @@ Order: A — the core of the cards, the server contract and coverage of Cabinet,
 Two linked features. The stock market goes first because private fortunes are held in it.
 
 **A. Companies and the stock market** (`ni-economy`, starts when the long-run economy round is handed over)
+This is a main system of the game, not an ornament (confirmed on 24.12.2026): it gets its own agent for as long as it takes, it is built on real mechanisms (an order book, holders with balance sheets, valuation from cash flows and rates) and it is accepted only when a long run of the whole world reproduces what real markets show: returns on shares above bonds over decades, yearly volatility of an index around 15–20% with calm and wild periods, price to earnings mostly between 8 and 30, crashes of a third or more a few times a century and falling together across markets, small markets more volatile than large ones, dividends smoother than profits, IPO waves at market peaks, and firms that actually go bankrupt and are delisted.
 1. Company finances that react to the world: demand from its real customers (households, other firms, the state, export markets), market share and brand, costs, debt and its rollover, investment plans, dividends, buybacks and share issues; events hit single firms (strikes, scandals, sanctions, cyber attacks, disasters, lost contracts, court rulings).
 2. Shareholders as real holders: founders and families, managers, households, pension and investment funds, banks, the state, foreign investors, oligarchs; registers, voting power, free float.
 3. Price formation by orders, not by a formula alone: fundamental value from expected profit and the interest rate, sentiment, momentum, liquidity, margin debt; short selling; trading halts.
@@ -208,6 +209,17 @@ Two linked features. The stock market goes first because private fortunes are he
    - Dynasty and legacy: schools and posts for the children and a groomed heir, a monument, a mausoleum, a ghost-written memoir and a commissioned film, all of which count in the final assessment of the reign.
    - Show: residences, a yacht, a plane, an art collection; they please the court and enrage the street when they come out.
    - Interface skins bought with the private fortune: a gilded palace office, cold marble, a field tent, an ascetic's cell; items for the desk and the trophy cabinet earned by deeds. A skin is visible only to the player, but what it stands for (the palace) exists in the world.
+
+## Decisions that come to you (asked for on 24.12.2026, to be built with sound and music)
+
+Matters that need the leader arrive on their own, as in the event windows of Paradox games, instead of waiting in a panel to be found: a private offer, a coalition partner's demand, a minister asking for money or threatening to resign, a party congress with a motion, a delegation of strikers, a general asking for leave to act, a court ruling to obey or defy, a foreign proposal or a threat, a journalist asking for comment before publishing.
+
+- Nothing comes from a deck of random events. Each matter is raised by a simulated person or body with its own motive, at the moment the simulation gives them a reason, and the same matter would exist if the player never looked: ignoring it is a decision with a default outcome and a date.
+- A window shows who is asking and why, two to four answers, and for each answer what the simulation expects (who gains, who loses, what it costs), with explanation cards on every term; "talk to them" opens the conversation, "decide later" puts it in a tray with its deadline.
+- Urgency decides the form: a window that stops the turn for what cannot wait, a notice in the corner for the rest, a line in the tray for small things. The player sets how much is allowed to interrupt, and can leave whole classes of matters to a minister, who then decides by their own views and loyalty.
+- One inbox for everything that already raises its hand today (crisis alerts, battle alerts, offers of bribes, threats with a deadline, bills waiting for signature) so there is a single place and a single habit.
+- Each class of matter has its own sound, which is why this is built together with sound and music.
+- The AI states face the same matters and answer them by the same rules.
 
 ## Large assets (decided on 24.12.2026)
 
