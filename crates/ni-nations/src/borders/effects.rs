@@ -12,6 +12,8 @@ pub fn hosted(w: &World, host: CountryId, on: Option<CountryId>) -> Vec<Run> {
 }
 pub fn carried(w: &World, host: CountryId, on: Option<CountryId>) -> (f64, f64) { hosted(w, host, on).iter().fold((0.0, 0.0), |a, x| (a.0 + x.2, a.1 + x.3)) }
 
+pub fn permitted(w: &World, host: CountryId, on: Option<CountryId>) -> f64 { w.trade.routes.par_iter().filter(|r| r.load > 0.0 && r.from != host && r.to != host && matches!(r.cargo, Cargo::General | Cargo::Liquid) && on.is_none_or(|t| r.from == t || r.to == t) && w.hosts(r).contains(&host)).map(|r| r.load).collect::<Vec<f64>>().iter().sum() }
+
 fn year_usd(w: &World, c: CountryId) -> f64 { usd(w.country(c), w.country(c).econ.m.gdp).max(1.0) }
 
 pub fn tally(w: &mut World) {
@@ -175,8 +177,8 @@ pub fn forecast(w: &World, o: &BorderOrder) -> Vec<(&'static str, f64)> {
             let (value, kt) = carried(w, o.by, o.on);
             out.push(("transit_value", value));
             out.push(("transit_kt", kt));
-            if o.level == Bar::Fee { out.push(("fee_revenue", o.rate * value * (1.0 - (4.0 * o.rate).min(0.8)))); }
-            if o.level == Bar::Quota { out.push(("transit_kept", if kt > 0.0 { (o.quota / kt).min(1.0) } else { 1.0 })); }
+            if o.level == Bar::Fee { out.push(("fee_revenue", o.rate * value * (1.0 - 0.2 * (1.0 - (-o.rate / 0.005).exp()) - 0.9 * o.rate))); }
+            if o.level == Bar::Quota { let kt = permitted(w, o.by, o.on); out.push(("transit_kept", if kt > 0.0 { (o.quota / kt).min(1.0) } else { 1.0 })); }
         }
         Lane::Goods | Lane::Pipes => if let Some(t) = o.on {
             let ids: Vec<u32> = w.crossings(o.by, t).filter(|(_, e)| if o.matter == Lane::Goods { land(e.mode) } else { !land(e.mode) }).map(|x| x.0).collect();

@@ -7,12 +7,14 @@ fn mean(c: &Country, k: usize, f: impl Fn(&Group) -> f64) -> f64 { let (mut s, m
 pub fn grievances(w: &World, d: &GameData, me: CountryId, t: CountryId) -> Vec<(GroupKind, &'static str, f64)> {
     let c = w.country(me);
     let mut out = vec![];
-    if w.borders.level(me, t, Lane::Goods) == Bar::Open {
-        let share = effects::food(w, d, me, t) / effects::farm_income(w, d, me).max(1e-6);
+    let farms = effects::farm_income(w, d, me);
+    let rural = c.regions.iter().map(|r| r.groups[GroupKind::Farmers.i()].size).sum::<f64>() > 100.0 && c.population() > 2500.0 && farms * c.econ.m.fx > 0.006 * c.econ.m.gdp;
+    if rural && w.borders.level(me, t, Lane::Goods) == Bar::Open {
+        let share = effects::food(w, d, me, t) / farms.max(1e-6);
         let usual = w.borders.meals.get(&me).and_then(|v| v.iter().find(|x| x.0 == t)).map_or(share, |x| x.1);
         let angry = (0.52 - mean(c, GroupKind::Farmers.i(), |g| g.approval)).max(0.0) + 0.6 * mean(c, GroupKind::Farmers.i(), |g| g.radicalism);
         let surge = (share / usual.max(1e-6) - 1.12).clamp(0.0, 1.0);
-        let v = (share * 5.0).min(1.0) * (1.6 * surge + 0.9 * angry * (share * 4.0).min(1.0));
+        let v = (share * 5.0).min(1.0) * (1.6 * surge + 0.45 * angry * (share * 4.0).min(1.0));
         if share > 0.02 { out.push((GroupKind::Farmers, "imports", v)); }
     }
     let hit: f64 = w.borders.live().filter(|o| o.by == t && o.on.is_none_or(|x| x == me)).map(|o| o.weight() * match o.matter { Lane::Transit => 1.0, Lane::Goods => 0.9, _ => 0.0 }).sum();
@@ -41,10 +43,10 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         let rights = w.country(me).policy(assembly);
         let k = g.i() as u8;
         let i = anger.iter().position(|x| (x.0, x.1, x.2) == (me, t, k));
-        if i.is_none() && v <= 0.12 { continue; }
+        if i.is_none() && v <= 0.18 { continue; }
         let i = i.unwrap_or_else(|| { anger.push((me, t, k, 0.0)); anger.len() - 1 });
         let x = &mut anger[i].3;
-        *x = (*x + 0.4 * v * (0.3 + 0.9 * rights) - 0.05).clamp(0.0, 1.5);
+        *x = (*x + 0.4 * v * (0.3 + 0.9 * rights) - 0.08).clamp(0.0, 1.5);
         if *x >= 1.0 && rights > 0.2 && !w.borders.blockades.iter().any(|b| b.country == me && (b.ended.is_none() || b.on == t && b.ended.as_ref().is_some_and(|e| now.months_since(e.0) < REST))) { *x = 0.0; due.push((me, t, g, key, v)); }
     }
     anger.retain(|x| x.3 > 0.0);

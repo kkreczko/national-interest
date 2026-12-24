@@ -11,7 +11,7 @@ pub mod war;
 
 pub use brain::Strategist;
 pub use diplomacy::{belief, harm, willing};
-pub use power::{known_strength, nuke_belief, strength};
+pub use power::{known_strength, nuke_belief, strength, trade_share};
 pub use view::briefing;
 pub use war::peace_value;
 use ni_core::prelude::*;

@@ -50,7 +50,7 @@ fn read(w: &World, ctx: &Ctx, cmd: &Command) -> Result<BorderOrder, String> {
     let matter = match cmd.action.trim_start_matches("nations.") { "transit" => Lane::Transit, "pipeline" => Lane::Pipes, _ => Lane::parse(cmd.str("matter")?).ok_or("unknown matter")? };
     let mut o = BorderOrder::new(me, named()?, matter, level, w.date, cmd.str("why").unwrap_or("decision"));
     if level == Bar::Fee { o.rate = cmd.opt_num("rate", 0.02).clamp(0.002, 0.3); }
-    if level == Bar::Quota { o.quota = cmd.num("quota").unwrap_or_else(|_| 0.5 * effects::carried(w, me, o.on).1).max(0.0); }
+    if level == Bar::Quota { o.quota = cmd.num("quota").unwrap_or_else(|_| 0.5 * effects::permitted(w, me, o.on)).max(0.0); }
     if matter == Lane::Transit && cmd.params.get("region").is_some_and(|x| !x.is_null()) {
         let r = match cmd.entity("region") { Ok(EntityRef::Region(r)) => r, _ => ctx.data.find_region(cmd.str("region")?).ok_or("unknown region")? };
         if r.i() >= w.region_loc.len() { return Err("unknown region".into()); }

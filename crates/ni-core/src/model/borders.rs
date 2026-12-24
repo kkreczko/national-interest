@@ -50,9 +50,11 @@ pub struct BorderOrder {
     pub warned: Option<Date>,
     #[serde(default)]
     pub inherited: bool,
+    #[serde(default)]
+    pub root: Option<Bar>,
 }
 impl BorderOrder {
-    pub fn new(by: CountryId, on: Option<CountryId>, matter: Lane, level: Bar, since: Date, why: &str) -> Self { BorderOrder { by, on, matter, level, rate: 0.0, quota: 0.0, region: None, since, until: None, cause: None, why: why.into(), warned: None, inherited: false } }
+    pub fn new(by: CountryId, on: Option<CountryId>, matter: Lane, level: Bar, since: Date, why: &str) -> Self { BorderOrder { by, on, matter, level, rate: 0.0, quota: 0.0, region: None, since, until: None, cause: None, why: why.into(), warned: None, inherited: false, root: None } }
     pub fn what(&self) -> String { format!("#border.{}.{}", self.matter.id(), self.level.id()) }
     pub fn weight(&self) -> f64 { let k = self.level.weight(); if self.level == Bar::Fee { k * (self.rate / 0.05).clamp(0.1, 3.0) } else if self.region.is_some() { k * 0.6 } else { k } }
     pub fn slot(&self) -> (CountryId, Option<CountryId>, Lane) { (self.by, self.on, self.matter) }
@@ -172,8 +174,9 @@ impl Borders {
         let old = i.map(|i| self.orders.remove(i));
         if o.level != Bar::Open {
             let since = old.as_ref().filter(|x| x.level == o.level && !x.inherited).map_or(o.since, |x| x.since);
+            let root = if o.inherited { None } else { o.root.or(old.as_ref().and_then(|x| if x.inherited { Some(x.level) } else { x.root })) };
             let at = self.orders.partition_point(|x| x.slot() < o.slot());
-            self.orders.insert(at, BorderOrder { since, ..o });
+            self.orders.insert(at, BorderOrder { since, root, ..o });
         }
         old
     }
@@ -228,7 +231,7 @@ impl World {
         }
         let before = old.as_ref().map_or(0.0, BorderOrder::weight);
         let delta = new.weight() - before;
-        if new.level == Bar::Open { if let Some(o) = &old { let now = self.date; self.borders.file(o.clone(), now, how); } }
+        if new.level == Bar::Open || delta < 0.0 { if let Some(o) = &old { let now = self.date; self.borders.file(o.clone(), now, how); } }
         self.derive_borders();
         if old.is_none() && new.level == Bar::Open { return None; }
         let bite = match matter { Lane::People => 9.0, Lane::Goods => 13.0, Lane::Transit => 11.0, Lane::Pipes => 18.0, Lane::Ports => 10.0, Lane::Air => 8.0 };
