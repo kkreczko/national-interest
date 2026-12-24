@@ -3,6 +3,15 @@ use ni_core::prelude::*;
 
 pub const COINS: [(&str, &str, f64, f64, f64, f64); 5] = [("Veridium", "VRD", 0.55, 0.2, 0.9, 62000.0), ("Etheron", "ETR", 0.25, 0.25, 0.1, 2400.0), ("Obol", "OBL", 0.09, 0.95, 0.5, 140.0), ("Stalwart Dollar", "SWD", 0.08, 0.15, 0.0, 1.0), ("Lunaro", "LNR", 0.03, 0.4, 0.2, 0.35)];
 const MARKET: f64 = 0.022;
+const BORN: [i32; 5] = [2009, 2015, 2014, 2015, 2014];
+fn market(date: Date) -> f64 { let y = f64::from(date.0) / 12.0; if y >= 2027.0 { MARKET } else { MARKET / (1.0 + (-0.9 * (y - 2018.5)).exp()) } }
+fn mint(k: usize, world: f64, date: Date) -> Crypto {
+    let (name, code, share, privacy, pow, price) = COINS[k];
+    let supply = world * MARKET * share / price;
+    let price = if code == "SWD" { price } else { price * market(date) / MARKET };
+    let supply = if code == "SWD" { supply * market(date) / MARKET } else { supply };
+    Crypto { name: name.into(), code: code.into(), price, supply, trust: if code == "LNR" { 0.45 } else { 0.8 }, mining: 0.0, holdings: vec![], history: vec![price as f32], privacy, proof_of_work: pow, appeal: share, price0: price, held: 0.0, base: [0.0; 2] }
+}
 
 const GANG_A: [&str; 16] = ["Czarna", "Iron", "Ghost", "Red", "Harbour", "Silent", "Golden", "Night", "Broken", "Salt", "Copper", "White", "Seventh", "Stone", "Velvet", "Northern"];
 const GANG_B: [&str; 14] = ["Circle", "Brotherhood", "Syndicate", "Cartel", "Hand", "Clan", "Wolves", "Company", "Ring", "Table", "Vipers", "Union", "Lanterns", "Dockers"];
@@ -10,15 +19,12 @@ const GANG_PL: [&str; 8] = ["Grupa Stoczniowa", "Czarny Krąg", "Kompania Wschod
 
 pub fn init(st: &Stat, w: &mut World, ctx: &Ctx) {
     let world: f64 = w.countries.iter().map(|c| c.econ.m.gdp).sum();
-    for (name, code, share, privacy, pow, price) in COINS {
-        let value = world * MARKET * share;
-        w.crypto.push(Crypto { name: name.into(), code: code.into(), price, supply: value / price, trust: if code == "LNR" { 0.45 } else { 0.8 }, mining: 0.0, holdings: vec![], history: vec![price as f32], privacy, proof_of_work: pow, appeal: share, price0: price, held: 0.0, base: [0.0; 2] });
-    }
+    for k in 0..COINS.len() { if BORN[k] <= w.date.year() { let c = mint(k, world, w.date); w.crypto.push(c); } }
     let mut rng = ctx.rng("economy.shadow", 0);
     let mut hosts: Vec<(f64, FirmId)> = w.countries.iter().filter(|c| c.policies[st.p.crypto_policy] > 0.5).flat_map(|c| c.firms.iter().filter(|f| f.industry.i() == st.id.i_finance && f.ownership != Ownership::State).map(|f| (f.workers, f.id))).collect();
     hosts.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
     for k in 0..4 { if let Some((_, f)) = hosts.get(3 + k * 5) { for c in &mut w.crypto { let q = c.supply * 0.02 / (k as f64 + 1.0); c.holdings.push((EntityRef::Firm(*f), q)); } } }
-    for (iso, share) in [("SLV", 0.0004), ("USA", 0.008), ("CHN", 0.006), ("PRK", 0.0015), ("GBR", 0.002), ("RUS", 0.001), ("IRN", 0.0005), ("ARE", 0.001), ("UKR", 0.0008), ("BTN", 0.0004)] { if let Some(c) = ctx.data.find_country(iso) { let q = w.crypto[0].supply * share; w.crypto[0].holdings.push((EntityRef::Country(c), q)); } }
+    for (iso, share) in [("SLV", 0.0004), ("USA", 0.008), ("CHN", 0.006), ("PRK", 0.0015), ("GBR", 0.002), ("RUS", 0.001), ("IRN", 0.0005), ("ARE", 0.001), ("UKR", 0.0008), ("BTN", 0.0004)] { if w.date.year() >= 2020 && let Some(c) = ctx.data.find_country(iso) { let q = w.crypto[0].supply * share; w.crypto[0].holdings.push((EntityRef::Country(c), q)); } }
     let mut order: Vec<(f64, usize)> = w.countries.iter().enumerate().map(|(i, c)| { let x = &c.econ.x; let out: f64 = (0..st.ni).filter(|i| st.sec[*i] == Sec::Illegal).map(|i| x.output[i]).sum(); ((out * WEEKS_PER_YEAR).sqrt() * (0.3 + x.shadow.organized), i) }).collect();
     order.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
     let mut used: Vec<String> = vec![];
@@ -178,6 +184,13 @@ fn crypto(st: &Stat, w: &mut World, ctx: &Ctx) {
     }).collect();
     let all: f64 = appetite.iter().sum::<f64>().max(1e-9);
     let crime: f64 = w.countries.iter().map(|c| c.econ.x.shadow.revenue / c.econ.m.fx).sum::<f64>() * 12.0;
+    for (k, coin) in COINS.iter().enumerate() {
+        if BORN[k] > w.date.year() || w.crypto.iter().any(|c| c.code == coin.1) { continue; }
+        let world: f64 = w.countries.iter().map(|c| c.econ.m.gdp / c.econ.m.fx).sum();
+        let c = mint(k, world, w.date);
+        w.crypto.push(c);
+        w.emit(Event::new("coin_launch", 22.0).args(args! {"coin" => coin.0.to_string()}));
+    }
     if w.crypto.is_empty() { return; }
     let first = w.crypto[0].history.len() < 2;
     let base = if first { all } else { w.crypto[0].base[0].max(1e-9) };
@@ -185,13 +198,14 @@ fn crypto(st: &Stat, w: &mut World, ctx: &Ctx) {
     let crime0 = w.crypto[0].base[1].max(1e-9);
     let world: f64 = w.countries.iter().map(|c| c.econ.m.gdp / c.econ.m.fx).sum();
     let mut stolen = vec![];
+    let date = w.date;
     let mut reward = 0.0;
     for (k, c) in w.crypto.iter_mut().enumerate() {
         let held: f64 = c.holdings.iter().map(|h| h.1).sum();
         if held < c.held * 0.985 && c.held > 0.0 { stolen.push(k); c.trust *= 1.0 - ((c.held - held) / c.supply * 8.0).min(0.35); }
         let h = &c.history;
         let trend = if h.len() > 3 { (c.price / (h[h.len() - 3] as f64).max(1e-9)).ln().clamp(-0.6, 0.6) } else { 0.0 };
-        let value = world * MARKET * (all / base).powf(0.8) * c.appeal * (c.trust / 0.8).powf(1.5) * (1.0 + 0.25 * c.privacy * (crime / crime0 - 1.0).clamp(-0.5, 2.0));
+        let value = world * market(date) * (all / base).powf(0.8) * c.appeal * (c.trust / 0.8).powf(1.5) * (1.0 + 0.25 * c.privacy * (crime / crime0 - 1.0).clamp(-0.5, 2.0));
         let fair = value / c.supply.max(1e-9);
         let stable = c.code == "SWD";
         let noise = if stable { 0.0 } else { 0.09 * rng.normal() * (1.2 - c.trust) };
@@ -235,7 +249,7 @@ fn crypto(st: &Stat, w: &mut World, ctx: &Ctx) {
         let v = c.econ.ledger.balance(g.acc) * 0.03;
         let (dealer, fx) = (c.econ.fx_dealer, c.econ.m.fx);
         let usd = c.econ.ledger.pay(g.acc, dealer, v, Flow::CryptoTrade) / fx;
-        let Some(y) = w.crypto.get_mut(2) else { continue };
+        let Some(y) = w.crypto.iter_mut().find(|y| y.code == "OBL") else { continue };
         let q = usd / y.price;
         match y.holdings.iter_mut().find(|h| h.0 == EntityRef::Gang(g.id)) { Some(h) => { h.1 += q; if h.1 * y.price > 8.0 * usd.max(1e-9) * 12.0 { let sell = h.1 * 0.05; h.1 -= sell; let c = &mut w.countries[g.home.i()]; let d = c.econ.fx_dealer; c.econ.ledger.pay(d, g.acc, sell * y.price * fx, Flow::CryptoTrade); y.held -= sell; } } None => y.holdings.push((EntityRef::Gang(g.id), q)) }
         y.held += q;

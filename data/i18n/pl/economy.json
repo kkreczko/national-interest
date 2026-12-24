@@ -287,6 +287,8 @@
  "event.bond_selling.title": "Bank centralny sprzedaje obligacje: {country}",
  "event.crypto_buy.body": "Państwo wydało {amount:money} na kryptowalutę. Kurs rośnie, ekonomiści się spierają.",
  "event.crypto_buy.title": "{country} kupuje {coin}",
+ "event.coin_launch.body": "Grupa programistów uruchomiła sieć {coin}. Na razie używają jej głównie entuzjaści, ale banki centralne i policja już zadają pytania.",
+ "event.coin_launch.title": "Rusza nowa kryptowaluta: {coin}",
  "event.crypto_crash.body": "Zaufanie do {coin} prysło. Straty liczą drobni inwestorzy, giełdy i ci, którzy omijali w ten sposób sankcje.",
  "event.crypto_crash.title": "Załamanie kryptowaluty: {coin}",
  "event.crypto_sell.body": "Państwo sprzedało kryptowalutę za {amount:money}. Rynek odczuł podaż.",

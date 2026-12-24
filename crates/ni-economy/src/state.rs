@@ -326,7 +326,9 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     m.bond_yield += ((m.policy_rate + term + x.spread + shift).max(0.002) - m.bond_yield) * 0.3;
     let freer = (openness - x.cheap[1]).max(0.0) + (indep - x.cheap[2]).max(0.0);
     x.cheap[0] += (1.0 - x.cheap[0]) * (freer / 18.0).min(0.1);
-    x.avg_yield += (m.bond_yield * x.cheap[0] - x.avg_yield) / 80.0;
+    let aid = (m.policy_rate.max(0.0) + 0.04).min(m.bond_yield);
+    let sold = if x.default_months > 0 { 0.0 } else { ((x.funding - 0.55) / 0.45).clamp(0.0, 1.0) };
+    x.avg_yield += ((aid + (m.bond_yield - aid) * sold) * x.cheap[0] - x.avg_yield) / 80.0;
     let limit = 0.09 + 0.05 * (1.0 - indep);
     let market = (1.0 - (x.spread - limit).max(0.0) * 7.0).clamp(0.55, 1.0);
     x.funding += (market - x.funding) * 0.3;

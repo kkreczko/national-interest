@@ -21,6 +21,7 @@ pub fn month(c: &mut Country, date: Date, out: &mut Out) {
     let steady = (m.debt / m.gdp.max(1e-9) * (x.expected.max(0.0) + x.tfp_trend.max(0.0))).clamp(0.0, 0.08);
     let f = &mut x.fiscal;
     let mut relief = false;
+    let mut rich = false;
     if !f.known { f.now = deficit; f.known = true; }
     f.now += (deficit - f.now) * 0.25;
     f.by_law = law.is_some();
@@ -39,14 +40,14 @@ pub fn month(c: &mut Country, date: Date, out: &mut Out) {
             let light = debt < 0.6 || debt < f.debt || f.now < 0.0;
             f.debt = if f.debt > 0.0 { f.debt + (debt - f.debt) / 12.0 } else { debt };
             let calm = if m.unemployment > x.u_natural + 0.015 { 0.0 } else { 0.0005 + (0.002 * heavy).min(0.001) };
-            relief = own && x.funding > 0.95 && light && slack >= if f.now < 0.0 { 0.015 } else { 0.03 } && f.now < 0.5 * slack + 0.01;
-            if own { if relief { if f.now < 0.0 { -0.004 } else { -0.0015 } } else { (0.05 * (f.now - f.limit)).clamp(-0.0015, calm) } } else { -0.004 }
+            relief = own && (x.funding > 0.95 || f.now < 0.0) && light && slack >= if f.now < 0.0 { 0.015 } else { 0.03 } && f.now < 0.5 * slack + 0.01;
+            rich = own && !relief && f.now < -0.01 && debt < 0.7;
+            if own { if relief { if f.now < 0.0 { -0.004 } else { -0.0015 } } else if rich { -0.0008 } else { (0.05 * (f.now - f.limit)).clamp(-0.0015, calm) } } else { -0.004 }
         }
     };
     let base = ((exp - fixed) / y / (1.0 - f.held)).max(0.02);
-    let floor = if relief { (if f.now < 0.0 { -0.3 } else { -0.08 } * base).min(f.cut) } else if f.cut < 0.0 { (f.cut + 0.0015).min(0.0) } else { 0.0 };
+    let floor = if relief { (if f.now < 0.0 { -0.3 } else { -0.08 } * base).min(f.cut) } else if rich { (-0.1 * base).min(f.cut) } else if f.cut < 0.0 { (f.cut + 0.0015).min(0.0) } else { 0.0 };
     f.cut = (f.cut + step).clamp(floor, 0.42 * base);
-    if std::env::var("NI_X").is_ok_and(|v| v.contains('h')) { f.cut = 0.0; }
     f.held = f.cut / base;
     let (cut, held) = (f.cut, f.held);
     if held < -0.02 && x.quiet_ok("fiscal_stimulus", date) {
