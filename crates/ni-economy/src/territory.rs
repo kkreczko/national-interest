@@ -345,7 +345,7 @@ fn coinage(w: &mut World, ctx: &Ctx, ch: &Change) {
     cur.fx_debt = cur.fx_debt.max(0.5);
     cur.dollar = (cur.dollar - 0.05).max(-0.12);
     let short: String = c.iso3.chars().take(2).chain("N".chars()).collect();
-    c.currency = CurrencyDef { per_usd: c.currency.per_usd, ..known.unwrap_or(CurrencyDef { code: short, name_pl: "nowa waluta".into(), name_en: "new currency".into(), per_usd: 1.0 }) };
+    c.currency = CurrencyDef { per_usd: c.currency.per_usd, ..known.unwrap_or(CurrencyDef { code: short, name_pl: ctx.data.text("pl", "currency.new").into(), name_en: ctx.data.text("en", "currency.new").into(), per_usd: 1.0 }) };
 }
 
 pub fn change(st: &Stat, w: &mut World, ctx: &Ctx, ch: &Change) {

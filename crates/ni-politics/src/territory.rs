@@ -53,7 +53,7 @@ fn found(w: &mut World, ctx: &Ctx, ch: &Change) {
         let sum = share.iter().sum::<f64>().max(1e-9);
         let p = &mut c.politics;
         *p = Politics { regime, term_months: old.term_months.max(36), capital: 45.0, capital_gain: 5.0, approval: 0.55, stability: 0.5, legitimacy: 0.5, fourth: old.fourth.clone(), pillar_power: old.pillar_power, pillars: old.pillars.map(|x| 0.5 * x + 0.3), ..Default::default() };
-        p.chamber = Chamber { name_pl: "Zgromadzenie Narodowe".into(), name_en: "National Assembly".into(), voting: if old.chamber.voting == Voting::Majoritarian { Voting::Mixed } else { old.chamber.voting }, threshold: old.chamber.threshold.min(0.05), constitutional: 0.667 };
+        p.chamber = Chamber { name_pl: ctx.data.text("pl", "chamber.assembly").into(), name_en: ctx.data.text("en", "chamber.assembly").into(), voting: if old.chamber.voting == Voting::Majoritarian { Voting::Mixed } else { old.chamber.voting }, threshold: old.chamber.threshold.min(0.05), constitutional: 0.667 };
         p.seats_total = seats_for(c.regions.iter().map(|r| r.pop.total()).sum());
         let seats = largest(&share, p.seats_total);
         p.parties = pick.iter().zip(&share).zip(&seats).map(|((i, s), k)| {

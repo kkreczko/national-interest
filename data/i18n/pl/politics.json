@@ -101,6 +101,7 @@
  "cause.rig": "Przygotowanie fałszerstw wyborczych ({country})",
  "cause.split_party": "Tajne podsycanie rozłamu: {party}",
  "cause.succession": "Zmiana przywódcy po śmierci poprzednika ({country})",
+ "chamber.assembly": "Zgromadzenie Narodowe",
  "chamber.parliament": "Parlament",
  "choice.politics.campaign.topic.corruption": "Korupcja",
  "choice.politics.campaign.topic.crime": "Przestępczość",

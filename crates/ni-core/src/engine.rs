@@ -138,7 +138,7 @@ impl Engine {
             let t = std::time::Instant::now();
             let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64, systems: &self.systems };
             for s in &self.systems { s.territory(&mut self.world, &ctx, &change); }
-            *self.spent.entry("granice".into()).or_default() += t.elapsed().as_secs_f64() * 1000.0;
+            *self.spent.entry("borders".into()).or_default() += t.elapsed().as_secs_f64() * 1000.0;
             if self.paranoid { self.world.borders().and_then(|()| self.check()).unwrap_or_else(|e| panic!("{e}")); }
         }
     }
