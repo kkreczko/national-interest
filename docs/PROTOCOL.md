@@ -250,6 +250,7 @@ Klucze napisów: `tech.field.*`, `tech.break.*`, `tech.mega.*` (z `.about`), `te
 
 `ni_tech::steal(w, d, kto, komu, dziedzina) -> Theft{field, gap, gain, plans, progress}` niczego nie zmienia; `ni_tech::receive(w, d, kto, &theft)` dopisuje zdobycz.
 
+
 ## Wojsko i wojna (`military.*`)
 
 Szczegóły widzi właściciel sił i obserwator wszechwiedzący. Cudze liczby są szacunkiem wywiadu i mają `estimated: true`. Strony wojny numeruje indeks: 0 to napastnicy, 1 to obrońcy, i tak samo ułożone są wszystkie dwuelementowe tablice (`men`, `losses`, `supply` itd.).

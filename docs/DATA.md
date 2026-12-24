@@ -110,6 +110,7 @@ Wszystkie liczby w tym katalogu poza datami historycznymi to **szacunki autorski
 - `races.json` — 12 wyścigów i ich etapy (przełomy); `opens` rok, od którego wyścig jest widoczny.
 - `industries.json` — dla każdej branży: `mix` z których dziedzin korzysta, `research` jaką część produkcji wydaje na badania, `gain` o ile rośnie wydajność na rok przewagi nad zwykłym postępem.
 
+
 ## `data/military/`
 
 - `terrain.json` buduje `crates/ni-military/tools/build_terrain.py` (`tools/bin/venv/bin/python`, 21 s) z rastrów klienta: regionów, wysokości, wody i biomów. `regions[{id, hills, forest, town, river, low}]` w skali 0–1 i `borders[[a, b, km, rzeka, wzniesienia]]` dla 1359 wspólnych granic. Zabudowa pochodzi z gęstości zaludnienia, mokradła z nizin i wody. To szacunek: lasy na stepie bywają zawyżone (np. RUS-BEL), a długość granicy liczona jest z rastra.

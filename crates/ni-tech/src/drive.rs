@@ -11,7 +11,7 @@ pub struct Labs { pub public: f64, pub firms: f64, pub army: f64, pub minds: f64
 
 fn real(c: &Country) -> f64 { (c.econ.m.gdp_real / c.econ.m.gdp.max(1e-9)).clamp(1e-6, 1e6) }
 pub fn deflator(c: &Country) -> f64 { 1.0 / real(c) }
-fn industrial(st: &Stat, c: &Country) -> (f64, [f64; N]) {
+pub fn industrial(st: &Stat, c: &Country) -> (f64, [f64; N]) {
     let x = &c.econ.x;
     let mut mix = [0.0; N];
     let mut sum = 0.0;
@@ -31,9 +31,9 @@ pub fn labs(st: &Stat, d: &GameData, c: &Country) -> Labs {
     let paid = if c.econ.x.funding > 0.0 { c.econ.x.funding.min(1.0) } else { 1.0 };
     let public = p(st.p.research) * gdp * paid;
     let (now, mix) = industrial(st, c);
-    let growth = if t.private0[0] > 0.0 { (now / t.private0[0]).clamp(0.1, 20.0) } else { 1.0 };
+    let growth = if t.private0[0] > 0.0 { (now / t.private0[0]).clamp(0.1, 2.5 * (c.econ.m.gdp_real / def.ind("gdp_musd").max(1e-9)).clamp(0.2, 12.0)) } else { 1.0 };
     let extra = if t.private0[0] > 0.0 { p(st.p.hightech) - t.private0[1] } else { 0.0 };
-    let firms = (0.65 * def.ind("rnd_gdp") * def.ind("gdp_musd") / price(def) * growth + 1.2 * extra * gdp).max(0.0);
+    let firms = (0.65 * science(def) * def.ind("gdp_musd") / price(def) * growth + 1.2 * extra * gdp).max(0.0);
     let arms = def.specialties.get("advanced_arms").copied().unwrap_or(0.3).clamp(0.05, 6.0);
     let army = 0.05 * arms.powf(0.6) * p(st.p.military) * gdp * paid;
     let tech = c.society.graduates[0];
@@ -128,15 +128,16 @@ pub fn survey(w: &mut World) {
 fn calibrate(w: &mut World, st: &Stat, labs: &[Labs], ways: &Ways) {
     let all = table(w);
     for c in &mut w.countries { c.tech.private0 = [industrial(st, c).0, c.policies[st.p.hightech.i()]]; }
+    let year = w.settings.start.0 as f64 / 12.0;
     for (f, k) in TECH_FIELDS.iter().enumerate() {
         let front = all.iter().map(|l| l[f]).fold(f64::MIN, f64::max);
         let top = labs.iter().zip(&all).filter(|(_, l)| front - l[f] < 6.0).map(|(l, _)| raw(l, f)).fold(1e-6, f64::max);
         w.progress.top.insert(k.to_string(), top);
         let habit: Vec<f64> = w.countries.par_iter().map(|c| {
             let l = &labs[c.id.i()];
-            let need = (1.0 - raw(l, f) / top).clamp(0.03, 1.0);
+            let need = (1.0 - raw(l, f) / top + trend(st, c.id, year)).clamp(0.03, 2.5);
             let (gap, _) = ways.source(w, &all, c.id, f);
-            if gap < 0.15 { 0.0 } else { (need / (grasp(l) * gap)).ln().clamp(-1.6, 1.6) }
+            if gap < 0.15 { 0.0 } else { (need / (grasp(l) * gap)).ln().clamp(-1.8, 2.6) }
         }).collect();
         for (c, h) in w.countries.iter_mut().zip(habit) { c.tech.habit.insert(k.to_string(), h); }
     }
