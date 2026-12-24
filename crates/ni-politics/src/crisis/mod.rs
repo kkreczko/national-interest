@@ -19,7 +19,7 @@ impl System for CrisisSystem {
             for co in &w.countries {
                 let b = &co.politics.crisis;
                 if b.open.is_some() { continue; }
-                let calm = b.past.last().is_none_or(|p| w.date.months_since(p.date) >= 5);
+                let calm = b.past.last().is_none_or(|p| w.date.months_since(p.date) >= 8);
                 for k in spark::ORDER {
                     let grave = matches!(k, "coup" | "assassination" | "nuclear" | "ultimatum");
                     if !grave && (!calm || b.rest.get(k).is_some_and(|d| *d > w.date)) || matches!(k, "nuclear" | "ultimatum") && b.rest.get(k).is_some_and(|d| *d > w.date) { continue; }
