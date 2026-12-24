@@ -90,7 +90,7 @@ pub fn build(w: &mut World, d: &GameData, b: &Book, id: CountryId) {
         u.corps = (k / 8) as u16;
         u.men = u.full * crew;
         u.training = (m.training + if matches!(arm, Arm::Airborne | Arm::Marine | Arm::Special) { 0.12 } else { 0.0 }).min(0.95);
-        u.experience = if o.experience > 0.0 { o.experience } else if fighting { 0.4 } else { 0.12 };
+        u.experience = if b.fresh && o.experience > 0.0 { o.experience } else if fighting { 0.4 } else { 0.12 };
         u.morale = m.morale;
         u.supply = if fighting { m.supplies } else { 0.95 };
         u.org = if fighting { 0.78 } else { 0.9 };

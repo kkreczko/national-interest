@@ -22,7 +22,7 @@ pub fn forecast(w: &World, b: &Book, s: &Sector, side: usize) -> Vec<(&'static s
     vec![
         ("why.battle.power", (s.power[side].max(1e-3) / s.power[1 - side].max(1e-3)).ln().clamp(-2.5, 2.5)),
         ("why.battle.terrain", -(0.45 * g.hills + 0.25 * g.forest + 0.6 * g.town)),
-        ("why.battle.river", -0.35 * river - if s.sea { 0.5 } else { 0.0 }),
+        ("why.battle.river", -0.35 * river - if front::beach(w, s) { 0.5 } else { 0.0 }),
         ("why.battle.works", -0.5 * fort),
         ("why.battle.supply", (s.supply[side] - s.supply[1 - side]) * 0.8),
         ("why.battle.weather", -(0.3 * mud + 0.15 * snow)),
@@ -77,7 +77,7 @@ pub fn open(w: &mut World, ctx: &Ctx, b: &Book, sector: u32, side: usize, limite
     let g = b.ground[region.i()];
     let fort = w.warfare.works.get(&region).copied().unwrap_or(0.0);
     let (mud, snow) = weather(&w.climate.now.get(region.i()).copied().unwrap_or_default());
-    let river = if region == s.ends[1 - side] { (0.7 * s.river + 0.3 * g.river + if s.sea { 0.8 } else { 0.0 }).min(1.0) } else { g.river * 0.6 };
+    let river = if region == s.ends[1 - side] { (0.7 * s.river + 0.3 * g.river + if front::beach(w, &s) { 0.8 } else { 0.0 }).min(1.0) } else { g.river * 0.6 };
     let (cols, rows) = ((width / KM_PER_CELL).round().max(6.0) as usize, (field::DEPTH / KM_PER_CELL) as usize);
     let seed = rng.next_u64();
     let cells = field::terrain(seed, cols, rows, &field::Site { hills: g.hills, forest: g.forest, town: g.town, river, low: g.low, fort });
@@ -187,9 +187,10 @@ pub fn finish(w: &mut World, b: &Book, i: usize) {
     }
     for g in 0..8 { let q = x.gear_lost[1 - won][g] * 0.08; if q > 0.0 && g != 5 { let y = w.country(x.lead[1 - won]).forces.units.first().map_or(2000.0, |u| u.year[g]); crate::upkeep::store(&mut w.country_mut(x.lead[won]).forces, g, q, y); } }
     let ground = b.ground[x.region.i()];
-    let dead = front::bomb(w, x.region, 0.02 + 0.05 * ground.town, 0.00005 * (0.5 + ground.town));
+    let dead = front::bomb(w, x.region, 0.02 + 0.05 * ground.town, 0.00005 * (0.5 + ground.town), x.width * 4.0);
     w.wars[x.war as usize].civilian += dead;
-    if let Some(s) = w.warfare.sectors.iter_mut().find(|s| s.id == x.sector) { s.battle = None; s.rest = if x.limited { 0 } else { 1 }; s.losses = [s.losses[0] + x.losses[0], s.losses[1] + x.losses[1]]; }
+    let beach = w.warfare.sector(x.sector).is_some_and(|s| front::beach(w, s));
+    if let Some(s) = w.warfare.sectors.iter_mut().find(|s| s.id == x.sector) { s.battle = None; s.rest = if beach { 6 } else if x.limited { 0 } else { 1 }; s.losses = [s.losses[0] + x.losses[0], s.losses[1] + x.losses[1]]; }
     let mut km = v.km;
     if v.reason == "breakthrough" && !x.limited {
         let fast = x.pieces.iter().filter(|p| p.side as usize == a && p.fate == Fate::Fighting && matches!(p.arm, Arm::Armored | Arm::Mechanized | Arm::Airborne)).map(|p| p.org * p.men / p.full.max(1.0)).sum::<f64>();

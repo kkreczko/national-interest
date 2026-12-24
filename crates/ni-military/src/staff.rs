@@ -172,6 +172,12 @@ pub fn plan(w: &mut World, b: &Book) {
             for (_, o, q) in v {
                 let fed = q.supply[s] > 0.3 && ammo > 0.2;
                 let empty = q.men[1 - s] < 1.0;
+                let coast = front::beach(w, q);
+                if coast && !empty {
+                    let p = if q.battle.is_some() { q.posture[s] } else if q.men[s] > 0.0 && fed && ammo > 0.6 && o > 0.55 && q.rest == 0 && full > 0 && w.country(lead).military.projection >= 0.3 { full -= 1; Posture::Attack } else { Posture::Hold };
+                    set.push((q.id, s, p));
+                    continue;
+                }
                 let p = if q.men[s] < 1.0 { Posture::Hold }
                     else if empty { Posture::Attack }
                     else if q.supply[s] < 0.03 && o < 0.4 { Posture::Withdraw }

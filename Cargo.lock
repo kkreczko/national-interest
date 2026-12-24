@@ -922,6 +922,7 @@ dependencies = [
  "ni-core",
  "ni-economy",
  "ni-nations",
+ "ni-tech",
  "rayon",
  "serde",
  "serde_json",

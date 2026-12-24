@@ -10,3 +10,4 @@ rayon.workspace = true
 [dev-dependencies]
 ni-nations.workspace = true
 ni-economy.workspace = true
+ni-tech.workspace = true
