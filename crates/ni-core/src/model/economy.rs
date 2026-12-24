@@ -186,7 +186,7 @@ pub struct Move { pub to: FxRegime, pub anchor: String, pub band: f64, pub ready
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Fiscal { pub known: bool, pub by_law: bool, pub now: f64, pub limit: f64, pub from: f64, pub since: Option<Date>, pub cut: f64, pub held: f64 }
+pub struct Fiscal { pub known: bool, pub by_law: bool, pub now: f64, pub limit: f64, pub from: f64, pub since: Option<Date>, pub cut: f64, pub held: f64, pub debt: f64 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -220,6 +220,8 @@ pub struct Monetary {
     #[serde(default)]
     pub carry: f64,
     #[serde(default)]
+    pub path: f64,
+    #[serde(default)]
     pub invoice: [f64; 2],
 }
 
@@ -237,6 +239,14 @@ pub struct EconX {
     pub import_ref: Vec<f64>,
     pub month_imports: f64, pub month_exports: f64,
     pub mu: Vec<f64>, pub mu0: Vec<f64>,
+    #[serde(default)]
+    pub range: f64,
+    #[serde(default)]
+    pub load: Vec<f64>,
+    #[serde(default)]
+    pub rivals: Vec<f64>,
+    #[serde(default)]
+    pub force0: f64,
     pub intensity: Vec<f64>, pub intensity0: Vec<f64>,
     pub gamma: Vec<f64>, pub beta: Vec<f64>,
     pub fill: Vec<f64>,
@@ -253,6 +263,10 @@ pub struct EconX {
     pub labor_force: f64, pub vacancies: f64,
     pub expected: f64,
     pub bonds: Bonds, pub avg_yield: f64, pub neutral: f64,
+    #[serde(default)]
+    pub lesson: f64,
+    #[serde(default)]
+    pub idle: f64,
     pub hh_loans: f64, pub credit: f64,
     pub funding: f64, pub default_months: i32,
     pub capital_flow: f64, pub foreign_assets: f64, pub fund_assets: f64,

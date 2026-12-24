@@ -82,11 +82,12 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool) {
     let fees: f64 = firms::other_income(st, x, m.gdp).iter().sum();
     let deposit_rate = saver_rate(m.policy_rate) / 12.0;
     let domestic = x.bonds.domestic;
-    let bond_income = domestic * x.avg_yield / 12.0;
+    let bond_income = domestic * coupon(x.avg_yield) / 12.0;
     let target_debt = x.hh_ratio * (1.0 - 1.5 * (fisher(m.loan_rate, x.expected) - x.hh_rate).clamp(-0.1, 0.15)).max(0.2) * (0.5 + 0.5 * x.credit);
     let mut debt_now = 0.0;
     let k_smooth = if frozen { 0.5 } else { 0.12 };
     let pace = if frozen { 0.0 } else { pace(x) };
+    let eaten = yearly(x.expected.max(0.0)) / 12.0;
     for (r, h) in regions.iter_mut().zip(&heads) {
         if *h <= 0.0 { r.groups.iter_mut().for_each(|g| { g.income = 0.0; g.spending = 0.0; }); r.econ.earned = [0.0; 10]; r.econ.other_income = [0.0; 10]; r.econ.spent = [0.0; 10]; continue; }
         let mortgage: [f64; 10] = std::array::from_fn(|k| crate::housing::interest(r, k, x, m.loan_rate));
@@ -109,7 +110,8 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool) {
             let i = ledger.pay(bank, g.acc, dep * deposit_rate, Flow::Interest);
             let b = ledger.pay(gov, g.acc, bond_income * share, Flow::Interest);
             income += i + b;
-            let steady = e.steady[k];
+            let loss = eaten * (dep - g.debt - e.home.loans[k]);
+            let steady = e.steady[k] + loss;
             let goal = target_debt * steady.max(0.0) * 12.0 * if homes { e.home.plain[k] } else { 1.0 };
             let pay = ledger.pay(g.acc, bank, g.debt * m.loan_rate / 12.0 + mortgage[k], Flow::Interest);
             income -= pay;
@@ -117,8 +119,9 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool) {
             let gap = gap + 30.0 * pace * g.debt * x.credit;
             if gap > 0.0 { let v = ledger.issue(g.acc, gap / 30.0, Flow::Loan); g.debt += v; *loans += v; x.new_loans += v; } else { let v = ledger.retire(g.acc, (-gap / 30.0).min(g.debt), Flow::Repayment); g.debt -= v; *loans -= v; }
             debt_now += g.debt + e.home.loans[k];
+            let income = income - loss;
             if e.steady[k] == 0.0 { e.steady[k] = income; } else { let s = e.steady[k] * (1.0 + pace); e.steady[k] = s + (income - s) * k_smooth; }
-            g.income = if g.size > 0.0 { (e.steady[k] / g.size / m.cpi * 1000.0).max(0.0) } else { 0.0 };
+            g.income = if g.size > 0.0 { ((e.steady[k] + loss) / g.size / m.cpi * 1000.0).max(0.0) } else { 0.0 };
             g.spending = if g.size > 0.0 { e.spent[k] / g.size / m.cpi * 1000.0 } else { 0.0 };
             e.earned[k] = 0.0;
             e.other_income[k] = 0.0;
@@ -140,6 +143,8 @@ pub fn bank_share(st: &Stat, c: &mut Country, before: f64) {
     econ.bank_equity = econ.ledger.balance(econ.bank);
 }
 
+pub fn coupon(rate: f64) -> f64 { rate.min(0.08 + 0.25 * (rate - 0.08).max(0.0)) }
+
 pub fn saver_rate(policy: f64) -> f64 { ((policy - 0.01) * 0.65).max(0.0) }
 
 pub fn plans(c: &mut Country) {
@@ -155,10 +160,10 @@ pub fn plans(c: &mut Country) {
             let e = &mut r.econ;
             let steady = e.steady[k].max(0.0);
             let wealth = econ.ledger.balance(r.groups[k].acc);
-            if e.nest0[k] == 0.0 { e.nest0[k] = e.nest[k]; }
+            if e.nest0[k] == 0.0 { e.nest0[k] = if e.nest[k] > 0.0 { e.nest[k] / keep } else { e.nest[k] }; }
             let want = e.nest0[k] * if e.nest0[k] > 0.0 { keep } else { 1.0 };
             if e.nest[k] > want && steady > 0.0 {
-                let melt = (pace(x) * wealth.max(0.0) / steady - SLOW * (e.nest[k] - wealth / steady)).max(0.0);
+                let melt = ((pace(x) - yearly(x.expected.max(0.0)) / 12.0).max(0.0) * wealth.max(0.0) / steady - SLOW * (e.nest[k] - wealth / steady)).max(0.0);
                 e.nest[k] = (e.nest[k] - melt).max(want);
             } else { e.nest[k] += (want - e.nest[k]) * 0.015; }
             let real = 1.0 - 0.6 * (fisher(econ.m.loan_rate, x.expected) - x.hh_rate).clamp(-0.1, 0.15);
@@ -220,7 +225,11 @@ pub fn budget(st: &Stat, c: &mut Country, frozen: bool, out: &mut Out) {
     }
     x.month_budget.push(("foreign_aid".into(), -aid));
     ledger.pay(bank, gov, c.policies[st.p.bank_levy] * (*loans + x.bonds.bank) / 12.0, Flow::BankLevy);
-    let r = x.avg_yield / 12.0;
+    let r = coupon(x.avg_yield) / 12.0;
+    if !frozen {
+        let k = 1.0 + (x.avg_yield - coupon(x.avg_yield)).max(0.0) / 12.0;
+        for v in [&mut x.bonds.bank, &mut x.bonds.central, &mut x.bonds.foreign, &mut x.bonds.domestic] { *v *= k; }
+    }
     let i_bank = ledger.pay(gov, bank, x.bonds.bank * r, Flow::Interest);
     let i_out = ledger.pay(gov, dealer, x.bonds.foreign * r, Flow::Interest);
     x.month_budget.push(("bond_interest".into(), -(i_bank + i_out)));
@@ -400,6 +409,7 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     let (indep, target, union, min_wage, protect) = (p(st.p.cb_independence), p(st.p.inflation_target), p(st.p.union_rights), p(st.p.minimum_wage), p(st.p.labor_protection));
     let research = p(st.p.spend_research) + p(st.p.subsidy_hightech) * 0.5;
     let score = score(st, c);
+    let path = crate::money::aim(st, c);
     let x = &mut c.econ.x;
     let m = &mut c.econ.m;
     if x.score0 <= 0.0 { x.score0 = score; }
@@ -437,18 +447,23 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     if x.skill0[0] <= 0.0 { x.skill0 = ratio; }
     let avg = x.wage.iter().sum::<f64>() / 3.0;
     let floor = (min_wage - 0.45).max(0.0);
+    let give = 0.2 + (4.0 * (u - x.u_natural - 0.04)).clamp(0.0, 0.7);
     for k in 0..3 {
         let scarce = (ratio[k] / x.skill0[k].max(1e-6)).clamp(0.3, 3.0).powf(0.7);
         let goal = scarce * if k == 0 { 1.0 + 0.5 * floor } else { 1.0 };
         let relative = 0.1 * (goal - x.wage[k] / avg).clamp(-0.3, 0.3);
         let g = yearly(x.expected.max(0.8 * (m.inflation - 0.6))) + prod + catch + heat + relative;
-        let g = if g < 0.0 { g * 0.2 } else { g };
+        let g = if g < 0.0 { g * give } else { g };
         x.wage[k] = (x.wage[k] * (g / 12.0).clamp(-0.02, 0.4).exp()).max(1e-6);
     }
+    let target = target.max(path);
     let anchor = if m.inflation < target { 0.9 } else { indep * 0.6 + 0.1 };
-    let goal = anchor * target + (1.0 - anchor) * m.inflation;
-    let mix = goal * 0.75 + 0.25 * m.inflation;
-    x.expected += (mix - x.expected) * (0.06 + 0.25 * (m.inflation - x.expected).abs().min(1.0) + 0.4 * x.expected.clamp(0.0, 0.5));
+    let fresh = fresh(x, m.inflation);
+    let near = (4.0 * (x.expected - 0.06)).clamp(0.0, 0.8);
+    let seen = m.inflation * (1.0 - near) + fresh.clamp(-0.1, 10.0) * near;
+    let goal = anchor * target + (1.0 - anchor) * seen;
+    let mix = goal * 0.75 + 0.25 * seen;
+    x.expected += (mix - x.expected) * (0.06 + 0.25 * (seen - x.expected).abs().min(1.0) + 0.4 * x.expected.clamp(0.0, 0.5));
     x.expected = x.expected.clamp(-0.03, 5.0);
     if m.inflation > 0.4 && x.quiet_ok("hyperinflation", env.date) {
         x.quiet.push(("hyperinflation".into(), env.date.plus(24)));
@@ -572,3 +587,5 @@ pub fn reset(st: &Stat, c: &mut Country) {
 
 pub trait Quiet { fn quiet_ok(&self, key: &str, now: Date) -> bool; }
 impl Quiet for EconX { fn quiet_ok(&self, key: &str, now: Date) -> bool { !self.quiet.iter().any(|q| q.0 == key && q.1 > now) } }
+
+pub fn fresh(x: &EconX, yearly: f64) -> f64 { let v = &x.cpi_months; if v.len() > 3 { (v[v.len() - 1] / v[v.len() - 4].max(1e-12)).powi(4) - 1.0 } else { yearly } }

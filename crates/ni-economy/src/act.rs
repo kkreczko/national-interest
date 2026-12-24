@@ -1,4 +1,4 @@
-use crate::{firms, net, shadow, stat::*, state::Quiet};
+use crate::{net, shadow, stat::*, state::Quiet};
 use ni_core::prelude::*;
 
 pub const KINDS: [&str; 13] = ["road", "rail", "port", "lng", "pipeline_oil", "pipeline_gas", "power_line", "power_plant", "factory", "housing", "digital", "hospital", "university"];
@@ -164,6 +164,9 @@ fn firm_of(w: &World, cmd: &Command, k: &str) -> Result<FirmId, String> {
     if ok { Ok(f) } else { Err("nieznana albo upadła firma".into()) }
 }
 pub fn builder(st: &Stat, c: &Country) -> Option<FirmId> { c.firms.iter().filter(|f| !f.bankrupt && f.industry.i() == st.id.i_construction).max_by(|a, b| a.workers.total_cmp(&b.workers).then(b.id.cmp(&a.id))).map(|f| f.id) }
+pub fn bank_need(st: &Stat, c: &Country) -> f64 { (c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * c.econ.x.bonds.bank)).max(1e-9) }
+fn bank_hole(st: &Stat, c: &Country) -> f64 { (1.05 * bank_need(st, c) - c.econ.ledger.balance(c.econ.bank)).max(0.0) }
+
 fn effort(share: f64) -> f64 { (1.0 + 3.0 * (share / 0.005).max(0.0).sqrt()).min(14.0) }
 fn graft(st: &Stat, c: &Country) -> f64 { 0.04 + 0.14 * (1.0 - c.econ.x.tax_wage).clamp(0.0, 1.0) * (1.2 - c.policies[st.p.anticorruption]) }
 pub fn value(f: &Firm) -> f64 { (f.share_price * f.shares).max(0.0) }
@@ -251,7 +254,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             if cmd.flag("shares") { p.effects.insert("state_share".into(), state_share(c, w.firm(f)) + (1.0 - state_share(c, w.firm(f))) * v / (v + value(w.firm(f))).max(1e-9)); }
         }
         "economy.rescue_bank" => {
-            let v = cmd.num("amount")?.clamp(0.0, 0.1) * y;
+            let v = (cmd.num("amount")?.clamp(0.0, 0.1) * y).min(bank_hole(st, c));
             p.cost = Cost { capital: 3.0 + effort(v / y) * 0.6, money: v, covert: 0.0 };
             win(&mut p, EntityRef::Industry(me, IndustryId(st.id.i_finance as u16)), 0.5, "why.rescue");
             p.losers.push((EntityRef::Group(me, 0), -0.15, "why.bankers_first".into()));
@@ -380,9 +383,12 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
         }
         "economy.rescue_bank" => {
             let c = w.country_mut(me);
-            let (gov, bank) = (c.econ.gov, c.econ.bank);
-            let v = c.econ.ledger.pay(gov, bank, cmd.num("amount")?.clamp(0.0, 0.1) * y, Flow::Bailout);
-            c.econ.x.panic *= (1.0 - v / y * 30.0).clamp(0.3, 1.0);
+            let hole = bank_hole(st, c);
+            let v = (cmd.num("amount")?.clamp(0.0, 0.1) * y).min(hole);
+            let v = c.econ.ledger.issue(c.econ.bank, v, Flow::BondSale);
+            if c.econ.x.funding > 0.8 { c.econ.x.bonds.bank += v; } else { c.econ.x.bonds.central += v; c.econ.x.printed += v; }
+            c.econ.m.debt = c.econ.x.bonds.total();
+            c.econ.x.panic *= 1.0 - 0.7 * (v / hole.max(1e-9)).clamp(0.0, 1.0);
             let a = args! {"country" => home, "amount" => v.round()};
             let cause = w.cause(Some(me), "cause.rescue_bank", a.clone(), false);
             w.impact(EntityRef::Industry(me, IndustryId(st.id.i_finance as u16)), 0.5, v, cause);
@@ -450,7 +456,6 @@ fn heads(c: &Country) -> (Vec<f64>, f64) { let h: Vec<f64> = c.regions.iter().ma
 fn nationalize(w: &mut World, id: CountryId, firm: FirmId, compensation: f64, cause: CauseId) {
     let me = EntityRef::Country(id);
     let c = w.country_mut(id);
-    let (h, all) = heads(c);
     let Some(f) = c.firms.get(firm.idx()).filter(|f| !f.bankrupt).cloned() else { return };
     let mine = state_share(c, &f);
     let worth = value(&f) * (1.0 - mine);
@@ -461,7 +466,8 @@ fn nationalize(w: &mut World, id: CountryId, firm: FirmId, compensation: f64, ca
     let quote = pay / (1.0 - mine).max(1e-9);
     for (o, s) in &f.owners { if let EntityRef::Firm(x) = o { if x.country() != id { let q = c.econ.ledger.pay(gov, dealer, quote * s, Flow::Bailout); out.push((*x, q / fx, value(&f) * s / fx)); } else if let Some(a) = c.firms.get(x.idx()).map(|f| f.acc) { c.econ.ledger.pay(gov, a, quote * s, Flow::Bailout); } } }
     let rest = quote * (1.0 - mine - abroad).max(0.0);
-    firms::spread_owners(&mut c.econ.ledger, &mut c.regions, &h, all, gov, rest, Flow::Bailout);
+    c.econ.x.bonds.domestic += rest;
+    c.econ.m.debt = c.econ.x.bonds.total();
     let fi = &mut c.firms[firm.idx()];
     fi.ownership = Ownership::State;
     fi.owners = vec![(me, 1.0)];
@@ -703,9 +709,9 @@ pub fn candidates(st: &Stat, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candida
         if home_price > 1.06 && let Some(r) = free.iter().min_by(|a, b| a.econ.housing.total_cmp(&b.econ.housing)) { offer("housing", r.id, None, None, "build_housing", &[("stability", 0.15 + (home_price - 1.0).min(0.4)), ("growth", 0.05)]); }
         if x.tfp_trend < 0.035 && c.society.education > 0.45 && let Some(r) = free.iter().max_by(|a, b| a.pop.total().total_cmp(&b.pop.total())) { offer("university", r.id, None, None, "build_university", &[("growth", 0.16), ("prestige", 0.1)]); }
     }
-    let need = (c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * x.bonds.bank)).max(1e-9);
-    let health = c.econ.bank_equity / need;
-    if health < 0.45 || x.panic > 0.35 { let k = ((0.8 - health).max(0.1) * need / y).clamp(0.0005, 0.1).min(0.0038); add("rescue_bank", json!({"amount": k}), "rescue_bank", args! {}, &[("stability", 0.35 + x.panic), ("survival", 0.3), ("growth", 0.25)]); }
+    let health = c.econ.bank_equity / bank_need(st, c);
+    let hole = bank_hole(st, c) / y;
+    if health < 0.45 && hole > 0.0005 { let k = hole.min(0.05); add("rescue_bank", json!({"amount": k}), "rescue_bank", args! {}, &[("stability", 0.35 + x.panic), ("survival", 0.3), ("growth", 0.25)]); }
     if x.funding < 0.85 && c.policies[st.p.cb_independence] < 0.75 { add("print_money", json!({"amount": ((m.spending - m.revenue) / y * 0.25).clamp(0.002, 0.03)}), "print_money", args! {}, &[("survival", 0.5 * (1.0 - x.funding) + 0.1), ("stability", 0.1), ("growth", -0.15)]); }
     if let Some(f) = c.firms.iter().filter(|f| !f.bankrupt && f.revenue_y > 0.002 * y && f.profit_y < 0.0 && c.econ.ledger.balance(f.acc) < f.revenue_y / 48.0 * 1.2 && d.industries[f.industry.i()].sector != "public").max_by(|a, b| a.workers.total_cmp(&b.workers)) {
         let v = (f.revenue_y * 0.12).min(0.0035 * y);

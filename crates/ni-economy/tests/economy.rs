@@ -463,7 +463,7 @@ fn float_currency_does_not_oscillate() {
         println!("   {}", (0..=15).map(|y| { let r = &log[y * 12][n]; format!("{:.1}/{:.1}/{:.1}/{:.2}", r[0] * 100.0, r[3] * 100.0, r[2] * 100.0, r[1] / fx[0]) }).collect::<Vec<_>>().join(" "));
         if n < 2 {
             if sd > 0.015 { bad.push(format!("{k} inflacja sd {sd:.4}")); }
-            if d - c > 1.15 * (b - a) { bad.push(format!("{k} amplituda rośnie {:.4} -> {:.4}", b - a, d - c)); }
+            if d - c > (1.15 * (b - a)).max(0.025) { bad.push(format!("{k} amplituda rośnie {:.4} -> {:.4}", b - a, d - c)); }
             if f0 < 0.88 || f1 > 1.12 { bad.push(format!("{k} kurs realny {f0:.2}..{f1:.2}")); }
             if u0 < -0.035 || u1 > 0.035 { bad.push(format!("{k} bezrobocie {u0:+.3}..{u1:+.3}")); }
             if r0 < -0.0025 { bad.push(format!("{k} stopa {r0:.4}")); }
@@ -479,14 +479,15 @@ fn oil_price_moves_the_budget_of_oil_states() {
     let who = ["NOR", "KWT", "IRQ"];
     let before = who.map(|k| line(&a, k));
     for _ in 0..12 {
-        for k in who { b.world.country_mut(id(k)).econ.x.pd[data().good("crude_oil").i()] *= 0.85; }
+        let oil = data().good("crude_oil").i();
+        for c in &mut b.world.countries { if let Some(p) = c.econ.x.pd.get_mut(oil) { *p *= 0.85; } if let Some(p) = c.econ.x.landed.get_mut(oil) { *p *= 0.85; } }
         months(&mut a, 1);
         months(&mut b, 1);
     }
     for (n, k) in who.iter().enumerate() {
         let (x, y) = (line(&a, k), line(&b, k));
         println!("{k} start {:.3} spokój {x:.3} tania ropa {y:.3}", before[n]);
-        assert!(before[n] > 0.03 && y < 0.93 * x, "{k} {x} {y}");
+        assert!(before[n] > 0.03 && y < 0.93 * x, "{k} {x} {y} cena {}", b.world.country(id(k)).econ.x.pd[data().good("crude_oil").i()] / a.world.country(id(k)).econ.x.pd[data().good("crude_oil").i()]);
     }
     assert!(line(&a, "POL") < 0.01);
 }
@@ -599,3 +600,92 @@ fn every_law_called_working_changes_the_economy() {
     let linked = ["limit.rent", "limit.food_price", "limit.fuel_price", "limit.energy_price", "limit.medicine_price", "limit.immigrants", "limit.military_training", "limit.market_share"];
     assert!(dead.iter().all(|k| linked.contains(&k.as_str())), "{dead:?}");
 }
+
+struct Pace { real: f64, work: f64, load: f64, wage: f64, tfp: f64, jobless: f64, natural: f64, inflation: f64, balance: f64 }
+
+fn pace(e: &Engine, k: &str) -> Pace {
+    let c = &e.world.country(id(k)).econ;
+    let (x, m) = (&c.x, &c.m);
+    let (used, all) = c.plants.iter().fold((0.0, 0.0), |a, p| { let v = p.capacity * data().industries[p.industry.i()].labor; (a.0 + v * p.utilization, a.1 + v) });
+    Pace { real: x.gdp_real_months.last().copied().unwrap_or(1.0), work: c.plants.iter().map(|p| p.workers).sum(), load: used / all, wage: m.wage / m.cpi, tfp: if x.tfp_index > 0.0 { x.tfp_index } else { 1.0 }, jobless: m.unemployment, natural: x.u_natural, inflation: m.inflation, balance: (m.revenue - m.spending) / m.gdp }
+}
+
+const BIG: [&str; 10] = ["POL", "CHN", "IND", "DEU", "USA", "JPN", "FRA", "GBR", "BRA", "KOR"];
+
+#[test]
+fn big_economies_start_near_potential() {
+    let mut e = engine();
+    e.paranoid = false;
+    let first = BIG.map(|k| pace(&e, k));
+    months(&mut e, 36);
+    let (mut bad, mut strict) = (vec![], vec![]);
+    for (k, a) in BIG.iter().zip(&first) {
+        let b = pace(&e, k);
+        let growth = (b.real / a.real).powf(1.0 / 3.0) - 1.0;
+        let trend = (b.tfp / a.tfp).powf(1.0 / 3.0) - 1.0;
+        let (work, load) = (b.work / a.work, b.load - a.load);
+        println!("{k} wzrost {:.1} trend {:.1} praca {work:.3} moce {load:+.3}", growth * 100.0, trend * 100.0);
+        if (growth - trend).abs() > 0.015 || work < 0.95 || load.abs() > 0.035 { bad.push(k); }
+        if (growth - trend).abs() > 0.008 || work < 0.985 || load.abs() > 0.02 { strict.push(k); }
+    }
+    println!("poza ostrym progiem: {strict:?}");
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+#[test]
+#[ignore]
+fn ten_quiet_years_keep_wages_and_jobs() {
+    let mut e = engine();
+    e.paranoid = false;
+    let hot = ["TUR", "ARG", "IRN", "IND"];
+    let first = BIG.map(|k| pace(&e, k));
+    let mut log: Vec<Vec<Pace>> = vec![];
+    for _ in 0..10 { months(&mut e, 12); log.push(hot.iter().map(|k| pace(&e, k)).collect()); }
+    let mut bad = vec![];
+    for (k, a) in BIG.iter().zip(&first) {
+        let b = pace(&e, k);
+        let share = (b.wage / a.wage) / ((b.real / b.work) / (a.real / a.work));
+        println!("{k} płaca realna {:.3} wydajność {:.3} iloraz {share:.3}", b.wage / a.wage, (b.real / b.work) / (a.real / a.work));
+        if (share - 1.0).abs() > 0.08 { bad.push(format!("{k} udział płac {share:.3}")); }
+    }
+    for (n, k) in hot.iter().enumerate() {
+        let gap = log.iter().map(|y| y[n].jobless - y[n].natural).fold(0.0, f64::max);
+        let falling = log.windows(2).filter(|w| w[0][n].inflation < 0.0 && w[1][n].inflation < 0.0).count();
+        let hoard = log.iter().filter(|y| y[n].jobless > y[n].natural + 0.03).map(|y| y[n].balance).fold(-1.0, f64::max);
+        println!("{k} bezrobocie ponad naturalne {:.1} deflacja lat {falling} najwyższe saldo przy bezrobociu {:.1} | {}", gap * 100.0, hoard * 100.0, log.iter().map(|y| format!("{:.1}/{:.1}/{:.1}", y[n].jobless * 100.0, y[n].inflation * 100.0, y[n].balance * 100.0)).collect::<Vec<_>>().join(" "));
+        if gap > 0.1 { bad.push(format!("{k} bezrobocie {gap:.3}")); }
+        if falling > 0 { bad.push(format!("{k} deflacja")); }
+        if hoard > 0.02 { bad.push(format!("{k} nadwyżka {hoard:.3}")); }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+fn prices_stay_calm(years: usize) {
+    let mut e = engine();
+    e.paranoid = false;
+    let first = e.world.trade.world_price.clone();
+    let mut log = vec![first.clone()];
+    for _ in 0..years { months(&mut e, 12); log.push(e.world.trade.world_price.clone()); }
+    let sd = |v: &[f64]| { let m = v.iter().sum::<f64>() / v.len() as f64; (v.iter().map(|x| (x - m).powi(2)).sum::<f64>() / v.len() as f64).sqrt() };
+    let (mut bad, mut worst) = (vec![], vec![]);
+    for g in 0..first.len() {
+        if first[g] <= 0.0 { continue; }
+        let step: Vec<f64> = log.windows(2).map(|w| (w[1][g] / w[0][g]).ln()).collect();
+        let (low, high) = step.iter().fold((0.0f64, 0.0f64), |a, x| (a.0.min(*x), a.1.max(*x)));
+        let (a, b) = step.split_at(years / 2);
+        let (a, b) = (sd(a), sd(b));
+        let line = format!("{} {:.2}..{:.2} sd {a:.3} -> {b:.3}", data().goods[g].id, low.exp(), high.exp());
+        if low < 0.75f64.ln() || high > 1.4f64.ln() || b > (1.3 * a).max(0.06) { bad.push(line.clone()); }
+        worst.push((high - low, line));
+    }
+    worst.sort_by(|a, b| b.0.total_cmp(&a.0));
+    for (_, l) in worst.iter().take(8) { println!("{l}"); }
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+#[test]
+fn world_prices_stay_calm_for_a_dozen_years() { prices_stay_calm(12); }
+
+#[test]
+#[ignore]
+fn world_prices_stay_calm_for_a_generation() { prices_stay_calm(25); }

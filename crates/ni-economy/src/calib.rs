@@ -54,13 +54,13 @@ pub fn yields(def: &CountryDef) -> (f64, f64) {
     (rate, (rate + 0.008 + risk).max(0.01))
 }
 
-pub fn cheap_debt(def: &CountryDef) -> f64 { (0.35 * def.ind("gov_exp_gdp") / (def.ind("debt_gdp") * 0.8 * yields(def).1).max(1e-6)).min(1.0) }
+pub fn cheap_debt(def: &CountryDef) -> f64 { (0.35 * def.ind("gov_exp_gdp") / (def.ind("debt_gdp") * crate::state::coupon(0.8 * yields(def).1)).max(1e-6)).min(1.0) }
 
 const LOOSE: [&str; 8] = ["spend_infrastructure", "spend_housing", "spend_foreign_aid", "subsidy_farming", "subsidy_energy", "subsidy_industry", "subsidy_hightech", "subsidy_renewables"];
 
 pub fn fit_government(st: &Stat, d: &GameData, def: &CountryDef, pol: &mut [f64]) {
     let set = |pol: &mut [f64], k: &str, x: f64| { let p = d.policy(k); let q = &d.policies[p.i()]; pol[p.i()] = x.clamp(q.min, q.max); };
-    let left = def.ind("gov_exp_gdp") - def.ind("debt_gdp") * 0.8 * yields(def).1 * cheap_debt(def);
+    let left = def.ind("gov_exp_gdp") - def.ind("debt_gdp") * crate::state::coupon(0.8 * yields(def).1) * cheap_debt(def);
     let asked = def.ind("gov_cons").max(0.03);
     let loose: f64 = LOOSE.iter().map(|k| pol[d.policy(k).i()]).sum();
     let fit = (0.88 * left / (asked + loose).max(1e-6)).clamp(0.1, 1.0);

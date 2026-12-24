@@ -227,7 +227,7 @@ fn score(st: &Stat, d: &GameData, w: &World, bans: &Bans, tariff: f64, c: usize,
     let (a, b, f) = landed(st, w, bans, tariff, c, e, g, way.cost, evade);
     let x = &them.econ.x;
     let rel = w.diplomacy.rel(me.id, them.id);
-    let mut s = pref * ((a + b + f) / (1.0 - bans.friction(c, e)) / me.econ.m.fx).max(1e-3).powf(-st.sigma[g]) * x.knowhow[st.makers[g][0].0].powf(1.5) * (0.006 * (rel.score - rel.base)).exp() * (0.15 + 0.85 * way.open) * (0.1 + 0.9 * x.ex_fill[g]);
+    let mut s = pref * ((a + b + f) / (1.0 - bans.friction(c, e)) / me.econ.m.fx).max(1e-3).powf(-st.sigma[g]) * x.knowhow[st.makers[g][0].0].powf(1.5) * x.range.max(0.01) * (0.006 * (rel.score - rel.base)).exp() * (0.15 + 0.85 * way.open) * (0.1 + 0.9 * x.ex_fill[g]);
     if evade { s *= evasion(w, them.id); }
     if bans.tech(c, e) && sensitive(d, g) { s *= 0.15; }
     s
@@ -306,7 +306,7 @@ pub fn bilateral(st: &Stat, d: &GameData, w: &World, s: &mut [crate::calib::Solv
     let (gas, power) = (link(Cargo::PipeGas), link(Cargo::Power));
     let near: Vec<f64> = (0..n * n).map(|k| km(k / n, k % n)).collect();
     let tables: Vec<Vec<Vec<(CountryId, f32)>>> = (0..st.ng).into_par_iter().map(|g| {
-        let gamma = if g == st.id.electricity { 2.0 } else if g == st.id.gas { 1.3 } else if !st.storable[g] { 0.7 } else if st.sigma[g] >= 5.0 { 0.6 } else { 0.95 };
+        let gamma = if g == st.id.electricity { 2.0 } else if g == st.id.gas { 1.3 } else if !st.storable[g] { 0.7 } else if st.sigma[g] >= 5.0 { 0.75 } else { 1.3 };
         let mut a: Vec<Vec<f64>> = (0..n).map(|c| (0..n).map(|e| {
             if c == e || s[e].e[g] <= 0.0 || s[c].m[g] <= 0.0 { return 0.0; }
             let mut k = s[e].e[g] * (near[c * n + e] + 300.0).powf(-gamma);
@@ -341,6 +341,22 @@ pub fn bilateral(st: &Stat, d: &GameData, w: &World, s: &mut [crate::calib::Solv
         a.into_iter().map(|row| { let t: f64 = row.iter().sum(); let mut v: Vec<(CountryId, f32)> = row.iter().enumerate().filter(|x| *x.1 > 0.0).map(|(e, x)| (CountryId(e as u16), (x / t) as f32)).collect(); v.sort_by(|x, y| y.1.total_cmp(&x.1).then(x.0.cmp(&y.0))); v }).collect()
     }).collect();
     for (g, t) in tables.into_iter().enumerate() { for (c, v) in t.into_iter().enumerate() { s[c].shares[g] = v; } }
+}
+
+pub fn variety(st: &Stat, w: &mut World) {
+    for c in &mut w.countries {
+        let x = &mut c.econ.x;
+        let size = if x.tfp_index > 0.0 { x.tfp_index } else { 1.0 } * x.labor_force;
+        if x.force0 <= 0.0 || x.range <= 0.0 { x.range = 1.0; x.force0 = size; }
+        if size > 0.0 && x.force0 > 0.0 { x.range += ((size / x.force0).clamp(0.05, 20.0) - x.range) / 12.0; }
+    }
+    let wr = &*w;
+    let v: Vec<Vec<f64>> = (0..wr.countries.len()).into_par_iter().map(|c| (0..st.ng).map(|g| {
+        let (mut a, mut b) = (0.0, 0.0);
+        for (e, s) in &wr.trade.shares[c][g] { a += *s as f64 * wr.countries[e.i()].econ.x.range; b += *s as f64; }
+        if b > 0.0 { a / b } else { 1.0 }
+    }).collect()).collect();
+    for (c, v) in w.countries.iter_mut().zip(v) { c.econ.x.rivals = v; }
 }
 
 pub fn anchor(st: &Stat, d: &GameData, w: &mut World, bans: &Bans) {
