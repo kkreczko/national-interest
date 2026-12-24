@@ -24,6 +24,8 @@ fn main() {
                 println!("{} mies {:3} stab {:.2} legit {:.2} poparcie {:.2} zaufanie {:.2} bunt {:.3} radykalizm {:.3} nastrój {:+.3} strajki {:.2} | bezr {:.1} infl {:.1} wzrost {:.1}", c.iso3, month, p.stability, p.legitimacy, p.approval, c.society.trust, unrest, mean(&|_, g| g.radicalism), mean(&|_, g| g.mood), c.society.strikes, c.econ.m.unemployment * 100.0, c.econ.m.inflation * 100.0, c.econ.m.growth * 100.0);
                 println!("    stab: {}", why("stability/"));
                 println!("    legit: {}", why("legitimacy/"));
+                println!("    filary: {}", p.pillars.iter().map(|x| format!("{x:.2}")).collect::<Vec<_>>().join(" "));
+                for k in ["pillar.army/", "pillar.services/", "pillar.elites/", "pillar.fourth/"] { let t = why(k); if !t.is_empty() { println!("      {k} {t}"); } }
             }
         }
         e.step_month(&[]);
@@ -37,6 +39,12 @@ fn main() {
         }
         for c in e.world.countries.iter().filter(|c| c.full()) { let u = c.regions.iter().map(|r| r.unrest * r.pop.total()).sum::<f64>() / c.population().max(1e-9); let p = peak.entry(c.id.i()).or_default(); *p = p.max(u); }
     }
+    let mut routes: BTreeMap<String, usize> = BTreeMap::new();
+    for x in e.world.events.iter().filter(|x| x.key == "people.op_exposed") { *routes.entry(format!("{} {}", x.args.get("kind").and_then(|v| v.as_str()).unwrap_or("?").trim_start_matches("#op."), x.args.get("route").and_then(|v| v.as_str()).unwrap_or("?").trim_start_matches("#route."))).or_default() += 1; }
+    let mut kinds: BTreeMap<String, [usize; 2]> = BTreeMap::new();
+    for o in &e.world.ops { let k = kinds.entry(o.kind.clone()).or_default(); k[0] += 1; if o.published.is_some() { k[1] += 1; } }
+    println!("operacje świata (wszystkie/ujawnione): {}", kinds.iter().map(|(k, v)| format!("{k} {}/{}", v[0], v[1])).collect::<Vec<_>>().join(", "));
+    println!("drogi ujawnienia: {}", routes.iter().map(|(k, v)| format!("{k} {v}")).collect::<Vec<_>>().join(", "));
     println!("ziarno {seed}, {years} lat, {:.1} s", t.elapsed().as_secs_f64());
     let mut keys = BTreeMap::<String, usize>::new();
     for x in &e.world.events { *keys.entry(x.key.clone()).or_default() += 1; }
@@ -62,6 +70,13 @@ fn main() {
         println!("{} operacje (wszystkie/ujawnione): {}", c.iso3, ops.iter().map(|(k, n)| format!("{k} {}/{}", n[0], n[1])).collect::<Vec<_>>().join(", "));
         let people = e.world.people.iter().filter(|p| p.country == *id && p.active()).count();
         let ruling = e.world.people.iter().filter(|p| p.country == *id && p.active() && p.party.is_some_and(|i| c.politics.governing(i))).count();
+        let own = EntityRef::Country(c.id);
+        let mut mem: BTreeMap<String, (f64, usize)> = BTreeMap::new();
+        let mut folk = 0usize;
+        for q in e.world.people.iter().filter(|q| q.country == c.id && q.active()) { folk += 1; for m in q.memories.iter().filter(|m| m.about == own) { let a = m.weight.abs(); let v = if a >= 0.6 { m.weight } else { m.weight * 0.5f64.powf(e.world.date.months_since(m.date).max(0) as f64 / (14.0 + 90.0 * a)) }; let x = mem.entry(m.key.clone()).or_default(); x.0 += v; x.1 += 1; } }
+        let mut mem: Vec<_> = mem.into_iter().collect();
+        mem.sort_by(|a, b| a.1.0.total_cmp(&b.1.0));
+        println!("{} pamięć o własnym państwie ({folk} osób, suma na osobę {:+.3}): {}", c.iso3, mem.iter().map(|x| x.1.0).sum::<f64>() / folk.max(1) as f64, mem.iter().take(9).chain(mem.iter().rev().take(5)).map(|(k, (v, n))| format!("{k} {:+.3}/{n}", v / folk.max(1) as f64)).collect::<Vec<_>>().join(", "));
         println!("{} skandale: urzędnicy {office}, obóz rządzący {camp}, inni {other}, suma wpływu {weight:.2}; ludzi {people}, w obozie rządzącym {ruling}, presja {:.2}", c.iso3, c.services.pressure.scandal);
     }
     println!("kraj  wzrost% infl% bezr% dług0 dług saldo% poparcie stab bunt(szczyt)");

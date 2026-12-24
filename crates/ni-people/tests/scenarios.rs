@@ -166,6 +166,33 @@ fn audits_on_a_big_firm_turn_its_dependent_mp() {
 }
 
 #[test]
+fn exposed_operation_abroad_is_a_scandal_at_home_only_when_the_victim_is_a_friend() {
+    let mut e = engine(7);
+    let c = id("POL");
+    rich(&mut e, c);
+    let sum = |w: &World| w.people.iter().filter(|p| p.country == c).flat_map(|p| &p.memories).filter(|m| m.key == "memory.scandal" && m.about == E::Country(c)).map(|m| m.weight).sum::<f64>();
+    let run = |e: &mut Engine, there: &str, score: f64, times: usize| {
+        let t = id(there);
+        let now = e.world.diplomacy.score(c, t);
+        e.world.diplomacy.add_score(c, t, score - now);
+        let mut w = e.world.clone();
+        let mut out = vec![];
+        for _ in 0..times {
+            let op = e.execute(cmd(c, "people.cyberattack", json!({"country": E::Country(t), "sector": "government"}))).unwrap().data["op"].as_u64().unwrap() as usize;
+            w.ops = e.world.ops.clone();
+            let before = sum(&w);
+            ops::expose(&mut w, &e.ctx(), op, "leak");
+            out.push(sum(&w) - before);
+        }
+        out
+    };
+    let foe = run(&mut e, "RUS", -90.0, 1);
+    let friend = run(&mut e, "CZE", 60.0, 6);
+    assert!(foe[0].abs() < 1e-9, "{foe:?}");
+    assert!(friend[0] < -1.0 && friend[5] > friend[0] * 0.6, "{friend:?}");
+}
+
+#[test]
 fn old_small_grudges_fade_and_heavy_ones_stay() {
     let mut e = engine(7);
     let p = PersonId(0);

@@ -84,6 +84,24 @@ fn falling_incomes_bring_protests_and_calming_helps() {
 }
 
 #[test]
+fn unchanged_policy_keeps_health_and_crime_where_statistics_put_them() {
+    let mut e = engine(4);
+    let look = |e: &Engine, k: &str| { let s = &e.world.country(id(k)).society; (s.health, s.crime) };
+    let list = ["POL", "DEU", "USA", "JPN", "NGA", "IND", "BRA", "RUS"];
+    let start: Vec<_> = list.iter().map(|k| look(&e, k)).collect();
+    months(&mut e, 60);
+    for (k, a) in list.iter().zip(&start) {
+        let b = look(&e, k);
+        assert!((b.0 - a.0).abs() < 0.015 && (b.1 - a.1).abs() < 0.03, "{k} {a:?} {b:?}");
+    }
+    let before = look(&e, "POL").0;
+    set(&mut e, "POL", "spend_health", 0.08);
+    months(&mut e, 60);
+    let after = look(&e, "POL").0;
+    assert!(after > before + 0.02, "{before} {after}");
+}
+
+#[test]
 fn schools_and_campaigns_change_people_slowly() {
     let run = |spend: f64| { let mut e = engine(5); set(&mut e, "POL", "spend_education", spend); set(&mut e, "POL", "engineering_focus", 0.9); months(&mut e, 120); e.world.country(id("POL")).society.education };
     assert!(run(0.09) > run(0.02) + 0.02);

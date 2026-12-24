@@ -130,8 +130,11 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], war: bool) {
     let (crime, judges) = (c.society.crime, p.get(c, "judicial_independence"));
     c.society.mood = s.0;
     if fresh { c.politics.approval = s.1; }
-    c.society.trust += ((0.15 + 0.35 * s.1 + 0.2 * s.0 + 0.15 * judges + 0.15 * (1.0 - corruption) - 0.15 * crime + c.institutions.effect("trust")) - c.society.trust) / 18.0;
-    c.society.cohesion += ((0.75 - 0.9 * spread - 0.4 * s.2 - 0.3 * (c.econ.m.gini - 0.3) + c.institutions.effect("cohesion")).clamp(0.0, 1.0) - c.society.cohesion) / 24.0;
+    let trust = 0.15 + 0.35 * s.1 + 0.2 * s.0 + 0.15 * judges + 0.15 * (1.0 - corruption) - 0.15 * crime + c.institutions.effect("trust");
+    let cohesion = 0.75 - 0.9 * spread - 0.4 * s.2 - 0.3 * (c.econ.m.gini - 0.3) + c.institutions.effect("cohesion");
+    let k = *c.society.anchor_trust.get_or_insert([c.society.trust - trust, c.society.cohesion - cohesion]);
+    c.society.trust += ((trust + k[0]).clamp(0.0, 1.0) - c.society.trust) / 18.0;
+    c.society.cohesion += ((cohesion + k[1]).clamp(0.0, 1.0) - c.society.cohesion) / 24.0;
     issues(c, p, war);
 }
 fn ctx_date(ctx: &Ctx) -> Date { Date((ctx.tick / WEEKS_PER_MONTH as u64) as i32 - i32::from(ctx.tick % WEEKS_PER_MONTH as u64 == 0 && ctx.tick > 0)) }
