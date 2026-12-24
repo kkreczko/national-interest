@@ -73,7 +73,7 @@ pub fn station(w: &mut World, b: &Book) {
                 x.base = if deep { v.iter().find(|p| p.0 > near).or(v.last()).map(|p| p.1).unwrap_or(x.base) } else { v[spare].1 };
             }
             if x.manual || !staff { continue; }
-            if closed > 0.5 && !matches!(x.craft, Craft::Transport | Craft::Tanker) { x.task = Sortie::Rest; continue; }
+            if closed > 0.3 && !matches!(x.craft, Craft::Transport | Craft::Tanker) { x.task = Sortie::Rest; continue; }
             x.task = match x.craft {
                 Craft::Fighter => Sortie::Cover,
                 Craft::Strike => match seen[k] % 4 { 1 | 3 if land => Sortie::Support, 2 if guard > 25.0 => Sortie::Suppress, 0 if raids => Sortie::Strategic, _ if raids && !land => Sortie::Strategic, _ => Sortie::Interdict },
