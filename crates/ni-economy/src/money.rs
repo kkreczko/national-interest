@@ -196,7 +196,7 @@ fn flows(st: &Stat, w: &mut World, env: &Env) {
         let held = deposits(c);
         let shift = (goal - x.cur.dollar) * if goal > x.cur.dollar { 0.08 } else { 0.03 };
         let shift = if locked { shift.min(0.0) } else { shift * (0.3 + 0.7 * open) };
-        let run = x.cur.threat * match x.cur.regime { FxRegime::Board => 0.15, FxRegime::Peg => 0.5, _ => 1.3 } * y * open;
+        let run = x.cur.threat * match x.cur.regime { FxRegime::Board | FxRegime::Union => 0.15, FxRegime::Peg => 0.5, _ => 1.3 } * y * open;
         let gift = x.cur.transfers[0] * (y / c.econ.m.fx * x.cur.transfers[1] * env.world_price.exp()).max(0.0).sqrt() * c.econ.m.fx;
         let ease = if fixed(x.cur.regime) && x.capital_flow < 0.0 { ((coverage(c) - 0.4) / 0.6).clamp(0.0, 1.0) } else { 1.0 };
         let sold = convert * 0.06 * c.econ.m.exports / 12.0 * f64::from(u8::from(x.cur.threat > 0.0 || x.cur.jolt > 0.02 || shift > 0.0));
@@ -343,7 +343,7 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
         gap *= 0.985;
         let over = (gap - 0.03).max(0.0);
         let premium = ((z.rate0 - a_rate) - cur.premium0).max(0.0);
-        let board = z.regime == FxRegime::Board;
+        let board = z.regime == FxRegime::Board || cur.regime == FxRegime::Union;
         let firm = if board { 0.4 } else { 1.0 };
         threat = (over * 5.0 * (1.35 - cover).clamp(0.0, 1.35) * firm - 2.0 * premium - 0.03 * cur.credibility).clamp(0.0, 1.0);
         let auto = (0.75 * controls).min(0.7);

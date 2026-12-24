@@ -275,3 +275,14 @@ fn a_currency_board_is_left_only_when_the_state_is_bankrupt_too() {
     assert_eq!(left(false), FxRegime::Board);
     assert_eq!(left(true), FxRegime::Float);
 }
+
+#[test]
+fn a_pegged_union_with_reserves_calms_down_after_a_scare() {
+    let mut e = calm_after(6);
+    let islands = ["KNA", "VCT", "LCA", "DMA", "ATG", "GRD"];
+    for k in islands { let cur = &mut e.world.country_mut(id(k)).econ.x.cur; cur.gap = 0.4; cur.threat = 0.8; }
+    months(&mut e, 18);
+    let (a, us) = (econ(&e, "KNA"), econ(&e, "USA"));
+    println!("Caribbean dollar: gap {:.2}, threat {:.2}, rate {:.3} against {:.3}", a.x.cur.gap, a.x.cur.threat, a.m.policy_rate, us.m.policy_rate);
+    assert!(a.x.cur.gap < 0.35 && a.m.policy_rate < us.m.policy_rate + 0.12);
+}
