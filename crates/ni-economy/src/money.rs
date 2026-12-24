@@ -357,8 +357,7 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
     let slump = goal < z.rate0 && c.econ.m.unemployment > c.econ.x.u_natural + 0.02;
     let pace = |gap: f64| (pace(gap) * if slump { 2.0 } else { 1.0 }).min(0.4);
     let mine = z.rate0 + (goal - z.rate0) * pace(goal - z.rate0);
-    let own = matches!(c.controller, Controller::Algorithm);
-    let next = match cur.forced { Some(r) if own => r.min(mine), Some(r) => r, None => mine };
+    let next = cur.forced.unwrap_or(mine);
     let hold = if broken { 0.0 } else { z.hold };
     for i in &z.ids {
         let c = &mut w.countries[*i];
