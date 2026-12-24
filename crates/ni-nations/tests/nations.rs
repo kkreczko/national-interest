@@ -94,6 +94,21 @@ fn attack_on_an_ally_brings_in_the_alliance() {
 }
 
 #[test]
+fn an_aggressor_with_lukewarm_friends_fights_without_their_money() {
+    let run = |score: f64| {
+        let mut e = engine(12);
+        let (me, usa) = (id("POL"), id("USA"));
+        let now = e.world.diplomacy.score(usa, me);
+        let r = e.world.diplomacy.rel_mut(usa, me);
+        (r.score, r.base) = (r.score + score - now, score);
+        e.execute(play("POL", "nations.war", json!({"country": "RUS", "goal": "punish"}))).unwrap();
+        months(&mut e, 18);
+        e.world.events.iter().filter(|x| matches!(x.key.as_str(), "aid" | "arms_sent") && x.countries.contains(&usa) && x.countries.contains(&me)).count()
+    };
+    assert_eq!(run(15.0), 0);
+}
+
+#[test]
 fn nuclear_strike_brings_retaliation_and_ends() {
     let mut e = engine(13);
     e.world.country_mut(id("RUS")).military.nuke_reliability = 1.0;
