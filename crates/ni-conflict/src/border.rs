@@ -77,6 +77,7 @@ pub fn motive(w: &World, near: &[BTreeSet<CountryId>], me: CountryId, foe: Count
     let defied = w.diplomacy.threats.iter().any(|t| t.from == me && t.to == foe && !t.resolved && w.date >= t.deadline.plus(-1));
     if !fresh && blood < 0.2 && !defied { return None; }
     let foes: f64 = known(w, me, foe) + w.country_ids().filter(|x| *x != me && *x != foe && ally(*x, foe)).map(|x| known(w, me, x) * ni_nations::reach(w, near, x, foe) * 0.7).sum::<f64>() + w.country_ids().filter(|x| *x != me && *x != foe && !ally(*x, foe) && !ally(*x, me)).map(|x| (((w.diplomacy.score(x, foe) - 30.0) / 70.0).clamp(0.0, 1.0) * f64::from(w.diplomacy.score(x, me) < 0.0), x)).filter(|x| x.0 > 0.0).map(|(k, x)| 0.4 * k * known(w, me, x) * ni_nations::reach(w, near, x, foe)).sum::<f64>();
+    let friend = w.country_ids().filter(|x| *x != me && *x != foe && w.country(*x).military.nukes > 0 && !ally(*x, me)).map(|x| ((w.diplomacy.score(x, foe) - 25.0) / 40.0).clamp(0.0, 1.0) * f64::from(w.diplomacy.score(x, me) < 0.0)).fold(0.0, f64::max);
     let last = w.wars.iter().filter(|x| x.attackers.contains(&me) && x.defenders.contains(&foe) || x.attackers.contains(&foe) && x.defenders.contains(&me)).filter_map(|x| x.until).max();
     let weary = last.map_or(0.0, |d| 0.7 * (1.0 - f64::from(w.date.months_since(d)) / 96.0).max(0.0));
     let ours = w.country(me).military.strength() * ni_nations::reach(w, near, me, foe);
@@ -88,7 +89,7 @@ pub fn motive(w: &World, near: &[BTreeSet<CountryId>], me: CountryId, foe: Count
         ("why.conflict.claim", 0.75 * q.weight * if q.by == me { 1.0 } else { 0.35 }), ("why.conflict.blood", (0.09 * (1.0 + q.year).ln()).min(0.4)), ("why.conflict.rebels", 0.6 * blood), ("why.conflict.defied", if defied { 0.25 } else { 0.0 }),
         ("why.conflict.divert", divert), ("why.conflict.fear", 0.35 * w.diplomacy.threat(me, foe)), ("why.conflict.leader", 0.9 * (ni_nations::aggression(w, me) - 0.4)),
         ("why.conflict.peace", if p.regime.democratic() && w.country(foe).politics.regime.democratic() { -0.6 } else if p.regime.democratic() { -0.15 } else { 0.0 }), ("why.conflict.trade", -2.5 * ni_nations::trade_share(w, me, foe)),
-        ("why.conflict.umbrella", if ni_nations::umbrella(w, foe) { -0.35 } else { 0.0 }), ("why.conflict.fatigue", -weary), ("why.conflict.busy", -0.5 * (w.conflict.of(me).map(|m| m.held + m.toll() / 5000.0).sum::<f64>()).min(1.0) - if w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&me) || x.defenders.contains(&me))) { 0.7 } else { 0.0 }),
+        ("why.conflict.umbrella", if ni_nations::umbrella(w, foe) { -0.35 } else { -0.45 * friend }), ("why.conflict.fatigue", -weary), ("why.conflict.busy", -0.5 * (w.conflict.of(me).map(|m| m.held + m.toll() / 5000.0).sum::<f64>()).min(1.0) - if w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&me) || x.defenders.contains(&me))) { 0.7 } else { 0.0 }),
     ];
     let worth = parts.iter().map(|x| x.1).sum::<f64>();
     let region = q.region.filter(|r| w.owner(*r) == foe && w.country(foe).regions.len() > 1 && w.country(foe).capital != *r);
