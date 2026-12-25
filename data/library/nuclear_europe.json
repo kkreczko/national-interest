@@ -11,8 +11,8 @@
   "en": "Russia attacks the eastern flank of NATO and on the first day uses tactical weapons against bases and transport hubs. The alliance answers in kind. You lead Poland: a front, refugees and the question of who stops first."
  },
  "limits": {
-  "pl": "Gra nie śledzi opadu promieniotwórczego nad pojedynczymi miastami ani skutków zdrowotnych po dziesięcioleciach.",
-  "en": "The game does not follow fallout over single cities or the health effects decades later."
+  "pl": "Gra nie śledzi opadu promieniotwórczego nad pojedynczymi miastami ani skutków zdrowotnych po dziesięcioleciach. Po uderzeniach w arsenały świat się ochładza, ale głód nikogo tu nie zabija, a ceny zboża prawie nie drgną.",
+  "en": "The game does not follow fallout over single cities or the health effects decades later. After the strikes on arsenals the world cools, but hunger kills no one here and grain prices barely move."
  },
  "author": "National Interest",
  "start": 2027,
@@ -47,10 +47,7 @@
    "with": {
     "target": {
      "states": [
-      "POL",
-      "LTU",
-      "LVA",
-      "EST"
+      "POL"
      ]
     },
     "by": "RUS",
@@ -65,10 +62,7 @@
       "bloc:NATO"
      ],
      "except": [
-      "POL",
-      "LTU",
-      "LVA",
-      "EST"
+      "POL"
      ]
     },
     "side": "POL"

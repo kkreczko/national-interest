@@ -18,7 +18,9 @@ fn live(d: Arc<GameData>, s: &Scenario) -> Result<(), String> {
     e.paranoid = true;
     if let Some(c) = run.lead { e.world.country_mut(c).controller = Controller::Player { player: 1 }; }
     for m in 1..=12 {
+        let from = e.world.events.last().map_or(0, |x| x.id);
         e.step_month(&[]);
+        if std::env::var("NI_TRACE").is_ok() { for n in e.world.events.iter().filter(|n| n.id > from && ["peace", "capitulation", "war_joined"].contains(&n.key.as_str())) { println!("{}: month {m}: {} {} {:?}", s.id, n.key, serde_json::json!(n.args), n.countries.iter().map(|c| e.data.countries.get(c.i()).map_or("?", |c| c.iso3.as_str())).collect::<Vec<_>>()); } }
         for x in scenario::tick(&mut e, &mut run) {
             println!("{}: month {m}: {}", s.id, x["steps"].as_array().into_iter().flatten().map(|s| s["error"].as_str().unwrap_or("done").to_string()).collect::<Vec<_>>().join(", "));
             if let Some(x) = x["steps"].as_array().into_iter().flatten().find_map(|s| s["error"].as_str()) { return Err(format!("month {m}: {x}")); }
