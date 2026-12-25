@@ -41,21 +41,23 @@ fn standing(w: &World, c: &Country, r: RegionId, k: usize) -> f64 {
     1.0 / (1.0 + 2.0 * same) / (1.0 + 0.3 * all)
 }
 
+pub fn paces(w: &World, d: &GameData, f: &Facts, c: CountryId, k: usize) -> Vec<(RegionId, f64)> {
+    let co = w.country(c);
+    if co.population() < 100.0 { return vec![]; }
+    let crime = if k == 3 { (gangs(w, c) * 1.6).min(1.6) } else { 1.0 };
+    let all = hazard(book(d), f, k) * crime / 12.0;
+    let pulls: Vec<(RegionId, f64)> = co.regions.iter().filter(|r| r.occupied_by.is_none()).map(|r| (r.id, pull(w, d, co, r, k))).collect();
+    let sum = pulls.iter().map(|x| x.1).sum::<f64>().max(1e-9);
+    pulls.into_iter().map(|(r, x)| (r, all * x / sum * standing(w, co, r, k))).collect()
+}
 pub fn ferment(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
-    let b = book(ctx.data);
     let today = w.date;
     let mut born: Vec<(CountryId, RegionId, usize)> = vec![];
     for c in w.country_ids().collect::<Vec<_>>() {
         let f = &facts[c.i()];
         if w.country(c).population() < 100.0 { continue; }
         for k in 0..4 {
-            let co = w.country(c);
-            let crime = if k == 3 { (gangs(w, c) * 1.6).min(1.6) } else { 1.0 };
-            let all = hazard(b, f, k) * crime / 12.0;
-            let pulls: Vec<(RegionId, f64)> = co.regions.iter().filter(|r| r.occupied_by.is_none()).map(|r| (r.id, pull(w, ctx.data, co, r, k))).collect();
-            let sum = pulls.iter().map(|x| x.1).sum::<f64>().max(1e-9);
-            let list: Vec<(RegionId, f64)> = pulls.into_iter().map(|(r, x)| (r, all * x / sum * standing(w, co, r, k))).collect();
-            for (r, pace) in list {
+            for (r, pace) in paces(w, ctx.data, f, c, k) {
                 let seed = w.seed;
                 let x = w.conflict.ferment.entry(r).or_insert_with(|| { let mut x = Ferment::default(); for i in 0..4 { x.limit[i] = -(1.0 - Rng::derive(seed, 0, "conflict.cell", r.0 as u64 * 8 + i as u64).f()).ln(); } x });
                 x.stock[k] += pace;
@@ -70,7 +72,7 @@ pub fn ferment(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
     }
     for (c, r, k) in born {
         let f = &facts[c.i()];
-        let mut why: Vec<(String, f64)> = terms(f, b.odds(k)).into_iter().chain(f.shocks.iter().copied()).map(|(k, v)| (k.to_string(), v)).filter(|x| x.1 > 0.05).collect();
+        let mut why: Vec<(String, f64)> = terms(f, book(ctx.data).odds(k)).into_iter().chain(f.shocks.iter().copied()).map(|(k, v)| (k.to_string(), v)).filter(|x| x.1 > 0.05).collect();
         why.sort_by(|a, b| b.1.total_cmp(&a.1));
         let mut rng = ctx.rng("conflict.birth", r.0 as u64 * 8 + k as u64);
         let men = 60.0 + 240.0 * rng.f() * w.region(r).pop.total().max(1.0).log10() / 4.0;

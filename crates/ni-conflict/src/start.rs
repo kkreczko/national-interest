@@ -62,4 +62,7 @@ pub fn setup(w: &mut World, ctx: &Ctx) {
     remember(w, &near);
     let facts = learn(w, ctx.data, &near);
     fight::warm(w, ctx, &facts);
+    let force = fight::deployed(w, &facts);
+    let sent: Vec<(CountryId, f64)> = w.conflict.movements.iter().filter_map(|m| force.get(&m.id).map(|a| (m.against(), a.men))).collect();
+    for (c, men) in sent { if let Some(s) = w.conflict.stances.get_mut(&c) { s.men += men; } }
 }

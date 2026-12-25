@@ -137,9 +137,9 @@ func mark(hit: Array, goal: Array) -> void:
 func _camps() -> Array:
 	var side := {}
 	var rebels := {}
-	var c: Dictionary = await Net.ask("conflict.world")
-	if c.ok:
-		for m: Dictionary in c.result.movements:
+	var fights: Dictionary = await Net.ask("conflict.world")
+	if fights.ok:
+		for m: Dictionary in fights.result.movements:
 			if m.phase in ["insurgency", "war", "frozen"]:
 				for b: Dictionary in m.regions:
 					rebels[int(b.region)] = maxf(rebels.get(int(b.region), 0.0), 0.22 + 0.78 * float(b.hold))
