@@ -98,3 +98,30 @@ fn a_player_is_asked_before_the_leader_ends_his_war() {
     e.execute(Command::new(bgr, Source::Player, "nations.reply", json!({"offer": o, "accept": true}))).unwrap();
     assert!(!ni_nations::at_war(&e.world, bgr, tur));
 }
+
+#[test]
+fn a_war_to_punish_stays_a_border_war() {
+    for (a, b) in [("DZA", "MAR"), ("AZE", "ARM")] {
+        let mut e = engine();
+        e.world.country_mut(id(a)).politics.capital = 100.0;
+        e.execute(Command::new(id(a), Source::Editor, "nations.war", json!({"country": b, "goal": "punish"}))).unwrap();
+        let i = e.world.wars.len() - 1;
+        for _ in 0..8 { e.step_month(&[]); }
+        let x = &e.world.wars[i];
+        let dead = 0.28 * x.losses.iter().sum::<f64>() + x.civilian;
+        println!("{a} against {b}: {dead:.0} dead, over {}", x.until.is_some());
+        assert!((50.0..9000.0).contains(&dead), "{a} against {b}: {dead:.0}; the Sand War, Kargil, Cenepa, Georgia 2008 and Karabakh 2020 took from 300 to 7000");
+    }
+}
+
+#[test]
+fn an_army_in_its_own_capital_region_is_supplied() {
+    let d = Arc::new(GameData::load_start(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data"), 2000).unwrap());
+    let mut e = ni_server::new_engine(d.clone(), 5, "en");
+    let eth = d.find_country("ETH").unwrap();
+    for _ in 0..4 { e.step_month(&[]); }
+    let front: Vec<&Unit> = e.world.country(eth).forces.units.iter().filter(|u| u.duty == Duty::Front).collect();
+    let supply = front.iter().map(|u| u.supply).sum::<f64>() / front.len().max(1) as f64;
+    println!("Ethiopia after four months: {} units at the front, supply {supply:.2}", front.len());
+    assert!(!front.is_empty() && supply > 0.4 && front.iter().all(|u| u.cut == 0));
+}
