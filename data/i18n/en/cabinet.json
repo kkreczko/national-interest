@@ -352,5 +352,12 @@
  "result.cabinet.priorities": "The government knows your priorities.",
  "result.cabinet.raise": "The matter awaits a decision.",
  "result.cabinet.release": "Ministers may handle this again.",
- "result.cabinet.reserve": "Ministers will leave you {value} points of capital."
+ "result.cabinet.reserve": "Ministers will leave you {value} points of capital.",
+ "cabinet.effect.budget": "state budget, a year",
+ "cabinet.effect.budget_share": "state budget, share of GDP",
+ "cabinet.effect.legitimacy": "legitimacy",
+ "cabinet.effect.approval": "approval",
+ "cabinet.effect.stability": "stability",
+ "cabinet.effect.mood": "public mood",
+ "cabinet.effect.court_authority": "authority of the court"
 }

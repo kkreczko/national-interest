@@ -28,7 +28,7 @@
  "ui.matters.closed": "Recently closed",
  "ui.matters.due": "by {date}",
  "ui.matters.why": "Why it comes to you:",
- "ui.matters.reasons": "What speaks for it and against",
+ "ui.matters.reasons": "How the minister weighs it",
  "ui.matters.yes": "Agree",
  "ui.matters.no": "Refuse",
  "ui.report.title": "Government report: {date}",
@@ -47,5 +47,16 @@
  "ui.candidates.choose": "Appoint",
  "ui.candidates.ability": "fitness for this post: {n}",
  "ui.candidates.past": "Experience in this very post: {n} months.",
- "ui.candidates.new": "Has never held this post."
+ "ui.candidates.new": "Has never held this post.",
+ "ui.matters.unit": "This is the minister's judgement, not a forecast: the longer the bar, the more this point speaks for it (green) or against it (red).",
+ "ui.matters.effects": "Expected effect on the state",
+ "ui.matters.no_effects": "The effect of this decision on the state's figures cannot be worked out in advance.",
+ "ui.weigh.for.strong": "strongly for",
+ "ui.weigh.for.clear": "for",
+ "ui.weigh.for.slight": "slightly for",
+ "ui.weigh.against.strong": "strongly against",
+ "ui.weigh.against.clear": "against",
+ "ui.weigh.against.slight": "slightly against",
+ "ui.points": "{n} points",
+ "ui.gdp_share": "{n}% of GDP"
 }
