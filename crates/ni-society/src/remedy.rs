@@ -26,7 +26,7 @@ pub fn race(w: &mut World, g: &mut Plague, now: Date) {
     let labs = w.countries.iter().filter(|c| team[c.id.i()] && gdp[c.id.i()] > 0.02 * top).count() as f64;
     let pooled = 1.0 + 0.09 * (1.0 + labs).ln() * (0.4 + 0.6 * teeth);
     let trials = (0.35 + g.cases / 60.0 * 0.4 + g.new / 50.0).min(1.15);
-    let limit = if g.kind == "influenza" { 2.0 } else { 1.0 };
+    let limit = if g.kind == "influenza" { 1.3 } else { 1.0 };
     let mut best = (0.0, None);
     for c in &w.countries {
         if g.killed <= 0.0 && c.society.response.research <= 0.0 { continue; }
@@ -37,7 +37,7 @@ pub fn race(w: &mut World, g: &mut Plague, now: Date) {
         if g.vaccine.is_some() { continue; }
         let x = g.progress.entry(c.id).or_default();
         let (stage, most) = if *x < 0.3 { (0.75 + 0.5 * g.lore, 0.15) } else if *x < 0.75 { (trials, 0.09) } else { (1.0, 0.16) };
-        *x = (*x + (own * stage).min(most * limit * ((c.tech.year("biotech") - 1995.0) / 25.0).clamp(0.4, 2.0))).min(1.0);
+        *x = (*x + (own * stage).min(most * limit * ((c.tech.year("biotech") - 1995.0) / 25.0).clamp(0.4, 1.4))).min(1.0);
     }
     if g.vaccine.is_none() {
         let common = g.progress.iter().filter(|(c, _)| team[c.i()]).map(|(_, x)| *x).fold(0.0, f64::max);

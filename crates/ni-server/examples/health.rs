@@ -14,8 +14,12 @@ fn main() {
     writeln!(file, "year,iso,tier,people,income,jobless,life,calm,healthy,index,{},suicides,mind,eaten,lacking,starved,medics,care,smoke,drink,weight,air,poverty,knowledge,addiction,resistance,unfit,growth,epidemic,war", CAUSES.join(",")).expect("write");
     let mut seen = 0;
     let mut first: Vec<Vec<f64>> = vec![];
+    let mut normal: Vec<f64> = vec![];
     for month in 0..years * 12 {
-        if let Some((from, up)) = jobs && month >= from { for c in &mut e.world.countries { c.econ.m.unemployment += up; } }
+        if let Some((from, up)) = jobs && month >= from {
+            if normal.is_empty() { normal = e.world.countries.iter().map(|c| c.econ.m.unemployment).collect(); }
+            for (c, base) in e.world.countries.iter_mut().zip(&normal) { c.econ.m.unemployment = base + up; }
+        }
         for s in steps.iter().filter(|s| s["month"].as_i64().unwrap_or(0) == i64::from(month)) {
             let any = e.world.country_ids().next().expect("a country");
             match e.execute(Command::new(any, Source::Editor, s["do"].as_str().expect("do"), s["with"].clone())) { Ok(_) => println!("done {}", s["do"]), Err(x) => println!("refused {}: {x}", s["do"]) }
