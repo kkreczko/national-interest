@@ -49,7 +49,7 @@ pub fn risk(w: &World, ctx: &Ctx, c: CountryId) -> (Vec<(&'static str, f64)>, [f
     let near = neighbours(w);
     let f = &learn(w, ctx.data, &near)[c.i()];
     let b = book(ctx.data);
-    let pace: [f64; 4] = std::array::from_fn(|k| w.country(c).regions.iter().filter_map(|r| w.conflict.ferment.get(&r.id)).map(|x| x.pace[k]).sum());
+    let pace: [f64; 4] = std::array::from_fn(|k| onset::paces(w, ctx.data, f, c, k).iter().map(|x| x.1 * 12.0).sum());
     let o = b.odds(0);
     let mut v = onset::terms(f, o);
     v.retain(|x| x.0 != "why.conflict.faith");
