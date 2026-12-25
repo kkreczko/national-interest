@@ -8,6 +8,7 @@
  ["tej firmy nie ma na giełdzie", "this company is not listed"],
  ["państwo ma już złotą akcję w tej firmie", "the state already holds a golden share in this company"],
  ["państwo nie ma złotej akcji w tej firmie", "the state holds no golden share in this company"],
+ ["usług publicznych nie można sprzedać na giełdzie", "public services cannot be sold on the exchange"],
  ["państwo nie ma akcji tej firmy", "the state holds no shares of this company"],
  ["akcje tej firmy są już sprzedawane", "shares of this company are already being sold"],
  ["wskaż, ile akcji", "choose how many shares"],

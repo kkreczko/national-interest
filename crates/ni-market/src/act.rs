@@ -107,6 +107,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             let x = &c.firms[f.idx()];
             let had = state_share(c, x);
             if had < 0.01 { return Err("the state holds no shares of this company".into()); }
+            if d.industries[x.industry.i()].sector == "public" { return Err("public services cannot be sold on the exchange".into()); }
             if m.sales.iter().any(|s| s.firm as usize == f.idx()) { return Err("shares of this company are already being sold".into()); }
             let q = cmd.num("share")?.min(had);
             p.cost.capital = 3.0 + 12.0 * if had > 0.5 && had - q < 0.5 { 1.0 } else { 0.3 };
@@ -228,7 +229,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
     }
 }
 
-pub fn candidates(st: &Stat, w: &World, me: CountryId) -> Vec<Candidate> {
+pub fn candidates(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Vec<Candidate> {
     let c = w.country(me);
     let m = &c.market;
     let mut out: Vec<Candidate> = vec![];
@@ -249,7 +250,7 @@ pub fn candidates(st: &Stat, w: &World, me: CountryId) -> Vec<Candidate> {
     if held > 0.004 * y && m.aid.left <= 0 && m.index > 0.92 * m.peak { add("support", json!({"side": "sell", "amount": (held / y).min(0.1), "months": 18}), "support_sells", args! {}, &[("growth", 0.05), ("ideology", 0.25 * market_minded), ("stability", 0.05)]); }
     let short = ((c.econ.m.debt / y - c.econ.x.debt_ref).max(0.0) + (1.0 - c.econ.x.funding).max(0.0) * 3.0).min(0.6);
     if m.sales.is_empty() && m.index > 0.8 * m.peak && !m.city[0].is_empty() && 0.4 * market_minded + short > 0.25 {
-        let best = c.firms.iter().filter(|f| !f.bankrupt && f.ownership == Ownership::State && f.profit_y > 0.0 && state_share(c, f) > 0.3).max_by(|a, b| a.profit_y.total_cmp(&b.profit_y).then(b.id.cmp(&a.id)));
+        let best = c.firms.iter().filter(|f| !f.bankrupt && f.ownership == Ownership::State && f.profit_y > 0.0 && d.industries[f.industry.i()].sector != "public" && state_share(c, f) > 0.3).max_by(|a, b| a.profit_y.total_cmp(&b.profit_y).then(b.id.cmp(&a.id)));
         if let Some(f) = best { add("float", json!({"firm": EntityRef::Firm(f.id), "share": 0.3, "months": 4}), "float", args! {"firm" => EntityRef::Firm(f.id)}, &[("growth", 0.08), ("ideology", 0.45 * market_minded), ("stability", 0.5 * short)]); }
     }
     out

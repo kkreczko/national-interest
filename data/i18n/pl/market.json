@@ -105,7 +105,7 @@
  "concept.stock.usual_premium": "zwykła premia za ryzyko",
  "concept.stock.usual_premium.about": "Premia, do której inwestorzy na tej giełdzie są przyzwyczajeni.",
  "concept.stock.world": "indeks światowy",
- "concept.stock.world.about": "Ceny akcji na wszystkich giełdach razem, ważone wielkością.",
+ "concept.stock.world.about": "Ceny akcji na wszystkich giełdach razem, ważone wielkością i liczone w dolarach.",
  "concept.stock.year": "zmiana indeksu w roku",
  "concept.stock.year.about": "O ile dziś akcje są droższe lub tańsze niż rok temu.",
  "concept.stock.yield": "stopa dywidendy",

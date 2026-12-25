@@ -26,7 +26,7 @@ const DREAD: f64 = 0.5;
 #[derive(Clone, Debug, Default)]
 pub struct Air { pub date: Date, pub news: f64, pub fear: f64, pub tilts: Vec<f64>, pub names: usize }
 #[derive(Clone, Debug, Default)]
-pub struct Net { pub away: Vec<f64>, pub change: f64, pub cap: f64, pub fills: Vec<Fill> }
+pub struct Net { pub away: Vec<f64>, pub change: f64, pub drift: f64, pub cap: f64, pub fills: Vec<Fill> }
 
 pub fn attention(quick: f64, long: f64) -> f64 { (0.1 + 0.9 * (quick / long.max(1e-12)).max(0.0).powf(0.85)).sqrt().clamp(0.32, 4.0) }
 
@@ -50,10 +50,10 @@ pub fn week(w: &mut World, ctx: &Ctx) {
         if !c.alive() || c.market.list.is_empty() { return Net::default(); }
         trade(c, &air, &mut rng)
     }).collect();
-    let (mut cap, mut gain) = (0.0, 0.0);
+    let (mut cap, mut gain, mut drift) = (0.0, 0.0, 0.0);
     let origins = w.market.origins.clone();
     let mut bill = vec![0.0; origins.len()];
-    for n in &nets { cap += n.cap; gain += n.cap * n.change; for (b, v) in bill.iter_mut().zip(&n.away) { *b += v; } }
+    for n in &nets { cap += n.cap; gain += n.cap * n.change; drift += n.cap * n.drift; for (b, v) in bill.iter_mut().zip(&n.away) { *b += v; } }
     for (o, v) in origins.iter().zip(bill) {
         let c = w.country_mut(*o);
         let (dealer, fx) = (c.econ.fx_dealer, c.econ.m.fx);
@@ -65,8 +65,9 @@ pub fn week(w: &mut World, ctx: &Ctx) {
     let m = &mut w.market;
     for n in nets { m.fills.extend(n.fills); }
     if m.index <= 0.0 { m.index = 100.0; m.total = 100.0; }
-    m.index *= 1.0 + r;
-    m.month = (1.0 + m.month) * (1.0 + r) - 1.0;
+    let all = if cap > 0.0 { (1.0 + r) * (drift / cap).exp() - 1.0 } else { 0.0 };
+    m.index *= 1.0 + all;
+    m.month = (1.0 + m.month) * (1.0 + all) - 1.0;
     m.fear += (r * r * felt(r) - m.fear) / MEMORY;
     m.mid += (r * r * felt(r) - m.mid) / EPISODE;
     m.usual += (r * r - m.usual) / 480.0;
@@ -128,6 +129,8 @@ fn trade(c: &mut Country, air: &Air, rng: &mut Rng) -> Net {
     let Floor { list, books, mind, hub, short_ban, closed, month, foreign, abroad, roots, code: rules, .. } = market;
     let Some(hub) = *hub else { return Net::default() };
     let mut net = Net { away: vec![0.0; air.names], ..Default::default() };
+    if mind.rate > 0.0 { net.drift = (mind.rate / fx).max(1e-9).ln().clamp(-0.7, 0.7); }
+    mind.rate = fx;
     let heat = attention(mind.quick, belief::usual_var(mind));
     let before: f64 = list.iter().map(|l| l.last).sum();
     if *closed > 0 { net.cap = before / fx; for l in list.iter_mut() { l.belief += NEWS_FIRM * heat * burst(rng) - l.belief * FADE_FIRM; } return net; }

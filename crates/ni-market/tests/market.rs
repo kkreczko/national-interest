@@ -106,7 +106,9 @@ fn a_closed_exchange_does_not_trade_and_catches_up() {
 fn state_firms_are_sold_through_the_exchange() {
     let mut e = engine();
     let c = e.world.country(id("FRA"));
-    let f = c.firms.iter().filter(|f| !f.bankrupt && f.ownership == Ownership::State && f.profit_y > 0.0).max_by(|a, b| a.profit_y.total_cmp(&b.profit_y)).map(|f| f.id).unwrap();
+    let best = |public: bool| c.firms.iter().filter(|f| !f.bankrupt && f.ownership == Ownership::State && f.profit_y > 0.0 && (e.data.industries[f.industry.i()].sector == "public") == public).max_by(|a, b| a.profit_y.total_cmp(&b.profit_y)).map(|f| f.id).unwrap();
+    let (f, service) = (best(false), best(true));
+    assert!(act(&mut e, "FRA", "market.float", json!({"firm": EntityRef::Firm(service), "share": 0.3, "months": 2})).is_err());
     let had: f64 = e.world.firm(f).owners.iter().filter(|o| o.0 == EntityRef::Country(id("FRA"))).map(|o| o.1).sum();
     act(&mut e, "FRA", "market.float", json!({"firm": EntityRef::Firm(f), "share": 0.3, "months": 2})).unwrap();
     months(&mut e, 3);

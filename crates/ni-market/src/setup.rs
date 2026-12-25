@@ -1,4 +1,4 @@
-use crate::belief;
+use crate::{belief, month::WEAR};
 use ni_core::{model::market::*, prelude::*};
 use ni_economy::{shares, stat::Stat};
 
@@ -6,7 +6,10 @@ pub fn all(st: &Stat, w: &mut World, ctx: &Ctx) {
     if w.countries.iter().all(|c| c.market.ready || !c.alive()) { return; }
     if w.market.origins.is_empty() { shares::seed(st, w, ctx); }
     let names = w.market.origins.len();
-    for c in w.countries.iter_mut().filter(|c| c.alive() && !c.market.ready) { country(c, names, ctx.data.start, w.date); }
+    crate::month::kin(w);
+    let kin = std::mem::take(&mut w.market.kin);
+    for c in w.countries.iter_mut().filter(|c| c.alive() && !c.market.ready) { country(c, names, ctx.data.start, w.date, &kin); }
+    w.market.kin = kin;
 }
 
 pub fn price(f: &mut Firm, l: &mut Listing, value: f64) {
@@ -21,21 +24,24 @@ pub fn units(f: &mut Firm, value: f64) {
     f.share_price = value / k;
 }
 
+pub type Kin = std::collections::BTreeMap<FirmId, f64>;
+pub fn near(kin: &Kin, f: FirmId) -> f64 { kin.get(&f).copied().unwrap_or(0.0) }
+
 const FLOW: f64 = 0.45;
 const HEAVY: f64 = 0.8;
 const MOOD: f64 = 0.35;
 
-fn guess(c: &Country, f: &Firm) -> f64 {
+fn guess(c: &Country, f: &Firm, kin: &Kin) -> f64 {
     let capital = HEAVY * f.revenue_y;
-    let mut l = Listing { capital, flow: FLOW * f.profit_y.max(0.0), earn: f.profit_y - 0.055 * capital, last: capital, ..Default::default() };
+    let mut l = Listing { capital, flow: FLOW * f.profit_y.max(0.0), earn: f.profit_y - WEAR * capital + near(kin, f.id), last: capital, ..Default::default() };
     l.last = belief::fair(c, &l, f).max(1e-9);
     belief::fair(c, &l, f)
 }
 
-fn fit(c: &mut Country, home: &[f64; BOOKS], names: usize) {
+fn fit(c: &mut Country, home: &[f64; BOOKS], names: usize, kin: &Kin) {
     let goal = c.market.size * c.econ.m.gdp;
     let away = c.market.list.first().map_or(vec![0.0; names], |l| { let free = l.lines().max(1e-9); l.abroad.iter().map(|v| v / free).collect() });
-    let value: Vec<f64> = c.firms.iter().map(|f| if f.bankrupt { 0.0 } else { guess(c, f) }).collect();
+    let value: Vec<f64> = c.firms.iter().map(|f| if f.bankrupt { 0.0 } else { guess(c, f, kin) }).collect();
     let mut sum: f64 = c.market.list.iter().map(|l| value[l.firm as usize]).sum();
     let mut spare: Vec<usize> = c.firms.iter().filter(|f| !f.bankrupt && f.ownership == Ownership::Private && f.profit_y > 0.0 && f.owners.iter().all(|o| !matches!(o.0, EntityRef::Firm(_)))).map(|f| f.id.idx()).collect();
     spare.sort_by(|a, b| value[*b].total_cmp(&value[*a]).then(a.cmp(b)));
@@ -62,7 +68,7 @@ fn fit(c: &mut Country, home: &[f64; BOOKS], names: usize) {
     c.market.mind.news = (goal / sum.max(1e-9)).ln().clamp(-MOOD, MOOD);
 }
 
-pub fn country(c: &mut Country, names: usize, year: i32, date: Date) {
+pub fn country(c: &mut Country, names: usize, year: i32, date: Date, kin: &Kin) {
     let home = shares::holders(c, year);
     let rich = (c.econ.m.gdp / c.econ.m.fx.max(1e-12) / c.population().max(1e-9) / 50.0).clamp(0.0, 1.0);
     c.market.roots = home;
@@ -84,7 +90,7 @@ pub fn country(c: &mut Country, names: usize, year: i32, date: Date) {
         m.ready = true;
         m.beat = date.0;
     }
-    if c.market.size > 0.0 && c.market.index == 100.0 && c.market.trace.is_empty() { fit(c, &home, names); }
+    if c.market.size > 0.0 && c.market.index == 100.0 && c.market.trace.is_empty() { fit(c, &home, names, kin); }
     let mut list = std::mem::take(&mut c.market.list);
     list.retain(|l| c.firms.get(l.firm as usize).is_some_and(|f| !f.bankrupt));
     for l in &mut list {
@@ -94,7 +100,8 @@ pub fn country(c: &mut Country, names: usize, year: i32, date: Date) {
         if l.lines() <= 1e-9 { shares::open_line(l, &home, &vec![0.0; names], 1.0 - shares::blocks(f)); }
         if l.capital <= 0.0 { l.capital = HEAVY * f.revenue_y; }
         if l.flow <= 0.0 { l.flow = FLOW * f.profit_y.max(0.0); }
-        l.earn = f.profit_y - 0.055 * l.capital;
+        l.kin = near(kin, f.id);
+        l.earn = f.profit_y - WEAR * l.capital + l.kin;
         l.dividend = 0.65 * l.flow;
         l.last = f.share_price * f.shares;
         l.var = 0.0016;
@@ -113,6 +120,8 @@ pub fn country(c: &mut Country, names: usize, year: i32, date: Date) {
 
 pub fn moved(w: &mut World, ctx: &Ctx, change: &Change) {
     let (names, date) = (w.market.origins.len(), w.date);
+    crate::month::kin(w);
+    let kin = std::mem::take(&mut w.market.kin);
     let index = w.country(change.from).market.index;
     for id in [change.from, change.to] {
         let c = w.country_mut(id);
@@ -120,7 +129,7 @@ pub fn moved(w: &mut World, ctx: &Ctx, change: &Change) {
         if !c.market.ready {
             let old = std::mem::take(&mut c.market.list);
             c.market = Floor { list: old, ..Default::default() };
-            country(c, names, ctx.data.start, date);
+            country(c, names, ctx.data.start, date, &kin);
             if index > 0.0 { c.market.index = index; c.market.total = index; c.market.peak = index; }
             continue;
         }

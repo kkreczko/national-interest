@@ -1,6 +1,7 @@
 use super::Date;
 use crate::{ids::*, ledger::Acc};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 pub const BOOKS: usize = 7;
 pub const TRACE: usize = 10;
@@ -76,7 +77,7 @@ impl Listing {
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Mind {
-    pub growth: f64, pub news: f64, pub chart: f64, pub score: [f64; 2], pub long: f64, pub quick: f64, pub usual: f64, pub trend: f64, pub year: f64, pub past: f64, pub real: f64, pub premium: f64, pub normal: f64, pub pull: f64, pub cheap: f64, pub real_gdp: f64, pub stake: f64, pub calm: f64, pub mid: f64, pub lean: f64, pub seen: [f64; 3],
+    pub growth: f64, pub news: f64, pub chart: f64, pub score: [f64; 2], pub long: f64, pub quick: f64, pub usual: f64, pub trend: f64, pub year: f64, pub past: f64, pub real: f64, pub premium: f64, pub normal: f64, pub pull: f64, pub cheap: f64, pub rate: f64, pub real_gdp: f64, pub stake: f64, pub calm: f64, pub mid: f64, pub lean: f64, pub seen: [f64; 3],
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
@@ -154,13 +155,20 @@ impl Floor {
     pub fn money(&mut self, k: f64) {
         for l in &mut self.list { l.money(k); }
         for t in [&mut self.month, &mut self.year, &mut self.ever] { t.money(k); }
-        for v in [&mut self.cap, &mut self.lent, &mut self.bought, &mut self.lost, &mut self.mind.stake] { *v *= k; }
+        for v in [&mut self.cap, &mut self.lent, &mut self.bought, &mut self.lost, &mut self.mind.stake, &mut self.mind.rate] { *v *= k; }
         for b in self.books.iter_mut().chain([&mut self.world]) { b.wealth *= k; b.paid *= k; }
         for o in &mut self.offers { o.2 *= k; }
         for s in &mut self.sales { s.got *= k; }
         for v in &mut self.abroad { *v *= k; }
         self.aid.monthly *= k;
         self.aid.spent *= k;
+    }
+    pub fn rebase(&mut self) {
+        while self.index > 1e9 || self.total > 1e12 {
+            for v in [&mut self.index, &mut self.total, &mut self.peak] { *v /= 1000.0; }
+            for t in &mut self.trace { t[0] /= 1000.0; t[1] /= 1000.0; }
+            for v in &mut self.weeks { *v /= 1000.0; }
+        }
     }
     pub fn of(&self, firm: usize) -> Option<&Listing> { self.at(firm).map(|i| &self.list[i]) }
     pub fn order(&mut self, firm: usize, mut o: Order) -> Option<u32> {
@@ -192,4 +200,6 @@ pub struct Market {
     pub month: f64,
     pub news: Vec<(FirmId, f64, CauseId)>,
     pub fills: Vec<Fill>,
+    #[serde(skip)]
+    pub kin: BTreeMap<FirmId, f64>,
 }
