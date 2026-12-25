@@ -199,6 +199,35 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P) {
     }
     w.plagues.list = list;
     cope(w, p, &toll, !live.is_empty());
+    blame(w);
+}
+
+fn blame(w: &mut World) {
+    let now = w.date;
+    let Some(i) = w.plagues.list.iter().position(|g| g.over.is_none() && g.known.is_some_and(|d| now.months_since(d) >= 12) && g.reached.len() > 8) else { return };
+    let g = &w.plagues.list[i];
+    let band = |c: &Country| [1145.0, 4515.0, 14005.0].iter().filter(|k| income(c) > **k).count();
+    let per = |c: &Country| c.regions.iter().map(|r| g.spots[r.id.i()].dead).sum::<f64>() / c.population().max(1e-9) * 1e6;
+    let mut peers: Vec<Vec<f64>> = vec![vec![]; 4];
+    for c in w.countries.iter().filter(|c| c.alive() && c.population() > 3000.0 && g.reached.contains(&c.id)) { peers[band(c)].push(per(c)); }
+    for v in &mut peers { v.sort_by(f64::total_cmp); }
+    let middle: Vec<f64> = peers.iter().map(|v| if v.len() < 5 { f64::MAX } else { v[v.len() / 2] }).collect();
+    let known = g.known.unwrap_or(now);
+    let blamed: Vec<(CountryId, f64, f64, i32)> = w.countries.iter().filter(|c| c.alive() && c.population() > 3000.0 && g.reached.contains(&c.id)).filter_map(|c| {
+        let (mine, usual) = (per(c), middle[band(c)]);
+        let late = c.society.response.since.map_or(now, |d| d.max(known)).months_since(known).max(0);
+        let q = &c.society.response;
+        if q.dead_total <= 0.0 || q.dead > 0.08 * q.dead_total { return None; }
+        (usual > 100.0 && mine > 500.0 && mine > 2.0 * usual && late >= 4).then_some((c.id, mine, usual, late))
+    }).collect();
+    let name = g.name.clone();
+    for (c, mine, usual, late) in blamed {
+        if !told(w.country_mut(c), "blamed", now, 48) { continue; }
+        let me = E::Country(c);
+        let cause = w.cause(Some(c), "cause.health_mishandled", args! {"country" => me}, false);
+        w.impact(me, -0.25, 0.0, cause);
+        w.emit(Event::new("plague.toll_blamed", 66.0).country(c).entity(me).cause(cause).args(args! {"country" => me, "plague" => name.clone(), "dead" => (mine / 10.0).round(), "usual" => (usual / 10.0).round(), "months" => late}));
+    }
 }
 
 fn spread(w: &mut World, ctx: &Ctx, p: &P, g: &mut Plague, roads: &[Vec<f32>], near: &[Vec<u16>], toll: &mut [[f64; 5]]) {
