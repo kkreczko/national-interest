@@ -80,7 +80,7 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         if matches!(x.employer, Some(E::Agency(..))) { put("punish", json!({"person": me(p), "how": "dismiss"}), &[("survival", 0.5), ("stability", 0.2)], args! {"who" => f.about}); }
         else if let Some(o) = x.office.filter(|o| *o != Office::OppositionLeader) { sacked.push(Candidate { action: "politics.dismiss".into(), params: json!({"office": o.id()}), value: [("survival".to_string(), 0.5), ("stability".to_string(), 0.15)].into_iter().collect(), key: "why.ai.people.punish".into(), args: args! {"who" => f.about} }); }
     }
-    let mut foes: Vec<(PersonId, f64)> = w.people.iter().filter(|p| p.country == a && p.active() && p.influence > 0.3 && p.id != lead.id).map(|p| { let seen = p.opinion_of(own) * (0.4 + 0.6 * dossier(w, v, p.id)); (p.id, -seen * p.influence) }).filter(|x| x.1 > 0.08).collect();
+    let mut foes: Vec<(PersonId, f64)> = w.people.iter().filter(|p| p.country == a && p.active() && !p.backbench && p.influence > 0.3 && p.id != lead.id).map(|p| { let seen = p.opinion_of(own) * (0.4 + 0.6 * dossier(w, v, p.id)); (p.id, -seen * p.influence) }).filter(|x| x.1 > 0.08).collect();
     foes.sort_by(|x, y| y.1.total_cmp(&x.1).then(x.0.cmp(&y.0)));
     let pressure = 0.5 + 0.5 * (1.0 - co.politics.approval);
     for (p, h) in foes.iter().take(3) {

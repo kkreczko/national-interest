@@ -42,6 +42,7 @@ pub struct Step {
     #[serde(skip_serializing_if = "Option::is_none")] pub law: Option<Words>,
     #[serde(skip_serializing_if = "Value::is_null")] pub by: Value,
     #[serde(skip_serializing_if = "none")] pub note: Words,
+    #[serde(skip_serializing_if = "std::ops::Not::not")] pub pin: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

@@ -359,5 +359,9 @@
  "cabinet.effect.approval": "approval",
  "cabinet.effect.stability": "stability",
  "cabinet.effect.mood": "public mood",
- "cabinet.effect.court_authority": "authority of the court"
+ "cabinet.effect.court_authority": "authority of the court",
+ "action.cabinet.hold": "Keep a setting",
+ "action.cabinet.hold.desc": "What a step of the scenario has set stays in the player's hands.",
+ "param.cabinet.hold.action": "action",
+ "result.cabinet.hold": "The setting stays in place."
 }

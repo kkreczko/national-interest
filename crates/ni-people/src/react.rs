@@ -54,7 +54,7 @@ fn choose(w: &World, d: &GameData, p: &Person, g: &Gov, unit: f64) -> Option<(Ac
 
 fn knows_dirt(w: &World, p: &Person) -> Option<(PersonId, usize)> {
     let me = E::Person(p.id);
-    let ruling = |q: &PersonId| { let q = w.person(*q); q.country == p.country && q.active() && (q.office.is_some_and(|o| o != Office::OppositionLeader) || q.party.is_some_and(|i| w.country(p.country).politics.governing(i))) };
+    let ruling = |q: &PersonId| { let q = w.person(*q); q.country == p.country && q.active() && !q.backbench && (q.office.is_some_and(|o| o != Office::OppositionLeader) || q.party.is_some_and(|i| w.country(p.country).politics.governing(i))) };
     w.ties.of(me).map(|t| t.to).chain(w.ties.dependents(me).map(|t| t.from)).filter_map(|e| if let E::Person(q) = e { Some(q) } else { None }).filter(ruling)
         .flat_map(|q| w.person(q).secrets.iter().enumerate().filter(|(_, s)| !s.public && s.known_by.contains(&me)).map(move |(i, s)| (q, i, s.severity))).max_by(|a, b| a.2.total_cmp(&b.2)).map(|x| (x.0, x.1))
 }
@@ -67,7 +67,7 @@ const HAVENS: [&str; 7] = ["CHE", "LUX", "ARE", "CYP", "MLT", "NLD", "GBR"];
 
 pub fn month(w: &mut World, ctx: &Ctx, govs: &[Gov]) {
     let units: Vec<f64> = w.slots().map(|c| income_unit(w, c)).collect();
-    let acts: Vec<(PersonId, Act, f64)> = w.people.par_iter().filter(|p| p.active() && w.country(p.country).full()).filter_map(|p| choose(w, ctx.data, p, &govs[p.country.i()], units[p.country.i()]).map(|(a, u)| (p.id, a, u))).collect();
+    let acts: Vec<(PersonId, Act, f64)> = w.people.par_iter().filter(|p| p.active() && w.country(p.country).full()).filter_map(|p| choose(w, ctx.data, p, &govs[p.country.i()], units[p.country.i()]).filter(|(a, _)| !p.backbench || matches!(a, Act::Resign | Act::Defect)).map(|(a, u)| (p.id, a, u))).collect();
     let mut sums: BTreeMap<CountryId, [f64; 4]> = BTreeMap::new();
     let mut loud: BTreeMap<CountryId, Vec<(f64, PersonId, Act, Args, Vec<E>)>> = BTreeMap::new();
     for (id, act, u) in acts {
@@ -75,7 +75,7 @@ pub fn month(w: &mut World, ctx: &Ctx, govs: &[Gov]) {
         if !w.person(id).active() { continue; }
         w.person_mut(id).last_act = Some((w.date, act.id().into()));
         let done = perform(w, ctx, id, act, u);
-        let infl = w.person(id).influence;
+        let infl = if w.person(id).backbench { 0.0 } else { w.person(id).influence };
         let s = sums.entry(c).or_default();
         match act { Act::Strike => s[0] += infl * u / 0.35, Act::Support => s[2] += infl * u / 1.5, Act::Capital => s[3] += infl * u / 0.5, _ => s[1] += infl * u / 1.8 }
         if let Some((args, ents, weight)) = done { loud.entry(c).or_default().push((infl * (0.3 + u) * weight, id, act, args, ents)); }

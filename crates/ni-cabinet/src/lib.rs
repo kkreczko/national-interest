@@ -9,6 +9,7 @@ mod steer;
 mod view;
 
 use ni_core::prelude::*;
+pub use acts::{NOTHING, holdable};
 pub use steer::{Ministers, PRIORITIES};
 pub use view::lever_name;
 

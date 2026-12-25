@@ -24,6 +24,7 @@ pub fn defs() -> Vec<ActionDef> {
         act("pact", vec![]),
         act("pace", vec![param("months", num(1.0, 12.0, "months"))]),
         act("raise", vec![param("action", ParamKind::Text), param("due", num(-1e6, 1e6, "months"))]),
+        act("hold", vec![param("action", ParamKind::Text)]),
         act("object", vec![param("action", ParamKind::Text), param("lever", ParamKind::Text), param("weight", num(0.0, 1e3, "number"))]),
     ]
 }
@@ -88,6 +89,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             return Ok(Preview { cost: Cost { capital: 4.0, ..Default::default() }, ..Default::default() });
         }
         "cabinet.raise" | "cabinet.object" if own => {}
+        "cabinet.hold" if cmd.source == Source::Editor => if held(w, ctx.data, cmd)?.is_empty() { return Err(NOTHING.into()); },
         _ => return Err(format!("unknown action {}", cmd.action)),
     }
     Ok(Preview::default())
@@ -167,6 +169,13 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         }
         "cabinet.pact" => crate::purse::pact(w, c),
         "cabinet.object" => { crate::minds::object(w, ctx, c, cmd)?; told("object", args! {}) }
+        "cabinet.hold" => {
+            let keys = held(w, ctx.data, cmd)?;
+            let b = &mut w.country_mut(c).politics.cabinet;
+            b.pins.retain(|p| !keys.contains(&p.lever));
+            for lever in keys { b.pins.push(Pin { lever, since: date, action: cmd.str("action")?.into(), params: cmd.params["params"].clone(), bill: None }); }
+            told("hold", args! {})
+        }
         "cabinet.raise" => {
             let s = &cmd.params["story"];
             let read = |v: &Value| serde_json::from_value(v.clone()).ok();
@@ -193,6 +202,20 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
 }
 
 fn pinnable(action: &str) -> bool { !action.starts_with("cabinet.") && !action.starts_with("editor.") && !matches!(action, "politics.negotiate" | "politics.sign_deal" | "politics.withdraw" | "politics.delegate") }
+
+pub const NOTHING: &str = "this step sets nothing that could be kept in place";
+fn held(w: &World, data: &GameData, cmd: &Command) -> Result<Vec<String>, String> {
+    let done = Command::new(cmd.actor, Source::Editor, cmd.str("action")?, cmd.params["params"].clone());
+    Ok(settings(w, data, cmd.actor, &done))
+}
+fn settings(w: &World, data: &GameData, c: CountryId, done: &Command) -> Vec<String> {
+    if done.action.starts_with("god.") { return from_above(w, data, done).into_iter().filter(|x| x.0 == c).map(|x| x.1).collect(); }
+    if pinnable(&done.action) { levers::of(w, data, c, &done.action, &done.params) } else { vec![] }
+}
+pub fn holdable(w: &World, data: &GameData, c: CountryId, cmd: &Command) -> bool {
+    if cmd.action.starts_with("god.") { ABOVE.contains(&cmd.action.trim_start_matches("god.")) } else { cmd.actor == c && !settings(w, data, c, cmd).is_empty() }
+}
+const ABOVE: [&str; 12] = ["pact", "border", "policy", "sanctions", "walls", "bloc_join", "bloc_leave", "bloc_end", "bloc_found", "puppet", "throne", "regime"];
 
 fn from_above(w: &World, data: &GameData, cmd: &Command) -> Vec<(CountryId, String)> {
     let text = |k: &str| cmd.params[k].as_str().unwrap_or_default();

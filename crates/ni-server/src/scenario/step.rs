@@ -4,7 +4,7 @@ use ni_god::{Target, target::{portable, subject}};
 use std::collections::BTreeMap;
 
 const LOCAL: [&str; 18] = ["bill", "law", "deal", "offer", "threat", "crisis", "case", "blockade", "crossing", "talk", "probe", "order", "project", "deed", "index", "insiders", "contract", "plague"];
-const LIVE: [&str; 9] = ["editor.", "crisis.", "engine.", "people.talk", "god.stop", "cabinet.pact", "cabinet.pace", "cabinet.raise", "cabinet.object"];
+const LIVE: [&str; 10] = ["editor.", "crisis.", "engine.", "people.talk", "god.stop", "cabinet.pact", "cabinet.pace", "cabinet.raise", "cabinet.object", "cabinet.hold"];
 
 #[derive(Clone, Debug, Default)]
 pub struct Done { pub warnings: Vec<String>, pub later: Vec<(CountryId, Value)>, pub report: Vec<Value> }
@@ -90,15 +90,30 @@ fn commands(e: &Engine, s: &Step, lead: Option<CountryId>) -> Result<Vec<Command
 }
 fn mild(id: &str, why: &str) -> bool { id.starts_with("god.") && matches!(why, "nothing would change in these states" | "nothing would change between these states") }
 
+fn keeps(e: &Engine, s: &Step, lead: Option<CountryId>) -> Result<(), String> {
+    if !s.pin { return Ok(()); }
+    let c = lead.ok_or("only what the led state sets can be kept in place")?;
+    let fits = if s.law.is_some() { doers(e, s, lead).is_ok_and(|v| v.contains(&c)) } else { commands(e, s, lead).is_ok_and(|v| v.iter().any(|x| ni_cabinet::holdable(&e.world, &e.data, c, x))) };
+    if fits { Ok(()) } else { Err(ni_cabinet::NOTHING.into()) }
+}
+fn hold(e: &mut Engine, c: CountryId, action: &str, params: &Value) -> Result<Outcome, String> { e.execute(Command::new(c, Source::Editor, "cabinet.hold", json!({"action": action, "params": params}))) }
+
 pub fn check(e: &Engine, s: &Step, lead: Option<CountryId>) -> Result<Vec<String>, String> {
     check_shape(e, s)?;
+    if s.act.is_some() { if let Err(x) = commands(e, s, lead) { return Ok(vec![x]); } }
+    keeps(e, s, lead)?;
     if s.act.is_none() { return Ok(doers(e, s, lead).err().into_iter().collect()); }
     Ok(match commands(e, s, lead) { Err(x) => vec![x], Ok(v) => { let mut why = None; for c in &v { match e.preview(c) { Ok(_) => return Ok(vec![]), Err(x) => why = why.or(Some(x)) } } why.into_iter().collect() } })
 }
 pub fn perform(e: &mut Engine, s: &Step, lead: Option<CountryId>) -> Result<Done, String> {
     check_shape(e, s)?;
     let mut done = Done::default();
+    if s.act.is_some() { commands(e, s, lead)?; }
+    keeps(e, s, lead)?;
+    let kept = lead.filter(|_| s.pin);
     if let Some(l) = &s.law {
+        let laws = |e: &Engine| kept.map_or(0, |c| e.world.country(c).politics.laws.len());
+        let before = laws(e);
         let mut first: Option<String> = None;
         let mut acted = 0;
         for c in doers(e, s, lead)? {
@@ -106,13 +121,23 @@ pub fn perform(e: &mut Engine, s: &Step, lead: Option<CountryId>) -> Result<Done
         }
         if acted == 0 { return Err(first.unwrap_or("nobody there fits this description".into())); }
         done.warnings.extend(first);
+        if let Some(c) = kept {
+            let ops: Vec<LawOp> = e.world.country(c).politics.laws.iter().skip(before).flat_map(|l| l.ops.clone()).collect();
+            if let Err(x) = hold(e, c, "politics.bill", &json!({"ops": ops})) { done.warnings.push(x); }
+        }
         return Ok(done);
     }
     let id = s.act.clone().unwrap_or_default();
     let list = commands(e, s, lead)?;
     let mut failed: BTreeMap<String, usize> = BTreeMap::new();
     let mut ok = 0;
-    for c in list { match e.execute(c) { Ok(_) => ok += 1, Err(x) => *failed.entry(x).or_default() += 1 } }
+    for c in list {
+        let (whose, params) = (c.actor, c.params.clone());
+        match e.execute(c) { Ok(_) => {
+            ok += 1;
+            if let Some(led) = kept.filter(|k| *k == whose || id.starts_with("god.")) { if let Err(x) = hold(e, led, &id, &params) { done.warnings.push(x); } }
+        } Err(x) => *failed.entry(x).or_default() += 1 }
+    }
     if !e.world.territory.queue.is_empty() { let c = e.world.country_ids().next().unwrap_or_default(); e.execute(Command::new(c, Source::Editor, "editor.settle", json!({})))?; }
     if ok == 0 {
         let why = failed.into_iter().max_by_key(|x| x.1).map_or("nobody there fits this description".to_string(), |x| x.0);
@@ -174,7 +199,7 @@ pub fn compose(e: &Engine, v: &Value, actor: Option<CountryId>) -> Result<Step, 
     let by = if x.by.is_null() { Value::Null } else { let t = aim(e, &x.by); if t["states"].as_array().is_some_and(|l| l.len() == 1) && t.as_object().is_some_and(|m| m.len() == 1) { t["states"][0].clone() } else { t } };
     let Some(id) = x.act.clone() else { return Ok(Step { by, ..x }) };
     let y = record(e, &id, &x.with, actor.or(e.world.country_ids().next()).ok_or("choose a country")?, None)?;
-    Ok(Step { by, ..Step { note: x.note, ..y } })
+    Ok(Step { by, ..Step { note: x.note, pin: x.pin, ..y } })
 }
 pub fn personal(s: &Step) -> bool {
     fn find(v: &Value) -> bool { match v { Value::String(s) => s.strip_prefix("person:").or(s.strip_prefix("firm:")).is_some_and(|x| x.parse::<u32>().is_ok()), Value::Array(l) => l.iter().any(find), Value::Object(m) => m.values().any(find), _ => false } }
