@@ -170,6 +170,21 @@ Next, in this order:
    Economic warfare includes **borders and transit** (asked for on 24.12.2026): separate regimes for people, goods and transit on every land border, closing single crossings (the `closed` flag of network edges exists but nothing sets it), airspace and overflight bans, transit fees, permits and quotas, pipeline transit and shut-offs, blockades of crossings by protesters; effects through the transport network (detours, dearer transport, shortages in third states, smuggling), retaliation and disputes in organisations.
 6. Cold War starts (1992, 1985, 1962), then 1936.
 
+### State of the queue (25.12.2026, morning)
+
+Done and merged since the evening: the second round of the economy with its final report, personal interest, god mode, civil wars and interstate war onset, the newspaper with world news and name cards, the English pass, borders and transit. In progress: a state that runs itself (branch `cabinet`), scenarios (branch `scenario`), the stock market (branch `stocks`).
+
+Left open by the economy's final report, for a third round after the stock market:
+- Output follows demand too easily: a gift of 40% of GDP to households lifts prices by 16% and the dollar by 26% in thirteen months, and real GDP rises by up to 13% on the way. The lesson on printing money waits for this.
+- Leaving the euro costs Italy nothing in output after two years.
+- Two cases of high inflation without an own currency (Antigua 41%, Lesotho 28%) in 40-year runs.
+- Lasting unemployment above 15%: Bosnia, Belarus, the Bahamas on one seed; at times Ukraine, France, Iran, North Macedonia, Slovakia.
+- China's public debt reaches 199–240% of GDP because its government keeps stimulating.
+- Historical starts: China and India too slow from 2000, Russia and Brazil too fast from 2008 and 2014, the debt of the United States falls from 2000, Poland's unemployment too high from 2014.
+- Tests of the economy take about 250 s; the target is 90 s.
+- Outside the economy, found by reading: repeated wage cuts and waves of nationalisation by AI governments (`ni-politics/src/agenda.rs`), `Act::Capital` taking 4–16% of firms' cash at once (`ni-people/src/react.rs`), `leave()` leaving only the treaties named like the bloc (`ni-nations/src/diplomacy.rs`).
+- `EconX::collect_arms()` is not called by `ni-military` yet: finished arms orders stay in the depot. It belongs in `upkeep.rs::gear` and goes with the second round of conflicts.
+
 ## Playability: explanations everywhere, a tutorial, guidance (approved 24.12.2026)
 
 Today only the figures of the top bar say what they are and where they came from (`world.explain`). The rest of the client has a few dozen plain tooltips, no glossary, no tutorial and no list of what needs attention, although the server already keeps chains of causes.
