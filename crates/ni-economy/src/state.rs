@@ -3,6 +3,7 @@ use ni_core::prelude::*;
 
 const RICH: [f64; 10] = [0.9, 0.7, 0.6, 1.6, 2.2, 1.0, 2.6, 0.1, 0.4, 0.05];
 pub const SLOW: f64 = 0.02;
+const WINDFALL: f64 = 0.035;
 
 pub fn tax_rate(rel: f64, lo: f64, mid: f64, hi: f64) -> f64 {
     let one = |r: f64| { let r = r.max(1e-6); ((r.min(0.8) - 0.25).max(0.0) * lo + (r.min(1.8) - 0.8).max(0.0) * mid + (r - 1.8).max(0.0) * hi) / r };
@@ -154,6 +155,8 @@ pub fn plans(c: &mut Country) {
     let mood = (1.0 + 0.06 * (econ.m.consumer_confidence - 0.5)) * (1.0 + pace(x));
     let keep = (-2.0 * (x.expected - saver_rate(econ.m.policy_rate)).clamp(0.0, 1.0)).exp();
     let careful = 1.0 - (0.8 * x.homes.fear).clamp(0.0, 0.05);
+    let held = regions.iter().flat_map(|r| &r.groups).map(|g| econ.ledger.balance(g.acc)).sum::<f64>().max(1e-9);
+    let sudden = if x.cur.nest > 0.0 { WINDFALL * (1.0 - (x.cur.nest + crate::money::SURGE) * econ.m.gdp / held).max(0.0) } else { 0.0 };
     for r in regions.iter_mut() {
         if r.occupied_by.is_some() { r.econ.plan = [0.0; 10]; continue; }
         let rich: [f64; 10] = std::array::from_fn(|k| crate::housing::feeling(r, k, x));
@@ -168,7 +171,7 @@ pub fn plans(c: &mut Country) {
                 e.nest[k] = (e.nest[k] - melt).max(want);
             } else { e.nest[k] += (want - e.nest[k]) * 0.015; }
             let real = 1.0 - 0.6 * (fisher(econ.m.loan_rate, x.expected) - x.hh_rate).clamp(-0.1, 0.15);
-            e.plan[k] = ((steady - SLOW * (e.nest[k] * steady - wealth)) * mood * real * careful + rich[k]).clamp(0.02 * wealth.max(0.0), 0.6 * wealth.max(0.0) + steady) / 4.0;
+            e.plan[k] = ((steady - SLOW * (e.nest[k] * steady - wealth) + sudden * wealth.max(0.0)) * mood * real * careful + rich[k]).clamp(0.02 * wealth.max(0.0), 0.6 * wealth.max(0.0) + steady) / 4.0;
         }
     }
 }

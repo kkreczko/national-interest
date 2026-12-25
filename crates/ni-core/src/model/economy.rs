@@ -233,6 +233,10 @@ pub struct Monetary {
     #[serde(default)]
     pub transfers: [f64; 2],
     #[serde(default)]
+    pub hoard: f64,
+    #[serde(default)]
+    pub nest: f64,
+    #[serde(default)]
     pub broke: Option<Date>,
 }
 

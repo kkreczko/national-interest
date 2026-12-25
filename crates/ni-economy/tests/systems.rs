@@ -326,3 +326,20 @@ fn a_currency_union_shares_its_reserves() {
     assert!(before < 0.5 && held(&e, "GRD") > 1.0 && held(&e, "KNA") > held(&e, "GRD"));
     assert!(islands.iter().all(|k| econ(&e, k).x.cur.regime == FxRegime::Union));
 }
+
+#[test]
+fn money_handed_to_households_ends_in_prices_and_dollars() {
+    let plain = calm_after(13);
+    let mut rich = engine();
+    for k in ["TUR", "POL"] {
+        let c = rich.world.country_mut(id(k));
+        let heads: f64 = c.regions.iter().flat_map(|r| &r.groups).map(|g| g.size).sum();
+        for g in c.regions.iter().flat_map(|r| &r.groups) { c.econ.ledger.issue(g.acc, 0.4 * c.econ.m.gdp * g.size / heads, Flow::Other); }
+    }
+    months(&mut rich, 13);
+    let gap = |k: &str| (econ(&rich, k).m.cpi / econ(&plain, k).m.cpi - 1.0, econ(&rich, k).m.fx / econ(&plain, k).m.fx - 1.0);
+    let (tur, pol) = (gap("TUR"), gap("POL"));
+    println!("a gift of 40% of GDP after a year: Turkey prices {:+.3} dollar {:+.3}, Poland prices {:+.3} dollar {:+.3}", tur.0, tur.1, pol.0, pol.1);
+    assert!(tur.0 > 0.09 && tur.1 > 0.06);
+    assert!(pol.0 > 0.02 && pol.0 < tur.0);
+}
