@@ -19,6 +19,16 @@ fn main() {
             }
         }
         e.step_month(&[]);
+        for iso in args.get(4).map_or("", String::as_str).split(',').filter(|x| !x.is_empty()) {
+            let c = e.world.country_ids().find(|c| e.world.country(*c).iso3 == iso).expect("country");
+            for lang in ["pl", "en"] {
+                let paper = ni_people::newspaper(&e.world, &e.ctx(), Viewer { country: Some(c), omniscient: false }, Date(e.world.date.0 - 1), lang);
+                for x in paper["articles"].as_array().into_iter().flatten() {
+                    let key = x["event"].as_u64().map_or("", |i| e.world.events[i as usize].key.as_str());
+                    if key.starts_with("conflict.") { println!("{} {iso} {lang} [{}] {key}: {} | {} | {}", e.world.date.year(), x["section"], x["title"], x["body"], x["who"]); }
+                }
+            }
+        }
     }
     let w = &e.world;
     let live: Vec<&Movement> = w.conflict.movements.iter().filter(|m| m.alive()).collect();
