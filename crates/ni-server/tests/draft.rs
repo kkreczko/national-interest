@@ -1,6 +1,6 @@
 use ni_core::prelude::*;
 use ni_llm::{Config, Hub, Kind as Api, Provider};
-use ni_server::scenario::draft;
+use ni_server::scenario::{self, draft};
 use std::{io::{BufRead, BufReader, Read, Write}, net::TcpListener, path::Path, sync::{Arc, Mutex, OnceLock}};
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data").as_path()).unwrap())).clone() }
@@ -90,4 +90,12 @@ fn the_brief_fits_the_window_of_a_small_model() {
     let (whole, small) = (size(false), size(true));
     assert!(small < whole);
     assert!(small < 56_000, "{small} characters");
+}
+
+#[test]
+fn the_model_sees_every_power_and_every_decision() {
+    let e = world().lock().unwrap();
+    let words = draft::vocabulary(&e, false);
+    let missing: Vec<&str> = scenario::step::catalogue(&e).into_iter().map(|a| a.id.as_str()).chain(["Straits and canals: ", "taiwan", "outbreak", "eradicate"]).filter(|k| !words.contains(k)).collect();
+    assert!(missing.is_empty(), "{missing:?}");
 }

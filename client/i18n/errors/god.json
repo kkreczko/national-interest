@@ -63,5 +63,9 @@
  ["błąd symulacji; eksperyment przerwano", "simulation error; the experiment was stopped"],
  ["nie ma eksperymentu „{}”", "there is no experiment “{}”"],
  ["uszkodzony eksperyment: {}", "damaged experiment: {}"],
- ["podaj nazwę", "enter a name"]
+ ["podaj nazwę", "enter a name"],
+ ["scenariusze porównuje się z biblioteki, a nie z trwającej gry", "scenarios are compared from the library, not from a running world"],
+ ["nie ma takiej rodziny scenariuszy", "there is no such family of scenarios"],
+ ["wybierz co najmniej jeden scenariusz do porównania", "choose at least one scenario to compare"],
+ ["porównywane scenariusze muszą zaczynać się w tym samym roku", "the compared scenarios must start in the same year"]
 ]

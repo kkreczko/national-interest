@@ -1,0 +1,230 @@
+{
+ "format": 1,
+ "id": "after_america_lost",
+ "kind": "scenario",
+ "name": {
+  "pl": "Po klęsce Ameryki",
+  "en": "After America's defeat"
+ },
+ "about": {
+  "pl": "Amerykańskie lotniskowce nie wróciły do portu, a nad Tajpejem powiewa chińska flaga. Fabryki są wysadzone, sojusznicy pytają, ile warte są gwarancje. Prowadzisz Stany Zjednoczone po pierwszej wielkiej przegranej.",
+  "en": "American carriers did not return to port, and a Chinese flag flies over Taipei. The foundries have been blown up and allies ask what the guarantees are worth. You lead the United States after its first great defeat."
+ },
+ "limits": {
+  "pl": "Przebieg wojny jest tu wpisany jako stan zastany: straty armii, wysadzone fabryki, zabici, długi i zerwane sojusze. Wszystkie liczby są naszym szacunkiem na podstawie gier wojennych CSIS i RAND. Pozycja dolara jako waluty rezerwowej nie zmienia się od razu.",
+  "en": "The course of the war is written here as a given state: losses of the armies, foundries blown up, the dead, debts and broken alliances. Every figure is our own estimate from war games by CSIS and RAND. The place of the dollar as a reserve currency does not change at once."
+ },
+ "author": "National Interest",
+ "sources": [
+  "https://www.csis.org/analysis/first-battle-next-war-wargaming-chinese-invasion-taiwan",
+  "https://www.rand.org/pubs/research_reports/RR1140.html"
+ ],
+ "start": 2027,
+ "seed": null,
+ "country": "USA",
+ "steps": [
+  {
+   "do": "god.army",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "factor": 0.65
+   }
+  },
+  {
+   "do": "god.army",
+   "with": {
+    "target": {
+     "states": [
+      "JPN"
+     ]
+    },
+    "factor": 0.65
+   }
+  },
+  {
+   "do": "god.army",
+   "with": {
+    "target": {
+     "states": [
+      "CHN"
+     ]
+    },
+    "factor": 0.75
+   }
+  },
+  {
+   "do": "god.remove_people",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "share": 0.006
+   }
+  },
+  {
+   "do": "god.supply",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "good": "semiconductors",
+    "change": -0.85,
+    "months": 0
+   }
+  },
+  {
+   "do": "god.debt",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "way": "impose",
+    "share": 0.12
+   }
+  },
+  {
+   "do": "god.debt",
+   "with": {
+    "target": {
+     "states": [
+      "CHN"
+     ]
+    },
+    "way": "impose",
+    "share": 0.15
+   }
+  },
+  {
+   "do": "god.debt",
+   "with": {
+    "target": {
+     "states": [
+      "JPN"
+     ]
+    },
+    "way": "impose",
+    "share": 0.08
+   }
+  },
+  {
+   "do": "god.merge",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "into": "CHN"
+   }
+  },
+  {
+   "do": "god.pact",
+   "with": {
+    "target": {
+     "states": [
+      "KOR",
+      "PHL"
+     ]
+    },
+    "with": "USA",
+    "treaty": "alliance",
+    "on": false
+   }
+  },
+  {
+   "do": "god.trust",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "level": 0.2
+   }
+  },
+  {
+   "do": "god.feeling",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "mood": "anger",
+    "strength": 0.5
+   }
+  },
+  {
+   "do": "god.feeling",
+   "with": {
+    "target": {
+     "states": [
+      "JPN",
+      "KOR",
+      "PHL",
+      "AUS"
+     ]
+    },
+    "mood": "fear",
+    "strength": 0.7
+   }
+  },
+  {
+   "do": "god.sanctions",
+   "with": {
+    "target": {
+     "states": [
+      "CHN"
+     ]
+    },
+    "by": {
+     "states": [
+      "USA",
+      "JPN",
+      "GBR",
+      "AUS",
+      "CAN"
+     ]
+    },
+    "scope": "technology"
+   }
+  },
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "USA",
+      "JPN",
+      "AUS"
+     ]
+    },
+    "with": "CHN",
+    "score": -90
+   }
+  },
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "PHL",
+      "KOR"
+     ]
+    },
+    "with": "CHN",
+    "score": -20
+   }
+  }
+ ]
+}

@@ -15,5 +15,7 @@
 "SRB-BG": {"population": 1928021, "gdp_share": 0.338941, "arable": 0.023174, "minerals": {"aggregates": 0.15628}},
 "SRB-JI": {"population": 1577092, "gdp_share": 0.120073, "arable": 0.184988, "minerals": {"aggregates": 0.08413, "coal": 0.36855, "copper_ore": 1.0, "nickel_zinc_ore": 0.25, "precious_metals": 1.0}},
 "SRB-SZ": {"population": 2051201, "gdp_share": 0.136356, "arable": 0.290645, "minerals": {"aggregates": 0.10224, "coal": 0.45045, "nickel_zinc_ore": 0.25}},
-"SRB-VO": {"population": 1972050, "gdp_share": 0.189374, "arable": 0.320927, "minerals": {"aggregates": 0.11814, "crude_oil": 1.0, "natural_gas": 1.0}}
+"SRB-VO": {"population": 1972050, "gdp_share": 0.189374, "arable": 0.320927, "minerals": {"aggregates": 0.11814, "crude_oil": 1.0, "natural_gas": 1.0}},
+"TWN-TPE": {"plants_mw": {"coal": 0, "gas": 964, "oil": 1667, "nuclear": 3242, "hydro": 0, "wind": 231, "solar": 1360, "other": 128}},
+"TWN-KHH": {"plants_mw": {"coal": 4917, "gas": 15197, "oil": 37, "nuclear": 1902, "hydro": 1, "wind": 564, "solar": 2673, "other": 114}}
 }

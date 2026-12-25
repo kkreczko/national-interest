@@ -169,7 +169,7 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
     if ch.founded && let Some(s) = w.territory.states.iter_mut().rev().find(|s| s.country == b) { s.recognised = yes.clone(); }
     if !ch.basis.lawful() {
         let id = w.territory.id();
-        w.territory.contests.push(LandContest { id, holder: b, loser: a, regions: gone.clone(), since: today, kind: ch.kind, basis: ch.basis, accepted: yes.clone(), settled: None, cause: ch.cause });
+        w.territory.contests.push(LandContest { id, holder: b, loser: a, regions: gone.clone(), since: today, stance: Default::default(), kind: ch.kind, basis: ch.basis, accepted: yes.clone(), settled: None, cause: ch.cause });
         let weight = (0.4 + 2.5 * ch.people.sqrt()).min(1.6);
         for c in w.country_ids().collect::<Vec<_>>() {
             if c == a || c == b { continue; }
@@ -185,6 +185,34 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
     w.emit(Event::new(key, (72.0 + 60.0 * ch.people.sqrt()).min(97.0)).country(b).country(a).region(main).cause(ch.cause).args(args! {"from" => cref(a), "to" => cref(b), "region" => name(main), "count" => gone.len(), "recognised" => yes.len(), "basis" => format!("#basis.{}", ch.basis.id())}));
 }
 
+const TURN: f64 = 0.35;
+pub fn standing(w: &mut World, ctx: &Ctx) {
+    let Some(Value::Object(list)) = ctx.data.extra("nations/recognition.json") else { return };
+    let date = |v: &Value| v.as_str().and_then(|s| s.split_once('-')).and_then(|(y, m)| Some(Date::new(y.parse().ok()?, m.parse().ok()?)));
+    for (iso, x) in &list {
+        let (Some(me), Some(parent)) = (ctx.data.find_country(iso), x["parent"].as_str().and_then(|p| ctx.data.find_country(p))) else { continue };
+        if !w.country(me).alive() || !w.country(parent).alive() || w.territory.statehood(me).is_some() { continue; }
+        let since = date(&x["since"]).unwrap_or(w.date);
+        let basis = x["basis"].as_str().and_then(Basis::parse).unwrap_or(Basis::Declaration);
+        let known = |v: &Value| v.as_array().is_some_and(|spans| spans.iter().any(|s| date(&s[0]).is_some_and(|a| a <= w.date) && date(&s[1]).is_none_or(|b| b > w.date)));
+        let mut yes: Vec<CountryId> = x["states"].as_object().into_iter().flatten().filter(|(_, v)| known(v)).filter_map(|(k, _)| ctx.data.find_country(k)).filter(|c| w.country(*c).alive()).collect();
+        yes.sort_unstable();
+        let regions: Vec<RegionId> = w.country(me).regions.iter().map(|r| r.id).collect();
+        let cause = w.cause(None, "cause.history", args! {}, false);
+        let weight = x["claim"].as_f64().unwrap_or(0.7);
+        for r in &regions { w.territory.claims.push(Claim { region: *r, by: parent, weight, since, key: "stated".into(), cause: Some(cause) }); }
+        let mut seen = yes.clone();
+        seen.push(me);
+        seen.sort_unstable();
+        w.territory.states.push(Statehood { country: me, parent, since, basis, def: ctx.data.countries[me.i()].clone(), recognised: seen, ended: None, cause });
+        let id = w.territory.id();
+        w.territory.contests.push(LandContest { id, holder: me, loser: parent, regions, since, kind: Passing::Secession, basis, accepted: yes.clone(), cause, ..Default::default() });
+        let k = case(w, w.territory.contests.last().unwrap());
+        let with = heft(w, &yes);
+        let stance = w.country_ids().filter(|c| *c != me && *c != parent).map(|c| (c, sum(&view(w, ctx.data, c, &k, with)))).collect();
+        w.territory.contests.last_mut().unwrap().stance = stance;
+    }
+}
 fn recognition(w: &mut World, ctx: &Ctx) {
     let d = ctx.data;
     let today = w.date;
@@ -195,6 +223,14 @@ fn recognition(w: &mut World, ctx: &Ctx) {
         if (today.0 + x.id as i32) % 3 != 0 { continue; }
         let age = today.months_since(x.since) as f64;
         let mut k = case(w, &x);
+        if !x.stance.is_empty() {
+            let with = heft(w, &x.accepted);
+            let new: Vec<CountryId> = x.stance.iter().filter(|(c, was)| w.country(**c).alive() && !x.accepted.contains(c) && !answers_himself(w, **c) && sum(&view(w, d, **c, &k, with)) > **was + TURN).map(|p| *p.0).collect();
+            for c in new { accept_land(w, i, c, x.cause); }
+            let gone: Vec<CountryId> = x.stance.iter().filter(|(c, was)| x.accepted.contains(c) && !answers_himself(w, **c) && sum(&view(w, d, **c, &k, with)) < **was - TURN).map(|p| *p.0).collect();
+            for c in gone { revoke(w, i, c); }
+            continue;
+        }
         k.support += (age / 240.0).min(0.5);
         let new = judge(w, d, &k, &x.accepted, 0.12 - (age / 360.0).min(0.3));
         for c in new { accept_land(w, i, c, x.cause); }
@@ -259,7 +295,8 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     annexations(w, ctx);
     poll::month(w, ctx);
     if w.territory.is_empty() { return; }
-    for c in &mut w.territory.claims { c.weight *= 0.9985; }
+    let standing: Vec<(CountryId, RegionId)> = w.territory.contests.iter().filter(|x| x.settled.is_none() && !x.stance.is_empty()).flat_map(|x| x.regions.iter().map(|r| (x.loser, *r))).collect();
+    for c in w.territory.claims.iter_mut().filter(|c| !standing.contains(&(c.by, c.region))) { c.weight *= 0.9985; }
     w.territory.claims.retain(|c| c.weight > 0.03);
     recognition(w, ctx);
     let today = w.date;

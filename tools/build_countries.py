@@ -29,7 +29,7 @@ MAN = dict(
  reserves_musd=dict(RUS=740000, IRN=24000, TWN=600000, VEN=10500, SYR=300, AFG=4000, PRK=5000, CUB=5000, UKR=59000, LBN=36000, YEM=1200, ERI=200, SSD=70, VAT=50, MCO=100, LIE=8000, AND=400, SMR=700, KOS=1500, TKM=30000, SOM=250, ZWE=900, SDN=300, PSE=1500),
  gini=dict(PRK=.35, CUB=.38, TWN=.34, SAU=.42, KWT=.38, BHR=.38, OMN=.31, QAT=.41, AND=.31, SGP=.38, LIE=.3, MCO=.35, SMR=.3, VAT=.1, NZL=.33, AFG=.3, ERI=.4, LBY=.35, HKG=.5, BHS=.45, CHN=.37),
  tertiary=dict(TWN=.87, PRK=.27), secondary=dict(TWN=.98, PRK=.93), rnd_gdp=dict(TWN=.041, PRK=.01, LIE=.055, VEN=.003), patents=dict(TWN=18500, PRK=2500, VAT=0), hightech_exp=dict(TWN=.62, PRK=.02),
- internet=dict(TWN=.955, PRK=.01, VAT=.95), credit_gdp=dict(TWN=1.6, IRN=.6, RUS=.58, PRK=.1, CAN=1.25, VEN=.1, UKR=.17), mktcap_gdp=dict(TWN=2.6, UKR=.03, RUS=.27, PRK=0, CUB=0, AFG=0, ALB=0, KOS=0, MDA=.0, AND=0, ERI=0, SOM=0, BIH=.2, GBR=1.05, FRA=1.0, SWE=1.7, DNK=1.1, FIN=1.0, ITA=.42, NOR=.8, LVA=.01, LTU=.06, EST=.12, NLD=1.7, BEL=.7, PRT=.32, BLR=.02, VAT=0, MCO=0, SMR=0, LIE=.4, CZE=.35, SVK=.03, BGR=.15, MNE=.4, MKD=.25, SRB=.06, ALG=0),
+ internet=dict(TWN=.955, PRK=.01, VAT=.95), credit_gdp=dict(TWN=1.6, IRN=.6, RUS=.58, PRK=.1, CAN=1.25, VEN=.1, UKR=.17), mktcap_gdp=dict(TWN=3.29, UKR=.03, RUS=.27, PRK=0, CUB=0, AFG=0, ALB=0, KOS=0, MDA=.0, AND=0, ERI=0, SOM=0, BIH=.2, GBR=1.05, FRA=1.0, SWE=1.7, DNK=1.1, FIN=1.0, ITA=.42, NOR=.8, LVA=.01, LTU=.06, EST=.12, NLD=1.7, BEL=.7, PRT=.32, BLR=.02, VAT=0, MCO=0, SMR=0, LIE=.4, CZE=.35, SVK=.03, BGR=.15, MNE=.4, MKD=.25, SRB=.06, ALG=0),
  edu_gdp=dict(TWN=.045, PRK=.05, LIE=.026, MCO=.012, VAT=.05), health_gdp=dict(TWN=.045, PRK=.03, KOS=.03, VAT=.05),
  pop_0_14=dict(TWN=.115, VAT=.02), pop_65p=dict(TWN=.205, VAT=.3), urban=dict(TWN=.80, VAT=1), fertility=dict(TWN=.79, VAT=0.05), life_exp=dict(TWN=80.9, VAT=84), birth_rate=dict(TWN=.0049, VAT=0), death_rate=dict(TWN=.0088, VAT=.01),
  emp_agr=dict(TWN=.045, KOS=.05, AND=.005, UKR=.145, VAT=0), emp_ind=dict(TWN=.35, KOS=.27, AND=.12, UKR=.235, VAT=.05), emp_srv=dict(TWN=.605, KOS=.68, AND=.875, UKR=.62, VAT=.95),
@@ -149,6 +149,7 @@ for i in ISOS:
     if i in MANMIX: el, mix = MANMIX[i][0], MANMIX[i][1]; EST[i].add("production")
     else:
         v = {k: max(0, last(i, c) or 0) for k, c in MIXK.items()}; el = last(i, "electricity_generation") or sum(v.values()); s = sum(v.values()) or 1; mix = {k: x / s for k, x in v.items()}
+        if i == "TWN": mix["gas"], mix["nuclear"] = mix["gas"] + mix["nuclear"], 0
         if not el: print("no energy data", i)
     if i == "UKR": EST[i].add("production")
     mix = {k: round(mix.get(k, 0), 4) for k in MIXK}; b = max(mix, key=mix.get); mix[b] = round(mix[b] + 1 - sum(mix.values()), 4)

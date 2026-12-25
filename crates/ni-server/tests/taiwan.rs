@@ -1,0 +1,57 @@
+use ni_core::prelude::*;
+use ni_server::{lab, scenario::shelf};
+use std::{cell::Cell, path::Path, sync::Arc};
+
+fn data(year: i32) -> Arc<GameData> { Arc::new(GameData::load_start(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data").as_path(), year).unwrap()) }
+
+#[test]
+fn the_island_is_a_whole_state_in_every_start() {
+    for (year, seats, known) in [(2000, 225, 29), (2008, 113, 23), (2014, 113, 22), (2022, 113, 14), (2027, 113, 12)] {
+        let d = data(year);
+        let mut e = ni_server::new_engine(d.clone(), 5, "en");
+        let (me, china) = (d.find_country("TWN").unwrap(), d.find_country("CHN").unwrap());
+        let c = e.world.country(me);
+        assert!(c.full() && c.regions.len() == 6, "{year}");
+        assert_eq!(c.politics.parties.iter().map(|p| p.seats).sum::<u32>(), seats, "{year}");
+        assert!(c.politics.holder(Office::HeadOfState).is_some() && c.politics.holder(Office::HeadOfGovernment).is_some(), "{year}");
+        assert!(c.econ.m.gdp > 0.0 && c.forces.units.iter().any(|u| u.men > 0.0), "{year}");
+        assert!(!c.market.list.is_empty() && c.market.list.iter().any(|l| c.firms[l.firm as usize].name == "Yushan Foundries"), "{year}: the exchange lists the foundry");
+        let chip = d.industry("chip_ind");
+        let made = |f: Option<FirmId>| c.econ.plants.iter().filter(|p| p.industry == chip && (f.is_none() || p.owner == f)).map(|p| p.capacity).sum::<f64>();
+        let first = c.firms.iter().find(|f| f.name == "Yushan Foundries").unwrap();
+        let share = made(Some(first.id)) / made(None);
+        let want = d.extra("economy/leaders.json").unwrap()["TWN"][0]["share"][year.to_string()].as_f64().unwrap();
+        assert!((share - want).abs() < 0.06, "{year}: the leading foundry makes {share:.2}, not {want}");
+        assert!(c.regions.iter().filter(|r| c.econ.plants.iter().any(|p| p.owner == Some(first.id) && c.regions[p.region as usize].id == r.id)).count() >= 3, "{year}");
+        let mut before = known_by(&e.world, me);
+        assert_eq!(before.len(), known + 1, "{year}");
+        assert_eq!(e.world.territory.claims.iter().filter(|k| k.by == china && c.regions.iter().any(|r| r.id == k.region)).count(), 6, "{year}");
+        for _ in 0..12 { e.step_month(&[]); }
+        let after = known_by(&e.world, me);
+        before.retain(|x| !after.contains(x));
+        assert!(before.len() <= 2 && after.len() <= known + 3, "{year}: {} recognised the island at once, {} withdrew", after.len(), before.len());
+        e.check().unwrap();
+    }
+}
+fn known_by(w: &World, c: CountryId) -> Vec<CountryId> { w.territory.statehood(c).unwrap().recognised.clone() }
+
+#[test]
+fn a_family_runs_against_the_undisturbed_world() {
+    let d = data(2027);
+    let f = shelf::families(&d).into_iter().find(|f| f.id == "taiwan").unwrap();
+    assert!(lab::family(&d, "nothing", None, "en").is_err());
+    assert!(lab::family(&d, "taiwan", Some(&[]), "en").is_err());
+    let (mut plan, stories) = lab::family(&d, "taiwan", Some(&["foundries_destroyed".to_string()]), "en").unwrap();
+    (plan.years, plan.runs) = (1, 1);
+    let told = Cell::new(0);
+    let done = lab::compare(d.clone(), &stories, &plan, "en", || true, |_, _, _| told.set(told.get() + 1)).unwrap();
+    assert!(told.get() > 0 && done.runs.iter().all(|x| x.refused.is_empty()));
+    let r = lab::summary(&done);
+    for k in ["output", "trade_real", "inflation", "unemployment", "stock", "made.chip_ind", "made.electronics_ind", "made.car_ind", "made.machinery_ind", "made.arms_ind", "price.semiconductors"] {
+        assert!(r["table"]["world"][k][1]["average"].as_f64().is_some_and(f64::is_finite), "{k}");
+    }
+    for c in &f.countries { assert!(r["table"][c]["gdp_real"].is_array(), "{c}"); }
+    assert!(r["table"]["exchanges"].as_object().unwrap().len() > 30 && r["table"]["currencies"]["TWN"].is_array());
+    let chips = |i: usize| r["table"]["TWN"]["made.chip_ind"][i]["average"].as_f64().unwrap();
+    assert!(chips(1) < 0.35 * chips(0), "without its plants the island cannot go on making chips: {} against {}", chips(1), chips(0));
+}

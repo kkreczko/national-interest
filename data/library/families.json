@@ -1,0 +1,46 @@
+[
+ {
+  "id": "taiwan",
+  "name": {
+   "pl": "Tajwan: blokada, zabór, wojna",
+   "en": "Taiwan: blockade, seizure, war"
+  },
+  "about": {
+   "pl": "Siedem wersji sporu o wyspę, z której pochodzi większość najnowocześniejszych układów scalonych, zestawionych ze światem, w którym nic się nie wydarzyło. Wszystkie zaczynają się tego samego dnia i w tym samym świecie, więc różnice pochodzą tylko ze scenariuszy.",
+   "en": "Seven versions of the dispute over the island that makes most of the world's most advanced chips, set against a world in which nothing happened. All begin on the same day and in the same world, so the differences come only from the scenarios."
+  },
+  "limits": {
+   "pl": "Dwa ostatnie scenariusze zaczynają się po wojnie, więc ich straty z czasu walk są wpisane na początku, a nie policzone.",
+   "en": "The last two scenarios begin after the war, so the losses of the fighting are written in at the start and not computed."
+  },
+  "plain": {
+   "pl": "Świat bez zmian",
+   "en": "Undisturbed world"
+  },
+  "start": 2027,
+  "seed": 11,
+  "years": 5,
+  "runs": 2,
+  "countries": [
+   "TWN",
+   "CHN",
+   "USA",
+   "JPN",
+   "KOR",
+   "DEU",
+   "NLD",
+   "VNM",
+   "IND",
+   "POL"
+  ],
+  "scenarios": [
+   "taiwan_quarantine",
+   "strait_blockaded",
+   "foundries_destroyed",
+   "taiwan_annexed",
+   "war_over_taiwan",
+   "after_china_lost",
+   "after_america_lost"
+  ]
+ }
+]

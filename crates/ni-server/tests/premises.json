@@ -554,5 +554,300 @@
     "impossible": []
    }
   ]
+ },
+ {
+  "id": "island_cut_off",
+  "lang": "pl",
+  "premise": "Co jeśli Chiny zablokują Tajwan i układy scalone przestaną wypływać z wyspy?",
+  "expect": {
+   "country": "JPN",
+   "rounds": 1,
+   "steps": [
+    {
+     "do": "military.strait",
+     "with": {
+      "strait": "taiwan",
+      "mode": "closed"
+     }
+    },
+    {
+     "do": "nations.sanction"
+    },
+    {
+     "do": "god.supply",
+     "with": {
+      "good": "semiconductors"
+     }
+    }
+   ]
+  },
+  "answers": [
+   {
+    "reading": "Chiny zamykają cieśninę i handel z wyspą; o reakcji innych rozstrzygnie symulacja.",
+    "name_pl": "Wyspa odcięta",
+    "name_en": "The island cut off",
+    "about_pl": "Chińska flota zamknęła cieśninę, a statki z układami scalonymi nie wypływają z Tajwanu.",
+    "about_en": "The Chinese fleet has closed the strait and ships with chips do not leave Taiwan.",
+    "country": "JPN",
+    "steps": [
+     {
+      "do": "military.strait",
+      "with": "{\"strait\": \"taiwan\", \"mode\": \"closed\"}",
+      "by": "CHN",
+      "law_pl": "",
+      "law_en": "",
+      "after": 0,
+      "when": "",
+      "why_pl": "Cieśnina jest zamknięta.",
+      "why_en": "The strait is closed."
+     },
+     {
+      "do": "nations.sanction",
+      "with": "{\"country\": \"TWN\", \"scope\": \"everything\"}",
+      "by": "CHN",
+      "law_pl": "",
+      "law_en": "",
+      "after": 0,
+      "when": "",
+      "why_pl": "Chiny zrywają cały handel z wyspą.",
+      "why_en": "China breaks off all trade with the island."
+     },
+     {
+      "do": "god.supply",
+      "with": "{\"target\": {\"states\": [\"TWN\"]}, \"good\": \"semiconductors\", \"change\": -0.9, \"months\": 12}",
+      "by": "",
+      "law_pl": "",
+      "law_en": "",
+      "after": 0,
+      "when": "",
+      "why_pl": "Układy nie docierają do odbiorców.",
+      "why_en": "Chips do not reach their buyers."
+     }
+    ],
+    "choices": [
+     {
+      "question": "Które państwo chcesz prowadzić?",
+      "taken": "Rosja",
+      "others": [
+       "Ukraina",
+       "obserwator"
+      ]
+     },
+     {
+      "question": "Co z Krymem?",
+      "taken": "zostaje przy Rosji",
+      "others": [
+       "wraca do Ukrainy"
+      ]
+     }
+    ],
+    "impossible": []
+   }
+  ]
+ },
+ {
+  "id": "foundries_change_hands",
+  "lang": "en",
+  "premise": "What if China took over Taiwan with the chip foundries intact?",
+  "expect": {
+   "country": "USA",
+   "rounds": 1,
+   "steps": [
+    {
+     "do": "god.merge",
+     "with": {
+      "into": "CHN"
+     }
+    },
+    {
+     "do": "god.relations"
+    }
+   ]
+  },
+  "answers": [
+   {
+    "reading": "The island becomes part of China without a fight, so the plants keep working under a new owner.",
+    "name_pl": "Fabryki zmieniają właściciela",
+    "name_en": "The foundries change hands",
+    "about_pl": "Tajwan stał się częścią Chin, a fabryki układów pracują dalej.",
+    "about_en": "Taiwan has become part of China and the chip foundries go on working.",
+    "country": "USA",
+    "steps": [
+     {
+      "do": "god.merge",
+      "with": "{\"target\": {\"states\": [\"TWN\"]}, \"into\": \"CHN\"}",
+      "by": "",
+      "law_pl": "",
+      "law_en": "",
+      "after": 0,
+      "when": "",
+      "why_pl": "Wyspa wchodzi do Chin.",
+      "why_en": "The island joins China."
+     },
+     {
+      "do": "god.relations",
+      "with": "{\"target\": {\"states\": [\"USA\", \"JPN\"]}, \"with\": \"CHN\", \"score\": -65}",
+      "by": "",
+      "law_pl": "",
+      "law_en": "",
+      "after": 0,
+      "when": "",
+      "why_pl": "Stany Zjednoczone i Japonia tego nie uznają.",
+      "why_en": "The United States and Japan do not accept it."
+     }
+    ],
+    "choices": [
+     {
+      "question": "Które państwo chcesz prowadzić?",
+      "taken": "Rosja",
+      "others": [
+       "Ukraina",
+       "obserwator"
+      ]
+     },
+     {
+      "question": "Co z Krymem?",
+      "taken": "zostaje przy Rosji",
+      "others": [
+       "wraca do Ukrainy"
+      ]
+     }
+    ],
+    "impossible": []
+   }
+  ]
+ },
+ {
+  "id": "war_over_the_island",
+  "lang": "pl",
+  "premise": "Co jeśli Chiny zaatakują Tajwan, a Stany Zjednoczone wejdą do wojny?",
+  "expect": {
+   "country": "USA",
+   "rounds": 1,
+   "steps": [
+    {
+     "do": "god.war",
+     "with": {
+      "by": "CHN"
+     }
+    },
+    {
+     "do": "god.join_war",
+     "with": {
+      "side": "TWN"
+     }
+    }
+   ]
+  },
+  "answers": [
+   {
+    "reading": "Wojna zaczyna się pierwszego dnia; jej wynik rozstrzygnie symulacja.",
+    "name_pl": "Wojna o wyspę",
+    "name_en": "War over the island",
+    "about_pl": "Chiny uderzyły na Tajwan, a Stany Zjednoczone stanęły po jego stronie.",
+    "about_en": "China has struck at Taiwan and the United States has taken its side.",
+    "country": "USA",
+    "steps": [
+     {
+      "do": "god.war",
+      "with": "{\"target\": {\"states\": [\"TWN\"]}, \"by\": \"CHN\", \"goal\": \"regime\"}",
+      "by": "",
+      "law_pl": "",
+      "law_en": "",
+      "after": 0,
+      "when": "",
+      "why_pl": "Chiny zaczynają wojnę.",
+      "why_en": "China starts the war."
+     },
+     {
+      "do": "god.join_war",
+      "with": "{\"target\": {\"states\": [\"USA\"]}, \"side\": \"TWN\"}",
+      "by": "",
+      "law_pl": "",
+      "law_en": "",
+      "after": 0,
+      "when": "",
+      "why_pl": "Stany Zjednoczone wchodzą do wojny.",
+      "why_en": "The United States joins the war."
+     }
+    ],
+    "choices": [
+     {
+      "question": "Które państwo chcesz prowadzić?",
+      "taken": "Rosja",
+      "others": [
+       "Ukraina",
+       "obserwator"
+      ]
+     },
+     {
+      "question": "Co z Krymem?",
+      "taken": "zostaje przy Rosji",
+      "others": [
+       "wraca do Ukrainy"
+      ]
+     }
+    ],
+    "impossible": []
+   }
+  ]
+ },
+ {
+  "id": "foundries_gone",
+  "lang": "en",
+  "premise": "What if all of Taiwan's chip foundries were destroyed overnight?",
+  "expect": {
+   "country": "USA",
+   "rounds": 1,
+   "steps": [
+    {
+     "do": "god.supply",
+     "with": {
+      "good": "semiconductors"
+     }
+    }
+   ]
+  },
+  "answers": [
+   {
+    "reading": "The plants are lost for good; who did it is left open.",
+    "name_pl": "Koniec fabryk",
+    "name_en": "The foundries are gone",
+    "about_pl": "W jedną noc zniszczono fabryki układów scalonych na Tajwanie.",
+    "about_en": "In one night the chip foundries of Taiwan were destroyed.",
+    "country": "USA",
+    "steps": [
+     {
+      "do": "god.supply",
+      "with": "{\"target\": {\"states\": [\"TWN\"]}, \"good\": \"semiconductors\", \"change\": -0.95, \"months\": 120}",
+      "by": "",
+      "law_pl": "",
+      "law_en": "",
+      "after": 0,
+      "when": "",
+      "why_pl": "Moce produkcyjne przepadły.",
+      "why_en": "The capacity is lost."
+     }
+    ],
+    "choices": [
+     {
+      "question": "Które państwo chcesz prowadzić?",
+      "taken": "Rosja",
+      "others": [
+       "Ukraina",
+       "obserwator"
+      ]
+     },
+     {
+      "question": "Co z Krymem?",
+      "taken": "zostaje przy Rosji",
+      "others": [
+       "wraca do Ukrainy"
+      ]
+     }
+    ],
+    "impossible": []
+   }
+  ]
  }
 ]

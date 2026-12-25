@@ -39,7 +39,7 @@ pub struct Claim { pub region: RegionId, pub by: CountryId, pub weight: f64, pub
 pub struct Statehood { pub country: CountryId, pub parent: CountryId, pub since: Date, pub basis: Basis, pub def: CountryDef, pub recognised: Vec<CountryId>, pub ended: Option<Date>, pub cause: CauseId }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct LandContest { pub id: u32, pub holder: CountryId, pub loser: CountryId, pub regions: Vec<RegionId>, pub since: Date, pub kind: Passing, pub basis: Basis, pub accepted: Vec<CountryId>, pub settled: Option<Date>, pub cause: CauseId }
+pub struct LandContest { pub id: u32, pub holder: CountryId, pub loser: CountryId, pub regions: Vec<RegionId>, pub since: Date, pub kind: Passing, pub basis: Basis, pub accepted: Vec<CountryId>, #[serde(skip_serializing_if = "BTreeMap::is_empty")] pub stance: BTreeMap<CountryId, f64>, pub settled: Option<Date>, pub cause: CauseId }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Exile { pub country: CountryId, pub since: Date, pub by: CountryId, pub home: Option<CountryId>, pub leader: PersonId, pub recognised: Vec<CountryId>, pub ended: Option<Date> }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

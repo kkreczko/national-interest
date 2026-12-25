@@ -1,0 +1,271 @@
+{
+ "format": 1,
+ "id": "after_china_lost",
+ "kind": "scenario",
+ "name": {
+  "pl": "Po klęsce Chin",
+  "en": "After China's defeat"
+ },
+ "about": {
+  "pl": "Desant się nie udał. Chińska flota leży na dnie cieśniny, w Pekinie rządzi ktoś nowy, a Tajwan jest wolny i w gruzach. Świat liczy straty i uczy się, czym są Chiny po przegranej. Prowadzisz Chiny.",
+  "en": "The landing failed. The Chinese fleet lies on the bottom of the strait, someone new rules in Beijing, and Taiwan is free and in ruins. The world counts its losses and learns what China is after losing. You lead China."
+ },
+ "limits": {
+  "pl": "Przebieg wojny jest tu wpisany jako stan zastany: straty armii, zniszczone fabryki, zabici, długi i sankcje. Wszystkie liczby są naszym szacunkiem na podstawie gier wojennych CSIS i RAND, a nie wynikiem symulacji.",
+  "en": "The course of the war is written here as a given state: losses of the armies, destroyed foundries, the dead, debts and sanctions. Every figure is our own estimate from war games by CSIS and RAND, not a result of the simulation."
+ },
+ "author": "National Interest",
+ "sources": [
+  "https://www.csis.org/analysis/first-battle-next-war-wargaming-chinese-invasion-taiwan",
+  "https://www.rand.org/pubs/research_reports/RR1140.html"
+ ],
+ "start": 2027,
+ "seed": null,
+ "country": "CHN",
+ "steps": [
+  {
+   "do": "god.army",
+   "with": {
+    "target": {
+     "states": [
+      "CHN"
+     ]
+    },
+    "factor": 0.55
+   }
+  },
+  {
+   "do": "god.army",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "factor": 0.4
+   }
+  },
+  {
+   "do": "god.army",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "factor": 0.8
+   }
+  },
+  {
+   "do": "god.army",
+   "with": {
+    "target": {
+     "states": [
+      "JPN"
+     ]
+    },
+    "factor": 0.8
+   }
+  },
+  {
+   "do": "god.remove_people",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "share": 0.004
+   }
+  },
+  {
+   "do": "god.supply",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "good": "semiconductors",
+    "change": -0.7,
+    "months": 0
+   }
+  },
+  {
+   "do": "god.supply",
+   "with": {
+    "target": {
+     "states": [
+      "CHN"
+     ]
+    },
+    "good": "ships",
+    "change": -0.4,
+    "months": 0
+   }
+  },
+  {
+   "do": "god.debt",
+   "with": {
+    "target": {
+     "states": [
+      "CHN"
+     ]
+    },
+    "way": "impose",
+    "share": 0.25
+   }
+  },
+  {
+   "do": "god.debt",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "way": "impose",
+    "share": 0.08
+   }
+  },
+  {
+   "do": "god.debt",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "way": "impose",
+    "share": 0.4
+   }
+  },
+  {
+   "do": "god.debt",
+   "with": {
+    "target": {
+     "states": [
+      "JPN"
+     ]
+    },
+    "way": "impose",
+    "share": 0.06
+   }
+  },
+  {
+   "do": "god.throne",
+   "with": {
+    "target": {
+     "states": [
+      "CHN"
+     ]
+    },
+    "regime": "one_party",
+    "ruler": "new",
+    "age": 61,
+    "heir": "disputed"
+   }
+  },
+  {
+   "do": "god.trust",
+   "with": {
+    "target": {
+     "states": [
+      "CHN"
+     ]
+    },
+    "level": 0.2
+   }
+  },
+  {
+   "do": "god.feeling",
+   "with": {
+    "target": {
+     "states": [
+      "CHN"
+     ]
+    },
+    "mood": "anger",
+    "strength": 0.6
+   }
+  },
+  {
+   "do": "god.sanctions",
+   "with": {
+    "target": {
+     "states": [
+      "CHN"
+     ]
+    },
+    "by": {
+     "states": [
+      "USA",
+      "JPN",
+      "GBR",
+      "AUS",
+      "CAN",
+      "TWN"
+     ]
+    },
+    "scope": "technology"
+   }
+  },
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "USA",
+      "JPN",
+      "TWN",
+      "AUS"
+     ]
+    },
+    "with": "CHN",
+    "score": -90
+   }
+  },
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "USA",
+      "JPN"
+     ]
+    },
+    "with": "TWN",
+    "score": 85
+   }
+  },
+  {
+   "do": "god.pact",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "with": "USA",
+    "treaty": "alliance",
+    "on": true
+   }
+  },
+  {
+   "do": "nations.recognise",
+   "with": {
+    "country": "TWN",
+    "step": "accept"
+   },
+   "by": "USA"
+  },
+  {
+   "do": "nations.recognise",
+   "with": {
+    "country": "TWN",
+    "step": "accept"
+   },
+   "by": "JPN"
+  }
+ ]
+}

@@ -2,7 +2,7 @@ from world_regions import ALIAS, GALIAS
 BLOC = dict(E="EU", N="NATO", Z="EUROZONE", B="BRICS", O="OPEC", S="SCO", C="GCC", T="CSTO", A="EAEU", H="SCHENGEN", F="EFTA") | {"7": "G7", "2": "G20"}
 NUCLEAR = "USA RUS CHN FRA GBR IND PAK ISR PRK".split()
 FULL = """ALB AND AUT BLR BEL BIH BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN ISL IRL ITA KOS LVA LTU LUX MLT MDA MNE NLD MKD NOR POL PRT ROU RUS SRB SVK SVN ESP SWE CHE UKR GBR
-USA CHN IND JPN KOR CAN BRA TUR ISR IRN SAU ARE QAT KWT BHR OMN""".split()
+USA CHN IND JPN KOR TWN CAN BRA TUR ISR IRN SAU ARE QAT KWT BHR OMN""".split()
 P = """
 ALB|ALL|N|clo 4,hosp 2.4,nonf 1.5,metal 1.3,constr 1.6,cem 1.6,refi .3,pren 2,biz 1.1,car .05,parts .6,aero .05,chip .05,elec .2,pharma .2,mach .3,steel .6,arms .3,bat .05,food .9,hort 1.7,drcrop 1|.29;.65;.6;.12
 AND|EUR||hosp 4,retail 2.6,fin 2,tob 3,constr 1.2,re 1.5,car .05,steel .05,mach .1,petro .05,refi .05,chip .05,elec .1,pharma .1,text .1,paper .1,aero .05,arms .05,bat .05|.13;.3;.25;.05

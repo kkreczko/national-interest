@@ -1487,18 +1487,6 @@
   ],
   "power": 0.5
  },
- "TWN": {
-  "regime": "SemiPresidential",
-  "next_election": "2000-03",
-  "term_months": 48,
-  "views": [
-   0.25,
-   0.35,
-   0.15,
-   0.25
-  ],
-  "power": 0.46
- },
  "TZA": {
   "regime": "Presidential",
   "next_election": "2000-10",

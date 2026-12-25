@@ -7,5 +7,7 @@
 "DEU-NI": {"plants_mw": {"coal": 1124, "gas": 2816, "oil": 185, "nuclear": 2700, "hydro": 246, "wind": 12642, "solar": 6625, "other": 1089}},
 "DEU-HE": {"plants_mw": {"coal": 763, "gas": 1009, "oil": 101, "nuclear": 2400, "hydro": 459, "wind": 2107, "solar": 3753, "other": 660}},
 "DEU-SH": {"plants_mw": {"coal": 289, "gas": 276, "oil": 1252, "nuclear": 3400, "hydro": 0, "wind": 9030, "solar": 3320, "other": 201}},
-"LTU-SP": {"plants_mw": {"coal": 0, "gas": 7, "oil": 41, "nuclear": 1300, "hydro": 0, "wind": 471, "solar": 380, "other": 38}}
+"LTU-SP": {"plants_mw": {"coal": 0, "gas": 7, "oil": 41, "nuclear": 1300, "hydro": 0, "wind": 471, "solar": 380, "other": 38}},
+"TWN-TPE": {"plants_mw": {"coal": 0, "gas": 964, "oil": 1667, "nuclear": 3242, "hydro": 0, "wind": 231, "solar": 1360, "other": 128}},
+"TWN-KHH": {"plants_mw": {"coal": 4917, "gas": 15197, "oil": 37, "nuclear": 1902, "hydro": 1, "wind": 564, "solar": 2673, "other": 114}}
 }

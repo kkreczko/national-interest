@@ -1,0 +1,201 @@
+{
+ "next_election": "2024-01",
+ "president": {
+  "name": "",
+  "female": false,
+  "party": "ZIE",
+  "next": "2024-01",
+  "term_months": 48,
+  "powers": 0.65,
+  "veto_override": 0.5
+ },
+ "parties": [
+  {
+   "short": "ZIE",
+   "name_pl": "Demokraci Zielonej Wyspy",
+   "name_en": "Green Island Democrats",
+   "color": "#1b9431",
+   "views": [
+    -0.2,
+    -0.45,
+    -0.1,
+    -0.25
+   ],
+   "regional": false,
+   "strongholds": {
+    "TWN-KHH": 0.4,
+    "TWN-TPE": -0.05,
+    "TWN-HSQ": -0.2,
+    "TWN-HUA": -0.6,
+    "TWN-ISL": -1.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 61,
+   "vote": 0.34,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3484
+  },
+  {
+   "short": "NLU",
+   "name_pl": "Narodowa Liga Ludowa",
+   "name_en": "National People's League",
+   "color": "#1a3c9c",
+   "views": [
+    0.25,
+    0.3,
+    0.1,
+    0.15
+   ],
+   "regional": false,
+   "strongholds": {
+    "TWN-KHH": -0.35,
+    "TWN-HSQ": 0.2,
+    "TWN-HUA": 0.6,
+    "TWN-ISL": 1.1,
+    "TWN-TPE": 0.1
+   },
+   "leader": "",
+   "female": false,
+   "seats": 38,
+   "vote": 0.334,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.3422
+  },
+  {
+   "short": "SRO",
+   "name_pl": "Droga Środka",
+   "name_en": "Middle Way",
+   "color": "#28b8c8",
+   "views": [
+    0.05,
+    -0.1,
+    -0.05,
+    0.0
+   ],
+   "regional": false,
+   "strongholds": {
+    "TWN-HSQ": 0.3,
+    "TWN-TPE": 0.05,
+    "TWN-ISL": -0.3
+   },
+   "leader": "",
+   "female": false,
+   "seats": 5,
+   "vote": 0.112,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.1148
+  },
+  {
+   "short": "NPO",
+   "name_pl": "Nowe Pokolenie Wyspy",
+   "name_en": "New Island Generation",
+   "color": "#e0a800",
+   "views": [
+    -0.5,
+    -0.75,
+    -0.45,
+    -0.3
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 3,
+   "vote": 0.078,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0799
+  },
+  {
+   "short": "FOR",
+   "name_pl": "Wolna Formoza",
+   "name_en": "Free Formosa",
+   "color": "#a73f24",
+   "views": [
+    -0.3,
+    -0.5,
+    -0.1,
+    0.45
+   ],
+   "regional": false,
+   "strongholds": {
+    "TWN-KHH": 0.4
+   },
+   "leader": "",
+   "female": false,
+   "seats": 1,
+   "vote": 0.032,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.0328
+  },
+  {
+   "short": "MAL",
+   "name_pl": "Niezależni posłowie Tajwanu",
+   "name_en": "Taiwan's Independent Members",
+   "color": "#8d99ae",
+   "views": [
+    0.1,
+    0.2,
+    0.05,
+    0.05
+   ],
+   "regional": false,
+   "strongholds": {},
+   "leader": "",
+   "female": false,
+   "seats": 5,
+   "vote": 0.08,
+   "lead": false,
+   "gov": false,
+   "support": false,
+   "outcast": false,
+   "polls": 0.082
+  }
+ ],
+ "policies": {
+  "corporate_tax": 0.2,
+  "vat": 0.05,
+  "vat_food": 0.05,
+  "income_tax_low": 0.05,
+  "income_tax_mid": 0.12,
+  "income_tax_high": 0.4,
+  "social_contributions": 0.19,
+  "retirement_age": 64.7,
+  "minimum_wage": 0.44,
+  "conscription": 0.1,
+  "abortion_access": 0.75,
+  "same_sex_rights": 0.85,
+  "gun_rights": 0.05,
+  "nuclear_power": 0.3,
+  "cannabis_legal": 0.0,
+  "religion_state": 0.1,
+  "decentralization": 0.4,
+  "immigration": 0.3,
+  "working_week": 40.0,
+  "sentencing": 0.65,
+  "drug_policy": 0.85,
+  "tuition_fees": 0.3,
+  "engineering_focus": 0.5,
+  "cyber_defense": 0.7,
+  "gender_equality": 0.7,
+  "press_freedom": 0.85,
+  "foreign_ownership": 0.7,
+  "private_healthcare": 0.1,
+  "election_threshold": 0.05
+ }
+}

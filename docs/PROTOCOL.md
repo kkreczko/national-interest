@@ -33,6 +33,7 @@ Module methods have the form `<module>.<method>`; every module adds its own sect
 | `ai.options` | `country` | moves the country is considering |
 | `llm.info`, `llm.config`, `llm.key`, `llm.test`, `llm.local`, `llm.download` | | model settings |
 | `game.times`, `game.rewind {file}` | | observer and editor: the autosaves of this world `[{date, file}]`, and going back to one of them |
+| `lab.compare {family, scenarios?, years?, runs?, lang}` | | a family of scenarios against the undisturbed world, see “Experiments” |
 | `lab.start {plan}`, `lab.status`, `lab.cancel`, `lab.list`, `lab.report {name}`, `lab.remove {name}` | | experiments, see “Interventions” |
 | `compare.start {countries, seeds, years, start?}`, `compare.report` | | algorithm against model |
 
@@ -594,7 +595,9 @@ The log marks every deed in the chronicle with the event `god.deed`, which only 
 
 `lab.start {plan: {name, years, runs, countries: [ISO], branches: [{name, steps: [{action, params, after, country?}]}]}}` runs up to six branches of the present world, each `runs` times. `after` is the month of a step, counted from the start. The first repetition keeps the seed of the world, the next ones change it, and the same seeds are used in every branch. Every state is run by the AI. Runs go one after another in the background and wait while a turn of the game is being calculated; the notification `lab` carries `{running, done, total, branch, seconds_left}` and at the end `{result, csv}` or `{error}`.
 
-`lab.report` returns `table` (area → figure → one `{start, mean, spread}` per branch), `curves` (the same areas, `mean` and `spread` month by month), and `only`: events of importance 50 or more whose share of runs differs between branches by more than 0.4. Areas are `world` and the followed countries. Reports are in `saves/experiments`, with a CSV file beside each (`branch,seed,year,month,area,metric,value`).
+`lab.compare {family, scenarios?, years?, runs?, lang}` starts the scenarios of a family (`data/library/families.json`, listed by `scenario.list`) and the undisturbed world, each from a fresh world of the start and seed of the family, so it needs no game in progress. Progress, cancelling and the report are the same as for an experiment; steps that were refused are in `runs[].refused`. Without the window: `tools/build.sh run --release -p ni-server --example compare -- taiwan 5 2 <folder>` (the last optional argument: scenario ids separated by commas).
+
+`lab.report` returns `table` (area → figure → one `{start, mean, spread, average, low, high}` per branch; `mean` is the last month, `average`, `low` and `high` cover the whole period), `curves` (the same areas, `mean` and `spread` month by month), and `only`: events of importance 50 or more whose share of runs differs between branches by more than 0.4. Areas are `world`, the followed countries, `exchanges` (the index of every stock exchange in its own currency) and `currencies` (dollars for one unit). Besides the figures of a state, `world` and every followed state have `made.<industry>` (output a year at start prices: chips, electronics, cars, machinery, electrical goods, medical equipment, aircraft, arms) and `price.<good>` (1 = the price at the start), states have `sector.<sector>` (share prices of the sector, 100 at the start), and `world` has `output` (product at constant prices), `trade`, `trade_real`, `stock` and `fear`. Reports are in `saves/experiments`, with a CSV file beside each (`branch,seed,year,month,area,metric,value`).
 
 ## Scenarios (`scenario.*`, `save.*`, `crates/ni-server/src/scenario`)
 
@@ -602,7 +605,7 @@ The file format is described in `docs/DATA.md`. Where a method takes a `scenario
 
 | Method | Result |
 |---|---|
-| `scenario.list` | `{library, mine, broken: [{id, error}], folder}`; an entry is `{id, mine, kind, name, about, limits, author, sources, start, seed, country, steps, moments, points}` |
+| `scenario.list` | `{library, mine, broken: [{id, error}], folder, families}`; a family is `{id, name, about, limits, plain, start, seed, years, runs, countries, scenarios}`; an entry is `{id, mine, kind, name, about, limits, author, sources, start, seed, country, steps, moments, points}` |
 | `scenario.actions` | `{actions, figures, regimes}`: what a step may do and what a condition may watch |
 | `scenario.get {scenario}`, `scenario.save {scenario, replace?}`, `scenario.remove {id}` | the file; `{id}` of the saved file |
 | `scenario.receive {text}` | a file or a share code read, validated and cleaned, not saved |

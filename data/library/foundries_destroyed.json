@@ -1,0 +1,51 @@
+{
+ "format": 1,
+ "id": "foundries_destroyed",
+ "kind": "scenario",
+ "name": {
+  "pl": "Fabryki w gruzach",
+  "en": "The foundries in ruins"
+ },
+ "about": {
+  "pl": "Jednej nocy zniszczono czyste pomieszczenia w Hsinchu, Taizhongu i Tainanie. Nikt się nie przyznał, wojny nie ma, a układów, na których stoi reszta świata, też nie. Prowadzisz Stany Zjednoczone, największego odbiorcę.",
+  "en": "In a single night the clean rooms in Hsinchu, Taichung and Tainan were destroyed. No one has claimed it, there is no war, and there are no chips for the rest of the world to stand on. You lead the United States, the largest customer."
+ },
+ "limits": {
+  "pl": "Zniszczenie zapisano jako trwałą utratę 95% mocy produkcyjnych układów na wyspie. Gra odbudowuje fabryki jak każdy inny zakład, więc może to robić szybciej niż w rzeczywistości, gdzie nowa fabryka powstaje trzy do pięciu lat.",
+  "en": "The destruction is written down as the lasting loss of 95% of chip-making capacity on the island. The game rebuilds foundries like any other plant, so it may do so faster than in reality, where a new one takes three to five years."
+ },
+ "author": "National Interest",
+ "sources": [
+  "https://www.tsmc.com/english/aboutTSMC/TSMC_Fabs"
+ ],
+ "start": 2027,
+ "seed": null,
+ "country": "USA",
+ "steps": [
+  {
+   "do": "god.supply",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "good": "semiconductors",
+    "change": -0.95,
+    "months": 120
+   }
+  },
+  {
+   "do": "god.feeling",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "mood": "anger",
+    "strength": 0.5
+   }
+  }
+ ]
+}

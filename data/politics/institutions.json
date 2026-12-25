@@ -557,6 +557,10 @@
    "KOR": {
     "funding": "pocket",
     "provider": "firms"
+   },
+    "TWN": {
+    "funding": "pocket",
+    "provider": "firms"
    }
   },
   "sold": "pocket"

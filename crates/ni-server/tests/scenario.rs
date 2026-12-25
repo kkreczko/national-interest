@@ -184,8 +184,13 @@ fn a_scenario_is_kept_shared_and_played_from_the_menu() {
 fn every_scenario_of_the_library_is_complete() {
     let d = data();
     let all = shelf::library(&d);
-    let files = std::fs::read_dir(d.root.join("library")).unwrap().flatten().filter(|f| f.file_name() != "index.json").count();
+    let files = std::fs::read_dir(d.root.join("library")).unwrap().flatten().filter(|f| f.file_name() != "index.json" && f.file_name() != "families.json").count();
     assert_eq!(all.len(), files, "index.json must name every readable file");
+    for f in shelf::families(&d) {
+        assert!(!f.name.pl.is_empty() && !f.name.en.is_empty() && !f.about.pl.is_empty() && !f.about.en.is_empty() && !f.limits.pl.is_empty() && !f.limits.en.is_empty(), "{}: missing texts", f.id);
+        assert!(f.scenarios.len() > 1 && f.scenarios.iter().all(|k| all.iter().any(|s| s.id == *k && s.start == f.start)), "{}: every member is a scenario of the same start", f.id);
+        assert!(f.countries.iter().all(|c| d.find_country(c).is_some()), "{}", f.id);
+    }
     for s in &all {
         for w in [&s.name, &s.about] { assert!(!w.pl.trim().is_empty() && !w.en.trim().is_empty(), "{}: missing texts", s.id); }
         assert!(s.kind == scenario::Kind::Programme || !s.limits.pl.is_empty() && !s.limits.en.is_empty(), "{}: say what is not modelled", s.id);

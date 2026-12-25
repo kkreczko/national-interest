@@ -1487,18 +1487,6 @@
   ],
   "power": 0.5
  },
- "TWN": {
-  "regime": "SemiPresidential",
-  "next_election": "2016-01",
-  "term_months": 48,
-  "views": [
-   0.3,
-   0.25,
-   0.1,
-   -0.2
-  ],
-  "power": 0.48
- },
  "TZA": {
   "regime": "Presidential",
   "next_election": "2015-10",

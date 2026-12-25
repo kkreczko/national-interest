@@ -98,7 +98,7 @@ fn landing_depends_on_the_sea_and_the_sky() {
         for x in &mut e.world.country_mut(id("CHN")).forces.wings { if x.craft != Craft::Transport { x.planes *= planes; x.full = x.planes; } }
         let i = war(&mut e, "CHN", "TWN");
         months(&mut e, 2);
-        let c = sea::crossing(&e.world, &book::book(&data()), i, 0, data().find_region("TWN-00").unwrap());
+        let c = sea::crossing(&e.world, &book::book(&data()), i, 0, data().find_region("TWN-KHH").unwrap());
         for q in &e.world.warfare.waters { println!("  waters {} strength {:?} under water {:?} air {:?} control {:?}", q.sea, q.power, q.under, q.air, q.control); }
         println!("fleet ×{ships} air force ×{planes}: sea {:.2} sky {:.2} lift {:.0} defence {:.0} chance {:.2}", c.control, c.sky, c.wave, c.guard, c.odds);
         c.odds

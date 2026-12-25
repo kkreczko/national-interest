@@ -52,7 +52,8 @@ func _ready() -> void:
 	var file := Kit.button(Kit.t("scenario.from_file"), ScenarioShare.pick)
 	var code := Kit.button(Kit.t("scenario.from_code"), ScenarioShare.paste)
 	var ask := Kit.button(Kit.t("scenario.from_question"), func() -> void: Game.open_panel.emit("premise", {}))
-	add_child(Kit.flow([ask, fresh, file, code], 6))
+	var against := Kit.button(Kit.t("compare.open"), func() -> void: Game.open_panel.emit("compare", {}))
+	add_child(Kit.flow([ask, against, fresh, file, code], 6))
 	_items.custom_minimum_size.y = 230
 	_items.item_selected.connect(func(i: int) -> void: _describe(_rows[i]))
 	add_child(_items)
