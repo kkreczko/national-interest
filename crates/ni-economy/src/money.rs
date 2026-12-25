@@ -29,6 +29,7 @@ pub fn fixed(r: FxRegime) -> bool { matches!(r, FxRegime::Peg | FxRegime::Board)
 pub fn months_of_imports(c: &Country) -> f64 { usable(c) / (c.econ.m.imports / c.econ.m.fx / 12.0).max(1e-9) }
 pub fn usable(c: &Country) -> f64 { (c.econ.m.reserves - c.econ.x.cur.frozen).max(0.0) }
 pub fn governor(w: &World, c: CountryId) -> Option<PersonId> { w.country(c).politics.holder(Office::CentralBankGovernor).filter(|p| w.people.get(p.i()).is_some_and(|p| p.active())) }
+pub const SURGE: f64 = 0.05;
 pub fn deposits(c: &Country) -> f64 { c.regions.iter().flat_map(|r| r.groups.iter()).map(|g| c.econ.ledger.balance(g.acc)).sum() }
 pub fn effective_independence(st: &Stat, c: &Country) -> f64 { (c.policies[st.p.cb_independence] * (1.0 - 0.5 * c.econ.x.cur.loyal)).clamp(0.0, 1.0) }
 pub fn coverage(c: &Country) -> f64 {
@@ -84,7 +85,7 @@ pub fn start(st: &Stat, d: &GameData, w: &mut World) {
         if let Some(p) = governor(w, c.id) { let (h, l) = person_stance(w, c.id, p); m.governor = Some(p); m.hawk = h; m.loyal = l; }
         set.push(m);
     }
-    for (c, m) in w.countries.iter_mut().zip(set) { c.econ.x.cur = m; c.econ.x.cur.dollar = dollar_goal(st, c); }
+    for (c, m) in w.countries.iter_mut().zip(set) { c.econ.x.cur = m; c.econ.x.cur.dollar = dollar_goal(st, c); let k = deposits(c) / c.econ.m.gdp.max(1e-9); (c.econ.x.cur.hoard, c.econ.x.cur.nest) = (k, k); }
 }
 
 fn credible(indep: f64, gap: f64, lean: f64) -> f64 { (0.32 + 0.55 * indep - 2.0 * (gap - 0.01).max(0.0) - 0.5 * lean).clamp(0.03, 0.97) }
@@ -196,18 +197,24 @@ fn flows(st: &Stat, w: &mut World, env: &Env) {
         let held = deposits(c);
         let shift = (goal - x.cur.dollar) * if goal > x.cur.dollar { 0.08 } else { 0.03 };
         let shift = if locked { shift.min(0.0) } else { shift * (0.3 + 0.7 * open) };
+        let ratio = held / (12.0 * y).max(1e-9);
+        let (known, nest) = if x.cur.nest > 0.0 { (x.cur.hoard, x.cur.nest) } else { (ratio, ratio) };
+        let surge = 0.2 * (ratio - known - SURGE).max(0.0);
+        let hedge = surge * 12.0 * y * x.cur.dollar * if locked { 0.0 } else { 0.3 + 0.7 * open };
+        let marks = (known + surge + 0.02 * (ratio - known), nest + 0.02 * (ratio - nest));
         let run = x.cur.threat * match x.cur.regime { FxRegime::Board | FxRegime::Union => 0.15, FxRegime::Peg => 0.5, _ => 1.3 } * y * open;
         let gift = x.cur.transfers[0] * (y / c.econ.m.fx * x.cur.transfers[1] * env.world_price.exp()).max(0.0).sqrt() * c.econ.m.fx;
         let ease = if fixed(x.cur.regime) && x.capital_flow < 0.0 { ((coverage(c) - 0.4) / 0.6).clamp(0.0, 1.0) } else { 1.0 };
         let sold = convert * 0.06 * c.econ.m.exports / 12.0 * f64::from(u8::from(x.cur.threat > 0.0 || x.cur.jolt > 0.02 || shift > 0.0));
         let extra = x.cur.foreign_flow * c.econ.m.fx / 3.0;
         let pull = (lure - x.cur.carry) * 0.1;
-        let flow = x.capital_flow * ease * y + 12.0 * pull * y - fear * open * y - shift * held - run + sold + extra;
+        let flow = x.capital_flow * ease * y + 12.0 * pull * y - fear * open * y - shift * held - hedge - run + sold + extra;
+        (c.econ.x.cur.hoard, c.econ.x.cur.nest) = marks;
         c.econ.x.cur.dollar += shift;
         c.econ.x.cur.carry += pull;
         follow(c, env.world_infl);
         c.econ.x.cur.foreign_flow *= 2.0 / 3.0;
-        c.econ.x.cur.flight = (shift * held + run) / y;
+        c.econ.x.cur.flight = (shift * held + hedge + run) / y;
         let (r, nfa, fx) = (c.econ.m.bond_yield.min(0.12) * 0.5, c.econ.x.foreign_assets, c.econ.m.fx);
         c.econ.x.cur.transfers[1] *= 1.0 + 0.02 / 12.0;
         let sent = capital(c, gift, Flow::Remittance);
