@@ -19,6 +19,8 @@ pub fn judge(w: &World, data: &GameData, c: CountryId, who: Option<PersonId>, ac
     s.never = match action {
         "nations.war" | "nations.join_war" | "nations.nuclear_test" | "nations.nuclear_strike" | "nations.nuclear_program" | "nations.cede" | "nations.swap_land" | "nations.unify" | "nations.release_region" | "nations.referendum" | "nations.follow_through"
         | "politics.rig" | "politics.early_election" | "politics.emergency" | "politics.purge" | "people.assassinate" | "people.support_coup" | "people.kidnap" | "military.annex" | "military.release" => true,
+        "conflict.clash" => true,
+        "conflict.offer" => text("terms") == "independence",
         "nations.crisis" => text("step") != "refuse",
         "nations.demand" => matches!(text("means"), "war" | "nuclear"),
         "nations.peace" => matches!(text("terms"), "cession" | "capitulation"),
@@ -27,8 +29,9 @@ pub fn judge(w: &World, data: &GameData, c: CountryId, who: Option<PersonId>, ac
     };
     let letter = params["offer"].as_f64().and_then(|n| w.diplomacy.offers.iter().find(|o| o.id == n as u32)).is_some_and(|o| match &o.what { OfferKind::Treaty { treaty, .. } => matches!(treaty, TreatyKind::Alliance | TreatyKind::DefensePact | TreatyKind::CustomsUnion | TreatyKind::BasingRights), OfferKind::Contract { .. } => false, _ => true });
     s.sole = s.never || matches!(action, "nations.peace" | "nations.answer" | "nations.bloc" | "politics.dismiss" | "politics.coalition" | "economy.currency_regime" | "economy.redenominate" | "economy.deposit_freeze" | "nations.surrender_suspect" | "nations.fund_program")
+        || action == "conflict.offer" && text("terms") != "ceasefire" || action == "conflict.troops" && params["men"].as_f64().is_some_and(|n| n > 0.0)
         || action == "nations.mobilize" && text("level") == "full" || action == "nations.reply" && letter;
-    s.grave = s.sole || matches!(action, "nations.treaty" | "nations.demand" | "nations.mobilize" | "nations.diplomatic_ties" | "nations.sanction" | "nations.nuclear_program" | "nations.arms" | "people.arrest" | "people.blackmail" | "people.sabotage" | "people.cyberattack" | "people.intimidate" | "economy.print_money" | "economy.war_economy" | "military.escalate" | "military.strait" | "cabinet.pact");
+    s.grave = s.sole || matches!(action, "nations.treaty" | "nations.demand" | "nations.mobilize" | "nations.diplomatic_ties" | "nations.sanction" | "nations.nuclear_program" | "nations.arms" | "people.arrest" | "people.blackmail" | "people.sabotage" | "people.cyberattack" | "people.intimidate" | "economy.print_money" | "economy.war_economy" | "military.escalate" | "military.strait" | "cabinet.pact" | "conflict.strategy" | "conflict.militia" | "conflict.amnesty" | "conflict.offer" | "conflict.hire" | "conflict.back" | "conflict.expose");
     if s.sole { s.why.push("sole".into()); } else if s.grave { s.why.push("grave".into()); }
     if p.cost.money / gdp > MONEY { s.why.push("money".into()); }
     let deal = ops.is_empty() || !matches!(action, "politics.bill" | "politics.decree");

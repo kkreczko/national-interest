@@ -178,6 +178,21 @@ fn a_change_from_above_moves_the_pin_like_the_hand_of_the_player() {
 }
 
 #[test]
+fn rebels_and_foreign_movements_have_holders_and_go_to_the_leader() {
+    let (e, c) = engine(16, "POL", "ask");
+    let of = |a: &str, p: Value| ni_cabinet::fields::of(&data(), a, &p);
+    assert_eq!(of("conflict.strategy", json!({"approach": "force"})), Some("interior"));
+    assert_eq!(of("conflict.back", json!({"movement": 1})), Some("services"));
+    assert_eq!(of("conflict.troops", json!({"movement": 1, "men": 500})), Some("defence"));
+    let judged = |a: &str, p: Value| ni_cabinet::stakes::judge(&e.world, &data(), c, None, a, &p, &Preview::default());
+    for (a, p) in [("conflict.strategy", json!({"approach": "force"})), ("conflict.back", json!({"movement": 1})), ("conflict.militia", json!({"level": 0.4}))] { let s = judged(a, p); assert!(s.grave && !s.sole, "{a}"); }
+    assert!(judged("conflict.offer", json!({"movement": 1, "terms": "autonomy"})).sole);
+    assert!(judged("conflict.offer", json!({"movement": 1, "terms": "independence"})).never);
+    let system = ni_server::every_system().into_iter().find(|s| s.id() == "conflict").expect("conflict");
+    for a in system.actions() { assert!(of(&a.id, json!({})).is_some() && !ni_cabinet::levers::of(&e.world, &data(), c, &a.id, &json!({"movement": 1, "country": "DEU"})).is_empty(), "{}", a.id); }
+}
+
+#[test]
 fn instructions_bind_and_priorities_shift_choices() {
     let (mut e, c) = engine(10, "ITA", "run");
     act(&mut e, c, "cabinet.instruct", json!({"order": "no_new_taxes"}));

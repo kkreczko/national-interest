@@ -127,6 +127,15 @@ pub fn of(w: &World, data: &GameData, me: CountryId, action: &str, params: &Valu
             if let Some(l) = w.country(me).politics.laws.iter().find(|l| l.cause.0 == n) { out.extend(l.ops.iter().flat_map(|o| of_op(data, o))); }
             return out;
         }
+        "conflict.strategy" => "rebels".into(),
+        "conflict.militia" => "militias".into(),
+        "conflict.amnesty" => "amnesty".into(),
+        "conflict.hire" | "conflict.dismiss" => "mercenaries".into(),
+        "conflict.offer" => format!("talks:{}", id("movement")),
+        "conflict.back" | "conflict.cut" => format!("backing:{}", id("movement")),
+        "conflict.troops" => format!("expedition:{}", id("movement")),
+        "conflict.expose" => format!("expose:{}", id("movement")),
+        "conflict.clash" | "conflict.calm" => format!("quarrel:{}", who("country")),
         "cabinet.pact" => "pact".into(),
         _ => return out,
     };

@@ -290,6 +290,8 @@ A pin outlives a lost vote in the chamber. An answer given through `cabinet.answ
 
 When the justice field is not `mine`, the leader's office files the yearly declaration of assets if there is nothing hidden to declare; a leader with a hidden fortune still has to decide in person.
 
+Rebels at home belong to the interior ministry (strategy, militias, amnesty, offers), mercenaries and troops abroad to defence, backing of foreign movements to the services, naming a sponsor and calming a border dispute to foreign affairs. All but cutting support, dismissing mercenaries and calming a dispute count as grave, so with `ask` they go to the leader; autonomy, a share of power and troops abroad go to the leader even with `run`, and independence or a border clash is never carried out without an answer.
+
 Events: `cabinet.matter, cabinet.warns, cabinet.relief_asked` (seen only by the state itself), `cabinet.resigned, cabinet.leak` (public).
 
 ## Crisis staff (`crisis.*`)
