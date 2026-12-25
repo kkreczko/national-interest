@@ -60,7 +60,7 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
     let mut waves: Vec<Wave> = vec![];
     let mut events: Vec<Event> = vec![];
     let blood = std::mem::take(&mut w.warfare.blood);
-    let dry: Vec<f64> = w.climate.effects.iter().map(|e| (0.9 - f64::from(e.crops)).clamp(0.0, 0.9)).collect();
+    let dry: Vec<f64> = if w.climate.calm { vec![] } else { w.climate.effects.iter().map(|e| (0.9 - f64::from(e.crops)).clamp(0.0, 0.9)).collect() };
     for (i, c) in w.countries.iter_mut().enumerate() {
         let rot = (collapse(c) - c.society.refuge.rot0).max(0.0);
         if c.society.refuge.base.len() != c.regions.len() { c.society.refuge.base = vec![0.0; c.regions.len()]; }
