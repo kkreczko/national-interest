@@ -212,7 +212,8 @@ Left open by public health:
 - Life expectancy after 2027 rises by 0.28 years a year where the United Nations expect about 0.15.
 - A nuclear winter is far too mild: six degrees of cooling cut harvests by a fifth and kill nine million by hunger in a year, where the literature gives a loss of most calories and deaths in billions. A large eruption is too mild as well.
 - Vaccine inequality is weaker than in 2021. The historical starts of 2008, 2014 and 2022 were not measured against the record, nor a forty-year path.
-- In the 2000 start Ethiopia's only region is occupied in the second year and its economy goes to zero; Rwanda, Congo, Iraq, Moldova, Tajikistan, Zimbabwe and Angola collapse in a similar way. Passed to the second round of conflicts.
+- In the 2000 start Ethiopia's only region is occupied in the second year and its economy goes to zero; Rwanda, Congo, Iraq, Moldova, Tajikistan, Zimbabwe and Angola collapse in a similar way. Second round of conflicts: the occupation is fixed (an army whose state has one region counted as cut off in its own capital), `tests/starts.rs` checks every historical start for it. Not checked: whether the economies of the other states still collapse without a war.
+- What conflicts still miss after the second round (`docs/SPEC.md` §9, example `conflicts`): too few conflicts that start for the first time and too few that end within a year, restarts within ten years too frequent, internationalised ones too small, no strikes at a distance between states without a common border, displaced people at the start of the game not loaded from UNHCR.
 - `ni-politics/src/reform.rs` judges the harm of a law to health only through the old single figure, not through the new channels (smoking, drink, diet, air, mind, vaccines, germs).
 
 ## Playability: explanations everywhere, a tutorial, guidance (approved 24.12.2026)
