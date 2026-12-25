@@ -1,5 +1,6 @@
 pub mod borders;
 pub mod climate;
+pub mod committee;
 pub mod conflict;
 pub mod crisis;
 pub mod economy;
@@ -28,6 +29,7 @@ pub mod vitals;
 pub mod territory;
 pub use borders::*;
 pub use climate::Climate;
+pub use committee::*;
 pub use conflict::*;
 pub use crisis::*;
 pub use economy::*;

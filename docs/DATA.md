@@ -174,6 +174,8 @@ Thirteen scripts for the crisis staff. The numbers are **the authors' estimates*
 
 The conditions that set a crisis off are not in the data but in `crates/ni-politics/src/crisis/spark.rs`, because they read the state of the whole world.
 
+`data/politics/inquiries.json`: who can set up a committee of inquiry. `minority` gives the share of the chamber that is enough by law; every other free chamber needs a majority. `motion` is the chance that a grave affair in a free press leads to a motion, `quiet` the same for the party or the services in states without a free chamber, `months` the range of the duration of hearings.
+
 `data/politics/succession.json`: countries where the speaker replaces the president (`speaker`), months until the election and limits of absence. `data/people/illnesses.json`: illnesses (`base` yearly risk at the age of 60, `slope` growth with age, `stress`, `drink`, `away` months off, `fatal`, `leaves` the illness left behind, `wits` loss of mental sharpness). Both files are **the authors' estimates**.
 
 ## `data/people/narratives.json`

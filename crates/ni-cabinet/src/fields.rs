@@ -10,7 +10,7 @@ pub fn of(data: &GameData, action: &str, params: &Value) -> Option<&'static str>
     Some(match sys {
         "politics" => match act {
             "bill" | "decree" => of_ops(data, &ops_in(params)),
-            "nominate_judge" | "pack_court" | "verdict" => "justice",
+            "nominate_judge" | "pack_court" | "verdict" | "inquiry_open" | "inquiry_conduct" | "inquiry_bargain" | "inquiry_fall" | "inquiry_testify" | "inquiry_answer" => "justice",
             "purge" | "emergency" | "region_deal" | "force_region" | "expedite" | "envoy" | "rollout_money" | "inspect" | "replace_staff" | "digitize" | "entrust" => "interior",
             "rig" => "services",
             _ => "chamber",

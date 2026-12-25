@@ -6,9 +6,12 @@ func title() -> String:
 	return Kit.t("panel.powers")
 
 func tabs() -> Array:
-	return ["president", "upper", "court", "regions"]
+	return ["president", "upper", "committees", "court", "regions"]
 
 func fill(t: String) -> void:
+	if t == "committees":
+		await _committees()
+		return
 	var p: Variant = await get_data("politics.powers")
 	if p == null:
 		return
@@ -171,6 +174,92 @@ func _open_case(x: Dictionary, list: Array, box: VBoxContainer) -> void:
 		box.add_child(Kit.row([Kit.wide(Kit.entity(str(v.person.id), v.person.name, 14)), Kit.wide(Kit.para(why, 13, Look.TEXT_DIM)), Kit.text(Kit.t("powers.against" if bad else "powers.for"), 13, Look.RED if bad else Look.GREEN)]))
 		if bad and str(x.state).to_lower() == "pending" and Game.can_act():
 			box.add_child(Kit.flow([Panels.act("people.deal", {"person": str(v.person.id), "demand": "vote", "matter": "case:%d" % int(x.id)}, Kit.t("powers.persuade"))], 6))
+
+func _committees() -> void:
+	var d: Variant = await get_data("politics.committees")
+	if d == null:
+		return
+	section(Kit.t("committees.inquiries"))
+	add(Kit.para(Kit.t("committees.rule.minority" if d.minority else "committees.rule.majority", {"n": int(d.needed), "all": int(d.seats)}) if d.free else Kit.t("committees.rule.quiet"), 15, Look.TEXT_DIM))
+	if Game.can_act():
+		add(Kit.flow([Panels.act("politics.inquiry_open")], 6))
+	if d.inquiries.is_empty():
+		_none("committees.no_inquiry")
+	for q in d.inquiries:
+		add(Kit.card(_inquiry(q)))
+	section(Kit.t("committees.standing"))
+	if d.panels.is_empty():
+		_none("committees.none")
+		return
+	add(Kit.para(Kit.t("committees.standing.about"), 15, Look.TEXT_DIM))
+	for x in d.panels:
+		add(Kit.card(_panel(x)))
+
+func _seats(list: Array) -> Control:
+	return Kit.flow(list.filter(func(s: Dictionary) -> bool: return s.party != null).map(func(s: Dictionary) -> Control: return Kit.row([Panels.party_tag(s.party), Kit.number(str(int(s.seats)))])), 10)
+
+func _panel(x: Dictionary) -> Control:
+	var c := Kit.col(6)
+	c.add_child(Kit.row([Kit.wide(Kit.term(x.name, "committee", 16, Look.TEXT, Look.ui_bold)), Kit.dim(Kit.t("committees.record", {"amended": int(x.amended), "delayed": int(x.delayed), "buried": int(x.buried)}), 13)]))
+	if x.chair != null:
+		c.add_child(_who(x.chair, Kit.t("committees.chair")))
+	c.add_child(_seats(x.seats))
+	return c
+
+func _inquiry(q: Dictionary) -> Control:
+	var c := Kit.col(8)
+	var id := int(q.id)
+	var state: String = Kit.t("committees.sitting")
+	if not q.open:
+		state = Kit.t("committees.finding", {"text": q.finding.text, "yes": int(q.finding.yes), "no": int(q.finding.no)}) if q.finding != null else Kit.t("committees.dissolved")
+	c.add_child(Kit.row([Kit.wide(Kit.term(q.forum_name, "inquiry", 17, Look.TEXT, Look.ui_bold)), Kit.text(state, 14, Look.AMBER if q.open else Look.TEXT_DIM)]))
+	c.add_child(_who(q.subject, Kit.t("committees.subject") + " · " + q.matter))
+	if q.forum == "parliament":
+		c.add_child(Kit.dim(Kit.t("committees.votes", {"yes": int(q.votes.yes), "no": int(q.votes.no)}), 14))
+	c.add_child(Kit.dim(Kit.t("committees.until", {"from": I18n.date(int(q.opened)), "to": I18n.date(int(q.due))}) if q.open else Kit.t("committees.ended", {"from": I18n.date(int(q.opened)), "to": I18n.date(int(q.ended))}), 14))
+	c.add_child(Kit.meter(Kit.t("committees.proof"), q.proof, Look.AMBER if q.proof > q.line else Look.BLUE, Kit.t("committees.proof.about", {"n": I18n.percent(q.line, 0)})))
+	if q.called:
+		c.add_child(Kit.para(Kit.t("committees.called"), 16, Look.AMBER))
+		if Game.can_act():
+			c.add_child(Kit.flow(["truth", "lie", "refuse"].map(func(r: String) -> Control: return Panels.act("politics.inquiry_testify", {"inquiry": id, "reply": r}, Kit.t("choice.reply." + r))), 6))
+	if q.demand != null:
+		c.add_child(Kit.para(Kit.t("committees.demand", {"date": I18n.date(int(q.demand))}), 16, Look.AMBER))
+		if Game.can_act():
+			c.add_child(Kit.flow([Panels.act("politics.inquiry_answer", {"inquiry": id, "accept": true}, Kit.t("committees.accept")), Panels.act("politics.inquiry_answer", {"inquiry": id, "accept": false}, Kit.t("committees.reject"))], 6))
+	elif q.obeyed != null:
+		c.add_child(Kit.dim(Kit.t("committees.obeyed" if q.obeyed else "committees.defied"), 14))
+	if q.ruling and q.forum == "parliament" and q.conduct != null:
+		c.add_child(Kit.para(Kit.t("committees.conduct.own" if q.chosen else "committees.conduct", {"way": q.conduct_name}), 15))
+	if not q.ways.is_empty():
+		c.add_child(Kit.para(Kit.t("committees.seen", {"list": ", ".join(q.ways.map(func(x: Dictionary) -> String: return "%s (%s)" % [x.text, I18n.date(int(x.date))]))}), 14, Look.RED))
+	if q.open and Game.can_act() and q.forum == "parliament":
+		var ways: Array = []
+		if q.ruling:
+			ways = ["cooperate", "stall", "withhold", "discredit"].filter(func(k: String) -> bool: return k != q.conduct or not q.chosen).map(func(k: String) -> Control: return Panels.act("politics.inquiry_conduct", {"inquiry": id, "way": k}, Kit.t("choice.way." + k)))
+			ways.append(Panels.act("politics.inquiry_fall", {"inquiry": id}, Kit.t("committees.fall")))
+		c.add_child(Kit.flow(ways, 6))
+	if not q.hearings.is_empty() or int(q.left) > 0:
+		c.add_child(Kit.text(Kit.t("committees.witnesses"), 15, Look.TEXT, Look.ui_bold))
+	for h in q.hearings:
+		c.add_child(Kit.row([Kit.wide(Kit.entity(str(h.person.id), h.person.name, 14)), Kit.text(h.text, 14, {"refused": Look.AMBER, "absent": Look.AMBER, "called": Look.BLUE}.get(h.reply, Look.RED if h.caught else Look.TEXT)), Kit.dim(I18n.date(int(h.date)), 13)]))
+	if q.open and int(q.left) > 0:
+		c.add_child(Kit.dim(Kit.t("committees.left", {"n": int(q.left)}), 14))
+	c.add_child(Kit.text(Kit.t("committees.members"), 15, Look.TEXT, Look.ui_bold))
+	if not q.seats.is_empty():
+		c.add_child(_seats(q.seats))
+	for m in q.members:
+		var side: Control = null
+		if m.get("bought", false):
+			side = Kit.text(Kit.t("committees.bought"), 13, Look.GREEN)
+		elif m.has("price") and q.forum == "parliament" and Game.can_act():
+			side = Panels.act("politics.inquiry_bargain", {"inquiry": id, "person": m.id}, Kit.t("committees.buy", {"n": I18n.percent(m.price, 0)}))
+		var row: Array = [Kit.wide(Kit.entity(str(m.id), m.name, 14))]
+		if q.chair != null and q.chair.id == m.id:
+			row.append(Kit.dim(Kit.t("committees.chair"), 13))
+		if side != null:
+			row.append(side)
+		c.add_child(Kit.row(row))
+	return c
 
 func _regions(all: Dictionary) -> void:
 	if all.regions.is_empty():

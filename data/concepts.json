@@ -4235,5 +4235,18 @@
  },
  "scenario.step": {
   "kind": "term"
+ },
+ "committee": {
+  "kind": "term",
+  "panel": "powers",
+  "tab": "committees"
+ },
+ "inquiry": {
+  "kind": "term",
+  "panel": "powers",
+  "tab": "committees",
+  "levers": [
+   "action:politics.inquiry_open"
+  ]
  }
 }

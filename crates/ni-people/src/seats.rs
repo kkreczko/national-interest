@@ -27,7 +27,6 @@ fn leave(w: &mut World, m: &mut Maker, c: CountryId, id: PersonId, role: Role) {
     x.roles.retain(|r| *r != role);
     if x.roles.is_empty() { x.roles.push(Role::Politician); }
     if old && x.office.is_none() && x.roles[0] == Role::Politician { x.status = LifeStatus::Retired; }
-    x.backbench = false;
     x.influence *= 0.75;
 }
 
@@ -104,11 +103,13 @@ fn seen(w: &mut World, c: CountryId, sample: f64) {
     let leaders: Vec<PersonId> = p.parties.iter().filter_map(|q| q.leader).collect();
     let upper = p.powers.house.as_ref().filter(|h| h.basis != HouseBasis::Regions).map_or(0, |h| h.seats);
     let mut seats: BTreeMap<(Role, Option<u8>), Vec<(bool, u64, PersonId)>> = BTreeMap::new();
+    let mut risen = vec![];
     for x in w.people.iter().filter(|x| x.country == c && x.active()) {
-        let Some(role) = [Role::Mp, Role::Senator].into_iter().find(|r| x.roles.contains(r)) else { continue };
+        let Some(role) = [Role::Mp, Role::Senator].into_iter().find(|r| x.roles.contains(r)) else { if x.backbench && (x.office.is_some() || leaders.contains(&x.id)) { risen.push(x.id); } continue };
         let known = x.office.is_some() || leaders.contains(&x.id) || x.roles.contains(&Role::Governor);
         seats.entry((role, x.party)).or_default().push((!known, ni_core::rng::mix(x.id.0 as u64), x.id));
     }
+    for p in risen { w.person_mut(p).backbench = false; }
     for ((role, _), mut list) in seats {
         list.sort();
         let (all, share) = if role == Role::Mp { (total, sample) } else { (upper, sample * 0.4) };

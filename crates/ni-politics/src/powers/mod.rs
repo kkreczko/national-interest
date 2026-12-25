@@ -2,6 +2,8 @@ pub mod acts;
 pub mod court;
 pub mod gate;
 pub mod house;
+pub mod inquiry;
+pub mod panels;
 pub mod president;
 pub mod regions;
 pub mod view;
@@ -48,6 +50,8 @@ pub fn init(w: &mut World, ctx: &Ctx) {
 pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let co = w.country(c);
     if !co.full() { return; }
+    panels::month(w, c);
+    let co = w.country(c);
     let (has_president, has_court, has_regions, has_house) = (co.politics.presidency.is_some(), co.politics.powers.court.is_some(), !co.politics.powers.governors.is_empty(), co.politics.powers.house.is_some());
     if has_president { president::month(w, ctx, c); }
     if has_house { house::month(w, c); }
