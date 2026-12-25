@@ -995,7 +995,8 @@
 "telecom_equipment": 0.22
 },
 "inputs": {
-"semiconductors": 0.32,
+"semiconductors": 0.18,
+"advanced_chips": 0.14,
 "plastics": 0.06,
 "glass_ceramics": 0.04,
 "electrical_equipment": 0.1,
@@ -1015,8 +1016,8 @@
 },
 {
 "id": "chip_ind",
-"name_pl": "półprzewodniki",
-"name_en": "semiconductor industry",
+"name_pl": "układy scalone i pamięci",
+"name_en": "chip and memory industry",
 "sector": "high",
 "outputs": {
 "semiconductors": 1.0
@@ -1024,8 +1025,9 @@
 "inputs": {
 "basic_chemicals": 0.09,
 "electricity": 0.06,
-"instruments": 0.09,
-"machinery": 0.09,
+"instruments": 0.06,
+"machinery": 0.05,
+"chip_equipment": 0.05,
 "rare_earths": 0.01,
 "precious_metals": 0.02,
 "research": 0.1,
@@ -1037,6 +1039,60 @@
 0.08,
 0.37,
 0.55
+]
+},
+{
+"id": "advanced_chip_ind",
+"name_pl": "zaawansowane procesory",
+"name_en": "leading-edge chip industry",
+"sector": "high",
+"outputs": {
+"advanced_chips": 1.0
+},
+"inputs": {
+"basic_chemicals": 0.07,
+"electricity": 0.05,
+"instruments": 0.04,
+"chip_equipment": 0.07,
+"rare_earths": 0.01,
+"precious_metals": 0.01,
+"research": 0.18,
+"software": 0.1,
+"business_services": 0.03
+},
+"labor": 0.17,
+"capital": 3.0,
+"skills": [
+0.04,
+0.32,
+0.64
+]
+},
+{
+"id": "chip_tools_ind",
+"name_pl": "maszyny do produkcji chipów",
+"name_en": "chipmaking equipment industry",
+"sector": "high",
+"outputs": {
+"chip_equipment": 1.0
+},
+"inputs": {
+"instruments": 0.12,
+"machinery": 0.1,
+"electrical_equipment": 0.07,
+"semiconductors": 0.05,
+"steel": 0.03,
+"aluminium": 0.03,
+"software": 0.08,
+"research": 0.12,
+"business_services": 0.05
+},
+"labor": 0.21,
+"capital": 0.9,
+"skills": [
+0.04,
+0.34,
+0.62
 ]
 },
 {
@@ -1364,7 +1420,8 @@
 "composites": 0.09,
 "steel": 0.07,
 "titanium": 0.02,
-"semiconductors": 0.06,
+"semiconductors": 0.05,
+"advanced_chips": 0.01,
 "instruments": 0.08,
 "machinery": 0.08,
 "software": 0.06,

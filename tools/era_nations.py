@@ -1,8 +1,8 @@
 import era_tables as T
 
-TECH = "semiconductors computers telecom_equipment instruments robots machinery aircraft vehicle_parts electrical_equipment small_arms military_vehicles advanced_weapons drones warships".split()
+TECH = "semiconductors advanced_chips chip_equipment computers telecom_equipment instruments robots machinery aircraft vehicle_parts electrical_equipment small_arms military_vehicles advanced_weapons drones warships".split()
 ARMS = "small_arms military_vehicles advanced_weapons drones warships".split()
-DUAL = ARMS + "semiconductors instruments nuclear_fuel".split()
+DUAL = ARMS + "semiconductors advanced_chips chip_equipment instruments nuclear_fuel".split()
 
 STANCE = {
     2000: dict(west=50, eu=66, RUS=0, CHN=8, IRN=-22, PRK=-45, BLR=-22, IRQ=-55, SRB=-55, LBY=-30, CUB=0, SYR=-10, MMR=-35, AFG=-60),
@@ -445,7 +445,7 @@ def embargoes(y):
         put([a for a in w if a not in ("KOR",)], "IRN", ARMS)
         put([a for a in w if a not in ("KOR", "NZL")], "SYR", ARMS + ["crude_oil", "finance"])
         put(w, "MMR CHN SDN", ARMS)
-        put("USA", "CHN", ["semiconductors"])
+        put("USA", "CHN", ["advanced_chips", "chip_equipment"])
         put("IND", "PAK")
         put("PAK", "IND")
         put("SRB", "KOS", ARMS)

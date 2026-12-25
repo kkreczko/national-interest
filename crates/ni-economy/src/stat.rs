@@ -16,7 +16,7 @@ pub struct Stat {
     pub storable: Vec<bool>, pub illegal: Vec<bool>, pub energy: Vec<bool>, pub food: Vec<bool>,
     pub cover: Vec<f64>, pub keep: Vec<f64>,
     pub sigma: Vec<f64>, pub crit: Vec<f64>,
-    pub trad: Vec<f64>, pub tonnes: Vec<f64>, pub kcal: Vec<f64>,
+    pub fly: Vec<f64>, pub flex: Vec<f64>, pub lag: Vec<f64>, pub wells: Vec<usize>, pub trad: Vec<f64>, pub tonnes: Vec<f64>, pub kcal: Vec<f64>,
     pub sec: Vec<Sec>, pub contact: Vec<bool>, pub roaming: Vec<bool>, pub sky: Vec<u8>,
     pub basket: Vec<[f64; 3]>, pub need: Vec<f64>,
     pub margin: Vec<f64>,
@@ -83,7 +83,7 @@ impl Stat {
         }).collect();
         let keep = d.goods.iter().map(|x| x.durability.max(0.0).powf(0.25)).collect();
         let sigma = (0..ng).map(|x| match cat(x) { "energy_raw" => 5.0, "energy" => 4.0, "ore" => 5.0, "agri" => 3.5, "material" => 3.5, "consumer" => 2.8, "capital" => 2.4, "military" => 1.5, "illegal" => 2.0, _ => 1.6 }).collect();
-        let crit = (0..ng).map(|x| if !storable[x] && x != id.electricity { 0.35 } else if d.goods[x].id == "machinery" || cat(x) == "capital" && d.goods[x].id != "semiconductors" { 0.5 } else { 1.0 }).collect();
+        let crit = (0..ng).map(|x| if !storable[x] && x != id.electricity { 0.35 } else if d.goods[x].id == "machinery" || cat(x) == "capital" && !matches!(d.goods[x].id.as_str(), "semiconductors" | "advanced_chips" | "chip_equipment") { 0.5 } else { 1.0 }).collect();
         let sec: Vec<Sec> = d.industries.iter().enumerate().map(|(k, x)| match x.sector.as_str() {
             "agri" => Sec::Agr, "mining" => Sec::Mining, "heavy" | "light" | "high" | "military" => Sec::Manuf, "utility" => Sec::Utility, "illegal" => Sec::Illegal,
             _ if k == id.i_construction => Sec::Constr, _ => Sec::Service,
@@ -104,7 +104,7 @@ impl Stat {
             "software_ind" | "finance_ind" | "business_ind" | "media_ind" => pick(&[("computers", 30.0), ("software", 50.0), ("furniture", 8.0), ("telecom_equipment", 5.0), ("cars", 7.0)]),
             "healthcare_ind" => pick(&[("medical_equipment", 60.0), ("computers", 10.0), ("software", 12.0), ("furniture", 8.0), ("machinery", 10.0)]),
             "education_ind" | "public_ind" | "research_ind" => pick(&[("computers", 25.0), ("software", 30.0), ("instruments", 15.0), ("furniture", 15.0), ("cars", 15.0)]),
-            "chip_ind" => pick(&[("machinery", 50.0), ("instruments", 35.0), ("robots", 15.0)]),
+            "chip_ind" | "advanced_chip_ind" => pick(&[("chip_equipment", 80.0), ("machinery", 8.0), ("instruments", 8.0), ("robots", 4.0)]),
             "real_estate" => pick(&[("appliances", 15.0), ("furniture", 15.0), ("electrical_equipment", 10.0), ("business_services", 60.0)]),
             _ => general.clone(),
         }).collect();
@@ -134,6 +134,10 @@ impl Stat {
             laws: crate::laws::Table::load(d), public,
             inputs, sky, contact, roaming: d.goods.iter().map(|x| matches!(x.id.as_str(), "hospitality" | "passenger_transport")).collect(),
             ng, ni, p: Pol::new(d), storable, illegal, energy, food, cover, keep, sigma, crit, sec, basket, need, margin, build: vec![(id.construction, 0.93), (id.machinery, 0.03), (g("business_services"), 0.04)], equip, build_share, army, makers, pay_to, own_to, dep,
+            wells: ["oil_extraction", "gas_extraction"].iter().map(|k| d.industry(k).i()).collect(),
+            lag: d.industries.iter().map(|x| match x.id.as_str() { "advanced_chip_ind" => 42.0, "chip_ind" => 36.0, "chip_tools_ind" => 24.0, _ => 8.0 }).collect(),
+            flex: (0..ng).map(|x| match cat(x) { "energy_raw" | "energy" => 0.13, "agri" => 0.15, "ore" => 0.3, "material" => 0.4, "capital" => if matches!(d.goods[x].id.as_str(), "semiconductors" | "advanced_chips" | "chip_equipment") { 0.3 } else { 0.8 }, "military" => 1.5, _ => 1.0 }).collect(),
+            fly: d.goods.iter().map(|x| if x.tonnes > 0.0 { (1e6 / x.tonnes / 1e5).log10().clamp(0.0, 1.0) } else { 0.0 }).collect(),
             trad: d.goods.iter().map(|x| x.tradability).collect(), tonnes: d.goods.iter().map(|x| x.tonnes).collect(), kcal: d.goods.iter().map(|x| x.tonnes * match x.id.as_str() { "cereals" => 3.3, "rice" => 3.6, "processed_food" => 2.8, "meat_dairy" => 1.3, "livestock" => 1.5, "fish" => 0.9, "fruit_veg" => 0.5, "sugar_crops" => 0.4, _ => 0.0 }).collect(), id,
         }
     }

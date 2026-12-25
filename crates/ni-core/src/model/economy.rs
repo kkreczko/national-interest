@@ -15,6 +15,10 @@ pub struct Plant {
     pub profit: f64,
     #[serde(default)]
     pub building: f64,
+    #[serde(default)]
+    pub fitting: f64,
+    #[serde(default)]
+    pub broken: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -251,6 +255,7 @@ pub struct EconX {
     pub cur: Monetary,
     pub merchant: Option<Acc>,
     pub pd: Vec<f64>, pub landed: Vec<f64>, pub landed0: Vec<f64>, pub price0: Vec<f64>,
+    pub swing: f64, pub lift: Vec<f64>, pub rise: Vec<f64>, pub short: Vec<f64>,
     pub dem: Vec<f64>, pub dem_ex: Vec<f64>, pub dem0: Vec<f64>,
     pub pool: Vec<f64>,
     pub payout: Vec<f64>,
@@ -471,7 +476,19 @@ pub struct Route { pub from: CountryId, pub to: CountryId, pub cargo: Cargo, pub
     #[serde(default)]
     pub value: f64,
     #[serde(default)]
-    pub toll: f64 }
+    pub toll: f64,
+    #[serde(default)]
+    pub risk: f64,
+    #[serde(default)]
+    pub stop: f64,
+    #[serde(default)]
+    pub held: Vec<(GoodId, f64)>,
+    #[serde(default)]
+    pub lost: f64,
+    #[serde(default)]
+    pub days: f64,
+    #[serde(default)]
+    pub late: f64 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Contract { pub from: CountryId, pub to: CountryId, pub good: GoodId, pub weekly: f64, pub price: f64, pub until: super::Date }
 

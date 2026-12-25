@@ -47,7 +47,7 @@
 "parental_leave": {"crew": {"*": 0.01}},
 "sick_pay": {"crew": {"*": 0.008}},
 "overtime": {"crew": {"*": 0.012, "healthcare_ind": 0.03, "freight_ind": 0.03, "construction_ind": 0.02}},
-"night_work": {"crew": {"steelmaking": 0.04, "freight_ind": 0.04, "chip_ind": 0.05, "car_ind": 0.03, "paper_mills": 0.03}, "run": {"steelmaking": -0.05, "chip_ind": -0.06}},
+"night_work": {"crew": {"steelmaking": 0.04, "freight_ind": 0.04, "chip_ind": 0.05, "advanced_chip_ind": 0.05, "car_ind": 0.03, "paper_mills": 0.03}, "run": {"steelmaking": -0.05, "chip_ind": -0.06, "advanced_chip_ind": -0.06}},
 "youth_work": {"labor": -0.004, "crew": {"hospitality_ind": 0.01, "retail_ind": 0.008}},
 "class_size": {"crew": {"education_ind": 0.22}},
 "speed": {"want": {"motor_fuels": -0.05}, "crew": {"freight_ind": 0.025}},

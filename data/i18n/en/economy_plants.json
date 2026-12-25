@@ -1,0 +1,14 @@
+{
+ "action.economy.disable_plants": "Disable plants",
+ "action.economy.disable_plants.desc": "In a country at war, destroys production lines before the enemy takes them. It can be done at home or at an ally's. Rebuilding takes years and costs as much as new plants.",
+ "cause.plants_disabled": "Plants disabled: {industry}, {region}",
+ "result.plants_disabled": "The plants are dead: {industry}, {region}. {share}% of capacity is destroyed.",
+ "event.plants_disabled.title": "Plants destroyed: {region}",
+ "event.plants_disabled.body": "On the orders of {country}, {share}% of capacity was destroyed in {region}: {industry}. The enemy will find no working lines.",
+ "why.plants_disabled": "destroyed plants",
+ "warn.ally_plants": "These plants belong to an ally. Relations will suffer.",
+ "effect.world_output": "Share of world output",
+ "effect.rebuild_cost": "Cost of rebuilding",
+ "effect.rebuild_months": "Months to rebuild",
+ "effect.jobs": "Jobs"
+}

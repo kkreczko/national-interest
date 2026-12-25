@@ -3,6 +3,7 @@ use ni_core::{ledger::Ledger, prelude::*};
 
 const EQUITY: f64 = 0.03;
 pub const HOLD_WEEKS: f64 = 7.0;
+pub const STAGED: f64 = 12.0;
 
 pub struct Env { pub date: Date, pub world_price: f64, pub world_infl: f64, pub world_real: f64, pub world_score: f64, pub frontier: f64, pub edge: f64 }
 
@@ -22,7 +23,7 @@ pub fn other_income(st: &Stat, x: &EconX, gdp: f64) -> [f64; 2] {
 
 pub struct Rates { pub corp: f64, pub audit_large: f64, pub audit_small: f64, pub royalty: f64, pub windfall: f64, pub capital: f64, pub effort: f64 }
 
-fn unit_cost(st: &Stat, d: &GameData, x: &EconX, price: &[f64], i: usize) -> f64 {
+pub fn unit_cost(st: &Stat, d: &GameData, x: &EconX, price: &[f64], i: usize) -> f64 {
     let mut p = 0.0;
     st.invest(i, |g, a| p += a * price[g]);
     d.industries[i].capital * WEEKS_PER_YEAR * x.cap_scale * uref(st, i) * p / if st.id.power.contains(&i) { crate::growth::boost(st, x, i) } else { 1.0 }
@@ -114,7 +115,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let i = p.industry.i();
         if st.sec[i] == Sec::Illegal || !regions_free[p.region as usize] { continue; }
         let k = p.capacity * cost[i];
-        let v = k * rate[i] / 12.0 * ahead * lure(regions, p.region, i);
+        let v = (k * rate[i] * lure(regions, p.region, i) + p.broken * cost[i]) / 12.0 * ahead;
         match p.owner { Some(f) => { firm_value[f.idx()] += k; want_firm[f.idx()] += v; work[f.idx()] += p.capacity * regions[p.region as usize].econ.eff * sales[i]; } None => { small_value[p.region as usize] += k; want_small[p.region as usize] += v; } }
     }
     x.lever.resize(nf, 0.25);
@@ -307,14 +308,19 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let k = match p.owner { Some(f) => share_firm[f.idx()], None => share_small[r] };
         let wish = rate[i] * lure(regions, p.region, i);
         if i == st.id.i_real_estate { started[r].0 += p.capacity * wish * k; started[r].1 += p.capacity * (st.dep[i] + x.rate_gap); }
-        let add = p.capacity * wish / 12.0 * k;
+        let redo = p.broken / 12.0 * k;
+        p.broken = (p.broken * (1.0 - st.dep[i] / 12.0) - redo).max(0.0);
+        let add = p.capacity * wish / 12.0 * k + redo;
         let money = add * cost[i];
         regions[r].econ.capex += money;
         st.invest(i, |g, a| mix[g] += money * a);
-        if frozen { p.building = add * 8.0; continue; }
+        let (lag, long) = (st.lag[i], st.lag[i] > STAGED);
+        if frozen { (p.building, p.fitting) = if long { (add * lag / 2.0, add * lag / 2.0) } else { (add * lag, 0.0) }; continue; }
         p.building += add;
-        let ready = p.building * x.capex_done.clamp(0.1, 1.0) / 8.0;
-        p.building -= ready;
+        let pace = x.capex_done.clamp(0.1, 1.0);
+        let raised = p.building * pace / if long { lag / 2.0 } else { lag };
+        p.building -= raised;
+        let ready = if long { let v = p.fitting * pace / (lag / 2.0); p.fitting += raised - v; v } else { raised };
         p.capacity = p.capacity * (1.0 - (st.dep[i] - crate::growth::wells(x, i)) / 12.0) + ready;
     }
     if !frozen { for (r, (a, b)) in regions.iter_mut().zip(&started) { if *b > 0.0 { r.econ.home.built = a / b; } } }
@@ -361,6 +367,7 @@ fn settle_plants(st: &Stat, plants: &mut Vec<Plant>, firms: &mut [Firm]) {
         let heir = plants.iter().filter(|p| p.industry == i && p.owner.is_some_and(|f| !dead[f.idx()] && firms[f.idx()].profit_y > 0.0)).max_by(|a, b| a.capacity.total_cmp(&b.capacity)).and_then(|p| p.owner);
         plants[n].capacity *= if st.id.power.contains(&i.i()) || st.sec[i.i()] == Sec::Mining { 0.97 } else { 0.8 };
         plants[n].building = 0.0;
+        plants[n].fitting = 0.0;
         plants[n].owner = heir;
     }
     plants.sort_by_key(|p| (p.region, p.industry, p.owner.is_none(), p.owner));
@@ -370,7 +377,7 @@ fn settle_plants(st: &Stat, plants: &mut Vec<Plant>, firms: &mut [Firm]) {
             Some(q) if q.region == p.region && q.industry == p.industry && q.owner == p.owner => {
                 let k = q.capacity + p.capacity;
                 if k > 0.0 { q.tfp = (q.tfp * q.capacity + p.tfp * p.capacity) / k; q.utilization = (q.utilization * q.capacity + p.utilization * p.capacity) / k; }
-                q.capacity = k; q.workers += p.workers; q.building += p.building; q.profit += p.profit;
+                q.capacity = k; q.workers += p.workers; q.building += p.building; q.fitting += p.fitting; q.broken += p.broken; q.profit += p.profit;
             }
             _ => out.push(p),
         }
@@ -416,10 +423,12 @@ pub fn entry(st: &Stat, d: &GameData, c: &mut Country, names: &crate::init::Name
     let p = &mut c.econ.plants[n];
     let part = rng.range(0.25, 0.5);
     let r = p.region as usize;
-    let new = Plant { owner: Some(id), capacity: p.capacity * part, workers: p.workers * part, building: p.building * part, ..p.clone() };
+    let new = Plant { owner: Some(id), capacity: p.capacity * part, workers: p.workers * part, building: p.building * part, fitting: p.fitting * part, broken: p.broken * part, ..p.clone() };
     p.capacity -= new.capacity;
     p.workers -= new.workers;
     p.building -= new.building;
+    p.fitting -= new.fitting;
+    p.broken -= new.broken;
     let value = new.capacity * p.utilization * WEEKS_PER_YEAR;
     if let Some(a) = c.regions[r].econ.small_acc { let v = c.econ.ledger.balance(a) * (value / (c.regions[r].econ.small_avg.revenue * 12.0).max(1e-9)).min(0.3); c.econ.ledger.pay(a, acc, v, Flow::Investment); }
     let firm = Firm { id, name, industry: IndustryId(i as u16), hq: c.regions[r].id, ownership: if foreign { Ownership::Foreign } else { Ownership::Private }, acc, debt: 0.0, owners: vec![], ceo: None, share_price: 1.0, shares: 1.0, revenue_y: value, profit_y: value * 0.05, workers: new.workers, bankrupt: false, tax_evasion: 0.1, profit_hist: vec![], pnl: Pnl::default(), pnl_avg: Pnl::default(), hidden: 0.0 };

@@ -275,7 +275,7 @@ fn shift(d: &GameData, c: &mut Country) {
                 p.capacity -= v;
                 let hands = p.workers * k;
                 p.workers -= hands;
-                fresh.push(Plant { industry: into, capacity: v * YIELD, workers: hands, building: 0.0, ..p.clone() });
+                fresh.push(Plant { industry: into, capacity: v * YIELD, workers: hands, building: 0.0, fitting: 0.0, broken: 0.0, ..p.clone() });
             }
             match held { Some(h) => x.arms.taken[h].1 += sum, None => x.arms.taken.push((n as u16, sum)) }
         } else if let Some(h) = held {

@@ -109,7 +109,7 @@ fn open(w: &mut World, regions: &[RegionId], i: usize, n: f64) {
         let tfp = if b > 0.0 { a / b } else { co.econ.x.tfp_index.max(1.0) };
         let owner = co.firms.iter().filter(|f| !f.bankrupt && f.industry == id).max_by(|a, b| a.revenue_y.total_cmp(&b.revenue_y).then(b.id.cmp(&a.id))).map(|f| f.id);
         let add = n / tfp.max(1e-9);
-        match co.econ.plants.iter_mut().find(|p| p.region == slot && p.industry == id) { Some(p) => p.capacity += add * tfp / p.tfp.max(1e-9), None => co.econ.plants.push(Plant { region: slot, industry: id, owner, capacity: add, tfp, workers: 0.0, utilization: 0.0, profit: 0.0, building: 0.0 }) }
+        match co.econ.plants.iter_mut().find(|p| p.region == slot && p.industry == id) { Some(p) => p.capacity += add * tfp / p.tfp.max(1e-9), None => co.econ.plants.push(Plant { region: slot, industry: id, owner, capacity: add, tfp, workers: 0.0, utilization: 0.0, profit: 0.0, building: 0.0, fitting: 0.0, broken: 0.0 }) }
     }
 }
 fn pile(w: &mut World, r: RegionId, g: usize, k: f64) -> f64 {

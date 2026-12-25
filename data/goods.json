@@ -523,10 +523,28 @@
 },
 {
 "id": "semiconductors",
-"name_pl": "półprzewodniki",
-"name_en": "semiconductors",
+"name_pl": "układy scalone i pamięci",
+"name_en": "chips and memory",
 "category": "capital",
 "tonnes": 0.6,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "advanced_chips",
+"name_pl": "zaawansowane procesory",
+"name_en": "leading-edge chips",
+"category": "capital",
+"tonnes": 0.05,
+"durability": 1.0,
+"tradability": 1.0
+},
+{
+"id": "chip_equipment",
+"name_pl": "maszyny do produkcji chipów",
+"name_en": "chipmaking equipment",
+"category": "capital",
+"tonnes": 4.0,
 "durability": 1.0,
 "tradability": 1.0
 },

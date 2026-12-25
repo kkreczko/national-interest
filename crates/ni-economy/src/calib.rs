@@ -15,7 +15,7 @@ const WORLD: &[(&str, f64)] = &[
     ("precious_metals", 0.34), ("mineral_salts", 0.07), ("aggregates", 0.35), ("timber", 0.3), ("cereals", 0.78), ("rice", 0.33), ("oilseeds", 0.42), ("sugar_crops", 0.16), ("cotton_fibers", 0.08), ("coffee_cocoa", 0.13), ("rubber", 0.03),
     ("nuclear_fuel", 0.03), ("steel", 1.2), ("aluminium", 0.2), ("copper", 0.24), ("other_metals", 0.15), ("battery_materials", 0.07), ("cement", 0.36), ("glass_ceramics", 0.36), ("lumber", 0.4), ("paper", 0.36), ("plastics", 0.72),
     ("basic_chemicals", 1.4), ("fertilizers", 0.18), ("textiles", 0.55), ("composites", 0.1), ("clothing", 0.95), ("cigarettes", 0.33), ("pharmaceuticals", 1.1), ("medical_equipment", 0.46), ("machinery", 2.3), ("electrical_equipment", 1.4),
-    ("semiconductors", 0.7), ("computers", 0.62), ("telecom_equipment", 0.4), ("batteries", 0.2), ("instruments", 0.45), ("robots", 0.1), ("cars", 1.8), ("trucks_buses", 0.4), ("vehicle_parts", 1.25), ("trains", 0.07), ("ships", 0.16),
+    ("semiconductors", 0.43), ("advanced_chips", 0.27), ("chip_equipment", 0.12), ("computers", 0.62), ("telecom_equipment", 0.4), ("batteries", 0.2), ("instruments", 0.45), ("robots", 0.1), ("cars", 1.8), ("trucks_buses", 0.4), ("vehicle_parts", 1.25), ("trains", 0.07), ("ships", 0.16),
     ("aircraft", 0.3), ("renewables_equipment", 0.24), ("consumer_electronics", 0.75), ("appliances", 0.42), ("furniture", 0.6), ("household_chemicals", 0.6), ("software", 4.2), ("research", 2.6), ("construction", 8.7), ("hospitality", 5.0), ("telecom", 2.0), ("water_waste", 0.8),
 ];
 pub const GWH_ELECTRICITY: f64 = 7.1;
@@ -128,8 +128,11 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
         c.minerals.get(k).or_else(|| c.crops.get(k)).copied().unwrap_or(0.0)
     };
     let mut anchor = vec![vec![0.0; st.ng]; nc];
+    let makers = d.extra("economy/makers.json").unwrap_or_default();
     let mut anchored = vec![false; st.ng];
     for g in 0..st.ng {
+        let table = makers[d.start.to_string()][&d.goods[g].id].as_object();
+        let prod = |c: &CountryDef, g: usize| match table { Some(t) => t.get(&c.iso3).and_then(|v| v.as_f64()).unwrap_or(0.0), None => prod(c, g) };
         let s: f64 = d.countries.iter().map(|c| prod(c, g)).sum();
         if s > 0.0 { anchored[g] = true; for (ci, c) in d.countries.iter().enumerate() { anchor[ci][g] = prod(c, g) / s; } }
     }
@@ -225,7 +228,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
                 if st.illegal[g] || t <= 0.0 { c.m[g] = 0.0; continue; }
                 let dem = c.demand[g];
                 if anchored[g] {
-                    let k = if agr_good[g] { c.k_agr } else { c.k_mine };
+                    let k = if agr_good[g] { c.k_agr } else if mine_good[g] { c.k_mine } else { 1.0 };
                     let raw = gl.world[g] * anchor[ci][g] * k / gl.anchor_sum[g].max(1e-12);
                     let y = raw * t + dem * (1.0 - t);
                     let two_way = 0.12 * t * y.min(dem);

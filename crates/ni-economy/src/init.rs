@@ -43,7 +43,7 @@ fn kind(st: &Stat, d: &GameData, i: usize) -> &'static str {
         "textile_mills" | "clothing_ind" => "textile",
         "sawmills" | "paper_mills" | "furniture_ind" => "wood",
         "machinery_ind" | "transport_equipment" => "machine",
-        "electronics_ind" | "chip_ind" | "electrical_ind" | "appliance_ind" | "battery_ind" | "renewables_ind" => "tech",
+        "electronics_ind" | "chip_ind" | "advanced_chip_ind" | "chip_tools_ind" | "electrical_ind" | "appliance_ind" | "battery_ind" | "renewables_ind" => "tech",
         "car_ind" | "parts_ind" => "car",
         "aerospace" | "arms_ind" | "advanced_arms" => "arms",
         "construction_ind" | "cement_works" | "glassworks" => "build",
@@ -65,7 +65,7 @@ fn kind(st: &Stat, d: &GameData, i: usize) -> &'static str {
 fn concentration(st: &Stat, d: &GameData, i: usize) -> f64 {
     if st.id.power.contains(&i) { return 0.88; }
     match d.industries[i].id.as_str() {
-        "arms_ind" | "advanced_arms" | "aerospace" | "chip_ind" | "nuclear_fuel_ind" | "oil_refining" => 0.95,
+        "arms_ind" | "advanced_arms" | "aerospace" | "chip_ind" | "advanced_chip_ind" | "chip_tools_ind" | "nuclear_fuel_ind" | "oil_refining" => 0.95,
         "finance_ind" | "telecom_ind" | "car_ind" | "oil_extraction" | "gas_extraction" | "steelmaking" | "aluminium_smelting" | "battery_ind" => 0.85,
         "retail_ind" => 0.35, "freight_ind" | "passenger_ind" => 0.5, "construction_ind" => 0.25, "software_ind" => 0.5, "media_ind" => 0.5, "business_ind" => 0.12,
         "real_estate" => 0.12, "hospitality_ind" => 0.12, "water_ind" => 0.6, "research_ind" => 0.3, "education_ind" | "healthcare_ind" | "public_ind" => 0.0,
@@ -81,7 +81,8 @@ fn region_weights(st: &Stat, d: &GameData, c: &Country, s: &Solved) -> Vec<Vec<f
     let mut w: Vec<Vec<f64>> = vec![vec![0.0; nr]; st.ni];
     let mut fixed = vec![false; st.ni];
     for i in 0..st.ni {
-        let spec = |r: &RegionDef| r.specialties.get(&d.industries[i].id).copied().unwrap_or(1.0);
+        let kin = match d.industries[i].id.as_str() { "advanced_chip_ind" | "chip_tools_ind" => "chip_ind", k => k };
+        let spec = |r: &RegionDef| r.specialties.get(&d.industries[i].id).or_else(|| r.specialties.get(kin)).copied().unwrap_or(1.0);
         w[i] = if let Some(k) = st.id.power.iter().position(|x| *x == i) {
             fixed[i] = true;
             let keys: &[&str] = [&["coal"][..], &["gas", "oil"], &["nuclear"], &["hydro", "wind", "solar", "other"]][k];
@@ -178,7 +179,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
         let mut left: Vec<f64> = w[i].iter().map(|v| if *v < 0.01 * top { 0.0 } else { *v }).collect();
         let kept: f64 = left.iter().zip(&free).filter(|x| *x.1).map(|x| *x.0).sum();
         left.iter_mut().for_each(|v| *v *= cap / kept.max(1e-12));
-        let mut add = |r: usize, owner: Option<FirmId>, q: f64| { let run = free[r]; plants.push(Plant { region: r as u16, industry: IndustryId(i as u16), owner, capacity: q, tfp: 1.0, workers: if run { q * uref(st, i) * crew[i] } else { 0.0 }, utilization: if run { uref(st, i) } else { 0.0 }, profit: 0.0, building: 0.0 }); };
+        let mut add = |r: usize, owner: Option<FirmId>, q: f64| { let run = free[r]; plants.push(Plant { region: r as u16, industry: IndustryId(i as u16), owner, capacity: q, tfp: 1.0, workers: if run { q * uref(st, i) * crew[i] } else { 0.0 }, utilization: if run { uref(st, i) } else { 0.0 }, profit: 0.0, building: 0.0, fitting: 0.0, broken: 0.0 }); };
         let own = public_share(i, d.industries[i].outputs[0].0.i());
         let special = own > 0.0;
         let n = if special { 1 } else { quota[i] };
@@ -244,7 +245,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
         wage: [1.0; 3], cap_scale: s.cap_scale, labor_force: lf, participation: part, retire0: c.policies[st.p.retirement_age], hours0: c.policies[st.p.working_week], pw0: c.policies[st.p.public_wages], employed0: jobs,
         expected: foreseen(ind("inflation").clamp(0.0, 0.6), c.policies[st.p.inflation_target], c.policies[st.p.cb_independence]), credit: 1.0, funding: 1.0, trust_bank: 0.8, logistics: 1.0, gwh: s.gwh, tax_effort: 0.8, welfare_cov: 1.0, dispatch: POWER_LOAD, grip: [1.0; 4], policy_ref_corporate: c.policies[st.p.corporate_tax],
         capex_plan: s.inv.iter().map(|v| v / WEEKS_PER_YEAR).collect(), gov_plan: vec![0.0; ng], cpi_now: 1.0, u_natural: ind("unemployment"), depreciation: 0.06,
-        policy_prev: c.policies.clone(), policy_cause: vec![None; c.policies.len()], logistics0: 1.0, haul: 1.0, fund: 0.0, energy_sub0: 0.0, lng_in: 1e15, lng_out: 1e15, invest_tilt: tilt, norm: vec![], run0: vec![], plan_gdp: 0.0, plan_k: 1.0, mood0: [0.0; 2], busy: vec![1.0; ni], drive0: 0.0, calm0: 1.0, rate_gap: 0.0, tax_wage: ind("corruption"), mil0: ind("mil_personnel"), program_goods: vec![0.0; ng], gdp0: gdp,
+        swing: d.extra("economy/makers.json").and_then(|v| v["spare_pumping"][&c.iso3].as_f64()).unwrap_or(0.0), policy_prev: c.policies.clone(), policy_cause: vec![None; c.policies.len()], logistics0: 1.0, haul: 1.0, fund: 0.0, energy_sub0: 0.0, lng_in: 1e15, lng_out: 1e15, invest_tilt: tilt, norm: vec![], run0: vec![], plan_gdp: 0.0, plan_k: 1.0, mood0: [0.0; 2], busy: vec![1.0; ni], drive0: 0.0, calm0: 1.0, rate_gap: 0.0, tax_wage: ind("corruption"), mil0: ind("mil_personnel"), program_goods: vec![0.0; ng], gdp0: gdp,
         ..Default::default()
     };
     for g in 0..ng { let q = if g == st.id.retail { 0.0 } else { per_adult(g) }; x.gamma.push(q * if st.illegal[g] { 0.5 } else { st.need[g] }); x.beta.push(q * (1.0 - if st.illegal[g] { 0.5 } else { st.need[g] }) * (1.0 + st.margin[g] + street(g))); }
@@ -397,7 +398,8 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     w.trade.world_price = vec![1.0; st.ng];
     w.trade.world_value = vec![(0.0, 0.0); st.ng];
     w.trade.gwh_per_unit = calib::GWH_ELECTRICITY;
-    net::reroute(st, w, true);
+    let risk = crate::lanes::Risk::new(w);
+    net::reroute(st, w, true, &risk);
     crate::shadow::init(st, w, ctx);
     month::tune(st, w, ctx);
     crate::money::start(st, d, w);

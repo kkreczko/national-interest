@@ -42,5 +42,29 @@
  [
   "to nie jest firma",
   "this is not a firm"
+ ],
+ [
+  "ten region jest już w rękach wroga",
+  "this region is already in enemy hands"
+ ],
+ [
+  "zakłady można unieruchomić tylko w kraju, który jest w stanie wojny",
+  "plants can be disabled only in a country at war"
+ ],
+ [
+  "te zakłady może unieruchomić tylko właściciel albo jego sojusznik",
+  "only the owner or its ally can disable these plants"
+ ],
+ [
+  "w tych regionach nie ma takiego połączenia",
+  "there is no such line in these regions"
+ ],
+ [
+  "te regiony nie leżą nad morzem",
+  "these regions have no sea next to them"
+ ],
+ [
+  "podaj liczbę ataków albo część zawracanych statków",
+  "give the number of attacks or the share turned back"
  ]
 ]

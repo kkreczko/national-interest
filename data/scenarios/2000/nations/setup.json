@@ -1812,6 +1812,14 @@
    "AUS",
    "IRQ",
    "semiconductors"
+  ], [
+   "AUS",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "AUS",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "AUS",
@@ -1892,6 +1900,14 @@
    "AUT",
    "IRQ",
    "semiconductors"
+  ], [
+   "AUT",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "AUT",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "AUT",
@@ -1972,6 +1988,14 @@
    "BEL",
    "IRQ",
    "semiconductors"
+  ], [
+   "BEL",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "BEL",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "BEL",
@@ -2052,6 +2076,14 @@
    "CAN",
    "IRQ",
    "semiconductors"
+  ], [
+   "CAN",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "CAN",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "CAN",
@@ -2132,6 +2164,14 @@
    "CHE",
    "IRQ",
    "semiconductors"
+  ], [
+   "CHE",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "CHE",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "CHE",
@@ -2212,6 +2252,14 @@
    "CZE",
    "IRQ",
    "semiconductors"
+  ], [
+   "CZE",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "CZE",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "CZE",
@@ -2292,6 +2340,14 @@
    "DEU",
    "IRQ",
    "semiconductors"
+  ], [
+   "DEU",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "DEU",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "DEU",
@@ -2372,6 +2428,14 @@
    "DNK",
    "IRQ",
    "semiconductors"
+  ], [
+   "DNK",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "DNK",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "DNK",
@@ -2452,6 +2516,14 @@
    "ESP",
    "IRQ",
    "semiconductors"
+  ], [
+   "ESP",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "ESP",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "ESP",
@@ -2532,6 +2604,14 @@
    "EST",
    "IRQ",
    "semiconductors"
+  ], [
+   "EST",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "EST",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "EST",
@@ -2612,6 +2692,14 @@
    "FIN",
    "IRQ",
    "semiconductors"
+  ], [
+   "FIN",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "FIN",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "FIN",
@@ -2692,6 +2780,14 @@
    "FRA",
    "IRQ",
    "semiconductors"
+  ], [
+   "FRA",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "FRA",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "FRA",
@@ -2772,6 +2868,14 @@
    "GBR",
    "IRQ",
    "semiconductors"
+  ], [
+   "GBR",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "GBR",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "GBR",
@@ -2852,6 +2956,14 @@
    "GRC",
    "IRQ",
    "semiconductors"
+  ], [
+   "GRC",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "GRC",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "GRC",
@@ -2932,6 +3044,14 @@
    "HUN",
    "IRQ",
    "semiconductors"
+  ], [
+   "HUN",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "HUN",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "HUN",
@@ -3012,6 +3132,14 @@
    "IRL",
    "IRQ",
    "semiconductors"
+  ], [
+   "IRL",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "IRL",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "IRL",
@@ -3092,6 +3220,14 @@
    "ISL",
    "IRQ",
    "semiconductors"
+  ], [
+   "ISL",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "ISL",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "ISL",
@@ -3172,6 +3308,14 @@
    "ITA",
    "IRQ",
    "semiconductors"
+  ], [
+   "ITA",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "ITA",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "ITA",
@@ -3252,6 +3396,14 @@
    "JPN",
    "IRQ",
    "semiconductors"
+  ], [
+   "JPN",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "JPN",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "JPN",
@@ -3332,6 +3484,14 @@
    "KOR",
    "IRQ",
    "semiconductors"
+  ], [
+   "KOR",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "KOR",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "KOR",
@@ -3412,6 +3572,14 @@
    "LTU",
    "IRQ",
    "semiconductors"
+  ], [
+   "LTU",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "LTU",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "LTU",
@@ -3492,6 +3660,14 @@
    "LUX",
    "IRQ",
    "semiconductors"
+  ], [
+   "LUX",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "LUX",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "LUX",
@@ -3572,6 +3748,14 @@
    "LVA",
    "IRQ",
    "semiconductors"
+  ], [
+   "LVA",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "LVA",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "LVA",
@@ -3652,6 +3836,14 @@
    "NLD",
    "IRQ",
    "semiconductors"
+  ], [
+   "NLD",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "NLD",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "NLD",
@@ -3732,6 +3924,14 @@
    "NOR",
    "IRQ",
    "semiconductors"
+  ], [
+   "NOR",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "NOR",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "NOR",
@@ -3812,6 +4012,14 @@
    "NZL",
    "IRQ",
    "semiconductors"
+  ], [
+   "NZL",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "NZL",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "NZL",
@@ -3892,6 +4100,14 @@
    "POL",
    "IRQ",
    "semiconductors"
+  ], [
+   "POL",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "POL",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "POL",
@@ -3972,6 +4188,14 @@
    "PRT",
    "IRQ",
    "semiconductors"
+  ], [
+   "PRT",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "PRT",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "PRT",
@@ -4052,6 +4276,14 @@
    "SVK",
    "IRQ",
    "semiconductors"
+  ], [
+   "SVK",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "SVK",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "SVK",
@@ -4132,6 +4364,14 @@
    "SVN",
    "IRQ",
    "semiconductors"
+  ], [
+   "SVN",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "SVN",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "SVN",
@@ -4212,6 +4452,14 @@
    "SWE",
    "IRQ",
    "semiconductors"
+  ], [
+   "SWE",
+   "IRQ",
+   "advanced_chips"
+  ], [
+   "SWE",
+   "IRQ",
+   "chip_equipment"
   ],
   [
    "SWE",

@@ -1,4 +1,4 @@
-use crate::stat::Stat;
+use crate::{lanes::{self, Risk}, stat::Stat};
 use ni_core::prelude::*;
 use rayon::prelude::*;
 use std::{cmp::Reverse, collections::{BTreeSet, BinaryHeap}};
@@ -21,17 +21,27 @@ pub fn stamp(n: &Network) -> u64 {
     n.edges.iter().enumerate().fold(n.edges.len() as u64, |h, (i, e)| { let s = (usable(e) * 4.0).round() as u64; if s == 4 { h } else { mix(h ^ ((i as u64) << 8 | s)) } })
 }
 
-pub(crate) fn busy(e: &Edge) -> f64 { 1.0 + (1.0 - usable(e)) * 3.0 + (e.load - 1.0).clamp(0.0, 1.5) * 1.5 }
+pub(crate) fn busy(e: &Edge) -> f64 { 1.0 + (1.0 - usable(e)) * 3.0 + (e.load - 1.0).clamp(0.0, if e.mode == Mode::Sea { 12.0 } else { 1.5 }) * 1.5 }
+
+pub fn fare(w: &World, cargo: Cargo, i: u32) -> Option<f64> {
+    let e = &w.network.edges[i as usize];
+    Some(edge_cost(cargo, e, w.network.regions)? * if e.mode == Mode::Sea { w.lanes.fleets[lanes::class(cargo)].rate } else { 1.0 })
+}
+pub fn price(w: &World, risk: &Risk, cargo: Cargo, i: u32) -> Option<f64> {
+    let e = &w.network.edges[i as usize];
+    let dense = if cargo == Cargo::General { 2500.0 } else { 550.0 };
+    Some(fare(w, cargo, i)? * busy(e) + risk.base(i).map_or(0.0, |s| s.price(e.mode, dense)))
+}
 
 pub(crate) struct Graph { pub(crate) adj: Vec<Vec<(u16, u32, f64)>> }
-fn graph(w: &World, cargo: Cargo) -> Graph {
+fn graph(w: &World, risk: &Risk, cargo: Cargo) -> Graph {
     let n = w.network.regions as usize;
     let nodes = w.network.edges.iter().map(|e| e.a.max(e.b) as usize + 1).max().unwrap_or(0).max(n);
     let mut adj = vec![vec![]; nodes];
     for (i, e) in w.network.edges.iter().enumerate() {
         let u = usable(e);
         if u < 0.05 { continue; }
-        if let Some(c) = edge_cost(cargo, e, w.network.regions) { let c = c * busy(e); adj[e.a as usize].push((e.b, i as u32, c)); adj[e.b as usize].push((e.a, i as u32, c)); }
+        if let Some(c) = price(w, risk, cargo, i as u32) { adj[e.a as usize].push((e.b, i as u32, c)); adj[e.b as usize].push((e.a, i as u32, c)); }
     }
     Graph { adj }
 }
@@ -64,7 +74,7 @@ pub(crate) fn hubs(st: &Stat, c: &Country, cargo: Cargo, export: bool) -> Vec<u1
     ix.into_iter().take(4).filter(|i| made[*i] >= 0.25 * top).map(|i| c.regions[i].id.0).collect()
 }
 
-pub fn reroute(st: &Stat, w: &mut World, all: bool) {
+pub fn reroute(st: &Stat, w: &mut World, all: bool, risk: &Risk) {
     let mut need: BTreeSet<(CountryId, Cargo, CountryId)> = BTreeSet::new();
     for (to, goods) in w.trade.pref.iter().enumerate() {
         for (g, sup) in goods.iter().enumerate() {
@@ -72,10 +82,10 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool) {
             for (from, _) in sup { need.insert((*from, k, CountryId(to as u16))); if k == Cargo::PipeGas { need.insert((*from, Cargo::Lng, CountryId(to as u16))); } }
         }
     }
-    let old: std::collections::BTreeMap<_, _> = w.trade.routes.iter().map(|r| ((r.from, r.cargo, r.to), (r.cost0, r.open, r.load, r.value))).collect();
+    let old: std::collections::BTreeMap<_, _> = w.trade.routes.iter().map(|r| ((r.from, r.cargo, r.to), (r.cost0, r.open, r.load, r.value, r.late))).collect();
     if !all && need.iter().all(|k| old.contains_key(k)) { return; }
     let kinds = [Cargo::General, Cargo::Liquid, Cargo::PipeGas, Cargo::Lng, Cargo::Power];
-    let graphs: Vec<Graph> = kinds.iter().map(|k| graph(w, *k)).collect();
+    let graphs: Vec<Graph> = kinds.iter().map(|k| graph(w, risk, *k)).collect();
     let mut jobs: Vec<((CountryId, Cargo), Vec<CountryId>)> = vec![];
     for (f, k, t) in need { match jobs.last_mut() { Some(j) if j.0 == (f, k) => j.1.push(t), _ => jobs.push(((f, k), vec![t])) } }
     let wr = &*w;
@@ -84,8 +94,8 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool) {
         let (dist, prev) = dijkstra(&graphs[gi], &hubs(st, wr.country(*from), *cargo, true));
         tos.iter().map(|to| {
             let end = hubs(st, wr.country(*to), *cargo, false).into_iter().filter(|h| (*h as usize) < dist.len()).min_by(|a, b| dist[*a as usize].total_cmp(&dist[*b as usize]));
-            let (cost0, open, load, value) = old.get(&(*from, *cargo, *to)).copied().unwrap_or((0.0, 1.0, 0.0, 0.0));
-            let mut r = Route { from: *from, to: *to, cargo: *cargo, edges: vec![], cost: f64::MAX, cost0, open: 0.0, load, value, toll: 0.0 };
+            let (cost0, open, load, value, late) = old.get(&(*from, *cargo, *to)).copied().unwrap_or((0.0, 1.0, 0.0, 0.0, 0.0));
+            let mut r = Route { from: *from, to: *to, cargo: *cargo, edges: vec![], cost: f64::MAX, cost0, open: 0.0, load, value, toll: 0.0, risk: 0.0, stop: 0.0, held: vec![], lost: 0.0, days: 0.0, late };
             if let Some(end) = end && dist[end as usize].is_finite() {
                 let mut at = end;
                 while prev[at as usize].1 != u32::MAX { let (p, e) = prev[at as usize]; r.edges.push(e); at = p; }
@@ -101,13 +111,13 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool) {
     }).collect();
     let mut routes: Vec<Route> = routes.into_iter().flatten().collect();
     let crowd = crate::frontier::crowding(w);
-    crate::frontier::divert(st, w, &kinds, &graphs, &mut routes, &crowd);
-    w.trade.routes = settle(w, routes, &crowd);
+    crate::frontier::divert(st, w, risk, &kinds, &graphs, &mut routes, &crowd);
+    w.trade.routes = settle(w, risk, routes, &crowd);
     crate::frontier::price(w, &crowd);
     w.trade.net_stamp = stamp(&w.network) ^ w.borders.stamp();
 }
 
-fn settle(w: &World, mut new: Vec<Route>, crowd: &[f64]) -> Vec<Route> {
+fn settle(w: &World, risk: &Risk, mut new: Vec<Route>, crowd: &[f64]) -> Vec<Route> {
     let edges = &w.network.edges;
     let mut room: Vec<f64> = edges.iter().map(|e| e.capacity * usable(e) - e.load * e.capacity).collect();
     let flow = |r: &Route, e: usize| edge_flow(edges[e].mode, r.load, if r.cargo == Cargo::Liquid { 11.63 } else { 14.5 });
@@ -120,9 +130,9 @@ fn settle(w: &World, mut new: Vec<Route>, crowd: &[f64]) -> Vec<Route> {
         if was.edges.is_empty() || was.edges == r.edges || was.edges.iter().any(|e| usable(&edges[*e as usize]) < 0.05) { continue; }
         let rules = w.borders.passage(r.from, r.to);
         let dense = crate::frontier::density(r);
-        let Some((_, kept)) = crate::frontier::charge(w, r.from, r.to, &was.edges, dense, &rules, crowd) else { continue };
-        let moved = crate::frontier::charge(w, r.from, r.to, &r.edges, dense, &rules, crowd).map_or(0.0, |x| x.1);
-        let cost: f64 = was.edges.iter().map(|e| { let e = &edges[*e as usize]; edge_cost(r.cargo, e, w.network.regions).unwrap_or(0.0) * busy(e) }).sum();
+        let Some((_, kept)) = crate::frontier::charge(w, risk, (r.from, r.to), &was.edges, dense, &rules, crowd) else { continue };
+        let moved = crate::frontier::charge(w, risk, (r.from, r.to), &r.edges, dense, &rules, crowd).map_or(0.0, |x| x.1);
+        let cost: f64 = was.edges.iter().map(|e| price(w, risk, r.cargo, *e).unwrap_or(0.0)).sum();
         let tight = |r: &Route, other: &Route, add: bool| r.edges.iter().map(|e| { let e = *e as usize; let c = (edges[e].capacity * usable(&edges[e])).max(1e-9); let extra = if add && !other.edges.contains(&(e as u32)) { flow(r, e) } else { 0.0 }; (extra - room[e]) / c }).fold(-1.0, f64::max);
         let after = tight(r, was, true);
         let lost = r.edges.is_empty() || !r.cost.is_finite() || r.cost >= 1e9;
@@ -132,6 +142,38 @@ fn settle(w: &World, mut new: Vec<Route>, crowd: &[f64]) -> Vec<Route> {
         } else { new[i].edges = was.edges.clone(); new[i].cost = cost; }
     }
     new
+}
+
+const SEABORNE: [(i32, f64); 5] = [(2000, 5984.0), (2008, 8231.0), (2014, 9842.0), (2022, 12027.0), (2027, 12900.0)];
+
+fn haul(w: &World) -> Vec<f64> {
+    let edges = &w.network.edges;
+    let mut v = vec![0.0; edges.len()];
+    for r in &w.trade.routes { if r.load > 0.0 { for e in &r.edges { let e = *e as usize; if edges[e].mode == Mode::Sea { v[e] += edge_flow(Mode::Sea, r.load, 1.0); } } } }
+    v
+}
+
+pub fn spread(st: &Stat, w: &mut World, risk: &Risk, rounds: usize) {
+    for _ in 0..rounds {
+        let flow = haul(w);
+        let mut over = false;
+        for (e, f) in w.network.edges.iter_mut().zip(&flow) { if e.mode == Mode::Sea && e.capacity > 0.0 { e.load = f / e.capacity; over |= e.load > 1.05 * usable(e).max(0.05); } }
+        if !over { return; }
+        reroute(st, w, true, risk);
+    }
+    let flow = haul(w);
+    for (e, f) in w.network.edges.iter_mut().zip(&flow) { if e.mode == Mode::Sea && e.capacity > 0.0 { e.load = f / e.capacity; } }
+}
+
+pub fn fit(st: &Stat, w: &mut World, start: i32) {
+    let all: f64 = w.trade.routes.iter().filter(|r| r.load > 0.0 && r.edges.iter().any(|e| w.network.edges[*e as usize].mode == Mode::Sea)).map(|r| edge_flow(Mode::Sea, r.load, 1.0)).sum();
+    let k = SEABORNE.iter().rposition(|v| v.0 <= start).unwrap_or(0);
+    let real = SEABORNE.get(k + 1).map_or(SEABORNE[k].1, |b| { let a = SEABORNE[k]; a.1 + (b.1 - a.1) * (f64::from(start - a.0) / f64::from(b.0 - a.0)).clamp(0.0, 1.0) });
+    let scale = (all / real).max(0.1);
+    for e in w.network.edges.iter_mut().filter(|e| e.mode == Mode::Sea) { e.capacity *= scale; }
+    w.lanes.scale = scale;
+    let risk = Risk::new(w);
+    spread(st, w, &risk, 6);
 }
 
 pub fn expand(st: &Stat, w: &mut World) {

@@ -4,7 +4,7 @@ use ni_core::prelude::*;
 struct Q<'a> { st: &'a Stat, w: &'a World, d: &'a GameData, id: CountryId, sees: bool, all: bool, lang: &'a str, p: &'a Value }
 
 pub fn query(st: &Stat, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
-    const METHODS: [&str; 20] = ["arms", "housing", "monetary", "overview", "budget", "market", "good", "industries", "industry", "firms", "firm", "trade", "finance", "shadow", "crypto", "projects", "project_kinds", "energy", "regions", "network"];
+    const METHODS: [&str; 21] = ["routes", "arms", "housing", "monetary", "overview", "budget", "market", "good", "industries", "industry", "firms", "firm", "trade", "finance", "shadow", "crypto", "projects", "project_kinds", "energy", "regions", "network"];
     if !METHODS.contains(&method) { return None; }
     let d = ctx.data;
     let id = match pick(d, w, &params["country"]) { Ok(Some(c)) => c, Ok(None) => viewer.country.unwrap_or(CountryId(0)), Err(e) => return Some(Err(e)) };
@@ -12,7 +12,7 @@ pub fn query(st: &Stat, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, para
     Some(match method {
         "overview" => Ok(q.overview()), "budget" => Ok(q.budget()), "market" => Ok(q.market()), "good" => q.good(), "industries" => Ok(q.industries()), "industry" => q.industry(),
         "firms" => q.firms(), "firm" => q.firm(viewer), "trade" => q.trade(), "finance" => Ok(q.finance()), "shadow" => Ok(q.shadow()), "crypto" => Ok(q.crypto(viewer)),
-        "housing" => Ok(q.housing()),
+        "housing" => Ok(q.housing()), "routes" => Ok(q.routes()),
         "arms" => Ok(crate::arms::view(d, w, q.c(), &|k| q.t(k))),
         "monetary" => Ok(q.monetary()), "projects" => Ok(q.projects()), "project_kinds" => q.kinds(), "energy" => Ok(q.energy()), "regions" => Ok(q.regions()), _ => Ok(q.network()),
     })
@@ -27,6 +27,7 @@ fn pick(d: &GameData, w: &World, v: &Value) -> Result<Option<CountryId>, String>
         _ => Err("unknown country".into()),
     }
 }
+fn mode_id(m: Mode) -> &'static str { match m { Mode::Road => "road", Mode::Rail => "rail", Mode::Sea => "sea", Mode::PipelineOil => "pipeline_oil", Mode::PipelineGas => "pipeline_gas", Mode::Power => "power" } }
 fn yearly(p: &Pnl) -> Value { Value::Object(p.items().iter().map(|(k, v)| (k.to_string(), json!(v * 12.0))).chain([("profit".to_string(), json!(p.profit() * 12.0))]).collect()) }
 pub fn ownership(o: Ownership) -> &'static str { match o { Ownership::Private => "private", Ownership::Listed => "listed", Ownership::State => "state", Ownership::Foreign => "foreign" } }
 const SECTORS: [&str; 6] = ["farming", "mining", "industry", "energy", "construction", "services"];
@@ -459,12 +460,12 @@ impl Q<'_> {
             let e = &r.econ;
             let mut top: Vec<(f64, usize)> = c.econ.plants.iter().filter(|p| p.region as usize == n && self.st.sec[p.industry.i()] != Sec::Illegal).fold(std::collections::BTreeMap::<usize, f64>::new(), |mut m, p| { *m.entry(p.industry.i()).or_default() += p.workers; m }).into_iter().map(|(i, v)| (v, i)).collect();
             top.sort_by(|a, b| b.0.total_cmp(&a.0));
-            json!({"id": EntityRef::Region(r.id), "name": self.name(EntityRef::Region(r.id)), "gdp": e.gdp_y, "share": e.gdp_y / total, "per_person_usd": e.gdp_y / c.econ.m.fx / r.pop.total().max(1e-9) * 1000.0, "unemployment": e.unemployment, "employed": e.employed, "transport": e.transport, "power": e.power, "digital": e.digital, "housing": e.housing, "damage": r.damage, "occupied_by": r.occupied_by.map(|o| self.entity(EntityRef::Country(o))), "industries": top.iter().take(5).map(|(v, i)| json!({"id": self.d.industries[*i].id, "name": self.ind_name(*i), "workers": v})).collect::<Vec<_>>()})
+            json!({"id": EntityRef::Region(r.id), "name": self.name(EntityRef::Region(r.id)), "gdp": e.gdp_y, "share": e.gdp_y / total, "per_person_usd": e.gdp_y / c.econ.m.fx / r.pop.total().max(1e-9) * 1000.0, "unemployment": e.unemployment, "employed": e.employed, "transport": e.transport, "power": e.power, "digital": e.digital, "housing": e.housing, "damage": r.damage, "occupied_by": r.occupied_by.map(|o| self.entity(EntityRef::Country(o))), "seized": self.seized(r.id, &top), "industries": top.iter().take(5).map(|(v, i)| json!({"id": self.d.industries[*i].id, "name": self.ind_name(*i), "workers": v})).collect::<Vec<_>>()})
         }).collect::<Vec<_>>()})
     }
     fn network(&self) -> Value {
         let n = &self.w.network;
-        let mode = |m: Mode| match m { Mode::Road => "road", Mode::Rail => "rail", Mode::Sea => "sea", Mode::PipelineOil => "pipeline_oil", Mode::PipelineGas => "pipeline_gas", Mode::Power => "power" };
+        let mode = mode_id;
         let mine = |x: u16| x < n.regions && self.w.region_loc[x as usize].0 == self.id;
         let everything = self.p["world"].as_bool().unwrap_or(false);
         let want = self.p["mode"].as_str();
@@ -474,7 +475,33 @@ impl Q<'_> {
             let new: Vec<Value> = n.edges.iter().enumerate().filter(|(_, e)| e.def.is_none()).map(|(i, e)| json!({"i": i, "a": e.a, "b": e.b, "mode": mode(e.mode), "capacity": e.capacity, "load": e.load, "damage": e.damage, "closed": e.closed, "new": true})).collect();
             return json!({"regions": n.regions, "state": state, "new": new});
         }
-        json!({"regions": n.regions, "edges": n.edges.iter().enumerate().filter(|(_, e)| (everything || mine(e.a) || mine(e.b)) && want.is_none_or(|m| m == mode(e.mode))).map(|(i, e)| json!({"i": i, "a": e.a, "b": e.b, "mode": mode(e.mode), "capacity": e.capacity, "load": e.load, "damage": e.damage, "closed": e.closed, "new": e.def.is_none()})).collect::<Vec<_>>()})
+        json!({"regions": n.regions, "edges": n.edges.iter().enumerate().filter(|(_, e)| (everything || mine(e.a) || mine(e.b)) && want.is_none_or(|m| m == mode(e.mode))).map(|(i, e)| json!({"i": i, "a": e.a, "b": e.b, "mode": mode(e.mode), "capacity": e.capacity, "load": e.load, "damage": e.damage, "closed": e.closed, "new": e.def.is_none(), "ships": self.w.traffic(i as u32).ships, "usual": self.w.traffic(i as u32).usual, "premium": self.w.traffic(i as u32).premium})).collect::<Vec<_>>()})
+    }
+    fn seized(&self, r: RegionId, top: &[(f64, usize)]) -> Vec<Value> {
+        let Some(o) = self.w.warfare.occupations.iter().find(|o| o.region == r) else { return vec![] };
+        top.iter().take(8).map(|(_, i)| { let t = crate::havoc::taken(self.st, self.d, self.w, o, *i); json!({"id": self.d.industries[*i].id, "name": self.ind_name(*i), "staff": t.staff, "inputs": t.inputs, "missing": t.scarce.filter(|_| t.inputs < 0.95).map(|g| self.good_name(g))}) }).collect()
+    }
+    fn place(&self, n: u16) -> Value {
+        if n < self.w.network.regions { return self.entity(EntityRef::Region(RegionId(n))); }
+        let b = &self.d.network.basins[(n - self.w.network.regions) as usize];
+        json!({"id": b.id, "name": if self.lang == "pl" { &b.name_pl } else { &b.name_en }})
+    }
+    fn routes(&self) -> Value {
+        let (n, l) = (&self.w.network, &self.w.lanes);
+        let line = |i: u32| { let e = &n.edges[i as usize]; json!({"i": i, "mode": mode_id(e.mode), "a": self.place(e.a), "b": self.place(e.b)}) };
+        let mut dangers: Vec<(f64, Value)> = l.dangers.iter().map(|d| {
+            let t = match d.spot { LaneSpot::Edge(i) => self.w.traffic(i), LaneSpot::Node(x) => self.w.waters(x) };
+            let at = match d.spot { LaneSpot::Edge(i) => line(i), LaneSpot::Node(x) => self.place(x) };
+            (t.premium * t.value + t.lost, json!({"kind": d.kind.id(), "name": self.t(&format!("peril.{}", d.kind.id())), "at": at, "attacks": d.hits, "stopped": d.stop, "delay_days": d.days, "goods": d.goods.iter().map(|g| self.good_name(g.i())).collect::<Vec<_>>(), "since": d.since, "ships": t.ships, "usual": t.usual, "avoided": t.shunned, "premium": t.premium, "lost_usd": t.lost * 12.0, "ransom_usd": t.ransom * 12.0}))
+        }).collect();
+        dangers.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let mut wounds: Vec<&Wound> = l.wounds.iter().collect();
+        wounds.sort_by(|a, b| b.since.cmp(&a.since).then(a.edge.cmp(&b.edge)));
+        json!({
+            "freight": {"general": l.fleets[0].rate, "tankers": l.fleets[1].rate},
+            "dangers": dangers.into_iter().take(40).map(|d| d.1).collect::<Vec<_>>(),
+            "damaged": wounds.iter().take(40).map(|x| { let (months, _) = crate::lanes::repair(self.w, x.edge); json!({"at": line(x.edge), "kind": x.kind.id(), "name": self.t(&format!("peril.{}", x.kind.id())), "since": x.since, "out": x.left, "months_left": (x.left / x.hit.max(1e-9) * months).ceil(), "cost_usd": x.cost, "paid_usd": x.paid}) }).collect::<Vec<_>>(),
+        })
     }
 }
 
@@ -484,6 +511,7 @@ pub fn used_texts(d: &GameData) -> Vec<String> {
     v.extend(["low", "mid", "high"].map(|k| format!("skill.{k}")));
     v.extend(["private", "listed", "state", "foreign"].map(|k| format!("ownership.{k}")));
     v.extend(["banks", "central_bank", "foreign", "households"].map(|k| format!("holder.{k}")));
+    v.extend(Peril::ALL.map(|k| format!("peril.{}", k.id())));
     v.extend(["owner.market", "owner.private"].map(String::from));
     v.extend(money::REGIMES.iter().flat_map(|k| [format!("regime.{k}"), format!("regime.{k}.desc"), format!("choice.regime.{k}")]));
     v.extend(money::ASSETS.iter().flat_map(|k| [format!("asset.{k}"), format!("choice.asset.{k}")]));

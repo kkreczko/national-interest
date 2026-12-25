@@ -59,7 +59,9 @@ pharmaceuticals|leki|pharmaceuticals|consumer|7|0.98|1
 medical_equipment|sprzęt medyczny|medical equipment|capital|8|1|1
 machinery|maszyny|machinery|capital|70|1|1
 electrical_equipment|urządzenia elektryczne|electrical equipment|capital|65|1|1
-semiconductors|półprzewodniki|semiconductors|capital|0.6|1|1
+semiconductors|układy scalone i pamięci|chips and memory|capital|0.6|1|1
+advanced_chips|zaawansowane procesory|leading-edge chips|capital|0.05|1|1
+chip_equipment|maszyny do produkcji chipów|chipmaking equipment|capital|4|1|1
 computers|komputery i serwery|computers and servers|capital|6|1|1
 telecom_equipment|sprzęt telekomunikacyjny|telecom equipment|capital|5|1|1
 batteries|akumulatory|batteries|capital|55|1|1
@@ -144,8 +146,10 @@ tobacco_ind|przemysł tytoniowy|tobacco industry|light|cigarettes:1|cotton_fiber
 clothing_ind|przemysł odzieżowy|clothing industry|light|clothing:1|textiles:.42,plastics:.05,rubber:.02,electricity:.02,business_services:.05|.3|.4|65/30/5
 furniture_ind|meblarstwo|furniture industry|light|furniture:1|lumber:.27,textiles:.07,steel:.06,plastics:.07,electricity:.03,freight:.04|.28|.6|45/47/8
 appliance_ind|przemysł AGD|appliance industry|light|appliances:1|steel:.14,plastics:.12,copper:.04,electrical_equipment:.14,semiconductors:.03,electricity:.02,business_services:.05|.2|.6|35/50/15
-electronics_ind|elektronika|electronics industry|high|consumer_electronics:.42,computers:.36,telecom_equipment:.22|semiconductors:.32,plastics:.06,glass_ceramics:.04,electrical_equipment:.1,batteries:.05,other_metals:.03,rare_earths:.01,software:.05,business_services:.05|.14|.6|30/45/25
-chip_ind|półprzewodniki|semiconductor industry|high|semiconductors:1|basic_chemicals:.09,electricity:.06,instruments:.09,machinery:.09,rare_earths:.01,precious_metals:.02,research:.1,software:.05|.2|2.2|8/37/55
+electronics_ind|elektronika|electronics industry|high|consumer_electronics:.42,computers:.36,telecom_equipment:.22|semiconductors:.18,advanced_chips:.14,plastics:.06,glass_ceramics:.04,electrical_equipment:.1,batteries:.05,other_metals:.03,rare_earths:.01,software:.05,business_services:.05|.14|.6|30/45/25
+chip_ind|układy scalone i pamięci|chip and memory industry|high|semiconductors:1|basic_chemicals:.09,electricity:.06,instruments:.06,machinery:.05,chip_equipment:.05,rare_earths:.01,precious_metals:.02,research:.1,software:.05|.2|2.2|8/37/55
+advanced_chip_ind|zaawansowane procesory|leading-edge chip industry|high|advanced_chips:1|basic_chemicals:.07,electricity:.05,instruments:.04,chip_equipment:.07,rare_earths:.01,precious_metals:.01,research:.18,software:.1,business_services:.03|.17|3|4/32/64
+chip_tools_ind|maszyny do produkcji chipów|chipmaking equipment industry|high|chip_equipment:1|instruments:.12,machinery:.1,electrical_equipment:.07,semiconductors:.05,steel:.03,aluminium:.03,software:.08,research:.12,business_services:.05|.21|.9|4/34/62
 household_chem_ind|chemia domowa|household chemicals industry|light|household_chemicals:1|basic_chemicals:.27,plastics:.1,oilseeds:.04,electricity:.02,business_services:.1|.18|.6|25/50/25
 pharma_ind|farmacja|pharmaceutical industry|high|pharmaceuticals:1|basic_chemicals:.16,plastics:.04,research:.16,electricity:.02,business_services:.1,instruments:.03|.23|1.2|8/37/55
 medical_ind|aparatura medyczna i precyzyjna|medical and precision instruments|high|medical_equipment:.5,instruments:.5|semiconductors:.09,plastics:.07,steel:.04,electrical_equipment:.08,composites:.04,software:.05,research:.08,business_services:.05|.29|.9|10/45/45
@@ -158,7 +162,7 @@ transport_equipment|tabor i stocznie|rolling stock and shipyards|heavy|trains:.4
 aerospace|lotnictwo|aerospace industry|high|aircraft:1|composites:.12,aluminium:.06,titanium:.03,instruments:.07,machinery:.1,semiconductors:.03,software:.05,research:.1,business_services:.05|.25|1.2|8/42/50
 renewables_ind|turbiny i panele|renewables equipment industry|high|renewables_equipment:1|steel:.14,glass_ceramics:.08,semiconductors:.1,composites:.05,copper:.06,electrical_equipment:.12,rare_earths:.02,electricity:.05|.17|.9|20/52/28
 arms_ind|przemysł zbrojeniowy|arms industry|military|small_arms:.24,military_vehicles:.4,drones:.36|steel:.15,basic_chemicals:.07,machinery:.09,vehicle_parts:.06,semiconductors:.05,electrical_equipment:.08,research:.06,business_services:.04|.25|1|15/55/30
-advanced_arms|rakiety, lotnictwo i okręty|missiles, combat aircraft and warships|military|advanced_weapons:.72,warships:.28|composites:.09,steel:.07,titanium:.02,semiconductors:.06,instruments:.08,machinery:.08,software:.06,research:.12,rare_earths:.01|.27|1.4|8/42/50
+advanced_arms|rakiety, lotnictwo i okręty|missiles, combat aircraft and warships|military|advanced_weapons:.72,warships:.28|composites:.09,steel:.07,titanium:.02,semiconductors:.05,advanced_chips:.01,instruments:.08,machinery:.08,software:.06,research:.12,rare_earths:.01|.27|1.4|8/42/50
 construction_ind|budownictwo|construction|service|construction:1|cement:.08,steel:.07,lumber:.04,glass_ceramics:.04,aggregates:.04,plastics:.03,electrical_equipment:.05,machinery:.04,motor_fuels:.03,business_services:.07,freight:.04|.31|.5|45/45/10
 retail_ind|handel|retail and wholesale|service|retail:1|electricity:.03,housing:.06,freight:.07,software:.03,business_services:.08,finance:.03|.42|.7|30/57/13
 freight_ind|spedycja i logistyka|freight and logistics|service|freight:1|motor_fuels:.17,aviation_fuel:.04,trucks_buses:.05,vehicle_parts:.03,ships:.03,trains:.02,business_services:.06,electricity:.02|.33|1.4|35/57/8

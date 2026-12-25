@@ -1,0 +1,14 @@
+{
+ "action.economy.disable_plants": "Unieruchom zakłady",
+ "action.economy.disable_plants.desc": "W kraju w stanie wojny niszczy linie produkcyjne, zanim zajmie je wróg. Można to zrobić u siebie albo u sojusznika. Odbudowa trwa lata i kosztuje tyle co nowe zakłady.",
+ "cause.plants_disabled": "Unieruchomione zakłady: {industry}, {region}",
+ "result.plants_disabled": "Zakłady stoją: {industry}, {region}. Zniszczono {share}% mocy.",
+ "event.plants_disabled.title": "Zniszczone zakłady: {region}",
+ "event.plants_disabled.body": "Na polecenie władz {country} zniszczono {share}% mocy w regionie {region}: {industry}. Wróg nie zastanie działających linii.",
+ "why.plants_disabled": "zniszczone zakłady",
+ "warn.ally_plants": "To zakłady sojusznika. Stosunki z nim ucierpią.",
+ "effect.world_output": "Udział w produkcji świata",
+ "effect.rebuild_cost": "Koszt odbudowy",
+ "effect.rebuild_months": "Miesiące odbudowy",
+ "effect.jobs": "Miejsca pracy"
+}

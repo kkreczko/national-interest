@@ -163,6 +163,11 @@ fn firm_of(w: &World, cmd: &Command, k: &str) -> Result<FirmId, String> {
     let ok = w.countries.get(f.country().i()).and_then(|c| c.firms.get(f.idx())).is_some_and(|f| !f.bankrupt);
     if ok { Ok(f) } else { Err("unknown or bankrupt company".into()) }
 }
+fn ruined(d: &GameData, w: &World, cmd: &Command) -> Result<(RegionId, IndustryId, f64), String> {
+    let r = region(d, cmd, "region")?;
+    if r.i() >= w.region_loc.len() { return Err("unknown region".into()); }
+    Ok((r, industry(d, cmd.str("industry")?)?, cmd.num("share")?.clamp(0.1, 1.0)))
+}
 pub fn builder(st: &Stat, c: &Country) -> Option<FirmId> { c.firms.iter().filter(|f| !f.bankrupt && f.industry.i() == st.id.i_construction).max_by(|a, b| a.workers.total_cmp(&b.workers).then(b.id.cmp(&a.id))).map(|f| f.id) }
 pub fn bank_need(st: &Stat, c: &Country) -> f64 { (c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * c.econ.x.bonds.bank)).max(1e-9) }
 fn bank_hole(st: &Stat, c: &Country) -> f64 { (1.05 * bank_need(st, c) - c.econ.ledger.balance(c.econ.bank)).max(0.0) }
@@ -181,6 +186,7 @@ pub fn defs() -> Vec<ActionDef> {
         action("economy.project", "industry", false, vec![param("kind", choice(&KINDS)), optional("region", ParamKind::Region), optional("to", ParamKind::Region), optional("industry", ParamKind::Industry), optional("size", num(0.0, 50000.0, "")), optional("count", num(1.0, 1000.0, "count")), optional("contractor", firm())]),
         action("economy.cancel_project", "industry", false, vec![param("project", num(0.0, 1e6, ""))]),
         action("economy.reserve", "trade", false, vec![param("good", ParamKind::Good), param("weeks", num(-26.0, 26.0, "weeks"))]),
+        action("economy.disable_plants", "industry", false, vec![param("region", ParamKind::Region), param("industry", ParamKind::Industry), param("share", num(0.1, 1.0, "share"))]),
         action("economy.inspect_firm", "finance", false, vec![param("firm", firm())]),
         action("economy.rescue_firm", "finance", false, vec![param("firm", firm()), param("amount", num(0.0, 1e6, "money")), optional("shares", ParamKind::Bool)]),
         action("economy.rescue_bank", "finance", false, vec![param("amount", num(0.0001, 0.1, "gdp"))]),
@@ -236,6 +242,17 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             p.cost.capital = 1.0;
             if q > 0.0 { p.cost.money = q * c.econ.price[g]; if q > 0.15 * c.econ.x.dem[g] * 6.0 * 4.0 { p.warnings.push("warn.price_push".into()); } } else if c.econ.reserves[g] <= 0.0 { return Err("the reserve of this good is empty".into()); }
             p.effects.insert("weeks_after".into(), (c.econ.reserves[g] / c.econ.x.dem[g].max(1e-9) + weeks).max(0.0));
+        }
+        "economy.disable_plants" => {
+            let (r, i, share) = ruined(d, w, cmd)?;
+            let owner = crate::ruin::allowed(w, me, r)?;
+            let v = crate::ruin::weigh(st, d, w, &[r], &[i.i()], share);
+            if v.here <= 0.0 { return Err("nothing of this kind is produced there".into()); }
+            p.cost.capital = 8.0 + 12.0 * share;
+            for (k, x) in [("world_output", v.world), ("rebuild_cost", v.cost * c.econ.m.fx), ("rebuild_months", v.months), ("jobs", -v.workers)] { p.effects.insert(k.into(), x); }
+            p.losers.push((EntityRef::Region(r), -0.8 * share, "why.plants_disabled".into()));
+            for f in w.country(owner).firms.iter().filter(|f| !f.bankrupt && f.industry == i).take(4) { p.losers.push((EntityRef::Firm(f.id), -0.9 * share, "why.plants_disabled".into())); }
+            if owner != me { p.warnings.push("warn.ally_plants".into()); }
         }
         "economy.inspect_firm" => {
             let f = firm_of(w, cmd, "firm")?;
@@ -341,6 +358,20 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             let key = if q > 0.0 { "cause.reserve_buy" } else { "cause.reserve_release" };
             let cause = w.cause(Some(me), key, a.clone(), false);
             Ok(Outcome { cause: Some(cause), key: if q > 0.0 { "result.reserve_buy" } else { "result.reserve_release" }.into(), args: a, ..Default::default() })
+        }
+        "economy.disable_plants" => {
+            let (r, i, share) = ruined(d, w, cmd)?;
+            let owner = crate::ruin::allowed(w, me, r)?;
+            if crate::ruin::weigh(st, d, w, &[r], &[i.i()], share).here <= 0.0 { return Err("nothing of this kind is produced there".into()); }
+            let a = args! {"country" => home, "region" => EntityRef::Region(r), "industry" => EntityRef::Industry(owner, i), "share" => (share * 100.0).round()};
+            let cause = w.cause(Some(me), "cause.plants_disabled", a.clone(), false);
+            crate::ruin::wreck(w, &[r], &[i.i()], share);
+            w.impact(EntityRef::Region(r), -0.8 * share, 0.0, cause);
+            let firms: Vec<FirmId> = w.country(owner).firms.iter().filter(|f| !f.bankrupt && f.industry == i).map(|f| f.id).collect();
+            for f in firms { w.impact(EntityRef::Firm(f), -0.9 * share, 0.0, cause); }
+            if owner != me { w.diplomacy.add_score(me, owner, -20.0 * share); }
+            w.emit(Event::new("plants_disabled", 55.0).country(owner).region(r).cause(cause).args(a.clone()));
+            Ok(Outcome { cause: Some(cause), key: "result.plants_disabled".into(), args: a, ..Default::default() })
         }
         "economy.inspect_firm" => {
             let f = firm_of(w, cmd, "firm")?;
@@ -572,7 +603,7 @@ pub fn projects(st: &Stat, w: &mut World, ctx: &Ctx) {
     }
     let mut moved = false;
     for n in finished { moved |= complete(st, d, w, n); }
-    if moved { net::reroute(st, w, true); }
+    if moved { let risk = crate::lanes::Risk::new(w); net::reroute(st, w, true, &risk); }
     for n in stuck {
         let j = w.network.projects[n].clone();
         let date = w.date;
@@ -638,7 +669,7 @@ fn state_firm(st: &Stat, d: &GameData, c: &mut Country, i: IndustryId, region: R
 }
 fn add_plant(c: &mut Country, region: u16, i: IndustryId, owner: Option<FirmId>, capacity: f64) {
     let tfp = { let (a, b) = c.econ.plants.iter().filter(|p| p.industry == i).fold((0.0, 0.0), |s, p| (s.0 + p.tfp * p.capacity, s.1 + p.capacity)); if b > 0.0 { a / b } else { c.econ.x.tfp_index.max(1.0) } };
-    match c.econ.plants.iter_mut().find(|p| p.region == region && p.industry == i && p.owner == owner) { Some(p) => p.capacity += capacity, None => c.econ.plants.push(Plant { region, industry: i, owner, capacity, tfp, workers: 0.0, utilization: 0.0, profit: 0.0, building: 0.0 }) }
+    match c.econ.plants.iter_mut().find(|p| p.region == region && p.industry == i && p.owner == owner) { Some(p) => p.capacity += capacity, None => c.econ.plants.push(Plant { region, industry: i, owner, capacity, tfp, workers: 0.0, utilization: 0.0, profit: 0.0, building: 0.0, fitting: 0.0, broken: 0.0 }) }
 }
 
 fn complete(st: &Stat, d: &GameData, w: &mut World, n: usize) -> bool {

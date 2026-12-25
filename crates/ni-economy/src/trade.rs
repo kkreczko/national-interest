@@ -1,4 +1,4 @@
-use crate::{net, stat::*};
+use crate::{lanes::{self, Risk}, net, stat::*};
 use ni_core::prelude::*;
 use rayon::prelude::*;
 use std::collections::BTreeSet;
@@ -50,20 +50,31 @@ impl Bans {
 
 pub fn find_route(routes: &[Route], from: CountryId, cargo: Cargo, to: CountryId) -> Option<usize> { routes.binary_search_by(|r| (r.from, r.cargo, r.to).cmp(&(from, cargo, to))).ok() }
 
-pub struct Way { pub open: f64, pub cost: f64, pub toll: f64, pub lng: f64, pub main: Option<usize>, pub alt: Option<usize> }
+#[derive(Default)]
+pub struct Way { pub open: f64, pub cost: f64, pub toll: f64, pub risk: f64, pub lost: f64, pub lng: f64, pub air: f64, pub main: Option<usize>, pub alt: Option<usize> }
+fn pass(r: &Route, g: usize) -> f64 { r.open * (1.0 - r.stop) * (1.0 - lanes::late(r)) * r.held.iter().find(|h| h.0.i() == g).map_or(1.0, |h| 1.0 - h.1) }
 pub fn way(st: &Stat, w: &World, from: CountryId, to: CountryId, g: usize) -> Way {
-    let Some(cargo) = st.cargo(g) else { return Way { open: 1.0, cost: 0.0, toll: 0.0, lng: 0.0, main: None, alt: None } };
+    let Some(cargo) = st.cargo(g) else { return Way { open: 1.0, ..Default::default() } };
     let r = find_route(&w.trade.routes, from, cargo, to);
     let get = |i: Option<usize>| i.map(|i| &w.trade.routes[i]).filter(|r| r.open > 0.0 && r.cost < 1e9);
-    if cargo != Cargo::PipeGas { return match get(r) { Some(x) => Way { open: x.open, cost: x.cost, toll: x.toll, lng: 0.0, main: r, alt: None }, None => Way { open: 0.0, cost: 0.0, toll: 0.0, lng: 0.0, main: r, alt: None } }; }
+    if cargo != Cargo::PipeGas {
+        let sea = get(r).map_or(Way::default(), |x| Way { open: pass(x, g), cost: x.cost, toll: x.toll, risk: x.risk, lost: x.lost, ..Default::default() });
+        let fly = if cargo == Cargo::General && sea.open < 0.98 { st.fly[g] * lanes::sky(w, from) * lanes::sky(w, to) } else { 0.0 };
+        let wing = (1.0 - sea.open).max(0.0) * fly;
+        if wing <= 0.0 { return Way { main: r, ..sea }; }
+        let open = sea.open + wing;
+        let k = sea.open / open;
+        return Way { open, cost: k * sea.cost + (1.0 - k) * lanes::AIR, toll: k * sea.toll, risk: k * sea.risk, lost: k * sea.lost, lng: 0.0, air: 1.0 - k, main: r, alt: None };
+    }
     let sea = find_route(&w.trade.routes, from, Cargo::Lng, to);
-    let pipe = get(r).map_or((0.0, 0.0), |x| (x.open, x.cost));
+    let pipe = get(r).map_or((0.0, 0.0), |x| (pass(x, g), x.cost));
     let toll = get(r).map_or(0.0, |x| x.toll);
     let (a, b) = (&w.country(from).econ.x, &w.country(to).econ.x);
     let limit = |cap: f64, need: f64| if need <= cap { 1.0 } else { cap / need.max(1e-12) };
-    let ship = get(sea).map_or((0.0, 0.0), |x| ((1.0 - pipe.0) * x.open * limit(a.lng_out, a.lng_need[1]).min(limit(b.lng_in, b.lng_need[0])), x.cost));
+    let ship = get(sea).map_or((0.0, 0.0), |x| ((1.0 - pipe.0) * pass(x, g) * limit(a.lng_out, a.lng_need[1]).min(limit(b.lng_in, b.lng_need[0])), x.cost));
     let open = pipe.0 + ship.0;
-    Way { open, cost: if open > 0.0 { (pipe.0 * pipe.1 + ship.0 * ship.1) / open } else { 0.0 }, toll: if open > 0.0 { toll * pipe.0 / open } else { 0.0 }, lng: if open > 0.0 { ship.0 / open } else { 0.0 }, main: r, alt: sea }
+    let (risk, lost) = get(sea).map_or((0.0, 0.0), |x| if open > 0.0 { (x.risk * ship.0 / open, x.lost * ship.0 / open) } else { (0.0, 0.0) });
+    Way { open, risk, lost, air: 0.0, cost: if open > 0.0 { (pipe.0 * pipe.1 + ship.0 * ship.1) / open } else { 0.0 }, toll: if open > 0.0 { toll * pipe.0 / open } else { 0.0 }, lng: if open > 0.0 { ship.0 / open } else { 0.0 }, main: r, alt: sea }
 }
 
 pub fn offer(st: &Stat, w: &World, e: usize, g: usize) -> f64 {
@@ -82,15 +93,15 @@ pub fn landed(st: &Stat, w: &World, bans: &Bans, tariff: f64, c: usize, e: usize
     (fob, duty, tonnes * cost * imp.x.haul * crate::growth::gain(&imp.x, crate::growth::Gain::Haul) / 1e6 * imp.m.fx * imp.price[st.id.freight].max(0.2 * imp.x.price0[st.id.freight] * imp.m.cpi) / imp.m.fx.max(1e-9))
 }
 
-fn sensitive(d: &GameData, g: usize) -> bool { matches!(d.goods[g].id.as_str(), "semiconductors" | "advanced_weapons" | "aircraft" | "robots" | "instruments" | "nuclear_fuel" | "drones" | "military_vehicles" | "warships" | "composites") }
+fn sensitive(d: &GameData, g: usize) -> bool { matches!(d.goods[g].id.as_str(), "semiconductors" | "advanced_chips" | "chip_equipment" | "advanced_weapons" | "aircraft" | "robots" | "instruments" | "nuclear_fuel" | "drones" | "military_vehicles" | "warships" | "composites") }
 
-pub struct Shipped { bill: Vec<f64>, duty: Vec<f64>, freight: Vec<f64>, qty: Vec<f64>, by: Vec<(u16, u16, f64, f64, f64)>, routes: Vec<(usize, f64, f64)>, usd: f64, lng: Vec<(u16, f64)> }
+pub struct Shipped { rise: Vec<f64>, bill: Vec<f64>, duty: Vec<f64>, freight: Vec<f64>, qty: Vec<f64>, by: Vec<(u16, u16, f64, f64, f64)>, routes: Vec<(usize, f64, f64)>, usd: f64, lng: Vec<(u16, f64)> }
 
 pub fn ship(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, frozen: bool) {
     let tariff = d.policy("tariff_general");
     let wr = &*w;
     let res: Vec<Shipped> = (0..wr.countries.len()).into_par_iter().map(|c| {
-        let mut s = Shipped { bill: vec![0.0; st.ng], duty: vec![0.0; st.ng], freight: vec![0.0; st.ng], qty: vec![0.0; st.ng], by: vec![], routes: vec![], usd: 0.0, lng: vec![] };
+        let mut s = Shipped { rise: vec![0.0; st.ng], bill: vec![0.0; st.ng], duty: vec![0.0; st.ng], freight: vec![0.0; st.ng], qty: vec![0.0; st.ng], by: vec![], routes: vec![], usd: 0.0, lng: vec![] };
         let me = &wr.countries[c];
         let t = me.policy(tariff);
         for g in 0..st.ng {
@@ -102,10 +113,11 @@ pub fn ship(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, frozen: bool) {
                 let (fob, duty, freight) = landed(st, wr, bans, t, c, e.i(), g, way.cost, evade);
                 let fob = contract_price(wr, *e, me.id, g).map_or(fob, |p| fob * 0.3 + 0.7 * p * me.econ.m.fx);
                 let kept = if st.illegal[g] { 1.0 - me.econ.x.shadow.interdiction } else { 1.0 - bans.friction(c, e.i()).max(0.0) };
-                s.qty[g] += q * kept;
+                s.qty[g] += q * kept * (1.0 - way.lost);
+                s.rise[g] += q * wr.country(*e).econ.x.lift.get(g).copied().unwrap_or(0.0);
                 s.bill[g] += fob * q * (1.0 + way.toll);
                 s.duty[g] += duty * q;
-                s.freight[g] += freight * q;
+                s.freight[g] += (freight + way.risk * fob) * q;
                 let usd = fob * q / me.econ.m.fx;
                 let raw = st.sigma[g] >= 3.5;
                 let seller = &wr.country(*e).econ;
@@ -113,7 +125,7 @@ pub fn ship(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, frozen: bool) {
                 s.by.push((e.0, g as u16, q, usd, q * kept));
                 if !st.illegal[g] { s.usd += usd * (1.0 + way.toll); }
                 let load = if g == st.id.electricity { q * wr.country(*e).econ.x.gwh } else { q * st.tonnes[g] / 1000.0 };
-                if let Some(r) = way.main { s.routes.push((r, load * (1.0 - way.lng), usd * (1.0 - way.lng))); }
+                if let Some(r) = way.main { s.routes.push((r, load * (1.0 - way.lng - way.air), usd * (1.0 - way.lng - way.air))); }
                 if let Some(r) = way.alt && way.lng > 0.0 { s.routes.push((r, load * way.lng, usd * way.lng)); s.lng.push((e.0, q * way.lng)); }
             }
         }
@@ -134,6 +146,7 @@ pub fn ship(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, frozen: bool) {
             me.econ.x.import_bill[g] = s.bill[g];
             me.econ.x.import_duty[g] = s.duty[g];
             me.econ.x.import_freight[g] = s.freight[g];
+            if q > 0.0 && !frozen { let x = &mut me.econ.x; if x.rise.len() != st.ng { x.rise = vec![0.0; st.ng]; } x.rise[g] = 0.5 * x.rise[g] + 0.5 * s.rise[g] / q; }
             if q > 0.0 { let l = (s.bill[g] + s.duty[g] + s.freight[g]) / q; let x = &mut me.econ.x.landed[g]; *x = if *x > 0.0 { *x * 0.5 + l * 0.5 } else { l }; }
             if st.storable[g] && sent > 0.0 {
                 me.econ.x.book.imported[g] += q;
@@ -178,9 +191,12 @@ fn load_network(w: &mut World, frozen: bool) {
         if matches!(e.mode, Mode::Road | Mode::Rail) { for x in [e.a, e.b] { let x = x as usize; if x < n && cap[x] > 0.0 { use_[i] += 0.5 * ship[x] * e.capacity * net::usable(e) / cap[x]; } } }
     }
     for (e, u) in w.network.edges.iter_mut().zip(use_) { let l = if e.capacity > 0.0 { u / e.capacity } else { 0.0 }; e.load += (l - e.load) * 0.5; }
-    let (edges, regions) = (&w.network.edges, w.network.regions);
     if frozen { return; }
+    let edges = &w.network.edges;
+    let regions = w.network.regions;
+    let rate = [w.lanes.fleets[0].rate, w.lanes.fleets[1].rate];
     w.trade.routes.par_iter_mut().for_each(|r| {
+        r.late = (r.late - lanes::late(r)).max(0.0);
         if r.edges.is_empty() { return; }
         let (mut open, mut cost) = (1.0f64, 0.0);
         for i in &r.edges {
@@ -188,7 +204,7 @@ fn load_network(w: &mut World, frozen: bool) {
             let u = net::usable(e);
             let hard = if matches!(e.mode, Mode::PipelineOil | Mode::PipelineGas | Mode::Power) { 1.0 } else { 1.4 };
             open = open.min(if u <= 0.0 { 0.0 } else { (r.open.max(0.03) * (hard * u / e.load.max(1e-6)).min(1.25)).clamp(0.02, 1.0) });
-            cost += net::edge_cost(r.cargo, e, regions).unwrap_or(0.0) * (1.0 + 1.2 * (e.load / u.max(0.05) - 0.9).clamp(0.0, 1.8));
+            cost += net::edge_cost(r.cargo, e, regions).unwrap_or(0.0) * if e.mode == Mode::Sea { rate[lanes::class(r.cargo)] } else { 1.0 } * (1.0 + 1.2 * (e.load / u.max(0.05) - 0.9).clamp(0.0, 1.8));
         }
         r.open = if open <= 0.0 { 0.0 } else { r.open + (open - r.open) * 0.35 };
         r.cost = cost;
@@ -210,13 +226,16 @@ pub fn order(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, choose: bool) 
                 let mut o = q * *s as f64 * if st.roaming[g] { (1.0 - me.econ.x.felt().borders) * (1.0 - wr.country(*e).econ.x.felt().borders) } else { 1.0 };
                 if let Some(k) = wr.trade.contracts.iter().find(|k| k.from == *e && k.to == me.id && k.good.i() == g && k.until > wr.date) { o = o.max(k.weekly); }
                 if bans.banned(c, e.i(), g) { o = o.min(q * evasion(wr, *e)); }
-                if way.alt.is_some() { let pipe = way.main.map_or(0.0, |r| if wr.trade.routes[r].cost < 1e9 { wr.trade.routes[r].open } else { 0.0 }); lng += o * (1.0 - pipe); }
+                if way.alt.is_some() { let pipe = way.main.map_or(0.0, |r| if wr.trade.routes[r].cost < 1e9 { pass(&wr.trade.routes[r], g) } else { 0.0 }); lng += o * (1.0 - pipe); }
                 short += o * (1.0 - way.open);
                 (o * way.open) as f32
             }).collect::<Vec<f32>>()
         }).collect();
         (p, lng, short)
     }).collect();
+    let mut plans = plans;
+    outbid(st, w, &mut plans);
+    let plans = plans;
     let mut need = vec![0.0; w.countries.len()];
     let mut orders = vec![vec![0.0; st.ng]; w.countries.len()];
     for (c, (p, _, _)) in plans.iter().enumerate() {
@@ -224,6 +243,23 @@ pub fn order(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, choose: bool) 
     }
     for (c, (o, n)) in w.countries.iter_mut().zip(orders.into_iter().zip(need)) { c.econ.x.ex_order = o; c.econ.x.lng_need[1] = n; }
     w.trade.plan = plans.into_iter().enumerate().map(|(c, (p, lng, _))| { w.countries[c].econ.x.lng_need[0] = lng; p }).collect();
+}
+
+fn outbid(st: &Stat, w: &World, plans: &mut [(Vec<Vec<f32>>, f64, f64)]) {
+    let bid: Vec<Vec<f64>> = w.countries.iter().map(|c| (0..st.ng).map(|g| c.econ.price[g] / c.econ.m.fx.max(1e-12)).collect()).collect();
+    for g in (0..st.ng).filter(|g| st.storable[*g] && !st.illegal[*g]) {
+        let tight: Vec<bool> = w.countries.iter().map(|c| c.econ.x.ex_order[g] > 1e-9 && c.econ.x.ex_fill[g] < 0.97).collect();
+        if !tight.iter().any(|t| *t) { continue; }
+        let mut sum = vec![(0.0, 0.0); w.countries.len()];
+        for (c, p) in plans.iter().enumerate() { for ((e, _), q) in w.trade.shares[c][g].iter().zip(&p.0[g]) { if tight[e.i()] { sum[e.i()].0 += *q as f64; sum[e.i()].1 += *q as f64 * bid[c][g]; } } }
+        for (c, p) in plans.iter_mut().enumerate() {
+            for ((e, _), q) in w.trade.shares[c][g].iter().zip(&mut p.0[g]) {
+                let (all, paid) = sum[e.i()];
+                if !tight[e.i()] || paid <= 0.0 { continue; }
+                *q *= (bid[c][g] * all / paid).clamp(0.25, 1.0 / w.countries[e.i()].econ.x.ex_fill[g].max(0.25)) as f32;
+            }
+        }
+    }
 }
 
 pub fn evasion(w: &World, e: CountryId) -> f64 { 0.02 + 0.08 * w.country(e).econ.x.shadow.transit }
@@ -236,7 +272,7 @@ pub fn score(st: &Stat, d: &GameData, w: &World, bans: &Bans, tariff: f64, c: us
     let (a, b, f) = landed(st, w, bans, tariff, c, e, g, way.cost, evade);
     let x = &them.econ.x;
     let rel = w.diplomacy.rel(me.id, them.id);
-    let mut s = pref * ((a * (1.0 + way.toll) * (-x.chase.worth).exp() + b + f) / (1.0 - bans.friction(c, e)) / me.econ.m.fx).max(1e-3).powf(-st.sigma[g]) * x.knowhow[st.makers[g][0].0].powf(1.5) * x.range.max(0.01) * (0.006 * (rel.score - rel.base)).exp() * (0.15 + 0.85 * way.open) * (0.1 + 0.9 * x.ex_fill[g]);
+    let mut s = pref * ((a * (1.0 + way.toll + way.risk) * (-x.chase.worth).exp() + b + f) / (1.0 - bans.friction(c, e)) / me.econ.m.fx).max(1e-3).powf(-st.sigma[g]) * x.knowhow[st.makers[g][0].0].powf(1.5) * x.range.max(0.01) * (0.006 * (rel.score - rel.base)).exp() * (0.02 + 0.98 * way.open) * (0.1 + 0.9 * x.ex_fill[g]);
     if let Some(k) = &bans.gates { s *= k.factor(st, c, e, g); }
     if evade { s *= evasion(w, them.id); }
     if bans.tech(c, e) && sensitive(d, g) { s *= 0.15; }
@@ -295,8 +331,13 @@ fn choose_suppliers(st: &Stat, d: &GameData, w: &mut World, bans: &Bans) {
     for (a, b, c) in new { s.push(a); p.push(b); added |= c; }
     w.trade.shares = s;
     w.trade.pref = p;
+    lanes::month(w);
+    let risk = Risk::new(w);
     let choked = w.trade.routes.iter().any(|r| r.load > 0.0 && r.open < 0.9 && !r.edges.is_empty());
-    if added || choked || net::stamp(&w.network) ^ w.borders.stamp() != w.trade.net_stamp { net::reroute(st, w, true); }
+    let days: std::collections::BTreeMap<_, _> = w.trade.routes.iter().map(|r| ((r.from, r.cargo, r.to), r.days)).collect();
+    let shaken = !risk.calm() || w.trade.routes.iter().any(|r| r.risk > 0.0 || r.stop > 0.0);
+    if added || choked || shaken || net::stamp(&w.network) ^ w.borders.stamp() != w.trade.net_stamp { net::reroute(st, w, true, &risk); net::spread(st, w, &risk, 3); }
+    lanes::assess(st, w, &risk, &days);
 }
 
 pub fn bilateral(st: &Stat, d: &GameData, w: &World, s: &mut [crate::calib::Solved]) {

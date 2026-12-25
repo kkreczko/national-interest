@@ -1,0 +1,28 @@
+{
+ "2000": {
+  "advanced_chips": {"USA": 0.35, "JPN": 0.2, "TWN": 0.17, "DEU": 0.08, "KOR": 0.07, "FRA": 0.03, "IRL": 0.04, "ISR": 0.03, "SGP": 0.03},
+  "semiconductors": {"USA": 0.19, "JPN": 0.17, "KOR": 0.13, "TWN": 0.22, "CHN": 0.02, "DEU": 0.095, "FRA": 0.045, "ITA": 0.035, "GBR": 0.025, "NLD": 0.015, "AUT": 0.015, "IRL": 0.01, "SGP": 0.018, "MYS": 0.007, "ISR": 0.005},
+  "chip_equipment": {"USA": 0.48, "JPN": 0.37, "NLD": 0.09, "DEU": 0.03, "KOR": 0.01, "GBR": 0.01, "AUT": 0.005, "ISR": 0.005}
+ },
+ "2008": {
+  "advanced_chips": {"USA": 0.36, "TWN": 0.27, "JPN": 0.1, "DEU": 0.08, "KOR": 0.07, "IRL": 0.05, "ISR": 0.04, "SGP": 0.03},
+  "semiconductors": {"USA": 0.1111, "JPN": 0.1919, "KOR": 0.1566, "TWN": 0.2273, "CHN": 0.1061, "DEU": 0.0566, "FRA": 0.0242, "ITA": 0.0192, "GBR": 0.0101, "NLD": 0.0081, "AUT": 0.0091, "IRL": 0.004, "SGP": 0.0505, "MYS": 0.0162, "ISR": 0.0091},
+  "chip_equipment": {"USA": 0.46, "JPN": 0.33, "NLD": 0.14, "DEU": 0.03, "KOR": 0.02, "AUT": 0.005, "ISR": 0.01, "SGP": 0.005}
+ },
+ "2014": {
+  "advanced_chips": {"USA": 0.38, "TWN": 0.31, "KOR": 0.16, "DEU": 0.04, "IRL": 0.05, "ISR": 0.05, "CHN": 0.01},
+  "semiconductors": {"USA": 0.1126, "JPN": 0.174, "KOR": 0.1535, "TWN": 0.2303, "CHN": 0.1382, "DEU": 0.0502, "FRA": 0.0194, "ITA": 0.0154, "GBR": 0.0061, "NLD": 0.0072, "AUT": 0.0092, "IRL": 0.002, "SGP": 0.0553, "MYS": 0.0184, "ISR": 0.0082},
+  "chip_equipment": {"USA": 0.46, "JPN": 0.3, "NLD": 0.16, "DEU": 0.025, "KOR": 0.03, "AUT": 0.005, "ISR": 0.01, "SGP": 0.005, "CHN": 0.005}
+ },
+ "2022": {
+  "advanced_chips": {"TWN": 0.68, "USA": 0.12, "KOR": 0.12, "CHN": 0.06, "IRL": 0.01, "ISR": 0.01},
+  "semiconductors": {"USA": 0.104, "CHN": 0.19, "TWN": 0.175, "KOR": 0.203, "JPN": 0.183, "DEU": 0.036, "FRA": 0.014, "ITA": 0.01, "NLD": 0.005, "AUT": 0.007, "IRL": 0.002, "GBR": 0.003, "SGP": 0.047, "MYS": 0.015, "ISR": 0.006},
+  "chip_equipment": {"USA": 0.41, "JPN": 0.31, "NLD": 0.17, "KOR": 0.04, "CHN": 0.03, "DEU": 0.02, "AUT": 0.005, "ISR": 0.01, "SGP": 0.005}
+ },
+ "2027": {
+  "advanced_chips": {"TWN": 0.55, "USA": 0.22, "KOR": 0.08, "CHN": 0.09, "IRL": 0.025, "ISR": 0.02, "JPN": 0.015},
+  "semiconductors": {"USA": 0.1, "CHN": 0.24, "TWN": 0.16, "KOR": 0.195, "JPN": 0.165, "DEU": 0.039, "FRA": 0.012, "ITA": 0.01, "NLD": 0.004, "AUT": 0.007, "IRL": 0.002, "GBR": 0.003, "SGP": 0.045, "MYS": 0.013, "ISR": 0.005},
+  "chip_equipment": {"USA": 0.37, "JPN": 0.26, "NLD": 0.21, "CHN": 0.08, "KOR": 0.04, "DEU": 0.02, "AUT": 0.005, "ISR": 0.01, "SGP": 0.005}
+ },
+ "spare_pumping": {"SAU": 0.2, "ARE": 0.2, "KWT": 0.12, "IRQ": 0.06}
+}

@@ -27,6 +27,35 @@ pub fn taking(o: &ni_core::model::forces::Occupation) -> (f64, f64) {
     ((work * (1.0 - 0.8 * o.resistance) * (0.7 + 0.6 * o.collaboration)).clamp(0.02, 0.9), cut)
 }
 
+fn reach(st: &Stat, w: &World, of: usize, by: CountryId, g: usize) -> f64 {
+    let (c, b) = (&w.countries[of], w.country(by));
+    let mu = c.econ.x.mu[g].clamp(0.0, 1.0);
+    let made = |only: bool| c.econ.plants.iter().filter(|p| st.makers[g].iter().any(|m| m.0 == p.industry.i()) && (!only || c.regions[p.region as usize].occupied_by == Some(by))).map(|p| p.capacity).sum::<f64>();
+    let all = made(false);
+    let near = if all > 0.0 { made(true) / all } else { 0.0 };
+    let list = &w.trade.shares[of][g];
+    let far: f64 = list.iter().map(|(e, s)| f64::from(*s) * if *e == by { 1.0 } else { crate::trade::way(st, w, *e, by, g).open }).sum::<f64>() / list.iter().map(|v| f64::from(v.1)).sum::<f64>().max(1e-9);
+    let direct = (1.0 - mu) * near + mu * far.min(1.0);
+    let world: f64 = w.countries.iter().map(|c| c.econ.x.output[..].iter().enumerate().filter(|(i, _)| st.makers[g].iter().any(|m| m.0 == *i)).map(|v| v.1).sum::<f64>()).sum();
+    let own: f64 = st.makers[g].iter().map(|m| b.econ.x.output[m.0]).sum();
+    (direct + (1.0 - direct) * (own / world.max(1e-9))).clamp(0.0, 1.0)
+}
+
+pub struct Taken { pub inputs: f64, pub staff: f64, pub scarce: Option<usize> }
+pub fn taken(st: &Stat, d: &GameData, w: &World, o: &ni_core::model::forces::Occupation, i: usize) -> Taken {
+    let of = w.region_loc[o.region.i()].0.i();
+    let months = f64::from(w.date.0 - o.since.0).max(0.0);
+    let mut t = Taken { inputs: 1.0, staff: taking(o).0.powf(1.0 + d.industries[i].skills[2]), scarce: None };
+    for (g, _) in &d.industries[i].inputs {
+        let g = g.i();
+        if !st.storable[g] || st.crit[g] < 1.0 { continue; }
+        let left = (1.0 - months * 4.0 / st.cover[g].max(0.1)).max(0.0);
+        let v = reach(st, w, of, o.by, g).max(left);
+        if v < t.inputs { t.inputs = v; t.scarce = Some(g); }
+    }
+    t
+}
+
 fn spoils(st: &Stat, d: &GameData, w: &mut World) {
     for c in &mut w.countries { c.econ.x.spoils = [0.0; 2]; }
     let list = w.warfare.occupations.clone();
@@ -34,14 +63,18 @@ fn spoils(st: &Stat, d: &GameData, w: &mut World) {
         let (ci, ri) = w.region_loc[o.region.i()];
         let (ci, ri) = (ci.i(), ri as usize);
         if ci == o.by.i() || w.countries[ci].regions[ri].occupied_by != Some(o.by) { continue; }
-        let (work, cut) = taking(o);
+        let cut = taking(o).1;
+        let kinds: std::collections::BTreeSet<usize> = w.countries[ci].econ.plants.iter().filter(|p| p.region as usize == ri).map(|p| p.industry.i()).collect();
+        let runs: std::collections::BTreeMap<usize, f64> = kinds.into_iter().map(|i| { let t = taken(st, d, w, o, i); (i, t.staff * t.inputs) }).collect();
         let c = &mut w.countries[ci];
+        let lit = wired(&c.econ.x, ri);
         let whole = 1.0 - 0.8 * c.regions[ri].damage;
         let mut goods = vec![0.0; st.ng];
         let mut worth = 0.0;
         for p in c.econ.plants.iter_mut().filter(|p| p.region as usize == ri) {
             let i = p.industry.i();
             if st.sec[i] == Sec::Illegal { continue; }
+            let work = runs[&i] * lit;
             p.utilization = work * whole;
             for (k, (g, _)) in d.industries[i].outputs.iter().enumerate() {
                 let q = p.capacity * c.econ.x.mix[i][k] * work * whole * 4.0;

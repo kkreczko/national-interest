@@ -66,8 +66,8 @@ fn rates(e: &mut Econ) -> Cells<'_> {
     let mut o: Cells = vec![];
     cells!(o, By::Dem, true; price, &mut x.landed, &mut x.price_prev);
     cells!(o, By::Make, true; &mut x.pd);
-    cells!(o, By::Dem, false; &mut x.landed0, &mut x.price0, &mut x.fill, &mut x.rivals, &mut x.norm);
-    cells!(o, By::Make, false; &mut x.payout, &mut x.ex_fill, &mut x.load);
+    cells!(o, By::Dem, false; &mut x.landed0, &mut x.price0, &mut x.fill, &mut x.rivals, &mut x.norm, &mut x.rise, &mut x.short);
+    cells!(o, By::Make, false; &mut x.lift, &mut x.payout, &mut x.ex_fill, &mut x.load);
     cells!(o, By::Pop, false; &mut x.gamma, &mut x.beta, &mut x.cpi_base, one(&mut m.gini), one(&mut x.homes.fixed), one(&mut x.homes.owners), one(&mut x.shadow.undeclared), one(&mut x.shadow.undeclared0), one(&mut x.shadow.organized0), one(&mut x.shadow.organized), one(&mut x.shadow.transit));
     cells!(o, By::Out, false; &mut x.intensity, &mut x.intensity0, &mut x.invest_tilt, one(&mut x.welfare_cov), one(&mut x.other_exp), one(&mut x.logistics0), one(&mut x.haul), one(&mut x.gwh));
     cells!(o, By::Ind, false; &mut x.knowhow, &mut x.margin, &mut x.margin0, &mut x.outlook, &mut x.infeed, &mut x.cost0, &mut x.va_base, &mut x.busy, &mut x.run0, &mut x.lever);
@@ -552,7 +552,8 @@ pub fn change(st: &Stat, w: &mut World, ctx: &Ctx, ch: &Change) {
     for p in &mut w.network.projects { if !p.done && !p.cancelled && p.owner == a && (ch.ended || ch.has(p.region)) { p.owner = b; for v in [&mut p.cost, &mut p.spent, &mut p.price] { *v *= k; } } }
     w.rename_firms(&yard.map);
     commerce(st, w, ch, &before, &moved, &rest);
-    net::reroute(st, w, true);
+    let risk = crate::lanes::Risk::new(w);
+    net::reroute(st, w, true, &risk);
     let bans = trade::Bans::new(d, w);
     for c in [a, b] { if w.country(c).alive() { anchor(st, d, w, &bans, c.i()); } }
     trade::order(st, d, w, &bans, false);

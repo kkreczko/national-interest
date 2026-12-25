@@ -206,6 +206,7 @@ fn stock_pools(st: &Stat, w: &mut World, held: &[Vec<f64>]) {
 
 fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
     let d = ctx.data;
+    net::fit(st, w, d.start);
     for e in &mut w.network.edges { if e.load > 0.85 && net::usable(e) > 0.0 { let k = e.load / 0.85; e.capacity *= k; e.load /= k; } }
     for c in &mut w.countries { let x = &mut c.econ.x; x.lng_in = x.lng_need[0] * 1.3 + 1e-6 * x.dem[st.id.gas]; x.lng_out = x.lng_need[1] * 1.3; }
     let bans = trade::Bans::new(d, w);
@@ -399,6 +400,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     crate::effects::embargoes(d, w);
     crate::fiscal::union(d, w);
     crate::fiscal::access(d, w);
+    crate::lanes::mend(w);
     crate::havoc::month(st, d, w);
     let late = crate::credit::month(w);
     let origins = w.market.origins.clone();

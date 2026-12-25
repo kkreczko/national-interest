@@ -270,7 +270,7 @@ fn lever(s: &mut Sum, p: usize, old: &[f64], new: &[f64]) {
         calib::gov_demand(st, d, old, |_, _, _| {}, |g, a, _| b[g] -= a);
         for g in 0..st.ng { let a = (v[g] + b[g]) * y; if a.abs() > 1e-6 * y { s.makers(g, a * 0.3, "why.state_orders"); } }
     } else if p == q.export_controls {
-        for k in ["chip_ind", "aerospace", "advanced_arms", "nuclear_fuel_ind"] { let i = d.industry(k).i(); let sold: f64 = d.industries[i].outputs.iter().map(|(g, _)| c.econ.exports[g.i()] * c.econ.price[g.i()]).sum::<f64>() * WEEKS_PER_YEAR; s.industry(i, -dv * sold * 0.12, "why.lost_market"); }
+        for k in ["chip_ind", "advanced_chip_ind", "chip_tools_ind", "aerospace", "advanced_arms", "nuclear_fuel_ind"] { let i = d.industry(k).i(); let sold: f64 = d.industries[i].outputs.iter().map(|(g, _)| c.econ.exports[g.i()] * c.econ.price[g.i()]).sum::<f64>() * WEEKS_PER_YEAR; s.industry(i, -dv * sold * 0.12, "why.lost_market"); }
     } else if p == q.private_healthcare { s.push(EntityRef::Industry(c.id, IndustryId(st.id.i_health as u16)), dv * 0.3, 0.0, "why.new_market"); }
     else if p == q.alcohol_control { s.industry(d.industry("beverage_ind").i(), -dv * x.ind_avg[d.industry("beverage_ind").i()].revenue * 12.0 * 0.04, "why.regulation"); }
 }

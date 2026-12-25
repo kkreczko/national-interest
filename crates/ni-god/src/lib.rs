@@ -2,6 +2,7 @@ mod conflict;
 mod disease;
 mod goods;
 mod land;
+mod lanes;
 mod money;
 mod nature;
 mod news;

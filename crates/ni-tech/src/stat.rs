@@ -22,7 +22,7 @@ pub struct Stat {
 }
 pub struct Policies { pub research: PolicyId, pub hightech: PolicyId, pub military: PolicyId, pub controls: PolicyId, pub foreign: PolicyId, pub anticorruption: PolicyId, pub regulation: PolicyId, pub engineering: PolicyId, pub cyber: PolicyId }
 
-pub const TECH_GOODS: [&str; 9] = ["semiconductors", "computers", "telecom_equipment", "instruments", "robots", "machinery", "aircraft", "electrical_equipment", "advanced_weapons"];
+pub const TECH_GOODS: [&str; 11] = ["semiconductors", "advanced_chips", "chip_equipment", "computers", "telecom_equipment", "instruments", "robots", "machinery", "aircraft", "electrical_equipment", "advanced_weapons"];
 
 fn weights(v: &Value) -> Weights { v.as_object().into_iter().flatten().filter_map(|(k, x)| Some((field(k)?, x.as_f64()?))).collect() }
 fn pairs(v: &Value) -> Vec<(String, f64)> { v.as_object().into_iter().flatten().filter_map(|(k, x)| Some((k.clone(), x.as_f64()?))).collect() }

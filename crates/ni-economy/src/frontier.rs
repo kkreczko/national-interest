@@ -1,4 +1,4 @@
-use crate::{net::{self, Graph}, stat::Stat};
+use crate::{lanes::Risk, net::{self, Graph}, stat::Stat};
 use ni_core::prelude::*;
 use rayon::prelude::*;
 use std::{cmp::Reverse, collections::BinaryHeap};
@@ -30,10 +30,11 @@ impl Land<'_> {
     }
 }
 
-pub fn charge(w: &World, from: CountryId, to: CountryId, edges: &[u32], dense: f64, p: &Rules, crowd: &[f64]) -> Option<(f64, f64)> {
-    if p.free() { return Some((0.0, 0.0)); }
-    let land = Land { w, regions: w.network.regions };
+pub fn charge(w: &World, risk: &Risk, (from, to): (CountryId, CountryId), edges: &[u32], dense: f64, p: &Rules, crowd: &[f64]) -> Option<(f64, f64)> {
     let mut sum = (0.0, 0.0);
+    if risk.marked(edges) { sum.1 = edges.iter().map(|i| risk.extra(w, *i, from, to).price(w.network.edges[*i as usize].mode, dense)).sum(); }
+    if p.free() { return Some(sum); }
+    let land = Land { w, regions: w.network.regions };
     for (u, v) in w.trail(from, edges) { let x = land.step(p, from, to, u, v, dense, crowd)?; sum.0 += x.0; sum.1 += x.1; }
     Some(sum)
 }
@@ -55,7 +56,8 @@ fn used(w: &World) -> Vec<(f64, Option<f64>)> {
     out
 }
 
-fn search(w: &World, g: &Graph, sources: &[u16], from: CountryId, p: &Rules, dense: f64, crowd: &[f64]) -> (Vec<f64>, Vec<(u16, u32)>) {
+#[allow(clippy::too_many_arguments)]
+fn search(w: &World, risk: &Risk, g: &Graph, sources: &[u16], from: CountryId, to: Option<CountryId>, p: &Rules, dense: f64, crowd: &[f64]) -> (Vec<f64>, Vec<(u16, u32)>) {
     let land = Land { w, regions: w.network.regions };
     let mut dist = vec![f64::INFINITY; g.adj.len()];
     let mut prev = vec![(u16::MAX, u32::MAX); g.adj.len()];
@@ -67,34 +69,35 @@ fn search(w: &World, g: &Graph, sources: &[u16], from: CountryId, p: &Rules, den
         if k > key(du) { continue; }
         for (v, e, c) in &g.adj[u as usize] {
             let Some((_, more)) = land.step(p, from, from, u, *v, dense, crowd) else { continue };
-            let nd = du + c + more;
+            let nd = du + c + more + to.map_or(0.0, |to| risk.extra(w, *e, from, to).price(w.network.edges[*e as usize].mode, dense));
             if nd + 1e-9 < dist[*v as usize] { dist[*v as usize] = nd; prev[*v as usize] = (u, *e); heap.push(Reverse((key(nd), *v))); }
         }
     }
     (dist, prev)
 }
 
-pub(crate) fn divert(st: &Stat, w: &World, kinds: &[Cargo], graphs: &[Graph], routes: &mut [Route], crowd: &[f64]) {
-    if w.borders.live().next().is_none() { return; }
-    let mut jobs: Vec<(CountryId, Cargo, Rules, Vec<usize>)> = vec![];
+pub(crate) fn divert(st: &Stat, w: &World, risk: &Risk, kinds: &[Cargo], graphs: &[Graph], routes: &mut [Route], crowd: &[f64]) {
+    if w.borders.live().next().is_none() && !risk.split() { return; }
+    let mut jobs: Vec<(CountryId, Cargo, Rules, Option<CountryId>, Vec<usize>)> = vec![];
     for (i, r) in routes.iter().enumerate() {
         if r.edges.is_empty() { continue; }
         let p = w.borders.passage(r.from, r.to);
-        if p.free() || charge(w, r.from, r.to, &r.edges, density(r), &p, crowd).is_some_and(|x| x.1 <= 0.0) { continue; }
-        match jobs.iter_mut().rev().take_while(|j| j.0 == r.from && j.1 == r.cargo).find(|j| j.2 == p) { Some(j) => j.3.push(i), None => jobs.push((r.from, r.cargo, p, vec![i])) }
+        if charge(w, risk, (r.from, r.to), &r.edges, density(r), &p, crowd).is_some_and(|x| x.1 <= 0.0) { continue; }
+        let one = risk.split().then_some(r.to);
+        match jobs.iter_mut().rev().take_while(|j| j.0 == r.from && j.1 == r.cargo).find(|j| j.2 == p && j.3 == one) { Some(j) => j.4.push(i), None => jobs.push((r.from, r.cargo, p, one, vec![i])) }
     }
     let old = &*routes;
-    let found: Vec<Vec<(usize, Vec<u32>, f64)>> = jobs.par_iter().map(|(from, cargo, p, list)| {
+    let found: Vec<Vec<(usize, Vec<u32>, f64)>> = jobs.par_iter().map(|(from, cargo, p, one, list)| {
         let g = &graphs[kinds.iter().position(|k| k == cargo).unwrap_or(0)];
         let (value, load) = list.iter().fold((0.0, 0.0), |a, i| (a.0 + density(&old[*i]) * (old[*i].load + 1e-6), a.1 + old[*i].load + 1e-6));
-        let (dist, prev) = search(w, g, &net::hubs(st, w.country(*from), *cargo, true), *from, p, value / load, crowd);
+        let (dist, prev) = search(w, risk, g, &net::hubs(st, w.country(*from), *cargo, true), *from, *one, p, value / load, crowd);
         list.iter().map(|i| {
             let end = net::hubs(st, w.country(old[*i].to), *cargo, false).into_iter().filter(|h| (*h as usize) < dist.len()).min_by(|a, b| dist[*a as usize].total_cmp(&dist[*b as usize])).filter(|h| dist[*h as usize].is_finite());
             let Some(mut at) = end else { return (*i, vec![], f64::MAX) };
             let mut edges = vec![];
             while prev[at as usize].1 != u32::MAX { let (q, e) = prev[at as usize]; edges.push(e); at = q; }
             edges.reverse();
-            let cost = edges.iter().map(|e| { let e = &w.network.edges[*e as usize]; net::edge_cost(*cargo, e, w.network.regions).unwrap_or(0.0) * net::busy(e) }).sum();
+            let cost = edges.iter().map(|e| net::price(w, risk, *cargo, *e).unwrap_or(0.0)).sum();
             (*i, edges, cost)
         }).collect()
     }).collect();
@@ -106,8 +109,9 @@ pub(crate) fn divert(st: &Stat, w: &World, kinds: &[Cargo], graphs: &[Graph], ro
 
 pub fn price(w: &mut World, crowd: &[f64]) {
     if w.borders.live().next().is_none() && w.trade.routes.iter().all(|r| r.toll == 0.0) { return; }
+    let calm = Risk::default();
     let wr = &*w;
-    let tolls: Vec<f64> = wr.trade.routes.par_iter().map(|r| charge(wr, r.from, r.to, &r.edges, density(r), &wr.borders.passage(r.from, r.to), crowd).map_or(0.0, |x| x.0)).collect();
+    let tolls: Vec<f64> = wr.trade.routes.par_iter().map(|r| charge(wr, &calm, (r.from, r.to), &r.edges, density(r), &wr.borders.passage(r.from, r.to), crowd).map_or(0.0, |x| x.0)).collect();
     for (r, t) in w.trade.routes.iter_mut().zip(tolls) { r.toll = t; }
 }
 

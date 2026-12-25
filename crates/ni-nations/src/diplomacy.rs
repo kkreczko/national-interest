@@ -4,7 +4,7 @@ use ni_core::prelude::*;
 pub const DEMANDS: [&str; 8] = ["lift_sanctions", "stop_support", "withdraw", "leave_alliance", "tribute", "cede_region", "open_market", "return_object"];
 pub const MEANS: [&str; 5] = ["sanctions", "end_aid", "war", "nuclear", "break_relations"];
 pub const SCOPES: [&str; 4] = ["technology", "energy", "finance", "everything"];
-const TECH: [&str; 12] = ["semiconductors", "computers", "telecom_equipment", "instruments", "robots", "machinery", "aircraft", "electrical_equipment", "small_arms", "military_vehicles", "advanced_weapons", "drones"];
+const TECH: [&str; 14] = ["semiconductors", "advanced_chips", "chip_equipment", "computers", "telecom_equipment", "instruments", "robots", "machinery", "aircraft", "electrical_equipment", "small_arms", "military_vehicles", "advanced_weapons", "drones"];
 const ENERGY: [&str; 4] = ["crude_oil", "natural_gas", "coal", "motor_fuels"];
 pub const BLOCS: [&str; 7] = ["EU", "NATO", "EFTA", "BRICS", "SCO", "CSTO", "EAEU"];
 

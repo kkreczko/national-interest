@@ -666,7 +666,7 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
             }
         }
         ("interrogate", Some(x)) => { leak::interrogate(w, ctx, i, x, prm.get("harsh").and_then(Value::as_bool).unwrap_or(false)); ok = true; }
-        ("sabotage", _) => { let E::Region(r) = p.target else { return }; if ok { ok = sabotage(w, ctx, r, &st("what", "rail"), &mut rng, cause); } }
+        ("sabotage", _) => { let E::Region(r) = p.target else { return }; if ok { ok = sabotage(w, a, r, &st("what", "rail"), &mut rng, cause); } }
         ("cyberattack", _) => if ok { cyberattack(w, ctx, a, p.country, &st("sector", "power"), &mut rng, cause); },
         ("steal_crypto", _) => if ok { ok = steal(w, i, a, &st("coin", ""), &mut rng, cause); },
         ("disinformation", _) => if ok {
@@ -821,7 +821,7 @@ pub fn die(w: &mut World, x: PersonId, cause: Option<CauseId>) {
     w.country_mut(co).services.pressure.conspirators.retain(|y| *y != x);
 }
 
-fn sabotage(w: &mut World, ctx: &Ctx, r: RegionId, what: &str, rng: &mut Rng, cause: CauseId) -> bool {
+fn sabotage(w: &mut World, a: CountryId, r: RegionId, what: &str, rng: &mut Rng, cause: CauseId) -> bool {
     let c = w.region_loc[r.i()].0;
     let hit = 0.35 + 0.4 * rng.f();
     let modes: &[Mode] = match what { "rail" => &[Mode::Rail], "road" => &[Mode::Road], "power" => &[Mode::Power], "pipeline" => &[Mode::PipelineOil, Mode::PipelineGas], "port" => &[Mode::Sea], _ => &[] };
@@ -837,9 +837,7 @@ fn sabotage(w: &mut World, ctx: &Ctx, r: RegionId, what: &str, rng: &mut Rng, ca
         return true;
     }
     let Some(e) = (0..w.network.edges.len()).filter(|i| { let e = &w.network.edges[*i]; (e.a == r.0 || e.b == r.0) && modes.contains(&e.mode) }).max_by(|a, b| { let f = |i: usize| w.network.edges[i].capacity * (0.2 + w.network.edges[i].load); f(*a).total_cmp(&f(*b)) }) else { return false };
-    let g = &mut w.network.edges[e];
-    g.damage = clamp01(g.damage + hit);
-    let _ = ctx;
+    w.strike(Strike { edge: e as u32, hit, kind: Peril::Sabotage, by: Some(E::Country(a)), cause: Some(cause) });
     w.impact(E::Region(r), -0.3 * hit, 0.0, cause);
     public_event(w, &[c], "people.line_sabotaged", 45.0, args! {"region" => E::Region(r), "what" => format!("#sabotage.{what}"), "damage" => (hit * 100.0).round()}, &[E::Region(r)], None);
     w.events.last_mut().expect("just added").region = Some(r);
@@ -853,7 +851,7 @@ fn cyberattack(w: &mut World, ctx: &Ctx, a: CountryId, c: CountryId, sector: &st
             let ids: Vec<u16> = w.country(c).regions.iter().map(|r| r.id.0).collect();
             let mut es: Vec<usize> = (0..w.network.edges.len()).filter(|i| { let e = &w.network.edges[*i]; e.mode == Mode::Power && (ids.contains(&e.a) || ids.contains(&e.b)) }).collect();
             es.sort_by(|x, y| w.network.edges[*y].capacity.total_cmp(&w.network.edges[*x].capacity).then(x.cmp(y)));
-            for e in es.into_iter().take(3) { let e = &mut w.network.edges[e]; e.damage = clamp01(e.damage + hit * 0.7); }
+            for e in es.into_iter().take(3) { w.strike(Strike { edge: e as u32, hit: hit * 0.7, kind: Peril::Sabotage, by: Some(E::Country(a)), cause: Some(cause) }); }
         }
         "banks" => w.impact(E::Industry(c, ctx.data.industry("finance_ind")), -hit, 0.0, cause),
         "government" => { let i = &mut w.country_mut(a).services.intel[c.i()]; *i = (*i + 0.25 * hit as f32 + 0.05).min(1.0); if let Some(p) = w.country(c).politics.holder(Interior) { intel::dig(w, a, p, rng); } }
