@@ -352,7 +352,7 @@ Observer mode grows into a god simulator: the AI runs every state and the person
 
 **Order.** (1) The layer of operations with checks and tests, shared with the scenario format; (2) the toolbar, the brush and the log; (3) forks and comparison; (4) repeated runs and export; (5) the remaining powers. Each operation needs a test that the world stays sound after it (no broken sums, no negative people) and that its consequences reach the other systems.
 
-## Lessons in economics (asked for on 24.12.2026, for later)
+## Lessons in economics (asked for on 24.12.2026; not built yet, next in the queue after sound)
 
 A set of lessons in the main menu that teach how an economy works by letting the player do it, each built on a real case. A lesson is a scenario with a narrator: a prepared world, a few steps the player takes with their own hands, the curves that follow, and the same thing as it happened in history beside the simulated result.
 
@@ -431,6 +431,37 @@ From the client:
 - The screenshot scene leaves the newspaper open over the panel after a turn unless it is closed by a click.
 
 Baseline for chokepoints, measured by `economy3` on the old code: the Strait of Hormuz closed for three months lifts the price of oil by 15.6%, and only after fifteen months.
+
+## How connected everything is (asked for on 25.12.2026)
+
+The owner's test of the simulation: what does a basic income do to society, what does legal cannabis do to depression, what does an amnesty for every prisoner do to crime. A law must travel through the economy, health, crime, opinion, parties and the budget by mechanisms, and the game must be able to show the path.
+
+**The probe.** `tools/build.sh run --release -p ni-server --example links -- <months> <seeds> <ISO3,...> <cases>` enacts one law written in plain words in several states of the same world and compares about 1,700 figures per state (the headline figures plus everything the panels of the economy, the budget, the shadow economy, housing, finance, society, health, government and parties show) with the unchanged world on the same seed. The world is chaotic: a resolution declaring a new holiday moves the median figure by 0.18%, one figure in ten by more than 3.5% and one in a hundred by more than 44%. So the probe first measures this butterfly noise with a placebo law and reports an effect only where it is three times the placebo's and has the same sign in at least four of five state-and-seed pairs. Any comparison of two runs in this project (forks of god mode, scenario variants, the lessons) has to do the same. The reader of figures is `ni_server::probe`.
+
+**First results** (six states, two seeds, three years; medians):
+
+| Law | Reaches | Verdict |
+|---|---|---|
+| A basic income of a quarter of the average wage | 14 of 20 headline figures and 704 named ones: inequality −17%, crime −14%, prices +16%, house prices +28%, mortgage rate 6.0% → 10.6%, public debt +30%, deficit 1.5% → 8.0% of GDP, approval +10 points, votes and seats of parties | Well connected. Unemployment and the labour force do not answer at all, and real GDP +6% with no supply limit looks too kind. The deficit grows by 6.5 points for a transfer worth about a fifth of GDP: check who is really paid. |
+| Legal cannabis | the market +17%, laundering −13%, gang revenue −11%, excise up, crime −1.3 points, health index −1.5 points, mood −0.7 points | Reaches health and mood through the size of the market and addiction. The size of the harm to health is larger than the record of Canada and the American states supports; arrests and criminal records are not modelled. |
+| "Decriminalise all drugs" | read as a legal trade in opiates, cocaine and synthetics: market ×3.7, health −10 points, population −0.9% in three years, approval −11 points, unrest ×4 | A wrong reading. Decriminalised possession (Portugal 2001) is a different regime from a legal trade and has the opposite record. |
+| A ban on alcohol | drinking −25%, excise −30%, shadow economy +5%, laundering +27%, bribes +18%, health +1.6 points | Good against 1920–1933. Approval falls by 0.4 points, far too little for Poland or Germany. |
+| Much harsher sentences | nothing beyond the noise, and no cost | A dead lever: there are no prisons. |
+| Police and courts spending doubled | crime −14%, gangs under more heat, markups of illegal goods +8% | In line with the measured elasticity of crime to police. |
+| An amnesty for all prisoners | not read as a law | Missing. |
+
+Static reading of the code agrees: unemployment, inflation, growth, debt, trust, approval, stability and unrest are read by five to eight modules each; crime, addiction, suicides and life expectancy are read almost only inside society. Eleven more laws (death penalty, 32-hour week, no minimum wage, private health care, open borders, conscription, a wealth tax, a rent freeze, a ban on social media, a tripled child benefit, retirement at 55) are in the probe and wait for a free run queue.
+
+**Standing tests.** `crates/ni-server/tests/links.rs` enacts five laws in rotating states of one world and asserts the direction and a floor well under the measured size for each link above. Four more tests are marked ignored and name what does not exist yet; whoever builds the mechanism removes the mark. The first version of the cannabis test failed in a telling way: laundering in Japan fell by 13% when Japan legalised alone and rose by 8% when the United States legalised hard drugs in the same world. Laws cross borders through the gangs and markets that states share, so a test or an experiment must keep its treatments apart or measure the leak; one test now asserts the leak.
+
+**To build, from this:**
+
+1. **Justice: prisons, sentences and amnesties.** A stock of inmates per state (World Prison Brief rates for every start), fed by recorded crime, the share solved (police money and powers, corruption) and the share sent to custody (sentencing, drug policy, bans punished with prison), emptied by the length of sentences. A cost per inmate in the budget, capacity and overcrowding (riots, tuberculosis), inmates missing from the labour force, families without income. Crime answers to incapacitation with falling returns, to the certainty of punishment much more than to its severity, and to re-offending by those released, which depends on jobs and age. Amnesty as a law and a command: for all, by category (political, drugs, short sentences) or a share. Political prisoners are already people (`LifeStatus::Arrested`) and count. Checked against Italy 2006 (over a third of inmates released, crime up in the following months), the Soviet amnesty of 1953, and the American prison boom.
+2. **Three regimes for every substance**: banned, possession not punished, legal trade; with treatment as a policy. Arrests and criminal records feed employment and prisons. Checked against Portugal after 2001, Canada and the American states after legal cannabis, the American opioid epidemic for a legal supply, and Prohibition. Mental health gets its own readable path (use, dependence, psychosis at heavy use, fewer records and prison terms), so that the card of a law can answer "what did this do to depression" with both channels and their sizes.
+3. **The supply of labour answers to income without work** (participation and hours, small, as in the Finnish and Alaskan record and the American experiments of the 1970s), and a law that spends must say how it is paid for or be shown as debt. For the economy's third round.
+4. **Approval answers to bans on what most people do** in proportion to how many do it.
+5. **Paths on the card of a law.** The probe's method, run in the background on a fork when the player asks, becomes "what this law changed": the figures that moved beyond the noise, grouped by the path they took. The same engine serves the lessons in economics.
+6. Crime, addiction, suicides and life expectancy should be read by more than society: the press and committees (partly done for plagues), parties' programmes, the willingness of firms to invest in a region, migration.
 
 ## What a full political simulation still lacks (Fable's proposals of 25.12.2026, to be confirmed by the audit)
 
