@@ -40,6 +40,7 @@ pub struct Person {
     #[serde(default)] pub last_act: Option<(Date, String)>,
     #[serde(default)] pub vitals: super::Vitals,
     #[serde(default)] pub fortune: super::Fortune,
+    #[serde(default)] pub backbench: bool,
     #[serde(default)] pub skills: Option<Box<super::Skills>>,
 }
 pub fn spelled<'a>(name: &'a str, lang: &str) -> &'a str {

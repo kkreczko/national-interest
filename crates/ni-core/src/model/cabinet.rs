@@ -74,6 +74,7 @@ pub struct Cabinet {
     pub reserve: f64,
     pub next: u32,
     pub purse: Option<(Fiscal, f64)>,
+    pub blur: f64,
     pub mail: Vec<(String, Vec<String>)>,
     pub held: f64,
     pub pace: i32,

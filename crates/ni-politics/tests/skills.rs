@@ -11,7 +11,7 @@ fn id(iso: &str) -> CountryId { data().find_country(iso).expect("country") }
 fn person(e: &mut Engine, c: CountryId, role: Role, f: impl FnOnce(&mut Person)) -> PersonId {
     let id = PersonId(e.world.people.len() as u32);
     let mut p = Person { id, country: c, first: "Anna".into(), last: format!("Test{}", id.0), female: true, born: 1978, face: id.0 * 7, roles: vec![role], office: None, party: None, employer: None, region: None, status: LifeStatus::Active, views: [0.0; 4],
-        traits: Traits { ambition: 0.5, courage: 0.5, greed: 0.5, integrity: 0.5, loyalty: 0.5, cunning: 0.5, empathy: 0.5, aggression: 0.3, competence: 0.6 }, opinion: Default::default(), memories: vec![], secrets: vec![], family: vec![], influence: 0.4, wealth: 1.0, stress: 0.0, fear: 0.0, health: 1.0, goal: String::new(), last_act: None, vitals: Default::default(), fortune: Default::default(), skills: None };
+        traits: Traits { ambition: 0.5, courage: 0.5, greed: 0.5, integrity: 0.5, loyalty: 0.5, cunning: 0.5, empathy: 0.5, aggression: 0.3, competence: 0.6 }, opinion: Default::default(), memories: vec![], secrets: vec![], family: vec![], influence: 0.4, wealth: 1.0, stress: 0.0, fear: 0.0, health: 1.0, goal: String::new(), last_act: None, vitals: Default::default(), fortune: Default::default(), backbench: false, skills: None };
     f(&mut p);
     e.world.people.push(p);
     id

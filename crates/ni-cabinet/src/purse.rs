@@ -1,13 +1,19 @@
 use crate::steer;
 use ni_core::prelude::*;
-use ni_economy::firms::Out;
 
 const SPENDING: [&str; 3] = ["spending", "welfare", "industry"];
 const BLUR: f64 = 0.012;
 const TOLD: f64 = 0.0025;
 
-pub fn note(w: &mut World) {
-    for c in w.countries.iter_mut().filter(|c| c.played()) { c.politics.cabinet.purse = c.steered("finance").then(|| (c.econ.x.fiscal.clone(), c.econ.x.tax_effort)); }
+pub fn note(w: &mut World, ctx: &Ctx) {
+    for i in 0..w.countries.len() {
+        let c = CountryId(i as u16);
+        if !w.country(c).played() { continue; }
+        let miss = BLUR * (1.0 - steer::skill(w, ctx.data, c, "finance")) * ctx.rng("cabinet.purse", c.0 as u64).normal();
+        let co = w.country_mut(c);
+        co.politics.cabinet.purse = co.steered("finance").then(|| (co.econ.x.fiscal.clone(), co.econ.x.tax_effort));
+        if co.politics.cabinet.purse.is_some() { co.politics.cabinet.blur = miss; co.econ.x.fiscal.now += miss; }
+    }
 }
 
 pub fn pinned(c: &Country, data: &GameData, domains: &[&str]) -> bool {
@@ -17,19 +23,10 @@ pub fn pinned(c: &Country, data: &GameData, domains: &[&str]) -> bool {
 pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
     let Some((before, effort)) = w.country_mut(c).politics.cabinet.purse.take() else { return };
-    let skill = steer::skill(w, ctx.data, c, "finance");
-    let miss = BLUR * (1.0 - skill) * ctx.rng("cabinet.purse", c.0 as u64).normal();
     let (spend, tax) = { let co = w.country(c); (pinned(co, ctx.data, &SPENDING), pinned(co, ctx.data, &["tax"])) };
     let cap = w.country(c).politics.cabinet.orders.iter().find(|o| o.lever == "deficit").map(|o| o.value);
     let co = w.country_mut(c);
-    let (idle, idle_effort) = (co.econ.x.fiscal.clone(), co.econ.x.tax_effort);
-    co.econ.x.fiscal = before;
-    co.econ.x.tax_effort = effort;
-    co.econ.x.fiscal.now += miss;
-    let hand = std::mem::replace(&mut co.controller, Controller::Algorithm);
-    let mut out = Out::default();
-    ni_economy::fiscal::month(co, date, &mut out);
-    co.controller = hand;
+    let miss = std::mem::take(&mut co.politics.cabinet.blur);
     let f = &mut co.econ.x.fiscal;
     f.now -= miss * 0.75;
     if let Some(cap) = cap.filter(|cap| f.now > *cap && !spend) {
@@ -37,8 +34,15 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
         f.cut = (f.cut + (0.3 * (f.now - cap)).min(0.008)).min(0.32 * base);
         f.held = f.cut / base;
     }
-    if spend { (f.cut, f.held) = (idle.cut, idle.held); }
-    if tax { f.relief = idle.relief; co.econ.x.tax_effort = idle_effort; }
+    if spend {
+        let base = if before.held.abs() > 1e-6 { before.cut / before.held } else { 1.0 };
+        f.cut = before.cut - before.cut.clamp(-0.0015, 0.004);
+        f.held = f.cut / base;
+    }
+    if tax {
+        f.relief = before.relief - before.relief.clamp(-0.004, 0.004);
+        co.econ.x.tax_effort = if before.relief < 0.99 { effort * (1.0 - f.relief) / (1.0 - before.relief) } else { effort };
+    }
     let cut = co.econ.x.fiscal.cut;
     let b = &mut co.politics.cabinet;
     if (cut - b.held).abs() > TOLD {
@@ -53,10 +57,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
             value: [("wealth".to_string(), now - limit)].into(), cost: Cost::default(), by: "holder".into(),
         });
     }
-    let outs = (0..w.countries.len()).map(|i| if i == c.i() { std::mem::take(&mut out) } else { Out::default() }).collect();
-    ni_economy::effects::publish(w, outs);
 }
-
 
 pub fn needs_pact(c: &Country, date: Date) -> bool {
     let (m, x) = (&c.econ.m, &c.econ.x);

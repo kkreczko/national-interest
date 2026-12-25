@@ -22,7 +22,7 @@ pub fn note_wealth(w: &mut World, p: PersonId, knows: Option<E>) -> Option<usize
     Some(n)
 }
 pub fn whisper(w: &mut World, _ctx: &Ctx) {
-    let all: Vec<PersonId> = w.people.iter().filter(|p| p.active() && p.influence > 0.3 && purse::powerful(p) && !p.secrets.iter().any(|s| s.key == "hidden_company")).map(|p| p.id).collect();
+    let all: Vec<PersonId> = w.people.iter().filter(|p| p.active() && !p.backbench && p.influence > 0.3 && purse::powerful(p) && !p.secrets.iter().any(|s| s.key == "hidden_company")).map(|p| p.id).collect();
     let bankers: Vec<Vec<PersonId>> = { let mut v = vec![vec![]; w.countries.len()]; for p in w.people.iter().filter(|p| p.active() && p.roles[0] == Role::Banker) { v[p.country.i()].push(p.id); } v };
     for p in all { if hides_much(w, p) < 0.6 { continue; } let l = &bankers[w.person(p).country.i()]; let k = l.get(p.i() % l.len().max(1)).map(|q| E::Person(*q)); note_wealth(w, p, k); }
 }
@@ -141,7 +141,7 @@ fn declarations(w: &mut World, ctx: &Ctx) {
         let u = income_unit(w, c);
         let mut rng = ctx.rng("people.interest.check", c.0 as u64);
         let boss = leader(w, c);
-        let list: Vec<(PersonId, f64)> = w.people.iter().filter(|p| p.country == c && p.active() && purse::powerful(p) && p.fortune.hidden() > 4.0 * u).map(|p| (p.id, purse::found(w, p.id, s) / (p.fortune.hidden() + 0.4 * (p.fortune.total() - p.fortune.hidden()) + 6.0 * u))).collect();
+        let list: Vec<(PersonId, f64)> = w.people.iter().filter(|p| p.country == c && p.active() && !p.backbench && purse::powerful(p) && p.fortune.hidden() > 4.0 * u).map(|p| (p.id, purse::found(w, p.id, s) / (p.fortune.hidden() + 0.4 * (p.fortune.total() - p.fortune.hidden()) + 6.0 * u))).collect();
         for (p, gap) in list {
             if Some(p) == boss && played(w, c) && w.interest.lands[c.i()].filed.is_none_or(|f| now.months_since(f.0) > 14) { continue; }
             if !rng.chance(0.3 * s.powf(1.5) * gap * (1.0 - 0.5 * lawyers(w, p))) { continue; }

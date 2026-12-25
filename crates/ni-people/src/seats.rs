@@ -12,6 +12,10 @@ fn home(m: &mut Maker, v: &[(RegionId, f64)]) -> Option<RegionId> { m.rng.weight
 pub fn target(co: &Country, seats: u32, total: u32, sample: f64) -> usize {
     if seats == 0 { return 0; }
     if co.politics.powers.staffed { return seats as usize; }
+    sampled(seats, total, sample)
+}
+fn sampled(seats: u32, total: u32, sample: f64) -> usize {
+    if seats == 0 { return 0; }
     ((sample * seats as f64 / total.max(1) as f64).round() as usize).clamp(1, seats as usize)
 }
 
@@ -23,6 +27,7 @@ fn leave(w: &mut World, m: &mut Maker, c: CountryId, id: PersonId, role: Role) {
     x.roles.retain(|r| *r != role);
     if x.roles.is_empty() { x.roles.push(Role::Politician); }
     if old && x.office.is_none() && x.roles[0] == Role::Politician { x.status = LifeStatus::Retired; }
+    x.backbench = false;
     x.influence *= 0.75;
 }
 
@@ -88,7 +93,28 @@ pub fn settle(w: &mut World, m: &mut Maker) -> Vec<PersonId> {
     if !upper.is_empty() { chamber(w, m, c, Role::Senator, &upper, &mut bench, &mut new); }
     governors(w, m, c, &mut bench, &mut new);
     judges(w, m, c, &mut new);
+    seen(w, c, n * LAW);
     new
+}
+
+fn seen(w: &mut World, c: CountryId, sample: f64) {
+    let p = &w.country(c).politics;
+    if !p.powers.staffed { return; }
+    let total = p.seats_total.max(p.parties.iter().map(|q| q.seats).sum());
+    let leaders: Vec<PersonId> = p.parties.iter().filter_map(|q| q.leader).collect();
+    let upper = p.powers.house.as_ref().filter(|h| h.basis != HouseBasis::Regions).map_or(0, |h| h.seats);
+    let mut seats: BTreeMap<(Role, Option<u8>), Vec<(bool, u64, PersonId)>> = BTreeMap::new();
+    for x in w.people.iter().filter(|x| x.country == c && x.active()) {
+        let Some(role) = [Role::Mp, Role::Senator].into_iter().find(|r| x.roles.contains(r)) else { continue };
+        let known = x.office.is_some() || leaders.contains(&x.id) || x.roles.contains(&Role::Governor);
+        seats.entry((role, x.party)).or_default().push((!known, ni_core::rng::mix(x.id.0 as u64), x.id));
+    }
+    for ((role, _), mut list) in seats {
+        list.sort();
+        let (all, share) = if role == Role::Mp { (total, sample) } else { (upper, sample * 0.4) };
+        let eye = sampled(list.len() as u32, all, share);
+        for (k, (quiet, _, id)) in list.into_iter().enumerate() { w.person_mut(id).backbench = quiet && k >= eye; }
+    }
 }
 
 fn governors(w: &mut World, m: &mut Maker, c: CountryId, bench: &mut BTreeMap<Option<u8>, Vec<PersonId>>, new: &mut Vec<PersonId>) {
