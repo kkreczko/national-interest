@@ -6,7 +6,7 @@ pub fn all(st: &Stat, w: &mut World, ctx: &Ctx) {
     if w.countries.iter().all(|c| c.market.ready || !c.alive()) { return; }
     if w.market.origins.is_empty() { shares::seed(st, w, ctx); }
     let names = w.market.origins.len();
-    for c in w.countries.iter_mut().filter(|c| c.alive() && !c.market.ready) { country(c, names, ctx.data.start); }
+    for c in w.countries.iter_mut().filter(|c| c.alive() && !c.market.ready) { country(c, names, ctx.data.start, w.date); }
 }
 
 pub fn price(f: &mut Firm, l: &mut Listing, value: f64) {
@@ -62,7 +62,7 @@ fn fit(c: &mut Country, home: &[f64; BOOKS], names: usize) {
     c.market.mind.news = (goal / sum.max(1e-9)).ln().clamp(-MOOD, MOOD);
 }
 
-pub fn country(c: &mut Country, names: usize, year: i32) {
+pub fn country(c: &mut Country, names: usize, year: i32, date: Date) {
     let home = shares::holders(c, year);
     let rich = (c.econ.m.gdp / c.econ.m.fx.max(1e-12) / c.population().max(1e-9) / 50.0).clamp(0.0, 1.0);
     c.market.roots = home;
@@ -82,6 +82,7 @@ pub fn country(c: &mut Country, names: usize, year: i32) {
         m.total = 100.0;
         m.peak = 100.0;
         m.ready = true;
+        m.beat = date.0;
     }
     if c.market.size > 0.0 && c.market.index == 100.0 && c.market.trace.is_empty() { fit(c, &home, names); }
     let mut list = std::mem::take(&mut c.market.list);
@@ -111,7 +112,7 @@ pub fn country(c: &mut Country, names: usize, year: i32) {
 }
 
 pub fn moved(w: &mut World, ctx: &Ctx, change: &Change) {
-    let names = w.market.origins.len();
+    let (names, date) = (w.market.origins.len(), w.date);
     let index = w.country(change.from).market.index;
     for id in [change.from, change.to] {
         let c = w.country_mut(id);
@@ -119,7 +120,7 @@ pub fn moved(w: &mut World, ctx: &Ctx, change: &Change) {
         if !c.market.ready {
             let old = std::mem::take(&mut c.market.list);
             c.market = Floor { list: old, ..Default::default() };
-            country(c, names, ctx.data.start);
+            country(c, names, ctx.data.start, date);
             if index > 0.0 { c.market.index = index; c.market.total = index; c.market.peak = index; }
             continue;
         }

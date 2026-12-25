@@ -10,8 +10,11 @@ FOREIGN = dict(USA=.17, JPN=.3, GBR=.55, DEU=.5, FRA=.4, ITA=.45, ESP=.48, NLD=.
     IND=.18, CHN=.05, BRA=.45, MEX=.35, CHL=.15, COL=.2, PER=.3, ARG=.2, TUR=.35, RUS=.2, ZAF=.35, SAU=.12, ARE=.18, QAT=.15, KWT=.12, IDN=.4, THA=.3, MYS=.2, PHL=.3, VNM=.15, AUS=.35, NZL=.35, CAN=.3, SGP=.5, ISR=.3, EGY=.25, NGA=.25, KEN=.35, PAK=.1, IRN=.01, BLR=.02)
 MANUAL = {"TWN": {2000: (462, 2.6), 2008: (698, 1.5), 2014: (838, .8), 2022: (971, 1.6), 2027: (1030, 1.2)}}
 DOUBLED = [("IND", "2025")]
-SIZE = {"TWN": {2000: .9, 2008: 1.6, 2014: 1.6, 2022: 2.6, 2027: 2.6}}
-KNOWN = {"BEL", "DNK", "FIN", "ISL", "ITA", "NOR", "SWE", "EST", "LVA", "LTU", "SVK", "MKD", "MNE", "SRB", "BIH", "UKR", "MDA"}
+SIZE = {"TWN": {2000: .9, 2008: 1.6, 2014: 1.6, 2022: 2.6, 2027: 2.6}, "FRA": {2022: 1.1, 2027: 1.05}, "NLD": {2022: 1.3, 2027: 1.15}, "SWE": {2008: 1.2, 2014: 1.25, 2022: 1.8, 2027: 1.5},
+    "DNK": {2008: .85, 2014: .9, 2022: 1.8, 2027: .9}, "FIN": {2008: 1.4, 2014: .75, 2022: 1.2, 2027: .9}, "NOR": {2022: .75, 2027: .75}, "BEL": {2022: .7, 2027: .65}, "ITA": {2022: .4, 2027: .42},
+    "PRT": {2022: .35, 2027: .33}, "IRL": {2022: .3, 2027: .2}, "GBR": {2027: .95}}
+STALE = .45
+KNOWN = {"FRA", "NLD", "PRT", "IRL", "GBR", "BEL", "DNK", "FIN", "ISL", "ITA", "NOR", "SWE", "EST", "LVA", "LTU", "SVK", "MKD", "MNE", "SRB", "BIH", "UKR", "MDA"}
 
 def series(k): return json.loads((RAW / f"{k}.json").read_text())
 def at(d, iso, year, back):
@@ -27,14 +30,16 @@ if __name__ == "__main__":
     for start, year in STARTS.items():
         rows = {}
         for iso in isos:
-            back = 20 if iso in KNOWN else 6
+            back = 25 if iso in KNOWN else 6
             n, t = at(count, iso, year, back), at(turn, iso, year, back)
-            guess = n is None or t is None
+            old = iso in KNOWN and at(turn, iso, year, 6) is None and at(turn, iso, year, 25) is not None
+            if old: t = STALE * 100
+            guess = n is None or t is None or old or start in SIZE.get(iso, {})
             if iso in MANUAL: n, t = MANUAL[iso][start][0], MANUAL[iso][start][1] * 100
             if n is None and iso in KNOWN: n = 20
             if not n: continue
             row = {"listed": round(n), "turnover": round(min(max((t if t is not None else 5) / 100, .01), 3), 2), "foreign": round(FOREIGN.get(iso, .15) * PACE[start], 3)}
-            size = SIZE[iso][start] if iso in SIZE else (at(cap, iso, year, back) or 0) / 100
+            size = SIZE[iso][start] if start in SIZE.get(iso, {}) else (at(cap, iso, year, back) or 0) / 100
             if size: row["size"] = round(min(size, 3.5), 3)
             if guess: row["estimated"] = True
             if iso in CITY: row["pl"], row["en"] = CITY[iso]
