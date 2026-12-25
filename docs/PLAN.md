@@ -199,6 +199,22 @@ Left open by the second stage of the state that runs itself:
 - Constants of skills, the taste of the head of government in appointments and the strength of committee amendments are estimates, not measurements.
 - Screenshots of the pin button in the scenario editor and of the committee reading next to a bill were never taken.
 
+Merged later the same evening: the stock market in full (crate `ni-market`, the Exchange panel) and public health (burden of disease, hunger, known diseases, pathogens with a race for a cure). In progress: the second round of conflicts with piracy (`conflict`), the third round of the economy with chokepoints and supply chains (`economy3`), Taiwan as a full state with its family of scenarios (`scenario`). Waiting for a free place: sound, music and the decisions that come to you.
+
+Left open by the stock market (the economy's third round, stage B):
+- The world economy is slightly worse with the exchange than with it asleep: median unemployment 0.3–0.5 points higher on both seeds of forty years, sovereign defaults always a few more. The cause is not isolated.
+- In hundred-year runs of the economy alone, with or without the exchange, the economy falls apart after year 45–50 and unemployment is near 48 per cent by year 100. Damage to roads, bridges and pipelines that nobody repairs is one suspect.
+- World market value reaches 243 per cent of GDP on one seed; falls by a third come about eight times a century against five or six; returns are too predictable from month to month; correlation between markets is lower than in World Bank data; delistings after bankruptcy are rare; some markets jump in the first year because their starting valuation does not fit.
+- Firms of states without an exchange cannot list abroad. All constants of `ni-market` are estimates fitted to statistics of real markets; the shares of foreign holders and the size of eleven European exchanges were written from memory.
+
+Left open by public health:
+- The slump and the rebound of world product in a pandemic of the COVID kind are twice too strong (−5.9 then +12.4 per cent against −3.1 and about +6), and deaths are about half too high (24–26 million in two and a half years against 14.9 million excess deaths in two).
+- Life expectancy after 2027 rises by 0.28 years a year where the United Nations expect about 0.15.
+- A nuclear winter is far too mild: six degrees of cooling cut harvests by a fifth and kill nine million by hunger in a year, where the literature gives a loss of most calories and deaths in billions. A large eruption is too mild as well.
+- Vaccine inequality is weaker than in 2021. The historical starts of 2008, 2014 and 2022 were not measured against the record, nor a forty-year path.
+- In the 2000 start Ethiopia's only region is occupied in the second year and its economy goes to zero; Rwanda, Congo, Iraq, Moldova, Tajikistan, Zimbabwe and Angola collapse in a similar way. Passed to the second round of conflicts.
+- `ni-politics/src/reform.rs` judges the harm of a law to health only through the old single figure, not through the new channels (smoking, drink, diet, air, mind, vaccines, germs).
+
 ## Playability: explanations everywhere, a tutorial, guidance (approved 24.12.2026)
 
 Today only the figures of the top bar say what they are and where they came from (`world.explain`). The rest of the client has a few dozen plain tooltips, no glossary, no tutorial and no list of what needs attention, although the server already keeps chains of causes.
@@ -295,9 +311,17 @@ Matters that need the leader arrive on their own, as in the event windows of Par
 - Each class of matter has its own sound, which is why this is built together with sound and music.
 - The AI states face the same matters and answer them by the same rules.
 
-## Large assets (decided on 24.12.2026)
+## Large assets (decided on 24.12.2026, set up on 25.12.2026)
 
-No Git LFS for now: the repository is 220 MB and its largest file 24 MB. Git LFS is set up when work on music begins (and before any audio file, 3D model or large texture is committed): `.gitattributes` for the new file types and `lfs: true` in the release workflow's checkouts.
+Git LFS is on since work on sound began. `.gitattributes` sends audio (`ogg`, `wav`, `mp3`, `flac`), sound fonts, 3D models (`glb`, `blend`) and video to LFS; images and the map data stay in ordinary git, because moving them would mean rewriting history. Whoever clones the repository to work on it needs `git-lfs` installed; without it audio files arrive as small pointer files. The release workflow fetches LFS objects through a cache, so that a build does not download them again and use up the account's LFS bandwidth.
+
+## Sound and music (asked for on 25.12.2026, to be built)
+
+- **Buses and settings**: master, music, effects, interface, ambience; a slider for each, silence when the window loses focus if the player wants it.
+- **Effects**: made for this game and reproducible from a script in `tools/`, so that there is no licence to track: the interface (press, hover, open and close, confirm, refuse, error), the turn (end of turn, a month passing), the state at work (a stamp under a law, a gavel at a vote, coins, paper for the newspaper), the map (select, zoom), war (guns far away, a siren), disasters, the exchange bell. One sound per class of matter that comes to the player, so that the ear knows who is asking before the eye does.
+- **Music that follows the state of the world** as the player's state lives it: calm, unease, crisis, war, mourning after a defeat, relief, and a theme for the menu, chosen by a director that reads the simulation (stability, war, crisis staff, markets) and crossfades; never a playlist on shuffle. Pieces are original, written as scores and rendered with instruments under a licence that allows it, every source and licence in `tools/installer/NOTICE.txt`. The player can drop their own files into a folder per mood.
+- **Budget**: Ogg Vorbis, the whole soundtrack within a few dozen megabytes, so that the installer and the automatic update stay light.
+- Built together with *Decisions that come to you* below, which needs the sounds.
 
 ## God mode: the observer who intervenes (asked for on 24.12.2026, to be built in full)
 
@@ -371,6 +395,16 @@ State today: the library has `strait_blockaded`, and its own note says the game 
 6. **A family of scenarios** on one start: quarantine, full blockade, foundries destroyed, annexation with the foundries intact, open war between China and the United States with the outcome left to the simulation, the world after a Chinese defeat, the world after an American defeat. Scenarios set conditions, so the two aftermaths begin from a state written by steps.
 7. **A comparison** of the family against the undisturbed world on the same seed, as a tool (`--example`) and in the trial report of the editor: world product, trade, prices of chips and of what is made from them, inflation, unemployment, currencies, and the indices of every exchange and sector.
 8. A verdict against published estimates of the cost of a blockade and of a war, with sources.
+
+In progress since the evening of 25.12.2026: points 1–3 and 5 on branch `economy3`, points 4, 6 and 7 on branch `scenario`.
+
+### Flows of goods that can be attacked (asked for on 25.12.2026)
+
+The owner asked that the flows themselves be simulated, with sabotage of routes, piracy and blockades, cargo moved to another route when one is in trouble, and the price following. Split between two branches:
+
+- `economy3`: shipments over the network with capacity, time and freight per edge; a risk and damage value per edge and node that sets an insurance and war-risk premium, losses and rerouting; damage to pipelines, cables, bridges, ports and rail lines with the time and cost of repair; god powers. Measured against the Red Sea in 2024, Somalia 2008–2011, Nord Stream, the Baltic cables, the Kerch bridge.
+- `conflict`: pirates as armed movements of the sea that arise where a poor coast and a weak state meet dense traffic, navies that patrol and escort, movements and states at war attacking shipping, a blockade only as tight as the forces that hold it. Frequencies come out of conditions and are compared with the yearly record.
+- The covert operation of sabotage by a state and its attribution stay with the services in `ni-people`.
 
 ## The README, screenshots and an audit of everything (asked for on 25.12.2026)
 
