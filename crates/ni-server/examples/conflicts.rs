@@ -1,46 +1,157 @@
 use ni_conflict::{book, facts, onset};
 use ni_core::prelude::*;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
+const ACTIVE: f64 = 25.0;
+const WAR: f64 = 1000.0;
+const FALLEN: f64 = 0.28;
+
+#[derive(Clone, Default)]
+struct Track { years: BTreeMap<i32, f64>, guests: bool, seeded: bool, members: Vec<u32> }
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+enum Sort { Civil, Internationalised, Interstate }
+struct Episode { key: String, sort: Sort, from: i32, to: i32, dead: f64, worst: f64, running: bool, new: bool, first: bool, end: &'static str }
+
+fn key(w: &World, m: &Movement) -> String {
+    let home = &w.country(m.home).iso3;
+    match m.band { Band::Separatist => format!("{home} separatist {}", m.bases[0].region.0), Band::Jihadist => format!("{home} jihadist"), _ => format!("{home} government") }
+}
+fn counted(m: &Movement) -> bool { m.band.rebel() }
+fn pair(w: &World, a: CountryId, b: CountryId) -> String {
+    let (a, b) = (&w.country(a).iso3, &w.country(b).iso3);
+    if a < b { format!("{a}-{b}") } else { format!("{b}-{a}") }
+}
+fn finish(w: &World, t: &Track, last: i32) -> &'static str {
+    let list: Vec<&Movement> = t.members.iter().filter_map(|i| w.conflict.get(*i)).collect();
+    let ended: Vec<End> = list.iter().filter(|m| m.ended.is_some_and(|d| (d.year() - last).abs() <= 1)).filter_map(|m| m.end).collect();
+    for (e, name) in [(End::Victory, "rebel victory"), (End::Secession, "rebel victory"), (End::Defeat, "government victory"), (End::Settlement, "peace agreement")] { if ended.contains(&e) { return name; } }
+    if list.iter().any(|m| m.accord.is_some()) { return "peace agreement"; }
+    if list.iter().any(|m| m.alive() && m.truce.is_some()) { return "ceasefire"; }
+    if ended.contains(&End::Disbanded) { "actor ceases" } else { "low activity" }
+}
+fn cut(k: &str, t: &Track, sort: Sort, start: i32, end: i32) -> Vec<Episode> {
+    let mut out: Vec<Episode> = vec![];
+    for (y, d) in t.years.iter().filter(|x| *x.1 >= ACTIVE) {
+        match out.last_mut() {
+            Some(e) if y - e.to <= 1 => { e.to = *y; e.dead += d; e.worst = e.worst.max(*d); }
+            _ => { let old = t.seeded && *y <= start + 1; let first = !t.seeded && out.is_empty(); out.push(Episode { key: k.into(), sort, from: *y, to: *y, dead: *d, worst: *d, running: false, new: !old, first, end: "" }); }
+        }
+    }
+    for e in &mut out { e.running = e.to >= end - 1; }
+    out
+}
+fn at(v: &[f64], p: f64) -> f64 { if v.is_empty() { 0.0 } else { v[((v.len() - 1) as f64 * p) as usize] } }
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let year: i32 = args.get(1).map_or(ni_core::genesis::START_YEAR, |x| x.parse().expect("year"));
-    let months: u32 = args.get(2).map_or(0, |x| x.parse().expect("months"));
-    let data = Arc::new(GameData::load_start(&GameData::locate(), year).expect("data"));
-    let mut e = ni_server::new_engine(data, 1, "en");
-    let watch: Vec<String> = args.get(3).map_or(vec![], |x| x.split(',').map(String::from).collect());
-    for k in 0..months {
-        if k % 6 == 0 {
-            let w = &e.world;
-            for m in w.conflict.movements.iter().filter(|m| m.alive() && watch.contains(&w.country(m.home).iso3)) {
-                let r = w.region(m.bases[0].region);
-                let s = w.conflict.stances.get(&m.against()).copied().unwrap_or_default();
-                println!("{:3} {} {} men {:.0} x {:.2} support {:.3} held {:.3} toll {:.0} room {:.2} lean {:+.2} | {} hearts {:.2} militias {:.2} effort {:.2} men {:.0} | radical {:.3} approval {:.3} unrest {:.3}", k, w.country(m.home).iso3, m.band.id(), m.fighters, m.odds, ni_conflict::fight::backing(r, &m.bases[0].support), m.held, m.toll(), m.room, m.lean, s.approach.id(), s.hearts, s.militias, s.effort, s.men, r.groups[0].radicalism, r.groups[0].approval, r.unrest);
-            }
+    let (seed, years): (u64, i32) = (args.get(1).map_or(1, |x| x.parse().expect("seed")), args.get(2).map_or(40, |x| x.parse().expect("years")));
+    let start: i32 = args.get(3).map_or(ni_core::genesis::START_YEAR, |x| x.parse().expect("start year"));
+    let watch: Vec<String> = args.get(4).map_or(vec![], |x| x.split(',').map(String::from).collect());
+    let data = Arc::new(GameData::load_start(&GameData::locate(), start).expect("data"));
+    let mut e = ni_server::new_engine(data, seed, "en");
+    let (mut civil, mut states) = (BTreeMap::<String, Track>::new(), BTreeMap::<String, Track>::new());
+    let (mut was, mut lost, mut fought) = (BTreeMap::<u32, f64>::new(), BTreeMap::<(CountryId, CountryId, String), f64>::new(), BTreeMap::<usize, f64>::new());
+    let mut closed = BTreeMap::<(String, i32), &'static str>::new();
+    for m in &e.world.conflict.movements { was.insert(m.id, m.killed()); }
+    for q in &e.world.conflict.disputes { *lost.entry((q.by, q.holder, q.kind.clone())).or_default() += q.dead; }
+    for (i, x) in e.world.wars.iter().enumerate() { fought.insert(i, FALLEN * x.losses.iter().sum::<f64>() + x.civilian); }
+    let begun = e.world.wars.len();
+    let stock = |w: &World| -> Vec<f64> { w.countries.iter().map(|c| c.society.refuge.displaced + c.society.refuge.abroad()).collect() };
+    let mut shown = vec![stock(&e.world)];
+    let mut moved = [0.0f64; 3];
+    for _ in 0..years {
+        let y = e.world.date.year();
+        for _ in 0..12 {
+            e.step_month(&[]);
+            for m in e.world.conflict.movements.iter().filter(|m| counted(m) && m.alive()) { if m.backing.iter().any(|b| b.state && b.troops > 0.0) { civil.entry(key(&e.world, m)).or_default().guests = true; } }
         }
-        e.step_month(&[]);
-        for iso in args.get(4).map_or("", String::as_str).split(',').filter(|x| !x.is_empty()) {
-            let c = e.world.country_ids().find(|c| e.world.country(*c).iso3 == iso).expect("country");
-            for lang in ["pl", "en"] {
-                let paper = ni_people::newspaper(&e.world, &e.ctx(), Viewer { country: Some(c), omniscient: false }, Date(e.world.date.0 - 1), lang);
-                for x in paper["articles"].as_array().into_iter().flatten() {
-                    let key = x["event"].as_u64().map_or("", |i| e.world.events[i as usize].key.as_str());
-                    if key.starts_with("conflict.") { println!("{} {iso} {lang} [{}] {key}: {} | {} | {}", e.world.date.year(), x["section"], x["title"], x["body"], x["who"]); }
-                }
-            }
+        let w = &e.world;
+        for m in w.conflict.movements.iter().filter(|m| counted(m)) {
+            let t = civil.entry(key(w, m)).or_default();
+            let now = m.killed();
+            *t.years.entry(y).or_default() += now - was.insert(m.id, now).unwrap_or(0.0);
+            t.seeded |= m.seeded;
+            if !t.members.contains(&m.id) { t.members.push(m.id); }
+        }
+        for (k, t) in &civil { let last = t.years.iter().rev().find(|x| *x.1 >= ACTIVE).map(|x| *x.0); if let Some(l) = last.filter(|l| y - l == 1) { closed.insert((k.clone(), l), finish(w, t, l)); } }
+        for q in &w.conflict.disputes {
+            let old = lost.insert((q.by, q.holder, q.kind.clone()), q.dead).unwrap_or(0.0);
+            *states.entry(pair(w, q.by, q.holder)).or_default().years.entry(y).or_default() += (q.dead - old).max(0.0);
+        }
+        for (i, x) in w.wars.iter().enumerate() {
+            let now = FALLEN * x.losses.iter().sum::<f64>() + x.civilian;
+            let new = now - fought.insert(i, now).unwrap_or(0.0);
+            let t = states.entry(pair(w, x.attackers[0], x.defenders[0])).or_default();
+            t.seeded |= i < begun;
+            *t.years.entry(y).or_default() += new;
+        }
+        let list = stock(w);
+        moved[2] += w.climate.disasters.iter().filter(|g| g.started.year() == y).map(|g| g.displaced).sum::<f64>();
+        let sum = |m: &BTreeMap<String, Track>, f: &dyn Fn(f64) -> bool| m.values().filter(|t| t.years.get(&y).is_some_and(|d| f(*d))).count();
+        let dead: f64 = civil.values().filter_map(|t| t.years.get(&y)).sum();
+        let other: f64 = states.values().filter_map(|t| t.years.get(&y)).sum();
+        println!("{y}: civil active {} wars {} dead {:.0} | interstate active {} wars {} dead {:.0} | displaced {:.1} m | open wars {}", sum(&civil, &|d| d >= ACTIVE), sum(&civil, &|d| d >= WAR), dead, sum(&states, &|d| d >= ACTIVE), sum(&states, &|d| d >= WAR), other, list.iter().sum::<f64>() / 1000.0, w.wars.iter().filter(|x| x.until.is_none()).count());
+        shown.push(list);
+        for m in w.conflict.movements.iter().filter(|m| m.alive() && watch.contains(&w.country(m.home).iso3)) {
+            let r = w.region(m.bases[0].region);
+            let s = w.conflict.stances.get(&m.against()).copied().unwrap_or_default();
+            println!("  {} {} {} men {:.0} x {:.2} support {:.3} held {:.3} toll {:.0} room {:.2} lean {:+.2} funded {:.2} arms {:.2} | {} hearts {:.2} militias {:.2} effort {:.2} men {:.0} | radical {:.3} approval {:.3} unrest {:.3}", w.country(m.home).iso3, m.band.id(), m.phase.id(), m.fighters, m.odds, ni_conflict::fight::backing(r, &m.bases[0].support), m.held, m.toll(), m.room, m.lean, m.funded, m.arms, s.approach.id(), s.hearts, s.militias, s.effort, s.men, r.groups[0].radicalism, r.groups[0].approval, r.unrest);
         }
     }
     let w = &e.world;
-    let live: Vec<&Movement> = w.conflict.movements.iter().filter(|m| m.alive()).collect();
-    println!("{}: active {}, wars {}, deaths {:.0}, without cartels {:.0}, fighters {:.0}, spread {:?}", w.date.year(), live.iter().filter(|m| m.toll() >= 25.0).count(), live.iter().filter(|m| m.toll() >= 1000.0).count(), live.iter().map(|m| m.toll()).sum::<f64>(), live.iter().filter(|m| m.band != Band::Cartel).map(|m| m.toll()).sum::<f64>(), live.iter().map(|m| m.fighters).sum::<f64>(), w.conflict.spread);
-    for m in live {
-        let income: Vec<String> = m.income.iter().map(|x| format!("{} {:.2}", x.0.trim_start_matches("conflict.money."), x.1 / m.need.max(1e-12))).collect();
-        println!("{} {:10} {:10} men {:6.0} held {:.2} odds {:5.2} tilt {:6.2} room {:6.2} lean {:+.2} grudge {:.2} arms {:.2} funded {:.2} toll {:6.0} | {}", w.country(m.home).iso3, m.band.id(), m.phase.id(), m.fighters, m.held, m.odds, m.tilt, m.room, m.lean, m.grudge, m.arms, m.funded, m.toll(), income.join(" "));
+    let end = w.date.year();
+    let decades = years as f64 / 10.0;
+    let mut all: Vec<Episode> = civil.iter().flat_map(|(k, t)| cut(k, t, if t.guests { Sort::Internationalised } else { Sort::Civil }, start, end)).chain(states.iter().flat_map(|(k, t)| cut(k, t, Sort::Interstate, start, end))).collect();
+    for x in &mut all { x.end = if x.running { "running" } else { closed.get(&(x.key.clone(), x.to)).copied().unwrap_or("low activity") }; }
+    println!("== seed {seed}, {years} years from {start}");
+    for s in [Sort::Civil, Sort::Internationalised, Sort::Interstate] {
+        let list: Vec<&Episode> = all.iter().filter(|x| x.sort == s && x.new).collect();
+        let done = list.iter().filter(|x| !x.running).count().max(1) as f64;
+        let n = list.len().max(1) as f64;
+        let mut dead: Vec<f64> = list.iter().map(|x| x.dead).collect();
+        dead.sort_by(f64::total_cmp);
+        let share = |f: &dyn Fn(&Episode) -> bool| list.iter().filter(|x| f(x)).count() as f64 / n;
+        let short = |f: &dyn Fn(&Episode) -> bool| list.iter().filter(|x| !x.running && f(x)).count() as f64 / done;
+        println!("{s:?}: begun a decade {:.1} (first ever {:.1}), reach 1000 a year {:.2}, one year {:.2}, five years or more {:.2} | dead p25 {:.0} p50 {:.0} p75 {:.0} p90 {:.0}, over 1000 {:.2}, over 10000 {:.2}", list.len() as f64 / decades, list.iter().filter(|x| x.first).count() as f64 / decades, share(&|x| x.worst >= WAR), short(&|x| x.to == x.from), short(&|x| x.to - x.from >= 4), at(&dead, 0.25), at(&dead, 0.5), at(&dead, 0.75), at(&dead, 0.9), share(&|x| x.dead >= 1000.0), share(&|x| x.dead >= 10_000.0));
     }
+    for (name, only) in [("all", false), ("reached 1000 a year", true)] {
+        let list: Vec<&Episode> = all.iter().filter(|x| x.sort != Sort::Interstate && !x.running && (!only || x.worst >= WAR)).collect();
+        let mut n = BTreeMap::<&str, usize>::new();
+        for x in &list { *n.entry(x.end).or_default() += 1; }
+        println!("outcomes, {name}: {} | {}", list.len(), n.iter().map(|(k, v)| format!("{k} {:.2}", *v as f64 / list.len().max(1) as f64)).collect::<Vec<_>>().join(", "));
+    }
+    for s in ["civil", "interstate"] {
+        for h in [5, 10] {
+            let mut hit = [0, 0];
+            for x in all.iter().filter(|x| (x.sort == Sort::Interstate) == (s == "interstate") && !x.running && x.to + h < end) { hit[0] += 1; if all.iter().any(|y| y.key == x.key && y.sort == x.sort && y.from > x.to && y.from - x.to <= h) { hit[1] += 1; } }
+            println!("restart, {s}, within {h} years: {} of {} ({:.2})", hit[1], hit[0], hit[1] as f64 / hit[0].max(1) as f64);
+        }
+    }
+    let mut pairs = BTreeMap::<String, Vec<i32>>::new();
+    for x in w.wars.iter().skip(begun) { pairs.entry(pair(w, x.attackers[0], x.defenders[0])).or_default().push(x.since.year()); }
+    println!("wars declared {}, pairs {}, repeated: {}", w.wars.len() - begun, pairs.len(), pairs.iter().filter(|x| x.1.len() > 1).map(|(k, v)| format!("{k} {v:?}")).collect::<Vec<_>>().join(", "));
+    for x in w.wars.iter() { println!("  war {}+{} {} {}-{} months {} dead {:.0} civilian {:.0} {}", pair(w, x.attackers[0], x.defenders[0]), x.attackers.len() + x.defenders.len() - 2, x.goal, x.since.year(), x.until.map_or(String::new(), |d| d.year().to_string()), x.until.unwrap_or(w.date).months_since(x.since), FALLEN * x.losses.iter().sum::<f64>(), x.civilian, x.outcome.as_deref().unwrap_or("")); }
+    let mut ratio: Vec<(f64, String)> = vec![];
+    for c in w.countries.iter() {
+        let killed: f64 = civil.iter().filter(|x| x.0.starts_with(&c.iso3)).flat_map(|x| x.1.years.values()).sum::<f64>() + states.iter().filter(|x| x.0.contains(&c.iso3)).flat_map(|x| x.1.years.values()).sum::<f64>() / 2.0;
+        let top = shown.iter().filter_map(|v| v.get(c.id.i())).fold(0.0, |a: f64, b| a.max(*b));
+        let grown = top - shown[0].get(c.id.i()).copied().unwrap_or(0.0);
+        if killed < 1000.0 { moved[1] += grown.max(0.0); continue; }
+        moved[0] += grown.max(0.0);
+        ratio.push((grown * 1000.0 / killed, format!("{} {:.0}k/{:.0}k dead", c.iso3, grown, killed / 1000.0)));
+    }
+    ratio.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let v: Vec<f64> = ratio.iter().map(|x| x.0).collect();
+    println!("displaced at the peak over the start per death, countries with 1000 dead: n {} p25 {:.1} p50 {:.1} p75 {:.1} | at war {:.1} m, elsewhere {:.1} m | homeless of disasters {:.1} m a year", v.len(), at(&v, 0.25), at(&v, 0.5), at(&v, 0.75), moved[0] / 1000.0, moved[1] / 1000.0, moved[2] / 1000.0 / years as f64);
+    println!("  {}", ratio.iter().map(|x| x.1.as_str()).collect::<Vec<_>>().join("; "));
+    for x in all.iter().filter(|x| x.new) { println!("  episode {:?} {} {}-{} dead {:.0} worst {:.0} {}", x.sort, x.key, x.from, x.to, x.dead, x.worst, x.end); }
     let f = facts::learn(w, &e.data, &facts::neighbours(w));
     for (k, band) in onset::KINDS.iter().enumerate() {
         let mut list: Vec<(f64, &str)> = f.iter().filter(|x| x.alive).map(|x| (onset::hazard(book::book(&e.data), x, k), x.iso.as_str())).collect();
         list.sort_by(|a, b| b.0.total_cmp(&a.0));
         println!("{} a year {:.2}: {}", band.id(), list.iter().map(|x| x.0).sum::<f64>(), list.iter().take(14).map(|x| format!("{} {:.3}", x.1, x.0)).collect::<Vec<_>>().join(" "));
     }
+    let mut spent: Vec<(String, f64)> = e.spent().into_iter().map(|(k, v)| (k.to_string(), *v)).collect();
+    spent.sort_by(|a, b| b.1.total_cmp(&a.1));
+    println!("time per year, ms: {}", spent.iter().map(|(k, v)| format!("{k} {:.0}", v / years as f64)).collect::<Vec<_>>().join(", "));
 }
