@@ -78,6 +78,7 @@ def texts(defs):
 
 def main():
     c = Client(sys.argv[1])
+    home = sys.argv[3] if len(sys.argv) > 3 else "POL"
     try:
         t = time.time()
         defs = c.ok("static.defs")
@@ -86,9 +87,9 @@ def main():
         for m in absent:
             print("MISSING", m)
         t = time.time()
-        c.ok("game.new", mode="play", country="POL", seed=7, lang="pl", turn_months=1, name="trial")
+        c.ok("game.new", mode="play", country=home, seed=7, lang="pl", turn_months=1, name="trial")
         print("new game", round(time.time() - t, 2), "s")
-        me = next(i for i, x in enumerate(defs["countries"]) if x["iso3"] == "POL")
+        me = next(i for i, x in enumerate(defs["countries"]) if x["iso3"] == home)
         for _ in range(int(sys.argv[2]) if len(sys.argv) > 2 else 3):
             t = time.time()
             c.turn()
