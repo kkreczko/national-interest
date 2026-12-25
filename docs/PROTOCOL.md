@@ -268,6 +268,26 @@ Actions: `politics.expedite {law, on}` (three at a time at most), `envoy {law, p
 
 Actions: `politics.anoint {person}`, `testament {person}`, `build_base {budget}`, `back_rival {person}`, `people.health_statement {open}` (the truth or a denial), `people.leader_leave {months}`.
 
+## The cabinet runs the state (`cabinet.*`)
+
+For a state led by a human, every field of government has a holder and a setting. Fields and holders: `finance, economy, energy, bank, foreign, defence, staff, interior, justice, health, education, services, chamber` (`ni_core::model::FIELDS`). Settings: `mine` (nothing happens unless the player does it), `ask` (the holder runs the routine and brings large, risky or irreversible matters to the leader), `run` (the holder runs it; only matters of the highest weight are brought).
+
+| Query | Returns |
+|---|---|
+| `cabinet.overview` | `fields[{id, name, about, office, office_name, who, skill, rein, mood, open, pins[], orders[], last[]}]`, `reins[]`, `priorities[]`, `ranks[]`, `orders[]`, `presets[]`, `reserve`, `capital`, `open` |
+| `cabinet.matters` | `open[]` and `closed[]` matters |
+| `cabinet.report {back?}` | what every holder did in a month: `fields[{deeds[], protests[]}]`, `silent[]` (matters settled without an answer), `quiet[]`, `months[]`; `back` counts months from the last one |
+
+Only the state itself (or an omniscient viewer) may ask.
+
+Actions: `cabinet.field {field, rein}`, `all {rein: mine|ask|run|usual}`, `release {lever}` (`*` for every pin), `priorities {first?, second?, third?}`, `instruct {order, value?}` (one of the presets), `limit {lever, bound, value?}` (`floor|ceiling|no_rise|no_cut|forbid|ask` on `policy:<id>`, `domain:<id>`, `action:<id>` or `deficit`), `lift {id}`, `answer {matter, accept}`, `reserve {value}`. The older `politics.delegate {domain, on}` sets the field that owns the domain.
+
+**A matter** (`Referral` in `ni_core::model::cabinet`) is plain data for any future window or inbox: `id, kind (option|relief), field, who, made, due, action, params, key, args, value` (weight of each reason), `why[]` (why the leader is asked: `sole, grave, money, budget, reform, lasting, capital, odds, timid, order, relief`), `cost, grave, go` (what happens at `due` without an answer: carried out or dropped), `levers[], state (open|approved|declined|lapsed|defaulted|void), closed`. The deadline is never shorter than one turn of the player, except where the outside world sets it (an ultimatum, an offer that expires).
+
+**Pins.** Any action of the player that sets something lasting records a pin on its lever (`policy:vat`, `treaty:DEU:alliance`, `rate`, `border:BLR:people`, …; `ni_cabinet::levers`). Options that touch a pinned lever never reach the holder's choice, and a matter that has come to touch one is void. A pinned spending or tax rule also stops the finance minister from holding back spending or easing collection. A pin made by a bill disappears when the bill fails. Parliament, courts and foreign states are not holders and are not bound by pins.
+
+Events: `cabinet.matter, cabinet.warns, cabinet.relief_asked` (seen only by the state itself), `cabinet.resigned, cabinet.leak` (public).
+
 ## Crisis staff (`crisis.*`)
 
 A crisis has phases and a clock counted in hours. The clock moves only with decisions, conversations and waiting. The end of the turn closes an open crisis with the staff's own decisions. In countries run by the algorithm, and in observer mode, a crisis is settled at once and the outcome goes to the chronicle as `crisis.<kind>.end.<ending>`. The start of a player's crisis is the event `crisis.<kind>.start` with an importance of at least 64, so it interrupts the turn.

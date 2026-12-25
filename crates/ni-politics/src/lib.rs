@@ -24,9 +24,13 @@ mod succession;
 mod support;
 mod territory;
 
+pub use agenda::{desk, office_for};
+pub use government::{competence, lead, lead_views, leader_name, step_down, valid, weight};
+pub use parliament::ideology;
 pub use laws::{describe_ops, law_catalog, law_schema, parse_op, parse_op_in, parts};
 pub use plan::plan;
 pub use power::takeover;
+pub use reform::subject_key;
 pub use speech::draft_from_text;
 use ni_core::{prelude::*, rayon::prelude::*};
 
@@ -67,7 +71,6 @@ impl System for PoliticsSystem {
             government::monthly(w, ctx, c);
             government::pledges(w, ctx, c);
             agenda::parties(w, ctx, c);
-            agenda::ministers(w, ctx, c);
             powers::month(w, ctx, c);
             power::capital(w, ctx, c);
         }

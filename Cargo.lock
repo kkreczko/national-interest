@@ -871,6 +871,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ni-cabinet"
+version = "0.1.0"
+dependencies = [
+ "ni-core",
+ "ni-economy",
+ "ni-nations",
+ "ni-politics",
+ "ni-server",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ni-climate"
 version = "0.1.0"
 dependencies = [
@@ -1000,6 +1013,7 @@ dependencies = [
 name = "ni-server"
 version = "0.1.0"
 dependencies = [
+ "ni-cabinet",
  "ni-climate",
  "ni-conflict",
  "ni-core",

@@ -31,42 +31,51 @@ fn key(c: &Candidate) -> String {
     format!("{}:{}", c.action, p.join(","))
 }
 
+pub struct Purse { pub capital: f64, pub covert: f64, pub most: usize }
 pub struct Strategist;
 impl Brain for Strategist {
     fn choose(&self, w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>) -> Vec<Command> {
         let c = w.country(me);
-        let urgent = wars_of(w, me).next().is_some() || w.diplomacy.threats.iter().any(|t| !t.resolved && (t.to == me || t.from == me));
-        if !c.full() && !urgent && (w.date.0 + me.0 as i32) % 3 != 0 { return vec![]; }
-        let mut rng = ctx.rng("nations.brain", me.0 as u64);
-        let mut other = ctx.rng("nations.land", me.0 as u64);
-        let gdp = c.econ.m.gdp.max(1e-6);
-        let strapped = ((c.econ.m.debt / gdp - 0.6).max(0.0) + (0.95 - c.econ.x.funding).max(0.0) * 3.0).min(3.0);
-        let mut scored: Vec<(f64, Cost, String, Candidate)> = options.into_iter().filter_map(|o| {
-            let k = key(&o);
-            if c.ai.recent.iter().any(|r| r.1 == k && w.date.months_since(r.0) < 9) { return None; }
-            let worth: f64 = o.value.iter().map(|(g, v)| c.ai.goals.get(g).copied().unwrap_or(0.4) * v).sum();
-            if worth <= 0.02 { return None; }
-            let sys = ctx.systems.iter().find(|s| o.action.split('.').next() == Some(s.id()))?;
-            let p = sys.preview(w, ctx, &Command::new(me, Source::Algorithm, &o.action, o.params.clone())).ok()?;
-            let cost = 0.35 * p.cost.capital / (c.politics.capital + 15.0) + p.cost.money / gdp * (8.0 + 10.0 * strapped) + 0.15 * p.cost.covert / (c.services.points + 5.0);
-            let score = worth * p.success.map_or(1.0, |s| 0.15 + 0.85 * s) - cost + 0.03 * if crate::territory::acts::rare(&o) { other.normal() } else { rng.normal() };
-            (score > 0.05).then_some((score, p.cost, k, o))
-        }).collect();
-        scored.sort_by(|a, b| b.0.total_cmp(&a.0));
-        let (mut capital, mut covert, mut money) = (c.politics.capital, c.services.points, gdp * if urgent { 0.01 } else { 0.004 });
-        let mut out = vec![];
-        for (_, cost, _, o) in scored {
-            if out.len() >= if urgent { 4 } else { 2 } { break; }
-            if cost.capital > capital || cost.covert > covert || cost.money > money { continue; }
-            if out.iter().any(|x: &Command| x.action == o.action) { continue; }
-            capital -= cost.capital;
-            covert -= cost.covert;
-            money -= cost.money;
-            out.push(Command::new(me, Source::Algorithm, &o.action, o.params));
-        }
-        out
+        if !c.full() && !pressed(w, me) && (w.date.0 + me.0 as i32) % 3 != 0 { return vec![]; }
+        pick(w, ctx, me, options, Purse { capital: c.politics.capital, covert: c.services.points, most: 2 }).into_iter().map(|x| x.0).collect()
     }
 }
+pub fn pressed(w: &World, me: CountryId) -> bool { wars_of(w, me).next().is_some() || w.diplomacy.threats.iter().any(|t| !t.resolved && (t.to == me || t.from == me)) }
+pub fn worth(c: &Country, o: &Candidate) -> f64 { o.value.iter().map(|(g, v)| c.ai.goals.get(g).copied().unwrap_or(0.4) * v).sum() }
+pub fn pick(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>, purse: Purse) -> Vec<(Command, Candidate)> {
+    let c = w.country(me);
+    let urgent = pressed(w, me);
+    let mut rng = ctx.rng("nations.brain", me.0 as u64);
+    let mut other = ctx.rng("nations.land", me.0 as u64);
+    let gdp = c.econ.m.gdp.max(1e-6);
+    let strapped = ((c.econ.m.debt / gdp - 0.6).max(0.0) + (0.95 - c.econ.x.funding).max(0.0) * 3.0).min(3.0);
+    let mut scored: Vec<(f64, Cost, Candidate)> = options.into_iter().filter_map(|o| {
+        let k = key(&o);
+        if c.ai.recent.iter().any(|r| r.1 == k && w.date.months_since(r.0) < 9) { return None; }
+        let worth = worth(c, &o);
+        if worth <= 0.02 { return None; }
+        let sys = ctx.systems.iter().find(|s| o.action.split('.').next() == Some(s.id()))?;
+        let p = sys.preview(w, ctx, &Command::new(me, Source::Algorithm, &o.action, o.params.clone())).ok()?;
+        let cost = 0.35 * p.cost.capital / (c.politics.capital + 15.0) + p.cost.money / gdp * (8.0 + 10.0 * strapped) + 0.15 * p.cost.covert / (c.services.points + 5.0);
+        let score = worth * p.success.map_or(1.0, |s| 0.15 + 0.85 * s) - cost + 0.03 * if crate::territory::acts::rare(&o) { other.normal() } else { rng.normal() };
+        (score > 0.05).then_some((score, p.cost, o))
+    }).collect();
+    scored.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let (mut capital, mut covert, mut money) = (purse.capital, purse.covert, gdp * if urgent { 0.01 } else { 0.004 });
+    let most = if urgent { purse.most * 2 } else { purse.most };
+    let mut out: Vec<(Command, Candidate)> = vec![];
+    for (_, cost, o) in scored {
+        if out.len() >= most { break; }
+        if cost.capital > capital || cost.covert > covert || cost.money > money { continue; }
+        if out.iter().any(|x| x.0.action == o.action) { continue; }
+        capital -= cost.capital;
+        covert -= cost.covert;
+        money -= cost.money;
+        out.push((Command::new(me, Source::Algorithm, &o.action, o.params.clone()), o));
+    }
+    out
+}
+
 pub fn remember(w: &mut World, ctx: &Ctx, cmd: &Command) {
     let k = key(&Candidate { action: cmd.action.clone(), params: cmd.params.clone(), value: Default::default(), key: String::new(), args: Default::default() });
     let (date, lang) = (w.date, w.settings.lang.clone());

@@ -1,0 +1,13 @@
+[package]
+name = "ni-cabinet"
+version.workspace = true
+edition.workspace = true
+[dependencies]
+ni-core.workspace = true
+ni-economy.workspace = true
+ni-politics.workspace = true
+ni-nations.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+[dev-dependencies]
+ni-server = { path = "../ni-server" }

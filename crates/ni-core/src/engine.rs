@@ -5,6 +5,7 @@ use std::{collections::BTreeMap, sync::Arc};
 
 pub trait Brain: Send + Sync {
     fn choose(&self, w: &World, ctx: &Ctx, actor: CountryId, options: Vec<Candidate>) -> Vec<Command>;
+    fn governs(&self, _: &Country) -> bool { false }
 }
 pub struct Idle;
 impl Brain for Idle { fn choose(&self, _: &World, _: &Ctx, _: CountryId, _: Vec<Candidate>) -> Vec<Command> { vec![] } }
@@ -103,7 +104,7 @@ impl Engine {
     }
     fn decide(&mut self, llm_fallback: &[CountryId]) {
         use rayon::prelude::*;
-        let actors: Vec<CountryId> = self.world.countries.iter().filter(|c| c.alive() && (c.controller == Controller::Algorithm || llm_fallback.contains(&c.id))).map(|c| c.id).collect();
+        let actors: Vec<CountryId> = self.world.countries.iter().filter(|c| c.alive() && (c.controller == Controller::Algorithm || llm_fallback.contains(&c.id) || self.brain.governs(c))).map(|c| c.id).collect();
         let plans: Vec<Vec<Command>> = actors.par_iter().map(|a| self.brain.choose(&self.world, &self.ctx(), *a, self.candidates(*a))).collect();
         for cmd in plans.into_iter().flatten() { let _ = self.execute(cmd); }
     }

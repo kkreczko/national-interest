@@ -1010,6 +1010,101 @@
    "action:politics.appoint"
   ]
  },
+ "cabinet_deed": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "report",
+  "secret": true,
+  "levers": [
+   "action:cabinet.instruct"
+  ]
+ },
+ "cabinet_field.*": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "reins",
+  "name": "cabinet.field.{}",
+  "about": "cabinet.field.{}.about",
+  "secret": true,
+  "affects": [
+   "~cabinet_strain"
+  ],
+  "levers": [
+   "action:cabinet.field?field={}"
+  ]
+ },
+ "cabinet_matter": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "matters",
+  "secret": true,
+  "levers": [
+   "action:cabinet.answer?matter={}"
+  ]
+ },
+ "cabinet_matters": {
+  "kind": "metric",
+  "unit": "number",
+  "panel": "cabinet",
+  "tab": "matters",
+  "secret": true,
+  "affects": [
+   "~cabinet_strain"
+  ],
+  "levers": [
+   "action:cabinet.answer"
+  ]
+ },
+ "cabinet_orders": {
+  "kind": "metric",
+  "unit": "number",
+  "panel": "cabinet",
+  "tab": "reins",
+  "secret": true,
+  "levers": [
+   "action:cabinet.instruct",
+   "action:cabinet.lift"
+  ]
+ },
+ "cabinet_pin": {
+  "kind": "metric",
+  "unit": "number",
+  "panel": "cabinet",
+  "tab": "reins",
+  "secret": true,
+  "affects": [
+   "+cabinet_strain"
+  ],
+  "levers": [
+   "action:cabinet.release"
+  ]
+ },
+ "cabinet_reserve": {
+  "kind": "metric",
+  "unit": "number",
+  "panel": "cabinet",
+  "tab": "reins",
+  "secret": true,
+  "affects": [
+   "+capital"
+  ],
+  "levers": [
+   "action:cabinet.reserve"
+  ]
+ },
+ "cabinet_strain": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "reins",
+  "secret": true,
+  "affects": [
+   "-approval"
+  ],
+  "levers": [
+   "action:cabinet.release",
+   "action:politics.appoint"
+  ]
+ },
  "capacity": {
   "kind": "metric",
   "unit": "percent0",
@@ -1040,7 +1135,7 @@
   "levers": [
    "action:politics.address",
    "action:politics.dismiss",
-   "panel:cabinet/delegation"
+   "panel:cabinet/reins"
   ]
  },
  "capital_gain": {
@@ -1055,7 +1150,7 @@
   ],
   "levers": [
    "action:politics.appoint",
-   "panel:cabinet/delegation",
+   "panel:cabinet/reins",
    "action:politics.address"
   ]
  },
@@ -1324,16 +1419,16 @@
   ]
  },
  "delegation": {
-  "kind": "metric",
-  "unit": "number",
+  "kind": "term",
   "panel": "cabinet",
-  "tab": "delegation",
+  "tab": "reins",
   "secret": true,
   "affects": [
-   "-capital_gain"
+   "~cabinet_strain"
   ],
   "levers": [
-   "panel:cabinet/delegation"
+   "action:cabinet.field",
+   "action:cabinet.all"
   ]
  },
  "deposits": {
@@ -1359,7 +1454,7 @@
  "domain.*": {
   "kind": "term",
   "panel": "cabinet",
-  "tab": "delegation",
+  "tab": "reins",
   "name": "domain.{}"
  },
  "drug_exports": {
@@ -1980,6 +2075,15 @@
    "action:people.health_statement"
   ]
  },
+ "government_priorities": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "reins",
+  "secret": true,
+  "levers": [
+   "action:cabinet.priorities"
+  ]
+ },
  "governor": {
   "kind": "term",
   "panel": "budget",
@@ -2269,19 +2373,6 @@
   "name": "illness.{}",
   "affects": [
    "-leader_health"
-  ]
- },
- "official_credit": {
-  "kind": "term",
-  "panel": "budget",
-  "tab": "currency",
-  "affects": [
-   "+reserves",
-   "+funding",
-   "-spread"
-  ],
-  "levers": [
-   "action:nations.fund_program"
   ]
  },
  "industry.change": {
@@ -2686,6 +2777,19 @@
   ],
   "levers": [
    "action:politics.appoint?office={}"
+  ]
+ },
+ "official_credit": {
+  "kind": "term",
+  "panel": "budget",
+  "tab": "currency",
+  "affects": [
+   "+reserves",
+   "+funding",
+   "-spread"
+  ],
+  "levers": [
+   "action:nations.fund_program"
   ]
  },
  "opinion": {

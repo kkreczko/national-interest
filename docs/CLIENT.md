@@ -42,6 +42,11 @@
 - Texts are in `i18n/{pl,en}/battle.json`.
 - Screenshots and trials: scene `dev/battle.tscn`. `NI_ONLY` picks parts (`alert,map,start,steps,order,end,hands,marker,pace`), and `NI_SHOTS`, `NI_MAP`, `NI_COUNTRY`, `NI_MODE`, `NI_LANG` and `NI_PREFIX` set the rest. `hands` clicks and presses keys like a player, `pace` measures frames.
 
+## Who runs what
+
+- `ui/panels/reins.gd`: three tabs of the cabinet panel. `reins` (fields, holders, settings, pins, priorities, instructions, capital kept back), `matters` (what needs the leader), `report` (what each holder did in a month and why). Texts: `i18n/{pl,en}/cabinet.json`, errors `i18n/errors/cabinet.json`.
+- Screenshots: `NI_TURNS=6 NI_ONLY=cabinet/reins,cabinet/matters,cabinet/report` with the scene `dev/shots.tscn`.
+
 ## Crisis staff and rollouts
 
 - `ui/crisis/view.gd`: the full-screen situation room. It is opened by `Game.open_panel.emit("crisis", {})`, by the `alert.gd` card under the top bar, and by the end of a turn if a crisis has just begun. It asks only for `crisis.current` and redraws the whole state after every action.

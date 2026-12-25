@@ -9,6 +9,7 @@ The requirements come from `docs/PLAN.md`. This file describes how they are met.
 | `crates/ni-economy` | markets, firms, banks, budget, currencies, trade, logistics, shadow economy, crypto |
 | `crates/ni-society` | demography, labour, views, mood, health, education, migration, protests |
 | `crates/ni-politics` | regimes, parties, parliament, laws, elections, government, coups |
+| `crates/ni-cabinet` | who runs each field of a state led by a human: settings, pins, instructions, matters for the leader, monthly report, dissent |
 | `crates/ni-people` | characters, network of interests, reactions, intelligence, covert operations, press |
 | `crates/ni-nations` | state AI, diplomacy, sanctions, war v1 |
 | `crates/ni-god` | interventions of an observer or an editor: targets, powers, lasting effects, the log |
@@ -130,7 +131,8 @@ A module **writes** only its own fields and reads the rest. Exceptions are liste
 **Actions** (prefix = module):
 - `economy.*`: construction (project), strategic stocks, rescue of a firm or bank, money issue, state mining and sale of crypto.
 - `society.*`: social campaign, emergency aid, suppressing or calming protests.
-- `politics.*`: law (bill), decree, vote negotiations, early elections, appointment and dismissal, coalitions, address to the nation, state of emergency, delegating to ministers.
+- `politics.*`: law (bill), decree, vote negotiations, early elections, appointment and dismissal, coalitions, address to the nation, state of emergency.
+- `cabinet.*`: who runs each field of government, priorities, standing instructions, answers to ministers.
 - `people.*`: a conversation and its effects (offer, threat, bribe), and covert ones: surveillance, blackmail, compromising material (obtained or fake, made public or sent to the family), intimidation, kidnapping, assassination, arrest, recruiting an agent, bringing someone into a plan, a trap for the source of a leak, holding back an article, sabotage, cyberattack, crypto theft, disinformation, funding a foreign party, backing a coup; and information: campaigns, answers, fact-checking, censorship, troll farms, amplifying a true story, tracing and exposing a foreign campaign, influence on newsrooms.
 - `nations.*`: treaties, trade contracts, sanctions, aid, demands and threats (including nuclear), declaration of war, peace, mobilisation, exercises, nuclear strike.
 - `conflict.*`: strategy against rebels, militias, amnesty, peace offers, mercenaries, backing foreign movements, troops for a friendly government, border strikes, calming a dispute.

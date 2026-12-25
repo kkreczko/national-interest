@@ -412,7 +412,7 @@ pub fn junta_deadline(w: &mut World, ctx: &Ctx, c: CountryId) {
     }
 }
 
-pub fn capital_parts(w: &World, data: &GameData, c: CountryId) -> [(&'static str, f64); 8] {
+pub fn capital_parts(w: &World, data: &GameData, c: CountryId) -> [(&'static str, f64); 7] {
     let skill = government::cabinet_competence(w, data, c);
     let absent = crate::succession::chief(w, c).map_or(0.0, |x| { let q = w.person(x); if q.fit(w.date) { (3.0 * (q.burden() - 0.25)).max(0.0) } else { 1.2 + 2.0 * (1.0 - w.country(c).politics.succession.acting.as_ref().and_then(|a| government::valid(w, c, a.who)).map_or(0.2, |a| w.person(a).traits.competence)) } }) + if w.country(c).politics.succession.contest.is_some() { 2.0 } else if w.country(c).politics.succession.regency.is_some() { 0.8 } else { 0.0 };
     let p = &w.country(c).politics;
@@ -421,7 +421,7 @@ pub fn capital_parts(w: &World, data: &GameData, c: CountryId) -> [(&'static str
     [
         ("why.capital.base", 2.0), ("why.capital.approval", 7.0 * (p.approval - 0.25)), ("why.capital.legitimacy", 3.0 * (p.legitimacy - 0.3)), ("why.capital.competence", 3.0 * (skill - 0.3)),
         if p.regime.democratic() { ("why.capital.majority", (2.5 * (seats - 0.8)).clamp(-1.5, 1.5)) } else { ("why.capital.pillars", 4.0 * (hold - 0.5)) },
-        ("why.capital.caretaker", if p.forming.is_some() { -3.0 } else { 0.0 }), ("why.capital.delegation", -0.25 * p.delegated.len() as f64), ("why.capital.leader_health", -absent),
+        ("why.capital.caretaker", if p.forming.is_some() { -3.0 } else { 0.0 }), ("why.capital.leader_health", -absent),
     ]
 }
 pub fn capital(w: &mut World, ctx: &Ctx, c: CountryId) {
