@@ -15,6 +15,8 @@ fn main() {
     let mut seen = 0;
     let mut first: Vec<Vec<f64>> = vec![];
     let mut normal: Vec<f64> = vec![];
+    let mut scale: Vec<f64> = vec![];
+    let mut quarters: Vec<f64> = vec![];
     for month in 0..years * 12 {
         if let Some((from, up)) = jobs && month >= from {
             if normal.is_empty() { normal = e.world.countries.iter().map(|c| c.econ.m.unemployment).collect(); }
@@ -25,12 +27,30 @@ fn main() {
             match e.execute(Command::new(any, Source::Editor, s["do"].as_str().expect("do"), s["with"].clone())) { Ok(_) => println!("done {}", s["do"]), Err(x) => println!("refused {}: {x}", s["do"]) }
         }
         e.step_month(&[]);
+        if scale.is_empty() { scale = e.world.countries.iter().map(|c| c.econ.m.gdp / c.econ.m.fx.max(1e-9) / c.econ.m.gdp_real.max(1e-9)).collect(); }
+        if month % 3 == 2 {
+            let made = e.world.countries.iter().zip(&scale).map(|(c, k)| c.econ.x.gdp_real_months.iter().rev().take(3).sum::<f64>() * k).sum::<f64>();
+            quarters.push(made);
+            let n = quarters.len();
+            if n > 1 { println!("quarter {:.2}: world product {:.1} of the first, {:+.1}% against a year before", (month + 1) as f64 / 12.0, made / quarters[0] * 100.0, if n > 4 { (made / quarters[n - 5] - 1.0) * 100.0 } else { 0.0 }); }
+        }
         for x in &e.world.events[seen..] {
             if !(x.key.starts_with("plague.") || x.key.starts_with("hunger.") || x.key.starts_with("disease.")) || x.importance < 45.0 { continue; }
             let c = x.countries.first().map_or("", |c| e.world.country(*c).iso3.as_str());
             println!("{}-{:02} {} {} {}", x.date.year(), x.date.month(), x.key, c, serde_json::to_string(&x.args).unwrap_or_default());
         }
         seen = e.world.events.len();
+        if let Some(g) = e.world.plagues.list.iter().rev().find(|g| g.known.is_some() && g.over.is_none() && g.reached.len() > 100) && month % 3 == 2 {
+            let mut bands = [[0.0; 4]; 4];
+            for c in e.world.countries.iter().filter(|c| c.alive()) {
+                let (n, q) = (c.population(), &c.society.response);
+                let rich = c.econ.m.gdp / c.econ.m.fx.max(1e-9) / n.max(1e-9) * 1000.0;
+                let x = &mut bands[[1145.0, 4515.0, 14005.0].iter().filter(|k| rich > **k).count()];
+                for (x, y) in x.iter_mut().zip([n, q.dosed * n, c.regions.iter().map(|r| g.spots[r.id.i()].dead).sum::<f64>(), q.lockdown * n]) { *x += y; }
+            }
+            let part = |k: usize, by: f64| bands.iter().map(|x| format!("{:.2}", x[k] / x[0].max(1e-9) * by)).collect::<Vec<_>>().join(" ");
+            println!("wave {}-{:02} {}: dosed {:.2}, half {:?}, from low to high income: dosed {}, dead per 100k {}, lockdown {}", e.world.date.year(), e.world.date.month(), g.name, g.world_dosed, g.half.map(|d| d.months_since(g.since)), part(1, 1.0), part(2, 100_000.0), part(3, 1.0));
+        }
         if month % 12 != 11 && month != 0 { continue; }
         for c in e.world.countries.iter().filter(|c| c.alive()) {
             let (b, m) = (&c.society.ills.body, &c.econ.m);
@@ -51,6 +71,9 @@ fn main() {
         if first.is_empty() { first = goods.iter().map(|x| shelf(w, x.1)).collect(); }
         let people: Vec<f64> = w.countries.iter().flat_map(|c| c.regions.iter().map(|r| r.pop.total())).collect();
         let foods = goods.iter().zip(&first).map(|(x, old)| { let v = shelf(w, x.1); let n: f64 = people.iter().sum(); format!("{} {:.2}", x.0, v.iter().zip(old).zip(&people).map(|((a, b), p)| a / b.max(1e-12) * p).sum::<f64>() / n) }).collect::<Vec<_>>().join(", ");
+        let (mut fields, mut hands) = (0.0, 0.0);
+        for r in w.countries.iter().flat_map(|c| &c.regions) { let n = r.groups[GroupKind::Farmers.i()].size; fields += n * f64::from(w.climate.effect(r.id).crops); hands += n; }
+        println!("harvest {:.1}: {:.3} of the usual, warming {:+.2}", (month + 1) as f64 / 12.0, fields / hands.max(1e-9), w.climate.warming);
         println!("economy {:.1}: growth {:+.1}%, median unemployment {:.1}%, food prices against the start: {foods}", (month + 1) as f64 / 12.0, (now / then - 1.0) * 100.0, idle[idle.len() / 2] * 100.0);
         println!("year {:.1}: people {:.0} m, life {:.1}, without epidemics and hunger {:.1}, deaths {:.1} m, suicides {:.0} k, undernourished {:.0} m, starved {:.2} m", (month + 1) as f64 / 12.0, all / 1000.0, sum(&|c| c.society.ills.body.life * c.population()) / all, sum(&|c| c.society.ills.body.calm * c.population()) / all, sum(&|c| c.society.ills.body.dead.iter().sum::<f64>()) / 1000.0, sum(&|c| c.society.ills.body.suicides), sum(&|c| c.society.ills.body.lacking * c.population()) / 1000.0, sum(&|c| c.society.ills.body.starved) / 1000.0);
     }
