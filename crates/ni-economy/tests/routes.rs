@@ -33,7 +33,7 @@ fn dangerous_waters_raise_the_premium_and_send_ships_the_long_way() {
     let (sea, cape) = (node(&e, "redsea"), gate(&e, "satl", "swindian") as u32);
     for _ in 0..4 {
         let since = e.world.date;
-        e.world.endanger(Danger { hits: 6.0, loss: 0.15, days: 20.0, ..Danger::new(LaneSpot::Node(sea), Peril::Raid, None, since) });
+        e.world.endanger(Danger { hits: 11.0, loss: 0.05, days: 30.0, ..Danger::new(LaneSpot::Node(sea), Peril::Raid, None, since) });
         e.step_month(&[]);
     }
     let a = load(calm());
@@ -43,6 +43,30 @@ fn dangerous_waters_raise_the_premium_and_send_ships_the_long_way() {
     assert!(e.world.traffic(cape).ships > 1.05 * a.world.traffic(cape).ships);
     for _ in 0..2 { e.step_month(&[]); }
     assert!(e.world.lanes.dangers.is_empty());
+}
+
+#[test]
+fn a_controlled_good_stops_only_what_is_made_of_it() {
+    let d = data();
+    let run = |bans: &[(&str, &str)]| {
+        let mut e = load(start());
+        let since = e.world.date;
+        let cause = e.world.cause(None, "cause.test", Default::default(), false);
+        for (on, good) in bans {
+            for c in e.world.countries.iter_mut().filter(|c| c.id != id(on)) { c.measures.push(Measure { op: LawOp::Embargo { country: (*on).into(), good: Some((*good).into()), on: true }, since, until: None, cause }); }
+        }
+        for _ in 0..12 { e.step_month(&[]); }
+        e
+    };
+    let (a, b) = (run(&[]), run(&[("KOR", "chip_equipment"), ("MEX", "semiconductors")]));
+    let bought = |e: &Engine, c: &str, g: &str| e.world.country(id(c)).econ.x.import_qty[d.good(g).i()];
+    let made = |e: &Engine, c: &str, i: &str| e.world.country(id(c)).econ.x.output[d.industry(i).i()];
+    let now = |f: &dyn Fn(&Engine) -> f64| f(&b) / f(&a).max(1e-9);
+    let (fabs, sets, cars) = (now(&|e| made(e, "KOR", "chip_ind")), now(&|e| made(e, "MEX", "electronics_ind")), now(&|e| made(e, "KOR", "car_ind")));
+    println!("Korea: equipment bought {:.2}, chips made {fabs:.2}, cars made {cars:.2}; Mexico: chips bought {:.2}, electronics made {sets:.2}, steel bought {:.2}", now(&|e| bought(e, "KOR", "chip_equipment")), now(&|e| bought(e, "MEX", "semiconductors")), now(&|e| bought(e, "MEX", "steel")));
+    assert!(now(&|e| bought(e, "KOR", "chip_equipment")) < 0.02 && now(&|e| bought(e, "MEX", "semiconductors")) < 0.02);
+    assert!(fabs < 0.95 && sets < 0.6);
+    assert!(cars > 0.9 && now(&|e| bought(e, "MEX", "steel")) > 0.8);
 }
 
 #[test]

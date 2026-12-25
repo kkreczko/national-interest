@@ -125,6 +125,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     }
     for i in 0..ni { tfp_i[i] = if cap_i[i] > 0.0 { tfp_i[i] / cap_i[i] } else { 1.0 }; }
     let mut need_dom = vec![0.0; ng];
+    let sent_for = x.order.clone();
     let stock_g: Vec<f64> = (0..ng).map(|g| regions.iter().map(|r| r.econ.stock[g]).sum()).collect();
     for g in 0..ng {
         let dem = x.dem[g] + x.dem_ex[g];
@@ -613,7 +614,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let c = unit_in[i] + crew[i] * x.pay[i] * wage_ix[i] / tfp_i[i].max(1e-9) + x.margin0[i] * kprice * rate * tax_push * law.fat[i] * lean[i] / boost[i].powi(if st.sec[i] == Sec::Agr { 1 } else { 2 });
         x.cost[i] = c * growth::ground(x, i) * (1.0 + law.push[i]) * (1.0 - rules.subsidy[i]) / x.cost0[i].max(1e-9);
     }
-    if !frozen { scarcity(st, x, supply, &regions.iter().fold(vec![0.0; ng], |mut s, r| { s.iter_mut().zip(&r.econ.stock).for_each(|(a, b)| *a += b); s })); }
+    if !frozen { let asked: Vec<f64> = need_dom.iter().zip(&sent_for).map(|(a, b)| a + b).collect(); scarcity(st, x, &asked, supply, &regions.iter().fold(vec![0.0; ng], |mut s, r| { s.iter_mut().zip(&r.econ.stock).for_each(|(a, b)| *a += b); s })); }
     for g in 0..ng {
         let (was_lift, rise) = (x.lift.get(g).copied().unwrap_or(0.0), x.rise.get(g).copied().unwrap_or(0.0));
         let base = x.pd[g] * (-was_lift).exp();
@@ -668,15 +669,15 @@ pub fn premium(st: &Stat, x: &EconX, g: usize) -> f64 { x.short.get(g).map_or(0.
 
 fn pace(st: &Stat, g: usize) -> f64 { if st.cover[g] < 1.0 { 2.0 } else { 6.0 } }
 
-fn scarcity(st: &Stat, x: &mut EconX, supply: &[f64], stock: &[f64]) {
+fn scarcity(st: &Stat, x: &mut EconX, asked: &[f64], supply: &[f64], stock: &[f64]) {
     if x.short.len() != st.ng { x.short = vec![0.0; st.ng]; x.lift = vec![0.0; st.ng]; }
     for g in 0..st.ng {
         if !st.storable[g] || st.illegal[g] { continue; }
         let dem = x.dem[g] + x.dem_ex[g];
         let need = dem * (1.0 + st.cover[g] * (1.0 - st.keep[g]));
         if need <= 1e-9 { x.short[g] = 0.0; continue; }
-        let spare = ((stock[g] - dem * (1.0 + st.cover[g]) * x.norm[g]) / AHEAD).max(((stock[g] - dem * (1.0 + st.cover[g])) / pace(st, g)).clamp(0.0, 0.6 * dem));
-        let gap = ((1.0 - (supply[g] + spare) / need - SLACK) / (1.0 - SLACK)).clamp(0.0, 0.9);
+        let spare = ((stock[g] - dem * (1.0 + st.cover[g]) * x.norm[g]) / AHEAD).max(0.0);
+        let gap = (((asked[g].min(need) - supply[g] - spare) / need - SLACK) / (1.0 - SLACK)).clamp(0.0, 0.9);
         x.short[g] += (gap - x.short[g]) * if gap > x.short[g] { 0.5 } else { 0.25 };
         if x.short[g] < 1e-3 { x.short[g] = 0.0; }
     }

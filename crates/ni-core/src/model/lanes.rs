@@ -82,6 +82,8 @@ pub struct Lanes {
     pub scale: f64,
     #[serde(default)]
     pub queue: Vec<f64>,
+    #[serde(default)]
+    pub stamp: u64,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Fleetage { pub room: f64, pub work: f64, pub trend: f64, pub rate: f64 }

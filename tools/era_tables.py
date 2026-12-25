@@ -609,7 +609,7 @@ OIL_PIPES = {
     "Caspian Pipeline Consortium": (0, 380, 380, 780), "Caspian Pipeline Consortium (Novorossiysk)": (0, 400, 400, 850), "Atasu-Alashankou": (0, 120, 230, 230), "Myanmar-China": (0, 0, 0, 255), "Baku-Tbilisi-Ceyhan": (0, 580, 580, 580), "Baku-Supsa": (80, 80, 80, 60), "Kirkuk-Ceyhan": (450, 120, 150, 260),
     "Habshan-Fujairah (ADCOP)": (0, 0, 870, 1040), "Goreh-Jask": (0, 0, 0, 200), "Keystone": (0, 0, 340, 360), "Flanagan South": (0, 0, 0, 450), "Dakota Access": (0, 0, 0, 440), "Seaway and Marketlink": (0, 0, 700, 1500), "Permian-Gulf": (500, 500, 800, 1900), "Trans Mountain": (175, 175, 175, 175),
 }
-SEA = {"Kerch Strait": (400, 400, 400, 60), "Suez Canal": (3000, 3800, 4200, 5000), "Bab al-Mandab": (3800, 4300, 4600, 5200), "Strait of Hormuz": None}
+SEA = {"Kerch Strait": (400, 400, 400, 60), "Suez Canal": (900, 1300, 1300, 2200), "Bab al-Mandab": (3800, 4300, 4600, 5200), "Strait of Hormuz": None}
 
 SEALED = {
     2000: "ARM-AZE ARM-TUR BTN-CHN ISR-LBN ISR-SYR KOR-PRK DZA-MAR ERI-ETH", 2008: "ARM-AZE ARM-TUR BTN-CHN ISR-LBN ISR-SYR KOR-PRK DZA-MAR ERI-ETH",

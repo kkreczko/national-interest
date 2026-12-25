@@ -57,7 +57,7 @@ fn used(w: &World) -> Vec<(f64, Option<f64>)> {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn search(w: &World, risk: &Risk, g: &Graph, sources: &[u16], from: CountryId, to: Option<CountryId>, p: &Rules, dense: f64, crowd: &[f64]) -> (Vec<f64>, Vec<(u16, u32)>) {
+fn search(w: &World, risk: &Risk, g: &Graph, sources: &[u16], from: CountryId, to: Option<CountryId>, p: &Rules, dense: f64, crowd: &[f64], need: Option<(Cargo, f64)>) -> (Vec<f64>, Vec<(u16, u32)>) {
     let land = Land { w, regions: w.network.regions };
     let mut dist = vec![f64::INFINITY; g.adj.len()];
     let mut prev = vec![(u16::MAX, u32::MAX); g.adj.len()];
@@ -68,12 +68,35 @@ fn search(w: &World, risk: &Risk, g: &Graph, sources: &[u16], from: CountryId, t
         let du = dist[u as usize];
         if k > key(du) { continue; }
         for (v, e, c) in &g.adj[u as usize] {
+            if need.is_some_and(|(k, kt)| net::bears(w, k, kt, *e) < 1.0) { continue; }
             let Some((_, more)) = land.step(p, from, from, u, *v, dense, crowd) else { continue };
             let nd = du + c + more + to.map_or(0.0, |to| risk.extra(w, *e, from, to).price(w.network.edges[*e as usize].mode, dense));
             if nd + 1e-9 < dist[*v as usize] { dist[*v as usize] = nd; prev[*v as usize] = (u, *e); heap.push(Reverse((key(nd), *v))); }
         }
     }
     (dist, prev)
+}
+
+pub(crate) fn widen(st: &Stat, w: &World, risk: &Risk, kinds: &[Cargo], graphs: &[Graph], routes: &mut [Route], crowd: &[f64]) {
+    let old = &*routes;
+    let found: Vec<(usize, Vec<u32>, f64)> = old.par_iter().enumerate().filter(|(_, r)| r.load > 0.0 && !r.edges.is_empty() && net::narrowest(w, r, &r.edges) < 1.0).filter_map(|(i, r)| {
+        let g = &graphs[kinds.iter().position(|k| *k == r.cargo).unwrap_or(0)];
+        let p = w.borders.passage(r.from, r.to);
+        let ends = net::hubs(st, w.country(r.to), r.cargo, false);
+        for part in [1.0, 0.5, 0.25] {
+            if net::narrowest(w, r, &r.edges) >= part { return None; }
+            let (dist, prev) = search(w, risk, g, &net::hubs(st, w.country(r.from), r.cargo, true), r.from, Some(r.to), &p, density(r), crowd, Some((r.cargo, part * net::wanted(r))));
+            let end = ends.iter().filter(|h| (**h as usize) < dist.len() && dist[**h as usize].is_finite()).min_by(|a, b| dist[**a as usize].total_cmp(&dist[**b as usize]));
+            let Some(mut at) = end.copied() else { continue };
+            let mut edges = vec![];
+            while prev[at as usize].1 != u32::MAX { let (q, e) = prev[at as usize]; edges.push(e); at = q; }
+            edges.reverse();
+            let cost = edges.iter().map(|e| net::price(w, risk, r.cargo, *e).unwrap_or(0.0)).sum();
+            return Some((i, edges, cost));
+        }
+        None
+    }).collect();
+    for (i, edges, cost) in found { let r = &mut routes[i]; r.edges = edges; r.cost = cost; }
 }
 
 pub(crate) fn divert(st: &Stat, w: &World, risk: &Risk, kinds: &[Cargo], graphs: &[Graph], routes: &mut [Route], crowd: &[f64]) {
@@ -90,7 +113,7 @@ pub(crate) fn divert(st: &Stat, w: &World, risk: &Risk, kinds: &[Cargo], graphs:
     let found: Vec<Vec<(usize, Vec<u32>, f64)>> = jobs.par_iter().map(|(from, cargo, p, one, list)| {
         let g = &graphs[kinds.iter().position(|k| k == cargo).unwrap_or(0)];
         let (value, load) = list.iter().fold((0.0, 0.0), |a, i| (a.0 + density(&old[*i]) * (old[*i].load + 1e-6), a.1 + old[*i].load + 1e-6));
-        let (dist, prev) = search(w, risk, g, &net::hubs(st, w.country(*from), *cargo, true), *from, *one, p, value / load, crowd);
+        let (dist, prev) = search(w, risk, g, &net::hubs(st, w.country(*from), *cargo, true), *from, *one, p, value / load, crowd, None);
         list.iter().map(|i| {
             let end = net::hubs(st, w.country(old[*i].to), *cargo, false).into_iter().filter(|h| (*h as usize) < dist.len()).min_by(|a, b| dist[*a as usize].total_cmp(&dist[*b as usize])).filter(|h| dist[*h as usize].is_finite());
             let Some(mut at) = end else { return (*i, vec![], f64::MAX) };

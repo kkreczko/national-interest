@@ -37,9 +37,10 @@ fn cases() -> Vec<Case> {
 
 const GOODS: [&str; 16] = ["crude_oil", "motor_fuels", "natural_gas", "cereals", "processed_food", "semiconductors", "consumer_electronics", "computers", "cars", "vehicle_parts", "machinery", "medical_equipment", "freight", "steel", "advanced_chips", "chip_equipment"];
 const MAKERS: [&str; 10] = ["oil_extraction", "chip_ind", "advanced_chip_ind", "chip_tools_ind", "electronics_ind", "car_ind", "parts_ind", "machinery_ind", "electrical_ind", "arms_ind"];
+const SHARES: [&str; 12] = ["chip_ind", "advanced_chip_ind", "chip_tools_ind", "electronics_ind", "car_ind", "machinery_ind", "oil_extraction", "oil_refining", "freight_ind", "passenger_ind", "finance_ind", "software_ind"];
 const LANDS: [&str; 10] = ["USA", "DEU", "JPN", "KOR", "CHN", "IND", "TWN", "SAU", "EGY", "POL"];
 
-struct Shot { price: Vec<f64>, home: Vec<Vec<f64>>, cpi: Vec<f64>, gdp: Vec<f64>, out: Vec<f64>, world: f64, inflation: f64, edges: Vec<f64>, stock: Vec<Vec<f64>>, sent: Vec<f64> }
+struct Shot { price: Vec<f64>, home: Vec<Vec<f64>>, cpi: Vec<f64>, gdp: Vec<f64>, out: Vec<f64>, world: f64, inflation: f64, edges: Vec<f64>, stock: Vec<Vec<f64>>, sent: Vec<f64>, floor: Vec<f64>, index: Vec<f64> }
 
 fn shot(e: &Engine, d: &GameData, goods: &[usize], makers: &[usize], lands: &[CountryId], ways: &[usize]) -> Shot {
     let w = &e.world;
@@ -60,7 +61,38 @@ fn shot(e: &Engine, d: &GameData, goods: &[usize], makers: &[usize], lands: &[Co
         inflation: mean(&|c| c.econ.m.cpi.ln()).exp(),
         edges: ways.iter().map(|i| { let x = &w.network.edges[*i]; x.load * x.capacity }).collect(),
         stock: lands.iter().map(|c| { let c = w.country(*c); goods.iter().map(|g| { let x = &c.econ.x; c.regions.iter().map(|r| r.econ.stock[*g]).sum::<f64>() / (x.dem[*g] + x.dem_ex[*g]).max(1e-12) }).collect() }).collect(),
+        floor: SHARES.iter().map(|k| w.countries.iter().map(|c| c.market.list.iter().filter(|l| d.industries[c.firms[l.firm as usize].industry.i()].id == *k).map(|l| l.last).sum::<f64>() / c.econ.m.fx.max(1e-12)).sum()).collect(),
+        index: lands.iter().map(|c| { let c = w.country(*c); c.market.total / c.econ.m.cpi.max(1e-9) }).collect(),
         sent: goods.iter().map(|g| w.countries.iter().map(|c| c.econ.x.import_qty[*g]).sum()).collect(),
+    }
+}
+
+fn why(w: &World, d: &GameData) {
+    let Ok(list) = std::env::var("NI_WHY") else { return };
+    let month = w.date.0 - 24324;
+    if month % 3 != 0 { return; }
+    let n = w.network.regions as usize;
+    let spot = |x: u16| if (x as usize) < n { d.regions[x as usize].id.clone() } else { d.network.basins[x as usize - n].id.clone() };
+    let line = |i: usize| { let e = &w.network.edges[i]; format!("{}~{} {:?} load {:.2} cap {:.0} queue {:.0} dmg {:.2}", spot(e.a), spot(e.b), e.mode, e.load, e.capacity, w.lanes.queue.get(i).copied().unwrap_or(0.0), e.damage) };
+    let mut full: Vec<usize> = (0..w.network.edges.len()).filter(|i| w.network.edges[*i].load > 1.0 && !w.network.edges[*i].closed).collect();
+    full.sort_by(|a, b| { let v = |i: &usize| { let e = &w.network.edges[*i]; e.load * e.capacity }; v(b).total_cmp(&v(a)) });
+    let (mut held, mut all) = (0.0, 0.0);
+    for r in &w.trade.routes { held += r.value * (1.0 - r.open); all += r.value; }
+    println!("Y {month} overfull {} | value on choked routes {:.1}% | {}", full.len(), 100.0 * held / all.max(1e-9), full.iter().take(8).map(|i| line(*i)).collect::<Vec<_>>().join("; "));
+    for iso in list.split(',') {
+        let Some(c) = d.find_country(iso).map(|c| w.country(c)) else { continue };
+        let x = &c.econ.x;
+        let mut v: Vec<(f64, usize)> = (0..d.goods.len()).map(|g| ((1.0 - x.fill[g]) * x.dem[g], g)).collect();
+        v.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let real = |g: usize| c.econ.price[g] / x.price0[g].max(1e-9) / c.econ.m.cpi.max(1e-9);
+        let mut dear: Vec<usize> = (0..d.goods.len()).filter(|g| x.dem[*g] > 1.0).collect();
+        dear.sort_by(|a, b| real(*b).total_cmp(&real(*a)));
+        let mut choke: Vec<&Route> = w.trade.routes.iter().filter(|r| r.to == c.id && r.open < 0.95 && r.load > 0.0).collect();
+        choke.sort_by(|a, b| (b.value * (1.0 - b.open)).total_cmp(&(a.value * (1.0 - a.open))));
+        println!("Y {month} {iso} gdp {:.3} jobless {:.1} cpi {:.2} fx {:.2} rate {:.3} | short {} | dear {} | choked {}", x.gdp_real_months.last().copied().unwrap_or(0.0) * 12.0 / x.gdp0.max(1e-9), c.econ.m.unemployment * 100.0, c.econ.m.cpi, c.econ.m.fx, c.econ.m.policy_rate,
+            v.iter().take(6).map(|(_, g)| format!("{} {:.2}", d.goods[*g].id, x.fill[*g])).collect::<Vec<_>>().join(" "),
+            dear.iter().take(5).map(|g| format!("{} {:.2} (lift {:.2})", d.goods[*g].id, real(*g), x.lift.get(*g).copied().unwrap_or(0.0))).collect::<Vec<_>>().join(" "),
+            choke.iter().take(4).map(|r| { let i = r.edges.iter().max_by(|a, b| w.network.edges[**a as usize].load.total_cmp(&w.network.edges[**b as usize].load)); format!("{} {:?} {:.2} at {}", w.country(r.from).iso3, r.cargo, r.open, i.map_or(String::new(), |i| line(*i as usize))) }).collect::<Vec<_>>().join("; "));
     }
 }
 
@@ -91,7 +123,8 @@ fn main() {
     let makers: Vec<usize> = plants.iter().map(|g| data.industry(g).i()).collect();
     let lands: Vec<CountryId> = LANDS.iter().filter_map(|c| data.find_country(c)).collect();
     let basins: Vec<String> = data.network.basins.iter().map(|b| b.id.clone()).collect();
-    let build = || Engine::new(data.clone(), vec![Box::new(ni_economy::Economy)], Box::new(Idle), 7, "pl");
+    let full = std::env::var("NI_FULL").is_ok();
+    let build = || Engine::new(data.clone(), if full { ni_server::systems() } else { vec![Box::new(ni_economy::Economy)] }, Box::new(Idle), 7, "pl");
     let first = build();
     let regions = first.world.network.regions as usize;
     let node = |s: &str| basins.iter().position(|b| b == s).map(|k| (k + regions) as u16);
@@ -104,8 +137,11 @@ fn main() {
     let t = std::time::Instant::now();
     let mut steady: Vec<Vec<f64>> = vec![];
     let mut rates: Vec<[f64; 2]> = vec![];
-    let quiet: Vec<Shot> = (0..months).map(|_| { calm.step_month(&[]); let mut v = vec![0.0; calm.world.network.edges.len()]; for r in &calm.world.trade.routes { for i in &r.edges { v[*i as usize] += r.load * 48.0 / 1000.0; } } steady.push(v); rates.push([calm.world.lanes.fleets[0].rate, calm.world.lanes.fleets[1].rate]); trail(&calm.world, &data); look(&calm) }).collect();
+    let quiet: Vec<Shot> = (0..months).map(|_| { calm.step_month(&[]); let mut v = vec![0.0; calm.world.network.edges.len()]; for r in &calm.world.trade.routes { for i in &r.edges { v[*i as usize] += r.load * 48.0 / 1000.0; } } steady.push(v); rates.push([calm.world.lanes.fleets[0].rate, calm.world.lanes.fleets[1].rate]); trail(&calm.world, &data); why(&calm.world, &data); look(&calm) }).collect();
     println!("calm run: {:.1} s for {months} months", t.elapsed().as_secs_f64());
+    let pace = |f: &dyn Fn(&Shot) -> f64| { let v = quiet.iter().map(f).collect::<Vec<_>>(); (0..months).filter(|m| m % 6 == 5).map(|m| format!("{:.3}", v[m] / v[0])).collect::<Vec<_>>().join(" ") };
+    println!("calm world product {} | {}", pace(&|s| s.world), LANDS.iter().enumerate().map(|(i, n)| format!("{n} {}", pace(&|s| s.gdp[i]))).collect::<Vec<_>>().join(" | "));
+    println!("calm prices of goods at the end {}", names.iter().enumerate().map(|(i, n)| format!("{n} {:.2}", quiet[months - 1].price[i])).collect::<Vec<_>>().join(" "));
     println!("calm flows Mt/year: {}", gates.iter().zip(&quiet[months.min(3) - 1].edges).map(|(g, v)| format!("{}-{} {v:.0}", g.0, g.1)).collect::<Vec<_>>().join(", "));
     println!("goods: {}", names.join(" "));
     println!("tonnage scale {:.2}", first.world.lanes.scale);
@@ -136,12 +172,17 @@ fn main() {
             if let Some((sea, kind, hits, loss, ransom, days)) = k.risk && m < k.months { let n = node(sea).expect("sea"); let since = e.world.date; e.world.endanger(Danger { hits, loss, ransom, days, ..Danger::new(LaneSpot::Node(n), kind, None, since) }); }
             if m == k.months { for i in &shut { e.world.network.edges[*i].damage = 0.0; } scale(&mut e, true); }
             e.step_month(&[]);
+            why(&e.world, &data);
             if !(m < 4 || m % 3 == 2) { continue; }
             let (a, b) = (&quiet[m], look(&e));
             let pct = |x: f64, y: f64| format!("{:+.1}", (y / x.max(1e-12) - 1.0) * 100.0);
             println!(" month {:2} world product {} prices {} | shipped {}", m + 1, pct(a.world, b.world), pct(a.inflation, b.inflation), names.iter().enumerate().filter(|(_, n)| ["crude_oil", "natural_gas", "cereals", "semiconductors", "cars"].contains(n)).map(|(i, n)| format!("{n} {}", pct(a.sent[i], b.sent[i]))).collect::<Vec<_>>().join(" "));
             println!("    price  {}", names.iter().enumerate().map(|(i, n)| format!("{n} {}", pct(a.price[i], b.price[i]))).collect::<Vec<_>>().join(" "));
             println!("    output {}", plants.iter().enumerate().map(|(i, n)| format!("{n} {}", pct(a.out[i], b.out[i]))).collect::<Vec<_>>().join(" "));
+            if full {
+                println!("    shares {}", SHARES.iter().enumerate().filter(|(i, _)| a.floor[*i] > 0.0).map(|(i, n)| format!("{n} {}", pct(a.floor[i], b.floor[i]))).collect::<Vec<_>>().join(" "));
+                println!("    index  {}", LANDS.iter().enumerate().filter(|(i, _)| a.index[*i] > 0.0).map(|(i, n)| format!("{n} {}", pct(a.index[i], b.index[i]))).collect::<Vec<_>>().join(" "));
+            }
             println!("    gates  {}", gates.iter().zip(a.edges.iter().zip(&b.edges)).map(|(g, (x, y))| format!("{}-{} {}", g.0, g.1, pct(*x, *y))).collect::<Vec<_>>().join(" "));
             println!("    lanes  rates {} {} | {}", pct(rates[m][0], e.world.lanes.fleets[0].rate), pct(rates[m][1], e.world.lanes.fleets[1].rate), ways.iter().zip(gates.iter()).map(|(i, g)| { let t = e.world.traffic(*i as u32); format!("{} ships {:.0} of {:.0} premium {:.2}% queue {:.0}", g.0, t.ships, t.usual, t.premium * 100.0, e.world.lanes.queue.get(*i).copied().unwrap_or(0.0)) }).collect::<Vec<_>>().join(", "));
             if m == 2 || m == 5 {

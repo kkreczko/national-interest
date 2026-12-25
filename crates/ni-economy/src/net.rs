@@ -112,15 +112,23 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool, risk: &Risk) {
     let mut routes: Vec<Route> = routes.into_iter().flatten().collect();
     let crowd = crate::frontier::crowding(w);
     crate::frontier::divert(st, w, risk, &kinds, &graphs, &mut routes, &crowd);
+    crate::frontier::widen(st, w, risk, &kinds, &graphs, &mut routes, &crowd);
     w.trade.routes = settle(w, risk, routes, &crowd);
     crate::frontier::price(w, &crowd);
     w.trade.net_stamp = stamp(&w.network) ^ w.borders.stamp();
 }
 
+pub(crate) fn wanted(r: &Route) -> f64 { r.load / r.open.clamp(0.02, 1.0) }
+pub(crate) fn bears(w: &World, cargo: Cargo, kt: f64, i: u32) -> f64 {
+    let e = &w.network.edges[i as usize];
+    e.capacity * usable(e) / edge_flow(e.mode, kt, if cargo == Cargo::Liquid { 11.63 } else { 14.5 }).max(1e-9)
+}
+pub(crate) fn narrowest(w: &World, r: &Route, edges: &[u32]) -> f64 { edges.iter().map(|e| bears(w, r.cargo, wanted(r), *e)).fold(f64::MAX, f64::min) }
+
 fn settle(w: &World, risk: &Risk, mut new: Vec<Route>, crowd: &[f64]) -> Vec<Route> {
     let edges = &w.network.edges;
     let mut room: Vec<f64> = edges.iter().map(|e| e.capacity * usable(e) - e.load * e.capacity).collect();
-    let flow = |r: &Route, e: usize| edge_flow(edges[e].mode, r.load, if r.cargo == Cargo::Liquid { 11.63 } else { 14.5 });
+    let flow = |r: &Route, e: usize| edge_flow(edges[e].mode, wanted(r), if r.cargo == Cargo::Liquid { 11.63 } else { 14.5 });
     let mut order: Vec<usize> = (0..new.len()).collect();
     order.sort_by(|a, b| new[*b].load.total_cmp(&new[*a].load).then(a.cmp(b)));
     for i in order {
@@ -135,8 +143,9 @@ fn settle(w: &World, risk: &Risk, mut new: Vec<Route>, crowd: &[f64]) -> Vec<Rou
         let cost: f64 = was.edges.iter().map(|e| price(w, risk, r.cargo, *e).unwrap_or(0.0)).sum();
         let tight = |r: &Route, other: &Route, add: bool| r.edges.iter().map(|e| { let e = *e as usize; let c = (edges[e].capacity * usable(&edges[e])).max(1e-9); let extra = if add && !other.edges.contains(&(e as u32)) { flow(r, e) } else { 0.0 }; (extra - room[e]) / c }).fold(-1.0, f64::max);
         let after = tight(r, was, true);
+        let stuck = was.edges.iter().any(|e| w.lanes.queue.get(*e as usize).is_some_and(|q| *q > 5.0)) || narrowest(w, r, &was.edges) < narrowest(w, r, &r.edges).min(1.0);
         let lost = r.edges.is_empty() || !r.cost.is_finite() || r.cost >= 1e9;
-        if !lost && r.cost + moved < 0.97 * (cost + kept) && (after <= 0.0 || after < tight(was, r, false) - 0.1) {
+        if !lost && (r.cost + moved < 0.97 * (cost + kept) || narrowest(w, r, &was.edges) < 0.5 * narrowest(w, r, &r.edges).min(1.0)) && (stuck || after <= 0.0 || after < tight(was, r, false) - 0.1) {
             for e in &r.edges { room[*e as usize] -= flow(r, *e as usize); }
             for e in &was.edges { room[*e as usize] += flow(r, *e as usize); }
         } else { new[i].edges = was.edges.clone(); new[i].cost = cost; }
@@ -158,7 +167,7 @@ pub fn spread(st: &Stat, w: &mut World, rounds: usize) {
     for _ in 0..rounds {
         let flow = haul(w);
         let mut over = false;
-        for (e, f) in w.network.edges.iter_mut().zip(&flow) { if e.mode == Mode::Sea && e.capacity > 0.0 { e.load = f / e.capacity; over |= e.load > 1.05 * usable(e).max(0.05); } }
+        for (e, f) in w.network.edges.iter_mut().zip(&flow) { if e.mode == Mode::Sea && e.capacity > 0.0 { e.load = f / e.capacity; over |= e.narrow && e.load > 1.05 * usable(e).max(0.05); } }
         if !over { break; }
         lanes::queue(w, 30.0);
         let risk = Risk::new(w);
@@ -176,8 +185,9 @@ pub fn fit(st: &Stat, w: &mut World, start: i32) {
     let scale = (all / real).max(0.1);
     for e in w.network.edges.iter_mut().filter(|e| e.mode == Mode::Sea) { e.capacity *= scale; }
     w.lanes.scale = scale;
-    spread(st, w, 6);
+    spread(st, w, 8);
     w.lanes.queue.clear();
+    for _ in 0..8 { crate::trade::load_network(w, true); }
 }
 
 pub fn expand(st: &Stat, w: &mut World) {

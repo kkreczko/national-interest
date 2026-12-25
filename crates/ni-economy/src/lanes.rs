@@ -21,7 +21,7 @@ pub fn queue(w: &mut World, days: f64) {
     let n = w.network.edges.len();
     if w.lanes.queue.len() != n { w.lanes.queue = vec![0.0; n]; }
     for (q, e) in w.lanes.queue.iter_mut().zip(&w.network.edges) {
-        if e.mode != Mode::Sea { continue; }
+        if !e.narrow { continue; }
         let u = net::usable(e);
         *q = if u < 0.05 { 0.0 } else { (*q + days * (e.load / u - 1.0)).clamp(0.0, LINE) };
     }
@@ -61,6 +61,11 @@ impl Risk {
             }
         }
         r
+    }
+    pub fn stamp(&self) -> u64 {
+        let step = |s: &Share| ((1.0 + s.price(Mode::Sea, 2500.0)).ln() * 6.0).round() as u64;
+        let h = self.all.iter().fold(self.all.len() as u64, |h, (i, s)| mix(h ^ (u64::from(*i) << 12 | step(s))));
+        self.some.iter().fold(h, |h, (i, v)| v.iter().fold(h, |h, (k, s)| mix(h ^ (u64::from(*i) << 24 | (*k as u64) << 12 | step(s)))))
     }
     pub fn calm(&self) -> bool { self.all.is_empty() && self.some.is_empty() }
     pub fn split(&self) -> bool { !self.some.is_empty() }
