@@ -34,6 +34,7 @@ pub fn of(data: &GameData, action: &str, params: &Value) -> Option<&'static str>
         "tech" => "education",
         "society" => match act { "health_policy" | "vaccines" | "campaign" => "health", "sponsor" => "services", _ => "interior" },
         "military" => match act { "order_planes" | "order_ships" | "stockpile" | "shelters" | "air_defense" | "warheads" | "annex" | "release" | "free_puppet" | "doctrine" => "defence", _ => "staff" },
+        "conflict" => match act { "back" | "cut" => "services", "expose" | "calm" => "foreign", "troops" | "clash" | "hire" | "dismiss" => "defence", _ => "interior" },
         "cabinet" if act == "pact" => "finance",
         _ => return None,
     })

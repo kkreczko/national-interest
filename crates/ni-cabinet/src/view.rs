@@ -15,6 +15,7 @@ pub fn lever_name(w: &World, data: &GameData, lang: &str, lever: &str) -> String
         if let Some(c) = data.find_country(s) { return Some(w.name(data, E::Country(c), lang)); }
         if let Some(g) = data.find_good(s) { return Some(good(g)); }
         if kind == "contract" { if let Some(g) = s.parse::<u16>().ok().filter(|g| (*g as usize) < data.goods.len()) { return Some(good(GoodId(g))); } }
+        if matches!(kind, "talks" | "backing" | "expedition" | "expose") { return s.parse().ok().and_then(|n| w.conflict.get(n)).map(|m| ni_core::model::spelled(&m.name, lang).to_string()); }
         for k in ["office", "treaty", "health", "level", "tech.field", "info_story", "strait"] { let key = format!("{k}.{s}"); if data.has_text(&key) { return Some(data.text(lang, &key).to_string()); } }
         s.parse::<f64>().is_err().then(|| s.replace('_', " "))
     };
