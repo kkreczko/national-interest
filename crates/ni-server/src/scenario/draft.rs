@@ -128,7 +128,7 @@ pub fn read(raw: &Value, start: i32) -> Drafted {
             let with = loose(&part("with")).map_err(|e| format!("“with”: {e}"))?;
             if !with.is_null() && !with.is_object() { return Err("the parameters of a step must be named".into()); }
             let empty = with.as_object().is_none_or(|m| m.is_empty());
-            Ok((Step { with: if act.is_none() && empty { Value::Null } else { with }, law: (act.is_none() && !law.empty()).then_some(law), by: if act.as_deref().is_some_and(|a| a.starts_with("god.")) { Value::Null } else { whom(&part("by")) }, note: Words { pl: part("why_pl"), en: part("why_en") }, act }, when))
+            Ok((Step { with: if act.is_none() && empty { Value::Null } else { with }, law: (act.is_none() && !law.empty()).then_some(law), by: if act.as_deref().is_some_and(|a| a.starts_with("god.")) { Value::Null } else { whom(&part("by")) }, pin: false, note: Words { pl: part("why_pl"), en: part("why_en") }, act }, when))
         })();
         let after = x["after"].as_i64().unwrap_or(0).clamp(0, 1200) as i32;
         match made {

@@ -192,3 +192,32 @@ fn every_scenario_of_the_library_is_complete() {
         assert!(!s.steps.is_empty() && d.root.join("library").join(format!("{}.json", s.id)).exists());
     }
 }
+
+#[test]
+fn a_step_can_keep_what_it_sets_out_of_the_ministers_hands() {
+    let s = take(base(json!([
+        {"do": "nations.sanction", "with": {"country": "BLR", "scope": "energy"}, "pin": true},
+        {"do": "nations.sanction", "with": {"country": "SRB", "scope": "energy"}},
+        {"do": "god.policy", "with": {"target": "POL", "policy": "spend_health", "value": 0.07}, "pin": true},
+        {"law": {"pl": "Podatek VAT 15 procent", "en": "VAT at 15 per cent"}, "pin": true},
+        {"law": {"pl": "Podatek CIT 12 procent", "en": "corporate tax at 12 per cent"}}
+    ]), json!([])));
+    let (e, r, _) = run::prepare(data(), &s, 7, "en").unwrap();
+    assert!(r.ok, "{:?}", r.steps.iter().map(|x| (&x.error, &x.warnings)).collect::<Vec<_>>());
+    let pol = e.data.find_country("POL").unwrap();
+    let levers: Vec<&str> = e.world.country(pol).politics.cabinet.pins.iter().map(|p| p.lever.as_str()).collect();
+    for x in ["sanction:BLR", "policy:spend_health", "policy:vat"] { assert!(levers.contains(&x), "{x} is not among {levers:?}"); }
+    for x in ["sanction:SRB", "policy:corporate_tax"] { assert!(!levers.contains(&x), "{x} was not to be kept: {levers:?}"); }
+    assert_eq!(serde_json::to_value(&s.steps[1]).unwrap().get("pin"), None);
+}
+
+#[test]
+fn a_step_that_sets_no_lever_of_the_led_state_cannot_be_kept() {
+    let s = take(base(json!([
+        {"do": "god.army", "with": {"target": "DEU", "factor": 2}, "pin": true},
+        {"do": "nations.sanction", "with": {"country": "BLR", "scope": "energy"}, "by": "DEU", "pin": true},
+        {"do": "cabinet.priorities", "with": {"first": "jobs"}, "pin": true}
+    ]), json!([])));
+    let (_, r, _) = run::prepare(data(), &s, 7, "en").unwrap();
+    assert!(r.steps.iter().all(|x| x.error.as_deref() == Some("this step sets nothing that could be kept in place")), "{:?}", r.steps.iter().map(|x| &x.error).collect::<Vec<_>>());
+}

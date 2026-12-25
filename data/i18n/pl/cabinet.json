@@ -359,5 +359,9 @@
  "cabinet.effect.approval": "poparcie",
  "cabinet.effect.stability": "stabilność",
  "cabinet.effect.mood": "nastroje",
- "cabinet.effect.court_authority": "autorytet sądu"
+ "cabinet.effect.court_authority": "autorytet sądu",
+ "action.cabinet.hold": "Utrzymaj ustawienie",
+ "action.cabinet.hold.desc": "To, co ustawił krok scenariusza, pozostaje pod kontrolą gracza.",
+ "param.cabinet.hold.action": "działanie",
+ "result.cabinet.hold": "Ustawienie zostaje na miejscu."
 }
