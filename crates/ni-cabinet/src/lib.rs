@@ -18,7 +18,7 @@ fn played(w: &World) -> Vec<CountryId> { w.countries.iter().filter(|c| c.alive()
 
 impl System for CabinetSystem {
     fn id(&self) -> &'static str { "cabinet" }
-    fn week(&self, w: &mut World, _: &Ctx) { if w.week + 1 == WEEKS_PER_MONTH { purse::note(w); } }
+    fn week(&self, w: &mut World, ctx: &Ctx) { if w.week + 1 == WEEKS_PER_MONTH { purse::note(w, ctx); } }
     fn month(&self, w: &mut World, ctx: &Ctx) {
         for c in played(w) {
             let p = &mut w.country_mut(c).politics;

@@ -146,7 +146,7 @@ fn start(w: &mut World, ctx: &Ctx, c: CountryId, m: usize) {
     let mut rng = ctx.rng("people.topic", (c.0 as u64) << 8 | m as u64);
     let hostile = -(slant(w, media, &gov(w, c)) as f64);
     let views = media.views;
-    let mut list: Vec<(E, usize, f64)> = w.people.iter().filter(|p| p.country == c && p.active() && p.influence > 0.3 && Some(E::Person(p.id)) != media.owner).flat_map(|p| {
+    let mut list: Vec<(E, usize, f64)> = w.people.iter().filter(|p| p.country == c && p.active() && !p.backbench && p.influence > 0.3 && Some(E::Person(p.id)) != media.owner).flat_map(|p| {
         let side = if p.opinion_of(own) > 0.1 { 1.0 + 0.5 * hostile } else { 1.0 - 0.3 * hostile };
         let far = 0.6 + view_distance(&views, &p.views);
         p.secrets.iter().enumerate().filter(|(_, s)| !s.public && !s.fake).map(move |(i, s)| (E::Person(p.id), i, s.severity * p.influence * side * far))

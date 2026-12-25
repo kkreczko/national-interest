@@ -36,6 +36,13 @@ fn swing(c: &Country) -> f64 {
 
 pub struct Way { pub to: FxRegime, pub anchor: String, pub months: i32, pub capital: f64, pub hurdles: Vec<&'static str> }
 
+fn kept(c: &Country, date: Date, to: FxRegime) -> Option<&'static str> {
+    let cur = &c.econ.x.cur;
+    let shared = |r: FxRegime| matches!(r, FxRegime::Union | FxRegime::Adopted);
+    let tied = matches!(to, FxRegime::Peg | FxRegime::Board) || shared(to);
+    if fixed(cur.regime) && !tied && (cur.regime == FxRegime::Board || cur.threat < 0.5 && cur.broke.is_none_or(|d| date.months_since(d) >= 60)) { return Some("blocked.rate_kept"); }
+    (shared(cur.regime) && !shared(to) && !(c.econ.x.default_months > 84 && c.econ.m.unemployment > c.econ.x.u_base + 0.12)).then_some("blocked.shared_kept")
+}
 pub fn way(st: &Stat, w: &World, me: CountryId, to: FxRegime, anchor: &str) -> Way {
     let c = w.country(me);
     let cur = &c.econ.x.cur;
@@ -46,8 +53,7 @@ pub fn way(st: &Stat, w: &World, me: CountryId, to: FxRegime, anchor: &str) -> W
     if cur.moving.is_some() { hurdles.push("blocked.regime_moving"); }
     if cur.regime == to && (matches!(to, FxRegime::Float | FxRegime::Union) || cur.anchor == anchor && to != FxRegime::Managed) { hurdles.push("blocked.regime_same"); }
     let tied = matches!(to, FxRegime::Peg | FxRegime::Board | FxRegime::Adopted | FxRegime::Union);
-    if fixed(cur.regime) && !tied && matches!(c.controller, Controller::Algorithm) && (cur.regime == FxRegime::Board || cur.threat < 0.5 && cur.broke.is_none_or(|d| w.date.months_since(d) >= 60)) { hurdles.push("blocked.rate_kept"); }
-    if leaving && matches!(c.controller, Controller::Algorithm) && !(c.econ.x.default_months > 84 && c.econ.m.unemployment > c.econ.x.u_base + 0.12) { hurdles.push("blocked.shared_kept"); }
+    if matches!(c.controller, Controller::Algorithm) { hurdles.extend(kept(c, w.date, to)); }
     if tied && (anchor == own && !leaving) { hurdles.push("blocked.anchor_own"); }
     if tied && leader(w, anchor).is_none() { hurdles.push("blocked.anchor_gone"); }
     if matches!(own, "USD") && !leaving && tied { hurdles.push("blocked.reserve_currency"); }
@@ -96,6 +102,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             let to = parse_regime(cmd.str("regime")?).ok_or_else(|| stop("blocked.unknown_regime"))?;
             let anchor = cmd.str("anchor").ok().filter(|s| !s.is_empty()).unwrap_or("USD");
             let v = way(st, w, me, to, anchor);
+            if let Some(k) = kept(c, w.date, to).filter(|_| cmd.source == Source::Algorithm) { return Err(stop(k)); }
             if let Some(k) = v.hurdles.first() { return Err(stop(k)); }
             p.cost.capital = v.capital;
             p.effects.insert("months".into(), v.months as f64);

@@ -10,7 +10,7 @@ pub fn law(c: &Country) -> Option<(f64, Date, i32)> {
 pub fn month(c: &mut Country, date: Date, out: &mut Out) {
     let law = law(c);
     let id = c.id;
-    let own = matches!(c.controller, Controller::Algorithm);
+    let own = c.steered("finance");
     let (m, x) = (&c.econ.m, &mut c.econ.x);
     let y = m.gdp.max(1e-9) / 12.0;
     let sum = |v: &[BudgetItem]| v.iter().map(|i| i.month).sum::<f64>();
