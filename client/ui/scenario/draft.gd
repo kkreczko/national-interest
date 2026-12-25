@@ -53,6 +53,8 @@ static func put(step: Dictionary) -> void:
 		var list := steps(int(editing.at))
 		if int(editing.index) < list.size():
 			step.note = list[int(editing.index)].get("note", words())
+			if list[int(editing.index)].get("pin", false):
+				step.pin = true
 			list[int(editing.index)] = step
 		editing = {}
 	touch()

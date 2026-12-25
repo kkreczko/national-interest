@@ -170,6 +170,14 @@ func _step(list: Array, i: int, at: int) -> Control:
 		b.disabled = i + way < 0 or i + way >= list.size()
 		Cards.skip(b)
 		tools.append(b)
+	var pin := Kit.button(Kit.t("scenario.pinned" if x.get("pin", false) else "scenario.pin"), func() -> void:
+		if x.get("pin", false):
+			x.erase("pin")
+		else:
+			x.pin = true
+		Draft.touch())
+	pin.tooltip_text = Kit.t("scenario.pin.about")
+	tools.append(pin)
 	var edit := Kit.button(Kit.t("scenario.edit"), func() -> void: _edit(at, i))
 	Cards.skip(edit)
 	tools.append(edit)

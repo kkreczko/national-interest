@@ -15,6 +15,7 @@ const REPLIES: [&str; 3] = ["truth", "lie", "refuse"];
 const SIZE: u32 = 11;
 const START: f64 = 0.35;
 const LINE: f64 = 0.45;
+const REST: f64 = 9.0;
 pub fn owns(a: &str) -> bool { IDS.contains(&a.trim_start_matches("politics.")) }
 pub fn defs() -> Vec<ActionDef> {
     let id = || param("inquiry", ParamKind::Number { min: 0.0, max: 1e9, unit: "index".into() });
@@ -40,6 +41,19 @@ fn in_power(w: &World, c: CountryId, x: PersonId) -> bool {
 fn guilt(x: &Person) -> f64 { x.secrets.iter().filter(|s| !s.fake).map(|s| s.severity).fold(0.05, f64::max).min(1.0) }
 fn blunder(w: &World, x: PersonId, o: Office) -> f64 { (1.15 - w.person(x).ability(o)).clamp(0.1, 0.95) }
 
+const FAILURES: [(&[&str], &str, &[Office], f64); 6] = [
+    (&["climate.probe_neglect", "climate.start.accident", "climate.start.mine"], "disaster", &[Office::Interior], 0.1),
+    (&["plague.hidden_exposed", "plague.lab_exposed", "climate.epidemic_grows"], "health", &[Office::Health], 0.0),
+    (&["bank_crisis", "default", "hyperinflation", "peg_broken", "fund_broken", "housing_crash", "bank_theft"], "bank", &[Office::Finance, Office::Economy], 0.0),
+    (&["shortage"], "supply", &[Office::Energy, Office::Economy], 0.0),
+    (&["tech.overrun", "tech.accident"], "waste", &[Office::Education, Office::Finance], 0.05),
+    (&["politics.crackdown", "conflict.massacre_state"], "force", &[Office::Interior, Office::Defense], 0.0),
+];
+fn legacy(w: &World, c: CountryId) -> Option<PersonId> {
+    let p = &w.country(c).politics;
+    let ruled = |x: &Person| Office::CABINET.iter().chain(&[Office::HeadOfGovernment, Office::HeadOfState]).map(|o| x.months_in_post(*o)).fold(0.0, f64::max) > 6.0;
+    w.people.iter().filter(|x| x.country == c && x.active() && x.office.is_none() && x.party.is_some_and(|i| !p.governing(i)) && ruled(x)).max_by(|a, b| guilt(a).total_cmp(&guilt(b)).then(b.id.cmp(&a.id))).map(|x| x.id)
+}
 fn affairs(w: &World, last: Date) -> Vec<Affair> {
     let mut out: BTreeMap<CountryId, Affair> = BTreeMap::new();
     let mut add = |a: Affair| { if out.get(&a.c).is_none_or(|b| b.gravity < a.gravity) { out.insert(a.c, a); } };
@@ -52,9 +66,9 @@ fn affairs(w: &World, last: Date) -> Vec<Affair> {
         let a = match e.key.as_str() {
             "people.scandal" => named.filter(|x| w.person(*x).office.is_some() || w.person(*x).party.is_some() && w.person(*x).influence > 0.4).and_then(|x| made(if ["bribe_taken", "embezzlement", "kickbacks", "slush_fund", "insider_trading"].iter().any(|k| w.person(x).secrets.iter().any(|s| s.public && s.key == *k)) { "corruption" } else { "scandal" }, Some(x), g + 0.1 * f64::from(u8::from(in_power(w, c, x))), guilt(w.person(x)))),
             "politics.audit_theft" | "politics.rollout_exposed" | "climate.probe_found" => named.and_then(|x| made("theft", Some(x), g, 0.8)),
-            "climate.cover_up" | "climate.probe_neglect" => { let x = holder(c, Office::Interior); x.and_then(|x| made("disaster", Some(x), g + 0.1, if e.key == "climate.cover_up" { 0.8 } else { blunder(w, x, Office::Interior) })) }
-            "bank_crisis" => { let x = holder(c, Office::Finance); x.and_then(|x| made("bank", Some(x), 0.5, blunder(w, x, Office::Finance))) }
-            _ => None,
+            "climate.cover_up" => made("disaster", holder(c, Office::Interior), g + 0.1, 0.8),
+            "people.interest_charged" => named.and_then(|x| made("corruption", Some(x), g + 0.1, guilt(w.person(x)))),
+            k => FAILURES.iter().find(|f| f.0.contains(&k)).and_then(|f| { let (o, x) = f.2.iter().find_map(|o| holder(c, *o).map(|x| (*o, x)))?; made(f.1, Some(x), g + f.3, blunder(w, x, o)) }),
         };
         if let Some(a) = a { add(a); }
     }
@@ -66,6 +80,12 @@ fn affairs(w: &World, last: Date) -> Vec<Affair> {
         let g = if lost { 0.75 } else { (0.25 + 40.0 * toll).min(0.6) };
         if !w.country(c).alive() { continue; }
         if let Some(who) = holder(c, Office::Defense).or(holder(c, Office::ArmyChief)) { add(Affair { c, kind: "war", subject: who, gravity: g, truth: blunder(w, who, Office::Defense), event: None, cause: Some(x.cause) }); }
+    }
+    for o in w.ops.iter().filter(|o| o.published == Some(last) && w.country(o.actor).alive()) {
+        if let Some(x) = holder(o.actor, Office::IntelligenceChief) { add(Affair { c: o.actor, kind: "services", subject: x, gravity: 0.5, truth: 0.75, event: None, cause: Some(o.cause) }); }
+    }
+    for c in w.country_ids().filter(|c| w.country(*c).full() && w.country(*c).politics.regime.democratic() && w.country(*c).politics.government.since == last) {
+        if let Some(x) = legacy(w, c) { let g = guilt(w.person(x)); add(Affair { c, kind: "legacy", subject: x, gravity: 0.3 + 0.5 * g, truth: g, event: None, cause: None }); }
     }
     out.into_values().collect()
 }
@@ -162,6 +182,7 @@ fn propose(w: &mut World, ctx: &Ctx, a: &Affair) {
         return;
     }
     if p.seats_total == 0 || !p.powers.panels.iter().any(|x| x.chair.is_some()) { return; }
+    if p.anchors.get(&format!("inquiry/{}", a.kind)).is_some_and(|d| (now.0 as f64) < d + REST) { return; }
     let press = co.policy(ctx.data.policy("press_freedom"));
     if !rng.chance(r.motion * a.gravity * (0.35 + 0.65 * press)) { return; }
     let (yes, n, all) = ballot(w, c, a.subject, a.gravity);
@@ -171,8 +192,22 @@ fn propose(w: &mut World, ctx: &Ctx, a: &Affair) {
     let k = government::weight(co);
     let who = E::Person(a.subject);
     let p = &mut w.country_mut(c).politics;
+    p.anchors.insert(format!("inquiry/{}", a.kind), now.0 as f64);
     if a.gravity > 0.5 { p.legitimacy = (p.legitimacy - 0.004).max(0.0); }
     w.emit(Event::new("politics.inquiry_refused", (16.0 + 22.0 * a.gravity) * k).country(c).entity(who).entity(E::Party(c, by)).args(args! {"country" => E::Country(c), "who" => who, "party" => E::Party(c, by), "matter" => format!("#inquiry.{}", a.kind), "yes" => n, "needed" => need}));
+}
+
+fn purge(w: &mut World, ctx: &Ctx, c: CountryId) {
+    let co = w.country(c);
+    let Some(boss) = succession::chief(w, c) else { return };
+    let b = w.person(boss);
+    let pick = co.politics.offices.iter().map(|x| x.1).filter(|x| *x != boss && !busy(&co.politics, *x, w.date) && government::valid(w, c, Some(*x)).is_some()).map(|x| (0.5 * guilt(w.person(x)) - 0.6 * b.opinion_of(E::Person(x)) + 0.25 * b.traits.cunning - 0.2, x)).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)));
+    let Some((want, x)) = pick.filter(|x| x.0 > 0.0) else { return };
+    let mut rng = ctx.rng("politics.purge", c.0 as u64);
+    if !rng.chance(rules(ctx.data).quiet * want / 6.0) { return; }
+    let forum = if co.politics.regime == Regime::OneParty { Forum::Party } else { Forum::Service };
+    let g = guilt(w.person(x));
+    set_up(w, ctx, &Affair { c, kind: if g > 0.4 { "corruption" } else { "loyalty" }, subject: x, gravity: 0.3 + 0.5 * g, truth: g, event: None, cause: None }, forum, None, false, (0, 0), &mut rng);
 }
 
 fn candour(w: &World, x: PersonId, q: &Commission) -> Reply {
@@ -235,7 +270,7 @@ fn verdict(w: &World, c: CountryId, q: &Commission) -> (Ruling, u32, u32) {
     v.sort_by(f64::total_cmp);
     let mid = v[(v.len() - 1) / 2];
     let yes = v.iter().filter(|x| **x > 0.0).count() as u32;
-    let crime = matches!(q.kind.as_str(), "corruption" | "theft" | "scandal");
+    let crime = matches!(q.kind.as_str(), "corruption" | "theft" | "scandal") || q.kind == "legacy" && q.truth > 0.5;
     let f = if mid <= 0.0 { Ruling::Clears } else if mid <= 0.1 { Ruling::Blames } else if succession::chief(w, c) == Some(q.subject) { Ruling::Remove } else if mid > 0.24 && crime { Ruling::Prosecute } else { Ruling::Dismiss };
     (f, yes, v.len() as u32 - yes)
 }
@@ -261,7 +296,7 @@ fn report(w: &mut World, ctx: &Ctx, c: CountryId, n: usize) {
     if f == Ruling::Clears {
         let z = w.person_mut(x);
         z.influence = (z.influence + 0.03).min(1.0);
-        if q.proof > 0.62 && ruling { let co = w.country_mut(c); co.politics.legitimacy = (co.politics.legitimacy - 0.006).max(0.0); co.explain.add("legitimacy", "why.legitimacy.whitewash", -0.006, Some(cause)); w.emit(Event::new("politics.inquiry_whitewash", 34.0 * k).country(c).entity(who).cause(cause).args(args! {"country" => home, "who" => who})); }
+        if q.proof > LINE + 0.1 && ruling { let co = w.country_mut(c); co.politics.legitimacy = (co.politics.legitimacy - 0.006).max(0.0); co.explain.add("legitimacy", "why.legitimacy.whitewash", -0.006, Some(cause)); w.emit(Event::new("politics.inquiry_whitewash", 34.0 * k).country(c).entity(who).cause(cause).args(args! {"country" => home, "who" => who})); }
         else if let Some(i) = q.by { w.impact(E::Party(c, i), -0.06, 0.0, cause); }
         return;
     }
@@ -331,8 +366,9 @@ fn defied(w: &mut World, c: CountryId, n: usize) {
 fn yields(w: &World, c: CountryId, q: &Commission) -> bool {
     let co = w.country(c);
     let Some(b) = succession::chief(w, c).map(|x| w.person(x)) else { return true };
-    0.35 * b.traits.integrity + 0.5 * (0.5 - co.politics.approval) + 0.3 * (q.proof - 0.5) - 0.35 * b.opinion_of(E::Person(q.subject)) > 0.05
+    0.35 * b.traits.integrity + 0.5 * (0.5 - co.politics.approval) + 0.3 * (q.proof - 0.5) - 0.35 * b.opinion_of(E::Person(q.subject)) > 0.22
 }
+fn own_hand(w: &World, c: CountryId) -> bool { w.country(c).played() }
 fn own_choice(w: &World, c: CountryId) -> bool { w.country(c).steered("justice") }
 
 fn sit(w: &mut World, ctx: &Ctx, c: CountryId, n: usize) {
@@ -410,6 +446,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         }
     }
     for a in affairs(w, now.plus(-1)) { propose(w, ctx, &a); }
+    for c in w.country_ids() { if w.country(c).full() && w.country(c).alive() && !w.country(c).politics.regime.democratic() && !own_hand(w, c) { purge(w, ctx, c); } }
 }
 
 fn find(w: &World, cmd: &Command) -> Result<usize, String> { let id = cmd.num("inquiry")? as u32; w.country(cmd.actor).politics.powers.commissions.iter().position(|q| q.id == id).ok_or("there is no such inquiry".into()) }
