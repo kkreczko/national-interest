@@ -219,13 +219,17 @@ impl World {
         let seen = if v.country == Some(x.country) { tried } else { 0.6 * tried };
         (1.0 - seen) * (1.0 - file).max(0.0) * (1.0 - 0.4 * x.influence)
     }
+    fn hunch(&self, k: f64, p: PersonId, salt: u64, truth: f64) -> f64 {
+        if k <= 0.0 { return truth; }
+        truth + DOUBT * k * Rng::derive(self.person(p).face as u64, p.0 as u64, "person.shown", salt).normal().clamp(-2.0, 2.0)
+    }
     fn shaded(&self, v: Viewer, p: PersonId, salt: u64, truth: f64) -> f64 {
         let k = self.doubt(v, p);
         if k <= 0.0 { return truth; }
-        let miss = Rng::derive(self.person(p).face as u64, p.0 as u64, "person.shown", salt).normal().clamp(-2.0, 2.0);
-        (USUAL + (truth + miss * DOUBT * k - USUAL) * trust(DOUBT * k)).clamp(0.02, 0.99)
+        (USUAL + (self.hunch(k, p, salt, truth) - USUAL) * trust(DOUBT * k)).clamp(0.02, 0.99)
     }
     pub fn shown_skill(&self, v: Viewer, p: PersonId, s: Skill) -> f64 { self.shaded(v, p, s as u64, self.person(p).skill(s)) }
     pub fn shown_ability(&self, v: Viewer, p: PersonId, o: Office) -> f64 { self.shaded(v, p, Skill::of(o).0 as u64, self.person(p).ability(o)) }
+    pub fn first_impression(&self, v: Viewer, p: PersonId, o: Office) -> f64 { self.hunch(self.doubt(v, p), p, Skill::of(o).0 as u64, self.person(p).ability(o)).clamp(0.02, 0.99) }
     pub fn error_of(&self, v: Viewer, p: PersonId) -> f64 { let miss = DOUBT * self.doubt(v, p); miss * trust(miss).sqrt() }
 }
