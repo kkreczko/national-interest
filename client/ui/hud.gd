@@ -289,6 +289,8 @@ func is_open() -> bool:
 	return _drawer.visible
 
 func close() -> void:
+	if _drawer.visible:
+		Sound.play("ui.close")
 	_drawer.visible = false
 	Game.covered = 0.0
 	if god:
@@ -317,6 +319,7 @@ func open(name: String, a := {}) -> void:
 	if not ResourceLoader.exists(path):
 		return
 	_name = name
+	Sound.play("ui.open")
 	_drawer.offset_right = RAIL_W + WIDE.get(name, DRAWER_W)
 	_panel = load(path).new()
 	_panel.args = a

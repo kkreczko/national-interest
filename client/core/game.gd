@@ -144,6 +144,8 @@ func end_turn() -> void:
 	var r: Dictionary = await Net.ask("game.end_turn")
 	if r.ok:
 		busy = r.result.started
+		if busy:
+			Sound.play("turn.end")
 	else:
 		notice.emit(r.error, true)
 
@@ -159,6 +161,7 @@ func set_auto(on: bool, delay_ms := -1) -> void:
 func act(action: String, params: Dictionary, as_country := -1) -> Dictionary:
 	var q := {"action": action, "params": params, "country": as_country if as_country >= 0 else me()}
 	var r: Dictionary = await Net.ask("action.execute", q)
+	Sound.done(action, r.ok)
 	notice.emit(r.result.text if r.ok else r.error, not r.ok)
 	if r.ok:
 		Draft.record(r.result.get("step"))

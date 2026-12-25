@@ -87,6 +87,8 @@ func ground_at(screen: Vector2, height := 0.0) -> Vector2:
 
 func zoom(factor: float, screen: Vector2) -> void:
 	var next := clampf(goal_reach * factor, NEAREST, farthest())
+	if absf(next - goal_reach) > goal_reach * 0.01:
+		Sound.play("map.zoom")
 	var g := ground_at(screen)
 	goal = g + (goal - g) * (next / goal_reach)
 	goal_reach = next

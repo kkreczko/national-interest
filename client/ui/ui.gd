@@ -70,6 +70,7 @@ func toast(s: String, bad := false) -> void:
 
 func close_modal() -> void:
 	if _modal:
+		Sound.play("ui.close")
 		_modal.queue_free()
 		_modal = null
 

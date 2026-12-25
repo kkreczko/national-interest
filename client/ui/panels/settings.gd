@@ -7,11 +7,13 @@ func title() -> String:
 	return Kit.t("panel.settings")
 
 func tabs() -> Array:
-	return ["game", "models", "local"]
+	return ["game", "sound", "audition", "models", "local"]
 
 func fill(t: String) -> void:
 	match t:
 		"game": _game()
+		"sound": add(SoundMixer.new())
+		"audition": add(SoundAudition.new())
 		"models": await _models()
 		"local": await _local()
 
