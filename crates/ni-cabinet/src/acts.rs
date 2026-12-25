@@ -151,6 +151,11 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "cabinet.pace" => { b.pace = cmd.num("months")?.clamp(1.0, 12.0) as i32; told("pace", args! {}) }
         "cabinet.answer" => {
             let m = matter(w, cmd)?.clone();
+            if matches!(m.action.as_str(), "nations.reply" | "nations.answer") {
+                let b = &mut w.country_mut(c).politics.cabinet;
+                b.pins.retain(|p| !m.levers.contains(&p.lever));
+                for l in &m.levers { b.pins.push(Pin { lever: l.clone(), since: date, action: m.action.clone(), params: m.params.clone(), bill: None }); }
+            }
             if !cmd.flag("accept") {
                 close(w, c, m.id, ReferralState::Declined);
                 crate::minds::refused(w, ctx, c, &m);

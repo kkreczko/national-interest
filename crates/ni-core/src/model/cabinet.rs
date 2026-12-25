@@ -85,6 +85,7 @@ impl Cabinet {
         self.pinned(lever) || self.matters.iter().any(|m| m.levers.iter().any(|l| l == lever) && match m.state {
             ReferralState::Open => true,
             ReferralState::Declined => m.closed.is_some_and(|d| date.months_since(d) < 24),
+            ReferralState::Approved if lever.starts_with("policy:") => m.closed.is_some_and(|d| date.months_since(d) < 24),
             ReferralState::Lapsed => m.closed.is_some_and(|d| date.months_since(d) < 12),
             _ => false,
         })
