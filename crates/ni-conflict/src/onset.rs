@@ -1,4 +1,4 @@
-use crate::{book::*, facts::*};
+use crate::{book::*, facts::*, fight};
 use ni_core::prelude::*;
 use ni_people::make::{Maker, Spec};
 use EntityRef as E;
@@ -20,6 +20,7 @@ pub fn drive(w: &World, d: &GameData, r: RegionId) -> f64 {
 pub fn terms(f: &Facts, o: &Odds) -> Vec<(&'static str, f64)> {
     vec![("why.conflict.weak", o.weak * f.weak), ("why.conflict.poor", o.poor * f.poor), ("why.conflict.excluded", o.excluded * f.excluded), ("why.conflict.people", o.people * f.people), ("why.conflict.faith", o.sunni * f.sunni)]
 }
+pub fn risk(d: &GameData, f: &Facts, band: Band) -> f64 { let o = book(d).odds(slot(band)); o.weak * f.weak + o.poor * f.poor }
 pub fn hazard(b: &Book, f: &Facts, k: usize) -> f64 {
     let o = b.odds(k);
     (o.constant + terms(f, o).iter().map(|x| x.1).sum::<f64>() + f.shock).min(1.5).exp() * if k < 3 { b.model.unlisted } else { 1.0 } * if k == 2 { f.muslims / (f.muslims + 100.0) } else { 1.0 }
@@ -120,8 +121,8 @@ pub fn found(w: &mut World, ctx: &Ctx, band: Band, c: CountryId, regions: Vec<Re
     let (id, today) = (w.conflict.id(), w.date);
     let [t, p, l, q] = w.conflict.spread;
     let p = if band == Band::Cartel { q } else { p };
-    let (tilt, room, lean) = ((t[0] + t[1] * rng.normal()).exp(), (p[0] - 0.5 * p[1] + p[1] * rng.normal()).exp(), l[0]);
-    w.conflict.movements.push(Movement { id, name: title, band, home: c, leader: Some(leader), founded: today, since: today, fighters: men, peak: men, arms, unity: 0.8, acc, faith, state, gang, bases, funded: 1.0, tilt, room, lean, grip: 0.35, cause, ..Default::default() });
+    let (tilt, room, lean) = ((t[0] + t[1] * rng.normal()).exp(), (p[0] - book(ctx.data).model.selection * p[1] + p[1] * rng.normal()).exp(), l[0]);
+    w.conflict.movements.push(Movement { id, name: title, band, home: c, leader: Some(leader), founded: today, since: today, fighters: men, peak: men, arms, unity: 0.8, acc, faith, state, gang, bases, funded: 1.0, tilt, room, lean, grip: 0.35, tempo: fight::TEMPO * rng.normal(), cause, ..Default::default() });
     id
 }
 pub fn appeal(b: Band) -> [f64; 10] { APPEAL[slot(b)] }

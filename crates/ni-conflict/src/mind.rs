@@ -27,7 +27,7 @@ pub fn candidates(w: &World, _: &Ctx, me: CountryId) -> Vec<Candidate> {
             for t in ["ceasefire", "power_sharing", "autonomy"] {
                 if t == "autonomy" && m.band != Band::Separatist || m.band == Band::Cartel || ends::willing(w, m, t) < 0.0 { continue; }
                 let gain = 0.2 * threat + 0.5 * m.held + 0.2 * tired + 0.25 * (0.5 - m.odds).max(0.0);
-                let price = match t { "ceasefire" => 0.12, "power_sharing" => 0.42, _ => 0.3 } * (0.7 + 0.6 * hawk);
+                let price = match t { "ceasefire" => 0.2, "power_sharing" => 0.42, _ => 0.3 } * (0.7 + 0.6 * hawk);
                 add("conflict.offer", json!({"movement": m.id, "terms": t, "_turn": format!("{when}:{}", m.id)}), &format!("offer_{t}"), args! {"name" => m.name.clone()}, &[("stability", gain), ("survival", 0.6 * m.held), ("power", -price), ("prestige", -0.1)]);
             }
             for b in m.backing.iter().filter(|b| !b.state && b.known.contains(&me)) {
@@ -64,10 +64,13 @@ pub fn candidates(w: &World, _: &Ctx, me: CountryId) -> Vec<Candidate> {
             let money = (m.fighters * 0.0008).min(rich * 0.0004).max(0.2);
             add("conflict.back", json!({"movement": m.id, "money": money, "arms": money * 0.6, "training": true, "haven": close, "_turn": tag}), "back", who.clone(), &[("security", gain), ("power", 0.5 * gain), ("prestige", if free { -0.12 } else { -0.04 }), ("stability", if close { -0.05 } else { 0.0 })]);
         }
-        let danger = m.held.max(m.toll() / 20_000.0).min(1.0);
-        if score > 25.0 && danger > 0.05 && m.phase.armed() && c.military.personnel > 15_000.0 && !w.conflict.of(me).any(|x| x.held > 0.1) {
-            let kin = f64::from(w.diplomacy.treaty(me, host, TreatyKind::Alliance) || w.diplomacy.treaty(me, host, TreatyKind::DefensePact));
-            let gain = (score / 100.0) * (0.35 * danger + 0.15) * far.max(0.2) + 0.25 * kin * danger + if close { 0.25 * danger } else { 0.0 } + if m.band == Band::Jihadist { 0.1 } else { 0.0 };
+        if score > 10.0 && m.opened.is_some() && m.phase.armed() && c.military.personnel > 15_000.0 && !own.iter().any(|x| x.held > 0.1) {
+            let danger = m.held.max(m.toll() / 20_000.0).min(1.0);
+            let need = (0.45 + 0.45 * danger.sqrt() + 0.4 * (1.4 - m.odds).clamp(0.0, 1.0)).min(1.0);
+            let kin = f64::from(u8::from(w.diplomacy.treaty(me, host, TreatyKind::Alliance) || w.diplomacy.treaty(me, host, TreatyKind::DefensePact)));
+            let spill = f64::from(u8::from(close && own.iter().any(|x| x.band == m.band && x.phase.armed())));
+            let rival = f64::from(u8::from(m.backing.iter().any(|b| !b.state && (b.public || b.known.contains(&me)) && w.diplomacy.score(me, b.country) < -30.0)));
+            let gain = need * ((score / 100.0) * 0.6 * far.max(0.2) + 0.3 * kin + 0.3 * f64::from(u8::from(close)) + 0.35 * spill + 0.25 * rival + 0.2 * c.military.projection.min(1.0) + if m.band == Band::Jihadist { 0.3 } else { 0.0 });
             let men = (0.03 * c.military.personnel).min(30_000.0).max(500.0).min(m.fighters * 1.5);
             add("conflict.troops", json!({"movement": m.id, "men": men.round(), "_turn": tag}), "intervene", who, &[("power", gain), ("security", 0.6 * gain), ("prestige", 0.2 * gain), ("growth", -0.08), ("survival", if free { -0.12 } else { -0.03 })]);
         }
@@ -85,10 +88,10 @@ pub fn candidates(w: &World, _: &Ctx, me: CountryId) -> Vec<Candidate> {
             add("nations.demand", json!({"country": iso, "demand": "stop_support", "means": means, "months": 3, "third": w.country(me).iso3}), "stop_support", who.clone(), &[("security", 0.25 + 0.4 * t), ("prestige", 0.1)]);
         }
         let Some(m) = border::motive(w, &near, me, foe, q) else { continue };
-        if m.worth < 0.35 || m.win < 0.5 { continue; }
+        if m.worth < 0.35 || m.win < 0.4 { continue; }
         let mut p = json!({"country": iso, "goal": m.goal});
         if let Some(r) = m.region { p["region"] = json!(EntityRef::Region(r)); }
-        add("nations.war", p, "war", who, &[("power", 1.1 * (m.worth - 0.2)), ("security", 0.6 * (m.worth - 0.3)), ("prestige", 0.3 * (m.win - 0.4)), ("growth", -0.25), ("survival", 0.4 * m.win - 0.42)]);
+        add("nations.war", p, "war", who, &[("power", 1.1 * (m.worth - 0.2)), ("security", 0.6 * (m.worth - 0.3)), ("prestige", 0.3 * (m.win - 0.4)), ("growth", -0.1), ("survival", 0.4 * m.win - 0.42)]);
     }
     let _ = fight::WAR;
     out

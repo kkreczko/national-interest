@@ -1,6 +1,16 @@
 use crate::{book::*, facts::*, fight, onset};
 use ni_core::prelude::*;
 
+fn over(w: &mut World, ctx: &Ctx, p: &Past, (band, home, regions, until): (Band, CountryId, Vec<RegionId>, i32), cause: CauseId, rng: &mut Rng) {
+    let name = onset::name(w, ctx.data, band, None, regions[0], rng);
+    let acc = w.country_mut(home).econ.ledger.open(AccKind::Gang, false);
+    let [t, r, l, _] = w.conflict.spread;
+    let (id, peak) = (w.conflict.id(), p.fighters.iter().map(|x| x.1).fold(0.0, f64::max));
+    let (began, ended) = (Date::new(p.since, 1 + rng.below(12) as u32), Date::new(until, 1 + rng.below(12) as u32).min(w.date.plus(-1)));
+    let bases = regions.into_iter().map(|region| Base { region, support: onset::appeal(band).map(|a| 0.2 * a), ..Default::default() }).collect();
+    let end = p.end.as_deref().and_then(End::parse).unwrap_or(End::Fading);
+    w.conflict.movements.push(Movement { id, name, band, home, founded: began, opened: Some(began), since: ended, ended: Some(ended), end: Some(end), phase: Course::Over, seeded: true, bases, acc, peak, arms: 0.3, unity: 0.8, state: p.state.clone(), grip: 0.35, cause, tilt: t[0].exp(), room: r[0].exp(), lean: l[0], ..Default::default() });
+}
 pub fn setup(w: &mut World, ctx: &Ctx) {
     if w.conflict.ready { return; }
     w.conflict.ready = true;
@@ -16,7 +26,8 @@ pub fn setup(w: &mut World, ctx: &Ctx) {
         if regions.is_empty() && p.regions.is_empty() { regions.push(w.country(c).capital); }
         if p.since >= year || regions.is_empty() { continue; }
         if let Some(u) = p.until.filter(|u| *u <= year) {
-            for r in regions { let v = (-f64::from(year - u) / 12.0).exp(); let s = w.conflict.scars.entry(r).or_default(); *s = s.max(v); }
+            for r in &regions { let v = (-f64::from(year - u) / 12.0).exp(); let s = w.conflict.scars.entry(*r).or_default(); *s = s.max(v); }
+            if year - u <= 20 && band.rebel() { over(w, ctx, p, (band, c, regions, u), cause, &mut Rng::derive(w.seed, 0, "conflict.past", n as u64)); }
             continue;
         }
         let men = level(&p.fighters, year);

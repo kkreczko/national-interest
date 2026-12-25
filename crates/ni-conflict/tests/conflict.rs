@@ -208,3 +208,32 @@ fn a_war_begun_and_ended_by_hand_stays_ended() {
     for _ in 0..18 { e.step_month(&[]); }
     assert_eq!(open(&e), 0, "the war began again");
 }
+
+#[test]
+fn a_conflict_that_only_died_down_comes_back_more_often_than_a_lost_one() {
+    let back = |end: End| {
+        let mut e = world(21);
+        let today = e.world.date;
+        let ids: Vec<u32> = e.world.conflict.movements.iter_mut().filter(|m| m.alive() && m.band.rebel() && m.opened.is_some()).map(|m| { (m.phase, m.end, m.ended, m.peak) = (Course::Over, Some(end), Some(today), 3000.0); m.id }).collect();
+        for _ in 0..60 { e.step_month(&[]); }
+        let n = ids.iter().filter(|i| e.world.conflict.get(**i).is_some_and(|m| m.founded < m.since && m.since > today)).count();
+        n as f64 / ids.len() as f64
+    };
+    let (faded, beaten) = (back(End::Fading), back(End::Defeat));
+    println!("back within five years: {faded:.2} after dying down, {beaten:.2} after a defeat");
+    assert!((0.3..0.9).contains(&faded) && beaten < 0.35 && faded > 1.5 * beaten);
+}
+
+#[test]
+fn rebels_who_fall_in_battle_are_beaten_and_those_who_go_home_fade() {
+    let last = |beaten: f64| {
+        let mut e = world(22);
+        let i = e.world.conflict.movements.iter().position(|m| m.alive() && m.band.rebel() && m.opened.is_some() && m.home == id(&e.world, "NGA")).unwrap();
+        let m = &mut e.world.conflict.movements[i];
+        (m.fighters, m.beaten, m.held, m.odds) = (30.0, beaten, 0.0, 9.0);
+        let k = m.id;
+        e.step_month(&[]);
+        e.world.conflict.get(k).unwrap().end
+    };
+    assert_eq!((last(0.8), last(0.05)), (Some(End::Defeat), Some(End::Fading)));
+}

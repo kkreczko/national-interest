@@ -19,10 +19,11 @@ fn loses(w: &mut World, c: CountryId, dead: f64) {
 pub fn incident(w: &mut World, i: usize, scale: f64, cause: Option<CauseId>, rng: &mut Rng) -> f64 {
     let q = w.conflict.disputes[i].clone();
     let (a, b) = (w.country(q.by).military.strength(), w.country(q.holder).military.strength());
-    let dead = (5.0 * scale * (1.05 * rng.normal()).exp()).clamp(1.0, 1500.0);
+    let dead = (4.0 * scale * (1.6 * rng.normal()).exp()).clamp(1.0, 1500.0);
     let ours = (b / (a + b).max(1e-9)).clamp(0.15, 0.85);
     let r = place(w, &q);
     let today = w.date;
+    w.warfare.spill(r, dead);
     loses(w, q.by, dead * ours);
     loses(w, q.holder, dead * (1.0 - ours));
     ni_nations::shift(w, q.by, q.holder, -(3.0 + 2.0 * dead.max(1.0).log10()), 0.15);
@@ -38,6 +39,40 @@ pub fn incident(w: &mut World, i: usize, scale: f64, cause: Option<CauseId>, rng
     w.emit(Event::new("conflict.clash", (44.0 + 11.0 * dead.max(1.0).log10()).min(76.0)).country(q.by).country(q.holder).entity(E::Region(r)).cause(cause).args(args! {"from" => cref(q.by), "to" => cref(q.holder), "region" => E::Region(r), "dead" => dead.round()}));
     dead
 }
+const RATE: f64 = 0.04;
+fn calm(w: &mut World, i: usize, hawk: f64, rng: &mut Rng) {
+    let q = w.conflict.disputes[i].clone();
+    if q.kind == "backing" { return; }
+    let odds = (0.3 + w.diplomacy.score(q.by, q.holder) / 250.0 - 0.35 * hawk + 0.04 * (1.0 + q.dead).ln()).clamp(0.05, 0.6);
+    if rng.f() > odds { return; }
+    let x = &mut w.conflict.disputes[i];
+    (x.weight, x.heat, x.strain) = (0.65 * x.weight, 0.5 * x.heat, 0.0);
+    ni_nations::shift(w, q.by, q.holder, 5.0, 0.6);
+    let cause = q.cause.unwrap_or_else(|| w.cause(None, "cause.conflict.border", args! {"from" => cref(q.by), "to" => cref(q.holder)}, false));
+    w.emit(Event::new("conflict.calmed", 40.0).country(q.by).country(q.holder).cause(cause).args(args! {"from" => cref(q.by), "to" => cref(q.holder)}));
+}
+fn reckon(w: &mut World) {
+    let last = w.date.plus(-1);
+    for x in w.wars.iter().filter(|x| x.until == Some(last)) {
+        let decided = matches!(x.outcome.as_deref(), Some("cession" | "capitulation" | "puppet"));
+        for q in w.conflict.disputes.iter_mut().filter(|q| x.attackers.contains(&q.by) && x.defenders.contains(&q.holder) || x.attackers.contains(&q.holder) && x.defenders.contains(&q.by)) {
+            q.weight *= if decided { 0.45 } else { 0.75 };
+            (q.heat, q.strain, q.crisis) = (0.3 * q.heat, 0.0, None);
+        }
+    }
+}
+fn brew(w: &mut World, ctx: &Ctx, near: &[BTreeSet<CountryId>]) {
+    for a in w.country_ids().collect::<Vec<_>>() {
+        for b in near[a.i()].iter().copied().filter(|b| *b > a) {
+            let hostile = ((-35.0 - w.diplomacy.score(a, b)) / 65.0).clamp(0.0, 1.0);
+            if hostile <= 0.0 || !w.country(a).alive() || !w.country(b).alive() || w.conflict.disputes.iter().any(|q| q.by == a && q.holder == b || q.by == b && q.holder == a) { continue; }
+            let mut rng = ctx.rng("conflict.brew", (a.0 as u64) << 16 | b.0 as u64);
+            if rng.f() > 0.006 * hostile { continue; }
+            let (by, holder) = if ni_nations::aggression(w, a) > ni_nations::aggression(w, b) { (a, b) } else { (b, a) };
+            w.conflict.disputes.push(Quarrel { by, holder, kind: "rivalry".into(), weight: rng.range(0.25, 0.6), ..Default::default() });
+        }
+    }
+}
 pub fn month(w: &mut World, ctx: &Ctx, near: &[BTreeSet<CountryId>]) {
     let today = w.date;
     if today.month() == 1 { for q in &mut w.conflict.disputes { if q.year < 25.0 { q.opened = None; } q.year = 0.0; } }
@@ -52,12 +87,14 @@ pub fn month(w: &mut World, ctx: &Ctx, near: &[BTreeSet<CountryId>]) {
         let goal = q.weight * hostile * (0.45 + 1.1 * hawk) * close * if fresh { 1.35 } else { 1.0 };
         let x = &mut w.conflict.disputes[i];
         x.heat += (goal - x.heat) * 0.15;
-        x.strain += 0.06 * x.heat * x.heat.sqrt() * (0.4 + 1.2 * rng.f());
-        if x.strain < 1.0 { continue; }
-        let heat = x.heat;
-        x.strain = if rng.f() < 0.35 + 0.6 * hawk * heat { 0.72 } else { 0.0 };
-        incident(w, i, 0.6 + 2.6 * heat, q.cause.filter(|_| fresh), &mut rng);
+        x.strain = (x.strain + (1.5 * x.heat - x.strain) * 0.12).clamp(0.0, 1.0);
+        let (heat, strain) = (x.heat, x.strain);
+        if q.crisis.is_some_and(|d| today.months_since(d) == 8) { calm(w, i, hawk, &mut rng); }
+        if rng.f() > RATE * heat * heat.sqrt() * (0.5 + strain) * if fresh { 2.5 } else { 1.0 } { continue; }
+        incident(w, i, 0.6 + 1.6 * heat, q.cause.filter(|_| fresh), &mut rng);
     }
+    reckon(w);
+    brew(w, ctx, near);
     w.conflict.disputes.retain(|q| q.kind != "backing" || q.origin.is_none() || q.crisis.is_some_and(|d| today.months_since(d) < 48));
     contests(w);
 }
@@ -79,7 +116,7 @@ pub fn motive(w: &World, near: &[BTreeSet<CountryId>], me: CountryId, foe: Count
     let foes: f64 = known(w, me, foe) + w.country_ids().filter(|x| *x != me && *x != foe && ally(*x, foe)).map(|x| known(w, me, x) * ni_nations::reach(w, near, x, foe) * 0.7).sum::<f64>() + w.country_ids().filter(|x| *x != me && *x != foe && !ally(*x, foe) && !ally(*x, me)).map(|x| (((w.diplomacy.score(x, foe) - 30.0) / 70.0).clamp(0.0, 1.0) * f64::from(w.diplomacy.score(x, me) < 0.0), x)).filter(|x| x.0 > 0.0).map(|(k, x)| 0.4 * k * known(w, me, x) * ni_nations::reach(w, near, x, foe)).sum::<f64>();
     let friend = w.country_ids().filter(|x| *x != me && *x != foe && w.country(*x).military.nukes > 0 && !ally(*x, me)).map(|x| ((w.diplomacy.score(x, foe) - 25.0) / 40.0).clamp(0.0, 1.0) * f64::from(w.diplomacy.score(x, me) < 0.0)).fold(0.0, f64::max);
     let last = w.wars.iter().filter(|x| x.attackers.contains(&me) && x.defenders.contains(&foe) || x.attackers.contains(&foe) && x.defenders.contains(&me)).filter_map(|x| x.until).max();
-    let weary = last.map_or(0.0, |d| 0.7 * (1.0 - f64::from(w.date.months_since(d)) / 96.0).max(0.0));
+    let weary = last.map_or(0.0, |d| 0.8 * (-f64::from(w.date.months_since(d)) / 180.0).exp());
     let ours = w.country(me).military.strength() * ni_nations::reach(w, near, me, foe);
     let odds = ours / (1.35 * foes).max(1e-6);
     let win = odds.powf(1.4) / (1.0 + odds.powf(1.4));
@@ -89,7 +126,7 @@ pub fn motive(w: &World, near: &[BTreeSet<CountryId>], me: CountryId, foe: Count
         ("why.conflict.claim", 0.75 * q.weight * if q.by == me { 1.0 } else { 0.35 }), ("why.conflict.blood", (0.09 * (1.0 + q.year).ln()).min(0.4)), ("why.conflict.rebels", 0.6 * blood), ("why.conflict.defied", if defied { 0.25 } else { 0.0 }),
         ("why.conflict.divert", divert), ("why.conflict.fear", 0.35 * w.diplomacy.threat(me, foe)), ("why.conflict.leader", 0.9 * (ni_nations::aggression(w, me) - 0.4)),
         ("why.conflict.peace", if p.regime.democratic() && w.country(foe).politics.regime.democratic() { -0.6 } else if p.regime.democratic() { -0.15 } else { 0.0 }), ("why.conflict.trade", -2.5 * ni_nations::trade_share(w, me, foe)),
-        ("why.conflict.umbrella", if ni_nations::umbrella(w, foe) { -0.35 } else { -0.45 * friend }), ("why.conflict.fatigue", -weary), ("why.conflict.busy", -0.5 * (w.conflict.of(me).map(|m| m.held + m.toll() / 5000.0).sum::<f64>()).min(1.0) - if w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&me) || x.defenders.contains(&me))) { 0.7 } else { 0.0 }),
+        ("why.conflict.umbrella", if ni_nations::umbrella(w, foe) { -0.35 } else { -0.45 * friend }), ("why.conflict.fatigue", -weary), ("why.conflict.pact", if w.diplomacy.treaty(me, foe, TreatyKind::NonAggression) { -0.25 } else { 0.0 }), ("why.conflict.busy", -0.5 * (w.conflict.of(me).map(|m| m.held + m.toll() / 5000.0).sum::<f64>()).min(1.0) - if w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&me) || x.defenders.contains(&me))) { 0.7 } else { 0.0 }),
     ];
     let worth = parts.iter().map(|x| x.1).sum::<f64>();
     let region = q.region.filter(|r| w.owner(*r) == foe && w.country(foe).regions.len() > 1 && w.country(foe).capital != *r);
