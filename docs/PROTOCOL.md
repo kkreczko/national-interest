@@ -286,6 +286,8 @@ Actions: `cabinet.field {field, rein}`, `all {rein: mine|ask|run|usual}`, `relea
 
 **Pins.** Any action of the player that sets something lasting records a pin on its lever (`policy:vat`, `treaty:DEU:alliance`, `rate`, `border:BLR:people`, …; `ni_cabinet::levers`). Options that touch a pinned lever never reach the holder's choice, and a matter that has come to touch one is void. A pinned spending or tax rule also stops the finance minister from holding back spending or easing collection. A pin made by a bill disappears when the bill fails. Parliament, courts and foreign states are not holders and are not bound by pins.
 
+`cabinet.field, all, priorities, instruct, limit, reserve` are ordinary commands and work as steps of a scenario, also before anyone plays the state; settings made that way survive the usual mix a new player gets. The commands of the holders themselves (`cabinet.pact, pace, raise, object`) are kept out of the catalogue of steps.
+
 A pin outlives a lost vote in the chamber. An answer given through `cabinet.answer` to a foreign proposal or threat pins its lever as well; a policy changed with the leader's consent is left alone for two years. `god.pact`, `god.border`, `god.regime` and `editor.set` on a policy move pins like the hand of the player.
 
 When the justice field is not `mine`, the leader's office files the yearly declaration of assets if there is nothing hidden to declare; a leader with a hidden fortune still has to decide in person.

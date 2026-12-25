@@ -876,6 +876,7 @@ version = "0.1.0"
 dependencies = [
  "ni-core",
  "ni-economy",
+ "ni-god",
  "ni-nations",
  "ni-politics",
  "ni-server",
