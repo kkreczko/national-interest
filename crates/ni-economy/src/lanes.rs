@@ -8,6 +8,7 @@ const DAY: f64 = 0.06;
 const PACE: f64 = 650.0;
 const TURN: f64 = 10.0;
 const FREE: f64 = 0.03;
+const LINE: f64 = 60.0;
 const STEEP: f64 = 3.0;
 pub const AIR: f64 = 5000.0;
 
@@ -15,16 +16,26 @@ fn markup(k: Peril) -> f64 { if k == Peril::Piracy { 3.0 } else { 10.0 } }
 fn lot(m: Mode) -> f64 { match m { Mode::Sea => SHIP, Mode::Rail => 2.0, Mode::Road => 0.02, _ => 10.0 } }
 fn hull(m: Mode) -> f64 { if m == Mode::Sea { HULL } else { 0.0 } }
 pub fn class(c: Cargo) -> usize { usize::from(c != Cargo::General) }
+pub fn demurrage(days: f64) -> f64 { days * DAY * 1e3 / SHIP }
+pub fn queue(w: &mut World, days: f64) {
+    let n = w.network.edges.len();
+    if w.lanes.queue.len() != n { w.lanes.queue = vec![0.0; n]; }
+    for (q, e) in w.lanes.queue.iter_mut().zip(&w.network.edges) {
+        if e.mode != Mode::Sea { continue; }
+        let u = net::usable(e);
+        *q = if u < 0.05 { 0.0 } else { (*q + days * (e.load / u - 1.0)).clamp(0.0, LINE) };
+    }
+}
 pub fn wait(stop: f64) -> f64 { stop / (1.0 - stop + FREE) * TURN * DAY * 1e3 / SHIP }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Share { pub premium: f64, pub stop: f64, pub days: f64, pub lost: f64, pub ransom: f64 }
+pub struct Share { pub premium: f64, pub stop: f64, pub days: f64, pub lost: f64, pub ransom: f64, pub fee: f64 }
 impl Share {
     fn add(&mut self, o: &Share) {
         self.stop = 1.0 - (1.0 - self.stop) * (1.0 - o.stop);
-        for (a, b) in [(&mut self.premium, o.premium), (&mut self.days, o.days), (&mut self.lost, o.lost), (&mut self.ransom, o.ransom)] { *a += b; }
+        for (a, b) in [(&mut self.premium, o.premium), (&mut self.days, o.days), (&mut self.lost, o.lost), (&mut self.ransom, o.ransom), (&mut self.fee, o.fee)] { *a += b; }
     }
-    pub fn price(&self, mode: Mode, dense: f64) -> f64 { self.premium * (hull(mode) * 1e3 / lot(mode) + dense) + wait(self.stop) }
+    pub fn price(&self, mode: Mode, dense: f64) -> f64 { self.premium * (hull(mode) * 1e3 / lot(mode) + dense) + wait(self.stop) + self.fee }
 }
 
 #[derive(Default)]
@@ -32,6 +43,7 @@ pub struct Risk { all: BTreeMap<u32, Share>, some: BTreeMap<u32, Vec<(usize, Sha
 impl Risk {
     pub fn new(w: &World) -> Self {
         let mut r = Risk::default();
+        for (i, q) in w.lanes.queue.iter().enumerate().filter(|q| *q.1 > 0.25) { r.all.entry(i as u32).or_default().add(&Share { days: *q, fee: demurrage(*q), ..Share::default() }); }
         for (k, d) in w.lanes.dangers.iter().enumerate() {
             let edges: Vec<u32> = match d.spot { LaneSpot::Edge(i) => vec![i], LaneSpot::Node(_) => (0..w.network.edges.len() as u32).filter(|i| w.covers(d.spot, *i)).collect() };
             let flow = |i: &u32| { let t = w.traffic(*i); t.ships.max(0.1 * t.usual) };
@@ -43,7 +55,7 @@ impl Risk {
                 let worth = hull(e.mode) + if t.ships > 0.0 { t.value / t.ships } else { 1.5 * lot(e.mode) };
                 let cost = p * (d.loss * worth + d.ransom + d.days * DAY);
                 let open = d.goods.is_empty();
-                let s = Share { premium: (markup(d.kind) * cost / worth).min(0.15), stop: if open { d.stop } else { 0.0 }, days: if open { d.days * (p + d.stop).min(1.0) } else { 0.0 }, lost: p * d.loss, ransom: p * d.ransom };
+                let s = Share { premium: (markup(d.kind) * cost / worth).min(0.15), stop: if open { d.stop } else { 0.0 }, days: if open { d.days * (p + d.stop).min(1.0) } else { 0.0 }, lost: p * d.loss, ransom: p * d.ransom, fee: 0.0 };
                 if d.whole() { r.all.entry(i).or_default().add(&s); } else { r.some.entry(i).or_default().push((k, s)); }
                 if !open { r.goods.entry(i).or_default().push(k); }
             }
@@ -78,7 +90,7 @@ fn count(w: &mut World) {
             let e = &w.network.edges[*i as usize];
             kt[*i as usize] += 4.0 * r.load;
             value[*i as usize] += 4.0 * r.value;
-            if e.mode == Mode::Sea { work[class(r.cargo)] += r.load * e.km; }
+            if e.mode == Mode::Sea { work[class(r.cargo)] += r.load * (e.km + w.lanes.queue.get(*i as usize).copied().unwrap_or(0.0) * PACE); }
         }
     }
     let first = w.lanes.traffic.len() != n;
@@ -119,7 +131,7 @@ pub fn assess(st: &Stat, w: &mut World, risk: &Risk, old: &BTreeMap<(CountryId, 
             if risk.calm() { continue; }
             let mut s = risk.base(*i).copied().unwrap_or_default();
             s.add(&risk.extra(wr, *i, r.from, r.to));
-            dear += s.premium * (hull(e.mode) * 1e3 / lot(e.mode) + dense) / dense;
+            dear += (s.premium * (hull(e.mode) * 1e3 / lot(e.mode) + dense) + s.fee) / dense;
             sum.add(&s);
             for k in risk.goods.get(i).into_iter().flatten() {
                 let d = &wr.lanes.dangers[*k];

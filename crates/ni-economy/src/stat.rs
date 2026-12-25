@@ -83,7 +83,7 @@ impl Stat {
         }).collect();
         let keep = d.goods.iter().map(|x| x.durability.max(0.0).powf(0.25)).collect();
         let sigma = (0..ng).map(|x| match cat(x) { "energy_raw" => 5.0, "energy" => 4.0, "ore" => 5.0, "agri" => 3.5, "material" => 3.5, "consumer" => 2.8, "capital" => 2.4, "military" => 1.5, "illegal" => 2.0, _ => 1.6 }).collect();
-        let crit = (0..ng).map(|x| if !storable[x] && x != id.electricity { 0.35 } else if d.goods[x].id == "machinery" || cat(x) == "capital" && !matches!(d.goods[x].id.as_str(), "semiconductors" | "advanced_chips" | "chip_equipment") { 0.5 } else { 1.0 }).collect();
+        let crit = (0..ng).map(|x| if !storable[x] && x != id.electricity || d.goods[x].id == "chip_equipment" { 0.35 } else if d.goods[x].id == "machinery" || cat(x) == "capital" && !matches!(d.goods[x].id.as_str(), "semiconductors" | "advanced_chips") { 0.5 } else { 1.0 }).collect();
         let sec: Vec<Sec> = d.industries.iter().enumerate().map(|(k, x)| match x.sector.as_str() {
             "agri" => Sec::Agr, "mining" => Sec::Mining, "heavy" | "light" | "high" | "military" => Sec::Manuf, "utility" => Sec::Utility, "illegal" => Sec::Illegal,
             _ if k == id.i_construction => Sec::Constr, _ => Sec::Service,

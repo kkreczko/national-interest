@@ -207,7 +207,7 @@ fn stock_pools(st: &Stat, w: &mut World, held: &[Vec<f64>]) {
 fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
     let d = ctx.data;
     net::fit(st, w, d.start);
-    for e in &mut w.network.edges { if e.load > 0.85 && net::usable(e) > 0.0 { let k = e.load / 0.85; e.capacity *= k; e.load /= k; } }
+    for e in &mut w.network.edges { let full = if e.mode == Mode::Sea { 0.97 } else { 0.85 }; if e.load > full && net::usable(e) > 0.0 { let k = e.load / full; e.capacity *= k; e.load /= k; } }
     for c in &mut w.countries { let x = &mut c.econ.x; x.lng_in = x.lng_need[0] * 1.3 + 1e-6 * x.dem[st.id.gas]; x.lng_out = x.lng_need[1] * 1.3; }
     let bans = trade::Bans::new(d, w);
     trade::anchor(st, d, w, &bans);

@@ -48,9 +48,10 @@ pub fn taken(st: &Stat, d: &GameData, w: &World, o: &ni_core::model::forces::Occ
     let mut t = Taken { inputs: 1.0, staff: taking(o).0.powf(1.0 + d.industries[i].skills[2]), scarce: None };
     for (g, _) in &d.industries[i].inputs {
         let g = g.i();
-        if !st.storable[g] || st.crit[g] < 1.0 { continue; }
+        if !st.storable[g] { continue; }
+        let hard = if d.goods[g].id == "chip_equipment" { 1.0 } else { st.crit[g] };
         let left = (1.0 - months * 4.0 / st.cover[g].max(0.1)).max(0.0);
-        let v = reach(st, w, of, o.by, g).max(left);
+        let v = 1.0 - (1.0 - reach(st, w, of, o.by, g).max(left)) * hard;
         if v < t.inputs { t.inputs = v; t.scarce = Some(g); }
     }
     t

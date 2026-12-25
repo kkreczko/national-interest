@@ -129,8 +129,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     for g in 0..ng {
         let dem = x.dem[g] + x.dem_ex[g];
         let (rebuild, rush) = if st.storable[g] {
-            let tau = if st.cover[g] < 1.0 { 2.0 } else { 6.0 };
-            let gap = (dem * (1.0 + st.cover[g]) - stock_g[g]) / tau;
+            let gap = (dem * (1.0 + st.cover[g]) - stock_g[g]) / pace(st, g);
             let calm = gap.clamp(-0.6 * dem, 0.15 * x.dem[g]);
             let gain = (x.pd[g] / x.cost[st.makers[g][0].0].max(1e-9) - 0.9).clamp(0.0, 1.0);
             (dem * st.cover[g] * (1.0 - st.keep[g]) + calm, ((gap - calm).max(0.0) * gain).min(0.6 * dem))
@@ -667,6 +666,8 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
 
 pub fn premium(st: &Stat, x: &EconX, g: usize) -> f64 { x.short.get(g).map_or(0.0, |s| if *s > 0.0 { (s / st.flex[g]).min(DEAR) } else { 0.0 }) }
 
+fn pace(st: &Stat, g: usize) -> f64 { if st.cover[g] < 1.0 { 2.0 } else { 6.0 } }
+
 fn scarcity(st: &Stat, x: &mut EconX, supply: &[f64], stock: &[f64]) {
     if x.short.len() != st.ng { x.short = vec![0.0; st.ng]; x.lift = vec![0.0; st.ng]; }
     for g in 0..st.ng {
@@ -674,7 +675,7 @@ fn scarcity(st: &Stat, x: &mut EconX, supply: &[f64], stock: &[f64]) {
         let dem = x.dem[g] + x.dem_ex[g];
         let need = dem * (1.0 + st.cover[g] * (1.0 - st.keep[g]));
         if need <= 1e-9 { x.short[g] = 0.0; continue; }
-        let spare = (stock[g] - dem * (1.0 + st.cover[g]) * x.norm[g]) / AHEAD;
+        let spare = ((stock[g] - dem * (1.0 + st.cover[g]) * x.norm[g]) / AHEAD).max(((stock[g] - dem * (1.0 + st.cover[g])) / pace(st, g)).clamp(0.0, 0.6 * dem));
         let gap = ((1.0 - (supply[g] + spare) / need - SLACK) / (1.0 - SLACK)).clamp(0.0, 0.9);
         x.short[g] += (gap - x.short[g]) * if gap > x.short[g] { 0.5 } else { 0.25 };
         if x.short[g] < 1e-3 { x.short[g] = 0.0; }

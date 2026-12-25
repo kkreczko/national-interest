@@ -475,7 +475,7 @@ impl Q<'_> {
             let new: Vec<Value> = n.edges.iter().enumerate().filter(|(_, e)| e.def.is_none()).map(|(i, e)| json!({"i": i, "a": e.a, "b": e.b, "mode": mode(e.mode), "capacity": e.capacity, "load": e.load, "damage": e.damage, "closed": e.closed, "new": true})).collect();
             return json!({"regions": n.regions, "state": state, "new": new});
         }
-        json!({"regions": n.regions, "edges": n.edges.iter().enumerate().filter(|(_, e)| (everything || mine(e.a) || mine(e.b)) && want.is_none_or(|m| m == mode(e.mode))).map(|(i, e)| json!({"i": i, "a": e.a, "b": e.b, "mode": mode(e.mode), "capacity": e.capacity, "load": e.load, "damage": e.damage, "closed": e.closed, "new": e.def.is_none(), "ships": self.w.traffic(i as u32).ships, "usual": self.w.traffic(i as u32).usual, "premium": self.w.traffic(i as u32).premium})).collect::<Vec<_>>()})
+        json!({"regions": n.regions, "edges": n.edges.iter().enumerate().filter(|(_, e)| (everything || mine(e.a) || mine(e.b)) && want.is_none_or(|m| m == mode(e.mode))).map(|(i, e)| json!({"i": i, "a": e.a, "b": e.b, "mode": mode(e.mode), "capacity": e.capacity, "load": e.load, "damage": e.damage, "closed": e.closed, "new": e.def.is_none(), "ships": self.w.traffic(i as u32).ships, "usual": self.w.traffic(i as u32).usual, "premium": self.w.traffic(i as u32).premium, "queue_days": self.w.lanes.queue.get(i).copied().unwrap_or(0.0)})).collect::<Vec<_>>()})
     }
     fn seized(&self, r: RegionId, top: &[(f64, usize)]) -> Vec<Value> {
         let Some(o) = self.w.warfare.occupations.iter().find(|o| o.region == r) else { return vec![] };
@@ -497,7 +497,10 @@ impl Q<'_> {
         dangers.sort_by(|a, b| b.0.total_cmp(&a.0));
         let mut wounds: Vec<&Wound> = l.wounds.iter().collect();
         wounds.sort_by(|a, b| b.since.cmp(&a.since).then(a.edge.cmp(&b.edge)));
+        let mut queues: Vec<(u32, f64)> = l.queue.iter().enumerate().filter(|q| *q.1 > 1.0).map(|q| (q.0 as u32, *q.1)).collect();
+        queues.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
         json!({
+            "queues": queues.iter().take(20).map(|q| json!({"at": line(q.0), "days": q.1, "ships": self.w.traffic(q.0).ships})).collect::<Vec<_>>(),
             "freight": {"general": l.fleets[0].rate, "tankers": l.fleets[1].rate},
             "dangers": dangers.into_iter().take(40).map(|d| d.1).collect::<Vec<_>>(),
             "damaged": wounds.iter().take(40).map(|x| { let (months, _) = crate::lanes::repair(self.w, x.edge); json!({"at": line(x.edge), "kind": x.kind.id(), "name": self.t(&format!("peril.{}", x.kind.id())), "since": x.since, "out": x.left, "months_left": (x.left / x.hit.max(1e-9) * months).ceil(), "cost_usd": x.cost, "paid_usd": x.paid}) }).collect::<Vec<_>>(),

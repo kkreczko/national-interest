@@ -192,7 +192,9 @@ fn load_network(w: &mut World, frozen: bool) {
     }
     for (e, u) in w.network.edges.iter_mut().zip(use_) { let l = if e.capacity > 0.0 { u / e.capacity } else { 0.0 }; e.load += (l - e.load) * 0.5; }
     if frozen { return; }
+    lanes::queue(w, 365.0 / WEEKS_PER_YEAR);
     let edges = &w.network.edges;
+    let queue = &w.lanes.queue;
     let regions = w.network.regions;
     let rate = [w.lanes.fleets[0].rate, w.lanes.fleets[1].rate];
     w.trade.routes.par_iter_mut().for_each(|r| {
@@ -202,9 +204,9 @@ fn load_network(w: &mut World, frozen: bool) {
         for i in &r.edges {
             let e = &edges[*i as usize];
             let u = net::usable(e);
-            let hard = if matches!(e.mode, Mode::PipelineOil | Mode::PipelineGas | Mode::Power) { 1.0 } else { 1.4 };
+            let hard = if matches!(e.mode, Mode::PipelineOil | Mode::PipelineGas | Mode::Power | Mode::Sea) { 1.0 } else { 1.4 };
             open = open.min(if u <= 0.0 { 0.0 } else { (r.open.max(0.03) * (hard * u / e.load.max(1e-6)).min(1.25)).clamp(0.02, 1.0) });
-            cost += net::edge_cost(r.cargo, e, regions).unwrap_or(0.0) * if e.mode == Mode::Sea { rate[lanes::class(r.cargo)] } else { 1.0 } * (1.0 + 1.2 * (e.load / u.max(0.05) - 0.9).clamp(0.0, 1.8));
+            cost += net::edge_cost(r.cargo, e, regions).unwrap_or(0.0) * if e.mode == Mode::Sea { rate[lanes::class(r.cargo)] } else { 1.0 } * (1.0 + 1.2 * (e.load / u.max(0.05) - 0.9).clamp(0.0, 1.8)) + lanes::demurrage(queue.get(*i as usize).copied().unwrap_or(0.0));
         }
         r.open = if open <= 0.0 { 0.0 } else { r.open + (open - r.open) * 0.35 };
         r.cost = cost;
@@ -336,7 +338,7 @@ fn choose_suppliers(st: &Stat, d: &GameData, w: &mut World, bans: &Bans) {
     let choked = w.trade.routes.iter().any(|r| r.load > 0.0 && r.open < 0.9 && !r.edges.is_empty());
     let days: std::collections::BTreeMap<_, _> = w.trade.routes.iter().map(|r| ((r.from, r.cargo, r.to), r.days)).collect();
     let shaken = !risk.calm() || w.trade.routes.iter().any(|r| r.risk > 0.0 || r.stop > 0.0);
-    if added || choked || shaken || net::stamp(&w.network) ^ w.borders.stamp() != w.trade.net_stamp { net::reroute(st, w, true, &risk); net::spread(st, w, &risk, 3); }
+    if added || choked || shaken || net::stamp(&w.network) ^ w.borders.stamp() != w.trade.net_stamp { net::reroute(st, w, true, &risk); net::spread(st, w, 3); }
     lanes::assess(st, w, &risk, &days);
 }
 

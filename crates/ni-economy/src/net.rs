@@ -21,7 +21,7 @@ pub fn stamp(n: &Network) -> u64 {
     n.edges.iter().enumerate().fold(n.edges.len() as u64, |h, (i, e)| { let s = (usable(e) * 4.0).round() as u64; if s == 4 { h } else { mix(h ^ ((i as u64) << 8 | s)) } })
 }
 
-pub(crate) fn busy(e: &Edge) -> f64 { 1.0 + (1.0 - usable(e)) * 3.0 + (e.load - 1.0).clamp(0.0, if e.mode == Mode::Sea { 12.0 } else { 1.5 }) * 1.5 }
+pub(crate) fn busy(e: &Edge) -> f64 { 1.0 + (1.0 - usable(e)) * 3.0 + (e.load - 1.0).clamp(0.0, 1.5) * 1.5 }
 
 pub fn fare(w: &World, cargo: Cargo, i: u32) -> Option<f64> {
     let e = &w.network.edges[i as usize];
@@ -153,14 +153,18 @@ fn haul(w: &World) -> Vec<f64> {
     v
 }
 
-pub fn spread(st: &Stat, w: &mut World, risk: &Risk, rounds: usize) {
+pub fn spread(st: &Stat, w: &mut World, rounds: usize) {
+    let held = w.lanes.queue.clone();
     for _ in 0..rounds {
         let flow = haul(w);
         let mut over = false;
         for (e, f) in w.network.edges.iter_mut().zip(&flow) { if e.mode == Mode::Sea && e.capacity > 0.0 { e.load = f / e.capacity; over |= e.load > 1.05 * usable(e).max(0.05); } }
-        if !over { return; }
-        reroute(st, w, true, risk);
+        if !over { break; }
+        lanes::queue(w, 30.0);
+        let risk = Risk::new(w);
+        reroute(st, w, true, &risk);
     }
+    w.lanes.queue = held;
     let flow = haul(w);
     for (e, f) in w.network.edges.iter_mut().zip(&flow) { if e.mode == Mode::Sea && e.capacity > 0.0 { e.load = f / e.capacity; } }
 }
@@ -172,8 +176,8 @@ pub fn fit(st: &Stat, w: &mut World, start: i32) {
     let scale = (all / real).max(0.1);
     for e in w.network.edges.iter_mut().filter(|e| e.mode == Mode::Sea) { e.capacity *= scale; }
     w.lanes.scale = scale;
-    let risk = Risk::new(w);
-    spread(st, w, &risk, 6);
+    spread(st, w, 6);
+    w.lanes.queue.clear();
 }
 
 pub fn expand(st: &Stat, w: &mut World) {

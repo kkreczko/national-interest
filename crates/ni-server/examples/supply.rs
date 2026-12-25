@@ -29,7 +29,7 @@ fn cases() -> Vec<Case> {
         c("chips10x18", vec![], vec![], vec![("chip_ind", WORLD, 0.9), ("advanced_chip_ind", WORLD, 0.9)], 18),
         c("chips30x18", vec![], vec![], vec![("chip_ind", WORLD, 0.7), ("advanced_chip_ind", WORLD, 0.7)], 18),
         c("chips60x18", vec![], vec![], vec![("chip_ind", WORLD, 0.4), ("advanced_chip_ind", WORLD, 0.4)], 18),
-        Case { risk: Some(("redsea", Peril::Raid, 4.0, 0.15, 0.0, 30.0)), ..c("houthis", vec![], vec![], vec![], 24) },
+        Case { risk: Some(("redsea", Peril::Raid, 11.0, 0.05, 0.0, 30.0)), ..c("houthis", vec![], vec![], vec![], 24) },
         Case { risk: Some(("arabian", Peril::Piracy, 2.3, 0.02, 5.0, 150.0)), ..c("somalia", vec![], vec![], vec![], 24) },
         c("gulfoil", vec![], vec![], vec![("oil_extraction", GULF, 0.4)], 6),
     ]
@@ -64,6 +64,22 @@ fn shot(e: &Engine, d: &GameData, goods: &[usize], makers: &[usize], lands: &[Co
     }
 }
 
+fn trail(w: &World, d: &GameData) {
+    let Ok(list) = std::env::var("NI_TRACE") else { return };
+    let mut it = list.split(':');
+    let (Some(who), Some(g)) = (it.next(), it.next().and_then(|g| d.find_good(g))) else { return };
+    let g = g.i();
+    for iso in who.split(',') {
+        let Some(c) = d.find_country(iso).map(|c| w.country(c)) else { continue };
+        let x = &c.econ.x;
+        let cpi = c.econ.m.cpi.max(1e-9);
+        let v = |v: &Vec<f64>| v.get(g).copied().unwrap_or(0.0);
+        let stock: f64 = c.regions.iter().map(|r| r.econ.stock[g]).sum();
+        let need = (x.dem[g] + x.dem_ex[g]).max(1e-9);
+        println!("T {} {iso} real {:.2} home {:.2} landed {:.2} | lift {:.2} rise {:.2} short {:.3} | weeks {:.1} import/need {:.2} order/need {:.2} made/need {:.2} fill {:.2} | fx {:.3} cpi {:.2} | {}", w.date.0 - 24324, c.econ.price[g] / x.price0[g] / cpi, x.pd[g] / x.price0[g] / cpi, x.landed[g] / x.price0[g] / cpi, v(&x.lift), v(&x.rise), v(&x.short), stock / need, x.import_qty[g] / need, x.order[g] / need, d.industries.iter().enumerate().map(|(i, k)| k.outputs.iter().position(|o| o.0.i() == g).map_or(0.0, |q| x.output[i] * x.mix[i][q])).sum::<f64>() / need, x.fill[g], c.econ.m.fx, cpi, w.trade.shares[c.id.i()][g].iter().filter(|s| s.1 > 0.08).map(|s| { let r = w.trade.routes.iter().filter(|r| r.from == s.0 && r.to == c.id && r.cargo == Cargo::Liquid).map(|r| format!("{:.2}/{:.1}", r.open, r.late)).collect::<Vec<_>>().join(";"); format!("{} {:.2} {r}", w.country(s.0).iso3, s.1) }).collect::<Vec<_>>().join(", "));
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let months: usize = args.get(1).map_or(24, |v| v.parse().expect("months"));
@@ -87,7 +103,8 @@ fn main() {
     let mut calm = build();
     let t = std::time::Instant::now();
     let mut steady: Vec<Vec<f64>> = vec![];
-    let quiet: Vec<Shot> = (0..months).map(|_| { calm.step_month(&[]); let mut v = vec![0.0; calm.world.network.edges.len()]; for r in &calm.world.trade.routes { for i in &r.edges { v[*i as usize] += r.load * 48.0 / 1000.0; } } steady.push(v); look(&calm) }).collect();
+    let mut rates: Vec<[f64; 2]> = vec![];
+    let quiet: Vec<Shot> = (0..months).map(|_| { calm.step_month(&[]); let mut v = vec![0.0; calm.world.network.edges.len()]; for r in &calm.world.trade.routes { for i in &r.edges { v[*i as usize] += r.load * 48.0 / 1000.0; } } steady.push(v); rates.push([calm.world.lanes.fleets[0].rate, calm.world.lanes.fleets[1].rate]); trail(&calm.world, &data); look(&calm) }).collect();
     println!("calm run: {:.1} s for {months} months", t.elapsed().as_secs_f64());
     println!("calm flows Mt/year: {}", gates.iter().zip(&quiet[months.min(3) - 1].edges).map(|(g, v)| format!("{}-{} {v:.0}", g.0, g.1)).collect::<Vec<_>>().join(", "));
     println!("goods: {}", names.join(" "));
@@ -114,7 +131,7 @@ fn main() {
         println!("== {} ({} months, {} edges)", k.id, k.months, shut.len());
         for m in 0..months {
             if k.siege > 0.0 && m < k.months { let since = e.world.date; for i in &shut { e.world.endanger(Danger { stop: k.siege, days: 10.0, ..Danger::new(LaneSpot::Edge(*i as u32), Peril::Blockade, None, since) }); } }
-            if m == 0 && k.siege <= 0.0 { for i in &shut { e.world.network.edges[*i].damage = 0.96; } }
+            if m < k.months && k.siege <= 0.0 { for i in &shut { e.world.network.edges[*i].damage = 0.96; } }
             if m == 0 { scale(&mut e, false); }
             if let Some((sea, kind, hits, loss, ransom, days)) = k.risk && m < k.months { let n = node(sea).expect("sea"); let since = e.world.date; e.world.endanger(Danger { hits, loss, ransom, days, ..Danger::new(LaneSpot::Node(n), kind, None, since) }); }
             if m == k.months { for i in &shut { e.world.network.edges[*i].damage = 0.0; } scale(&mut e, true); }
@@ -126,7 +143,7 @@ fn main() {
             println!("    price  {}", names.iter().enumerate().map(|(i, n)| format!("{n} {}", pct(a.price[i], b.price[i]))).collect::<Vec<_>>().join(" "));
             println!("    output {}", plants.iter().enumerate().map(|(i, n)| format!("{n} {}", pct(a.out[i], b.out[i]))).collect::<Vec<_>>().join(" "));
             println!("    gates  {}", gates.iter().zip(a.edges.iter().zip(&b.edges)).map(|(g, (x, y))| format!("{}-{} {}", g.0, g.1, pct(*x, *y))).collect::<Vec<_>>().join(" "));
-            println!("    lanes  rates {:.2} {:.2} | {}", e.world.lanes.fleets[0].rate, e.world.lanes.fleets[1].rate, ways.iter().zip(gates.iter()).map(|(i, g)| { let t = e.world.traffic(*i as u32); format!("{} ships {:.0} of {:.0} premium {:.2}%", g.0, t.ships, t.usual, t.premium * 100.0) }).collect::<Vec<_>>().join(", "));
+            println!("    lanes  rates {} {} | {}", pct(rates[m][0], e.world.lanes.fleets[0].rate), pct(rates[m][1], e.world.lanes.fleets[1].rate), ways.iter().zip(gates.iter()).map(|(i, g)| { let t = e.world.traffic(*i as u32); format!("{} ships {:.0} of {:.0} premium {:.2}% queue {:.0}", g.0, t.ships, t.usual, t.premium * 100.0, e.world.lanes.queue.get(*i).copied().unwrap_or(0.0)) }).collect::<Vec<_>>().join(", "));
             if m == 2 || m == 5 {
                 let flow = |e: &Engine| { let mut v = vec![0.0; e.world.network.edges.len()]; for r in &e.world.trade.routes { for i in &r.edges { v[*i as usize] += r.load * 48.0 / 1000.0; } } v };
                 let (x, y) = (&steady[m], flow(&e));
