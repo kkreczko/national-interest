@@ -177,9 +177,8 @@ fn refusal_and_ban_have_a_price() {
     assert!(e.preview(&Command::new(c, Source::Player, "politics.register", json!({"party": EntityRef::Party(c, 1), "decision": "ban"}))).is_err(), "in a democracy a ban requires a law");
 }
 
-#[test]
-fn a_secret_party_can_be_exposed() {
-    let mut e = engine(36);
+fn hidden(seed: u64, out: bool) -> (f64, f64) {
+    let mut e = engine(seed);
     let c = id("POL");
     crew(&mut e, c);
     let who = person(&mut e, c, "Figurant", None, vec![Role::Activist], [0.1, 0.0, 0.0, 0.0], 0.9, 0.5);
@@ -203,13 +202,19 @@ fn a_secret_party_can_be_exposed() {
     assert!(card(&foreign, i)["origin"]["op"].is_null() && !card(&ask(&e, c, "parties"), i)["origin"]["op"].is_null());
     let legit = e.world.country(c).politics.legitimacy;
     let date = e.world.date;
-    e.world.ops[op].published = Some(date);
+    if out { e.world.ops[op].published = Some(date); }
     months(&mut e, 1);
     let p = &e.world.country(c).politics;
-    assert!(p.parties[i].taint > 0.5 && p.legitimacy < legit);
-    assert_eq!(events(&e, c, "front_exposed"), 1);
+    assert!(!out || p.parties[i].taint > 0.5 && p.legitimacy < legit);
+    assert_eq!(events(&e, c, "front_exposed"), usize::from(out));
     months(&mut e, 12);
-    assert!(e.world.country(c).politics.parties[i].polls < polls * 0.8);
+    (polls, e.world.country(c).politics.parties[i].polls)
+}
+
+#[test]
+fn a_secret_party_can_be_exposed() {
+    let ((before, out), (_, kept)) = (hidden(36, true), hidden(36, false));
+    assert!(out < before * 0.9 && out < kept * 0.8, "{before} {out} {kept}");
 }
 
 #[test]

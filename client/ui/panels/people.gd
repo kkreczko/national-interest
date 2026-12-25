@@ -126,12 +126,8 @@ func _skills(p: Dictionary) -> void:
 	var sure := clampf(1.0 - p.skills_error * 4.0, 0.0, 1.0)
 	if p.skills_error > 0.015:
 		add(Kit.dim(Kit.t("ui.skills.error", {"p": I18n.num(p.skills_error * 100.0, 0)})))
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 26)
 	for s in p.skills:
-		grid.add_child(Kit.wide(Kit.meter(str(s.name), s.value, Color(Look.AMBER, 0.4 + 0.6 * sure), "", "skill." + str(s.id), str(args.person))))
-	add(grid)
+		add(Kit.meter(str(s.name), s.value, Color(Look.AMBER, 0.4 + 0.6 * sure), "", "skill." + str(s.id), str(args.person)))
 	var b: Variant = p.get("basis")
 	if b == null:
 		return
