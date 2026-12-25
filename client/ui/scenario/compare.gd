@@ -9,6 +9,7 @@ const LINES := 5
 static var _shown := ""
 static var _area := "world"
 static var _figure := "output"
+static var _few := false
 var _families: Array = []
 var _family := {}
 var _left := {}
@@ -170,9 +171,17 @@ func _title(k: String) -> String:
 
 static func _shift(cell: Dictionary, span := "average") -> String:
 	var e: Dictionary = cell.effect[span] if cell.has("effect") else {}
-	if e.is_empty() or not e.real:
-		return Kit.t("compare.noise")
-	return Kit.signed(float(e.value)) + (" " + Kit.t("lab.points") if cell.effect.points else "%")
+	if e.is_empty():
+		return "-"
+	var size: String = Kit.signed(float(e.value)) + (" " + Kit.t("lab.points") if cell.effect.points else "%")
+	if _few:
+		return "(" + size + ")"
+	return size if e.real else Kit.t("compare.noise")
+
+static func _label(t: String) -> Control:
+	var b := Kit.row([Kit.text(t, 15)])
+	b.custom_minimum_size.x = 250
+	return b
 
 static func _noise(cell: Dictionary) -> String:
 	if not cell.has("effect"):
@@ -191,13 +200,14 @@ func _report(r: Dictionary) -> void:
 	for x in r.runs:
 		for why in x.refused:
 			_result.add_child(Kit.para("%s: %s" % [names[int(x.branch)], I18n.error(str(why))], 14, Look.AMBER))
-	if int(r.plan.runs) < 3 or r.cancelled:
+	_few = int(r.plan.runs) < 3 or r.cancelled
+	if _few:
 		_result.add_child(Kit.para(Kit.t("compare.few"), 15, Look.AMBER))
 	var world: Dictionary = r.table.world
 	var keys: Array = OVERVIEW.filter(func(k: String) -> bool: return world.has(k))
 	var rows: Array = []
 	for i in range(1, names.size()):
-		rows.append([names[i]] + keys.map(func(k: String) -> String: return _noise(world[k][i]) if r.plan.branches[i].get("placebo", false) else _shift(world[k][i])))
+		rows.append([_label(names[i])] + keys.map(func(k: String) -> String: return _noise(world[k][i]) if r.plan.branches[i].get("placebo", false) else _shift(world[k][i])))
 	var wide := ScrollContainer.new()
 	wide.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	wide.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -244,7 +254,7 @@ func _detail(box: VBoxContainer, r: Dictionary, names: Array) -> void:
 	var rows: Array = []
 	for i in names.size():
 		var x: Dictionary = line[i]
-		rows.append([names[i], _value(_figure, float(x.average)), "" if i == 0 else (_noise(x) if r.plan.branches[i].get("placebo", false) else _shift(x)), _value(_figure, float(x.low)), _value(_figure, float(x.high)), "" if i == 0 or r.plan.branches[i].get("placebo", false) else _shift(x, "end")])
+		rows.append([_label(names[i]), _value(_figure, float(x.average)), "" if i == 0 else (_noise(x) if r.plan.branches[i].get("placebo", false) else _shift(x)), _value(_figure, float(x.low)), _value(_figure, float(x.high)), "" if i == 0 or r.plan.branches[i].get("placebo", false) else _shift(x, "end")])
 	box.add_child(Kit.table([Kit.t("compare.scenario"), Kit.t("compare.average"), Kit.t("compare.change"), Kit.t("compare.low"), Kit.t("compare.high"), Kit.t("compare.end")], rows))
 	var chart := LineChart.new()
 	chart.custom_minimum_size.y = 230
