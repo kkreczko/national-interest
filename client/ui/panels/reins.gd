@@ -101,7 +101,7 @@ static func _field(p: PanelBase, g: Dictionary, f: Dictionary) -> Control:
 	for x in f.orders:
 		c.add_child(Cards.attach(Kit.para("%s %s" % [Kit.t("ui.reins.ordered"), x.text], 14, Look.TEXT_DIM), "cabinet_orders"))
 	for d in f.last:
-		c.add_child(Kit.row([Kit.fixed(Kit.dim(I18n.date(int(d.date)), 13), 92), Cards.attach(Kit.para(RichCard.plain(_deed_text(d)), 14, Look.TEXT_DIM), "cabinet_deed/%d" % int(d.id))], 8))
+		c.add_child(Kit.row([Kit.fixed(Kit.text(I18n.date(int(d.date)), 13, Look.TEXT_DIM), 104), Cards.attach(Kit.para(RichCard.plain(_deed_text(d)), 14, Look.TEXT_DIM), "cabinet_deed/%d" % int(d.id))], 8))
 	return Kit.card(c)
 
 static func _deed_text(d: Dictionary) -> String:
@@ -145,7 +145,7 @@ static func matters(p: PanelBase) -> void:
 	if not g.closed.is_empty():
 		p.section(Kit.t("ui.matters.closed"))
 		for m in g.closed:
-			p.add(Kit.row([Kit.fixed(Kit.dim(I18n.date(int(m.closed)) if m.closed != null else "", 13), 92), Cards.attach(Kit.para(RichCard.plain(_deed_text(m)), 14), "cabinet_matter/%d" % int(m.id)), Kit.fixed(Kit.para(m.state_name, 13, Look.TEXT_DIM), 150)], 8))
+			p.add(Kit.row([Kit.fixed(Kit.text(I18n.date(int(m.closed)) if m.closed != null else "", 13, Look.TEXT_DIM), 104), Cards.attach(Kit.para(RichCard.plain(_deed_text(m)), 14), "cabinet_matter/%d" % int(m.id)), Kit.fixed(Kit.text(m.state_name, 13, Look.TEXT_DIM), 190)], 8))
 
 static func _matter(p: PanelBase, m: Dictionary) -> Control:
 	var c := Kit.col(8)
