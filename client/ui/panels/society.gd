@@ -190,6 +190,8 @@ func _health() -> void:
 		Kit.stat(Kit.t("ui.society.dosed"), _pct(h.dosed)),
 		Kit.stat(Kit.t("ui.society.activity"), _pct(h.activity), Look.score(float(h.activity) - 1.0)),
 	], 26))
+	if h.body != null:
+		_burden(h.body)
 	section(Kit.t("ui.society.measures"))
 	for k in h.levels:
 		var now := float(h.levels[k])
@@ -207,7 +209,7 @@ func _health() -> void:
 	], 26))
 	if Game.can_act():
 		var shots := Kit.flow([], 6)
-		for m in [["research", 0.001], ["buy", 0.002], ["share", 0.0005]]:
+		for m in [["research", 0.001], ["buy", 0.002], ["share", 0.0005], ["factories", 0.0006], ["release" if float(h.hoard) > 0.0 else "hoard", 0.0]]:
 			shots.add_child(Panels.act("society.vaccines", {"method": m[0], "budget": m[1]}, Kit.t("action.society.vaccines") + ": " + Kit.t("choice.vaccines.method." + str(m[0]))))
 		add(shots)
 	section(Kit.t("ui.society.plagues"))
@@ -222,15 +224,107 @@ func _health() -> void:
 	add(Kit.meter(Kit.t("ui.society.elder_care"), clampf(float(ills.elder_care), 0.0, 1.0), Look.AMBER))
 	add(Kit.row([Kit.wide(Kit.text(Kit.t("ui.society.overdoses"), 15)), Kit.number(I18n.num(float(ills.overdoses) * 1000.0, 0))]))
 
+func _burden(b: Dictionary) -> void:
+	var years := func(x: Variant) -> String: return Kit.t("ui.society.life_years", {"n": I18n.num(float(x), 1)})
+	add(Kit.flow([
+		Kit.stat(Kit.t("ui.society.life"), years.call(b.life), Look.TEXT, "", "life_expectancy"),
+		Kit.stat(Kit.t("ui.society.healthy"), years.call(b.healthy), Look.TEXT, "", "healthy_life"),
+		Kit.stat(Kit.t("ui.society.mind"), _pct(b.mind_mean, 1), Look.TEXT, "", "mental_illness"),
+		Kit.stat(Kit.t("ui.society.suicides"), I18n.num(float(b.suicide_rate), 1), Look.TEXT, "", "suicides"),
+		Kit.stat(Kit.t("ui.society.medics"), _shift(float(b.medics) - 1.0), Look.score(float(b.medics) - 1.0), "", "medics"),
+		Kit.stat(Kit.t("ui.society.unfit"), _shift(float(b.unfit)), Look.score(-20.0 * float(b.unfit)), "", "unfit"),
+	], 26))
+	add(Kit.dim(Kit.t("ui.society.since_start"), 13))
+	section(Kit.t("ui.society.burden"))
+	add(Kit.dim(Kit.t("ui.society.burden.about"), 14))
+	var most := 1.0
+	for x in b.causes:
+		most = maxf(most, float(x.per_100k))
+	var sorted: Array = b.causes.duplicate()
+	sorted.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x.per_100k) > float(y.per_100k))
+	for x in sorted:
+		add(Kit.row([Kit.wide(Kit.term(Kit.t("cause_of_death." + str(x.cause)), "death_cause." + str(x.cause)), 1.6), Kit.bar(float(x.per_100k) / most, Look.RED), Kit.fixed(Kit.number(I18n.num(float(x.per_100k), 1), Look.TEXT, 14), 60), Kit.fixed(Kit.number(_shift(float(x.change)), Look.score(-4.0 * float(x.change)), 14), 64)]))
+		var why: Array = []
+		for w in x.why:
+			if absf(float(w[1])) >= 0.01:
+				why.append("[[health_risk.%s|%s]] %s" % [w[0], Kit.t("health_risk." + str(w[0])), _shift(float(w[1]))])
+		if not why.is_empty():
+			add(RichCard.create(" · ".join(why.slice(0, 3)), 13, Look.TEXT_DIM))
+	section(Kit.t("ui.society.risks"))
+	for r in b.exposure:
+		add(Kit.row([Kit.wide(Kit.term(Kit.t("health_risk." + str(r[0])), "health_risk." + str(r[0])), 1.6), Kit.signed_bar(clampf(1.0 - float(r[1]), -1.0, 1.0)), Kit.fixed(Kit.number(_shift(float(r[1]) - 1.0), Look.score(-3.0 * (float(r[1]) - 1.0)), 14), 64)]))
+	section(Kit.t("ui.society.who_ill"))
+	add(Kit.dim(Kit.t("ui.society.who_ill.about"), 14))
+	var top := 1.0
+	for g in b.groups:
+		top = maxf(top, float(g.load))
+	for g in b.groups:
+		add(Kit.row([Kit.wide(Kit.text(str(g.name), 15)), Kit.wide(Kit.dim(Kit.t("ui.society.worst", {"cause": Kit.t("cause_of_death." + str(g.worst))}), 13), 1.6), Kit.bar(float(g.load) / top, Look.AMBER), Kit.fixed(Kit.number(I18n.num(float(g.load), 0), Look.TEXT_DIM, 14), 46)]))
+	section(Kit.t("ui.society.food"))
+	add(Kit.flow([
+		Kit.stat(Kit.t("ui.society.kcal"), I18n.num(float(b.food.kcal), 0), Look.score(float(b.food.kcal) / maxf(float(b.food.kcal_start), 1.0) - 1.0), "", "hunger"),
+		Kit.stat(Kit.t("ui.society.hungry"), _pct(b.food.hungry, 1), Look.score(-5.0 * (float(b.food.hungry) - float(b.food.hungry_start))), "", "hunger"),
+		Kit.stat(Kit.t("ui.society.relief"), I18n.num(float(b.food.relief), 0), Look.TEXT, "", "hunger"),
+		Kit.stat(Kit.t("ui.society.starved"), I18n.num(float(b.food.dead) * 1000.0, 0), Look.RED if float(b.food.dead) > 0.1 else Look.TEXT, "", "hunger"),
+	], 26))
+	if b.food.famine != null:
+		add(Kit.text(Kit.t("ui.society.famine"), 15, Look.RED))
+	section(Kit.t("ui.society.care"))
+	add(Kit.dim(Kit.t("ui.society.care.about"), 14))
+	for x in b.tools:
+		var now := float(x.level)
+		var cells: Array = [Kit.wide(Kit.term(Kit.t("param.society.health_care." + str(x.id)), "health_tool." + str(x.id)), 1.6), Kit.fixed(Kit.number(_shift(now - float(x.start)), Look.TEXT_DIM, 13), 64), Kit.bar(now, Look.BLUE), Kit.fixed(Kit.number(_pct(now), Look.TEXT_DIM, 14), 46)]
+		if Game.can_act():
+			cells.append(Panels.act("society.health_care", {x.id: minf(now + 0.2, 1.0)}, "+"))
+			if now > 0.0:
+				cells.append(Panels.act("society.health_care", {x.id: maxf(now - 0.2, 0.0)}, "−"))
+		add(Kit.row(cells))
+	section(Kit.t("ui.society.known"))
+	var rows: Array = []
+	for x in b.known:
+		var name: Control = Kit.term(Kit.t("disease." + str(x.disease)), "known_disease." + str(x.disease))
+		if x.world_gone != null:
+			rows.append([name, Kit.dim(Kit.t("ui.society.eradicated"), 13), Kit.text(""), Kit.text(""), Kit.text("")])
+			continue
+		rows.append([name, Kit.number(_people(x.cases), Look.RED if x.outbreak != null else Look.TEXT, 14), Kit.number(_people(x.dead), Look.TEXT, 14), Kit.bar(x.cover, Look.GREEN), Panels.act("society.disease_campaign", {"disease": x.disease, "budget": 0.0005}, Kit.t("ui.society.campaign")) if Game.can_act() else Kit.text("")])
+	add(Kit.table([Kit.t("ui.society.known"), Kit.t("ui.society.known.head.cases"), Kit.t("ui.society.known.head.dead"), Kit.t("ui.society.known.head.cover"), ""], rows, [1.3, 1.1, 1.0, 0.9, 1.0]))
+	section(Kit.t("ui.society.pact"))
+	var p: Dictionary = b.pact
+	add(Kit.dim(Kit.t("ui.society.pact.in" if bool(p.member) else "ui.society.pact.out", {"n": int(p.members)}), 14))
+	add(Kit.flow([
+		Kit.stat(Kit.t("ui.society.pact.teeth"), _pct(p.teeth), Look.TEXT, "", "health_accord"),
+		Kit.stat(Kit.t("ui.society.pact.poor"), _pct(p.doses_poor), Look.TEXT, "", "health_accord"),
+	], 26))
+	if not p.outside.is_empty():
+		var out := Kit.flow([Kit.dim(Kit.t("ui.society.pact.outside") + ":", 14)], 8)
+		for o in p.outside:
+			out.add_child(Panels.country(int(str(o.country).get_slice(":", 1)), 14))
+		add(out)
+	if Game.can_act():
+		var acts := Kit.flow([], 6)
+		for m in (["strengthen", "weaken", "fund", "leave"] if bool(p.member) else ["join"]):
+			acts.add_child(Panels.act("society.health_pact", {"method": m, "budget": 0.0004} if m == "fund" else {"method": m}, Kit.t("choice.health_pact.method." + m)))
+		add(acts)
+
+func _shift(x: float) -> String:
+	return Kit.signed(x) + "%"
+
+func _people(x: Variant) -> String:
+	var n := float(x)
+	return I18n.num(n / 1000.0, 2) + " " + Kit.t("unit.million") if n >= 1000.0 else (I18n.num(n, 1) + " " + Kit.t("unit.thousand") if n >= 1.0 else I18n.num(n * 1000.0, 0))
+
 func _plague_card(g: Dictionary) -> Control:
 	var c := Kit.col(6)
 	var head: Array = [Kit.text(str(g.name), 18, Look.TEXT, Look.serif_bold), Kit.wide(Kit.dim(str(g.kind_name), 14)), Kit.number(I18n.date(int(g.since)), Look.TEXT_DIM, 14)]
 	c.add_child(Kit.row(head))
 	if g.over != null:
 		c.add_child(Kit.dim(Kit.t("ui.society.plague_over" if not bool(g.endemic) else "ui.society.plague_endemic"), 14))
+	var span := func(r: Array, f: Callable) -> String: return f.call(r[0]) if absf(float(r[1]) - float(r[0])) < 0.02 * absf(float(r[1])) else "%s – %s" % [f.call(r[0]), f.call(r[1])]
 	c.add_child(Kit.flow([
-		Kit.stat("R0", I18n.num(float(g.r0), 2)),
-		Kit.stat(Kit.t("ui.society.lethality"), _pct(g.lethality, 2)),
+		Kit.stat("R0", span.call(g.r0_range, func(x: Variant) -> String: return I18n.num(float(x), 1))),
+		Kit.stat(Kit.t("ui.society.lethality"), span.call(g.lethality_range, func(x: Variant) -> String: return _pct(x, 2))),
+		Kit.stat(Kit.t("ui.society.knowledge"), _pct(g.lore), Look.TEXT, "", "pathogen_knowledge"),
+		Kit.stat(Kit.t("ui.society.world_dosed"), _pct(g.world_dosed)),
 		Kit.stat(Kit.t("ui.society.dead_total"), I18n.num(float(g.dead) * 1000.0, 0), Look.RED),
 		Kit.stat(Kit.t("ui.society.countries"), str(int(g.countries))),
 		Kit.stat(Kit.t("ui.society.strain"), str(int(g.strain))),
@@ -238,6 +332,15 @@ func _plague_card(g: Dictionary) -> Control:
 	c.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("ui.society.origin") + ": ", 15)), Kit.link(str(g.origin_name), _region.bind(int(str(g.origin).get_slice(":", 1))), 15)]))
 	if bool(g.lab):
 		c.add_child(Kit.dim(Kit.t("ui.society.lab"), 14))
+	if float(g.lore) < 0.6:
+		c.add_child(Kit.dim(Kit.t("ui.society.unsure"), 14))
+	if g.known != null:
+		c.add_child(Kit.dim(Kit.t("ui.society.steps"), 14))
+		for k in ["known", "genome", "test", "trial", "drug", "vaccine", "half"]:
+			var done: bool = g[k] != null
+			c.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("ui.society.step." + k), 15, Look.TEXT if done else Look.TEXT_DIM)), Kit.number(I18n.date(int(g[k])) if done else Kit.t("ui.society.not_yet"), Look.GREEN if done else Look.TEXT_DIM, 14)]))
+		if int(g.team) > 1 and g.vaccine == null:
+			c.add_child(Kit.dim(Kit.t("ui.society.team", {"n": int(g.team)}), 14))
 	if g.vaccine != null:
 		c.add_child(Kit.dim(Kit.t("ui.society.vaccine_ready", {"date": I18n.date(int(g.vaccine)), "country": str(g.maker)}), 14))
 	elif not g.race.is_empty():

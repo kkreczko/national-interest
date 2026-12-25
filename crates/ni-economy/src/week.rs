@@ -98,7 +98,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     if !frozen { let level = 3.0 * x.cpi_now.max(1e-9); for e in coef.iter_mut().flatten().filter(|e| price[e.0] > level * x.price0[e.0]) { e.1 *= (level * x.price0[e.0] / price[e.0]).powf(0.4).max(0.25); } }
     let boost: Vec<f64> = (0..ni).map(|i| growth::boost(st, x, i)).collect();
     let curb = x.felt();
-    let open: Vec<f64> = (0..ni).map(|i| (1.0 - curbed(st, &curb, i)) * (1.0 - x.offline * wired(&d.industries[i].id))).collect();
+    let open: Vec<f64> = (0..ni).map(|i| (1.0 - curbed(st, &curb, i)) * (1.0 - x.offline * wired(&d.industries[i].id)) * if st.sec[i] == Sec::Illegal { 1.0 } else { 1.0 - x.sick }).collect();
     let crew: Vec<f64> = x.crew.iter().zip(&law.crew).zip(&boost).map(|((a, b), k)| a * b / k).collect();
     let inner: Vec<Vec<usize>> = (0..ni).map(|i| coef[i].iter().map(|c| c.0).filter(|g| d.industries[i].outputs.iter().any(|o| o.0.i() == *g)).collect()).collect();
     let public: Vec<bool> = d.industries.iter().map(|i| i.sector == "public").collect();
@@ -401,12 +401,13 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let pr = regions[r].econ.price[id.retail];
         for k in 0..10 {
             let acc = regions[r].groups[k].acc;
-            let (mut goods, mut vat, mut exc, mut cut) = (0.0, 0.0, 0.0, 0.0);
+            let (mut goods, mut vat, mut exc, mut cut, mut food) = (0.0, 0.0, 0.0, 0.0, 0.0);
             let row = (r * 10 + k) * nb;
             for (b, g) in buys.iter().enumerate() {
                 let q = want_hh[row + b] * fl.home[r * ng + g] * if st.margin[*g] > 0.0 && *g != id.retail { fl.home[r * ng + id.retail] } else { 1.0 };
                 if q <= 0.0 { want_hh[row + b] = 0.0; continue; }
                 want_hh[row + b] = q;
+                food += q * st.kcal[*g];
                 let (v, s) = (q * regions[r].econ.price[*g], q * st.margin[*g] * pr);
                 goods += v + s;
                 cut += v * street[b];
@@ -414,6 +415,8 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
                 exc += v * rules.excise[*g];
                 if !st.illegal[*g] { cpi_num += q * pc[r * nb + b]; cpi_den += q * x.cpi_base[*g]; if !st.food[*g] && !st.energy[*g] { core.0 += q * pc[r * nb + b]; core.1 += q * x.cpi_base[*g]; } }
             }
+            let (n, e) = (regions[r].groups[k].size, &mut regions[r].econ);
+            if n > 1e-9 { let now = food / n; e.fed[k] += (now - e.fed[k]) * if frozen || e.fed[k] <= 0.0 { 1.0 } else { 0.15 }; }
             if !secret.is_empty() {
                 let mut sold = 0.0;
                 for (b, g) in buys.iter().enumerate() { let q = secret[row + b]; if q > 0.0 { sold += q * regions[r].econ.price[*g] * STREET; units[*g] += q; } }

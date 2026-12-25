@@ -13,7 +13,7 @@
  "action.society.health_policy": "Obostrzenia epidemiczne",
  "action.society.health_policy.desc": "Granice, lockdown, testy, maseczki, obowiązek szczepień i ukrywanie danych. Każdy stopień kosztuje pieniądze i cierpliwość ludzi; lockdown wprost obniża aktywność gospodarczą.",
  "action.society.vaccines": "Szczepionki",
- "action.society.vaccines.desc": "Finansowanie badań przyspiesza wyścig po szczepionkę, zamówienia dają pierwszeństwo w dostawach, a darowizna dawek poprawia stosunki z obdarowanym państwem.",
+ "action.society.vaccines.desc": "Badania przyspieszają wyścig po szczepionkę, zamówienia dają pierwszeństwo w dostawach, fabryki zwiększają moce produkcyjne, a darowizna dawek poprawia stosunki z obdarowanym państwem. Można też zakazać wywozu dawek, ale świat to zapamięta.",
  "param.society.health_policy.borders": "Zamknięcie granic",
  "param.society.health_policy.lockdown": "Lockdown",
  "param.society.health_policy.testing": "Testy i śledzenie kontaktów",

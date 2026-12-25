@@ -2181,7 +2181,8 @@
   ],
   "levers": [
    "policy:spend_health",
-   "policy:public_health"
+   "policy:public_health",
+   "action:society.health_care"
   ]
  },
  "heir": {
@@ -4140,7 +4141,8 @@
    "+undeclared",
    "-policy_rate",
    "+home.default",
-   "-wage"
+   "-wage",
+   "+mental_illness"
   ],
   "levers": [
    "action:economy.project",
@@ -4255,6 +4257,217 @@
   "tab": "committees",
   "levers": [
    "action:politics.inquiry_open"
+]
+ },
+ "life_expectancy": {
+  "kind": "metric",
+  "unit": "number1",
+  "good": 1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "+health",
+   "+mood",
+   "+trust"
+  ],
+  "levers": [
+   "policy:spend_health",
+   "policy:public_health",
+   "action:society.health_care"
+  ]
+ },
+ "healthy_life": {
+  "kind": "metric",
+  "unit": "number1",
+  "good": 1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-unfit",
+   "+productivity"
+  ],
+  "levers": [
+   "policy:public_health",
+   "action:society.health_care"
+  ]
+ },
+ "death_cause.*": {
+  "kind": "metric",
+  "unit": "number1",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-life_expectancy"
+  ],
+  "levers": [
+   "action:society.health_care",
+   "policy:public_health"
+  ],
+  "name": "cause_of_death.{}"
+ },
+ "health_risk.*": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-life_expectancy"
+  ],
+  "levers": [
+   "action:society.health_care",
+   "policy:public_health"
+  ],
+  "name": "health_risk.{}"
+ },
+ "mental_illness": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-mood",
+   "+radicalism",
+   "+suicides",
+   "+unfit"
+  ],
+  "levers": [
+   "action:society.health_care",
+   "policy:unemployment_benefit",
+   "policy:social_assistance"
+  ]
+ },
+ "suicides": {
+  "kind": "metric",
+  "unit": "number1",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-life_expectancy"
+  ],
+  "levers": [
+   "action:society.health_care",
+   "policy:unemployment_benefit"
+  ]
+ },
+ "hunger": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-life_expectancy",
+   "-mood",
+   "+radicalism"
+  ],
+  "levers": [
+   "action:society.health_care",
+   "policy:social_assistance"
+  ]
+ },
+ "medics": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "+life_expectancy"
+  ],
+  "levers": [
+   "action:society.health_care",
+   "policy:public_wages"
+  ]
+ },
+ "unfit": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-productivity"
+  ],
+  "levers": [
+   "policy:public_health",
+   "action:society.health_care"
+  ]
+ },
+ "health_tool.*": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "+life_expectancy"
+  ],
+  "levers": [
+   "action:society.health_care"
+  ],
+  "name": "param.society.health_care.{}"
+ },
+ "known_disease.*": {
+  "kind": "metric",
+  "unit": "number1",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-life_expectancy"
+  ],
+  "levers": [
+   "action:society.disease_campaign",
+   "action:society.health_care"
+  ],
+  "name": "disease.{}"
+ },
+ "pathogen_knowledge": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [],
+  "levers": [
+   "action:society.vaccines",
+   "action:society.health_pact"
+  ]
+ },
+ "pathogen": {
+  "kind": "term",
+  "panel": "society",
+  "tab": "health",
+  "levers": [
+   "action:society.health_policy",
+   "action:society.vaccines"
+  ]
+ },
+ "vaccine_share": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": 1,
+  "panel": "society",
+  "tab": "health",
+  "levers": [
+   "action:society.vaccines"
+  ]
+ },
+ "health_accord": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "+pathogen_knowledge"
+  ],
+  "levers": [
+   "action:society.health_pact"
   ]
  },
  "share.change": {

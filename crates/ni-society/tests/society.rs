@@ -92,7 +92,7 @@ fn unchanged_policy_keeps_health_and_crime_where_statistics_put_them() {
     months(&mut e, 60);
     for (k, a) in list.iter().zip(&start) {
         let b = look(&e, k);
-        assert!((b.0 - a.0).abs() < 0.015 && (b.1 - a.1).abs() < 0.03, "{k} {a:?} {b:?}");
+        assert!((-0.005..0.035).contains(&(b.0 - a.0)) && (b.1 - a.1).abs() < 0.03, "medicine may add up to a quarter of a year of life a year, nothing else moves: {k} {a:?} {b:?}");
     }
     let before = look(&e, "POL").0;
     set(&mut e, "POL", "spend_health", 0.08);

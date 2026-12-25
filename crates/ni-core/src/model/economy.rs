@@ -125,6 +125,10 @@ pub struct RegionEcon {
     pub capex: f64,
     #[serde(default)]
     pub shipped: [f64; 2],
+    #[serde(default)]
+    pub fed: [f64; 10],
+    #[serde(default)]
+    pub fed0: [f64; 10],
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -327,6 +331,7 @@ pub struct EconX {
     #[serde(default)]
     pub curb: Curb,
     pub offline: f64, pub rumour: f64, pub equity: Vec<f64>, pub stake: f64,
+    pub unfit: f64, pub sick: f64,
     #[serde(default)]
     pub coped: f64,
     #[serde(default)]

@@ -16,7 +16,7 @@ pub struct Stat {
     pub storable: Vec<bool>, pub illegal: Vec<bool>, pub energy: Vec<bool>, pub food: Vec<bool>,
     pub cover: Vec<f64>, pub keep: Vec<f64>,
     pub sigma: Vec<f64>, pub crit: Vec<f64>,
-    pub trad: Vec<f64>, pub tonnes: Vec<f64>,
+    pub trad: Vec<f64>, pub tonnes: Vec<f64>, pub kcal: Vec<f64>,
     pub sec: Vec<Sec>, pub contact: Vec<bool>, pub roaming: Vec<bool>, pub sky: Vec<u8>,
     pub basket: Vec<[f64; 3]>, pub need: Vec<f64>,
     pub margin: Vec<f64>,
@@ -134,7 +134,7 @@ impl Stat {
             laws: crate::laws::Table::load(d), public,
             inputs, sky, contact, roaming: d.goods.iter().map(|x| matches!(x.id.as_str(), "hospitality" | "passenger_transport")).collect(),
             ng, ni, p: Pol::new(d), storable, illegal, energy, food, cover, keep, sigma, crit, sec, basket, need, margin, build: vec![(id.construction, 0.93), (id.machinery, 0.03), (g("business_services"), 0.04)], equip, build_share, army, makers, pay_to, own_to, dep,
-            trad: d.goods.iter().map(|x| x.tradability).collect(), tonnes: d.goods.iter().map(|x| x.tonnes).collect(), id,
+            trad: d.goods.iter().map(|x| x.tradability).collect(), tonnes: d.goods.iter().map(|x| x.tonnes).collect(), kcal: d.goods.iter().map(|x| x.tonnes * match x.id.as_str() { "cereals" => 3.3, "rice" => 3.6, "processed_food" => 2.8, "meat_dairy" => 1.3, "livestock" => 1.5, "fish" => 0.9, "fruit_veg" => 0.5, "sugar_crops" => 0.4, _ => 0.0 }).collect(), id,
         }
     }
     pub fn carbon(&self, g: usize) -> f64 { if g == self.id.coal { 1.0 } else if g == self.id.gas { 0.4 } else if g == self.id.motor || g == self.id.aviation { 0.25 } else { 0.0 } }

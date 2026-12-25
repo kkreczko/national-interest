@@ -13,7 +13,7 @@
  "action.society.health_policy": "Epidemic restrictions",
  "action.society.health_policy.desc": "Borders, lockdown, testing, masks, compulsory vaccination and hiding the data. Every step costs money and public patience; a lockdown directly cuts economic activity.",
  "action.society.vaccines": "Vaccines",
- "action.society.vaccines.desc": "Funding research speeds up the vaccine race, orders put us first in the queue for doses, and donating doses improves relations with the country that receives them.",
+ "action.society.vaccines.desc": "Research speeds up the race for a vaccine, orders give priority in deliveries, factories add capacity, and donated doses improve relations with the country that receives them. You can also ban the export of doses, but the world will remember it.",
  "param.society.health_policy.borders": "Border closure",
  "param.society.health_policy.lockdown": "Lockdown",
  "param.society.health_policy.testing": "Testing and contact tracing",
