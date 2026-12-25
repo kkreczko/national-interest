@@ -51,8 +51,20 @@ In the main menu choose **New game**, pick the starting year and then a country,
 There are three modes:
 
 - **Game**: you run one state. There is no imposed goal and no victory screen you must reach. You end your rule whenever you want from the game menu and receive an assessment of it, with the moments that mattered most.
-- **Observer**: the world runs on its own. You can look inside any country, including its secret operations, and see why it decided what it did.
+- **Observer**: the world runs on its own. You can look inside any country, including its secret operations, and see why it decided what it did. You can also reach in: see *Playing god* below.
 - **Editor**: you change any value in any country and give orders on its behalf. Good for testing ideas and building your own situations.
+
+### Playing god
+
+In an observer or editor game a toolbar at the bottom of the map holds sixty interventions in ten groups: people, diseases, nature, deposits, markets, technology, politics, war, information and the map. Pick one, set its strength and how long it lasts, and paint it on regions or whole states; a preview shows what will be hit before you confirm.
+
+![Choosing who to move: two states painted on the map, with a preview of what is hit](docs/screenshots/god.jpg)
+
+An intervention is not an edited number. It enters the simulation where the real thing would, and the rest follows by itself: a released virus spreads by the epidemic model, people who vanish are missing from factories, shops and the tax office, a drought goes through the weather into the harvest and the price of bread. In the tests, removing a fifth of Romania's working-age people cost 5.9% of output and raised real wages by 4.1% within a year; a drought in Argentina cut its cereals by 41%. Governments, markets and newspapers react as to any event and do not know who did it.
+
+Every intervention is written to a log, and you can go back to the month before it.
+
+**Experiments.** From any moment, start the same world several times, each branch with its own list of interventions and one without any, for as many years as you like and on several seeds. The report puts them side by side: a table with mean and spread, curves, the events that did not happen in every branch, and a CSV file. This is how you ask the simulation a question and get an answer that is not one lucky run.
 
 ### A turn
 
