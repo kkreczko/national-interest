@@ -258,7 +258,7 @@ pub fn introduce(w: &mut World, c: CountryId, title: String, text: String, ops: 
 
 pub fn monthly(w: &mut World, ctx: &Ctx, c: CountryId) {
     let due: Vec<u32> = w.country(c).politics.bills.iter().filter(|b| b.stage == BillStage::Debate && b.vote_on <= w.date).map(|b| b.id).collect();
-    for id in due { vote(w, ctx, c, id); }
+    for id in due { if powers::panels::read(w, ctx, c, id) { vote(w, ctx, c, id); } }
 }
 
 pub fn vote(w: &mut World, ctx: &Ctx, c: CountryId, id: u32) {

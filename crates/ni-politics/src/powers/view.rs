@@ -90,17 +90,19 @@ pub fn path(w: &World, ctx: &Ctx, c: CountryId, lang: &str, b: &Bill) -> Value {
     let v = V { w, ctx, c, lang, sees: true };
     let p = &b.path;
     json!({"step": p.step, "step_name": v.t(&format!("step.{}", match p.step { Step::Lower => "lower", Step::Upper => "upper", Step::Signature => "signature", Step::Delayed => "delayed" })), "waiting": b.stage == BillStage::Debate && p.step != Step::Lower,
-        "lower": p.lower.map(|x| json!({"yes": x.0, "no": x.1})), "upper": p.upper.map(|x| json!({"yes": x.0, "no": x.1, "needed": x.2})), "overturned": p.overturned, "signed": p.signed})
+        "lower": p.lower.map(|x| json!({"yes": x.0, "no": x.1})), "upper": p.upper.map(|x| json!({"yes": x.0, "no": x.1, "needed": x.2})), "overturned": p.overturned, "signed": p.signed,
+        "reading": p.reading.as_ref().map(|r| json!({"field": r.field, "name": v.t(&format!("panel.{}", r.field)), "chair": v.person(r.chair), "yes": r.yes, "all": r.all, "advice": r.advice, "was": laws::describe_ops_for(w, ctx.data, Some(c), lang, &r.was)}))})
 }
 
 pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
-    if !["powers", "members", "stand"].contains(&method) { return None; }
+    if !["powers", "members", "stand", "committees"].contains(&method) { return None; }
     let c = params["country"].as_str().and_then(|k| ctx.data.find_country(k).or(match k.parse() { Ok(EntityRef::Country(c)) => Some(c), _ => None })).or(params["country"].as_u64().map(|i| CountryId(i as u16))).or(viewer.country).filter(|c| c.i() < w.countries.len());
     let Some(c) = c else { return Some(Err("choose a country".into())) };
     let v = V { w, ctx, c, lang: params["lang"].as_str().unwrap_or(&w.settings.lang), sees: viewer.sees(c) };
     let p = &w.country(c).politics;
     Some(match method {
         "powers" => Ok(json!({"president": v.president(), "house": v.house(), "court": v.court(), "regions": v.regions(), "federal": p.powers.federal, "strain": regions::strain(w.country(c)), "ruler": government::valid(w, c, p.ruler.as_ref().and_then(|r| r.person)).map(|x| v.person(Some(x)))})),
+        "committees" => Ok(super::inquiry::query(w, ctx, viewer, c, v.lang)),
         "members" => Ok(v.members(params["chamber"].as_str().unwrap_or("lower"), params["bill"].as_u64().and_then(|i| p.bills.iter().find(|b| b.id as u64 == i)))),
         _ => {
             if !v.sees { return Some(Err("this is not known about a foreign country".into())); }

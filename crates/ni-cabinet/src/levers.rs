@@ -121,6 +121,7 @@ pub fn of(w: &World, data: &GameData, me: CountryId, action: &str, params: &Valu
         "politics.position" => format!("position:{}", id("bill")),
         "politics.register" | "politics.legalize" => match text("party").parse() { Ok(EntityRef::Party(_, i)) => format!("party:{i}"), _ => format!("party:{}", text("party")) },
         "politics.pack_court" => "court".into(),
+        "politics.inquiry_conduct" | "politics.inquiry_testify" | "politics.inquiry_answer" | "politics.inquiry_fall" => format!("inquiry:{}", id("inquiry")),
         "politics.expedite" => format!("rollout:{}", id("law")),
         "politics.repeal" => {
             let n = id("law") as u32;

@@ -56,6 +56,9 @@ pub struct Powers {
     #[serde(default)] pub signed: u32,
     #[serde(default)] pub staffed: bool,
     #[serde(default)] pub refused: Vec<(PersonId, Office, Date)>,
+    #[serde(default)] pub panels: Vec<super::Panel>,
+    #[serde(default)] pub commissions: Vec<super::Commission>,
+    #[serde(default)] pub next_commission: u32,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -70,6 +73,7 @@ pub struct Path {
     #[serde(default)] pub upper_votes: Vec<(PersonId, bool, String)>,
     #[serde(default)] pub overturned: bool,
     #[serde(default)] pub signed: Option<bool>,
+    #[serde(default)] pub reading: Option<super::Reading>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

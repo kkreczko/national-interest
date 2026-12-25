@@ -260,6 +260,9 @@ func _bill(b: Dictionary) -> Control:
 		c.add_child(Kit.para("• " + str(x), 15))
 	if b.path.waiting:
 		c.add_child(Kit.para(b.path.step_name, 15, Look.AMBER))
+	var note: Variant = b.path.get("reading")
+	if note != null:
+		c.add_child(Kit.para(Kit.t("committees.reading." + str(note.advice), {"panel": note.name, "yes": int(note.yes), "no": int(note.all) - int(note.yes)}), 15, Look.TEXT_DIM if note.advice == "passed" else Look.AMBER))
 	if b.path.upper != null:
 		c.add_child(Kit.text(Kit.t("powers.upper_result", {"yes": int(b.path.upper.yes), "needed": int(b.path.upper.needed)}), 15, Look.TEXT_DIM))
 	if b.has("result"):

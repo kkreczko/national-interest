@@ -28,6 +28,28 @@ fn chart(w: &World, since: Date) {
         println!("  {}-{:02} {} {}{}{}{}{}", e.date.year(), e.date.month(), e.key.trim_start_matches("conflict."), who.join("-"), get("dead"), get("years"), get("share"), get("terms"));
     }
 }
+fn hearings(w: &World, years: i32) {
+    let kind = |c: &Country| match c.politics.regime { r if r.democratic() => if c.politics.regime == Regime::Presidential { "presidential" } else { "parliamentary" }, _ => "unfree" };
+    let n = |c: &Country, k: &str| w.events.iter().filter(|e| e.key == k && e.countries.first() == Some(&c.id)).count();
+    for group in ["parliamentary", "presidential", "unfree"] {
+        let list: Vec<&Country> = w.countries.iter().filter(|c| c.full() && c.alive() && kind(c) == group).collect();
+        let sum = |k: &str| list.iter().map(|c| n(c, k)).sum::<usize>();
+        let opened: Vec<usize> = list.iter().map(|c| n(c, "politics.inquiry_opened") + n(c, "politics.inquiry_party") + n(c, "politics.inquiry_service")).collect();
+        let mut sorted = opened.clone();
+        sorted.sort();
+        let k = years as f64;
+        println!("inquiries, {group}: {} states, {} opened, {:.2} per state and year, median {:.2}, highest {:.2}, none in {} | refused {}, reports {}, without report {}, defied {}, whitewash {}, dismissals {}", list.len(), opened.iter().sum::<usize>(), opened.iter().sum::<usize>() as f64 / (list.len().max(1) as f64 * k), sorted.get(sorted.len() / 2).copied().unwrap_or(0) as f64 / k, sorted.last().copied().unwrap_or(0) as f64 / k, opened.iter().filter(|x| **x == 0).count(),
+            sum("politics.inquiry_refused"), sum("politics.inquiry_report"), sum("politics.inquiry_dissolved"), sum("politics.inquiry_defied"), sum("politics.inquiry_whitewash"), sum("politics.inquiry_dismissed"));
+        println!("  bills of the government in committee: amended {}, held back {}, advised against {}; other bills stopped {}; laws passed {}, rejected {}", sum("politics.bill_amended"), sum("politics.bill_delayed"), sum("politics.bill_advised"), sum("politics.bill_buried"), sum("politics.law_passed"), sum("politics.law_rejected"));
+        println!("  {}", list.iter().zip(&opened).filter(|x| *x.1 > 0).map(|(c, n)| format!("{} {n}", c.iso3)).collect::<Vec<_>>().join(", "));
+    }
+    let mut found = std::collections::BTreeMap::<String, usize>::new();
+    for e in w.events.iter().filter(|e| e.key == "politics.inquiry_report") { *found.entry(format!("{} {}", e.args.get("matter").and_then(Value::as_str).unwrap_or(""), e.args.get("finding").and_then(Value::as_str).unwrap_or(""))).or_default() += 1; }
+    println!("  findings: {found:?}");
+    let mut long: Vec<i32> = w.countries.iter().flat_map(|c| &c.politics.powers.commissions).filter(|q| q.phase == Sitting::Reported && q.forum == Forum::Parliament).filter_map(|q| q.ended.map(|d| d.months_since(q.opened))).collect();
+    long.sort();
+    println!("  months to a report, median {:?} of {}", long.get(long.len() / 2), long.len());
+}
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let (seed, years): (u64, i32) = (args[1].parse().expect("seed"), args[2].parse().expect("years"));
@@ -80,6 +102,7 @@ fn main() {
     for m in w.conflict.movements.iter().filter(|m| m.alive() && m.opened.is_some()) { println!("  {} {:10} {:10} men {:6.0} held {:.2} odds {:.2} arms {:.2} funded {:.2} toll {:6.0} dead {:7.0}{}", w.country(m.home).iso3, m.band.id(), m.phase.id(), m.fighters, m.held, m.odds, m.arms, m.funded, m.toll(), m.killed(), if m.seeded { "" } else { " new" }); }
     for q in w.conflict.disputes.iter().filter(|q| q.clashes > 0) { println!("  quarrel {}-{} {} heat {:.2} clashes {} dead {:.0}", w.country(q.by).iso3, w.country(q.holder).iso3, q.kind, q.heat, q.clashes, q.dead); }
     for x in &w.wars { println!("  war {:?}-{:?} {} {}-{} losses {:.0} civilian {:.0} {}", x.attackers.iter().map(|c| w.country(*c).iso3.as_str()).collect::<Vec<_>>(), x.defenders.iter().map(|c| w.country(*c).iso3.as_str()).collect::<Vec<_>>(), x.goal, x.since.year(), x.until.map_or(String::new(), |d| d.year().to_string()), x.losses.iter().sum::<f64>(), x.civilian, x.outcome.as_deref().unwrap_or("")); }
+    hearings(w, years);
     let mut spent: Vec<(String, f64)> = e.spent().into_iter().map(|(k, v)| (k.to_string(), *v)).collect();
     spent.sort_by(|a, b| b.1.total_cmp(&a.1));
     println!("time per year, ms: {}", spent.iter().map(|(k, v)| format!("{k} {:.0}", v / years as f64)).collect::<Vec<_>>().join(", "));
