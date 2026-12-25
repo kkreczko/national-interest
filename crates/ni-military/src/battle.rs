@@ -154,6 +154,7 @@ pub fn sync(w: &mut World, i: usize) {
         match hurt.iter_mut().find(|h| h.1 == p.unit) { Some(h) => { h.3 += lost; h.4 += p.org * p.full; h.5 += p.ammo * p.full; h.6 += p.full; } None => hurt.push((p.owner, p.unit, p.side, lost, p.org * p.full, p.ammo * p.full, p.full)) }
     }
     let spent = std::mem::take(&mut x.ammo_spent);
+    let place = x.region;
     let (war, total) = (x.war as usize, [0u8, 1].map(|s| hurt.iter().filter(|h| h.2 == s).map(|h| h.6).sum::<f64>()));
     let mut wrecks = [[0.0; 8]; 2];
     for (c, unit, side, lost, org, ammo, full) in hurt {
@@ -170,7 +171,7 @@ pub fn sync(w: &mut World, i: usize) {
             wrecks[side as usize][g] += q;
             if g != 5 { f.shop[g] += q * 0.35; }
         }
-        casualties(w, war, side as usize, c, lost);
+        casualties(w, war, side as usize, c, place, lost);
     }
     for s in 0..2 { for g in 0..8 { w.warfare.battles[i].gear_lost[s][g] += wrecks[s][g]; } }
 }

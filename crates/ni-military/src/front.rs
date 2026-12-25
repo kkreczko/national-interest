@@ -50,7 +50,10 @@ pub fn landing(w: &mut World, war: usize, side: usize, target: RegionId) -> Opti
     Some(id)
 }
 
-pub fn size(w: &World, r: RegionId) -> f64 { w.region(r).area.clamp(600.0, BIG) }
+pub fn size(w: &World, r: RegionId) -> f64 {
+    let area = w.region(r).area;
+    if w.country(w.owner(r)).regions.len() == 1 { area.clamp(600.0, BIG.max(0.5 * area)) } else { area.clamp(600.0, BIG) }
+}
 
 pub fn field(w: &World, s: &Sector, side: usize) -> RegionId {
     let home = s.ends[side];
@@ -175,6 +178,7 @@ pub fn bomb(w: &mut World, r: RegionId, damage: f64, deaths: f64, km: f64) -> f6
     let k = deaths * near * (1.0 + x.damage);
     let dead = x.pop.total() * k * 1000.0;
     for b in &mut x.pop.ages { for e in b { *e *= 1.0 - k; } }
+    w.warfare.spill(r, dead);
     dead
 }
 pub fn bury(c: &mut Country, dead: f64) {
@@ -183,11 +187,13 @@ pub fn bury(c: &mut Country, dead: f64) {
     for r in &mut c.regions { for b in &mut r.pop.ages[4..9] { for e in b { *e *= 1.0 - k; } } }
     c.forces.dead += dead;
 }
-pub fn casualties(w: &mut World, war: usize, side: usize, c: CountryId, n: f64) {
+pub const KILLED: f64 = 0.28;
+pub fn casualties(w: &mut World, war: usize, side: usize, c: CountryId, r: RegionId, n: f64) {
     if n <= 0.0 { return; }
+    w.warfare.spill(r, KILLED * n);
     let co = w.country_mut(c);
     co.forces.wounded += 0.58 * n;
-    bury(co, 0.28 * n);
+    bury(co, KILLED * n);
     w.wars[war].losses[side] += n;
 }
 
@@ -215,7 +221,7 @@ pub fn grind(w: &mut World) {
                     for (i, g) in u.gear.iter_mut().enumerate() { *g *= 1.0 - k * [0.7, 0.8, 0.6, 0.4, 0.4, 6.0, 1.0, 0.8][i]; }
                     u.experience = (u.experience + 0.006 * (1.0 - u.experience)).min(1.0);
                 }
-                casualties(w, s.war as usize, side, c, lost);
+                casualties(w, s.war as usize, side, c, field(w, s, 0), lost);
             }
         }
         let spots = [s.ends[0], s.ends[1]];

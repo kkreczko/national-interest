@@ -147,9 +147,18 @@ fn gear(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     for x in &mut made { *x *= whole; }
     let shells = shells * whole;
     if a.year < 2012 { made[5] = 0.0; }
+    let arrived = c.econ.x.collect_arms();
     let years: Gear = std::array::from_fn(|i| raise::era(c, i));
     let fuel = c.econ.x.fill.get(b.fuel).copied().unwrap_or(1.0).clamp(0.0, 1.0);
     let f = &mut c.forces;
+    for (class, n) in arrived {
+        match class.split_once('.') {
+            Some(("air", k)) => if let Some(x) = Craft::parse(k) { f.yard.push(Build { naval: false, kind: x.i() as u8, n, due: Date::default() }); },
+            Some(("navy", k)) => if let Some(x) = Ship::parse(k) { f.yard.push(Build { naval: true, kind: x.i() as u8, n, due: Date::default() }); },
+            Some(("store", k)) => if let Some(x) = Store::parse(k) { f.stores[x.i()] += n; },
+            _ => if let Some(i) = b.gear.iter().position(|g| g.id == class) { made[i] += n; },
+        }
+    }
     f.delivered = made;
     for i in 0..8 {
         for u in &mut f.units { u.gear[i] *= 1.0 - b.gear[i].wear; }

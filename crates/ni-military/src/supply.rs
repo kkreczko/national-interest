@@ -32,17 +32,22 @@ pub fn trace(w: &World, b: &Book, x: &War, s: usize, blockade: f64) -> Lines {
     }
     let mut cost = vec![f64::MAX; nodes];
     let mut heap = BinaryHeap::new();
+    let mut hubs = vec![];
     for m in members(x, s) {
         let c = w.country(*m);
         let hub = if friendly(w, x, s, holder(w, c.capital)) { Some(c.capital) } else { c.regions.iter().filter(|r| r.occupied_by.is_none()).max_by(|p, q| p.pop.total().total_cmp(&q.pop.total())).map(|r| r.id) };
-        if let Some(h) = hub { let base = if *m == members(x, s)[0] { 0.0 } else { 150.0 }; if base < cost[h.i()] { cost[h.i()] = base; heap.push(Reverse(((base * 16.0) as u64, h.i()))); } }
+        if let Some(h) = hub { hubs.push(h.i()); let base = if *m == members(x, s)[0] { 0.0 } else { 150.0 }; if base < cost[h.i()] { cost[h.i()] = base; heap.push(Reverse(((base * 16.0) as u64, h.i()))); } }
     }
     while let Some(Reverse((k, i))) = heap.pop() {
         if k > (cost[i] * 16.0) as u64 { continue; }
         for (j, c, _) in &links[i] { let t = cost[i] + c; if t < cost[*j] - 0.05 { cost[*j] = t; heap.push(Reverse(((t * 16.0) as u64, *j))); } }
     }
     let reach: Vec<f64> = cost[..n].iter().map(|c| if *c == f64::MAX { 0.0 } else { (-c / 4500.0).exp() }).collect();
-    let flow = (0..n).map(|i| links[i].iter().map(|(j, _, cap)| cap * if *j < n { reach[*j] } else if cost[*j] < f64::MAX { (-cost[*j] / 4500.0).exp() * 0.6 } else { 0.0 }).sum()).collect();
+    let mut flow: Vec<f64> = (0..n).map(|i| links[i].iter().map(|(j, _, cap)| cap * if *j < n { reach[*j] } else if cost[*j] < f64::MAX { (-cost[*j] / 4500.0).exp() * 0.6 } else { 0.0 }).sum()).collect();
+    for h in hubs {
+        let inner: f64 = w.network.edges.iter().filter(|e| (e.a as usize == h || e.b as usize == h) && matches!(e.mode, Mode::Rail | Mode::Road)).map(|e| e.capacity.max(3.0) * (1.0 - e.damage)).sum();
+        flow[h] = flow[h].max(inner.max(3.0) * reach[h]);
+    }
     Lines { reach, flow }
 }
 

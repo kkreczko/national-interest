@@ -297,7 +297,7 @@ pub fn candidates(w: &World, ctx: &Ctx, b: &Book, me: CountryId) -> Vec<Candidat
         }
     } else {
         if f.dispersed { add("dispersal", json!({"on": false}), "concentrate", args! {}, &[("growth", 0.1)]); }
-        for g in w.warfare.gates.iter().filter(|g| g.by == me && g.mode == Passage::Closed) { add("strait", json!({"strait": g.id, "mode": "open"}), "strait_open", args! {"strait" => format!("#strait.{}", g.id)}, &[("growth", 0.4)]); }
+        for g in w.warfare.gates.iter().filter(|g| g.by == me && g.mode == Passage::Closed) { add("strait", json!({"strait": g.id, "mode": "open"}), "strait_open", args! {"strait" => format!("#strait.{}", g.id)}, &[("growth", 0.07 * f64::from(w.date.months_since(g.since))), ("security", -0.25 * fear.min(1.0))]); }
         if fear > 0.4 && f.yard.len() < 3 && c.econ.x.funding > 0.95 {
             let n = |k: Craft| f.wings.iter().filter(|x| x.craft == k).map(|x| x.full).sum::<f64>();
             let price = |k: Craft| b.kit.roles[k.i()].price * c.econ.m.fx;

@@ -310,6 +310,25 @@ pub fn dampen(w: &mut World) {
     }
 }
 pub fn aims(w: &World, x: &War) -> f64 { if x.goal == "punish" && w.date.months_since(x.since) < 18 { 0.45 } else { 0.0 } }
+pub fn scope(w: &World, x: &War) -> f64 {
+    let age = w.date.months_since(x.since) as f64;
+    let part = match x.goal.as_str() {
+        "punish" => 0.12,
+        "regions" if !x.targets.is_empty() => {
+            let d = w.country(x.defenders[0]);
+            if x.targets.contains(&d.capital) { 1.0 } else { let sum: f64 = x.targets.iter().filter(|r| w.owner(**r) == d.id).map(|r| w.region(*r).pop.total()).sum(); 0.2 + 2.5 * sum / d.population().max(1e-9) }
+        }
+        _ => 1.0,
+    };
+    (part + (age - 12.0).max(0.0) / 24.0).min(1.0)
+}
+pub fn share(w: &World, x: &War) -> f64 {
+    let part = scope(w, x);
+    if part >= 1.0 { return f64::MAX; }
+    let men = |c: CountryId| w.country(c).forces.units.iter().map(|u| u.men).sum::<f64>();
+    let (a, d) = (men(x.attackers[0]), men(x.defenders[0]));
+    (part * a).min((1.2 + 10.0 * (part - 0.12)) * d).max(5000.0)
+}
 pub fn limited(w: &World, x: &War) -> f64 {
     let (a, d) = (x.attackers[0], x.defenders[0]);
     if w.country(a).military.nukes == 0 || w.country(d).military.nukes == 0 { 0.0 } else { mutual(w, a, d) }

@@ -72,7 +72,8 @@ pub fn assign(w: &mut World, instant: bool) {
             let side = posts.iter().find(|p| p.war == i).map_or(0, |p| p.side);
             let men = total * commit(w, &w.wars[i], side, c, &at);
             let sum: f64 = posts.iter().filter(|p| p.war == i).map(|p| p.weight).sum::<f64>().max(1e-9);
-            let men = men * (1.0 - 0.55 * nuclear::limited(w, &w.wars[i]).max(nuclear::aims(w, &w.wars[i])));
+            let men = men * (1.0 - 0.55 * nuclear::limited(w, &w.wars[i]));
+            let men = men.min(nuclear::share(w, &w.wars[i]));
             let lift = w.country(c).forces.lift.max(0.0);
             for p in posts.iter_mut().filter(|p| p.war == i) {
                 let q = w.warfare.sector(p.id);
@@ -220,7 +221,7 @@ pub fn act(w: &mut World, ctx: &Ctx, b: &Book) {
 pub fn withdraw(w: &mut World, id: u32, s: usize) {
     let Some(q) = w.warfare.sector(id).cloned() else { return };
     let cause = w.wars[q.war as usize].cause;
-    let area = front::size(w, q.ends[s]) * 0.35;
+    let area = front::size(w, q.ends[s]).min(front::BIG) * 0.35;
     for c in members(&w.wars[q.war as usize], s).clone() { for u in w.country_mut(c).forces.units.iter_mut().filter(|u| u.sector == Some(id) && u.battle.is_none()) { u.dug = 0.0; u.org = (u.org + 0.08).min(1.0); } }
     front::advance(w, id, 1 - s, area, cause);
 }

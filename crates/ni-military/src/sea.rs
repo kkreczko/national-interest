@@ -293,7 +293,7 @@ pub fn assault(w: &mut World, ctx: &Ctx, b: &Book, war: usize, side: usize, r: R
     let k = (lost / men).min(0.6);
     for u in w.country_mut(me).forces.units.iter_mut().filter(|u| u.battle.is_none() && matches!(u.arm, Arm::Marine | Arm::Airborne | Arm::Mechanized | Arm::Infantry)) { u.men *= 1.0 - k; }
     for f in w.country_mut(me).forces.fleets.iter_mut() { let q = f.ships[4] * part * 0.5; f.ships[4] -= q; f.lost[4] += q; }
-    front::casualties(w, war, side, me, k * men);
+    front::casualties(w, war, side, me, r, k * men);
     let today = w.date;
     w.warfare.tries.retain(|t| today.months_since(t.2) < 24);
     if ok && staff::land(w, war, side, r) {
