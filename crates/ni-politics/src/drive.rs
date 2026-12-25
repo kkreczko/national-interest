@@ -41,8 +41,8 @@ fn price_audit(co: &Country) -> f64 { 0.000004 * co.econ.m.gdp.max(1.0) }
 fn auditor(w: &World, data: &GameData, c: CountryId) -> (Option<PersonId>, f64) {
     let head = heads_of(w, c)[4];
     let free = w.country(c).policy(data.policy("anticorruption"));
-    let t = head.map(|p| &w.person(p).traits);
-    (head, (0.25 + 0.4 * free + 0.35 * t.map_or(0.4, |t| t.integrity * (0.5 + 0.5 * t.competence))).clamp(0.1, 1.0))
+    let t = head.map(|p| w.person(p));
+    (head, (0.25 + 0.4 * free + 0.35 * t.map_or(0.4, |t| t.traits.integrity * (0.5 + 0.5 * t.skill(Skill::Law)))).clamp(0.1, 1.0))
 }
 
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {

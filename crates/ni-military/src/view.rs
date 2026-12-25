@@ -33,7 +33,7 @@ fn unit(w: &World, ctx: &Ctx, b: &Book, c: &Country, u: &Unit, full: bool) -> Va
     }
     o
 }
-fn person(w: &World, c: CountryId, p: PersonId) -> Value { let x = w.person(p); json!({"id": EntityRef::Person(p), "name": x.called(&w.settings.lang), "competence": r(x.traits.competence, 2), "courage": r(x.traits.courage, 2), "cunning": r(x.traits.cunning, 2), "loyalty": r(0.5 * x.traits.loyalty + 0.5 * (0.5 + 0.5 * x.opinion_of(cref(c))), 2), "influence": r(x.influence, 2)}) }
+fn person(w: &World, c: CountryId, p: PersonId) -> Value { let x = w.person(p); json!({"id": EntityRef::Person(p), "name": x.called(&w.settings.lang), "competence": r(w.shown_ability(Viewer { country: Some(c), omniscient: false }, p, Office::ArmyChief), 2), "courage": r(x.traits.courage, 2), "cunning": r(x.traits.cunning, 2), "loyalty": r(0.5 * x.traits.loyalty + 0.5 * (0.5 + 0.5 * x.opinion_of(cref(c))), 2), "influence": r(x.influence, 2)}) }
 
 fn sector(w: &World, ctx: &Ctx, b: &Book, s: &Sector, v: Viewer) -> Value {
     let x = &w.wars[s.war as usize];

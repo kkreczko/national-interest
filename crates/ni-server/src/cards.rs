@@ -239,7 +239,8 @@ impl Desk<'_> {
                 if v["party"].is_string() { x = x.told("#card.party", word(&v["party_name"]), &word(&v["party"])); }
                 if v["employer"].is_string() { x = x.told("#card.employer", word(&v["employer_name"]), &word(&v["employer"])); }
                 x = home(x).fact("#card.age", num(&v["age"]), "years", "").fact("#concept.influence", num(&v["influence"]), "percent0", "influence").fact("#concept.opinion", num(&v["opinion"]), "opinion", "opinion");
-                if num(&v["traits_certainty"]) > 0.3 { for k in ["competence", "loyalty", "integrity"] { x = x.fact(&format!("#concept.trait.{k}"), num(&v["traits"][k]), "percent0", &format!("trait.{k}")); } }
+                for s in list(&v["skills"]).iter().take(3) { x = x.fact(&word(&s["name"]), num(&s["value"]), "percent0", &format!("skill.{}", word(&s["id"]))); }
+                if num(&v["traits_certainty"]) > 0.3 { for k in ["loyalty", "integrity"] { x = x.fact(&format!("#concept.trait.{k}"), num(&v["traits"][k]), "percent0", &format!("trait.{k}")); } }
                 x
             }
             EntityRef::Party(_, i) => {

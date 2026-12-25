@@ -94,9 +94,13 @@ impl System for PeopleSystem {
         for c in w.country_ids() { let rng = ctx.rng("people.make", c.0 as u64); make::fill(w, ctx.data, c, rng, true); }
         make::init_agents(w, ctx);
         make::init_dossiers(w);
+        let now = w.date;
+        for p in &mut w.people { p.settle_skills(now); }
         for _ in 0..2 { let g = governments(w); attitude::refresh_all(w, &g); }
     }
     fn month(&self, w: &mut World, ctx: &Ctx) {
+        let now = w.date;
+        for p in w.people.iter_mut().filter(|p| p.active()) { p.learn(now); }
         vitals::month(w, ctx);
         seats::month(w, ctx);
         impact::drain(w);

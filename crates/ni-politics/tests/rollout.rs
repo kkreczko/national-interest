@@ -28,7 +28,8 @@ fn minister(e: &mut Engine, c: CountryId, office: Office, skill: f64, love: f64)
     let x = e.world.country(c).politics.holder(office).expect("minister");
     let date = e.world.date;
     let p = e.world.person_mut(x);
-    (p.traits.competence, p.traits.loyalty, p.traits.integrity, p.fear) = (skill, 0.5 + love * 0.4, 0.5, 0.0);
+    (p.traits.loyalty, p.traits.integrity, p.fear) = (0.5 + love * 0.4, 0.5, 0.0);
+    p.set_skills(skill);
     p.memories.clear();
     p.opinion.insert(E::Country(c), love);
     p.memories.push(Memory::new(date, E::Country(c), love * 2.0, "memory.made_envoy"));
@@ -106,7 +107,8 @@ fn theft_eats_a_programme_and_an_audit_finds_it() {
     assert!(spent < 0.01 * r.done * 0.97, "less reaches the programme than was spent: {spent} at delivery {}", r.done);
     let head = PersonId(e.world.people.len() as u32);
     let mut p = e.world.people.iter().find(|p| p.country == c && p.active()).unwrap().clone();
-    (p.id, p.employer, p.influence, p.office, p.traits.integrity, p.traits.competence) = (head, Some(E::Agency(c, 4)), 1.0, None, 0.95, 0.9);
+    (p.id, p.employer, p.influence, p.office, p.traits.integrity) = (head, Some(E::Agency(c, 4)), 1.0, None, 0.95);
+    p.set_skills(0.9);
     e.world.people.push(p);
     let out = act(&mut e, c, "politics.inspect", json!({"law": law}));
     println!("audit: {}", out.data);

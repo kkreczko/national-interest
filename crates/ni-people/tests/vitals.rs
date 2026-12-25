@@ -69,14 +69,14 @@ fn dementia_dulls_the_mind_and_leave_helps() {
     let p = e.world.person_mut(x);
     p.born = now.year() - 60;
     p.health = 1.0;
-    p.traits.competence = 0.8;
+    p.set_skills(0.8);
     p.stress = 0.8;
     p.vitals = Vitals { ills: vec![Ill { kind: "dementia".into(), since: now, grade: 0.5 }], seeded: true, ..Default::default() };
     e.execute(cmd(c, "people.leader_leave", json!({"months": 2}))).unwrap();
     assert!(!e.world.person(x).fit(e.world.date));
     for _ in 0..3 { e.step_month(&[]); }
     let p = e.world.person(x);
-    assert!(p.status == LifeStatus::Dead || p.traits.competence < 0.8 && p.stress < 0.7, "{} {}", p.traits.competence, p.stress);
+    assert!(p.status == LifeStatus::Dead || p.skill(Skill::Speech) < 0.8 && p.stress < 0.7, "{} {}", p.skill(Skill::Speech), p.stress);
 }
 
 #[test]

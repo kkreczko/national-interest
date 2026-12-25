@@ -187,7 +187,8 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if x.opinion_of(EntityRef::Country(c)) < -0.35 { return Err("this person refuses to work for this government".into()); }
             p.cost.capital = (6.0 + if o == Office::CentralBankGovernor { 12.0 * co.policy(data.policy("cb_independence")) } else { 0.0 }).round();
             p.required = vec![who];
-            p.effects.insert("competence".into(), x.traits.competence - pol.holder(o).filter(|h| h.i() < w.people.len()).map_or(0.4, |h| w.person(h).traits.competence));
+            let own = Viewer { country: Some(c), omniscient: false };
+            p.effects.insert("competence".into(), w.shown_ability(own, who, o) - pol.holder(o).filter(|h| h.i() < w.people.len()).map_or(0.4, |h| w.shown_ability(own, h, o)));
             if pol.portfolio.iter().any(|t| t.0 == o && Some(t.1) != x.party) { warn(&mut p, "coalition_office"); }
             if x.traits.loyalty < 0.35 { warn(&mut p, "disloyal"); }
             if let Some(s) = president::objection(w, c, o, who) { p.success = Some(0.0); p.effects.insert("consent".into(), s); warn(&mut p, "nominee_blocked"); }

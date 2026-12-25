@@ -26,7 +26,7 @@ fn state_firm(c: &Country) -> Option<&Firm> { c.firms.iter().filter(|f| f.owners
 pub fn terms(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Condition> {
     let c = w.country(me);
     let p = |k: &str| c.policy(ctx.data.policy(k));
-    let strict = 0.7 + 0.6 * head_trait(w, "fund", |t| t.competence);
+    let strict = 0.7 + 0.6 * head_skill(w, "fund", Skill::Economy);
     let gap = deficit(c);
     let mut v: Vec<(f64, &str, f64, f64, i32)> = vec![];
     if gap > 0.03 { v.push((2.0, "deficit", gap, (gap - 0.02 * strict).max(0.028), 6)); }

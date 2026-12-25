@@ -226,7 +226,7 @@ fn plots(w: &mut World, ctx: &Ctx) {
         let backer = w.country(c).services.pressure.backer;
         let paid = |p: PersonId| backer.is_some_and(|b| w.ties.of(E::Person(p)).any(|t| t.to == E::Country(b)));
         let keep: Vec<PersonId> = w.country(c).services.pressure.conspirators.iter().copied().filter(|p| { let x = w.person(*p); x.active() && g.leader != Some(*p) && (will(x, feeling_with(w, x, &g)) > 0.0 || paid(*p)) }).collect();
-        let force: f64 = keep.iter().map(|p| { let x = w.person(*p); x.influence * (0.4 + 0.6 * x.traits.competence) * if x.roles[0] == Role::Officer { 1.4 } else { 1.0 } }).sum();
+        let force: f64 = keep.iter().map(|p| { let x = w.person(*p); x.influence * (0.4 + 0.6 * x.skill(if x.roles[0] == Role::Officer { Skill::Command } else { Skill::Organisation })) * if x.roles[0] == Role::Officer { 1.4 } else { 1.0 } }).sum();
         let approach = keep.iter().flat_map(|p| w.ties.of(E::Person(*p))).filter(|t| matches!(t.kind, TieKind::Friend | TieKind::Family | TieKind::Patron) && t.strength > 0.3).filter_map(|t| if let E::Person(q) = t.to { Some((q, t.strength)) } else { None })
             .filter(|(q, _)| { let x = w.person(*q); x.country == c && x.active() && !keep.contains(q) && g.leader != Some(*q) && x.influence > 0.2 && !x.memories.iter().any(|m| m.key == "memory.plot_offer") })
             .map(|(q, s)| (q, will(w.person(q), feeling_with(w, w.person(q), &g)) + 0.3 * s)).max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)));
@@ -265,7 +265,7 @@ pub fn year(w: &mut World, ctx: &Ctx) {
         let lifelong = p.roles.iter().any(|r| matches!(r, Role::Owner | Role::Cleric | Role::Royal | Role::Criminal));
         if rng.chance(risk.min(0.6)) && !watched.contains(&p.id) { gone.push((p.id, true)); }
         else if p.active() && age > 69.0 && p.office.is_none() && !lifelong && rng.chance((age - 68.0) * 0.09) { gone.push((p.id, false)); }
-        if !p.fortune.ready { p.wealth *= 1.0 + 0.02 * p.traits.competence; }
+        if !p.fortune.ready { p.wealth *= 1.0 + 0.02 * p.skill(Skill::Economy); }
     }
     for (id, dead) in gone {
         let c = w.person(id).country;

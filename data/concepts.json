@@ -3942,6 +3942,102 @@
    "action:nations.contract"
   ]
  },
+ "skill.economy": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "people",
+  "affects": [
+   "+office_competence"
+  ],
+  "levers": [
+   "action:politics.appoint"
+  ]
+ },
+ "skill.law": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "people",
+  "affects": [
+   "+office_competence"
+  ],
+  "levers": [
+   "action:politics.appoint"
+  ]
+ },
+ "skill.diplomacy": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "people",
+  "affects": [
+   "+office_competence"
+  ],
+  "levers": [
+   "action:politics.appoint"
+  ]
+ },
+ "skill.command": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "people",
+  "affects": [
+   "+office_competence"
+  ],
+  "levers": [
+   "action:politics.appoint"
+  ]
+ },
+ "skill.intelligence": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "people",
+  "affects": [
+   "+office_competence"
+  ],
+  "levers": [
+   "action:politics.appoint"
+  ]
+ },
+ "skill.speech": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "people",
+  "affects": [
+   "+office_competence"
+  ],
+  "levers": [
+   "action:politics.appoint"
+  ]
+ },
+ "skill.organisation": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "people",
+  "affects": [
+   "+office_competence"
+  ],
+  "levers": [
+   "action:politics.appoint"
+  ]
+ },
+ "skill.expertise": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "people",
+  "affects": [
+   "+office_competence"
+  ],
+  "levers": [
+   "action:politics.appoint"
+  ]
+ },
  "trait.ambition": {
   "kind": "term",
   "panel": "people",

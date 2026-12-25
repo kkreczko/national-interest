@@ -430,7 +430,7 @@ pub fn persona(w: &World, ctx: &Ctx, viewer: Viewer, p: PersonId) -> Value {
         "position": x.office.map(|o| text(&format!("office.{}", o.id()))).unwrap_or_else(|| text(&role_key(x))),
         "party": x.party.map(|i| name(E::Party(x.country, i))), "in_government": x.party.is_some_and(|i| co.politics.governing(i)) || x.office.is_some_and(|o| o != Office::OppositionLeader),
         "works_for": x.employer.map(name), "status": x.status, "influence": round(x.influence),
-        "character": {"ambition": level(t.ambition), "courage": level(t.courage), "greed": level(t.greed), "integrity": level(t.integrity), "loyalty": level(t.loyalty), "cunning": level(t.cunning), "empathy": level(t.empathy), "aggression": level(t.aggression), "competence": level(t.competence)},
+        "character": {"ambition": level(t.ambition), "courage": level(t.courage), "greed": level(t.greed), "integrity": level(t.integrity), "loyalty": level(t.loyalty), "cunning": level(t.cunning), "empathy": level(t.empathy), "aggression": level(t.aggression), "competence": level(x.calling())},
         "views": {"economy": axis(x.views[0], "left-wing", "free-market"), "society": axis(x.views[1], "progressive", "conservative"), "state": axis(x.views[2], "liberal", "authoritarian"), "foreign": axis(x.views[3], "internationalist", "nationalist")},
         "wants": text(&format!("goal.{}", x.goal)),
         "fears": {"general_fear": level(x.fear), "stress": level(x.stress), "hides": x.secrets.iter().filter(|s| !s.public && !s.fake).map(|s| w.render(d, lang, &format!("secret.{}", s.key), &s.args)).collect::<Vec<_>>()},

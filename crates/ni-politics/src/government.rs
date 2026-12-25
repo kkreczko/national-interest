@@ -171,8 +171,9 @@ fn fill(w: &mut World, c: CountryId, not: Option<PersonId>) {
     if gov.is_empty() { return; }
     let lead_party = lead(pol);
     let politician = |p: &Person| p.roles.iter().any(|r| matches!(r, Role::Politician | Role::Mp | Role::Minister));
-    let skill = |p: &Person| p.traits.competence * 0.7 + p.influence * 0.5 + p.traits.ambition * 0.2;
-    let best = |f: &dyn Fn(&Person) -> bool, taken: &[PersonId]| gov.iter().filter(|i| !taken.contains(i) && f(w.person(**i))).max_by(|a, b| skill(w.person(**a)).total_cmp(&skill(w.person(**b))).then(b.cmp(a))).copied();
+    let eye = Viewer { country: Some(c), omniscient: false };
+    let climb = |p: &Person| (p.skill(Skill::Speech) + p.skill(Skill::Organisation)) * 0.35 + p.influence * 0.5 + p.traits.ambition * 0.2;
+    let best = |f: &dyn Fn(&Person) -> bool, taken: &[PersonId]| gov.iter().filter(|i| !taken.contains(i) && f(w.person(**i))).map(|i| (climb(w.person(*i)), *i)).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1))).map(|x| x.1);
     let mut leaders: Vec<Option<PersonId>> = vec![];
     for (i, q) in pol.parties.iter().enumerate() {
         let named = || gov.iter().find(|x| { let x = w.person(**x); !q.leader_name.is_empty() && x.name() == q.leader_name }).copied();
@@ -186,6 +187,10 @@ fn fill(w: &mut World, c: CountryId, not: Option<PersonId>) {
         r if !r.democratic() => ruler.or(president),
         _ => None,
     }.or_else(|| valid(w, c, Some(pol.government.leader)).filter(|x| w.person(*x).name() == pol.government.leader_name)).or_else(|| by_name(&pol.government.leader_name)).or(lead_party.and_then(|l| leaders[l as usize]));
+    let boss = head.or(president).or(ruler);
+    let merit = taste(w, c, boss);
+    let suits = |p: &Person, o: Office| merit * w.shown_ability(eye, p.id, o) + (1.0 - merit) * faith(p, boss, c) + 0.25 * p.influence;
+    let pick = |o: Office, f: &dyn Fn(&Person) -> bool, taken: &[PersonId]| gov.iter().filter(|i| !taken.contains(i) && f(w.person(**i))).map(|i| (suits(w.person(*i), o), *i)).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1))).map(|x| x.1);
     let mut offices: Vec<(Office, PersonId)> = vec![];
     let mut taken: Vec<PersonId> = leaders.iter().flatten().copied().collect();
     taken.extend(head); taken.extend(president); taken.extend(ruler);
@@ -198,11 +203,11 @@ fn fill(w: &mut World, c: CountryId, not: Option<PersonId>) {
         let keep = valid(w, c, pol.holder(o)).filter(|x| party.is_none() || w.person(*x).party == party || w.person(*x).party.is_none());
         let who = match o {
             Office::OppositionLeader => pol.parties.iter().enumerate().filter(|(i, q)| !pol.governing(*i as u8) && q.live()).max_by(|a, b| (a.1.seats, a.1.polls).partial_cmp(&(b.1.seats, b.1.polls)).unwrap()).and_then(|(i, _)| leaders[i]),
-            Office::ArmyChief => keep.or_else(|| best(&|x| x.roles.contains(&Role::Officer), &in_office)),
-            Office::IntelligenceChief => keep.or_else(|| best(&|x| x.roles.contains(&Role::Spy), &in_office)),
-            Office::CentralBankGovernor => keep.or_else(|| best(&|x| x.roles.contains(&Role::Banker), &in_office)),
-            Office::Speaker => keep.or_else(|| best(&|x| x.party.is_some_and(|q| pol.governing(q)) && politician(x), &in_office)),
-            _ => keep.or_else(|| best(&|x| x.office == Some(o), &in_office)).or_else(|| best(&|x| x.party == party && party.is_some() && politician(x), &in_office)).or_else(|| best(&|x| politician(x) && x.party.is_none_or(|q| pol.governing(q)), &in_office)),
+            Office::ArmyChief => keep.or_else(|| pick(o, &|x| x.roles.contains(&Role::Officer), &in_office)),
+            Office::IntelligenceChief => keep.or_else(|| pick(o, &|x| x.roles.contains(&Role::Spy), &in_office)),
+            Office::CentralBankGovernor => keep.or_else(|| pick(o, &|x| x.roles.contains(&Role::Banker), &in_office)),
+            Office::Speaker => keep.or_else(|| pick(o, &|x| x.party.is_some_and(|q| pol.governing(q)) && politician(x), &in_office)),
+            _ => keep.or_else(|| pick(o, &|x| x.office == Some(o), &in_office)).or_else(|| pick(o, &|x| x.party == party && party.is_some() && politician(x), &in_office)).or_else(|| pick(o, &|x| politician(x) && x.party.is_none_or(|q| pol.governing(q)), &in_office)),
         };
         if let Some(x) = who { offices.push((o, x)); in_office.push(x); }
     }
@@ -220,9 +225,34 @@ fn fill(w: &mut World, c: CountryId, not: Option<PersonId>) {
     if let (Some(q), Some((x, n, f, b))) = (&mut p.ruler, ru) { q.person = Some(x); q.name = n; q.female = f; q.born = b; }
 }
 
+pub fn nominees(w: &World, c: CountryId, v: Viewer, o: Office) -> Vec<PersonId> {
+    let now = w.country(c).politics.holder(o);
+    let fits = |x: &Person| match o {
+        Office::ArmyChief => x.roles.contains(&Role::Officer),
+        Office::IntelligenceChief => x.roles.iter().any(|r| matches!(r, Role::Spy | Role::Officer)),
+        Office::CentralBankGovernor => x.roles.iter().any(|r| matches!(r, Role::Banker | Role::Scientist | Role::Ceo)),
+        _ => x.roles.iter().any(|r| matches!(r, Role::Politician | Role::Mp | Role::Senator | Role::Minister | Role::Governor | Role::Judge | Role::Scientist | Role::Diplomat | Role::Banker)),
+    };
+    let mut list: Vec<(f64, PersonId)> = w.people.iter().filter(|x| x.country == c && x.active() && Some(x.id) != now && x.age(w.date) < 75 && fits(x)).map(|x| (w.shown_ability(v, x.id, o) + 0.2 * x.influence, x.id)).collect();
+    list.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    list.into_iter().map(|x| x.1).collect()
+}
+pub fn taste(w: &World, c: CountryId, boss: Option<PersonId>) -> f64 {
+    let base = match w.country(c).politics.regime { r if r.democratic() => 0.65, Regime::OneParty => 0.5, Regime::Junta => 0.42, Regime::Theocracy | Regime::AbsoluteMonarchy => 0.38, _ => 0.35 };
+    boss.map_or(base, |b| { let t = &w.person(b).traits; base + 0.35 * (t.integrity - 0.5) + 0.25 * (t.courage - 0.5) - 0.25 * (t.cunning - 0.5) }).clamp(0.1, 0.9)
+}
+pub fn faith(p: &Person, boss: Option<PersonId>, c: CountryId) -> f64 {
+    let love = boss.map_or(p.opinion_of(EntityRef::Country(c)), |b| p.opinion_of(EntityRef::Person(b)) + 0.5 * p.opinion_of(EntityRef::Country(c)));
+    (0.6 * p.traits.loyalty + 0.2 + 0.35 * love - 0.15 * p.traits.ambition).clamp(0.0, 1.0)
+}
+fn office_base(data: &GameData, c: CountryId) -> f64 { 0.25 + 0.5 * data.countries[c.i()].ind("gov_eff") }
+pub fn shown_competence(w: &World, data: &GameData, v: Viewer, c: CountryId, o: Office) -> f64 {
+    let base = office_base(data, c);
+    valid(w, c, w.country(c).politics.holder(o)).map_or(base, |p| w.shown_ability(v, p, o) * 0.65 + base * 0.35)
+}
 pub fn competence(w: &World, data: &GameData, c: CountryId, o: Office) -> f64 {
-    let base = 0.25 + 0.5 * data.countries[c.i()].ind("gov_eff");
-    valid(w, c, w.country(c).politics.holder(o)).map_or(base, |p| w.person(p).traits.competence * 0.65 + base * 0.35)
+    let base = office_base(data, c);
+    valid(w, c, w.country(c).politics.holder(o)).map_or(base, |p| w.person(p).ability(o) * 0.65 + base * 0.35)
 }
 pub fn cabinet_competence(w: &World, data: &GameData, c: CountryId) -> f64 { Office::CABINET.iter().map(|o| competence(w, data, c, *o)).sum::<f64>() / Office::CABINET.len() as f64 }
 
@@ -369,7 +399,7 @@ pub fn replace_leader(w: &mut World, ctx: &Ctx, c: CountryId, reason: &str) {
     let old = w.country(c).politics.government.leader;
     let l = lead(&w.country(c).politics);
     let next = w.people.iter().filter(|x| x.country == c && x.active() && x.id != old && x.party == l && l.is_some() && x.roles.iter().any(|r| matches!(r, Role::Politician | Role::Mp | Role::Minister)))
-        .max_by(|a, b| { let k = |x: &Person| x.influence + 0.5 * x.traits.ambition + 0.3 * x.traits.competence; k(a).total_cmp(&k(b)).then(b.id.cmp(&a.id)) }).map(|x| x.id);
+        .max_by(|a, b| { let k = |x: &Person| x.influence + 0.5 * x.traits.ambition + 0.3 * x.skill(Skill::Organisation); k(a).total_cmp(&k(b)).then(b.id.cmp(&a.id)) }).map(|x| x.id);
     install(w, ctx, c, next, reason);
 }
 pub fn install(w: &mut World, ctx: &Ctx, c: CountryId, id: Option<PersonId>, reason: &str) {

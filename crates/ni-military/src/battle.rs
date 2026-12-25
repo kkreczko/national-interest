@@ -9,7 +9,7 @@ pub fn commander(w: &World, units: &[(CountryId, usize)], lead: CountryId) -> (O
     let Some(p) = who.and_then(|p| w.people.get(p.i())).filter(|p| p.active()) else { return (None, 1.0) };
     let t = &p.traits;
     let will = p.opinion_of(cref(lead)).min(0.0) * 0.25;
-    (Some(p.id), (0.8 + 0.22 * t.competence + 0.1 * t.cunning + 0.08 * t.courage + will).clamp(0.6, 1.25))
+    (Some(p.id), (0.8 + 0.22 * p.ability(Office::ArmyChief) + 0.1 * t.cunning + 0.08 * t.courage + will).clamp(0.6, 1.25))
 }
 
 pub fn forecast(w: &World, b: &Book, s: &Sector, side: usize) -> Vec<(&'static str, f64)> {

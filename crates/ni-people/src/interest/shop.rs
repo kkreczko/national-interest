@@ -101,7 +101,7 @@ fn front(w: &mut World, c: CountryId, p: PersonId, target: Option<E>) {
 fn groom(w: &mut World, _c: CountryId, x: PersonId, k: f64) {
     let q = w.person_mut(x);
     q.influence = clamp01(q.influence + k * (1.0 - q.influence));
-    q.traits.competence = clamp01(q.traits.competence + 0.3 * k * (1.0 - q.traits.competence));
+    for s in [Skill::Speech, Skill::Organisation] { let v = q.skill(s); q.set_skill(s, v + 0.3 * k * (1.0 - v)); }
 }
 
 pub fn month(w: &mut World, ctx: &Ctx) {

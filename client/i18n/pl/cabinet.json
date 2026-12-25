@@ -34,5 +34,18 @@
  "ui.report.title": "Raport rządu: {date}",
  "ui.report.none": "W tym miesiącu ministrowie nie podjęli niczego nowego.",
  "ui.report.silent": "Bez twojej odpowiedzi",
- "ui.report.quiet": "Bez nowych działań: {list}."
+ "ui.report.quiet": "Bez nowych działań: {list}.",
+ "ui.skills": "Umiejętności",
+ "ui.skills.error": "To szacunek: prawdziwa wartość bywa inna zwykle o {p} pkt proc.",
+ "ui.skills.basis": "Wykształcenie: {school}. Dziedzina: {subject}.",
+ "ui.skills.months": "doświadczenie: {n} mies.",
+ "ui.skills.months_now": "na stanowisku: {n} mies.",
+ "ui.candidates.needs": "To stanowisko wymaga przede wszystkim umiejętności: {first}, a w drugiej kolejności: {second}.",
+ "ui.candidates.subject": "Pomaga znajomość dziedziny: {subject}.",
+ "ui.candidates.now": "Teraz na stanowisku",
+ "ui.candidates.list": "Kogo można powołać",
+ "ui.candidates.choose": "Powołaj",
+ "ui.candidates.ability": "przydatność na to stanowisko: {n}",
+ "ui.candidates.past": "Na tym stanowisku nabrane doświadczenie: {n} mies.",
+ "ui.candidates.new": "Bez doświadczenia na tym stanowisku."
 }

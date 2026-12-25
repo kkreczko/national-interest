@@ -33,7 +33,7 @@ fn deploy(w: &mut World, i: usize) {
     w.orgs.missions[i].troops = troops;
     w.emit(e);
 }
-pub fn power(w: &World, m: &Mission) -> f64 { (m.strength() / m.wanted.max(1.0)).min(1.0) * (0.6 + 0.5 * head_trait(w, "un", |t| t.competence)).min(1.0) * if w.orgs.treasury < 50.0 { 0.6 } else { 1.0 } }
+pub fn power(w: &World, m: &Mission) -> f64 { (m.strength() / m.wanted.max(1.0)).min(1.0) * (0.6 + 0.5 * head_skill(w, "un", Skill::Diplomacy)).min(1.0) * if w.orgs.treasury < 50.0 { 0.6 } else { 1.0 } }
 
 pub fn month(w: &mut World, _ctx: &Ctx) {
     let now = w.date;

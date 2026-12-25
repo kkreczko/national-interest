@@ -414,7 +414,7 @@ pub fn junta_deadline(w: &mut World, ctx: &Ctx, c: CountryId) {
 
 pub fn capital_parts(w: &World, data: &GameData, c: CountryId) -> [(&'static str, f64); 7] {
     let skill = government::cabinet_competence(w, data, c);
-    let absent = crate::succession::chief(w, c).map_or(0.0, |x| { let q = w.person(x); if q.fit(w.date) { (3.0 * (q.burden() - 0.25)).max(0.0) } else { 1.2 + 2.0 * (1.0 - w.country(c).politics.succession.acting.as_ref().and_then(|a| government::valid(w, c, a.who)).map_or(0.2, |a| w.person(a).traits.competence)) } }) + if w.country(c).politics.succession.contest.is_some() { 2.0 } else if w.country(c).politics.succession.regency.is_some() { 0.8 } else { 0.0 };
+    let absent = crate::succession::chief(w, c).map_or(0.0, |x| { let q = w.person(x); if q.fit(w.date) { (3.0 * (q.burden() - 0.25)).max(0.0) } else { 1.2 + 2.0 * (1.0 - w.country(c).politics.succession.acting.as_ref().and_then(|a| government::valid(w, c, a.who)).map_or(0.2, |a| w.person(a).skill(Skill::Organisation))) } }) + if w.country(c).politics.succession.contest.is_some() { 2.0 } else if w.country(c).politics.succession.regency.is_some() { 0.8 } else { 0.0 };
     let p = &w.country(c).politics;
     let seats = p.coalition_seats() as f64 / government::majority(p).max(1) as f64;
     let hold: f64 = (0..4).map(|i| p.pillar_power[i] * p.pillars[i]).sum::<f64>() / p.pillar_power.iter().sum::<f64>().max(1e-9);

@@ -1,5 +1,7 @@
 extends PanelBase
 
+var _office := ""
+
 func title() -> String:
 	return Kit.t("panel.cabinet")
 
@@ -18,7 +20,50 @@ func fill(t: String) -> void:
 		"pledges": await _pledges()
 		"assessment": await _assessment()
 
+func _candidates() -> void:
+	var g: Variant = await get_data("politics.candidates", {"office": _office})
+	if g == null:
+		return
+	add(Kit.row([Kit.button("‹", func() -> void:
+		_office = ""
+		reload()), Kit.wide(Kit.heading(g.name, "office." + str(g.office)))]))
+	add(Kit.para(Kit.t("ui.candidates.needs", {"first": g.skills[0].name, "second": g.skills[1].name}) + (" " + Kit.t("ui.candidates.subject", {"subject": g.subject}) if g.subject != null else ""), 15, Look.TEXT_DIM))
+	if g.holder != null:
+		section(Kit.t("ui.candidates.now"))
+		add(_nominee(g, g.holder, false))
+	section(Kit.t("ui.candidates.list"))
+	for x in g.list:
+		add(_nominee(g, x, true))
+
+func _nominee(g: Dictionary, x: Dictionary, choose: bool) -> Control:
+	var c := Kit.col(5)
+	var who := Kit.col(0)
+	who.add_child(Kit.entity(str(x.id), x.name, 17))
+	who.add_child(Kit.dim("%s%s" % [Kit.t("ui.years", {"n": int(x.age)}), " · " + str(x.office) if x.office != null else ""], 13))
+	var side := Kit.flow([], 6)
+	if x.party != null:
+		side.add_child(Panels.party_tag(x.party))
+	if choose and Game.can_act():
+		var b := Panels.act("politics.appoint", {"office": g.office, "person": x.id}, Kit.t("ui.candidates.choose"))
+		b.disabled = b.disabled or bool(x.get("refuses", false))
+		side.add_child(b)
+	c.add_child(Kit.row([Portrait.of(x, 46), Kit.wide(who), side], 10))
+	var mark := Kit.t("ui.candidates.ability", {"n": I18n.percent(x.ability, 0)})
+	if x.error > 0.015:
+		mark += " ± %s" % I18n.num(x.error * 100.0, 0)
+	c.add_child(Kit.row([Kit.wide(Cards.attach(Kit.text(mark, 15, Look.TEXT, Look.ui_bold), "office_competence/" + str(g.office))), Kit.bar(x.ability, Look.BLUE, 8, 90), Kit.dim(Kit.t("ui.opinion"), 13), Kit.signed_bar(x.opinion, 70)], 8))
+	var basis := "%s %s, %s %s" % [g.skills[0].name, I18n.percent(x.marks[0], 0), g.skills[1].name, I18n.percent(x.marks[1], 0)]
+	c.add_child(Kit.para(basis, 14, Look.TEXT_DIM))
+	var past := Kit.t("ui.candidates.past", {"n": int(x.months)}) if x.months > 0 else Kit.t("ui.candidates.new")
+	c.add_child(Kit.para("%s %s" % [Kit.t("ui.skills.basis", {"school": x.school, "subject": x.subject}), past], 14, Look.TEXT_DIM))
+	if x.problem != null:
+		c.add_child(Kit.para(I18n.error(str(x.problem)), 14, Look.RED if x.get("refuses", false) else Look.AMBER))
+	return Kit.card(c)
+
 func _government() -> void:
+	if _office != "":
+		await _candidates()
+		return
 	var g: Variant = await get_data("politics.government")
 	if g == null:
 		return
@@ -49,7 +94,10 @@ func _government() -> void:
 			Cards.attach(c, "office_competence/" + str(o.id))
 			line.add_child(c)
 		if Game.can_act():
-			var change: Control = Panels.act("politics.appoint", {"office": o.id}, Kit.t("ui.change")) if o.id not in ["head_of_state", "head_of_government", "opposition_leader"] else Control.new()
+			var pick := func() -> void:
+				_office = str(o.id)
+				reload()
+			var change: Control = Kit.button(Kit.t("ui.change"), pick) if o.id not in ["head_of_state", "head_of_government", "opposition_leader"] else Control.new()
 			line.add_child(Kit.fixed(change, 88))
 		add(line)
 	add(actions)

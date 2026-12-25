@@ -108,8 +108,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 "threaten" => vec![("edge", 0.3 * (credible - q.traits.courage * 0.75)), ("tension", 0.09 + 0.08 * q.traits.aggression), ("trust", -0.09)],
                 _ => vec![("tension", -0.07 * (0.6 + q.traits.empathy)), ("trust", 0.04)],
             } } else { match topic.as_str() {
-                "ask" => vec![("intel", if mood == "hostile" { -0.03 } else { 0.03 + 0.09 * q.traits.competence })],
-                "press" => vec![("edge", 0.03 * (q.traits.competence + q.fear)), ("intel", 0.02)],
+                "ask" => vec![("intel", if mood == "hostile" { -0.03 } else { 0.03 + 0.09 * q.skill(Skill::Expertise) })],
+                "press" => vec![("edge", 0.03 * (q.skill(Skill::Speech) + q.fear)), ("intel", 0.02)],
                 _ => vec![("tension", -0.03), ("edge", 0.02)],
             } };
             let moved = shift(w, c, &v);

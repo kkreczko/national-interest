@@ -41,7 +41,7 @@ fn top<'a>(w: &'a World, c: CountryId, not: &[PersonId], f: impl Fn(&Person) -> 
     w.people.iter().filter(|x| x.country == c && x.active() && !not.contains(&x.id) && f(x)).max_by(|a, b| k(a).total_cmp(&k(b)).then(b.id.cmp(&a.id)))
 }
 fn political(x: &Person) -> bool { x.roles.iter().any(|r| matches!(r, Role::Politician | Role::Mp | Role::Minister | Role::Senator | Role::Governor)) }
-fn pull(x: &Person) -> f64 { x.influence + 0.4 * x.traits.ambition + 0.25 * x.traits.competence }
+fn pull(x: &Person) -> f64 { x.influence + 0.4 * x.traits.ambition + 0.25 * x.skill(Skill::Organisation) }
 
 pub fn deputy(w: &World, d: &GameData, c: CountryId) -> (Option<PersonId>, &'static str) {
     let p = &w.country(c).politics;
@@ -394,7 +394,7 @@ fn push(b: f64) -> f64 { 0.2 * (1.0 - (-b / 0.0004).exp()) }
 fn backing(w: &World, c: CountryId, h: PersonId, b: f64) -> f64 {
     let p = &w.country(c).politics;
     let q = w.person(h);
-    ((0.08 + 0.12 * (1.0 - (-b / 0.0006).exp())) * (0.5 + 0.5 * q.influence + 0.3 * q.traits.competence) * (1.0 - p.succession.backing)).max(0.0)
+    ((0.08 + 0.12 * (1.0 - (-b / 0.0006).exp())) * (0.5 + 0.5 * q.influence + 0.3 * q.skill(Skill::Organisation)) * (1.0 - p.succession.backing)).max(0.0)
 }
 pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
     let c = cmd.actor;
@@ -466,7 +466,7 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
     if worry < 0.3 + 0.4 * dread { return out; }
     let lead = government::lead(p);
     let fits = |x: &Person| match p.regime { Regime::AbsoluteMonarchy => x.roles.contains(&Role::Royal), Regime::Theocracy => x.roles.contains(&Role::Cleric), Regime::Junta => x.roles.contains(&Role::Officer), _ => political(x) && x.party == lead };
-    if let Some(x) = top(w, c, &[b], |x| fits(x) && x.age(w.date) > 28 && x.age(w.date) < 68, |x| 0.5 * x.influence + 0.4 * x.opinion_of(E::Person(b)) + 0.4 * x.opinion_of(E::Country(c)) + 0.4 * x.traits.loyalty + 0.3 * x.traits.competence) {
+    if let Some(x) = top(w, c, &[b], |x| fits(x) && x.age(w.date) > 28 && x.age(w.date) < 68, |x| 0.5 * x.influence + 0.4 * x.opinion_of(E::Person(b)) + 0.4 * x.opinion_of(E::Country(c)) + 0.4 * x.traits.loyalty + 0.3 * x.skill(Skill::Organisation)) {
         out.push(cand("politics.anoint", json!({"person": E::Person(x.id)}), &[("survival", 0.25 + 0.4 * worry), ("stability", 0.3)], "why.ai.succession", args! {"who" => E::Person(x.id)}));
     }
     let _ = ctx;
