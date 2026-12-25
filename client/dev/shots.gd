@@ -67,6 +67,19 @@ func _hover(chain: PackedStringArray) -> void:
 			_point(Cards.stack[i].get_global_rect().position + Vector2(40, 14))
 			await get_tree().create_timer(0.8).timeout
 
+func _drag(points: Array) -> void:
+	for i in points.size():
+		var at := Vector2(points[i][0], points[i][1])
+		_point(at)
+		if i == 0 or i == points.size() - 1:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = i == 0
+			e.position = at
+			e.global_position = at
+			get_viewport().push_input(e, true)
+		await get_tree().create_timer(0.2).timeout
+
 func _power(x: Dictionary) -> void:
 	await get_tree().create_timer(1.5).timeout
 	for bar in get_tree().root.find_children("*", "GodBar", true, false):
@@ -77,6 +90,8 @@ func _power(x: Dictionary) -> void:
 			bar._states[Game.defs.countries.find_custom(func(c: Dictionary) -> bool: return c.iso3 == iso)] = true
 		for r in x.get("regions", []):
 			bar.paint(int(r), true)
+		if x.has("drag"):
+			await _drag(x.drag)
 		await get_tree().create_timer(2.0).timeout
 		await _shot(OS.get_environment("NI_NAME") if OS.has_environment("NI_NAME") else "god")
 

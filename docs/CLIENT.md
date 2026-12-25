@@ -72,4 +72,4 @@
 - `NI_PANELS=tools` narrows the card check `dev/cards.tscn` to the named panels.
 - The Tools panel holds countries, the log of interventions (states, regions, persons and firms named there are links with cards, through `RichCard`), time (pace, going back to an autosave), experiments, editing in the editor, and the comparison of the algorithm with a language model.
 - Texts: `i18n/{pl,en}/god.json` for the interface, `data/i18n/{pl,en}/god.json` for the powers, `i18n/errors/god.json` for refusals.
-- Screenshots: `NI_MODE=observer NI_MAP=1 NI_GOD='{"power":"god.weather","params":{"sky":"drought"},"states":["ESP"],"regions":[40]}'` with the scene `dev/shots.tscn` opens the card and marks the target before the screenshot; `NI_ONLY=tools/deeds` shows the log.
+- Screenshots: `NI_MODE=observer NI_MAP=1 NI_GOD='{"power":"god.weather","params":{"sky":"drought"},"states":["ESP"],"regions":[40]}'` with the scene `dev/shots.tscn` opens the card and marks the target before the screenshot, and `"drag":[[x,y],...]` paints with a real mouse stroke; `NI_ONLY=tools/deeds` shows the log.
