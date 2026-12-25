@@ -105,7 +105,6 @@ impl Look<'_> {
             }
             "cabinet_competence" => level(government::cabinet_competence(w, data, c.id)).parts(Office::CABINET.iter().map(|o| CardPart::new(format!("#office.{}", o.id()), government::competence(w, data, c.id, *o) / Office::CABINET.len() as f64).topic(format!("office_competence/{}", o.id())))),
             "domain.*" => { let mut card = Card::default(); if crate::actions::DOMAINS.contains(&item) { let o = crate::agenda::office_for(item); card = card.told("#card.in_charge", format!("#office.{}", o.id()), &format!("office.{}", o.id())); if self.ask.sees { card = card.told("#concept.delegation", format!("#cabinet.rein.{}", field_of(o).map_or(Rein::Mine, |f| p.cabinet.rein(f)).id()), "delegation"); } } card }
-            "delegation" => { let held: Vec<&str> = FIELDS.iter().map(|f| f.0).filter(|f| p.cabinet.rein(f) != Rein::Mine).collect(); level(held.len() as f64).parts(held.into_iter().map(|f| CardPart::new(format!("#cabinet.field.{f}"), 1.0).topic(format!("cabinet_field.{f}")))) },
             "pledge" => { let n = |k: Option<bool>| p.pledges.iter().filter(|x| x.kept == k).count() as f64; Card::default().fact("#card.pledges_open", n(None), "number", "").fact("#card.pledges_kept", n(Some(true)), "number", "").fact("#card.pledges_broken", n(Some(false)), "number", "") }
             "past_score" => { let n: usize = item.parse().ok()?; let g = p.past.len().checked_sub(n + 1).and_then(|i| p.past.get(i))?; level(g.score?).parts(weights(&g.grades)) }
             "assessment" | "grade" => {
