@@ -6,6 +6,7 @@ const DEEP: f64 = 0.9;
 const DEADLY: f64 = 3.3;
 const FULL: f64 = 1.35;
 const FAMILY: f64 = 0.5;
+const COMMON: f64 = 0.75;
 const STUDENT: usize = 7;
 const SETTLE: i32 = 8;
 const FRAIL: [f64; AGE_BANDS] = [3.0, 1.0, 0.8, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.7, 0.8, 1.0, 1.4, 1.9, 2.4, 2.8, 3.0];
@@ -38,7 +39,7 @@ fn plates(r: &Region) -> Option<([f64; 10], f64)> {
     for (k, g) in r.groups.iter().enumerate().take(10) { if own[k] >= 0.0 { mean += g.size * own[k]; n += g.size; } }
     if n <= 0.0 { return None; }
     mean /= n;
-    Some((own.map(|x| if x < 0.0 { mean } else { x + (mean - x) * FAMILY }), mean))
+    Some((own.map(|x| if x < 0.0 { mean } else { (x + (mean - x) * FAMILY).max(COMMON * mean) }), mean))
 }
 pub fn short(r: &Region) -> f64 { plates(r).map_or(0.0, |x| (1.0 - x.1).clamp(0.0, 1.0)) }
 pub fn excess(c: &Country) -> f64 { let b = &c.society.ills.body; (b.lacking - b.lacking0).max(0.0) }
@@ -52,9 +53,10 @@ pub struct Help { pub needy: f64, pub aid: f64 }
 
 pub fn month(c: &mut Country, now: Date, sky: &ni_core::model::climate::Climate, help: &Help) -> Vec<Event> {
     let mut out = vec![];
+    let grown = |r: RegionId| if sky.calm { 1.0 } else { f64::from(sky.effect(r).crops) };
     let settling = now.months_since(c.society.ills.body.since) < SETTLE;
     for r in &mut c.regions {
-        let calm = settling && r.damage < 0.05 && sky.effect(r.id).crops > 0.85;
+        let calm = settling && r.damage < 0.05 && grown(r.id) > 0.85;
         for k in 0..10 { if r.econ.fed[k] <= 0.0 { continue; } if r.econ.fed0[k] <= 0.0 { r.econ.fed0[k] = r.econ.fed[k]; } else if calm { r.econ.fed0[k] += (r.econ.fed[k] - r.econ.fed0[k]) * 0.35; } }
     }
     if c.regions.iter().all(|r| r.econ.fed0.iter().all(|x| *x <= 0.0)) { return out; }
@@ -68,7 +70,7 @@ pub fn month(c: &mut Country, now: Date, sky: &ni_core::model::climate::Climate,
         let Some((own, mean)) = plates(r) else { continue };
         let n: f64 = r.groups.iter().take(10).map(|g| g.size).sum::<f64>().max(1e-9);
         let mut rate = 0.0;
-        let fields = 0.75 * f64::from(sky.effect(r.id).crops).min(1.1) * (0.3 + 0.7 * help.needy) * (1.0 - 0.4 * r.damage);
+        let fields = 0.75 * grown(r.id).min(1.1) * (0.3 + 0.7 * help.needy) * (1.0 - 0.4 * r.damage);
         let farm = r.groups[GroupKind::Farmers.i()].size / n;
         let aid = 0.35 * help.aid * (1.0 - 0.5 * r.damage);
         for (k, g) in r.groups.iter().enumerate().take(10) {

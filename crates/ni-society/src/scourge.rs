@@ -34,7 +34,7 @@ pub fn around(w: &World) -> Around {
     let level: [Vec<f64>; 8] = std::array::from_fn(|d| w.countries.iter().map(|c| c.society.ills.known.get(d).map_or(0.0, |s| s.cases / c.population().max(1e-9))).collect());
     let all: f64 = w.countries.iter().map(Country::population).sum::<f64>().max(1e-9);
     let mean = std::array::from_fn(|d| level[d].iter().zip(&w.countries).map(|(x, c)| x * c.population()).sum::<f64>() / all);
-    Around { near, flood, level, mean, warming: w.climate.warming }
+    Around { near, flood, level, mean, warming: if w.climate.calm || w.climate.now.is_empty() { 1.3 } else { w.climate.warming } }
 }
 
 fn found(c: &Country, year: i32) -> Vec<Scourge> {
@@ -67,7 +67,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, a: &Around, now: Date, gifts: f64, ende
     let people = c.population().max(1e-9);
     let k = ready(c);
     let damage = c.regions.iter().map(|r| r.damage * r.pop.total()).sum::<f64>() / people;
-    let moved = c.society.refuge.strain;
+    let moved = crate::body::uprooted(c);
     let births = c.regions.iter().map(|r| r.pop.births_y).sum::<f64>() / people;
     let old = c.regions.iter().map(|r| r.pop.aged(65, 85)).sum::<f64>() / people;
     let (rules, doubt) = (c.institutions.effect("vaccines"), c.society.response.doubt);
@@ -115,10 +115,10 @@ pub fn month(c: &mut Country, ctx: &Ctx, a: &Around, now: Date, gifts: f64, ende
                 (hit * 12_000.0, hit * 12_000.0 * lethal)
             }
             CHOLERA => {
-                let unsafe_ = (1.0 - s.cover0 * poor.powf(-0.15).min(1.2) + 1.2 * damage + 1.5 * moved + a.flood[i]).clamp(0.0, 1.0);
+                let unsafe_ = (1.0 - s.cover0 * poor.powf(-0.15).min(1.2) + (1.2 - 0.7 * s.cover0) * damage + (1.0 - 0.8 * s.cover0) * (1.5 * moved + a.flood[i])).clamp(0.0, 1.0);
                 s.cover = 1.0 - unsafe_;
-                let hazard = 0.02 * unsafe_.powi(2) * (1.0 + 12.0 * damage + 10.0 * moved + 8.0 * a.flood[i]) * (1.0 + 400.0 * a.near[i].iter().map(|o| a.level[d][*o] / 1000.0).fold(0.0, f64::max)).min(3.0) * (1.0 - 0.7 * effort[d]);
-                if s.open <= 0.0 && unsafe_ > 0.12 && rng.chance(hazard.min(0.3)) { s.open = 0.03 * unsafe_.powi(2) * (rng.normal() * 0.9).exp().min(4.0) * (1.0 - 0.6 * effort[d]); }
+                let hazard = 0.02 * unsafe_.powi(2) * (1.0 + 12.0 * damage + 10.0 * moved + 8.0 * (1.0 - s.cover0) * a.flood[i]) * (1.0 + 400.0 * a.near[i].iter().map(|o| a.level[d][*o] / 1000.0).fold(0.0, f64::max)).min(3.0) * (1.0 - 0.7 * effort[d]);
+                if s.open <= 0.0 && unsafe_ > 0.12 && rng.chance(hazard.min(0.3)) { s.open = 0.02 * unsafe_.powi(2) * (10_000.0 / people).min(1.0).sqrt() * (rng.normal() * 0.9).exp().min(4.0) * (1.0 - 0.6 * effort[d]); }
                 let hit = if s.open > 0.0 { let x = s.open * 0.2; s.open -= x; if s.open < 3e-6 { s.open = 0.0; } x } else { 0.0 };
                 (hit * 12_000.0, hit * 12_000.0 * (0.006 + 0.035 * (1.0 - k).powi(2)))
             }
@@ -130,9 +130,9 @@ pub fn month(c: &mut Country, ctx: &Ctx, a: &Around, now: Date, gifts: f64, ende
             }
             PLAGUE => {
                 s.cover = k;
-                let bring = 300.0 * a.near[i].iter().map(|o| a.level[d][*o] / 1000.0).fold(0.0, f64::max);
+                let bring = 100.0 * a.near[i].iter().map(|o| a.level[d][*o] / 1000.0).fold(0.0, f64::max);
                 let hazard = 0.06 * (s.level * poor.sqrt() + bring.min(0.3)) * (1.0 + 3.0 * damage + 3.0 * moved) * (1.3 - k) * (1.0 - 0.7 * effort[d]);
-                if s.open <= 0.0 && rng.chance(hazard.clamp(0.0, 0.3)) { s.open = 1.5e-5 * (1.5 - k).max(0.2) * (rng.normal() * 1.1).exp().min(12.0) * (1.0 + 2.0 * (resist - 0.25).max(0.0)); }
+                if s.open <= 0.0 && rng.chance(hazard.clamp(0.0, 0.3)) { s.open = 1.5e-5 * (30_000.0 / people).min(1.0).sqrt() * (1.5 - k).max(0.2) * (rng.normal() * 1.1).exp().min(12.0) * (1.0 + 2.0 * (resist - 0.25).max(0.0)); }
                 let hit = if s.open > 0.0 { let x = s.open * 0.4; s.open -= x; if s.open < 1e-8 { s.open = 0.0; } x } else { s.level * 3e-7 * poor.sqrt() / 12.0 };
                 (hit * 12_000.0, hit * 12_000.0 * (0.08 + 0.12 * (1.0 - k) + 0.6 * (resist - 0.25).clamp(0.0, 0.6)))
             }
