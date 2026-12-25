@@ -1,0 +1,9 @@
+[
+ {"file": "calm", "mood": "calm", "title": "Quiet Ministries", "tempo": 60.0, "meter": 4, "beats": 192, "seconds": 192.0, "key": "G major, with a flat seventh", "notes": 590, "instruments": ["soft", "basses", "piano", "harp", "clarinet", "cello", "vibraphone"]},
+ {"file": "crisis", "mood": "crisis", "title": "The Long Table", "tempo": 96.0, "meter": 4, "beats": 208, "seconds": 130.0, "key": "C minor", "notes": 890, "instruments": ["spiccato", "pizzicato", "basses", "strings", "tremolo", "horn", "strings", "trombones", "timpani", "tick"]},
+ {"file": "menu", "mood": "menu", "title": "The Empty Cabinet Room", "tempo": 72.0, "meter": 4, "beats": 176, "seconds": 146.667, "key": "D minor, turning to F major", "notes": 669, "instruments": ["strings", "basses", "horn", "strings", "cello", "piano", "harp", "timpani"]},
+ {"file": "mourning", "mood": "mourning", "title": "For Those Who Did Not Return", "tempo": 50.0, "meter": 4, "beats": 136, "seconds": 163.2, "key": "A minor", "notes": 250, "instruments": ["cello", "clarinet", "soft", "choir", "basses", "bell", "piano"]},
+ {"file": "relief", "mood": "relief", "title": "The Lights Come Back", "tempo": 76.0, "meter": 4, "beats": 208, "seconds": 164.211, "key": "D major", "notes": 827, "instruments": ["piano", "strings", "basses", "horn", "strings", "cello", "harp", "flute", "vibraphone"]},
+ {"file": "unease", "mood": "unease", "title": "Rumours in the Corridor", "tempo": 66.0, "meter": 4, "beats": 176, "seconds": 160.0, "key": "E minor over a held E, with an F major shadow", "notes": 448, "instruments": ["soft", "basses", "pizzicato", "clarinet", "cello", "piano", "tick", "tremolo", "timpani"]},
+ {"file": "war", "mood": "war", "title": "Column on the Winter Road", "tempo": 80.0, "meter": 4, "beats": 208, "seconds": 156.0, "key": "D minor", "notes": 896, "instruments": ["drum", "snare", "trombones", "horn", "spiccato", "basses", "strings", "strings", "choir", "timpani", "gong"]}
+]

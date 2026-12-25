@@ -1,0 +1,65 @@
+title The Lights Come Back
+mood relief
+tempo 76
+meter 4
+key D major
+loud -28
+
+voice keys piano level=-3 low=d3 ring=3 send=0.35
+voice pad strings level=-6 low=d3 high=f#5 send=0.55
+voice deep basses level=-9 low=d2 send=0.3
+voice horn horn level=0 send=0.55 pan=-0.25
+voice high strings level=0 send=0.55
+voice line cello level=-1 send=0.45 pan=0.2
+voice harp harp level=-7 low=d3 ring=2 send=0.45 pan=0.35
+voice air flute level=-3 send=0.55 pan=-0.1
+voice glass vibraphone level=-11 send=0.6 pan=0.3
+
+section lamp
+dyn 0.38 0.45
+chords Dadd9 | G/D | Dadd9 | G/D
+keys: arp 0 2 3 4 5 4 3 2 by 0.5
+glass: r:2 a5:2 | r:4 | r:2 f#5:2 | r:4
+
+section street
+dyn 0.45 0.58
+chords D | G/D | D | A | Bm | G | D/A | A
+horn: d4:1 a4:2 g4:1 | b4:3 g4:1 | a4:1 f#4:1 d4:2 | e4:4 | d4:1 b4:2 a4:1 | g4:1 b4:1 d5:2 | d5:1 a4:1 f#4:2 | e4:4
+keys: arp 0 2 3 4 5 4 3 2 by 0.5
+pad: block 3
+deep: bass
+
+section doors
+dyn 0.55 0.7
+chords Bm | G | D | A | G | Em7 | Asus4:2 A:2 | D
+high: b4:1 d5:2 c#5:1 | b4:2 g4:2 | a4:3 f#4:1 | e4:2 a4:2 | b4:1 d5:1 g5:2 | e5:2 b4:1 d5:1 | d5:2 c#5:2 | d5:4
+line: f#3:2 b3:2 | g3:4 | d3:2 f#3:2 | e3:4 | g3:2 b3:2 | e3:4 | e3:4 | f#3:4
+pad: block 3
+deep: bass
+harp: arp 0 2 4 5 6 5 4 2 by 0.5
+
+section river
+dyn 0.5 0.62
+chords G | A | F#m | Bm | G | D/F# | Em7 | A
+air: b4:2 d5:2 | c#5:3 a4:1 | c#5:2 a4:2 | b4:4 | d5:2 b4:2 | a4:2 f#4:2 | g4:2 b4:2 | a4:4
+pad: block 3
+deep: bass
+harp: arp 0 2 4 5 6 5 4 2 by 0.5
+glass: r:4 | r:2 e5:2 | r:4 | r:2 f#5:2 | r:4 | r:2 d5:2 | r:4 | r:2 c#5:2
+
+section square like street
+dyn 0.68 0.8
+high: d5:1 a5:2 g5:1 | b5:3 g5:1 | a5:1 f#5:1 d5:2 | e5:4 | d5:1 b5:2 a5:1 | g5:1 b4:1 d5:2 | d5:1 a4:1 f#4:2 | e5:4
+horn: d4:4 | d4:2 b3:2 | f#4:4 | c#4:4 | d4:4 | d4:2 g4:2 | f#4:4 | e4:4
+harp: arp 0 2 4 5 6 5 4 2 by 0.5
+pad: block 4
+
+section home
+dyn 0.6 0.4
+chords G | D/F# | Em7 | D | G | Em7 | Asus4 | Dadd9
+line: b3:2 d4:2 | a3:4 | g3:2 b3:2 | f#3:4 | d4:2 b3:2 | g3:2 e3:2 | e3:2 a3:2 | f#3:4
+keys: arp 0 2 3 4 5 4 3 2 by 0.5
+pad: block 3
+deep: bass
+
+form lamp street doors river square doors home

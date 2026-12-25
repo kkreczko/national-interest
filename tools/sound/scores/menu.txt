@@ -1,0 +1,67 @@
+title The Empty Cabinet Room
+mood menu
+tempo 72
+meter 4
+key D minor, turning to F major
+loud -28
+
+voice pad strings level=-7 low=c3 high=e5 send=0.55
+voice deep basses level=-9 low=c2 send=0.3
+voice horn horn level=0 send=0.6 pan=-0.25
+voice high strings level=-2 send=0.55
+voice line cello level=-1 send=0.45 pan=0.2
+voice keys piano level=-5 low=d3 ring=3 send=0.35
+voice harp harp level=-9 low=d3 ring=2 send=0.45 pan=0.35
+voice drum timpani level=-12 send=0.5
+
+section intro
+dyn 0.40 0.45
+chords Dm | Dm/C | Bbadd9 | Csus4
+keys: arp 0 2 3 4 5 4 3 2 by 0.5
+deep: bass
+
+section theme
+dyn 0.45 0.6
+chords Dm | Bb | F | C | Dm | Gm7 | Csus4 | C
+horn: d4:1 a4:2 g4:1 | f4:3 d4:1 | c4:1 a4:2 g4:1 | e4:4 | f4:1 a4:1 d5:2 | c5:1 bb4:1 g4:2 | f4:2 g4:2 | g4:1 e4:3
+pad: block 3
+deep: bass
+keys: arp 0 2 3 4 5 4 3 2 by 0.5
+
+section answer
+dyn 0.5 0.62
+chords Dm | Bb | F | C/E | Bb | Gm7 | Csus4:2 C:2 | F
+line: d3:1 a3:2 g3:1 | f3:2 bb3:2 | a3:3 c4:1 | g3:3 e3:1 | d4:2 c4:1 bb3:1 | bb3:1 a3:1 g3:2 | f3:2 e3:1 g3:1 | f3:4
+pad: block 3
+deep: bass
+harp: arp 0 2 4 5 6 5 4 2 by 0.5
+
+section bridge
+dyn 0.55 0.8
+chords Bb | C | Am | Dm | Bb | F/A | Gm | Asus4:2 A:2
+high: d5:3 f5:1 | e5:2 c5:2 | c5:3 e5:1 | d5:2 a4:2 | bb4:1 d5:1 f5:2 | f5:2 c5:2 | bb4:2 d5:1 bb4:1 | a4:2 c#5:2
+line: bb3:2 f3:2 | g3:2 e3:2 | e3:2 a3:2 | f3:4 | d3:2 bb3:2 | a3:2 f3:2 | g3:2 d3:2 | e3:4
+pad: block 3
+deep: bass
+harp: arp 0 2 4 5 6 5 4 2 by 0.5
+drum: r:4 | r:4 | r:4 | r:4 | r:4 | r:4 | r:4 | a2:2 a2:1 a2:1
+
+section full
+dyn 0.8 0.85
+chords Dm | Bb | F | C | Dm | Gm7 | Csus4 | C
+high: d5:1 a5:2 g5:1 | f5:3 d5:1 | c5:1 a5:2 g5:1 | e5:4 | f5:1 a5:1 d5:2 | c5:1 bb4:1 g4:2 | f4:2 g4:2 | g4:1 e5:3
+horn: d4:1 a4:2 g4:1 | f4:3 d4:1 | c4:1 a4:2 g4:1 | e4:4 | f4:2 d4:2 | d4:2 bb3:2 | c4:4 | c4:4
+pad: block 4
+deep: bass 0:3 5:1
+harp: arp 0 2 4 5 6 5 4 2 by 0.5
+drum: d3:4 | r:3 bb2:1 | f3:4 | c3:4 | d3:4 | g2:4 | c3:4 | c3:2 c3:1 c3:1
+
+section rest
+dyn 0.6 0.4
+chords Bbadd9 | C | F/A | Bbmaj7 | Gm7 | Csus4 | Dm | Dm
+line: d4:2 f4:2 | e4:2 c4:2 | c4:3 a3:1 | a3:4 | bb3:2 d4:2 | c4:2 g3:2 | a3:4 | _a3:4
+pad: block 3
+deep: bass
+keys: arp 0 2 3 4 5 4 3 2 by 0.5
+
+form intro theme answer bridge full rest

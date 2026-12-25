@@ -3,6 +3,8 @@ extends VBoxContainer
 
 const SAMPLES := {"Master": "turn.done", "Effects": "state.stamp", "Interface": "ui.confirm"}
 
+var _now := Kit.para("", 16)
+
 func _ready() -> void:
 	add_theme_constant_override("separation", 14)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -15,6 +17,16 @@ func _ready() -> void:
 		Sound.hush = on
 		Sound.save())
 	add_child(away)
+	add_child(Kit.gap(4))
+	add_child(Kit.heading(Kit.t("sound.now")))
+	add_child(_now)
+	add_child(Kit.dim(Kit.t("music.folder.about")))
+	add_child(Kit.row([Kit.button(Kit.t("music.folder"), func() -> void: OS.shell_open(ProjectSettings.globalize_path(MusicDirector.FOLDER))), Kit.fill()]))
+	Sound.music.changed.connect(_playing)
+	_playing()
+
+func _playing() -> void:
+	_now.text = Sound.music.line()
 
 func _slider(bus: String) -> Control:
 	var value := Kit.fixed(Kit.number(I18n.percent(Sound.volume[bus], 0)), 58)

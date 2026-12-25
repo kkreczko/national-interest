@@ -1,0 +1,52 @@
+title For Those Who Did Not Return
+mood mourning
+tempo 50
+meter 4
+key A minor
+loud -29
+
+voice line cello level=0 send=0.55 pan=0.1
+voice wood clarinet level=-1 send=0.6 pan=-0.25
+voice pad soft level=-6 low=a2 high=c5 send=0.6
+voice souls choir level=-6 low=e3 high=e5 send=0.75
+voice deep basses level=-9 low=c2 send=0.35
+voice toll bell level=-10 note=a3 send=0.6 pan=-0.1
+voice keys piano level=-6 low=a2 ring=2 send=0.5
+
+section alone
+dyn 0.4 0.42
+chords Am | Am
+toll: x:4 | r:4
+pad: block 3
+
+section grave
+dyn 0.42 0.55
+chords Am | F | C | G/B | Am | Dm | Esus4:2 E:2 | Am
+line: a3:2 e4:2 | d4:1 c4:3 | c4:2 g3:2 | b3:4 | c4:2 a3:2 | a3:1 d4:3 | b3:2 g#3:2 | a3:4
+pad: block 3
+deep: bass
+toll: x:4 | r:4 | r:4 | r:4 | x:4 | r:4 | r:4 | r:4
+
+section names
+dyn 0.45 0.6
+chords F | C/E | Dm | Am | F | C | Dm/F | E
+wood: a4:3 c5:1 | g4:4 | f4:2 a4:2 | e4:4 | c5:2 a4:2 | g4:2 e4:2 | d4:2 f4:2 | e4:2 g#4:2
+souls: block 3
+deep: bass
+keys: arp 0 2 4 2 by 1
+
+section grave2 like grave
+dyn 0.6 0.5
+souls: block 4
+pad: -
+wood: e4:4 | f4:4 | g4:2 e4:2 | d4:4 | e4:4 | f4:4 | e4:4 | e4:4
+
+section leave
+dyn 0.45 0.35
+chords F | C/E | Dm | Am | Dm | Esus4 | Am | Am
+line: c4:3 a3:1 | g3:4 | f3:2 a3:2 | e3:4 | d3:2 f3:2 | e3:4 | a3:4 | _a3:4
+pad: block 3
+deep: bass
+toll: r:4 | r:4 | r:4 | r:4 | r:4 | r:4 | x:4 | r:4
+
+form alone grave names grave2 leave

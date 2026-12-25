@@ -1,0 +1,58 @@
+title Quiet Ministries
+mood calm
+tempo 60
+meter 4
+key G major, with a flat seventh
+loud -29
+
+voice pad soft level=-6 low=b2 high=d5 send=0.6
+voice deep basses level=-11 low=c2 send=0.3
+voice keys piano level=-2 low=b3 ring=3 send=0.4
+voice harp harp level=-7 low=a2 ring=2 send=0.45 pan=0.3
+voice wood clarinet level=-1 send=0.5 pan=-0.2
+voice line cello level=-1 send=0.5 pan=0.15
+voice glass vibraphone level=-10 send=0.6 pan=0.4
+
+section open
+dyn 0.35 0.4
+chords Gadd9 | Gadd9 | Cmaj7 | Cmaj7
+keys: arp 0 2 4 3 5 4 3 2 by 0.5
+pad: block 3
+
+section morning
+dyn 0.4 0.5
+chords Gadd9 | Em7 | Cmaj7 | Dsus4 | G/B | C | Am7 | Dsus4
+wood: r:1 b4:1 d5:2 | b4:3 a4:1 | g4:2 e4:2 | a4:4 | r:1 b4:1 d5:1 e5:1 | e5:2 c5:2 | c5:2 a4:2 | a4:2 g4:2
+pad: block 3
+deep: bass
+harp: arp 0 2 3 5 4 3 2 . by 0.5
+
+section papers
+dyn 0.42 0.5
+chords Em7 | Bm7 | Cmaj7 | G/B | Am7 | Em7 | Fmaj7 | Dsus4:2 D:2
+line: e3:2 g3:2 | f#3:3 d3:1 | e3:2 g3:2 | d3:4 | c4:2 a3:2 | b3:3 g3:1 | a3:2 c4:2 | a3:4
+pad: block 3
+keys: arp 0 . 2 3 . 4 3 . by 0.5
+glass: r:4 | r:2 d5:2 | r:4 | r:2 b5:1 g5:1 | r:4 | r:2 e5:2 | r:4 | r:2 a5:2
+
+section window
+dyn 0.35 0.42
+chords Cmaj7 | G/B | Am7 | Gadd9 | Cmaj7 | G/B | Fmaj9 | Dsus4
+keys: e5:1.5 g5:0.5 b4:2 | d5:3 r:1 | c5:1.5 e5:0.5 g4:2 | a4:3 r:1 | e5:1.5 g5:0.5 b5:2 | g5:2 d5:2 | e5:2 c5:2 | d5:4
+harp: arp 0 2 4 5 4 2 3 2 by 0.5
+pad: block 3
+
+section evening like morning
+dyn 0.5 0.4
+wood: -
+line: r:1 b3:1 d4:2 | b3:3 a3:1 | g3:2 e3:2 | a3:4 | r:1 b3:1 d4:1 e4:1 | e4:2 c4:2 | c4:2 a3:2 | a3:2 g3:2
+keys: r:2 d5:2 | r:2 g4:2 | r:2 b4:1 c5:1 | r:2 d5:2 | r:2 g4:2 | r:2 g4:1 e4:1 | r:2 e4:2 | r:4
+
+section close
+dyn 0.42 0.35
+chords Cmaj7 | G/B | Am7 | Dsus4
+wood: e4:2 g4:2 | d5:3 b4:1 | c5:2 g4:2 | a4:4
+pad: block 3
+keys: arp 0 2 4 3 5 4 3 2 by 0.5
+
+form open morning papers window evening papers close
