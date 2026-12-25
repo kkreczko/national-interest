@@ -187,6 +187,18 @@ Left open by the economy's final report, for a third round after the stock marke
 - Scenarios left out until the mechanisms exist: one world currency (the game has a common currency only for the euro), Black Thursday (needs bubbles and margin debt from the stock market).
 - `EconX::collect_arms()` is not called by `ni-military` yet: finished arms orders stay in the depot. It belongs in `upkeep.rs::gear` and goes with the second round of conflicts.
 
+### State of the queue (25.12.2026, evening)
+
+Done and merged since the morning: the scenario library, drafts from a question, and the second stage of the state that runs itself (skills in eight fields, standing committees, committees of inquiry, the `pin` flag of scenario steps). In progress: the stock market and public health.
+
+Left open by the second stage of the state that runs itself:
+- Committees of inquiry come out at 0.45–0.52 a year in parliamentary states on two seeds of twelve years, against 0.63 for the Bundestag and 0.7–3.5 elsewhere: the lower end. Almost all of them concern corruption, scandals, the services and the previous government; an epidemic opened none, banks, shortages and the use of force a few at most. A lost battle opens none, only a finished war.
+- The share of deputies that can force an inquiry in eight states was written from memory and has no source in `data/SOURCES.md` yet. For states without a free parliament there is nothing to compare the frequency with.
+- Turkey on seed 2 ends twenty years with a debt of 98–100% of GDP under ministers against 76–84% otherwise; seed 1 shows no such gap. Two seeds do not settle whether the finance minister borrows too easily.
+- The spread between two runs of the same state reaches seven points of approval, mostly from waves of refugees and unemployment, so run-against-algorithm tables need more seeds before they prove anything.
+- Constants of skills, the taste of the head of government in appointments and the strength of committee amendments are estimates, not measurements.
+- Screenshots of the pin button in the scenario editor and of the committee reading next to a bill were never taken.
+
 ## Playability: explanations everywhere, a tutorial, guidance (approved 24.12.2026)
 
 Today only the figures of the top bar say what they are and where they came from (`world.explain`). The rest of the client has a few dozen plain tooltips, no glossary, no tutorial and no list of what needs attention, although the server already keeps chains of causes.

@@ -104,6 +104,8 @@
  "event.people.interest_fate_quiet.title": "Spokojne odejście: {who}",
  "event.people.interest_fate_trial.body": "Bez urzędu nie ma ochrony. Nowa władza wszczyna śledztwo ({country}).",
  "event.people.interest_fate_trial.title": "Przeszłość wraca: {who}",
+ "event.people.interest_filed.body": "Termin minął bez decyzji głowy państwa, więc kancelaria sama złożyła oświadczenie. Wpisała tylko to, co było już w aktach.",
+ "event.people.interest_filed.title": "Kancelaria złożyła oświadczenie majątkowe",
  "event.people.interest_fined.body": "Bez więzienia, ale z utratą urzędu ({country}). Majątek przejęty przez państwo: {amount}.",
  "event.people.interest_fined.title": "Wyrok za korupcję: {who}",
  "event.people.interest_frozen.body": "Sankcje objęły prywatne konta i nieruchomości ({country}). Wartość: {amount}.",

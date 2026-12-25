@@ -186,6 +186,29 @@ fn a_clean_leader_reaches_the_cell() {
     assert!(before > 0.0);
 }
 
+fn silent(rein: Rein) -> (usize, usize, Option<bool>) {
+    let mut e = begin(23);
+    let c = id("POL");
+    play(&mut e, c);
+    e.world.country_mut(c).politics.cabinet.reins.insert("justice".into(), rein);
+    for _ in 0..15 {
+        let b = boss(&e, c);
+        let u = income_unit(&e.world, c);
+        if e.world.person(b).fortune.hidden() < 5.0 * u { let x = e.world.person_mut(b); purse::add(&mut x.fortune, Asset { kind: AssetKind::Cash, place: c, value: 20.0 * u, declared: false, trace: 0.2, dirty: 0.5, frozen: None }); purse::settle(x); }
+        e.step_month(&[]);
+    }
+    let n = |k: &str| e.world.events.iter().filter(|x| x.key == k).count();
+    (n("people.interest_undeclared"), n("people.interest_filed"), e.world.interest.lands[c.i()].filed.map(|f| f.1))
+}
+
+#[test]
+fn a_delegated_office_files_the_declaration_a_silent_leader_owes() {
+    let (mine, run) = (silent(Rein::Mine), silent(Rein::Run));
+    println!("mine {mine:?} run {run:?}");
+    assert!(mine.0 >= 1 && mine.1 == 0, "a leader who keeps justice and stays silent is asked in public");
+    assert!(run.0 == 0 && run.1 >= 1 && run.2 == Some(false), "the office files the cautious declaration itself");
+}
+
 #[test]
 fn a_lost_office_ends_in_exile_or_court() {
     let mut e = begin(19);
