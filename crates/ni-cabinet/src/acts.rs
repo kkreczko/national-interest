@@ -213,6 +213,14 @@ fn from_above(w: &World, data: &GameData, cmd: &Command) -> Vec<(CountryId, Stri
     }
 }
 
+fn delivered(w: &mut World) {
+    let d = &w.diplomacy;
+    let fresh = [d.offers.last().map(|o| (o.to, format!("offer:{}", o.id), levers::offer(w, o))), d.threats.last().map(|t| (t.to, format!("threat:{}", t.id), levers::threat(w, t)))];
+    for (to, id, keys) in fresh.into_iter().flatten() {
+        if to.i() < w.countries.len() && w.country(to).played() && !w.country(to).politics.cabinet.mail.iter().any(|m| m.0 == id) { w.country_mut(to).politics.cabinet.mail.push((id, keys)); }
+    }
+}
+
 pub fn seen(w: &mut World, ctx: &Ctx, cmd: &Command) {
     for (c, lever) in from_above(w, ctx.data, cmd) {
         if c.i() >= w.countries.len() || !w.country(c).played() { continue; }
@@ -224,6 +232,7 @@ pub fn seen(w: &mut World, ctx: &Ctx, cmd: &Command) {
         for id in stale { close(w, c, id, ReferralState::Void); }
     }
     if cmd.action.starts_with("god.") { return; }
+    if cmd.action.starts_with("nations.") { delivered(w); }
     if cmd.actor.i() >= w.countries.len() || !w.country(cmd.actor).played() { return; }
     let (c, date) = (cmd.actor, w.date);
     if cmd.source == Source::Algorithm {
@@ -260,7 +269,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let gone: Vec<u32> = w.country(c).politics.bills.iter().filter(|b| matches!(b.stage, BillStage::Rejected | BillStage::Withdrawn)).map(|b| b.id).collect();
     let mail = levers::mail(w, c);
     let b = &mut w.country_mut(c).politics.cabinet;
-    b.pins.retain(|p| p.bill.is_none_or(|x| !gone.contains(&x)));
+    for p in &mut b.pins { if p.bill.is_some_and(|x| gone.contains(&x)) { p.bill = None; } }
     b.mail = mail;
     let open: Vec<Referral> = b.open().cloned().collect();
     for m in open {

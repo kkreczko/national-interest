@@ -131,17 +131,26 @@ fn no_holder_ever_changes_a_pinned_lever() {
 #[test]
 fn a_refused_proposal_stays_refused_when_it_comes_back() {
     let (mut e, c) = engine(15, "POL", "run");
+    let foreign = |e: &mut Engine, rein: &str| act(e, c, "cabinet.field", json!({"field": "foreign", "rein": rein}));
+    foreign(&mut e, "mine");
     let from = id("KOR");
     let send = |e: &mut Engine, id: u32| {
         let until = e.world.date.plus(6);
         e.world.diplomacy.offers.push(Offer { id, from, to: c, what: OfferKind::Treaty { treaty: TreatyKind::NonAggression, secret: false }, until });
     };
     send(&mut e, 90_001);
+    months(&mut e, 1);
     act(&mut e, c, "nations.reply", json!({"offer": 90_001, "accept": false}));
     assert!(cabinet(&e, c).pinned("treaty:KOR:non_aggression"), "{:?}", cabinet(&e, c).pins);
+    foreign(&mut e, "run");
     send(&mut e, 90_002);
     months(&mut e, 4);
     assert!(!e.world.diplomacy.treaty(from, c, TreatyKind::NonAggression));
+    let sender = id("MNG");
+    e.execute(Command::new(sender, Source::Algorithm, "nations.treaty", json!({"country": "POL", "kind": "non_aggression"}))).expect("proposal");
+    let offer = e.world.diplomacy.offers.iter().find(|o| o.from == sender && o.to == c).expect("offer").id;
+    act(&mut e, c, "nations.reply", json!({"offer": offer, "accept": false}));
+    assert!(cabinet(&e, c).pinned("treaty:MNG:non_aggression"), "{:?}", cabinet(&e, c).pins);
     assert!(!cabinet(&e, c).deeds.iter().any(|d| d.action == "nations.reply" && d.params["offer"].as_f64() == Some(90_002.0)));
 }
 
