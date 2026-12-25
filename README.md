@@ -77,6 +77,16 @@ The top bar shows what limits you:
 - **covert points**: the capacity of your services for secret operations;
 - **approval**, **stability**, growth, inflation and unemployment: the consequences.
 
+### The state runs itself, and you are in command
+
+You do not have to steer every system. The government is split into thirteen fields (state finances, the economy, energy, foreign affairs, defence, the general staff, the interior, justice, health, education and others), each held by a minister or commander who is a simulated person. In **Cabinet > Who runs what** you choose for every field, or for all at once:
+
+- **mine**: nothing moves in that field unless you move it;
+- **ask me**: the holder prepares decisions and brings them to you;
+- **run it**: the holder decides and reports.
+
+Whatever you set with your own hand is pinned. Ministers plan around a pin and never change it; one who thinks you are wrong can warn you with what it will cost, ask to be relieved, resign or talk to the press. You can also give the government ranked priorities, standing instructions and limits ("no new or higher taxes", "defence never below 3% of GDP"). **Needs you** lists the matters that wait for you with a deadline, the reason they came to you and what happens if you do not answer; **Report** tells you every month what was done in your name. Wars, a change of regime, rigged elections and troops abroad never happen without your word.
+
 ### Finding out why
 
 Rest the pointer on a figure, a term, a person or an action and a card opens: what it is, the parts it is made of with their values, the chain of reasons behind a change, what it in turn affects, and the levers you have, as buttons that take you there. Words inside a card are links to further cards, so you can follow a deficit down to pensions and from pensions to the retirement age without leaving the screen. A card stays when the pointer rests on it for half a second or when you press T; Esc closes the last one. For other states a card shows what your services know: an exact figure, an estimate with its range, or nothing. So far the top bar and the Cabinet, Economy and Finances panels are covered; the rest follows.
