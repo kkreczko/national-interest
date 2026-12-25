@@ -172,7 +172,7 @@ fn main() {
             if let Some((sea, kind, hits, loss, ransom, days)) = k.risk && m < k.months { let n = node(sea).expect("sea"); let since = e.world.date; e.world.endanger(Danger { hits, loss, ransom, days, ..Danger::new(LaneSpot::Node(n), kind, None, since) }); }
             if m == k.months { for i in &shut { e.world.network.edges[*i].damage = 0.0; } scale(&mut e, true); }
             e.step_month(&[]);
-            why(&e.world, &data);
+            why(&e.world, &data); trail(&e.world, &data);
             if !(m < 4 || m % 3 == 2) { continue; }
             let (a, b) = (&quiet[m], look(&e));
             let pct = |x: f64, y: f64| format!("{:+.1}", (y / x.max(1e-12) - 1.0) * 100.0);

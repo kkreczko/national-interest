@@ -176,6 +176,26 @@ pub fn ship(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, frozen: bool) {
 
 pub fn contract_price(w: &World, from: CountryId, to: CountryId, g: usize) -> Option<f64> { w.trade.contracts.iter().find(|k| k.from == from && k.to == to && k.good.i() == g && k.until > w.date).map(|k| k.price) }
 
+fn ration(w: &World, own: &[f64]) -> Vec<f64> {
+    let edges = &w.network.edges;
+    let room: Vec<f64> = edges.iter().zip(own).map(|(e, o)| {
+        let hard = if e.narrow || matches!(e.mode, Mode::PipelineOil | Mode::PipelineGas | Mode::Power) { 1.0 } else { 1.4 };
+        let all = e.capacity * net::usable(e) * hard;
+        (all - o).max(0.2 * all)
+    }).collect();
+    let mut part = vec![1.0f64; edges.len()];
+    for _ in 0..3 {
+        let mut use_ = vec![0.0; edges.len()];
+        for r in w.trade.routes.iter().filter(|r| r.load > 0.0) {
+            let gwh = if r.cargo == Cargo::Liquid { 11.63 } else { 14.5 };
+            let kt = net::wanted(r) * r.edges.iter().map(|e| part[*e as usize]).fold(1.0, f64::min);
+            for e in &r.edges { use_[*e as usize] += net::edge_flow(edges[*e as usize].mode, kt, gwh); }
+        }
+        for ((p, u), c) in part.iter_mut().zip(use_).zip(&room) { if u > 0.0 { *p = (p.max(1e-3) * c / u).min(1.0); } else if *c <= 0.0 { *p = 0.0; } }
+    }
+    part
+}
+
 pub(crate) fn load_network(w: &mut World, frozen: bool) {
     let mut use_ = vec![0.0; w.network.edges.len()];
     for r in &w.trade.routes {
@@ -187,12 +207,15 @@ pub(crate) fn load_network(w: &mut World, frozen: bool) {
     let mut cap = vec![0.0; n];
     for e in &w.network.edges { if matches!(e.mode, Mode::Road | Mode::Rail) { for x in [e.a, e.b] { if (x as usize) < n { cap[x as usize] += e.capacity * net::usable(e); } } } }
     let ship: Vec<f64> = (0..n).map(|r| { let s = w.region(RegionId(r as u16)).econ.shipped; (s[0] + s[1]) * WEEKS_PER_YEAR / 1000.0 }).collect();
+    let mut own = vec![0.0; w.network.edges.len()];
     for (i, e) in w.network.edges.iter().enumerate() {
-        if matches!(e.mode, Mode::Road | Mode::Rail) { for x in [e.a, e.b] { let x = x as usize; if x < n && cap[x] > 0.0 { use_[i] += 0.5 * ship[x] * e.capacity * net::usable(e) / cap[x]; } } }
+        if matches!(e.mode, Mode::Road | Mode::Rail) { for x in [e.a, e.b] { let x = x as usize; if x < n && cap[x] > 0.0 { own[i] += 0.5 * ship[x] * e.capacity * net::usable(e) / cap[x]; } } }
     }
+    for (u, o) in use_.iter_mut().zip(&own) { *u += o; }
     for (e, u) in w.network.edges.iter_mut().zip(use_) { let l = if e.capacity > 0.0 { u / e.capacity } else { 0.0 }; e.load += (l - e.load) * 0.5; }
     if frozen { return; }
     lanes::queue(w, 365.0 / WEEKS_PER_YEAR);
+    let part = ration(w, &own);
     let edges = &w.network.edges;
     let queue = &w.lanes.queue;
     let regions = w.network.regions;
@@ -204,8 +227,7 @@ pub(crate) fn load_network(w: &mut World, frozen: bool) {
         for i in &r.edges {
             let e = &edges[*i as usize];
             let u = net::usable(e);
-            let hard = if e.narrow || matches!(e.mode, Mode::PipelineOil | Mode::PipelineGas | Mode::Power) { 1.0 } else { 1.4 };
-            open = open.min(if u <= 0.0 { 0.0 } else { (r.open.max(0.03) * (hard * u / e.load.max(1e-6)).min(1.25)).clamp(0.02, 1.0) });
+            open = open.min(if u <= 0.0 { 0.0 } else { part[*i as usize].max(0.02) });
             cost += net::edge_cost(r.cargo, e, regions).unwrap_or(0.0) * if e.mode == Mode::Sea { rate[lanes::class(r.cargo)] } else { 1.0 } * (1.0 + 1.2 * (e.load / u.max(0.05) - 0.9).clamp(0.0, 1.8)) + lanes::demurrage(queue.get(*i as usize).copied().unwrap_or(0.0));
         }
         r.open = if open <= 0.0 { 0.0 } else { r.open + (open - r.open) * 0.35 };
