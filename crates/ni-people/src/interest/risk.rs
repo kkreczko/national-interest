@@ -148,7 +148,7 @@ fn declarations(w: &mut World, ctx: &Ctx) {
             note_wealth(w, p, Some(E::Country(c)));
             open(w, ctx, c, p, "declaration", 0.3);
         }
-        if let Some(p) = boss.filter(|_| !played(w, c)) { let open = w.person(p).fortune.hidden() < u; w.interest.lands[c.i()].filed = Some((now, open)); }
+        if let Some(p) = boss.filter(|p| !played(w, c) || w.country(c).steered("justice") && w.person(*p).fortune.hidden() < u) { let open = w.person(p).fortune.hidden() < u; w.interest.lands[c.i()].filed = Some((now, open)); }
         else if boss.is_some() { secret_event(w, c, "people.interest_declare", 40.0, args! {"country" => E::Country(c)}, &[]); }
     }
 }
