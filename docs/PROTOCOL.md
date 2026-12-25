@@ -291,7 +291,7 @@ Actions: `cabinet.field {field, rein}`, `all {rein: mine|ask|run|usual}`, `relea
 
 A pin outlives a lost vote in the chamber. An answer given through `cabinet.answer` to a foreign proposal or threat pins its lever as well; a policy changed with the leader's consent is left alone for two years. `god.pact`, `god.border`, `god.regime` and `editor.set` on a policy move pins like the hand of the player.
 
-When the justice field is not `mine`, the leader's office files the yearly declaration of assets if there is nothing hidden to declare; a leader with a hidden fortune still has to decide in person.
+When the justice field is not `mine`, the leader's office files the yearly declaration of assets if there is nothing hidden to declare; a leader with a hidden fortune is asked first (`people.interest_declare`), and if the deadline passes in silence the office files the cautious declaration that leaves the hidden part out, as the offices of unplayed leaders do, and says so in a secret event (`people.interest_filed`). Such a declaration can be probed like any other. Only a leader who keeps justice as `mine` and stays silent gets the public `people.interest_undeclared`.
 
 Rebels at home belong to the interior ministry (strategy, militias, amnesty, offers), mercenaries and troops abroad to defence, backing of foreign movements to the services, naming a sponsor and calming a border dispute to foreign affairs. All but cutting support, dismissing mercenaries and calming a dispute count as grave, so with `ask` they go to the leader; autonomy, a share of power and troops abroad go to the leader even with `run`, and independence or a border clash is never carried out without an answer.
 

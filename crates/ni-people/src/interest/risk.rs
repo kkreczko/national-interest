@@ -157,6 +157,11 @@ fn missing(w: &mut World) {
     for c in w.country_ids() {
         if !played(w, c) || w.interest.lands[c.i()].filed.is_some_and(|f| now.months_since(f.0) <= 6) { continue; }
         let Some(p) = leader(w, c) else { continue };
+        if w.country(c).steered("justice") {
+            w.interest.lands[c.i()].filed = Some((now, false));
+            secret_event(w, c, "people.interest_filed", 30.0, args! {"country" => E::Country(c)}, &[]);
+            continue;
+        }
         let rot = 1.0 - w.country(c).society.trust;
         let pr = &mut w.country_mut(c).services.pressure;
         pr.scandal = clamp01(pr.scandal + 0.12 * (1.0 - 0.5 * rot));

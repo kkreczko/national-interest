@@ -104,6 +104,8 @@
  "event.people.interest_fate_quiet.title": "A former leader leaves in peace: {who}",
  "event.people.interest_fate_trial.body": "Without office there is no protection. The new government has opened an investigation ({country}).",
  "event.people.interest_fate_trial.title": "The past catches up: {who}",
+ "event.people.interest_filed.body": "The deadline passed without a word from the head of state, so the office filed the declaration itself. It lists only what was already on record.",
+ "event.people.interest_filed.title": "The office filed the asset declaration",
  "event.people.interest_fined.body": "No prison, but office is lost ({country}). Property taken by the state: {amount}.",
  "event.people.interest_fined.title": "Convicted of corruption: {who}",
  "event.people.interest_frozen.body": "Sanctions have reached private accounts and property ({country}). Value: {amount}.",
