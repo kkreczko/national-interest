@@ -4,7 +4,7 @@ use ni_core::{model::climate::*, prelude::*};
 use DisasterKind::*;
 
 const SKY: [&str; 4] = ["drought", "rain", "heat", "frost"];
-const VEIL: [(f64, f64); 6] = [(3.0, 0.0), (4.0, 0.02), (5.0, 0.1), (6.0, 0.5), (7.0, 1.0), (8.0, 4.0)];
+const VEIL: [(f64, f64); 6] = [(3.0, 0.0), (4.0, 0.02), (5.0, 0.1), (6.0, 0.5), (7.0, 0.7), (8.0, 4.0)];
 const VEIL_MONTHS: f64 = 12.0;
 
 pub fn powers() -> Vec<Power> {
