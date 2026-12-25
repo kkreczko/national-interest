@@ -23,7 +23,7 @@ pub fn weigh(w: &World, m: &Movement, terms: &str) -> Vec<(&'static str, f64)> {
 pub fn guarded(w: &World, c: CountryId) -> bool { w.orgs.missions.iter().any(|x| x.host == c && x.ended.is_none()) }
 pub fn willing(w: &World, m: &Movement, terms: &str) -> f64 { weigh(w, m, terms).iter().map(|x| x.1).sum() }
 
-fn told(w: &World, m: &Movement, key: &str, big: f64, cause: CauseId) -> Event {
+pub fn told(w: &World, m: &Movement, key: &str, big: f64, cause: CauseId) -> Event {
     let years = (f64::from(w.date.months_since(m.opened.unwrap_or(m.founded))) / 12.0).round();
     Event::new(key, big).country(m.home).entity(E::Region(m.bases[0].region)).cause(cause).args(args! {"name" => m.name.clone(), "country" => cref(m.home), "region" => E::Region(m.bases[0].region), "years" => years, "dead" => (m.killed() / 100.0).round() * 100.0})
 }
@@ -91,7 +91,7 @@ pub fn founded(w: &mut World, ctx: &Ctx, ch: &Change) {
     }
 }
 
-fn victory(w: &mut World, ctx: &Ctx, i: usize) {
+pub fn victory(w: &mut World, ctx: &Ctx, i: usize) {
     let m = w.conflict.movements[i].clone();
     let c = m.home;
     let cause = w.cause(None, "cause.conflict.victory", args! {"name" => m.name.clone(), "country" => cref(c)}, false);

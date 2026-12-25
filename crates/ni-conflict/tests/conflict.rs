@@ -1,4 +1,4 @@
-use ni_conflict::{ConflictSystem, border, ends, facts, fight, onset};
+use ni_conflict::{ConflictSystem, border, ends, facts, fight, god, onset};
 use ni_core::prelude::*;
 use std::sync::{Arc, OnceLock};
 
@@ -16,7 +16,8 @@ fn the_world_starts_with_the_conflicts_of_its_year() {
     for m in w.conflict.movements.iter().filter(|m| m.alive()) {
         assert!(!m.bases.is_empty() && m.bases.iter().all(|b| w.owner(b.region) == m.home), "{} has no ground", m.name);
         assert!(m.leader.is_some_and(|p| w.person(p).active()), "{} has no leader", m.name);
-        assert!(m.name.contains('|') || !m.name.is_empty());
+        assert!(!m.name.is_empty() && w.conflict.movements.iter().filter(|x| x.name == m.name).count() == 1, "{} is not a name of its own", m.name);
+        assert!(!m.name.split('|').any(|x| x.rsplit(' ').next().is_some_and(|k| k.parse::<u32>().is_ok())), "{} ends with a serial number", m.name);
     }
 }
 
@@ -151,4 +152,59 @@ fn a_saved_world_keeps_its_wars() {
     let bytes = e.save().unwrap();
     let back = Engine::load(data(), systems(), Box::new(Idle), &bytes).unwrap();
     assert_eq!(serde_json::to_string(&e.world.conflict).unwrap(), serde_json::to_string(&back.world.conflict).unwrap());
+}
+
+#[test]
+fn an_observer_can_raise_support_and_end_a_movement() {
+    let (d, sys) = (data(), systems());
+    let mut e = world(4);
+    let (pl, ru, us) = (id(&e.world, "POL"), id(&e.world, "RUS"), id(&e.world, "USA"));
+    let r = e.world.country(pl).regions.iter().find(|r| r.id != e.world.country(pl).capital).unwrap().id;
+    let cause = e.world.cause(None, "cause.history", args! {}, false);
+    let ctx = |e: &Engine| Ctx { data: &d, seed: 4, tick: e.tick(), systems: &sys };
+    let c = ctx(&e);
+    let m = god::raise(&mut e.world, &c, Band::Insurgency, &[r], 4000.0, Some(ru), cause).unwrap();
+    assert!(god::raise(&mut e.world, &c, Band::Mercenary, &[r], 4000.0, None, cause).is_err());
+    assert!(god::support(&mut e.world, m, pl, god::Help::State { men: 100.0 }, cause).is_err());
+    god::support(&mut e.world, m, us, god::Help::State { men: 3000.0 }, cause).unwrap();
+    assert_eq!(e.world.conflict.get(m).unwrap().backing.len(), 2);
+    for _ in 0..6 { e.step_month(&[]); }
+    let x = e.world.conflict.get(m).unwrap();
+    assert!(x.alive() && x.fighters > 1500.0 && x.killed() > 0.0, "{} fighters, {} dead", x.fighters, x.killed());
+    god::support(&mut e.world, m, ru, god::Help::Nothing, cause).unwrap();
+    assert!(e.world.conflict.get(m).unwrap().backing.iter().all(|b| b.country != ru));
+    let c = ctx(&e);
+    god::stop(&mut e.world, &c, m, "defeat", cause).unwrap();
+    assert!(!e.world.conflict.get(m).unwrap().alive());
+    assert!(god::stop(&mut e.world, &c, m, "defeat", cause).is_err());
+    for (iso, months, outcome) in [("ITA", 12, "victory"), ("ESP", 3, "power_sharing"), ("CAN", 3, "ceasefire")] {
+        let c = ctx(&e);
+        let state = id(&e.world, iso);
+        let m = god::civil_war(&mut e.world, &c, state, 0.3, cause).unwrap();
+        for _ in 0..months { e.step_month(&[]); }
+        let x = e.world.conflict.get(m).unwrap();
+        assert!(x.held > 0.1 && (months < 12 || x.phase == Course::War), "{iso}: {:?} holds {}, {} dead", x.phase, x.held, x.killed());
+        let c = ctx(&e);
+        assert!(god::pacify(&mut e.world, &c, state, outcome, cause) >= 1);
+        assert!(!e.world.conflict.get(m).unwrap().phase.armed(), "{iso} still fights after {outcome}");
+        e.step_month(&[]);
+    }
+}
+
+#[test]
+fn a_war_begun_and_ended_by_hand_stays_ended() {
+    let (d, sys) = (data(), systems());
+    let mut e = Engine::new(data(), systems(), Box::new(ni_nations::Strategist), 5, "en");
+    let (a, b) = (id(&e.world, "AZE"), id(&e.world, "ARM"));
+    let cause = e.world.cause(None, "cause.history", args! {}, false);
+    let c = Ctx { data: &d, seed: 5, tick: e.tick(), systems: &sys };
+    ni_nations::war::declare(&mut e.world, &c, a, b, "punish", vec![], cause);
+    let open = |e: &Engine| e.world.wars.iter().filter(|x| x.until.is_none() && x.attackers.contains(&a) && x.defenders.contains(&b)).count();
+    assert_eq!(open(&e), 1);
+    e.step_month(&[]);
+    let i = e.world.wars.iter().rposition(|x| x.attackers.contains(&a) && x.defenders.contains(&b)).unwrap();
+    ni_nations::god::end(&mut e.world, i, "status_quo", a);
+    assert_eq!(open(&e), 0);
+    for _ in 0..18 { e.step_month(&[]); }
+    assert_eq!(open(&e), 0, "the war began again");
 }

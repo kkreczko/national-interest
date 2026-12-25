@@ -83,7 +83,7 @@ pub fn ferment(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
     }
 }
 
-pub fn name(w: &World, d: &GameData, band: Band, leader: Option<PersonId>, rng: &mut Rng) -> String {
+pub fn name(w: &World, d: &GameData, band: Band, leader: Option<PersonId>, place: RegionId, rng: &mut Rng) -> String {
     let list = &book(d).names[band.id()];
     let last = |l: &str| leader.map_or(String::new(), |p| spelled(&w.person(p).last, l).to_string());
     let months = &book(d).names["months"];
@@ -93,7 +93,9 @@ pub fn name(w: &World, d: &GameData, band: Band, leader: Option<PersonId>, rng: 
         let out = both(|l| spelled(raw, l).replace("{last}", &last(l)).replace("{day}", &day.to_string()).replace("{month}", spelled(month, l)));
         if !w.conflict.movements.iter().any(|m| m.name == out) { return out; }
     }
-    both(|l| format!("{} {}", spelled(&list[0], l).replace("{day}", "1").replace("{month}", spelled(&months[4], l)).replace("{last}", &last(l)), w.conflict.movements.len() + 1))
+    let turn = w.conflict.next as usize;
+    let branch = |k: usize| both(|l| format!("{} – {}", spelled(&list[(turn + k) % list.len()], l).replace("{day}", "1").replace("{month}", spelled(&months[4], l)).replace("{last}", &last(l)), w.name(d, E::Region(place), l)));
+    (0..list.len()).map(branch).find(|x| !w.conflict.movements.iter().any(|m| m.name == *x)).unwrap_or_else(|| both(|l| format!("{} {}", spelled(&branch(0), l), turn)))
 }
 pub fn head(w: &mut World, ctx: &Ctx, band: Band, c: CountryId, r: RegionId, rng: &mut Rng) -> PersonId {
     let role = match band { Band::Cartel => Role::Criminal, Band::Jihadist => Role::Cleric, Band::Militia | Band::Mercenary => Role::Officer, _ => Role::Activist };
@@ -106,7 +108,7 @@ pub fn head(w: &mut World, ctx: &Ctx, band: Band, c: CountryId, r: RegionId, rng
 }
 pub fn found(w: &mut World, ctx: &Ctx, band: Band, c: CountryId, regions: Vec<RegionId>, men: f64, arms: f64, cause: CauseId, rng: &mut Rng) -> u32 {
     let leader = head(w, ctx, band, c, regions[0], rng);
-    let title = name(w, ctx.data, band, Some(leader), rng);
+    let title = name(w, ctx.data, band, Some(leader), regions[0], rng);
     let acc = w.country_mut(c).econ.ledger.open(AccKind::Gang, false);
     let faith = (band == Band::Jihadist).then(|| { let s = &w.region(regions[0]).pop.faith.share; if s[SUNNI] + s[SUNNI + 2] >= s[SUNNI + 1] { SUNNI as u8 } else { SUNNI as u8 + 1 } });
     let state = (band == Band::Separatist).then(|| ni_nations::territory::known(ctx.data, regions[0]).map(|k| k.iso3.clone())).flatten();

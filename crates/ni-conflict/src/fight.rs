@@ -66,48 +66,52 @@ pub fn losses(m: &Movement, x: f64, s: &Counter, f: &Facts) -> [f64; 3] {
     [0.0075 * m.fighters * x.clamp(0.1, 4.0).sqrt() * force * bold * crowd, 0.0055 * m.fighters * edge(m) * bold * crowd * (0.6 + 0.4 * x.min(1.0)), 0.0065 * m.fighters * (0.4 + 2.0 * cruelty(m.band) + 1.5 * harsh(s, f)) * crowd].map(|v| v * DEADLY)
 }
 
+pub fn anchor(w: &mut World, ctx: &Ctx, facts: &[Facts], i: usize, a: &Against) {
+    let m = w.conflict.movements[i].clone();
+    let foe = m.against();
+    let (f, home) = (&facts[foe.i()], &facts[m.home.i()]);
+    let s = w.conflict.stances.get(&foe).copied().unwrap_or_default();
+    let (raw, faith) = standing(w, ctx.data, &m, a);
+    let hold = m.bases.iter().map(|b| b.hold).sum::<f64>() / m.bases.len() as f64;
+    let want = implied(hold, faith, m.band);
+    let tilt = if hold < 0.01 && raw > want { 1.0 } else { (want / raw.max(1e-6)).clamp(0.02, 50.0) };
+    let x = raw * tilt;
+    let n = losses(&m, x, &s, f).map(|v| v * 12.0);
+    let part = 1.0 - (0.006 + 1.35 * n[0] / 12.0 / m.fighters.max(1.0)) / swell(faith);
+    let room = (m.fighters / part.clamp(0.25, 1.0) / (crowd(w, &m, home) * if m.band == Band::Separatist && w.country(m.home).regions.len() == 1 { 0.35 } else { 1.0 }).max(1.0)).clamp(0.005, 200.0);
+    let people: Vec<f64> = m.bases.iter().map(|b| w.region(b.region).pop.total()).collect();
+    let sum = people.iter().sum::<f64>().max(1e-9);
+    let mut probe = Movement { recent: n, ..m.clone() };
+    let drives: Vec<f64> = m.bases.iter().map(|b| if m.band == Band::Separatist { onset::drive(w, ctx.data, b.region) } else { 0.0 }).collect();
+    let (mut low, mut high) = (-2.0, 2.0);
+    for _ in 0..22 {
+        probe.lean = 0.5 * (low + high);
+        let v = m.bases.iter().zip(&people).zip(&drives).map(|((b, k), d)| backing(w.region(b.region), &mood(w, &probe, b, &s, f, *d)) * k).sum::<f64>() / sum;
+        if v < faith { low = probe.lean; } else { high = probe.lean; }
+    }
+    let lean = probe.lean;
+    let grip = m.bases.iter().zip(&people).map(|(b, k)| 1.15 * b.hold * k / (m.fighters * k / sum).max(1.0)).fold(0.35, f64::max);
+    let nation = w.country(m.home).population().max(1e-9);
+    let year = w.date.year();
+    let m = &mut w.conflict.movements[i];
+    m.recent = n;
+    m.held = m.bases.iter().zip(&people).map(|(b, k)| b.hold * k).sum::<f64>() / nation;
+    let long = f64::from(year - m.founded.year()).min(15.0) * 0.6;
+    m.dead = n.map(|v| v * long);
+    (m.odds, m.tilt, m.room, m.lean, m.grip) = (x, tilt, room, lean, grip);
+    m.toll0 = n.iter().sum();
+    if m.phase == Course::Insurgency && m.toll0 >= WAR { m.phase = Course::War; }
+    if m.phase == Course::Insurgency && m.toll0 < OPENED * 0.6 { m.phase = Course::Cells; }
+}
 pub fn warm(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
     let force = deployed(w, facts);
     let mut seen: [Vec<f64>; 4] = Default::default();
     for i in 0..w.conflict.movements.len() {
-        let m = w.conflict.movements[i].clone();
-        let Some(a) = force.get(&m.id) else { continue };
-        let foe = m.against();
-        let (f, home) = (&facts[foe.i()], &facts[m.home.i()]);
-        let s = w.conflict.stances.get(&foe).copied().unwrap_or_default();
-        let (raw, faith) = standing(w, ctx.data, &m, a);
-        let hold = m.bases.iter().map(|b| b.hold).sum::<f64>() / m.bases.len() as f64;
-        let want = implied(hold, faith, m.band);
-        let tilt = if hold < 0.01 && raw > want { 1.0 } else { (want / raw.max(1e-6)).clamp(0.02, 50.0) };
-        let x = raw * tilt;
-        let n = losses(&m, x, &s, f).map(|v| v * 12.0);
-        let frozen = m.phase == Course::Frozen;
-        let part = 1.0 - (0.006 + 1.35 * n[0] / 12.0 / m.fighters.max(1.0)) / swell(faith);
-        let room = (m.fighters / part.clamp(0.25, 1.0) / (crowd(w, &m, home) * if m.band == Band::Separatist && w.country(m.home).regions.len() == 1 { 0.35 } else { 1.0 }).max(1.0)).clamp(0.005, 200.0);
-        let people: Vec<f64> = m.bases.iter().map(|b| w.region(b.region).pop.total()).collect();
-        let sum = people.iter().sum::<f64>().max(1e-9);
-        let mut probe = Movement { recent: n, ..m.clone() };
-        let drives: Vec<f64> = m.bases.iter().map(|b| if m.band == Band::Separatist { onset::drive(w, ctx.data, b.region) } else { 0.0 }).collect();
-        let (mut low, mut high) = (-2.0, 2.0);
-        for _ in 0..22 {
-            probe.lean = 0.5 * (low + high);
-            let v = m.bases.iter().zip(&people).zip(&drives).map(|((b, k), d)| backing(w.region(b.region), &mood(w, &probe, b, &s, f, *d)) * k).sum::<f64>() / sum;
-            if v < faith { low = probe.lean; } else { high = probe.lean; }
-        }
-        let lean = probe.lean;
-        let grip = m.bases.iter().zip(&people).map(|(b, k)| 1.15 * b.hold * k / (m.fighters * k / sum).max(1.0)).fold(0.35, f64::max);
-        let nation = w.country(m.home).population().max(1e-9);
-        let year = w.date.year();
-        if m.band == Band::Cartel { seen[3].push(room.ln()); } else if !frozen { for (l, v) in seen.iter_mut().zip([tilt.ln(), room.ln(), lean]) { l.push(v); } }
-        let m = &mut w.conflict.movements[i];
-        m.recent = n;
-        m.held = m.bases.iter().zip(&people).map(|(b, k)| b.hold * k).sum::<f64>() / nation;
-        let long = f64::from(year - m.founded.year()).min(15.0) * 0.6;
-        m.dead = n.map(|v| v * long);
-        (m.odds, m.tilt, m.room, m.lean, m.grip) = (x, tilt, room, lean, grip);
-        m.toll0 = n.iter().sum();
-        if m.phase == Course::Insurgency && m.toll0 >= WAR { m.phase = Course::War; }
-        if m.phase == Course::Insurgency && m.toll0 < OPENED * 0.6 { m.phase = Course::Cells; }
+        let Some(a) = force.get(&w.conflict.movements[i].id) else { continue };
+        let frozen = w.conflict.movements[i].phase == Course::Frozen;
+        anchor(w, ctx, facts, i, a);
+        let m = &w.conflict.movements[i];
+        if m.band == Band::Cartel { seen[3].push(m.room.ln()); } else if !frozen { for (l, v) in seen.iter_mut().zip([m.tilt.ln(), m.room.ln(), m.lean]) { l.push(v); } }
     }
     w.conflict.spread = seen.map(|v| { let n = v.len().max(1) as f64; let a = v.iter().sum::<f64>() / n; [a, (v.iter().map(|x| (x - a) * (x - a)).sum::<f64>() / n).sqrt()] });
     let grudge: Vec<f64> = w.conflict.movements.iter().map(|m| if m.phase.armed() { let best = crate::ends::TERMS.iter().filter(|t| **t != "independence").map(|t| crate::ends::willing(w, m, t)).fold(f64::MIN, f64::max); (best.max(0.0) + 0.05 + 0.35 * Rng::derive(w.seed, 0, "conflict.grudge", m.id as u64).f()).min(1.5) } else { 0.0 }).collect();
@@ -381,14 +385,16 @@ fn spreading(w: &mut World, ctx: &Ctx, i: usize) {
 fn course(w: &mut World, i: usize, today: Date) {
     let m = w.conflict.movements[i].clone();
     let toll = m.toll();
+    let age = if m.seeded { 240 } else { today.months_since(m.opened.unwrap_or(m.founded)).max(6) };
+    let pace = toll / (1.0 - (11.0f64 / 12.0).powi(age));
     let home = m.home;
     let place = m.bases[0].region;
     let tell = |key: &str, big: f64, m: &Movement| Event::new(key, big).country(home).entity(E::Region(place)).cause(m.cause).args(args! {"name" => m.name.clone(), "country" => cref(home), "region" => E::Region(place), "dead" => m.toll().round(), "share" => (m.held * 100.0).round(), "men" => (m.fighters / 100.0).round() * 100.0});
     if m.phase == Course::Frozen { return; }
     let mut next = m.phase;
     if m.year.iter().sum::<f64>() >= OPENED && m.phase == Course::Cells { next = Course::Insurgency; }
-    if m.phase == Course::Insurgency && toll >= WAR * 1.1 { next = Course::War; }
-    if m.phase == Course::War && toll < WAR * 0.6 { next = Course::Insurgency; }
+    if m.phase == Course::Insurgency && pace >= WAR * 1.1 { next = Course::War; }
+    if m.phase == Course::War && pace < WAR * 0.6 { next = Course::Insurgency; }
     if m.phase == Course::Insurgency && toll < OPENED * 0.5 { next = Course::Cells; }
     if next != m.phase {
         w.conflict.movements[i].phase = next;
