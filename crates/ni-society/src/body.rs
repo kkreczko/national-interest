@@ -18,7 +18,7 @@ const WEIGHT: Row = [0.13, 0.05, 0.60, 0.04, 0.02, 0.02, 0.0, 0.0, 0.08];
 const AIR: Row = [0.18, 0.04, 0.08, 0.28, 0.08, 0.0, 0.0, 0.0, 0.02];
 const WORLD: [f64; 4] = [0.21, 5.5, 0.095, 32.0];
 const CARED: Row = [0.45, 0.35, 0.50, 0.30, 0.60, 0.35, 0.30, 0.25, 0.40];
-const LEARNT: Row = [1.3, 0.9, 0.8, 0.6, 1.0, 0.3, 0.3, 0.4, 0.6];
+const LEARNT: Row = [1.15, 0.8, 0.8, 0.6, 1.7, 0.3, 0.3, 0.4, 0.5];
 const POOR: Row = [0.10, 0.0, 0.10, 0.15, 0.55, 0.10, 0.10, 0.20, 0.20];
 const YEARS: Row = [0.0045, 0.001, 0.0062, 0.005, 0.012, 0.016, 0.004, 0.010, 0.053];
 const OLDER: Row = [1.6, 1.6, 1.3, 1.2, -0.2, 0.0, 0.0, 0.2, 0.9];
@@ -134,6 +134,8 @@ fn drivers(c: &Country, d: &GameData, p: &P) -> BTreeMap<String, f64> {
         .into_iter().map(|(k, v)| (k.to_string(), v)).collect()
 }
 
+pub fn uprooted(c: &Country) -> f64 { let r = &c.society.refuge; ((r.displaced + (0.15 + 0.5 * crate::pact::needy(c)) * r.guests()) / c.population().max(1e-9)).clamp(0.0, 0.6) }
+
 fn expose(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool) {
     let v = drivers(c, d, p);
     let years = now.months_since(c.society.ills.body.since) as f64 / 12.0;
@@ -142,7 +144,7 @@ fn expose(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool) {
     let hidden = |k: &str| { let g = d.find_good(k).map_or(0, |g| g.i()); let h = c.econ.x.shadow.black_market.get(g).copied().unwrap_or(0.0); h / (h + c.econ.demand.get(g).copied().unwrap_or(0.0)).max(1e-12) };
     let poison = hidden("alcohol");
     let (lock, fear) = (c.society.response.lockdown, c.society.response.fear);
-    let moved = c.society.refuge.strain;
+    let moved = uprooted(c);
     let jobless = c.econ.m.unemployment;
     let resist = c.society.ills.resistance - c.society.ills.resistance0;
     let (size, _) = groups(c);
@@ -166,11 +168,11 @@ fn expose(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool) {
     let grown = 0.015 * (1.0 - b.fact("diabetes") * b.now[2] / 0.25).clamp(-0.2, 1.0) * (1.25 - 0.5 * prevent);
     let goal = [
         ratio(v["cigarettes"], b.at("cigarettes")) / rich.powf(0.6) * (-(0.010 + 0.012 * prevent) * years).exp() * (1.0 + smoke).clamp(0.1, 1.5),
-        ratio(v["alcohol"], b.at("alcohol")) / rich.powf(0.3) * (1.0 + drink - 0.25 * gap("dry")).clamp(0.1, 1.5) * (1.0 + 1.5 * poison),
+        ratio(v["alcohol"], b.at("alcohol")) / rich.powf(0.75) * (1.0 + drink - 0.25 * gap("dry")).clamp(0.1, 1.5) * (1.0 + 1.5 * poison),
         rich.powf(0.25) * (grown * years).exp() * (1.0 + diet - 0.15 * gap("prevent")).clamp(0.4, 1.4) / (1.0 + 0.6 * (r("tech") - 1.0).max(0.0)),
         (0.25 + 0.45 * ratio(v["coal"], b.at("coal")) + 0.30 * ratio(v["fuel"], b.at("fuel"))) * (1.0 + air - 0.5 * gap("green")).clamp(0.3, 1.6),
-        rich.powf(-1.0).clamp(0.15, 5.0) * (1.0 + 2.0 * gap("damage").max(0.0) + 1.5 * moved),
-        1.0 / quality.clamp(0.1, 5.0),
+        rich.powf(if rich < 1.0 { -0.6 } else { -1.0 }).clamp(0.15, 3.0) * (1.0 + 2.0 * gap("damage").max(0.0) + 1.5 * moved),
+        1.0 / quality.clamp(0.4, 5.0),
         (r("tech")).powf(-1.2) * (-(0.006 + 0.0005 * (80.0 - b.life0).max(0.0)) * years).exp(),
         1.0, r("work"), (1.0 + 1.6 * resist).max(0.5),
     ];
@@ -221,7 +223,8 @@ fn weigh(b: &Burden, addiction: f64, germs: [f64; 2]) -> (Row, Vec<[f64; 10]>) {
         w[7] = match c { 5 => b.now[7].ln(), 0 => 0.06 * b.now[7].ln(), 6 => 0.45 * addiction.max(0.05).ln(), 7 => 0.25 * b.now[7].ln() + 0.8 * (b.at("crime_now") - b.at("crime")) + 1.5 * (b.at("damage_now") - b.at("damage")).max(0.0), _ => 0.0 };
         w[8] = match c { 7 => 0.25 * b.now[8].ln(), 0 => 0.05 * b.now[8].ln(), _ => 0.0 };
         w[9] = match c { 4 => { let part = (germs[0] / b.at("infect").max(1e-6)).clamp(0.0, 0.8); let rest = w[..9].iter().sum::<f64>().clamp(-2.3, 2.3).exp(); 0.5 * b.now[9].ln() + (1.0 - part + part * germs[1] / germs[0].max(1e-9) / rest).max(0.05).ln() } 8 | 1 => 0.08 * b.now[9].ln(), _ => 0.0 };
-        w.iter().sum::<f64>().clamp(-2.3, 2.3).exp()
+        let t = w.iter().sum::<f64>();
+        if t > 0.0 { (1.2 * (t / 1.2).tanh()).exp() } else { t.max(-2.3).exp() }
     });
     (risk, why)
 }
