@@ -149,3 +149,35 @@ fn a_small_neighbour_is_never_buried_under_a_great_exodus() {
     println!("ten quiet years later: abroad {later:.0}k");
     assert!(later < abroad * 0.6, "{later} {abroad}");
 }
+
+#[test]
+fn killing_moves_people_in_step_with_the_dead() {
+    let run = |dead: f64| {
+        let mut e = engine(37);
+        let r = e.world.country(id("SDN")).regions[0].id;
+        let before = e.world.country(id("SDN")).society.refuge.displaced + e.world.country(id("SDN")).society.refuge.abroad();
+        for _ in 0..24 { e.world.warfare.spill(r, dead); months(&mut e, 1); }
+        let f = &e.world.country(id("SDN")).society.refuge;
+        ((f.displaced + f.abroad() - before) * 1000.0, f.abroad() / (f.displaced + f.abroad()).max(1e-9))
+    };
+    let ((few, _), (many, out)) = (run(100.0), run(1000.0));
+    println!("2400 dead move {few:.0}, 24000 dead move {many:.0} ({:.0} and {:.0} per death), abroad {out:.2}", few / 2400.0, many / 24_000.0);
+    assert!((13.0..120.0).contains(&(few / 2400.0)) && (13.0..120.0).contains(&(many / 24_000.0)), "UNHCR against UCDP: a quarter of wars below 13, a quarter above 119");
+    assert!((0.07..0.6).contains(&out));
+}
+
+#[test]
+fn lost_harvests_move_few_people_and_mostly_at_home() {
+    let run = |crops: f32| {
+        let mut e = engine(39);
+        for _ in 0..60 {
+            for r in e.world.country(id("NER")).regions.iter().map(|r| r.id).collect::<Vec<_>>() { let n = r.i(); if e.world.climate.effects.len() <= n { e.world.climate.effects.resize(n + 1, Default::default()); } e.world.climate.effects[n].crops = crops; }
+            months(&mut e, 1);
+        }
+        let c = e.world.country(id("NER"));
+        ((c.society.refuge.displaced + c.society.refuge.abroad()) / c.population(), c.society.refuge.abroad() / (c.society.refuge.displaced + c.society.refuge.abroad()).max(1e-9))
+    };
+    let ((none, _), (some, out)) = (run(1.0), run(0.8));
+    println!("five years of harvests a fifth lower move {:.2}% of the people, {:.0}% of them abroad; good harvests {:.2}%", 100.0 * some, 100.0 * out, 100.0 * none);
+    assert!(some > none + 0.002 && some < 0.05 && out < 0.3);
+}
