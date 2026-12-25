@@ -24,6 +24,7 @@ pub fn card(st: &Stat, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
 
 fn stock(w: &World, c: &Country, k: &str, item: &str) -> Option<Card> {
     let m = &c.market;
+    if k == "world_value" { return Some(Card::of(w.countries.iter().filter(|c| c.alive()).map(|c| c.market.cap / c.econ.m.fx.max(1e-12)).sum()).fact("#concept.stock.world", w.market.index / 100.0, "index100", "stock.world")); }
     if k == "world" { return Some(Card::of(w.market.index / 100.0).past(w.market.trace.iter().rev().take(240).rev().map(|t| t[0] as f64 / 100.0))); }
     if m.list.is_empty() { return Some(Card::words("#market.no_exchange")); }
     let t = m.trace.last().copied().unwrap_or_default();
@@ -85,13 +86,15 @@ fn share(st: &Stat, w: &World, ctx: &Ctx, id: FirmId, k: &str, ask: &CardAsk) ->
             }
             card
         }
+        "year" => Card::of(view::step(&l.hist, 12)).fact("#concept.share.change", month, "signed", "share.change"),
+        "value" => Card::of(l.last / c.econ.m.fx.max(1e-12)).fact("#concept.share.price", f.share_price, "price", "share.price").fact("#concept.share.pe", if l.earn > 0.0 { l.last / l.earn } else { 0.0 }, "number1", "share.pe"),
         "pe" => Card::of(if l.earn > 0.0 { l.last / l.earn } else { 0.0 }).fact("#concept.firm.profit", f.profit_y, "money", "firm.profit"),
         "yield" => Card::of(if l.last > 0.0 { paid / l.last } else { 0.0 }).fact("#concept.share.dividend", l.dividend, "money", "share.dividend"),
         "dividend" => Card::of(l.dividend).past(l.paid.iter().map(|v| *v as f64 * 12.0)).fact("#concept.firm.profit", f.profit_y, "money", "firm.profit"),
         "fair" => Card::of(l.fair * belief::shift(c).exp() / f.shares.max(1e-12)).fact("#concept.share.price", f.share_price, "price", "share.price"),
         "rating" => Card::of(l.rating).told("#concept.share.rating", view::grade(l.rating), "").fact("#concept.firm.debt", f.debt, "money", "firm.debt"),
         "volume" => Card::of(l.volume * l.last),
-        "depth" => { let q = exchange::ladder(c, l); Card::of(q.iter().find(|x| x.0 == 0.05).map_or(0.0, |x| x.2) * l.last) }
+        "depth" => { let at = ask.item.parse::<f64>().unwrap_or(5.0); Card::of(exchange::ladder(c, l).iter().find(|x| (x.0 * 100.0 - at).abs() < 0.5).map_or(0.0, |x| x.1 + x.2) * l.last) }
         "free" => Card::of(1.0 - shares::blocks(f)),
         "holder" => Card::default(),
         "golden" => Card::default(),

@@ -4331,9 +4331,22 @@
   "panel": "exchange",
   "tab": "companies"
  },
+ "share.value": {
+  "kind": "metric",
+  "unit": "usd",
+  "panel": "exchange",
+  "tab": "companies"
+ },
  "share.volume": {
   "kind": "metric",
   "unit": "money",
+  "panel": "exchange",
+  "tab": "companies"
+ },
+ "share.year": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
   "panel": "exchange",
   "tab": "companies"
  },
@@ -4510,6 +4523,12 @@
  "stock.world": {
   "kind": "metric",
   "unit": "index100",
+  "panel": "exchange",
+  "tab": "exchanges"
+ },
+ "stock.world_value": {
+  "kind": "metric",
+  "unit": "usd",
   "panel": "exchange",
   "tab": "exchanges"
  },
