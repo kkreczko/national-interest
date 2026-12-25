@@ -4,7 +4,7 @@
  "compare.currencies": "Waluty (w dolarach)",
  "compare.end": "Zmiana na końcu",
  "compare.exchanges": "Giełdy (indeksy)",
- "compare.few": "Za mało pełnych powtórzeń, żeby odróżnić skutek od przypadku. Potrzeba co najmniej trzech.",
+ "compare.few": "Za mało pełnych powtórzeń, żeby odróżnić skutek od przypadku. Potrzeba co najmniej trzech; liczby w nawiasach to zwykła różnica.",
  "compare.high": "Najwięcej",
  "compare.lines": "Wykres pokazuje najwyżej {n} linii. Najpierw odznacz jedną z nich.",
  "compare.low": "Najmniej",

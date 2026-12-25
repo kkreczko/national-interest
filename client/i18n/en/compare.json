@@ -4,7 +4,7 @@
  "compare.currencies": "Currencies (in dollars)",
  "compare.end": "Change at the end",
  "compare.exchanges": "Exchanges (indices)",
- "compare.few": "Too few full repetitions to tell an effect from chance. At least three are needed.",
+ "compare.few": "Too few full repetitions to tell an effect from chance. At least three are needed; figures in brackets are plain differences.",
  "compare.high": "Highest",
  "compare.lines": "The chart shows at most {n} lines. Clear one of them first.",
  "compare.low": "Lowest",
