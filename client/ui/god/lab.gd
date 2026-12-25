@@ -224,6 +224,7 @@ func _report(r: Dictionary) -> void:
 				line = line.map(func(v: float) -> float: return v / SCALE.get(k, 1.0))
 			data[names[i] if not data.has(names[i]) else "%s %d" % [names[i], i + 1]] = line
 		var ch := LineChart.new()
+		Cards.attach(ch, k if k in KNOWN else "god.lab")
 		_result.add_child(ch)
 		ch.show_series(data, int(r.start), k in RATES)
 	_result.add_child(Kit.heading(Kit.t("lab.only"), "god.lab"))
