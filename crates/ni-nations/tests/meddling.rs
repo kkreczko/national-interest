@@ -53,3 +53,17 @@ fn a_tired_nation_wants_peace_sooner() {
     e.world.info.lands[me.i()].sway.whole[Feel::WarSupport as usize] = -0.2;
     assert!(sum(&e) > before + 0.1);
 }
+
+#[test]
+fn a_war_without_a_result_wears_out_both_sides() {
+    let mut e = engine();
+    let x = &e.world.wars[0];
+    let sides = [x.attackers[0], x.defenders[0]];
+    let sum = |e: &Engine, c| peace_value(&e.world, 0, c, "status_quo", 0.0).iter().map(|x| x.1).sum::<f64>();
+    e.world.wars[0].score = 0.0;
+    let before = sides.map(|c| sum(&e, c));
+    let since = e.world.wars[0].since;
+    e.world.wars[0].since = Date(since.0 - 72);
+    let after = sides.map(|c| sum(&e, c));
+    assert!((0..2).all(|i| after[i] > before[i] + 0.4), "{before:?} {after:?}");
+}
