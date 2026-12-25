@@ -203,7 +203,7 @@ Merged later the same evening: the stock market in full (crate `ni-market`, the 
 
 Left open by the stock market (the economy's third round, stage B):
 - The world economy is slightly worse with the exchange than with it asleep: median unemployment 0.3–0.5 points higher on both seeds of forty years, sovereign defaults always a few more. The cause is not isolated.
-- In hundred-year runs of the economy alone, with or without the exchange, the economy falls apart after year 45–50 and unemployment is near 48 per cent by year 100. Damage to roads, bridges and pipelines that nobody repairs is one suspect.
+- In hundred-year runs of the economy alone, with or without the exchange, the economy falls apart after year 45–50 and unemployment is near 48 per cent by year 100. The cause is not known.
 - World market value reaches 243 per cent of GDP on one seed; falls by a third come about eight times a century against five or six; returns are too predictable from month to month; correlation between markets is lower than in World Bank data; delistings after bankruptcy are rare; some markets jump in the first year because their starting valuation does not fit.
 - Firms of states without an exchange cannot list abroad. All constants of `ni-market` are estimates fitted to statistics of real markets; the shares of foreign holders and the size of eleven European exchanges were written from memory.
 
@@ -409,6 +409,28 @@ The owner asked that the flows themselves be simulated, with sabotage of routes,
 ## The README, screenshots and an audit of everything (asked for on 25.12.2026)
 
 The README is restructured so that a newcomer finds what the game is, how to install it and how to play it before anything else, with screenshots of every large part including the exchange, health, committees, the scenario editor and the cabinet. Fable audits the whole project (every module against its specification, long runs against history, the client panel by panel) and writes the findings into this plan.
+
+### Audit, first pass (25.12.2026): a twelve-year run of the whole world and the client panel by panel
+
+Run on main `d9e5104` (exchange and public health in), seed 5, twelve years from 2027, all 58 full states:
+
+- Medians over the states: growth 2.6% a year, inflation 4.3%, unemployment 5.9%, public debt 48% of GDP rising to 64%, budget balance −4.5% of GDP, approval 53, stability 54. Seven sovereign defaults (Niger, Egypt, Syria, Bolivia, Guinea-Bissau, Venezuela, Sierra Leone), seventeen changes of regime, no pandemic.
+- **Inflation runs too high in calm years**: Japan 6.7% a year, the United Kingdom 7.5%, Canada 6.5%, Norway 7.8%, Luxembourg 8.4%, India 13.8%, Brazil 10%. Central banks that target 2% should not miss by this much for twelve years. For the third round of the economy.
+- **Deficits run too deep and debt climbs everywhere**: Poland 68% to 111% of GDP, France 120% to 159%, Italy 139% to 171%, the United States 130% to 153%, Ukraine 109% to 233%, China −9.2% of GDP a year.
+- China grows by 3.2% a year with 11% unemployment and a stability of 16; France keeps 12.3% unemployment, Bosnia 20%.
+- A world year took 10–15 s on a loaded machine (economy week 4–5 s, decisions about 3 s, people 1.5 s, politics about 1 s, the exchange 0.5 s).
+
+From the client:
+
+- The press named old age as the cause of death of a man of forty. Fixed: under 75 the cause is left unnamed. The cause of a person's death should come from the burden of disease of their state; it does not yet.
+- Headlines still repeat the same spin after the colon ("the government is in control") on unrelated stories.
+- A company card shows a price-to-earnings ratio of 8.2 where value divided by profit gives 13.9. One developer is worth 368 billion zloty, more than a quarter of the whole Warsaw exchange: the few firms of a state stand for whole sectors, and the card does not say so.
+- Three ministers in one German crisis room share one portrait, and two of them share a first name.
+- The short names of some invented parties are those of real ones (SPD, SNP).
+- A new coronavirus with a lethality of 3% set by hand kills 36.7 million in nine months and has an approved vaccine after seven; states lock down to 75% and Poland's deficit reaches 10% of GDP. Plausible in direction; the speed of the vaccine for a wholly new pathogen is on the fast side.
+- The screenshot scene leaves the newspaper open over the panel after a turn unless it is closed by a click.
+
+Baseline for chokepoints, measured by `economy3` on the old code: the Strait of Hormuz closed for three months lifts the price of oil by 15.6%, and only after fifteen months.
 
 ## What a full political simulation still lacks (Fable's proposals of 25.12.2026, to be confirmed by the audit)
 

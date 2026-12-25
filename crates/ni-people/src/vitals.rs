@@ -112,7 +112,7 @@ pub fn pass_away(w: &mut World, x: PersonId, ill: Option<&str>) {
     let now = w.date;
     let (c, infl, was) = (w.person(x).country, w.person(x).influence, w.person(x).active());
     let top = chief(w, c) == Some(x);
-    let why = ill.map_or("#illness.age".to_string(), |i| format!("#illness.{i}"));
+    let why = ill.map_or(if w.person(x).age(now) < 75 { "#illness.unnamed" } else { "#illness.age" }.to_string(), |i| format!("#illness.{i}"));
     let shock = if w.person(x).vitals.hush { 0.03 } else { 0.0 };
     let cause = w.cause(None, "cause.people.death", args! {"who" => E::Person(x)}, false);
     die(w, x, Some(cause));
