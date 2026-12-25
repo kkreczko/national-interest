@@ -1,7 +1,7 @@
 mod actions;
 pub mod borders;
 mod brain;
-mod diplomacy;
+pub mod diplomacy;
 pub mod orgs;
 pub mod pacts;
 pub mod god;
@@ -14,6 +14,7 @@ pub use brain::Strategist;
 pub use diplomacy::{belief, harm, shift, willing};
 pub use power::{aggression, known_strength, nuke_belief, reach, strength, trade_share, umbrella};
 pub use view::briefing;
+pub use brain::{Purse, pick, pressed, worth};
 pub use war::peace_value;
 use ni_core::prelude::*;
 

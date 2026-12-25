@@ -91,6 +91,7 @@ fn join(shared: &Shared, me: &mut Client, p: &Value) -> Result<Value, String> {
         if !g.engine.world.country(c).full() || matches!(g.engine.world.country(c).controller, Controller::Player { .. }) { return Err("this country is taken or unavailable".into()); }
         let id = g.meta.players.iter().map(|q| q.id).max().unwrap_or(0).checked_add(1).ok_or("too many players")?;
         g.engine.execute(control(&data, c, &Controller::Player { player: id }))?;
+        g.engine.execute(crate::game::usual(c))?;
         g.meta.players.push(Player { id, name, country: Some(c), turn_months: 3, interrupt: 60.0, ready: false, online: true });
         Ok(id)
     })?;

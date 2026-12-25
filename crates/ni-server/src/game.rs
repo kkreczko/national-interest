@@ -93,6 +93,7 @@ impl Shared {
             if !engine.world.country(c).alive() { return Err("this state no longer exists".into()); }
             if !engine.world.country(c).full() { return Err("this country is not playable".into()); }
             engine.execute(control(&data, c, &Controller::Player { player: 0 }))?;
+            engine.execute(usual(c))?;
         }
         let programme = match (&chosen, country) {
             (Some(x), Some(c)) => Some(crate::programme::begin(&mut engine, x, c, p["enact"].as_bool().unwrap_or(mode == Mode::Observer))?),
@@ -122,7 +123,12 @@ impl Shared {
             p.ready = true;
             if g.meta.players.iter().any(|p| p.online && p.country.is_some() && !p.ready) { return Ok(0); }
             g.meta.players.iter_mut().for_each(|p| p.ready = false);
-            Ok(g.meta.players.iter().filter(|p| p.online).map(|p| p.turn_months).min().unwrap_or(1))
+            let months = g.meta.players.iter().filter(|p| p.online).map(|p| p.turn_months).min().unwrap_or(1);
+            for c in g.meta.players.iter().filter_map(|p| p.country).collect::<Vec<_>>() {
+                let co = g.engine.world.country(c);
+                if co.played() && co.politics.cabinet.pace != months as i32 { g.engine.execute(Command::new(c, Source::System, "cabinet.pace", json!({"months": months})))?; }
+            }
+            Ok(months)
         })?;
         self.pending.store(months, Ordering::SeqCst);
         self.notify();
@@ -305,6 +311,7 @@ fn inherit(g: &mut Game) {
     if g.meta.mode == Mode::Play && g.meta.players.iter().all(|p| p.country.is_none()) { g.meta.mode = Mode::Observer; }
 }
 
+pub fn usual(c: CountryId) -> Command { Command::new(c, Source::System, "cabinet.all", json!({"rein": "usual"})) }
 pub fn control(data: &GameData, c: CountryId, to: &Controller) -> Command {
     Command::new(c, Source::Player, "editor.control", json!({"country": data.countries[c.i()].iso3, "controller": to}))
 }

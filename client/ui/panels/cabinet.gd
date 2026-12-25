@@ -4,14 +4,16 @@ func title() -> String:
 	return Kit.t("panel.cabinet")
 
 func tabs() -> Array:
-	return ["government", "delivery", "succession", "delegation", "pillars", "pledges", "assessment"] if Game.sees(Game.me()) else ["government", "succession", "assessment"]
+	return ["government", "reins", "matters", "report", "delivery", "succession", "pillars", "pledges", "assessment"] if Game.sees(Game.me()) else ["government", "succession", "assessment"]
 
 func fill(t: String) -> void:
 	match t:
 		"government": await _government()
 		"delivery": await _delivery()
 		"succession": await _succession()
-		"delegation": await _delegation()
+		"reins": await Reins.fields(self)
+		"matters": await Reins.matters(self)
+		"report": await Reins.report(self)
 		"pillars": await _pillars()
 		"pledges": await _pledges()
 		"assessment": await _assessment()
@@ -55,25 +57,6 @@ func _government() -> void:
 		section(Kit.t("ui.past_governments"))
 		for x in g.past:
 			add(Kit.row([Kit.wide(Kit.text(x.leader)), Kit.dim("%s – %s" % [I18n.date(int(x.since)), I18n.date(int(x.until)) if x.until != null else ""]), Kit.number(I18n.num(x.score, 0), Look.TEXT, 16, "past_score/%d" % g.past.find(x))]))
-
-func _delegation() -> void:
-	var g: Variant = await get_data("politics.government")
-	if g == null or not g.has("domains"):
-		return
-	add(Cards.attach(Kit.dim(Kit.t("ui.delegation.about"), 15), "delegation"))
-	for d in g.domains:
-		var c := CheckButton.new()
-		c.button_pressed = d.delegated
-		c.disabled = not Game.can_act()
-		c.toggled.connect(func(on: bool) -> void: Game.act("politics.delegate", {"domain": d.id, "on": on}))
-		var about: String = ""
-		for o in g.offices:
-			if o.id == d.office:
-				about = o.name + (": " + o.person.name if o.person != null else "")
-		var info := Kit.col(0)
-		info.add_child(Kit.text(str(d.name).capitalize() if I18n.lang == "en" else str(d.name).left(1).to_upper() + str(d.name).substr(1)))
-		info.add_child(Kit.dim(about, 13))
-		add(Cards.attach(Kit.row([info, c]), "domain." + str(d.id)))
 
 func _pillars() -> void:
 	var g: Variant = await get_data("politics.pillars")

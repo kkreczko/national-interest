@@ -174,6 +174,7 @@ The local model is used when there is no provider with a key, or when the provid
 | `crates/ni-core` | world, turns, commands, saves, the money ledger |
 | `crates/ni-economy` | markets, firms, trade, budget, banks, shadow economy |
 | `crates/ni-politics` | parliament, parties, laws, elections, regime |
+| `crates/ni-cabinet` | the ministers of a state led by a human: what they run, what they ask, what they may not touch |
 | `crates/ni-people` | characters, secrets, leaks, services, media |
 | `crates/ni-society` | social groups, mood, protests, faiths, pandemics, generations |
 | `crates/ni-nations` | diplomacy, blocs, sanctions, international organisations, war, state AI |

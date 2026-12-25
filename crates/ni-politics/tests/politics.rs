@@ -365,7 +365,9 @@ fn delegated_minister_acts() {
     act(&mut e, c, "politics.delegate", json!({"domain": "society", "on": true}));
     act(&mut e, c, "politics.delegate", json!({"domain": "security", "on": true}));
     years(&mut e, 2);
-    assert!(events(&e, c, "minister_acts") >= 1);
+    let b = &e.world.country(c).politics.cabinet;
+    assert_eq!((b.rein("interior"), b.rein("finance")), (Rein::Run, Rein::Mine));
+    assert!(!b.deeds.is_empty() && b.deeds.iter().all(|d| d.field == "interior"));
 }
 
 #[test]

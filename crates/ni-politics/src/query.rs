@@ -47,8 +47,6 @@ impl Q<'_> {
         if self.sees {
             v["capital"] = json!(p.capital);
             v["capital_gain"] = json!(p.capital_gain);
-            v["delegated"] = json!(p.delegated);
-            v["domains"] = json!(actions::DOMAINS.iter().map(|d| json!({"id": d, "name": self.t(&format!("domain.{d}")), "office": agenda::office_for(d).id(), "delegated": p.delegated.iter().any(|x| x == d)})).collect::<Vec<_>>());
             v["pledges"] = json!(self.pledges());
             v["last_address"] = json!(p.last_address);
         }

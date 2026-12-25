@@ -18,6 +18,7 @@ ni-nations.workspace = true
 ni-climate.workspace = true
 ni-military.workspace = true
 ni-conflict.workspace = true
+ni-cabinet.workspace = true
 ni-tech.workspace = true
 ni-god.workspace = true
 ni-llm.workspace = true

@@ -491,10 +491,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         }
         "delegate" => {
             let d = cmd.str("domain")?.to_string();
-            let p = &mut w.country_mut(c).politics;
-            p.delegated.retain(|x| *x != d);
             let on = cmd.flag("on");
-            if on { p.delegated.push(d.clone()); }
+            if let Some(f) = field_of(agenda::office_for(&d)) { let b = &mut w.country_mut(c).politics.cabinet; b.known = true; b.reins.insert(f.into(), if on { Rein::Run } else { Rein::Mine }); }
             done(w, c, if on { "delegate" } else { "undelegate" }, args! {"domain" => format!("#domain.{d}")})
         }
         "favor" => {

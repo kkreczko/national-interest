@@ -4,7 +4,7 @@ use ni_core::prelude::*;
 pub enum Next { Enact { overridden: bool }, Hold, Reject { veto: bool } }
 
 fn bill(w: &mut World, c: CountryId, id: u32) -> &mut Bill { w.country_mut(c).politics.bills.iter_mut().find(|b| b.id == id).expect("bill") }
-fn haggles(w: &World, c: CountryId) -> bool { matches!(w.country(c).controller, Controller::Algorithm) || w.country(c).politics.delegated.iter().any(|d| d == "system") }
+fn haggles(w: &World, c: CountryId) -> bool { w.country(c).steered("justice") }
 
 pub fn pass(w: &mut World, ctx: &Ctx, c: CountryId, id: u32, ops: &[LawOp], f: &Forecast, exposures: &[Exposure]) -> Next {
     let date = w.date;

@@ -157,6 +157,13 @@ pub fn best_coalition(p: &Politics, patience: f64) -> Option<Vec<u8>> {
 }
 
 pub fn staff(w: &mut World, c: CountryId) { fill(w, c, None) }
+pub fn step_down(w: &mut World, c: CountryId, o: Office) -> Option<PersonId> {
+    let x = w.country(c).politics.holder(o)?;
+    if x.i() < w.people.len() { w.person_mut(x).office = None; }
+    w.country_mut(c).politics.offices.retain(|y| y.0 != o);
+    staff_except(w, c, x);
+    Some(x)
+}
 pub fn staff_except(w: &mut World, c: CountryId, not: PersonId) { fill(w, c, Some(not)) }
 fn fill(w: &mut World, c: CountryId, not: Option<PersonId>) {
     let pol = &w.country(c).politics;

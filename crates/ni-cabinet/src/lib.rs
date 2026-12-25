@@ -1,0 +1,46 @@
+mod acts;
+pub mod fields;
+pub mod levers;
+pub mod minds;
+pub mod orders;
+mod purse;
+pub mod stakes;
+mod steer;
+mod view;
+
+use ni_core::prelude::*;
+pub use steer::{Ministers, PRIORITIES};
+pub use view::lever_name;
+
+pub struct CabinetSystem;
+
+fn played(w: &World) -> Vec<CountryId> { w.countries.iter().filter(|c| c.alive() && c.played()).map(|c| c.id).collect() }
+
+impl System for CabinetSystem {
+    fn id(&self) -> &'static str { "cabinet" }
+    fn week(&self, w: &mut World, _: &Ctx) { if w.week + 1 == WEEKS_PER_MONTH { purse::note(w); } }
+    fn month(&self, w: &mut World, ctx: &Ctx) {
+        for c in played(w) {
+            let p = &mut w.country_mut(c).politics;
+            if !p.cabinet.known {
+                p.cabinet.known = true;
+                let old = std::mem::take(&mut p.delegated);
+                for d in old { p.cabinet.reins.insert(field_of(ni_politics::office_for(&d)).unwrap_or("justice").into(), Rein::Run); }
+            }
+            purse::month(w, ctx, c);
+            acts::month(w, ctx, c);
+            minds::month(w, ctx, c);
+        }
+    }
+    fn actions(&self) -> Vec<ActionDef> { acts::defs() }
+    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { acts::preview(w, ctx, cmd) }
+    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { acts::apply(w, ctx, cmd) }
+    fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) { acts::seen(w, ctx, cmd); }
+    fn candidates(&self, w: &World, _: &Ctx, me: CountryId) -> Vec<Candidate> {
+        let c = w.country(me);
+        if !c.played() || !purse::needs_pact(c, w.date) { return vec![]; }
+        vec![Candidate { action: "cabinet.pact".into(), params: json!({}), value: [("growth".to_string(), 0.5), ("stability".to_string(), 0.5)].into(), key: "cabinet.deed.pact".into(), args: args! {"rate" => (c.econ.m.inflation * 100.0).round()} }]
+    }
+    fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { view::query(w, ctx, v, method, params) }
+    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { view::card(w, ctx, ask) }
+}

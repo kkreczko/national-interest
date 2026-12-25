@@ -247,7 +247,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let co = w.country(c);
     let Some(k) = &co.politics.powers.court else { return };
     let gone: Vec<usize> = k.judges.iter().enumerate().filter(|(_, j)| j.vacant.is_none() && (j.until.is_some_and(|d| d <= date) || j.person.is_some_and(|p| !w.person(p).active() || w.person(p).age(date) > 84))).map(|x| x.0).collect();
-    let manual = matches!(co.controller, Controller::Player { .. }) && k.appoint != Appoint::Commission && !co.politics.delegated.iter().any(|d| d == "system");
+    let manual = co.played() && k.appoint != Appoint::Commission && !co.steered("justice");
     let independence = ctx.data.find_policy("judicial_independence").map_or(0.5, |i| co.policy(i));
     for i in &gone {
         let old = w.country(c).politics.powers.court.as_ref().and_then(|k| k.judges[*i].person);
