@@ -51,6 +51,10 @@ const GROWTH: f64 = 0.03;
 const POST: f64 = 0.12;
 const SETTLE: f64 = 24.0;
 const DOUBT: f64 = 0.17;
+const USUAL: f64 = 0.52;
+const SPREAD: f64 = 0.18;
+
+fn trust(miss: f64) -> f64 { SPREAD.powi(2) / (SPREAD.powi(2) + miss.powi(2)) }
 
 const FADE: f64 = 0.983;
 const REVERT: f64 = 0.12;
@@ -219,9 +223,9 @@ impl World {
         let k = self.doubt(v, p);
         if k <= 0.0 { return truth; }
         let miss = Rng::derive(self.person(p).face as u64, p.0 as u64, "person.shown", salt).normal().clamp(-2.0, 2.0);
-        (truth + miss * DOUBT * k).clamp(0.02, 0.99)
+        (USUAL + (truth + miss * DOUBT * k - USUAL) * trust(DOUBT * k)).clamp(0.02, 0.99)
     }
     pub fn shown_skill(&self, v: Viewer, p: PersonId, s: Skill) -> f64 { self.shaded(v, p, s as u64, self.person(p).skill(s)) }
     pub fn shown_ability(&self, v: Viewer, p: PersonId, o: Office) -> f64 { self.shaded(v, p, Skill::of(o).0 as u64, self.person(p).ability(o)) }
-    pub fn error_of(&self, v: Viewer, p: PersonId) -> f64 { DOUBT * self.doubt(v, p) }
+    pub fn error_of(&self, v: Viewer, p: PersonId) -> f64 { let miss = DOUBT * self.doubt(v, p); miss * trust(miss).sqrt() }
 }
