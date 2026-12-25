@@ -35,7 +35,14 @@ fn region(w: &World, ctx: &Ctx, cmd: &Command) -> Result<RegionId, String> {
     if r.i() < w.region_loc.len() { Ok(r) } else { Err("unknown region".into()) }
 }
 fn threat(w: &World, cmd: &Command) -> Result<usize, String> { let id = cmd.num("threat")? as u32; w.diplomacy.threats.iter().position(|t| t.id == id && !t.resolved).ok_or("this threat has expired".into()) }
-fn shared_war(w: &World, a: CountryId, b: CountryId) -> Result<usize, String> { w.wars.iter().position(|x| x.until.is_none() && (x.attackers.first() == Some(&a) && x.defenders.first() == Some(&b) || x.attackers.first() == Some(&b) && x.defenders.first() == Some(&a))).ok_or("you are not the leading sides of a war with each other".into()) }
+fn shared_war(w: &World, a: CountryId, b: CountryId) -> Result<usize, String> {
+    let faced = |x: &War| x.until.is_none() && (x.attackers.contains(&a) && x.defenders.contains(&b) || x.attackers.contains(&b) && x.defenders.contains(&a));
+    let leads = |x: &War| [a, b].iter().filter(|c| x.attackers[0] == **c || x.defenders[0] == **c).count();
+    let i = (0..w.wars.len()).filter(|i| faced(&w.wars[*i])).max_by_key(|i| (leads(&w.wars[*i]), std::cmp::Reverse(*i))).ok_or("you are not fighting each other")?;
+    if leads(&w.wars[i]) == 0 { return Err("a separate peace is made with the state leading the other side".into()); }
+    Ok(i)
+}
+fn led(x: &War, c: CountryId) -> bool { x.attackers[0] == c || x.defenders[0] == c }
 fn chance(x: f64) -> f64 { 1.0 / (1.0 + (-9.0 * x).exp()) }
 fn reasons(p: &mut Preview, who: CountryId, v: &[(&'static str, f64)]) { for (k, x) in v { let e = (cref(who), *x, k.to_string()); if *x > 0.0 { p.winners.push(e) } else { p.losers.push(e) } } }
 
@@ -140,6 +147,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let t = other(w, ctx, cmd)?;
             let i = shared_war(w, me, t)?;
             let terms = cmd.str("terms")?;
+            if !(led(&w.wars[i], me) && led(&w.wars[i], t)) && !matches!(terms, "status_quo" | "white") { return Err("a separate peace can only keep the front line or bring back the borders".into()); }
             if terms == "cession" { let x = &w.wars[i]; if crate::territory::spoils(w, &x.attackers, &x.defenders).is_empty() && crate::territory::spoils(w, &x.defenders, &x.attackers).is_empty() { return Err("neither side holds land that could change hands".into()); } }
             let v = peace_reasons(w, i, me, t, terms, cmd.opt_num("reparations", 0.0));
             if !answers_himself(w, t) { p.success = Some(chance(sum(&v))); }
@@ -165,7 +173,8 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
 }
 fn level(cmd: &Command) -> Result<u8, String> { match cmd.str("level")? { "peace" => Ok(0), "partial" => Ok(1), "full" => Ok(2), _ => Err("unknown state".into()) } }
 fn peace_reasons(w: &World, i: usize, me: CountryId, t: CountryId, terms: &str, reparations: f64) -> Vec<(&'static str, f64)> {
-    let _ = me;
+    if !led(&w.wars[i], me) { return war::released(w, i, t, me, terms); }
+    if !led(&w.wars[i], t) { let mut v = war::peace_value(w, i, t, terms, 0.0); v.push(("why.loyal", -0.35 * (w.diplomacy.score(t, if w.wars[i].attackers.contains(&t) { w.wars[i].attackers[0] } else { w.wars[i].defenders[0] }) / 100.0).max(0.0))); return v; }
     if terms == "capitulation" { let mut v = war::peace_value(w, i, t, "status_quo", 0.0); v.push(("why.surrender", -1.0)); return v; }
     war::peace_value(w, i, t, terms, (reparations * 6.0).min(0.6))
 }

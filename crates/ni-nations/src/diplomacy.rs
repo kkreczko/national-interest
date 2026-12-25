@@ -202,7 +202,12 @@ pub fn accept(w: &mut World, ctx: &Ctx, o: &Offer) {
             let cause = w.cause(Some(o.from), "cause.contract", args! {"from" => cref(from), "to" => cref(to), "good" => format!("#good.{}", ctx.data.goods[good.i()].id)}, false);
             w.emit(Event::new("contract", 30.0).country(from).country(to).cause(cause).args(args! {"from" => cref(from), "to" => cref(to), "good" => format!("#good.{}", ctx.data.goods[good.i()].id), "months" => *months}));
         }
-        OfferKind::Peace { war, terms, reparations } => war::settle(w, *war as usize, terms, o.from, *reparations),
+        OfferKind::Peace { war, terms, reparations } => {
+            let i = *war as usize;
+            let Some(x) = w.wars.get(i) else { return };
+            let led = |c: CountryId| x.attackers[0] == c || x.defenders[0] == c;
+            if !led(o.from) { war::leave(w, i, o.from, terms); } else if !led(o.to) { war::leave(w, i, o.to, terms); } else { war::settle(w, i, terms, o.from, *reparations); }
+        }
         OfferKind::CallToArms { war } => war::join(w, *war as usize, o.to, o.from),
         OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::agree(w, ctx, o),
     }
