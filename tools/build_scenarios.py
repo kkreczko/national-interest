@@ -17,7 +17,7 @@ ISOS = sorted(C)
 IMF = {k: json.load(open(RAW / f"imf/{k}.json"))["values"][k] for k in "NGDPD NGDP_RPCH PPPPC PCPIPCH PCPIEPCH LUR GGXWDG_NGDP rev exp".split()}
 SER = {}
 INDEX = {f: [k for k, v in WBI.items() if v == f] for f in WBI.values()}
-FIELDS = list(C["POL"]["ind"])
+FIELDS = [k for k in C["POL"]["ind"] if k not in T.money(2027)]
 NE = {f["properties"]["ADM0_A3"]: f["properties"] for f in json.load(open(RAW / "ne/ne_10m_admin_0_countries.geojson"))["features"]}
 NE["PSE"] = NE.get("PSE") or NE.get("PSX")
 NE["SSD"] = NE.get("SSD") or NE.get("SDS")

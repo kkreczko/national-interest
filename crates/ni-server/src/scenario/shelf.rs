@@ -48,6 +48,10 @@ pub fn library(d: &GameData) -> Vec<Scenario> {
     let order: Vec<String> = fs::read(dir.join("index.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
     order.iter().filter_map(|id| { let t = fs::read_to_string(dir.join(format!("{id}.json"))).ok()?; format::read(&t).map(|s| Scenario { id: id.clone(), ..s }).map_err(|e| eprintln!("data/library/{id}.json: {e}")).ok() }).collect()
 }
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Family { pub id: String, pub name: Words, pub about: Words, pub limits: Words, pub plain: Words, pub start: i32, pub seed: u64, pub years: u32, pub runs: u32, pub countries: Vec<String>, pub scenarios: Vec<String> }
+pub fn families(d: &GameData) -> Vec<Family> { fs::read(d.root.join("library/families.json")).ok().and_then(|b| serde_json::from_slice(&b).map_err(|e| eprintln!("data/library/families.json: {e}")).ok()).unwrap_or_default() }
 fn folder(s: &Shared) -> PathBuf { s.saves.with_file_name("scenarios") }
 fn file(s: &Shared, id: &str) -> Result<PathBuf, String> { let k = slug(id); if k.is_empty() { Err("give the scenario a name".into()) } else { Ok(folder(s).join(format!("{k}.json"))) } }
 fn mine(s: &Shared) -> Vec<Result<Scenario, (String, String)>> {
@@ -122,7 +126,7 @@ pub fn handle(s: &Arc<Shared>, method: &str, p: &Value) -> Result<Value, String>
     match method {
         "scenario.list" => {
             let own = mine(s);
-            Ok(json!({"library": library(&s.data).iter().map(|x| card(x, false)).collect::<Vec<_>>(), "mine": own.iter().filter_map(|x| x.as_ref().ok()).map(|x| card(x, true)).collect::<Vec<_>>(), "broken": own.iter().filter_map(|x| x.as_ref().err()).map(|(id, e)| json!({"id": id, "error": e})).collect::<Vec<_>>(), "folder": folder(s).to_string_lossy()}))
+            Ok(json!({"library": library(&s.data).iter().map(|x| card(x, false)).collect::<Vec<_>>(), "mine": own.iter().filter_map(|x| x.as_ref().ok()).map(|x| card(x, true)).collect::<Vec<_>>(), "broken": own.iter().filter_map(|x| x.as_ref().err()).map(|(id, e)| json!({"id": id, "error": e})).collect::<Vec<_>>(), "families": families(&s.data), "folder": folder(s).to_string_lossy()}))
         }
         "scenario.actions" => { let all = crate::systems(); Ok(json!({"actions": all.iter().flat_map(|x| x.actions()).filter(step::allowed).map(|a| a.id).collect::<Vec<_>>(), "figures": run::FIGURES, "regimes": run::regimes(), "drafting": s.hub.ready(ni_llm::Task::Scenario)})) }
         "scenario.draft" => { let _one = ONE.lock().unwrap_or_else(|e| e.into_inner()); super::draft::handle(s, p) }

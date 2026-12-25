@@ -115,6 +115,17 @@ fn region_weights(st: &Stat, d: &GameData, c: &Country, s: &Solved) -> Vec<Vec<f
     w
 }
 
+#[derive(Clone, Debug, serde::Deserialize)]
+pub struct Leader { pub industry: String, pub name: String, pub share: std::collections::BTreeMap<String, f64>, pub ownership: Ownership }
+impl Leader {
+    fn load(d: &GameData, iso: &str, industry: &str) -> Option<(String, Ownership, f64)> {
+        let list: Vec<Leader> = serde_json::from_value(d.extra("economy/leaders.json")?.get(iso)?.clone()).ok()?;
+        let x = list.into_iter().find(|x| x.industry == industry)?;
+        let share = *x.share.get(&d.start.to_string())?;
+        Some((x.name, x.ownership, share))
+    }
+}
+
 pub fn uref(st: &Stat, i: usize) -> f64 { match st.id.power.iter().position(|x| *x == i) { Some(k) => POWER_LOAD[k], None if st.sec[i] == Sec::Mining => MINE_LOAD, None => week::U0 } }
 
 fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, lang: &str, rng: &mut Rng) {
@@ -173,13 +184,19 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
         let n = if special { 1 } else { quota[i] };
         let conc = if special { own } else { concentration(st, d, i) * if n == 1 { 0.6 } else { 1.0 } };
         let zipf: f64 = (0..n).map(|k| 1.0 / (k as f64 + 1.5)).sum();
+        let leader = if special { None } else { Leader::load(d, &c.iso3, &d.industries[i].id) };
         for k in 0..n {
-            let mut target = cap * conc / (k as f64 + 1.5) / zipf;
+            let mut target = match &leader {
+                Some(x) if k == 0 => cap * x.2,
+                Some(x) => cap * (conc - x.2).max(0.0) / (k as f64 + 1.5) / (zipf - 1.0 / 1.5).max(1e-9),
+                None => cap * conc / (k as f64 + 1.5) / zipf,
+            };
+            let first = leader.as_ref().filter(|_| k == 0);
             let id = FirmId::new(c.id, firms.len());
             let mut order: Vec<usize> = (0..nr).filter(|r| left[*r] > 0.0).collect();
             order.sort_by(|a, b| left[*b].total_cmp(&left[*a]).then(a.cmp(b)));
             let Some(&hq) = order.first() else { break };
-            let reach = if special || st.id.power.contains(&i) || matches!(d.industries[i].id.as_str(), "retail_ind" | "finance_ind" | "telecom_ind") { nr } else { 1 + k % 3 };
+            let reach = if special || st.id.power.contains(&i) || matches!(d.industries[i].id.as_str(), "retail_ind" | "finance_ind" | "telecom_ind") || first.is_some() { nr } else { 1 + k % 3 };
             let spread = special || reach == nr;
             let pool: f64 = order.iter().take(reach).map(|r| left[*r]).sum();
             let mut workers = 0.0;
@@ -196,7 +213,8 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
             let p_foreign = c.policies[st.p.foreign_ownership] * match sector { "light" | "high" => 0.35, "heavy" => 0.3, "service" => 0.22, "mining" => 0.3, _ => 0.1 } * (1.3 - kusd / 120.0).clamp(0.3, 1.1);
             let roll = rng.f();
             let ownership = if special || roll < p_state { Ownership::State } else if roll < p_state + (1.0 - p_state) * p_foreign { Ownership::Foreign } else if rng.f() < (0.25 + kusd / 90.0).min(0.75) / (1.0 + k as f64 * 0.15) { Ownership::Listed } else { Ownership::Private };
-            let name = if special { d.text(lang, &format!("firm.{}", d.industries[i].id)).to_string() } else { names.make(st, d, &c.iso3, i, ownership == Ownership::State, &firms, rng) };
+            let ownership = first.map_or(ownership, |x| x.1);
+            let name = if let Some(x) = first { x.0.clone() } else if special { d.text(lang, &format!("firm.{}", d.industries[i].id)).to_string() } else { names.make(st, d, &c.iso3, i, ownership == Ownership::State, &firms, rng) };
             let acc = c.econ.ledger.open(AccKind::Firm, false);
             let owners = match ownership { Ownership::State => vec![(EntityRef::Country(c.id), if special { 1.0 } else { rng.range(0.51, 1.0) })], _ => vec![] };
             firms.push(Firm { id, name, industry: IndustryId(i as u16), hq: c.regions[hq].id, ownership, acc, debt: 0.0, owners, ceo: None, share_price: 100.0, shares: 1.0, revenue_y: 0.0, profit_y: 0.0, workers, bankrupt: false,

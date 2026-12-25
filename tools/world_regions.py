@@ -524,6 +524,14 @@ GSB|Tegu i Gyeongsang Północny|Daegu and North Gyeongsang|27,47|Tegu/Daegu:236
 BUS|Pusan, Ulsan i Gyeongsang Południowy|Busan, Ulsan and South Gyeongsang|26,31,48|Pusan/Busan:3250|7500,94|tre 5,car 2.6,parts 2,refi 2.6,petro 2.4,aero 5,adva 2.6,mach 1.9,freight 1.7,fish 2,metal 2.6|
 JEJ|Czedżu|Jeju|49|Jeju:490|668,74|hosp 3.2,hort 4.6,fish 3,car .05,steel .05|
 """
+R["TWN"] = """
+TPE|Tajpej i północ|Taipei and the North|TPE,TPQ,KEE|Tajpej/Taipei:6820|6820,125|fin 2,soft 2,media 2,biz 1.7,re 1.15,retail 1.4,tele 1.6,freight 1.4,pass 1.6,pub 1.2,hosp 1,elec .95,chip .15,edu 1.1,pharma 1.2,refi .05,steel .3,petro .1,mach .6|agg .1,gold 1
+HSQ|Hsinchu, Taoyuan i Miaoli|Hsinchu, Taoyuan and Miaoli|TAO,HSQ,HSZ,MIA|Hsinchu:1050|3941,121|chip 2,elec 2,advm 2.2,res 2,eleq 1.5,bat 1.6,refi 1.4,petro .8,parts 1.6,car 1.6,text 1.8,glass 1.6,arms 2.4,mach 1,pass 1.4,freight 1.2,pharma 1.4,steel .6,pgas 1.6|agg .15,oil .7,gas .9
+TXG|Środek (Taizhong)|The Centre (Taichung)|TXG,CHA,NAN,YUN|Taizhong/Taichung:2867|5184,85|mach 2.6,petro 2.2,refi 2.4,chip .85,elec .4,aero 3.4,adva 2,parts 1.8,text 1.6,clo 1.4,furn 1.8,med 1.4,pcoal 2.4,rice 2.2,hort 2.2,live 2,metal 1.2,steel 1,appl 1.6|agg .25
+KHH|Południe (Tainan i Kaohsiung)|The South (Tainan and Kaohsiung)|TNN,KHH,CYQ,CYI,PIF|Kaohsiung:2708|6066,83|chip 1.65,steel 3.2,petro 2,refi 1.8,tre 3.4,metal 2.4,elec .5,cem 1.2,mach 1.2,freight 1.2,pnuc 4,pcoal 1.4,rice 1.6,hort 1.9,cash 2,fish 2,live 1.8,food 1.6,text 1.2,bmat 1.8,glass 1.2|agg .25,salt 1,oil .3,gas .1
+HUA|Wschód|The East|ILA,HUA,TTT|Hualian/Hualien:350|967,48|cem 7,hosp 2.6,hort 3,rice 2.6,fish 2.4,pcoal 2.6,fore 4,pub 1.6,chip .05,elec .05,steel .1,petro .05,refi .05,mach .1|agg .24
+ISL|Penghu i Kinmen|Penghu and Kinmen|PEN,KIN|Magong:56|258,33|hosp 2.8,fish 5,pub 2.6,bev 5,chip .05,elec .05,steel .05,petro .05,refi .05,mach .05,car .05|agg .01
+"""
 R["CAN"] = """
 BC|Kolumbia Brytyjska|British Columbia|BC|Vancouver:3000|5700,95|fore 3.4,saw 3.4,nonf 3,coal 5,gas 3,freight 1.4,re 1.3,media 1.6,pren 1.6,paper 2|gas .4,coal .45,cu .55,gold .13,ni .15,oil .015
 AB|Alberta|Alberta|AB|Calgary:1700|5000,128|oil 7,gas 4,refi 2.4,petro 3.4,live 2.6,grain 2,pgas 2.6,fert 3,constr 1.3|oil .84,gas .57,coal .3

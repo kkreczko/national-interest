@@ -1,0 +1,94 @@
+{
+ "format": 1,
+ "id": "war_over_taiwan",
+ "kind": "scenario",
+ "name": {
+  "pl": "Wojna o Tajwan",
+  "en": "War over Taiwan"
+ },
+ "about": {
+  "pl": "Chiny zaczęły inwazję, a Stany Zjednoczone weszły do wojny po stronie wyspy. Reszta zależy od tego, co zrobią armie, sojusznicy i rynki: scenariusz nie zna zwycięzcy. Prowadzisz Stany Zjednoczone.",
+  "en": "China has begun an invasion and the United States has entered the war on the island's side. The rest depends on what the armies, the allies and the markets do: the scenario does not know the winner. You lead the United States."
+ },
+ "limits": {
+  "pl": "Gra nie prowadzi desantu z morza ani kampanii rakietowej przeciw wyspie tak, jak wyglądałyby naprawdę. O wejściu Japonii, Korei i Filipin decyduje symulacja według sojuszy i stosunków, a nie według baz.",
+  "en": "The game does not run a landing from the sea or a missile campaign against an island the way they would really look. Whether Japan, Korea and the Philippines come in is decided by the simulation from alliances and relations, not from bases."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "USA",
+ "steps": [
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "CHN"
+     ]
+    },
+    "with": "TWN",
+    "score": -100
+   }
+  },
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "USA",
+      "JPN"
+     ]
+    },
+    "with": "CHN",
+    "score": -85
+   }
+  },
+  {
+   "do": "god.war",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "by": "CHN",
+    "goal": "regime"
+   }
+  },
+  {
+   "do": "god.join_war",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "side": "TWN"
+   }
+  },
+  {
+   "do": "military.strait",
+   "with": {
+    "strait": "taiwan",
+    "mode": "closed"
+   },
+   "by": "CHN"
+  },
+  {
+   "do": "god.feeling",
+   "with": {
+    "target": {
+     "states": [
+      "TWN",
+      "JPN",
+      "KOR",
+      "PHL"
+     ]
+    },
+    "mood": "fear",
+    "strength": 0.7
+   }
+  }
+ ]
+}

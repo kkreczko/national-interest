@@ -944,6 +944,17 @@
    "bench": {},
    "doctrine": false
   },
+  "TWN": {
+   "name_pl": "Sąd Konstytucyjny",
+   "name_en": "Constitutional Court",
+   "size": 15,
+   "term_months": 96,
+   "appoint": "president",
+   "reach": 1,
+   "authority": 0.75,
+   "bench": {},
+   "doctrine": false
+  },
   "IRN": {
    "name_pl": "Rada Strażników",
    "name_en": "Guardian Council",

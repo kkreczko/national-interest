@@ -45,6 +45,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "game.rewind" => s.rewind(text("file")?),
         m if m.starts_with("scenario.") || m.starts_with("save.") => crate::scenario::shelf::handle(s, m, p),
         "lab.start" => crate::lab::start(s, p),
+        "lab.compare" => crate::lab::start_family(s, p),
         "lab.status" => Ok(crate::lab::status(s)),
         "lab.cancel" => Ok(crate::lab::cancel(s)),
         "lab.list" => Ok(crate::lab::list(s)),

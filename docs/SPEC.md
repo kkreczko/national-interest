@@ -42,7 +42,7 @@ The client connects to a local server over TCP. It shares no code with it, so mu
 
 ## 4. World model (`ni-core::model`)
 - `World`: date, settings, `countries`, `regions`, `people`, `ties`, `network`, `trade`, `relations`, `crypto`, `crime`, `ops`, `causes`, `events`, `impacts`, `press`.
-- `Country`: definition, `econ`, `society`, `politics`, `services`, `military`, `policies`, `ai`. Tier `Full` (about 57) or `Simple` (the rest of the world, one region, one small cast).
+- `Country`: definition, `econ`, `society`, `politics`, `services`, `military`, `policies`, `ai`. Tier `Full` (59) or `Simple` (the rest of the world, one region, one small cast).
 - The weekly step of states runs in parallel, because each has its own ledger, market and firms. Trade between states is a shared phase.
 
 ### Economy
@@ -183,6 +183,8 @@ Economy (`ni-economy/src/card.rs`), politics (`ni-politics/src/card.rs`) and peo
 - **Hooks elsewhere.** `politics` reads movements in the army's reasons (`why.pillar.rebels`); organisations see them as internal war (`orgs/agenda.rs: fire`); obeying the demand `stop_support` ends the backing.
 - **By hand (god mode).** `ni_conflict::god` holds plain functions for the observer's powers: `raise` founds a movement in chosen regions with a chosen strength and backer, `civil_war` founds one that already holds a given share of the country, `support` hands or withdraws outside help to either side (`Help::Rebels`, `Help::State`, `Help::Nothing`), `stop` and `pacify` end a movement or all rebels of a state with an outcome from `OUTCOMES`. A movement founded by hand gets the same anchors as one from the first day, so it lives on by the ordinary rules; it is called a war only when 1000 people a year die in it.
 - A movement whose name is taken gets the name of its region (`Banners of the Faithful – Kidal`), like branches of real organisations.
+
+**Disputed states.** `territory::standing` reads `data/nations/recognition.json` on the first day: the disputed state gets a `Statehood` with the states that recognise it, the claimant gets an open `LandContest` and a claim on every region. Each state's opinion on that day is kept as `stance`; it gives or withdraws recognition only when its opinion moves by 0.35 from there. Taiwan is such a state in every start.
 
 **Border changes.** Nobody moves a `Region` directly. Whoever wants a change adds a `Handover` to `world.territory.queue` (or calls `ni_nations::territory::{queue, ceded, poll::declare, poll::free}`) with a legal basis (`Basis`), a kind (`Passing`), a cause, a share of the debt, a currency and a split of the armed forces. The engine carries out the queue in one place, at the very end of `step()` once the month has turned: `ni_core::territory::carry` founds a new state if needed, moves the regions, refreshes `region_loc` and the history (`territory.past`), and then calls `System::territory(w, ctx, &Change)` in the usual order of systems. Every module has a `src/territory.rs` for this and corrects only its own fields.
 - The current owner of a region is `world.owner(r)`. `data.regions[r].iso3` is only the state on the starting day.

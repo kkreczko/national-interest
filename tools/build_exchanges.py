@@ -8,9 +8,9 @@ CITY = dict(USA=("Nowy Jork", "New York"), CHN=("Szanghaj", "Shanghai"), IND=("M
     PAK=("Karaczi", "Karachi"), VNM=("Ho Chi Minh", "Ho Chi Minh City"), ISR=("Tel Awiw", "Tel Aviv"), MAR=("Casablanca", "Casablanca"), TZA=("Dar es Salaam", "Dar es Salaam"), CIV=("Abidżan", "Abidjan"), NLD=("Amsterdam", "Amsterdam"))
 FOREIGN = dict(USA=.17, JPN=.3, GBR=.55, DEU=.5, FRA=.4, ITA=.45, ESP=.48, NLD=.7, CHE=.5, SWE=.4, DNK=.5, NOR=.4, FIN=.45, BEL=.4, AUT=.45, IRL=.6, PRT=.45, GRC=.5, POL=.35, HUN=.5, CZE=.35, ROU=.3, KOR=.3, TWN=.4,
     IND=.18, CHN=.05, BRA=.45, MEX=.35, CHL=.15, COL=.2, PER=.3, ARG=.2, TUR=.35, RUS=.2, ZAF=.35, SAU=.12, ARE=.18, QAT=.15, KWT=.12, IDN=.4, THA=.3, MYS=.2, PHL=.3, VNM=.15, AUS=.35, NZL=.35, CAN=.3, SGP=.5, ISR=.3, EGY=.25, NGA=.25, KEN=.35, PAK=.1, IRN=.01, BLR=.02)
-MANUAL = {"TWN": {2000: (462, 2.6), 2008: (698, 1.5), 2014: (838, .8), 2022: (971, 1.6), 2027: (1030, 1.2)}}
+MANUAL = {"TWN": {2000: (462, 2.886, .1, 1.2, False), 2008: (698, 1.533, .33, 1.606, True), 2014: (838, .826, .346, 1.61, True), 2022: (959, 1.766, .43, 2.593, True), 2027: (1063, 1.185, .454, 3.288, True)}}
 DOUBLED = [("IND", "2025")]
-SIZE = {"TWN": {2000: .9, 2008: 1.6, 2014: 1.6, 2022: 2.6, 2027: 2.6}, "FRA": {2022: 1.1, 2027: 1.05}, "NLD": {2022: 1.3, 2027: 1.15}, "SWE": {2008: 1.2, 2014: 1.25, 2022: 1.8, 2027: 1.5},
+SIZE = {"FRA": {2022: 1.1, 2027: 1.05}, "NLD": {2022: 1.3, 2027: 1.15}, "SWE": {2008: 1.2, 2014: 1.25, 2022: 1.8, 2027: 1.5},
     "DNK": {2008: .85, 2014: .9, 2022: 1.8, 2027: .9}, "FIN": {2008: 1.4, 2014: .75, 2022: 1.2, 2027: .9}, "NOR": {2022: .75, 2027: .75}, "BEL": {2022: .7, 2027: .65}, "ITA": {2022: .4, 2027: .42},
     "PRT": {2022: .35, 2027: .33}, "IRL": {2022: .3, 2027: .2}, "GBR": {2027: .95}}
 STALE = .45
@@ -41,6 +41,7 @@ if __name__ == "__main__":
             row = {"listed": round(n), "turnover": round(min(max((t if t is not None else 5) / 100, .01), 3), 2), "foreign": round(FOREIGN.get(iso, .15) * PACE[start], 3)}
             size = SIZE[iso][start] if start in SIZE.get(iso, {}) else (at(cap, iso, year, back) or 0) / 100
             if size: row["size"] = round(min(size, 3.5), 3)
+            if iso in MANUAL: row["foreign"], row["size"], guess = MANUAL[iso][start][2], MANUAL[iso][start][3], not MANUAL[iso][start][4]
             if guess: row["estimated"] = True
             if iso in CITY: row["pl"], row["en"] = CITY[iso]
             rows[iso] = row

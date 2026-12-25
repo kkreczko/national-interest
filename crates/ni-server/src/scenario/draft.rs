@@ -54,7 +54,11 @@ pub fn vocabulary(e: &Engine, small: bool) -> String {
     let d = &e.data;
     let list = |v: Vec<String>| v.join(", ");
     let mut out = format!("Interventions:\n{}", powers(d));
-    if !small { out += &format!("\nDecisions of a state (need “by”):\n{}", decisions(e)); }
+    if !small {
+        out += &format!("\nDecisions of a state (need “by”):\n{}", decisions(e));
+        let straits: Vec<String> = d.extra("military/navy.json").and_then(|v| Some(v["straits"].as_array()?.iter().filter_map(|s| s["id"].as_str().map(str::to_string)).collect())).unwrap_or_default();
+        out += &format!("\nStraits and canals: {}\n", list(straits));
+    }
     out += &format!("\nPolicies (smallest..largest value): {}\n", list(d.policies.iter().map(|p| format!("{} {}..{}", p.id, number(p.min), number(p.max))).collect()));
     out += &format!("Goods: {}\nIndustries: {}\n", list(d.goods.iter().map(|g| g.id.clone()).collect()), list(d.industries.iter().map(|g| g.id.clone()).collect()));
     out += &format!("Figures for conditions: {}\nRegimes for conditions: {}\n", run::FIGURES.join(", "), run::regimes().join(", "));

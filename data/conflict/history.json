@@ -125,7 +125,7 @@
  "disputes": [
   {"by": "PAK", "holder": "IND", "weight": 0.9, "kind": "land", "region": "IND-JK"},
   {"by": "CHN", "holder": "IND", "weight": 0.45, "kind": "land", "region": "IND-JK"},
-  {"by": "CHN", "holder": "TWN", "weight": 0.9, "kind": "land", "region": "TWN-00"},
+  {"by": "CHN", "holder": "TWN", "weight": 0.9, "kind": "land"},
   {"by": "PRK", "holder": "KOR", "weight": 0.8, "kind": "land"},
   {"by": "AZE", "holder": "ARM", "weight": 0.9, "kind": "land", "region": "AZE-00", "since": 1988, "until": 2023},
   {"by": "AZE", "holder": "ARM", "weight": 0.45, "kind": "land", "region": "ARM-00", "since": 2024},

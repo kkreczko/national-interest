@@ -1,5 +1,6 @@
 use crate::game::*;
 use crate::game::Mode;
+use crate::scenario::{self, Scenario, run::Running, shelf};
 use ni_core::{engine::metrics, prelude::*};
 use serde::{Deserialize, Serialize};
 use std::{collections::{BTreeMap, BTreeSet}, fmt::Write, fs, path::PathBuf, sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}}, time::{Duration, Instant}};
@@ -13,11 +14,11 @@ const SHOWN: usize = 60;
 pub struct Step { pub action: String, #[serde(default)] pub params: Value, #[serde(default)] pub after: u32, #[serde(default)] pub country: Option<String> }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct Branch { pub name: String, pub steps: Vec<Step> }
+pub struct Branch { pub name: String, pub steps: Vec<Step>, #[serde(skip_serializing_if = "Option::is_none")] pub scenario: Option<String> }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct Plan { pub name: String, pub years: u32, pub runs: u32, pub countries: Vec<String>, pub branches: Vec<Branch> }
-impl Default for Plan { fn default() -> Self { Plan { name: String::new(), years: 3, runs: 1, countries: vec![], branches: vec![] } } }
+pub struct Plan { pub name: String, pub years: u32, pub runs: u32, pub countries: Vec<String>, pub branches: Vec<Branch>, #[serde(skip_serializing_if = "Option::is_none")] pub start: Option<i32>, #[serde(skip_serializing_if = "Option::is_none")] pub seed: Option<u64> }
+impl Default for Plan { fn default() -> Self { Plan { name: String::new(), years: 3, runs: 1, countries: vec![], branches: vec![], start: None, seed: None } } }
 
 type Series = BTreeMap<String, BTreeMap<String, Vec<f64>>>;
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -36,6 +37,7 @@ pub fn check(e: &Engine, p: &mut Plan) -> Result<(), String> {
     if p.branches.is_empty() || p.branches.len() > 6 { return Err("an experiment needs between 1 and 6 branches".into()); }
     if !(1..=50).contains(&p.years) || !(1..=20).contains(&p.runs) { return Err("choose 1 to 50 years and 1 to 20 repetitions".into()); }
     for c in &p.countries { e.data.find_country(c).ok_or(format!("unknown country {c}"))?; }
+    if p.branches.iter().any(|b| b.scenario.is_some()) { return Err("scenarios are compared from the library, not from a running world".into()); }
     if p.countries.len() > 12 { return Err("no more than 12 countries can be followed".into()); }
     for (i, b) in p.branches.iter_mut().enumerate() {
         if b.name.trim().is_empty() { b.name = format!("{}", (b'A' + i as u8) as char); }
@@ -62,33 +64,91 @@ fn whole(w: &World) -> BTreeMap<String, f64> {
         ("democracies".into(), alive().filter(|c| c.politics.regime.democratic()).count() as f64), ("warming".into(), w.climate.warming),
     ])
 }
-fn record(e: &Engine, follow: &[CountryId], out: &mut Series) {
-    for (k, v) in whole(&e.world) { out.entry(WORLD.into()).or_default().entry(k).or_default().push(v); }
+const MADE: [&str; 8] = ["electronics_ind", "car_ind", "machinery_ind", "electrical_ind", "medical_ind", "aerospace", "arms_ind", "advanced_arms"];
+const DEARER: [&str; 5] = ["crude_oil", "natural_gas", "cereals", "steel", "freight"];
+pub const EXCHANGES: &str = "exchanges";
+pub const CURRENCIES: &str = "currencies";
+
+struct Meter { industries: Vec<usize>, goods: Vec<usize>, base: BTreeMap<CountryId, (f64, f64)>, chain: BTreeMap<(CountryId, String), f64> }
+impl Meter {
+    fn new(d: &GameData) -> Self {
+        let industries: Vec<usize> = (0..d.industries.len()).filter(|i| { let id = d.industries[*i].id.as_str(); id.contains("chip") || MADE.contains(&id) }).collect();
+        let mut goods: Vec<usize> = industries.iter().flat_map(|i| d.industries[*i].outputs.iter().map(|o| o.0.i())).chain(DEARER.iter().filter_map(|k| d.find_good(k)).map(|g| g.i())).collect();
+        goods.sort_unstable();
+        goods.dedup();
+        Meter { industries, goods, base: BTreeMap::new(), chain: BTreeMap::new() }
+    }
+    fn world(&mut self, e: &Engine, out: &mut BTreeMap<String, Vec<f64>>) {
+        let (w, d) = (&e.world, &e.data);
+        let mut put = |k: String, v: f64| out.entry(k).or_default().push(v);
+        let alive: Vec<&Country> = w.countries.iter().filter(|c| c.alive()).collect();
+        let usd = |c: &Country, v: f64| v / c.econ.m.fx.max(1e-9);
+        let mut output = 0.0;
+        for c in &alive { let b = *self.base.entry(c.id).or_insert_with(|| (usd(c, c.econ.m.gdp), c.econ.m.gdp_real.max(1e-9))); output += b.0 * c.econ.m.gdp_real / b.1; }
+        put("output".into(), output);
+        put("trade".into(), alive.iter().map(|c| usd(c, c.econ.m.exports)).sum());
+        put("trade_real".into(), alive.iter().map(|c| c.econ.x.import_qty.iter().sum::<f64>() * WEEKS_PER_YEAR).sum());
+        put("stock".into(), w.market.index);
+        put("fear".into(), w.market.fear);
+        for i in &self.industries { put(format!("made.{}", d.industries[*i].id), alive.iter().map(|c| c.econ.x.output.get(*i).copied().unwrap_or(0.0)).sum::<f64>() * WEEKS_PER_YEAR); }
+        for g in &self.goods { put(format!("price.{}", d.goods[*g].id), w.trade.world_price.get(*g).copied().unwrap_or(1.0)); }
+    }
+    fn state(&mut self, e: &Engine, c: CountryId, out: &mut BTreeMap<String, Vec<f64>>) {
+        let (co, d) = (e.world.country(c), &e.data);
+        let live = f64::from(co.alive());
+        let mut put = |k: String, v: f64| out.entry(k).or_default().push(v * live);
+        for i in &self.industries { put(format!("made.{}", d.industries[*i].id), co.econ.x.output.get(*i).copied().unwrap_or(0.0) * WEEKS_PER_YEAR); }
+        for g in &self.goods { put(format!("price.{}", d.goods[*g].id), co.econ.x.pd.get(*g).copied().unwrap_or(1.0)); }
+        let mut caps: BTreeMap<&str, (f64, f64)> = d.industries.iter().filter(|i| !matches!(i.sector.as_str(), "illegal" | "public")).map(|i| (i.sector.as_str(), (0.0, 0.0))).collect();
+        for l in &co.market.list {
+            let Some(f) = co.firms.get(l.firm as usize) else { continue };
+            let Some(x) = caps.get_mut(d.industries[f.industry.i()].sector.as_str()) else { continue };
+            let was = l.hist.len().checked_sub(2).map_or(l.last, |n| f64::from(l.hist[n]) * l.last / f64::from(l.hist[n + 1]).max(1e-9));
+            x.0 += l.last;
+            x.1 += was;
+        }
+        for (k, (now, was)) in caps {
+            let x = self.chain.entry((c, k.into())).or_insert(100.0);
+            if now > 0.0 && was > 0.0 { *x *= (now / was).clamp(0.05, 20.0); }
+            put(format!("sector.{k}"), *x);
+        }
+    }
+}
+fn record(e: &Engine, follow: &[CountryId], meter: &mut Meter, out: &mut Series) {
+    let area = out.entry(WORLD.into()).or_default();
+    for (k, v) in whole(&e.world) { area.entry(k).or_default().push(v); }
+    meter.world(e, area);
     for c in follow {
         let co = e.world.country(*c);
         let area = out.entry(e.data.countries[c.i()].iso3.clone()).or_default();
         for (k, v) in metrics(co) { area.entry(k.into()).or_default().push(if co.alive() { v } else { 0.0 }); }
+        meter.state(e, *c, area);
+    }
+    for c in e.world.countries.iter().filter(|c| c.market.ready) {
+        let id = &e.data.countries[c.id.i()].iso3;
+        let v = if c.alive() { (c.market.index, 1.0 / c.econ.m.fx.max(1e-9)) } else { (0.0, 0.0) };
+        out.entry(EXCHANGES.into()).or_default().entry(id.clone()).or_default().push(v.0);
+        out.entry(CURRENCIES.into()).or_default().entry(id.clone()).or_default().push(v.1);
     }
 }
-fn run(data: Arc<GameData>, raw: &[u8], p: &Plan, branch: usize, seed: Option<u64>, wait: &impl Fn() -> bool, tick: &impl Fn(u32)) -> Result<Option<Run>, String> {
+fn run(mut e: Engine, mut story: Option<Running>, mut refused: Vec<String>, p: &Plan, branch: usize, wait: &impl Fn() -> bool, tick: &impl Fn(u32)) -> Result<Option<Run>, String> {
     let t = Instant::now();
-    let mut e = Engine::load(data, crate::systems(), crate::brain(), raw)?;
-    if let Some(s) = seed { e.world.seed = s; }
     for c in &mut e.world.countries { if matches!(c.controller, Controller::Player { .. }) { c.controller = Controller::Algorithm; } }
     let follow: Vec<CountryId> = p.countries.iter().filter_map(|k| e.data.find_country(k)).collect();
-    let from = e.world.events.len();
+    let from = if story.is_some() { 0 } else { e.world.events.len() };
     let mut series = Series::new();
-    let mut refused = vec![];
+    let mut meter = Meter::new(&e.data);
     for m in 0..p.years * 12 {
         for s in p.branches[branch].steps.iter().filter(|s| s.after == m) { if let Err(x) = command(&e, s).and_then(|c| e.execute(c)) { refused.push(format!("{}: {x}", s.action)); } }
-        record(&e, &follow, &mut series);
+        record(&e, &follow, &mut meter, &mut series);
         while !e.step(&[]) { if !wait() { return Ok(None); } }
+        if let Some(x) = &mut story { for told in scenario::tick(&mut e, x) { for s in told["steps"].as_array().into_iter().flatten() { if let Some(why) = s["error"].as_str() { refused.push(format!("{}: {why}", s["step"]["do"].as_str().unwrap_or("scenario"))); } } } }
         if !wait() { return Ok(None); }
         tick(m + 1);
     }
-    record(&e, &follow, &mut series);
+    record(&e, &follow, &mut meter, &mut series);
     let w = &e.world;
-    let events = w.events[from..].iter().filter(|x| x.importance >= LOUD && x.key != "god.deed").map(|x| Happening { key: x.key.clone(), date: x.date.0, title: { let say = |l: &str| w.render_linked(&e.data, l, &format!("event.{}.title", x.key), &x.args); Title { pl: say("pl"), en: say("en") } }, importance: x.importance, countries: x.countries.iter().map(|c| e.data.countries[c.i()].iso3.clone()).collect() }).collect();
+    let events = w.events[from.min(w.events.len())..].iter().filter(|x| x.importance >= LOUD && x.key != "god.deed").map(|x| Happening { key: x.key.clone(), date: x.date.0, title: { let say = |l: &str| w.render_linked(&e.data, l, &format!("event.{}.title", x.key), &x.args); Title { pl: say("pl"), en: say("en") } }, importance: x.importance, countries: x.countries.iter().map(|c| e.data.countries[c.i()].iso3.clone()).collect() }).collect();
     Ok(Some(Run { branch, seed: w.seed, series, events, refused, seconds: t.elapsed().as_secs_f64() }))
 }
 fn stats(v: &[f64]) -> (f64, f64) {
@@ -104,7 +164,7 @@ pub fn summary(r: &Report) -> Value {
         let mine: Vec<&Vec<f64>> = r.runs.iter().filter(|x| x.branch == b).filter_map(|x| x.series.get(area)?.get(m)).collect();
         let at = |i: usize| stats(&mine.iter().filter_map(|x| x.get(i).copied()).collect::<Vec<_>>());
         let last = at(v.len().saturating_sub(1));
-        table.entry(area.clone()).or_default().entry(m.clone()).or_default().push(json!({"start": at(0).0, "mean": last.0, "spread": last.1}));
+        table.entry(area.clone()).or_default().entry(m.clone()).or_default().push({ let all: Vec<f64> = (0..v.len()).map(|i| at(i).0).collect(); json!({"start": at(0).0, "mean": last.0, "spread": last.1, "average": all.iter().skip(1).sum::<f64>() / (all.len().max(2) - 1) as f64, "low": all.iter().copied().fold(f64::INFINITY, f64::min), "high": all.iter().copied().fold(f64::NEG_INFINITY, f64::max)}) });
         let line: Vec<(f64, f64)> = (0..v.len()).map(at).collect();
         curves.entry(area.clone()).or_default().entry(m.clone()).or_default().push(json!({"mean": line.iter().map(|x| x.0).collect::<Vec<_>>(), "spread": if mine.len() > 1 { json!(line.iter().map(|x| x.1).collect::<Vec<_>>()) } else { Value::Null }}));
     } } }
@@ -132,16 +192,49 @@ pub fn csv(r: &Report) -> String {
     } } } }
     s
 }
-pub fn execute(data: Arc<GameData>, packed: &[u8], start: Date, p: &Plan, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> {
+fn again(n: u32) -> u64 { u64::from(n) * 0x9E37_79B9 + 17 }
+fn sweep(p: &Plan, start: Date, make: impl Fn(usize, u32) -> Result<(Engine, Option<Running>, Vec<String>), String>, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> {
     let months = p.years * 12;
     let total = months * p.runs * p.branches.len() as u32;
     let mut runs = vec![];
     let mut cancelled = false;
     'all: for n in 0..p.runs { for b in 0..p.branches.len() {
         let before = runs.len() as u32 * months;
-        match run(data.clone(), packed, p, b, (n > 0).then(|| u64::from(n) * 0x9E37_79B9 + 17), &wait, &|m| tell(before + m, total, b))? { Some(x) => runs.push(x), None => { cancelled = true; break 'all; } }
+        let (e, story, refused) = make(b, n)?;
+        match run(e, story, refused, p, b, &wait, &|m| tell(before + m, total, b))? { Some(x) => runs.push(x), None => { cancelled = true; break 'all; } }
     } }
     Ok(Report { plan: p.clone(), start: start.0, months, runs, cancelled })
+}
+pub fn execute(data: Arc<GameData>, packed: &[u8], start: Date, p: &Plan, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> {
+    let make = |_: usize, n: u32| {
+        let mut e = Engine::load(data.clone(), crate::systems(), crate::brain(), packed)?;
+        if n > 0 { e.world.seed = again(n); }
+        Ok((e, None, vec![]))
+    };
+    sweep(p, start, make, wait, tell)
+}
+pub fn compare(data: Arc<GameData>, stories: &[Option<Scenario>], p: &Plan, lang: &str, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> {
+    let first = p.seed.unwrap_or(1);
+    let start = Date::new(data.start, 1);
+    let make = |b: usize, n: u32| {
+        let seed = if n == 0 { first } else { again(n) };
+        let Some(s) = stories.get(b).and_then(Option::as_ref) else { return Ok((crate::new_engine(data.clone(), seed, lang), None, vec![])) };
+        let (e, r, story) = shelf::trial(data.clone(), s, seed, lang)?;
+        let refused = r.steps.iter().filter_map(|v| v.error.as_ref().map(|x| format!("{}: {x}", s.steps[v.index].act.as_deref().unwrap_or("scenario")))).chain(r.problems.iter().map(|x| format!("scenario: {x}"))).collect();
+        Ok((e, Some(story), refused))
+    };
+    sweep(p, start, make, wait, tell)
+}
+pub fn family(data: &GameData, id: &str, wanted: Option<&[String]>, lang: &str) -> Result<(Plan, Vec<Option<Scenario>>), String> {
+    let f = shelf::families(data).into_iter().find(|f| f.id == id).ok_or("there is no such family of scenarios")?;
+    let all = shelf::library(data);
+    let list: Vec<Scenario> = f.scenarios.iter().filter(|k| wanted.is_none_or(|w| w.contains(k))).filter_map(|k| all.iter().find(|s| s.id == *k).cloned()).collect();
+    if list.is_empty() { return Err("choose at least one scenario to compare".into()); }
+    if list.iter().any(|s| s.start != f.start) { return Err("the compared scenarios must start in the same year".into()); }
+    let mut branches = vec![Branch { name: f.plain.get(lang).into(), ..Default::default() }];
+    branches.extend(list.iter().map(|s| Branch { name: s.name.get(lang).into(), scenario: Some(s.id.clone()), ..Default::default() }));
+    let plan = Plan { name: f.name.get(lang).into(), years: f.years, runs: f.runs, countries: f.countries.clone(), branches, start: Some(f.start), seed: Some(f.seed) };
+    Ok((plan, std::iter::once(None).chain(list.into_iter().map(Some)).collect()))
 }
 
 fn folder(s: &Shared) -> PathBuf { s.saves.join("experiments") }
@@ -179,6 +272,21 @@ pub fn start(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
         Ok((Engine::pack(&g.engine.raw()?)?, g.engine.world.date, g.meta.start))
     })?;
     let data = s.era(era)?;
+    launch(s, plan, move |plan, wait, tell| execute(data.clone(), &packed, date, plan, wait, tell))
+}
+pub fn start_family(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
+    let lang = p["lang"].as_str().unwrap_or("en").to_string();
+    let wanted: Option<Vec<String>> = p["scenarios"].as_array().map(|v| v.iter().filter_map(|x| x.as_str().map(str::to_string)).collect());
+    let (mut plan, stories) = family(&s.data, p["family"].as_str().unwrap_or_default(), wanted.as_deref(), &lang)?;
+    if let Some(n) = p["years"].as_u64() { plan.years = n as u32; }
+    if let Some(n) = p["runs"].as_u64() { plan.runs = n as u32; }
+    if !(1..=50).contains(&plan.years) || !(1..=20).contains(&plan.runs) { return Err("choose 1 to 50 years and 1 to 20 repetitions".into()); }
+    let data = s.era(plan.start.unwrap_or(s.data.start))?;
+    launch(s, plan, move |plan, wait, tell| compare(data.clone(), &stories, plan, &lang, wait, tell))
+}
+type Wait<'a> = &'a dyn Fn() -> bool;
+type Tell<'a> = &'a dyn Fn(u32, u32, usize);
+fn launch(s: &Arc<Shared>, plan: Plan, work: impl Fn(&Plan, Wait, Tell) -> Result<Report, String> + Send + 'static) -> Result<Value, String> {
     { let mut x = s.lab.state.lock().unwrap_or_else(|e| e.into_inner()); if x["running"] == true { return Err("an experiment is already running".into()); } *x = json!({"running": true, "name": plan.name, "done": 0, "total": plan.years * 12 * plan.runs * plan.branches.len() as u32}); }
     s.lab.stop.store(false, Ordering::SeqCst);
     let s = s.clone();
@@ -192,7 +300,7 @@ pub fn start(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
             *s.lab.state.lock().unwrap_or_else(|e| e.into_inner()) = v.clone();
             s.push("lab", v);
         };
-        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| execute(data, &packed, date, &plan, wait, tell))).unwrap_or_else(|_| Err("simulation error; the experiment was stopped".into()));
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&plan, &wait, &tell))).unwrap_or_else(|_| Err("simulation error; the experiment was stopped".into()));
         let v = match r {
             Ok(r) if r.runs.is_empty() => json!({"running": false, "cancelled": true}),
             Ok(r) => keep(&s, &r).map_or_else(|e| json!({"running": false, "error": e}), |(n, c)| json!({"running": false, "result": n, "csv": c, "cancelled": r.cancelled})),

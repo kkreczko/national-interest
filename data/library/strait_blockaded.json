@@ -7,12 +7,12 @@
   "en": "The strait blockaded"
  },
  "about": {
-  "pl": "Chińska flota zamknęła Cieśninę Tajwańską i ogłosiła ćwiczenia bez daty końca. Najnowocześniejsze układy scalone świata stoją w portach wyspy. Prowadzisz Japonię, sąsiada, który nie może udawać, że nie widzi.",
-  "en": "The Chinese fleet has closed the Taiwan Strait and announced an exercise with no end date. The most advanced chips in the world stand in the ports of the island. You lead Japan, a neighbour that cannot pretend not to see."
+  "pl": "Chińska flota zamknęła Cieśninę Tajwańską i odcięła porty wyspy, bez daty końca. Najnowocześniejsze układy scalone świata stoją na nabrzeżach. Prowadzisz Japonię, sąsiada, który nie może udawać, że nie widzi.",
+  "en": "The Chinese fleet has closed the Taiwan Strait and cut off the ports of the island, with no end date. The most advanced chips in the world stand on the quays. You lead Japan, a neighbour that cannot pretend not to see."
  },
  "limits": {
-  "pl": "Układy scalone uwięzione na wyspie są tu zapisane jako produkcja wstrzymana na dziewięć miesięcy, bo samo zamknięcie szlaku gra odczuwa zbyt słabo. Tajwan jest jednym regionem, a układy jednym towarem.",
-  "en": "The chips trapped on the island are written down here as output halted for nine months, because the game feels the closing of the route itself too weakly. Taiwan is one region and chips are one good."
+  "pl": "Układy uwięzione na wyspie są tu zapisane jako produkcja wstrzymana na rok, bo samo zamknięcie szlaku gra odczuwa zbyt słabo. Z tego samego powodu Tajwan nie traci tu prądu, choć w rzeczywistości gazu starczyłoby mu na kilkanaście dni.",
+  "en": "The chips trapped on the island are written down here as output halted for a year, because the game feels the closing of the route itself too weakly. For the same reason Taiwan does not lose its electricity here, although in reality its gas would last less than two weeks."
  },
  "author": "National Interest",
  "start": 2027,
@@ -69,8 +69,8 @@
      ]
     },
     "good": "semiconductors",
-    "change": -0.7,
-    "months": 9
+    "change": -0.9,
+    "months": 12
    }
   },
   {

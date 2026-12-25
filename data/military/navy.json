@@ -166,7 +166,12 @@
     "landing": [18, 15, 12, 12, 12],
     "coastal": [60, 54, 50, 56, 60]
    },
-   "ports": {}
+   "ports": {
+     "TWN-KHH": 0.5,
+     "TWN-HUA": 0.2,
+     "TWN-TPE": 0.2,
+     "TWN-ISL": 0.1
+    }
   },
   "IND": {
    "lag": 22,

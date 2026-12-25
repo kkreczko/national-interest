@@ -11,6 +11,7 @@ TUR Kemal Arslantürk,Hakan Yıldırım,Orhan Çelikkaya,Baran Demirtepe,Serkan 
 IND Rajesh Bhandarkar,Vikram Malhotrani,Suresh Tiwary,Arun Selvanathan,Prakash Reddiyar,Dinesh Prasadin,Mohan Kuriakose,Ashok Mishran;Anjali Sengupta
 JPN Kenji Morikawa,Daisuke Hayasaka,Shinji Okabayashi,Takumi Fujinami,Hiroshi Kurosaki;Naoko Shiraishi,Emi Takahara
 KOR Kang Min-seok,Seo Dong-hyun,Yoon Tae-ho,Han Ji-woon,Baek Seung-min;Nam Hye-rin
+TWN Tseng Po-han,Shen Kuo-liang,Fan Yao-ting,Kao Ming-hsun;Liao Shu-chuan,Yeh Pei-ling
 CAN Andrew Colborne,Scott Haverford,Étienne Lacasse;Megan Prescott,Claire Westbrook
 BRA Rafael Teixeira,Marcelo Furtado,Eduardo Vilhena,Otávio Brandão,Renato Queiroz,Paulo Mesquita,Thiago Andrade,Antônio Sampaio;Beatriz Novais
 ISR Yossi Harpaz,Amir Lavie,Eitan Golan,Uri Shaked,Shlomo Weissfeld,Yaakov Rotner,Oren Kedmi,Samir Haddadin,Walid Zoabian

@@ -1,0 +1,80 @@
+{
+ "format": 1,
+ "id": "taiwan_annexed",
+ "kind": "scenario",
+ "name": {
+  "pl": "Tajwan w granicach Chin",
+  "en": "Taiwan inside China"
+ },
+ "about": {
+  "pl": "Tajpej poddał się bez bitwy. Fabryki stoją nietknięte, inżynierowie przychodzą do pracy, a najnowocześniejsze układy świata mają nowego właściciela. Prowadzisz Stany Zjednoczone i musisz z tym żyć albo coś zrobić.",
+  "en": "Taipei has given in without a battle. The foundries stand untouched, the engineers come to work, and the most advanced chips in the world have a new owner. You lead the United States and must live with it or do something."
+ },
+ "limits": {
+  "pl": "Wyspa przechodzi do Chin z końcem pierwszego miesiąca. Gra zakłada, że załogi zostają, a dostawcy maszyn i części dalej je sprzedają; w rzeczywistości bez serwisu z Holandii, Japonii i USA fabryki stanęłyby w ciągu miesięcy.",
+  "en": "The island passes to China at the end of the first month. The game assumes that crews stay and that suppliers of machines and parts go on selling them; in reality, without service from the Netherlands, Japan and the US the foundries would stop within months."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "USA",
+ "steps": [
+  {
+   "do": "god.merge",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "into": "CHN"
+   }
+  },
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "USA",
+      "JPN",
+      "KOR",
+      "AUS",
+      "PHL"
+     ]
+    },
+    "with": "CHN",
+    "score": -65
+   }
+  },
+  {
+   "do": "god.feeling",
+   "with": {
+    "target": {
+     "regions": [
+      "TWN-TPE",
+      "TWN-HSQ",
+      "TWN-TXG",
+      "TWN-KHH",
+      "TWN-HUA"
+     ]
+    },
+    "mood": "anger",
+    "strength": 0.7
+   }
+  },
+  {
+   "do": "god.feeling",
+   "with": {
+    "target": {
+     "states": [
+      "JPN",
+      "KOR",
+      "PHL"
+     ]
+    },
+    "mood": "fear",
+    "strength": 0.4
+   }
+  }
+ ]
+}

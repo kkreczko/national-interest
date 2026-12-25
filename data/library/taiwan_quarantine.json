@@ -1,0 +1,81 @@
+{
+ "format": 1,
+ "id": "taiwan_quarantine",
+ "kind": "scenario",
+ "name": {
+  "pl": "Kwarantanna Tajwanu",
+  "en": "Taiwan under quarantine"
+ },
+ "about": {
+  "pl": "Chińska straż przybrzeżna kontroluje każdy statek płynący na Tajwan. Nikt nie strzela, ale kolejka przed Kaohsiung rośnie, a ubezpieczyciele pytają o wojnę. Prowadzisz Tajwan i decydujesz, czy ustąpić, przełamać kontrolę, czy czekać na sojuszników.",
+  "en": "The Chinese coast guard inspects every ship bound for Taiwan. No one is shooting, but the queue off Kaohsiung grows and insurers ask about war. You lead Taiwan and decide whether to give way, break the inspections or wait for allies."
+ },
+ "limits": {
+  "pl": "Gra nie zna kontroli statków na pełnym morzu. Opóźnienia zapisano jako spadek podaży układów scalonych z wyspy o jedną siódmą przez rok; ta liczba jest naszym szacunkiem.",
+  "en": "The game has no inspections of ships on the open sea. The delays are written down as a fall of one seventh in the supply of chips from the island for a year; that figure is our own estimate."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "TWN",
+ "steps": [
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "CHN"
+     ]
+    },
+    "with": "TWN",
+    "score": -100
+   }
+  },
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "USA",
+      "JPN"
+     ]
+    },
+    "with": "CHN",
+    "score": -60
+   }
+  },
+  {
+   "do": "military.strait",
+   "with": {
+    "strait": "taiwan",
+    "mode": "warships"
+   },
+   "by": "CHN"
+  },
+  {
+   "do": "god.supply",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "good": "semiconductors",
+    "change": -0.15,
+    "months": 12
+   }
+  },
+  {
+   "do": "god.feeling",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "mood": "fear",
+    "strength": 0.4
+   }
+  }
+ ]
+}

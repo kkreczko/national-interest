@@ -62,6 +62,10 @@ JPN.MAL|Niezależni|Japanese Independents|#8d99ae|10 20 5 10
 KOR.ULD|Unia Liberałów Regionu|Union of Regional Liberals|#3aa76d|30 60 30 10
 KOR.MAL|Mniejsze partie Korei|Smaller Korean Parties|#8d99ae|10 15 5 0
 KOS.NEW|Nowe Kosowo|New Kosovo League|#e8501f|55 0 5 -65
+TWN.OBY|Unia Obywatelska|Citizens' Union|#e8702a|20 25 5 15
+TWN.SOL|Liga Taiwu|Taiwu League|#8a5a2b|-10 5 0 45
+TWN.TRA|Partia Ciągłości|Continuity Party|#d9b400|20 45 20 25
+TWN.MAL|Niezależni posłowie Tajwanu|Taiwan's Independent Members|#8d99ae|10 20 5 5
 LTU.CHD|Litewscy Chadecy|Lithuanian Christian Union|#2e6fb7|10 65 15 -30
 LTU.CEN|Litewskie Centrum|Lithuanian Centre|#3aa6a0|30 0 0 -50
 LTU.DAR|Porządek i Praca|Order and Work|#a83232|-15 25 25 10
@@ -252,6 +256,10 @@ KOR 2000 2000-04 DEM=105/25/L ULD=55/16/G PPK=122/34.5 MAL=17/15 PRES=DEM/2002-1
 KOR 2008 2008-04 PPK=128/36/L DEM=141/38 PRG=9/13 MAL=21/8 PRES=PPK/2012-12
 KOR 2014 2016-04 PPK=155/43/L DEM=127/36.5 PRG=11/11.5 MAL=7/5 PRES=PPK/2017-12
 KOR 2022 2024-04 DEM=169/34/L PPK=106/34 PRG=6/9.7 MAL=19/18 PRES=DEM/2022-03
+TWN 2000 2001-12 NLU=123/46.4/L ZIE=70/29.6 TRA=11/7.1 MAL=21/13 PRES=NLU/2000-03
+TWN 2008 2012-01 NLU=81/51.2 ZIE=27/36.9/L OBY=1/3 SOL=0/3.5 MAL=4/4 PRES=ZIE/2008-03
+TWN 2014 2016-01 NLU=64/44.6/L ZIE=40/34.6 OBY=3/5.5 SOL=3/9 MAL=3/4 PRES=NLU/2016-01
+TWN 2022 2024-01 ZIE=61/34/L NLU=38/33.4 SRO=5/11.2 NPO=3/7.8 FOR=1/3.2 MAL=5/8 PRES=ZIE/2024-01
 KOS 2000 2001-11 LDK=60/58/L PDK=35/27/G AAK=10/8 MNI=15/7
 KOS 2008 2011-11 PDK=37/34/L LDK=25/22.6/G MNI=24/11/G NEW=24/22 AAK=10/9.6
 KOS 2014 2014-12 PDK=34/32/L NEW=8/7/G MNI=25/12/G LDK=27/24.7 SAM=14/12.7 AAK=12/11
@@ -386,8 +394,9 @@ REGIME = {
     ("RUS", 2000): "SemiPresidential", ("SRB", 2000): "Autocracy", ("TUR", 2000): "Parliamentary", ("TUR", 2008): "Parliamentary", ("TUR", 2014): "Parliamentary",
     ("MDA", 2000): "SemiPresidential", ("HRV", 2000): "SemiPresidential", ("UKR", 2000): "SemiPresidential",
 }
-TERMS = {("RUS", 2000): 48, ("RUS", 2008): 48, ("TUR", 2000): 60, ("TUR", 2008): 48, ("TUR", 2014): 48, ("UKR", 2000): 48}
+TERMS = {("RUS", 2000): 48, ("RUS", 2008): 48, ("TUR", 2000): 60, ("TUR", 2008): 48, ("TUR", 2014): 48, ("UKR", 2000): 48, ("TWN", 2000): 36}
 VIEWS = {
+    ("TWN", "NLU"): {2000: (.2, .35, .3, .25), 2008: (.25, .3, .2, .2), 2014: (.25, .3, .15, .1)}, ("TWN", "ZIE"): {2000: (-.2, -.3, -.15, .3), 2008: (-.2, -.3, -.05, .35), 2014: (-.2, -.4, -.15, 0)},
     ("USA", "AFP"): {2000: (.55, .5, .3, .05), 2008: (.55, .55, .35, .05), 2014: (.65, .55, .35, .15)}, ("USA", "NDP"): {2000: (-.1, -.3, .05, -.35), 2008: (-.2, -.35, 0, -.35), 2014: (-.25, -.45, 0, -.45)},
     ("HUN", "OBY"): {2000: (.3, .5, .2, 0), 2008: (0, .55, .3, .2), 2014: (0, .65, .5, .5)}, ("RUS", "JRO"): {2000: (.3, .3, .55, .2), 2008: (.2, .45, .75, .4), 2014: (.1, .6, .8, .6)},
     ("TUR", "ADA"): {2008: (.45, .6, .15, -.4), 2014: (.35, .7, .5, -.05)}, ("SRB", "POS"): {2014: (.2, .45, .4, -.1)}, ("POL", "PSO"): {2008: (.05, .65, .45, .3), 2014: (-.15, .65, .45, .35)},
@@ -713,10 +722,6 @@ TUN 2000 Autocracy 2004-10 60 25 0 85 -20 .9
 TUN 2008 Autocracy 2009-10 60 25 0 90 -20 .9
 TUN 2014 Parliamentary 2014-10 60 5 45 -5 -15 .42
 TUN 2022 Autocracy 2022-12 60 -30 55 65 40 .55
-TWN 2000 = 2000-03 48 25 35 15 25 .46
-TWN 2008 = 2008-03 48 -5 -20 -5 25 .4
-TWN 2014 = 2016-01 48 30 25 10 -20 .48
-TWN 2022 = 2024-01 48 0 -35 -5 -30 .47
 TZA 2000 Presidential 2000-10 60 -15 40 45 10 .65
 TZA 2008 Presidential 2010-10 60 -5 40 45 0 .7
 TZA 2014 Presidential 2015-10 60 -5 40 45 0 .6
@@ -793,6 +798,7 @@ ISR .36 .27 .265 .23;.17 .155 .18 .17;.5 .47 .5 .5;.95 .95 .95 .95
 ITA .41 .314 .314 .28;.2 .2 .22 .22;.46 .43 .43 .43;.5 0 0 0
 JPN .42 .41 .38 .3;.05 .05 .05 .1;.5 .5 .5 .5;0 0 0 0
 KOR .308 .275 .242 .275;.1 .1 .1 .1;.44 .385 .418 .45;.95 .9 .9 .85
+TWN .25 .25 .17 .2;.05 .05 .05 .05;.4 .4 .4 .4;.9 .75 .4 .1
 KOS .2 .2 .1 .1;.15 .15 .16 .18;.2 .2 .1 .1;0 0 0 0
 KWT .05 .05 .05 .05;0 0 0 0;0 0 0 0;.4 0 0 .45
 LTU .24 .15 .15 .15;.18 .18 .21 .21;.33 .24 .15 .32;.6 .5 0 .5
@@ -912,6 +918,8 @@ ITA wealth_tax 0 0 .001 .001
 FRA wealth_tax .006 .005 .005 .002
 ESP wealth_tax .004 0 .003 .003
 JPN nuclear_power 1 1 .5 .8
+TWN nuclear_power 1 1 .8 .3
+TWN abortion_access .75 .75 .75 .75
 LTU nuclear_power 1 1 .5 .3
 SAU gender_equality .03 .05 .1 .25
 SAU foreign_ownership .15 .35 .4 .55
@@ -929,7 +937,7 @@ ISR minimum_wage .42 .45 .45 .48
 UNIONS = {
     "ALB": (0, 0), "AND": (2005, 2023), "AUT": (2010, 2019), "BEL": (2000, 2003), "BGR": (0, 0), "CAN": (2000, 2005), "CHE": (2007, 2022), "CYP": (2015, 0), "CZE": (2006, 0), "DEU": (2001, 2017), "DNK": (1989, 2012), "ESP": (1998, 2005), "EST": (2016, 2024),
     "FIN": (2002, 2017), "FRA": (1999, 2013), "GBR": (2005, 2014), "GRC": (2015, 2024), "HRV": (2014, 0), "HUN": (2009, 0), "IRL": (2011, 2015), "ISL": (1996, 2010), "ITA": (2016, 0), "LUX": (2004, 2015), "LVA": (2024, 0), "MLT": (2014, 2017), "MNE": (2021, 0),
-    "NLD": (1998, 2001), "NOR": (1993, 2009), "PRT": (2001, 2010), "SVN": (2006, 2022), "SWE": (1995, 2009), "USA": (2004, 2015), "BRA": (2011, 2013), "ISR": (1999, 0),
+    "NLD": (1998, 2001), "NOR": (1993, 2009), "PRT": (2001, 2010), "SVN": (2006, 2022), "SWE": (1995, 2009), "USA": (2004, 2015), "BRA": (2011, 2013), "ISR": (1999, 0), "TWN": (2017, 2019),
 }
 CANNABIS = {"CAN": 2018, "DEU": 2024, "LUX": 2023, "MLT": 2022}
 NUCLEAR_BAN = {"DEU": 2023}

@@ -106,6 +106,13 @@ ODB|Odnowa Ojczyzny|Homeland Renewal|#06275e|Cho Guk-hyun|-50 -40 -20 -5|12|6|4|
 NRF|Nowe Reformy|New Reform|#ff7920|Lee Jun-hyuk|55 20 -25 10|3|3.5|4||
 PRG|Postępowi|Progressives|#d6001c|Kim Jae-yeong|-80 -60 -30 30|10|3.5|3|F|
 PRES|Lee Jae-hoon|DEM|2030-06|60|.75|.667"""
+D["TWN"] = """Presidential|Yuan Ustawodawczy/Legislative Yuan|113|X|.05|2028-01|48|.75
+ZIE|Demokraci Zielonej Wyspy|Green Island Democrats|#1b9431|Tseng Po-han|-20 -45 -10 -25|51|36.2|39|L|KHH:.4,TPE:-.05,HSQ:-.2,HUA:-.6,ISL:-1.1
+NLU|Narodowa Liga Ludowa|National People's League|#1a3c9c|Liao Shu-chuan|25 30 10 15|54|34.6|24||KHH:-.35,HSQ:.2,HUA:.6,ISL:1.1,TPE:.1
+SRO|Droga Środka|Middle Way|#28b8c8|Shen Kuo-liang|5 -10 -5 0|8|22.1|9||HSQ:.3,TPE:.05,ISL:-.3
+NPO|Nowe Pokolenie Wyspy|New Island Generation|#e0a800|Yeh Pei-ling|-50 -75 -45 -30|0|2.6|3|F|
+FOR|Wolna Formoza|Free Formosa|#a73f24|Fan Yao-ting|-30 -50 -10 45|0|1|2||KHH:.4
+PRES|Tseng Po-han|ZIE|2028-01|48|.65|.5"""
 D["CAN"] = """ConstitutionalMonarchy|Izba Gmin/House of Commons|343|M|0|2029-10|48|.5
 LIB|Partia Liberalna Klonu|Maple Liberals|#d71920|Marcus Carnegie|10 -45 -15 -45|175|43.8|43|L|NS:.4,NL:.3,NB:.2,ON:.1,AB:-.7,SK:-.8
 CON|Konserwatyści Kanady|Conservatives of Canada|#1a4782|Pierre Poirier|60 40 15 25|139|41.3|38||AB:.7,SK:.8,MB:.2,QC:-.6
@@ -508,6 +515,7 @@ CHN .25 .13 .09 .03 .12 .45 .35 62 .33 .25 .85 .1 .02 1 0 .02 .3 .08
 IND .25 .14 .02 0 .12 .39 .22 60 .30 0 .75 .3 .15 1 0 .5 .55 .15
 JPN .30 .10 .08 .10 .20 .50 .30 65 .45 0 .7 .4 .03 1 0 .1 .4 .15
 KOR .25 .10 0 .06 .15 .45 .19 63 .49 .85 .7 .25 .03 1 0 .15 .35 .2
+TWN .20 .05 .05 .05 .12 .40 .19 65 .44 .35 .75 .85 .05 0 0 .1 .4 .3
 CAN .265 .12 0 .15 .28 .50 .13 65 .47 0 1 1 .45 1 1 .15 .9 .55
 BRA .34 .18 .07 .05 .16 .275 .31 63.5 .42 .4 .15 .9 .4 1 0 .35 .7 .4
 TUR .25 .20 .01 .15 .24 .40 .37 60 .47 .6 .55 .02 .3 1 0 .65 .2 .3
@@ -532,6 +540,7 @@ UKR executive_power .7,state_media .5,capital_controls .4,deposit_guarantee .9,a
 TUR election_fairness .5,press_freedom .15,judicial_independence .25,state_media .75,cb_independence .35,executive_power .85,propaganda .55,inflation_target .05,union_rights .25
 IND tariff_general .11,press_freedom .4,working_week 48,capital_controls .35,labor_protection .4,alcohol_control .35,subsidy_farming .012,gender_equality .45
 JPN gender_equality .4,sentencing .6,working_week 40,inflation_target .02,private_healthcare .15,drug_policy .85
+TWN working_week 40,sentencing .65,drug_policy .85,tuition_fees .3,engineering_focus .5,cyber_defense .7,gender_equality .7,press_freedom .85,foreign_ownership .7,private_healthcare .1
 KOR working_week 40,surveillance .35,drug_policy .85,tuition_fees .55,engineering_focus .5
 CAN carbon_tax .3,tuition_fees .5,private_healthcare .3,integration_programs .7
 BRA tariff_general .1,labor_protection .6,wealth_tax 0,inflation_target .03,sentencing .5,property_tax .006
@@ -590,6 +599,7 @@ POL .66 .6 .6 .42;.3 .35 .5 .55
 IND .74 .72 .74 .68;.45 .5 .75 .5
 BRA .52 .6 .5 .5;.5 .4 .75 .45
 KOR .56 .56 .58 .6;.4 .5 .85 .4
+TWN .62 .55 .66 .62;.35 .3 .85 .3
 FRA .62 .6 .6 .55;.35 .4 .7 .5
 GRC .66 .62 .66 .6;.35 .4 .6 .45"""
 
@@ -766,7 +776,6 @@ TON ConstitutionalMonarchy 2029-11 48 10 70 30 10 .5
 TTO Parliamentary 2030-04 60 0 25 25 0 .5
 TUN Autocracy 2029-10 60 -40 65 85 65 .55
 TUV ConstitutionalMonarchy 2028-01 48 0 40 0 0 .5
-TWN SemiPresidential 2028-01 48 -5 -35 -5 -35 .37
 TZA Autocracy 2030-10 60 -10 45 75 25 .7
 UGA Autocracy 2031-01 60 10 70 80 15 .6
 URY Presidential 2029-10 60 -40 -50 -20 -20 .44
