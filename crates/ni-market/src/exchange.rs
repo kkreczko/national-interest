@@ -67,6 +67,10 @@ pub fn week(w: &mut World, ctx: &Ctx) {
     if m.index <= 0.0 { m.index = 100.0; m.total = 100.0; }
     let all = if cap > 0.0 { (1.0 + r) * (drift / cap).exp() - 1.0 } else { 0.0 };
     m.index *= 1.0 + all;
+    while m.index > 1e9 {
+        m.index /= 1000.0;
+        for t in &mut m.trace { t[0] /= 1000.0; }
+    }
     m.month = (1.0 + m.month) * (1.0 + all) - 1.0;
     m.fear += (r * r * felt(r) - m.fear) / MEMORY;
     m.mid += (r * r * felt(r) - m.mid) / EPISODE;

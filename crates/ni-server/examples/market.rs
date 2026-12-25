@@ -164,6 +164,12 @@ fn main() {
     let mut dear: BTreeMap<CountryId, Vec<i32>> = BTreeMap::new();
     for x in w.events.iter().filter(|x| x.key == "hyperinflation") { for c in &x.countries { dear.entry(*c).or_default().push(x.date.year()); } }
     println!("hyperinflations: {}", dear.iter().map(|(c, v)| { let c = w.country(*c); format!("{} {:?} ({} listed, cap/gdp {:.0}, foreign {:.0}%)", c.iso3, v, c.market.list.len(), c.market.cap / c.econ.m.gdp.max(1e-9) * 100.0, c.market.trace.last().map_or(0.0, |t| t[6] * 100.0)) }).collect::<Vec<_>>().join(", "));
+    let mut broke: BTreeMap<CountryId, Vec<i32>> = BTreeMap::new();
+    for x in w.events.iter().filter(|x| x.key == "default") { for c in x.countries.first() { broke.entry(*c).or_default().push(x.date.year()); } }
+    for traded in [true, false] {
+        let list: Vec<_> = broke.iter().filter(|(c, _)| (data.countries.get(c.i()).is_some_and(|x| x.ind("mktcap_gdp") > 0.0)) == traded).collect();
+        println!("defaults of states {} an exchange: {} in {} states: {}", if traded { "with" } else { "without" }, list.iter().map(|x| x.1.len()).sum::<usize>(), list.len(), list.iter().map(|(c, v)| format!("{} {:?}", w.country(**c).iso3, v)).collect::<Vec<_>>().join(", "));
+    }
     let spent = e.spent();
     println!("market time per year {:.2} s", spent.iter().filter(|(k, _)| k.starts_with("market")).map(|x| x.1).sum::<f64>() / 1000.0 / ((years * 12 - from) as f64 / 12.0).max(1e-9));
 }
