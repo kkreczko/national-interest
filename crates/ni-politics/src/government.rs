@@ -189,7 +189,7 @@ fn fill(w: &mut World, c: CountryId, not: Option<PersonId>) {
     }.or_else(|| valid(w, c, Some(pol.government.leader)).filter(|x| w.person(*x).name() == pol.government.leader_name)).or_else(|| by_name(&pol.government.leader_name)).or(lead_party.and_then(|l| leaders[l as usize]));
     let boss = head.or(president).or(ruler);
     let merit = taste(w, c, boss);
-    let suits = |p: &Person, o: Office| merit * w.shown_ability(eye, p.id, o) + (1.0 - merit) * faith(p, boss, c) + 0.25 * p.influence;
+    let suits = |p: &Person, o: Office| merit * w.first_impression(eye, p.id, o) + (1.0 - merit) * faith(p, boss, c) + 0.25 * p.influence;
     let pick = |o: Office, f: &dyn Fn(&Person) -> bool, taken: &[PersonId]| gov.iter().filter(|i| !taken.contains(i) && f(w.person(**i))).map(|i| (suits(w.person(*i), o), *i)).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1))).map(|x| x.1);
     let mut offices: Vec<(Office, PersonId)> = vec![];
     let mut taken: Vec<PersonId> = leaders.iter().flatten().copied().collect();
