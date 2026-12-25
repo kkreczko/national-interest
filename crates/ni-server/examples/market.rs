@@ -50,6 +50,16 @@ fn first(e: &Engine, data: &GameData) {
     }
 }
 
+fn groups(e: &Engine, data: &GameData, start: i32) {
+    let table = data.extra("economy/exchanges.json").unwrap_or_default();
+    for traded in [true, false] {
+        let list: Vec<&Country> = e.world.countries.iter().filter(|c| c.alive() && table.get(start.to_string()).is_some_and(|t| t.get(&c.iso3).is_some()) == traded).collect();
+        let mid = |f: &dyn Fn(&Country) -> f64| { let mut v: Vec<f64> = list.iter().map(|c| f(c)).collect(); v.sort_by(f64::total_cmp); v.get(v.len() / 2).copied().unwrap_or(0.0) * 100.0 };
+        println!("G {} {} {:3} states: debt/gdp {:5.1} bond yield {:5.2} spread {:5.2} funding {:5.1} growth {:5.2} unemployment {:5.2} inflation {:5.2} exports/gdp {:5.1} imports/gdp {:5.1} reserves/gdp {:5.1} revenue/gdp {:5.1} spending/gdp {:5.1} gdp per head real {:8.1}", e.world.date.year(), if traded { "with   " } else { "without" }, list.len(),
+            mid(&|c| c.econ.m.debt / c.econ.m.gdp), mid(&|c| c.econ.m.bond_yield), mid(&|c| c.econ.x.spread), mid(&|c| c.econ.x.funding), mid(&|c| c.econ.m.growth), mid(&|c| c.econ.m.unemployment), mid(&|c| c.econ.m.inflation), mid(&|c| c.econ.m.exports / c.econ.m.gdp), mid(&|c| c.econ.m.imports / c.econ.m.gdp), mid(&|c| c.econ.m.reserves / c.econ.m.gdp), mid(&|c| c.econ.m.revenue / c.econ.m.gdp), mid(&|c| c.econ.m.spending / c.econ.m.gdp), mid(&|c| c.econ.m.gdp_real / c.population().max(1e-9)));
+    }
+}
+
 fn probe(e: &Engine, ids: &[CountryId]) {
     for id in ids {
         let c = e.world.country(*id);
@@ -73,6 +83,7 @@ fn main() {
     if std::env::var("NI_HEALTHY").is_ok() { e.world.plagues.ready = false; }
     let watch: Vec<CountryId> = args.get(3).map(|v| v.split(',').filter_map(|k| data.find_country(k)).collect()).unwrap_or_else(|| ["USA", "CHN", "JPN", "DEU", "GBR", "IND", "POL", "BRA"].iter().filter_map(|k| data.find_country(k)).collect());
     first(&e, &data);
+    groups(&e, &data, start);
     let from = (e.world.date.0 - start * 12).max(0);
     let mut lap = Instant::now();
     let mut seen = BTreeMap::<String, f64>::new();
@@ -164,10 +175,17 @@ fn main() {
     let mut dear: BTreeMap<CountryId, Vec<i32>> = BTreeMap::new();
     for x in w.events.iter().filter(|x| x.key == "hyperinflation") { for c in &x.countries { dear.entry(*c).or_default().push(x.date.year()); } }
     println!("hyperinflations: {}", dear.iter().map(|(c, v)| { let c = w.country(*c); format!("{} {:?} ({} listed, cap/gdp {:.0}, foreign {:.0}%)", c.iso3, v, c.market.list.len(), c.market.cap / c.econ.m.gdp.max(1e-9) * 100.0, c.market.trace.last().map_or(0.0, |t| t[6] * 100.0)) }).collect::<Vec<_>>().join(", "));
+    let mut marks: Vec<f64> = w.countries.iter().flat_map(|c| c.market.list.iter().map(|l| l.rating)).collect();
+    marks.sort_by(f64::total_cmp);
+    if !marks.is_empty() { println!("rating scores, every tenth: {}", (0..=10).map(|k| format!("{:.2}", marks[(marks.len() - 1) * k / 10])).collect::<Vec<_>>().join(" ")); }
+    let mut grades: BTreeMap<&str, usize> = BTreeMap::new();
+    for v in &marks { *grades.entry(ni_market::view::grade(*v)).or_default() += 1; }
+    println!("ratings: {}", ["AAA", "AA", "A", "BBB", "BB", "B", "CCC", "D"].iter().map(|g| format!("{g} {:.0}%", grades.get(g).copied().unwrap_or(0) as f64 * 100.0 / marks.len().max(1) as f64)).collect::<Vec<_>>().join(", "));
     let mut broke: BTreeMap<CountryId, Vec<i32>> = BTreeMap::new();
     for x in w.events.iter().filter(|x| x.key == "default") { for c in x.countries.first() { broke.entry(*c).or_default().push(x.date.year()); } }
+    let table = data.extra("economy/exchanges.json").unwrap_or_default();
     for traded in [true, false] {
-        let list: Vec<_> = broke.iter().filter(|(c, _)| (data.countries.get(c.i()).is_some_and(|x| x.ind("mktcap_gdp") > 0.0)) == traded).collect();
+        let list: Vec<_> = broke.iter().filter(|(c, _)| table.get(start.to_string()).is_some_and(|t| t.get(&w.country(**c).iso3).is_some()) == traded).collect();
         println!("defaults of states {} an exchange: {} in {} states: {}", if traded { "with" } else { "without" }, list.iter().map(|x| x.1.len()).sum::<usize>(), list.len(), list.iter().map(|(c, v)| format!("{} {:?}", w.country(**c).iso3, v)).collect::<Vec<_>>().join(", "));
     }
     let spent = e.spent();

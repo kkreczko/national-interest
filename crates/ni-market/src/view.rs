@@ -18,15 +18,15 @@ pub fn query(st: &Stat, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, para
 
 fn ratio(a: f64, b: f64) -> f64 { if b.abs() > 1e-9 { a / b } else { 0.0 } }
 fn since(v: &[[f32; TRACE]], k: usize, months: usize) -> f64 { let n = v.len(); if n < 2 { 0.0 } else { ratio(v[n - 1][k] as f64, v[n.saturating_sub(months + 1)][k] as f64) - 1.0 } }
-fn step(v: &[f32], months: usize) -> f64 { let n = v.len(); if n < 2 { 0.0 } else { ratio(v[n - 1] as f64, v[n.saturating_sub(months + 1)] as f64) - 1.0 } }
+pub fn step(v: &[f32], months: usize) -> f64 { let n = v.len(); if n < 2 { 0.0 } else { ratio(v[n - 1] as f64, v[n.saturating_sub(months + 1)] as f64) - 1.0 } }
 pub fn swing(v: &[[f32; TRACE]]) -> f64 {
     let r: Vec<f64> = v.windows(2).rev().take(24).map(|x| (x[1][0] as f64 / (x[0][0] as f64).max(1e-9)).max(1e-9).ln()).collect();
     if r.len() < 3 { return 0.0; }
     let m = r.iter().sum::<f64>() / r.len() as f64;
     (r.iter().map(|x| (x - m).powi(2)).sum::<f64>() / r.len() as f64 * 12.0).sqrt()
 }
-const GRADES: [&str; 8] = ["D", "CCC", "B", "BB", "BBB", "A", "AA", "AAA"];
-pub fn grade(v: f64) -> &'static str { GRADES[((v * 8.0) as usize).min(7)] }
+const GRADES: [(f64, &str); 7] = [(0.995, "AAA"), (0.965, "AA"), (0.915, "A"), (0.86, "BBB"), (0.78, "BB"), (0.4, "B"), (0.1, "CCC")];
+pub fn grade(v: f64) -> &'static str { GRADES.iter().find(|g| v >= g.0).map_or("D", |g| g.1) }
 
 impl Q<'_> {
     fn c(&self) -> &Country { self.w.country(self.id) }
