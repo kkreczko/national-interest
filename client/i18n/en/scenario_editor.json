@@ -90,6 +90,7 @@
  "scenario.regime_on": "has the regime",
  "scenario.remove": "Remove",
  "scenario.report.failed": "Cannot be applied: {n}",
+ "scenario.report.hide": "Hide the report",
  "scenario.report.ok": "All the steps can be applied.",
  "scenario.save_about": "A saved game is too large for a code to paste, so you share it as a .nisave file.",
  "scenario.save_exported": "The saved game is in the file. Size in MB: {mb}",

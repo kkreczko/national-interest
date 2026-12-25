@@ -1,3 +1,4 @@
+mod conflict;
 mod disease;
 mod goods;
 mod land;

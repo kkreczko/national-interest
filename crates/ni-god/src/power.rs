@@ -39,7 +39,7 @@ pub fn power(id: &'static str, group: &'static str, scope: Scope, fields: Vec<Fi
 
 pub fn all() -> &'static [Power] {
     static ALL: OnceLock<Vec<Power>> = OnceLock::new();
-    ALL.get_or_init(|| [crate::people::powers(), crate::disease::powers(), crate::nature::powers(), crate::goods::powers(), crate::money::powers(), crate::tech::powers(), crate::politics::powers(), crate::order::powers(), crate::war::powers(), crate::news::powers(), crate::land::powers()].into_iter().flatten().collect())
+    ALL.get_or_init(|| [crate::people::powers(), crate::disease::powers(), crate::nature::powers(), crate::goods::powers(), crate::money::powers(), crate::tech::powers(), crate::politics::powers(), crate::order::powers(), crate::war::powers(), crate::conflict::powers(), crate::news::powers(), crate::land::powers()].into_iter().flatten().collect())
 }
 pub fn find(id: &str) -> Option<&'static Power> { let id = id.strip_prefix("god.").unwrap_or(id); all().iter().find(|p| p.id == id) }
 

@@ -115,7 +115,8 @@ func _run() -> void:
 		p.programme = OS.get_environment("NI_PROGRAMME")
 		p.enact = OS.get_environment("NI_ENACT") != "0"
 	if OS.has_environment("NI_DRAFT"):
-		await ScenarioList.edit({"id": OS.get_environment("NI_DRAFT"), "mine": false}, "")
+		var draft := OS.get_environment("NI_DRAFT")
+		await ScenarioList.edit(JSON.parse_string(FileAccess.get_file_as_string(draft)) if draft.is_absolute_path() else {"id": draft, "mine": false}, "")
 		Game.open_panel.emit("tools", {"tab": "countries"})
 	else:
 		await Game.new_game(p)

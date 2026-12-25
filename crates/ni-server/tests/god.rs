@@ -140,6 +140,7 @@ fn a_year_after_every_power_the_books_still_balance() {
         ("ownership", s("CHN"), json!({"owner": "private"})), ("ownership", s("NZL"), json!({"owner": "state", "paid": 0.2})), ("control", s("KEN"), json!({"who": "model"})), ("control", s("KEN"), json!({"who": "algorithm"})),
         ("bloc_found", json!({"states": ["SWE", "NOR", "DNK"]}), json!({"name": "Northern Pact", "led_by": "DNK"})), ("bloc_join", s("ISL"), json!({"bloc": "Northern Pact"})), ("bloc_leave", s("NOR"), json!({"bloc": "Northern Pact"})), ("bloc_end", json!(null), json!({"bloc": "NATO"})), ("bloc_leave", s("ESP"), json!({"bloc": "EU"})),
         ("sanctions", s("KOR"), json!({"by": {"states": ["JPN", "USA"]}, "scope": "technology"})), ("sanctions", s("KOR"), json!({"by": "JPN", "on": false})), ("join_war", s("URY"), json!({"side": "CHL"})), ("occupy", json!({"regions": ["UKR-ODE"]}), json!({"by": "RUS"})), ("withdraw", s("RUS"), json!({"from": {"regions": ["UKR-DON"]}})), ("puppet", s("PRY"), json!({"master": "BRA"})), ("patron", leader("GEO"), json!({"by": "RUS"})),
+        ("movement", s("PER"), json!({"band": "insurgency", "men": 4000, "backer": "VEN"})), ("movement", region(&e, "ESP", 0), json!({"band": "separatist", "men": 2000})), ("civil_war", s("MNG"), json!({"share": 0.4})), ("rebel_help", s("MNG"), json!({"by": "CHN", "side": "state", "men": 3000})), ("rebel_help", s("PER"), json!({"by": "VEN", "side": "nobody"})), ("rebel_end", s("PER"), json!({"outcome": "autonomy"})),
         ("walls", s("AUS"), json!({"lane": "people"})), ("walls", s("CHE"), json!({"lane": "everything", "months": 6})), ("trust", s("BGR"), json!({"level": 0.05})),
         ("cede", region(&e, "FIN", 0), json!({"to": "RUS"})), ("found", region(&e, "GBR", 0), json!({"name_pl": "Nowa Kraina", "name_en": "New Land", "regime": "one_party"})), ("found", region(&e, "ESP", 0), json!({})), ("merge", s("MDA"), json!({"into": "ROU"})), ("partition", s("UGA"), json!({})),
     ];
@@ -161,6 +162,8 @@ fn a_year_after_every_power_the_books_still_balance() {
     assert_eq!(aut.parties[aut.government.coalition[0] as usize].name_en, "Workers' Dawn");
     assert!(aut.parties[aut.government.coalition[0] as usize].polls > 0.45 && c(&e, "CHN").pending_ops.len() > 3);
     assert!(c(&e, "DNK").in_bloc("Northern Pact") && c(&e, "ISL").in_bloc("Northern Pact") && !c(&e, "NOR").in_bloc("Northern Pact") && !e.world.countries.iter().any(|x| x.in_bloc("NATO")));
+    let armed = |k: &str| e.world.conflict.movements.iter().filter(|m| m.home == id(&e, k) && m.phase.armed()).count();
+    assert!(armed("MNG") == 1 && armed("ESP") >= 1);
     let held = |k: &str| { let r = e.data.find_region(k).unwrap(); e.world.region(r).occupied_by };
     assert_eq!((held("UKR-ODE"), held("UKR-DON")), (Some(id(&e, "RUS")), None));
     run(&mut e, 1);

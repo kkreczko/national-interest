@@ -1,0 +1,104 @@
+{
+ "format": 1,
+ "id": "intermarium",
+ "kind": "scenario",
+ "name": {
+  "pl": "Międzymorze",
+  "en": "The Intermarium"
+ },
+ "about": {
+  "pl": "Państwa między Bałtykiem, Adriatykiem i Morzem Czarnym wyszły z Unii Europejskiej i założyły własny związek pod wodzą Polski, z Ukrainą w środku. Wspólny rynek, wspólna obrona i Rosja po drugiej stronie rzeki.",
+  "en": "The states between the Baltic, the Adriatic and the Black Sea have left the European Union and founded a union of their own led by Poland, with Ukraine inside. A common market, a common defence and Russia across the river."
+ },
+ "limits": {
+  "pl": "Nowy związek nie ma własnego parlamentu ani budżetu; wspólne decyzje to umowy między państwami.",
+  "en": "The new union has no parliament or budget of its own; common decisions are agreements between states."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "POL",
+ "steps": [
+  {
+   "do": "god.bloc_leave",
+   "with": {
+    "target": {
+     "states": [
+      "POL",
+      "LTU",
+      "LVA",
+      "EST",
+      "CZE",
+      "SVK",
+      "HUN",
+      "ROU",
+      "BGR",
+      "HRV",
+      "SVN"
+     ]
+    },
+    "bloc": "EU"
+   }
+  },
+  {
+   "do": "god.bloc_found",
+   "with": {
+    "target": {
+     "states": [
+      "POL",
+      "LTU",
+      "LVA",
+      "EST",
+      "CZE",
+      "SVK",
+      "HUN",
+      "ROU",
+      "BGR",
+      "HRV",
+      "SVN",
+      "UKR"
+     ]
+    },
+    "name": "Międzymorze|Intermarium",
+    "kind": "union",
+    "led_by": "POL"
+   }
+  },
+  {
+   "do": "god.pact",
+   "with": {
+    "target": {
+     "states": [
+      "LTU",
+      "LVA",
+      "EST",
+      "CZE",
+      "SVK",
+      "HUN",
+      "ROU",
+      "BGR",
+      "HRV",
+      "SVN",
+      "UKR"
+     ]
+    },
+    "with": "POL",
+    "treaty": "defense_pact",
+    "on": true
+   }
+  },
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "DEU",
+      "FRA"
+     ]
+    },
+    "with": "POL",
+    "score": -5
+   }
+  }
+ ]
+}

@@ -69,5 +69,10 @@
  ["krok {}: {}", "step {}: {}"],
  ["moment {}: {}", "moment {}: {}"],
  ["te państwa nie należą do tego bloku", "these states do not belong to this bloc"],
- ["te państwa już należą do tego bloku", "these states already belong to this bloc"]
+ ["te państwa już należą do tego bloku", "these states already belong to this bloc"],
+ ["w tych państwach nie ma rebelii", "there is no rebellion in these states"],
+ ["państwo nie może wspierać z zewnątrz samo siebie", "a state cannot be its own outside supporter"],
+ ["konflikty tego świata nie są jeszcze gotowe", "the conflicts of this world are not set up yet"],
+ ["ten ruch ma już własne państwo; zakończ ich wojnę", "this movement already has its own state, end their war instead"],
+ ["to państwo nie istnieje", "this state does not exist"]
 ]

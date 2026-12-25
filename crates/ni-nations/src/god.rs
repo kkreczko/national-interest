@@ -25,9 +25,8 @@ pub fn wall(w: &mut World, ctx: &Ctx, by: CountryId, all: bool, months: i32) -> 
     let near: Vec<CountryId> = w.country_ids().filter(|x| *x != by && w.country(*x).alive() && borders::adjacent(w, by, *x)).collect();
     let mut n = 0;
     for l in lanes {
-        let onto: Vec<Option<CountryId>> = if matches!(l, Lane::People | Lane::Goods) { near.iter().map(|x| Some(*x)).collect() } else { vec![None] };
-        for on in onto {
-            let mut o = BorderOrder::new(by, on, *l, Bar::Closed, w.date, "decision");
+        for on in &near {
+            let mut o = BorderOrder::new(by, Some(*on), *l, Bar::Closed, w.date, "decision");
             if months > 0 { o.until = Some(w.date.plus(months)); }
             if borders::check(w, &o).is_ok() { borders::impose(w, ctx, o, "decision"); n += 1; }
         }

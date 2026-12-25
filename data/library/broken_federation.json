@@ -1,0 +1,135 @@
+{
+ "format": 1,
+ "id": "broken_federation",
+ "kind": "scenario",
+ "name": {
+  "pl": "Rozbita federacja",
+  "en": "The broken federation"
+ },
+ "about": {
+  "pl": "Rosja rozpadła się w tydzień. Kaukaz, Tatarstan, Syberia i Daleki Wschód ogłosiły niepodległość, front na Ukrainie stanął, a głowice zostały tam, gdzie je zastała noc. Prowadzisz to, co zostało z Moskwy.",
+  "en": "Russia fell apart in a week. The Caucasus, Tatarstan, Siberia and the Far East declared independence, the front in Ukraine stopped and the warheads stayed where the night found them. You lead what is left of Moscow."
+ },
+ "limits": {
+  "pl": "Nowe państwa dostają podział arsenału z góry; gra nie symuluje przejmowania pojedynczych składów broni.",
+  "en": "The new states receive their share of the arsenal at the start; the game does not simulate the seizure of single depots."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "RUS",
+ "steps": [
+  {
+   "do": "god.peace",
+   "with": {
+    "target": {
+     "states": [
+      "RUS"
+     ]
+    },
+    "terms": "status_quo"
+   }
+  },
+  {
+   "do": "god.found",
+   "with": {
+    "target": {
+     "regions": [
+      "RUS-CAU"
+     ]
+    },
+    "name_pl": "Republika Górska",
+    "name_en": "Mountain Republic",
+    "regime": "autocracy"
+   }
+  },
+  {
+   "do": "god.found",
+   "with": {
+    "target": {
+     "regions": [
+      "RUS-TA"
+     ]
+    },
+    "name_pl": "Tatarstan",
+    "name_en": "Tatarstan",
+    "regime": "presidential"
+   }
+  },
+  {
+   "do": "god.found",
+   "with": {
+    "target": {
+     "regions": [
+      "RUS-NVS",
+      "RUS-KYA",
+      "RUS-IRK"
+     ]
+    },
+    "name_pl": "Republika Syberyjska",
+    "name_en": "Siberian Republic",
+    "regime": "junta"
+   }
+  },
+  {
+   "do": "god.found",
+   "with": {
+    "target": {
+     "regions": [
+      "RUS-PRI",
+      "RUS-KHA",
+      "RUS-SA",
+      "RUS-SAK"
+     ]
+    },
+    "name_pl": "Republika Dalekiego Wschodu",
+    "name_en": "Far Eastern Republic",
+    "regime": "presidential"
+   }
+  },
+  {
+   "do": "god.warheads",
+   "with": {
+    "target": {
+     "states": [
+      "Siberian Republic"
+     ]
+    },
+    "count": 900
+   }
+  },
+  {
+   "do": "god.warheads",
+   "with": {
+    "target": {
+     "states": [
+      "Far Eastern Republic"
+     ]
+    },
+    "count": 300
+   }
+  },
+  {
+   "do": "god.warheads",
+   "with": {
+    "target": {
+     "states": [
+      "RUS"
+     ]
+    },
+    "count": 3000
+   }
+  },
+  {
+   "do": "god.currency",
+   "with": {
+    "target": {
+     "states": [
+      "RUS"
+     ]
+    },
+    "change": -0.5
+   }
+  }
+ ]
+}
