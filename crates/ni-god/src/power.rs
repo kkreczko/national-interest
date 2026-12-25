@@ -7,7 +7,7 @@ pub enum Scope { Regions, States, World, Person, Firm }
 impl Scope { pub fn id(self) -> &'static str { match self { Scope::Regions => "regions", Scope::States => "states", Scope::World => "world", Scope::Person => "person", Scope::Firm => "firm" } } }
 
 #[derive(Clone, Debug)]
-pub enum Kind { Number { min: f64, max: f64, unit: &'static str }, Choice(Vec<String>), Good, Tech, Place, State, Person, Flag, Text }
+pub enum Kind { Number { min: f64, max: f64, unit: &'static str }, Choice(Vec<String>), Good, Tech, Place, State, Person, Policy, Bloc, Flag, Text }
 #[derive(Clone, Debug)]
 pub struct Field { pub id: &'static str, pub kind: Kind, pub given: Value, pub optional: bool }
 
@@ -39,7 +39,7 @@ pub fn power(id: &'static str, group: &'static str, scope: Scope, fields: Vec<Fi
 
 pub fn all() -> &'static [Power] {
     static ALL: OnceLock<Vec<Power>> = OnceLock::new();
-    ALL.get_or_init(|| [crate::people::powers(), crate::disease::powers(), crate::nature::powers(), crate::goods::powers(), crate::money::powers(), crate::tech::powers(), crate::politics::powers(), crate::war::powers(), crate::news::powers(), crate::land::powers()].into_iter().flatten().collect())
+    ALL.get_or_init(|| [crate::people::powers(), crate::disease::powers(), crate::nature::powers(), crate::goods::powers(), crate::money::powers(), crate::tech::powers(), crate::politics::powers(), crate::order::powers(), crate::war::powers(), crate::news::powers(), crate::land::powers()].into_iter().flatten().collect())
 }
 pub fn find(id: &str) -> Option<&'static Power> { let id = id.strip_prefix("god.").unwrap_or(id); all().iter().find(|p| p.id == id) }
 
@@ -75,7 +75,8 @@ impl<'a> Cast<'a> {
             Kind::State => { crate::target::state(w, self.ctx.data, v.as_str().unwrap_or_default())?; }
             Kind::Person => { if !matches!(crate::target::subject(w, self.ctx.data, v.as_str().unwrap_or_default())?, EntityRef::Person(_)) { return Err("name the person".into()); } }
             Kind::Flag => { v.as_bool().ok_or(format!("“{}” must be yes or no", f.id))?; }
-            Kind::Text => { v.as_str().ok_or(format!("“{}” must be text", f.id))?; }
+            Kind::Policy => { let s = v.as_str().unwrap_or_default(); self.ctx.data.find_policy(s).ok_or(format!("unknown parameter {s}"))?; }
+            Kind::Bloc | Kind::Text => { v.as_str().ok_or(format!("“{}” must be text", f.id))?; }
         }
         Ok(())
     }
@@ -83,6 +84,7 @@ impl<'a> Cast<'a> {
     pub fn s(&self, id: &str) -> &str { self.get(id).as_str().unwrap_or_default() }
     pub fn on(&self, id: &str) -> bool { self.get(id).as_bool().unwrap_or(false) }
     pub fn good(&self, id: &str) -> usize { self.ctx.data.find_good(self.s(id)).map_or(0, |g| g.i()) }
+    pub fn policy(&self, id: &str) -> PolicyId { self.ctx.data.policy(self.s(id)) }
     pub fn state(&self, w: &World, id: &str) -> Option<CountryId> { crate::target::state(w, self.ctx.data, self.s(id)).ok() }
     pub fn person(&self, w: &World, id: &str) -> Option<PersonId> { match crate::target::subject(w, self.ctx.data, self.s(id)).ok()? { EntityRef::Person(p) => Some(p), _ => None } }
     pub fn place(&self, w: &World, id: &str) -> Aim { Target::read(self.get(id)).and_then(|t| t.aim(w, self.ctx.data)).unwrap_or_default() }

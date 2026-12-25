@@ -508,7 +508,7 @@ An intervention is an ordinary command with an editor action `god.<power>`. It i
 | `god.aim {target}` | `{regions, states, subject, people}`: whom the target means today |
 | `god.log {limit?}` | `{deeds: [{id, date, power, params, regions, states, subject, until, ended, active, out}], active}` |
 
-**Target.** Plain data, also meant for scenario files: `{"regions": ["POL-MZ", "region:40"], "states": ["POL", "country:3"], "groups": ["bloc:EU", "coast"], "world": true, "except": ["DEU"], "subject": "leader:POL"}`. Every part is optional and they add up. Groups: `bloc:<id>`, `continent:<name>`, `regime:democratic`, `regime:other`, `income:low|middle|high` (World Bank thresholds), `neighbours:<ISO>`, `allies:<ISO>`, `enemies:<ISO>`, `nuclear`, `at_war`, and `coast`, which keeps only coastal regions of the rest. Subjects: `person:<n>`, `firm:<n>`, `leader:<ISO>`, `office:<ISO>:<office>`, `governor:<ISO>`, `largest:<ISO>[:<industry>]`. A short form is accepted as well: `"POL"`, `"region:40"`, `"bloc:EU"`, `"world"`, or a list of these. A power aimed at regions takes all regions of the named states; a power aimed at states takes the owners of the named regions.
+**Target.** A state may also be named in Polish or English, which is how a scenario reaches a state it founded itself. Plain data, also meant for scenario files: `{"regions": ["POL-MZ", "region:40"], "states": ["POL", "country:3"], "groups": ["bloc:EU", "coast"], "world": true, "except": ["DEU"], "subject": "leader:POL"}`. Every part is optional and they add up. Groups: `bloc:<id>`, `continent:<name>`, `regime:democratic`, `regime:other`, `income:low|middle|high` (World Bank thresholds), `neighbours:<ISO>`, `allies:<ISO>`, `enemies:<ISO>`, `nuclear`, `at_war`, and `coast`, which keeps only coastal regions of the rest. Subjects: `person:<n>`, `firm:<n>`, `leader:<ISO>`, `office:<ISO>:<office>`, `governor:<ISO>`, `heir:<ISO>`, `head:<ISO>:<party>`, `party:<ISO>:<party>`, `group:<ISO>:<kind>`, `largest:<ISO>[:<industry>]`. A short form is accepted as well: `"POL"`, `"region:40"`, `"bloc:EU"`, `"world"`, or a list of these. A power aimed at regions takes all regions of the named states; a power aimed at states takes the owners of the named regions.
 
 **What a power touches.** A power never writes a result, only a cause that the models already read:
 
@@ -531,8 +531,31 @@ The log marks every deed in the chronicle with the event `god.deed`, which only 
 
 **Adding a power**: one line in `powers()` of the right file of `crates/ni-god/src`, a check that explains a refusal and foretells effects, a run function, texts in `data/i18n/{pl,en}/god.json` (`action.god.<id>`, `.desc`, `param.god.<id>.<field>`, `choice.<id>.<field>.<option>`, `god.effect.<key>`), refusals in `client/i18n/errors/god.json`, and a row in the test `a_year_after_every_power_the_books_still_balance`, which fails if a power is missing from it.
 
+**Building a world** (`crates/ni-god/src/order.rs`, group politics and war). The powers a scenario needs before the first turn: `throne` (a regime led by one person, a new ruler or the present one, an heir accepted, disputed or missing), `party_new`, `party_ban`, `ballot` (an election in so many months), `policy` (one policy parameter), `ownership` (firms and services to private owners or to the state), `control` (who runs a state: the algorithm or a language model), `bloc_found`, `bloc_join`, `bloc_leave`, `bloc_end`, `sanctions`, `join_war`, `occupy`, `withdraw`, `puppet`, `patron`. They act on the first day like all the others, so there is one vocabulary for god mode, experiments and scenarios.
+
 ### Experiments (`crates/ni-server/src/lab.rs`)
 
 `lab.start {plan: {name, years, runs, countries: [ISO], branches: [{name, steps: [{action, params, after, country?}]}]}}` runs up to six branches of the present world, each `runs` times. `after` is the month of a step, counted from the start. The first repetition keeps the seed of the world, the next ones change it, and the same seeds are used in every branch. Every state is run by the AI. Runs go one after another in the background and wait while a turn of the game is being calculated; the notification `lab` carries `{running, done, total, branch, seconds_left}` and at the end `{result, csv}` or `{error}`.
 
 `lab.report` returns `table` (area → figure → one `{start, mean, spread}` per branch), `curves` (the same areas, `mean` and `spread` month by month), and `only`: events of importance 50 or more whose share of runs differs between branches by more than 0.4. Areas are `world` and the followed countries. Reports are in `saves/experiments`, with a CSV file beside each (`branch,seed,year,month,area,metric,value`).
+
+## Scenarios (`scenario.*`, `save.*`, `crates/ni-server/src/scenario`)
+
+The file format is described in `docs/DATA.md`. Where a method takes a `scenario`, it is an identifier, `{id, mine}` (`mine: true` for the player's folder) or the whole file as an object.
+
+| Method | Result |
+|---|---|
+| `scenario.list` | `{library, mine, broken: [{id, error}], folder}`; an entry is `{id, mine, kind, name, about, limits, author, sources, start, seed, country, steps, moments, points}` |
+| `scenario.actions` | `{actions, figures, regimes}`: what a step may do and what a condition may watch |
+| `scenario.get {scenario}`, `scenario.save {scenario, replace?}`, `scenario.remove {id}` | the file; `{id}` of the saved file |
+| `scenario.receive {text}` | a file or a share code read, validated and cleaned, not saved |
+| `scenario.share {scenario}` | `{text, code, file}`: the file, the code and a name for the file |
+| `scenario.check {scenario, seed?, lang}` | the report of a trial run on a fresh world: `{ok, failed, problems, steps: [{index, error, warnings}], moments: [{index, error, date, steps}], before, after, states, headlines}`. Nothing in the running game changes |
+| `scenario.step {step, country?, lead?}` | the step in portable form (codes and offices instead of numbers) with `error` and `warnings` for the present world |
+| `game.new {scenario, mode?, country?, seed?, …}` | a game after all the steps; if one fails there is no game and the error is `step <n>: <reason>` |
+| `save.code {file}` | a code for a small save; a real one takes tens of megabytes, so the answer is an error with its size |
+| `save.read {file, from}`, `save.write {from, piece, last}` | a save as one `.nisave` file in pieces of 6 MB (URL-safe base64 without padding); the last piece written checks the whole file and returns `{file}` |
+
+`action.execute` in an observer or editor game also returns `step`, the same thing in portable form, which is what “record what I do” collects; null when it has no portable form. The notification `scenario` carries the moments that came: `[{date, note, steps: [{step, error?, warnings?}]}]`. `meta.scenario` holds `{id, name, about, limits, lead, since, waiting, later, told}` and is saved with the game.
+
+A file from someone else is data. Unknown fields, a newer format, more than 256 KB, 400 steps or 60 moments, deep nesting and long texts are refused; square brackets in texts become round ones, so they cannot carry markup; only `https` sources are kept; file names are made from letters, digits and dashes; and editor actions that take paths (`editor.*`) are not available to steps.

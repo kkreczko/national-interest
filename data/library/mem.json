@@ -1,0 +1,91 @@
+{
+ "format": 1,
+ "id": "mem",
+ "kind": "programme",
+ "name": {
+  "pl": "Mój plan na naprawę Polski",
+  "en": "My plan to fix Poland"
+ },
+ "about": {
+  "pl": "Internetowy mem potraktowany śmiertelnie poważnie: wyjście z Unii, Międzymorze, zerwanie stosunków z połową Europy, zakaz rurek i żądanie zwrotu tupolewa, a w razie odmowy wojna z Rosją.",
+  "en": "An internet meme taken dead seriously: leaving the EU, the Intermarium, breaking off relations with half of Europe, a ban on skinny jeans and a demand for the Tupolev wreck, with war on Russia if refused."
+ },
+ "sources": [
+  "wpis użytkownika"
+ ],
+ "start": 2027,
+ "seed": null,
+ "country": "POL",
+ "steps": [
+  {
+   "law": {
+    "pl": "Wyjście z lewackiej ue",
+    "en": "Leaving the leftist eu"
+   },
+   "note": "exports −, zloty −, loss of funds, inflation +, investment −, large protests; not overnight"
+  },
+  {
+   "law": {
+    "pl": "Utworzenie międzymoża",
+    "en": "Creating the intermarium"
+   },
+   "note": "a new alliance only with the willing; after leaving the Union few are willing"
+  },
+  {
+   "law": {
+    "pl": "Zakaz islamu",
+    "en": "A ban on Islam"
+   },
+   "note": "objection of the constitutional court, relations with Muslim states −, little effect on the economy"
+  },
+  {
+   "law": {
+    "pl": "Żadnych uchodźców!",
+    "en": "No refugees!"
+   },
+   "note": "dispute with the Union, shortage of workers in the longer run"
+  },
+  {
+   "law": {
+    "pl": "Zerwanie stosunków dyplomatycznych z niemcami, ukrainą, rosją, izraelem, francją, wielką brytanią i szwecją",
+    "en": "Breaking off diplomatic relations with germany, ukraine, russia, israel, france, great britain and sweden"
+   },
+   "note": "the largest trade partner offended, trade −, security −"
+  },
+  {
+   "law": {
+    "pl": "Przywrócenie obowiązkowej służby wojskowej",
+    "en": "Bringing back compulsory military service"
+   },
+   "note": "reserves +, the young unhappy, fewer hands to work"
+  },
+  {
+   "law": {
+    "pl": "Zakaz noszenia rurek przez męszczyzn",
+    "en": "A ban on men wearing skinny jeans"
+   },
+   "note": "ridicule in the press, weak enforcement, the young unhappy, the economy unchanged"
+  },
+  {
+   "law": {
+    "pl": "Zażądać od rosji tupolewa, w przypadku odmowy wypowiedzieć jej wojne",
+    "en": "Demand the tupolev from russia, and if refused declare war on it"
+   },
+   "note": "Russia refuses; war means heavy losses, NATO does not help an aggressor"
+  },
+  {
+   "law": {
+    "pl": "Zwiększenie czterokrotnie godzin historii, polskiego i religi w szkołach",
+    "en": "Four times as many hours of history, polish and religion in schools"
+   },
+   "note": "less science, weaker productivity years later, teachers overloaded"
+  },
+  {
+   "law": {
+    "pl": "Zakaz heteroseksualizmu",
+    "en": "A ban on heterosexuality"
+   },
+   "note": "unenforceable: enormous opposition from every group, the court strikes it down, the government's approval collapses, fewer births only if enforced"
+  }
+ ]
+}

@@ -5,6 +5,7 @@ const PLAIN := ["relations", "votes_yes", "votes_no", "conditions", "members", "
 
 signal done(outcome: Dictionary)
 signal cancelled
+signal composed(step: Dictionary)
 var action := ""
 var params := {}
 var shown_ops: Array = []
@@ -13,6 +14,8 @@ var _preview: VBoxContainer
 var _button: Button
 var _timer := Timer.new()
 var _serial := 0
+var _given := {}
+var _by := Callable()
 
 static func create(id: String, preset := {}, ops_text: Array = []) -> ActionForm:
 	var f := ActionForm.new()
@@ -20,6 +23,10 @@ static func create(id: String, preset := {}, ops_text: Array = []) -> ActionForm
 	f.params = preset.duplicate(true)
 	f.shown_ops = ops_text
 	return f
+
+func compose(given: Dictionary, by: Callable) -> void:
+	_given = given.duplicate(true)
+	_by = by
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
@@ -35,9 +42,10 @@ func _ready() -> void:
 		if fixed.has(p.id) or p.type == "law":
 			continue
 		add_child(_field(p))
+	params.merge(_given, true)
 	_preview = Kit.col(8)
 	add_child(Kit.card(_preview))
-	_button = Kit.button(Kit.t("ui.do"), _execute, true)
+	_button = Kit.button(Kit.t("ui.do" if _by.is_null() else "scenario.put"), _execute, true)
 	_button.disabled = true
 	add_child(Kit.row([_button, Kit.button(Kit.t("ui.cancel"), func() -> void: cancelled.emit())]))
 	_timer.one_shot = true
@@ -68,11 +76,13 @@ func _field(p: Dictionary) -> Control:
 			var t := TextEdit.new()
 			t.custom_minimum_size.y = 74
 			t.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+			t.text = str(_given.get(id, ""))
 			t.text_changed.connect(func() -> void: set_param(id, t.text))
 			box.add_child(t)
 		"bool":
 			var c := CheckBox.new()
 			c.text = _label(p)
+			c.button_pressed = _given.get(id) == true
 			c.toggled.connect(func(on: bool) -> void: set_param(id, on))
 			if not p.optional:
 				params[id] = false
@@ -86,6 +96,8 @@ func _field(p: Dictionary) -> Control:
 				o.add_item(Kit.option_text(action, id, v))
 			if not p.optional and not values.is_empty():
 				params[id] = values[0]
+			if values.has(_given.get(id)):
+				o.select(values.find(_given[id]) + (1 if p.optional else 0))
 			o.item_selected.connect(func(i: int) -> void:
 				var k: int = i - (1 if p.optional else 0)
 				set_param(id, values[k] if k >= 0 else null))
@@ -102,17 +114,23 @@ func _field(p: Dictionary) -> Control:
 			box.add_child(_list(p, Game.defs.industries.map(func(x: Dictionary) -> Array: return [x.id, I18n.pick(x.name)])))
 		"country":
 			var pick := EntityPicker.create(["country"], -1)
+			pick.start = _named(id)
 			pick.picked.connect(func(e: Dictionary) -> void: set_param(id, int(str(e.id).get_slice(":", 1)) if not e.is_empty() else null))
 			box.add_child(pick)
 		"region":
 			var pick := EntityPicker.create(["region"], -1)
+			pick.start = _named(id)
 			pick.picked.connect(func(e: Dictionary) -> void: set_param(id, int(str(e.id).get_slice(":", 1)) if not e.is_empty() else null))
 			box.add_child(pick)
 		"entity":
 			var pick := EntityPicker.create(p.kinds, -1)
+			pick.start = _named(id)
 			pick.picked.connect(func(e: Dictionary) -> void: set_param(id, e.get("id")))
 			box.add_child(pick)
 	return box
+
+func _named(id: String) -> String:
+	return GodPlan.target_text(str(_given[id])) if _given.get(id) != null else ""
 
 func _list(p: Dictionary, items: Array) -> OptionButton:
 	var o := OptionButton.new()
@@ -120,6 +138,8 @@ func _list(p: Dictionary, items: Array) -> OptionButton:
 	o.add_item("—")
 	for x in items:
 		o.add_item(x[1])
+		if x[0] == _given.get(p.id):
+			o.select(o.item_count - 1)
 	o.item_selected.connect(func(i: int) -> void: set_param(p.id, items[i - 1][0] if i > 0 else null))
 	return o
 
@@ -145,6 +165,8 @@ func _number(p: Dictionary) -> Control:
 	if not p.optional:
 		s.value = minf(s.max_value, maxf(s.min_value, 100000.0 if unit == "private" else 1.0 if free else span * 0.1 + p.min * k))
 		params[p.id] = s.value / k
+	if _given.get(p.id) != null:
+		s.value = float(_given[p.id]) * k
 	s.value_changed.connect(func(v: float) -> void: set_param(p.id, v / k))
 	if span > 1e8 and unit != "private":
 		return s
@@ -167,6 +189,16 @@ func _refresh() -> void:
 		if not p.optional and not params.has(p.id):
 			_say(Kit.t("ui.fill", {"what": _label(p)}))
 			return
+	if not _by.is_null():
+		var c: Dictionary = await Net.ask("scenario.step", _step())
+		if now == _serial and is_inside_tree():
+			if c.ok and c.result.error == null and c.result.warnings.is_empty():
+				_say(Kit.t("scenario.step.fits"))
+				_preview.get_child(0).add_theme_color_override("font_color", Look.GREEN)
+			else:
+				_say(c.error if not c.ok else I18n.error(str(c.result.error if c.result.error != null else c.result.warnings[0])))
+			_button.disabled = not c.ok
+		return
 	var r: Dictionary = await Net.ask("action.preview", {"action": action, "params": params, "country": Game.me()})
 	if now != _serial or not is_inside_tree():
 		return
@@ -237,7 +269,20 @@ static func effect_name(k: String) -> String:
 			return I18n.t(key)
 	return k
 
+func _step() -> Dictionary:
+	var s := {"do": action, "with": params}
+	if _by.call() != null:
+		s.by = _by.call()
+	return {"step": s, "country": Game.me(), "lead": Draft.now.country}
+
 func _execute() -> void:
+	if not _by.is_null():
+		var c: Dictionary = await Net.ask("scenario.step", _step())
+		if c.ok:
+			composed.emit(c.result.step)
+		else:
+			_say(c.error)
+		return
 	_button.disabled = true
 	var r: Dictionary = await Game.act(action, params)
 	if r.ok:

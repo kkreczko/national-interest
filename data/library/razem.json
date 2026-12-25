@@ -1,0 +1,134 @@
+{
+ "format": 1,
+ "id": "razem",
+ "kind": "programme",
+ "name": {
+  "pl": "Razem u władzy",
+  "en": "Razem in power"
+ },
+ "about": {
+  "pl": "Partia Razem rządzi sama i wprowadza swój program: zdrowie za 8 procent PKB, 35-godzinny tydzień pracy, podatek 75 procent od najwyższych dochodów, osiem bloków jądrowych, mieszkania na tani wynajem i euro.",
+  "en": "The left-wing party Razem governs alone and brings in its programme: health at 8 per cent of GDP, a 35-hour working week, a 75 per cent tax on the highest incomes, eight nuclear reactors, homes for cheap rent and the euro."
+ },
+ "sources": [
+  "https://www.bankier.pl/wiadomosc/Program-wyborczy-Adriana-Zandberga-atomowa-Polska-8-proc-PKB-na-zdrowie-i-podatek-od-3-mieszkania-8941971.html",
+  "https://en.wikipedia.org/wiki/Partia_Razem"
+ ],
+ "start": 2027,
+ "seed": null,
+ "country": "POL",
+ "steps": [
+  {
+   "law": {
+    "pl": "Wydatki na zdrowie na poziomie 8 procent PKB",
+    "en": "Health spending at 8 per cent of GDP"
+   },
+   "note": "health +, deficit +"
+  },
+  {
+   "law": {
+    "pl": "Podatek od trzeciego i każdego kolejnego mieszkania",
+    "en": "A tax on the third and every further home"
+   },
+   "note": "revenue +, house prices slightly down, owners unhappy"
+  },
+  {
+   "law": {
+    "pl": "35-godzinny tydzień pracy",
+    "en": "A 35-hour working week"
+   },
+   "note": "hours worked −, labour costs +, GDP slightly −, workers' satisfaction +"
+  },
+  {
+   "law": {
+    "pl": "Podatek 75 procent od dochodów powyżej 500 tysięcy złotych rocznie",
+    "en": "A 75 per cent tax on income above 500 thousand zloty a year"
+   },
+   "note": "little revenue because of avoidance, the rich leave, inequality −"
+  },
+  {
+   "law": {
+    "pl": "Progresywny podatek od firm",
+    "en": "A progressive tax on companies"
+   },
+   "note": "revenue +, investment −"
+  },
+  {
+   "law": {
+    "pl": "Likwidacja umów śmieciowych",
+    "en": "Abolition of junk contracts"
+   },
+   "note": "labour costs +, part of employment moves to the shadow economy"
+  },
+  {
+   "law": {
+    "pl": "Zakaz komercjalizacji ochrony zdrowia, finansowanie z budżetu zamiast składek",
+    "en": "A ban on commercialising health care, funding from the budget instead of contributions"
+   },
+   "note": "private clinics lose, budget spending +"
+  },
+  {
+   "law": {
+    "pl": "Refundacja in vitro i antykoncepcji",
+    "en": "Reimbursement of IVF and contraception"
+   },
+   "note": "small cost, conservatives against"
+  },
+  {
+   "law": {
+    "pl": "Przerywanie ciąży dozwolone do 12 tygodnia",
+    "en": "Abortion allowed until the 12th week"
+   },
+   "note": "social dispute, conservatives against"
+  },
+  {
+   "law": {
+    "pl": "Legalizacja związków partnerskich",
+    "en": "Legalisation of civil partnerships"
+   },
+   "note": "social dispute, no economic effects"
+  },
+  {
+   "law": {
+    "pl": "Koniec finansowania Kościoła z budżetu i religia poza szkołami",
+    "en": "An end to funding the Church from the budget and religion out of schools"
+   },
+   "note": "small saving, clergy and conservatives against"
+  },
+  {
+   "law": {
+    "pl": "Budowa ośmiu bloków jądrowych",
+    "en": "Construction of eight nuclear reactors"
+   },
+   "note": "enormous cost, electricity only after many years"
+  },
+  {
+   "law": {
+    "pl": "300 tysięcy mieszkań na tani wynajem",
+    "en": "300 thousand homes for cheap rent"
+   },
+   "note": "construction +, rents −, deficit +"
+  },
+  {
+   "law": {
+    "pl": "Obniżenie pensji posłów do trzykrotności płacy minimalnej",
+    "en": "Cutting MPs' pay to three times the minimum wage"
+   },
+   "note": "popular, no cost, more temptation to corruption"
+  },
+  {
+   "law": {
+    "pl": "Przyjęcie euro",
+    "en": "Adoption of the euro"
+   },
+   "note": "loss of own monetary policy, a long process"
+  },
+  {
+   "law": {
+    "pl": "Wspólna armia Unii Europejskiej",
+    "en": "A common army of the European Union"
+   },
+   "note": "depends on other states"
+  }
+ ]
+}

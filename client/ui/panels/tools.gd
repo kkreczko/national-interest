@@ -6,7 +6,7 @@ func title() -> String:
 	return Kit.t("panel.tools")
 
 func tabs() -> Array:
-	return ["countries", "deeds", "time", "lab"] + (["edit"] if Game.mode() == "editor" else []) + ["compare"]
+	return ["countries", "deeds", "time", "lab", "scenario"] + (["edit"] if Game.mode() == "editor" else []) + ["compare"]
 
 func fill(t: String) -> void:
 	match t:
@@ -14,6 +14,7 @@ func fill(t: String) -> void:
 		"deeds": await _deeds()
 		"time": await _time()
 		"lab": await _lab()
+		"scenario": await _scenario()
 		"edit": _edit()
 		"compare": await _compare()
 
@@ -123,6 +124,11 @@ func _deed(x: Dictionary) -> Control:
 
 func _lab() -> void:
 	var view := GodLab.new()
+	add(view)
+	await view.fill()
+
+func _scenario() -> void:
+	var view := ScenarioEditor.new()
 	add(view)
 	await view.fill()
 

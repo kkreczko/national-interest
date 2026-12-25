@@ -183,7 +183,7 @@ impl Engine {
         self.systems.iter().filter(|s| s.id() == sys).find_map(|s| s.query(&self.world, &self.ctx(), viewer, m, params)).unwrap_or_else(|| Err(format!("unknown method {method}")))
     }
 
-    pub const EDITOR_ACTIONS: [&'static str; 4] = ["editor.set", "editor.money", "editor.control", "editor.border"];
+    pub const EDITOR_ACTIONS: [&'static str; 5] = ["editor.set", "editor.money", "editor.control", "editor.border", "editor.settle"];
     fn editor_preview(&self, cmd: &Command) -> Option<Result<Preview, String>> {
         if !Self::EDITOR_ACTIONS.contains(&cmd.action.as_str()) { return None; }
         Some(if cmd.source == Source::Editor || cmd.action == "editor.control" { Ok(Preview::default()) } else { Err("only in editor mode".into()) })
@@ -197,6 +197,11 @@ impl Engine {
                     let (acc, amt) = (crate::ledger::Acc(cmd.num("account")? as u32), cmd.num("amount")?);
                     let l = &mut e.world.country_mut(c).econ.ledger;
                     if amt >= 0.0 { l.issue(acc, amt, crate::ledger::Flow::Other); } else { l.retire(acc, -amt, crate::ledger::Flow::Other); }
+                }
+                "editor.settle" => {
+                    let now = e.world.date;
+                    for h in &mut e.world.territory.queue { h.due = now; }
+                    e.redraw();
                 }
                 "editor.border" => {
                     let list: Vec<RegionId> = cmd.params["regions"].as_array().into_iter().flatten().filter_map(|v| v.as_str()).map(|k| e.data.find_region(k).or(match k.parse() { Ok(EntityRef::Region(r)) if r.i() < e.data.regions.len() => Some(r), _ => None }).ok_or(format!("unknown region {k}"))).collect::<Result<_, _>>()?;

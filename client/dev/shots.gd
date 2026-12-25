@@ -114,7 +114,11 @@ func _run() -> void:
 		p.erase("country")
 		p.programme = OS.get_environment("NI_PROGRAMME")
 		p.enact = OS.get_environment("NI_ENACT") != "0"
-	await Game.new_game(p)
+	if OS.has_environment("NI_DRAFT"):
+		await ScenarioList.edit({"id": OS.get_environment("NI_DRAFT"), "mine": false}, "")
+		Game.open_panel.emit("tools", {"tab": "countries"})
+	else:
+		await Game.new_game(p)
 	var turns := int(OS.get_environment("NI_TURNS"))
 	for i in turns:
 		Game.end_turn()

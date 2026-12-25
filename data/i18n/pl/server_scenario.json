@@ -1,0 +1,8 @@
+{
+ "concept.scenario.editor": "Scenariusz",
+ "concept.scenario.editor.about": "Mały plik z opisem stanu świata: od jakiego roku, kogo prowadzisz, co zmieniło się przed pierwszą turą i co ma się stać później. Możesz go zapisać, wysłać i zagrać w cudzy.",
+ "concept.scenario.record": "Nagrywanie",
+ "concept.scenario.record.about": "Każda ingerencja i każda decyzja wydana w edytorze staje się krokiem scenariusza. To, co zrobisz po upływie miesięcy, trafia do późniejszych momentów.",
+ "concept.scenario.step": "Krok scenariusza",
+ "concept.scenario.step.about": "Ingerencja w świat, decyzja wybranego państwa albo prawo napisane własnymi słowami. Kroki wykonują się od góry do dołu."
+}

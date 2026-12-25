@@ -103,7 +103,7 @@ A wish of 23.12.2026, accepted for building. Principle: an organ of power enters
 
 ## The "party programmes" benchmark
 
-A wish of 23.12.2026: the programmes of Razem, Konfederacja, Korona and KORWiN and the meme "Mój plan na naprawę Polski" ("My plan to fix Poland") must be playable in full. The set: `data/programmes/poland.json` (demands, sources, expected effects written down before measuring).
+A wish of 23.12.2026: the programmes of Razem, Konfederacja, Korona and KORWiN and the meme "Mój plan na naprawę Polski" ("My plan to fix Poland") must be playable in full. The set: the files `razem`, `konfederacja`, `korona`, `korwin` and `mem` in `data/library` (demands, sources, expected effects written down before measuring).
 
 - **The whole programme at once:** the player pastes a list of points, and the game splits them into laws, diplomatic and military actions and conditions ("in case of refusal…"). Every point shows what the game will do with it and waits for consent.
 - **Measurement:** in Polish, with typos and colloquially. We count the points understood, feasible, and those that changed the world in the expected direction.

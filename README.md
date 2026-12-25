@@ -128,7 +128,7 @@ The starting year decides the whole world: economies, currencies, blocs, wars in
 
 ### Ready-made scenarios
 
-**Scenarios** in the main menu start the game in January 2027 in Poland with a complete political programme taken from real life, written down point by point with its sources in `data/programmes/poland.json`:
+**Scenarios** in the main menu start the game in January 2027 in Poland with a complete political programme taken from real life, written down point by point with its sources in a file of `data/library`:
 
 - **Razem in power**: health at 8 per cent of GDP, a 35-hour week, a 75 per cent top tax rate, eight nuclear reactors, the euro.
 - **Konfederacja in power**: no income tax, voluntary social insurance for firms, education vouchers, competing health insurers, out of the Green Deal.
@@ -148,10 +148,10 @@ The same programmes are the simulation's realism benchmark. To run one without t
 
 ```sh
 tools/build.sh build --release -p ni-server --example programs
-target/shared/release/examples/programs data/programmes/poland.json razem 60 1
+target/shared/release/examples/programs razem 60 1
 ```
 
-The arguments are the programme file, the programme id (`razem`, `konfederacja`, `korona`, `korwin`, `mem`), the number of months and the random seed. You can also paste any programme of your own into Law → Programme in an ordinary game.
+The arguments are the programme id (`razem`, `konfederacja`, `korona`, `korwin`, `mem`), the number of months and the random seed. You can also paste any programme of your own into Law → Programme in an ordinary game.
 
 ## Language models
 

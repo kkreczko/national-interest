@@ -6,6 +6,10 @@ var left := 84.0
 var _list: Array = []
 var _groups: Array = []
 var _techs: Array = []
+var _blocs: Array = []
+var _extra := {}
+var _editing := false
+var _script: Button
 var _group := ""
 var _power := {}
 var _params := {}
@@ -31,6 +35,7 @@ var _play: Button
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_to_group("god_bar")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -73,6 +78,7 @@ func _load() -> void:
 	_list = r.result.powers
 	_groups = r.result.groups
 	_techs = r.result.techs
+	_blocs = r.result.get("blocs", [])
 	_play = Kit.button("", func() -> void: Game.set_auto(not Game.status.auto))
 	Look.dress(_play, "seal")
 	_play.custom_minimum_size.x = 104
@@ -130,12 +136,39 @@ func choose(id: String, preset := {}) -> void:
 	_params = {}
 	_goal = {}
 	_pointing = false
+	_editing = false
 	for f in _power.fields:
 		if f.value != null:
 			_params[f.id] = f.value
 	_params.merge(preset, true)
 	_params.erase("target")
 	Game.brush = self if _power.brush else null
+	_build()
+	_timer.start()
+
+func edit(step: Dictionary) -> void:
+	_clear()
+	choose(str(step.do), step.get("with", {}) if step.get("with") is Dictionary else {})
+	_clear()
+	_editing = true
+	var t: Variant = step.get("with", {}).get("target") if step.get("with") is Dictionary else null
+	if t is String:
+		t = {"subject": t} if _power.scope in ["person", "firm"] else {("states" if Draft.state(t) >= 0 else "regions"): [t]}
+	if t is Dictionary:
+		for g in t.get("groups", []) + (["world"] if t.get("world", false) else []):
+			_sets[g] = true
+		_subject = t.get("subject")
+		for k: String in ["states", "regions", "except"]:
+			for x in t.get(k, []):
+				var i := -1 if k == "except" else (Draft.state(str(x)) if k == "states" else Draft.region(str(x)))
+				if i < 0:
+					_extra[k] = _extra.get(k, []) + [x]
+				else:
+					(_states if k == "states" else _regions)[i] = true
+	for f in _power.fields:
+		if f.type == "place" and _params.get(f.id) != null:
+			_extra[f.id] = _params[f.id]
+			_params.erase(f.id)
 	_build()
 	_timer.start()
 
@@ -153,6 +186,7 @@ func _clear() -> void:
 	_regions = {}
 	_states = {}
 	_sets = {}
+	_extra = {}
 	_subject = null
 
 func _build() -> void:
@@ -167,6 +201,7 @@ func _build() -> void:
 		"person", "firm":
 			c.add_child(Kit.text(Kit.t("god.pick." + _power.scope), 14, Look.TEXT_DIM))
 			var pick := EntityPicker.create([_power.scope])
+			pick.start = GodPlan.target_text(str(_subject)) if _subject != null else ""
 			pick.picked.connect(func(e: Dictionary) -> void:
 				_subject = e.get("id")
 				_timer.start())
@@ -181,7 +216,7 @@ func _build() -> void:
 		else:
 			var now: Dictionary = f.duplicate()
 			now.value = _params.get(f.id, f.value)
-			c.add_child(GodField.create(_power.id, now, _techs, _put))
+			c.add_child(GodField.create(_power.id, now, _blocs if f.type == "bloc" else _techs, _put))
 	_aim = Kit.para("", 15, Look.TEXT, Look.ui_medium)
 	_say = Kit.col(4)
 	c.add_child(Kit.line())
@@ -192,7 +227,9 @@ func _build() -> void:
 	Cards.attach(_draft, "god.lab")
 	_do.disabled = true
 	_draft.disabled = true
-	c.add_child(Kit.row([_do, _draft]))
+	_script = Kit.button(Kit.t("scenario.keep" if _editing else "scenario.put"), _to_scenario)
+	Cards.attach(_script, "scenario.editor")
+	c.add_child(Kit.flow([_do, _draft, _script], 8))
 	var s := Kit.scroll(c)
 	_card.add_child(s)
 	var room := func() -> void:
@@ -209,15 +246,7 @@ func _land(c: VBoxContainer) -> void:
 	sets.fit_to_longest_item = false
 	sets.clip_text = true
 	sets.add_item(Kit.t("god.add_set"))
-	var names: Array = ["world", "continent:Africa", "continent:Asia", "continent:Europe", "continent:North America", "continent:Oceania", "continent:South America", "regime:democratic", "regime:other", "income:low", "income:middle", "income:high", "nuclear", "at_war", "coast"]
-	var blocs := {}
-	for x in Game.defs.countries:
-		for b in x.blocs:
-			blocs[b] = true
-	var more := blocs.keys()
-	more.sort()
-	for b in more:
-		names.append("bloc:" + str(b))
+	var names := GodPlan.sets()
 	for n: String in names:
 		sets.add_item(GodPlan.group_text(n))
 	sets.item_selected.connect(func(i: int) -> void:
@@ -285,6 +314,8 @@ func target() -> Dictionary:
 	if _power.scope in ["person", "firm"]:
 		return {"subject": _subject} if _subject != null else {}
 	var t := {}
+	if _extra.has("except"):
+		t.except = _extra.except
 	var sets := _sets.keys()
 	if sets.has("world"):
 		t.world = true
@@ -293,14 +324,20 @@ func target() -> Dictionary:
 		t.groups = sets
 	if not _states.is_empty():
 		t.states = _states.keys().map(func(i: int) -> String: return "country:%d" % i)
+	if _extra.has("states"):
+		t.states = t.get("states", []) + _extra.states
 	if not _regions.is_empty():
 		t.regions = _regions.keys().map(func(i: int) -> String: return "region:%d" % i)
+	if _extra.has("regions"):
+		t.regions = t.get("regions", []) + _extra.regions
 	return t
 
 func _all() -> Dictionary:
 	var p := _params.duplicate(true)
 	p.target = target()
 	for f in _power.fields:
+		if f.type == "place" and _goal.is_empty() and _extra.has(f.id):
+			p[f.id] = _extra[f.id]
 		if f.type == "place" and not _goal.is_empty():
 			p[f.id] = {"regions": _goal.keys().map(func(i: int) -> String: return "region:%d" % i)}
 	return p
@@ -365,6 +402,19 @@ func _execute() -> void:
 func _to_lab() -> void:
 	GodPlan.add(_power.id, _all())
 	Game.notice.emit(Kit.t("god.to_lab.done", {"branch": GodPlan.title(GodPlan.branches.size() - 1)}), false)
+
+func _to_scenario() -> void:
+	await Draft.ready()
+	var r: Dictionary = await Net.ask("scenario.step", {"step": {"do": _power.id, "with": _all()}, "lead": Draft.now.country})
+	if not r.ok:
+		Game.notice.emit(r.error, true)
+		return
+	if not _editing:
+		Draft.editing = {}
+	Draft.put(r.result.step)
+	Game.notice.emit(Kit.t("scenario.kept" if _editing else "scenario.put.done"), false)
+	if _editing:
+		close()
 
 func _unhandled_input(e: InputEvent) -> void:
 	if is_open() and e.is_action_pressed("ui_cancel"):

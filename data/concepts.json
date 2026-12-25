@@ -4026,5 +4026,14 @@
    "action:conflict.militia",
    "action:conflict.offer"
   ]
+ },
+ "scenario.editor": {
+  "kind": "term"
+ },
+ "scenario.record": {
+  "kind": "term"
+ },
+ "scenario.step": {
+  "kind": "term"
  }
 }

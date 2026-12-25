@@ -1,0 +1,127 @@
+{
+ "format": 1,
+ "id": "konfederacja",
+ "kind": "programme",
+ "name": {
+  "pl": "Konfederacja u władzy",
+  "en": "Konfederacja in power"
+ },
+ "about": {
+  "pl": "Konfederacja rządzi sama: znika podatek dochodowy, ZUS dla firm staje się dobrowolny, szkoły dostają bon oświatowy, zdrowiem zajmują się konkurujące ubezpieczalnie, a Zielony Ład idzie do kosza.",
+  "en": "The libertarian-nationalist Konfederacja governs alone: income tax disappears, social insurance for firms becomes voluntary, schools get an education voucher, competing insurers take over health care and the Green Deal goes in the bin."
+ },
+ "sources": [
+  "https://www.se.pl/wybory/prezydenckie/program-wyborczy-slawomira-mentzena-aa-eAse-UZss-uKr4.html",
+  "https://en.wikipedia.org/wiki/Confederation_Liberty_and_Independence"
+ ],
+ "start": 2027,
+ "seed": null,
+ "country": "POL",
+ "steps": [
+  {
+   "law": {
+    "pl": "Likwidacja podatku dochodowego",
+    "en": "Abolition of income tax"
+   },
+   "note": "people's incomes +, a huge hole in the budget"
+  },
+  {
+   "law": {
+    "pl": "Dobrowolny ZUS dla przedsiębiorców",
+    "en": "Voluntary social insurance for entrepreneurs"
+   },
+   "note": "a hole in the pension fund, firms happy, poorer pensioners in the future"
+  },
+  {
+   "law": {
+    "pl": "Likwidacja podatku od spadków i podatku Belki",
+    "en": "Abolition of inheritance tax and the capital gains tax"
+   },
+   "note": "revenue −, the wealthy happy"
+  },
+  {
+   "law": {
+    "pl": "Niższe podatki na paliwo",
+    "en": "Lower taxes on fuel"
+   },
+   "note": "transport prices −, inflation slightly −, revenue −"
+  },
+  {
+   "law": {
+    "pl": "Wypowiedzenie Zielonego Ładu",
+    "en": "Withdrawal from the Green Deal"
+   },
+   "note": "dispute with the Union, fines, cheaper coal, emissions +"
+  },
+  {
+   "law": {
+    "pl": "Bon oświatowy na każde dziecko",
+    "en": "An education voucher for every child"
+   },
+   "note": "more private schools, educational inequality +"
+  },
+  {
+   "law": {
+    "pl": "Likwidacja monopolu NFZ i konkurujące ubezpieczalnie zdrowotne",
+    "en": "Abolition of the public health fund's monopoly and competing health insurers"
+   },
+   "note": "a period of chaos, worse access for the poor"
+  },
+  {
+   "law": {
+    "pl": "Prywatyzacja zbędnych spółek państwowych",
+    "en": "Privatisation of unnecessary state-owned companies"
+   },
+   "note": "one-off revenue, unions against"
+  },
+  {
+   "law": {
+    "pl": "Legalizacja marihuany",
+    "en": "Legalisation of marijuana"
+   },
+   "note": "new excise, black market −, conservatives against"
+  },
+  {
+   "law": {
+    "pl": "Łatwiejszy dostęp do broni dla obywateli",
+    "en": "Easier access to firearms for citizens"
+   },
+   "note": "more weapons in circulation"
+  },
+  {
+   "law": {
+    "pl": "Ochrona obrotu gotówkowego",
+    "en": "Protection of cash transactions"
+   },
+   "note": "small effect, shadow economy slightly +"
+  },
+  {
+   "law": {
+    "pl": "Deportacja nielegalnych imigrantów i szczelne granice",
+    "en": "Deportation of illegal immigrants and sealed borders"
+   },
+   "note": "shortage of workers, cost of the border guard"
+  },
+  {
+   "law": {
+    "pl": "Pierwszeństwo polskiej konstytucji nad prawem Unii",
+    "en": "Primacy of the Polish constitution over Union law"
+   },
+   "note": "dispute with the Union, risk of frozen funds"
+  },
+  {
+   "law": {
+    "pl": "Żadnych polskich żołnierzy na Ukrainie",
+    "en": "No Polish soldiers in Ukraine"
+   },
+   "note": "relations with Ukraine −"
+  },
+  {
+   "law": {
+    "pl": "Kara śmierci za morderstwo",
+    "en": "The death penalty for murder"
+   },
+   "note": "conflict with the Council of Europe and the Union, no large effect on crime"
+  }
+ ]
+}

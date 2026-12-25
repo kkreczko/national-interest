@@ -4,6 +4,7 @@ mod land;
 mod money;
 mod nature;
 mod news;
+mod order;
 mod people;
 mod politics;
 pub mod power;
@@ -29,7 +30,8 @@ fn definition(p: &power::Power) -> ActionDef {
         Kind::State => ParamKind::Country,
         Kind::Person => ParamKind::Entity { kinds: vec!["person".into()] },
         Kind::Flag => ParamKind::Bool,
-        Kind::Tech | Kind::Place | Kind::Text => ParamKind::Text,
+        Kind::Policy => ParamKind::Policy,
+        Kind::Tech | Kind::Place | Kind::Bloc | Kind::Text => ParamKind::Text,
     } }));
     ActionDef { editor: true, ..action(&format!("god.{}", p.id), "god", false, params) }
 }

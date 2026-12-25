@@ -1,0 +1,105 @@
+{
+ "format": 1,
+ "id": "korwin",
+ "kind": "programme",
+ "name": {
+  "pl": "KORWiN u władzy",
+  "en": "KORWiN in power"
+ },
+ "about": {
+  "pl": "Partia KORWiN rządzi sama: koniec PIT, CIT i przymusowych ubezpieczeń, prywatna służba zdrowia i szkoły, żadnej płacy minimalnej ani zasiłków, podwojone wydatki na obronę i system prezydencki.",
+  "en": "The KORWiN party governs alone: no income taxes and no compulsory insurance, private health care and schools, no minimum wage and no benefits, doubled defence spending and a presidential system."
+ },
+ "sources": [
+  "https://en.wikipedia.org/wiki/New_Hope_(Poland)"
+ ],
+ "start": 2027,
+ "seed": null,
+ "country": "POL",
+ "steps": [
+  {
+   "law": {
+    "pl": "Likwidacja PIT, CIT oraz podatku od spadków i darowizn",
+    "en": "Abolition of personal and corporate income tax and of the inheritance and gift tax"
+   },
+   "note": "a hole of about 10 per cent of GDP, capital flows in, services collapse without cuts"
+  },
+  {
+   "law": {
+    "pl": "Zniesienie przymusowych ubezpieczeń emerytalnych i zdrowotnych z poszanowaniem praw nabytych",
+    "en": "Abolition of compulsory pension and health insurance with respect for acquired rights"
+   },
+   "note": "a hole in pensions financed from the budget for decades"
+  },
+  {
+   "law": {
+    "pl": "Zakaz deficytu budżetowego w czasie pokoju wpisany do konstytucji",
+    "en": "A ban on a budget deficit in peacetime written into the constitution"
+   },
+   "note": "requires a constitutional majority"
+  },
+  {
+   "law": {
+    "pl": "Podwojenie wydatków na obronę",
+    "en": "Doubling defence spending"
+   },
+   "note": "armed forces +, deficit +"
+  },
+  {
+   "law": {
+    "pl": "Przywrócenie kary śmierci",
+    "en": "Restoring the death penalty"
+   },
+   "note": "conflict with the Union"
+  },
+  {
+   "law": {
+    "pl": "System prezydencki",
+    "en": "A presidential system"
+   },
+   "note": "regime change, requires a constitutional majority"
+  },
+  {
+   "law": {
+    "pl": "Zmniejszenie liczby ministerstw o połowę",
+    "en": "Halving the number of ministries"
+   },
+   "note": "small saving, officials against, slower administration"
+  },
+  {
+   "law": {
+    "pl": "Prywatyzacja służby zdrowia w dwa lata",
+    "en": "Privatisation of health care within two years"
+   },
+   "note": "a period of chaos, the poor and the old lose access"
+  },
+  {
+   "law": {
+    "pl": "Prywatyzacja szkół",
+    "en": "Privatisation of schools"
+   },
+   "note": "inequality +, a period of chaos"
+  },
+  {
+   "law": {
+    "pl": "Likwidacja płacy minimalnej",
+    "en": "Abolition of the minimum wage"
+   },
+   "note": "wages of the weakest −, employment slightly +"
+  },
+  {
+   "law": {
+    "pl": "Likwidacja wszystkich zasiłków",
+    "en": "Abolition of all benefits"
+   },
+   "note": "poverty +, protests, a large saving"
+  },
+  {
+   "law": {
+    "pl": "Wycofanie się z traktatu lizbońskiego",
+    "en": "Withdrawal from the Treaty of Lisbon"
+   },
+   "note": "a crisis with the Union, in practice a road to leaving"
+  }
+ ]
+}

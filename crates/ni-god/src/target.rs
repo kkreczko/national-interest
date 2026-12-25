@@ -23,11 +23,42 @@ const POOR: f64 = 1_145.0;
 pub fn income(c: &Country) -> f64 { c.econ.m.gdp / c.econ.m.fx.max(1e-9) / c.population().max(1e-9) * 1000.0 }
 
 pub fn state(w: &World, d: &GameData, s: &str) -> Result<CountryId, String> {
-    let c = d.find_country(s).or(match s.parse() { Ok(EntityRef::Country(c)) => Some(c), _ => None }).filter(|c| c.i() < w.countries.len()).ok_or(format!("unknown country {s}"))?;
+    let named = || { let s = s.trim(); d.countries.iter().position(|c| !s.is_empty() && [&c.name_pl, &c.name_en].iter().any(|n| n.eq_ignore_ascii_case(s))).map(|i| CountryId(i as u16)) };
+    let c = d.find_country(s).or(match s.parse() { Ok(EntityRef::Country(c)) => Some(c), _ => None }).or_else(named).filter(|c| c.i() < w.countries.len()).ok_or(format!("unknown country {s}"))?;
     if w.country(c).alive() { Ok(c) } else { Err("this state no longer exists".into()) }
 }
 pub fn region(w: &World, d: &GameData, s: &str) -> Result<RegionId, String> {
     d.find_region(s).or(match s.parse() { Ok(EntityRef::Region(r)) => Some(r), _ => None }).filter(|r| r.i() < w.region_loc.len()).ok_or(format!("unknown region {s}"))
+}
+fn party(c: &Country, s: &str) -> Result<u8, String> {
+    let s = s.trim();
+    c.politics.parties.iter().position(|p| p.live() && [&p.short, &p.name_en, &p.name_pl].iter().any(|n| n.eq_ignore_ascii_case(s))).map(|i| i as u8).ok_or("no such party there".into())
+}
+pub fn portable(w: &World, d: &GameData, e: EntityRef) -> String {
+    let iso = |c: CountryId| d.countries[c.i()].iso3.clone();
+    match e {
+        EntityRef::Country(c) if c.i() < d.countries.len() => iso(c),
+        EntityRef::Region(r) if r.i() < d.regions.len() => d.regions[r.i()].id.clone(),
+        EntityRef::Party(c, i) => w.country(c).politics.parties.get(i as usize).map_or(e.to_string(), |p| format!("party:{}:{}", iso(c), p.short)),
+        EntityRef::Group(c, i) => GroupKind::ALL.get(i as usize).map_or(e.to_string(), |g| format!("group:{}:{}", iso(c), g.id())),
+        EntityRef::Person(x) if x.i() < w.people.len() => {
+            let c = w.person(x).country;
+            let p = &w.country(c).politics;
+            if p.leader() == x { return format!("leader:{}", iso(c)); }
+            if let Some(o) = p.offices.iter().find(|o| o.1 == x) { return format!("office:{}:{}", iso(c), o.0.id()); }
+            if p.ruler.as_ref().and_then(|r| r.heir.as_ref()).is_some_and(|h| h.person == Some(x)) { return format!("heir:{}", iso(c)); }
+            if let Some(q) = p.parties.iter().find(|q| q.live() && q.leader == Some(x)) { return format!("head:{}:{}", iso(c), q.short); }
+            e.to_string()
+        }
+        EntityRef::Firm(f) => {
+            let c = f.country();
+            let top = |i: Option<IndustryId>| w.country(c).firms.iter().filter(|x| !x.bankrupt && i.is_none_or(|i| x.industry == i)).max_by(|a, b| a.revenue_y.total_cmp(&b.revenue_y).then(b.id.cmp(&a.id))).map(|x| x.id);
+            if top(None) == Some(f) { return format!("largest:{}", iso(c)); }
+            let i = w.firm(f).industry;
+            if top(Some(i)) == Some(f) { format!("largest:{}:{}", iso(c), d.industries[i.i()].id) } else { e.to_string() }
+        }
+        _ => e.to_string(),
+    }
 }
 fn office(s: &str) -> Option<Office> { Office::ALL.iter().copied().find(|o| o.id() == s) }
 pub fn subject(w: &World, d: &GameData, s: &str) -> Result<EntityRef, String> {
@@ -35,7 +66,8 @@ pub fn subject(w: &World, d: &GameData, s: &str) -> Result<EntityRef, String> {
         let known = match e { EntityRef::Person(p) => p.i() < w.people.len(), EntityRef::Firm(f) => w.countries.get(f.country().i()).is_some_and(|c| f.idx() < c.firms.len()), EntityRef::Country(c) => c.i() < w.countries.len(), EntityRef::Region(r) => r.i() < w.region_loc.len(), _ => true };
         return if known { Ok(e) } else { Err(format!("unknown target {s}")) };
     }
-    let mut it = s.split(':');
+    if !s.contains(':') { return state(w, d, s).map(EntityRef::Country).or_else(|e| region(w, d, s).map(EntityRef::Region).map_err(|_| e)); }
+    let mut it = s.splitn(3, ':');
     let (kind, land, more) = (it.next().unwrap_or_default(), it.next().unwrap_or_default(), it.next());
     let c = state(w, d, land)?;
     let co = w.country(c);
@@ -43,6 +75,10 @@ pub fn subject(w: &World, d: &GameData, s: &str) -> Result<EntityRef, String> {
     match kind {
         "leader" => one(Some(co.politics.leader())),
         "office" => one(co.politics.holder(more.and_then(office).ok_or("unknown office")?)),
+        "heir" => one(co.politics.ruler.as_ref().and_then(|r| r.heir.as_ref()).and_then(|h| h.person)),
+        "party" => party(co, more.unwrap_or_default()).map(|i| EntityRef::Party(c, i)),
+        "head" => { let i = party(co, more.unwrap_or_default())?; one(co.politics.parties[i as usize].leader) }
+        "group" => GroupKind::ALL.iter().position(|g| Some(g.id()) == more).map(|i| EntityRef::Group(c, i as u8)).ok_or(format!("unknown target {s}")),
         "governor" => one(co.politics.holder(Office::CentralBankGovernor)),
         "largest" => {
             let i = more.map(|k| d.find_industry(k).ok_or(format!("unknown industry {k}"))).transpose()?;

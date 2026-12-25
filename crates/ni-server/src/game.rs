@@ -12,7 +12,7 @@ pub struct Player { pub id: u8, pub name: String, pub country: Option<CountryId>
     pub interrupt: f64, pub ready: bool, pub online: bool }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Meta { #[serde(default)] pub born: u64, pub name: String, pub mode: Mode, pub lang: String, #[serde(default = "today")] pub start: i32, pub players: Vec<Player>, #[serde(default)] pub programme: Option<crate::programme::Running> }
+pub struct Meta { #[serde(default)] pub born: u64, pub name: String, pub mode: Mode, pub lang: String, #[serde(default = "today")] pub start: i32, pub players: Vec<Player>, #[serde(default)] pub programme: Option<crate::programme::Running>, #[serde(default)] pub scenario: Option<crate::scenario::Running> }
 fn today() -> i32 { ni_core::genesis::START_YEAR }
 
 pub struct Game { pub engine: Engine, pub meta: Meta }
@@ -36,6 +36,7 @@ pub struct Shared {
     pub press: Mutex<BTreeMap<String, Value>>,
     pub report: Mutex<Value>,
     pub lab: crate::lab::Lab,
+    pub upload: Mutex<Vec<u8>>,
     pub saving: Mutex<Option<std::thread::JoinHandle<Result<(), String>>>>,
 }
 
@@ -44,7 +45,7 @@ impl Shared {
         let hub = Arc::new(ni_llm::Hub::open(llm));
         let local = hub.config().local;
         if local.enabled { if let Err(e) = hub.local.start(&local) { eprintln!("local model: {e}"); } }
-        Arc::new(Shared { eras: Mutex::new(BTreeMap::from([(data.start, data.clone())])), data, game: RwLock::new(None), hub, saves, pending: 0.into(), running: false.into(), auto: false.into(), private: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), lab: Default::default(), report: Mutex::new(Value::Null), saving: Default::default() })
+        Arc::new(Shared { eras: Mutex::new(BTreeMap::from([(data.start, data.clone())])), data, game: RwLock::new(None), hub, saves, pending: 0.into(), running: false.into(), auto: false.into(), private: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), lab: Default::default(), report: Mutex::new(Value::Null), upload: Default::default(), saving: Default::default() })
     }
     pub fn read(&self) -> RwLockReadGuard<'_, Option<Game>> { self.game.read().unwrap_or_else(|e| e.into_inner()) }
     pub fn write(&self) -> RwLockWriteGuard<'_, Option<Game>> { self.game.write().unwrap_or_else(|e| e.into_inner()) }
@@ -72,28 +73,36 @@ impl Shared {
     pub fn new_game(&self, p: &Value) -> Result<Value, String> {
         if self.busy() { return Err("the turn is being calculated".into()); }
         let lang = p["lang"].as_str().unwrap_or("pl");
-        let seed = p["seed"].as_u64().unwrap_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_nanos() as u64 >> 10));
-        let mode: Mode = serde_json::from_value(p.get("mode").cloned().unwrap_or(json!("play"))).map_err(|e| e.to_string())?;
-        let start = p["start"].as_i64().map_or(self.data.start, |y| y as i32);
+        let tale = p.get("scenario").filter(|v| !v.is_null()).map(|v| crate::scenario::shelf::find(self, v)).transpose()?;
+        let script = tale.as_ref().filter(|t| t.kind == crate::scenario::Kind::Programme);
+        let seed = p["seed"].as_u64().or(tale.as_ref().and_then(|t| t.seed)).unwrap_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_nanos() as u64 >> 10));
+        let mode: Mode = serde_json::from_value(p.get("mode").cloned().unwrap_or(json!(if tale.as_ref().is_some_and(|t| t.country.is_none()) && p["country"].is_null() { "observer" } else { "play" }))).map_err(|e| e.to_string())?;
+        let start = tale.as_ref().map(|t| t.start).or(p["start"].as_i64().map(|y| y as i32)).unwrap_or(self.data.start);
         let data = self.era(start)?;
-        let chosen = p["programme"].as_str().map(|id| crate::programme::find(&data, id).ok_or(format!("unknown programme {id}"))).transpose()?;
+        let chosen = match script { Some(t) => Some(crate::programme::shown(t)), None => p["programme"].as_str().map(|id| crate::programme::find(&data, id).ok_or(format!("unknown programme {id}"))).transpose()? };
         if chosen.is_some() && start != self.data.start { return Err(format!("programme scenarios start in {}", self.data.start)); }
-        let country = p["country"].as_str().or(chosen.as_ref().and_then(|x| x["country"].as_str())).map(|k| data.find_country(k).ok_or(format!("unknown country {k}"))).transpose()?;
-        if mode == Mode::Play && country.is_none() { return Err("choose a country".into()); }
-        let mut engine = crate::new_engine(data.clone(), seed, lang);
+        let wish = p["country"].as_str().or(chosen.as_ref().and_then(|x| x["country"].as_str()));
+        if mode == Mode::Play && wish.is_none() && tale.as_ref().is_none_or(|t| t.country.is_none()) { return Err("choose a country".into()); }
+        let (mut engine, scenario) = match tale.as_ref().filter(|_| script.is_none()) {
+            Some(t) => { let (e, r, run) = crate::scenario::shelf::trial(data.clone(), t, seed, lang)?; if let Some(why) = crate::scenario::first_trouble(&r) { return Err(why); } (e, Some(run)) }
+            None => (crate::new_engine(data.clone(), seed, lang), None),
+        };
+        let data = engine.data.clone();
+        let country = match wish { Some(k) => Some(ni_god::target::state(&engine.world, &data, k)?), None => scenario.as_ref().and_then(|r| r.lead) };
         if let Some(c) = country.filter(|_| mode != Mode::Observer) {
+            if !engine.world.country(c).alive() { return Err("this state no longer exists".into()); }
             if !engine.world.country(c).full() { return Err("this country is not playable".into()); }
             engine.execute(control(&data, c, &Controller::Player { player: 0 }))?;
         }
         let programme = match (&chosen, country) {
-            (Some(x), Some(c)) => Some(crate::programme::start(&mut engine, &data, x["id"].as_str().unwrap_or_default(), c, p["enact"].as_bool().unwrap_or(mode == Mode::Observer))?),
+            (Some(x), Some(c)) => Some(crate::programme::begin(&mut engine, x, c, p["enact"].as_bool().unwrap_or(mode == Mode::Observer))?),
             _ => None,
         };
         for (iso, prof) in p["llm"].as_object().into_iter().flatten() {
             let c = data.find_country(iso).ok_or(format!("unknown country {iso}"))?;
             if Some(c) != country { engine.execute(control(&data, c, &Controller::Llm { profile: prof.as_str().unwrap_or_default().into() }))?; }
         }
-        let meta = Meta { born: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), name: p["name"].as_str().unwrap_or("Game").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Player").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme };
+        let meta = Meta { born: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), name: p["name"].as_str().unwrap_or("Game").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Player").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme, scenario };
         self.install(Game { engine, meta });
         self.with(|g| { self.autosave(g); Ok(self.status(g)) })
     }
@@ -174,7 +183,7 @@ impl Shared {
             let mut g = self.write();
             if g.as_mut()?.engine.step(&fallback) { inherit(g.as_mut()?); break; }
         }
-        if let Some(g) = self.write().as_mut() { if let Some(run) = g.meta.programme.as_mut() { crate::programme::tick(&mut g.engine, run); } }
+        if let Some(g) = self.write().as_mut() { if let Some(run) = g.meta.programme.as_mut() { crate::programme::tick(&mut g.engine, run); } if let Some(run) = g.meta.scenario.as_mut() { let told = crate::scenario::tick(&mut g.engine, run); if !told.is_empty() { self.push("scenario", json!(told)); } } }
         let g = self.read();
         let g = g.as_ref()?;
         g.engine.world.events[first..].iter().filter(|e| g.meta.players.iter().any(|p| p.country.is_some_and(|c| e.importance >= p.interrupt && e.countries.contains(&c) && e.visible_to(c)))).max_by(|a, b| a.importance.total_cmp(&b.importance)).map(|e| e.id)

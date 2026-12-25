@@ -26,7 +26,7 @@ fn invited(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Vec<CountryId>, String
     out.dedup();
     if out.is_empty() { Err("name the invited states".into()) } else { Ok(out) }
 }
-fn kind(union: bool) -> TreatyKind { if union { TreatyKind::CustomsUnion } else { TreatyKind::DefensePact } }
+pub fn kind(union: bool) -> TreatyKind { if union { TreatyKind::CustomsUnion } else { TreatyKind::DefensePact } }
 pub fn joining(w: &World, ctx: &Ctx, t: CountryId, f: CountryId, union: bool, name: &str) -> Vec<(&'static str, f64)> {
     let mut v = willing(w, t, f, kind(union));
     let near = ctx.data.countries[t.i()].continent == ctx.data.countries[f.i()].continent;
