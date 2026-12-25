@@ -183,6 +183,8 @@ Left open by the economy's final report, for a third round after the stock marke
 - Historical starts: China and India too slow from 2000, Russia and Brazil too fast from 2008 and 2014, the debt of the United States falls from 2000, Poland's unemployment too high from 2014.
 - Tests of the economy take about 250 s; the target is 90 s.
 - Outside the economy, found by reading: repeated wage cuts and waves of nationalisation by AI governments (`ni-politics/src/agenda.rs`), `Act::Capital` taking 4–16% of firms' cash at once (`ni-people/src/react.rs`), `leave()` leaving only the treaties named like the bloc (`ni-nations/src/diplomacy.rs`).
+- Found while building the scenario library (25.12.2026), not fixed: closing the Strait of Hormuz alone does not move the oil price; world GDP in dollars jumps when the dollar or the United States collapses (352 against 129 trillion), so the world total needs a measure that does not hang on one currency; Japan's unemployment rises from 1.5 to 6.4% in three ordinary years; trust hardly affects the economy or approval; heat and drought cause almost no migration; the leader of a coalition makes peace for all its members without asking them. Hunger that kills nobody goes to the public-health branch.
+- Scenarios left out until the mechanisms exist: one world currency (the game has a common currency only for the euro), Black Thursday (needs bubbles and margin debt from the stock market).
 - `EconX::collect_arms()` is not called by `ni-military` yet: finished arms orders stay in the depot. It belongs in `upkeep.rs::gear` and goes with the second round of conflicts.
 
 ## Playability: explanations everywhere, a tutorial, guidance (approved 24.12.2026)
