@@ -358,16 +358,24 @@ fn old_ruler_dies_and_power_passes_on() {
 }
 
 #[test]
-fn delegated_minister_acts() {
+fn a_delegated_field_brings_only_its_own_laws() {
     let mut e = engine(15);
     let c = id("ESP");
     play(&mut e, c);
     act(&mut e, c, "politics.delegate", json!({"domain": "society", "on": true}));
     act(&mut e, c, "politics.delegate", json!({"domain": "security", "on": true}));
-    years(&mut e, 2);
     let b = &e.world.country(c).politics.cabinet;
     assert_eq!((b.rein("interior"), b.rein("finance")), (Rein::Run, Rein::Mine));
-    assert!(!b.deeds.is_empty() && b.deeds.iter().all(|d| d.field == "interior"));
+    let mut laws = 0;
+    for _ in 0..12 {
+        years(&mut e, 1);
+        for x in e.candidates(c).iter().filter(|x| matches!(x.action.as_str(), "politics.bill" | "politics.decree")) {
+            let ops: Vec<LawOp> = x.params["ops"].as_array().expect("ops").iter().map(|v| ni_politics::parse_op(v).expect("op")).collect();
+            assert_eq!(ni_politics::desk(&data(), &ops), Office::Interior, "{ops:?}");
+            laws += 1;
+        }
+    }
+    assert!(laws > 0);
 }
 
 #[test]

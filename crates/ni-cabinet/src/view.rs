@@ -138,6 +138,7 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
             let s = who.and_then(|x| b.strain.get(&x)).copied().unwrap_or(0.0);
             whom(Card::default(), who).told("#concept.delegation", format!("#cabinet.rein.{}", b.rein(f).id()), "delegation").fact("#concept.office_competence", steer::skill(w, ctx.data, ask.country, f), "percent0", &format!("office_competence/{}", o.id())).told("#concept.cabinet_strain", format!("#cabinet.mood.{}", q.mood(s)), "cabinet_strain")
         }
+        "delegation" => { let mut card = Card::default(); for (f, _) in FIELDS { card = card.told(&format!("#cabinet.field.{f}"), format!("#cabinet.rein.{}", b.rein(f).id()), &format!("cabinet_field.{f}")); } card }
         "cabinet_deed" => {
             let d = b.deeds.iter().find(|d| Some(d.id) == id)?;
             whom(Card::words(w.render(ctx.data, ask.lang, &d.key, &d.args)).parts(parts(&d.value)), d.who).told("#card.decided", format!("#cabinet.by.{}", d.by), "").fact("#card.capital_cost", d.cost.capital, "number", "capital")
