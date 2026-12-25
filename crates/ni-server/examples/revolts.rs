@@ -60,7 +60,7 @@ fn main() {
             }
             let w = &e.world;
             let (mut now, mut then) = (0.0, 0.0);
-            for c in &w.countries { let m = &c.econ.m; let usd = m.gdp / m.fx.max(1e-9); now += usd; then += usd / (1.0 + m.growth); }
+            for c in &w.countries { let m = &c.econ.m; let usd = m.gdp / m.fx.max(1e-9); if m.growth < -0.5 || !m.growth.is_finite() { println!("collapsed {}: alive {} growth {:.6} gdp {:.6} real {:.6} people {:.1} regions {} occupied {}", c.iso3, c.alive(), m.growth, usd, m.gdp_real, c.population(), c.regions.len(), c.regions.iter().filter(|r| r.occupied_by.is_some()).count()); continue; } now += usd; then += usd / (1.0 + m.growth); }
             let mut jobless: Vec<f64> = w.countries.iter().filter(|c| c.full()).map(|c| c.econ.m.unemployment).collect();
             jobless.sort_by(f64::total_cmp);
             let since = w.date.plus(-12);
