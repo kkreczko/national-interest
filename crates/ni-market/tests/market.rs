@@ -164,3 +164,24 @@ fn a_world_without_a_register_gets_one() {
     assert!(floor(&e, "USA").list.len() > 3 && floor(&e, "USA").index > 0.0);
     sound(&e);
 }
+
+#[test]
+fn a_runaway_index_is_rebased_with_its_history() {
+    let mut e = engine();
+    months(&mut e, 2);
+    let (before, peak) = { let m = floor(&e, "POL"); (m.index, m.peak / m.index) };
+    let m = &mut e.world.country_mut(id("POL")).market;
+    let k = 5e9 / before;
+    for v in [&mut m.index, &mut m.total, &mut m.peak] { *v *= k; }
+    for t in &mut m.trace { t[0] *= k as f32; t[1] *= k as f32; }
+    for v in &mut m.weeks { *v *= k as f32; }
+    let last = m.trace.last().unwrap()[0] as f64 / m.index;
+    e.world.market.index = 5e9;
+    months(&mut e, 1);
+    let m = floor(&e, "POL");
+    assert!(m.index < 1e9 && e.world.market.index < 1e9);
+    let n = m.trace.len();
+    assert!((m.trace[n - 2][0] as f64 / m.index / last - 1.0).abs() < 0.5);
+    assert!(m.peak / m.index < 3.0 * peak.max(1.0));
+    sound(&e);
+}
