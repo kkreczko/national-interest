@@ -1,0 +1,65 @@
+title Rumours in the Corridor
+mood unease
+tempo 66
+meter 4
+key E minor over a held E, with an F major shadow
+loud -28.5
+
+voice pad soft level=-5 low=e3 high=c5 send=0.55
+voice deep basses level=-8 low=e2 send=0.3
+voice walk pizzicato level=-3 low=e2 send=0.3 pan=-0.1
+voice wood clarinet level=0 send=0.5 pan=-0.25
+voice line cello level=-1 send=0.45 pan=0.2
+voice keys piano level=-5 send=0.5 pan=0.15
+voice clock tick level=-17 note=e6 send=0.25 pan=0.45
+voice shiver tremolo level=-9 low=e4 high=g5 send=0.5
+voice low timpani level=-14 note=e2 send=0.5
+
+section steps
+dyn 0.35 0.42
+chords Em | Em | F/E | Em
+walk: bass 0:1.5 0:0.5 5:1 r:1
+clock: beat x:1 x:1 x:1 x:1
+pad: block 3
+
+section rumour
+dyn 0.42 0.5
+chords Em | Em | F/E | Em | Am/E | Em | F | Bsus4
+wood: r:2 b3:2 | c4:1 b3:3 | a3:3 c4:1 | b3:4 | r:1 e4:2 c4:1 | b3:4 | a3:2 f3:2 | f#3:2 b3:2
+walk: bass 0:1.5 0:0.5 5:1 r:1
+clock: beat x:1 x:1 x:1 x:1
+pad: block 3
+
+section door
+dyn 0.45 0.62
+chords Cmaj7 | Am | F | Em | Cmaj7 | Am | Bsus4 | B
+line: e3:2 g3:2 | a3:3 c4:1 | c4:2 a3:2 | b3:4 | g3:2 b3:2 | c4:2 e4:2 | e4:3 c#4:1 | d#4:4
+keys: r:1 b5:0.5 g5:0.5 r:2 | r:4 | r:1 c6:0.5 a5:0.5 r:2 | r:4 | r:1 b5:0.5 g5:0.5 r:2 | r:4 | r:1 e5:1 r:2 | r:1 f#5:1 r:2
+pad: block 3
+deep: bass
+walk: bass 0:2 5:1 r:1
+
+section listen
+dyn 0.38 0.5
+chords Em | F/E | Em | F/E | Am | Em/G | F | B
+shiver: block 2
+low: x:4 | r:4 | x:4 | r:4 | r:4 | r:4 | r:4 | r:3 x:1
+keys: b4:1 c5:1 b4:2 | r:2 a4:2 | b4:1 e5:1 b4:2 | r:2 c5:2 | c5:1 e5:1 a4:2 | r:2 b4:2 | a4:1 c5:1 f4:2 | r:2 f#4:2
+deep: bass
+clock: beat x:1 x:1 x:1 x:1
+
+section rumour2 like rumour
+dyn 0.5 0.55
+wood: -
+line: r:2 b3:2 | c4:1 b3:3 | a3:3 c4:1 | b3:4 | r:1 e4:2 c4:1 | b3:4 | a3:2 f3:2 | f#3:2 b3:2
+wood: e4:4 | g4:4 | f4:4 | e4:4 | c4:4 | e4:4 | c4:4 | e4:2 f#4:2
+
+section away
+dyn 0.5 0.35
+chords Am | Em | F | Em | Am/C | Em/B | F | Em
+wood: c5:3 a4:1 | b4:4 | a4:3 f4:1 | g4:4 | e4:2 c4:2 | b3:4 | c4:2 a3:2 | b3:4
+pad: block 3
+walk: bass 0:1.5 0:0.5 5:1 r:1
+deep: bass
+
+form steps rumour door listen rumour2 away

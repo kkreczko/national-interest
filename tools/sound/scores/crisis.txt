@@ -1,0 +1,68 @@
+title The Long Table
+mood crisis
+tempo 96
+meter 4
+key C minor
+loud -27
+
+voice motor spiccato level=-3 low=c3 send=0.25
+voice drive pizzicato level=-6 low=c2 send=0.25 pan=-0.15
+voice deep basses level=-7 low=c2 send=0.3
+voice pad strings level=-7 low=g3 high=eb5 send=0.45
+voice shiver tremolo level=-9 low=c4 high=ab5 send=0.45
+voice horn horn level=0 send=0.55 pan=-0.25
+voice high strings level=-1 send=0.5
+voice low trombones level=-5 send=0.45 pan=0.2
+voice drum timpani level=-9 note=c3 send=0.4
+voice clock tick level=-16 note=g5 send=0.2 pan=0.4
+
+section wait
+dyn 0.4 0.55
+chords Cm | Cm | Ab/C | Cm
+motor: chug 0 0 1 0 2 0 1 0 by 0.5
+clock: beat x:1 x:1 x:1 x:1
+deep: bass
+
+section news
+dyn 0.55 0.7
+chords Cm | Cm | Ab | Ab | Fm | Fm | Gsus4 | G
+horn: c4:3 eb4:1 | g4:4 | c4:3 eb4:1 | ab4:4 | f4:3 ab4:1 | c5:4 | c5:3 d5:1 | b4:4
+motor: chug 0 0 1 0 2 0 1 0 by 0.5
+drive: bass 0:1 0:1 5:1 0:1
+pad: block 3
+drum: x:4 | r:4 | r:4 | r:4 | r:4 | r:4 | g2:2 r:2 | g2:1 g2:1 g2:1 g2:1
+
+section argue
+dyn 0.65 0.8
+chords Cm | Bb | Ab | Gm | Fm | Cm/Eb | Dm7b5 | G
+high: g4:1 c5:1 eb5:2 | d5:2 bb4:2 | c5:1 eb5:1 ab5:2 | g5:2 d5:2 | c5:1 f5:1 ab5:2 | g5:2 eb5:2 | f5:2 d5:2 | d5:2 b4:2
+low: c3:4 | bb2:4 | ab2:4 | g2:4 | f2:4 | eb3:4 | d3:4 | g2:4
+motor: chug 0 2 1 2 0 2 1 2 by 0.5
+drive: bass 0:1 0:1 5:1 0:1
+pad: block 3
+drum: beat x!:1.5 x:0.5 r:2
+
+section hold
+dyn 0.42 0.5
+chords Cm | Db/C | Cm | Db/C | Ab | Fm | Dm7b5 | G
+shiver: block 3
+deep: bass
+clock: beat x:1 x:1 x:1 x:1
+horn: r:4 | r:2 f4:2 | eb4:4 | r:2 ab4:2 | ab4:2 eb4:2 | f4:4 | f4:2 ab4:2 | g4:4
+drive: bass 0:2 5:2
+
+section decide like news
+dyn 0.75 0.85
+high: g4:4 | c5:2 eb5:2 | eb5:4 | c5:2 ab4:2 | ab4:2 c5:2 | f5:2 ab5:2 | g5:4 | g5:2 d5:2
+low: c3:4 | c3:4 | ab2:4 | ab2:4 | f2:4 | f2:4 | g2:4 | g2:4
+drum: beat x!:1.5 x:0.5 x:1 r:1
+
+section breath
+dyn 0.6 0.4
+chords Ab | Eb/G | Fm | Cm | Ab | Fm | Gsus4 | G
+high: eb5:3 c5:1 | bb4:4 | ab4:3 c5:1 | g4:4 | c5:2 ab4:2 | f4:2 ab4:2 | c5:4 | b4:4
+pad: block 3
+deep: bass
+motor: chug 0 0 1 0 2 0 1 0 by 0.5
+
+form wait news argue hold decide argue breath

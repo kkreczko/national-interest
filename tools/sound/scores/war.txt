@@ -1,0 +1,63 @@
+title Column on the Winter Road
+mood war
+tempo 80
+meter 4
+key D minor
+loud -26.5
+
+voice big drum level=-4 send=0.4
+voice side snare level=-12 send=0.35 pan=0.2
+voice low trombones level=0 send=0.45 pan=0.1
+voice horn horn level=-1 send=0.55 pan=-0.3
+voice motor spiccato level=-8 low=d3 send=0.3
+voice deep basses level=-6 low=c2 send=0.3
+voice pad strings level=-7 low=a3 high=e5 send=0.5
+voice high strings level=0 send=0.55
+voice wail choir level=-7 low=d4 high=f5 send=0.65
+voice drum timpani level=-9 note=d3 send=0.45
+voice metal gong level=-14 note=d2 send=0.5
+
+section road
+dyn 0.45 0.55
+chords Dm | Dm | Dm | Dm
+big: beat x!:1 r:0.5 x:0.5 x:1 r:1
+side: beat r:1 x:0.5 x:0.5 x!:0.5 x:0.25 x:0.25 x:1
+deep: bass
+
+section column
+dyn 0.6 0.75
+chords Dm | Dm/F | Bb | A | Dm | C | Gm | A
+low: d3:1 a3:2 g3:1 | f3:3 e3:1 | d3:1 bb3:2 a3:1 | a3:2 c#3:2 | d3:3 f3:1 | g3:2 c3:2 | bb2:2 g3:2 | a3:4
+big: beat x!:1 r:0.5 x:0.5 x:1 r:1
+side: beat r:1 x:0.5 x:0.5 x!:0.5 x:0.25 x:0.25 x:1
+motor: chug 0 0 0 2 0 0 0 1 by 0.5
+deep: bass
+pad: block 3
+metal: x:4 | r:4 | r:4 | r:4 | r:4 | r:4 | r:4 | r:4
+
+section villages
+dyn 0.55 0.65
+chords Gm | Dm/F | Bb | F | Gm | Dm | Ebmaj7 | A
+high: d5:3 bb4:1 | a4:4 | bb4:2 d5:2 | c5:3 a4:1 | g4:2 bb4:2 | a4:2 f4:2 | g4:2 bb4:2 | a4:2 c#5:2
+wail: block 3
+deep: bass
+big: beat x:1 r:2 x:1
+drum: r:4 | r:4 | r:4 | r:4 | r:4 | r:4 | r:4 | a2:1 a2:1 a2:1 a2:1
+
+section assault like column
+dyn 0.8 0.92
+horn: d4:1 a4:2 g4:1 | f4:3 e4:1 | d4:1 bb4:2 a4:1 | a4:2 c#4:2 | d4:1 f4:1 a4:2 | g4:2 e4:2 | d4:2 g4:2 | e4:2 a4:2
+high: d5:4 | f5:4 | f5:2 d5:2 | c#5:4 | d5:2 a5:2 | g5:4 | bb5:2 g5:2 | a5:4
+drum: beat x!:2 x:1 x:1
+metal: x:4 | r:4 | r:4 | r:4 | x:4 | r:4 | r:4 | r:4
+
+section snow
+dyn 0.55 0.42
+chords Bb | F | Gm | Dm | Bb | Gm | Asus4 | A
+horn: f4:3 d4:1 | c4:4 | bb3:2 d4:2 | a3:4 | d4:2 f4:2 | g4:2 d4:2 | e4:4 | e4:2 c#4:2
+wail: block 3
+deep: bass
+side: beat r:1 x:0.5 x:0.5 x:0.5 x:0.25 x:0.25 x:1
+big: beat x:1 r:2 x:1
+
+form road column villages assault villages column snow

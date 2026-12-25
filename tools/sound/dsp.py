@@ -82,6 +82,13 @@ def modes(seconds, partials, strike=0.0008):
     return eased(out * (1 - np.exp(-t / strike)), 0.3)
 
 
+def present(x, amount, drive=5.0):
+    top = np.abs(x).max()
+    bent = np.tanh(drive * x / top + 0.35) - np.tanh(0.35)
+    upper = low(high(bent, 260, 3), 1500, 2)
+    return x + amount * top * upper
+
+
 def eased(x, share):
     x = x.copy()
     n = max(int(x.shape[-1] * share), 1)

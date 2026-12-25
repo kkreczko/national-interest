@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 
 import dsp
-from dsp import RATE, band, clock, count, crackle, curve, drop, faded, glide, high, hump, impulse, low, mix, modes, noise, pan, room, silence, swept
+from dsp import RATE, band, clock, count, crackle, curve, drop, faded, glide, high, low, mix, modes, noise, pan, present, room, swept
 
 OUT = Path(__file__).resolve().parents[2] / "client/assets/sound"
 
@@ -110,16 +110,16 @@ def ui_confirm(rng):
 
 
 def ui_refuse(rng):
-    return mix(0.6, (0, knock(rng, "door", 1.15, 0.9, 0.12, 1200)), (0.115, knock(rng, "door", 0.98, 1.0, 0.12, 1000), 0.9))
+    return mix(0.6, (0, present(knock(rng, "door", 1.7, 0.9, 0.2, 1400), 0.3)), (0.115, present(knock(rng, "door", 1.45, 1.0, 0.2, 1300), 0.3), 0.9))
 
 
 def ui_error(rng):
-    return mix(1.2, (0, bar(233.08, 0.13)), (0.0, bar(246.94, 0.11), 0.55), (0.16, bar(174.61, 0.17)), (0, knock(rng, "door", 1.0, 0.8, 0.1, 900), 0.4))
+    return mix(1.2, (0, bar(311.13, 0.13)), (0.0, bar(329.63, 0.11), 0.55), (0.16, bar(233.08, 0.17)), (0, knock(rng, "door", 1.0, 0.8, 0.1, 900), 0.4))
 
 
 def turn_end(rng):
-    lever = mix(0.5, (0, knock(rng, "table", 0.8, 1.0, 0.4)), (0.085, knock(rng, "door", 0.8, 1.4, 0.3), 1.3), (0.085, drop(0.4, 150, 84, 0.03, 0.09), 0.8))
-    return room(mix(1.5, (0, lever), (0.10, bell(220.0, 0.55, 1.4), 0.32)), rng, 0.7, 0.10)
+    lever = mix(0.5, (0, knock(rng, "table", 0.8, 1.0, 0.4)), (0.085, present(knock(rng, "door", 1.25, 1.2, 0.5, 2200), 0.4), 1.4), (0.085, drop(0.4, 170, 95, 0.03, 0.08), 0.5))
+    return room(mix(1.5, (0, lever), (0.10, bell(293.66, 0.55, 1.4), 0.4)), rng, 0.7, 0.10)
 
 
 def turn_month(rng):
@@ -134,8 +134,8 @@ def state_stamp(rng):
     slap = low(noise(rng, 0.08), 1700) * np.exp(-clock(0.08) / 0.011)
     return room(mix(0.65,
         (0, modes(0.05, [(1500, 0.4, 0.008), (2300, 0.2, 0.005)]), 0.3),
-        (0.070, drop(0.4, 150, 74, 0.018, 0.075), 1.5),
-        (0.070, knock(rng, "desk", 0.86, 1.2, 0.3)),
+        (0.070, drop(0.4, 190, 92, 0.018, 0.065), 0.8),
+        (0.070, present(knock(rng, "desk", 1.15, 1.1, 0.5), 0.4), 1.3),
         (0.070, slap / np.abs(slap).max(), 0.7),
         (0.27, paper(rng, 0.13, [(0, 0), (0.03, 1), (0.13, 0)], 2400, 500, 0.3), 0.06)), rng, 0.35, 0.07)
 
@@ -170,11 +170,11 @@ def state_pen(rng):
 
 
 def state_seal(rng):
-    return room(mix(0.9, (0, drop(0.5, 170, 88, 0.03, 0.10), 0.9), (0, knock(rng, "desk", 0.7, 1.5, 0.12, 1100)), (0.22, bell(440.0, 0.22, 0.6), 0.22)), rng, 0.5, 0.09)
+    return room(mix(0.9, (0, drop(0.5, 190, 98, 0.03, 0.09), 0.6), (0, present(knock(rng, "desk", 1.0, 1.3, 0.25, 1500), 0.35)), (0.22, bell(440.0, 0.22, 0.6), 0.3)), rng, 0.5, 0.09)
 
 
 def state_toll(rng):
-    toll = bell(146.83, 1.3, 5.6)
+    toll = bell(164.81, 1.3, 5.6, ((0.5, 0.18, 1.5), (1.0, 0.8, 1.0), (1.19, 0.5, 0.85), (1.51, 0.5, 0.75), (2.0, 0.9, 0.7), (2.67, 0.35, 0.4), (3.01, 0.3, 0.3), (4.1, 0.12, 0.18)))
     return room(mix(7.8, (0, toll), (2.1, toll, 0.8), (0, low(noise(rng, 0.2), 900) * np.exp(-clock(0.2) / 0.012), 0.12)), rng, 2.2, 0.28)
 
 
@@ -197,7 +197,8 @@ def boom(rng, far=1.0):
     roll = np.interp(t, np.linspace(0, long, 16), rng.uniform(0.35, 1.0, 16))
     air *= (1 - np.exp(-t / 0.012)) * np.exp(-t / (0.34 * far)) * roll
     crack = band(noise(rng, 0.25), 420 / far, 0.8) * np.exp(-clock(0.25) / 0.035)
-    return mix(long, (0, air / np.abs(air).max()), (0, drop(0.7, 130, 52, 0.05, 0.16), 0.6), (0.004, crack / np.abs(crack).max(), 0.38))
+    rumble = band(noise(rng, 1.2), 330 / far, 0.8) * np.exp(-clock(1.2) / 0.22)
+    return mix(long, (0, air / np.abs(air).max()), (0, drop(0.7, 130, 52, 0.05, 0.16), 0.6), (0.004, crack / np.abs(crack).max(), 0.7), (0.02, rumble / np.abs(rumble).max(), 0.5))
 
 
 def war_guns(rng):
@@ -218,10 +219,10 @@ def war_siren(rng):
 
 def war_drums(rng):
     def hit(level):
-        skin = low(noise(rng, 0.3), 700) * np.exp(-clock(0.3) / 0.028)
-        return level * (modes(1.6, [(68, 1.0, 0.36), (103, 0.75, 0.26), (136, 0.5, 0.19), (168, 0.3, 0.13), (212, 0.15, 0.09)], 0.002) + 0.25 * np.pad(skin / np.abs(skin).max(), (0, count(1.6) - len(skin))))
+        skin = band(noise(rng, 0.3), 520, 0.7) * np.exp(-clock(0.3) / 0.030)
+        return level * (modes(1.6, [(74, 0.8, 0.34), (111, 0.75, 0.26), (136, 0.5, 0.19), (168, 0.4, 0.13), (237, 0.7, 0.12), (318, 0.6, 0.09), (441, 0.45, 0.07), (605, 0.3, 0.05)], 0.002) + 0.6 * np.pad(skin / np.abs(skin).max(), (0, count(1.6) - len(skin))))
     parts = [(0, hit(0.8)), (0.42, hit(0.45)), (0.56, hit(0.55)), (0.84, hit(1.0))]
-    return room(mix(2.6, *parts), rng, 1.5, 0.22, 0.85)
+    return room(present(mix(2.6, *parts), 0.25), rng, 1.5, 0.22, 0.85)
 
 
 def war_order(rng):
@@ -280,9 +281,9 @@ def disaster_flood(rng):
 
 
 def disaster_plague(rng):
-    toll = low(bell(196.0, 0.7, 3.4), 900, 1)
+    toll = low(bell(233.08, 0.7, 3.4, ((0.5, 0.15, 1.4), (1.0, 1.0, 1.0), (1.19, 0.6, 0.8), (1.51, 0.4, 0.6), (2.0, 0.6, 0.5), (2.67, 0.2, 0.3))), 1200, 1)
     beat = mix(0.6, (0, drop(0.3, 72, 46, 0.03, 0.06)), (0.19, drop(0.3, 66, 42, 0.03, 0.07), 0.7))
-    return room(mix(3.6, (0, toll, 0.9), (0.62, beat, 0.9), (1.55, beat, 0.75)), rng, 1.4, 0.25, 0.85)
+    return room(mix(3.6, (0, toll, 0.9), (0.62, present(beat, 0.35), 0.8), (1.55, present(beat, 0.35), 0.65)), rng, 1.4, 0.25, 0.85)
 
 
 def exchange_bell(rng):
@@ -301,7 +302,7 @@ def exchange_crash(rng):
 
 
 def matter_minister(rng):
-    return room(mix(0.9, (0, knock(rng, "door", 1.0, 1.0, 0.2, 1500), 0.8), (0.17, knock(rng, "door", 1.03, 1.0, 0.2, 1500), 0.9), (0.36, knock(rng, "door", 0.98, 1.1, 0.2, 1500))), rng, 0.45, 0.14)
+    return room(mix(0.9, (0, present(knock(rng, "door", 1.5, 1.0, 0.35, 2000), 0.35), 0.8), (0.17, present(knock(rng, "door", 1.54, 1.0, 0.35, 2000), 0.35), 0.9), (0.36, present(knock(rng, "door", 1.47, 1.1, 0.35, 2000), 0.35))), rng, 0.45, 0.14)
 
 
 def matter_crisis(rng):
@@ -327,8 +328,8 @@ def matter_offer(rng):
 
 def matter_threat(rng):
     t = clock(2.6)
-    wire = sum(k ** -0.55 * np.sin(2 * np.pi * 55.0 * k * np.sqrt(1 + 0.0004 * k * k) * t) * np.exp(-t * (0.9 + 0.35 * k)) for k in range(1, 15))
-    other = sum(k ** -0.55 * np.sin(2 * np.pi * 58.27 * k * np.sqrt(1 + 0.0004 * k * k) * t) * np.exp(-t * (1.0 + 0.4 * k)) for k in range(1, 15))
+    wire = sum(k ** -0.55 * np.sin(2 * np.pi * 82.41 * k * np.sqrt(1 + 0.0004 * k * k) * t) * np.exp(-t * (0.9 + 0.35 * k)) for k in range(1, 15))
+    other = sum(k ** -0.55 * np.sin(2 * np.pi * 87.31 * k * np.sqrt(1 + 0.0004 * k * k) * t) * np.exp(-t * (1.0 + 0.4 * k)) for k in range(1, 15))
     tick = lambda p: modes(0.05, [(1150 * p, 0.8, 0.008), (1840 * p, 0.4, 0.005)])
     return room(mix(2.6, (0, wire * (1 - np.exp(-t / 0.004))), (0.02, other * (1 - np.exp(-t / 0.004)), 0.6), (0.7, tick(1.0), 0.35), (1.2, tick(0.88), 0.35)), rng, 1.0, 0.16, 0.85)
 
@@ -360,7 +361,7 @@ def matter_strike(rng):
 def matter_general(rng):
     def stroke(level):
         wires = high(low(noise(rng, 0.2), 4200, 1), 1100, 1) * np.exp(-clock(0.2) / 0.026)
-        return level * (modes(0.3, [(178, 1.0, 0.045), (286, 0.6, 0.032), (412, 0.3, 0.02)]) + 0.55 * np.pad(wires / np.abs(wires).max(), (0, count(0.3) - len(wires))))
+        return level * (modes(0.3, [(212, 1.0, 0.045), (334, 0.7, 0.032), (478, 0.4, 0.02)]) + 0.8 * np.pad(wires / np.abs(wires).max(), (0, count(0.3) - len(wires))))
     at, parts = 0.0, []
     for step, level in ((0, 0.75), (0.21, 0.35), (0.075, 0.42), (0.075, 0.5), (0.075, 1.0)):
         at += step
@@ -369,7 +370,7 @@ def matter_general(rng):
 
 
 def matter_court(rng):
-    return room(mix(1.9, *[(0.46 * i, knock(rng, "staff", 1.0, 1.1, 0.18, 1300), 0.85 + 0.08 * i) for i in range(3)]), rng, 1.5, 0.32, 0.85)
+    return room(mix(1.9, *[(0.46 * i, present(knock(rng, "staff", 1.45, 1.0, 0.45, 1900), 0.45), 0.85 + 0.08 * i) for i in range(3)]), rng, 1.5, 0.32, 0.85)
 
 
 def matter_foreign(rng):

@@ -7,6 +7,8 @@ const FRESH := 0.12
 const LOUD_NEWS := 35.0
 const AUTO_NEWS := 60.0
 const NEWS_GAP := 20.0
+const DUCK := 0.55
+const DUCK_RANK := 9
 
 var table := {}
 var volume := {}
@@ -25,6 +27,9 @@ var _date := -1
 var _event := -1
 var _news := -100.0
 var _entry := 0
+var _quiet_until := 0.0
+var _duck := 1.0
+var music: MusicDirector
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -42,6 +47,8 @@ func _ready() -> void:
 	if OS.has_environment("NI_SHOTS"):
 		AudioServer.set_bus_mute(0, true)
 	get_tree().node_added.connect(_wire)
+	music = MusicDirector.new()
+	add_child(music)
 	Game.selected.connect(func(e: String) -> void:
 		if e != "":
 			play("map.select"))
@@ -86,6 +93,8 @@ func strike(cue: String) -> float:
 	_last[cue] = Time.get_ticks_msec() / 1000.0
 	played[cue] = int(played.get(cue, 0)) + 1
 	p.play()
+	if table.cues[cue].bus == "Effects" and table.cues[cue].rank >= DUCK_RANK:
+		_quiet_until = maxf(_quiet_until, _last[cue] + minf(length(cue), 4.0))
 	return length(cue)
 
 func done(action: String, fine: bool) -> void:
@@ -151,7 +160,7 @@ func save() -> void:
 func _apply() -> void:
 	for bus in BUSES:
 		var v: float = volume[bus]
-		AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus), v * v * (_presence if bus == "Master" else 1.0))
+		AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus), v * v * (_presence if bus == "Master" else _duck if bus == "Music" else 1.0))
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -211,6 +220,10 @@ func _process(dt: float) -> void:
 	var goal := 0.0 if _away and hush else 1.0
 	if _presence != goal:
 		_presence = move_toward(_presence, goal, dt * 3.0)
+		_apply()
+	var low := DUCK if Time.get_ticks_msec() / 1000.0 < _quiet_until else 1.0
+	if _duck != low:
+		_duck = move_toward(_duck, low, dt * (3.0 if low < _duck else 0.7))
 		_apply()
 	var want := beds()
 	for cue in want:

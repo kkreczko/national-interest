@@ -10,6 +10,7 @@
   "exchange": ["exchange.bell", "exchange.crash"],
   "ambience": ["ambience.wind", "ambience.town"]
  },
+ "tour": ["ui.press", "ui.tab", "ui.open", "ui.close", "ui.confirm", "ui.refuse", "map.select", "turn.end", "turn.month", "state.paper", "state.stamp", "state.coins", "matter.minister", "matter.coalition", "matter.congress", "matter.bill", "matter.court", "matter.strike", "matter.general", "matter.battle", "matter.crisis", "matter.foreign", "matter.threat", "matter.offer", "matter.press", "war.guns", "disaster.storm", "exchange.bell"],
  "cues": {
   "ui.hover": {"bus": "Interface", "files": 3, "rank": 0, "gap": 0.07, "pitch": 1.03},
   "ui.press": {"bus": "Interface", "files": 4, "rank": 1, "gap": 0.04, "pitch": 1.02},
