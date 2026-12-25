@@ -32,7 +32,7 @@ pub fn of(data: &GameData, action: &str, params: &Value) -> Option<&'static str>
         "people" => match act { "arrest" | "release" | "probe" => "justice", "punish" => "interior", "talk" | "health_statement" | "leader_leave" | "take_offer" | "refuse_offer" => return None, _ => "services" },
         "climate" => match act { "army" => "defence", "aid" | "appeal" | "answer" => "foreign", "quarantine" => "health", _ => "interior" },
         "tech" => "education",
-        "society" => match act { "health_policy" | "vaccines" | "campaign" => "health", "sponsor" => "services", _ => "interior" },
+        "society" => match act { "health_policy" | "vaccines" | "campaign" | "health_care" | "disease_campaign" | "health_pact" => "health", "sponsor" | "steal_research" => "services", _ => "interior" },
         "military" => match act { "order_planes" | "order_ships" | "stockpile" | "shelters" | "air_defense" | "warheads" | "annex" | "release" | "free_puppet" | "doctrine" => "defence", _ => "staff" },
         "conflict" => match act { "back" | "cut" => "services", "expose" | "calm" => "foreign", "troops" | "clash" | "hire" | "dismiss" => "defence", _ => "interior" },
         "market" => if act == "support" && text("by") == "bank" { "bank" } else { "finance" },
