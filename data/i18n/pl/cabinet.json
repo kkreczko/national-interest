@@ -352,5 +352,12 @@
  "result.cabinet.priorities": "Rząd zna twoje priorytety.",
  "result.cabinet.raise": "Sprawa czeka na decyzję.",
  "result.cabinet.release": "Ministrowie mogą znów tym rządzić.",
- "result.cabinet.reserve": "Ministrowie zostawią ci {value} punktów kapitału."
+ "result.cabinet.reserve": "Ministrowie zostawią ci {value} punktów kapitału.",
+ "cabinet.effect.budget": "budżet państwa, rocznie",
+ "cabinet.effect.budget_share": "budżet państwa, część PKB",
+ "cabinet.effect.legitimacy": "legitymacja",
+ "cabinet.effect.approval": "poparcie",
+ "cabinet.effect.stability": "stabilność",
+ "cabinet.effect.mood": "nastroje",
+ "cabinet.effect.court_authority": "autorytet sądu"
 }

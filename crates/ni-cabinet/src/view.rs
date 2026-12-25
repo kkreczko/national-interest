@@ -23,6 +23,7 @@ pub fn lever_name(w: &World, data: &GameData, lang: &str, lever: &str) -> String
     if tail.is_empty() { head } else { format!("{head}: {}", tail.join(", ")) }
 }
 
+const FIGURES: [&str; 5] = ["legitimacy", "approval", "stability", "mood", "court_authority"];
 fn aim(k: &str) -> String { format!("goalname.{}", if k == "wealth" { "purse" } else { k }) }
 
 impl Q<'_> {
@@ -46,6 +47,18 @@ impl Q<'_> {
         let _ = action;
         vec![]
     }
+    fn effects(&self, params: &Value, live: Option<&Preview>) -> Vec<Value> {
+        let co = self.co();
+        let mut out = vec![];
+        let ops = crate::fields::ops_in(params);
+        let budget = if ops.is_empty() { 0.0 } else { -ni_politics::laws::fiscal(co, self.ctx.data, &ops) };
+        if budget.abs() > 0.00005 {
+            out.push(json!({"key": "budget", "name": self.t("cabinet.effect.budget"), "value": budget * co.econ.m.gdp, "unit": "money"}));
+            out.push(json!({"key": "budget_share", "name": self.t("cabinet.effect.budget_share"), "value": budget, "unit": "gdp"}));
+        }
+        for (k, v) in live.iter().flat_map(|p| &p.effects).filter(|(k, v)| FIGURES.contains(&k.as_str()) && v.abs() > 0.0005) { out.push(json!({"key": k, "name": self.t(&format!("cabinet.effect.{k}")), "value": v, "unit": "points"})); }
+        out
+    }
     pub fn deed(&self, d: &Errand) -> Value {
         json!({"id": d.id, "date": d.date, "field": d.field, "field_name": self.t(&format!("cabinet.field.{}", d.field)), "who": self.person(d.who), "action": d.action, "title": self.t(&format!("action.{}", d.action)), "text": self.line(&d.key, &d.args), "details": self.details(&d.action, &d.params), "reasons": self.reasons(&d.value), "cost": d.cost, "by": d.by, "by_name": self.t(&format!("cabinet.by.{}", d.by))})
     }
@@ -54,7 +67,7 @@ impl Q<'_> {
         let (cost, odds, bar) = match &live { Some(Ok(p)) => (p.cost, p.success, None), Some(Err(e)) => (m.cost, None, Some(e.clone())), None => (m.cost, None, None) };
         json!({
             "id": m.id, "kind": m.kind, "field": m.field, "field_name": self.t(&format!("cabinet.field.{}", m.field)), "who": self.person(m.who), "made": m.made, "due": m.due, "left": m.due.months_since(self.w.date).max(0),
-            "action": m.action, "params": m.params, "title": self.t(&format!("action.{}", m.action)), "text": self.line(&m.key, &m.args), "details": self.details(&m.action, &m.params), "reasons": self.reasons(&m.value),
+            "action": m.action, "params": m.params, "title": self.t(&format!("action.{}", m.action)), "text": self.line(&m.key, &m.args), "details": self.details(&m.action, &m.params), "reasons": self.reasons(&m.value), "effects": self.effects(&m.params, live.as_ref().and_then(|p| p.as_ref().ok())),
             "why": m.why.iter().map(|k| json!({"id": k, "text": self.t(&format!("cabinet.why.{k}"))})).collect::<Vec<_>>(), "cost": cost, "success": odds, "blocked": bar, "grave": m.grave,
             "default": if m.go { "go" } else { "drop" }, "default_text": self.t(if m.go { "cabinet.default.go" } else { "cabinet.default.drop" }), "state": m.state, "state_name": self.t(&format!("cabinet.state.{}", serde_json::to_value(m.state).ok().and_then(|x| x.as_str().map(String::from)).unwrap_or_default())), "closed": m.closed,
         })

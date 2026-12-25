@@ -230,6 +230,7 @@ Parameters `country` (ISO code, number or `country:<id>`, the player's country b
 | `politics.assessment` | | `score` 0–100, `grades[{id, name, value, text}]`, `verdict`, `current_government`, `governments[]` |
 | `politics.policies` | | all the dials: `value, shown, usual, min, max, unit, domain, decree` |
 | `politics.people` | | up to 80 persons who can be given an office |
+| `politics.candidates` | `office`, `limit?` | who can be appointed: `skills[2]` the office needs, `subject` that helps, `holder` and `list[]` with `ability` as the viewer sees it, its usual `error`, `marks[2]`, `school`, `subject`, `months` of experience in that very office, `opinion`, `party`, `refuses`, `problem`. Own state only |
 | `politics.powers` | | `president` (trust, conflict with the government, vetoes), `ruler`, `house` (second chamber), `court` (judges, cases with the expected votes, candidates for vacancies), `regions` (heads of regional authorities, relations, `refuses[]`), `federal`, `strain`; a missing body is `null` |
 | `politics.members` | `chamber: lower\|upper\|regions`, `bill?` | list of names: `complete` (whether every seat has a person), `members[{id, name, party, region, vote, why, promised}]`; `vote` above zero is a vote in favour |
 | `politics.stand` (O) | `person, matter` | how the given person would vote today; `matter` is `bill:12` or `case:3` |
@@ -275,7 +276,7 @@ For a state led by a human, every field of government has a holder and a setting
 | Query | Returns |
 |---|---|
 | `cabinet.overview` | `fields[{id, name, about, office, office_name, who, skill, rein, mood, open, pins[], orders[], last[]}]`, `reins[]`, `priorities[]`, `ranks[]`, `orders[]`, `presets[]`, `reserve`, `capital`, `open` |
-| `cabinet.matters` | `open[]` and `closed[]` matters |
+| `cabinet.matters` | `open[]` and `closed[]` matters. `reasons[]` is the weighing of the minister (no unit, only comparable with each other); `effects[{key, name, value, unit}]` is what the decision does to the figures of the state where that can be estimated, `unit` being `money` (a year), `gdp` (share) or `points` |
 | `cabinet.report {back?}` | what every holder did in a month: `fields[{deeds[], protests[]}]`, `silent[]` (matters settled without an answer), `quiet[]`, `months[]`; `back` counts months from the last one |
 
 Only the state itself (or an omniscient viewer) may ask.
@@ -330,6 +331,9 @@ A person is `person:<id>`, a country in the parameter `country`: ISO code, numbe
 | `people.estimate` | `country, metric?` | estimates about a country: `{metric: {name, value, low, high, confidence}}` |
 | `people.narratives` | `country?` | `{country, own, stories[], attention{used, limit}, trust, pressure{}, toward[{country, name, value}], tools{}}`; `pressure`, `toward` and `tools` only for one's own country. A story: `id, kind, name, claim, subject, subject_name, home, home_name, born, reach` (estimate, share of the population), `peak, trend: up/down/flat, groups[{kind, name, share}], effects{approval, trust, fear, radicalism, protest, war_support, vaccine, deposits, tension}, tired, lived, basis: facts/mixed/none` (null without fact-checkers), `truth` (observer only), `exposed, reply, against, event, hushed, origin{known, suspected, entity, name, foreign, text}, ours, can_expose`. Abroad only loud stories are visible |
 | `people.campaigns` | `country?` | `{campaigns[{id, story, name, claim, actor, target, mode: covert/amplify/open/state, mode_name, monthly, since, until, live, op, reach, trend, risk` (exposure within a year), `exposed, traced}], trolls, craft}`; ours, an observer sees all |
+
+### Skills
+Every person has eight skills (`economy, law, diplomacy, command, intelligence, speech, organisation, expertise`, 0 to 1) in place of one competence. They follow from the profession, the school and the subject studied, age and talent (`traits.competence`), grow in an office that uses them and drift back after leaving it. `people.person` gives `skills[{id, name, value}]` as the viewer sees them, `skills_error` (the usual error of these values) and `basis {school, subject, career[], posts[{office, months, now, gain, ability}]}`. The error is smaller for people long in office, well known or examined by the services. A skill acts through mistakes and delay: slower implementation of laws, longer and less accurate rulings, a central bank rate set off the mark.
 
 `source.kind`: `none`, `certain` (one person knew this version), `suspects`, `interception` (foreign intelligence, the insiders are innocent), `victim`, `service`.
 

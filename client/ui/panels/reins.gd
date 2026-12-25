@@ -123,6 +123,26 @@ static func _orders(p: PanelBase, g: Dictionary) -> void:
 			more.add_child(_press(p, x.text, "instruct", {"order": x.id}))
 	p.add(more)
 
+static func _weighing(list: Array) -> Control:
+	var c := Kit.col(4)
+	for x in list:
+		var v := float(x.value)
+		if absf(v) < 0.0005:
+			continue
+		var how := ("for" if v > 0 else "against") + (".strong" if absf(v) > 0.2 else ".clear" if absf(v) > 0.06 else ".slight")
+		c.add_child(Kit.row([Kit.para(str(x.text), 15), Kit.signed_bar(clampf(v * 2.0, -1.0, 1.0)), Kit.fixed(Kit.text(Kit.t("ui.weigh." + how), 14, Look.score(signf(v))), 122)]))
+	return c
+
+static func _effects(list: Array) -> Control:
+	if list.is_empty():
+		return Kit.para(Kit.t("ui.matters.no_effects"), 14, Look.TEXT_DIM)
+	var c := Kit.col(4)
+	for x in list:
+		var v := float(x.value)
+		var said := ("+" if v > 0 else "") + I18n.local(v) if x.unit == "money" else Kit.t("ui.gdp_share" if x.unit == "gdp" else "ui.points", {"n": ("+" if v > 0 else "") + I18n.num(v * 100.0, 2 if x.unit == "gdp" else 1)})
+		c.add_child(Kit.row([Kit.para(str(x.name), 15), Kit.number(said, Look.score(signf(v)))]))
+	return c
+
 static func _cost(x: Dictionary) -> Control:
 	var out := Kit.flow([], 14)
 	if x.cost.capital > 0:
@@ -158,8 +178,12 @@ static func _matter(p: PanelBase, m: Dictionary) -> Control:
 	if not m.why.is_empty():
 		c.add_child(Cards.attach(Kit.para("%s %s." % [Kit.t("ui.matters.why"), "; ".join(m.why.map(func(x: Dictionary) -> String: return x.text))], 14, Look.AMBER), "cabinet_matter/%d" % int(m.id)))
 	if not m.reasons.is_empty():
-		c.add_child(Kit.dim(Kit.t("ui.matters.reasons"), 13))
-		c.add_child(Cards.attach(Kit.reasons(m.reasons), "cabinet_matter/%d" % int(m.id)))
+		c.add_child(Kit.text(Kit.t("ui.matters.reasons"), 14, Look.TEXT, Look.ui_bold))
+		c.add_child(Kit.para(Kit.t("ui.matters.unit"), 13, Look.TEXT_DIM))
+		c.add_child(Cards.attach(_weighing(m.reasons), "cabinet_matter/%d" % int(m.id)))
+	if m.get("closed") == null:
+		c.add_child(Kit.text(Kit.t("ui.matters.effects"), 14, Look.TEXT, Look.ui_bold))
+		c.add_child(_effects(m.get("effects", [])))
 	c.add_child(_cost(m))
 	var last := Kit.flow([_press(p, Kit.t("ui.matters.yes"), "answer", {"matter": m.id, "accept": true}, true), _press(p, Kit.t("ui.matters.no"), "answer", {"matter": m.id, "accept": false}), Kit.dim(_first(m.default_text) + ".", 13)], 8)
 	c.add_child(last)
@@ -196,7 +220,7 @@ static func report(p: PanelBase) -> void:
 				c.add_child(Cards.rich(d.text))
 			for x in d.details:
 				c.add_child(Kit.para("– " + str(x), 14, Look.TEXT_DIM))
-			c.add_child(Cards.attach(Kit.reasons(d.reasons), "cabinet_deed/%d" % int(d.id)))
+			c.add_child(Cards.attach(_weighing(d.reasons), "cabinet_deed/%d" % int(d.id)))
 			if d.by != "holder":
 				c.add_child(Kit.dim(_first(d.by_name), 13))
 			c.add_child(_cost(d))
@@ -204,7 +228,7 @@ static func report(p: PanelBase) -> void:
 			c.add_child(Kit.line())
 			c.add_child(Cards.attach(Kit.para("%s%s" % [x.text, ": " + str(x.lever) if str(x.lever) != "" else ""], 15, Look.AMBER), "cabinet_strain"))
 			if not x.expect.is_empty():
-				c.add_child(Cards.attach(Kit.reasons(x.expect), "cabinet_strain"))
+				c.add_child(Cards.attach(_weighing(x.expect), "cabinet_strain"))
 		p.add(Kit.card(c))
 	if not g.quiet.is_empty():
 		p.add(Kit.dim(Kit.t("ui.report.quiet", {"list": ", ".join(g.quiet)}), 14))

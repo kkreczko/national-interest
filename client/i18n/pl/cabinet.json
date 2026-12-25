@@ -28,7 +28,7 @@
  "ui.matters.closed": "Ostatnio zamknięte",
  "ui.matters.due": "do: {date}",
  "ui.matters.why": "Dlaczego do ciebie:",
- "ui.matters.reasons": "Co przemawia za, a co przeciw",
+ "ui.matters.reasons": "Jak waży to minister",
  "ui.matters.yes": "Zgoda",
  "ui.matters.no": "Odmowa",
  "ui.report.title": "Raport rządu: {date}",
@@ -47,5 +47,16 @@
  "ui.candidates.choose": "Powołaj",
  "ui.candidates.ability": "przydatność na to stanowisko: {n}",
  "ui.candidates.past": "Na tym stanowisku nabrane doświadczenie: {n} mies.",
- "ui.candidates.new": "Bez doświadczenia na tym stanowisku."
+ "ui.candidates.new": "Bez doświadczenia na tym stanowisku.",
+ "ui.matters.unit": "To osąd ministra, a nie prognoza: im dłuższy pasek, tym mocniej ten wzgląd przemawia za (zielony) albo przeciw (czerwony).",
+ "ui.matters.effects": "Spodziewany wpływ na państwo",
+ "ui.matters.no_effects": "Wpływu tej decyzji na dane państwa nie da się z góry policzyć.",
+ "ui.weigh.for.strong": "mocno za",
+ "ui.weigh.for.clear": "za",
+ "ui.weigh.for.slight": "lekko za",
+ "ui.weigh.against.strong": "mocno przeciw",
+ "ui.weigh.against.clear": "przeciw",
+ "ui.weigh.against.slight": "lekko przeciw",
+ "ui.points": "{n} pkt proc.",
+ "ui.gdp_share": "{n}% PKB"
 }
