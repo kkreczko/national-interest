@@ -26,8 +26,8 @@ static func create(r: Dictionary) -> Control:
 	c.add_child(Kit.table(["", Kit.t("scenario.before"), Kit.t("scenario.after_steps")], rows))
 	if not r.states.is_empty():
 		var faces: Array = []
-		for x in r.states:
-			faces.append([Kit.para(I18n.pick(x.name), 15), Kit.para(Kit.t("regime." + str(x.regime)), 14, Look.TEXT_DIM), Kit.para(I18n.pick(x.leader) if x.leader != null else "—", 14), I18n.money(x.gdp, "USD"), I18n.percent(x.approval, 0)])
+		for x in r.states.slice(0, 8):
+			faces.append([Kit.text(I18n.pick(x.name), 15), Kit.text(Kit.t("regime." + str(x.regime)), 14, Look.TEXT_DIM), Kit.text(I18n.pick(x.leader) if x.leader != null else "—", 14), I18n.money(x.gdp, "USD"), I18n.percent(x.approval, 0)])
 		c.add_child(Kit.table([Kit.t("ui.country"), Kit.t("param.throne.regime") if I18n.has("param.throne.regime") else Kit.t("scenario.regime"), Kit.t("scenario.leader"), Kit.t("short.gdp"), Kit.t("short.approval")], faces, [1.3, 1.3, 1.3, 1.0, 0.8]))
 	if not r.headlines.is_empty():
 		c.add_child(Kit.heading(Kit.t("scenario.headlines")))

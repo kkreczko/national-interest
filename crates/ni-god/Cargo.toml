@@ -10,6 +10,7 @@ ni-politics.workspace = true
 ni-people.workspace = true
 ni-nations.workspace = true
 ni-climate.workspace = true
+ni-conflict.workspace = true
 ni-military.workspace = true
 ni-tech.workspace = true
 serde.workspace = true

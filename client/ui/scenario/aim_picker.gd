@@ -37,7 +37,7 @@ func _ready() -> void:
 			_groups = []
 		elif not _states.has(iso):
 			_states.append(iso)
-		_draw(true))
+		_show(true))
 	if _one:
 		add_child(pick)
 	else:
@@ -52,9 +52,9 @@ func _ready() -> void:
 			if i > 0 and not _groups.has(names[i - 1]):
 				_groups.append(names[i - 1])
 			o.select(0)
-			_draw(true))
+			_show(true))
 		add_child(Kit.row([Kit.wide(pick), Kit.wide(o)]))
-	_draw(false)
+	_show(false)
 
 func value() -> Variant:
 	if _states.is_empty() and _groups.is_empty() and _rest.is_empty():
@@ -72,13 +72,13 @@ func value() -> Variant:
 		out.states = _states
 	return out
 
-func _draw(tell: bool) -> void:
+func _show(tell: bool) -> void:
 	Kit.clear(_chips)
 	for list: Array in [_states, _groups]:
 		for x in list:
 			var b := Kit.button((GodPlan.target_text(str(x)) if list == _states else GodPlan.group_text(str(x))) + "  ×", func() -> void:
 				list.erase(x)
-				_draw(true))
+				_show(true))
 			Cards.skip(b)
 			_chips.add_child(b)
 	_chips.visible = _chips.get_child_count() > 0 or _nobody != ""

@@ -90,6 +90,7 @@
  "scenario.regime_on": "ma ustrój",
  "scenario.remove": "Usuń",
  "scenario.report.failed": "Nie da się zastosować: {n}",
+ "scenario.report.hide": "Zwiń raport",
  "scenario.report.ok": "Wszystkie kroki da się zastosować.",
  "scenario.save_about": "Zapis gry jest za duży na kod do wklejenia, więc dzielisz się nim jako plikiem .nisave.",
  "scenario.save_exported": "Zapis gry jest w pliku. Rozmiar w MB: {mb}",

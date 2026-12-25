@@ -35,7 +35,13 @@ func fill() -> void:
 	if _busy:
 		add_child(Kit.para(Kit.t("scenario.checking"), 15, Look.AMBER))
 	elif not Draft.report.is_empty():
-		add_child(Kit.card(ScenarioReport.create(Draft.report)))
+		var hide_it := Kit.link(Kit.t("scenario.report.hide"), func() -> void:
+			Draft.report = {}
+			fill())
+		var box := Kit.col(6)
+		box.add_child(ScenarioReport.create(Draft.report))
+		box.add_child(hide_it)
+		add_child(Kit.card(box))
 	_record()
 	_facts()
 	add_child(Kit.heading(Kit.t("scenario.steps"), "scenario.editor"))
@@ -122,6 +128,8 @@ func _facts() -> void:
 	add_child(Kit.card(c))
 
 func _write(k: String, lang: String, t: String) -> void:
+	if str(Draft.now[k].get(lang, "")) == t:
+		return
 	Draft.now[k][lang] = t
 	Draft.changed = true
 
@@ -141,7 +149,8 @@ func _steps(box: VBoxContainer, at: int) -> void:
 		fill()))
 	var act := Kit.button(Kit.t("scenario.add.action"), here.call(func() -> void: Game.open_panel.emit("step", {"kind": "action"})))
 	var law := Kit.button(Kit.t("scenario.add.law"), here.call(func() -> void: Game.open_panel.emit("step", {"kind": "law"})))
-	Look.dress(god, "seal" if Draft.into == at else "")
+	if Draft.into == at:
+		Look.dress(god, "seal")
 	for b: Button in [god, act, law]:
 		Cards.attach(b, "scenario.step")
 	box.add_child(Kit.flow([god, act, law], 8))

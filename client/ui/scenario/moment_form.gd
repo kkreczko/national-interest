@@ -72,7 +72,7 @@ func _ready() -> void:
 	set_limit.call()
 	add_child(Kit.row([limit, most]))
 	add_child(Kit.row([Kit.button(Kit.t("scenario.keep"), _keep, true), Kit.button(Kit.t("ui.cancel"), func() -> void: closed.emit())]))
-	_draw()
+	_show()
 
 func _keep() -> void:
 	if moment.get("after") == null and moment.get("when", []).is_empty():
@@ -96,15 +96,15 @@ func _add(kind: String) -> void:
 		"war": moment.when.append({"war": ["RUS", "UKR"], "on": true})
 		"alive": moment.when.append({"alive": me, "on": false})
 		"regime": moment.when.append({"regime": "democratic", "of": me, "on": true})
-	_draw()
+	_show()
 
-func _draw() -> void:
+func _show() -> void:
 	Kit.clear(_list)
 	for c in moment.get("when", []):
 		var box := Kit.col(6)
 		var gone := Kit.cross(func() -> void:
 			moment.when.erase(c)
-			_draw())
+			_show())
 		Cards.skip(gone)
 		box.add_child(Kit.row([Kit.wide(Kit.para(Draft.condition(c), 15, Look.TEXT, Look.ui_medium)), gone]))
 		_fields(box, c)
