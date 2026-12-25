@@ -9,7 +9,6 @@ const WORLD: &str = "world";
 const LOUD: f64 = 50.0;
 const SHOWN: usize = 60;
 const HOLIDAY: &str = "Declare a new national holiday.";
-const HOLIDAY_IN: [&str; 6] = ["ESP", "SWE", "PRT", "GRC", "TUR", "CAN"];
 const TIMES: f64 = 3.0;
 const ENOUGH: usize = 3;
 const RATES: [&str; 18] = ["growth", "inflation", "unemployment", "approval", "mood", "stability", "trust", "gini", "crime", "legitimacy", "unrest", "coup_risk", "bond_yield", "policy_rate", "shadow_share", "health", "education", "fear"];
@@ -249,7 +248,7 @@ pub fn compare(data: Arc<GameData>, stories: &[Option<Scenario>], p: &Plan, lang
         let Some(s) = stories.get(b).and_then(Option::as_ref) else {
             let mut e = crate::new_engine(data.clone(), seed, lang);
             let mut refused = vec![];
-            if p.branches[b].placebo { for k in HOLIDAY_IN { let Some(c) = data.find_country(k) else { continue }; if let Err(x) = crate::programme::enact(&mut e, c, HOLIDAY) { refused.push(format!("{k}: {x}")); } } }
+            if p.branches[b].placebo { for k in &p.countries { let Some(c) = data.find_country(k).filter(|c| e.world.country(*c).full()) else { continue }; if let Err(x) = crate::programme::enact(&mut e, c, HOLIDAY) { refused.push(format!("{k}: {x}")); } } }
             return Ok((e, None, refused));
         };
         let (e, r, story) = shelf::trial(data.clone(), s, seed, lang)?;

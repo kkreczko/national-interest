@@ -180,9 +180,14 @@ fn a_referendum_follows_its_people() {
 fn a_quiet_world_keeps_its_borders() {
     let mut e = game(2027, 1);
     let owners: Vec<_> = e.world.region_loc.clone();
+    let taiwan = who(&e, "TWN");
+    let island = e.world.territory.claims.len();
+    assert!(island == 6 && e.world.territory.claims.iter().all(|c| e.world.region_loc[c.region.i()].0 == taiwan));
     run(&mut e, 12);
     assert_eq!(owners, e.world.region_loc);
-    assert!(e.world.territory.is_empty(), "{:?}", e.world.territory.crises);
+    let t = &e.world.territory;
+    assert!(t.queue.is_empty() && t.past.is_empty() && t.polls.is_empty() && t.crises.is_empty() && t.exiles.is_empty(), "{:?}", t.crises);
+    assert_eq!((t.claims.len(), t.states.len(), t.contests.len()), (island, 1, 1));
 }
 
 #[test]
