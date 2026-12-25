@@ -6,6 +6,11 @@ const HOSTS: usize = 8;
 const ROOM: f64 = 0.2;
 const EXODUS: f64 = 0.35;
 const SETTLE: f64 = 1.0 - 0.04 / 12.0;
+const FLED: f64 = 52.0;
+const BACK: f64 = 0.014;
+const STAY: f64 = 0.003;
+const CALM: f64 = 3.0;
+const FIELDS: f64 = 0.2 / 60.0;
 type Pool = [[f64; 3]; AGE_BANDS];
 
 struct Wave {
@@ -53,6 +58,8 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
     let pops: Vec<f64> = w.countries.iter().map(|c| c.population()).collect();
     let mut waves: Vec<Wave> = vec![];
     let mut events: Vec<Event> = vec![];
+    let blood = std::mem::take(&mut w.warfare.blood);
+    let dry: Vec<f64> = w.climate.effects.iter().map(|e| (0.9 - f64::from(e.crops)).clamp(0.0, 0.9)).collect();
     for (i, c) in w.countries.iter_mut().enumerate() {
         let rot = (collapse(c) - c.society.refuge.rot0).max(0.0);
         if c.society.refuge.base.len() != c.regions.len() { c.society.refuge.base = vec![0.0; c.regions.len()]; }
@@ -63,24 +70,35 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
         c.society.refuge.left_y *= 0.92;
         c.society.refuge.came_y *= 0.92;
         c.society.refuge.back_y *= 0.92;
-        if hot < 0.15 { continue; }
-        let safe: Vec<(usize, f64)> = (0..c.regions.len()).filter(|k| c.society.refuge.danger[*k] < 0.18).map(|k| (k, c.regions[k].pop.total() * (1.0 - c.regions[k].damage))).collect();
+        let killed: f64 = c.regions.iter().filter_map(|r| blood.get(&r.id)).sum::<f64>() / 1000.0;
+        c.society.refuge.blood += (killed * 12.0 / pops[i].max(1e-9) * 1e5 - c.society.refuge.blood) / 6.0;
+        c.society.refuge.displaced *= 1.0 - if hot > 0.15 || c.society.refuge.blood > CALM { STAY } else { BACK };
+        let lost: Vec<f64> = c.regions.iter().map(|r| { let n: f64 = r.groups.iter().map(|g| g.size).sum(); dry.get(r.id.i()).copied().unwrap_or(0.0) * r.groups[GroupKind::Farmers.i()].size / n.max(1e-9) }).collect();
+        if hot < 0.15 && killed <= 0.0 && lost.iter().all(|x| *x <= 0.0) { continue; }
+        let far = (0.12 + 0.45 * (c.society.refuge.blood / 100.0).min(1.0)).min(0.6);
+        let safe: Vec<(usize, f64)> = (0..c.regions.len()).filter(|k| c.society.refuge.danger[*k] < 0.18 && blood.get(&c.regions[*k].id).copied().unwrap_or(0.0) < 0.01 * c.regions[*k].pop.total()).map(|k| (k, c.regions[k].pop.total() * (1.0 - c.regions[k].damage))).collect();
         let room: f64 = safe.iter().map(|x| x.1).sum();
         let (mut away, mut inside) = (Pool::default(), Pool::default());
         let (mut gone, mut moved, mut mix) = (0.0, 0.0, Flock::default());
         let abroad = c.society.refuge.abroad();
-        let spent = (1.0 - abroad / (pops[i] + abroad).max(1e-9) / EXODUS).clamp(0.03, 1.0);
+        let spent = (1.0 - abroad / (pops[i] + abroad).max(1e-9) / EXODUS).clamp(0.03, 1.0) * (1.0 - c.society.refuge.displaced / pops[i].max(1e-9) / 0.6).clamp(0.0, 1.0);
         for k in 0..c.regions.len() {
             let d = c.society.refuge.danger[k];
-            if d < 0.22 { continue; }
-            let rate = (0.075 * d * d).min(0.05) * spent;
-            let out = if room > 0.0 { (0.28 + 0.6 * d).min(0.92) } else { 1.0 };
+            let fear = if d < 0.22 { 0.0 } else { (0.075 * d * d).min(0.05) };
+            let here = c.regions[k].pop.total().max(1e-9);
+            let terror = (FLED * blood.get(&c.regions[k].id).copied().unwrap_or(0.0) / 1000.0 / here).min(0.08);
+            let fields = FIELDS * lost[k];
+            let flight = fear.max(terror) * spent;
+            let rate = flight + fields;
+            if rate <= 1e-9 { continue; }
+            let share = if terror > fear { far } else if room > 0.0 { (0.28 + 0.6 * d).min(0.92) } else { 1.0 };
+            let out = (flight * share + fields * 0.1) / rate;
             let faith = c.regions[k].pop.faith.share;
             let r = &mut c.regions[k];
             for (a, (x, y)) in r.pop.ages.iter_mut().zip(away.iter_mut().zip(inside.iter_mut())) {
                 for e in 0..3 {
                     let m = a[e] * rate;
-                    a[e] -= m;
+                    a[e] -= if room > 0.0 { m } else { m * out };
                     x[e] += m * out;
                     y[e] += m * (1.0 - out);
                     gone += m * out;
@@ -93,6 +111,7 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
         if all <= 1e-9 { continue; }
         let faith: Flock = mix.map(|x| x / all);
         if moved > 0.0 {
+            c.society.refuge.displaced += moved;
             for (k, weight) in &safe {
                 let share = weight / room.max(1e-9);
                 let r = &mut c.regions[*k];
@@ -101,9 +120,7 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
                 for (a, o) in r.pop.ages.iter_mut().zip(&inside) { for e in 0..3 { a[e] += o[e] * share; } }
                 blend(&mut r.pop.faith.share, &faith, add, here);
             }
-            c.society.refuge.displaced += moved;
         }
-        c.society.refuge.displaced *= 0.994;
         if gone > 0.0 {
             c.society.refuge.left_y += gone;
             c.society.migration -= gone;
@@ -203,8 +220,8 @@ fn home(w: &mut World, pops: &[f64], events: &mut Vec<Event>, now: Date) {
     let calm: Vec<f64> = w.countries.iter().map(|c| { let n = c.population().max(1e-9); c.society.refuge.danger.iter().zip(&c.regions).map(|(d, r)| d * r.pop.total()).sum::<f64>() / n }).collect();
     let pairs: Vec<(usize, usize, f64)> = w.countries.iter().enumerate().flat_map(|(i, c)| c.society.refuge.out.iter().map(move |(o, x)| (i, o.i(), *x))).filter(|x| x.2 > 1e-4).collect();
     for (from, host, stock) in pairs {
-        if calm[from] > 0.12 { continue; }
-        let rate = (0.05 * (0.14 - calm[from]).max(0.0) / 0.14).min(0.05);
+        if calm[from] > 0.12 || w.countries[from].society.refuge.blood > CALM { continue; }
+        let rate = BACK * (1.0 - calm[from] / 0.14).max(0.0);
         let back = stock * rate;
         if back < 1e-6 { continue; }
         let mut pool = Pool::default();
@@ -229,7 +246,7 @@ fn home(w: &mut World, pops: &[f64], events: &mut Vec<Event>, now: Date) {
         }
         c.society.migration += moved;
         c.society.refuge.back_y += moved;
-        c.society.refuge.displaced = (c.society.refuge.displaced - moved * 0.4).max(0.0);
+        c.society.refuge.displaced = c.society.refuge.displaced.max(0.0);
         if let Some(x) = c.society.refuge.out.iter_mut().find(|x| x.0 == CountryId(host as u16)) { x.1 = (x.1 - moved).max(0.0); }
         let home = c.id;
         let gone = c.society.refuge.abroad();
