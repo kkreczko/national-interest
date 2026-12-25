@@ -90,7 +90,7 @@ func _fill(library: Array) -> void:
 				_left[id] = true)
 		_setup.add_child(b)
 	_setup.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("lab.years"))), _spin(_years, 1, 50, int(_family.years))]))
-	_setup.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("lab.runs"))), _spin(_runs, 1, 20, int(_family.runs))]))
+	_setup.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("lab.runs"))), _spin(_runs, 3, 20, int(_family.runs))]))
 	_go = Kit.button(Kit.t("compare.start"), _start, true)
 	_setup.add_child(Kit.row([Kit.fill(), _go]))
 
@@ -128,7 +128,7 @@ func _results() -> void:
 	if not l.ok or not is_inside_tree():
 		return
 	if not l.result.has(_shown):
-		var own: Array = l.result.filter(func(n: String) -> bool: return _families.any(func(f: Dictionary) -> bool: return n.begins_with(I18n.pick(f.name).replace(":", "").replace(",", "").left(12))))
+		var own: Array = l.result.filter(func(n: String) -> bool: return _families.any(func(f: Dictionary) -> bool: return f.name.values().any(func(x: String) -> bool: return n.begins_with(x.replace(":", "").replace(",", "")))))
 		if own.is_empty():
 			Kit.clear(_result)
 			return
@@ -168,10 +168,16 @@ func _area_name(a: String) -> String:
 func _title(k: String) -> String:
 	return GodPlan._name(k) if _area in ["exchanges", "currencies"] else named(k)
 
-static func _shift(k: String, now: float, was: float) -> String:
-	if k in RATES:
-		return Kit.signed(now - was) + " " + Kit.t("lab.points")
-	return Kit.signed(now / was - 1.0) + "%" if absf(was) > 1e-9 else "-"
+static func _shift(cell: Dictionary, span := "average") -> String:
+	var e: Dictionary = cell.effect[span] if cell.has("effect") else {}
+	if e.is_empty() or not e.real:
+		return Kit.t("compare.noise")
+	return Kit.signed(float(e.value)) + (" " + Kit.t("lab.points") if cell.effect.points else "%")
+
+static func _noise(cell: Dictionary) -> String:
+	if not cell.has("effect"):
+		return "-"
+	return "±" + I18n.num(float(cell.effect.average.noise) * 100.0, 2) + (" " + Kit.t("lab.points") if cell.effect.points else "%")
 
 func _value(k: String, v: float) -> String:
 	if k in RATES:
@@ -185,11 +191,13 @@ func _report(r: Dictionary) -> void:
 	for x in r.runs:
 		for why in x.refused:
 			_result.add_child(Kit.para("%s: %s" % [names[int(x.branch)], I18n.error(str(why))], 14, Look.AMBER))
+	if int(r.plan.runs) < 3 or r.cancelled:
+		_result.add_child(Kit.para(Kit.t("compare.few"), 15, Look.AMBER))
 	var world: Dictionary = r.table.world
 	var keys: Array = OVERVIEW.filter(func(k: String) -> bool: return world.has(k))
 	var rows: Array = []
 	for i in range(1, names.size()):
-		rows.append([names[i]] + keys.map(func(k: String) -> String: return _shift(k, float(world[k][i].average), float(world[k][0].average))))
+		rows.append([names[i]] + keys.map(func(k: String) -> String: return _noise(world[k][i]) if r.plan.branches[i].get("placebo", false) else _shift(world[k][i])))
 	var wide := ScrollContainer.new()
 	wide.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	wide.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -236,7 +244,7 @@ func _detail(box: VBoxContainer, r: Dictionary, names: Array) -> void:
 	var rows: Array = []
 	for i in names.size():
 		var x: Dictionary = line[i]
-		rows.append([names[i], _value(_figure, float(x.average)), "" if i == 0 else _shift(_figure, float(x.average), float(line[0].average)), _value(_figure, float(x.low)), _value(_figure, float(x.high)), "" if i == 0 else _shift(_figure, float(x.mean), float(line[0].mean))])
+		rows.append([names[i], _value(_figure, float(x.average)), "" if i == 0 else (_noise(x) if r.plan.branches[i].get("placebo", false) else _shift(x)), _value(_figure, float(x.low)), _value(_figure, float(x.high)), "" if i == 0 or r.plan.branches[i].get("placebo", false) else _shift(x, "end")])
 	box.add_child(Kit.table([Kit.t("compare.scenario"), Kit.t("compare.average"), Kit.t("compare.change"), Kit.t("compare.low"), Kit.t("compare.high"), Kit.t("compare.end")], rows))
 	var chart := LineChart.new()
 	chart.custom_minimum_size.y = 230

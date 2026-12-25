@@ -28,12 +28,20 @@ fn main() {
     let names: Vec<&str> = plan.branches.iter().map(|b| b.name.as_str()).collect();
     println!("\n{} years, {} seeds; average over the period, change against “{}”\n", plan.years, plan.runs, names[0]);
     for (i, n) in names.iter().enumerate() { println!("{}. {n}", i + 1); }
+    let sure = plan.runs >= 3 && !r.cancelled;
+    println!("“·” = within the noise of the placebo, or not the same sign on every seed{}\n", if sure { "" } else { "; fewer than three full repetitions, so nothing can be told from the noise" });
     let row = |area: &str, key: &str| {
         let Some(v) = s["table"][area][key].as_array() else { return };
-        let at = |b: usize, k: &str| v[b][k].as_f64().unwrap_or(0.0);
-        let share = ["inflation", "unemployment", "growth", "fear"].contains(&key);
-        let cells: Vec<String> = (0..v.len()).map(|b| match (b, share) { (0, true) => format!("{:.1}%", at(0, "average") * 100.0), (0, false) => format!("{:.4}", at(0, "average")), (_, true) => format!("{:+.1}", (at(b, "average") - at(0, "average")) * 100.0), _ => format!("{:+.1}%", (at(b, "average") / at(0, "average").abs().max(1e-12) - 1.0) * 100.0) }).collect();
-        println!("{area:10} {key:26} {}", cells.iter().map(|c| format!("{c:>12}")).collect::<String>());
+        let points = v[0]["effect"]["points"] == true;
+        let say = |x: f64| if points { format!("{:+.2}", x * 100.0) } else { format!("{:+.1}%", x * 100.0) };
+        let base = v[0]["average"].as_f64().unwrap_or(0.0);
+        let mut line = if points { format!("{:>12.2}%", base * 100.0) } else { format!("{base:>13.3}") };
+        for (b, x) in v.iter().enumerate().skip(1) {
+            let e = &x["effect"]["average"];
+            let cell = if plan.branches[b].placebo { format!("±{}", say(e["noise"].as_f64().unwrap_or(0.0)).trim_start_matches('+')) } else if e["real"] == true { say(e["value"].as_f64().unwrap_or(0.0)) } else if sure { "·".into() } else { format!("({})", say(e["value"].as_f64().unwrap_or(0.0))) };
+            line += &format!("{cell:>12}");
+        }
+        println!("{area:10} {key:26} {line}");
     };
     for k in WORLD { row("world", k); }
     for k in s["table"]["world"].as_object().into_iter().flatten().map(|x| x.0).filter(|k| k.starts_with("made.") || k.starts_with("price.")) { row("world", k); }

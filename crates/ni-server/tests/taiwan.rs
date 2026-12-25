@@ -48,10 +48,26 @@ fn a_family_runs_against_the_undisturbed_world() {
     assert!(told.get() > 0 && done.runs.iter().all(|x| x.refused.is_empty()));
     let r = lab::summary(&done);
     for k in ["output", "trade_real", "inflation", "unemployment", "stock", "made.chip_ind", "made.electronics_ind", "made.car_ind", "made.machinery_ind", "made.arms_ind", "price.semiconductors"] {
-        assert!(r["table"]["world"][k][1]["average"].as_f64().is_some_and(f64::is_finite), "{k}");
+        assert!(r["table"]["world"][k][2]["average"].as_f64().is_some_and(f64::is_finite), "{k}");
     }
     for c in &f.countries { assert!(r["table"][c]["gdp_real"].is_array(), "{c}"); }
     assert!(r["table"]["exchanges"].as_object().unwrap().len() > 30 && r["table"]["currencies"]["TWN"].is_array());
-    let chips = |i: usize| r["table"]["TWN"]["made.chip_ind"][i]["average"].as_f64().unwrap();
+    assert!(plan.branches[1].placebo && r["table"]["TWN"]["made.chip_ind"][2]["effect"]["average"]["real"] == false, "one repetition proves nothing");
+    let chips = |i: usize| r["table"]["TWN"]["made.chip_ind"][2 * i]["average"].as_f64().unwrap();
     assert!(chips(1) < 0.35 * chips(0), "without its plants the island cannot go on making chips: {} against {}", chips(1), chips(0));
+}
+
+#[test]
+fn only_what_exceeds_the_placebo_counts_as_an_effect() {
+    let branch = |placebo| lab::Branch { placebo, ..Default::default() };
+    let plan = lab::Plan { years: 1, runs: 3, branches: vec![branch(false), branch(true), branch(false), branch(false), branch(false)], ..Default::default() };
+    let run = |b: usize, seed: u64, v: f64| lab::Run { branch: b, seed, series: [("world".to_string(), [("output".to_string(), vec![100.0, v, v])].into_iter().collect())].into_iter().collect(), events: vec![], refused: vec![], seconds: 0.0 };
+    let runs = [(1, 100.0), (2, 110.0), (3, 95.0)].into_iter().flat_map(|(seed, base)| {
+        let odd = if seed == 2 { -1.0 } else { 1.0 };
+        [(0, base), (1, base * (1.0 + 0.01 * odd)), (2, base * 0.9), (3, base * (1.0 + 0.1 * odd)), (4, base * 1.02)].into_iter().map(move |(b, v)| (b, seed, v))
+    }).map(|(b, seed, v)| run(b, seed, v)).collect();
+    let r = lab::summary(&lab::Report { plan, start: 0, months: 2, runs, cancelled: false });
+    let real = |b: usize| r["table"]["world"]["output"][b]["effect"]["average"]["real"].as_bool().unwrap();
+    assert_eq!([0, 1, 2, 3, 4].map(real), [false, false, true, false, false]);
+    assert!((r["table"]["world"]["output"][2]["effect"]["average"]["value"].as_f64().unwrap() + 0.1).abs() < 1e-9);
 }
