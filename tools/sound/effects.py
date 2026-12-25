@@ -106,15 +106,15 @@ def ui_close(rng):
 
 
 def ui_confirm(rng):
-    return mix(0.75, (0, bar(392.0, 0.10), 0.7), (0.085, bar(587.33, 0.13), 0.8), (0, knock(rng, "table", 1.0, 0.7, 0.2), 0.25))
+    return mix(0.95, (0, bar(392.0, 0.10), 0.7), (0.085, bar(587.33, 0.13), 0.8), (0, knock(rng, "table", 1.0, 0.7, 0.2), 0.25))
 
 
 def ui_refuse(rng):
-    return mix(0.4, (0, knock(rng, "door", 1.15, 0.9, 0.12, 1200)), (0.115, knock(rng, "door", 0.98, 1.0, 0.12, 1000), 0.9))
+    return mix(0.6, (0, knock(rng, "door", 1.15, 0.9, 0.12, 1200)), (0.115, knock(rng, "door", 0.98, 1.0, 0.12, 1000), 0.9))
 
 
 def ui_error(rng):
-    return mix(0.8, (0, bar(233.08, 0.13)), (0.0, bar(246.94, 0.11), 0.55), (0.16, bar(174.61, 0.17)), (0, knock(rng, "door", 1.0, 0.8, 0.1, 900), 0.4))
+    return mix(1.2, (0, bar(233.08, 0.13)), (0.0, bar(246.94, 0.11), 0.55), (0.16, bar(174.61, 0.17)), (0, knock(rng, "door", 1.0, 0.8, 0.1, 900), 0.4))
 
 
 def turn_end(rng):
@@ -175,7 +175,7 @@ def state_seal(rng):
 
 def state_toll(rng):
     toll = bell(146.83, 1.3, 5.6)
-    return room(mix(6.4, (0, toll), (2.1, toll, 0.8), (0, low(noise(rng, 0.2), 900) * np.exp(-clock(0.2) / 0.012), 0.12)), rng, 2.2, 0.28)
+    return room(mix(7.8, (0, toll), (2.1, toll, 0.8), (0, low(noise(rng, 0.2), 900) * np.exp(-clock(0.2) / 0.012), 0.12)), rng, 2.2, 0.28)
 
 
 def map_select(rng):
@@ -310,8 +310,8 @@ def matter_crisis(rng):
         for i in range(int(long * 21)):
             gong = [(1046, 1.0, 0.16), (1568, 0.4, 0.09), (2350, 0.18, 0.05)] if i % 2 else [(1244, 1.0, 0.15), (1890, 0.4, 0.08), (2800, 0.15, 0.04)]
             parts.append((i / 21, modes(0.5, gong)))
-        return mix(long + 0.4, *parts)
-    return room(low(mix(1.5, (0, ring(0.42)), (0.66, ring(0.42))), 2600, 1), rng, 0.4, 0.10)
+        return mix(long + 0.6, *parts)
+    return room(low(mix(1.8, (0, ring(0.42)), (0.66, ring(0.42))), 2600, 1), rng, 0.4, 0.10)
 
 
 def matter_battle(rng):
@@ -339,7 +339,7 @@ def matter_bill(rng):
 
 
 def matter_coalition(rng):
-    return room(mix(1.7, (0, bar(329.63, 0.24), 0.9), (0.15, bar(440.0, 0.24), 0.9), (0.30, bar(415.30, 0.30))), rng, 0.6, 0.12)
+    return room(mix(2.3, (0, bar(329.63, 0.24), 0.9), (0.15, bar(440.0, 0.24), 0.9), (0.30, bar(415.30, 0.30))), rng, 0.6, 0.12)
 
 
 def matter_congress(rng):
@@ -383,7 +383,7 @@ def matter_press(rng):
         at += step
         parts.append((at, mix(0.12, (0, knock(rng, "key", rng.uniform(0.8, 0.95), 1.3, 0.7, 2600)), (0.002, knock(rng, "table", rng.uniform(0.9, 1.1), 0.7, 0.2), 0.8)), rng.uniform(0.75, 1.0)))
     parts.append((at + 0.16, bell(1318.5, 0.26, 1.0, ((1.0, 1.0, 1.0), (2.4, 0.25, 0.3))), 0.42))
-    return room(mix(at + 1.1, *parts), rng, 0.35, 0.08)
+    return room(mix(at + 1.3, *parts), rng, 0.35, 0.08)
 
 
 def endless(rng, seconds, weight):
