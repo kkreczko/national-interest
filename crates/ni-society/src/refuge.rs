@@ -8,7 +8,8 @@ const EXODUS: f64 = 0.35;
 const SETTLE: f64 = 1.0 - 0.04 / 12.0;
 const FLED: f64 = 52.0;
 const BACK: f64 = 0.014;
-const STAY: f64 = 0.003;
+const STAY: f64 = 0.0097;
+const AMID: f64 = 0.0043;
 const CALM: f64 = 3.0;
 const FIELDS: f64 = 0.2 / 60.0;
 type Pool = [[f64; 3]; AGE_BANDS];
@@ -220,8 +221,7 @@ fn home(w: &mut World, pops: &[f64], events: &mut Vec<Event>, now: Date) {
     let calm: Vec<f64> = w.countries.iter().map(|c| { let n = c.population().max(1e-9); c.society.refuge.danger.iter().zip(&c.regions).map(|(d, r)| d * r.pop.total()).sum::<f64>() / n }).collect();
     let pairs: Vec<(usize, usize, f64)> = w.countries.iter().enumerate().flat_map(|(i, c)| c.society.refuge.out.iter().map(move |(o, x)| (i, o.i(), *x))).filter(|x| x.2 > 1e-4).collect();
     for (from, host, stock) in pairs {
-        if calm[from] > 0.12 || w.countries[from].society.refuge.blood > CALM { continue; }
-        let rate = BACK * (1.0 - calm[from] / 0.14).max(0.0);
+        let rate = if w.countries[from].society.refuge.blood > CALM { AMID } else { (BACK * (1.0 - calm[from] / 0.14)).max(AMID) };
         let back = stock * rate;
         if back < 1e-6 { continue; }
         let mut pool = Pool::default();
