@@ -8,7 +8,7 @@ pub const WAR: f64 = 1000.0;
 const RATIO: f64 = 10.0;
 const DEADLY: f64 = 0.55;
 pub const TEMPO: f64 = 1.1;
-const KEEP: f64 = 0.951;
+const KEEP: f64 = 0.92;
 
 pub fn cruelty(b: Band) -> f64 { match b { Band::Jihadist => 0.4, Band::Cartel => 0.45, Band::Militia => 0.4, Band::Mercenary => 0.35, Band::Insurgency => 0.18, Band::Separatist => 0.1 } }
 pub fn edge(m: &Movement) -> f64 { (0.4 + 0.6 * m.arms) * (0.7 + 0.3 * m.unity) }

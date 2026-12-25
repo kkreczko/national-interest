@@ -39,7 +39,7 @@ pub fn incident(w: &mut World, i: usize, scale: f64, cause: Option<CauseId>, rng
     w.emit(Event::new("conflict.clash", (44.0 + 11.0 * dead.max(1.0).log10()).min(76.0)).country(q.by).country(q.holder).entity(E::Region(r)).cause(cause).args(args! {"from" => cref(q.by), "to" => cref(q.holder), "region" => E::Region(r), "dead" => dead.round()}));
     dead
 }
-const RATE: f64 = 0.04;
+const RATE: f64 = 0.03;
 fn calm(w: &mut World, i: usize, hawk: f64, rng: &mut Rng) {
     let q = w.conflict.disputes[i].clone();
     if q.kind == "backing" { return; }

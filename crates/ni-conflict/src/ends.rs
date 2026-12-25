@@ -193,7 +193,7 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
             let hold = m.bases.iter().map(|b| b.hold).sum::<f64>() / m.bases.len() as f64;
             if hold > 0.6 && today.months_since(m.founded) > 12 { let cause = w.cause(None, "cause.conflict.separatist", args! {"country" => cref(m.home), "region" => E::Region(m.bases[0].region)}, false); w.emit(told(w, &m, "conflict.declared", 80.0, cause)); secede(w, i, cause, Basis::Declaration); continue; }
         }
-        let broken = m.opened.is_some() && m.beaten > 0.4 && m.odds > 3.0 && m.held < 0.02 && m.fighters < 0.35 * m.peak;
+        let broken = m.opened.is_some() && m.beaten > 0.4 && m.odds > 3.0 && m.held < 0.02 && m.fighters < 0.35 * m.peak && rng.f() < 0.06;
         let spent = broken || m.fighters < 40.0 || m.quiet >= 14 && m.fighters < 1500.0 || m.quiet >= 48;
         if !spent { continue; }
         let end = if m.odds > 1.2 && m.beaten > 0.4 || m.odds > 3.0 && (s.approach == Strategy::Force || m.peak > 6.0 * m.fighters.max(1.0) && m.atrocities + f64::from(m.leader.is_none()) > 0.0 && s.effort > 0.25) { End::Defeat } else { End::Fading };

@@ -91,7 +91,7 @@ pub fn candidates(w: &World, _: &Ctx, me: CountryId) -> Vec<Candidate> {
         if m.worth < 0.35 || m.win < 0.4 { continue; }
         let mut p = json!({"country": iso, "goal": m.goal});
         if let Some(r) = m.region { p["region"] = json!(EntityRef::Region(r)); }
-        add("nations.war", p, "war", who, &[("power", 1.1 * (m.worth - 0.2)), ("security", 0.6 * (m.worth - 0.3)), ("prestige", 0.3 * (m.win - 0.4)), ("growth", -0.1), ("survival", 0.4 * m.win - 0.42)]);
+        add("nations.war", p, "war", who, &[("power", 1.1 * (m.worth - 0.2)), ("security", 0.6 * (m.worth - 0.3)), ("prestige", 0.3 * (m.win - 0.4)), ("growth", -0.1), ("survival", 0.4 * m.win - 0.3)]);
     }
     let _ = fight::WAR;
     out
