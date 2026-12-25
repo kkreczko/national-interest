@@ -202,7 +202,7 @@ impl Q<'_> {
     }
 
     fn firm_row(&self, f: &Firm) -> Value {
-        json!({"id": EntityRef::Firm(f.id), "name": f.name, "industry": self.d.industries[f.industry.i()].id, "industry_name": self.ind_name(f.industry.i()), "ownership": ownership(f.ownership), "ownership_name": self.t(&format!("ownership.{}", ownership(f.ownership))), "region": self.name(EntityRef::Region(f.hq)), "revenue": f.revenue_y, "profit": f.profit_y, "workers": f.workers, "value": act::value(f), "debt": f.debt, "bankrupt": f.bankrupt, "ceo": f.ceo.map(|p| json!({"id": EntityRef::Person(p), "name": self.name(EntityRef::Person(p))}))})
+        json!({"id": EntityRef::Firm(f.id), "name": f.name, "industry": self.d.industries[f.industry.i()].id, "industry_name": self.ind_name(f.industry.i()), "sector": self.d.industries[f.industry.i()].sector, "ownership": ownership(f.ownership), "ownership_name": self.t(&format!("ownership.{}", ownership(f.ownership))), "region": self.name(EntityRef::Region(f.hq)), "revenue": f.revenue_y, "profit": f.profit_y, "workers": f.workers, "value": act::value(f), "debt": f.debt, "bankrupt": f.bankrupt, "ceo": f.ceo.map(|p| json!({"id": EntityRef::Person(p), "name": self.name(EntityRef::Person(p))}))})
     }
     fn firms(&self) -> Result<Value, String> {
         let c = self.c();

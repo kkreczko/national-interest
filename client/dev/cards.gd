@@ -1,7 +1,7 @@
 extends Node
 
 const PANELS := ["cabinet", "economy", "exchange", "budget", "interest"]
-const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steel"}], ["economy", {"tab": "firms", "firm": ""}]]
+const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steel"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}]]
 var _wrong: Array[String] = []
 var _seen := {}
 var _number := RegEx.create_from_string("[−-]?[0-9][0-9\u00a0,]*(\\.[0-9]+)?")
@@ -63,7 +63,7 @@ func _tour(iso: String) -> void:
 	for x in DEEP:
 		var a: Dictionary = x[1].duplicate()
 		if a.has("firm"):
-			var r: Dictionary = await Net.ask("economy.firms", {"country": Game.me(), "limit": 1})
+			var r: Dictionary = await Net.ask("economy.firms" if x[0] == "economy" else "market.screen", {"country": Game.me(), "limit": 1})
 			if not r.ok or r.result.firms.is_empty():
 				continue
 			a.firm = str(r.result.firms[0].id) if str(r.result.firms[0].id).begins_with("firm:") else "firm:%s" % r.result.firms[0].id

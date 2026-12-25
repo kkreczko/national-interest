@@ -2,6 +2,7 @@ use crate::{belief, corporate, funds};
 use ni_core::{model::market::*, prelude::*};
 use ni_economy::{firms::{Note, Out, Remit}, shares, stat::Stat};
 use rayon::prelude::*;
+use std::collections::BTreeMap;
 
 const SMOOTH: f64 = 0.03;
 pub const WEAR: f64 = 0.055;
@@ -52,20 +53,17 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     ni_economy::effects::publish(w, outs);
 }
 
-fn kin(w: &mut World) {
-    let mut earned: Vec<(FirmId, f64)> = vec![];
+pub fn kin(w: &mut World) {
+    let mut earned: BTreeMap<FirmId, f64> = BTreeMap::new();
     for c in w.countries.iter().filter(|c| c.alive()) {
         let fx = c.econ.m.fx.max(1e-12);
         for f in c.firms.iter().filter(|f| !f.bankrupt) {
-            for (o, s) in &f.owners { if let EntityRef::Firm(p) = o && *s > 0.2 && *p != f.id { earned.push((*p, s * (f.profit_y - WEAR * 0.8 * f.revenue_y) / fx)); } }
+            for (o, s) in &f.owners { if let EntityRef::Firm(p) = o && *s > 0.2 && *p != f.id { *earned.entry(*p).or_default() += s * (f.profit_y - WEAR * 0.8 * f.revenue_y) / fx; } }
         }
     }
-    for c in &mut w.countries { for l in &mut c.market.list { l.kin = 0.0; } }
-    for (p, v) in earned {
-        let c = w.country_mut(p.country());
-        let fx = c.econ.m.fx;
-        if let Some(n) = c.market.at(p.idx()) { c.market.list[n].kin += v * fx; }
-    }
+    for (p, v) in &mut earned { *v *= w.country(p.country()).econ.m.fx; }
+    for c in &mut w.countries { for l in &mut c.market.list { l.kin = earned.get(&FirmId::new(c.id, l.firm as usize)).copied().unwrap_or(0.0); } }
+    w.market.kin = earned;
 }
 
 const INVADED: f64 = 0.3;
@@ -192,6 +190,7 @@ fn close(c: &mut Country, date: Date) {
     if date.month() == 12 { m.year = Counts::default(); }
     if m.closed > 0 { m.closed -= 1; }
     if m.short_ban > 0 { m.short_ban -= 1; }
+    m.rebase();
     if !m.list.is_empty() { c.econ.m.stock_index = m.index; }
 }
 

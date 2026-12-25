@@ -60,6 +60,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx, outs: &mut [Out]) {
     let origins = w.market.origins.clone();
     let pull: Vec<f64> = origins.iter().map(|o| shares::weight(st, ctx.data, w.country(*o))).collect();
     let mut due = vec![];
+    let kin = std::mem::take(&mut w.market.kin);
     for n in 0..w.countries.len() {
         if !w.countries[n].alive() { continue; }
         let to = w.countries[n].id;
@@ -71,27 +72,30 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx, outs: &mut [Out]) {
         rate(c);
         let date = outs[n].date;
         c.market.offers.retain(|o| date.months_since(o.3) < KEPT);
-        due.extend(debut(c, ctx.data, &away, &mut outs[n]));
+        due.extend(debut(c, ctx.data, &away, &kin, &mut outs[n]));
         due.extend(raise(c, &mut outs[n]));
         c.market.abroad[2] += c.econ.ledger.balance(c.econ.fx_dealer) - before;
     }
+    w.market.kin = kin;
     due.extend(bids(st, w, outs));
     bills(w, due);
 }
 
 fn rate(c: &mut Country) {
+    let y = c.econ.m.gdp.max(1e-9);
     for l in &mut c.market.list {
         let f = &c.firms[l.firm as usize];
         let cover = (f.pnl_avg.profit() + f.pnl_avg.interest) / f.pnl_avg.interest.max(1e-9);
         let lever = f.debt / l.capital.max(1e-9);
-        let score = (0.55 + 0.35 * (cover.clamp(0.1, 30.0) / 4.0).ln() / 2.0 - 0.6 * (lever - 0.3)).clamp(0.0, 1.0);
+        let size = (f.revenue_y / (0.002 * y)).max(1e-3).ln().clamp(-3.0, 3.0);
+        let score = (0.6 + 0.09 * (cover.clamp(0.1, 30.0) / 4.0).ln() - 0.5 * (lever - 0.2).max(-0.2) + 0.04 * size - 0.5 * ((l.var * WEEKS_PER_YEAR).sqrt() - 0.2)).clamp(0.0, 1.0);
         l.rating = if l.rating <= 0.0 { score.max(0.01) } else { (l.rating + (score - l.rating) * 0.08).max(0.01) };
     }
 }
 
 fn whim(f: &Firm, year: i32) -> f64 { (ni_core::rng::mix(f.id.0 as u64 ^ 0x51ab ^ ((year + (f.id.0 % 5) as i32) / 5) as u64 * 0x9e3779b9) >> 11) as f64 / (1u64 << 53) as f64 }
 
-fn debut(c: &mut Country, d: &GameData, away: &[f64], out: &mut Out) -> Vec<(usize, f64)> {
+fn debut(c: &mut Country, d: &GameData, away: &[f64], kin: &setup::Kin, out: &mut Out) -> Vec<(usize, f64)> {
     let warm = belief::shift(c);
     let m = &c.market;
     let sum = |f: &dyn Fn(&Listing, &Firm) -> f64| m.list.iter().map(|l| f(l, &c.firms[l.firm as usize])).sum::<f64>();
@@ -112,7 +116,8 @@ fn debut(c: &mut Country, d: &GameData, away: &[f64], out: &mut Out) -> Vec<(usi
     let home = shares::holders(c, out.date.year());
     let f = &mut c.firms[n];
     let mut l = Listing { firm: n as u32, since: out.date, moved: out.date, capital: heavy * f.revenue_y, flow: flows * f.profit_y, var: 0.0025, last: f.revenue_y, rating: 0.5, ..Default::default() };
-    l.earn = f.profit_y - 0.055 * l.capital;
+    l.kin = setup::near(kin, f.id);
+    l.earn = f.profit_y - crate::month::WEAR * l.capital + l.kin;
     l.dividend = 0.5 * l.flow;
     let parent = f.owners.iter().find_map(|o| if let EntityRef::Firm(x) = o.0 && o.1 > 0.5 { Some(x) } else { None });
     l.fair = belief::fair(c, &l, &c.firms[n]);

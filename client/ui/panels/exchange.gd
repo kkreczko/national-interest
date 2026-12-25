@@ -258,7 +258,6 @@ func _state() -> void:
 	for s in r.sales:
 		add(Kit.dim(Kit.t("ui.exchange.sale", {"left": I18n.percent(s.left, 0), "sum": _cash(s.got)}), 15))
 		add(Kit.entity(str(s.firm), str(s.name)))
-		Panels.name_later(body.get_child(-1), str(s.firm))
 	section(Kit.t("ui.exchange.orders"), "stock.order")
 	var o: Variant = await get_data("market.orders")
 	if o == null:
@@ -276,5 +275,7 @@ func _state() -> void:
 	if f == null:
 		return
 	for y in f.firms:
+		if y.get("sector", "") == "public":
+			continue
 		var id := str(y.id) if str(y.id).begins_with("firm:") else "firm:%s" % y.id
 		add(Kit.row([Kit.wide(_firm_link({"id": id, "name": y.name})), Kit.fixed(_cell(I18n.money(y.profit * float(_money.per_unit), _money.code), "firm.profit", Look.score(signf(y.profit) * 0.6), id), 110), Panels.act("market.float", {"firm": id}, Kit.t("ui.exchange.sell_shares"))]))

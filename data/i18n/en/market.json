@@ -105,7 +105,7 @@
  "concept.stock.usual_premium": "usual risk premium",
  "concept.stock.usual_premium.about": "The premium investors on this exchange are used to.",
  "concept.stock.world": "world index",
- "concept.stock.world.about": "Share prices on all exchanges together, weighted by size.",
+ "concept.stock.world.about": "Share prices on all exchanges together, weighted by size and counted in dollars.",
  "concept.stock.year": "index change in a year",
  "concept.stock.year.about": "How much dearer or cheaper shares are than a year ago.",
  "concept.stock.yield": "dividend yield",
