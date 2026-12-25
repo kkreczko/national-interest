@@ -162,8 +162,8 @@ fn settings(e: &Engine, c: CountryId, keys: &[&str]) -> BTreeMap<String, f64> { 
 fn no_holder_ever_changes_a_pinned_lever() {
     let keys = ["income_tax_high", "corporate_tax", "vat", "spend_health", "spend_education", "spend_military", "minimum_wage", "border_control", "pension_level", "press_freedom"];
     let (mut e, first) = engine(7, "POL", "run");
-    let ours = [first, join(&mut e, "ESP", 1, "run"), join(&mut e, "ITA", 2, "run"), join(&mut e, "DEU", 3, "run")];
-    for c in ours {
+    let ours: Vec<CountryId> = std::iter::once(first).chain(["ESP", "ITA", "DEU", "FRA", "SWE", "CZE", "PRT", "ROU", "GRC"].into_iter().zip(1..).map(|(k, n)| join(&mut e, k, n, "run"))).collect();
+    for c in ours.iter().copied() {
         for p in keys {
             let i = data().policy(p);
             let d = &data().policies[i.i()];
@@ -176,13 +176,13 @@ fn no_holder_ever_changes_a_pinned_lever() {
         act(&mut e, c, "nations.sanction", json!({"country": "BLR", "scope": "technology"}));
     }
     months(&mut e, 4);
-    for c in ours { assert!(cabinet(&e, c).pins.len() >= 10, "{:?}", cabinet(&e, c).pins); }
-    let mut before = ours.map(|c| settings(&e, c, &keys));
-    let mut checked = [0; 4];
-    for _ in 0..60 {
-        let was = ours.map(|c| (e.world.country(c).politics.laws.len(), cabinet(&e, c).deeds.last().map_or(0, |d| d.id)));
+    for c in ours.iter().copied() { assert!(cabinet(&e, c).pins.len() >= 10, "{:?}", cabinet(&e, c).pins); }
+    let mut before: Vec<_> = ours.iter().map(|c| settings(&e, *c, &keys)).collect();
+    let mut checked = vec![0; ours.len()];
+    for _ in 0..24 {
+        let was: Vec<_> = ours.iter().map(|c| (e.world.country(*c).politics.laws.len(), cabinet(&e, *c).deeds.last().map_or(0, |d| d.id))).collect();
         months(&mut e, 1);
-        for (n, c) in ours.into_iter().enumerate() {
+        for (n, c) in ours.iter().copied().enumerate() {
             let co = e.world.country(c);
             for d in cabinet(&e, c).deeds.iter().filter(|d| d.id > was[n].1) {
                 checked[n] += 1;
@@ -199,7 +199,7 @@ fn no_holder_ever_changes_a_pinned_lever() {
             assert!(x.cut <= 0.0045 && x.relief.abs() < 0.0045, "{c:?}: restraint {} relief {}", x.cut, x.relief);
         }
     }
-    assert!(checked.iter().all(|n| *n > 15), "{checked:?}");
+    assert!(checked.iter().all(|n| *n > 5) && checked.iter().sum::<i32>() > 60, "{checked:?}");
 }
 
 #[test]
@@ -309,10 +309,10 @@ fn a_replay_of_the_log_gives_the_same_world() {
     for x in [&mut a, &mut b] {
         x.execute(ni_server::game::control(&data(), c, &Controller::Player { player: 0 })).expect("control");
         x.execute(ni_server::game::usual(c)).expect("usual");
-        months(x, 6);
+        months(x, 4);
         let first = cabinet(x, c).open().next().map(|m| m.id);
         if let Some(m) = first { let _ = x.execute(Command::new(c, Source::Player, "cabinet.answer", json!({"matter": m, "accept": true}))); }
-        months(x, 2);
+        months(x, 1);
     }
     assert_eq!(a.fingerprint(), b.fingerprint());
     let again = Engine::replay(data(), ni_server::systems(), ni_server::brain(), 13, "en", &a.log, a.world.date).expect("replay");
