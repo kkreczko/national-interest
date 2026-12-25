@@ -17,6 +17,7 @@ mod interest;
 mod refuge;
 pub mod forces;
 pub mod infra;
+mod lanes;
 pub mod market;
 pub mod institutions;
 pub mod nations;
@@ -48,6 +49,7 @@ pub use interest::*;
 pub use refuge::*;
 pub use forces::*;
 pub use infra::*;
+pub use lanes::*;
 pub use institutions::*;
 pub use market::{Floor, Market};
 pub use nations::*;
@@ -197,6 +199,8 @@ pub struct World {
     pub conflict: Conflicts,
     #[serde(default)]
     pub market: Market,
+    #[serde(default)]
+    pub lanes: Lanes,
 }
 
 impl World {

@@ -117,3 +117,26 @@ fn figures_in_texts_read_like_writing() {
     assert_eq!(f(-0.0001, "en"), "0");
     assert_eq!(ni_core::model::figure(&serde_json::Number::from(15u64), "pl"), "15");
 }
+#[test]
+fn a_danger_is_renewed_in_place_and_a_strike_leaves_a_wound() {
+    let d = GameData::load(&GameData::locate()).expect("data");
+    let mut w = ni_core::genesis::new_world(&d, 1, "pl");
+    let sea = w.network.edges.iter().position(|e| e.mode == Mode::Sea && e.a >= w.network.regions && e.b >= w.network.regions).expect("sea lane") as u32;
+    let node = w.network.edges[sea as usize].a;
+    let by = Some(EntityRef::Country(CountryId(0)));
+    let first = Danger { hits: 2.0, loss: 0.3, ransom: 4.0, days: 90.0, ..Danger::new(LaneSpot::Node(node), Peril::Piracy, by, w.date) };
+    w.endanger(first.clone());
+    w.date = w.date.plus(3);
+    w.endanger(Danger { hits: 5.0, since: w.date, ..first.clone() });
+    assert_eq!(w.dangers(sea).count(), 1);
+    let now = w.dangers(sea).next().expect("danger").clone();
+    assert_eq!((now.hits, now.since, now.until), (5.0, first.since, Some(w.date.plus(1))));
+    let siege = Danger { stop: 0.6, days: 4.0, spare: vec![CountryId(3)], on: Some(CountryId(2)), ..Danger::new(LaneSpot::Edge(sea), Peril::Blockade, by, w.date) };
+    assert!(siege.aims(CountryId(2), CountryId(1)) && !siege.aims(CountryId(1), CountryId(4)) && !siege.aims(CountryId(2), CountryId(3)));
+    w.endanger(siege);
+    assert_eq!(w.dangers(sea).count(), 2);
+    w.endanger(Danger { hits: 0.0, ..first });
+    assert_eq!(w.dangers(sea).count(), 1);
+    let hit = w.strike(Strike { edge: sea, hit: 0.5, kind: Peril::Sabotage, by, cause: None }) + w.strike(Strike { edge: sea, hit: 0.5, kind: Peril::Sabotage, by, cause: None });
+    assert!((hit - 0.75).abs() < 1e-9 && (w.network.edges[sea as usize].damage - 0.75).abs() < 1e-9 && w.lanes.wounds.len() == 2);
+}
