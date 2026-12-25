@@ -1,0 +1,29 @@
+{
+ "format": 1,
+ "id": "alliance_dissolved",
+ "kind": "scenario",
+ "name": {
+  "pl": "Sojusz rozwiązany",
+  "en": "The alliance dissolved"
+ },
+ "about": {
+  "pl": "Po jednym z głosowań NATO przestało istnieć. Każdy członek musi od nowa policzyć, kogo ma za sąsiada i kto za niego umrze. Prowadzisz Estonię: milion trzysta tysięcy ludzi i Rosja za rzeką.",
+  "en": "After one vote NATO ceased to exist. Every member has to count again who its neighbour is and who would die for it. You lead Estonia: one million three hundred thousand people and Russia across the river."
+ },
+ "limits": {
+  "pl": "Wspólne dowództwo i standardy wojskowe nie rozpadają się osobno; armie dalej umieją współpracować, jeśli zawrą nowy układ.",
+  "en": "The joint command and military standards do not fall apart separately; the armies can still work together if they sign a new pact."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "EST",
+ "steps": [
+  {
+   "do": "god.bloc_end",
+   "with": {
+    "bloc": "NATO"
+   }
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "format": 1,
+ "id": "the_walls",
+ "kind": "scenario",
+ "name": {
+  "pl": "Mury",
+  "en": "The walls"
+ },
+ "about": {
+  "pl": "Jednego dnia wszystkie państwa świata zamknęły granice dla ludzi. Towary jeszcze jadą, ale nikt nie dojedzie do pracy za granicą, nie poleci na urlop i nie ucieknie przed wojną. Prowadzisz Polskę, z której i do której codziennie jeździły tysiące.",
+  "en": "On one day every state in the world closed its borders to people. Goods still move, but nobody commutes abroad, flies on holiday or flees a war. You lead Poland, which thousands used to cross every day."
+ },
+ "limits": {
+  "pl": "Przemyt ludzi i życie rodzin rozdzielonych granicą nie są symulowane osobno; widać je w nastrojach i w gospodarce.",
+  "en": "People smuggling and families split by a border are not simulated separately; they show in moods and in the economy."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "POL",
+ "steps": [
+  {
+   "do": "god.walls",
+   "with": {
+    "target": {
+     "world": true
+    },
+    "lane": "people",
+    "months": 0
+   }
+  }
+ ]
+}

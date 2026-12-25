@@ -1,0 +1,103 @@
+{
+ "format": 1,
+ "id": "closed_strait",
+ "kind": "scenario",
+ "name": {
+  "pl": "Zamknięta cieśnina",
+  "en": "The closed strait"
+ },
+ "about": {
+  "pl": "Iran zamknął cieśninę Ormuz. Ropa i gaz z Zatoki stoją w portach, a ceny rosną z dnia na dzień. Prowadzisz Japonię, która prawie całą ropę bierze zza tej cieśniny.",
+  "en": "Iran has closed the Strait of Hormuz. Oil and gas from the Gulf stand in the ports and prices rise by the day. You lead Japan, which takes almost all its oil from behind that strait."
+ },
+ "limits": {
+  "pl": "Ropa uwięziona za cieśniną jest tu zapisana jako wydobycie wstrzymane na osiem miesięcy, bo samo zamknięcie szlaku gra odczuwa zbyt słabo. Iran może otworzyć cieśninę wcześniej, ale dostawy wrócą dopiero po tym czasie.",
+  "en": "The oil trapped behind the strait is written down here as output halted for eight months, because the game feels the closing of the route itself too weakly. Iran may open the strait sooner, but the supplies return only after that time."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "JPN",
+ "steps": [
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "USA",
+      "SAU",
+      "ARE",
+      "QAT",
+      "KWT"
+     ]
+    },
+    "with": "IRN",
+    "score": -85
+   }
+  },
+  {
+   "do": "military.strait",
+   "with": {
+    "strait": "hormuz",
+    "mode": "closed"
+   },
+   "by": "IRN"
+  },
+  {
+   "do": "god.supply",
+   "with": {
+    "target": {
+     "states": [
+      "KWT",
+      "IRQ",
+      "BHR"
+     ]
+    },
+    "good": "crude_oil",
+    "change": -0.85,
+    "months": 8
+   }
+  },
+  {
+   "do": "god.supply",
+   "with": {
+    "target": {
+     "states": [
+      "SAU",
+      "ARE"
+     ]
+    },
+    "good": "crude_oil",
+    "change": -0.4,
+    "months": 8
+   }
+  },
+  {
+   "do": "god.supply",
+   "with": {
+    "target": {
+     "states": [
+      "QAT",
+      "ARE"
+     ]
+    },
+    "good": "natural_gas",
+    "change": -0.9,
+    "months": 8
+   }
+  },
+  {
+   "do": "god.feeling",
+   "with": {
+    "target": {
+     "states": [
+      "IRN",
+      "JPN"
+     ]
+    },
+    "mood": "fear",
+    "strength": 0.4
+   }
+  }
+ ]
+}

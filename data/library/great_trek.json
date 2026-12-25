@@ -1,0 +1,177 @@
+{
+ "format": 1,
+ "id": "great_trek",
+ "kind": "scenario",
+ "name": {
+  "pl": "Wielka wędrówka",
+  "en": "The great trek"
+ },
+ "about": {
+  "pl": "Upał i susza opróżniają całe krainy od Sahelu po Indus. Rzeki wysychają, pola pękają, a setki milionów ludzi patrzą na północ. Prowadzisz Włochy, pierwszy brzeg po drugiej stronie morza.",
+  "en": "Heat and drought are emptying whole lands from the Sahel to the Indus. Rivers run dry, fields crack and hundreds of millions of people look north. You lead Italy, the first shore on the other side of the sea."
+ },
+ "limits": {
+  "pl": "Uchodźcy wędrują między państwami jako liczby w regionach; gra nie śledzi obozów po drodze ani pojedynczych łodzi.",
+  "en": "Refugees move between states as numbers in regions; the game does not follow camps on the way or single boats."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "ITA",
+ "steps": [
+  {
+   "do": "god.climate",
+   "with": {
+    "degrees": 1.2,
+    "months": 120
+   }
+  },
+  {
+   "do": "god.weather",
+   "with": {
+    "target": {
+     "states": [
+      "MLI",
+      "NER",
+      "TCD",
+      "SDN",
+      "BFA",
+      "SEN",
+      "MRT",
+      "ERI",
+      "ETH",
+      "SOM",
+      "PAK",
+      "IRQ",
+      "SYR",
+      "YEM",
+      "AFG",
+      "IRN"
+     ]
+    },
+    "sky": "heat",
+    "strength": 2.0,
+    "months": 120
+   }
+  },
+  {
+   "do": "god.soil",
+   "with": {
+    "target": {
+     "states": [
+      "MLI",
+      "NER",
+      "TCD",
+      "SDN",
+      "BFA",
+      "SEN",
+      "MRT",
+      "ERI",
+      "ETH",
+      "SOM",
+      "PAK",
+      "IRQ",
+      "SYR",
+      "YEM",
+      "AFG",
+      "IRN"
+     ]
+    },
+    "change": -0.45
+   }
+  },
+  {
+   "do": "god.river",
+   "with": {
+    "target": {
+     "states": [
+      "MLI",
+      "NER",
+      "TCD",
+      "SDN",
+      "BFA",
+      "SEN",
+      "MRT",
+      "ERI",
+      "ETH",
+      "SOM",
+      "PAK",
+      "IRQ",
+      "SYR",
+      "YEM",
+      "AFG",
+      "IRN"
+     ]
+    },
+    "change": -0.5,
+    "months": 120
+   }
+  }
+ ],
+ "timeline": [
+  {
+   "after": 14,
+   "note": {
+    "pl": "Deszcz nie przyszedł drugi rok z rzędu.",
+    "en": "The rains failed for a second year."
+   },
+   "steps": [
+    {
+     "do": "god.weather",
+     "with": {
+      "target": {
+       "states": [
+        "MLI",
+        "NER",
+        "TCD",
+        "SDN",
+        "BFA",
+        "SEN",
+        "MRT",
+        "ERI",
+        "ETH",
+        "SOM",
+        "PAK",
+        "IRQ",
+        "SYR",
+        "YEM",
+        "AFG",
+        "IRN"
+       ]
+      },
+      "sky": "drought",
+      "strength": 2.5,
+      "months": 36
+     }
+    },
+    {
+     "do": "god.harvest",
+     "with": {
+      "target": {
+       "states": [
+        "MLI",
+        "NER",
+        "TCD",
+        "SDN",
+        "BFA",
+        "SEN",
+        "MRT",
+        "ERI",
+        "ETH",
+        "SOM",
+        "PAK",
+        "IRQ",
+        "SYR",
+        "YEM",
+        "AFG",
+        "IRN"
+       ]
+      },
+      "change": -0.4,
+      "months": 36
+     }
+    }
+   ]
+  }
+ ]
+}

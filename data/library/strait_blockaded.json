@@ -1,0 +1,90 @@
+{
+ "format": 1,
+ "id": "strait_blockaded",
+ "kind": "scenario",
+ "name": {
+  "pl": "Blokada cieśniny",
+  "en": "The strait blockaded"
+ },
+ "about": {
+  "pl": "Chińska flota zamknęła Cieśninę Tajwańską i ogłosiła ćwiczenia bez daty końca. Najnowocześniejsze układy scalone świata stoją w portach wyspy. Prowadzisz Japonię, sąsiada, który nie może udawać, że nie widzi.",
+  "en": "The Chinese fleet has closed the Taiwan Strait and announced an exercise with no end date. The most advanced chips in the world stand in the ports of the island. You lead Japan, a neighbour that cannot pretend not to see."
+ },
+ "limits": {
+  "pl": "Układy scalone uwięzione na wyspie są tu zapisane jako produkcja wstrzymana na dziewięć miesięcy, bo samo zamknięcie szlaku gra odczuwa zbyt słabo. Tajwan jest jednym regionem, a układy jednym towarem.",
+  "en": "The chips trapped on the island are written down here as output halted for nine months, because the game feels the closing of the route itself too weakly. Taiwan is one region and chips are one good."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "JPN",
+ "steps": [
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "CHN"
+     ]
+    },
+    "with": "TWN",
+    "score": -100
+   }
+  },
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "USA",
+      "JPN"
+     ]
+    },
+    "with": "CHN",
+    "score": -75
+   }
+  },
+  {
+   "do": "military.strait",
+   "with": {
+    "strait": "taiwan",
+    "mode": "closed"
+   },
+   "by": "CHN"
+  },
+  {
+   "do": "nations.sanction",
+   "with": {
+    "country": "TWN",
+    "scope": "everything"
+   },
+   "by": "CHN"
+  },
+  {
+   "do": "god.supply",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "good": "semiconductors",
+    "change": -0.7,
+    "months": 9
+   }
+  },
+  {
+   "do": "god.feeling",
+   "with": {
+    "target": {
+     "states": [
+      "TWN",
+      "JPN"
+     ]
+    },
+    "mood": "fear",
+    "strength": 0.6
+   }
+  }
+ ]
+}

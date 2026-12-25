@@ -12,8 +12,9 @@ pub enum Task {
     Talk,
     Press,
     Law,
-    Nation }
-impl Task { pub const ALL: [Task; 4] = [Task::Talk, Task::Press, Task::Law, Task::Nation]; }
+    Nation,
+    Scenario }
+impl Task { pub const ALL: [Task; 5] = [Task::Talk, Task::Press, Task::Law, Task::Nation, Task::Scenario]; }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Provider {

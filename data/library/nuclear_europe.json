@@ -1,0 +1,160 @@
+{
+ "format": 1,
+ "id": "nuclear_europe",
+ "kind": "scenario",
+ "name": {
+  "pl": "Wojna jądrowa w Europie",
+  "en": "Nuclear war in Europe"
+ },
+ "about": {
+  "pl": "Rosja uderza na wschodnią flankę NATO i pierwszego dnia używa broni taktycznej przeciw bazom i węzłom transportowym. Sojusz odpowiada tym samym. Prowadzisz Polskę: front, uchodźcy i pytanie, kto pierwszy się zatrzyma.",
+  "en": "Russia attacks the eastern flank of NATO and on the first day uses tactical weapons against bases and transport hubs. The alliance answers in kind. You lead Poland: a front, refugees and the question of who stops first."
+ },
+ "limits": {
+  "pl": "Gra nie śledzi opadu promieniotwórczego nad pojedynczymi miastami ani skutków zdrowotnych po dziesięcioleciach.",
+  "en": "The game does not follow fallout over single cities or the health effects decades later."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "POL",
+ "steps": [
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "RUS"
+     ]
+    },
+    "with": "USA",
+    "score": -100
+   }
+  },
+  {
+   "do": "god.army",
+   "with": {
+    "target": {
+     "states": [
+      "RUS"
+     ]
+    },
+    "factor": 1.5
+   }
+  },
+  {
+   "do": "god.war",
+   "with": {
+    "target": {
+     "states": [
+      "POL",
+      "LTU",
+      "LVA",
+      "EST"
+     ]
+    },
+    "by": "RUS",
+    "goal": "regions"
+   }
+  },
+  {
+   "do": "god.join_war",
+   "with": {
+    "target": {
+     "groups": [
+      "bloc:NATO"
+     ],
+     "except": [
+      "POL",
+      "LTU",
+      "LVA",
+      "EST"
+     ]
+    },
+    "side": "POL"
+   }
+  },
+  {
+   "do": "god.nuke",
+   "with": {
+    "target": {
+     "regions": [
+      "POL-PM"
+     ]
+    },
+    "by": "RUS",
+    "scale": "tactical"
+   }
+  },
+  {
+   "do": "god.nuke",
+   "with": {
+    "target": {
+     "regions": [
+      "RUS-KGD"
+     ]
+    },
+    "by": "USA",
+    "scale": "tactical"
+   }
+  },
+  {
+   "do": "god.feeling",
+   "with": {
+    "target": {
+     "groups": [
+      "continent:Europe"
+     ]
+    },
+    "mood": "fear",
+    "strength": 0.7
+   }
+  }
+ ],
+ "timeline": [
+  {
+   "after": 1,
+   "when": [
+    {
+     "war": [
+      "RUS",
+      "USA"
+     ]
+    }
+   ],
+   "within": 6,
+   "note": {
+    "pl": "Obie strony uderzają w arsenały przeciwnika.",
+    "en": "Both sides strike at each other's arsenals."
+   },
+   "steps": [
+    {
+     "do": "god.nuke",
+     "with": {
+      "target": {
+       "regions": [
+        "DEU-RP",
+        "FRA-IDF"
+       ]
+      },
+      "by": "RUS",
+      "scale": "counterforce"
+     }
+    },
+    {
+     "do": "god.nuke",
+     "with": {
+      "target": {
+       "regions": [
+        "RUS-KAR",
+        "RUS-ORE"
+       ]
+      },
+      "by": "USA",
+      "scale": "counterforce"
+     }
+    }
+   ]
+  }
+ ]
+}

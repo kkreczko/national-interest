@@ -1,0 +1,73 @@
+{
+ "format": 1,
+ "id": "the_kleptocrat",
+ "kind": "scenario",
+ "name": {
+  "pl": "Kleptokrata",
+  "en": "The kleptocrat"
+ },
+ "about": {
+  "pl": "Urząd zawdzięczasz cudzym pieniądzom i masz tego świadomość. Moskwa zna twoją tajemnicę, urzędnicy oddają działkę, a śledczy już pytają o jacht. Prowadzisz Bułgarię tak długo, jak długo nikt nie połączy kropek.",
+  "en": "You owe your office to someone else's money and you know it. Moscow knows your secret, officials pass on a cut and investigators are already asking about the yacht. You lead Bulgaria for as long as nobody joins the dots."
+ },
+ "limits": {
+  "pl": "Postać jest zmyślona. Gra nie zna pojedynczych przelewów między rajami podatkowymi, tylko ryzyko, że ktoś je znajdzie.",
+  "en": "The character is invented. The game does not know single transfers between tax havens, only the risk that someone finds them."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "BGR",
+ "steps": [
+  {
+   "do": "god.patron",
+   "with": {
+    "target": {
+     "subject": "leader:BGR"
+    },
+    "by": "RUS",
+    "secret": "bribe_taken",
+    "weight": 0.9
+   }
+  },
+  {
+   "do": "god.scandal",
+   "with": {
+    "target": {
+     "subject": "office:BGR:finance"
+    },
+    "secret": "embezzlement",
+    "weight": 0.3
+   }
+  },
+  {
+   "do": "god.trust",
+   "with": {
+    "target": {
+     "states": [
+      "BGR"
+     ]
+    },
+    "level": 0.2
+   }
+  }
+ ],
+ "timeline": [
+  {
+   "after": 1,
+   "note": {
+    "pl": "Pierwsze koperty trafiają do gabinetu.",
+    "en": "The first envelopes reach the cabinet."
+   },
+   "steps": [
+    {
+     "do": "people.kickbacks",
+     "with": {
+      "share": 0.12
+     },
+     "by": "BGR"
+    }
+   ]
+  }
+ ]
+}

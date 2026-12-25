@@ -93,5 +93,5 @@
 - `ui/scenario/share.gd`: the clipboard, file dialogs and files dropped on the window (`.json` a scenario, `.nisave` a save). `sheet.gd` shows a received scenario before anything is kept.
 - Texts: `i18n/{pl,en}/scenario_editor.json`, refusals `i18n/errors/scenario.json`.
 - Screenshots: `NI_ONLY=scenarios` shows the list, `NI_DRAFT=<id of the library> NI_ONLY=tools/scenario` the editor with the report of a trial run.
-- `NI_DRAFT` also takes the absolute path of a scenario file. `NI_ONLY='step//kind=power,step//kind=action,step//kind=law,moment//index=0'` shows the forms.
+- `NI_DRAFT` also takes the absolute path of a scenario file. `NI_PREMISE='What if…' NI_ONLY='premise//click=Draft the scenario' NI_WAIT=45` drafts one with the model set up in `NI_CONFIG`. `NI_ONLY='step//kind=power,step//kind=action,step//kind=law,moment//index=0'` shows the forms.
 - Trial: the scene `dev/scenario.tscn` (works with `--headless`) records a power and a decision, saves, checks and shares the draft, takes a code and a dropped file, and refuses a file of a newer format. It prints `wrong: 0` when all is well. Set `NI_CONFIG` to a folder of your own first.

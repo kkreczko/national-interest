@@ -1,0 +1,33 @@
+{
+ "format": 1,
+ "id": "the_jubilee",
+ "kind": "scenario",
+ "name": {
+  "pl": "Jubileusz",
+  "en": "The jubilee"
+ },
+ "about": {
+  "pl": "W nocy skreślono długi wszystkich państw. Ministrowie finansów odetchnęli, a fundusze emerytalne i banki obudziły się bez papierów, które uważały za najpewniejsze na świecie. Prowadzisz Włochy.",
+  "en": "Overnight the debts of all states were struck out. Finance ministers breathed again, while pension funds and banks woke up without the papers they had thought the safest in the world. You lead Italy."
+ },
+ "limits": {
+  "pl": "Sądowe spory wierzycieli o wypłatę nie są symulowane; ich gniew widać w cenie nowych pożyczek i w stratach banków.",
+  "en": "Creditors' lawsuits are not simulated; their anger shows in the price of new loans and in the losses of the banks."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "ITA",
+ "steps": [
+  {
+   "do": "god.debt",
+   "with": {
+    "target": {
+     "world": true
+    },
+    "way": "cancel",
+    "share": 1.0
+   }
+  }
+ ]
+}

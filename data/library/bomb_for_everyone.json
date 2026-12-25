@@ -1,0 +1,43 @@
+{
+ "format": 1,
+ "id": "bomb_for_everyone",
+ "kind": "scenario",
+ "name": {
+  "pl": "Bomba dla każdego",
+  "en": "A bomb for everyone"
+ },
+ "about": {
+  "pl": "Każde państwo świata obudziło się z dwudziestoma głowicami. Małe kraje przestały się bać wielkich, a wielkie zaczęły bać się wszystkich. Czy odstraszanie działa, gdy gra w nie prawie dwieście stolic?",
+  "en": "Every state in the world woke up with twenty warheads. Small countries stopped fearing the great ones, and the great ones began to fear everybody. Does deterrence work when nearly two hundred capitals play it?"
+ },
+ "limits": {
+  "pl": "Kradzież głowicy przez grupę zbrojną i przypadkowy wybuch w magazynie nie są symulowane.",
+  "en": "The theft of a warhead by an armed group and an accidental blast in a depot are not simulated."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "POL",
+ "steps": [
+  {
+   "do": "god.warheads",
+   "with": {
+    "target": {
+     "world": true,
+     "except": [
+      "USA",
+      "RUS",
+      "CHN",
+      "FRA",
+      "GBR",
+      "IND",
+      "PAK",
+      "ISR",
+      "PRK"
+     ]
+    },
+    "count": 20
+   }
+  }
+ ]
+}

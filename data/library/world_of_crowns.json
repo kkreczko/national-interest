@@ -1,0 +1,118 @@
+{
+ "format": 1,
+ "id": "world_of_crowns",
+ "kind": "scenario",
+ "name": {
+  "pl": "Świat koron",
+  "en": "A world of crowns"
+ },
+ "about": {
+  "pl": "Nie ma już prezydentów. W demokracjach panują królowie z rządem z wyborów, gdzie indziej jeden człowiek decyduje o wszystkim. Prowadzisz Polskę, w której na tron wróciła dynastia.",
+  "en": "There are no presidents any more. In democracies monarchs reign with an elected government; elsewhere one person decides everything. You lead Poland, where a dynasty has returned to the throne."
+ },
+ "limits": {
+  "pl": "Małżeństwa dynastyczne i spadki po innych dynastiach nie istnieją w grze; tron przechodzi tylko w obrębie własnego państwa.",
+  "en": "Dynastic marriages and claims to other thrones do not exist in the game; a crown passes only within its own state."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "POL",
+ "steps": [
+  {
+   "do": "god.throne",
+   "with": {
+    "target": {
+     "groups": [
+      "regime:democratic"
+     ],
+     "except": [
+      "GBR",
+      "ESP",
+      "SWE",
+      "NOR",
+      "DNK",
+      "NLD",
+      "BEL",
+      "LUX",
+      "LIE",
+      "MCO",
+      "AND",
+      "JPN",
+      "THA",
+      "MYS",
+      "KHM",
+      "BTN",
+      "LSO",
+      "TON",
+      "SAU",
+      "OMN",
+      "BRN",
+      "SWZ",
+      "ARE",
+      "QAT",
+      "KWT",
+      "BHR",
+      "JOR",
+      "MAR",
+      "CAN",
+      "AUS",
+      "NZL",
+      "VAT"
+     ]
+    },
+    "regime": "constitutional_monarchy",
+    "ruler": "new",
+    "heir": "clear"
+   }
+  },
+  {
+   "do": "god.throne",
+   "with": {
+    "target": {
+     "groups": [
+      "regime:other"
+     ],
+     "except": [
+      "GBR",
+      "ESP",
+      "SWE",
+      "NOR",
+      "DNK",
+      "NLD",
+      "BEL",
+      "LUX",
+      "LIE",
+      "MCO",
+      "AND",
+      "JPN",
+      "THA",
+      "MYS",
+      "KHM",
+      "BTN",
+      "LSO",
+      "TON",
+      "SAU",
+      "OMN",
+      "BRN",
+      "SWZ",
+      "ARE",
+      "QAT",
+      "KWT",
+      "BHR",
+      "JOR",
+      "MAR",
+      "CAN",
+      "AUS",
+      "NZL",
+      "VAT"
+     ]
+    },
+    "regime": "absolute_monarchy",
+    "ruler": "new",
+    "heir": "clear",
+    "age": 50
+   }
+  }
+ ]
+}

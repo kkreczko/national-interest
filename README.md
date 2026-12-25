@@ -14,7 +14,7 @@ The game is played in Polish or English; the language can be switched in the set
 | ![Diplomacy](docs/screenshots/diplomacy.jpg) Relations, treaties and threats, with the war in Ukraine on the map behind. | ![Battle](docs/screenshots/battle.jpg) A battle you command with orders: axis of attack, reserves, artillery. |
 | ![Crisis staff](docs/screenshots/crisis.jpg) The crisis staff: hours on the clock, advisers who disagree, options with uncertain odds. | ![Newspaper](docs/screenshots/newspaper.jpg) The press after a turn, written from what really happened in the simulation. |
 | ![Society](docs/screenshots/society.jpg) Faiths, public health and generations, next to opinion and social groups. | ![Map layer](docs/screenshots/layer.jpg) One of the map layers: religious practice by region. |
-| ![Scenarios](docs/screenshots/scenarios.jpg) Ready-made scenarios: party programmes and the meme plan. | ![Cards](docs/screenshots/cards.jpg) Hover over any figure: what it is made of, what it affects, what you can do, and a card inside a card. |
+| ![Scenarios](docs/screenshots/scenarios.jpg) The library of scenarios: “what if” situations and party programmes. | ![Cards](docs/screenshots/cards.jpg) Hover over any figure: what it is made of, what it affects, what you can do, and a card inside a card. |
 
 ## Installing
 
@@ -136,9 +136,22 @@ The starting year decides the whole world: economies, currencies, blocs, wars in
 - **2022**: after the pandemic, Russian troops gathering on Ukraine's border.
 - **2027**: today, with the freshest data.
 
-### Ready-made scenarios
+### Scenarios
 
-**Scenarios** in the main menu start the game in January 2027 in Poland with a complete political programme taken from real life, written down point by point with its sources in a file of `data/library`:
+**Scenarios** in the main menu start the game from a changed world. The library has 25 “what if” situations (nuclear war in Europe, nuclear war of the world, the brink, a communist America, a world of crowns, the Intermarium, the fall of the dollar, the closed strait, the plague, the year without a summer, everything private, the broken federation, a bomb for everyone, the walls, America goes home, the alliance dissolved, one Europe, the jubilee, the wells run dry, the great trek, truth is dead, the kleptocrat, the empty throne, one Korea, the strait blockaded) and five programmes of real parties. Each says in one line what the simulation does not model. A scenario only sets the starting conditions; everything after the first day is worked out by the simulation.
+
+![The scenario editor](docs/screenshots/editor.jpg)
+
+- **Play**: choose a scenario, choose whom you lead (the suggested state, any other, or nobody at all as an observer) and press Start.
+- **Make**: press New or Edit. An editor game opens with the list of steps under Tools → Scenario. A step is an intervention from the god-mode bar, a decision of a state, or a law in plain words. Steps can be put in order, changed and moved to a later moment: after so many months, or when unemployment, a war or a change of regime makes it true. With “Record what I do” switched on, whatever you do in the editor game is written down as a step. “Trial run” applies everything to a fresh world and shows what cannot be applied and why, and what the first day looks like. If one step fails, the game does not start.
+- **Share**: copy the code to the clipboard or save a file. To receive one, paste the code, open the file or drop it on the window; you see what is inside before you keep it. Your scenarios are plain text files in the folder `scenarios` next to the saves. A saved game can be exported to a file too, but it is far too large for a code.
+- **Ask**: press “From a question” and write a premise in your own words, for example “What if Russia ended the war in Ukraine today, withdrew its troops and held free elections?”. This needs a [language model](#language-models). The model turns the premise into steps, the game checks them, and you see how the model understood you, what it had to assume (you can answer differently and have it drafted again) and what the game cannot do yet. The model sets the conditions and never the outcome. Any step can be changed in the editor before you start.
+
+The file format is described in [docs/DATA.md](docs/DATA.md).
+
+#### Party programmes
+
+The five programmes start in January 2027 in Poland with a complete political programme taken from real life, written down point by point with its sources in a file of `data/library`:
 
 - **Razem in power**: health at 8 per cent of GDP, a 35-hour week, a 75 per cent top tax rate, eight nuclear reactors, the euro.
 - **Konfederacja in power**: no income tax, voluntary social insurance for firms, education vouchers, competing health insurers, out of the Green Deal.
@@ -148,7 +161,7 @@ The starting year decides the whole world: economies, currencies, blocs, wars in
 
 The people in these games are invented as everywhere else; only the programmes are real. Absurd ideas are simulated in earnest: a law can be enforced or not, courts, partners and markets react, and seven months after an unanswered ultimatum the war really starts.
 
-Each scenario can be started in three ways:
+Each programme can be started in three ways:
 
 - **Watch as an observer**: the programme comes into force by decree on day one, the algorithm keeps running Poland, and you watch the years go by. Press End turn (or switch on "Time runs by itself") and follow the top bar, the newspaper and the panels. Law → Programme shows what was done with every point.
 - **Play and push the programme through**: you run Poland and the programme waits in Law → Programme. You submit the bills yourself, need a majority for each, and the president, the court and the street get their say.

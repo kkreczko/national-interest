@@ -81,6 +81,7 @@ impl Hub {
         }
         v
     }
+    pub fn first(&self, task: Task) -> Option<String> { self.order(task).first().map(|p| p.id.clone()) }
     pub fn ready(&self, task: Task) -> bool { !self.order(task).is_empty() }
 
     pub fn ask(&self, task: Task, prefer: Option<&str>, q: &Request) -> Result<Reply, LlmError> {

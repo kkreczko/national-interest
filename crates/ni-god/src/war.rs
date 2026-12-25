@@ -116,8 +116,10 @@ fn launch(w: &mut World, a: &mut Cast) -> Result<(), String> {
     let Some(by) = a.state(w, "by") else { return Ok(()) };
     let scale = a.s("scale").to_string();
     let mut n = 0;
+    let mut struck: Vec<CountryId> = vec![];
     for r in a.aim.regions.clone() {
         let to = w.owner(r);
+        if scale != "tactical" { if struck.contains(&to) { continue; } struck.push(to); }
         if to == by || w.country(by).military.nukes == 0 { continue; }
         let cause = natural(w, "launch", args! {"a" => EntityRef::Country(by), "b" => EntityRef::Country(to)});
         if war::strike(w, a.ctx, by, r, &scale, cause).is_ok_and(|x| x) { n += 1; }

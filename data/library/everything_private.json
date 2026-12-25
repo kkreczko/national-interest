@@ -1,0 +1,41 @@
+{
+ "format": 1,
+ "id": "everything_private",
+ "kind": "scenario",
+ "name": {
+  "pl": "Wszystko prywatne",
+  "en": "Everything private"
+ },
+ "about": {
+  "pl": "Na całym świecie państwo sprzedało wszystko: kolej, szpitale, szkoły, elektrownie i fabryki. Podatki są niskie, a za każdą usługę płaci się z kieszeni. Prowadzisz Polskę i sprawdzasz, kto na tym zyskał.",
+  "en": "All over the world the state has sold everything: railways, hospitals, schools, power plants and factories. Taxes are low and every service is paid out of pocket. You lead Poland and find out who gained."
+ },
+ "limits": {
+  "pl": "Wojsko, policja i sądy zostają państwowe, bo gra nie zna ich prywatnych odpowiedników.",
+  "en": "The army, the police and the courts stay with the state, because the game has no private counterparts for them."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "POL",
+ "steps": [
+  {
+   "do": "god.ownership",
+   "with": {
+    "target": {
+     "world": true
+    },
+    "owner": "private",
+    "what": "everything",
+    "paid": 0.7
+   }
+  },
+  {
+   "law": {
+    "pl": "Podatek VAT 10 procent. Podatek dochodowy 10 procent.",
+    "en": "VAT at 10 per cent. Income tax at 10 per cent."
+   },
+   "by": "POL"
+  }
+ ]
+}

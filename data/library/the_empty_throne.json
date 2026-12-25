@@ -1,0 +1,56 @@
+{
+ "format": 1,
+ "id": "the_empty_throne",
+ "kind": "scenario",
+ "name": {
+  "pl": "Pusty tron",
+  "en": "The empty throne"
+ },
+ "about": {
+  "pl": "Król Arabii Saudyjskiej ma osiemdziesiąt dziewięć lat i nie wskazał następcy, na którego zgodziłby się ród. Lekarze dają mu kilka tygodni. Prowadzisz państwo, w którym każdy książę ma własnych żołnierzy.",
+  "en": "The king of Saudi Arabia is eighty-nine and has not named a successor the family would accept. The doctors give him a few weeks. You lead a state in which every prince has soldiers of his own."
+ },
+ "limits": {
+  "pl": "Władca i ród są zmyśleni. Rada rodziny nie jest osobną instytucją; gra liczy poparcie wojska, służb, elit i duchownych.",
+  "en": "The ruler and the family are invented. The family council is not a separate institution; the game counts the support of the army, the services, the elites and the clergy."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "SAU",
+ "steps": [
+  {
+   "do": "god.throne",
+   "with": {
+    "target": {
+     "states": [
+      "SAU"
+     ]
+    },
+    "regime": "absolute_monarchy",
+    "ruler": "new",
+    "age": 89,
+    "heir": "none"
+   }
+  }
+ ],
+ "timeline": [
+  {
+   "after": 1,
+   "note": {
+    "pl": "Stary król nie żyje.",
+    "en": "The old king is dead."
+   },
+   "steps": [
+    {
+     "do": "god.death",
+     "with": {
+      "target": {
+       "subject": "leader:SAU"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
