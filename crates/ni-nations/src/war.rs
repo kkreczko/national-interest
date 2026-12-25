@@ -1,6 +1,6 @@
 use crate::{diplomacy::*, power::*};
 use ni_core::prelude::*;
-use ni_military::{book::book, nuclear::{self, Blow}};
+use ni_military::{book::{book, holder, side_of}, nuclear::{self, Blow}};
 
 pub fn declare(w: &mut World, ctx: &Ctx, a: CountryId, d: CountryId, goal: &str, targets: Vec<RegionId>, cause: CauseId) {
     if a == d || at_war(w, a, d) { return; }
@@ -94,7 +94,8 @@ pub fn peace_value(w: &World, i: usize, me: CountryId, terms: &str, reparations_
     let s = usize::from(!attacker);
     let d = x.defenders[0];
     let taken = |c: CountryId, by: &[CountryId]| { let c = w.country(c); c.regions.iter().filter(|r| r.occupied_by.is_some_and(|o| by.contains(&o))).map(|r| r.pop.total()).sum::<f64>() / c.population().max(1e-9) };
-    let held = taken(d, &x.attackers) - taken(x.attackers[0], &x.defenders);
+    let own = [me];
+    let held = if attacker { taken(d, if me == x.attackers[0] { &x.attackers } else { &own }) - taken(me, &x.defenders) } else { taken(me, &x.attackers) - taken(x.attackers[0], if me == d { &x.defenders } else { &own }) };
     let trend = x.score / 100.0 * if attacker { 1.0 } else { -1.0 };
     let deal = match (terms, attacker) {
         ("status_quo", true) => 0.1 + 1.2 * held, ("status_quo", false) => -0.15 - 2.2 * held,
@@ -105,16 +106,106 @@ pub fn peace_value(w: &World, i: usize, me: CountryId, terms: &str, reparations_
     };
     vec![("why.exhaustion", 0.95 * x.exhaustion[s]), ("why.war_support", -0.7 * w.info.sway(me).map_or(0.0, |s| s.war_support())), ("why.war_trend", -0.6 * trend), ("why.terms", deal), ("why.reparations", reparations_for_me), ("why.pride", -0.25 - 0.2 * aggression(w, me)), ("why.army_worn", 0.6 * worn(w.country(me))), ("why.nuclear_risk", 1.1 * nuclear::limited(w, x) * (w.date.months_since(x.since) as f64 / 3.0).min(1.0)), ("why.conflict.limited", 1.3 * nuclear::aims(w, x) * (w.date.months_since(x.since) as f64 / 4.0).min(1.0))]
 }
+fn occupied(w: &World, of: CountryId, by: &[CountryId]) -> f64 { let c = w.country(of); c.regions.iter().filter(|r| r.occupied_by.is_some_and(|o| by.contains(&o))).map(|r| r.pop.total()).sum::<f64>() / c.population().max(1e-9) }
+pub fn follows(w: &World, i: usize, me: CountryId, terms: &str) -> Vec<(&'static str, f64)> {
+    let x = &w.wars[i];
+    let (ours, foes) = if x.attackers.contains(&me) { (&x.attackers, &x.defenders) } else { (&x.defenders, &x.attackers) };
+    let mine = strength(w.country(me));
+    let theirs: f64 = foes.iter().map(|c| strength(w.country(*c))).sum();
+    let terms = if terms == "white" { "white" } else { "status_quo" };
+    let mut v = peace_value(w, i, me, terms, 0.0);
+    v.push(("why.leader_quit", 0.3 + 0.3 * (w.diplomacy.score(me, ours[0]) / 100.0).max(0.0)));
+    v.push(("why.alone", 0.5 * (1.0 - (mine / theirs.max(1e-6)).min(1.5))));
+    v
+}
+pub fn released(w: &World, i: usize, leader: CountryId, member: CountryId, terms: &str) -> Vec<(&'static str, f64)> {
+    let x = &w.wars[i];
+    let foes = if x.attackers.contains(&member) { &x.attackers } else { &x.defenders };
+    let ours = if x.attackers.contains(&member) { &x.defenders } else { &x.attackers };
+    let share = strength(w.country(member)) / foes.iter().map(|c| strength(w.country(*c))).sum::<f64>().max(1e-6);
+    let (kept, lost) = (occupied(w, member, ours), occupied(w, leader, &[member]));
+    vec![("why.fewer_foes", 0.2 + 0.5 * share), ("why.terms", if terms == "white" { 2.0 * lost - 1.2 * kept } else { 0.8 * kept - 2.0 * lost })]
+}
+fn holdouts(w: &World, i: usize, terms: &str, winner: CountryId) -> [Vec<CountryId>; 2] {
+    let x = &w.wars[i];
+    [&x.attackers, &x.defenders].map(|side| side.iter().skip(1).copied().filter(|m| {
+        if !w.country(*m).alive() || side.contains(&winner) && matches!(terms, "capitulation" | "puppet") { return false; }
+        answers_himself(w, *m) || sum(&follows(w, i, *m, terms)) <= 0.0
+    }).collect())
+}
+fn carry(w: &mut World, i: usize, stay: [Vec<CountryId>; 2]) -> usize {
+    let x = w.wars[i].clone();
+    let [a, d] = stay;
+    let attackers = if a.is_empty() { x.attackers.clone() } else { a };
+    let defenders = if d.is_empty() { x.defenders.clone() } else { d };
+    let targets = x.targets.iter().copied().filter(|r| defenders.contains(&w.owner(*r))).collect();
+    let n = w.wars.len();
+    let next = War { name: String::new(), attackers, defenders, targets, score: 0.0, losses: [0.0; 2], civilian: 0.0, front: vec![], until: None, outcome: None, ..x };
+    let both = |ends: &[RegionId; 2], w: &World| side_of(&next, holder(w, ends[0])) == Some(0) && side_of(&next, holder(w, ends[1])) == Some(1);
+    let kept: Vec<u32> = w.warfare.sectors.iter().filter(|s| s.war == i as u32 && both(&s.ends, w)).map(|s| s.id).collect();
+    let land: Vec<RegionId> = w.warfare.gains.iter().filter(|(r, h)| h.war == i as u32 && side_of(&next, holder(w, **r)) == Some(1 - h.side as usize)).map(|g| *g.0).collect();
+    for s in w.warfare.sectors.iter_mut().filter(|s| kept.contains(&s.id)) { s.war = n as u32; }
+    for r in land { if let Some(h) = w.warfare.gains.get_mut(&r) { h.war = n as u32; } }
+    for b in w.warfare.battles.iter_mut().filter(|b| b.active() && kept.contains(&b.sector)) { b.war = n as u32; }
+    for c in w.countries.iter_mut().filter(|c| side_of(&next, c.id).is_none()) { idle(c, &kept); }
+    w.wars.push(next);
+    n
+}
+fn idle(c: &mut Country, sectors: &[u32]) {
+    for u in c.forces.units.iter_mut().filter(|u| u.sector.is_some_and(|s| sectors.contains(&s))) { u.battle = None; u.sector = None; if u.duty != Duty::Forming { u.duty = Duty::Reserve; } }
+}
+pub fn leave(w: &mut World, i: usize, me: CountryId, terms: &str) {
+    let Some(x) = w.wars.get(i).filter(|x| x.until.is_none()).cloned() else { return };
+    let side = usize::from(x.defenders.contains(&me));
+    let (ours, foes) = if side == 0 { (&x.attackers, &x.defenders) } else { (&x.defenders, &x.attackers) };
+    if !ours.contains(&me) { return; }
+    let (lead, foe) = (ours[0], foes[0]);
+    if lead == me { settle(w, i, terms, foe, 0.0); return; }
+    if terms == "white" {
+        for r in &mut w.country_mut(me).regions { if r.occupied_by.is_some_and(|o| foes.contains(&o)) { r.occupied_by = None; } }
+        for f in foes { for r in &mut w.country_mut(*f).regions { if r.occupied_by == Some(me) { r.occupied_by = None; } } }
+    }
+    let z = &mut w.wars[i];
+    if side == 0 { z.attackers.retain(|c| *c != me); } else { z.defenders.retain(|c| *c != me); }
+    let front: Vec<u32> = w.warfare.sectors.iter().filter(|s| s.war == i as u32).map(|s| s.id).collect();
+    idle(w.country_mut(me), &front);
+    if wars_of(w, me).next().is_none() { w.country_mut(me).military.mobilization = 0; }
+    let cause = w.cause(Some(me), "cause.peace", args! {"a" => cref(me), "b" => cref(foe)}, false);
+    for f in foes { shift(w, me, *f, 8.0, 0.0); }
+    shift(w, me, lead, -12.0, 0.4);
+    sign(w, me, foe, TreatyKind::NonAggression, false, Some(60));
+    w.emit(Event::new("war_left", 74.0).country(me).country(foe).country(lead).cause(cause).args(args! {"country" => cref(me), "foe" => cref(foe), "side" => cref(lead), "terms" => format!("#peace.{terms}")}));
+}
 pub fn settle(w: &mut World, i: usize, terms: &str, winner: CountryId, reparations: f64) {
     if w.wars.get(i).is_none_or(|x| x.until.is_some()) { return; }
-    let x = w.wars[i].clone();
+    let stay = holdouts(w, i, terms, winner);
+    conclude(w, i, terms, winner, reparations, stay);
+}
+pub fn conclude(w: &mut World, i: usize, terms: &str, winner: CountryId, reparations: f64, stay: [Vec<CountryId>; 2]) {
+    if w.wars.get(i).is_none_or(|x| x.until.is_some()) { return; }
+    let mut x = w.wars[i].clone();
     let (a, d) = (x.attackers[0], x.defenders[0]);
+    let on = !stay[0].is_empty() || !stay[1].is_empty();
+    if on {
+        let gone = [stay[0].clone(), stay[1].clone()];
+        let n = carry(w, i, stay);
+        x.attackers.retain(|c| !gone[0].contains(c));
+        x.defenders.retain(|c| !gone[1].contains(c));
+        for (s, list) in gone.iter().enumerate() { for m in list {
+            let foe = if s == 0 { w.wars[n].defenders[0] } else { w.wars[n].attackers[0] };
+            if answers_himself(w, *m) { offer(w, foe, *m, OfferKind::Peace { war: n as u32, terms: if terms == "white" { "white" } else { "status_quo" }.into(), reparations: 0.0 }); }
+        } }
+        let (p, q) = (w.wars[n].attackers[0], w.wars[n].defenders[0]);
+        let cause = x.cause;
+        w.emit(Event::new("war_goes_on", 76.0).country(p).country(q).cause(cause).args(args! {"a" => cref(p), "b" => cref(q), "first" => cref(a), "second" => cref(d)}));
+    }
     let (today, cause) = (w.date, w.cause(Some(winner), "cause.peace", args! {"a" => cref(a), "b" => cref(d)}, false));
     w.wars[i].until = Some(today);
     w.wars[i].outcome = Some(terms.into());
     w.wars[i].front.clear();
     cease(w, i);
-    if terms == "cession" { for (by, of) in [(&x.attackers, &x.defenders), (&x.defenders, &x.attackers)] { let list = crate::territory::spoils(w, by, of); crate::territory::ceded(w, list, by[0], cause); for c in of { let c = w.country_mut(*c); let seat = c.capital; for r in &mut c.regions { if r.id == seat && r.occupied_by.is_some_and(|o| by.contains(&o)) { r.occupied_by = None; } } } } }
+    if terms == "cession" { for (by, of) in [(&x.attackers, &x.defenders), (&x.defenders, &x.attackers)] { let list = crate::territory::spoils(w, by, of); crate::territory::ceded(w, list, by[0], cause); } }
+    if matches!(terms, "cession" | "status_quo") { for (by, of) in [(&x.attackers, &x.defenders), (&x.defenders, &x.attackers)] { for c in of { let c = w.country_mut(*c); let seat = c.capital; for r in &mut c.regions { if r.id == seat && r.occupied_by.is_some_and(|o| by.contains(&o)) { r.occupied_by = None; } } } } }
     if terms != "status_quo" && terms != "cession" { for c in &x.attackers { for r in &mut w.country_mut(*c).regions { if r.occupied_by.is_some_and(|o| x.defenders.contains(&o)) { r.occupied_by = None; } } } }
     if terms == "puppet" {
         for r in &mut w.country_mut(d).regions { if r.occupied_by.is_some_and(|o| x.attackers.contains(&o)) { r.occupied_by = None; } }
@@ -131,11 +222,12 @@ pub fn settle(w: &mut World, i: usize, terms: &str, winner: CountryId, reparatio
     if terms == "white" { for r in &mut w.country_mut(d).regions { if r.occupied_by.is_some_and(|o| x.attackers.contains(&o)) { r.occupied_by = None; } } }
     if terms == "capitulation" {
         if winner == a {
-            for r in &mut w.country_mut(d).regions { r.occupied_by = if x.targets.contains(&r.id) || (x.goal == "regions" && x.targets.is_empty() && r.occupied_by.is_some()) { Some(a) } else { None }; }
+            let seat = w.country(d).capital;
+            for r in &mut w.country_mut(d).regions { r.occupied_by = if x.targets.contains(&r.id) || (x.goal == "regions" && x.targets.is_empty() && r.id != seat && r.occupied_by.is_some()) { Some(a) } else { None }; }
             let list = if x.targets.is_empty() { crate::territory::spoils(w, &[a], &[d]) } else { crate::territory::held(w, &[a], &[d]) };
             crate::territory::ceded(w, list, a, cause);
             disarm(w.country_mut(d), 0.4);
-        } else { for r in &mut w.country_mut(d).regions { r.occupied_by = None; } }
+        } else { for r in &mut w.country_mut(d).regions { if r.occupied_by.is_some_and(|o| x.attackers.contains(&o)) { r.occupied_by = None; } } }
         let loser = if winner == a { d } else { a };
         w.impact(cref(loser), -0.8, 0.0, cause);
     }

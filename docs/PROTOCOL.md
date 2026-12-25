@@ -216,7 +216,7 @@ God mode, group "Diseases": `god.outbreak {disease, share}`, `god.eradicate {dis
 `span` (length of a cohort in years), `cohorts[{born, until, age[2], size, weight` (voting weight)`, views, trust, protest, marks[{kind, name, text, weight, year, about, estimated}], foes[{country, name, feeling}], votes[{party, name, share, color}]}]`, `feelings[{country, name, feeling, relation}]` (attitude of the whole society), `live[{year, kind, name, weight}]` (experiences lived through during the game).
 
 ### Refugees (`society.refuge {country}`)
-People flee regions that become dangerous: fighting and city strikes (`Region.damage`), occupation, riots, religious persecution and sectarian violence (the faith module), and economic collapse. Danger counts only as the rise above the state of the region at the start of the game, so a war that is already running at the start does not restart the exodus; it is the deterioration that moves people. Those who can stay in the country go to its calmest regions, the rest cross the border.
+People flee regions that become dangerous: fighting and city strikes (`Region.damage`), occupation, riots, religious persecution and sectarian violence (the faith module), and economic collapse. Danger counts only as the rise above the state of the region at the start of the game, so a war that is already running at the start does not restart the exodus; it is the deterioration that moves people. Killing moves people by itself, in proportion to the deaths in the region (`Warfare.blood`), whoever fights there, and lost harvests push a small part of the farmers out, nine in ten of them within the country. Those who can stay in the country go to its calmest regions, the rest cross the border.
 
 Fields: `displaced` (internally displaced, thousands), `abroad` (our people who fled abroad), `guests` (refugees hosted here), `strain` 0–1 (social tension over hosting them), `closed` 0–1 (how tightly the border is shut to refugees), `camps` 0–1 (level of support spending), `cost` (last month's bill), `left_year`, `came_year`, `back_year` (yearly rates), `hosted[{country, name, people}]` and `ours[{country, name, people}]` (stocks by origin and by host), `danger[{region, name, danger}]` (the most dangerous regions of this country).
 
@@ -464,6 +464,8 @@ A dispute: `by, holder, region, kind (land, sea, water, rivalry, backing), weigh
 Actions: `conflict.strategy {approach: contain|force|hearts, hearts?, effort?}`, `conflict.militia {level}`, `conflict.amnesty {months}`, `conflict.offer {movement, terms: ceasefire|power_sharing|autonomy|independence}`, `conflict.hire {men}`, `conflict.dismiss {movement}`, `conflict.back {movement, money?, arms?, training?, haven?}` (secret), `conflict.cut {movement}` (secret), `conflict.troops {movement, men}` (0 brings them home), `conflict.expose {movement, country}`, `conflict.clash {country, scale: probe|strike}`, `conflict.calm {country}`.
 
 Card topics: `conflict.risk`, `conflict.toll`, `conflict.held`.
+
+Peace in a coalition: `nations.peace {country, terms}` may be sent by any member of a war to the leader of the other side (or by a leader to any member). Between two leaders it ends the war as before; otherwise it is a separate peace of that member and only `status_quo` and `white` are possible. Events: `war_left` (a member left the war), `war_goes_on` (the leaders made peace, others fight on; the war continues under a new id with the same start). A player whose leader made peace gets an offer of `peace` in `diplomacy.offers`.
 
 ## Army and war (`military.*`)
 

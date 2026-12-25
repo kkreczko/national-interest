@@ -11,7 +11,7 @@ pub fn pact(w: &mut World, a: CountryId, b: CountryId, kind: TreatyKind, on: boo
     if on { diplomacy::sign(w, a, b, kind, false, None); }
     else { w.diplomacy.treaties.retain(|t| !(t.kind == kind && t.members.len() == 2 && t.members.contains(&a) && t.members.contains(&b))); diplomacy::shift(w, a, b, -12.0, 0.6); }
 }
-pub fn end(w: &mut World, i: usize, terms: &str, winner: CountryId) { war::settle(w, i, terms, winner, 0.0); }
+pub fn end(w: &mut World, i: usize, terms: &str, winner: CountryId) { war::conclude(w, i, terms, winner, 0.0, [vec![], vec![]]); }
 pub fn shut(w: &mut World, ctx: &Ctx, by: CountryId, on: CountryId, matter: Lane, level: Bar, months: i32) -> Result<(), String> {
     let mut o = BorderOrder::new(by, Some(on), matter, level, w.date, "decision");
     if months > 0 { o.until = Some(w.date.plus(months)); }
