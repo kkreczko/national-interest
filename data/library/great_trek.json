@@ -11,8 +11,8 @@
   "en": "Heat and drought are emptying whole lands from the Sahel to the Indus. Rivers run dry, fields crack and hundreds of millions of people look north. You lead Italy, the first shore on the other side of the sea."
  },
  "limits": {
-  "pl": "Uchodźcy wędrują między państwami jako liczby w regionach; gra nie śledzi obozów po drodze ani pojedynczych łodzi.",
-  "en": "Refugees move between states as numbers in regions; the game does not follow camps on the way or single boats."
+  "pl": "Susza sama prawie nikogo w grze nie rusza z miejsca, dlatego trzy fale uchodźców są zapisane w scenariuszu. Ludzie wędrują jako liczby w regionach; nie widać obozów po drodze ani pojedynczych łodzi.",
+  "en": "Drought alone moves almost nobody in the game, so three waves of refugees are written into the scenario. People move as numbers in regions; camps on the way and single boats are not shown."
  },
  "author": "National Interest",
  "start": 2027,
@@ -106,9 +106,88 @@
     "change": -0.5,
     "months": 120
    }
+  },
+  {
+   "do": "god.move_people",
+   "with": {
+    "target": {
+     "states": [
+      "MLI",
+      "NER",
+      "TCD",
+      "SDN",
+      "BFA",
+      "SEN",
+      "MRT",
+      "ERI",
+      "ETH",
+      "SOM",
+      "PAK",
+      "IRQ",
+      "SYR",
+      "YEM",
+      "AFG",
+      "IRN"
+     ]
+    },
+    "to": {
+     "states": [
+      "ITA",
+      "ESP",
+      "GRC",
+      "FRA",
+      "DEU"
+     ]
+    },
+    "share": 0.005
+   }
   }
  ],
  "timeline": [
+  {
+   "after": 8,
+   "note": {
+    "pl": "Na północ rusza druga, większa fala.",
+    "en": "A second, larger wave sets out for the north."
+   },
+   "steps": [
+    {
+     "do": "god.move_people",
+     "with": {
+      "target": {
+       "states": [
+        "MLI",
+        "NER",
+        "TCD",
+        "SDN",
+        "BFA",
+        "SEN",
+        "MRT",
+        "ERI",
+        "ETH",
+        "SOM",
+        "PAK",
+        "IRQ",
+        "SYR",
+        "YEM",
+        "AFG",
+        "IRN"
+       ]
+      },
+      "to": {
+       "states": [
+        "ITA",
+        "ESP",
+        "GRC",
+        "FRA",
+        "DEU"
+       ]
+      },
+      "share": 0.01
+     }
+    }
+   ]
+  },
   {
    "after": 14,
    "note": {
@@ -116,6 +195,41 @@
     "en": "The rains failed for a second year."
    },
    "steps": [
+    {
+     "do": "god.move_people",
+     "with": {
+      "target": {
+       "states": [
+        "MLI",
+        "NER",
+        "TCD",
+        "SDN",
+        "BFA",
+        "SEN",
+        "MRT",
+        "ERI",
+        "ETH",
+        "SOM",
+        "PAK",
+        "IRQ",
+        "SYR",
+        "YEM",
+        "AFG",
+        "IRN"
+       ]
+      },
+      "to": {
+       "states": [
+        "ITA",
+        "ESP",
+        "GRC",
+        "FRA",
+        "DEU"
+       ]
+      },
+      "share": 0.015
+     }
+    },
     {
      "do": "god.weather",
      "with": {

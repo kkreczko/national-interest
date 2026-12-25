@@ -17,7 +17,7 @@ fn live(d: Arc<GameData>, s: &Scenario) -> Result<(), String> {
     if let Some(x) = scenario::first_trouble(&r) { return Err(x); }
     e.paranoid = true;
     if let Some(c) = run.lead { e.world.country_mut(c).controller = Controller::Player { player: 1 }; }
-    for m in 1..=12 {
+    for m in 1..=std::env::var("NI_MONTHS").ok().and_then(|x| x.parse().ok()).unwrap_or(12) {
         let from = e.world.events.last().map_or(0, |x| x.id);
         e.step_month(&[]);
         if std::env::var("NI_TRACE").is_ok() { for n in e.world.events.iter().filter(|n| n.id > from && ["peace", "capitulation", "war_joined"].contains(&n.key.as_str())) { println!("{}: month {m}: {} {} {:?}", s.id, n.key, serde_json::json!(n.args), n.countries.iter().map(|c| e.data.countries.get(c.i()).map_or("?", |c| c.iso3.as_str())).collect::<Vec<_>>()); } }
@@ -29,7 +29,7 @@ fn live(d: Arc<GameData>, s: &Scenario) -> Result<(), String> {
         e.check()?;
         e.world.borders()?;
     }
-    println!("{}: a year later: {}, moments left {} ({:.0} s)", s.id, tell(&e, run.lead), run.waiting.len(), t.elapsed().as_secs_f64());
+    println!("{}: at the end: {}, moments left {} ({:.0} s)", s.id, tell(&e, run.lead), run.waiting.len(), t.elapsed().as_secs_f64());
     Ok(())
 }
 fn shelf_part(n: usize) {
