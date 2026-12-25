@@ -57,6 +57,22 @@ fn blocs_borders_and_money_match_the_date() {
     }
 }
 
+const OCCUPIED: [(i32, &[&str]); 5] = [(2000, &[]), (2008, &[]), (2014, &[]), (2022, &["UKR-CRI"]), (START_YEAR, &["UKR-CRI", "UKR-DON", "UKR-LUH"])];
+
+#[test]
+fn nobody_begins_more_occupied_than_history_says() {
+    for (y, known) in OCCUPIED {
+        let d = load(y);
+        let mut e = ni_server::new_engine(d.clone(), 5, "pl");
+        let taken = |w: &World| -> std::collections::BTreeSet<String> { w.countries.iter().flat_map(|c| &c.regions).filter(|r| r.occupied_by.is_some()).map(|r| d.regions[r.id.i()].id.clone()).collect() };
+        assert_eq!(taken(&e.world), known.iter().map(|x| x.to_string()).collect(), "{y}");
+        for c in e.world.countries.iter().filter(|c| c.alive() && !c.regions.is_empty()) { assert!(c.regions.iter().any(|r| r.occupied_by.is_none()), "{y}: {} begins wholly occupied", c.iso3); }
+        for x in &e.world.wars { for (r, share) in &x.front { assert!(*share < 1.0, "{y}: {}", d.regions[r.i()].id); } }
+        for _ in 0..12 { e.step_month(&[]); }
+        for c in e.world.countries.iter().filter(|c| c.alive() && !c.regions.is_empty()) { assert!(c.regions.iter().any(|r| r.occupied_by.is_none()), "{y}: {} is wholly occupied after a year", c.iso3); }
+    }
+}
+
 #[test]
 fn today_ignores_the_scenarios() {
     let (a, b) = (load(START_YEAR), Arc::new(GameData::load(&load(START_YEAR).root).unwrap()));

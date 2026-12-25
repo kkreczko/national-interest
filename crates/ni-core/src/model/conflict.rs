@@ -51,6 +51,7 @@ pub struct Movement {
     pub gang: Option<GangId>, pub parent: Option<u32>, pub country: Option<CountryId>, pub war: Option<u32>, pub claimed: Option<Date>, pub warned: u8,
     pub ended: Option<Date>, pub end: Option<End>, pub cause: CauseId, pub toll0: f64,
     pub tilt: f64, pub room: f64, pub lean: f64, pub grip: f64, pub grudge: f64,
+    pub tempo: f64, pub beaten: f64, pub spent: bool,
 }
 impl Movement {
     pub fn alive(&self) -> bool { self.phase.alive() }
