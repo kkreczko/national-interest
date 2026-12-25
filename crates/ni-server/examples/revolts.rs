@@ -43,6 +43,9 @@ fn hearings(w: &World, years: i32) {
         println!("  bills of the government in committee: amended {}, held back {}, advised against {}; other bills stopped {}; laws passed {}, rejected {}", sum("politics.bill_amended"), sum("politics.bill_delayed"), sum("politics.bill_advised"), sum("politics.bill_buried"), sum("politics.law_passed"), sum("politics.law_rejected"));
         println!("  {}", list.iter().zip(&opened).filter(|x| *x.1 > 0).map(|(c, n)| format!("{} {n}", c.iso3)).collect::<Vec<_>>().join(", "));
     }
+    let mut sources = std::collections::BTreeMap::<(String, bool), usize>::new();
+    for e in w.events.iter().filter(|e| e.key.starts_with("politics.inquiry_") && ["opened", "refused", "party", "service"].iter().any(|k| e.key.ends_with(k))) { *sources.entry((e.args.get("matter").and_then(Value::as_str).unwrap_or("").replace("#inquiry.", ""), !e.key.ends_with("refused"))).or_default() += 1; }
+    println!("  matters, opened or refused: {}", sources.iter().map(|(k, n)| format!("{} {} {n}", k.0, if k.1 { "opened" } else { "refused" })).collect::<Vec<_>>().join(", "));
     let mut found = std::collections::BTreeMap::<String, usize>::new();
     for e in w.events.iter().filter(|e| e.key == "politics.inquiry_report") { *found.entry(format!("{} {}", e.args.get("matter").and_then(Value::as_str).unwrap_or(""), e.args.get("finding").and_then(Value::as_str).unwrap_or(""))).or_default() += 1; }
     println!("  findings: {found:?}");
