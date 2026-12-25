@@ -23,6 +23,8 @@ pub fn lever_name(w: &World, data: &GameData, lang: &str, lever: &str) -> String
     if tail.is_empty() { head } else { format!("{head}: {}", tail.join(", ")) }
 }
 
+fn aim(k: &str) -> String { format!("goalname.{}", if k == "wealth" { "purse" } else { k }) }
+
 impl Q<'_> {
     fn t(&self, key: &str) -> String { self.ctx.data.text(self.lang, key).to_string() }
     fn b(&self) -> &Cabinet { &self.co().politics.cabinet }
@@ -34,7 +36,7 @@ impl Q<'_> {
         out.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
         out
     }
-    fn reasons(&self, v: &BTreeMap<String, f64>) -> Vec<Value> { self.worth(v).into_iter().take(5).map(|(k, x)| json!({"key": k, "text": self.t(&format!("goalname.{k}")), "value": x})).collect() }
+    fn reasons(&self, v: &BTreeMap<String, f64>) -> Vec<Value> { self.worth(v).into_iter().take(5).map(|(k, x)| json!({"key": k, "text": self.t(&aim(&k)), "value": x})).collect() }
     fn person(&self, p: Option<PersonId>) -> Value {
         p.filter(|p| p.i() < self.w.people.len()).map_or(Value::Null, |p| { let x = self.w.person(p); json!({"id": p, "ref": E::Person(p), "name": x.called(self.lang), "face": x.face, "female": x.female, "born": x.born, "age": x.age(self.w.date)}) })
     }
@@ -127,7 +129,7 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
     let c = w.country(ask.country);
     let b = &c.politics.cabinet;
     let q = Q { w, ctx, c: ask.country, lang: ask.lang, all: ask.viewer.omniscient && ask.viewer.country.is_none() };
-    let parts = |v: &BTreeMap<String, f64>| q.worth(v).into_iter().map(|(k, x)| CardPart::new(format!("#goalname.{k}"), x)).collect::<Vec<_>>();
+    let parts = |v: &BTreeMap<String, f64>| q.worth(v).into_iter().map(|(k, x)| CardPart::new(format!("#{}", aim(&k)), x)).collect::<Vec<_>>();
     let whom = |card: Card, p: Option<PersonId>| match p { Some(p) => card.told("#card.holder", format!("@{}", E::Person(p)), ""), None => card };
     let id: Option<u32> = ask.item.parse().ok();
     Some(match ask.concept {
