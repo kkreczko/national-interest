@@ -1,0 +1,56 @@
+use crate::{body, plague, remedy};
+use ni_core::prelude::*;
+
+pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
+    let c = w.country(ask.country);
+    let b = &c.society.ills.body;
+    if ask.concept == "pathogen" {
+        let g = w.plagues.list.iter().find(|g| g.id.to_string() == ask.item || g.name == ask.item)?;
+        if g.known.is_none() && !ask.viewer.omniscient { return None; }
+        let step = |d: Option<Date>| d.map_or("#pathogen.not_yet".to_string(), |d| format!("{}-{:02}", d.year(), d.month()));
+        return Some(Card::words(format!("{} ({})", g.name, ctx.data.text(ask.lang, &format!("plague.{}", g.kind)))).fact("#concept.pathogen_knowledge", g.lore, "percent0", "pathogen_knowledge").fact("#pathogen.dead", g.dead, "people", "").fact("#pathogen.dosed", g.world_dosed, "percent0", "").told("#pathogen.genome", step(g.genome), "").told("#pathogen.test", step(g.test), "").told("#pathogen.trial", step(g.trial), "").told("#pathogen.vaccine", step(g.vaccine), "").told("#pathogen.drug", step(g.drug), ""));
+    }
+    if ask.concept == "pathogen_knowledge" { return w.plagues.list.iter().filter(|g| g.known.is_some() && g.over.is_none()).max_by(|x, y| x.new.total_cmp(&y.new)).map(|g| Card::of(g.lore).fact("#card.pathogen_error", 0.75 * (1.0 - g.lore), "percent0", "")); }
+    if ask.concept == "health_accord" { let a = &w.plagues.accord; return Some(Card::of(a.teeth).fact("#card.pact_members", a.members.len() as f64, "number", "").fact("#card.pact_fund", a.fund, "usd", "").fact("#card.pact_doses", crate::pact::doses(w), "percent0", "")); }
+    if !b.ready || b.load.len() < 10 { return None; }
+    let people = c.population().max(1e-9);
+    let per = |x: f64| x / people * 1e5;
+    let at = |k: &str, list: &[&str]| list.iter().position(|x| *x == k);
+    Some(match ask.concept {
+        "life_expectancy" => {
+            let mut parts: Vec<(usize, f64)> = (0..9).map(|q| (q, -0.095 * b.dead[q] / people * 1000.0 * (1.0 - 1.0 / b.risk[q].max(0.05)) * if q == 7 || q == 6 { 3.0 } else { 1.2 })).collect();
+            parts.retain(|x| x.1.abs() > 0.01);
+            Card::of(b.life).fact("#card.life_start", b.life0, "number1", "").fact("#concept.healthy_life", b.healthy, "number1", "healthy_life").fact("#card.life_calm", b.calm, "number1", "").parts(parts.into_iter().map(|(q, x)| CardPart::new(format!("#cause_of_death.{}", CAUSES[q]), x).topic(format!("death_cause.{}", CAUSES[q]))))
+        }
+        "healthy_life" => Card::of(b.healthy).fact("#concept.life_expectancy", b.life, "number1", "life_expectancy"),
+        "death_cause.*" => {
+            let q = at(ask.item, &CAUSES)?;
+            let mut why: Vec<(usize, f64)> = b.why.get(q)?.iter().copied().enumerate().filter(|x| x.1.abs() > 0.004).collect();
+            why.sort_by(|x, y| y.1.abs().total_cmp(&x.1.abs()));
+            Card::of(per(b.dead[q])).fact("#card.deaths_year", b.dead[q], "people", "").parts(why.into_iter().take(6).map(|(r, x)| CardPart::new(format!("#health_risk.{}", RISKS[r]), x.exp() - 1.0).topic(format!("health_risk.{}", RISKS[r])).unit("signed")))
+        }
+        "health_risk.*" => {
+            let r = at(ask.item, &RISKS)?;
+            let card = Card::of(b.now[r] - 1.0);
+            match r { 0 => card.fact("#card.smokers", b.fact("smoke") * b.now[0], "percent", ""), 1 => card.fact("#card.litres", b.fact("alcohol") * b.now[1], "number1", ""), 2 => card.fact("#card.diabetics", b.fact("diabetes") * b.now[2], "percent", ""), 3 => card.fact("#card.dust", b.fact("pm25") * b.now[3], "number1", ""), 5 => card.fact("#concept.medics", b.medics - 1.0, "signed", "medics"), 7 => card.fact("#concept.suicides", per(b.suicides), "number1", "suicides"), _ => card }
+        }
+        "mental_illness" => {
+            let sizes: Vec<f64> = (0..10).map(|k| c.regions.iter().map(|r| r.groups[k].size).sum()).collect();
+            let all = sizes.iter().sum::<f64>().max(1e-9);
+            let mut card = Card::of(b.mind.iter().zip(&sizes).map(|(m, s)| m * s).sum::<f64>() / all).fact("#card.long_jobless", b.long, "percent", "unemployment").fact("#concept.suicides", per(b.suicides), "number1", "suicides");
+            for (k, m) in b.mind.iter().enumerate() { if sizes[k] / all > 0.02 { card = card.fact(&format!("#group.{}", GroupKind::ALL[k].id()), *m, "percent", ""); } }
+            card
+        }
+        "suicides" => Card::of(per(b.suicides)).fact("#card.deaths_year", b.suicides, "people", "").fact("#concept.unemployment", c.econ.m.unemployment, "percent", "unemployment").fact("#card.long_jobless", b.long, "percent", ""),
+        "hunger" => Card::of(b.lacking).fact("#card.hungry_start", b.lacking0, "percent", "").fact("#card.kcal", b.eaten, "number", "").fact("#card.kcal_start", b.fact("kcal"), "number", "").fact("#card.starved", b.starved, "people", ""),
+        "medics" => Card::of(b.medics - 1.0).fact("#card.trainees", b.trainees - 1.0, "signed", "").fact("#card.need", b.need - 1.0, "signed", ""),
+        "unfit" => Card::of(b.unfit).fact("#card.sick_days", b.sick, "percent", "").fact("#card.recruits", body::fitness(c) - 1.0, "signed", ""),
+        "health_tool.*" => { let i = at(ask.item, &CARE)?; Card::of(b.tools[i]).fact("#card.level_start", b.tools0[i], "percent0", "").fact("#card.tool_cost", body::cost(i) * b.tools[i], "rate", "") }
+        "known_disease.*" => {
+            let s = c.society.ills.known.get(at(ask.item, &KNOWN)?)?;
+            Card::of(s.cases / people * 1e5).fact("#card.cases_year", s.cases, "people", "").fact("#card.deaths_year", s.dead, "people", "").fact("#card.cover", s.cover, "percent0", "").fact("#card.campaign", if s.until > w.date { s.effort } else { 0.0 }, "percent0", "")
+        }
+        "vaccine_share" => Card::of(remedy::makers(w)[c.id.i()]).fact("#card.plant", c.society.response.plant, "signed", "").fact("#card.race_months", plague::race_months(c), "months", ""),
+        _ => return None,
+    })
+}

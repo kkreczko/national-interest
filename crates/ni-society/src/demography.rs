@@ -1,40 +1,33 @@
 use crate::{P, program};
 use ni_core::prelude::*;
 
-const DEATH: [f64; AGE_BANDS] = [0.0045, 0.0004, 0.0004, 0.0008, 0.0012, 0.0015, 0.0018, 0.0024, 0.0035, 0.0054, 0.0085, 0.013, 0.02, 0.031, 0.049, 0.08, 0.16];
 const BIRTH: [f64; 7] = [0.05, 0.18, 0.29, 0.27, 0.15, 0.05, 0.01];
 
-fn expected(c: &Country) -> (f64, f64) {
-    let (mut b, mut d) = (0.0, 0.0);
-    for r in &c.regions {
-        for (i, a) in r.pop.ages.iter().enumerate() {
-            let n: f64 = a.iter().sum();
-            d += n * DEATH[i];
-            if let Some(k) = i.checked_sub(3).and_then(|k| BIRTH.get(k)) { b += n * 0.49 * k / 5.0; }
-        }
-    }
-    (b, d)
+fn expected(c: &Country) -> f64 {
+    let mut b = 0.0;
+    for r in &c.regions { for (a, k) in r.pop.ages[3..].iter().zip(BIRTH) { b += a.iter().sum::<f64>() * 0.49 * k / 5.0; } }
+    b
 }
-pub fn init(c: &mut Country, d: &CountryDef, p: &P) {
-    let (b, x) = expected(c);
+pub fn init(c: &mut Country, data: &GameData, d: &CountryDef, p: &P, now: Date) {
+    let b = expected(c);
     let pop = c.population();
     c.society.birth_k = d.ind("birth_rate") * pop / b.max(1e-9) / birth_climate(c, p);
-    c.society.death_k = d.ind("death_rate") * pop / x.max(1e-9) / death_climate(c, p, 0.0);
+    crate::body::init(c, data, Some(d), now);
+    let dead: f64 = c.society.ills.body.dead.iter().sum();
     c.society.migration = d.ind("net_migration") / 1000.0;
     c.society.foreign_born = (0.02 + d.ind("gdp_pc_ppp") / 500_000.0).min(0.2);
-    let k = (b * c.society.birth_k * birth_climate(c, p), x * c.society.death_k * death_climate(c, p, 0.0));
+    let k = (b * c.society.birth_k * birth_climate(c, p), dead);
     for r in &mut c.regions { let s = r.pop.total() / pop.max(1e-9); r.pop.births_y = k.0 * s; r.pop.deaths_y = k.1 * s; r.pop.migration_y = c.society.migration * s; }
 }
 fn birth_climate(c: &Country, p: &P) -> f64 {
     let housing = c.regions.iter().map(|r| r.econ.housing).sum::<f64>() / c.regions.len().max(1) as f64;
     (1.0 + 0.45 * p.get(c, "child_benefit") + 6.0 * program(c, "family").0 + 0.15 * (housing - 1.0).clamp(-0.6, 0.4) + 0.2 * (c.society.mood - 0.5) - 0.5 * (c.econ.m.unemployment - 0.06).clamp(0.0, 0.3) + c.institutions.effect("births")).clamp(0.45, 1.4)
 }
-fn death_climate(c: &Country, p: &P, damage: f64) -> f64 {
-    (1.7 - 0.86 * c.society.health + 0.8 * damage - 0.06 * (p.get(c, "public_health") - 0.5)).clamp(0.5, 3.0)
-}
+fn ruin(damage: f64) -> f64 { 1.0 + 0.9 * damage }
 
 pub fn month(c: &mut Country, p: &P) {
-    let (bk, dk) = (c.society.birth_k * birth_climate(c, p), c.society.death_k);
+    let (bk, dk) = (c.society.birth_k * birth_climate(c, p) * (1.0 - 0.8 * crate::hunger::excess(c)).max(0.2), c.society.death_k);
+    let rates = crate::body::rates(&c.society.ills.body);
     let g = |k| p.get(c, k);
     let edu_money = (g("spend_education") / 0.045).clamp(0.2, 2.2).powf(0.35);
     let quality = c.society.education;
@@ -45,14 +38,14 @@ pub fn month(c: &mut Country, p: &P) {
     let tech = (0.16 + 0.3 * g("engineering_focus") + (30.0 * program(c, "stem").0).min(0.15)) * (0.6 + women);
     c.society.graduates = [finish_higher * tech.min(0.7), finish_higher * 0.14, finish_higher * (0.86 - tech.min(0.7)), finish_secondary * (0.2 + 0.5 * g("vocational_focus"))];
 
-    let deaths: Vec<f64> = c.regions.iter().map(|r| dk * death_climate(c, p, r.damage)).collect();
+    let deaths: Vec<f64> = c.regions.iter().map(|r| dk * ruin(r.damage)).collect();
     for (r, dc) in c.regions.iter_mut().zip(deaths) {
         let a = &mut r.pop.ages;
         let mut born = 0.0;
         for (k, share) in BIRTH.iter().enumerate() { born += a[k + 3].iter().sum::<f64>() * 0.49 * share / 5.0 * bk / 12.0; }
         let mut dead = 0.0;
         for (i, band) in a.iter_mut().enumerate() {
-            for x in band.iter_mut() { let d = (*x * DEATH[i] * dc / 12.0).min(*x); *x -= d; dead += d; }
+            for x in band.iter_mut() { let d = (*x * rates[i] * dc / 12.0).min(*x); *x -= d; dead += d; }
         }
         for i in (0..AGE_BANDS - 1).rev() {
             let up = a[i].map(|x| x / 60.0);
@@ -71,22 +64,21 @@ pub fn month(c: &mut Country, p: &P) {
     resize_groups(c, p);
 }
 
-fn raw(c: &Country, p: &P) -> [f64; 3] {
+fn raw(c: &Country, p: &P) -> [f64; 2] {
     let g = |k| p.get(c, k);
     let rich = (c.econ.m.gdp_real / c.population().max(1e-9) * 1000.0 / 12_000.0).max(0.02).ln();
     let damage = c.regions.iter().map(|r| r.damage).sum::<f64>() / c.regions.len().max(1) as f64;
-    let health = 0.62 + 0.075 * rich + 1.6 * (g("spend_health") + 2.0 * program(c, "health").0 - 0.05) + 0.08 * (g("public_health") - 0.5) - 0.05 * g("private_healthcare") * c.econ.m.gini + 0.02 * g("alcohol_control") - 0.4 * damage + 0.02 * g("environment_regulation") + c.institutions.effect("health");
     let (mut young, mut n) = ([0.0; 3], 0.0);
     for r in &c.regions { for b in &r.pop.ages[5..9] { for e in 0..3 { young[e] += b[e]; n += b[e]; } } }
     let schooled = ((young[1] + 2.0 * young[2]) / n.max(1e-9) / 1.35).clamp(0.0, 1.0);
     let education = 0.75 * schooled + 0.25 * (g("spend_education") / 0.055).clamp(0.0, 1.3) + c.institutions.effect("education");
     let crime = 0.42 - 0.045 * rich + 0.9 * (c.econ.m.unemployment - 0.06) + 0.7 * (c.econ.m.gini - 0.32) + 0.8 * c.econ.m.shadow_share - 4.0 * (g("spend_police") - 0.015) - 0.12 * g("anticorruption") - 0.06 * g("police_powers") - 0.03 * g("sentencing") - 0.06 * g("organized_crime_focus") - 2.0 * program(c, "anti_drug").0 + 0.05 * g("gun_rights") + 0.3 * damage + c.institutions.effect("crime");
-    [health, education, crime]
+    [education, crime]
 }
 pub fn anchor(c: &mut Country, p: &P) {
     let v = raw(c, p);
     let s = &mut c.society;
-    s.anchor = Some([s.health - v[0], s.education - v[1], s.crime - v[2]]);
+    s.anchor = Some([0.0, s.education - v[0], s.crime - v[1]]);
 }
 
 fn institutions(c: &mut Country, p: &P) {
@@ -94,8 +86,8 @@ fn institutions(c: &mut Country, p: &P) {
     let v = raw(c, p);
     let s = &mut c.society;
     let k = s.anchor.unwrap_or_default();
-    let (health, education, crime) = ((v[0] + k[0]).clamp(0.05, 1.0), (v[1] + k[1]).clamp(0.0, 1.0), (v[2] + k[2]).clamp(0.02, 1.0));
-    s.health += (health - s.health) / 60.0;
+    let (education, crime) = ((v[0] + k[1]).clamp(0.0, 1.0), (v[1] + k[2]).clamp(0.02, 1.0));
+    if s.ills.body.ready { s.health += (((s.ills.body.calm - 50.0) / 35.0).clamp(0.05, 1.0) - s.health) / 12.0; }
     s.education += (education - s.education) / 90.0;
     s.crime += (crime - s.crime) / 24.0;
     for r in &mut c.regions { r.pop.health += (s.health * (1.0 - 0.5 * r.damage) - r.pop.health) / 24.0; }
@@ -148,10 +140,11 @@ pub fn migrate(w: &mut World, p: &P) {
     let world: f64 = pops.iter().sum();
     let mean = appeal.iter().zip(&pops).map(|(a, n)| a * n).sum::<f64>() / world.max(1e-9);
     let idle: Vec<f64> = w.countries.iter().map(|c| c.econ.m.unemployment).collect();
-    let mut leave: Vec<f64> = appeal.iter().zip(&pops).zip(&idle).map(|((a, n), u)| {
+    let hunger: Vec<f64> = w.countries.iter().map(crate::hunger::excess).collect();
+    let mut leave: Vec<f64> = appeal.iter().zip(&pops).zip(&idle).zip(&hunger).map(|(((a, n), u), h)| {
         let usual = 0.0014 * ((mean - a) * 0.55 + 0.35).clamp(0.02, 6.0);
         let slump = 0.075 * (u - 0.1).clamp(0.0, 0.2) * (10000.0 / n.max(10000.0)).powf(0.4);
-        n * (usual + slump).min(0.02) / 12.0
+        n * ((usual + slump).min(0.02) + 0.08 * h) / 12.0
     }).collect();
     let pull: Vec<f64> = w.countries.iter().zip(&appeal).zip(&pops).zip(&idle).map(|(((c, a), n), u)| n.powf(0.75) * ((a - mean) * 0.9).clamp(-2.0, 3.0).exp() * (0.15 + 1.7 * p.get(c, "immigration")) * (1.25 - 0.5 * p.get(c, "border_control")) * w.borders.welcome(c.id) * ((0.3 - u) / 0.18).clamp(0.0, 1.0)).collect();
     let wish: f64 = leave.iter().sum();
@@ -199,7 +192,7 @@ pub fn migrate(w: &mut World, p: &P) {
 }
 fn internal(c: &mut Country) {
     if c.regions.len() < 2 { return; }
-    let pull: Vec<f64> = c.regions.iter().map(|r| (r.econ.gdp_y / r.pop.total().max(1e-9)).max(1e-6).ln() * 0.5 + 0.3 * (r.econ.housing - 1.0).clamp(-1.0, 0.5) - 3.0 * r.damage - r.unrest).collect();
+    let pull: Vec<f64> = c.regions.iter().map(|r| (r.econ.gdp_y / r.pop.total().max(1e-9)).max(1e-6).ln() * 0.5 + 0.3 * (r.econ.housing - 1.0).clamp(-1.0, 0.5) - 3.0 * r.damage - r.unrest - 2.0 * crate::hunger::short(r)).collect();
     let n: Vec<f64> = c.regions.iter().map(|r| r.pop.total()).collect();
     let mean = pull.iter().zip(&n).map(|(a, b)| a * b).sum::<f64>() / n.iter().sum::<f64>().max(1e-9);
     let mut pool = [[0.0; 3]; AGE_BANDS];

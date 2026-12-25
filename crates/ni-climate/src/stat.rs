@@ -71,7 +71,11 @@ impl Zone {
         w.cold = (self.frost - w.temp as f64) as f32;
         w.fire = self.danger(w) as f32;
         let stress = (w.thirst as f64 / self.thirst[m].max(0.02)).min(1.6) - 1.0;
-        let goal = 1.0 + (0.75 * stress).clamp(-0.75, 0.15) - (0.05 * (w.heat as f64 + 1.0)).clamp(0.0, 0.4) - (0.06 * w.flood as f64).clamp(0.0, 0.3);
+        let warmth = |t: f64| ((t - 4.0) / 16.0).clamp(0.0, 1.0);
+        let below = self.t[m] - w.temp as f64;
+        let chill = if below > 0.0 && warmth(self.t[m]) > 0.0 { (1.0 - (warmth(w.temp as f64 + 1.5) / warmth(self.t[m])).min(1.0) + 0.04 * (below - 1.5).max(0.0)).clamp(0.0, 0.95) } else { 0.0 };
+        let goal = 1.0 - chill + (0.75 * stress).clamp(-0.75, 0.15) - (0.05 * (w.heat as f64 + 1.0)).clamp(0.0, 0.4) - (0.06 * w.flood as f64).clamp(0.0, 0.3);
+        let goal = goal.max(0.02);
         w.crop = (o.crop as f64 + (goal - o.crop as f64) * self.grow[m] * 0.4) as f32;
         w.hydro = (o.hydro as f64 * 0.65 + 0.35 * (w.flow as f64 + 4.0) / (self.flow[m] + 4.0)).min(2.0) as f32;
     }

@@ -41,6 +41,8 @@ fn blend(b: &mut Society, a: &Society, k: f64) {
     for (x, y) in [(&mut b.mood, a.mood), (&mut b.trust, a.trust), (&mut b.education, a.education), (&mut b.health, a.health), (&mut b.crime, a.crime), (&mut b.foreign_born, a.foreign_born), (&mut b.strikes, a.strikes), (&mut b.birth_k, a.birth_k), (&mut b.death_k, a.death_k)] { mix(x, y); }
     for (x, y) in b.graduates.iter_mut().zip(a.graduates) { mix(x, y); }
     for (x, y) in [(&mut b.ills.addiction, a.ills.addiction), (&mut b.ills.resistance, a.ills.resistance), (&mut b.ills.elder, a.ills.elder)] { mix(x, y); }
+    for (x, y) in b.ills.body.now.iter_mut().chain(&mut b.ills.body.late).chain(&mut b.ills.body.mind).chain(&mut b.ills.body.facts).zip(a.ills.body.now.iter().chain(&a.ills.body.late).chain(&a.ills.body.mind).chain(&a.ills.body.facts)) { mix(x, *y); }
+    for (x, y) in b.ills.body.rates.iter_mut().zip(&a.ills.body.rates) { for (p, q) in x.iter_mut().zip(y) { mix(p, *q); } }
     if let (Some(x), Some(y)) = (&mut b.anchor, &a.anchor) { for (x, y) in x.iter_mut().zip(y) { mix(x, *y); } }
     for (x, y) in b.generations.list.iter_mut().zip(&a.generations.list) { for (p, q) in x.weight.iter_mut().zip(y.weight) { mix(p, q); } for (p, q) in x.views.iter_mut().zip(y.views) { mix(p, q); } mix(&mut x.trust, y.trust); mix(&mut x.protest, y.protest); }
 }

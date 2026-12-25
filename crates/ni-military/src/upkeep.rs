@@ -68,6 +68,7 @@ fn manpower(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     let people = c.population() * 1000.0;
     let spirit = 0.4 + 0.6 * (0.5 * c.politics.approval + 0.5 * c.society.cohesion);
     let iso = c.iso3.clone();
+    let fit = c.society.ills.body.fitness();
     let f = &mut c.forces;
     while f.school.len() < 4 { f.school.push(0.0); }
     f.pool += f.school.remove(0) + f.wounded * 0.12;
@@ -86,7 +87,7 @@ fn manpower(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     if want > have {
         let gap = want - have;
         let old = gap.min(f.reservists * [0.01, 0.14, 0.3][k]);
-        let new = (gap - old).min(people * [0.0004, 0.0008, 0.0022][k] * (0.5 + draft) * spirit * 1.6);
+        let new = (gap - old).min(people * [0.0004, 0.0008, 0.0022][k] * (0.5 + draft) * spirit * fit * 1.6);
         f.reservists -= old;
         f.school[0] += old;
         f.school[if k > 0 { 2 } else { 3 }] += new;

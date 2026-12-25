@@ -36,7 +36,7 @@ pub fn benefits(st: &Stat, c: &Country, wage: f64) -> Vec<Benefit> {
 }
 
 pub fn labor(st: &Stat, d: &GameData, c: &mut Country, date: Date) {
-    let law = crate::laws::read(st, d, c, date).labor;
+    let law = crate::laws::read(st, d, c, date).labor * (1.0 - c.econ.x.unfit).clamp(0.5, 1.1);
     let ret = c.policies[st.p.retirement_age];
     let army = (c.military.personnel - c.econ.x.mil0) / 1000.0;
     let x = &c.econ.x;

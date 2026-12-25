@@ -1,8 +1,16 @@
+#![recursion_limit = "256"]
+pub mod body;
+pub mod care;
+mod card;
 pub mod cohorts;
 mod demography;
 pub mod faith;
+pub mod hunger;
 mod ills;
+pub mod pact;
 pub mod plague;
+pub mod remedy;
+pub mod scourge;
 pub mod refuge;
 mod opinion;
 mod stat;
@@ -14,9 +22,9 @@ use ni_core::{prelude::*, rayon::prelude::*};
 pub struct SocietySystem;
 
 pub(crate) struct P { ix: std::collections::BTreeMap<&'static str, PolicyId> }
-const USED: [&str; 44] = ["spend_education", "spend_health", "spend_police", "spend_housing", "spend_culture", "tuition_fees", "education_compulsory", "engineering_focus", "vocational_focus", "private_healthcare", "public_health", "retirement_age", "pension_level",
+const USED: [&str; 45] = ["spend_education", "spend_health", "spend_police", "spend_housing", "spend_culture", "tuition_fees", "education_compulsory", "engineering_focus", "vocational_focus", "private_healthcare", "public_health", "retirement_age", "pension_level",
     "unemployment_benefit", "child_benefit", "social_assistance", "minimum_wage", "press_freedom", "state_media", "propaganda", "assembly_rights", "surveillance", "internet_control", "police_powers", "sentencing", "drug_policy", "organized_crime_focus", "anticorruption",
-    "immigration", "integration_programs", "border_control", "gender_equality", "abortion_access", "union_rights", "gun_rights", "alcohol_control", "environment_regulation", "judicial_independence", "conscription", "working_week", "same_sex_rights", "religion_state", "minority_rights", "spend_intelligence"];
+    "immigration", "integration_programs", "border_control", "gender_equality", "abortion_access", "union_rights", "gun_rights", "alcohol_control", "environment_regulation", "judicial_independence", "conscription", "working_week", "same_sex_rights", "religion_state", "minority_rights", "spend_intelligence", "public_wages"];
 impl P {
     fn new(d: &GameData) -> Self { P { ix: USED.iter().map(|k| (*k, d.policy(k))).collect() } }
     pub fn get(&self, c: &Country, k: &str) -> f64 { c.policies[self.ix[k].i()] }
@@ -46,7 +54,7 @@ impl System for SocietySystem {
                 [0.0, 0.3 - rich * 0.6, 0.4 - 0.5 * d.ind("voice"), 0.1]
             });
             opinion::init(c, base, stance(ctx.data, &c.policies));
-            demography::init(c, d, &p);
+            demography::init(c, ctx.data, d, &p, w.date);
             demography::anchor(c, &p);
             opinion::month(c, ctx, &p, &[], &calm, c.regions.iter().any(|r| r.damage > 0.2));
         }
@@ -66,13 +74,20 @@ impl System for SocietySystem {
         let occupied: Vec<bool> = w.countries.iter().map(|c| c.regions.iter().any(|r| r.occupied_by.is_some())).collect();
         let revolt: Vec<bool> = w.countries.iter().map(|c| c.politics.revolt > 0.75).collect();
         let calm = Sway::default();
-        let info = &w.info;
+        let around = scourge::around(w);
+        let ended = scourge::ended(w);
+        pact::month(w);
+        let gifts = pact::gifts(w);
+        let help = pact::help(w);
+        let (info, sky) = (&w.info, &w.climate);
         let events: Vec<Vec<Event>> = w.countries.par_iter_mut().map(|c| {
             let i = c.id.i();
             let sway = info.sway(c.id).unwrap_or(&calm);
             demography::month(c, &p);
             let mut out = faith::month(c, ctx, &p, now, at_war[i], sway.all(Feel::Tension));
-            out.extend(ills::month(c, ctx, &p, now));
+            out.extend(scourge::month(c, ctx, &around, now, gifts[i], &ended));
+            let germs = scourge::germs(c);
+            out.extend(ills::month(c, ctx, &p, now, at_war[i], germs, sky, &help[i]));
             cohorts::month(c, ctx.data, now, at_war[i], occupied[i], revolt[i]);
             opinion::month(c, ctx, &p, &hits[i], sway, at_war[i]);
             out.extend(unrest::month(c, ctx, &p, sway));
@@ -83,6 +98,7 @@ impl System for SocietySystem {
         faith::abroad(w, ctx.data, &p);
         cohorts::abroad(w);
         for e in events.into_iter().flatten() { w.emit(e); }
+        scourge::world(w);
     }
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, ctx, change); }
     fn actions(&self) -> Vec<ActionDef> {
@@ -94,18 +110,21 @@ impl System for SocietySystem {
         ];
         all.extend(faith::defs());
         all.extend(plague::defs());
+        all.extend(care::defs());
         all.extend(refuge::defs());
         all
     }
-    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { match cmd.action.as_str() { "society.clergy" | "society.sponsor" => faith::preview(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::preview(w, ctx, cmd), "society.refugees" => refuge::preview(w, ctx, cmd), _ => unrest::preview(w, ctx, cmd) } }
-    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { match cmd.action.as_str() { "society.clergy" | "society.sponsor" => faith::apply(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::apply(w, ctx, cmd), "society.refugees" => refuge::apply(w, ctx, cmd), _ => unrest::apply(w, ctx, cmd) } }
+    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { match cmd.action.as_str() { x if care::ACTIONS.contains(&x) => care::preview(w, ctx, cmd), "society.clergy" | "society.sponsor" => faith::preview(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::preview(w, ctx, cmd), "society.refugees" => refuge::preview(w, ctx, cmd), _ => unrest::preview(w, ctx, cmd) } }
+    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { match cmd.action.as_str() { x if care::ACTIONS.contains(&x) => care::apply(w, ctx, cmd), "society.clergy" | "society.sponsor" => faith::apply(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::apply(w, ctx, cmd), "society.refugees" => refuge::apply(w, ctx, cmd), _ => unrest::apply(w, ctx, cmd) } }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> {
         let mut all = unrest::candidates(w, actor);
         all.extend(faith::candidates(w, ctx, actor));
         all.extend(plague::candidates(w, ctx, actor));
+        all.extend(care::candidates(w, actor));
         all.extend(refuge::candidates(w, ctx, actor));
         all
     }
+    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { card::card(w, ctx, ask) }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { opinion::exposure(w, ctx, actor, ops) }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
         let c = params["country"].as_str().and_then(|k| ctx.data.find_country(k)).or_else(|| params["country"].as_u64().filter(|i| (*i as usize) < w.countries.len()).map(|i| CountryId(i as u16))).or(v.country);

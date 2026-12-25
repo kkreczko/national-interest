@@ -1,6 +1,6 @@
 use crate::power::*;
 use ni_core::{prelude::*, rayon::prelude::*};
-use ni_society::plague;
+use ni_society::{body, plague, scourge};
 
 const KINDS: [&str; 5] = ["influenza", "coronavirus", "filovirus", "bacterial", "paramyxo"];
 fn opt(id: &'static str, min: f64, max: f64, unit: &'static str) -> Field { maybe(id, Kind::Number { min, max, unit }) }
@@ -8,9 +8,12 @@ fn opt(id: &'static str, min: f64, max: f64, unit: &'static str) -> Field { mayb
 pub fn powers() -> Vec<Power> {
     use Scope::*;
     vec![
-        power("plague", DISEASE, Regions, vec![pick("disease", &["coronavirus", "influenza", "filovirus", "bacterial", "paramyxo"]), opt("spread", 0.8, 18.0, "times"), opt("lethality", 0.0, 0.95, "share"), opt("incubation", 1.0, 60.0, "days"), opt("illness", 1.0, 90.0, "days"), opt("silent", 0.0, 0.95, "share"), pick("medicine", &["new", "known", "vaccine"]), num("cases", 1.0, 1_000_000.0, "people", 100.0)], foresee, release),
+        power("plague", DISEASE, Regions, vec![pick("disease", &["coronavirus", "influenza", "filovirus", "bacterial", "paramyxo"]), opt("spread", 0.8, 18.0, "times"), opt("lethality", 0.0, 0.95, "share"), opt("incubation", 1.0, 60.0, "days"), opt("illness", 1.0, 90.0, "days"), opt("silent", 0.0, 0.95, "share"), opt("season", 0.0, 0.9, "share"), opt("immunity", 1.0, 600.0, "months"), opt("mutation", 0.0, 10.0, "times"), pick("medicine", &["new", "known", "vaccine"]), num("cases", 1.0, 1_000_000.0, "people", 100.0)], foresee, release),
         power("cure", DISEASE, World, vec![maybe("plague", Kind::Text)], live, cure),
         power("vaccine", DISEASE, World, vec![maybe("plague", Kind::Text), maybe("maker", Kind::State)], unready, vaccine),
+        power("outbreak", DISEASE, States, vec![pick("disease", &["measles", "cholera", "plague", "polio"]), share("share", 0.0001, 0.3, 0.02)], known, outbreak),
+        power("eradicate", DISEASE, World, vec![pick("disease", &KNOWN)], known, eradicate),
+        power("health", DISEASE, States, vec![num("years", -30.0, 25.0, "years", 5.0)], shape, shift),
     ]
 }
 
@@ -42,6 +45,9 @@ fn release(w: &mut World, a: &mut Cast) -> Result<(), String> {
     if let Some(x) = a.get("incubation").as_f64() { g.latent = x; }
     if let Some(x) = a.get("illness").as_f64() { g.sick = x; }
     if let Some(x) = a.get("silent").as_f64() { g.hidden = x; }
+    if let Some(x) = a.get("season").as_f64() { g.season = x; }
+    if let Some(x) = a.get("immunity").as_f64() { g.memory = x; }
+    if let Some(x) = a.get("mutation").as_f64() { g.mutation = x; }
     for (r, c, n) in sizes { g.spots[r.i()].i = (a.n("cases") / 1000.0 * n / all / n).min(0.5); g.reached.insert(c); }
     let (name, id) = (g.name.clone(), g.id);
     if a.s("medicine") != "new" { g.known = Some(now); }
@@ -50,7 +56,7 @@ fn release(w: &mut World, a: &mut Cast) -> Result<(), String> {
     a.note("number", id);
     Ok(())
 }
-fn matches(w: &World, a: &Cast) -> Vec<usize> { let s = a.s("plague"); (0..w.plagues.list.len()).filter(|i| { let g = &w.plagues.list[*i]; g.over.is_none() && (s.is_empty() || g.name == s || g.id.to_string() == s) }).collect() }
+fn matches(w: &World, a: &Cast) -> Vec<usize> { let s = a.s("plague"); (0..w.plagues.list.len()).filter(|i| { let g = &w.plagues.list[*i]; (g.over.is_none() || g.endemic) && (s.is_empty() || g.name == s || g.id.to_string() == s) }).collect() }
 fn live(w: &World, a: &Cast) -> Result<Guess, String> { let n = matches(w, a).len(); if n == 0 { Err("no such disease is spreading".into()) } else { Ok(guess(&[("plagues", n as f64)])) } }
 fn unready(w: &World, a: &Cast) -> Result<Guess, String> { live(w, a)?; let n = matches(w, a).into_iter().filter(|i| w.plagues.list[*i].vaccine.is_none()).count(); if n == 0 { Err("a vaccine already exists".into()) } else { Ok(guess(&[("plagues", n as f64)])) } }
 
@@ -60,7 +66,7 @@ fn cure(w: &mut World, a: &mut Cast) -> Result<(), String> {
     for i in matches(w, a) {
         let g = &mut w.plagues.list[i];
         for s in &mut g.spots { s.r = (s.r + s.e + s.i).min(1.0); (s.e, s.i, s.new) = (0.0, 0.0, 0.0); }
-        (g.over, g.endemic, g.new) = (Some(now), false, 0.0);
+        (g.over, g.endemic, g.new, g.level, g.gone) = (Some(now), false, 0.0, 0.0, Some(now));
         names.push(g.name.clone());
         if g.known.is_none() { continue; }
         let mut e = Event::new("plague.over", 58.0).entity(EntityRef::Region(g.origin)).args(args! {"plague" => g.name.clone(), "dead" => (g.dead * 1000.0).round(), "countries" => g.reached.len()});
@@ -78,6 +84,7 @@ fn dose(w: &mut World, i: usize, maker: Option<CountryId>) -> Option<String> {
     let g = &mut w.plagues.list[i];
     g.known = g.known.or(Some(now));
     (g.vaccine, g.maker) = (Some(now), Some(c));
+    (g.genome, g.test, g.trial) = (g.genome.or(Some(now)), g.test.or(Some(now)), g.trial.or(Some(now)));
     let name = g.name.clone();
     for o in &mut w.countries { o.society.response.dosed = 0.0; o.society.response.stock = 0.0; }
     let mut e = Event::new("plague.vaccine", 74.0).country(c).entity(EntityRef::Country(c)).args(args! {"plague" => name.clone(), "country" => EntityRef::Country(c)});
@@ -90,5 +97,44 @@ fn vaccine(w: &mut World, a: &mut Cast) -> Result<(), String> {
     let mut names = vec![];
     for i in matches(w, a) { if w.plagues.list[i].vaccine.is_none() { names.extend(dose(w, i, maker)); } }
     a.note("plague", names.join(", "));
+    Ok(())
+}
+
+fn disease(a: &Cast) -> Result<usize, String> { KNOWN.iter().position(|k| *k == a.s("disease")).ok_or("unknown disease".into()) }
+fn known(w: &World, a: &Cast) -> Result<Guess, String> {
+    let d = disease(a)?;
+    if !w.plagues.ready { return Err("the disease model is not running in this world".into()); }
+    if w.countries.iter().all(|c| c.society.ills.known.is_empty()) { return Err("let the first month pass before touching known diseases".into()); }
+    if w.plagues.gone.contains_key(KNOWN[d]) { return Err("this disease no longer exists".into()); }
+    let sum = |f: fn(&Scourge) -> f64| w.countries.iter().filter_map(|c| c.society.ills.known.get(d)).map(f).sum::<f64>() * 1000.0;
+    Ok(guess(&[("cases_year", sum(|s| s.cases)), ("dead_year", sum(|s| s.dead))]))
+}
+fn outbreak(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let (d, k) = (disease(a)?, a.n("share"));
+    for c in a.aim.states.clone() { scourge::ignite(w.country_mut(c), d, k); }
+    a.note("disease", format!("#disease.{}", KNOWN[d]));
+    Ok(())
+}
+fn eradicate(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let d = disease(a)?;
+    scourge::wipe(w, d);
+    let mut e = Event::new("disease.eradicated", 84.0).args(args! {"disease" => format!("#disease.{}", KNOWN[d])});
+    e.countries = w.country_ids().collect();
+    w.emit(e);
+    a.note("disease", format!("#disease.{}", KNOWN[d]));
+    Ok(())
+}
+fn shape(w: &World, a: &Cast) -> Result<Guess, String> {
+    let list: Vec<&Country> = a.aim.states.iter().map(|c| w.country(*c)).filter(|c| c.society.ills.body.ready).collect();
+    if list.is_empty() { return Err("let the first month pass before changing health".into()); }
+    let n: f64 = list.iter().map(|c| c.population()).sum::<f64>().max(1e-9);
+    let life = list.iter().map(|c| c.society.ills.body.calm * c.population()).sum::<f64>() / n;
+    Ok(guess(&[("life_now", life), ("life_after", (life + a.n("years")).clamp(20.0, 95.0))]))
+}
+fn shift(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let years = a.n("years");
+    let mut moved = 0.0;
+    for c in &a.aim.states { moved += body::shift(w.country_mut(*c), years); }
+    a.note("years", moved / a.aim.states.len().max(1) as f64);
     Ok(())
 }

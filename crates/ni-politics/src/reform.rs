@@ -156,7 +156,7 @@ pub fn brick(c: &Country, data: &GameData, x: &Crowd, op: &LawOp, age: Option<i3
                 out.add("crime", 0.075 * black * big);
                 out.add("corruption", 0.07 * black * big * (1.2 - honest));
                 out.add("trust", -0.03 * want * big * up);
-                match subject.as_str() { "alcohol" => { out.add("health", 0.035 * obey - 0.03 * black); out.add("crime", -0.02 * obey); } "cigarettes" => out.add("health", 0.035 * obey), "meat_dairy" => out.add("health", -0.015 * obey), "pharmaceuticals" => out.add("health", -0.2 * obey), "cars" => { out.add("health", 0.012 * obey); } "small_arms" => out.add("crime", -0.02 * obey), _ => {} }
+                match subject.as_str() { "alcohol" => out.add("crime", -0.02 * obey), "meat_dairy" => out.add("health", -0.015 * obey), "pharmaceuticals" => out.add("health", -0.2 * obey), "cars" => { out.add("health", 0.012 * obey); } "small_arms" => out.add("crime", -0.02 * obey), _ => {} }
                 if !ILLICIT.contains(&subject.as_str()) { for k in 0..10 { out.mood[k] = -(want * 0.09 * big).min(0.28) * (0.5 + 0.5 * g) * old * up * [1.2, 1.2, 1.0, 1.0, 1.0, 0.9, 1.2, 1.1, 0.7, 1.1][k]; } }
             } else if let Some(m) = data.book.matter("ban", subject).filter(|m| m.share > 0.0) {
                 let who = m.covers(&c.iso3);
