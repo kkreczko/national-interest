@@ -153,7 +153,7 @@ pub fn migrate(w: &mut World, p: &P) {
         let slump = 0.075 * (u - 0.1).clamp(0.0, 0.2) * (10000.0 / n.max(10000.0)).powf(0.4);
         n * (usual + slump).min(0.02) / 12.0
     }).collect();
-    let pull: Vec<f64> = w.countries.iter().zip(&appeal).zip(&pops).zip(&idle).map(|(((c, a), n), u)| n.powf(0.75) * ((a - mean) * 0.9).clamp(-2.0, 3.0).exp() * (0.15 + 1.7 * p.get(c, "immigration")) * (1.25 - 0.5 * p.get(c, "border_control")) * ((0.3 - u) / 0.18).clamp(0.0, 1.0)).collect();
+    let pull: Vec<f64> = w.countries.iter().zip(&appeal).zip(&pops).zip(&idle).map(|(((c, a), n), u)| n.powf(0.75) * ((a - mean) * 0.9).clamp(-2.0, 3.0).exp() * (0.15 + 1.7 * p.get(c, "immigration")) * (1.25 - 0.5 * p.get(c, "border_control")) * w.borders.welcome(c.id) * ((0.3 - u) / 0.18).clamp(0.0, 1.0)).collect();
     let wish: f64 = leave.iter().sum();
     let mut enter = vec![0.0; pops.len()];
     let mut left = wish;

@@ -50,3 +50,17 @@ fn the_world_moves_about_as_many_people_as_in_life() {
     println!("net migration {:.3}% of the world a year", net * 100.0);
     assert!((0.0003..0.0015).contains(&net), "{net}");
 }
+
+#[test]
+fn a_state_that_shuts_its_borders_to_people_takes_fewer_of_them() {
+    let arrivals = |shut: bool| {
+        let mut e = engine(35);
+        let me = id("DEU");
+        if shut { for k in ["POL", "FRA", "AUT", "CZE"] { let since = e.world.date; e.world.borders.orders.push(BorderOrder::new(me, Some(id(k)), Lane::People, Bar::Closed, since, "")); } }
+        for _ in 0..36 { e.step_month(&[]); }
+        e.world.country(me).society.migration
+    };
+    let (open, shut) = (arrivals(false), arrivals(true));
+    println!("Germany's net migration a year: {open:.0} thousand with open borders, {shut:.0} thousand with four of them shut to people");
+    assert!(open > 0.0 && shut < 0.8 * open, "{open} {shut}");
+}
