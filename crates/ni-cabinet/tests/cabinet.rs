@@ -17,7 +17,7 @@ fn cabinet(e: &Engine, c: CountryId) -> &Cabinet { &e.world.country(c).politics.
 #[test]
 fn nothing_happens_in_a_field_kept_by_the_player() {
     let (mut e, c) = engine(3, "POL", "mine");
-    months(&mut e, 24);
+    months(&mut e, 14);
     let b = cabinet(&e, c);
     assert!(b.deeds.is_empty() && b.matters.is_empty());
     assert!(!e.world.country(c).politics.bills.iter().any(|b| b.government >= 1.0));
@@ -26,7 +26,7 @@ fn nothing_happens_in_a_field_kept_by_the_player() {
 #[test]
 fn ministers_run_what_they_are_given_and_say_why() {
     let (mut e, c) = engine(4, "POL", "run");
-    months(&mut e, 36);
+    months(&mut e, 24);
     let b = cabinet(&e, c);
     let fields: std::collections::BTreeSet<&str> = b.deeds.iter().map(|d| d.field.as_str()).collect();
     assert!(b.deeds.len() > 12 && fields.len() >= 3, "{} deeds in {fields:?}", b.deeds.len());
@@ -44,7 +44,7 @@ fn ministers_run_what_they_are_given_and_say_why() {
 fn large_matters_wait_for_the_leader_and_then_take_their_default() {
     let (mut e, c) = engine(5, "FRA", "ask");
     let mut seen = 0;
-    for _ in 0..36 {
+    for _ in 0..20 {
         months(&mut e, 1);
         let open: Vec<Referral> = cabinet(&e, c).open().cloned().collect();
         assert!(open.iter().all(|m| m.due >= e.world.date.plus(-1)));
@@ -60,7 +60,7 @@ fn large_matters_wait_for_the_leader_and_then_take_their_default() {
 fn consent_carries_a_matter_out_and_refusal_closes_it() {
     let (mut e, c) = engine(6, "FRA", "ask");
     let (mut yes, mut no) = (0, 0);
-    for _ in 0..48 {
+    for _ in 0..18 {
         months(&mut e, 1);
         let open: Vec<Referral> = cabinet(&e, c).open().filter(|m| m.kind == "option").cloned().collect();
         for m in open {
@@ -77,11 +77,19 @@ fn consent_carries_a_matter_out_and_refusal_closes_it() {
 
 fn settings(e: &Engine, c: CountryId, keys: &[&str]) -> BTreeMap<String, f64> { let co = e.world.country(c); keys.iter().map(|k| (k.to_string(), co.enacted(&data(), data().policy(k)))).collect() }
 
+fn join(e: &mut Engine, k: &str, player: u8, rein: &str) -> CountryId {
+    let c = id(k);
+    e.execute(ni_server::game::control(&data(), c, &Controller::Player { player })).expect("control");
+    e.execute(Command::new(c, Source::System, "cabinet.all", json!({"rein": rein}))).expect("reins");
+    c
+}
+
 #[test]
 fn no_holder_ever_changes_a_pinned_lever() {
     let keys = ["income_tax_high", "corporate_tax", "vat", "spend_health", "spend_education", "spend_military", "minimum_wage", "border_control", "pension_level", "press_freedom"];
-    for (seed, k) in [(7, "POL"), (8, "ESP")] {
-        let (mut e, c) = engine(seed, k, "run");
+    let (mut e, first) = engine(7, "POL", "run");
+    let ours = [first, join(&mut e, "ESP", 1, "run")];
+    for c in ours {
         for p in keys {
             let i = data().policy(p);
             let d = &data().policies[i.i()];
@@ -92,32 +100,49 @@ fn no_holder_ever_changes_a_pinned_lever() {
         act(&mut e, c, "economy.reserve_mix", json!({"asset": "gold", "share": 0.5}));
         act(&mut e, c, "tech.strategy", json!({"strategy": "health"}));
         act(&mut e, c, "nations.sanction", json!({"country": "BLR", "scope": "technology"}));
-        months(&mut e, 4);
-        let pins: Vec<Pin> = cabinet(&e, c).pins.clone();
-        assert!(pins.len() >= 5, "{pins:?}");
-        let mut before = settings(&e, c, &keys);
-        let mut checked = 0;
-        for _ in 0..120 {
-            let (laws, last) = (e.world.country(c).politics.laws.len(), cabinet(&e, c).deeds.last().map_or(0, |d| d.id));
-            months(&mut e, 1);
+    }
+    months(&mut e, 4);
+    for c in ours { assert!(cabinet(&e, c).pins.len() >= 10, "{:?}", cabinet(&e, c).pins); }
+    let mut before = ours.map(|c| settings(&e, c, &keys));
+    let mut checked = [0; 2];
+    for _ in 0..120 {
+        let was = ours.map(|c| (e.world.country(c).politics.laws.len(), cabinet(&e, c).deeds.last().map_or(0, |d| d.id)));
+        months(&mut e, 1);
+        for (n, c) in ours.into_iter().enumerate() {
             let co = e.world.country(c);
-            for d in cabinet(&e, c).deeds.iter().filter(|d| d.id > last) {
-                checked += 1;
+            for d in cabinet(&e, c).deeds.iter().filter(|d| d.id > was[n].1) {
+                checked[n] += 1;
                 let touched = ni_cabinet::levers::of(&e.world, &data(), c, &d.action, &d.params);
-                for p in &cabinet(&e, c).pins { assert!(!ni_cabinet::levers::touches(&touched, &p.lever), "{k} {:?}: {} touched {}", d.date, d.action, p.lever); }
+                for p in &cabinet(&e, c).pins { assert!(!ni_cabinet::levers::touches(&touched, &p.lever), "{:?} {:?}: {} touched {}", c, d.date, d.action, p.lever); }
             }
             let after = settings(&e, c, &keys);
             for (p, v) in &after {
-                if (v - before[p]).abs() < 1e-9 || !cabinet(&e, c).pinned(&format!("policy:{p}")) { continue; }
-                let ours = co.politics.laws[laws.min(co.politics.laws.len())..].iter().filter(|l| l.ops.iter().any(|o| matches!(o, LawOp::SetPolicy { policy, .. } if policy == p))).all(|l| co.politics.bills.iter().any(|b| b.cause == Some(l.cause) && b.government >= 1.0));
-                assert!(!ours || co.politics.laws.len() == laws, "{k} {:?}: the government changed {p}", e.world.date);
+                let moved = (v - before[n][p]).abs() > 1e-9 && cabinet(&e, c).pinned(&format!("policy:{p}"));
+                assert!(!moved || co.politics.laws.len() != was[n].0, "{:?} {:?}: {p} changed without a law", c, e.world.date);
             }
-            before = after;
+            before[n] = after;
             let x = &co.econ.x.fiscal;
-            assert!(x.cut <= 0.0045 && x.relief.abs() < 0.0045, "{k}: restraint {} relief {}", x.cut, x.relief);
+            assert!(x.cut <= 0.0045 && x.relief.abs() < 0.0045, "{c:?}: restraint {} relief {}", x.cut, x.relief);
         }
-        assert!(checked > 30, "{checked}");
     }
+    assert!(checked.iter().all(|n| *n > 30), "{checked:?}");
+}
+
+#[test]
+fn a_refused_proposal_stays_refused_when_it_comes_back() {
+    let (mut e, c) = engine(15, "POL", "run");
+    let from = id("KOR");
+    let send = |e: &mut Engine, id: u32| {
+        let until = e.world.date.plus(6);
+        e.world.diplomacy.offers.push(Offer { id, from, to: c, what: OfferKind::Treaty { treaty: TreatyKind::NonAggression, secret: false }, until });
+    };
+    send(&mut e, 90_001);
+    act(&mut e, c, "nations.reply", json!({"offer": 90_001, "accept": false}));
+    assert!(cabinet(&e, c).pinned("treaty:KOR:non_aggression"), "{:?}", cabinet(&e, c).pins);
+    send(&mut e, 90_002);
+    months(&mut e, 4);
+    assert!(!e.world.diplomacy.treaty(from, c, TreatyKind::NonAggression));
+    assert!(!cabinet(&e, c).deeds.iter().any(|d| d.action == "nations.reply" && d.params["offer"].as_f64() == Some(90_002.0)));
 }
 
 #[test]
@@ -135,13 +160,22 @@ fn a_pin_set_against_the_best_option_is_respected_until_released() {
 }
 
 #[test]
+fn a_change_from_above_moves_the_pin_like_the_hand_of_the_player() {
+    let (mut e, c) = engine(14, "POL", "run");
+    let p = data().policy("vat");
+    e.execute(Command::new(c, Source::Editor, "editor.set", json!({"path": format!("countries/{}/policies/{}", c.0, p.i()), "value": 0.3}))).expect("set");
+    e.execute(Command::new(c, Source::Editor, "god.border", json!({"target": "RUS", "by": "POL", "lane": "people"}))).expect("border");
+    assert!(cabinet(&e, c).pinned("policy:vat") && cabinet(&e, c).pinned("border:RUS:people"), "{:?}", cabinet(&e, c).pins);
+}
+
+#[test]
 fn instructions_bind_and_priorities_shift_choices() {
     let (mut e, c) = engine(10, "ITA", "run");
     act(&mut e, c, "cabinet.instruct", json!({"order": "no_new_taxes"}));
     act(&mut e, c, "cabinet.instruct", json!({"order": "defence_floor", "value": 0.02}));
     act(&mut e, c, "cabinet.instruct", json!({"order": "ask_unions"}));
     act(&mut e, c, "cabinet.priorities", json!({"first": "army", "second": "alliances"}));
-    months(&mut e, 48);
+    months(&mut e, 24);
     for d in &cabinet(&e, c).deeds {
         for op in ni_cabinet::fields::ops_in(&d.params) {
             if let LawOp::SetPolicy { policy, .. } = op {

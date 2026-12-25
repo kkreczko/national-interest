@@ -43,7 +43,7 @@ impl Q<'_> {
         let _ = action;
         vec![]
     }
-    pub fn deed(&self, d: &Deed) -> Value {
+    pub fn deed(&self, d: &Errand) -> Value {
         json!({"id": d.id, "date": d.date, "field": d.field, "field_name": self.t(&format!("cabinet.field.{}", d.field)), "who": self.person(d.who), "action": d.action, "title": self.t(&format!("action.{}", d.action)), "text": self.line(&d.key, &d.args), "details": self.details(&d.action, &d.params), "reasons": self.reasons(&d.value), "cost": d.cost, "by": d.by, "by_name": self.t(&format!("cabinet.by.{}", d.by))})
     }
     pub fn matter(&self, m: &Referral) -> Value {

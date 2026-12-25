@@ -189,7 +189,41 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
 
 fn pinnable(action: &str) -> bool { !action.starts_with("cabinet.") && !action.starts_with("editor.") && !matches!(action, "politics.negotiate" | "politics.sign_deal" | "politics.withdraw" | "politics.delegate") }
 
+fn from_above(w: &World, data: &GameData, cmd: &Command) -> Vec<(CountryId, String)> {
+    let text = |k: &str| cmd.params[k].as_str().unwrap_or_default();
+    if cmd.action == "editor.set" {
+        let parts: Vec<&str> = text("path").split('/').filter(|x| !x.is_empty()).collect();
+        let ["countries", c, "policies", p] = parts[..] else { return vec![] };
+        let (Ok(c), Some(p)) = (c.parse::<u16>(), p.parse::<usize>().ok().and_then(|i| data.policies.get(i))) else { return vec![] };
+        return vec![(CountryId(c), format!("policy:{}", p.id))];
+    }
+    if !cmd.action.starts_with("god.") { return vec![]; }
+    let Some(d) = w.god.list.last().filter(|d| d.power == cmd.action && d.date == w.date) else { return vec![] };
+    let aimed: Vec<CountryId> = if d.states.is_empty() { w.country_ids().collect() } else { d.states.clone() };
+    let other = |k: &str| data.find_country(text(k)).or_else(|| match text(k).parse() { Ok(EntityRef::Country(c)) => Some(c), _ => None });
+    let both = |k: &str, f: &dyn Fn(&str) -> String| -> Vec<(CountryId, String)> {
+        let Some(x) = other(k) else { return vec![] };
+        aimed.iter().filter(|c| **c != x).flat_map(|c| [(*c, f(&w.country(x).iso3)), (x, f(&w.country(*c).iso3))]).collect()
+    };
+    match cmd.action.as_str() {
+        "god.pact" => both("with", &|k| format!("treaty:{k}:{}", text("treaty"))),
+        "god.border" => both("by", &|k| match text("lane") { l @ ("people" | "goods") => format!("border:{k}:{l}"), "transit" => format!("transit:{k}"), "pipes" => format!("pipeline:{k}"), l => format!("closure:{k}:{l}") }),
+        "god.regime" => aimed.into_iter().map(|c| (c, "regime".to_string())).collect(),
+        _ => vec![],
+    }
+}
+
 pub fn seen(w: &mut World, ctx: &Ctx, cmd: &Command) {
+    for (c, lever) in from_above(w, ctx.data, cmd) {
+        if c.i() >= w.countries.len() || !w.country(c).played() { continue; }
+        let since = w.date;
+        let b = &mut w.country_mut(c).politics.cabinet;
+        b.pins.retain(|p| p.lever != lever);
+        b.pins.push(Pin { lever: lever.clone(), since, action: cmd.action.clone(), params: cmd.params.clone(), bill: None });
+        let stale: Vec<u32> = b.open().filter(|m| m.levers.iter().any(|l| levers::clash(l, &lever))).map(|m| m.id).collect();
+        for id in stale { close(w, c, id, ReferralState::Void); }
+    }
+    if cmd.action.starts_with("god.") { return; }
     if cmd.actor.i() >= w.countries.len() || !w.country(cmd.actor).played() { return; }
     let (c, date) = (cmd.actor, w.date);
     if cmd.source == Source::Algorithm {
@@ -200,7 +234,7 @@ pub fn seen(w: &mut World, ctx: &Ctx, cmd: &Command) {
         let b = &mut w.country_mut(c).politics.cabinet;
         let id = b.next;
         b.next += 1;
-        b.deeds.push(Deed {
+        b.deeds.push(Errand {
             id, date, field: s["field"].as_str().unwrap_or_default().into(), who: serde_json::from_value(s["who"].clone()).unwrap_or(None), action: cmd.action.clone(), params, key: s["key"].as_str().unwrap_or_default().into(),
             args: serde_json::from_value(s["args"].clone()).unwrap_or_default(), value: serde_json::from_value(s["value"].clone()).unwrap_or_default(), cost: serde_json::from_value(s["cost"].clone()).unwrap_or_default(), by: s["by"].as_str().unwrap_or("holder").into(),
         });
