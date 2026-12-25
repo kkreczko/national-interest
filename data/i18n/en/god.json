@@ -477,6 +477,7 @@
  "god.holder.government": "the government",
  "god.holder.households": "households",
  "god.stopped": "The effect has ended.",
+ "param.god.stop.deed": "Which intervention",
  "param.god.add_people.ages": "Age",
  "param.god.add_people.people": "How many people",
  "param.god.army.factor": "How many times",
