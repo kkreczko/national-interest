@@ -135,9 +135,7 @@ fn removing_zeros_leaves_the_market_unchanged() {
     let me = id("POL");
     let c = e.world.country(me);
     let (size, index, pe) = (c.market.cap / c.econ.m.gdp, c.market.index, c.market.trace.last().unwrap()[3]);
-    let k = Command::new(me, Source::Player, "economy.redenominate", json!({"zeros": 2}));
     ni_economy::money::redenominate(&mut e.world, me, 2, None);
-    let _ = k;
     let c = e.world.country(me);
     assert!((c.market.cap / c.econ.m.gdp / size - 1.0).abs() < 1e-9);
     assert_eq!(c.market.index, index);

@@ -5,18 +5,19 @@ use rayon::prelude::*;
 
 pub const VALUE: [f64; BOOKS] = [0.8, 2.4, 0.3, 1.0, 1.0, 3.0, 0.4];
 pub const SPEED: [f64; BOOKS] = [0.2, 0.4, 0.3, 0.1, 0.1, 0.5, 0.2];
-pub const TREND: [f64; BOOKS] = [0.2, 0.3, 0.0, 0.0, 0.0, 0.0, 0.0];
+pub const TREND: [f64; BOOKS] = [0.15, 0.22, 0.0, 0.0, 0.0, 0.0, 0.0];
 pub const AWAY: (f64, f64) = (1.5, 0.2);
-const HABIT: f64 = 0.01;
+const HABIT: f64 = 0.004;
+const ROOTS: f64 = 0.01;
 const STRETCH: f64 = 1.0;
 const BAND: f64 = 0.45;
-const NEWS_WORLD: f64 = 0.0145;
-const NEWS_HOME: f64 = 0.0095;
-const NEWS_SMALL: f64 = 0.018;
+const NEWS_WORLD: f64 = 0.0165;
+const NEWS_HOME: f64 = 0.008;
+const NEWS_SMALL: f64 = 0.02;
 const NEWS_FIRM: f64 = 0.032;
 const FADE_NEWS: f64 = 1.0 / 400.0;
 const FADE_FIRM: f64 = 1.0 / 60.0;
-const MEMORY: f64 = 8.0;
+const MEMORY: f64 = 6.0;
 const EPISODE: f64 = 26.0;
 const FLIGHT: f64 = 0.16;
 const DREAD: f64 = 0.5;
@@ -26,7 +27,7 @@ pub struct Air { pub date: Date, pub news: f64, pub fear: f64, pub tilts: Vec<f6
 #[derive(Clone, Debug, Default)]
 pub struct Net { pub away: Vec<f64>, pub change: f64, pub cap: f64, pub fills: Vec<Fill> }
 
-pub fn attention(quick: f64, long: f64) -> f64 { (0.06 + 1.1 * (quick / long.max(1e-12)).max(0.0)).sqrt().clamp(0.3, 5.0) }
+pub fn attention(quick: f64, long: f64) -> f64 { (0.1 + 0.9 * (quick / long.max(1e-12)).max(0.0).powf(0.85)).sqrt().clamp(0.32, 4.0) }
 
 fn burst(rng: &mut Rng) -> f64 { let c: f64 = (0..5).map(|_| rng.normal().powi(2)).sum(); rng.normal() * (3.0 / c.max(1e-6)).sqrt() }
 fn felt(r: f64) -> f64 { if r < 0.0 { 1.0 + DREAD } else { 1.0 - DREAD } }
@@ -118,7 +119,7 @@ fn trade(c: &mut Country, air: &Air, rng: &mut Rng) -> Net {
     let Country { firms, econ, market, .. } = c;
     let Econ { ledger, fx_dealer, gov, m, x: xs, .. } = econ;
     let (dealer, fx) = (*fx_dealer, m.fx.max(1e-12));
-    let Floor { list, books, mind, hub, short_ban, closed, month, code: rules, .. } = market;
+    let Floor { list, books, mind, hub, short_ban, closed, month, foreign, roots, code: rules, .. } = market;
     let Some(hub) = *hub else { return Net::default() };
     let mut net = Net { away: vec![0.0; air.names], ..Default::default() };
     let heat = attention(mind.quick, belief::usual_var(mind));
@@ -152,7 +153,7 @@ fn trade(c: &mut Country, air: &Air, rng: &mut Rng) -> Net {
             let value = if k == Holder::Active.i() { VALUE[k] * 1.6 * (1.0 - chart) } else { VALUE[k] };
             Line {
                 own: l.own[k], target: l.base[k] * (books[k].tilt + TREND[k] * chart * follow).exp(), value: value.max(0.02),
-                value_at: core + l.belief * if hedge { 0.5 } else { 1.0 }, speed: SPEED[k] / if hedge { 1.0 + rules.levy / 0.01 } else { 1.0 }, linear: hedge, floor: if hedge { if *short_ban > 0 || rules.shorts { 0.0 } else { -lend } } else { 0.0 },
+                value_at: core + if hedge { 0.5 * l.belief + mind.lean } else { l.belief }, speed: SPEED[k] / if hedge { 1.0 + rules.levy / 0.01 } else { 1.0 }, linear: hedge, floor: if hedge { if *short_ban > 0 || rules.shorts { 0.0 } else { -lend } } else { 0.0 },
             }
         });
         if books[Holder::Hedge.i()].reach < 0.0 { let h = &mut lines[Holder::Hedge.i()]; h.speed = 1.0; h.value = 0.0; h.target = h.own * (1.0 + books[Holder::Hedge.i()].reach).max(0.0); }
@@ -180,6 +181,9 @@ fn trade(c: &mut Country, air: &Air, rng: &mut Rng) -> Net {
         l.depth = -lines.iter().map(|l| l.want(x).1).sum::<f64>();
         let mut moved = taken;
         for k in 0..BOOKS { l.own[k] += q[k]; cost[k] += q[k] * p; moved += q[k].abs(); l.base[k] += (l.own[k].max(0.0) - l.base[k]) * HABIT; }
+        let (free, away_now) = (l.lines().max(0.0), l.abase.iter().sum::<f64>());
+        for k in 0..BOOKS { if k != Holder::Hedge.i() && k != Holder::Sovereign.i() { l.base[k] += (roots[k] * (1.0 - *foreign) * free - l.base[k]) * ROOTS; } }
+        if away_now > 1e-9 { let k = 1.0 + (*foreign * free / away_now - 1.0).clamp(-0.9, 3.0) * ROOTS; l.abase.iter_mut().for_each(|b| *b *= k); }
         let away = q[BOOKS];
         moved += away.abs();
         if away != 0.0 {

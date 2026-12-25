@@ -65,6 +65,7 @@ fn fit(c: &mut Country, home: &[f64; BOOKS], names: usize) {
 pub fn country(c: &mut Country, names: usize, year: i32) {
     let home = shares::holders(c, year);
     let rich = (c.econ.m.gdp / c.econ.m.fx.max(1e-12) / c.population().max(1e-9) / 50.0).clamp(0.0, 1.0);
+    c.market.roots = home;
     let real = belief::real_yield(c);
     let vol = belief::first_vol(rich);
     let growth = 0.5 * c.econ.m.growth.clamp(0.0, 0.08) + 0.01;

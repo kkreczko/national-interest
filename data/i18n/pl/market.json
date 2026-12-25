@@ -152,6 +152,7 @@
  "event.market.support_sells.title": "Państwo wychodzi z giełdy: {country}",
  "event.market.takeover.body": "{buyer} płaci akcjonariuszom firmy {firm} łącznie {price:money}, o {premium}% więcej niż wynosił kurs. Przejęta firma znika z giełdy.",
  "event.market.takeover.title": "Przejęcie: {buyer} kupuje firmę {firm}",
+ "interest.by.exchange": "po sygnale z giełdy",
  "market.holder.active": "fundusze aktywne",
  "market.holder.firm": "inne firmy",
  "market.holder.foreign": "inwestorzy z zagranicy",

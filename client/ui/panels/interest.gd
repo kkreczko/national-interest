@@ -74,6 +74,15 @@ func _fortune(x: Dictionary) -> void:
 		for d in x.debts:
 			add(Panels.person_row(d.who, _cash(d.amount, "private_deal", Look.RED)))
 	section(Kit.t("ui.interest.move"))
+	var waiting: Variant = await get_data("market.orders")
+	var mine: Array = [] if waiting == null else waiting.orders.filter(func(o: Dictionary) -> bool: return str(o.who).begins_with("person:"))
+	if not mine.is_empty():
+		section(Kit.t("ui.exchange.private_orders"), "stock.order")
+		for o in mine:
+			var firm := str(o.firm)
+			var link := Kit.link(o.name, func() -> void: Game.open_panel.emit("exchange", {"tab": "companies", "firm": firm}))
+			Cards.attach(link, firm)
+			add(Kit.row([Kit.wide(link), Kit.term(Kit.t("ui.exchange.buys" if o.buy else "ui.exchange.sells"), "stock.order", 14, Look.GREEN if o.buy else Look.RED), Kit.number("%s / %s" % [I18n.percent(o.done, 2), I18n.percent(o.share, 2)], Look.TEXT_DIM, 15, "stock.order"), Panels.act("market.cancel", {"order": int(o.id)}, Kit.t("ui.exchange.cancel"))]))
 	add(Kit.flow([Panels.act("people.stash"), Panels.act("people.trade_shares"), Panels.act("people.donate"), Panels.act("people.fund_campaign")], 6))
 	section(Kit.t("ui.interest.take"))
 	add(Kit.row([Kit.wide(Kit.term(Kit.t("ui.interest.kickback"), "action.people.kickbacks", 16)), Kit.number(I18n.percent(x.kickback, 0), Look.RED if x.kickback > 0 else Look.TEXT, 16, "action.people.kickbacks"), Panels.act("people.kickbacks", {}, Kit.t("ui.interest.set"))]))
