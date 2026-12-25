@@ -1,4 +1,4 @@
-use crate::{facts::*, fight::*};
+use crate::{facts::*, fight::{self, *}, onset};
 use ni_core::prelude::*;
 use EntityRef as E;
 
@@ -106,6 +106,47 @@ pub fn victory(w: &mut World, ctx: &Ctx, i: usize) {
     for b in &m.backing { let k = if b.state { -25.0 } else { 30.0 }; ni_nations::shift(w, b.country, c, k, 0.6); }
 }
 
+fn ember(end: End, years: f64) -> f64 {
+    match end {
+        End::Fading => 0.02 + 0.34 * (-years / 2.7).exp(),
+        End::Settlement | End::Disbanded => 0.15 * (-years / 5.0).exp(),
+        End::Defeat | End::Secession => 0.045 * (-years / 15.0).exp(),
+        End::Victory => 0.05 + 0.2 * (-years / 1.5).exp(),
+    }
+}
+pub fn embers(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
+    let today = w.date;
+    let risk = |m: &Movement| onset::risk(ctx.data, &facts[m.home.i()], m.band);
+    let cold: Vec<f64> = w.conflict.movements.iter().filter(|m| m.end.is_some() && m.opened.is_some() && m.band.rebel()).map(risk).collect();
+    let mean = cold.iter().sum::<f64>() / cold.len().max(1) as f64;
+    for i in 0..w.conflict.movements.len() {
+        let m = &w.conflict.movements[i];
+        let (Some(end), Some(since)) = (m.end, m.ended.filter(|d| *d < today)) else { continue };
+        if m.alive() || m.spent || m.opened.is_none() || !m.band.rebel() || !w.country(m.home).alive() { continue; }
+        let years = f64::from(today.months_since(since)) / 12.0;
+        if years > 20.0 { continue; }
+        let mut rng = ctx.rng("conflict.ember", m.id as u64);
+        if rng.f() > ember(end, years) / 12.0 * (facts[m.home.i()].shock + 0.5 * (risk(m) - mean)).exp().clamp(0.1, 3.0) { continue; }
+        let bases: Vec<Base> = m.bases.iter().filter(|b| w.owner(b.region) == m.home && w.region(b.region).occupied_by.is_none()).cloned().collect();
+        if bases.is_empty() { continue; }
+        let (men, home, cause) = ((m.peak * rng.range(0.15, 0.45)).clamp(200.0, 5000.0), m.home, m.cause);
+        if end == End::Victory {
+            w.conflict.movements[i].spent = true;
+            let r = bases[0].region;
+            let cause = w.cause(None, "cause.conflict.insurgency", args! {"country" => cref(home), "region" => E::Region(r)}, false);
+            onset::found(w, ctx, Band::Insurgency, home, vec![r], men, 0.35, cause, &mut rng);
+            continue;
+        }
+        let appeal = onset::appeal(m.band);
+        let x = &mut w.conflict.movements[i];
+        (x.phase, x.end, x.ended, x.since, x.cause) = (Course::Cells, None, None, today, cause);
+        (x.truce, x.accord, x.talks, x.quiet, x.warned) = (None, None, 0.0, 0, 0);
+        (x.fighters, x.peak, x.funded, x.beaten, x.held) = (men, men.max(0.5 * x.peak), 0.8, 0.0, 0.0);
+        x.tempo = fight::TEMPO * rng.normal();
+        x.recent = [0.0; 3];
+        x.bases = bases.into_iter().map(|b| Base { hold: 0.0, support: appeal.map(|a| 0.2 * a), ..b }).collect();
+    }
+}
 pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
     let today = w.date;
     for i in 0..w.conflict.movements.len() {
@@ -152,9 +193,10 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
             let hold = m.bases.iter().map(|b| b.hold).sum::<f64>() / m.bases.len() as f64;
             if hold > 0.6 && today.months_since(m.founded) > 12 { let cause = w.cause(None, "cause.conflict.separatist", args! {"country" => cref(m.home), "region" => E::Region(m.bases[0].region)}, false); w.emit(told(w, &m, "conflict.declared", 80.0, cause)); secede(w, i, cause, Basis::Declaration); continue; }
         }
-        let spent = m.fighters < 40.0 || m.quiet >= 14 && m.fighters < 1500.0 || m.quiet >= 48;
+        let broken = m.opened.is_some() && m.beaten > 0.4 && m.odds > 3.0 && m.held < 0.02 && m.fighters < 0.35 * m.peak;
+        let spent = broken || m.fighters < 40.0 || m.quiet >= 14 && m.fighters < 1500.0 || m.quiet >= 48;
         if !spent { continue; }
-        let end = if m.odds > 3.0 && (s.approach == Strategy::Force || m.peak > 6.0 * m.fighters.max(1.0) && m.atrocities + f64::from(m.leader.is_none()) > 0.0 && s.effort > 0.25) { End::Defeat } else { End::Fading };
+        let end = if m.odds > 1.2 && m.beaten > 0.4 || m.odds > 3.0 && (s.approach == Strategy::Force || m.peak > 6.0 * m.fighters.max(1.0) && m.atrocities + f64::from(m.leader.is_none()) > 0.0 && s.effort > 0.25) { End::Defeat } else { End::Fading };
         if m.opened.is_some() { w.emit(told(w, &m, if end == End::Defeat { "conflict.crushed" } else { "conflict.faded" }, 46.0, m.cause)); }
         close(w, i, end);
     }

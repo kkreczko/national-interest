@@ -4,7 +4,7 @@ use std::{collections::BTreeMap, sync::OnceLock};
 
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]
-pub struct Past { pub country: String, pub kind: String, pub since: i32, pub until: Option<i32>, pub fighters: Vec<(i32, f64)>, pub hold: Vec<(i32, f64)>, pub regions: Vec<String>, pub patrons: Vec<(String, i32, Option<i32>)>, pub foe: Option<String>, pub frozen: Option<i32>, pub state: Option<String> }
+pub struct Past { pub end: Option<String>, pub country: String, pub kind: String, pub since: i32, pub until: Option<i32>, pub fighters: Vec<(i32, f64)>, pub hold: Vec<(i32, f64)>, pub regions: Vec<String>, pub patrons: Vec<(String, i32, Option<i32>)>, pub foe: Option<String>, pub frozen: Option<i32>, pub state: Option<String> }
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct Old { pub by: String, pub holder: String, pub weight: f64, pub kind: String, pub region: Option<String>, pub since: Option<i32>, pub until: Option<i32> }
@@ -14,7 +14,7 @@ pub struct History { pub movements: Vec<Past>, pub disputes: Vec<Old>, pub exclu
 #[derive(Clone, Copy, Debug, Default, Deserialize)]
 pub struct Odds { pub constant: f64, pub weak: f64, pub poor: f64, pub people: f64, pub excluded: f64, pub sunni: f64 }
 #[derive(Clone, Debug, Default, Deserialize)]
-pub struct Model { pub insurgency: Odds, pub separatist: Odds, pub jihadist: Odds, pub cartel: Odds, pub unlisted: f64 }
+pub struct Model { pub insurgency: Odds, pub separatist: Odds, pub jihadist: Odds, pub cartel: Odds, pub unlisted: f64, pub selection: f64 }
 #[derive(Clone, Debug, Default)]
 pub struct Book { pub history: History, pub names: BTreeMap<String, Vec<String>>, pub model: Model, pub ground: BTreeMap<String, f64> }
 

@@ -29,6 +29,7 @@ impl System for ConflictSystem {
         fight::heirs(w, ctx);
         abroad::month(w, ctx, &f);
         ends::month(w, ctx, &f);
+        ends::embers(w, ctx, &f);
         border::month(w, ctx, &near);
     }
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { if w.conflict.ready { territory::change(w, ctx, change); } }

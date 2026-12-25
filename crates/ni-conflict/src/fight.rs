@@ -7,6 +7,8 @@ pub const OPENED: f64 = 25.0;
 pub const WAR: f64 = 1000.0;
 const RATIO: f64 = 10.0;
 const DEADLY: f64 = 0.55;
+pub const TEMPO: f64 = 1.1;
+const KEEP: f64 = 0.951;
 
 pub fn cruelty(b: Band) -> f64 { match b { Band::Jihadist => 0.4, Band::Cartel => 0.45, Band::Militia => 0.4, Band::Mercenary => 0.35, Band::Insurgency => 0.18, Band::Separatist => 0.1 } }
 pub fn edge(m: &Movement) -> f64 { (0.4 + 0.6 * m.arms) * (0.7 + 0.3 * m.unity) }
@@ -262,7 +264,9 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
         let Some(a) = force.get(&m.id).copied() else { service(w, i, facts); continue };
         *spent.entry(foe).or_default() += a.men;
         let (x, faith) = standing(w, ctx.data, &m, &a);
-        let n = losses(&m, x, &s, f).map(|v| v * (0.45 * rng.normal()).exp() / 1.1);
+        let tempo = m.tempo * KEEP + (1.0 - KEEP * KEEP).sqrt() * TEMPO * rng.normal();
+        let pace = (tempo - 0.5 * TEMPO * TEMPO).exp();
+        let n = losses(&m, x, &s, f).map(|v| v * pace * (0.45 * rng.normal()).exp() / 1.1);
         let frozen = m.phase == Course::Frozen;
         let people: Vec<f64> = m.bases.iter().map(|b| w.region(b.region).pop.total()).collect();
         let crowd = people.iter().sum::<f64>().max(1e-9);
@@ -291,12 +295,15 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
         pool /= (1.0 + (pool / most).powi(2)).sqrt();
         let (grow, leave) = if frozen { (0.0, 0.001) } else { (swell(faith) * (1.0 - own / pool.max(20.0)).clamp(-0.6, 1.0) * if own < pool { m.funded.max(0.15) } else { 1.0 }, 0.006 + 0.07 * (1.0 - m.funded) * f64::from(own > 300.0) + if s.amnesty.is_some_and(|d| d > today) && m.band != Band::Jihadist { 0.03 * (1.2 - faith) } else { 0.0 }) };
         let men = (own * (1.0 + grow - leave) - n[0] * 1.35).max(0.0);
+        let (shot, gone) = (n[0] * 1.35, own * (leave - grow.min(0.0)));
+        let beaten = m.beaten + (shot / (shot + gone).max(1e-9) - m.beaten) / 18.0;
         let odds = m.odds + (x - m.odds) * 0.3;
         let recent: [f64; 3] = std::array::from_fn(|k| m.recent[k] * 11.0 / 12.0 + n[k]);
         {
             let m = &mut w.conflict.movements[i];
             m.bases = bases;
             m.fighters = men;
+            (m.tempo, m.beaten) = (tempo, beaten);
             m.peak = m.peak.max(men);
             m.held = held;
             m.odds = odds;
@@ -308,6 +315,7 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
             m.balance = [("why.conflict.men", (own * edge(&m.clone())).ln()), ("why.conflict.support", faith), ("why.conflict.army", -(a.power.max(1.0)).ln()), ("why.conflict.guests", -(a.guests.max(1.0)).ln())].iter().map(|(k, v)| (k.to_string(), *v)).collect();
         }
         let place = m.bases[rng.weighted(&people).unwrap_or(0)].region;
+        for (b, k) in m.bases.iter().zip(&people) { w.warfare.spill(b.region, n.iter().sum::<f64>() * k / crowd); }
         fallen(w.country_mut(foe), n[1]);
         kill(w.country_mut(m.home), place, n[0] + n[2]);
         for b in m.backing.iter().filter(|b| b.state && b.troops > 0.0) { let k = n[1] * 0.12 * (b.troops / (b.troops + a.men).max(1.0)); fallen(w.country_mut(b.country), k); if let Some(x) = w.conflict.movements[i].backing.iter_mut().find(|x| x.country == b.country) { x.dead += k; } }
