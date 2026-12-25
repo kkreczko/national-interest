@@ -128,6 +128,8 @@ fn a_small_neighbour_is_never_buried_under_a_great_exodus() {
     let mut worst: f64 = 0.0;
     for _ in 0..180 {
         wreck(&mut e, "BGD", 0.9);
+        let toll: Vec<(RegionId, f64)> = e.world.country(id("BGD")).regions.iter().map(|r| (r.id, 0.0002 * 1000.0 * r.pop.total())).collect();
+        for (r, dead) in toll { e.world.warfare.spill(r, dead); }
         months(&mut e, 1);
         for c in &e.world.countries {
             let people = c.population();
