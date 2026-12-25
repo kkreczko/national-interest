@@ -7,14 +7,14 @@ const STEPS: usize = 5;
 const DAYS: f64 = 3.0;
 const LEVELS: [&str; 6] = ["borders", "lockdown", "testing", "masks", "mandate", "secrecy"];
 
-pub struct Kind { pub id: String, code: String, weight: f64, pub r0: f64, hidden: f64, latent: f64, sick: f64, season: f64, memory: f64, mutation: f64, pub lethal: Vec<f64>, tropic: f64, farm: f64, lab: f64 }
+pub struct Kind { pub id: String, code: String, weight: f64, pub r0: f64, hidden: f64, latent: f64, sick: f64, season: f64, memory: f64, mutation: f64, pub lethal: Vec<f64>, tropic: f64, farm: f64, lab: f64, wide: f64 }
 pub fn kinds(d: &GameData) -> &'static (Vec<Kind>, f64) {
     static K: OnceLock<(Vec<Kind>, f64)> = OnceLock::new();
     K.get_or_init(|| {
         let v = d.extra("society/plagues.json").unwrap_or_default();
         let list = v["templates"].as_object().into_iter().flatten().map(|(id, x)| {
             let n = |k: &str| x[k].as_f64().unwrap_or(0.0);
-            Kind { id: id.clone(), code: x["code"].as_str().unwrap_or("X").into(), weight: n("weight"), r0: n("r0"), hidden: n("hidden"), latent: n("latent").max(1.0), sick: n("sick").max(1.0), season: n("season"), memory: n("memory").max(1.0), mutation: n("mutation"), lethal: x["lethal"].as_array().into_iter().flatten().filter_map(Value::as_f64).collect(), tropic: n("tropic"), farm: n("farm"), lab: n("lab") }
+            Kind { id: id.clone(), code: x["code"].as_str().unwrap_or("X").into(), weight: n("weight"), r0: n("r0"), hidden: n("hidden"), wide: x["wide"].as_f64().unwrap_or(0.55), latent: n("latent").max(1.0), sick: n("sick").max(1.0), season: n("season"), memory: n("memory").max(1.0), mutation: n("mutation"), lethal: x["lethal"].as_array().into_iter().flatten().filter_map(Value::as_f64).collect(), tropic: n("tropic"), farm: n("farm"), lab: n("lab") }
         }).collect();
         (list, v["years_between"].as_f64().unwrap_or(5.0))
     })
@@ -30,7 +30,7 @@ fn told(c: &mut Country, key: &str, now: Date, months: i32) -> bool {
     true
 }
 fn build(k: &Kind, w: &World, name: String, origin: RegionId, rng: &mut Rng) -> Plague {
-    let (spread, harm) = ((rng.normal() * 0.17).exp(), (rng.normal() * 0.55).exp());
+    let (spread, harm) = ((rng.normal() * 0.17).exp(), (rng.normal() * k.wide).exp());
     Plague {
         id: w.plagues.list.len() as u32, kind: k.id.clone(), name, since: w.date, origin, r0: k.r0 * spread, lethal: k.lethal.iter().map(|x| (x * harm).min(0.9)).collect(), lethal0: k.lethal.clone(), hidden: k.hidden, latent: k.latent, sick: k.sick, season: k.season, memory: k.memory,
         mutation: k.mutation, strain: 1, limit: draw(rng), luck: rng.range(0.8, 1.7), spots: vec![Outbreak::default(); w.region_loc.len()], ..Default::default()
@@ -280,7 +280,7 @@ fn spread(w: &mut World, ctx: &Ctx, p: &P, g: &mut Plague, roads: &[Vec<f32>], n
             let s = &mut g.spots[i];
             s.new = news[i] * pops[i];
             if news[i] <= 0.0 { continue; }
-            let shield = 1.0 - 0.93 * s.primed;
+            let shield = 1.0 - 0.96 * s.primed;
             let mut gone = 0.0;
             for ((a, l), b) in r.pop.ages.iter_mut().zip(&g.lethal).zip(&mut by) { let k = (news[i] * l * care * shield).min(0.5); for x in a.iter_mut() { let d = *x * k; *x -= d; gone += d; *b += d; } }
             s.primed += (1.0 - s.primed) * news[i];
