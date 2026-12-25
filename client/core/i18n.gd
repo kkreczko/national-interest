@@ -39,6 +39,9 @@ func add(texts: Dictionary) -> void:
 func has(key: String) -> bool:
 	return _texts[lang].has(key)
 
+func event_keys() -> Array:
+	return _texts[lang].keys().filter(func(k: String) -> bool: return k.begins_with("event.") and k.ends_with(".title")).map(func(k: String) -> String: return k.trim_prefix("event.").trim_suffix(".title"))
+
 func set_lang(l: String) -> void:
 	lang = l
 	var cfg := ConfigFile.new()

@@ -5,6 +5,7 @@ pub mod game;
 pub mod lab;
 pub mod net;
 pub mod programme;
+pub mod scenario;
 pub mod views;
 
 use ni_core::prelude::*;

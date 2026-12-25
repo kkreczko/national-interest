@@ -28,6 +28,7 @@ func _ready() -> void:
 	Game.notice.connect(toast)
 	Game.turn_finished.connect(_after_turn)
 	I18n.changed.connect(_build)
+	get_window().files_dropped.connect(ScenarioShare.drop)
 	Net.lost.connect(func(reason: String) -> void: toast(Kit.t("net." + reason), true))
 
 func _build() -> void:
@@ -154,6 +155,12 @@ func _open(name: String, a: Dictionary) -> void:
 			f.done.connect(func(_o: Dictionary) -> void: close_modal())
 			f.cancelled.connect(close_modal)
 			modal(Game.action_text(a.action), f)
+		"scenario":
+			_form(Kit.t("scenario.received"), ScenarioSheet.create(a.scenario))
+		"step":
+			_form(Kit.t("scenario.add." + str(a.kind)), StepForm.create(a.kind, a.get("step", {})))
+		"moment":
+			_form(Kit.t("scenario.moment"), MomentForm.create(int(a.get("index", -1))))
 		"entity":
 			_entity(str(a.id))
 		"talk":
@@ -179,6 +186,10 @@ func _open(name: String, a: Dictionary) -> void:
 			if hud and name in PANELS:
 				close_modal()
 				hud.open(name, a)
+
+func _form(title: String, f: Control) -> void:
+	f.closed.connect(close_modal)
+	modal(title, f, 760)
 
 func _entity(id: String) -> void:
 	var n := id.get_slice(":", 1)

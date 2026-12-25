@@ -79,3 +79,12 @@
 - The tab is in the Military panel (`ui/panels/conflicts.gd`, data `conflict.country` and `conflict.world`): the risk and its reasons, our strategy, movements in the country with possible offers, disputes with other states, the deadliest conflicts of the world.
 - The `war` layer tints regions where movements operate in violet, the stronger the more ground they hold (`map/layers.gd: _camps`); the legend shows it through the new field `marks [[colour, text]]`.
 - Texts: `i18n/{pl,en}/conflict.json`, errors: `i18n/errors/conflict.json`.
+
+## Scenarios
+
+- `ui/scenario/list.gd` (`ScenarioList`) is the page Scenarios of the main menu: the player's files, the library, party programmes; start, edit, share, remove. Editing opens an editor game with the steps already applied and the tab Scenario of the Tools panel.
+- `ui/scenario/draft.gd` (`Draft`) keeps the scenario being edited and puts steps, moments and conditions in words; the group `draft` redraws when it changes. `Game.act` hands every executed command to `Draft.record`, which stores it while recording is on: at the start as a step, later as a moment after so many months.
+- `ui/scenario/editor.gd` shows details, steps, moments and the report (`report.gd`). An intervention is added from the card of `GodBar` (button To the scenario) and edited there (`GodBar.edit`), an ordinary decision through `ActionForm.compose` in `step_form.gd`, a moment in `moment_form.gd`. `AimPicker` chooses states and groups.
+- `ui/scenario/share.gd`: the clipboard, file dialogs and files dropped on the window (`.json` a scenario, `.nisave` a save). `sheet.gd` shows a received scenario before anything is kept.
+- Texts: `i18n/{pl,en}/scenario_editor.json`, refusals `i18n/errors/scenario.json`.
+- Screenshots: `NI_ONLY=scenarios` shows the list, `NI_DRAFT=<id of the library> NI_ONLY=tools/scenario` the editor with the report of a trial run.

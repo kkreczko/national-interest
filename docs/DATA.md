@@ -94,6 +94,29 @@ An unknown state, region or link in a patch aborts loading. The population of re
 
 **Data.** The World Bank has population from 1960, and GDP for some states too, but for the Soviet republics usually only from 1987–1990. The IMF starts in 1980 and does not cover the Eastern bloc. For GDP the Maddison Project Database is suitable (CC BY 4.0; the USSR, Yugoslavia and Czechoslovakia as wholes, republics from 1990 and single years earlier), for energy OWID (the USSR as a whole until 1984), for armed forces SIPRI. Budgets, unemployment and prices in the Eastern bloc have to be estimated. Sensible dates: 1992 (an almost present-day map, hyperinflation, the war in Bosnia) as a transitional stage, then 1985 and 1962.
 
+## `data/library/`
+
+Ready-made scenarios, one JSON file each; `index.json` gives their order in the menu. The player's own files have the same format and lie in the folder `scenarios` next to the saves.
+
+```json
+{"format": 1, "kind": "scenario", "name": {"pl": "…", "en": "…"}, "about": {}, "limits": {}, "author": "", "sources": ["https://…"],
+ "start": 2027, "seed": null, "country": "POL",
+ "steps": [
+  {"do": "god.throne", "with": {"target": {"groups": ["regime:democratic"], "except": ["POL"]}, "regime": "constitutional_monarchy", "heir": "clear"}},
+  {"do": "nations.sanction", "with": {"country": "RUS", "scope": "energy"}, "by": {"groups": ["bloc:EU"]}},
+  {"law": {"pl": "Podatek VAT 15 procent", "en": "VAT at 15 per cent"}, "by": "POL", "note": "why it is here"}],
+ "timeline": [
+  {"at": "2027-06", "steps": []},
+  {"after": 6, "when": [{"figure": "approval", "below": 0.2, "of": "POL"}], "within": 24, "note": {}, "steps": []}]}
+```
+
+- `limits` says honestly what the simulation does not model in this story. `country: null` means observer mode, `seed: null` a different course every time.
+- A **step** is a power of god mode or an ordinary command (`do`, `with`), or a law in plain words (`law`). `by` is the state that gives a command or passes a law, or a target as in “Interventions” of `docs/PROTOCOL.md`; without it the led state acts. A command costs nothing in a set-up. Texts inside `with` may give both languages as `"Liga Alpejska|Alpine League"`.
+- Steps run from the top. If one cannot be applied, the game does not start. A step aimed at many states succeeds if it succeeds for one; the others become warnings. A step that would change nothing is a warning.
+- A **moment** happens at the end of the month: `at` (not before that month), `after` (not before so many months), `when` (all conditions hold), `within` (dropped if they have not held so many months after they could). A condition watches one thing: `figure` with `above` or `below` and `of`, `event` (its key, with an optional `of`), `war: [A, B]`, `alive`, `regime` with `of`; the last three take `on: false` for the opposite. A failing step of a moment is recorded in `meta.scenario.told` and the rest go on.
+- `kind: "programme"` is a party programme: only laws, a demand the game does not understand is a warning, and the game offers to push it through parliament instead of decreeing it.
+- **Room for later features.** Lessons in economics need a narrator and tasks: they come as two new fields of a moment (`say`, `task`) in format 2, which this version refuses with a message instead of ignoring. Settings of ministers per field of government, once they exist as ordinary commands, become steps without any change here.
+
 ## `data/climate/`
 Created by `tools/build_climate.py`. `regions.json`: one entry per region, in the order of `data/world/regions.json`. Arrays have 12 months from January. A region's values are half the area mean and half the surroundings of its main city, 1991–2020 normal.
 

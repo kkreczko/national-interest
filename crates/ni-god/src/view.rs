@@ -1,16 +1,16 @@
 use crate::{power::*, target::{Aim, Target}};
 use ni_core::prelude::*;
 
-pub fn powers(d: &GameData) -> Value {
+pub fn powers(w: &World, d: &GameData) -> Value {
     let list: Vec<Value> = all().iter().map(|p| json!({"id": format!("god.{}", p.id), "group": p.group, "scope": p.scope.id(), "brush": matches!(p.scope, Scope::Regions | Scope::States), "fields": p.fields.iter().map(field).collect::<Vec<_>>()})).collect();
-    json!({"groups": GROUPS, "powers": list, "techs": ni_tech::stat(d).breaks.iter().map(|b| b.id.clone()).collect::<Vec<_>>()})
+    json!({"groups": GROUPS, "powers": list, "blocs": ni_nations::god::blocs(w), "techs": ni_tech::stat(d).breaks.iter().map(|b| b.id.clone()).collect::<Vec<_>>()})
 }
 fn field(f: &Field) -> Value {
     let mut v = json!({"id": f.id, "optional": f.optional, "value": f.given});
     let more = match &f.kind {
         Kind::Number { min, max, unit } => json!({"type": "number", "min": min, "max": max, "unit": unit}),
         Kind::Choice(o) => json!({"type": "choice", "options": o}),
-        k => json!({"type": match k { Kind::Good => "good", Kind::Tech => "tech", Kind::Place => "place", Kind::State => "country", Kind::Person => "person", Kind::Flag => "flag", _ => "text" }}),
+        k => json!({"type": match k { Kind::Good => "good", Kind::Tech => "tech", Kind::Place => "place", Kind::State => "country", Kind::Person => "person", Kind::Policy => "policy", Kind::Bloc => "bloc", Kind::Flag => "flag", _ => "text" }}),
     };
     if let (Some(a), Value::Object(b)) = (v.as_object_mut(), more) { a.extend(b); }
     v
@@ -28,7 +28,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option
     if !matches!(method, "powers" | "log" | "aim") { return None; }
     if !v.omniscient { return Some(Err("only an observer or an editor may look here".into())); }
     Some(match method {
-        "powers" => Ok(powers(ctx.data)),
+        "powers" => Ok(powers(w, ctx.data)),
         "log" => { let n = p["limit"].as_u64().unwrap_or(200) as usize; Ok(json!({"deeds": w.god.list.iter().rev().take(n).map(|x| deed(w, ctx, x)).collect::<Vec<_>>(), "active": w.god.spells.len()})) }
         _ => Target::read(&p["target"]).and_then(|t| t.aim(w, ctx.data)).map(|a| aim(w, &a)),
     })

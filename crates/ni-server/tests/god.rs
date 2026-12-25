@@ -117,6 +117,7 @@ fn a_year_after_every_power_the_books_still_balance() {
     let region = |e: &Engine, iso: &str, n: usize| json!({"regions": [format!("region:{}", c(e, iso).regions.iter().filter(|r| r.id != c(e, iso).capital).nth(n).unwrap().id.0)]});
     let private = c(&e, "POL").firms.iter().filter(|f| !f.bankrupt && f.ownership == Ownership::Private).max_by(|a, b| a.revenue_y.total_cmp(&b.revenue_y)).unwrap().id;
     let ruler = { let me = id(&e, "HUN"); let now = c(&e, "HUN").politics.leader(); e.world.people.iter().filter(|p| p.country == me && p.active() && p.id != now).max_by(|a, b| a.influence.total_cmp(&b.influence)).unwrap().id };
+    let rival = c(&e, "POL").politics.parties.iter().enumerate().find(|(i, p)| p.live() && !c(&e, "POL").politics.governing(*i as u8)).unwrap().1.short.clone();
     let list: Vec<(&str, Value, Value)> = vec![
         ("remove_people", s("ROU"), json!({"share": 0.9, "ages": "all"})), ("remove_people", s("BGR"), json!({"share": 0.5, "group": "farmers"})), ("add_people", s("ISL"), json!({"people": 3000})),
         ("move_people", s("NGA"), json!({"share": 0.3, "to": "POL"})), ("fertility", s("KEN"), json!({"factor": 0.05, "months": 6})), ("mortality", s("PRT"), json!({"factor": 15.0, "months": 5})),
@@ -134,6 +135,12 @@ fn a_year_after_every_power_the_books_still_balance() {
         ("war", s("CHL"), json!({"by": "ARG", "goal": "regions"})), ("war", s("LAO"), json!({"by": "KHM", "goal": "punish"})), ("peace", json!({"states": ["LAO", "KHM"]}), json!({"terms": "puppet", "winner": "KHM"})), ("relations", s("ISR"), json!({"with": "IRN", "score": 80.0})), ("pact", s("ISR"), json!({"with": "IRN", "treaty": "alliance"})), ("pact", s("ISR"), json!({"with": "IRN", "treaty": "alliance", "on": false})),
         ("army", s("MEX"), json!({"factor": 5.0})), ("army", s("ZAF"), json!({"factor": 0.0})), ("warheads", s("BRA"), json!({"count": 40})), ("warheads", s("GBR"), json!({"count": 0})), ("nuke", region(&e, "HRV", 1), json!({"by": "BRA", "scale": "tactical"})), ("border", s("DEU"), json!({"by": "POL", "lane": "goods", "months": 3})),
         ("story", s("DEU"), json!({"story": "cover_up", "belief": 0.7})), ("story", s("KAZ"), json!({"story": "sick_leader"})), ("silence", s("TUN"), json!({"strength": 1.0, "months": 4})),
+        ("throne", s("BEL"), json!({"regime": "absolute_monarchy", "heir": "disputed", "age": 71})), ("throne", s("IRL"), json!({"regime": "constitutional_monarchy", "name": "Maeve Tarleton", "female": true, "heir": "none"})), ("throne", s("PAK"), json!({"regime": "theocracy"})), ("throne", s("ARG"), json!({"regime": "one_party", "ruler": "present"})), ("throne", s("NPL"), json!({"regime": "junta", "heir": "disputed"})),
+        ("party_new", s("AUT"), json!({"name_en": "Workers' Dawn", "name_pl": "Świt Robotniczy", "kind": "left", "econ": -0.9, "auth": 0.6, "support": 0.55, "governs": true})), ("party_new", s("EGY"), json!({"name_en": "River League", "support": 0.05, "leader": "Adam Riverton"})), ("party_ban", s("POL"), json!({"party": rival})), ("party_ban", s("POL"), json!({"party": rival, "on": false})), ("ballot", s("NLD"), json!({"after": 3})), ("policy", json!({"groups": ["income:low"]}), json!({"policy": "vat", "value": 0.05})),
+        ("ownership", s("CHN"), json!({"owner": "private"})), ("ownership", s("NZL"), json!({"owner": "state", "paid": 0.2})), ("control", s("KEN"), json!({"who": "model"})), ("control", s("KEN"), json!({"who": "algorithm"})),
+        ("bloc_found", json!({"states": ["SWE", "NOR", "DNK"]}), json!({"name": "Northern Pact", "led_by": "DNK"})), ("bloc_join", s("ISL"), json!({"bloc": "Northern Pact"})), ("bloc_leave", s("NOR"), json!({"bloc": "Northern Pact"})), ("bloc_end", json!(null), json!({"bloc": "NATO"})), ("bloc_leave", s("ESP"), json!({"bloc": "EU"})),
+        ("sanctions", s("KOR"), json!({"by": {"states": ["JPN", "USA"]}, "scope": "technology"})), ("sanctions", s("KOR"), json!({"by": "JPN", "on": false})), ("join_war", s("URY"), json!({"side": "CHL"})), ("occupy", json!({"regions": ["UKR-ODE"]}), json!({"by": "RUS"})), ("withdraw", s("RUS"), json!({"from": {"regions": ["UKR-DON"]}})), ("puppet", s("PRY"), json!({"master": "BRA"})), ("patron", leader("GEO"), json!({"by": "RUS"})),
+        ("walls", s("AUS"), json!({"lane": "people"})), ("walls", s("CHE"), json!({"lane": "everything", "months": 6})), ("trust", s("BGR"), json!({"level": 0.05})),
         ("cede", region(&e, "FIN", 0), json!({"to": "RUS"})), ("found", region(&e, "GBR", 0), json!({"name_pl": "Nowa Kraina", "name_en": "New Land", "regime": "one_party"})), ("found", region(&e, "ESP", 0), json!({})), ("merge", s("MDA"), json!({"into": "ROU"})), ("partition", s("UGA"), json!({})),
     ];
     let used: std::collections::BTreeSet<&str> = list.iter().map(|x| x.0).collect();
@@ -144,6 +151,18 @@ fn a_year_after_every_power_the_books_still_balance() {
     assert!(bad.is_empty(), "{}", bad.join("\n"));
     assert_eq!(e.world.god.list.len(), n);
     assert!(!c(&e, "BLR").politics.regime.needs_majority() || c(&e, "BLR").politics.regime == Regime::Parliamentary);
+    let (bel, irl) = (c(&e, "BEL").politics.ruler.clone().unwrap(), c(&e, "IRL").politics.ruler.clone().unwrap());
+    let old = e.world.person(bel.person.unwrap());
+    assert_eq!((c(&e, "BEL").politics.leader(), old.age(e.world.date), old.roles[0]), (old.id, 71, Role::Royal));
+    let heir = bel.heir.unwrap();
+    assert!(heir.person.is_some_and(|h| e.world.person(h).active() && h != old.id) && bel.clarity < 0.3);
+    assert!(irl.heir.is_none() && irl.name == "Maeve Tarleton" && c(&e, "IRL").politics.regime.democratic() && c(&e, "IRL").politics.leader() != irl.person.unwrap());
+    let aut = &c(&e, "AUT").politics;
+    assert_eq!(aut.parties[aut.government.coalition[0] as usize].name_en, "Workers' Dawn");
+    assert!(aut.parties[aut.government.coalition[0] as usize].polls > 0.45 && c(&e, "CHN").pending_ops.len() > 3);
+    assert!(c(&e, "DNK").in_bloc("Northern Pact") && c(&e, "ISL").in_bloc("Northern Pact") && !c(&e, "NOR").in_bloc("Northern Pact") && !e.world.countries.iter().any(|x| x.in_bloc("NATO")));
+    let held = |k: &str| { let r = e.data.find_region(k).unwrap(); e.world.region(r).occupied_by };
+    assert_eq!((held("UKR-ODE"), held("UKR-DON")), (Some(id(&e, "RUS")), None));
     run(&mut e, 1);
     assert!(!c(&e, "MDA").alive() && !c(&e, "UGA").alive());
     assert!(e.world.countries.iter().any(|x| e.data.countries[x.id.i()].name_en == "New Land" && x.alive()));

@@ -4,6 +4,7 @@ extends VBoxContainer
 signal picked(e: Dictionary)
 var kinds: Array = []
 var country := -1
+var start := ""
 var _edit := LineEdit.new()
 var _list := ItemList.new()
 var _found: Array = []
@@ -19,6 +20,7 @@ func _ready() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_edit.placeholder_text = Kit.t("ui.search")
 	_edit.clear_button_enabled = true
+	_edit.text = start
 	_edit.text_changed.connect(func(_s: String) -> void: _search())
 	_edit.focus_entered.connect(_search)
 	_list.visible = false

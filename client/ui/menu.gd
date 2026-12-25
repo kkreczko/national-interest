@@ -43,8 +43,7 @@ func _home() -> void:
 		_side.add_child(Kit.dim(Kit.t("menu.starting"), 16))
 	else:
 		_big("menu.play", func() -> void: _new("play"))
-		if not Game.defs.get("programmes", []).is_empty():
-			_big("menu.scenarios", _scenarios)
+		_big("menu.scenarios", _scenarios)
 		_big("menu.observer", func() -> void: _new("observer"))
 		_big("menu.editor", func() -> void: _new("editor"))
 		_big("menu.load", _load)
@@ -104,6 +103,7 @@ func _head(key: String) -> void:
 
 func _load() -> void:
 	_head("menu.load")
+	_side.add_child(Kit.row([Kit.button(Kit.t("scenario.save_from_file"), func() -> void: ScenarioShare.pick_save(_load)), Kit.fill()]))
 	var r: Dictionary = await Net.ask("game.saves")
 	if not r.ok or not is_inside_tree():
 		return
@@ -115,7 +115,9 @@ func _load() -> void:
 		info.add_child(Kit.text(str(s.get("name", s.file))))
 		if s.has("date"):
 			info.add_child(Kit.dim(I18n.date(int(s.date)) if s.date is float else str(s.date), 13))
-		c.add_child(Kit.row([info, Kit.button(Kit.t("menu.open"), func() -> void: Game.load_game(s.file))]))
+		var out := Kit.button(Kit.t("scenario.share"), func() -> void: ScenarioShare.export_save(str(s.file)))
+		out.tooltip_text = Kit.t("scenario.save_about")
+		c.add_child(Kit.row([info, out, Kit.button(Kit.t("menu.open"), func() -> void: Game.load_game(s.file))]))
 	_side.add_child(Kit.scroll(c))
 
 func _new(mode: String) -> void:
@@ -202,57 +204,7 @@ func _new(mode: String) -> void:
 func _scenarios() -> void:
 	_mode = "scenario"
 	_head("menu.scenarios")
-	_side.add_child(Kit.dim(Kit.t("menu.scenarios.about"), 15))
-	var all: Array = Game.defs.programmes
-	var list := ItemList.new()
-	list.auto_height = true
-	for p in all:
-		list.add_item(Kit.t("programme." + str(p.id)))
-	_side.add_child(list)
-	var how := OptionButton.new()
-	var ways := ["watch", "play", "decreed"]
-	for k in ways:
-		how.add_item(Kit.t("menu.scenarios." + k))
-	_side.add_child(how)
-	var note := Kit.col(0)
-	_side.add_child(note)
-	var info := Kit.col(4)
-	var box := Kit.scroll(info)
-	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_side.add_child(box)
-	var explain := func() -> void:
-		Kit.clear(note)
-		note.add_child(Kit.para(Kit.t("menu.scenarios.%s.about" % ways[how.selected]), 14, Look.TEXT_DIM))
-	var describe := func(i: int) -> void:
-		Kit.clear(info)
-		var p: Dictionary = all[i]
-		info.add_child(Kit.para(Kit.t("programme.%s.desc" % str(p.id)), 15))
-		for j in p.points.size():
-			info.add_child(Kit.para("%d. %s" % [j + 1, I18n.pick(p.points[j])], 14, Look.TEXT_DIM))
-		var at: int = Game.defs.countries.find_custom(func(c: Dictionary) -> bool: return c.iso3 == str(p.country))
-		if at >= 0:
-			Game.select("country:%d" % at)
-	list.item_selected.connect(describe)
-	how.item_selected.connect(func(_i: int) -> void: explain.call())
-	list.select(0)
-	describe.call(0)
-	explain.call()
-	var length := OptionButton.new()
-	for m in [1, 3, 6, 12]:
-		length.add_item(Kit.t("ui.turn.%d" % m))
-	length.select(1)
-	_side.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("ui.turn"))), length]))
-	var go: Button = Kit.button(Kit.t("menu.start"), func() -> void: pass, true)
-	go.pressed.connect(func() -> void:
-		var picked := list.get_selected_items()
-		var p: Dictionary = all[picked[0] if not picked.is_empty() else 0]
-		go.disabled = true
-		go.text = Kit.t("menu.building")
-		var r: Dictionary = await Game.new_game({"mode": "observer" if how.selected == 0 else "play", "programme": p.id, "enact": how.selected != 1, "start": int(Game.defs.start), "lang": I18n.lang, "turn_months": [1, 3, 6, 12][length.selected], "name": Kit.t("programme." + str(p.id)), "llm": {}})
-		if not r.ok and is_instance_valid(go):
-			go.disabled = false
-			go.text = Kit.t("menu.start"))
-	_side.add_child(go)
+	_side.add_child(ScenarioList.new())
 
 func _model_choice(box: VBoxContainer) -> void:
 	var r: Dictionary = await Net.ask("llm.info")

@@ -161,6 +161,7 @@ func act(action: String, params: Dictionary, as_country := -1) -> Dictionary:
 	var r: Dictionary = await Net.ask("action.execute", q)
 	notice.emit(r.result.text if r.ok else r.error, not r.ok)
 	if r.ok:
+		Draft.record(r.result.get("step"))
 		await refresh()
 	return r
 
@@ -189,5 +190,9 @@ func _on_push(kind: String, data: Variant) -> void:
 			busy = false
 			await refresh()
 			turn_finished.emit(int(data.stopped_by) if data.stopped_by != null else -1)
+		"scenario":
+			for x in data:
+				var said: String = I18n.pick(x.note) if x.get("note") is Dictionary else ""
+				notice.emit(said if said != "" else Kit.t("scenario.happened"), false)
 		"error":
 			notice.emit(I18n.error(str(data)), true)

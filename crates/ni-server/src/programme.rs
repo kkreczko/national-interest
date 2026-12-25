@@ -1,13 +1,15 @@
 use ni_core::prelude::*;
 use serde::{Deserialize, Serialize};
 
-pub const FILE: &str = "programmes/poland.json";
 pub const PATIENCE: i32 = 7;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Running { pub id: String, pub country: CountryId, pub enacted: bool, pub due: i32, pub later: Vec<Value>, pub report: Vec<Value>, pub after: Vec<String> }
 
-pub fn catalogue(d: &GameData) -> Vec<Value> { d.extra(FILE).and_then(|v| v.as_array().cloned()).unwrap_or_default() }
+pub fn shown(s: &crate::scenario::Scenario) -> Value {
+    json!({"id": s.id, "name": s.name.get("pl"), "country": s.country, "sources": s.sources, "points": s.steps.iter().filter_map(|x| x.law.as_ref().map(|l| json!({"text": l.pl, "en": l.en, "expect": x.note.get("en")}))).collect::<Vec<_>>()})
+}
+pub fn catalogue(d: &GameData) -> Vec<Value> { crate::scenario::shelf::library(d).iter().filter(|s| s.kind == crate::scenario::Kind::Programme).map(shown).collect() }
 
 pub fn find(d: &GameData, id: &str) -> Option<Value> { catalogue(d).into_iter().find(|p| p["id"] == id) }
 
@@ -44,10 +46,12 @@ pub fn follow(e: &mut Engine, c: CountryId, later: &[Value]) -> Vec<String> {
 }
 
 pub fn start(e: &mut Engine, d: &GameData, id: &str, c: CountryId, now: bool) -> Result<Running, String> {
-    let p = find(d, id).ok_or(format!("unknown programme {id}"))?;
-    let mut run = Running { id: id.into(), country: c, ..Default::default() };
+    begin(e, &find(d, id).ok_or(format!("unknown programme {id}"))?, c, now)
+}
+pub fn begin(e: &mut Engine, p: &Value, c: CountryId, now: bool) -> Result<Running, String> {
+    let mut run = Running { id: p["id"].as_str().unwrap_or_default().into(), country: c, ..Default::default() };
     if now {
-        let (report, later) = enact(e, c, &text(&p))?;
+        let (report, later) = enact(e, c, &text(p))?;
         run = Running { enacted: true, due: e.world.date.0 + PATIENCE, later, report, ..run };
     }
     Ok(run)

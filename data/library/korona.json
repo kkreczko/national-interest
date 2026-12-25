@@ -1,0 +1,113 @@
+{
+ "format": 1,
+ "id": "korona",
+ "kind": "programme",
+ "name": {
+  "pl": "Korona u władzy",
+  "en": "Korona in power"
+ },
+ "about": {
+  "pl": "Konfederacja Korony Polskiej rządzi sama: jeden niski podatek od płac zamiast PIT i ZUS, zakaz deficytu, wyjście z NATO, sojusz z Białorusią, Iranem, Turcją i Chinami, płot na granicy z Ukrainą.",
+  "en": "The Confederation of the Polish Crown governs alone: one low payroll tax instead of income tax and social insurance, a ban on deficits, leaving NATO, an alliance with Belarus, Iran, Turkey and China, a fence on the border with Ukraine."
+ },
+ "sources": [
+  "https://www.money.pl/gospodarka/nie-bedzie-zadnej-likwidacji-pit-cit-i-zus-i-braun-to-wie-opinia-7359788398041120a.html",
+  "https://en.wikipedia.org/wiki/Confederation_of_the_Polish_Crown"
+ ],
+ "start": 2027,
+ "seed": null,
+ "country": "POL",
+ "steps": [
+  {
+   "law": {
+    "pl": "Zastąpienie PIT i ZUS jednym podatkiem od wynagrodzeń, niższym o połowę",
+    "en": "Replacing income tax and social insurance with one payroll tax, lower by half"
+   },
+   "note": "people's incomes +, a hole of a dozen or so per cent of GDP"
+  },
+  {
+   "law": {
+    "pl": "Zastąpienie CIT podatkiem 1,5 procent od przychodów",
+    "en": "Replacing corporate income tax with a 1.5 per cent tax on revenue"
+   },
+   "note": "low-margin firms pay more, revenue similar or higher"
+  },
+  {
+   "law": {
+    "pl": "Jednolity niski VAT 15 procent",
+    "en": "A uniform low VAT of 15 per cent"
+   },
+   "note": "revenue −, prices −"
+  },
+  {
+   "law": {
+    "pl": "Zakaz uchwalania budżetu z deficytem",
+    "en": "A ban on passing a budget with a deficit"
+   },
+   "note": "forced cuts, no room to cushion a recession"
+  },
+  {
+   "law": {
+    "pl": "Wyjście z NATO",
+    "en": "Leaving NATO"
+   },
+   "note": "security drastically −, relations with the USA −, risk premium +"
+  },
+  {
+   "law": {
+    "pl": "Sojusz z Białorusią, Iranem, Turcją i Chinami",
+    "en": "An alliance with Belarus, Iran, Turkey and China"
+   },
+   "note": "some refuse, the West reacts"
+  },
+  {
+   "law": {
+    "pl": "Wydalenie ambasadora Izraela",
+    "en": "Expulsion of the ambassador of Israel"
+   },
+   "note": "relations with Israel and the USA −"
+  },
+  {
+   "law": {
+    "pl": "Trzymetrowy płot na granicy z Ukrainą",
+    "en": "A three-metre fence on the border with Ukraine"
+   },
+   "note": "cost, relations with Ukraine −"
+  },
+  {
+   "law": {
+    "pl": "Koniec świadczeń dla Ukraińców",
+    "en": "An end to benefits for Ukrainians"
+   },
+   "note": "small saving, workers leave"
+  },
+  {
+   "law": {
+    "pl": "Ograniczenie importu żywności",
+    "en": "Restriction of food imports"
+   },
+   "note": "food prices +, farmers happy, dispute with the Union"
+  },
+  {
+   "law": {
+    "pl": "Koniec polityki klimatycznej",
+    "en": "An end to climate policy"
+   },
+   "note": "dispute with the Union, cheaper coal"
+  },
+  {
+   "law": {
+    "pl": "Ogłoszenie Chrystusa królem Polski",
+    "en": "Proclaiming Christ the king of Poland"
+   },
+   "note": "some believers happy, the secular against, no economic effects"
+  },
+  {
+   "law": {
+    "pl": "Całkowity zakaz aborcji",
+    "en": "A total ban on abortion"
+   },
+   "note": "women's protests, an underground"
+  }
+ ]
+}

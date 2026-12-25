@@ -41,9 +41,8 @@ fn run(data: Arc<GameData>, seed: u64, iso: &str, months: i32, text: Option<Stri
 }
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    let (file, id, months, seed) = (&a[0], &a[1], a[2].parse::<i32>().expect("months"), a[3].parse::<u64>().expect("seed"));
+    let (id, months, seed) = (&a[0], a[1].parse::<i32>().expect("months"), a[2].parse::<u64>().expect("seed"));
     let data = Arc::new(GameData::load(&GameData::locate()).expect("data"));
-    let all: Value = serde_json::from_str(&std::fs::read_to_string(file).expect("programmes")).expect("json");
-    let text = all.as_array().and_then(|v| v.iter().find(|p| p["id"] == id.as_str())).map(ni_server::programme::text);
+    let text = ni_server::programme::find(&data, id).as_ref().map(ni_server::programme::text);
     println!("{}", run(data, seed, "POL", months, text));
 }

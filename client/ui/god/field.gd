@@ -27,16 +27,31 @@ static func create(action: String, f: Dictionary, techs: Array, put: Callable) -
 			c.toggled.connect(func(on: bool) -> void: put.call(f.id, on))
 			box.add_child(c)
 		"country":
-			box.add_child(_picker(["country"], f.id, put))
+			box.add_child(_picker(["country"], f.id, put, f.value))
 		"person":
-			box.add_child(_picker(["person"], f.id, put))
+			box.add_child(_picker(["person"], f.id, put, f.value))
+		"policy":
+			box.add_child(_list(f.id, _sorted(Game.defs.policies.map(func(x: Dictionary) -> Array: return [x.id, x.name_pl if I18n.lang == "pl" else x.name_en])), f.value, true, put))
 		_:
 			if f.id == "party":
-				box.add_child(_picker(["party"], f.id, put))
+				box.add_child(_picker(["party"], f.id, put, f.value))
 			elif f.id == "about" or f.id == "toward":
-				box.add_child(_picker(["person", "country", "firm"], f.id, put))
+				box.add_child(_picker(["person", "country", "firm"], f.id, put, f.value))
 			else:
 				var e := LineEdit.new()
+				e.text = str(f.value) if f.value != null else ""
+				if f.type == "bloc" and not techs.is_empty():
+					var known := OptionButton.new()
+					known.fit_to_longest_item = false
+					known.clip_text = true
+					known.add_item("—")
+					for x in techs:
+						known.add_item(str(x))
+					known.item_selected.connect(func(i: int) -> void:
+						if i > 0:
+							e.text = str(techs[i - 1])
+							put.call(f.id, e.text))
+					box.add_child(known)
 				e.text_changed.connect(func(s: String) -> void: put.call(f.id, s if s.strip_edges() != "" else null))
 				box.add_child(e)
 	return box
@@ -45,8 +60,9 @@ static func _sorted(names: Array) -> Array:
 	names.sort_custom(func(a: Array, b: Array) -> bool: return a[1].naturalnocasecmp_to(b[1]) < 0)
 	return names
 
-static func _picker(kinds: Array, id: String, put: Callable) -> Control:
+static func _picker(kinds: Array, id: String, put: Callable, now: Variant = null) -> Control:
 	var p := EntityPicker.create(kinds, -1)
+	p.start = GodPlan.target_text(str(now)) if now != null else ""
 	p.picked.connect(func(e: Dictionary) -> void: put.call(id, e.get("id")))
 	return p
 
@@ -76,11 +92,13 @@ static func _optional(f: Dictionary, put: Callable) -> Control:
 			c.queue_free()
 		if yes:
 			var middle: float = sqrt(maxf(f.min, 0.001) * f.max) if f.min >= 0 else 0.0
-			middle = clampf(snappedf(middle, 0.001), f.min, f.max)
+			middle = clampf(snappedf(middle, 0.001), f.min, f.max) if f.value == null else float(f.value)
 			put.call(f.id, middle)
 			box.add_child(_number(f, middle, put))
 		else:
 			put.call(f.id, null))
+	if f.value != null:
+		on.button_pressed = true
 	return box
 
 static func _number(f: Dictionary, value: float, put: Callable) -> Control:

@@ -1,0 +1,8 @@
+{
+ "concept.scenario.editor": "Scenario",
+ "concept.scenario.editor.about": "A small file describing the state of the world: the starting year, whom you lead, what changed before the first turn and what is to happen later. You can save it, send it and play someone else's.",
+ "concept.scenario.record": "Recording",
+ "concept.scenario.record.about": "Every intervention and every decision made in the editor becomes a step of the scenario. What you do after some months have passed goes to the later moments.",
+ "concept.scenario.step": "A step of a scenario",
+ "concept.scenario.step.about": "An intervention, a decision of a chosen state or a law written in plain words. The steps are applied from the top down."
+}

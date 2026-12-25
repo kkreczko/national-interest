@@ -33,7 +33,7 @@ pub fn powers() -> Vec<Power> {
 fn alive(w: &World, a: &Cast) -> Result<Guess, String> { if w.person(a.who()).status == LifeStatus::Dead { Err("this person is dead".into()) } else { Ok(Guess::new()) } }
 fn able(w: &World, a: &Cast) -> Result<Guess, String> { alive(w, a)?; if w.person(a.who()).active() { Ok(Guess::new()) } else { Err("this person is out of public life".into()) } }
 fn votes(w: &World, a: &Cast) -> Result<Guess, String> { if a.aim.states.iter().any(|c| { let p = &w.country(*c).politics; p.regime.democratic() || p.regime == Regime::OneParty }) { Ok(Guess::new()) } else { Err("no elections are held under this regime".into()) } }
-fn party(w: &World, a: &Cast) -> Result<(CountryId, usize), String> {
+pub fn party(w: &World, a: &Cast) -> Result<(CountryId, usize), String> {
     let s = a.s("party").trim().to_lowercase();
     a.aim.states.iter().find_map(|c| w.country(*c).politics.parties.iter().enumerate().find(|(i, p)| p.live() && (i.to_string() == s || [&p.short, &p.name_en, &p.name_pl].iter().any(|n| n.to_lowercase() == s))).map(|(i, _)| (*c, i))).ok_or("no such party there".into())
 }
