@@ -126,7 +126,7 @@ fn hiding_the_data_can_be_exposed_and_texts_exist() {
     println!("disclosed {}, known since {:?}", e.world.events.iter().filter(|x| x.key == "plague.hidden_exposed").count(), e.world.plagues.list[i].known);
     let d = data();
     for x in &e.world.events { assert!(d.has_text(&format!("event.{}.title", x.key)) && d.has_text(&format!("event.{}.body", x.key)), "{}", x.key); }
-    for k in ["plague.alarm", "plague.leak", "plague.known", "plague.variant", "plague.variant_worse", "plague.vaccine", "plague.over", "plague.endemic", "plague.hidden_exposed", "plague.lab_exposed", "plague.overload", "plague.protest", "plague.doubt", "plague.lifted", "plague.shared", "ills.addiction", "ills.resistance", "ills.elder"] { assert!(d.has_text(&format!("event.{k}.title")) && d.has_text(&format!("event.{k}.body")), "{k}"); }
+    for k in ["plague.alarm", "plague.leak", "plague.known", "plague.variant", "plague.variant_worse", "plague.vaccine", "plague.over", "plague.endemic", "plague.hidden_exposed", "plague.lab_exposed", "plague.toll_blamed", "plague.overload", "plague.protest", "plague.doubt", "plague.lifted", "plague.shared", "ills.addiction", "ills.resistance", "ills.elder"] { assert!(d.has_text(&format!("event.{k}.title")) && d.has_text(&format!("event.{k}.body")), "{k}"); }
     let q = e.query(Viewer { country: Some(id("POL")), omniscient: false }, "society.health", &json!({})).unwrap();
     assert!(q["plagues"].as_array().unwrap().len() <= 1 && q["ills"]["addiction"].is_number());
 }

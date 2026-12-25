@@ -43,7 +43,7 @@ fn blunder(w: &World, x: PersonId, o: Office) -> f64 { (1.15 - w.person(x).abili
 
 const FAILURES: [(&[&str], &str, &[Office], f64); 6] = [
     (&["climate.probe_neglect", "climate.start.accident", "climate.start.mine"], "disaster", &[Office::Interior], 0.1),
-    (&["plague.hidden_exposed", "plague.lab_exposed", "climate.epidemic_grows"], "health", &[Office::Health], 0.0),
+    (&["plague.hidden_exposed", "plague.lab_exposed", "plague.toll_blamed", "climate.epidemic_grows"], "health", &[Office::Health], 0.0),
     (&["bank_crisis", "default", "hyperinflation", "peg_broken", "fund_broken", "housing_crash", "bank_theft"], "bank", &[Office::Finance, Office::Economy], 0.0),
     (&["shortage"], "supply", &[Office::Energy, Office::Economy], 0.0),
     (&["tech.overrun", "tech.accident"], "waste", &[Office::Education, Office::Finance], 0.05),
