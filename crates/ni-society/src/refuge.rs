@@ -84,7 +84,7 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
         let spent = (1.0 - abroad / (pops[i] + abroad).max(1e-9) / EXODUS).clamp(0.03, 1.0) * (1.0 - c.society.refuge.displaced / pops[i].max(1e-9) / 0.6).clamp(0.0, 1.0);
         for k in 0..c.regions.len() {
             let d = c.society.refuge.danger[k];
-            let fear = if d < 0.22 { 0.0 } else { (0.075 * d * d).min(0.05) };
+            let fear = if d < 0.22 { 0.0 } else { (0.04 * d * d).min(0.05) };
             let here = c.regions[k].pop.total().max(1e-9);
             let terror = (FLED * blood.get(&c.regions[k].id).copied().unwrap_or(0.0) / 1000.0 / here).min(0.08);
             let fields = FIELDS * lost[k];
