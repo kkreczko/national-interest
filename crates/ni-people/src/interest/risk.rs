@@ -48,6 +48,21 @@ pub fn open(w: &mut World, ctx: &Ctx, c: CountryId, who: PersonId, by: &str, evi
     w.interest.probes.push(Probe { id, country: c, who, by: by.into(), since: now, evidence, stage: ProbeStage::Inquiry, moved: now, taken: 0.0 });
     Some(id)
 }
+pub fn watch(w: &mut World, ctx: &Ctx) {
+    let date = w.date;
+    let seen: Vec<(CountryId, PersonId, f64)> = w.interest.deals.iter().filter(|d| d.what == "insider" && !d.told && date.months_since(d.since) == 2).filter_map(|d| {
+        let f = d.firm?;
+        let market = &w.country(f.country()).market;
+        let l = market.of(f.idx())?;
+        let before = *l.hist.get(l.hist.len().checked_sub(3)?)? as f64;
+        let jump = (w.firm(f).share_price / before.max(1e-12)).max(1e-6).ln().abs() / (3.0 * 4.0 * l.var.max(1e-6)).sqrt();
+        let large = (d.amount / l.last.max(1e-9) / 0.002).min(1.0);
+        let grip = w.country(d.country).market.code.insiders;
+        let v = grip * (0.5 * jump + 0.6 * large) * (1.2 - 0.6 * w.person(d.taker).traits.cunning);
+        (v > 0.45).then_some((d.country, d.taker, v))
+    }).collect();
+    for (c, who, v) in seen { open(w, ctx, c, who, "exchange", (0.2 + 0.4 * v).min(0.6)); }
+}
 pub fn guilt(w: &World, p: PersonId) -> f64 {
     let x = w.person(p);
     let money = |k: &str| k.starts_with("sold_") || matches!(k, "bribe_taken" | "bribe_given" | "embezzlement" | "kickbacks" | "skimming" | "insider_trading" | "hidden_wealth" | "slush_fund" | "tax_fraud" | "hidden_company" | "nepotism");

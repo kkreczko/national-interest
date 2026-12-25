@@ -43,6 +43,7 @@ pub struct Listing {
     pub dividend: f64,
     pub paid: Vec<f32>,
     pub earn: f64,
+    pub kin: f64,
     pub fair: f64,
     pub belief: f64,
     pub shock: f64,
@@ -66,7 +67,7 @@ impl Listing {
     pub fn scale(&mut self, k: f64) { for v in self.own.iter_mut().chain(&mut self.base).chain(&mut self.abroad).chain(&mut self.abase) { *v *= k; } }
     pub fn foreign(&self) -> f64 { self.abroad.iter().sum() }
     pub fn money(&mut self, k: f64) {
-        for v in [&mut self.pot, &mut self.got, &mut self.capital, &mut self.flow, &mut self.dividend, &mut self.earn, &mut self.fair, &mut self.back, &mut self.last] { *v *= k; }
+        for v in [&mut self.pot, &mut self.got, &mut self.capital, &mut self.flow, &mut self.dividend, &mut self.earn, &mut self.kin, &mut self.fair, &mut self.back, &mut self.last] { *v *= k; }
         for v in self.paid.iter_mut().chain(&mut self.hist) { *v *= k as f32; }
         for o in &mut self.orders { o.limit *= k; o.paid *= k; }
     }
@@ -75,7 +76,7 @@ impl Listing {
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Mind {
-    pub growth: f64, pub news: f64, pub chart: f64, pub score: [f64; 2], pub long: f64, pub quick: f64, pub usual: f64, pub trend: f64, pub year: f64, pub past: f64, pub real: f64, pub premium: f64, pub normal: f64, pub pull: f64, pub real_gdp: f64, pub stake: f64, pub calm: f64, pub mid: f64, pub seen: [f64; 3],
+    pub growth: f64, pub news: f64, pub chart: f64, pub score: [f64; 2], pub long: f64, pub quick: f64, pub usual: f64, pub trend: f64, pub year: f64, pub past: f64, pub real: f64, pub premium: f64, pub normal: f64, pub pull: f64, pub real_gdp: f64, pub stake: f64, pub calm: f64, pub mid: f64, pub lean: f64, pub seen: [f64; 3],
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
@@ -112,6 +113,7 @@ pub struct Floor {
     pub size: f64,
     pub turnover: f64,
     pub foreign: f64,
+    pub roots: [f64; BOOKS],
     pub beat: i32,
     pub closed: i32,
     pub list: Vec<Listing>,
@@ -126,7 +128,6 @@ pub struct Floor {
     pub peaked: Date,
     pub lent: f64,
     pub cap0: f64,
-    pub sectors: Vec<(String, f64)>,
     pub mind: Mind,
     pub trace: Vec<[f32; TRACE]>,
     pub weeks: Vec<f32>,
@@ -137,13 +138,14 @@ pub struct Floor {
     pub parts: [f64; PARTS],
     pub marks: Vec<Jolt>,
     pub short_ban: i32,
-    pub shut: Option<CauseId>,
     pub aid: Aid,
     pub sales: Vec<Sale>,
     pub code: Code,
     pub bought: f64,
     pub lost: f64,
     pub alarm: Date,
+    pub tidings: Vec<(f64, CauseId)>,
+    pub strikes: f64,
     pub next: u32,
 }
 impl Floor {
@@ -186,7 +188,6 @@ pub struct Market {
     pub total: f64,
     pub trace: Vec<[f32; 3]>,
     pub month: f64,
-    pub wave: f64,
     pub news: Vec<(FirmId, f64, CauseId)>,
     pub fills: Vec<Fill>,
 }

@@ -10,6 +10,8 @@ The raw files live in `data/raw/` (outside the repository). World Bank indicator
 | European Central Bank, reference rates of 23.12.2026 | https://www.ecb.europa.eu/stats/eurofxref | free use with attribution | exchange rates |
 | Our World in Data, Energy | https://github.com/owid/energy-data | CC BY 4.0 (source data: Ember, Energy Institute) | fuel extraction, electricity generation, mix |
 | World Resources Institute, Global Power Plant Database 1.3 | https://datasets.wri.org | CC BY 4.0 | location of power plants in regions (state until 2021, manual corrections after that) |
+| World Bank, financial sector indicators `CM.MKT.*` (World Federation of Exchanges) | https://data.worldbank.org | CC BY 4.0 | number of listed companies, turnover, size of the market against GDP, yearly change of the index, 1975–2025: `data/economy/exchanges.json` and the benchmarks of the stock market |
+| Robert Shiller, *Irrational Exuberance* data, in the edition of the Frictionless Data project | https://github.com/datasets/s-and-p-500 | ODC-PDDL 1.0 | monthly prices, dividends, earnings, consumer prices and bond yields of the United States since 1871: benchmarks of the stock market only, nothing of it is in the game files |
 | FAOSTAT | https://www.fao.org/faostat | CC BY 4.0 | crops, livestock, timber: shares of states |
 | Natural Earth 10m and 50m | https://www.naturalearthdata.com | public domain | borders, administrative units, cities, roads, railways, ports, rivers, lakes, glaciers, built-up areas |
 | NASA, Blue Marble Next Generation (July) | https://visibleearth.nasa.gov/collection/1484/blue-marble | public domain | land colours on the map |

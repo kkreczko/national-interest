@@ -152,6 +152,7 @@
  "event.market.support_sells.title": "The state leaves the market: {country}",
  "event.market.takeover.body": "{buyer} pays the shareholders of {firm} {price:money} in total, {premium}% above the market price. The acquired company leaves the exchange.",
  "event.market.takeover.title": "Takeover: {buyer} buys {firm}",
+ "interest.by.exchange": "after a warning from the stock exchange",
  "market.holder.active": "actively managed funds",
  "market.holder.firm": "other companies",
  "market.holder.foreign": "foreign investors",

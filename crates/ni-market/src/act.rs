@@ -19,6 +19,10 @@ pub fn defs() -> Vec<ActionDef> {
     ]
 }
 
+fn ours(w: &World, me: CountryId, by: Source, who: Option<EntityRef>) -> bool {
+    who == Some(EntityRef::Country(me)) || by == Source::Player && who == Some(EntityRef::Person(w.country(me).politics.leader()))
+}
+
 pub fn rules(c: &Country) -> Value {
     let m = &c.market;
     json!({"shorts": !m.code.shorts && m.short_ban <= 0, "short_ban": m.short_ban, "insiders": m.code.insiders, "levy": m.code.levy, "gains": m.code.gains, "foreign": m.code.foreign, "closed": m.closed, "support": {"monthly": m.aid.monthly, "left": m.aid.left, "bank": m.aid.bank}, "bought": m.bought,
@@ -127,7 +131,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             p.effects.insert("price".into(), if buy { 1.0 } else { -1.0 } * (q / l.depth.max(1e-6) / cmd.opt_num("weeks", 8.0).max(1.0)).min(0.45));
             p.effects.insert("share_after".into(), if buy { had + q } else { had - q });
         }
-        "cancel" => { let id = cmd.num("order")? as u32; if !m.list.iter().flat_map(|l| &l.orders).any(|o| o.id == id && o.who == Some(EntityRef::Country(me))) { return Err("there is no such order".into()); } }
+        "cancel" => { let id = cmd.num("order")? as u32; if !m.list.iter().flat_map(|l| &l.orders).any(|o| o.id == id && ours(w, me, cmd.source, o.who)) { return Err("there is no such order".into()); } }
         a => return Err(format!("unknown action {a}")),
     }
     Ok(p)
@@ -151,7 +155,6 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             let cause = w.cause(Some(me), &format!("cause.market.{key}"), a.clone(), false);
             let m = &mut w.country_mut(me).market;
             m.closed = months;
-            m.shut = Some(cause);
             if months > 0 { m.mind.news -= 0.06; for (g, v) in [(6u8, -0.35), (3, -0.15), (8, -0.15)] { w.impact(EntityRef::Group(me, g), v, 0.0, cause); } }
             w.emit(Event::new(&format!("market.{key}"), if months > 0 { 62.0 } else { 40.0 }).country(me).cause(cause).args(a.clone()));
             done(cause, key, a)
@@ -219,7 +222,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             let id = cmd.num("order")? as u32;
             let a = args! {"country" => home};
             let cause = w.cause(Some(me), "cause.market.cancel", a.clone(), false);
-            for l in &mut w.country_mut(me).market.list { l.orders.retain(|o| o.id != id || o.who != Some(home)); }
+            for l in &mut w.country_mut(me).market.list { l.orders.retain(|o| o.id != id || o.who.is_none()); }
             done(cause, "cancel", a)
         }
     }

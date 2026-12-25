@@ -18,7 +18,7 @@ pub fn nerves(m: &mut Mind) {
 pub fn real_yield(c: &Country) -> f64 { ((1.0 + c.econ.m.bond_yield) / (1.0 + c.econ.x.expected.max(-0.2)) - 1.0).clamp(-0.04, 0.12) }
 pub fn growth(c: &Country) -> f64 { (SHARE_OF_GROWTH * c.market.mind.growth).clamp(-0.005, 0.035) }
 
-pub fn payout(l: &Listing) -> f64 { (0.6 * l.flow + 0.4 * 0.7 * l.earn).max(0.2 * l.earn).max(0.006 * l.capital) }
+pub fn payout(l: &Listing) -> f64 { (0.5 * l.flow + 0.5 * 0.85 * l.earn).max(0.2 * l.earn).max(0.006 * l.capital) }
 
 pub fn normal_yield(c: &Country) -> f64 {
     let m = &c.market.mind;

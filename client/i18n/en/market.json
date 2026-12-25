@@ -61,6 +61,7 @@
  "ui.exchange.portfolio": "The state's portfolio",
  "ui.exchange.premium": "risk premium",
  "ui.exchange.price": "share price",
+ "ui.exchange.private_orders": "Your orders on the exchange",
  "ui.exchange.privatise": "State companies that could be sold",
  "ui.exchange.rating": "rating",
  "ui.exchange.real_yield": "bonds after inflation",

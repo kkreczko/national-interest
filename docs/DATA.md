@@ -119,6 +119,18 @@ Ready-made scenarios, one JSON file each; `index.json` gives their order in the 
 - `kind: "programme"` is a party programme: only laws, a demand the game does not understand is a warning, and the game offers to push it through parliament instead of decreeing it.
 - **Room for later features.** Lessons in economics need a narrator and tasks: they come as two new fields of a moment (`say`, `task`) in format 2, which this version refuses with a message instead of ignoring. Settings of ministers per field of government, once they exist as ordinary commands, become steps without any change here.
 
+## `data/economy/exchanges.json`
+
+Built by `tools/build_exchanges.py` from the files that `tools/fetch_market.py` downloads into `data/raw/market`. For each start year (2000, 2008, 2014, 2022, 2027) and each state with a stock exchange:
+
+- `listed`: number of listed companies, `turnover`: yearly turnover against the value of the market, `size`: value against GDP; World Bank, the last year before the start with a figure (up to six years back). `estimated: true` marks rows where the count or the turnover had to be guessed (turnover 5%, or a count of 20 where an exchange is known to exist).
+- `foreign`: share of foreign owners. **An estimate from memory** of central bank and OECD publications for about 60 states, 15% elsewhere, scaled down for earlier years. Taiwan's row is **an estimate from memory** as well, because the World Bank does not report it.
+- `pl`, `en`: the city of the exchange where it is not the capital.
+
+The World Bank figure for India jumps from 136% of GDP in 2024 to 270% in 2025. The most likely reason is that both exchanges, on which the same companies are listed, were added together, so the 2024 figure is used. Hong Kong is not a state of its own in the game and its market is not counted in China's.
+
+The game has 5–130 named companies per state instead of thousands, so `listed` is information only. The register starts with the companies whose value adds up to `size`.
+
 ## `data/climate/`
 Created by `tools/build_climate.py`. `regions.json`: one entry per region, in the order of `data/world/regions.json`. Arrays have 12 months from January. A region's values are half the area mean and half the surroundings of its main city, 1991–2020 normal.
 
