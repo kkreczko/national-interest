@@ -357,6 +357,35 @@ A scenario is one small text file: a start (2027 or a historical one), a list of
    - Works with any provider the game supports, local models included; only the premise, the list of operations and the facts of the world needed to aim them are sent. Without a model the editor remains.
    - Accepted on a set of test premises in both languages with the steps they should produce, as the law parser is tested on `ideas.json`, and on a count of how often a draft passes the checker without a human fixing it.
 
+## Taiwan: chips, a blockade and a war of great powers (asked for on 25.12.2026)
+
+The owner wants to see what the world economy and the markets do when the island's chip production is blockaded, when China takes the foundries, when China and the United States go to war, when China loses and when the United States loses.
+
+State today: the library has `strait_blockaded`, and its own note says the game feels the closing of the route too weakly, so the scenario writes the loss of output by hand. Taiwan is a `Simple` state with one region and no simulated firms, chips are one good, and a closed strait does not move prices (the same fault as the Strait of Hormuz). A question to the scenario drafter would produce valid steps today, but the answer of the simulation would not be worth reading until the mechanisms below exist.
+
+1. **Chokepoints that bite** (third round of the economy): a closed strait or a blockade stops the flows that pass through it, ships reroute at a cost in time and freight, stocks buffer for a while and then run out, prices respond. Measured against the Suez closure of 2021, the Red Sea rerouting of 2024, the oil shocks of 1973 and 1979.
+2. **Supply chains**: inputs are complements in the short run and substitutes only over years and through investment; a missing input stops production downstream once stocks are gone; a new plant takes years and capital. Measured against the chip shortage of 2021 (cars not built), the earthquake of 2011 in Japan and the Thai floods of the same year.
+3. **Chips as more than one good**: leading-edge logic and mature nodes, and the equipment that makes them as an input made in a few states, so that export controls and a lost island differ in what they stop.
+4. **Taiwan as a full state**: firms including a leading foundry under a fictional name, an exchange, a parliament, people.
+5. **Taking plants in occupied land**: what a seized plant produces depends on the inputs and the staff it still has; the defender or an ally can disable it first.
+6. **A family of scenarios** on one start: quarantine, full blockade, foundries destroyed, annexation with the foundries intact, open war between China and the United States with the outcome left to the simulation, the world after a Chinese defeat, the world after an American defeat. Scenarios set conditions, so the two aftermaths begin from a state written by steps.
+7. **A comparison** of the family against the undisturbed world on the same seed, as a tool (`--example`) and in the trial report of the editor: world product, trade, prices of chips and of what is made from them, inflation, unemployment, currencies, and the indices of every exchange and sector.
+8. A verdict against published estimates of the cost of a blockade and of a war, with sources.
+
+## The README, screenshots and an audit of everything (asked for on 25.12.2026)
+
+The README is restructured so that a newcomer finds what the game is, how to install it and how to play it before anything else, with screenshots of every large part including the exchange, health, committees, the scenario editor and the cabinet. Fable audits the whole project (every module against its specification, long runs against history, the client panel by panel) and writes the findings into this plan.
+
+## What a full political simulation still lacks (Fable's proposals of 25.12.2026, to be confirmed by the audit)
+
+- National referendums on laws, the constitution and membership of blocs; today only territory can be put to a vote.
+- Term limits, and the struggle to lift or evade them.
+- The civil service as an actor: capacity, patronage, purges, quiet resistance to a government it dislikes.
+- Electoral law as a tool of power: redrawing districts, changing the voting system or the threshold before an election, and the price of doing so.
+- Life inside parties: leadership contests and primaries (factions and splits exist).
+- The campaign as a phase of its own: promises that are recorded and held against the winner, debates, the last weeks.
+- Opposition in exile, political prisoners as persons, amnesties.
+
 ### How the work is integrated (from 24.12.2026)
 
 Agents work on their own branches in their own working trees and never merge into `main`; they hand a branch over when a stage is green on the checks listed in `docs/AGENTS.md` and keep working. The coordinator integrates branches in the order they arrive, runs the whole workspace's tests once per batch and pushes. Shared files that everybody used to append to (`client/i18n/errors.json`, `client/i18n/*/ui.json`) are replaced for new work by one file per module or feature.
