@@ -50,7 +50,7 @@ pub struct Referral {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Deed {
+pub struct Errand {
     pub id: u32, pub date: Date, pub field: String, pub who: Option<PersonId>, pub action: String, pub params: Value, pub key: String, pub args: Args,
     pub value: BTreeMap<String, f64>, pub cost: Cost,
     pub by: String,
@@ -68,7 +68,7 @@ pub struct Cabinet {
     pub priorities: Vec<String>,
     pub orders: Vec<StandingOrder>,
     pub matters: Vec<Referral>,
-    pub deeds: Vec<Deed>,
+    pub deeds: Vec<Errand>,
     pub protests: Vec<Protest>,
     pub strain: BTreeMap<PersonId, f64>,
     pub reserve: f64,

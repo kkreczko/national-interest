@@ -48,7 +48,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
         b.next += 1;
         let (now, limit) = (co.econ.x.fiscal.now, co.econ.x.fiscal.limit);
         let who = steer::holder(w, c, "finance");
-        w.country_mut(c).politics.cabinet.deeds.push(Deed {
+        w.country_mut(c).politics.cabinet.deeds.push(Errand {
             id, date, field: "finance".into(), who, action: "cabinet.purse".into(), params: Value::Null, key: key.into(), args: args! {"part" => (cut.abs() * 1000.0).round() / 10.0, "deficit" => (now * 1000.0).round() / 10.0, "limit" => (limit * 1000.0).round() / 10.0},
             value: [("wealth".to_string(), now - limit)].into(), cost: Cost::default(), by: "holder".into(),
         });

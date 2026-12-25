@@ -287,7 +287,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId, heads: &[Option<PersonId>; 
     d.parts = parts;
     if d.list.is_empty() { return; }
     let mut list = std::mem::take(&mut d.list);
-    let quiet = matches!(co.controller, Controller::Algorithm);
+    let quiet = co.steered("interior") && !(co.played() && co.politics.cabinet.pins.iter().any(|p| p.lever.starts_with("rollout:")));
     if quiet {
         let best = (0..list.len()).filter(|i| list[*i].done < 0.9 && list[*i].weight > 0.25).max_by(|a, b| (list[*a].weight * (1.0 - list[*a].done)).total_cmp(&(list[*b].weight * (1.0 - list[*b].done))).then(b.cmp(a)));
         for (i, r) in list.iter_mut().enumerate() { r.priority = Some(i) == best; }
