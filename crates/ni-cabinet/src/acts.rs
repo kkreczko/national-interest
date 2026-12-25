@@ -66,7 +66,7 @@ fn standing(w: &World, data: &GameData, cmd: &Command) -> Result<StandingOrder, 
 
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let c = w.country(cmd.actor);
-    if !c.played() { return Err("only a leader played by a human sets this".into()); }
+    if !c.played() && cmd.source != Source::Editor { return Err("only a leader played by a human sets this".into()); }
     let own = matches!(cmd.source, Source::Algorithm | Source::System);
     match cmd.action.as_str() {
         "cabinet.field" => { let f = cmd.str("field")?; if holder_of(f).is_none() { return Err(format!("unknown field {f}")); } rein(cmd)?; }
@@ -131,7 +131,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "cabinet.field" => { let (f, r) = (cmd.str("field")?, rein(cmd)?); b.reins.insert(f.into(), r); told("field", args! {"field" => format!("#cabinet.field.{f}"), "rein" => format!("#cabinet.rein.{}", r.id())}) }
         "cabinet.all" => {
             let k = cmd.str("rein")?;
-            for (f, _) in FIELDS { b.reins.insert(f.into(), Rein::parse(k).unwrap_or(usual(f))); }
+            for (f, _) in FIELDS { if k != "usual" || cmd.source != Source::System || !b.reins.contains_key(f) { b.reins.insert(f.into(), Rein::parse(k).unwrap_or(usual(f))); } }
             if k == "usual" && b.reserve <= 0.0 { b.reserve = steer::RESERVE; }
             told("all", args! {"rein" => format!("#cabinet.rein.{k}")})
         }
@@ -213,6 +213,14 @@ fn from_above(w: &World, data: &GameData, cmd: &Command) -> Vec<(CountryId, Stri
     match cmd.action.as_str() {
         "god.pact" => both("with", &|k| format!("treaty:{k}:{}", text("treaty"))),
         "god.border" => both("by", &|k| match text("lane") { l @ ("people" | "goods") => format!("border:{k}:{l}"), "transit" => format!("transit:{k}"), "pipes" => format!("pipeline:{k}"), l => format!("closure:{k}:{l}") }),
+        "god.policy" => aimed.into_iter().map(|c| (c, format!("policy:{}", text("policy")))).collect(),
+        "god.sanctions" => { let by = ni_god::Target::read(&cmd.params["by"]).and_then(|t| t.aim(w, data)).map(|t| t.states).unwrap_or_default(); by.iter().flat_map(|b| aimed.iter().filter(move |c| *c != b).map(move |c| (*b, format!("sanction:{}", w.country(*c).iso3)))).collect() }
+        "god.walls" => aimed.into_iter().flat_map(|c| if text("lane") == "everything" { vec!["border:*:people", "border:*:goods", "closure:*:ports", "closure:*:air"] } else { vec!["border:*:people", "closure:*:air"] }.into_iter().map(move |l| (c, l.to_string()))).collect(),
+        "god.bloc_join" | "god.bloc_leave" | "god.bloc_end" => aimed.into_iter().map(|c| (c, format!("bloc:{}", text("bloc")))).collect(),
+        "god.bloc_found" => aimed.into_iter().map(|c| (c, format!("bloc:{}", text("name")))).collect(),
+        "god.puppet" => [TreatyKind::Alliance, TreatyKind::BasingRights].iter().flat_map(|t| both("master", &|k| format!("treaty:{k}:{}", ni_nations::diplomacy::kind_id(*t)))).collect(),
+        "god.rebel_help" => other("by").into_iter().flat_map(|b| w.conflict.movements.iter().filter(|m| aimed.contains(&m.home)).map(move |m| (b, format!("backing:{}", m.id)))).collect(),
+        "god.throne" => aimed.into_iter().map(|c| (c, "regime".to_string())).collect(),
         "god.regime" => aimed.into_iter().map(|c| (c, "regime".to_string())).collect(),
         _ => vec![],
     }

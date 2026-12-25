@@ -175,6 +175,30 @@ fn a_change_from_above_moves_the_pin_like_the_hand_of_the_player() {
     e.execute(Command::new(c, Source::Editor, "editor.set", json!({"path": format!("countries/{}/policies/{}", c.0, p.i()), "value": 0.3}))).expect("set");
     e.execute(Command::new(c, Source::Editor, "god.border", json!({"target": "RUS", "by": "POL", "lane": "people"}))).expect("border");
     assert!(cabinet(&e, c).pinned("policy:vat") && cabinet(&e, c).pinned("border:RUS:people"), "{:?}", cabinet(&e, c).pins);
+    for (power, with, lever) in [
+        ("policy", json!({"target": "POL", "policy": "spend_health", "value": 0.07}), "policy:spend_health"),
+        ("sanctions", json!({"target": "SRB", "by": "POL", "scope": "energy"}), "sanction:SRB"),
+        ("bloc_leave", json!({"target": "POL", "bloc": "NATO"}), "bloc:NATO"),
+        ("walls", json!({"target": "POL", "lane": "people"}), "border:*:people"),
+    ] {
+        e.execute(Command::new(c, Source::Editor, &format!("god.{power}"), with)).unwrap_or_else(|x| panic!("{power}: {x}"));
+        assert!(cabinet(&e, c).pinned(lever), "{power}: {:?}", cabinet(&e, c).pins);
+    }
+}
+
+#[test]
+fn a_scenario_can_settle_who_runs_what_before_the_player_takes_over() {
+    let mut e = ni_server::new_engine(data(), 17, "en");
+    let c = data().find_country("POL").expect("country");
+    let step = |act: &str, with: Value| serde_json::from_value::<ni_server::scenario::Step>(json!({"do": act, "with": with})).expect("step");
+    ni_server::scenario::step::perform(&mut e, &step("cabinet.field", json!({"field": "finance", "rein": "mine"})), Some(c)).expect("field");
+    ni_server::scenario::step::perform(&mut e, &step("cabinet.priorities", json!({"first": "jobs"})), Some(c)).expect("priorities");
+    e.execute(ni_server::game::control(&data(), c, &Controller::Player { player: 0 })).expect("control");
+    e.execute(ni_server::game::usual(c)).expect("usual");
+    let b = cabinet(&e, c);
+    assert_eq!((b.rein("finance"), b.rein("health"), b.rein("foreign"), b.priorities.clone()), (Rein::Mine, Rein::Run, Rein::Ask, vec!["jobs".to_string()]));
+    for a in ["pact", "pace", "raise", "object", "answer"] { assert!(ni_server::scenario::step::perform(&mut e, &step(&format!("cabinet.{a}"), json!({})), Some(c)).is_err(), "{a}"); }
+    assert!(ni_server::scenario::step::catalogue(&e).iter().all(|a| !["cabinet.pact", "cabinet.pace", "cabinet.raise", "cabinet.object"].contains(&a.id.as_str())));
 }
 
 #[test]
