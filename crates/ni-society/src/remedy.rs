@@ -122,7 +122,7 @@ pub fn simmer(w: &mut World, g: &mut Plague, rng: &mut Rng) -> bool {
         for r in &mut c.regions {
             let tilt = (r.lat / 40.0).clamp(-1.0, 1.0);
             let hit = g.level * (1.0 + 2.0 * g.season * tilt * ((month - 0.5) / 12.0 * std::f64::consts::TAU).cos()).max(0.05);
-            let shield = 1.0 - 0.93 * g.spots[r.id.i()].primed;
+            let shield = 1.0 - 0.96 * g.spots[r.id.i()].primed;
             let (mut gone, n) = (0.0, r.pop.total());
             for ((a, l), b) in r.pop.ages.iter_mut().zip(&g.lethal).zip(&mut by) { let k = (hit * l * care * soft * shield).min(0.05); for x in a.iter_mut() { let d = *x * k; *x -= d; gone += d; *b += d; } }
             r.pop.deaths_y += gone;

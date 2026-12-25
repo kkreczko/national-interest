@@ -173,7 +173,7 @@ fn expose(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool) {
         (0.25 + 0.45 * ratio(v["coal"], b.at("coal")) + 0.30 * ratio(v["fuel"], b.at("fuel"))) * (1.0 + air - 0.5 * gap("green")).clamp(0.3, 1.6),
         rich.powf(if rich < 1.0 { -0.6 } else { -1.0 }).clamp(0.15, 3.0) * (1.0 + 2.0 * gap("damage").max(0.0) + 1.5 * moved),
         1.0 / quality.clamp(0.4, 5.0),
-        (r("tech")).powf(-1.2) * (-(0.006 + 0.0005 * (80.0 - b.life0).max(0.0)) * years).exp(),
+        (r("tech")).powf(-1.2) * (-(0.0045 + 0.0005 * (80.0 - b.life0).max(0.0)) * years).exp(),
         1.0, r("work"), (1.0 + 1.6 * resist).max(0.5),
     ];
     let pace = [18.0, 9.0, 60.0, 24.0, 48.0, 18.0, 12.0, 1.0, 12.0, 6.0];

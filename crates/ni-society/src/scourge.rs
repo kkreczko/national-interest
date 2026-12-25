@@ -9,7 +9,8 @@ pub const CHOLERA: usize = 4;
 pub const FLU: usize = 5;
 pub const POLIO: usize = 6;
 pub const PLAGUE: usize = 7;
-const HELD: f64 = 1.0 / 15.0;
+const HELD: f64 = 0.045;
+const CHILDHOOD: f64 = 15.0;
 const PRICE: [f64; 8] = [4.0, 6.0, 9.0, 1.5, 3.0, 2.0, 1.0, 0.3];
 
 fn wild(iso: &str, year: i32) -> bool {
@@ -43,7 +44,7 @@ fn found(c: &Country, year: i32) -> Vec<Scourge> {
     let births = c.regions.iter().map(|r| r.pop.births_y).sum::<f64>() / c.population().max(1e-9);
     let k = ready(c);
     let shot = f("measles").clamp(0.1, 0.995);
-    let held = (births * (1.0 - guard(shot, k)) / 0.012).min(herd(births) * 0.95);
+    let held = (births * (1.0 - guard(shot, k)) * CHILDHOOD).min(herd(births) * 0.95);
     let mut v = vec![Scourge::default(); 8];
     v[TB] = Scourge { level: f("tb"), cover: f("tbfound").clamp(0.1, 1.0), ..Default::default() };
     v[MALARIA] = Scourge { level: f("malaria"), cover: 0.5, ..Default::default() };
@@ -56,7 +57,7 @@ fn found(c: &Country, year: i32) -> Vec<Scourge> {
     for s in &mut v { (s.level0, s.cover0, s.usual) = (s.level, s.cover, -1.0); }
     v
 }
-fn herd(births: f64) -> f64 { HELD * (15.0 * births + 0.12).min(1.0) }
+fn herd(births: f64) -> f64 { HELD * CHILDHOOD * births }
 fn guard(shot: f64, k: f64) -> f64 { let one = 0.94 * shot; one + (1.0 - one) * 0.85 * (shot * k).min(1.0) }
 
 pub fn month(c: &mut Country, ctx: &Ctx, a: &Around, now: Date, gifts: f64, ended: &[bool; 8]) -> Vec<Event> {
@@ -107,7 +108,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, a: &Around, now: Date, gifts: f64, ende
             }
             MEASLES => {
                 s.cover += ((shots + 0.2 * effort[d]).min(0.99) - s.cover) / 12.0;
-                s.level = (s.level + (births * (1.0 - guard(s.cover, k)) - 0.012 * s.level) / 12.0).clamp(0.0, 0.6);
+                s.level = (s.level + (births * (1.0 - guard(s.cover, k)) - s.level / CHILDHOOD) / 12.0).clamp(0.0, 0.6);
                 let bring = (0.02 + 60.0 * a.mean[d] + 250.0 * a.near[i].iter().map(|o| a.level[d][*o]).fold(0.0, f64::max)).min(0.8);
                 if s.open <= 0.0 && s.level > herd(births) && rng.chance(bring * (1.0 - 0.6 * lock)) { s.open = (s.level - 0.8 * herd(births)).max(0.0005); }
                 let hit = if s.open > 0.0 { let x = s.open * 0.35 * (1.0 - 0.6 * lock); s.open -= x; s.level = (s.level - x).max(0.0); if s.open < 2e-5 { s.open = 0.0; } x } else { s.level * 0.0004 * (1.0 + 20.0 * a.mean[d]).min(3.0) };
@@ -131,8 +132,8 @@ pub fn month(c: &mut Country, ctx: &Ctx, a: &Around, now: Date, gifts: f64, ende
             PLAGUE => {
                 s.cover = k;
                 let bring = 100.0 * a.near[i].iter().map(|o| a.level[d][*o] / 1000.0).fold(0.0, f64::max);
-                let hazard = 0.06 * (s.level * poor.sqrt() + bring.min(0.3)) * (1.0 + 3.0 * damage + 3.0 * moved) * (1.3 - k) * (1.0 - 0.7 * effort[d]);
-                if s.open <= 0.0 && rng.chance(hazard.clamp(0.0, 0.3)) { s.open = 1.5e-5 * (30_000.0 / people).min(1.0).sqrt() * (1.5 - k).max(0.2) * (rng.normal() * 1.1).exp().min(12.0) * (1.0 + 2.0 * (resist - 0.25).max(0.0)); }
+                let hazard = 0.06 * (s.level * poor.sqrt() + bring.min(0.3)) * (1.0 + 3.0 * damage + 3.0 * moved) * (1.1 - k).max(0.03) * (1.0 - 0.7 * effort[d]);
+                if s.open <= 0.0 && rng.chance(hazard.clamp(0.0, 0.3)) { s.open = 1.5e-5 * (30_000.0 / people).min(1.0).sqrt() * (1.15 - k).max(0.05) * (rng.normal() * 1.1).exp().min(12.0) * (1.0 + 2.0 * (resist - 0.25).max(0.0)); }
                 let hit = if s.open > 0.0 { let x = s.open * 0.4; s.open -= x; if s.open < 1e-8 { s.open = 0.0; } x } else { s.level * 3e-7 * poor.sqrt() / 12.0 };
                 (hit * 12_000.0, hit * 12_000.0 * (0.08 + 0.12 * (1.0 - k) + 0.6 * (resist - 0.25).clamp(0.0, 0.6)))
             }
