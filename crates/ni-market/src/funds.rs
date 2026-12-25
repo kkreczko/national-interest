@@ -6,6 +6,7 @@ const CHASE: [f64; BOOKS] = [0.12, 0.14, 0.04, -0.04, -0.03, 0.0, 0.0];
 const LEVER: f64 = 1.7;
 const KEEP: f64 = 0.27;
 pub const FEEL: f64 = 0.035;
+const MOST: f64 = 0.025;
 
 pub fn heads(c: &Country) -> (Vec<f64>, f64) {
     let v: Vec<f64> = c.regions.iter().map(|r| if r.occupied_by.is_none() { r.groups.iter().map(|g| g.size).sum() } else { 0.0 }).collect();
@@ -73,7 +74,8 @@ pub fn month(st: &Stat, c: &mut Country) {
     let pace = ni_economy::state::pace(x);
     if mind.stake <= 0.0 { mind.stake = homes; }
     mind.stake = mind.stake * (1.0 + pace) + (homes - mind.stake) / 36.0;
-    x.stake = FEEL / 12.0 * (homes - mind.stake);
+    let most = MOST * m.gdp / 12.0;
+    x.stake = most * (FEEL / 12.0 * (homes - mind.stake) / most.max(1e-9)).tanh();
 }
 
 #[allow(clippy::too_many_arguments)]

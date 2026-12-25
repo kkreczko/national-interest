@@ -26,7 +26,7 @@ fn ours(w: &World, me: CountryId, by: Source, who: Option<EntityRef>) -> bool {
 pub fn rules(c: &Country) -> Value {
     let m = &c.market;
     json!({"shorts": !m.code.shorts && m.short_ban <= 0, "short_ban": m.short_ban, "insiders": m.code.insiders, "levy": m.code.levy, "gains": m.code.gains, "foreign": m.code.foreign, "closed": m.closed, "support": {"monthly": m.aid.monthly, "left": m.aid.left, "bank": m.aid.bank}, "bought": m.bought,
-        "sales": m.sales.iter().map(|s| json!({"firm": EntityRef::Firm(c.firms[s.firm as usize].id), "left": s.left, "got": s.got})).collect::<Vec<_>>()})
+        "sales": m.sales.iter().map(|s| json!({"firm": EntityRef::Firm(c.firms[s.firm as usize].id), "name": c.firms[s.firm as usize].name, "left": s.left, "got": s.got})).collect::<Vec<_>>()})
 }
 
 pub fn law(st: &Stat, c: &mut Country) {

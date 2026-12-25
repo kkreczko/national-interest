@@ -6,7 +6,8 @@ use rayon::prelude::*;
 pub const VALUE: [f64; BOOKS] = [0.8, 2.4, 0.3, 1.0, 1.0, 3.0, 0.4];
 pub const SPEED: [f64; BOOKS] = [0.2, 0.4, 0.3, 0.1, 0.1, 0.5, 0.2];
 pub const TREND: [f64; BOOKS] = [0.15, 0.22, 0.0, 0.0, 0.0, 0.0, 0.0];
-pub const AWAY: (f64, f64) = (1.5, 0.2);
+pub const AWAY: (f64, f64) = (1.0, 0.12);
+const PARITY: f64 = 0.5;
 const HABIT: f64 = 0.004;
 const ROOTS: f64 = 0.01;
 const STRETCH: f64 = 1.0;
@@ -19,7 +20,7 @@ const FADE_NEWS: f64 = 1.0 / 400.0;
 const FADE_FIRM: f64 = 1.0 / 60.0;
 const MEMORY: f64 = 6.0;
 const EPISODE: f64 = 26.0;
-const FLIGHT: f64 = 0.16;
+const FLIGHT: f64 = 0.06;
 const DREAD: f64 = 0.5;
 
 #[derive(Clone, Debug, Default)]
@@ -30,6 +31,7 @@ pub struct Net { pub away: Vec<f64>, pub change: f64, pub cap: f64, pub fills: V
 pub fn attention(quick: f64, long: f64) -> f64 { (0.1 + 0.9 * (quick / long.max(1e-12)).max(0.0).powf(0.85)).sqrt().clamp(0.32, 4.0) }
 
 fn burst(rng: &mut Rng) -> f64 { let c: f64 = (0..5).map(|_| rng.normal().powi(2)).sum(); rng.normal() * (3.0 / c.max(1e-6)).sqrt() }
+fn worth(c: &Country) -> f64 { (c.econ.m.cpi / c.econ.x.ext_value.max(1e-12)).max(1e-9).ln() - c.econ.x.chase.worth }
 fn felt(r: f64) -> f64 { if r < 0.0 { 1.0 + DREAD } else { 1.0 - DREAD } }
 
 pub fn week(w: &mut World, ctx: &Ctx) {
@@ -40,6 +42,9 @@ pub fn week(w: &mut World, ctx: &Ctx) {
     let dread = (w.market.mid / w.market.usual).max(0.05).ln().clamp(-1.0, 2.5);
     for o in w.market.origins.clone() { let t = &mut w.country_mut(o).market.world.tilt; *t += (-FLIGHT * dread - *t) * 0.6; }
     let air = Air { date: w.date, news: burst(&mut rng) * NEWS_WORLD * attention(w.market.fear, 0.4 * w.market.usual + 0.6 * long), fear: (w.market.fear / w.market.usual).max(0.05).ln(), tilts: w.market.origins.iter().map(|o| w.country(*o).market.world.tilt).collect(), names: w.market.origins.len() };
+    let (level, all) = w.countries.iter().filter(|c| c.alive()).fold((0.0, 0.0), |a, c| { let y = c.econ.m.gdp / c.econ.m.fx.max(1e-12); (a.0 + y * worth(c).clamp(-3.0, 3.0), a.1 + y) });
+    let level = level / f64::max(all, 1e-9);
+    for c in w.countries.iter_mut().filter(|c| c.alive()) { c.market.mind.cheap = (level - worth(c)).clamp(-0.6, 0.8); }
     let nets: Vec<Net> = w.countries.par_iter_mut().map(|c| {
         let mut rng = ctx.rng("market.week", c.id.0 as u64);
         if !c.alive() || c.market.list.is_empty() { return Net::default(); }
@@ -54,6 +59,7 @@ pub fn week(w: &mut World, ctx: &Ctx) {
         let (dealer, fx) = (c.econ.fx_dealer, c.econ.m.fx);
         let Some(acc) = c.market.world.acc else { continue };
         if v > 0.0 { c.econ.ledger.pay(acc, dealer, v * fx, Flow::AssetSale); } else { c.econ.ledger.pay(dealer, acc, -v * fx, Flow::AssetSale); }
+        c.market.abroad[0] += v * fx;
     }
     let r = if cap > 0.0 { gain / cap } else { 0.0 };
     let m = &mut w.market;
@@ -119,7 +125,7 @@ fn trade(c: &mut Country, air: &Air, rng: &mut Rng) -> Net {
     let Country { firms, econ, market, .. } = c;
     let Econ { ledger, fx_dealer, gov, m, x: xs, .. } = econ;
     let (dealer, fx) = (*fx_dealer, m.fx.max(1e-12));
-    let Floor { list, books, mind, hub, short_ban, closed, month, foreign, roots, code: rules, .. } = market;
+    let Floor { list, books, mind, hub, short_ban, closed, month, foreign, abroad, roots, code: rules, .. } = market;
     let Some(hub) = *hub else { return Net::default() };
     let mut net = Net { away: vec![0.0; air.names], ..Default::default() };
     let heat = attention(mind.quick, belief::usual_var(mind));
@@ -146,7 +152,7 @@ fn trade(c: &mut Country, air: &Air, rng: &mut Rng) -> Net {
         let mut lines: [Line; BOOKS + 1] = std::array::from_fn(|k| {
             if k == BOOKS {
                 let t: f64 = l.abase.iter().zip(&air.tilts).map(|(b, z)| b * z.exp()).sum();
-                return Line { own: l.abroad.iter().sum(), target: t * books_tilt(mind.pull), value: AWAY.0, value_at: core + l.belief, speed: AWAY.1, linear: false, floor: 0.0 };
+                return Line { own: l.abroad.iter().sum(), target: t * books_tilt(mind.pull), value: AWAY.0, value_at: core + l.belief + PARITY * mind.cheap, speed: AWAY.1, linear: false, floor: 0.0 };
             }
             let chart = mind.chart;
             let hedge = k == Holder::Hedge.i();
@@ -232,6 +238,7 @@ fn trade(c: &mut Country, air: &Air, rng: &mut Rng) -> Net {
         if *v > 0.0 { ledger.pay(dealer, hub, *v, Flow::AssetSale); } else { ledger.pay(hub, dealer, -v, Flow::AssetSale); }
         net.away[n] = v / fx;
         month.foreign += v;
+        abroad[0] -= v;
     }
     let left = ledger.balance(hub);
     if let Some(a) = books[0].acc { if left > 0.0 { ledger.pay(hub, a, left, Flow::AssetSale); } else { ledger.pay(a, hub, -left, Flow::AssetSale); } }
