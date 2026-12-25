@@ -30,6 +30,7 @@ static func show(v: float, unit: String, money: Dictionary, sign := false) -> St
 			var x := v * per
 			out = I18n.money(x / 1000.0, code) if absf(x) >= 1000.0 else "%s %s %s" % [I18n.num(x, 0 if absf(x) >= 10.0 else 1), Kit.t("unit.thousand"), code]
 		"wage": out = I18n.num(v * per) + " " + code
+		"price": out = I18n.num(v * per, 2) + " " + code
 		"rate_usd": out = I18n.num(v, 2) + " " + code
 		"index100": out = I18n.num(v * 100.0)
 		"weeks": out = I18n.num(v, 1) + " " + Kit.t("unit.weeks")

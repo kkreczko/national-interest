@@ -1,0 +1,10 @@
+[package]
+name = "ni-market"
+version.workspace = true
+edition.workspace = true
+[dependencies]
+ni-core.workspace = true
+ni-economy.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rayon.workspace = true

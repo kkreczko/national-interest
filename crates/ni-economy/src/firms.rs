@@ -1,14 +1,15 @@
 use crate::{init::uref, stat::*};
 use ni_core::{ledger::Ledger, prelude::*};
 
+const EQUITY: f64 = 0.03;
 pub const HOLD_WEEKS: f64 = 7.0;
 
 pub struct Env { pub date: Date, pub world_price: f64, pub world_infl: f64, pub world_real: f64, pub world_score: f64, pub frontier: f64, pub edge: f64 }
 
 #[derive(Default)]
-pub struct Out { pub remit: Vec<(Remit, f64)>, pub notes: Vec<Note>, pub aid: f64, pub date: Date }
+pub struct Out { pub remit: Vec<(Remit, f64)>, pub notes: Vec<Note>, pub aid: f64, pub date: Date, pub origins: Vec<CountryId> }
 #[derive(Clone, Copy)]
-pub enum Remit { Firm(FirmId), Country(CountryId) }
+pub enum Remit { Firm(FirmId), Country(CountryId), People(CountryId) }
 #[derive(Default)]
 pub struct Note { pub cause: Option<CauseId>, pub key: String, pub args: Args, pub event: Option<Event>, pub impacts: Vec<(EntityRef, f64, f64)>, pub own: bool }
 
@@ -42,7 +43,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let law = crate::laws::read(st, d, c, out.date);
     let id = c.id;
     let regions_free: Vec<bool> = c.regions.iter().map(|r| r.occupied_by.is_none()).collect();
-    let Country { regions, firms, econ, .. } = c;
+    let Country { regions, firms, econ, market, .. } = c;
     let Econ { ledger, gov, bank, fx_dealer, plants, price, x, m, loans, bad_loans, .. } = econ;
     let (gov, bank, dealer) = (*gov, *bank, *fx_dealer);
     let Some(capex) = x.capex else { return };
@@ -92,7 +93,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let usual = st.dep[i] + trend;
         let dear = (rr - x.real_rate0).clamp(-0.05, 0.1);
         let dear = if dear < 0.0 { dear * (1.0 + idle / 0.04).clamp(0.0, 1.0) } else { dear };
-        let push = 0.125 * util + 0.06 * margin - 0.2 * dear + 0.2 * x.outlook[i].clamp(-0.2, 0.2) + drive - x.drive0 + hands - fog;
+        let push = 0.125 * util + 0.06 * margin - 0.2 * dear + 0.2 * x.outlook[i].clamp(-0.2, 0.2) + drive - x.drive0 + hands - fog + EQUITY * x.equity.get(i).copied().unwrap_or(0.0).clamp(-1.0, 0.7);
         let mut r = usual * (push / usual.max(0.01)).clamp(-3.0, 1.2).exp();
         if i == st.id.power[2] && !nuclear_ok { r = 0.0; }
         if i == st.id.power[0] { r -= 0.05 * green; }
@@ -208,7 +209,8 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let g = (x.tfp_trend + x.expected).clamp(0.0, 0.2);
         let disc = (m.bond_yield + 0.055 + 0.03 * (1.0 - calm) - g).max(0.03);
         let fair = ((fi.profit_y - st.dep[i].min(0.06) * firm_value[f]).max(fi.revenue_y * 0.01) / disc * 0.5 + firm_value[f] * 0.5 + cash - fi.debt).max(firm_value[f] * 0.02) / fi.shares.max(1e-9);
-        fi.share_price = if first || frozen { fair } else { fi.share_price + (fair - fi.share_price) * 0.12 };
+        if let Some(n) = market.at(f) { market.list[n].capital = firm_value[f]; }
+        if frozen || market.at(f).is_none() || !market.awake(out.date) { fi.share_price = if first || frozen { fair } else { fi.share_price + (fair - fi.share_price) * 0.12 }; }
         if !frozen && !special && fi.profit_hist.len() >= 9 {
             let recent = &fi.profit_hist[fi.profit_hist.len() - 9..];
             let sum: f64 = recent.iter().map(|v| *v as f64).sum();
@@ -282,25 +284,14 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let all: f64 = heads.iter().sum::<f64>().max(1e-9);
     let accs: Vec<Acc> = firms.iter().map(|f| f.acc).collect();
     let mut state_income = 0.0;
+    let (tax, crew) = (t.capital * t.effort * 0.8, law.staff * f64::from(u8::from(!frozen)));
+    let pot = market.pot.filter(|_| !frozen && market.awake(out.date));
+    let origins = std::mem::take(&mut out.origins);
     for (f, v) in owners_pay {
-        let fi = &mut firms[f];
-        let mut free = 1.0;
-        for (e, s) in fi.owners.clone() {
-            let s = s.clamp(0.0, free);
-            match e {
-                EntityRef::Country(k) if k == id => { state_income += ledger.pay(fi.acc, gov, v * s, Flow::Dividend); }
-                EntityRef::Country(k) => { let q = ledger.pay(fi.acc, dealer, v * s, Flow::Dividend); out.remit.push((Remit::Country(k), q / m.fx)); }
-                EntityRef::Firm(o) if o.country() != id => { let q = ledger.pay(fi.acc, dealer, v * s, Flow::Dividend); out.remit.push((Remit::Firm(o), q / m.fx)); }
-                EntityRef::Firm(o) if o.idx() != f && o.idx() < nf => { ledger.pay(fi.acc, accs[o.idx()], v * s, Flow::Dividend); }
-                _ => continue,
-            }
-            free -= s;
-        }
-        let rest = v * free;
-        let tax = ledger.pay(fi.acc, gov, rest * t.capital * t.effort * 0.8, Flow::CapitalTax);
-        let crew = (rest - tax) * law.staff * f64::from(u8::from(!frozen));
-        if crew > 0.0 { spread_staff(ledger, regions, &heads, all, fi.acc, crew); }
-        spread_owners(ledger, regions, &heads, all, fi.acc, rest - tax - crew, Flow::Dividend);
+        let fi = &firms[f];
+        if let Some(n) = market.at(f) { if frozen { market.list[n].flow = v * 12.0; } else { market.list[n].got += v; } }
+        if let (Some(pot), Some(n)) = (pot, market.at(f)) { market.list[n].pot += ledger.pay(fi.acc, pot, v, Flow::Dividend); continue; }
+        state_income += crate::shares::hand_out(ledger, regions, &heads, all, fi, fi.acc, (id, gov, dealer, m.fx), &accs, market.of(f), &origins, v, tax, crew, out);
     }
 
     x.month_budget.push(("dividends".into(), state_income));
@@ -352,19 +343,13 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     settle_plants(st, plants, firms);
 }
 
-fn spread_staff(l: &mut Ledger, regions: &mut [Region], heads: &[f64], all: f64, from: Acc, v: f64) {
+pub fn spread_staff(l: &mut Ledger, regions: &mut [Region], heads: &[f64], all: f64, from: Acc, v: f64) {
     const WHO: [(usize, f64); 4] = [(0, 0.35), (2, 0.35), (3, 0.2), (4, 0.1)];
     for (r, h) in regions.iter_mut().zip(heads) { if *h > 0.0 { for (k, s) in WHO { let q = l.pay(from, r.groups[k].acc, v * h / all * s, Flow::Dividend); r.econ.other_income[k] += q; } } }
 }
 
 pub fn spread_owners(l: &mut Ledger, regions: &mut [Region], heads: &[f64], all: f64, from: Acc, v: f64, flow: Flow) -> f64 {
-    const WHO: [(usize, f64); 5] = [(6, 0.3), (3, 0.22), (4, 0.26), (8, 0.16), (0, 0.06)];
-    let mut sum = 0.0;
-    for (r, h) in regions.iter_mut().zip(heads) {
-        if *h <= 0.0 { continue; }
-        for (k, s) in WHO { let q = l.pay(from, r.groups[k].acc, v * h / all * s, flow); r.econ.other_income[k] += q; sum += q; }
-    }
-    sum
+    crate::shares::to_people(l, regions, heads, all, from, v, flow, &crate::shares::OWNERS)
 }
 
 fn settle_plants(st: &Stat, plants: &mut Vec<Plant>, firms: &mut [Firm]) {

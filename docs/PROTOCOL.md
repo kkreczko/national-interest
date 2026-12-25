@@ -603,3 +603,22 @@ Trying it: `crates/ni-server/tests/premises.json` holds premises in both languag
 `action.execute` in an observer or editor game also returns `step`, the same thing in portable form, which is what “record what I do” collects; null when it has no portable form. The notification `scenario` carries the moments that came: `[{date, note, steps: [{step, error?, warnings?}]}]`. `meta.scenario` holds `{id, name, about, limits, lead, since, waiting, later, told}` and is saved with the game.
 
 A file from someone else is data. Unknown fields, a newer format, more than 256 KB, 400 steps or 60 moments, deep nesting and long texts are refused; square brackets in texts become round ones, so they cannot carry markup; only `https` sources are kept; file names are made from letters, digits and dashes; and editor actions that take paths (`editor.*`) are not available to steps.
+
+## Stock exchange (`market.*`, `crates/ni-market`)
+
+Money is in the ledger units of the country in `money`, like everywhere in the economy. A share price times `money.per_unit` is a price in the national currency. Shares of a company, of an owner or of a sector are fractions of 1.
+
+- `market.exchange {country?}`: the exchange of a state. Without an exchange only `{open: false, money}`. `open, closed` (months left), `city`, `index` (100 on the first day), `total` (with dividends), `month, year, from_peak` (changes), `peak, peaked`, `value, value_gdp, pe, yield, margin, foreign, turnover, swing` (yearly volatility from 24 months), `history[]` (monthly, ends with the last month), `weeks[]`, `why[{id, text, value}]` (what moved the index in the last month), `marks[]` (big monthly moves with causes, newest first), `sectors[]`, `up[], down[], top[]` (company rows), `holders[{id, name, share}]`, `mood {outlook, trend_followers, risk_premium, usual_premium, real_yield}`, `year_count {debuts, issues, takeovers, delisted, margin_calls, raised, dividends, buybacks, foreign_flow}`, `rules`, `sovereign` (value of the portfolio of the state).
+- A company row: `id, name, country, country_name, industry, industry_name, sector, sector_name, price, value, value_usd, month, year, pe` (null without a profit), `yield, profit, revenue, debt, volume, rating, foreign, halted`.
+- `market.company {firm}`: the row and `listed` (false: only the name), `city, since, shares, history[], dividends[], dividend_year, golden, fair` (price without the pressure of buyers and sellers), `free` (free float), `marks[{date, change, why[{id, text, value}]}]`, `register[{id, name, share, kind}]` (`kind`: `block`, a kind of holder or `foreign`), `depth[{price, step, buy, sell}]` (what would trade within a week before the price reaches the level), `impact` (price change for 1% of the shares bought in a week).
+- `market.screen {country?, world?, search?, sector?, max_pe?, min_yield?, sort?, offset?, limit?}`: rows of companies. `sort`: `value, month, fall, year, pe, yield, volume, foreign, rating`.
+- `market.world`: `index, history[], fear, usual_fear, value_usd, exchanges[]`.
+- `market.orders`: waiting orders of the viewer's state and of its leader: `{id, firm, name, who, who_name, buy, share, done, limit, until, paid, price, money}`.
+
+Texts of a cause may contain links `[[entity|words]]`.
+
+Actions (domain `finance`): `market.order {firm, side: buy|sell, share, limit?, weeks?}` (state order; `limit` is a multiple of today's price), `market.cancel {order}`, `market.float {firm, share, months?}` (privatisation through the exchange; the law `privatize` ends in the same sale), `market.golden_share {firm, on}`, `market.support {side: buy|sell, amount, months, by?: treasury|bank}` (`amount` against GDP), `market.short_ban {months}`, `market.close {months}` (0 reopens). `people.trade_shares` places a private order of the leader in the same book; it is filled over the following weeks.
+
+Laws: bans `short_selling` and `insider_trading` (the second is in force everywhere until a law lifts it), the levy `transactions`, the policies `capital_gains_tax`, `foreign_ownership`, `capital_controls`.
+
+Events: `market.ipo, issue, takeover, hostile_takeover, crash, boom, margin, close, reopen, short_ban, short_free, support, bank_buys, support_sells, golden, golden_end, float, floated, state_buys, state_sells`. Powers of an observer: `god.crash`, `god.mania` move the expectations and holdings of investors; the price follows in the auction.

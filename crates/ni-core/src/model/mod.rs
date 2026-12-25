@@ -16,6 +16,7 @@ mod interest;
 mod refuge;
 pub mod forces;
 pub mod infra;
+pub mod market;
 pub mod institutions;
 pub mod nations;
 pub mod orgs;
@@ -46,6 +47,7 @@ pub use refuge::*;
 pub use forces::*;
 pub use infra::*;
 pub use institutions::*;
+pub use market::{Floor, Market};
 pub use nations::*;
 pub use orgs::Orgs;
 pub use people::*;
@@ -122,6 +124,8 @@ pub struct Country {
     pub ai: AiState,
     pub history: BTreeMap<String, Vec<f32>>,
     pub explain: crate::explain::Explain,
+    #[serde(default)]
+    pub market: Floor,
 }
 impl Country {
     pub fn full(&self) -> bool { self.tier == Tier::Full }
@@ -189,6 +193,8 @@ pub struct World {
     pub god: God,
     #[serde(default, skip_serializing_if = "Conflicts::is_empty")]
     pub conflict: Conflicts,
+    #[serde(default)]
+    pub market: Market,
 }
 
 impl World {
@@ -216,6 +222,7 @@ impl World {
         self.events.len() as u32 - 1
     }
     pub fn impact(&mut self, target: EntityRef, magnitude: f64, money: f64, cause: CauseId) {
+        if let EntityRef::Firm(f) = target && magnitude.abs() > 1e-3 && self.countries.get(f.country().i()).is_some_and(|c| c.market.at(f.idx()).is_some()) { self.market.news.push((f, magnitude, cause)); }
         if magnitude.abs() > 1e-4 || money.abs() > 1e-6 { self.impacts.push(Impact { target, magnitude, money, cause }); }
     }
     pub fn reindex_regions(&mut self) {

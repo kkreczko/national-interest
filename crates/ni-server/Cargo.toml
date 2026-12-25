@@ -11,6 +11,7 @@ path = "src/main.rs"
 [dependencies]
 ni-core.workspace = true
 ni-economy.workspace = true
+ni-market.workspace = true
 ni-society.workspace = true
 ni-politics.workspace = true
 ni-people.workspace = true

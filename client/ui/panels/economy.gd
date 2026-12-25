@@ -301,7 +301,7 @@ func _firm() -> void:
 		var c := LineChart.new()
 		add(Cards.attach(c, "firm.profit", str(args.firm)))
 		c.show_series({Kit.t("eco.profit"): f.history.map(func(v: float) -> float: return v * float(_money.per_unit))}, Game.date() - f.history.size(), false, true)
-	add(Kit.flow([Panels.act("economy.inspect_firm", {"firm": args.firm}), Panels.act("economy.rescue_firm", {"firm": args.firm})], 6))
+	add(Kit.flow([Panels.act("economy.inspect_firm", {"firm": args.firm}), Panels.act("economy.rescue_firm", {"firm": args.firm}), Cards.attach(Kit.button(Kit.t("ui.exchange.open"), func() -> void: Game.open_panel.emit("exchange", {"tab": "companies", "firm": str(args.firm)})), "share.price", str(args.firm))], 6))
 	section(Kit.t("eco.account"))
 	for k in ["revenue", "subsidy", "inputs", "energy", "wages", "tax", "audit", "interest", "carbon", "other", "profit"]:
 		var v: float = f.year.get(k, 0.0)
@@ -406,6 +406,7 @@ func _finance() -> void:
 	add(Kit.meter(Kit.t("eco.panic"), k.panic, Look.RED, "", "panic"))
 	add(Kit.flow([Kit.stat(Kit.t("eco.loans"), _cash(k.loans), Look.TEXT, "", "loans"), Kit.stat(Kit.t("eco.bad_loans"), I18n.percent(k.bad_share), Look.score(-(k.bad_share - 0.03) * 12), "", "bad_loans"), Kit.stat(Kit.t("eco.loan_rate"), I18n.percent(k.loan_rate), Look.TEXT, "", "loan_rate"), Kit.stat(Kit.t("eco.deposits"), _cash(k.deposits), Look.TEXT, "", "deposits")], 26))
 	section(Kit.t("eco.stocks"))
+	add(Kit.flow([Cards.attach(Kit.button(Kit.t("ui.exchange.open"), func() -> void: Game.open_panel.emit("exchange", {})), "stock_index")], 6))
 	add(Kit.flow([Kit.stat(Kit.t("eco.index"), I18n.num(x.stocks.index * (100.0 if x.stocks.index < 20 else 1.0), 0), Look.TEXT, "", "stock_index"), Kit.stat(Kit.t("eco.value"), _cash(x.stocks.value), Look.TEXT, "", "stock_value")], 26))
 	for f in x.stocks.top.slice(0, 8):
 		var id := str(f.id) if str(f.id).begins_with("firm:") else "firm:%s" % f.id

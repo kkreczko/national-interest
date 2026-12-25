@@ -106,7 +106,7 @@ fn blank(w: &World, id: CountryId, parent: CountryId, def: &CountryDef, capital:
     Country {
         id, iso3: def.iso3.clone(), tier: p.tier, color: def.color.clone(), capital, currency: p.currency.clone(), blocs: vec![], controller: Controller::Algorithm,
         policies: p.policies.clone(), measures: p.measures.iter().filter(|m| keep(&m.op)).cloned().collect(), pending_ops: vec![], institutions: p.institutions.clone(), regions: vec![], firms: vec![],
-        econ, society, politics: Politics::default(), services, military: Military::default(), forces: Forces::default(), tech, media: vec![], ai: AiState::default(), history: p.history.clone(), explain: Default::default(),
+        econ, society, politics: Politics::default(), services, military: Military::default(), forces: Forces::default(), tech, media: vec![], ai: AiState::default(), history: p.history.clone(), explain: Default::default(), market: Default::default(),
     }
 }
 
@@ -189,6 +189,14 @@ impl World {
             for (a, b) in map { if let Some(v) = p.opinion.remove(&EntityRef::Firm(*a)) { p.opinion.insert(EntityRef::Firm(*b), v); } }
             for m in &mut p.memories { fix(&mut m.about); m.via.iter_mut().for_each(fix); args(&mut m.args); }
             for s in &mut p.secrets { s.known_by.iter_mut().for_each(fix); args(&mut s.args); }
+        }
+        for (a, b) in map {
+            let old = &mut self.countries[a.country().i()].market;
+            let Some(i) = old.at(a.idx()) else { continue };
+            let mut l = old.list.remove(i);
+            if a.country() != b.country() { match old.list.first_mut() { Some(k) => k.pot += l.pot, None => old.bought += l.pot } l.pot = 0.0; }
+            l.firm = b.idx() as u32;
+            self.countries[b.country().i()].market.add(l);
         }
         for c in &mut self.countries {
             for f in &mut c.firms { for o in &mut f.owners { fix(&mut o.0); } }

@@ -157,9 +157,10 @@ pub fn plans(c: &mut Country) {
     let careful = 1.0 - (0.8 * x.homes.fear).clamp(0.0, 0.05);
     let held = regions.iter().flat_map(|r| &r.groups).map(|g| econ.ledger.balance(g.acc)).sum::<f64>().max(1e-9);
     let sudden = if x.cur.nest > 0.0 { WINDFALL * (1.0 - (x.cur.nest + crate::money::SURGE) * econ.m.gdp / held).max(0.0) } else { 0.0 };
+    let heads: f64 = regions.iter().filter(|r| r.occupied_by.is_none()).flat_map(|r| &r.groups).map(|g| g.size).sum::<f64>().max(1e-9);
     for r in regions.iter_mut() {
         if r.occupied_by.is_some() { r.econ.plan = [0.0; 10]; continue; }
-        let rich: [f64; 10] = std::array::from_fn(|k| crate::housing::feeling(r, k, x));
+        let rich: [f64; 10] = std::array::from_fn(|k| crate::housing::feeling(r, k, x) + crate::shares::feeling(r, k, x.stake, heads));
         for k in 0..10 {
             let e = &mut r.econ;
             let steady = e.steady[k].max(0.0);

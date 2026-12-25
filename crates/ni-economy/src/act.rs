@@ -507,12 +507,22 @@ fn nationalize(w: &mut World, id: CountryId, firm: FirmId, compensation: f64, ca
 fn privatize(st: &Stat, w: &mut World, id: CountryId, firm: FirmId, share: f64, cause: CauseId) {
     let me = EntityRef::Country(id);
     let world_cash = w.countries.iter().map(|c| c.econ.m.gdp / c.econ.m.fx).sum::<f64>();
+    let date = w.date;
     let c = w.country_mut(id);
     let (h, all) = heads(c);
     let Some(f) = c.firms.get(firm.idx()).filter(|f| !f.bankrupt).cloned() else { return };
     let had = state_share(c, &f);
     let sold = share.min(had);
     if sold <= 0.0 { return; }
+    if c.market.awake(date) && !c.market.city[0].is_empty() {
+        if c.market.sales.iter().any(|s| s.firm as usize == firm.idx()) { return; }
+        c.market.sales.push(ni_core::model::market::Sale { firm: firm.idx() as u32, left: sold, pace: sold / 3.0, cause: Some(cause), got: 0.0 });
+        w.impact(EntityRef::Firm(firm), 0.15, 0.0, cause);
+        w.impact(EntityRef::Group(id, 6), 0.2, 0.0, cause);
+        w.impact(EntityRef::Group(id, 5), -0.12, 0.0, cause);
+        w.emit(Event::new("market.float", 34.0).country(id).entity(EntityRef::Firm(firm)).cause(cause).args(args! {"country" => me, "firm" => EntityRef::Firm(firm), "share" => (sold * 100.0).round() as i64, "months" => 3}));
+        return;
+    }
     let ask = value(&f) * sold * (0.62 + 0.38 * c.econ.x.tax_wage.clamp(0.0, 1.0));
     let (gov, dealer) = (c.econ.gov, c.econ.fx_dealer);
     let foreign = (0.45 * c.policies[st.p.foreign_ownership]).min(world_cash * 1e-4 / ask.max(1e-9) * c.econ.m.fx).min(0.6);

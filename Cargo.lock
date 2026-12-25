@@ -965,6 +965,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ni-market"
+version = "0.1.0"
+dependencies = [
+ "ni-core",
+ "ni-economy",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ni-military"
 version = "0.1.0"
 dependencies = [
@@ -1021,6 +1032,7 @@ dependencies = [
  "ni-economy",
  "ni-god",
  "ni-llm",
+ "ni-market",
  "ni-military",
  "ni-nations",
  "ni-people",
