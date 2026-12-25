@@ -7,7 +7,7 @@ const STATE: [&str; 7] = ["gdp_real", "inflation", "unemployment", "exports", "f
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let usage = "compare <family> [years] [runs] [folder] [scenario,scenario]";
+    let usage = "compare <family> [years] [runs] [folder] [scenario,scenario]; a file named “stop” in the folder ends the run and keeps what is ready";
     let base = GameData::load(&GameData::locate()).expect("data");
     let Some(id) = args.first() else { println!("{usage}"); for f in ni_server::scenario::shelf::families(&base) { println!("{}: {} ({})", f.id, f.name.en, f.scenarios.join(", ")); } return };
     let wanted: Option<Vec<String>> = args.get(4).map(|v| v.split(',').map(str::to_string).collect());
@@ -20,7 +20,7 @@ fn main() {
     std::fs::create_dir_all(&folder).expect("folder");
     let began = std::time::Instant::now();
     let tell = |done: u32, total: u32, b: usize| if done % 12 == 0 { eprintln!("{done}/{total} months, {} ({:.0} s)", plan.branches[b].name, began.elapsed().as_secs_f64()); };
-    let r = lab::compare(data, &stories, &plan, "en", || true, tell).expect("comparison");
+    let r = lab::compare(data, &stories, &plan, "en", || !folder.join("stop").exists(), tell).expect("comparison");
     std::fs::write(folder.join(format!("{id}.csv")), lab::csv(&r)).expect("csv");
     std::fs::write(folder.join(format!("{id}.json")), serde_json::to_vec(&r).expect("json")).expect("report");
     for x in &r.runs { for why in &x.refused { println!("{} (seed {}): {why}", plan.branches[x.branch].name, x.seed); } }
