@@ -159,6 +159,12 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_away = false
 
+func _exit_tree() -> void:
+	for p in _players.values():
+		if p != null:
+			p.stop()
+			p.stream = null
+
 func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
 		_moved = Time.get_ticks_msec() / 1000.0
