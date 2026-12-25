@@ -477,6 +477,7 @@
  "god.holder.government": "rząd",
  "god.holder.households": "gospodarstwa domowe",
  "god.stopped": "Skutek zakończony.",
+ "param.god.stop.deed": "Która ingerencja",
  "param.god.add_people.ages": "Wiek",
  "param.god.add_people.people": "Ilu ludzi",
  "param.god.army.factor": "Ile razy",

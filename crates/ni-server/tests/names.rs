@@ -48,6 +48,18 @@ fn eastern_names_follow_the_language_of_the_game() {
     }
 }
 
+fn unlinked(s: &str) -> String {
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(i) = rest.find("[[") {
+        let Some(j) = rest[i..].find("]]") else { break };
+        out.push_str(&rest[..i]);
+        out.push_str(rest[i + 2..i + j].split_once('|').map_or(&rest[i + 2..i + j], |x| x.1));
+        rest = &rest[i + j + 2..];
+    }
+    out + rest
+}
+
 #[test]
 fn no_view_or_event_shows_both_spellings() {
     let mut e = engine(6, "en");
@@ -56,7 +68,7 @@ fn no_view_or_event_shows_both_spellings() {
         e.world.settings.lang = lang.into();
         for iso in SLAVIC {
             for method in ["politics.government", "politics.parties", "politics.people", "politics.powers", "politics.succession", "politics.assessment", "people.list", "people.person", "people.newspaper", "people.media", "society.faith", "military.forces", "crisis.current", "nations.orgs"] {
-                let text = show(&e, iso, method, lang);
+                let text = unlinked(&show(&e, iso, method, lang));
                 assert!(!text.contains('|'), "{method} for {iso} in {lang}: {:?}", text.find('|').map(|i| text.chars().skip(i.saturating_sub(60)).take(120).collect::<String>()));
             }
         }
