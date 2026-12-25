@@ -93,7 +93,8 @@ pub fn peace_value(w: &World, i: usize, me: CountryId, terms: &str, reparations_
     let attacker = x.attackers.contains(&me);
     let s = usize::from(!attacker);
     let d = x.defenders[0];
-    let taken = |c: CountryId, by: &[CountryId]| { let c = w.country(c); c.regions.iter().filter(|r| r.occupied_by.is_some_and(|o| by.contains(&o))).map(|r| r.pop.total()).sum::<f64>() / c.population().max(1e-9) };
+    let back = matches!(terms, "status_quo" | "cession");
+    let taken = |c: CountryId, by: &[CountryId]| { let c = w.country(c); c.regions.iter().filter(|r| r.occupied_by.is_some_and(|o| by.contains(&o)) && !(back && r.id == c.capital)).map(|r| r.pop.total()).sum::<f64>() / c.population().max(1e-9) };
     let own = [me];
     let held = if attacker { taken(d, if me == x.attackers[0] { &x.attackers } else { &own }) - taken(me, &x.defenders) } else { taken(me, &x.attackers) - taken(x.attackers[0], if me == d { &x.defenders } else { &own }) };
     let trend = x.score / 100.0 * if attacker { 1.0 } else { -1.0 };
@@ -104,7 +105,7 @@ pub fn peace_value(w: &World, i: usize, me: CountryId, terms: &str, reparations_
         ("puppet", true) => 0.9, ("puppet", false) => -1.0 + 0.5 * held,
         (_, true) => 0.8, (_, false) => -1.1,
     };
-    vec![("why.exhaustion", 0.95 * x.exhaustion[s]), ("why.war_support", -0.7 * w.info.sway(me).map_or(0.0, |s| s.war_support())), ("why.war_trend", -0.6 * trend), ("why.terms", deal), ("why.reparations", reparations_for_me), ("why.pride", -0.25 - 0.2 * aggression(w, me)), ("why.army_worn", 0.6 * worn(w.country(me))), ("why.nuclear_risk", 1.1 * nuclear::limited(w, x) * (w.date.months_since(x.since) as f64 / 3.0).min(1.0)), ("why.conflict.limited", 1.3 * nuclear::aims(w, x) * (w.date.months_since(x.since) as f64 / 4.0).min(1.0)), ("why.conflict.stalemate", (0.25 * (w.date.months_since(x.since) as f64 / 60.0).powi(2)).min(1.5) * (1.0 - trend.abs()))]
+    vec![("why.exhaustion", 0.95 * x.exhaustion[s]), ("why.war_support", -0.7 * w.info.sway(me).map_or(0.0, |s| s.war_support())), ("why.war_trend", -0.6 * trend), ("why.terms", deal), ("why.reparations", reparations_for_me), ("why.pride", -0.25 - 0.2 * aggression(w, me)), ("why.army_worn", 0.6 * worn(w.country(me))), ("why.nuclear_risk", 1.1 * nuclear::limited(w, x) * (w.date.months_since(x.since) as f64 / 3.0).min(1.0)), ("why.conflict.limited", 1.3 * nuclear::aims(w, x) * (w.date.months_since(x.since) as f64 / 4.0).min(1.0)), ("why.conflict.stalemate", 0.1 * (w.date.months_since(x.since) as f64 / 60.0).powi(3) * (1.0 - trend.max(0.0)))]
 }
 fn occupied(w: &World, of: CountryId, by: &[CountryId]) -> f64 { let c = w.country(of); c.regions.iter().filter(|r| r.occupied_by.is_some_and(|o| by.contains(&o))).map(|r| r.pop.total()).sum::<f64>() / c.population().max(1e-9) }
 pub fn follows(w: &World, i: usize, me: CountryId, terms: &str) -> Vec<(&'static str, f64)> {

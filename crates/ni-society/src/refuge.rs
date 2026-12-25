@@ -47,7 +47,7 @@ fn raw(c: &Country, i: usize, war: bool, rot: f64) -> f64 {
 fn danger(c: &mut Country, i: usize, war: bool, rot: f64) -> f64 {
     let now = raw(c, i, war, rot);
     let base = c.society.refuge.base.get(i).copied().unwrap_or(0.0);
-    if let Some(x) = c.society.refuge.base.get_mut(i) { *x += (now - base) * if now > base { 1.0 / 96.0 } else { 1.0 / 18.0 }; }
+    if let Some(x) = c.society.refuge.base.get_mut(i) { *x += (now - base) * if now > base { 1.0 / 14.0 } else { 1.0 / 18.0 }; }
     (now - base).max(0.0)
 }
 

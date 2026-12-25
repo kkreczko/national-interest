@@ -63,7 +63,20 @@ fn a_war_without_a_result_wears_out_both_sides() {
     e.world.wars[0].score = 0.0;
     let before = sides.map(|c| sum(&e, c));
     let since = e.world.wars[0].since;
-    e.world.wars[0].since = Date(since.0 - 72);
+    e.world.wars[0].since = Date(since.0 - 60);
     let after = sides.map(|c| sum(&e, c));
     assert!((0..2).all(|i| after[i] > before[i] + 0.4), "{before:?} {after:?}");
+}
+
+#[test]
+fn a_peace_that_returns_the_capital_does_not_count_it_as_lost() {
+    let mut e = engine();
+    let x = &e.world.wars[0];
+    let (a, d) = (x.attackers[0], x.defenders[0]);
+    let sum = |e: &Engine, t: &str| peace_value(&e.world, 0, d, t, 0.0).iter().map(|x| x.1).sum::<f64>();
+    let before = sum(&e, "status_quo");
+    let c = e.world.country_mut(d);
+    let seat = c.capital;
+    c.regions.iter_mut().find(|r| r.id == seat).unwrap().occupied_by = Some(a);
+    assert!((sum(&e, "status_quo") - before).abs() < 1e-9);
 }
