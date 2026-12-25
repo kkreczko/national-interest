@@ -26,19 +26,19 @@ fn an_order_placed_with_the_economy_arrives_in_the_forces() {
     let (mut plain, mut e) = (engine(), engine());
     order(&mut e, "guns", 60.0);
     order(&mut e, "store.interceptors", 40.0);
-    let guns = |x: &Engine| { let f = &x.world.country(id("POL")).forces; f.stock[2] + f.units.iter().map(|u| u.gear[2]).sum::<f64>() };
     let missiles = |x: &Engine| x.world.country(id("POL")).forces.stores[Store::Interceptors.i()];
-    let mut more = [0.0f64; 2];
+    let (mut guns, mut more) = ([0.0f64; 2], 0.0f64);
+    let mut done = false;
     for _ in 0..48 {
-        for x in [&mut plain, &mut e] { x.step_month(&[]); }
-        more = [more[0].max(guns(&e) - guns(&plain)), more[1].max(missiles(&e) - missiles(&plain))];
-        if e.world.country(id("POL")).econ.x.arms.orders.iter().all(|o| o.state == OrderState::Done) { break; }
+        for (x, sum) in [&mut plain, &mut e].into_iter().zip(&mut guns) { x.step_month(&[]); *sum += x.world.country(id("POL")).forces.delivered[2]; }
+        more = more.max(missiles(&e) - missiles(&plain));
+        if done { break; }
+        done = e.world.country(id("POL")).econ.x.arms.orders.iter().all(|o| o.state == OrderState::Done);
     }
-    for x in [&mut plain, &mut e] { x.step_month(&[]); }
-    println!("at most {:.0} guns and {:.0} interceptors more than without the order", more[0], more[1]);
+    println!("guns delivered {:.0} with the order and {:.0} without, at most {more:.0} interceptors more", guns[1], guns[0]);
     assert!(e.world.country(id("POL")).econ.x.arms.orders.iter().all(|o| o.state == OrderState::Done));
     assert!(e.world.country(id("POL")).econ.x.arms.depot.is_empty());
-    assert!(more[0] > 10.0 && more[1] > 5.0);
+    assert!(guns[1] - guns[0] > 40.0 && more > 20.0);
 }
 
 #[test]
