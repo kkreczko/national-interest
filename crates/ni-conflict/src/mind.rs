@@ -66,7 +66,7 @@ pub fn candidates(w: &World, _: &Ctx, me: CountryId) -> Vec<Candidate> {
         }
         if score > 10.0 && m.opened.is_some() && m.phase.armed() && c.military.personnel > 15_000.0 && !own.iter().any(|x| x.held > 0.1) {
             let danger = m.held.max(m.toll() / 20_000.0).min(1.0);
-            let need = (0.45 + 0.45 * danger.sqrt() + 0.4 * (1.4 - m.odds).clamp(0.0, 1.0)).min(1.0);
+            let need = (0.35 + 0.8 * danger.sqrt() + 0.4 * (1.4 - m.odds).clamp(0.0, 1.0)).min(1.0);
             let kin = f64::from(u8::from(w.diplomacy.treaty(me, host, TreatyKind::Alliance) || w.diplomacy.treaty(me, host, TreatyKind::DefensePact)));
             let spill = f64::from(u8::from(close && own.iter().any(|x| x.band == m.band && x.phase.armed())));
             let rival = f64::from(u8::from(m.backing.iter().any(|b| !b.state && (b.public || b.known.contains(&me)) && w.diplomacy.score(me, b.country) < -30.0)));
