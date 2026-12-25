@@ -157,7 +157,7 @@ pub fn president(w: &mut World, ctx: &Ctx, c: CountryId) {
     let all: f64 = reg.iter().flatten().sum();
     if all <= 0.0 { if let Some(x) = &mut w.country_mut(c).politics.presidency { x.next = date.plus(x.term_months.max(24)); } return; }
     let lead_view = |i: usize| p.parties[i].leader.and_then(|x| w.people.get(x.i())).map_or(p.parties[i].views, |x| x.views);
-    let first: Vec<f64> = (0..n).map(|i| { let star = p.parties[i].leader.and_then(|x| w.people.get(x.i())).map_or(0.0, |x| x.influence * 0.3 + x.traits.competence * 0.1 - 0.2); reg.iter().map(|r| r[i]).sum::<f64>() / all * (1.0 + star) }).collect();
+    let first: Vec<f64> = (0..n).map(|i| { let star = p.parties[i].leader.and_then(|x| w.people.get(x.i())).map_or(0.0, |x| x.influence * 0.3 + x.skill(Skill::Speech) * 0.1 - 0.2); reg.iter().map(|r| r[i]).sum::<f64>() / all * (1.0 + star) }).collect();
     let s: f64 = first.iter().sum();
     let first: Vec<f64> = first.iter().map(|x| x / s).collect();
     let mut order: Vec<usize> = (0..n).filter(|i| p.parties[*i].live()).collect();

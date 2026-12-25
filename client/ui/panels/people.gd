@@ -87,6 +87,8 @@ func _card() -> void:
 	if p.has("reasons_us") and not p.reasons_us.is_empty():
 		section(Kit.t("ui.why_us"))
 		add(_reasons(p.reasons_us))
+	if p.has("skills"):
+		_skills(p)
 	section(Kit.t("ui.traits"))
 	if p.traits_certainty < 0.8:
 		add(Kit.dim(Kit.t("ui.traits.uncertain", {"p": I18n.percent(p.traits_certainty, 0)})))
@@ -118,6 +120,24 @@ func _card() -> void:
 			add(Kit.row([Kit.para(m.text, 15), Kit.text(I18n.date(int(m.date)), 13, Look.TEXT_DIM), Kit.signed_bar(m.weight, 60)]))
 	for f in p.get("findings", []):
 		add(Kit.para(f.text, 15, Look.AMBER))
+
+func _skills(p: Dictionary) -> void:
+	section(Kit.t("ui.skills"))
+	var sure := clampf(1.0 - p.skills_error * 4.0, 0.0, 1.0)
+	if p.skills_error > 0.015:
+		add(Kit.dim(Kit.t("ui.skills.error", {"p": I18n.num(p.skills_error * 100.0, 0)})))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 26)
+	for s in p.skills:
+		grid.add_child(Kit.wide(Kit.meter(str(s.name), s.value, Color(Look.AMBER, 0.4 + 0.6 * sure), "", "skill." + str(s.id), str(args.person))))
+	add(grid)
+	var b: Variant = p.get("basis")
+	if b == null:
+		return
+	add(Kit.para(Kit.t("ui.skills.basis", {"school": b.school_name, "subject": b.subject_name}), 15, Look.TEXT_DIM))
+	for x in b.posts:
+		add(Kit.row([Kit.wide(Kit.term(str(x.name), "office." + str(x.office), 15)), Kit.text(Kit.t("ui.skills.months_now" if x.now else "ui.skills.months", {"n": int(x.months)}), 14, Look.TEXT_DIM), Kit.fixed(Kit.number(I18n.percent(x.ability, 0)), 52)]))
 
 func _reasons(list: Array) -> Control:
 	var c := Kit.col(5)

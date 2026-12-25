@@ -4,7 +4,7 @@ use EntityRef as E;
 use Office::*;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Skill { Domestic, Foreign, Cyber }
+pub enum Craft { Domestic, Foreign, Cyber }
 pub struct Kind {
     pub id: &'static str, pub months: i32, pub hard: f64,
     pub wrong: f64, pub axes: Views, pub covert: f64, pub capital: f64,
@@ -212,13 +212,13 @@ fn margin(w: &World, d: &GameData, a: CountryId, p: &Plan) -> f64 {
     let money = if p.kind.money > 0.0 { ((p.budget + default * 0.02) / default).log2().clamp(-3.0, 3.0) * 0.07 } else { 0.0 };
     let guard = p.person.filter(|_| p.relative.is_none()).map_or(0.0, |x| protection(w, x));
     let base = match skill(p, a) {
-        Skill::Domestic => 0.45 + 0.4 * me.counter + 0.15 * policy(w, d, a, "police_powers") - guard * 0.45,
-        Skill::Foreign => 0.25 + 0.75 * me.foreign + 0.35 * me.intel.get(p.country.i()).copied().unwrap_or(0.0) as f64 - 0.5 * it.counter - guard * 0.5,
-        Skill::Cyber => 0.2 + 0.9 * me.cyber - 0.35 * it.cyber - 0.3 * policy(w, d, p.country, "cyber_defense") - if let E::Person(_) | E::Gang(_) = p.target { -0.1 } else { 0.0 },
+        Craft::Domestic => 0.45 + 0.4 * me.counter + 0.15 * policy(w, d, a, "police_powers") - guard * 0.45,
+        Craft::Foreign => 0.25 + 0.75 * me.foreign + 0.35 * me.intel.get(p.country.i()).copied().unwrap_or(0.0) as f64 - 0.5 * it.counter - guard * 0.5,
+        Craft::Cyber => 0.2 + 0.9 * me.cyber - 0.35 * it.cyber - 0.3 * policy(w, d, p.country, "cyber_defense") - if let E::Person(_) | E::Gang(_) = p.target { -0.1 } else { 0.0 },
     };
     base + money - p.kind.hard - 0.2 * (1.0 - me.loyalty)
 }
-fn skill(p: &Plan, a: CountryId) -> Skill { match p.kind.id { "cyberattack" | "steal_crypto" => Skill::Cyber, _ if p.country == a => Skill::Domestic, _ => Skill::Foreign } }
+fn skill(p: &Plan, a: CountryId) -> Craft { match p.kind.id { "cyberattack" | "steal_crypto" => Craft::Cyber, _ if p.country == a => Craft::Domestic, _ => Craft::Foreign } }
 pub fn chance(m: f64) -> f64 { (1.0 / (1.0 + (-5.0 * m).exp())).clamp(0.03, 0.97) }
 
 pub fn bribe_margin(w: &World, a: CountryId, p: PersonId, t: &Traits, amount: f64) -> f64 {
@@ -706,7 +706,7 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
     if backfire { if let Some(x) = p.person { victim_speaks(w, i, x); } }
     if abroad && !matches!(kid, "plan" | "trap" | "bribe" | "threaten" | "blackmail" | "recruit" | "turn_officer") {
         let s = &w.country(a).services;
-        let own = if skill(&p, a) == Skill::Cyber { s.cyber } else { s.foreign };
+        let own = if skill(&p, a) == Craft::Cyber { s.cyber } else { s.foreign };
         let t = &w.country(p.country).services;
         let trace = 0.65 * t.counter + 0.2 * t.cyber + 0.3 * p.kind.hard + if ok { 0.0 } else { 0.2 } - 0.7 * own;
         if rng.chance(chance(trace - 0.15)) { caught(w, i, p.country, (0.45 + 0.5 * t.counter).min(0.95)); if p.kind.wrong > 0.4 && w.ops[i].published.is_none() && t_wants(w, p.country, a) { expose(w, ctx, i, "caught"); } }

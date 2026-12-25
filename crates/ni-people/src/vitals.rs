@@ -71,7 +71,7 @@ pub fn strike(w: &mut World, ctx: &Ctx, x: PersonId, i: &Illness, rng: &mut Rng)
     let months = if i.chronic { 0 } else { i.away[0] + ((i.away[1] - i.away[0]) as f64 * grade.powi(2) * (1.3 - 0.5 * help)).round() as i32 };
     if months > 0 { fell(w, ctx, x, months, &i.id, hush); } else { diagnosed(w, x, &i.id, hush); }
 }
-fn dull(p: &mut Person, by: f64) { p.traits.competence = (p.traits.competence - by).max(0.05); p.traits.cunning = (p.traits.cunning - 0.8 * by).max(0.03); }
+fn dull(p: &mut Person, by: f64) { p.traits.competence = (p.traits.competence - by).max(0.05); p.traits.cunning = (p.traits.cunning - 0.8 * by).max(0.03); p.dim(by); }
 fn hush_up(w: &mut World, x: PersonId, grade: f64) {
     let c = w.person(x).country;
     let now = w.date;

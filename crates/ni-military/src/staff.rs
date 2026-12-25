@@ -6,7 +6,7 @@ pub fn officers(w: &World) -> BTreeMap<CountryId, Vec<(f64, PersonId)>> {
     let mut m: BTreeMap<CountryId, Vec<(f64, PersonId)>> = BTreeMap::new();
     for p in w.people.iter().filter(|p| p.active() && p.roles.contains(&Role::Officer) && p.office != Some(Office::ArmyChief)) {
         let t = &p.traits;
-        let k = 0.5 * t.competence + 0.25 * p.influence + 0.15 * t.loyalty + 0.15 * p.opinion_of(cref(p.country));
+        let k = 0.5 * p.ability(Office::ArmyChief) + 0.25 * p.influence + 0.15 * t.loyalty + 0.15 * p.opinion_of(cref(p.country));
         m.entry(p.country).or_default().push((k, p.id));
     }
     for v in m.values_mut() { v.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1))); }

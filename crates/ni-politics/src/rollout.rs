@@ -227,12 +227,12 @@ pub fn pace(w: &World, data: &GameData, c: CountryId, r: &Rollout, heads: &[Opti
     let mut drags: Vec<Drag> = vec![];
     let mut add = |key: &str, value: f64, who: Option<E>| if value.abs() > 0.015 { drags.push(Drag { key: format!("why.rollout.{key}"), value, who }); };
     let usual = 0.25 + 0.5 * data.countries[c.i()].ind("gov_eff");
-    let own = minister.map_or(-0.12, |x| 0.7 * (w.person(x).traits.competence - usual));
+    let own = minister.map_or(-0.12, |x| 0.7 * (w.person(x).ability(office) - usual));
     let share = if envoy.is_some() { 0.35 } else { 1.0 };
     add(if own < 0.0 { "minister_weak" } else { "minister_good" }, own.clamp(-0.3, 0.25) * share, minister.map(E::Person));
     let block = minister.map_or(0.0, |x| against(w, c, x, &r.axes, fear));
     add("minister_against", -block * share, minister.map(E::Person));
-    if let Some(e) = envoy { let x = w.person(e); add("envoy", 0.12 + 0.35 * (x.traits.competence - 0.4) + 0.15 * x.opinion_of(E::Country(c)) - 0.7 * against(w, c, e, &r.axes, fear), Some(E::Person(e))); }
+    if let Some(e) = envoy { let x = w.person(e); add("envoy", 0.12 + 0.35 * (x.skill(Skill::Organisation) - 0.4) + 0.15 * x.opinion_of(E::Country(c)) - 0.7 * against(w, c, e, &r.axes, fear), Some(E::Person(e))); }
     let head = agency_of(office).and_then(|a| heads[a]).filter(|h| minister != Some(*h));
     let blocked = head.map_or(0.0, |h| 0.6 * against(w, c, h, &r.axes, fear));
     add("head_against", -blocked, head.map(E::Person));
@@ -254,7 +254,12 @@ pub fn pace(w: &World, data: &GameData, c: CountryId, r: &Rollout, heads: &[Opti
     if p.succession.acting.is_some() || p.succession.contest.is_some() { add("no_leader", -0.08, None); }
     if r.priority { add("priority", 0.3, None); }
     if r.extra > 0.0 { add("funds", 0.45 * (1.0 - (-r.extra / r.cost.max(1e-9)).exp()), None); }
-    if r.local { let k = co.policy(data.policy("decentralization")).max(p.powers.federal); add("local", 0.35 * k - 0.1, None); }
+    if r.local {
+        let k = co.policy(data.policy("decentralization")).max(p.powers.federal);
+        add("local", 0.35 * k - 0.1, None);
+        let able = regions::able(w, c);
+        add(if able < 0.5 { "governors_weak" } else { "governors_good" }, 0.7 * k * (able - 0.5), None);
+    }
     if p.emergency.is_some_and(|e| e >= w.date) { add("emergency", 0.3, None); }
     if r.audited.is_some_and(|a| w.date.months_since(a) < 9) { add("audit", 0.1, None); }
     let sum: f64 = drags.iter().map(|x| x.value).sum();

@@ -83,6 +83,7 @@ fn card(q: &View, ctx: &Ctx, p: PersonId) -> Value {
     let mut out = q.brief(p);
     let t = seen_traits(w, q.v, p);
     out["traits"] = json!({"ambition": round(t.ambition), "courage": round(t.courage), "greed": round(t.greed), "integrity": round(t.integrity), "loyalty": round(t.loyalty), "cunning": round(t.cunning), "empathy": round(t.empathy), "aggression": round(t.aggression), "competence": round(t.competence)});
+    skills(q, p, &mut out);
     out["traits_certainty"] = json!(round(clamp01(file * 2.0)));
     let open = file > 0.1 || x.influence > 0.2;
     out["views"] = if open { json!(x.views.map(round)) } else { Value::Null };
@@ -114,6 +115,20 @@ fn card(q: &View, ctx: &Ctx, p: PersonId) -> Value {
         out["evidence"] = if x.country == c { json!(round(evidence(w, c, p))) } else { Value::Null };
     }
     out
+}
+
+fn skills(q: &View, p: PersonId, out: &mut Value) {
+    let (w, x) = (q.w, q.w.person(p));
+    let mut list: Vec<(Skill, f64)> = Skill::ALL.into_iter().map(|s| (s, w.shown_skill(q.v, p, s))).collect();
+    list.sort_by(|a, b| b.1.total_cmp(&a.1));
+    out["skills"] = json!(list.iter().map(|(s, v)| json!({"id": s.id(), "name": q.text(&format!("skill.{}", s.id())), "value": round(*v)})).collect::<Vec<_>>());
+    out["skills_error"] = json!(round(w.error_of(q.v, p)));
+    let Some(k) = &x.skills else { return };
+    out["basis"] = json!({
+        "school": k.school(), "school_name": q.text(&format!("school.{}", k.school())), "subject": k.subject(), "subject_name": q.text(&format!("subject.{}", k.subject())),
+        "career": x.roles.iter().map(|r| q.text(&format!("role.{}{}", if x.female { "female." } else { "" }, role_id(*r)))).collect::<Vec<_>>(),
+        "posts": k.posts.iter().map(|p| json!({"office": p.0.id(), "name": q.text(&format!("office.{}", p.0.id())), "months": p.1.round(), "now": x.office == Some(p.0), "gain": round(x.practice(p.0)), "ability": round(w.shown_ability(q.v, x.id, p.0))})).collect::<Vec<_>>(),
+    });
 }
 
 fn network(q: &View, root: E, depth: usize, limit: usize) -> Value {

@@ -532,7 +532,7 @@ fn renewal(w: &mut World, ctx: &Ctx, c: CountryId, crowd: &[PersonId]) {
         let q = &p.parties[i];
         if !q.live() { continue; }
         if free && q.strain > 0.6 && government::lead(p) != Some(i as u8) {
-            let next = crowd.iter().copied().filter(|x| { let z = w.person(*x); z.party == Some(i as u8) && Some(*x) != q.leader && political(z) }).max_by(|a, b| { let f = |x: &PersonId| { let z = w.person(*x); z.influence + 0.5 * z.traits.ambition + 0.3 * z.traits.competence - view_distance(&z.views, &q.views) }; f(a).total_cmp(&f(b)).then(b.cmp(a)) });
+            let next = crowd.iter().copied().filter(|x| { let z = w.person(*x); z.party == Some(i as u8) && Some(*x) != q.leader && political(z) }).max_by(|a, b| { let f = |x: &PersonId| { let z = w.person(*x); z.influence + 0.5 * z.traits.ambition + 0.3 * z.skill(Skill::Organisation) - view_distance(&z.views, &q.views) }; f(a).total_cmp(&f(b)).then(b.cmp(a)) });
             let why = if q.taint > 0.25 { "scandal" } else { "defeat" };
             if let Some(n) = next { crown(w, c, i as u8, n, why); } else { w.country_mut(c).politics.parties[i].strain = 0.3; }
         }

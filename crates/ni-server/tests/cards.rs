@@ -67,7 +67,7 @@ fn walk(g: &Game, v: Viewer, c: CountryId, bad: &mut Vec<String>, found: &mut BT
             "firm" => co.firms.iter().take(1).map(|f| EntityRef::Firm(f.id)).collect(),
             "region" => vec![EntityRef::Region(co.capital)],
             "gang" => w.gangs.iter().enumerate().filter(|(_, g)| g.home == c).take(1).map(|(i, _)| EntityRef::Gang(GangId(i as u16))).collect(),
-            "opinion" | "influence" | "trait" => vec![EntityRef::Person(co.politics.government.leader)],
+            "opinion" | "influence" | "trait" | "skill" => vec![EntityRef::Person(co.politics.government.leader)],
             _ => vec![EntityRef::Country(c)],
         };
         let family = id.strip_suffix(".*");

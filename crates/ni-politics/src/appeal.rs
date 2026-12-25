@@ -28,7 +28,7 @@ pub fn drivers(w: &World, ctx: &Ctx, c: CountryId, i: usize) -> BTreeMap<String,
     if !q.live() { return out; }
     let mut put = |k: &str, v: f64| if v.abs() > 5e-4 { out.insert(format!("why.party.{k}"), v); };
     let leader = government::valid(w, c, q.leader).map(|x| w.person(x));
-    put("leader", leader.map_or(-0.12, |x| { let t = &x.traits; (0.45 * x.influence + 0.2 * t.cunning + 0.2 * t.empathy + 0.15 * t.competence - 0.45) * 0.9 }));
+    put("leader", leader.map_or(-0.12, |x| { let t = &x.traits; (0.45 * x.influence + 0.2 * t.cunning + 0.2 * t.empathy + 0.15 * x.skill(Skill::Speech) - 0.45) * 0.9 }));
     let reach: f64 = co.media.iter().map(|m| m.reach).sum();
     let home = EntityRef::Country(c);
     let lead = government::lead(p) == Some(i as u8);
@@ -108,7 +108,7 @@ pub fn live(w: &mut World, ctx: &Ctx, c: CountryId, u: &Unmet) {
     let gdp = w.country(c).econ.m.gdp.max(1.0);
     let gifts: Vec<(u8, f64)> = w.impacts.iter().filter(|x| x.money > 0.0).filter_map(|x| if let EntityRef::Party(k, i) = x.target { (k == c).then_some((i, x.money / gdp)) } else { None }).collect();
     let voters: Vec<[f64; 10]> = (0..backing.len()).map(|i| support::electorate(w.country(c), i)).collect();
-    let skills: Vec<f64> = w.country(c).politics.parties.iter().map(|q| government::valid(w, c, q.leader).map_or(0.4, |x| w.person(x).traits.competence)).collect();
+    let skills: Vec<f64> = w.country(c).politics.parties.iter().map(|q| government::valid(w, c, q.leader).map_or(0.4, |x| w.person(x).skill(Skill::Speech))).collect();
     let co = w.country_mut(c);
     let views: [Views; 10] = std::array::from_fn(|k| { let (mut v, mut n) = ([0.0; 4], 0.0); for g in co.regions.iter().filter_map(|r| r.groups.get(k)) { for a in 0..4 { v[a] += g.views[a] * g.size; } n += g.size; } v.map(|x| x / f64::max(n, 1e-9)) });
     let ids: Vec<RegionId> = co.regions.iter().map(|r| r.id).collect();

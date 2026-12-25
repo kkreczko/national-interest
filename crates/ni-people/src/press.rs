@@ -115,7 +115,7 @@ pub fn investigate(w: &mut World, ctx: &Ctx) {
                 let j = w.person(x.journalist);
                 if !j.active() || x.killed { continue; }
                 let sources = match (x.about, x.secret) { (E::Person(p), Some(n)) => w.person(p).secrets.get(n as usize).map_or(0, |s| s.known_by.len()), _ => 1 };
-                let step = if x.source.is_some() { 0.12 + 0.2 * q } else { (0.015 + 0.09 * q * j.traits.competence) * ind * (1.0 + 0.4 * sources as f64) };
+                let step = if x.source.is_some() { 0.12 + 0.2 * q } else { (0.015 + 0.09 * q * j.skill(Skill::Expertise)) * ind * (1.0 + 0.4 * sources as f64) };
                 let ev = x.evidence + step;
                 w.country_mut(c).media[m].inquiries[i].evidence = ev;
                 if ev >= 1.0 { ready.push(i); }
@@ -141,7 +141,7 @@ pub fn investigate(w: &mut World, ctx: &Ctx) {
 fn start(w: &mut World, ctx: &Ctx, c: CountryId, m: usize) {
     let own = E::Country(c);
     let media = &w.country(c).media[m];
-    let drive = |p: &PersonId| { let t = &w.person(*p).traits; t.competence + t.courage };
+    let drive = |p: &PersonId| { let t = &w.person(*p).traits; w.person(*p).skill(Skill::Expertise) + t.courage };
     let Some(j) = media.journalists.iter().copied().filter(|j| w.person(*j).active()).max_by(|a, b| drive(a).total_cmp(&drive(b)).then(b.cmp(a))) else { return };
     let mut rng = ctx.rng("people.topic", (c.0 as u64) << 8 | m as u64);
     let hostile = -(slant(w, media, &gov(w, c)) as f64);

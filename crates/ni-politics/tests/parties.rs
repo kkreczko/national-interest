@@ -19,7 +19,7 @@ fn person(e: &mut Engine, c: CountryId, name: &str, party: Option<u8>, roles: Ve
     let id = PersonId(w.people.len() as u32);
     w.people.push(Person { id, country: c, first: name.into(), last: "Tester".into(), female: false, born: 1980, face: 0, roles, office: None, party, employer: None, region: None, status: LifeStatus::Active, views,
         traits: Traits { ambition, courage: 0.7, greed: 0.5, integrity: 0.4, loyalty: 0.3, cunning: 0.5, empathy: 0.5, aggression: 0.3, competence: 0.5 },
-        opinion: Default::default(), memories: vec![], secrets: vec![], family: vec![], influence, wealth: 0.0, stress: 0.0, fear: 0.0, health: 1.0, goal: String::new(), last_act: None, vitals: Default::default(), fortune: Default::default() });
+        opinion: Default::default(), memories: vec![], secrets: vec![], family: vec![], influence, wealth: 0.0, stress: 0.0, fear: 0.0, health: 1.0, goal: String::new(), last_act: None, vitals: Default::default(), fortune: Default::default(), skills: None });
     id
 }
 fn crew(e: &mut Engine, c: CountryId) {

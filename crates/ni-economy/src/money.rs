@@ -40,7 +40,7 @@ fn dollar_goal(st: &Stat, c: &Country) -> f64 { let x = &c.econ.x; (-0.06 * c.po
 fn person_stance(w: &World, id: CountryId, p: PersonId) -> (f64, f64) {
     let c = w.country(id);
     let q = w.person(p);
-    let hawk = (0.7 * q.views[0] + 0.8 * (q.traits.integrity - 0.5) - 0.5 * (q.traits.empathy - 0.5)).clamp(-1.0, 1.0);
+    let hawk = (0.7 * q.views[0] + 0.8 * (q.traits.integrity - 0.5) - 0.5 * (q.traits.empathy - 0.5) + 0.6 * q.misjudges(q.ability(Office::CentralBankGovernor), w.date.0 as u64 / 6)).clamp(-1.0, 1.0);
     let boss = c.politics.leader();
     let party = q.party.is_some_and(|k| c.politics.governing(k));
     let loyal = (0.25 + 0.35 * q.opinion_of(EntityRef::Person(boss)) + 0.25 * q.opinion_of(EntityRef::Country(id)) + if party { 0.25 } else { 0.0 } + 0.3 * (q.traits.loyalty - 0.5) - 0.3 * (q.traits.courage - 0.5)).clamp(0.0, 1.0);

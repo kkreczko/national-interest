@@ -67,7 +67,7 @@ pub fn month(w: &mut World, _ctx: &Ctx) {
         if d.stage < Trial::Indicted {
             let f = facts(w, &d);
             let limit = proof(&f);
-            let pace = (0.03 + 0.05 * cooperation(w, &d)) * (0.6 + 0.6 * head_trait(w, "court", |t| t.competence));
+            let pace = (0.03 + 0.05 * cooperation(w, &d)) * (0.6 + 0.6 * head_skill(w, "court", Skill::Law));
             let e = d.evidence + (limit - d.evidence) * pace;
             let x = &mut w.orgs.dossiers[i];
             x.facts = f;

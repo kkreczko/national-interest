@@ -12,7 +12,7 @@ pub fn heads(w: &mut World) {
         if fit { continue; }
         let from = person(w, body.head).map(|p| p.country);
         let busy: Vec<PersonId> = w.orgs.bodies.values().filter_map(|x| x.head).collect();
-        let grade = |p: &Person| p.traits.competence + 0.6 * p.traits.integrity + 0.5 * p.influence - 0.7 * w.orgs.isolated(p.country) - 0.05 * f64::from((p.age(now) - 60).max(0)) + if p.roles.contains(&role) { 0.5 } else { 0.0 };
+        let grade = |p: &Person| p.skill(match b { "court" => Skill::Law, "fund" => Skill::Economy, _ => Skill::Diplomacy }) + 0.6 * p.traits.integrity + 0.5 * p.influence - 0.7 * w.orgs.isolated(p.country) - 0.05 * f64::from((p.age(now) - 60).max(0)) + if p.roles.contains(&role) { 0.5 } else { 0.0 };
         let best = w.people.iter().filter(|p| p.active() && p.office.is_none() && !busy.contains(&p.id) && Some(p.country) != from && !(b == "un" && w.orgs.permanent.contains(&p.country)) && p.roles.iter().any(|r| *r == role || matches!(r, Role::Diplomat | Role::Scientist)) && w.orgs.member(b, p.country)).max_by(|x, y| grade(x).total_cmp(&grade(y)).then(y.id.cmp(&x.id))).map(|p| (p.id, p.country));
         let Some((id, c)) = best else { continue };
         let first = body.head.is_none();

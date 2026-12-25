@@ -47,7 +47,7 @@ impl V<'_, '_> {
         json!({"name": self.title(&k.name_pl, &k.name_en), "size": k.size, "term_months": k.term_months, "appoint": k.appoint, "reach": k.reach, "authority": k.authority, "doctrine": k.doctrine, "paralysed": court::paralysed(k, self.w), "packed": k.packed,
             "judges": k.judges.iter().map(|j| json!({"person": self.person(j.person), "party": self.party(j.party), "until": j.until, "vacant": j.vacant})).collect::<Vec<_>>(),
             "cases": k.cases.iter().rev().take(20).map(|x| self.case(x)).collect::<Vec<_>>(),
-            "candidates": if open && self.sees { json!(court::candidates(self.w, self.c).into_iter().take(12).map(|p| { let s = court::consent(self.w, self.c, p); json!({"person": self.person(Some(p)), "competence": self.w.person(p).traits.competence, "consent": s, "accepted": s > -0.05}) }).collect::<Vec<_>>()) } else { json!([]) }})
+            "candidates": if open && self.sees { json!(court::candidates(self.w, self.c).into_iter().take(12).map(|p| { let s = court::consent(self.w, self.c, p); json!({"person": self.person(Some(p)), "competence": self.w.shown_skill(Viewer { country: Some(self.c), omniscient: false }, p, Skill::Law), "consent": s, "accepted": s > -0.05}) }).collect::<Vec<_>>()) } else { json!([]) }})
     }
     fn regions(&self) -> Value {
         let co = self.co();

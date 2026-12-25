@@ -51,7 +51,7 @@ pub fn objection(w: &World, c: CountryId, o: Office, who: PersonId) -> Option<f6
     let p = &w.country(c).politics;
     if !p.regime.democratic() { return None; }
     let x = w.person(who);
-    let merit = 0.25 * x.traits.competence;
+    let merit = 0.25 * x.ability(o);
     if p.regime == Regime::Presidential {
         let h = p.powers.house.as_ref().filter(|h| h.power == HousePower::Equal && h.basis == HouseBasis::Popular)?;
         let own: f64 = h.shares.iter().enumerate().filter(|(i, _)| p.governing(*i as u8)).map(|x| x.1).sum();

@@ -34,5 +34,18 @@
  "ui.report.title": "Government report: {date}",
  "ui.report.none": "Ministers took up nothing new this month.",
  "ui.report.silent": "Without your answer",
- "ui.report.quiet": "No new action: {list}."
+ "ui.report.quiet": "No new action: {list}.",
+ "ui.skills": "Skills",
+ "ui.skills.error": "These are estimates: the truth is usually within {p} points.",
+ "ui.skills.basis": "Education: {school}. Field: {subject}.",
+ "ui.skills.months": "experience: {n} months",
+ "ui.skills.months_now": "in post: {n} months",
+ "ui.candidates.needs": "This post needs above all {first}, and then {second}.",
+ "ui.candidates.subject": "Knowing this field helps: {subject}.",
+ "ui.candidates.now": "In post now",
+ "ui.candidates.list": "Who can be appointed",
+ "ui.candidates.choose": "Appoint",
+ "ui.candidates.ability": "fitness for this post: {n}",
+ "ui.candidates.past": "Experience in this very post: {n} months.",
+ "ui.candidates.new": "Has never held this post."
 }

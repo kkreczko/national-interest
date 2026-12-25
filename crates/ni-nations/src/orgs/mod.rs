@@ -35,6 +35,7 @@ pub(crate) fn standing_loss(w: &mut World, c: CountryId, x: f64) { let p = &mut 
 pub(crate) fn members(w: &World, body: &str) -> Vec<CountryId> { w.country_ids().filter(|c| w.orgs.member(body, *c)).collect() }
 pub(crate) fn fresh(w: &mut World) -> u32 { w.orgs.next += 1; w.orgs.next }
 pub(crate) fn head_trait(w: &World, body: &str, f: impl Fn(&Traits) -> f64) -> f64 { person(w, w.orgs.bodies.get(body).and_then(|b| b.head)).map_or(0.6, |p| f(&p.traits)) }
+pub(crate) fn head_skill(w: &World, body: &str, s: Skill) -> f64 { person(w, w.orgs.bodies.get(body).and_then(|b| b.head)).map_or(0.6, |p| p.skill(s)) }
 
 pub fn bound(w: &World, by: CountryId, on: CountryId) -> usize {
     let live = causes_on(w, on);

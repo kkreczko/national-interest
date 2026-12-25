@@ -56,6 +56,18 @@ pub fn month(w: &mut World, c: CountryId) {
     news.sort_by(|a, b| b.0.cmp(&a.0));
     for (r, won, _) in news.into_iter().take(4) { w.emit(Event::new("politics.region_election", 26.0).country(c).entity(EntityRef::Region(r)).entity(EntityRef::Party(c, won)).args(args! {"country" => EntityRef::Country(c), "region" => EntityRef::Region(r), "party" => EntityRef::Party(c, won)})); }
 }
+pub fn able(w: &World, c: CountryId) -> f64 {
+    let co = w.country(c);
+    let (mut sum, mut all) = (0.0, 0.0);
+    for g in &co.politics.powers.governors {
+        let Some(p) = g.person else { continue };
+        let n = co.regions.iter().find(|r| r.id == g.region).map_or(0.0, |r| r.pop.total());
+        let x = w.person(p);
+        sum += n * (0.6 * x.skill(Skill::Organisation) + 0.4 * x.skill(Skill::Law));
+        all += n;
+    }
+    if all > 0.0 { sum / all } else { 0.5 }
+}
 fn defying(g: &Governor) -> bool { g.forced.is_none() && !g.refuses.is_empty() }
 fn part(c: &Country, f: impl Fn(&Governor) -> bool) -> f64 {
     let all = c.population().max(1e-9);

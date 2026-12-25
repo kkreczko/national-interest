@@ -71,6 +71,7 @@ pub fn opinion(w: &World, data: &GameData, c: CountryId, case: &Case, j: &Judge)
     let likes = case.lean.iter().find(|l| l.0 == x.id).map(|l| l.1).unwrap_or_else(|| p.laws.iter().rev().find(|l| l.cause == case.law).map_or(0.0, |l| -parliament::ideology(w, data, c, &l.previous, &x.views, None)));
     let mut why = vec![
         (((case.merit - 0.5) * 1.7) * (0.35 + 0.65 * t.integrity), "why.court.constitution"),
+        (0.6 * x.misjudges(x.skill(Skill::Law), case.id as u64), "why.court.reading"),
         (-likes * if k.doctrine { 1.2 } else { 0.9 * bias + 0.15 }, "why.court.views"),
         (-x.opinion_of(EntityRef::Country(c)) * 0.55 * bias, "why.court.government"),
         (-x.fear * 0.6 * (1.0 - 0.6 * t.courage), "why.court.fear"),
@@ -110,7 +111,9 @@ pub fn consider(w: &mut World, ctx: &Ctx, c: CountryId, reading: Reading, mood: 
     let Some(by) = region.or(president.map(EntityRef::Person)).or(party.map(|x| EntityRef::Party(c, x.1))).or(harmed) else { return };
     let title = title_of(w, c, law);
     let mut rng = ctx.rng("powers.case", (c.0 as u64) << 32 | law.0 as u64);
-    let due = w.date.plus(if k.doctrine { 1 } else { 2 + rng.below(4) as i32 });
+    let wise: Vec<f64> = k.judges.iter().filter_map(|j| j.person).map(|x| w.person(x).skill(Skill::Law)).collect();
+    let slow = (8.0 * (0.62 - wise.iter().sum::<f64>() / wise.len().max(1) as f64)).clamp(0.0, 4.0).round() as i32;
+    let due = w.date.plus(if k.doctrine { 1 } else { 2 + rng.below(4) as i32 + slow });
     let date = w.date;
     let k = w.country_mut(c).politics.powers.court.as_mut().expect("court");
     let id = k.next;
@@ -199,14 +202,14 @@ pub fn candidates(w: &World, c: CountryId) -> Vec<PersonId> {
     let Some(k) = &p.powers.court else { return vec![] };
     let role = if k.doctrine { Role::Cleric } else { Role::Judge };
     let mut v: Vec<PersonId> = w.people.iter().filter(|x| x.country == c && x.active() && x.roles[0] == role && !k.judges.iter().any(|j| j.person == Some(x.id)) && x.age(w.date) < 70).map(|x| x.id).collect();
-    v.sort_by(|a, b| w.person(*b).traits.competence.total_cmp(&w.person(*a).traits.competence).then(a.cmp(b)));
+    v.sort_by(|a, b| w.person(*b).skill(Skill::Law).total_cmp(&w.person(*a).skill(Skill::Law)).then(a.cmp(b)));
     v
 }
 pub fn consent(w: &World, c: CountryId, who: PersonId) -> f64 {
     let p = &w.country(c).politics;
     let x = w.person(who);
     let Some(k) = &p.powers.court else { return 0.0 };
-    let fit = |v: &Views| 0.42 - view_distance(&x.views, v) + 0.35 * (x.traits.competence - 0.5) + 0.25 * (x.traits.integrity - 0.5);
+    let fit = |v: &Views| 0.42 - view_distance(&x.views, v) + 0.35 * (x.skill(Skill::Law) - 0.5) + 0.25 * (x.traits.integrity - 0.5);
     let seats = |need: f64| {
         let total = p.seats_total.max(1) as f64;
         let mut own = p.coalition_seats() as f64 / total;
@@ -218,7 +221,7 @@ pub fn consent(w: &World, c: CountryId, who: PersonId) -> f64 {
     };
     match k.appoint {
         Appoint::Government | Appoint::Ruler => 0.3,
-        Appoint::Commission => 0.5 * (x.traits.competence + x.traits.integrity) - 0.5,
+        Appoint::Commission => 0.5 * (x.skill(Skill::Law) + x.traits.integrity) - 0.5,
         Appoint::Parliament => seats(0.5),
         Appoint::Supermajority => seats(0.62),
         Appoint::President => if p.regime == Regime::Presidential {
@@ -260,7 +263,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
         if !manual || date.months_since(*since) >= 18 {
             let mine = government::lead_views(&w.country(c).politics);
             let own = w.country(c).politics.powers.court.as_ref().is_some_and(|k| k.appoint != Appoint::Commission);
-            let best = candidates(w, c).into_iter().filter(|p| consent(w, c, *p) > -0.05).map(|p| { let x = w.person(p); (x.traits.competence + x.traits.integrity * 0.5 - if own { 1.4 * view_distance(&x.views, &mine) } else { 0.0 }, p) }).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)));
+            let best = candidates(w, c).into_iter().filter(|p| consent(w, c, *p) > -0.05).map(|p| { let x = w.person(p); (x.skill(Skill::Law) + x.traits.integrity * 0.5 - if own { 1.4 * view_distance(&x.views, &mine) } else { 0.0 }, p) }).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)));
             if let Some((_, p)) = best { let _ = seat(w, c, p); }
         }
     }

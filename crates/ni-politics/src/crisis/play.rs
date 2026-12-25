@@ -33,7 +33,7 @@ pub fn raw(w: &World, ctx: &Ctx, c: CountryId, cr: &Crisis, key: &str) -> f64 {
     let co = w.country(c);
     let p = &co.politics;
     let v = |k: &str| co.policy(ctx.data.policy(k));
-    let traits = |x: Option<PersonId>, t: &str| x.map_or(0.5, |x| { let q = w.person(x); match t { "ambition" => q.traits.ambition, "courage" => q.traits.courage, "greed" => q.traits.greed, "integrity" => q.traits.integrity, "loyalty" => q.traits.loyalty, "cunning" => q.traits.cunning, "empathy" => q.traits.empathy, "aggression" => q.traits.aggression, "competence" => q.traits.competence, "fear" => 0.2 + q.fear, "love" => 0.5 + 0.5 * q.opinion_of(E::Country(c)), _ => 0.5 } });
+    let traits = |x: Option<PersonId>, t: &str| x.map_or(0.5, |x| { let q = w.person(x); match t { "ambition" => q.traits.ambition, "courage" => q.traits.courage, "greed" => q.traits.greed, "integrity" => q.traits.integrity, "loyalty" => q.traits.loyalty, "cunning" => q.traits.cunning, "empathy" => q.traits.empathy, "aggression" => q.traits.aggression, "competence" => q.calling(), "fear" => 0.2 + q.fear, "love" => 0.5 + 0.5 * q.opinion_of(E::Country(c)), _ => 0.5 } });
     if let Some(g) = cr.gauges.get(key) { return *g; }
     if let Some((who, t)) = key.split_once('.') { return if who == "me" { traits(hero(w, c), t) } else { traits(cr.cast.get(who).copied(), t) }; }
     match key {
@@ -258,7 +258,7 @@ pub fn favourite(w: &World, ctx: &Ctx, c: CountryId, who: Option<PersonId>, spit
     let cr = w.country(c).politics.crisis.open.as_ref()?;
     let script = book::get(ctx.data, &cr.kind)?;
     let ph = script.phase(&cr.phase)?;
-    let sense = who.map_or(0.5, |x| w.person(x).traits.competence);
+    let sense = who.map_or(0.5, |x| w.person(x).skill(Skill::Organisation));
     ph.options.iter().enumerate().filter(|(_, o)| !cr.used.contains(&format!("{}.{}", cr.phase, o.id)) && holds(w, ctx, c, cr, &o.needs)).map(|(i, o)| {
         let p = odds(w, ctx, c, cr, o);
         let v = p * worth(script, &o.ok) + (1.0 - p) * worth(script, &o.fail);
