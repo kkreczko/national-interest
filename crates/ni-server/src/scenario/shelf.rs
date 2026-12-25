@@ -124,7 +124,8 @@ pub fn handle(s: &Arc<Shared>, method: &str, p: &Value) -> Result<Value, String>
             let own = mine(s);
             Ok(json!({"library": library(&s.data).iter().map(|x| card(x, false)).collect::<Vec<_>>(), "mine": own.iter().filter_map(|x| x.as_ref().ok()).map(|x| card(x, true)).collect::<Vec<_>>(), "broken": own.iter().filter_map(|x| x.as_ref().err()).map(|(id, e)| json!({"id": id, "error": e})).collect::<Vec<_>>(), "folder": folder(s).to_string_lossy()}))
         }
-        "scenario.actions" => { let all = crate::systems(); Ok(json!({"actions": all.iter().flat_map(|x| x.actions()).filter(step::allowed).map(|a| a.id).collect::<Vec<_>>(), "figures": run::FIGURES, "regimes": run::regimes()})) }
+        "scenario.actions" => { let all = crate::systems(); Ok(json!({"actions": all.iter().flat_map(|x| x.actions()).filter(step::allowed).map(|a| a.id).collect::<Vec<_>>(), "figures": run::FIGURES, "regimes": run::regimes(), "drafting": s.hub.ready(ni_llm::Task::Scenario)})) }
+        "scenario.draft" => { let _one = ONE.lock().unwrap_or_else(|e| e.into_inner()); super::draft::handle(s, p) }
         "scenario.step" => s.with(|g| {
             let x = step::compose(&g.engine, one("step")?, p["country"].as_u64().map(|c| CountryId(c as u16)).filter(|c| c.i() < g.engine.world.countries.len()))?;
             let lead = p["lead"].as_str().and_then(|k| ni_god::target::state(&g.engine.world, &g.engine.data, k).ok());

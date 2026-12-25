@@ -74,5 +74,8 @@
  ["państwo nie może wspierać z zewnątrz samo siebie", "a state cannot be its own outside supporter"],
  ["konflikty tego świata nie są jeszcze gotowe", "the conflicts of this world are not set up yet"],
  ["ten ruch ma już własne państwo; zakończ ich wojnę", "this movement already has its own state, end their war instead"],
- ["to państwo nie istnieje", "this state does not exist"]
+ ["to państwo nie istnieje", "this state does not exist"],
+ ["ułożenie scenariusza z pytania wymaga modelu językowego; edytor działa bez niego", "drafting a scenario from a question needs a language model; the editor works without one"],
+ ["napisz, o czym ma być scenariusz", "write what the scenario should be about"],
+ ["model nie odpowiedział", "the model gave no answer"]
 ]

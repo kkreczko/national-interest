@@ -1,0 +1,74 @@
+{
+ "format": 1,
+ "id": "america_goes_home",
+ "kind": "scenario",
+ "name": {
+  "pl": "Ameryka wraca do domu",
+  "en": "America goes home"
+ },
+ "about": {
+  "pl": "Stany Zjednoczone wypowiedziały wszystkie sojusze. Wojsko wraca z Europy, Japonii i Korei, a przyjaciele liczą, ile naprawdę mają własnych czołgów. Prowadzisz Polskę, która przez trzydzieści lat zakładała, że ktoś przyjdzie z pomocą.",
+  "en": "The United States has renounced every alliance. The troops are coming home from Europe, Japan and Korea, and friends are counting how many tanks of their own they really have. You lead Poland, which for thirty years assumed that somebody would come."
+ },
+ "limits": {
+  "pl": "Sprzęt pozostawiony w bazach i los samych baz nie są symulowane; znika obietnica pomocy i wymiana informacji.",
+  "en": "Equipment left in the bases and the fate of the bases themselves are not simulated; what disappears is the promise of help and the sharing of intelligence."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "POL",
+ "steps": [
+  {
+   "do": "god.bloc_leave",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "bloc": "NATO"
+   }
+  },
+  {
+   "do": "god.pact",
+   "with": {
+    "target": {
+     "world": true,
+     "except": [
+      "USA"
+     ]
+    },
+    "with": "USA",
+    "treaty": "alliance",
+    "on": false
+   }
+  },
+  {
+   "do": "god.pact",
+   "with": {
+    "target": {
+     "world": true,
+     "except": [
+      "USA"
+     ]
+    },
+    "with": "USA",
+    "treaty": "intel_sharing",
+    "on": false
+   }
+  },
+  {
+   "do": "god.beliefs",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "axis": "foreign",
+    "shift": -0.4
+   }
+  }
+ ]
+}

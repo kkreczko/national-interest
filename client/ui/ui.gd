@@ -157,6 +157,8 @@ func _open(name: String, a: Dictionary) -> void:
 			modal(Game.action_text(a.action), f)
 		"scenario":
 			_form(Kit.t("scenario.received"), ScenarioSheet.create(a.scenario))
+		"premise":
+			_form(Kit.t("premise.title"), PremiseForm.create())
 		"step":
 			_form(Kit.t("scenario.add." + str(a.kind)), StepForm.create(a.kind, a.get("step", {})))
 		"moment":

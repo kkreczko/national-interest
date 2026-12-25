@@ -271,3 +271,19 @@ fn an_observer_intervenes_goes_back_in_time_and_runs_an_experiment() {
     assert!(ask("lab.list", json!({})).unwrap().as_array().unwrap().is_empty());
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn a_strike_on_a_whole_state_is_one_volley_however_many_regions_it_has() {
+    let mut e = world(5);
+    let find = |e: &Engine, k: &str| e.data.find_country(k).unwrap();
+    let (rus, usa) = (find(&e, "RUS"), find(&e, "USA"));
+    let before = e.world.country(rus).military.nukes;
+    assert!(e.world.country(usa).regions.len() > 10 && before > 2000);
+    let any = e.world.country_ids().next().unwrap();
+    e.execute(Command::new(any, Source::Editor, "god.nuke", json!({"target": {"states": ["USA"]}, "by": "RUS", "scale": "cities"}))).unwrap();
+    let strikes = e.world.events.iter().filter(|x| ["nuke_strike", "nuke_failed"].contains(&x.key.as_str()) && x.countries.first() == Some(&rus)).count();
+    assert_eq!(strikes, 1);
+    assert_eq!(before - e.world.country(rus).military.nukes, 600);
+    e.execute(Command::new(any, Source::Editor, "god.nuke", json!({"target": {"regions": ["DEU-BY", "DEU-HE"]}, "by": "RUS", "scale": "tactical"}))).unwrap();
+    assert_eq!(before - e.world.country(rus).military.nukes, 602);
+}

@@ -1,0 +1,57 @@
+{
+ "format": 1,
+ "id": "one_korea",
+ "kind": "scenario",
+ "name": {
+  "pl": "Jedna Korea",
+  "en": "One Korea"
+ },
+ "about": {
+  "pl": "Północ i Południe są jednym państwem. Dwadzieścia sześć milionów ludzi, którzy zarabiali ułamek seulskiej pensji, dostało paszporty, a w bunkrach zostały głowice. Prowadzisz zjednoczoną Koreę między Chinami a Ameryką.",
+  "en": "North and South are one state. Twenty-six million people who earned a fraction of a Seoul wage have been given passports, and the warheads are still in the bunkers. You lead a united Korea between China and America."
+ },
+ "limits": {
+  "pl": "Północ jest w grze jednym regionem; różnice między jej prowincjami i losy dawnych urzędników partii nie są pokazane.",
+  "en": "The North is one region in the game; differences between its provinces and the fate of former party officials are not shown."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "KOR",
+ "steps": [
+  {
+   "do": "god.merge",
+   "with": {
+    "target": {
+     "states": [
+      "PRK"
+     ]
+    },
+    "into": "KOR"
+   }
+  },
+  {
+   "do": "god.warheads",
+   "with": {
+    "target": {
+     "states": [
+      "KOR"
+     ]
+    },
+    "count": 50
+   }
+  },
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "CHN"
+     ]
+    },
+    "with": "KOR",
+    "score": -10
+   }
+  }
+ ]
+}

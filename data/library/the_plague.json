@@ -1,0 +1,39 @@
+{
+ "format": 1,
+ "id": "the_plague",
+ "kind": "scenario",
+ "name": {
+  "pl": "Zaraza",
+  "en": "The plague"
+ },
+ "about": {
+  "pl": "W Wuhanie pojawił się wirus, którego nikt nie zna: zaraża przed objawami i zabija jednego chorego na dziesięciu. Szczepionki nie ma. Świat albo się dogada, albo każde państwo będzie walczyć samo.",
+  "en": "A virus nobody knows has appeared in Wuhan: it spreads before symptoms show and kills one patient in ten. There is no vaccine. Either the world finds an agreement or every state fights alone."
+ },
+ "limits": {
+  "pl": "Gra liczy zakażenia w całych regionach, bez pojedynczych ognisk w szkołach czy zakładach pracy.",
+  "en": "The game counts infections in whole regions, without single outbreaks in schools or workplaces."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "POL",
+ "steps": [
+  {
+   "do": "god.plague",
+   "with": {
+    "target": {
+     "regions": [
+      "CHN-HB"
+     ]
+    },
+    "disease": "coronavirus",
+    "spread": 4.5,
+    "lethality": 0.1,
+    "silent": 0.4,
+    "medicine": "new",
+    "cases": 5000
+   }
+  }
+ ]
+}

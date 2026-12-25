@@ -146,6 +146,8 @@ func _run() -> void:
 		Game.show_layer(OS.get_environment("NI_LAYER"))
 	if OS.has_environment("NI_GOD"):
 		await _power(JSON.parse_string(OS.get_environment("NI_GOD")))
+	if OS.has_environment("NI_PREMISE"):
+		PremiseForm._text = OS.get_environment("NI_PREMISE")
 	for w in want:
 		if w == "menu" or w == "scenarios":
 			continue

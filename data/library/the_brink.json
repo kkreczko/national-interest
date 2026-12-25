@@ -1,0 +1,111 @@
+{
+ "format": 1,
+ "id": "the_brink",
+ "kind": "scenario",
+ "name": {
+  "pl": "Na krawędzi",
+  "en": "The brink"
+ },
+ "about": {
+  "pl": "Rosja wróciła z głowicami na Kubę, armie są w gotowości, a po obu stronach krąży ta sama plotka: tamci uderzą pierwsi. Prowadzisz Stany Zjednoczone i masz kilka tygodni, żeby nikt nie nacisnął guzika.",
+  "en": "Russia is back in Cuba with warheads, the armies stand ready and both sides hear the same rumour: the others will strike first. You lead the United States and have a few weeks to keep anyone from pressing the button."
+ },
+ "limits": {
+  "pl": "Rozmowy kryzysowe toczą się między przywódcami gry; tajnych kanałów i pomyłek radarów nie da się tu ustawić z góry.",
+  "en": "Crisis talks take place between the leaders of the game; secret channels and radar errors cannot be set up here in advance."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "USA",
+ "steps": [
+  {
+   "do": "god.pact",
+   "with": {
+    "target": {
+     "states": [
+      "CUB"
+     ]
+    },
+    "with": "RUS",
+    "treaty": "alliance",
+    "on": true
+   }
+  },
+  {
+   "do": "god.warheads",
+   "with": {
+    "target": {
+     "states": [
+      "CUB"
+     ]
+    },
+    "count": 40
+   }
+  },
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "RUS",
+      "CHN"
+     ]
+    },
+    "with": "USA",
+    "score": -95
+   }
+  },
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "CUB"
+     ]
+    },
+    "with": "USA",
+    "score": -100
+   }
+  },
+  {
+   "do": "god.army",
+   "with": {
+    "target": {
+     "states": [
+      "RUS",
+      "USA"
+     ]
+    },
+    "factor": 1.3
+   }
+  },
+  {
+   "do": "military.alert",
+   "with": {
+    "level": 2
+   },
+   "by": {
+    "states": [
+     "USA",
+     "RUS",
+     "CHN"
+    ]
+   }
+  },
+  {
+   "do": "god.feeling",
+   "with": {
+    "target": {
+     "states": [
+      "USA",
+      "RUS",
+      "CUB"
+     ]
+    },
+    "mood": "fear",
+    "strength": 0.8
+   }
+  }
+ ]
+}

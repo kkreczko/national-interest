@@ -4,7 +4,7 @@ use ni_core::prelude::*;
 use std::sync::{Arc, atomic::Ordering};
 
 pub fn envelope(id: Value, r: Result<Value, String>) -> Value { match r { Ok(v) => json!({"id": id, "ok": true, "result": v}), Err(e) => json!({"id": id, "ok": false, "error": e}) } }
-pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "llm.test" | "llm.download" | "llm.local" | "game.new" | "game.load" | "game.rewind" | "lab.report" | "scenario.check" | "save.read" | "save.write") }
+pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "llm.test" | "llm.download" | "llm.local" | "game.new" | "game.load" | "game.rewind" | "lab.report" | "scenario.check" | "scenario.draft" | "save.read" | "save.write") }
 
 fn who(g: &Game, player: u8) -> Result<(&Player, Viewer), String> {
     let p = g.meta.players.iter().find(|p| p.id == player).ok_or("unknown player")?;

@@ -1,0 +1,119 @@
+{
+ "format": 1,
+ "id": "communist_america",
+ "kind": "scenario",
+ "name": {
+  "pl": "Komunistyczna Ameryka",
+  "en": "A communist America"
+ },
+ "about": {
+  "pl": "Partia Robotnicza wygrała wszystko. Fabryki, banki i szpitale należą do państwa, a sojusznicy patrzą na Waszyngton jak dawniej na Moskwę. Prowadzisz Stany Zjednoczone po rewolucji, która dopiero musi nauczyć się rządzić.",
+  "en": "The Workers' Party won everything. Factories, banks and hospitals belong to the state, and the allies look at Washington as they once looked at Moscow. You lead the United States after a revolution that still has to learn to govern."
+ },
+ "limits": {
+  "pl": "Gra nie zna planu centralnego: przedsiębiorstwa państwowe nadal kupują i sprzedają na rynku.",
+  "en": "The game has no central plan: state firms still buy and sell on the market."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "USA",
+ "steps": [
+  {
+   "do": "god.party_new",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "name_pl": "Partia Robotnicza Ameryki",
+    "name_en": "Workers' Party of America",
+    "kind": "left",
+    "econ": -1.0,
+    "social": 0.3,
+    "auth": 0.7,
+    "foreign": -0.4,
+    "support": 0.6,
+    "governs": true
+   }
+  },
+  {
+   "do": "god.regime",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "regime": "one_party"
+   }
+  },
+  {
+   "do": "god.ownership",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "owner": "state",
+    "what": "everything",
+    "paid": 0.0
+   }
+  },
+  {
+   "do": "god.beliefs",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "axis": "econ",
+    "shift": -0.5
+   }
+  },
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "groups": [
+      "bloc:NATO"
+     ],
+     "except": [
+      "USA"
+     ]
+    },
+    "with": "USA",
+    "score": -10
+   }
+  },
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "CHN",
+      "CUB",
+      "VNM",
+      "PRK"
+     ]
+    },
+    "with": "USA",
+    "score": 60
+   }
+  },
+  {
+   "do": "god.bloc_leave",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "bloc": "G7"
+   }
+  }
+ ]
+}

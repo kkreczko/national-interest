@@ -1,0 +1,51 @@
+{
+ "format": 1,
+ "id": "year_without_summer",
+ "kind": "scenario",
+ "name": {
+  "pl": "Rok bez lata",
+  "en": "The year without a summer"
+ },
+ "about": {
+  "pl": "Wulkan w Indonezji wyrzucił do stratosfery tyle siarki, że latem w Europie spadnie śnieg. Magazyny zboża wystarczą na kilka miesięcy. Historia zna taki rok: 1816, po wybuchu Tambory.",
+  "en": "A volcano in Indonesia has thrown so much sulphur into the stratosphere that snow will fall in Europe in summer. Grain stores will last a few months. History knows such a year: 1816, after the eruption of Tambora."
+ },
+ "limits": {
+  "pl": "Głód podnosi w grze ceny i niezadowolenie, ale nie zabija ludzi; po wybuchu Tambory zabijał. Indonezja jest jednym regionem, więc zniszczenia wokół wulkanu rozkładają się na cały kraj.",
+  "en": "Hunger raises prices and discontent in the game but does not kill; after Tambora it did. Indonesia is one region, so the destruction around the volcano is spread over the whole country."
+ },
+ "author": "National Interest",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Year_Without_a_Summer"
+ ],
+ "start": 2027,
+ "seed": null,
+ "country": "POL",
+ "steps": [
+  {
+   "do": "god.eruption",
+   "with": {
+    "target": {
+     "states": [
+      "IDN"
+     ]
+    },
+    "size": 7.2
+   }
+  },
+  {
+   "do": "god.harvest",
+   "with": {
+    "target": {
+     "groups": [
+      "continent:Europe",
+      "continent:Asia",
+      "continent:North America"
+     ]
+    },
+    "change": -0.25,
+    "months": 14
+   }
+  }
+ ]
+}

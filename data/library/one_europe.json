@@ -1,0 +1,61 @@
+{
+ "format": 1,
+ "id": "one_europe",
+ "kind": "scenario",
+ "name": {
+  "pl": "Jedna Europa",
+  "en": "One Europe"
+ },
+ "about": {
+  "pl": "Unia Europejska stała się jednym państwem ze stolicą w Brukseli, jedną armią i jednym budżetem. Prowadzisz Federację Europejską i dwadzieścia siedem narodów, z których każdy pamięta własny hymn.",
+  "en": "The European Union has become one state with its capital in Brussels, one army and one budget. You lead the European Federation and twenty-seven nations, each of which remembers an anthem of its own."
+ },
+ "limits": {
+  "pl": "Dawne państwa stają się regionami: nie mają własnych rządów ani parlamentów, a języki federacji nie dzielą jej osobno.",
+  "en": "The former states become regions: they have no governments or parliaments of their own, and the languages of the federation do not divide it separately."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "European Federation",
+ "steps": [
+  {
+   "do": "god.found",
+   "with": {
+    "target": {
+     "regions": [
+      "BEL-BRU"
+     ]
+    },
+    "name_pl": "Federacja Europejska",
+    "name_en": "European Federation",
+    "regime": "parliamentary"
+   }
+  },
+  {
+   "do": "god.merge",
+   "with": {
+    "target": {
+     "groups": [
+      "bloc:EU"
+     ],
+     "except": [
+      "European Federation"
+     ]
+    },
+    "into": "European Federation"
+   }
+  },
+  {
+   "do": "god.bloc_join",
+   "with": {
+    "target": {
+     "states": [
+      "European Federation"
+     ]
+    },
+    "bloc": "NATO"
+   }
+  }
+ ]
+}

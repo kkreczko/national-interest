@@ -1,0 +1,93 @@
+{
+ "format": 1,
+ "id": "fall_of_the_dollar",
+ "kind": "scenario",
+ "name": {
+  "pl": "Upadek dolara",
+  "en": "The fall of the dollar"
+ },
+ "about": {
+  "pl": "Skarb Państwa drukuje, żeby spłacić dług, a banki centralne świata po cichu wyprzedają obligacje amerykańskie. Dolar stracił połowę wartości w tydzień. Prowadzisz Stany Zjednoczone i próbujesz uratować pieniądz, na którym stoi handel świata.",
+  "en": "The Treasury prints to pay its debt and the central banks of the world are quietly selling American bonds. The dollar has lost half its value in a week. You lead the United States and try to save the money on which world trade rests."
+ },
+ "limits": {
+  "pl": "Gra przelicza handel dalej w dolarach jako jednostce rachunkowej; odejście od dolara widać w rezerwach, kursie i cenach.",
+  "en": "The game goes on counting trade in dollars as a unit of account; the retreat from the dollar shows in reserves, the exchange rate and prices."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "USA",
+ "steps": [
+  {
+   "do": "god.money",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "holder": "government",
+    "gdp": 0.25
+   }
+  },
+  {
+   "do": "god.currency",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "change": -0.5
+   }
+  },
+  {
+   "do": "god.bank",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "loss": 0.5
+   }
+  },
+  {
+   "do": "god.crash",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "fall": 0.45
+   }
+  },
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "CHN",
+      "SAU"
+     ]
+    },
+    "with": "USA",
+    "score": -30
+   }
+  },
+  {
+   "do": "god.feeling",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "mood": "fear",
+    "strength": 0.6
+   }
+  }
+ ]
+}

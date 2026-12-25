@@ -412,6 +412,7 @@
  "task.press": "newspapers",
  "task.law": "laws in your own words",
  "task.nation": "decisions of countries",
+ "task.scenario": "scenarios from a question",
  "ui.local.about": "A model running on your computer: it costs nothing and sends no data. It needs the llama-server program, a .gguf model file (about 3 GB for a 4B model) and ideally a graphics card with 6 GB of memory. On such a card a reply in a conversation takes a dozen or so seconds and turning a law text into rules takes 2–3 minutes; without a card it takes longer.",
  "ui.local.program_ok": "The llama-server program is installed.",
  "ui.local.program_missing": "The llama-server program is missing. Unpack a llama.cpp release into {dir} or add llama-server to the system path.",

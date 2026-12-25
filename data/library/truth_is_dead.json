@@ -1,0 +1,75 @@
+{
+ "format": 1,
+ "id": "truth_is_dead",
+ "kind": "scenario",
+ "name": {
+  "pl": "Prawda umarła",
+  "en": "Truth is dead"
+ },
+ "about": {
+  "pl": "Nikt nie wierzy nikomu. W każdym państwie krążą opowieści o skradzionych wyborach, ukrytych chorobach i zdradzie, a służby wszystkich stolic dokładają własne. Prowadzisz Polskę i musisz rządzić ludźmi, którzy nie uwierzą w ani jedno twoje słowo.",
+  "en": "Nobody believes anybody. Stories of stolen elections, hidden diseases and betrayal circulate in every state, and the services of every capital add their own. You lead Poland and have to govern people who will not believe a single word of yours."
+ },
+ "limits": {
+  "pl": "Nieufność działa w grze przez plotki, politykę i zdrowie publiczne; w pierwszym roku prawie nie widać jej w gospodarce.",
+  "en": "Distrust works in the game through rumours, politics and public health; in the first year it hardly shows in the economy."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "POL",
+ "steps": [
+  {
+   "do": "god.trust",
+   "with": {
+    "target": {
+     "world": true
+    },
+    "level": 0.05
+   }
+  },
+  {
+   "do": "god.story",
+   "with": {
+    "target": {
+     "world": true
+    },
+    "story": "stolen_election",
+    "belief": 0.25
+   }
+  },
+  {
+   "do": "god.story",
+   "with": {
+    "target": {
+     "world": true
+    },
+    "story": "elites",
+    "belief": 0.35
+   }
+  },
+  {
+   "do": "god.story",
+   "with": {
+    "target": {
+     "world": true
+    },
+    "story": "cover_up",
+    "belief": 0.2
+   }
+  },
+  {
+   "do": "people.info_trolls",
+   "with": {
+    "level": 0.5
+   },
+   "by": {
+    "groups": [
+     "continent:Europe",
+     "continent:Asia",
+     "continent:North America"
+    ]
+   }
+  }
+ ]
+}

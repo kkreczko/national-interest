@@ -1,0 +1,155 @@
+{
+ "format": 1,
+ "id": "nuclear_world",
+ "kind": "scenario",
+ "name": {
+  "pl": "Wojna jądrowa świata",
+  "en": "Nuclear war of the world"
+ },
+ "about": {
+  "pl": "Wszystkie arsenały strzelają pierwszego dnia: Stany Zjednoczone, Rosja, Chiny, Indie i Pakistan. Zostają spalone miasta i niebo pełne sadzy. Obserwujesz, które państwa przetrwają, albo wybierasz jedno z nich na mapie.",
+  "en": "Every arsenal fires on the first day: the United States, Russia, China, India and Pakistan. What remains is burned cities and a sky full of soot. Watch which states survive, or choose one of them on the map."
+ },
+ "limits": {
+  "pl": "Gra liczy ochłodzenie z ilości sadzy i jego wpływ na plony, ale głód nie zabija w niej ludzi. W rzeczywistości po takiej wojnie właśnie głód pochłonąłby najwięcej ofiar, liczonych w miliardach.",
+  "en": "The game works out the cooling from the amount of soot and what it does to harvests, but hunger does not kill people in it. In reality hunger would take the most lives after such a war, counted in billions."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": null,
+ "steps": [
+  {
+   "do": "god.war",
+   "with": {
+    "target": {
+     "states": [
+      "RUS"
+     ]
+    },
+    "by": "USA",
+    "goal": "regime"
+   }
+  },
+  {
+   "do": "god.war",
+   "with": {
+    "target": {
+     "states": [
+      "CHN"
+     ]
+    },
+    "by": "USA",
+    "goal": "regime"
+   }
+  },
+  {
+   "do": "god.war",
+   "with": {
+    "target": {
+     "states": [
+      "PAK"
+     ]
+    },
+    "by": "IND",
+    "goal": "regime"
+   }
+  },
+  {
+   "do": "god.join_war",
+   "with": {
+    "target": {
+     "states": [
+      "GBR",
+      "FRA"
+     ]
+    },
+    "side": "USA"
+   }
+  },
+  {
+   "do": "god.nuke",
+   "with": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "by": "RUS",
+    "scale": "cities"
+   }
+  },
+  {
+   "do": "god.nuke",
+   "with": {
+    "target": {
+     "states": [
+      "RUS"
+     ]
+    },
+    "by": "USA",
+    "scale": "cities"
+   }
+  },
+  {
+   "do": "god.nuke",
+   "with": {
+    "target": {
+     "states": [
+      "CHN"
+     ]
+    },
+    "by": "USA",
+    "scale": "cities"
+   }
+  },
+  {
+   "do": "god.nuke",
+   "with": {
+    "target": {
+     "states": [
+      "GBR",
+      "FRA",
+      "DEU"
+     ]
+    },
+    "by": "RUS",
+    "scale": "cities"
+   }
+  },
+  {
+   "do": "god.nuke",
+   "with": {
+    "target": {
+     "states": [
+      "PAK"
+     ]
+    },
+    "by": "IND",
+    "scale": "cities"
+   }
+  },
+  {
+   "do": "god.nuke",
+   "with": {
+    "target": {
+     "states": [
+      "IND"
+     ]
+    },
+    "by": "PAK",
+    "scale": "cities"
+   }
+  },
+  {
+   "do": "god.feeling",
+   "with": {
+    "target": {
+     "world": true
+    },
+    "mood": "fear",
+    "strength": 1.0
+   }
+  }
+ ]
+}

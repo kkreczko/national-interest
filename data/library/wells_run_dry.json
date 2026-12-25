@@ -1,0 +1,43 @@
+{
+ "format": 1,
+ "id": "wells_run_dry",
+ "kind": "scenario",
+ "name": {
+  "pl": "Suche szyby",
+  "en": "The wells run dry"
+ },
+ "about": {
+  "pl": "Geologowie się pomylili. W złożach ropy i gazu na całym świecie została jedna piąta tego, co wydobywano wczoraj. Prowadzisz Niemcy: fabryki, samochody i piece, które na to nie czekały.",
+  "en": "The geologists were wrong. The oil and gas fields of the whole world now give a fifth of what they gave yesterday. You lead Germany: factories, cars and boilers that were not ready for it."
+ },
+ "limits": {
+  "pl": "Gra zmniejsza wydobycie od razu; nie pokazuje powolnego wyczerpywania pojedynczych pól.",
+  "en": "The game cuts output at once; it does not show the slow exhaustion of single fields."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "DEU",
+ "steps": [
+  {
+   "do": "god.exhaust",
+   "with": {
+    "target": {
+     "world": true
+    },
+    "deposit": "oil_extraction",
+    "share": 0.8
+   }
+  },
+  {
+   "do": "god.exhaust",
+   "with": {
+    "target": {
+     "world": true
+    },
+    "deposit": "gas_extraction",
+    "share": 0.8
+   }
+  }
+ ]
+}
