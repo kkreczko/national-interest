@@ -257,7 +257,7 @@ func _state() -> void:
 		add(Kit.dim(Kit.t("ui.exchange.support_on" if r.support.monthly > 0 else "ui.exchange.support_off", {"sum": _cash(absf(r.support.monthly)), "n": int(r.support.left)}), 15))
 	for s in r.sales:
 		add(Kit.dim(Kit.t("ui.exchange.sale", {"left": I18n.percent(s.left, 0), "sum": _cash(s.got)}), 15))
-		add(Kit.entity(str(s.firm), "…"))
+		add(Kit.entity(str(s.firm), str(s.name)))
 		Panels.name_later(body.get_child(-1), str(s.firm))
 	section(Kit.t("ui.exchange.orders"), "stock.order")
 	var o: Variant = await get_data("market.orders")

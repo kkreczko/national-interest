@@ -9,6 +9,7 @@ const FRESH: f64 = 0.4;
 const PRIVATE: f64 = 0.25;
 const COST: f64 = 0.07;
 const IN_SHARES: f64 = 0.5;
+const ROOM: f64 = 0.015;
 const BID: f64 = 0.3;
 const GAIN: f64 = 0.02;
 
@@ -37,6 +38,11 @@ pub fn add(l: &mut Listing, home: &[f64; BOOKS], away: &[f64]) {
     for (n, v) in away.iter().enumerate() { l.abroad[n] += v; l.abase[n] += v; }
 }
 
+fn fits(c: &Country, v: f64) -> bool {
+    let (now, then) = (c.market.abroad[2], c.market.abroad[2] + v);
+    then.abs() <= ROOM * c.econ.m.gdp || then.abs() < now.abs()
+}
+
 pub fn bills(w: &mut World, list: Vec<(usize, f64)>) {
     let origins = w.market.origins.clone();
     let mut sum = vec![0.0; origins.len()];
@@ -44,6 +50,7 @@ pub fn bills(w: &mut World, list: Vec<(usize, f64)>) {
     for (o, v) in origins.iter().zip(sum) {
         let c = w.country_mut(*o);
         let Some(acc) = c.market.world.acc else { continue };
+        c.market.abroad[0] += v * c.econ.m.fx;
         let e = &mut c.econ;
         if v > 0.0 { e.ledger.pay(acc, e.fx_dealer, v * e.m.fx, Flow::AssetSale); } else { e.ledger.pay(e.fx_dealer, acc, -v * e.m.fx, Flow::AssetSale); }
     }
@@ -57,6 +64,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx, outs: &mut [Out]) {
         if !w.countries[n].alive() { continue; }
         let to = w.countries[n].id;
         let away = shares::spread(&pull, to, &origins, w.countries[n].market.foreign);
+        let before = w.countries[n].econ.ledger.balance(w.countries[n].econ.fx_dealer);
         due.extend(crate::act::sales(st, w, n, &away, &mut outs[n]));
         let c = &mut w.countries[n];
         if !c.alive() || c.market.city[0].is_empty() || c.market.closed > 0 { continue; }
@@ -65,6 +73,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx, outs: &mut [Out]) {
         c.market.offers.retain(|o| date.months_since(o.3) < KEPT);
         due.extend(debut(c, ctx.data, &away, &mut outs[n]));
         due.extend(raise(c, &mut outs[n]));
+        c.market.abroad[2] += c.econ.ledger.balance(c.econ.fx_dealer) - before;
     }
     due.extend(bids(st, w, outs));
     bills(w, due);
@@ -106,7 +115,14 @@ fn debut(c: &mut Country, d: &GameData, away: &[f64], out: &mut Out) -> Vec<(usi
     l.earn = f.profit_y - 0.055 * l.capital;
     l.dividend = 0.5 * l.flow;
     let parent = f.owners.iter().find_map(|o| if let EntityRef::Firm(x) = o.0 && o.1 > 0.5 { Some(x) } else { None });
-    let sold = if parent.is_some() { SPIN } else { SOLD };
+    l.fair = belief::fair(c, &l, &c.firms[n]);
+    let sold = match parent {
+        Some(p) if p.country() != c.id => ((ROOM * c.econ.m.gdp - c.market.abroad[2]) / (l.fair * warm.exp() * (1.0 - FRESH)).max(1e-9)).min(SPIN),
+        Some(_) => SPIN,
+        None => SOLD,
+    };
+    if sold < 0.15 { return vec![]; }
+    let f = &mut c.firms[n];
     let held = shares::blocks(f);
     let keep = held.min(1.0 - sold);
     if held > keep { for o in &mut f.owners { o.1 *= keep / held; } }
@@ -228,6 +244,7 @@ fn bids(st: &Stat, w: &mut World, outs: &mut [Out]) -> Vec<(usize, f64)> {
             let fx = c.econ.m.fx.max(1e-12);
             for l in &c.market.list {
                 let f = &c.firms[l.firm as usize];
+                if c.id != to && (!fits(c, p.price * fx) || !fits(w.country(to), -p.price * w.country(to).econ.m.fx)) { continue; }
                 if f.bankrupt || f.id == p.firm || f.industry != p.industry || date.months_since(l.moved) < 24 { continue; }
                 let cap = l.last / fx;
                 if cap < 1.6 * p.price || (f.debt / fx + p.price) > 0.75 * l.capital / fx + 0.25 * cap || l.rating < 0.35 { continue; }
@@ -256,13 +273,14 @@ fn merge(w: &mut World, by: FirmId, p: &Prey, outs: &mut [Out]) -> Vec<(usize, f
     let loan = loan + fresh;
     if let Some(n) = c.market.at(by.idx()) { let l = &mut c.market.list[n]; l.moved = date; l.shock -= 0.12 * (price / l.last).min(1.0); }
     let acc = f.acc;
-    if !home { c.econ.ledger.pay(acc, c.econ.fx_dealer, loan, Flow::AssetSale); }
+    if !home { c.market.abroad[2] += c.econ.ledger.pay(acc, c.econ.fx_dealer, loan, Flow::AssetSale); }
     let c = w.country_mut(to);
     let Some(n) = c.market.at(p.firm.idx()) else { return due };
     let l = c.market.list.remove(n);
     let Country { firms, econ, market, regions, .. } = c;
     let hub = market.hub.unwrap_or(econ.bank);
     let total = p.price * econ.m.fx;
+    let before = econ.ledger.balance(econ.fx_dealer);
     let paid = if home { econ.ledger.pay(acc, hub, total, Flow::AssetSale) } else { econ.ledger.pay(econ.fx_dealer, hub, total, Flow::AssetSale) };
     let mut till = Till { ledger: &mut econ.ledger, books: &market.books, dealer: econ.fx_dealer, fx: econ.m.fx.max(1e-12), bills: vec![] };
     till.pay_out(&l.own, &l.abroad, paid, hub);
@@ -287,6 +305,7 @@ fn merge(w: &mut World, by: FirmId, p: &Prey, outs: &mut [Out]) -> Vec<(usize, f
     if let Some(pot) = market.pot { econ.ledger.pay(pot, f.acc, l.pot, Flow::Other); }
     f.owners = vec![(EntityRef::Firm(by), 1.0)];
     f.ownership = if home { Ownership::Private } else { Ownership::Foreign };
+    market.abroad[2] += econ.ledger.balance(econ.fx_dealer) - before;
     market.month.takeovers += 1.0;
     market.offers.push((p.firm, by, total, date));
     market.offers.retain(|o| date.months_since(o.3) < KEPT);

@@ -76,7 +76,7 @@ impl Listing {
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Mind {
-    pub growth: f64, pub news: f64, pub chart: f64, pub score: [f64; 2], pub long: f64, pub quick: f64, pub usual: f64, pub trend: f64, pub year: f64, pub past: f64, pub real: f64, pub premium: f64, pub normal: f64, pub pull: f64, pub real_gdp: f64, pub stake: f64, pub calm: f64, pub mid: f64, pub lean: f64, pub seen: [f64; 3],
+    pub growth: f64, pub news: f64, pub chart: f64, pub score: [f64; 2], pub long: f64, pub quick: f64, pub usual: f64, pub trend: f64, pub year: f64, pub past: f64, pub real: f64, pub premium: f64, pub normal: f64, pub pull: f64, pub cheap: f64, pub real_gdp: f64, pub stake: f64, pub calm: f64, pub mid: f64, pub lean: f64, pub seen: [f64; 3],
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
@@ -146,6 +146,7 @@ pub struct Floor {
     pub alarm: Date,
     pub tidings: Vec<(f64, CauseId)>,
     pub strikes: f64,
+    pub abroad: [f64; 3],
     pub next: u32,
 }
 impl Floor {
@@ -157,6 +158,7 @@ impl Floor {
         for b in self.books.iter_mut().chain([&mut self.world]) { b.wealth *= k; b.paid *= k; }
         for o in &mut self.offers { o.2 *= k; }
         for s in &mut self.sales { s.got *= k; }
+        for v in &mut self.abroad { *v *= k; }
         self.aid.monthly *= k;
         self.aid.spent *= k;
     }

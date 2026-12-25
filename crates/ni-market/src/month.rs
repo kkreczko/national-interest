@@ -31,7 +31,9 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         if !c.alive() { return out; }
         c.market.roots = shares::holders(c, date.year());
         crate::act::law(st, c);
+        let before = c.econ.ledger.balance(c.econ.fx_dealer);
         gather(st, d, c, &mut out);
+        c.market.abroad[1] += c.econ.ledger.balance(c.econ.fx_dealer) - before;
         crate::act::aid(c);
         funds::gains(st, c);
         funds::minds(c);
@@ -180,6 +182,7 @@ fn close(c: &mut Country, date: Date) {
     m.trace.push([m.index as f32, m.total as f32, (m.cap / gdp) as f32, (m.cap / earn.max(1e-3 * m.cap).max(1e-9)) as f32, (div / m.cap.max(1e-9)) as f32, (m.lent / gdp) as f32, (away / m.cap.max(1e-9)) as f32, if m.cap > 1e-6 * gdp { (m.month.traded / m.cap) as f32 } else { 0.0 }, m.mind.news as f32, m.mind.chart as f32]);
     if m.trace.len() > 1300 { m.trace.remove(0); }
     m.mind.year += r - m.mind.year / 12.0;
+    for v in &mut m.abroad { *v *= 11.0 / 12.0; }
     let push = m.list.iter().map(|l| l.parts[5] * l.last).sum::<f64>() / m.cap.max(1e-9);
     m.mind.lean += (push - m.mind.lean) / 24.0;
     if m.index > m.peak { m.peak = m.index; m.peaked = date; }
