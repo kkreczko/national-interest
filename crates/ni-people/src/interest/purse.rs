@@ -189,6 +189,8 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         Land { unit, grow: if before > 0.0 { (unit / before / reform).clamp(0.8, 1.6) } else { 1.0 }, fx: if reform < 1.0 { 1.0 } else { step.clamp(0.7, 2.5) }, tax: 0.12 + 0.6 * policy(w, d, c, "income_tax_high"), rot: lawless(w, d, c), reform }
     }).collect();
     for c in w.slots() { let (fx, unit) = (w.country(c).econ.m.fx, income_unit(w, c)); if let Some(l) = w.interest.lands.get_mut(c.i()) { l.fx = fx; l.unit = unit; } }
+    for x in &mut w.interest.deals { let k = lands[x.country.i()].reform; if k < 1.0 { x.amount *= k; x.rest *= k; } }
+    for x in &mut w.interest.offers { let k = lands[x.country.i()].reform; if k < 1.0 { x.amount *= k; x.gain *= k; } }
     let levy: Vec<f64> = w.slots().map(|c| policy(w, d, c, "wealth_tax").clamp(0.0, 0.05) * (0.3 + 0.7 * strength(w, d, c))).collect();
     let now = w.date.0;
     let havens: Vec<Option<CountryId>> = (0..w.people.len()).map(|i| haven(w, d, PersonId(i as u32))).collect();
