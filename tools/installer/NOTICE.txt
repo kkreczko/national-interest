@@ -17,4 +17,7 @@ Barlow and Barlow Condensed, copyright the Barlow Project Authors.
 Vollkorn, copyright Friedrich Althausen.
 The licence of each family is in the folder licences next to this file.
 
+Sound effects: made for this game by the scripts in tools/sound of the source
+repository, without any third-party recordings or instruments.
+
 Map and statistical data: see data/SOURCES.md in the source repository.

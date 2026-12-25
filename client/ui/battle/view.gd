@@ -704,6 +704,7 @@ func _send(o: String, p := Vector2.INF) -> void:
 		say(r.error, true)
 		return
 	_dirty = true
+	Sound.play("war.order")
 	say(Kit.t("ui.battle.sent." + o) if group.is_empty() else Kit.t("ui.battle.sent_group", {"n": group.size()}))
 	await _load(0.0)
 
@@ -767,6 +768,7 @@ func _advance(hours: int, seconds: float) -> bool:
 	if not is_inside_tree():
 		return false
 	if r.ok:
+		Sound.play("war.guns")
 		_dirty = true
 		await _load(seconds)
 	else:

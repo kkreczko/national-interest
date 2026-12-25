@@ -51,6 +51,7 @@ func _card(x: Dictionary, tag: String) -> Control:
 	p.add_child(c)
 	if not _seen.has(int(x.id)):
 		_seen[int(x.id)] = true
+		Sound.play("matter.battle")
 		p.modulate.a = 0.0
 		p.create_tween().tween_property(p, "modulate:a", 1.0, 0.5)
 	return p

@@ -29,6 +29,20 @@
 - The check: `NI_CARDS=POL:play,MNG:observer tools/bin/godot --headless --path client res://dev/cards.tscn`. It opens every tab, lists numbers, names and buttons without a topic, asks for every card found in both languages, and compares the number on the card with the number on screen. It also plays through hovering, framing, nesting and closing. Exit code 1 means that something is missing.
 - Screenshots: `NI_HOVER='topic>topic>topic'` in the scene `dev/shots.tscn` hovers over the first control with that topic after opening `NI_ONLY`, then over links inside each card. A topic may contain `*`. `NI_PIN=1` frames the last card, `NI_NAME` names the file, and `NI_ONLY='country//iso=RUS'` opens a foreign state.
 
+## Sound
+
+- `sound/sound.gd` is the autoload `Sound`. Everything calls it by the name of a cue: `Sound.play("state.stamp")`. No scene plays a file. Buses: Master, Music, Effects, Interface, Ambience; volumes and the silence without focus are in `user://settings.cfg`, section `sound`. A slider at `v` gives a gain of `v²`.
+- `sound/cues.json` holds the families (for the sound test), the cues (bus, number of variants, rank, shortest gap in seconds, pitch spread) and three tables: `panels` (what opening a panel sounds like), `actions` (a command that succeeded; patterns with `*`, the first match wins) and `events` (news about the player's country after a turn).
+- **One frame, one sound.** Cues asked for in the same frame compete and the highest rank is heard, so a button that opens a panel does not click and rustle at once. `gap` keeps a cue from repeating too soon.
+- Every button, tab, switch and list gets its press and hover sound when it enters the tree. `Sound.mark(button, "state.coins")` gives a button another cue, `""` makes it silent. Hover is heard only when the pointer has just moved, so a panel redrawn under a resting pointer stays quiet.
+- After a turn `Sound` asks `world.events` for the news of importance 35 or more about the country in focus and plays at most two cues, the weightiest first. While time runs by itself the threshold is 60, there is one cue at a time, never more often than every 20 s, and the months do not tick.
+- `map.gd` reports the height of the view and whether land is under it (`Sound.over`); the wind and the town follow from that.
+- Files: `assets/sound/<group>/<cue>[_n].ogg`, made by `tools/sound/effects.py` (recipes) with `tools/sound/dsp.py` (synthesis, loudness, encoding). `python3 tools/sound/effects.py matter war.guns` renders only the cues that begin so; the same recipe always gives the same bytes. Levels per family are in `LEVELS`, in LUFS of the loudest 400 ms, because integrated loudness means little for a sound shorter than that.
+- `python3 tools/sound/check.py sound` measures every file with ffmpeg (loudness, true peak), looks for offsets, open ends and clicks at the join of loops, and draws a spectrogram per family into `target/sound-check/`. Exit code 1 means that something is wrong.
+- A new cue needs a recipe in `CUES` of `effects.py`, an entry and a family in `cues.json`, and a text `cue.<name>` in both languages (`i18n/{pl,en}/sound.json`).
+- `ui/sound/mixer.gd` and `ui/sound/audition.gd` are the tabs Sound and Sound test of the settings.
+- Trial: the scene `dev/sound.tscn` (works with `--headless`, `NI_MAP=1` adds the ambience) checks files, texts, tables, volumes, the wiring and what comes out of the mixer, and prints `wrong: 0`. Set `XDG_DATA_HOME` to a folder of your own first, because it writes the settings. `dev/shots.tscn` is always silent.
+
 ## Battle view and military map
 
 - `ui/battle/view.gd`: full-screen view of one battle. Opened by `Game.open_panel.emit("battle", {"battle": id})`, from the Battles tab, from a marker on the map and from the `alert.gd` card. The 3D map is switched off while the view is open.
