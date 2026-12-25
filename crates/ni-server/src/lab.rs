@@ -8,13 +8,18 @@ use std::{collections::{BTreeMap, BTreeSet}, fmt::Write, fs, path::PathBuf, sync
 const WORLD: &str = "world";
 const LOUD: f64 = 50.0;
 const SHOWN: usize = 60;
+const HOLIDAY: &str = "Declare a new national holiday.";
+const HOLIDAY_IN: [&str; 6] = ["ESP", "SWE", "PRT", "GRC", "TUR", "CAN"];
+const TIMES: f64 = 3.0;
+const ENOUGH: usize = 3;
+const RATES: [&str; 18] = ["growth", "inflation", "unemployment", "approval", "mood", "stability", "trust", "gini", "crime", "legitimacy", "unrest", "coup_risk", "bond_yield", "policy_rate", "shadow_share", "health", "education", "fear"];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Step { pub action: String, #[serde(default)] pub params: Value, #[serde(default)] pub after: u32, #[serde(default)] pub country: Option<String> }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct Branch { pub name: String, pub steps: Vec<Step>, #[serde(skip_serializing_if = "Option::is_none")] pub scenario: Option<String> }
+pub struct Branch { pub name: String, pub steps: Vec<Step>, #[serde(skip_serializing_if = "Option::is_none")] pub scenario: Option<String>, #[serde(skip_serializing_if = "std::ops::Not::not")] pub placebo: bool }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Plan { pub name: String, pub years: u32, pub runs: u32, pub countries: Vec<String>, pub branches: Vec<Branch>, #[serde(skip_serializing_if = "Option::is_none")] pub start: Option<i32>, #[serde(skip_serializing_if = "Option::is_none")] pub seed: Option<u64> }
@@ -156,6 +161,28 @@ fn stats(v: &[f64]) -> (f64, f64) {
     let m = v.iter().sum::<f64>() / n;
     (m, if v.len() < 2 { 0.0 } else { (v.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (n - 1.0)).sqrt() })
 }
+fn effects(r: &Report, area: &str, m: &str) -> Vec<Value> {
+    let Some(placebo) = r.plan.branches.iter().position(|b| b.placebo) else { return vec![] };
+    let points = RATES.contains(&m);
+    let find = |b: usize, seed: u64| r.runs.iter().find(|x| x.branch == b && x.seed == seed)?.series.get(area)?.get(m).filter(|v| v.len() > 1);
+    let whole = |v: &[f64]| v[1..].iter().sum::<f64>() / (v.len() - 1) as f64;
+    let last = |v: &[f64]| v[v.len() - 1];
+    let gaps = |b: usize, take: &dyn Fn(&[f64]) -> f64| -> Vec<f64> {
+        r.runs.iter().filter(|x| x.branch == 0).filter_map(|x| {
+            let (was, now) = (take(find(0, x.seed)?), take(find(b, x.seed)?));
+            if points { Some(now - was) } else { (was.abs() > 1e-9).then(|| now / was - 1.0) }
+        }).collect()
+    };
+    let judge = |b: usize, take: &dyn Fn(&[f64]) -> f64| {
+        let (v, still) = (gaps(b, take), gaps(placebo, take));
+        let noise = (still.iter().map(|x| x * x).sum::<f64>() / still.len().max(1) as f64).sqrt();
+        let mean = v.iter().sum::<f64>() / v.len().max(1) as f64;
+        let agree = v.iter().all(|x| *x > 0.0) || v.iter().all(|x| *x < 0.0);
+        let least = if points { 0.0005 } else { 0.001 };
+        json!({"value": mean, "noise": noise, "real": b != 0 && b != placebo && v.len() >= ENOUGH && still.len() >= ENOUGH && agree && mean.abs() > least && mean.abs() > TIMES * noise})
+    };
+    (0..r.plan.branches.len()).map(|b| json!({"points": points, "average": judge(b, &whole), "end": judge(b, &last)})).collect()
+}
 pub fn summary(r: &Report) -> Value {
     let mut table: BTreeMap<String, BTreeMap<String, Vec<Value>>> = BTreeMap::new();
     let Some(first) = r.runs.first() else { return json!({"table": {}, "curves": {}, "only": []}) };
@@ -168,6 +195,7 @@ pub fn summary(r: &Report) -> Value {
         let line: Vec<(f64, f64)> = (0..v.len()).map(at).collect();
         curves.entry(area.clone()).or_default().entry(m.clone()).or_default().push(json!({"mean": line.iter().map(|x| x.0).collect::<Vec<_>>(), "spread": if mine.len() > 1 { json!(line.iter().map(|x| x.1).collect::<Vec<_>>()) } else { Value::Null }}));
     } } }
+    for (area, ms) in &mut table { for (m, line) in ms { for (x, v) in line.iter_mut().zip(effects(r, area, m)) { x["effect"] = v; } } }
     let done: Vec<f64> = (0..r.plan.branches.len()).map(|b| r.runs.iter().filter(|x| x.branch == b).count() as f64).collect();
     let mut seen: BTreeMap<(String, Vec<String>), (Vec<BTreeSet<u64>>, &Happening)> = BTreeMap::new();
     for x in &r.runs { for h in &x.events {
@@ -218,7 +246,12 @@ pub fn compare(data: Arc<GameData>, stories: &[Option<Scenario>], p: &Plan, lang
     let start = Date::new(data.start, 1);
     let make = |b: usize, n: u32| {
         let seed = if n == 0 { first } else { again(n) };
-        let Some(s) = stories.get(b).and_then(Option::as_ref) else { return Ok((crate::new_engine(data.clone(), seed, lang), None, vec![])) };
+        let Some(s) = stories.get(b).and_then(Option::as_ref) else {
+            let mut e = crate::new_engine(data.clone(), seed, lang);
+            let mut refused = vec![];
+            if p.branches[b].placebo { for k in HOLIDAY_IN { let Some(c) = data.find_country(k) else { continue }; if let Err(x) = crate::programme::enact(&mut e, c, HOLIDAY) { refused.push(format!("{k}: {x}")); } } }
+            return Ok((e, None, refused));
+        };
         let (e, r, story) = shelf::trial(data.clone(), s, seed, lang)?;
         let refused = r.steps.iter().filter_map(|v| v.error.as_ref().map(|x| format!("{}: {x}", s.steps[v.index].act.as_deref().unwrap_or("scenario")))).chain(r.problems.iter().map(|x| format!("scenario: {x}"))).collect();
         Ok((e, Some(story), refused))
@@ -231,10 +264,10 @@ pub fn family(data: &GameData, id: &str, wanted: Option<&[String]>, lang: &str) 
     let list: Vec<Scenario> = f.scenarios.iter().filter(|k| wanted.is_none_or(|w| w.contains(k))).filter_map(|k| all.iter().find(|s| s.id == *k).cloned()).collect();
     if list.is_empty() { return Err("choose at least one scenario to compare".into()); }
     if list.iter().any(|s| s.start != f.start) { return Err("the compared scenarios must start in the same year".into()); }
-    let mut branches = vec![Branch { name: f.plain.get(lang).into(), ..Default::default() }];
+    let mut branches = vec![Branch { name: f.plain.get(lang).into(), ..Default::default() }, Branch { name: f.placebo.get(lang).into(), placebo: true, ..Default::default() }];
     branches.extend(list.iter().map(|s| Branch { name: s.name.get(lang).into(), scenario: Some(s.id.clone()), ..Default::default() }));
     let plan = Plan { name: f.name.get(lang).into(), years: f.years, runs: f.runs, countries: f.countries.clone(), branches, start: Some(f.start), seed: Some(f.seed) };
-    Ok((plan, std::iter::once(None).chain(list.into_iter().map(Some)).collect()))
+    Ok((plan, [None, None].into_iter().chain(list.into_iter().map(Some)).collect()))
 }
 
 fn folder(s: &Shared) -> PathBuf { s.saves.join("experiments") }

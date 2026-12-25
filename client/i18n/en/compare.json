@@ -4,6 +4,7 @@
  "compare.currencies": "Currencies (in dollars)",
  "compare.end": "Change at the end",
  "compare.exchanges": "Exchanges (indices)",
+ "compare.few": "Too few full repetitions to tell an effect from chance. At least three are needed.",
  "compare.high": "Highest",
  "compare.lines": "The chart shows at most {n} lines. Clear one of them first.",
  "compare.low": "Lowest",
@@ -13,6 +14,7 @@
  "compare.metric.stock": "World share prices",
  "compare.metric.trade": "World trade in dollars",
  "compare.metric.trade_real": "World trade at constant prices",
+ "compare.noise": "within noise",
  "compare.none": "There is no family of scenarios to compare.",
  "compare.open": "Compare scenarios",
  "compare.price": "Price: {what}",
@@ -35,5 +37,5 @@
  "compare.short.unemployment": "Unemployment",
  "compare.start": "Compare",
  "compare.title": "Comparing scenarios",
- "compare.what": "Years: {years}, repetitions: {runs}, start: {date}. Changes are measured against the undisturbed world, as an average over the whole period."
+ "compare.what": "Years: {years}, repetitions: {runs}, start: {date}. A change is measured against the undisturbed world, as an average over the whole period, and shown only when it is at least three times that of the placebo and has the same sign in every repetition. The placebo row shows the size of the noise."
 }

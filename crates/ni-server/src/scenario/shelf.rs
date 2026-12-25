@@ -50,7 +50,7 @@ pub fn library(d: &GameData) -> Vec<Scenario> {
 }
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Family { pub id: String, pub name: Words, pub about: Words, pub limits: Words, pub plain: Words, pub start: i32, pub seed: u64, pub years: u32, pub runs: u32, pub countries: Vec<String>, pub scenarios: Vec<String> }
+pub struct Family { pub id: String, pub name: Words, pub about: Words, pub limits: Words, pub plain: Words, pub placebo: Words, pub start: i32, pub seed: u64, pub years: u32, pub runs: u32, pub countries: Vec<String>, pub scenarios: Vec<String> }
 pub fn families(d: &GameData) -> Vec<Family> { fs::read(d.root.join("library/families.json")).ok().and_then(|b| serde_json::from_slice(&b).map_err(|e| eprintln!("data/library/families.json: {e}")).ok()).unwrap_or_default() }
 fn folder(s: &Shared) -> PathBuf { s.saves.with_file_name("scenarios") }
 fn file(s: &Shared, id: &str) -> Result<PathBuf, String> { let k = slug(id); if k.is_empty() { Err("give the scenario a name".into()) } else { Ok(folder(s).join(format!("{k}.json"))) } }

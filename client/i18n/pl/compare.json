@@ -4,6 +4,7 @@
  "compare.currencies": "Waluty (w dolarach)",
  "compare.end": "Zmiana na końcu",
  "compare.exchanges": "Giełdy (indeksy)",
+ "compare.few": "Za mało pełnych powtórzeń, żeby odróżnić skutek od przypadku. Potrzeba co najmniej trzech.",
  "compare.high": "Najwięcej",
  "compare.lines": "Wykres pokazuje najwyżej {n} linii. Najpierw odznacz jedną z nich.",
  "compare.low": "Najmniej",
@@ -13,6 +14,7 @@
  "compare.metric.stock": "Akcje na świecie",
  "compare.metric.trade": "Handel światowy w dolarach",
  "compare.metric.trade_real": "Handel światowy w stałych cenach",
+ "compare.noise": "w granicach szumu",
  "compare.none": "Nie ma rodziny scenariuszy do porównania.",
  "compare.open": "Porównaj scenariusze",
  "compare.price": "Cena: {what}",
@@ -35,5 +37,5 @@
  "compare.short.unemployment": "Bezrobocie",
  "compare.start": "Porównaj",
  "compare.title": "Porównanie scenariuszy",
- "compare.what": "Lata: {years}, powtórzenia: {runs}, początek: {date}. Zmiany liczymy od świata bez zmian, jako średnią z całego okresu."
+ "compare.what": "Lata: {years}, powtórzenia: {runs}, początek: {date}. Zmianę liczymy od świata bez zmian, jako średnią z całego okresu, i pokazujemy tylko wtedy, gdy jest co najmniej trzy razy większa niż w placebo i ma ten sam znak w każdym powtórzeniu. W wierszu placebo widać wielkość szumu."
 }
