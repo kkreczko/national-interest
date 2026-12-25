@@ -1,0 +1,132 @@
+use crate::belief;
+use ni_core::{model::market::*, prelude::*};
+use ni_economy::{shares, stat::Stat};
+
+pub fn all(st: &Stat, w: &mut World, ctx: &Ctx) {
+    if w.countries.iter().all(|c| c.market.ready || !c.alive()) { return; }
+    if w.market.origins.is_empty() { shares::seed(st, w, ctx); }
+    let names = w.market.origins.len();
+    for c in w.countries.iter_mut().filter(|c| c.alive() && !c.market.ready) { country(c, names, ctx.data.start); }
+}
+
+pub fn price(f: &mut Firm, l: &mut Listing, value: f64) {
+    l.last = value.max(1e-9);
+    f.share_price = l.last / f.shares.max(1e-12);
+}
+
+pub fn units(f: &mut Firm, value: f64) {
+    let near = 10f64.powf((f.id.0 % 97) as f64 / 97.0 * 1.2 + 0.9);
+    let k = (value / near).max(1e-9);
+    f.shares = k;
+    f.share_price = value / k;
+}
+
+const FLOW: f64 = 0.45;
+const HEAVY: f64 = 0.8;
+const MOOD: f64 = 0.35;
+
+fn guess(c: &Country, f: &Firm) -> f64 {
+    let capital = HEAVY * f.revenue_y;
+    let mut l = Listing { capital, flow: FLOW * f.profit_y.max(0.0), earn: f.profit_y - 0.055 * capital, last: capital, ..Default::default() };
+    l.last = belief::fair(c, &l, f).max(1e-9);
+    belief::fair(c, &l, f)
+}
+
+fn fit(c: &mut Country, home: &[f64; BOOKS], names: usize) {
+    let goal = c.market.size * c.econ.m.gdp;
+    let away = c.market.list.first().map_or(vec![0.0; names], |l| { let free = l.lines().max(1e-9); l.abroad.iter().map(|v| v / free).collect() });
+    let value: Vec<f64> = c.firms.iter().map(|f| if f.bankrupt { 0.0 } else { guess(c, f) }).collect();
+    let mut sum: f64 = c.market.list.iter().map(|l| value[l.firm as usize]).sum();
+    let mut spare: Vec<usize> = c.firms.iter().filter(|f| !f.bankrupt && f.ownership == Ownership::Private && f.profit_y > 0.0 && f.owners.iter().all(|o| !matches!(o.0, EntityRef::Firm(_)))).map(|f| f.id.idx()).collect();
+    spare.sort_by(|a, b| value[*b].total_cmp(&value[*a]).then(a.cmp(b)));
+    let since = c.market.list.first().map_or(Date(0), |l| l.since);
+    for n in spare {
+        if sum >= goal { break; }
+        if sum + 0.5 * value[n] > goal { continue; }
+        sum += value[n];
+        c.firms[n].ownership = Ownership::Listed;
+        let mut l = Listing { firm: n as u32, since, ..Default::default() };
+        shares::open_line(&mut l, home, &away, 1.0 - shares::blocks(&c.firms[n]));
+        c.market.add(l);
+    }
+    let mut order: Vec<(u64, u32)> = c.market.list.iter().map(|l| (ni_core::rng::mix(l.firm as u64 ^ 0x9e37), l.firm)).collect();
+    order.sort();
+    for (_, n) in order {
+        let v = value[n as usize];
+        if sum <= 1.1 * goal || c.market.list.len() <= 3 { break; }
+        if sum - v < 0.8 * goal { continue; }
+        sum -= v;
+        c.market.list.retain(|l| l.firm != n);
+        if c.firms[n as usize].ownership == Ownership::Listed { c.firms[n as usize].ownership = Ownership::Private; }
+    }
+    c.market.mind.news = (goal / sum.max(1e-9)).ln().clamp(-MOOD, MOOD);
+}
+
+pub fn country(c: &mut Country, names: usize, year: i32) {
+    let home = shares::holders(c, year);
+    let rich = (c.econ.m.gdp / c.econ.m.fx.max(1e-12) / c.population().max(1e-9) / 50.0).clamp(0.0, 1.0);
+    let real = belief::real_yield(c);
+    let vol = belief::first_vol(rich);
+    let growth = 0.5 * c.econ.m.growth.clamp(0.0, 0.08) + 0.01;
+    {
+        let l = &mut c.econ.ledger;
+        let m = &mut c.market;
+        let mut open = |kind, over| Some(l.open(kind, over));
+        m.pot = m.pot.or_else(|| open(AccKind::Other, false));
+        m.hub = m.hub.or_else(|| open(AccKind::Other, true));
+        for b in &mut m.books { if b.acc.is_none() { b.acc = open(AccKind::Fund, true); } }
+        if m.world.acc.is_none() { m.world.acc = open(AccKind::Fund, true); }
+        m.mind = Mind { chart: 0.4, calm: vol * vol / WEEKS_PER_YEAR, growth, long: vol * vol / WEEKS_PER_YEAR, quick: vol * vol / WEEKS_PER_YEAR, mid: vol * vol / WEEKS_PER_YEAR, usual: real, real, premium: belief::premium(vol), normal: belief::premium(vol), real_gdp: c.econ.m.growth, seen: [c.econ.x.panic, c.politics.stability, 0.0], ..Default::default() };
+        m.index = 100.0;
+        m.total = 100.0;
+        m.peak = 100.0;
+        m.ready = true;
+    }
+    if c.market.size > 0.0 && c.market.index == 100.0 && c.market.trace.is_empty() { fit(c, &home, names); }
+    let mut list = std::mem::take(&mut c.market.list);
+    list.retain(|l| c.firms.get(l.firm as usize).is_some_and(|f| !f.bankrupt));
+    for l in &mut list {
+        let f = &c.firms[l.firm as usize];
+        l.abroad.resize(names, 0.0);
+        l.abase.resize(names, 0.0);
+        if l.lines() <= 1e-9 { shares::open_line(l, &home, &vec![0.0; names], 1.0 - shares::blocks(f)); }
+        if l.capital <= 0.0 { l.capital = HEAVY * f.revenue_y; }
+        if l.flow <= 0.0 { l.flow = FLOW * f.profit_y.max(0.0); }
+        l.earn = f.profit_y - 0.055 * l.capital;
+        l.dividend = 0.65 * l.flow;
+        l.last = f.share_price * f.shares;
+        l.var = 0.0016;
+        l.fair = belief::fair(c, l, f);
+        l.last = l.fair;
+        l.fair = belief::fair(c, l, f);
+        let v = l.fair * c.market.mind.news.exp();
+        let f = &mut c.firms[l.firm as usize];
+        units(f, v);
+        price(f, l, v);
+    }
+    c.market.cap = list.iter().map(|l| l.last).sum();
+    c.market.cap0 = c.market.cap / c.econ.m.gdp.max(1e-9);
+    c.market.list = list;
+}
+
+pub fn moved(w: &mut World, ctx: &Ctx, change: &Change) {
+    let names = w.market.origins.len();
+    let index = w.country(change.from).market.index;
+    for id in [change.from, change.to] {
+        let c = w.country_mut(id);
+        if !c.alive() { c.market.list.clear(); continue; }
+        if !c.market.ready {
+            let old = std::mem::take(&mut c.market.list);
+            c.market = Floor { list: old, ..Default::default() };
+            country(c, names, ctx.data.start);
+            if index > 0.0 { c.market.index = index; c.market.total = index; c.market.peak = index; }
+            continue;
+        }
+        let Country { firms, market, .. } = c;
+        market.list.retain(|l| firms.get(l.firm as usize).is_some_and(|f| !f.bankrupt));
+        for l in &mut market.list {
+            let now = firms[l.firm as usize].share_price * firms[l.firm as usize].shares;
+            if l.last > 0.0 && now > 0.0 { let (k, pot, got) = (now / l.last, l.pot, l.got); l.money(k); l.pot = pot; l.got = got; }
+        }
+    }
+}

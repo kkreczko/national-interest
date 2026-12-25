@@ -1,0 +1,140 @@
+use ni_core::prelude::*;
+use std::{collections::BTreeMap, sync::Arc, time::Instant};
+
+fn mean(x: &[f64]) -> f64 { x.iter().sum::<f64>() / x.len().max(1) as f64 }
+fn sd(x: &[f64]) -> f64 { let m = mean(x); (x.iter().map(|v| (v - m).powi(2)).sum::<f64>() / x.len().max(1) as f64).sqrt() }
+fn kurt(x: &[f64]) -> f64 { let (m, s) = (mean(x), sd(x)); x.iter().map(|v| (v - m).powi(4)).sum::<f64>() / x.len().max(1) as f64 / s.powi(4).max(1e-300) }
+fn lag(x: &[f64], k: usize) -> f64 { let m = mean(x); (k..x.len()).map(|i| (x[i] - m) * (x[i - k] - m)).sum::<f64>() / x.iter().map(|v| (v - m).powi(2)).sum::<f64>().max(1e-300) }
+fn corr(a: &[f64], b: &[f64]) -> f64 { let (m, n) = (mean(a), mean(b)); a.iter().zip(b).map(|(x, y)| (x - m) * (y - n)).sum::<f64>() / (a.len().max(1) as f64 * sd(a) * sd(b)).max(1e-300) }
+fn mid(v: &[f64], q: f64) -> f64 { let mut v: Vec<f64> = v.to_vec(); v.sort_by(f64::total_cmp); if v.is_empty() { 0.0 } else { v[((v.len() - 1) as f64 * q).round() as usize] } }
+
+struct Track { price: Vec<f64>, real: Vec<f64>, bond: Vec<f64>, bill: Vec<f64>, cap: Vec<f64>, pe: Vec<f64>, dy: Vec<f64>, lent: Vec<f64>, away: Vec<f64>, turn: Vec<f64> }
+
+fn track(c: &Country) -> Option<Track> {
+    let t = &c.market.trace;
+    let n = t.len();
+    if n < 13 { return None; }
+    let tail = |k: &str| -> Vec<f64> { let v = &c.history[k]; v[v.len().saturating_sub(n)..].iter().map(|x| *x as f64).collect() };
+    let (cpi, yields, rate) = (tail("cpi"), tail("bond_yield"), tail("policy_rate"));
+    let col = |k: usize| -> Vec<f64> { t.iter().map(|x| x[k] as f64).collect() };
+    let (index, total) = (col(0), col(1));
+    let step = |v: &[f64]| -> Vec<f64> { (1..n).map(|i| (v[i] / v[i - 1]).max(1e-9).ln()).collect() };
+    let infl = step(&cpi);
+    let price = step(&index);
+    let all = step(&total);
+    let real = all.iter().zip(&infl).map(|(a, b)| a - b).collect();
+    let bond = (1..n).map(|i| { let (a, b) = (yields[i - 1], yields[i]); ((1..=10).map(|k| a / (1.0 + b).powf(k as f64 - 1.0 / 12.0)).sum::<f64>() + (1.0 + b).powf(-(10.0 - 1.0 / 12.0))).ln() - infl[i - 1] }).collect();
+    let bill = (1..n).map(|i| (1.0 + rate[i - 1]).ln() / 12.0 - infl[i - 1]).collect();
+    Some(Track { price, real, bond, bill, cap: col(2), pe: col(3), dy: col(4), lent: col(5), away: col(6), turn: col(7) })
+}
+
+fn falls(real: &[f64], start: Date) -> Vec<(Date, Date, f64)> {
+    let (mut sum, mut top, mut at, mut low, mut when, mut out) = (0.0, 0.0, 0usize, 0.0, 0usize, vec![]);
+    for (i, r) in real.iter().enumerate() {
+        sum += r;
+        if sum > top { if low < (2.0f64 / 3.0).ln() { out.push((start.plus(at as i32), start.plus(when as i32), f64::exp(low) - 1.0)); } top = sum; at = i + 1; low = 0.0; }
+        if sum - top < low { low = sum - top; when = i + 1; }
+    }
+    if low < (2.0f64 / 3.0).ln() { out.push((start.plus(at as i32), start.plus(when as i32), f64::exp(low) - 1.0)); }
+    out
+}
+
+fn first(e: &Engine, data: &GameData) {
+    println!("country target | all firms: capital, profit | listed: n, capital, value, flow, earnings, debt (% of GDP) | fair/capital, yield, usual real, premium, growth");
+    for c in e.world.countries.iter().filter(|c| c.alive() && !c.market.list.is_empty()) {
+        let y = c.econ.m.gdp / 100.0;
+        let m = &c.market;
+        let sum = |f: &dyn Fn(&ni_core::model::market::Listing) -> f64| m.list.iter().map(f).sum::<f64>() / y;
+        println!("{} {:5.0} | {:3} {:5.1} | {:3} {:5.0} {:5.0} {:5.1} {:5.1} {:5.1} | {:4.2} {:4.3} {:6.3} {:5.3} {:5.3}", c.iso3, data.countries[c.id.i()].ind("mktcap_gdp") * 100.0, c.firms.iter().filter(|f| !f.bankrupt).count(), c.firms.iter().map(|f| f.profit_y).sum::<f64>() / y, m.list.len(), sum(&|l| l.capital), sum(&|l| l.last), sum(&|l| l.flow), sum(&|l| l.earn), m.list.iter().map(|l| c.firms[l.firm as usize].debt).sum::<f64>() / y,
+            m.cap / m.list.iter().map(|l| l.capital).sum::<f64>().max(1e-9), ni_market::belief::normal_yield(c), m.mind.usual, m.mind.normal, ni_market::belief::growth(c));
+    }
+}
+
+fn probe(e: &Engine, ids: &[CountryId]) {
+    for id in ids {
+        let c = e.world.country(*id);
+        let (m, y) = (&c.market, c.econ.m.gdp / 100.0);
+        let sum = |f: &dyn Fn(&ni_core::model::market::Listing) -> f64| m.list.iter().map(f).sum::<f64>() / y;
+        let t = |b: &ni_core::model::market::Book| b.tilt;
+        println!("P {} {}-{:02} index {:8.1} cap {:5.1} | fair {:5.1} flow {:5.2} earn {:5.2} div {:5.2} pot {:5.2} capital {:5.1} | parts {} | tilt {:+.2} {:+.2} away {:+.2} pull {:+.2} trend {:+.2} chart {:.2} vol {:.2}/{:.2} | cash {} | n {} growth {:4.1} infl {:4.1} rate {:4.1} bond {:4.1}", c.iso3, e.world.date.year(), e.world.date.month(), m.index, m.cap / y, sum(&|l| l.fair), sum(&|l| l.flow), sum(&|l| l.earn), sum(&|l| l.dividend), sum(&|l| l.pot), sum(&|l| l.capital),
+            m.parts.iter().map(|v| format!("{:+.3}", v)).collect::<Vec<_>>().join(" "), t(&m.books[0]), t(&m.books[1]), t(&m.world), m.mind.pull, m.mind.trend, m.mind.chart, (m.mind.quick * 48.0).sqrt(), (m.mind.long * 48.0).sqrt(), m.books.iter().chain([&m.world]).map(|b| format!("{:.2}", b.acc.map_or(0.0, |a| c.econ.ledger.balance(a)) / y)).collect::<Vec<_>>().join(" "), m.list.len(), c.econ.m.growth * 100.0, c.econ.m.inflation * 100.0, c.econ.m.policy_rate * 100.0, c.econ.m.bond_yield * 100.0);
+    }
+    let mut odd: Vec<(f64, String)> = e.world.countries.iter().flat_map(|c| c.market.list.iter().map(move |l| { let v = (l.last / l.fair.max(1e-9)).ln(); (v, format!("X {} {}-{:02} {} log price/fair {:+.2} belief {:+.2} trend {:+.2} float {:.3} base {:.3} of {:.3} away {:.3} value/gdp {:.4} flow {:.5} capital {:.4} debt {:.4}", c.iso3, e.world.date.year(), e.world.date.month(), l.firm, v, l.belief, l.trend, l.lines(), l.base.iter().sum::<f64>(), l.own.iter().sum::<f64>(), l.foreign(), l.last / c.econ.m.gdp, l.flow / c.econ.m.gdp, l.capital / c.econ.m.gdp, c.firms[l.firm as usize].debt / c.econ.m.gdp)) })).collect();
+    odd.sort_by(|a, b| b.0.abs().total_cmp(&a.0.abs()));
+    for x in odd.iter().take(3) { println!("{}", x.1); }
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let (seed, years): (u64, i32) = (args[1].parse().expect("seed"), args[2].parse().expect("years"));
+    let start = std::env::var("NI_START").ok().and_then(|x| x.parse().ok()).unwrap_or(ni_core::genesis::START_YEAR);
+    let data = Arc::new(GameData::load_start(&GameData::locate(), start).expect("data"));
+    let mut e = match std::env::var("NI_LOAD") { Ok(p) => Engine::load(data.clone(), ni_server::systems(), ni_server::brain(), &std::fs::read(p).expect("save")).expect("load"), Err(_) => ni_server::new_engine(data.clone(), seed, "en") };
+    if std::env::var("NI_HEALTHY").is_ok() { e.world.plagues.ready = false; }
+    let watch: Vec<CountryId> = args.get(3).map(|v| v.split(',').filter_map(|k| data.find_country(k)).collect()).unwrap_or_else(|| ["USA", "CHN", "JPN", "DEU", "GBR", "IND", "POL", "BRA"].iter().filter_map(|k| data.find_country(k)).collect());
+    first(&e, &data);
+    let from = (e.world.date.0 - start * 12).max(0);
+    let mut lap = Instant::now();
+    let mut seen = BTreeMap::<String, f64>::new();
+    let origin = e.world.date.plus(-(e.world.market.trace.len() as i32));
+    for month in from..years * 12 {
+        if month % 60 == 0 && let Ok(dir) = std::env::var("NI_SAVE") { std::fs::write(format!("{dir}/m{seed}_{:03}.sav", month / 12), e.save().expect("save")).expect("file"); }
+        if month % 12 == 0 { for c in &mut e.world.countries { c.market.year = Default::default(); } }
+        let before: Vec<ni_core::model::market::Counts> = e.world.countries.iter().map(|c| c.market.ever).collect();
+        let _ = before;
+        e.step_month(&[]);
+        e.check().expect("money");
+        if let Ok(k) = std::env::var("NI_PROBE") && month < k.parse::<i32>().unwrap_or(60) { probe(&e, &watch); }
+        if month % 12 == 11 {
+            for id in &watch {
+                let c = e.world.country(*id);
+                let Some(t) = track(c) else { continue };
+                let n = t.real.len();
+                let last = |v: &[f64]| v[n.saturating_sub(12)..].iter().sum::<f64>() * 100.0;
+                let (m, x) = (&c.market, &c.market.mind);
+                println!("M {} {:3} index {:9.1} | real return {:6.1} bond {:5.1} bill {:5.1} | cap/gdp {:4.0} pe {:5.1} dy {:4.1} vol {:4.1} turn {:4.2} | listed {:3} ipo {:.0} out {:.0} buy {:.0} | margin {:4.2} foreign {:4.1} | news {:+.2} chart {:.2} real {:5.3}/{:5.3} premium {:5.3}/{:5.3} hedge {:4.3} calls {:.0} | growth {:4.1} infl {:4.1} unempl {:4.1} stake {:+.2}", c.iso3, month / 12 + 1, m.index, last(&t.real), last(&t.bond), last(&t.bill), t.cap[n] * 100.0, t.pe[n], t.dy[n] * 100.0, sd(&t.price[n.saturating_sub(12)..]) * 12f64.sqrt() * 100.0, t.turn[n.saturating_sub(11)..].iter().sum::<f64>(),
+                    m.list.len(), m.ever.ipos, m.ever.delisted, m.ever.takeovers, t.lent[n] * 100.0, t.away[n] * 100.0, x.news, x.chart, x.real, x.usual, x.premium, x.normal, m.books[5].wealth / m.cap.max(1e-9), m.ever.calls, c.econ.m.growth * 100.0, c.econ.m.inflation * 100.0, c.econ.m.unemployment * 100.0, c.econ.x.stake * 1200.0 / c.econ.m.gdp);
+            }
+            let w = &e.world;
+            let mut idle: Vec<f64> = w.countries.iter().filter(|c| c.alive() && c.full()).map(|c| c.econ.m.unemployment * 100.0).collect();
+            idle.sort_by(f64::total_cmp);
+            let usd = |c: &Country, v: f64| v / c.econ.m.fx.max(1e-12);
+            let cap: f64 = w.countries.iter().map(|c| usd(c, c.market.cap)).sum();
+            let gdp: f64 = w.countries.iter().filter(|c| c.alive()).map(|c| usd(c, c.econ.m.gdp)).sum();
+            let count = |k: &str| w.events.iter().filter(|x| x.key == k).count();
+            let now = e.spent().clone();
+            println!("W {:3} index {:8.1} cap/gdp {:4.0} fear {:.2} | median unemployment {:.1} defaults {} hyperinflations {} bankruptcies {} | {:.1} s: {}", month / 12 + 1, w.market.index, cap / gdp * 100.0, (w.market.fear * 48.0).sqrt(), idle[idle.len() / 2], count("default"), count("hyperinflation"), count("bankruptcy"), lap.elapsed().as_secs_f64(), now.iter().filter(|(k, _)| k.starts_with("market") || k.starts_with("economy")).map(|(k, v)| format!("{k} {:.2}", (v - seen.get(k).copied().unwrap_or(0.0)) / 1000.0)).collect::<Vec<_>>().join(" "));
+            seen = now;
+            lap = Instant::now();
+        }
+    }
+    let w = &e.world;
+    println!("\nsummary: seed {seed}, {} years from {start}", years);
+    println!("real log return per year of shares, bonds, bills; volatility; autocorrelation of returns at 1 month and of absolute returns at 1, 6, 12 months; kurtosis; price to earnings and dividend yield at 5/50/95%; size against GDP at 5/50/95%");
+    let mut rows: Vec<(f64, CountryId, Track)> = w.countries.iter().filter(|c| c.alive()).filter_map(|c| Some((c.market.cap / c.econ.m.fx.max(1e-12), c.id, track(c)?))).filter(|x| x.0 > 0.0).collect();
+    rows.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let abs = |v: &[f64]| v.iter().map(|x| x.abs()).collect::<Vec<f64>>();
+    for (_, id, t) in rows.iter().take(40) {
+        let c = w.country(*id);
+        let a = abs(&t.price);
+        let q = |v: &[f64], k: f64| [0.05, 0.5, 0.95].map(|p| format!("{:.1}", mid(v, p) * k)).join("/");
+        let decades: Vec<String> = t.real.chunks(120).filter(|c| c.len() == 120).zip(t.bond.chunks(120)).map(|(a, b)| format!("{:+.0}", (mean(a) - mean(b)) * 1200.0)).collect();
+        println!("S {} shares {:5.1} bonds {:5.1} bills {:5.1} | vol {:4.1} ac1 {:+.2} abs {:+.2} {:+.2} {:+.2} kurt {:4.1} | pe {} dy {} cap {} | turnover {:.2} foreign {:.0} margin {:.2} | ipo {:.0} delisted {:.0} takeovers {:.0} (hostile {:.0}) issues {:.0} calls {:.0} | premium by decade {}", c.iso3, mean(&t.real) * 1200.0, mean(&t.bond) * 1200.0, mean(&t.bill) * 1200.0, sd(&t.price) * 12f64.sqrt() * 100.0,
+            lag(&t.price, 1), lag(&a, 1), lag(&a, 6), lag(&a, 12), kurt(&t.price), q(&t.pe, 1.0), q(&t.dy, 100.0), q(&t.cap, 100.0), mean(&t.turn) * 12.0, mean(&t.away) * 100.0, mean(&t.lent) * 100.0, c.market.ever.ipos, c.market.ever.delisted, c.market.ever.takeovers, c.market.ever.hostile, c.market.ever.issues, c.market.ever.calls, decades.join(" "));
+    }
+    println!("\nfalls of a third or more from a real peak (peak, trough, depth)");
+    for (_, id, t) in rows.iter().take(16) { println!("F {}: {}", w.country(*id).iso3, falls(&t.real, origin).iter().map(|(a, b, d)| format!("{}-{:02} to {}-{:02} {:.0}%", a.year(), a.month(), b.year(), b.month(), d * 100.0)).collect::<Vec<_>>().join(", ")); }
+    let main: Vec<&Track> = rows.iter().take(12).map(|x| &x.2).collect();
+    if main.len() > 2 {
+        let n = main.iter().map(|t| t.price.len()).min().unwrap_or(0);
+        let world: Vec<f64> = (0..n).map(|i| mean(&main.iter().map(|t| t.price[t.price.len() - n + i]).collect::<Vec<_>>())).collect();
+        let edge = mid(&world, 0.1);
+        let pick = |t: &Track, bad: Option<bool>| -> Vec<f64> { (0..n).filter(|i| bad.is_none_or(|b| (world[*i] <= edge) == b)).map(|i| t.price[t.price.len() - n + i]).collect() };
+        let pair = |bad: Option<bool>| { let mut v = vec![]; for a in 0..main.len() { for b in 0..a { v.push(corr(&pick(main[a], bad), &pick(main[b], bad))); } } mean(&v) };
+        let same = mean(&(0..n).filter(|i| world[*i] <= edge).map(|i| main.iter().filter(|t| t.price[t.price.len() - n + i] < 0.0).count() as f64 / main.len() as f64).collect::<Vec<_>>());
+        let lead: Vec<f64> = (0..main.len()).flat_map(|a| (0..a).map(move |b| (a, b))).map(|(a, b)| { let year = |t: &Track| t.price.chunks(12).map(|c| c.iter().sum::<f64>()).collect::<Vec<f64>>(); corr(&year(main[a]), &year(main[b])) }).collect();
+        println!("\ncorrelation of 12 main markets: all months {:.2}, calm {:.2}, the worst tenth {:.2}, markets falling together then {:.2}, yearly {:.2}", pair(None), pair(Some(false)), pair(Some(true)), same, mean(&lead));
+    }
+    let spent = e.spent();
+    println!("market time per year {:.2} s", spent.iter().filter(|(k, _)| k.starts_with("market")).map(|x| x.1).sum::<f64>() / 1000.0 / ((years * 12 - from) as f64 / 12.0).max(1e-9));
+}

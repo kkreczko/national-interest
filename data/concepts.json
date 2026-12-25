@@ -3746,16 +3746,24 @@
   "kind": "metric",
   "unit": "index100",
   "good": 1,
-  "panel": "economy",
-  "tab": "finance",
-  "history": "stock_index"
+  "panel": "exchange",
+  "tab": "floor",
+  "history": "stock_index",
+  "changes": "stock_index",
+  "affects": [
+   "+consumers",
+   "+business"
+  ],
+  "levers": [
+   "action:market.support"
+  ]
  },
  "stock_value": {
   "kind": "metric",
   "unit": "money",
   "good": 1,
-  "panel": "economy",
-  "tab": "finance",
+  "panel": "exchange",
+  "tab": "floor",
   "affects": [
    "+stock_index"
   ]
@@ -4248,5 +4256,274 @@
   "levers": [
    "action:politics.inquiry_open"
   ]
+ },
+ "share.change": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "exchange",
+  "tab": "companies"
+ },
+ "share.depth": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "exchange",
+  "tab": "companies"
+ },
+ "share.dividend": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "exchange",
+  "tab": "companies"
+ },
+ "share.fair": {
+  "kind": "metric",
+  "unit": "price",
+  "panel": "exchange",
+  "tab": "companies",
+  "affects": [
+   "+share.price"
+  ]
+ },
+ "share.free": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "exchange",
+  "tab": "companies",
+  "levers": [
+   "action:market.float"
+  ]
+ },
+ "share.golden": {
+  "kind": "term",
+  "panel": "exchange",
+  "tab": "companies",
+  "levers": [
+   "action:market.golden_share"
+  ]
+ },
+ "share.holder": {
+  "kind": "term",
+  "panel": "exchange",
+  "tab": "companies"
+ },
+ "share.pe": {
+  "kind": "metric",
+  "unit": "number1",
+  "panel": "exchange",
+  "tab": "companies"
+ },
+ "share.price": {
+  "kind": "metric",
+  "unit": "price",
+  "good": 1,
+  "panel": "exchange",
+  "tab": "companies",
+  "affects": [
+   "~firm.value"
+  ]
+ },
+ "share.rating": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "exchange",
+  "tab": "companies"
+ },
+ "share.volume": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "exchange",
+  "tab": "companies"
+ },
+ "share.yield": {
+  "kind": "metric",
+  "unit": "rate",
+  "panel": "exchange",
+  "tab": "companies"
+ },
+ "stock.change": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "exchange",
+  "tab": "floor",
+  "affects": [
+   "+consumers",
+   "+business"
+  ],
+  "levers": [
+   "action:market.support"
+  ]
+ },
+ "stock.fall": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "exchange",
+  "tab": "floor",
+  "levers": [
+   "action:market.support",
+   "action:market.short_ban"
+  ]
+ },
+ "stock.followers": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "exchange",
+  "tab": "floor"
+ },
+ "stock.foreign": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "exchange",
+  "tab": "floor",
+  "affects": [
+   "~fx"
+  ],
+  "levers": [
+   "policy:foreign_ownership",
+   "policy:capital_controls"
+  ]
+ },
+ "stock.holder": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "exchange",
+  "tab": "floor",
+  "item": "market.holder.{}"
+ },
+ "stock.margin": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "exchange",
+  "tab": "floor"
+ },
+ "stock.order": {
+  "kind": "term",
+  "panel": "exchange",
+  "tab": "state_shares",
+  "levers": [
+   "action:market.order"
+  ]
+ },
+ "stock.outlook": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "exchange",
+  "tab": "floor",
+  "affects": [
+   "+stock_index"
+  ]
+ },
+ "stock.pe": {
+  "kind": "metric",
+  "unit": "number1",
+  "panel": "exchange",
+  "tab": "floor"
+ },
+ "stock.portfolio": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "exchange",
+  "tab": "state_shares",
+  "levers": [
+   "action:market.support"
+  ]
+ },
+ "stock.premium": {
+  "kind": "metric",
+  "unit": "rate",
+  "good": -1,
+  "panel": "exchange",
+  "tab": "floor",
+  "affects": [
+   "-stock_index"
+  ]
+ },
+ "stock.real_yield": {
+  "kind": "metric",
+  "unit": "rate",
+  "panel": "exchange",
+  "tab": "floor",
+  "affects": [
+   "-stock_index"
+  ]
+ },
+ "stock.reason": {
+  "kind": "term",
+  "panel": "exchange",
+  "tab": "floor"
+ },
+ "stock.rules": {
+  "kind": "term",
+  "panel": "exchange",
+  "tab": "state_shares",
+  "levers": [
+   "action:market.short_ban",
+   "action:market.close",
+   "policy:capital_gains_tax",
+   "policy:foreign_ownership"
+  ]
+ },
+ "stock.sector": {
+  "kind": "term",
+  "panel": "exchange",
+  "tab": "floor"
+ },
+ "stock.size": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "exchange",
+  "tab": "floor",
+  "levers": [
+   "action:market.float"
+  ]
+ },
+ "stock.swing": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "exchange",
+  "tab": "floor",
+  "affects": [
+   "+stock.premium"
+  ],
+  "levers": [
+   "action:market.short_ban"
+  ]
+ },
+ "stock.turnover": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "exchange",
+  "tab": "floor"
+ },
+ "stock.usual_premium": {
+  "kind": "metric",
+  "unit": "rate",
+  "panel": "exchange",
+  "tab": "floor"
+ },
+ "stock.world": {
+  "kind": "metric",
+  "unit": "index100",
+  "panel": "exchange",
+  "tab": "exchanges"
+ },
+ "stock.year": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "exchange",
+  "tab": "floor"
+ },
+ "stock.yield": {
+  "kind": "metric",
+  "unit": "rate",
+  "panel": "exchange",
+  "tab": "floor"
  }
 }

@@ -1,6 +1,6 @@
 use super::{deals::{self, New}, giving, lawless, leader, offers::{self, Want}, purse, strength};
 use crate::{attitude::*, make::*};
-use ni_core::prelude::*;
+use ni_core::{model::market::{Fill, Order}, prelude::*};
 use EntityRef as E;
 
 fn takes(w: &World, d: &GameData, c: CountryId, p: PersonId, x: &Want, amount: f64) -> bool { offers::agrees(w, d, c, p, amount, x.what) > 0.0 }
@@ -96,9 +96,9 @@ fn insiders(w: &mut World, ctx: &Ctx, c: CountryId, crowd: &[PersonId], pick: u6
     let t = w.person(p).traits;
     if 0.5 * t.greed + 0.35 * lawless(w, ctx.data, c) - 0.6 * t.integrity - 0.25 * strength(w, ctx.data, c) < 0.12 { return; }
     let Some((f, side)) = news_on(w, ctx, c) else { return };
-    if side < 0.0 { return; }
-    let sum = purse::can_pay(w, p) * 0.15;
-    let _ = trade(w, ctx, p, f, sum, true);
+    let own = w.firm(f).owners.iter().find(|o| o.0 == E::Person(p)).map_or(0.0, |o| o.1 * w.firm(f).share_price * w.firm(f).shares);
+    let sum = if side > 0.0 { purse::can_pay(w, p) * 0.15 } else { -0.8 * own };
+    if sum != 0.0 { let _ = trade(w, ctx, p, f, sum, true); }
 }
 pub fn broker(w: &World, c: CountryId, not: PersonId) -> Option<PersonId> { w.people.iter().filter(|p| p.country == c && p.active() && p.id != not && p.roles[0] == Role::Banker).max_by(|a, b| (a.traits.cunning - a.traits.integrity).total_cmp(&(b.traits.cunning - b.traits.integrity)).then(b.id.cmp(&a.id))).map(|p| p.id) }
 
@@ -108,6 +108,19 @@ pub fn trade(w: &mut World, _ctx: &Ctx, p: PersonId, f: FirmId, amount: f64, ins
     if firm.bankrupt || f.country() != c { return Err("these shares cannot be traded here".into()); }
     let worth = (firm.share_price * firm.shares).max(1e-9);
     let me = E::Person(p);
+    let floor = &w.country(c).market;
+    if floor.awake(w.date) && let Some(line) = floor.of(f.idx()) {
+        let buy = amount > 0.0;
+        let inside = inside && floor.code.insiders > 0.0;
+        let have = firm.owners.iter().find(|o| o.0 == me).map_or(0.0, |o| o.1);
+        let share = if buy { (amount.min(purse::can_pay(w, p)) / worth).min(0.4 * line.lines()) } else { (-amount / worth).min(have) };
+        if buy && share <= 0.0 { return Err("you do not have that much at hand".into()); }
+        if share <= 0.0 { return Err("you own no shares of this company".into()); }
+        let limit = firm.share_price * if buy { 1.12 } else { 0.88 };
+        let until = w.date.plus(3);
+        w.country_mut(c).market.order(f.idx(), Order { who: Some(me), buy, share, limit, until, weeks: 8, inside, ..Default::default() });
+        return Ok(if buy { share * worth } else { -share * worth });
+    }
     if amount > 0.0 {
         let free = 1.0 - firm.owners.iter().map(|o| o.1).sum::<f64>();
         let want = amount.min(free.max(0.0) * worth * 0.5);
@@ -140,6 +153,29 @@ pub fn trade(w: &mut World, _ctx: &Ctx, p: PersonId, f: FirmId, amount: f64, ins
     }
     if inside { let b = broker(w, c, p); offers::ongoing(w, c, "insider", E::Firm(f), None, p, got, b.into_iter().collect()); }
     Ok(-got)
+}
+
+pub fn fills(w: &mut World) {
+    let (mine, rest): (Vec<Fill>, Vec<Fill>) = std::mem::take(&mut w.market.fills).into_iter().partition(|x| matches!(x.who, E::Person(_)));
+    w.market.fills = rest;
+    let mut sums: std::collections::BTreeMap<(PersonId, FirmId, bool), (f64, bool)> = Default::default();
+    for x in mine { if let E::Person(p) = x.who { let e = sums.entry((p, x.firm, x.share > 0.0)).or_default(); e.0 += x.money; e.1 |= x.inside; } }
+    for ((p, f, buy), (sum, inside)) in sums {
+        if p.i() >= w.people.len() { continue; }
+        if buy { purse::spend(w, p, sum, false, 8); }
+        let x = w.person_mut(p);
+        let place = x.country;
+        if x.fortune.ready {
+            purse::absorb(x);
+            if buy { x.fortune.shares += sum; } else {
+                x.fortune.shares = (x.fortune.shares - sum).max(0.0);
+                purse::add(&mut x.fortune, Asset { kind: AssetKind::Cash, place, value: sum, declared: true, trace: 0.2, dirty: if inside { 0.5 } else { 0.0 }, frozen: None });
+                purse::note(&mut x.fortune, 8, sum);
+            }
+            purse::settle(x);
+        }
+        if inside { let b = broker(w, place, p); offers::ongoing(w, place, "insider", E::Firm(f), None, p, sum, b.into_iter().collect()); }
+    }
 }
 
 fn circle(w: &mut World, ctx: &Ctx, c: CountryId, pick: u64, rot: f64) {

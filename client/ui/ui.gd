@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-const PANELS := ["cabinet", "economy", "budget", "law", "powers", "society", "people", "intel", "foreign", "military", "climate", "tech", "interest", "chronicle", "tools", "settings", "country", "region"]
+const PANELS := ["cabinet", "economy", "exchange", "budget", "law", "powers", "society", "people", "intel", "foreign", "military", "climate", "tech", "interest", "chronicle", "tools", "settings", "country", "region"]
 var root := Control.new()
 var hud: Hud
 var menu: Menu

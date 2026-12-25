@@ -12,6 +12,8 @@
 "energy_drinks": {"want": {"beverages": -0.05}},
 "short_rental": {"vacancy": 0.01, "want": {"hospitality": 0.02}},
 "usury": {"want": {"finance": -0.04, "appliances": -0.02, "consumer_electronics": -0.02}},
+"short_selling": {"want": {"finance": -0.004}},
+"insider_trading": {},
 "combustion_cars": {"want": {"cars": -0.45, "motor_fuels": -0.05, "electricity": 0.02}},
 "coal_heating": {"want": {"coal": -0.9, "natural_gas": 0.15, "electricity": 0.06}},
 "private_schools": {"want": {"education": -0.6}},

@@ -79,9 +79,10 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
         }
         let e = env(d, w);
         for c in &mut w.countries { c.econ.x.world_real0 = e.world_real; }
+        let origins = w.market.origins.clone();
         let outs: Vec<Out> = w.countries.par_iter_mut().map(|c| {
             let def = &d.countries[c.id.i()];
-            let mut out = Out::default();
+            let mut out = Out { origins: origins.clone(), ..Default::default() };
             let mut rng = ctx.rng("economy.tune", c.id.0 as u64);
             if round + 1 < ROUNDS { fit_capacity(st, d, c, round); }
             if round > 0 { fit_jobs(d, c); }
@@ -290,9 +291,10 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
 fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], frozen: bool) {
     let mut pay: BTreeMap<(u16, u32), f64> = BTreeMap::new();
     let mut aid = 0.0;
-    for o in outs { aid += o.aid; for (t, v) in &o.remit { let k = match t { Remit::Firm(f) => (f.country().0, f.idx() as u32), Remit::Country(c) => (c.0, u32::MAX) }; *pay.entry(k).or_default() += v; } }
+    for o in outs { aid += o.aid; for (t, v) in &o.remit { let k = match t { Remit::Firm(f) => (f.country().0, f.idx() as u32), Remit::Country(c) => (c.0, u32::MAX), Remit::People(c) => (c.0, u32::MAX - 1) }; *pay.entry(k).or_default() += v; } }
     for ((c, f), v) in pay {
         let c = &mut w.countries[c as usize];
+        if f == u32::MAX - 1 { crate::shares::inherit(c, v * c.econ.m.fx, Flow::Dividend); continue; }
         let to = if f == u32::MAX { c.econ.gov } else { match c.firms.get(f as usize) { Some(x) if !x.bankrupt => x.acc, _ => c.econ.bank } };
         let (dealer, fx) = (c.econ.fx_dealer, c.econ.m.fx);
         c.econ.ledger.pay(dealer, to, v * fx, Flow::Dividend);
@@ -399,8 +401,9 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     crate::fiscal::access(d, w);
     crate::havoc::month(st, d, w);
     let late = crate::credit::month(w);
+    let origins = w.market.origins.clone();
     let mut outs: Vec<Out> = w.countries.par_iter_mut().map(|c| {
-        let mut out = Out { date: e.date, ..Default::default() };
+        let mut out = Out { date: e.date, origins: origins.clone(), ..Default::default() };
         if !c.alive() { return out; }
         let mut rng = ctx.rng("economy.month", c.id.0 as u64);
         state::stats(st, c, false);
@@ -428,7 +431,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         x.plan_gdp += (recent * x.plan_k - x.plan_gdp) * (0.07 + 0.6 * ((recent * x.plan_k / x.plan_gdp.max(1e-9)).max(1e-6).ln().abs() - 0.08).clamp(0.0, 1.0));
         state::spending(st, d, c, false);
         crate::effects::watch(st, d, c, &e, &mut out);
-        confidence(st, c);
+        confidence(st, c, e.date);
         out
     }).collect();
     for (i, n) in late { outs[i].notes.push(n); }
@@ -443,7 +446,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     for c in &mut w.countries { state::reset(st, c); c.econ.x.price_prev.clone_from(&c.econ.price); }
 }
 
-fn confidence(st: &Stat, c: &mut Country) {
+fn confidence(st: &Stat, c: &mut Country, date: Date) {
     let m = &mut c.econ.m;
     let x = &c.econ.x;
     let cons = 0.8 * m.growth.clamp(-0.1, 0.08) - 1.2 * m.inflation.clamp(-0.01, 0.35) - 1.5 * m.unemployment.clamp(0.0, 0.4) - 0.3 * x.panic;
@@ -454,6 +457,12 @@ fn confidence(st: &Stat, c: &mut Country) {
     for (k, v) in [cons, biz].into_iter().enumerate() { x.mood0[k] += (v - 0.5) / 240.0; }
     m.consumer_confidence += (cons - m.consumer_confidence) * 0.2;
     m.business_confidence += (biz - m.business_confidence) * 0.2;
+    if c.market.awake(date) {
+        let k = (c.market.cap / m.gdp.max(1e-9)).min(1.5).sqrt() * (c.market.mind.year / 0.25).tanh();
+        m.consumer_confidence = (m.consumer_confidence + 0.2 * 0.04 * k).clamp(0.05, 0.95);
+        m.business_confidence = (m.business_confidence + 0.2 * 0.05 * k).clamp(0.05, 0.95);
+        return;
+    }
     let cap: f64 = c.firms.iter().filter(|f| !f.bankrupt).map(|f| f.share_price * f.shares).sum();
     if c.econ.x.index_base <= 0.0 { c.econ.x.index_base = cap.max(1e-9); }
     m.stock_index = 100.0 * cap / c.econ.x.index_base;

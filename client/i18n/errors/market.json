@@ -1,0 +1,18 @@
+[
+ ["ten kraj nie ma giełdy", "this country has no stock exchange"],
+ ["te państwa nie mają giełdy", "these states have no stock exchange"],
+ ["giełda jest otwarta", "the exchange is open"],
+ ["gra na spadki nie jest zakazana dekretem", "short selling is not banned by decree"],
+ ["państwo nie ma portfela akcji", "the state holds no portfolio of shares"],
+ ["bank centralny nie widzi zagrożenia, które uzasadniałoby skup akcji", "the central bank sees no emergency that would justify buying shares"],
+ ["tej firmy nie ma na giełdzie", "this company is not listed"],
+ ["państwo ma już złotą akcję w tej firmie", "the state already holds a golden share in this company"],
+ ["państwo nie ma złotej akcji w tej firmie", "the state holds no golden share in this company"],
+ ["państwo nie ma akcji tej firmy", "the state holds no shares of this company"],
+ ["akcje tej firmy są już sprzedawane", "shares of this company are already being sold"],
+ ["wskaż, ile akcji", "choose how many shares"],
+ ["w wolnym obrocie nie ma tylu akcji", "there are not that many shares in free circulation"],
+ ["nie ma takiego zlecenia", "there is no such order"],
+ ["ta firma jest bankrutem", "this company is bankrupt"],
+ ["tej firmy nie ma na naszej giełdzie", "this company is not on our exchange"]
+]

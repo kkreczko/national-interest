@@ -326,7 +326,7 @@ pub struct EconX {
     pub credits: Vec<Credit>,
     #[serde(default)]
     pub curb: Curb,
-    pub offline: f64, pub rumour: f64,
+    pub offline: f64, pub rumour: f64, pub equity: Vec<f64>, pub stake: f64,
     #[serde(default)]
     pub coped: f64,
     #[serde(default)]

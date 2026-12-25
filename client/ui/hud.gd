@@ -1,11 +1,11 @@
 class_name Hud
 extends Control
 
-const RAIL := ["cabinet", "economy", "budget", "law", "powers", "society", "people", "intel", "foreign", "military", "tech", "climate", "interest", "press", "chronicle"]
+const RAIL := ["cabinet", "economy", "exchange", "budget", "law", "powers", "society", "people", "intel", "foreign", "military", "tech", "climate", "interest", "press", "chronicle"]
 const LAYERS := ["political", "war", "relations", "approval", "mood", "unrest", "radicalism", "population", "gdp", "growth", "inflation", "unemployment", "borders", "transport", "power", "digital", "housing", "price", "stock", "stability", "shadow", "press_freedom", "damage", "faith_practice", "faith_tension", "epidemic", "flight", "refugees", "climate_temp", "climate_temp_anomaly", "climate_rain", "climate_rain_anomaly", "climate_soil", "climate_drought", "climate_crops", "climate_river", "climate_hazard", "climate_warning"]
 const RAIL_W := 84.0
 const DRAWER_W := 640.0
-const WIDE := {"economy": 800.0, "interest": 760.0, "law": 780.0, "tools": 800.0}
+const WIDE := {"economy": 800.0, "exchange": 860.0, "interest": 760.0, "law": 780.0, "tools": 800.0}
 const TOP_H := 72.0
 var _top := HBoxContainer.new()
 var _figures := HBoxContainer.new()

@@ -9,6 +9,7 @@ edition = "2024"
 [workspace.dependencies]
 ni-core = { path = "crates/ni-core" }
 ni-economy = { path = "crates/ni-economy" }
+ni-market = { path = "crates/ni-market" }
 ni-society = { path = "crates/ni-society" }
 ni-politics = { path = "crates/ni-politics" }
 ni-people = { path = "crates/ni-people" }

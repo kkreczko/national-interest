@@ -1,0 +1,166 @@
+use ni_core::{model::market::*, prelude::*};
+use ni_economy::Economy;
+use ni_market::MarketSystem;
+use std::sync::{Arc, OnceLock};
+
+fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
+fn systems() -> Vec<Box<dyn System>> { vec![Box::new(Economy), Box::new(MarketSystem)] }
+fn start() -> &'static [u8] { static S: OnceLock<Vec<u8>> = OnceLock::new(); S.get_or_init(|| { let mut e = Engine::new(data(), systems(), Box::new(Idle), 7, "en"); e.paranoid = true; months(&mut e, 2); e.save().unwrap() }) }
+fn engine() -> Engine { let mut e = Engine::load(data(), systems(), Box::new(Idle), start()).unwrap(); e.paranoid = true; e }
+fn months(e: &mut Engine, n: usize) { for _ in 0..n { e.step_month(&[]); } }
+fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
+fn floor<'a>(e: &'a Engine, k: &str) -> &'a Floor { &e.world.country(id(k)).market }
+fn act(e: &mut Engine, who: &str, action: &str, p: Value) -> Result<Outcome, String> { e.world.country_mut(id(who)).politics.capital = 100.0; e.execute(Command::new(id(who), Source::Player, action, p)) }
+fn largest(e: &Engine, k: &str) -> FirmId { let c = e.world.country(id(k)); let l = c.market.list.iter().filter(|l| l.lines() > 0.4).max_by(|a, b| a.last.total_cmp(&b.last)).unwrap(); c.firms[l.firm as usize].id }
+fn sound(e: &Engine) {
+    for c in &e.world.countries {
+        for l in &c.market.list {
+            let f = &c.firms[l.firm as usize];
+            let held: f64 = f.owners.iter().map(|o| o.1).sum::<f64>();
+            assert!((held + l.lines() - 1.0).abs() < 0.03, "{} {}: blocks {held}, lines {}", c.iso3, f.name, l.lines());
+            assert!((f.share_price * f.shares / l.last - 1.0).abs() < 1e-6, "{} {}: price {} x {} against {}", c.iso3, f.name, f.share_price, f.shares, l.last);
+            assert!(l.last > 0.0 && l.last.is_finite());
+        }
+    }
+}
+
+#[test]
+fn register_adds_up_and_the_market_has_a_credible_size() {
+    let mut e = engine();
+    months(&mut e, 4);
+    sound(&e);
+    let open = e.world.countries.iter().filter(|c| !c.market.list.is_empty()).count();
+    assert!(open > 60, "only {open} exchanges");
+    for k in ["USA", "GBR", "JPN", "DEU", "IND"] {
+        let c = e.world.country(id(k));
+        let size = c.market.cap / c.econ.m.gdp;
+        assert!((0.1..3.5).contains(&size), "{k}: {size}");
+        assert!(c.market.month.traded == 0.0 && c.market.ever.traded > 0.0 && c.market.ever.dividends > 0.0, "{k}: no trade or dividends");
+        assert!(c.market.trace.iter().all(|t| t[0] > 0.0));
+    }
+}
+
+#[test]
+fn a_large_order_moves_the_price_and_the_register() {
+    let mut e = engine();
+    let mut calm = engine();
+    let f = largest(&e, "DEU");
+    let before = e.world.firm(f).owners.iter().find(|o| o.0 == EntityRef::Country(id("DEU"))).map_or(0.0, |o| o.1);
+    let gov = e.world.country(id("DEU")).econ.gov;
+    e.world.country_mut(id("DEU")).econ.ledger.issue(gov, 1e6, Flow::Other);
+    act(&mut e, "DEU", "market.order", json!({"firm": EntityRef::Firm(f), "side": "buy", "share": 0.1, "weeks": 4, "limit": 3.0})).unwrap();
+    months(&mut e, 1);
+    months(&mut calm, 1);
+    let after = e.world.firm(f).owners.iter().find(|o| o.0 == EntityRef::Country(id("DEU"))).map_or(0.0, |o| o.1);
+    assert!(after > before + 0.08, "{before} to {after}");
+    let (a, b) = (e.world.firm(f), calm.world.firm(f));
+    assert!(a.share_price * a.shares > 1.03 * b.share_price * b.shares, "the price did not move: {} against {}", a.share_price * a.shares, b.share_price * b.shares);
+    sound(&e);
+}
+
+#[test]
+fn an_order_with_a_limit_below_the_market_waits_and_can_be_withdrawn() {
+    let mut e = engine();
+    let f = largest(&e, "FRA");
+    act(&mut e, "FRA", "market.order", json!({"firm": EntityRef::Firm(f), "side": "buy", "share": 0.02, "weeks": 40, "limit": 0.2})).unwrap();
+    months(&mut e, 1);
+    let l = floor(&e, "FRA").of(f.idx()).unwrap();
+    assert_eq!(l.orders.len(), 1);
+    assert_eq!(l.orders[0].done, 0.0);
+    let n = l.orders[0].id;
+    act(&mut e, "FRA", "market.cancel", json!({"order": n})).unwrap();
+    assert!(floor(&e, "FRA").of(f.idx()).unwrap().orders.is_empty());
+}
+
+#[test]
+fn a_crash_hurts_spending_and_leaves_its_causes() {
+    let mut e = engine();
+    let mut calm = engine();
+    e.world.country_mut(id("USA")).market.sway(0.5);
+    months(&mut e, 5);
+    months(&mut calm, 5);
+    let (a, b) = (floor(&e, "USA"), floor(&calm, "USA"));
+    assert!(a.index < 0.72 * b.index, "{} against {}", a.index, b.index);
+    let c = |e: &Engine| { let c = e.world.country(id("USA")); (c.econ.x.stake, c.econ.m.consumer_confidence, c.econ.m.business_confidence) };
+    let (x, y) = (c(&e), c(&calm));
+    assert!(x.0 < y.0 && x.1 < y.1 && x.2 < y.2, "{x:?} against {y:?}");
+    assert!(!a.marks.is_empty(), "nothing explains the crash");
+    assert!(e.world.events.iter().any(|v| v.key == "market.crash"));
+    sound(&e);
+}
+
+#[test]
+fn a_closed_exchange_does_not_trade_and_catches_up() {
+    let mut e = engine();
+    act(&mut e, "ITA", "market.close", json!({"months": 2})).unwrap();
+    let before = floor(&e, "ITA").index;
+    e.world.country_mut(id("ITA")).market.mind.news -= 0.4;
+    e.step_week();
+    assert_eq!(floor(&e, "ITA").index, before);
+    act(&mut e, "ITA", "market.close", json!({"months": 0})).unwrap();
+    months(&mut e, 3);
+    assert!(floor(&e, "ITA").index < 0.92 * before);
+}
+
+#[test]
+fn state_firms_are_sold_through_the_exchange() {
+    let mut e = engine();
+    let c = e.world.country(id("FRA"));
+    let f = c.firms.iter().filter(|f| !f.bankrupt && f.ownership == Ownership::State && f.profit_y > 0.0).max_by(|a, b| a.profit_y.total_cmp(&b.profit_y)).map(|f| f.id).unwrap();
+    let had: f64 = e.world.firm(f).owners.iter().filter(|o| o.0 == EntityRef::Country(id("FRA"))).map(|o| o.1).sum();
+    act(&mut e, "FRA", "market.float", json!({"firm": EntityRef::Firm(f), "share": 0.3, "months": 2})).unwrap();
+    months(&mut e, 3);
+    let left: f64 = e.world.firm(f).owners.iter().filter(|o| o.0 == EntityRef::Country(id("FRA"))).map(|o| o.1).sum();
+    assert!((had - left - 0.3).abs() < 0.02, "{had} to {left}");
+    assert!(floor(&e, "FRA").of(f.idx()).is_some());
+    assert!(e.world.events.iter().any(|v| v.key == "market.floated"));
+    sound(&e);
+}
+
+#[test]
+fn a_golden_share_stops_takeovers_and_a_short_ban_closes_short_positions() {
+    let mut e = engine();
+    let f = largest(&e, "JPN");
+    act(&mut e, "JPN", "market.golden_share", json!({"firm": EntityRef::Firm(f), "on": true})).unwrap();
+    assert!(floor(&e, "JPN").of(f.idx()).unwrap().golden);
+    act(&mut e, "JPN", "market.short_ban", json!({"months": 12})).unwrap();
+    months(&mut e, 3);
+    let k = Holder::Hedge.i();
+    assert!(floor(&e, "JPN").list.iter().all(|l| l.own[k] > -1e-3), "short positions stay open");
+}
+
+#[test]
+fn removing_zeros_leaves_the_market_unchanged() {
+    let mut e = engine();
+    let me = id("POL");
+    let c = e.world.country(me);
+    let (size, index, pe) = (c.market.cap / c.econ.m.gdp, c.market.index, c.market.trace.last().unwrap()[3]);
+    let k = Command::new(me, Source::Player, "economy.redenominate", json!({"zeros": 2}));
+    ni_economy::money::redenominate(&mut e.world, me, 2, None);
+    let _ = k;
+    let c = e.world.country(me);
+    assert!((c.market.cap / c.econ.m.gdp / size - 1.0).abs() < 1e-9);
+    assert_eq!(c.market.index, index);
+    months(&mut e, 2);
+    let c = e.world.country(me);
+    assert!((c.market.cap / c.econ.m.gdp / size - 1.0).abs() < 0.3, "{size} to {}", c.market.cap / c.econ.m.gdp);
+    assert!((c.market.trace.last().unwrap()[3] / pe - 1.0).abs() < 0.35);
+}
+
+#[test]
+fn the_same_seed_gives_the_same_prices() {
+    let (mut a, mut b) = (engine(), engine());
+    months(&mut a, 2);
+    months(&mut b, 2);
+    for (x, y) in a.world.countries.iter().zip(&b.world.countries) { assert_eq!(x.market.index.to_bits(), y.market.index.to_bits(), "{}", x.iso3); }
+}
+
+#[test]
+fn a_world_without_a_register_gets_one() {
+    let mut e = engine();
+    for c in &mut e.world.countries { c.market = Floor::default(); }
+    e.world.market = Market::default();
+    months(&mut e, 1);
+    assert!(floor(&e, "USA").list.len() > 3 && floor(&e, "USA").index > 0.0);
+    sound(&e);
+}

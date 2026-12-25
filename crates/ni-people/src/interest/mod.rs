@@ -47,6 +47,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     purse::month(w, ctx);
     risk::changes(w, ctx);
     let hold: Vec<CountryId> = w.country_ids().filter(|c| w.country(*c).full()).collect();
+    play::fills(w);
     offers::expire(w, ctx);
     for c in &hold { offers::month(w, ctx, *c); }
     for c in &hold { play::month(w, ctx, *c); }

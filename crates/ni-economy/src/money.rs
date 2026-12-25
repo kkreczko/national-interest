@@ -687,7 +687,9 @@ fn shrink(p: &mut Pnl, k: f64) { for v in [&mut p.revenue, &mut p.inputs, &mut p
 pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     if !(k.is_finite() && k > 0.0) || k == 1.0 { return; }
     for p in w.network.projects.iter_mut().filter(|p| p.owner == id) { for v in [&mut p.cost, &mut p.spent, &mut p.price] { *v /= k; } }
-    let Country { regions, firms, econ, history, .. } = w.country_mut(id);
+    let Country { regions, firms, econ, history, market, .. } = w.country_mut(id);
+    market.money(1.0 / k);
+    econ.x.stake /= k;
     for key in ["gdp", "cpi", "wage", "fx", "exports", "imports", "revenue", "spending", "debt"] { if let Some(v) = history.get_mut(key) { v.iter_mut().for_each(|q| *q = (*q as f64 / k) as f32); } }
     econ.x.cur.history.iter_mut().for_each(|h| h[0] /= k);
     econ.x.homes.history.iter_mut().for_each(|h| h[1] *= k);

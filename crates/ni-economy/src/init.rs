@@ -370,6 +370,7 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     let lang = w.settings.lang.clone();
     w.countries.par_iter_mut().zip(&s).for_each(|(c, s)| { let mut rng = ctx.rng("economy.genesis", c.id.0 as u64); build(st, d, c, s, &names, &lang, &mut rng); });
     parents(w, ctx);
+    crate::shares::seed(st, w, ctx);
     let n = w.countries.len();
     w.trade.shares = s.iter().map(|c| c.shares.clone()).collect();
     w.trade.pref = w.trade.shares.clone();

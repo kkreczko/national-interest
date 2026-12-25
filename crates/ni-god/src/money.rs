@@ -9,6 +9,7 @@ pub fn powers() -> Vec<Power> {
         power("money", MONEY, States, vec![pick("holder", &["government", "households", "firms"]), share("gdp", -0.5, 2.0, 0.05)], |w, a| Ok(guess(&[("usd_m", a.aim.states.iter().map(|c| usd(w, *c)).sum::<f64>() * a.n("gdp"))])), purse),
         power("bank", MONEY, States, vec![share("loss", 0.05, 1.0, 0.9)], |w, a| Ok(guess(&[("usd_m", a.aim.states.iter().map(|c| { let c = w.country(*c); c.econ.ledger.balance(c.econ.bank).max(0.0) / c.econ.m.fx.max(1e-9) }).sum::<f64>() * a.n("loss"))])), bank),
         power("crash", MONEY, States, vec![share("fall", 0.05, 0.95, 0.4)], |w, a| Ok(guess(&[("usd_m", a.aim.states.iter().map(|c| { let c = w.country(*c); c.firms.iter().filter(|f| !f.bankrupt).map(|f| f.share_price * f.shares).sum::<f64>() / c.econ.m.fx.max(1e-9) }).sum::<f64>() * a.n("fall"))])), crash),
+        power("mania", MONEY, States, vec![share("rise", 0.05, 2.0, 0.5)], |w, a| if a.aim.states.iter().all(|c| w.country(*c).market.list.is_empty()) { Err("these states have no stock exchange".into()) } else { Ok(guess(&[("usd_m", a.aim.states.iter().map(|c| { let c = w.country(*c); c.market.cap / c.econ.m.fx.max(1e-9) }).sum::<f64>() * a.n("rise"))])) }, mania),
         power("firm", MONEY, Firm, vec![pick("fate", &["bankrupt", "windfall", "nationalize"])], standing, firm),
     ]
 }
@@ -87,15 +88,27 @@ fn crash(w: &mut World, a: &mut Cast) -> Result<(), String> {
     let k = 1.0 - a.n("fall");
     for c in a.aim.states.clone() {
         let co = w.country_mut(c);
-        co.firms.iter_mut().filter(|f| !f.bankrupt).for_each(|f| f.share_price *= k);
+        let date = co.market.beat;
+        if co.market.awake(Date(date)) && !co.market.list.is_empty() { co.market.sway(k); } else { co.firms.iter_mut().filter(|f| !f.bankrupt).for_each(|f| f.share_price *= k); co.econ.m.stock_index *= k; }
         let m = &mut co.econ.m;
-        m.stock_index *= k;
         m.business_confidence *= 1.0 - 0.6 * (1.0 - k);
         m.consumer_confidence *= 1.0 - 0.3 * (1.0 - k);
         let args = args! {"country" => EntityRef::Country(c), "fall" => (100.0 * (1.0 - k)).round()};
         let cause = natural(w, "crash", args.clone());
         seen(w, "crash", 62.0, Some(c), None, cause, args);
         w.impact(EntityRef::Group(c, GroupKind::Entrepreneurs.i() as u8), -0.4 * (1.0 - k), 0.0, cause);
+    }
+    Ok(())
+}
+fn mania(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let k = 1.0 + a.n("rise");
+    for c in a.aim.states.clone() {
+        let co = w.country_mut(c);
+        co.market.sway(k);
+        let args = args! {"country" => EntityRef::Country(c), "rise" => (100.0 * (k - 1.0)).round()};
+        let cause = natural(w, "mania", args.clone());
+        seen(w, "mania", 50.0, Some(c), None, cause, args);
+        w.impact(EntityRef::Group(c, GroupKind::Entrepreneurs.i() as u8), 0.3 * (k - 1.0).min(1.0), 0.0, cause);
     }
     Ok(())
 }
