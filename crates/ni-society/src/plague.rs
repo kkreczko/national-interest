@@ -172,7 +172,7 @@ fn contact(c: &Country, p: &P, g: &Plague, new: f64) -> f64 {
     let good = ready(c);
     let trace = (0.3 * p.get(c, "public_health") + 0.65 * q.testing * if g.test.is_some() { 1.0 } else { 0.4 }).min(0.85) * good * (1.0 - g.hidden) / (1.0 + new * 900.0);
     let shun = 1.0 - 0.7 * severity(g) * (1.0 - g.hidden) * (0.45 + 0.55 * good);
-    (1.0 - 0.7 * q.lockdown * q.compliance) * (1.0 - 0.2 * q.masks * q.compliance) * (1.0 - 0.3 * q.fear * (1.0 - q.lockdown)) * (1.0 - trace) * shun
+    (1.0 - 0.7 * q.lockdown * q.compliance) * (1.0 - 0.2 * q.masks * q.compliance) * (1.0 - 0.4 * q.fear * (1.0 - q.lockdown)) * (1.0 - trace) * shun
 }
 
 pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P) {
@@ -361,7 +361,7 @@ fn dose(w: &mut World, g: &mut Plague, now: Date, world: f64) {
     let got = crate::remedy::split(w, &room, &cash, made);
     for (c, k) in w.countries.iter_mut().zip(got) {
         let n = c.population().max(1e-9);
-        let give = (0.05 + 0.2 * ready(c)) * n;
+        let give = 0.24 * ready(c).powf(1.6) * n;
         let room = (appetite(c) - c.society.response.dosed).max(0.0) * n;
         let q = &mut c.society.response;
         q.stock += k;
@@ -402,7 +402,19 @@ fn mutate(w: &mut World, ctx: &Ctx, g: &mut Plague, rate: f64) {
     if g.known.is_some() { w.emit(e); }
 }
 
+fn abroad(w: &World, me: CountryId) -> f64 {
+    let toll = |c: &Country| c.society.response.dead * (1.0 - 0.85 * c.society.response.secrecy) / c.population().max(1e-9) * 1e6;
+    w.countries.iter().filter(|c| c.id != me && c.population() > 3000.0).map(toll).fold(0.0, f64::max)
+}
+fn novelty(g: &Plague, c: &Country) -> f64 {
+    let own = c.regions.iter().map(|r| g.spots[r.id.i()].dead).sum::<f64>() / c.population().max(1e-9) * 1e6;
+    (1.0 - c.society.response.dosed).powi(2) / (1.0 + own / 300.0)
+}
+fn omen(w: &World, g: &Plague, c: &Country) -> f64 { abroad(w, c.id) * novelty(g, c) * if g.reached.contains(&c.id) { 1.0 } else { 0.5 } }
+
 fn cope(w: &mut World, p: &P, toll: &[[f64; 5]], live: bool) {
+    let worst = w.plagues.list.iter().filter(|g| g.over.is_none() && g.known.is_some()).max_by(|a, b| a.new.total_cmp(&b.new));
+    let news: Vec<f64> = w.countries.iter().map(|c| worst.map_or(0.0, |g| omen(w, g, c))).collect();
     let now = w.date;
     let known: Vec<&Plague> = w.plagues.list.iter().filter(|g| g.over.is_none() && g.known.is_some()).collect();
     let alarm = !known.is_empty();
@@ -431,7 +443,7 @@ fn cope(w: &mut World, p: &P, toll: &[[f64; 5]], live: bool) {
         let open = 1.0 - 0.85 * q.secrecy;
         (q.cases, q.dead, q.load) = (t[0], t[1], t[2]);
         q.dead_total += t[1];
-        let seen = (t[1] * open / pop * 1e6 / 90.0).min(1.0);
+        let seen = (t[1] * open / pop * 1e6).max(0.3 * news[id.i()]).min(90.0) / 90.0;
         q.fear += (seen.sqrt() - q.fear) * if seen.sqrt() > q.fear { 0.55 } else { 0.25 };
         q.fatigue = (q.fatigue + 0.075 * q.lockdown + 0.012 * q.masks - 0.045 * (1.0 - q.lockdown)).clamp(0.0, 1.0);
         let doubt = (0.75 * (0.62 - trust) + 0.35 * q.mandate * (1.0 - trust) + 0.2 * q.fatigue * press + 0.15 * q.secrecy + rumour).clamp(0.0, 0.9);
@@ -572,7 +584,8 @@ pub fn candidates(w: &World, _: &Ctx, actor: CountryId) -> Vec<Candidate> {
     let open = c.politics.regime.democratic();
     let harsh = (g.lethal.iter().sum::<f64>() / 17.0 * 20.0).min(1.0).sqrt();
     let here = (q.cases / c.population().max(1e-9) * 40.0).min(1.0);
-    let hurt = (q.dead * 1000.0 / c.population().max(1e-9) * 1000.0 / 60.0).min(1.5);
+    let hurt = (q.dead / c.population().max(1e-9) * 1e6).max(0.7 * omen(w, g, c)) / 60.0;
+    let hurt = hurt.min(1.5);
     let danger = (0.25 * harsh + 0.5 * hurt + 0.3 * here * harsh + 0.4 * (q.load - 0.6).clamp(0.0, 1.0)).min(1.4);
     let home = w.region_loc[g.origin.i()].0 == actor;
     let turn = json!((w.date.0 / 2).to_string());

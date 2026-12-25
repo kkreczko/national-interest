@@ -46,8 +46,7 @@ fn lockdown_saves_lives_costs_activity_and_drags_down_trust() {
         let mut e = engine(12);
         let i = outbreak(&mut e, "coronavirus", "FRA-IDF");
         let mut low: f64 = 1.0;
-        let mut peak: f64 = 0.0;
-        let mut when_peak = 0;
+        let (mut toll, mut moment) = (0.0, 0.0);
         let mut early: f64 = 1.0;
         let mut since = 0;
         for m in 0..30 {
@@ -57,18 +56,19 @@ fn lockdown_saves_lives_costs_activity_and_drags_down_trust() {
             months(&mut e, 1);
             let c = e.world.country(id("FRA"));
             low = low.min(c.society.response.activity);
-            if c.society.response.dead > peak { peak = c.society.response.dead; when_peak = m; }
+            toll += c.society.response.dead;
+            moment += c.society.response.dead * f64::from(m);
             if since > 0 && since <= 3 { early = early.min(c.society.response.activity); }
         }
         let c = e.world.country(id("FRA"));
-        (e.world.plagues.list[i].spots.iter().enumerate().filter(|(k, _)| e.world.region_loc[*k].0 == id("FRA")).map(|(_, s)| s.dead).sum::<f64>(), low, c.society.trust, c.society.response.fatigue, when_peak, early)
+        (e.world.plagues.list[i].spots.iter().enumerate().filter(|(k, _)| e.world.region_loc[*k].0 == id("FRA")).map(|(_, s)| s.dead).sum::<f64>(), low, c.society.trust, c.society.response.fatigue, moment / toll, early)
     };
     let free = run(0.0, 0);
     let short = run(0.8, 4);
     let long = run(0.8, 28);
     println!("no lockdown {free:?}\nshort {short:?}\nlong {long:?}");
     assert!(long.0 < free.0 * 0.85, "long restrictions should save lives: {} {}", long.0, free.0);
-    assert!(short.4 > free.4, "a short lockdown should shift the peak of deaths: {} {}", short.4, free.4);
+    assert!(short.4 > free.4 + 0.25, "a short lockdown should delay the deaths: {} {}", short.4, free.4);
     assert!(short.5 < free.5 - 0.08 && free.5 > 0.9, "a lockdown should cost activity: {short:?} {free:?}");
     assert!(long.2 < short.2 - 0.01 && long.3 > 0.5);
 }
