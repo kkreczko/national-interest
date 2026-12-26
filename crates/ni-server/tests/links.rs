@@ -231,9 +231,8 @@ fn abolishing_the_minimum_wage_widens_inequality() {
 }
 
 #[test]
-#[ignore = "the reading of laws loses a sentence that opens the borders to immigrants"]
 fn open_borders_are_read_and_bring_immigrants() {
     let base = world(&[], 12);
-    let with = world(&[("POL", "Open the borders to all immigrants."), ("DEU", "Open the borders to all immigrants.")], 12);
-    for at in ["POL", "DEU"] { assert!(with[at]["society.population.migration"] > base[at]["society.population.migration"] + 1.0, "{at}: open borders brought nobody"); }
+    let with = world(&[("POL", "Open the borders to all immigrants."), ("USA", "Open the borders to all immigrants.")], 12);
+    for at in ["POL", "USA"] { assert!(with[at]["society.population.migration"] > 1.3 * base[at]["society.population.migration"] && base[at]["society.population.migration"] > 0.0, "{at}: open borders brought nobody: {} against {}", with[at]["society.population.migration"], base[at]["society.population.migration"]); }
 }

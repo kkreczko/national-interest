@@ -268,7 +268,8 @@ fn a_general_asks_for_leave_only_where_the_leader_holds_him_back() {
 #[ignore]
 fn frequencies() {
     let years = std::env::var("NI_YEARS").ok().and_then(|x| x.parse().ok()).unwrap_or(5);
-    let mut e = ni_server::new_engine(data(), 11, "en");
+    let seed = std::env::var("NI_SEED").ok().and_then(|x| x.parse().ok()).unwrap_or(11);
+    let mut e = ni_server::new_engine(data(), seed, "en");
     let mut seen: std::collections::BTreeMap<(String, String), u32> = Default::default();
     months(&mut e, 12 * years);
     let full: Vec<&Country> = e.world.countries.iter().filter(|c| c.full()).collect();
