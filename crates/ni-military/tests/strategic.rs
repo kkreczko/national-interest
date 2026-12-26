@@ -220,6 +220,7 @@ fn an_exchange_ruins_regions_for_years_and_cools_the_world() {
 #[test]
 fn losses_match_the_wars_we_know() {
     let mut e = engine(1);
+    human(&mut e, &["RUS", "UKR"]);
     let (a, d) = (e.world.wars[0].losses[0], e.world.wars[0].losses[1]);
     months(&mut e, 24);
     let x = &e.world.wars[0];

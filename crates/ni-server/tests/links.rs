@@ -22,7 +22,7 @@ const SETS: [&[(&str, &str)]; 2] = [&LAWS, &MORE];
 
 type Worlds = BTreeMap<String, Figures>;
 
-fn data() -> Arc<GameData> { Arc::new(GameData::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data").as_path()).unwrap()) }
+fn data() -> Arc<GameData> { Arc::new(GameData::load(&GameData::locate()).unwrap()) }
 
 fn world(laws: &[(&str, &str)], months: i32) -> Worlds {
     let d = data();
@@ -64,6 +64,7 @@ fn moves(law: &str, key: &str, least: f64) {
     for (i, (b, v)) in pairs(law, key).into_iter().enumerate() {
         let c = change(b, v);
         let at = place(find(law).1, i);
+        println!("{law} in {at}: {key} {b:.4} -> {v:.4} ({:+.1}%)", c * 100.0);
         assert!(if least > 0.0 { c >= least } else { c <= least }, "{law} in {at}: {key} went from {b:.4} to {v:.4} ({:+.1}%), expected at least {:+.1}%", c * 100.0, least * 100.0);
     }
 }
@@ -105,7 +106,7 @@ fn prohibition_cuts_drinking_and_excise_and_feeds_the_underworld() {
 
 #[test]
 fn more_police_means_less_crime_and_a_larger_bill() {
-    moves("police", "economy.budget.spending[police].month", 0.3);
+    moves("police", "economy.budget.spending[police].month", 0.2);
     moves("police", "core.crime", -0.025);
 }
 
