@@ -8,15 +8,15 @@ All commands go through `tools/build.sh run --release -p ni-server --example rec
 
 | Command | What it does |
 |---|---|
-| `run <folder> <all or cases> [seconds] [asleep or whole] [threads] [any]` | plays the pieces that are missing in the folder or were made by another build. It starts no piece that would not end within the seconds (270 if not given) and says how many are left; the same command goes on from there. Three or four cases fit in five minutes |
+| `run <folder> <all or cases> [seconds] [asleep or whole] [threads] [any]` | plays the pieces that are missing in the folder or were made by another build. It starts no piece that would not end within the seconds (270 if not given) and says how many are left; the same command goes on from there. A five-minute run finishes two or three cases |
 | `table <folder> [all or cases]` | the table, with every verdict that differs from the one kept in the repository marked |
-| `accept <folder> [all or cases]` | writes the verdicts to `crates/ni-server/records/verdicts.json` |
+| `accept <folder> [all or cases]` | writes the verdicts to `crates/ni-server/records/verdicts.json`, and `table.md` beside them when all cases are named |
 | `paths <folder> [all or cases]` | the effect of every branch on the figures listed in `paths` of the case, by quarter |
 | `sources` | where every record comes from, how it was read, and the reason of every tolerance |
 
 After a change to the economy: `run target/records/new argentina`, then `table target/records/new argentina`. A folder belongs to one build of the program; `any` accepts pieces of another build, for work on the verdicts alone, and the table says when builds are mixed. `NI_RECORDS` points to another folder with `cases/` and `verdicts.json`, for a copied program that is run while the tree changes.
 
-A piece is one replay: one case, one branch, one seed. Up to four are played side by side, each on one thread, because the simulation gains little from more threads. Prepared worlds are kept in `worlds/` of the folder.
+A piece is one replay: one case, one branch, one seed. Up to four are played side by side, each on one thread, because the simulation gains little from more threads. Measured on 26.12.2026 with four side by side: 29 s for two years of a sleeping world, 42 s for two years of the whole one, 78 s for five sleeping years, at most 1.7 GB of memory in all. One case of two years with three branches and two seeds takes about a minute and a quarter with the preparation of its world, the five years of Argentina under three minutes. Prepared worlds are kept in `worlds/` of the folder.
 
 ## A case
 
@@ -65,4 +65,5 @@ Tolerances follow one rule for all episodes, half to double the record, and are 
 
 - Most cases are transplanted: the world of 2027 with one feature of the case prepared. The states of the table are not the state of the record.
 - In a sleeping world chance is near zero, so a difference there is always caused by the decision. That says nothing about the size being right.
+- The holiday of the placebo moves almost nothing in two years, also in the whole world (0.01 points of unemployment), while another seed moves the same figure by up to three points. The placebo answers whether the decision caused a difference; how sure the size is must be read from the lowest and highest value.
 - States of one case are played in one world, so they feel each other through trade.
