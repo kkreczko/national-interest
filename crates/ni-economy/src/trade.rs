@@ -183,13 +183,16 @@ fn ration(w: &World, own: &[f64]) -> Vec<f64> {
         (all - o).max(0.2 * all)
     }).collect();
     let mut part = vec![1.0f64; edges.len()];
-    for _ in 0..3 {
-        let mut use_ = vec![0.0; edges.len()];
-        for r in w.trade.routes.iter().filter(|r| r.load > 0.0) {
-            let gwh = if r.cargo == Cargo::Liquid { 11.63 } else { 14.5 };
-            let kt = net::wanted(r) * r.edges.iter().map(|e| part[*e as usize]).fold(1.0, f64::min);
-            for e in &r.edges { use_[*e as usize] += net::edge_flow(edges[*e as usize].mode, kt, gwh); }
-        }
+    let put = |use_: &mut Vec<f64>, r: &Route, kt: f64| { let gwh = if r.cargo == Cargo::Liquid { 11.63 } else { 14.5 }; for e in &r.edges { use_[*e as usize] += net::edge_flow(edges[*e as usize].mode, kt, gwh); } };
+    let mut asked = vec![0.0; edges.len()];
+    for r in w.trade.routes.iter().filter(|r| r.load > 0.0) { put(&mut asked, r, net::wanted(r)); }
+    let full: Vec<bool> = asked.iter().zip(&room).map(|(a, c)| a > c).collect();
+    let (held, free): (Vec<&Route>, Vec<&Route>) = w.trade.routes.iter().filter(|r| r.load > 0.0).partition(|r| r.edges.iter().any(|e| full[*e as usize]));
+    let mut base = vec![0.0; edges.len()];
+    for r in free { put(&mut base, r, net::wanted(r)); }
+    for k in 0..3 {
+        let mut use_ = if k == 0 { asked.clone() } else { base.clone() };
+        if k > 0 { for r in &held { put(&mut use_, r, net::wanted(r) * r.edges.iter().map(|e| part[*e as usize]).fold(1.0, f64::min)); } }
         for ((p, u), c) in part.iter_mut().zip(use_).zip(&room) { if u > 0.0 { *p = (p.max(1e-3) * c / u).min(1.0); } else if *c <= 0.0 { *p = 0.0; } }
     }
     part

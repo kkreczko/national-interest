@@ -16,7 +16,7 @@ fn the_island_is_a_whole_state_in_every_start() {
         assert!(c.politics.holder(Office::HeadOfState).is_some() && c.politics.holder(Office::HeadOfGovernment).is_some(), "{year}");
         assert!(c.econ.m.gdp > 0.0 && c.forces.units.iter().any(|u| u.men > 0.0), "{year}");
         assert!(!c.market.list.is_empty() && c.market.list.iter().any(|l| c.firms[l.firm as usize].name == "Yushan Foundries"), "{year}: the exchange lists the foundry");
-        let chip = d.industry("chip_ind");
+        let chip = d.industry("advanced_chip_ind");
         let made = |f: Option<FirmId>| c.econ.plants.iter().filter(|p| p.industry == chip && (f.is_none() || p.owner == f)).map(|p| p.capacity).sum::<f64>();
         let first = c.firms.iter().find(|f| f.name == "Yushan Foundries").unwrap();
         let share = made(Some(first.id)) / made(None);
