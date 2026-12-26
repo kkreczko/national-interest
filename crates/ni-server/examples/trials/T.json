@@ -1,0 +1,1040 @@
+{
+ "start": 2027,
+ "seed": 1,
+ "warm": 3,
+ "setup": [],
+ "plan": {
+  "name": "T",
+  "years": 3,
+  "runs": 3,
+  "countries": [
+   "USA",
+   "BRA",
+   "TUR",
+   "DEU",
+   "POL",
+   "KOR"
+  ],
+  "branches": [
+   {
+    "name": "plain",
+    "steps": []
+   },
+   {
+    "name": "placebo",
+    "placebo": true,
+    "steps": [
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "BRA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "TUR",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "tariff 0.1 | tax x0.4",
+    "steps": [
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 0.1
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "BRA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 0.1
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "TUR",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 0.1
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "DEU"
+        ]
+       },
+       "policy": "income_tax_low",
+       "value": 0.048
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "DEU"
+        ]
+       },
+       "policy": "income_tax_mid",
+       "value": 0.1
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "DEU"
+        ]
+       },
+       "policy": "income_tax_high",
+       "value": 0.16000000000000003
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "DEU"
+        ]
+       },
+       "policy": "social_contributions",
+       "value": 0.1
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "income_tax_low",
+       "value": 0.048
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "income_tax_mid",
+       "value": 0.1
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "income_tax_high",
+       "value": 0.16000000000000003
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "social_contributions",
+       "value": 0.1
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "KOR"
+        ]
+       },
+       "policy": "income_tax_low",
+       "value": 0.048
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "KOR"
+        ]
+       },
+       "policy": "income_tax_mid",
+       "value": 0.1
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "KOR"
+        ]
+       },
+       "policy": "income_tax_high",
+       "value": 0.16000000000000003
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "KOR"
+        ]
+       },
+       "policy": "social_contributions",
+       "value": 0.1
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "tariff 0.25 | tax x1.5",
+    "steps": [
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 0.25
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "BRA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 0.25
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "TUR",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 0.25
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "DEU"
+        ]
+       },
+       "policy": "income_tax_low",
+       "value": 0.18
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "DEU"
+        ]
+       },
+       "policy": "income_tax_mid",
+       "value": 0.375
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "DEU"
+        ]
+       },
+       "policy": "income_tax_high",
+       "value": 0.6000000000000001
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "DEU"
+        ]
+       },
+       "policy": "social_contributions",
+       "value": 0.375
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "income_tax_low",
+       "value": 0.18
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "income_tax_mid",
+       "value": 0.375
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "income_tax_high",
+       "value": 0.6000000000000001
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "social_contributions",
+       "value": 0.375
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "KOR"
+        ]
+       },
+       "policy": "income_tax_low",
+       "value": 0.18
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "KOR"
+        ]
+       },
+       "policy": "income_tax_mid",
+       "value": 0.375
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "KOR"
+        ]
+       },
+       "policy": "income_tax_high",
+       "value": 0.6000000000000001
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "KOR"
+        ]
+       },
+       "policy": "social_contributions",
+       "value": 0.375
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "tariff 0.5 | tax x2.0",
+    "steps": [
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 0.5
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "BRA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 0.5
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "TUR",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 0.5
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "DEU"
+        ]
+       },
+       "policy": "income_tax_low",
+       "value": 0.24
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "DEU"
+        ]
+       },
+       "policy": "income_tax_mid",
+       "value": 0.5
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "DEU"
+        ]
+       },
+       "policy": "income_tax_high",
+       "value": 0.8
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "DEU"
+        ]
+       },
+       "policy": "social_contributions",
+       "value": 0.5
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "income_tax_low",
+       "value": 0.24
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "income_tax_mid",
+       "value": 0.5
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "income_tax_high",
+       "value": 0.8
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "social_contributions",
+       "value": 0.5
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "KOR"
+        ]
+       },
+       "policy": "income_tax_low",
+       "value": 0.24
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "KOR"
+        ]
+       },
+       "policy": "income_tax_mid",
+       "value": 0.5
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "KOR"
+        ]
+       },
+       "policy": "income_tax_high",
+       "value": 0.8
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "KOR"
+        ]
+       },
+       "policy": "social_contributions",
+       "value": 0.5
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "tariff 1.0 | tax x3.0",
+    "steps": [
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 1.0
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "BRA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 1.0
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "TUR",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 1.0
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "DEU"
+        ]
+       },
+       "policy": "income_tax_low",
+       "value": 0.36
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "DEU"
+        ]
+       },
+       "policy": "income_tax_mid",
+       "value": 0.7
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "DEU"
+        ]
+       },
+       "policy": "income_tax_high",
+       "value": 0.9
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "DEU"
+        ]
+       },
+       "policy": "social_contributions",
+       "value": 0.5
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "income_tax_low",
+       "value": 0.36
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "income_tax_mid",
+       "value": 0.7
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "income_tax_high",
+       "value": 0.9
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "social_contributions",
+       "value": 0.5
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "KOR"
+        ]
+       },
+       "policy": "income_tax_low",
+       "value": 0.36
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "KOR"
+        ]
+       },
+       "policy": "income_tax_mid",
+       "value": 0.7
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "KOR"
+        ]
+       },
+       "policy": "income_tax_high",
+       "value": 0.9
+      },
+      "after": 0
+     },
+     {
+      "country": "KOR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "KOR"
+        ]
+       },
+       "policy": "social_contributions",
+       "value": 0.5
+      },
+      "after": 0
+     }
+    ]
+   }
+  ],
+  "watch": [
+   "core.prices",
+   "core.expected_inflation",
+   "core.credibility",
+   "core.loan_rate",
+   "core.real_exchange_rate",
+   "core.reserves_in_months",
+   "core.run_on_the_currency",
+   "core.currency_gap",
+   "core.bank_panic",
+   "core.bank_trust",
+   "core.credit",
+   "core.bank_capital",
+   "core.central_bank_bonds",
+   "core.money",
+   "core.market_access",
+   "core.in_default",
+   "core.empty_shelves",
+   "core.real_wage",
+   "core.balance_to_gdp",
+   "core.debt_to_gdp",
+   "economy.housing.price",
+   "economy.housing.rent_index",
+   "economy.housing.defaults",
+   "economy.overview.uses[investment].value",
+   "economy.budget.revenue_total",
+   "economy.budget.revenue[customs].month",
+   "economy.budget.revenue[income_tax].month"
+  ]
+ }
+}

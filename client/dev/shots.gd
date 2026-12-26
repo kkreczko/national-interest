@@ -95,6 +95,45 @@ func _power(x: Dictionary) -> void:
 		await get_tree().create_timer(2.0).timeout
 		await _shot(OS.get_environment("NI_NAME") if OS.has_environment("NI_NAME") else "god")
 
+func _press(words: String) -> bool:
+	for b in get_tree().root.find_children("*", "Button", true, false):
+		if b.text == words and b.is_visible_in_tree() and not b.disabled:
+			b.pressed.emit()
+			return true
+	return false
+
+func _lesson(x: Dictionary) -> void:
+	_press(Kit.t("menu.lessons"))
+	await _shot("lessons")
+	await Game.open_lesson(str(x.id))
+	var view: Node = get_tree().get_first_node_in_group("lesson")
+	var began := Time.get_ticks_msec()
+	for i in x.picks.size():
+		await _shot("lesson_%d_a" % (i + 1))
+		if not view.pick(str(x.picks[i])):
+			print("MESSAGE WRONG no choice ", x.picks[i])
+			return
+		if x.get("form", false):
+			await _shot("lesson_%d_b" % (i + 1))
+		while view.waits():
+			_press(Kit.t("ui.do"))
+			await get_tree().create_timer(0.5).timeout
+			if x.get("wait", false) and Time.get_ticks_msec() - began > 15000:
+				x.wait = false
+				await _shot("lesson_wait")
+		print("MESSAGE step ", i + 1, " took ", (Time.get_ticks_msec() - began) / 1000, " s")
+		await _shot("lesson_%d_c" % (i + 1))
+		for s in view.find_children("*", "ScrollContainer", true, false):
+			s.scroll_vertical = 100000
+		await _shot("lesson_%d_d" % (i + 1))
+		began = Time.get_ticks_msec()
+		if _press(Kit.t("lesson.next")):
+			await get_tree().create_timer(2.0).timeout
+	if x.get("free", false):
+		_press(Kit.t("lesson.free"))
+		await Game.game_changed
+		await _shot("lesson_free", 3.0)
+
 func _run() -> void:
 	var want := OS.get_environment("NI_ONLY").split(",", false)
 	if want.is_empty() or want.has("menu"):
@@ -107,6 +146,11 @@ func _run() -> void:
 			if b.text == Kit.t("menu.scenarios") and b.is_visible_in_tree():
 				b.pressed.emit()
 		await _shot("scenarios")
+	if OS.has_environment("NI_LESSON"):
+		await _lesson(JSON.parse_string(OS.get_environment("NI_LESSON")))
+		get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+		get_tree().quit()
+		return
 	var iso := OS.get_environment("NI_COUNTRY") if OS.has_environment("NI_COUNTRY") else "POL"
 	var mode := OS.get_environment("NI_MODE") if OS.has_environment("NI_MODE") else "play"
 	var p := {"mode": mode, "country": iso, "lang": I18n.lang, "turn_months": 3, "seed": 7, "name": "Test"}

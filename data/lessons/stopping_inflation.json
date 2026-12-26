@@ -1,0 +1,267 @@
+{
+ "format": 1,
+ "order": 2,
+ "minutes": 10,
+ "start": 2027,
+ "seed": 1,
+ "country": "USA",
+ "awake": [
+  "economy",
+  "market",
+  "society",
+  "politics"
+ ],
+ "warm": 30,
+ "setup": [
+  {
+   "action": "god.policy",
+   "params": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "policy": "cb_independence",
+    "value": 0.2
+   },
+   "after": 0
+  },
+  {
+   "action": "god.policy",
+   "params": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "policy": "inflation_target",
+    "value": 0.06
+   },
+   "after": 0
+  },
+  {
+   "action": "god.policy",
+   "params": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "policy": "social_assistance",
+    "value": 0.3
+   },
+   "after": 0
+  },
+  {
+   "action": "economy.set_rate",
+   "params": {
+    "rate": 0.02
+   },
+   "after": 0
+  },
+  {
+   "action": "economy.set_rate",
+   "params": {
+    "rate": 0.02
+   },
+   "after": 11
+  },
+  {
+   "action": "economy.set_rate",
+   "params": {
+    "rate": 0.02
+   },
+   "after": 22
+  },
+  {
+   "action": "economy.bond_program",
+   "params": {
+    "side": "buy",
+    "amount": 0.1,
+    "months": 12
+   },
+   "after": 0
+  },
+  {
+   "action": "economy.bond_program",
+   "params": {
+    "side": "buy",
+    "amount": 0.1,
+    "months": 12
+   },
+   "after": 12
+  }
+ ],
+ "tasks": [
+  {
+   "id": "brake",
+   "months": 12,
+   "runs": 3,
+   "choices": [
+    {
+     "id": "hard",
+     "action": "economy.set_rate",
+     "given": {
+      "rate": 0.19
+     }
+    },
+    {
+     "id": "easy",
+     "action": "economy.set_rate",
+     "given": {
+      "rate": 0.03
+     }
+    },
+    {
+     "id": "wait"
+    }
+   ],
+   "figures": [
+    {
+     "key": "inflation",
+     "unit": "rate",
+     "topic": "inflation",
+     "by": "end"
+    },
+    {
+     "key": "policy_rate",
+     "unit": "rate",
+     "topic": "policy_rate",
+     "by": "end"
+    },
+    {
+     "key": "unemployment",
+     "unit": "rate",
+     "topic": "unemployment",
+     "by": "end"
+    },
+    {
+     "key": "economy.housing.price",
+     "unit": "index",
+     "topic": "home.price",
+     "by": "end"
+    }
+   ],
+   "path": [
+    "policy_rate",
+    "real_rate",
+    "loan_rate",
+    "unemployment",
+    "inflation"
+   ],
+   "beside": {
+    "case": "volcker",
+    "months": 12,
+    "lines": [
+     {
+      "series": "inflation",
+      "figure": "inflation",
+      "from": "1981-01"
+     },
+     {
+      "series": "policy_rate",
+      "figure": "policy_rate",
+      "from": "1981-01"
+     },
+     {
+      "series": "unemployment",
+      "figure": "unemployment",
+      "from": "1981-01"
+     }
+    ]
+   },
+   "limits": [
+    1,
+    2
+   ],
+   "debates": [
+    1
+   ]
+  },
+  {
+   "id": "nerve",
+   "months": 12,
+   "runs": 3,
+   "choices": [
+    {
+     "id": "hold",
+     "action": "economy.set_rate",
+     "given": {
+      "rate": 0.19
+     }
+    },
+    {
+     "id": "ease",
+     "action": "economy.set_rate",
+     "given": {
+      "rate": 0.03
+     }
+    },
+    {
+     "id": "free"
+    }
+   ],
+   "figures": [
+    {
+     "key": "inflation",
+     "unit": "rate",
+     "topic": "inflation",
+     "by": "end"
+    },
+    {
+     "key": "policy_rate",
+     "unit": "rate",
+     "topic": "policy_rate",
+     "by": "end"
+    },
+    {
+     "key": "unemployment",
+     "unit": "rate",
+     "topic": "unemployment",
+     "by": "end"
+    },
+    {
+     "key": "economy.housing.price",
+     "unit": "index",
+     "topic": "home.price",
+     "by": "end"
+    }
+   ],
+   "path": [
+    "policy_rate",
+    "expected_inflation",
+    "inflation"
+   ],
+   "beside": {
+    "case": "volcker",
+    "months": 12,
+    "lines": [
+     {
+      "series": "inflation",
+      "figure": "inflation",
+      "from": "1982-01"
+     },
+     {
+      "series": "policy_rate",
+      "figure": "policy_rate",
+      "from": "1982-01"
+     },
+     {
+      "series": "unemployment",
+      "figure": "unemployment",
+      "from": "1982-01"
+     }
+    ]
+   },
+   "limits": [
+    3
+   ],
+   "debates": [
+    2
+   ]
+  }
+ ],
+ "limits": 3,
+ "debates": 2,
+ "sandbox": 3
+}

@@ -642,6 +642,23 @@ The log marks every deed in the chronicle with the event `god.deed`, which only 
 
 `lab.report` returns `table` (area → figure → one `{start, mean, spread, average, low, high}` per branch; `mean` is the last month, `average`, `low` and `high` cover the whole period). In a comparison every entry also has `effect`: `{points, average: {value, noise, real}, end: {…}}`. `value` is the mean over the seeds of the difference from the undisturbed world on the same seed (a share, or a difference of rates when `points`), `noise` is the root mean square of the same difference in the placebo, and `real` is true only with at least three seeds, the same sign on each and a value over three times the noise, `curves` (the same areas, `mean` and `spread` month by month), and `only`: events of importance 50 or more whose share of runs differs between branches by more than 0.4. Areas are `world`, the followed countries, `exchanges` (the index of every stock exchange in its own currency) and `currencies` (dollars for one unit). Besides the figures of a state, `world` and every followed state have `made.<industry>` (output a year at start prices: chips, electronics, cars, machinery, electrical goods, medical equipment, aircraft, arms) and `price.<good>` (1 = the price at the start), states have `sector.<sector>` (share prices of the sector, 100 at the start), and `world` has `output` (product at constant prices), `trade`, `trade_real`, `stock` and `fear`. Reports are in `saves/experiments`, with a CSV file beside each (`branch,seed,year,month,area,metric,value`).
 
+## Lessons (`lesson.*`, `crates/ni-server/src/lesson`)
+
+The files are described in [LESSONS.md](LESSONS.md). One lesson can be open; a new or loaded game closes it. It is played in a game of its own in editor mode, so laws need no majority and decisions cost no political capital.
+
+| Method | Result |
+|---|---|
+| `lesson.list` | `[{id, name, about, minutes, start, country, tasks, problem}]`; `problem` says why a lesson cannot be opened |
+| `lesson.open {id, lang}` | prepares the world and starts the game; returns the status of the game. While it works the server pushes `lesson` `{preparing, done, total}` |
+| `lesson.state` | `null` or `{id, name, about, country, at, total, began, since, task, beside, case, limits, debates, sandbox, chosen, acted, ran, track}`. `task` holds the texts, `choices`, `figures`, `path`, `limits` and `debates`; `beside` the lines of the record as `{figure, name, from, points: [[month, value]], source, address, code, fetched}`; `track` the figures month by month since the lesson was opened |
+| `lesson.run {choice}` | after the decision has been made with `action.execute` (nothing is needed for a choice without an action): time runs for the months of the task and the replays start. Progress comes as `turn` and `lab` |
+| `lesson.result` | when `lab` has pushed a `result`: `{branches: [{name, placebo}], runs, months, start, refused, figures: {key: [{curve, spread, effect: {value, noise, real}, points}]}}`, one entry per branch, the first being the world without the decision |
+| `lesson.next` | goes on to the next task from the world as it now is |
+| `lesson.free` | ends the lesson and goes on in the same world with every system awake, in play mode |
+| `lesson.leave` | ends the lesson and stops the replays |
+
+`lab.start` takes two more fields in a plan: `watch`, figures of the probe recorded for the countries followed, and `awake`, the systems that run.
+
 ## Scenarios (`scenario.*`, `save.*`, `crates/ni-server/src/scenario`)
 
 The file format is described in `docs/DATA.md`. Where a method takes a `scenario`, it is an identifier, `{id, mine}` (`mine: true` for the player's folder) or the whole file as an object.

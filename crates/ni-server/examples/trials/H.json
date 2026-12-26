@@ -1,0 +1,619 @@
+{
+ "start": 2000,
+ "seed": 1,
+ "warm": 2,
+ "setup": [],
+ "plan": {
+  "name": "H",
+  "years": 8,
+  "runs": 2,
+  "countries": [
+   "ESP",
+   "GBR",
+   "USA"
+  ],
+  "branches": [
+   {
+    "name": "plain",
+    "steps": []
+   },
+   {
+    "name": "placebo",
+    "placebo": true,
+    "steps": [
+     {
+      "country": "ESP",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "easy credit",
+    "steps": [
+     {
+      "country": "ESP",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "ESP"
+        ]
+       },
+       "policy": "down_payment",
+       "value": 0.0
+      },
+      "after": 0
+     },
+     {
+      "country": "ESP",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "ESP"
+        ]
+       },
+       "policy": "down_payment_guarantee",
+       "value": 1.0
+      },
+      "after": 0
+     },
+     {
+      "country": "ESP",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "ESP"
+        ]
+       },
+       "policy": "mortgage_subsidy",
+       "value": 0.03
+      },
+      "after": 0
+     },
+     {
+      "country": "ESP",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "ESP"
+        ]
+       },
+       "policy": "debt_service_limit",
+       "value": 0.9
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GBR"
+        ]
+       },
+       "policy": "down_payment",
+       "value": 0.0
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GBR"
+        ]
+       },
+       "policy": "down_payment_guarantee",
+       "value": 1.0
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GBR"
+        ]
+       },
+       "policy": "mortgage_subsidy",
+       "value": 0.03
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GBR"
+        ]
+       },
+       "policy": "debt_service_limit",
+       "value": 0.9
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "down_payment",
+       "value": 0.0
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "down_payment_guarantee",
+       "value": 1.0
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "mortgage_subsidy",
+       "value": 0.03
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "debt_service_limit",
+       "value": 0.9
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "easy, then strict after 5 years",
+    "steps": [
+     {
+      "country": "ESP",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "ESP"
+        ]
+       },
+       "policy": "down_payment",
+       "value": 0.0
+      },
+      "after": 0
+     },
+     {
+      "country": "ESP",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "ESP"
+        ]
+       },
+       "policy": "down_payment_guarantee",
+       "value": 1.0
+      },
+      "after": 0
+     },
+     {
+      "country": "ESP",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "ESP"
+        ]
+       },
+       "policy": "mortgage_subsidy",
+       "value": 0.03
+      },
+      "after": 0
+     },
+     {
+      "country": "ESP",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "ESP"
+        ]
+       },
+       "policy": "debt_service_limit",
+       "value": 0.9
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GBR"
+        ]
+       },
+       "policy": "down_payment",
+       "value": 0.0
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GBR"
+        ]
+       },
+       "policy": "down_payment_guarantee",
+       "value": 1.0
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GBR"
+        ]
+       },
+       "policy": "mortgage_subsidy",
+       "value": 0.03
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GBR"
+        ]
+       },
+       "policy": "debt_service_limit",
+       "value": 0.9
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "down_payment",
+       "value": 0.0
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "down_payment_guarantee",
+       "value": 1.0
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "mortgage_subsidy",
+       "value": 0.03
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "debt_service_limit",
+       "value": 0.9
+      },
+      "after": 0
+     },
+     {
+      "country": "ESP",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "ESP"
+        ]
+       },
+       "policy": "down_payment",
+       "value": 0.3
+      },
+      "after": 60
+     },
+     {
+      "country": "ESP",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "ESP"
+        ]
+       },
+       "policy": "down_payment_guarantee",
+       "value": 0.0
+      },
+      "after": 60
+     },
+     {
+      "country": "ESP",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "ESP"
+        ]
+       },
+       "policy": "mortgage_subsidy",
+       "value": 0.0
+      },
+      "after": 60
+     },
+     {
+      "country": "ESP",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "ESP"
+        ]
+       },
+       "policy": "debt_service_limit",
+       "value": 0.3
+      },
+      "after": 60
+     },
+     {
+      "country": "GBR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GBR"
+        ]
+       },
+       "policy": "down_payment",
+       "value": 0.3
+      },
+      "after": 60
+     },
+     {
+      "country": "GBR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GBR"
+        ]
+       },
+       "policy": "down_payment_guarantee",
+       "value": 0.0
+      },
+      "after": 60
+     },
+     {
+      "country": "GBR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GBR"
+        ]
+       },
+       "policy": "mortgage_subsidy",
+       "value": 0.0
+      },
+      "after": 60
+     },
+     {
+      "country": "GBR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GBR"
+        ]
+       },
+       "policy": "debt_service_limit",
+       "value": 0.3
+      },
+      "after": 60
+     },
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "down_payment",
+       "value": 0.3
+      },
+      "after": 60
+     },
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "down_payment_guarantee",
+       "value": 0.0
+      },
+      "after": 60
+     },
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "mortgage_subsidy",
+       "value": 0.0
+      },
+      "after": 60
+     },
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "debt_service_limit",
+       "value": 0.3
+      },
+      "after": 60
+     }
+    ]
+   }
+  ],
+  "watch": [
+   "core.prices",
+   "core.expected_inflation",
+   "core.credibility",
+   "core.loan_rate",
+   "core.real_exchange_rate",
+   "core.reserves_in_months",
+   "core.run_on_the_currency",
+   "core.currency_gap",
+   "core.bank_panic",
+   "core.bank_trust",
+   "core.credit",
+   "core.bank_capital",
+   "core.central_bank_bonds",
+   "core.money",
+   "core.market_access",
+   "core.in_default",
+   "core.empty_shelves",
+   "core.real_wage",
+   "core.balance_to_gdp",
+   "core.debt_to_gdp",
+   "economy.housing.price",
+   "economy.housing.rent_index",
+   "economy.housing.defaults",
+   "economy.overview.uses[investment].value",
+   "economy.budget.revenue_total",
+   "economy.budget.revenue[customs].month",
+   "economy.budget.revenue[income_tax].month"
+  ]
+ }
+}

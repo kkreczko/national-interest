@@ -16,7 +16,7 @@
  "lesson.so_far": "Kraj do tej pory",
  "lesson.so_far.about": "Zatrzymaj wskaźnik na nagłówku, a otworzy się karta: czym jest ta liczba i z czego się dziś składa.",
  "lesson.with_without": "Z decyzją i bez niej",
- "lesson.with_without.about": "Ten sam świat odtworzony {runs} razy, za każdym razem z innymi zdarzeniami losowymi; lata: {years}. Linie to średnie. Odtworzyliśmy też nieszkodliwą ustawę: różnica liczy się dopiero wtedy, gdy jest wyraźnie większa od tego, co ta ustawa zmieniła przez sam przypadek.",
+ "lesson.with_without.about": "Ten sam świat odtworzony {runs} razy, za każdym razem z innymi zdarzeniami losowymi (miesiące: {months}). Linie to średnie. Odtworzyliśmy też nieszkodliwą ustawę: różnica liczy się dopiero wtedy, gdy jest wyraźnie większa od tego, co ta ustawa zmieniła przez sam przypadek.",
  "lesson.mine": "Twoja decyzja",
  "lesson.no_effect": "w tym przebiegu brak wyraźnego skutku",
  "lesson.noise": "sam przypadek: ±{n}",

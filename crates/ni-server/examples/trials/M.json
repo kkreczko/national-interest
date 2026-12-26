@@ -1,0 +1,1366 @@
+{
+ "start": 2027,
+ "seed": 1,
+ "warm": 3,
+ "setup": [],
+ "plan": {
+  "name": "M",
+  "years": 3,
+  "runs": 3,
+  "countries": [
+   "JPN",
+   "GBR",
+   "POL",
+   "TUR"
+  ],
+  "branches": [
+   {
+    "name": "plain",
+    "steps": []
+   },
+   {
+    "name": "placebo",
+    "placebo": true,
+    "steps": [
+     {
+      "country": "JPN",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "TUR",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "print 20% once",
+    "steps": [
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 0
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "print 20% every month for a year",
+    "steps": [
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 0
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 1
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 2
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 3
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 4
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 5
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 6
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 7
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 8
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 9
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 10
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 11
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 1
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 2
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 3
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 4
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 5
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 6
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 7
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 8
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 9
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 10
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 11
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 1
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 2
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 3
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 4
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 5
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 6
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 7
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 8
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 9
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 10
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 11
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 0
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 1
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 2
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 3
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 4
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 5
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 6
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 7
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 8
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 9
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 10
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.2
+      },
+      "after": 11
+     }
+    ]
+   },
+   {
+    "name": "print 5% every month for two years",
+    "steps": [
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 0
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 1
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 2
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 3
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 4
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 5
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 6
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 7
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 8
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 9
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 10
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 11
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 12
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 13
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 14
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 15
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 16
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 17
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 18
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 19
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 20
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 21
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 22
+     },
+     {
+      "country": "JPN",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 23
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 1
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 2
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 3
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 4
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 5
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 6
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 7
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 8
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 9
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 10
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 11
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 12
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 13
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 14
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 15
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 16
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 17
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 18
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 19
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 20
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 21
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 22
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 23
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 1
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 2
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 3
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 4
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 5
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 6
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 7
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 8
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 9
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 10
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 11
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 12
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 13
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 14
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 15
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 16
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 17
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 18
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 19
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 20
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 21
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 22
+     },
+     {
+      "country": "POL",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 23
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 0
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 1
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 2
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 3
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 4
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 5
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 6
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 7
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 8
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 9
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 10
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 11
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 12
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 13
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 14
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 15
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 16
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 17
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 18
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 19
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 20
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 21
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 22
+     },
+     {
+      "country": "TUR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.05
+      },
+      "after": 23
+     }
+    ]
+   },
+   {
+    "name": "bond purchases 20% in a year",
+    "steps": [
+     {
+      "country": "JPN",
+      "action": "economy.bond_program",
+      "params": {
+       "side": "buy",
+       "amount": 0.2,
+       "months": 12
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "economy.bond_program",
+      "params": {
+       "side": "buy",
+       "amount": 0.2,
+       "months": 12
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "economy.bond_program",
+      "params": {
+       "side": "buy",
+       "amount": 0.2,
+       "months": 12
+      },
+      "after": 0
+     },
+     {
+      "country": "TUR",
+      "action": "economy.bond_program",
+      "params": {
+       "side": "buy",
+       "amount": 0.2,
+       "months": 12
+      },
+      "after": 0
+     }
+    ]
+   }
+  ],
+  "watch": [
+   "core.prices",
+   "core.expected_inflation",
+   "core.credibility",
+   "core.loan_rate",
+   "core.real_exchange_rate",
+   "core.reserves_in_months",
+   "core.run_on_the_currency",
+   "core.currency_gap",
+   "core.bank_panic",
+   "core.bank_trust",
+   "core.credit",
+   "core.bank_capital",
+   "core.central_bank_bonds",
+   "core.money",
+   "core.market_access",
+   "core.in_default",
+   "core.empty_shelves",
+   "core.real_wage",
+   "core.balance_to_gdp",
+   "core.debt_to_gdp",
+   "economy.housing.price",
+   "economy.housing.rent_index",
+   "economy.housing.defaults",
+   "economy.overview.uses[investment].value",
+   "economy.budget.revenue_total",
+   "economy.budget.revenue[customs].month",
+   "economy.budget.revenue[income_tax].month"
+  ]
+ }
+}

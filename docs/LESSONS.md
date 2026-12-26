@@ -1,0 +1,50 @@
+# Lessons
+
+A lesson is a prepared world with a narrator: the player takes one real decision at a time, sees what it did, what would have happened without it, and what happened in history. Lessons are data. A new one needs no code.
+
+- `data/lessons/<id>.json`: the lesson. `data/i18n/{pl,en}/lessons_<id>.json`: its texts. `data/lessons/history/<case>.json`: the record it is set beside. Shared names of figures and series: `data/i18n/{pl,en}/lessons.json`.
+- Your own lessons go to the folder `lessons` next to `saves` in the game's data folder. They carry their texts in the field `words`, so one file is enough. A lesson that cannot be played is listed with the reason.
+- Code: `crates/ni-server/src/lesson` (`format.rs` reads and checks, `desk.rs` plays), client `client/ui/lesson`.
+
+## The file
+
+| Field | Meaning |
+|---|---|
+| `format` | 1 |
+| `order`, `minutes` | place on the shelf and the length shown there |
+| `start`, `seed`, `country` | the year of the world (one of the starts of the game), the seed, the state the player runs |
+| `awake` | the systems that run, for example `["economy", "market", "society", "politics"]`; the others sleep and no other state acts. Leave it out for a full world, which is slower and noisier |
+| `setup` | steps that prepare the world: `{action, params, after, country?}`, `after` in months from the start. The action `law` takes `{"text": "…"}`, a law in plain words. God powers (`god.*`) are allowed here |
+| `warm` | months played before the lesson opens |
+| `tasks` | the steps of the lesson, one to eight |
+| `limits`, `debates`, `sandbox` | how many texts of each kind the lesson has |
+| `words` | texts by key, `{"name": {"pl": "…", "en": "…"}}`, for a lesson kept in one file |
+
+A task:
+
+| Field | Meaning |
+|---|---|
+| `id` | short name, used in the keys of its texts |
+| `months`, `runs` | how long time runs after the decision (whole years, at most five) and how many times each branch is replayed. Three runs is the least that can show an effect |
+| `choices` | one to four: `{id, action, fixed, given}`. The form of the action opens with `given` filled in and `fixed` hidden. Without an `action` the choice is to leave things as they are |
+| `figures` | what is drawn: `{key, unit, topic, by, log}`. `key` is a figure of the country (`inflation`, `fx`) or of the probe (`core.prices`, `economy.housing.price`); `unit` is `rate` (a share, shown in percent), `index` (drawn as a multiple of its first value) or `level`; `topic` is the concept whose card explains it; `by` says whether the effect is judged at the `end` or on the `average`; `log` draws a logarithmic scale |
+| `path` | concepts from the decision to the result, shown as a chain; each opens its card |
+| `beside` | `{case, months, lines: [{series, figure, from, label}]}`: series of the record drawn over a figure, with month `from` of history laid on the month of the decision. With a `label` the line is named by the text `line.<label>` of the lesson, so that one series can be shown from two dates |
+| `limits`, `debates` | the numbers of the honesty texts shown after this task |
+
+Texts of a lesson have keys `lesson.<id>.<key>`: `name`, `about`; per task `task.<task>.title`, `.text`, `.after`, and per choice `task.<task>.<choice>.name`, `.about`; `line.<label>`; `limit.<n>`; `debate.<n>.title`, `.one`, `.other`; `sandbox.<n>`. `text`, `after` and `sandbox` may contain links to cards: `[[inflation|prices]]`.
+
+## The record
+
+`{"id": …, "series": [{id, unit, from, every, values, source, address, code, fetched}]}`. `from` is a month (`1922-01`), `every` the step in months, a missing value is `null`. A `rate` is drawn as it is; an `index` or a `level` is divided by its first value in the window, like the figure of the simulation it is laid on. Every series names its source, and the screen shows it. The files of the game are written by `tools/lesson_history.py`; sources and dates are in `data/SOURCES.md`. A number that could not be checked against its source does not go in.
+
+## With and without
+
+- Before each task the world is packed. When the decision has been made, the same months are replayed from there: without the decision, with a placebo (a new national holiday), with the decision, and with the other choices of the task as they are suggested in the file. The replays are an ordinary experiment (`lab.rs`), kept among the experiments of the Tools panel.
+- A difference counts as an effect only by the rule of the experiments: at least three runs, the same sign in all of them, and more than three times what the placebo changed. Otherwise the screen says that there is no clear effect in this run.
+- With the other systems asleep the placebo changes next to nothing, so almost any difference passes this test. It then says that the decision caused the difference inside the model, not that the model is right about its size. That is what the record is for.
+- A lesson never sets an outcome. If the simulation does not show what the lesson is about, the lesson is not built, and what is missing goes to `docs/PLAN.md`.
+
+## Measuring before building
+
+`tools/build.sh run --release -p ni-server --example trials -- <trial.json> <folder> [years] [runs]` prepares one world (`start`, `seed`, `warm`, `setup`), forks it by branch and seed and writes the report of the experiment. `plan` is the plan of `lab.start`, with `watch` (figures of the probe to record) and `awake`. The trials behind the lessons are in `crates/ni-server/examples/trials/`.
