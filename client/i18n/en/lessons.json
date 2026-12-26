@@ -21,6 +21,8 @@
  "lesson.no_effect": "no clear effect in this run",
  "lesson.noise": "chance alone: ±{n}",
  "lesson.times": "{n} times as much",
+ "lesson.beside.named": "Dashed line: {what}",
+ "lesson.closed": "Not open now: {why}",
  "lesson.beside": "Dashed line: {what}, from {from}",
  "lesson.source": "Source: {source}. {code}. Fetched {day}.",
  "lesson.simplified": "What this model simplifies",

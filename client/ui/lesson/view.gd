@@ -47,7 +47,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func pick(id: String) -> bool:
 	for c in _now.task.choices:
-		if c.id == id:
+		if c.id == id and c.closed == null:
 			_take(c)
 			return true
 	return false
@@ -189,7 +189,9 @@ func _choices(t: Dictionary) -> void:
 		var box := Kit.col(6)
 		box.add_child(Kit.para(I18n.pick(c.name), 19, Look.TEXT, Look.caps_bold))
 		box.add_child(Kit.para(I18n.pick(c.about), 15, Look.TEXT_DIM))
-		if _picked == c.id and c.action != null:
+		if c.closed != null:
+			box.add_child(Kit.para(Kit.t("lesson.closed", {"why": I18n.error(str(c.closed))}), 14, Look.AMBER))
+		elif _picked == c.id and c.action != null:
 			var f := ActionForm.create(str(c.action), c.fixed)
 			f.suggest(c.given)
 			f.done.connect(func(_o: Dictionary) -> void: _play(str(c.id)))
@@ -278,7 +280,8 @@ func _figure(f: Dictionary) -> Control:
 	var rows: Array = _result.figures[f.key]
 	var series := {}
 	var paints := {}
-	var share: bool = f.unit != "rate"
+	var laid: bool = _now.beside != null and _now.beside.any(func(l: Dictionary) -> bool: return l.figure == f.key)
+	var share: bool = f.unit == "index" or f.unit == "level" and laid
 	var other := 0
 	for i in rows.size():
 		if _result.branches[i].placebo:
@@ -331,7 +334,8 @@ func _verdict(name: String, row: Dictionary, f: Dictionary) -> Control:
 
 func _source(l: Dictionary, ink: Color) -> Control:
 	var c := Kit.col(0)
-	c.add_child(Kit.para(Kit.t("lesson.beside", {"what": I18n.pick(l.name), "from": I18n.date(int(str(l.from).get_slice("-", 0)) * 12 + int(str(l.from).get_slice("-", 1)) - 1)}), 14, ink))
+	var since := I18n.date(int(str(l.from).get_slice("-", 0)) * 12 + int(str(l.from).get_slice("-", 1)) - 1)
+	c.add_child(Kit.para(Kit.t("lesson.beside.named" if l.named else "lesson.beside", {"what": I18n.pick(l.name), "from": since}), 14, ink))
 	var link := Kit.link(Kit.t("lesson.source", {"source": str(l.source), "code": str(l.code), "day": str(l.fetched)}), func() -> void: OS.shell_open(str(l.address)), 13)
 	link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
