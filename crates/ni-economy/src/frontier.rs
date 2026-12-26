@@ -56,8 +56,17 @@ fn used(w: &World) -> Vec<(f64, Option<f64>)> {
     out
 }
 
+#[derive(Clone, Copy)]
+struct Need<'a> { cargo: Cargo, kt: f64, ends: &'a [u16], room: Option<(&'a [f64], &'a Route)> }
+impl Need<'_> {
+    fn fits(&self, w: &World, e: u32) -> bool {
+        let flow = net::freight(w, self.cargo, self.kt, e);
+        flow <= w.network.edges[e as usize].capacity * net::usable(&w.network.edges[e as usize]) && self.room.is_none_or(|(room, was)| room[e as usize] + if was.edges.contains(&e) { net::bulk(w, was, e) } else { 0.0 } >= flow)
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
-fn search(w: &World, risk: &Risk, g: &Graph, sources: &[u16], from: CountryId, to: Option<CountryId>, p: &Rules, dense: f64, crowd: &[f64], need: Option<(Cargo, f64, &[u16])>) -> (Vec<f64>, Vec<(u16, u32)>) {
+fn search(w: &World, risk: &Risk, g: &Graph, sources: &[u16], from: CountryId, to: Option<CountryId>, p: &Rules, dense: f64, crowd: &[f64], need: Option<Need>) -> (Vec<f64>, Vec<(u16, u32)>) {
     let land = Land { w, regions: w.network.regions };
     let mut dist = vec![f64::INFINITY; g.adj.len()];
     let mut prev = vec![(u16::MAX, u32::MAX); g.adj.len()];
@@ -67,9 +76,9 @@ fn search(w: &World, risk: &Risk, g: &Graph, sources: &[u16], from: CountryId, t
     while let Some(Reverse((k, u))) = heap.pop() {
         let du = dist[u as usize];
         if k > key(du) { continue; }
-        if need.is_some_and(|n| n.2.contains(&u)) { break; }
+        if need.is_some_and(|n| n.ends.contains(&u)) { break; }
         for (v, e, c) in &g.adj[u as usize] {
-            if need.is_some_and(|(k, kt, _)| net::bears(w, k, kt, *e) < 1.0) { continue; }
+            if need.is_some_and(|n| !n.fits(w, *e)) { continue; }
             let Some((_, more)) = land.step(p, from, from, u, *v, dense, crowd) else { continue };
             let nd = du + c + more + to.map_or(0.0, |to| risk.extra(w, *e, from, to).price(w.network.edges[*e as usize].mode, dense));
             if nd + 1e-9 < dist[*v as usize] { dist[*v as usize] = nd; prev[*v as usize] = (u, *e); heap.push(Reverse((key(nd), *v))); }
@@ -78,15 +87,17 @@ fn search(w: &World, risk: &Risk, g: &Graph, sources: &[u16], from: CountryId, t
     (dist, prev)
 }
 
-pub(crate) fn widen(st: &Stat, w: &World, risk: &Risk, kinds: &[Cargo], graphs: &[Graph], routes: &mut [Route], crowd: &[f64]) {
+pub(crate) fn widen(st: &Stat, w: &World, risk: &Risk, kinds: &[Cargo], graphs: &[Graph], routes: &mut [Route], crowd: &[f64], spare: &[f64]) {
     let old = &*routes;
-    let found: Vec<(usize, Vec<u32>, f64)> = old.par_iter().enumerate().filter(|(_, r)| r.load > 0.0 && !r.edges.is_empty() && net::narrowest(w, r, &r.edges) < 1.0).filter_map(|(i, r)| {
+    let found: Vec<(usize, Vec<u32>, f64)> = old.par_iter().enumerate().filter(|(_, r)| r.load > 0.0 && !r.edges.is_empty()).filter_map(|(i, r)| {
+        let was = crate::trade::find_route(&w.trade.routes, r.from, r.cargo, r.to).map(|k| &w.trade.routes[k]).filter(|was| net::pinched(was, spare));
+        if was.is_none() && net::narrowest(w, r, &r.edges) >= 1.0 { return None; }
         let g = &graphs[kinds.iter().position(|k| *k == r.cargo).unwrap_or(0)];
         let p = w.borders.passage(r.from, r.to);
         let ends = net::hubs(st, w.country(r.to), r.cargo, false);
         for part in [1.0, 0.5, 0.25] {
-            if net::narrowest(w, r, &r.edges) >= part { return None; }
-            let (dist, prev) = search(w, risk, g, &net::hubs(st, w.country(r.from), r.cargo, true), r.from, Some(r.to), &p, density(r), crowd, Some((r.cargo, part * net::wanted(r), &ends)));
+            if was.is_none() && net::narrowest(w, r, &r.edges) >= part { return None; }
+            let (dist, prev) = search(w, risk, g, &net::hubs(st, w.country(r.from), r.cargo, true), r.from, Some(r.to), &p, density(r), crowd, Some(Need { cargo: r.cargo, kt: part * net::wanted(r), ends: &ends, room: was.map(|was| (spare, was)) }));
             let end = ends.iter().filter(|h| (**h as usize) < dist.len() && dist[**h as usize].is_finite()).min_by(|a, b| dist[**a as usize].total_cmp(&dist[**b as usize]));
             let Some(mut at) = end.copied() else { continue };
             let mut edges = vec![];

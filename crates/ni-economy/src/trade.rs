@@ -179,8 +179,7 @@ pub fn contract_price(w: &World, from: CountryId, to: CountryId, g: usize) -> Op
 fn ration(w: &World, own: &[f64]) -> Vec<f64> {
     let edges = &w.network.edges;
     let room: Vec<f64> = edges.iter().zip(own).map(|(e, o)| {
-        let hard = if e.narrow || matches!(e.mode, Mode::PipelineOil | Mode::PipelineGas | Mode::Power) { 1.0 } else { 1.4 };
-        let all = e.capacity * net::usable(e) * hard;
+        let all = net::limit(e);
         (all - o).max(0.2 * all)
     }).collect();
     let mut part = vec![1.0f64; edges.len()];
