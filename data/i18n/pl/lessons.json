@@ -55,5 +55,12 @@
  "history.turkey.name": "Turcja 2020–2025",
  "history.turkey.policy_rate": "stopa banku centralnego Turcji",
  "history.turkey.inflation": "inflacja w Turcji",
+ "history.washers.name": "Amerykańskie pralki 2017–2019",
+ "history.washers.machines": "cena pralek i suszarek w Stanach Zjednoczonych",
+ "history.washers.everything": "wszystkie ceny konsumpcyjne w Stanach Zjednoczonych",
+ "history.oil.name": "Szok naftowy 1973 roku",
+ "history.oil.crude": "cena baryłki ropy",
+ "history.oil.inflation": "inflacja w Stanach Zjednoczonych",
+ "history.oil.unemployment": "bezrobocie w Stanach Zjednoczonych",
  "history.turkey.dollar": "kurs dolara w lirach"
 }
