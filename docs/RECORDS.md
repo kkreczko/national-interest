@@ -51,7 +51,7 @@ A line is `{id, about, branch, against, states, figure, unit, take, over, per_gd
 
 ## The verdict
 
-The model's figure is the median over states and seeds. The band is the record widened by the tolerance.
+The model's figure is the median over states and seeds. The band is the record widened by the tolerance. "Due to the decision" is the same figure less the same figure without the decision; where the line asks for a peak or a trough it is the largest difference the decision makes in any month of the window, up or down.
 
 - **passes**: the median is in the band and, unless the line is `steady`, the difference from the plain branch has the sign of the record and is more than three times what the placebo changed.
 - **fails**: anything else that can be judged.

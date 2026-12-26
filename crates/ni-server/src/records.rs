@@ -307,7 +307,14 @@ pub fn judge(data: &GameData, c: &Case, l: &Line, pieces: &[Piece]) -> Result<Ju
             _ => l.per_gdp.map_or(Ok(1.0), |k| path(PLAIN, seed, s, "gdp").map(|v| k * v[0]))?,
         };
         values.push(match &l.against { Some(b) => apart(&l.branch, b, seed, s, &l.figure, &l.take, l.unit)? / per, None => x });
-        let moved = |b: &str| if l.against.is_some() { apart(b, PLAIN, seed, s, &l.figure, &l.take, l.unit) } else {
+        let moved = |b: &str| if l.against.is_some() { apart(b, PLAIN, seed, s, &l.figure, &l.take, l.unit) } else if matches!(l.take.how, How::Rise | How::Fall | How::Highest | How::Lowest) {
+            let (x, y) = (path(b, seed, s, &l.figure)?, path(PLAIN, seed, s, &l.figure)?);
+            let at = |m: usize| gap(x[m], y[m], l.unit);
+            let from = l.take.from as usize;
+            let still = if l.unit == Unit::Times { 1.0 } else { 0.0 };
+            let begun = if matches!(l.take.how, How::Rise | How::Fall) { at(from) } else { still };
+            Ok((from..=l.take.to as usize).map(|m| match l.unit { Unit::Points | Unit::Level => at(m) - begun, Unit::Percent => (1.0 + at(m)) / (1.0 + begun).max(1e-9) - 1.0, Unit::Times => at(m) / begun.max(1e-9) }).fold(still, |a, v| if (v - still).abs() > (a - still).abs() { v } else { a }))
+        } else {
             let of = |b: &str| take(path(b, seed, s, &l.figure)?, &l.take, l.unit).ok_or(format!("{}: {} has no value in the window", l.id, l.figure));
             Ok(match l.unit { Unit::Percent => (1.0 + of(b)?) / (1.0 + of(PLAIN)?).max(1e-9) - 1.0, u => gap(of(b)?, of(PLAIN)?, u) })
         };
