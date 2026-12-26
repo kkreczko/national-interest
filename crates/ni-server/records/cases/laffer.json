@@ -161,7 +161,7 @@
     "to": 36
    },
    "record": {
-    "about": "the most that labour taxes can add to all revenue, at the peak: Germany 14.9%, Spain 10.3%, France 4.6%; beyond the peak it is less",
+    "about": "in a model fitted to data, the most that labour taxes can add to all revenue, at the peak: Germany 14.9%, Spain 10.3%, France 4.6%; beyond the peak it is less",
     "source": "Trabandt, Uhlig, How Do Laffer Curves Differ Across Countries?, Federal Reserve IFDP 1048, 2012, table 5",
     "address": "https://www.federalreserve.gov/pubs/ifdp/2012/1048/ifdp1048.pdf",
     "read": "source",
@@ -186,7 +186,7 @@
     "to": 36
    },
    "record": {
-    "about": "output lost on the way to the peak: Germany 22.0%, Spain 19.3%, France 14.2%, in the long run",
+    "about": "in the same model, output lost on the way to the peak: Germany 22.0%, Spain 19.3%, France 14.2%, in the long run",
     "source": "Trabandt, Uhlig, How Do Laffer Curves Differ Across Countries?, Federal Reserve IFDP 1048, 2012, table 6",
     "address": "https://www.federalreserve.gov/pubs/ifdp/2012/1048/ifdp1048.pdf",
     "read": "source",

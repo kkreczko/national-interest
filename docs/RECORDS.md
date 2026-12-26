@@ -1,0 +1,63 @@
+# Records: the economy beside history
+
+`records` replays recorded cases and prints the model beside the record, with the source of the record and a verdict. It is run before and after a change to the economy. It never tunes anything.
+
+## Use
+
+All commands go through `tools/build.sh run --release -p ni-server --example records --`:
+
+| Command | What it does |
+|---|---|
+| `run <folder> <all or cases> [seconds] [asleep or whole] [threads] [any]` | plays the pieces that are missing in the folder or were made by another build. It starts no piece that would not end within the seconds (270 if not given) and says how many are left; the same command goes on from there. Three or four cases fit in five minutes |
+| `table <folder> [all or cases]` | the table, with every verdict that differs from the one kept in the repository marked |
+| `accept <folder> [all or cases]` | writes the verdicts to `crates/ni-server/records/verdicts.json` |
+| `sources` | where every record comes from, how it was read, and the reason of every tolerance |
+
+After a change to the economy: `run target/records/new argentina`, then `table target/records/new argentina`. A folder belongs to one build of the program; `any` accepts pieces of another build, for work on the verdicts alone, and the table says when builds are mixed. `NI_RECORDS` points to another folder with `cases/` and `verdicts.json`, for a copied program that is run while the tree changes.
+
+A piece is one replay: one case, one branch, one seed. Up to four are played side by side, each on one thread, because the simulation gains little from more threads. Prepared worlds are kept in `worlds/` of the folder.
+
+## A case
+
+`crates/ni-server/records/cases/<id>.json`:
+
+| Field | Meaning |
+|---|---|
+| `id`, `about` | the name of the file and one sentence |
+| `start`, `seed`, `warm`, `setup` | the prepared world: the start of the game, the seed, the months played before the case, and the orders that prepare it, `after` counted from the start |
+| `months`, `seeds`, `states` | length, number of seeds, states in which the case is played at the same time |
+| `settings` | `asleep`: only the economy, the exchange, society and politics take steps and nobody decides; `whole`: every system is awake and governments act. A case may be measured in both |
+| `branches` | the first is `plain` without steps, one is `placebo` (a new national holiday); the others are the treatments, `{id, name, steps}` |
+| `lines` | what is compared |
+
+An order is `{action, params, after, every, times, states, scale, add}`: an ordinary command, a decree or a god power, repeated `times` times every `every` months, in all `states` of the case unless it names its own. `"$state"` in the parameters becomes the state. `scale` and `add` change the present value of a policy (`god.policy`) or of the policy rate (`economy.set_rate`) instead of naming a new one.
+
+A line is `{id, about, branch, against, states, figure, unit, take, record, tolerance, steady}`:
+
+| Field | Meaning |
+|---|---|
+| `figure` | a figure of the state (`inflation`, `fx`), of the probe (`core.real_gdp`, `economy.housing.real_index`), of one good (`good.<id>.price`, `.import_share`, `.unmet`) or a world price (`world.price.<good>`) |
+| `take` | `{how, from, to}` in months: `change`, `rise` (to the highest), `fall` (to the lowest), `at`, `mean`, `highest`, `lowest` |
+| `unit` | `points` for shares, `percent` for a relative change, `times` for a ratio, `level` as it is |
+| `against` | compares with another branch instead of taking the branch alone. The record of an episode is a before and after, so most lines have none |
+| `record` | either `past`: a window of a stored series (`data/lessons/history`), measured in the same way as the model, or typed bounds `low` and `high` with `source`, `address`, `fetched` and `read`: `source` (read there), `summary` (read in somebody else's text) or `memory` |
+| `tolerance` | `times` or `points`, and always `why` |
+| `steady` | the record does not claim that the decision caused the movement, so the verdict does not ask for it |
+
+## The verdict
+
+The model's figure is the median over states and seeds. The band is the record widened by the tolerance.
+
+- **passes**: the median is in the band and, unless the line is `steady`, the difference from the plain branch has the sign of the record and is more than three times what the placebo changed.
+- **fails**: anything else that can be judged.
+- **cannot be judged**: the record was not read at its source, an order was refused, or the edge of the band is nearer than three times the placebo.
+
+Tolerances follow one rule for all episodes, half to double the record, and are not chosen line by line. Where a record is near zero the tolerance is in points and comes from the spread of the same series in calm years. A pass therefore means "the right direction and a comparable size", not a match.
+
+`crates/ni-server/tests/records.rs` replays the cheapest cases and compares the verdicts with `verdicts.json`. A line that is known to fail stands there as failing; when a repair makes it pass, the test fails until the new verdict is accepted.
+
+## What the table does not say
+
+- Most cases are transplanted: the world of 2027 with one feature of the case prepared. The states of the table are not the state of the record.
+- In a sleeping world chance is near zero, so a difference there is always caused by the decision. That says nothing about the size being right.
+- States of one case are played in one world, so they feel each other through trade.

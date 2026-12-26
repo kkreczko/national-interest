@@ -57,7 +57,7 @@ pub struct Piece { pub case: String, pub setting: Setting, pub branch: String, p
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Job { pub case: usize, pub setting: Setting, pub seed: u32, pub branch: usize }
 
-pub fn home() -> PathBuf { Path::new(env!("CARGO_MANIFEST_DIR")).join("records") }
+pub fn home() -> PathBuf { std::env::var_os("NI_RECORDS").map_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("records"), PathBuf::from) }
 fn read<T: serde::de::DeserializeOwned>(at: &Path) -> Result<T, String> { serde_json::from_slice(&fs::read(at).map_err(|e| format!("{}: {e}", at.display()))?).map_err(|e| format!("{}: {e}", at.display())) }
 pub fn cases(at: &Path) -> Result<Vec<Case>, String> {
     let mut files: Vec<PathBuf> = fs::read_dir(at).map_err(|e| format!("{}: {e}", at.display()))?.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "json")).collect();
