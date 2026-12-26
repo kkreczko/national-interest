@@ -601,6 +601,9 @@ Rungs: `calm, threat, alert, test, tactical, counterforce, cities`. `pressure` i
 
 UN mandates: a no-fly zone (`no_fly`) weakens the air force of the country it covers, the more so the stronger the air forces of the countries that backed it. Flights despite the ban cost aircraft and relations (event `military.no_fly`), so under strong surveillance the staff keeps the aircraft on the ground. The mandate `force` lowers the political price of strikes, but not of strikes on cities.
 
+### What the forces need (`military.overview`, `detail.need`)
+Own forces only: `asked` (need of the month, million USD), `ceiling` (`spend_military` as a month's money), `granted` (0-1, the part the government funds), `stake` (share of a year's output accepted above the ceiling because of a war), `classes[{id, text, musd, lasting}]` and `goods[{good, units, lasting}]`, the same need as goods in real units. `lasting` marks a class that is investment (gear, buildings, research) and not running consumption, and in a good says how many of its units are. The need is reckoned every month and is not bought yet: purchases still follow the budget line.
+
 ### State for other modules
 
 `Country.forces` is the full model, and `Country.military` is a summary computed from it every month. Changes written to `military` by an action or by the editor are carried over to the formations right after the action (`on_command`). The air force, navy and arsenal are in `forces.wings`, `fleets`, `stores`, `arsenal`; the picture of a war in `World.warfare`: `waters`, `sieges` (`level` 0–1: what fraction of the country's sea trade is cut off), `gates` (straits), `campaigns`, `wrecks`, `ladders`, `dust` (fallout in regions), `chill` (cooling, already subtracted from `climate.warming`). A blockade and closed straits raise the `damage` of sea edges in `World.network`, and `warfare.cuts` remembers how much to take off when they end.

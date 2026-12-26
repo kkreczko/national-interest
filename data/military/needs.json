@@ -1,0 +1,58 @@
+{
+"people": {"civilians": 0.35, "conscript": 0.15, "front": 1.5, "accrual": 0.18, "support": 0.2, "dead": 0.4, "disabled": 0.5, "hospital": 3.0},
+"kit": {"processed_food": 1200, "meat_dairy": 800, "fruit_veg": 500, "clothing": 560},
+"land": {
+"upkeep": 0.072,
+"goods": {"vehicle_parts": 0.4, "military_vehicles": 0.25, "machinery": 0.15, "electrical_equipment": 0.1, "instruments": 0.1},
+"litres": [4.0, 2.8, 1.5, 1.5, 1.2, 0.0, 0.5, 2.0],
+"peace": [1300, 1300, 1300, 3000, 3000, 0, 5000, 1300],
+"war": [450, 450, 300, 900, 900, 0, 3000, 450],
+"lead": 12
+},
+"air": {
+"upkeep": [2.9, 2.9, 18.2, 4.9, 4.9, 5.4, 0.57, 2.3],
+"goods": {"aircraft": 0.6, "instruments": 0.2, "electrical_equipment": 0.1, "machinery": 0.1},
+"tonnes": [2.4, 2.4, 10.0, 5.0, 3.0, 5.0, 0.05, 0.4],
+"peace": [170, 170, 250, 400, 400, 400, 500, 200],
+"war": [18, 18, 10, 45, 60, 60, 60, 25],
+"life": [32, 32, 50, 40, 40, 50, 15, 35],
+"lead": 36
+},
+"sea": {
+"upkeep": [86, 56, 13.3, 18.3, 12, 3.2],
+"goods": {"warships": 0.4, "machinery": 0.35, "electrical_equipment": 0.15, "instruments": 0.1},
+"tonnes": [0, 0, 1500, 8000, 6000, 700],
+"peace": 0.35, "war": 0.9,
+"life": [50, 38, 32, 40, 40, 30]
+},
+"rounds": {"month": 5000, "drill": 2900, "price": 0.004, "reserve": 12},
+"stores": {"life": 20, "lead": 24},
+"estate": {"per_head": 0.55, "life": 67},
+"research": {"USA": 0.00285, "KOR": 0.00162, "GBR": 0.00079, "DEU": 0.00036, "FRA": 0.00048, "TUR": 0.00061, "JPN": 0.00023, "POL": 0.00034, "AUS": 0.0003, "CAN": 0.00011},
+"sources": {
+"read": {
+"people.accrual": "CRS RL34751 (normal cost 32.3% of basic pay, High-3, FY2017) times basic pay as a share of regular compensation, CRS IF10532 (49,965 of 89,148 USD, E-5, 2026)",
+"people.support": "CBO, The U.S. Military's Force Structure, 2016: overhead beyond pay, less the pay of civilians counted apart, in average wages",
+"people.dead": "ILO Convention 102, schedule to part XI: survivors 40%",
+"people.disabled": "ILO Convention 102, schedule to part XI: invalidity after injury 50%",
+"land.upkeep": "CBO 2016: cost of an armoured and a Stryker brigade less 90 thousand USD a head and less fuel, over the value of the brigade's gear in arms.json",
+"air.upkeep": "CBO 2016, F-16, B-1, C-17, KC-135 and MQ-9 squadrons and the aviation brigade less 90 thousand USD a head, times 1.18 for prices of 2022; the MQ-9 scaled by price to the drone of air.json",
+"sea.upkeep": "CBO 2016, CVN, SSN, DDG-51, amphibious ship and LCS less 90 thousand USD a head, times 1.18, scaled by the price of the class in navy.json to the ship's price in CBO's analysis of the 2020 shipbuilding plan",
+"sea.life": "CBO, analysis of the 2020 shipbuilding plan: carriers 50, attack submarines 42, destroyers 35-45 years; the rest estimated around it",
+"sea.tonnes.escort": "CRS RL33360: 2,400 barrels are 3.9% of what a DDG-51 burns in a year",
+"rounds.month": "Estonian Foreign Intelligence Service, 2026: Russia fires 10-15 thousand rounds a day; divided by the brigade-months the game's Russia fires a month at the start of 2027 (examples/need.rs)",
+"research": "CRS R45441: government defence research and development 2017, over output"
+},
+"second_hand": {
+"land.litres.tanks": "POGO, 1.71 gallons a mile for the M1",
+"land.peace.tanks": "US Army budget summary FY2004, 809-858 live miles a year",
+"air.tonnes": "press figures, 800 gallons an hour for the F-16, 3,300 for the B-52",
+"air.peace.fighter": "King's College London: about 20,500 hours a year on 120 Typhoons",
+"rounds.drill": "West Point MWI: 14,000 rounds of 155 mm a month before the expansion, over about 58 brigades",
+"rounds.price": "West Point MWI: about 4,000 USD for a NATO 155 mm round",
+"estate.per_head": "GAO, plant replacement value of about 1.3 trillion USD in 2019, over soldiers, reservists and civilians, times 1.2",
+"estate.life": "US Department of Defense goal of a 67-year recapitalisation cycle"
+},
+"estimate": ["people.civilians", "people.conscript", "people.front", "people.hospital", "kit", "land.goods", "land.litres of other gear", "land.peace of other gear", "land.war", "land.lead", "air.goods", "air.tonnes of other aircraft", "air.peace of other aircraft", "air.war", "air.life", "air.lead", "sea.goods", "sea.tonnes of other ships", "sea.peace", "sea.war", "rounds.reserve", "stores", "price level 1.18"]
+}
+}

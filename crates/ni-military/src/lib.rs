@@ -6,6 +6,7 @@ pub mod book;
 pub mod field;
 mod front;
 pub mod kit;
+pub mod need;
 pub mod nuclear;
 mod occupy;
 mod orders;
@@ -59,6 +60,7 @@ fn setup(w: &mut World, ctx: &Ctx) {
     let calm = std::mem::replace(&mut w.climate.calm, true); staff::plan(w, &b); w.climate.calm = calm;
     for i in 0..w.warfare.occupations.len() { let o = &w.warfare.occupations[i]; let v = occupy::wanted(w, o); w.warfare.occupations[i].wanted = v; }
     publish(w, &b);
+    need::month(w, ctx.data, &b);
 }
 
 impl System for MilitarySystem {
@@ -70,6 +72,7 @@ impl System for MilitarySystem {
         let b = book(ctx.data);
         let busy: Vec<bool> = w.slots().map(|c| fights(w, c).next().is_some()).collect();
         let year = w.date.year();
+        need::month(w, ctx.data, &b);
         w.countries.par_iter_mut().zip(busy).for_each(|(c, fighting)| { let a = upkeep::Around { fighting, year }; upkeep::country(c, ctx.data, &b, &a); arsenal::month(c, ctx.data, &b, &a); });
         let today = w.date;
         for c in &mut w.countries { arsenal::yard(c, today); }

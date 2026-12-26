@@ -49,6 +49,8 @@ pub fn publish(c: &mut Country, b: &Book, away: f64) {
     f.seen = snapshot(m);
 }
 
+pub fn level(funding: f64) -> f64 { ((funding - 0.55) / 0.45).clamp(0.0, 1.0) }
+
 pub fn wanted(c: &Country, d: &GameData) -> f64 {
     let m = &c.military;
     let share = c.policies[d.policy("spend_military").i()];
