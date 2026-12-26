@@ -57,7 +57,7 @@ impl System for SocietySystem {
             });
             opinion::init(c, base, stance(ctx.data, &c.policies));
             demography::init(c, ctx.data, d, &p, w.date);
-            demography::anchor(c, &p);
+            demography::anchor(c, &p, prison_rules(ctx.data));
             opinion::month(c, ctx, &p, &[], &calm, c.regions.iter().any(|r| r.damage > 0.2));
         }
         faith::init(w, ctx.data, &p);
@@ -85,7 +85,7 @@ impl System for SocietySystem {
         let events: Vec<Vec<Event>> = w.countries.par_iter_mut().map(|c| {
             let i = c.id.i();
             let sway = info.sway(c.id).unwrap_or(&calm);
-            demography::month(c, &p);
+            demography::month(c, &p, prison_rules(ctx.data));
             let mut out = faith::month(c, ctx, &p, now, at_war[i], sway.all(Feel::Tension));
             out.extend(scourge::month(c, ctx, &around, now, gifts[i], &ended));
             let germs = scourge::germs(c);
@@ -118,18 +118,18 @@ impl System for SocietySystem {
         all.extend(amnesty::defs());
         all
     }
-    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { match cmd.action.as_str() { x if care::ACTIONS.contains(&x) => care::preview(w, ctx, cmd), amnesty::ACTION => amnesty::preview(w, cmd), "society.clergy" | "society.sponsor" => faith::preview(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::preview(w, ctx, cmd), "society.refugees" => refuge::preview(w, ctx, cmd), _ => unrest::preview(w, ctx, cmd) } }
-    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { match cmd.action.as_str() { x if care::ACTIONS.contains(&x) => care::apply(w, ctx, cmd), amnesty::ACTION => amnesty::apply(w, cmd), "society.clergy" | "society.sponsor" => faith::apply(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::apply(w, ctx, cmd), "society.refugees" => refuge::apply(w, ctx, cmd), _ => unrest::apply(w, ctx, cmd) } }
+    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { match cmd.action.as_str() { x if care::ACTIONS.contains(&x) => care::preview(w, ctx, cmd), amnesty::ACTION => amnesty::preview(w, ctx.data, cmd), "society.clergy" | "society.sponsor" => faith::preview(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::preview(w, ctx, cmd), "society.refugees" => refuge::preview(w, ctx, cmd), _ => unrest::preview(w, ctx, cmd) } }
+    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { match cmd.action.as_str() { x if care::ACTIONS.contains(&x) => care::apply(w, ctx, cmd), amnesty::ACTION => amnesty::apply(w, ctx.data, cmd), "society.clergy" | "society.sponsor" => faith::apply(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::apply(w, ctx, cmd), "society.refugees" => refuge::apply(w, ctx, cmd), _ => unrest::apply(w, ctx, cmd) } }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> {
         let mut all = unrest::candidates(w, actor);
         all.extend(faith::candidates(w, ctx, actor));
         all.extend(plague::candidates(w, ctx, actor));
         all.extend(care::candidates(w, actor));
-        all.extend(amnesty::candidates(w, actor));
+        all.extend(amnesty::candidates(w, ctx.data, actor));
         all.extend(refuge::candidates(w, ctx, actor));
         all
     }
-    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { amnesty::card(w, ask).or_else(|| card::card(w, ctx, ask)) }
+    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { amnesty::card(w, ctx.data, ask).or_else(|| card::card(w, ctx, ask)) }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { opinion::exposure(w, ctx, actor, ops) }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
         let c = params["country"].as_str().and_then(|k| ctx.data.find_country(k)).or_else(|| params["country"].as_u64().filter(|i| (*i as usize) < w.countries.len()).map(|i| CountryId(i as u16))).or(v.country);
@@ -139,7 +139,7 @@ impl System for SocietySystem {
             ("faith", Some(c)) => Ok(faith::overview(w, ctx, w.country(c), v)),
             ("health", Some(c)) => Ok(plague::overview(w, ctx, w.country(c), v)),
             ("generations", Some(c)) => Ok(cohorts::overview(w, ctx, w.country(c))),
-            ("prisons", Some(c)) => Ok(amnesty::view(w, w.country(c))),
+            ("prisons", Some(c)) => Ok(amnesty::view(w, ctx.data, w.country(c))),
             ("refuge", Some(c)) => Ok(refuge::overview(w, ctx, w.country(c))),
             ("overview" | "population" | "faith" | "health" | "generations" | "prisons" | "refuge", None) => Err("choose a country".into()),
             _ => return None,

@@ -1,4 +1,4 @@
-use crate::{args, data::GameData, ids::*, model::{Access, Bar, BorderOrder, Date, Event, FREED, Funding, LifeStatus, Ownership, Penalty, Phase, Provider, Regime, Rule, World}, statute};
+use crate::{args, data::GameData, ids::*, model::{Access, Bar, BorderOrder, Date, Event, FREED, Funding, LifeStatus, Ownership, Penalty, Phase, Provider, Regime, Rule, World, prison_rules}, statute};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -161,22 +161,23 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
         let LawOp::Border { country, matter, level, rate, quota } = op else { continue };
         if let Ok(o) = w.border_law(data, c, country.as_deref(), matter, level, *rate, *quota) { if o.level != Bar::Open || w.borders.get(o.by, o.on, o.matter).is_some() { w.order_border(BorderOrder { cause: Some(cause), ..o }, "law"); } }
     }
-    for op in ops { if let LawOp::Amnesty { who, share, months } = op { amnesty(w, c, who, *share, *months, cause); } }
+    for op in ops { if let LawOp::Amnesty { who, share, months } = op { amnesty(w, data, c, who, *share, *months, cause); } }
     undo.reverse();
     undo
 }
 
-pub fn amnesty(w: &mut World, c: CountryId, who: &str, share: f64, months: i32, cause: CauseId) -> f64 {
+pub fn amnesty(w: &mut World, data: &GameData, c: CountryId, who: &str, share: f64, months: i32, cause: CauseId) -> f64 {
+    let r = prison_rules(data);
     let now = w.date;
     let home = EntityRef::Country(c);
     let people = w.country(c).population();
     let before = w.country(c).society.prisons.total();
-    let freed = w.country_mut(c).society.prisons.free(who, share, months, now);
-    let named: Vec<PersonId> = if (who == "political" || who == "all" && months == 0) && share > 0.5 { w.people.iter().filter(|p| p.country == c && p.status == LifeStatus::Arrested).map(|p| p.id).collect() } else { vec![] };
+    let freed = w.country_mut(c).society.prisons.free(r, who, share, months, now);
+    let named: Vec<PersonId> = if (who == "political" || who == "all" && months == 0) && share > r.named_share { w.people.iter().filter(|p| p.country == c && p.status == LifeStatus::Arrested).map(|p| p.id).collect() } else { vec![] };
     for id in &named { w.person_mut(*id).status = LifeStatus::Active; }
     let part = freed / before.max(1e-9);
     if freed > 1e-9 {
-        let mut e = Event::new("society.amnesty", 26.0 + 40.0 * part.min(1.0)).country(c).entity(home).cause(cause).args(args! {"country" => home, "who" => format!("#freed.{who}"), "freed" => (freed * people / 100.0).round(), "share" => (part * 100.0).round()});
+        let mut e = Event::new("society.amnesty", r.news_amnesty[0] + r.news_amnesty[1] * part.min(1.0)).country(c).entity(home).cause(cause).args(args! {"country" => home, "who" => format!("#freed.{who}"), "freed" => (freed * people / 100.0).round(), "share" => (part * 100.0).round()});
         if let Some(id) = named.first() { e = e.entity(EntityRef::Person(*id)); }
         w.emit(e);
     }

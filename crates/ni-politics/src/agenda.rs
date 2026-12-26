@@ -116,9 +116,10 @@ pub fn ideas(w: &World, data: &GameData, c: CountryId, views: &Views, party: Opt
         let score = weight * 1.6 * sense + ideology * (1.4 - 0.6 * sense) - laws::fiscal(co, data, &ops) * 40.0 * tight * (0.3 + 0.7 * sense);
         out.push(Idea { ops, score, issue: issue.map(|x| x.0.clone()), weight, ideology, policy: p });
     };
-    let full = ("issue.prisons".to_string(), 0.5 * co.society.prisons.tension().min(1.0));
+    let r = prison_rules(data);
+    let full = ("issue.prisons".to_string(), r.agenda[0] * co.society.prisons.tension(r).min(1.0));
     let fear = co.society.issues.iter().find(|i| i.0.trim_start_matches("issue.") == "crime").map_or(0.0, |i| i.1);
-    if co.society.prisons.ready && full.1 > 0.05 && full.1 > fear { if let Some(p) = data.find_policy("sentencing") { push(p, -0.2, Some(&full)); } }
+    if co.society.prisons.ready && full.1 > r.agenda[1] && full.1 > fear { if let Some(p) = data.find_policy("sentencing") { push(p, r.agenda[2], Some(&full)); } }
     for i in &co.society.issues { for (k, by) in remedies(&i.0) { if let Some(p) = data.find_policy(k) { push(p, *by, Some(i)); } } }
     if tight > 0.1 {
         let deficit = ("issue.deficit".to_string(), tight);

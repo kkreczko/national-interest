@@ -13,7 +13,7 @@ fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
 fn c<'a>(e: &'a Engine, k: &str) -> &'a Country { e.world.country(id(k)) }
 fn months(e: &mut Engine, n: u32) { for _ in 0..n { e.step_month(&[]); } }
 fn grow(before: f64, after: f64) -> f64 { after / before - 1.0 }
-fn release(e: &mut Engine, k: &str, who: &str, share: f64, term: i32) { let cause = e.world.cause(None, "cause.amnesty", args! {}, false); ni_core::laws::amnesty(&mut e.world, id(k), who, share, term, cause); }
+fn release(e: &mut Engine, k: &str, who: &str, share: f64, term: i32) { let cause = e.world.cause(None, "cause.amnesty", args! {}, false); ni_core::laws::amnesty(&mut e.world, &data(), id(k), who, share, term, cause); }
 
 #[test]
 fn the_start_agrees_with_the_record_and_holds() {
@@ -60,7 +60,7 @@ fn a_release_raises_crime_like_the_italian_pardon() {
 
 #[test]
 fn harsher_sentences_fill_the_cells_and_barely_deter() {
-    let run = |up: f64, k: &str| { let mut e = engine(4); months(&mut e, 2); let i = data().policy("sentencing").i(); let v = c(&e, k).policies[i]; e.world.country_mut(id(k)).policies[i] = (v + up).min(1.0); let mut path = vec![]; for _ in 0..180 { months(&mut e, 1); let x = c(&e, k); path.push((x.society.crime, x.society.prisons.total(), prison::cost(&x.society.prisons), x.society.prisons.crowd())); } path };
+    let run = |up: f64, k: &str| { let mut e = engine(4); months(&mut e, 2); let i = data().policy("sentencing").i(); let v = c(&e, k).policies[i]; e.world.country_mut(id(k)).policies[i] = (v + up).min(1.0); let mut path = vec![]; for _ in 0..180 { months(&mut e, 1); let x = c(&e, k); path.push((x.society.crime, x.society.prisons.total(), prison::cost(&x.society.prisons, prison_rules(&data())), x.society.prisons.crowd())); } path };
     for k in ["POL", "FRA"] {
         let (calm, hard) = (run(0.0, k), run(0.2, k));
         for m in [11, 59, 179] { println!("{k} month {}: crime {:+.2}%, inmates {:+.1}%, cost {:+.1}%, occupancy {:.2} against {:.2}", m + 1, 100.0 * grow(calm[m].0, hard[m].0), 100.0 * grow(calm[m].1, hard[m].1), 100.0 * grow(calm[m].2, hard[m].2), hard[m].3, calm[m].3); }
@@ -84,4 +84,21 @@ fn full_cells_riot_and_spread_disease() {
     println!("riots POL {} ESP {}; tuberculosis {:.2} against {:.2} at the start and {:.2} without crowding", c(&e, "POL").society.prisons.riots, c(&e, "ESP").society.prisons.riots, tb(&e), before, tb(&calm));
     assert!(c(&e, "POL").society.prisons.riots > 0 && c(&calm, "POL").society.prisons.riots == 0);
     assert!(tb(&e) > tb(&calm));
+}
+
+#[test]
+fn every_rule_of_the_prisons_has_one_mark() {
+    let v = data().extra("society/prison_rules.json").unwrap();
+    let mut marked: Vec<String> = vec![];
+    for (mark, list) in v["sources"].as_object().unwrap() {
+        assert!(["read", "fitted", "physical", "estimate"].contains(&mark.as_str()), "{mark}");
+        let keys: Vec<String> = list.as_object().unwrap().keys().flat_map(|k| k.split(',').map(|k| k.trim().to_string()).collect::<Vec<_>>()).collect();
+        println!("{mark}: {} rules, {} numbers", keys.len(), keys.iter().map(|k| v[k].as_array().map_or(1, Vec::len)).sum::<usize>());
+        if mark != "estimate" { assert!(list.as_object().unwrap().values().all(|x| x.as_str().is_some_and(|x| !x.is_empty())), "{mark} without a source"); }
+        marked.extend(keys);
+    }
+    let mut keys: Vec<String> = v.as_object().unwrap().keys().filter(|k| *k != "sources").cloned().collect();
+    marked.sort();
+    keys.sort();
+    assert_eq!(marked, keys);
 }

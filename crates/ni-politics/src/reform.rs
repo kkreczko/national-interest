@@ -225,14 +225,13 @@ pub fn brick(c: &Country, data: &GameData, x: &Crowd, op: &LawOp, age: Option<i3
         LawOp::Amnesty { who, share, months } => if age.is_none() {
             let p = &c.society.prisons;
             let (held, wait) = p.touched(who, *share, *months);
-            let risky: f64 = (0..5).map(|k| (held[k] + wait[k]) * HARM[k]).sum();
+            let r = prison_rules(data);
             let gone: f64 = held.iter().chain(&wait).sum();
-            let more = c.society.crime * (ni_core::model::spared(p.dangerous()) - ni_core::model::spared(p.dangerous() - risky)).exp_m1();
+            let more = c.society.crime * (r.spared(p.dangerous(r)) - r.spared(p.dangerous(r) - r.risky(&held, &wait))).exp_m1();
             out.add("crime", more);
-            out.yearly = 0.4 * p.price * gone * 1e-5 * x.gdp;
-            let fear = -(1.2 * more + 0.05 * held[0] / p.held[0].max(1e-9)).min(0.25);
-            let glad = 0.05 * (held[4] / p.held[4].max(1e-9)) * f64::from(p.held[4] > 0.5);
-            for k in 0..10 { out.mood[k] = fear * [1.0, 1.0, 1.0, 1.1, 0.7, 1.0, 1.2, 0.5, 1.4, 0.6][k] + glad * [0.8, 0.5, 0.8, 1.0, 1.6, 0.6, 0.8, 1.8, 0.4, 0.8][k]; }
+            out.yearly = (1.0 - r.fixed) * p.price * gone * 1e-5 * x.gdp;
+            let (fear, glad) = r.feeling(p, more, &held);
+            for k in 0..10 { out.mood[k] = fear * r.fear_groups[k] + glad * r.glad_groups[k]; }
         },
         LawOp::Declaration { on: true, .. } => { let k = age.map_or(1.0, |a| (-(a.max(0) as f64) / 8.0).exp()); for (g, v) in [(1, 0.01), (8, 0.012), (4, -0.004), (0, 0.005)] { out.mood[g] = v * k; } }
         _ => {}

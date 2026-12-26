@@ -281,7 +281,7 @@ pub fn size(c: &Country, data: &GameData, ops: &[LawOp]) -> f64 {
         LawOp::IndustryRule { rule, compensation, .. } => match rule { Rule::State | Rule::Monopoly => 0.5 + 0.5 * (1.0 - compensation), Rule::Closed => 0.6, Rule::Private => 0.35, Rule::Normal => 0.1, _ => 0.2 },
         LawOp::Ban { subject, penalty, .. } => 0.15 + 0.45 * data.book.matter("ban", subject).map_or(0.5, |m| m.demand) + 0.2 * (penalty.weight() - 0.35).max(0.0),
         LawOp::Limit { matter, .. } => data.book.matter("limit", matter).map_or(0.2, |m| 0.08 + 0.35 * axis_norm(&m.axes)),
-        LawOp::Levy { .. } | LawOp::Benefit { .. } => 0.1, LawOp::Declaration { .. } => 0.04, LawOp::Amnesty { who, share, months } => { let x = &c.society.prisons; let (held, wait) = x.touched(who, *share, *months); 0.08 + 0.5 * (held.iter().chain(&wait).sum::<f64>() / x.total().max(1e-9)).min(1.0) }
+        LawOp::Levy { .. } | LawOp::Benefit { .. } => 0.1, LawOp::Declaration { .. } => 0.04, LawOp::Amnesty { who, share, months } => { let x = &c.society.prisons; let (held, wait) = x.touched(who, *share, *months); let r = prison_rules(data); r.size[0] + r.size[1] * (held.iter().chain(&wait).sum::<f64>() / x.total().max(1e-9)).min(1.0) }
     }).sum();
     let shock = reform::outlooks(c, data, ops);
     let other = other + reform::chaos(&shock) * 1.2 + (shock.yearly.abs() / c.econ.m.gdp.max(1.0) * 14.0).min(0.9);

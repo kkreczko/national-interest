@@ -72,7 +72,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, a: &Around, now: Date, gifts: f64, ende
     let births = c.regions.iter().map(|r| r.pop.births_y).sum::<f64>() / people;
     let old = c.regions.iter().map(|r| r.pop.aged(65, 85)).sum::<f64>() / people;
     let (rules, doubt) = (c.institutions.effect("vaccines"), c.society.response.doubt);
-    let (lock, cells) = (c.society.response.lockdown, crate::prison::germs(c));
+    let (lock, cells) = (c.society.response.lockdown, crate::prison::germs(c, prison_rules(ctx.data)));
     let strike = (1.0 + 0.12 * (a.warming - 1.3)).clamp(0.6, 1.4);
     let mut rng = ctx.rng("society.known", c.id.0 as u64);
     let b = &c.society.ills.body;
