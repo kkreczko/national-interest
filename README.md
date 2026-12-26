@@ -17,6 +17,7 @@ The game is played in Polish or English; the language can be switched in the set
 - **War on a front and war inside states**: formations, supply, air force, navy, nuclear weapons, and insurgents, militias and cartels with causes of their own.
 - **A reason for everything.** Rest the pointer on any figure and see what it is made of, what moved it and what you can do about it.
 - **God mode and experiments.** Reach into the world as an observer, or run the same world many times with and without an intervention and compare.
+- **Lessons in economics** played inside the simulation: take one decision, then see what it did, what would have happened without it, and what happened in history.
 - **Scenarios** that start from a changed world, an editor to make your own, a code to share them, and a language model that drafts one from a question.
 
 ## Contents
@@ -30,6 +31,7 @@ The game is played in Polish or English; the language can be switched in the set
 - [Playing god](#playing-god)
 - [Historical starts](#historical-starts)
 - [Scenarios](#scenarios)
+- [Lessons in economics](#lessons-in-economics)
 - [Sound and music](#sound-and-music)
 - [Language models](#language-models)
 - [For developers](#for-developers)
@@ -257,6 +259,20 @@ target/shared/release/examples/programs razem 60 1
 ```
 
 The arguments are the programme id (`razem`, `konfederacja`, `korona`, `korwin`, `mem`), the number of months and the random seed. You can also paste any programme of your own into Law → Programme in an ordinary game.
+
+## Lessons in economics
+
+**Lessons** in the main menu are short cases played in the simulation itself, about ten minutes each. You run a prepared country and take one real decision at a time through the same form the game uses. The same months are then replayed without your decision, with a harmless law and with the other choices, and the lines are drawn together, with the historical record laid over them and its source named.
+
+![A lesson: the tariff on appliances beside the washing machines of 2018](docs/screenshots/lesson.jpg)
+
+- **Printing money**: money for the budget against purchases of bonds, beside the United States after 2009 and after 2020.
+- **Stopping inflation**: a rate of 19 per cent and what it costs in jobs, beside 1981.
+- **The rate that had to be defended**: a fixed exchange rate that is too strong, beside the pound in 1992.
+- **When the banks fall**: a rescue, or none, in 2008.
+- **Who pays a tariff**: a tariff on appliances and on everything, beside the washing machines of 2018.
+
+Each lesson ends with what the model simplifies and where economists disagree, and you can keep playing its world as an ordinary game. A lesson never sets an outcome: eight more cases (Argentina's currency board, Greek debt, price caps, Poland in 1990, the oil shock of 1973, a housing bust, the Laffer curve, the minimum wage) are not offered, because the economy does not reproduce them well enough yet. After a decision the replays take a minute or more. Lessons are data, and the format is in [docs/LESSONS.md](docs/LESSONS.md).
 
 ## Sound and music
 
