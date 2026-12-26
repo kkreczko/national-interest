@@ -1,0 +1,203 @@
+{
+ "format": 1,
+ "order": 5,
+ "minutes": 12,
+ "start": 2027,
+ "seed": 1,
+ "country": "USA",
+ "awake": [
+  "economy",
+  "market",
+  "society",
+  "politics"
+ ],
+ "warm": 6,
+ "setup": [],
+ "tasks": [
+  {
+   "id": "wall",
+   "months": 12,
+   "runs": 3,
+   "choices": [
+    {
+     "id": "machines",
+     "action": "politics.decree",
+     "fixed": {
+      "ops": [
+       {
+        "op": "tariff",
+        "country": null,
+        "good": "appliances",
+        "rate": 0.25
+       }
+      ]
+     }
+    },
+    {
+     "id": "everything",
+     "action": "politics.decree",
+     "fixed": {
+      "ops": [
+       {
+        "op": "tariff",
+        "country": null,
+        "good": null,
+        "rate": 0.25
+       }
+      ]
+     }
+    },
+    {
+     "id": "wait"
+    }
+   ],
+   "figures": [
+    {
+     "key": "good.appliances.price",
+     "unit": "index",
+     "topic": "good.price/appliances",
+     "by": "end"
+    },
+    {
+     "key": "good.appliances.import_share",
+     "unit": "rate",
+     "topic": "good.import_share/appliances",
+     "by": "end"
+    },
+    {
+     "key": "core.prices",
+     "unit": "index",
+     "topic": "inflation",
+     "by": "end"
+    },
+    {
+     "key": "core.real_wage",
+     "unit": "index",
+     "topic": "real_wage",
+     "by": "end"
+    },
+    {
+     "key": "unemployment",
+     "unit": "rate",
+     "topic": "unemployment",
+     "by": "end"
+    }
+   ],
+   "path": [
+    "good.price",
+    "inflation",
+    "real_wage",
+    "unemployment"
+   ],
+   "beside": {
+    "case": "washers",
+    "months": 12,
+    "lines": [
+     {
+      "series": "machines",
+      "figure": "good.appliances.price",
+      "from": "2018-01"
+     }
+    ]
+   },
+   "limits": [
+    1,
+    2
+   ],
+   "debates": [
+    1
+   ]
+  },
+  {
+   "id": "bill",
+   "months": 24,
+   "runs": 3,
+   "choices": [
+    {
+     "id": "higher",
+     "action": "politics.decree",
+     "fixed": {
+      "ops": [
+       {
+        "op": "tariff",
+        "country": null,
+        "good": null,
+        "rate": 0.5
+       }
+      ]
+     }
+    },
+    {
+     "id": "open",
+     "action": "politics.decree",
+     "fixed": {
+      "ops": [
+       {
+        "op": "tariff",
+        "country": null,
+        "good": null,
+        "rate": 0.0
+       },
+       {
+        "op": "tariff",
+        "country": null,
+        "good": "appliances",
+        "rate": 0.0
+       }
+      ]
+     }
+    },
+    {
+     "id": "wait"
+    }
+   ],
+   "figures": [
+    {
+     "key": "core.prices",
+     "unit": "index",
+     "topic": "inflation",
+     "by": "end"
+    },
+    {
+     "key": "core.real_wage",
+     "unit": "index",
+     "topic": "real_wage",
+     "by": "end"
+    },
+    {
+     "key": "economy.budget.revenue[customs].month",
+     "unit": "index",
+     "topic": "revenue",
+     "by": "end"
+    },
+    {
+     "key": "growth",
+     "unit": "rate",
+     "topic": "growth",
+     "by": "end"
+    },
+    {
+     "key": "unemployment",
+     "unit": "rate",
+     "topic": "unemployment",
+     "by": "end"
+    }
+   ],
+   "path": [
+    "inflation",
+    "real_wage",
+    "growth",
+    "unemployment"
+   ],
+   "limits": [
+    3
+   ],
+   "debates": [
+    2
+   ]
+  }
+ ],
+ "limits": 3,
+ "debates": 2,
+ "sandbox": 3
+}

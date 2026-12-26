@@ -42,6 +42,12 @@ fn emptiness(c: &Country) -> f64 {
 pub fn pick(e: &Engine, c: CountryId, keys: &[String]) -> Figures {
     let mut all = core(e, c);
     for view in VIEWS { if keys.iter().any(|k| k.starts_with(view)) && let Ok(v) = e.query(Viewer { country: Some(c), omniscient: true }, view, &json!({})) { flatten(view, &v, 0, &mut all); } }
+    let x = &e.world.country(c).econ;
+    for k in keys.iter().filter(|k| k.starts_with("good.")) {
+        let Some((g, what)) = k[5..].split_once('.').and_then(|(g, w)| Some((e.data.find_good(g)?.i(), w))) else { continue };
+        let v = match what { "price" => x.price[g], "import_share" => x.x.mu[g], _ => continue };
+        all.insert(k.clone(), v);
+    }
     keys.iter().map(|k| (k.clone(), all.get(k).copied().unwrap_or(0.0))).collect()
 }
 

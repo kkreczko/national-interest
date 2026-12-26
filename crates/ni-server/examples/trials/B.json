@@ -1,0 +1,246 @@
+{
+ "start": 2000,
+ "warm": 6,
+ "seed": 1,
+ "setup": [],
+ "plan": {
+  "name": "B",
+  "years": 5,
+  "runs": 2,
+  "countries": [
+   "ESP",
+   "USA"
+  ],
+  "branches": [
+   {
+    "name": "plain",
+    "steps": []
+   },
+   {
+    "name": "placebo",
+    "placebo": true,
+    "steps": [
+     {
+      "country": "ESP",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "no deposit",
+    "steps": [
+     {
+      "country": "ESP",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "set_policy",
+         "policy": "down_payment",
+         "value": 0.0
+        },
+        {
+         "op": "set_policy",
+         "policy": "debt_service_limit",
+         "value": 1.0
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "set_policy",
+         "policy": "down_payment",
+         "value": 0.0
+        },
+        {
+         "op": "set_policy",
+         "policy": "debt_service_limit",
+         "value": 1.0
+        }
+       ]
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "deposit 40%",
+    "steps": [
+     {
+      "country": "ESP",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "set_policy",
+         "policy": "down_payment",
+         "value": 0.4
+        },
+        {
+         "op": "set_policy",
+         "policy": "debt_service_limit",
+         "value": 0.3
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "set_policy",
+         "policy": "down_payment",
+         "value": 0.4
+        },
+        {
+         "op": "set_policy",
+         "policy": "debt_service_limit",
+         "value": 0.3
+        }
+       ]
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "no deposit, 40% after 2 years",
+    "steps": [
+     {
+      "country": "ESP",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "set_policy",
+         "policy": "down_payment",
+         "value": 0.0
+        },
+        {
+         "op": "set_policy",
+         "policy": "debt_service_limit",
+         "value": 1.0
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "set_policy",
+         "policy": "down_payment",
+         "value": 0.0
+        },
+        {
+         "op": "set_policy",
+         "policy": "debt_service_limit",
+         "value": 1.0
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "ESP",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "set_policy",
+         "policy": "down_payment",
+         "value": 0.4
+        },
+        {
+         "op": "set_policy",
+         "policy": "debt_service_limit",
+         "value": 0.3
+        }
+       ]
+      },
+      "after": 24
+     },
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "set_policy",
+         "policy": "down_payment",
+         "value": 0.4
+        },
+        {
+         "op": "set_policy",
+         "policy": "debt_service_limit",
+         "value": 0.3
+        }
+       ]
+      },
+      "after": 24
+     }
+    ]
+   }
+  ],
+  "watch": [
+   "core.prices",
+   "core.credit",
+   "core.bank_capital",
+   "core.debt_to_gdp",
+   "economy.housing.price",
+   "economy.housing.rent_index",
+   "economy.housing.mortgages.default_rate",
+   "economy.housing.mortgages.debt_gdp",
+   "economy.housing.mortgages.losses_year",
+   "economy.overview.uses[investment].value"
+  ]
+ }
+}

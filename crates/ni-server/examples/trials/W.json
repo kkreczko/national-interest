@@ -1,0 +1,212 @@
+{
+ "start": 2027,
+ "warm": 6,
+ "seed": 1,
+ "setup": [],
+ "plan": {
+  "name": "W",
+  "years": 2,
+  "runs": 3,
+  "countries": [
+   "USA",
+   "BRA"
+  ],
+  "branches": [
+   {
+    "name": "plain",
+    "steps": []
+   },
+   {
+    "name": "placebo",
+    "placebo": true,
+    "steps": [
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "BRA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "appliances 25%",
+    "steps": [
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": "appliances",
+         "rate": 0.25
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "BRA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": "appliances",
+         "rate": 0.25
+        }
+       ]
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "everything 25%",
+    "steps": [
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 0.25
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "BRA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 0.25
+        }
+       ]
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "everything 25%, withdrawn after a year",
+    "steps": [
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 0.25
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "BRA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 0.25
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 0.0
+        }
+       ]
+      },
+      "after": 12
+     },
+     {
+      "country": "BRA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "tariff",
+         "country": null,
+         "good": null,
+         "rate": 0.0
+        }
+       ]
+      },
+      "after": 12
+     }
+    ]
+   }
+  ],
+  "watch": [
+   "core.prices",
+   "core.real_wage",
+   "core.debt_to_gdp",
+   "core.balance_to_gdp",
+   "good.appliances.price",
+   "good.appliances.import_share",
+   "economy.budget.revenue[customs].month",
+   "economy.budget.revenue_total"
+  ]
+ }
+}

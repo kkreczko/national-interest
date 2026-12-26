@@ -17,7 +17,7 @@ fn every_lesson_can_be_opened_and_has_both_languages() {
     for l in &list {
         l.check(&d).unwrap_or_else(|e| panic!("{}: {e}", l.id));
         for t in &l.tasks {
-            for topic in t.path.iter().chain(t.figures.iter().map(|f| &f.topic)) { assert!(d.has_text(&format!("concept.{topic}")), "{} {}: no concept {topic}", l.id, t.id); }
+            for topic in t.path.iter().chain(t.figures.iter().map(|f| &f.topic)) { let topic = topic.split('/').next().unwrap(); assert!(d.has_text(&format!("concept.{topic}")), "{} {}: no concept {topic}", l.id, t.id); }
             for f in &t.figures { assert!(d.has_text(&format!("lesson.figure.{}", f.key)), "no name for the figure {}", f.key); }
             assert!(t.limits.iter().all(|i| (1..=l.limits).contains(i)) && t.debates.iter().all(|i| (1..=l.debates).contains(i)), "{} {}: a missing text of honesty", l.id, t.id);
             if let Some(b) = &t.beside {
@@ -56,7 +56,7 @@ fn figures_of_the_lessons_exist_in_the_simulation() {
         let c = d.find_country(&l.country).unwrap();
         let known = probe::figures(&e, c);
         let own: Vec<&str> = ni_core::engine::metrics(e.world.country(c)).iter().map(|x| x.0).collect();
-        for f in l.tasks.iter().flat_map(|t| &t.figures) { assert!(known.contains_key(&f.key) || own.contains(&f.key.as_str()), "{}: no figure {}", l.id, f.key); }
+        for f in l.tasks.iter().flat_map(|t| &t.figures) { assert!(known.contains_key(&f.key) || own.contains(&f.key.as_str()) || f.key.starts_with("good.") && probe::pick(&e, c, std::slice::from_ref(&f.key))[&f.key] > 0.0, "{}: no figure {}", l.id, f.key); }
     }
 }
 
@@ -130,6 +130,21 @@ fn a_rescue_of_the_banks_keeps_credit_and_jobs() {
         assert!(of(1, "unemployment").abs() < 0.002 && of(1, "core.credit").abs() < 0.01, "{country}: placebo");
         assert!(of(2, "core.credit") > 0.1, "{country}: credit {}", of(2, "core.credit"));
         assert!(of(2, "unemployment") < -0.004, "{country}: jobs {}", of(2, "unemployment"));
+    }
+}
+
+#[test]
+fn a_tariff_is_paid_by_the_buyers_at_home() {
+    let states = ["USA", "BRA"];
+    let r = play("tariffs", states, 12);
+    for country in states {
+        let of = |b: usize, key: &str| moved(&r, country, b, key);
+        let level = |key: &str| r.runs[0].series[country][key].last().unwrap();
+        let part = |b: usize, key: &str| of(b, key) / level(key);
+        assert!(part(1, "core.prices").abs() < 0.002, "{country}: placebo");
+        assert!(part(2, "good.appliances.price") > 0.02 && of(2, "good.appliances.import_share") < 0.0, "{country}: appliances {} imports {}", part(2, "good.appliances.price"), of(2, "good.appliances.import_share"));
+        assert!(part(3, "core.prices") > 0.01 && part(3, "core.real_wage") < -0.003, "{country}: prices {} wages {}", part(3, "core.prices"), part(3, "core.real_wage"));
+        assert!(part(2, "core.prices") < 0.5 * part(3, "core.prices"), "{country}: one good costs less than all");
     }
 }
 
