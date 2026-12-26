@@ -15,7 +15,7 @@
 - Performance: the whole world (about 200 states, more than 600 regions) must compute a year in a few seconds. Measure in `--release`. Compute state data in parallel (`par_iter_mut` over `countries`) where it pays off; the result must not depend on thread order.
 - Tests check behaviour, not implementation. Add the scenarios from the plan that concern your module. Tests should take under a minute.
 - Names of people, firms and parties are fictional, and every person is named from the name culture of their own country (`data/people/cultures.json`). No sexual violence and no graphic descriptions of harm to children.
-- Do not start further agents. Commit after every working stage, with the line `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
+- Do not start further agents. Commit after every working stage. A commit message is a subject and, where needed, a body about the change: no co-author lines, no links to sessions, no word on who or what wrote it.
 - At the end: a short report on what works, what is simplified, numbers from tests and measurements, and what you need from other modules.
 - **Borders.** Nobody writes `Edge.closed` or `Edge.hold` directly: `World::derive_borders` computes them every month from the orders, blockades and reasons in `world.borders`. To close something, issue a `BorderOrder` (`ni_nations::borders::impose`, or `World::order_border` below that crate). To ask whether something is open, use `borders.level`, `entry` (migration), `contact` (epidemics) and `passage` (cargo of a pair of states).
 - **There are no comments in the code** (`//`, `///`, `#`, docstrings). Explanations go to `docs/`. `python3 tools/strip_comments.py --check` verifies it.
