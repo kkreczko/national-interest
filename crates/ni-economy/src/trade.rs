@@ -74,7 +74,7 @@ fn way_by(st: &Stat, w: &World, from: CountryId, to: CountryId, g: usize, find: 
     let get = |i: Option<usize>| i.map(|i| &w.trade.routes[i]).filter(|r| r.open > 0.0 && r.cost < 1e9);
     if cargo != Cargo::PipeGas {
         let sea = get(r).map_or(Way::default(), |x| Way { open: pass(x, g), cost: x.cost, toll: x.toll, risk: x.risk, lost: x.lost, ..Default::default() });
-        let fly = if cargo == Cargo::General && sea.open < 0.98 { st.fly[g] * lanes::sky(w, from) * lanes::sky(w, to) } else { 0.0 };
+        let fly = if cargo == Cargo::General && sea.open < 0.98 && ![(from, to), (to, from)].iter().any(|(a, b)| w.borders.level(*a, *b, Lane::Air) == Bar::Closed) { st.fly[g] * lanes::sky(w, from) * lanes::sky(w, to) } else { 0.0 };
         let wing = (1.0 - sea.open).max(0.0) * fly;
         if wing <= 0.0 { return Way { main: r, ..sea }; }
         let open = sea.open + wing;
