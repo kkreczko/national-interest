@@ -4,7 +4,7 @@ use ni_core::prelude::*;
 use std::sync::{Arc, atomic::Ordering};
 
 pub fn envelope(id: Value, r: Result<Value, String>) -> Value { match r { Ok(v) => json!({"id": id, "ok": true, "result": v}), Err(e) => json!({"id": id, "ok": false, "error": e}) } }
-pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "llm.test" | "llm.download" | "llm.local" | "game.new" | "game.load" | "game.rewind" | "lab.report" | "scenario.check" | "scenario.draft" | "save.read" | "save.write") }
+pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "llm.test" | "llm.download" | "llm.local" | "game.new" | "game.load" | "game.rewind" | "lesson.open" | "lesson.next" | "lesson.free" | "lesson.result" | "lab.report" | "scenario.check" | "scenario.draft" | "save.read" | "save.write") }
 
 fn who(g: &Game, player: u8) -> Result<(&Player, Viewer), String> {
     let p = g.meta.players.iter().find(|p| p.id == player).ok_or("unknown player")?;
@@ -44,6 +44,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "game.times" => s.with(|g| Ok(s.times(g))),
         "game.rewind" => s.rewind(text("file")?),
         m if m.starts_with("scenario.") || m.starts_with("save.") => crate::scenario::shelf::handle(s, m, p),
+        m if m.starts_with("lesson.") => crate::lesson::handle(s, m, p),
         "lab.start" => crate::lab::start(s, p),
         "lab.compare" => crate::lab::start_family(s, p),
         "lab.status" => Ok(crate::lab::status(s)),
@@ -72,7 +73,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "chat.send" => { s.push("chat", json!({"player": player, "text": text("text")?.chars().take(500).collect::<String>()})); Ok(json!({})) }
 
         "action.preview" => s.with(|g| Ok(json!(g.engine.preview(&command(g, player, p)?)?))),
-        "action.execute" => s.with_idle(|g| { let c = command(g, player, p)?; if c.action.starts_with("god.") { s.mark(g); } let step = if g.meta.mode == Mode::Play { None } else { crate::scenario::step::record(&g.engine, &c.action, &c.params, c.actor, None).ok() }; let o = g.engine.execute(c)?; Ok(json!({"step": step, "text": g.engine.world.render(&g.engine.data, &g.meta.lang, &o.key, &o.args), "outcome": o})) }),
+        "action.execute" => s.with_idle(|g| { let c = command(g, player, p)?; if c.action.starts_with("god.") { s.mark(g); } let step = if g.meta.mode == Mode::Play { None } else { crate::scenario::step::record(&g.engine, &c.action, &c.params, c.actor, None).ok() }; let deed = c.clone(); let o = g.engine.execute(c)?; crate::lesson::heard(s, &deed); Ok(json!({"step": step, "text": g.engine.world.render(&g.engine.data, &g.meta.lang, &o.key, &o.args), "outcome": o})) }),
         "talk.send" => { let a = s.with(|g| who(g, player)?.1.country.ok_or("you do not run a country".into()))?; s.talk(a, p) }
         "law.translate" => { let a = s.with(|g| { let v = who(g, player)?.1; country(g, p, v) })?; s.translate_law(a, text("text")?) }
         "press.issue" => {

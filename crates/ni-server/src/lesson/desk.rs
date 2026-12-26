@@ -1,0 +1,194 @@
+use super::format::{Beside, Lesson, Span, Task, Unit, case, month, shelf};
+use crate::{game::{Game, Meta, Mode, Player, Shared, control, usual}, lab, probe};
+use ni_core::prelude::*;
+use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
+
+const LINKS: usize = 6;
+
+pub struct Desk {
+    pub lesson: Lesson, pub at: usize, pub packed: Vec<u8>, pub since: Date, pub began: Date,
+    pub chosen: Option<String>, pub deeds: Vec<lab::Step>, pub ran: bool, pub result: Option<String>,
+    pub track: BTreeMap<String, Vec<f64>>,
+}
+
+fn folder(s: &Shared) -> PathBuf { s.saves.with_file_name("lessons") }
+fn keys(l: &Lesson) -> Vec<String> { let mut v: Vec<String> = l.tasks.iter().flat_map(|t| t.figures.iter().map(|f| f.key.clone())).collect(); v.sort(); v.dedup(); v }
+fn holder(l: &Lesson, d: &GameData) -> Result<CountryId, String> { d.find_country(&l.country).ok_or(format!("unknown country {}", l.country)) }
+fn figures(e: &Engine, c: CountryId, want: &[String]) -> BTreeMap<String, f64> {
+    let own: BTreeMap<String, f64> = ni_core::engine::metrics(e.world.country(c)).into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+    let rest: Vec<String> = want.iter().filter(|k| !own.contains_key(*k)).cloned().collect();
+    let mut out = probe::pick(e, c, &rest);
+    for k in want { if let Some(v) = own.get(k) { out.insert(k.clone(), *v); } }
+    out
+}
+
+pub fn prepare(l: &Lesson, data: Arc<GameData>, lang: &str, mut tell: impl FnMut(u32, u32)) -> Result<Engine, String> {
+    let (systems, brain) = crate::chosen(&l.awake)?;
+    let mut e = Engine::new(data, systems, brain, l.seed, lang);
+    let home = Some(l.country.clone());
+    for m in 0..=l.warm {
+        for s in l.setup.iter().filter(|s| s.after == m) { lab::perform(&mut e, &lab::Step { country: s.country.clone().or(home.clone()), ..s.clone() }).map_err(|x| format!("the world of the lesson could not be prepared: {}: {x}", s.action))?; }
+        if m < l.warm { e.step_month(&[]); tell(m + 1, l.warm); }
+    }
+    Ok(e)
+}
+pub fn plan(l: &Lesson, d: &GameData, t: &Task, chosen: Option<&str>, mine: &[lab::Step], lang: &str, name: String) -> lab::Plan {
+    let say = |key: &str| l.say(d, key)[lang].as_str().unwrap_or_default().to_string();
+    let holiday = json!({"title": d.text(lang, "lesson.placebo"), "ops": [{"op": "declaration", "matter": "holiday", "label": "holiday", "on": true}]});
+    let mut branches = vec![
+        lab::Branch { name: d.text(lang, "lesson.nothing").into(), ..Default::default() },
+        lab::Branch { name: d.text(lang, "lesson.placebo").into(), placebo: true, steps: vec![lab::Step { action: "politics.decree".into(), params: holiday, after: 0, country: Some(l.country.clone()) }], ..Default::default() },
+    ];
+    if !mine.is_empty() { branches.push(lab::Branch { name: d.text(lang, "lesson.mine").into(), steps: mine.to_vec(), ..Default::default() }); }
+    for c in t.choices.iter().filter(|c| mine.is_empty() || Some(c.id.as_str()) != chosen) {
+        if let Some(s) = c.step(&l.country).filter(|_| branches.len() < LINKS) { branches.push(lab::Branch { name: say(&format!("task.{}.{}.name", t.id, c.id)), steps: vec![s], ..Default::default() }); }
+    }
+    let years = t.months / 12;
+    lab::Plan { name, years, runs: t.runs, countries: vec![l.country.clone()], branches, start: Some(l.start), seed: Some(l.seed), watch: t.figures.iter().map(|f| f.key.clone()).filter(|k| k.contains('.')).collect(), awake: l.awake.clone() }
+}
+pub fn beside(d: &GameData, b: &Beside) -> Result<Vec<Value>, String> {
+    let case = case(d, &b.case)?;
+    b.lines.iter().map(|l| {
+        let s = case.series.iter().find(|s| s.id == l.series).ok_or(format!("unknown series {} of {}", l.series, b.case))?;
+        let (from, start) = (month(&l.from).ok_or("this is not a month")?, month(&s.from).ok_or("this is not a month")?);
+        let points: Vec<(i32, f64)> = s.values.iter().enumerate().filter_map(|(i, v)| v.map(|v| (start + (i as u32 * s.every) as i32 - from, v))).filter(|(m, _)| (0..=b.months as i32).contains(m)).collect();
+        let base = points.first().map_or(1.0, |x| x.1);
+        let scaled: Vec<(i32, f64)> = points.iter().map(|(m, v)| (*m, if s.unit == Unit::Rate { *v } else { *v / base })).collect();
+        Ok(json!({"figure": l.figure, "series": l.series, "name": words(d, &format!("history.{}.{}", b.case, l.series)), "from": l.from, "unit": s.unit, "points": scaled, "source": s.source, "address": s.address, "code": s.code, "fetched": s.fetched}))
+    }).collect()
+}
+fn words(d: &GameData, key: &str) -> Value { json!({"pl": d.text("pl", key), "en": d.text("en", key)}) }
+
+pub fn list(s: &Shared) -> Value {
+    json!(shelf(&s.data, Some(&folder(s))).iter().map(|l| json!({"id": l.id, "name": l.say(&s.data, "name"), "about": l.say(&s.data, "about"), "minutes": l.minutes, "start": l.start, "country": l.country, "tasks": l.tasks.len(), "problem": l.check(&s.data).err()})).collect::<Vec<_>>())
+}
+pub fn open(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
+    if s.busy() { return Err("the turn is being calculated".into()); }
+    let id = p["id"].as_str().ok_or("missing “id”")?;
+    let lang = p["lang"].as_str().filter(|l| ["pl", "en"].contains(l)).unwrap_or("en");
+    let l = shelf(&s.data, Some(&folder(s))).into_iter().find(|l| l.id == id).ok_or(format!("there is no lesson “{id}”"))?;
+    l.check(&s.data)?;
+    let data = s.era(l.start)?;
+    lab::cancel(s);
+    let e = prepare(&l, data.clone(), lang, |done, total| s.push("lesson", json!({"preparing": true, "done": done, "total": total})))?;
+    let c = holder(&l, &data)?;
+    let mut e = e;
+    e.execute(control(&data, c, &Controller::Player { player: 0 }))?;
+    e.execute(usual(c))?;
+    let name = l.say(&s.data, "name")[lang].as_str().unwrap_or(id).to_string();
+    let meta = Meta { born: born(), name, mode: Mode::Editor, lang: lang.into(), start: l.start, players: vec![Player { id: 0, name: "Player".into(), country: Some(c), turn_months: 1, interrupt: f64::INFINITY, ready: false, online: true }], programme: None, scenario: None };
+    let date = e.world.date;
+    let packed = Engine::pack(&e.raw()?)?;
+    let track = figures(&e, c, &keys(&l)).into_iter().map(|(k, v)| (k, vec![v])).collect();
+    s.install(Game { engine: e, meta });
+    *desk(s) = Some(Desk { lesson: l, at: 0, packed, since: date, began: date, chosen: None, deeds: vec![], ran: false, result: None, track });
+    s.with(|g| Ok(s.status(g)))
+}
+fn born() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()) }
+fn desk(s: &Shared) -> std::sync::MutexGuard<'_, Option<Desk>> { s.lesson.lock().unwrap_or_else(|e| e.into_inner()) }
+
+pub fn heard(s: &Shared, c: &Command) {
+    if let Some(d) = desk(s).as_mut().filter(|d| !d.ran) { d.deeds.push(lab::Step { action: c.action.clone(), params: c.params.clone(), after: 0, country: s.data.countries.get(c.actor.i()).map(|x| x.iso3.clone()) }); }
+}
+pub fn month_passed(s: &Shared) {
+    let mut desk = desk(s);
+    let Some(d) = desk.as_mut() else { return };
+    let want = keys(&d.lesson);
+    let now = s.with(|g| Ok(figures(&g.engine, holder(&d.lesson, &g.engine.data)?, &want))).unwrap_or_default();
+    for (k, v) in now { d.track.entry(k).or_default().push(v); }
+}
+pub fn run(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
+    let (plan, packed, since, data, months) = {
+        let mut x = desk(s);
+        let d = x.as_mut().ok_or("no lesson is open")?;
+        if d.ran { return Err("this task has already been played".into()); }
+        let t = d.lesson.tasks[d.at].clone();
+        let id = p["choice"].as_str().unwrap_or_default();
+        let c = t.choices.iter().find(|c| c.id == id).ok_or("there is no such choice")?;
+        if c.action.is_some() && d.deeds.is_empty() { return Err("carry out the decision first".into()); }
+        let (lang, data) = s.with(|g| Ok((g.meta.lang.clone(), g.engine.data.clone())))?;
+        let name = format!("lesson {} {} {}", born(), d.at + 1, d.lesson.say(&s.data, "name")[&lang].as_str().unwrap_or(&d.lesson.id)).chars().filter(|c| c.is_alphanumeric() || " -_".contains(*c)).take(60).collect::<String>().trim().to_string();
+        d.chosen = Some(id.into());
+        d.result = Some(name.clone());
+        (plan(&d.lesson, &s.data, &t, Some(id), &d.deeds, &lang, name), d.packed.clone(), d.since, data, t.months)
+    };
+    s.with_idle(|g| { g.meta.players.iter_mut().for_each(|p| p.turn_months = months); Ok(()) })?;
+    if let Err(e) = lab::launch(s, plan, move |plan, wait, tell| lab::execute(data.clone(), &packed, since, plan, wait, tell)) { if let Some(d) = desk(s).as_mut() { d.chosen = None; d.result = None; } return Err(e); }
+    if let Some(d) = desk(s).as_mut() { d.ran = true; }
+    s.end_turn(0)
+}
+pub fn next(s: &Shared) -> Result<Value, String> {
+    let (packed, date) = s.with_idle(|g| Ok((Engine::pack(&g.engine.raw()?)?, g.engine.world.date)))?;
+    let mut x = desk(s);
+    let d = x.as_mut().ok_or("no lesson is open")?;
+    if !d.ran || d.at + 1 >= d.lesson.tasks.len() { return Err("there is no further task".into()); }
+    d.at += 1;
+    d.packed = packed;
+    d.since = date;
+    d.chosen = None;
+    d.deeds.clear();
+    d.ran = false;
+    d.result = None;
+    Ok(json!({}))
+}
+pub fn free(s: &Shared) -> Result<Value, String> {
+    if desk(s).is_none() { return Err("no lesson is open".into()); }
+    let (raw, data, meta) = s.with_idle(|g| Ok((Engine::pack(&g.engine.raw()?)?, g.engine.data.clone(), g.meta.clone())))?;
+    lab::cancel(s);
+    let engine = Engine::load(data, crate::systems(), crate::brain(), &raw)?;
+    let mode = if meta.players.iter().any(|p| p.country.is_some_and(|c| engine.world.country(c).full())) { Mode::Play } else { Mode::Observer };
+    let players = meta.players.iter().map(|p| Player { turn_months: 3, interrupt: 60.0, ..p.clone() }).collect();
+    s.install(Game { engine, meta: Meta { mode, players, ..meta } });
+    *desk(s) = None;
+    s.with(|g| Ok(s.status(g)))
+}
+pub fn leave(s: &Shared) -> Value { if desk(s).take().is_some() { lab::cancel(s); } json!({}) }
+
+pub fn state(s: &Shared) -> Result<Value, String> {
+    let x = desk(s);
+    let Some(d) = x.as_ref() else { return Ok(Value::Null) };
+    let (l, data) = (&d.lesson, &*s.data);
+    let t = &l.tasks[d.at];
+    let say = |k: &str| l.say(data, k);
+    let task = |k: &str| say(&format!("task.{}.{k}", t.id));
+    let choices: Vec<Value> = t.choices.iter().map(|c| json!({"id": c.id, "name": task(&format!("{}.name", c.id)), "about": task(&format!("{}.about", c.id)), "action": c.action, "fixed": c.fixed, "given": c.given})).collect();
+    let shown: Vec<Value> = t.figures.iter().map(|f| json!({"key": f.key, "unit": f.unit, "topic": f.topic, "by": f.by, "log": f.log, "name": words(data, &format!("lesson.figure.{}", f.key))})).collect();
+    let limit = |i: u32| say(&format!("limit.{i}"));
+    let debate = |i: u32| json!({"title": say(&format!("debate.{i}.title")), "one": say(&format!("debate.{i}.one")), "other": say(&format!("debate.{i}.other"))});
+    Ok(json!({
+        "id": l.id, "name": say("name"), "about": say("about"), "country": l.country, "at": d.at, "total": l.tasks.len(), "began": d.began.0, "since": d.since.0,
+        "task": {"id": t.id, "title": task("title"), "text": task("text"), "after": task("after"), "months": t.months, "choices": choices, "figures": shown, "path": t.path, "limits": t.limits.iter().map(|i| limit(*i)).collect::<Vec<_>>(), "debates": t.debates.iter().map(|i| debate(*i)).collect::<Vec<_>>()},
+        "limits": (1..=l.limits).map(limit).collect::<Vec<_>>(), "debates": (1..=l.debates).map(debate).collect::<Vec<_>>(), "sandbox": (1..=l.sandbox).map(|i| say(&format!("sandbox.{i}"))).collect::<Vec<_>>(),
+        "beside": t.beside.as_ref().map(|b| beside(data, b)).transpose()?, "case": t.beside.as_ref().map(|b| json!({"id": b.case, "name": words(data, &format!("history.{}.name", b.case)), "months": b.months})),
+        "chosen": d.chosen, "acted": !d.deeds.is_empty(), "ran": d.ran, "track": d.track,
+    }))
+}
+pub fn result(s: &Shared) -> Result<Value, String> {
+    let (name, home, t) = { let x = desk(s); let d = x.as_ref().ok_or("no lesson is open")?; (d.result.clone().ok_or("this task has not been played yet")?, d.lesson.country.clone(), d.lesson.tasks[d.at].clone()) };
+    Ok(told(&lab::load(s, &name)?, &home, &t))
+}
+pub fn told(r: &lab::Report, home: &str, t: &Task) -> Value {
+    let sum = lab::summary(r);
+    let lines: BTreeMap<&str, Value> = t.figures.iter().map(|f| {
+        let by = if f.by == Span::End { "end" } else { "average" };
+        let rows: Vec<Value> = (0..r.plan.branches.len()).map(|b| {
+            let e = &sum["table"][home][&f.key][b]["effect"];
+            json!({"curve": sum["curves"][home][&f.key][b]["mean"], "spread": sum["curves"][home][&f.key][b]["spread"], "effect": e[by], "points": e["points"]})
+        }).collect();
+        (f.key.as_str(), json!(rows))
+    }).collect();
+    json!({"branches": r.plan.branches.iter().map(|b| json!({"name": b.name, "placebo": b.placebo})).collect::<Vec<_>>(), "runs": r.plan.runs, "months": r.months, "start": r.start, "cancelled": r.cancelled, "name": r.plan.name, "figures": lines, "refused": r.runs.iter().flat_map(|x| x.refused.clone()).collect::<Vec<_>>()})
+}
+pub fn handle(s: &Arc<Shared>, method: &str, p: &Value) -> Result<Value, String> {
+    match method {
+        "lesson.list" => Ok(list(s)),
+        "lesson.open" => open(s, p),
+        "lesson.state" => state(s),
+        "lesson.run" => run(s, p),
+        "lesson.result" => result(s),
+        "lesson.next" => next(s),
+        "lesson.free" => free(s),
+        "lesson.leave" => Ok(leave(s)),
+        m => Err(format!("unknown method {m}")),
+    }
+}

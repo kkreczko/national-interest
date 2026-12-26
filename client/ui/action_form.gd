@@ -28,6 +28,9 @@ func compose(given: Dictionary, by: Callable) -> void:
 	_given = given.duplicate(true)
 	_by = by
 
+func suggest(given: Dictionary) -> void:
+	_given = given.duplicate(true)
+
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -1,0 +1,20 @@
+[
+ ["nie udało się przygotować świata lekcji: {}: {}", "the world of the lesson could not be prepared: {}: {}"],
+ ["nie ma lekcji „{}”", "there is no lesson “{}”"],
+ ["nie jest otwarta żadna lekcja", "no lesson is open"],
+ ["ten krok został już rozegrany", "this task has already been played"],
+ ["nie ma takiego wyboru", "there is no such choice"],
+ ["najpierw wykonaj decyzję", "carry out the decision first"],
+ ["nie ma dalszego kroku", "there is no further task"],
+ ["ten krok nie został jeszcze rozegrany", "this task has not been played yet"],
+ ["ta lekcja wymaga nowszej wersji gry", "this lesson needs a newer version of the game"],
+ ["lekcja ma od 1 do 8 kroków", "a lesson has between 1 and 8 tasks"],
+ ["świat lekcji można przygotowywać najwyżej przez 60 miesięcy", "the world of a lesson can be prepared for at most 60 months"],
+ ["krok {}: wybierz od 1 do 5 pełnych lat i od 1 do 10 powtórzeń", "task {}: choose 1 to 5 whole years and 1 to 10 repetitions"],
+ ["krok {} potrzebuje od 1 do 4 wyborów i co najmniej jednej liczby", "task {} needs 1 to 4 choices and at least one figure"],
+ ["krok {}: nieznany szereg {} w {}", "task {}: unknown series {} of {}"],
+ ["krok {}: {} nie należy do jego liczb", "task {}: {} is not among its figures"],
+ ["lekcja {} nie ma tekstu „{}”", "lesson {} has no text “{}”"],
+ ["nie ma historycznego przypadku „{}”", "there is no historical case “{}”"],
+ ["plik jest za duży jak na lekcję", "the file is too large for a lesson"]
+]

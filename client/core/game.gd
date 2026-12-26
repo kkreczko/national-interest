@@ -122,6 +122,15 @@ func load_game(file: String) -> Dictionary:
 func rewind(file: String) -> Dictionary:
 	return await _entered(await Net.ask("game.rewind", {"file": file}))
 
+func open_lesson(id: String) -> Dictionary:
+	var r: Dictionary = await _entered(await Net.ask("lesson.open", {"id": id, "lang": I18n.lang}))
+	if r.ok:
+		open_panel.emit("lesson", {})
+	return r
+
+func free_lesson() -> Dictionary:
+	return await _entered(await Net.ask("lesson.free"))
+
 func _entered(r: Dictionary) -> Dictionary:
 	if r.ok:
 		status = r.result

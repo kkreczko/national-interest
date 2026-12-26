@@ -166,6 +166,20 @@ func _end_turn() -> void:
 			await Game.end_turn()
 			hud.turn_state(), true)
 
+func _lesson() -> void:
+	close_modal()
+	if _battle:
+		_battle.queue_free()
+	_battle = load("res://ui/lesson/view.gd").new()
+	var view := _battle
+	view.closed.connect(func() -> void:
+		view.queue_free()
+		if _battle == view:
+			_battle = null)
+	root.add_child(view)
+	root.move_child(_toasts, -1)
+	view.start()
+
 func _open(name: String, a: Dictionary) -> void:
 	match name:
 		"inbox":
@@ -177,6 +191,8 @@ func _open(name: String, a: Dictionary) -> void:
 			_fight(int(a.battle))
 		"crisis":
 			_situation()
+		"lesson":
+			_lesson()
 		"action":
 			var f := ActionForm.create(a.action, a.get("params", {}), a.get("text", []))
 			f.done.connect(func(_o: Dictionary) -> void: close_modal())

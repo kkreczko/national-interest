@@ -20,14 +20,33 @@ fn flatten(path: &str, v: &Value, depth: usize, out: &mut Figures) {
 
 pub fn positional(key: &str) -> bool { key.as_bytes().windows(2).any(|w| w[0] == b'[' && w[1].is_ascii_digit()) }
 
-pub fn figures(e: &Engine, c: CountryId) -> Figures {
+fn core(e: &Engine, c: CountryId) -> Figures {
     let x = e.world.country(c);
     let m = &x.econ.m;
     let g = m.gdp.max(1e-9);
-    let mut out: Figures = [("core.real_gdp", m.gdp_real), ("core.prices", m.cpi), ("core.unemployment", m.unemployment), ("core.real_wage", m.wage / m.cpi.max(1e-9)), ("core.debt_to_gdp", m.debt / g), ("core.balance_to_gdp", (m.revenue - m.spending) / g),
+    let k = &x.econ.x;
+    [("core.expected_inflation", k.expected), ("core.credibility", k.cur.credibility), ("core.loan_rate", m.loan_rate), ("core.currency_gap", k.cur.gap), ("core.run_on_the_currency", k.cur.threat), ("core.reserves_in_months", ni_economy::money::months_of_imports(x)), ("core.bank_panic", k.panic), ("core.bank_trust", k.trust_bank), ("core.credit", k.credit), ("core.bank_capital", cushion(x)), ("core.central_bank_bonds", k.bonds.central / g), ("core.printed", k.printed / g), ("core.market_access", k.funding), ("core.in_default", f64::from(k.default_months > 0)), ("core.real_exchange_rate", (m.cpi / k.ext_value.max(1e-12)).ln()), ("core.money", ni_economy::money::deposits(x) / g), ("core.empty_shelves", emptiness(x)),
+        ("core.real_gdp", m.gdp_real), ("core.prices", m.cpi), ("core.unemployment", m.unemployment), ("core.real_wage", m.wage / m.cpi.max(1e-9)), ("core.debt_to_gdp", m.debt / g), ("core.balance_to_gdp", (m.revenue - m.spending) / g),
         ("core.inequality", m.gini), ("core.shadow_economy", m.shadow_share), ("core.population", x.population()), ("core.health", x.society.health), ("core.education", x.society.education), ("core.crime", x.society.crime),
         ("core.mood", x.society.mood), ("core.trust", x.society.trust), ("core.cohesion", x.society.cohesion), ("core.strikes", x.society.strikes), ("core.approval", x.politics.approval), ("core.stability", x.politics.stability),
-        ("core.legitimacy", x.politics.legitimacy), ("core.unrest", x.regions.iter().map(|r| r.unrest * r.pop.total()).sum::<f64>() / x.population().max(1e-9))].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+        ("core.legitimacy", x.politics.legitimacy), ("core.unrest", x.regions.iter().map(|r| r.unrest * r.pop.total()).sum::<f64>() / x.population().max(1e-9))].into_iter().map(|(k, v)| (k.to_string(), v)).collect()
+}
+
+fn cushion(c: &Country) -> f64 { let e = &c.econ; e.ledger.balance(e.bank) / (0.105 * (e.loans + 0.15 * e.x.bonds.bank)).max(1e-9) }
+fn emptiness(c: &Country) -> f64 {
+    let x = &c.econ.x;
+    let (lost, all) = x.fill.iter().zip(&x.dem).zip(&c.econ.price).fold((0.0, 0.0), |s, ((f, d), p)| (s.0 + (1.0 - f.clamp(0.0, 1.0)) * d * p, s.1 + d * p));
+    lost / all.max(1e-9)
+}
+
+pub fn pick(e: &Engine, c: CountryId, keys: &[String]) -> Figures {
+    let mut all = core(e, c);
+    for view in VIEWS { if keys.iter().any(|k| k.starts_with(view)) && let Ok(v) = e.query(Viewer { country: Some(c), omniscient: true }, view, &json!({})) { flatten(view, &v, 0, &mut all); } }
+    keys.iter().map(|k| (k.clone(), all.get(k).copied().unwrap_or(0.0))).collect()
+}
+
+pub fn figures(e: &Engine, c: CountryId) -> Figures {
+    let mut out = core(e, c);
     for view in VIEWS { if let Ok(v) = e.query(Viewer { country: Some(c), omniscient: true }, view, &json!({})) { flatten(view, &v, 0, &mut out); } }
     out.retain(|k, _| !positional(k));
     out
