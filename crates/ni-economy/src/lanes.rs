@@ -11,6 +11,8 @@ const FREE: f64 = 0.03;
 const LINE: f64 = 60.0;
 const STEEP: f64 = 3.0;
 pub const AIR: f64 = 5000.0;
+const CARE: f64 = 6.3;
+const GUARDS: f64 = 0.1;
 
 fn markup(k: Peril) -> f64 { if k == Peril::Piracy { 3.0 } else { 10.0 } }
 fn lot(m: Mode) -> f64 { match m { Mode::Sea => SHIP, Mode::Rail => 2.0, Mode::Road => 0.02, _ => 10.0 } }
@@ -35,7 +37,8 @@ impl Share {
         self.stop = 1.0 - (1.0 - self.stop) * (1.0 - o.stop);
         for (a, b) in [(&mut self.premium, o.premium), (&mut self.days, o.days), (&mut self.lost, o.lost), (&mut self.ransom, o.ransom), (&mut self.fee, o.fee)] { *a += b; }
     }
-    pub fn price(&self, mode: Mode, dense: f64) -> f64 { self.premium * (hull(mode) * 1e3 / lot(mode) + dense) + wait(self.stop) + self.fee }
+    pub fn dear(&self, mode: Mode, dense: f64) -> f64 { self.premium * (hull(mode) * 1e3 / lot(mode) + dense) + self.fee }
+    pub fn price(&self, mode: Mode, dense: f64) -> f64 { self.dear(mode, dense) + wait(self.stop) }
 }
 
 #[derive(Default)]
@@ -55,7 +58,10 @@ impl Risk {
                 let worth = hull(e.mode) + if t.ships > 0.0 { t.value / t.ships } else { 1.5 * lot(e.mode) };
                 let cost = p * (d.loss * worth + d.ransom + d.days * DAY);
                 let open = d.goods.is_empty();
-                let s = Share { premium: (markup(d.kind) * cost / worth).min(0.15), stop: if open { d.stop } else { 0.0 }, days: if open { d.days * (p + d.stop).min(1.0) } else { 0.0 }, lost: p * d.loss, ransom: p * d.ransom, fee: 0.0 };
+                let premium = (markup(d.kind) * cost / worth).min(0.15);
+                let armed = e.mode == Mode::Sea && matches!(d.kind, Peril::Piracy | Peril::War | Peril::Raid | Peril::Mines);
+                let care = if armed { (CARE * premium * HULL).min(0.5 * GUARDS) * 1e3 / SHIP } else { 0.0 };
+                let s = Share { premium, stop: if open { d.stop } else { 0.0 }, days: if open { d.days * (p + d.stop).min(1.0) } else { 0.0 }, lost: p * d.loss, ransom: p * d.ransom, fee: care };
                 if d.whole() { r.all.entry(i).or_default().add(&s); } else { r.some.entry(i).or_default().push((k, s)); }
                 if !open { r.goods.entry(i).or_default().push(k); }
             }
@@ -136,7 +142,7 @@ pub fn assess(st: &Stat, w: &mut World, risk: &Risk, old: &BTreeMap<(CountryId, 
             if risk.calm() { continue; }
             let mut s = risk.base(*i).copied().unwrap_or_default();
             s.add(&risk.extra(wr, *i, r.from, r.to));
-            dear += (s.premium * (hull(e.mode) * 1e3 / lot(e.mode) + dense) + s.fee) / dense;
+            dear += s.dear(e.mode, dense) / dense;
             sum.add(&s);
             for k in risk.goods.get(i).into_iter().flatten() {
                 let d = &wr.lanes.dangers[*k];
@@ -223,6 +229,32 @@ pub fn repair(w: &World, i: u32) -> (f64, f64) {
         (Mode::Power, false) => (3.0, 25.0),
         (Mode::Rail, _) => (3.0, 40.0),
         (Mode::Road, _) => (4.0, 60.0),
+    }
+}
+pub fn dues(w: &World, r: &Route) -> f64 { r.edges.iter().map(|e| w.network.edges[*e as usize].dues).sum::<f64>() / w.lanes.scale.max(0.1) }
+pub fn collect(w: &mut World) {
+    let mut now: BTreeMap<CountryId, f64> = BTreeMap::new();
+    for r in w.trade.routes.iter().filter(|r| r.load > 0.0) {
+        for e in &r.edges {
+            let e = &w.network.edges[*e as usize];
+            if e.dues <= 0.0 { continue; }
+            if let Some(k) = e.keeper { *now.entry(w.region_loc[k.i()].0).or_default() += e.dues / w.lanes.scale.max(0.1) * r.load / 1e3 * WEEKS_PER_MONTH as f64; }
+        }
+    }
+    let usd = |w: &World, c: CountryId| { let m = &w.country(c).econ.m; m.gdp / m.fx.max(1e-12) };
+    if w.lanes.dues.is_empty() { w.lanes.dues = now.iter().map(|(c, v)| Dues { to: *c, now: *v, usual: *v, gdp: usd(w, *c) }).collect(); }
+    for c in now.keys() { if !w.lanes.dues.iter().any(|d| d.to == *c) { let gdp = usd(w, *c); w.lanes.dues.push(Dues { to: *c, now: 0.0, usual: 0.0, gdp }); } }
+    let list = w.lanes.dues.clone();
+    for (k, d) in list.into_iter().enumerate() {
+        let got = now.get(&d.to).copied().unwrap_or(0.0);
+        w.lanes.dues[k].now = got;
+        if !w.country(d.to).alive() { continue; }
+        let more = got - d.usual * usd(w, d.to) / d.gdp.max(1e-9);
+        let c = w.country_mut(d.to);
+        let (gov, dealer, fx) = (c.econ.gov, c.econ.fx_dealer, c.econ.m.fx);
+        let paid = if more >= 0.0 { c.econ.ledger.pay(dealer, gov, more * fx, Flow::Fee) } else { -c.econ.ledger.pay(gov, dealer, -more * fx, Flow::Fee) };
+        c.econ.x.month_budget.push(("canal_dues".into(), paid));
+        c.econ.x.month_exports += paid;
     }
 }
 fn hosts(w: &World, i: usize) -> Vec<CountryId> {

@@ -61,7 +61,7 @@ struct Need<'a> { cargo: Cargo, kt: f64, ends: &'a [u16], room: Option<(&'a [f64
 impl Need<'_> {
     fn fits(&self, w: &World, e: u32) -> bool {
         let flow = net::freight(w, self.cargo, self.kt, e);
-        flow <= w.network.edges[e as usize].capacity * net::usable(&w.network.edges[e as usize]) && self.room.is_none_or(|(room, was)| room[e as usize] + if was.edges.contains(&e) { net::bulk(w, was, e) } else { 0.0 } >= flow)
+        net::bears(w, self.cargo, self.kt, e) >= 1.0 && self.room.is_none_or(|(room, was)| room[net::slot(w, self.cargo, e)] + if was.edges.contains(&e) { net::bulk(w, was, e) } else { 0.0 } >= flow)
     }
 }
 
@@ -90,7 +90,7 @@ fn search(w: &World, risk: &Risk, g: &Graph, sources: &[u16], from: CountryId, t
 pub(crate) fn widen(st: &Stat, w: &World, risk: &Risk, kinds: &[Cargo], graphs: &[Graph], routes: &mut [Route], crowd: &[f64], spare: &[f64]) {
     let old = &*routes;
     let found: Vec<(usize, Vec<u32>, f64)> = old.par_iter().enumerate().filter(|(_, r)| r.load > 0.0 && !r.edges.is_empty()).filter_map(|(i, r)| {
-        let was = crate::trade::find_route(&w.trade.routes, r.from, r.cargo, r.to).map(|k| &w.trade.routes[k]).filter(|was| net::pinched(was, spare));
+        let was = crate::trade::find_route(&w.trade.routes, r.from, r.cargo, r.to).map(|k| &w.trade.routes[k]).filter(|was| net::pinched(w, was, spare));
         if was.is_none() && net::narrowest(w, r, &r.edges) >= 1.0 { return None; }
         let g = &graphs[kinds.iter().position(|k| *k == r.cargo).unwrap_or(0)];
         let p = w.borders.passage(r.from, r.to);
@@ -142,10 +142,11 @@ pub(crate) fn divert(st: &Stat, w: &World, risk: &Risk, kinds: &[Cargo], graphs:
 }
 
 pub fn price(w: &mut World, crowd: &[f64]) {
-    if w.borders.live().next().is_none() && w.trade.routes.iter().all(|r| r.toll == 0.0) { return; }
+    let kept = w.network.edges.iter().any(|e| e.dues > 0.0);
+    if !kept && w.borders.live().next().is_none() && w.trade.routes.iter().all(|r| r.toll == 0.0) { return; }
     let calm = Risk::default();
     let wr = &*w;
-    let tolls: Vec<f64> = wr.trade.routes.par_iter().map(|r| charge(wr, &calm, (r.from, r.to), &r.edges, density(r), &wr.borders.passage(r.from, r.to), crowd).map_or(0.0, |x| x.0)).collect();
+    let tolls: Vec<f64> = wr.trade.routes.par_iter().map(|r| charge(wr, &calm, (r.from, r.to), &r.edges, density(r), &wr.borders.passage(r.from, r.to), crowd).map_or(0.0, |x| x.0) + crate::lanes::dues(wr, r) / density(r)).collect();
     for (r, t) in w.trade.routes.iter_mut().zip(tolls) { r.toll = t; }
 }
 

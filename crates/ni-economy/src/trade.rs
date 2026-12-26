@@ -178,21 +178,22 @@ pub fn contract_price(w: &World, from: CountryId, to: CountryId, g: usize) -> Op
 
 fn ration(w: &World, own: &[f64]) -> Vec<f64> {
     let edges = &w.network.edges;
+    let n = edges.len();
     let room: Vec<f64> = edges.iter().zip(own).map(|(e, o)| {
         let all = net::limit(e);
         (all - o).max(0.2 * all)
-    }).collect();
-    let mut part = vec![1.0f64; edges.len()];
-    let put = |use_: &mut Vec<f64>, r: &Route, kt: f64| { let gwh = if r.cargo == Cargo::Liquid { 11.63 } else { 14.5 }; for e in &r.edges { use_[*e as usize] += net::edge_flow(edges[*e as usize].mode, kt, gwh); } };
-    let mut asked = vec![0.0; edges.len()];
+    }).chain(edges.iter().enumerate().map(|(i, e)| net::limit(e) * net::tank(w, i))).collect();
+    let mut part = vec![1.0f64; 2 * n];
+    let put = |use_: &mut Vec<f64>, r: &Route, kt: f64| { let gwh = if r.cargo == Cargo::Liquid { 11.63 } else { 14.5 }; for e in &r.edges { use_[net::slot(w, r.cargo, *e)] += net::edge_flow(edges[*e as usize].mode, kt, gwh); } };
+    let mut asked = vec![0.0; 2 * n];
     for r in w.trade.routes.iter().filter(|r| r.load > 0.0) { put(&mut asked, r, net::wanted(r)); }
     let full: Vec<bool> = asked.iter().zip(&room).map(|(a, c)| a > c).collect();
-    let (held, free): (Vec<&Route>, Vec<&Route>) = w.trade.routes.iter().filter(|r| r.load > 0.0).partition(|r| r.edges.iter().any(|e| full[*e as usize]));
-    let mut base = vec![0.0; edges.len()];
+    let (held, free): (Vec<&Route>, Vec<&Route>) = w.trade.routes.iter().filter(|r| r.load > 0.0).partition(|r| r.edges.iter().any(|e| full[net::slot(w, r.cargo, *e)]));
+    let mut base = vec![0.0; 2 * n];
     for r in free { put(&mut base, r, net::wanted(r)); }
     for k in 0..3 {
         let mut use_ = if k == 0 { asked.clone() } else { base.clone() };
-        if k > 0 { for r in &held { put(&mut use_, r, net::wanted(r) * r.edges.iter().map(|e| part[*e as usize]).fold(1.0, f64::min)); } }
+        if k > 0 { for r in &held { put(&mut use_, r, net::wanted(r) * r.edges.iter().map(|e| part[net::slot(w, r.cargo, *e)]).fold(1.0, f64::min)); } }
         for ((p, u), c) in part.iter_mut().zip(use_).zip(&room) { if u > 0.0 { *p = (p.max(1e-3) * c / u).min(1.0); } else if *c <= 0.0 { *p = 0.0; } }
     }
     part
@@ -219,6 +220,7 @@ pub(crate) fn load_network(w: &mut World, frozen: bool) {
     lanes::queue(w, 365.0 / WEEKS_PER_YEAR);
     let part = ration(w, &own);
     let edges = &w.network.edges;
+    let n = edges.len();
     let queue = &w.lanes.queue;
     let regions = w.network.regions;
     let rate = [w.lanes.fleets[0].rate, w.lanes.fleets[1].rate];
@@ -229,7 +231,7 @@ pub(crate) fn load_network(w: &mut World, frozen: bool) {
         for i in &r.edges {
             let e = &edges[*i as usize];
             let u = net::usable(e);
-            open = open.min(if u <= 0.0 { 0.0 } else { part[*i as usize].max(0.02) });
+            open = open.min(if u <= 0.0 { 0.0 } else { part[if r.cargo == Cargo::Liquid && matches!(e.mode, Mode::Road | Mode::Rail) { *i as usize + n } else { *i as usize }].max(0.02) });
             cost += net::edge_cost(r.cargo, e, regions).unwrap_or(0.0) * if e.mode == Mode::Sea { rate[lanes::class(r.cargo)] } else { 1.0 } * (1.0 + 1.2 * (e.load / u.max(0.05) - 0.9).clamp(0.0, 1.8)) + lanes::demurrage(queue.get(*i as usize).copied().unwrap_or(0.0));
         }
         r.open = if open <= 0.0 { 0.0 } else { r.open + (open - r.open) * 0.35 };

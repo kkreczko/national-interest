@@ -30,7 +30,7 @@ pub fn fare(w: &World, cargo: Cargo, i: u32) -> Option<f64> {
 pub fn price(w: &World, risk: &Risk, cargo: Cargo, i: u32) -> Option<f64> {
     let e = &w.network.edges[i as usize];
     let dense = if cargo == Cargo::General { 2500.0 } else { 550.0 };
-    Some(fare(w, cargo, i)? * busy(e) + risk.base(i).map_or(0.0, |s| s.price(e.mode, dense)))
+    Some(fare(w, cargo, i)? * busy(e) + e.dues + risk.base(i).map_or(0.0, |s| s.price(e.mode, dense)))
 }
 
 pub(crate) struct Graph { pub(crate) adj: Vec<Vec<(u16, u32, f64)>>, pub(crate) ashore: u16 }
@@ -133,16 +133,30 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool, risk: &Risk) {
 
 pub(crate) fn limit(e: &Edge) -> f64 { e.capacity * usable(e) * if e.narrow || matches!(e.mode, Mode::PipelineOil | Mode::PipelineGas | Mode::Power) { 1.0 } else { 1.4 } }
 pub(crate) fn bulk(w: &World, r: &Route, i: u32) -> f64 { freight(w, r.cargo, wanted(r), i) }
+const TANKS: [f64; 2] = [0.1, 0.3];
+fn wheels(m: Mode) -> bool { matches!(m, Mode::Road | Mode::Rail) }
+pub(crate) fn tank(w: &World, i: usize) -> f64 { w.lanes.tank.get(i).copied().unwrap_or(0.0).max(TANKS[usize::from(w.network.edges[i].mode == Mode::Rail)]) }
+pub(crate) fn slot(w: &World, cargo: Cargo, i: u32) -> usize { let i = i as usize; if cargo == Cargo::Liquid && wheels(w.network.edges[i].mode) { i + w.network.edges.len() } else { i } }
+pub(crate) fn tanks(w: &mut World) {
+    let mut use_ = vec![0.0; w.network.edges.len()];
+    for r in w.trade.routes.iter().filter(|r| r.cargo == Cargo::Liquid && r.load > 0.0) { for i in &r.edges { use_[*i as usize] += bulk(w, r, *i); } }
+    w.lanes.tank = w.network.edges.iter().zip(use_).map(|(e, u)| if wheels(e.mode) && e.capacity > 0.0 { (u / e.capacity / 0.85).min(1.0) } else { 0.0 }).collect();
+}
 pub(crate) fn spare(w: &World) -> Vec<f64> {
-    let mut left: Vec<f64> = w.network.edges.iter().map(|e| limit(e) - e.load * e.capacity).collect();
-    for r in w.trade.routes.iter().filter(|r| r.load > 0.0 && r.open < 1.0) { for e in &r.edges { left[*e as usize] -= bulk(w, r, *e) * (1.0 - r.open.max(0.02)); } }
+    let n = w.network.edges.len();
+    let mut left: Vec<f64> = w.network.edges.iter().map(|e| limit(e) - e.load * e.capacity).chain(w.network.edges.iter().enumerate().map(|(i, e)| limit(e) * tank(w, i))).collect();
+    for r in w.trade.routes.iter().filter(|r| r.load > 0.0) {
+        let missing = 1.0 - r.open.clamp(0.02, 1.0);
+        if missing <= 0.0 && r.cargo != Cargo::Liquid { continue; }
+        for e in &r.edges { let k = slot(w, r.cargo, *e); left[k] -= bulk(w, r, *e) * if k >= n { 1.0 } else { missing }; }
+    }
     left
 }
-pub(crate) fn pinched(r: &Route, spare: &[f64]) -> bool { r.load > 0.0 && r.open < 0.9 && r.edges.iter().any(|e| spare[*e as usize] < 0.0) }
+pub(crate) fn pinched(w: &World, r: &Route, spare: &[f64]) -> bool { r.load > 0.0 && r.open < 0.9 && r.edges.iter().any(|e| spare[slot(w, r.cargo, *e)] < 0.0) }
 pub(crate) fn wanted(r: &Route) -> f64 { r.load / r.open.clamp(0.02, 1.0) }
 pub(crate) fn bears(w: &World, cargo: Cargo, kt: f64, i: u32) -> f64 {
     let e = &w.network.edges[i as usize];
-    e.capacity * usable(e) / freight(w, cargo, kt, i).max(1e-9)
+    e.capacity * usable(e) * if slot(w, cargo, i) == i as usize { 1.0 } else { tank(w, i as usize) } / freight(w, cargo, kt, i).max(1e-9)
 }
 pub(crate) fn freight(w: &World, cargo: Cargo, kt: f64, i: u32) -> f64 { edge_flow(w.network.edges[i as usize].mode, kt, if cargo == Cargo::Liquid { 11.63 } else { 14.5 }) }
 pub(crate) fn narrowest(w: &World, r: &Route, edges: &[u32]) -> f64 { edges.iter().map(|e| bears(w, r.cargo, wanted(r), *e)).fold(f64::MAX, f64::min) }
@@ -167,10 +181,10 @@ fn settle(w: &World, risk: &Risk, mut new: Vec<Route>, crowd: &[f64], mut spare:
         let after = tight(r, was, true);
         let stuck = was.edges.iter().any(|e| w.lanes.queue.get(*e as usize).is_some_and(|q| *q > 5.0)) || narrowest(w, r, &was.edges) < narrowest(w, r, &r.edges).min(1.0);
         let lost = r.edges.is_empty() || !r.cost.is_finite() || r.cost >= 1e9;
-        let flees = pinched(was, &spare) && r.edges.iter().all(|e| was.edges.contains(e) || spare[*e as usize] >= 0.25 * bulk(w, r, *e));
+        let flees = pinched(w, was, &spare) && r.edges.iter().all(|e| was.edges.contains(e) || spare[slot(w, r.cargo, *e)] >= 0.25 * bulk(w, r, *e));
         if !lost && (flees || (r.cost + moved < 0.97 * (cost + kept) || narrowest(w, r, &was.edges) < 0.5 * narrowest(w, r, &r.edges).min(1.0)) && (stuck || after <= 0.0 || after < tight(was, r, false) - 0.1)) {
-            for e in &r.edges { room[*e as usize] -= flow(r, *e as usize); spare[*e as usize] -= bulk(w, r, *e); }
-            for e in &was.edges { room[*e as usize] += flow(r, *e as usize); spare[*e as usize] += bulk(w, r, *e); }
+            for e in &r.edges { room[*e as usize] -= flow(r, *e as usize); spare[slot(w, r.cargo, *e)] -= bulk(w, r, *e); }
+            for e in &was.edges { room[*e as usize] += flow(r, *e as usize); spare[slot(w, r.cargo, *e)] += bulk(w, r, *e); }
         } else { new[i].edges = was.edges.clone(); new[i].cost = cost; }
     }
     new

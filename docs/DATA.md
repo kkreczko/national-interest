@@ -57,6 +57,8 @@ Historical starts: 1 January 2000, 2008, 2014 and 2022. A directory with a `coun
 
 `data/economy/partners.json`: `{start year: {importer: {supplier: share}}}` – shares of the main suppliers in goods imports (estimates from general knowledge, 2027 start only); the game fits the trade matrix to them, distance, relations and blocs spread the rest.
 
+In `data/world/network.json` a canal may carry `dues` (dollars a tonne) and `keeper` (the region whose state collects them).
+
 `data/economy/makers.json`: `{start year: {good: {state: share of world output}}, spare_pumping: {state: share of oil capacity kept idle}}` – goods whose makers are taken from data and not from specialisation (chips and memory, leading-edge chips, chipmaking equipment). Sources and estimates are in `data/SOURCES.md`.
 
 `data/economy/epochs.json`: `{year: {industry: level}}` – the commodity price at the start of an era relative to its long-run equilibrium (0.55 = oil 45% cheaper than the cost of new fields). The game does not replay quotations: the level shifts extraction costs and the payoff of new capacity, the market sets the price. The `MONEY` table in `tools/era_tables.py` adds `policy_rate` (central bank rate on 1 January) to `ind`, and for 2008 also `house_gap` (overvalued housing), `hh_debt_gdp` (household debt) and `bank_capital` (bank capital to loans). All these numbers are **estimates from general knowledge**, not downloaded series.

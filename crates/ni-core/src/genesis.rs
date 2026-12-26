@@ -140,7 +140,7 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
     let node = |k: &str| data.find_region(k).map(|r| r.0).or_else(|| data.network.basins.iter().position(|b| b.id == k).map(|i| (nr + i) as u16));
     let edges = data.network.edges.iter().enumerate().filter_map(|(i, e)| {
         let mode = match e.mode.as_str() { "road" => Mode::Road, "rail" => Mode::Rail, "sea" => Mode::Sea, "pipeline_oil" => Mode::PipelineOil, "pipeline_gas" => Mode::PipelineGas, "power" => Mode::Power, _ => return None };
-        Some(Edge { a: node(&e.a)?, b: node(&e.b)?, mode, km: e.km, capacity: e.capacity, load: 0.0, damage: 0.0, closed: e.capacity <= 0.0, def: Some(i as u32), narrow: e.narrow, hold: 0.0 })
+        Some(Edge { a: node(&e.a)?, b: node(&e.b)?, mode, km: e.km, capacity: e.capacity, load: 0.0, damage: 0.0, closed: e.capacity <= 0.0, def: Some(i as u32), narrow: e.narrow, hold: 0.0, dues: e.dues, keeper: e.keeper.as_deref().and_then(|k| data.find_region(k)) })
     }).collect();
     let mut w = World {
         seed, date: start, week: 0, settings: Settings { lang: lang.into(), edited: false, start }, countries, region_loc, people: vec![], ties: Ties::default(),

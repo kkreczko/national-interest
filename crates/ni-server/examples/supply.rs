@@ -172,7 +172,7 @@ fn main() {
             if k.siege > 0.0 && m < k.months { let since = e.world.date; for i in &shut { e.world.endanger(Danger { stop: k.siege, days: 10.0, ..Danger::new(LaneSpot::Edge(*i as u32), Peril::Blockade, None, since) }); } }
             if m < k.months && k.siege <= 0.0 { for i in &shut { e.world.network.edges[*i].damage = 0.96; } }
             if m == 0 { scale(&mut e, false); }
-            if let Some((sea, kind, hits, loss, ransom, days)) = k.risk && m < k.months { let n = node(sea).expect("sea"); let since = e.world.date; e.world.endanger(Danger { hits, loss, ransom, days, ..Danger::new(LaneSpot::Node(n), kind, None, since) }); }
+            if let Some((sea, kind, hits, loss, ransom, days)) = k.risk && m < k.months { let n = node(sea).expect("sea"); let since = e.world.date; let hits = if k.id == "houthis" && m < 3 { 16.0 } else { hits }; e.world.endanger(Danger { hits, loss, ransom, days, ..Danger::new(LaneSpot::Node(n), kind, None, since) }); }
             if m == k.months { for i in &shut { e.world.network.edges[*i].damage = 0.0; } scale(&mut e, true); }
             e.step_month(&[]);
             why(&e.world, &data); trail(&e.world, &data);

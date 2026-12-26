@@ -36,5 +36,7 @@
  "peril.mines": "miny",
  "peril.war": "działania wojenne",
  "peril.sabotage": "sabotaż",
- "peril.blockade": "blokada"
+ "peril.blockade": "blokada",
+ "budget.canal_dues": "Opłaty kanałowe względem zwykłych",
+ "concept.budget.canal_dues.about": "Statki płacą za przejście naszym kanałem. Zwykłe wpływy mieszczą się w innych pozycjach budżetu; ta pokazuje, ile ruch przynosi ponad nie albo ile brakuje, gdy statki płyną inną drogą."
 }

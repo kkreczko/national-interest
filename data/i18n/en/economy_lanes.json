@@ -36,5 +36,7 @@
  "peril.mines": "mines",
  "peril.war": "fighting",
  "peril.sabotage": "sabotage",
- "peril.blockade": "blockade"
+ "peril.blockade": "blockade",
+ "budget.canal_dues": "Canal dues against the usual",
+ "concept.budget.canal_dues.about": "Ships pay to pass our canal. The usual income sits in the other lines of the budget; this line shows what traffic brings above it, or what is missing when ships go another way."
 }

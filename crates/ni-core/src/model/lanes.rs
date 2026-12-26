@@ -84,7 +84,13 @@ pub struct Lanes {
     pub queue: Vec<f64>,
     #[serde(default)]
     pub stamp: u64,
+    #[serde(default)]
+    pub tank: Vec<f64>,
+    #[serde(default)]
+    pub dues: Vec<Dues>,
 }
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Dues { pub to: CountryId, pub now: f64, pub usual: f64, pub gdp: f64 }
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Fleetage { pub room: f64, pub work: f64, pub trend: f64, pub rate: f64 }
 impl Default for Fleetage { fn default() -> Self { Fleetage { room: 0.0, work: 0.0, trend: 0.0, rate: 1.0 } } }
