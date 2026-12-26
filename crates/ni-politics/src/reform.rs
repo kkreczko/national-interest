@@ -489,7 +489,7 @@ pub fn exposure(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Vec<
     let mut push = |target: EntityRef, magnitude: f64, money: f64, key: &str| if magnitude.abs() > 0.01 { out.push(Exposure { target, magnitude: magnitude.clamp(-1.0, 1.0), money, key: key.into() }); };
     for op in ops {
         let p = outlook(co, data, &x, op);
-        let key = match op { LawOp::Institution { .. } => "why.reform.service", LawOp::Levy { .. } => "why.reform.levy", LawOp::Benefit { .. } => "why.reform.benefit", _ => "why.reform.rules" };
+        let key = match op { LawOp::Institution { .. } => "why.reform.service", LawOp::Levy { .. } => "why.reform.levy", LawOp::Benefit { .. } => "why.reform.benefit", LawOp::Amnesty { who, .. } => if who == "political" { "why.political_prisoners" } else { "why.crime" }, _ => "why.reform.rules" };
         for g in 0..10 { let money = if p.yearly != 0.0 { p.mood[g] * x.income[g] * x.size[g] * 12.0 / 1000.0 } else { 0.0 }; push(EntityRef::Group(c, g as u8), p.mood[g] * 2.2, money, key); }
         match op {
             LawOp::Institution { institution, months, compensation, .. } => {

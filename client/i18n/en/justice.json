@@ -10,7 +10,7 @@
  "ui.justice.reoffend": "Back within two years",
  "ui.justice.by_cause": "What they are held for",
  "ui.justice.by_cause.about": "The figures include people awaiting trial. Their share is {n}.",
- "ui.justice.flow": "In a year {a} people are sent to prison and {b} are released.",
+ "ui.justice.flow": "In a year {b} people leave prison and {a} are sent there.",
  "ui.justice.effect_more": "The prisons are fuller than at the start of the game, which keeps crime {n} lower.",
  "ui.justice.effect_less": "The prisons are emptier than at the start of the game, which makes crime {n} higher.",
  "ui.justice.riots": "Riots since the start of the game: {n}. The last one: {date}.",
@@ -20,7 +20,7 @@
  "ui.justice.amnesty.head.who": "Whom we release",
  "ui.justice.amnesty.head.freed": "Released",
  "ui.justice.amnesty.head.crime": "Crime",
- "ui.justice.short": "sentences up to {n} months",
+ "ui.justice.short": "Sentences up to {n} months",
  "ui.justice.pardon": "Pardon some",
  "ui.justice.release": "Release",
  "ui.justice.bill": "Draft a bill"

@@ -317,7 +317,7 @@ func _justice() -> void:
 		Kit.stat(Kit.t("ui.justice.rate"), I18n.num(float(s.rate), 0), Look.TEXT, "", "prisoners"),
 		Kit.stat(Kit.t("ui.justice.places"), many.call(s.capacity), Look.TEXT, "", "prison_crowding"),
 		Kit.stat(Kit.t("ui.justice.crowding"), _pct(s.crowding), Look.score(4.0 * (1.0 - maxf(float(s.crowding), 1.0))), "", "prison_crowding"),
-		Kit.stat(Kit.t("ui.justice.cost"), I18n.local(s.cost, Game.country), Look.TEXT, "", "prison_cost"),
+		Kit.stat(Kit.t("ui.justice.cost"), I18n.local(float(s.cost)), Look.TEXT, "", "prison_cost"),
 		Kit.stat(Kit.t("ui.justice.term"), Kit.t("ui.justice.months", {"n": I18n.num(float(s.stay), 1)}), Look.TEXT, "", "prison_term"),
 		Kit.stat(Kit.t("ui.justice.reoffend"), _pct(s.reoffend), Look.TEXT, "", "reoffending"),
 	], 26))
@@ -342,7 +342,7 @@ func _justice() -> void:
 			continue
 		var name := Kit.t("freed." + str(x.who))
 		if int(x.months) > 0:
-			name += ", " + Kit.t("ui.justice.short", {"n": int(x.months)})
+			name = Kit.t("ui.justice.short", {"n": int(x.months)})
 		var act: Control = Kit.text("")
 		if Game.can_act():
 			if bool(x.by_law):
@@ -350,7 +350,7 @@ func _justice() -> void:
 			else:
 				act = Panels.act("society.amnesty", {"who": x.who, "months": int(x.months), "share": 1.0}, Kit.t("ui.justice.release"))
 		rows.append([Kit.text(name, 15), Kit.number(many.call(x.freed), Look.TEXT, 14), Kit.number(_shift(float(x.crime)), Look.score(-5.0 * float(x.crime)), 14), act])
-	add(Kit.table([Kit.t("ui.justice.amnesty.head.who"), Kit.t("ui.justice.amnesty.head.freed"), Kit.t("ui.justice.amnesty.head.crime"), ""], rows, [1.8, 0.9, 0.8, 1.6]))
+	add(Kit.table([Kit.t("ui.justice.amnesty.head.who"), Kit.t("ui.justice.amnesty.head.freed"), Kit.t("ui.justice.amnesty.head.crime"), ""], rows, [1.0, 0.0, 0.0, 0.0]))
 	add(draft)
 
 func _bill(x: Dictionary, name: String, out: Control) -> Button:

@@ -10,7 +10,7 @@
  "ui.justice.reoffend": "Wraca w ciągu dwóch lat",
  "ui.justice.by_cause": "Za co siedzą",
  "ui.justice.by_cause.about": "W liczbach są też osoby, które czekają na wyrok. Ich udział wynosi {n}.",
- "ui.justice.flow": "W ciągu roku do więzień trafia {a} osób, a wychodzi {b}.",
+ "ui.justice.flow": "W ciągu roku {b} osób wychodzi z więzień, a {a} do nich trafia.",
  "ui.justice.effect_more": "Więzienia są pełniejsze niż na początku gry, przez co przestępczość jest niższa o {n}.",
  "ui.justice.effect_less": "Więzienia są pustsze niż na początku gry, przez co przestępczość jest wyższa o {n}.",
  "ui.justice.riots": "Bunty od początku gry: {n}. Ostatni: {date}.",
@@ -20,7 +20,7 @@
  "ui.justice.amnesty.head.who": "Kogo zwalniamy",
  "ui.justice.amnesty.head.freed": "Zwolnieni",
  "ui.justice.amnesty.head.crime": "Przestępczość",
- "ui.justice.short": "wyroki do {n} mies.",
+ "ui.justice.short": "Wyroki do {n} mies.",
  "ui.justice.pardon": "Ułaskaw część",
  "ui.justice.release": "Zwolnij",
  "ui.justice.bill": "Projekt ustawy"
