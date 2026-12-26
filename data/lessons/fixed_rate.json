@@ -194,7 +194,7 @@
     }
    ],
    "path": [
-    "reserves_months",
+    "reserves",
     "fx",
     "inflation",
     "fx_attack"

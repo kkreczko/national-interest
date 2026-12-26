@@ -352,11 +352,12 @@ func _honesty(t: Dictionary) -> void:
 		for x in t.limits:
 			c.add_child(Kit.para("• " + I18n.pick(x), 15))
 		_sheet.add_child(Kit.card(c))
-	for d in t.debates:
+	if not t.debates.is_empty():
 		var c := Kit.col(8)
 		c.add_child(Kit.heading(Kit.t("lesson.disagree")))
-		c.add_child(Kit.para(I18n.pick(d.title), 17, Look.TEXT, Look.serif_italic))
-		c.add_child(Kit.row([_reading("lesson.reading.one", d.one), _reading("lesson.reading.other", d.other)], 24))
+		for d in t.debates:
+			c.add_child(Kit.para(I18n.pick(d.title), 17, Look.TEXT, Look.serif_italic))
+			c.add_child(Kit.row([_reading("lesson.reading.one", d.one), _reading("lesson.reading.other", d.other)], 24))
 		_sheet.add_child(Kit.card(c))
 
 func _reading(key: String, words: Dictionary) -> Control:
