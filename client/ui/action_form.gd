@@ -155,7 +155,7 @@ func _number(p: Dictionary) -> Control:
 	s.max_value = p.max * k
 	var span: float = (p.max - p.min) * k
 	var free: bool = unit in ["money", "musd", "private"]
-	s.step = 1.0 if unit in ["months", "id"] or unit == "index" and p.max > 25 else (0.01 if span <= 3 else (0.1 if span <= 100 else 1.0))
+	s.step = 1.0 if unit in ["months", "id"] or unit == "index" and p.max > 25 else (0.01 if span <= 3 else (0.1 if span <= 101 else 1.0))
 	s.allow_greater = false
 	s.suffix = Kit.t("unit.field." + unit) if I18n.has("unit.field." + unit) else ""
 	if unit == "money":

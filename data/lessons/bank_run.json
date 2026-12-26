@@ -1,0 +1,183 @@
+{
+ "format": 1,
+ "order": 4,
+ "minutes": 12,
+ "start": 2008,
+ "seed": 1,
+ "country": "USA",
+ "awake": [
+  "economy",
+  "market",
+  "society",
+  "politics"
+ ],
+ "warm": 2,
+ "setup": [
+  {
+   "country": "USA",
+   "action": "god.bank",
+   "params": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "loss": 1.0
+   },
+   "after": 1
+  }
+ ],
+ "tasks": [
+  {
+   "id": "panic",
+   "months": 24,
+   "runs": 3,
+   "choices": [
+    {
+     "id": "rescue",
+     "action": "economy.rescue_bank",
+     "given": {
+      "amount": 0.1
+     }
+    },
+    {
+     "id": "people",
+     "action": "economy.print_money",
+     "given": {
+      "amount": 0.1
+     }
+    },
+    {
+     "id": "wait"
+    }
+   ],
+   "figures": [
+    {
+     "key": "unemployment",
+     "unit": "rate",
+     "topic": "unemployment",
+     "by": "end"
+    },
+    {
+     "key": "core.credit",
+     "unit": "rate",
+     "topic": "bank_health",
+     "by": "end"
+    },
+    {
+     "key": "growth",
+     "unit": "rate",
+     "topic": "growth",
+     "by": "end"
+    },
+    {
+     "key": "core.debt_to_gdp",
+     "unit": "rate",
+     "topic": "debt_gdp",
+     "by": "end"
+    }
+   ],
+   "path": [
+    "bank_health",
+    "panic",
+    "loan_rate",
+    "growth",
+    "unemployment"
+   ],
+   "beside": {
+    "case": "banks",
+    "months": 24,
+    "lines": [
+     {
+      "series": "unemployment",
+      "figure": "unemployment",
+      "from": "2008-03"
+     }
+    ]
+   },
+   "limits": [
+    1,
+    2
+   ],
+   "debates": [
+    1
+   ]
+  },
+  {
+   "id": "bill",
+   "months": 12,
+   "runs": 3,
+   "choices": [
+    {
+     "id": "rescue",
+     "action": "economy.rescue_bank",
+     "given": {
+      "amount": 0.1
+     }
+    },
+    {
+     "id": "people",
+     "action": "economy.print_money",
+     "given": {
+      "amount": 0.1
+     }
+    },
+    {
+     "id": "wait"
+    }
+   ],
+   "figures": [
+    {
+     "key": "unemployment",
+     "unit": "rate",
+     "topic": "unemployment",
+     "by": "end"
+    },
+    {
+     "key": "core.credit",
+     "unit": "rate",
+     "topic": "bank_health",
+     "by": "end"
+    },
+    {
+     "key": "growth",
+     "unit": "rate",
+     "topic": "growth",
+     "by": "end"
+    },
+    {
+     "key": "core.debt_to_gdp",
+     "unit": "rate",
+     "topic": "debt_gdp",
+     "by": "end"
+    }
+   ],
+   "path": [
+    "bank_health",
+    "growth",
+    "unemployment",
+    "debt_gdp"
+   ],
+   "beside": {
+    "case": "banks",
+    "months": 12,
+    "lines": [
+     {
+      "series": "unemployment",
+      "figure": "unemployment",
+      "from": "2010-03"
+     }
+    ]
+   },
+   "limits": [
+    3
+   ],
+   "debates": [
+    2
+   ]
+  }
+ ],
+ "limits": 3,
+ "debates": 2,
+ "sandbox": 3
+}

@@ -164,8 +164,9 @@ impl Shared {
                 if stopped.is_some() { break; }
             }
             if !failed && (!auto || stopped.is_some() || self.auto.load(Ordering::SeqCst)) {
+                let taught = crate::lesson::is_open(&self);
                 failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    let _ = self.with(|g| { if !auto || g.engine.world.date.month() % 3 == 1 { self.autosave(g); } self.plan_ahead(g); Ok(()) });
+                    let _ = self.with(|g| { if !taught && (!auto || g.engine.world.date.month() % 3 == 1) { self.autosave(g); } self.plan_ahead(g); Ok(()) });
                 })).is_err();
             }
             if failed { self.recover(); }
@@ -177,7 +178,9 @@ impl Shared {
     }
     fn recover(&self) {
         self.settle();
-        let seed = self.read().as_ref().map(|g| g.engine.world.seed);
+        let taught = crate::lesson::is_open(self);
+        crate::lesson::leave(self);
+        let seed = self.read().as_ref().filter(|_| !taught).map(|g| g.engine.world.seed);
         *self.write() = None;
         self.game.clear_poison();
         let prefix = seed.map(Self::auto_prefix);
@@ -197,7 +200,7 @@ impl Shared {
             let mut g = self.write();
             if g.as_mut()?.engine.step(&fallback) { inherit(g.as_mut()?); break; }
         }
-        crate::lesson::month_passed(self);
+        if crate::lesson::month_passed(self) { return None; }
         if let Some(g) = self.write().as_mut() { if let Some(run) = g.meta.programme.as_mut() { crate::programme::tick(&mut g.engine, run); } if let Some(run) = g.meta.scenario.as_mut() { let told = crate::scenario::tick(&mut g.engine, run); if !told.is_empty() { self.push("scenario", json!(told)); } } }
         let g = self.read();
         let g = g.as_ref()?;

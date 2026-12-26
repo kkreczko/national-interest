@@ -1,7 +1,7 @@
 {
  "format": 1,
  "order": 3,
- "minutes": 10,
+ "minutes": 12,
  "start": 2027,
  "seed": 1,
  "country": "SWE",
@@ -39,7 +39,7 @@
  "tasks": [
   {
    "id": "promise",
-   "months": 12,
+   "months": 24,
    "runs": 3,
    "choices": [
     {
@@ -99,12 +99,13 @@
    "path": [
     "fx_regime",
     "policy_rate",
+    "growth",
     "unemployment",
-    "fx_attack"
+    "inflation"
    ],
    "beside": {
     "case": "sterling",
-    "months": 12,
+    "months": 24,
     "lines": [
      {
       "series": "dollar",
@@ -125,10 +126,12 @@
    },
    "limits": [
     1,
-    2
+    2,
+    3
    ],
    "debates": [
-    1
+    1,
+    2
    ]
   },
   {
@@ -191,10 +194,10 @@
     }
    ],
    "path": [
+    "reserves_months",
     "fx",
-    "growth",
-    "unemployment",
-    "inflation"
+    "inflation",
+    "fx_attack"
    ],
    "beside": {
     "case": "sterling",
@@ -203,29 +206,27 @@
      {
       "series": "dollar",
       "figure": "fx",
-      "from": "1993-08"
+      "from": "1994-08"
      },
      {
       "series": "policy_rate",
       "figure": "policy_rate",
-      "from": "1993-08"
+      "from": "1994-08"
      },
      {
       "series": "inflation",
       "figure": "inflation",
-      "from": "1993-08"
+      "from": "1994-08"
      }
     ]
    },
    "limits": [
-    3
+    4
    ],
-   "debates": [
-    2
-   ]
+   "debates": []
   }
  ],
- "limits": 3,
+ "limits": 4,
  "debates": 2,
  "sandbox": 3
 }

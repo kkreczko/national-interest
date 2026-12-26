@@ -50,8 +50,9 @@ fn every_series_of_the_record_names_its_source() {
 #[test]
 fn figures_of_the_lessons_exist_in_the_simulation() {
     let d = data();
-    let e = ni_server::new_engine(d.clone(), 1, "en");
     for l in all() {
+        let d = if l.start == d.start { d.clone() } else { Arc::new(GameData::load_start(&d.root, l.start).unwrap()) };
+        let e = ni_server::new_engine(d.clone(), 1, "en");
         let c = d.find_country(&l.country).unwrap();
         let known = probe::figures(&e, c);
         let own: Vec<&str> = ni_core::engine::metrics(e.world.country(c)).iter().map(|x| x.0).collect();
@@ -59,16 +60,20 @@ fn figures_of_the_lessons_exist_in_the_simulation() {
     }
 }
 
-fn play(id: &str, country: &str, task: usize) -> lab::Report {
+fn shift<T: serde::Serialize + serde::de::DeserializeOwned>(x: &T, from: &str, to: &str) -> T { serde_json::from_str(&serde_json::to_string(x).unwrap().replace(&format!("\"{from}\""), &format!("\"{to}\""))).unwrap() }
+fn play(id: &str, countries: [&str; 2], months: u32) -> lab::Report {
     let l = all().into_iter().find(|l| l.id == id).unwrap();
-    let moved = serde_json::to_string(&l.setup).unwrap().replace(&format!("\"{}\"", l.country), &format!("\"{country}\""));
-    let l = Lesson { country: country.into(), setup: serde_json::from_str(&moved).unwrap(), ..l };
-    let d = data();
-    let e = lesson::prepare(&l, d.clone(), "en", |_, _| {}).unwrap();
-    let mut p = lesson::plan(&l, &d, &l.tasks[task], None, &[], "en", "test".into());
+    let at = |s: &lab::Step| lab::Step { country: s.country.clone().or(Some(l.country.clone())), ..s.clone() };
+    let both = |steps: &[lab::Step]| -> Vec<lab::Step> { countries.iter().flat_map(|c| steps.iter().map(|s| shift(&at(s), &l.country, c))).collect() };
+    let d = if l.start == data().start { data() } else { Arc::new(GameData::load_start(&data().root, l.start).unwrap()) };
+    let e = lesson::prepare(&Lesson { setup: both(&l.setup), ..l.clone() }, d.clone(), "en", |_, _| {}).unwrap();
+    let mut p = lesson::plan(&l, &d, &l.tasks[0], None, &[], "en", "test".into());
+    for b in &mut p.branches { b.steps = both(&b.steps); }
+    p.countries = countries.map(String::from).to_vec();
+    p.years = months / 12;
     p.runs = 1;
     let r = lab::execute(d, &Engine::pack(&e.raw().unwrap()).unwrap(), e.world.date, &p, || true, |_, _, _| {}).unwrap();
-    for x in &r.runs { assert!(x.refused.is_empty(), "{id} {country}: {:?}", x.refused); }
+    for x in &r.runs { assert!(x.refused.is_empty(), "{id}: {:?}", x.refused); }
     r
 }
 fn moved(r: &lab::Report, country: &str, branch: usize, key: &str) -> f64 {
@@ -78,8 +83,9 @@ fn moved(r: &lab::Report, country: &str, branch: usize, key: &str) -> f64 {
 
 #[test]
 fn money_for_the_budget_raises_prices_more_than_a_swap_for_bonds() {
-    for country in ["JPN", "TUR"] {
-        let r = play("printing_money", country, 0);
+    let states = ["JPN", "TUR"];
+    let r = play("printing_money", states, 12);
+    for country in states {
         let of = |b: usize, key: &str| moved(&r, country, b, key);
         assert!(of(1, "inflation").abs() < 0.005, "{country}: placebo {}", of(1, "inflation"));
         assert!(of(2, "inflation") > 0.03, "{country}: printed {}", of(2, "inflation"));
@@ -91,13 +97,39 @@ fn money_for_the_budget_raises_prices_more_than_a_swap_for_bonds() {
 
 #[test]
 fn a_high_rate_costs_jobs_first_and_holds_prices() {
-    for country in ["USA", "POL"] {
-        let r = play("stopping_inflation", country, 0);
+    let states = ["USA", "POL"];
+    let r = play("stopping_inflation", states, 12);
+    for country in states {
         let of = |b: usize, key: &str| moved(&r, country, b, key);
         assert!(of(1, "inflation").abs() < 0.003 && of(1, "unemployment").abs() < 0.003, "{country}: placebo");
         assert!(of(2, "unemployment") > 0.01, "{country}: jobs {}", of(2, "unemployment"));
         assert!(of(3, "inflation") - of(2, "inflation") > 0.008, "{country}: easy {} hard {}", of(3, "inflation"), of(2, "inflation"));
         assert!(of(2, "economy.housing.price") < of(3, "economy.housing.price"), "{country}: homes");
+    }
+}
+
+#[test]
+fn leaving_a_rate_that_is_too_strong_brings_jobs_and_dearer_imports() {
+    let states = ["SWE", "HUN"];
+    let r = play("fixed_rate", states, 24);
+    for country in states {
+        let of = |b: usize, key: &str| moved(&r, country, b, key);
+        assert!(of(1, "inflation").abs() < 0.003 && of(1, "unemployment").abs() < 0.003, "{country}: placebo");
+        assert!(of(2, "unemployment") < -0.01, "{country}: jobs {}", of(2, "unemployment"));
+        assert!(of(2, "policy_rate") < -0.01 && of(2, "fx") > 0.03, "{country}: rate {} dollar {}", of(2, "policy_rate"), of(2, "fx"));
+        assert!(of(2, "inflation") > 0.01, "{country}: prices {}", of(2, "inflation"));
+    }
+}
+
+#[test]
+fn a_rescue_of_the_banks_keeps_credit_and_jobs() {
+    let states = ["USA", "GBR"];
+    let r = play("bank_run", states, 12);
+    for country in states {
+        let of = |b: usize, key: &str| moved(&r, country, b, key);
+        assert!(of(1, "unemployment").abs() < 0.002 && of(1, "core.credit").abs() < 0.01, "{country}: placebo");
+        assert!(of(2, "core.credit") > 0.1, "{country}: credit {}", of(2, "core.credit"));
+        assert!(of(2, "unemployment") < -0.004, "{country}: jobs {}", of(2, "unemployment"));
     }
 }
 
@@ -127,4 +159,24 @@ fn a_replay_may_leave_a_fixed_rate_like_the_player() {
     e.world.country_mut(c).controller = Controller::Algorithm;
     lab::perform(&mut e, &step).unwrap();
     assert!(e.world.country(c).controller == Controller::Algorithm && e.world.country(c).econ.x.cur.moving.is_some());
+}
+
+#[test]
+fn time_in_a_lesson_is_not_stopped_and_leaves_no_saves() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("lesson-{}", std::process::id()));
+    let s = ni_server::game::Shared::new(data(), dir.join("saves"), dir.join("config"));
+    std::thread::spawn({ let s = s.clone(); move || s.clock() });
+    let ask = |method: &str, p: Value| ni_server::views::handle(&s, 0, method, &p).unwrap();
+    ask("lesson.open", json!({"id": "stopping_inflation", "lang": "en"}));
+    let since = s.with(|g| Ok(g.engine.world.date.0)).unwrap();
+    ask("action.execute", json!({"action": "economy.set_rate", "params": {"rate": 0.19}}));
+    ask("lesson.run", json!({"choice": "hard"}));
+    lab::cancel(&s);
+    let began = std::time::Instant::now();
+    while s.busy() || s.with(|g| Ok(g.engine.world.date.0)).unwrap() < since + 12 { assert!(began.elapsed().as_secs() < 240, "the year did not pass"); std::thread::sleep(std::time::Duration::from_millis(100)); }
+    ask("lesson.leave", json!({}));
+    assert_eq!(s.with(|g| Ok(g.engine.world.date.0)).unwrap(), since + 12);
+    let kept = std::fs::read_dir(dir.join("saves")).into_iter().flatten().flatten().filter(|e| e.path().is_file()).count();
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(kept, 0, "a lesson was saved");
 }

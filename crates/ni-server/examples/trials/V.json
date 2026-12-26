@@ -90,92 +90,6 @@
    "after": 12
   },
   {
-   "country": "GBR",
-   "action": "god.policy",
-   "params": {
-    "target": {
-     "states": [
-      "GBR"
-     ]
-    },
-    "policy": "cb_independence",
-    "value": 0.2
-   },
-   "after": 0
-  },
-  {
-   "country": "GBR",
-   "action": "god.policy",
-   "params": {
-    "target": {
-     "states": [
-      "GBR"
-     ]
-    },
-    "policy": "inflation_target",
-    "value": 0.06
-   },
-   "after": 0
-  },
-  {
-   "country": "GBR",
-   "action": "god.policy",
-   "params": {
-    "target": {
-     "states": [
-      "GBR"
-     ]
-    },
-    "policy": "social_assistance",
-    "value": 0.3
-   },
-   "after": 0
-  },
-  {
-   "country": "GBR",
-   "action": "economy.set_rate",
-   "params": {
-    "rate": 0.02
-   },
-   "after": 0
-  },
-  {
-   "country": "GBR",
-   "action": "economy.set_rate",
-   "params": {
-    "rate": 0.02
-   },
-   "after": 11
-  },
-  {
-   "country": "GBR",
-   "action": "economy.set_rate",
-   "params": {
-    "rate": 0.02
-   },
-   "after": 22
-  },
-  {
-   "country": "GBR",
-   "action": "economy.bond_program",
-   "params": {
-    "side": "buy",
-    "amount": 0.1,
-    "months": 12
-   },
-   "after": 0
-  },
-  {
-   "country": "GBR",
-   "action": "economy.bond_program",
-   "params": {
-    "side": "buy",
-    "amount": 0.1,
-    "months": 12
-   },
-   "after": 12
-  },
-  {
    "country": "POL",
    "action": "god.policy",
    "params": {
@@ -260,15 +174,32 @@
     "months": 12
    },
    "after": 12
+  },
+  {
+   "country": "USA",
+   "action": "economy.set_rate",
+   "params": {
+    "rate": 0.0,
+    "free": true
+   },
+   "after": 30
+  },
+  {
+   "country": "POL",
+   "action": "economy.set_rate",
+   "params": {
+    "rate": 0.0,
+    "free": true
+   },
+   "after": 30
   }
  ],
  "plan": {
   "name": "V",
-  "years": 4,
+  "years": 3,
   "runs": 3,
   "countries": [
    "USA",
-   "GBR",
    "POL"
   ],
   "branches": [
@@ -282,22 +213,6 @@
     "steps": [
      {
       "country": "USA",
-      "action": "politics.decree",
-      "params": {
-       "title": "trial",
-       "ops": [
-        {
-         "op": "declaration",
-         "matter": "holiday",
-         "label": "holiday",
-         "on": true
-        }
-       ]
-      },
-      "after": 0
-     },
-     {
-      "country": "GBR",
       "action": "politics.decree",
       "params": {
        "title": "trial",
@@ -347,7 +262,7 @@
       "params": {
        "rate": 0.03
       },
-      "after": 11
+      "after": 12
      },
      {
       "country": "USA",
@@ -355,63 +270,7 @@
       "params": {
        "rate": 0.03
       },
-      "after": 22
-     },
-     {
-      "country": "USA",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.03
-      },
-      "after": 33
-     },
-     {
-      "country": "USA",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.03
-      },
-      "after": 44
-     },
-     {
-      "country": "GBR",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.03
-      },
-      "after": 0
-     },
-     {
-      "country": "GBR",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.03
-      },
-      "after": 11
-     },
-     {
-      "country": "GBR",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.03
-      },
-      "after": 22
-     },
-     {
-      "country": "GBR",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.03
-      },
-      "after": 33
-     },
-     {
-      "country": "GBR",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.03
-      },
-      "after": 44
+      "after": 24
      },
      {
       "country": "POL",
@@ -427,7 +286,7 @@
       "params": {
        "rate": 0.03
       },
-      "after": 11
+      "after": 12
      },
      {
       "country": "POL",
@@ -435,148 +294,7 @@
       "params": {
        "rate": 0.03
       },
-      "after": 22
-     },
-     {
-      "country": "POL",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.03
-      },
-      "after": 33
-     },
-     {
-      "country": "POL",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.03
-      },
-      "after": 44
-     }
-    ]
-   },
-   {
-    "name": "rate 12% held",
-    "steps": [
-     {
-      "country": "USA",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.12
-      },
-      "after": 0
-     },
-     {
-      "country": "USA",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.12
-      },
-      "after": 11
-     },
-     {
-      "country": "USA",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.12
-      },
-      "after": 22
-     },
-     {
-      "country": "USA",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.12
-      },
-      "after": 33
-     },
-     {
-      "country": "USA",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.12
-      },
-      "after": 44
-     },
-     {
-      "country": "GBR",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.12
-      },
-      "after": 0
-     },
-     {
-      "country": "GBR",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.12
-      },
-      "after": 11
-     },
-     {
-      "country": "GBR",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.12
-      },
-      "after": 22
-     },
-     {
-      "country": "GBR",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.12
-      },
-      "after": 33
-     },
-     {
-      "country": "GBR",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.12
-      },
-      "after": 44
-     },
-     {
-      "country": "POL",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.12
-      },
-      "after": 0
-     },
-     {
-      "country": "POL",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.12
-      },
-      "after": 11
-     },
-     {
-      "country": "POL",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.12
-      },
-      "after": 22
-     },
-     {
-      "country": "POL",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.12
-      },
-      "after": 33
-     },
-     {
-      "country": "POL",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.12
-      },
-      "after": 44
+      "after": 24
      }
     ]
    },
@@ -597,7 +315,7 @@
       "params": {
        "rate": 0.19
       },
-      "after": 11
+      "after": 12
      },
      {
       "country": "USA",
@@ -605,63 +323,7 @@
       "params": {
        "rate": 0.19
       },
-      "after": 22
-     },
-     {
-      "country": "USA",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.19
-      },
-      "after": 33
-     },
-     {
-      "country": "USA",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.19
-      },
-      "after": 44
-     },
-     {
-      "country": "GBR",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.19
-      },
-      "after": 0
-     },
-     {
-      "country": "GBR",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.19
-      },
-      "after": 11
-     },
-     {
-      "country": "GBR",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.19
-      },
-      "after": 22
-     },
-     {
-      "country": "GBR",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.19
-      },
-      "after": 33
-     },
-     {
-      "country": "GBR",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.19
-      },
-      "after": 44
+      "after": 24
      },
      {
       "country": "POL",
@@ -677,7 +339,7 @@
       "params": {
        "rate": 0.19
       },
-      "after": 11
+      "after": 12
      },
      {
       "country": "POL",
@@ -685,100 +347,42 @@
       "params": {
        "rate": 0.19
       },
-      "after": 22
-     },
-     {
-      "country": "POL",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.19
-      },
-      "after": 33
-     },
-     {
-      "country": "POL",
-      "action": "economy.set_rate",
-      "params": {
-       "rate": 0.19
-      },
-      "after": 44
+      "after": 24
      }
     ]
    },
    {
-    "name": "independent bank, target 2%",
+    "name": "19% for a year, then 3%",
     "steps": [
      {
       "country": "USA",
       "action": "economy.set_rate",
       "params": {
-       "rate": 0.0,
-       "free": true
+       "rate": 0.19
       },
       "after": 0
      },
      {
       "country": "USA",
-      "action": "god.policy",
-      "params": {
-       "target": {
-        "states": [
-         "USA"
-        ]
-       },
-       "policy": "cb_independence",
-       "value": 0.95
-      },
-      "after": 0
-     },
-     {
-      "country": "USA",
-      "action": "god.policy",
-      "params": {
-       "target": {
-        "states": [
-         "USA"
-        ]
-       },
-       "policy": "inflation_target",
-       "value": 0.02
-      },
-      "after": 0
-     },
-     {
-      "country": "GBR",
       "action": "economy.set_rate",
       "params": {
-       "rate": 0.0,
-       "free": true
+       "rate": 0.03
       },
-      "after": 0
+      "after": 12
      },
      {
-      "country": "GBR",
-      "action": "god.policy",
+      "country": "USA",
+      "action": "economy.set_rate",
       "params": {
-       "target": {
-        "states": [
-         "GBR"
-        ]
-       },
-       "policy": "cb_independence",
-       "value": 0.95
+       "rate": 0.03
       },
-      "after": 0
+      "after": 24
      },
      {
-      "country": "GBR",
-      "action": "god.policy",
+      "country": "POL",
+      "action": "economy.set_rate",
       "params": {
-       "target": {
-        "states": [
-         "GBR"
-        ]
-       },
-       "policy": "inflation_target",
-       "value": 0.02
+       "rate": 0.19
       },
       "after": 0
      },
@@ -786,38 +390,17 @@
       "country": "POL",
       "action": "economy.set_rate",
       "params": {
-       "rate": 0.0,
-       "free": true
+       "rate": 0.03
       },
-      "after": 0
+      "after": 12
      },
      {
       "country": "POL",
-      "action": "god.policy",
+      "action": "economy.set_rate",
       "params": {
-       "target": {
-        "states": [
-         "POL"
-        ]
-       },
-       "policy": "cb_independence",
-       "value": 0.95
+       "rate": 0.03
       },
-      "after": 0
-     },
-     {
-      "country": "POL",
-      "action": "god.policy",
-      "params": {
-       "target": {
-        "states": [
-         "POL"
-        ]
-       },
-       "policy": "inflation_target",
-       "value": 0.02
-      },
-      "after": 0
+      "after": 24
      }
     ]
    }

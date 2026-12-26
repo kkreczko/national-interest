@@ -1,0 +1,203 @@
+{
+ "start": 2008,
+ "seed": 1,
+ "warm": 2,
+ "setup": [
+  {
+   "country": "USA",
+   "action": "god.bank",
+   "params": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "loss": 1.0
+   },
+   "after": 1
+  },
+  {
+   "country": "GBR",
+   "action": "god.bank",
+   "params": {
+    "target": {
+     "states": [
+      "GBR"
+     ]
+    },
+    "loss": 1.0
+   },
+   "after": 1
+  }
+ ],
+ "plan": {
+  "name": "K",
+  "years": 2,
+  "runs": 3,
+  "countries": [
+   "USA",
+   "GBR"
+  ],
+  "branches": [
+   {
+    "name": "plain",
+    "steps": []
+   },
+   {
+    "name": "placebo",
+    "placebo": true,
+    "steps": [
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "rescue 10% once",
+    "steps": [
+     {
+      "country": "USA",
+      "action": "economy.rescue_bank",
+      "params": {
+       "amount": 0.1
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "economy.rescue_bank",
+      "params": {
+       "amount": 0.1
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "rescue 3% once",
+    "steps": [
+     {
+      "country": "USA",
+      "action": "economy.rescue_bank",
+      "params": {
+       "amount": 0.03
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "economy.rescue_bank",
+      "params": {
+       "amount": 0.03
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "print 10% for the budget",
+    "steps": [
+     {
+      "country": "USA",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.1
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "economy.print_money",
+      "params": {
+       "amount": 0.1
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "buy bonds 20%",
+    "steps": [
+     {
+      "country": "USA",
+      "action": "economy.bond_program",
+      "params": {
+       "side": "buy",
+       "amount": 0.2,
+       "months": 12
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "economy.bond_program",
+      "params": {
+       "side": "buy",
+       "amount": 0.2,
+       "months": 12
+      },
+      "after": 0
+     }
+    ]
+   }
+  ],
+  "watch": [
+   "core.prices",
+   "core.expected_inflation",
+   "core.credibility",
+   "core.loan_rate",
+   "core.real_exchange_rate",
+   "core.reserves_in_months",
+   "core.run_on_the_currency",
+   "core.currency_gap",
+   "core.bank_panic",
+   "core.bank_trust",
+   "core.credit",
+   "core.bank_capital",
+   "core.central_bank_bonds",
+   "core.money",
+   "core.market_access",
+   "core.in_default",
+   "core.empty_shelves",
+   "core.real_wage",
+   "core.balance_to_gdp",
+   "core.debt_to_gdp",
+   "economy.housing.price",
+   "economy.housing.rent_index",
+   "economy.housing.defaults",
+   "economy.overview.uses[investment].value",
+   "economy.budget.revenue_total",
+   "economy.budget.revenue[customs].month",
+   "economy.budget.revenue[income_tax].month"
+  ]
+ }
+}
