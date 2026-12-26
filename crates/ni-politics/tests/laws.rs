@@ -423,3 +423,20 @@ fn a_contribution_is_cut_once_whatever_the_order() {
     let free = "Dobrowolny ZUS dla przedsiębiorców";
     assert!((dues(&[free, free], 1) - dues(&[free], 1)).abs() < 1e-6);
 }
+
+#[test]
+fn sentences_that_open_or_shut_the_country_to_immigrants_are_read() {
+    let mut e = engine(5);
+    e.step_month(&[]);
+    let d = data();
+    let c = id("POL");
+    let (top, bottom) = { let p = &d.policies[d.policy("immigration").i()]; (p.max, p.min) };
+    let read = |t: &str| ni_politics::draft_from_text(&e.world, &d, c, t);
+    let level = |t: &str| match read(t).0.as_slice() { [LawOp::SetPolicy { policy, value }] if policy == "immigration" => Some(*value), _ => None };
+    for t in ["Open the borders to all immigrants.", "Open borders for immigrants.", "Let every immigrant in.", "Otwieram granice dla wszystkich imigrantów.", "Otwórz granice dla imigrantów.", "Wpuszczam wszystkich imigrantów."] { assert_eq!(level(t), Some(top), "{t}"); }
+    for t in ["Let no immigrant in.", "Nie wpuszczam imigrantów.", "Close the borders to immigrants.", "Zamykam granice dla imigrantów."] { assert_eq!(level(t), Some(bottom), "{t}"); }
+    let now = e.world.country(c).policy(d.policy("immigration"));
+    for t in ["Admit more refugees.", "Przyjmuję uchodźców."] { assert!(level(t).is_some_and(|x| x > now && x < top), "{t}"); }
+    assert!(matches!(read("Open the borders.").0.as_slice(), [LawOp::SetPolicy { policy, .. }] if policy == "border_control"));
+    assert!(matches!(read("Open the border with Germany.").0.first(), Some(LawOp::Border { country: Some(k), level, .. }) if k == "DEU" && level == "open"));
+}

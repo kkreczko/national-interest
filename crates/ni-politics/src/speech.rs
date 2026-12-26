@@ -326,6 +326,8 @@ impl Ear<'_> {
         if d.id == "border_control" && cl.is("zamkn|zamyk|szczeln|uszczeln|mur$|muru$|plot$|plotu$|zapor|close|seal|shut|wall$|fence") { return Some((n + 6, set(d.max))); }
         if d.id == "border_control" && cl.is("otworz|otwart|open") { return Some((n + 6, set(d.min))); }
         if d.id == "immigration" && (cl.is("nielegaln|illegal") || cl.is("uchodz|refugee|asylum|azyl") && cl.is("zadn|nie wpuszcz|no$|zero$|stop$")) { return Some((n + 14, set(old * if cl.is("uchodz|refugee|asylum|azyl") { 0.4 } else { 0.7 }))); }
+        if d.id == "immigration" && cl.is("wpusc|wpuszcz|przyjm|admit|welcome|let$") && cl.is("nie$|zadn|no$|not$|never|nobody") { return Some((n + 8, set(d.min))); }
+        if d.id == "immigration" && cl.is("otworz|otwier|otwar|wpusc|wpuszcz|przyjm|open|admit|welcome|let$") && !cl.is(BAN) && !cl.is("nie$|no$|not$|never") { return Some((n + 8, set(if cl.is("wszystk|kazd|all$|every|everyone|anyone|granic|border") { d.max } else { old + 0.3 * (d.max - d.min) }))); }
         if !cl.is(REMOVE) || cl.half() { if let Some(k) = cl.times().map(|k| if down { 1.0 / k } else { k }).or(cl.half().then_some(if up { 1.5 } else { 0.5 })) { if d.unit != "bool" { return Some((n + 7, set(old * k))); } } }
         let up = up || !down && cl.is("dla kazd|dla wszystk|for every|for all");
         let allow = (allow || cl.is(DUTY)) && !cl.is(REMOVE) || cl.is(LIFT);
