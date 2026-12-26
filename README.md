@@ -209,13 +209,14 @@ The starting year decides the whole world: economies, currencies, blocs, exchang
 
 ## Scenarios
 
-**Scenarios** in the main menu start the game from a changed world. The library has 25 “what if” situations and five programmes of real parties. Each says in one line what the simulation does not model. A scenario only sets the starting conditions; everything after the first day is worked out by the simulation.
+**Scenarios** in the main menu start the game from a changed world. The library has 34 “what if” situations and five programmes of real parties. Each says in one line what the simulation does not model. A scenario sets the starting conditions, and a few also script later moments (in “The gap” Russia spends seven months preparing before it strikes); everything else is worked out by the simulation.
 
 ![The library of scenarios](docs/screenshots/scenarios.jpg)
 
 | | |
 |---|---|
-| **War** | nuclear war in Europe, nuclear war of the world, the brink, a bomb for everyone, the strait blockaded, one Korea |
+| **War** | the gap (Russia prepares for seven months, then strikes the Baltic states and the Suwałki gap), the gap without America, Narva, nuclear war in Europe, nuclear war of the world, the brink, a bomb for everyone, the strait blockaded, one Korea |
+| **Taiwan** | Taiwan under quarantine, the foundries destroyed, Taiwan annexed, war over Taiwan, after China lost, after America lost |
 | **Order of the world** | America goes home, the alliance dissolved, one Europe, the Intermarium, the broken federation, the walls, the closed strait |
 | **Regimes** | a communist America, a world of crowns, the kleptocrat, the empty throne, truth is dead |
 | **Money** | the fall of the dollar, the jubilee, everything private |
