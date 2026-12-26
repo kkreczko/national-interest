@@ -1,6 +1,6 @@
 {
  "id": "laffer",
- "about": "Every tax on labour raised by half and doubled",
+ "about": "Taxes on labour raised as far as the game allows",
  "start": 2027,
  "warm": 3,
  "months": 36,
@@ -41,7 +41,7 @@
   },
   {
    "id": "half",
-   "name": "half as much again",
+   "name": "income taxes half as much again, contributions 50%",
    "steps": [
     {
      "action": "god.policy",
@@ -87,15 +87,15 @@
        "states": [
         "$state"
        ]
-      }
-     },
-     "scale": 1.5
+      },
+      "value": 0.5
+     }
     }
    ]
   },
   {
    "id": "double",
-   "name": "doubled",
+   "name": "income taxes 1.85 times as high, contributions 50%",
    "steps": [
     {
      "action": "god.policy",
@@ -107,7 +107,7 @@
        ]
       }
      },
-     "scale": 2.0
+     "scale": 1.85
     },
     {
      "action": "god.policy",
@@ -119,7 +119,7 @@
        ]
       }
      },
-     "scale": 2.0
+     "scale": 1.85
     },
     {
      "action": "god.policy",
@@ -131,7 +131,7 @@
        ]
       }
      },
-     "scale": 2.0
+     "scale": 1.85
     },
     {
      "action": "god.policy",
@@ -141,9 +141,9 @@
        "states": [
         "$state"
        ]
-      }
-     },
-     "scale": 2.0
+      },
+      "value": 0.5
+     }
     }
    ]
   }
@@ -151,7 +151,7 @@
  "lines": [
   {
    "id": "most",
-   "about": "real revenue when labour taxes are doubled",
+   "about": "real revenue at the highest taxes on labour",
    "branch": "double",
    "figure": "core.real_revenue",
    "unit": "percent",
@@ -176,7 +176,7 @@
   },
   {
    "id": "output",
-   "about": "output when labour taxes are doubled",
+   "about": "output at the highest taxes on labour",
    "branch": "double",
    "figure": "core.real_gdp",
    "unit": "percent",
