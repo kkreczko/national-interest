@@ -116,6 +116,8 @@ fn main() {
             let count = |k: &str| w.events.iter().filter(|x| x.key == k).count();
             let now = e.spent().clone();
             println!("W {:3} index {:8.1} cap/gdp {:4.0} fear {:.2} | median unemployment {:.1} defaults {} hyperinflations {} bankruptcies {} | {:.1} s: {}", month / 12 + 1, w.market.index, cap / gdp * 100.0, (w.market.fear * 48.0).sqrt(), idle[idle.len() / 2], count("default"), count("hyperinflation"), count("bankruptcy"), lap.elapsed().as_secs_f64(), now.iter().filter(|(k, _)| k.starts_with("market") || k.starts_with("economy")).map(|(k, v)| format!("{k} {:.2}", (v - seen.get(k).copied().unwrap_or(0.0)) / 1000.0)).collect::<Vec<_>>().join(" "));
+            let wear = |mode: Mode| { let v = w.network.edges.iter().filter(|x| x.mode == mode && !x.closed).fold((0.0, 0.0), |a, x| (a.0 + x.damage * x.capacity, a.1 + x.capacity)); 100.0 * v.0 / v.1.max(1e-9) };
+            println!("N {:3} damaged capacity %: road {:.2} rail {:.2} sea {:.2} oil {:.2} gas {:.2} power {:.2}, edges over a tenth {}", month / 12 + 1, wear(Mode::Road), wear(Mode::Rail), wear(Mode::Sea), wear(Mode::PipelineOil), wear(Mode::PipelineGas), wear(Mode::Power), w.network.edges.iter().filter(|x| x.damage > 0.1 && !x.closed).count());
             seen = now;
             lap = Instant::now();
         }
