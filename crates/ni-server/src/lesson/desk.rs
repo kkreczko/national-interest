@@ -27,13 +27,13 @@ fn figures(e: &Engine, c: CountryId, want: &[String]) -> BTreeMap<String, f64> {
     out
 }
 
-pub fn prepare(l: &Lesson, data: Arc<GameData>, lang: &str, mut tell: impl FnMut(u32, u32)) -> Result<Engine, String> {
+pub fn prepare(l: &Lesson, data: Arc<GameData>, lang: &str, mut tell: impl FnMut(&Engine, u32, u32)) -> Result<Engine, String> {
     let (systems, brain) = crate::chosen(&l.awake)?;
     let mut e = Engine::new(data, systems, brain, l.seed, lang);
     let home = Some(l.country.clone());
     for m in 0..=l.warm {
         for s in l.setup.iter().filter(|s| s.after == m) { lab::perform(&mut e, &lab::Step { country: s.country.clone().or(home.clone()), ..s.clone() }).map_err(|x| format!("the world of the lesson could not be prepared: {}: {x}", s.action))?; }
-        if m < l.warm { e.step_month(&[]); tell(m + 1, l.warm); }
+        if m < l.warm { tell(&e, m, l.warm); e.step_month(&[]); }
     }
     let c = holder(l, &e.data)?;
     let hand = control(&e.data, c, &Controller::Player { player: 0 });
@@ -84,16 +84,19 @@ pub fn open(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
     l.check(&s.data)?;
     let data = s.era(l.start)?;
     lab::cancel(s);
-    let e = prepare(&l, data.clone(), lang, |done, total| s.push("lesson", json!({"preparing": true, "done": done, "total": total})))?;
-    let c = holder(&l, &data)?;
+    let (c, want) = (holder(&l, &data)?, keys(&l));
+    let mut track: BTreeMap<String, Vec<f64>> = BTreeMap::new();
+    let mut note = |e: &Engine| for (k, v) in figures(e, c, &want) { track.entry(k).or_default().push(v); };
+    let e = prepare(&l, data.clone(), lang, |e, done, total| { note(e); s.push("lesson", json!({"preparing": true, "done": done + 1, "total": total})); })?;
+    note(&e);
     let name = l.say(&s.data, "name")[lang].as_str().unwrap_or(id).to_string();
     let meta = Meta { born: born(), name, mode: Mode::Editor, lang: lang.into(), start: l.start, players: vec![Player { id: 0, name: "Player".into(), country: Some(c), turn_months: 1, interrupt: f64::INFINITY, ready: false, online: true }], programme: None, scenario: None };
     let date = e.world.date;
     let packed = Engine::pack(&e.raw()?)?;
     let closed = closed(&l, &e, &l.tasks[0]);
-    let track = figures(&e, c, &keys(&l)).into_iter().map(|(k, v)| (k, vec![v])).collect();
+    let warm = l.warm;
     s.install(Game { engine: e, meta });
-    *desk(s) = Some(Desk { lesson: l, at: 0, packed, since: date, began: date, chosen: None, deeds: vec![], ran: false, result: None, early: Default::default(), closed, track });
+    *desk(s) = Some(Desk { lesson: l, at: 0, packed, since: date, began: Date(date.0 - warm as i32), chosen: None, deeds: vec![], ran: false, result: None, early: Default::default(), closed, track });
     ahead(s);
     s.with(|g| Ok(s.status(g)))
 }
