@@ -130,6 +130,7 @@ impl System for PeopleSystem {
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { apply(w, ctx, cmd) }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { ai::exposure(w, ctx, actor, ops) }
+    fn calls(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Call> { interest::view::calls(w, ctx, actor) }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { ai::candidates(w, ctx, actor) }
     fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { card::card(w, ctx, ask).or_else(|| interest::view::card(w, ctx, ask)) }
     fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { query::query(w, ctx, viewer, method, params) }

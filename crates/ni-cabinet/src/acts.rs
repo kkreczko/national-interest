@@ -1,6 +1,7 @@
-use crate::{fields, levers, orders, steer};
-use ni_core::prelude::*;
+use crate::{fields, inbox, levers, orders, steer};
+use ni_core::{calls::{CLASSES, class_field}, prelude::*};
 
+fn classes() -> impl Iterator<Item = &'static str> { CLASSES.iter().filter(|c| !c.1.is_empty()).map(|c| c.0) }
 const KEPT_DEEDS: usize = 400;
 const KEPT_MATTERS: usize = 60;
 
@@ -20,6 +21,9 @@ pub fn defs() -> Vec<ActionDef> {
         act("limit", vec![param("lever", ParamKind::Text), param("bound", ids(Bound::ALL.iter().map(|b| b.id()))), optional("value", num(-1e6, 1e6, "number"))]),
         act("lift", vec![param("id", num(0.0, 4e9, "id"))]),
         act("answer", vec![param("matter", num(0.0, 4e9, "id")), param("accept", ParamKind::Bool)]),
+        act("decide", vec![param("call", ParamKind::Text), param("reply", ParamKind::Text)]),
+        act("leave", vec![param("class", ids(classes())), param("on", ParamKind::Bool)]),
+        act("interrupt", vec![param("class", ids(CLASSES.iter().map(|c| c.0))), param("level", ids(["usual"].into_iter().chain(Press::ALL.iter().map(|p| p.id()))))]),
         act("reserve", vec![param("value", num(0.0, 80.0, "points"))]),
         act("pact", vec![]),
         act("pace", vec![param("months", num(1.0, 12.0, "months"))]),
@@ -83,6 +87,13 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if !cmd.flag("accept") { return Ok(Preview::default()); }
             return system(ctx, &m.action)?.preview(w, ctx, &Command::new(cmd.actor, Source::Player, &m.action, m.params.clone()));
         }
+        "cabinet.decide" => {
+            let (_, r) = inbox::find(w, ctx, cmd)?;
+            if r.action.is_empty() { return Ok(Preview::default()); }
+            return system(ctx, &r.action)?.preview(w, ctx, &Command::new(cmd.actor, cmd.source, &r.action, r.params));
+        }
+        "cabinet.leave" => { let k = cmd.str("class")?; if !classes().any(|c| c == k) { return Err("this kind of matter cannot be left to anyone".into()); } }
+        "cabinet.interrupt" => { let (k, l) = (cmd.str("class")?, cmd.str("level")?); if !CLASSES.iter().any(|c| c.0 == k) { return Err("unknown kind of matter".into()); } if l != "usual" && Press::parse(l).is_none() { return Err("unknown setting".into()); } }
         "cabinet.pact" => {
             let x = &c.econ.x;
             if x.cur.pact > 0 { return Err("the stabilisation programme is already running".into()); }
@@ -130,9 +141,10 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     let b = &mut w.country_mut(c).politics.cabinet;
     b.known = true;
     Ok(match cmd.action.as_str() {
-        "cabinet.field" => { let (f, r) = (cmd.str("field")?, rein(cmd)?); b.reins.insert(f.into(), r); told("field", args! {"field" => format!("#cabinet.field.{f}"), "rein" => format!("#cabinet.rein.{}", r.id())}) }
+        "cabinet.field" => { let (f, r) = (cmd.str("field")?, rein(cmd)?); if r == Rein::Mine { b.left.retain(|k| class_field(k) != f); } b.reins.insert(f.into(), r); told("field", args! {"field" => format!("#cabinet.field.{f}"), "rein" => format!("#cabinet.rein.{}", r.id())}) }
         "cabinet.all" => {
             let k = cmd.str("rein")?;
+            if k == "mine" { b.left.clear(); }
             for (f, _) in FIELDS { if k != "usual" || cmd.source != Source::System || !b.reins.contains_key(f) { b.reins.insert(f.into(), Rein::parse(k).unwrap_or(usual(f))); } }
             if k == "usual" && b.reserve <= 0.0 { b.reserve = steer::RESERVE; }
             told("all", args! {"rein" => format!("#cabinet.rein.{k}")})
@@ -167,6 +179,17 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             close(w, c, m.id, ReferralState::Approved);
             out
         }
+        "cabinet.decide" => {
+            let (k, r) = inbox::find(w, ctx, cmd)?;
+            let post = levers::mail(w, c);
+            let b = &mut w.country_mut(c).politics.cabinet;
+            for x in post { if !b.mail.iter().any(|y| y.0 == x.0) { b.mail.push(x); } }
+            let out = if r.action.is_empty() { told("decided", args! {"answer" => format!("#{}", r.key)}) } else { carry(w, ctx, &Command::new(c, cmd.source, &r.action, r.params.clone()), false)? };
+            if r.action.is_empty() || ctx.calls(w, c).iter().any(|x| x.id == k.id) { inbox::settle(&mut w.country_mut(c).politics.cabinet, &k.id, &r.id, date); }
+            out
+        }
+        "cabinet.leave" => { let k = cmd.str("class")?; if cmd.flag("on") { b.left.insert(k.into()); } else { b.left.remove(k); } told("leave", args! {}) }
+        "cabinet.interrupt" => { let k = cmd.str("class")?; match Press::parse(cmd.str("level")?) { Some(p) => { b.press.insert(k.into(), p); } None => { b.press.remove(k); } } told("interrupt", args! {}) }
         "cabinet.pact" => crate::purse::pact(w, c),
         "cabinet.object" => { crate::minds::object(w, ctx, c, cmd)?; told("object", args! {}) }
         "cabinet.hold" => {
@@ -271,6 +294,7 @@ pub fn seen(w: &mut World, ctx: &Ctx, cmd: &Command) {
     if cmd.action.starts_with("nations.") { delivered(w); }
     if cmd.actor.i() >= w.countries.len() || !w.country(cmd.actor).played() { return; }
     let (c, date) = (cmd.actor, w.date);
+    if cmd.action == "nations.answer" && !cmd.flag("accept") { if let Ok(n) = cmd.num("threat") { inbox::settle(&mut w.country_mut(c).politics.cabinet, &format!("threat:{}", n as u32), "no", date); } }
     if cmd.source == Source::Algorithm {
         let s = &cmd.params["_case"];
         if s.is_null() { return; }

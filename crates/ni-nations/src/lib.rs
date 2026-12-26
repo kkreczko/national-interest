@@ -1,6 +1,7 @@
 mod actions;
 pub mod borders;
 mod brain;
+mod calls;
 pub mod diplomacy;
 pub mod orgs;
 pub mod pacts;
@@ -35,6 +36,7 @@ impl System for NationsSystem {
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { if borders::owns(&cmd.action) { borders::apply(w, ctx, cmd) } else if pacts::owns(&cmd.action) { pacts::apply(w, ctx, cmd) } else if orgs::owns(&cmd.action) { orgs::apply(w, ctx, cmd) } else if territory::acts::owns(&cmd.action) { territory::acts::apply(w, ctx, cmd) } else { actions::apply(w, ctx, cmd) } }
     fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) { if matches!(cmd.source, Source::Algorithm | Source::Llm) { brain::remember(w, ctx, cmd); } }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { let mut v = brain::candidates(w, ctx, actor); v.extend(orgs::candidates(w, ctx, actor)); v.extend(territory::acts::candidates(w, ctx, actor)); v.extend(borders::ai::candidates(w, ctx, actor)); v }
+    fn calls(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Call> { calls::open(w, ctx, actor) }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> {
         ops.iter().filter_map(|o| match o { LawOp::Border { country, matter, level, rate, quota } => w.border_law(ctx.data, actor, country.as_deref(), matter, level, *rate, *quota).ok(), _ => None }).flat_map(|o| borders::effects::exposure(w, ctx, &o)).collect()
     }

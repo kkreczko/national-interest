@@ -20,6 +20,7 @@ var _good := OptionButton.new()
 var _tip := PanelContainer.new()
 var _title := HBoxContainer.new()
 var god: GodBar
+var inbox := Inbox.new()
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -84,8 +85,7 @@ func _build_top() -> void:
 	_turn.custom_minimum_size = Vector2(190, 46)
 	_turn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_turn.pressed.connect(func() -> void:
-		await Game.end_turn()
-		_turn_state())
+		Game.open_panel.emit("end_turn", {}))
 	_top.add_child(_turn)
 	var m := Kit.cross(func() -> void: Game.open_panel.emit("menu", {}))
 	m.icon = Look.icon("menu")
@@ -189,8 +189,7 @@ func _build_alert() -> void:
 	var a := VBoxContainer.new()
 	a.add_theme_constant_override("separation", 8)
 	a.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for x: String in ["crisis", "battle"]:
-		a.add_child(load("res://ui/%s/alert.gd" % x).new())
+	a.add_child(inbox)
 	a.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	a.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	a.offset_top = TOP_H + 14
@@ -232,14 +231,14 @@ func _fill_legend() -> void:
 			spot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			_legend.add_child(Kit.row([spot, Kit.text(x[1], 13, Look.TEXT_DIM)], 6))
 
-func _turn_state() -> void:
+func turn_state() -> void:
 	_turn.disabled = Game.busy
 	_turn.text = Kit.t("ui.counting") if Game.busy else Kit.t("ui.end_turn")
 
 func _refresh() -> void:
 	if not Game.has_game():
 		return
-	_turn_state()
+	turn_state()
 	var c := Game.me()
 	Kit.clear(_title)
 	_title.add_child(Panels.swatch(c, 58))

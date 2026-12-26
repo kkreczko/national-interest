@@ -183,3 +183,17 @@ pub fn query(w: &World, ctx: &Ctx, b: &Book, v: Viewer, method: &str, p: &Value)
         _ => return None,
     })
 }
+
+pub fn calls(w: &World, me: CountryId) -> Vec<Call> {
+    w.warfare.battles.iter().filter(|x| x.active()).filter_map(|x| {
+        let k = (0..2).find(|k| x.lead[*k] == me)?;
+        let foe = x.lead[1 - k];
+        let attack = k == x.attacker as usize;
+        let round = |m: f64| ((m / 500.0).round() * 500.0) as i64;
+        let a = args! {"country" => EntityRef::Country(me), "foe" => EntityRef::Country(foe), "region" => EntityRef::Region(x.region), "men" => round(x.men[1 - k]), "ours" => round(x.men[k])};
+        let staff = if x.plans[k].manual { Answer::new("staff", "reply.leave_staff", "military.battle_order", json!({"battle": x.id, "order": "auto"})) } else { Answer::quiet("staff", "reply.leave_staff") };
+        let mut c = Call::new(format!("battle:{}", x.id), "battle", if attack { "call.battle_attack" } else { "call.battle_defend" }, a, w.date, w.date).from(EntityRef::Country(foe), x.commanders[k]).room("battle", json!({"battle": x.id})).reply(staff).lapses("lapse.battle");
+        c.grave = true;
+        Some(c)
+    }).collect()
+}

@@ -119,3 +119,20 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         _ => return None,
     })
 }
+
+pub fn calls(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
+    let Some(p) = leader(w, c) else { return vec![] };
+    w.interest.offers.iter().filter(|o| o.country == c && o.to == p).map(|o| {
+        let (key, a) = offers::line(w, ctx.data, o);
+        let press = o.what == "obey";
+        let mut k = Call::new(format!("bribe:{}", o.id), if press { "threat" } else { "offer" }, &key, a, o.since, o.until)
+            .from(o.from, Some(o.by))
+            .reply(Answer::new("no", if press { "reply.refuse_obey" } else { "reply.decline" }, "people.refuse_offer", json!({"offer": o.id})))
+            .reply(Answer::new("report", "reply.report", "people.refuse_offer", json!({"offer": o.id, "report": true})))
+            .reply(Answer::new("yes", if press { "reply.obey" } else { "reply.take" }, "people.take_offer", json!({"offer": o.id})))
+            .lapses(if press { "lapse.obey" } else { "lapse.bribe" });
+        k.grave = press;
+        k.sole = true;
+        k
+    }).collect()
+}

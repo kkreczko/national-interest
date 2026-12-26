@@ -26,6 +26,15 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     }
     let _ = ctx;
 }
+pub fn appeal(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> f64 {
+    match &o.what {
+        OfferKind::Treaty { treaty, .. } => sum(&willing(w, me, o.from, *treaty)),
+        OfferKind::Contract { good, price, sell, .. } => contract_value(w, me, o.from, *good, *price, !sell),
+        OfferKind::Peace { war, terms, reparations } => if w.wars[*war as usize].until.is_none() { sum(&war::peace_value(w, *war as usize, me, terms, (reparations * 6.0).min(0.6))) } else { -1.0 },
+        OfferKind::CallToArms { .. } => 0.25 + 0.4 * w.diplomacy.score(me, o.from) / 100.0,
+        OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::value(w, ctx, me, o),
+    }
+}
 fn key(c: &Candidate) -> String {
     let p: Vec<String> = c.params.as_object().into_iter().flatten().filter(|(_, v)| v.is_string()).map(|(_, v)| v.as_str().unwrap_or("").to_string()).collect();
     format!("{}:{}", c.action, p.join(","))
@@ -121,13 +130,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         if u.weight > 0.55 && embargoed(w, me, u.by) == 0 && d.score(me, u.by) < 10.0 { add("sanction", json!({"country": iso(u.by), "scope": "technology"}), "sanction_meddler", Some(u.by), &[("security", 0.4 * u.weight), ("growth", -2.0 * trade_share(w, me, u.by))]); }
     }
     for o in d.offers.iter().filter(|o| o.to == me) {
-        let v = match &o.what {
-            OfferKind::Treaty { treaty, .. } => sum(&willing(w, me, o.from, *treaty)),
-            OfferKind::Contract { good, price, sell, .. } => contract_value(w, me, o.from, *good, *price, !sell),
-            OfferKind::Peace { war, terms, reparations } => if w.wars[*war as usize].until.is_none() { sum(&war::peace_value(w, *war as usize, me, terms, (reparations * 6.0).min(0.6))) } else { -1.0 },
-            OfferKind::CallToArms { .. } => 0.25 + 0.4 * d.score(me, o.from) / 100.0,
-            OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::value(w, ctx, me, o),
-        };
+        let v = appeal(w, ctx, me, o);
         add("reply", json!({"offer": o.id, "accept": v > 0.0}), if v > 0.0 { "accept_offer" } else { "decline_offer" }, Some(o.from), &[("security", 0.3 + v.abs().min(0.5))]);
     }
     for (i, x) in w.wars.iter().enumerate().filter(|(_, x)| x.until.is_none()) {
