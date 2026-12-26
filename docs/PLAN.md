@@ -687,6 +687,23 @@ At the start the world holds 12.1 million people, 145 per 100,000. **The prisons
 
 Riots (about 20 a year in the world) and pardons (0.04 to 0.05 a year in a state led by the computer) have no yardstick yet.
 
+**The numbers of the mechanism** are in `data/society/prison_rules.json` (27.12.2026): 80 rules, of which 6 read at a source (15 numbers), 6 fitted by hand to a published figure (6 numbers) and 68 estimated (138 numbers). A run of three years printed the same figures before and after the move from code. Left in code: units, guards against division by zero, a month as the shortest stay, the limits of what a player may type (480 months), the thresholds from which a forecast is shown (0.2% and 10%), the riot at strain 1 (it sets the scale) and the 24 months in the definition of the card "back within two years".
+
+Which of them matter was screened with society alone (`tools/build.sh run --release -p ni-society --example prison_rules -- <seed>`, seeds 1 and 2, each rule a third down and up; both seeds agree to half a point). Points of change:
+
+| Rule, −1/3 and +1/3 | Mark | What moves |
+|---|---|---|
+| `spared_first` | fitted | crime after a full release in Poland (+54%): −21 and +24; after the Italian pardon (+9.6%): −3.3 and +3.4 |
+| `spared_reach` | fitted | the same: −14 and +10; −2.2 and +1.4; crime after harsher sentences (−6.4%): +3.4 and −4.0 |
+| `longer`, `oftener` | fitted | inmates five years after sentencing +20 points in Brazil (+45%): about −9 and +9.5 each; cost ∓7 |
+| `watched` | fitted | the same inmates: +2.6 and −2.2 |
+| `political_weights`, `political_from`, `political_power`, `political_most` | estimates | held for politics, mean of states (3.3 per 100,000): from 0.1 to 10.4; riots with them |
+| `crowding_push`, `strain_pace` | estimates | riots in the world in five years (82): 43 to 54 and 111 to 125 |
+| `build_year`, `build_full`, `fixed` | estimates | cost after harsher sentences (+38%): up to 5 points; mean occupancy: up to 1.3 |
+| `strain_start`, `strain_after`, `riot_rooms` | estimates | riots: up to 10; occupancy: up to 0.7 |
+
+So what an amnesty does to crime rests on the fitted curve, and the numbers of riots and of political prisoners rest on estimates alone. The other 25 estimates that were screened moved nothing there, but for the share solved, unpaid prisons, joblessness and a failing institution that proves little: in the laboratory money, jobs and services stand still. 31 estimates act only through politics, opinion, the news, the budget or the labour force and were **not screened**; they need the whole world.
+
 Simplified or estimated, to be improved when a source turns up:
 - The stay of prisoners outside Europe and the United States comes from a fit on European states; the mix of offences of about 171 states is an average.
 - Crime is one number. A release of violent prisoners and of thieves differ only by how often each group is rearrested, not by what they do.
