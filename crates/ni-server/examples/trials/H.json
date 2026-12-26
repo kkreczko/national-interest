@@ -5,7 +5,7 @@
  "setup": [],
  "plan": {
   "name": "H",
-  "years": 8,
+  "years": 6,
   "runs": 2,
   "countries": [
    "ESP",
@@ -245,7 +245,7 @@
     ]
    },
    {
-    "name": "easy, then strict after 5 years",
+    "name": "easy, then strict after 3.5 years",
     "steps": [
      {
       "country": "ESP",
@@ -427,7 +427,7 @@
        "policy": "down_payment",
        "value": 0.3
       },
-      "after": 60
+      "after": 42
      },
      {
       "country": "ESP",
@@ -441,7 +441,7 @@
        "policy": "down_payment_guarantee",
        "value": 0.0
       },
-      "after": 60
+      "after": 42
      },
      {
       "country": "ESP",
@@ -455,7 +455,7 @@
        "policy": "mortgage_subsidy",
        "value": 0.0
       },
-      "after": 60
+      "after": 42
      },
      {
       "country": "ESP",
@@ -469,7 +469,7 @@
        "policy": "debt_service_limit",
        "value": 0.3
       },
-      "after": 60
+      "after": 42
      },
      {
       "country": "GBR",
@@ -483,7 +483,7 @@
        "policy": "down_payment",
        "value": 0.3
       },
-      "after": 60
+      "after": 42
      },
      {
       "country": "GBR",
@@ -497,7 +497,7 @@
        "policy": "down_payment_guarantee",
        "value": 0.0
       },
-      "after": 60
+      "after": 42
      },
      {
       "country": "GBR",
@@ -511,7 +511,7 @@
        "policy": "mortgage_subsidy",
        "value": 0.0
       },
-      "after": 60
+      "after": 42
      },
      {
       "country": "GBR",
@@ -525,7 +525,7 @@
        "policy": "debt_service_limit",
        "value": 0.3
       },
-      "after": 60
+      "after": 42
      },
      {
       "country": "USA",
@@ -539,7 +539,7 @@
        "policy": "down_payment",
        "value": 0.3
       },
-      "after": 60
+      "after": 42
      },
      {
       "country": "USA",
@@ -553,7 +553,7 @@
        "policy": "down_payment_guarantee",
        "value": 0.0
       },
-      "after": 60
+      "after": 42
      },
      {
       "country": "USA",
@@ -567,7 +567,7 @@
        "policy": "mortgage_subsidy",
        "value": 0.0
       },
-      "after": 60
+      "after": 42
      },
      {
       "country": "USA",
@@ -581,7 +581,7 @@
        "policy": "debt_service_limit",
        "value": 0.3
       },
-      "after": 60
+      "after": 42
      }
     ]
    }

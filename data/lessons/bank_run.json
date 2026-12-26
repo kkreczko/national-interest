@@ -11,7 +11,7 @@
   "society",
   "politics"
  ],
- "warm": 2,
+ "warm": 8,
  "setup": [
   {
    "country": "USA",
@@ -24,7 +24,7 @@
     },
     "loss": 1.0
    },
-   "after": 1
+   "after": 7
   }
  ],
  "tasks": [
@@ -91,13 +91,14 @@
      {
       "series": "unemployment",
       "figure": "unemployment",
-      "from": "2008-03"
+      "from": "2008-09"
      }
     ]
    },
    "limits": [
     1,
-    2
+    2,
+    4
    ],
    "debates": [
     1
@@ -165,7 +166,7 @@
      {
       "series": "unemployment",
       "figure": "unemployment",
-      "from": "2010-03"
+      "from": "2010-09"
      }
     ]
    },
@@ -177,7 +178,7 @@
    ]
   }
  ],
- "limits": 3,
+ "limits": 4,
  "debates": 2,
  "sandbox": 3
 }

@@ -1,7 +1,7 @@
 {
  "start": 2008,
  "seed": 1,
- "warm": 2,
+ "warm": 8,
  "setup": [
   {
    "country": "USA",
@@ -14,7 +14,7 @@
     },
     "loss": 1.0
    },
-   "after": 1
+   "after": 7
   },
   {
    "country": "GBR",
@@ -27,7 +27,7 @@
     },
     "loss": 1.0
    },
-   "after": 1
+   "after": 7
   }
  ],
  "plan": {
