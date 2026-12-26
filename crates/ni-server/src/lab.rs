@@ -178,7 +178,7 @@ fn stats(v: &[f64]) -> (f64, f64) {
 }
 fn effects(r: &Report, area: &str, m: &str) -> Vec<Value> {
     let Some(placebo) = r.plan.branches.iter().position(|b| b.placebo) else { return vec![] };
-    let points = RATES.contains(&m) || SHARES.contains(&m);
+    let points = RATES.contains(&m) || SHARES.contains(&m) || m.starts_with("good.") && m.ends_with("_share");
     let find = |b: usize, seed: u64| r.runs.iter().find(|x| x.branch == b && x.seed == seed)?.series.get(area)?.get(m).filter(|v| v.len() > 1);
     let whole = |v: &[f64]| v[1..].iter().sum::<f64>() / (v.len() - 1) as f64;
     let last = |v: &[f64]| v[v.len() - 1];
