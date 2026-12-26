@@ -463,6 +463,14 @@ Static reading of the code agrees: unemployment, inflation, growth, debt, trust,
 5. **Paths on the card of a law.** The probe's method, run in the background on a fork when the player asks, becomes "what this law changed": the figures that moved beyond the noise, grouped by the path they took. The same engine serves the lessons in economics.
 6. Crime, addiction, suicides and life expectancy should be read by more than society: the press and committees (partly done for plagues), parties' programmes, the willingness of firms to invest in a region, migration.
 
+### State of the queue (26.12.2026)
+
+- On main: Taiwan as a full state in all five starts (59 full states), the family of seven Taiwan scenarios with stand-ins for the loss of chips, the comparison of scenarios against a placebo, sound (buses, 47 effects, a sound test) and music (seven pieces and a director that follows the state of the country), the probe and tests of links between laws and the rest of the simulation.
+- Nobody has listened to the sound or the music; the loop joins of the pieces and the synthetic brass, choir and solo cello need a human ear first.
+- Not on main: the conflict branch (points 1 to 9) bounced, because a world with a calm climate no longer equals a world without the climate system (`ni-climate`, `neutral_climate_changes_nothing`); it is back with its agent.
+- To measure: playing Taiwan from 2027, China delivered an ultimatum within the first two turns on the default seed. How often a crisis or a war over Taiwan starts in the unchanged world has to be counted on long runs and several seeds before the scenarios are judged.
+- Old saves may not load after Taiwan (region indices moved); not checked.
+
 ## What a full political simulation still lacks (Fable's proposals of 25.12.2026, to be confirmed by the audit)
 
 - National referendums on laws, the constitution and membership of blocs; today only territory can be put to a vote.
