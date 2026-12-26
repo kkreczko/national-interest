@@ -219,3 +219,25 @@ fn the_president_can_be_talked_round_for_a_price() {
     let x = e.world.country(c).politics.bills.iter().find(|x| x.id == b).unwrap().clone();
     assert_eq!((x.stage, x.path.signed), (BillStage::Passed, Some(true)), "{:?}", x.path);
 }
+
+#[test]
+fn a_member_of_a_coalition_is_told_what_a_separate_peace_means() {
+    let (mut e, c) = game(9, "BGR", "mine");
+    let (foe, lead) = (id("TUR"), id("GRC"));
+    let cause = e.world.cause(None, "cause.history", args! {}, false);
+    let d = data();
+    let ctx = Ctx { data: &d, seed: 9, tick: 0, systems: &[] };
+    ni_nations::war::declare(&mut e.world, &ctx, foe, lead, "regions", vec![], cause);
+    let i = e.world.wars.len() - 1;
+    e.world.wars[i].attackers = vec![foe];
+    e.world.wars[i].defenders = vec![lead, c];
+    let k = offer(&mut e, foe, c, OfferKind::Peace { war: i as u32, terms: "white".into(), reparations: 0.0 });
+    let x = item(&e, c, &k);
+    assert!(x.call.grave && x.call.sole && x.call.key == "call.offer.peace_alone");
+    let v = ask(&e, c, "en");
+    let y = v["calls"].as_array().unwrap().iter().find(|y| y["id"] == k.as_str()).unwrap();
+    assert!(y["text"].as_str().unwrap().contains("Greece") && y["why"].as_array().unwrap().len() > 1, "{y}");
+    let yes = x.call.replies[0].id.clone();
+    act(&mut e, c, "cabinet.decide", json!({"call": k, "reply": yes}));
+    assert!(!ni_nations::at_war(&e.world, c, foe) && ni_nations::at_war(&e.world, lead, foe));
+}

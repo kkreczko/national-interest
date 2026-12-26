@@ -12,7 +12,10 @@ fn what(w: &World, ctx: &Ctx, o: &Offer) -> (&'static str, Args) {
             a.insert("share".into(), json!((100.0 * price / w.trade.world_price.get(good.i()).copied().unwrap_or(1.0).max(0.01)).round()));
             if *sell { "contract_sell" } else { "contract_buy" }
         }
-        OfferKind::Peace { terms, .. } => { a.insert("what".into(), json!(format!("#peace.{terms}"))); "peace" }
+        OfferKind::Peace { war, terms, .. } => {
+            a.insert("what".into(), json!(format!("#peace.{terms}")));
+            match ally(w, *war, o.to) { Some(lead) => { a.insert("lead".into(), json!(cref(lead))); "peace_alone" } None => "peace" }
+        }
         OfferKind::CallToArms { war } => {
             let x = &w.wars[*war as usize];
             let foe = if x.attackers.contains(&o.from) { x.defenders[0] } else { x.attackers[0] };
@@ -28,8 +31,12 @@ fn what(w: &World, ctx: &Ctx, o: &Offer) -> (&'static str, Args) {
     };
     (key, a)
 }
+fn ally(w: &World, war: u32, me: CountryId) -> Option<CountryId> {
+    let x = w.wars.get(war as usize)?;
+    [&x.attackers, &x.defenders].into_iter().find(|s| s.contains(&me)).map(|s| s[0]).filter(|l| *l != me)
+}
 fn reasons(w: &World, me: CountryId, o: &Offer) -> Vec<(&'static str, f64)> {
-    match &o.what { OfferKind::Treaty { treaty, .. } => willing(w, me, o.from, *treaty), _ => vec![] }
+    match &o.what { OfferKind::Treaty { treaty, .. } => willing(w, me, o.from, *treaty), OfferKind::Peace { war, terms, reparations } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => crate::war::peace_value(w, *war as usize, me, terms, (reparations * 6.0).min(0.6)), _ => vec![] }
 }
 
 pub fn open(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {

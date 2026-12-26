@@ -59,6 +59,8 @@
  "call.offer.contract_sell": "{from} chce ci sprzedawać towar: {good}. Umowa na {months} mies., cena to {share}% ceny światowej.",
  "call.offer.land_ask": "{from} prosi o odstąpienie regionu: {region}.",
  "call.offer.land_give": "{from} chce ci oddać region: {region}.",
+ "call.offer.peace_alone": "{from} proponuje nam osobny pokój. Warunki: {what}. Na czele naszej strony stoi {lead}: tam wojna potoczy się dalej bez nas, a taki krok zostanie zapamiętany.",
+ "call.offer.peace_alone.title": "Osobny pokój: {from}",
  "call.offer.peace": "{from} chce skończyć wojnę. Warunek: {what}.",
  "call.offer.peace.title": "Propozycja pokoju: {from}",
  "call.offer.swap": "{from} proponuje zamianę ziem: {region} za {other}.",
