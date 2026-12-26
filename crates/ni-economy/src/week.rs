@@ -635,7 +635,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let step = drift + gap * if raw { 0.05 } else { 0.07 } + tight + 0.12 * (1.0 - x.fill[g]);
         let ceiling = if x.landed[g] > 0.0 && imports[g] > 0.05 * x.order[g] && x.mu[g] > 0.02 && st.trad[g] > 0.0 { 0.25 * (base / (1.25 * inland)).ln().max(0.0) } else { 0.0 };
         let step = step - ceiling;
-        let rent = premium(st, x, g);
+        let rent = x.parity.get(g).copied().filter(|v| *v >= 0.0).unwrap_or_else(|| premium(st, x, g));
         let lift = was_lift + (rent - was_lift) * if rent > was_lift { 0.35 } else { 0.2 };
         if let Some(v) = x.lift.get_mut(g) { *v = if lift < 1e-4 { 0.0 } else { lift }; }
         let base = (base * step.clamp(-0.12, 0.2).exp()).max(1e-4 * x.price0[g] * m.cpi);

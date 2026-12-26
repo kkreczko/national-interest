@@ -255,7 +255,7 @@ pub struct EconX {
     pub cur: Monetary,
     pub merchant: Option<Acc>,
     pub pd: Vec<f64>, pub landed: Vec<f64>, pub landed0: Vec<f64>, pub price0: Vec<f64>,
-    pub swing: f64, pub lift: Vec<f64>, pub rise: Vec<f64>, pub short: Vec<f64>,
+    pub swing: f64, pub lift: Vec<f64>, pub rise: Vec<f64>, pub short: Vec<f64>, pub parity: Vec<f64>,
     pub dem: Vec<f64>, pub dem_ex: Vec<f64>, pub dem0: Vec<f64>,
     pub pool: Vec<f64>,
     pub payout: Vec<f64>,

@@ -14,6 +14,7 @@ fn env(d: &GameData, w: &World) -> Env {
 pub fn weeks(st: &Stat, w: &mut World, ctx: &Ctx, frozen: bool) {
     let (d, date) = (ctx.data, w.date);
     let sky: Vec<Vec<ni_core::model::climate::Effects>> = w.countries.iter().map(|c| if frozen || w.climate.calm { vec![] } else { c.regions.iter().map(|r| w.climate.effect(r.id)).collect() }).collect();
+    if !frozen { trade::parity(st, w); }
     w.countries.par_iter_mut().zip(&sky).for_each(|(c, sky)| {
         let stock = (0..st.ng).map(|g| if st.storable[g] { c.regions.iter().map(|r| r.econ.stock[g]).sum() } else { 0.0 }).collect();
         c.econ.x.book = GoodsBook { stock, made: vec![0.0; st.ng], imported: vec![0.0; st.ng], used: vec![0.0; st.ng], exported: vec![0.0; st.ng], lost: vec![0.0; st.ng] };

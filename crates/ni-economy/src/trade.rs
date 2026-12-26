@@ -273,8 +273,23 @@ pub fn order(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, choose: bool) 
     w.trade.plan = plans.into_iter().enumerate().map(|(c, (p, lng, _))| { w.countries[c].econ.x.lng_need[0] = lng; p }).collect();
 }
 
+const LINKED: f64 = 0.1;
+pub fn parity(st: &Stat, w: &mut World) {
+    let raw: Vec<bool> = (0..st.ng).map(|g| st.sigma[g] >= 3.5 && st.storable[g] && !st.illegal[g] && g != st.id.gas).collect();
+    let link = |c: &Country, g: usize| { let x = &c.econ.x; ((x.import_qty[g] + x.ex_out[g]) / (x.dem[g] + x.dem_ex[g]).max(1e-9) / LINKED).min(1.0) };
+    let world: Vec<f64> = (0..st.ng).map(|g| {
+        if !raw[g] { return 0.0; }
+        let (a, b) = w.countries.iter().fold((0.0, 0.0), |s, c| { let k = link(c, g) * c.econ.x.dem[g]; (s.0 + k * crate::week::premium(st, &c.econ.x, g), s.1 + k) });
+        if b > 0.0 { a / b } else { 0.0 }
+    }).collect();
+    for c in &mut w.countries {
+        let v = (0..st.ng).map(|g| if raw[g] { let own = crate::week::premium(st, &c.econ.x, g); own + link(c, g) * (world[g] - own) } else { -1.0 }).collect();
+        c.econ.x.parity = v;
+    }
+}
+
 fn outbid(st: &Stat, w: &World, plans: &mut [(Vec<Vec<f32>>, f64, f64)]) {
-    let bid: Vec<Vec<f64>> = w.countries.iter().map(|c| (0..st.ng).map(|g| c.econ.price[g] / c.econ.m.fx.max(1e-12)).collect()).collect();
+    let bid: Vec<Vec<f64>> = w.countries.iter().map(|c| (0..st.ng).map(|g| c.econ.price[g] / c.econ.m.fx.max(1e-12) * c.econ.x.parity.get(g).map_or(1.0, |v| if *v >= 0.0 { (crate::week::premium(st, &c.econ.x, g) - v).max(0.0).exp() } else { 1.0 })).collect()).collect();
     for g in (0..st.ng).filter(|g| st.storable[*g] && !st.illegal[*g]) {
         let tight: Vec<bool> = w.countries.iter().map(|c| c.econ.x.ex_order[g] > 1e-9 && c.econ.x.ex_fill[g] < 0.97).collect();
         if !tight.iter().any(|t| *t) { continue; }
