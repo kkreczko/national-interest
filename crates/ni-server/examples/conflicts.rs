@@ -79,6 +79,7 @@ fn main() {
     let mut moved = [0.0f64; 3];
     let mut seen = (e.world.events.len(), e.world.diplomacy.threats.iter().map(|t| t.id).max().unwrap_or(0));
     if args.get(6).is_some_and(|x| x == "placebo") { for k in ["CHN", "TWN", "USA", "IND", "NGA", "POL"] { let c = e.data.find_country(k).unwrap(); println!("placebo {k}: {:?}", ni_server::programme::enact(&mut e, c, "Declare a new national holiday.").is_ok()); } }
+    if let Some(k) = args.get(6).and_then(|x| x.strip_prefix("play:")) { let c = e.data.find_country(k).unwrap(); e.world.country_mut(c).controller = Controller::Player { player: 1 }; }
     let (mut notes, mut demands) = (vec![vec![]; pairs_watched.len()], BTreeMap::<(String, String), u32>::new());
     for _ in 0..years {
         let y = e.world.date.year();
