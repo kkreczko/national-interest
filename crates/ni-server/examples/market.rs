@@ -74,6 +74,31 @@ fn probe(e: &Engine, ids: &[CountryId]) {
     for x in odd.iter().take(3) { println!("{}", x.1); }
 }
 
+struct Look { cpi: f64, fx: f64, short: f64, lift: f64, real: f64, war: bool, printed: bool, worst: String }
+fn look(d: &GameData, w: &World, c: &Country) -> Look {
+    let x = &c.econ.x;
+    let mut v: Vec<(f64, f64, usize)> = (0..d.goods.len()).map(|g| { let k = x.dem[g] * c.econ.price[g]; (k, k * (1.0 - x.fill[g]).max(0.0), g) }).collect();
+    let all = v.iter().map(|a| a.0).sum::<f64>().max(1e-12);
+    let short = v.iter().map(|a| a.1).sum::<f64>() / all;
+    let lift = v.iter().map(|a| a.0 * x.lift.get(a.2).copied().unwrap_or(0.0)).sum::<f64>() / all;
+    v.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let worst = v.iter().take(3).map(|a| format!("{} {:.0}%", d.goods[a.2].id, 100.0 * x.fill[a.2])).collect::<Vec<_>>().join(" ");
+    let war = w.wars.iter().any(|k| k.until.is_none() && (k.attackers.contains(&c.id) || k.defenders.contains(&c.id)));
+    Look { cpi: c.econ.m.cpi, fx: c.econ.m.fx, short, lift, real: c.econ.m.gdp_real, war, printed: x.printed > 0.0, worst }
+}
+fn blame(v: &[Look]) -> String {
+    let n = v.len() - 1;
+    let from = n.saturating_sub(24);
+    let falls = |k: usize| (v[k].fx / v[k.saturating_sub(3)].fx).ln() > 0.1;
+    let empty = |k: usize| v[k].short > v[from].short + 0.03;
+    let slump = |k: usize| v[k].real < 0.95 * v[from].real;
+    let signs: [(&str, Box<dyn Fn(usize) -> bool + '_>); 5] = [("war", Box::new(|k| v[k].war)), ("printing", Box::new(|k| v[k].printed)), ("currency", Box::new(falls)), ("shortage", Box::new(empty)), ("slump", Box::new(slump))];
+    let mut found: Vec<(usize, &str)> = signs.iter().filter_map(|(k, f)| (from..=n).find(|i| f(*i)).map(|i| (n - i, *k))).collect();
+    found.sort_by_key(|x| std::cmp::Reverse(x.0));
+    let year = n.saturating_sub(12);
+    format!("prices {:+.0}% currency {:+.0}% output {:+.0}% short {:.0}% before {:.0}% premium {:.2} before {:.2} | {} | {}", 100.0 * (v[n].cpi / v[year].cpi - 1.0), 100.0 * (v[n].fx / v[year].fx - 1.0), 100.0 * (v[n].real / v[year].real - 1.0), 100.0 * v[n].short, 100.0 * v[from].short, v[n].lift, v[from].lift, found.iter().map(|(m, k)| format!("{k} -{m}")).collect::<Vec<_>>().join(", "), v[n].worst)
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let (seed, years): (u64, i32) = (args[1].parse().expect("seed"), args[2].parse().expect("years"));
@@ -88,13 +113,17 @@ fn main() {
     let mut lap = Instant::now();
     let mut seen = BTreeMap::<String, f64>::new();
     let origin = e.world.date.plus(-(e.world.market.trace.len() as i32));
+    let mut past: BTreeMap<CountryId, Vec<Look>> = BTreeMap::new();
     let mut moves: BTreeMap<CountryId, Vec<(Date, [f64; 6])>> = BTreeMap::new();
     for month in from..years * 12 {
         if month % 60 == 0 && let Ok(dir) = std::env::var("NI_SAVE") { std::fs::write(format!("{dir}/m{seed}_{:03}.sav", month / 12), e.save().expect("save")).expect("file"); }
         if month % 12 == 0 { for c in &mut e.world.countries { c.market.year = Default::default(); } }
+        let before = e.world.date;
         e.step_month(&[]);
         e.check().expect("money");
         let now = e.world.date;
+        for c in e.world.countries.iter().filter(|c| c.alive()) { past.entry(c.id).or_default().push(look(&data, &e.world, c)); }
+        for x in e.world.events.iter().filter(|x| x.key == "hyperinflation" && x.date >= before) { for c in &x.countries { if let Some(v) = past.get(c) { println!("H {}-{:02} {} {}", x.date.year(), x.date.month(), e.world.country(*c).iso3, blame(v)); } } }
         for c in e.world.countries.iter().filter(|c| c.alive() && !c.market.list.is_empty()) { moves.entry(c.id).or_default().push((now, c.market.parts)); }
         if let Ok(k) = std::env::var("NI_PROBE") && month < k.parse::<i32>().unwrap_or(60) { probe(&e, &watch); }
         if month % 12 == 11 {
