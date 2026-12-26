@@ -19,10 +19,10 @@ static func create(from: Inbox, ids: Array, ending := false) -> CallWindow:
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inbox.changed.connect(_draw)
-	_draw()
+	inbox.changed.connect(_fill)
+	_fill()
 
-func _draw() -> void:
+func _fill() -> void:
 	while not _queue.is_empty() and not inbox.calls.any(func(x: Dictionary) -> bool: return x.id == _queue[0]):
 		_queue.pop_front()
 	if _queue.is_empty():
@@ -36,6 +36,6 @@ func _draw() -> void:
 	var next := Kit.button(Kit.t("ui.inbox.pass" if last else "ui.inbox.later"), func() -> void:
 		Inbox.put_off(str(x.id))
 		_queue.pop_front()
-		_draw())
+		_fill())
 	next.tooltip_text = Kit.t("ui.inbox.pass_tip" if last else "ui.inbox.later_tip")
 	add_child(Kit.row([Kit.fill(), next]))
