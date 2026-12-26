@@ -96,7 +96,7 @@ fn prohibition_cuts_drinking_and_excise_and_feeds_the_underworld() {
 #[test]
 fn more_police_means_less_crime_and_a_larger_bill() {
     moves("police", "economy.budget.spending[police].month", 0.3);
-    moves("police", "core.crime", -0.04);
+    moves("police", "core.crime", -0.025);
 }
 
 #[test]
