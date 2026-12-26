@@ -553,7 +553,7 @@ pub fn change(st: &Stat, w: &mut World, ctx: &Ctx, ch: &Change) {
     w.rename_firms(&yard.map);
     commerce(st, w, ch, &before, &moved, &rest);
     let risk = crate::lanes::Risk::new(w);
-    net::reroute(st, w, true, &risk);
+    net::reroute(st, w, net::Scope::All, &risk);
     let bans = trade::Bans::new(d, w);
     for c in [a, b] { if w.country(c).alive() { anchor(st, d, w, &bans, c.i()); } }
     trade::order(st, d, w, &bans, false);

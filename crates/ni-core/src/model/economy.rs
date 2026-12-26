@@ -464,6 +464,8 @@ pub struct Trade {
     #[serde(default)]
     pub net_stamp: u64,
     #[serde(default)]
+    pub wear: Vec<u8>,
+    #[serde(default)]
     pub gwh_per_unit: f64,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

@@ -17,8 +17,14 @@ pub fn edge_cost(cargo: Cargo, e: &Edge, regions: u16) -> Option<f64> {
 }
 pub fn usable(e: &Edge) -> f64 { if e.closed { 0.0 } else { ((1.0 - e.damage) * (1.0 - e.hold)).clamp(0.0, 1.0) } }
 
-pub fn stamp(n: &Network) -> u64 {
-    n.edges.iter().enumerate().fold(n.edges.len() as u64, |h, (i, e)| { let s = (usable(e) * 4.0).round() as u64; if s == 4 { h } else { mix(h ^ ((i as u64) << 8 | s)) } })
+pub fn wear(n: &Network) -> Vec<u8> { n.edges.iter().map(|e| (usable(e) * 4.0).round() as u8).collect() }
+
+pub enum Scope { All, Hurt(Vec<bool>) }
+pub fn scope(w: &World) -> Option<Scope> {
+    let (was, now) = (&w.trade.wear, wear(&w.network));
+    if was.len() != now.len() || w.borders.stamp() != w.trade.net_stamp || was.iter().zip(&now).any(|(a, b)| *a == 0 && *b > 0) { return Some(Scope::All); }
+    let hurt: Vec<bool> = was.iter().zip(&now).map(|(a, b)| b < a).collect();
+    hurt.contains(&true).then_some(Scope::Hurt(hurt))
 }
 
 pub(crate) fn busy(e: &Edge) -> f64 { 1.0 + (1.0 - usable(e)) * 3.0 + (e.load - 1.0).clamp(0.0, 1.5) * 1.5 }
@@ -92,7 +98,7 @@ pub(crate) fn hubs(st: &Stat, c: &Country, cargo: Cargo, export: bool) -> Vec<u1
     ix.into_iter().take(4).filter(|i| made[*i] >= 0.25 * top).map(|i| c.regions[i].id.0).collect()
 }
 
-pub fn reroute(st: &Stat, w: &mut World, all: bool, risk: &Risk) {
+pub fn reroute(st: &Stat, w: &mut World, scope: Scope, risk: &Risk) {
     let mut need: Vec<(CountryId, Cargo, CountryId)> = w.trade.pref.par_iter().enumerate().flat_map_iter(|(to, goods)| {
         let to = CountryId(to as u16);
         let mut own: Vec<(CountryId, Cargo, CountryId)> = goods.iter().enumerate().filter_map(|(g, sup)| st.cargo(g).map(|k| (k, sup))).flat_map(|(k, sup)| sup.iter().flat_map(move |(from, _)| [Some((*from, k, to)), (k == Cargo::PipeGas).then_some((*from, Cargo::Lng, to))].into_iter().flatten())).collect();
@@ -102,7 +108,12 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool, risk: &Risk) {
     }).collect();
     need.par_sort_unstable();
     let old = |k: &(CountryId, Cargo, CountryId)| crate::trade::find_route(&w.trade.routes, k.0, k.1, k.2);
-    if !all { need.retain(|k| old(k).is_none()); if need.is_empty() { return; } }
+    if let Scope::Hurt(hurt) = &scope { need.retain(|k| old(k).is_none_or(|i| w.trade.routes[i].edges.iter().any(|e| hurt[*e as usize]))); }
+    let fresh = match scope {
+        Scope::All => None,
+        Scope::Hurt(_) if need.is_empty() => { w.trade.wear = wear(&w.network); return; }
+        Scope::Hurt(_) => Some(need.clone()),
+    };
     let kinds = [Cargo::General, Cargo::Liquid, Cargo::PipeGas, Cargo::Lng, Cargo::Power];
     let graphs: Vec<Graph> = kinds.iter().map(|k| graph(w, risk, *k)).collect();
     let mut jobs: Vec<((CountryId, Cargo), Vec<CountryId>)> = vec![];
@@ -131,18 +142,19 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool, risk: &Risk) {
     let crowd = crate::frontier::crowding(w);
     crate::frontier::divert(st, w, risk, &kinds, &graphs, &mut routes, &crowd);
     let spare = spare(w);
-    if all { crate::frontier::widen(st, w, risk, &kinds, &graphs, &mut routes, &crowd, &spare); }
+    crate::frontier::widen(st, w, risk, &kinds, &graphs, &mut routes, &crowd, &spare);
     crate::frontier::shy(st, w, risk, &kinds, &graphs, &mut routes, &crowd);
-    let mut routes = if all { settle(w, risk, routes, &crowd, spare) } else { routes };
+    let mut routes = settle(w, risk, routes, &crowd, spare);
     let wr = &*w;
     routes.par_iter_mut().filter(|r| !r.edges.is_empty() && r.cost < 1e9).for_each(|r| {
         r.cost = r.edges.iter().map(|i| fare(wr, r.cargo, *i).unwrap_or(0.0) * busy(&wr.network.edges[*i as usize]) + wr.lanes.queue.get(*i as usize).map_or(0.0, |q| lanes::demurrage(*q))).sum();
         if r.cost0 <= 0.0 { r.cost0 = r.cost; }
     });
-    if !all { routes.append(&mut w.trade.routes); routes.sort_by_key(|r| (r.from, r.cargo, r.to)); }
+    if let Some(fresh) = fresh { routes.extend(std::mem::take(&mut w.trade.routes).into_iter().filter(|r| fresh.binary_search(&(r.from, r.cargo, r.to)).is_err())); routes.sort_by_key(|r| (r.from, r.cargo, r.to)); }
     w.trade.routes = routes;
     crate::frontier::price(w, &crowd);
-    w.trade.net_stamp = stamp(&w.network) ^ w.borders.stamp();
+    w.trade.net_stamp = w.borders.stamp();
+    w.trade.wear = wear(&w.network);
 }
 
 pub(crate) fn limit(e: &Edge) -> f64 { e.capacity * usable(e) * if e.narrow || matches!(e.mode, Mode::PipelineOil | Mode::PipelineGas | Mode::Power) { 1.0 } else { 1.4 } }
@@ -223,7 +235,7 @@ pub fn spread(st: &Stat, w: &mut World, rounds: usize) {
         if !over { break; }
         lanes::queue(w, 30.0);
         let risk = Risk::new(w);
-        reroute(st, w, true, &risk);
+        reroute(st, w, Scope::All, &risk);
     }
     w.lanes.queue = held;
     let flow = haul(w);

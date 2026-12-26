@@ -603,7 +603,7 @@ pub fn projects(st: &Stat, w: &mut World, ctx: &Ctx) {
     }
     let mut moved = false;
     for n in finished { moved |= complete(st, d, w, n); }
-    if moved { let risk = crate::lanes::Risk::new(w); net::reroute(st, w, true, &risk); }
+    if moved { let risk = crate::lanes::Risk::new(w); net::reroute(st, w, net::Scope::All, &risk); }
     for n in stuck {
         let j = w.network.projects[n].clone();
         let date = w.date;

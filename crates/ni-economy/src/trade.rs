@@ -397,8 +397,8 @@ fn choose_suppliers(st: &Stat, d: &GameData, w: &mut World, bans: &Bans) {
     let now = risk.stamp(w);
     let shaken = now != w.lanes.stamp;
     w.lanes.stamp = now;
-    let moved = shaken || net::stamp(&w.network) ^ w.borders.stamp() != w.trade.net_stamp;
-    if moved || choked && w.date.0 % REVIEW == 0 { net::reroute(st, w, true, &risk); } else if added { net::reroute(st, w, false, &risk); }
+    let scope = if shaken || choked && w.date.0 % REVIEW == 0 { Some(net::Scope::All) } else { net::scope(w).or_else(|| added.then(|| net::Scope::Hurt(vec![false; w.network.edges.len()]))) };
+    if let Some(scope) = scope { net::reroute(st, w, scope, &risk); }
     lanes::assess(st, w, &risk);
 }
 

@@ -399,7 +399,7 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     w.trade.world_value = vec![(0.0, 0.0); st.ng];
     w.trade.gwh_per_unit = calib::GWH_ELECTRICITY;
     let risk = crate::lanes::Risk::new(w);
-    net::reroute(st, w, true, &risk);
+    net::reroute(st, w, net::Scope::All, &risk);
     crate::shadow::init(st, w, ctx);
     month::tune(st, w, ctx);
     crate::money::start(st, d, w);
