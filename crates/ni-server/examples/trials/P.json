@@ -4,28 +4,6 @@
  "warm": 8,
  "setup": [
   {
-   "country": "GBR",
-   "action": "god.currency",
-   "params": {
-    "target": {
-     "states": [
-      "GBR"
-     ]
-    },
-    "change": 0.35
-   },
-   "after": 0
-  },
-  {
-   "country": "GBR",
-   "action": "economy.currency_regime",
-   "params": {
-    "regime": "peg",
-    "anchor": "EUR"
-   },
-   "after": 2
-  },
-  {
    "country": "SWE",
    "action": "god.currency",
    "params": {
@@ -75,7 +53,6 @@
   "years": 3,
   "runs": 3,
   "countries": [
-   "GBR",
    "SWE",
    "HUN"
   ],
@@ -88,22 +65,6 @@
     "name": "placebo",
     "placebo": true,
     "steps": [
-     {
-      "country": "GBR",
-      "action": "politics.decree",
-      "params": {
-       "title": "trial",
-       "ops": [
-        {
-         "op": "declaration",
-         "matter": "holiday",
-         "label": "holiday",
-         "on": true
-        }
-       ]
-      },
-      "after": 0
-     },
      {
       "country": "SWE",
       "action": "politics.decree",
@@ -142,14 +103,6 @@
     "name": "leave the peg at once",
     "steps": [
      {
-      "country": "GBR",
-      "action": "economy.currency_regime",
-      "params": {
-       "regime": "float"
-      },
-      "after": 0
-     },
-     {
       "country": "SWE",
       "action": "economy.currency_regime",
       "params": {
@@ -164,121 +117,12 @@
        "regime": "float"
       },
       "after": 0
-     }
-    ]
-   },
-   {
-    "name": "defend with reserves",
-    "steps": [
-     {
-      "country": "GBR",
-      "action": "economy.intervene",
-      "params": {
-       "side": "buy",
-       "amount": 0.3,
-       "months": 6
-      },
-      "after": 0
-     },
-     {
-      "country": "GBR",
-      "action": "economy.intervene",
-      "params": {
-       "side": "buy",
-       "amount": 0.3,
-       "months": 6
-      },
-      "after": 6
-     },
-     {
-      "country": "GBR",
-      "action": "economy.intervene",
-      "params": {
-       "side": "buy",
-       "amount": 0.3,
-       "months": 6
-      },
-      "after": 12
-     },
-     {
-      "country": "SWE",
-      "action": "economy.intervene",
-      "params": {
-       "side": "buy",
-       "amount": 0.3,
-       "months": 6
-      },
-      "after": 0
-     },
-     {
-      "country": "SWE",
-      "action": "economy.intervene",
-      "params": {
-       "side": "buy",
-       "amount": 0.3,
-       "months": 6
-      },
-      "after": 6
-     },
-     {
-      "country": "SWE",
-      "action": "economy.intervene",
-      "params": {
-       "side": "buy",
-       "amount": 0.3,
-       "months": 6
-      },
-      "after": 12
-     },
-     {
-      "country": "HUN",
-      "action": "economy.intervene",
-      "params": {
-       "side": "buy",
-       "amount": 0.3,
-       "months": 6
-      },
-      "after": 0
-     },
-     {
-      "country": "HUN",
-      "action": "economy.intervene",
-      "params": {
-       "side": "buy",
-       "amount": 0.3,
-       "months": 6
-      },
-      "after": 6
-     },
-     {
-      "country": "HUN",
-      "action": "economy.intervene",
-      "params": {
-       "side": "buy",
-       "amount": 0.3,
-       "months": 6
-      },
-      "after": 12
      }
     ]
    },
    {
     "name": "capital controls",
     "steps": [
-     {
-      "country": "GBR",
-      "action": "god.policy",
-      "params": {
-       "target": {
-        "states": [
-         "GBR"
-        ]
-       },
-       "policy": "capital_controls",
-       "value": 0.9
-      },
-      "after": 0
-     },
      {
       "country": "SWE",
       "action": "god.policy",

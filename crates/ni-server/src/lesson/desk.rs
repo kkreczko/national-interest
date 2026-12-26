@@ -31,6 +31,10 @@ pub fn prepare(l: &Lesson, data: Arc<GameData>, lang: &str, mut tell: impl FnMut
         for s in l.setup.iter().filter(|s| s.after == m) { lab::perform(&mut e, &lab::Step { country: s.country.clone().or(home.clone()), ..s.clone() }).map_err(|x| format!("the world of the lesson could not be prepared: {}: {x}", s.action))?; }
         if m < l.warm { e.step_month(&[]); tell(m + 1, l.warm); }
     }
+    let c = holder(l, &e.data)?;
+    let hand = control(&e.data, c, &Controller::Player { player: 0 });
+    e.execute(hand)?;
+    e.execute(usual(c))?;
     Ok(e)
 }
 pub fn plan(l: &Lesson, d: &GameData, t: &Task, chosen: Option<&str>, mine: &[lab::Step], lang: &str, name: String) -> lab::Plan {
@@ -73,9 +77,6 @@ pub fn open(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
     lab::cancel(s);
     let e = prepare(&l, data.clone(), lang, |done, total| s.push("lesson", json!({"preparing": true, "done": done, "total": total})))?;
     let c = holder(&l, &data)?;
-    let mut e = e;
-    e.execute(control(&data, c, &Controller::Player { player: 0 }))?;
-    e.execute(usual(c))?;
     let name = l.say(&s.data, "name")[lang].as_str().unwrap_or(id).to_string();
     let meta = Meta { born: born(), name, mode: Mode::Editor, lang: lang.into(), start: l.start, players: vec![Player { id: 0, name: "Player".into(), country: Some(c), turn_months: 1, interrupt: f64::INFINITY, ready: false, online: true }], programme: None, scenario: None };
     let date = e.world.date;

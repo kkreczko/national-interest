@@ -59,7 +59,14 @@ fn command(e: &Engine, s: &Step) -> Result<Command, String> {
 }
 pub fn perform(e: &mut Engine, s: &Step) -> Result<(), String> {
     let c = command(e, s)?;
-    if s.action != LAW { return e.execute(c).map(|_| ()); }
+    if s.action != LAW {
+        let who = c.actor;
+        if s.action.starts_with("editor.") || !e.world.country(who).alive() { return e.execute(c).map(|_| ()); }
+        let was = std::mem::replace(&mut e.world.country_mut(who).controller, Controller::Player { player: 0 });
+        let done = e.execute(c).map(|_| ());
+        e.world.country_mut(who).controller = was;
+        return done;
+    }
     let (told, _) = crate::programme::enact(e, c.actor, s.params["text"].as_str().ok_or("missing “text”")?)?;
     match told.iter().flat_map(|p| p["done"].as_array().into_iter().flatten()).find_map(|x| x["error"].as_str()) { Some(x) => Err(x.into()), None => Ok(()) }
 }
