@@ -8,6 +8,7 @@ const LINKS: usize = 6;
 pub struct Desk {
     pub lesson: Lesson, pub at: usize, pub packed: Vec<u8>, pub since: Date, pub began: Date,
     pub chosen: Option<String>, pub deeds: Vec<lab::Step>, pub ran: bool, pub result: Option<String>,
+    pub early: (String, Option<lab::Report>),
     pub track: BTreeMap<String, Vec<f64>>,
 }
 
@@ -81,7 +82,8 @@ pub fn open(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
     let packed = Engine::pack(&e.raw()?)?;
     let track = figures(&e, c, &keys(&l)).into_iter().map(|(k, v)| (k, vec![v])).collect();
     s.install(Game { engine: e, meta });
-    *desk(s) = Some(Desk { lesson: l, at: 0, packed, since: date, began: date, chosen: None, deeds: vec![], ran: false, result: None, track });
+    *desk(s) = Some(Desk { lesson: l, at: 0, packed, since: date, began: date, chosen: None, deeds: vec![], ran: false, result: None, early: Default::default(), track });
+    ahead(s);
     s.with(|g| Ok(s.status(g)))
 }
 fn born() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()) }
@@ -113,11 +115,58 @@ pub fn run(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
         (plan(&d.lesson, &s.data, &t, Some(id), &d.deeds, &lang, name), d.packed.clone(), d.since, data, t.months)
     };
     s.with_idle(|g| { g.meta.players.iter_mut().for_each(|p| p.turn_months = months); Ok(()) })?;
-    if let Err(e) = lab::launch(s, plan, move |plan, wait, tell| lab::execute(data.clone(), &packed, since, plan, wait, tell)) { if let Some(d) = desk(s).as_mut() { d.chosen = None; d.result = None; } return Err(e); }
     if let Some(d) = desk(s).as_mut() { d.ran = true; }
+    let shared = s.clone();
+    std::thread::spawn(move || {
+        while lab::status(&shared)["running"] == true { std::thread::sleep(std::time::Duration::from_millis(50)); }
+        let Some(early) = desk(&shared).as_mut().filter(|d| d.result.as_ref() == Some(&plan.name)).map(|d| d.early.1.take()) else { return };
+        let work = move |plan: &lab::Plan, wait: lab::Wait, tell: lab::Tell| match &early {
+            Some(early) => finish(plan, early, |rest| lab::execute(data.clone(), &packed, since, rest, wait, tell)),
+            None => lab::execute(data.clone(), &packed, since, plan, wait, tell),
+        };
+        if let Err(e) = lab::launch(&shared, plan, work) { shared.push("lab", json!({"running": false, "error": e})); }
+    });
     s.end_turn(0)
 }
-pub fn next(s: &Shared) -> Result<Value, String> {
+fn ahead(s: &Arc<Shared>) {
+    let ready = {
+        let mut x = desk(s);
+        let Some(d) = x.as_mut() else { return };
+        let Ok((lang, data)) = s.with(|g| Ok((g.meta.lang.clone(), g.engine.data.clone()))) else { return };
+        let name = format!("early {} {}", born(), d.at);
+        d.early = (name.clone(), None);
+        (plan(&d.lesson, &s.data, &d.lesson.tasks[d.at], None, &[], &lang, name), d.packed.clone(), d.since, data)
+    };
+    let (plan, packed, since, data) = ready;
+    let shared = s.clone();
+    let _ = lab::launch(s, plan, move |plan, wait, tell| {
+        let r = lab::execute(data.clone(), &packed, since, plan, wait, tell)?;
+        let empty = lab::Report { runs: vec![], ..r.clone() };
+        if let Some(d) = desk(&shared).as_mut().filter(|d| !r.cancelled && d.early.0 == plan.name) { d.early.1 = Some(r); }
+        Ok(empty)
+    });
+}
+fn alike(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Object(x), Value::Object(y)) => x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| alike(v, w))),
+        (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(v, w)| alike(v, w)),
+        _ => a == b || a.as_f64().zip(b.as_f64()).is_some_and(|(x, y)| (x - y).abs() < 1e-12),
+    }
+}
+pub fn finish(full: &lab::Plan, early: &lab::Report, execute: impl FnOnce(&lab::Plan) -> Result<lab::Report, String>) -> Result<lab::Report, String> {
+    let same = |a: &lab::Branch, b: &lab::Branch| a.placebo == b.placebo && a.steps.len() == b.steps.len() && a.steps.iter().zip(&b.steps).all(|(x, y)| x.action == y.action && x.after == y.after && x.country == y.country && alike(&x.params, &y.params));
+    let found: Vec<Option<usize>> = full.branches.iter().map(|b| early.plan.branches.iter().position(|x| same(b, x))).collect();
+    let rest: Vec<usize> = (0..found.len()).filter(|i| found[*i].is_none()).collect();
+    let mut r = lab::Report { plan: full.clone(), ..early.clone() };
+    r.runs = found.iter().enumerate().filter_map(|(i, f)| f.map(|f| (i, f))).flat_map(|(i, f)| early.runs.iter().filter(move |x| x.branch == f).map(move |x| lab::Run { branch: i, ..x.clone() })).collect();
+    if !rest.is_empty() {
+        let more = execute(&lab::Plan { branches: rest.iter().map(|i| full.branches[*i].clone()).collect(), ..full.clone() })?;
+        r.cancelled |= more.cancelled;
+        r.runs.extend(more.runs.into_iter().map(|x| lab::Run { branch: rest[x.branch], ..x }));
+    }
+    Ok(r)
+}
+pub fn next(s: &Arc<Shared>) -> Result<Value, String> {
     let (packed, date) = s.with_idle(|g| Ok((Engine::pack(&g.engine.raw()?)?, g.engine.world.date)))?;
     let mut x = desk(s);
     let d = x.as_mut().ok_or("no lesson is open")?;
@@ -129,6 +178,8 @@ pub fn next(s: &Shared) -> Result<Value, String> {
     d.deeds.clear();
     d.ran = false;
     d.result = None;
+    drop(x);
+    ahead(s);
     Ok(json!({}))
 }
 pub fn free(s: &Shared) -> Result<Value, String> {
