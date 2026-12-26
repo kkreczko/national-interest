@@ -125,3 +125,22 @@ fn an_army_in_its_own_capital_region_is_supplied() {
     println!("Ethiopia after four months: {} units at the front, supply {supply:.2}", front.len());
     assert!(!front.is_empty() && supply > 0.4 && front.iter().all(|u| u.cut == 0));
 }
+
+#[test]
+fn an_idle_player_is_pressed_no_more_often_than_the_algorithm_in_the_same_seat() {
+    let pressed = |played: bool| {
+        let mut e = ni_server::new_engine(data(), 202, "en");
+        let island = id("TWN");
+        if played { e.world.country_mut(island).controller = Controller::Player { player: 1 }; }
+        for _ in 0..24 { e.step_month(&[]); }
+        let list: Vec<(String, String)> = e.world.diplomacy.threats.iter().filter(|t| t.to == island).map(|t| (e.world.country(t.from).iso3.clone(), t.demand.clone())).collect();
+        println!("played {played}: {list:?}");
+        list
+    };
+    let (ruled, played) = (pressed(false), pressed(true));
+    assert!(played.len() <= ruled.len() + 1, "{} demands on an idle player, {} on the algorithm", played.len(), ruled.len());
+    let mut once = played.clone();
+    once.sort();
+    once.dedup();
+    assert_eq!(once.len(), played.len(), "the same claim was pressed twice within two years: {played:?}");
+}

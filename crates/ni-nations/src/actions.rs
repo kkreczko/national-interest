@@ -43,7 +43,6 @@ fn shared_war(w: &World, a: CountryId, b: CountryId) -> Result<usize, String> {
     Ok(i)
 }
 fn led(x: &War, c: CountryId) -> bool { x.attackers[0] == c || x.defenders[0] == c }
-fn chance(x: f64) -> f64 { 1.0 / (1.0 + (-9.0 * x).exp()) }
 fn reasons(p: &mut Preview, who: CountryId, v: &[(&'static str, f64)]) { for (k, x) in v { let e = (cref(who), *x, k.to_string()); if *x > 0.0 { p.winners.push(e) } else { p.losers.push(e) } } }
 
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
@@ -60,7 +59,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if crate::pacts::broken(w, me, t) { return Err("diplomatic ties must be restored first".into()); }
             if w.diplomacy.treaty(me, t, k) { return Err("such a treaty is already in force".into()); }
             let v = willing(w, t, me, k);
-            if !answers_himself(w, t) { p.success = Some(chance(sum(&v))); }
+            if foreseen(w, cmd, t) { p.success = Some(chance(sum(&v))); }
             reasons(&mut p, t, &v);
             p.cost = cost(match k { TreatyKind::Alliance => 18.0, TreatyKind::DefensePact | TreatyKind::CustomsUnion => 14.0, TreatyKind::BasingRights => 12.0, _ => 6.0 });
         }
@@ -77,7 +76,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let sell = cmd.str("side")? == "sell";
             let v = contract_value(w, t, me, g, cmd.num("price")?, !sell);
             if embargoed(w, me, t) + embargoed(w, t, me) > 0 { p.warnings.push("warn.embargo".into()); }
-            if !answers_himself(w, t) { p.success = Some(chance(v)); }
+            if foreseen(w, cmd, t) { p.success = Some(chance(v)); }
             if cmd.num("weekly")? <= 0.0 { return Err("the amount must be positive".into()); }
             p.cost = cost(4.0);
         }
@@ -106,7 +105,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let pain = harm(w, &near, me, t, m);
             let price = demand_cost(w, me, t, d, &params(ctx, cmd));
             let known = intel(w, me, t);
-            if !answers_himself(w, t) { p.success = Some(0.5 + (chance((b.iter().product::<f64>() * pain - price) * 1.2) - 0.5) * (0.4 + 0.6 * known)); }
+            if foreseen(w, cmd, t) { p.success = Some(yields(b.iter().product::<f64>() * pain - price, known)); }
             p.effects = [("belief_ability", b[0]), ("belief_will", b[1]), ("belief_deterrence", b[2]), ("harm", pain), ("price", price)].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
             p.cost = cost(match m { "nuclear" => 20.0, "war" => 14.0, _ => 7.0 });
             p.warnings.push("warn.bluff".into());
@@ -150,7 +149,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if !(led(&w.wars[i], me) && led(&w.wars[i], t)) && !matches!(terms, "status_quo" | "white") { return Err("a separate peace can only keep the front line or bring back the borders".into()); }
             if terms == "cession" { let x = &w.wars[i]; if crate::territory::spoils(w, &x.attackers, &x.defenders).is_empty() && crate::territory::spoils(w, &x.defenders, &x.attackers).is_empty() { return Err("neither side holds land that could change hands".into()); } }
             let v = peace_reasons(w, i, me, t, terms, cmd.opt_num("reparations", 0.0));
-            if !answers_himself(w, t) { p.success = Some(chance(sum(&v))); }
+            if foreseen(w, cmd, t) { p.success = Some(chance(sum(&v))); }
             reasons(&mut p, t, &v);
             p.cost = cost(8.0);
         }

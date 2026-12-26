@@ -16,6 +16,19 @@ pub const KINDS: [TreatyKind; 9] = [TreatyKind::Alliance, TreatyKind::DefensePac
 pub fn parse_kind(s: &str) -> Option<TreatyKind> { KINDS.into_iter().find(|k| kind_id(*k) == s) }
 
 pub fn answers_himself(w: &World, c: CountryId) -> bool { w.country(c).controller != Controller::Algorithm }
+pub fn foreseen(w: &World, cmd: &Command, by: CountryId) -> bool { matches!(cmd.source, Source::Algorithm | Source::Llm) || !answers_himself(w, by) }
+pub fn chance(x: f64) -> f64 { 1.0 / (1.0 + (-9.0 * x).exp()) }
+pub fn yields(gain: f64, known: f64) -> f64 { 0.5 + (chance(1.2 * gain) - 0.5) * (0.4 + 0.6 * known) }
+pub fn earnest(w: &World, from: CountryId, means: &str) -> bool { means != "nuclear" && w.diplomacy.resolve[from.i()] * (0.5 + aggression(w, from)) > if means == "war" { 0.75 } else { 0.3 } }
+fn disgrace(means: &str, nuclear: bool) -> f64 { if nuclear { 0.3 } else if means == "war" { 0.2 } else { 0.1 } }
+pub fn defied(w: &World, from: CountryId, to: CountryId, means: &str) -> Vec<(&'static str, f64)> {
+    let loss = disgrace(means, means == "nuclear");
+    match means {
+        _ if !earnest(w, from, means) => vec![("power", -loss), ("prestige", -loss)],
+        "war" => vec![("power", 0.9 * aggression(w, from) * w.country(from).ai.goals.get("power").copied().unwrap_or(0.3)), ("prestige", 0.2), ("growth", -0.5), ("survival", -0.25), ("security", -0.2)],
+        _ => vec![("growth", -0.8 * trade_share(w, from, to))],
+    }
+}
 
 fn foreign_view(c: &Country) -> f64 {
     let (mut s, mut n) = (0.0, 0.0);
@@ -146,7 +159,7 @@ pub fn carry_out(w: &mut World, ctx: &Ctx, i: usize) -> Result<CauseId, String> 
 pub fn back_down(w: &mut World, i: usize) {
     let t = w.diplomacy.threats[i].clone();
     w.diplomacy.threats[i].resolved = true;
-    let loss = if t.nuclear { 0.3 } else if t.action == "war" { 0.2 } else { 0.1 };
+    let loss = disgrace(&t.action, t.nuclear);
     let r = &mut w.diplomacy.resolve[t.from.i()];
     *r = (*r - loss).max(0.02);
     let cause = w.cause(Some(t.from), "cause.bluff", args! {"from" => cref(t.from), "to" => cref(t.to)}, false);
@@ -290,7 +303,7 @@ fn threats(w: &mut World, ctx: &Ctx, near: &[std::collections::BTreeSet<CountryI
         if !answers_himself(w, t.to) && would_comply(w, near, &t) > 0.0 { comply(w, ctx, i); continue; }
         let grace = i32::from(answers_himself(w, t.from));
         if w.date >= t.deadline.plus(grace) {
-            let act = !answers_himself(w, t.from) && !t.nuclear && w.diplomacy.resolve[t.from.i()] * (0.5 + aggression(w, t.from)) > if t.action == "war" { 0.75 } else { 0.3 };
+            let act = !answers_himself(w, t.from) && !t.nuclear && earnest(w, t.from, &t.action);
             if act { let _ = carry_out(w, ctx, i); } else { back_down(w, i); }
         } else if w.date == t.deadline { w.emit(Event::new("threat_due", 66.0).country(t.from).country(t.to).args(args! {"from" => cref(t.from), "to" => cref(t.to), "threat" => t.id}).secret(vec![t.from])); }
     }

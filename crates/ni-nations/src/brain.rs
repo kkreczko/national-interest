@@ -36,6 +36,7 @@ pub fn appeal(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> f64 {
     }
 }
 fn key(c: &Candidate) -> String {
+    if let ("nations.demand", Some(to), Some(what)) = (c.action.as_str(), c.params["country"].as_str(), c.params["demand"].as_str()) { return format!("{}:{to},{what}", c.action); }
     let p: Vec<String> = c.params.as_object().into_iter().flatten().filter(|(_, v)| v.is_string()).map(|(_, v)| v.as_str().unwrap_or("").to_string()).collect();
     format!("{}:{}", c.action, p.join(","))
 }

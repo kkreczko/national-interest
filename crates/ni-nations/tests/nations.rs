@@ -90,7 +90,7 @@ fn attack_on_an_ally_brings_in_the_alliance() {
     let w = e.world.wars.last().unwrap();
     assert!(w.defenders.contains(&id("POL")) && w.defenders.contains(&id("USA")));
     months(&mut e, 12);
-    let w = e.world.wars.last().unwrap();
+    let w = e.world.wars.iter().find(|w| w.attackers[0] == id("BLR") && w.defenders[0] == id("LTU")).unwrap();
     assert!(w.until.is_some() || w.score < 0.0, "score {}", w.score);
 }
 
@@ -176,3 +176,50 @@ fn demands_stances_and_pledges_have_consequences() {
     assert!(e.world.country(id("POL")).politics.legitimacy < was);
     months(&mut e, 3);
 }
+
+#[test]
+fn a_person_in_the_seat_does_not_change_the_odds_of_an_offer_or_a_demand() {
+    let mut e = engine(11);
+    months(&mut e, 2);
+    let (mut asked, mut demands) = (0, 0);
+    for seat in ["TWN", "POL", "VNM", "EGY", "IRN", "UKR"] {
+        let actors: Vec<CountryId> = e.world.country_ids().filter(|c| *c != id(seat)).collect();
+        let mut cases: Vec<Command> = actors.iter().flat_map(|a| e.candidates(*a).into_iter().filter(|o| o.params["country"] == seat && ["nations.demand", "nations.treaty", "nations.contract", "nations.peace", "nations.request_land"].contains(&o.action.as_str())).map(|o| Command::new(*a, Source::Algorithm, &o.action, o.params)).collect::<Vec<_>>()).collect();
+        cases.extend(actors.iter().take(40).map(|a| Command::new(*a, Source::Algorithm, "nations.demand", json!({"country": seat, "demand": "tribute", "means": "war", "months": 3}))));
+        let odds = |e: &Engine| -> Vec<Option<f64>> { cases.iter().map(|c| e.preview(c).ok().and_then(|p| p.success)).collect() };
+        let ruled = odds(&e);
+        e.world.country_mut(id(seat)).controller = Controller::Player { player: 1 };
+        let played = odds(&e);
+        let own: Vec<Command> = cases.iter().map(|c| Command { source: Source::Player, ..c.clone() }).collect();
+        assert!(own.iter().all(|c| e.preview(c).map_or(true, |p| p.success.is_none())), "a player must not be told what another player will answer");
+        e.world.country_mut(id(seat)).controller = Controller::Algorithm;
+        assert_eq!(ruled, played, "{seat}");
+        asked += ruled.iter().flatten().count();
+        demands += ruled.iter().flatten().filter(|x| **x < 0.5).count();
+    }
+    assert!(asked > 60 && demands > 20, "{asked} {demands}");
+}
+
+#[test]
+fn a_called_bluff_costs_belief_and_is_not_repeated_region_by_region() {
+    let mut e = engine(12);
+    let (china, island) = (id("CHN"), id("TWN"));
+    e.world.country_mut(island).controller = Controller::Player { player: 1 };
+    let shore = e.world.country(island).regions.iter().map(|r| r.id).filter(|r| *r != e.world.country(island).capital).collect::<Vec<_>>();
+    assert!(shore.len() > 2);
+    let ask = |r: RegionId| Command::new(china, Source::Algorithm, "nations.demand", json!({"country": "TWN", "demand": "cede_region", "means": "war", "months": 4, "region": data().regions[r.i()].id}));
+    e.world.diplomacy.resolve[china.i()] = 0.5;
+    let held = e.world.diplomacy.resolve[china.i()];
+    e.execute(ask(shore[0])).unwrap();
+    for _ in 0..7 { e.step_month(&[]); assert_eq!(e.world.diplomacy.threats.iter().filter(|t| t.from == china && t.to == island && t.demand == "cede_region").count(), 1); }
+    assert!(e.world.events.iter().any(|x| x.key == "bluff_called"));
+    let now = e.world.diplomacy.resolve[china.i()];
+    assert!(now < held - 0.12, "{now} after {held}");
+    let again = e.preview(&ask(shore[1])).unwrap();
+    e.world.diplomacy.resolve[china.i()] = held;
+    let unspent = e.preview(&ask(shore[1])).unwrap();
+    e.world.diplomacy.resolve[china.i()] = now;
+    assert!(again.effects["belief_will"] < unspent.effects["belief_will"] - 0.03 && again.success < unspent.success, "{again:?} against {unspent:?}");
+    for _ in 0..12 { assert!(e.candidates(china).iter().all(|o| o.key != "option.demand_cede_region" || o.params["country"] != "TWN")); e.step_month(&[]); }
+}
+
