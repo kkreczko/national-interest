@@ -11,7 +11,20 @@
  "states": [
   "BRA"
  ],
- "setup": [],
+ "setup": [
+  {
+   "action": "god.policy",
+   "params": {
+    "policy": "minimum_wage",
+    "target": {
+     "states": [
+      "$state"
+     ]
+    },
+    "value": 0.24
+   }
+  }
+ ],
  "branches": [
   {
    "id": "plain",
@@ -38,26 +51,8 @@
    ]
   },
   {
-   "id": "low",
-   "name": "24% of the average wage",
-   "steps": [
-    {
-     "action": "god.policy",
-     "params": {
-      "policy": "minimum_wage",
-      "target": {
-       "states": [
-        "$state"
-       ]
-      },
-      "value": 0.24
-     }
-    }
-   ]
-  },
-  {
    "id": "high",
-   "name": "42% of the average wage",
+   "name": "from 24% to 42% of the average wage",
    "steps": [
     {
      "action": "god.policy",
@@ -82,7 +77,7 @@
    "figure": "gini",
    "unit": "points",
    "take": {
-    "how": "change",
+    "how": "at",
     "from": 0,
     "to": 36
    },
@@ -99,7 +94,7 @@
     "times": 2,
     "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record; the ratios to the median became ratios to the average on the same assumption"
    },
-   "against": "low"
+   "against": "plain"
   }
  ]
 }
