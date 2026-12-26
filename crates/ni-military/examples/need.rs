@@ -69,7 +69,7 @@ fn main() {
     for (i, x) in w.wars.iter().enumerate().filter(|x| x.1.until.is_none()) {
         for c in x.attackers.iter().chain(&x.defenders) {
             let co = w.country(*c);
-            if let Some((_, s)) = need::stakes(w, &d, *c).into_iter().find(|s| s.0 == i as u32) { println!("{} {}: loses {:.0}, wins {:.0}, horizon {:.0} years, against {:.0}, beside {:.0}, worth spending {:.0} thousand million USD a year; purse {:.0}, ceiling {:.0}, asked {:.0}", x.name, co.iso3, s.lose / 1e3, s.win / 1e3, need::horizon(co), s.against / 1e3, s.beside / 1e3, need::useful(&s) / 1e3, need::purse(co) * 0.012, need::ceiling(co, &d) * 0.012, co.forces.asked * 0.012); }
+            if let Some((_, s)) = need::stakes(w, &d, &ni_military::book::book(&d), *c).into_iter().find(|s| s.0 == i as u32) { println!("{} {}: loses {:.0}, wins {:.0}, horizon {:.0} years, against {:.0}, beside {:.0}, worth spending {:.0} thousand million USD a year; purse {:.0}, ceiling {:.0}, asked {:.0}", x.name, co.iso3, s.lose / 1e3, s.win / 1e3, need::horizon(co, &ni_military::book::book(&d)), s.against / 1e3, s.beside / 1e3, need::useful(&s) / 1e3, need::purse(co) * 0.012, need::ceiling(co, &d) * 0.012, co.forces.asked * 0.012); }
         }
     }
     for (a, b) in [("POL", "RUS"), ("DEU", "RUS"), ("EST", "RUS"), ("USA", "CHN"), ("GRC", "TUR"), ("TWN", "CHN"), ("KOR", "PRK"), ("IND", "PAK"), ("PAK", "IND"), ("JPN", "CHN"), ("SAU", "IRN"), ("ESP", "RUS"), ("DZA", "MAR"), ("AUS", "CHN")] {

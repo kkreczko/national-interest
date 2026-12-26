@@ -75,7 +75,7 @@ fn a_state_pays_above_its_ceiling_for_what_it_can_lose_and_only_while_it_can_bor
     println!("war {:?}, peace {:?}, no lender {:?}", f(&tight), f(&peace), f(&broke));
     assert!(f(&tight).2 > 0.005 && f(&tight).1 > f(&broke).1 && f(&tight).1 > f(&peace).1);
     assert!(f(&peace).2 < 1e-9 && f(&broke).2 < 1e-9 && f(&peace).1 < 1.0);
-    let s = need::stakes(&tight, &d, ukr);
+    let s = need::stakes(&tight, &d, &b, ukr);
     assert!(s.iter().any(|x| x.1.lose > 0.0 && x.1.against > 0.0));
 }
 
