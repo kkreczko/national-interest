@@ -87,7 +87,7 @@ fn main() {
             let mut x: Vec<f64> = v.iter().map(|x| x.1).collect();
             let line = format!("{:+8.2}%  agree {:3.0}%  noise {:5.2}%  {:>12.4} -> {:<12.4} {k}", m * 100.0, agree * 100.0, noise * 100.0, median(&mut b), median(&mut x));
             let view = k.split('.').take(2).collect::<Vec<_>>().join(".");
-            let real = agree >= 0.8 && m.abs() > 0.002 && m.abs() > 3.0 * noise;
+            let real = agree >= 0.8 && m.abs() > 0.002 && m.abs() > 3.0 * noise && n * 3 >= seeds.len() * states.len() * 2;
             if k.starts_with("core.") { println!("  {} {line}", if real { "*" } else { " " }); continue; }
             let e = by_view.entry(view).or_insert((0, 0));
             e.1 += 1;
@@ -95,7 +95,7 @@ fn main() {
         }
         println!("  moved beyond the noise, by view: {}", by_view.iter().map(|(k, (a, b))| format!("{k} {a}/{b}")).collect::<Vec<_>>().join(", "));
         rows.sort_by(|x, y| y.0.total_cmp(&x.0));
-        for (_, line) in rows.iter().take(45) { println!("    {line}"); }
+        for (_, line) in rows.iter().take(70) { println!("    {line}"); }
         println!("  ({} named figures moved, {:.0} s so far)", rows.len(), t.elapsed().as_secs_f64());
     }
 }
