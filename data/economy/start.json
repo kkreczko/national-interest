@@ -1,0 +1,32 @@
+{
+"consumption_floor": 0.03,
+"planned": 0.88,
+"squeeze_floor": 0.1,
+"order_floor": 0.018,
+"order_least": 0.02,
+"services_least": 0.01,
+"police_least": 0.007,
+"administration_least": 0.013,
+"police_part": 0.33,
+"police_most": 0.03,
+"overflow": 0.002,
+"overflow_health": 0.6,
+"overflow_education": 0.4,
+"sources": {
+"estimate": {
+"consumption_floor": "least consumption of the state, share of output",
+"planned": "share of the money left after interest that the start may commit",
+"squeeze_floor": "least share of the asked civil spending that survives a squeeze",
+"order_floor": "administration and police together below this share of output make the services give way",
+"order_least": "administration and police together after the services gave way, share of output",
+"services_least": "least education, health, culture and research together, share of output",
+"police_least": "police in a squeezed state, share of output",
+"administration_least": "administration in a squeezed state, share of output",
+"police_part": "police as a part of administration and police together",
+"police_most": "most police, share of output",
+"overflow": "administration above the bound of its policy by this share of output goes to health and education",
+"overflow_health": "part of that overflow to health",
+"overflow_education": "part of that overflow to education"
+}
+}
+}

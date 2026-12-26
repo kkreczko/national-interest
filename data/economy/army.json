@@ -1,0 +1,20 @@
+{
+"basket": [
+["public_admin", 50.0],
+["small_arms", 3.0],
+["military_vehicles", 6.0],
+["advanced_weapons", 11.0],
+["drones", 4.0],
+["warships", 4.0],
+["motor_fuels", 3.0],
+["aviation_fuel", 2.0],
+["construction", 4.0],
+["business_services", 5.0],
+["research", 5.0],
+["software", 3.0]
+],
+"lasting": ["military_vehicles", "advanced_weapons", "drones", "warships", "construction"],
+"sources": {
+"estimate": {"basket": "percent of the defence budget by good, where the forces have not ordered by name"}
+}
+}

@@ -181,13 +181,15 @@ pub fn spending(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     let x = &c.econ.x;
     let y = if frozen { x.gdp0 } else { x.plan_gdp };
     let pw = c.policies[st.p.public_wages] / x.pw0.max(0.1);
+    let ordered = crate::army::ordered(&x.army);
+    let basket = if ordered { Default::default() } else { crate::army::initial(st, d, c.id, &c.policies) };
     let mut plan = vec![0.0; st.ng];
     let mut keys: std::collections::BTreeMap<&'static str, f64> = Default::default();
     let public = [st.id.education, st.id.healthcare, st.id.public, st.id.research];
     {
         let (p1, k1) = (std::cell::RefCell::new(&mut plan), std::cell::RefCell::new(&mut keys));
         let add = |g: usize, v: f64, key: &'static str| { let v = v * if public.contains(&g) { 0.35 + 0.65 * pw } else { 1.0 }; p1.borrow_mut()[g] += v; *k1.borrow_mut().entry(key).or_default() += v; };
-        calib::gov_demand(st, d, &c.policies, add, add);
+        calib::gov_demand(st, d, &c.policies, &basket, add, add);
     }
     let mut extra = 0.0;
     for m in &c.measures {
@@ -210,8 +212,10 @@ pub fn spending(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     let k = y / WEEKS_PER_YEAR * crate::fiscal::paid(x);
     let build: f64 = x.program_goods.iter().sum::<f64>() * 12.0 / y;
     if build > 0.0 { keys.insert("projects", build); }
-    let x = &mut c.econ.x;
-    for g in 0..st.ng { x.gov_plan[g] = plan[g] * k + x.program_goods[g] / 4.0 * crate::fiscal::paid(x); }
+    let (price, x) = (&c.econ.price, &mut c.econ.x);
+    if ordered { crate::army::plan(st, &mut x.army, price, x.funding, y / WEEKS_PER_YEAR); } else { crate::army::follow(&mut x.army, st.ng, &basket, |g| if public.contains(&g) { 0.35 + 0.65 * pw } else { 1.0 } * k); }
+    for g in 0..st.ng { x.gov_plan[g] = plan[g] * k + x.program_goods[g] / 4.0 * crate::fiscal::paid(x) + if ordered { x.army.keep.plan[g] + x.army.build.plan[g] + x.army.rest.plan[g] } else { 0.0 }; }
+    x.army.ordered = ordered;
     x.gov_keys = keys.into_iter().map(|(a, b)| (a.to_string(), b)).collect();
 }
 
@@ -238,7 +242,9 @@ pub fn budget(st: &Stat, c: &mut Country, frozen: bool, out: &mut Out) {
     let i_bank = ledger.pay(gov, bank, x.bonds.bank * r, Flow::Interest);
     let i_out = ledger.pay(gov, dealer, x.bonds.foreign * r, Flow::Interest);
     x.month_budget.push(("bond_interest".into(), -(i_bank + i_out)));
-    let bought = x.final_use[1];
+    let forces = if x.army.ordered { crate::army::paid(&x.army).min(x.final_use[1]) } else { 0.0 };
+    if forces > 0.0 { x.month_budget.push(("military".into(), -forces)); }
+    let bought = x.final_use[1] - forces;
     let plan: f64 = x.gov_keys.iter().map(|k| k.1).sum::<f64>().max(1e-12);
     let keys = std::mem::take(&mut x.gov_keys);
     for (k, v) in &keys { x.month_budget.push((k.clone(), -bought * v / plan)); }

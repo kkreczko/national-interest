@@ -197,6 +197,18 @@ pub struct Move { pub to: FxRegime, pub anchor: String, pub band: f64, pub ready
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+pub struct Purchase { pub want: Vec<f64>, pub plan: Vec<f64>, pub got: Vec<f64>, pub paid: f64 }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Army { pub keep: Purchase, pub build: Purchase, pub rest: Purchase, pub granted: f64, pub unlisted: f64, pub stake: f64, pub ordered: bool }
+
+impl Army {
+    pub fn orders(&mut self) -> [&mut Purchase; 3] { [&mut self.keep, &mut self.build, &mut self.rest] }
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Fiscal { pub known: bool, pub by_law: bool, pub now: f64, pub limit: f64, pub from: f64, pub since: Option<Date>, pub cut: f64, pub held: f64, pub relief: f64, pub habit: f64, pub effort0: f64 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -345,6 +357,8 @@ pub struct EconX {
     pub adopt: Vec<f64>,
     #[serde(default)]
     pub chase: Chase,
+    #[serde(default)]
+    pub army: Army,
     #[serde(default)]
     pub ground: Vec<f64>,
     #[serde(default)]

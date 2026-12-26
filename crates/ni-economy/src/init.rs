@@ -379,7 +379,7 @@ fn foreseen(infl: f64, target: f64, indep: f64) -> f64 { let k = (1.0 - 0.75 * i
 pub fn init(w: &mut World, ctx: &Ctx) {
     let d = ctx.data;
     let st = &Stat::new(d);
-    for (c, def) in w.countries.iter_mut().zip(&d.countries) { calib::fit_government(st, d, def, &mut c.policies); }
+    for (c, def) in w.countries.iter_mut().zip(&d.countries) { calib::fit_government(st, d, c.id, def, &mut c.policies); }
     let pol: Vec<Vec<f64>> = w.countries.iter().map(|c| c.policies.clone()).collect();
     let mut s = calib::solve(st, d, &pol);
     calib::illegal(st, d, &mut s);

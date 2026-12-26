@@ -43,6 +43,7 @@ fn stocks(e: &mut Econ) -> Cells<'_> {
     cells!(o, By::Dem, true; &mut x.pool, &mut x.import_bill, &mut x.import_duty, &mut x.import_freight);
     cells!(o, By::Dem, false; &mut x.dem, &mut x.dem0, &mut x.import_qty, &mut x.order, demand, imports, &mut x.shadow.black_market);
     cells!(o, By::Out, true; &mut x.capex_plan, &mut x.gov_plan, &mut x.program_goods);
+    for a in x.army.orders() { cells!(o, By::Out, true; &mut a.plan, one(&mut a.paid)); cells!(o, By::Out, false; &mut a.want, &mut a.got); }
     cells!(o, By::Make, false; &mut x.dem_ex, &mut x.ex_order, &mut x.ex_out, supply, exports);
     cells!(o, By::Make, true; &mut x.ex_paid);
     cells!(o, By::Ind, false; &mut x.output, &mut x.output0, &mut x.sales_ref);

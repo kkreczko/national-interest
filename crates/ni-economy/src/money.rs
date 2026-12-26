@@ -704,14 +704,14 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     let cut = |v: &mut [f64]| v.iter_mut().for_each(|q| *q /= k);
     cut(price);
     for v in [loans, bad_loans, bank_equity, &mut m.gdp, &mut m.cpi, &mut m.wage, &mut m.fx, &mut m.exports, &mut m.imports, &mut m.revenue, &mut m.spending, &mut m.debt] { *v /= k; }
-    for v in [&mut x.pd, &mut x.landed, &mut x.pool, &mut x.import_bill, &mut x.import_duty, &mut x.import_freight, &mut x.ex_paid, &mut x.cost, &mut x.capex_plan, &mut x.gov_plan, &mut x.program_goods, &mut x.price_prev, &mut x.gdp_months, &mut x.cpi_months, &mut x.core_months] { cut(v); }
+    for v in [&mut x.pd, &mut x.landed, &mut x.pool, &mut x.import_bill, &mut x.import_duty, &mut x.import_freight, &mut x.ex_paid, &mut x.cost, &mut x.capex_plan, &mut x.gov_plan, &mut x.program_goods, &mut x.army.keep.plan, &mut x.army.build.plan, &mut x.army.rest.plan, &mut x.price_prev, &mut x.gdp_months, &mut x.cpi_months, &mut x.core_months] { cut(v); }
     cut(&mut x.wage);
     cut(&mut x.cur.invoice);
     cut(&mut x.va_month);
     cut(&mut x.final_use);
     x.va_year.iter_mut().for_each(|v| cut(v));
     x.final_year.iter_mut().for_each(|v| cut(v));
-    for v in [&mut x.month_imports, &mut x.month_exports, &mut x.hh_loans, &mut x.capital_in, &mut x.printed, &mut x.plan_gdp, &mut x.new_loans, &mut x.product_tax, &mut x.cpi_now, &mut x.core_now, &mut x.month_wages, &mut x.profits, &mut x.index_base, &mut x.capex_goal, &mut x.vat_due, &mut x.excise_due, &mut x.ext_value, &mut x.cb_loss, &mut x.homes.cost0, &mut x.homes.lent, &mut x.homes.lost] { *v /= k; }
+    for v in [&mut x.army.keep.paid, &mut x.army.build.paid, &mut x.army.rest.paid, &mut x.month_imports, &mut x.month_exports, &mut x.hh_loans, &mut x.capital_in, &mut x.printed, &mut x.plan_gdp, &mut x.new_loans, &mut x.product_tax, &mut x.cpi_now, &mut x.core_now, &mut x.month_wages, &mut x.profits, &mut x.index_base, &mut x.capex_goal, &mut x.vat_due, &mut x.excise_due, &mut x.ext_value, &mut x.cb_loss, &mut x.homes.cost0, &mut x.homes.lent, &mut x.homes.lost] { *v /= k; }
     x.freight_fill *= k;
     for v in [&mut x.bonds.bank, &mut x.bonds.central, &mut x.bonds.foreign, &mut x.bonds.domestic] { *v /= k; }
     for v in [&mut x.shadow.revenue, &mut x.shadow.laundered, &mut x.shadow.bribes, &mut x.shadow.seized, &mut x.shadow.value_added] { *v /= k; }

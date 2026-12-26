@@ -32,7 +32,7 @@ pub struct Solved {
     pub gwh: f64, pub extra: Vec<f64>, pub mu: Vec<f64>,
 }
 
-pub fn gov_demand(st: &Stat, d: &GameData, pol: &[f64], mut cons: impl FnMut(usize, f64, &'static str), mut inv: impl FnMut(usize, f64, &'static str)) {
+pub fn gov_demand(st: &Stat, d: &GameData, pol: &[f64], army: &crate::army::Basket, mut cons: impl FnMut(usize, f64, &'static str), mut inv: impl FnMut(usize, f64, &'static str)) {
     let p = |k: &str| pol[d.policy(k).i()];
     let g = |k: &str| d.good(k).i();
     cons(st.id.education, p("spend_education") * 0.95, "education");
@@ -47,7 +47,8 @@ pub fn gov_demand(st: &Stat, d: &GameData, pol: &[f64], mut cons: impl FnMut(usi
     cons(g("media"), p("spend_culture") * 0.6, "culture");
     cons(st.id.public, p("spend_culture") * 0.4, "culture");
     cons(st.id.research, p("spend_research"), "research");
-    for (x, w) in &st.army { cons(*x, p("spend_military") * w, "military"); }
+    for (x, v) in &army.keep { cons(*x, *v, "military"); }
+    for (x, v) in &army.build { inv(*x, *v, "military"); }
     inv(st.id.construction, p("spend_infrastructure") * 0.93, "infrastructure");
     inv(st.id.machinery, p("spend_infrastructure") * 0.07, "infrastructure");
     inv(st.id.construction, p("spend_housing"), "housing");
@@ -74,30 +75,38 @@ pub fn cheap_debt(def: &CountryDef) -> f64 { (0.35 * budget(def)[1] / (def.ind("
 
 const LOOSE: [&str; 8] = ["spend_infrastructure", "spend_housing", "spend_foreign_aid", "subsidy_farming", "subsidy_energy", "subsidy_industry", "subsidy_hightech", "subsidy_renewables"];
 
-pub fn fit_government(st: &Stat, d: &GameData, def: &CountryDef, pol: &mut [f64]) {
+#[derive(serde::Deserialize)]
+struct Start { consumption_floor: f64, planned: f64, squeeze_floor: f64, order_floor: f64, order_least: f64, services_least: f64, police_least: f64, administration_least: f64, police_part: f64, police_most: f64, overflow: f64, overflow_health: f64, overflow_education: f64 }
+
+pub fn fit_government(st: &Stat, d: &GameData, id: CountryId, def: &CountryDef, pol: &mut [f64]) {
+    let n = d.table(|d| crate::tables::read::<Start>(d, "start"));
     let set = |pol: &mut [f64], k: &str, x: f64| { let p = d.policy(k); let q = &d.policies[p.i()]; pol[p.i()] = x.clamp(q.min, q.max); };
     let left = budget(def)[1] - def.ind("debt_gdp") * crate::state::coupon(0.8 * yields(def).1) * cheap_debt(def);
-    let asked = def.ind("gov_cons").max(0.03);
+    let asked = def.ind("gov_cons").max(n.consumption_floor);
     let loose: f64 = LOOSE.iter().map(|k| pol[d.policy(k).i()]).sum();
-    let fit = (0.88 * left / (asked + loose).max(1e-6)).clamp(0.1, 1.0);
+    let army = crate::army::initial(st, d, id, pol);
+    let whole: f64 = army.all().map(|v| v.1).sum();
+    let forces: f64 = army.keep.iter().map(|v| v.1).sum();
+    let civil = (asked - forces).max(n.consumption_floor);
+    let fit = ((n.planned * left - whole) / (civil + loose).max(1e-6)).clamp(n.squeeze_floor, 1.0);
     if fit < 1.0 { for k in LOOSE { let v = pol[d.policy(k).i()]; set(pol, k, v * fit); } }
-    let target = asked * fit;
+    let target = civil * fit + forces;
     for _ in 0..4 {
         let mut sum = 0.0;
-        gov_demand(st, d, pol, |_, x, _| sum += x, |_, _, _| {});
+        gov_demand(st, d, pol, &army, |_, x, _| sum += x, |_, _, _| {});
         let flexible = pol[d.policy("spend_administration").i()] + pol[d.policy("spend_police").i()];
         let want = target - (sum - flexible);
-        if want < 0.018 * fit {
-            let k = ((target - 0.02 * fit).max(0.01 * fit) / (sum - flexible).max(1e-6)).min(1.0);
-            for n in ["spend_education", "spend_health", "spend_military", "spend_culture", "spend_research"] { let v = pol[d.policy(n).i()]; set(pol, n, v * k); }
-            set(pol, "spend_police", 0.007 * fit);
-            set(pol, "spend_administration", 0.013 * fit);
+        if want < n.order_floor * fit {
+            let k = ((target - n.order_least * fit - forces).max(n.services_least * fit) / (sum - flexible - forces).max(1e-6)).min(1.0);
+            for s in ["spend_education", "spend_health", "spend_culture", "spend_research"] { let v = pol[d.policy(s).i()]; set(pol, s, v * k); }
+            set(pol, "spend_police", n.police_least * fit);
+            set(pol, "spend_administration", n.administration_least * fit);
         } else {
-            let police = (want * 0.33).min(0.03);
+            let police = (want * n.police_part).min(n.police_most);
             set(pol, "spend_police", police);
             set(pol, "spend_administration", want - police);
             let over = want - police - pol[d.policy("spend_administration").i()];
-            if over > 0.002 { for (n, w) in [("spend_health", 0.6), ("spend_education", 0.4)] { let v = pol[d.policy(n).i()]; set(pol, n, v + over * w); } }
+            if over > n.overflow { for (s, w) in [("spend_health", n.overflow_health), ("spend_education", n.overflow_education)] { let v = pol[d.policy(s).i()]; set(pol, s, v + over * w); } }
         }
     }
 }
@@ -157,7 +166,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
     for (ci, c) in s.iter_mut().enumerate() {
         let gdp = c.gdp;
         let (gov, inv) = (&mut c.gov, &mut c.inv_pub);
-        gov_demand(st, d, &policies[ci], |g, x, _| gov[g] += x * gdp, |g, x, _| inv[g] += x * gdp);
+        gov_demand(st, d, &policies[ci], &crate::army::initial(st, d, CountryId(ci as u16), &policies[ci]), |g, x, _| gov[g] += x * gdp, |g, x, _| inv[g] += x * gdp);
     }
     let links = linked(d);
     const ROUNDS: usize = 500;

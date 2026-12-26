@@ -172,7 +172,13 @@ fn private_health_care_without_a_safety_net_costs_health_mood_and_lives() {
 fn a_shorter_week_at_the_same_pay_costs_output_investment_and_share_prices() {
     moves("short_week", "core.real_gdp", -0.01);
     moves("short_week", "economy.overview.uses[investment].value", -0.02);
-    moves("short_week", "economy.finance.stocks.index", -0.04);
+    let (key, week) = ("economy.finance.stocks.index", MORE[4].1);
+    let alone = world(&[("JPN", week), ("USA", week)], MONTHS);
+    for at in ["JPN", "USA"] {
+        let c = change(report().base[at][key], alone[at][key]);
+        println!("a shorter week alone in {at}: shares {:+.1}%", c * 100.0);
+        assert!(c <= -0.04, "{at}: shares moved {:+.1}% after a shorter week and no other law", c * 100.0);
+    }
 }
 
 #[test]

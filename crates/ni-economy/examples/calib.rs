@@ -5,7 +5,7 @@ fn main() {
     let st = Stat::new(&d);
     let w = ni_core::genesis::new_world(&d, 1, "pl");
     let mut pol: Vec<Vec<f64>> = w.countries.iter().map(|c| c.policies.clone()).collect();
-    for (i, p) in pol.iter_mut().enumerate() { fit_government(&st, &d, &d.countries[i], p); }
+    for (i, p) in pol.iter_mut().enumerate() { fit_government(&st, &d, CountryId(i as u16), &d.countries[i], p); }
     let t = std::time::Instant::now();
     let s = solve(&st, &d, &pol);
     eprintln!("solve {:?}", t.elapsed());

@@ -15,6 +15,7 @@ pub fn weeks(st: &Stat, w: &mut World, ctx: &Ctx, frozen: bool) {
     let (d, date) = (ctx.data, w.date);
     let sky: Vec<Vec<ni_core::model::climate::Effects>> = w.countries.iter().map(|c| if frozen || w.climate.calm { vec![] } else { c.regions.iter().map(|r| w.climate.effect(r.id)).collect() }).collect();
     if !frozen { trade::parity(st, w); }
+    if w.week == 0 { for c in &mut w.countries { crate::army::open(&mut c.econ.x.army, st.ng); } }
     w.countries.par_iter_mut().zip(&sky).for_each(|(c, sky)| {
         let stock = (0..st.ng).map(|g| if st.storable[g] { c.regions.iter().map(|r| r.econ.stock[g]).sum() } else { 0.0 }).collect();
         c.econ.x.book = GoodsBook { stock, made: vec![0.0; st.ng], imported: vec![0.0; st.ng], used: vec![0.0; st.ng], exported: vec![0.0; st.ng], lost: vec![0.0; st.ng] };
@@ -252,7 +253,7 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
         x.output0.clone_from(&x.output);
         x.force0 = 0.0;
         let ahead = 1.0 + state::pace(x);
-        for v in x.capex_plan.iter_mut().chain(x.gov_plan.iter_mut()) { *v *= ahead; }
+        for v in x.capex_plan.iter_mut().chain(x.gov_plan.iter_mut()).chain(x.army.keep.plan.iter_mut()).chain(x.army.build.plan.iter_mut()) { *v *= ahead; }
         for r in regions.iter_mut() { r.econ.plan.iter_mut().for_each(|v| *v *= ahead); }
         let k = nominal * 12.0 / x.gdp0;
         x.gdp_months.iter_mut().for_each(|v| *v *= k);

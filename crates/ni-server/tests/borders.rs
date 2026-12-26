@@ -98,8 +98,8 @@ fn a_shut_gas_pipeline_hurts_both_ends() {
 #[test]
 fn a_transit_fee_pays_until_it_drives_cargo_away() {
     let pl = id("POL");
-    let play = |rate: f64| {
-        let mut e = calm(1);
+    let play = |seed: u64, rate: f64| {
+        let mut e = calm(seed);
         run(&mut e, 2);
         let usual = e.world.borders.haul[pl.i()].value;
         act(&mut e, pl, "nations.transit", json!({"level": "fee", "rate": rate}));
@@ -108,11 +108,14 @@ fn a_transit_fee_pays_until_it_drives_cargo_away() {
         let paid = e.world.country(pl).econ.x.budget.revenue.iter().find(|x| x.key == "transit_fees").map_or(0.0, |x| x.year);
         (h.value / usual, h.fees, paid)
     };
-    let (low, high) = (play(0.01), play(0.25));
+    let games = [1, 2, 3].map(|s| (play(s, 0.01), play(s, 0.25)));
+    let left = games.iter().map(|(low, high)| high.0 / low.0).sum::<f64>() / 3.0;
+    let (low, high) = games[0];
     println!("fee 1%: traffic {:.2}, {:.2} m USD a month, budget line {:.1}; fee 25%: traffic {:.2}, {:.2} m USD", low.0, low.1, low.2, high.0, high.1);
     assert!(low.1 > 0.0 && low.2 > 0.0, "no revenue");
-    assert!(high.0 < 0.75 * low.0, "traffic {:.2} at 1%, {:.2} at 25%", low.0, high.0);
-    assert!(high.1 < 25.0 * low.1 * 0.75);
+    assert!(left < 0.75, "a fee of 25% leaves {left:.3} of the traffic at 1%, mean of three games");
+    let earned = games.iter().map(|(low, high)| high.1 / low.1).sum::<f64>() / 3.0;
+    assert!(earned < 25.0 * 0.75, "a fee 25 times higher earns {earned:.1} times as much, mean of three games");
 }
 
 #[test]

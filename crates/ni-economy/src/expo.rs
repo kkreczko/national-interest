@@ -263,11 +263,11 @@ fn lever(s: &mut Sum, p: usize, old: &[f64], new: &[f64]) {
         for (g, share, rev) in list.into_iter().take(6) { s.push(EntityRef::Gang(g), -dv * k * (0.4 + share), -dv * k * rev * 12.0 * share * 0.3, "why.crackdown"); }
     } else if d.policies[p].unit == "gdp" {
         let mut v = vec![0.0; st.ng];
-        calib::gov_demand(st, d, new, |g, a, _| v[g] += a, |_, _, _| {});
-        calib::gov_demand(st, d, old, |g, a, _| v[g] -= a, |_, _, _| {});
+        calib::gov_demand(st, d, new, &crate::army::initial(st, d, c.id, new), |g, a, _| v[g] += a, |_, _, _| {});
+        calib::gov_demand(st, d, old, &crate::army::initial(st, d, c.id, old), |g, a, _| v[g] -= a, |_, _, _| {});
         let mut b = vec![0.0; st.ng];
-        calib::gov_demand(st, d, new, |_, _, _| {}, |g, a, _| b[g] += a);
-        calib::gov_demand(st, d, old, |_, _, _| {}, |g, a, _| b[g] -= a);
+        calib::gov_demand(st, d, new, &crate::army::initial(st, d, c.id, new), |_, _, _| {}, |g, a, _| b[g] += a);
+        calib::gov_demand(st, d, old, &crate::army::initial(st, d, c.id, old), |_, _, _| {}, |g, a, _| b[g] -= a);
         for g in 0..st.ng { let a = (v[g] + b[g]) * y; if a.abs() > 1e-6 * y { s.makers(g, a * 0.3, "why.state_orders"); } }
     } else if p == q.export_controls {
         for k in ["chip_ind", "advanced_chip_ind", "chip_tools_ind", "aerospace", "advanced_arms", "nuclear_fuel_ind"] { let i = d.industry(k).i(); let sold: f64 = d.industries[i].outputs.iter().map(|(g, _)| c.econ.exports[g.i()] * c.econ.price[g.i()]).sum::<f64>() * WEEKS_PER_YEAR; s.industry(i, -dv * sold * 0.12, "why.lost_market"); }

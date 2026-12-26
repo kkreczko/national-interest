@@ -471,10 +471,11 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     for g in 0..ng {
         let all: f64 = (0..nr).map(|r| dm.publ[r * ng + g]).sum();
         if all <= 0.0 { continue; }
-        let mut val = 0.0;
-        for r in 0..nr { let u = dm.publ[r * ng + g] * fl.publ[r * ng + g]; used[r * ng + g] += u; val += u * regions[r].econ.price[g]; }
+        let (mut val, mut units) = (0.0, 0.0);
+        for r in 0..nr { let u = dm.publ[r * ng + g] * fl.publ[r * ng + g]; used[r * ng + g] += u; units += u; val += u * regions[r].econ.price[g]; }
         let k = val / all;
         let a = ledger.pay(gov, merchant, x.gov_plan[g] / price[g].max(1e-6) * k, Flow::GovPurchase);
+        if val > 0.0 { crate::army::receive(&mut x.army, g, x.gov_plan[g], a, a * units / val); }
         x.final_use[1] += a;
         let b = ledger.pay(capex, merchant, inv_units[g] * k, Flow::Investment);
         x.final_use[2] += b;
