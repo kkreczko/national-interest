@@ -77,7 +77,8 @@
       "amount": 0.2,
       "months": 12,
       "side": "buy"
-     }
+     },
+     "force": true
     }
    ]
   }
