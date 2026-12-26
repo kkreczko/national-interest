@@ -1,6 +1,9 @@
 use crate::{government, laws, parliament::{Forecast, Sponsor}, powers::{budgetary, house, president}};
 use ni_core::prelude::*;
 
+pub const DEAREST: f64 = 22.0;
+pub fn favour(price: f64) -> f64 { price * 45.0 }
+
 pub enum Next { Enact { overridden: bool }, Hold, Reject { veto: bool } }
 
 fn bill(w: &mut World, c: CountryId, id: u32) -> &mut Bill { w.country_mut(c).politics.bills.iter_mut().find(|b| b.id == id).expect("bill") }
@@ -50,8 +53,8 @@ pub fn pass(w: &mut World, ctx: &Ctx, c: CountryId, id: u32, ops: &[LawOp], f: &
         return Next::Enact { overridden: true };
     }
     if !b.path.waited {
-        let cost = president::price(&s) * 45.0;
-        if who.government > 0.5 && haggles(w, c) && w.country(c).politics.capital > cost + 8.0 && cost < 22.0 {
+        let cost = favour(president::price(&s));
+        if who.government > 0.5 && haggles(w, c) && w.country(c).politics.capital > cost + 8.0 && cost < DEAREST {
             w.country_mut(c).politics.capital -= cost;
             let b = bill(w, c, id);
             b.support.push((PRESIDENT, president::price(&s) + 0.01));

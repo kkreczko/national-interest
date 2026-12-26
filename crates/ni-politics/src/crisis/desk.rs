@@ -231,3 +231,15 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str) -> Option<Resul
         _ => None,
     }
 }
+
+pub fn calls(w: &World, c: CountryId) -> Vec<Call> {
+    let Some(x) = &w.country(c).politics.crisis.open else { return vec![] };
+    if x.ending.is_some() { return vec![]; }
+    let mut a = play::args(w, c, x);
+    a.insert("phase".into(), json!(format!("#crisis.{}.{}", x.kind, x.phase)));
+    a.insert("hours".into(), json!((x.due - x.hour).max(0.0).round()));
+    let mut k = Call::new(format!("crisis:{}", x.id), "crisis", &format!("crisis.{}.brief", x.kind), a.clone(), x.since, w.date).because("call.why.crisis", a).room("crisis", json!({})).reply(Answer::new("delegate", "reply.delegate", "crisis.delegate", json!({}))).lapses("lapse.crisis");
+    k.asks = x.foe.map(E::Country);
+    k.grave = true;
+    vec![k]
+}

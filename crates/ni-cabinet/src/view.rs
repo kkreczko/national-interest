@@ -1,5 +1,5 @@
-use crate::{minds, orders, steer};
-use ni_core::{card::CardPart, prelude::*};
+use crate::{inbox, minds, orders, steer};
+use ni_core::{calls::CLASSES, card::CardPart, prelude::*};
 use std::collections::BTreeMap;
 use EntityRef as E;
 
@@ -111,6 +111,33 @@ impl Q<'_> {
         open.sort_by_key(|m| (m.due, m.id));
         json!({"open": open.iter().map(|m| self.matter(m)).collect::<Vec<_>>(), "closed": b.matters.iter().rev().filter(|m| m.state != ReferralState::Open).take(12).map(|m| self.matter(m)).collect::<Vec<_>>()})
     }
+    pub fn inbox(&self) -> Value {
+        let (w, b, data) = (self.w, self.b(), self.ctx.data);
+        let preview = |r: &Answer| -> (Value, Value) {
+            if r.action.is_empty() { return (json!(Preview::default()), Value::Null); }
+            match self.ctx.systems.iter().find(|s| r.action.split('.').next() == Some(s.id())).map(|s| s.preview(w, self.ctx, &Command::new(self.c, Source::Player, &r.action, r.params.clone()))) {
+                Some(Ok(p)) => { let short = p.cost.capital > self.co().politics.capital; (json!(p), if short { json!(format!("not enough political capital: {:.0} needed, {:.0} available", p.cost.capital, self.co().politics.capital)) } else { Value::Null }) }
+                Some(Err(e)) => (Value::Null, json!(e)),
+                None => (Value::Null, json!(format!("unknown action {}", r.action))),
+            }
+        };
+        let calls: Vec<Value> = inbox::open(w, self.ctx, self.c).into_iter().map(|x| {
+            let k = &x.call;
+            let replies: Vec<Value> = k.replies.iter().map(|r| { let (p, bar) = preview(r); json!({"id": r.id, "name": self.line(&r.key, &k.args), "action": r.action, "params": r.params, "reasons": self.reasons(&r.value), "preview": p, "blocked": bar}) }).collect();
+            let referral = k.id.strip_prefix("matter:").and_then(|n| n.parse::<u32>().ok()).and_then(|n| b.open().find(|m| m.id == n));
+            json!({
+                "id": k.id, "class": k.class, "class_name": self.t(&format!("call.class.{}", k.class)), "press": x.press, "handled": x.handled, "grave": k.grave, "sole": k.sole, "made": k.made, "due": k.due, "left": k.due.months_since(w.date).max(0),
+                "asks": k.asks.map(|e| json!({"ref": e, "name": w.name(data, e, self.lang)})), "who": self.person(k.who),
+                "title": referral.map_or_else(|| self.line(&if data.has_text(&format!("{}.title", k.key)) { format!("{}.title", k.key) } else { format!("call.class.{}.title", k.class) }, &k.args), |m| self.t(&format!("action.{}", m.action))),
+                "text": self.line(&k.key, &k.args), "details": referral.map(|m| self.details(&m.action, &m.params)).unwrap_or_default(),
+                "why": k.why.iter().map(|(key, a)| self.line(key, a)).collect::<Vec<_>>(), "room": k.room.as_ref().map(|r| json!({"panel": r.0, "args": r.1})), "replies": replies,
+                "lapse": self.t(if x.handled { "lapse.handled" } else { &k.lapse }),
+                "advice": x.advice.as_ref().map(|m| { let yes = m.params["accept"].as_bool().or(m.params["act"].as_bool()).unwrap_or(true); json!({"who": self.person(m.who), "reply": if k.id.starts_with("ours:") { if yes { "act" } else { "back" } } else if yes { "yes" } else { "no" }, "reasons": self.reasons(&m.value)}) }),
+            })
+        }).collect();
+        let classes: Vec<Value> = CLASSES.iter().map(|(id, field, usual)| json!({"id": id, "name": self.t(&format!("call.class.{id}")), "about": self.t(&format!("call.class.{id}.about")), "field": field, "field_name": if field.is_empty() { Value::Null } else { json!(self.t(&format!("cabinet.field.{field}"))) }, "usual": usual, "level": b.press.get(*id), "left": b.left.contains(*id), "rein": if field.is_empty() { Value::Null } else { json!(b.rein(field)) }})).collect();
+        json!({"calls": calls, "classes": classes, "pace": b.pace, "capital": self.co().politics.capital})
+    }
     pub fn report(&self, back: i32) -> Value {
         let b = self.b();
         let latest = self.w.date.plus(-1);
@@ -129,12 +156,12 @@ impl Q<'_> {
 fn pct(v: f64, lang: &str) -> String { let s = format!("{:.1}", v * 100.0); let s = s.trim_end_matches('0').trim_end_matches('.').to_string(); if lang == "pl" { s.replace('.', ",") } else { s } }
 
 pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option<Result<Value, String>> {
-    if !matches!(method, "overview" | "matters" | "report") { return None; }
+    if !matches!(method, "overview" | "matters" | "report" | "inbox") { return None; }
     let c = p["country"].as_str().and_then(|k| ctx.data.find_country(k)).or(v.country);
     let Some(c) = c else { return Some(Err("choose a country".into())) };
     if !v.sees(c) { return Some(Err("you do not see how this government works".into())); }
     let q = Q { w, ctx, c, lang: p["lang"].as_str().unwrap_or(&w.settings.lang), all: v.omniscient && v.country.is_none() };
-    Some(Ok(match method { "overview" => q.overview(), "matters" => q.matters(), _ => q.report(p["back"].as_i64().unwrap_or(0) as i32) }))
+    Some(Ok(match method { "overview" => q.overview(), "matters" => q.matters(), "inbox" => q.inbox(), _ => q.report(p["back"].as_i64().unwrap_or(0) as i32) }))
 }
 
 pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {

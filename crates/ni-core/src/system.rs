@@ -1,4 +1,4 @@
-use crate::{card::{Card, CardAsk}, data::GameData, ids::*, laws::LawOp, model::*, rng::Rng};
+use crate::{calls::Call, card::{Card, CardAsk}, data::GameData, ids::*, laws::LawOp, model::*, rng::Rng};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -92,6 +92,7 @@ impl Ctx<'_> {
         all.sort_by(|a, b| b.magnitude.abs().total_cmp(&a.magnitude.abs()));
         all
     }
+    pub fn calls(&self, w: &World, actor: CountryId) -> Vec<Call> { self.systems.iter().flat_map(|s| s.calls(w, self, actor)).collect() }
 }
 
 #[allow(unused_variables)]
@@ -108,6 +109,7 @@ pub trait System: Send + Sync {
     fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) {}
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { vec![] }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { vec![] }
+    fn calls(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Call> { vec![] }
     fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { None }
     fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { None }
 }
@@ -122,6 +124,7 @@ impl System for Dormant {
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { self.0.apply(w, ctx, cmd) }
     fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) { self.0.on_command(w, ctx, cmd) }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { self.0.exposure(w, ctx, actor, ops) }
+    fn calls(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Call> { self.0.calls(w, ctx, actor) }
     fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { self.0.query(w, ctx, viewer, method, params) }
     fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { self.0.card(w, ctx, ask) }
 }

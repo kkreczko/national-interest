@@ -1,8 +1,8 @@
 use super::{Args, Controller, Country, Date, Fiscal, Office};
-use crate::{ids::*, system::Cost};
+use crate::{calls::Press, ids::*, system::Cost};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -59,6 +59,9 @@ pub struct Errand {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Protest { pub date: Date, pub field: String, pub who: PersonId, pub kind: String, pub lever: String, pub expect: BTreeMap<String, f64> }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Settled { pub call: String, pub reply: String, pub date: Date }
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Cabinet {
@@ -78,6 +81,9 @@ pub struct Cabinet {
     pub mail: Vec<(String, Vec<String>)>,
     pub held: f64,
     pub pace: i32,
+    pub left: BTreeSet<String>,
+    pub press: BTreeMap<String, Press>,
+    pub settled: Vec<Settled>,
 }
 impl Cabinet {
     pub fn rein(&self, field: &str) -> Rein { self.reins.get(field).copied().unwrap_or_default() }

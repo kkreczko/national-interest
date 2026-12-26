@@ -145,8 +145,34 @@ func _situation() -> void:
 	root.move_child(_toasts, -1)
 	view.start()
 
+func _ask(ids: Array, then: Callable, last := false) -> void:
+	var w := CallWindow.create(hud.inbox, ids, last)
+	var go := func() -> void:
+		close_modal()
+		then.call()
+	w.closed.connect(go, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+	w.passed.connect(go, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+	modal(Kit.t("ui.inbox.last" if last else "ui.inbox.title"), w, 820)
+
+func _end_turn() -> void:
+	if Game.busy or not hud:
+		return
+	var ids: Array = hud.inbox.pressing().map(func(x: Dictionary) -> String: return x.id)
+	if ids.is_empty():
+		await Game.end_turn()
+		hud.turn_state()
+	else:
+		_ask(ids, func() -> void:
+			await Game.end_turn()
+			hud.turn_state(), true)
+
 func _open(name: String, a: Dictionary) -> void:
 	match name:
+		"inbox":
+			if hud:
+				_ask([str(a.call)], func() -> void: pass)
+		"end_turn":
+			_end_turn()
 		"battle":
 			_fight(int(a.battle))
 		"crisis":
@@ -217,8 +243,12 @@ func _after_turn(stopped: int) -> void:
 	if stopped >= 0:
 		toast(Kit.t("ui.stopped"))
 	if Game.mode() == "play":
-		var r: Dictionary = await Net.ask("crisis.current", {"country": Game.me()})
-		_open("crisis" if r.ok and r.result.get("open") != null else "press", {})
+		await hud.inbox.check()
+		var ids: Array = hud.inbox.urgent().map(func(x: Dictionary) -> String: return x.id)
+		if ids.is_empty():
+			_open("press", {})
+		else:
+			_ask(ids, func() -> void: _open("press", {}))
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
@@ -231,6 +261,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif hud and not _modal and e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_ENTER or e.keycode == KEY_KP_ENTER:
-			Game.end_turn()
+			_end_turn()
 		elif e.keycode >= KEY_1 and e.keycode <= KEY_9:
 			hud.toggle(Hud.RAIL[e.keycode - KEY_1])

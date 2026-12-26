@@ -17,6 +17,12 @@ fn today() -> i32 { ni_core::genesis::START_YEAR }
 
 pub struct Game { pub engine: Engine, pub meta: Meta }
 
+struct Halt { event: Option<u32>, call: Option<String> }
+fn stops(g: &Game) -> Vec<(CountryId, String)> {
+    let e = &g.engine;
+    g.meta.players.iter().filter_map(|p| p.country).filter(|c| e.world.country(*c).played()).flat_map(|c| ni_cabinet::inbox::stops(&e.world, &e.ctx(), c).into_iter().map(move |x| (c, x))).collect()
+}
+
 pub enum Push { Turn { done: u32, total: u32 }, TurnEnd { stopped_by: Option<u32> }, Chat(Value), Info(Value) }
 
 pub struct Shared {
@@ -163,7 +169,7 @@ impl Shared {
             if failed { self.recover(); }
             self.pending.store(0, Ordering::SeqCst);
             self.running.store(false, Ordering::SeqCst);
-            self.push("turn_end", json!({"stopped_by": stopped, "auto": auto}));
+            self.push("turn_end", json!({"stopped_by": stopped.as_ref().and_then(|h| h.event), "call": stopped.as_ref().and_then(|h| h.call.clone()), "auto": auto}));
             if auto { std::thread::sleep(std::time::Duration::from_millis(self.delay_ms.load(Ordering::SeqCst) as u64)); }
         }
     }
@@ -178,12 +184,12 @@ impl Shared {
         self.push("error", json!(if back { "simulation error; the last autosave was restored" } else { "simulation error; load an earlier save" }));
     }
     fn auto_prefix(seed: u64) -> String { format!("auto-{:x}-", seed & 0xffff_ffff) }
-    fn month(&self) -> Option<u32> {
+    fn month(&self) -> Option<Halt> {
         self.await_plans();
-        let (first, fallback) = {
+        let (first, fallback, waiting) = {
             let mut g = self.write();
             let g = g.as_mut()?;
-            (g.engine.world.events.len(), self.apply_plans(g))
+            (g.engine.world.events.len(), self.apply_plans(g), stops(g))
         };
         loop {
             let mut g = self.write();
@@ -192,7 +198,9 @@ impl Shared {
         if let Some(g) = self.write().as_mut() { if let Some(run) = g.meta.programme.as_mut() { crate::programme::tick(&mut g.engine, run); } if let Some(run) = g.meta.scenario.as_mut() { let told = crate::scenario::tick(&mut g.engine, run); if !told.is_empty() { self.push("scenario", json!(told)); } } }
         let g = self.read();
         let g = g.as_ref()?;
-        g.engine.world.events[first..].iter().filter(|e| g.meta.players.iter().any(|p| p.country.is_some_and(|c| e.importance >= p.interrupt && e.countries.contains(&c) && e.visible_to(c)))).max_by(|a, b| a.importance.total_cmp(&b.importance)).map(|e| e.id)
+        let event = g.engine.world.events[first..].iter().filter(|e| g.meta.players.iter().any(|p| p.country.is_some_and(|c| e.importance >= p.interrupt && e.countries.contains(&c) && e.visible_to(c)))).max_by(|a, b| a.importance.total_cmp(&b.importance)).map(|e| e.id);
+        let call = stops(g).into_iter().find(|x| !waiting.contains(x)).map(|x| x.1);
+        (event.is_some() || call.is_some()).then_some(Halt { event, call })
     }
 
     fn path(&self, name: &str, ext: &str) -> Result<PathBuf, String> {

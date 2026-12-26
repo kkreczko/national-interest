@@ -1,4 +1,4 @@
-use crate::{fields, levers, orders, stakes};
+use crate::{fields, inbox::{self, rein_on}, levers, orders, stakes};
 use ni_core::prelude::*;
 use ni_nations::{Purse, pick, worth};
 use std::collections::BTreeMap;
@@ -12,7 +12,7 @@ const WHIM: f64 = 0.1;
 pub struct Ministers(pub Box<dyn Brain>);
 impl Brain for Ministers {
     fn choose(&self, w: &World, ctx: &Ctx, actor: CountryId, options: Vec<Candidate>) -> Vec<Command> { if w.country(actor).played() { plan(w, ctx, actor, options) } else { self.0.choose(w, ctx, actor, options) } }
-    fn governs(&self, c: &Country) -> bool { c.played() && FIELDS.iter().any(|f| c.politics.cabinet.rein(f.0) != Rein::Mine) }
+    fn governs(&self, c: &Country) -> bool { c.played() && (!c.politics.cabinet.left.is_empty() || FIELDS.iter().any(|f| c.politics.cabinet.rein(f.0) != Rein::Mine)) }
 }
 
 pub fn holder(w: &World, c: CountryId, field: &str) -> Option<PersonId> { ni_politics::valid(w, c, holder_of(field).and_then(|o| w.country(c).politics.holder(o))) }
@@ -71,7 +71,7 @@ pub fn plan(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>) -> Vec
     let mut rngs: BTreeMap<&'static str, Rng> = BTreeMap::new();
     for mut o in options {
         let Some(field) = fields::of(data, &o.action, &o.params) else { continue };
-        if b.rein(field) == Rein::Mine { continue; }
+        if rein_on(b, field, &o.action) == Rein::Mine { continue; }
         let keys = levers::of(w, data, me, &o.action, &o.params);
         let ops = fields::ops_in(&o.params);
         if let Some(pin) = b.pins.iter().find(|p| levers::touches(&keys, &p.lever)) { best(&mut barred, field, worth(co, &o), &o, &pin.lever); continue; }
@@ -86,7 +86,7 @@ pub fn plan(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>) -> Vec
     }
     let purse = Purse { capital: (co.politics.capital - b.reserve).max(0.0), covert: co.services.points, most: 2 };
     let mut open = b.open().count();
-    let mut out = vec![];
+    let mut out = inbox::clerk(w, ctx, me);
     for (mut cmd, mut o) in pick(w, ctx, me, list, purse) {
         let Some((_, _, case)) = cases.iter().find(|x| x.0 == o.action && x.1 == o.params) else { continue };
         o.value.remove("whim");
@@ -94,7 +94,7 @@ pub fn plan(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>) -> Vec
         let Some(p) = ctx.systems.iter().find(|s| o.action.split('.').next() == Some(s.id())).and_then(|s| s.preview(w, ctx, &cmd).ok()) else { continue };
         let mut s = stakes::judge(w, data, me, case.who, &o.action, &o.params, &p);
         if case.ask { s.why.insert(0, "order".into()); }
-        let run = b.rein(case.field) == Rein::Run;
+        let run = rein_on(b, case.field, &o.action) == Rein::Run;
         let ask = case.ask || s.sole || !run && !s.why.is_empty();
         let story = json!({"key": o.key, "args": o.args, "value": o.value, "field": case.field, "who": case.who, "cost": p.cost, "levers": case.levers});
         if ask {

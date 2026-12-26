@@ -14,7 +14,7 @@ func fill(t: String) -> void:
 		"delivery": await _delivery()
 		"succession": await _succession()
 		"reins": await Reins.fields(self)
-		"matters": await Reins.matters(self)
+		"matters": await CallList.fill(self)
 		"report": await Reins.report(self)
 		"pillars": await _pillars()
 		"pledges": await _pledges()

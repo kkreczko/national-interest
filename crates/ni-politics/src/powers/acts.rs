@@ -1,7 +1,7 @@
-use crate::{actions::{OFFERS, bill_of, offer_of, region_of, warn}, government, parliament::{self, Offer, Sponsor}, powers::{court, president}};
+use crate::{actions::{OFFERS, bill_of, offer_of, region_of, warn}, government, parliament::{self, Offer, Sponsor}, powers::{court, gate, president}};
 use ni_core::prelude::*;
 
-pub const IDS: [&str; 6] = ["sign_deal", "nominate_judge", "pack_court", "verdict", "region_deal", "force_region"];
+pub const IDS: [&str; 7] = ["sign_deal", "persuade", "nominate_judge", "pack_court", "verdict", "region_deal", "force_region"];
 pub fn owns(a: &str) -> bool { IDS.contains(&a.trim_start_matches("politics.")) }
 pub fn defs() -> Vec<ActionDef> {
     let num = |min: f64, max: f64, unit: &str| ParamKind::Number { min, max, unit: unit.into() };
@@ -9,6 +9,7 @@ pub fn defs() -> Vec<ActionDef> {
     let offices: Vec<&str> = Office::CABINET.iter().map(|o| o.id()).collect();
     vec![
         action("politics.sign_deal", "law", false, vec![param("bill", num(0.0, 1e9, "index")), param("offer", choice(&OFFERS)), optional("ops", ParamKind::Law), optional("office", choice(&offices)), optional("region", ParamKind::Region), optional("money", num(0.0, 1e9, "money")), optional("other", num(0.0, 1e9, "index"))]),
+        action("politics.persuade", "law", false, vec![param("bill", num(0.0, 1e9, "index"))]),
         action("politics.nominate_judge", "power", false, vec![param("person", ParamKind::Entity { kinds: vec!["person".into()] })]),
         action("politics.pack_court", "power", false, vec![param("seats", num(1.0, 9.0, "count"))]),
         action("politics.verdict", "power", false, vec![param("case", num(0.0, 1e9, "index")), param("comply", ParamKind::Bool)]),
@@ -40,6 +41,16 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             out.effects.insert("offer_value".into(), value);
             out.effects.insert("offer_needed".into(), need);
             if value < need { warn(&mut out, "offer_low"); }
+            if need == 0.0 { warn(&mut out, "already_for"); }
+        }
+        "persuade" => {
+            let b = bill_of(w, cmd, "bill")?;
+            if b.government <= 0.5 { return Err("this is not a bill of the government".into()); }
+            let need = needed(w, ctx, c, b).ok_or("the president does not sign laws in this country")?;
+            out.cost.capital = gate::favour(need);
+            if out.cost.capital >= gate::DEAREST { return Err("the president is too far from this bill to be talked round".into()); }
+            out.success = Some(1.0);
+            out.required = president::holder(w, c).into_iter().collect();
             if need == 0.0 { warn(&mut out, "already_for"); }
         }
         "nominate_judge" => {
@@ -128,6 +139,13 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             p.powers.feud = (p.powers.feud - 0.1).max(0.0);
             if let Some(b) = p.bills.iter_mut().find(|b| b.id == bill.id) { b.support.push((PRESIDENT, need + 0.12)); if b.path.step == Step::Signature { b.vote_on = date; } }
             w.emit(Event::new("politics.president_deal", 32.0 * k).country(c).entity(who).args(args! {"country" => home, "who" => who, "title" => bill.title.clone()}));
+            done(w, c, "president_agreed", args! {"who" => who, "title" => bill.title})
+        }
+        "persuade" => {
+            let bill = bill_of(w, cmd, "bill")?.clone();
+            let who = president::holder(w, c).map_or(home, EntityRef::Person);
+            let need = needed(w, ctx, c, &bill).unwrap_or(0.0);
+            if let Some(b) = w.country_mut(c).politics.bills.iter_mut().find(|b| b.id == bill.id) { b.support.push((PRESIDENT, need + 0.01)); if b.path.step == Step::Signature { b.vote_on = date; b.path.waited = false; } }
             done(w, c, "president_agreed", args! {"who" => who, "title" => bill.title})
         }
         "nominate_judge" => {

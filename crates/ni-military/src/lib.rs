@@ -104,6 +104,7 @@ impl System for MilitarySystem {
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { if orders::owns(&cmd.action) { orders::apply(w, ctx, &book(ctx.data), cmd) } else { act::apply(w, ctx, &book(ctx.data), cmd) } }
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, ctx, change); }
     fn on_command(&self, w: &mut World, _: &Ctx, _: &Command) { for c in &mut w.countries { upkeep::absorb(c); } }
+    fn calls(&self, w: &World, _: &Ctx, actor: CountryId) -> Vec<Call> { view::calls(w, actor) }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { let mut v = act::candidates(w, ctx, actor); v.extend(orders::candidates(w, ctx, &book(ctx.data), actor)); v }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { let b = book(ctx.data); view::query(w, ctx, &b, v, method, params).or_else(|| panel::query(w, ctx, &b, v, method, params)) }
 }

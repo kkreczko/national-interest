@@ -76,6 +76,7 @@ impl System for PoliticsSystem {
         }
         powers::inquiry::month(w, ctx);
     }
+    fn calls(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Call> { powers::calls::open(w, ctx, actor) }
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, ctx, change); }
     fn actions(&self) -> Vec<ActionDef> { let mut v = actions::defs(); v.extend(moves::defs()); v.extend(powers::acts::defs()); v.extend(powers::inquiry::defs()); v.extend(drive::defs()); v.extend(succession::defs()); v }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { if powers::acts::owns(&cmd.action) { powers::acts::preview(w, ctx, cmd) } else if powers::inquiry::owns(&cmd.action) { powers::inquiry::preview(w, ctx, cmd) } else if drive::owns(&cmd.action) { drive::preview(w, ctx, cmd) } else if succession::owns(&cmd.action) { succession::preview(w, ctx, cmd) } else if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::preview(w, ctx, cmd) } else { actions::preview(w, ctx, cmd) } }
