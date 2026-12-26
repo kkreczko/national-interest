@@ -222,7 +222,7 @@ func _show(v: Dictionary) -> void:
 
 static func costs(c: Dictionary) -> Control:
 	var out := Kit.flow([], 18)
-	if absf(c.capital) > 0.05:
+	if absf(c.capital) > 0.05 and Game.mode() != "editor":
 		out.add_child(Kit.stat(Kit.t("ui.cost.capital"), I18n.num(c.capital, 0)))
 	if absf(c.money) > 0.0001:
 		out.add_child(Kit.stat(Kit.t("ui.cost.money"), I18n.local(c.money)))

@@ -1,0 +1,231 @@
+{
+ "format": 1,
+ "order": 3,
+ "minutes": 10,
+ "start": 2027,
+ "seed": 1,
+ "country": "SWE",
+ "awake": [
+  "economy",
+  "market",
+  "society",
+  "politics"
+ ],
+ "warm": 8,
+ "setup": [
+  {
+   "country": "SWE",
+   "action": "god.currency",
+   "params": {
+    "target": {
+     "states": [
+      "SWE"
+     ]
+    },
+    "change": 0.35
+   },
+   "after": 0
+  },
+  {
+   "country": "SWE",
+   "action": "economy.currency_regime",
+   "params": {
+    "regime": "peg",
+    "anchor": "EUR"
+   },
+   "after": 2
+  }
+ ],
+ "tasks": [
+  {
+   "id": "promise",
+   "months": 12,
+   "runs": 3,
+   "choices": [
+    {
+     "id": "leave",
+     "action": "economy.currency_regime",
+     "fixed": {
+      "regime": "float"
+     }
+    },
+    {
+     "id": "defend",
+     "action": "economy.intervene",
+     "fixed": {
+      "side": "buy"
+     },
+     "given": {
+      "amount": 0.3,
+      "months": 6
+     }
+    },
+    {
+     "id": "wait"
+    }
+   ],
+   "figures": [
+    {
+     "key": "fx",
+     "unit": "index",
+     "topic": "fx",
+     "by": "end"
+    },
+    {
+     "key": "policy_rate",
+     "unit": "rate",
+     "topic": "policy_rate",
+     "by": "end"
+    },
+    {
+     "key": "unemployment",
+     "unit": "rate",
+     "topic": "unemployment",
+     "by": "end"
+    },
+    {
+     "key": "inflation",
+     "unit": "rate",
+     "topic": "inflation",
+     "by": "end"
+    },
+    {
+     "key": "core.reserves_in_months",
+     "unit": "level",
+     "topic": "reserves_months",
+     "by": "end"
+    }
+   ],
+   "path": [
+    "fx_regime",
+    "policy_rate",
+    "unemployment",
+    "fx_attack"
+   ],
+   "beside": {
+    "case": "sterling",
+    "months": 12,
+    "lines": [
+     {
+      "series": "dollar",
+      "figure": "fx",
+      "from": "1992-08"
+     },
+     {
+      "series": "policy_rate",
+      "figure": "policy_rate",
+      "from": "1992-08"
+     },
+     {
+      "series": "inflation",
+      "figure": "inflation",
+      "from": "1992-08"
+     }
+    ]
+   },
+   "limits": [
+    1,
+    2
+   ],
+   "debates": [
+    1
+   ]
+  },
+  {
+   "id": "price",
+   "months": 12,
+   "runs": 3,
+   "choices": [
+    {
+     "id": "leave",
+     "action": "economy.currency_regime",
+     "fixed": {
+      "regime": "float"
+     }
+    },
+    {
+     "id": "defend",
+     "action": "economy.intervene",
+     "fixed": {
+      "side": "buy"
+     },
+     "given": {
+      "amount": 0.3,
+      "months": 6
+     }
+    },
+    {
+     "id": "wait"
+    }
+   ],
+   "figures": [
+    {
+     "key": "fx",
+     "unit": "index",
+     "topic": "fx",
+     "by": "end"
+    },
+    {
+     "key": "policy_rate",
+     "unit": "rate",
+     "topic": "policy_rate",
+     "by": "end"
+    },
+    {
+     "key": "unemployment",
+     "unit": "rate",
+     "topic": "unemployment",
+     "by": "end"
+    },
+    {
+     "key": "inflation",
+     "unit": "rate",
+     "topic": "inflation",
+     "by": "end"
+    },
+    {
+     "key": "core.reserves_in_months",
+     "unit": "level",
+     "topic": "reserves_months",
+     "by": "end"
+    }
+   ],
+   "path": [
+    "fx",
+    "growth",
+    "unemployment",
+    "inflation"
+   ],
+   "beside": {
+    "case": "sterling",
+    "months": 12,
+    "lines": [
+     {
+      "series": "dollar",
+      "figure": "fx",
+      "from": "1993-08"
+     },
+     {
+      "series": "policy_rate",
+      "figure": "policy_rate",
+      "from": "1993-08"
+     },
+     {
+      "series": "inflation",
+      "figure": "inflation",
+      "from": "1993-08"
+     }
+    ]
+   },
+   "limits": [
+    3
+   ],
+   "debates": [
+    2
+   ]
+  }
+ ],
+ "limits": 3,
+ "debates": 2,
+ "sandbox": 3
+}

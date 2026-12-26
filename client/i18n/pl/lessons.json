@@ -21,6 +21,8 @@
  "lesson.no_effect": "w tym przebiegu brak wyraźnego skutku",
  "lesson.noise": "sam przypadek: ±{n}",
  "lesson.times": "{n} razy tyle",
+ "lesson.beside.named": "Linia przerywana: {what}",
+ "lesson.closed": "Teraz niedostępne: {why}",
  "lesson.beside": "Linia przerywana: {what}, od: {from}",
  "lesson.source": "Źródło: {source}. {code}. Pobrano {day}.",
  "lesson.simplified": "Co ten model upraszcza",
