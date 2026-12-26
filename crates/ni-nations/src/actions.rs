@@ -173,7 +173,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
 fn level(cmd: &Command) -> Result<u8, String> { match cmd.str("level")? { "peace" => Ok(0), "partial" => Ok(1), "full" => Ok(2), _ => Err("unknown state".into()) } }
 fn peace_reasons(w: &World, i: usize, me: CountryId, t: CountryId, terms: &str, reparations: f64) -> Vec<(&'static str, f64)> {
     if !led(&w.wars[i], me) { return war::released(w, i, t, me, terms); }
-    if !led(&w.wars[i], t) { let mut v = war::peace_value(w, i, t, terms, 0.0); v.push(("why.loyal", -0.35 * (w.diplomacy.score(t, if w.wars[i].attackers.contains(&t) { w.wars[i].attackers[0] } else { w.wars[i].defenders[0] }) / 100.0).max(0.0))); return v; }
+    if !led(&w.wars[i], t) { return war::verdict(w, i, t, terms, 0.0); }
     if terms == "capitulation" { let mut v = war::peace_value(w, i, t, "status_quo", 0.0); v.push(("why.surrender", -1.0)); return v; }
     war::peace_value(w, i, t, terms, (reparations * 6.0).min(0.6))
 }
@@ -239,7 +239,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let sent = transfer(w, me, t, cost.money);
             let weight = usd(w.country(me), sent) / (usd(w.country(t), w.country(t).econ.m.gdp)).max(1.0);
             shift(w, me, t, (3.0 + 300.0 * weight).min(15.0), 0.5);
-            if !w.diplomacy.treaty(me, t, TreatyKind::Aid) { w.diplomacy.treaties.push(Treaty { kind: TreatyKind::Aid, members: vec![me, t], since: today, until: Some(today.plus(12)), name: None, secret: false }); }
+            if !supplies(w, me, t) { w.diplomacy.treaties.push(Treaty { kind: TreatyKind::Aid, members: vec![me, t], since: today, until: Some(today.plus(12)), name: None, secret: false }); }
             let cause = w.cause(Some(me), "cause.aid", args! {"from" => cref(me), "to" => cref(t)}, false);
             w.emit(Event::new("aid", 30.0).country(me).country(t).cause(cause).args(args! {"from" => cref(me), "to" => cref(t), "musd" => usd(w.country(me), sent).round()}));
             done("result.aid", cause, named(t))

@@ -165,6 +165,7 @@ fn nations(w: &mut World, data: &GameData, x: &serde_json::Value) {
         let Ok(kind) = serde_json::from_value(t["kind"].clone()) else { continue };
         w.diplomacy.treaties.push(Treaty { kind, members: list(&t["members"]), since: start.plus(-60), until: None, name: t["name"].as_str().map(str::to_string), secret: false });
     }
+    w.diplomacy.neutral = list(&x["neutral"]);
     let cause = w.cause(None, "cause.history", args! {}, false);
     for e in x["embargoes"].as_array().into_iter().flatten() {
         let (Some(a), Some(b)) = (id(&e[0]), e[1].as_str()) else { continue };

@@ -1358,6 +1358,7 @@
   "USA-ZWE": -35,
   "ZAF-ZWE": 32
  },
+ "neutral": ["AUT", "CHE", "FIN", "IRL", "KHM", "MDA", "MLT", "SRB", "SWE", "TKM"],
  "treaties": [
   {
    "kind": "Alliance",
@@ -1408,7 +1409,7 @@
    "name": "CSTO"
   },
   {
-   "kind": "DefensePact",
+   "kind": "Aid",
    "members": [
     "AUT",
     "BEL",

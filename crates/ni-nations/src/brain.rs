@@ -30,8 +30,8 @@ pub fn appeal(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> f64 {
     match &o.what {
         OfferKind::Treaty { treaty, .. } => sum(&willing(w, me, o.from, *treaty)),
         OfferKind::Contract { good, price, sell, .. } => contract_value(w, me, o.from, *good, *price, !sell),
-        OfferKind::Peace { war, terms, reparations } => if w.wars[*war as usize].until.is_none() { sum(&war::peace_value(w, *war as usize, me, terms, (reparations * 6.0).min(0.6))) } else { -1.0 },
-        OfferKind::CallToArms { .. } => 0.25 + 0.4 * w.diplomacy.score(me, o.from) / 100.0,
+        OfferKind::Peace { war, terms, reparations } => if w.wars[*war as usize].until.is_none() { sum(&war::verdict(w, *war as usize, me, terms, (reparations * 6.0).min(0.6))) } else { -1.0 },
+        OfferKind::CallToArms { war } => if w.wars[*war as usize].until.is_none() { -sum(&war::apart(w, &neighbors(w), *war as usize, me, o.from, "white")) } else { -1.0 },
         OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::value(w, ctx, me, o),
     }
 }
@@ -152,7 +152,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         } else if x.attackers.contains(&me) || x.defenders.contains(&me) {
             let (lead, foe) = if x.attackers.contains(&me) { (a, b) } else { (b, a) };
             for terms in ["status_quo", "white"] {
-                let v = sum(&war::peace_value(w, i, me, terms, 0.0)) - 0.35 * (d.score(me, lead) / 100.0).max(0.0);
+                let v = sum(&war::apart(w, &near, i, me, lead, terms));
                 if v > 0.0 { add("peace", json!({"country": iso(foe), "terms": terms}), &format!("peace_{terms}"), Some(foe), &[("security", 0.3 + v), ("survival", 0.2 + v), ("growth", 0.2)]); }
             }
         } else {
@@ -181,7 +181,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         let other = w.country(x);
         if at_war(w, me, x) { continue; }
         if s > 20.0 && !d.treaty(me, x, TreatyKind::FreeTrade) && !d.treaty(me, x, TreatyKind::CustomsUnion) && !c.in_bloc("EU") { add("treaty", json!({"country": iso(x), "kind": "free_trade"}), "free_trade", Some(x), &[("growth", 0.12 + 0.8 * trade.min(0.4))]); }
-        if s > 30.0 && !allied(w, me, x) && shared > 0.25 { add("treaty", json!({"country": iso(x), "kind": "defense_pact"}), "defense_pact", Some(x), &[("security", 0.7 * shared + 0.1 * (known_strength(w, me, x) / mine).min(1.0))]); }
+        if s > 30.0 && !allied(w, me, x) && shared > FEAR && !neutral(w, &near, me) { add("treaty", json!({"country": iso(x), "kind": "defense_pact"}), "defense_pact", Some(x), &[("security", 0.7 * shared * cover(w, &near, me, x) - 0.7 * drawn(w, &near, me, x))]); }
         if t > 0.35 && s > -60.0 && !d.treaty(me, x, TreatyKind::NonAggression) && !allied(w, me, x) { add("treaty", json!({"country": iso(x), "kind": "non_aggression"}), "non_aggression", Some(x), &[("security", 0.35 * t)]); }
         if crate::orgs::own_sanctions(w, me, x) > 0 && s > -25.0 { add("lift_sanctions", json!({"country": iso(x)}), "lift_sanctions", Some(x), &[("growth", 0.1 + 1.5 * trade_share(w, x, me)), ("ideology", s / 100.0)]); }
         if t > 0.4 && c.military.mobilization == 0 && other.military.mobilization > 0 { add("mobilize", json!({"level": "partial"}), "mobilize", None, &[("security", 0.5 * t), ("growth", -0.2), ("survival", -0.1)]); }

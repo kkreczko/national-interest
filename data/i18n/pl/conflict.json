@@ -264,6 +264,10 @@
  "why.fall.rebellion": "zwycięstwo rebeliantów",
  "why.fewer_foes": "jeden przeciwnik mniej",
  "why.leader_quit": "przywódca koalicji zawarł pokój",
+ "why.alliance": "wartość sojuszu dla nas",
+ "why.left_exposed": "późniejsze starcie z wrogiem bez sojuszników",
+ "why.their_enemies": "ich wrogowie staliby się naszymi",
+ "why.neutrality": "neutralność zapisana w prawie",
  "why.loyal": "lojalność wobec koalicji",
  "why.pillar.rebels": "nieudana wojna z rebeliantami"
 }

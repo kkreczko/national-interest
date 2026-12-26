@@ -28,6 +28,18 @@ pub fn reach(w: &World, near: &[BTreeSet<CountryId>], a: CountryId, b: CountryId
 pub fn wars_of(w: &World, c: CountryId) -> impl Iterator<Item = &War> { w.wars.iter().filter(move |x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c))) }
 pub fn at_war(w: &World, a: CountryId, b: CountryId) -> bool { wars_of(w, a).any(|x| x.attackers.contains(&a) && x.defenders.contains(&b) || x.attackers.contains(&b) && x.defenders.contains(&a)) }
 pub fn allied(w: &World, a: CountryId, b: CountryId) -> bool { w.diplomacy.treaty(a, b, TreatyKind::Alliance) || w.diplomacy.treaty(a, b, TreatyKind::DefensePact) }
+pub fn cover(w: &World, near: &[BTreeSet<CountryId>], me: CountryId, by: CountryId) -> f64 {
+    let shield: f64 = w.country_ids().filter(|x| *x != by && allied(w, me, *x)).map(|x| strength(w.country(x)) * reach(w, near, x, me)).sum();
+    let more = strength(w.country(by)) * reach(w, near, by, me);
+    more / (strength(w.country(me)) + shield + more).max(1e-9)
+}
+pub fn drawn(w: &World, near: &[BTreeSet<CountryId>], me: CountryId, by: CountryId) -> f64 {
+    let mine = strength(w.country(me));
+    w.country_ids().filter(|x| *x != me && *x != by).map(|x| { let f = strength(w.country(x)) * reach(w, near, x, me); (w.diplomacy.threat(by, x) - w.diplomacy.threat(me, x)).max(0.0) * f / (mine + f).max(1e-9) }).fold(0.0, f64::max)
+}
+pub const FEAR: f64 = 0.25;
+pub fn neutral(w: &World, near: &[BTreeSet<CountryId>], c: CountryId) -> bool { w.diplomacy.neutral.contains(&c) && wars_of(w, c).next().is_none() && !near[c.i()].iter().any(|x| w.diplomacy.threat(c, *x) > FEAR) }
+pub fn supplies(w: &World, from: CountryId, to: CountryId) -> bool { w.diplomacy.treaties.iter().any(|t| t.kind == TreatyKind::Aid && t.members.len() == 2 && t.members.contains(&from) && t.members.contains(&to)) }
 pub fn umbrella(w: &World, c: CountryId) -> bool { w.countries.iter().any(|x| x.military.nukes > 0 && (x.id == c || allied(w, c, x.id))) }
 
 pub fn intel(w: &World, me: CountryId, about: CountryId) -> f64 { if me == about { 1.0 } else { w.country(me).services.intel.get(about.i()).copied().unwrap_or(0.2) as f64 } }

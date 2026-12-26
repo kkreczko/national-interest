@@ -14,10 +14,11 @@ pub fn declare(w: &mut World, ctx: &Ctx, a: CountryId, d: CountryId, goal: &str,
     w.impact(cref(a), -0.2, 0.0, cause);
     w.emit(Event::new("war_declared", 90.0).country(a).country(d).cause(cause).args(args! {"from" => cref(a), "to" => cref(d), "goal" => format!("#goal.{goal}")}));
     for m in [d, a] { let c = w.country_mut(m); c.military.mobilization = c.military.mobilization.max(1); }
+    let near = neighbors(w);
     let friends: Vec<CountryId> = w.country_ids().filter(|x| *x != a && *x != d && allied(w, *x, d)).collect();
     for x in friends {
         if answers_himself(w, x) { offer(w, d, x, OfferKind::CallToArms { war: i as u32 }); }
-        else if !allied(w, x, a) && w.diplomacy.score(x, d) > 15.0 { join(w, i, x, d); }
+        else if !allied(w, x, a) && sum(&apart(w, &near, i, x, d, "white")) <= 0.0 { join(w, i, x, d); }
         else { shift(w, d, x, -20.0, 0.5); }
     }
     let _ = ctx;
@@ -108,13 +109,46 @@ pub fn peace_value(w: &World, i: usize, me: CountryId, terms: &str, reparations_
     vec![("why.exhaustion", 0.95 * x.exhaustion[s]), ("why.war_support", -0.7 * w.info.sway(me).map_or(0.0, |s| s.war_support())), ("why.war_trend", -0.6 * trend), ("why.terms", deal), ("why.reparations", reparations_for_me), ("why.pride", -0.25 - 0.2 * aggression(w, me)), ("why.army_worn", 0.6 * worn(w.country(me))), ("why.nuclear_risk", 1.1 * nuclear::limited(w, x) * (w.date.months_since(x.since) as f64 / 3.0).min(1.0)), ("why.conflict.limited", 1.3 * nuclear::aims(w, x) * (w.date.months_since(x.since) as f64 / 4.0).min(1.0)), ("why.conflict.stalemate", 0.1 * (w.date.months_since(x.since) as f64 / 60.0).powi(3) * (1.0 - trend.max(0.0)))]
 }
 fn occupied(w: &World, of: CountryId, by: &[CountryId]) -> f64 { let c = w.country(of); c.regions.iter().filter(|r| r.occupied_by.is_some_and(|o| by.contains(&o))).map(|r| r.pop.total()).sum::<f64>() / c.population().max(1e-9) }
+fn taken(w: &World, i: usize, of: CountryId, by: &[CountryId]) -> f64 {
+    let c = w.country(of);
+    let s = u8::from(w.wars[i].defenders.contains(&by[0]));
+    let part = |r: &Region| if r.occupied_by.is_some_and(|o| by.contains(&o)) { 1.0 } else { w.warfare.gains.get(&r.id).filter(|h| h.war == i as u32 && h.side == s).map_or(0.0, |h| h.share) };
+    c.regions.iter().map(|r| r.pop.total() * part(r)).sum::<f64>() / c.population().max(1e-9)
+}
+fn sides(w: &World, i: usize, me: CountryId) -> (&Vec<CountryId>, &Vec<CountryId>) { let x = &w.wars[i]; if x.attackers.contains(&me) { (&x.attackers, &x.defenders) } else { (&x.defenders, &x.attackers) } }
+pub fn invaded(w: &World, i: usize, me: CountryId) -> bool {
+    let x = &w.wars[i];
+    taken(w, i, me, sides(w, i, me).1) > 0.0 || x.defenders.contains(&me) && w.warfare.sectors.iter().any(|q| q.war == i as u32 && w.region_loc[q.ends[1].i()].0 == me)
+}
+pub fn member(w: &World, i: usize, me: CountryId, terms: &str) -> Vec<(&'static str, f64)> {
+    let mut v = peace_value(w, i, me, terms, 0.0);
+    if !invaded(w, i, me) { let kept: f64 = sides(w, i, me).1.iter().map(|f| occupied(w, *f, &[me])).sum(); for p in v.iter_mut().filter(|p| p.0 == "why.terms") { p.1 = -2.0 * kept; } }
+    v
+}
+pub fn apart(w: &World, near: &[std::collections::BTreeSet<CountryId>], i: usize, me: CountryId, friend: CountryId, terms: &str) -> Vec<(&'static str, f64)> {
+    let foe = sides(w, i, me).1[0];
+    let mut v = member(w, i, me, terms);
+    v.push(("why.loyal", -0.35 * w.diplomacy.score(me, friend) / 100.0));
+    if allied(w, me, friend) {
+        let mine = strength(w.country(me));
+        let shield: f64 = w.country_ids().filter(|x| allied(w, me, *x)).map(|x| strength(w.country(x)) * reach(w, near, x, me)).sum();
+        v.push(("why.alliance", -0.5 * shield / (shield + mine).max(1e-9)));
+    }
+    v.push(("why.left_exposed", -0.5 * w.diplomacy.threat(me, foe)));
+    v.push(("why.lost_trade", 2.0 * trade_share(w, me, foe)));
+    v
+}
+pub fn verdict(w: &World, i: usize, me: CountryId, terms: &str, reparations: f64) -> Vec<(&'static str, f64)> {
+    let lead = sides(w, i, me).0[0];
+    if me == lead { peace_value(w, i, me, terms, reparations) } else { apart(w, &neighbors(w), i, me, lead, terms) }
+}
 pub fn follows(w: &World, i: usize, me: CountryId, terms: &str) -> Vec<(&'static str, f64)> {
     let x = &w.wars[i];
     let (ours, foes) = if x.attackers.contains(&me) { (&x.attackers, &x.defenders) } else { (&x.defenders, &x.attackers) };
     let mine = strength(w.country(me));
     let theirs: f64 = foes.iter().map(|c| strength(w.country(*c))).sum();
     let terms = if terms == "white" { "white" } else { "status_quo" };
-    let mut v = peace_value(w, i, me, terms, 0.0);
+    let mut v = member(w, i, me, terms);
     v.push(("why.leader_quit", 0.3 + 0.3 * (w.diplomacy.score(me, ours[0]) / 100.0).max(0.0)));
     v.push(("why.alone", 0.5 * (1.0 - (mine / theirs.max(1e-6)).min(1.5))));
     v
@@ -124,15 +158,22 @@ pub fn released(w: &World, i: usize, leader: CountryId, member: CountryId, terms
     let foes = if x.attackers.contains(&member) { &x.attackers } else { &x.defenders };
     let ours = if x.attackers.contains(&member) { &x.defenders } else { &x.attackers };
     let share = strength(w.country(member)) / foes.iter().map(|c| strength(w.country(*c))).sum::<f64>().max(1e-6);
-    let (kept, lost) = (occupied(w, member, ours), occupied(w, leader, &[member]));
-    vec![("why.fewer_foes", 0.2 + 0.5 * share), ("why.terms", if terms == "white" { 2.0 * lost - 1.2 * kept } else { 0.8 * kept - 2.0 * lost })]
+    let (kept, lost) = (taken(w, i, member, ours), taken(w, i, leader, &[member]));
+    let mut v = vec![("why.fewer_foes", 0.2 + 0.5 * share)];
+    if x.defenders.contains(&member) && invaded(w, i, member) { v.extend([("why.terms", if terms == "white" { -0.25 - 2.0 * kept + 2.0 * lost } else { 0.1 + 1.2 * kept - 2.0 * lost }), ("why.war_trend", -0.6 * (x.score / 100.0).max(0.0))]); }
+    else { v.push(("why.terms", if terms == "white" { 2.0 * lost - 1.2 * kept } else { 0.8 * kept - 2.0 * lost })); }
+    v
 }
 fn holdouts(w: &World, i: usize, terms: &str, winner: CountryId) -> [Vec<CountryId>; 2] {
     let x = &w.wars[i];
-    [&x.attackers, &x.defenders].map(|side| side.iter().skip(1).copied().filter(|m| {
-        if !w.country(*m).alive() || side.contains(&winner) && matches!(terms, "capitulation" | "puppet") { return false; }
-        answers_himself(w, *m) || sum(&follows(w, i, *m, terms)) <= 0.0
-    }).collect())
+    let near = neighbors(w);
+    [&x.attackers, &x.defenders].map(|side| {
+        let able = |m: &CountryId| w.country(*m).alive() && !(side.contains(&winner) && matches!(terms, "capitulation" | "puppet"));
+        let first: Vec<CountryId> = side.iter().skip(1).copied().filter(|m| able(m) && (answers_himself(w, *m) || sum(&follows(w, i, *m, terms)) <= 0.0)).collect();
+        let held: Vec<CountryId> = first.iter().copied().filter(|m| invaded(w, i, *m)).collect();
+        let stands = |m: &CountryId| held.iter().any(|p| allied(w, *m, *p) && sum(&apart(w, &near, i, *m, *p, if terms == "white" { "white" } else { "status_quo" })) <= 0.0);
+        side.iter().skip(1).copied().filter(|m| first.contains(m) || able(m) && stands(m)).collect()
+    })
 }
 fn carry(w: &mut World, i: usize, stay: [Vec<CountryId>; 2]) -> usize {
     let x = w.wars[i].clone();
@@ -173,7 +214,8 @@ pub fn leave(w: &mut World, i: usize, me: CountryId, terms: &str) {
     if wars_of(w, me).next().is_none() { w.country_mut(me).military.mobilization = 0; }
     let cause = w.cause(Some(me), "cause.peace", args! {"a" => cref(me), "b" => cref(foe)}, false);
     for f in foes { shift(w, me, *f, 8.0, 0.0); }
-    shift(w, me, lead, -12.0, 0.4);
+    let left: Vec<CountryId> = w.wars[i].attackers.iter().chain(&w.wars[i].defenders).copied().filter(|c| *c == lead || ours.contains(c) && allied(w, me, *c)).collect();
+    for c in left { shift(w, me, c, -12.0, 0.4); }
     sign(w, me, foe, TreatyKind::NonAggression, false, Some(60));
     w.emit(Event::new("war_left", 74.0).country(me).country(foe).country(lead).cause(cause).args(args! {"country" => cref(me), "foe" => cref(foe), "side" => cref(lead), "terms" => format!("#peace.{terms}")}));
 }

@@ -264,6 +264,10 @@
  "why.fall.rebellion": "a rebel victory",
  "why.fewer_foes": "one enemy fewer",
  "why.leader_quit": "the leader of the coalition has made peace",
+ "why.alliance": "what the alliance is worth to us",
+ "why.left_exposed": "facing the enemy alone later",
+ "why.their_enemies": "their enemies would become ours",
+ "why.neutrality": "neutrality written into law",
  "why.loyal": "loyalty to the coalition",
  "why.pillar.rebels": "a failing war against rebels"
 }

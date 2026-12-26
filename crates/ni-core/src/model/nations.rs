@@ -64,6 +64,7 @@ pub struct Diplomacy {
     #[serde(default)] pub stands: Vec<Stand>,
     #[serde(default)] pub vows: Vec<Vow>,
     #[serde(default)] pub returned: Vec<(String, CountryId, CountryId, Date)>,
+    #[serde(default)] pub neutral: Vec<CountryId>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Founded { pub name: String, pub by: CountryId, pub union: bool, pub since: Date, pub invited: Vec<CountryId> }

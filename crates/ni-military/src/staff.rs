@@ -37,10 +37,13 @@ fn reach(w: &World, c: CountryId, at: &[RegionId]) -> f64 {
     let coast = if at.iter().any(|r| w.region(*r).coastal) { 1.0 } else { 0.6 };
     (co.military.projection * coast * (-far / 9000.0).exp()).clamp(0.01, 0.9)
 }
+const WAR: f64 = 0.86;
+fn lent(w: &World, c: CountryId, lead: CountryId) -> f64 { (0.15 + 0.35 * (w.diplomacy.score(c, lead) / 100.0).max(0.0)) * 0.8 }
+fn home(w: &World, s: usize, c: CountryId, r: RegionId) -> bool { w.region_loc[r.i()].0 == c && (s == 1 || w.warfare.gains.get(&r).is_some_and(|h| h.side == 1)) }
 pub fn commit(w: &World, x: &War, s: usize, c: CountryId, at: &[RegionId]) -> f64 {
     if at.is_empty() { return 0.0; }
     let lead = members(x, s)[0];
-    let will = if c == lead { 0.86 } else { (0.15 + 0.35 * (w.diplomacy.score(c, lead) / 100.0).max(0.0)) * 0.8 };
+    let will = if c == lead || at.iter().any(|r| home(w, s, c, *r)) { WAR } else { lent(w, c, lead) };
     let many = fights(w, c).count().max(1) as f64;
     will * reach(w, c, at) / many.sqrt()
 }
@@ -54,12 +57,16 @@ pub fn assign(w: &mut World, instant: bool) {
         let mut posts = vec![];
         for (i, x) in fights(w, c) {
             let s = side_of(x, c).unwrap_or(0);
+            let lead = members(x, s)[0];
+            let guarded = w.warfare.sectors.iter().any(|q| q.war == i as u32 && home(w, s, c, q.ends[s]));
             for q in w.warfare.sectors.iter().filter(|q| q.war == i as u32) {
                 let foe = q.ends[1 - s];
+                let abroad = c != w.region_loc[q.ends[s].i()].0 && c != holder(w, q.ends[s]);
+                let help = if !abroad || c == lead && !guarded { 1.0 } else { (0.1 + q.power[1 - s]) / (0.2 + q.power[0] + q.power[1]) * if guarded { lent(w, c, lead) / WAR } else { 1.0 } };
                 let aim = if s == 0 && (x.targets.contains(&foe) || x.goal != "regions" && w.country(x.defenders[0]).capital == foe) { 0.5 } else { 0.0 };
                 let drive = match q.posture[s] { Posture::Attack => 1.5, Posture::Limited => 1.15, Posture::Withdraw => 0.2, Posture::Hold => 1.0 };
                 let threat = if w.country(w.region_loc[q.ends[s].i()].0).capital == q.ends[s] { 0.8 } else { 0.0 };
-                let weight = (0.35 + q.km.min(400.0) / 260.0 + 0.8 * q.power[1 - s].sqrt() / 3.0 + aim + threat + (w.region(q.ends[s]).pop.total() / 4000.0).min(0.6)) * drive * if q.sea { 0.7 } else { 1.0 };
+                let weight = (0.35 + q.km.min(400.0) / 260.0 + 0.8 * q.power[1 - s].sqrt() / 3.0 + aim + threat + (w.region(q.ends[s]).pop.total() / 4000.0).min(0.6)) * drive * if q.sea { 0.7 } else { 1.0 } * help;
                 let sea = q.sea && front::field(w, q, s) != q.ends[s];
                 posts.push(Post { id: q.id, war: i, side: s, own: q.ends[s], weight, goal: 0.0, have: 0.0, sea });
             }
@@ -71,9 +78,13 @@ pub fn assign(w: &mut World, instant: bool) {
             let at: Vec<RegionId> = posts.iter().filter(|p| p.war == i).map(|p| p.own).collect();
             let side = posts.iter().find(|p| p.war == i).map_or(0, |p| p.side);
             let men = total * commit(w, &w.wars[i], side, c, &at);
-            let sum: f64 = posts.iter().filter(|p| p.war == i).map(|p| p.weight).sum::<f64>().max(1e-9);
             let men = men * (1.0 - 0.55 * nuclear::limited(w, &w.wars[i]));
             let men = men.min(nuclear::share(w, &w.wars[i]));
+            let unit = total / co.forces.units.iter().filter(|u| u.duty != Duty::Forming).count().max(1) as f64;
+            let mut order: Vec<usize> = (0..posts.len()).filter(|k| posts[*k].war == i).collect();
+            order.sort_by(|a, z| posts[*z].weight.total_cmp(&posts[*a].weight).then(a.cmp(z)));
+            for k in order.into_iter().skip(((men / (0.8 * unit).max(1.0)).round() as usize).max(1)) { posts[k].weight = 0.0; }
+            let sum: f64 = posts.iter().filter(|p| p.war == i).map(|p| p.weight).sum::<f64>().max(1e-9);
             let lift = w.country(c).forces.lift.max(0.0);
             for p in posts.iter_mut().filter(|p| p.war == i) {
                 let q = w.warfare.sector(p.id);

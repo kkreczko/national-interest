@@ -6,7 +6,7 @@ pub mod diplomacy;
 pub mod orgs;
 pub mod pacts;
 pub mod god;
-mod power;
+pub mod power;
 pub mod territory;
 mod view;
 pub mod war;

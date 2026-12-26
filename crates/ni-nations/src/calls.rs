@@ -36,7 +36,7 @@ fn ally(w: &World, war: u32, me: CountryId) -> Option<CountryId> {
     [&x.attackers, &x.defenders].into_iter().find(|s| s.contains(&me)).map(|s| s[0]).filter(|l| *l != me)
 }
 fn reasons(w: &World, me: CountryId, o: &Offer) -> Vec<(&'static str, f64)> {
-    match &o.what { OfferKind::Treaty { treaty, .. } => willing(w, me, o.from, *treaty), OfferKind::Peace { war, terms, reparations } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => crate::war::peace_value(w, *war as usize, me, terms, (reparations * 6.0).min(0.6)), _ => vec![] }
+    match &o.what { OfferKind::Treaty { treaty, .. } => willing(w, me, o.from, *treaty), OfferKind::Peace { war, terms, reparations } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => crate::war::verdict(w, *war as usize, me, terms, (reparations * 6.0).min(0.6)), _ => vec![] }
 }
 
 pub fn open(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {

@@ -50,9 +50,13 @@ pub fn willing(w: &World, t: CountryId, f: CountryId, k: TreatyKind) -> Vec<(&'s
         TreatyKind::IntelSharing => vec![("why.common_threat", 0.4 * threat), ("why.commitment", -0.5)],
         TreatyKind::Transit => vec![("why.commitment", -0.1)],
         TreatyKind::BasingRights => vec![("why.common_threat", 0.7 * threat), ("why.sovereignty", -0.4 * foreign_view(w.country(t))), ("why.commitment", -0.6)],
-        TreatyKind::Alliance | TreatyKind::DefensePact | TreatyKind::Aid => {
+        TreatyKind::Alliance | TreatyKind::DefensePact => {
+            let near = neighbors(w);
+            vec![("why.common_threat", 0.8 * threat * cover(w, &near, t, f)), ("why.their_enemies", -0.8 * drawn(w, &near, t, f)), ("why.their_war", burden), ("why.neutrality", -f64::from(u8::from(neutral(w, &near, t)))), ("why.commitment", if k == TreatyKind::Alliance { -0.65 } else { -0.5 })]
+        }
+        TreatyKind::Aid => {
             let help = (strength(w.country(f)) / strength(w.country(t)).max(1e-6)).ln().clamp(-1.0, 1.0) * 0.15;
-            vec![("why.common_threat", 0.8 * threat), ("why.their_strength", help), ("why.their_war", burden), ("why.commitment", if k == TreatyKind::Alliance { -0.65 } else { -0.5 })]
+            vec![("why.common_threat", 0.8 * threat), ("why.their_strength", help), ("why.their_war", burden), ("why.commitment", -0.5)]
         }
     });
     v.push(("why.isolated", crate::orgs::standing_reason(w, t, f)));
@@ -65,7 +69,7 @@ pub fn harm(w: &World, near: &[std::collections::BTreeSet<CountryId>], from: Cou
     match means {
         "sanctions" => (1.6 * trade_share(w, to, from)).min(0.7),
         "break_relations" => (0.05 + 0.5 * trade_share(w, to, from)).min(0.4),
-        "end_aid" => if wars_of(w, to).next().is_some() && w.diplomacy.treaty(from, to, TreatyKind::Aid) { 0.5 } else if allied(w, from, to) { 0.4 } else { 0.05 },
+        "end_aid" => if wars_of(w, to).next().is_some() && supplies(w, from, to) { 0.5 } else if allied(w, from, to) { 0.4 } else { 0.05 },
         "nuclear" => 1.0,
         _ => { let r = known_strength(w, to, from) * reach(w, near, from, to) / (strength(w.country(to)) * 1.5).max(1e-6); 0.85 * r / (0.6 + r) }
     }
@@ -186,6 +190,7 @@ pub fn sign(w: &mut World, a: CountryId, b: CountryId, kind: TreatyKind, secret:
     if w.diplomacy.treaty(a, b, kind) { return; }
     let since = w.date;
     w.diplomacy.treaties.push(Treaty { kind, members: vec![a, b], since, until: months.map(|m| since.plus(m)), name: None, secret });
+    if matches!(kind, TreatyKind::Alliance | TreatyKind::DefensePact) { w.diplomacy.neutral.retain(|c| *c != a && *c != b); }
     shift(w, a, b, 6.0, 0.7);
     let cause = w.cause(Some(a), "cause.treaty", args! {"kind" => format!("#treaty.{}", kind_id(kind)), "a" => cref(a), "b" => cref(b)}, secret);
     let weight = match kind { TreatyKind::Alliance => 60.0, TreatyKind::DefensePact => 55.0, TreatyKind::CustomsUnion => 48.0, _ => 32.0 };
@@ -298,6 +303,11 @@ fn threats(w: &mut World, ctx: &Ctx, near: &[std::collections::BTreeSet<CountryI
     for i in 0..w.diplomacy.threats.len() {
         let t = w.diplomacy.threats[i].clone();
         if t.resolved { continue; }
+        if at_war(w, t.from, t.to) {
+            w.diplomacy.threats[i].resolved = true;
+            if t.action == "war" && w.wars.iter().any(|x| x.until.is_none() && x.attackers.contains(&t.from) && x.defenders.contains(&t.to)) { w.diplomacy.resolve[t.from.i()] = (w.diplomacy.resolve[t.from.i()] + 0.15).min(1.0); }
+            continue;
+        }
         let b: f64 = belief(w, near, t.from, t.to, &t.action).iter().product();
         w.diplomacy.threats[i].believed = b;
         if !answers_himself(w, t.to) && would_comply(w, near, &t) > 0.0 { comply(w, ctx, i); continue; }
@@ -338,7 +348,7 @@ fn accessions(w: &mut World, ctx: &Ctx) {
 }
 pub fn enter(w: &mut World, c: CountryId, bloc: &str) {
     w.country_mut(c).blocs.push(bloc.into());
-    for t in &mut w.diplomacy.treaties { if t.name.as_deref() == Some(bloc) && !t.members.contains(&c) { t.members.push(c); } }
+    for t in &mut w.diplomacy.treaties { if t.name.as_deref() == Some(bloc) && !t.members.contains(&c) { t.members.push(c); if matches!(t.kind, TreatyKind::Alliance | TreatyKind::DefensePact) { w.diplomacy.neutral.retain(|x| *x != c); } } }
     let cause = w.cause(Some(c), "cause.bloc_join", args! {"country" => cref(c), "bloc" => bloc}, false);
     w.emit(Event::new("bloc_joined", 68.0).country(c).cause(cause).args(args! {"country" => cref(c), "bloc" => bloc}));
 }

@@ -16,7 +16,9 @@ pub fn barred(w: &World, c: CountryId, g: &Gate) -> bool { g.by != c && match g.
 fn ally(w: &World, a: CountryId, c: CountryId) -> bool { w.diplomacy.treaty(a, c, TreatyKind::Alliance) || fights(w, a).any(|(_, x)| side_of(x, a) == side_of(x, c)) }
 
 fn sail(w: &World, b: &Book, g: &Coasts, c: CountryId, from: RegionId) -> BTreeMap<u16, u32> {
-    let shut: BTreeSet<[u16; 2]> = w.warfare.gates.iter().filter(|q| barred(w, c, q)).filter_map(|q| b.kit.straits.iter().find(|s| s.id == q.id)).map(|s| s.seas).collect();
+    let foes: BTreeSet<CountryId> = fights(w, c).flat_map(|(_, x)| members(x, 1 - side_of(x, c).unwrap_or(0)).iter().copied()).collect();
+    let shores = |s: &crate::kit::Strait| !s.keys.is_empty() && s.keys.iter().all(|k| foes.contains(k));
+    let shut: BTreeSet<[u16; 2]> = b.kit.straits.iter().filter(|s| shores(s)).map(|s| s.seas).chain(w.warfare.gates.iter().filter(|q| barred(w, c, q)).filter_map(|q| b.kit.straits.iter().find(|s| s.id == q.id)).map(|s| s.seas)).collect();
     let mut seen: BTreeMap<u16, u32> = g.touch.iter().filter(|t| t.1 == from).map(|t| (t.2, 0)).collect();
     let mut line: VecDeque<u16> = seen.keys().copied().collect();
     while let Some(x) = line.pop_front() {
@@ -33,9 +35,18 @@ fn sail(w: &World, b: &Book, g: &Coasts, c: CountryId, from: RegionId) -> BTreeM
 pub fn ways(w: &World, b: &Book, c: CountryId, f: &Fleet) -> Vec<u16> { let deep = blue(f); sail(w, b, &coasts(w), c, f.port).into_iter().filter(|x| deep || x.1 <= 1).map(|x| x.0).collect() }
 fn blue(f: &Fleet) -> bool { f.ships[0] + f.ships[1] + f.ships[2] + f.ships[3] + f.ships[4] > 0.4 }
 
+fn within(w: &World, b: &Book, g: &Coasts, war: usize) -> BTreeMap<u16, [f64; 2]> {
+    let mut out: BTreeMap<u16, [f64; 2]> = BTreeMap::new();
+    for s in 0..2 { for c in members(&w.wars[war], s) { let co = w.country(*c); for f in &co.forces.fleets {
+        let (deep, power) = (blue(f), hulls(b, co, f, false) + 0.5 * hulls(b, co, f, true));
+        for (z, d) in sail(w, b, g, *c, f.port) { if deep || d <= 1 { out.entry(z).or_default()[s] += power / (1.0 + d as f64); } }
+    } } }
+    out
+}
 pub fn deploy(w: &mut World, b: &Book, g: &Coasts) {
     let fighting: Vec<CountryId> = w.country_ids().filter(|c| fights(w, *c).next().is_some()).collect();
     for c in w.country_ids().collect::<Vec<_>>() { if !fighting.contains(&c) { let f = &mut w.country_mut(c).forces; for x in &mut f.fleets { x.war = None; if !x.manual { x.sea = None; x.mission = SeaTask::Port; } } } }
+    let near: BTreeMap<usize, BTreeMap<u16, [f64; 2]>> = (0..w.wars.len()).filter(|i| w.wars[*i].until.is_none()).map(|i| (i, within(w, b, g, i))).collect();
     for c in fighting {
         if w.country(c).forces.fleets.is_empty() { continue; }
         let mut spots: Vec<(usize, u16, f64, bool)> = vec![];
@@ -51,8 +62,12 @@ pub fn deploy(w: &mut World, b: &Book, g: &Coasts) {
             for q in w.warfare.sectors.iter().filter(|q| q.war == i as u32 && q.sea) { for (_, r, z) in &g.touch { if q.ends.contains(r) { m.entry(*z).or_default().0 += 0.1; } } }
             for (z, (v, foe)) in m {
                 let known = w.warfare.waters.iter().find(|q| q.war == i as u32 && q.sea == z);
-                let risk = known.map_or(0.0, |q| if q.control[s] < 0.35 && v < 0.8 { 0.0 } else if q.control[s] < 0.35 { 0.35 } else { 0.0 });
-                spots.push((i, z, (v - risk) * lead, foe));
+                let able = near[&i].get(&z).map_or(0.0, |p| { let k = p.map(|x| x.powf(1.4)); k[s] / (k[0] + k[1] + 1.5) });
+                let grip = known.map_or(able, |q| q.control[s].min(able.max(0.35)));
+                let risk = if grip < 0.35 && v >= 0.8 { 0.35 } else { 0.0 };
+                let (danger, spare) = (known.map_or(0.0, |q| q.control[1 - s]), known.map_or(0.0, |q| ((q.control[s] - 0.75) / 0.25).clamp(0.0, 1.0)));
+                let need = if foe { -0.3 * spare } else { 0.5 * danger };
+                spots.push((i, z, (v - risk + need) * lead, foe));
             }
         }
         let staff = !w.country(c).forces.staff_off;
@@ -169,7 +184,7 @@ pub fn blockade(w: &mut World, b: &Book, g: &Coasts, dry: bool) {
                     let surface: f64 = q.power[s].max(0.1);
                     let shore: f64 = members(x, 1 - s).iter().map(|m| { let co = w.country(*m); if w.region_loc[r.i()].0 != *m { 0.0 } else { 1.2 * (co.forces.stores[0] / 10.0).sqrt() + 1.2 * (co.forces.stores[2] / 100.0).sqrt() } }).fold(0.0, f64::max);
                     let deny = shore.powi(2) / (shore.powi(2) + (0.3 * surface).powi(2));
-                    let raid = if fleets().any(|f| matches!(f.mission, SeaTask::Hunt | SeaTask::Blockade)) { 0.4 * q.under[s] / (q.under[s] + 0.8 * guard + 6.0) * (1.0 - 0.6 * deny) } else { 0.0 };
+                    let raid = if fleets().any(|f| matches!(f.mission, SeaTask::Hunt | SeaTask::Blockade)) { 0.4 * q.under[s] / (q.under[s] + 0.8 * guard + 0.5 * q.under[1 - s] + q.air[1 - s] + 6.0) * (1.0 - 0.6 * deny) } else { 0.0 };
                     let level = (will * ((q.control[s] - 0.45) / 0.4).clamp(0.0, 1.0) * 0.9 * (1.0 - deny)).max(raid);
                     if level < 0.03 { continue; }
                     shut += cap * level;

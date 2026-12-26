@@ -144,3 +144,112 @@ fn an_idle_player_is_pressed_no_more_often_than_the_algorithm_in_the_same_seat()
     once.dedup();
     assert_eq!(once.len(), played.len(), "the same claim was pressed twice within two years: {played:?}");
 }
+
+struct Attack { world: World, entered: Vec<CountryId>, left: Vec<CountryId>, sieges: Vec<(CountryId, f64)>, manned: Vec<CountryId>, resolve: [f64; 2] }
+fn baltic() -> &'static Attack {
+    static A: OnceLock<Attack> = OnceLock::new();
+    A.get_or_init(|| {
+        let mut e = ni_server::new_engine(data(), 7, "en");
+        let (rus, est) = (id("RUS"), id("EST"));
+        e.step_month(&[]);
+        e.world.country_mut(rus).politics.capital = 100.0;
+        for k in ["EST", "LVA"] { e.execute(Command::new(rus, Source::Editor, "nations.demand", json!({"country": k, "demand": "leave_alliance", "means": "war", "months": 2}))).unwrap(); }
+        let before = e.world.diplomacy.resolve[rus.i()];
+        let cause = e.world.cause(None, "cause.history", args! {}, false);
+        let d = data();
+        war::declare(&mut e.world, &Ctx { data: &d, seed: 7, tick: 0, systems: &[] }, rus, est, "regions", vec![], cause);
+        let i = e.world.wars.len() - 1;
+        let entered = e.world.wars[i].defenders.clone();
+        let (mut sieges, mut manned) = (vec![], vec![]);
+        for _ in 0..5 {
+            e.step_month(&[]);
+            sieges.extend(e.world.warfare.sieges.iter().filter(|q| q.by == rus).map(|q| (q.country, q.level)));
+            for q in e.world.warfare.sectors.iter().filter(|q| q.war == i as u32 && q.men[1] > 0.0) { let c = e.world.region_loc[q.ends[1].i()].0; if !manned.contains(&c) { manned.push(c); } }
+        }
+        let left = entered.iter().copied().filter(|c| !e.world.wars[i].defenders.contains(c)).collect();
+        let after = e.world.diplomacy.resolve[rus.i()];
+        Attack { entered, left, sieges, manned, resolve: [before, after], world: e.world }
+    })
+}
+fn iso(w: &World, v: &[CountryId]) -> String { v.iter().map(|c| w.country(*c).iso3.as_str()).collect::<Vec<_>>().join(" ") }
+
+#[test]
+fn the_treaty_that_binds_calls_to_arms_and_no_other() {
+    let a = baltic();
+    println!("entered: {}", iso(&a.world, &a.entered));
+    for k in ["AUT", "IRL", "MLT", "CYP", "CHE"] { assert!(!a.entered.contains(&id(k)), "{k} is bound by no alliance"); }
+    for k in ["POL", "DEU", "GBR", "USA", "FIN", "LTU", "LVA"] { assert!(a.entered.contains(&id(k)), "{k} has sworn to come"); }
+}
+
+#[test]
+fn nobody_leaves_an_attacked_ally_before_the_war_has_cost_anything() {
+    let a = baltic();
+    println!("left within five months: {}", iso(&a.world, &a.left));
+    assert!(a.left.is_empty());
+}
+
+#[test]
+fn an_invader_gives_no_ground_back_for_nothing() {
+    let mut w = baltic().world.clone();
+    let i = w.wars.iter().position(|x| x.until.is_none() && x.attackers[0] == id("RUS") && x.defenders.contains(&id("LTU"))).unwrap();
+    let (rus, ltu, prt) = (id("RUS"), id("LTU"), id("PRT"));
+    let free = |w: &World, c: CountryId| war::released(w, i, rus, c, "white").iter().map(|p| p.1).sum::<f64>();
+    for r in w.country_mut(ltu).regions.iter_mut().take(1) { r.occupied_by = Some(rus); }
+    println!("to let Lithuania go {:.2}, to let Portugal go {:.2}", free(&w, ltu), free(&w, prt));
+    assert!(war::invaded(&w, i, ltu) && !war::invaded(&w, i, prt));
+    assert!(free(&w, ltu) < 0.0 && free(&w, prt) > 0.0);
+}
+
+#[test]
+fn an_attacked_state_mans_its_own_front() {
+    let a = baltic();
+    println!("own front manned: {}", iso(&a.world, &a.manned));
+    for k in ["POL", "FIN", "LTU", "LVA", "EST"] { assert!(a.manned.contains(&id(k)), "{k} left its border empty"); }
+}
+
+#[test]
+fn a_fleet_closes_no_port_that_stronger_navies_cover() {
+    let a = baltic();
+    for k in ["NLD", "BEL", "DEU", "GBR"] { let x = a.sieges.iter().filter(|q| q.0 == id(k)).map(|q| q.1).fold(0.0, f64::max); println!("{k} shut {x:.2}"); assert!(x < 0.35, "{k}: {x:.2}"); }
+}
+
+#[test]
+fn a_threat_of_war_is_carried_out_by_going_to_war() {
+    let a = baltic();
+    println!("credibility {:.2} before, {:.2} after", a.resolve[0], a.resolve[1]);
+    assert!(!a.world.events.iter().any(|x| x.key == "bluff_called" && x.countries.first() == Some(&id("RUS")) && x.countries.get(1).is_some_and(|c| [id("EST"), id("LVA")].contains(c))));
+    assert!(a.resolve[1] >= a.resolve[0]);
+}
+
+#[test]
+fn a_pact_is_worth_what_it_protects_less_the_wars_it_brings() {
+    let mut e = ni_server::new_engine(data(), 7, "en");
+    e.step_month(&[]);
+    let near = ni_nations::power::neighbors(&e.world);
+    let net = |a: &str, b: &str| (ni_nations::power::cover(&e.world, &near, id(a), id(b)), ni_nations::power::drawn(&e.world, &near, id(a), id(b)));
+    for (a, b) in [("AUT", "EST"), ("CHE", "MLT"), ("TWN", "USA"), ("SAU", "USA")] { let n = net(a, b); println!("{a} with {b}: protection {:.2}, inherited danger {:.2}", n.0, n.1); }
+    assert!(net("AUT", "EST").0 < 0.1 && net("AUT", "EST").1 > net("AUT", "EST").0);
+    assert!(net("TWN", "USA").0 > 0.5 && net("TWN", "USA").1 < 0.1);
+}
+
+#[test]
+fn states_do_not_sign_a_mutual_defence_pact_with_everybody() {
+    let mut e = ni_server::new_engine(data(), 11, "en");
+    let from = e.world.date;
+    for _ in 0..24 { e.step_month(&[]); }
+    let fresh: Vec<String> = e.world.diplomacy.treaties.iter().filter(|t| t.since > from && matches!(t.kind, TreatyKind::Alliance | TreatyKind::DefensePact)).map(|t| iso(&e.world, &t.members)).collect();
+    println!("new pacts in two years: {fresh:?}");
+    assert!(fresh.len() <= 8, "{fresh:?}");
+}
+
+#[test]
+fn a_neutral_state_signs_no_pact_until_it_fears_its_neighbour() {
+    let mut e = ni_server::new_engine(data(), 7, "en");
+    e.step_month(&[]);
+    let near = ni_nations::power::neighbors(&e.world);
+    let bar = |w: &World, c: &str| ni_nations::diplomacy::willing(w, id(c), id("DEU"), TreatyKind::DefensePact).iter().any(|p| p.0 == "why.neutrality");
+    for c in ["AUT", "CHE", "IRL", "MLT"] { assert!(ni_nations::power::neutral(&e.world, &near, id(c)) && bar(&e.world, c), "{c}"); }
+    assert!(!bar(&e.world, "SWE"));
+    *e.world.diplomacy.threat_mut(id("AUT"), id("HUN")) = 0.6;
+    assert!(!bar(&e.world, "AUT"));
+}
