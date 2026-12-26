@@ -9,6 +9,7 @@ signal composed(step: Dictionary)
 var action := ""
 var params := {}
 var shown_ops: Array = []
+var longest := 8
 var _def := {}
 var _preview: VBoxContainer
 var _button: Button
@@ -217,7 +218,7 @@ func _say(s: String) -> void:
 
 func _show(v: Dictionary) -> void:
 	Kit.clear(_preview)
-	fill_preview(_preview, v)
+	fill_preview(_preview, v, longest)
 	_button.disabled = Game.busy or not Game.can_act()
 
 static func costs(c: Dictionary) -> Control:
@@ -230,7 +231,7 @@ static func costs(c: Dictionary) -> Control:
 		out.add_child(Kit.stat(Kit.t("ui.cost.covert"), I18n.num(c.covert, 0)))
 	return out
 
-static func fill_preview(box: VBoxContainer, v: Dictionary) -> void:
+static func fill_preview(box: VBoxContainer, v: Dictionary, longest := 8) -> void:
 	var head := costs(v.cost)
 	if v.success != null:
 		head.add_child(Kit.stat(Kit.t("ui.success"), I18n.percent(v.success, 0), Look.score(float(v.success) * 2 - 1)))
@@ -252,7 +253,7 @@ static func fill_preview(box: VBoxContainer, v: Dictionary) -> void:
 		if list.is_empty():
 			continue
 		box.add_child(Kit.text(Kit.t("ui." + side), 14, Look.TEXT_DIM))
-		for x in list.slice(0, 8):
+		for x in list.slice(0, longest):
 			var line := Kit.row([Kit.entity(x[0], "…", 15), Kit.para(I18n.t(x[2]) if str(x[2]) != "" else "", 14, Look.TEXT_DIM), Kit.signed_bar(x[1], 80)])
 			Panels.name_later(line.get_child(0), x[0])
 			box.add_child(line)

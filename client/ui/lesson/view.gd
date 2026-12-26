@@ -196,6 +196,7 @@ func _choices(t: Dictionary) -> void:
 			if c.action == "politics.decree":
 				set_down.merge({"title": I18n.pick(c.name), "text": ""})
 			var f := ActionForm.create(str(c.action), set_down)
+			f.longest = 3
 			f.suggest(c.given)
 			f.done.connect(func(_o: Dictionary) -> void: _play(str(c.id)))
 			f.cancelled.connect(func() -> void:
@@ -267,14 +268,27 @@ func _name_of(f: Dictionary) -> Label:
 func _track(f: Dictionary) -> Control:
 	var c := Kit.col(4)
 	var v: Array = _now.track.get(f.key, [])
-	c.add_child(Kit.row([Kit.wide(_name_of(f)), Kit.number(_value(f, float(v[-1])) if not v.is_empty() else "-", Look.TEXT, 21, str(f.topic))]))
+	var size := _value(f, float(v[-1])) if not v.is_empty() else "-"
+	if _hundred(f) and not v.is_empty() and absf(float(v[0])) > 1e-9:
+		var first := float(v[0])
+		v = v.map(func(x: float) -> float: return 100.0 * x / first)
+		size = I18n.num(float(v[-1]), 1)
+	c.add_child(Kit.row([_name_of(f), Kit.text(Kit.t("lesson.hundred") if _hundred(f) else "", 14, Look.TEXT_DIM), Kit.fill(), Kit.number(size, Look.TEXT, 21, str(f.topic))]))
 	if v.size() > 1:
 		var chart := LineChart.new()
 		chart.custom_minimum_size.y = 130
+		chart.fine = _hundred(f)
+		chart.least = _least(f)
 		chart.steep = f.log
 		chart.show_series({I18n.pick(f.name): v}, int(_now.began), f.unit == "rate")
 		c.add_child(chart)
 	return c
+
+func _least(f: Dictionary) -> float:
+	return 0.01 if f.unit == "rate" else (2.0 if _hundred(f) else 0.0)
+
+func _hundred(f: Dictionary) -> bool:
+	return f.unit == "index" and not f.log
 
 func _value(f: Dictionary, v: float) -> String:
 	return I18n.percent(v, 1) if f.unit == "rate" else I18n.num(v, 2 if absf(v) < 100 else 0)
@@ -285,6 +299,7 @@ func _figure(f: Dictionary) -> Control:
 	var paints := {}
 	var laid: bool = _now.beside != null and _now.beside.any(func(l: Dictionary) -> bool: return l.figure == f.key)
 	var share: bool = f.unit == "index" or f.unit == "level" and laid
+	var whole := 100.0 if share and not f.log else 1.0
 	var other := 0
 	for i in rows.size():
 		if _result.branches[i].placebo:
@@ -292,7 +307,7 @@ func _figure(f: Dictionary) -> Control:
 		var name := str(_result.branches[i].name)
 		var curve: Array = rows[i].curve
 		var base := float(curve[0]) if share and absf(float(curve[0])) > 1e-9 else 1.0
-		series[name] = curve.map(func(x: float) -> float: return x / base)
+		series[name] = curve.map(func(x: float) -> float: return whole * x / base)
 		if i == 0:
 			paints[name] = INKS.nothing
 		elif name == Kit.t("lesson.mine"):
@@ -301,9 +316,11 @@ func _figure(f: Dictionary) -> Control:
 			paints[name] = OTHERS[other % OTHERS.size()]
 			other += 1
 	var c := Kit.col(6)
-	c.add_child(_name_of(f))
+	c.add_child(Kit.row([_name_of(f), Kit.text(Kit.t("lesson.hundred") if whole > 1.0 else "", 14, Look.TEXT_DIM), Kit.fill()]))
 	var chart := LineChart.new()
 	chart.custom_minimum_size.y = 230
+	chart.fine = whole > 1.0
+	chart.least = _least(f)
 	chart.steep = f.log
 	chart.paints = paints
 	var sources: Array = []
@@ -311,7 +328,7 @@ func _figure(f: Dictionary) -> Control:
 		for l in _now.beside:
 			if l.figure == f.key:
 				var name := I18n.pick(l.name)
-				chart.guests[name] = l.points
+				chart.guests[name] = l.points.map(func(p: Array) -> Array: return [p[0], whole * float(p[1])]) if share else l.points
 				chart.paints[name] = INKS.record[sources.size() % INKS.record.size()]
 				sources.append(l)
 	chart.show_series(series, int(_result.start), f.unit == "rate")

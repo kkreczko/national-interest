@@ -10,6 +10,8 @@ var _mouse := -1.0
 var spark := false
 var guests := {}
 var steep := false
+var fine := false
+var least := 0.0
 var paints := {}
 
 func _init() -> void:
@@ -51,7 +53,7 @@ func _label(v: float) -> String:
 		return I18n.percent(v, 1)
 	if absf(v) >= 1e6:
 		return "10^" + I18n.num(log(absf(v)) / log(10.0), 0)
-	return I18n.num(v, 2 if absf(v) < 10 else 0)
+	return I18n.num(v, 2 if absf(v) < 10 else 1 if fine and absf(v) < 1000 else 0)
 
 func _tick(v: float) -> String:
 	return _label(pow(10.0, v) if steep else v)
@@ -95,6 +97,9 @@ func _draw() -> void:
 	if spark:
 		_spark(series.values()[0], lo, hi)
 		return
+	var spare := maxf(least - (hi - lo), 0.0) / 2.0
+	lo -= spare
+	hi += spare
 	var pad := (hi - lo) * 0.08
 	lo -= pad
 	hi += pad

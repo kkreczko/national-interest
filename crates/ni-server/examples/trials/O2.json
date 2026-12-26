@@ -1,0 +1,298 @@
+{
+ "start": 2027,
+ "seed": 1,
+ "warm": 3,
+ "setup": [],
+ "plan": {
+  "name": "O2",
+  "years": 2,
+  "runs": 2,
+  "countries": [
+   "USA",
+   "JPN"
+  ],
+  "branches": [
+   {
+    "name": "plain",
+    "steps": []
+   },
+   {
+    "name": "placebo",
+    "placebo": true,
+    "steps": [
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "JPN",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "Gulf oil -60% for 24 months",
+    "steps": [
+     {
+      "country": "SAU",
+      "action": "god.supply",
+      "params": {
+       "target": {
+        "states": [
+         "SAU",
+         "ARE",
+         "KWT",
+         "IRQ",
+         "IRN",
+         "QAT"
+        ]
+       },
+       "good": "crude_oil",
+       "change": -0.6,
+       "months": 24
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "Gulf oil -60%, rates held at 2%",
+    "steps": [
+     {
+      "country": "SAU",
+      "action": "god.supply",
+      "params": {
+       "target": {
+        "states": [
+         "SAU",
+         "ARE",
+         "KWT",
+         "IRQ",
+         "IRN",
+         "QAT"
+        ]
+       },
+       "good": "crude_oil",
+       "change": -0.6,
+       "months": 24
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "cb_independence",
+       "value": 0.2
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.02
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.02
+      },
+      "after": 11
+     },
+     {
+      "country": "USA",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.02
+      },
+      "after": 22
+     },
+     {
+      "country": "JPN",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "JPN"
+        ]
+       },
+       "policy": "cb_independence",
+       "value": 0.2
+      },
+      "after": 0
+     },
+     {
+      "country": "JPN",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.02
+      },
+      "after": 0
+     },
+     {
+      "country": "JPN",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.02
+      },
+      "after": 11
+     },
+     {
+      "country": "JPN",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.02
+      },
+      "after": 22
+     }
+    ]
+   },
+   {
+    "name": "Gulf oil -60%, rates held at 8%",
+    "steps": [
+     {
+      "country": "SAU",
+      "action": "god.supply",
+      "params": {
+       "target": {
+        "states": [
+         "SAU",
+         "ARE",
+         "KWT",
+         "IRQ",
+         "IRN",
+         "QAT"
+        ]
+       },
+       "good": "crude_oil",
+       "change": -0.6,
+       "months": 24
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "cb_independence",
+       "value": 0.2
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.08
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.08
+      },
+      "after": 11
+     },
+     {
+      "country": "USA",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.08
+      },
+      "after": 22
+     },
+     {
+      "country": "JPN",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "JPN"
+        ]
+       },
+       "policy": "cb_independence",
+       "value": 0.2
+      },
+      "after": 0
+     },
+     {
+      "country": "JPN",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.08
+      },
+      "after": 0
+     },
+     {
+      "country": "JPN",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.08
+      },
+      "after": 11
+     },
+     {
+      "country": "JPN",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.08
+      },
+      "after": 22
+     }
+    ]
+   }
+  ],
+  "watch": [
+   "core.prices",
+   "core.expected_inflation",
+   "core.empty_shelves",
+   "core.balance_to_gdp",
+   "good.crude_oil.price",
+   "good.crude_oil.import_share",
+   "good.motor_fuels.price",
+   "good.motor_fuels.import_share",
+   "good.electricity.price",
+   "good.electricity.import_share"
+  ]
+ }
+}
