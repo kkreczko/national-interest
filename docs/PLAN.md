@@ -517,6 +517,32 @@ The owner asked that the flows themselves be simulated, with sabotage of routes,
 - `conflict`: pirates as armed movements of the sea that arise where a poor coast and a weak state meet dense traffic, navies that patrol and escort, movements and states at war attacking shipping, a blockade only as tight as the forces that hold it. Frequencies come out of conditions and are compared with the yearly record.
 - The covert operation of sabotage by a state and its attribution stay with the services in `ni-people`.
 
+**Stage A of `economy3`, handed over on 26.12.2026 (the builder's figures; none repeated by the coordinator).** Built: dangers on edges and nodes of the network (piracy, attacks, mines, war, sabotage, a partial blockade with a share stopped, days of delay and a list of goods), a war-risk premium and owners who leave dangerous waters by the type of ship, queues in narrow passages, canal dues and the cost of sailing further in the delivered price, routes searched anew when a line worsens and every quarter for crowded ones, shortage priced on both sides with the cargo going to who pays more, one paid repair of the network spread over time, plants in occupied land that depend on supplies and the crew that stayed, a command to wreck plants before a retreat, god powers `ruin`, `sever` and `peril`, and chips as three goods (`semiconductors`, `advanced_chips`, `chip_equipment`) with a new plant taking 36 to 42 months.
+
+| Case, against a run without it | Old code | Now | Record |
+|---|---|---|---|
+| Hormuz closed for twelve months | oil +22%, output −1.1% | oil +48% at month 18, output −1.9%, prices +1.2% | much more, and at once |
+| Attacks in the Red Sea | – | Suez −78%, the Cape +180%, prices +0.2% | transits −46%, cargo −60%, the Cape +74% to +78%, prices +0.3 to 0.7 |
+| Ports of Taiwan shut | chips +1.4%, output −1.1% | chips +16%, output −1.2% | one published estimate: output −5.3% |
+| Oil in 1973, 1979, 1990 | +9%, –, +7% | +12%, +6%, +8% | several times more |
+| Grain from the Black Sea | −0.2% | −0.1% | a clear jump |
+| World supply of chips cut by 30% for six months | chips +16% | chips +54%, electronics about −8%, cars about −0.7% | 2021: more than ten million cars not built |
+| The same cut by 60% for eighteen months | output −26%, prices +35% | output −5.4%, prices +9% | none |
+
+Forty years of the whole world on seeds 1 and 2 beside the old code: state bankruptcies 74 and 81 against 85 and 82, hyperinflations (above 40% a year) 30 and 38 against 43 and 46, unemployment 0.1 point higher on both, firm bankruptcies 853 and 684 against 843 and 801; the cost of a year +2.4% to +8%. Nearly all of the difference in hyperinflations is Rwanda (12 and 9 on the old code, 0 and 3 now): the same dispute with Congo ends in a war of regime change in month 45 or 30 on the old code and later, weaker or not at all now. The builder found Congo's economy about 4% smaller after three years on the new code and did not find why.
+
+Owed from stage A, the builder's own list:
+- Oil does not jump ahead of a closure and falls back slowly after it; exchanges hardly move in the first month for the same reason. Goes to expectations in prices in the great audit.
+- The oil shocks of 1973, 1979 and 1990 are several times too weak, and grain hardly answers a closed Black Sea.
+- The detour round the Red Sea is too strong (cause not found) and Suez carries about 3,300 ships a month where the record has about 2,200.
+- The price of chips hits its ceiling of seven times at a 60% cut, and a 10% cut leaves no trace.
+- Output under a blockade of Taiwan falls several times less than the published estimate.
+- After a long war Rwanda's currency and prices jump between −99% and +900%; present on the old code too.
+- North Korea and Myanmar start at 38.7% and 38.5% inflation, just under the line, and the price of shortage pushes them over: a fault of the start.
+- The thresholds at which owners leave are fitted to the Red Sea, so that row is no independent check; Somalia and the Gulf in 2019 are. Not measured: how often piracy and sabotage occur in long runs against the record; Nord Stream, the Baltic cables, the Kerch bridge, the Thai floods and the Japanese earthquake of 2011 as cases. Estimates: shares of advanced chips in the older starts, the crew exponent of an occupied plant, the weight of servicing machines, costs of sailing, spare capacity of wells, tanker shares, the limit of 300 routes searched.
+- The Taiwan scenarios and `strait_blockaded` still carry stand-ins that cut supply by hand; with the lanes in, the loss is counted twice until they are removed.
+- The forty-year runs and the case table were taken before the Baltic repair of the war and before the last fix (cargo flying through a closed sky).
+
 ## The README, screenshots and an audit of everything (asked for on 25.12.2026)
 
 The README is restructured so that a newcomer finds what the game is, how to install it and how to play it before anything else, with screenshots of every large part including the exchange, health, committees, the scenario editor and the cabinet. Fable audits the whole project (every module against its specification, long runs against history, the client panel by panel) and writes the findings into this plan.
