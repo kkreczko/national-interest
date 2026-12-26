@@ -1,0 +1,72 @@
+use ni_core::prelude::*;
+use std::sync::Arc;
+
+const PLACEBO: &str = "Declare a new national holiday.";
+
+fn quant(v: &mut [f64], q: f64) -> f64 { v.sort_by(f64::total_cmp); v[((v.len() - 1) as f64 * q).round() as usize] }
+
+fn long(data: Arc<GameData>, seed: u64, years: i32) {
+    let mut e = ni_server::new_engine(data, seed, "en");
+    e.step_month(&[]);
+    let big = |e: &Engine| -> Vec<(String, f64, f64, f64, u32)> { e.world.countries.iter().filter(|c| c.alive() && c.population() > 1000.0).map(|c| { let x = &c.society.prisons; (c.iso3.clone(), x.total(), x.crowd(), c.society.crime, x.riots) }).collect() };
+    let first = big(&e);
+    let (mut amnesties, mut riots, mut states) = (0, 0, 0);
+    for y in 0..=years {
+        if y % 5 == 0 || y == years {
+            let now = big(&e);
+            let mut r: Vec<f64> = now.iter().map(|x| x.1).collect();
+            let people: f64 = e.world.countries.iter().filter(|c| c.alive()).map(|c| c.population()).sum();
+            let held: f64 = e.world.countries.iter().filter(|c| c.alive()).map(|c| c.population() * c.society.prisons.total() / 1e5).sum();
+            let mut crowd: Vec<f64> = now.iter().map(|x| x.2).collect();
+            println!("year {y}: {} states, inmates per 100k p5 {:.0} p25 {:.0} median {:.0} p75 {:.0} p95 {:.0} max {:.0}; world {:.1} million, {:.0} per 100k; occupancy median {:.2}, over 100% {:.0}%; amnesties {amnesties} riots {riots} in {states} state-years", now.len(), quant(&mut r, 0.05), quant(&mut r, 0.25), quant(&mut r, 0.5), quant(&mut r, 0.75), quant(&mut r, 0.95), quant(&mut r, 1.0), held / 1000.0, held / people * 1e5, quant(&mut crowd, 0.5), 100.0 * crowd.iter().filter(|x| **x > 1.0).count() as f64 / crowd.len() as f64);
+        }
+        if y == years { break; }
+        let from = e.world.date;
+        for _ in 0..12 {
+            let before: Vec<Option<Date>> = e.world.countries.iter().map(|c| c.society.prisons.amnesty).collect();
+            let was: u32 = e.world.countries.iter().map(|c| c.society.prisons.riots).sum();
+            e.step_month(&[]);
+            amnesties += e.world.countries.iter().zip(&before).filter(|(c, b)| c.society.prisons.amnesty != **b && c.society.prisons.amnesty.is_some_and(|d| d >= from)).count();
+            riots += e.world.countries.iter().map(|c| c.society.prisons.riots).sum::<u32>().saturating_sub(was);
+        }
+        states += e.world.countries.iter().filter(|c| c.full()).count();
+    }
+    let last = big(&e);
+    let mut far: Vec<(f64, String)> = first.iter().filter_map(|a| last.iter().find(|b| b.0 == a.0).map(|b| ((b.1 / a.1).ln(), format!("{} {:.0}→{:.0} (crime {:.2}→{:.2}, occupancy {:.2}→{:.2}, riots {})", a.0, a.1, b.1, a.3, b.3, a.2, b.2, b.4)))).collect();
+    far.sort_by(|a, b| a.0.total_cmp(&b.0));
+    println!("fell most: {:#?}", far.iter().take(6).map(|x| &x.1).collect::<Vec<_>>());
+    println!("rose most: {:#?}", far.iter().rev().take(6).map(|x| &x.1).collect::<Vec<_>>());
+}
+
+fn laws(data: Arc<GameData>, months: i32, seeds: &[u64], isos: &[&str], texts: &[String]) {
+    let states: Vec<CountryId> = isos.iter().map(|k| data.find_country(k).expect("country")).collect();
+    let run = |seed: u64, text: Option<&str>| {
+        let mut e = ni_server::new_engine(data.clone(), seed, "en");
+        for _ in 0..3 { e.step_month(&[]); }
+        if let Some(t) = text { for c in &states { let (points, _) = ni_server::programme::enact(&mut e, *c, t).expect("law"); println!("  seed {seed}, {}: {t} -> {}", e.world.country(*c).iso3, points.iter().map(|p| p["done"].to_string()).collect::<String>().chars().take(160).collect::<String>()); } }
+        let read = |e: &Engine| states.iter().map(|c| { let c = e.world.country(*c); [c.society.crime, c.society.prisons.total(), c.society.prisons.due / c.econ.m.gdp, c.politics.approval, c.econ.m.unemployment] }).collect::<Vec<_>>();
+        let mut path = vec![];
+        for m in 1..=months { e.step_month(&[]); if m == 1 || m == 6 || m % 12 == 0 { path.push((m, read(&e))); } }
+        path
+    };
+    for s in seeds {
+        let base = run(*s, None);
+        for t in std::iter::once(PLACEBO).chain(texts.iter().map(String::as_str)) {
+            let with = run(*s, Some(t));
+            for (i, k) in isos.iter().enumerate() { for ((m, a), (_, b)) in base.iter().zip(&with) { let r = |q: usize| 100.0 * (b[i][q] / a[i][q] - 1.0); println!("    {k} month {m}: crime {:+.2}%, inmates {:+.1}%, cost {:+.1}%, approval {:+.2}%, unemployment {:+.2}%", r(0), r(1), r(2), r(3), r(4)); } }
+        }
+    }
+}
+
+fn main() {
+    let a: Vec<String> = std::env::args().skip(1).collect();
+    let data = Arc::new(GameData::load(&GameData::locate()).expect("data"));
+    match a.first().map(String::as_str) {
+        Some("long") => long(data, a.get(1).and_then(|x| x.parse().ok()).unwrap_or(1), a.get(2).and_then(|x| x.parse().ok()).unwrap_or(20)),
+        Some("laws") => {
+            let seeds: Vec<u64> = a[2].split(',').filter_map(|s| s.parse().ok()).collect();
+            laws(data, a[1].parse().expect("months"), &seeds, &a[3].split(',').collect::<Vec<_>>(), &a[4..]);
+        }
+        _ => println!("long <seed> <years> | laws <months> <seeds> <ISO3,...> <sentence>..."),
+    }
+}

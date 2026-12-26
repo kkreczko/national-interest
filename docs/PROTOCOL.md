@@ -215,6 +215,13 @@ Events: `hunger.shortage|famine|over`, `disease.measles|cholera|over|free|eradic
 Cards: `life_expectancy, healthy_life, death_cause.<cause>, health_risk.<risk>, mental_illness, suicides, hunger, medics, unfit, health_tool.<tool>, known_disease.<disease>, pathogen/<id>, pathogen_knowledge, vaccine_share, health_accord`.
 God mode, group "Diseases": `god.outbreak {disease, share}`, `god.eradicate {disease}`, `god.health {years}`; `god.plague` also takes `season`, `immunity` (months) and `mutation`.
 
+### Prisons and amnesty (`society.prisons {country}`)
+`null` until the first month has been counted. `inmates`, `rate` (per 100,000 people), `rate_start`, `capacity`, `crowding` (inmates per place), `crowding_start`, `remand` (share awaiting trial), `entered`, `left` (people a year), `cost` (a year), `cost_gdp`, `cost_head`, `stay` (average months), `causes[{id: violent|property|drugs|other|political, inmates, rate, remand, months}]`, `released` (left prison within two years), `reoffend` (share of them who return), `crime_effect` (how much the change in prisoners since the start moved crime), `strain`, `riot` (date of the last), `riots`, `amnesty` (date of the last), `named` (people of the game held), `pardon_limit` (share of all inmates the government may pardon without parliament) and `options[{id, who, months, freed, share, crime, by_law}]`, the amnesties with their forecasts.
+
+Action `society.amnesty {who: all|violent|property|drugs|other|political|remand, share?, months?}`: `months` limits it to sentences shorter than that. In a democracy a pardon covers at most a tenth of all inmates and comes once in twelve months; an autocracy has no limit.
+Law operation `amnesty {who, share, months}`, carried out once when the act comes into force.
+Events: `society.amnesty`, `prison.riot|crowded|boom`. Cards: `prisoners, prison_crowding, prison_cost, prison_term, reoffending`. Budget line `prisons`, taken out of `police`.
+
 ### Generations (`society.generations {country}`)
 `span` (length of a cohort in years), `cohorts[{born, until, age[2], size, weight` (voting weight)`, views, trust, protest, marks[{kind, name, text, weight, year, about, estimated}], foes[{country, name, feeling}], votes[{party, name, share, color}]}]`, `feelings[{country, name, feeling, relation}]` (attitude of the whole society), `live[{year, kind, name, weight}]` (experiences lived through during the game).
 
@@ -265,7 +272,7 @@ Building blocks of law in `ops` (next to the older `set_policy`, `tariff` and so
 - `institution {institution, provider?: state|local|firms|nonprofit|nobody, funding?: taxes|contributions|insurance|pocket, access?: all|citizens|insured|workers|poor, scope?, months, compensation}`; a missing field means “no change”, `months` is the transition period, `compensation` 0–1 is the refund of acquired rights,
 - `industry_rule {industry, rule: normal|open|licensed|monopoly|state|private|closed, compensation, months}`,
 - `ban {subject, label, on, penalty: fine|warning|license|prison|death, enforcement 0–1, months}`; `subject` is a good or a block from `bans`,
-- `levy {base, label, who, rate, amount}`, `benefit {who, label, amount, condition}`, `limit {matter, label, who, min?, max?, on, months}`, `declaration {matter, label, on}`.
+- `levy {base, label, who, rate, amount}`, `benefit {who, label, amount, condition}`, `limit {matter, label, who, min?, max?, on, months}`, `declaration {matter, label, on}`, `amnesty {who, share, months}`.
 
 The amount in `benefit` is a monthly sum per person, in `levy` a yearly one per item or person, both in model units: the amount on the screen divided by `per_unit` from `politics.bricks`. A limit with the unit `money` is a multiple of the average income. A subject outside the list is `other` with its own `label`. The server adds derived changes (for example contributions and spending after an institution is abolished), so after `politics.draft` send the returned `ops`.
 

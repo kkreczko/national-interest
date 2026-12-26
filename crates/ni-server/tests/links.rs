@@ -176,11 +176,15 @@ fn a_shorter_week_at_the_same_pay_costs_output_investment_and_share_prices() {
 }
 
 #[test]
-#[ignore = "prisons are not modelled yet: an amnesty cannot be written as a law"]
 fn a_general_amnesty_is_read_and_raises_crime() {
     let base = world(&[], 12);
-    let with = world(&[("POL", "Release all prisoners in a general amnesty."), ("BRA", "Release all prisoners in a general amnesty.")], 12);
-    for at in ["POL", "BRA"] { assert!(change(base[at]["core.crime"], with[at]["core.crime"]) > 0.02, "{at}: crime did not rise after the amnesty"); }
+    let with = world(&[("POL", "Release all prisoners in a general amnesty."), ("BRA", "Release all prisoners in a general amnesty."), ("TUR", "Release everyone serving under one year."), ("JPN", "Declare a new national holiday.")], 12);
+    let crime = |at: &str| change(base[at]["core.crime"], with[at]["core.crime"]);
+    let held = |at: &str| change(base[at]["society.prisons.inmates"], with[at]["society.prisons.inmates"]);
+    for at in ["POL", "BRA", "TUR", "JPN"] { println!("{at}: crime {:+.1}%, inmates {:+.1}%, prisons in the budget {:+.1}%", 100.0 * crime(at), 100.0 * held(at), 100.0 * change(base[at]["economy.budget.spending[prisons].month"], with[at]["economy.budget.spending[prisons].month"])); }
+    let noise = crime("JPN").abs().max(0.002);
+    for at in ["POL", "BRA"] { assert!(crime(at) > 0.05 && crime(at) > 3.0 * noise && held(at) < -0.2, "{at}: crime did not rise after the amnesty"); }
+    assert!(crime("TUR") < 0.5 * crime("POL"), "releasing short sentences is milder");
 }
 
 #[test]
@@ -204,11 +208,15 @@ fn decriminalising_possession_is_not_a_legal_trade() {
 }
 
 #[test]
-#[ignore = "sentences fill no prisons and cost nothing yet"]
 fn harsher_sentences_cost_the_budget() {
     let base = world(&[], 12);
     let with = world(&[("POL", "Much harsher sentences for all crimes."), ("BRA", "Much harsher sentences for all crimes.")], 12);
-    for at in ["POL", "BRA"] { assert!(change(base[at]["economy.budget.spending_total"], with[at]["economy.budget.spending_total"]) > 0.002, "{at}: harsher sentences cost nothing"); }
+    for at in ["POL", "BRA"] {
+        let c = |k: &str| change(base[at][k], with[at][k]);
+        let (held, cost) = (c("society.prisons.inmates"), c("economy.budget.spending[prisons].month"));
+        println!("{at}: inmates {:+.1}%, prisons in the budget {:+.1}%", 100.0 * held, 100.0 * cost);
+        assert!(held > 0.05 && cost > 0.02, "{at}: harsher sentences cost nothing");
+    }
 }
 
 #[test]

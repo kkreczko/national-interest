@@ -115,3 +115,22 @@ The `estimated` field of every state lists the indicators that do not come strai
 - Large lakes (among others the Great Lakes, Baikal, Ladoga) have the value 0 in the region raster.
 - In `network.json` edges can have `status` (`closed`, `offline`, `construction`, `restricted`, `reduced`, `disrupted`), `design` (design capacity of an idle pipeline) and `capacity_now` (Hormuz: capacity in December 2026, when `capacity` is the normal level).
 - `occupied_by` in `regions.json`: Crimea, the Donetsk and Luhansk oblasts. The occupied parts of the Zaporizhzhia and Kherson oblasts are not separated out.
+
+## Prisons, sentences and amnesties (read on 26.12.2026)
+
+| Source | Address | Licence | Used for |
+|---|---|---|---|
+| World Prison Brief (ICPR, Birkbeck) through Our World in Data, prison population rate 1993–2026 and occupancy | https://ourworldindata.org/grapher/prison-population-rate , https://www.prisonstudies.org | charts and processing CC BY 4.0; the source is free to read and asks to be cited, no licence text was found on its site | `rate`, `crowd` in `data/society/prisons.json` |
+| UN Office on Drugs and Crime through Our World in Data, unsentenced detainees 2003–2024 | https://ourworldindata.org/grapher/share-of-prisoners-that-are-pre-trial-detainees | CC BY 4.0, source terms of the UN | `remand` |
+| Council of Europe, SPACE I 2015 and 2025 (Aebi and others) | https://wp.unil.ch/space/ (the 2015 report read in the copy kept by Statewatch, the 2025 shares by offence from a search summary) | public reports, cited | offences (table 6.1), stay (table 11.B: mean 11.2 months), daily cost (table 14; 127 euro in 2025) |
+| Bureau of Justice Statistics: Time Served in State Prison 2018; Prisoners in 2022; Recidivism of Prisoners Released 2005–2010 | https://bjs.ojp.gov | public domain | American offences and terms (2.7 years, 4.8 for violence, 1.75 for the rest: the weight 2.74), rearrest by age 84.1, 78.6 and 69.2% within five years |
+| Vera Institute, The Price of Prisons 2015 | https://www.vera.org | cited | 33,274 dollars an inmate |
+| Drago, Galbiati, Vertova, Journal of Political Economy 2009 (working paper IZA 2912) | https://docs.iza.org/dp2912.pdf | cited | about 22,000 released (37% of inmates) in Italy in August 2006, 11.8% back within seven months |
+| Buonanno, Raphael, American Economic Review 2013 | https://www.aeaweb.org | cited | crimes prevented by a year of prison by the rate before the pardon (32.6, 27.6, 19.9, 8.6, 2.6): falling returns; total crime about 14% up at the break |
+| Barbarino, Mastrobuoni, American Economic Journal: Policy 2014 (working paper IZA 6360) | https://docs.iza.org/dp6360.pdf | cited | elasticity of crime to prisoners −0.17 to −0.30 from eight Italian pardons; 31.2% of the pardoned return |
+| Chalfin, McCrary, Journal of Economic Literature 2017 | https://www.aeaweb.org | cited | review: crime to prisoners about −0.2, to police −0.4 (violent) and −0.2 (property), to the length of sentences −0.06 to −0.5 |
+| National Research Council 2012 (deterrence and the death penalty) and 2014 (growth of incarceration) | https://nap.nationalacademies.org | cited | no usable evidence that the death penalty changes homicide; American growth came from more admissions and from longer terms in roughly equal parts |
+| Martinez and others, Lancet Public Health 2023 | https://www.thelancet.com | cited | tuberculosis about ten times as common in prison |
+| Yang, Journal of Public Economics 2017 | https://www.sciencedirect.com | cited | jobs for the low-skilled lower the return to prison |
+
+Not verified at a source: the Soviet amnesty of 1953 (about 1.2 million released, registered crime more than doubled) is known here only from popular accounts and was used for nothing. Estimates of the model without a record: the number held for politics, the speed at which the state builds and closes places, the threshold and the toll of prison riots, 0.7 of an inmate counted as lost labour.

@@ -222,6 +222,18 @@ pub fn brick(c: &Country, data: &GameData, x: &Crowd, op: &LawOp, age: Option<i3
             out.mood[6] = e * big * fade(age);
             out.mood[0] = w * big * fade(age);
         }
+        LawOp::Amnesty { who, share, months } => if age.is_none() {
+            let p = &c.society.prisons;
+            let (held, wait) = p.touched(who, *share, *months);
+            let risky: f64 = (0..5).map(|k| (held[k] + wait[k]) * HARM[k]).sum();
+            let gone: f64 = held.iter().chain(&wait).sum();
+            let more = c.society.crime * (ni_core::model::spared(p.dangerous()) - ni_core::model::spared(p.dangerous() - risky)).exp_m1();
+            out.add("crime", more);
+            out.yearly = 0.4 * p.price * gone * 1e-5 * x.gdp;
+            let fear = -(1.2 * more + 0.05 * held[0] / p.held[0].max(1e-9)).min(0.25);
+            let glad = 0.05 * (held[4] / p.held[4].max(1e-9)) * f64::from(p.held[4] > 0.5);
+            for k in 0..10 { out.mood[k] = fear * [1.0, 1.0, 1.0, 1.1, 0.7, 1.0, 1.2, 0.5, 1.4, 0.6][k] + glad * [0.8, 0.5, 0.8, 1.0, 1.6, 0.6, 0.8, 1.8, 0.4, 0.8][k]; }
+        },
         LawOp::Declaration { on: true, .. } => { let k = age.map_or(1.0, |a| (-(a.max(0) as f64) / 8.0).exp()); for (g, v) in [(1, 0.01), (8, 0.012), (4, -0.004), (0, 0.005)] { out.mood[g] = v * k; } }
         _ => {}
     }
@@ -264,7 +276,7 @@ pub fn outlooks(c: &Country, data: &GameData, ops: &[LawOp]) -> Part {
     for op in ops { out.join(&outlook(c, data, &x, op), 1.0); }
     out
 }
-pub fn is_brick(op: &LawOp) -> bool { matches!(op, LawOp::Institution { .. } | LawOp::IndustryRule { .. } | LawOp::Ban { .. } | LawOp::Levy { .. } | LawOp::Benefit { .. } | LawOp::Limit { .. } | LawOp::Declaration { .. }) }
+pub fn is_brick(op: &LawOp) -> bool { matches!(op, LawOp::Institution { .. } | LawOp::IndustryRule { .. } | LawOp::Ban { .. } | LawOp::Levy { .. } | LawOp::Benefit { .. } | LawOp::Limit { .. } | LawOp::Declaration { .. } | LawOp::Amnesty { .. }) }
 
 pub fn chaos(p: &Part) -> f64 {
     let e = |k: &str| p.effects.get(k).copied().unwrap_or(0.0);
@@ -378,6 +390,7 @@ pub fn subject_key(data: &GameData, op: &LawOp) -> String {
         LawOp::Benefit { who, .. } => format!("matter.benefit.{who}"),
         LawOp::Limit { matter, .. } => format!("matter.limit.{matter}"),
         LawOp::Declaration { matter, .. } => format!("matter.declaration.{matter}"),
+        LawOp::Amnesty { who, .. } => format!("freed.{who}"),
         _ => String::new(),
     }
 }

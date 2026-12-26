@@ -4257,7 +4257,7 @@
   "tab": "committees",
   "levers": [
    "action:politics.inquiry_open"
-]
+  ]
  },
  "life_expectancy": {
   "kind": "metric",
@@ -4757,5 +4757,76 @@
   "unit": "rate",
   "panel": "exchange",
   "tab": "floor"
+ },
+ "prisoners": {
+  "kind": "metric",
+  "unit": "number",
+  "good": 0,
+  "panel": "society",
+  "tab": "justice",
+  "affects": [
+   "-crime",
+   "prison_cost",
+   "prison_crowding"
+  ],
+  "levers": [
+   "policy:sentencing",
+   "policy:spend_police",
+   "action:society.amnesty"
+  ]
+ },
+ "prison_crowding": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "justice",
+  "affects": [
+   "unrest"
+  ],
+  "levers": [
+   "policy:sentencing",
+   "policy:spend_police",
+   "action:society.amnesty"
+  ]
+ },
+ "prison_cost": {
+  "kind": "metric",
+  "unit": "rate",
+  "good": 0,
+  "panel": "society",
+  "tab": "justice",
+  "affects": [],
+  "levers": [
+   "policy:sentencing",
+   "policy:spend_police",
+   "action:society.amnesty"
+  ]
+ },
+ "prison_term": {
+  "kind": "metric",
+  "unit": "months",
+  "good": 0,
+  "panel": "society",
+  "tab": "justice",
+  "affects": [
+   "prisoners"
+  ],
+  "levers": [
+   "policy:sentencing"
+  ]
+ },
+ "reoffending": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "justice",
+  "affects": [
+   "prisoners"
+  ],
+  "levers": [
+   "policy:sentencing"
+  ]
  }
 }

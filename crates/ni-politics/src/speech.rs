@@ -50,6 +50,9 @@ const ALIASES: &[(&str, &str)] = &[
     ("border_control", "plot granic|mur granic|zapor granic|border fence|border wall|kontrol granic|granic|border"), ("election_fairness", "uczciw wybor|election fair"), ("decentralization", "decentral|samorzad"), ("lobbying_transparency", "lobbing|lobby"), ("party_funding_limits", "finans partii|party fund"),
 ];
 
+const PARDON: &str = "amnest|ulaskaw|pardon|clemency";
+const LETOUT: &str = "uwoln|zwolnic$|zwolnij|wypusc|wypuszcz|release|freeing|set free|let out|free all|free the|free every|free political|free people|free half";
+const INMATE: &str = "wiezn|wiezi|skazan|osadzon|aresztan|aresztowan|inmate|prison|convict|detainee|serving|odsiad|sentenced|jail";
 const BAN: &str = "zakaz|zadn|nie wpuszcz|poza$ szkol|out$ school|zdelegaliz|delegaliz|zabron|zabrania|nielegaln|nie woln|koniec$|precz$|wytepi|wyeliminow|prohib|ban$|bans$|banned$|banning$|outlaw|forbid|illegal|criminali|crack down|no more|stop$|end$";
 const HARDBAN: &str = "zakaz|zdelegaliz|delegaliz|zabron|nielegaln|nie woln|prohib|ban$|bans$|banned$|banning$|outlaw|forbid|illegal";
 const ALLOW: &str = "zalegaliz|legaliz|legaln|zezwal|zezwolic$|zezwolmy$|dopusc|pozwol|depenaliz|dekryminal|allow|permit|legal$|decriminal|legalis";
@@ -143,7 +146,7 @@ impl<'a> Ear<'a> {
     pub fn new(w: &'a World, data: &'a GameData, c: CountryId) -> Self {
         let mut vocab = std::collections::BTreeSet::new();
         let mut take = |s: &str| for x in s.split(['|', ' ', '-']) { let x = x.trim_end_matches('$'); if x.len() >= 5 { vocab.insert(x.to_string()); } };
-        for s in [BAN, ALLOW, REMOVE, SELL, TAKE, LOCAL, CHARITY, LEVY, BENEFIT, LIMIT, DUTY, UP, DOWN, INSURANCE, POORWHO, crate::plan::WORDS] { take(s); }
+        for s in [BAN, ALLOW, REMOVE, SELL, TAKE, LOCAL, CHARITY, LEVY, BENEFIT, LIMIT, DUTY, PARDON, LETOUT, INMATE, UP, DOWN, INSURANCE, POORWHO, crate::plan::WORDS] { take(s); }
         for (_, s) in GOODS { take(s); }
         for (_, s) in INDUSTRIES { take(s); }
         for (_, s) in ALIASES { take(s); }
@@ -468,6 +471,23 @@ impl Ear<'_> {
         }
         Some((n + 6, vec![LawOp::Institution { institution: d.id.clone(), provider, funding, access, scope, months: 0, compensation: 0.0 }]))
     }
+    fn pardon(&self, cl: &Clause) -> Option<Vec<LawOp>> {
+        let spared = cl.is(PARDON) && !cl.is("podat|tax$|taxes$|rebel|partyzant|separat|migra|imigra|uchodz|refugee|zus$|dlug|debt") || cl.is(LETOUT) && cl.is(INMATE) && { let at = |say: &str| cl.ws.iter().position(|w| any(std::slice::from_ref(w), say)); cl.is("wiezn|skazan|osadzon|inmate|prisoner|convict") || at("uwoln|zwolnic$|zwolnij|wypusc|wypuszcz|release|free|let$").is_some_and(|i| at(INMATE).is_none_or(|j| i < j)) };
+        if !spared || cl.is("jencow|jency|prisoners war") || cl.is("nie$|not$|never$|no$|zakaz|koniec$|end$|stop$|ban$") { return None; }
+        let kinds = [("violent", "przemoc|zabojc|zabojst|morder|rozboj|pobic|violen|murder|killer|robber|assault"), ("property", "kradziez|zlodziej|wlaman|majatk|oszust|mieni|theft|thie|burgl|property|fraud"), ("drugs", "narkot|drug|marihuan|marijuana|cannabis"), ("political", "polityczn|political|opozyc|opposition|dysydent|dissident|sumieni|conscience")];
+        let mild = cl.is("bez przemoc|nonviolent|non violent|without violen");
+        let except = cl.is("oprocz|wyjatk|poza$|except|excluding|but$|apart");
+        let named: Vec<&str> = kinds.iter().filter(|x| cl.is(x.1) && !(mild && x.0 == "violent")).map(|x| x.0).collect();
+        let who: Vec<&str> = if except && !named.is_empty() { HELD.into_iter().filter(|k| !named.contains(k)).collect() }
+            else if !named.is_empty() { named }
+            else if mild { vec!["property", "drugs", "other"] }
+            else if cl.is("tymczasow|remand|awaiting|pretrial|bez wyrok|przed proces|before trial") { vec!["remand"] }
+            else { vec!["all"] };
+        let share = cl.nums.iter().find(|x| x.kind == Kind::Percent).map(|x| x.value / 100.0).or(cl.is("polow|half").then_some(0.5)).or(cl.is("jedn trzeci|co trzeci|a$ third|one third|every third").then_some(1.0 / 3.0)).or(cl.is("co dziesiat|jedn dziesiat|every tenth|a$ tenth|one tenth").then_some(0.1)).unwrap_or(1.0).clamp(0.0, 1.0);
+        let term = cl.nums.iter().find(|x| x.kind == Kind::Plain && (x.years() || x.months())).map(|x| if x.years() { x.value * 12.0 } else { x.value });
+        let months = term.or(cl.is("krotk|drobn|short|petty|minor").then_some(12.0)).unwrap_or(0.0) as i32;
+        Some(who.into_iter().map(|k| LawOp::Amnesty { who: k.into(), share, months }).collect())
+    }
     fn solemn(&self, cl: &Clause) -> Guess {
         if cl.is(LEVY) || cl.is(BENEFIT) || cl.is("prac|handl|work|trade") { return None; }
         let (n, m) = self.matter(&cl.ws, "declaration")?;
@@ -477,6 +497,7 @@ impl Ear<'_> {
     fn parse(&self, s: &str) -> Option<Vec<LawOp>> {
         let cl = self.clause(s);
         if cl.ws.is_empty() { return None; }
+        if let Some(v) = self.pardon(&cl) { return Some(v); }
         if let Some(v) = self.frontier(&cl) { return Some(v); }
         if let Some(v) = self.trade(&cl) { return Some(v); }
         if let Some(v) = self.swap(s) { return Some(v); }

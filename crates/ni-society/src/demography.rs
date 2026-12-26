@@ -72,7 +72,7 @@ fn raw(c: &Country, p: &P) -> [f64; 2] {
     for r in &c.regions { for b in &r.pop.ages[5..9] { for e in 0..3 { young[e] += b[e]; n += b[e]; } } }
     let schooled = ((young[1] + 2.0 * young[2]) / n.max(1e-9) / 1.35).clamp(0.0, 1.0);
     let education = 0.75 * schooled + 0.25 * (g("spend_education") / 0.055).clamp(0.0, 1.3) + c.institutions.effect("education");
-    let crime = 0.42 - 0.045 * rich + 0.9 * (c.econ.m.unemployment - 0.06) + 0.7 * (c.econ.m.gini - 0.32) + 0.8 * c.econ.m.shadow_share - 4.0 * (g("spend_police") - 0.015) - 0.12 * g("anticorruption") - 0.06 * g("police_powers") - 0.03 * g("sentencing") - 0.06 * g("organized_crime_focus") - 2.0 * program(c, "anti_drug").0 + 0.05 * g("gun_rights") + 0.3 * damage + c.institutions.effect("crime");
+    let crime = 0.42 - 0.045 * rich + 0.9 * (c.econ.m.unemployment - 0.06) + 0.7 * (c.econ.m.gini - 0.32) + 0.8 * c.econ.m.shadow_share - 4.0 * (g("spend_police") - 0.015) - 0.12 * g("anticorruption") - 0.06 * g("police_powers") - 0.058 * g("sentencing") - 0.06 * g("organized_crime_focus") - 2.0 * program(c, "anti_drug").0 + 0.05 * g("gun_rights") + 0.3 * damage + c.institutions.effect("crime");
     [education, crime]
 }
 pub fn anchor(c: &mut Country, p: &P) {
@@ -89,7 +89,9 @@ fn institutions(c: &mut Country, p: &P) {
     let (education, crime) = ((v[0] + k[1]).clamp(0.0, 1.0), (v[1] + k[2]).clamp(0.02, 1.0));
     if s.ills.body.ready { s.health += (((s.ills.body.calm - 50.0) / 35.0).clamp(0.05, 1.0) - s.health) / 12.0; }
     s.education += (education - s.education) / 90.0;
-    s.crime += (crime - s.crime) / 24.0;
+    let bite = if s.prisons.bite > 0.0 { s.prisons.bite } else { 1.0 };
+    let free = s.crime / bite;
+    s.crime = ((free + (crime - free) / 24.0) * bite).clamp(0.02, 1.0);
     for r in &mut c.regions { r.pop.health += (s.health * (1.0 - 0.5 * r.damage) - r.pop.health) / 24.0; }
 }
 

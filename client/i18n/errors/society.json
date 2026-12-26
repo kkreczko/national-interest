@@ -9,5 +9,10 @@
  ["nie wstrzymujemy wywozu dawek", "we do not hold back any doses"],
  ["zanim zmienisz znane choroby, musi minąć pierwszy miesiąc", "let the first month pass before touching known diseases"],
  ["tej choroby już nie ma na świecie", "this disease no longer exists"],
- ["zanim zmienisz zdrowie ludności, musi minąć pierwszy miesiąc", "let the first month pass before changing health"]
+ ["zanim zmienisz zdrowie ludności, musi minąć pierwszy miesiąc", "let the first month pass before changing health"],
+ ["więzienia są jeszcze liczone, spróbuj w następnym miesiącu", "the prisons are still being counted, try next month"],
+ ["w więzieniach nie ma nikogo, kogo można tak zwolnić", "there is nobody in prison to release this way"],
+ ["ułaskawienie może objąć najwyżej co dziesiątego więźnia, szersza amnestia wymaga ustawy", "a pardon may cover at most a tenth of the prisoners, a wider amnesty needs an act of parliament"],
+ ["między ułaskawieniami musi minąć rok", "a year must pass between pardons"],
+ ["nieznana grupa więźniów", "unknown group of prisoners"]
 ]

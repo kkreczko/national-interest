@@ -4,7 +4,7 @@ func title() -> String:
 	return Kit.t("panel.society")
 
 func tabs() -> Array:
-	return ["opinion", "groups", "services", "population", "faith", "health", "generations"]
+	return ["opinion", "groups", "services", "population", "faith", "health", "justice", "generations"]
 
 func fill(t: String) -> void:
 	match t:
@@ -14,6 +14,7 @@ func fill(t: String) -> void:
 		"services": add(Institutions.new())
 		"faith": await _faith()
 		"health": await _health()
+		"justice": await _justice()
 		"generations": await _generations()
 
 func _opinion() -> void:
@@ -305,6 +306,57 @@ func _burden(b: Dictionary) -> void:
 		for m in (["strengthen", "weaken", "fund", "leave"] if bool(p.member) else ["join"]):
 			acts.add_child(Panels.act("society.health_pact", {"method": m, "budget": 0.0004} if m == "fund" else {"method": m}, Kit.t("choice.health_pact.method." + m)))
 		add(acts)
+
+func _justice() -> void:
+	var s: Variant = await get_data("society.prisons")
+	if s == null:
+		return
+	var many := func(x: Variant) -> String: return _people(float(x) / 1000.0)
+	add(Kit.flow([
+		Kit.stat(Kit.t("ui.justice.inmates"), many.call(s.inmates), Look.TEXT, "", "prisoners"),
+		Kit.stat(Kit.t("ui.justice.rate"), I18n.num(float(s.rate), 0), Look.TEXT, "", "prisoners"),
+		Kit.stat(Kit.t("ui.justice.places"), many.call(s.capacity), Look.TEXT, "", "prison_crowding"),
+		Kit.stat(Kit.t("ui.justice.crowding"), _pct(s.crowding), Look.score(4.0 * (1.0 - maxf(float(s.crowding), 1.0))), "", "prison_crowding"),
+		Kit.stat(Kit.t("ui.justice.cost"), I18n.local(s.cost, Game.country), Look.TEXT, "", "prison_cost"),
+		Kit.stat(Kit.t("ui.justice.term"), Kit.t("ui.justice.months", {"n": I18n.num(float(s.stay), 1)}), Look.TEXT, "", "prison_term"),
+		Kit.stat(Kit.t("ui.justice.reoffend"), _pct(s.reoffend), Look.TEXT, "", "reoffending"),
+	], 26))
+	add(Kit.dim(Kit.t("ui.justice.flow", {"a": many.call(s.entered), "b": many.call(s.left)}), 14))
+	if absf(float(s.crime_effect)) >= 0.005:
+		add(Kit.para(Kit.t("ui.justice.effect_more" if float(s.crime_effect) < 0.0 else "ui.justice.effect_less", {"n": _pct(absf(float(s.crime_effect)), 1)}), 15))
+	if int(s.riots) > 0:
+		add(Kit.para(Kit.t("ui.justice.riots", {"n": int(s.riots), "date": I18n.date(int(s.riot))}), 15, Look.RED))
+	if int(s.named) > 0:
+		add(Kit.dim(Kit.t("ui.justice.named", {"n": int(s.named)}), 14))
+	section(Kit.t("ui.justice.by_cause"))
+	add(Kit.dim(Kit.t("ui.justice.by_cause.about", {"n": _pct(s.remand)}), 14))
+	for x in s.causes:
+		var term := Kit.t("ui.justice.months", {"n": I18n.num(float(x.months), 0)}) if float(x.months) > 0.0 else ""
+		add(Kit.row([Kit.wide(Kit.text(Kit.t("freed." + str(x.id)), 15), 1.6), Kit.bar(float(x.inmates) / maxf(float(s.inmates), 1.0), Look.AMBER), Kit.fixed(Kit.number(many.call(x.inmates), Look.TEXT, 14), 90), Kit.fixed(Kit.number(term, Look.TEXT_DIM, 13), 80)]))
+	section(Kit.t("ui.justice.amnesty"))
+	add(Kit.dim(Kit.t("ui.justice.amnesty.about"), 14))
+	var draft := Kit.col(6)
+	var rows: Array = []
+	for x in s.options:
+		if float(x.share) < 0.0005:
+			continue
+		var name := Kit.t("freed." + str(x.who))
+		if int(x.months) > 0:
+			name += ", " + Kit.t("ui.justice.short", {"n": int(x.months)})
+		var act: Control = Kit.text("")
+		if Game.can_act():
+			if bool(x.by_law):
+				act = Kit.flow([Panels.act("society.amnesty", {"who": x.who, "months": int(x.months), "share": floorf(1000.0 * float(s.pardon_limit) / float(x.share)) / 1000.0}, Kit.t("ui.justice.pardon")), _bill(x, name, draft)], 4)
+			else:
+				act = Panels.act("society.amnesty", {"who": x.who, "months": int(x.months), "share": 1.0}, Kit.t("ui.justice.release"))
+		rows.append([Kit.text(name, 15), Kit.number(many.call(x.freed), Look.TEXT, 14), Kit.number(_shift(float(x.crime)), Look.score(-5.0 * float(x.crime)), 14), act])
+	add(Kit.table([Kit.t("ui.justice.amnesty.head.who"), Kit.t("ui.justice.amnesty.head.freed"), Kit.t("ui.justice.amnesty.head.crime"), ""], rows, [1.8, 0.9, 0.8, 1.6]))
+	add(draft)
+
+func _bill(x: Dictionary, name: String, out: Control) -> Button:
+	return Kit.button(Kit.t("ui.justice.bill"), func() -> void:
+		Kit.clear(out)
+		out.add_child(LawVote.create({"title": Kit.t("ui.justice.amnesty") + ": " + name, "text": "", "ops": [{"op": "amnesty", "who": x.who, "share": 1.0, "months": int(x.months)}], "changes": []})))
 
 func _shift(x: float) -> String:
 	return Kit.signed(x) + "%"

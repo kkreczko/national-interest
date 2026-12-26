@@ -6,7 +6,7 @@ const FIELDS: &[(&str, &str)] = &[
     ("firm", "integer"), ("compensation", "number"), ("share", "number"), ("name", "string"), ("kind", "string"), ("target", "string"), ("budget", "number"), ("months", "integer"), ("regime", "string"), ("party", "integer"),
     ("institution", "string"), ("provider", "string"), ("funding", "string"), ("access", "string"), ("scope", "number"), ("rule", "string"), ("subject", "string"), ("label", "string"), ("penalty", "string"), ("enforcement", "number"), ("base", "string"), ("who", "string"), ("amount", "number"), ("condition", "string"), ("matter", "string"), ("level", "string"), ("min", "number"), ("max", "number"),
 ];
-pub const OPS: [&str; 22] = ["set_policy", "tariff", "embargo", "export_ban", "border", "subsidy", "good_legality", "price_control", "nationalize", "privatize", "program", "cancel_program", "change_regime", "term_length", "ban_party", "institution", "industry_rule", "ban", "levy", "benefit", "limit", "declaration"];
+pub const OPS: [&str; 23] = ["set_policy", "tariff", "embargo", "export_ban", "border", "subsidy", "good_legality", "price_control", "nationalize", "privatize", "program", "cancel_program", "change_regime", "term_length", "ban_party", "institution", "industry_rule", "ban", "levy", "benefit", "limit", "declaration", "amnesty"];
 pub const REGIMES: [Regime; 9] = [Regime::Parliamentary, Regime::SemiPresidential, Regime::Presidential, Regime::ConstitutionalMonarchy, Regime::AbsoluteMonarchy, Regime::OneParty, Regime::Theocracy, Regime::Junta, Regime::Autocracy];
 
 pub fn law_schema(data: &GameData) -> Value {
@@ -81,6 +81,7 @@ pub fn parse_op(v: &Value) -> Result<LawOp, String> {
         "benefit" => LawOp::Benefit { who: need_text("who")?, label: text("label").unwrap_or_default(), amount: num("amount").unwrap_or(0.0), condition: text("condition").unwrap_or_default() },
         "limit" => LawOp::Limit { matter: need_text("matter")?, label: text("label").unwrap_or_default(), who: text("who").unwrap_or_default(), min: num("min"), max: num("max"), on: flag("on", true), months: num("months").unwrap_or(0.0) as i32 },
         "declaration" => LawOp::Declaration { matter: need_text("matter")?, label: text("label").unwrap_or_default(), on: flag("on", true) },
+        "amnesty" => LawOp::Amnesty { who: text("who").unwrap_or("all".into()), share: num("share").unwrap_or(1.0), months: num("months").unwrap_or(0.0) as i32 },
         o => return Err(format!("unknown operation “{o}”")),
     })
 }
@@ -248,6 +249,7 @@ pub fn describe_ops_for(w: &World, data: &GameData, c: Option<CountryId>, lang: 
             fill(key, &[("x", what(op)), ("v", min.or(*max).map_or(String::new(), show)), ("later", later(*months))])
         }
         LawOp::Declaration { on, .. } => fill(if *on { "law.op.declaration" } else { "law.op.declaration_off" }, &[("x", what(op))]),
+        LawOp::Amnesty { who, share, months } => fill(match (*share < 0.995, *months > 0) { (false, false) => "law.op.amnesty", (true, false) => "law.op.amnesty_share", (false, true) => "law.op.amnesty_short", _ => "law.op.amnesty_both" }, &[("who", word(format!("freed.{who}"))), ("share", pct(*share)), ("months", months.to_string())]),
         LawOp::ChangeRegime { regime } => fill("law.op.change_regime", &[("regime", data.text(lang, &format!("regime.{}", regime_id(*regime))).to_string())]),
         LawOp::TermLength { months } => fill("law.op.term_length", &[("months", months.to_string())]),
         LawOp::BanParty { party, on } => fill(if *on { "law.op.ban_party" } else { "law.op.ban_party_off" }, &[("party", c.map_or_else(|| party.to_string(), |c| w.name(data, EntityRef::Party(c, *party), lang)))]),
@@ -279,7 +281,7 @@ pub fn size(c: &Country, data: &GameData, ops: &[LawOp]) -> f64 {
         LawOp::IndustryRule { rule, compensation, .. } => match rule { Rule::State | Rule::Monopoly => 0.5 + 0.5 * (1.0 - compensation), Rule::Closed => 0.6, Rule::Private => 0.35, Rule::Normal => 0.1, _ => 0.2 },
         LawOp::Ban { subject, penalty, .. } => 0.15 + 0.45 * data.book.matter("ban", subject).map_or(0.5, |m| m.demand) + 0.2 * (penalty.weight() - 0.35).max(0.0),
         LawOp::Limit { matter, .. } => data.book.matter("limit", matter).map_or(0.2, |m| 0.08 + 0.35 * axis_norm(&m.axes)),
-        LawOp::Levy { .. } | LawOp::Benefit { .. } => 0.1, LawOp::Declaration { .. } => 0.04,
+        LawOp::Levy { .. } | LawOp::Benefit { .. } => 0.1, LawOp::Declaration { .. } => 0.04, LawOp::Amnesty { who, share, months } => { let x = &c.society.prisons; let (held, wait) = x.touched(who, *share, *months); 0.08 + 0.5 * (held.iter().chain(&wait).sum::<f64>() / x.total().max(1e-9)).min(1.0) }
     }).sum();
     let shock = reform::outlooks(c, data, ops);
     let other = other + reform::chaos(&shock) * 1.2 + (shock.yearly.abs() / c.econ.m.gdp.max(1.0) * 14.0).min(0.9);

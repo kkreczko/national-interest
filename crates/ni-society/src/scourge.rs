@@ -72,7 +72,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, a: &Around, now: Date, gifts: f64, ende
     let births = c.regions.iter().map(|r| r.pop.births_y).sum::<f64>() / people;
     let old = c.regions.iter().map(|r| r.pop.aged(65, 85)).sum::<f64>() / people;
     let (rules, doubt) = (c.institutions.effect("vaccines"), c.society.response.doubt);
-    let lock = c.society.response.lockdown;
+    let (lock, cells) = (c.society.response.lockdown, crate::prison::germs(c));
     let strike = (1.0 + 0.12 * (a.warming - 1.3)).clamp(0.6, 1.4);
     let mut rng = ctx.rng("society.known", c.id.0 as u64);
     let b = &c.society.ills.body;
@@ -88,7 +88,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, a: &Around, now: Date, gifts: f64, ende
             TB => {
                 let aim = (s.cover0 * care.powf(0.6) + 0.3 * effort[d]).clamp(0.05, 0.97);
                 s.cover += (aim - s.cover) / 24.0;
-                let goal = s.level0 * poor.powf(0.8) * (1.0 + 1.5 * moved + 0.6 * starving) * (s.cover0.max(0.1) / s.cover.max(0.05)).powf(0.6) * (1.0 - 0.35 * effort[d]) * (1.0 + 0.3 * (resist - 0.2));
+                let goal = s.level0 * cells * poor.powf(0.8) * (1.0 + 1.5 * moved + 0.6 * starving) * (s.cover0.max(0.1) / s.cover.max(0.05)).powf(0.6) * (1.0 - 0.35 * effort[d]) * (1.0 + 0.3 * (resist - 0.2));
                 s.level += (goal - s.level) / 84.0;
                 (s.level, s.level * (s.cover * (0.035 + 0.05 * resist) + (1.0 - s.cover) * 0.35))
             }

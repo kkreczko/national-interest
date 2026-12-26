@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 
 pub type Figures = BTreeMap<String, f64>;
 
-pub const VIEWS: [&str; 10] = ["economy.overview", "economy.budget", "economy.shadow", "economy.housing", "economy.finance", "society.overview", "society.population", "society.health", "politics.government", "politics.parties"];
+pub const VIEWS: [&str; 11] = ["economy.overview", "economy.budget", "economy.shadow", "economy.housing", "economy.finance", "society.overview", "society.population", "society.health", "society.prisons", "politics.government", "politics.parties"];
 const SKIP: [&str; 9] = ["date", "year", "since", "id", "seed", "face", "person", "color", "next"];
 
 fn flatten(path: &str, v: &Value, depth: usize, out: &mut Figures) {

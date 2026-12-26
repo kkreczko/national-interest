@@ -9,6 +9,8 @@ pub mod hunger;
 mod ills;
 pub mod pact;
 pub mod plague;
+pub mod prison;
+pub mod amnesty;
 pub mod remedy;
 pub mod scourge;
 pub mod refuge;
@@ -22,9 +24,9 @@ use ni_core::{prelude::*, rayon::prelude::*};
 pub struct SocietySystem;
 
 pub(crate) struct P { ix: std::collections::BTreeMap<&'static str, PolicyId> }
-const USED: [&str; 45] = ["spend_education", "spend_health", "spend_police", "spend_housing", "spend_culture", "tuition_fees", "education_compulsory", "engineering_focus", "vocational_focus", "private_healthcare", "public_health", "retirement_age", "pension_level",
+const USED: [&str; 46] = ["spend_education", "spend_health", "spend_police", "spend_housing", "spend_culture", "tuition_fees", "education_compulsory", "engineering_focus", "vocational_focus", "private_healthcare", "public_health", "retirement_age", "pension_level",
     "unemployment_benefit", "child_benefit", "social_assistance", "minimum_wage", "press_freedom", "state_media", "propaganda", "assembly_rights", "surveillance", "internet_control", "police_powers", "sentencing", "drug_policy", "organized_crime_focus", "anticorruption",
-    "immigration", "integration_programs", "border_control", "gender_equality", "abortion_access", "union_rights", "gun_rights", "alcohol_control", "environment_regulation", "judicial_independence", "conscription", "working_week", "same_sex_rights", "religion_state", "minority_rights", "spend_intelligence", "public_wages"];
+    "immigration", "integration_programs", "border_control", "gender_equality", "abortion_access", "union_rights", "gun_rights", "alcohol_control", "environment_regulation", "judicial_independence", "conscription", "working_week", "same_sex_rights", "religion_state", "minority_rights", "spend_intelligence", "public_wages", "party_restrictions"];
 impl P {
     fn new(d: &GameData) -> Self { P { ix: USED.iter().map(|k| (*k, d.policy(k))).collect() } }
     pub fn get(&self, c: &Country, k: &str) -> f64 { c.policies[self.ix[k].i()] }
@@ -88,6 +90,7 @@ impl System for SocietySystem {
             out.extend(scourge::month(c, ctx, &around, now, gifts[i], &ended));
             let germs = scourge::germs(c);
             out.extend(ills::month(c, ctx, &p, now, at_war[i], germs, sky, &help[i]));
+            out.extend(prison::month(c, ctx, &p, now));
             cohorts::month(c, ctx.data, now, at_war[i], occupied[i], revolt[i]);
             opinion::month(c, ctx, &p, &hits[i], sway, at_war[i]);
             out.extend(unrest::month(c, ctx, &p, sway));
@@ -112,19 +115,21 @@ impl System for SocietySystem {
         all.extend(plague::defs());
         all.extend(care::defs());
         all.extend(refuge::defs());
+        all.extend(amnesty::defs());
         all
     }
-    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { match cmd.action.as_str() { x if care::ACTIONS.contains(&x) => care::preview(w, ctx, cmd), "society.clergy" | "society.sponsor" => faith::preview(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::preview(w, ctx, cmd), "society.refugees" => refuge::preview(w, ctx, cmd), _ => unrest::preview(w, ctx, cmd) } }
-    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { match cmd.action.as_str() { x if care::ACTIONS.contains(&x) => care::apply(w, ctx, cmd), "society.clergy" | "society.sponsor" => faith::apply(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::apply(w, ctx, cmd), "society.refugees" => refuge::apply(w, ctx, cmd), _ => unrest::apply(w, ctx, cmd) } }
+    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { match cmd.action.as_str() { x if care::ACTIONS.contains(&x) => care::preview(w, ctx, cmd), amnesty::ACTION => amnesty::preview(w, cmd), "society.clergy" | "society.sponsor" => faith::preview(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::preview(w, ctx, cmd), "society.refugees" => refuge::preview(w, ctx, cmd), _ => unrest::preview(w, ctx, cmd) } }
+    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { match cmd.action.as_str() { x if care::ACTIONS.contains(&x) => care::apply(w, ctx, cmd), amnesty::ACTION => amnesty::apply(w, cmd), "society.clergy" | "society.sponsor" => faith::apply(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::apply(w, ctx, cmd), "society.refugees" => refuge::apply(w, ctx, cmd), _ => unrest::apply(w, ctx, cmd) } }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> {
         let mut all = unrest::candidates(w, actor);
         all.extend(faith::candidates(w, ctx, actor));
         all.extend(plague::candidates(w, ctx, actor));
         all.extend(care::candidates(w, actor));
+        all.extend(amnesty::candidates(w, actor));
         all.extend(refuge::candidates(w, ctx, actor));
         all
     }
-    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { card::card(w, ctx, ask) }
+    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { amnesty::card(w, ask).or_else(|| card::card(w, ctx, ask)) }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { opinion::exposure(w, ctx, actor, ops) }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
         let c = params["country"].as_str().and_then(|k| ctx.data.find_country(k)).or_else(|| params["country"].as_u64().filter(|i| (*i as usize) < w.countries.len()).map(|i| CountryId(i as u16))).or(v.country);
@@ -134,8 +139,9 @@ impl System for SocietySystem {
             ("faith", Some(c)) => Ok(faith::overview(w, ctx, w.country(c), v)),
             ("health", Some(c)) => Ok(plague::overview(w, ctx, w.country(c), v)),
             ("generations", Some(c)) => Ok(cohorts::overview(w, ctx, w.country(c))),
+            ("prisons", Some(c)) => Ok(amnesty::view(w, w.country(c))),
             ("refuge", Some(c)) => Ok(refuge::overview(w, ctx, w.country(c))),
-            ("overview" | "population" | "faith" | "health" | "generations" | "refuge", None) => Err("choose a country".into()),
+            ("overview" | "population" | "faith" | "health" | "generations" | "prisons" | "refuge", None) => Err("choose a country".into()),
             _ => return None,
         })
     }

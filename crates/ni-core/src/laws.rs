@@ -1,4 +1,4 @@
-use crate::{data::GameData, ids::*, model::{Access, Bar, BorderOrder, Date, Funding, Ownership, Penalty, Phase, Provider, Regime, Rule, World}, statute};
+use crate::{args, data::GameData, ids::*, model::{Access, Bar, BorderOrder, Date, Event, FREED, Funding, LifeStatus, Ownership, Penalty, Phase, Provider, Regime, Rule, World}, statute};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -26,10 +26,12 @@ pub enum LawOp {
     Benefit { who: String, #[serde(default)] label: String, #[serde(default)] amount: f64, #[serde(default)] condition: String },
     Limit { matter: String, #[serde(default)] label: String, #[serde(default)] who: String, #[serde(default)] min: Option<f64>, #[serde(default)] max: Option<f64>, #[serde(default = "yes")] on: bool, #[serde(default)] months: i32 },
     Declaration { matter: String, #[serde(default)] label: String, #[serde(default = "yes")] on: bool },
+    Amnesty { #[serde(default = "everyone")] who: String, #[serde(default = "whole")] share: f64, #[serde(default)] months: i32 },
 }
 fn yes() -> bool { true }
 fn half() -> f64 { 0.5 }
 fn whole() -> f64 { 1.0 }
+fn everyone() -> String { "all".into() }
 pub const CONDITIONS: [&str; 7] = ["", "work", "school", "children", "poor", "vaccinated", "resident"];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -77,6 +79,7 @@ pub fn validate(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Resu
             LawOp::Benefit { who, label, amount, condition } => { brick("benefit", who)?; short(label); *amount = finite(*amount, 0.0, 1e6)?; if !CONDITIONS.contains(&condition.as_str()) { return Err(format!("unknown condition {condition}")); } }
             LawOp::Limit { matter, label, who, min, max, months, .. } => { brick("limit", matter)?; short(label); short(who); for x in [min, max].into_iter().flatten() { *x = finite(*x, 0.0, 1e12)?; } span(months); }
             LawOp::Declaration { matter, label, .. } => { brick("declaration", matter)?; short(label); }
+            LawOp::Amnesty { who, share, months } => { if !FREED.contains(&who.as_str()) { return Err(format!("unknown group of prisoners {who}")); } *share = finite(*share, 0.0, 1.0)?; *months = (*months).clamp(0, 480); }
         }
         Ok(op)
     }).collect::<Result<_, String>>()?;
@@ -119,6 +122,7 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
                 i.now = statute::change(old, op);
                 if i.now != old { i.before = Some(old); i.since = date; i.until = (*months > 0).then(|| date.plus(*months)); i.cause = Some(cause); }
             },
+            LawOp::Amnesty { .. } => {}
             LawOp::Nationalize { .. } | LawOp::Privatize { .. } => co.pending_ops.push((op.clone(), cause)),
             LawOp::ChangeRegime { regime } => { undo.push(LawOp::ChangeRegime { regime: co.politics.regime }); co.politics.regime = *regime; }
             LawOp::TermLength { months } => { undo.push(LawOp::TermLength { months: co.politics.term_months }); co.politics.term_months = *months; }
@@ -157,6 +161,24 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
         let LawOp::Border { country, matter, level, rate, quota } = op else { continue };
         if let Ok(o) = w.border_law(data, c, country.as_deref(), matter, level, *rate, *quota) { if o.level != Bar::Open || w.borders.get(o.by, o.on, o.matter).is_some() { w.order_border(BorderOrder { cause: Some(cause), ..o }, "law"); } }
     }
+    for op in ops { if let LawOp::Amnesty { who, share, months } = op { amnesty(w, c, who, *share, *months, cause); } }
     undo.reverse();
     undo
+}
+
+pub fn amnesty(w: &mut World, c: CountryId, who: &str, share: f64, months: i32, cause: CauseId) -> f64 {
+    let now = w.date;
+    let home = EntityRef::Country(c);
+    let people = w.country(c).population();
+    let before = w.country(c).society.prisons.total();
+    let freed = w.country_mut(c).society.prisons.free(who, share, months, now);
+    let named: Vec<PersonId> = if (who == "political" || who == "all" && months == 0) && share > 0.5 { w.people.iter().filter(|p| p.country == c && p.status == LifeStatus::Arrested).map(|p| p.id).collect() } else { vec![] };
+    for id in &named { w.person_mut(*id).status = LifeStatus::Active; }
+    let part = freed / before.max(1e-9);
+    if freed > 1e-9 {
+        let mut e = Event::new("society.amnesty", 26.0 + 40.0 * part.min(1.0)).country(c).entity(home).cause(cause).args(args! {"country" => home, "who" => format!("#freed.{who}"), "freed" => (freed * people / 100.0).round(), "share" => (part * 100.0).round()});
+        if let Some(id) = named.first() { e = e.entity(EntityRef::Person(*id)); }
+        w.emit(e);
+    }
+    freed
 }
