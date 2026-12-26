@@ -34,6 +34,11 @@ fn the_start_agrees_with_the_record_and_holds() {
     far.sort_by(|a, b| b.0.abs().total_cmp(&a.0.abs()));
     println!("largest drift in ten calm years: {:?}", &far[..6]);
     assert!(far.iter().filter(|x| x.0.abs() > 0.35).count() < first.len() / 20, "{:?}", &far[..10]);
+    months(&mut e, 360);
+    let mut now: Vec<(f64, String)> = first.iter().map(|(k, rate)| (c(&e, k).society.prisons.total() / rate, k.clone())).collect();
+    now.sort_by(|a, b| a.0.total_cmp(&b.0));
+    println!("after forty years: lowest {:?}, highest {:?}", &now[..4], &now[now.len() - 4..]);
+    assert!(now[0].0 > 0.3 && now[now.len() - 1].0 < 3.0);
 }
 
 #[test]

@@ -1,6 +1,6 @@
 use crate::P;
 use ni_core::prelude::*;
-use std::{collections::BTreeMap, sync::OnceLock};
+use std::collections::BTreeMap;
 use EntityRef as E;
 
 const WEIGHT: [f64; 4] = [2.74, 1.0, 1.0, 1.0];
@@ -14,8 +14,7 @@ const BUILD: f64 = 3.0;
 
 struct Book { starts: BTreeMap<i32, BTreeMap<String, Vec<f64>>> }
 fn book(d: &GameData) -> &'static Book {
-    static B: OnceLock<Book> = OnceLock::new();
-    B.get_or_init(|| {
+    d.table(|d| {
         let v = d.extra("society/prisons.json").unwrap_or_default();
         Book { starts: v["starts"].as_object().into_iter().flatten().filter_map(|(y, t)| Some((y.parse().ok()?, serde_json::from_value(t.clone()).ok()?))).collect() }
     })
@@ -66,10 +65,9 @@ fn init(c: &mut Country, d: &GameData, p: &P, now: Date, luck: f64) {
     x.held[POLITICAL] = repression(c, p);
     x.start = now_at(c, p).into_iter().map(|(k, v)| (k.to_string(), v)).collect();
     for (k, v) in [("total", x.total()), ("dangerous", x.dangerous()), ("crowd", crowd), ("room", x.room), ("entered", entered), ("loose", loose), ("money", p.get(c, "spend_police")), ("term", x.term0.iter().sum())] { x.start.insert(k.into(), v); }
-    x.strain = luck * strained(&x, 0.0).min(0.95);
+    x.strain = luck * x.tension().min(0.95);
     c.society.prisons = x;
 }
-fn strained(x: &Prisons, starved: f64) -> f64 { 2.0 * (x.crowd() - 1.0).max(0.0) + 4.0 * (x.crowd() - x.at("crowd").max(1.0)).max(0.0) + 5.0 * starved }
 
 pub fn temptation(c: &Country) -> f64 {
     let x = &c.society.prisons;
@@ -147,7 +145,7 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> 
     x.due = cost(x) * gdp;
     let bill = (x.due - x.price * x.at("total") * 1e-5 * gdp) / 12.0 + fresh_room * 1e-5 * BUILD * x.price * gdp;
 
-    let push = strained(x, starved);
+    let push = x.tension() + 5.0 * starved;
     x.strain += 0.01 * (push - x.strain);
     let mut riot = None;
     if x.strain > 1.0 && x.total() > 1.0 {

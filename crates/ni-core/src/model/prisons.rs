@@ -42,6 +42,7 @@ impl Prisons {
     pub fn cause(&self, k: usize) -> f64 { self.held[k] + self.wait[k] }
     pub fn remand(&self) -> f64 { self.wait.iter().sum() }
     pub fn crowd(&self) -> f64 { if self.room > 1e-9 { self.total() / self.room } else { 0.0 } }
+    pub fn tension(&self) -> f64 { 2.0 * (self.crowd() - 1.0).max(0.0) + 4.0 * (self.crowd() - self.at("crowd").max(1.0)).max(0.0) }
     pub fn at(&self, k: &str) -> f64 { self.start.get(k).copied().unwrap_or(0.0) }
     pub fn dangerous(&self) -> f64 { (0..5).map(|k| self.cause(k) * HARM[k]).sum() }
     pub fn blend(&mut self, o: &Prisons, k: f64) {

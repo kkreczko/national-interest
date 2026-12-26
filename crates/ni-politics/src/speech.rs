@@ -474,7 +474,7 @@ impl Ear<'_> {
     fn pardon(&self, cl: &Clause) -> Option<Vec<LawOp>> {
         let spared = cl.is(PARDON) && !cl.is("podat|tax$|taxes$|rebel|partyzant|separat|migra|imigra|uchodz|refugee|zus$|dlug|debt") || cl.is(LETOUT) && cl.is(INMATE) && { let at = |say: &str| cl.ws.iter().position(|w| any(std::slice::from_ref(w), say)); cl.is("wiezn|skazan|osadzon|inmate|prisoner|convict") || at("uwoln|zwolnic$|zwolnij|wypusc|wypuszcz|release|free|let$").is_some_and(|i| at(INMATE).is_none_or(|j| i < j)) };
         if !spared || cl.is("jencow|jency|prisoners war") || cl.is("nie$|not$|never$|no$|zakaz|koniec$|end$|stop$|ban$") { return None; }
-        let kinds = [("violent", "przemoc|zabojc|zabojst|morder|rozboj|pobic|violen|murder|killer|robber|assault"), ("property", "kradziez|zlodziej|wlaman|majatk|oszust|mieni|theft|thie|burgl|property|fraud"), ("drugs", "narkot|drug|marihuan|marijuana|cannabis"), ("political", "polityczn|political|opozyc|opposition|dysydent|dissident|sumieni|conscience")];
+        let kinds = [("violent", "przemoc|zabojc|zabojst|morder|rozboj|pobic|violen|murder|killer|robber|assault"), ("property", "kradziez|zlodzie|wlaman|majatk|oszust|mieni|theft|thie|burgl|property|fraud"), ("drugs", "narkot|drug|marihuan|marijuana|cannabis"), ("political", "polityczn|political|opozyc|opposition|dysydent|dissident|sumieni|conscience")];
         let mild = cl.is("bez przemoc|nonviolent|non violent|without violen");
         let except = cl.is("oprocz|wyjatk|poza$|except|excluding|but$|apart");
         let named: Vec<&str> = kinds.iter().filter(|x| cl.is(x.1) && !(mild && x.0 == "violent")).map(|x| x.0).collect();

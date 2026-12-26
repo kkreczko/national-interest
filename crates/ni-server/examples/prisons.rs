@@ -6,7 +6,7 @@ const PLACEBO: &str = "Declare a new national holiday.";
 fn quant(v: &mut [f64], q: f64) -> f64 { v.sort_by(f64::total_cmp); v[((v.len() - 1) as f64 * q).round() as usize] }
 
 fn long(data: Arc<GameData>, seed: u64, years: i32) {
-    let mut e = ni_server::new_engine(data, seed, "en");
+    let mut e = ni_server::new_engine(data.clone(), seed, "en");
     e.step_month(&[]);
     let big = |e: &Engine| -> Vec<(String, f64, f64, f64, u32)> { e.world.countries.iter().filter(|c| c.alive() && c.population() > 1000.0).map(|c| { let x = &c.society.prisons; (c.iso3.clone(), x.total(), x.crowd(), c.society.crime, x.riots) }).collect() };
     let first = big(&e);
@@ -34,6 +34,17 @@ fn long(data: Arc<GameData>, seed: u64, years: i32) {
     let last = big(&e);
     let mut far: Vec<(f64, String)> = first.iter().filter_map(|a| last.iter().find(|b| b.0 == a.0).map(|b| ((b.1 / a.1).ln(), format!("{} {:.0}→{:.0} (crime {:.2}→{:.2}, occupancy {:.2}→{:.2}, riots {})", a.0, a.1, b.1, a.3, b.3, a.2, b.2, b.4)))).collect();
     far.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut change: Vec<f64> = far.iter().map(|x| x.0.exp()).collect();
+    println!("rate against the start: p5 {:.2} p25 {:.2} median {:.2} p75 {:.2} p95 {:.2} max {:.2}", quant(&mut change, 0.05), quant(&mut change, 0.25), quant(&mut change, 0.5), quant(&mut change, 0.75), quant(&mut change, 0.95), quant(&mut change, 1.0));
+    let harsh = data.policy("sentencing");
+    let money = data.policy("spend_police");
+    let mut why: [Vec<f64>; 5] = Default::default();
+    for c in e.world.countries.iter().filter(|c| c.alive() && c.population() > 1000.0) {
+        let x = &c.society.prisons;
+        let row = [c.society.crime / x.at("crime"), x.entered / x.at("entered"), (1.3 * (c.policy(harsh) - x.at("harsh"))).exp(), c.policy(money) / x.at("money").max(1e-9), x.term[0] / x.term0[0]];
+        for (v, y) in why.iter_mut().zip(row) { v.push(y); }
+    }
+    for (name, v) in ["crime", "entries", "readiness to use custody", "police money", "terms"].iter().zip(&mut why) { println!("{name} against the start: p25 {:.2} median {:.2} p75 {:.2}", quant(v, 0.25), quant(v, 0.5), quant(v, 0.75)); }
     println!("fell most: {:#?}", far.iter().take(6).map(|x| &x.1).collect::<Vec<_>>());
     println!("rose most: {:#?}", far.iter().rev().take(6).map(|x| &x.1).collect::<Vec<_>>());
 }
@@ -44,7 +55,7 @@ fn laws(data: Arc<GameData>, months: i32, seeds: &[u64], isos: &[&str], texts: &
         let mut e = ni_server::new_engine(data.clone(), seed, "en");
         for _ in 0..3 { e.step_month(&[]); }
         if let Some(t) = text { for c in &states { let (points, _) = ni_server::programme::enact(&mut e, *c, t).expect("law"); println!("  seed {seed}, {}: {t} -> {}", e.world.country(*c).iso3, points.iter().map(|p| p["done"].to_string()).collect::<String>().chars().take(160).collect::<String>()); } }
-        let read = |e: &Engine| states.iter().map(|c| { let c = e.world.country(*c); [c.society.crime, c.society.prisons.total(), c.society.prisons.due / c.econ.m.gdp, c.politics.approval, c.econ.m.unemployment] }).collect::<Vec<_>>();
+        let read = |e: &Engine| states.iter().map(|c| { let c = e.world.country(*c); [c.society.crime, c.society.prisons.total(), c.society.prisons.due / c.econ.m.gdp, c.politics.approval, c.econ.m.unemployment, c.policy(data.policy("sentencing")), c.policy(data.policy("spend_police")), c.society.prisons.amnesty.map_or(0.0, |d| f64::from(d.0)), c.politics.government.since.0.into()] }).collect::<Vec<_>>();
         let mut path = vec![];
         for m in 1..=months { e.step_month(&[]); if m == 1 || m == 6 || m % 12 == 0 { path.push((m, read(&e))); } }
         path
@@ -53,7 +64,7 @@ fn laws(data: Arc<GameData>, months: i32, seeds: &[u64], isos: &[&str], texts: &
         let base = run(*s, None);
         for t in std::iter::once(PLACEBO).chain(texts.iter().map(String::as_str)) {
             let with = run(*s, Some(t));
-            for (i, k) in isos.iter().enumerate() { for ((m, a), (_, b)) in base.iter().zip(&with) { let r = |q: usize| 100.0 * (b[i][q] / a[i][q] - 1.0); println!("    {k} month {m}: crime {:+.2}%, inmates {:+.1}%, cost {:+.1}%, approval {:+.2}%, unemployment {:+.2}%", r(0), r(1), r(2), r(3), r(4)); } }
+            for (i, k) in isos.iter().enumerate() { for ((m, a), (_, b)) in base.iter().zip(&with) { let r = |q: usize| 100.0 * (b[i][q] / a[i][q] - 1.0); println!("    {k} month {m}: crime {:+.2}%, inmates {:+.1}%, cost {:+.1}%, approval {:+.2}%, unemployment {:+.2}%; sentencing {:.2}→{:.2}, police money {:.4}→{:.4}, last amnesty {}→{}, government since {}→{}", r(0), r(1), r(2), r(3), r(4), a[i][5], b[i][5], a[i][6], b[i][6], a[i][7], b[i][7], a[i][8], b[i][8]); } }
         }
     }
 }
