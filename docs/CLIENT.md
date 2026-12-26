@@ -50,7 +50,7 @@
 
 ## Battle view and military map
 
-- `ui/battle/view.gd`: full-screen view of one battle. Opened by `Game.open_panel.emit("battle", {"battle": id})`, from the Battles tab, from a marker on the map and from the `alert.gd` card. The 3D map is switched off while the view is open.
+- `ui/battle/view.gd`: full-screen view of one battle. Opened by `Game.open_panel.emit("battle", {"battle": id})`, from the Battles tab, from a marker on the map and from the inbox. The 3D map is switched off while the view is open.
 - `ui/battle/field.gd`: the whole field in one node drawn in `_draw`, with the terrain in `ground.gdshader`. Positions between steps are interpolated by `id`; the server is asked only after a step or an order.
 - `symbols.gd` draws staff symbols, `summary.gd` the result card. Own troops are blue, the enemy red; in a preview the attacker is red.
 - Orders and time buttons are visible only to the side commanding the battle. An observer, the editor and the commander's ally get the preview only. When own units are selected, only they receive the order (artillery: only the selected batteries).
@@ -63,12 +63,21 @@
 
 ## Who runs what
 
-- `ui/panels/reins.gd`: three tabs of the cabinet panel. `reins` (fields, holders, settings, pins, priorities, instructions, capital kept back), `matters` (what needs the leader), `report` (what each holder did in a month and why). Texts: `i18n/{pl,en}/cabinet.json`, errors `i18n/errors/cabinet.json`.
+- `ui/panels/reins.gd`: three tabs of the cabinet panel. `reins` (fields, holders, settings, pins, priorities, instructions, capital kept back), `matters` (`ui/inbox/list.gd`), `report` (what each holder did in a month and why). Texts: `i18n/{pl,en}/cabinet.json`, errors `i18n/errors/cabinet.json`.
 - Screenshots: `NI_TURNS=6 NI_ONLY=cabinet/reins,cabinet/matters,cabinet/report` with the scene `dev/shots.tscn`.
+
+## The inbox
+
+- `ui/inbox/inbox.gd` (`Inbox`, `hud.inbox`): asks for `cabinet.inbox` after every refresh, shows up to three corner notices and a tray line with the number of matters. `urgent()` is what opens a window after a turn, `pressing()` is what must be asked about before the next one.
+- `window.gd` (`CallWindow`) goes through a list of matters one by one. "Decide later" puts a matter back in the corner until the turn is ended; if its deadline falls within that turn, the window returns and names what will happen without an answer.
+- `sheet.gd` (`CallSheet`) draws one matter: who asks, why, the answers with their price, winners and losers, advice, the way to the person or the room, the deadline.
+- `list.gd` (`CallList`) is the matters tab of the cabinet panel, with the setting of each class.
+- Every way of ending a turn goes through `Game.open_panel.emit("end_turn", {})`. A single matter opens with `Game.open_panel.emit("inbox", {"call": id})`.
+- Sound: a matter that has just come plays `matter.<class>`. Texts: `i18n/{pl,en}/inbox.json`.
 
 ## Crisis staff and rollouts
 
-- `ui/crisis/view.gd`: the full-screen situation room. It is opened by `Game.open_panel.emit("crisis", {})`, by the `alert.gd` card under the top bar, and by the end of a turn if a crisis has just begun. It asks only for `crisis.current` and redraws the whole state after every action.
+- `ui/crisis/view.gd`: the full-screen situation room. It is opened by `Game.open_panel.emit("crisis", {})` and from the inbox. It asks only for `crisis.current` and redraws the whole state after every action.
 - `chart.gd` draws a staff map from `map/map.json` (coast, borders, roads, cities) around the region `place`; it reads the file once, in the background. `dial.gd` is the clock, `odds.gd` the bar showing the chance as a range.
 - The rollout tab and the health and succession tab are in `ui/panels/cabinet.gd`. Texts: `i18n/{pl,en}/crisis.json`.
 - Screenshots: `NI_MODE=editor NI_DO='[{"action":"crisis.launch","params":{"kind":"hostages"}}]' NI_ONLY=crisis` with the scene `dev/shots.tscn`. `NI_SIZE=1600x900` forces the window size, `NI_MAP=1` loads the map behind the panels, `NI_WAIT=3` waits that many seconds before each screenshot.

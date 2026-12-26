@@ -212,14 +212,10 @@ fn the_president_can_be_talked_round_for_a_price() {
     p.presidency.as_mut().unwrap().veto_override = 1.1;
     p.powers.feud = 0.3;
     let b = stuck(&mut e, c, Step::Signature);
-    match e.preview(&Command::new(c, Source::Player, "politics.persuade", json!({"bill": b}))) {
-        Ok(p) => {
-            assert!(p.cost.capital < 22.0);
-            act(&mut e, c, "cabinet.decide", json!({"call": format!("bill:{b}:desk"), "reply": "persuade"}));
-            months(&mut e, 1);
-            let x = e.world.country(c).politics.bills.iter().find(|x| x.id == b).unwrap().clone();
-            assert_eq!((x.stage, x.path.signed), (BillStage::Passed, Some(true)), "{:?}", x.path);
-        }
-        Err(x) => assert!(x.contains("too far"), "{x}"),
-    }
+    let price = e.preview(&Command::new(c, Source::Player, "politics.persuade", json!({"bill": b}))).expect("the president listens").cost.capital;
+    assert!(price > 0.0 && price < 22.0, "{price}");
+    act(&mut e, c, "cabinet.decide", json!({"call": format!("bill:{b}:desk"), "reply": "persuade"}));
+    months(&mut e, 1);
+    let x = e.world.country(c).politics.bills.iter().find(|x| x.id == b).unwrap().clone();
+    assert_eq!((x.stage, x.path.signed), (BillStage::Passed, Some(true)), "{:?}", x.path);
 }

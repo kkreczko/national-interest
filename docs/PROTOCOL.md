@@ -37,7 +37,7 @@ Module methods have the form `<module>.<method>`; every module adds its own sect
 | `lab.start {plan}`, `lab.status`, `lab.cancel`, `lab.list`, `lab.report {name}`, `lab.remove {name}` | | experiments, see “Interventions” |
 | `compare.start {countries, seeds, years, start?}`, `compare.report` | | algorithm against model |
 
-Notifications: `lab`, `game`, `players`, `turn {done,total}`, `turn_end {stopped_by}`, `press {key}`, `chat`, `ai_log`, `compare`, `error`. When a turn breaks down the server restores the last autosave, sends `error` and then an ordinary `turn_end`.
+Notifications: `lab`, `game`, `players`, `turn {done,total}`, `turn_end {stopped_by, call}` (`call` is the id of a matter that stopped a turn of several months, see the inbox), `press {key}`, `chat`, `ai_log`, `compare`, `error`. When a turn breaks down the server restores the last autosave, sends `error` and then an ordinary `turn_end`.
 The start year of a game is in `meta.start` of the status and in the save; a save without this field dates from 2027.
 A date in parameters and events is the number of months since year 0 (`year*12 + month-1`). `game.status` gives the year and the month separately.
 
@@ -315,6 +315,27 @@ When the justice field is not `mine`, the leader's office files the yearly decla
 Rebels at home belong to the interior ministry (strategy, militias, amnesty, offers), mercenaries and troops abroad to defence, backing of foreign movements to the services, naming a sponsor and calming a border dispute to foreign affairs. All but cutting support, dismissing mercenaries and calming a dispute count as grave, so with `ask` they go to the leader; autonomy, a share of power and troops abroad go to the leader even with `run`, and independence or a border clash is never carried out without an answer.
 
 Events: `cabinet.matter, cabinet.warns, cabinet.relief_asked` (seen only by the state itself), `cabinet.resigned, cabinet.leak` (public).
+
+## The inbox: everything that waits for the leader (`cabinet.inbox`)
+
+One model for every decision that comes to a head of state. A system lists its open decisions as `Call`s (`ni_core::calls`, `System::calls`); it keeps their state, their deadline and what happens without an answer. `ni_cabinet::inbox` collects them, folds a minister's paper about a letter from abroad into that letter as advice, and decides how far each may interrupt. Nothing is stored twice.
+
+| Class | Raised by |
+|---|---|
+| `crisis` | the crisis staff (`crisis.*`) |
+| `threat`, `foreign` | ultimatums, our own expired ultimatums, offers (`nations.*`) |
+| `battle` | battles where the state commands (`military.*`) |
+| `bill`, `court` | bills held by the president or the upper house, laws struck down by the court (`politics.*`) |
+| `offer` | private offers and blackmail (`people.interest_*`) |
+| `minister` | matters a minister does not decide alone (`Referral`) |
+
+`cabinet.inbox` → `calls[{id, class, class_name, press: tray|notice|stop, handled, grave, sole, made, due, left, asks, who, title, text, details[], why[], room: {panel, args}?, replies[{id, name, action, params, reasons[], preview, blocked}], lapse, advice: {who, reply, reasons}?}]`, `classes[{id, name, about, field, field_name, usual, level, left, rein}]`, `pace`, `capital`. `handled` means a minister will answer; `room` names the panel or view where the matter is settled; `lapse` says what happens without an answer.
+
+Actions: `cabinet.decide {call, reply}` carries out the action of the chosen answer as the player's own order, with its price and its pins. `cabinet.leave {class, on}` leaves a class to the minister of its field: he answers its matters whatever the setting of the field, but never against a pin and never one marked `sole`. Setting the field to `mine` takes the class back. `cabinet.interrupt {class, level: usual|tray|notice|stop}`.
+
+A matter stops the turn when it is `sole` and `grave` and its deadline falls within one turn, or when the player has set its class to `stop`. A turn of several months ends early when such a matter comes up on the way.
+
+`politics.persuade {bill}` buys the president's signature with political capital at the price ministers already paid for it; it is refused when the president is too far from the bill.
 
 ## Crisis staff (`crisis.*`)
 
