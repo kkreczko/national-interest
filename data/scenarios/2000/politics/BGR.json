@@ -2,7 +2,7 @@
  "next_election": "2001-06",
  "parties": [
   {
-   "short": "ODS",
+   "short": "UDR",
    "name_pl": "Unia Sił Demokratycznych",
    "name_en": "Union of Democratic Reform",
    "color": "#1e6bb8",
@@ -25,7 +25,7 @@
    "polls": 0.5474
   },
   {
-   "short": "BSP",
+   "short": "BSL",
    "name_pl": "Bułgarska Lewica Socjalna",
    "name_en": "Bulgarian Social Left",
    "color": "#d1232a",

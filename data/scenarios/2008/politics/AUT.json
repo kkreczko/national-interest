@@ -2,7 +2,7 @@
  "next_election": "2010-10",
  "parties": [
   {
-   "short": "SPO",
+   "short": "ASD",
    "name_pl": "Socjaldemokraci Austrii",
    "name_en": "Austrian Social Democrats",
    "color": "#ce000c",
@@ -108,7 +108,7 @@
    "polls": 0.1158
   },
   {
-   "short": "BZO",
+   "short": "TFA",
    "name_pl": "Sojusz Jutra Austrii",
    "name_en": "Tomorrow for Austria",
    "color": "#e87400",

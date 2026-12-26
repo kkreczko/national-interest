@@ -2,7 +2,7 @@
  "next_election": "2025-03",
  "parties": [
   {
-   "short": "VVD",
+   "short": "PLI",
    "name_pl": "Ludowcy Wolności",
    "name_en": "People's Liberals",
    "color": "#f58220",
@@ -25,7 +25,7 @@
    "polls": 0.2212
   },
   {
-   "short": "D66",
+   "short": "NDN",
    "name_pl": "Nowi Demokraci",
    "name_en": "New Democrats of the Netherlands",
    "color": "#00b13c",
@@ -52,7 +52,7 @@
    "polls": 0.1515
   },
   {
-   "short": "CDA",
+   "short": "CHC",
    "name_pl": "Centrum Chrześcijańskie",
    "name_en": "Christian Centre",
    "color": "#2bb673",
@@ -78,7 +78,7 @@
    "polls": 0.096
   },
   {
-   "short": "CHU",
+   "short": "CSO",
    "name_pl": "Chrześcijańska Jedność",
    "name_en": "Christian Solidarity",
    "color": "#2980b9",
@@ -178,7 +178,7 @@
    "polls": 0.0606
   },
   {
-   "short": "FVD",
+   "short": "SON",
    "name_pl": "Suwerenna Holandia",
    "name_en": "Sovereign Netherlands",
    "color": "#84171a",

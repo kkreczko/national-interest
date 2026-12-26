@@ -3,7 +3,7 @@
  "president": {
   "name": "",
   "female": false,
-  "party": "PNL",
+  "party": "NLI",
   "next": "2024-11",
   "term_months": 60,
   "powers": 0.45,
@@ -11,7 +11,7 @@
  },
  "parties": [
   {
-   "short": "PNL",
+   "short": "NLI",
    "name_pl": "Liberałowie Narodowi",
    "name_en": "National Liberals",
    "color": "#ffdd00",
@@ -36,7 +36,7 @@
    "polls": 0.2697
   },
   {
-   "short": "PSD",
+   "short": "RSD",
    "name_pl": "Socjaldemokraci Rumunii",
    "name_en": "Romanian Social Democrats",
    "color": "#e4022d",
@@ -91,7 +91,7 @@
    "polls": 0.0615
   },
   {
-   "short": "USR",
+   "short": "SRO",
    "name_pl": "Uratujmy Rumunię",
    "name_en": "Save Romania",
    "color": "#00a6ff",
@@ -118,7 +118,7 @@
    "polls": 0.1618
   },
   {
-   "short": "AUR",
+   "short": "GUR",
    "name_pl": "Złota Unia Rumunów",
    "name_en": "Golden Union of Romanians",
    "color": "#d4a017",

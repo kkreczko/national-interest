@@ -13,7 +13,7 @@
  "next_election": "2029-10",
  "parties": [
   {
-   "short": "D66",
+   "short": "NDN",
    "name_pl": "Nowi Demokraci",
    "name_en": "New Democrats of the Netherlands",
    "color": "#00b13c",
@@ -40,7 +40,7 @@
    }
   },
   {
-   "short": "CDA",
+   "short": "CHC",
    "name_pl": "Centrum Chrześcijańskie",
    "name_en": "Christian Centre",
    "color": "#2bb673",
@@ -66,7 +66,7 @@
    }
   },
   {
-   "short": "VVD",
+   "short": "PLI",
    "name_pl": "Ludowcy Wolności",
    "name_en": "People's Liberals",
    "color": "#f58220",
@@ -166,7 +166,7 @@
    "strongholds": {}
   },
   {
-   "short": "FVD",
+   "short": "SON",
    "name_pl": "Suwerenna Holandia",
    "name_en": "Sovereign Netherlands",
    "color": "#84171a",

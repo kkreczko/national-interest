@@ -2,7 +2,7 @@
  "next_election": "2022-10",
  "parties": [
   {
-   "short": "SDA",
+   "short": "BOU",
    "name_pl": "Unia Boszniacka",
    "name_en": "Bosniak Union",
    "color": "#1a9641",
@@ -27,8 +27,8 @@
    "polls": 0.191
   },
   {
-   "short": "SNS",
-   "name_pl": "Niezależni Socjaldemokraci Serbscy",
+   "short": "SIN",
+   "name_pl": "Niezależni Serbowie",
    "name_en": "Serb Independents",
    "color": "#c0392b",
    "views": [
@@ -52,7 +52,7 @@
    "polls": 0.1798
   },
   {
-   "short": "HDZ",
+   "short": "CRC",
    "name_pl": "Wspólnota Chorwatów",
    "name_en": "Croat Community",
    "color": "#1f4e9e",
@@ -102,7 +102,7 @@
    "polls": 0.0674
   },
   {
-   "short": "SDP",
+   "short": "BSD",
    "name_pl": "Socjaldemokraci Bośni",
    "name_en": "Bosnian Social Democrats",
    "color": "#e74c3c",

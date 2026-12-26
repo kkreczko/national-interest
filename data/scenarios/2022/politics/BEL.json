@@ -2,7 +2,7 @@
  "next_election": "2024-06",
  "parties": [
   {
-   "short": "VLD",
+   "short": "VFL",
    "name_pl": "Flamandzcy Liberałowie",
    "name_en": "Flemish Free Liberals",
    "color": "#0b5fa5",
@@ -102,7 +102,7 @@
    "polls": 0.1266
   },
   {
-   "short": "CDV",
+   "short": "CHF",
    "name_pl": "Chrześcijańska Flandria",
    "name_en": "Christian Flanders",
    "color": "#f5822a",
@@ -205,7 +205,7 @@
    "polls": 0.1266
   },
   {
-   "short": "PTB",
+   "short": "LAF",
    "name_pl": "Front Pracy",
    "name_en": "Labour Front",
    "color": "#a50f15",

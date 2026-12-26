@@ -150,7 +150,7 @@
    "shares": {
     "POP": 0.54,
     "SOC": 0.34,
-    "ERC": 0.02,
+    "RDC": 0.02,
     "JUN": 0.01,
     "PNB": 0.02,
     "BIL": 0.02,
@@ -190,11 +190,11 @@
    "delay": 0,
    "shares": {
     "MIT": 0.33,
-    "FDP": 0.24,
-    "SPS": 0.2,
-    "SVP": 0.13,
+    "FTH": 0.24,
+    "SSD": 0.2,
+    "SHU": 0.13,
     "GRU": 0.07,
-    "GLP": 0.02
+    "ECL": 0.02
    },
    "next": null,
    "cycle": 0,
@@ -213,12 +213,12 @@
    "shares": {
     "ROL": 0.16,
     "PRO": 0.19,
-    "VVD": 0.13,
-    "CDA": 0.08,
-    "D66": 0.07,
+    "PLI": 0.13,
+    "CHC": 0.08,
+    "NDN": 0.07,
     "PVW": 0.05,
     "JAN": 0.05,
-    "FVD": 0.03,
+    "SON": 0.03,
     "MAL": 0.24
    },
    "next": "2027-05",
@@ -238,7 +238,7 @@
    "shares": {
     "SPO": 0.45,
     "STA": 0.26,
-    "ANO": 0.12,
+    "CTA": 0.12,
     "PIR": 0.02,
     "STC": 0.02
    },
@@ -280,13 +280,13 @@
    "overturn": 0,
    "delay": 0,
    "shares": {
-    "BJS": 0.43,
+    "BHN": 0.43,
     "KON": 0.11,
     "TRI": 0.05,
     "DRA": 0.04,
     "SAM": 0.02,
     "LEW": 0.02,
-    "JDU": 0.02,
+    "UPF": 0.02,
     "TEL": 0.01,
     "REG": 0.24
    },
@@ -306,9 +306,9 @@
    "delay": 0,
    "shares": {
     "LIB": 0.2,
-    "PSD": 0.16,
-    "MDB": 0.13,
-    "PTB": 0.11,
+    "SCD": 0.16,
+    "DFB": 0.13,
+    "WPP": 0.11,
     "UNP": 0.16,
     "REP": 0.06,
     "ESQ": 0.02,
@@ -329,10 +329,10 @@
    "overturn": 0,
    "delay": 0,
    "shares": {
-    "PSD": 0.27,
-    "AUR": 0.28,
-    "PNL": 0.16,
-    "USR": 0.14,
+    "RSD": 0.27,
+    "GUR": 0.28,
+    "NLI": 0.16,
+    "SRO": 0.14,
     "WEG": 0.08
    },
    "next": null,
@@ -350,9 +350,9 @@
    "overturn": 0,
    "delay": 0,
    "shares": {
-    "SDA": 0.2,
-    "SNS": 0.27,
-    "HDZ": 0.27,
+    "BOU": 0.2,
+    "SIN": 0.27,
+    "CRC": 0.27,
     "FRO": 0.13
    },
    "next": null,
@@ -680,8 +680,8 @@
    "reach": 1,
    "authority": 0.78,
    "bench": {
-    "PSD": 5,
-    "PNL": 2
+    "RSD": 5,
+    "NLI": 2
    },
    "doctrine": false
   },
@@ -888,7 +888,7 @@
    "reach": 1,
    "authority": 0.8,
    "bench": {
-    "PTB": 7,
+    "WPP": 7,
     "LIB": 2
    },
    "doctrine": false

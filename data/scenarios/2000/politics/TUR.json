@@ -3,7 +3,7 @@
  "president": {
   "name": "",
   "female": false,
-  "party": "DYP",
+  "party": "STR",
   "next": "2000-05",
   "term_months": 84,
   "powers": 0.3,
@@ -11,7 +11,7 @@
  },
  "parties": [
   {
-   "short": "DSP",
+   "short": "DLT",
    "name_pl": "Demokratyczna Lewica Turcji",
    "name_en": "Democratic Left of Turkey",
    "color": "#4a90d9",
@@ -83,7 +83,7 @@
    "polls": 0.1386
   },
   {
-   "short": "YRP",
+   "short": "FAJ",
    "name_pl": "Wiara i Sprawiedliwość",
    "name_en": "Faith and Justice",
    "color": "#2c7a4b",
@@ -106,7 +106,7 @@
    "polls": 0.1642
   },
   {
-   "short": "DYP",
+   "short": "STR",
    "name_pl": "Prosta Droga",
    "name_en": "Straight Road Party",
    "color": "#c0392b",

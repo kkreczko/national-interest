@@ -29,9 +29,9 @@
    "overturn": 0.5,
    "delay": 0,
    "shares": {
-    "AWS": 0.437,
+    "SAK": 0.437,
     "LIB": 0.13,
-    "SLD": 0.357,
+    "LDE": 0.357,
     "RLU": 0.059,
     "MAL": 0.017
    },
@@ -191,12 +191,12 @@
    "overturn": 0,
    "delay": 0,
    "shares": {
-    "SPS": 0.255,
-    "SVP": 0.22,
-    "FDP": 0.215,
+    "SSD": 0.255,
+    "SHU": 0.22,
+    "FTH": 0.215,
     "MIT": 0.175,
     "GRU": 0.045,
-    "EDU": 0.09
+    "SRP": 0.09
    },
    "next": null,
    "cycle": 0,
@@ -214,9 +214,9 @@
    "delay": 0,
    "shares": {
     "PRO": 0.3,
-    "VVD": 0.253,
-    "D66": 0.093,
-    "CDA": 0.193,
+    "PLI": 0.253,
+    "NDN": 0.093,
+    "CHC": 0.193,
     "MAL": 0.16
    },
    "next": "2003-05",
@@ -237,7 +237,7 @@
     "CSD": 0.37,
     "SPO": 0.315,
     "STC": 0.12,
-    "KDU": 0.1,
+    "LCH": 0.1,
     "MAL": 0.095
    },
    "next": "2000-10",
@@ -278,10 +278,10 @@
    "overturn": 0,
    "delay": 0,
    "shares": {
-    "BJS": 0.335,
+    "BHN": 0.335,
     "TRI": 0.015,
     "DRA": 0.048,
-    "JDU": 0.039,
+    "UPF": 0.039,
     "REG": 0.175,
     "TEL": 0.053,
     "KON": 0.21,
@@ -303,12 +303,12 @@
    "overturn": 0,
    "delay": 0,
    "shares": {
-    "PSB": 0.193,
-    "PFL": 0.205,
-    "MDB": 0.162,
+    "SDB": 0.193,
+    "LFB": 0.205,
+    "DFB": 0.162,
     "UNP": 0.117,
     "CEN": 0.125,
-    "PTB": 0.113,
+    "WPP": 0.113,
     "ESQ": 0.086
    },
    "next": "2002-10",
@@ -326,12 +326,12 @@
    "overturn": 0,
    "delay": 0,
    "shares": {
-    "CDR": 0.356,
-    "PDL": 0.155,
+    "DCR": 0.356,
+    "DRO": 0.155,
     "WEG": 0.073,
     "MNI": 0.044,
-    "PSD": 0.265,
-    "PRM": 0.108
+    "RSD": 0.265,
+    "GRH": 0.108
    },
    "next": null,
    "cycle": 0,
@@ -348,10 +348,10 @@
    "overturn": 0,
    "delay": 0,
    "shares": {
-    "SDA": 0.405,
-    "HDZ": 0.143,
-    "SNS": 0.095,
-    "SDP": 0.143,
+    "BOU": 0.405,
+    "CRC": 0.143,
+    "SIN": 0.095,
+    "BSD": 0.143,
     "OPS": 0.095,
     "MAL": 0.119
    },
@@ -405,8 +405,8 @@
    "reach": 1,
    "authority": 0.4,
    "bench": {
-    "AWS": 7,
-    "SLD": 6
+    "SAK": 7,
+    "LDE": 6
    },
    "doctrine": false
   },
@@ -681,8 +681,8 @@
    "reach": 1,
    "authority": 0.78,
    "bench": {
-    "CDR": 4,
-    "PSD": 3
+    "DCR": 4,
+    "RSD": 3
    },
    "doctrine": false
   },
@@ -731,7 +731,7 @@
    "reach": 1,
    "authority": 0.6,
    "bench": {
-    "SPS": 5,
+    "SLB": 5,
     "NAR": 4
    },
    "doctrine": false
@@ -855,7 +855,7 @@
    "reach": 1,
    "authority": 0.45,
    "bench": {
-    "DSP": 6,
+    "DLT": 6,
     "MIL": 5
    },
    "doctrine": false
@@ -891,8 +891,8 @@
    "reach": 1,
    "authority": 0.8,
    "bench": {
-    "PFL": 5,
-    "PSB": 4
+    "LFB": 5,
+    "SDB": 4
    },
    "doctrine": false
   },

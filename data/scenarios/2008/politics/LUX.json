@@ -2,7 +2,7 @@
  "next_election": "2009-06",
  "parties": [
   {
-   "short": "CSV",
+   "short": "CUL",
    "name_pl": "Chrześcijańska Unia Luksemburga",
    "name_en": "Christian Union of Luxembourg",
    "color": "#f28c00",
@@ -94,7 +94,7 @@
    "polls": 0.1168
   },
   {
-   "short": "ADR",
+   "short": "REA",
    "name_pl": "Partia Reform",
    "name_en": "Reform Alternative",
    "color": "#009fe3",

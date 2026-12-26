@@ -3,7 +3,7 @@
  "president": {
   "name": "",
   "female": false,
-  "party": "CDR",
+  "party": "DCR",
   "next": "2000-11",
   "term_months": 60,
   "powers": 0.45,
@@ -11,9 +11,9 @@
  },
  "parties": [
   {
-   "short": "CDR",
-   "name_pl": "Konwencja Demokratyczna Rumunii",
-   "name_en": "Democratic Convention of Romania",
+   "short": "DCR",
+   "name_pl": "Konwencja Obywatelska Rumunii",
+   "name_en": "Civic Convention of Romania",
    "color": "#2e6fb7",
    "views": [
     0.4,
@@ -34,7 +34,7 @@
    "polls": 0.3525
   },
   {
-   "short": "PDL",
+   "short": "DRO",
    "name_pl": "Demokraci Rumunii",
    "name_en": "Democrats of Romania",
    "color": "#f28c28",
@@ -106,7 +106,7 @@
    "polls": 0.0588
   },
   {
-   "short": "PSD",
+   "short": "RSD",
    "name_pl": "Socjaldemokraci Rumunii",
    "name_en": "Romanian Social Democrats",
    "color": "#e4022d",
@@ -135,7 +135,7 @@
    "polls": 0.2526
   },
   {
-   "short": "PRM",
+   "short": "GRH",
    "name_pl": "Wielka Ojczyzna",
    "name_en": "Greater Homeland",
    "color": "#7a1f1f",

@@ -29,7 +29,7 @@
    "polls": 0.2968
   },
   {
-   "short": "VVD",
+   "short": "PLI",
    "name_pl": "Ludowcy Wolności",
    "name_en": "People's Liberals",
    "color": "#f58220",
@@ -52,7 +52,7 @@
    "polls": 0.2528
   },
   {
-   "short": "D66",
+   "short": "NDN",
    "name_pl": "Nowi Demokraci",
    "name_en": "New Democrats of the Netherlands",
    "color": "#00b13c",
@@ -79,7 +79,7 @@
    "polls": 0.0921
   },
   {
-   "short": "CDA",
+   "short": "CHC",
    "name_pl": "Centrum Chrześcijańskie",
    "name_en": "Christian Centre",
    "color": "#2bb673",

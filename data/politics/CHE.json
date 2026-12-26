@@ -13,7 +13,7 @@
  "next_election": "2027-10",
  "parties": [
   {
-   "short": "SVP",
+   "short": "SHU",
    "name_pl": "Szwajcarska Unia Ojczyzny",
    "name_en": "Swiss Homeland Union",
    "color": "#2d8a43",
@@ -40,7 +40,7 @@
    }
   },
   {
-   "short": "SPS",
+   "short": "SSD",
    "name_pl": "Socjaldemokraci Szwajcarii",
    "name_en": "Swiss Social Democrats",
    "color": "#e2001a",
@@ -66,7 +66,7 @@
    }
   },
   {
-   "short": "FDP",
+   "short": "FTH",
    "name_pl": "Wolnomyślni",
    "name_en": "Free Thinkers",
    "color": "#0a5ba8",
@@ -143,7 +143,7 @@
    }
   },
   {
-   "short": "GLP",
+   "short": "ECL",
    "name_pl": "Ekoliberałowie",
    "name_en": "Eco-Liberals",
    "color": "#c4c43d",
@@ -168,7 +168,7 @@
    }
   },
   {
-   "short": "EDU",
+   "short": "SRP",
    "name_pl": "Małe partie prawicy",
    "name_en": "Small Right Parties",
    "color": "#7a5c3e",

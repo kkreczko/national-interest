@@ -90,7 +90,7 @@
    "polls": 0.034
   },
   {
-   "short": "ANO",
+   "short": "CTA",
    "name_pl": "Akcja Obywateli",
    "name_en": "Citizens' Action",
    "color": "#25297e",
@@ -117,7 +117,7 @@
    "polls": 0.3058
   },
   {
-   "short": "SPD",
+   "short": "CZH",
    "name_pl": "Czeska Ojczyzna",
    "name_en": "Czech Homeland",
    "color": "#c99700",

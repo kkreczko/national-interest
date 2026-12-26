@@ -2,7 +2,7 @@
  "next_election": "2003-06",
  "parties": [
   {
-   "short": "VLD",
+   "short": "VFL",
    "name_pl": "Flamandzcy Liberałowie",
    "name_en": "Flemish Free Liberals",
    "color": "#0b5fa5",
@@ -128,7 +128,7 @@
    "polls": 0.1497
   },
   {
-   "short": "CDV",
+   "short": "CHF",
    "name_pl": "Chrześcijańska Flandria",
    "name_en": "Christian Flanders",
    "color": "#f5822a",

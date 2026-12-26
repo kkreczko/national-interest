@@ -2,7 +2,7 @@
  "next_election": "2025-09",
  "parties": [
   {
-   "short": "SPD",
+   "short": "SDL",
    "name_pl": "Partia Socjaldemokratyczna Pracy",
    "name_en": "Social Democratic Labour Party",
    "color": "#e3000f",
@@ -132,7 +132,7 @@
    "polls": 0.0569
   },
   {
-   "short": "DAF",
+   "short": "DHF",
    "name_pl": "Niemiecki Front Ojczyźniany",
    "name_en": "German Homeland Front",
    "color": "#009ee0",

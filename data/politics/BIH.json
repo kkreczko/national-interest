@@ -13,7 +13,7 @@
  "next_election": "2030-10",
  "parties": [
   {
-   "short": "SDA",
+   "short": "BOU",
    "name_pl": "Unia Boszniacka",
    "name_en": "Bosniak Union",
    "color": "#1a9641",
@@ -38,8 +38,8 @@
    }
   },
   {
-   "short": "SNS",
-   "name_pl": "Niezależni Socjaldemokraci Serbscy",
+   "short": "SIN",
+   "name_pl": "Niezależni Serbowie",
    "name_en": "Serb Independents",
    "color": "#c0392b",
    "leader": "Nenad Trivunović",
@@ -63,7 +63,7 @@
    }
   },
   {
-   "short": "SDP",
+   "short": "BSD",
    "name_pl": "Socjaldemokraci Bośni",
    "name_en": "Bosnian Social Democrats",
    "color": "#e74c3c",
@@ -88,7 +88,7 @@
    }
   },
   {
-   "short": "HDZ",
+   "short": "CRC",
    "name_pl": "Wspólnota Chorwatów",
    "name_en": "Croat Community",
    "color": "#1f4e9e",

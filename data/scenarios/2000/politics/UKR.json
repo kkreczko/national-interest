@@ -3,7 +3,7 @@
  "president": {
   "name": "",
   "female": false,
-  "party": "NDP",
+  "party": "PDU",
   "next": "2004-10",
   "term_months": 60,
   "powers": 0.7,
@@ -11,7 +11,7 @@
  },
  "parties": [
   {
-   "short": "NDP",
+   "short": "PDU",
    "name_pl": "Ludowi Demokraci",
    "name_en": "People's Democrats of Ukraine",
    "color": "#3a7dc4",
@@ -103,7 +103,7 @@
    "polls": 0.1958
   },
   {
-   "short": "KPU",
+   "short": "COU",
    "name_pl": "Komuniści Ukrainy",
    "name_en": "Communists of Ukraine",
    "color": "#c8102e",
@@ -126,7 +126,7 @@
    "polls": 0.306
   },
   {
-   "short": "SPU",
+   "short": "SOU",
    "name_pl": "Socjaliści Ukrainy",
    "name_en": "Socialists of Ukraine",
    "color": "#e0567a",

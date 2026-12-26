@@ -30,7 +30,7 @@
    "polls": 0.3314
   },
   {
-   "short": "SNS",
+   "short": "SNU",
    "name_pl": "Partia Narodowa Słowaków",
    "name_en": "Slovak National Union",
    "color": "#1c3f94",
@@ -53,7 +53,7 @@
    "polls": 0.1337
   },
   {
-   "short": "HZD",
+   "short": "MFS",
    "name_pl": "Ruch dla Słowacji",
    "name_en": "Movement for Slovakia",
    "color": "#2a6fb0",
@@ -76,7 +76,7 @@
    "polls": 0.1006
   },
   {
-   "short": "SDK",
+   "short": "SDC",
    "name_pl": "Słowacka Koalicja Demokratyczna",
    "name_en": "Slovak Democratic Coalition",
    "color": "#1f8fd0",
@@ -122,7 +122,7 @@
    "polls": 0.1337
   },
   {
-   "short": "KDH",
+   "short": "CHM",
    "name_pl": "Ruch Chrześcijański",
    "name_en": "Christian Movement",
    "color": "#fdb913",
