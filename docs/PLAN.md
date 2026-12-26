@@ -654,7 +654,25 @@ The probe now ignores figures that exist in one state only (a party's polls, a g
 
 Built: prisons from data for the five starts, their links to crime, the budget, the labour force, tuberculosis and riots, the return of those released, amnesty as a law read in both languages and as an order, the tab "Prisons" in the society panel. The mechanism is described in `docs/SPEC.md`, the sources in `data/SOURCES.md`.
 
-@@MEASURED@@
+**Measured in the whole world** (`tools/build.sh run --release -p ni-server --example prisons -- laws 24 1,2 POL,ITA "<sentence>"...`, change against the unchanged world of the same seed, both states treated in the same world; the placebo is a new national holiday). Crime:
+
+| Law | State, seed | Month 1 | Month 6 | Month 12 | Inmates, month 1 and 12 |
+|---|---|---|---|---|---|
+| Placebo | both, both | 0.00% | 0.00% | up to 0.01% | 0.0%, 0.0% |
+| Amnesty for all | Poland 1 / 2 | +54.1 / +54.1% | +17.2 / +17.2% | +8.4 / +7.1% | −90%, −24 / −22% |
+| Amnesty for all | Italy 1 / 2 | +36.0 / +36.0% | +13.9 / +13.9% | +5.8 / +9.7% | −91%, −21 / −30% |
+| Sentences under a year | Poland 1 / 2 | +7.2 / +7.2% | +1.7 / +1.7% | −0.1 / +0.6% | −21%, 0 / −2% |
+| Sentences under a year | Italy 1 / 2 | +5.9 / +5.9% | +1.3 / +1.6% | −0.2 / +4.1% | −21%, +1 / −12% |
+| Harsher sentences (+15 points) | Poland 1 / 2 | −0.3 / −0.3% | −2.8 / −2.8% | −4.5 / −4.5% | +1%, +15 / +15% |
+| Harsher sentences (+15 points) | Italy 1 / 2 | −0.3 / −0.3% | −2.7 / −2.3% | −5.1 / −0.9% | +1%, +17 / +3% |
+
+The spending on prisons falls by 36% in the first month of a full amnesty, by 8 to 9% after the release of short sentences, and rises by 6 to 9% in the first year of harsher ones. Approval falls by a fifth of its value within six months of a full amnesty (placebo: half a per cent); no record was found to judge this by.
+
+Where the two seeds part (Italy from the sixth month on), the law is not the reason: in the unchanged world of seed 2 the Italian parliament raised the severity of sentences from 45 to 65 on its own, and in the world with the amnesty it did not. The example prints sentencing, police money, the last amnesty and the government on both sides, so such cases can be told apart. The later months of those rows measure politics, not prisons.
+
+**Against the record.** A test releases 36% of Italian inmates, as in August 2006: crime rises by 9.6% in the first month and is 2% higher after a year, inmates are back at 98% after three years. The record: total crime about 14% higher at the break (Buonanno and Raphael), 6% to 14% across studies, and 96 inmates per 100,000 in 2004, 66 at the end of 2006 and 97 in 2008 (World Prison Brief), so the real cells filled within about two years, somewhat faster than here. Harsher sentences: the elasticity of crime to the number of inmates comes out at −0.32 to −0.37, inside the range of the studies (−0.1 to −0.7) and stronger than the −0.2 that the review of 2017 thinks right for today.
+
+@@LONG@@
 
 Simplified or estimated, to be improved when a source turns up:
 - The stay of prisoners outside Europe and the United States comes from a fit on European states; the mix of offences of about 171 states is an average.

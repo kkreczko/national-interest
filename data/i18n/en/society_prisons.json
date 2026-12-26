@@ -1,4 +1,5 @@
 {
+ "issue.prisons": "overcrowded prisons",
  "action.society.amnesty": "Amnesty and pardons",
  "action.society.amnesty.desc": "Releases a chosen group of prisoners. Crowding and costs fall at once, but some of those released will offend again. In a democracy the government alone can pardon at most one prisoner in ten, once a year. A wider amnesty needs an act of parliament.",
  "param.society.amnesty.who": "Whom we release",

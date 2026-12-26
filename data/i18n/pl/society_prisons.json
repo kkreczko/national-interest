@@ -1,4 +1,5 @@
 {
+ "issue.prisons": "przepełnione więzienia",
  "action.society.amnesty": "Amnestia i ułaskawienia",
  "action.society.amnesty.desc": "Wypuszcza z więzień wybraną grupę osadzonych. Przeludnienie i koszty spadają od razu, ale część zwolnionych wróci do przestępstw. W demokracji rząd może sam ułaskawić najwyżej co dziesiątego więźnia, i to raz w roku. Szersza amnestia wymaga ustawy.",
  "param.society.amnesty.who": "Kogo zwalniamy",
