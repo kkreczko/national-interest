@@ -672,7 +672,20 @@ Where the two seeds part (Italy from the sixth month on), the law is not the rea
 
 **Against the record.** A test releases 36% of Italian inmates, as in August 2006: crime rises by 9.6% in the first month and is 2% higher after a year, inmates are back at 98% after three years. The record: total crime about 14% higher at the break (Buonanno and Raphael), 6% to 14% across studies, and 96 inmates per 100,000 in 2004, 66 at the end of 2006 and 97 in 2008 (World Prison Brief), so the real cells filled within about two years, somewhat faster than here. Harsher sentences: the elasticity of crime to the number of inmates comes out at −0.32 to −0.37, inside the range of the studies (−0.1 to −0.7) and stronger than the −0.2 that the review of 2017 thinks right for today.
 
-@@LONG@@
+**Twenty years of the whole world** (`--example prisons -- long <seed> 20`, seeds 1 and 2, about 160 states over a million people) against the World Prison Brief (the rate of 20 years later divided by the rate at the start, for windows from 1998–2018 to 2004–2024, 144 to 180 states each):
+
+| | Record | Seed 1 | Seed 2 |
+|---|---|---|---|
+| Ratio after 20 years: 5th percentile | 0.44 to 0.50 | 0.69 | 0.77 |
+| 25th | 0.82 to 0.83 | 1.10 | 1.08 |
+| median | 1.08 to 1.14 | 1.39 | 1.35 |
+| 75th | 1.56 to 1.65 | 1.68 | 1.68 |
+| 95th | 2.6 to 3.4 | 2.16 | 2.25 |
+| Median rate, start and end | 123–134, 156–160 | 124, 165 | 124, 159 |
+
+At the start the world holds 12.1 million people, 145 per 100,000. **The prisons of the game grow too much and too evenly**: the world's rate rises from 145 to about 200 in twenty years, and too few states empty their cells. Crime is not the reason (median 0.96 to 0.98 of the start), nor is police money. In at least a quarter of the states sentencing has grown harsher and in fewer than a quarter milder. The only answer a government had to fear of crime was more severity. Since this measurement governments with overcrowded prisons may shorten sentences (`issue.prisons` in `ni-politics/src/agenda.rs`, weight an estimate), which lowered the world's rate after twenty years from 228 to 202 on seed 1. The rest is owed: milder sentencing as a programme of parties and a reason to stop when crime has fallen. No state emptied its prisons without cause or left the range of the record (0.4 to 9 times the start); the greatest rises were 2.8 and 3.9 times, in states that began harsh.
+
+Riots (about 20 a year in the world) and pardons (0.04 to 0.05 a year in a state led by the computer) have no yardstick yet.
 
 Simplified or estimated, to be improved when a source turns up:
 - The stay of prisoners outside Europe and the United States comes from a fit on European states; the mix of offences of about 171 states is an average.

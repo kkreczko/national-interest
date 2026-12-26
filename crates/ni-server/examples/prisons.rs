@@ -10,6 +10,8 @@ fn long(data: Arc<GameData>, seed: u64, years: i32) {
     e.step_month(&[]);
     let big = |e: &Engine| -> Vec<(String, f64, f64, f64, u32)> { e.world.countries.iter().filter(|c| c.alive() && c.population() > 1000.0).map(|c| { let x = &c.society.prisons; (c.iso3.clone(), x.total(), x.crowd(), c.society.crime, x.riots) }).collect() };
     let first = big(&e);
+    let zero = e.world.clone();
+    let service = |c: &Country| c.institutions.list.get("police").map_or(1.0, |i| if i.base > 0.02 { i.service / i.base } else { 1.0 });
     let (mut amnesties, mut riots, mut states) = (0, 0, 0);
     for y in 0..=years {
         if y % 5 == 0 || y == years {
@@ -38,13 +40,15 @@ fn long(data: Arc<GameData>, seed: u64, years: i32) {
     println!("rate against the start: p5 {:.2} p25 {:.2} median {:.2} p75 {:.2} p95 {:.2} max {:.2}", quant(&mut change, 0.05), quant(&mut change, 0.25), quant(&mut change, 0.5), quant(&mut change, 0.75), quant(&mut change, 0.95), quant(&mut change, 1.0));
     let harsh = data.policy("sentencing");
     let money = data.policy("spend_police");
-    let mut why: [Vec<f64>; 5] = Default::default();
+    let mut why: [Vec<f64>; 13] = Default::default();
     for c in e.world.countries.iter().filter(|c| c.alive() && c.population() > 1000.0) {
         let x = &c.society.prisons;
-        let row = [c.society.crime / x.at("crime"), x.entered / x.at("entered"), (1.3 * (c.policy(harsh) - x.at("harsh"))).exp(), c.policy(money) / x.at("money").max(1e-9), x.term[0] / x.term0[0]];
+        let old = zero.countries.get(c.id.i()).map_or(x, |o| &o.society.prisons);
+        let of = |k: &str| { let p = data.policy(k); c.policy(p) - zero.countries.get(c.id.i()).map_or(c.policy(p), |o| o.policy(p)) };
+        let row = [c.society.crime / x.at("crime"), x.entered / x.at("entered"), (1.3 * (c.policy(harsh) - x.at("harsh"))).exp(), c.policy(money) / x.at("money").max(1e-9), x.term[0] / x.term0[0], service(c) / service(zero.countries.get(c.id.i()).unwrap_or(c)).max(1e-9), 1.0 + of("police_powers"), 1.0 + of("anticorruption"), 1.0 + of("organized_crime_focus"), x.back / x.entered.max(1e-9), 1.0 + (x.held[4] - old.held[4]) / old.total().max(1e-9), (x.total() - x.held[4]) / (old.total() - old.held[4]).max(1e-9), x.remand() / old.remand().max(1e-9)];
         for (v, y) in why.iter_mut().zip(row) { v.push(y); }
     }
-    for (name, v) in ["crime", "entries", "readiness to use custody", "police money", "terms"].iter().zip(&mut why) { println!("{name} against the start: p25 {:.2} median {:.2} p75 {:.2}", quant(v, 0.25), quant(v, 0.5), quant(v, 0.75)); }
+    for (name, v) in ["crime", "entries", "readiness to use custody", "police money", "terms", "police service", "police powers", "anticorruption", "focus on gangs", "returning as a share of entries", "political prisoners as a part of the total", "all but the political", "on remand"].iter().zip(&mut why) { println!("{name} against the start: p25 {:.2} median {:.2} p75 {:.2}", quant(v, 0.25), quant(v, 0.5), quant(v, 0.75)); }
     println!("fell most: {:#?}", far.iter().take(6).map(|x| &x.1).collect::<Vec<_>>());
     println!("rose most: {:#?}", far.iter().rev().take(6).map(|x| &x.1).collect::<Vec<_>>());
 }
