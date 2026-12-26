@@ -239,7 +239,6 @@ pub fn grind(w: &mut World) {
 pub fn mend(w: &mut World, infra: usize) {
     let hot: BTreeSet<RegionId> = w.warfare.sectors.iter().filter(|s| s.power[0] > 0.0 && s.power[1] > 0.0).flat_map(|s| s.ends).collect();
     for c in &mut w.countries { let k = 0.003 + 0.25 * c.policies[infra]; for r in &mut c.regions { if r.damage > 0.0 && !hot.contains(&r.id) { r.damage = (r.damage - k * 0.8).max(0.0); } } }
-    for (i, e) in w.network.edges.iter_mut().enumerate() { if e.damage > 0.0 { let shut = w.warfare.cuts.get(&(i as u32)).copied().unwrap_or(0.0); e.damage = (e.damage - shut - 0.03).max(0.0) + shut.min(e.damage); } }
     let peace: Vec<RegionId> = w.warfare.works.keys().copied().filter(|r| !hot.contains(r)).collect();
     for r in peace { if let Some(x) = w.warfare.works.get_mut(&r) { *x -= 0.002; if *x < 0.01 { w.warfare.works.remove(&r); } } }
 }
