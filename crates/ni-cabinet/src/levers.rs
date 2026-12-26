@@ -50,6 +50,11 @@ pub fn of(w: &World, data: &GameData, me: CountryId, action: &str, params: &Valu
     let mailed = |k: String| w.country(me).politics.cabinet.mail.iter().find(|x| x.0 == k).map(|x| x.1.clone()).unwrap_or_default();
     let mut out: Vec<String> = fields::ops_in(params).iter().flat_map(|o| of_op(data, o)).collect();
     let one = match action {
+        "politics.hear" => {
+            let n = id("petition") as u32;
+            if matches!(text("reply").as_str(), "yes" | "part") { if let Some(p) = w.country(me).politics.audience.list.iter().find(|p| p.id == n && !(p.kind == "coalition" && text("reply") == "part")) { out.extend(p.ops.iter().flat_map(|o| of_op(data, o))); } }
+            return out;
+        }
         "nations.reply" => { let n = id("offer") as u32; out.extend(w.diplomacy.offers.iter().find(|o| o.id == n).map_or_else(|| mailed(format!("offer:{n}")), |o| offer(w, o))); return out; }
         "nations.answer" => { let n = id("threat") as u32; out.extend(w.diplomacy.threats.iter().find(|t| t.id == n).map_or_else(|| mailed(format!("threat:{n}")), |t| threat(w, t))); return out; }
         "nations.treaty" | "nations.end_treaty" => format!("treaty:{}:{}", who("country"), text("kind")),

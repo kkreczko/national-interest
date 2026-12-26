@@ -327,7 +327,8 @@ One model for every decision that comes to a head of state. A system lists its o
 | `battle` | battles where the state commands (`military.*`) |
 | `bill`, `court` | bills held by the president or the upper house, laws struck down by the court (`politics.*`) |
 | `offer` | private offers and blackmail (`people.interest_*`) |
-| `minister` | matters a minister does not decide alone (`Referral`) |
+| `minister` | matters a minister does not decide alone (`Referral`); a minister asking for money or threatening to resign |
+| `coalition`, `congress`, `strike`, `general`, `press` | people who come with a demand (`politics.hear`) |
 
 `cabinet.inbox` → `calls[{id, class, class_name, press: tray|notice|stop, handled, grave, sole, made, due, left, asks, who, title, text, details[], why[], room: {panel, args}?, replies[{id, name, action, params, reasons[], preview, blocked}], lapse, advice: {who, reply, reasons}?}]`, `classes[{id, name, about, field, field_name, usual, level, left, rein}]`, `pace`, `capital`. `handled` means a minister will answer; `room` names the panel or view where the matter is settled; `lapse` says what happens without an answer.
 
@@ -336,6 +337,25 @@ Actions: `cabinet.decide {call, reply}` carries out the action of the chosen ans
 A matter stops the turn when it is `sole` and `grave` and its deadline falls within one turn, or when the player has set its class to `stop`. A turn of several months ends early when such a matter comes up on the way.
 
 `politics.persuade {bill}` buys the president's signature with political capital at the price ministers already paid for it; it is refused when the president is too far from the bill.
+
+## People who come with a demand (`politics.hear`)
+
+`Politics.audience` (`ni_core::model::audience`) holds the petitions of a state: who came, why, what they want, the deadline, the answer. Every full state has them, whoever runs it. They are raised in the monthly step by a person or a body with a motive read from the state of the world, never by a draw:
+
+| Kind | Raised when | Without an answer |
+|---|---|---|
+| `coalition` | a junior partner is unhappy: low `relation`, votes lost since the election, a majority that hangs on it | the partner is offended more than by a refusal |
+| `money` | a rollout in the minister's field is slow, money would shorten it by months, and the minister is able and ambitious enough to push | no money, a colder minister |
+| `resign` | a minister distrusts the leader and the course, stands far from the government and has the courage or ambition to say so | the minister leaves |
+| `congress` | the rift in the leader's party has grown (`Party.rift`) and a faction has a head | the delegates vote without the leader |
+| `strike` | strikes have spread; the angriest of three groups of workers sends a delegation, with the policy that concerns it | the strike goes on |
+| `guard` | the army chief sees a hostile neighbour, its strength and our low readiness | no exercises |
+| `front` | the leader's own order holds a sector where the staff sees a good chance (`ni_military::staff::plead`) | the troops hold |
+| `press` | a newsroom has most of a story about somebody in power | it is printed without a comment |
+
+`politics.hear {petition, reply}` answers. Answers use existing mechanisms: a bill and a pledge, `politics.rollout_money`, `politics.expedite`, `politics.dismiss`, `nations.exercise`, `military.sector`, the relation of a party, memories of people, the evidence of an inquiry, the severity of a secret. A state run by the program answers at the deadline: each answer is weighed with its goals (`AiState.goals`) against its price. A player's silence is not a choice made for him: it has its own consequence, given in the table. A petition whose ground has gone is closed without an answer.
+
+Events: `politics.asks_coalition, asks_strike, asks_congress, partner_heard, partner_soothed, partner_refused, minister_left, motion_settled, motion_beaten, motion_taken, motion_lost, strikers_heard, strikers_half, strikers_refused, hush_failed`.
 
 ## Crisis staff (`crisis.*`)
 

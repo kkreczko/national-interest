@@ -86,6 +86,7 @@ impl System for MilitarySystem {
         front::measure(w, &b);
         staff::scout(w, &b);
         staff::plan(w, &b);
+        staff::plead(w, &b);
         staff::act(w, ctx, &b);
         front::grind(w);
         strategic::month(w, &b);
