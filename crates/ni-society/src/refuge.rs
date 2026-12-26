@@ -1,17 +1,10 @@
-use crate::{P, faith::flock, stat::{kin, km, stat}};
+use crate::{P, faith::flock, stat::{Stat, kin, km, stat}};
 use ni_core::prelude::*;
 use EntityRef as E;
 
 const HOSTS: usize = 8;
 const ROOM: f64 = 0.2;
 const EXODUS: f64 = 0.35;
-const SETTLE: f64 = 1.0 - 0.04 / 12.0;
-const FLED: f64 = 52.0;
-const BACK: f64 = 0.014;
-const STAY: f64 = 0.0097;
-const AMID: f64 = 0.0043;
-const CALM: f64 = 3.0;
-const FIELDS: f64 = 0.2 / 60.0;
 type Pool = [[f64; 3]; AGE_BANDS];
 
 struct Wave {
@@ -73,7 +66,7 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
         c.society.refuge.back_y *= 0.92;
         let killed: f64 = c.regions.iter().filter_map(|r| blood.get(&r.id)).sum::<f64>() / 1000.0;
         c.society.refuge.blood += (killed * 12.0 / pops[i].max(1e-9) * 1e5 - c.society.refuge.blood) / 6.0;
-        c.society.refuge.displaced *= 1.0 - if hot > 0.15 || c.society.refuge.blood > CALM { STAY } else { BACK };
+        c.society.refuge.displaced *= 1.0 - if hot > 0.15 || c.society.refuge.blood > st.flight.calm { st.flight.stay } else { st.flight.back };
         let lost: Vec<f64> = c.regions.iter().map(|r| { let n: f64 = r.groups.iter().map(|g| g.size).sum(); dry.get(r.id.i()).copied().unwrap_or(0.0) * r.groups[GroupKind::Farmers.i()].size / n.max(1e-9) }).collect();
         if hot < 0.15 && killed <= 0.0 && lost.iter().all(|x| *x <= 0.0) { continue; }
         let far = (0.12 + 0.45 * (c.society.refuge.blood / 100.0).min(1.0)).min(0.6);
@@ -87,8 +80,8 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
             let d = c.society.refuge.danger[k];
             let fear = if d < 0.22 { 0.0 } else { (0.04 * d * d).min(0.05) };
             let here = c.regions[k].pop.total().max(1e-9);
-            let terror = (FLED * blood.get(&c.regions[k].id).copied().unwrap_or(0.0) / 1000.0 / here).min(0.08);
-            let fields = FIELDS * lost[k];
+            let terror = (st.flight.fled * blood.get(&c.regions[k].id).copied().unwrap_or(0.0) / 1000.0 / here).min(0.08);
+            let fields = st.flight.fields * lost[k];
             let flight = fear.max(terror) * spent;
             let rate = flight + fields;
             if rate <= 1e-9 { continue; }
@@ -200,8 +193,8 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
             match mine.out.iter_mut().find(|x| x.0 == CountryId(j as u16)) { Some(x) => x.1 += got, None => mine.out.push((CountryId(j as u16), got)) }
         }
     }
-    home(w, &pops, &mut events, now);
-    keep(w, &pops, &mut events, now);
+    home(w, st, &pops, &mut events, now);
+    keep(w, st, &pops, &mut events, now);
     for e in events { w.emit(e); }
 }
 
@@ -217,11 +210,11 @@ fn told(c: &mut Country, key: &str, now: Date, months: i32) -> bool {
     true
 }
 
-fn home(w: &mut World, pops: &[f64], events: &mut Vec<Event>, now: Date) {
+fn home(w: &mut World, st: &Stat, pops: &[f64], events: &mut Vec<Event>, now: Date) {
     let calm: Vec<f64> = w.countries.iter().map(|c| { let n = c.population().max(1e-9); c.society.refuge.danger.iter().zip(&c.regions).map(|(d, r)| d * r.pop.total()).sum::<f64>() / n }).collect();
     let pairs: Vec<(usize, usize, f64)> = w.countries.iter().enumerate().flat_map(|(i, c)| c.society.refuge.out.iter().map(move |(o, x)| (i, o.i(), *x))).filter(|x| x.2 > 1e-4).collect();
     for (from, host, stock) in pairs {
-        let rate = if w.countries[from].society.refuge.blood > CALM { AMID } else { (BACK * (1.0 - calm[from] / 0.14)).max(AMID) };
+        let rate = if w.countries[from].society.refuge.blood > st.flight.calm { st.flight.amid } else { (st.flight.back * (1.0 - calm[from] / 0.14)).max(st.flight.amid) };
         let back = stock * rate;
         if back < 1e-6 { continue; }
         let mut pool = Pool::default();
@@ -256,9 +249,9 @@ fn home(w: &mut World, pops: &[f64], events: &mut Vec<Event>, now: Date) {
     }
 }
 
-fn keep(w: &mut World, pops: &[f64], events: &mut Vec<Event>, now: Date) {
+fn keep(w: &mut World, st: &Stat, pops: &[f64], events: &mut Vec<Event>, now: Date) {
     for (i, c) in w.countries.iter_mut().enumerate() {
-        for x in c.society.refuge.out.iter_mut().chain(c.society.refuge.hosted.iter_mut()) { x.1 *= SETTLE; }
+        for x in c.society.refuge.out.iter_mut().chain(c.society.refuge.hosted.iter_mut()) { x.1 *= 1.0 - st.flight.settle; }
         c.society.refuge.out.retain(|x| x.1 > 1e-5);
         c.society.refuge.hosted.retain(|x| x.1 > 1e-5);
         let stock = c.society.refuge.guests();

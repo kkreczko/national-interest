@@ -2,7 +2,9 @@ use ni_core::prelude::*;
 use std::{collections::BTreeMap, sync::OnceLock};
 
 pub struct Family { pub id: String, pub hierarchy: f64, pub zeal: f64 }
-pub struct Stat { pub faiths: Vec<Family>, pub laws: BTreeMap<String, Vec<(usize, f64)>>, pub school: f64 }
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+pub struct Flight { pub fled: f64, pub back: f64, pub stay: f64, pub amid: f64, pub calm: f64, pub settle: f64, pub fields: f64 }
+pub struct Stat { pub faiths: Vec<Family>, pub laws: BTreeMap<String, Vec<(usize, f64)>>, pub school: f64, pub flight: Flight }
 
 pub fn stat(d: &GameData) -> &'static Stat {
     static STAT: OnceLock<Stat> = OnceLock::new();
@@ -15,7 +17,7 @@ fn load(d: &GameData) -> Stat {
         let hit = (0..FAITHS.len()).filter_map(|i| m.get(FAITHS[i]).or(m.get(&faiths[i].id)).or(m.get("all").filter(|_| i != SECULAR)).and_then(Value::as_f64).map(|x| (i, x))).collect();
         (law.clone(), hit)
     }).collect();
-    Stat { faiths, laws, school: v["laws"]["religion_school"]["main"].as_f64().unwrap_or(0.14) }
+    Stat { faiths, laws, school: v["laws"]["religion_school"]["main"].as_f64().unwrap_or(0.14), flight: serde_json::from_value(d.extra("conflict/displacement.json").unwrap_or_default()).unwrap_or_else(|e| panic!("data/conflict/displacement.json: {e}")) }
 }
 pub fn kin(a: &Flock, b: &Flock, st: &Stat) -> f64 {
     let same: f64 = (0..SECULAR).map(|i| a[i].min(b[i])).sum();

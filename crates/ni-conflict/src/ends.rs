@@ -1,4 +1,4 @@
-use crate::{facts::*, fight::{self, *}, onset};
+use crate::{book::*, facts::*, fight::{self, *}, onset};
 use ni_core::prelude::*;
 use EntityRef as E;
 
@@ -106,13 +106,8 @@ pub fn victory(w: &mut World, ctx: &Ctx, i: usize) {
     for b in &m.backing { let k = if b.state { -25.0 } else { 30.0 }; ni_nations::shift(w, b.country, c, k, 0.6); }
 }
 
-fn ember(end: End, years: f64) -> f64 {
-    match end {
-        End::Fading => 0.02 + 0.34 * (-years / 2.7).exp(),
-        End::Settlement | End::Disbanded => 0.15 * (-years / 5.0).exp(),
-        End::Defeat | End::Secession => 0.045 * (-years / 15.0).exp(),
-        End::Victory => 0.05 + 0.2 * (-years / 1.5).exp(),
-    }
+fn ember(b: &Recurrence, end: End, years: f64) -> f64 {
+    match end { End::Fading => &b.fading, End::Settlement | End::Disbanded => &b.agreement, End::Defeat | End::Secession => &b.government, End::Victory => &b.rebels }.at(years)
 }
 pub fn embers(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
     let today = w.date;
@@ -126,7 +121,7 @@ pub fn embers(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
         let years = f64::from(today.months_since(since)) / 12.0;
         if years > 20.0 { continue; }
         let mut rng = ctx.rng("conflict.ember", m.id as u64);
-        if rng.f() > ember(end, years) / 12.0 * (facts[m.home.i()].shock + 0.5 * (risk(m) - mean)).exp().clamp(0.1, 3.0) { continue; }
+        if rng.f() > ember(&book(ctx.data).again, end, years) / 12.0 * (facts[m.home.i()].shock + 0.5 * (risk(m) - mean)).exp().clamp(0.1, 3.0) { continue; }
         let bases: Vec<Base> = m.bases.iter().filter(|b| w.owner(b.region) == m.home && w.region(b.region).occupied_by.is_none()).cloned().collect();
         if bases.is_empty() { continue; }
         let (men, home, cause) = ((m.peak * rng.range(0.15, 0.45)).clamp(200.0, 5000.0), m.home, m.cause);
