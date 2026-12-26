@@ -294,11 +294,15 @@ fn shift(d: &GameData, c: &mut Country) {
     plants.extend(fresh);
 }
 
+#[derive(Clone, Debug, serde::Deserialize)]
+struct Habits { funding: f64, least: f64, most: f64, pause: i32, slow: f64, score: f64, power: f64 }
+fn habits(d: &GameData) -> &'static Habits { d.table(|d| serde_json::from_value(d.extra("military/needs.json").expect("missing data/military/needs.json")["orders"].clone()).expect("orders in data/military/needs.json")) }
+
 #[derive(Clone, Debug, Default)]
 pub struct Threat { pub foe: Option<CountryId>, pub fear: f64, pub mine: f64, pub beside: f64, pub against: f64 }
 impl Threat {
     pub fn short(&self) -> f64 { (1.0 - (self.mine + self.beside) / self.against.max(1e-9)).max(0.0) }
-    pub fn lacking(&self, equipment: f64) -> f64 { if self.short() > 0.0 { equipment * (((self.against - self.beside) / self.mine.max(1e-9)).powf(1.0 / 0.55) - 1.0) } else { 0.0 } }
+    pub fn lacking(&self, equipment: f64) -> f64 { if self.short() > 0.0 { equipment * (((self.against - self.beside) / self.mine.max(1e-9)).powf(1.0 / ARMS_WEIGHT) - 1.0) } else { 0.0 } }
 }
 fn borders(w: &World, me: CountryId) -> std::collections::BTreeSet<CountryId> {
     let n = w.network.regions;
@@ -337,9 +341,10 @@ fn missing(d: &GameData, c: &Country) -> Vec<(Class, f64)> {
 fn programme(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Option<Programme> {
     let c = w.country(me);
     let x = &c.econ.x;
+    let h = habits(d);
     let t = threat(w, me);
     let short = t.short();
-    if t.fear * short < 0.02 || !c.forces.armed { return None; }
+    if t.fear * short < h.least || !c.forces.armed { return None; }
     let y = c.econ.m.gdp / c.econ.m.fx.max(1e-12) / 12.0;
     let open = || x.arms.orders.iter().filter(|o| o.state == OrderState::Open);
     let value = |o: &ArmsOrder| o.unit * c.econ.price[o.good.i()] / c.econ.m.fx.max(1e-12);
@@ -350,14 +355,14 @@ fn programme(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Option<Progra
     let lacking = t.lacking(c.military.equipment) - coming;
     if room <= 0.0 || lacking <= 0.0 { return None; }
     let list = missing(d, c);
-    let (k, n) = list.iter().filter(|k| !x.arms.orders.iter().any(|o| o.class == k.0.id && w.date.months_since(o.placed) < 9)).max_by(|a, b| (a.0.price * a.1).total_cmp(&(b.0.price * b.1)).then(b.0.id.cmp(&a.0.id)))?;
+    let (k, n) = list.iter().filter(|k| !x.arms.orders.iter().any(|o| o.class == k.0.id && w.date.months_since(o.placed) < h.pause)).max_by(|a, b| (a.0.price * a.1).total_cmp(&(b.0.price * b.1)).then(b.0.id.cmp(&a.0.id)))?;
     let g = k.good.i();
-    let most = (0.0035 * 12.0 * y).min(room * k.months as f64).min(lacking);
+    let most = (h.most * 12.0 * y).min(room * k.months as f64).min(lacking);
     let count = (most / (k.price * usd(c, g).max(1e-9))).min(*n).floor();
     if count < 1.0 { return None; }
     let time = |s: &Country, part: f64| count * k.price / (free(st, s, k).max(0.05 * able(st, s, g)) * 4.0 * part).max(1e-9);
-    let own = able(st, c, g) > 1e-9 && time(c, 0.6) < 60.0;
-    let seller = if own { None } else { Some(w.countries.iter().filter(|o| o.id != me && w.diplomacy.score(me, o.id) > 30.0 && able(st, o, g) > 1e-9).min_by(|a, b| time(a, 0.35).total_cmp(&time(b, 0.35)).then(a.id.cmp(&b.id)))?.id) };
+    let own = able(st, c, g) > 1e-9 && time(c, 0.6) < h.slow;
+    let seller = if own { None } else { Some(w.countries.iter().filter(|o| o.id != me && w.diplomacy.score(me, o.id) > h.score && able(st, o, g) > 1e-9).min_by(|a, b| time(a, 0.35).total_cmp(&time(b, 0.35)).then(a.id.cmp(&b.id)))?.id) };
     Some(Programme { class: k.id.clone(), count, seller, fear: t.fear, short })
 }
 
@@ -371,10 +376,10 @@ pub fn candidates(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Vec<Cand
     if war && x.arms.level < 0.5 { let v = (x.arms.level + 0.25).min(0.6); add("war_economy", json!({"level": v}), "war_economy", args! {}, &[("security", 0.45), ("survival", 0.2), ("growth", -0.15)]); }
     if !war && x.arms.level > 0.0 { add("war_economy", json!({"level": 0.0}), "peace_economy", args! {}, &[("growth", 0.4), ("stability", 0.2)]); }
     if !x.curb.calm() && x.curb.contact > 0.15 && x.shield == [0.0; 2] && x.funding > 0.85 { let rich = (y / m.fx / c.population().max(1e-9) / 30.0).min(1.0); add("crisis_shield", json!({"furlough": 0.3 + 0.5 * rich, "grants": 0.1 + 0.3 * rich}), "crisis_shield", args! {}, &[("stability", 0.5), ("survival", 0.35), ("growth", 0.3)]); }
-    if !war && x.funding > 0.95 && let Some(q) = programme(st, d, w, me) {
+    if !war && x.funding > habits(d).funding && let Some(q) = programme(st, d, w, me) {
         let mut p = json!({"class": q.class, "count": q.count});
         if let Some(s) = q.seller { p["seller"] = json!(w.country(s).iso3); }
-        add("arms_order", p, "arms_order", args! {"class" => format!("#arms.{}", q.class)}, &[("security", q.fear * q.short), ("power", 0.12)]);
+        add("arms_order", p, "arms_order", args! {"class" => format!("#arms.{}", q.class)}, &[("security", q.fear * q.short), ("power", habits(d).power)]);
     }
     if war && x.funding > 0.8 && x.arms.orders.iter().filter(|o| o.state == OrderState::Open).count() < 3 {
         let list = classes(d);

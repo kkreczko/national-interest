@@ -15,7 +15,7 @@
 "hospital": 3.0,
 "reserves": {"AUS": 0.042, "BEL": 0.008, "ESP": 0.158, "JPN": 0.003, "LTU": 0.048, "NLD": 0.033, "NZL": 0.022, "BGR": 0.002},
 "civilians": {"_": 0.24, "USA": 0.28, "ALB": 0.17, "ARG": 0.34, "AUS": 0.24, "BEL": 0.24, "BGR": 0.37, "DEU": 0.61, "ESP": 0.32, "FIN": 0.22, "FRA": 0.33, "GRC": 0.06, "ITA": 0.11, "JPN": 0.1, "LTU": 0.19, "LVA": 0.25, "MNE": 0.22, "NLD": 0.41, "NZL": 0.38, "ROU": 0.21},
-"pensions": {"_": 0.49, "USA": 0.14, "ALB": 0.63, "ARG": 1.48, "AUS": 0.96, "AUT": 0.48, "BEL": 0.75, "DEU": 0.67, "ESP": 0.43, "GRC": 0.43, "ITA": 0.49, "LTU": 0.05, "LVA": 0.06, "NLD": 0.33, "NZL": 0.17, "ROU": 0.49, "ARM": 0.0, "BFA": 0.0, "BGR": 0.0, "BIH": 0.0, "CHE": 0.0, "CYP": 0.0, "FJI": 0.0, "GEO": 0.0, "JOR": 0.0, "JPN": 0.0, "KAZ": 0.0, "KEN": 0.0, "MDA": 0.0, "MKD": 0.0, "MLT": 0.0, "MUS": 0.0, "SYC": 0.0, "TWN": 0.0},
+"pensions": {"_": 0.49, "USA": 0.14, "ALB": 0.63, "ARG": 1.48, "AUS": 0.96, "AUT": 0.48, "BEL": 0.75, "DEU": 0.67, "ESP": 0.43, "GRC": 0.43, "ITA": 0.49, "LTU": 0.05, "LVA": 0.06, "NLD": 0.33, "NZL": 0.17, "ROU": 0.49, "ARM": 0.0, "BFA": 0.0, "BIH": 0.0, "CHE": 0.0, "CYP": 0.0, "FJI": 0.0, "GEO": 0.0, "JOR": 0.0, "JPN": 0.0, "KAZ": 0.0, "KEN": 0.0, "MDA": 0.0, "MLT": 0.0, "MUS": 0.0, "SYC": 0.0, "TWN": 0.0},
 "support": {"_": 0.385, "USA": 0.16, "ALB": 0.7, "ARG": 0.25, "AUS": 0.91, "BEL": 0.68, "BGR": 0.33, "DEU": 1.26, "ESP": 0.26, "FIN": 1.06, "FRA": 0.07, "GRC": 0.14, "ITA": 0.12, "JPN": 0.69, "LTU": 0.31, "LVA": 0.65, "MNE": 0.31, "NLD": 0.38, "NZL": 0.86, "ROU": 0.39},
 "signals": 0.045
 },
@@ -45,10 +45,15 @@
 "war": 0.9,
 "life": [50, 38, 32, 40, 40, 30]
 },
-"rounds": {"month": 5000, "drill": 2900, "price": 0.004, "reserve": 12},
+"rounds": {"month": 5000, "drill": 2900, "price": 0.004, "reserve": 12, "hold": 3},
 "stores": {"life": 20, "lead": 24},
 "estate": {"_": 0.185, "ALB": 0.76, "AUS": 0.11, "AUT": 0.08, "BEL": 0.18, "BGR": 0.03, "DEU": 0.24, "ESP": 0.02, "FIN": 0.01, "FRA": 0.21, "GRC": 0.07, "ITA": 0.08, "JPN": 0.19, "LTU": 0.19, "LVA": 0.22, "MNE": 0.29, "NLD": 0.26, "NZL": 0.16, "ROU": 0.2},
 "research": {"USA": 0.00285, "KOR": 0.00162, "GBR": 0.00079, "DEU": 0.0009, "FRA": 0.00048, "TUR": 0.00061, "JPN": 0.00047, "POL": 0.00034, "AUS": 0.0003, "CAN": 0.00011, "CHE": 0.00015, "NLD": 0.00019, "ROU": 0.00017, "BGR": 0.0001, "BEL": 6e-05, "LVA": 0.00011, "GRC": 0.00012, "ITA": 5e-05, "FIN": 4e-05, "NZL": 3e-05, "ESP": 0.00014, "UKR": 0.0004},
+"wear": {"ages": 2, "shop": 0.65},
+"level": {"least": 1, "most": 4},
+"drill": {"full": 0.8, "least": 0.2, "most": 1.2},
+"stake": {"years": 25, "yield": 0.04},
+"orders": {"funding": 0.95, "least": 0.02, "most": 0.0035, "pause": 9, "slow": 60, "score": 30, "power": 0.12},
 "sources": {
 "read": {
 "people.dead": "ILO Convention 102, schedule to part XI: survivors 40%",
@@ -58,13 +63,13 @@
 "sea.upkeep": "CBO 2016, CVN, SSN, DDG-51, amphibious ship and LCS less 90 thousand USD a head, times 1.18, scaled by the price of the class in navy.json to the ship's price in CBO's analysis of the 2020 shipbuilding plan",
 "sea.life": "CBO, analysis of the 2020 shipbuilding plan: carriers 50, attack submarines 42, destroyers 35-45 years; the rest estimated around it",
 "sea.tonnes.escort": "CRS RL33360: 2,400 barrels are 3.9% of what a DDG-51 burns in a year",
-"rounds.month": "Estonian Foreign Intelligence Service, 2026: Russia fires 10-15 thousand rounds a day; divided by the brigade-months the game's Russia fires a month at the start of 2027 (examples/need.rs)",
+"rounds.month (fitted)": "fitted by examples/need.rs, start 2027, 6 months, to Russia alone: Estonian Foreign Intelligence Service, 2026: Russia fires 10-15 thousand rounds a day; divided by the brigade-months the game's Russia fires a month at the start of 2027 (examples/need.rs)",
 "research": "CRS R45441: government defence research and development 2017, over output; Germany, Japan, Switzerland, the Netherlands, Romania, Bulgaria, Belgium, Latvia, Greece, Italy, Finland, New Zealand from A/80/225, Spain and Ukraine from A/74/155",
 "people.soldier": "pay of active soldiers in the reports to the UN (A/80/225, 2024) over the headcount in NATO's table 7 and over the average wage the game gives the state, all against output per head; for Greece the conscripts taken off, for Argentina and Pakistan the active forces of IISS as the headcount; Pakistan from the 815 thousand million rupees of its 2024/25 defence budget for employees (press reports of the budget), less civilians; USA from CRS RL33446; the rest at the median of these states",
 "people.civilians, pensions, support, reserves, signals, estate": "UN reports on military expenditures, A/80/225 (2024) and A/74/155 (2018, Spain and Lithuania): the item over the pay of active soldiers; the rest at the median of the states that report it",
 "people.pensions.USA": "CRS RL34751 and IF10532: accrual of 0.18 of a wage over the pay of 1.25",
 "people.support.USA, people.civilians.USA": "CBO 2016, overhead beyond pay; over the pay of 1.25",
-"people.pensions of 0": "SIPRI, Military Expenditure Database, note that the figure leaves military pensions out",
+"people.pensions of 0": "SIPRI, Military Expenditure Database, note that the figure leaves military pensions out; carried over to the Factbook's figures for the same states, whose shares agree with it (median 1.02), and dropped for Bulgaria and North Macedonia, whose start value is now NATO's, which counts pensions",
 "people.army (which states)": "SIPRI, same database, note that the figure leaves paramilitary forces out; Argentina, whose figure matches the ministry of defence's report to the UN, without the gendarmerie",
 "people.front.RUS, bounty.RUS, grave.RUS, maimed.RUS": "Re:Russia 320: 240 thousand roubles a month, 2 million for a contract, 14 million for the dead, 4 million for the disabled, against a yearly wage of about 1 million",
 "people.wartime.UKR": "Prime Minister of Ukraine: 365 thousand million UAH of pay in four months of 2025, over 880 thousand people and the average wage (KSE Fiscal Digest 2025)",
@@ -84,7 +89,7 @@
 "people.grave.UKR": "15 million UAH, 3 at once and 12 over 80 months",
 "people.grave": "US death gratuity of 100 thousand USD, CRS RL32769, over the US wage"
 },
-"estimate": ["people.conscript", "people.hospital", "kit", "land.goods", "land.litres of other gear", "land.peace of other gear", "land.war", "land.lead", "air.goods", "air.tonnes of other aircraft", "air.peace of other aircraft", "air.war", "air.life", "air.lead", "sea.goods", "sea.tonnes of other ships", "sea.peace", "sea.war", "rounds.reserve", "stores", "price level 1.18", "people.front of other states", "warheads.goods", "service life of gear kept longer than its type lasts: twice its age"]
+"estimate": ["people.conscript", "people.hospital", "kit", "land.goods", "land.litres of other gear", "land.peace of other gear", "land.war", "land.lead", "air.goods", "air.tonnes of other aircraft", "air.peace of other aircraft", "air.war", "air.life", "air.lead", "sea.goods", "sea.tonnes of other ships", "sea.peace", "sea.war", "rounds.reserve", "stores", "price level 1.18", "people.front of other states", "warheads.goods", "service life of gear kept longer than its type lasts: twice its age", "rounds.hold: months of firing a state at war wants in store", "wear.shop: share of damaged gear that comes back", "level, drill: bounds", "stake.years and stake.yield: no government looks further ahead than 25 years, and none counts its future at less than 4% a year", "orders: funding and least threat at which a state orders, the largest order as a share of output (below the 0.4% of output the brain spends in one turn), months between orders of one class, months after which foreign factories are asked, relation needed to buy abroad, weight of prestige"]
 },
 "warheads": {"cost": {"_": 14.4, "USA": 15.4, "RUS": 1.9, "CHN": 20.8, "FRA": 23.8, "GBR": 46.2, "PAK": 6.5, "PRK": 12.6, "ISR": 12.2, "IND": 0.0}, "goods": {"advanced_weapons": 0.5, "research": 0.5}}
 }

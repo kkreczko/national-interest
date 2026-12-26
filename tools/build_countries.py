@@ -23,7 +23,7 @@ MAN = dict(
  gov_rev_gdp=dict(TWN=.17, PRK=.8, CUB=.45, UKR=.41, IRN=.13, VEN=.17, SYR=.12, ERI=.3, KOS=.3, SOM=.05, AFG=.17, YEM=.07, LBN=.16, SSD=.3, VAT=.9, AND=.38, MCO=.19, LIE=.22, SMR=.24, RUS=.355, ARE=.27, QAT=.27, KWT=.5, SAU=.26, OMN=.27, BHR=.17, TKM=.13, IND=.2, CHN=.258, USA=.305),
  gov_exp_gdp=dict(TWN=.17, PRK=.8, CUB=.52, UKR=.63, IRN=.18, VEN=.21, SYR=.14, ERI=.33, KOS=.32, SOM=.09, AFG=.18, YEM=.1, LBN=.16, SSD=.32, VAT=1.0, AND=.36, MCO=.18, LIE=.19, SMR=.25, RUS=.385, ARE=.25, QAT=.27, KWT=.57, SAU=.31, OMN=.27, BHR=.25, TKM=.13, IND=.275, CHN=.342, USA=.375),
  tax_gdp=dict(TWN=.135, RUS=.29, SAU=.09, ARE=.07, QAT=.05, KWT=.015, OMN=.07, BHR=.05, IRN=.07, IRQ=.02, LBY=.02, NGA=.08, DZA=.12, AGO=.1, NOR=.41, CHN=.2, USA=.27, IND=.185, UKR=.33, PRK=.08, SOM=.04, CUB=.35, TKM=.1, AZE=.15, VEN=.09, COG=.1, GNQ=.05, GAB=.11, BRN=.02, TLS=.05, KAZ=.17),
- mil_gdp=dict(UKR=.36, RUS=.073, POL=.048, LTU=.054, LVA=.049, EST=.052, DEU=.028, SWE=.028, DNK=.035, NOR=.033, FIN=.026, NLD=.025, FRA=.0215, GBR=.0245, ITA=.02, ESP=.02, BEL=.02, PRT=.02, CZE=.021, GRC=.031, ROU=.025, ISR=.075, TWN=.031, JPN=.0185, KOR=.025, IRN=.045, PRK=.25, CUB=.03, ERI=.1, SYR=.04, AFG=.03, TKM=.02, UZB=.02, ARE=.045, QAT=.05, YEM=.05, VEN=.01, SOM=.06, LIE=0, MCO=0, SMR=0, AND=0, VAT=0, ISL=.002, CRI=0, PAN=0, KOS=.018, VNM=.018, LAO=.002, BTN=.01, SUR=.012, CAN=.02, BLR=.021, SAU=.072),
+ mil_gdp={c: r["value"] for c, r in json.load(open(OUT / "defence.json"))["starts"]["2027"].items()},
  mil_personnel=dict(UKR=880000, RUS=1450000, POL=218000, DEU=185000, FRA=203000, GBR=138000, ITA=165000, USA=1320000, CHN=2035000, IND=1475000, ISR=175000, IRN=610000, TUR=355000, KOR=450000, PRK=1280000, JPN=223000, TWN=165000, SWE=26000, FIN=24000, KOS=3700, LTU=24000, LVA=9000, EST=7800, ROU=70000, GRC=133000,
      SYR=100000, AFG=170000, AND=0, LIE=0, MCO=0, SMR=80, VAT=110, ISL=0, CRI=0, PAN=0, MMR=250000, DNK=16000, NLD=43000, ESP=122000, CZE=28000, HUN=32000, BLR=48000, CHE=22000, AUT=22000, BEL=24000, NOR=25000, SRB=28000, BGR=37000, PRT=24000, SAU=257000, ARE=63000, QAT=17000, KWT=17000, BHR=8200, OMN=42000, CAN=65000, BRA=367000, KAZ=39000, LBY=32000, PSE=30000),
  reserves_musd=dict(RUS=740000, IRN=24000, TWN=600000, VEN=10500, SYR=300, AFG=4000, PRK=5000, CUB=5000, UKR=59000, LBN=36000, YEM=1200, ERI=200, SSD=70, VAT=50, MCO=100, LIE=8000, AND=400, SMR=700, KOS=1500, TKM=30000, SOM=250, ZWE=900, SDN=300, PSE=1500),
@@ -106,7 +106,7 @@ for i in ISOS:
         own = E[i]["gdp_musd"]; base = im("NGDPD", i, lambda a, b: math.sqrt(a * b) * 1000) or own; E[i]["gdp_musd"] = loc / r + (own - base); EST[i].add("gdp_musd")
     if c in HARD: FXR[i] = (HARD[c], False); continue
     FXR[i] = (r, False) if r else (imp, True) if imp and c not in ("IRR", "VES", "ARS", "SYP", "LBP", "SDG", "SSP", "YER") and (c not in W.FX or .7 < imp / W.FX[c] < 1.4) else (W.FX.get(c) or (fxw.get(wb_code.get(i, i)) or [0, None])[1], True)
-FIELDS = ["gdp_musd", "gdp_pc_ppp"] + [k for k in WBI if k not in ("gdp", "ppp")]
+FIELDS = ["gdp_musd", "gdp_pc_ppp"] + [x for k in WBI if k not in ("gdp", "ppp") for x in (["mil_gdp", k] if k == "mil_personnel" else [k])]
 def dist(i, j):
     a, b = E[i]["gdp_pc_ppp"], E[j]["gdp_pc_ppp"]; n, m = ne[i], ne[j]
     return abs(math.log(a / b)) + (0 if n["SUBREGION"] == m["SUBREGION"] else .4 if n["REGION_UN"] == m["REGION_UN"] else .9)

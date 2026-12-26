@@ -23,13 +23,21 @@ pub struct Sky { pub upkeep: [f64; 8], pub goods: BTreeMap<String, f64>, pub ton
 #[derive(Clone, Debug, Deserialize)]
 pub struct Sail { pub upkeep: Hulls, pub goods: BTreeMap<String, f64>, pub tonnes: Hulls, pub peace: f64, pub war: f64, pub life: Hulls }
 #[derive(Clone, Debug, Deserialize)]
-pub struct Rounds { pub month: f64, pub drill: f64, pub price: f64, pub reserve: f64 }
+pub struct Rounds { pub month: f64, pub drill: f64, pub price: f64, pub reserve: f64, pub hold: f64 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Shelf { pub life: f64, pub lead: f64 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Warheads { pub cost: ByState<f64>, pub goods: BTreeMap<String, f64> }
 #[derive(Clone, Debug, Deserialize)]
-pub struct Rates { pub people: People, pub kit: BTreeMap<String, f64>, pub land: Land, pub air: Sky, pub sea: Sail, pub rounds: Rounds, pub stores: Shelf, pub estate: ByState<f64>, pub research: ByState<f64>, pub warheads: Warheads }
+pub struct Worn { pub ages: f64, pub shop: f64 }
+#[derive(Clone, Debug, Deserialize)]
+pub struct Level { pub least: f64, pub most: f64 }
+#[derive(Clone, Debug, Deserialize)]
+pub struct Drill { pub full: f64, pub least: f64, pub most: f64 }
+#[derive(Clone, Debug, Deserialize)]
+pub struct Sight { pub years: f64, #[serde(rename = "yield")] pub least: f64 }
+#[derive(Clone, Debug, Deserialize)]
+pub struct Rates { pub people: People, pub kit: BTreeMap<String, f64>, pub land: Land, pub air: Sky, pub sea: Sail, pub rounds: Rounds, pub stores: Shelf, pub estate: ByState<f64>, pub research: ByState<f64>, pub warheads: Warheads, pub wear: Worn, pub level: Level, pub drill: Drill, pub stake: Sight }
 
 #[derive(Clone, Debug, Default)]
 pub struct Need { pub bill: Bill, pub goods: Vec<f64>, pub lasting: Vec<f64>, pub cash: f64, pub fuel: [f64; 3], pub rounds: f64 }
@@ -56,7 +64,7 @@ pub fn conscripts(c: &Country, d: &GameData, b: &Book) -> f64 {
     match b.rates.people.drafted.get(&c.iso3) { Some(k) if c.forces.draft > 0.0 => (k * part(p) / part(c.forces.draft)).min(0.9), _ => part(p) }
 }
 fn army(c: &Country, d: &GameData, b: &Book) -> f64 { b.rates.people.army.get(&c.iso3).map_or(1.0, |n| (n / d.countries[c.id.i()].ind("mil_personnel").max(1.0)).min(1.0)) }
-fn ppp(c: &Country, d: &GameData) -> f64 { let q = &d.countries[c.id.i()]; (q.ind("gdp_pc_ppp") * q.ind("population") / (q.ind("gdp_musd") * 1e6)).clamp(1.0, 4.0) }
+fn ppp(c: &Country, d: &GameData, b: &Book) -> f64 { let q = &d.countries[c.id.i()]; (q.ind("gdp_pc_ppp") * q.ind("population") / (q.ind("gdp_musd") * 1e6)).clamp(b.rates.level.least, b.rates.level.most) }
 
 pub fn reckon(c: &Country, d: &GameData, b: &Book, now: Date, war: bool) -> Need {
     let (f, r) = (&c.forces, &b.rates);
@@ -64,7 +72,7 @@ pub fn reckon(c: &Country, d: &GameData, b: &Book, now: Date, war: bool) -> Need
     let men = c.military.personnel;
     if men <= 0.0 || c.econ.price.len() != d.goods.len() { return t.need; }
     let wage = c.econ.m.wage.max(0.0) / 1e6;
-    let local = ppp(c, d);
+    let local = ppp(c, d, b);
     let (iso, p) = (&c.iso3, &r.people);
     let ours = army(c, d, b);
     let men = men * ours;
@@ -91,8 +99,8 @@ pub fn reckon(c: &Country, d: &GameData, b: &Book, now: Date, war: bool) -> Need
     t.hire("signals", "telecom_equipment", force * p.signals);
     let year = now.year() as f64;
     let fresh = |era: f64| (age(era) / age(year)).min(1.0);
-    let pace = |wear: f64, made: f64| wear.min(1.0 / (24.0 * (year - made).max(1.0)));
-    let drill = (c.military.training / 0.8).clamp(0.2, 1.2);
+    let pace = |wear: f64, made: f64| wear.min(1.0 / (12.0 * r.wear.ages * (year - made).max(1.0)));
+    let drill = (c.military.training / r.drill.full).clamp(r.drill.least, r.drill.most);
     let motor = d.good("motor_fuels").i();
     let jet = d.good("aviation_fuel").i();
 
@@ -110,7 +118,7 @@ pub fn reckon(c: &Country, d: &GameData, b: &Book, now: Date, war: bool) -> Need
             let q = worn * g.price * r.land.upkeep / 12.0 / local;
             t.split("upkeep", &r.land.goods, q);
         }
-        let (have, need): (f64, f64) = f.units.iter().fold((f.stock[i] + 0.65 * f.shop[i], 0.0), |a, u| (a.0 + u.gear[i], a.1 + u.need[i]));
+        let (have, need): (f64, f64) = f.units.iter().fold((f.stock[i] + r.wear.shop * f.shop[i], 0.0), |a, u| (a.0 + u.gear[i], a.1 + u.need[i]));
         let made = f.units.iter().map(|u| u.gear[i] * u.year[i] as f64).sum::<f64>() / f.units.iter().map(|u| u.gear[i]).sum::<f64>().max(1e-9);
         let new = fresh(raise::era(c, i));
         t.buy("replacement", b.goods[i], have * pace(g.wear, made) * g.price * new);
@@ -153,7 +161,7 @@ pub fn reckon(c: &Country, d: &GameData, b: &Book, now: Date, war: bool) -> Need
     let price = r.rounds.price / local;
     let fired = f.ammo_used * r.rounds.month;
     let drilled = size * r.rounds.drill / 12.0 * drill;
-    let hold = f.reserve.max(3.0 * f.ammo_used);
+    let hold = f.reserve.max(r.rounds.hold * f.ammo_used);
     let gap = (hold - f.ammo).max(0.0) * r.rounds.month / r.rounds.reserve;
     let rounds = if f.ammo_used > 0.0 { fired + gap } else { drilled + gap };
     t.buy("ammunition", b.shells, rounds * price);
@@ -189,9 +197,9 @@ fn effort(w: &World, d: &GameData, c: CountryId) -> f64 {
     let n = fights(w, c).count().max(1) as f64;
     12.0 * if co.forces.paid > 0.0 { co.forces.paid } else { ceiling(co, d) } / n
 }
-pub fn horizon(c: &Country) -> f64 { (1.0 / (c.econ.m.bond_yield - c.econ.x.expected).max(0.04)).min(25.0) }
+pub fn horizon(c: &Country, b: &Book) -> f64 { let s = &b.rates.stake; (1.0 / (c.econ.m.bond_yield - c.econ.x.expected).max(s.least)).min(s.years) }
 
-pub fn stakes(w: &World, d: &GameData, me: CountryId) -> Vec<(u32, Stake)> {
+pub fn stakes(w: &World, d: &GameData, b: &Book, me: CountryId) -> Vec<(u32, Stake)> {
     fights(w, me).map(|(i, x)| {
         let s = side_of(x, me).unwrap_or(0);
         let (ours, foes) = (members(x, s), members(x, 1 - s));
@@ -208,7 +216,7 @@ pub fn stakes(w: &World, d: &GameData, me: CountryId) -> Vec<(u32, Stake)> {
         let sum = |v: &mut dyn Iterator<Item = &CountryId>| v.fold(0.0, |a, q| a + effort(w, d, *q));
         let against = sum(&mut foes.iter());
         let beside = sum(&mut ours.iter().filter(|q| **q != me));
-        (i as u32, Stake { lose, win, against, beside, worth: (lose + win) * horizon(w.country(me)) })
+        (i as u32, Stake { lose, win, against, beside, worth: (lose + win) * horizon(w.country(me), b) })
     }).collect()
 }
 fn beside(w: &World, foes: &[CountryId]) -> BTreeSet<RegionId> {
@@ -232,7 +240,7 @@ pub fn month(w: &mut World, d: &GameData, b: &Book) {
         let need = reckon(co, d, b, w.date, fights(w, *c).next().is_some());
         let asked = need.total();
         let top = ceiling(co, d);
-        let more: f64 = stakes(w, d, *c).iter().map(|s| useful(&s.1)).sum::<f64>() / 12.0;
+        let more: f64 = stakes(w, d, b, *c).iter().map(|s| useful(&s.1)).sum::<f64>() / 12.0;
         let limit = if more > top { more.min(purse(co)).max(top) } else { top };
         let granted = if asked > 0.0 { (limit / asked).min(1.0) } else { 1.0 };
         let over = (asked * granted - top).max(0.0) * 12.0 / usd(co).max(1e-9);
