@@ -30,6 +30,7 @@ fn step(data: &GameData, c: &Country, p: PolicyId, by: f64) -> Option<LawOp> {
     value = if d.unit == "bool" { if by > 0.0 { 1.0 } else { 0.0 } } else if d.unit == "years" { if (value - old).abs() < 1.0 { old + by.signum() } else { value.round() } } else { laws::round(value, 4) }.clamp(d.min, d.max);
     ((value - old).abs() > laws::span(d) * 0.02).then(|| LawOp::SetPolicy { policy: d.id.clone(), value })
 }
+pub fn raise(data: &GameData, c: &Country, id: &str, by: f64) -> Option<LawOp> { data.find_policy(id).and_then(|p| step(data, c, p, by)) }
 fn settled(c: &Country, id: &str, now: Date) -> bool {
     let has = |ops: &[LawOp]| ops.iter().any(|o| matches!(o, LawOp::SetPolicy { policy, .. } if policy == id));
     c.politics.bills.iter().any(|b| has(&b.ops) && (b.stage == BillStage::Debate || now.months_since(b.vote_on) < 24)) || c.politics.laws.iter().rev().take_while(|l| now.months_since(l.date) < 18).any(|l| has(&l.ops))

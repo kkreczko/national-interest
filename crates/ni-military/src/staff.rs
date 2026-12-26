@@ -205,6 +205,33 @@ pub fn plan(w: &mut World, b: &Book) {
     for (id, s, p) in set { if let Some(q) = w.warfare.sectors.iter_mut().find(|q| q.id == id) { q.posture[s] = p; } }
 }
 
+pub fn plead(w: &mut World, b: &Book) {
+    let now = w.date;
+    let mut list: Vec<(f64, CountryId, Petition)> = vec![];
+    for q in w.warfare.sectors.iter().filter(|q| q.battle.is_none() && q.rest == 0) {
+        let x = &w.wars[q.war as usize];
+        if x.until.is_some() { continue; }
+        for s in 0..2 {
+            let c = members(x, s)[0];
+            let p = &w.country(c).politics;
+            if !q.manual[s] || !matches!(q.posture[s], Posture::Hold | Posture::Withdraw) || q.men[s] < 1.0 || q.supply[s] < 0.3 { continue; }
+            let Some(chief) = p.holder(Office::ArmyChief).filter(|h| w.person(*h).active()) else { continue };
+            let t = &w.person(chief).traits;
+            let odds = battle::odds(&battle::forecast(w, b, q, s));
+            if odds + 0.2 * (t.aggression + t.courage - 1.0) < 0.62 || p.audience.waits("front", None) || p.audience.list.iter().any(|y| y.kind == "front" && y.number == q.id && y.closed.is_some_and(|d| now.months_since(d) < 4)) { continue; }
+            let to = EntityRef::Region(front::field(w, q, s));
+            let mut y = Petition::new("front", EntityRef::Person(chief), Some(chief), args! {"who" => EntityRef::Person(chief), "region" => to}).because("call.why.odds", args! {"n" => (100.0 * odds).round()});
+            (y.number, y.about) = (q.id, Some(to));
+            list.push((odds, c, y));
+        }
+    }
+    list.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.2.number.cmp(&b.2.number)));
+    for (_, c, y) in list {
+        let p = &mut w.country_mut(c).politics;
+        let wait = p.cabinet.pace.clamp(1, 12) + 1;
+        if !p.audience.waits("front", None) { p.audience.raise(now, wait, y); }
+    }
+}
 pub fn act(w: &mut World, ctx: &Ctx, b: &Book) {
     let list: Vec<(u32, [Posture; 2], bool, u8)> = w.warfare.sectors.iter().map(|s| (s.id, s.posture, s.battle.is_some(), s.rest)).collect();
     for (id, p, busy, rest) in list {
