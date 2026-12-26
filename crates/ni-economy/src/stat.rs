@@ -136,7 +136,7 @@ impl Stat {
             ng, ni, p: Pol::new(d), storable, illegal, energy, food, cover, keep, sigma, crit, sec, basket, need, margin, build: vec![(id.construction, 0.93), (id.machinery, 0.03), (g("business_services"), 0.04)], equip, build_share, army, makers, pay_to, own_to, dep,
             wells: ["oil_extraction", "gas_extraction"].iter().map(|k| d.industry(k).i()).collect(),
             lag: d.industries.iter().map(|x| match x.id.as_str() { "advanced_chip_ind" => 42.0, "chip_ind" => 36.0, "chip_tools_ind" => 24.0, _ => 8.0 }).collect(),
-            flex: (0..ng).map(|x| match cat(x) { "energy_raw" | "energy" => 0.13, "agri" => 0.15, "ore" => 0.3, "material" => 0.4, "capital" => if matches!(d.goods[x].id.as_str(), "semiconductors" | "advanced_chips" | "chip_equipment") { 0.3 } else { 0.8 }, "military" => 1.5, _ => 1.0 }).collect(),
+            flex: (0..ng).map(|x| match cat(x) { "energy_raw" | "energy" => 0.13, "agri" => 0.15, "ore" => 0.3, "material" => 0.4, "capital" => match d.goods[x].id.as_str() { "semiconductors" | "advanced_chips" => 0.3, "chip_equipment" => 1.5, _ => 0.8 }, "military" => 1.5, _ => 1.0 }).collect(),
             fly: d.goods.iter().map(|x| if x.tonnes > 0.0 { (1e6 / x.tonnes / 1e5).log10().clamp(0.0, 1.0) } else { 0.0 }).collect(),
             trad: d.goods.iter().map(|x| x.tradability).collect(), tonnes: d.goods.iter().map(|x| x.tonnes).collect(), kcal: d.goods.iter().map(|x| x.tonnes * match x.id.as_str() { "cereals" => 3.3, "rice" => 3.6, "processed_food" => 2.8, "meat_dairy" => 1.3, "livestock" => 1.5, "fish" => 0.9, "fruit_veg" => 0.5, "sugar_crops" => 0.4, _ => 0.0 }).collect(), id,
         }

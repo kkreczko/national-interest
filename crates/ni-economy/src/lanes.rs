@@ -30,14 +30,14 @@ pub fn queue(w: &mut World, days: f64) {
 }
 pub fn wait(stop: f64) -> f64 { stop / (1.0 - stop + FREE) * TURN * DAY * 1e3 / SHIP }
 
-const RESOLVE: f64 = 2.5;
+const RESOLVE: f64 = 1.2;
 const BOXES: f64 = 1000.0;
 const DARK: f64 = 4.0;
 pub fn nerve(w: &World, r: &Route) -> f64 {
     match r.cargo {
-        Cargo::Lng => 0.0017,
-        Cargo::Liquid => 0.0069 * if w.lanes.dark.get(r.from.i()) == Some(&true) { DARK } else { 1.0 },
-        _ => if crate::frontier::density(r) > BOXES { 0.0039 } else { 0.0069 },
+        Cargo::Lng => 0.0011,
+        Cargo::Liquid => 0.0068 * if w.lanes.dark.get(r.from.i()) == Some(&true) { DARK } else { 1.0 },
+        _ => if crate::frontier::density(r) > BOXES { 0.0021 } else { 0.0068 },
     }
 }
 pub fn shunning(w: &World, risk: &Risk, r: &Route, edges: &[u32]) -> f64 {
@@ -69,7 +69,7 @@ impl Risk {
         for (i, q) in w.lanes.queue.iter().enumerate().filter(|q| *q.1 > 0.25) { r.all.entry(i as u32).or_default().add(&Share { days: *q, fee: demurrage(*q), ..Share::default() }); }
         for (k, d) in w.lanes.dangers.iter().enumerate() {
             let edges: Vec<u32> = match d.spot { LaneSpot::Edge(i) => vec![i], LaneSpot::Node(_) => (0..w.network.edges.len() as u32).filter(|i| w.covers(d.spot, *i)).collect() };
-            let flow = |i: &u32| { let t = w.traffic(*i); t.ships.max(0.1 * t.usual) };
+            let flow = |i: &u32| { let t = w.traffic(*i); t.ships.max(t.usual) };
             let ships: f64 = edges.iter().map(flow).sum::<f64>().max(1.0);
             let p = (d.hits / ships).min(0.5);
             for i in edges {
