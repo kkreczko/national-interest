@@ -328,7 +328,11 @@ pub fn judge(data: &GameData, c: &Case, l: &Line, pieces: &[Piece]) -> Result<Ju
         else if near <= TIMES * chance && chance > 0.0 { (Verdict::Unjudged, "chance alone could carry it over the edge".into()) }
         else if inside && idle { (Verdict::Fails, "inside the band, but the decision did not cause it".into()) }
         else if inside { (Verdict::Passes, String::new()) }
-        else { (Verdict::Fails, if idle { "the decision moves it the other way or not at all" } else if edge.0.is_some_and(|x| model < x) { "below the band" } else { "above the band" }.to_string()) };
+        else { (Verdict::Fails, if idle { "the decision moves it the other way or not at all" } else {
+            let under = edge.0.is_some_and(|x| model < x);
+            let none = if l.unit == Unit::Times { 1.0 } else { 0.0 };
+            match (edge.0.is_some_and(|x| x >= none), edge.1.is_some_and(|x| x <= none)) { (true, false) if under => "weaker than the band", (true, false) => "stronger than the band", (false, true) if under => "stronger than the band", (false, true) => "weaker than the band", _ if under => "below the band", _ => "above the band" }
+        }.to_string()) };
     let ends = |f: fn(f64, f64) -> f64, from: f64| values.iter().copied().fold(from, f);
     Ok(Judged { model, low: ends(f64::min, f64::INFINITY), high: ends(f64::max, f64::NEG_INFINITY), caused: due, chance, count: values.len(), band: edge, record: (k.low, k.high), source: k.source, verdict, why })
 }
