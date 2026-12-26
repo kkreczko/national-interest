@@ -9,6 +9,7 @@ const PACE: f64 = 650.0;
 const TURN: f64 = 10.0;
 const FREE: f64 = 0.03;
 const LINE: f64 = 60.0;
+const WEEK: f64 = 7.0;
 const STEEP: f64 = 3.0;
 pub const AIR: f64 = 5000.0;
 const CARE: f64 = 6.3;
@@ -94,9 +95,12 @@ impl Risk {
         }
         r
     }
-    pub fn stamp(&self) -> u64 {
+    pub fn stamp(&self, w: &World) -> u64 {
+        let mut plain = self.all.clone();
+        for (i, q) in w.lanes.queue.iter().enumerate().filter(|q| *q.1 > 0.25) { if let Some(s) = plain.get_mut(&(i as u32)) { s.fee += demurrage((*q / WEEK).round() * WEEK) - demurrage(*q); s.days = 0.0; } }
+        plain.retain(|_, s| s.price(Mode::Sea, 2500.0) > 1e-6);
         let step = |s: &Share| ((1.0 + s.price(Mode::Sea, 2500.0)).ln() * 6.0).round() as u64;
-        let h = self.all.iter().fold(self.all.len() as u64, |h, (i, s)| mix(h ^ (u64::from(*i) << 12 | step(s))));
+        let h = plain.iter().fold(plain.len() as u64, |h, (i, s)| mix(h ^ (u64::from(*i) << 12 | step(s))));
         self.some.iter().fold(h, |h, (i, v)| v.iter().fold(h, |h, (k, s)| mix(h ^ (u64::from(*i) << 24 | (*k as u64) << 12 | step(s)))))
     }
     pub fn calm(&self) -> bool { self.all.is_empty() && self.some.is_empty() }

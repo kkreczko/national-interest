@@ -101,7 +101,7 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool, risk: &Risk) {
         }
     }
     let old: std::collections::BTreeMap<_, _> = w.trade.routes.iter().map(|r| ((r.from, r.cargo, r.to), (r.cost0, r.open, r.load, r.value, r.late))).collect();
-    if !all && need.iter().all(|k| old.contains_key(k)) { return; }
+    if !all { need.retain(|k| !old.contains_key(k)); if need.is_empty() { return; } }
     let kinds = [Cargo::General, Cargo::Liquid, Cargo::PipeGas, Cargo::Lng, Cargo::Power];
     let graphs: Vec<Graph> = kinds.iter().map(|k| graph(w, risk, *k)).collect();
     let mut jobs: Vec<((CountryId, Cargo), Vec<CountryId>)> = vec![];
@@ -130,14 +130,15 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool, risk: &Risk) {
     let crowd = crate::frontier::crowding(w);
     crate::frontier::divert(st, w, risk, &kinds, &graphs, &mut routes, &crowd);
     let spare = spare(w);
-    crate::frontier::widen(st, w, risk, &kinds, &graphs, &mut routes, &crowd, &spare);
+    if all { crate::frontier::widen(st, w, risk, &kinds, &graphs, &mut routes, &crowd, &spare); }
     crate::frontier::shy(st, w, risk, &kinds, &graphs, &mut routes, &crowd);
-    let mut routes = settle(w, risk, routes, &crowd, spare);
+    let mut routes = if all { settle(w, risk, routes, &crowd, spare) } else { routes };
     let wr = &*w;
     routes.par_iter_mut().filter(|r| !r.edges.is_empty() && r.cost < 1e9).for_each(|r| {
         r.cost = r.edges.iter().map(|i| fare(wr, r.cargo, *i).unwrap_or(0.0) * busy(&wr.network.edges[*i as usize]) + wr.lanes.queue.get(*i as usize).map_or(0.0, |q| lanes::demurrage(*q))).sum();
         if r.cost0 <= 0.0 { r.cost0 = r.cost; }
     });
+    if !all { routes.append(&mut w.trade.routes); routes.sort_by_key(|r| (r.from, r.cargo, r.to)); }
     w.trade.routes = routes;
     crate::frontier::price(w, &crowd);
     w.trade.net_stamp = stamp(&w.network) ^ w.borders.stamp();
