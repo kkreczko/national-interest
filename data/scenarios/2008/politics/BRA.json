@@ -3,7 +3,7 @@
  "president": {
   "name": "",
   "female": false,
-  "party": "PTB",
+  "party": "WPP",
   "next": "2010-10",
   "term_months": 48,
   "powers": 0.7,
@@ -11,7 +11,7 @@
  },
  "parties": [
   {
-   "short": "PTB",
+   "short": "WPP",
    "name_pl": "Partia Ludzi Pracy",
    "name_en": "Working People's Party",
    "color": "#c4122d",
@@ -42,9 +42,9 @@
    "polls": 0.1579
   },
   {
-   "short": "MDB",
-   "name_pl": "Ruch Demokratyczny Brazylii",
-   "name_en": "Brazilian Democratic Movement",
+   "short": "DFB",
+   "name_pl": "Front Demokratyczny Brazylii",
+   "name_en": "Democratic Front of Brazil",
    "color": "#30914d",
    "views": [
     0.2,
@@ -138,7 +138,7 @@
    "polls": 0.2316
   },
   {
-   "short": "PSB",
+   "short": "SDB",
    "name_pl": "Partia Socjaldemokracji Brazylii",
    "name_en": "Social Democracy of Brazil",
    "color": "#1f6fb5",
@@ -161,7 +161,7 @@
    "polls": 0.1474
   },
   {
-   "short": "PFL",
+   "short": "LFB",
    "name_pl": "Front Liberalny",
    "name_en": "Liberal Front of Brazil",
    "color": "#3aa0d8",

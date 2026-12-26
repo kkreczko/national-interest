@@ -13,7 +13,7 @@
  "next_election": "2030-10",
  "parties": [
   {
-   "short": "PTB",
+   "short": "WPP",
    "name_pl": "Partia Ludzi Pracy",
    "name_en": "Working People's Party",
    "color": "#c4122d",
@@ -98,7 +98,7 @@
    "strongholds": {}
   },
   {
-   "short": "PSD",
+   "short": "SCD",
    "name_pl": "Demokraci Społeczni Centrum",
    "name_en": "Social Centre Democrats",
    "color": "#f5a800",
@@ -124,9 +124,9 @@
    }
   },
   {
-   "short": "MDB",
-   "name_pl": "Ruch Demokratyczny Brazylii",
-   "name_en": "Brazilian Democratic Movement",
+   "short": "DFB",
+   "name_pl": "Front Demokratyczny Brazylii",
+   "name_en": "Democratic Front of Brazil",
    "color": "#30914d",
    "leader": "Renato Queiroz",
    "female": false,
@@ -223,7 +223,7 @@
  "president": {
   "name": "Antônio Sampaio",
   "female": false,
-  "party": "PTB",
+  "party": "WPP",
   "next": "2030-10",
   "term_months": 48,
   "powers": 0.7,

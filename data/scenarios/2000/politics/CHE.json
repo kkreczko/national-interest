@@ -2,7 +2,7 @@
  "next_election": "2003-10",
  "parties": [
   {
-   "short": "SPS",
+   "short": "SSD",
    "name_pl": "Socjaldemokraci Szwajcarii",
    "name_en": "Swiss Social Democrats",
    "color": "#e2001a",
@@ -28,7 +28,7 @@
    "polls": 0.2344
   },
   {
-   "short": "SVP",
+   "short": "SHU",
    "name_pl": "Szwajcarska Unia Ojczyzny",
    "name_en": "Swiss Homeland Union",
    "color": "#2d8a43",
@@ -55,7 +55,7 @@
    "polls": 0.2344
   },
   {
-   "short": "FDP",
+   "short": "FTH",
    "name_pl": "Wolnomyślni",
    "name_en": "Free Thinkers",
    "color": "#0a5ba8",
@@ -132,7 +132,7 @@
    "polls": 0.0521
   },
   {
-   "short": "EDU",
+   "short": "SRP",
    "name_pl": "Małe partie prawicy",
    "name_en": "Small Right Parties",
    "color": "#7a5c3e",

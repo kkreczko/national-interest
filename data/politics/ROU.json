@@ -13,7 +13,7 @@
  "next_election": "2028-12",
  "parties": [
   {
-   "short": "PSD",
+   "short": "RSD",
    "name_pl": "Socjaldemokraci Rumunii",
    "name_en": "Romanian Social Democrats",
    "color": "#e4022d",
@@ -42,7 +42,7 @@
    }
   },
   {
-   "short": "AUR",
+   "short": "GUR",
    "name_pl": "Złota Unia Rumunów",
    "name_en": "Golden Union of Romanians",
    "color": "#d4a017",
@@ -69,7 +69,7 @@
    }
   },
   {
-   "short": "PNL",
+   "short": "NLI",
    "name_pl": "Liberałowie Narodowi",
    "name_en": "National Liberals",
    "color": "#ffdd00",
@@ -94,7 +94,7 @@
    }
   },
   {
-   "short": "USR",
+   "short": "SRO",
    "name_pl": "Uratujmy Rumunię",
    "name_en": "Save Romania",
    "color": "#00a6ff",
@@ -173,7 +173,7 @@
  "president": {
   "name": "Ștefan Neagoe",
   "female": false,
-  "party": "USR",
+  "party": "SRO",
   "next": "2030-05",
   "term_months": 60,
   "powers": 0.45,

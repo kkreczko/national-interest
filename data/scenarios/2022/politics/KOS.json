@@ -52,8 +52,8 @@
    "polls": 0.094
   },
   {
-   "short": "PDK",
-   "name_pl": "Demokratyczna Partia Kosowa",
+   "short": "DUK",
+   "name_pl": "Demokratyczna Unia Kosowa",
    "name_en": "Kosovo Democratic Union",
    "color": "#0b5394",
    "views": [
@@ -77,7 +77,7 @@
    "polls": 0.1776
   },
   {
-   "short": "LDK",
+   "short": "DOK",
    "name_pl": "Demokraci Kosowa",
    "name_en": "Democrats of Kosovo",
    "color": "#e67e22",
@@ -102,7 +102,7 @@
    "polls": 0.1327
   },
   {
-   "short": "AAK",
+   "short": "WKA",
    "name_pl": "Sojusz Zachodu Kosowa",
    "name_en": "Western Kosovo Alliance",
    "color": "#7b7d7d",

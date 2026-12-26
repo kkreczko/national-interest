@@ -3,7 +3,7 @@
  "president": {
   "name": "",
   "female": false,
-  "party": "SLD",
+  "party": "LDE",
   "next": "2000-10",
   "term_months": 60,
   "powers": 0.35,
@@ -11,7 +11,7 @@
  },
  "parties": [
   {
-   "short": "AWS",
+   "short": "SAK",
    "name_pl": "Akcja Solidarność",
    "name_en": "Solidarity Action",
    "color": "#2b5da8",
@@ -57,7 +57,7 @@
    "polls": 0.1469
   },
   {
-   "short": "SLD",
+   "short": "LDE",
    "name_pl": "Demokratyczna Lewica",
    "name_en": "Democratic Left",
    "color": "#d1232a",

@@ -13,7 +13,7 @@
  "next_election": "2028-10",
  "parties": [
   {
-   "short": "CSV",
+   "short": "CUL",
    "name_pl": "Chrześcijańska Unia Luksemburga",
    "name_en": "Christian Union of Luxembourg",
    "color": "#f28c00",
@@ -82,7 +82,7 @@
    "strongholds": {}
   },
   {
-   "short": "ADR",
+   "short": "REA",
    "name_pl": "Partia Reform",
    "name_en": "Reform Alternative",
    "color": "#009fe3",

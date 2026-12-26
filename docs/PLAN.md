@@ -427,7 +427,7 @@ From the client:
 - Headlines still repeat the same spin after the colon ("the government is in control") on unrelated stories.
 - A company card shows a price-to-earnings ratio of 8.2 where value divided by profit gives 13.9. One developer is worth 368 billion zloty, more than a quarter of the whole Warsaw exchange: the few firms of a state stand for whole sectors, and the card does not say so.
 - Three ministers in one German crisis room share one portrait, and two of them share a first name.
-- The short names of some invented parties are those of real ones (SPD, SNP).
+- The short names of some invented parties were those of real ones (SPD, SNP). Fixed on 26.12.2026: 78 abbreviations in 30 states over all five starts were exact abbreviations of real parties of the same state (VVD, D66, CDA, KKE, PSD, PNL, AWS, SLD, SVP, FDP, KDH, IYI and others; Germany's far right carried DAF), and four names were real names. They were renamed in `data/politics`, `data/scenarios/*/politics`, the `powers.json` files and `tools/era_politics.py`. Truncations of real names (LIK, SHA, PAS) stay: the parties are meant to be recognisable counterparts, not copies.
 - A new coronavirus with a lethality of 3% set by hand kills 36.7 million in nine months and has an approved vaccine after seven; states lock down to 75% and Poland's deficit reaches 10% of GDP. Plausible in direction; the speed of the vaccine for a wholly new pathogen is on the fast side.
 - The screenshot scene leaves the newspaper open over the panel after a turn unless it is closed by a click.
 

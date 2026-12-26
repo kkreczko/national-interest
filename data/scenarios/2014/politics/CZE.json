@@ -34,7 +34,7 @@
    "polls": 0.234
   },
   {
-   "short": "ANO",
+   "short": "CTA",
    "name_pl": "Akcja Obywateli",
    "name_en": "Citizens' Action",
    "color": "#25297e",
@@ -61,7 +61,7 @@
    "polls": 0.2135
   },
   {
-   "short": "KDU",
+   "short": "LCH",
    "name_pl": "Czescy Ludowcy",
    "name_en": "Czech People's Christians",
    "color": "#f6c700",
@@ -136,7 +136,7 @@
    "polls": 0.0879
   },
   {
-   "short": "TOP",
+   "short": "PAO",
    "name_pl": "Dobrobyt i Porządek",
    "name_en": "Prosperity and Order",
    "color": "#7a2f8f",
@@ -159,7 +159,7 @@
    "polls": 0.137
   },
   {
-   "short": "SPD",
+   "short": "CZH",
    "name_pl": "Czeska Ojczyzna",
    "name_en": "Czech Homeland",
    "color": "#c99700",

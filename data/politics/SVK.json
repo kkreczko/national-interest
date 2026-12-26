@@ -115,7 +115,7 @@
    }
   },
   {
-   "short": "KDH",
+   "short": "CHM",
    "name_pl": "Ruch Chrześcijański",
    "name_en": "Christian Movement",
    "color": "#fdb913",
@@ -140,7 +140,7 @@
    }
   },
   {
-   "short": "SAS",
+   "short": "FMS",
    "name_pl": "Wolny Rynek",
    "name_en": "Free Market Slovakia",
    "color": "#a4c639",
@@ -165,7 +165,7 @@
    }
   },
   {
-   "short": "SNS",
+   "short": "SNU",
    "name_pl": "Partia Narodowa Słowaków",
    "name_en": "Slovak National Union",
    "color": "#1c3f94",

@@ -3,7 +3,7 @@
  "president": {
   "name": "",
   "female": false,
-  "party": "SPS",
+  "party": "SLB",
   "next": "2000-09",
   "term_months": 60,
   "powers": 0.4,
@@ -11,7 +11,7 @@
  },
  "parties": [
   {
-   "short": "SPS",
+   "short": "SLB",
    "name_pl": "Lewica Serbska",
    "name_en": "Serbian Left Bloc",
    "color": "#b3202c",

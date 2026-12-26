@@ -2,7 +2,7 @@
  "next_election": "2017-05",
  "parties": [
   {
-   "short": "BSP",
+   "short": "BSL",
    "name_pl": "Bułgarska Lewica Socjalna",
    "name_en": "Bulgarian Social Left",
    "color": "#d1232a",
@@ -53,7 +53,7 @@
    "polls": 0.1229
   },
   {
-   "short": "GER",
+   "short": "CFD",
    "name_pl": "Obywatele dla Rozwoju",
    "name_en": "Citizens for Development",
    "color": "#005bbb",

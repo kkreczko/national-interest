@@ -13,7 +13,7 @@
  "next_election": "2029-10",
  "parties": [
   {
-   "short": "ANO",
+   "short": "CTA",
    "name_pl": "Akcja Obywateli",
    "name_en": "Citizens' Action",
    "color": "#25297e",
@@ -119,7 +119,7 @@
    }
   },
   {
-   "short": "SPD",
+   "short": "CZH",
    "name_pl": "Czeska Ojczyzna",
    "name_en": "Czech Homeland",
    "color": "#c99700",

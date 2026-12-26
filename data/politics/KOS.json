@@ -38,8 +38,8 @@
    }
   },
   {
-   "short": "PDK",
-   "name_pl": "Demokratyczna Partia Kosowa",
+   "short": "DUK",
+   "name_pl": "Demokratyczna Unia Kosowa",
    "name_en": "Kosovo Democratic Union",
    "color": "#0b5394",
    "leader": "Fatmir Berishtë",
@@ -63,7 +63,7 @@
    }
   },
   {
-   "short": "LDK",
+   "short": "DOK",
    "name_pl": "Demokraci Kosowa",
    "name_en": "Democrats of Kosovo",
    "color": "#e67e22",
@@ -88,7 +88,7 @@
    }
   },
   {
-   "short": "AAK",
+   "short": "WKA",
    "name_pl": "Sojusz Zachodu Kosowa",
    "name_en": "Western Kosovo Alliance",
    "color": "#7b7d7d",

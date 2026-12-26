@@ -3,7 +3,7 @@
  "president": {
   "name": "",
   "female": false,
-  "party": "PDL",
+  "party": "DRO",
   "next": "2009-11",
   "term_months": 60,
   "powers": 0.45,
@@ -11,7 +11,7 @@
  },
  "parties": [
   {
-   "short": "PNL",
+   "short": "NLI",
    "name_pl": "Liberałowie Narodowi",
    "name_en": "National Liberals",
    "color": "#ffdd00",
@@ -62,7 +62,7 @@
    "polls": 0.0645
   },
   {
-   "short": "PSD",
+   "short": "RSD",
    "name_pl": "Socjaldemokraci Rumunii",
    "name_en": "Romanian Social Democrats",
    "color": "#e4022d",
@@ -91,7 +91,7 @@
    "polls": 0.3333
   },
   {
-   "short": "PDL",
+   "short": "DRO",
    "name_pl": "Demokraci Rumunii",
    "name_en": "Democrats of Romania",
    "color": "#f28c28",
@@ -114,7 +114,7 @@
    "polls": 0.1613
   },
   {
-   "short": "PRM",
+   "short": "GRH",
    "name_pl": "Wielka Ojczyzna",
    "name_en": "Greater Homeland",
    "color": "#7a1f1f",

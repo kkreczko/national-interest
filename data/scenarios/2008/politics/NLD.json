@@ -2,7 +2,7 @@
  "next_election": "2010-11",
  "parties": [
   {
-   "short": "CDA",
+   "short": "CHC",
    "name_pl": "Centrum Chrześcijańskie",
    "name_en": "Christian Centre",
    "color": "#2bb673",
@@ -55,7 +55,7 @@
    "polls": 0.2128
   },
   {
-   "short": "CHU",
+   "short": "CSO",
    "name_pl": "Chrześcijańska Jedność",
    "name_en": "Christian Solidarity",
    "color": "#2980b9",
@@ -101,7 +101,7 @@
    "polls": 0.1682
   },
   {
-   "short": "VVD",
+   "short": "PLI",
    "name_pl": "Ludowcy Wolności",
    "name_en": "People's Liberals",
    "color": "#f58220",
@@ -151,7 +151,7 @@
    "polls": 0.0598
   },
   {
-   "short": "D66",
+   "short": "NDN",
    "name_pl": "Nowi Demokraci",
    "name_en": "New Democrats of the Netherlands",
    "color": "#00b13c",

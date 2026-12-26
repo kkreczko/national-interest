@@ -2,7 +2,7 @@
  "next_election": "2015-04",
  "parties": [
   {
-   "short": "KOK",
+   "short": "FNC",
    "name_pl": "Koalicja Narodowa Finlandii",
    "name_en": "Finnish National Coalition",
    "color": "#0135a5",
@@ -28,7 +28,7 @@
    "polls": 0.2092
   },
   {
-   "short": "SDP",
+   "short": "FSD",
    "name_pl": "Socjaldemokraci Finlandii",
    "name_en": "Finnish Social Democrats",
    "color": "#e11931",
@@ -104,7 +104,7 @@
    "polls": 0.0718
   },
   {
-   "short": "RKP",
+   "short": "SPL",
    "name_pl": "Szwedzka Partia Ludowa",
    "name_en": "Swedish People's League",
    "color": "#ffcc99",
