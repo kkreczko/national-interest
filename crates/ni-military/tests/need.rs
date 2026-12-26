@@ -14,7 +14,7 @@ fn world() -> &'static World {
 }
 fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
 fn class(n: &need::Need, k: &str) -> f64 { n.bill[need::CLASSES.iter().position(|x| *x == k).unwrap()] }
-fn reckon(c: &Country) -> need::Need { need::reckon(c, &data(), &book::book(&data())) }
+fn reckon(c: &Country) -> need::Need { need::reckon(c, &data(), &book::book(&data()), world().date, book::fights(world(), c.id).next().is_some()) }
 
 #[test]
 fn the_bill_is_the_goods_at_their_price_and_the_pay() {
@@ -97,4 +97,51 @@ fn a_save_from_before_the_reckoning_takes_its_level_from_what_it_has() {
     need::month(&mut w, &d, &b);
     let f = &w.country(pol).forces;
     assert!(f.level.len() == 8 && f.level[0] > 0.0 && f.asked > 0.0 && f.order.len() == d.goods.len());
+}
+
+#[test]
+fn a_state_orders_arms_against_a_stronger_neighbour_and_not_because_it_has_the_money() {
+    let d = data();
+    let mut e = Engine::new(d.clone(), vec![Box::new(ni_economy::Economy), Box::new(NationsSystem), Box::new(ni_tech::TechSystem), Box::new(MilitarySystem)], Box::new(Strategist), 5, "en");
+    e.step_month(&[]);
+    let (pol, deu, spend) = (id("POL"), id("DEU"), d.policy("spend_military").i());
+    for c in [pol, deu] { let x = &mut e.world.country_mut(c).econ.x; x.funding = 1.0; x.arms.orders.clear(); }
+    let order = |e: &Engine, c: CountryId| e.candidates(c).into_iter().find(|o| o.action == "economy.arms_order");
+    let t = |e: &Engine, c: CountryId| { let t = ni_economy::arms::threat(&e.world, c); (t.fear, t.short()) };
+    println!("Poland {:?} {:?}, Germany {:?} {:?}", t(&e, pol), order(&e, pol).map(|o| o.params), t(&e, deu), order(&e, deu).map(|o| o.params));
+    assert!(order(&e, pol).is_some() && order(&e, deu).is_none());
+    let was = std::mem::replace(&mut e.world.country_mut(pol).policies[spend], 0.01);
+    assert!(order(&e, pol).is_none(), "arms ordered without room under the ceiling");
+    e.world.country_mut(pol).policies[spend] = was;
+    for x in e.world.country_ids().collect::<Vec<_>>() { if x != pol { *e.world.diplomacy.threat_mut(pol, x) = 0.0; } }
+    assert!(order(&e, pol).is_none(), "arms ordered against nobody");
+}
+
+#[test]
+fn the_front_the_dead_and_the_drafted_are_paid_differently() {
+    let (d, b) = (data(), book::book(&data()));
+    let rus = world().country(id("RUS")).clone();
+    let mut home = rus.clone();
+    for u in &mut home.forces.units { u.duty = Duty::Garrison; }
+    let mut dead = rus.clone();
+    dead.forces.dead += 1000.0;
+    let wage = rus.econ.m.wage / 1e6 / rus.econ.m.fx;
+    let lump = class(&reckon(&dead), "care") - class(&reckon(&rus), "care");
+    assert!(class(&reckon(&rus), "pay") > class(&reckon(&home), "pay"));
+    assert!(lump > 100.0 * 1000.0 * wage, "a thousand dead cost {lump} M USD");
+    let policy = d.policy("conscription").i();
+    let mut free = world().country(id("EGY")).clone();
+    let drafted = need::conscripts(&free, &d, &b);
+    let before = class(&reckon(&free), "pay");
+    free.policies[policy] = 0.0;
+    assert!(drafted > 0.5 && need::conscripts(&free, &d, &b) == 0.0 && class(&reckon(&free), "pay") > 1.5 * before);
+}
+
+#[test]
+fn a_state_behind_in_technology_replaces_its_tanks_with_cheaper_ones() {
+    let old = world().country(id("PAK")).clone();
+    let mut new = old.clone();
+    for k in ["land", "missiles", "air", "naval"] { *new.tech.level.entry(k.into()).or_insert(2000.0) += 15.0; }
+    let (a, b) = (class(&reckon(&old), "replacement"), class(&reckon(&new), "replacement"));
+    assert!(a > 0.0 && b > 1.1 * a, "{a} {b}");
 }

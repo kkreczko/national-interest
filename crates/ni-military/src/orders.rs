@@ -298,15 +298,6 @@ pub fn candidates(w: &World, ctx: &Ctx, b: &Book, me: CountryId) -> Vec<Candidat
     } else {
         if f.dispersed { add("dispersal", json!({"on": false}), "concentrate", args! {}, &[("growth", 0.1)]); }
         for g in w.warfare.gates.iter().filter(|g| g.by == me && g.mode == Passage::Closed) { add("strait", json!({"strait": g.id, "mode": "open"}), "strait_open", args! {"strait" => format!("#strait.{}", g.id)}, &[("growth", 0.07 * f64::from(w.date.months_since(g.since))), ("security", -0.25 * fear.min(1.0))]); }
-        if fear > 0.4 && f.yard.len() < 3 && c.econ.x.funding > 0.95 {
-            let n = |k: Craft| f.wings.iter().filter(|x| x.craft == k).map(|x| x.full).sum::<f64>();
-            let price = |k: Craft| b.kit.roles[k.i()].price * c.econ.m.fx;
-            let most = 0.0012 * c.econ.m.gdp;
-            let k = if n(Craft::Drone) < 0.4 * n(Craft::Fighter) && c.tech.has("combat_drone") { Craft::Drone } else { Craft::Fighter };
-            let q = (most / price(k)).floor().min(40.0);
-            if q >= 1.0 { add("order_planes", json!({"craft": k.id(), "n": q}), "order_planes", args! {"craft" => format!("#craft.{}", k.id())}, &[("security", 0.35 * fear), ("power", 0.12)]); }
-            if f.fleets.iter().any(|x| x.ships[3] > 0.5) { let q = (0.0016 * c.econ.m.gdp / (b.kit.ships[3].price * c.econ.m.fx)).floor().min(4.0); if q >= 1.0 { add("order_ships", json!({"ship": "escort", "n": q}), "order_ships", args! {}, &[("security", 0.25 * fear), ("power", 0.14)]); } }
-        }
     }
     let _ = ctx;
     out

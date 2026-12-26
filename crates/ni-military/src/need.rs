@@ -1,15 +1,21 @@
-use crate::{arsenal, book::*};
+use crate::{arsenal, book::*, raise};
 use ni_core::{prelude::*, rayon::prelude::*};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const CLASSES: [&str; 14] = ["pay", "civilians", "pensions", "care", "kit", "support", "fuel", "upkeep", "ammunition", "missiles", "replacement", "losses", "estate", "research"];
-pub const LASTING: [&str; 4] = ["replacement", "losses", "estate", "research"];
-pub type Bill = [f64; 14];
+pub const CLASSES: [&str; 18] = ["pay", "reserves", "civilians", "pensions", "care", "kit", "support", "signals", "fuel", "upkeep", "ammunition", "missiles", "replacement", "losses", "programmes", "estate", "research", "warheads"];
+pub const LASTING: [&str; 6] = ["replacement", "losses", "programmes", "estate", "research", "warheads"];
+pub type Bill = [f64; 18];
+type ByState<T> = BTreeMap<String, T>;
+fn of<T: Copy + Default>(m: &ByState<T>, iso: &str) -> T { m.get(iso).or_else(|| m.get("_")).copied().unwrap_or_default() }
 const LITRE: f64 = 0.00084;
 
 #[derive(Clone, Debug, Deserialize)]
-pub struct People { pub civilians: f64, pub conscript: f64, pub front: f64, pub accrual: f64, pub support: f64, pub dead: f64, pub disabled: f64, pub hospital: f64 }
+pub struct People {
+    pub army: ByState<f64>, pub soldier: ByState<f64>, pub drafted: ByState<f64>, pub conscript: f64, pub wartime: ByState<f64>, pub front: ByState<f64>, pub bounty: ByState<f64>,
+    pub grave: ByState<[f64; 2]>, pub maimed: ByState<f64>, pub spread: f64, pub dead: f64, pub disabled: f64, pub hospital: f64,
+    pub reserves: ByState<f64>, pub civilians: ByState<f64>, pub pensions: ByState<f64>, pub support: ByState<f64>, pub signals: f64,
+}
 #[derive(Clone, Debug, Deserialize)]
 pub struct Land { pub upkeep: f64, pub goods: BTreeMap<String, f64>, pub litres: Gear, pub peace: Gear, pub war: Gear, pub lead: f64 }
 #[derive(Clone, Debug, Deserialize)]
@@ -21,48 +27,71 @@ pub struct Rounds { pub month: f64, pub drill: f64, pub price: f64, pub reserve:
 #[derive(Clone, Debug, Deserialize)]
 pub struct Shelf { pub life: f64, pub lead: f64 }
 #[derive(Clone, Debug, Deserialize)]
-pub struct Estate { pub per_head: f64, pub life: f64 }
+pub struct Warheads { pub cost: ByState<f64>, pub goods: BTreeMap<String, f64> }
 #[derive(Clone, Debug, Deserialize)]
-pub struct Rates { pub people: People, pub kit: BTreeMap<String, f64>, pub land: Land, pub air: Sky, pub sea: Sail, pub rounds: Rounds, pub stores: Shelf, pub estate: Estate, pub research: BTreeMap<String, f64> }
+pub struct Rates { pub people: People, pub kit: BTreeMap<String, f64>, pub land: Land, pub air: Sky, pub sea: Sail, pub rounds: Rounds, pub stores: Shelf, pub estate: ByState<f64>, pub research: ByState<f64>, pub warheads: Warheads }
 
 #[derive(Clone, Debug, Default)]
 pub struct Need { pub bill: Bill, pub goods: Vec<f64>, pub lasting: Vec<f64>, pub cash: f64, pub fuel: [f64; 3], pub rounds: f64 }
 impl Need { pub fn total(&self) -> f64 { self.bill.iter().sum() } }
 
+fn place(k: &str) -> usize { CLASSES.iter().position(|x| *x == k).unwrap_or(0) }
+
 struct Desk<'a> { d: &'a GameData, price: &'a [f64], fx: f64, need: Need }
 impl Desk<'_> {
-    fn buy(&mut self, k: usize, g: usize, units: f64) {
+    fn buy(&mut self, k: &str, g: usize, units: f64) {
         if units <= 0.0 || !units.is_finite() { return; }
         self.need.goods[g] += units;
-        if LASTING.contains(&CLASSES[k]) { self.need.lasting[g] += units; }
-        self.need.bill[k] += units * self.price[g] / self.fx;
+        if LASTING.contains(&k) { self.need.lasting[g] += units; }
+        self.need.bill[place(k)] += units * self.price[g] / self.fx;
     }
-    fn split(&mut self, k: usize, list: &BTreeMap<String, f64>, units: f64) { for (g, s) in list { let g = self.d.good(g).i(); self.buy(k, g, units * s); } }
-    fn hire(&mut self, k: usize, good: &str, local: f64) { let g = self.d.good(good).i(); let p = self.price[g].max(1e-9); self.buy(k, g, local / p); }
-    fn pay(&mut self, k: usize, local: f64) { if local > 0.0 && local.is_finite() { self.need.cash += local; self.need.bill[k] += local / self.fx; } }
+    fn split(&mut self, k: &str, list: &BTreeMap<String, f64>, units: f64) { for (g, s) in list { let g = self.d.good(g).i(); self.buy(k, g, units * s); } }
+    fn hire(&mut self, k: &str, good: &str, local: f64) { let g = self.d.good(good).i(); let p = self.price[g].max(1e-9); self.buy(k, g, local / p); }
+    fn pay(&mut self, k: &str, local: f64) { if local > 0.0 && local.is_finite() { self.need.cash += local; self.need.bill[place(k)] += local / self.fx; } }
 }
 
-pub fn conscripts(c: &Country, d: &GameData) -> f64 { let p = c.policies[d.policy("conscription").i()]; 0.8 * p / (0.92 + 0.8 * p) }
+pub fn conscripts(c: &Country, d: &GameData, b: &Book) -> f64 {
+    let p = c.policies[d.policy("conscription").i()];
+    let part = |p: f64| 0.8 * p / (0.92 + 0.8 * p);
+    match b.rates.people.drafted.get(&c.iso3) { Some(k) if c.forces.draft > 0.0 => (k * part(p) / part(c.forces.draft)).min(0.9), _ => part(p) }
+}
+fn army(c: &Country, d: &GameData, b: &Book) -> f64 { b.rates.people.army.get(&c.iso3).map_or(1.0, |n| (n / d.countries[c.id.i()].ind("mil_personnel").max(1.0)).min(1.0)) }
 fn ppp(c: &Country, d: &GameData) -> f64 { let q = &d.countries[c.id.i()]; (q.ind("gdp_pc_ppp") * q.ind("population") / (q.ind("gdp_musd") * 1e6)).clamp(1.0, 4.0) }
 
-pub fn reckon(c: &Country, d: &GameData, b: &Book) -> Need {
+pub fn reckon(c: &Country, d: &GameData, b: &Book, now: Date, war: bool) -> Need {
     let (f, r) = (&c.forces, &b.rates);
     let mut t = Desk { d, price: &c.econ.price, fx: c.econ.m.fx.max(1e-9), need: Need { goods: vec![0.0; d.goods.len()], lasting: vec![0.0; d.goods.len()], ..Default::default() } };
     let men = c.military.personnel;
     if men <= 0.0 || c.econ.price.len() != d.goods.len() { return t.need; }
     let wage = c.econ.m.wage.max(0.0) / 1e6;
     let local = ppp(c, d);
-    let calm = men.min(c.military.regular.max(1.0));
-    let raw = calm * conscripts(c, d);
+    let (iso, p) = (&c.iso3, &r.people);
+    let ours = army(c, d, b);
+    let men = men * ours;
+    let calm = men.min(c.military.regular.max(1.0) * ours);
+    let front = of(&p.front, iso);
+    let base = if war { p.wartime.get(iso).copied() } else { None }.unwrap_or(of(&p.soldier, iso));
+    let raw = if war && p.wartime.contains_key(iso) { 0.0 } else { calm * conscripts(c, d, b) };
     let line: f64 = f.units.iter().filter(|u| u.duty == Duty::Front).map(|u| u.men).sum();
-    let hired = men - raw;
-    t.pay(0, wage * (hired + raw * r.people.conscript + line * (r.people.front - 1.0)));
-    t.pay(1, wage * calm * r.people.civilians);
-    t.pay(2, wage * (calm - raw) * r.people.accrual);
-    t.pay(3, wage * (f.dead * r.people.dead + f.disabled * r.people.disabled));
-    t.hire(3, "healthcare", wage * f.wounded * r.people.hospital);
-    for (g, v) in &r.kit { let g = d.good(g).i(); t.buy(4, g, men * v / 12e6 / local); }
-    t.hire(5, "business_services", wage * calm * r.people.support);
+    let hired = wage * base * (men - raw);
+    let staff = wage * of(&p.soldier, iso) * calm * (1.0 - conscripts(c, d, b));
+    let force = staff + wage * (calm * conscripts(c, d, b)).min(calm) * p.conscript;
+    t.pay("pay", hired + wage * (raw * p.conscript + line * (front - base).max(0.0)));
+    t.pay("pay", wage * if war { of(&p.bounty, iso) * f.called } else { 0.0 });
+    t.pay("reserves", staff * of(&p.reserves, iso));
+    let share = |m: &ByState<f64>| of(m, iso) * force;
+    t.pay("civilians", share(&p.civilians));
+    t.pay("pensions", share(&p.pensions));
+    let (dead, maimed) = match f.mourned[..] { [a, b] => ((f.dead - a).max(0.0), (f.disabled - b).max(0.0)), _ => (0.0, 0.0) };
+    t.pay("care", wage * (dead * of(&p.grave, iso)[0] + maimed * of(&p.maimed, iso)) + wage * f.owed / p.spread);
+    t.pay("care", wage * (f.dead * p.dead + f.disabled * p.disabled));
+    t.hire("care", "healthcare", wage * f.wounded * p.hospital);
+    for (g, v) in &r.kit { let g = d.good(g).i(); t.buy("kit", g, men * v / 12e6 / local); }
+    t.hire("support", "business_services", share(&p.support));
+    t.hire("signals", "telecom_equipment", force * p.signals);
+    let year = now.year() as f64;
+    let fresh = |era: f64| (age(era) / age(year)).min(1.0);
+    let pace = |wear: f64, made: f64| wear.min(1.0 / (24.0 * (year - made).max(1.0)));
     let drill = (c.military.training / 0.8).clamp(0.2, 1.2);
     let motor = d.good("motor_fuels").i();
     let jet = d.good("aviation_fuel").i();
@@ -79,13 +108,14 @@ pub fn reckon(c: &Country, d: &GameData, b: &Book) -> Need {
         }
         if i != 5 {
             let q = worn * g.price * r.land.upkeep / 12.0 / local;
-            t.split(7, &r.land.goods, q);
+            t.split("upkeep", &r.land.goods, q);
         }
         let (have, need): (f64, f64) = f.units.iter().fold((f.stock[i] + 0.65 * f.shop[i], 0.0), |a, u| (a.0 + u.gear[i], a.1 + u.need[i]));
-        let old = have * g.wear;
-        t.buy(10, b.goods[i], old * g.price);
+        let made = f.units.iter().map(|u| u.gear[i] * u.year[i] as f64).sum::<f64>() / f.units.iter().map(|u| u.gear[i]).sum::<f64>().max(1e-9);
+        let new = fresh(raise::era(c, i));
+        t.buy("replacement", b.goods[i], have * pace(g.wear, made) * g.price * new);
         let level = f.level.get(i).copied().unwrap_or(0.0);
-        t.buy(11, b.goods[i], (need * level - have).max(0.0) / r.land.lead * g.price);
+        t.buy("losses", b.goods[i], (need * level - have).max(0.0) / r.land.lead * g.price * new);
     }
     let fuel_land = burnt[0];
 
@@ -97,11 +127,11 @@ pub fn reckon(c: &Country, d: &GameData, b: &Book) -> Need {
         burnt[1] += x.planes * hours * r.air.tonnes[i];
         let usual = r.air.peace[i] / 12.0;
         let dear = r.air.upkeep[i] / 12.0 * hours / usual - hours * r.air.tonnes[i] / d.goods[jet].tonnes;
-        t.split(7, &r.air.goods, x.planes * dear.max(0.0) / local);
+        t.split("upkeep", &r.air.goods, x.planes * dear.max(0.0) / local);
         let good = if x.craft == Craft::Drone { b.kit.drones } else { d.good("aircraft").i() };
-        let price = b.kit.roles[i].price;
-        t.buy(10, good, x.planes / r.air.life[i] / 12.0 * price);
-        t.buy(11, good, (x.full - x.planes).max(0.0) / r.air.lead * price);
+        let price = b.kit.roles[i].price * fresh(arsenal::era(c, x.craft));
+        t.buy("replacement", good, x.planes * pace(1.0 / r.air.life[i] / 12.0, x.year) * price);
+        t.buy("losses", good, (x.full - x.planes).max(0.0) / r.air.lead * price);
     }
     let yard = d.good("warships").i();
     for x in &f.fleets {
@@ -110,14 +140,15 @@ pub fn reckon(c: &Country, d: &GameData, b: &Book) -> Need {
             let use_ = at / r.sea.peace;
             let oil = r.sea.tonnes[i] / 12.0 * use_;
             burnt[2] += x.ships[i] * oil;
-            t.split(7, &r.sea.goods, x.ships[i] * (r.sea.upkeep[i] / 12.0 * use_ - oil / d.goods[motor].tonnes).max(0.0) / local);
+            t.split("upkeep", &r.sea.goods, x.ships[i] * (r.sea.upkeep[i] / 12.0 * use_ - oil / d.goods[motor].tonnes).max(0.0) / local);
             let s = &b.kit.ships[i];
-            t.buy(10, yard, x.ships[i] / r.sea.life[i] / 12.0 * s.price);
-            t.buy(11, yard, (x.full[i] - x.ships[i]).max(0.0) / s.build as f64 * s.price);
+            let price = s.price * fresh(c.tech.year("naval"));
+            t.buy("replacement", yard, x.ships[i] * pace(1.0 / r.sea.life[i] / 12.0, x.year) * price);
+            t.buy("losses", yard, (x.full[i] - x.ships[i]).max(0.0) / s.build as f64 * price);
         }
     }
-    t.buy(6, motor, (fuel_land + burnt[2]) / d.goods[motor].tonnes);
-    t.buy(6, jet, burnt[1] / d.goods[jet].tonnes);
+    t.buy("fuel", motor, (fuel_land + burnt[2]) / d.goods[motor].tonnes);
+    t.buy("fuel", jet, burnt[1] / d.goods[jet].tonnes);
 
     let price = r.rounds.price / local;
     let fired = f.ammo_used * r.rounds.month;
@@ -125,17 +156,17 @@ pub fn reckon(c: &Country, d: &GameData, b: &Book) -> Need {
     let hold = f.reserve.max(3.0 * f.ammo_used);
     let gap = (hold - f.ammo).max(0.0) * r.rounds.month / r.rounds.reserve;
     let rounds = if f.ammo_used > 0.0 { fired + gap } else { drilled + gap };
-    t.buy(8, b.shells, rounds * price);
+    t.buy("ammunition", b.shells, rounds * price);
     let aim = arsenal::aim(b, c);
     for i in 0..5 {
         let s = &b.kit.stores[i];
         let n = f.used[i] + f.stores[i] / r.stores.life / 12.0 + (aim[i] - f.stores[i]).max(0.0) / r.stores.lead;
-        t.buy(9, if i == 2 { b.kit.drones } else { b.missiles }, n * s.price);
+        t.buy("missiles", if i == 2 { b.kit.drones } else { b.missiles }, n * s.price);
     }
-    let people = calm * (1.0 + r.people.civilians);
-    let build = d.good("construction").i();
-    t.buy(12, build, people * r.estate.per_head / r.estate.life / 12.0 / local);
-    if let Some(k) = r.research.get(&c.iso3) { t.hire(13, "research", k * c.econ.m.gdp / 12.0); }
+    for o in c.econ.x.arms.orders.iter().filter(|o| o.state == OrderState::Open) { t.buy("programmes", o.good.i(), o.rate * o.unit); }
+    t.hire("estate", "construction", share(&r.estate));
+    if let Some(k) = r.research.get(iso) { t.hire("research", "research", k * c.econ.m.gdp / 12.0); }
+    for (g, s) in &r.warheads.goods { t.buy("warheads", d.good(g).i(), c.military.nukes as f64 * of(&r.warheads.cost, iso) / 12.0 * s); }
     t.need.fuel = burnt;
     t.need.rounds = rounds;
     t.need
@@ -193,11 +224,12 @@ pub fn purse(c: &Country) -> f64 {
 }
 
 pub fn month(w: &mut World, d: &GameData, b: &Book) {
-    for c in &mut w.countries { begin(c); }
+    let draft = d.policy("conscription").i();
+    for c in &mut w.countries { begin(c, draft); }
     let ids: Vec<CountryId> = w.country_ids().collect();
     let v: Vec<(Need, f64, f64, f64)> = ids.par_iter().map(|c| {
         let co = w.country(*c);
-        let need = reckon(co, d, b);
+        let need = reckon(co, d, b, w.date, fights(w, *c).next().is_some());
         let asked = need.total();
         let top = ceiling(co, d);
         let more: f64 = stakes(w, d, *c).iter().map(|s| useful(&s.1)).sum::<f64>() / 12.0;
@@ -207,7 +239,12 @@ pub fn month(w: &mut World, d: &GameData, b: &Book) {
         (need, asked, granted, over)
     }).collect();
     for (c, (need, asked, granted, over)) in ids.into_iter().zip(v) {
-        let f = &mut w.country_mut(c).forces;
+        let co = w.country_mut(c);
+        let iso = co.iso3.clone();
+        let f = &mut co.forces;
+        let (dead, first) = match f.mourned[..] { [a, _] => ((f.dead - a).max(0.0), of(&b.rates.people.grave, &iso)[1]), _ => (0.0, 0.0) };
+        f.owed += dead * first - f.owed / b.rates.people.spread;
+        f.mourned = vec![f.dead, f.disabled];
         f.bill = need.bill.to_vec();
         f.order = need.goods;
         f.lasting = need.lasting;
@@ -220,8 +257,10 @@ pub fn month(w: &mut World, d: &GameData, b: &Book) {
     }
 }
 
-fn begin(c: &mut Country) {
+fn begin(c: &mut Country, draft: usize) {
+    let p = c.policies[draft];
     let f = &mut c.forces;
+    if f.mourned.is_empty() { f.mourned = vec![f.dead, f.disabled]; f.draft = p; }
     if !f.level.is_empty() || !f.ready { return; }
     f.level = (0..8).map(|i| { let (have, need) = f.units.iter().fold((f.stock[i], 0.0), |a, u| (a.0 + u.gear[i], a.1 + u.need[i])); if need > 0.0 { have / need } else { 0.0 } }).collect();
     f.reserve = f.ammo;
