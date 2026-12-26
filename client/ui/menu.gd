@@ -44,6 +44,7 @@ func _home() -> void:
 	else:
 		_big("menu.play", func() -> void: _new("play"))
 		_big("menu.scenarios", _scenarios)
+		_big("menu.lessons", _lessons)
 		_big("menu.observer", func() -> void: _new("observer"))
 		_big("menu.editor", func() -> void: _new("editor"))
 		_big("menu.load", _load)
@@ -205,6 +206,11 @@ func _scenarios() -> void:
 	_mode = "scenario"
 	_head("menu.scenarios")
 	_side.add_child(ScenarioList.new())
+
+func _lessons() -> void:
+	_mode = "lesson"
+	_head("menu.lessons")
+	_side.add_child(LessonList.new())
 
 func _model_choice(box: VBoxContainer) -> void:
 	var r: Dictionary = await Net.ask("llm.info")

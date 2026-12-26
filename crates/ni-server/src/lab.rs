@@ -11,6 +11,8 @@ const SHOWN: usize = 60;
 const HOLIDAY: &str = "Declare a new national holiday.";
 const TIMES: f64 = 3.0;
 const ENOUGH: usize = 3;
+pub const LAW: &str = "law";
+const SHARES: [&str; 20] = ["core.expected_inflation", "core.credibility", "core.loan_rate", "core.currency_gap", "core.run_on_the_currency", "core.reserves_in_months", "core.bank_panic", "core.bank_trust", "core.credit", "core.bank_capital", "core.central_bank_bonds", "core.market_access", "core.in_default", "core.empty_shelves", "core.unemployment", "core.balance_to_gdp", "core.debt_to_gdp", "core.inequality", "core.shadow_economy", "core.printed"];
 const RATES: [&str; 18] = ["growth", "inflation", "unemployment", "approval", "mood", "stability", "trust", "gini", "crime", "legitimacy", "unrest", "coup_risk", "bond_yield", "policy_rate", "shadow_share", "health", "education", "fear"];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -21,8 +23,8 @@ pub struct Step { pub action: String, #[serde(default)] pub params: Value, #[ser
 pub struct Branch { pub name: String, pub steps: Vec<Step>, #[serde(skip_serializing_if = "Option::is_none")] pub scenario: Option<String>, #[serde(skip_serializing_if = "std::ops::Not::not")] pub placebo: bool }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct Plan { pub name: String, pub years: u32, pub runs: u32, pub countries: Vec<String>, pub branches: Vec<Branch>, #[serde(skip_serializing_if = "Option::is_none")] pub start: Option<i32>, #[serde(skip_serializing_if = "Option::is_none")] pub seed: Option<u64> }
-impl Default for Plan { fn default() -> Self { Plan { name: String::new(), years: 3, runs: 1, countries: vec![], branches: vec![], start: None, seed: None } } }
+pub struct Plan { pub name: String, pub years: u32, pub runs: u32, pub countries: Vec<String>, pub branches: Vec<Branch>, #[serde(skip_serializing_if = "Option::is_none")] pub start: Option<i32>, #[serde(skip_serializing_if = "Option::is_none")] pub seed: Option<u64>, #[serde(skip_serializing_if = "Vec::is_empty")] pub watch: Vec<String>, #[serde(skip_serializing_if = "Vec::is_empty")] pub awake: Vec<String> }
+impl Default for Plan { fn default() -> Self { Plan { name: String::new(), years: 3, runs: 1, countries: vec![], branches: vec![], start: None, seed: None, watch: vec![], awake: vec![] } } }
 
 type Series = BTreeMap<String, BTreeMap<String, Vec<f64>>>;
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -54,6 +56,12 @@ pub fn check(e: &Engine, p: &mut Plan) -> Result<(), String> {
 fn command(e: &Engine, s: &Step) -> Result<Command, String> {
     let actor = match &s.country { Some(k) => e.data.find_country(k).ok_or(format!("unknown country {k}"))?, None => e.world.country_ids().next().ok_or("choose a country")? };
     Ok(Command::new(actor, Source::Editor, &s.action, if s.params.is_null() { json!({}) } else { s.params.clone() }))
+}
+pub fn perform(e: &mut Engine, s: &Step) -> Result<(), String> {
+    let c = command(e, s)?;
+    if s.action != LAW { return e.execute(c).map(|_| ()); }
+    let (told, _) = crate::programme::enact(e, c.actor, s.params["text"].as_str().ok_or("missing “text”")?)?;
+    match told.iter().flat_map(|p| p["done"].as_array().into_iter().flatten()).find_map(|x| x["error"].as_str()) { Some(x) => Err(x.into()), None => Ok(()) }
 }
 fn whole(w: &World) -> BTreeMap<String, f64> {
     let alive = || w.countries.iter().filter(|c| c.alive());
@@ -118,7 +126,7 @@ impl Meter {
         }
     }
 }
-fn record(e: &Engine, follow: &[CountryId], meter: &mut Meter, out: &mut Series) {
+fn record(e: &Engine, follow: &[CountryId], watch: &[String], meter: &mut Meter, out: &mut Series) {
     let area = out.entry(WORLD.into()).or_default();
     for (k, v) in whole(&e.world) { area.entry(k).or_default().push(v); }
     meter.world(e, area);
@@ -126,6 +134,7 @@ fn record(e: &Engine, follow: &[CountryId], meter: &mut Meter, out: &mut Series)
         let co = e.world.country(*c);
         let area = out.entry(e.data.countries[c.i()].iso3.clone()).or_default();
         for (k, v) in metrics(co) { area.entry(k.into()).or_default().push(if co.alive() { v } else { 0.0 }); }
+        if !watch.is_empty() { for (k, v) in crate::probe::pick(e, *c, watch) { area.entry(k).or_default().push(if co.alive() { v } else { 0.0 }); } }
         meter.state(e, *c, area);
     }
     for c in e.world.countries.iter().filter(|c| c.market.ready) {
@@ -143,14 +152,14 @@ fn run(mut e: Engine, mut story: Option<Running>, mut refused: Vec<String>, p: &
     let mut series = Series::new();
     let mut meter = Meter::new(&e.data);
     for m in 0..p.years * 12 {
-        for s in p.branches[branch].steps.iter().filter(|s| s.after == m) { if let Err(x) = command(&e, s).and_then(|c| e.execute(c)) { refused.push(format!("{}: {x}", s.action)); } }
-        record(&e, &follow, &mut meter, &mut series);
+        for s in p.branches[branch].steps.iter().filter(|s| s.after == m) { if let Err(x) = perform(&mut e, s) { refused.push(format!("{}: {x}", s.action)); } }
+        record(&e, &follow, &p.watch, &mut meter, &mut series);
         while !e.step(&[]) { if !wait() { return Ok(None); } }
         if let Some(x) = &mut story { for told in scenario::tick(&mut e, x) { for s in told["steps"].as_array().into_iter().flatten() { if let Some(why) = s["error"].as_str() { refused.push(format!("{}: {why}", s["step"]["do"].as_str().unwrap_or("scenario"))); } } } }
         if !wait() { return Ok(None); }
         tick(m + 1);
     }
-    record(&e, &follow, &mut meter, &mut series);
+    record(&e, &follow, &p.watch, &mut meter, &mut series);
     let w = &e.world;
     let events = w.events[from.min(w.events.len())..].iter().filter(|x| x.importance >= LOUD && x.key != "god.deed").map(|x| Happening { key: x.key.clone(), date: x.date.0, title: { let say = |l: &str| w.render_linked(&e.data, l, &format!("event.{}.title", x.key), &x.args); Title { pl: say("pl"), en: say("en") } }, importance: x.importance, countries: x.countries.iter().map(|c| e.data.countries[c.i()].iso3.clone()).collect() }).collect();
     Ok(Some(Run { branch, seed: w.seed, series, events, refused, seconds: t.elapsed().as_secs_f64() }))
@@ -162,7 +171,7 @@ fn stats(v: &[f64]) -> (f64, f64) {
 }
 fn effects(r: &Report, area: &str, m: &str) -> Vec<Value> {
     let Some(placebo) = r.plan.branches.iter().position(|b| b.placebo) else { return vec![] };
-    let points = RATES.contains(&m);
+    let points = RATES.contains(&m) || SHARES.contains(&m);
     let find = |b: usize, seed: u64| r.runs.iter().find(|x| x.branch == b && x.seed == seed)?.series.get(area)?.get(m).filter(|v| v.len() > 1);
     let whole = |v: &[f64]| v[1..].iter().sum::<f64>() / (v.len() - 1) as f64;
     let last = |v: &[f64]| v[v.len() - 1];
@@ -234,7 +243,8 @@ fn sweep(p: &Plan, start: Date, make: impl Fn(usize, u32) -> Result<(Engine, Opt
 }
 pub fn execute(data: Arc<GameData>, packed: &[u8], start: Date, p: &Plan, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> {
     let make = |_: usize, n: u32| {
-        let mut e = Engine::load(data.clone(), crate::systems(), crate::brain(), packed)?;
+        let (systems, brain) = crate::chosen(&p.awake)?;
+        let mut e = Engine::load(data.clone(), systems, brain, packed)?;
         if n > 0 { e.world.seed = again(n); }
         Ok((e, None, vec![]))
     };
@@ -265,7 +275,7 @@ pub fn family(data: &GameData, id: &str, wanted: Option<&[String]>, lang: &str) 
     if list.iter().any(|s| s.start != f.start) { return Err("the compared scenarios must start in the same year".into()); }
     let mut branches = vec![Branch { name: f.plain.get(lang).into(), ..Default::default() }, Branch { name: f.placebo.get(lang).into(), placebo: true, ..Default::default() }];
     branches.extend(list.iter().map(|s| Branch { name: s.name.get(lang).into(), scenario: Some(s.id.clone()), ..Default::default() }));
-    let plan = Plan { name: f.name.get(lang).into(), years: f.years, runs: f.runs, countries: f.countries.clone(), branches, start: Some(f.start), seed: Some(f.seed) };
+    let plan = Plan { name: f.name.get(lang).into(), years: f.years, runs: f.runs, countries: f.countries.clone(), branches, start: Some(f.start), seed: Some(f.seed), watch: vec![], awake: vec![] };
     Ok((plan, [None, None].into_iter().chain(list.into_iter().map(Some)).collect()))
 }
 
@@ -316,9 +326,9 @@ pub fn start_family(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
     let data = s.era(plan.start.unwrap_or(s.data.start))?;
     launch(s, plan, move |plan, wait, tell| compare(data.clone(), &stories, plan, &lang, wait, tell))
 }
-type Wait<'a> = &'a dyn Fn() -> bool;
-type Tell<'a> = &'a dyn Fn(u32, u32, usize);
-fn launch(s: &Arc<Shared>, plan: Plan, work: impl Fn(&Plan, Wait, Tell) -> Result<Report, String> + Send + 'static) -> Result<Value, String> {
+pub type Wait<'a> = &'a dyn Fn() -> bool;
+pub type Tell<'a> = &'a dyn Fn(u32, u32, usize);
+pub fn launch(s: &Arc<Shared>, plan: Plan, work: impl Fn(&Plan, Wait, Tell) -> Result<Report, String> + Send + 'static) -> Result<Value, String> {
     { let mut x = s.lab.state.lock().unwrap_or_else(|e| e.into_inner()); if x["running"] == true { return Err("an experiment is already running".into()); } *x = json!({"running": true, "name": plan.name, "done": 0, "total": plan.years * 12 * plan.runs * plan.branches.len() as u32}); }
     s.lab.stop.store(false, Ordering::SeqCst);
     let s = s.clone();
@@ -350,9 +360,6 @@ pub fn list(s: &Shared) -> Value {
     v.sort_by(|a, b| b.0.cmp(&a.0));
     json!(v.into_iter().map(|x| x.1).collect::<Vec<_>>())
 }
-pub fn report(s: &Shared, name: &str) -> Result<Value, String> {
-    let at = file(s, name)?;
-    let r: Report = serde_json::from_slice(&fs::read(at.with_extension("json")).map_err(|_| format!("there is no experiment “{name}”"))?).map_err(|e| format!("damaged experiment: {e}"))?;
-    Ok(view(name, &at.with_extension("csv").to_string_lossy(), &r))
-}
+pub fn load(s: &Shared, name: &str) -> Result<Report, String> { serde_json::from_slice(&fs::read(file(s, name)?.with_extension("json")).map_err(|_| format!("there is no experiment “{name}”"))?).map_err(|e| format!("damaged experiment: {e}")) }
+pub fn report(s: &Shared, name: &str) -> Result<Value, String> { Ok(view(name, &file(s, name)?.with_extension("csv").to_string_lossy(), &load(s, name)?)) }
 pub fn remove(s: &Shared, name: &str) -> Result<Value, String> { let at = file(s, name)?; for x in ["json", "csv"] { let _ = fs::remove_file(at.with_extension(x)); } Ok(json!({})) }

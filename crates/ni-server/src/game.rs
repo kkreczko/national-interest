@@ -42,6 +42,7 @@ pub struct Shared {
     pub press: Mutex<BTreeMap<String, Value>>,
     pub report: Mutex<Value>,
     pub lab: crate::lab::Lab,
+    pub lesson: Mutex<Option<crate::lesson::Desk>>,
     pub upload: Mutex<Vec<u8>>,
     pub saving: Mutex<Option<std::thread::JoinHandle<Result<(), String>>>>,
 }
@@ -51,7 +52,7 @@ impl Shared {
         let hub = Arc::new(ni_llm::Hub::open(llm));
         let local = hub.config().local;
         if local.enabled { if let Err(e) = hub.local.start(&local) { eprintln!("local model: {e}"); } }
-        Arc::new(Shared { eras: Mutex::new(BTreeMap::from([(data.start, data.clone())])), data, game: RwLock::new(None), hub, saves, pending: 0.into(), running: false.into(), auto: false.into(), private: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), lab: Default::default(), report: Mutex::new(Value::Null), upload: Default::default(), saving: Default::default() })
+        Arc::new(Shared { eras: Mutex::new(BTreeMap::from([(data.start, data.clone())])), data, game: RwLock::new(None), hub, saves, pending: 0.into(), running: false.into(), auto: false.into(), private: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), lab: Default::default(), lesson: Default::default(), report: Mutex::new(Value::Null), upload: Default::default(), saving: Default::default() })
     }
     pub fn read(&self) -> RwLockReadGuard<'_, Option<Game>> { self.game.read().unwrap_or_else(|e| e.into_inner()) }
     pub fn write(&self) -> RwLockWriteGuard<'_, Option<Game>> { self.game.write().unwrap_or_else(|e| e.into_inner()) }
@@ -78,6 +79,7 @@ impl Shared {
 
     pub fn new_game(&self, p: &Value) -> Result<Value, String> {
         if self.busy() { return Err("the turn is being calculated".into()); }
+        crate::lesson::leave(self);
         let lang = p["lang"].as_str().unwrap_or("pl");
         let tale = p.get("scenario").filter(|v| !v.is_null()).map(|v| crate::scenario::shelf::find(self, v)).transpose()?;
         let script = tale.as_ref().filter(|t| t.kind == crate::scenario::Kind::Programme);
@@ -113,7 +115,7 @@ impl Shared {
         self.install(Game { engine, meta });
         self.with(|g| { self.autosave(g); Ok(self.status(g)) })
     }
-    fn install(&self, g: Game) {
+    pub fn install(&self, g: Game) {
         self.auto.store(false, Ordering::SeqCst);
         self.plans.clear();
         self.press.lock().unwrap().clear();
@@ -195,6 +197,7 @@ impl Shared {
             let mut g = self.write();
             if g.as_mut()?.engine.step(&fallback) { inherit(g.as_mut()?); break; }
         }
+        crate::lesson::month_passed(self);
         if let Some(g) = self.write().as_mut() { if let Some(run) = g.meta.programme.as_mut() { crate::programme::tick(&mut g.engine, run); } if let Some(run) = g.meta.scenario.as_mut() { let told = crate::scenario::tick(&mut g.engine, run); if !told.is_empty() { self.push("scenario", json!(told)); } } }
         let g = self.read();
         let g = g.as_ref()?;
@@ -277,6 +280,7 @@ impl Shared {
     }
     pub fn load(&self, name: &str) -> Result<Value, String> {
         if self.busy() { return Err("the turn is being calculated".into()); }
+        crate::lesson::leave(self);
         self.open(name)
     }
     fn open(&self, name: &str) -> Result<Value, String> {
