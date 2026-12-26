@@ -33,17 +33,29 @@ pub fn price(w: &World, risk: &Risk, cargo: Cargo, i: u32) -> Option<f64> {
     Some(fare(w, cargo, i)? * busy(e) + risk.base(i).map_or(0.0, |s| s.price(e.mode, dense)))
 }
 
-pub(crate) struct Graph { pub(crate) adj: Vec<Vec<(u16, u32, f64)>> }
+pub(crate) struct Graph { pub(crate) adj: Vec<Vec<(u16, u32, f64)>>, pub(crate) ashore: u16 }
+impl Graph {
+    pub(crate) fn place(&self, x: u16) -> u16 { if x >= self.ashore { x - self.ashore } else { x } }
+    pub(crate) fn nearest(&self, dist: &[f64], ends: &[u16]) -> Option<u16> {
+        ends.iter().filter(|h| **h < self.ashore).flat_map(|h| [*h, *h + self.ashore]).filter(|h| dist.get(*h as usize).is_some_and(|d| d.is_finite())).min_by(|a, b| dist[*a as usize].total_cmp(&dist[*b as usize]))
+    }
+}
 fn graph(w: &World, risk: &Risk, cargo: Cargo) -> Graph {
     let n = w.network.regions as usize;
     let nodes = w.network.edges.iter().map(|e| e.a.max(e.b) as usize + 1).max().unwrap_or(0).max(n);
-    let mut adj = vec![vec![]; nodes];
+    let mut adj = vec![vec![]; nodes + n];
     for (i, e) in w.network.edges.iter().enumerate() {
         let u = usable(e);
         if u < 0.05 { continue; }
-        if let Some(c) = price(w, risk, cargo, i as u32) { adj[e.a as usize].push((e.b, i as u32, c)); adj[e.b as usize].push((e.a, i as u32, c)); }
+        if let Some(c) = price(w, risk, cargo, i as u32) {
+            for (a, b) in [(e.a, e.b), (e.b, e.a)] {
+                if e.mode == Mode::Sea { adj[a as usize].push((if (b as usize) < n { b + nodes as u16 } else { b }, i as u32, c)); continue; }
+                adj[a as usize].push((b, i as u32, c));
+                if (a as usize) < n { adj[a as usize + nodes].push((b, i as u32, c)); }
+            }
+        }
     }
-    Graph { adj }
+    Graph { adj, ashore: nodes as u16 }
 }
 fn dijkstra(g: &Graph, sources: &[u16]) -> (Vec<f64>, Vec<(u16, u32)>) {
     let mut dist = vec![f64::INFINITY; g.adj.len()];
@@ -93,7 +105,7 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool, risk: &Risk) {
         let gi = kinds.iter().position(|k| k == cargo).unwrap_or(0);
         let (dist, prev) = dijkstra(&graphs[gi], &hubs(st, wr.country(*from), *cargo, true));
         tos.iter().map(|to| {
-            let end = hubs(st, wr.country(*to), *cargo, false).into_iter().filter(|h| (*h as usize) < dist.len()).min_by(|a, b| dist[*a as usize].total_cmp(&dist[*b as usize]));
+            let end = graphs[gi].nearest(&dist, &hubs(st, wr.country(*to), *cargo, false));
             let (cost0, open, load, value, late) = old.get(&(*from, *cargo, *to)).copied().unwrap_or((0.0, 1.0, 0.0, 0.0, 0.0));
             let mut r = Route { from: *from, to: *to, cargo: *cargo, edges: vec![], cost: f64::MAX, cost0, open: 0.0, load, value, toll: 0.0, risk: 0.0, stop: 0.0, held: vec![], lost: 0.0, days: 0.0, late };
             if let Some(end) = end && dist[end as usize].is_finite() {

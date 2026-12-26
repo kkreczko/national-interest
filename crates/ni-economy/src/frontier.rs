@@ -76,10 +76,10 @@ fn search(w: &World, risk: &Risk, g: &Graph, sources: &[u16], from: CountryId, t
     while let Some(Reverse((k, u))) = heap.pop() {
         let du = dist[u as usize];
         if k > key(du) { continue; }
-        if need.is_some_and(|n| n.ends.contains(&u)) { break; }
+        if need.is_some_and(|n| n.ends.contains(&g.place(u))) { break; }
         for (v, e, c) in &g.adj[u as usize] {
             if need.is_some_and(|n| !n.fits(w, *e)) { continue; }
-            let Some((_, more)) = land.step(p, from, from, u, *v, dense, crowd) else { continue };
+            let Some((_, more)) = land.step(p, from, from, g.place(u), g.place(*v), dense, crowd) else { continue };
             let nd = du + c + more + to.map_or(0.0, |to| risk.extra(w, *e, from, to).price(w.network.edges[*e as usize].mode, dense));
             if nd + 1e-9 < dist[*v as usize] { dist[*v as usize] = nd; prev[*v as usize] = (u, *e); heap.push(Reverse((key(nd), *v))); }
         }
@@ -98,8 +98,7 @@ pub(crate) fn widen(st: &Stat, w: &World, risk: &Risk, kinds: &[Cargo], graphs: 
         for part in [1.0, 0.5, 0.25] {
             if was.is_none() && net::narrowest(w, r, &r.edges) >= part { return None; }
             let (dist, prev) = search(w, risk, g, &net::hubs(st, w.country(r.from), r.cargo, true), r.from, Some(r.to), &p, density(r), crowd, Some(Need { cargo: r.cargo, kt: part * net::wanted(r), ends: &ends, room: was.map(|was| (spare, was)) }));
-            let end = ends.iter().filter(|h| (**h as usize) < dist.len() && dist[**h as usize].is_finite()).min_by(|a, b| dist[**a as usize].total_cmp(&dist[**b as usize]));
-            let Some(mut at) = end.copied() else { continue };
+            let Some(mut at) = g.nearest(&dist, &ends) else { continue };
             let mut edges = vec![];
             while prev[at as usize].1 != u32::MAX { let (q, e) = prev[at as usize]; edges.push(e); at = q; }
             edges.reverse();
@@ -127,7 +126,7 @@ pub(crate) fn divert(st: &Stat, w: &World, risk: &Risk, kinds: &[Cargo], graphs:
         let (value, load) = list.iter().fold((0.0, 0.0), |a, i| (a.0 + density(&old[*i]) * (old[*i].load + 1e-6), a.1 + old[*i].load + 1e-6));
         let (dist, prev) = search(w, risk, g, &net::hubs(st, w.country(*from), *cargo, true), *from, *one, p, value / load, crowd, None);
         list.iter().map(|i| {
-            let end = net::hubs(st, w.country(old[*i].to), *cargo, false).into_iter().filter(|h| (*h as usize) < dist.len()).min_by(|a, b| dist[*a as usize].total_cmp(&dist[*b as usize])).filter(|h| dist[*h as usize].is_finite());
+            let end = g.nearest(&dist, &net::hubs(st, w.country(old[*i].to), *cargo, false));
             let Some(mut at) = end else { return (*i, vec![], f64::MAX) };
             let mut edges = vec![];
             while prev[at as usize].1 != u32::MAX { let (q, e) = prev[at as usize]; edges.push(e); at = q; }
