@@ -42,11 +42,29 @@ fn cut(k: &str, t: &Track, sort: Sort, start: i32, end: i32) -> Vec<Episode> {
     out
 }
 fn at(v: &[f64], p: f64) -> f64 { if v.is_empty() { 0.0 } else { v[((v.len() - 1) as f64 * p) as usize] } }
+#[derive(Clone)]
+struct Note { date: Date, text: String }
+const HOT: [&str; 9] = ["ultimatum", "bluff_called", "threat_obeyed", "conflict.clash", "conflict.calmed", "military.blockade", "war_declared", "peace", "military.landing"];
+fn diary(w: &World, seen: &mut (usize, u32), pairs: &[(String, String)], notes: &mut [Vec<Note>], demands: &mut BTreeMap<(String, String), u32>) {
+    for t in w.diplomacy.threats.iter().filter(|t| t.id > seen.1) { *demands.entry((t.demand.clone(), t.action.clone())).or_default() += 1; }
+    for ((a, b), out) in pairs.iter().zip(notes) {
+        let ids: Vec<CountryId> = w.countries.iter().filter(|c| c.iso3 == *a || c.iso3 == *b).map(|c| c.id).collect();
+        for x in w.events[seen.0..].iter().filter(|x| HOT.contains(&x.key.as_str()) && ids.iter().all(|c| x.countries.contains(c))) {
+            let (me, foe) = (w.country(ids[0]), w.country(ids[1]));
+            let what = ["demand", "means", "dead", "level", "goal", "terms"].iter().filter_map(|k| x.args.get(*k)).map(|v| format!("{v:?}")).collect::<Vec<_>>().join(" ");
+            let first = x.countries.first().map_or("", |c| w.country(*c).iso3.as_str());
+            out.push(Note { date: x.date, text: format!("{}-{:02} {} by {first} {what} (score {:.0}, approval {:.2}/{:.2}, trade {:.2}/{:.2}, strength {:.1}/{:.1})", x.date.year(), x.date.month(), x.key, w.diplomacy.score(ids[0], ids[1]), me.politics.approval, foe.politics.approval, ni_nations::trade_share(w, ids[0], ids[1]), ni_nations::trade_share(w, ids[1], ids[0]), me.military.strength(), foe.military.strength()) });
+        }
+        for x in w.events[seen.0..].iter().filter(|x| x.key == "military.strait_closed" && x.countries.first().is_some_and(|c| ids.contains(c))) { out.push(Note { date: x.date, text: format!("{}-{:02} strait {:?}", x.date.year(), x.date.month(), x.args.get("strait")) }); }
+    }
+    *seen = (w.events.len(), w.diplomacy.threats.iter().map(|t| t.id).fold(seen.1, u32::max));
+}
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let (seed, years): (u64, i32) = (args.get(1).map_or(1, |x| x.parse().expect("seed")), args.get(2).map_or(40, |x| x.parse().expect("years")));
     let start: i32 = args.get(3).map_or(ni_core::genesis::START_YEAR, |x| x.parse().expect("start year"));
     let watch: Vec<String> = args.get(4).map_or(vec![], |x| x.split(',').map(String::from).collect());
+    let pairs_watched: Vec<(String, String)> = args.get(5).map_or(vec![], |x| x.split(',').filter_map(|p| p.split_once('-')).map(|(a, b)| (a.into(), b.into())).collect());
     let data = Arc::new(GameData::load_start(&GameData::locate(), start).expect("data"));
     let mut e = ni_server::new_engine(data, seed, "en");
     let (mut civil, mut states) = (BTreeMap::<String, Track>::new(), BTreeMap::<String, Track>::new());
@@ -59,10 +77,14 @@ fn main() {
     let stock = |w: &World| -> Vec<f64> { w.countries.iter().map(|c| c.society.refuge.displaced + c.society.refuge.abroad()).collect() };
     let mut shown = vec![stock(&e.world)];
     let mut moved = [0.0f64; 3];
+    let mut seen = (e.world.events.len(), e.world.diplomacy.threats.iter().map(|t| t.id).max().unwrap_or(0));
+    if args.get(6).is_some_and(|x| x == "placebo") { for k in ["CHN", "TWN", "USA", "IND", "NGA", "POL"] { let c = e.data.find_country(k).unwrap(); println!("placebo {k}: {:?}", ni_server::programme::enact(&mut e, c, "Declare a new national holiday.").is_ok()); } }
+    let (mut notes, mut demands) = (vec![vec![]; pairs_watched.len()], BTreeMap::<(String, String), u32>::new());
     for _ in 0..years {
         let y = e.world.date.year();
         for _ in 0..12 {
             e.step_month(&[]);
+            diary(&e.world, &mut seen, &pairs_watched, &mut notes, &mut demands);
             for m in e.world.conflict.movements.iter().filter(|m| counted(m) && m.alive()) { if m.backing.iter().any(|b| b.state && b.troops > 0.0) { civil.entry(key(&e.world, m)).or_default().guests = true; } }
         }
         let w = &e.world;
@@ -131,6 +153,13 @@ fn main() {
     for x in w.wars.iter().skip(begun) { pairs.entry(pair(w, x.attackers[0], x.defenders[0])).or_default().push(x.since.year()); }
     println!("wars declared {}, pairs {}, repeated: {}", w.wars.len() - begun, pairs.len(), pairs.iter().filter(|x| x.1.len() > 1).map(|(k, v)| format!("{k} {v:?}")).collect::<Vec<_>>().join(", "));
     for x in w.wars.iter() { println!("  war {}+{} {} {}-{} months {} dead {:.0} civilian {:.0} {}", pair(w, x.attackers[0], x.defenders[0]), x.attackers.len() + x.defenders.len() - 2, x.goal, x.since.year(), x.until.map_or(String::new(), |d| d.year().to_string()), x.until.unwrap_or(w.date).months_since(x.since), FALLEN * x.losses.iter().sum::<f64>(), x.civilian, x.outcome.as_deref().unwrap_or("")); }
+    println!("ultimatums a decade: {}", demands.iter().map(|((d, m), n)| format!("{d} under {m} {:.1}", *n as f64 / decades)).collect::<Vec<_>>().join(", "));
+    for ((a, b), list) in pairs_watched.iter().zip(&notes) {
+        let mut spells: Vec<Vec<&Note>> = vec![];
+        for n in list { match spells.last_mut() { Some(s) if n.date.months_since(s.last().unwrap().date) <= 12 => s.push(n), _ => spells.push(vec![n]) } }
+        println!("pair {a}-{b}: {} spells of crisis, {:.1} a decade", spells.len(), spells.len() as f64 / decades);
+        for s in &spells { println!("  {}-{:02}: {}", s[0].date.year(), s[0].date.month(), s.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join("; ")); }
+    }
     let mut ratio: Vec<(f64, String)> = vec![];
     for c in w.countries.iter() {
         let killed: f64 = civil.iter().filter(|x| x.0.starts_with(&c.iso3)).flat_map(|x| x.1.years.values()).sum::<f64>() + states.iter().filter(|x| x.0.contains(&c.iso3)).flat_map(|x| x.1.years.values()).sum::<f64>() / 2.0;
