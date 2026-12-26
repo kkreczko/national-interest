@@ -102,11 +102,11 @@ fn steal(w: &mut World, i: usize, p: PersonId, took: f64) {
     if let Some((mc, m, j)) = leak::journalist_for(w, q).or_else(|| leak::any_journalist(w, q)) { press::open(w, mc, m, j, E::Person(p), Some(n), None, 0.25, Some(q)); }
 }
 
-pub fn insurance(w: &mut World, i: usize) {
+pub fn insurance(w: &mut World, st: &Stat, i: usize) {
     let g = &w.climate.disasters[i];
     let c = g.country;
     let cover = 0.75 * w.climate.care[c.i()].insurance.level;
-    let list: Vec<(RegionId, f64)> = g.sites.iter().map(|s| (s.region, farm(w, s.region) / 12.0 * (1.0 - w.climate.effects[s.region.i()].crops as f64).max(0.0) * cover)).collect();
+    let list: Vec<(RegionId, f64)> = g.sites.iter().map(|s| (s.region, farm(w, st, s.region) / 12.0 * (1.0 - w.climate.effects[s.region.i()].crops as f64).max(0.0) * cover)).collect();
     let mut sum = 0.0;
     for (r, x) in list {
         let co = w.country_mut(c);

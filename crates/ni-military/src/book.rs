@@ -1,7 +1,7 @@
 use crate::kit::{self, Kit};
 use ni_core::prelude::*;
 use serde::Deserialize;
-use std::{collections::BTreeMap, path::PathBuf, sync::{Arc, Mutex}};
+use std::collections::BTreeMap;
 
 pub const KM_PER_CELL: f64 = 2.0;
 pub const ERA: [&str; 8] = ["land", "land", "land", "missiles", "missiles", "air", "land", "land"];
@@ -27,8 +27,6 @@ pub struct Book {
     pub orders: BTreeMap<String, Order>, pub mixes: BTreeMap<String, [f64; 10]>, pub fresh: bool,
     pub goods: Vec<usize>, pub shells: usize, pub fuel: usize, pub missiles: usize, pub kit: Kit,
 }
-type Shelf = Mutex<BTreeMap<(PathBuf, i32, usize), Arc<Book>>>;
-static SHELF: Shelf = Mutex::new(BTreeMap::new());
 
 fn load(d: &GameData) -> Result<Book, String> {
     let get = |k: &str| d.extra(k).ok_or(format!("missing file {k}"));
@@ -55,10 +53,7 @@ fn load(d: &GameData) -> Result<Book, String> {
         fresh: (d.start - orders.year).abs() <= 8, shells: good("small_arms"), fuel: good("motor_fuels"), missiles: good("advanced_weapons"),
     })
 }
-pub fn book(d: &GameData) -> Arc<Book> {
-    let mut s = SHELF.lock().unwrap_or_else(|e| e.into_inner());
-    s.entry((d.root.clone(), d.start, d.regions.len())).or_insert_with(|| Arc::new(load(d).unwrap_or_else(|e| panic!("military data: {e}")))).clone()
-}
+pub fn book(d: &GameData) -> &'static Book { d.table(|d| load(d).unwrap_or_else(|e| panic!("military data: {e}"))) }
 
 pub fn age(year: f64) -> f64 { ((year - 2000.0) / 40.0).clamp(-2.5, 2.0).exp() }
 pub fn skill(u: &Unit) -> f64 { 0.5 + 0.6 * u.training + 0.4 * u.experience }

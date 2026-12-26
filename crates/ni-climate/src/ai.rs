@@ -116,16 +116,16 @@ fn gifts(w: &World, me: CountryId, v: f64, add: &mut Add) {
     let hot = ((how - 30.0) / 40.0).clamp(0.0, 1.0);
     add("aid", json!({"disaster": g.id.to_string(), "budget": budget}), args! {"country" => E::Country(g.country), "disaster" => format!("#disaster.{}", g.kind.id())}, &[("prestige", 0.04 + 0.3 * hot), ("ideology", 0.25 * s.max(0.0) * hot), ("security", 0.2 * s.max(0.0) * hot)]);
 }
-pub fn harvest(w: &World, c: CountryId) -> f64 {
+pub fn harvest(w: &World, st: &Stat, c: CountryId) -> f64 {
     let (mut a, mut b) = (0.0, 0.0);
-    for r in &w.country(c).regions { let x = farm(w, r.id).max(1e-12); a += x * w.climate.effects[r.id.i()].crops as f64; b += x; }
+    for r in &w.country(c).regions { let x = farm(w, st, r.id).max(1e-12); a += x * w.climate.effects[r.id.i()].crops as f64; b += x; }
     a / b.max(1e-12)
 }
 fn food_ban(w: &World, d: &GameData, me: CountryId) -> Option<Candidate> {
     let c = w.country(me);
     let good = d.find_good("cereals")?;
     let on = c.measures.iter().any(|m| matches!(&m.op, LawOp::ExportBan { good, on: true } if good == "cereals"));
-    let crop = harvest(w, me);
+    let crop = harvest(w, crate::stat(d), me);
     let sells = c.econ.exports.get(good.i()).copied().unwrap_or(0.0) > 0.0;
     let bill = |on: bool, v: &[(&str, f64)]| Candidate { action: "politics.bill".into(), params: json!({"title": d.text(&w.settings.lang, if on { "climate.law.ban" } else { "climate.law.free" }), "text": "", "ops": [LawOp::ExportBan { good: "cereals".into(), on }]}), key: if on { "option.climate.food_ban" } else { "option.climate.food_free" }.into(), args: args! {}, value: v.iter().map(|(k, x)| (k.to_string(), *x)).collect() };
     let hungry = w.climate.active().any(|g| g.country == me && g.kind == Drought && g.force > 0.3);

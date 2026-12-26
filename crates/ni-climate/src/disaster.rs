@@ -321,7 +321,7 @@ pub fn ongoing(w: &mut World, ctx: &Ctx, st: &Stat) {
                     let lack = (1.0 - g.met) * s.force.max(0.0);
                     dead += s.exposed * 1000.0 * 1.4e-3 * v.powi(5) * lack.powf(1.3);
                     s.displaced = s.displaced * 0.92 + s.exposed * 0.01 * lack * v;
-                    crops += farm(w, s.region) / 12.0 * (1.0 - w.climate.effects[s.region.i()].crops as f64).max(0.0);
+                    crops += farm(w, st, s.region) / 12.0 * (1.0 - w.climate.effects[s.region.i()].crops as f64).max(0.0);
                 }
                 Wildfire => {
                     let dry = guess_force(Wildfire, &x, z, &p);
@@ -372,7 +372,7 @@ pub fn ongoing(w: &mut World, ctx: &Ctx, st: &Stat) {
         w.climate.disasters[i] = g;
         judge(w, ctx, i, help);
         shelter(w, st, i);
-        if crops > 0.0 { money::insurance(w, i); }
+        if crops > 0.0 { money::insurance(w, st, i); }
         news(w, i);
         close(w, i, now);
     }
@@ -384,10 +384,10 @@ pub fn ongoing(w: &mut World, ctx: &Ctx, st: &Stat) {
     announce(w, ctx.data, &fresh);
 }
 pub const FARMS: [&str; 5] = ["grain_farming", "rice_farming", "horticulture", "cash_crops", "livestock_farming"];
-pub fn farm(w: &World, r: RegionId) -> f64 {
+pub fn farm(w: &World, st: &Stat, r: RegionId) -> f64 {
     let (c, n) = w.region_loc[r.i()];
     let e = &w.country(c).econ;
-    let ids = crate::farms();
+    let ids = &st.farms;
     e.plants.iter().filter(|p| p.region == n && ids.iter().any(|x| x.0 == p.industry)).map(|p| p.capacity * p.utilization * ids.iter().find(|x| x.0 == p.industry).map_or(0.0, |x| x.1.iter().map(|(g, q)| q * e.price[g.i()]).sum::<f64>())).sum::<f64>() * WEEKS_PER_YEAR
 }
 

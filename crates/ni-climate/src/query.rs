@@ -149,7 +149,7 @@ impl Q<'_> {
             }
             o
         }).collect();
-        let mut out = json!({"country": E::Country(c), "name": self.name(E::Country(c)), "development": r2(dev(co, d, care)), "kinds": kinds, "harvest": r2(ai::harvest(w, c))});
+        let mut out = json!({"country": E::Country(c), "name": self.name(E::Country(c)), "development": r2(dev(co, d, care)), "kinds": kinds, "harvest": r2(ai::harvest(w, self.st, c))});
         if own {
             out["trust"] = json!(r2(care.trust));
             out["yearly_cost"] = json!(care.spent);

@@ -1,5 +1,4 @@
 use ni_core::prelude::*;
-use std::sync::OnceLock;
 use EntityRef as E;
 use MarkKind as K;
 
@@ -7,8 +6,7 @@ pub const SPAN: i32 = 12;
 const FORM: (i32, i32) = (15, 25);
 struct Table { effect: Vec<([f64; 4], f64, f64, f64)>, past: Value }
 fn table(d: &GameData) -> &'static Table {
-    static T: OnceLock<Table> = OnceLock::new();
-    T.get_or_init(|| {
+    d.table(|d| {
         let v = d.extra("society/generations.json").unwrap_or_default();
         let effect = K::ALL.iter().map(|k| {
             let x = &v["kinds"][k.id()];

@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use std::{collections::BTreeMap, sync::OnceLock};
+use std::collections::BTreeMap;
 
 pub struct Family { pub id: String, pub hierarchy: f64, pub zeal: f64 }
 #[derive(Clone, Copy, Debug, serde::Deserialize)]
@@ -7,8 +7,7 @@ pub struct Flight { pub fled: f64, pub back: f64, pub stay: f64, pub amid: f64, 
 pub struct Stat { pub faiths: Vec<Family>, pub laws: BTreeMap<String, Vec<(usize, f64)>>, pub school: f64, pub flight: Flight }
 
 pub fn stat(d: &GameData) -> &'static Stat {
-    static STAT: OnceLock<Stat> = OnceLock::new();
-    STAT.get_or_init(|| load(d))
+    d.table(|d| load(d))
 }
 fn load(d: &GameData) -> Stat {
     let v = d.extra("society/faith.json").unwrap_or_default();

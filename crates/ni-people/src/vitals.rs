@@ -1,7 +1,6 @@
 use crate::{make::clamp01, ops::{die, protection, public_event, secret_event}, press};
 use EntityRef as E;
 use ni_core::prelude::*;
-use std::sync::OnceLock;
 
 #[derive(Clone, Debug, serde::Deserialize)]
 pub struct Illness {
@@ -10,8 +9,7 @@ pub struct Illness {
     #[serde(default)] pub relapse: f64, #[serde(default)] pub heal: f64, #[serde(default)] pub visible: f64, #[serde(default)] pub wits: f64,
 }
 pub fn book(d: &GameData) -> &'static [Illness] {
-    static B: OnceLock<Vec<Illness>> = OnceLock::new();
-    B.get_or_init(|| serde_json::from_value(d.extra("people/illnesses.json").expect("missing data/people/illnesses.json")).expect("data/people/illnesses.json"))
+    d.table(|d| serde_json::from_value::<Vec<Illness>>(d.extra("people/illnesses.json").expect("missing data/people/illnesses.json")).expect("data/people/illnesses.json"))
 }
 pub fn of<'a>(d: &GameData, id: &str) -> Option<&'a Illness> { book(d).iter().find(|i| i.id == id) }
 pub fn label(d: &GameData, id: &str, lang: &str) -> String { of(d, id).map_or(id.to_string(), |i| if lang == "pl" { i.pl.clone() } else { i.en.clone() }) }

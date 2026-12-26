@@ -1,6 +1,6 @@
 use crate::{P, program};
 use ni_core::prelude::*;
-use std::{collections::BTreeMap, sync::OnceLock};
+use std::collections::BTreeMap;
 
 type Row = [f64; 9];
 const SHAPE: [f64; AGE_BANDS] = [0.0045, 0.0004, 0.0004, 0.0008, 0.0012, 0.0015, 0.0018, 0.0024, 0.0035, 0.0054, 0.0085, 0.013, 0.02, 0.031, 0.049, 0.08, 0.16];
@@ -30,8 +30,7 @@ pub const DOWN: f64 = 0.08;
 
 struct Book { starts: BTreeMap<i32, BTreeMap<String, Vec<f64>>> }
 fn book(d: &GameData) -> &'static Book {
-    static B: OnceLock<Book> = OnceLock::new();
-    B.get_or_init(|| {
+    d.table(|d| {
         let v = d.extra("society/health.json").unwrap_or_default();
         let starts = v["starts"].as_object().into_iter().flatten().filter_map(|(y, t)| Some((y.parse().ok()?, serde_json::from_value(t.clone()).ok()?))).collect();
         Book { starts }

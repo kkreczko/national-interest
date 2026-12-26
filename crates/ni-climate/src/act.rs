@@ -231,7 +231,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             fx("yearly_after", keep);
             fx("monthly", first);
             fx("months", months.ceil());
-            if k == Kind::Insurance { fx("payouts", 0.75 * goal * c.regions.iter().map(|x| farm(w, x.id)).sum::<f64>() * 0.06); }
+            if k == Kind::Insurance { fx("payouts", 0.75 * goal * c.regions.iter().map(|x| farm(w, crate::stat(ctx.data), x.id)).sum::<f64>() * 0.06); }
             p.cost = Cost { capital: 1.0 + 2.0 * (goal - now / worth).abs(), money: first, covert: 0.0 };
             if goal < now / worth { p.warnings.push("warn.climate.neglect".into()); }
         }

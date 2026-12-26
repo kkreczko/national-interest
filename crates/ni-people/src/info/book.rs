@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use std::{collections::BTreeMap, sync::OnceLock};
+use std::collections::BTreeMap;
 
 pub const FACTS: [&str; 25] = ["inflation", "unemployment", "slump", "boom", "inequality", "crime", "corruption", "scandal", "fraud", "threat", "exhaustion", "losing", "winning", "atrocity", "betrayal", "disaster", "coverup", "epidemic", "doubt", "banks", "refugees", "sectarian", "separatism", "illness", "cult"];
 pub const EXTRA: [&str; 3] = ["puppet", "meddling", "shabby"];
@@ -23,8 +23,7 @@ fn list(m: BTreeMap<String, f64>) -> Vec<(usize, f64)> { m.into_iter().map(|(k, 
 pub fn whole(f: &Facts, v: &[(usize, f64)]) -> f64 { 1.0 - v.iter().map(|(i, x)| 1.0 - (f[*i] * x).clamp(0.0, 1.0)).product::<f64>() }
 
 pub fn book(d: &GameData) -> &'static Book {
-    static BOOK: OnceLock<Book> = OnceLock::new();
-    BOOK.get_or_init(|| {
+    d.table(|d| {
         let v = d.extra("people/narratives.json").unwrap_or_else(|| panic!("missing or broken file data/people/narratives.json"));
         let raw: Vec<Raw> = serde_json::from_value(v["kinds"].clone()).unwrap_or_else(|e| panic!("data/people/narratives.json: {e}"));
         let mut events: BTreeMap<String, Vec<(usize, f64)>> = BTreeMap::new();

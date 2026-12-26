@@ -26,7 +26,7 @@ pub struct Zone {
     pub hot: f64, pub frost: f64, pub fire: f64, pub hdd: [f64; 12], pub cdd: [f64; 12], pub crop: f64, pub hydro: f64,
     pub near: Vec<(usize, f64)>, pub dir: [f64; 3],
 }
-pub struct Stat { pub zones: Vec<Zone>, pub lag: Vec<f64>, pub rest: [f64; 2], pub start: Vec<Weather> }
+pub struct Stat { pub farms: Vec<(IndustryId, Vec<(GoodId, f64)>)>, pub zones: Vec<Zone>, pub lag: Vec<f64>, pub rest: [f64; 2], pub start: Vec<Weather> }
 
 pub struct Push { pub temp: f64, pub rain: f64, pub wind: f64, pub sun: f64, pub storm: f64, pub warming: f64 }
 
@@ -154,6 +154,7 @@ impl Stat {
         let mut modes = vec![0.0; MODES];
         let series: Vec<Vec<f64>> = (0..YEARS * 12).map(|_| { drift(&mut modes, &pat.lag, &mut rng); modes.clone() }).collect();
         let start = zones.par_iter_mut().enumerate().map(|(i, z)| z.calibrate(&series, i, pat.rest)).collect();
-        Stat { zones, lag: pat.lag, rest: pat.rest, start }
+        let farms = crate::disaster::FARMS.iter().filter_map(|k| d.find_industry(k)).map(|i| (i, d.industries[i.i()].outputs.clone())).collect();
+        Stat { farms, zones, lag: pat.lag, rest: pat.rest, start }
     }
 }

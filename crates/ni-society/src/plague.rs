@@ -1,6 +1,5 @@
 use crate::{P, stat::km};
 use ni_core::{prelude::*, rayon::prelude::*};
-use std::sync::OnceLock;
 use EntityRef as E;
 
 const STEPS: usize = 5;
@@ -9,8 +8,7 @@ const LEVELS: [&str; 6] = ["borders", "lockdown", "testing", "masks", "mandate",
 
 pub struct Kind { pub id: String, code: String, weight: f64, pub r0: f64, hidden: f64, latent: f64, sick: f64, season: f64, memory: f64, mutation: f64, pub lethal: Vec<f64>, tropic: f64, farm: f64, lab: f64, wide: f64 }
 pub fn kinds(d: &GameData) -> &'static (Vec<Kind>, f64) {
-    static K: OnceLock<(Vec<Kind>, f64)> = OnceLock::new();
-    K.get_or_init(|| {
+    d.table(|d| {
         let v = d.extra("society/plagues.json").unwrap_or_default();
         let list = v["templates"].as_object().into_iter().flatten().map(|(id, x)| {
             let n = |k: &str| x[k].as_f64().unwrap_or(0.0);

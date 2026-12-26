@@ -1,15 +1,13 @@
 use super::{deals, lawless, leader, played, purse};
 use crate::{attitude::*, make::*, ops::*, press};
 use ni_core::prelude::*;
-use std::sync::OnceLock;
 use EntityRef as E;
 
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Good { pub id: String, pub group: String, pub price: f64, pub upkeep: f64, pub show: f64, pub shield: f64, pub legacy: f64, pub court: f64, pub quiet: bool, pub abroad: bool, pub many: bool, pub target: String }
 pub fn book(d: &GameData) -> &'static [Good] {
-    static B: OnceLock<Vec<Good>> = OnceLock::new();
-    B.get_or_init(|| { let v = d.extra("people/interest.json").expect("missing data/people/interest.json"); serde_json::from_value(v["goods"].clone()).expect("data/people/interest.json") })
+    d.table(|d| -> Vec<Good> { let v = d.extra("people/interest.json").expect("missing data/people/interest.json"); serde_json::from_value(v["goods"].clone()).expect("data/people/interest.json") })
 }
 pub fn find<'a>(d: &GameData, id: &str) -> Option<&'a Good> { book(d).iter().find(|g| g.id == id) }
 pub fn upkeep(d: &GameData, id: &str) -> f64 { find(d, id).map_or(0.0, |g| g.upkeep) }

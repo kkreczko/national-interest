@@ -1,7 +1,7 @@
 use crate::{genesis::START_YEAR, ids::*};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
+use std::{any::{Any, TypeId}, collections::BTreeMap, fs, path::{Path, PathBuf}, sync::RwLock};
 
 type Map<T> = BTreeMap<String, T>;
 
@@ -86,7 +86,11 @@ pub struct GameData {
     good_ix: BTreeMap<String, GoodId>, industry_ix: BTreeMap<String, IndustryId>, policy_ix: BTreeMap<String, PolicyId>,
     country_ix: BTreeMap<String, CountryId>, region_ix: BTreeMap<String, RegionId>,
     texts: Map<Map<String>>,
+    stamp: u64,
 }
+
+type Table = &'static (dyn Any + Send + Sync);
+static TABLES: RwLock<BTreeMap<(TypeId, u64), Table>> = RwLock::new(BTreeMap::new());
 
 fn read<T: serde::de::DeserializeOwned>(p: PathBuf) -> Result<T, String> {
     let s = fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
@@ -169,13 +173,16 @@ impl GameData {
             for x in &book.matters { all.insert(format!("matter.{}.{}", x.kind, x.id), pick(&x.name_pl, &x.name_en)); }
             texts.insert(lang.into(), all);
         }
+        let names = countries.iter().map(|c| c.iso3.as_str()).chain(regions.iter().map(|r| r.id.as_str()));
+        let whole = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+        let stamp = whole.to_string_lossy().bytes().chain(names.flat_map(|k| k.bytes().chain([0]))).fold(crate::rng::mix(start as u64), |h, b| crate::rng::mix(h ^ u64::from(b)));
         let d = GameData {
             good_ix: gi.iter().map(|(k, i)| (k.clone(), GoodId(*i as u16))).collect(),
             industry_ix: index(&industries, |x| &x.id).into_iter().map(|(k, i)| (k, IndustryId(i as u16))).collect(),
             policy_ix: index(&policies, |x| &x.id).into_iter().map(|(k, i)| (k, PolicyId(i as u16))).collect(),
             country_ix: index(&countries, |x| &x.iso3).into_iter().map(|(k, i)| (k, CountryId(i as u16))).collect(),
             region_ix: index(&regions, |x| &x.id).into_iter().map(|(k, i)| (k, RegionId(i as u16))).collect(),
-            root: root.to_path_buf(), start, goods, industries, policies, countries, regions, network, book, dormant, concepts, texts,
+            root: root.to_path_buf(), start, goods, industries, policies, countries, regions, network, book, dormant, concepts, texts, stamp,
         };
         for r in &d.regions { if d.find_country(&r.iso3).is_none() { return Err(format!("region {} belongs to an unknown country {}", r.id, r.iso3)); } }
         Ok(d)
@@ -188,6 +195,15 @@ impl GameData {
         }
     }
 
+    pub fn table<T: Send + Sync + 'static, F: Fn(&GameData) -> T + 'static>(&self, load: F) -> &'static T {
+        let key = (TypeId::of::<F>(), self.stamp);
+        let known = || TABLES.read().unwrap_or_else(|e| e.into_inner()).get(&key).copied();
+        let found = known().unwrap_or_else(|| {
+            let made = Box::new(load(self));
+            *TABLES.write().unwrap_or_else(|e| e.into_inner()).entry(key).or_insert_with(|| Box::leak(made))
+        });
+        found.downcast_ref().expect("a table is kept under the type of its loader")
+    }
     pub fn enlist(&mut self, def: CountryDef) -> CountryId {
         let id = CountryId(self.countries.len() as u16);
         self.country_ix.insert(def.iso3.clone(), id);

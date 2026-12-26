@@ -1,13 +1,12 @@
 use crate::{actions::warn, government, parliament, powers::panels, succession};
 use ni_core::prelude::*;
-use std::{collections::{BTreeMap, BTreeSet}, sync::OnceLock};
+use std::collections::{BTreeMap, BTreeSet};
 use EntityRef as E;
 
 #[derive(serde::Deserialize)]
 struct Rules { minority: BTreeMap<String, f64>, motion: f64, quiet: f64, months: [i32; 2] }
 fn rules(d: &GameData) -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| serde_json::from_value(d.extra("politics/inquiries.json").expect("missing data/politics/inquiries.json")).expect("data/politics/inquiries.json"))
+    d.table(|d| serde_json::from_value(d.extra("politics/inquiries.json").expect("missing data/politics/inquiries.json")).expect("data/politics/inquiries.json"))
 }
 
 pub const IDS: [&str; 6] = ["inquiry_open", "inquiry_conduct", "inquiry_bargain", "inquiry_fall", "inquiry_testify", "inquiry_answer"];

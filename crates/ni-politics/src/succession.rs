@@ -1,13 +1,11 @@
 use crate::{actions::warn, government, power};
 use ni_core::prelude::*;
 use EntityRef as E;
-use std::sync::OnceLock;
 
 #[derive(serde::Deserialize)]
 struct Rules { speaker: Vec<String>, early_months: i32, limit_free: i32, limit_strong: i32 }
 fn rules(d: &GameData) -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| serde_json::from_value(d.extra("politics/succession.json").expect("missing data/politics/succession.json")).expect("data/politics/succession.json"))
+    d.table(|d| serde_json::from_value(d.extra("politics/succession.json").expect("missing data/politics/succession.json")).expect("data/politics/succession.json"))
 }
 pub const IDS: [&str; 4] = ["anoint", "testament", "build_base", "back_rival"];
 pub fn owns(a: &str) -> bool { IDS.contains(&a.trim_start_matches("politics.")) }

@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use std::{collections::BTreeMap, sync::OnceLock};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 #[serde(default)]
@@ -34,8 +34,7 @@ impl Script {
     pub fn ending(&self, id: &str) -> Option<&Ending> { self.endings.iter().find(|e| e.id == id) }
 }
 pub fn all(d: &GameData) -> &'static [Script] {
-    static B: OnceLock<Vec<Script>> = OnceLock::new();
-    B.get_or_init(|| serde_json::from_value(d.extra("politics/crises.json").expect("missing data/politics/crises.json")).unwrap_or_else(|e| panic!("data/politics/crises.json: {e}")))
+    d.table(|d| serde_json::from_value::<Vec<Script>>(d.extra("politics/crises.json").expect("missing data/politics/crises.json")).unwrap_or_else(|e| panic!("data/politics/crises.json: {e}")))
 }
 pub fn get<'a>(d: &GameData, id: &str) -> Option<&'a Script> { all(d).iter().find(|s| s.id == id) }
 pub const GAUGES: [&str; 5] = ["tension", "edge", "trust", "public", "intel"];

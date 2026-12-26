@@ -321,7 +321,7 @@ fn a_failed_harvest_leads_to_an_export_ban_bill() {
     hit(&mut e, "IND", Drought, 1.5);
     let regions: Vec<usize> = e.world.country(c).regions.iter().map(|r| r.id.i()).collect();
     for i in regions { e.world.climate.effects[i].crops = 0.7; }
-    println!("harvest {:.2}", ni_climate::harvest(&e.world, c));
+    println!("harvest {:.2}", ni_climate::harvest(&e.world, ni_climate::stat(&e.data), c));
     let x = ban(&e).expect("the government does not consider an export ban");
     let bills = e.world.country(c).politics.bills.len();
     e.execute(Command::new(c, Source::Algorithm, &x.action, x.params)).unwrap();

@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use std::{collections::{BTreeMap, BTreeSet}, sync::OnceLock};
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(serde::Deserialize, Default)]
 struct Culture { male: Vec<String>, female: Vec<String>, last: Vec<String> }
@@ -8,9 +8,8 @@ type Weights = BTreeMap<String, f64>;
 struct Map { countries: BTreeMap<String, Weights>, continents: BTreeMap<String, Weights>, denied: Vec<String> }
 pub struct Names { map: Map, cultures: BTreeMap<String, Culture>, media: BTreeMap<String, Vec<String>> }
 
-static NAMES: OnceLock<Names> = OnceLock::new();
 pub fn names(d: &GameData) -> &'static Names {
-    NAMES.get_or_init(|| {
+    d.table(|d| {
         fn get<T: serde::de::DeserializeOwned>(d: &GameData, p: &str) -> T {
             let v = d.extra(p).unwrap_or_else(|| panic!("missing or broken file data/{p}"));
             serde_json::from_value(v).unwrap_or_else(|e| panic!("data/{p}: {e}"))

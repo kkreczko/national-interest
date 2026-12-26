@@ -11,18 +11,13 @@ mod territory;
 pub use ai::harvest;
 use ni_core::{model::climate::*, prelude::*};
 use stat::Stat;
-use std::sync::OnceLock;
 use DisasterKind::*;
 use EntityRef as E;
 
 pub struct ClimateSystem;
-static STAT: OnceLock<Stat> = OnceLock::new();
-static FARMS: OnceLock<Vec<(IndustryId, Vec<(GoodId, f64)>)>> = OnceLock::new();
 pub fn stat(d: &GameData) -> &'static Stat {
-    FARMS.get_or_init(|| disaster::FARMS.iter().filter_map(|k| d.find_industry(k)).map(|i| (i, d.industries[i.i()].outputs.clone())).collect());
-    STAT.get_or_init(|| Stat::load(d))
+    d.table(|d| Stat::load(d))
 }
-pub(crate) fn farms() -> &'static [(IndustryId, Vec<(GoodId, f64)>)] { FARMS.get().map_or(&[], |v| v) }
 
 pub fn setup(w: &mut World, ctx: &Ctx) {
     let st = stat(ctx.data);

@@ -13,10 +13,8 @@ pub use theft::{Theft, receive, steal};
 
 use ni_core::prelude::*;
 use stat::Stat;
-use std::sync::OnceLock;
 
-static STAT: OnceLock<Stat> = OnceLock::new();
-pub fn stat(d: &GameData) -> &'static Stat { STAT.get_or_init(|| Stat::load(d)) }
+pub fn stat(d: &GameData) -> &'static Stat { d.table(|d| Stat::load(d)) }
 
 const WEIGHT: [f64; stat::N] = [1.0, 1.0, 1.1, 1.4, 1.5, 1.2, 0.6, 0.8, 1.0, 0.6, 0.8, 0.6, 0.7, 0.6, 0.8, 0.8];
 pub fn ranking(w: &World) -> Vec<(CountryId, f64)> {

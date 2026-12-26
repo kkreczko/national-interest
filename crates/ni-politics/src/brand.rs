@@ -1,6 +1,6 @@
 use ni_core::prelude::*;
 use serde::Deserialize;
-use std::{collections::BTreeMap, sync::OnceLock};
+use std::collections::BTreeMap;
 
 type Pairs = Vec<(String, String)>;
 #[derive(Deserialize)]
@@ -12,8 +12,7 @@ struct Given { male: Vec<String>, last: Vec<String> }
 struct Shelf { book: Book, cultures: Cultures }
 
 fn shelf(d: &GameData) -> &'static Shelf {
-    static S: OnceLock<Shelf> = OnceLock::new();
-    S.get_or_init(|| {
+    d.table(|d| {
         fn get<T: serde::de::DeserializeOwned>(d: &GameData, p: &str) -> T { serde_json::from_value(d.extra(p).unwrap_or_else(|| panic!("missing or broken file data/{p}"))).unwrap_or_else(|e| panic!("data/{p}: {e}")) }
         Shelf { book: get(d, "politics/names.json"), cultures: get(d, "people/cultures.json") }
     })

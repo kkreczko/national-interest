@@ -1,6 +1,6 @@
 use ni_core::prelude::*;
 use serde::Deserialize;
-use std::{collections::BTreeMap, sync::OnceLock};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]
@@ -23,9 +23,8 @@ pub struct Recurrence { pub fading: Hazard, pub agreement: Hazard, pub governmen
 #[derive(Clone, Debug, Default)]
 pub struct Book { pub history: History, pub names: BTreeMap<String, Vec<String>>, pub model: Model, pub again: Recurrence, pub ground: BTreeMap<String, f64> }
 
-static BOOK: OnceLock<Book> = OnceLock::new();
 pub fn book(d: &GameData) -> &'static Book {
-    BOOK.get_or_init(|| {
+    d.table(|d| {
         fn get<T: serde::de::DeserializeOwned>(d: &GameData, p: &str) -> T { serde_json::from_value(d.extra(p).unwrap_or_else(|| panic!("missing or broken file data/{p}"))).unwrap_or_else(|e| panic!("data/{p}: {e}")) }
         let land: Value = get(d, "military/terrain.json");
         let ground = land["regions"].as_array().into_iter().flatten().filter_map(|r| Some((r["id"].as_str()?.to_string(), 0.6 * r["hills"].as_f64()? + 0.4 * r["forest"].as_f64()?))).collect();
