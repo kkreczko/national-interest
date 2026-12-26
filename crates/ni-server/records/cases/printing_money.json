@@ -6,7 +6,8 @@
  "months": 24,
  "seeds": 2,
  "settings": [
-  "asleep"
+  "asleep",
+  "whole"
  ],
  "states": [
   "JPN",

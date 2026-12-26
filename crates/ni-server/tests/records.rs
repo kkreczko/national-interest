@@ -26,7 +26,7 @@ fn every_record_names_a_source_that_is_in_the_book() {
 #[test]
 fn the_cheapest_cases_still_give_the_verdicts_of_the_repository() {
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("records-{}", std::process::id()));
-    let cases = records::cases(&records::home().join("cases")).unwrap().into_iter().filter(|c| CHEAP.contains(&c.id.as_str())).map(|c| records::Case { seeds: 1, ..c }).collect();
+    let cases = records::cases(&records::home().join("cases")).unwrap().into_iter().filter(|c| CHEAP.contains(&c.id.as_str())).map(|c| records::Case { seeds: 1, settings: vec![records::Setting::Asleep], ..c }).collect();
     let b = Bench::new(cases, &folder);
     let left = b.run(None, 600.0, 4, |x| println!("{x}")).unwrap();
     let rows = b.rows().unwrap();
