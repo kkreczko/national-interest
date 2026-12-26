@@ -41,6 +41,7 @@ Texts of a lesson have keys `lesson.<id>.<key>`: `name`, `about`; per task `task
 ## With and without
 
 - Before each task the world is packed. When the decision has been made, the same months are replayed from there: without the decision, with a placebo (a new national holiday), with the decision, and with the other choices of the task as they are suggested in the file. The replays are an ordinary experiment (`lab.rs`), kept among the experiments of the Tools panel.
+- The branches that do not depend on the player (nothing, the placebo, the choices as suggested) are counted while the player is still reading. A choice made exactly as suggested then needs no further run; with other values only that one branch is added (`desk::finish`). If the early run was stopped, everything is counted after the decision.
 - A difference counts as an effect only by the rule of the experiments: at least three runs, the same sign in all of them, and more than three times what the placebo changed. Otherwise the screen says that there is no clear effect in this run.
 - With the other systems asleep the placebo changes next to nothing, so almost any difference passes this test. It then says that the decision caused the difference inside the model, not that the model is right about its size. That is what the record is for.
 - A lesson never sets an outcome. If the simulation does not show what the lesson is about, the lesson is not built, and what is missing goes to `docs/PLAN.md`.
