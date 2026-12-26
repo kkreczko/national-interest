@@ -3,7 +3,7 @@ use std::path::Path;
 
 const HELP: &str = "records run <folder> <all or cases separated by commas> [seconds] [asleep or whole] [threads] [any]: plays the pieces that are missing or were made by other code
 records table <folder> [all or cases]: prints the model beside the record
-records accept <folder> [all or cases]: writes the verdicts and the table to crates/ni-server/records
+records accept <folder> [all or cases]: writes the verdicts to crates/ni-server/records, and the table when all cases are named
 records paths <folder> [all or cases]: prints the effects by quarter
 records sources: prints where every record comes from";
 
@@ -36,6 +36,7 @@ fn main() {
                 if arg(2).is_none_or(|x| x == "all") { kept.clear(); }
                 for r in &rows { match &r.result { Ok(j) => { kept.insert(r.key.clone(), records::Entry { verdict: j.verdict, model: (j.model * 1e4).round() / 1e4 }); } Err(x) => stop(&format!("{}: {x}", r.key)) } }
                 records::keep(&kept).unwrap_or_else(|e| stop(&e));
+                if arg(2).is_none_or(|x| x == "all") { std::fs::write(records::home().join("table.md"), format!("{}\n", records::table(&b, &rows, &kept).trim_end())).unwrap_or_else(|e| stop(&e.to_string())); }
             }
         }
         (Some("paths"), Some(folder)) => println!("{}", records::paths(&Bench::new(wanted(arg(2)), Path::new(folder))).unwrap_or_else(|e| stop(&e))),
