@@ -34,7 +34,7 @@ func check() -> void:
 	if not is_inside_tree() or serial != _serial or not r.ok:
 		return
 	calls = r.result.calls
-	_draw()
+	_fill()
 	changed.emit()
 
 func urgent() -> Array:
@@ -43,10 +43,13 @@ func urgent() -> Array:
 func pressing() -> Array:
 	return calls.filter(func(x: Dictionary) -> bool: return x.press == "stop" and int(x.due) < Game.date() + turn())
 
+func ids(kind := "") -> Array:
+	return calls.filter(func(x: Dictionary) -> bool: return x["class"] == kind or kind == "" and not x.handled).map(func(x: Dictionary) -> String: return x.id)
+
 static func put_off(id: String) -> void:
 	_later[tag(id)] = Game.date()
 
-func _draw() -> void:
+func _fill() -> void:
 	Kit.clear(self)
 	var corner: Array = calls.filter(func(x: Dictionary) -> bool: return x.press != "tray" and not _tucked.has(tag(x.id)))
 	var fresh := ""
@@ -80,7 +83,7 @@ func _notice(x: Dictionary) -> Control:
 	Look.dress(open, "seal")
 	var later := Kit.button(Kit.t("ui.inbox.tuck"), func() -> void:
 		_tucked[tag(x.id)] = true
-		_draw())
+		_fill())
 	Look.dress(later, "night")
 	for b: Button in [open, later]:
 		b.focus_mode = Control.FOCUS_NONE

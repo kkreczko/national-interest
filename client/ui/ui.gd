@@ -170,7 +170,7 @@ func _open(name: String, a: Dictionary) -> void:
 	match name:
 		"inbox":
 			if hud:
-				_ask([str(a.call)], func() -> void: pass)
+				_ask([str(a.call)] if a.has("call") else hud.inbox.ids(str(a.get("class", ""))), func() -> void: pass)
 		"end_turn":
 			_end_turn()
 		"battle":
