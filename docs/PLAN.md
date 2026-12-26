@@ -468,7 +468,7 @@ Static reading of the code agrees: unemployment, inflation, growth, debt, trust,
 
 - On main: Taiwan as a full state in all five starts (59 full states), the family of seven Taiwan scenarios with stand-ins for the loss of chips, the comparison of scenarios against a placebo, sound (buses, 47 effects, a sound test) and music (seven pieces and a director that follows the state of the country), the probe and tests of links between laws and the rest of the simulation.
 - Nobody has listened to the sound or the music; the loop joins of the pieces and the synthetic brass, choir and solo cello need a human ear first.
-- Not on main: the conflict branch (points 1 to 9) bounced, because a world with a calm climate no longer equals a world without the climate system (`ni-climate`, `neutral_climate_changes_nothing`); it is back with its agent.
+- On main since 26.12.2026: the conflict branch (points 1 to 9: conflicts that come back, foreign troops, flight in proportion to the killing, peace decided by each member of a coalition, limited wars, arms orders that arrive). It had bounced once, because flight from lost harvests read the weather of a world whose climate was switched off. Its constants of recurrence and of flight were fitted on the seeds they were reported on; a table on unused seeds is owed, and the rates that are data move to `data/conflict/`.
 - To measure: playing Taiwan from 2027, China delivered an ultimatum within the first two turns on the default seed. How often a crisis or a war over Taiwan starts in the unchanged world has to be counted on long runs and several seeds before the scenarios are judged.
 - Old saves may not load after Taiwan (region indices moved); not checked.
 
