@@ -18,7 +18,7 @@ fn once() -> u32 { 1 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Order { pub action: String, #[serde(default)] pub params: Value, #[serde(default)] pub after: u32, #[serde(default = "once")] pub every: u32, #[serde(default = "once")] pub times: u32, #[serde(default)] pub states: Vec<String>, #[serde(default, skip_serializing_if = "Option::is_none")] pub scale: Option<f64>, #[serde(default, skip_serializing_if = "Option::is_none")] pub add: Option<f64> }
+pub struct Order { pub action: String, #[serde(default)] pub params: Value, #[serde(default)] pub after: u32, #[serde(default = "once")] pub every: u32, #[serde(default = "once")] pub times: u32, #[serde(default)] pub states: Vec<String>, #[serde(default, skip_serializing_if = "Option::is_none")] pub scale: Option<f64>, #[serde(default, skip_serializing_if = "Option::is_none")] pub add: Option<f64>, #[serde(default)] pub force: bool }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Branch { pub id: String, pub name: String, #[serde(default)] pub steps: Vec<Order> }
@@ -31,6 +31,9 @@ pub enum Unit { Points, Percent, Times, Level }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Take { pub how: How, #[serde(default)] pub from: u32, pub to: u32 }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Over { pub figure: String, pub unit: Unit, pub take: Take }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Read { Source, Summary, Memory }
@@ -45,10 +48,10 @@ pub struct Record { pub about: String, #[serde(default)] pub past: Option<Past>,
 pub struct Tolerance { #[serde(default)] pub times: Option<f64>, #[serde(default)] pub points: Option<f64>, pub why: String }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Line { pub id: String, pub about: String, pub branch: String, #[serde(default)] pub against: Option<String>, #[serde(default)] pub states: Vec<String>, pub figure: String, pub unit: Unit, pub take: Take, pub record: Record, pub tolerance: Tolerance, #[serde(default)] pub steady: bool }
+pub struct Line { pub id: String, pub about: String, pub branch: String, #[serde(default)] pub against: Option<String>, #[serde(default)] pub states: Vec<String>, pub figure: String, pub unit: Unit, pub take: Take, #[serde(default, skip_serializing_if = "Option::is_none")] pub over: Option<Over>, #[serde(default, skip_serializing_if = "Option::is_none")] pub per_gdp: Option<f64>, pub record: Record, pub tolerance: Tolerance, #[serde(default)] pub steady: bool }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Case { pub id: String, pub about: String, pub start: i32, #[serde(default = "first")] pub seed: u64, pub warm: u32, pub months: u32, #[serde(default = "once")] pub seeds: u32, #[serde(default = "asleep")] pub settings: Vec<Setting>, pub states: Vec<String>, #[serde(default)] pub setup: Vec<Order>, pub branches: Vec<Branch>, pub lines: Vec<Line> }
+pub struct Case { pub id: String, pub about: String, pub start: i32, #[serde(default = "first")] pub seed: u64, pub warm: u32, pub months: u32, #[serde(default = "once")] pub seeds: u32, #[serde(default = "asleep")] pub settings: Vec<Setting>, pub states: Vec<String>, #[serde(default)] pub setup: Vec<Order>, pub branches: Vec<Branch>, pub lines: Vec<Line>, #[serde(default)] pub paths: Vec<String> }
 fn first() -> u64 { 1 }
 
 type Series = BTreeMap<String, BTreeMap<String, Vec<f64>>>;
@@ -77,7 +80,9 @@ impl Case {
         for l in &self.lines {
             if !known(&l.branch) || l.against.as_deref().is_some_and(|a| !known(a)) { return Err(format!("{}: unknown branch", l.id)); }
             if l.states.iter().any(|s| !self.states.contains(s)) { return Err(format!("{}: a state outside the case", l.id)); }
-            if l.take.to > self.months || l.take.from > l.take.to { return Err(format!("{}: the window is outside the case", l.id)); }
+            if l.over.is_some() && l.against.is_none() { return Err(format!("{}: “over” needs “against”", l.id)); }
+            if l.per_gdp.is_some() && (l.against.is_none() || l.over.is_some()) { return Err(format!("{}: “per_gdp” needs “against” and no “over”", l.id)); }
+            if l.take.to > self.months || l.over.as_ref().is_some_and(|o| o.take.to > self.months) || l.take.from > l.take.to { return Err(format!("{}: the window is outside the case", l.id)); }
             if l.tolerance.why.trim().is_empty() || l.record.about.trim().is_empty() { return Err(format!("{}: say what the record is and why this tolerance", l.id)); }
             if l.record.past.is_none() && (l.record.low.is_none() && l.record.high.is_none() || l.record.read.is_none() || l.record.source.is_empty()) { return Err(format!("{}: a typed record needs a bound, a source and how it was read", l.id)); }
         }
@@ -86,18 +91,19 @@ impl Case {
     fn expand(&self, orders: &[Order]) -> Vec<Act> {
         let mut out: Vec<Act> = orders.iter().flat_map(|o| {
             let states = if o.states.is_empty() { &self.states } else { &o.states };
-            (0..o.times.max(1)).flat_map(move |n| states.iter().map(move |s| Act { step: lab::Step { action: o.action.clone(), params: place(&o.params, s), after: o.after + n * o.every.max(1), country: Some(s.clone()) }, scale: o.scale, add: o.add }))
+            (0..o.times.max(1)).flat_map(move |n| states.iter().map(move |s| Act { step: lab::Step { action: o.action.clone(), params: place(&o.params, s), after: o.after + n * o.every.max(1), country: Some(s.clone()) }, scale: o.scale, add: o.add, force: o.force }))
         }).collect();
         out.sort_by_key(|s| s.step.after);
         out
     }
-    fn watched(&self) -> BTreeSet<String> { self.lines.iter().map(|l| l.figure.clone()).filter(|k| k.contains('.')).collect() }
+    fn watched(&self) -> BTreeSet<String> { self.lines.iter().flat_map(|l| std::iter::once(l.figure.clone()).chain(l.over.as_ref().map(|o| o.figure.clone()))).chain(self.paths.iter().cloned()).filter(|k| k.contains('.')).collect() }
     fn world(&self, setting: Setting) -> String { digest(json!({"start": self.start, "seed": self.seed, "warm": self.warm, "setup": self.expand(&self.setup), "setting": setting}).to_string().as_bytes()) }
     fn treatment(&self, setting: Setting, b: &Branch) -> String { digest(json!({"world": self.world(setting), "states": self.states, "months": self.months, "steps": self.expand(&b.steps), "watched": self.watched()}).to_string().as_bytes()) }
-    pub fn needed(&self) -> BTreeSet<&str> { [PLAIN, PLACEBO].into_iter().chain(self.lines.iter().flat_map(|l| [Some(l.branch.as_str()), l.against.as_deref()].into_iter().flatten())).collect() }
+    pub fn needed(&self) -> BTreeSet<&str> { [PLAIN, PLACEBO].into_iter().chain(self.lines.iter().flat_map(|l| [Some(l.branch.as_str()), l.against.as_deref()].into_iter().flatten())).chain(self.branches.iter().filter(|_| !self.paths.is_empty()).map(|b| b.id.as_str())).collect() }
 }
 #[derive(Clone, Debug, Serialize)]
-struct Act { step: lab::Step, #[serde(skip_serializing_if = "Option::is_none")] scale: Option<f64>, #[serde(skip_serializing_if = "Option::is_none")] add: Option<f64> }
+struct Act { step: lab::Step, #[serde(skip_serializing_if = "Option::is_none")] scale: Option<f64>, #[serde(skip_serializing_if = "Option::is_none")] add: Option<f64>, #[serde(skip_serializing_if = "std::ops::Not::not")] force: bool }
+const HOMES: &str = "records.house_prices";
 impl Act {
     fn perform(&self, e: &mut Engine) -> Result<(), String> {
         let at = || self.step.country.as_deref().unwrap_or_default();
@@ -111,7 +117,17 @@ impl Act {
             };
             s.params[if s.action == "god.policy" { "value" } else { "rate" }] = json!(now * self.scale.unwrap_or(1.0) + self.add.unwrap_or(0.0));
         }
-        lab::perform(e, &s).map_err(|x| format!("{} in {}: {x}", s.action, at()))
+        if s.action == HOMES {
+            let c = e.data.find_country(at()).ok_or("unknown country")?;
+            let by = 1.0 + s.params["change"].as_f64().ok_or("missing “change”")?;
+            for r in &mut e.world.country_mut(c).regions { r.econ.home.price *= by; }
+            return Ok(());
+        }
+        let free = e.data.find_policy("cb_independence").filter(|_| self.force).zip(e.data.find_country(at()));
+        let was = free.map(|(p, c)| std::mem::replace(&mut e.world.country_mut(c).policies[p.i()], 0.0));
+        let done = lab::perform(e, &s).map_err(|x| format!("{} in {}: {x}", s.action, at()));
+        if let Some(((p, c), was)) = free.zip(was) { e.world.country_mut(c).policies[p.i()] = was; }
+        done
     }
 }
 fn place(v: &Value, state: &str) -> Value {
@@ -248,7 +264,7 @@ pub fn take(v: &[f64], t: &Take, unit: Unit) -> Option<f64> {
     let end = match t.how { How::At => return Some(v[b]), How::Mean => return Some(part.iter().sum::<f64>() / part.len() as f64), How::Highest => return Some(high), How::Lowest => return Some(low), How::Change => v[b], How::Rise => high, How::Fall => low };
     match unit { Unit::Points | Unit::Level => Some(end - v[a]), Unit::Percent => (v[a].abs() > 1e-12).then(|| end / v[a] - 1.0), Unit::Times => (v[a].abs() > 1e-12).then(|| end / v[a]) }
 }
-fn gap(x: f64, y: f64, unit: Unit) -> f64 { match unit { Unit::Points | Unit::Level => x - y, Unit::Percent => (1.0 + x) / (1.0 + y).max(1e-9) - 1.0, Unit::Times => x / y.max(1e-9) } }
+fn gap(x: f64, y: f64, unit: Unit) -> f64 { match unit { Unit::Points | Unit::Level => x - y, Unit::Percent => x / if y.abs() < 1e-12 { 1.0 } else { y } - 1.0, Unit::Times => x / if y.abs() < 1e-12 { 1.0 } else { y } } }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -277,15 +293,22 @@ fn band(low: Option<f64>, high: Option<f64>, t: &Tolerance) -> (Option<f64>, Opt
 }
 pub fn judge(data: &GameData, c: &Case, l: &Line, pieces: &[Piece]) -> Result<Judged, String> {
     let k = known(data, l)?;
-    let get = |b: &str, seed: u32, s: &str| pieces.iter().find(|p| p.branch == b && p.seed == seed).and_then(|p| p.series.get(s)?.get(&l.figure)).and_then(|v| take(v, &l.take, l.unit));
+    let path = |b: &str, seed: u32, s: &str, figure: &str| pieces.iter().find(|p| p.branch == b && p.seed == seed).and_then(|p| p.series.get(s)?.get(figure)).ok_or(format!("{}: {figure} is not known for {s}", l.id));
+    let apart = |x: &str, y: &str, seed: u32, s: &str, figure: &str, t: &Take, unit: Unit| -> Result<f64, String> {
+        let d: Vec<f64> = path(x, seed, s, figure)?.iter().zip(path(y, seed, s, figure)?).map(|(x, y)| gap(*x, *y, unit)).collect();
+        take(&d, t, if unit == Unit::Times { Unit::Times } else { Unit::Points }).ok_or(format!("{}: {figure} has no value in the window", l.id))
+    };
     let states = if l.states.is_empty() { &c.states } else { &l.states };
     let (mut values, mut caused, mut still) = (vec![], vec![], vec![]);
     for s in states { for seed in 0..c.seeds {
-        let one = |b: &str| get(b, seed, s).ok_or(format!("{}: {} is not known for {s}", l.id, l.figure));
-        let (x, plain) = (one(&l.branch)?, one(PLAIN)?);
-        values.push(match &l.against { Some(b) => gap(x, one(b)?, l.unit), None => x });
-        caused.push(gap(x, plain, l.unit));
-        still.push(gap(one(PLACEBO)?, plain, l.unit) - if l.unit == Unit::Times { 1.0 } else { 0.0 });
+        let x = take(path(&l.branch, seed, s, &l.figure)?, &l.take, l.unit).ok_or(format!("{}: {} has no value in the window", l.id, l.figure))?;
+        let per = match (&l.over, &l.against) {
+            (Some(o), Some(b)) => { let d = apart(&l.branch, b, seed, s, &o.figure, &o.take, o.unit)?; if d.abs() < 1e-12 { return Err(format!("{}: {} did not move in {s}", l.id, o.figure)); } d }
+            _ => l.per_gdp.map_or(Ok(1.0), |k| path(PLAIN, seed, s, "gdp").map(|v| k * v[0]))?,
+        };
+        values.push(match &l.against { Some(b) => apart(&l.branch, b, seed, s, &l.figure, &l.take, l.unit)? / per, None => x });
+        caused.push(apart(&l.branch, PLAIN, seed, s, &l.figure, &l.take, l.unit)? / per);
+        still.push((apart(PLACEBO, PLAIN, seed, s, &l.figure, &l.take, l.unit)? - if l.unit == Unit::Times { 1.0 } else { 0.0 }) / per);
     } }
     let chance = (still.iter().map(|x| x * x).sum::<f64>() / still.len().max(1) as f64).sqrt();
     let (model, due) = (median(&values), median(&caused) - if l.unit == Unit::Times { 1.0 } else { 0.0 });
@@ -326,6 +349,24 @@ impl Bench {
         } }
         Ok(out)
     }
+}
+pub fn paths(b: &Bench) -> Result<String, String> {
+    let mut s = String::new();
+    for (n, c) in b.cases.iter().enumerate().filter(|(_, c)| !c.paths.is_empty()) { for setting in &c.settings {
+        let pieces: Vec<Piece> = b.jobs(Some(*setting)).into_iter().filter(|j| j.case == n).filter_map(|j| b.piece(&j)).collect();
+        let quarters: Vec<usize> = (3..=c.months as usize).step_by(3).collect();
+        let _ = writeln!(s, "**{}** ({}), difference from nothing done, median of states and seeds, by quarter\n\n| | {} |\n|---|{}", c.id, setting.id(), quarters.iter().map(|m| format!("{}", m / 3)).collect::<Vec<_>>().join(" | "), "---|".repeat(quarters.len()));
+        for branch in c.branches.iter().skip(1) { for figure in &c.paths {
+            let share = lab::share(figure);
+            let at = |m: usize| -> Option<f64> {
+                let v: Vec<f64> = pieces.iter().filter(|p| p.branch == branch.id).flat_map(|p| { let plain = pieces.iter().find(|q| q.branch == PLAIN && q.seed == p.seed); c.states.iter().filter_map(move |k| { let (x, y) = (*p.series.get(k)?.get(figure)?.get(m)?, *plain?.series.get(k)?.get(figure)?.get(m)?); Some(if share { x - y } else { x / y - 1.0 }) }) }).collect();
+                (!v.is_empty()).then(|| median(&v))
+            };
+            let _ = writeln!(s, "| {}: {figure} | {} |", branch.name, quarters.iter().map(|m| at(*m).map_or(String::new(), |x| if share { format!("{:+.2}", x * 100.0) } else { format!("{:+.2}%", x * 100.0) })).collect::<Vec<_>>().join(" | "));
+        } }
+        s.push('\n');
+    } }
+    Ok(s)
 }
 fn shown(x: f64, unit: Unit) -> String { match unit { Unit::Points => format!("{:+.1} pts", x * 100.0), Unit::Percent => format!("{:+.1}%", x * 100.0), Unit::Times => format!("×{x:.2}"), Unit::Level => format!("{x:.3}") } }
 fn range(r: (Option<f64>, Option<f64>), unit: Unit) -> String { match r { (Some(a), Some(b)) if (a - b).abs() < 1e-12 => shown(a, unit), (Some(a), Some(b)) => format!("{} to {}", shown(a, unit), shown(b, unit)), (Some(a), None) => format!("at least {}", shown(a, unit)), (None, Some(b)) => format!("at most {}", shown(b, unit)), _ => String::new() } }

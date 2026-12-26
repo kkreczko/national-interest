@@ -176,9 +176,10 @@ fn stats(v: &[f64]) -> (f64, f64) {
     let m = v.iter().sum::<f64>() / n;
     (m, if v.len() < 2 { 0.0 } else { (v.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (n - 1.0)).sqrt() })
 }
+pub fn share(m: &str) -> bool { RATES.contains(&m) || SHARES.contains(&m) || m.starts_with("good.") && (m.ends_with("_share") || m.ends_with(".unmet")) }
 fn effects(r: &Report, area: &str, m: &str) -> Vec<Value> {
     let Some(placebo) = r.plan.branches.iter().position(|b| b.placebo) else { return vec![] };
-    let points = RATES.contains(&m) || SHARES.contains(&m) || m.starts_with("good.") && m.ends_with("_share");
+    let points = share(m);
     let find = |b: usize, seed: u64| r.runs.iter().find(|x| x.branch == b && x.seed == seed)?.series.get(area)?.get(m).filter(|v| v.len() > 1);
     let whole = |v: &[f64]| v[1..].iter().sum::<f64>() / (v.len() - 1) as f64;
     let last = |v: &[f64]| v[v.len() - 1];

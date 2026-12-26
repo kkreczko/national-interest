@@ -4,6 +4,7 @@ use std::path::Path;
 const HELP: &str = "records run <folder> <all or cases separated by commas> [seconds] [asleep or whole] [threads] [any]: plays the pieces that are missing or were made by other code
 records table <folder> [all or cases]: prints the model beside the record
 records accept <folder> [all or cases]: writes the verdicts and the table to crates/ni-server/records
+records paths <folder> [all or cases]: prints the effects by quarter
 records sources: prints where every record comes from";
 
 fn main() {
@@ -37,6 +38,7 @@ fn main() {
                 records::keep(&kept).unwrap_or_else(|e| stop(&e));
             }
         }
+        (Some("paths"), Some(folder)) => println!("{}", records::paths(&Bench::new(wanted(arg(2)), Path::new(folder))).unwrap_or_else(|e| stop(&e))),
         (Some("sources"), _) => println!("{}", records::sources(&Bench::new(wanted(arg(1)), Path::new("."))).unwrap_or_else(|e| stop(&e))),
         _ => println!("{HELP}"),
     }

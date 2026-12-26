@@ -11,6 +11,7 @@ All commands go through `tools/build.sh run --release -p ni-server --example rec
 | `run <folder> <all or cases> [seconds] [asleep or whole] [threads] [any]` | plays the pieces that are missing in the folder or were made by another build. It starts no piece that would not end within the seconds (270 if not given) and says how many are left; the same command goes on from there. Three or four cases fit in five minutes |
 | `table <folder> [all or cases]` | the table, with every verdict that differs from the one kept in the repository marked |
 | `accept <folder> [all or cases]` | writes the verdicts to `crates/ni-server/records/verdicts.json` |
+| `paths <folder> [all or cases]` | the effect of every branch on the figures listed in `paths` of the case, by quarter |
 | `sources` | where every record comes from, how it was read, and the reason of every tolerance |
 
 After a change to the economy: `run target/records/new argentina`, then `table target/records/new argentina`. A folder belongs to one build of the program; `any` accepts pieces of another build, for work on the verdicts alone, and the table says when builds are mixed. `NI_RECORDS` points to another folder with `cases/` and `verdicts.json`, for a copied program that is run while the tree changes.
@@ -30,16 +31,20 @@ A piece is one replay: one case, one branch, one seed. Up to four are played sid
 | `branches` | the first is `plain` without steps, one is `placebo` (a new national holiday); the others are the treatments, `{id, name, steps}` |
 | `lines` | what is compared |
 
-An order is `{action, params, after, every, times, states, scale, add}`: an ordinary command, a decree or a god power, repeated `times` times every `every` months, in all `states` of the case unless it names its own. `"$state"` in the parameters becomes the state. `scale` and `add` change the present value of a policy (`god.policy`) or of the policy rate (`economy.set_rate`) instead of naming a new one.
+An order is `{action, params, after, every, times, states, scale, add, force}`: an ordinary command, a decree or a god power, repeated `times` times every `every` months, in all `states` of the case unless it names its own. `"$state"` in the parameters becomes the state. `scale` and `add` change the present value of a policy (`god.policy`) or of the policy rate (`economy.set_rate`) instead of naming a new one. `force` carries out an order to the central bank although the bank is independent. The action `records.house_prices` with `{"change": -0.2}` is not in the game: the instrument multiplies the price of homes in every region once and leaves everything else to the model.
 
-A line is `{id, about, branch, against, states, figure, unit, take, record, tolerance, steady}`:
+`paths` is a list of figures whose difference from the plain branch is printed by quarter.
+
+A line is `{id, about, branch, against, states, figure, unit, take, over, per_gdp, record, tolerance, steady}`:
 
 | Field | Meaning |
 |---|---|
 | `figure` | a figure of the state (`inflation`, `fx`), of the probe (`core.real_gdp`, `economy.housing.real_index`), of one good (`good.<id>.price`, `.import_share`, `.unmet`) or a world price (`world.price.<good>`) |
 | `take` | `{how, from, to}` in months: `change`, `rise` (to the highest), `fall` (to the lowest), `at`, `mean`, `highest`, `lowest` |
 | `unit` | `points` for shares, `percent` for a relative change, `times` for a ratio, `level` as it is |
-| `against` | compares with another branch instead of taking the branch alone. The record of an episode is a before and after, so most lines have none |
+| `against` | takes the figure of the difference from another branch, month by month, so that `lowest` is the trough of the effect. The record of an episode is a before and after, so most lines have none |
+| `over` | `{figure, unit, take}`: divides the difference by that of another figure, for a multiplier or a pass-through |
+| `per_gdp` | divides the difference by this share of a year's GDP at the start. A gift of 1% of GDP and spending measured as a yearly rate over a quarter give 0.04 |
 | `record` | either `past`: a window of a stored series (`data/lessons/history`), measured in the same way as the model, or typed bounds `low` and `high` with `source`, `address`, `fetched` and `read`: `source` (read there), `summary` (read in somebody else's text) or `memory` |
 | `tolerance` | `times` or `points`, and always `why` |
 | `steady` | the record does not claim that the decision caused the movement, so the verdict does not ask for it |
