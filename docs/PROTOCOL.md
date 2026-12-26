@@ -345,7 +345,7 @@ A matter stops the turn when it is `sole` and `grave` and its deadline falls wit
 | Kind | Raised when | Without an answer |
 |---|---|---|
 | `coalition` | a junior partner is unhappy: low `relation`, votes lost since the election, a majority that hangs on it | the partner is offended more than by a refusal |
-| `money` | a rollout in the minister's field is slow, money would shorten it by months, and the minister is able and ambitious enough to push | no money, a colder minister |
+| `money` | a rollout in the minister's field is slow, money would bring it to the same point at least a month sooner, and the minister is able and ambitious enough to push | no money, a colder minister |
 | `resign` | a minister distrusts the leader and the course, stands far from the government and has the courage or ambition to say so | the minister leaves |
 | `congress` | the rift in the leader's party has grown (`Party.rift`) and a faction has a head | the delegates vote without the leader |
 | `strike` | strikes have spread; the angriest of three groups of workers sends a delegation, with the policy that concerns it | the strike goes on |

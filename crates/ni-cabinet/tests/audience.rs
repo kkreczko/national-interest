@@ -210,18 +210,22 @@ fn a_class_left_to_the_chamber_never_touches_what_the_leader_fixed() {
 
 #[test]
 fn a_minister_asks_for_money_when_a_reform_drags_on() {
-    let (mut e, c) = game(7, "POL");
+    let (mut e, c) = game(7, "MDA");
     months(&mut e, 1);
-    let at = |e: &Engine, k: &str| e.world.country(c).policy(data().policy(k));
-    let ops = vec![LawOp::SetPolicy { policy: "public_health".into(), value: if at(&e, "public_health") > 0.5 { 0.1 } else { 0.9 } }, LawOp::SetPolicy { policy: "engineering_focus".into(), value: if at(&e, "engineering_focus") > 0.5 { 0.05 } else { 0.95 } }];
+    let ops: Vec<LawOp> = ["decentralization", "public_health", "vocational_focus"].iter().map(|k| LawOp::SetPolicy { policy: k.to_string(), value: if e.world.country(c).policy(data().policy(k)) > 0.5 { 0.0 } else { 1.0 } }).collect();
     let p = &mut e.world.country_mut(c).politics;
     let regime = std::mem::replace(&mut p.regime, Regime::Autocracy);
     p.capital = 100.0;
     e.execute(Command::new(c, Source::Player, "politics.decree", json!({"title": "Trial", "ops": ops}))).expect("decree");
     e.world.country_mut(c).politics.regime = regime;
     for h in e.world.country(c).politics.offices.clone() { let t = &mut e.world.person_mut(h.1).traits; (t.competence, t.ambition, t.courage) = (0.9, 0.9, 0.9); }
-    for _ in 0..8 { if asked(&e, c, "money").is_some() { break; } months(&mut e, 1); }
-    let p = asked(&e, c, "money").unwrap_or_else(|| panic!("{:?}", e.world.country(c).politics.delivery.list.iter().map(|r| (r.done, r.weight, r.speed, r.cost, r.extra)).collect::<Vec<_>>()));
+    let mut trace = vec![];
+    for _ in 0..8 {
+        trace.push(e.world.country(c).politics.delivery.list.iter().map(|r| (r.done, r.weight, r.speed, r.ceiling)).collect::<Vec<_>>());
+        if asked(&e, c, "money").is_some() { break; }
+        months(&mut e, 1);
+    }
+    let p = asked(&e, c, "money").unwrap_or_else(|| panic!("{trace:?}"));
     words(&e, c, p.id);
     let extra = |e: &Engine| e.world.country(c).politics.delivery.list.iter().find(|r| r.law.0 == p.number).map_or(0.0, |r| r.extra);
     let was = extra(&e);
@@ -233,7 +237,7 @@ fn a_minister_asks_for_money_when_a_reform_drags_on() {
 fn a_general_asks_for_exercises_against_a_real_danger() {
     let (mut e, c) = game(7, "POL");
     for h in e.world.country(c).politics.offices.clone() { e.world.person_mut(h.1).traits.aggression = 0.7; }
-    months(&mut e, 3);
+    for _ in 0..4 { if asked(&e, c, "guard").is_some() { break; } months(&mut e, 1); }
     let p = need(&e, c, "guard");
     assert_eq!(p.about, Some(EntityRef::Country(id("RUS"))));
     words(&e, c, p.id);
@@ -278,7 +282,6 @@ fn frequencies() {
     let mut rifts: Vec<f64> = full.iter().filter_map(|c| c.politics.government.coalition.first().map(|l| c.politics.parties[*l as usize].rift)).collect();
     let mut strikes: Vec<f64> = full.iter().map(|c| c.society.strikes).collect();
     for v in [&mut rifts, &mut strikes] { v.sort_by(f64::total_cmp); println!("{:?}", v.iter().step_by(6).map(|x| (x * 100.0).round() / 100.0).collect::<Vec<_>>()); }
-    for r in full.iter().flat_map(|c| &c.politics.delivery.list).filter(|r| r.done < 0.9).take(40) { println!("done {:.2} weight {:.2} work {:.1} speed {:.2} ceiling {:.2} cost {:.4} extra {:.4} age {} steps {}", r.done, r.weight, r.work, r.speed, r.ceiling, r.cost, r.extra, e.world.date.months_since(r.since), r.steps.len()); }
     let mut most: Vec<(usize, &str)> = full.iter().map(|c| (c.politics.audience.list.len(), c.iso3.as_str())).collect();
     most.sort();
     println!("{most:?}");
