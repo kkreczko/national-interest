@@ -665,7 +665,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     }
 }
 
-pub fn premium(st: &Stat, x: &EconX, g: usize) -> f64 { x.short.get(g).map_or(0.0, |s| if *s > 0.0 { (s / st.flex[g]).min(DEAR) } else { 0.0 }) }
+pub fn premium(st: &Stat, x: &EconX, g: usize) -> f64 { x.short.get(g).map_or(0.0, |s| ((s - SLACK).max(0.0) / (1.0 - SLACK) / st.flex[g]).min(DEAR)) }
 
 fn pace(st: &Stat, g: usize) -> f64 { if st.cover[g] < 1.0 { 2.0 } else { 6.0 } }
 
@@ -677,9 +677,8 @@ fn scarcity(st: &Stat, x: &mut EconX, asked: &[f64], supply: &[f64], stock: &[f6
         let need = dem * (1.0 + st.cover[g] * (1.0 - st.keep[g]));
         if need <= 1e-9 { x.short[g] = 0.0; continue; }
         let spare = ((stock[g] - dem * (1.0 + st.cover[g]) * x.norm[g]) / AHEAD).max(0.0);
-        let gap = (((asked[g].min(need) - supply[g] - spare) / need - SLACK) / (1.0 - SLACK)).clamp(0.0, 0.9);
-        x.short[g] += (gap - x.short[g]) * if gap > x.short[g] { 0.5 } else { 0.25 };
-        if x.short[g] < 1e-3 { x.short[g] = 0.0; }
+        let gap = ((asked[g].min(need) - supply[g] - spare) / need).clamp(-0.9, 0.9);
+        x.short[g] = (x.short[g] + (gap - x.short[g]) * 0.25).max(-0.15);
     }
 }
 
