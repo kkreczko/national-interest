@@ -55,5 +55,12 @@
  "history.turkey.name": "Türkiye 2020–2025",
  "history.turkey.policy_rate": "central bank rate in Türkiye",
  "history.turkey.inflation": "inflation in Türkiye",
+ "history.washers.name": "American washing machines 2017–2019",
+ "history.washers.machines": "price of washing machines and dryers in the United States",
+ "history.washers.everything": "all consumer prices in the United States",
+ "history.oil.name": "The oil shock of 1973",
+ "history.oil.crude": "price of a barrel of oil",
+ "history.oil.inflation": "inflation in the United States",
+ "history.oil.unemployment": "unemployment in the United States",
  "history.turkey.dollar": "price of the dollar in lira"
 }

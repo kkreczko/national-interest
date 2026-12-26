@@ -47,9 +47,9 @@ def mirror(kind, unit, path, a, b, source, scale=1.0, digits=4):
     for p, v in zip(s["period"], s["value"]):
         if v == "NA":
             continue
-        key = p[:7] if "Q" not in p else "%s-%02d" % (p[:4], int(p[-1]) * 3 - 2)
+        key = p + "-01" if len(p) == 4 else p[:7] if "Q" not in p else "%s-%02d" % (p[:4], int(p[-1]) * 3 - 2)
         have.setdefault(key, []).append(v)
-    every = 3 if "-Q" in s["period"][0] else 1
+    every = 12 if len(s["period"][0]) == 4 else 3 if "-Q" in s["period"][0] else 1
     keys = months(a, b)[::every]
     values = [sum(have[k]) / len(have[k]) * scale if k in have else None for k in keys]
     return series(kind, unit, every, a, values, source, "https://db.nomics.world/" + path, path, day, digits)
@@ -62,8 +62,8 @@ def bank(kind, unit, code, iso, a, b, scale=0.01, digits=4):
     return series(kind, unit, 12, "%d-01" % a, values, BANK, "https://data.worldbank.org/indicator/%s?locations=%s" % (code, iso), code, day, digits)
 
 
-def bls(a, b):
-    ids = ["CUUR0000SA0", "LNS14000000"]
+def bls(a, b, second="LNS14000000"):
+    ids = ["CUUR0000SA0", second]
     d, day = ask("bls_%d" % a, "https://api.bls.gov/publicAPI/v1/timeseries/data/", {"seriesid": ids, "startyear": str(a), "endyear": str(b)})
     out = {}
     for s in d["Results"]["series"]:
@@ -161,7 +161,30 @@ def turkey():
     ]
 
 
-CASES = {"weimar": weimar, "easing": easing, "volcker": volcker, "sterling": sterling, "argentina": argentina, "greece": greece, "poland": poland, "houses": houses, "turkey": turkey}
+def washers():
+    everything, machines, day = bls(2016, 2021, "CUUR0000SS30021")
+    span = months("2017-01", "2019-12")
+    site = "https://data.bls.gov/timeseries/"
+    who = "US Bureau of Labor Statistics, CPI-U, "
+    return [
+        series("machines", "index", 1, "2017-01", [machines[k] for k in span], who + "laundry equipment", site + "CUUR0000SS30021", "CUUR0000SS30021", day, 3),
+        series("everything", "index", 1, "2017-01", [everything[k] for k in span], who + "all items", site + "CUUR0000SA0", "CUUR0000SA0", day, 3),
+    ]
+
+
+def oil():
+    cpi, jobless, day = bls(1971, 1977)
+    span = months("1972-01", "1976-12")
+    before = lambda k: "%04d%s" % (int(k[:4]) - 1, k[4:])
+    site = "https://data.bls.gov/timeseries/"
+    return [
+        mirror("crude", "level", "WB/commodity_prices/FCRUDE_PETRO-1W", "1972-01", "1976-12", "World Bank, Commodity Price Data, crude oil, average of the year, dollars a barrel", digits=2),
+        series("inflation", "rate", 1, "1972-01", [cpi[k] / cpi[before(k)] - 1 for k in span], "US Bureau of Labor Statistics, CPI-U, change over 12 months", site + "CUUR0000SA0", "CUUR0000SA0", day, 4),
+        series("unemployment", "rate", 1, "1972-01", [jobless[k] / 100 for k in span], "US Bureau of Labor Statistics, unemployment rate", site + "LNS14000000", "LNS14000000", day, 4),
+    ]
+
+
+CASES = {"weimar": weimar, "easing": easing, "volcker": volcker, "sterling": sterling, "argentina": argentina, "greece": greece, "poland": poland, "houses": houses, "turkey": turkey, "washers": washers, "oil": oil}
 
 
 def main():
