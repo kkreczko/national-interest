@@ -19,7 +19,7 @@ fn main() {
         let t = Instant::now();
         for c in w.country_ids() { bans += ni_climate::ClimateSystem.candidates(&w, &ctx, c).iter().filter(|x| x.key == "option.climate.food_ban").count(); }
         think += t.elapsed().as_secs_f64();
-        for c in w.countries.iter().filter(|c| c.full()) { let x = ni_climate::harvest(&w, c.id); if x < worst.0 { worst = (x, c.iso3.clone()); } }
+        for c in w.countries.iter().filter(|c| c.full()) { let x = ni_climate::harvest(&w, ni_climate::stat(&data), c.id); if x < worst.0 { worst = (x, c.iso3.clone()); } }
         let t = Instant::now();
         ni_climate::ClimateSystem.month(&mut w, &ctx);
         month += t.elapsed().as_secs_f64();
