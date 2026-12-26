@@ -213,7 +213,8 @@
      "params": {
       "free": true,
       "rate": 0.0
-     }
+     },
+     "force": true
     }
    ]
   }
