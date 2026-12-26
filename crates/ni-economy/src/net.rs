@@ -1,7 +1,7 @@
 use crate::{lanes::{self, Risk}, stat::Stat};
 use ni_core::prelude::*;
 use rayon::prelude::*;
-use std::{cmp::Reverse, collections::{BTreeSet, BinaryHeap}};
+use std::{cmp::Reverse, collections::BinaryHeap};
 
 fn tariff(cargo: Cargo, mode: Mode) -> Option<(f64, f64)> {
     Some(match (cargo, mode) {
@@ -93,13 +93,14 @@ pub(crate) fn hubs(st: &Stat, c: &Country, cargo: Cargo, export: bool) -> Vec<u1
 }
 
 pub fn reroute(st: &Stat, w: &mut World, all: bool, risk: &Risk) {
-    let mut need: BTreeSet<(CountryId, Cargo, CountryId)> = BTreeSet::new();
-    for (to, goods) in w.trade.pref.iter().enumerate() {
-        for (g, sup) in goods.iter().enumerate() {
-            let Some(k) = st.cargo(g) else { continue };
-            for (from, _) in sup { need.insert((*from, k, CountryId(to as u16))); if k == Cargo::PipeGas { need.insert((*from, Cargo::Lng, CountryId(to as u16))); } }
-        }
-    }
+    let mut need: Vec<(CountryId, Cargo, CountryId)> = w.trade.pref.par_iter().enumerate().flat_map_iter(|(to, goods)| {
+        let to = CountryId(to as u16);
+        let mut own: Vec<(CountryId, Cargo, CountryId)> = goods.iter().enumerate().filter_map(|(g, sup)| st.cargo(g).map(|k| (k, sup))).flat_map(|(k, sup)| sup.iter().flat_map(move |(from, _)| [Some((*from, k, to)), (k == Cargo::PipeGas).then_some((*from, Cargo::Lng, to))].into_iter().flatten())).collect();
+        own.sort_unstable();
+        own.dedup();
+        own
+    }).collect();
+    need.par_sort_unstable();
     let old: std::collections::BTreeMap<_, _> = w.trade.routes.iter().map(|r| ((r.from, r.cargo, r.to), (r.cost0, r.open, r.load, r.value, r.late))).collect();
     if !all { need.retain(|k| !old.contains_key(k)); if need.is_empty() { return; } }
     let kinds = [Cargo::General, Cargo::Liquid, Cargo::PipeGas, Cargo::Lng, Cargo::Power];

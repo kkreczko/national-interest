@@ -391,7 +391,6 @@ fn choose_suppliers(st: &Stat, d: &GameData, w: &mut World, bans: &Bans) {
     w.lanes.stamp = now;
     let moved = shaken || net::stamp(&w.network) ^ w.borders.stamp() != w.trade.net_stamp;
     if moved || choked && w.date.0 % REVIEW == 0 { net::reroute(st, w, true, &risk); } else if added { net::reroute(st, w, false, &risk); }
-    if moved { net::spread(st, w, 1); }
     lanes::assess(st, w, &risk, &days);
 }
 
