@@ -189,7 +189,10 @@ pub(crate) fn narrowest(w: &World, r: &Route, edges: &[u32]) -> f64 { edges.iter
 
 fn settle(w: &World, risk: &Risk, mut new: Vec<Route>, crowd: &[f64], mut spare: Vec<f64>) -> Vec<Route> {
     let edges = &w.network.edges;
-    let mut room: Vec<f64> = edges.iter().map(|e| e.capacity * usable(e) - e.load * e.capacity).collect();
+    let n = edges.len();
+    let whole = |k: usize| if k < n { edges[k].capacity * usable(&edges[k]) } else { edges[k - n].capacity * usable(&edges[k - n]) * tank(w, k - n) };
+    let mut room: Vec<f64> = (0..2 * n).map(|k| if k < n { whole(k) - edges[k].load * edges[k].capacity } else { spare[k] - limit(&edges[k - n]) * tank(w, k - n) + whole(k) }).collect();
+    let places = |r: &Route, e: u32| [e as usize, slot(w, r.cargo, e)].into_iter().take(if slot(w, r.cargo, e) == e as usize { 1 } else { 2 });
     let flow = |r: &Route, e: usize| edge_flow(edges[e].mode, wanted(r), if r.cargo == Cargo::Liquid { 11.63 } else { 14.5 });
     let mut order: Vec<usize> = (0..new.len()).collect();
     order.sort_by(|a, b| new[*b].load.total_cmp(&new[*a].load).then(a.cmp(b)));
@@ -203,15 +206,15 @@ fn settle(w: &World, risk: &Risk, mut new: Vec<Route>, crowd: &[f64], mut spare:
         let Some((_, kept)) = crate::frontier::charge(w, risk, (r.from, r.to), &was.edges, dense, &rules, crowd) else { continue };
         let moved = crate::frontier::charge(w, risk, (r.from, r.to), &r.edges, dense, &rules, crowd).map_or(0.0, |x| x.1);
         let cost: f64 = was.edges.iter().map(|e| price(w, risk, r.cargo, *e).unwrap_or(0.0)).sum();
-        let tight = |r: &Route, other: &Route, add: bool| r.edges.iter().map(|e| { let e = *e as usize; let c = (edges[e].capacity * usable(&edges[e])).max(1e-9); let extra = if add && !other.edges.contains(&(e as u32)) { flow(r, e) } else { 0.0 }; (extra - room[e]) / c }).fold(-1.0, f64::max);
+        let tight = |r: &Route, other: &Route, add: bool| r.edges.iter().flat_map(|e| places(r, *e).map(move |k| (*e, k))).map(|(e, k)| { let extra = if add && !other.edges.contains(&e) { flow(r, e as usize) } else { 0.0 }; (extra - room[k]) / whole(k).max(1e-9) }).fold(-1.0, f64::max);
         let after = tight(r, was, true);
         let stuck = was.edges.iter().any(|e| w.lanes.queue.get(*e as usize).is_some_and(|q| *q > 5.0)) || narrowest(w, r, &was.edges) < narrowest(w, r, &r.edges).min(1.0);
         let lost = r.edges.is_empty() || !r.cost.is_finite() || r.cost >= 1e9;
         let flees = pinched(w, was, &spare) && r.edges.iter().all(|e| was.edges.contains(e) || spare[slot(w, r.cargo, *e)] >= 0.25 * bulk(w, r, *e));
         let scared = lanes::refuses(w, risk, r, &was.edges) && !lanes::refuses(w, risk, r, &r.edges);
         if !lost && (flees || scared || (r.cost + moved < 0.97 * (cost + kept) || narrowest(w, r, &was.edges) < 0.5 * narrowest(w, r, &r.edges).min(1.0)) && (stuck || after <= 0.0 || after < tight(was, r, false) - 0.1)) {
-            for e in &r.edges { room[*e as usize] -= flow(r, *e as usize); spare[slot(w, r.cargo, *e)] -= bulk(w, r, *e); }
-            for e in &was.edges { room[*e as usize] += flow(r, *e as usize); spare[slot(w, r.cargo, *e)] += bulk(w, r, *e); }
+            for e in &r.edges { for k in places(r, *e) { room[k] -= flow(r, *e as usize); } spare[slot(w, r.cargo, *e)] -= bulk(w, r, *e); }
+            for e in &was.edges { for k in places(r, *e) { room[k] += flow(r, *e as usize); } spare[slot(w, r.cargo, *e)] += bulk(w, r, *e); }
         } else { new[i].edges = was.edges.clone(); new[i].cost = cost; }
     }
     new

@@ -93,8 +93,14 @@ pub(crate) fn widen(st: &Stat, w: &World, risk: &Risk, kinds: &[Cargo], graphs: 
     let old = &*routes;
     let stuck = |r: &Route| crate::trade::find_route(&w.trade.routes, r.from, r.cargo, r.to).map(|k| &w.trade.routes[k]).filter(|was| net::pinched(w, was, spare));
     let mut list: Vec<usize> = old.par_iter().enumerate().filter(|(_, r)| r.load > 0.0 && !r.edges.is_empty() && (stuck(r).is_some() || net::narrowest(w, r, &r.edges) < 1.0)).map(|x| x.0).collect();
+    let mut all: std::collections::BTreeMap<(CountryId, Cargo), f64> = Default::default();
+    for r in &w.trade.routes { *all.entry((r.to, r.cargo)).or_default() += net::wanted(r); }
+    let weight = |i: usize| net::wanted(&old[i]) / all.get(&(old[i].to, old[i].cargo)).copied().unwrap_or(0.0).max(1e-9);
     list.sort_by(|a, b| old[*b].load.total_cmp(&old[*a].load).then(a.cmp(b)));
-    list.truncate(LARGEST);
+    let mut rest = list.split_off(list.len().min(LARGEST));
+    rest.sort_by(|a, b| weight(*b).total_cmp(&weight(*a)).then(a.cmp(b)));
+    rest.truncate(LARGEST);
+    list.extend(rest);
     let found: Vec<(usize, Vec<u32>, f64)> = list.into_par_iter().filter_map(|i| {
         let r = &old[i];
         let was = stuck(r);
