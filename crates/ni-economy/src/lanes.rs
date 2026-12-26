@@ -28,6 +28,11 @@ pub fn queue(w: &mut World, days: f64) {
         *q = if u < 0.05 { 0.0 } else { (*q + days * (e.load / u - 1.0)).clamp(0.0, LINE) };
     }
 }
+pub fn siege(w: &World, i: u32) -> f64 {
+    let (Some(cut), Some(e)) = (w.warfare.cuts.get(&i), w.network.edges.get(i as usize)) else { return 0.0 };
+    let part = (cut / (1.0 - e.damage + cut).max(1e-9)).clamp(0.0, 1.0);
+    if part < 0.95 { part } else { 0.0 }
+}
 pub fn wait(stop: f64) -> f64 { stop / (1.0 - stop + FREE) * TURN * DAY * 1e3 / SHIP }
 
 const RESOLVE: f64 = 1.2;
@@ -67,6 +72,7 @@ impl Risk {
     pub fn new(w: &World) -> Self {
         let mut r = Risk::default();
         for (i, q) in w.lanes.queue.iter().enumerate().filter(|q| *q.1 > 0.25) { r.all.entry(i as u32).or_default().add(&Share { days: *q, fee: demurrage(*q), ..Share::default() }); }
+        for i in w.warfare.cuts.keys() { let stop = siege(w, *i); if stop > 0.01 { r.all.entry(*i).or_default().add(&Share { stop, ..Share::default() }); } }
         for (k, d) in w.lanes.dangers.iter().enumerate() {
             let edges: Vec<u32> = match d.spot { LaneSpot::Edge(i) => vec![i], LaneSpot::Node(_) => (0..w.network.edges.len() as u32).filter(|i| w.covers(d.spot, *i)).collect() };
             let flow = |i: &u32| { let t = w.traffic(*i); t.ships.max(t.usual) };

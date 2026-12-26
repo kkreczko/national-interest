@@ -179,8 +179,8 @@ pub fn contract_price(w: &World, from: CountryId, to: CountryId, g: usize) -> Op
 fn ration(w: &World, own: &[f64]) -> Vec<f64> {
     let edges = &w.network.edges;
     let n = edges.len();
-    let room: Vec<f64> = edges.iter().zip(own).map(|(e, o)| {
-        let all = net::limit(e);
+    let room: Vec<f64> = edges.iter().zip(own).enumerate().map(|(i, (e, o))| {
+        let all = net::limit(e) / (1.0 - lanes::siege(w, i as u32));
         (all - o).max(0.2 * all)
     }).chain(edges.iter().enumerate().map(|(i, e)| net::limit(e) * net::tank(w, i))).collect();
     let mut part = vec![1.0f64; 2 * n];
