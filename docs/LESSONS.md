@@ -50,4 +50,4 @@ Texts of a lesson have keys `lesson.<id>.<key>`: `name`, `about`; per task `task
 
 ## Measuring before building
 
-`tools/build.sh run --release -p ni-server --example trials -- <trial.json> <folder> [years] [runs]` prepares one world (`start`, `seed`, `warm`, `setup`), forks it by branch and seed and writes the report of the experiment. `plan` is the plan of `lab.start`, with `watch` (figures of the probe to record) and `awake`. The trials behind the lessons are in `crates/ni-server/examples/trials/`.
+`tools/build.sh run --release -p ni-server --example trials -- <trial.json> <folder> [years] [runs]` prepares one world (`start`, `seed`, `warm`, `setup`), forks it by branch and seed and writes the report of the experiment. `plan` is the plan of `lab.start`, with `watch` (figures of the probe to record) and `awake`. The trials behind the lessons are in `crates/ni-server/examples/trials/`. The same cases with their records, tolerances and verdicts are run by the instrument of `docs/RECORDS.md`.
