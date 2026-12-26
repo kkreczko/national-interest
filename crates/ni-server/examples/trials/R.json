@@ -1,0 +1,136 @@
+{
+ "start": 2000,
+ "seed": 1,
+ "warm": 1,
+ "setup": [],
+ "plan": {
+  "name": "R",
+  "years": 5,
+  "runs": 2,
+  "countries": [
+   "ARG"
+  ],
+  "branches": [
+   {
+    "name": "plain",
+    "steps": []
+   },
+   {
+    "name": "placebo",
+    "placebo": true,
+    "steps": [
+     {
+      "country": "ARG",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "float at once",
+    "steps": [
+     {
+      "country": "ARG",
+      "action": "economy.currency_regime",
+      "params": {
+       "regime": "float"
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "spending cut",
+    "steps": [
+     {
+      "country": "ARG",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "ARG"
+        ]
+       },
+       "policy": "pension_level",
+       "value": 0.25
+      },
+      "after": 0
+     },
+     {
+      "country": "ARG",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "ARG"
+        ]
+       },
+       "policy": "spend_administration",
+       "value": 0.02
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "debt grows by 30% of GDP",
+    "steps": [
+     {
+      "country": "ARG",
+      "action": "god.debt",
+      "params": {
+       "target": {
+        "states": [
+         "ARG"
+        ]
+       },
+       "way": "impose",
+       "share": 0.3
+      },
+      "after": 0
+     }
+    ]
+   }
+  ],
+  "watch": [
+   "core.prices",
+   "core.expected_inflation",
+   "core.credibility",
+   "core.loan_rate",
+   "core.real_exchange_rate",
+   "core.reserves_in_months",
+   "core.run_on_the_currency",
+   "core.currency_gap",
+   "core.bank_panic",
+   "core.bank_trust",
+   "core.credit",
+   "core.bank_capital",
+   "core.central_bank_bonds",
+   "core.money",
+   "core.market_access",
+   "core.in_default",
+   "core.empty_shelves",
+   "core.real_wage",
+   "core.balance_to_gdp",
+   "core.debt_to_gdp",
+   "economy.housing.price",
+   "economy.housing.rent_index",
+   "economy.housing.defaults",
+   "economy.overview.uses[investment].value",
+   "economy.budget.revenue_total",
+   "economy.budget.revenue[customs].month",
+   "economy.budget.revenue[income_tax].month"
+  ]
+ }
+}

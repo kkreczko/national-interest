@@ -1,0 +1,286 @@
+{
+ "start": 2027,
+ "seed": 1,
+ "warm": 3,
+ "setup": [],
+ "plan": {
+  "name": "O",
+  "years": 3,
+  "runs": 3,
+  "countries": [
+   "USA",
+   "DEU",
+   "JPN",
+   "POL"
+  ],
+  "branches": [
+   {
+    "name": "plain",
+    "steps": []
+   },
+   {
+    "name": "placebo",
+    "placebo": true,
+    "steps": [
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "DEU",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "JPN",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "Gulf oil -60% for 24 months",
+    "steps": [
+     {
+      "country": "SAU",
+      "action": "god.supply",
+      "params": {
+       "target": {
+        "states": [
+         "SAU",
+         "ARE",
+         "KWT",
+         "IRQ",
+         "IRN",
+         "QAT"
+        ]
+       },
+       "good": "crude_oil",
+       "change": -0.6,
+       "months": 24
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "Gulf oil -60%, rates held at 2%",
+    "steps": [
+     {
+      "country": "SAU",
+      "action": "god.supply",
+      "params": {
+       "target": {
+        "states": [
+         "SAU",
+         "ARE",
+         "KWT",
+         "IRQ",
+         "IRN",
+         "QAT"
+        ]
+       },
+       "good": "crude_oil",
+       "change": -0.6,
+       "months": 24
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "cb_independence",
+       "value": 0.2
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.02
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.02
+      },
+      "after": 11
+     },
+     {
+      "country": "USA",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.02
+      },
+      "after": 22
+     },
+     {
+      "country": "JPN",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "JPN"
+        ]
+       },
+       "policy": "cb_independence",
+       "value": 0.2
+      },
+      "after": 0
+     },
+     {
+      "country": "JPN",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.02
+      },
+      "after": 0
+     },
+     {
+      "country": "JPN",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.02
+      },
+      "after": 11
+     },
+     {
+      "country": "JPN",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.02
+      },
+      "after": 22
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "cb_independence",
+       "value": 0.2
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.02
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.02
+      },
+      "after": 11
+     },
+     {
+      "country": "POL",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.02
+      },
+      "after": 22
+     }
+    ]
+   }
+  ],
+  "watch": [
+   "core.prices",
+   "core.expected_inflation",
+   "core.credibility",
+   "core.loan_rate",
+   "core.real_exchange_rate",
+   "core.reserves_in_months",
+   "core.run_on_the_currency",
+   "core.currency_gap",
+   "core.bank_panic",
+   "core.bank_trust",
+   "core.credit",
+   "core.bank_capital",
+   "core.central_bank_bonds",
+   "core.money",
+   "core.market_access",
+   "core.in_default",
+   "core.empty_shelves",
+   "core.real_wage",
+   "core.balance_to_gdp",
+   "core.debt_to_gdp",
+   "economy.housing.price",
+   "economy.housing.rent_index",
+   "economy.housing.defaults",
+   "economy.overview.uses[investment].value",
+   "economy.budget.revenue_total",
+   "economy.budget.revenue[customs].month",
+   "economy.budget.revenue[income_tax].month"
+  ]
+ }
+}

@@ -1,0 +1,426 @@
+{
+ "start": 2008,
+ "seed": 1,
+ "warm": 2,
+ "setup": [
+  {
+   "country": "USA",
+   "action": "god.bank",
+   "params": {
+    "target": {
+     "states": [
+      "USA"
+     ]
+    },
+    "loss": 1.0
+   },
+   "after": 1
+  },
+  {
+   "country": "GBR",
+   "action": "god.bank",
+   "params": {
+    "target": {
+     "states": [
+      "GBR"
+     ]
+    },
+    "loss": 1.0
+   },
+   "after": 1
+  },
+  {
+   "country": "GRC",
+   "action": "god.debt",
+   "params": {
+    "target": {
+     "states": [
+      "GRC"
+     ]
+    },
+    "way": "impose",
+    "share": 0.6
+   },
+   "after": 1
+  },
+  {
+   "country": "ESP",
+   "action": "god.debt",
+   "params": {
+    "target": {
+     "states": [
+      "ESP"
+     ]
+    },
+    "way": "impose",
+    "share": 0.6
+   },
+   "after": 1
+  },
+  {
+   "country": "GBR",
+   "action": "god.debt",
+   "params": {
+    "target": {
+     "states": [
+      "GBR"
+     ]
+    },
+    "way": "impose",
+    "share": 0.6
+   },
+   "after": 1
+  }
+ ],
+ "plan": {
+  "name": "G",
+  "years": 4,
+  "runs": 2,
+  "countries": [
+   "GRC",
+   "ESP",
+   "USA",
+   "GBR"
+  ],
+  "branches": [
+   {
+    "name": "plain",
+    "steps": []
+   },
+   {
+    "name": "placebo",
+    "placebo": true,
+    "steps": [
+     {
+      "country": "GRC",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "ESP",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "bank rescue | austerity",
+    "steps": [
+     {
+      "country": "USA",
+      "action": "economy.rescue_bank",
+      "params": {
+       "amount": 0.1
+      },
+      "after": 0
+     },
+     {
+      "country": "USA",
+      "action": "economy.rescue_bank",
+      "params": {
+       "amount": 0.1
+      },
+      "after": 1
+     },
+     {
+      "country": "USA",
+      "action": "economy.rescue_bank",
+      "params": {
+       "amount": 0.1
+      },
+      "after": 2
+     },
+     {
+      "country": "USA",
+      "action": "economy.rescue_bank",
+      "params": {
+       "amount": 0.1
+      },
+      "after": 3
+     },
+     {
+      "country": "GBR",
+      "action": "economy.rescue_bank",
+      "params": {
+       "amount": 0.1
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "economy.rescue_bank",
+      "params": {
+       "amount": 0.1
+      },
+      "after": 1
+     },
+     {
+      "country": "GBR",
+      "action": "economy.rescue_bank",
+      "params": {
+       "amount": 0.1
+      },
+      "after": 2
+     },
+     {
+      "country": "GBR",
+      "action": "economy.rescue_bank",
+      "params": {
+       "amount": 0.1
+      },
+      "after": 3
+     },
+     {
+      "country": "GRC",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GRC"
+        ]
+       },
+       "policy": "pension_level",
+       "value": 0.3
+      },
+      "after": 0
+     },
+     {
+      "country": "GRC",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GRC"
+        ]
+       },
+       "policy": "public_wages",
+       "value": 0.75
+      },
+      "after": 0
+     },
+     {
+      "country": "ESP",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "ESP"
+        ]
+       },
+       "policy": "pension_level",
+       "value": 0.3
+      },
+      "after": 0
+     },
+     {
+      "country": "ESP",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "ESP"
+        ]
+       },
+       "policy": "public_wages",
+       "value": 0.75
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "guarantee all deposits | leave the euro",
+    "steps": [
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "deposit_guarantee",
+       "value": 1.0
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GBR"
+        ]
+       },
+       "policy": "deposit_guarantee",
+       "value": 1.0
+      },
+      "after": 0
+     },
+     {
+      "country": "GRC",
+      "action": "economy.currency_regime",
+      "params": {
+       "regime": "float"
+      },
+      "after": 0
+     },
+     {
+      "country": "ESP",
+      "action": "economy.currency_regime",
+      "params": {
+       "regime": "float"
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "no guarantee | half the debt cancelled",
+    "steps": [
+     {
+      "country": "USA",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "USA"
+        ]
+       },
+       "policy": "deposit_guarantee",
+       "value": 0.0
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GBR"
+        ]
+       },
+       "policy": "deposit_guarantee",
+       "value": 0.0
+      },
+      "after": 0
+     },
+     {
+      "country": "GRC",
+      "action": "god.debt",
+      "params": {
+       "target": {
+        "states": [
+         "GRC"
+        ]
+       },
+       "way": "cancel",
+       "share": 0.5
+      },
+      "after": 0
+     },
+     {
+      "country": "ESP",
+      "action": "god.debt",
+      "params": {
+       "target": {
+        "states": [
+         "ESP"
+        ]
+       },
+       "way": "cancel",
+       "share": 0.5
+      },
+      "after": 0
+     }
+    ]
+   }
+  ],
+  "watch": [
+   "core.prices",
+   "core.expected_inflation",
+   "core.credibility",
+   "core.loan_rate",
+   "core.real_exchange_rate",
+   "core.reserves_in_months",
+   "core.run_on_the_currency",
+   "core.currency_gap",
+   "core.bank_panic",
+   "core.bank_trust",
+   "core.credit",
+   "core.bank_capital",
+   "core.central_bank_bonds",
+   "core.money",
+   "core.market_access",
+   "core.in_default",
+   "core.empty_shelves",
+   "core.real_wage",
+   "core.balance_to_gdp",
+   "core.debt_to_gdp",
+   "economy.housing.price",
+   "economy.housing.rent_index",
+   "economy.housing.defaults",
+   "economy.overview.uses[investment].value",
+   "economy.budget.revenue_total",
+   "economy.budget.revenue[customs].month",
+   "economy.budget.revenue[income_tax].month"
+  ]
+ }
+}

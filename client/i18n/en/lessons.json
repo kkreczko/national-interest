@@ -16,7 +16,7 @@
  "lesson.so_far": "The country so far",
  "lesson.so_far.about": "Every heading opens a card when you rest the pointer on it: what the figure is and what it is made of today.",
  "lesson.with_without": "With the decision and without it",
- "lesson.with_without.about": "The same world replayed {runs} times over {years} years, each time with different chance events. The lines are averages. A harmless law was replayed too: a difference counts only when it is well above what that law caused by chance.",
+ "lesson.with_without.about": "The same world replayed {runs} times for {months} months, each time with different chance events. The lines are averages. A harmless law was replayed too: a difference counts only when it is well above what that law caused by chance.",
  "lesson.mine": "Your decision",
  "lesson.no_effect": "no clear effect in this run",
  "lesson.noise": "chance alone: ±{n}",

@@ -46,7 +46,7 @@ pub fn plan(l: &Lesson, d: &GameData, t: &Task, chosen: Option<&str>, mine: &[la
     let years = t.months / 12;
     lab::Plan { name, years, runs: t.runs, countries: vec![l.country.clone()], branches, start: Some(l.start), seed: Some(l.seed), watch: t.figures.iter().map(|f| f.key.clone()).filter(|k| k.contains('.')).collect(), awake: l.awake.clone() }
 }
-pub fn beside(d: &GameData, b: &Beside) -> Result<Vec<Value>, String> {
+pub fn beside(d: &GameData, own: &Lesson, b: &Beside) -> Result<Vec<Value>, String> {
     let case = case(d, &b.case)?;
     b.lines.iter().map(|l| {
         let s = case.series.iter().find(|s| s.id == l.series).ok_or(format!("unknown series {} of {}", l.series, b.case))?;
@@ -54,7 +54,7 @@ pub fn beside(d: &GameData, b: &Beside) -> Result<Vec<Value>, String> {
         let points: Vec<(i32, f64)> = s.values.iter().enumerate().filter_map(|(i, v)| v.map(|v| (start + (i as u32 * s.every) as i32 - from, v))).filter(|(m, _)| (0..=b.months as i32).contains(m)).collect();
         let base = points.first().map_or(1.0, |x| x.1);
         let scaled: Vec<(i32, f64)> = points.iter().map(|(m, v)| (*m, if s.unit == Unit::Rate { *v } else { *v / base })).collect();
-        Ok(json!({"figure": l.figure, "series": l.series, "name": words(d, &format!("history.{}.{}", b.case, l.series)), "from": l.from, "unit": s.unit, "points": scaled, "source": s.source, "address": s.address, "code": s.code, "fetched": s.fetched}))
+        Ok(json!({"figure": l.figure, "series": l.series, "name": if l.label.is_empty() { words(d, &format!("history.{}.{}", b.case, l.series)) } else { own.say(d, &format!("line.{}", l.label)) }, "from": l.from, "unit": s.unit, "points": scaled, "source": s.source, "address": s.address, "code": s.code, "fetched": s.fetched}))
     }).collect()
 }
 fn words(d: &GameData, key: &str) -> Value { json!({"pl": d.text("pl", key), "en": d.text("en", key)}) }
@@ -159,7 +159,7 @@ pub fn state(s: &Shared) -> Result<Value, String> {
         "id": l.id, "name": say("name"), "about": say("about"), "country": l.country, "at": d.at, "total": l.tasks.len(), "began": d.began.0, "since": d.since.0,
         "task": {"id": t.id, "title": task("title"), "text": task("text"), "after": task("after"), "months": t.months, "choices": choices, "figures": shown, "path": t.path, "limits": t.limits.iter().map(|i| limit(*i)).collect::<Vec<_>>(), "debates": t.debates.iter().map(|i| debate(*i)).collect::<Vec<_>>()},
         "limits": (1..=l.limits).map(limit).collect::<Vec<_>>(), "debates": (1..=l.debates).map(debate).collect::<Vec<_>>(), "sandbox": (1..=l.sandbox).map(|i| say(&format!("sandbox.{i}"))).collect::<Vec<_>>(),
-        "beside": t.beside.as_ref().map(|b| beside(data, b)).transpose()?, "case": t.beside.as_ref().map(|b| json!({"id": b.case, "name": words(data, &format!("history.{}.name", b.case)), "months": b.months})),
+        "beside": t.beside.as_ref().map(|b| beside(data, l, b)).transpose()?, "case": t.beside.as_ref().map(|b| json!({"id": b.case, "name": words(data, &format!("history.{}.name", b.case)), "months": b.months})),
         "chosen": d.chosen, "acted": !d.deeds.is_empty(), "ran": d.ran, "track": d.track,
     }))
 }

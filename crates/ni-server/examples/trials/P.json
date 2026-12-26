@@ -1,0 +1,343 @@
+{
+ "start": 2027,
+ "seed": 1,
+ "warm": 8,
+ "setup": [
+  {
+   "country": "GBR",
+   "action": "god.currency",
+   "params": {
+    "target": {
+     "states": [
+      "GBR"
+     ]
+    },
+    "change": 0.35
+   },
+   "after": 0
+  },
+  {
+   "country": "GBR",
+   "action": "economy.currency_regime",
+   "params": {
+    "regime": "peg",
+    "anchor": "EUR"
+   },
+   "after": 2
+  },
+  {
+   "country": "SWE",
+   "action": "god.currency",
+   "params": {
+    "target": {
+     "states": [
+      "SWE"
+     ]
+    },
+    "change": 0.35
+   },
+   "after": 0
+  },
+  {
+   "country": "SWE",
+   "action": "economy.currency_regime",
+   "params": {
+    "regime": "peg",
+    "anchor": "EUR"
+   },
+   "after": 2
+  },
+  {
+   "country": "HUN",
+   "action": "god.currency",
+   "params": {
+    "target": {
+     "states": [
+      "HUN"
+     ]
+    },
+    "change": 0.35
+   },
+   "after": 0
+  },
+  {
+   "country": "HUN",
+   "action": "economy.currency_regime",
+   "params": {
+    "regime": "peg",
+    "anchor": "EUR"
+   },
+   "after": 2
+  }
+ ],
+ "plan": {
+  "name": "P",
+  "years": 3,
+  "runs": 3,
+  "countries": [
+   "GBR",
+   "SWE",
+   "HUN"
+  ],
+  "branches": [
+   {
+    "name": "plain",
+    "steps": []
+   },
+   {
+    "name": "placebo",
+    "placebo": true,
+    "steps": [
+     {
+      "country": "GBR",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "SWE",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "HUN",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "leave the peg at once",
+    "steps": [
+     {
+      "country": "GBR",
+      "action": "economy.currency_regime",
+      "params": {
+       "regime": "float"
+      },
+      "after": 0
+     },
+     {
+      "country": "SWE",
+      "action": "economy.currency_regime",
+      "params": {
+       "regime": "float"
+      },
+      "after": 0
+     },
+     {
+      "country": "HUN",
+      "action": "economy.currency_regime",
+      "params": {
+       "regime": "float"
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "defend with reserves",
+    "steps": [
+     {
+      "country": "GBR",
+      "action": "economy.intervene",
+      "params": {
+       "side": "buy",
+       "amount": 0.3,
+       "months": 6
+      },
+      "after": 0
+     },
+     {
+      "country": "GBR",
+      "action": "economy.intervene",
+      "params": {
+       "side": "buy",
+       "amount": 0.3,
+       "months": 6
+      },
+      "after": 6
+     },
+     {
+      "country": "GBR",
+      "action": "economy.intervene",
+      "params": {
+       "side": "buy",
+       "amount": 0.3,
+       "months": 6
+      },
+      "after": 12
+     },
+     {
+      "country": "SWE",
+      "action": "economy.intervene",
+      "params": {
+       "side": "buy",
+       "amount": 0.3,
+       "months": 6
+      },
+      "after": 0
+     },
+     {
+      "country": "SWE",
+      "action": "economy.intervene",
+      "params": {
+       "side": "buy",
+       "amount": 0.3,
+       "months": 6
+      },
+      "after": 6
+     },
+     {
+      "country": "SWE",
+      "action": "economy.intervene",
+      "params": {
+       "side": "buy",
+       "amount": 0.3,
+       "months": 6
+      },
+      "after": 12
+     },
+     {
+      "country": "HUN",
+      "action": "economy.intervene",
+      "params": {
+       "side": "buy",
+       "amount": 0.3,
+       "months": 6
+      },
+      "after": 0
+     },
+     {
+      "country": "HUN",
+      "action": "economy.intervene",
+      "params": {
+       "side": "buy",
+       "amount": 0.3,
+       "months": 6
+      },
+      "after": 6
+     },
+     {
+      "country": "HUN",
+      "action": "economy.intervene",
+      "params": {
+       "side": "buy",
+       "amount": 0.3,
+       "months": 6
+      },
+      "after": 12
+     }
+    ]
+   },
+   {
+    "name": "capital controls",
+    "steps": [
+     {
+      "country": "GBR",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "GBR"
+        ]
+       },
+       "policy": "capital_controls",
+       "value": 0.9
+      },
+      "after": 0
+     },
+     {
+      "country": "SWE",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "SWE"
+        ]
+       },
+       "policy": "capital_controls",
+       "value": 0.9
+      },
+      "after": 0
+     },
+     {
+      "country": "HUN",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "HUN"
+        ]
+       },
+       "policy": "capital_controls",
+       "value": 0.9
+      },
+      "after": 0
+     }
+    ]
+   }
+  ],
+  "watch": [
+   "core.prices",
+   "core.expected_inflation",
+   "core.credibility",
+   "core.loan_rate",
+   "core.real_exchange_rate",
+   "core.reserves_in_months",
+   "core.run_on_the_currency",
+   "core.currency_gap",
+   "core.bank_panic",
+   "core.bank_trust",
+   "core.credit",
+   "core.bank_capital",
+   "core.central_bank_bonds",
+   "core.money",
+   "core.market_access",
+   "core.in_default",
+   "core.empty_shelves",
+   "core.real_wage",
+   "core.balance_to_gdp",
+   "core.debt_to_gdp",
+   "economy.housing.price",
+   "economy.housing.rent_index",
+   "economy.housing.defaults",
+   "economy.overview.uses[investment].value",
+   "economy.budget.revenue_total",
+   "economy.budget.revenue[customs].month",
+   "economy.budget.revenue[income_tax].month"
+  ]
+ }
+}

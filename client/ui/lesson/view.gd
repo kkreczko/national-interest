@@ -4,7 +4,7 @@ signal closed
 
 const TOP := 78.0
 const LEFT := 520.0
-const INKS := {"nothing": Color("5d5b4c"), "mine": Color("284f6b"), "record": Color("96281b")}
+const INKS := {"nothing": Color("5d5b4c"), "mine": Color("284f6b"), "record": [Color("96281b"), Color("b0603a"), Color("6e2a4a")]}
 const OTHERS := [Color("a8701a"), Color("3f6b36"), Color("6b4f86")]
 
 var _now := {}
@@ -18,6 +18,7 @@ var _wait := Kit.col(6)
 var _picked := ""
 
 func _ready() -> void:
+	add_to_group("lesson")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var desk := ColorRect.new()
@@ -43,6 +44,23 @@ func _exit_tree() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey:
 		get_viewport().set_input_as_handled()
+
+func pick(id: String) -> bool:
+	for c in _now.task.choices:
+		if c.id == id:
+			_take(c)
+			return true
+	return false
+
+func waits() -> bool:
+	return _result.is_empty()
+
+func _take(c: Dictionary) -> void:
+	_picked = c.id
+	if c.action == null:
+		_play(str(c.id))
+	else:
+		_draw_text()
 
 func _build_top() -> void:
 	var p := PanelContainer.new()
@@ -94,7 +112,7 @@ func _build_sheet() -> void:
 	p.offset_left = LEFT + 8
 	p.offset_right = -8
 	p.offset_bottom = -8
-	p.add_theme_stylebox_override("panel", Look.plate("sheet", 28, 24, 44))
+	p.add_theme_stylebox_override("panel", Look.plate("sheet", 46, 34, 44))
 	p.add_child(Kit.scroll(_sheet))
 	add_child(p)
 
@@ -138,7 +156,9 @@ func _draw_text() -> void:
 	if not picked.is_empty():
 		_text.add_child(_seal(Kit.t("lesson.chosen"), I18n.pick(picked[0].name)))
 	if _result.is_empty():
+		_wait = Kit.col(6)
 		_text.add_child(_wait)
+		_waiting(Kit.t("lesson.living"), 0.0)
 		return
 	_text.add_child(Kit.line())
 	_text.add_child(Kit.heading(Kit.t("lesson.why")))
@@ -178,12 +198,7 @@ func _choices(t: Dictionary) -> void:
 				_draw_text())
 			box.add_child(f)
 		else:
-			box.add_child(Kit.row([Kit.fill(), Kit.button(Kit.t("lesson.choose"), func() -> void:
-				_picked = c.id
-				if c.action == null:
-					_play(str(c.id))
-				else:
-					_draw_text(), true)]))
+			box.add_child(Kit.row([Kit.fill(), Kit.button(Kit.t("lesson.choose"), func() -> void: _take(c), true)]))
 		_text.add_child(Kit.card(box))
 	_text.add_child(Kit.dim(Kit.t("lesson.span", {"months": int(t.months)}), 14))
 
@@ -196,10 +211,11 @@ func _play(id: String) -> void:
 		_draw_text()
 		return
 	_picked = ""
-	_waiting(Kit.t("lesson.living"), 0.0)
 	await _load()
 
 func _waiting(what: String, k: float, left := "") -> void:
+	if not is_instance_valid(_wait):
+		return
 	Kit.clear(_wait)
 	_wait.add_child(Kit.para(what, 15, Look.AMBER))
 	var bar := Kit.bar(k, Look.BLUE, 10, 200)
@@ -231,7 +247,7 @@ func _draw_sheet() -> void:
 			_sheet.add_child(_track(f))
 		return
 	_sheet.add_child(Kit.heading(Kit.t("lesson.with_without")))
-	_sheet.add_child(Kit.dim(Kit.t("lesson.with_without.about", {"runs": int(_result.runs), "years": int(_result.months) / 12}), 15))
+	_sheet.add_child(Kit.dim(Kit.t("lesson.with_without.about", {"runs": int(_result.runs), "months": int(_result.months)}), 15))
 	for why in _result.refused:
 		_sheet.add_child(Kit.para(I18n.error(str(why)), 14, Look.AMBER))
 	for f in t.figures:
@@ -290,7 +306,7 @@ func _figure(f: Dictionary) -> Control:
 			if l.figure == f.key:
 				var name := I18n.pick(l.name)
 				chart.guests[name] = l.points
-				chart.paints[name] = INKS.record
+				chart.paints[name] = INKS.record[sources.size() % INKS.record.size()]
 				sources.append(l)
 	chart.show_series(series, int(_result.start), f.unit == "rate")
 	c.add_child(chart)
@@ -298,24 +314,24 @@ func _figure(f: Dictionary) -> Control:
 		if i > 0 and not _result.branches[i].placebo:
 			c.add_child(_verdict(str(_result.branches[i].name), rows[i], f))
 	for l in sources:
-		c.add_child(_source(l))
+		c.add_child(_source(l, chart.paints[I18n.pick(l.name)]))
 	return Kit.card(c)
 
 func _verdict(name: String, row: Dictionary, f: Dictionary) -> Control:
 	var e: Dictionary = row.effect
 	var unit := " " + Kit.t("lab.points") if row.points else "%"
-	var label := Kit.para(name, 15)
-	if not e.real:
-		return Kit.row([label, Kit.number(Kit.t("lesson.no_effect"), Look.TEXT_DIM, 15)])
-	var size := Kit.signed(float(e.value)) + unit
-	if not row.points and absf(float(e.value)) >= 4.0:
+	var chance := Kit.fixed(Kit.text(Kit.t("lesson.noise", {"n": I18n.num(float(e.noise) * 100.0, 2) + unit}), 14, Look.TEXT_DIM), 210)
+	var size := Kit.t("lesson.no_effect")
+	if e.real and not row.points and absf(float(e.value)) >= 4.0:
 		size = Kit.t("lesson.times", {"n": I18n.num(1.0 + float(e.value), 0 if float(e.value) > 20 else 1)})
-	var n := Kit.number(size, Look.TEXT, 17, str(f.topic))
-	return Kit.row([label, n, Kit.fixed(Kit.dim(Kit.t("lesson.noise", {"n": I18n.num(float(e.noise) * 100.0, 2) + unit}), 13), 190)])
+	elif e.real:
+		size = Kit.signed(float(e.value)) + unit
+	var n := Kit.number(size, Look.TEXT if e.real else Look.TEXT_DIM, 17 if e.real else 15, str(f.topic))
+	return Kit.row([Kit.para(name, 15), Kit.fixed(n, 260), chance], 18)
 
-func _source(l: Dictionary) -> Control:
+func _source(l: Dictionary, ink: Color) -> Control:
 	var c := Kit.col(0)
-	c.add_child(Kit.para(Kit.t("lesson.beside", {"what": I18n.pick(l.name), "from": I18n.date(int(str(l.from).get_slice("-", 0)) * 12 + int(str(l.from).get_slice("-", 1)) - 1)}), 14, Look.RED))
+	c.add_child(Kit.para(Kit.t("lesson.beside", {"what": I18n.pick(l.name), "from": I18n.date(int(str(l.from).get_slice("-", 0)) * 12 + int(str(l.from).get_slice("-", 1)) - 1)}), 14, ink))
 	var link := Kit.link(Kit.t("lesson.source", {"source": str(l.source), "code": str(l.code), "day": str(l.fetched)}), func() -> void: OS.shell_open(str(l.address)), 13)
 	link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	link.size_flags_horizontal = Control.SIZE_EXPAND_FILL

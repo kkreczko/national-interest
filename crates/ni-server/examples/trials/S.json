@@ -1,0 +1,961 @@
+{
+ "start": 2027,
+ "seed": 1,
+ "warm": 18,
+ "setup": [
+  {
+   "country": "POL",
+   "action": "god.ownership",
+   "params": {
+    "target": {
+     "states": [
+      "POL"
+     ]
+    },
+    "owner": "state",
+    "what": "firms"
+   },
+   "after": 0
+  },
+  {
+   "country": "POL",
+   "action": "god.policy",
+   "params": {
+    "target": {
+     "states": [
+      "POL"
+     ]
+    },
+    "policy": "cb_independence",
+    "value": 0.0
+   },
+   "after": 0
+  },
+  {
+   "country": "POL",
+   "action": "god.policy",
+   "params": {
+    "target": {
+     "states": [
+      "POL"
+     ]
+    },
+    "policy": "business_regulation",
+    "value": 1.0
+   },
+   "after": 0
+  },
+  {
+   "country": "POL",
+   "action": "politics.decree",
+   "params": {
+    "title": "trial",
+    "ops": [
+     {
+      "op": "price_control",
+      "good": "processed_food",
+      "max_price": 0.8
+     },
+     {
+      "op": "price_control",
+      "good": "meat_dairy",
+      "max_price": 0.8
+     },
+     {
+      "op": "price_control",
+      "good": "motor_fuels",
+      "max_price": 0.8
+     },
+     {
+      "op": "price_control",
+      "good": "electricity",
+      "max_price": 0.8
+     },
+     {
+      "op": "price_control",
+      "good": "housing",
+      "max_price": 0.8
+     },
+     {
+      "op": "price_control",
+      "good": "cereals",
+      "max_price": 0.8
+     }
+    ]
+   },
+   "after": 0
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 0
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 1
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 2
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 3
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 4
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 5
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 6
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 7
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 8
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 9
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 10
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 11
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 12
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 13
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 14
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 15
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 16
+  },
+  {
+   "country": "POL",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 17
+  },
+  {
+   "country": "POL",
+   "action": "economy.set_rate",
+   "params": {
+    "rate": 0.0
+   },
+   "after": 0
+  },
+  {
+   "country": "POL",
+   "action": "economy.set_rate",
+   "params": {
+    "rate": 0.0
+   },
+   "after": 11
+  },
+  {
+   "country": "HUN",
+   "action": "god.ownership",
+   "params": {
+    "target": {
+     "states": [
+      "HUN"
+     ]
+    },
+    "owner": "state",
+    "what": "firms"
+   },
+   "after": 0
+  },
+  {
+   "country": "HUN",
+   "action": "god.policy",
+   "params": {
+    "target": {
+     "states": [
+      "HUN"
+     ]
+    },
+    "policy": "cb_independence",
+    "value": 0.0
+   },
+   "after": 0
+  },
+  {
+   "country": "HUN",
+   "action": "god.policy",
+   "params": {
+    "target": {
+     "states": [
+      "HUN"
+     ]
+    },
+    "policy": "business_regulation",
+    "value": 1.0
+   },
+   "after": 0
+  },
+  {
+   "country": "HUN",
+   "action": "politics.decree",
+   "params": {
+    "title": "trial",
+    "ops": [
+     {
+      "op": "price_control",
+      "good": "processed_food",
+      "max_price": 0.8
+     },
+     {
+      "op": "price_control",
+      "good": "meat_dairy",
+      "max_price": 0.8
+     },
+     {
+      "op": "price_control",
+      "good": "motor_fuels",
+      "max_price": 0.8
+     },
+     {
+      "op": "price_control",
+      "good": "electricity",
+      "max_price": 0.8
+     },
+     {
+      "op": "price_control",
+      "good": "housing",
+      "max_price": 0.8
+     },
+     {
+      "op": "price_control",
+      "good": "cereals",
+      "max_price": 0.8
+     }
+    ]
+   },
+   "after": 0
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 0
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 1
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 2
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 3
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 4
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 5
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 6
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 7
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 8
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 9
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 10
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 11
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 12
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 13
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 14
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 15
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 16
+  },
+  {
+   "country": "HUN",
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "after": 17
+  },
+  {
+   "country": "HUN",
+   "action": "economy.set_rate",
+   "params": {
+    "rate": 0.0
+   },
+   "after": 0
+  },
+  {
+   "country": "HUN",
+   "action": "economy.set_rate",
+   "params": {
+    "rate": 0.0
+   },
+   "after": 11
+  }
+ ],
+ "plan": {
+  "name": "S",
+  "years": 5,
+  "runs": 2,
+  "countries": [
+   "POL",
+   "HUN"
+  ],
+  "branches": [
+   {
+    "name": "plain",
+    "steps": []
+   },
+   {
+    "name": "placebo",
+    "placebo": true,
+    "steps": [
+     {
+      "country": "POL",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "HUN",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "declaration",
+         "matter": "holiday",
+         "label": "holiday",
+         "on": true
+        }
+       ]
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "shock",
+    "steps": [
+     {
+      "country": "POL",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "price_control",
+         "good": "processed_food",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "meat_dairy",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "motor_fuels",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "electricity",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "housing",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "cereals",
+         "max_price": null
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.ownership",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "owner": "private",
+       "what": "firms",
+       "paid": 0.0
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "cb_independence",
+       "value": 0.9
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "business_regulation",
+       "value": 0.35
+      },
+      "after": 0
+     },
+     {
+      "country": "POL",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.0,
+       "free": true
+      },
+      "after": 0
+     },
+     {
+      "country": "HUN",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "price_control",
+         "good": "processed_food",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "meat_dairy",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "motor_fuels",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "electricity",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "housing",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "cereals",
+         "max_price": null
+        }
+       ]
+      },
+      "after": 0
+     },
+     {
+      "country": "HUN",
+      "action": "god.ownership",
+      "params": {
+       "target": {
+        "states": [
+         "HUN"
+        ]
+       },
+       "owner": "private",
+       "what": "firms",
+       "paid": 0.0
+      },
+      "after": 0
+     },
+     {
+      "country": "HUN",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "HUN"
+        ]
+       },
+       "policy": "cb_independence",
+       "value": 0.9
+      },
+      "after": 0
+     },
+     {
+      "country": "HUN",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "HUN"
+        ]
+       },
+       "policy": "business_regulation",
+       "value": 0.35
+      },
+      "after": 0
+     },
+     {
+      "country": "HUN",
+      "action": "economy.set_rate",
+      "params": {
+       "rate": 0.0,
+       "free": true
+      },
+      "after": 0
+     }
+    ]
+   },
+   {
+    "name": "gradual",
+    "steps": [
+     {
+      "country": "POL",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "price_control",
+         "good": "processed_food",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "meat_dairy",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "motor_fuels",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "electricity",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "housing",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "cereals",
+         "max_price": null
+        }
+       ]
+      },
+      "after": 24
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "cb_independence",
+       "value": 0.4
+      },
+      "after": 12
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "business_regulation",
+       "value": 0.7
+      },
+      "after": 12
+     },
+     {
+      "country": "POL",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "policy": "business_regulation",
+       "value": 0.35
+      },
+      "after": 30
+     },
+     {
+      "country": "POL",
+      "action": "god.ownership",
+      "params": {
+       "target": {
+        "states": [
+         "POL"
+        ]
+       },
+       "owner": "private",
+       "what": "firms",
+       "paid": 0.0
+      },
+      "after": 30
+     },
+     {
+      "country": "HUN",
+      "action": "politics.decree",
+      "params": {
+       "title": "trial",
+       "ops": [
+        {
+         "op": "price_control",
+         "good": "processed_food",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "meat_dairy",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "motor_fuels",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "electricity",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "housing",
+         "max_price": null
+        },
+        {
+         "op": "price_control",
+         "good": "cereals",
+         "max_price": null
+        }
+       ]
+      },
+      "after": 24
+     },
+     {
+      "country": "HUN",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "HUN"
+        ]
+       },
+       "policy": "cb_independence",
+       "value": 0.4
+      },
+      "after": 12
+     },
+     {
+      "country": "HUN",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "HUN"
+        ]
+       },
+       "policy": "business_regulation",
+       "value": 0.7
+      },
+      "after": 12
+     },
+     {
+      "country": "HUN",
+      "action": "god.policy",
+      "params": {
+       "target": {
+        "states": [
+         "HUN"
+        ]
+       },
+       "policy": "business_regulation",
+       "value": 0.35
+      },
+      "after": 30
+     },
+     {
+      "country": "HUN",
+      "action": "god.ownership",
+      "params": {
+       "target": {
+        "states": [
+         "HUN"
+        ]
+       },
+       "owner": "private",
+       "what": "firms",
+       "paid": 0.0
+      },
+      "after": 30
+     }
+    ]
+   }
+  ],
+  "watch": [
+   "core.prices",
+   "core.expected_inflation",
+   "core.credibility",
+   "core.loan_rate",
+   "core.real_exchange_rate",
+   "core.reserves_in_months",
+   "core.run_on_the_currency",
+   "core.currency_gap",
+   "core.bank_panic",
+   "core.bank_trust",
+   "core.credit",
+   "core.bank_capital",
+   "core.central_bank_bonds",
+   "core.money",
+   "core.market_access",
+   "core.in_default",
+   "core.empty_shelves",
+   "core.real_wage",
+   "core.balance_to_gdp",
+   "core.debt_to_gdp",
+   "economy.housing.price",
+   "economy.housing.rent_index",
+   "economy.housing.defaults",
+   "economy.overview.uses[investment].value",
+   "economy.budget.revenue_total",
+   "economy.budget.revenue[customs].month",
+   "economy.budget.revenue[income_tax].month"
+  ]
+ }
+}

@@ -95,8 +95,8 @@ def weimar():
 
 def easing():
     return [
-        mirror("balance", "level", "FED/H41/RESPPA_N.WW", "2007-01", "2019-12", "Federal Reserve, H.4.1, total assets, million dollars", digits=0),
-        mirror("inflation", "rate", "BIS/WS_LONG_CPI/M.US.771", "2007-01", "2019-12", BIS + "consumer prices", 0.01),
+        mirror("balance", "level", "FED/H41/RESPPA_N.WW", "2007-01", "2025-05", "Federal Reserve, H.4.1, total assets, million dollars", digits=0),
+        mirror("inflation", "rate", "BIS/WS_LONG_CPI/M.US.771", "2007-01", "2025-05", BIS + "consumer prices", 0.01),
     ]
 
 

@@ -37,7 +37,7 @@ pub struct Figure { pub key: String, pub unit: Unit, pub topic: String, pub by: 
 pub struct Beside { pub case: String, pub months: u32, pub lines: Vec<Line> }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct Line { pub series: String, pub figure: String, pub from: String }
+pub struct Line { pub series: String, pub figure: String, pub from: String, pub label: String }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -65,6 +65,7 @@ impl Lesson {
         let mut want: Vec<String> = ["name", "about"].map(String::from).to_vec();
         for t in &self.tasks {
             want.extend(["title", "text", "after"].map(|k| format!("task.{}.{k}", t.id)));
+            want.extend(t.beside.iter().flat_map(|b| &b.lines).filter(|x| !x.label.is_empty()).map(|x| format!("line.{}", x.label)));
             for c in &t.choices { want.extend(["name", "about"].map(|k| format!("task.{}.{}.{k}", t.id, c.id))); }
         }
         want.extend((1..=self.limits).map(|i| format!("limit.{i}")));

@@ -1,0 +1,174 @@
+{
+ "format": 1,
+ "order": 1,
+ "minutes": 10,
+ "start": 2027,
+ "seed": 1,
+ "country": "JPN",
+ "awake": [
+  "economy",
+  "market",
+  "society",
+  "politics"
+ ],
+ "warm": 3,
+ "tasks": [
+  {
+   "id": "purse",
+   "months": 12,
+   "runs": 3,
+   "choices": [
+    {
+     "id": "print",
+     "action": "economy.print_money",
+     "given": {
+      "amount": 0.2
+     }
+    },
+    {
+     "id": "bonds",
+     "action": "economy.bond_program",
+     "fixed": {
+      "side": "buy",
+      "months": 12
+     },
+     "given": {
+      "amount": 0.2
+     }
+    },
+    {
+     "id": "wait"
+    }
+   ],
+   "figures": [
+    {
+     "key": "inflation",
+     "unit": "rate",
+     "topic": "inflation",
+     "by": "end"
+    },
+    {
+     "key": "core.expected_inflation",
+     "unit": "rate",
+     "topic": "expected_inflation",
+     "by": "end"
+    },
+    {
+     "key": "core.central_bank_bonds",
+     "unit": "rate",
+     "topic": "bank_bonds_gdp",
+     "by": "end"
+    },
+    {
+     "key": "fx",
+     "unit": "index",
+     "topic": "fx",
+     "by": "end"
+    }
+   ],
+   "path": [
+    "printed",
+    "expected_inflation",
+    "inflation",
+    "fx"
+   ],
+   "beside": {
+    "case": "easing",
+    "months": 12,
+    "lines": [
+     {
+      "series": "inflation",
+      "figure": "inflation",
+      "from": "2009-12",
+      "label": "easing"
+     },
+     {
+      "series": "inflation",
+      "figure": "inflation",
+      "from": "2020-12",
+      "label": "cheques"
+     }
+    ]
+   },
+   "limits": [
+    1,
+    2
+   ],
+   "debates": [
+    1
+   ]
+  },
+  {
+   "id": "again",
+   "months": 24,
+   "runs": 3,
+   "choices": [
+    {
+     "id": "print",
+     "action": "economy.print_money",
+     "given": {
+      "amount": 0.2
+     }
+    },
+    {
+     "id": "stop"
+    }
+   ],
+   "figures": [
+    {
+     "key": "core.prices",
+     "unit": "index",
+     "topic": "inflation",
+     "by": "end",
+     "log": true
+    },
+    {
+     "key": "inflation",
+     "unit": "rate",
+     "topic": "inflation",
+     "by": "end"
+    },
+    {
+     "key": "unemployment",
+     "unit": "rate",
+     "topic": "unemployment",
+     "by": "end"
+    },
+    {
+     "key": "core.real_wage",
+     "unit": "index",
+     "topic": "real_wage",
+     "by": "end"
+    }
+   ],
+   "path": [
+    "printed",
+    "expected_inflation",
+    "inflation",
+    "policy_rate",
+    "unemployment"
+   ],
+   "beside": {
+    "case": "weimar",
+    "months": 24,
+    "lines": [
+     {
+      "series": "prices",
+      "figure": "core.prices",
+      "from": "1921-01"
+     }
+    ]
+   },
+   "limits": [
+    3,
+    4
+   ],
+   "debates": [
+    2
+   ]
+  }
+ ],
+ "limits": 4,
+ "debates": 2,
+ "sandbox": 3
+}
