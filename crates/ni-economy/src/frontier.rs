@@ -6,6 +6,7 @@ use std::{cmp::Reverse, collections::BinaryHeap};
 const AIRLIFT: f64 = 1800.0;
 const AIR_ROOM: f64 = 0.12;
 const QUEUE: f64 = 60.0;
+const LARGEST: usize = 300;
 
 pub fn density(r: &Route) -> f64 {
     let known = r.load > 1e-9 && r.value > 0.0;
@@ -90,9 +91,13 @@ fn search(w: &World, risk: &Risk, g: &Graph, sources: &[u16], from: CountryId, t
 
 pub(crate) fn widen(st: &Stat, w: &World, risk: &Risk, kinds: &[Cargo], graphs: &[Graph], routes: &mut [Route], crowd: &[f64], spare: &[f64]) {
     let old = &*routes;
-    let found: Vec<(usize, Vec<u32>, f64)> = old.par_iter().enumerate().filter(|(_, r)| r.load > 0.0 && !r.edges.is_empty()).filter_map(|(i, r)| {
-        let was = crate::trade::find_route(&w.trade.routes, r.from, r.cargo, r.to).map(|k| &w.trade.routes[k]).filter(|was| net::pinched(w, was, spare));
-        if was.is_none() && net::narrowest(w, r, &r.edges) >= 1.0 { return None; }
+    let stuck = |r: &Route| crate::trade::find_route(&w.trade.routes, r.from, r.cargo, r.to).map(|k| &w.trade.routes[k]).filter(|was| net::pinched(w, was, spare));
+    let mut list: Vec<usize> = old.par_iter().enumerate().filter(|(_, r)| r.load > 0.0 && !r.edges.is_empty() && (stuck(r).is_some() || net::narrowest(w, r, &r.edges) < 1.0)).map(|x| x.0).collect();
+    list.sort_by(|a, b| old[*b].load.total_cmp(&old[*a].load).then(a.cmp(b)));
+    list.truncate(LARGEST);
+    let found: Vec<(usize, Vec<u32>, f64)> = list.into_par_iter().filter_map(|i| {
+        let r = &old[i];
+        let was = stuck(r);
         let g = &graphs[kinds.iter().position(|k| *k == r.cargo).unwrap_or(0)];
         let p = w.borders.passage(r.from, r.to);
         let ends = net::hubs(st, w.country(r.to), r.cargo, false);
