@@ -117,3 +117,14 @@ fn branches_counted_early_are_not_counted_again() {
     assert_eq!(r.runs.iter().map(|x| (x.branch, x.seconds)).collect::<Vec<_>>(), [(0, 10.0), (2, 12.0), (1, 99.0)]);
     assert_eq!(r.plan.branches[1].name, "mine");
 }
+
+#[test]
+fn a_replay_may_leave_a_fixed_rate_like_the_player() {
+    let d = data();
+    let mut e = ni_server::new_engine(d.clone(), 1, "en");
+    let c = e.world.country_ids().find(|c| { let x = e.world.country(*c); x.full() && x.econ.x.cur.regime == FxRegime::Peg && x.econ.x.cur.threat < 0.5 }).unwrap();
+    let step = lab::Step { action: "economy.currency_regime".into(), params: json!({"regime": "float"}), after: 0, country: Some(d.countries[c.i()].iso3.clone()) };
+    e.world.country_mut(c).controller = Controller::Algorithm;
+    lab::perform(&mut e, &step).unwrap();
+    assert!(e.world.country(c).controller == Controller::Algorithm && e.world.country(c).econ.x.cur.moving.is_some());
+}
