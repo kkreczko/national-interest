@@ -90,6 +90,14 @@
     "months": 12
    },
    "after": 12
+  },
+  {
+   "action": "economy.set_rate",
+   "params": {
+    "rate": 0.0,
+    "free": true
+   },
+   "after": 30
   }
  ],
  "tasks": [

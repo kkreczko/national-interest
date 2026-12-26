@@ -184,7 +184,18 @@ def oil():
     ]
 
 
-CASES = {"weimar": weimar, "easing": easing, "volcker": volcker, "sterling": sterling, "argentina": argentina, "greece": greece, "poland": poland, "houses": houses, "turkey": turkey, "washers": washers, "oil": oil}
+def banks():
+    cpi, jobless, day = bls(2006, 2012)
+    span = months("2007-01", "2012-12")
+    site = "https://data.bls.gov/timeseries/"
+    return [
+        series("unemployment", "rate", 1, "2007-01", [jobless[k] / 100 for k in span], "US Bureau of Labor Statistics, unemployment rate", site + "LNS14000000", "LNS14000000", day, 4),
+        mirror("loans", "index", "FED/H8/B1020NCBAM", "2007-01", "2012-12", "Federal Reserve, H.8, loans and leases of commercial banks", digits=1),
+        bank("growth", "rate", "NY.GDP.MKTP.KD.ZG", "USA", 2007, 2012),
+    ]
+
+
+CASES = {"weimar": weimar, "easing": easing, "volcker": volcker, "sterling": sterling, "argentina": argentina, "greece": greece, "poland": poland, "houses": houses, "turkey": turkey, "washers": washers, "oil": oil, "banks": banks}
 
 
 def main():

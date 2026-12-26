@@ -322,11 +322,14 @@ func _figure(f: Dictionary) -> Control:
 
 func _verdict(name: String, row: Dictionary, f: Dictionary) -> Control:
 	var e: Dictionary = row.effect
-	var unit := " " + Kit.t("lab.points") if row.points else "%"
-	var chance := Kit.fixed(Kit.text(Kit.t("lesson.noise", {"n": I18n.num(float(e.noise) * 100.0, 2) + unit}), 14, Look.TEXT_DIM), 210)
+	var raw: bool = f.unit == "level" and row.points
+	var unit := "" if raw else " " + Kit.t("lab.points") if row.points else "%"
+	var chance := Kit.fixed(Kit.text(Kit.t("lesson.noise", {"n": I18n.num(float(e.noise) * (1.0 if raw else 100.0), 2) + unit}), 14, Look.TEXT_DIM), 210)
 	var size := Kit.t("lesson.no_effect")
 	if e.real and not row.points and absf(float(e.value)) >= 4.0:
 		size = Kit.t("lesson.times", {"n": I18n.num(1.0 + float(e.value), 0 if float(e.value) > 20 else 1)})
+	elif e.real and raw:
+		size = ("+" if float(e.value) > 0.0 else "−") + I18n.num(absf(float(e.value)), 2)
 	elif e.real:
 		size = Kit.signed(float(e.value)) + unit
 	var n := Kit.number(size, Look.TEXT if e.real else Look.TEXT_DIM, 17 if e.real else 15, str(f.topic))

@@ -48,8 +48,9 @@ pub fn closed(l: &Lesson, e: &Engine, t: &Task) -> BTreeMap<String, String> {
 pub fn plan(l: &Lesson, d: &GameData, t: &Task, chosen: Option<&str>, mine: &[lab::Step], lang: &str, name: String) -> lab::Plan {
     let say = |key: &str| l.say(d, key)[lang].as_str().unwrap_or_default().to_string();
     let holiday = json!({"title": d.text(lang, "lesson.placebo"), "ops": [{"op": "declaration", "matter": "holiday", "label": "holiday", "on": true}]});
+    let still = t.choices.iter().find(|c| c.action.is_none() && Some(c.id.as_str()) == chosen).map_or(d.text(lang, "lesson.nothing").to_string(), |c| format!("{}: {}", d.text(lang, "lesson.mine"), say(&format!("task.{}.{}.name", t.id, c.id))));
     let mut branches = vec![
-        lab::Branch { name: d.text(lang, "lesson.nothing").into(), ..Default::default() },
+        lab::Branch { name: still, ..Default::default() },
         lab::Branch { name: d.text(lang, "lesson.placebo").into(), placebo: true, steps: vec![lab::Step { action: "politics.decree".into(), params: holiday, after: 0, country: Some(l.country.clone()) }], ..Default::default() },
     ];
     if !mine.is_empty() { branches.push(lab::Branch { name: d.text(lang, "lesson.mine").into(), steps: mine.to_vec(), ..Default::default() }); }
@@ -102,12 +103,14 @@ fn desk(s: &Shared) -> std::sync::MutexGuard<'_, Option<Desk>> { s.lesson.lock()
 pub fn heard(s: &Shared, c: &Command) {
     if let Some(d) = desk(s).as_mut().filter(|d| !d.ran) { d.deeds.push(lab::Step { action: c.action.clone(), params: c.params.clone(), after: 0, country: s.data.countries.get(c.actor.i()).map(|x| x.iso3.clone()) }); }
 }
-pub fn month_passed(s: &Shared) {
+pub fn is_open(s: &Shared) -> bool { desk(s).is_some() }
+pub fn month_passed(s: &Shared) -> bool {
     let mut desk = desk(s);
-    let Some(d) = desk.as_mut() else { return };
+    let Some(d) = desk.as_mut() else { return false };
     let want = keys(&d.lesson);
     let now = s.with(|g| Ok(figures(&g.engine, holder(&d.lesson, &g.engine.data)?, &want))).unwrap_or_default();
     for (k, v) in now { d.track.entry(k).or_default().push(v); }
+    true
 }
 pub fn run(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
     let (plan, packed, since, data, months) = {
