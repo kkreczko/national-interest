@@ -46,5 +46,49 @@
    "after_china_lost",
    "after_america_lost"
   ]
+ },
+ {
+  "id": "baltic",
+  "name": {
+   "pl": "Wschodnia flanka: przesmyk, Narwa, wojna bez Ameryki",
+   "en": "The eastern flank: the gap, Narva, a war without America"
+  },
+  "about": {
+   "pl": "Trzy wersje rosyjskiego uderzenia na państwa bałtyckie po tych samych siedmiu miesiącach przygotowań, zestawione ze światem, w którym wojna w Ukrainie po prostu trwa. Wszystkie zaczynają się tego samego dnia i w tym samym świecie, a każde powtórzenie ma ten sam los we wszystkich wersjach.",
+   "en": "Three versions of a Russian strike at the Baltic states after the same seven months of preparation, set against a world in which the war in Ukraine simply goes on. All begin on the same day and in the same world, and each repetition has the same luck in every version."
+  },
+  "limits": {
+   "pl": "We wszystkich trzech wersjach wojna w Ukrainie kończy się pierwszego dnia zawieszeniem broni, a w świecie bez zmian trwa; część różnic pochodzi więc z samego zawieszenia broni, a nie z nowej wojny. Świat gry jest chaotyczny, dlatego jedną z wersji jest placebo, a za skutek uznajemy tylko różnicę co najmniej trzy razy większą od niego i o tym samym znaku w każdym powtórzeniu.",
+   "en": "In all three versions the war in Ukraine ends on the first day with a ceasefire, while in the undisturbed world it goes on; some of the differences therefore come from the ceasefire itself and not from the new war. The world of the game is chaotic, so one of the versions is a placebo, and only a difference at least three times as large, with the same sign in every repetition, counts as an effect."
+  },
+  "plain": {
+   "pl": "Świat bez zmian",
+   "en": "Undisturbed world"
+  },
+  "placebo": {
+   "pl": "Placebo: nowe święto państwowe",
+   "en": "Placebo: a new national holiday"
+  },
+  "start": 2027,
+  "seed": 11,
+  "years": 3,
+  "runs": 3,
+  "countries": [
+   "POL",
+   "LTU",
+   "LVA",
+   "EST",
+   "RUS",
+   "DEU",
+   "USA",
+   "FIN",
+   "UKR",
+   "FRA"
+  ],
+  "scenarios": [
+   "the_gap",
+   "the_gap_alone",
+   "narva"
+  ]
  }
 ]

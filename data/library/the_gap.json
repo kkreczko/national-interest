@@ -1,0 +1,427 @@
+{
+ "format": 1,
+ "id": "the_gap",
+ "kind": "scenario",
+ "name": {
+  "pl": "Przesmyk",
+  "en": "The gap"
+ },
+ "about": {
+  "pl": "Wojna w Ukrainie zamiera na linii frontu, ale rosyjskie fabryki zbrojeniowe nie zwalniają. Przez kolejne miesiące dochodzą następne sygnały: te same opowieści w sieci, ataki na urzędy i elektrownie, wspólne manewry z Białorusią, uszkodzony port i tory, ludzie pchani przez granicę, mobilizacja, ultimatum. Latem Rosja uderza na Estonię, Łotwę i Litwę oraz na przesmyk suwalski. Prowadzisz Polskę i masz pół roku, żeby się przygotować i przekonać sojuszników, że to nie ćwiczenia.",
+  "en": "The war in Ukraine dies down along the front line, but Russia's arms factories do not slow. Over the following months the signs add up: the same stories online, attacks on offices and power plants, joint exercises with Belarus, a damaged port and railway, people pushed across the border, mobilisation, an ultimatum. In the summer Russia strikes Estonia, Latvia and Lithuania and the Suwałki gap. You lead Poland and have half a year to prepare and to convince the allies that this is no exercise."
+ },
+ "limits": {
+  "pl": "Przygotowania Rosji i dzień ataku są zapisane w scenariuszu; wszystko inne, w tym to, którzy sojusznicy przyjdą, kiedy, z czym i na jak długo, liczy symulacja. Gra nie zna zagłuszania nawigacji, dronów nad lotniskami, przecinania kabli na dnie morza ani żołnierzy bez oznaczeń. Głowic rozmieszczonych na Białorusi nie ma: sygnałem jądrowym jest tylko podniesienie gotowości i groźba. Ludzie pchani przez granicę pojawiają się w jednym miesiącu, a nie przez wiele tygodni. Wojna toczy się jako jedna wojna koalicji, w której każde państwo może zawrzeć osobny pokój.",
+  "en": "Russia's preparations and the day of the attack are written into the scenario; everything else, including which allies come, when, with what and for how long, is computed by the simulation. The game has no jamming of navigation, no drones over airports, no cutting of cables on the seabed and no soldiers without insignia. There are no warheads stationed in Belarus: the only nuclear signals are a raised alert and a threat. The people pushed across the border arrive within one month, not over many weeks. The war is fought as one war of a coalition in which every state may make a separate peace."
+ },
+ "author": "National Interest",
+ "start": 2027,
+ "seed": null,
+ "country": "POL",
+ "steps": [
+  {
+   "do": "god.peace",
+   "with": {
+    "target": {
+     "states": [
+      "RUS"
+     ]
+    },
+    "terms": "status_quo"
+   },
+   "note": "the war in Ukraine freezes on the line of contact, which frees the army"
+  },
+  {
+   "do": "economy.war_economy",
+   "with": {
+    "level": 0.6
+   },
+   "by": "RUS"
+  },
+  {
+   "do": "god.relations",
+   "with": {
+    "target": {
+     "states": [
+      "EST",
+      "LVA",
+      "LTU",
+      "POL"
+     ]
+    },
+    "with": "RUS",
+    "score": -75
+   }
+  },
+  {
+   "do": "people.info_trolls",
+   "with": {
+    "level": 0.6
+   },
+   "by": "RUS"
+  }
+ ],
+ "timeline": [
+  {
+   "after": 1,
+   "note": {
+    "pl": "W państwach bałtyckich, w Polsce i w Niemczech te same opowieści pojawiają się w tym samym tygodniu.",
+    "en": "In the Baltic states, Poland and Germany the same stories appear within the same week."
+   },
+   "steps": [
+    {
+     "do": "people.disinformation",
+     "with": {
+      "country": "EST",
+      "story": "separatism"
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "people.disinformation",
+     "with": {
+      "country": "LVA",
+      "story": "separatism"
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "people.disinformation",
+     "with": {
+      "country": "LTU",
+      "story": "foreign_puppet"
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "people.disinformation",
+     "with": {
+      "country": "POL",
+      "story": "ally_betrayal"
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "people.disinformation",
+     "with": {
+      "country": "DEU",
+      "story": "peace_now"
+     },
+     "by": "RUS"
+    }
+   ]
+  },
+  {
+   "after": 2,
+   "note": {
+    "pl": "Rosja i Białoruś zaczynają wspólne manewry, a rosyjskie składy rakiet rosną.",
+    "en": "Russia and Belarus begin joint exercises, and Russia's missile stores grow."
+   },
+   "steps": [
+    {
+     "do": "nations.exercise",
+     "with": {
+      "country": "BLR",
+      "share": 0.003
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "military.stockpile",
+     "with": {
+      "store": "ballistic",
+      "share": 0.005
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "military.stockpile",
+     "with": {
+      "store": "cruise",
+      "share": 0.005
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "people.cyberattack",
+     "with": {
+      "country": "EST",
+      "sector": "government"
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "people.cyberattack",
+     "with": {
+      "country": "LTU",
+      "sector": "power"
+     },
+     "by": "RUS"
+    }
+   ]
+  },
+  {
+   "after": 3,
+   "note": {
+    "pl": "Uszkodzony port w Kłajpedzie, tory na Podlasiu i tłum ludzi na granicy z Białorusią.",
+    "en": "A damaged port in Klaipėda, a railway in Podlasie and a crowd of people on the border with Belarus."
+   },
+   "steps": [
+    {
+     "do": "people.sabotage",
+     "with": {
+      "region": "LTU-KL",
+      "what": "port"
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "people.sabotage",
+     "with": {
+      "region": "POL-PD",
+      "what": "rail"
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "god.move_people",
+     "with": {
+      "target": {
+       "states": [
+        "IRQ",
+        "SYR"
+       ]
+      },
+      "to": {
+       "regions": [
+        "POL-PD",
+        "LTU-VL",
+        "LVA-LA"
+       ]
+      },
+      "share": 0.001,
+      "ages": "working"
+     }
+    },
+    {
+     "do": "people.cyberattack",
+     "with": {
+      "country": "POL",
+      "sector": "banks"
+     },
+     "by": "RUS"
+    }
+   ]
+  },
+  {
+   "after": 4,
+   "note": {
+    "pl": "Rosja i Białoruś ogłaszają częściową mobilizację, a rosyjskie fabryki przechodzą na trzy zmiany.",
+    "en": "Russia and Belarus declare a partial mobilisation, and Russia's factories go to three shifts."
+   },
+   "steps": [
+    {
+     "do": "nations.mobilize",
+     "with": {
+      "level": "partial"
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "nations.mobilize",
+     "with": {
+      "level": "partial"
+     },
+     "by": "BLR"
+    },
+    {
+     "do": "economy.war_economy",
+     "with": {
+      "level": 0.8
+     },
+     "by": "RUS"
+    }
+   ]
+  },
+  {
+   "after": 5,
+   "note": {
+    "pl": "Ultimatum: w dwa miesiące wyjść z sojuszu.",
+    "en": "An ultimatum: leave the alliance within two months."
+   },
+   "steps": [
+    {
+     "do": "nations.demand",
+     "with": {
+      "country": "EST",
+      "demand": "leave_alliance",
+      "means": "war",
+      "months": 2
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "nations.demand",
+     "with": {
+      "country": "LVA",
+      "demand": "leave_alliance",
+      "means": "war",
+      "months": 2
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "nations.demand",
+     "with": {
+      "country": "LTU",
+      "demand": "leave_alliance",
+      "means": "war",
+      "months": 2
+     },
+     "by": "RUS"
+    }
+   ]
+  },
+  {
+   "after": 6,
+   "note": {
+    "pl": "Pełna mobilizacja, drugie manewry przy samej granicy, podniesiona gotowość sił jądrowych, gasną sieci i stają pociągi.",
+    "en": "Full mobilisation, a second exercise right at the border, a raised alert of the nuclear forces, networks go dark and trains stop."
+   },
+   "steps": [
+    {
+     "do": "nations.mobilize",
+     "with": {
+      "level": "full"
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "nations.mobilize",
+     "with": {
+      "level": "full"
+     },
+     "by": "BLR"
+    },
+    {
+     "do": "nations.exercise",
+     "with": {
+      "country": "BLR",
+      "share": 0.005
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "military.alert",
+     "with": {
+      "level": 2
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "people.cyberattack",
+     "with": {
+      "country": "POL",
+      "sector": "military"
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "people.cyberattack",
+     "with": {
+      "country": "LVA",
+      "sector": "power"
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "people.sabotage",
+     "with": {
+      "region": "LTU-KU",
+      "what": "rail"
+     },
+     "by": "RUS"
+    },
+    {
+     "do": "god.feeling",
+     "with": {
+      "target": {
+       "states": [
+        "EST",
+        "LVA",
+        "LTU"
+       ],
+       "regions": [
+        "POL-PD",
+        "POL-WN"
+       ]
+      },
+      "mood": "fear",
+      "strength": 0.6
+     }
+    }
+   ]
+  },
+  {
+   "after": 7,
+   "note": {
+    "pl": "Rosja uderza na Estonię, Łotwę i Litwę oraz z obwodu królewieckiego i z Białorusi na przesmyk suwalski.",
+    "en": "Russia strikes Estonia, Latvia and Lithuania, and from Kaliningrad and Belarus at the Suwałki gap."
+   },
+   "steps": [
+    {
+     "do": "god.war",
+     "with": {
+      "target": {
+       "states": [
+        "EST",
+        "LVA",
+        "LTU",
+        "POL"
+       ]
+      },
+      "by": "RUS",
+      "goal": "regions"
+     }
+    },
+    {
+     "do": "god.join_war",
+     "with": {
+      "target": {
+       "states": [
+        "BLR"
+       ]
+      },
+      "side": "RUS"
+     }
+    }
+   ]
+  },
+  {
+   "after": 8,
+   "when": [
+    {
+     "war": [
+      "RUS",
+      "USA"
+     ]
+    }
+   ],
+   "within": 12,
+   "note": {
+    "pl": "Moskwa grozi użyciem broni jądrowej, jeśli sojusz nie wycofa się z wojny.",
+    "en": "Moscow threatens to use nuclear weapons unless the alliance pulls out of the war."
+   },
+   "steps": [
+    {
+     "do": "military.escalate",
+     "with": {
+      "country": "USA",
+      "rung": "threat"
+     },
+     "by": "RUS"
+    }
+   ]
+  }
+ ]
+}
