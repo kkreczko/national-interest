@@ -49,8 +49,10 @@ pub struct Case { pub id: String, pub series: Vec<Record> }
 pub fn month(s: &str) -> Option<i32> { let (y, m) = s.split_once('-')?; let (y, m): (i32, u32) = (y.parse().ok()?, m.parse().ok()?); (1..=12).contains(&m).then(|| y * 12 + m as i32 - 1) }
 
 impl Choice {
-    pub fn step(&self, country: &str) -> Option<lab::Step> {
-        let mut p = self.given.clone();
+    pub fn step(&self, country: &str, title: &str) -> Option<lab::Step> {
+        let mut p = Map::new();
+        if self.action.as_deref() == Some("politics.decree") { p.insert("title".into(), json!(title)); }
+        p.extend(self.given.clone());
         p.extend(self.fixed.clone());
         self.action.as_ref().map(|a| lab::Step { action: a.clone(), params: Value::Object(p), after: 0, country: Some(country.into()) })
     }

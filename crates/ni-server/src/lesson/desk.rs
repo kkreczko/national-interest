@@ -43,7 +43,7 @@ pub fn prepare(l: &Lesson, data: Arc<GameData>, lang: &str, mut tell: impl FnMut
 }
 pub fn closed(l: &Lesson, e: &Engine, t: &Task) -> BTreeMap<String, String> {
     let Some(me) = e.data.find_country(&l.country) else { return BTreeMap::new() };
-    t.choices.iter().filter_map(|c| { let s = c.step(&l.country)?; e.preview(&Command::new(me, Source::Editor, &s.action, s.params)).err().map(|x| (c.id.clone(), x)) }).collect()
+    t.choices.iter().filter_map(|c| { let s = c.step(&l.country, "lesson")?; e.preview(&Command::new(me, Source::Editor, &s.action, s.params)).err().map(|x| (c.id.clone(), x)) }).collect()
 }
 pub fn plan(l: &Lesson, d: &GameData, t: &Task, chosen: Option<&str>, mine: &[lab::Step], lang: &str, name: String) -> lab::Plan {
     let say = |key: &str| l.say(d, key)[lang].as_str().unwrap_or_default().to_string();
@@ -55,7 +55,8 @@ pub fn plan(l: &Lesson, d: &GameData, t: &Task, chosen: Option<&str>, mine: &[la
     ];
     if !mine.is_empty() { branches.push(lab::Branch { name: d.text(lang, "lesson.mine").into(), steps: mine.to_vec(), ..Default::default() }); }
     for c in t.choices.iter().filter(|c| mine.is_empty() || Some(c.id.as_str()) != chosen) {
-        if let Some(s) = c.step(&l.country).filter(|_| branches.len() < LINKS) { branches.push(lab::Branch { name: say(&format!("task.{}.{}.name", t.id, c.id)), steps: vec![s], ..Default::default() }); }
+        let name = say(&format!("task.{}.{}.name", t.id, c.id));
+        if let Some(s) = c.step(&l.country, &name).filter(|_| branches.len() < LINKS) { branches.push(lab::Branch { name, steps: vec![s], ..Default::default() }); }
     }
     let years = t.months / 12;
     lab::Plan { name, years, runs: t.runs, countries: vec![l.country.clone()], branches, start: Some(l.start), seed: Some(l.seed), watch: t.figures.iter().map(|f| f.key.clone()).filter(|k| k.contains('.')).collect(), awake: l.awake.clone() }

@@ -192,7 +192,10 @@ func _choices(t: Dictionary) -> void:
 		if c.closed != null:
 			box.add_child(Kit.para(Kit.t("lesson.closed", {"why": I18n.error(str(c.closed))}), 14, Look.AMBER))
 		elif _picked == c.id and c.action != null:
-			var f := ActionForm.create(str(c.action), c.fixed)
+			var set_down: Dictionary = c.fixed.duplicate(true)
+			if c.action == "politics.decree":
+				set_down.merge({"title": I18n.pick(c.name), "text": ""})
+			var f := ActionForm.create(str(c.action), set_down)
 			f.suggest(c.given)
 			f.done.connect(func(_o: Dictionary) -> void: _play(str(c.id)))
 			f.cancelled.connect(func() -> void:
