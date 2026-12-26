@@ -294,6 +294,73 @@ fn shift(d: &GameData, c: &mut Country) {
     plants.extend(fresh);
 }
 
+#[derive(Clone, Debug, Default)]
+pub struct Threat { pub foe: Option<CountryId>, pub fear: f64, pub mine: f64, pub beside: f64, pub against: f64 }
+impl Threat {
+    pub fn short(&self) -> f64 { (1.0 - (self.mine + self.beside) / self.against.max(1e-9)).max(0.0) }
+    pub fn lacking(&self, equipment: f64) -> f64 { if self.short() > 0.0 { equipment * (((self.against - self.beside) / self.mine.max(1e-9)).powf(1.0 / 0.55) - 1.0) } else { 0.0 } }
+}
+fn borders(w: &World, me: CountryId) -> std::collections::BTreeSet<CountryId> {
+    let n = w.network.regions;
+    let owner = |r: u16| w.region_loc[r as usize].0;
+    w.network.edges.iter().filter(|e| matches!(e.mode, Mode::Road | Mode::Rail) && e.a < n && e.b < n).map(|e| (owner(e.a), owner(e.b))).flat_map(|(a, b)| [(a, b), (b, a)]).filter(|(a, b)| *a == me && *b != me).map(|x| x.1).collect()
+}
+pub fn threat(w: &World, me: CountryId) -> Threat {
+    let k = &w.diplomacy;
+    let Some(foe) = w.country_ids().filter(|x| *x != me).max_by(|a, b| k.threat(me, *a).total_cmp(&k.threat(me, *b)).then(b.cmp(a))) else { return Threat::default() };
+    let near = borders(w, me);
+    let power = |x: CountryId| w.country(x).military.strength();
+    let ally = |x: CountryId| k.treaty(me, x, TreatyKind::Alliance) || k.treaty(me, x, TreatyKind::DefensePact);
+    let beside = near.iter().filter(|x| **x != foe && ally(**x)).map(|x| power(*x) * k.trust(me, *x)).sum();
+    let against = power(foe) * if near.contains(&foe) { 1.0 } else { w.country(foe).military.projection };
+    Threat { foe: Some(foe), fear: k.threat(me, foe), mine: power(me), beside, against }
+}
+
+pub struct Programme { pub class: String, pub count: f64, pub seller: Option<CountryId>, pub fear: f64, pub short: f64 }
+fn missing(d: &GameData, c: &Country) -> Vec<(Class, f64)> {
+    let f = &c.forces;
+    let age = |y: f64| (y / 40.0).exp();
+    let (land, wet, sky) = (["land", "missiles"].map(|k| c.tech.year(k)), c.tech.year("naval"), c.tech.year("air"));
+    let gear: Vec<String> = d.extra("military/arms.json").and_then(|x| x["gear"].as_array().map(|v| v.iter().map(|g| g["id"].as_str().unwrap_or_default().to_string()).collect())).unwrap_or_default();
+    classes(d).into_iter().filter_map(|k| {
+        let (full, good) = match k.id.split_once('.') {
+            Some(("air", id)) => { let i = Craft::parse(id)?.i(); let now = sky + if id == "drone" { 4.0 } else { 0.0 }; f.wings.iter().filter(|x| x.craft.i() == i).fold((0.0, 0.0), |a, x| (a.0 + x.full, a.1 + x.planes * age(x.year.min(now) - now))) }
+            Some(("navy", id)) => { let i = Ship::parse(id)?.i(); f.fleets.iter().fold((0.0, 0.0), |a, x| (a.0 + x.full[i], a.1 + x.ships[i] * age(x.year.min(wet) - wet))) }
+            Some(_) => return None,
+            None => { let i = gear.iter().position(|g| *g == k.id)?; let now = land[usize::from(i == 3 || i == 4)]; if i == 5 { return None; } f.units.iter().fold((0.0, 0.0), |a, u| (a.0 + u.need[i], a.1 + u.gear[i] * age((u.year[i] as f64).min(now) - now))) }
+        };
+        let due: f64 = c.econ.x.arms.orders.iter().filter(|o| o.class == k.id && o.state == OrderState::Open).map(|o| o.count - o.handed).sum();
+        let n = full - good - due;
+        (n >= 1.0).then_some((k, n))
+    }).collect()
+}
+fn programme(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Option<Programme> {
+    let c = w.country(me);
+    let x = &c.econ.x;
+    let t = threat(w, me);
+    let short = t.short();
+    if t.fear * short < 0.02 || !c.forces.armed { return None; }
+    let y = c.econ.m.gdp / c.econ.m.fx.max(1e-12) / 12.0;
+    let open = || x.arms.orders.iter().filter(|o| o.state == OrderState::Open);
+    let value = |o: &ArmsOrder| o.unit * c.econ.price[o.good.i()] / c.econ.m.fx.max(1e-12);
+    let bought: f64 = open().map(|o| o.rate * value(o)).sum();
+    let owed: f64 = open().map(|o| o.count * value(o) / (o.months - 2).max(3) as f64).sum();
+    let room = y * c.policies[d.policy("spend_military").i()] - (c.forces.asked - bought) - owed;
+    let coming: f64 = open().map(|o| (o.count - o.handed) * o.unit).sum();
+    let lacking = t.lacking(c.military.equipment) - coming;
+    if room <= 0.0 || lacking <= 0.0 { return None; }
+    let list = missing(d, c);
+    let (k, n) = list.iter().filter(|k| !x.arms.orders.iter().any(|o| o.class == k.0.id && w.date.months_since(o.placed) < 9)).max_by(|a, b| (a.0.price * a.1).total_cmp(&(b.0.price * b.1)).then(b.0.id.cmp(&a.0.id)))?;
+    let g = k.good.i();
+    let most = (0.0035 * 12.0 * y).min(room * k.months as f64).min(lacking);
+    let count = (most / (k.price * usd(c, g).max(1e-9))).min(*n).floor();
+    if count < 1.0 { return None; }
+    let time = |s: &Country, part: f64| count * k.price / (free(st, s, k).max(0.05 * able(st, s, g)) * 4.0 * part).max(1e-9);
+    let own = able(st, c, g) > 1e-9 && time(c, 0.6) < 60.0;
+    let seller = if own { None } else { Some(w.countries.iter().filter(|o| o.id != me && w.diplomacy.score(me, o.id) > 30.0 && able(st, o, g) > 1e-9).min_by(|a, b| time(a, 0.35).total_cmp(&time(b, 0.35)).then(a.id.cmp(&b.id)))?.id) };
+    Some(Programme { class: k.id.clone(), count, seller, fear: t.fear, short })
+}
+
 pub fn candidates(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Vec<Candidate> {
     let c = w.country(me);
     let (x, m) = (&c.econ.x, &c.econ.m);
@@ -304,6 +371,11 @@ pub fn candidates(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Vec<Cand
     if war && x.arms.level < 0.5 { let v = (x.arms.level + 0.25).min(0.6); add("war_economy", json!({"level": v}), "war_economy", args! {}, &[("security", 0.45), ("survival", 0.2), ("growth", -0.15)]); }
     if !war && x.arms.level > 0.0 { add("war_economy", json!({"level": 0.0}), "peace_economy", args! {}, &[("growth", 0.4), ("stability", 0.2)]); }
     if !x.curb.calm() && x.curb.contact > 0.15 && x.shield == [0.0; 2] && x.funding > 0.85 { let rich = (y / m.fx / c.population().max(1e-9) / 30.0).min(1.0); add("crisis_shield", json!({"furlough": 0.3 + 0.5 * rich, "grants": 0.1 + 0.3 * rich}), "crisis_shield", args! {}, &[("stability", 0.5), ("survival", 0.35), ("growth", 0.3)]); }
+    if !war && x.funding > 0.95 && let Some(q) = programme(st, d, w, me) {
+        let mut p = json!({"class": q.class, "count": q.count});
+        if let Some(s) = q.seller { p["seller"] = json!(w.country(s).iso3); }
+        add("arms_order", p, "arms_order", args! {"class" => format!("#arms.{}", q.class)}, &[("security", q.fear * q.short), ("power", 0.12)]);
+    }
     if war && x.funding > 0.8 && x.arms.orders.iter().filter(|o| o.state == OrderState::Open).count() < 3 {
         let list = classes(d);
         let pick = ["guns", "sam", "drones"];
