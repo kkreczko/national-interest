@@ -54,7 +54,7 @@ It installs into `~/.local/share/national-interest`, adds the game to the applic
 
 ## A first game
 
-In the main menu choose **New game**, pick the starting year and then a country, from the list or by clicking it on the map. About 57 countries are fully simulated and playable: all of Europe, the USA, China, India, Japan, South Korea, Canada, Brazil, Turkey, Israel, Iran and the Gulf states. The rest of the world takes part as simplified states with one region each.
+In the main menu choose **New game**, pick the starting year and then a country, from the list or by clicking it on the map. 59 countries are fully simulated and playable: all of Europe, the USA, China, Taiwan, India, Japan, South Korea, Canada, Brazil, Turkey, Israel, Iran and the Gulf states. The rest of the world takes part as simplified states with one region each.
 
 There are three modes:
 
