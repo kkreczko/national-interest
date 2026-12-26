@@ -66,7 +66,7 @@ fn play(id: &str, countries: [&str; 2], months: u32) -> lab::Report {
     let at = |s: &lab::Step| lab::Step { country: s.country.clone().or(Some(l.country.clone())), ..s.clone() };
     let both = |steps: &[lab::Step]| -> Vec<lab::Step> { countries.iter().flat_map(|c| steps.iter().map(|s| shift(&at(s), &l.country, c))).collect() };
     let d = if l.start == data().start { data() } else { Arc::new(GameData::load_start(&data().root, l.start).unwrap()) };
-    let e = lesson::prepare(&Lesson { setup: both(&l.setup), ..l.clone() }, d.clone(), "en", |_, _| {}).unwrap();
+    let e = lesson::prepare(&Lesson { setup: both(&l.setup), ..l.clone() }, d.clone(), "en", |_, _, _| {}).unwrap();
     let mut p = lesson::plan(&l, &d, &l.tasks[0], None, &[], "en", "test".into());
     for b in &mut p.branches { b.steps = both(&b.steps); }
     p.countries = countries.map(String::from).to_vec();
