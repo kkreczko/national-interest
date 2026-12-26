@@ -451,9 +451,27 @@ The owner's test of the simulation: what does a basic income do to society, what
 | Police and courts spending doubled | crime −14%, gangs under more heat, markups of illegal goods +8% | In line with the measured elasticity of crime to police. |
 | An amnesty for all prisoners | not read as a law | Missing. |
 
-Static reading of the code agrees: unemployment, inflation, growth, debt, trust, approval, stability and unrest are read by five to eight modules each; crime, addiction, suicides and life expectancy are read almost only inside society. Eleven more laws (death penalty, 32-hour week, no minimum wage, private health care, open borders, conscription, a wealth tax, a rent freeze, a ban on social media, a tripled child benefit, retirement at 55) are in the probe and wait for a free run queue.
+Static reading of the code agrees: unemployment, inflation, growth, debt, trust, approval, stability and unrest are read by five to eight modules each; crime, addiction, suicides and life expectancy are read almost only inside society.
 
-**Standing tests.** `crates/ni-server/tests/links.rs` enacts five laws in rotating states of one world and asserts the direction and a floor well under the measured size for each link above. Four more tests are marked ignored and name what does not exist yet; whoever builds the mechanism removes the mark. The first version of the cannabis test failed in a telling way: laundering in Japan fell by 13% when Japan legalised alone and rose by 8% when the United States legalised hard drugs in the same world. Laws cross borders through the gangs and markets that states share, so a test or an experiment must keep its treatments apart or measure the leak; one test now asserts the leak.
+**Second round, 26.12.2026** (eleven more laws, six states, one seed, three years; medians, and only what stood three times above the placebo with the same sign in five states of six):
+
+| Law | Reaches | Verdict |
+|---|---|---|
+| Retirement at 55 | retirees +36%, pension spending +36%, deficit 1.7% → 3.3% of GDP, debt +13%, share prices −37%, the currency −13%, growth to zero, expected inflation and interest up, spending on the jobless −53% | The best connected of all. Crime −8% rides on the jobs the retired leave to the young, which the record of early retirement does not support. |
+| A tripled child benefit | births +5%, prices +2.4%, crime −1.2%, inequality −0.5% | Births agree with the Polish record after 2016. Spending on children rises by 65%, not 200%. The likely cause, not yet confirmed in the code, is the budget's own restraint, whose cut grew by half in the same runs. A law must pay what it says or say what it cut. |
+| A rent freeze | rents −6%, price-to-rent +8%, flats finished −5%, inflation 3.7% → 2.9%, mortgage defaults halved, approval +4 points | The gain and the fall in building are there. The shortage is not: nobody queues, nothing decays, no one is locked into a flat. |
+| Private health care | public health spending halved, deaths +13%, suicides +17%, health index −5.5%, mood −5%, approval −4%, unrest +34% | Direction right, size and speed too large for three years; there is no insurance market in between, so "private" means "unpaid". |
+| A 32-hour week | real GDP −3.6%, investment −9%, share prices −19%, building −11%, unemployment up, approval −2.4% | Behaves as the same pay for fewer hours (income tax revenue rises while output falls; inferred from the figures, not read in the code), which is what makes it costly. Free time is worth nothing to anyone, so the law is unpopular with the people who got it. |
+| Compulsory service for all | approval −3.5%, legitimacy −2.7%, unrest +33%, strikes | Opinion answers. The labour force and the budget do not, although every young man has left work for a year. |
+| A wealth tax of 3% | investment −16%, building −12%, the middle class's income −13%, professionals' approval −28%, bad loans ×5, stability −20%, unrest +88%, inequality up, the deficit wider | Wrong. There is no threshold, so the tax falls on everybody's flat; the revenue is not visible in the budget; inequality rises. |
+| A ban on social media | approval −3.7%, trust −3.6%, crime +3.9%, health +0.6%, education +0.2% | Plausible signs, but a ban on what two people in three do daily costs under four points. |
+| The death penalty | sentencing 55 → 90, crime −2%, trust −1.6%, unemployment up | Crime answers to severity, which the record does not show; nothing explains unemployment. |
+| No minimum wage | undeclared work −2.5%, the currency +2.8%, radicalism of workers up | The lowest wages, the jobs of the low-paid and inequality do not move at all. |
+| Open borders | not read as a law | Missing in the reading of laws. |
+
+The probe now ignores figures that exist in one state only (a party's polls, a gang's power): with one seed they passed as "agreed everywhere".
+
+**Standing tests.** `crates/ni-server/tests/links.rs` enacts two sets of five laws in rotating states of the same world and asserts the direction and a floor well under the measured size for each link above. Seven more tests are marked ignored and name what does not exist yet (amnesty, the labour supply under a basic income, decriminalised possession, the cost of sentences, a wealth tax with a threshold, the minimum wage, open borders); whoever builds the mechanism removes the mark. The first version of the cannabis test failed in a telling way: laundering in Japan fell by 13% when Japan legalised alone and rose by 8% when the United States legalised hard drugs in the same world. Laws cross borders through the gangs and markets that states share, so a test or an experiment must keep its treatments apart or measure the leak; one test now asserts the leak.
 
 **To build, from this:**
 
@@ -463,6 +481,14 @@ Static reading of the code agrees: unemployment, inflation, growth, debt, trust,
 4. **Approval answers to bans on what most people do** in proportion to how many do it.
 5. **Paths on the card of a law.** The probe's method, run in the background on a fork when the player asks, becomes "what this law changed": the figures that moved beyond the noise, grouped by the path they took. The same engine serves the lessons in economics.
 6. Crime, addiction, suicides and life expectancy should be read by more than society: the press and committees (partly done for plagues), parties' programmes, the willingness of firms to invest in a region, migration.
+7. **A law pays what it says.** First confirm where two thirds of the tripled child benefit went. The budget's restraint may not quietly hold back a benefit a law has just set; if money is short the player is told and chooses (borrow, cut elsewhere, or amend the law). Seen on the child benefit; check the basic income for the same.
+8. **A wealth tax with a threshold**, levied on net wealth above it, with visible revenue, avoidance and flight of capital and of the rich (France 1982 to 2017, Norway after 2022, Spain), and its own line in the budget.
+9. **The minimum wage reaches the lowest wages**: the pay of the bottom groups, the jobs of the young and unskilled (small effects at moderate levels, larger near the median wage), undeclared work and inequality.
+10. **Time is worth something**: hours of work enter mood and health, so a shorter week, a holiday or longer leave has a benefit to set against its cost; with and without the same pay as two different laws.
+11. **Shortage under a price cap**: a frozen rent (or price) below the market leaves unmet demand that shows as queues, a black market, lower quality and people who cannot move.
+12. **Private health care as a market**: insurers, who is covered and who is not, with the deaths following the uninsured share over years (the American record), instead of the public service simply stopping.
+13. **Conscripts leave the labour force** for the length of service and cost the budget their upkeep.
+14. The reading of laws loses "open the borders to all immigrants".
 
 ### State of the queue (26.12.2026)
 

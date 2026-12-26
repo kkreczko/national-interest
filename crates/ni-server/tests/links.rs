@@ -11,6 +11,14 @@ const LAWS: [(&str, &str); 5] = [
     ("police", "Double spending on the police and the courts."),
     ("hard_drugs", "Legalise opiates, cocaine and synthetic drugs."),
 ];
+const MORE: [(&str, &str); 5] = [
+    ("retire_early", "Lower the retirement age to 55."),
+    ("child_benefit", "Triple the child benefit."),
+    ("rent_freeze", "Freeze rents."),
+    ("private_health", "Privatise health care."),
+    ("short_week", "A working week of 32 hours."),
+];
+const SETS: [&[(&str, &str)]; 2] = [&LAWS, &MORE];
 
 type Worlds = BTreeMap<String, Figures>;
 
@@ -30,37 +38,39 @@ fn world(laws: &[(&str, &str)], months: i32) -> Worlds {
 
 fn place(law: usize, turn: usize) -> &'static str { STATES[(law + turn * 3) % STATES.len()] }
 
-struct Report { base: Worlds, with: [Worlds; 2] }
+struct Report { base: Worlds, with: [[Worlds; 2]; 2] }
+
+fn find(law: &str) -> (usize, usize) { SETS.iter().enumerate().find_map(|(s, l)| l.iter().position(|x| x.0 == law).map(|i| (s, i))).unwrap() }
 
 fn report() -> &'static Report {
     static R: OnceLock<Report> = OnceLock::new();
     R.get_or_init(|| {
-        let turn = |t: usize| world(&LAWS.iter().enumerate().map(|(i, x)| (place(i, t), x.1)).collect::<Vec<_>>(), MONTHS);
-        Report { base: world(&[], MONTHS), with: [turn(0), turn(1)] }
+        let turn = |s: usize, t: usize| world(&SETS[s].iter().enumerate().map(|(i, x)| (place(i, t), x.1)).collect::<Vec<_>>(), MONTHS);
+        Report { base: world(&[], MONTHS), with: [[turn(0, 0), turn(0, 1)], [turn(1, 0), turn(1, 1)]] }
     })
 }
 
 fn pairs(law: &str, key: &str) -> [(f64, f64); 2] {
-    let i = LAWS.iter().position(|x| x.0 == law).unwrap();
+    let (s, i) = find(law);
     let r = report();
     [0, 1].map(|t| {
         let at = place(i, t);
         let read = |w: &Worlds| *w[at].get(key).unwrap_or_else(|| panic!("{at} has no figure {key}"));
-        (read(&r.base), read(&r.with[t]))
+        (read(&r.base), read(&r.with[s][t]))
     })
 }
 
 fn moves(law: &str, key: &str, least: f64) {
     for (i, (b, v)) in pairs(law, key).into_iter().enumerate() {
         let c = change(b, v);
-        let at = place(LAWS.iter().position(|x| x.0 == law).unwrap(), i);
+        let at = place(find(law).1, i);
         assert!(if least > 0.0 { c >= least } else { c <= least }, "{law} in {at}: {key} went from {b:.4} to {v:.4} ({:+.1}%), expected at least {:+.1}%", c * 100.0, least * 100.0);
     }
 }
 
 fn shifts(law: &str, key: &str, least: f64) {
     for (i, (b, v)) in pairs(law, key).into_iter().enumerate() {
-        let at = place(LAWS.iter().position(|x| x.0 == law).unwrap(), i);
+        let at = place(find(law).1, i);
         assert!(if least > 0.0 { v - b >= least } else { v - b <= least }, "{law} in {at}: {key} went from {b:.4} to {v:.4}, expected a shift of at least {least:+.4}");
     }
 }
@@ -110,11 +120,13 @@ fn a_legal_trade_in_hard_drugs_ruins_health_and_mood_and_starves_the_launderers(
 #[test]
 fn a_law_abroad_leaves_the_untouched_state_almost_as_it_was() {
     let r = report();
-    for t in 0..2 {
-        let at = place(LAWS.len(), t);
-        for key in ["core.crime", "core.inequality", "core.health", "core.shadow_economy"] {
-            let c = change(r.base[at][key], r.with[t][at][key]);
-            assert!(c.abs() < 0.02, "{at} had no new law, yet {key} moved by {:+.2}%", c * 100.0);
+    for s in 0..2 {
+        for t in 0..2 {
+            let at = place(SETS[s].len(), t);
+            for key in ["core.crime", "core.inequality", "core.health", "core.shadow_economy"] {
+                let c = change(r.base[at][key], r.with[s][t][at][key]);
+                assert!(c.abs() < 0.02, "{at} had no new law, yet {key} moved by {:+.2}%", c * 100.0);
+            }
         }
     }
 }
@@ -123,8 +135,43 @@ fn a_law_abroad_leaves_the_untouched_state_almost_as_it_was() {
 fn a_legal_trade_in_hard_drugs_in_one_state_feeds_the_underworld_of_another() {
     let r = report();
     let at = place(1, 1);
-    let seen: Vec<(String, f64)> = ["opiates", "cocaine", "synthetic_drugs"].iter().map(|k| format!("economy.shadow.markets[{k}].street_value")).chain(std::iter::once("economy.shadow.laundered".to_string())).map(|k| { let c = change(r.base[at][&k], r.with[1][at][&k]); (k, c) }).collect();
+    let seen: Vec<(String, f64)> = ["opiates", "cocaine", "synthetic_drugs"].iter().map(|k| format!("economy.shadow.markets[{k}].street_value")).chain(std::iter::once("economy.shadow.laundered".to_string())).map(|k| { let c = change(r.base[at][&k], r.with[0][1][at][&k]); (k, c) }).collect();
     assert!(seen.iter().any(|x| x.1 > 0.03), "{} legalised hard drugs, {at} did not: {seen:?}", place(4, 1));
+}
+
+#[test]
+fn retirement_at_55_fills_the_pension_rolls_and_empties_the_budget_and_the_exchange() {
+    moves("retire_early", "economy.budget.spending[pensions].month", 0.1);
+    shifts("retire_early", "core.balance_to_gdp", -0.003);
+    moves("retire_early", "economy.finance.stocks.index", -0.05);
+    moves("retire_early", "core.debt_to_gdp", 0.01);
+}
+
+#[test]
+fn a_tripled_child_benefit_costs_money_and_brings_a_few_more_births() {
+    moves("child_benefit", "economy.budget.spending[children].month", 0.2);
+    moves("child_benefit", "society.population.births", 0.01);
+}
+
+#[test]
+fn a_rent_freeze_lowers_rents_and_makes_a_flat_a_worse_investment() {
+    moves("rent_freeze", "economy.housing.rent_index", -0.015);
+    moves("rent_freeze", "economy.housing.price_rent", 0.02);
+}
+
+#[test]
+fn private_health_care_without_a_safety_net_costs_health_mood_and_lives() {
+    moves("private_health", "economy.budget.spending[health].month", -0.1);
+    moves("private_health", "core.health", -0.01);
+    moves("private_health", "core.mood", -0.01);
+    moves("private_health", "society.population.deaths", 0.02);
+}
+
+#[test]
+fn a_shorter_week_at_the_same_pay_costs_output_investment_and_share_prices() {
+    moves("short_week", "core.real_gdp", -0.01);
+    moves("short_week", "economy.overview.uses[investment].value", -0.02);
+    moves("short_week", "economy.finance.stocks.index", -0.04);
 }
 
 #[test]
@@ -161,4 +208,32 @@ fn harsher_sentences_cost_the_budget() {
     let base = world(&[], 12);
     let with = world(&[("POL", "Much harsher sentences for all crimes."), ("BRA", "Much harsher sentences for all crimes.")], 12);
     for at in ["POL", "BRA"] { assert!(change(base[at]["economy.budget.spending_total"], with[at]["economy.budget.spending_total"]) > 0.002, "{at}: harsher sentences cost nothing"); }
+}
+
+#[test]
+#[ignore = "a wealth tax has no threshold, shows no revenue and falls on the middle class"]
+fn a_wealth_tax_brings_revenue_and_spares_the_middle_class() {
+    let base = world(&[], 12);
+    let with = world(&[("POL", "A wealth tax of 3% a year."), ("BRA", "A wealth tax of 3% a year.")], 12);
+    for at in ["POL", "BRA"] {
+        assert!(with[at]["core.balance_to_gdp"] - base[at]["core.balance_to_gdp"] > 0.002, "{at}: the wealth tax did not improve the budget");
+        assert!(change(base[at]["society.overview.groups[middle_class].income"], with[at]["society.overview.groups[middle_class].income"]) > -0.02, "{at}: the middle class paid the wealth tax");
+        assert!(change(base[at]["core.inequality"], with[at]["core.inequality"]) < 0.0, "{at}: inequality rose under a wealth tax");
+    }
+}
+
+#[test]
+#[ignore = "the lowest wages, the jobs of the low-paid and inequality do not answer to the minimum wage"]
+fn abolishing_the_minimum_wage_widens_inequality() {
+    let base = world(&[], 12);
+    let with = world(&[("POL", "Abolish the minimum wage."), ("BRA", "Abolish the minimum wage.")], 12);
+    for at in ["POL", "BRA"] { assert!(change(base[at]["core.inequality"], with[at]["core.inequality"]) > 0.003, "{at}: inequality did not rise without a minimum wage"); }
+}
+
+#[test]
+#[ignore = "the reading of laws loses a sentence that opens the borders to immigrants"]
+fn open_borders_are_read_and_bring_immigrants() {
+    let base = world(&[], 12);
+    let with = world(&[("POL", "Open the borders to all immigrants."), ("DEU", "Open the borders to all immigrants.")], 12);
+    for at in ["POL", "DEU"] { assert!(with[at]["society.population.migration"] > base[at]["society.population.migration"] + 1.0, "{at}: open borders brought nobody"); }
 }
