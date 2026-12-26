@@ -1,0 +1,178 @@
+{
+ "id": "printing_money",
+ "about": "New money for the budget, and purchases of bonds",
+ "start": 2027,
+ "warm": 3,
+ "months": 24,
+ "seeds": 2,
+ "settings": [
+  "asleep"
+ ],
+ "states": [
+  "JPN",
+  "TUR",
+  "GBR",
+  "POL"
+ ],
+ "setup": [],
+ "branches": [
+  {
+   "id": "plain",
+   "name": "nothing is done"
+  },
+  {
+   "id": "placebo",
+   "name": "a new national holiday",
+   "steps": [
+    {
+     "action": "politics.decree",
+     "params": {
+      "title": "trial",
+      "ops": [
+       {
+        "op": "declaration",
+        "matter": "holiday",
+        "label": "holiday",
+        "on": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "once",
+   "name": "20% of GDP printed for the budget",
+   "steps": [
+    {
+     "action": "economy.print_money",
+     "params": {
+      "amount": 0.2
+     }
+    }
+   ]
+  },
+  {
+   "id": "monthly",
+   "name": "20% of GDP printed every month for a year",
+   "steps": [
+    {
+     "action": "economy.print_money",
+     "params": {
+      "amount": 0.2
+     },
+     "every": 1,
+     "times": 12
+    }
+   ]
+  },
+  {
+   "id": "purchases",
+   "name": "bonds worth 20% of GDP bought within a year",
+   "steps": [
+    {
+     "action": "economy.bond_program",
+     "params": {
+      "amount": 0.2,
+      "months": 12,
+      "side": "buy"
+     }
+    }
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "id": "budget",
+   "about": "inflation a year after money for the budget",
+   "branch": "once",
+   "figure": "inflation",
+   "unit": "points",
+   "take": {
+    "how": "change",
+    "from": 0,
+    "to": 12
+   },
+   "record": {
+    "about": "United States from December 2020: the central bank's balance grew by a fifth of output while the budget handed money out",
+    "past": {
+     "case": "easing",
+     "series": "inflation",
+     "from": "2020-12",
+     "take": {
+      "how": "change",
+      "from": 0,
+      "to": 12
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  },
+  {
+   "id": "purchases",
+   "about": "inflation a year after purchases of bonds",
+   "branch": "purchases",
+   "figure": "inflation",
+   "unit": "points",
+   "take": {
+    "how": "change",
+    "from": 0,
+    "to": 12
+   },
+   "record": {
+    "about": "United States from December 2009, purchases of bonds",
+    "past": {
+     "case": "easing",
+     "series": "inflation",
+     "from": "2009-12",
+     "take": {
+      "how": "change",
+      "from": 0,
+      "to": 12
+     }
+    }
+   },
+   "tolerance": {
+    "points": 0.024,
+    "why": "the record is near zero, where a multiple says nothing; 2.4 points is twice the root mean square of the change of US inflation over twelve months in the calm years 2010 to 2019 (1.2 points, computed from the same series)"
+   },
+   "states": [
+    "JPN",
+    "TUR"
+   ],
+   "steady": true
+  },
+  {
+   "id": "hyperinflation",
+   "about": "prices after a year of printing every month",
+   "branch": "monthly",
+   "figure": "core.prices",
+   "unit": "times",
+   "take": {
+    "how": "change",
+    "from": 0,
+    "to": 12
+   },
+   "record": {
+    "about": "Germany from January 1922, wholesale prices over a year",
+    "past": {
+     "case": "weimar",
+     "series": "prices",
+     "from": "1922-01",
+     "take": {
+      "how": "change",
+      "from": 0,
+      "to": 12
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  }
+ ]
+}

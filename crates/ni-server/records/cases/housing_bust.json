@@ -1,0 +1,174 @@
+{
+ "id": "housing_bust",
+ "about": "Loans without a deposit, and 40% down after two years",
+ "start": 2000,
+ "warm": 6,
+ "months": 60,
+ "seeds": 2,
+ "settings": [
+  "asleep"
+ ],
+ "states": [
+  "ESP",
+  "USA"
+ ],
+ "setup": [],
+ "branches": [
+  {
+   "id": "plain",
+   "name": "nothing is done"
+  },
+  {
+   "id": "placebo",
+   "name": "a new national holiday",
+   "steps": [
+    {
+     "action": "politics.decree",
+     "params": {
+      "title": "trial",
+      "ops": [
+       {
+        "op": "declaration",
+        "matter": "holiday",
+        "label": "holiday",
+        "on": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "bust",
+   "name": "easy, then strict",
+   "steps": [
+    {
+     "action": "politics.decree",
+     "params": {
+      "title": "trial",
+      "ops": [
+       {
+        "op": "set_policy",
+        "policy": "down_payment",
+        "value": 0.0
+       },
+       {
+        "op": "set_policy",
+        "policy": "debt_service_limit",
+        "value": 1.0
+       }
+      ]
+     }
+    },
+    {
+     "action": "politics.decree",
+     "params": {
+      "title": "trial",
+      "ops": [
+       {
+        "op": "set_policy",
+        "policy": "down_payment",
+        "value": 0.4
+       },
+       {
+        "op": "set_policy",
+        "policy": "debt_service_limit",
+        "value": 0.3
+       }
+      ]
+     },
+     "after": 24
+    }
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "id": "boom",
+   "about": "real house prices over the two easy years",
+   "branch": "bust",
+   "figure": "economy.housing.real_index",
+   "unit": "percent",
+   "take": {
+    "how": "change",
+    "from": 0,
+    "to": 24
+   },
+   "record": {
+    "about": "Spain, January 2003 to January 2005, real prices",
+    "past": {
+     "case": "houses",
+     "series": "house_prices_spain",
+     "from": "2003-01",
+     "take": {
+      "how": "change",
+      "from": 0,
+      "to": 24
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  },
+  {
+   "id": "prices",
+   "about": "real house prices three years after the brake",
+   "branch": "bust",
+   "figure": "economy.housing.real_index",
+   "unit": "percent",
+   "take": {
+    "how": "change",
+    "from": 24,
+    "to": 60
+   },
+   "record": {
+    "about": "Spain, January 2008 to January 2011, real prices",
+    "past": {
+     "case": "houses",
+     "series": "house_prices_spain",
+     "from": "2008-01",
+     "take": {
+      "how": "change",
+      "from": 0,
+      "to": 36
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  },
+  {
+   "id": "jobs",
+   "about": "the rise of unemployment after the brake",
+   "branch": "bust",
+   "figure": "unemployment",
+   "unit": "points",
+   "take": {
+    "how": "rise",
+    "from": 24,
+    "to": 60
+   },
+   "record": {
+    "about": "Spain, yearly averages 2007 to 2010",
+    "past": {
+     "case": "houses",
+     "series": "unemployment",
+     "from": "2007-01",
+     "take": {
+      "how": "rise",
+      "from": 0,
+      "to": 36
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  }
+ ]
+}

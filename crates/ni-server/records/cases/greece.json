@@ -1,0 +1,174 @@
+{
+ "id": "greece",
+ "about": "A debt of 167% of GDP in a currency of others",
+ "start": 2008,
+ "warm": 2,
+ "months": 48,
+ "seeds": 2,
+ "settings": [
+  "asleep"
+ ],
+ "states": [
+  "GRC"
+ ],
+ "setup": [
+  {
+   "action": "god.debt",
+   "params": {
+    "share": 0.6,
+    "target": {
+     "states": [
+      "$state"
+     ]
+    },
+    "way": "impose"
+   },
+   "after": 1
+  }
+ ],
+ "branches": [
+  {
+   "id": "plain",
+   "name": "nothing is done"
+  },
+  {
+   "id": "placebo",
+   "name": "a new national holiday",
+   "steps": [
+    {
+     "action": "politics.decree",
+     "params": {
+      "title": "trial",
+      "ops": [
+       {
+        "op": "declaration",
+        "matter": "holiday",
+        "label": "holiday",
+        "on": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "austerity",
+   "name": "pensions and public pay cut",
+   "steps": [
+    {
+     "action": "god.policy",
+     "params": {
+      "policy": "pension_level",
+      "target": {
+       "states": [
+        "$state"
+       ]
+      },
+      "value": 0.3
+     }
+    },
+    {
+     "action": "god.policy",
+     "params": {
+      "policy": "public_wages",
+      "target": {
+       "states": [
+        "$state"
+       ]
+      },
+      "value": 0.75
+     }
+    }
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "id": "yield",
+   "about": "the highest yield of government bonds",
+   "branch": "austerity",
+   "figure": "bond_yield",
+   "unit": "points",
+   "take": {
+    "how": "highest",
+    "from": 0,
+    "to": 48
+   },
+   "record": {
+    "about": "Greece 2010 to 2013",
+    "past": {
+     "case": "greece",
+     "series": "bond_yield",
+     "from": "2010-01",
+     "take": {
+      "how": "highest",
+      "from": 0,
+      "to": 47
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  },
+  {
+   "id": "output",
+   "about": "the worst year of growth",
+   "branch": "austerity",
+   "figure": "growth",
+   "unit": "points",
+   "take": {
+    "how": "lowest",
+    "from": 0,
+    "to": 48
+   },
+   "record": {
+    "about": "Greece, yearly growth 2010 to 2013",
+    "past": {
+     "case": "greece",
+     "series": "growth",
+     "from": "2010-01",
+     "take": {
+      "how": "lowest",
+      "from": 0,
+      "to": 36
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  },
+  {
+   "id": "jobs",
+   "about": "the rise of unemployment",
+   "branch": "austerity",
+   "figure": "unemployment",
+   "unit": "points",
+   "take": {
+    "how": "rise",
+    "from": 0,
+    "to": 48
+   },
+   "record": {
+    "about": "Greece 2010 to 2013",
+    "past": {
+     "case": "greece",
+     "series": "unemployment",
+     "from": "2010-01",
+     "take": {
+      "how": "rise",
+      "from": 0,
+      "to": 47
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  }
+ ]
+}

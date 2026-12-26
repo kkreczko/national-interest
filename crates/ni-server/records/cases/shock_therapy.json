@@ -1,0 +1,339 @@
+{
+ "id": "shock_therapy",
+ "about": "State firms, capped prices and printed money, then everything freed at once",
+ "start": 2027,
+ "warm": 18,
+ "months": 36,
+ "seeds": 2,
+ "settings": [
+  "asleep"
+ ],
+ "states": [
+  "POL",
+  "HUN"
+ ],
+ "setup": [
+  {
+   "action": "god.ownership",
+   "params": {
+    "owner": "state",
+    "what": "firms",
+    "target": {
+     "states": [
+      "$state"
+     ]
+    }
+   }
+  },
+  {
+   "action": "god.policy",
+   "params": {
+    "policy": "cb_independence",
+    "target": {
+     "states": [
+      "$state"
+     ]
+    },
+    "value": 0.0
+   }
+  },
+  {
+   "action": "god.policy",
+   "params": {
+    "policy": "business_regulation",
+    "target": {
+     "states": [
+      "$state"
+     ]
+    },
+    "value": 1.0
+   }
+  },
+  {
+   "action": "politics.decree",
+   "params": {
+    "title": "trial",
+    "ops": [
+     {
+      "op": "price_control",
+      "good": "processed_food",
+      "max_price": 0.8
+     },
+     {
+      "op": "price_control",
+      "good": "meat_dairy",
+      "max_price": 0.8
+     },
+     {
+      "op": "price_control",
+      "good": "motor_fuels",
+      "max_price": 0.8
+     },
+     {
+      "op": "price_control",
+      "good": "electricity",
+      "max_price": 0.8
+     },
+     {
+      "op": "price_control",
+      "good": "housing",
+      "max_price": 0.8
+     },
+     {
+      "op": "price_control",
+      "good": "cereals",
+      "max_price": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "action": "economy.print_money",
+   "params": {
+    "amount": 0.03
+   },
+   "every": 1,
+   "times": 18
+  },
+  {
+   "action": "economy.set_rate",
+   "params": {
+    "rate": 0.0
+   },
+   "every": 11,
+   "times": 2
+  }
+ ],
+ "branches": [
+  {
+   "id": "plain",
+   "name": "nothing is done"
+  },
+  {
+   "id": "placebo",
+   "name": "a new national holiday",
+   "steps": [
+    {
+     "action": "politics.decree",
+     "params": {
+      "title": "trial",
+      "ops": [
+       {
+        "op": "declaration",
+        "matter": "holiday",
+        "label": "holiday",
+        "on": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "shock",
+   "name": "prices freed, firms sold, bank independent",
+   "steps": [
+    {
+     "action": "politics.decree",
+     "params": {
+      "title": "trial",
+      "ops": [
+       {
+        "op": "price_control",
+        "good": "processed_food",
+        "max_price": null
+       },
+       {
+        "op": "price_control",
+        "good": "meat_dairy",
+        "max_price": null
+       },
+       {
+        "op": "price_control",
+        "good": "motor_fuels",
+        "max_price": null
+       },
+       {
+        "op": "price_control",
+        "good": "electricity",
+        "max_price": null
+       },
+       {
+        "op": "price_control",
+        "good": "housing",
+        "max_price": null
+       },
+       {
+        "op": "price_control",
+        "good": "cereals",
+        "max_price": null
+       }
+      ]
+     }
+    },
+    {
+     "action": "god.ownership",
+     "params": {
+      "owner": "private",
+      "paid": 0.0,
+      "what": "firms",
+      "target": {
+       "states": [
+        "$state"
+       ]
+      }
+     }
+    },
+    {
+     "action": "god.policy",
+     "params": {
+      "policy": "cb_independence",
+      "target": {
+       "states": [
+        "$state"
+       ]
+      },
+      "value": 0.9
+     }
+    },
+    {
+     "action": "god.policy",
+     "params": {
+      "policy": "business_regulation",
+      "target": {
+       "states": [
+        "$state"
+       ]
+      },
+      "value": 0.35
+     }
+    },
+    {
+     "action": "economy.set_rate",
+     "params": {
+      "free": true,
+      "rate": 0.0
+     }
+    }
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "id": "inflation",
+   "about": "the highest inflation of the first year",
+   "branch": "shock",
+   "figure": "inflation",
+   "unit": "points",
+   "take": {
+    "how": "highest",
+    "from": 0,
+    "to": 12
+   },
+   "record": {
+    "about": "Poland 1990",
+    "past": {
+     "case": "poland",
+     "series": "inflation",
+     "from": "1990-01",
+     "take": {
+      "how": "highest",
+      "from": 0,
+      "to": 11
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  },
+  {
+   "id": "later",
+   "about": "inflation after two years",
+   "branch": "shock",
+   "figure": "inflation",
+   "unit": "points",
+   "take": {
+    "how": "at",
+    "from": 0,
+    "to": 24
+   },
+   "record": {
+    "about": "Poland in January 1992",
+    "past": {
+     "case": "poland",
+     "series": "inflation",
+     "from": "1992-01",
+     "take": {
+      "how": "at",
+      "from": 0,
+      "to": 0
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  },
+  {
+   "id": "output",
+   "about": "growth over the second year",
+   "branch": "shock",
+   "figure": "growth",
+   "unit": "points",
+   "take": {
+    "how": "at",
+    "from": 0,
+    "to": 24
+   },
+   "record": {
+    "about": "Poland 1991",
+    "past": {
+     "case": "poland",
+     "series": "growth",
+     "from": "1991-01",
+     "take": {
+      "how": "at",
+      "from": 0,
+      "to": 0
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  },
+  {
+   "id": "jobs",
+   "about": "unemployment after two years",
+   "branch": "shock",
+   "figure": "unemployment",
+   "unit": "points",
+   "take": {
+    "how": "at",
+    "from": 0,
+    "to": 24
+   },
+   "record": {
+    "about": "Poland, average of 1992",
+    "past": {
+     "case": "poland",
+     "series": "unemployment",
+     "from": "1992-01",
+     "take": {
+      "how": "at",
+      "from": 0,
+      "to": 0
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  }
+ ]
+}

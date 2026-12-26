@@ -1,0 +1,194 @@
+{
+ "id": "sterling",
+ "about": "A fixed rate a third too strong is left",
+ "start": 2027,
+ "warm": 8,
+ "months": 24,
+ "seeds": 2,
+ "settings": [
+  "asleep"
+ ],
+ "states": [
+  "SWE",
+  "HUN"
+ ],
+ "setup": [
+  {
+   "action": "god.currency",
+   "params": {
+    "change": 0.35,
+    "target": {
+     "states": [
+      "$state"
+     ]
+    }
+   }
+  },
+  {
+   "action": "economy.currency_regime",
+   "params": {
+    "anchor": "EUR",
+    "regime": "peg"
+   },
+   "after": 2
+  }
+ ],
+ "branches": [
+  {
+   "id": "plain",
+   "name": "nothing is done"
+  },
+  {
+   "id": "placebo",
+   "name": "a new national holiday",
+   "steps": [
+    {
+     "action": "politics.decree",
+     "params": {
+      "title": "trial",
+      "ops": [
+       {
+        "op": "declaration",
+        "matter": "holiday",
+        "label": "holiday",
+        "on": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "float",
+   "name": "the currency floats",
+   "steps": [
+    {
+     "action": "economy.currency_regime",
+     "params": {
+      "regime": "float"
+     }
+    }
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "id": "currency",
+   "about": "the currency against its old anchor after half a year",
+   "branch": "float",
+   "figure": "fx",
+   "unit": "percent",
+   "take": {
+    "how": "change",
+    "from": 0,
+    "to": 6
+   },
+   "record": {
+    "about": "the pound against the mark from August 1992",
+    "past": {
+     "case": "sterling",
+     "series": "mark",
+     "from": "1992-08",
+     "take": {
+      "how": "change",
+      "from": 0,
+      "to": 6
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   },
+   "against": "plain"
+  },
+  {
+   "id": "rate",
+   "about": "the policy rate after half a year",
+   "branch": "float",
+   "figure": "policy_rate",
+   "unit": "points",
+   "take": {
+    "how": "change",
+    "from": 0,
+    "to": 6
+   },
+   "record": {
+    "about": "United Kingdom from August 1992",
+    "past": {
+     "case": "sterling",
+     "series": "policy_rate",
+     "from": "1992-08",
+     "take": {
+      "how": "change",
+      "from": 0,
+      "to": 6
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  },
+  {
+   "id": "jobs",
+   "about": "unemployment two years later",
+   "branch": "float",
+   "figure": "unemployment",
+   "unit": "points",
+   "take": {
+    "how": "change",
+    "from": 0,
+    "to": 24
+   },
+   "record": {
+    "about": "United Kingdom, yearly average of 1993 to that of 1995",
+    "past": {
+     "case": "sterling",
+     "series": "unemployment",
+     "from": "1993-01",
+     "take": {
+      "how": "change",
+      "from": 0,
+      "to": 24
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  },
+  {
+   "id": "inflation",
+   "about": "inflation a year later",
+   "branch": "float",
+   "figure": "inflation",
+   "unit": "points",
+   "take": {
+    "how": "change",
+    "from": 0,
+    "to": 12
+   },
+   "record": {
+    "about": "United Kingdom from August 1992",
+    "past": {
+     "case": "sterling",
+     "series": "inflation",
+     "from": "1992-08",
+     "take": {
+      "how": "change",
+      "from": 0,
+      "to": 12
+     }
+    }
+   },
+   "tolerance": {
+    "points": 0.024,
+    "why": "the record is near zero, where a multiple says nothing; 2.4 points is twice the root mean square of the change of US inflation over twelve months in the calm years 2010 to 2019 (1.2 points, computed from the same series)"
+   },
+   "steady": true
+  }
+ ]
+}

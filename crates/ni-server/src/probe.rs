@@ -20,13 +20,13 @@ fn flatten(path: &str, v: &Value, depth: usize, out: &mut Figures) {
 
 pub fn positional(key: &str) -> bool { key.as_bytes().windows(2).any(|w| w[0] == b'[' && w[1].is_ascii_digit()) }
 
-fn core(e: &Engine, c: CountryId) -> Figures {
+pub fn core(e: &Engine, c: CountryId) -> Figures {
     let x = e.world.country(c);
     let m = &x.econ.m;
     let g = m.gdp.max(1e-9);
     let k = &x.econ.x;
     [("core.expected_inflation", k.expected), ("core.credibility", k.cur.credibility), ("core.loan_rate", m.loan_rate), ("core.currency_gap", k.cur.gap), ("core.run_on_the_currency", k.cur.threat), ("core.reserves_in_months", ni_economy::money::months_of_imports(x)), ("core.bank_panic", k.panic), ("core.bank_trust", k.trust_bank), ("core.credit", k.credit), ("core.bank_capital", cushion(x)), ("core.central_bank_bonds", k.bonds.central / g), ("core.printed", k.printed / g), ("core.market_access", k.funding), ("core.in_default", f64::from(k.default_months > 0)), ("core.real_exchange_rate", (m.cpi / k.ext_value.max(1e-12)).ln()), ("core.money", ni_economy::money::deposits(x) / g), ("core.empty_shelves", emptiness(x)),
-        ("core.real_gdp", m.gdp_real), ("core.prices", m.cpi), ("core.unemployment", m.unemployment), ("core.real_wage", m.wage / m.cpi.max(1e-9)), ("core.debt_to_gdp", m.debt / g), ("core.balance_to_gdp", (m.revenue - m.spending) / g),
+        ("core.real_gdp", m.gdp_real), ("core.prices", m.cpi), ("core.unemployment", m.unemployment), ("core.real_wage", m.wage / m.cpi.max(1e-9)), ("core.debt_to_gdp", m.debt / g), ("core.balance_to_gdp", (m.revenue - m.spending) / g), ("core.real_revenue", m.revenue / m.cpi.max(1e-9)), ("core.real_spending", m.spending / m.cpi.max(1e-9)), ("core.real_deposits", ni_economy::money::deposits(x) / m.cpi.max(1e-9)), ("core.real_loans", x.econ.loans / m.cpi.max(1e-9)), ("core.exports_to_gdp", m.exports / g), ("core.imports_to_gdp", m.imports / g),
         ("core.inequality", m.gini), ("core.shadow_economy", m.shadow_share), ("core.population", x.population()), ("core.health", x.society.health), ("core.education", x.society.education), ("core.crime", x.society.crime),
         ("core.mood", x.society.mood), ("core.trust", x.society.trust), ("core.cohesion", x.society.cohesion), ("core.strikes", x.society.strikes), ("core.approval", x.politics.approval), ("core.stability", x.politics.stability),
         ("core.legitimacy", x.politics.legitimacy), ("core.unrest", x.regions.iter().map(|r| r.unrest * r.pop.total()).sum::<f64>() / x.population().max(1e-9))].into_iter().map(|(k, v)| (k.to_string(), v)).collect()
@@ -45,9 +45,10 @@ pub fn pick(e: &Engine, c: CountryId, keys: &[String]) -> Figures {
     let x = &e.world.country(c).econ;
     for k in keys.iter().filter(|k| k.starts_with("good.")) {
         let Some((g, what)) = k[5..].split_once('.').and_then(|(g, w)| Some((e.data.find_good(g)?.i(), w))) else { continue };
-        let v = match what { "price" => x.price[g], "import_share" => x.x.mu[g], _ => continue };
+        let v = match what { "price" => x.price[g], "import_share" => x.x.mu[g], "unmet" => 1.0 - x.x.fill[g].clamp(0.0, 1.0), _ => continue };
         all.insert(k.clone(), v);
     }
+    for k in keys.iter().filter(|k| k.starts_with("world.price.")) { if let Some(v) = e.data.find_good(&k[12..]).and_then(|g| e.world.trade.world_price.get(g.i())) { all.insert(k.clone(), *v); } }
     keys.iter().map(|k| (k.clone(), all.get(k).copied().unwrap_or(0.0))).collect()
 }
 

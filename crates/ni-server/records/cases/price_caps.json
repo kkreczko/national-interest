@@ -1,0 +1,148 @@
+{
+ "id": "price_caps",
+ "about": "Food and rents held below the price of the market",
+ "start": 2027,
+ "warm": 3,
+ "months": 24,
+ "seeds": 2,
+ "settings": [
+  "asleep"
+ ],
+ "states": [
+  "ITA",
+  "KOR",
+  "ESP"
+ ],
+ "setup": [],
+ "branches": [
+  {
+   "id": "plain",
+   "name": "nothing is done"
+  },
+  {
+   "id": "placebo",
+   "name": "a new national holiday",
+   "steps": [
+    {
+     "action": "politics.decree",
+     "params": {
+      "title": "trial",
+      "ops": [
+       {
+        "op": "declaration",
+        "matter": "holiday",
+        "label": "holiday",
+        "on": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "food",
+   "name": "food held at 40% of its price",
+   "steps": [
+    {
+     "action": "politics.decree",
+     "params": {
+      "title": "trial",
+      "ops": [
+       {
+        "op": "price_control",
+        "good": "cereals",
+        "max_price": 0.4
+       },
+       {
+        "op": "price_control",
+        "good": "processed_food",
+        "max_price": 0.4
+       },
+       {
+        "op": "price_control",
+        "good": "meat_dairy",
+        "max_price": 0.4
+       },
+       {
+        "op": "price_control",
+        "good": "fruit_veg",
+        "max_price": 0.4
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "rent",
+   "name": "rents held at 70%",
+   "steps": [
+    {
+     "action": "politics.decree",
+     "params": {
+      "title": "trial",
+      "ops": [
+       {
+        "op": "price_control",
+        "good": "housing",
+        "max_price": 0.7
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "id": "shelves",
+   "about": "food that buyers do not find",
+   "branch": "food",
+   "figure": "good.processed_food.unmet",
+   "unit": "level",
+   "take": {
+    "how": "highest",
+    "from": 0,
+    "to": 24
+   },
+   "record": {
+    "about": "Venezuela, scarcity index of the central bank: 16.3% in December 2012, 28.0% in January 2014",
+    "source": "Economic Commission for Latin America and the Caribbean, Economic Survey 2014, Venezuela",
+    "address": "https://repositorio.cepal.org/bitstream/handle/11362/37033/Venezuela_en.pdf",
+    "read": "source",
+    "fetched": "2026-12-26",
+    "low": 0.28,
+    "high": 0.28
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  },
+  {
+   "id": "flats",
+   "about": "demand for rented flats that is not met",
+   "branch": "rent",
+   "figure": "good.housing.unmet",
+   "unit": "level",
+   "take": {
+    "how": "highest",
+    "from": 0,
+    "to": 24
+   },
+   "record": {
+    "about": "San Francisco after 1994: owners under rent control cut the supply of rented flats by 15%",
+    "source": "Diamond, McQuade, Qian, American Economic Review 109(9), 2019, abstract",
+    "address": "https://www.aeaweb.org/articles?id=10.1257/aer.20181289",
+    "read": "source",
+    "fetched": "2026-12-26",
+    "low": 0.15,
+    "high": 0.15
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  }
+ ]
+}

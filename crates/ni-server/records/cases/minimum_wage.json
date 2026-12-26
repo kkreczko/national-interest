@@ -1,0 +1,105 @@
+{
+ "id": "minimum_wage",
+ "about": "The floor of Brazil from 34% to 60% of the median wage",
+ "start": 2027,
+ "warm": 3,
+ "months": 36,
+ "seeds": 2,
+ "settings": [
+  "asleep"
+ ],
+ "states": [
+  "BRA"
+ ],
+ "setup": [],
+ "branches": [
+  {
+   "id": "plain",
+   "name": "nothing is done"
+  },
+  {
+   "id": "placebo",
+   "name": "a new national holiday",
+   "steps": [
+    {
+     "action": "politics.decree",
+     "params": {
+      "title": "trial",
+      "ops": [
+       {
+        "op": "declaration",
+        "matter": "holiday",
+        "label": "holiday",
+        "on": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "low",
+   "name": "24% of the average wage",
+   "steps": [
+    {
+     "action": "god.policy",
+     "params": {
+      "policy": "minimum_wage",
+      "target": {
+       "states": [
+        "$state"
+       ]
+      },
+      "value": 0.24
+     }
+    }
+   ]
+  },
+  {
+   "id": "high",
+   "name": "42% of the average wage",
+   "steps": [
+    {
+     "action": "god.policy",
+     "params": {
+      "policy": "minimum_wage",
+      "target": {
+       "states": [
+        "$state"
+       ]
+      },
+      "value": 0.42
+     }
+    }
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "id": "spread",
+   "about": "inequality of incomes",
+   "branch": "high",
+   "figure": "gini",
+   "unit": "points",
+   "take": {
+    "how": "change",
+    "from": 0,
+    "to": 36
+   },
+   "record": {
+    "about": "Brazil 1996 to 2012: the floor took 8.6 log points off a variance of log wages of 70.9, which is 2.5 points of Gini if wages are lognormal",
+    "source": "Engbom, Moser, Earnings Inequality and the Minimum Wage: Evidence from Brazil, 2022",
+    "address": "https://business.columbia.edu/sites/default/files-efs/pubfiles/19255/earnings_inequality_minimum_wage.pdf",
+    "read": "source",
+    "fetched": "2026-12-26",
+    "low": -0.025,
+    "high": -0.025
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record; the ratios to the median became ratios to the average on the same assumption"
+   },
+   "against": "low"
+  }
+ ]
+}

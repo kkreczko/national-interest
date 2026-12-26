@@ -1,0 +1,204 @@
+{
+ "id": "laffer",
+ "about": "Every tax on labour raised by half, doubled and tripled",
+ "start": 2027,
+ "warm": 3,
+ "months": 36,
+ "seeds": 2,
+ "settings": [
+  "asleep"
+ ],
+ "states": [
+  "DEU",
+  "FRA",
+  "ESP"
+ ],
+ "setup": [],
+ "branches": [
+  {
+   "id": "plain",
+   "name": "nothing is done"
+  },
+  {
+   "id": "placebo",
+   "name": "a new national holiday",
+   "steps": [
+    {
+     "action": "politics.decree",
+     "params": {
+      "title": "trial",
+      "ops": [
+       {
+        "op": "declaration",
+        "matter": "holiday",
+        "label": "holiday",
+        "on": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "half",
+   "name": "half as much again",
+   "steps": [
+    {
+     "action": "god.policy",
+     "params": {
+      "policy": "income_tax_low",
+      "target": {
+       "states": [
+        "$state"
+       ]
+      }
+     },
+     "scale": 1.5
+    },
+    {
+     "action": "god.policy",
+     "params": {
+      "policy": "income_tax_mid",
+      "target": {
+       "states": [
+        "$state"
+       ]
+      }
+     },
+     "scale": 1.5
+    },
+    {
+     "action": "god.policy",
+     "params": {
+      "policy": "income_tax_high",
+      "target": {
+       "states": [
+        "$state"
+       ]
+      }
+     },
+     "scale": 1.5
+    },
+    {
+     "action": "god.policy",
+     "params": {
+      "policy": "social_contributions",
+      "target": {
+       "states": [
+        "$state"
+       ]
+      }
+     },
+     "scale": 1.5
+    }
+   ]
+  },
+  {
+   "id": "double",
+   "name": "doubled",
+   "steps": [
+    {
+     "action": "god.policy",
+     "params": {
+      "policy": "income_tax_low",
+      "target": {
+       "states": [
+        "$state"
+       ]
+      }
+     },
+     "scale": 2.0
+    },
+    {
+     "action": "god.policy",
+     "params": {
+      "policy": "income_tax_mid",
+      "target": {
+       "states": [
+        "$state"
+       ]
+      }
+     },
+     "scale": 2.0
+    },
+    {
+     "action": "god.policy",
+     "params": {
+      "policy": "income_tax_high",
+      "target": {
+       "states": [
+        "$state"
+       ]
+      }
+     },
+     "scale": 2.0
+    },
+    {
+     "action": "god.policy",
+     "params": {
+      "policy": "social_contributions",
+      "target": {
+       "states": [
+        "$state"
+       ]
+      }
+     },
+     "scale": 2.0
+    }
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "id": "most",
+   "about": "real revenue when labour taxes are doubled",
+   "branch": "double",
+   "figure": "core.real_revenue",
+   "unit": "percent",
+   "take": {
+    "how": "change",
+    "from": 0,
+    "to": 36
+   },
+   "record": {
+    "about": "the most that labour taxes can add to all revenue, at the peak: Germany 14.9%, Spain 10.3%, France 4.6%; beyond the peak it is less",
+    "source": "Trabandt, Uhlig, How Do Laffer Curves Differ Across Countries?, Federal Reserve IFDP 1048, 2012, table 5",
+    "address": "https://www.federalreserve.gov/pubs/ifdp/2012/1048/ifdp1048.pdf",
+    "read": "source",
+    "fetched": "2026-12-26",
+    "high": 0.149
+   },
+   "tolerance": {
+    "why": "the record is itself a range or a limit"
+   },
+   "against": "plain",
+   "steady": true
+  },
+  {
+   "id": "output",
+   "about": "output when labour taxes are doubled",
+   "branch": "double",
+   "figure": "core.real_gdp",
+   "unit": "percent",
+   "take": {
+    "how": "change",
+    "from": 0,
+    "to": 36
+   },
+   "record": {
+    "about": "output lost on the way to the peak: Germany 22.0%, Spain 19.3%, France 14.2%, in the long run",
+    "source": "Trabandt, Uhlig, How Do Laffer Curves Differ Across Countries?, Federal Reserve IFDP 1048, 2012, table 6",
+    "address": "https://www.federalreserve.gov/pubs/ifdp/2012/1048/ifdp1048.pdf",
+    "read": "source",
+    "fetched": "2026-12-26",
+    "low": -0.22,
+    "high": -0.142
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record; the record is a long run and three years are not"
+   },
+   "against": "plain"
+  }
+ ]
+}

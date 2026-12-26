@@ -1,0 +1,198 @@
+{
+ "id": "argentina",
+ "about": "A currency board under a growing debt",
+ "start": 2000,
+ "warm": 1,
+ "months": 60,
+ "seeds": 2,
+ "settings": [
+  "asleep"
+ ],
+ "states": [
+  "ARG"
+ ],
+ "setup": [],
+ "branches": [
+  {
+   "id": "plain",
+   "name": "nothing is done"
+  },
+  {
+   "id": "placebo",
+   "name": "a new national holiday",
+   "steps": [
+    {
+     "action": "politics.decree",
+     "params": {
+      "title": "trial",
+      "ops": [
+       {
+        "op": "declaration",
+        "matter": "holiday",
+        "label": "holiday",
+        "on": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "debt",
+   "name": "debt raised by 30% of GDP",
+   "steps": [
+    {
+     "action": "god.debt",
+     "params": {
+      "share": 0.3,
+      "target": {
+       "states": [
+        "$state"
+       ]
+      },
+      "way": "impose"
+     }
+    }
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "id": "dollar",
+   "about": "the dearest dollar within five years",
+   "branch": "debt",
+   "figure": "fx",
+   "unit": "percent",
+   "take": {
+    "how": "rise",
+    "from": 0,
+    "to": 60
+   },
+   "record": {
+    "about": "the dollar from December 2001 within a year",
+    "past": {
+     "case": "argentina",
+     "series": "dollar",
+     "from": "2001-12",
+     "take": {
+      "how": "rise",
+      "from": 0,
+      "to": 12
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  },
+  {
+   "id": "output",
+   "about": "the worst year of growth",
+   "branch": "debt",
+   "figure": "growth",
+   "unit": "points",
+   "take": {
+    "how": "lowest",
+    "from": 0,
+    "to": 60
+   },
+   "record": {
+    "about": "Argentina, yearly growth 1998 to 2003",
+    "past": {
+     "case": "argentina",
+     "series": "growth",
+     "from": "1998-01",
+     "take": {
+      "how": "lowest",
+      "from": 0,
+      "to": 60
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  },
+  {
+   "id": "jobs",
+   "about": "the rise of unemployment",
+   "branch": "debt",
+   "figure": "unemployment",
+   "unit": "points",
+   "take": {
+    "how": "rise",
+    "from": 0,
+    "to": 60
+   },
+   "record": {
+    "about": "Argentina, yearly averages from 2000",
+    "past": {
+     "case": "argentina",
+     "series": "unemployment",
+     "from": "2000-01",
+     "take": {
+      "how": "rise",
+      "from": 0,
+      "to": 36
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  },
+  {
+   "id": "deposits",
+   "about": "real deposits of the banks",
+   "branch": "debt",
+   "figure": "core.real_deposits",
+   "unit": "percent",
+   "take": {
+    "how": "fall",
+    "from": 0,
+    "to": 60
+   },
+   "record": {
+    "about": "deposits fell by 23% within 2001, before the banks were closed",
+    "source": "Yale Program on Financial Stability, Argentina: National Bank Holidays, 2001 (a case study that cites the Economist Intelligence Unit)",
+    "address": "https://newbagehot.yale.edu/docs/argentina-national-bank-holidays-2001",
+    "read": "source",
+    "fetched": "2026-12-26",
+    "low": -0.23,
+    "high": -0.23
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   }
+  },
+  {
+   "id": "default",
+   "about": "the state stops paying its debt",
+   "branch": "debt",
+   "figure": "core.in_default",
+   "unit": "level",
+   "take": {
+    "how": "highest",
+    "from": 0,
+    "to": 60
+   },
+   "record": {
+    "about": "Argentina stopped paying in December 2001, the largest default until then",
+    "source": "Congressional Research Service, Argentina's Defaulted Sovereign Debt (R41029), 2013",
+    "address": "https://www.everycrsreport.com/files/20130206_R41029_9cac5d244d1938809ec63dbfcc24b03a314475c9.html",
+    "read": "source",
+    "fetched": "2026-12-26",
+    "low": 1,
+    "high": 1
+   },
+   "tolerance": {
+    "points": 0,
+    "why": "it happened or it did not"
+   }
+  }
+ ]
+}

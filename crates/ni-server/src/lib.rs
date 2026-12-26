@@ -7,6 +7,7 @@ pub mod lesson;
 pub mod net;
 pub mod probe;
 pub mod programme;
+pub mod records;
 pub mod scenario;
 pub mod views;
 

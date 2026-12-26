@@ -1,0 +1,129 @@
+{
+ "id": "banks_2008",
+ "about": "Banks lose their capital and the state puts in 3% of GDP",
+ "start": 2008,
+ "warm": 8,
+ "months": 24,
+ "seeds": 2,
+ "settings": [
+  "asleep"
+ ],
+ "states": [
+  "USA",
+  "GBR"
+ ],
+ "setup": [
+  {
+   "action": "god.bank",
+   "params": {
+    "loss": 1.0,
+    "target": {
+     "states": [
+      "$state"
+     ]
+    }
+   },
+   "after": 7
+  }
+ ],
+ "branches": [
+  {
+   "id": "plain",
+   "name": "nothing is done"
+  },
+  {
+   "id": "placebo",
+   "name": "a new national holiday",
+   "steps": [
+    {
+     "action": "politics.decree",
+     "params": {
+      "title": "trial",
+      "ops": [
+       {
+        "op": "declaration",
+        "matter": "holiday",
+        "label": "holiday",
+        "on": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "rescue",
+   "name": "banks get 3% of GDP",
+   "steps": [
+    {
+     "action": "economy.rescue_bank",
+     "params": {
+      "amount": 0.03
+     }
+    }
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "id": "jobs",
+   "about": "the rise of unemployment within two years",
+   "branch": "rescue",
+   "figure": "unemployment",
+   "unit": "points",
+   "take": {
+    "how": "rise",
+    "from": 0,
+    "to": 24
+   },
+   "record": {
+    "about": "United States from August 2008, when the state also stepped in",
+    "past": {
+     "case": "banks",
+     "series": "unemployment",
+     "from": "2008-08",
+     "take": {
+      "how": "rise",
+      "from": 0,
+      "to": 24
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   },
+   "steady": true
+  },
+  {
+   "id": "output",
+   "about": "the worst year of growth",
+   "branch": "rescue",
+   "figure": "growth",
+   "unit": "points",
+   "take": {
+    "how": "lowest",
+    "from": 0,
+    "to": 24
+   },
+   "record": {
+    "about": "United States, yearly growth 2008 to 2010",
+    "past": {
+     "case": "banks",
+     "series": "growth",
+     "from": "2008-01",
+     "take": {
+      "how": "lowest",
+      "from": 0,
+      "to": 24
+     }
+    }
+   },
+   "tolerance": {
+    "times": 2,
+    "why": "one rule for every episode: half to double the record, because one episode is one draw and the prepared world is not the country of the record"
+   },
+   "steady": true
+  }
+ ]
+}

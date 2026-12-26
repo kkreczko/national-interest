@@ -235,7 +235,7 @@ pub fn csv(r: &Report) -> String {
     } } } }
     s
 }
-fn again(n: u32) -> u64 { u64::from(n) * 0x9E37_79B9 + 17 }
+pub fn again(n: u32) -> u64 { u64::from(n) * 0x9E37_79B9 + 17 }
 fn sweep(p: &Plan, start: Date, make: impl Fn(usize, u32) -> Result<(Engine, Option<Running>, Vec<String>), String>, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> {
     let months = p.years * 12;
     let total = months * p.runs * p.branches.len() as u32;
