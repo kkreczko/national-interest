@@ -59,6 +59,8 @@
  "call.offer.contract_sell": "{from} wants to sell you goods: {good}. The contract runs for {months} months at {share}% of the world price.",
  "call.offer.land_ask": "{from} asks you to hand over a region: {region}.",
  "call.offer.land_give": "{from} wants to hand a region over to you: {region}.",
+ "call.offer.peace_alone": "{from} offers us a peace of our own. The terms: {what}. {lead}, who leads our side, would fight on without us and would remember it.",
+ "call.offer.peace_alone.title": "A separate peace: {from}",
  "call.offer.peace": "{from} wants to end the war. The terms: {what}.",
  "call.offer.peace.title": "A peace offer: {from}",
  "call.offer.swap": "{from} proposes an exchange of land: {region} for {other}.",
