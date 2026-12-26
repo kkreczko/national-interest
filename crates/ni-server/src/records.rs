@@ -210,8 +210,16 @@ impl Bench {
         store(&at, &b)?;
         Ok(b)
     }
+    pub fn starts(&self, setting: Option<Setting>) -> BTreeSet<i32> { self.left(setting).iter().map(|j| self.cases[j.case].start).collect() }
+    pub fn worlds(&self, setting: Option<Setting>) -> Result<Vec<(String, Setting, u64)>, String> {
+        self.cases.iter().flat_map(|c| c.settings.iter().filter(move |s| setting.is_none_or(|x| x == **s)).map(move |s| (c, *s))).map(|(c, s)| {
+            let (systems, brain) = systems(s)?;
+            Ok((c.id.clone(), s, Engine::load(self.source(c.start)?, systems, brain, &self.ready(c, s)?)?.fingerprint()))
+        }).collect()
+    }
     pub fn run(&self, setting: Option<Setting>, seconds: f64, hands: usize, say: impl Fn(String) + Sync) -> Result<usize, String> {
         let left = self.left(setting);
+        if self.starts(setting).len() > 1 { return Err("one process plays cases of one start of the game only".into()); }
         let began = Instant::now();
         let mut worlds: Vec<(usize, Setting)> = left.iter().map(|j| (j.case, j.setting)).collect();
         worlds.dedup();

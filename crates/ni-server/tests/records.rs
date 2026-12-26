@@ -2,7 +2,7 @@ use ni_core::prelude::*;
 use ni_server::records::{self, Bench, Read};
 use std::{collections::BTreeSet, path::Path};
 
-const CHEAP: [&str; 2] = ["tariffs", "banks_2008"];
+const CHEAP: [&str; 2] = ["tariffs", "oil"];
 
 #[test]
 fn every_record_names_a_source_that_is_in_the_book() {
