@@ -1,0 +1,50 @@
+| Case, line | World | Model: median (lowest to highest) | Due to the decision (chance) | Record | Accepted | Verdict |
+|---|---|---|---|---|---|---|
+| **argentina**, the dearest dollar within five years | asleep | +0.0% (+0.0% to +0.0%, n=2) | +0.0% (0.00%) | +267.9% | +134.0% to +535.9% | **fails**: the decision moves it the other way or not at all |
+| **argentina**, the worst year of growth | asleep | -1.2 pts (-1.3 pts to -1.1 pts, n=2) | -1.3 pts (0.13 pts) | -10.9 pts | -21.8 pts to -5.4 pts | **fails**: weaker than the band |
+| **argentina**, the rise of unemployment | asleep | +5.0 pts (+4.5 pts to +5.4 pts, n=2) | +2.3 pts (0.07 pts) | +4.6 pts | +2.3 pts to +9.2 pts | **passes** |
+| **argentina**, real deposits of the banks | asleep | +0.0% (+0.0% to +0.0%, n=2) | +4.6% (0.16%) | -23.0% | -46.0% to -11.5% | **fails**: the decision moves it the other way or not at all |
+| **argentina**, the state stops paying its debt | asleep | 0.000 (0.000 to 0.000, n=2) | 0.000 (0.0000) | 1.000 | 1.000 | **fails**: the decision moves it the other way or not at all |
+| **banks_2008**, the rise of unemployment within two years | asleep | +2.8 pts (+2.1 pts to +4.3 pts, n=4) | -3.0 pts (0.00 pts) | +3.9 pts | +2.0 pts to +7.8 pts | **passes** |
+| **banks_2008**, the worst year of growth | asleep | -0.7 pts (-2.3 pts to +0.0 pts, n=4) | +2.2 pts (0.00 pts) | -2.6 pts | -5.2 pts to -1.3 pts | **fails**: weaker than the band |
+| **banks_2008**, the rise of unemployment within two years | whole | +2.9 pts (+1.5 pts to +4.7 pts, n=4) | -3.1 pts (0.01 pts) | +3.9 pts | +2.0 pts to +7.8 pts | **passes** |
+| **banks_2008**, the worst year of growth | whole | -0.9 pts (-1.7 pts to +0.6 pts, n=4) | +2.8 pts (0.02 pts) | -2.6 pts | -5.2 pts to -1.3 pts | **fails**: weaker than the band |
+| **greece**, the highest yield of government bonds | asleep | +8.3 pts (+8.2 pts to +8.4 pts, n=2) | +0.4 pts (0.01 pts) | +29.2 pts | +14.6 pts to +58.5 pts | **fails**: weaker than the band |
+| **greece**, the worst year of growth | asleep | -1.5 pts (-1.6 pts to -1.3 pts, n=2) | -2.8 pts (0.11 pts) | -9.9 pts | -19.8 pts to -4.9 pts | **fails**: weaker than the band |
+| **greece**, the rise of unemployment | asleep | +6.9 pts (+6.6 pts to +7.2 pts, n=2) | +2.4 pts (0.11 pts) | +17.1 pts | +8.5 pts to +34.2 pts | **fails**: weaker than the band |
+| **housing_bust**, real house prices over the two easy years | asleep | +30.9% (+29.6% to +31.9%, n=4) | +21.5% (0.00%) | +29.8% | +14.9% to +59.6% | **passes** |
+| **housing_bust**, real house prices three years after the brake | asleep | -21.4% (-24.0% to -18.7%, n=4) | -32.4% (0.03%) | -17.6% | -35.2% to -8.8% | **passes** |
+| **housing_bust**, the rise of unemployment after the brake | asleep | +3.3 pts (+1.9 pts to +4.8 pts, n=4) | +3.7 pts (0.02 pts) | +11.6 pts | +5.8 pts to +23.3 pts | **fails**: weaker than the band |
+| **laffer**, real revenue at the highest taxes on labour | asleep | +17.5% (+15.9% to +21.3%, n=6) | +17.5% (0.00%) | at most +14.9% | at most +14.9% | **fails**: above the band |
+| **laffer**, output at the highest taxes on labour | asleep | -6.9% (-7.8% to -5.9%, n=6) | -6.9% (0.00%) | -22.0% to -14.2% | -44.0% to -7.1% | **fails**: weaker than the band |
+| **minimum_wage**, inequality of incomes | asleep | -0.4 pts (-0.8 pts to +0.0 pts, n=2) | -0.4 pts (0.01 pts) | -2.5 pts | -5.0 pts to -1.2 pts | **fails**: weaker than the band |
+| **oil**, the world price of crude after a year | asleep | ×1.56 (×1.54 to ×1.57, n=4) | ×1.66 (0.0000) | ×3.90 | ×1.95 to ×7.81 | **fails**: weaker than the band |
+| **oil**, the highest inflation within two years | asleep | +0.0 pts (+0.0 pts to +0.0 pts, n=4) | +1.6 pts (0.00 pts) | +4.5 pts | +2.3 pts to +9.1 pts | **fails**: weaker than the band |
+| **oil**, the rise of unemployment within two years | asleep | +4.0 pts (+2.3 pts to +7.1 pts, n=4) | +1.6 pts (0.01 pts) | +4.4 pts | +2.2 pts to +8.8 pts | **passes** |
+| **oil**, the world price of crude after a year | whole | ×1.58 (×1.58 to ×1.58, n=4) | ×1.67 (0.0000) | ×3.90 | ×1.95 to ×7.81 | **fails**: weaker than the band |
+| **oil**, the highest inflation within two years | whole | +0.5 pts (+0.0 pts to +1.5 pts, n=4) | +1.6 pts (0.03 pts) | +4.5 pts | +2.3 pts to +9.1 pts | **fails**: weaker than the band |
+| **oil**, the rise of unemployment within two years | whole | +4.0 pts (+1.9 pts to +6.0 pts, n=4) | +1.4 pts (0.08 pts) | +4.4 pts | +2.2 pts to +8.8 pts | **passes** |
+| **price_caps**, food that buyers do not find | asleep | 0.000 (0.000 to 0.000, n=6) | 0.000 (0.0000) | 0.280 | 0.140 to 0.560 | **fails**: the decision moves it the other way or not at all |
+| **price_caps**, demand for rented flats that is not met | asleep | 0.048 (0.001 to 0.065, n=6) | 0.048 (0.0000) | 0.150 | 0.075 to 0.300 | **fails**: weaker than the band |
+| **printing_money**, inflation a year after money for the budget | asleep | +5.3 pts (+4.7 pts to +6.5 pts, n=8) | +6.9 pts (0.00 pts) | +5.7 pts | +2.8 pts to +11.4 pts | **passes** |
+| **printing_money**, inflation a year after purchases of bonds | asleep | -0.4 pts (-0.8 pts to -0.1 pts, n=4) | +1.0 pts (0.00 pts) | -1.2 pts | -3.6 pts to +1.2 pts | **passes** |
+| **printing_money**, prices after a year of printing every month | asleep | ×1.35 (×1.31 to ×1.50, n=8) | ×1.30 (0.0000) | ×54.89 | ×27.44 to ×109.78 | **fails**: weaker than the band |
+| **printing_money**, inflation a year after money for the budget | whole | +5.2 pts (+4.6 pts to +7.8 pts, n=8) | +6.9 pts (0.00 pts) | +5.7 pts | +2.8 pts to +11.4 pts | **passes** |
+| **printing_money**, inflation a year after purchases of bonds | whole | -0.2 pts (-0.7 pts to +1.4 pts, n=4) | +1.1 pts (0.00 pts) | -1.2 pts | -3.6 pts to +1.2 pts | **passes** |
+| **printing_money**, prices after a year of printing every month | whole | ×1.36 (×1.31 to ×1.50, n=8) | ×1.29 (0.0000) | ×54.89 | ×27.44 to ×109.78 | **fails**: weaker than the band |
+| **shock_therapy**, the highest inflation of the first year | asleep | +35.4 pts (+33.5 pts to +37.4 pts, n=4) | +22.2 pts (0.00 pts) | +1366.7 pts | +683.3 pts to +2733.3 pts | **fails**: weaker than the band |
+| **shock_therapy**, inflation after two years | asleep | -9.1 pts (-12.9 pts to -5.8 pts, n=4) | -14.6 pts (0.01 pts) | +53.2 pts | +26.6 pts to +106.4 pts | **fails**: the decision moves it the other way or not at all |
+| **shock_therapy**, growth over the second year | asleep | -18.7 pts (-19.7 pts to -18.0 pts, n=4) | -20.5 pts (0.02 pts) | -7.0 pts | -14.0 pts to -3.5 pts | **fails**: stronger than the band |
+| **shock_therapy**, unemployment after two years | asleep | +20.0 pts (+18.9 pts to +21.1 pts, n=4) | +17.4 pts (0.00 pts) | +13.6 pts | +6.8 pts to +27.3 pts | **passes** |
+| **sterling**, the currency against its old anchor after half a year | asleep | +1.9% (+1.1% to +3.2%, n=4) | +1.9% (0.00%) | +13.2% | +6.6% to +26.4% | **fails**: weaker than the band |
+| **sterling**, the policy rate after half a year | asleep | -1.7 pts (-2.0 pts to -1.4 pts, n=4) | -2.3 pts (0.00 pts) | -4.0 pts | -8.0 pts to -2.0 pts | **fails**: weaker than the band |
+| **sterling**, unemployment two years later | asleep | +0.4 pts (-0.5 pts to +1.6 pts, n=4) | -3.6 pts (0.01 pts) | -1.7 pts | -3.3 pts to -0.8 pts | **fails**: weaker than the band |
+| **sterling**, inflation a year later | asleep | -3.9 pts (-4.1 pts to -3.8 pts, n=4) | +0.5 pts (0.00 pts) | -0.1 pts | -2.5 pts to +2.3 pts | **fails**: below the band |
+| **stopping_inflation**, inflation two years later | asleep | -12.2 pts (-12.8 pts to -11.9 pts, n=4) | -5.1 pts (0.00 pts) | -8.7 pts | -17.4 pts to -4.3 pts | **passes** |
+| **stopping_inflation**, the highest unemployment within two years | asleep | +10.7 pts (+9.5 pts to +12.2 pts, n=4) | +5.9 pts (0.01 pts) | +3.6 pts | +1.8 pts to +7.2 pts | **fails**: stronger than the band |
+| **tariffs**, the price of appliances after a year | asleep | +8.4% (+7.1% to +9.5%, n=4) | +5.2% (0.00%) | +7.2% | +3.6% to +14.4% | **passes** |
+| **tariffs**, the price of appliances after half a year | asleep | +6.6% (+6.1% to +7.1%, n=4) | +6.6% (0.00%) | +5.0% | +2.5% to +10.0% | **passes** |
+| **tariffs**, the price of appliances after a year | whole | +8.9% (+7.0% to +10.7%, n=4) | +6.7% (0.00%) | +7.2% | +3.6% to +14.4% | **passes** |
+| **tariffs**, the price of appliances after half a year | whole | +7.9% (+7.5% to +8.4%, n=4) | +7.9% (0.00%) | +5.0% | +2.5% to +10.0% | **passes** |
+
+fails: 29, passes: 17

@@ -1,0 +1,186 @@
+{
+  "argentina/default/asleep": {
+    "verdict": "fails",
+    "model": 0.0
+  },
+  "argentina/deposits/asleep": {
+    "verdict": "fails",
+    "model": 0.0
+  },
+  "argentina/dollar/asleep": {
+    "verdict": "fails",
+    "model": 0.0
+  },
+  "argentina/jobs/asleep": {
+    "verdict": "passes",
+    "model": 0.0496
+  },
+  "argentina/output/asleep": {
+    "verdict": "fails",
+    "model": -0.0122
+  },
+  "banks_2008/jobs/asleep": {
+    "verdict": "passes",
+    "model": 0.0276
+  },
+  "banks_2008/jobs/whole": {
+    "verdict": "passes",
+    "model": 0.0287
+  },
+  "banks_2008/output/asleep": {
+    "verdict": "fails",
+    "model": -0.0065
+  },
+  "banks_2008/output/whole": {
+    "verdict": "fails",
+    "model": -0.0093
+  },
+  "greece/jobs/asleep": {
+    "verdict": "fails",
+    "model": 0.0688
+  },
+  "greece/output/asleep": {
+    "verdict": "fails",
+    "model": -0.0146
+  },
+  "greece/yield/asleep": {
+    "verdict": "fails",
+    "model": 0.083
+  },
+  "housing_bust/boom/asleep": {
+    "verdict": "passes",
+    "model": 0.3087
+  },
+  "housing_bust/jobs/asleep": {
+    "verdict": "fails",
+    "model": 0.033
+  },
+  "housing_bust/prices/asleep": {
+    "verdict": "passes",
+    "model": -0.2136
+  },
+  "laffer/most/asleep": {
+    "verdict": "fails",
+    "model": 0.1753
+  },
+  "laffer/output/asleep": {
+    "verdict": "fails",
+    "model": -0.0689
+  },
+  "minimum_wage/spread/asleep": {
+    "verdict": "fails",
+    "model": -0.0039
+  },
+  "oil/crude/asleep": {
+    "verdict": "fails",
+    "model": 1.5571
+  },
+  "oil/crude/whole": {
+    "verdict": "fails",
+    "model": 1.5798
+  },
+  "oil/inflation/asleep": {
+    "verdict": "fails",
+    "model": 0.0
+  },
+  "oil/inflation/whole": {
+    "verdict": "fails",
+    "model": 0.0053
+  },
+  "oil/jobs/asleep": {
+    "verdict": "passes",
+    "model": 0.0399
+  },
+  "oil/jobs/whole": {
+    "verdict": "passes",
+    "model": 0.04
+  },
+  "price_caps/flats/asleep": {
+    "verdict": "fails",
+    "model": 0.0485
+  },
+  "price_caps/shelves/asleep": {
+    "verdict": "fails",
+    "model": 0.0
+  },
+  "printing_money/budget/asleep": {
+    "verdict": "passes",
+    "model": 0.053
+  },
+  "printing_money/budget/whole": {
+    "verdict": "passes",
+    "model": 0.0521
+  },
+  "printing_money/hyperinflation/asleep": {
+    "verdict": "fails",
+    "model": 1.3464
+  },
+  "printing_money/hyperinflation/whole": {
+    "verdict": "fails",
+    "model": 1.3615
+  },
+  "printing_money/purchases/asleep": {
+    "verdict": "passes",
+    "model": -0.0045
+  },
+  "printing_money/purchases/whole": {
+    "verdict": "passes",
+    "model": -0.002
+  },
+  "shock_therapy/inflation/asleep": {
+    "verdict": "fails",
+    "model": 0.354
+  },
+  "shock_therapy/jobs/asleep": {
+    "verdict": "passes",
+    "model": 0.1998
+  },
+  "shock_therapy/later/asleep": {
+    "verdict": "fails",
+    "model": -0.0913
+  },
+  "shock_therapy/output/asleep": {
+    "verdict": "fails",
+    "model": -0.1866
+  },
+  "sterling/currency/asleep": {
+    "verdict": "fails",
+    "model": 0.0186
+  },
+  "sterling/inflation/asleep": {
+    "verdict": "fails",
+    "model": -0.039
+  },
+  "sterling/jobs/asleep": {
+    "verdict": "fails",
+    "model": 0.0036
+  },
+  "sterling/rate/asleep": {
+    "verdict": "fails",
+    "model": -0.0169
+  },
+  "stopping_inflation/inflation/asleep": {
+    "verdict": "passes",
+    "model": -0.1224
+  },
+  "stopping_inflation/jobs/asleep": {
+    "verdict": "fails",
+    "model": 0.1071
+  },
+  "tariffs/machines/asleep": {
+    "verdict": "passes",
+    "model": 0.0838
+  },
+  "tariffs/machines/whole": {
+    "verdict": "passes",
+    "model": 0.0891
+  },
+  "tariffs/shops/asleep": {
+    "verdict": "passes",
+    "model": 0.0657
+  },
+  "tariffs/shops/whole": {
+    "verdict": "passes",
+    "model": 0.079
+  }
+}
