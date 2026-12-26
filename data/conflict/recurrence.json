@@ -1,0 +1,7 @@
+{
+ "source": "UCDP Conflict Termination 4-2024: civil conflicts 1946-2024, chance a year that the same conflict is active again, by how the episode ended and by years since; the curve floor + surge * exp(-years / decay) is fitted to the observed counts [returned, conflict-years at risk] in the bins of years 2-3, 4-6, 7-10, 11-15, 16-24",
+ "fading": {"floor": 0.02, "surge": 0.34, "decay": 2.7, "observed": [[82, 312], [28, 249], [11, 201], [3, 192], [8, 265]]},
+ "agreement": {"floor": 0.0, "surge": 0.15, "decay": 5.0, "observed": [[7, 67], [6, 80], [2, 86], [0, 100], [3, 147]]},
+ "government": {"floor": 0.0, "surge": 0.045, "decay": 15.0, "observed": [[8, 176], [7, 230], [9, 271], [6, 283], [7, 419]]},
+ "rebels": {"floor": 0.05, "surge": 0.2, "decay": 1.5, "observed": [[8, 60], [1, 70], [3, 88], [5, 90], [0, 126]]}
+}

@@ -15,8 +15,13 @@ pub struct History { pub movements: Vec<Past>, pub disputes: Vec<Old>, pub exclu
 pub struct Odds { pub constant: f64, pub weak: f64, pub poor: f64, pub people: f64, pub excluded: f64, pub sunni: f64 }
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct Model { pub insurgency: Odds, pub separatist: Odds, pub jihadist: Odds, pub cartel: Odds, pub unlisted: f64, pub selection: f64 }
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+pub struct Hazard { pub floor: f64, pub surge: f64, pub decay: f64 }
+impl Hazard { pub fn at(&self, years: f64) -> f64 { self.floor + self.surge * (-years / self.decay).exp() } }
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct Recurrence { pub fading: Hazard, pub agreement: Hazard, pub government: Hazard, pub rebels: Hazard }
 #[derive(Clone, Debug, Default)]
-pub struct Book { pub history: History, pub names: BTreeMap<String, Vec<String>>, pub model: Model, pub ground: BTreeMap<String, f64> }
+pub struct Book { pub history: History, pub names: BTreeMap<String, Vec<String>>, pub model: Model, pub again: Recurrence, pub ground: BTreeMap<String, f64> }
 
 static BOOK: OnceLock<Book> = OnceLock::new();
 pub fn book(d: &GameData) -> &'static Book {
@@ -24,7 +29,7 @@ pub fn book(d: &GameData) -> &'static Book {
         fn get<T: serde::de::DeserializeOwned>(d: &GameData, p: &str) -> T { serde_json::from_value(d.extra(p).unwrap_or_else(|| panic!("missing or broken file data/{p}"))).unwrap_or_else(|e| panic!("data/{p}: {e}")) }
         let land: Value = get(d, "military/terrain.json");
         let ground = land["regions"].as_array().into_iter().flatten().filter_map(|r| Some((r["id"].as_str()?.to_string(), 0.6 * r["hills"].as_f64()? + 0.4 * r["forest"].as_f64()?))).collect();
-        Book { history: get(d, "conflict/history.json"), names: get(d, "conflict/names.json"), model: get(d, "conflict/onset.json"), ground }
+        Book { history: get(d, "conflict/history.json"), names: get(d, "conflict/names.json"), model: get(d, "conflict/onset.json"), again: get(d, "conflict/recurrence.json"), ground }
     })
 }
 impl Book {
