@@ -124,7 +124,6 @@ pub fn agree(w: &mut World, ctx: &Ctx, o: &Offer) {
 }
 
 fn dispute(w: &World, holder: CountryId) -> Option<usize> { w.territory.contests.iter().rposition(|x| x.settled.is_none() && x.holder == holder) }
-fn chance(x: f64) -> f64 { 1.0 / (1.0 + (-9.0 * x).exp()) }
 fn reasons(p: &mut Preview, who: EntityRef, v: &[(&'static str, f64)]) { for (k, x) in v { let e = (who, *x, k.to_string()); if *x > 0.0 { p.winners.push(e) } else { p.losers.push(e) } } }
 fn step(v: &str) -> Result<&str, String> { if ["autonomy", "referendum", "release", "refuse"].contains(&v) { Ok(v) } else { Err("unknown step".into()) } }
 
@@ -138,7 +137,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let r = mine(w, me, place(w, ctx, cmd, "region")?)?;
             if c.capital == r { return Err("we will not give up the capital".into()); }
             let v = take(w, ctx, t, r, cmd.opt_num("price", 0.0).clamp(0.0, 0.5) * usd(w, t));
-            if !answers_himself(w, t) { p.success = Some(chance(sum(&v))); }
+            if foreseen(w, cmd, t) { p.success = Some(chance(sum(&v))); }
             reasons(&mut p, cref(t), &v);
             p.cost.capital = 15.0 + 70.0 * share(w, r);
             p.warnings.push("warn.land_loss".into());
@@ -148,7 +147,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let r = mine(w, t, place(w, ctx, cmd, "region")?).map_err(|e| if e == "this region is not ours" { "this region does not belong to the addressee".to_string() } else { e })?;
             let price = cmd.opt_num("price", 0.0).clamp(0.0, 0.5);
             let v = give(w, ctx, t, r, me, price * usd(w, me));
-            if !answers_himself(w, t) { p.success = Some(chance(sum(&v))); }
+            if foreseen(w, cmd, t) { p.success = Some(chance(sum(&v))); }
             reasons(&mut p, cref(t), &v);
             p.cost.capital = 8.0;
             if price > 0.0 { p.effects.insert("land_price".into(), price); }
@@ -160,7 +159,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if c.capital == r { return Err("we will not give up the capital".into()); }
             let mut v = take(w, ctx, t, r, 0.0);
             v.extend(give(w, ctx, t, q, me, 0.0));
-            if !answers_himself(w, t) { p.success = Some(chance(sum(&v))); }
+            if foreseen(w, cmd, t) { p.success = Some(chance(sum(&v))); }
             reasons(&mut p, cref(t), &v);
             p.cost.capital = 15.0 + 45.0 * share(w, r);
         }
@@ -168,7 +167,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let t = other(w, ctx, cmd)?;
             let into = match cmd.str("into")? { "us" => me, "them" => t, _ => return Err("unknown option".into()) };
             let v = marry(w, t, me, into);
-            if !answers_himself(w, t) { p.success = Some(chance(sum(&v))); }
+            if foreseen(w, cmd, t) { p.success = Some(chance(sum(&v))); }
             reasons(&mut p, cref(t), &v);
             p.cost.capital = 60.0;
             if wars_of(w, t).next().is_some() { p.warnings.push("warn.inherit_war".into()); }
@@ -359,11 +358,20 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
     }
     if w.territory.claims.iter().any(|k| k.by == me && k.weight > 0.4) {
         let near = neighbors(w);
-        for k in w.territory.claims.iter().filter(|k| k.by == me && k.weight > 0.4) {
-            let x = w.owner(k.region);
-            if x == me || w.territory.moving(k.region) || at_war(w, me, x) || w.country(x).regions.len() < 2 || w.diplomacy.threats.iter().any(|t| !t.resolved && t.from == me && t.to == x) { continue; }
+        let goal = |g: &str, x: f64| x * c.ai.goals.get(g).copied().unwrap_or(0.4);
+        let holders: BTreeSet<CountryId> = w.territory.claims.iter().filter(|k| k.by == me && k.weight > 0.4 && !w.territory.moving(k.region)).map(|k| w.owner(k.region)).collect();
+        for x in holders {
+            if x == me || at_war(w, me, x) || w.country(x).regions.len() < 2 || w.diplomacy.threats.iter().any(|t| t.from == me && t.to == x && (!t.resolved || t.demand == "cede_region" && w.date.months_since(t.made) < 24)) { continue; }
             let ratio = strength(c) * reach(w, &near, me, x) / known_strength(w, me, x).max(1e-6);
             if ratio < 2.0 || ni_military::nuclear::fear(w, me, x) > 0.3 || w.diplomacy.score(me, x) > 10.0 { continue; }
+            let known = crate::power::intel(w, me, x);
+            let belief = belief(w, &near, me, x, "war").iter().product::<f64>() * harm(w, &near, me, x, "war");
+            let refused: f64 = defied(w, me, x, "war").into_iter().map(|(g, v)| goal(g, v)).sum();
+            let best = w.territory.claims.iter().filter(|k| k.by == me && k.weight > 0.4 && w.owner(k.region) == x && !w.territory.moving(k.region) && w.country(x).capital != k.region).map(|k| {
+                let odds = yields(belief - demand_cost(w, me, x, "cede_region", &json!({"region": EntityRef::Region(k.region)})), known);
+                (odds * (goal("power", 0.5 * k.weight) + goal("prestige", 0.35 * k.weight)) + (1.0 - odds) * refused, k)
+            }).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.region.cmp(&a.1.region)));
+            let Some((_, k)) = best.filter(|b| b.0 > 0.0) else { continue };
             let region = ctx.data.regions[k.region.i()].id.clone();
             add("demand", json!({"country": iso(x), "demand": "cede_region", "means": "war", "months": 4, "region": region}), "demand_cede_region", args! {"country" => cref(x), "region" => name(k.region)}, &[("power", 0.5 * k.weight), ("prestige", 0.35 * k.weight), ("security", -0.15), ("growth", -0.2)]);
         }

@@ -59,6 +59,16 @@ fn diary(w: &World, seen: &mut (usize, u32), pairs: &[(String, String)], notes: 
     }
     *seen = (w.events.len(), w.diplomacy.threats.iter().map(|t| t.id).fold(seen.1, u32::max));
 }
+const ASKS: [&str; 8] = ["demand", "treaty", "contract", "peace", "cede", "request_land", "swap_land", "unify"];
+fn addressed(w: &World, seats: &[String], asked: &mut BTreeMap<String, BTreeMap<String, u32>>) {
+    for r in w.countries.iter().flat_map(|c| &c.ai.recent).filter(|r| r.0 == w.date.plus(-1)) {
+        let Some((what, to)) = r.1.strip_prefix("nations.").and_then(|k| k.split_once(':')) else { continue };
+        let words: Vec<&str> = to.split(',').collect();
+        let Some(seat) = seats.iter().find(|s| words.contains(&s.as_str())).filter(|_| ASKS.contains(&what)) else { continue };
+        let kind = if what == "demand" { ni_nations::diplomacy::DEMANDS.iter().find(|d| words.contains(d)).copied().unwrap_or("?") } else { "" };
+        *asked.entry(seat.clone()).or_default().entry(format!("{what} {kind}").trim().to_string()).or_default() += 1;
+    }
+}
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let (seed, years): (u64, i32) = (args.get(1).map_or(1, |x| x.parse().expect("seed")), args.get(2).map_or(40, |x| x.parse().expect("years")));
@@ -79,13 +89,16 @@ fn main() {
     let mut moved = [0.0f64; 3];
     let mut seen = (e.world.events.len(), e.world.diplomacy.threats.iter().map(|t| t.id).max().unwrap_or(0));
     if args.get(6).is_some_and(|x| x == "placebo") { for k in ["CHN", "TWN", "USA", "IND", "NGA", "POL"] { let c = e.data.find_country(k).unwrap(); println!("placebo {k}: {:?}", ni_server::programme::enact(&mut e, c, "Declare a new national holiday.").is_ok()); } }
-    if let Some(k) = args.get(6).and_then(|x| x.strip_prefix("play:")) { let c = e.data.find_country(k).unwrap(); e.world.country_mut(c).controller = Controller::Player { player: 1 }; }
+    let seats: Vec<String> = args.get(6).and_then(|x| x.strip_prefix("play:").or(x.strip_prefix("ask:"))).map_or(vec![], |x| x.split(',').map(String::from).collect());
+    if args.get(6).is_some_and(|x| x.starts_with("play:")) { for k in &seats { let c = e.data.find_country(k).unwrap(); e.world.country_mut(c).controller = Controller::Player { player: 1 }; } }
+    let mut asked = BTreeMap::<String, BTreeMap<String, u32>>::new();
     let (mut notes, mut demands) = (vec![vec![]; pairs_watched.len()], BTreeMap::<(String, String), u32>::new());
     for _ in 0..years {
         let y = e.world.date.year();
         for _ in 0..12 {
             e.step_month(&[]);
             diary(&e.world, &mut seen, &pairs_watched, &mut notes, &mut demands);
+            addressed(&e.world, &seats, &mut asked);
             for m in e.world.conflict.movements.iter().filter(|m| counted(m) && m.alive()) { if m.backing.iter().any(|b| b.state && b.troops > 0.0) { civil.entry(key(&e.world, m)).or_default().guests = true; } }
         }
         let w = &e.world;
@@ -127,6 +140,7 @@ fn main() {
     let mut all: Vec<Episode> = civil.iter().flat_map(|(k, t)| cut(k, t, if t.guests { Sort::Internationalised } else { Sort::Civil }, start, end)).chain(states.iter().flat_map(|(k, t)| cut(k, t, Sort::Interstate, start, end))).collect();
     for x in &mut all { x.end = if x.running { "running" } else { closed.get(&(x.key.clone(), x.to)).copied().unwrap_or("low activity") }; }
     println!("== seed {seed}, {years} years from {start}");
+    for k in &seats { println!("asked of {k}: {}", asked.get(k).map_or("nothing".into(), |m| m.iter().map(|(a, n)| format!("{a} {n}")).collect::<Vec<_>>().join(", "))); }
     for s in [Sort::Civil, Sort::Internationalised, Sort::Interstate] {
         let list: Vec<&Episode> = all.iter().filter(|x| x.sort == s && x.new).collect();
         let done = list.iter().filter(|x| !x.running).count().max(1) as f64;

@@ -63,7 +63,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
                     if at_war(w, me, t) { return Err("peace first".into()); }
                     p.cost.capital = 5.0;
                     let s = w.diplomacy.score(me, t) / 100.0 + 0.55;
-                    if !answers_himself(w, t) { p.success = Some(if s > 0.0 { 1.0 } else { 0.0 }); }
+                    if foreseen(w, cmd, t) { p.success = Some(if s > 0.0 { 1.0 } else { 0.0 }); }
                     if s <= 0.0 { p.warnings.push("warn.they_refuse".into()); }
                 }
                 _ => return Err("unknown step".into()),
