@@ -207,17 +207,30 @@ fn a_minister_s_opinion_on_a_letter_is_shown_with_the_letter() {
 
 #[test]
 fn the_president_can_be_talked_round_for_a_price() {
-    let (mut e, c) = game(3, "POL", "mine");
-    let p = &mut e.world.country_mut(c).politics;
-    p.presidency.as_mut().unwrap().veto_override = 1.1;
-    p.powers.feud = 0.3;
-    let b = stuck(&mut e, c, Step::Signature);
-    let price = e.preview(&Command::new(c, Source::Player, "politics.persuade", json!({"bill": b}))).expect("the president listens").cost.capital;
-    assert!(price > 0.0 && price < 22.0, "{price}");
-    act(&mut e, c, "cabinet.decide", json!({"call": format!("bill:{b}:desk"), "reply": "persuade"}));
-    months(&mut e, 1);
-    let x = e.world.country(c).politics.bills.iter().find(|x| x.id == b).unwrap().clone();
-    assert_eq!((x.stage, x.path.signed), (BillStage::Passed, Some(true)), "{:?}", x.path);
+    for talked in [true, false] {
+        let (mut e, c) = game(3, "POL", "mine");
+        let p = &mut e.world.country_mut(c).politics;
+        let rival = (0..p.parties.len() as u8).filter(|i| !p.governing(*i) && p.parties[*i as usize].dissolved.is_none()).max_by_key(|i| p.parties[*i as usize].seats).expect("an opposition");
+        let x = p.presidency.as_mut().unwrap();
+        (x.veto_override, x.party) = (1.1, Some(rival));
+        let who = x.person.expect("a president");
+        e.world.person_mut(who).fear = 0.0;
+        let b = stuck(&mut e, c, Step::Signature);
+        e.world.country_mut(c).politics.bills.iter_mut().find(|x| x.id == b).unwrap().ops = vec![LawOp::SetPolicy { policy: "vat".into(), value: 0.26 }];
+        let mut asked = vec![];
+        let price = (0..=20).find_map(|n| {
+            e.world.country_mut(c).politics.powers.feud = 0.05 * n as f64;
+            e.world.person_mut(who).opinion.insert(EntityRef::Country(c), -0.05 * n as f64);
+            let x = e.preview(&Command::new(c, Source::Player, "politics.persuade", json!({"bill": b}))).map(|p| p.cost.capital);
+            asked.push(x.clone());
+            x.ok().filter(|x| *x > 1.0)
+        });
+        assert!(price.is_some_and(|x| x < 22.0), "{asked:?}");
+        if talked { act(&mut e, c, "cabinet.decide", json!({"call": format!("bill:{b}:desk"), "reply": "persuade"})); }
+        months(&mut e, 1);
+        let x = e.world.country(c).politics.bills.iter().find(|x| x.id == b).unwrap().clone();
+        assert_eq!(x.stage == BillStage::Passed && x.path.signed == Some(true), talked, "{:?} {:?}", x.stage, x.path);
+    }
 }
 
 #[test]

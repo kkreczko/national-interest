@@ -58,16 +58,16 @@ fn short(w: &World, ctx: &Ctx, c: CountryId, heads: &[Option<PersonId>; 8]) -> O
     if p.audience.heard("money", None, w.date.plus(-3)) { return None; }
     let now = w.date;
     let mut best: Option<(f64, Petition)> = None;
-    for r in p.delivery.list.iter().filter(|r| r.done < 0.8 && r.weight > 0.12 && r.cost > 0.0 && r.extra < 0.2 * r.cost && now.months_since(r.since) >= 3) {
+    for r in p.delivery.list.iter().filter(|r| r.done < 0.8 && r.weight > 0.12 && r.cost > 0.0 && r.extra < 0.2 * r.cost && now.months_since(r.since) >= 1) {
         let Some(h) = government::valid(w, c, p.holder(r.office.unwrap_or(Office::Interior))).filter(|h| *h != p.leader()) else { continue };
         if p.audience.list.iter().any(|x| x.kind == "money" && x.number == r.law.0) { continue; }
         let left = crate::drive::months_left(r, r.speed, r.ceiling);
         let more = Rollout { extra: r.extra + 0.8 * r.cost, ..r.clone() };
-        let (fast, roof, _) = rollout::pace(w, ctx.data, c, &more, heads);
-        let gain = left - crate::drive::months_left(&more, fast, roof);
+        let (fast, _, _) = rollout::pace(w, ctx.data, c, &more, heads);
+        let gain = left - crate::drive::months_left(&more, fast, r.ceiling);
         let t = &w.person(h).traits;
         let push = r.weight * (gain / 4.0).min(2.0) * (0.4 + 0.6 * t.competence) * (0.5 + 0.5 * t.ambition + 0.3 * t.courage);
-        if left < 5.0 || gain < 1.5 || push < 0.1 { continue; }
+        if gain < 1.0 || push < 0.1 { continue; }
         let money = (0.8 * r.cost).clamp(1e-5 * co.econ.m.gdp, 0.005 * co.econ.m.gdp);
         let mut x = Petition::new("money", E::Person(h), Some(h), args! {"who" => E::Person(h), "title" => r.title.clone(), "office" => format!("#office.{}", r.office.unwrap_or(Office::Interior).id())})
             .because("call.why.stuck", args! {"n" => (100.0 * r.done).round(), "months" => now.months_since(r.since)}).because("call.why.sooner", args! {"n" => gain.min(120.0).round()});
