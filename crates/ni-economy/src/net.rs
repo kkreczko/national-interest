@@ -101,8 +101,8 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool, risk: &Risk) {
         own
     }).collect();
     need.par_sort_unstable();
-    let old: std::collections::BTreeMap<_, _> = w.trade.routes.iter().map(|r| ((r.from, r.cargo, r.to), (r.cost0, r.open, r.load, r.value, r.late))).collect();
-    if !all { need.retain(|k| !old.contains_key(k)); if need.is_empty() { return; } }
+    let old = |k: &(CountryId, Cargo, CountryId)| crate::trade::find_route(&w.trade.routes, k.0, k.1, k.2);
+    if !all { need.retain(|k| old(k).is_none()); if need.is_empty() { return; } }
     let kinds = [Cargo::General, Cargo::Liquid, Cargo::PipeGas, Cargo::Lng, Cargo::Power];
     let graphs: Vec<Graph> = kinds.iter().map(|k| graph(w, risk, *k)).collect();
     let mut jobs: Vec<((CountryId, Cargo), Vec<CountryId>)> = vec![];
@@ -113,8 +113,8 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool, risk: &Risk) {
         let (dist, prev) = dijkstra(&graphs[gi], &hubs(st, wr.country(*from), *cargo, true));
         tos.iter().map(|to| {
             let end = graphs[gi].nearest(&dist, &hubs(st, wr.country(*to), *cargo, false));
-            let (cost0, open, load, value, late) = old.get(&(*from, *cargo, *to)).copied().unwrap_or((0.0, 1.0, 0.0, 0.0, 0.0));
-            let mut r = Route { from: *from, to: *to, cargo: *cargo, edges: vec![], cost: f64::MAX, cost0, open: 0.0, load, value, toll: 0.0, risk: 0.0, stop: 0.0, shy: 0.0, held: vec![], lost: 0.0, days: 0.0, late };
+            let (cost0, open, load, value, late, days) = crate::trade::find_route(&wr.trade.routes, *from, *cargo, *to).map(|k| &wr.trade.routes[k]).map_or((0.0, 1.0, 0.0, 0.0, 0.0, -1.0), |r| (r.cost0, r.open, r.load, r.value, r.late, r.days));
+            let mut r = Route { from: *from, to: *to, cargo: *cargo, edges: vec![], cost: f64::MAX, cost0, open: 0.0, load, value, toll: 0.0, risk: 0.0, stop: 0.0, shy: 0.0, held: vec![], lost: 0.0, days, late };
             if let Some(end) = end && dist[end as usize].is_finite() {
                 let mut at = end;
                 while prev[at as usize].1 != u32::MAX { let (p, e) = prev[at as usize]; r.edges.push(e); at = p; }

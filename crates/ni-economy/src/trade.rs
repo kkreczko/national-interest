@@ -176,7 +176,15 @@ pub fn ship(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, frozen: bool) {
 
 pub fn contract_price(w: &World, from: CountryId, to: CountryId, g: usize) -> Option<f64> { w.trade.contracts.iter().find(|k| k.from == from && k.to == to && k.good.i() == g && k.until > w.date).map(|k| k.price) }
 
-fn ration(w: &World, own: &[f64]) -> Vec<f64> {
+const BATCH: usize = 2048;
+fn tally<T: Sync, const K: usize>(n: usize, list: &[T], add: impl Fn(&T, &mut [Vec<f64>; K]) + Sync) -> [Vec<f64>; K] {
+    let parts: Vec<[Vec<f64>; K]> = list.par_chunks(BATCH).map(|v| { let mut out = std::array::from_fn(|_| vec![0.0; n]); for x in v { add(x, &mut out); } out }).collect();
+    let mut sum: [Vec<f64>; K] = std::array::from_fn(|_| vec![0.0; n]);
+    for p in parts { for (s, x) in sum.iter_mut().zip(p) { for (a, b) in s.iter_mut().zip(x) { *a += b; } } }
+    sum
+}
+
+fn ration(w: &World, own: &[f64], asked: Vec<f64>) -> Vec<f64> {
     let edges = &w.network.edges;
     let n = edges.len();
     let room: Vec<f64> = edges.iter().zip(own).enumerate().map(|(i, (e, o))| {
@@ -184,29 +192,30 @@ fn ration(w: &World, own: &[f64]) -> Vec<f64> {
         (all - o).max(0.2 * all)
     }).chain(edges.iter().enumerate().map(|(i, e)| net::limit(e) * net::tank(w, i))).collect();
     let mut part = vec![1.0f64; 2 * n];
-    let put = |use_: &mut Vec<f64>, r: &Route, kt: f64| { let gwh = if r.cargo == Cargo::Liquid { 11.63 } else { 14.5 }; for e in &r.edges { use_[net::slot(w, r.cargo, *e)] += net::edge_flow(edges[*e as usize].mode, kt, gwh); } };
-    let mut asked = vec![0.0; 2 * n];
-    for r in w.trade.routes.iter().filter(|r| r.load > 0.0) { put(&mut asked, r, net::wanted(r)); }
+    let put = |use_: &mut Vec<f64>, r: &Route, kt: f64| { if kt == 0.0 { return; } let gwh = if r.cargo == Cargo::Liquid { 11.63 } else { 14.5 }; for e in &r.edges { use_[net::slot(w, r.cargo, *e)] += net::edge_flow(edges[*e as usize].mode, kt, gwh); } };
     let full: Vec<bool> = asked.iter().zip(&room).map(|(a, c)| a > c).collect();
     let held: Vec<&Route> = w.trade.routes.par_iter().filter(|r| r.load > 0.0 && r.edges.iter().any(|e| full[net::slot(w, r.cargo, *e)])).collect();
     let mut base = asked.clone();
-    for r in &held { put(&mut base, r, -net::wanted(r)); }
-    for b in &mut base { *b = b.max(0.0); }
+    let [gone] = tally(2 * n, &held, |r, [v]| put(v, r, net::wanted(r)));
+    for (b, x) in base.iter_mut().zip(gone) { *b = (*b - x).max(0.0); }
     for k in 0..3 {
         let mut use_ = if k == 0 { asked.clone() } else { base.clone() };
-        if k > 0 { for r in &held { put(&mut use_, r, net::wanted(r) * r.edges.iter().map(|e| part[net::slot(w, r.cargo, *e)]).fold(1.0, f64::min)); } }
+        if k > 0 { let [more] = tally(2 * n, &held, |r, [v]| put(v, r, net::wanted(r) * r.edges.iter().map(|e| part[net::slot(w, r.cargo, *e)]).fold(1.0, f64::min))); for (a, b) in use_.iter_mut().zip(more) { *a += b; } }
         for ((p, u), c) in part.iter_mut().zip(use_).zip(&room) { if u > 0.0 { *p = (p.max(1e-3) * c / u).min(1.0); } else if *c <= 0.0 { *p = 0.0; } }
     }
     part
 }
 
 pub(crate) fn load_network(w: &mut World, frozen: bool) {
-    let mut use_ = vec![0.0; w.network.edges.len()];
-    for r in &w.trade.routes {
-        if r.load <= 0.0 { continue; }
+    let count = w.network.edges.len();
+    let wr = &*w;
+    let [mut use_, asked] = tally(2 * count, &wr.trade.routes, |r, [now, full]| {
+        if r.load <= 0.0 { return; }
         let gwh = match r.cargo { Cargo::Liquid => 11.63, _ => 14.5 };
-        for e in &r.edges { let e = *e as usize; use_[e] += net::edge_flow(w.network.edges[e].mode, r.load, gwh); }
-    }
+        let more = net::wanted(r) / r.load;
+        for e in &r.edges { let x = net::edge_flow(wr.network.edges[*e as usize].mode, r.load, gwh); now[*e as usize] += x; full[net::slot(wr, r.cargo, *e)] += x * more; }
+    });
+    use_.truncate(count);
     let n = w.network.regions as usize;
     let mut cap = vec![0.0; n];
     for e in &w.network.edges { if matches!(e.mode, Mode::Road | Mode::Rail) { for x in [e.a, e.b] { if (x as usize) < n { cap[x as usize] += e.capacity * net::usable(e); } } } }
@@ -219,7 +228,7 @@ pub(crate) fn load_network(w: &mut World, frozen: bool) {
     for (e, u) in w.network.edges.iter_mut().zip(use_) { let l = if e.capacity > 0.0 { u / e.capacity } else { 0.0 }; e.load += (l - e.load) * 0.5; }
     if frozen { return; }
     lanes::queue(w, 365.0 / WEEKS_PER_YEAR);
-    let part = ration(w, &own);
+    let part = ration(w, &own, asked);
     let edges = &w.network.edges;
     let n = edges.len();
     let queue = &w.lanes.queue;
@@ -291,7 +300,7 @@ pub fn parity(st: &Stat, w: &mut World) {
 }
 
 fn outbid(st: &Stat, w: &World, plans: &mut [(Vec<Vec<f32>>, f64, f64)]) {
-    let bid: Vec<Vec<f64>> = w.countries.iter().map(|c| (0..st.ng).map(|g| c.econ.price[g] / c.econ.m.fx.max(1e-12) * c.econ.x.parity.get(g).map_or(1.0, |v| if *v >= 0.0 { (crate::week::premium(st, &c.econ.x, g) - v).max(0.0).exp() } else { 1.0 })).collect()).collect();
+    let bid: Vec<Vec<f64>> = w.countries.par_iter().map(|c| (0..st.ng).map(|g| c.econ.price[g] / c.econ.m.fx.max(1e-12) * c.econ.x.parity.get(g).map_or(1.0, |v| if *v >= 0.0 { (crate::week::premium(st, &c.econ.x, g) - v).max(0.0).exp() } else { 1.0 })).collect()).collect();
     let seen = &*plans;
     let sums: Vec<Vec<(f64, f64)>> = (0..st.ng).into_par_iter().map(|g| {
         if !st.storable[g] || st.illegal[g] { return vec![]; }
@@ -385,13 +394,12 @@ fn choose_suppliers(st: &Stat, d: &GameData, w: &mut World, bans: &Bans) {
     w.lanes.dark = (0..w.countries.len()).map(|e| (0..w.countries.len()).any(|c| c != e && bans.banned(c, e, st.id.crude) && !bans.export.contains(&(e as u16, st.id.crude as u16)))).collect();
     let risk = Risk::new(w);
     let choked = w.trade.routes.iter().any(|r| r.load > 0.0 && r.open < 0.9 && !r.edges.is_empty());
-    let days: std::collections::BTreeMap<_, _> = w.trade.routes.iter().map(|r| ((r.from, r.cargo, r.to), r.days)).collect();
     let now = risk.stamp(w);
     let shaken = now != w.lanes.stamp;
     w.lanes.stamp = now;
     let moved = shaken || net::stamp(&w.network) ^ w.borders.stamp() != w.trade.net_stamp;
     if moved || choked && w.date.0 % REVIEW == 0 { net::reroute(st, w, true, &risk); } else if added { net::reroute(st, w, false, &risk); }
-    lanes::assess(st, w, &risk, &days);
+    lanes::assess(st, w, &risk);
 }
 
 pub fn bilateral(st: &Stat, d: &GameData, w: &World, s: &mut [crate::calib::Solved]) {

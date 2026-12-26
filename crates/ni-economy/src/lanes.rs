@@ -1,5 +1,6 @@
 use crate::{net, stat::Stat};
 use ni_core::prelude::*;
+use rayon::prelude::*;
 use std::collections::BTreeMap;
 
 pub const HULL: f64 = 45.0;
@@ -160,10 +161,9 @@ fn count(w: &mut World) {
 
 pub fn sky(w: &World, c: CountryId) -> f64 { 1.0 - w.lanes.sky.get(c.i()).copied().unwrap_or(0.0) }
 
-pub fn assess(st: &Stat, w: &mut World, risk: &Risk, old: &BTreeMap<(CountryId, Cargo, CountryId), f64>) {
+pub fn assess(st: &Stat, w: &mut World, risk: &Risk) {
     let wr = &*w;
-    let known = !old.is_empty();
-    let new: Vec<(f64, Share, Vec<(GoodId, f64)>)> = wr.trade.routes.iter().map(|r| {
+    let new: Vec<(f64, Share, Vec<(GoodId, f64)>)> = wr.trade.routes.par_iter().map(|r| {
         let (mut sum, mut km, mut held) = (Share::default(), 0.0, vec![]);
         let dense = crate::frontier::density(r);
         let mut dear = 0.0;
@@ -185,8 +185,8 @@ pub fn assess(st: &Stat, w: &mut World, risk: &Risk, old: &BTreeMap<(CountryId, 
         (km / PACE + sum.days, sum, held)
     }).collect();
     for (r, (days, s, held)) in w.trade.routes.iter_mut().zip(new) {
-        let was = old.get(&(r.from, r.cargo, r.to)).copied().unwrap_or(if known { days } else { 0.0 });
-        if known && was > 0.0 && days > was + 0.5 { r.late = (r.late + (days - was) / 7.0).min(8.0); }
+        let was = r.days;
+        if was > 0.0 && days > was + 0.5 { r.late = (r.late + (days - was) / 7.0).min(8.0); }
         (r.days, r.risk, r.stop, r.lost, r.held) = (days, s.premium, 1.0 - (1.0 - s.stop) * (1.0 - if risk.calm() { 0.0 } else { r.shy }), s.lost, held);
     }
     skies(w, risk);
