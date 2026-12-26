@@ -113,7 +113,7 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool, risk: &Risk) {
         tos.iter().map(|to| {
             let end = graphs[gi].nearest(&dist, &hubs(st, wr.country(*to), *cargo, false));
             let (cost0, open, load, value, late) = old.get(&(*from, *cargo, *to)).copied().unwrap_or((0.0, 1.0, 0.0, 0.0, 0.0));
-            let mut r = Route { from: *from, to: *to, cargo: *cargo, edges: vec![], cost: f64::MAX, cost0, open: 0.0, load, value, toll: 0.0, risk: 0.0, stop: 0.0, held: vec![], lost: 0.0, days: 0.0, late };
+            let mut r = Route { from: *from, to: *to, cargo: *cargo, edges: vec![], cost: f64::MAX, cost0, open: 0.0, load, value, toll: 0.0, risk: 0.0, stop: 0.0, shy: 0.0, held: vec![], lost: 0.0, days: 0.0, late };
             if let Some(end) = end && dist[end as usize].is_finite() {
                 let mut at = end;
                 while prev[at as usize].1 != u32::MAX { let (p, e) = prev[at as usize]; r.edges.push(e); at = p; }
@@ -131,6 +131,7 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool, risk: &Risk) {
     crate::frontier::divert(st, w, risk, &kinds, &graphs, &mut routes, &crowd);
     let spare = spare(w);
     crate::frontier::widen(st, w, risk, &kinds, &graphs, &mut routes, &crowd, &spare);
+    crate::frontier::shy(st, w, risk, &kinds, &graphs, &mut routes, &crowd);
     let mut routes = settle(w, risk, routes, &crowd, spare);
     let wr = &*w;
     routes.par_iter_mut().filter(|r| !r.edges.is_empty() && r.cost < 1e9).for_each(|r| {
@@ -193,7 +194,8 @@ fn settle(w: &World, risk: &Risk, mut new: Vec<Route>, crowd: &[f64], mut spare:
         let stuck = was.edges.iter().any(|e| w.lanes.queue.get(*e as usize).is_some_and(|q| *q > 5.0)) || narrowest(w, r, &was.edges) < narrowest(w, r, &r.edges).min(1.0);
         let lost = r.edges.is_empty() || !r.cost.is_finite() || r.cost >= 1e9;
         let flees = pinched(w, was, &spare) && r.edges.iter().all(|e| was.edges.contains(e) || spare[slot(w, r.cargo, *e)] >= 0.25 * bulk(w, r, *e));
-        if !lost && (flees || (r.cost + moved < 0.97 * (cost + kept) || narrowest(w, r, &was.edges) < 0.5 * narrowest(w, r, &r.edges).min(1.0)) && (stuck || after <= 0.0 || after < tight(was, r, false) - 0.1)) {
+        let scared = lanes::refuses(w, risk, r, &was.edges) && !lanes::refuses(w, risk, r, &r.edges);
+        if !lost && (flees || scared || (r.cost + moved < 0.97 * (cost + kept) || narrowest(w, r, &was.edges) < 0.5 * narrowest(w, r, &r.edges).min(1.0)) && (stuck || after <= 0.0 || after < tight(was, r, false) - 0.1)) {
             for e in &r.edges { room[*e as usize] -= flow(r, *e as usize); spare[slot(w, r.cargo, *e)] -= bulk(w, r, *e); }
             for e in &was.edges { room[*e as usize] += flow(r, *e as usize); spare[slot(w, r.cargo, *e)] += bulk(w, r, *e); }
         } else { new[i].edges = was.edges.clone(); new[i].cost = cost; }

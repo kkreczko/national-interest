@@ -472,6 +472,8 @@ pub enum Cargo { General, Liquid, PipeGas, Lng, Power }
 pub struct Route { pub from: CountryId, pub to: CountryId, pub cargo: Cargo, pub edges: Vec<u32>,
     pub cost: f64, pub cost0: f64,
     pub open: f64,
+    #[serde(default)]
+    pub shy: f64,
     pub load: f64,
     #[serde(default)]
     pub value: f64,

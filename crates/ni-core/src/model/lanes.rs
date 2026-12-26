@@ -77,6 +77,8 @@ pub struct Lanes {
     #[serde(default)]
     pub sky: Vec<f64>,
     #[serde(default)]
+    pub dark: Vec<bool>,
+    #[serde(default)]
     pub mended: f64,
     #[serde(default)]
     pub scale: f64,

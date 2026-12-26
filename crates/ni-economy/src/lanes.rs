@@ -30,6 +30,26 @@ pub fn queue(w: &mut World, days: f64) {
 }
 pub fn wait(stop: f64) -> f64 { stop / (1.0 - stop + FREE) * TURN * DAY * 1e3 / SHIP }
 
+const RESOLVE: f64 = 2.5;
+const BOXES: f64 = 1000.0;
+const DARK: f64 = 4.0;
+pub fn nerve(w: &World, r: &Route) -> f64 {
+    match r.cargo {
+        Cargo::Lng => 0.0017,
+        Cargo::Liquid => 0.0069 * if w.lanes.dark.get(r.from.i()) == Some(&true) { DARK } else { 1.0 },
+        _ => if crate::frontier::density(r) > BOXES { 0.0039 } else { 0.0069 },
+    }
+}
+pub fn shunning(w: &World, risk: &Risk, r: &Route, edges: &[u32]) -> f64 {
+    if risk.calm() { return 0.0; }
+    let x: f64 = edges.iter().filter(|i| w.network.edges[**i as usize].mode == Mode::Sea).map(|i| risk.premium(w, *i, r.from, r.to)).sum();
+    if x <= 0.0 { 0.0 } else { 1.0 / (1.0 + (nerve(w, r) / x).powf(RESOLVE)) }
+}
+pub fn refuses(w: &World, risk: &Risk, r: &Route, edges: &[u32]) -> bool {
+    let draw = mix(mix(u64::from(r.from.0) << 32 | u64::from(r.to.0) << 8 | r.cargo as u64)) % 1000;
+    shunning(w, risk, r, edges) > (draw as f64 + 0.5) / 1000.0
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Share { pub premium: f64, pub stop: f64, pub days: f64, pub lost: f64, pub ransom: f64, pub fee: f64 }
 impl Share {
@@ -81,6 +101,7 @@ impl Risk {
         for (k, x) in self.some.get(&i).into_iter().flatten() { if w.lanes.dangers[*k].aims(from, to) { s.add(x); } }
         s
     }
+    pub fn premium(&self, w: &World, i: u32, from: CountryId, to: CountryId) -> f64 { self.base(i).map_or(0.0, |s| s.premium) + if self.split() { self.extra(w, i, from, to).premium } else { 0.0 } }
     pub fn marked(&self, edges: &[u32]) -> bool { self.split() && edges.iter().any(|e| self.some.contains_key(e)) }
 }
 
@@ -156,7 +177,7 @@ pub fn assess(st: &Stat, w: &mut World, risk: &Risk, old: &BTreeMap<(CountryId, 
     for (r, (days, s, held)) in w.trade.routes.iter_mut().zip(new) {
         let was = old.get(&(r.from, r.cargo, r.to)).copied().unwrap_or(if known { days } else { 0.0 });
         if known && was > 0.0 && days > was + 0.5 { r.late = (r.late + (days - was) / 7.0).min(8.0); }
-        (r.days, r.risk, r.stop, r.lost, r.held) = (days, s.premium, s.stop, s.lost, held);
+        (r.days, r.risk, r.stop, r.lost, r.held) = (days, s.premium, 1.0 - (1.0 - s.stop) * (1.0 - if risk.calm() { 0.0 } else { r.shy }), s.lost, held);
     }
     skies(w, risk);
     losses(st, w, risk);

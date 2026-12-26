@@ -375,6 +375,7 @@ fn choose_suppliers(st: &Stat, d: &GameData, w: &mut World, bans: &Bans) {
     w.trade.shares = s;
     w.trade.pref = p;
     lanes::month(w);
+    w.lanes.dark = (0..w.countries.len()).map(|e| (0..w.countries.len()).any(|c| c != e && bans.banned(c, e, st.id.crude) && !bans.export.contains(&(e as u16, st.id.crude as u16)))).collect();
     let risk = Risk::new(w);
     let choked = w.trade.routes.iter().any(|r| r.load > 0.0 && r.open < 0.9 && !r.edges.is_empty());
     let days: std::collections::BTreeMap<_, _> = w.trade.routes.iter().map(|r| ((r.from, r.cargo, r.to), r.days)).collect();
