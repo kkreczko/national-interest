@@ -253,7 +253,7 @@ pub fn order(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, choose: bool) 
                 let way = way(st, wr, *e, me.id, g);
                 let mut o = q * *s as f64 * if st.roaming[g] { (1.0 - me.econ.x.felt().borders) * (1.0 - wr.country(*e).econ.x.felt().borders) } else { 1.0 };
                 if let Some(k) = wr.trade.contracts.iter().find(|k| k.from == *e && k.to == me.id && k.good.i() == g && k.until > wr.date) { o = o.max(k.weekly); }
-                if bans.banned(c, e.i(), g) { o = o.min(q * evasion(wr, *e)); }
+                if bans.banned(c, e.i(), g) { o = o.min(q * *s as f64 * evasion(wr, *e)); }
                 if way.alt.is_some() { let pipe = way.main.map_or(0.0, |r| if wr.trade.routes[r].cost < 1e9 { pass(&wr.trade.routes[r], g) } else { 0.0 }); lng += o * (1.0 - pipe); }
                 short += o * (1.0 - way.open);
                 (o * way.open) as f32

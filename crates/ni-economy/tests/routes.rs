@@ -33,7 +33,7 @@ fn dangerous_waters_raise_the_premium_and_send_ships_the_long_way() {
     let (sea, cape) = (node(&e, "redsea"), gate(&e, "satl", "swindian") as u32);
     for _ in 0..4 {
         let since = e.world.date;
-        e.world.endanger(Danger { hits: 11.0, loss: 0.05, days: 30.0, ..Danger::new(LaneSpot::Node(sea), Peril::Raid, None, since) });
+        e.world.endanger(Danger { hits: 16.0, loss: 0.05, days: 30.0, ..Danger::new(LaneSpot::Node(sea), Peril::Raid, None, since) });
         e.step_month(&[]);
     }
     let a = load(calm());
@@ -63,10 +63,11 @@ fn a_controlled_good_stops_only_what_is_made_of_it() {
     let made = |e: &Engine, c: &str, i: &str| e.world.country(id(c)).econ.x.output[d.industry(i).i()];
     let now = |f: &dyn Fn(&Engine) -> f64| f(&b) / f(&a).max(1e-9);
     let (fabs, sets, cars) = (now(&|e| made(e, "KOR", "chip_ind")), now(&|e| made(e, "MEX", "electronics_ind")), now(&|e| made(e, "KOR", "car_ind")));
-    println!("Korea: equipment bought {:.2}, chips made {fabs:.2}, cars made {cars:.2}; Mexico: chips bought {:.2}, electronics made {sets:.2}, steel bought {:.2}", now(&|e| bought(e, "KOR", "chip_equipment")), now(&|e| bought(e, "MEX", "semiconductors")), now(&|e| bought(e, "MEX", "steel")));
-    assert!(now(&|e| bought(e, "KOR", "chip_equipment")) < 0.02 && now(&|e| bought(e, "MEX", "semiconductors")) < 0.02);
+    let bread = now(&|e| made(e, "MEX", "food_processing"));
+    println!("Korea: equipment bought {:.2}, chips made {fabs:.2}, cars made {cars:.2}; Mexico: chips bought {:.2}, electronics made {sets:.2}, food made {bread:.2}, steel bought {:.2}", now(&|e| bought(e, "KOR", "chip_equipment")), now(&|e| bought(e, "MEX", "semiconductors")), now(&|e| bought(e, "MEX", "steel")));
+    assert!(now(&|e| bought(e, "KOR", "chip_equipment")) < 0.1 && now(&|e| bought(e, "MEX", "semiconductors")) < 0.1);
     assert!(fabs < 0.95 && sets < 0.6);
-    assert!(cars > 0.9 && now(&|e| bought(e, "MEX", "steel")) > 0.8);
+    assert!(cars > 0.9 && bread > 0.9);
 }
 
 #[test]

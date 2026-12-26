@@ -27,10 +27,16 @@ pub fn fare(w: &World, cargo: Cargo, i: u32) -> Option<f64> {
     let e = &w.network.edges[i as usize];
     Some(edge_cost(cargo, e, w.network.regions)? * if e.mode == Mode::Sea { w.lanes.fleets[lanes::class(cargo)].rate } else { 1.0 })
 }
+fn voyage(cargo: Cargo) -> f64 { match cargo { Cargo::Liquid => 0.0009, Cargo::Lng => 0.003, _ => 0.0022 } }
+fn sail(w: &World, cargo: Cargo, i: u32) -> Option<f64> {
+    let e = &w.network.edges[i as usize];
+    let full = fare(w, cargo, i)?;
+    Some(if e.mode == Mode::Sea { full - (tariff(cargo, e.mode)?.0 - voyage(cargo)) * e.km.max(1.0) * w.lanes.fleets[lanes::class(cargo)].rate } else { full })
+}
 pub fn price(w: &World, risk: &Risk, cargo: Cargo, i: u32) -> Option<f64> {
     let e = &w.network.edges[i as usize];
     let dense = if cargo == Cargo::General { 2500.0 } else { 550.0 };
-    Some(fare(w, cargo, i)? * busy(e) + e.dues + risk.base(i).map_or(0.0, |s| s.price(e.mode, dense)))
+    Some(sail(w, cargo, i)? * busy(e) + e.dues + risk.base(i).map_or(0.0, |s| s.price(e.mode, dense)))
 }
 
 pub(crate) struct Graph { pub(crate) adj: Vec<Vec<(u16, u32, f64)>>, pub(crate) ashore: u16 }
@@ -114,7 +120,6 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool, risk: &Risk) {
                 r.edges.reverse();
                 r.cost = dist[end as usize];
                 r.open = if open > 0.0 { open } else { 1.0 };
-                if r.cost0 <= 0.0 { r.cost0 = r.cost; }
             } else if r.cost0 <= 0.0 && !matches!(cargo, Cargo::PipeGas | Cargo::Lng | Cargo::Power) {
                 r.cost0 = 400.0; r.cost = 400.0; r.open = 1.0;
             }
@@ -126,7 +131,13 @@ pub fn reroute(st: &Stat, w: &mut World, all: bool, risk: &Risk) {
     crate::frontier::divert(st, w, risk, &kinds, &graphs, &mut routes, &crowd);
     let spare = spare(w);
     crate::frontier::widen(st, w, risk, &kinds, &graphs, &mut routes, &crowd, &spare);
-    w.trade.routes = settle(w, risk, routes, &crowd, spare);
+    let mut routes = settle(w, risk, routes, &crowd, spare);
+    let wr = &*w;
+    routes.par_iter_mut().filter(|r| !r.edges.is_empty() && r.cost < 1e9).for_each(|r| {
+        r.cost = r.edges.iter().map(|i| fare(wr, r.cargo, *i).unwrap_or(0.0) * busy(&wr.network.edges[*i as usize]) + wr.lanes.queue.get(*i as usize).map_or(0.0, |q| lanes::demurrage(*q))).sum();
+        if r.cost0 <= 0.0 { r.cost0 = r.cost; }
+    });
+    w.trade.routes = routes;
     crate::frontier::price(w, &crowd);
     w.trade.net_stamp = stamp(&w.network) ^ w.borders.stamp();
 }
