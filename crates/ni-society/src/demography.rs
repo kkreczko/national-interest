@@ -29,7 +29,7 @@ pub fn month(c: &mut Country, d: &GameData, p: &P, r: &PrisonRules, now: Date) {
     let tech = (0.16 + 0.3 * g("engineering_focus") + (30.0 * program(c, "stem").0).min(0.15)) * (0.6 + women);
     c.society.graduates = [finish_higher * tech.min(0.7), finish_higher * 0.14, finish_higher * (0.86 - tech.min(0.7)), finish_secondary * (0.2 + 0.5 * g("vocational_focus"))];
 
-    let deaths: Vec<f64> = c.regions.iter().map(|r| dk * ruin(r.damage)).collect();
+    let deaths: Vec<f64> = c.regions.iter().map(|r| dk * ruin(r.damage) * r.ward.deaths()).collect();
     let people = c.population().max(1e-9);
     let harm = c.regions.iter().zip(&deaths).map(|(r, k)| r.pop.total() * k).sum::<f64>() / people;
     let f = &c.society.folk;

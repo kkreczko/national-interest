@@ -48,6 +48,7 @@ fn blend(b: &mut Society, a: &Society, k: f64) {
     for s in 0..2 { for (x, y) in f.dying[s].iter_mut().chain(&mut f.best[s]).chain(&mut f.now[s]).zip(g.dying[s].iter().chain(&g.best[s]).chain(&g.now[s])) { mix(x, *y); } }
     for (x, y) in f.schooled.iter_mut().chain(&mut f.curve).zip(g.schooled.iter().chain(&g.curve)) { mix(x, *y); }
     for (x, y) in [(&mut f.children, g.children), (&mut f.planned, g.planned), (&mut f.girls, g.girls), (&mut f.late, g.late), (&mut f.learnt, g.learnt), (&mut f.taught, g.taught)] { mix(x, y); }
+    if b.hospitals.ready && a.hospitals.ready { b.hospitals.blend(&a.hospitals, k); }
     if b.prisons.ready && a.prisons.ready { b.prisons.blend(&a.prisons, k); }
     if let (Some(x), Some(y)) = (&mut b.anchor, &a.anchor) { for (x, y) in x.iter_mut().zip(y) { mix(x, *y); } }
     for (x, y) in b.generations.list.iter_mut().zip(&a.generations.list) { for (p, q) in x.weight.iter_mut().zip(y.weight) { mix(p, q); } for (p, q) in x.views.iter_mut().zip(y.views) { mix(p, q); } mix(&mut x.trust, y.trust); mix(&mut x.protest, y.protest); }
@@ -110,7 +111,15 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
     let all = faith::flock(w.country(ch.to));
     let c = w.country_mut(ch.to);
     let part = ch.moved.iter().map(|m| c.regions[m.now].pop.total()).sum::<f64>() / c.population().max(1e-9);
+    let staff = ch.moved.iter().map(|m| c.regions[m.now].ward.staff[0]).sum::<f64>();
     if !ch.founded { blend(&mut c.society, &a, part); }
+    let share = (staff / a.hospitals.working[0].max(1e-9)).clamp(0.0, 1.0);
+    if a.hospitals.ready {
+        let taken = w.country_mut(ch.from).society.hospitals.split(share);
+        let h = &mut w.country_mut(ch.to).society.hospitals;
+        if h.ready && !ch.founded { h.join(&taken); } else { *h = taken; }
+    }
+    let c = w.country_mut(ch.to);
     let (joy, anger, fear) = match ch.basis {
         Basis::Plebiscite => (0.12 * (2.0 * ch.support - 0.9), 0.02, 0.0), Basis::Consent => (0.03, 0.0, 0.0), Basis::Treaty => (-0.03, 0.03, 0.02),
         Basis::Declaration => (0.1 * (2.0 * ch.support - 0.9), 0.06, 0.05), Basis::Conquest => (-0.16, 0.09, 0.12),

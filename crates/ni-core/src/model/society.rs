@@ -87,6 +87,8 @@ pub struct Society {
     pub prisons: super::Prisons,
     #[serde(default)]
     pub folk: super::Folk,
+    #[serde(default)]
+    pub hospitals: super::Hospitals,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Felt { pub group: u8, pub source: u64, pub value: f64 }

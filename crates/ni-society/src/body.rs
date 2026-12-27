@@ -107,12 +107,12 @@ fn drivers(c: &Country, d: &GameData, p: &P) -> BTreeMap<String, f64> {
     let m = &c.econ.m;
     let people = c.population().max(1e-9);
     let damage = c.regions.iter().map(|r| r.damage * r.pop.total()).sum::<f64>() / people;
+    let work = (p.get(c, "working_week") / 40.0).powf(1.2) * (1.25 - 0.5 * p.get(c, "union_rights"));
     let service = c.institutions.list.get("health").map_or(1.0, |i| if i.base > 0.02 && i.service > 0.0 { (i.service / i.base).max(0.02) } else { 1.0 });
     let funded = if c.econ.x.funding > 0.0 { c.econ.x.funding.min(1.0) } else { 1.0 };
-    let work = (p.get(c, "working_week") / 40.0).powf(1.2) * (1.25 - 0.5 * p.get(c, "union_rights"));
     [("income", m.gdp_real / people), ("cigarettes", per(c, d, &[("cigarettes", 1.0)])), ("alcohol", per(c, d, &[("alcohol", 1.0)])), ("coal", per(c, d, &[("coal", 1.0)])), ("fuel", per(c, d, &[("motor_fuels", 1.0)])),
         ("money", (p.get(c, "spend_health") * funded + program(c, "health").0).max(0.0005)), ("service", service), ("damage", damage), ("green", p.get(c, "environment_regulation")), ("dry", p.get(c, "alcohol_control")), ("work", work),
-        ("prevent", p.get(c, "public_health")), ("wages", p.get(c, "public_wages")), ("tech", c.tech.effect("health").max(0.1)), ("cohesion", c.society.cohesion), ("safety", p.get(c, "unemployment_benefit") + 0.5 * p.get(c, "social_assistance")), ("rest", c.institutions.effect("health") - own_part(c)), ("graduates", c.society.graduates[1]), ("crime", c.society.crime)]
+        ("prevent", p.get(c, "public_health")), ("tech", c.tech.effect("health").max(0.1)), ("cohesion", c.society.cohesion), ("safety", p.get(c, "unemployment_benefit") + 0.5 * p.get(c, "social_assistance")), ("rest", c.institutions.effect("health") - own_part(c)), ("crime", c.society.crime)]
         .into_iter().map(|(k, v)| (k.to_string(), v)).collect()
 }
 
@@ -133,7 +133,12 @@ fn expose(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool) {
     let incomes: [f64; 10] = { let mut s = [0.0; 10]; for r in &c.regions { for (k, g) in r.groups.iter().enumerate().take(10) { if g.income_ref > 0.0 { s[k] += g.size * (g.income / g.income_ref - 1.0).clamp(-0.5, 0.3); } } } std::array::from_fn(|k| s[k] / size[k].max(1e-9)) };
     let rules = folk_rules(d);
     let mut learnt = c.society.folk.learnt;
+    let care = crate::hospital::care_change(c, d);
     let b = &mut c.society.ills.body;
+    let part: f64 = (0..9).map(|q| b.dead[q] * CARED[q]).sum();
+    b.care = care.map(|x| x + (1.0 - 0.12 * (b.tools[0] - b.tools0[0])).max(0.1).ln() * 0.4);
+    b.now[5] = ((0..9).map(|q| b.dead[q] * b.care[q]).sum::<f64>() / part.max(1e-9)).exp().clamp(0.05, 8.0);
+    b.late[5] += (b.now[5] - b.late[5]) / 18.0;
     let fresh = b.start.is_empty();
     let people = size.iter().sum::<f64>().max(1e-9);
     if fresh { b.start = v.clone(); b.usual = jobless; b.long = 0.75 * jobless * (jobless / (jobless + 0.09)); b.start.insert("long".into(), b.long); }
@@ -144,11 +149,6 @@ fn expose(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool) {
     let gap = |k: &str| v[k] - b.start.get(k).copied().unwrap_or(v[k]);
     let rich = r("income");
     let prevent = v["prevent"];
-    let need = b.need.max(0.2);
-    b.medics += b.medics * (0.033 / 12.0) * (b.trainees - 1.0) + b.medics * (0.05 * (b.tools[4] - b.tools0[4]) + 0.02 * gap("wages")).clamp(-0.06, 0.03) / 12.0;
-    b.medics = b.medics.clamp(0.1, 4.0);
-    b.trainees += ((1.0 + 1.2 * (b.tools[3] - b.tools0[3]) + 0.4 * (r("graduates") - 1.0)).clamp(0.1, 2.5) - b.trainees) / 72.0;
-    let quality = r("money").powf(0.35) * rich.powf(0.2) * b.medics.powf(0.3) * r("service").powf(0.8) * (1.0 + 0.12 * (b.tools[0] - b.tools0[0])) / need.powf(0.25) * (1.0 - 0.5 * (gap("damage")).clamp(0.0, 0.9));
     learnt += ((rules.field * years + r("tech").ln()).max(0.0) / (rules.field + rules.finds) - learnt) / 12.0;
     let taught = (r("service") * r("money").powf(0.35)).clamp(0.0, 1.5) / 12.0;
     let grown = 0.015 * (1.0 - b.fact("diabetes") * b.now[2] / 0.25).clamp(-0.2, 1.0) * (1.25 - 0.5 * prevent);
@@ -158,13 +158,13 @@ fn expose(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool) {
         rich.powf(0.25) * (grown * years).exp() * (1.0 + diet - 0.15 * gap("prevent")).clamp(0.4, 1.4) / (1.0 + 0.6 * (r("tech") - 1.0).max(0.0)),
         (0.25 + 0.45 * ratio(v["coal"], b.at("coal")) + 0.30 * ratio(v["fuel"], b.at("fuel"))) * (1.0 + air - 0.5 * gap("green")).clamp(0.3, 1.6),
         rich.powf(if rich < 1.0 { -0.6 } else { -rules.richer }).clamp(0.15, 3.0) * (1.0 + 2.0 * gap("damage").max(0.0) + 1.5 * moved),
-        1.0 / quality.clamp(0.4, 5.0),
+        1.0,
         (-rules.pace[12] * learnt).exp(),
         1.0, r("work"), (1.0 + 1.6 * resist).max(0.5),
     ];
     let pace = [18.0, 9.0, 60.0, 24.0, 48.0, 18.0, 12.0, 1.0, 12.0, 6.0];
     let slow = [180.0, 36.0, 60.0, 60.0, 48.0, 18.0, 12.0, 1.0, 12.0, 6.0];
-    for i in 0..10 { if i == 7 { continue; } let g = goal[i].clamp(0.05, 8.0); b.now[i] += (g - b.now[i]) / pace[i]; b.late[i] += (b.now[i] - b.late[i]) / slow[i]; }
+    for i in 0..10 { if i == 5 || i == 7 { continue; } let g = goal[i].clamp(0.05, 8.0); b.now[i] += (g - b.now[i]) / pace[i]; b.late[i] += (b.now[i] - b.late[i]) / slow[i]; }
 
     b.long += (0.75 * jobless * (jobless / (jobless + 0.09)) - b.long) / 18.0;
     b.usual += (jobless - b.usual) / 60.0;
@@ -201,7 +201,7 @@ fn weigh(b: &Burden, addiction: f64, germs: [f64; 2]) -> Vec<[f64; 10]> {
         let mut w = [0.0; 10];
         for (i, x) in habits(b, c).iter().enumerate() { w[i] = shared([SMOKE, DRINK, WEIGHT, AIR][i][c], sizes[i], WORLD[i], *x).ln(); }
         w[4] = POOR[c] * b.now[4].ln();
-        w[5] = CARED[c] * b.now[5].ln() + rest.ln();
+        w[5] = b.care[c] + rest.ln();
         w[7] = match c { 5 => b.now[7].ln(), 0 => 0.06 * b.now[7].ln(), 6 => 0.45 * addiction.max(0.05).ln(), 7 => 0.25 * b.now[7].ln() + 0.8 * (b.at("crime_now") - b.at("crime")) + 1.5 * (b.at("damage_now") - b.at("damage")).max(0.0), _ => 0.0 };
         w[8] = match c { 7 => 0.25 * b.now[8].ln(), 0 => 0.05 * b.now[8].ln(), _ => 0.0 };
         w[9] = match c { 4 => { let part = (germs[0] / b.at("infect").max(1e-6)).clamp(0.0, 0.8); let rest = w[..9].iter().sum::<f64>().clamp(-2.3, 2.3).exp(); 0.5 * b.now[9].ln() + (1.0 - part + part * germs[1] / germs[0].max(1e-9) / rest).max(0.05).ln() } 8 | 1 => 0.08 * b.now[9].ln(), _ => 0.0 };
@@ -236,7 +236,7 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool, 
     let n = crowd(c);
     let people = n.iter().sum::<f64>().max(1e-9);
     let k = c.society.death_k;
-    let covered: [f64; 10] = c.institutions.list.get("health").map_or([0.9; 10], |i| i.covered.map(|x| (x * i.quality.max(0.05)).clamp(0.02, 1.2)));
+    let cared_by = c.society.hospitals.care;
     let rules = folk_rules(d);
     let passed = (now.month() - 1) as f64 / 12.0;
     let f = &mut c.society.folk;
@@ -264,12 +264,11 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool, 
 
     let old = n[10..].iter().sum::<f64>() / people;
     let mean = money.iter().zip(&size).map(|(a, s)| a * s).sum::<f64>() / crowd_size(&size);
-    let reach = covered.iter().zip(&size).map(|(a, s)| a * s).sum::<f64>() / crowd_size(&size);
     let mind0 = b.at("mind").max(1e-6);
     let ages = |g: usize| match g { 8 => 3.0, 7 => 0.25, _ => 0.75 };
     let raw: Vec<Row> = (0..10).map(|g| std::array::from_fn(|q| {
         let poor = if mean > 0.0 && money[g] > 0.0 { (money[g] / mean).clamp(0.15, 6.0).powf(-SLOPE[q]) } else { 1.0 };
-        let cared = (reach / covered[g]).clamp(0.5, 4.0).powf(CARED[q] * 0.6);
+        let cared = (1.0 / if cared_by[g] > 0.0 { cared_by[g] } else { 1.0 }).clamp(0.4, 2.5).powf(CARED[q] * 0.6);
         let aged = if OLDER[q] > 0.5 { f64::powf(ages(g), OLDER[q].min(1.0)) } else { 1.0 };
         let mind = if q == 5 { b.mind[g] / mind0 } else if q == 6 { (b.mind[g] / mind0).powf(0.7) } else { 1.0 };
         poor * cared * aged * mind
@@ -288,7 +287,7 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool, 
     b.unfit = 0.45 * gone;
     b.sick = 0.3 * gone;
     c.econ.x.unfit = b.unfit;
-    c.econ.x.sick = b.sick;
+    c.econ.x.sick = b.sick + c.society.hospitals.idle;
 }
 
 pub(crate) fn bill(c: &mut Country, p: &P) {
