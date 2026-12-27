@@ -11,8 +11,8 @@
   "en": "In a single night the clean rooms in Hsinchu, Taichung and Tainan were destroyed. No one has claimed it, there is no war, and there are no chips for the rest of the world to stand on. You lead the United States, the largest customer."
  },
  "limits": {
-  "pl": "Zniszczenie zapisano jako trwałą utratę 95% mocy produkcyjnych układów na wyspie. Gra odbudowuje fabryki jak każdy inny zakład, więc może to robić szybciej niż w rzeczywistości, gdzie nowa fabryka powstaje trzy do pięciu lat.",
-  "en": "The destruction is written down as the lasting loss of 95% of chip-making capacity on the island. The game rebuilds foundries like any other plant, so it may do so faster than in reality, where a new one takes three to five years."
+  "pl": "Zniszczenie zabiera wyspie 95% fabryk zaawansowanych procesorów i tyle samo fabryk zwykłych układów i pamięci; ta liczba jest naszym szacunkiem. Właściciele odbudowują je za własne pieniądze, a nowa fabryka powstaje tu od trzech do czterech lat.",
+  "en": "The destruction takes 95% of the island's plants for leading-edge chips and as much of its plants for ordinary chips and memory; that figure is our own estimate. The owners rebuild with their own money, and a new plant takes three to four years here."
  },
  "author": "National Interest",
  "sources": [
@@ -23,7 +23,19 @@
  "country": "USA",
  "steps": [
   {
-   "do": "god.supply",
+   "do": "god.ruin",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "good": "advanced_chips",
+    "share": 0.95
+   }
+  },
+  {
+   "do": "god.ruin",
    "with": {
     "target": {
      "states": [
@@ -31,8 +43,7 @@
      ]
     },
     "good": "semiconductors",
-    "change": -0.95,
-    "months": 120
+    "share": 0.95
    }
   },
   {

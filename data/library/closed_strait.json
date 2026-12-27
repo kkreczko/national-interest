@@ -44,49 +44,6 @@
    "by": "IRN"
   },
   {
-   "do": "god.supply",
-   "with": {
-    "target": {
-     "states": [
-      "KWT",
-      "IRQ",
-      "BHR"
-     ]
-    },
-    "good": "crude_oil",
-    "change": -0.85,
-    "months": 8
-   }
-  },
-  {
-   "do": "god.supply",
-   "with": {
-    "target": {
-     "states": [
-      "SAU",
-      "ARE"
-     ]
-    },
-    "good": "crude_oil",
-    "change": -0.4,
-    "months": 8
-   }
-  },
-  {
-   "do": "god.supply",
-   "with": {
-    "target": {
-     "states": [
-      "QAT",
-      "ARE"
-     ]
-    },
-    "good": "natural_gas",
-    "change": -0.9,
-    "months": 8
-   }
-  },
-  {
    "do": "god.feeling",
    "with": {
     "target": {

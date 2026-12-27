@@ -11,8 +11,8 @@
   "en": "Taipei has given in without a battle. The foundries stand untouched, the engineers come to work, and the most advanced chips in the world have a new owner. You lead the United States and must live with it or do something."
  },
  "limits": {
-  "pl": "Wyspa przechodzi do Chin z końcem pierwszego miesiąca. Gra zakłada, że załogi zostają, a dostawcy maszyn i części dalej je sprzedają; w rzeczywistości bez serwisu z Holandii, Japonii i USA fabryki stanęłyby w ciągu miesięcy.",
-  "en": "The island passes to China at the end of the first month. The game assumes that crews stay and that suppliers of machines and parts go on selling them; in reality, without service from the Netherlands, Japan and the US the foundries would stop within months."
+  "pl": "Wyspa przechodzi do Chin z końcem pierwszego miesiąca. Gra zakłada, że załogi zostają, a Holandia, Japonia i USA dalej sprzedają maszyny do produkcji chipów i ich serwis, dopóki ich rządy tego nie zakażą; w rzeczywistości bez tego serwisu fabryki stanęłyby w ciągu miesięcy.",
+  "en": "The island passes to China at the end of the first month. The game assumes that crews stay and that the Netherlands, Japan and the US go on selling chipmaking equipment and its servicing until their governments forbid it; in reality the foundries would stop within months without that service."
  },
  "author": "National Interest",
  "start": 2027,

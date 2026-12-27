@@ -68,7 +68,19 @@
    }
   },
   {
-   "do": "god.supply",
+   "do": "god.ruin",
+   "with": {
+    "target": {
+     "states": [
+      "TWN"
+     ]
+    },
+    "good": "advanced_chips",
+    "share": 0.85
+   }
+  },
+  {
+   "do": "god.ruin",
    "with": {
     "target": {
      "states": [
@@ -76,8 +88,7 @@
      ]
     },
     "good": "semiconductors",
-    "change": -0.85,
-    "months": 0
+    "share": 0.85
    }
   },
   {

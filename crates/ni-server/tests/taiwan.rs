@@ -41,20 +41,24 @@ fn a_family_runs_against_the_undisturbed_world() {
     let f = shelf::families(&d).into_iter().find(|f| f.id == "taiwan").unwrap();
     assert!(lab::family(&d, "nothing", None, "en").is_err());
     assert!(lab::family(&d, "taiwan", Some(&[]), "en").is_err());
-    let (mut plan, stories) = lab::family(&d, "taiwan", Some(&["foundries_destroyed".to_string()]), "en").unwrap();
+    let (mut plan, stories) = lab::family(&d, "taiwan", Some(&["foundries_destroyed".to_string(), "strait_blockaded".to_string()]), "en").unwrap();
     (plan.years, plan.runs) = (1, 1);
     let told = Cell::new(0);
     let done = lab::compare(d.clone(), &stories, &plan, "en", || true, |_, _, _| told.set(told.get() + 1)).unwrap();
     assert!(told.get() > 0 && done.runs.iter().all(|x| x.refused.is_empty()));
     let r = lab::summary(&done);
-    for k in ["output", "trade_real", "inflation", "unemployment", "stock", "made.chip_ind", "made.electronics_ind", "made.car_ind", "made.machinery_ind", "made.arms_ind", "price.semiconductors"] {
+    for k in ["output", "trade_real", "inflation", "unemployment", "stock", "made.chip_ind", "made.advanced_chip_ind", "made.chip_tools_ind", "made.electronics_ind", "made.car_ind", "made.machinery_ind", "made.arms_ind", "price.semiconductors", "price.advanced_chips", "price.chip_equipment"] {
         assert!(r["table"]["world"][k][2]["average"].as_f64().is_some_and(f64::is_finite), "{k}");
     }
     for c in &f.countries { assert!(r["table"][c]["gdp_real"].is_array(), "{c}"); }
     assert!(r["table"]["exchanges"].as_object().unwrap().len() > 30 && r["table"]["currencies"]["TWN"].is_array());
     assert!(plan.branches[1].placebo && r["table"]["TWN"]["made.chip_ind"][2]["effect"]["average"]["real"] == false, "one repetition proves nothing");
-    let chips = |i: usize| r["table"]["TWN"]["made.chip_ind"][2 * i]["average"].as_f64().unwrap();
-    assert!(chips(1) < 0.35 * chips(0), "without its plants the island cannot go on making chips: {} against {}", chips(1), chips(0));
+    let made = |kind: &str, i: usize| r["table"]["TWN"][format!("made.{kind}")][i]["average"].as_f64().unwrap();
+    let gone = plan.branches.iter().position(|b| b.scenario.as_deref() == Some("foundries_destroyed")).unwrap();
+    let shut = plan.branches.iter().position(|b| b.scenario.as_deref() == Some("strait_blockaded")).unwrap();
+    for kind in ["chip_ind", "advanced_chip_ind"] { assert!(made(kind, gone) < 0.35 * made(kind, 0), "without its plants the island cannot go on making {kind}: {} against {}", made(kind, gone), made(kind, 0)); }
+    let sold = |i: usize| r["table"]["TWN"]["exports"][i]["average"].as_f64().unwrap();
+    assert!(sold(shut) < 0.6 * sold(0), "a blockaded island goes on selling abroad: {} against {}", sold(shut), sold(0));
 }
 
 #[test]

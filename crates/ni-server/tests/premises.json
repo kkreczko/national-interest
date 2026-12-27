@@ -574,9 +574,10 @@
      "do": "nations.sanction"
     },
     {
-     "do": "god.supply",
+     "do": "god.peril",
      "with": {
-      "good": "semiconductors"
+      "kind": "blockade",
+      "whose": "TWN"
      }
     }
    ]
@@ -613,15 +614,15 @@
       "why_en": "China breaks off all trade with the island."
      },
      {
-      "do": "god.supply",
-      "with": "{\"target\": {\"states\": [\"TWN\"]}, \"good\": \"semiconductors\", \"change\": -0.9, \"months\": 12}",
+      "do": "god.peril",
+      "with": "{\"target\": {\"states\": [\"TWN\"]}, \"kind\": \"blockade\", \"hits\": 0, \"loss\": 0, \"stop\": 0.95, \"days\": 10, \"months\": 12, \"whose\": \"TWN\"}",
       "by": "",
       "law_pl": "",
       "law_en": "",
       "after": 0,
       "when": "",
-      "why_pl": "Układy nie docierają do odbiorców.",
-      "why_en": "Chips do not reach their buyers."
+      "why_pl": "Statki na wyspę i z wyspy są zawracane.",
+      "why_en": "Ships to and from the island are turned back."
      }
     ],
     "choices": [
@@ -801,7 +802,13 @@
    "rounds": 1,
    "steps": [
     {
-     "do": "god.supply",
+     "do": "god.ruin",
+     "with": {
+      "good": "advanced_chips"
+     }
+    },
+    {
+     "do": "god.ruin",
      "with": {
       "good": "semiconductors"
      }
@@ -818,15 +825,26 @@
     "country": "USA",
     "steps": [
      {
-      "do": "god.supply",
-      "with": "{\"target\": {\"states\": [\"TWN\"]}, \"good\": \"semiconductors\", \"change\": -0.95, \"months\": 120}",
+      "do": "god.ruin",
+      "with": "{\"target\": {\"states\": [\"TWN\"]}, \"good\": \"advanced_chips\", \"share\": 0.95}",
       "by": "",
       "law_pl": "",
       "law_en": "",
       "after": 0,
       "when": "",
-      "why_pl": "Moce produkcyjne przepadły.",
-      "why_en": "The capacity is lost."
+      "why_pl": "Fabryki zaawansowanych procesorów przepadły.",
+      "why_en": "The plants for leading-edge chips are gone."
+     },
+     {
+      "do": "god.ruin",
+      "with": "{\"target\": {\"states\": [\"TWN\"]}, \"good\": \"semiconductors\", \"share\": 0.95}",
+      "by": "",
+      "law_pl": "",
+      "law_en": "",
+      "after": 0,
+      "when": "",
+      "why_pl": "Przepadły też fabryki zwykłych układów i pamięci.",
+      "why_en": "So are the plants for ordinary chips and memory."
      }
     ],
     "choices": [

@@ -11,8 +11,8 @@
   "en": "The Chinese coast guard inspects every ship bound for Taiwan. No one is shooting, but the queue off Kaohsiung grows and insurers ask about war. You lead Taiwan and decide whether to give way, break the inspections or wait for allies."
  },
  "limits": {
-  "pl": "Gra nie zna kontroli statków na pełnym morzu. Opóźnienia zapisano jako spadek podaży układów scalonych z wyspy o jedną siódmą przez rok; ta liczba jest naszym szacunkiem.",
-  "en": "The game has no inspections of ships on the open sea. The delays are written down as a fall of one seventh in the supply of chips from the island for a year; that figure is our own estimate."
+  "pl": "Gra wpisuje kontrolę jako siódmą część ładunku płynącego na wyspę i z wyspy zawracaną przez rok oraz dziesięć dni opóźnienia; obie liczby są naszym szacunkiem. Statki, które przepuszczono, płyną bez zwłoki, choć w rzeczywistości czekałyby wszystkie.",
+  "en": "The game writes the inspections down as a seventh of the cargo to and from the island turned back for a year, with ten days of delay; both figures are our own estimates. Ships that are let through lose no time here, although in reality all of them would wait."
  },
  "author": "National Interest",
  "start": 2027,
@@ -53,16 +53,20 @@
    "by": "CHN"
   },
   {
-   "do": "god.supply",
+   "do": "god.peril",
    "with": {
     "target": {
      "states": [
       "TWN"
      ]
     },
-    "good": "semiconductors",
-    "change": -0.15,
-    "months": 12
+    "kind": "blockade",
+    "hits": 0,
+    "loss": 0,
+    "stop": 0.15,
+    "days": 10,
+    "months": 12,
+    "whose": "TWN"
    }
   },
   {

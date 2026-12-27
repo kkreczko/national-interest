@@ -61,16 +61,20 @@
    "by": "CHN"
   },
   {
-   "do": "god.supply",
+   "do": "god.peril",
    "with": {
     "target": {
      "states": [
       "TWN"
      ]
     },
-    "good": "semiconductors",
-    "change": -0.9,
-    "months": 12
+    "kind": "blockade",
+    "hits": 0,
+    "loss": 0,
+    "stop": 0.95,
+    "days": 10,
+    "months": 12,
+    "whose": "TWN"
    }
   },
   {
