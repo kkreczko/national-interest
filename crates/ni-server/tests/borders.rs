@@ -20,36 +20,44 @@ fn dearer(a: &[f64], b: &[f64]) -> f64 { let v: Vec<f64> = a.iter().zip(b).filte
 fn events(e: &Engine, key: &str) -> usize { e.world.events.iter().filter(|x| x.key == key).count() }
 fn fingerprint(e: &Engine) -> Vec<(u64, u64, u64, u64)> { e.world.countries.iter().map(|c| (c.econ.m.gdp.to_bits(), c.econ.m.exports.to_bits(), c.politics.approval.to_bits(), c.population().to_bits())).collect() }
 
-fn shut_railway(seed: u64) -> (usize, usize) {
+struct Rerouted { dearer: usize, same: usize, value: f64 }
+fn shut_railway(seed: u64) -> Rerouted {
     let mut e = calm(seed);
     run(&mut e, 2);
     let (pl, by) = (id("POL"), id("BLR"));
     let lines: Vec<u32> = e.world.crossings(pl, by).filter(|(_, x)| x.mode == Mode::Rail && x.capacity > 0.0).map(|x| x.0).collect();
     assert!(!lines.is_empty(), "no railway between Poland and Belarus");
-    let uses = |e: &Engine| -> Vec<(CountryId, CountryId, Cargo, f64, f64)> { e.world.trade.routes.iter().filter(|r| r.load > 0.0 && r.edges.iter().any(|x| lines.contains(x))).map(|r| (r.from, r.to, r.cargo, r.cost, r.open)).collect() };
+    let uses = |e: &Engine| -> Vec<(CountryId, CountryId, Cargo, f64, f64, f64)> { e.world.trade.routes.iter().filter(|r| r.load > 0.0 && r.edges.iter().any(|x| lines.contains(x))).map(|r| (r.from, r.to, r.cargo, r.cost, r.open, r.value)).collect() };
     let before = uses(&e);
     assert!(!before.is_empty(), "nothing runs over the Polish-Belarusian railway");
     for x in &lines { act(&mut e, pl, "nations.crossing", json!({"crossing": x, "step": "shut"})); }
     assert!(lines.iter().all(|x| e.world.network.edges[*x as usize].closed));
     run(&mut e, 1);
     assert!(uses(&e).is_empty());
-    let (mut dearer, mut same) = (0, 0);
-    for (a, b, cargo, cost, open) in &before {
+    let (mut dearer, mut same, mut hit) = (0, 0, 0.0);
+    let all: f64 = before.iter().map(|x| x.5).sum();
+    for (a, b, cargo, cost, open, value) in &before {
         let r = e.world.trade.routes.iter().find(|r| r.from == *a && r.to == *b && r.cargo == *cargo).unwrap();
-        if r.edges.is_empty() || r.cost > cost * 1.001 || r.open < open * 0.98 { dearer += 1; } else { same += 1; }
+        if r.edges.is_empty() || r.cost > cost * 1.001 || r.open < open * 0.98 { dearer += 1; hit += value; } else { same += 1; }
     }
-    println!("game {seed}: {} pairs used the railway, {dearer} pay more or lost the link, {same} found a route as good", before.len());
+    let value = hit / all;
+    println!("game {seed}: {} pairs used the railway, {dearer} pay more or lost the link, {same} found a route as good; {:.2}% of {all:.0} by value pays more", before.len(), value * 100.0);
     for x in &lines { act(&mut e, pl, "nations.crossing", json!({"crossing": x, "step": "open"})); }
     run(&mut e, 2);
     assert!(lines.iter().all(|x| !e.world.network.edges[*x as usize].closed) && !uses(&e).is_empty());
-    (dearer, same)
+    Rerouted { dearer, same, value }
 }
+
+const VALUE_MEASURED: [f64; 6] = [0.9583, 0.9305, 0.9311, 0.9569, 0.9584, 0.9583];
 
 #[test]
 fn a_shut_crossing_reroutes_land_trade_and_makes_it_dearer() {
     let games = std::thread::scope(|s| [1, 2, 3, 4, 5, 6].map(|seed| s.spawn(move || shut_railway(seed))).map(|r| r.join().unwrap()));
-    let (dearer, same) = games.iter().fold((0, 0), |a, g| (a.0 + g.0, a.1 + g.1));
-    assert!(dearer > 3 * same.max(1), "{dearer} against {same} over the games {games:?}");
+    let (dearer, same) = games.iter().fold((0, 0), |a, g| (a.0 + g.dearer, a.1 + g.same));
+    assert!(dearer > 3 * same.max(1), "{dearer} against {same} over the games");
+    let (low, high) = VALUE_MEASURED.iter().fold((1.0, 0.0), |a: (f64, f64), x| (a.0.min(*x), a.1.max(*x)));
+    let least = low - (high - low);
+    for (i, g) in games.iter().enumerate() { assert!(g.value > least, "game {}: {:.4} of the trade by value pays more, at least {least:.4} expected", i + 1, g.value); }
 }
 
 #[test]
