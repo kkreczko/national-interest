@@ -10,6 +10,9 @@
 - Run: `tools/bin/godot --path client`. Without a graphics card: `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json` (software rendering, slow but faithful).
 - `NI_PORT=<port>` connects to a server that is already running, `NI_SERVER=<path>` points to the server binary.
 
+## Population
+The tab "population" of the society panel (`ui/panels/society.gd`, texts in `client/i18n/<lang>/people.json`) shows the pyramid of men and women with schooling (`ui/widgets/pyramid.gd`), what moves births, deaths by cause, where people came from and went to, and a forecast for fifty years. Its figures open the cards `births_per_woman`, `median_age`, `old_burden` and `net_migration`.
+
 ## Borders during a game
 
 - `Game` asks for `world.lands` on entering a game and whenever `status.date.borders` changes, replaces `defs.countries` and `defs.regions[].iso3`, then emits `borders_changed`.

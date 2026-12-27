@@ -64,20 +64,71 @@ func _population() -> void:
 	if p == null:
 		return
 	add(Kit.flow([
-		Kit.stat(Kit.t("metric.population"), I18n.num(p.total / 1e3, 2) + " " + Kit.t("unit.million")),
-		Kit.stat(Kit.t("ui.births"), I18n.num(p.births, 0) + " " + Kit.t("unit.thousand")),
-		Kit.stat(Kit.t("ui.deaths"), I18n.num(p.deaths, 0) + " " + Kit.t("unit.thousand")),
-	], 28))
-	add(Kit.dim(Kit.t("ui.pyramid.legend")))
+		Kit.stat(Kit.t("metric.population"), _people(p.total)),
+		Kit.stat(Kit.t("ui.births"), _people(p.births)),
+		Kit.stat(Kit.t("ui.deaths"), _people(p.deaths)),
+		Kit.stat(Kit.t("ui.people.net"), ("+" if float(p.migration) > 0.0 else "−") + _people(absf(float(p.migration))), Look.TEXT, "", "net_migration"),
+		Kit.stat(Kit.t("ui.people.fertility"), I18n.num(float(p.fertility), 2), Look.TEXT, "", "births_per_woman"),
+		Kit.stat(Kit.t("ui.people.median"), I18n.num(float(p.median), 1), Look.TEXT, "", "median_age"),
+		Kit.stat(Kit.t("ui.people.old"), _pct(p.burden_old), Look.TEXT, "", "old_burden"),
+		Kit.stat(Kit.t("ui.people.life_men"), Kit.t("ui.society.life_years", {"n": I18n.num(float(p.life_men), 1)}), Look.TEXT, "", "life_expectancy"),
+		Kit.stat(Kit.t("ui.people.life_women"), Kit.t("ui.society.life_years", {"n": I18n.num(float(p.life_women), 1)}), Look.TEXT, "", "life_expectancy"),
+		Kit.stat(Kit.t("ui.people.school"), _people(p.school_age)),
+		Kit.stat(Kit.t("ui.people.army"), _people(p.army_age)),
+	], 26))
+	add(Kit.dim(Kit.t("ui.people.legend")))
 	var y := Pyramid.new()
 	y.ages = p.ages
+	y.sexes = p.pyramid
 	add(y)
+	_births(p)
+	_moves(p)
+	_forecast(p)
 	add(Kit.meter(Kit.t("metric.education"), p.education))
 	add(Kit.meter(Kit.t("metric.health"), p.health))
 	section(Kit.t("ui.graduates"))
 	for k in p.graduates:
 		add(Kit.row([Kit.wide(Kit.text(Kit.t("graduates." + k))), Kit.number(I18n.num(p.graduates[k], 1) + " " + Kit.t("unit.thousand"))]))
 	await _refuge()
+
+func _births(p: Dictionary) -> void:
+	section(Kit.t("ui.people.why"))
+	var quiet := true
+	for k in p.why_births:
+		var x := 100.0 * (exp(float(p.why_births[k])) - 1.0)
+		if absf(x) >= 0.5:
+			quiet = false
+			add(Kit.row([Kit.wide(Kit.text(Kit.t("ui.people.why." + str(k)), 15)), Kit.signed_bar(clampf(x / 30.0, -1.0, 1.0)), Kit.fixed(Kit.number(_shift(x / 100.0), Look.TEXT, 14), 64)]))
+	if quiet:
+		add(Kit.dim(Kit.t("ui.people.why.none"), 14))
+	section(Kit.t("ui.people.causes"))
+	var most := 0.001
+	for x in p.causes:
+		most = maxf(most, float(x.dead))
+	for x in p.causes:
+		add(Kit.row([Kit.wide(Kit.term(Kit.t("cause_of_death." + str(x.cause)), "death_cause." + str(x.cause)), 1.6), Kit.bar(float(x.dead) / most, Look.RED), Kit.fixed(Kit.number(_people(x.dead), Look.TEXT, 14), 110)]))
+
+func _moves(p: Dictionary) -> void:
+	section(Kit.t("ui.people.moves"))
+	add(Kit.para(Kit.t("ui.people.moves.sum", {"a": _people(p.came), "b": _people(p.left), "c": _people(p.abroad)}), 15))
+	for k in ["from", "to"]:
+		if p[k].is_empty():
+			continue
+		var rows: Array = []
+		for x in p[k]:
+			rows.append([Panels.country(int(str(x.country).get_slice(":", 1)), 14), Kit.number(_people(x.people), Look.TEXT, 14), Kit.number(_people(x.came), Look.TEXT_DIM, 14), Kit.number(_people(x.back), Look.TEXT_DIM, 14)])
+		add(Kit.dim(Kit.t("ui.people." + k), 14))
+		add(Kit.table([Kit.t("ui.people.head.country"), Kit.t("ui.people.head.people"), Kit.t("ui.people.head.came"), Kit.t("ui.people.head.back")], rows, [1.4, 1.0, 1.0, 1.0]))
+
+func _forecast(p: Dictionary) -> void:
+	if p.forecast.is_empty():
+		return
+	section(Kit.t("ui.people.forecast"))
+	add(Kit.dim(Kit.t("ui.people.forecast.about"), 14))
+	var rows: Array = []
+	for x in p.forecast:
+		rows.append([Kit.number(str(int(x.year)), Look.TEXT_DIM, 14), Kit.number(_people(x.people), Look.TEXT, 14), Kit.number(I18n.num(float(x.fertility), 2), Look.TEXT, 14), Kit.number(_pct(float(x.old) / maxf(float(x.people), 0.001)), Look.TEXT, 14), Kit.number(I18n.num(float(x.median), 1), Look.TEXT, 14), Kit.number(I18n.num(float(x.life), 1), Look.TEXT, 14)])
+	add(Kit.table([Kit.t("ui.people.head.year"), Kit.t("ui.people.head.people"), Kit.t("ui.people.head.children"), Kit.t("ui.people.head.old"), Kit.t("ui.people.head.median"), Kit.t("ui.people.head.life")], rows, [0.7, 1.2, 0.9, 0.9, 0.9, 1.0]))
 
 func _refuge() -> void:
 	var r: Variant = await get_data("society.refuge")
