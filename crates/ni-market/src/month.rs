@@ -154,7 +154,7 @@ pub fn gather(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     market.month.delisted += failed as f64;
     if !gone.is_empty() { market.list.retain(|l| !gone.contains(&l.firm)); }
     if market.cap > 0.0 { market.total *= 1.0 + paid_all / market.cap; }
-    if state > 0.0 { x.month_budget.push(("dividends".into(), state)); }
+    if state > 0.0 { x.enter("dividends", state, Flow::Dividend); }
 }
 
 pub fn value(c: &mut Country) {

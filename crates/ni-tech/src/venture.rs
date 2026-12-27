@@ -60,7 +60,7 @@ pub fn pay(w: &mut World, c: CountryId, amount: f64) -> f64 {
         paid += x;
         if let Some(a) = r.econ.small_acc { paid += econ.ledger.pay(econ.gov, a, amount * 0.55 * r.econ.gdp_y.max(0.0) / firms, Flow::Program); }
     }
-    if paid > 0.0 { econ.x.month_budget.push(("technology".into(), -paid)); }
+    if paid > 0.0 { econ.x.enter("technology", -paid, Flow::Program); }
     paid
 }
 fn feel(w: &mut World, c: CountryId, x: f64, cause: CauseId) {

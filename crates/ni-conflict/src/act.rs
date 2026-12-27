@@ -172,7 +172,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let c = w.country_mut(me);
             let gov = c.econ.gov;
             let v = c.econ.ledger.pay(gov, acc, p.cost.money, Flow::MilitarySpend);
-            c.econ.x.month_budget.push(("conflict".into(), -v));
+            c.econ.x.enter("conflict", -v, Flow::MilitarySpend);
             out.args = args! {"name" => name.clone()};
             w.emit(Event::new("conflict.hired", 46.0).country(me).cause(cause).args(args! {"country" => cref(me), "name" => name, "men" => men.round()}));
         }

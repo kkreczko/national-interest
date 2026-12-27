@@ -71,7 +71,8 @@ pub fn budget(def: &CountryDef) -> [f64; 2] {
     let pass = 0.8 * (rev.min(exp) - 0.55).max(0.0);
     [rev - pass, exp - pass]
 }
-pub fn cheap_debt(def: &CountryDef) -> f64 { (0.35 * budget(def)[1] / (def.ind("debt_gdp") * crate::state::coupon(0.8 * yields(def).1)).max(1e-6)).min(1.0) }
+pub fn cheap_debt(b: &Debt, def: &CountryDef) -> f64 { (b.interest_cap * budget(def)[1] / (def.ind("debt_gdp") * b.seasoned * yields(def).1).max(1e-6)).min(1.0) }
+pub fn debt_cost(b: &Debt, def: &CountryDef) -> f64 { def.ind("debt_gdp") * def.ind.get("debt_rate").copied().unwrap_or_else(|| b.seasoned * yields(def).1 * cheap_debt(b, def)) }
 
 const LOOSE: [&str; 8] = ["spend_infrastructure", "spend_housing", "spend_foreign_aid", "subsidy_farming", "subsidy_energy", "subsidy_industry", "subsidy_hightech", "subsidy_renewables"];
 
@@ -81,8 +82,8 @@ struct Start { consumption_floor: f64, planned: f64, squeeze_floor: f64, order_f
 pub fn fit_government(st: &Stat, d: &GameData, id: CountryId, def: &CountryDef, pol: &mut [f64]) {
     let n = d.table(|d| crate::tables::read::<Start>(d, "start"));
     let set = |pol: &mut [f64], k: &str, x: f64| { let p = d.policy(k); let q = &d.policies[p.i()]; pol[p.i()] = x.clamp(q.min, q.max); };
-    let left = budget(def)[1] - def.ind("debt_gdp") * crate::state::coupon(0.8 * yields(def).1) * cheap_debt(def);
     let asked = def.ind("gov_cons").max(n.consumption_floor);
+    let left = budget(def)[1] - debt_cost(&st.debt, def);
     let loose: f64 = LOOSE.iter().map(|k| pol[d.policy(k).i()]).sum();
     let army = crate::army::initial(st, d, id, pol);
     let whole: f64 = army.all().map(|v| v.1).sum();

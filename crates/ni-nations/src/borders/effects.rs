@@ -40,7 +40,7 @@ pub fn month(w: &mut World) {
         let c = &mut w.countries[i];
         let (gov, dealer, fx) = (c.econ.gov, c.econ.fx_dealer, c.econ.m.fx);
         let got = c.econ.ledger.pay(dealer, gov, usd * fx, Flow::Fee);
-        c.econ.x.month_budget.push(("transit_fees".into(), got));
+        c.econ.x.enter("transit_fees", got, Flow::Fee);
         c.econ.x.month_exports += got;
     }
     smuggle(w);

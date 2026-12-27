@@ -296,7 +296,7 @@ fn merge(w: &mut World, by: FirmId, p: &Prey, outs: &mut [Out]) -> Vec<(usize, f
         match e {
             EntityRef::Firm(o) if o.country() == to => { let a = firms[o.idx()].acc; econ.ledger.pay(hub, a, paid * s, Flow::AssetSale); }
             EntityRef::Firm(o) => { let q = econ.ledger.pay(hub, econ.fx_dealer, paid * s, Flow::AssetSale); outs[to.i()].remit.push((Remit::Firm(*o), q / econ.m.fx.max(1e-12))); }
-            EntityRef::Country(k) if *k == to => { let q = econ.ledger.pay(hub, econ.gov, paid * s, Flow::AssetSale); econ.x.month_budget.push(("shares".into(), q)); }
+            EntityRef::Country(k) if *k == to => { let q = econ.ledger.pay(hub, econ.gov, paid * s, Flow::AssetSale); econ.x.enter("shares", q, Flow::AssetSale); }
             EntityRef::Country(k) => { let q = econ.ledger.pay(hub, econ.fx_dealer, paid * s, Flow::AssetSale); outs[to.i()].remit.push((Remit::Country(*k), q / econ.m.fx.max(1e-12))); }
             EntityRef::Person(_) => fills.push(Fill { who: *e, firm: p.firm, share: -s, money: paid * s, inside: false, done: true }),
             _ => {}

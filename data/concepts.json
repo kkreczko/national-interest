@@ -323,6 +323,19 @@
    "~balance"
   ]
  },
+ "budget.bond_indexation": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.bond_indexation",
+  "levers": [
+   "action:economy.bond_program"
+  ],
+  "affects": [
+   "~balance"
+  ]
+ },
  "budget.border_fine": {
   "kind": "metric",
   "unit": "money",
@@ -532,6 +545,28 @@
    "policy:spend_foreign_aid",
    "action:nations.aid"
   ],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.loan_income": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.loan_income",
+  "levers": [],
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.fund_income": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.fund_income",
+  "levers": [],
   "affects": [
    "~balance"
   ]

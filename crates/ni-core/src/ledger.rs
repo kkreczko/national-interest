@@ -34,6 +34,8 @@ pub struct Ledger {
     issued: i64,
     month: Vec<i64>,
     last_month: Vec<i64>,
+    #[serde(default)]
+    treasury: Vec<i64>,
 }
 pub const SCALE: f64 = 1e6;
 const LIMIT: i64 = i64::MAX / 4;
@@ -57,6 +59,7 @@ impl Ledger {
         if f != t { a = a.min(LIMIT.saturating_sub(self.bal[t])).min(self.bal[f].saturating_add(LIMIT)).max(0); }
         self.bal[f] -= a;
         self.bal[t] += a;
+        if f != t { self.tally(f, flow, -a); self.tally(t, flow, a); }
         self.month[flow as usize] = self.month[flow as usize].saturating_add(a);
         a as f64 / SCALE
     }
@@ -64,6 +67,7 @@ impl Ledger {
         let a = to_i(amount).min(LIMIT.saturating_sub(self.bal[to.0 as usize])).min(LIMIT.saturating_sub(self.issued)).max(0);
         self.bal[to.0 as usize] += a;
         self.issued += a;
+        self.tally(to.0 as usize, flow, a);
         self.month[flow as usize] = self.month[flow as usize].saturating_add(a);
         a as f64 / SCALE
     }
@@ -74,9 +78,20 @@ impl Ledger {
         a = a.min(self.bal[f].saturating_add(LIMIT)).min(self.issued.saturating_add(LIMIT)).max(0);
         self.bal[f] -= a;
         self.issued -= a;
+        self.tally(f, flow, -a);
         self.month[flow as usize] = self.month[flow as usize].saturating_add(a);
         a as f64 / SCALE
     }
+    fn tally(&mut self, acc: usize, flow: Flow, a: i64) {
+        if self.kind[acc] != AccKind::Gov { return; }
+        if self.treasury.is_empty() { self.treasury = vec![0; Flow::COUNT]; }
+        self.treasury[flow as usize] = self.treasury[flow as usize].saturating_add(a);
+    }
+    pub fn take_treasury(&mut self) -> Vec<f64> {
+        let v = std::mem::take(&mut self.treasury);
+        (0..Flow::COUNT).map(|f| v.get(f).copied().unwrap_or(0) as f64 / SCALE).collect()
+    }
+    pub fn put_treasury(&mut self, v: &[f64]) { self.treasury = v.iter().map(|x| to_i(*x)).collect(); }
     pub fn issued(&self) -> f64 { self.issued as f64 / SCALE }
     pub fn flow_month(&self, f: Flow) -> f64 { self.month[f as usize] as f64 / SCALE }
     pub fn flow_last(&self, f: Flow) -> f64 { self.last_month[f as usize] as f64 / SCALE }

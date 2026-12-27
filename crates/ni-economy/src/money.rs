@@ -483,12 +483,34 @@ fn collapse(w: &mut World, big: usize, ids: &[usize], step: f64) {
     w.emit(Event::new(if kept { "peg_moved" } else { "peg_broken" }, if kept { 48.0 } else { 66.0 }).country(id).cause(cause).args(args! {"country" => EntityRef::Country(id), "drop" => drop.round() as i64}));
 }
 
+pub fn dollar_yield(b: &Debt, w: &World) -> f64 { leader(w, "USD").map_or(b.dollar_yield, |c| w.country(c).econ.m.bond_yield) }
+
+pub fn debt_terms(b: &Debt, d: &GameData, w: &mut World) {
+    let dollar = dollar_yield(b, w);
+    for c in &mut w.countries {
+        let hard = debt_share(d, c);
+        let def = &d.countries[c.id.i()];
+        let (m, x) = (&c.econ.m, &mut c.econ.x);
+        x.cur.fx_debt = hard;
+        let dear = (m.bond_yield - m.policy_rate - crate::state::term(x.expected, m.policy_rate)).max(0.0);
+        x.owing.hard = (dollar + dear).min(m.bond_yield.max(dollar)) * b.seasoned * x.cheap[0];
+        let paying = (x.bonds.total() - x.bonds.central).max(1e-9);
+        let abroad = x.bonds.foreign * hard / paying;
+        if let Some(rate) = def.ind.get("debt_rate") {
+            let part = (rate / (abroad * x.owing.hard + (1.0 - abroad) * x.avg_yield).max(1e-6)).min(1.0);
+            x.owing.hard *= part;
+            x.avg_yield = (rate - abroad * x.owing.hard).max(0.0) / (1.0 - abroad).max(1e-6);
+        }
+    }
+}
+
 fn burden(c: &mut Country, ratio: f64) {
     let up = (ratio - 1.0).clamp(-0.5, 3.0);
     let phi = c.econ.x.cur.fx_debt;
     let part = c.econ.x.bonds.foreign * phi;
     let add = part * up;
     c.econ.x.bonds.foreign += add;
+    c.econ.x.owing.run.currency += add + c.econ.x.owed_abroad() * c.econ.m.fx * (1.0 - 1.0 / ratio.max(1e-9));
     let k = 1.0 + phi * 0.35 * up;
     let mut more = 0.0;
     if phi > 0.1 && up.abs() > 1e-6 {
@@ -549,7 +571,7 @@ fn loans(w: &mut World) {
             let paid = owed.min(usable(c));
             change_reserves(c, -paid);
             back.push((s.from, paid));
-            if paid < owed { let fx = c.econ.m.fx; c.econ.x.bonds.foreign += (owed - paid) * fx; c.econ.x.cur.credibility *= 0.8; }
+            if paid < owed { let fx = c.econ.m.fx; c.econ.x.bonds.foreign += (owed - paid) * fx; c.econ.x.owing.run.assumed += (owed - paid) * fx; c.econ.x.cur.credibility *= 0.8; }
         }
     }
     for (id, usd) in back { change_reserves(w.country_mut(id), usd); }
@@ -696,12 +718,15 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     econ.x.cur.history.iter_mut().for_each(|h| h[0] /= k);
     econ.x.homes.history.iter_mut().for_each(|h| h[1] *= k);
     let Econ { ledger, bank, plants, price, loans, bad_loans, bank_equity, m, x, .. } = econ;
+    let moved: Vec<f64> = ledger.take_treasury().iter().map(|v| v / k).collect();
     let last = ledger.open(AccKind::Bank, false);
     for n in 0..last.0 {
         let a = Acc(n);
         let gap = ledger.balance(a) * (1.0 / k - 1.0);
         if gap > 0.0 { ledger.issue(a, gap, Flow::Other); } else { ledger.retire(a, -gap, Flow::Other); }
     }
+    ledger.take_treasury();
+    ledger.put_treasury(&moved);
     let _ = bank;
     let cut = |v: &mut [f64]| v.iter_mut().for_each(|q| *q /= k);
     cut(price);
@@ -715,7 +740,9 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     x.final_year.iter_mut().for_each(|v| cut(v));
     for v in [&mut x.army.keep.paid, &mut x.army.build.paid, &mut x.army.rest.paid, &mut x.month_imports, &mut x.month_exports, &mut x.hh_loans, &mut x.capital_in, &mut x.printed, &mut x.plan_gdp, &mut x.new_loans, &mut x.product_tax, &mut x.cpi_now, &mut x.core_now, &mut x.month_wages, &mut x.profits, &mut x.index_base, &mut x.capex_goal, &mut x.vat_due, &mut x.excise_due, &mut x.ext_value, &mut x.cb_loss, &mut x.homes.cost0, &mut x.homes.lent, &mut x.homes.lost] { *v /= k; }
     x.freight_fill *= k;
-    for v in [&mut x.bonds.bank, &mut x.bonds.central, &mut x.bonds.foreign, &mut x.bonds.domestic] { *v /= k; }
+    for v in [&mut x.bonds.bank, &mut x.bonds.central, &mut x.bonds.foreign, &mut x.bonds.domestic, &mut x.owing.debt, &mut x.owing.cash] { *v /= k; }
+    cut(&mut x.owing.named);
+    for v in [&mut x.owing.run, &mut x.owing.month, &mut x.owing.year] { for v in v.cells() { *v /= k; } }
     for v in [&mut x.shadow.revenue, &mut x.shadow.laundered, &mut x.shadow.bribes, &mut x.shadow.seized, &mut x.shadow.value_added] { *v /= k; }
     for v in x.ind_pnl.iter_mut().chain(x.ind_avg.iter_mut()) { shrink(v, k); }
     for i in x.budget.revenue.iter_mut().chain(x.budget.spending.iter_mut()) { i.month /= k; i.year /= k; }

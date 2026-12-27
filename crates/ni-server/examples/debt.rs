@@ -1,0 +1,52 @@
+use ni_core::prelude::*;
+use std::sync::Arc;
+
+struct Month { debt: f64, cash: f64, gdp: f64, fx: f64 }
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let (seed, years): (u64, i32) = (args[1].parse().expect("seed"), args[2].parse().expect("years"));
+    let start = std::env::var("NI_START").ok().and_then(|x| x.parse().ok()).unwrap_or(ni_core::genesis::START_YEAR);
+    let data = Arc::new(GameData::load_start(&GameData::locate(), start).expect("data"));
+    let mut e = ni_server::new_engine(data.clone(), seed, "en");
+    let watch: Vec<CountryId> = args[3].split(',').filter_map(|k| data.find_country(k)).collect();
+    let see = |e: &Engine| -> Vec<Month> { e.world.countries.iter().map(|c| { let x = &c.econ; Month { debt: x.m.debt, cash: x.ledger.balance(x.gov), gdp: x.m.gdp, fx: x.m.fx } }).collect() };
+    let mut last = see(&e);
+    let mut sums = vec![[0.0f64; 4]; last.len()];
+    let mut named = vec![[0.0f64; 5]; last.len()];
+    for month in 1..=years * 12 {
+        e.step_month(&[]);
+        let now = see(&e);
+        for (i, c) in e.world.countries.iter().enumerate() {
+            let (x, y, b) = (&c.econ.x, now[i].gdp.max(1e-9), &c.econ.x.budget);
+            let flow = |v: &[BudgetItem]| v.iter().map(|k| k.month).sum::<f64>();
+            let gap = flow(&b.spending) - flow(&b.revenue);
+            let hard = x.bonds.foreign * x.cur.fx_debt + x.owed_abroad() * now[i].fx;
+            let turned = hard * (1.0 - last[i].fx / now[i].fx.max(1e-12));
+            for (s, v) in sums[i].iter_mut().zip([now[i].debt - last[i].debt, gap, now[i].cash - last[i].cash, turned]) { *s += v / y; }
+            let o = &x.owing.month;
+            for (s, v) in named[i].iter_mut().zip([o.rest, o.rest.abs(), o.assets, o.assumed, o.relief]) { *s += v / y; }
+            if watch.contains(&c.id) && month % 12 == 0 {
+                let s = &sums[i];
+                let m = &c.econ.m;
+                println!("D {} {:>3} debt {:6.1} grew {:6.2} deficit {:6.2} cash {:6.2} currency {:6.2} rest {:6.2} | interest {:5.2} average {:5.2} market {:5.2} spread {:5.2} policy {:5.2} inflation {:5.1} expected {:5.1} growth {:5.1} | hard {:5.1} bank {:5.1} central {:5.1} abroad {:5.1} home {:5.1} fx {:8.3} | capital {:.2} unemployment {:.1}",
+                    c.iso3, month / 12, 100.0 * m.debt / y, 100.0 * s[0], 100.0 * s[1], 100.0 * s[2], 100.0 * s[3], 100.0 * (s[0] - s[1] - s[2] - s[3]),
+                    100.0 * b.spending.iter().filter(|k| k.key.starts_with("bond_") || k.key == "official_interest").map(|k| k.year).sum::<f64>() / y, 100.0 * x.avg_yield, 100.0 * m.bond_yield, 100.0 * x.spread, 100.0 * m.policy_rate, 100.0 * m.inflation, 100.0 * x.expected, 100.0 * m.growth,
+                    100.0 * hard / y, 100.0 * x.bonds.bank / y, 100.0 * x.bonds.central / y, 100.0 * x.bonds.foreign / y, 100.0 * x.bonds.domestic / y, m.fx, c.econ.ledger.balance(c.econ.bank) / (0.105 * (c.econ.loans + 0.15 * x.bonds.bank)).max(1e-9), 100.0 * m.unemployment);
+            }
+        }
+        if month % 12 == 0 {
+            let mut v: Vec<(f64, &str)> = e.world.countries.iter().zip(&sums).filter(|(c, _)| c.alive()).map(|(c, s)| (100.0 * (s[0] - s[1] - s[2] - s[3]), c.iso3.as_str())).collect();
+            v.sort_by(|a, b| b.0.abs().total_cmp(&a.0.abs()));
+            let n = v.len();
+            println!("R {:>3} rest of the growth of debt, points of output: median {:.2} worst tenth {:.2} | {}", month / 12, v[n / 2].0.abs(), v[n / 10].0.abs(), v.iter().take(14).map(|(x, k)| format!("{k} {x:+.1}")).collect::<Vec<_>>().join(" "));
+            let mut v: Vec<(f64, &str)> = e.world.countries.iter().zip(&named).filter(|(c, _)| c.alive()).map(|(c, s)| (100.0 * s[1], c.iso3.as_str())).collect();
+            v.sort_by(|a, b| b.0.total_cmp(&a.0));
+            println!("N {:>3} unexplained by the books, sum of monthly gaps, points of output: median {:.4} worst tenth {:.3} | {}", month / 12, v[n / 2].0, v[n / 10].0, v.iter().take(12).map(|(x, k)| format!("{k} {x:.2}")).collect::<Vec<_>>().join(" "));
+            for (i, c) in e.world.countries.iter().enumerate().filter(|(_, c)| watch.contains(&c.id)) { let s = &named[i]; println!("B {} {:>3} rest {:.3} assets {:.2} assumed {:.2} relief {:.2}", c.iso3, month / 12, 100.0 * s[0], 100.0 * s[2], 100.0 * s[3], 100.0 * s[4]); }
+            named.iter_mut().for_each(|s| *s = [0.0; 5]);
+            sums.iter_mut().for_each(|s| *s = [0.0; 4]);
+        }
+        last = now;
+    }
+}

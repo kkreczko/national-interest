@@ -197,7 +197,7 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, date: Date, out: &mut Out
     x.new_loans += made;
     x.homes.lent = made;
     x.homes.lost += lost - x.homes.lost / 12.0;
-    if helped > 0.0 { x.month_budget.push(("mortgage_help".into(), -helped)); }
+    if helped > 0.0 { x.enter("mortgage_help", -helped, Flow::SocialAid); }
     x.homes.taxed = taxed;
     x.homes.covered = covered;
     let homes = &mut x.homes;
