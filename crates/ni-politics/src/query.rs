@@ -4,16 +4,16 @@ use ni_core::prelude::*;
 pub struct Q<'a> { pub w: &'a World, pub ctx: &'a Ctx<'a>, pub c: CountryId, pub sees: bool, pub knows: bool, pub eye: Viewer, pub lang: &'a str }
 
 impl Q<'_> {
-    fn t(&self, key: &str) -> String { self.ctx.data.text(self.lang, key).to_string() }
+    pub fn t(&self, key: &str) -> String { self.ctx.data.text(self.lang, key).to_string() }
     fn name(&self, e: EntityRef) -> String { self.w.name(self.ctx.data, e, self.lang) }
     fn co(&self) -> &Country { self.w.country(self.c) }
-    fn pol(&self) -> &Politics { &self.co().politics }
+    pub fn pol(&self) -> &Politics { &self.co().politics }
     fn person(&self, id: Option<PersonId>, name: &str) -> Value {
         let id = government::valid(self.w, self.c, id);
         let shown = id.map_or_else(|| if name.is_empty() { self.t("politics.unnamed") } else { spelled(name, self.lang).to_string() }, |p| self.w.person(p).called(self.lang));
         json!({"id": id, "name": shown})
     }
-    fn party(&self, i: u8) -> Value {
+    pub fn party(&self, i: u8) -> Value {
         let q = &self.pol().parties[i as usize];
         json!({"id": i, "ref": EntityRef::Party(self.c, i), "name": self.name(EntityRef::Party(self.c, i)), "short": q.short, "color": q.color, "views": q.views})
     }
@@ -103,7 +103,7 @@ impl Q<'_> {
                 "drivers": why.iter().map(|(k, x)| json!({"text": self.t(k), "value": x})).collect::<Vec<_>>(), "backers": backers, "underground": if q.banned { q.cells } else { 0.0 }, "scandal": q.taint, "split_risk": if self.sees { Some(q.rift.min(1.0)) } else { None },
             });
             if let (Some(a), Some(b)) = (v.as_object_mut(), more.as_object()) { a.extend(b.clone()); }
-            if self.sees && p.regime.needs_majority() && !p.governing(i as u8) { v["join_will"] = json!(agenda::join_will(p, i as u8)); }
+            if self.sees && p.regime.needs_majority() && !p.governing(i as u8) { v["join_will"] = json!(agenda::join_will(self.w, self.ctx.data, self.c, i as u8)); }
             v
         }).collect::<Vec<_>>())
     }
@@ -238,7 +238,7 @@ fn band(x: f64) -> usize { match x { x if x < 30.0 => 0, x if x < 44.0 => 1, x i
 pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
     let country = params["country"].as_str().and_then(|k| ctx.data.find_country(k).or(match k.parse() { Ok(EntityRef::Country(c)) => Some(c), _ => None })).or(params["country"].as_u64().map(|i| CountryId(i as u16))).or(viewer.country);
     let lang = params["lang"].as_str().unwrap_or(&w.settings.lang);
-    const METHODS: [&str; 22] = ["candidates", "succession", "rollouts", "plan", "institutions", "bricks", "pressure", "government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
+    const METHODS: [&str; 23] = ["tenure", "candidates", "succession", "rollouts", "plan", "institutions", "bricks", "pressure", "government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
     if !METHODS.contains(&method) { return None; }
     let Some(c) = country.filter(|c| c.i() < w.countries.len()) else { return Some(Err("choose a country".into())) };
     let q = Q { w, ctx, c, sees: viewer.sees(c), knows: viewer.omniscient, eye: viewer, lang };
@@ -249,6 +249,7 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value)
     let answer = || -> Result<Value, String> {
         Ok(match method {
             "government" => q.government(),
+            "tenure" => crate::standing::view(&q),
             "parliament" => q.parliament(),
             "parties" => q.parties(params["all"].as_bool().unwrap_or(false)),
             "pressure" => { private()?; q.pressure() }

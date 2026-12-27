@@ -67,7 +67,7 @@ pub fn args(w: &World, c: CountryId, cr: &Crisis) -> Args {
 pub fn begin(w: &mut World, ctx: &Ctx, c: CountryId, script: &Script, s: Spark) {
     let date = w.date;
     let co = w.country(c);
-    let player = s.hold || matches!(co.controller, Controller::Player { .. });
+    let player = s.hold || co.played();
     let reach = s.foe.map_or(0.5, |f| co.services.intel.get(f.i()).copied().unwrap_or(0.2) as f64);
     let watch = agency(w, c, 0).or(co.politics.holder(Office::IntelligenceChief).filter(|x| government::valid(w, c, Some(*x)).is_some()));
     let faith = watch.map_or(0.0, |x| w.person(x).opinion_of(E::Country(c)));
@@ -223,7 +223,7 @@ fn close(w: &mut World, ctx: &Ctx, c: CountryId, id: &str) {
     apply(w, ctx, c, &cr, &end.fx);
     let date = w.date;
     let done = w.country(c).politics.crisis.open.clone().unwrap_or(cr);
-    let player = matches!(w.country(c).controller, Controller::Player { .. });
+    let player = w.country(c).played();
     let k = if player { 1.0 } else { government::weight(w.country(c)) };
     let title = format!("#crisis.{}.title", done.kind);
     let grade = match end.tone.as_str() { "clean" => 0.3, "firm" => 0.12, "soft" => -0.05, "dirty" => -0.15, _ => -0.25 };

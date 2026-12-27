@@ -101,7 +101,8 @@ impl Cabinet {
 }
 
 impl Country {
-    pub fn played(&self) -> bool { matches!(self.controller, Controller::Player { .. }) }
+    pub fn human(&self) -> bool { matches!(self.controller, Controller::Player { .. }) }
+    pub fn played(&self) -> bool { self.human() && self.politics.tenure.bench.is_none() }
     pub fn steered(&self, field: &str) -> bool {
         !self.played() || self.politics.cabinet.rein(field) != Rein::Mine
     }

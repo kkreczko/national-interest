@@ -20,7 +20,7 @@ pub struct Game { pub engine: Engine, pub meta: Meta }
 struct Halt { event: Option<u32>, call: Option<String> }
 fn stops(g: &Game) -> Vec<(CountryId, String)> {
     let e = &g.engine;
-    g.meta.players.iter().filter_map(|p| p.country).filter(|c| e.world.country(*c).played()).flat_map(|c| ni_cabinet::inbox::stops(&e.world, &e.ctx(), c).into_iter().map(move |x| (c, x))).collect()
+    g.meta.players.iter().filter_map(|p| p.country).filter(|c| e.world.country(*c).human()).flat_map(|c| ni_cabinet::inbox::stops(&e.world, &e.ctx(), c).into_iter().map(move |x| (c, x))).collect()
 }
 
 pub enum Push { Turn { done: u32, total: u32 }, TurnEnd { stopped_by: Option<u32> }, Chat(Value), Info(Value) }
@@ -138,7 +138,7 @@ impl Shared {
             let months = g.meta.players.iter().filter(|p| p.online).map(|p| p.turn_months).min().unwrap_or(1);
             for c in g.meta.players.iter().filter_map(|p| p.country).collect::<Vec<_>>() {
                 let co = g.engine.world.country(c);
-                if co.played() && co.politics.cabinet.pace != months as i32 { g.engine.execute(Command::new(c, Source::System, "cabinet.pace", json!({"months": months})))?; }
+                if co.human() && co.politics.cabinet.pace != months as i32 { g.engine.execute(Command::new(c, Source::System, "cabinet.pace", json!({"months": months})))?; }
             }
             Ok(months)
         })?;

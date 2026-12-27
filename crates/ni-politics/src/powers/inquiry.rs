@@ -304,7 +304,7 @@ fn report(w: &mut World, ctx: &Ctx, c: CountryId, n: usize) {
     if let Some(i) = w.person(x).party { w.impact(E::Party(c, i), -weight * (0.5 + 0.5 * q.gravity), 0.0, cause); }
     if ruling { let pr = &mut w.country_mut(c).services.pressure; pr.scandal = (pr.scandal + 0.25 * weight).min(1.0); }
     if f == Ruling::Prosecute { charge(w, c, x, 0.35 + 0.4 * q.proof); }
-    if f == Ruling::Remove { remove(w, c, cause); }
+    if f == Ruling::Remove { remove(w, ctx, c, cause); }
     if let Some(i) = q.by.filter(|_| f >= Ruling::Dismiss) { reform_after(w, ctx, c, i, &q.kind, who); }
 }
 fn charge(w: &mut World, c: CountryId, who: PersonId, evidence: f64) {
@@ -319,12 +319,17 @@ fn arrest(w: &mut World, c: CountryId, x: PersonId, cause: CauseId) {
     q.status = LifeStatus::Arrested;
     q.memories.push(Memory { cause: Some(cause), ..Memory::new(now, E::Country(c), -0.8, "memory.arrested") });
 }
-fn remove(w: &mut World, c: CountryId, cause: CauseId) {
+fn remove(w: &mut World, ctx: &Ctx, c: CountryId, cause: CauseId) {
     let p = &w.country(c).politics;
     if p.regime == Regime::Presidential { *w.country_mut(c).politics.anchors.entry("impeachment".into()).or_insert(0.0) += 0.5; return; }
     if !p.regime.needs_majority() || p.forming.is_some() { return; }
-    let against: u32 = p.parties.iter().enumerate().filter(|(_, q)| !q.banned).map(|(i, q)| if p.governing(i as u8) { if q.relation < 0.0 { q.seats } else { 0 } } else if q.relation < 0.15 { q.seats } else { 0 }).sum();
-    if against >= government::majority(p) { government::fall(w, c, "no_confidence", Some(cause)); }
+    let r = crate::tenure::rules(ctx.data, w.country(c));
+    let other = crate::tenure::rival(p, &crate::tenure::book(ctx.data).w).map(|x| x.1);
+    let t = crate::tenure::tally(w, ctx.data, c, MotionKind::Censure, other.as_deref());
+    if r.motion == "none" || p.tenure.motion.is_some() || !t.falls || crate::tenure::constructive(r) && other.is_none() { return; }
+    let by = crate::tenure::movers(p, &t);
+    crate::tenure::lay(w, ctx, c, MotionKind::Censure, by, other, &t);
+    let _ = cause;
 }
 fn reform_after(w: &mut World, ctx: &Ctx, c: CountryId, by: u8, kind: &str, who: E) {
     let policy = if kind == "bank" { "bank_capital" } else if matches!(kind, "corruption" | "theft" | "scandal") { "anticorruption" } else { return };

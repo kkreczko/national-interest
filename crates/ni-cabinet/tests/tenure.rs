@@ -1,0 +1,202 @@
+use ni_core::prelude::*;
+use std::sync::{Arc, OnceLock};
+
+fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).expect("data"))).clone() }
+fn id(k: &str) -> CountryId { data().find_country(k).expect("country") }
+fn game(seed: u64, k: &str) -> (Engine, CountryId) {
+    let mut e = ni_server::new_engine(data(), seed, "en");
+    let c = id(k);
+    e.execute(ni_server::game::control(&data(), c, &Controller::Player { player: 0 })).expect("control");
+    e.execute(Command::new(c, Source::System, "cabinet.all", json!({"rein": "mine"}))).expect("reins");
+    e.step_month(&[]);
+    (e, c)
+}
+fn pol(e: &Engine, c: CountryId) -> &Politics { &e.world.country(c).politics }
+fn months(e: &mut Engine, n: i32) { for _ in 0..n { e.step_month(&[]); } }
+fn news(e: &Engine, c: CountryId, key: &str) -> usize { e.world.events.iter().filter(|x| x.key == format!("politics.{key}") && x.countries.contains(&c)).count() }
+fn log(e: &Engine, c: CountryId) -> String { let p = pol(e, c); format!("{:?} forming {:?} next {:?} {:?} | {}", p.government.coalition, p.forming, p.next_election, p.tenure, e.world.events.iter().filter(|x| x.key.starts_with("politics.") && x.countries.contains(&c)).map(|x| format!("{}-{} {} {:?}", x.date.month(), x.date.year(), x.key, x.args.get("reason"))).collect::<Vec<_>>().join("; ")) }
+fn asked(e: &Engine, c: CountryId, kind: &str) -> Option<Petition> { pol(e, c).audience.open().find(|p| p.kind == kind).cloned() }
+fn act(e: &mut Engine, c: CountryId, action: &str, params: Value) -> Result<Outcome, String> { e.execute(Command::new(c, Source::Player, action, params)) }
+fn answer(e: &mut Engine, c: CountryId, n: u32, reply: &str) { e.world.country_mut(c).politics.capital = 100.0; act(e, c, "cabinet.decide", json!({"call": format!("ask:{n}"), "reply": reply})).unwrap_or_else(|x| panic!("{reply}: {x}")); }
+fn view(e: &Engine, c: CountryId) -> Value { e.query(Viewer { country: Some(c), omniscient: false }, "politics.tenure", &json!({})).expect("tenure") }
+fn words(e: &Engine, c: CountryId, n: u32) {
+    for lang in ["en", "pl"] {
+        let v = e.query(Viewer { country: Some(c), omniscient: false }, "cabinet.inbox", &json!({"lang": lang})).unwrap();
+        let x = v["calls"].as_array().unwrap().iter().find(|x| x["id"] == format!("ask:{n}")).unwrap_or_else(|| panic!("not in the inbox: {v}"));
+        let mut all: Vec<&str> = ["title", "text", "lapse"].iter().map(|k| x[*k].as_str().unwrap()).collect();
+        all.extend(x["why"].as_array().unwrap().iter().map(|s| s.as_str().unwrap()));
+        all.extend(x["replies"].as_array().unwrap().iter().map(|r| r["name"].as_str().unwrap()));
+        for s in all { assert!(!s.is_empty() && !s.contains('{') && !s.contains('#') && !["call.", "reply.", "lapse.", "why.", "motion.", "politics."].iter().any(|k| s.contains(k)), "{lang}: {s}"); }
+        assert!((2..=4).contains(&x["replies"].as_array().unwrap().len()) && !x["why"].as_array().unwrap().is_empty(), "{x}");
+    }
+}
+fn cabinet(e: &mut Engine, c: CountryId, shares: &[f64], set: &[u8]) {
+    let p = &mut e.world.country_mut(c).politics;
+    let total = p.seats_total as f64;
+    for (i, q) in p.parties.iter_mut().enumerate() { let s = shares.get(i).copied().unwrap_or(0.0); q.seats = (s * total).round() as u32; q.polls = s; q.vote = s; q.taint = 0.0; }
+    p.government.coalition = set.to_vec();
+    p.portfolio.retain(|x| set.contains(&x.1));
+    p.pledges.clear();
+    p.tenure.books.clear();
+    if p.tenure.bench.is_none() { p.tenure.mine = Some(set[0]); }
+    for q in &mut p.parties { q.relation = 0.0; }
+    for i in set { p.parties[*i as usize].relation = 0.7; }
+}
+fn mood(e: &mut Engine, c: CountryId, x: f64) { let co = e.world.country_mut(c); for g in co.regions.iter_mut().flat_map(|r| &mut r.groups) { g.approval = x; } co.politics.approval = x; }
+fn far(e: &mut Engine, c: CountryId, i: u8, x: f64) { e.world.country_mut(c).politics.parties[i as usize].views = [x; 4]; }
+
+#[test]
+fn a_partner_near_the_line_stays_and_a_betrayed_one_leaves() {
+    let run = |sore: f64| {
+        let (mut e, c) = game(3, "EST");
+        cabinet(&mut e, c, &[0.4, 0.2, 0.4], &[0, 1]);
+        let line = pol(&e, c).parties[0].views.map(|x| x + if x > 0.0 { -0.35 } else { 0.35 });
+        e.world.country_mut(c).politics.parties[1].views = line;
+        e.world.country_mut(c).politics.next_election = Some(e.world.date.plus(40));
+        e.world.country_mut(c).politics.tenure.books.insert(1, PartnerBook { sore, ..Default::default() });
+        months(&mut e, 3);
+        println!("{}", log(&e, c));
+        (pol(&e, c).governing(1), news(&e, c, "coalition_exit"))
+    };
+    assert_eq!(run(0.0), (true, 0));
+    assert_eq!(run(2.0), (false, 1));
+}
+
+#[test]
+fn a_compromise_is_written_down_and_can_be_kept_or_broken() {
+    let run = |keep: bool| {
+        let (mut e, c) = game(4, "POL");
+        let i = pol(&e, c).government.coalition[1];
+        for _ in 0..14 {
+            e.world.country_mut(c).politics.parties[i as usize].relation = 0.0;
+            if asked(&e, c, "coalition").is_some_and(|p| p.by == EntityRef::Party(c, i)) { break; }
+            e.world.country_mut(c).politics.audience.list.retain(|p| p.kind != "coalition");
+            e.step_month(&[]);
+        }
+        let x = e.world.country(c).politics.audience.open().find(|p| p.kind == "coalition" && p.by == EntityRef::Party(c, i)).cloned().unwrap_or_else(|| panic!("{}", log(&e, c)));
+        words(&e, c, x.id);
+        answer(&mut e, c, x.id, "part");
+        let made = pol(&e, c).pledges.iter().find(|p| p.to == Some(i)).cloned().unwrap_or_else(|| panic!("{x:?} {}", log(&e, c)));
+        assert!(made.kept.is_none() && made.due > e.world.date);
+        for q in &mut e.world.country_mut(c).politics.parties { q.relation = q.relation.max(0.6); }
+        let now = e.world.date;
+        let held = LawOp::SetPolicy { policy: "vat".into(), value: e.world.country(c).enacted(&data(), data().policy("vat")) };
+        let y = e.world.country_mut(c).politics.pledges.iter_mut().find(|p| p.to == Some(i)).unwrap();
+        if keep { y.what = PledgeKind::Law { ops: vec![held] }; } else { y.due = now; }
+        e.step_month(&[]);
+        (news(&e, c, "pledge_kept_partner"), news(&e, c, "pledge_broken"))
+    };
+    assert_eq!(run(true), (1, 0));
+    assert_eq!(run(false), (0, 1));
+}
+
+fn minority(iso: &str) -> (Engine, CountryId) {
+    let (mut e, c) = game(5, iso);
+    cabinet(&mut e, c, &[0.3, 0.35, 0.35], &[0]);
+    far(&mut e, c, 0, -0.7);
+    far(&mut e, c, 1, 0.5);
+    far(&mut e, c, 2, 0.5);
+    let now = e.world.date;
+    let p = &mut e.world.country_mut(c).politics;
+    for i in 1..3 { p.parties[i].relation = -0.7; p.parties[i].outcast = false; }
+    p.next_election = Some(now.plus(40));
+    p.government.since = now.plus(-12);
+    p.anchors.remove("fallen");
+    mood(&mut e, c, 0.3);
+    (e, c)
+}
+
+#[test]
+fn a_player_loses_power_in_the_chamber_and_can_take_it_back_from_opposition() {
+    let (mut e, c) = minority("NOR");
+    e.step_month(&[]);
+    let x = asked(&e, c, "motion").expect("a motion is announced");
+    words(&e, c, x.id);
+    assert!(news(&e, c, "motion_tabled") == 1 && x.args["votes"].as_u64() >= x.args["needed"].as_u64());
+    months(&mut e, 3);
+    assert!(news(&e, c, "motion_carried") == 1, "{:?}", pol(&e, c).tenure.counts);
+    for _ in 0..5 { if asked(&e, c, "lost").is_some() { break; } e.step_month(&[]); }
+    assert!(!pol(&e, c).governing(0), "{:?} {:?}", pol(&e, c).government.coalition, pol(&e, c).forming);
+    let y = asked(&e, c, "lost").unwrap_or_else(|| panic!("{}", log(&e, c)));
+    words(&e, c, y.id);
+    answer(&mut e, c, y.id, "yes");
+    assert!(!e.world.country(c).played() && e.world.country(c).human());
+    assert!(act(&mut e, c, "politics.address", json!({"topic": "reform"})).unwrap_err().contains("opposition"));
+    assert_eq!(view(&e, c)["bench"]["id"], 0);
+    let l = pol(&e, c).government.coalition[0];
+    cabinet(&mut e, c, &[0.45, 0.2, 0.35], &[l]);
+    far(&mut e, c, 0, 0.4);
+    let now = e.world.date;
+    { let p = &mut e.world.country_mut(c).politics; for q in &mut p.parties { q.relation = -0.7; } p.government.since = now.plus(-12); p.tenure.quiet = None; p.tenure.motion = None; p.tenure.voice = 100.0; p.forming = None; p.next_election = Some(now.plus(30)); }
+    mood(&mut e, c, 0.3);
+    let third = (1..3u8).find(|i| *i != l).unwrap();
+    act(&mut e, c, "politics.accord", json!({"party": format!("party:{}:{third}", c.0)})).expect("talks");
+    act(&mut e, c, "politics.motion", json!({})).expect("a motion from the opposition");
+    months(&mut e, 3);
+    assert_eq!(news(&e, c, "government_fall"), 2, "{}", log(&e, c));
+    for _ in 0..12 { e.step_month(&[]); if e.world.country(c).played() { break; } }
+    assert!(e.world.country(c).played() && government(&e, c) == 0 && news(&e, c, "back_in_power") == 1, "{:?} forming {:?}", pol(&e, c).government.coalition, pol(&e, c).forming);
+}
+fn government(e: &Engine, c: CountryId) -> u8 { pol(e, c).government.coalition[0] }
+
+#[test]
+fn a_constructive_motion_needs_a_successor() {
+    let run = |united: bool| {
+        let (mut e, c) = minority("DEU");
+        if !united { far(&mut e, c, 1, 1.0); far(&mut e, c, 2, -1.0); let p = &mut e.world.country_mut(c).politics; p.parties[1].outcast = true; }
+        months(&mut e, 1);
+        for q in &mut e.world.country_mut(c).politics.parties[1..3] { q.relation = -0.7; }
+        months(&mut e, 3);
+        (news(&e, c, "motion_carried"), government(&e, c), pol(&e, c).forming.is_some())
+    };
+    let (n, lead, gap) = run(true);
+    assert!(n == 1 && lead != 0 && !gap, "the successor takes over at once: {n} {lead} {gap}");
+    assert_eq!(run(false).0, 0);
+}
+
+#[test]
+fn a_government_without_a_budget_cannot_raise_spending() {
+    let (mut e, c) = minority("POL");
+    e.world.country_mut(c).politics.tenure.rolled = true;
+    let up = e.world.country(c).policy(data().policy("spend_health")) + 0.01;
+    let bill = |e: &mut Engine, v: f64| { e.world.country_mut(c).politics.capital = 100.0; act(e, c, "politics.bill", json!({"title": "Health", "ops": [LawOp::SetPolicy { policy: "spend_health".into(), value: v }]})) };
+    assert!(bill(&mut e, up).unwrap_err().contains("budget"));
+    assert!(bill(&mut e, up - 0.02).is_ok());
+}
+
+#[test]
+fn a_defeated_budget_brings_the_government_down_where_the_rules_say_so() {
+    let run = |iso: &str| {
+        let (mut e, c) = minority(iso);
+        let now = e.world.date;
+        let p = &mut e.world.country_mut(c).politics;
+        p.tenure.budget = Some(now);
+        p.tenure.quiet = Some(now.plus(12));
+        months(&mut e, 4);
+        (news(&e, c, "budget_defeated"), pol(&e, c).past.iter().any(|g| g.fall.as_deref() == Some("budget")) || pol(&e, c).anchors.get("fall") == Some(&5.0), pol(&e, c).tenure.rolled)
+    };
+    let (a, fell, _) = run("SWE");
+    assert!(a == 1 && fell, "{a} {fell}");
+    let (b, fell, rolled) = run("POL");
+    assert!(b >= 1 && !fell && rolled, "{b} {fell} {rolled}");
+}
+
+#[test]
+fn constitutions_differ_on_early_elections() {
+    let run = |iso: &str| { let (mut e, c) = game(6, iso); let now = e.world.date; let p = &mut e.world.country_mut(c).politics; p.next_election = Some(now.plus(30)); p.elections.clear(); p.capital = 100.0; act(&mut e, c, "politics.early_election", json!({})) };
+    assert!(run("GBR").is_ok());
+    assert!(run("NOR").unwrap_err().contains("does not allow"));
+    assert!(run("DEU").unwrap_err().contains("lost its confidence"));
+    assert!(run("POL").unwrap_err().contains("dissolve itself"));
+}
+
+#[test]
+fn one_party_with_a_majority_is_safe_in_the_chamber() {
+    let (mut e, c) = game(7, "GBR");
+    cabinet(&mut e, c, &[0.55, 0.25, 0.2], &[0]);
+    mood(&mut e, c, 0.2);
+    let v = view(&e, c);
+    assert_eq!((v["type"].as_str(), v["count"]["falls"].as_bool()), (Some("single_majority"), Some(false)));
+    months(&mut e, 6);
+    assert_eq!(news(&e, c, "motion_carried"), 0);
+}

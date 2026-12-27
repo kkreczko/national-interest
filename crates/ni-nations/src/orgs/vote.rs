@@ -93,7 +93,7 @@ pub fn ballot(w: &World, ctx: &Ctx, me: CountryId, d: &Draft, real: bool) -> Bal
     if permanent && vote < 0 { veto = score < -(0.18 + 0.25 * d.gravity + if d.kind == "peacekeeping" { 0.35 } else { 0.0 }); if !veto { vote = 0; } }
     if real {
         let cast = d.cast.iter().find(|x| x.0 == me).map(|x| x.1);
-        if let Some(x) = cast { vote = x; veto = permanent && x < 0; } else if matches!(w.country(me).controller, Controller::Player { .. }) { vote = 0; veto = false; }
+        if let Some(x) = cast { vote = x; veto = permanent && x < 0; } else if w.country(me).played() { vote = 0; veto = false; }
     }
     Ballot { country: me, vote, veto, score, why }
 }

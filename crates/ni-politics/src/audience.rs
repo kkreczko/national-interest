@@ -9,8 +9,8 @@ const SWAY: f64 = 0.3;
 pub fn owns(a: &str) -> bool { a == "politics.hear" }
 pub fn defs() -> Vec<ActionDef> { vec![action("politics.hear", "power", false, vec![param("petition", ParamKind::Number { min: 0.0, max: 1e9, unit: "index".into() }), param("reply", ParamKind::Text)])] }
 
-fn wait(co: &Country) -> i32 { if co.played() { co.politics.cabinet.pace.clamp(1, 12) + 1 } else { 1 } }
-fn call_in(w: &mut World, c: CountryId, p: Petition) {
+pub fn wait(co: &Country) -> i32 { if co.human() { co.politics.cabinet.pace.clamp(1, 12) + 1 } else { 1 } }
+pub fn call_in(w: &mut World, c: CountryId, p: Petition) {
     let now = w.date;
     let (kind, by, who) = (p.kind.clone(), p.by, p.who);
     let mut a = p.args.clone();
@@ -40,10 +40,14 @@ fn partners(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Petition> {
         let pivotal = p.coalition_seats() >= need && p.coalition_seats() - q.seats < need;
         let slump = ((q.vote - q.polls) / q.vote.max(0.02)).clamp(0.0, 1.0);
         let pull = 0.3 - q.relation + if pivotal { 0.1 } else { 0.0 } + 0.3 * slump;
-        if pull < 0.15 || p.audience.heard("coalition", Some(me), year) || p.pledges.iter().any(|x| x.to == Some(i) && x.kept.is_none()) { continue; }
+        let case = crate::tenure::case(w, ctx.data, c, i, None);
+        let going = p.regime.needs_majority() && case.value > 0.0;
+        if pull < 0.15 && !going || p.audience.heard("coalition", Some(me), year) || p.pledges.iter().any(|x| x.to == Some(i) && x.kept.is_none()) { continue; }
         let Some(idea) = agenda::wishes(w, ctx.data, c, i).into_iter().next() else { continue };
         let mut x = Petition::new("coalition", me, government::valid(w, c, q.leader), args! {"party" => me, "title" => agenda::title(w, ctx.data, &idea.ops)});
         x.ops = idea.ops;
+        x.amount = if going { case.value } else { 0.0 };
+        if going { x = x.because("call.why.leaves", args! {"reason" => format!("#why.tenure.{}", case.top())}); }
         if pivotal { x = x.because("call.why.pivotal", args! {"n" => q.seats}); }
         if q.relation < 0.2 { x = x.because("call.why.sour", args! {"n" => (q.relation * 100.0).round()}); }
         if slump > 0.1 { x = x.because("call.why.slump", args! {"n" => (slump * 100.0).round()}); }
@@ -186,6 +190,9 @@ fn stands(w: &World, ctx: &Ctx, c: CountryId, x: &Petition) -> bool {
         ("congress", E::Party(_, i)) => government::lead(p) == Some(i) && x.who.is_some_and(|h| w.person(h).party == Some(i) && w.person(h).active()),
         ("strike", _) => co.society.strikes > 0.025,
         ("press", _) => story_in(co, x).is_some(),
+        ("motion", _) => p.tenure.motion.is_some(),
+        ("join", _) => p.forming.is_some() && p.tenure.bench.is_some() && p.tenure.say.is_none(),
+        ("lost", _) => p.tenure.bench.is_none() && p.tenure.mine.is_some_and(|m| !p.governing(m)),
         ("front", _) => w.warfare.sector(x.number).is_some_and(|s| w.wars[s.war as usize].until.is_none()),
         _ => true,
     }
@@ -225,6 +232,19 @@ pub fn replies(w: &World, ctx: &Ctx, c: CountryId, x: &Petition) -> Vec<Answer> 
             let risk = (0.45 - q.relation).clamp(0.0, 1.0) * if p.coalition_seats() >= need && p.coalition_seats() - q.seats < need { 1.0 } else { 0.3 };
             vec![to("yes", "yes", &[("power", 0.7 * risk), ("stability", 0.4 * risk), ("ideology", taste()), ("wealth", -4.0 * cost.max(0.0))]), to("part", "part", &[("power", 0.3 * risk), ("stability", 0.2 * risk)]), to("no", "no", &[("power", -0.45 * risk), ("stability", -0.3 * risk)])]
         }
+        "motion" => {
+            let Some(m) = &p.tenure.motion else { return vec![] };
+            let next = (!m.next.is_empty()).then_some(m.next.as_slice());
+            let t = crate::tenure::tally(w, ctx.data, c, m.kind, next);
+            let bad = f64::from(t.falls);
+            let mut v = vec![to("stand", "stand", &[("power", 0.1 - 0.7 * bad), ("survival", 0.05 - 0.5 * bad), ("stability", -0.2 * bad)])];
+            if let Some((_, ease)) = crate::tenure::persuade(w, ctx.data, c, m.kind, next).filter(|x| x.1 > 0.0) { v.push(to("bargain", "bargain", &[("power", 0.35 * bad * ease), ("survival", 0.3 * bad * ease), ("ideology", -0.08)])); }
+            if crate::tenure::dissolves(w, ctx.data, c).is_ok() || t.falls && matches!(crate::tenure::rules(ctx.data, co).dissolve.as_str(), "lost") && next.is_none() { let g = government::lead(p).map_or(0.0, |l| crate::tenure::gain(p, l)); v.push(to("dissolve", "dissolve", &[("power", 0.2 * bad + 1.2 * g - 0.1), ("survival", 0.1 * bad + 0.6 * g), ("stability", -0.1)])); }
+            v.push(to("resign", "resign", &[("power", -0.65), ("survival", -0.45), ("stability", -0.15)]));
+            v
+        }
+        "join" => vec![to("yes", "yes", &[]), to("no", "no", &[])],
+        "lost" => vec![to("yes", "yes", &[]), to("no", "no", &[])],
         "money" => {
             let share = x.amount / co.econ.m.gdp.max(1e-9);
             let weight = p.delivery.list.iter().find(|r| r.law.0 == x.number).map_or(0.3, |r| r.weight);
@@ -284,7 +304,7 @@ fn price(w: &World, ctx: &Ctx, c: CountryId, x: &Petition, reply: &str) -> f64 {
     match (x.kind.as_str(), reply) {
         ("coalition" | "strike", "yes") => bill().round(),
         ("strike", "part") => (0.7 * bill()).round(),
-        ("coalition", "part") => 6.0, ("resign", "part") => 8.0, ("congress", "part") => 7.0, ("congress", "no") => 4.0, ("press", "hold") => 5.0,
+        ("coalition", "part") => 6.0, ("motion", "bargain") => crate::tenure::book(ctx.data).w.bargain, ("motion", "dissolve") => 12.0, ("resign", "part") => 8.0, ("congress", "part") => 7.0, ("congress", "no") => 4.0, ("press", "hold") => 5.0,
         _ => 0.0,
     }
 }
@@ -295,6 +315,7 @@ fn run(ctx: &Ctx, action: &str) -> Result<usize, String> { ctx.systems.iter().po
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let c = cmd.actor;
     let x = find(w, cmd)?;
+    if cmd.source == Source::Player && w.country(c).politics.tenure.bench.is_some() && x.class() != "opposition" { return Err("you are in opposition; the government decides this".into()); }
     let how = cmd.str("reply")?;
     if !replies(w, ctx, c, x).iter().any(|r| r.id == how) { return Err("there is no such answer to this matter".into()); }
     let mut p = match deed(w, c, x, how) { Some((a, v)) => ctx.systems[run(ctx, a)?].preview(w, ctx, &Command::new(c, cmd.source, a, v))?, None => Preview::default() };
@@ -303,8 +324,9 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     match (x.kind.as_str(), how) {
         ("coalition", "yes") => { side(0.4, x.by); for e in ctx.exposure(w, c, &x.ops).into_iter().filter(|e| e.target != x.by && e.magnitude.abs() > 0.05).take(6) { if e.magnitude > 0.0 { p.winners.push((e.target, e.magnitude, e.key)); } else { p.losers.push((e.target, e.magnitude, e.key)); } } }
         ("strike", "yes" | "part") => for e in ctx.exposure(w, c, &x.ops).into_iter().filter(|e| e.magnitude.abs() > 0.05).take(6) { if e.magnitude > 0.0 { p.winners.push((e.target, e.magnitude, e.key)); } else { p.losers.push((e.target, e.magnitude, e.key)); } },
-        ("coalition", "part") => side(0.1, x.by),
-        ("coalition" | "strike", "no") => side(-0.3, x.by),
+        ("coalition", "part") => { side(0.1, x.by); p.warnings.push("warn.politics.promise_recorded".into()); }
+        ("coalition" | "strike", "no") => { side(-0.3, x.by); if x.kind == "coalition" && walks(w, ctx, c, x) { p.warnings.push("warn.politics.partner_leaves".into()); } }
+        ("motion", "bargain") => if let Some(m) = &w.country(c).politics.tenure.motion { if let Some((i, ease)) = crate::tenure::persuade(w, ctx.data, c, m.kind, (!m.next.is_empty()).then_some(m.next.as_slice())) { side(ease.max(0.05), E::Party(c, i)); } },
         ("money" | "guard" | "front", "no") => side(-0.2, x.by),
         ("resign", "part") => { side(0.3, x.by); p.success = Some(persuade(w, c, x)); }
         ("congress", _) => { if let Some(h) = x.who { side(match how { "yes" => 0.5, "part" => 0.2, _ => -0.3 }, E::Person(h)); } if how == "no" { p.success = Some(odds(w, c, x, true)); p.warnings.push("warn.congress".into()); } }
@@ -324,6 +346,33 @@ fn table(w: &mut World, ctx: &Ctx, c: CountryId, ops: &[LawOp], to: Option<u8>) 
 fn half(co: &Country, data: &GameData, ops: &[LawOp]) -> Vec<LawOp> {
     ops.iter().map(|o| match o { LawOp::SetPolicy { policy, value } => { let old = data.find_policy(policy).map_or(*value, |p| co.enacted(data, p)); LawOp::SetPolicy { policy: policy.clone(), value: crate::laws::round(0.5 * (old + value), 4) } } o => o.clone() }).collect()
 }
+fn walks(w: &World, ctx: &Ctx, c: CountryId, x: &Petition) -> bool { let E::Party(_, i) = x.by else { return false }; x.amount > 0.0 && w.country(c).politics.governing(i) && crate::tenure::case(w, ctx.data, c, i, None).value > 0.0 }
+fn bargain(w: &mut World, ctx: &Ctx, c: CountryId) {
+    let Some(m) = w.country(c).politics.tenure.motion.clone() else { return };
+    let next = (!m.next.is_empty()).then_some(m.next.as_slice());
+    let Some((i, _)) = crate::tenure::persuade(w, ctx.data, c, m.kind, next) else { return };
+    let k = &crate::tenure::book(ctx.data).w;
+    let me = E::Party(c, i);
+    let inside = w.country(c).politics.governing(i);
+    let wish = crate::tenure::wish(w, ctx.data, c, i);
+    let now = w.date;
+    let p = &mut w.country_mut(c).politics;
+    let a = p.tenure.accords.entry(i).or_insert(0.0);
+    *a = (*a - k.deal / k.accord).max(-1.0);
+    let spare = p.portfolio.iter().find(|o| Some(o.1) == government::lead(p) && Office::CABINET[4..].contains(&o.0)).map(|o| o.0);
+    let price = match (inside, spare, wish) {
+        (true, Some(o), _) => {
+            for x in p.portfolio.iter_mut().filter(|x| x.0 == o) { x.1 = i; }
+            if let Some(h) = p.holder(o) { p.offices.retain(|x| x.0 != o); if h.i() < w.people.len() { w.person_mut(h).office = None; } }
+            government::staff(w, c);
+            "office"
+        }
+        (_, _, Some(ops)) => { p.pledges.push(Pledge { to: Some(i), who: None, what: PledgeKind::Law { ops }, made: now, due: now.plus(k.promise_months), kept: None }); "law" }
+        _ => return,
+    };
+    let f = government::weight(w.country(c));
+    w.emit(Event::new("politics.motion_deal", 36.0 * f).country(c).entity(me).args(args! {"country" => E::Country(c), "party" => me, "price" => format!("#politics.price.{price}")}));
+}
 fn workers(co: &mut Country, shock: f64, rage: f64) { for r in &mut co.regions { for k in WORKERS { let g = &mut r.groups[k.i()]; g.shock = (g.shock + shock).clamp(-0.6, 0.4); g.radicalism = (g.radicalism + rage).clamp(0.0, 1.0); } } }
 
 fn settle(w: &mut World, ctx: &Ctx, c: CountryId, x: &Petition, how: &str, source: Source) -> Result<(), String> {
@@ -332,14 +381,33 @@ fn settle(w: &mut World, ctx: &Ctx, c: CountryId, x: &Petition, how: &str, sourc
     let home = E::Country(c);
     let mut news: Option<(&str, f64)> = None;
     match (x.kind.as_str(), how) {
+        ("motion", "bargain") => bargain(w, ctx, c),
+        ("motion", "dissolve") => {
+            if crate::tenure::rules(ctx.data, w.country(c)).dissolve == "lost" && w.country(c).politics.forming.is_none() { if let Some(m) = w.country(c).politics.tenure.motion.clone() { crate::tenure::resolve(w, ctx, c, &Motion { kind: MotionKind::Trust, ..m }); } }
+            crate::tenure::call_vote(w, c, 2);
+            let leader = government::leader_name(w, c);
+            w.emit(Event::new("politics.early_election", 58.0 * k).country(c).args(args! {"country" => home, "leader" => leader}));
+        }
+        ("motion", "resign") => { w.country_mut(c).politics.tenure.motion = None; government::fall(w, c, "no_confidence", None); }
+        ("motion", _) => {}
+        ("join", _) => w.country_mut(c).politics.tenure.say = Some(how == "yes"),
+        ("lost", "yes") => crate::bench::sit(w, c),
+        ("lost", _) => {}
         ("coalition", _) => {
             let E::Party(_, i) = x.by else { return Ok(()) };
             match how {
                 "yes" => { table(w, ctx, c, &x.ops, Some(i)); nudge(&mut w.country_mut(c).politics, i, 0.12); }
-                "part" => nudge(&mut w.country_mut(c).politics, i, 0.05),
+                "part" => {
+                    nudge(&mut w.country_mut(c).politics, i, 0.05);
+                    let ops = half(w.country(c), ctx.data, &x.ops);
+                    let (now, months) = (w.date, crate::tenure::book(ctx.data).w.promise_months);
+                    let ops = if ops.iter().all(|o| parliament::in_force(w.country(c), ctx.data, o)) { x.ops.clone() } else { ops };
+                    if !ops.iter().all(|o| parliament::in_force(w.country(c), ctx.data, o)) { w.country_mut(c).politics.pledges.push(Pledge { to: Some(i), who: None, what: PledgeKind::Law { ops }, made: now, due: now.plus(months), kept: None }); }
+                }
                 "no" => nudge(&mut w.country_mut(c).politics, i, -0.12),
                 _ => nudge(&mut w.country_mut(c).politics, i, -0.16),
             }
+            if !matches!(how, "yes" | "part") && walks(w, ctx, c, x) { let top = crate::tenure::case(w, ctx.data, c, i, None).top(); crate::tenure::leave(w, c, i, top); }
             news = Some((match how { "yes" => "politics.partner_heard", "part" => "politics.partner_soothed", _ => "politics.partner_refused" }, 34.0));
         }
         ("money" | "guard" | "front", _) => if let Some(h) = x.who { feels(w, h, c, match how { "yes" => 0.12, "part" => 0.06, "no" => -0.1, _ => -0.14 }, if matches!(how, "yes" | "part") { "memory.heard" } else { "memory.not_heard" }); },
@@ -432,7 +500,8 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId, crowd: &[PersonId], heads: 
     for x in open {
         if !stands(w, ctx, c, &x) { if let Some(p) = w.country_mut(c).politics.audience.list.iter_mut().find(|p| p.id == x.id) { p.closed = Some(now); } continue; }
         if x.due > now { continue; }
-        let pick = if w.country(c).played() { None } else { choose(w, ctx, c, &x) };
+        let mine = matches!(x.kind.as_str(), "join" | "lost");
+        let pick = if w.country(c).played() || mine { None } else { choose(w, ctx, c, &x) };
         let (how, cost) = pick.unwrap_or((SILENCE.into(), 0.0));
         if settle(w, ctx, c, &x, &how, Source::Algorithm).is_ok() { w.country_mut(c).politics.capital -= cost; }
         else if settle(w, ctx, c, &x, SILENCE, Source::Algorithm).is_err() { continue; }
@@ -454,8 +523,9 @@ pub fn calls(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
         let mut k = Call::new(format!("ask:{}", x.id), x.class(), &format!("call.ask.{}", x.kind), x.args.clone(), x.made, x.due).from(x.by, x.who).lapses(&format!("lapse.ask.{}", x.kind));
         k.why = x.why.clone();
         k.replies = replies(w, ctx, c, x);
-        k.sole = matches!(x.kind.as_str(), "resign" | "congress" | "press");
-        k.grave = matches!(x.kind.as_str(), "resign" | "front");
+        k.sole = matches!(x.kind.as_str(), "resign" | "congress" | "press" | "motion" | "join" | "lost");
+        k.grave = matches!(x.kind.as_str(), "resign" | "front" | "lost") || x.kind == "motion" && p.tenure.motion.as_ref().is_some_and(|m| !m.hopeless);
+        if matches!(x.kind.as_str(), "motion" | "coalition") { k = k.room("cabinet", json!({"tab": "majority"})); }
         if x.kind == "front" { k = k.room("military", json!({"tab": "military_fronts"})); }
         k
     }).collect()

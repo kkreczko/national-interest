@@ -271,7 +271,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     for (id, s) in due {
         match s {
             CaseState::Pending => rule(w, ctx, c, id),
-            CaseState::Struck => { let player = matches!(w.country(c).controller, Controller::Player { .. }); let _ = if !player && defiant(w, c) { defy(w, ctx, c, id) } else { comply(w, ctx, c, id) }; }
+            CaseState::Struck => { let player = w.country(c).played(); let _ = if !player && defiant(w, c) { defy(w, ctx, c, id) } else { comply(w, ctx, c, id) }; }
             _ => {}
         }
     }
