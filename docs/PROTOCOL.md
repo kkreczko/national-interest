@@ -636,7 +636,7 @@ An intervention is an ordinary command with an editor action `god.<power>`. It i
 | technology | `ni_tech::venture::grant`, field levels, `theft::steal` and `receive` |
 | politics, persons | `ni_politics::god` (regime, coup, revolution, election, ruler, polls), `ni_people::vitals`, `ops::die`, `press::secret_out` |
 | war | `ni_nations::war` and `ni_nations::god`, `borders::impose`, formations and stocks, `nuclear::publish` |
-| routes and plants | `World::strike` (`sever`: pipelines, ports, rail, roads, power lines), `World::endanger` (`peril`: a danger on the seas by the regions), `ni_economy::ruin::wreck` (`ruin`: the makers of one good) |
+| routes and plants | `World::strike` (`sever`: pipelines, ports, rail, roads, power lines), `World::endanger` (`peril`: a danger on the seas by the regions; with the optional `whose` it falls only on cargo to and from that state), `ni_economy::ruin::wreck` (`ruin`: the makers of one good) |
 | information | `ni_people::info::rise::born`, silencing of the media |
 | the map | `ni_nations::territory::queue`; borders move at the end of the month |
 

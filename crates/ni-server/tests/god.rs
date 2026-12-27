@@ -288,3 +288,23 @@ fn a_strike_on_a_whole_state_is_one_volley_however_many_regions_it_has() {
     e.execute(Command::new(any, Source::Editor, "god.nuke", json!({"target": {"regions": ["DEU-BY", "DEU-HE"]}, "by": "RUS", "scale": "tactical"}))).unwrap();
     assert_eq!(before - e.world.country(rus).military.nukes, 602);
 }
+
+#[test]
+fn a_blockade_can_be_aimed_at_the_ships_of_one_state() {
+    let ask = |whose: Value| json!({"kind": "blockade", "hits": 0, "loss": 0, "stop": 0.9, "days": 10, "months": 6, "whose": whose});
+    let mut e = world(3);
+    assert!(try_cast(&mut e, "peril", s("TWN"), ask(json!("Atlantis"))).is_err());
+    let mut wide = world(3);
+    cast(&mut e, "peril", s("TWN"), ask(json!("TWN")));
+    cast(&mut wide, "peril", s("TWN"), ask(Value::Null));
+    let me = id(&e, "TWN");
+    let near = ["JPN", "KOR", "CHN"].map(|k| id(&e, k));
+    run(&mut e, 2);
+    run(&mut wide, 2);
+    let held = |e: &Engine, ends: &dyn Fn(&Route) -> bool| { let v: Vec<f64> = e.world.trade.routes.iter().filter(|r| ends(r) && r.edges.iter().any(|i| e.world.network.edges[*i as usize].mode == Mode::Sea)).map(|r| r.stop).collect(); v.iter().sum::<f64>() / v.len() as f64 };
+    let island = |r: &Route| r.from == me || r.to == me;
+    let others = |r: &Route| near.contains(&r.from) && near.contains(&r.to);
+    assert!(held(&e, &island) > 0.85, "the island's cargo passes the blockade: {}", held(&e, &island));
+    assert!(held(&e, &others) < 0.1, "a blockade of one state stops its neighbours: {}", held(&e, &others));
+    assert!(held(&wide, &others) > 0.5, "a danger with no state named falls on everyone: {}", held(&wide, &others));
+}
