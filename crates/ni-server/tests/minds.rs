@@ -138,6 +138,36 @@ fn a_briefing_holds_no_secret_of_others() {
 }
 
 #[test]
+fn every_move_shown_can_be_made_and_says_what_it_serves() {
+    let mut e = world(Some("POL"), &[]);
+    e.world.country_mut(find("POL")).politics.capital = 6.0;
+    e.world.country_mut(find("DEU")).politics.capital = 6.0;
+    minds::adopt(&mut e, &MindSettings { kinds: [MindKind::State, MindKind::Cabinet].into(), ..named(&["DEU", "CZE"]) }).unwrap();
+    let (mut moves, mut serving) = (0, 0);
+    for q in minds::seats(&e, &e.world.settings.minds, &[]).iter().filter_map(|s| minds::question(&e, s)) {
+        let c = e.world.country(q.seat.country);
+        for o in &q.options { let p = e.preview(&Command::new(c.id, Source::Llm, &o.action, o.params.clone())).unwrap(); assert!(p.cost.capital <= c.politics.capital && p.cost.covert <= c.services.points, "{}", o.action); }
+        let text = &q.ask.request.turns[0].text;
+        let part = |tag: &str| serde_json::from_str::<Value>(text.split(&format!("<{tag}>\n")).nth(1).unwrap().split(&format!("\n</{tag}>")).next().unwrap()).unwrap();
+        let list = part("moves");
+        moves += list.as_array().unwrap().len();
+        serving += list.as_array().unwrap().iter().filter(|m| m["serves"].is_object()).count();
+        assert!(!part("report")["government"]["in_power"].as_array().unwrap().is_empty() && !text.contains(":null"));
+    }
+    assert!(moves > 40 && serving * 10 > moves * 9, "{serving} of {moves}");
+}
+
+#[test]
+fn an_actor_is_told_what_it_decided_before() {
+    let mut e = world(Some("POL"), &["DEU"]);
+    minds::adopt(&mut e, &on(Reach::None, &[MindKind::Bank, MindKind::Firm])).unwrap();
+    months(&mut e, &Fake::new(|_| Ok(pick(1))), 2);
+    let asked: Vec<minds::Question> = minds::seats(&e, &e.world.settings.minds, &[]).iter().filter_map(|s| minds::question(&e, s)).collect();
+    assert_eq!(asked.iter().map(|q| q.seat.kind).collect::<BTreeSet<_>>().len(), 3);
+    assert!(asked.iter().all(|q| q.ask.request.turns[0].text.contains("\"line\":\"a line\"")));
+}
+
+#[test]
 fn a_leaders_order_given_meanwhile_stands() {
     let mut e = world(Some("POL"), &[]);
     minds::adopt(&mut e, &on(Reach::None, &[MindKind::Cabinet])).unwrap();
@@ -340,6 +370,41 @@ fn an_event_shows_that_a_model_caused_it() {
 }
 
 #[test]
+fn an_article_and_a_card_show_that_a_model_caused_it() {
+    let (s, dir) = server("shown");
+    let led = ["DEU", "FRA", "USA", "CHN"];
+    s.new_game(&json!({"mode": "observer", "seed": 9, "name": "shown", "llm": {"DEU": "", "FRA": "", "USA": "", "CHN": ""}})).unwrap();
+    let ask = |m: &str, p: Value| ni_server::views::handle(&s, 0, m, &p).unwrap();
+    let topics: Vec<String> = data().concepts.iter().filter(|(k, c)| !c.changes.is_empty() && !k.ends_with('*')).map(|(k, _)| k.clone()).collect();
+    let (mut articles, mut changes) = ((0, 0), (0, 0));
+    s.with_idle(|g| { g.engine.world.settings.minds.every.insert(MindKind::State, 1); Ok(()) }).unwrap();
+    for _ in 0..6 {
+        s.with_idle(|g| { months(&mut g.engine, &Fake::new(|a| Ok(pick(a.date as usize % a.moves.len()))), 1); Ok(()) }).unwrap();
+        for k in led {
+            for a in ask("press.issue", json!({"country": k}))["articles"].as_array().unwrap() {
+                articles.1 += 1;
+                let Some(id) = a["event"].as_u64() else { assert_eq!(a["by_model"], false); continue };
+                let behind = s.with(|g| { let w = &g.engine.world; Ok(w.minds.behind_event(&w.events[id as usize]).is_some()) }).unwrap();
+                assert_eq!(a["by_model"], behind);
+                articles.0 += usize::from(behind);
+            }
+        }
+    }
+    for k in led {
+        for t in &topics {
+            for x in ask("explain.card", json!({"topic": t, "subject": EntityRef::Country(find(k)), "months": 12}))["changes"].as_array().unwrap() {
+                changes.1 += 1;
+                changes.0 += usize::from(x["by_model"] == true);
+                assert!(x["by_model"] != true || !x["cause"].is_null());
+            }
+        }
+    }
+    println!("articles {articles:?}, changes on cards {changes:?}");
+    assert!(articles.0 > 0 && articles.0 < articles.1 && changes.0 > 0 && changes.0 < changes.1);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn settings_changed_on_the_way_are_played_again() {
     let mut e = world(Some("POL"), &["DEU"]);
     let f = Fake::new(|a| Ok(pick(if a.task == Task::Bank { a.date as usize % 2 } else { a.date as usize % a.moves.len() })));
@@ -390,7 +455,11 @@ fn with(e: &Engine, action: &str) -> Vec<(FirmId, Candidate, bool)> {
         Some((f, o, serde_json::from_str::<Value>(&moves).unwrap()[i]["usual"] == true))
     }).collect()
 }
-fn ripe(e: &mut Engine) { for f in e.world.countries.iter_mut().flat_map(|c| &mut c.firms) { let last = f.profit_hist.last().copied().unwrap_or(0.0); f.profit_hist.resize(24, last); } }
+fn grown() -> Engine {
+    static W: OnceLock<Vec<u8>> = OnceLock::new();
+    let raw = W.get_or_init(|| { let mut e = world(None, &[]); for _ in 0..24 { e.step_month(&[]); } e.save().unwrap() });
+    Engine::load(data(), ni_server::systems(), ni_server::brain(), raw).unwrap()
+}
 fn caused(e: &Engine, by: u32) -> Vec<String> { e.world.events.iter().filter(|x| e.world.minds.behind_event(x) == Some(by)).map(|x| x.key.clone()).collect() }
 
 #[test]
@@ -433,53 +502,71 @@ fn a_board_changes_the_pace_of_investment() {
 
 #[test]
 fn a_board_takes_the_company_to_the_exchange_or_keeps_it_away() {
-    let mut e = world(None, &[]);
-    ripe(&mut e);
+    let listed = |e: &Engine, f: FirmId| e.world.country(f.country()).market.at(f.idx()).is_some();
+    assert!(with(&world(None, &[]), "firm.list").is_empty());
+    let mut e = grown();
     boards(&mut e);
     let list = with(&e, "firm.list");
-    let (own, usual) = (list.iter().find(|x| !x.2 && e.world.firm(x.0).ownership == Ownership::Private).unwrap().0, list.iter().find(|x| x.2).unwrap().0);
-    assert_ne!(own.country(), usual.country());
-    let (a, b) = (order(&mut e, own, Some(("firm.list", Value::Null))), order(&mut e, usual, None));
-    let listed = |e: &Engine, f: FirmId| e.world.country(f.country()).market.at(f.idx()).is_some();
-    let mut plain = world(None, &[]);
-    ripe(&mut plain);
+    let mut plain = grown();
     plain.step_month(&[]);
-    assert!(listed(&plain, usual) && !listed(&plain, own));
+    let kept: Vec<FirmId> = list.iter().filter(|x| x.2 && listed(&plain, x.0)).map(|x| x.0).take(3).collect();
+    let mut states: BTreeSet<CountryId> = kept.iter().map(|f| f.country()).collect();
+    let sent: Vec<FirmId> = list.iter().filter(|x| !x.2 && e.world.firm(x.0).ownership == Ownership::Private && !listed(&plain, x.0) && states.insert(x.0.country())).map(|x| x.0).take(3).collect();
+    println!("{} may list, {} would by the rules, {} did", list.len(), list.iter().filter(|x| x.2).count(), list.iter().filter(|x| listed(&plain, x.0)).count());
+    assert!(kept.len() == 3 && sent.len() == 3);
+    let went: Vec<u32> = sent.iter().map(|f| order(&mut e, *f, Some(("firm.list", Value::Null)))).collect();
+    let stayed: Vec<u32> = kept.iter().map(|f| order(&mut e, *f, None)).collect();
     e.step_month(&[]);
-    assert!(listed(&e, own) && !listed(&e, usual));
-    let d = |i: u32| &e.world.minds.record[i as usize];
-    assert!(d(a).differs() && d(a).chosen[0].refused.is_none() && d(b).differs() && d(b).chosen.is_empty() && d(b).rules[0].action == "firm.list");
-    assert_eq!((caused(&e, a), caused(&e, b).len()), (vec!["market.ipo".to_string()], 0));
+    for (f, i) in sent.iter().zip(went) {
+        let d = &e.world.minds.record[i as usize];
+        assert!(listed(&e, *f) && d.differs() && d.chosen[0].refused.is_none());
+        assert_eq!((e.world.firm(*f).ownership, caused(&e, i)), (Ownership::Listed, vec!["market.ipo".to_string()]));
+    }
+    for (f, i) in kept.iter().zip(stayed) {
+        let d = &e.world.minds.record[i as usize];
+        assert!(!listed(&e, *f) && d.differs() && d.chosen.is_empty() && d.rules[0].action == "firm.list" && caused(&e, i).is_empty());
+    }
 }
 
 #[test]
 fn a_board_issues_shares_and_buys_a_rival() {
-    let mut e = world(None, &[]);
+    let mut e = grown();
     boards(&mut e);
-    e.step_month(&[]);
-    for c in &mut e.world.countries { for l in &mut c.market.list { l.moved = l.moved.plus(-36); l.since = l.since.plus(-36); } }
     let issue = with(&e, "firm.issue");
-    let f = issue.iter().find(|x| !x.2).unwrap().0;
+    let f = issue.iter().find(|x| !x.2 && e.world.firm(x.0).debt > 0.0).unwrap().0;
     let before = (e.world.firm(f).shares, e.world.firm(f).debt);
     let a = order(&mut e, f, Some(("firm.issue", json!({"share": 0.15}))));
-    let mut buy = with(&e, "firm.bid");
-    if buy.is_empty() {
-        for c in &mut e.world.countries { for i in 0..c.market.list.len() { let n = c.market.list[i].firm as usize; if i % 3 == 0 && ni_economy::shares::blocks(&c.firms[n]) < 0.5 { let l = &mut c.market.list[i]; l.last = l.last.min(0.6 * l.fair); } } }
-        buy = with(&e, "firm.bid");
+    for c in &mut e.world.countries {
+        let firms = &c.firms;
+        let mut open: Vec<_> = c.market.list.iter_mut().filter(|l| ni_economy::shares::blocks(&firms[l.firm as usize]) < 0.5).collect();
+        open.sort_by(|a, b| a.fair.total_cmp(&b.fair));
+        let middle = open.len() / 2;
+        if let Some(l) = open.get_mut(middle) { l.last = 0.5 * l.fair; l.belief = -0.7; }
     }
-    println!("{} may issue, {} may buy, {} would by the rules", issue.len(), buy.len(), buy.iter().filter(|x| x.2).count());
-    let (by, o, _) = buy.iter().find(|x| x.0 != f && !x.2).or(buy.first()).unwrap().clone();
-    let Ok(EntityRef::Firm(prey)) = o.params["firm"].as_str().unwrap().parse() else { panic!() };
-    let b = order(&mut e, by, Some(("firm.bid", o.params.clone())));
+    let buy = with(&e, "firm.bid");
+    let (mut firms, mut states) = (BTreeSet::from([f]), BTreeSet::new());
+    let mut sent = vec![];
+    for (by, o, _) in &buy {
+        let Ok(EntityRef::Firm(prey)) = o.params["firm"].as_str().unwrap().parse() else { panic!() };
+        if sent.len() == 12 || firms.contains(by) || firms.contains(&prey) || !states.insert(prey.country()) { continue; }
+        firms.extend([*by, prey]);
+        sent.push((*by, prey, order(&mut e, *by, Some(("firm.bid", o.params.clone())))));
+    }
     e.step_month(&[]);
     assert!(e.world.firm(f).shares > 1.1 * before.0 && e.world.firm(f).debt < before.1);
     assert_eq!(caused(&e, a), ["market.issue"]);
-    let d = &e.world.minds.record[b as usize];
-    if d.chosen[0].refused.is_none() {
-        assert_eq!(e.world.firm(prey).owners, [(EntityRef::Firm(by), 1.0)]);
-        assert!(caused(&e, b)[0].ends_with("takeover"));
-    } else { assert_eq!(d.chosen[0].refused.as_deref(), Some("the occasion passed")); assert!(caused(&e, b).is_empty()); }
-    println!("{:?}", d.chosen[0].refused);
+    let mut done = 0;
+    for (by, prey, i) in &sent {
+        let d = &e.world.minds.record[*i as usize];
+        let told = caused(&e, *i);
+        if d.chosen[0].refused.is_none() {
+            done += 1;
+            assert_eq!(e.world.firm(*prey).owners, [(EntityRef::Firm(*by), 1.0)]);
+            assert!(told[0].ends_with("takeover"));
+        } else { assert_eq!((d.chosen[0].refused.as_deref(), told.len()), (Some("the occasion passed"), 0)); }
+    }
+    println!("{} may issue, {} may buy, {} would by the rules, {} sent to buy, {done} bought", issue.len(), buy.len(), buy.iter().filter(|x| x.2).count(), sent.len());
+    assert!(done > 0);
 }
 
 #[test]
@@ -505,15 +592,19 @@ fn the_head_of_a_company_presses_the_government_as_the_board_says() {
 
 #[test]
 fn a_choice_that_did_not_come_about_is_said_so() {
-    let mut e = world(None, &[]);
-    ripe(&mut e);
+    let mut e = grown();
     boards(&mut e);
-    let f = with(&e, "firm.list")[0].0;
-    let a = order(&mut e, f, Some(("firm.list", Value::Null)));
-    e.world.country_mut(f.country()).market.closed = 3;
+    let mut states = BTreeSet::new();
+    let sent: Vec<FirmId> = with(&e, "firm.list").iter().map(|x| x.0).filter(|f| states.insert(f.country())).take(8).collect();
+    let told: Vec<u32> = sent.iter().map(|f| order(&mut e, *f, Some(("firm.list", Value::Null)))).collect();
+    for f in &sent { e.world.country_mut(f.country()).market.closed = 3; }
     e.step_month(&[]);
-    assert_eq!(e.world.minds.record[a as usize].chosen[0].refused.as_deref(), Some("the occasion passed"));
-    assert!(e.world.minds.boards[&f].asks.is_empty());
+    let shut: Vec<usize> = (0..sent.len()).filter(|i| e.world.country(sent[*i].country()).market.closed > 0).collect();
+    assert!(!shut.is_empty());
+    for i in shut {
+        assert_eq!(e.world.minds.record[told[i] as usize].chosen[0].refused.as_deref(), Some("the occasion passed"));
+        assert!(e.world.minds.boards[&sent[i]].asks.is_empty());
+    }
 }
 
 #[test]
@@ -535,19 +626,44 @@ fn a_company_keeps_its_reasons_from_the_government() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+fn plays_on(mut e: Engine, records: usize) {
+    let (settings, next) = (e.world.settings.minds.clone(), e.world.minds.next);
+    assert!(settings.on && settings.reach == Reach::Neighbours && settings.states.is_empty() && settings.kinds.len() == 3);
+    assert_eq!((e.world.minds.record.len(), next as usize), (records, records));
+    assert!(e.world.minds.boards.is_empty() && !e.world.minds.held.is_empty() && !e.world.minds.rates.is_empty());
+    let before = e.world.minds.record.clone();
+    minds::adopt(&mut e, &MindSettings { kinds: MindKind::ALL.into(), every: MindKind::ALL.iter().map(|k| (*k, 1)).collect(), ..settings }).unwrap();
+    months(&mut e, &Fake::new(|_| Ok(pick(0))), 2);
+    let after = &e.world.minds.record;
+    assert_eq!(after[..records], before[..]);
+    assert!(MindKind::ALL.iter().all(|k| after[records..].iter().any(|d| d.kind == *k && d.by == Decider::Model)));
+    let back = Engine::load(data(), ni_server::systems(), ni_server::brain(), &e.save().unwrap()).unwrap();
+    assert_eq!(back.fingerprint(), e.fingerprint());
+}
+
 #[test]
-fn a_save_of_the_first_stage_loads() {
-    #[derive(serde::Deserialize)]
-    struct Old { settings: MindSettings, minds: Minds }
-    let old: Old = rmp_serde::from_slice(include_bytes!("stage1.mpk")).unwrap();
-    assert!(old.settings.on && old.settings.reach == Reach::Neighbours && old.settings.states.is_empty() && old.settings.kinds.len() == 3);
-    assert_eq!((old.minds.record.len(), old.minds.next), (33, 33));
-    assert!(old.minds.marks.is_empty() && old.minds.boards.is_empty() && !old.minds.held.is_empty() && !old.minds.rates.is_empty());
+fn what_an_older_version_wrote_about_models_loads_inside_a_whole_save() {
     let mut e = world(Some("POL"), &["DEU"]);
-    for _ in 0..3 { e.step_month(&[]); }
-    (e.world.settings.minds, e.world.minds) = (old.settings, old.minds);
-    let mut back = Engine::load(data(), ni_server::systems(), ni_server::brain(), &e.save().unwrap()).unwrap();
-    assert_eq!(back.world.minds.record, e.world.minds.record);
-    months(&mut back, &Fake::new(|_| Ok(pick(0))), 1);
-    assert!(back.world.minds.record.len() > 33);
+    minds::adopt(&mut e, &on(Reach::Neighbours, &[MindKind::State, MindKind::Cabinet, MindKind::Bank])).unwrap();
+    months(&mut e, &Fake::new(|_| Ok(pick(0))), 4);
+    let raw = e.raw().unwrap();
+    let (settings, record) = (rmp_serde::to_vec_named(&e.world.settings.minds).unwrap(), rmp_serde::to_vec_named(&e.world.minds).unwrap());
+    let place = |part: &[u8]| { let key = [b"\xa5minds", part].concat(); let at = raw.windows(key.len()).position(|x| x == key).unwrap() + 6; at..at + part.len() };
+    let (one, two) = (place(&settings), place(&record));
+    assert!(one.end < two.start);
+    for old in [&include_bytes!("minds_first.bin")[..], &include_bytes!("minds_second.bin")[..]] {
+        let n = 4 + u32::from_be_bytes(old[..4].try_into().unwrap()) as usize;
+        let whole = [&raw[..one.start], &old[4..n], &raw[one.end..two.start], &old[n..], &raw[two.end..]].concat();
+        plays_on(Engine::load(data(), ni_server::systems(), ni_server::brain(), &Engine::pack(&whole).unwrap()).unwrap(), 77);
+    }
+}
+
+#[test]
+#[ignore = "needs a whole save of an older version, named in NI_OLD_SAVE"]
+fn a_whole_save_of_an_older_version_loads() {
+    let bytes = std::fs::read(std::env::var("NI_OLD_SAVE").unwrap()).unwrap();
+    let e = Engine::load(data(), ni_server::systems(), ni_server::brain(), &bytes).unwrap();
+    println!("{:?}, {} records, {} marks", e.world.date, e.world.minds.record.len(), e.world.minds.marks.len());
+    let records = e.world.minds.record.len();
+    plays_on(e, records);
 }
