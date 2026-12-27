@@ -4828,5 +4828,107 @@
   "levers": [
    "policy:sentencing"
   ]
+ },
+ "hospital_load": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "hospitals",
+  "affects": [
+   "avoidable_deaths",
+   "hospital_wait"
+  ],
+  "levers": [
+   "policy:spend_health",
+   "action:economy.project"
+  ]
+ },
+ "hospital_wait": {
+  "kind": "metric",
+  "unit": "number1",
+  "good": -1,
+  "panel": "society",
+  "tab": "hospitals",
+  "affects": [
+   "avoidable_deaths",
+   "unfit"
+  ],
+  "levers": [
+   "policy:spend_health",
+   "policy:public_wages",
+   "action:society.health_care",
+   "policy:private_healthcare"
+  ]
+ },
+ "avoidable_deaths": {
+  "kind": "metric",
+  "unit": "number",
+  "good": -1,
+  "panel": "society",
+  "tab": "hospitals",
+  "affects": [
+   "-life_expectancy"
+  ],
+  "levers": [
+   "policy:spend_health",
+   "action:society.health_care",
+   "action:economy.project"
+  ]
+ },
+ "medical_staff": {
+  "kind": "metric",
+  "unit": "number1",
+  "good": 1,
+  "panel": "society",
+  "tab": "hospitals",
+  "affects": [
+   "-hospital_wait",
+   "-avoidable_deaths"
+  ],
+  "levers": [
+   "policy:public_wages",
+   "action:society.health_care",
+   "policy:immigration"
+  ]
+ },
+ "medicine_supply": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "tab": "hospitals",
+  "affects": [
+   "-avoidable_deaths"
+  ],
+  "levers": [
+   "policy:spend_health"
+  ]
+ },
+ "rescue_minutes": {
+  "kind": "metric",
+  "unit": "number1",
+  "good": -1,
+  "panel": "society",
+  "tab": "hospitals",
+  "affects": [
+   "avoidable_deaths"
+  ],
+  "levers": [
+   "policy:spend_health"
+  ]
+ },
+ "private_care": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 0,
+  "panel": "society",
+  "tab": "hospitals",
+  "affects": [
+   "hospital_wait"
+  ],
+  "levers": [
+   "policy:private_healthcare"
+  ]
  }
 }

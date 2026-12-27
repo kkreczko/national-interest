@@ -38,7 +38,7 @@ pub fn month(c: &mut Country, p: &P, r: &PrisonRules) {
     let tech = (0.16 + 0.3 * g("engineering_focus") + (30.0 * program(c, "stem").0).min(0.15)) * (0.6 + women);
     c.society.graduates = [finish_higher * tech.min(0.7), finish_higher * 0.14, finish_higher * (0.86 - tech.min(0.7)), finish_secondary * (0.2 + 0.5 * g("vocational_focus"))];
 
-    let deaths: Vec<f64> = c.regions.iter().map(|r| dk * ruin(r.damage)).collect();
+    let deaths: Vec<f64> = c.regions.iter().map(|r| dk * ruin(r.damage) * r.ward.deaths()).collect();
     for (r, dc) in c.regions.iter_mut().zip(deaths) {
         let a = &mut r.pop.ages;
         let mut born = 0.0;
