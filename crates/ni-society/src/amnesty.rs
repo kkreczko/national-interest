@@ -19,9 +19,9 @@ pub fn guess(c: &Country, r: &PrisonRules, who: &str, share: f64, months: i32) -
     let x = &c.society.prisons;
     let (held, wait) = x.touched(who, share, months);
     let freed: f64 = held.iter().chain(&wait).sum();
-    let crime = ((r.spared(x.dangerous(r)) - r.spared(x.dangerous(r) - r.risky(&held, &wait))) * prison::temptation(c, r)).exp_m1();
+    let crime = (r.jump(x, who, share, months) * prison::temptation(c, r)).exp_m1().min(r.crime_bound[1] / c.society.crime.max(1e-9) - 1.0);
     let (mood, glad) = r.feeling(x, c.society.crime * crime, &held);
-    Guess { freed, part: freed / x.total().max(1e-9), crime, saved: (1.0 - r.fixed) * x.price * freed * 1e-5, mood, glad }
+    Guess { freed, part: freed / x.total().max(1e-9), crime, saved: r.keep * freed * 1e-5, mood, glad }
 }
 fn allowed(w: &World, c: &Country, r: &PrisonRules, g: &Guess) -> Result<(), String> {
     if !c.society.prisons.ready { return Err("the prisons are still being counted, try next month".into()); }
@@ -94,13 +94,22 @@ pub fn view(w: &World, d: &GameData, c: &Country) -> Value {
     if !x.ready { return Value::Null; }
     let heads = c.population() * 1000.0 / 1e5;
     let named = w.people.iter().filter(|p| p.country == c.id && p.status == LifeStatus::Arrested).count();
-    let causes: Vec<Value> = (0..5).map(|k| json!({"id": HELD[k], "inmates": x.cause(k) * heads, "rate": x.cause(k), "remand": x.wait[k] * heads, "months": if k < 4 { x.term[k] } else { 0.0 }})).collect();
+    let causes: Vec<Value> = (0..5).map(|k| json!({"id": HELD[k], "inmates": x.cause(k) * heads, "rate": x.cause(k), "remand": x.wait[k] * heads, "months": if k < 4 { x.term[k] } else { 0.0 }, "returns": if k < 4 { back_within(x.returning(r, k) * prison::temptation(c, r)) } else { 0.0 }})).collect();
     let options: Vec<Value> = [("all", 0), ("all", 12), ("all", 24), ("drugs", 0), ("property", 0), ("political", 0), ("remand", 0)].iter().map(|(who, months)| { let g = guess(c, r, who, 1.0, *months); json!({"id": format!("{who}_{months}"), "who": who, "months": months, "freed": g.freed * heads, "share": g.part, "crime": g.crime, "by_law": c.politics.regime.democratic() && g.part > r.pardon_most}) }).collect();
     let released = x.loose * heads;
+    let known = |k: &str| !x.filled.iter().any(|f| f == k);
+    let made: Vec<Value> = ["women", "young", "foreign", "short", "work"].iter().map(|k| json!({"id": k, "share": x.at(&format!("made.{k}")), "known": known(k)})).collect();
+    let courts = json!({"backlog": x.backlog(), "backlog_start": x.at("backlog"), "judges": x.at("made.judges"), "decided": x.judged, "remand_months": x.stay, "remand_start": x.at("stay"), "known": known("backlog")});
+    let staff = json!({"people": x.crew * heads, "needed": x.crew_needed() * heads, "per_inmate": x.crew / x.total().max(1e-9), "known": known("staff")});
     json!({"inmates": x.total() * heads, "rate": x.total(), "rate_start": x.at("total"), "capacity": x.room * heads, "crowding": x.crowd(), "crowding_start": x.at("crowd"), "remand": x.remand() / x.total().max(1e-9), "entered": x.entered * heads * 12.0, "left": x.left * heads * 12.0, "cost": x.due, "cost_gdp": x.due / c.econ.m.gdp.max(1e-9), "cost_head": x.due / (x.total() * heads).max(1e-9),
-        "stay": x.held[..4].iter().sum::<f64>() / x.left.max(1e-9), "causes": causes, "reoffend": returning(c, r), "released": released, "crime_effect": x.bite - 1.0, "strain": x.strain, "riot": x.riot, "riots": x.riots, "amnesty": x.amnesty, "named": named, "options": options, "pardon_limit": if c.politics.regime.democratic() { r.pardon_most } else { 1.0 }})
+        "stay": x.held[..4].iter().sum::<f64>() / x.left.max(1e-9), "causes": causes, "causes_known": known("mix"), "reoffend": returning(c, r), "released": released, "crime_effect": x.bite - 1.0, "strain": x.strain, "riot": x.riot, "riots": x.riots, "amnesty": x.amnesty, "named": named, "options": options, "made": made, "courts": courts, "staff": staff, "deaths": x.died * heads * 12.0, "ruling": x.ruling, "rulings": x.rulings, "redress": x.redress * c.econ.m.gdp, "work": prison::work(x), "year": w.settings.start.year(), "pardon_limit": if c.politics.regime.democratic() { r.pardon_most } else { 1.0 }})
 }
-fn returning(c: &Country, r: &PrisonRules) -> f64 { 1.0 - (1.0 - r.caught * prison::temptation(c, r)).max(0.0).powi(24) }
+fn back_within(month: f64) -> f64 { 1.0 - (1.0 - month).max(0.0).powi(24) }
+fn returning(c: &Country, r: &PrisonRules) -> f64 {
+    let x = &c.society.prisons;
+    let all: f64 = x.out.iter().sum::<f64>().max(1e-9);
+    back_within((0..4).map(|k| x.returning(r, k) * x.out[k]).sum::<f64>() / all * prison::temptation(c, r))
+}
 pub fn card(w: &World, d: &GameData, ask: &CardAsk) -> Option<Card> {
     let r = prison_rules(d);
     let c = w.country(ask.country);
@@ -110,8 +119,10 @@ pub fn card(w: &World, d: &GameData, ask: &CardAsk) -> Option<Card> {
     Some(match ask.concept {
         "prisoners" => Card::of(x.total()).fact("#card.inmates", x.total() * heads, "people", "").fact("#card.rate_start", x.at("total"), "number", "").fact("#card.entered_year", x.entered * heads * 12.0, "people", "").fact("#card.left_year", x.left * heads * 12.0, "people", "").parts((0..5).map(|k| CardPart::new(format!("#freed.{}", HELD[k]), x.cause(k)))),
         "prison_crowding" => Card::of(x.crowd()).fact("#card.places", x.room * heads, "people", "").fact("#card.crowding_start", x.at("crowd"), "percent0", "").fact("#card.riots", x.riots as f64, "number", "").fact("#card.strain", x.strain.min(1.0), "percent0", ""),
-        "prison_cost" => Card::of(x.due / c.econ.m.gdp.max(1e-9)).fact("#card.cost_inmate", x.price, "number1", "").fact("#card.cost_extra", x.extra, "rate", ""),
-        "prison_term" => Card::of(x.held[..4].iter().sum::<f64>() / x.left.max(1e-9)).fact("#card.term_violent", x.term[0], "months", "").fact("#card.term_other", x.term[1], "months", "").fact("#card.remand", x.stay, "months", ""),
+        "prison_cost" => Card::of(x.due / c.econ.m.gdp.max(1e-9)).fact("#card.cost_inmate", x.cost(r) * 1e5 / x.total().max(1e-9), "number1", "").fact("#card.prison_staff", x.crew * heads, "people", "").fact("#card.cost_staff", r.staff_pay * x.crew * 1e-5 / x.cost(r).max(1e-12), "percent0", "").fact("#card.cost_extra", x.extra, "rate", ""),
+        "prison_term" => Card::of(x.held[..4].iter().sum::<f64>() / x.left.max(1e-9)).fact("#card.term_violent", x.term[0], "months", "").fact("#card.term_other", x.term[1], "months", "").fact("#card.remand", x.stay, "months", "").fact("#card.backlog", x.backlog(), "months", ""),
+        "court_backlog" => Card::of(x.backlog()).fact("#card.backlog_start", x.at("backlog"), "months", ""),
+        "remand_wait" => Card::of(x.stay).fact("#card.wait_start", x.at("stay"), "months", "").fact("#card.held_waiting", x.remand() * heads, "people", ""),
         "reoffending" => Card::of(returning(c, r)).fact("#card.released", x.loose * heads, "people", "").fact("#card.back_year", x.back * heads * 12.0, "people", "").fact("#concept.unemployment", c.econ.m.unemployment, "percent", "unemployment"),
         _ => return None,
     })
