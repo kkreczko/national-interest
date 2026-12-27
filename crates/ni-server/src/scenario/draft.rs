@@ -47,6 +47,9 @@ fn powers(d: &GameData) -> String {
     }
     out
 }
+pub fn lines(e: &Engine, wanted: impl Fn(&str) -> bool) -> Vec<(String, String)> {
+    e.actions().filter(|a| !a.editor && wanted(&a.id)).map(|a| (a.id.clone(), format!("{} {{{}}} {}\n", a.id, a.params.iter().map(kind).collect::<Vec<_>>().join("; "), e.data.text("en", &format!("action.{}", a.id))))).collect()
+}
 fn decisions(e: &Engine) -> String {
     step::catalogue(e).iter().filter(|a| !a.id.starts_with("god.")).map(|a| format!("{} {{{}}} {}\n", a.id, a.params.iter().map(kind).collect::<Vec<_>>().join("; "), e.data.text("en", &format!("action.{}", a.id)))).collect()
 }

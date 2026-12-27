@@ -1,4 +1,4 @@
-use crate::game::*;
+use crate::{content::Content, game::*, reader};
 use ni_core::prelude::*;
 use ni_llm::{Task, Turn, prompts};
 use std::sync::Arc;
@@ -32,17 +32,23 @@ impl Shared {
     }
 
     pub fn translate_law(&self, actor: CountryId, text: &str) -> Result<Value, String> {
-        let text: String = text.chars().take(4000).collect();
-        let (lang, catalog, schema) = self.with(|g| Ok((g.meta.lang.clone(), ni_politics::law_catalog(&g.engine.world, &g.engine.data, actor, &g.meta.lang), ni_politics::law_schema(&g.engine.data))))?;
-        let r = self.hub.ask(Task::Law, None, &prompts::law(&lang, &text, &catalog, &schema)).map_err(|e| e.to_string())?;
-        self.with(|g| {
-            let w = &g.engine.world;
-            let (mut ops, mut unsupported) = (vec![], r.json["unsupported"].as_array().cloned().unwrap_or_default());
-            for raw in r.json["ops"].as_array().into_iter().flatten() {
-                match ni_politics::parse_op_in(w, actor, raw).and_then(|op| ni_core::laws::validate(w, &g.engine.data, actor, &[op])) { Ok(v) => ops.extend(v), Err(e) => unsupported.push(json!(e)) }
-            }
-            Ok(json!({"title": r.json["title"], "explanation": r.json["explanation"], "parts": ni_politics::parts(w, &g.engine.data, actor, &lang, &ops), "ops": ops, "described": ni_politics::describe_ops(w, &g.engine.data, &lang, &ops), "unsupported": unsupported, "text": text}))
-        })
+        let (lang, text, rounds, mut q) = self.with(|g| {
+            let r = &Content::of(&g.engine.data).law;
+            let text: String = text.chars().take(r.letters).collect();
+            if text.trim().is_empty() { return Err("enter the text".into()); }
+            Ok((g.meta.lang.clone(), text.clone(), r.rounds, if self.hub.ready(Task::Law) { Some(reader::question(&g.engine, actor, &g.meta.lang, &text)) } else { None }))
+        })?;
+        let (mut best, mut trouble): (Option<(reader::Reading, String)>, Option<String>) = (None, None);
+        for round in 0..rounds {
+            let Some(q) = q.as_mut() else { break };
+            let r = match self.hub.ask(Task::Law, None, q) { Ok(r) => r, Err(e) => { trouble = Some(e.to_string()); break; } };
+            let read = self.with(|g| Ok(reader::interpret(&g.engine, actor, &lang, &text, &r.json)))?;
+            if round + 1 < rounds && !read.faults.is_empty() { q.turns.push(Turn { user: false, text: r.json.to_string() }); q.turns.push(Turn { user: true, text: reader::complaint(&read.faults) }); }
+            let done = read.faults.is_empty();
+            if best.as_ref().is_none_or(|b| read.faults.len() < b.0.faults.len()) { best = Some((read, r.provider)); }
+            if done { break; }
+        }
+        self.with(|g| Ok(match &best { Some((r, by)) => reader::shown(&g.engine, actor, &lang, &text, r, by), None => reader::by_rules(&g.engine, actor, &lang, &text, trouble.clone())? }))
     }
 
     pub fn newspaper(self: &Arc<Self>, viewer: Viewer, date: Date) -> Result<Value, String> {

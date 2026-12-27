@@ -64,7 +64,7 @@ impl Http {
         let mut level = if q.schema.is_some() { (*self.json_level.lock().unwrap().get(&p.id).unwrap_or(&2)).min(if heavy { 1 } else { 2 }) } else { 0 };
         loop {
             let mut system = q.system.clone();
-            if let (Some(s), true) = (&q.schema, level < 2) { system += &format!("\n\nOdpowiedz wyłącznie obiektem JSON zgodnym z tym schematem, bez komentarzy:\n{s}"); }
+            if let (Some(s), true) = (&q.schema, level < 2) { system += &format!("\n\nAnswer only with a JSON object that fits this schema, without comments:\n{s}"); }
             let mut msgs = vec![json!({"role": "system", "content": system})];
             msgs.extend(q.turns.iter().map(|t| json!({"role": if t.user { "user" } else { "assistant" }, "content": t.text})));
             let mut body = json!({"model": p.model, "messages": msgs, "stream": false});
