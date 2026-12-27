@@ -46,7 +46,7 @@ pub fn check(w: &World, ctx: &Ctx, s: &Scene, c: CountryId, kind: &str) -> Optio
             let grave = w.country(foe).forces.arsenal.alert >= 3 && (co.military.nukes > 0 || s.near[c.i()].contains(&foe));
             (direct || grave).then(|| Spark { foe: Some(foe), stake: if direct { 0.9 } else { 0.75 }, cause: e.cause, ..Default::default() })
         }
-        "ultimatum" => { if !matches!(co.controller, Controller::Player { .. }) { return None; } let t = w.diplomacy.threats.iter().find(|t| t.to == c && !t.resolved && date.months_since(t.made) <= 1 && matches!(t.action.as_str(), "war" | "nuclear" | "invasion" | "strike"))?; Some(Spark { foe: Some(t.from), threat: Some(t.id), stake: if t.nuclear { 0.95 } else { 0.8 }, ..Default::default() }) }
+        "ultimatum" => { if !co.played() { return None; } let t = w.diplomacy.threats.iter().find(|t| t.to == c && !t.resolved && date.months_since(t.made) <= 1 && matches!(t.action.as_str(), "war" | "nuclear" | "invasion" | "strike"))?; Some(Spark { foe: Some(t.from), threat: Some(t.id), stake: if t.nuclear { 0.95 } else { 0.8 }, ..Default::default() }) }
         "border" => {
             if at_war(w, c, None) { return None; }
             let foe = s.near[c.i()].iter().copied().filter(|x| !at_war(w, *x, Some(c))).map(|x| {
@@ -76,7 +76,7 @@ pub fn check(w: &World, ctx: &Ctx, s: &Scene, c: CountryId, kind: &str) -> Optio
             let e = s.news.iter().find(|e| matches!(e.key.as_str(), "politics.ruler_died" | "politics.leader_died" | "politics.coup") && e.countries.first().is_some_and(|f| *f != c && s.great.contains(f) && !at_war(w, c, Some(*f)) && (s.near[c.i()].contains(f) || w.diplomacy.score(c, *f).abs() > 45.0 || s.great.contains(&c))))?;
             let f = e.countries[0];
             let near = s.near[c.i()].contains(&f);
-            (near || matches!(co.controller, Controller::Player { .. })).then(|| Spark { foe: Some(f), stake: if near { 0.7 } else { 0.5 }, cause: e.cause, ..Default::default() })
+            (near || co.played()).then(|| Spark { foe: Some(f), stake: if near { 0.7 } else { 0.5 }, cause: e.cause, ..Default::default() })
         }
         _ => None,
     }.filter(|_| co.population() > 0.05 && government::weight(co) > 0.0)

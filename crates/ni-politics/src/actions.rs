@@ -1,4 +1,4 @@
-use crate::{agenda, government, laws, parliament::{self, Offer, Sponsor}, power, powers::president, speech};
+use crate::{agenda, government, laws, parliament::{self, Offer, Sponsor}, power, powers::president, speech, tenure};
 use ni_core::prelude::*;
 
 pub const OFFERS: [&str; 4] = ["law", "office", "region", "bill"];
@@ -105,6 +105,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let ops = law_ops(w, ctx, cmd)?;
             busy()?;
             if pol.seats_total == 0 || pol.parties.iter().all(|q| q.seats == 0) { return Err("parliament is dissolved; only decrees remain".into()); }
+            if pol.tenure.rolled && laws::fiscal(co, data, &ops) > 1e-5 { return Err("without a budget no law may raise spending".into()); }
             let ex = ctx.exposure(w, c, &ops);
             let f = parliament::forecast(w, data, c, &ops, Sponsor::GOVERNMENT, &[], &ex);
             p.cost.capital = (agenda::bill_cost(co, data, &ops) * if cmd.flag("urgent") { 1.6 } else { 1.0 }).round();
@@ -172,6 +173,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if !pol.regime.needs_majority() { return Err("this system has no early elections at the government's request".into()); }
             if pol.emergency.is_some_and(|e| e >= date) { return Err("there are no elections under a state of emergency".into()); }
             if pol.next_election.is_some_and(|n| n.months_since(date) <= 3) { return Err("an election is just around the corner anyway".into()); }
+            tenure::dissolves(w, data, c)?;
             p.cost.capital = 12.0;
             let polls: f64 = pol.government.coalition.iter().map(|i| pol.parties[*i as usize].polls).sum();
             p.effects.insert("coalition_polls".into(), polls);
@@ -180,12 +182,13 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "confidence_vote" => {
             if !pol.regime.needs_majority() { return Err("the government does not depend on a confidence vote".into()); }
             busy()?;
-            let (yes, need) = confidence(pol);
+            if pol.tenure.motion.is_some() { return Err("a motion of no confidence is already before parliament".into()); }
+            let t = tenure::tally(w, data, c, MotionKind::Trust, None);
             p.cost.capital = 4.0;
-            p.success = Some(if yes >= need { 1.0 } else { 0.0 });
-            p.effects.insert("votes_yes".into(), yes as f64);
-            p.effects.insert("votes_needed".into(), need as f64);
-            if yes < need { warn(&mut p, "government_falls"); }
+            p.success = Some(if t.falls { 0.0 } else { 1.0 });
+            p.effects.insert("votes_yes".into(), t.support as f64);
+            p.effects.insert("votes_needed".into(), t.against as f64 + 1.0);
+            if t.falls { warn(&mut p, "government_falls"); }
         }
         "appoint" => {
             let (o, who) = (office_of(cmd)?, cmd.person(w, "person")?);
@@ -217,7 +220,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if cmd.flag("join") {
                 if pol.governing(i) { return Err("this party is already in government".into()); }
                 if q.banned || q.seats == 0 { return Err("this party has no seats".into()); }
-                let will = agenda::join_will(pol, i);
+                let will = agenda::join_will(w, data, c, i);
                 p.cost.capital = 10.0;
                 p.success = Some(if will > 0.0 { 1.0 } else { 0.0 });
                 p.effects.insert("will".into(), will);
@@ -289,12 +292,6 @@ fn need_for_emergency(c: &Country, war: bool) -> f64 {
     (if war { 0.7 } else { 0.0 } + unrest * 1.6 + damage * 2.0 + c.politics.revolt * 0.5).min(1.0)
 }
 fn favor_gain(p: &Politics, i: usize, budget: f64) -> f64 { let had = p.anchors.get(&format!("favor/{i}")).copied().unwrap_or(0.0); (0.24 * (budget / 0.004).sqrt().min(1.6) * (1.0 - had * 2.0).max(0.2)).min(0.35) }
-fn confidence(p: &Politics) -> (u32, u32) {
-    let sum = |f: &dyn Fn(usize, &Party) -> bool| p.parties.iter().enumerate().filter(|(i, q)| !q.banned && f(*i, q)).map(|(_, q)| q.seats).sum::<u32>();
-    let yes = sum(&|i, q| if p.governing(i as u8) { q.relation > -0.12 } else { q.relation > 0.12 });
-    let no = sum(&|i, q| if p.governing(i as u8) { q.relation <= -0.12 } else { q.relation < -0.12 });
-    (yes, (yes + no) / 2 + 1)
-}
 fn done(w: &mut World, c: CountryId, key: &str, a: Args) -> Outcome {
     let cause = w.cause(Some(c), "cause.politics", args! {"country" => EntityRef::Country(c)}, false);
     Outcome { cause: Some(cause), key: format!("result.politics.{key}"), args: a, data: Value::Null }
@@ -411,23 +408,17 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             done(w, c, "promise", args! {"who" => EntityRef::Person(who), "what" => what})
         }
         "early_election" => {
+            if tenure::rules(data, w.country(c)).dissolve == "lost" && w.country(c).politics.forming.is_none() { tenure::resolve(w, ctx, c, &Motion { kind: MotionKind::Trust, by: None, since: date, due: date, next: vec![], hopeless: true }); }
+            tenure::call_vote(w, c, 2);
             let p = &mut w.country_mut(c).politics;
-            p.next_election = Some(date.plus(2));
             p.legitimacy = (p.legitimacy - 0.015).max(0.0);
             let leader = government::leader_name(w, c);
             w.emit(Event::new("politics.early_election", 58.0 * k).country(c).args(args! {"country" => home, "leader" => leader}));
             done(w, c, "early_election", args! {})
         }
         "confidence_vote" => {
-            let (yes, need) = confidence(&w.country(c).politics);
-            if yes >= need {
-                let p = &mut w.country_mut(c).politics;
-                p.capital = (p.capital + 8.0).min(100.0);
-                p.legitimacy = (p.legitimacy + 0.01).min(1.0);
-                for i in p.government.coalition.clone() { let q = &mut p.parties[i as usize]; q.relation = (q.relation + 0.08).min(1.0); }
-                w.emit(Event::new("politics.confidence_won", 45.0 * k).country(c).args(args! {"country" => home, "yes" => yes, "needed" => need}));
-                done(w, c, "confidence_won", args! {"yes" => yes, "needed" => need})
-            } else { government::fall(w, c, "no_confidence", None); done(w, c, "confidence_lost", args! {"yes" => yes, "needed" => need}) }
+            let x = tenure::resolve(w, ctx, c, &Motion { kind: MotionKind::Trust, by: None, since: date, due: date, next: vec![], hopeless: false });
+            done(w, c, if x.fell { "confidence_lost" } else { "confidence_won" }, args! {"yes" => x.support, "needed" => x.against + 1})
         }
         "appoint" => {
             let (o, who) = (office_of(cmd)?, cmd.person(w, "person")?);
@@ -472,14 +463,16 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let i = party_of(w, cmd)?;
             let who = EntityRef::Party(c, i);
             let join = cmd.flag("join");
-            if join && agenda::join_will(&w.country(c).politics, i) <= 0.0 { return Ok(done(w, c, "party_refuses", args! {"party" => who})); }
+            if join && agenda::join_will(w, data, c, i) <= 0.0 { return Ok(done(w, c, "party_refuses", args! {"party" => who})); }
             let p = &mut w.country_mut(c).politics;
             if join { p.government.coalition.push(i); p.parties[i as usize].relation = p.parties[i as usize].relation.max(0.35); }
-            else { p.government.coalition.retain(|x| *x != i); p.parties[i as usize].relation = -0.4; }
+            else { p.government.coalition.retain(|x| *x != i); p.parties[i as usize].relation = -0.4; p.tenure.books.remove(&i); }
             government::share_portfolio(p);
             government::staff(w, c);
             let leader = government::leader_name(w, c);
-            w.emit(Event::new(if join { "politics.coalition_join" } else { "politics.coalition_exit" }, 55.0 * k).country(c).entity(who).args(args! {"country" => home, "party" => who, "leader" => leader}));
+            let mut a = args! {"country" => home, "party" => who, "leader" => leader};
+            if !join { a.insert("reason".into(), json!("#why.tenure.expelled")); }
+            w.emit(Event::new(if join { "politics.coalition_join" } else { "politics.coalition_exit" }, 55.0 * k).country(c).entity(who).args(a));
             done(w, c, if join { "party_joins" } else { "party_out" }, args! {"party" => who})
         }
         "address" => {

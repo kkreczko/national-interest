@@ -65,6 +65,7 @@ impl Engine {
         if self.actions[&cmd.action].1.editor && cmd.source != Source::Editor { return Err("this action is available only in the editor".into()); }
         if cmd.actor.i() >= self.world.countries.len() { return Err("unknown country".into()); }
         if !self.world.country(cmd.actor).alive() { return Err("this state no longer exists".into()); }
+        if cmd.source == Source::Player && self.world.country(cmd.actor).politics.tenure.bench.is_some() && !Self::BENCH_ACTIONS.contains(&cmd.action.as_str()) { return Err("you are in opposition; the government decides this".into()); }
         self.systems[i].preview(&self.world, &self.ctx(), cmd)
     }
     pub fn execute(&mut self, cmd: Command) -> Result<Outcome, String> {
@@ -196,6 +197,7 @@ impl Engine {
     }
 
     pub const EDITOR_ACTIONS: [&'static str; 6] = ["editor.set", "editor.money", "editor.control", "editor.border", "editor.settle", "editor.minds"];
+    pub const BENCH_ACTIONS: [&'static str; 8] = ["politics.hear", "politics.opposition", "politics.motion", "politics.accord", "politics.rally", "cabinet.decide", "cabinet.interrupt", "cabinet.pace"];
     const OPEN_ACTIONS: [&'static str; 2] = ["editor.control", "editor.minds"];
     fn editor_preview(&self, cmd: &Command) -> Option<Result<Preview, String>> {
         if !Self::EDITOR_ACTIONS.contains(&cmd.action.as_str()) { return None; }

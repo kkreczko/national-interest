@@ -49,8 +49,9 @@ impl System for CrisisSystem {
 }
 pub fn hand_over(w: &mut World, ctx: &Ctx, c: CountryId) -> bool {
     let co = w.country_mut(c);
+    let played = co.played();
     let b = &mut co.politics.crisis;
-    if matches!(co.controller, Controller::Player { .. }) && ctx.systems.iter().any(|s| s.id() == "crisis") && !b.coup { b.coup = true; return true; }
+    if played && ctx.systems.iter().any(|s| s.id() == "crisis") && !b.coup { b.coup = true; return true; }
     b.coup = false;
     false
 }

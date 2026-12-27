@@ -4828,5 +4828,65 @@
   "levers": [
    "policy:sentencing"
   ]
+ },
+ "censure": {
+  "kind": "metric",
+  "unit": "number",
+  "good": -1,
+  "panel": "cabinet",
+  "tab": "majority",
+  "affects": [
+   "-stability"
+  ],
+  "levers": [
+   "action:politics.confidence_vote",
+   "action:politics.coalition",
+   "panel:cabinet/majority"
+  ]
+ },
+ "opposition_voice": {
+  "kind": "metric",
+  "unit": "number",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "majority",
+  "levers": [
+   "action:politics.motion",
+   "action:politics.rally"
+  ]
+ },
+ "partner_case": {
+  "kind": "metric",
+  "unit": "number",
+  "good": -1,
+  "panel": "cabinet",
+  "tab": "majority",
+  "affects": [
+   "-coalition"
+  ],
+  "levers": [
+   "action:politics.coalition",
+   "panel:cabinet/pledges"
+  ]
+ },
+ "rolled_budget": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "majority",
+  "levers": [
+   "panel:cabinet/majority"
+  ]
+ },
+ "tenure": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "majority",
+  "affects": [
+   "+stability",
+   "+capital_gain"
+  ],
+  "levers": [
+   "panel:cabinet/majority"
+  ]
  }
 }

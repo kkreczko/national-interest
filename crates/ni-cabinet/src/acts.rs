@@ -71,7 +71,7 @@ fn standing(w: &World, data: &GameData, cmd: &Command) -> Result<StandingOrder, 
 
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let c = w.country(cmd.actor);
-    if !c.played() && cmd.source != Source::Editor { return Err("only a leader played by a human sets this".into()); }
+    if !c.human() && cmd.source != Source::Editor { return Err("only a leader played by a human sets this".into()); }
     let own = matches!(cmd.source, Source::Algorithm | Source::System);
     match cmd.action.as_str() {
         "cabinet.field" => { let f = cmd.str("field")?; if holder_of(f).is_none() { return Err(format!("unknown field {f}")); } rein(cmd)?; }

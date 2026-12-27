@@ -457,6 +457,7 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     let stable = c.politics.stability;
     let skill: Vec<f64> = d.industries.iter().map(|i| c.tech.effect(&format!("industry.{}", i.id))).collect();
     let path = crate::money::aim(st, c);
+    let played = c.played();
     let x = &mut c.econ.x;
     let m = &mut c.econ.m;
     if x.score0 <= 0.0 { x.score0 = score; }
@@ -518,7 +519,7 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     }
     let target = target.max(path);
     x.cur.pact = (x.cur.pact - 1).max(0);
-    if !matches!(c.controller, Controller::Player { .. }) && m.inflation > 0.35 && x.expected > 0.25 && x.fiscal.now < 0.08 && x.quiet_ok("stabilisation", env.date) {
+    if !played && m.inflation > 0.35 && x.expected > 0.25 && x.fiscal.now < 0.08 && x.quiet_ok("stabilisation", env.date) {
         x.cur.pact = 24;
         x.quiet.push(("stabilisation".into(), env.date.plus(48)));
         out.notes.push(Note { key: "cause.stabilisation".into(), own: true, event: Some(Event::new("stabilisation", 58.0).country(c.id).args(args! {"country" => EntityRef::Country(c.id), "rate" => (m.inflation * 100.0).round(), "target" => (target * 1000.0).round() / 10.0})), ..Default::default() });
