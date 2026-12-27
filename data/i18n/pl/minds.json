@@ -3,6 +3,13 @@
  "minds.rate.hold": "Pozostawić stopę na poziomie {rate}% do następnego posiedzenia",
  "minds.rate.raise": "Podnieść stopę do {rate}% i utrzymać ją do następnego posiedzenia",
  "minds.rate.cut": "Obniżyć stopę do {rate}% i utrzymać ją do następnego posiedzenia",
+ "minds.firm.invest": "Inwestować {pace}% zwykłego planu przez najbliższe miesiące",
+ "minds.firm.list": "Po raz pierwszy sprzedać akcje i wejść na giełdę",
+ "minds.firm.issue": "Wyemitować nowe akcje, {share}% spółki, i spłacić część długu",
+ "minds.firm.bid": "Kupić spółkę {firm}",
+ "minds.firm.lobby": "{who} przekonuje ministrów i posłów przeciw polityce rządu",
+ "minds.firm.finance": "{who} przekazuje pieniądze spółki partii opozycyjnej: {party}",
+ "minds.firm.capital": "{who} wywozi część gotówki spółki za granicę, kraj: {haven}",
  "why.rate_vote": "własna decyzja banku, inna niż propozycja jego służb",
  "cabinet.by.model": "decyzja ministra, podjęta przez model językowy"
 }

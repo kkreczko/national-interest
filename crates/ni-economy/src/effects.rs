@@ -107,6 +107,7 @@ pub fn publish(w: &mut World, outs: Vec<Out>) {
         let id = CountryId(i as u16);
         w.countries[i].econ.x.known.retain(|k| k.2 > date);
         for n in o.notes {
+            let from = w.told();
             let cause = match n.cause {
                 Some(c) => c,
                 None => {
@@ -122,6 +123,7 @@ pub fn publish(w: &mut World, outs: Vec<Out>) {
             };
             if let Some(e) = n.event { w.emit(e.cause(cause)); }
             for (t, m, money) in n.impacts { w.impact(t, m, money, cause); }
+            if let Some(d) = n.mind { w.mark(d, from); }
         }
     }
 }

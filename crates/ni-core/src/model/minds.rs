@@ -6,10 +6,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum MindKind { State, Cabinet, Bank }
+pub enum MindKind { State, Cabinet, Bank, Firm }
 impl MindKind {
-    pub const ALL: [MindKind; 3] = [MindKind::State, MindKind::Cabinet, MindKind::Bank];
-    pub fn id(self) -> &'static str { match self { MindKind::State => "state", MindKind::Cabinet => "cabinet", MindKind::Bank => "bank" } }
+    pub const ALL: [MindKind; 4] = [MindKind::State, MindKind::Cabinet, MindKind::Bank, MindKind::Firm];
+    pub fn id(self) -> &'static str { match self { MindKind::State => "state", MindKind::Cabinet => "cabinet", MindKind::Bank => "bank", MindKind::Firm => "firm" } }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -52,11 +52,26 @@ impl Decision {
 pub const STAFF: &str = "minds.staff";
 pub const RATE: &str = "minds.rate";
 pub const MIND: &str = "_mind";
+pub const INVEST: &str = "firm.invest";
+pub const LIST: &str = "firm.list";
+pub const ISSUE: &str = "firm.issue";
+pub const TAKEOVER: &str = "firm.bid";
+pub const PRESS: &str = "firm.act";
+pub const PASSED: &str = "the occasion passed";
 pub fn tidy_rate(r: f64) -> f64 { (r.max(0.0) * 1e4).round() / 1e4 }
 pub fn rate_args(r: f64) -> Args { args! {"rate" => (r * 1e4).round() / 1e2} }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MindMark { pub decision: u32, pub causes: (u32, u32), pub events: (u32, u32) }
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Board { pub decision: u32, pub since: Date, pub until: Date, pub head: Option<PersonId>, pub pace: f64, pub asks: Vec<(String, Value)> }
+impl Board {
+    pub fn ask(&self, what: &str) -> Option<&Value> { self.asks.iter().find(|a| a.0 == what).map(|a| &a.1) }
+    pub fn share(&self) -> Option<f64> { self.ask(ISSUE)?["share"].as_f64() }
+    pub fn prey(&self) -> Option<FirmId> { match self.ask(TAKEOVER)?["firm"].as_str()?.parse() { Ok(EntityRef::Firm(f)) => Some(f), _ => None } }
+    pub fn act(&self) -> Option<&str> { self.ask(PRESS)?["act"].as_str() }
+}
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -65,6 +80,7 @@ pub struct Minds {
     pub rates: BTreeMap<CountryId, (f64, Date)>,
     pub held: BTreeMap<CountryId, Date>,
     pub marks: Vec<MindMark>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")] pub boards: BTreeMap<FirmId, Board>,
     #[serde(skip)] pub taken: BTreeSet<(CountryId, String)>,
 }
 impl Minds {
@@ -72,6 +88,16 @@ impl Minds {
     pub fn rate(&self, c: CountryId, now: Date) -> Option<f64> { self.rates.get(&c).filter(|r| now < r.1).map(|r| r.0) }
     pub fn holds(&self, c: CountryId, now: Date) -> bool { self.held.get(&c).is_some_and(|d| now < *d) }
     pub fn took(&self, c: CountryId, field: &str) -> bool { !self.taken.is_empty() && self.taken.contains(&(c, field.to_string())) }
+    pub fn board(&self, f: FirmId, now: Date) -> Option<&Board> { if self.boards.is_empty() { None } else { self.boards.get(&f).filter(|b| now < b.until) } }
+    pub fn paces(&self, c: CountryId, now: Date) -> Vec<(usize, f64)> { self.boards.iter().filter(|(f, b)| f.country() == c && now < b.until && b.pace != 1.0).map(|(f, b)| (f.idx(), b.pace)).collect() }
+    pub fn came(&mut self, f: FirmId, what: &str) { if let Some(b) = self.boards.get_mut(&f) { b.asks.retain(|a| a.0 != what); } }
+    pub fn lapse(&mut self) {
+        for b in self.boards.values_mut().filter(|b| !b.asks.is_empty()) {
+            let left = std::mem::take(&mut b.asks);
+            let Ok(i) = self.record.binary_search_by_key(&b.decision, |d| d.id) else { continue };
+            for c in self.record[i].chosen.iter_mut().filter(|c| c.refused.is_none() && left.iter().any(|a| a.0 == c.action)) { c.refused = Some(PASSED.into()); }
+        }
+    }
     pub fn ruled(&mut self, c: CountryId, now: Date, rate: f64) {
         let Some(d) = self.record.iter_mut().rev().take_while(|d| d.date == now).find(|d| d.kind == MindKind::Bank && d.country == c) else { return };
         let rate = tidy_rate(rate);
@@ -83,7 +109,7 @@ impl Minds {
     }
     pub fn behind_cause(&self, c: CauseId) -> Option<u32> { self.behind(c.0, |m| m.causes) }
     pub fn behind_event(&self, e: &Event) -> Option<u32> { e.cause.and_then(|c| self.behind_cause(c)).or_else(|| self.behind(e.id, |m| m.events)) }
-    pub fn release(&mut self) { self.rates.clear(); self.held.clear(); self.taken.clear(); }
+    pub fn release(&mut self) { self.boards.clear(); self.rates.clear(); self.held.clear(); self.taken.clear(); }
     pub fn file(&mut self, mut d: Decision, every: i32, kept: usize) {
         d.id = self.next;
         self.next += 1;
@@ -93,6 +119,14 @@ impl Minds {
             MindKind::State => { self.held.remove(&d.country); if model { self.held.insert(d.country, until); self.taken.insert((d.country, String::new())); } }
             MindKind::Cabinet => if model { self.taken.insert((d.country, d.field.clone())); },
             MindKind::Bank => { if model && !d.field.is_empty() { self.taken.insert((d.country, d.field.clone())); } self.rates.remove(&d.country); if let Some(r) = d.chosen.iter().find(|c| model && c.action == RATE && c.refused.is_none()).and_then(|c| c.params["rate"].as_f64()) { self.rates.insert(d.country, (r, until)); } }
+            MindKind::Firm => if let Ok(EntityRef::Firm(f)) = d.field.parse() {
+                self.boards.retain(|_, b| d.date < b.until);
+                self.boards.remove(&f);
+                let mut asks: Vec<(String, Value)> = d.chosen.iter().filter(|c| c.refused.is_none()).map(|c| (c.action.clone(), c.params.clone())).collect();
+                let pace = asks.iter().find(|a| a.0 == INVEST).and_then(|a| a.1["pace"].as_f64()).unwrap_or(1.0);
+                asks.retain(|a| a.0 != INVEST);
+                if model { self.boards.insert(f, Board { decision: d.id, since: d.date, until, head: if let EntityRef::Person(p) = d.actor { Some(p) } else { None }, pace, asks }); }
+            },
         }
         self.record.push(d);
         let extra = self.record.len().saturating_sub(kept);
@@ -106,11 +140,13 @@ pub struct NewsRules { pub own: f64, pub other: f64, pub most: usize, pub months
 #[derive(Clone, Debug, Deserialize)]
 pub struct BankRules { pub steps: Vec<f64>, pub wide: f64, pub shares: Vec<f64>, pub zone: usize }
 #[derive(Clone, Debug, Deserialize)]
+pub struct FirmRules { pub most: usize, pub least: f64, pub paces: Vec<f64>, pub issues: Vec<f64>, pub preys: usize }
+#[derive(Clone, Debug, Deserialize)]
 pub struct CostRules { pub letters_per_token: f64, pub answer_tokens: BTreeMap<MindKind, f64>, pub sample: usize, pub measured_after: u64 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct MindRules {
     pub every: BTreeMap<MindKind, i32>, pub every_choices: Vec<i32>, pub moves: BTreeMap<MindKind, usize>, pub options: BTreeMap<MindKind, usize>,
-    pub patience_seconds: f64, pub workers: usize, pub kept: usize, pub words: usize, pub answer_limit: BTreeMap<MindKind, u32>, pub news: NewsRules, pub bank: BankRules, pub cost: CostRules,
+    pub patience_seconds: f64, pub workers: usize, pub kept: usize, pub words: usize, pub answer_limit: BTreeMap<MindKind, u32>, pub news: NewsRules, pub bank: BankRules, pub firm: FirmRules, pub cost: CostRules,
 }
 impl MindRules {
     pub fn of(data: &GameData) -> &'static MindRules { data.table(|d| serde_json::from_value(d.extra("llm/minds.json").expect("data/llm/minds.json")).expect("data/llm/minds.json")) }

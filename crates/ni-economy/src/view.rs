@@ -235,6 +235,7 @@ impl Q<'_> {
         v["history"] = json!(f.profit_hist);
         v["share_price"] = json!(f.share_price);
         v["cash"] = if q.sees || f.ownership == Ownership::Listed { json!(c.econ.ledger.balance(f.acc)) } else { Value::Null };
+        v["board"] = json!(self.w.minds.board(id, self.w.date).filter(|b| b.pace != 1.0 && (q.sees || f.ownership == Ownership::Listed)).map(|b| json!({"pace": b.pace, "until": b.until})));
         v["hidden"] = if q.all { json!(f.hidden) } else { Value::Null };
         v["market_share"] = json!(ratio(f.revenue_y, c.econ.x.ind_avg[i].revenue * 12.0).min(1.0));
         v["plants"] = json!(plants.iter().map(|p| { let r = EntityRef::Region(c.regions[p.region as usize].id); json!({"region": r, "name": q.name(r), "output": p.capacity * p.utilization * WEEKS_PER_YEAR, "load": p.utilization, "workers": p.workers, "profit": p.profit * WEEKS_PER_YEAR}) }).collect::<Vec<_>>());

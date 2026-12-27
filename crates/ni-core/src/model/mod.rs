@@ -226,8 +226,11 @@ impl World {
 
     pub fn told(&self) -> (u32, u32) { (self.causes.len() as u32, self.events.len() as u32) }
     pub fn credit(&mut self, params: &serde_json::Value, from: (u32, u32)) {
-        let (Some(id), to) = (params[MIND].as_u64(), self.told()) else { return };
-        if to != from { self.minds.marks.push(MindMark { decision: id as u32, causes: (from.0, to.0), events: (from.1, to.1) }); }
+        if let Some(id) = params[MIND].as_u64() { self.mark(id as u32, from); }
+    }
+    pub fn mark(&mut self, decision: u32, from: (u32, u32)) {
+        let to = self.told();
+        if to != from { self.minds.marks.push(MindMark { decision, causes: (from.0, to.0), events: (from.1, to.1) }); }
     }
     pub fn cause(&mut self, actor: Option<CountryId>, key: &str, args: Args, secret: bool) -> CauseId {
         self.causes.push(Cause { date: self.date, actor, key: key.into(), args, secret });

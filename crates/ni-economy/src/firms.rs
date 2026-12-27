@@ -8,11 +8,25 @@ pub const STAGED: f64 = 12.0;
 pub struct Env { pub date: Date, pub world_price: f64, pub world_infl: f64, pub world_real: f64, pub world_score: f64, pub frontier: f64, pub edge: f64 }
 
 #[derive(Default)]
-pub struct Out { pub remit: Vec<(Remit, f64)>, pub notes: Vec<Note>, pub aid: f64, pub date: Date, pub origins: Vec<CountryId> }
+pub struct Out { pub remit: Vec<(Remit, f64)>, pub notes: Vec<Note>, pub aid: f64, pub date: Date, pub origins: Vec<CountryId>, pub paces: Vec<(usize, f64)> }
 #[derive(Clone, Copy)]
 pub enum Remit { Firm(FirmId), Sale(FirmId), Country(CountryId), People(CountryId) }
 #[derive(Default)]
-pub struct Note { pub cause: Option<CauseId>, pub key: String, pub args: Args, pub event: Option<Event>, pub impacts: Vec<(EntityRef, f64, f64)>, pub own: bool }
+pub struct Note { pub cause: Option<CauseId>, pub key: String, pub args: Args, pub event: Option<Event>, pub impacts: Vec<(EntityRef, f64, f64)>, pub own: bool, pub mind: Option<u32> }
+
+fn own(cash: f64, running: f64) -> f64 { (cash - 0.9 * running).max(0.0) * 0.8 }
+fn room(f: &Firm, value: f64, credit: f64) -> f64 { let earn = (f.pnl_avg.profit() + f.pnl_avg.interest).max(0.0) * 12.0; ((earn * 4.0 + value * 0.15 - f.debt).max(0.0) * 0.1 + f.debt / 96.0) * credit }
+pub fn plan(st: &Stat, d: &GameData, c: &Country, f: &Firm) -> (f64, f64) {
+    let (x, avg) = (&c.econ.x, &f.pnl_avg);
+    let (mut wish, mut value) = (0.0, 0.0);
+    for p in c.econ.plants.iter().filter(|p| p.owner == Some(f.id)) {
+        let i = p.industry.i();
+        let cost = unit_cost(st, d, x, &c.econ.price, i);
+        wish += p.building / if st.lag[i] > STAGED { st.lag[i] / 2.0 } else { st.lag[i] } * cost;
+        value += p.capacity * cost;
+    }
+    (wish, own(c.econ.ledger.balance(f.acc), (avg.inputs + avg.energy + avg.wages) / 4.0 * HOLD_WEEKS) + room(f, value, x.credit))
+}
 
 pub fn digging(st: &Stat, x: &EconX, gdp: f64) -> f64 { x.ind_avg.iter().enumerate().filter(|(i, _)| st.sec[*i] == Sec::Mining).map(|(_, p)| p.revenue).sum::<f64>() * 12.0 / gdp.max(1e-9) }
 
@@ -127,6 +141,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         other_income(st, x, m.gdp).iter().sum::<f64>() * m.gdp / 12.0 * 0.5 / turnover.max(1e-9)
     };
     let mut share_firm = vec![0.0; nf];
+    for (f, k) in &out.paces { want_firm[*f] *= k; }
     let mut share_small = vec![0.0; nr];
     let mut bad = 0.0;
     let mut owners_pay: Vec<(usize, f64, f64)> = vec![];
@@ -182,10 +197,9 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         fi.debt -= r;
         *loans -= r;
         let cash = cash - r;
-        let earn = (fi.pnl_avg.profit() + fi.pnl_avg.interest).max(0.0) * 12.0;
         let want = want_firm[f];
-        let own = (cash - 0.9 * running).max(0.0) * 0.8;
-        let room = ((earn * 4.0 + firm_value[f] * 0.15 - fi.debt).max(0.0) * 0.1 + fi.debt / 96.0) * x.credit;
+        let own = own(cash, running);
+        let room = room(fi, firm_value[f], x.credit);
         let loan = (want - own).max(0.0).min(room) + if frozen { x.lever[f] = (fi.debt / firm_value[f].max(1e-9)).clamp(0.0, 0.9); (grow * fi.debt + r.min((fi.debt + r) / 96.0)) * x.credit } else { refill(x.lever[f] * firm_value[f], fi.debt + r, r) };
         let loan = ledger.issue(fi.acc, loan, Flow::Loan);
         fi.debt += loan;
@@ -306,6 +320,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let mut mix = vec![0.0; st.ng];
     for e in regions.iter_mut() { e.econ.capex *= 0.5; }
     let mut started = vec![(0.0, 0.0); nr];
+    for (f, k) in std::mem::take(&mut out.paces) { share_firm[f] *= k; }
     for p in plants.iter_mut() {
         let i = p.industry.i();
         let r = p.region as usize;

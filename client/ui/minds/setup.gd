@@ -1,7 +1,7 @@
 class_name MindsSetup
 extends VBoxContainer
 
-const TASK := {"state": "nation", "cabinet": "cabinet", "bank": "bank"}
+const TASK := {"state": "nation", "cabinet": "cabinet", "bank": "bank", "firm": "firm"}
 var _now := {}
 var _cost := VBoxContainer.new()
 var _serial := 0

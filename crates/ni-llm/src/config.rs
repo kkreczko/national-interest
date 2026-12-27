@@ -15,11 +15,12 @@ pub enum Task {
     Nation,
     Cabinet,
     Bank,
+    Firm,
     Scenario }
 impl Task {
-    pub const ALL: [Task; 7] = [Task::Talk, Task::Press, Task::Law, Task::Nation, Task::Cabinet, Task::Bank, Task::Scenario];
-    pub const DECIDING: [Task; 3] = [Task::Nation, Task::Cabinet, Task::Bank];
-    pub fn kind(self) -> &'static str { match self { Task::Talk => "talk", Task::Press => "press", Task::Law => "law", Task::Nation => "state", Task::Cabinet => "cabinet", Task::Bank => "bank", Task::Scenario => "scenario" } }
+    pub const ALL: [Task; 8] = [Task::Talk, Task::Press, Task::Law, Task::Nation, Task::Cabinet, Task::Bank, Task::Firm, Task::Scenario];
+    pub const DECIDING: [Task; 4] = [Task::Nation, Task::Cabinet, Task::Bank, Task::Firm];
+    pub fn kind(self) -> &'static str { match self { Task::Talk => "talk", Task::Press => "press", Task::Law => "law", Task::Nation => "state", Task::Cabinet => "cabinet", Task::Bank => "bank", Task::Firm => "firm", Task::Scenario => "scenario" } }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
