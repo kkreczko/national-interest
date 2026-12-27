@@ -224,8 +224,8 @@ pub fn brick(c: &Country, data: &GameData, x: &Crowd, op: &LawOp, age: Option<i3
         }
         LawOp::Amnesty { who, share, months } => if age.is_none() {
             let p = &c.society.prisons;
-            let (held, wait) = p.touched(who, *share, *months);
             let r = prison_rules(data);
+            let (held, wait) = p.touched(r, who, *share, *months);
             let gone: f64 = held.iter().chain(&wait).sum();
             let more = c.society.crime * r.jump(p, who, *share, *months).exp_m1();
             out.add("crime", more);
