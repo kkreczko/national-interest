@@ -87,18 +87,33 @@ pub fn fit_government(st: &Stat, d: &GameData, id: CountryId, def: &CountryDef, 
     let army = crate::army::initial(st, d, id, pol);
     let whole: f64 = army.all().map(|v| v.1).sum();
     let forces: f64 = army.keep.iter().map(|v| v.1).sum();
+    let guessed = def.guessed.iter().any(|k| k == "mil_gdp");
+    let (kept, held) = if guessed { (0.0, 0.0) } else { (whole, forces) };
     let civil = (asked - forces).max(n.consumption_floor);
-    let fit = ((n.planned * left - whole) / (civil + loose).max(1e-6)).clamp(n.squeeze_floor, 1.0);
+    let fit = ((n.planned * left - kept) / (civil + loose + whole - kept).max(1e-6)).clamp(n.squeeze_floor, 1.0);
     if fit < 1.0 { for k in LOOSE { let v = pol[d.policy(k).i()]; set(pol, k, v * fit); } }
-    let target = civil * fit + forces;
+    if guessed { let v = pol[d.policy("spend_military").i()]; set(pol, "spend_military", v * fit); }
+    let target = (civil + forces - held) * fit + held;
+    let mut level = 1.0f64;
     for _ in 0..4 {
         let mut sum = 0.0;
+        let army = crate::army::initial(st, d, id, pol);
         gov_demand(st, d, pol, &army, |_, x, _| sum += x, |_, _, _| {});
         let flexible = pol[d.policy("spend_administration").i()] + pol[d.policy("spend_police").i()];
         let want = target - (sum - flexible);
         if want < n.order_floor * fit {
-            let k = ((target - n.order_least * fit - forces).max(n.services_least * fit) / (sum - flexible - forces).max(1e-6)).min(1.0);
+            let room = (target - n.order_least * fit - held).max(n.services_least * fit);
+            let mine = if guessed { army.keep.iter().map(|v| v.1).sum() } else { 0.0 };
+            let services = (sum - flexible - held - mine).max(1e-6);
+            let (mut k, mut all) = ((room / services).min(1.0), 1.0);
+            if guessed {
+                k = ((room - mine) / services).clamp((fit / level).min(1.0), 1.0);
+                all = (room / (services * k + mine)).min(1.0);
+                k *= all;
+                level *= k;
+            }
             for s in ["spend_education", "spend_health", "spend_culture", "spend_research"] { let v = pol[d.policy(s).i()]; set(pol, s, v * k); }
+            if all < 1.0 { let v = pol[d.policy("spend_military").i()]; set(pol, "spend_military", v * all); }
             set(pol, "spend_police", n.police_least * fit);
             set(pol, "spend_administration", n.administration_least * fit);
         } else {

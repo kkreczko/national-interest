@@ -44,7 +44,7 @@ pub struct CountryDef {
     pub ind: Map<f64>,
     #[serde(default)] pub production: ProductionDef,
     #[serde(default)] pub minerals: Map<f64>, #[serde(default)] pub crops: Map<f64>, #[serde(default)] pub specialties: Map<f64>,
-    #[serde(default)] pub shadow: Map<f64>, #[serde(default)] pub estimated: Vec<String>, #[serde(default, skip_serializing_if = "Option::is_none")] pub kin: Option<String>,
+    #[serde(default)] pub shadow: Map<f64>, #[serde(default)] pub estimated: Vec<String>, #[serde(default, skip_serializing_if = "Vec::is_empty")] pub guessed: Vec<String>, #[serde(default, skip_serializing_if = "Option::is_none")] pub kin: Option<String>,
 }
 impl CountryDef {
     pub fn ind(&self, k: &str) -> f64 { self.ind.get(k).copied().unwrap_or_else(|| panic!("missing indicator {k} for {}", self.iso3)) }

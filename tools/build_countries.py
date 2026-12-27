@@ -4,7 +4,7 @@ import world_countries as W
 ROOT = pathlib.Path(__file__).resolve().parent.parent; RAW = ROOT / "data/raw"; OUT = ROOT / "data/world"; OUT.mkdir(exist_ok=True)
 INDS = {i["id"]: i for i in json.load(open(ROOT / "data/industries.json"))}; GOODS = {g["id"] for g in json.load(open(ROOT / "data/goods.json"))}
 prof = W.parse(); ISOS = sorted(prof)
-from country_common import FOLD, GR, INTENS, MIXK, RAWN, WBI, WGI, conv, imf_code, m49_map, owid_code, wb_code
+from country_common import FOLD, GR, INTENS, MIXK, RAWN, WBI, WGI, conv, guessed, imf_code, m49_map, owid_code, wb_code
 RATE = __import__("era_tables").money(2027)["policy_rate"]
 def wb(n):
     try: return json.load(open(RAW / f"wb/{n}.json"))
@@ -199,7 +199,7 @@ for i in ISOS:
     nm = NAMES.get(i) or (n["NAME_PL"], n["NAME_EN"])
     out.append(dict(iso3=i, iso2={"KOS": "XK"}.get(i, n["ISO_A2_EH"]), name_pl=nm[0], name_en=nm[1], tier="Full" if i in W.FULL else "Simple", continent=CONT.get(i, n["CONTINENT"]), capital_region="", currency=dict(code=c, name_pl=W.CUR[c][0], name_en=W.CUR[c][1], per_usd=float(f"{r:.6g}")),
         color=COL.get(i) or PAL[int(n["MAPCOLOR13"]) - 1], blocs=p["blocs"], nuclear=i in W.NUCLEAR, ind=ind, production=prod[i], minerals={g: float(f"{v:.5g}") for g, v in sorted(mins[i].items())}, crops={g: float(f"{d[i]:.5g}") for g, d in sorted(crops.items()) if i in d},
-        specialties=sp, shadow={k: v for k, v in p["shadow"].items() if k == "share_gdp"} | ill[i] | {k: v for k, v in p["shadow"].items() if k != "share_gdp"}, estimated=sorted(EST[i] | {"minerals", "shadow", "specialties"})))
+        specialties=sp, shadow={k: v for k, v in p["shadow"].items() if k == "share_gdp"} | ill[i] | {k: v for k, v in p["shadow"].items() if k != "share_gdp"}, estimated=sorted(EST[i] | {"minerals", "shadow", "specialties"})) | ({"guessed": g} if (g := guessed(2027, i, DEFENCE)) else {}))
 old = {}
 f = OUT / "countries.json"
 if f.exists(): old = {c["iso3"]: c["capital_region"] for c in json.load(open(f))}
