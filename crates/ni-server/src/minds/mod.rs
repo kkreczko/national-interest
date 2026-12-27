@@ -34,7 +34,8 @@ impl<'a> Range<'a> {
     fn covers(&self, c: &Country) -> bool { !self.played.contains(&c.id) && match self.s.reach { Reach::None => false, Reach::Named => self.s.states.contains(&c.iso3), Reach::Powers => c.full(), Reach::Neighbours => self.near[c.id.i()], Reach::All => true } }
 }
 
-pub fn seats(e: &Engine, s: &MindSettings, extra: &[CountryId]) -> Vec<Seat> {
+pub fn seats(e: &Engine, s: &MindSettings, extra: &[CountryId]) -> Vec<Seat> { seats_on(e, s, extra, e.world.date) }
+fn seats_on(e: &Engine, s: &MindSettings, extra: &[CountryId], date: Date) -> Vec<Seat> {
     let w = &e.world;
     let range = Range::new(w, s);
     let mut out = vec![];
@@ -47,23 +48,31 @@ pub fn seats(e: &Engine, s: &MindSettings, extra: &[CountryId]) -> Vec<Seat> {
     if s.asks(MindKind::Cabinet) { for c in &range.played { out.extend(cabinet::fields(w, *c).into_iter().filter(|f| *f != GOVERNOR || !banks.contains(c)).map(|f| Seat { country: *c, kind: MindKind::Cabinet, field: f.into(), profile: None })); } }
     out.extend(banks.into_iter().map(|c| Seat { country: c, kind: MindKind::Bank, field: if joint(c) { GOVERNOR.into() } else { String::new() }, profile: None }));
     if s.asks(MindKind::Firm) { out.extend(firm::seats(e, |c| range.covers(c) || range.played.contains(&c.id)).into_iter().map(|f| Seat { country: f.country(), kind: MindKind::Firm, field: EntityRef::Firm(f).to_string(), profile: None })); }
-    if s.asks(MindKind::Club) { out.extend(club::seats(e, |c| range.covers(c) || range.played.contains(&c.id)).into_iter().map(|(country, field)| Seat { country, kind: MindKind::Club, field, profile: None })); }
+    if s.asks(MindKind::Club) { out.extend(club::seats(e, date, |c| range.covers(c) || range.played.contains(&c.id)).into_iter().map(|(country, field)| Seat { country, kind: MindKind::Club, field, profile: None })); }
     out
 }
 
 pub fn parliaments(e: &Engine, s: &MindSettings) -> usize { let range = Range::new(&e.world, s); club::parliaments(e, |c| range.covers(c) || range.played.contains(&c.id)) }
 
-pub fn due(e: &Engine, extra: &[CountryId]) -> Vec<Seat> {
+pub fn due(e: &Engine, extra: &[CountryId]) -> Vec<Seat> { due_on(e, extra, e.world.date) }
+pub fn due_on(e: &Engine, extra: &[CountryId], date: Date) -> Vec<Seat> {
     let (w, s) = (&e.world, &e.world.settings.minds);
     if !s.on && extra.is_empty() && w.countries.iter().all(|c| !matches!(c.controller, Controller::Llm { .. })) { return vec![]; }
     let shift = |x: &Seat| if let Some(f) = firm::of(x) { f.idx() as i32 } else { FIELDS.iter().position(|f| f.0 == x.field).unwrap_or(0) as i32 };
-    seats(e, s, extra).into_iter().filter(|x| (w.date.0 + i32::from(x.country.0) + shift(x)) % s.every(&e.data, x.kind) == 0).collect()
+    seats_on(e, s, extra, date).into_iter().filter(|x| (date.0 + i32::from(x.country.0) + shift(x)) % s.every(&e.data, x.kind) == 0).collect()
 }
 
 pub fn question(e: &Engine, seat: &Seat) -> Option<Question> {
     let (actor, options, request) = match seat.kind { MindKind::State => state::question(e, seat), MindKind::Cabinet => cabinet::question(e, seat), MindKind::Bank => bank::question(e, seat), MindKind::Firm => firm::question(e, seat), MindKind::Club => club::question(e, seat) }?;
     let ask = Ask { task: task(seat.kind), country: e.world.country(seat.country).iso3.clone(), field: seat.field.clone(), date: e.world.date.0, prefer: seat.profile.clone().filter(|p| !p.is_empty()), moves: options.iter().map(|o| (o.action.clone(), o.params.clone())).collect(), request };
     Some(Question { seat: seat.clone(), actor, options, ask })
+}
+
+pub fn recall(q: &mut Question, a: &dyn Answers) {
+    for (action, params) in a.moves(&q.ask) {
+        q.options.push(Candidate { key: format!("action.{action}"), action: action.clone(), params: params.clone(), value: Default::default(), args: Default::default() });
+        q.ask.moves.push((action, params));
+    }
 }
 
 fn holder(e: &Engine, seat: &Seat) -> EntityRef {
@@ -184,7 +193,7 @@ pub fn settle(e: &mut Engine, q: &Question, got: &Result<Reply, LlmError>) -> De
 }
 
 pub fn month(e: &mut Engine, a: &dyn Answers, extra: &[CountryId]) {
-    let all: Vec<(Question, Result<Reply, LlmError>)> = due(e, extra).iter().filter_map(|s| question(e, s)).map(|q| { let got = a.open(q.ask.task).and_then(|()| a.answer(&q.ask)); (q, got) }).collect();
+    let all: Vec<(Question, Result<Reply, LlmError>)> = due(e, extra).iter().filter_map(|s| question(e, s)).map(|mut q| { recall(&mut q, a); let got = a.open(q.ask.task).and_then(|()| a.answer(&q.ask)); (q, got) }).collect();
     for (q, got) in &all { settle(e, q, got); }
 }
 
