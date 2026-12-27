@@ -111,7 +111,7 @@ func _choose() -> void:
 		else:
 			_shown[i] = [0.0, true, best]
 		count += 1
-		if count > 80:
+		if count > 80 * _rig.breadth():
 			break
 
 func _wide(i: int, c: Array, fs: int) -> float:
