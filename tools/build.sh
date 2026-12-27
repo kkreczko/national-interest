@@ -5,10 +5,13 @@ main=$(cd "$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)/.
 here=$(git rev-parse --show-toplevel 2>/dev/null || echo "$main")
 case "$here" in "$main"/*|"$main") ;; *) here=$main ;; esac
 mkdir -p "$main/target" "$here/target"
-export CARGO_TARGET_DIR="$here/target/shared" CARGO_BUILD_JOBS="${JOBS:-4}" RAYON_NUM_THREADS="${RAYON_NUM_THREADS:-4}"
-lock="$main/target/build.lock"
-build=(systemd-run --user --scope --quiet -p MemoryMax=6G -p MemorySwapMax=1G nice -n 10)
-run=(systemd-run --user --scope --quiet -p MemoryMax=4G -p MemorySwapMax=1G nice -n 10)
+limits="$main/tools/bin/limits"
+[ -f "$limits" ] && . "$limits"
+builds=${NI_BUILDS:-1}
+runs=${NI_RUNS:-1}
+export CARGO_TARGET_DIR="$here/target/shared" CARGO_BUILD_JOBS="${JOBS:-${NI_JOBS:-4}}" RAYON_NUM_THREADS="${RAYON_NUM_THREADS:-${NI_THREADS:-4}}"
+build=(systemd-run --user --scope --quiet -p MemoryMax="${NI_BUILD_MEMORY:-6G}" -p MemorySwapMax=1G nice -n 10)
+run=(systemd-run --user --scope --quiet -p MemoryMax="${NI_RUN_MEMORY:-4G}" -p MemorySwapMax=1G nice -n 10)
 head=()
 plain=1
 for a in "$@"; do
@@ -17,18 +20,31 @@ for a in "$@"; do
   head+=("$a")
 done
 seat() {
-  exec {fd}>"$main/target/run.lock"
-  flock "$fd"
+  local kind=$1 count=$2 i
+  while :; do
+    for i in $(seq 1 "$count"); do
+      exec {fd}>"$main/target/$kind.$i.lock"
+      if flock -n "$fd"; then return; fi
+      exec {fd}>&-
+    done
+    sleep 1
+  done
 }
+leave() { exec {fd}>&-; }
 case "${1:-}:$plain" in
   test:1|bench:1)
-    flock "$lock" "${build[@]}" cargo "${head[@]}" --no-run
-    seat
+    seat build "$builds"
+    "${build[@]}" cargo "${head[@]}" --no-run
+    leave
+    seat run "$runs"
     exec "${run[@]}" cargo "$@" ;;
   run:1)
-    flock "$lock" "${build[@]}" cargo build "${head[@]:1}"
-    seat
+    seat build "$builds"
+    "${build[@]}" cargo build "${head[@]:1}"
+    leave
+    seat run "$runs"
     exec "${run[@]}" cargo "$@" ;;
   *)
-    exec flock "$lock" "${build[@]}" cargo "$@" ;;
+    seat build "$builds"
+    exec "${build[@]}" cargo "$@" ;;
 esac
