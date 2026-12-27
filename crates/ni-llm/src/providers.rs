@@ -41,13 +41,22 @@ impl Http {
     }
 
     fn ask_claude(&self, p: &Provider, key: Option<&str>, q: &Request) -> Result<Raw, LlmError> {
+        let strict = q.schema.is_some();
+        match self.send_claude(p, key, q, strict) {
+            Err(LlmError::Http(400, why)) if strict && why.to_lowercase().contains("schema") => self.send_claude(p, key, q, false),
+            r => r,
+        }
+    }
+
+    fn send_claude(&self, p: &Provider, key: Option<&str>, q: &Request, strict: bool) -> Result<Raw, LlmError> {
         use anthropic::types::beta::messages::*;
         let client = claude(p, key)?;
         let msgs: Vec<BetaMessageParam> = q.turns.iter().map(|t| if t.user { BetaMessageParam::user(t.text.clone()) } else { BetaMessageParam::assistant(t.text.clone()) }).collect();
         let mut out = BetaOutputConfig::new();
         if !["haiku-4", "sonnet-4-5"].iter().any(|m| p.model.contains(m)) { out = out.effort(if q.hard { BetaEffortLevel::Medium } else { BetaEffortLevel::Low }); }
-        if let Some(s) = &q.schema { out = out.format(BetaJsonOutputFormat::new(s.clone())); }
-        let mut params = MessageCreateParams::new(p.model.clone(), msgs, q.max_tokens as i64 + 6000).system(q.system.clone()).output_config(out);
+        let mut system = q.system.clone();
+        if let Some(s) = &q.schema { if strict { out = out.format(BetaJsonOutputFormat::new(s.clone())); } else { system += &in_words(s); } }
+        let mut params = MessageCreateParams::new(p.model.clone(), msgs, q.max_tokens as i64 + 6000).system(system).output_config(out);
         if FALLBACK_MODELS.contains(&p.model.as_str()) { params = params.add_beta("server-side-fallback-2026-07-01").fallbacks(BetaFallbacksParam::Default); }
         let m = self.rt.block_on(async { client.beta().messages().create(params).await }).map_err(claude_error)?;
         match &m.stop_reason {
@@ -64,7 +73,7 @@ impl Http {
         let mut level = if q.schema.is_some() { (*self.json_level.lock().unwrap().get(&p.id).unwrap_or(&2)).min(if heavy { 1 } else { 2 }) } else { 0 };
         loop {
             let mut system = q.system.clone();
-            if let (Some(s), true) = (&q.schema, level < 2) { system += &format!("\n\nAnswer only with a JSON object that fits this schema, without comments:\n{s}"); }
+            if let (Some(s), true) = (&q.schema, level < 2) { system += &in_words(s); }
             let mut msgs = vec![json!({"role": "system", "content": system})];
             msgs.extend(q.turns.iter().map(|t| json!({"role": if t.user { "user" } else { "assistant" }, "content": t.text})));
             let mut body = json!({"model": p.model, "messages": msgs, "stream": false});
@@ -96,6 +105,7 @@ impl Http {
     }
 }
 
+fn in_words(schema: &Value) -> String { format!("\n\nAnswer only with a JSON object that fits this schema, without comments:\n{schema}") }
 fn too_long(why: &str) -> bool { let w = why.to_lowercase(); ["context", "too long", "too many tokens", "maximum"].iter().any(|k| w.contains(k)) }
 fn claude(p: &Provider, key: Option<&str>) -> Result<anthropic::Client, LlmError> {
     let key = key.ok_or(LlmError::NoKey)?;
