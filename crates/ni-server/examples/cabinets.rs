@@ -1,0 +1,101 @@
+use ni_core::prelude::*;
+use std::{collections::BTreeMap, sync::Arc};
+
+const KINDS: [&str; 5] = ["single_maj", "mwc", "surplus", "single_min", "coal_min"];
+
+struct Spell { iso: String, full: bool, known: bool, start: i32, kind: &'static str, party: Vec<u8>, head: PersonId, vote: usize, planned: Option<i32>, closing: Option<&'static str> }
+struct Done { full: bool, known: bool, kind: &'static str, months: i32, end: &'static str, whole: bool, why: String }
+
+fn kind(p: &Politics) -> &'static str {
+    let half = p.seats_total as f64 / 2.0;
+    let set: Vec<f64> = p.government.coalition.iter().map(|i| p.parties[*i as usize].seats as f64).filter(|s| *s > 0.0).collect();
+    let all: f64 = set.iter().sum();
+    match (set.len(), all > half) { (0 | 1, false) => "single_min", (_, false) => "coal_min", (0 | 1, true) => "single_maj", _ => if set.iter().all(|s| all - s <= half) { "mwc" } else { "surplus" } }
+}
+fn votes(p: &Politics) -> usize { p.elections.iter().filter(|e| e.kind == ElectionKind::Parliament).count() }
+fn set(p: &Politics) -> Vec<u8> { let mut v = p.government.coalition.clone(); v.sort_unstable(); v }
+fn spell(c: &Country, known: bool, now: i32, planned: Option<i32>) -> Spell { let p = &c.politics; Spell { iso: c.iso3.clone(), full: c.full(), known, start: now, kind: kind(p), party: set(p), head: p.government.leader, vote: votes(p), planned, closing: None } }
+
+fn table(done: &[Done], open: &[(String, bool, bool, &'static str, i32)], name: &str, pick: impl Fn(bool, bool) -> bool) {
+    println!("{name}\n  {:11} {:>5} {:>7} {:>6} {:>8} {:>8} {:>6} {:>7}", "type", "n", "months", "median", "replaced", "earlyel", "early", "per yr");
+    for k in KINDS.iter().copied().chain(["all"]) {
+        let v: Vec<&Done> = done.iter().filter(|d| pick(d.full, d.known) && (k == "all" || d.kind == k)).collect();
+        let years = (v.iter().map(|d| d.months).sum::<i32>() + open.iter().filter(|o| pick(o.1, o.2) && (k == "all" || o.3 == k)).map(|o| o.4).sum::<i32>()) as f64 / 12.0;
+        let mut m: Vec<i32> = v.iter().filter(|d| d.whole).map(|d| d.months).collect();
+        m.sort_unstable();
+        let n = v.len().max(1) as f64;
+        let of = |e: &str| v.iter().filter(|d| d.end == e).count() as f64;
+        println!("  {k:11} {:5} {:7.1} {:6} {:8.2} {:8.2} {:6.2} {:7.3}  over {years:.0} years", v.len(), m.iter().sum::<i32>() as f64 / m.len().max(1) as f64, m.get(m.len() / 2).copied().unwrap_or(0), of("replaced") / n, of("early_election") / n, (of("replaced") + of("early_election")) / n, (of("replaced") + of("early_election")) / years.max(1e-9));
+    }
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let (seed, years): (u64, i32) = (args[1].parse().expect("seed"), args[2].parse().expect("years"));
+    let start: i32 = args.get(3).filter(|x| x.as_str() != "-").map_or(ni_core::genesis::START_YEAR, |x| x.parse().expect("start year"));
+    let watch: Vec<String> = args.get(4).map_or(vec![], |x| x.split(',').map(String::from).collect());
+    let data = Arc::new(GameData::load_start(&GameData::locate(), start).expect("data"));
+    let known = ["AUS", "AUT", "BEL", "BGR", "CAN", "CZE", "DEU", "DNK", "ESP", "EST", "FIN", "FRA", "GBR", "GRC", "HRV", "HUN", "IRL", "ISL", "ISR", "ITA", "JPN", "LTU", "LUX", "LVA", "MLT", "NLD", "NOR", "NZL", "POL", "PRT", "ROU", "SVK", "SVN", "SWE"];
+    let mut e = ni_server::new_engine(data, seed, "en");
+    let mut spells: BTreeMap<u16, Spell> = BTreeMap::new();
+    let mut done: Vec<Done> = vec![];
+    let (mut talks, mut empty) = ((vec![], vec![]), BTreeMap::<u16, (i32, bool)>::new());
+    let (mut months, mut early, mut polls, mut failed) = ([0; 2], [0; 2], [0; 2], [0; 2]);
+    for month in 0..years * 12 {
+        let seen = e.world.events.len();
+        e.step_month(&[]);
+        let now = month + 1;
+        for x in &e.world.events[seen.min(e.world.events.len())..] {
+            let Some(c) = x.countries.first().map(|c| e.world.country(*c)) else { continue };
+            if watch.contains(&c.iso3) && x.key.starts_with("politics.") && x.importance >= 30.0 * if c.full() { 1.0 } else { 0.55 } { println!("{}-{:02} {} {}", x.date.year(), x.date.month(), c.iso3, e.world.render(&e.data, "en", &format!("event.{}.title", x.key), &x.args)); }
+        }
+        for c in &e.world.countries {
+            let p = &c.politics;
+            let id = c.id.0;
+            if !c.alive() || !p.regime.needs_majority() || p.parties.is_empty() { spells.remove(&id); empty.remove(&id); continue; }
+            let f = usize::from(c.full());
+            months[f] += 1;
+            let plan = |d: Option<Date>| d.map(|d| now + d.months_since(e.world.date));
+            let known = known.contains(&c.iso3.as_str());
+            let Some(s) = spells.get_mut(&id) else { spells.insert(id, Spell { start: -1, ..spell(c, known, now, plan(p.next_election)) }); continue };
+            let n = votes(p);
+            let held = n > s.vote;
+            let ahead = held && s.planned.is_some_and(|d| now < d - 6);
+            if held { polls[f] += 1; early[f] += usize::from(ahead); if p.forming.is_some() { empty.insert(id, (now, true)); } else { talks.0.push(0); } }
+            if !empty.contains_key(&id) && p.forming.is_some() { empty.insert(id, (now, false)); }
+            if p.forming.is_none() { if let Some((d, after)) = empty.remove(&id) { if after { talks.0.push(now - d); } else { talks.1.push(now - d); } } }
+            failed[f] += e.world.events[seen.min(e.world.events.len())..].iter().filter(|x| x.key == "politics.talks_failed" && x.countries.first() == Some(&c.id)).count();
+            if held { s.closing = Some(if ahead { "early_election" } else { "election" }); s.vote = n; s.planned = Some(now + p.term_months); }
+            if p.forming.is_some() { continue; }
+            let same = s.party == set(p) && s.head == p.government.leader;
+            if s.closing.is_none() && same { continue; }
+            let end = s.closing.unwrap_or("replaced");
+            let why = if s.closing.is_some() { "election".to_string() } else if s.party != set(p) && p.government.since.months_since(e.world.date) < -1 { let t = set(p); if s.party.iter().all(|x| t.contains(x)) { "joined" } else if t.iter().all(|x| s.party.contains(x)) { "left" } else { "changed" }.into() } else { p.past.last().and_then(|g| g.fall.clone()).unwrap_or_default() };
+            if watch.contains(&s.iso) { println!("   {} {} cabinet of {} months ends: {end} ({why})", s.iso, s.kind, now - s.start.max(0)); }
+            done.push(Done { full: s.full, known: s.known, kind: s.kind, months: now - s.start.max(0), end, whole: s.start >= 0, why });
+            let planned = s.planned;
+            spells.insert(id, spell(c, known, now, planned));
+        }
+    }
+    let now = years * 12;
+    let open: Vec<(String, bool, bool, &'static str, i32)> = spells.values().map(|s| (s.iso.clone(), s.full, s.known, s.kind, now - s.start.max(0))).collect();
+    println!("seed {seed}, {years} years from {start}");
+    table(&done, &open, "states with full detail", |f, _| f);
+    table(&done, &open, "states of ParlGov among them", |f, k| f && k);
+    table(&done, &open, "small states", |f, _| !f);
+    for (i, k) in ["small", "full"].iter().enumerate() {
+        let y = months[i] as f64 / 12.0;
+        println!("{k}: {y:.0} democracy-years, elections {}, early {}, early a year {:.3}, share early {:.2}, talks failed {}", polls[i], early[i], early[i] as f64 / y.max(1e-9), early[i] as f64 / polls[i].max(1) as f64, failed[i]);
+    }
+    for (k, v) in [("after an election", &mut talks.0), ("after a fall", &mut talks.1)] {
+        v.sort_unstable();
+        println!("months to form a government {k}: n {}, mean {:.2}, median {:?}, nine in ten {:?}, longest {:?}", v.len(), v.iter().sum::<i32>() as f64 / v.len().max(1) as f64, v.get(v.len() / 2), v.get(v.len() * 9 / 10), v.last());
+    }
+    for k in KINDS {
+        let mut why = BTreeMap::<String, usize>::new();
+        for d in done.iter().filter(|d| d.full && d.kind == k) { *why.entry(if d.end == "replaced" { d.why.clone() } else { d.end.to_string() }).or_default() += 1; }
+        println!("ends, full states, {k}: {why:?}");
+    }
+    let count = |k: &str| e.world.events.iter().filter(|x| x.key == k && x.countries.first().is_some_and(|c| e.world.country(*c).full())).count();
+    println!("{}", ["coalition_exit", "coalition_join", "government_fall", "confidence_won", "confidence_lost", "motion_tabled", "motion_failed", "motion_carried", "motion_deal", "snap_election", "budget_at_risk", "budget_defeated", "budget_passed", "dissolved_by_president", "early_election", "partner_heard", "partner_soothed", "partner_refused", "pledge_kept_partner", "pledge_broken", "party_split_majority", "law_passed", "law_rejected"].map(|k| format!("{k} {}", count(&format!("politics.{k}")))).join(", "));
+}
