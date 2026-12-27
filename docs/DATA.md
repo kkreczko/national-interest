@@ -221,6 +221,14 @@ Every number that is a choice in the prisons, read by `prison_rules` in `ni-core
 
 `crates/ni-society/examples/people_alone.rs` runs the population without the rest of the game, with incomes given in a file, and writes a line for every state and year; it tells an error of the population from an error of the economy.
 
+### `hospitals.json`
+Built by `python3 -I tools/build_hospitals.py [directory with the raw files]`; missing raw files are downloaded. `fields` names the eight columns, `starts.<year>.<ISO>` holds them for the five starts: `beds`, `doctors` and `nurses` (with midwives) per 1000 people, `money` (health spending, share of GDP), `public` and `pocket` (shares of it paid by the state and by patients), `new_doctors` and `new_nurses` (graduates a year per 1000). `need.<cause>` holds hospital cases per 100,000 people a year, days of stay and cases per death, medians of European states in 2015–2019. `leave` is the share of doctors who retire in a year, `shorter` the yearly change in the length of stay (not used by the game).
+- A figure is the median of the published years next to the start year, at most 12 years away. States without any take the median of the 15 states nearest in income; `filled.<year>.<field>` lists them.
+- **Derived:** outside Europe there is no open record of graduates. There `new_*` is the staff × (retirement + the growth seen in the ten years before, 0 to 6% a year), and the game adds the emigration it finds in the first month. This covers about 165 of the states at each start and is the weakest part of the table. The series of doctors for Poland has a break after 2017 (a wider definition).
+
+### `hospital_rules.json`
+Every number that is a choice in the hospitals, read by `hospital_rules` in `ni-core/src/model/hospitals.rs`. `sources` marks each key once as `read`, `fitted` or `estimate`. The outcome depends most on `full` (staff that full care needs), `effect` (what care can prevent, by cause), `triage`, `first`, `patience`, `flight` and `grudge`.
+
 ### `generations.json`
 `kinds.<kind>`: how an experience from youth shifts views (`views`, four axes), `trust`, `protest` and `practice` — **estimates**. `past.<ISO>`: a list of `{from, to, kind, weight, pl, en, about?}`, that is what the state lived through in the given years; `about` is the ISO of the state tied to the experience (occupier, invader, ally). The code assigns the experience to the cohorts that were 15–25 at the time and skips entries after the start year. The choice and weights of the events of the 20th and 21st centuries are **the author's estimates from general knowledge of world history**; dates are sometimes rounded to whole years.
 
