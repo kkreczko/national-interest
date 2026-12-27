@@ -158,6 +158,7 @@ pub fn read(ear: &Ear, text: &str) -> Point {
     ear.spell.set(false);
     if weight(&second) < weight(&first) { second } else { first }
 }
+pub fn heard(w: &World, data: &GameData, c: CountryId, text: &str) -> Point { read(&Ear::new(w, data, c), text) }
 fn attempt(ear: &Ear, text: &str) -> Point {
     let deeds = deeds(ear, text, &[]);
     if deeds.is_empty() { let (laws, lost) = speech::hear(ear, text); return Point { text: text.into(), laws, deeds, lost }; }
