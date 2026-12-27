@@ -190,6 +190,18 @@ pub fn pledge(p: &mut Politics, k: &Weights, i: u8, kept: bool) {
     if kept { b.kept += 1; b.sore = (b.sore - k.kept).max(0.0); } else { b.broken += 1; b.sore = (b.sore + k.broken).min(2.0); }
 }
 
+pub fn enter(w: &mut World, c: CountryId, i: u8) {
+    let p = &mut w.country_mut(c).politics;
+    if p.governing(i) { return; }
+    p.government.coalition.push(i);
+    p.parties[i as usize].relation = p.parties[i as usize].relation.max(0.35);
+    government::share_portfolio(p);
+    government::staff(w, c);
+    let k = government::weight(w.country(c));
+    let leader = government::leader_name(w, c);
+    let me = E::Party(c, i);
+    w.emit(Event::new("politics.coalition_join", 55.0 * k).country(c).entity(me).args(args! {"country" => E::Country(c), "party" => me, "leader" => leader}));
+}
 pub fn leave(w: &mut World, c: CountryId, i: u8, reason: &str) {
     let p = &mut w.country_mut(c).politics;
     if !p.governing(i) || government::lead(p) == Some(i) { return; }

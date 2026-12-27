@@ -464,16 +464,16 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let who = EntityRef::Party(c, i);
             let join = cmd.flag("join");
             if join && agenda::join_will(w, data, c, i) <= 0.0 { return Ok(done(w, c, "party_refuses", args! {"party" => who})); }
+            if join { tenure::enter(w, c, i); return Ok(done(w, c, "party_joins", args! {"party" => who})); }
             let p = &mut w.country_mut(c).politics;
-            if join { p.government.coalition.push(i); p.parties[i as usize].relation = p.parties[i as usize].relation.max(0.35); }
-            else { p.government.coalition.retain(|x| *x != i); p.parties[i as usize].relation = -0.4; p.tenure.books.remove(&i); }
+            p.government.coalition.retain(|x| *x != i);
+            p.parties[i as usize].relation = -0.4;
+            p.tenure.books.remove(&i);
             government::share_portfolio(p);
             government::staff(w, c);
             let leader = government::leader_name(w, c);
-            let mut a = args! {"country" => home, "party" => who, "leader" => leader};
-            if !join { a.insert("reason".into(), json!("#why.tenure.expelled")); }
-            w.emit(Event::new(if join { "politics.coalition_join" } else { "politics.coalition_exit" }, 55.0 * k).country(c).entity(who).args(a));
-            done(w, c, if join { "party_joins" } else { "party_out" }, args! {"party" => who})
+            w.emit(Event::new("politics.coalition_exit", 55.0 * k).country(c).entity(who).args(args! {"country" => home, "party" => who, "leader" => leader, "reason" => "#why.tenure.expelled"}));
+            done(w, c, "party_out", args! {"party" => who})
         }
         "address" => {
             let topic = format!("#address.{}", cmd.str("topic")?);

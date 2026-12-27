@@ -41,7 +41,7 @@ static func _bench(p: PanelBase, g: Dictionary) -> void:
 
 static func _partner(x: Dictionary) -> Control:
 	var c := Kit.col(5)
-	var pull := clampf(0.5 + float(x.value), 0.0, 1.0)
+	var pull := 0.5 + 0.5 * float(x.value)
 	var topic := "partner_case/" + str(int(x.party.id))
 	c.add_child(Kit.row([Kit.wide(Panels.party_tag(x.party)), Cards.attach(Kit.text(Kit.t("ui.majority.leaves") if x.value > 0 else Kit.t("ui.majority.stays"), 15, Look.RED if x.value > 0 else Look.GREEN, Look.ui_bold), topic)], 10))
 	c.add_child(Kit.meter(Kit.t("ui.majority.pull"), pull, Look.RED if x.value > 0 else Look.AMBER, "", topic))
