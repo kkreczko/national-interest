@@ -2,7 +2,9 @@ class_name GodBar
 extends Control
 
 const WASTE := 0.18
+const SLIM := 860.0
 var left := 84.0
+var beside: Control
 var _list: Array = []
 var _groups: Array = []
 var _techs: Array = []
@@ -47,6 +49,7 @@ func _ready() -> void:
 	c.add_child(_tools)
 	_strip.add_child(c)
 	add_child(_strip)
+	_strip.add_to_group(Toasts.SOLID)
 	_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_card.offset_top = 86
@@ -55,6 +58,7 @@ func _ready() -> void:
 	_card.add_theme_stylebox_override("panel", Look.plate("card", 16, 14))
 	_card.visible = false
 	add_child(_card)
+	_card.add_to_group(Toasts.SOLID)
 	_timer.one_shot = true
 	_timer.wait_time = WASTE
 	_timer.timeout.connect(_refresh)
@@ -64,12 +68,18 @@ func _ready() -> void:
 		if Game.brush == self:
 			Game.brush = null
 			_mark([], []))
+	resized.connect(func() -> void: fit(left))
+	if beside:
+		beside.resized.connect(func() -> void: fit(left))
 	fit(left)
 	_load()
 
 func fit(at: float) -> void:
 	left = at
 	_strip.offset_left = at + 14
+	var narrow := beside != null and size.x - at < SLIM
+	_strip.offset_right = -14 if narrow else -335
+	_strip.offset_bottom = -28 - beside.size.y if narrow else -14.0
 
 func _load() -> void:
 	var r: Dictionary = await Net.ask("god.powers")
@@ -234,10 +244,14 @@ func _build() -> void:
 	_card.add_child(s)
 	var room := func() -> void:
 		if is_instance_valid(s) and is_inside_tree():
-			s.custom_minimum_size.y = minf(c.get_combined_minimum_size().y + 6, size.y - 86 - 190)
+			s.custom_minimum_size.y = minf(c.get_combined_minimum_size().y + 6, size.y - 86 - maxf(190, size.y - _strip.position.y + 48))
 			_card.reset_size()
+			_card.offset_left = -14 - _card.size.x
+			_card.offset_right = -14
 	c.minimum_size_changed.connect(room)
 	c.resized.connect(room)
+	_strip.resized.connect(room)
+	s.tree_exiting.connect(func() -> void: _strip.resized.disconnect(room))
 	room.call_deferred()
 
 func _land(c: VBoxContainer) -> void:

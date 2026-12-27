@@ -9,7 +9,6 @@ const WIDE := {"economy": 800.0, "exchange": 860.0, "interest": 760.0, "law": 78
 const TOP_H := 72.0
 const CLEAR := 620.0
 const CLEAR_WINGED := 460.0
-const CLEAR_GOD := 860.0
 var _top := HBoxContainer.new()
 var _figures := HBoxContainer.new()
 var _zone := Control.new()
@@ -22,6 +21,7 @@ var _progress := Bar.new()
 var _turn := Button.new()
 var _legend := VBoxContainer.new()
 var _good := OptionButton.new()
+var _layers: Control
 var _tip := PanelContainer.new()
 var _title := HBoxContainer.new()
 var god: GodBar
@@ -42,10 +42,12 @@ func _ready() -> void:
 	_row.add_theme_constant_override("separation", 0)
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_zone.add_child(_row)
+	_row.add_to_group(Toasts.SOLID)
 	_build_layers()
 	_build_alert()
 	if Game.mode() != "play":
 		god = GodBar.new()
+		god.beside = _layers
 		_zone.add_child(god)
 	Game.refreshed.connect(_refresh)
 	Game.focus_changed.connect(func(_c: int) -> void: _refresh())
@@ -145,6 +147,7 @@ func _build_rail() -> void:
 		_buttons[name] = b
 		c.add_child(b)
 	p.add_child(c)
+	p.add_to_group(Toasts.SOLID)
 	_zone.add_child(p)
 	_edge.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	_edge.offset_left = -2
@@ -192,7 +195,9 @@ func _build_layers() -> void:
 	c.add_child(o)
 	c.add_child(_good)
 	c.add_child(_legend)
+	_layers = p
 	p.add_child(c)
+	p.add_to_group(Toasts.SOLID)
 	_zone.add_child(p)
 
 func _build_alert() -> void:
@@ -200,6 +205,8 @@ func _build_alert() -> void:
 	a.add_theme_constant_override("separation", 8)
 	a.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	a.add_child(inbox)
+	a.add_to_group(Toasts.SOLID)
+	a.add_to_group(Toasts.WINDOW)
 	a.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	a.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	a.offset_top = TOP_H + 14
@@ -324,7 +331,7 @@ func _find(name: String) -> Drawer:
 	return null
 
 func room() -> float:
-	return Screen.zone().size.x - RAIL_W - (CLEAR_GOD if god else CLEAR_WINGED if Screen.winged() else CLEAR)
+	return Screen.zone().size.x - RAIL_W - (CLEAR_WINGED if Screen.winged() and not god else CLEAR)
 
 func _span(what: String) -> float:
 	return _drawers.reduce(func(sum: float, d: Drawer) -> float: return sum + float(d.get(what)), 0.0)
