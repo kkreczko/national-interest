@@ -3,6 +3,8 @@
     "letters": 6000, "rounds": 2, "answer": 9000, "firms": 40, "quoted": 0.6, "stem": 4,
     "decisions": ["nations.bloc", "nations.bloc_stance", "nations.found_bloc", "nations.diplomatic_ties", "nations.demand", "nations.war", "nations.peace", "nations.treaty", "nations.end_treaty", "nations.sanction", "nations.lift_sanctions", "nations.aid", "nations.pledge", "nations.mobilize", "nations.nuclear_program", "economy.currency_regime", "economy.project", "politics.early_election", "politics.emergency"]
   },
+  "talk": { "answer": 1200, "turns": 16, "earlier": 6, "months": 3, "laws": 6, "states": 8, "lines": 6, "commitments": 3, "promises": 3 },
+  "press": { "articles": 16, "part": 4, "answer": 2400 },
   "sources": {
     "estimate": {
       "law.letters": "longest text of a law sent to a model, in letters; a party programme of sixteen points has about seven hundred",
@@ -10,7 +12,19 @@
       "law.answer": "longest answer asked for, in tokens; a programme of sixteen points took under four thousand with a small model",
       "law.firms": "largest companies shown with their numbers",
       "law.quoted": "part of the words quoted for a change that must stand in the text of the law",
-      "law.stem": "letters by which two words count as the same, for inflected languages"
+      "law.stem": "letters by which two words count as the same, for inflected languages",
+      "talk.answer": "longest answer of a person, in tokens",
+      "talk.turns": "lines of the running conversation sent back",
+      "talk.earlier": "last lines of closed conversations the person remembers",
+      "talk.months": "how far back the laws in the report of a person reach",
+      "talk.laws": "most recent laws in the report of a person",
+      "talk.states": "other states in the report of a foreign leader",
+      "talk.lines": "largest lines of the budget in the report",
+      "talk.commitments": "commitments taken from one answer",
+      "talk.promises": "promises of the leader taken from one message",
+      "press.articles": "articles of one issue written by a model",
+      "press.part": "articles in one question; the parts are asked at the same time, the front page first",
+      "press.answer": "longest answer for one part, in tokens"
     }
   }
 }

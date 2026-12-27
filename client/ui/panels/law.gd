@@ -162,7 +162,11 @@ func _interpret(text: String, out: VBoxContainer) -> void:
 	if not r.ok:
 		out.add_child(Kit.para(r.error, 15, Look.AMBER))
 		return
-	_draft = {"text": text, "title": r.result.title, "ops": r.result.ops, "changes": r.result.get("described", r.result.get("changes", [])), "unsupported": r.result.unsupported, "note": note, "explanation": r.result.get("explanation", "")}
+	if str(r.result.get("by", "")) == "rules":
+		note = Kit.t("ui.law.simple")
+		if r.result.get("note") != null:
+			note = Kit.t("ui.law.model_failed", {"why": I18n.error(str(r.result.note))})
+	_draft = {"actions": r.result.get("actions", []), "text": text, "title": r.result.title, "ops": r.result.ops, "changes": r.result.get("described", r.result.get("changes", [])), "unsupported": r.result.unsupported, "note": note, "explanation": r.result.get("explanation", "")}
 	_show_draft(out)
 
 func _show_draft(out: VBoxContainer) -> void:
@@ -172,8 +176,16 @@ func _show_draft(out: VBoxContainer) -> void:
 		out.add_child(Kit.para(_draft.explanation, 15))
 	for u in _draft.get("unsupported", []):
 		out.add_child(Kit.para(Kit.t("ui.law.unsupported", {"what": str(u)}), 15, Look.AMBER))
-	if _draft.ops.is_empty():
+	var steps: Array = _draft.get("actions", [])
+	if _draft.ops.is_empty() and steps.is_empty():
 		out.add_child(Kit.para(Kit.t("ui.law.nothing"), 15, Look.AMBER))
+		return
+	if not steps.is_empty():
+		out.add_child(Kit.heading(Kit.t("ui.law.decisions")))
+		out.add_child(Kit.dim(Kit.t("ui.law.decisions.about"), 14))
+		for a in steps:
+			out.add_child(Programme.step(a))
+	if _draft.ops.is_empty():
 		return
 	out.add_child(LawVote.create(_draft))
 

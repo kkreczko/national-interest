@@ -319,7 +319,7 @@ fn table(w: &mut World, ctx: &Ctx, c: CountryId, ops: &[LawOp], to: Option<u8>) 
     let title = agenda::title(w, ctx.data, ops);
     let now = w.date;
     parliament::introduce(w, c, title, String::new(), ops.to_vec(), vec![], E::Country(c), 1.0, false);
-    w.country_mut(c).politics.pledges.push(Pledge { to, what: PledgeKind::Law { ops: ops.to_vec() }, made: now, due: now.plus(12), kept: None });
+    w.country_mut(c).politics.pledges.push(Pledge { to, who: None, what: PledgeKind::Law { ops: ops.to_vec() }, made: now, due: now.plus(12), kept: None });
 }
 fn half(co: &Country, data: &GameData, ops: &[LawOp]) -> Vec<LawOp> {
     ops.iter().map(|o| match o { LawOp::SetPolicy { policy, value } => { let old = data.find_policy(policy).map_or(*value, |p| co.enacted(data, p)); LawOp::SetPolicy { policy: policy.clone(), value: crate::laws::round(0.5 * (old + value), 4) } } o => o.clone() }).collect()

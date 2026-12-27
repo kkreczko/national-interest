@@ -69,7 +69,7 @@ fn talks(data: &Arc<GameData>, only: Option<&str>) {
                 out += &format!("  leader: {}\n", t.as_str().unwrap());
                 match r {
                     Err(e) => out += &format!("  refused: {e}\n"),
-                    Ok(r) => out += &format!("  {:.1} s: {}{}\n    data {}  note {}  opinion {:.3}\n", at.elapsed().as_secs_f64(), r["outcome"]["data"]["reply"].as_str().unwrap_or_default(), "", r["outcome"]["data"], r["note"], feel()),
+                    Ok(r) => out += &format!("  {:.1} s: {}\n    added {}  refused {}  note {}  opinion {:.3}\n", at.elapsed().as_secs_f64(), r["outcome"]["data"]["reply"].as_str().unwrap_or_default(), r["outcome"]["data"]["pending"], json!(r["refused"]), r["note"], feel()),
                 }
             }
             let kept = s.with(|g| Ok(g.engine.world.talks.iter().filter(|t| t.with == p && t.country == c).flat_map(|t| t.pending.iter().map(|q| format!("    waits: {} {}\n", q.action, json!(q.params)))).collect::<String>())).unwrap();
@@ -90,10 +90,17 @@ fn press(data: &Arc<GameData>, only: Option<&str>) {
             let raw = s.newspaper(v, date).unwrap();
             let key = format!("{}-{}", c.0, date.0);
             let mut now = raw.clone();
-            while now == raw && t.elapsed().as_secs() < 120 { std::thread::sleep(std::time::Duration::from_millis(200)); now = s.press.lock().unwrap()[&key].clone(); }
-            println!("\n## {iso} {} after {:.1} s", date.0, t.elapsed().as_secs_f64());
+            let mut last = Instant::now();
+            let mut first = None;
+            while last.elapsed().as_secs() < 20 && t.elapsed().as_secs() < 120 {
+                std::thread::sleep(std::time::Duration::from_millis(200));
+                let next = s.press.lock().unwrap()[&key].clone();
+                if next != now { now = next; last = Instant::now(); first = first.or(Some(t.elapsed().as_secs_f64())); }
+            }
+            let count = |k: &str| now["articles"].as_array().unwrap().iter().filter(|a| !a[k].is_null()).count();
+            println!("\n## {iso} {}: first part after {:.1} s, last after {:.1} s, {} of {} written anew, {} held back for unfounded words, note {}", date.0, first.unwrap_or(0.0), t.elapsed().as_secs_f64() - last.elapsed().as_secs_f64(), count("written_by"), raw["articles"].as_array().unwrap().len(), count("unfounded"), now["note"]);
             for (a, b) in raw["articles"].as_array().unwrap().iter().zip(now["articles"].as_array().unwrap()) {
-                println!("[{} {} {}]\n  rules: {} | {}\n  model: {} | {}", a["outlet"], a["slant"], a["section"], a["title"], a["body"], if a["title"] == b["title"] && a["body"] == b["body"] { &Value::Null } else { &b["title"] }, b["body"]);
+                println!("[{} {} {}]\n  rules: {} | {}\n  model: {} | {}  {}", a["outlet"], a["slant"], a["section"], a["title"], a["body"], if a["title"] == b["title"] && a["body"] == b["body"] { &Value::Null } else { &b["title"] }, b["body"], b["unfounded"]);
             }
         }
     }

@@ -1,34 +1,35 @@
-use crate::{content::Content, game::*, reader};
+use crate::{content::Content, dialogue, editorial, game::*, reader};
 use ni_core::prelude::*;
-use ni_llm::{Task, Turn, prompts};
+use ni_llm::{Task, Turn};
 use std::sync::Arc;
 
 impl Shared {
     pub fn talk(&self, actor: CountryId, p: &Value) -> Result<Value, String> {
         let text: String = p["text"].as_str().ok_or("nothing was said")?.chars().take(2000).collect();
         let base = Command::new(actor, Source::Player, "people.talk", json!({"person": p["person"], "text": text}));
-        let q = self.with(|g| {
+        let (who, lang, q) = self.with(|g| {
             let w = &g.engine.world;
             g.engine.preview(&base)?;
             let who = base.person(w, "person")?;
             let history: Vec<Turn> = w.talks.iter().rev().find(|t| t.country == actor && t.with == who && !t.closed).map(|t| t.lines.iter().map(|l| Turn { user: l.player, text: l.text.clone() }).collect()).unwrap_or_default();
-            let viewer = Viewer { country: Some(actor), omniscient: false };
-            Ok(prompts::talk(&g.meta.lang, &ni_people::persona(w, &g.engine.ctx(), viewer, who), &history, &text, &ni_people::talk_actions(w, &g.engine.ctx(), actor, who)))
+            Ok((who, g.meta.lang.clone(), self.hub.ready(Task::Talk).then(|| dialogue::question(&g.engine, actor, who, &g.meta.lang, &history, &text))))
         })?;
         let mut cmd = base;
-        let mut note = Value::Null;
-        match self.hub.ask(Task::Talk, None, &q) {
-            Ok(r) => {
-                let pending: Vec<Value> = r.json["commitments"].as_array().into_iter().flatten().filter_map(|c| Some(json!({"action": c["action"], "summary": c["summary"], "params": serde_json::from_str::<Value>(c["params"].as_str()?).ok()?}))).collect();
-                cmd.params["reply"] = r.json["reply"].clone();
-                cmd.params["attitude"] = r.json["attitude"].clone();
-                cmd.params["pending"] = json!(pending);
+        let (mut note, mut refused) = (Value::Null, vec![]);
+        if let Some((q, actions)) = q {
+            match self.hub.ask(Task::Talk, None, &q) {
+                Ok(r) => {
+                    let heard = self.with(|g| Ok(dialogue::settle(&g.engine, actor, who, &lang, &text, &actions, &r.json)))?;
+                    cmd.params["reply"] = r.json["reply"].clone();
+                    cmd.params["attitude"] = r.json["attitude"].clone();
+                    cmd.params["pending"] = json!(heard.pending);
+                    refused = heard.refused;
+                }
+                Err(e) => note = json!(e.to_string()),
             }
-            Err(ni_llm::LlmError::None) => {}
-            Err(e) => note = json!(e.to_string()),
         }
         let out = self.with_idle(|g| g.engine.execute(cmd))?;
-        Ok(json!({"outcome": out, "note": note}))
+        Ok(json!({"outcome": out, "note": note, "refused": refused}))
     }
 
     pub fn translate_law(&self, actor: CountryId, text: &str) -> Result<Value, String> {
@@ -55,19 +56,20 @@ impl Shared {
         let country = viewer.country.unwrap_or_default();
         let key = format!("{}-{}", country.0, date.0);
         if let Some(v) = self.press.lock().unwrap().get(&key) { return Ok(v.clone()); }
-        let (issue, lang, name) = self.with(|g| Ok((ni_people::newspaper(&g.engine.world, &g.engine.ctx(), viewer, date, &g.meta.lang), g.meta.lang.clone(), g.engine.world.name(&g.engine.data, EntityRef::Country(country), &g.meta.lang))))?;
+        let (issue, sheets, known, stem) = self.with(|g| {
+            let issue = ni_people::newspaper(&g.engine.world, &g.engine.ctx(), viewer, date, &g.meta.lang);
+            let (sheets, known) = if self.hub.ready(Task::Press) { editorial::sheets(&g.engine, country, &g.meta.lang, &issue) } else { Default::default() };
+            Ok((issue, sheets, known, Content::of(&g.engine.data).law.stem))
+        })?;
         self.press.lock().unwrap().insert(key.clone(), issue.clone());
-        let arts: Vec<Value> = issue["articles"].as_array().into_iter().flatten().take(10).enumerate().map(|(i, a)| json!({"id": i, "outlet": a["outlet"], "slant": a["slant"], "section": a["section"], "title": a["title"], "facts": a["body"]})).collect();
-        if self.hub.ready(Task::Press) && !arts.is_empty() {
-            let me = self.clone();
-            let mut better = issue.clone();
+        let known = Arc::new(known);
+        for sheet in sheets {
+            let (me, key, known) = (self.clone(), key.clone(), known.clone());
             std::thread::spawn(move || {
-                let Ok(r) = me.hub.ask(Task::Press, None, &prompts::press(&lang, &name, &json!(arts))) else { return };
-                for a in r.json["articles"].as_array().into_iter().flatten() {
-                    let Some(slot) = a["id"].as_u64().and_then(|i| better["articles"].get_mut(i as usize)) else { continue };
-                    if a["title"].as_str().is_some_and(|s| !s.trim().is_empty()) && a["body"].as_str().is_some_and(|s| !s.trim().is_empty()) { slot["title"] = a["title"].clone(); slot["body"] = a["body"].clone(); }
+                let answer = me.hub.ask(Task::Press, None, &sheet.question);
+                if let Some(slot) = me.press.lock().unwrap().get_mut(&key) {
+                    match &answer { Ok(r) => { editorial::take(slot, &sheet, &known, &r.json, &r.provider, stem); } Err(e) => slot["note"] = json!(e.to_string()) }
                 }
-                me.press.lock().unwrap().insert(key.clone(), better);
                 me.push("press", json!({"key": key}));
             });
         }

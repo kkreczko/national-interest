@@ -105,7 +105,7 @@ fn programme(c: &Country, data: &GameData, date: Date) -> Vec<Pledge> {
         let d = &data.policies[i];
         let mut value = c.policies[i] + gap * laws::span(d) * 0.6;
         value = if d.unit == "years" { value.round() } else { laws::round(value, 3) }.clamp(d.min, d.max);
-        Pledge { to: None, what: PledgeKind::Law { ops: vec![LawOp::SetPolicy { policy: d.id.clone(), value }] }, made: date, due, kept: None }
+        Pledge { to: None, who: None, what: PledgeKind::Law { ops: vec![LawOp::SetPolicy { policy: d.id.clone(), value }] }, made: date, due, kept: None }
     }).collect()
 }
 
@@ -419,6 +419,9 @@ pub fn pledge_text(w: &World, data: &GameData, lang: &str, c: CountryId, what: &
         PledgeKind::Bill { bill } => data.text(lang, "pledge.bill").replace("{title}", w.country(c).politics.bills.iter().find(|b| b.id == *bill).map_or("", |b| &b.title)),
     }
 }
+#[derive(serde::Deserialize)]
+pub struct Vow { pub months: i32, pub kept: f64, pub broken: f64, pub open: usize }
+impl Vow { pub fn of(data: &GameData) -> &'static Vow { data.table(|d| serde_json::from_value(d.extra("politics/promises.json").expect("data/politics/promises.json")["to_a_person"].clone()).expect("data/politics/promises.json")) } }
 pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
     let mut news = vec![];
@@ -433,11 +436,18 @@ pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
         };
         let kept = if done { true } else if date >= x.due { false } else { continue };
         x.kept = Some(kept);
-        news.push((x.to, kept, x.what.clone()));
+        news.push((x.to, x.who, kept, x.what.clone()));
     }
     co.politics.pledges = list;
     let mut broken: BTreeMap<Option<u8>, Vec<PledgeKind>> = BTreeMap::new();
-    for (to, kept, what) in news {
+    for (to, who, kept, what) in news {
+        if let Some(q) = who {
+            let v = Vow::of(ctx.data);
+            let text = pledge_text(w, ctx.data, &w.settings.lang, c, &what);
+            if let Some(x) = w.people.get_mut(q.i()) { x.memories.push(Memory { args: args! {"what" => text}, ..Memory::new(date, EntityRef::Country(c), if kept { v.kept } else { -v.broken }, if kept { "memory.promise_kept" } else { "memory.promise_broken" }) }); }
+            if !kept { w.emit(Event::new("politics.pledge_broken", 30.0 * weight(w.country(c))).country(c).entity(EntityRef::Person(q)).args(args! {"country" => EntityRef::Country(c), "leader" => leader_name(w, c), "what" => pledge_text(w, ctx.data, &w.settings.lang, c, &what), "who" => EntityRef::Person(q)})); }
+            continue;
+        }
         let p = &mut w.country_mut(c).politics;
         match to {
             Some(i) => { if let Some(q) = p.parties.get_mut(i as usize) { q.relation = (q.relation + if kept { 0.12 } else { -0.35 }).clamp(-1.0, 1.0); } }

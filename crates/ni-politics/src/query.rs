@@ -20,7 +20,7 @@ impl Q<'_> {
     fn describe(&self, ops: &[LawOp]) -> Vec<String> { laws::describe_ops_for(self.w, self.ctx.data, Some(self.c), self.lang, ops) }
     fn pledges(&self) -> Vec<Value> {
         self.pol().pledges.iter().map(|x| json!({
-            "to": x.to.map(|i| self.party(i)), "made": x.made, "due": x.due, "kept": x.kept,
+            "to": x.to.map(|i| self.party(i)), "who": x.who.map(|i| json!({"ref": EntityRef::Person(i), "name": self.name(EntityRef::Person(i))})), "made": x.made, "due": x.due, "kept": x.kept,
             "text": government::pledge_text(self.w, self.ctx.data, self.lang, self.c, &x.what),
         })).collect()
     }

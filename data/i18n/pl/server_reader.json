@@ -1,3 +1,7 @@
 {
+ "address.leader": "przywódca państwa",
+ "address.monarch": "monarcha",
+ "address.president": "prezydent",
+ "address.prime_minister": "premier",
  "reader.refused": "„{what}”: symulacja nie potrafi tego wykonać w takiej postaci."
 }

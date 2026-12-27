@@ -150,7 +150,7 @@
    [
     {
      "op": "levy",
-     "base": "third_homes"
+     "base": ["third_homes", "extra_homes"]
     }
    ],
    [
@@ -507,7 +507,7 @@
    [
     {
      "op": "change_regime",
-     "regime": "presidential"
+     "regime": "Presidential"
     }
    ],
    [
@@ -1062,7 +1062,7 @@
    [
     {
      "op": "change_regime",
-     "regime": "absolute_monarchy"
+     "regime": "AbsoluteMonarchy"
     }
    ]
   ]
@@ -1182,7 +1182,7 @@
    [
     {
      "op": "change_regime",
-     "regime": "one_party"
+     "regime": "OneParty"
     },
     {
      "op": "ban_party",
