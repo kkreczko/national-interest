@@ -22,3 +22,34 @@ def m49_map(ne, prof):
         if t and p.get("ISO_N3_EH", "-99") != "-99": m49[p["ISO_N3_EH"]] = t
     m49 |= {"156": "CHN", "158": "TWN", "728": "SSD", "275": "PSE", "250": "FRA", "578": "NOR", "446": "CHN", "344": "CHN", "254": "FRA", "312": "FRA", "474": "FRA", "638": "FRA", "630": "USA", "540": "FRA", "234": "DNK"}
     return m49
+UNREPORTED = {"PRK", "CUB", "SYR", "ERI", "AFG", "YEM", "SOM", "SSD", "VEN"}
+
+
+def guessed(start, iso, book):
+    return ["mil_gdp"] if iso in UNREPORTED and f"given.{start}.{iso}" in book["sources"]["estimate"] else []
+
+
+def mark_guessed(data, book):
+    base = {}
+    for start in ("2027", "2000", "2008", "2014", "2022"):
+        path = data / ("world/countries.json" if start == "2027" else f"scenarios/{start}/countries.json")
+        text = path.read_text().split("\n")
+        for n, line in enumerate(text):
+            body, tail = line.removesuffix(","), "," * line.endswith(",")
+            if body[:1] not in ("{", '"') or len(body) < 2: continue
+            whole = body[0] == "{"
+            row = json.loads(body if whole else "{" + body + "}")
+            iso, state = (row["iso3"], row) if whole else next(iter(row.items()))
+            if state is None: continue
+            state.pop("guessed", None)
+            marks = guessed(start, iso, book)
+            if whole:
+                base[iso] = marks
+                if marks: state["guessed"] = marks
+            elif marks != base.get(iso, []):
+                late = {k: state.pop(k) for k in ("specialties", "name_pl", "name_en") if k in state}
+                state["guessed"] = marks
+                state.update(late)
+            out = json.dumps(row, ensure_ascii=False)
+            text[n] = (out if whole else out[1:-1]) + tail
+        path.write_text("\n".join(text))

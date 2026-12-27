@@ -1,4 +1,5 @@
 import collections, json, math, pathlib, sys
+from country_common import guessed
 ROOT = pathlib.Path(__file__).resolve().parent.parent; W = ROOT / "data/world"; ERR = []
 def bad(*a): ERR.append(" ".join(map(str, a)))
 def ok(c, *a):
@@ -45,6 +46,7 @@ def defence():
         for k, v in rows.items():
             ok(f"starts.{y}.{k}" in marks, "defence", y, k, "mark")
             if (own.get(k) or {}).get("ind"): ok(own[k]["ind"]["mil_gdp"] == v, "defence", y, k, "differs from the state file")
+            if own.get(k): ok(own[k].get("guessed", CO[k].get("guessed", [])) == guessed(y, k, book), "defence", y, k, "mark of a guessed figure")
 def regions():
     nonull(R, "regions"); ok(len(RI) == len(R), "repeated regions"); by = collections.defaultdict(list)
     for r in R: by[r["iso3"]].append(r)
