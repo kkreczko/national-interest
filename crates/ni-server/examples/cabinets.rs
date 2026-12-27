@@ -37,6 +37,7 @@ fn main() {
     let data = Arc::new(GameData::load_start(&GameData::locate(), start).expect("data"));
     let known = ["AUS", "AUT", "BEL", "BGR", "CAN", "CZE", "DEU", "DNK", "ESP", "EST", "FIN", "FRA", "GBR", "GRC", "HRV", "HUN", "IRL", "ISL", "ISR", "ITA", "JPN", "LTU", "LUX", "LVA", "MLT", "NLD", "NOR", "NZL", "POL", "PRT", "ROU", "SVK", "SVN", "SWE"];
     let mut e = ni_server::new_engine(data, seed, "en");
+    if args.get(5).is_some_and(|x| x == "nudge") { for g in e.world.countries.iter_mut().flat_map(|c| &mut c.regions).flat_map(|r| &mut r.groups) { g.approval = (g.approval + 1e-6).min(1.0); } }
     let mut spells: BTreeMap<u16, Spell> = BTreeMap::new();
     let mut done: Vec<Done> = vec![];
     let (mut talks, mut empty) = ((vec![], vec![]), BTreeMap::<u16, (i32, bool)>::new());

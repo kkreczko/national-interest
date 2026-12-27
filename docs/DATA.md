@@ -254,7 +254,7 @@ The conditions that set a crisis off are not in the data but in `crates/ni-polit
 
 ## `data/politics/cabinets.json`
 
-`rules.<ISO>`, with `rules.default` for the rest: `investiture` (`positive`, `negative`, `none`), `motion` (`plain`, `constructive`, `none`), `absolute` (the motion needs a majority of all members), `signatures` (share of the chamber that must sign), `pause` (months between motions), `dissolve` (`premier`, `lost`, `chamber`, `president`, `none`) with `share` (votes the chamber needs to dissolve itself) and `guard` (months after an election without dissolution), `talks` (months of talks before a new election, 0 = no limit), `budget` (`falls`, `rolls`).
+`rules.<ISO>`, with `rules.default` for the rest: `investiture` (`positive`, `negative`, `none`), `motion` (`plain`, `constructive`, `none`), `absolute` (the motion needs a majority of all members), `signatures` (share of the chamber that must sign), `pause` (months between motions), `dissolve` (`premier`, `lost`, `chamber`, `president`, `none`) with `share` (votes the chamber needs to dissolve itself) and `guard` (months after an election without dissolution), `talks` (months of talks before a new election, 0 = no limit), `budget` (`falls`, `rolls`), `articles` (where the rule was read, when it holds no number that a mark could name).
 
 `weights` are the terms of a partner's case and of a party's vote on the government, how fast grievances and services fade, and how patient the talks are. `yardstick` is what ParlGov says about real cabinets; the program does not read it, `cargo run --example cabinets -- <seed> <years>` prints the same table for the game.
 
