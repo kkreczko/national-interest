@@ -15,3 +15,4 @@ Turn-based grand strategy about running a state. Rust simulation server (`crates
 - No comments in code at all (`//`, `///`, `#`, docstrings). Explanations go to `docs/`. Check with `python3 tools/strip_comments.py --check crates client tools`.
 - Build and test only through `tools/build.sh <cargo args>`, never bare `cargo`.
 - Read `docs/AGENTS.md` before changing a module, and `docs/PLAN.md` for the work queue.
+- When resuming the work on a machine or in a session that has not seen it before, read `docs/HANDOVER.md` first: it holds the owner's standing rules, the state of every open branch and the order of the queue.
