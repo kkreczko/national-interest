@@ -12,21 +12,33 @@ pub fn briefing(w: &World, ctx: &Ctx, me: CountryId) -> Value {
     others.sort_by(|a, b| { let f = |x: &CountryId| w.diplomacy.score(me, *x).abs() / 100.0 + 2.0 * trade_share(w, me, *x) + 2.0 * w.diplomacy.threat(me, *x); f(b).total_cmp(&f(a)) });
     let mine = strength(c);
     let lead = w.people.get(c.politics.leader().i());
+    let near = &neighbors(w)[me.i()];
+    let before: std::collections::BTreeMap<&str, f64> = ["growth", "inflation", "unemployment", "approval"].into_iter().filter_map(|k| { let v = c.history.get(k)?; Some((k, round(*v.get(v.len().checked_sub(12)?)? as f64, 3))) }).collect();
+    let sides = |ours: bool| {
+        let po = &c.politics;
+        let mut list: Vec<(usize, &Party)> = po.parties.iter().enumerate().filter(|(i, p)| po.governing(*i as u8) == ours && !p.banned && (p.seats > 0 || ours)).collect();
+        list.sort_by(|a, b| b.1.seats.cmp(&a.1.seats).then(a.0.cmp(&b.0)));
+        let whole = po.parties.iter().map(|p| p.seats).sum::<u32>().max(1) as f64;
+        let lean = |p: &Party| { let mut v: Vec<(usize, f64)> = p.views.iter().copied().enumerate().filter(|x| x.1.abs() > 0.15).collect(); v.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs())); v.into_iter().map(|(i, x)| text(&format!("axis.{}.{}", ["econ", "social", "auth", "foreign"][i], if x > 0.0 { "up" } else { "down" }))).collect::<Vec<_>>() };
+        list.into_iter().take(4).map(|(_, p)| json!({"party": if lang == "pl" { &p.name_pl } else { &p.name_en }, "seats": round(p.seats as f64 / whole, 2), "polls": round(p.polls, 2), "wants": lean(p)})).collect::<Vec<_>>()
+    };
     json!({
         "date": format!("{}-{:02}", w.date.year(), w.date.month()),
         "leader": lead.map(|p| json!({"name": p.called(lang), "ambition": round(p.traits.ambition, 2), "aggression": round(p.traits.aggression, 2), "integrity": round(p.traits.integrity, 2)})),
         "regime": c.politics.regime, "approval": round(c.politics.approval, 2), "stability": round(c.politics.stability, 2), "coup_risk": round(c.politics.coup_risk, 2), "months_to_election": c.politics.next_election.map(|d| d.months_since(w.date)),
         "political_capital": round(c.politics.capital, 0), "covert_points": round(c.services.points, 0),
-        "economy": {"growth": round(m.growth, 3), "inflation": round(m.inflation, 3), "unemployment": round(m.unemployment, 3), "debt_to_gdp": round(m.debt / m.gdp.max(1e-9), 2), "budget_balance_to_gdp": round((m.revenue - m.spending) / m.gdp.max(1e-9), 3)},
+        "economy": {"growth": round(m.growth, 3), "inflation": round(m.inflation, 3), "unemployment": round(m.unemployment, 3), "debt_to_gdp": round(m.debt / m.gdp.max(1e-9), 2), "budget_balance_to_gdp": round((m.revenue - m.spending) / m.gdp.max(1e-9), 3), "interest_on_new_debt": round(m.bond_yield, 3), "gdp_in_billions_of_dollars": round(m.gdp / m.fx.max(1e-12) / 1e3, 1), "population_in_millions": round(c.population() / 1e3, 1),
+            "a_year_ago": before},
+        "government": {"in_power": sides(true), "opposition": sides(false)},
         "top_public_issues": c.society.issues.iter().take(3).map(|x| text(&x.0)).collect::<Vec<_>>(),
-        "goals": c.ai.goals.iter().map(|(k, v)| (k.clone(), round(*v, 2))).collect::<std::collections::BTreeMap<_, _>>(),
+        "goals": c.ai.goals.iter().map(|(k, v)| (text(&format!("goalname.{k}")), round(*v, 2))).collect::<std::collections::BTreeMap<_, _>>(),
         "blocs": c.blocs,
         "military": {"mobilization": c.military.mobilization, "morale": round(c.military.morale, 2), "supplies": round(c.military.supplies, 2), "nuclear_warheads": c.military.nukes, "own_assessment_they_work": round(c.military.nuke_reliability, 2)},
-        "countries": others.iter().take(14).map(|x| json!({"name": name(*x), "relations": round(w.diplomacy.score(me, *x), 0), "threat_to_us": round(w.diplomacy.threat(me, *x), 2), "estimated_strength_vs_us": round(known_strength(w, me, *x) / mine.max(1e-6), 2), "trade_share": round(trade_share(w, me, *x), 3), "allied": allied(w, me, *x),
+        "countries": others.iter().take(14).map(|x| json!({"name": name(*x), "relations": round(w.diplomacy.score(me, *x), 0), "threat_to_us": round(w.diplomacy.threat(me, *x), 2), "estimated_strength_vs_us": round(known_strength(w, me, *x) / mine.max(1e-6), 2), "trade_share": round(trade_share(w, me, *x), 3), "neighbour": near.contains(x), "allied": allied(w, me, *x),
             "nuclear": w.country(*x).military.nukes > 0, "nuclear_arsenal_believed_working": if w.country(*x).military.nukes > 0 { json!(round(nuke_belief(w, me, *x), 2)) } else { Value::Null }, "credibility_of_their_threats": round(w.diplomacy.resolve[x.i()], 2), "intelligence_quality": round(intel(w, me, *x), 2)})).collect::<Vec<_>>(),
         "wars": wars_of(w, me).map(|x| json!({"attackers": x.attackers.iter().map(|c| name(*c)).collect::<Vec<_>>(), "defenders": x.defenders.iter().map(|c| name(*c)).collect::<Vec<_>>(), "attacker_advantage": round(x.score, 0), "exhaustion": x.exhaustion.map(|e| round(e, 2))})).collect::<Vec<_>>(),
         "threats": w.diplomacy.threats.iter().filter(|t| !t.resolved && (t.to == me || t.from == me)).map(|t| json!({"from": name(t.from), "to": name(t.to), "demand": text(&format!("demand.{}", t.demand)), "means": text(&format!("means.{}", t.action)), "their_words": t.params["text"], "months_left": t.deadline.months_since(w.date)})).collect::<Vec<_>>(),
-        "recent_events": w.events.iter().rev().take_while(|e| w.date.months_since(e.date) <= 3).filter(|e| e.visible_to(me) && e.importance >= if e.countries.contains(&me) { 35.0 } else { 65.0 }).take(12).map(|e| w.render(ctx.data, lang, &format!("event.{}.title", e.key), &e.args)).collect::<Vec<_>>(),
+        "recent_events": w.events.iter().rev().take_while(|e| w.date.months_since(e.date) <= 3).filter(|e| e.visible_to(me) && e.importance >= if e.countries.contains(&me) { 35.0 } else { 65.0 }).take(12).map(|e| format!("{}-{:02}: {}", e.date.year(), e.date.month(), w.render(ctx.data, lang, &format!("event.{}.title", e.key), &e.args))).collect::<Vec<_>>(),
         "our_recent_moves": c.ai.log.iter().rev().take(6).map(|x| x.1.clone()).collect::<Vec<_>>(),
     })
 }

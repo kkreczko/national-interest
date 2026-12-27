@@ -53,7 +53,7 @@ impl Q<'_> {
         let _ = action;
         vec![]
     }
-    fn effects(&self, params: &Value, live: Option<&Preview>) -> Vec<Value> {
+    pub fn effects(&self, params: &Value, live: Option<&Preview>) -> Vec<Value> {
         let co = self.co();
         let mut out = vec![];
         let ops = crate::fields::ops_in(params);

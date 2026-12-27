@@ -11,6 +11,7 @@ pub use ahead::Plans;
 use ni_core::prelude::*;
 use ni_llm::{Answers, Ask, Line, LlmError, Move, Reply, Script, Task};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Seat { pub country: CountryId, pub kind: MindKind, pub field: String, pub profile: Option<String> }
@@ -69,15 +70,50 @@ fn holder(e: &Engine, seat: &Seat) -> EntityRef {
 }
 
 pub fn shown(e: &Engine, me: CountryId, options: &[Candidate]) -> Value {
-    let (w, lang) = (&e.world, &e.world.settings.lang);
+    let (w, lang, named) = (&e.world, &e.world.settings.lang, MindRules::of(&e.data).named);
     json!(options.iter().enumerate().map(|(i, o)| {
         let p = e.preview(&Command::new(me, Source::Llm, &o.action, o.params.clone())).unwrap_or_default();
-        let mut v = json!({"option": i, "act": e.data.text(lang, &format!("action.{}", o.action)), "move": w.render(&e.data, lang, &o.key, &o.args), "rules_score": (ni_nations::worth(w.country(me), o) * 100.0).round() / 100.0, "capital": p.cost.capital.round(), "money_m": p.cost.money.round(), "covert": p.cost.covert.round()});
+        let round = |x: f64, k: f64| (x * k).round() / k;
+        let mut v = json!({"option": i, "act": e.data.text(lang, &format!("action.{}", o.action)), "move": w.render(&e.data, lang, &o.key, &o.args), "rules_score": round(ni_nations::worth(w.country(me), o), 100.0)});
+        for (k, x) in [("capital", p.cost.capital), ("covert", p.cost.covert)] { if x.round() != 0.0 { v[k] = json!(x.round()); } }
+        if p.cost.money.abs() > 0.0 { v["money_in_percent_of_gdp"] = json!(round(100.0 * p.cost.money / w.country(me).econ.m.gdp.max(1e-9), 1e4)); }
         let ops = ni_cabinet::fields::ops_in(&o.params);
         if !ops.is_empty() { v["changes"] = json!(ni_politics::describe_ops(w, &e.data, lang, &ops)); }
+        let serves: BTreeMap<String, f64> = o.value.iter().filter(|x| x.1.abs() >= 0.005 && x.0 != "whim").map(|(k, x)| (e.data.text(lang, &format!("goalname.{k}")).to_string(), round(*x, 100.0))).collect();
+        if !serves.is_empty() { v["serves"] = json!(serves); }
+        let expected: Vec<Value> = ni_cabinet::effects(w, &e.ctx(), me, &o.params, &p);
+        if !expected.is_empty() { v["expected"] = json!(expected); }
+        for (k, list) in [("gains", &p.winners), ("loses", &p.losers)] {
+            let mut list: Vec<&(EntityRef, f64, String)> = list.iter().collect();
+            list.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
+            if !list.is_empty() { v[k] = json!(list.into_iter().take(named).map(|x| format!("{} ({})", w.name(&e.data, x.0, lang), e.data.text(lang, &x.2))).collect::<Vec<_>>()); }
+        }
+        if !p.warnings.is_empty() { v["risks"] = json!(p.warnings.iter().take(named).map(|x| e.data.text(lang, x)).collect::<Vec<_>>()); }
         if let Some(s) = p.success { v["chance"] = json!((s * 100.0).round() / 100.0); }
         v
     }).collect::<Vec<_>>())
+}
+
+pub fn open(e: &Engine, me: CountryId, list: Vec<Candidate>, kept: f64, most: usize) -> Vec<Candidate> {
+    let c = e.world.country(me);
+    let (capital, covert) = (c.politics.capital - kept, c.services.points);
+    list.into_iter().filter(|o| e.preview(&Command::new(me, Source::Llm, &o.action, o.params.clone())).is_ok_and(|p| (p.cost.capital <= 0.0 || p.cost.capital <= capital) && (p.cost.covert <= 0.0 || p.cost.covert <= covert))).take(most).collect()
+}
+pub fn tidy(v: Value) -> Value {
+    match v {
+        Value::Number(n) if n.is_f64() => json!(n.as_f64().map(|x| if x.abs() < 100.0 { (x * 1e4).round() / 1e4 } else { x.round() })),
+        Value::Array(a) => Value::Array(a.into_iter().map(tidy).collect()),
+        Value::Object(o) => Value::Object(o.into_iter().filter(|x| !x.1.is_null()).map(|(k, x)| (k, tidy(x))).collect()),
+        v => v,
+    }
+}
+
+pub fn past(e: &Engine, seat: &Seat) -> Value {
+    let (w, lang) = (&e.world, &e.world.settings.lang);
+    json!(w.minds.record.iter().rev().filter(|d| d.by == Decider::Model && d.kind == seat.kind && d.country == seat.country && d.field == seat.field).take(MindRules::of(&e.data).news.past).map(|d| json!({
+        "date": format!("{}-{:02}", d.date.year(), d.date.month()), "line": d.line,
+        "moves": d.chosen.iter().map(|o| w.render(&e.data, lang, &o.key, &o.args) + if o.refused.is_some() { " (did not come about)" } else { "" }).collect::<Vec<_>>(),
+    })).collect::<Vec<_>>())
 }
 
 fn short(s: &str, n: usize) -> String { s.trim().chars().take(n).collect() }

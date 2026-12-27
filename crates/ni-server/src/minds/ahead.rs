@@ -50,6 +50,9 @@ impl Shared {
         { let i = lock(&self.plans.inner); seats.retain(|s| !i.slots.contains_key(&(s.clone(), date))); }
         let by = self.answers();
         let new: Vec<(Question, Option<Got>)> = seats.par_iter().filter_map(|s| question(e, s)).map(|q| { let shut = by.open(q.ask.task).err().map(Err); (q, shut) }).collect();
+        let mut new = new;
+        let weight = |q: &Question| { let c = e.world.country(q.seat.country); (c.played(), c.econ.m.gdp / c.econ.m.fx.max(1e-12)) };
+        new.sort_by(|a, b| { let (a, b) = (weight(&a.0), weight(&b.0)); b.0.cmp(&a.0).then(b.1.total_cmp(&a.1)) });
         let mut i = lock(&self.plans.inner);
         let epoch = i.epoch;
         for (question, got) in new {

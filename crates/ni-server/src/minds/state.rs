@@ -1,4 +1,4 @@
-use super::{Seat, shown};
+use super::{open, Seat, past, shown, tidy};
 use ni_core::prelude::*;
 use ni_llm::{Request, prompts};
 
@@ -7,10 +7,12 @@ pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, R
     let mut options = e.candidates(c);
     let total = |x: &Candidate| x.value.values().map(|v| v.abs()).sum::<f64>();
     options.sort_by(|a, b| total(b).total_cmp(&total(a)));
-    options.truncate(rules.options[&MindKind::State]);
+    let options = open(e, c, options, 0.0, rules.options[&MindKind::State]);
     if options.is_empty() { return None; }
     let lang = &w.settings.lang;
-    let q = prompts::nation(lang, &w.name(&e.data, EntityRef::Country(c), lang), &ni_nations::briefing(w, &e.ctx(), c), &shown(e, c, &options), rules.moves[&MindKind::State], rules.answer_limit[&MindKind::State]);
+    let mut report = ni_nations::briefing(w, &e.ctx(), c);
+    report["what_you_decided_before"] = past(e, seat);
+    let q = prompts::nation(lang, &w.name(&e.data, EntityRef::Country(c), lang), w.settings.minds.every(&e.data, MindKind::State), &tidy(report), &shown(e, c, &options), rules.moves[&MindKind::State], rules.answer_limit[&MindKind::State]);
     Some((EntityRef::Country(c), options, q))
 }
 

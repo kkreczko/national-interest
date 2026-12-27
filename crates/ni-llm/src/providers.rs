@@ -2,7 +2,7 @@ use crate::{config::*, hub::*};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::Mutex, time::Duration};
 
-pub struct Raw { pub text: String, pub tokens_in: u64, pub tokens_out: u64 }
+pub struct Raw { pub text: Result<String, LlmError>, pub tokens_in: u64, pub tokens_out: u64 }
 
 pub struct Http {
     rt: tokio::runtime::Runtime,
@@ -11,6 +11,7 @@ pub struct Http {
     json_level: Mutex<BTreeMap<String, u8>>,
 }
 
+const CUT: &str = "reply cut off";
 const FALLBACK_MODELS: [&str; 7] = ["claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-6", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-6", "claude-sonnet-5-5"];
 
 impl Http {
@@ -59,13 +60,13 @@ impl Http {
         let mut params = MessageCreateParams::new(p.model.clone(), msgs, q.max_tokens as i64 + 6000).system(system).output_config(out);
         if FALLBACK_MODELS.contains(&p.model.as_str()) { params = params.add_beta("server-side-fallback-2026-07-01").fallbacks(BetaFallbacksParam::Default); }
         let m = self.rt.block_on(async { client.beta().messages().create(params).await }).map_err(claude_error)?;
-        match &m.stop_reason {
-            Some(BetaStopReason::Refusal) => return Err(LlmError::Refused),
-            Some(BetaStopReason::MaxTokens) => return Err(LlmError::BadOutput("reply cut off".into())),
-            Some(BetaStopReason::EndTurn) | Some(BetaStopReason::StopSequence) | None => {}
-            Some(o) => return Err(LlmError::BadOutput(format!("{o:?}"))),
-        }
-        Ok(Raw { text: m.text().to_string(), tokens_in: m.usage.input_tokens.max(0) as u64, tokens_out: m.usage.output_tokens.max(0) as u64 })
+        let text = match &m.stop_reason {
+            Some(BetaStopReason::Refusal) => Err(LlmError::Refused),
+            Some(BetaStopReason::MaxTokens) => Err(LlmError::BadOutput(CUT.into())),
+            Some(BetaStopReason::EndTurn) | Some(BetaStopReason::StopSequence) | None => Ok(m.text().to_string()),
+            Some(o) => Err(LlmError::BadOutput(format!("{o:?}"))),
+        };
+        Ok(Raw { text, tokens_in: m.usage.input_tokens.max(0) as u64, tokens_out: m.usage.output_tokens.max(0) as u64 })
     }
 
     fn ask_openai(&self, p: &Provider, key: Option<&str>, q: &Request) -> Result<Raw, LlmError> {
@@ -94,9 +95,9 @@ impl Http {
                 Err(e) => return Err(e),
                 Ok(v) => {
                     let c = &v["choices"][0];
-                    if c["finish_reason"] == "content_filter" || c["message"]["refusal"].as_str().is_some_and(|s| !s.is_empty()) { return Err(LlmError::Refused); }
-                    if c["finish_reason"] == "length" { return Err(LlmError::BadOutput("reply cut off".into())); }
-                    let text = c["message"]["content"].as_str().unwrap_or_default().to_string();
+                    let text = if c["finish_reason"] == "content_filter" || c["message"]["refusal"].as_str().is_some_and(|s| !s.is_empty()) { Err(LlmError::Refused) }
+                        else if c["finish_reason"] == "length" { Err(LlmError::BadOutput(CUT.into())) }
+                        else { Ok(c["message"]["content"].as_str().unwrap_or_default().to_string()) };
                     let n = |k: &str| v["usage"][k].as_u64().unwrap_or(0);
                     return Ok(Raw { text, tokens_in: n("prompt_tokens"), tokens_out: n("completion_tokens") });
                 }

@@ -86,7 +86,8 @@ fn load<T: serde::de::DeserializeOwned + Default>(p: &Path) -> T { fs::read(p).o
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Usage { pub month: String, pub usd: f64,
     pub by_provider: BTreeMap<String, (u64, u64, u64)>,
-    #[serde(default)] pub by_task: BTreeMap<Task, (u64, u64, u64)> }
+    #[serde(default)] pub by_task: BTreeMap<Task, (u64, u64, u64)>,
+    #[serde(default)] pub took: BTreeMap<Task, (f64, u64)> }
 
 pub struct Store { dir: PathBuf }
 impl Store {

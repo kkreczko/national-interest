@@ -7,7 +7,7 @@ fn letters(q: &ni_llm::Request) -> usize { q.system.chars().count() + q.turns.it
 pub fn estimate(e: &Engine, s: &MindSettings, hub: &Hub) -> Value {
     let rules = MindRules::of(&e.data);
     let all = seats(e, s, &[]);
-    let (mut calls, mut usd, mut priced) = (0.0, 0.0, true);
+    let (mut calls, mut usd, mut priced, mut wait) = (0.0, 0.0, true, Some(0.0));
     let kinds: Vec<Value> = MindKind::ALL.iter().map(|k| {
         let mine: Vec<_> = all.iter().filter(|x| x.kind == *k).collect();
         let every = s.every(&e.data, *k);
@@ -24,9 +24,10 @@ pub fn estimate(e: &Engine, s: &MindSettings, hub: &Hub) -> Value {
         let free = by.as_ref().is_some_and(|p| p.needs_key && p.price_in == 0.0 && p.price_out == 0.0);
         calls += n;
         usd += money.unwrap_or(0.0);
+        if n > 0.0 { wait = wait.zip(hub.seconds(task(*k))).map(|(a, s)| a + n * s / rules.workers.max(1) as f64); }
         if n > 0.0 && (money.is_none() || free) { priced = false; }
         json!({"kind": k, "actors": actors, "every": every, "calls": n, "tokens_in": tin, "tokens_out": tout, "measured": measured.is_some(), "provider": by.as_ref().map(|p| &p.label), "price_known": by.is_some() && !free, "usd": money})
     }).collect();
     let (limit, used) = hub.purse();
-    json!({"kinds": kinds, "calls": calls, "usd": usd, "price_known": priced, "limit": limit, "used": used, "months_under_limit": if usd > 0.0 { json!(((limit - used).max(0.0) / usd).floor()) } else { Value::Null }})
+    json!({"kinds": kinds, "calls": calls, "usd": usd, "price_known": priced, "seconds": wait, "patience": rules.patience_seconds, "limit": limit, "used": used, "months_under_limit": if usd > 0.0 { json!(((limit - used).max(0.0) / usd).floor()) } else { Value::Null }})
 }

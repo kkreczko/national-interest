@@ -1,7 +1,7 @@
-use crate::{config::*, local::LocalServer, providers::Http};
+use crate::{config::*, local::LocalServer, prompts, providers::Http};
 use serde::Serialize;
 use serde_json::{Value, json};
-use std::{fmt, path::PathBuf, sync::Mutex, time::Duration};
+use std::{fmt, path::PathBuf, sync::Mutex, time::{Duration, Instant}};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub enum LlmError {
@@ -24,6 +24,7 @@ pub struct Request { pub system: String, pub turns: Vec<Turn>, pub schema: Optio
 #[derive(Clone, Debug)]
 pub struct Reply { pub text: String, pub json: Value, pub provider: String }
 
+const PAUSES: [u64; 2] = [2, 6];
 pub struct Hub { store: Store, config: Mutex<Config>, usage: Mutex<Usage>, http: Http, pub local: LocalServer }
 
 fn plain(s: &str) -> String {
@@ -93,6 +94,8 @@ impl Hub {
     pub fn cap_mark(&self) -> String { format!("{} {}", this_month(), self.purse().0) }
     pub fn mean(&self, task: Task) -> Option<(f64, f64, u64)> { self.current_usage().by_task.get(&task).filter(|t| t.2 > 0).map(|t| (t.0 as f64 / t.2 as f64, t.1 as f64 / t.2 as f64, t.2)) }
 
+    pub fn seconds(&self, task: Task) -> Option<f64> { self.current_usage().took.get(&task).filter(|t| t.1 > 0).map(|t| t.0 / t.1 as f64) }
+
     pub fn ask(&self, task: Task, prefer: Option<&str>, q: &Request) -> Result<Reply, LlmError> {
         let mut q = q.clone();
         q.system = plain(&q.system);
@@ -101,25 +104,38 @@ impl Hub {
         let mut order = self.order(task);
         if let Some(id) = prefer { order.sort_by_key(|p| p.id != id); }
         let mut last = LlmError::None;
-        for p in order {
-            if self.spent_out(&p) { last = LlmError::Budget; continue; }
-            for attempt in 0..2 {
-                match self.http.ask(&p, self.store.key(&p.id).as_deref(), q) {
+        let ends = order.len();
+        for (n, p) in order.into_iter().enumerate() {
+            let mut said: Option<(String, String)> = None;
+            for attempt in 0..3 {
+                if self.spent_out(&p) { last = LlmError::Budget; break; }
+                let mut q = q.clone();
+                if let Some((text, why)) = &said { q.turns.extend([Turn { user: false, text: text.clone() }, Turn { user: true, text: prompts::again(why) }]); }
+                let began = Instant::now();
+                let error = match self.http.ask(&p, self.store.key(&p.id).as_deref(), &q) {
                     Ok(r) => {
-                        self.account(task, &p, r.tokens_in, r.tokens_out);
-                        match decode(&r.text, q.schema.as_ref()) {
-                            Ok(json) => return Ok(Reply { text: r.text, json, provider: p.id }),
-                            Err(e) => last = LlmError::BadOutput(e),
+                        self.account(task, &p, r.tokens_in, r.tokens_out, began.elapsed().as_secs_f64());
+                        match r.text.and_then(|text| decode(&text, q.schema.as_ref()).map_err(|e| { said = Some((text.clone(), e.clone())); LlmError::BadOutput(e) }).map(|json| (text, json))) {
+                            Ok((text, json)) => return Ok(Reply { text, json, provider: p.id }),
+                            Err(e) => e,
                         }
                     }
-                    Err(e @ (LlmError::BadOutput(_) | LlmError::Timeout | LlmError::RateLimited | LlmError::Http(500..=599, _))) if attempt == 0 => { if matches!(e, LlmError::RateLimited | LlmError::Http(..)) { std::thread::sleep(Duration::from_secs(2)); } last = e; }
-                    Err(e) => { last = e; break; }
-                }
+                    Err(e) => e,
+                };
+                said = said.filter(|s| !s.0.trim().is_empty());
+                let wait = match &error {
+                    LlmError::BadOutput(_) | LlmError::Timeout if attempt == 0 => Some(0),
+                    LlmError::RateLimited | LlmError::Http(500..=599, _) if n + 1 == ends || attempt == 0 && error == LlmError::RateLimited => PAUSES.get(attempt).copied(),
+                    _ => None,
+                };
+                last = error;
+                let Some(s) = wait else { break };
+                std::thread::sleep(Duration::from_secs(s));
             }
         }
         Err(last)
     }
-    fn account(&self, task: Task, p: &Provider, tin: u64, tout: u64) {
+    fn account(&self, task: Task, p: &Provider, tin: u64, tout: u64, seconds: f64) {
         self.current_usage();
         let mut u = self.usage.lock().unwrap();
         u.usd += (tin as f64 * p.price_in + tout as f64 * p.price_out) / 1e6;
@@ -127,6 +143,8 @@ impl Hub {
         *e = (e.0 + tin, e.1 + tout, e.2 + 1);
         let e = u.by_task.entry(task).or_default();
         *e = (e.0 + tin, e.1 + tout, e.2 + 1);
+        let e = u.took.entry(task).or_default();
+        *e = (e.0 + seconds, e.1 + 1);
         let _ = self.store.save_usage(&u);
     }
 }
