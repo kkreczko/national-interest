@@ -66,6 +66,14 @@ fn a_war_fills_the_beds() {
 }
 
 #[test]
+fn an_epidemic_already_met_does_not_swamp_the_hospitals() {
+    let d = Arc::new(GameData::load_start(&GameData::locate(), 2022).unwrap());
+    let mut e = ni_server::new_engine(d, 1, "en");
+    for _ in 0..3 { e.step_month(&[]); }
+    for k in ["GBR", "DEU", "ITA", "USA"] { let load = e.world.country(e.data.find_country(k).unwrap()).society.hospitals.load; println!("{k}: load {load:.2} early in 2022"); assert!((0.8..1.1).contains(&load), "{k}: {load}"); }
+}
+
+#[test]
 fn every_text_of_the_hospitals_exists_in_both_languages() {
     let d = GameData::load(&GameData::locate()).unwrap();
     for k in ["full", "strike", "flight", "drugs", "wait"] { for part in ["title", "body"] { assert!(d.has_text(&format!("event.hospital.{k}.{part}")), "{k}"); } }

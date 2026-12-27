@@ -27,7 +27,7 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
             let q = at(ask.item, &CAUSES)?;
             let mut why: Vec<(usize, f64)> = b.why.get(q)?.iter().copied().enumerate().filter(|x| x.1.abs() > 0.004).collect();
             why.sort_by(|x, y| y.1.abs().total_cmp(&x.1.abs()));
-            Card::of(per(b.dead[q])).fact("#card.deaths_year", b.dead[q], "people", "").parts(why.into_iter().take(6).map(|(r, x)| CardPart::new(format!("#health_risk.{}", RISKS[r]), x.exp() - 1.0).topic(format!("health_risk.{}", RISKS[r])).unit("signed")))
+            why.into_iter().take(6).fold(Card::of(per(b.dead[q])).fact("#card.deaths_year", b.dead[q], "people", ""), |card, (r, x)| card.fact(&format!("#health_risk.{}", RISKS[r]), x.exp() - 1.0, "signed", &format!("health_risk.{}", RISKS[r])))
         }
         "health_risk.*" => {
             let r = at(ask.item, &RISKS)?;
