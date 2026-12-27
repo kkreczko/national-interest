@@ -98,7 +98,7 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, date: Date, out: &mut Out
     let usual = (12.0 * trend).exp_m1();
     let x = &c.econ.x;
     let real = (fisher(own_rate, expected) - x.homes.rate0).clamp(-0.08, 0.12);
-    let mood = 1.0 + 0.8 * (c.econ.m.consumer_confidence - 0.5);
+    let mood = 1.0 + 0.8 * crate::ab("mood") * (c.econ.m.consumer_confidence - 0.5);
     let build_cost = c.econ.price[st.id.construction] / x.homes.cost0.max(1e-9);
     let worse = (c.econ.m.unemployment - x.homes.calm).max(0.0);
     let income_now: Vec<f64> = c.regions.iter().map(|r| r.econ.steady.iter().map(|v| v.max(0.0)).sum::<f64>() / r.pop.total().max(1e-6) / r.econ.home.income0.max(1e-12)).collect();
@@ -121,7 +121,7 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, date: Date, out: &mut Out
         let earned: f64 = e.steady.iter().map(|v| v.max(0.0)).sum::<f64>().max(1e-9);
         let mut given = [0.0; 10];
         let h = &mut e.home;
-        let started = h.count * BUILD / 12.0 * h.built.max(0.0) * fill.clamp(0.0, 1.0) + public * people / nation / (0.7 * h.base * build_cost).max(1e-9);
+        let started = h.count * BUILD / 12.0 * if crate::ab("homes") > 0.0 { h.built.max(0.0) } else { 1.0 } * fill.clamp(0.0, 1.0) + public * people / nation / (0.7 * h.base * build_cost).max(1e-9);
         h.pipeline.push(started);
         let done = h.pipeline.remove(0);
         h.count = (h.count + done + h.extra - h.count * (WEAR / 12.0 + 0.01 * damage)).max(people * 0.05);

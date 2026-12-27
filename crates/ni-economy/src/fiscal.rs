@@ -51,6 +51,7 @@ pub fn month(c: &mut Country, date: Date, out: &mut Out) {
             if own { ((speed + if f.now < f.limit { slack } else { 0.0 }) * (f.now - f.limit)).clamp(-ease, calm) } else { -0.004 }
         }
     };
+    let step = step * crate::ab("fiscal");
     let base = ((exp - fixed) / y / (1.0 - f.held)).max(0.02);
     let open = own && (law.is_none() || f.now < f.limit - 0.005 && slack > 0.01);
     let floor = if open { -base * if f.now < -0.03 { 1.5 } else { (0.25 + 2.0 * (slack - 0.04).max(0.0)).max(-f.cut / base) } } else if f.cut < 0.0 { (f.cut + 0.0015).min(0.0) } else { 0.0 };

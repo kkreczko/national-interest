@@ -85,7 +85,7 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool, heirs: f64) {
     let domestic = x.bonds.domestic;
     let mut bond_paid = 0.0;
     let bond_income = domestic * coupon(&st.debt, x.avg_yield) / 12.0;
-    let target_debt = x.hh_ratio * (1.0 - 1.5 * (fisher(m.loan_rate, x.expected) - x.hh_rate).clamp(-0.1, 0.15)).max(0.2) * (0.5 + 0.5 * x.credit);
+    let target_debt = x.hh_ratio * (1.0 - 1.5 * crate::ab("borrow") * (fisher(m.loan_rate, x.expected) - x.hh_rate).clamp(-0.1, 0.15)).max(0.2) * (0.5 + 0.5 * x.credit);
     let mut debt_now = 0.0;
     let k_smooth = if frozen { 0.5 } else { 0.12 };
     let pace = if frozen { 0.0 } else { pace(x) };
@@ -162,7 +162,7 @@ pub fn saver_rate(policy: f64) -> f64 { ((policy - 0.01) * 0.65).max(0.0) }
 pub fn plans(c: &mut Country) {
     let Country { regions, econ, .. } = c;
     let x = &econ.x;
-    let mood = (1.0 + 0.06 * (econ.m.consumer_confidence - 0.5)) * (1.0 + pace(x));
+    let mood = (1.0 + 0.06 * crate::ab("mood") * (econ.m.consumer_confidence - 0.5)) * (1.0 + pace(x));
     let keep = (-2.0 * (x.expected - saver_rate(econ.m.policy_rate)).clamp(0.0, 1.0)).exp();
     let careful = 1.0 - (0.8 * x.homes.fear).clamp(0.0, 0.05);
     let held = regions.iter().flat_map(|r| &r.groups).map(|g| econ.ledger.balance(g.acc)).sum::<f64>().max(1e-9);
@@ -181,8 +181,8 @@ pub fn plans(c: &mut Country) {
                 let melt = ((pace(x) - yearly(x.expected.max(0.0)) / 12.0).max(0.0) * wealth.max(0.0) / steady - SLOW * (e.nest[k] - wealth / steady)).max(0.0);
                 e.nest[k] = (e.nest[k] - melt).max(want);
             } else { e.nest[k] += (want - e.nest[k]) * 0.015; }
-            let real = 1.0 - 0.6 * (fisher(econ.m.loan_rate, x.expected) - x.hh_rate).clamp(-0.1, 0.15);
-            e.plan[k] = ((steady - SLOW * (e.nest[k] * steady - wealth) + sudden * wealth.max(0.0)) * mood * real * careful + rich[k]).clamp(0.02 * wealth.max(0.0), 0.6 * wealth.max(0.0) + steady) / 4.0;
+            let real = 1.0 - 0.6 * crate::ab("save") * (fisher(econ.m.loan_rate, x.expected) - x.hh_rate).clamp(-0.1, 0.15);
+            e.plan[k] = ((steady - crate::ab("wealth") * SLOW * (e.nest[k] * steady - wealth) + crate::ab("wealth") * sudden * wealth.max(0.0)) * mood * real * careful + crate::ab("wealth") * rich[k]).clamp(0.02 * wealth.max(0.0), 0.6 * wealth.max(0.0) + steady) / 4.0;
         }
     }
 }
@@ -465,7 +465,7 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     let locked = (p(st.p.reserve_requirement) - 0.02).max(0.0) + 0.1 * p(st.p.digital_currency);
     let backing = if crate::money::fixed(x.cur.regime) && x.cur.cover > 0.0 { (0.4 + x.cur.cover).clamp(0.5, 1.0) } else { 1.0 };
     let want = backing * (health.max(0.0) / 1.15).min(1.0) * (1.0 - 0.6 * x.panic) * (1.0 - 0.5 * locked);
-    x.credit += (want.clamp(0.25, 1.0) - x.credit) * 0.15;
+    if crate::ab("credit") > 0.0 { x.credit += (want.clamp(0.25, 1.0) - x.credit) * 0.15; }
     if health < 0.1 && x.quiet_ok("bank_crisis", env.date) {
         x.quiet.push(("bank_crisis".into(), env.date.plus(24)));
         out.notes.push(Note { key: "cause.bad_loans".into(), event: Some(Event::new("bank_crisis", 60.0).country(c.id).args(args! {"country" => EntityRef::Country(c.id), "loss" => (*bad_loans).round()})), impacts: vec![(EntityRef::Industry(c.id, IndustryId(st.id.i_finance as u16)), -0.5, equity.min(0.0))], ..Default::default() });

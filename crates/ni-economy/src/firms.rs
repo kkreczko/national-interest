@@ -108,8 +108,9 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let usual = st.dep[i] + trend;
         let dear = (rr - x.real_rate0).clamp(-0.05, 0.1);
         let dear = if dear < 0.0 { dear * (1.0 + idle / 0.04).clamp(0.0, 1.0) } else { dear };
-        let push = 0.125 * util + 0.06 * margin - 0.2 * dear + 0.2 * x.outlook[i].clamp(-0.2, 0.2) + drive - x.drive0 + hands - fog + EQUITY * x.equity.get(i).copied().unwrap_or(0.0).clamp(-1.0, 0.7);
-        let mut r = usual * (push / usual.max(0.01)).clamp(-3.0, 1.2).exp();
+        let ab = crate::ab;
+        let push = 0.125 * util * ab("busy") + 0.06 * margin * ab("margin") - 0.2 * dear * ab("dear") + 0.2 * x.outlook[i].clamp(-0.2, 0.2) * ab("outlook") + (drive - x.drive0) * ab("mood") + hands * ab("hands") - fog + ab("equity") * EQUITY * x.equity.get(i).copied().unwrap_or(0.0).clamp(-1.0, 0.7);
+        let mut r = usual * (push * ab("invest") / usual.max(0.01)).clamp(-3.0, 1.2).exp();
         if i == st.id.power[2] && !nuclear_ok { r = 0.0; }
         if i == st.id.power[0] { r -= 0.05 * green; }
         if i == st.id.power[3] { r += 0.02 * green + 1.5 * subs[3].1; }

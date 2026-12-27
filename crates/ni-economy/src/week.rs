@@ -131,7 +131,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let dem = x.dem[g] + x.dem_ex[g];
         let (rebuild, rush) = if st.storable[g] {
             let gap = (dem * (1.0 + st.cover[g]) - stock_g[g]) / pace(st, g);
-            let calm = gap.clamp(-0.6 * dem, 0.15 * x.dem[g]);
+            let gap = gap * crate::ab("stock"); let calm = gap.clamp(-0.6 * dem, 0.15 * x.dem[g]);
             let gain = (x.pd[g] / x.cost[st.makers[g][0].0].max(1e-9) - 0.9).clamp(0.0, 1.0);
             (dem * st.cover[g] * (1.0 - st.keep[g]) + calm, ((gap - calm).max(0.0) * gain).min(0.6 * dem))
         } else { (0.0, 0.0) };
@@ -198,7 +198,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     for (p, q) in plants.iter_mut().zip(plan.iter_mut()) {
         let (i, r) = (p.industry.i(), p.region as usize);
         let need = *q * crew[i] / p.tfp.max(1e-6);
-        if need > p.workers { p.workers += (need - p.workers).min(p.workers * 0.03 + need * 0.03) * hire[r]; } else { p.workers -= (p.workers - need) * if regions[r].econ.eff <= 0.0 { 1.0 } else { (0.035 - 0.025 * fire_guard) * (1.0 - 0.9 * x.shield[0] * f64::from(u8::from(open[i] < 0.999))) }; }
+        if need > p.workers { p.workers += (need - p.workers).min(p.workers * 0.03 + need * 0.03) * hire[r]; } else { p.workers -= (p.workers - need) * if crate::ab("shed") == 0.0 { 1.0 } else if regions[r].econ.eff <= 0.0 { 1.0 } else { (0.035 - 0.025 * fire_guard) * (1.0 - 0.9 * x.shield[0] * f64::from(u8::from(open[i] < 0.999))) }; }
         *q = q.min(p.workers * p.tfp / crew[i].max(1e-12) * 1.12 * strikes);
         let w = p.workers * x.pay[i] * wage_ix[i] * regions[r].econ.wage_rel;
         wages.push(w);

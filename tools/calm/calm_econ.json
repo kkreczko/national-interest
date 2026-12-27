@@ -1,0 +1,58 @@
+{
+ "start": 2027,
+ "seed": 1,
+ "warm": 1,
+ "setup": [],
+ "plan": {
+  "name": "calm_econ",
+  "years": 12,
+  "runs": 1,
+  "countries": [
+   "JPN",
+   "GBR",
+   "CAN",
+   "NOR",
+   "IND",
+   "BRA",
+   "USA",
+   "DEU",
+   "POL",
+   "CHN",
+   "FRA",
+   "KOR",
+   "AUS",
+   "MEX",
+   "TUR",
+   "ZAF"
+  ],
+  "branches": [
+   {
+    "name": "plain",
+    "steps": []
+   }
+  ],
+  "watch": [
+   "core.expected_inflation",
+   "core.credibility",
+   "core.loan_rate",
+   "core.real_wage",
+   "core.real_gdp",
+   "core.prices",
+   "core.unemployment",
+   "core.balance_to_gdp",
+   "core.debt_to_gdp",
+   "core.printed",
+   "core.money",
+   "core.central_bank_bonds",
+   "core.real_exchange_rate",
+   "core.bank_capital",
+   "core.credit"
+  ],
+  "awake": [
+   "economy",
+   "market",
+   "society",
+   "politics"
+  ]
+ }
+}
