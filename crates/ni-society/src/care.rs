@@ -105,7 +105,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let fx = w.country(cmd.actor).econ.m.fx.max(1e-9);
             let usd = view.cost.money / fx;
             let paid = if to == cmd.actor { crate::unrest::pay_media(w.country_mut(cmd.actor), view.cost.money) / fx } else { pact::hand(w, cmd.actor, to, usd) };
-            w.country_mut(cmd.actor).econ.x.month_budget.push(("disease_campaign".into(), -paid * fx));
+            w.country_mut(cmd.actor).econ.x.enter("disease_campaign", -paid * fx, if to == cmd.actor { Flow::Program } else { Flow::ForeignAid });
             scourge::campaign(w, to, d, paid, now.plus(12));
             if to != cmd.actor { let r = w.diplomacy.rel_mut(cmd.actor, to); r.score = (r.score + 4.0).min(100.0); r.base = (r.base + 1.5).min(100.0); }
             let mut e = Event::new("disease.campaign", 30.0).country(cmd.actor).entity(E::Country(to)).cause(cause).args(args! {"country" => E::Country(to), "from" => me, "disease" => format!("#disease.{}", KNOWN[d])});

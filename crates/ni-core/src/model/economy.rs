@@ -195,6 +195,37 @@ pub struct Swap { pub from: CountryId, pub usd: f64, pub until: Date }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Move { pub to: FxRegime, pub anchor: String, pub band: f64, pub ready: Date, pub cause: CauseId }
 
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Moves { pub debt: f64, pub deficit: f64, pub cash: f64, pub currency: f64, pub assets: f64, pub assumed: f64, pub relief: f64, pub rest: f64 }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DebtBook { pub known: bool, pub debt: f64, pub cash: f64, pub hard: f64, pub named: Vec<f64>, pub run: Moves, pub month: Moves, pub year: Moves }
+
+impl Moves {
+    pub fn cells(&mut self) -> [&mut f64; 8] { [&mut self.debt, &mut self.deficit, &mut self.cash, &mut self.currency, &mut self.assets, &mut self.assumed, &mut self.relief, &mut self.rest] }
+}
+
+impl DebtBook {
+    pub fn open(&mut self, debt: f64, cash: f64) {
+        self.named.clear();
+        self.run = Moves::default();
+        self.known = true;
+        self.debt = debt;
+        self.cash = cash;
+    }
+    pub fn close(&mut self, debt: f64, cash: f64, deficit: f64) {
+        if self.known {
+            let mut m = Moves { debt: debt - self.debt, deficit, cash: cash - self.cash, ..self.run };
+            m.rest = m.debt - m.deficit - m.cash - m.currency - m.assets - m.assumed + m.relief;
+            for (y, v) in self.year.cells().into_iter().zip(m.cells()) { *y = *y * 11.0 / 12.0 + *v; }
+            self.month = m;
+        }
+        self.open(debt, cash);
+    }
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Purchase { pub want: Vec<f64>, pub plan: Vec<f64>, pub got: Vec<f64>, pub paid: f64 }
@@ -360,6 +391,8 @@ pub struct EconX {
     #[serde(default)]
     pub army: Army,
     #[serde(default)]
+    pub owing: DebtBook,
+    #[serde(default)]
     pub ground: Vec<f64>,
     #[serde(default)]
     pub legacy: Vec<f64>,
@@ -411,6 +444,14 @@ pub struct Armoury {
 impl EconX {
     pub fn felt(&self) -> Curb { self.curb.eased(self.coped) }
     pub fn collect_arms(&mut self) -> BTreeMap<String, f64> { std::mem::take(&mut self.arms.depot) }
+    pub fn settle(&mut self, value: f64, flow: Flow) {
+        if self.owing.named.is_empty() { self.owing.named = vec![0.0; Flow::COUNT]; }
+        self.owing.named[flow as usize] += value;
+    }
+    pub fn enter(&mut self, key: &str, value: f64, flow: Flow) {
+        self.settle(value, flow);
+        self.month_budget.push((key.into(), value));
+    }
     pub fn debt(&self, fx: f64) -> f64 { self.bonds.total() + self.owed_abroad() * fx }
     pub fn owed_abroad(&self) -> f64 { self.credits.iter().map(|c| c.owed).sum() }
 }
@@ -440,7 +481,9 @@ impl World {
             if *l == to { continue; }
             let e = &mut self.countries[l.i()].econ;
             let (gov, dealer, fx) = (e.gov, e.fx_dealer, e.m.fx.max(1e-12));
-            got += e.ledger.pay(gov, dealer, usd * k * fx, Flow::Loan) / fx;
+            let v = e.ledger.pay(gov, dealer, usd * k * fx, Flow::Loan);
+            e.x.owing.run.assets += v;
+            got += v / fx;
         }
         if got <= 0.0 { return 0.0; }
         let date = self.date;

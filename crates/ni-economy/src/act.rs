@@ -421,6 +421,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             let hole = bank_hole(st, c);
             let v = (cmd.num("amount")?.clamp(0.0, 0.1) * y).min(hole);
             let v = c.econ.ledger.issue(c.econ.bank, v, Flow::BondSale);
+            c.econ.x.owing.run.assumed += v;
             if c.econ.x.funding > 0.8 { c.econ.x.bonds.bank += v; } else { c.econ.x.bonds.central += v; c.econ.x.printed += v; }
             c.econ.m.debt = c.econ.x.debt(c.econ.m.fx);
             c.econ.x.panic *= 1.0 - 0.7 * (v / hole.max(1e-9)).clamp(0.0, 1.0);
@@ -515,6 +516,7 @@ fn nationalize(w: &mut World, id: CountryId, firm: FirmId, compensation: f64, ca
     for (o, s) in &f.owners { if let EntityRef::Firm(x) = o { if x.country() != id { let q = c.econ.ledger.pay(gov, dealer, quote * s, Flow::Bailout); out.push((*x, q / fx, value(&f) * s / fx)); } else if let Some(a) = c.firms.get(x.idx()).map(|f| f.acc) { c.econ.ledger.pay(gov, a, quote * s, Flow::Bailout); } } }
     let rest = quote * (1.0 - mine - abroad).max(0.0);
     c.econ.x.bonds.domestic += rest;
+    c.econ.x.owing.run.assumed += rest;
     c.econ.m.debt = c.econ.x.debt(c.econ.m.fx);
     let fi = &mut c.firms[firm.idx()];
     fi.ownership = Ownership::State;
@@ -560,7 +562,7 @@ fn privatize(st: &Stat, w: &mut World, id: CountryId, firm: FirmId, share: f64, 
     let mut got = c.econ.ledger.pay(dealer, gov, ask * foreign, Flow::AssetSale);
     const WHO: [(usize, f64); 5] = [(6, 0.45), (3, 0.2), (4, 0.25), (8, 0.08), (0, 0.02)];
     for (r, n) in c.regions.iter().zip(&h) { if *n > 0.0 { for (k, s) in WHO { let a = r.groups[k].acc; let v = (ask * (1.0 - foreign) * n / all * s).min(c.econ.ledger.balance(a) * 0.25); got += c.econ.ledger.pay(a, gov, v, Flow::AssetSale); } } }
-    c.econ.x.month_budget.push(("privatization".into(), got));
+    c.econ.x.enter("privatization", got, Flow::AssetSale);
     let done = sold * (got / ask.max(1e-9)).min(1.0);
     let left = had - done;
     let fi = &mut c.firms[firm.idx()];
@@ -636,6 +638,7 @@ fn reserves(st: &Stat, d: &GameData, c: &mut Country) {
             let take = (q / 5.0).max(x.dem[g] * 0.2).min(q).min(stock * 0.12);
             if stock <= 0.0 || take <= 0.0 { continue; }
             let paid = ledger.pay(*gov, m, take * price[g], Flow::GovPurchase);
+            x.settle(-paid, Flow::GovPurchase);
             let take = paid / price[g].max(1e-9);
             for r in regions.iter_mut() { r.econ.stock[g] -= r.econ.stock[g] / stock * take; }
             x.pool[g] += paid;
@@ -646,6 +649,7 @@ fn reserves(st: &Stat, d: &GameData, c: &mut Country) {
             let give = (-q * if ordered { 0.4 } else { 1.0 }).max(if ordered { x.dem[g] * 0.3 } else { 0.0 }).min(-q).min(reserves[g]);
             if give <= 0.0 { continue; }
             let paid = ledger.pay(m, *gov, (give * price[g] * 0.9).min(x.pool[g].max(0.0) * 0.5), Flow::AssetSale);
+            x.settle(paid, Flow::AssetSale);
             x.pool[g] -= paid;
             reserves[g] -= give;
             let sum: f64 = regions.iter().map(|r| r.econ.demand[g]).sum::<f64>().max(1e-12);

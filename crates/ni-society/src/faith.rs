@@ -318,7 +318,7 @@ fn churches(c: &mut Country, ctx: &Ctx, p: &P, press: &Flock, lead: usize, now: 
     c.society.faith.churches = list;
     if spent > 0.0 {
         let paid = crate::unrest::pay_media(c, spent);
-        c.econ.x.month_budget.push(("churches".into(), -paid));
+        c.econ.x.enter("churches", -paid, Flow::Program);
     }
 }
 
@@ -483,7 +483,7 @@ fn expose(w: &mut World, d: &GameData) {
         let a = w.country_mut(from);
         let local = monthly / rates[to.i()] * rates[from.i()];
         let sent = a.econ.ledger.pay(a.econ.gov, a.econ.fx_dealer, local, Flow::Other);
-        a.econ.x.month_budget.push(("covert".into(), -sent));
+        a.econ.x.enter("covert", -sent, Flow::Other);
         let there = sent / rates[from.i()] * rates[to.i()];
         let b = w.country_mut(to);
         let k = b.regions.iter().position(|r| r.id == b.capital).unwrap_or(0);

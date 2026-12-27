@@ -213,7 +213,7 @@ fn trade(c: &mut Country, air: &Air, rng: &mut Rng) -> Net {
             let sum = v.abs() * p;
             let purse = match who { EntityRef::Country(k) if k == me => *gov, _ => books[0].acc.unwrap_or(hub) };
             if o.buy { ledger.pay(purse, hub, sum, Flow::AssetSale); } else { ledger.pay(hub, purse, sum, Flow::AssetSale); }
-            if purse == *gov { xs.month_budget.push(("shares".into(), if o.buy { -sum } else { sum })); }
+            if purse == *gov { xs.enter("shares", if o.buy { -sum } else { sum }, Flow::AssetSale); }
             o.done += v.abs();
             o.paid += sum;
             match f.owners.iter_mut().find(|x| x.0 == who) { Some(x) => x.1 = (x.1 + v).max(0.0), None => f.owners.push((who, v.max(0.0))) }

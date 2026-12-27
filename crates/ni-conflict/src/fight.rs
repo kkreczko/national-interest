@@ -167,7 +167,7 @@ pub fn send(w: &mut World, from: CountryId, home: CountryId, acc: Acc, musd: f64
     let a = w.country_mut(from);
     let (gov, fx, rate) = (a.econ.gov, a.econ.fx_dealer, a.econ.m.fx.max(1e-9));
     let sent = a.econ.ledger.pay(gov, fx, musd * rate, Flow::ForeignAid);
-    a.econ.x.month_budget.push(("conflict".into(), -sent));
+    a.econ.x.enter("conflict", -sent, Flow::ForeignAid);
     let b = w.country_mut(home);
     let (fx, back) = (b.econ.fx_dealer, b.econ.m.fx);
     b.econ.ledger.pay(fx, acc, sent / rate * back, Flow::ForeignAid)
@@ -216,7 +216,7 @@ fn purse(w: &mut World, i: usize, facts: &[Facts]) {
     }
     let mut foreign = 0.0;
     for b in m.backing.iter().filter(|b| !b.state && b.money > 0.0) { foreign += send(w, b.country, m.home, m.acc, b.money / 12.0); }
-    for b in m.backing.iter().filter(|b| b.arms > 0.0) { let c = w.country_mut(b.country); let (gov, a, rate) = (c.econ.gov, c.regions[0].groups[GroupKind::Workers.i()].acc, c.econ.m.fx); let v = c.econ.ledger.pay(gov, a, b.arms / 12.0 * rate, Flow::MilitarySpend); c.econ.x.month_budget.push(("conflict".into(), -v)); }
+    for b in m.backing.iter().filter(|b| b.arms > 0.0) { let c = w.country_mut(b.country); let (gov, a, rate) = (c.econ.gov, c.regions[0].groups[GroupKind::Workers.i()].acc, c.econ.m.fx); let v = c.econ.ledger.pay(gov, a, b.arms / 12.0 * rate, Flow::MilitarySpend); c.econ.x.enter("conflict", -v, Flow::MilitarySpend); }
     add("patron", foreign);
     let place = m.bases[0].region;
     let co = w.country_mut(m.home);
@@ -436,9 +436,9 @@ fn bills(w: &mut World, facts: &[Facts], men: &BTreeMap<CountryId, f64>) {
         let gov = co.econ.gov;
         let mut sum = 0.0;
         if let (true, Some(r)) = (s.approach != Strategy::Contain, places.first()) { sum += spread(co, *r, gov, (f.effort - 0.15).max(0.0) * on * f.income * 1.2 / 12.0, &[GroupKind::PublicServants], Flow::MilitarySpend); }
-        if s.hearts > 0.0 { for r in &places { sum += spread(co, *r, gov, s.hearts * 0.006 * co.econ.m.gdp / 12.0 / places.len() as f64, &[GroupKind::Farmers, GroupKind::Workers, GroupKind::Jobless, GroupKind::Students], Flow::Program); } }
+        if s.hearts > 0.0 { for r in &places { sum += spread(co, *r, gov, s.hearts * 0.006 * co.econ.m.gdp / 12.0 / places.len() as f64, &[GroupKind::Farmers, GroupKind::Workers, GroupKind::Jobless, GroupKind::Students], Flow::MilitarySpend); } }
         for (a, v) in hired { sum += co.econ.ledger.pay(gov, a, v, Flow::MilitarySpend); }
-        if sum > 0.0 { co.econ.x.month_budget.push(("conflict".into(), -sum)); }
+        if sum > 0.0 { co.econ.x.enter("conflict", -sum, Flow::MilitarySpend); }
         w.conflict.stances.get_mut(&c).unwrap().spent = sum;
     }
 }

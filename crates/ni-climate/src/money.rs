@@ -57,10 +57,9 @@ fn public(w: &mut World, c: CountryId, r: RegionId, amount: f64, flow: Flow) -> 
     note(w, c, flow, paid);
     paid
 }
-pub fn book(co: &mut Country, x: f64) { if x != 0.0 { co.econ.x.month_budget.push(("climate".into(), x)); } }
+pub fn book(co: &mut Country, x: f64, flow: Flow) { if x != 0.0 { co.econ.x.enter("climate", x, flow); } }
 pub fn note(w: &mut World, c: CountryId, flow: Flow, paid: f64) {
-    let seen = matches!(flow, Flow::Subsidy | Flow::MilitarySpend | Flow::Program | Flow::GovInvestment) && w.week < WEEKS_PER_MONTH;
-    if !seen && flow != Flow::ForeignAid { book(w.country_mut(c), -paid); }
+    book(w.country_mut(c), -paid, flow);
 }
 
 pub const TEMPTED: f64 = 0.62;
@@ -114,7 +113,7 @@ pub fn insurance(w: &mut World, st: &Stat, i: usize) {
         sum += co.econ.ledger.pay(co.econ.gov, acc, x, Flow::Subsidy);
     }
     if sum <= 0.0 { return; }
-    book(w.country_mut(c), -sum);
+    book(w.country_mut(c), -sum, Flow::Subsidy);
     w.climate.care[c.i()].paid_out += sum;
     let cause = w.climate.care[c.i()].insurance.cause.unwrap_or(w.climate.disasters[i].cause);
     let y = w.country(c).econ.m.gdp.max(1e-9);
@@ -150,7 +149,7 @@ pub fn abroad(w: &mut World, d: &GameData, i: usize, from: CountryId, amount: f6
     let (to, r) = (g.country, worst(g).map_or(w.country(g.country).capital, |s| s.region));
     let a = w.country_mut(from);
     let sent = a.econ.ledger.pay(a.econ.gov, a.econ.fx_dealer, amount, Flow::ForeignAid);
-    book(a, -sent);
+    book(a, -sent, Flow::ForeignAid);
     let there = ops::fx(w, from, to, sent);
     let b = w.country_mut(to);
     let there = b.econ.ledger.pay(b.econ.fx_dealer, b.econ.gov, there, Flow::ForeignAid);
