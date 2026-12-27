@@ -1,0 +1,26 @@
+use super::{Seat, shown};
+use ni_core::prelude::*;
+use ni_llm::{Request, prompts};
+
+pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, Request)> {
+    let (w, c, rules) = (&e.world, seat.country, MindRules::of(&e.data));
+    let mut options = e.candidates(c);
+    let total = |x: &Candidate| x.value.values().map(|v| v.abs()).sum::<f64>();
+    options.sort_by(|a, b| total(b).total_cmp(&total(a)));
+    options.truncate(rules.options[&MindKind::State]);
+    if options.is_empty() { return None; }
+    let lang = &w.settings.lang;
+    let q = prompts::nation(lang, &w.name(&e.data, EntityRef::Country(c), lang), &ni_nations::briefing(w, &e.ctx(), c), &shown(e, c, &options), rules.moves[&MindKind::State], rules.answer_limit[&MindKind::State]);
+    Some((EntityRef::Country(c), options, q))
+}
+
+pub fn rules(e: &Engine, c: CountryId) -> Vec<Candidate> {
+    let options = e.candidates(c);
+    e.would(c, options.clone()).into_iter().filter_map(|x| options.iter().find(|o| o.action == x.action && o.params == x.params).cloned()).collect()
+}
+
+pub fn carry(e: &mut Engine, c: CountryId, o: &Candidate, why: &str) -> Result<(), String> {
+    let mut p = o.params.clone();
+    if let (Some(m), false) = (p.as_object_mut(), why.is_empty()) { m.insert("_reason".into(), json!(why)); }
+    e.execute(Command::new(c, Source::Llm, &o.action, p)).map(|_| ())
+}

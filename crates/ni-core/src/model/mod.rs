@@ -19,6 +19,7 @@ mod prisons;
 pub mod forces;
 pub mod infra;
 mod lanes;
+mod minds;
 pub mod market;
 pub mod institutions;
 pub mod nations;
@@ -52,6 +53,7 @@ pub use prisons::*;
 pub use forces::*;
 pub use infra::*;
 pub use lanes::*;
+pub use minds::*;
 pub use institutions::*;
 pub use market::{Floor, Market};
 pub use nations::*;
@@ -98,6 +100,8 @@ pub struct Settings {
     pub lang: String,
     pub edited: bool,
     pub start: Date,
+    #[serde(default, skip_serializing_if = "MindSettings::is_default")]
+    pub minds: MindSettings,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -203,6 +207,8 @@ pub struct World {
     pub market: Market,
     #[serde(default)]
     pub lanes: Lanes,
+    #[serde(default, skip_serializing_if = "Minds::is_empty")]
+    pub minds: Minds,
 }
 
 impl World {

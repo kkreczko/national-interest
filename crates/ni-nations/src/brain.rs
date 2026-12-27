@@ -46,6 +46,7 @@ pub struct Strategist;
 impl Brain for Strategist {
     fn choose(&self, w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>) -> Vec<Command> {
         let c = w.country(me);
+        if w.minds.took(me, "") || w.minds.holds(me, w.date) && !pressed(w, me) { return vec![]; }
         if !c.full() && !pressed(w, me) && (w.date.0 + me.0 as i32) % 3 != 0 { return vec![]; }
         pick(w, ctx, me, options, Purse { capital: c.politics.capital, covert: c.services.points, most: 2 }).into_iter().map(|x| x.0).collect()
     }

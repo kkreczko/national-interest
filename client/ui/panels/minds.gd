@@ -1,0 +1,84 @@
+extends PanelBase
+
+const BY := ["", "model", "rules"]
+const KINDS := ["", "state", "cabinet", "bank"]
+
+func title() -> String:
+	return Kit.t("panel.minds")
+
+func fill(_t: String) -> void:
+	add(Kit.dim(Kit.t("minds.record.about"), 15))
+	var whom: Variant = args.get("country")
+	add(Kit.flow([_pick("by", BY), _pick("kind", KINDS)], 8))
+	if whom != null:
+		add(Kit.row([Kit.wide(Panels.country(int(whom))), Kit.button(Kit.t("minds.record.everyone"), func() -> void:
+			args.erase("country")
+			reload())]))
+	var r: Variant = await get_data("minds.record", {"country": whom, "by": args.get("by", ""), "kind": args.get("kind", "")})
+	if r == null:
+		return
+	if r.counts.is_empty():
+		add(Kit.para(Kit.t("minds.record.none"), 16, Look.TEXT_DIM))
+	else:
+		var parts: Array = []
+		for k in ["model", "off", "budget", "silent", "invalid"]:
+			if r.counts.has(k):
+				parts.append(Kit.t("minds.count.%s" % k, {"n": I18n.num(r.counts[k], 0)}))
+		parts.append(Kit.t("minds.count.differs", {"n": I18n.num(r.differs, 0)}))
+		if r.lost > 0:
+			parts.append(Kit.t("minds.count.lost", {"n": I18n.num(r.lost, 0)}))
+		add(Cards.skip(Kit.dim(" · ".join(parts), 14)))
+	var last := -1
+	for d in r.list:
+		if int(d.date) != last:
+			last = int(d.date)
+			section(I18n.date(last))
+		add(_decision(d))
+	add(Kit.button(Kit.t("minds.to_setup"), func() -> void: Game.open_panel.emit("settings", {"tab": "minds"})))
+
+func _pick(key: String, all: Array) -> Control:
+	var o := OptionButton.new()
+	for x in all:
+		o.add_item(Kit.t("minds.filter.%s.%s" % [key, x if x != "" else "all"]))
+	o.select(maxi(all.find(args.get(key, "")), 0))
+	o.item_selected.connect(func(i: int) -> void:
+		args[key] = all[i]
+		reload())
+	return Cards.skip(o)
+
+func _decision(d: Dictionary) -> Control:
+	var c := Kit.col(6)
+	var post: String = d.field_name if str(d.field_name) != "" else Kit.t("minds.kind.%s.one" % d.kind)
+	c.add_child(Kit.row([Kit.wide(Panels.country(int(d.country))), Kit.text(post, 15, Look.TEXT_DIM, Look.caps)]))
+	if not str(d.actor).begins_with("country:"):
+		c.add_child(Kit.entity(d.actor, d.actor_name, 15))
+	var model: bool = d.by == "model"
+	c.add_child(Kit.text(Kit.t("minds.by.model", {"id": d.provider}) if model else Kit.t("minds.by.%s" % d.by), 14, Look.GREEN if model else Look.AMBER, Look.ui_bold))
+	if not d.open:
+		c.add_child(Kit.dim(Kit.t("minds.hidden")))
+		return Kit.card(c)
+	if str(d.get("line", "")) != "":
+		c.add_child(Kit.para("„%s”" % d.line if I18n.lang == "pl" else "“%s”" % d.line, 15, Look.TEXT, Look.serif_italic))
+	if not model and str(d.note) != "":
+		c.add_child(Kit.dim(I18n.error(d.note), 13))
+	_moves(c, d.chosen, true)
+	if model and d.differs:
+		c.add_child(Kit.line())
+		c.add_child(Kit.dim(Kit.t("minds.instead"), 14))
+		_moves(c, d.rules, false)
+	elif model:
+		c.add_child(Kit.dim(Kit.t("minds.same"), 14))
+	return Kit.card(c)
+
+func _moves(c: Control, list: Array, full: bool) -> void:
+	if list.is_empty():
+		c.add_child(Kit.para(Kit.t("minds.nothing"), 15, Look.TEXT if full else Look.TEXT_DIM))
+	for m in list:
+		var words: String = m.text if str(m.act) == "" else "%s: %s" % [m.act, m.text]
+		c.add_child(Kit.para("– " + words, 15, Look.TEXT if full else Look.TEXT_DIM))
+		for x in m.details:
+			c.add_child(Kit.dim("   " + str(x), 14))
+		if full and str(m.reason) != "":
+			c.add_child(Kit.para(m.reason, 14, Look.TEXT_DIM, Look.serif_italic))
+		if m.refused != null:
+			c.add_child(Kit.para(Kit.t("minds.refused", {"why": I18n.error(m.refused)}), 14, Look.AMBER))

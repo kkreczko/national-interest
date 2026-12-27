@@ -60,25 +60,25 @@ impl Q<'_> {
         out
     }
     pub fn deed(&self, d: &Errand) -> Value {
-        json!({"id": d.id, "date": d.date, "field": d.field, "field_name": self.t(&format!("cabinet.field.{}", d.field)), "who": self.person(d.who), "action": d.action, "title": self.t(&format!("action.{}", d.action)), "text": self.line(&d.key, &d.args), "details": self.details(&d.action, &d.params), "reasons": self.reasons(&d.value), "cost": d.cost, "by": d.by, "by_name": self.t(&format!("cabinet.by.{}", d.by))})
+        json!({"id": d.id, "date": d.date, "field": d.field, "field_name": self.t(&format!("cabinet.field.{}", d.field)), "who": self.person(d.who), "action": d.action, "title": self.t(&format!("action.{}", d.action)), "text": self.line(&d.key, &d.args), "details": self.details(&d.action, &d.params), "reasons": self.reasons(&d.value), "cost": d.cost, "by": d.by, "by_name": self.t(&format!("cabinet.by.{}", d.by)), "said": d.params["_reason"]})
     }
     pub fn matter(&self, m: &Referral) -> Value {
         let live = self.ctx.systems.iter().find(|s| m.action.split('.').next() == Some(s.id())).map(|s| s.preview(self.w, self.ctx, &Command::new(self.c, Source::Player, &m.action, m.params.clone())));
         let (cost, odds, bar) = match &live { Some(Ok(p)) => (p.cost, p.success, None), Some(Err(e)) => (m.cost, None, Some(e.clone())), None => (m.cost, None, None) };
         json!({
             "id": m.id, "kind": m.kind, "field": m.field, "field_name": self.t(&format!("cabinet.field.{}", m.field)), "who": self.person(m.who), "made": m.made, "due": m.due, "left": m.due.months_since(self.w.date).max(0),
-            "action": m.action, "params": m.params, "title": self.t(&format!("action.{}", m.action)), "text": self.line(&m.key, &m.args), "details": self.details(&m.action, &m.params), "reasons": self.reasons(&m.value), "effects": self.effects(&m.params, live.as_ref().and_then(|p| p.as_ref().ok())),
+            "action": m.action, "params": m.params, "said": m.params["_reason"], "title": self.t(&format!("action.{}", m.action)), "text": self.line(&m.key, &m.args), "details": self.details(&m.action, &m.params), "reasons": self.reasons(&m.value), "effects": self.effects(&m.params, live.as_ref().and_then(|p| p.as_ref().ok())),
             "why": m.why.iter().map(|k| json!({"id": k, "text": self.t(&format!("cabinet.why.{k}"))})).collect::<Vec<_>>(), "cost": cost, "success": odds, "blocked": bar, "grave": m.grave,
             "default": if m.go { "go" } else { "drop" }, "default_text": self.t(if m.go { "cabinet.default.go" } else { "cabinet.default.drop" }), "state": m.state, "state_name": self.t(&format!("cabinet.state.{}", serde_json::to_value(m.state).ok().and_then(|x| x.as_str().map(String::from)).unwrap_or_default())), "closed": m.closed,
         })
     }
-    fn mood(&self, s: f64) -> &'static str { if s > minds::RELIEF { "breaking" } else if s > minds::PRESS { "angry" } else if s > minds::WARN { "uneasy" } else { "calm" } }
+    pub fn mood(&self, s: f64) -> &'static str { if s > minds::RELIEF { "breaking" } else if s > minds::PRESS { "angry" } else if s > minds::WARN { "uneasy" } else { "calm" } }
     fn setting(&self, p: &Pin) -> String {
         let data = self.ctx.data;
         if let Some(i) = p.lever.strip_prefix("policy:").and_then(|k| data.find_policy(k)) { return ni_politics::laws::format_value(data, self.lang, &data.policies[i.i()], self.co().enacted(data, i)); }
         self.t(&format!("action.{}", p.action))
     }
-    fn order(&self, o: &StandingOrder) -> Value {
+    pub fn order(&self, o: &StandingOrder) -> Value {
         let text = if o.preset.is_empty() { format!("{}: {}", self.t(&format!("cabinet.bound.{}", o.bound.id())), lever_name(self.w, self.ctx.data, self.lang, &o.lever)) } else { self.t(&format!("cabinet.order.{}", o.preset)) };
         let share = matches!(o.bound, Bound::Floor | Bound::Ceiling);
         json!({"id": o.id, "preset": o.preset, "lever": o.lever, "bound": o.bound, "value": o.value, "text": if share { text.replace("{value}", &pct(o.value, self.lang)) } else { text }, "since": o.since})

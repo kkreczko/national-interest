@@ -1,13 +1,13 @@
 extends PanelBase
 
-const TASKS := ["talk", "press", "law", "nation", "scenario"]
+const TASKS := ["talk", "press", "law", "nation", "cabinet", "bank", "scenario"]
 var _info := {}
 
 func title() -> String:
 	return Kit.t("panel.settings")
 
 func tabs() -> Array:
-	return ["game", "sound", "audition", "models", "local"]
+	return ["game", "sound", "audition", "models", "minds", "local"]
 
 func fill(t: String) -> void:
 	match t:
@@ -15,6 +15,7 @@ func fill(t: String) -> void:
 		"sound": add(SoundMixer.new())
 		"audition": add(SoundAudition.new())
 		"models": await _models()
+		"minds": add(MindsSetup.new())
 		"local": await _local()
 
 func _choice(label: String, items: Array, at: int, f: Callable) -> void:

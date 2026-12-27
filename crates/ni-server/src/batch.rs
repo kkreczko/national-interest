@@ -1,4 +1,4 @@
-use crate::{ai, game::*};
+use crate::{game::*, minds};
 use ni_core::prelude::*;
 use std::{collections::BTreeMap, sync::Arc, time::Instant};
 
@@ -12,14 +12,12 @@ fn result(e: &Engine, c: CountryId) -> BTreeMap<String, f64> {
     BTreeMap::from([("gdp_ratio".into(), k.econ.m.gdp_real / first("gdp_real").max(1e-9)), ("population_ratio".into(), k.population() / first("population").max(1e-9)), ("inflation_mean".into(), mean("inflation")), ("unemployment_mean".into(), mean("unemployment")),
         ("approval_mean".into(), mean("approval")), ("stability_mean".into(), mean("stability")), ("debt_to_gdp".into(), k.econ.m.debt / k.econ.m.gdp.max(1e-9)), ("governments".into(), k.politics.past.len() as f64)])
 }
-pub fn run(data: Arc<GameData>, seed: u64, years: u32, check: bool, llm: Option<(&ni_llm::Hub, &[CountryId])>, mut progress: impl FnMut(&Engine)) -> Engine {
+pub fn run(data: Arc<GameData>, seed: u64, years: u32, check: bool, llm: Option<(&dyn ni_llm::Answers, &[CountryId])>, mut progress: impl FnMut(&Engine)) -> Engine {
     let mut e = crate::new_engine(data, seed, "pl");
     e.paranoid = check;
     for _ in 0..years * 12 {
         let mut fallback = vec![];
-        if let Some((hub, cs)) = llm { for c in cs { if (e.world.date.0 + c.0 as i32) % 3 == 0 {
-            match ai::decide_now(hub, &e, *c, "") { Ok(cmds) => for cmd in cmds { let _ = e.execute(cmd); }, Err(_) => fallback.push(*c) }
-        } } }
+        if let Some((by, cs)) = llm { fallback = minds::month(&mut e, by, cs); }
         e.step_month(&fallback);
         progress(&e);
     }
@@ -31,7 +29,7 @@ pub fn report(data: &Arc<GameData>, o: &Options, hub: Option<&ni_llm::Hub>) -> R
     for seed in &o.seeds {
         for with_model in if ids.is_empty() { vec![false] } else { vec![false, true] } {
             let t = Instant::now();
-            let e = run(data.clone(), *seed, o.years, o.check, hub.filter(|_| with_model).map(|h| (h, &ids[..])), |_| {});
+            let e = run(data.clone(), *seed, o.years, o.check, hub.filter(|_| with_model).map(|h| (h as &dyn ni_llm::Answers, &ids[..])), |_| {});
             let which: Vec<CountryId> = if ids.is_empty() { e.world.countries.iter().filter(|c| c.full()).map(|c| c.id).collect() } else { ids.clone() };
             runs.push(json!({"seed": seed, "variant": if with_model { "llm" } else { "algorithm" }, "seconds": t.elapsed().as_secs_f64(), "wars": e.world.wars.len(), "events": e.world.events.len(),
                 "countries": which.iter().map(|c| (e.world.country(*c).iso3.clone(), json!(result(&e, *c)))).collect::<BTreeMap<_, _>>()}));

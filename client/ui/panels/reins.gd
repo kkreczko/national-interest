@@ -174,6 +174,8 @@ static func report(p: PanelBase) -> void:
 			c.add_child(Cards.attach(weighing(d.reasons), "cabinet_deed/%d" % int(d.id)))
 			if d.by != "holder":
 				c.add_child(Kit.dim(first(d.by_name), 13))
+			if d.get("said") != null and str(d.said) != "":
+				c.add_child(Kit.para(d.said, 14, Look.TEXT_DIM, Look.serif_italic))
 			c.add_child(_cost(d))
 		for x in f.protests:
 			c.add_child(Kit.line())

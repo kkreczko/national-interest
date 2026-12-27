@@ -1,0 +1,43 @@
+{
+  "every": { "state": 3, "cabinet": 3, "bank": 2 },
+  "every_choices": [1, 2, 3, 6, 12],
+  "moves": { "state": 4, "cabinet": 1, "bank": 1 },
+  "options": { "state": 40, "cabinet": 12 },
+  "patience_seconds": 90,
+  "workers": 6,
+  "kept": 4000,
+  "words": 300,
+  "answer_limit": { "state": 1500, "cabinet": 700, "bank": 700 },
+  "news": { "own": 35, "other": 65, "most": 12, "months": 3, "past": 5, "refused_months": 12 },
+  "bank": { "steps": [0.0025, 0.005, 0.01], "wide": 0.01, "shares": [0.5, 1.5], "zone": 6 },
+  "cost": { "letters_per_token": 3.0, "answer_tokens": { "state": 2500, "cabinet": 700, "bank": 700 }, "sample": 8, "measured_after": 10 },
+  "sources": {
+    "estimate": {
+      "every.state": "months between two questions; the value the game had in code before this file",
+      "every.cabinet": "months; each of the thirteen posts has its own month, so about four ministers are asked a month",
+      "every.bank": "months; rate-setting committees meet about eight times a year, from general knowledge, no source read",
+      "every_choices": "months offered in the settings",
+      "moves": "most moves in one answer; four for a state is the value the game had in code",
+      "options": "strongest candidates shown; forty for a state is the value the game had in code",
+      "patience_seconds": "longest wait for the answers of one month; the value the game had in code",
+      "workers": "questions sent at the same time",
+      "kept": "decisions kept in the record of a save",
+      "words": "longest reason kept, in letters",
+      "answer_limit": "longest answer asked for, in tokens; fifteen hundred for a state is the value the game had in code",
+      "news.own": "least importance of an event about the own state that reaches a minister or a bank; the value the report of a state had in code",
+      "news.other": "the same for an event elsewhere",
+      "news.most": "events in one report",
+      "news.months": "how far back they reach",
+      "news.past": "last deeds of the post and last refusals of the leader shown to a minister",
+      "news.refused_months": "how long a refusal is remembered",
+      "bank.steps": "usual steps of a policy rate, from general knowledge",
+      "bank.wide": "a move of the staff's proposal above which parts and multiples of it are offered as well",
+      "bank.shares": "those parts and multiples",
+      "bank.zone": "members of a currency union shown one by one",
+      "cost.letters_per_token": "Polish and English mixed with JSON; no tokenizer was run",
+      "cost.answer_tokens": "with the hidden reasoning of the model; replaced by the measured mean after a few answers",
+      "cost.sample": "questions built to measure their size",
+      "cost.measured_after": "answers after which the measured mean is used"
+    }
+  }
+}

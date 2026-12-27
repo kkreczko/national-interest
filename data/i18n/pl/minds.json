@@ -1,0 +1,8 @@
+{
+ "minds.rate.staff": "Iść drogą zaproponowaną przez służby banku: {rate}% za miesiąc, dalej zależnie od warunków",
+ "minds.rate.hold": "Pozostawić stopę na poziomie {rate}% do następnego posiedzenia",
+ "minds.rate.raise": "Podnieść stopę do {rate}% i utrzymać ją do następnego posiedzenia",
+ "minds.rate.cut": "Obniżyć stopę do {rate}% i utrzymać ją do następnego posiedzenia",
+ "why.rate_vote": "własna decyzja banku, inna niż propozycja jego służb",
+ "cabinet.by.model": "decyzja ministra, podjęta przez model językowy"
+}

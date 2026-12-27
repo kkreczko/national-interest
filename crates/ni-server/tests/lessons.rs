@@ -151,7 +151,7 @@ fn branches_counted_early_are_not_counted_again() {
     let step = |v: Value| lab::Step { action: "economy.print_money".into(), params: v, after: 0, country: Some("JPN".into()) };
     let branch = |name: &str, steps: Vec<lab::Step>| lab::Branch { name: name.into(), steps, ..Default::default() };
     let plan = |branches: Vec<lab::Branch>| lab::Plan { name: "p".into(), years: 1, runs: 1, branches, ..Default::default() };
-    let run = |branch: usize, seconds: f64| lab::Run { branch, seed: 1, series: Default::default(), events: vec![], refused: vec![], seconds };
+    let run = |branch: usize, seconds: f64| lab::Run { branch, seed: 1, series: Default::default(), events: vec![], refused: vec![], decisions: vec![], seconds };
     let report = |plan: lab::Plan, runs: Vec<lab::Run>| lab::Report { plan, start: 0, months: 12, runs, cancelled: false };
     let early = report(plan(vec![branch("nothing", vec![]), branch("twelve", vec![step(json!({"amount": 0.2, "months": 12}))]), branch("small", vec![step(json!({"amount": 0.1}))])]), vec![run(0, 10.0), run(1, 11.0), run(2, 12.0)]);
     let usual = plan(vec![branch("nothing", vec![]), branch("mine", vec![step(json!({"amount": 0.2, "months": 12.0}))]), branch("small", vec![step(json!({"amount": 0.1}))])]);

@@ -32,7 +32,7 @@ pub struct Title { pub pl: String, pub en: String }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Happening { pub key: String, pub date: i32, pub title: Title, pub importance: f64, pub countries: Vec<String> }
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Run { pub branch: usize, pub seed: u64, pub series: Series, pub events: Vec<Happening>, pub refused: Vec<String>, pub seconds: f64 }
+pub struct Run { pub branch: usize, pub seed: u64, pub series: Series, pub events: Vec<Happening>, pub refused: Vec<String>, #[serde(default, skip_serializing_if = "Vec::is_empty")] pub decisions: Vec<Value>, pub seconds: f64 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Report { pub plan: Plan, pub start: i32, pub months: u32, pub runs: Vec<Run>, pub cancelled: bool }
 
@@ -151,9 +151,9 @@ fn record(e: &Engine, follow: &[CountryId], watch: &[String], meter: &mut Meter,
         out.entry(CURRENCIES.into()).or_default().entry(id.clone()).or_default().push(v.1);
     }
 }
-fn run(mut e: Engine, mut story: Option<Running>, mut refused: Vec<String>, p: &Plan, branch: usize, wait: &impl Fn() -> bool, tick: &impl Fn(u32)) -> Result<Option<Run>, String> {
+fn run(mut e: Engine, mut story: Option<Running>, mut refused: Vec<String>, by: Option<&dyn ni_llm::Answers>, p: &Plan, branch: usize, wait: &impl Fn() -> bool, tick: &impl Fn(u32)) -> Result<Option<Run>, String> {
     let t = Instant::now();
-    for c in &mut e.world.countries { if matches!(c.controller, Controller::Player { .. }) { c.controller = Controller::Algorithm; } }
+    if by.is_none() { for c in &mut e.world.countries { if matches!(c.controller, Controller::Player { .. }) { c.controller = Controller::Algorithm; } } }
     let follow: Vec<CountryId> = p.countries.iter().filter_map(|k| e.data.find_country(k)).collect();
     let from = if story.is_some() { 0 } else { e.world.events.len() };
     let mut series = Series::new();
@@ -161,7 +161,8 @@ fn run(mut e: Engine, mut story: Option<Running>, mut refused: Vec<String>, p: &
     for m in 0..p.years * 12 {
         for s in p.branches[branch].steps.iter().filter(|s| s.after == m) { if let Err(x) = perform(&mut e, s) { refused.push(format!("{}: {x}", s.action)); } }
         record(&e, &follow, &p.watch, &mut meter, &mut series);
-        while !e.step(&[]) { if !wait() { return Ok(None); } }
+        let idle = by.map(|a| crate::minds::month(&mut e, a, &[])).unwrap_or_default();
+        while !e.step(&idle) { if !wait() { return Ok(None); } }
         if let Some(x) = &mut story { for told in scenario::tick(&mut e, x) { for s in told["steps"].as_array().into_iter().flatten() { if let Some(why) = s["error"].as_str() { refused.push(format!("{}: {why}", s["step"]["do"].as_str().unwrap_or("scenario"))); } } } }
         if !wait() { return Ok(None); }
         tick(m + 1);
@@ -169,7 +170,8 @@ fn run(mut e: Engine, mut story: Option<Running>, mut refused: Vec<String>, p: &
     record(&e, &follow, &p.watch, &mut meter, &mut series);
     let w = &e.world;
     let events = w.events[from.min(w.events.len())..].iter().filter(|x| x.importance >= LOUD && x.key != "god.deed").map(|x| Happening { key: x.key.clone(), date: x.date.0, title: { let say = |l: &str| w.render_linked(&e.data, l, &format!("event.{}.title", x.key), &x.args); Title { pl: say("pl"), en: say("en") } }, importance: x.importance, countries: x.countries.iter().map(|c| e.data.countries[c.i()].iso3.clone()).collect() }).collect();
-    Ok(Some(Run { branch, seed: w.seed, series, events, refused, seconds: t.elapsed().as_secs_f64() }))
+    let decisions = w.minds.record.iter().map(|d| crate::minds::view::plain(&e, d)).collect();
+    Ok(Some(Run { branch, seed: w.seed, series, events, refused, decisions, seconds: t.elapsed().as_secs_f64() }))
 }
 fn stats(v: &[f64]) -> (f64, f64) {
     let n = v.len().max(1) as f64;
@@ -237,15 +239,16 @@ pub fn csv(r: &Report) -> String {
     s
 }
 pub fn again(n: u32) -> u64 { u64::from(n) * 0x9E37_79B9 + 17 }
-fn sweep(p: &Plan, start: Date, make: impl Fn(usize, u32) -> Result<(Engine, Option<Running>, Vec<String>), String>, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> {
+type Made<'a> = Result<(Engine, Option<Running>, Vec<String>, Option<&'a dyn ni_llm::Answers>), String>;
+fn sweep<'a>(p: &Plan, start: Date, make: impl Fn(usize, u32) -> Made<'a>, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> {
     let months = p.years * 12;
     let total = months * p.runs * p.branches.len() as u32;
     let mut runs = vec![];
     let mut cancelled = false;
     'all: for n in 0..p.runs { for b in 0..p.branches.len() {
         let before = runs.len() as u32 * months;
-        let (e, story, refused) = make(b, n)?;
-        match run(e, story, refused, p, b, &wait, &|m| tell(before + m, total, b))? { Some(x) => runs.push(x), None => { cancelled = true; break 'all; } }
+        let (e, story, refused, by) = make(b, n)?;
+        match run(e, story, refused, by, p, b, &wait, &|m| tell(before + m, total, b))? { Some(x) => runs.push(x), None => { cancelled = true; break 'all; } }
     } }
     Ok(Report { plan: p.clone(), start: start.0, months, runs, cancelled })
 }
@@ -254,7 +257,7 @@ pub fn execute(data: Arc<GameData>, packed: &[u8], start: Date, p: &Plan, wait: 
         let (systems, brain) = crate::chosen(&p.awake)?;
         let mut e = Engine::load(data.clone(), systems, brain, packed)?;
         if n > 0 { e.world.seed = again(n); }
-        Ok((e, None, vec![]))
+        Ok((e, None, vec![], None))
     };
     sweep(p, start, make, wait, tell)
 }
@@ -267,13 +270,37 @@ pub fn compare(data: Arc<GameData>, stories: &[Option<Scenario>], p: &Plan, lang
             let mut e = crate::new_engine(data.clone(), seed, lang);
             let mut refused = vec![];
             if p.branches[b].placebo { for k in &p.countries { let Some(c) = data.find_country(k).filter(|c| e.world.country(*c).full()) else { continue }; if let Err(x) = crate::programme::enact(&mut e, c, HOLIDAY) { refused.push(format!("{k}: {x}")); } } }
-            return Ok((e, None, refused));
+            return Ok((e, None, refused, None));
         };
         let (e, r, story) = shelf::trial(data.clone(), s, seed, lang)?;
         let refused = r.steps.iter().filter_map(|v| v.error.as_ref().map(|x| format!("{}: {x}", s.steps[v.index].act.as_deref().unwrap_or("scenario")))).chain(r.problems.iter().map(|x| format!("scenario: {x}"))).collect();
-        Ok((e, Some(story), refused))
+        Ok((e, Some(story), refused, None))
     };
     sweep(p, start, make, wait, tell)
+}
+pub fn answered(data: Arc<GameData>, tape: &crate::minds::Tape, p: &Plan, lang: &str, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> {
+    let script = tape.script()?;
+    let silent = ni_llm::Script::default();
+    let make = |b: usize, n: u32| {
+        let mut e = crate::new_engine(data.clone(), if n == 0 { tape.seed } else { again(n) }, lang);
+        let mut refused = vec![];
+        if !tape.player.is_empty() {
+            let c = data.find_country(&tape.player).ok_or(format!("unknown country {}", tape.player))?;
+            e.execute(control(&data, c, &Controller::Player { player: 0 }))?;
+            e.execute(Command::new(c, Source::System, "cabinet.all", json!({"rein": "run"})))?;
+        }
+        if p.branches[b].placebo { for k in &p.countries { let Some(c) = data.find_country(k).filter(|c| e.world.country(*c).full()) else { continue }; if let Err(x) = crate::programme::enact(&mut e, c, HOLIDAY) { refused.push(format!("{k}: {x}")); } } }
+        let by: &dyn ni_llm::Answers = if b == ANSWERS { tape.apply(&mut e)?; &script } else { &silent };
+        Ok((e, None, refused, Some(by)))
+    };
+    sweep(p, Date::new(data.start, 1), make, wait, tell)
+}
+pub const ANSWERS: usize = 2;
+pub fn minds_plan(tape: &crate::minds::Tape) -> Plan {
+    let mut countries: Vec<String> = vec![];
+    for k in std::iter::once(&tape.player).filter(|k| !k.is_empty()).chain(tape.lines.iter().map(|l| &l.country)) { if !countries.contains(k) && countries.len() < 12 { countries.push(k.clone()); } }
+    let branch = |name: &str, placebo: bool| Branch { name: name.into(), placebo, ..Default::default() };
+    Plan { name: "minds".into(), runs: 1, countries, branches: vec![branch("the rules alone", false), branch("placebo", true), branch("the recorded answers", false)], start: Some(tape.start), seed: Some(tape.seed), ..Default::default() }
 }
 pub fn family(data: &GameData, id: &str, wanted: Option<&[String]>, lang: &str) -> Result<(Plan, Vec<Option<Scenario>>), String> {
     let f = shelf::families(data).into_iter().find(|f| f.id == id).ok_or("there is no such family of scenarios")?;

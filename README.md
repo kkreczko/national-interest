@@ -295,6 +295,16 @@ The game works without a model. A model adds conversations in your own words, be
 
 In the settings you choose a provider (Anthropic, OpenAI, DeepSeek and others compatible with OpenAI) and enter a key, or you use a model that runs on your own computer. Keys are stored in the user's settings directory, never in saved games.
 
+### Models in decisions
+
+By default the rules of the simulation run every state, minister and central bank. In the settings of a running game, tab "Models in decisions", you can hand some of these decisions to a model:
+
+- **who**: governments of other states, your own ministers (only the fields you leave to them), central banks;
+- **which other states**: none, those the game models in full, your neighbours, or all;
+- **how often** each of them is asked, from every month to once a year.
+
+A model never invents a move. It gets a report with what that actor would know and a list of moves the rules allow, and picks from the list with one sentence of reason. When it does not answer, answers wrongly or the monthly spending limit is used up, the rules decide. The tab shows how many questions a game month will take and what they will cost before you switch it on, and "Who decided" lists every such decision, with the reason and with what the rules would have chosen. The setting is saved with the game.
+
 ### A model on your own computer
 
 1. Download a [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) release for your system (for NVIDIA and AMD cards the Vulkan build is enough) and unpack it into `~/.config/national-interest/local/runtime/`, or add `llama-server` to the system path. Another location can be given with the `NI_LLAMA_SERVER` variable.

@@ -125,6 +125,12 @@
 - `NI_DRAFT` also takes the absolute path of a scenario file. `NI_PREMISE='What if…' NI_ONLY='premise//click=Draft the scenario' NI_WAIT=45` drafts one with the model set up in `NI_CONFIG`. `NI_ONLY='step//kind=power,step//kind=action,step//kind=law,moment//index=0'` shows the forms.
 - Trial: the scene `dev/scenario.tscn` (works with `--headless`) records a power and a decision, saves, checks and shares the draft, takes a code and a dropped file, and refuses a file of a newer format. It prints `wrong: 0` when all is well. Set `NI_CONFIG` to a folder of your own first.
 
+## Models in decisions
+
+- `ui/minds/setup.gd` (`MindsSetup`) is the tab "Models in decisions" of the settings: every change goes to `minds.set` at once and is followed by a new `minds.estimate`, which is asked as if the master switch were on. `ui/panels/minds.gd` is the panel "Who decided" (`Game.open_panel.emit("minds", {"country": id})`, without `country` for everyone), opened from that tab and from the panel of a state. A decision of another government shows only who took it.
+- Texts: `i18n/{pl,en}/minds.json`, errors `i18n/errors/minds.json`.
+- Screenshots: `NI_ONLY=settings/minds,minds` with the scene `dev/shots.tscn`.
+
 ## Lessons
 
 - `ui/lesson/list.gd` (`LessonList`) is the page Lessons of the main menu. `ui/lesson/view.gd` covers the whole screen while a lesson is open: the narrator and the decision on the left, figures and comparisons on the right. The decision is made in the ordinary `ActionForm`, filled in with `suggest`.

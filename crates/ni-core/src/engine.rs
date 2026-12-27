@@ -11,6 +11,7 @@ pub struct Idle;
 impl Brain for Idle { fn choose(&self, _: &World, _: &Ctx, _: CountryId, _: Vec<Candidate>) -> Vec<Command> { vec![] } }
 
 const FALLBACK: &str = "engine.fallback";
+const VERDICT: &str = "engine.verdict";
 pub const SAVE_VERSION: u32 = 1;
 #[derive(Serialize, Deserialize)]
 pub struct Save { pub version: u32, pub world: World, pub log: Vec<(Date, Command)> }
@@ -70,7 +71,7 @@ impl Engine {
         let p = self.preview(&cmd)?;
         if let Some(r) = self.editor_apply(&cmd) {
             if r.is_ok() {
-                self.world.settings.edited |= cmd.action != "editor.control";
+                self.world.settings.edited |= !Self::OPEN_ACTIONS.contains(&cmd.action.as_str());
                 let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
                 for s in &self.systems { s.on_command(&mut self.world, &ctx, &cmd); }
                 self.log.push((self.world.date, cmd));
@@ -107,6 +108,16 @@ impl Engine {
         let actors: Vec<CountryId> = self.world.countries.iter().filter(|c| c.alive() && (c.controller == Controller::Algorithm || llm_fallback.contains(&c.id) || self.brain.governs(c))).map(|c| c.id).collect();
         let plans: Vec<Vec<Command>> = actors.par_iter().map(|a| self.brain.choose(&self.world, &self.ctx(), *a, self.candidates(*a))).collect();
         for cmd in plans.into_iter().flatten() { let _ = self.execute(cmd); }
+        self.world.minds.taken.clear();
+    }
+    pub fn would(&self, actor: CountryId, options: Vec<Candidate>) -> Vec<Command> { self.brain.choose(&self.world, &self.ctx(), actor, options) }
+    pub fn file(&mut self, d: Decision) {
+        self.log.push((self.world.date, Command::new(d.country, Source::System, VERDICT, json!(d))));
+        self.keep(d);
+    }
+    fn keep(&mut self, d: Decision) {
+        let (every, kept) = (self.world.settings.minds.every(&self.data, d.kind), MindRules::of(&self.data).kept);
+        self.world.minds.file(d, every, kept);
     }
     pub fn candidates(&self, actor: CountryId) -> Vec<Candidate> { self.systems.iter().flat_map(|s| s.candidates(&self.world, &self.ctx(), actor)).collect() }
     pub fn step(&mut self, llm_fallback: &[CountryId]) -> bool {
@@ -151,7 +162,7 @@ impl Engine {
         while e.world.date < until {
             let mut fallback = vec![];
             while let Some((_, cmd)) = it.next_if(|(d, _)| *d == e.world.date) {
-                if cmd.action == FALLBACK { fallback.push(cmd.actor); } else { e.execute(cmd.clone()).map_err(|x| format!("replay {}: {x}", cmd.action))?; }
+                if cmd.action == FALLBACK { fallback.push(cmd.actor); } else if cmd.action == VERDICT { e.keep(serde_json::from_value(cmd.params.clone()).map_err(|x| format!("replay {VERDICT}: {x}"))?); } else { e.execute(cmd.clone()).map_err(|x| format!("replay {}: {x}", cmd.action))?; }
             }
             e.step_month(&fallback);
         }
@@ -184,10 +195,11 @@ impl Engine {
         self.systems.iter().filter(|s| s.id() == sys).find_map(|s| s.query(&self.world, &self.ctx(), viewer, m, params)).unwrap_or_else(|| Err(format!("unknown method {method}")))
     }
 
-    pub const EDITOR_ACTIONS: [&'static str; 5] = ["editor.set", "editor.money", "editor.control", "editor.border", "editor.settle"];
+    pub const EDITOR_ACTIONS: [&'static str; 6] = ["editor.set", "editor.money", "editor.control", "editor.border", "editor.settle", "editor.minds"];
+    const OPEN_ACTIONS: [&'static str; 2] = ["editor.control", "editor.minds"];
     fn editor_preview(&self, cmd: &Command) -> Option<Result<Preview, String>> {
         if !Self::EDITOR_ACTIONS.contains(&cmd.action.as_str()) { return None; }
-        Some(if cmd.source == Source::Editor || cmd.action == "editor.control" { Ok(Preview::default()) } else { Err("only in editor mode".into()) })
+        Some(if cmd.source == Source::Editor || Self::OPEN_ACTIONS.contains(&cmd.action.as_str()) { Ok(Preview::default()) } else { Err("only in editor mode".into()) })
     }
     fn editor_apply(&mut self, cmd: &Command) -> Option<Result<Outcome, String>> {
         let run = |e: &mut Self| -> Result<Outcome, String> {
@@ -198,6 +210,10 @@ impl Engine {
                     let (acc, amt) = (crate::ledger::Acc(cmd.num("account")? as u32), cmd.num("amount")?);
                     let l = &mut e.world.country_mut(c).econ.ledger;
                     if amt >= 0.0 { l.issue(acc, amt, crate::ledger::Flow::Other); } else { l.retire(acc, -amt, crate::ledger::Flow::Other); }
+                }
+                "editor.minds" => {
+                    e.world.settings.minds = serde_json::from_value(cmd.params["settings"].clone()).map_err(|x| x.to_string())?;
+                    e.world.minds.release();
                 }
                 "editor.settle" => {
                     let now = e.world.date;

@@ -57,6 +57,7 @@ func _overview() -> void:
 				add(Cards.attach(Kit.row([Kit.wide(Kit.text(x.name)), Kit.number("%s (%s–%s)" % [f.call(x.value), f.call(x.low), f.call(x.high)]), Kit.bar(x.confidence, Look.AMBER, 8, 50)]), k if k in ["coup_risk", "approval", "stability", "legitimacy"] else "", "country:%d" % _id()))
 	add(Kit.flow([
 		Kit.button(Kit.t("panel.people"), func() -> void: Game.open_panel.emit("people", {"country": _id()})),
+		Kit.button(Kit.t("panel.minds"), func() -> void: Game.open_panel.emit("minds", {"country": _id()})),
 		Kit.button(Kit.t("ui.take_control"), func() -> void: Game.set_focus(_id())) if Game.mode() != "play" else Kit.fill(),
 	], 6))
 

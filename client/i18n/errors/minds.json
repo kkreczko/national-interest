@@ -1,0 +1,70 @@
+[
+ [
+  "tych ustawień nie da się odczytać: {}",
+  "these settings cannot be read: {}"
+ ],
+ [
+  "takiej częstości nie ma do wyboru",
+  "this pace is not offered"
+ ],
+ [
+  "tych odpowiedzi nie da się odczytać: {}",
+  "these answers cannot be read: {}"
+ ],
+ [
+  "nieznany rodzaj uczestnika {}",
+  "unknown kind of actor {}"
+ ],
+ [
+  "ten ruch nie jest już możliwy",
+  "this move is no longer possible"
+ ],
+ [
+  "zbyt wiele spraw czeka już na przywódcę",
+  "too many matters already wait for the leader"
+ ],
+ [
+  "obowiązuje polecenie rządu",
+  "a government order stands"
+ ],
+ [
+  "stanowisko objął ktoś inny",
+  "the post changed hands"
+ ],
+ [
+  "zmienia to tylko gospodarz gry",
+  "only the host changes this"
+ ],
+ [
+  "opcji {} nie ma na liście",
+  "option {} is not on the list"
+ ],
+ [
+  "brak listy wyborów",
+  "no list of choices"
+ ],
+ [
+  "wybór bez numeru",
+  "a choice without a number"
+ ],
+ [
+  "bank nie podał stopy",
+  "the bank did not name a rate"
+ ],
+ [
+  "zapisanego ruchu nie ma na liście",
+  "the recorded move is not on the list"
+ ],
+ [
+  "brak zapisanej odpowiedzi",
+  "no recorded answer"
+ ],
+ [
+  "sieć",
+  "network"
+ ],
+ [
+  "błąd {}",
+  "error {}"
+ ]
+]

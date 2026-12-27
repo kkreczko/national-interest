@@ -1,0 +1,8 @@
+{
+ "minds.rate.staff": "Follow the path proposed by the bank's staff: {rate}% next month, then as conditions change",
+ "minds.rate.hold": "Leave the rate at {rate}% until the next meeting",
+ "minds.rate.raise": "Raise the rate to {rate}% and keep it there until the next meeting",
+ "minds.rate.cut": "Cut the rate to {rate}% and keep it there until the next meeting",
+ "why.rate_vote": "the bank's own decision, away from its staff's proposal",
+ "cabinet.by.model": "the minister's decision, made by a language model"
+}

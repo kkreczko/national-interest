@@ -5,14 +5,14 @@ use std::{fmt, path::PathBuf, sync::Mutex, time::Duration};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub enum LlmError {
-    None, NoKey, BadKey, NoCredit, RateLimited, Timeout, Refused, Budget, Network(String), Http(u16, String), BadOutput(String) }
+    None, NoKey, BadKey, NoCredit, RateLimited, Timeout, Refused, Budget, Network(String), Http(u16, String), BadOutput(String), Recorded(String, String) }
 impl fmt::Display for LlmError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
             Self::None => write!(f, "no model configured"), Self::NoKey => write!(f, "no API key"), Self::BadKey => write!(f, "key rejected"),
             Self::NoCredit => write!(f, "no credit left on the provider account"), Self::RateLimited => write!(f, "too many requests"), Self::Timeout => write!(f, "timed out"),
             Self::Refused => write!(f, "the model refused"), Self::Budget => write!(f, "the monthly spending limit is used up"), Self::Network(e) => write!(f, "network: {e}"),
-            Self::Http(c, e) => write!(f, "error {c}: {e}"), Self::BadOutput(e) => write!(f, "invalid reply: {e}"),
+            Self::Http(c, e) => write!(f, "error {c}: {e}"), Self::BadOutput(e) => write!(f, "invalid reply: {e}"), Self::Recorded(_, e) => write!(f, "{e}"),
         }
     }
 }
@@ -83,6 +83,15 @@ impl Hub {
     }
     pub fn first(&self, task: Task) -> Option<String> { self.order(task).first().map(|p| p.id.clone()) }
     pub fn ready(&self, task: Task) -> bool { !self.order(task).is_empty() }
+    fn spent_out(&self, p: &Provider) -> bool { p.id != LOCAL_ID && self.current_usage().usd >= self.config.lock().unwrap().monthly_limit_usd }
+    pub fn can_pay(&self, task: Task) -> Result<(), LlmError> {
+        let order = self.order(task);
+        if order.is_empty() { Err(LlmError::None) } else if order.iter().all(|p| self.spent_out(p)) { Err(LlmError::Budget) } else { Ok(()) }
+    }
+    pub fn quote(&self, task: Task) -> Option<Provider> { self.order(task).into_iter().next() }
+    pub fn purse(&self) -> (f64, f64) { (self.config.lock().unwrap().monthly_limit_usd, self.current_usage().usd) }
+    pub fn cap_mark(&self) -> String { format!("{} {}", this_month(), self.purse().0) }
+    pub fn mean(&self, task: Task) -> Option<(f64, f64, u64)> { self.current_usage().by_task.get(&task).filter(|t| t.2 > 0).map(|t| (t.0 as f64 / t.2 as f64, t.1 as f64 / t.2 as f64, t.2)) }
 
     pub fn ask(&self, task: Task, prefer: Option<&str>, q: &Request) -> Result<Reply, LlmError> {
         let mut q = q.clone();
@@ -93,12 +102,11 @@ impl Hub {
         if let Some(id) = prefer { order.sort_by_key(|p| p.id != id); }
         let mut last = LlmError::None;
         for p in order {
-            let limit = self.config.lock().unwrap().monthly_limit_usd;
-            if p.id != LOCAL_ID && self.current_usage().usd >= limit { last = LlmError::Budget; continue; }
+            if self.spent_out(&p) { last = LlmError::Budget; continue; }
             for attempt in 0..2 {
                 match self.http.ask(&p, self.store.key(&p.id).as_deref(), q) {
                     Ok(r) => {
-                        self.account(&p, r.tokens_in, r.tokens_out);
+                        self.account(task, &p, r.tokens_in, r.tokens_out);
                         match decode(&r.text, q.schema.as_ref()) {
                             Ok(json) => return Ok(Reply { text: r.text, json, provider: p.id }),
                             Err(e) => last = LlmError::BadOutput(e),
@@ -111,11 +119,13 @@ impl Hub {
         }
         Err(last)
     }
-    fn account(&self, p: &Provider, tin: u64, tout: u64) {
+    fn account(&self, task: Task, p: &Provider, tin: u64, tout: u64) {
         self.current_usage();
         let mut u = self.usage.lock().unwrap();
         u.usd += (tin as f64 * p.price_in + tout as f64 * p.price_out) / 1e6;
         let e = u.by_provider.entry(p.id.clone()).or_default();
+        *e = (e.0 + tin, e.1 + tout, e.2 + 1);
+        let e = u.by_task.entry(task).or_default();
         *e = (e.0 + tin, e.1 + tout, e.2 + 1);
         let _ = self.store.save_usage(&u);
     }

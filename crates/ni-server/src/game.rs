@@ -38,7 +38,7 @@ pub struct Shared {
     pub delay_ms: AtomicU32,
     pub wake: (Mutex<()>, Condvar),
     pub clients: Mutex<BTreeMap<u64, std::sync::mpsc::Sender<Vec<u8>>>>,
-    pub plans: crate::ai::Plans,
+    pub plans: crate::minds::Plans,
     pub press: Mutex<BTreeMap<String, Value>>,
     pub report: Mutex<Value>,
     pub lab: crate::lab::Lab,
@@ -111,13 +111,17 @@ impl Shared {
             let c = data.find_country(iso).ok_or(format!("unknown country {iso}"))?;
             if Some(c) != country { engine.execute(control(&data, c, &Controller::Llm { profile: prof.as_str().unwrap_or_default().into() }))?; }
         }
+        let tape: Option<crate::minds::Tape> = p.get("answers").filter(|v| !v.is_null()).map(|v| serde_json::from_value(v.clone())).transpose().map_err(|e| format!("these answers cannot be read: {e}"))?;
+        let script = tape.as_ref().map(|t| t.script()).transpose()?;
+        if let Some(t) = &tape { t.apply(&mut engine)?; }
         let meta = Meta { born: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), name: p["name"].as_str().unwrap_or("Game").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Player").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme, scenario };
         self.install(Game { engine, meta });
+        if let Some(x) = script { self.plans.answered_by(Some(Arc::new(x))); }
         self.with(|g| { self.autosave(g); Ok(self.status(g)) })
     }
     pub fn install(&self, g: Game) {
         self.auto.store(false, Ordering::SeqCst);
-        self.plans.clear();
+        self.plans.answered_by(None);
         self.press.lock().unwrap().clear();
         *self.write() = Some(g);
         self.push("game", Value::Null);

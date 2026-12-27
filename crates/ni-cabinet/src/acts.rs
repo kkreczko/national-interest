@@ -99,7 +99,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if x.cur.pact > 0 { return Err("the stabilisation programme is already running".into()); }
             return Ok(Preview { cost: Cost { capital: 4.0, ..Default::default() }, ..Default::default() });
         }
-        "cabinet.raise" | "cabinet.object" if own => {}
+        "cabinet.raise" | "cabinet.object" if own || cmd.source == Source::Llm => {}
         "cabinet.hold" if cmd.source == Source::Editor => if held(w, ctx.data, cmd)?.is_empty() { return Err(NOTHING.into()); },
         _ => return Err(format!("unknown action {}", cmd.action)),
     }
@@ -295,7 +295,7 @@ pub fn seen(w: &mut World, ctx: &Ctx, cmd: &Command) {
     if cmd.actor.i() >= w.countries.len() || !w.country(cmd.actor).played() { return; }
     let (c, date) = (cmd.actor, w.date);
     if cmd.action == "nations.answer" && !cmd.flag("accept") { if let Ok(n) = cmd.num("threat") { inbox::settle(&mut w.country_mut(c).politics.cabinet, &format!("threat:{}", n as u32), "no", date); } }
-    if cmd.source == Source::Algorithm {
+    if matches!(cmd.source, Source::Algorithm | Source::Llm) {
         let s = &cmd.params["_case"];
         if s.is_null() { return; }
         let mut params = cmd.params.clone();

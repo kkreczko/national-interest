@@ -4,6 +4,7 @@ pub mod cards;
 pub mod game;
 pub mod lab;
 pub mod lesson;
+pub mod minds;
 pub mod net;
 pub mod probe;
 pub mod programme;

@@ -4,7 +4,7 @@ use ni_core::prelude::*;
 use std::sync::{Arc, atomic::Ordering};
 
 pub fn envelope(id: Value, r: Result<Value, String>) -> Value { match r { Ok(v) => json!({"id": id, "ok": true, "result": v}), Err(e) => json!({"id": id, "ok": false, "error": e}) } }
-pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "llm.test" | "llm.download" | "llm.local" | "game.new" | "game.load" | "game.rewind" | "lesson.open" | "lesson.next" | "lesson.free" | "lesson.result" | "lab.report" | "scenario.check" | "scenario.draft" | "save.read" | "save.write") }
+pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "minds.estimate" | "llm.test" | "llm.download" | "llm.local" | "game.new" | "game.load" | "game.rewind" | "lesson.open" | "lesson.next" | "lesson.free" | "lesson.result" | "lab.report" | "scenario.check" | "scenario.draft" | "save.read" | "save.write") }
 
 fn who(g: &Game, player: u8) -> Result<(&Player, Viewer), String> {
     let p = g.meta.players.iter().find(|p| p.id == player).ok_or("unknown player")?;
@@ -26,7 +26,7 @@ fn command(g: &Game, player: u8, p: &Value) -> Result<Command, String> {
         Mode::Observer => return Err("an observer gives no orders".into()),
     };
     let action = p["action"].as_str().ok_or("no action given")?;
-    if action == "editor.control" && g.meta.mode == Mode::Play { return Err("only in editor mode".into()); }
+    if matches!(action, "editor.control" | "editor.minds") && g.meta.mode == Mode::Play { return Err("only in editor mode".into()); }
     Ok(Command::new(actor, source, action, p.get("params").cloned().unwrap_or(json!({}))))
 }
 
@@ -45,6 +45,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "game.rewind" => s.rewind(text("file")?),
         m if m.starts_with("scenario.") || m.starts_with("save.") => crate::scenario::shelf::handle(s, m, p),
         m if m.starts_with("lesson.") => crate::lesson::handle(s, m, p),
+        m if m.starts_with("minds.") => crate::minds::view::handle(s, |g| Ok(who(g, player)?.1), player == 0, m, p),
         "lab.start" => crate::lab::start(s, p),
         "lab.compare" => crate::lab::start_family(s, p),
         "lab.status" => Ok(crate::lab::status(s)),

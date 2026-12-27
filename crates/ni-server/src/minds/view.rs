@@ -1,0 +1,77 @@
+use super::{Tape, adopt, cost, task};
+use crate::game::{Game, Mode, Shared};
+use ni_core::prelude::*;
+use std::sync::Arc;
+
+fn settings(g: &Game, p: &Value) -> Result<MindSettings, String> {
+    let s: MindSettings = match p.get("settings").filter(|v| !v.is_null()) { Some(v) => serde_json::from_value(v.clone()).map_err(|e| format!("these settings cannot be read: {e}"))?, None => g.engine.world.settings.minds.clone() };
+    let rules = MindRules::of(&g.engine.data);
+    if s.every.values().any(|n| !rules.every_choices.contains(n)) { return Err("this pace is not offered".into()); }
+    Ok(s)
+}
+
+fn info(s: &Shared, g: &Game) -> Value {
+    let (w, d) = (&g.engine.world, &g.engine.data);
+    let now = &w.settings.minds;
+    json!({
+        "settings": now, "reaches": Reach::ALL, "paces": MindRules::of(d).every_choices, "recorded": w.minds.next, "replay": s.plans.taped(),
+        "kinds": MindKind::ALL.iter().map(|k| json!({"kind": k, "every": now.every(d, *k), "ready": s.hub.ready(task(*k))})).collect::<Vec<_>>(),
+        "named": w.countries.iter().filter(|c| matches!(c.controller, Controller::Llm { .. })).map(|c| c.id).collect::<Vec<_>>(),
+    })
+}
+
+fn moves(g: &Game, d: &Decision, list: &[Choice]) -> Value {
+    let (w, data, lang) = (&g.engine.world, &g.engine.data, &g.meta.lang);
+    json!(list.iter().map(|c| {
+        let ops = ni_cabinet::fields::ops_in(&c.params);
+        json!({"act": if d.kind == MindKind::Bank { String::new() } else { data.text(lang, &format!("action.{}", c.action)).to_string() }, "text": w.render(data, lang, &c.key, &c.args), "details": ni_politics::describe_ops(w, data, lang, &ops), "reason": c.reason, "refused": c.refused})
+    }).collect::<Vec<_>>())
+}
+
+pub fn decision(g: &Game, v: Viewer, d: &Decision) -> Value {
+    let (w, data, lang) = (&g.engine.world, &g.engine.data, &g.meta.lang);
+    let mut out = json!({
+        "id": d.id, "date": d.date, "country": d.country, "actor": d.actor, "actor_name": w.name(data, d.actor, lang), "kind": d.kind, "field": d.field, "field_name": if d.field.is_empty() { String::new() } else { data.text(lang, &format!("cabinet.field.{}", d.field)).to_string() },
+        "by": d.by, "provider": d.provider, "differs": d.differs(), "open": v.sees(d.country),
+    });
+    if v.sees(d.country) {
+        out["note"] = json!(d.note);
+        out["line"] = json!(d.line);
+        out["chosen"] = moves(g, d, &d.chosen);
+        out["rules"] = moves(g, d, &d.rules);
+    } else { out["differs"] = Value::Null; }
+    out
+}
+
+fn record(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
+    let w = &g.engine.world;
+    let only = p["country"].as_u64().map(|i| CountryId(i as u16)).or_else(|| p["country"].as_str().and_then(|k| g.engine.data.find_country(k)));
+    let kind = p["kind"].as_str().filter(|k| !k.is_empty());
+    let limit = p["limit"].as_u64().unwrap_or(60).min(400) as usize;
+    let mine = || w.minds.record.iter().filter(|d| only.is_none_or(|c| d.country == c) && kind.is_none_or(|k| d.kind.id() == k));
+    let mut counts = std::collections::BTreeMap::<&str, u32>::new();
+    for d in mine() { *counts.entry(d.by.id()).or_default() += 1; }
+    Ok(json!({"counts": counts, "differs": mine().filter(|d| v.sees(d.country) && d.differs()).count(), "lost": w.minds.lost, "list": mine().rev().filter(|d| p["by"].as_str().is_none_or(|b| b.is_empty() || (b == "model") == (d.by == Decider::Model))).take(limit).map(|d| decision(g, v, d)).collect::<Vec<_>>()}))
+}
+
+pub fn handle(s: &Arc<Shared>, v: impl Fn(&Game) -> Result<Viewer, String>, host: bool, method: &str, p: &Value) -> Result<Value, String> {
+    match method {
+        "minds.info" => s.with(|g| Ok(info(s, g))),
+        "minds.estimate" => s.with(|g| Ok(cost::estimate(&g.engine, &settings(g, p)?, &s.hub))),
+        "minds.record" => s.with(|g| record(g, v(g)?, p)),
+        "minds.set" if !host => Err("only the host changes this".into()),
+        "minds.set" => {
+            let out = s.with_idle(|g| { let to = settings(g, p)?; adopt(&mut g.engine, &to)?; Ok(info(s, g)) })?;
+            s.plans.clear();
+            Ok(out)
+        }
+        "minds.answers" => s.with(|g| if g.meta.mode == Mode::Play { Err("available in observer and editor modes".into()) } else { Ok(json!(Tape::of(&g.engine))) }),
+        _ => Err(format!("unknown method {method}")),
+    }
+}
+
+pub fn plain(e: &Engine, d: &Decision) -> Value {
+    let (w, data) = (&e.world, &e.data);
+    let say = |v: &[Choice]| v.iter().map(|c| w.render(data, "en", &c.key, &c.args) + &c.refused.as_ref().map_or(String::new(), |r| format!(" (refused: {r})"))).collect::<Vec<_>>();
+    json!({"date": format!("{}-{:02}", d.date.year(), d.date.month()), "country": w.country(d.country).iso3, "kind": d.kind, "field": d.field, "by": d.by, "note": d.note, "provider": d.provider, "differs": d.differs(), "chosen": say(&d.chosen), "rules": say(&d.rules), "reasons": d.chosen.iter().map(|c| &c.reason).filter(|r| !r.is_empty()).collect::<Vec<_>>()})
+}

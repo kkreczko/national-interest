@@ -64,7 +64,7 @@ fn a_family_runs_against_the_undisturbed_world() {
 fn only_what_exceeds_the_placebo_counts_as_an_effect() {
     let branch = |placebo| lab::Branch { placebo, ..Default::default() };
     let plan = lab::Plan { years: 1, runs: 3, branches: vec![branch(false), branch(true), branch(false), branch(false), branch(false)], ..Default::default() };
-    let run = |b: usize, seed: u64, v: f64| lab::Run { branch: b, seed, series: [("world".to_string(), [("output".to_string(), vec![100.0, v, v])].into_iter().collect())].into_iter().collect(), events: vec![], refused: vec![], seconds: 0.0 };
+    let run = |b: usize, seed: u64, v: f64| lab::Run { branch: b, seed, series: [("world".to_string(), [("output".to_string(), vec![100.0, v, v])].into_iter().collect())].into_iter().collect(), events: vec![], refused: vec![], decisions: vec![], seconds: 0.0 };
     let runs = [(1, 100.0), (2, 110.0), (3, 95.0)].into_iter().flat_map(|(seed, base)| {
         let odd = if seed == 2 { -1.0 } else { 1.0 };
         [(0, base), (1, base * (1.0 + 0.01 * odd)), (2, base * 0.9), (3, base * (1.0 + 0.1 * odd)), (4, base * 1.02)].into_iter().map(move |(b, v)| (b, seed, v))

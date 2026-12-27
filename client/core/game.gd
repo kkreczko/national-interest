@@ -206,5 +206,8 @@ func _on_push(kind: String, data: Variant) -> void:
 			for x in data:
 				var said: String = I18n.pick(x.note) if x.get("note") is Dictionary else ""
 				notice.emit(said if said != "" else Kit.t("scenario.happened"), false)
+		"minds":
+			if data.budget:
+				notice.emit(Kit.t("minds.budget"), true)
 		"error":
 			notice.emit(I18n.error(str(data)), true)

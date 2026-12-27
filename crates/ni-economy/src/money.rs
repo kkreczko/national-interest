@@ -387,7 +387,8 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
     let slump = goal < z.rate0 && c.econ.m.unemployment > c.econ.x.u_natural + 0.02;
     let pace = |gap: f64| (pace(gap) * if slump { 2.0 } else { 1.0 }).min(0.4);
     let mine = z.rate0 + (goal - z.rate0) * pace(goal - z.rate0);
-    let next = cur.forced.unwrap_or(mine);
+    let vote = if fixed(z.regime) { None } else { w.minds.rate(c.id, w.date) };
+    let next = cur.forced.or(vote).unwrap_or(mine);
     let hold = if broken { 0.0 } else { z.hold };
     if fixed(z.regime) && z.ids.len() > 1 { pool(w, &z.ids); }
     for i in &z.ids {
@@ -412,7 +413,7 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
         x.cur.yields = (x.cur.yields - 1).max(0);
         if served < -1e-4 { x.cur.reasons.push(("why.rate_debt".into(), served)); }
         if x.cur.basis.abs() > 1e-4 { x.cur.reasons.push(("why.rate_habit".into(), x.cur.basis)); }
-        if cur.forced.is_some() { x.cur.reasons.push(("why.rate_order".into(), next - goal)); } else if (next - goal).abs() > 1e-4 { x.cur.reasons.push(("why.rate_pace".into(), next - goal)); }
+        if cur.forced.is_some() { x.cur.reasons.push(("why.rate_order".into(), next - goal)); } else if (next - goal).abs() > 1e-4 { x.cur.reasons.push((if vote.is_some() { "why.rate_vote" } else { "why.rate_pace" }.into(), next - goal)); }
         if x.cur.intervene_left > 0 { x.cur.intervene_left -= 1; if x.cur.intervene_left == 0 { x.cur.intervene = 0.0; } }
     }
     if broken { collapse(w, big, &z.ids, step); }
