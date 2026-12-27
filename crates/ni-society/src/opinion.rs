@@ -69,7 +69,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
     let before = average(c, |g| g.approval);
     let migrants = (c.society.migration.max(0.0) / c.regions.iter().map(|r| r.pop.total()).sum::<f64>().max(1e-9)).min(0.03);
     let ill = ills::burden(c);
-    let felt: [f64; 10] = std::array::from_fn(|k| crate::body::felt(c, k));
+    let felt: [f64; 10] = std::array::from_fn(|k| crate::body::felt(c, k) + crate::hospital::felt(c, ctx.data, k));
     let angry: [f64; 10] = std::array::from_fn(|k| crate::body::anger(c, k));
     let strain = c.society.refuge.strain;
     let local: Vec<[f64; 4]> = c.regions.iter().map(|r| { let f = faith::mood(c, r); [f[0], f[1], f[2], plague::mood(c)] }).collect();
@@ -145,7 +145,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
     let k = *c.society.anchor_trust.get_or_insert([c.society.trust - trust, c.society.cohesion - cohesion]);
     c.society.trust += ((trust + k[0]).clamp(0.0, 1.0) - c.society.trust) / 18.0;
     c.society.cohesion += ((cohesion + k[1]).clamp(0.0, 1.0) - c.society.cohesion) / 24.0;
-    issues(c, p, war);
+    issues(c, ctx.data, p, war);
 }
 fn ctx_date(ctx: &Ctx) -> Date { Date((ctx.tick / WEEKS_PER_MONTH as u64) as i32 - i32::from(ctx.tick % WEEKS_PER_MONTH as u64 == 0 && ctx.tick > 0)) }
 
@@ -153,13 +153,14 @@ fn polarization(c: &Country) -> f64 {
     let mean: Views = std::array::from_fn(|a| average(c, |g| g.views[a]));
     average(c, |g| view_distance(&g.views, &mean))
 }
-fn issues(c: &mut Country, p: &P, war: bool) {
+fn issues(c: &mut Country, d: &GameData, p: &P, war: bool) {
+    let waiting = crate::hospital::issue(c, d);
     let m = &c.econ.m;
     let n = c.regions.len().max(1) as f64;
     let mean = |f: fn(&Region) -> f64| c.regions.iter().map(f).sum::<f64>() / n;
     let mut v: Vec<(String, f64)> = [
         ("prices", 6.0 * (m.inflation - 0.025).max(0.0)), ("jobs", 4.0 * (m.unemployment - 0.045).max(0.0)), ("incomes", 3.0 * (-c.society.drivers.get("why.income").copied().unwrap_or(0.0)).max(0.0) + 0.08),
-        ("health", 1.2 * (0.82 - c.society.health).max(0.0) + 0.06), ("schools", 0.8 * (0.8 - c.society.education).max(0.0)), ("crime", 1.1 * (c.society.crime - 0.18).max(0.0)),
+        ("health", 1.2 * (0.82 - c.society.health).max(0.0) + 0.06 + waiting), ("schools", 0.8 * (0.8 - c.society.education).max(0.0)), ("crime", 1.1 * (c.society.crime - 0.18).max(0.0)),
         ("housing", 0.9 * (1.0 - mean(|r| r.econ.housing)).max(0.0) + 0.04), ("corruption", (0.45 * (0.8 - p.get(c, "anticorruption")).max(0.0) + 1.2 * c.institutions.effect("corruption")).max(0.0)), ("migration", 14.0 * (c.society.migration.max(0.0) / c.population().max(1e-9)) + 0.4 * c.society.foreign_born),
         ("freedom", 0.7 * (0.55 - p.get(c, "press_freedom")).max(0.0) * (1.0 - average(c, |g| g.fear))), ("war", if war { 0.8 } else { 0.0 } + 1.5 * mean(|r| r.damage)), ("inequality", 1.4 * (m.gini - 0.3).max(0.0)), ("energy", 0.8 * (0.9 - mean(|r| r.econ.power)).max(0.0)),
     ].into_iter().map(|(k, x)| (format!("issue.{k}"), x)).collect();

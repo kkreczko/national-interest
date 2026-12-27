@@ -17,6 +17,7 @@ mod interest;
 mod refuge;
 mod prisons;
 pub mod folk;
+mod hospitals;
 pub mod forces;
 pub mod infra;
 mod lanes;
@@ -52,6 +53,7 @@ pub use interest::*;
 pub use refuge::*;
 pub use prisons::*;
 pub use folk::*;
+pub use hospitals::*;
 pub use forces::*;
 pub use infra::*;
 pub use lanes::*;
@@ -160,6 +162,8 @@ pub struct Region {
     pub econ: RegionEcon,
     pub damage: f64,
     pub unrest: f64,
+    #[serde(default)]
+    pub ward: Ward,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
