@@ -4259,6 +4259,64 @@
    "action:politics.inquiry_open"
   ]
  },
+ "births_per_woman": {
+  "kind": "metric",
+  "unit": "number2",
+  "good": 0,
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "-median_age"
+  ],
+  "levers": [
+   "policy:child_benefit",
+   "policy:gender_equality",
+   "policy:spend_education",
+   "policy:abortion_access"
+  ]
+ },
+ "median_age": {
+  "kind": "metric",
+  "unit": "number1",
+  "good": 0,
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "+old_burden"
+  ],
+  "levers": [
+   "policy:child_benefit",
+   "policy:immigration"
+  ]
+ },
+ "old_burden": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "+budget.pensions"
+  ],
+  "levers": [
+   "policy:retirement_age",
+   "policy:immigration"
+  ]
+ },
+ "net_migration": {
+  "kind": "metric",
+  "unit": "people",
+  "good": 0,
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "-median_age"
+  ],
+  "levers": [
+   "policy:immigration",
+   "policy:border_control"
+  ]
+ },
  "life_expectancy": {
   "kind": "metric",
   "unit": "number1",

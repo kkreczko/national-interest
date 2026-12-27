@@ -42,7 +42,7 @@ A list of objects, sorted by `iso3`:
   "shadow": { "share_gdp":0..1, "opiates","cocaine","cannabis","synthetic_drugs","illicit_arms": share of world production, "transit":0..1, "organized_crime":0..1, "cyber_offense":0..1 },
   "estimated": ["field", ...] }
 ```
-Percentage indicators are stored as fractions (0.05, not 5). Governance indicators (corruption … voice) are rescaled from −2.5..2.5 to 0..1, where 1 = best. No `ind` field is empty: a gap = an estimate from the world region and income.
+Percentage indicators are stored as fractions (0.05, not 5). Governance indicators (corruption … voice) are rescaled from −2.5..2.5 to 0..1, where 1 = best. `life_exp`, here and in `data/scenarios/<year>/countries.json`, is written by `tools/build_people.py` from the UN death rates of the start in `data/society/people.json`, so that both agree. No `ind` field is empty: a gap = an estimate from the world region and income.
 
 ## `data/world/regions.json`
 ```
@@ -209,6 +209,15 @@ Figures read by hand from yearbooks, each with `mark` and `source`: offences, st
 
 ### `prison_rules.json`
 Every number that is a choice in the prisons, read by `prison_rules` in `ni-core/src/model/prisons.rs`: how crime answers to inmates (`spared_first`, `spared_reach`, `harm`), sentences (`longer`, `oftener`, `long_*`), return to prison (`caught`, `watched`, `again*`, `jobs`), the courts (`court_*`, `remand_backlog`), deaths (`deaths*`), rulings against the state (`ruling_*`), work (`work_worth`), the share solved (`solved_*`), money and places (`staff_pay`, `keep`, `crew_*`, `place_price`, `build_*`, `close_*`), riots (`strain_*`, `riot_*`), what an amnesty does to opinion (`fear_*`, `glad*`), to votes (`views_*`, `size`) and to the choices of governments (`offer_*`, `agenda`). `sources` marks each key once as `read`, `fitted` or `estimate` and names the source or the yardstick; `crates/ni-society/tests/prisons.rs` fails when a key has no mark. `--example prison_rules -- <seed> [part] [parts]` (ni-society) moves each fitted number and estimate down and up by a third and prints what it does to nine yardsticks.
+
+### `people.json`, `kin.json`, `people_rules.json`
+`people.json` is written by `tools/build_people.py` from the UN's World Population Prospects 2024 and the World Bank. `best.<year>` holds the mean of the five lowest death rates in the world by age, men and women. `starts.<year>.<state>` is a list in the order of `fields`: men and women by five-year age (21 groups, per 100,000 of the whole population, on 1 January), deaths of men and women (22 ages: 0, 1–4, 5–9 … 95–99, 100+; per million, the median of seven years so that a war or an epidemic does not become the law of ageing), births per thousand women (seven ages from 15), boys per 100 girls, the share of women in the same seven ages with secondary schooling, girls at secondary school now, women using modern contraception. `filled` names the states whose schooling or contraception was filled from states of like income. A scenario that starts in another year takes the nearest table.
+
+`kin.json`: `starts.<year>.<where they live>.<where they were born>` = [people now, people ten years earlier], for pairs above two thousand people.
+
+`people_rules.json`: every number of deaths, births and migration, with its mark under `sources`. `tools/fit_people.py <directory of raw files>` prints the fitted ones again: `pace` and `spread` (deaths, 1990 to 2019), `wish` (births, 1985 to 2010; from 2000 to 2023 it then misses by 0.44 of a child, against 1.16 if nothing changed), `planned_pace`, `girls`, `later`. `kin_own`, `kin_crowd` and `kin_bound` were chosen among 36 variants against the net migration after the starts of 2000, 2008 and 2014.
+
+`crates/ni-society/examples/people_alone.rs` runs the population without the rest of the game, with incomes given in a file, and writes a line for every state and year; it tells an error of the population from an error of the economy.
 
 ### `generations.json`
 `kinds.<kind>`: how an experience from youth shifts views (`views`, four axes), `trust`, `protest` and `practice` — **estimates**. `past.<ISO>`: a list of `{from, to, kind, weight, pl, en, about?}`, that is what the state lived through in the given years; `about` is the ISO of the state tied to the experience (occupier, invader, ally). The code assigns the experience to the cohorts that were 15–25 at the time and skips entries after the start year. The choice and weights of the events of the 20th and 21st centuries are **the author's estimates from general knowledge of world history**; dates are sometimes rounded to whole years.
