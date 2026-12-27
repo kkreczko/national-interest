@@ -3,5 +3,8 @@
  "ui.law.decisions": "Decyzje poza ustawą",
  "ui.law.decisions.about": "Nie wymagają głosowania w parlamencie. Każdą podejmujesz osobno.",
  "talk.refused": "{what} Nie da się tego wykonać: {why}.",
- "press.plain": "Część artykułów ukazuje się w prostej wersji: {why}."
+ "press.plain": "Część artykułów ukazuje się w prostej wersji: {why}.",
+ "press.writing": "Artykuły jeszcze się piszą. Zanim któryś będzie gotowy, stoi tu jego prosta wersja.",
+ "talk.rules": "Odpowiedź bez modelu językowego, prostymi regułami. Rozpoznają prośbę, pytanie i groźbę, ale nie obietnicę ani wymianę opisaną własnymi słowami. Model ustawisz w ustawieniach.",
+ "press.written": "Treść i tytuły w tym numerze napisał model językowy na podstawie faktów z gry."
 }
