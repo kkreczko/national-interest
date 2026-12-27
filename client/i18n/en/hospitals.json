@@ -1,5 +1,6 @@
 {
  "tab.hospitals": "Hospitals",
+ "ui.hospitals.early": "The first count of hospitals and staff takes up to two months. Figures will appear here after that.",
  "ui.hospitals.beds": "Beds per 1,000",
  "ui.hospitals.load": "Occupancy",
  "ui.hospitals.wait": "Waiting",
