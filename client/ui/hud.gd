@@ -326,12 +326,12 @@ func _find(name: String) -> Drawer:
 func room() -> float:
 	return Screen.zone().size.x - RAIL_W - (CLEAR_GOD if god else CLEAR_WINGED if Screen.winged() else CLEAR)
 
-func _wide() -> float:
-	return _drawers.reduce(func(sum: float, d: Drawer) -> float: return sum + d.wide, 0.0)
+func _span(what: String) -> float:
+	return _drawers.reduce(func(sum: float, d: Drawer) -> float: return sum + float(d.get(what)), 0.0)
 
 func _settle() -> void:
 	var most: int = Screen.panels if Screen.panels > 0 else 9
-	while _drawers.size() > 1 and (_drawers.size() > most or _wide() > room()):
+	while _drawers.size() > 1 and (_drawers.size() > most or _span("base") > room()):
 		var last := _latest()
 		var spare := _drawers.filter(func(d: Drawer) -> bool: return d != last)
 		var loose := spare.filter(func(d: Drawer) -> bool: return not d.pinned)
@@ -341,7 +341,7 @@ func _settle() -> void:
 		d.custom_minimum_size.x = minf(d.wide, limit)
 		d.offer(most > 1 and room() >= DRAWER_W * 2.0)
 	_edge.visible = Screen.winged()
-	var end := RAIL_W + minf(_wide(), limit)
+	var end := RAIL_W + minf(_span("wide"), limit)
 	_row.offset_right = end
 	Game.covered = Screen.zone().position.x + end if is_open() else 0.0
 	if god:
@@ -370,6 +370,7 @@ func open(name: String, a := {}) -> void:
 	else:
 		d = Drawer.create(name, a, WIDE.get(name, DRAWER_W))
 		d.closing.connect(func() -> void: close(d))
+		d.grown.connect(_settle)
 		_drawers.append(d)
 		_row.add_child(d)
 	_panel = d.panel
