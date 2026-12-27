@@ -297,9 +297,9 @@ In the settings you choose a provider (Anthropic, OpenAI, DeepSeek and others co
 
 ### Models in decisions
 
-By default the rules of the simulation run every state, minister and central bank. In the settings of a running game, tab "Models in decisions", you can hand some of these decisions to a model:
+By default the rules of the simulation run every state, minister, central bank and company. In the settings of a running game, tab "Models in decisions", you can hand some of these decisions to a model:
 
-- **who**: governments of other states, your own ministers (only the fields you leave to them), central banks;
+- **who**: governments of other states, your own ministers (only the fields you leave to them), central banks, large companies (the pace of investment, entering the exchange, new shares, takeovers, pressure on the government);
 - **which other states**: none, those you name on a list, your neighbours, those the game models in full, or all;
 - **how often** each of them is asked, from every month to once a year.
 

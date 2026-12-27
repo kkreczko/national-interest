@@ -44,7 +44,7 @@ fn switched_off_the_world_is_the_same() {
 #[test]
 fn each_actor_takes_the_scripted_choice_and_a_record_can_be_played_again() {
     let mut e = world(Some("POL"), &["DEU"]);
-    minds::adopt(&mut e, &on(Reach::None, &[MindKind::Cabinet, MindKind::Bank])).unwrap();
+    minds::adopt(&mut e, &on(Reach::None, &[MindKind::Cabinet, MindKind::Bank, MindKind::Firm])).unwrap();
     let f = Fake::new(|a| Ok(pick(if a.task == Task::Bank { a.moves.len() - 1 } else { 0 })));
     let start = e.world.country(find("POL")).econ.m.policy_rate;
     months(&mut e, &f, 1);
@@ -82,7 +82,7 @@ fn a_bad_or_missing_answer_leaves_it_to_the_rules() {
     let silent = run(Fake::new(|_| Err(LlmError::Timeout)));
     for (e, by) in [(&invalid, Decider::Invalid), (&silent, Decider::Silent)] {
         let kinds: BTreeSet<MindKind> = e.world.minds.record.iter().map(|d| d.kind).collect();
-        assert_eq!(kinds.len(), 3);
+        assert_eq!(kinds.len(), 4);
         assert!(e.world.minds.record.iter().all(|d| d.by == by && !d.note.is_empty() && !d.differs() && d.provider.is_empty()));
     }
     let mut plain = world(Some("POL"), &["DEU"]);
@@ -370,5 +370,101 @@ fn settings_changed_on_the_way_are_played_again() {
     s.plans.answered_by(Some((Arc::new(tape.script().unwrap()), Arc::new(tape.clone()))));
     turn(&s);
     s.with(|g| { assert_eq!((g.engine.world.date, &g.engine.world.minds.record), (e.world.date, &e.world.minds.record)); Ok(()) }).unwrap();
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+fn seat(f: FirmId) -> minds::Seat { minds::Seat { country: f.country(), kind: MindKind::Firm, field: EntityRef::Firm(f).to_string(), profile: None } }
+fn boards(e: &mut Engine) { minds::adopt(e, &MindSettings { every: [(MindKind::Firm, 6)].into(), ..on(Reach::None, &[MindKind::Firm]) }).unwrap(); }
+fn order(e: &mut Engine, f: FirmId, action: Option<(&str, Value)>) -> u32 {
+    let q = minds::question(e, &seat(f)).unwrap();
+    let choices: Vec<Value> = action.iter().map(|a| { let i = q.options.iter().position(|o| o.action == a.0 && (a.1.is_null() || o.params == a.1)).unwrap(); json!({"option": i, "reason": "because it was scripted"}) }).collect();
+    assert_eq!(minds::settle(e, &q, &Ok(Reply { text: String::new(), json: json!({"strategy": "", "choices": choices}), provider: "scripted".into() })), Decider::Model);
+    e.world.minds.record.last().unwrap().id
+}
+fn firms(e: &Engine) -> Vec<FirmId> { e.world.countries.iter().filter(|c| c.alive()).flat_map(|c| c.firms.iter().filter(|f| !f.bankrupt).map(|f| f.id)).collect() }
+fn with(e: &Engine, action: &str) -> Vec<(FirmId, Candidate, bool)> {
+    firms(e).into_iter().filter_map(|f| minds::question(e, &seat(f)).map(|q| (f, q))).filter_map(|(f, q)| {
+        let o = q.options.iter().find(|o| o.action == action)?.clone();
+        let moves = q.ask.request.turns[0].text.split("<moves>\n").nth(1).unwrap().split("\n</moves>").next().unwrap().to_string();
+        let i = q.options.iter().position(|x| x.action == action).unwrap();
+        Some((f, o, serde_json::from_str::<Value>(&moves).unwrap()[i]["usual"] == true))
+    }).collect()
+}
+
+#[test]
+fn only_the_largest_companies_within_the_reach_are_asked() {
+    let e = world(Some("POL"), &[]);
+    let rules = &MindRules::of(&e.data).firm;
+    let who = |r: Reach| minds::seats(&e, &on(r, &[MindKind::Firm]), &[]).into_iter().map(|s| (s.country, s.field)).collect::<Vec<_>>();
+    let own = who(Reach::None);
+    assert!(own.len() == rules.most && own.iter().all(|x| x.0 == find("POL")));
+    let all = who(Reach::All);
+    let states: BTreeSet<CountryId> = all.iter().map(|x| x.0).collect();
+    println!("{} companies of {} states, {} within the powers, {} next door", all.len(), states.len(), who(Reach::Powers).len(), who(Reach::Neighbours).len());
+    assert!(states.len() > 40 && states.iter().all(|c| all.iter().filter(|x| x.0 == *c).count() <= rules.most));
+    assert!(states.len() < e.world.countries.iter().filter(|c| c.alive()).count());
+    for (c, f) in &all {
+        let Ok(EntityRef::Firm(f)) = f.parse() else { panic!("{f}") };
+        let f = e.world.firm(f);
+        let larger = e.world.country(*c).firms.iter().filter(|x| !x.bankrupt && x.revenue_y > f.revenue_y && e.data.industries[x.industry.i()].sector != "public").count();
+        assert!(larger < rules.most && !f.bankrupt);
+    }
+    let month: Vec<usize> = (0..6).map(|k| { let mut e = world(Some("POL"), &[]); e.world.date = e.world.date.plus(k); e.world.settings.minds = MindSettings { every: Default::default(), ..on(Reach::All, &[MindKind::Firm]) }; minds::due(&e, &[]).len() }).collect();
+    assert_eq!(month.iter().sum::<usize>(), all.len());
+    assert!(month.iter().all(|n| *n * 3 < all.len()), "{month:?}");
+}
+
+#[test]
+fn a_board_changes_the_pace_of_investment() {
+    let pol = find("POL");
+    let size = |e: &Engine, f: FirmId| e.world.country(pol).econ.plants.iter().filter(|p| p.owner == Some(f)).map(|p| p.capacity + p.building + p.fitting).sum::<f64>();
+    let mut plain = world(Some("POL"), &[]);
+    let list: Vec<FirmId> = with(&plain, "firm.invest").into_iter().map(|x| x.0).filter(|f| f.country() == pol).collect();
+    let paces = |e: &Engine, f: FirmId| minds::question(e, &seat(f)).unwrap().options.iter().filter(|o| o.action == "firm.invest").map(|o| o.params["pace"].as_f64().unwrap()).collect::<Vec<_>>();
+    let f = *list.iter().find(|f| paces(&plain, **f).contains(&2.0)).unwrap();
+    for _ in 0..6 { plain.step_month(&[]); }
+    let run = |pace: f64| { let mut e = world(Some("POL"), &[]); boards(&mut e); order(&mut e, f, Some(("firm.invest", json!({"pace": pace})))); for _ in 0..6 { e.step_month(&[]); } size(&e, f) };
+    let (less, usual, more) = (run(0.5), size(&plain, f), run(2.0));
+    println!("{less} {usual} {more}");
+    assert!(less < usual && usual < more);
+}
+
+#[test]
+fn the_head_of_a_company_presses_the_government_as_the_board_says() {
+    let mut e = world(None, &[]);
+    boards(&mut e);
+    for _ in 0..3 { e.step_month(&[]); }
+    let list = with(&e, "firm.act");
+    println!("{} heads could act, {} would: {:?}", list.len(), list.iter().filter(|x| x.2).count(), list.iter().map(|x| x.1.params["act"].as_str().unwrap()).collect::<Vec<_>>());
+    let (f, o, _) = list.iter().find(|x| x.1.params["act"] == "lobby").or(list.first()).unwrap().clone();
+    let who = e.world.firm(f).ceo.unwrap();
+    let quiet = list.iter().find(|x| x.2 && x.0 != f && e.world.firm(x.0).ceo != Some(who)).unwrap().0;
+    let still = e.world.firm(quiet).ceo.unwrap();
+    let now = e.world.date;
+    let a = order(&mut e, f, Some(("firm.act", o.params.clone())));
+    order(&mut e, quiet, None);
+    e.step_month(&[]);
+    let did = |p: PersonId| e.world.person(p).last_act.clone().filter(|x| x.0 == now).map(|x| x.1);
+    assert_eq!(did(who).as_deref(), o.params["act"].as_str());
+    assert!(!["lobby", "finance", "capital"].contains(&did(still).as_deref().unwrap_or("")));
+    assert!(e.world.minds.record[a as usize].chosen[0].refused.is_none());
+}
+
+#[test]
+fn a_company_keeps_its_reasons_from_the_government() {
+    let (s, dir) = server("company");
+    s.new_game(&json!({"mode": "play", "country": "POL", "seed": 9, "name": "company"})).unwrap();
+    let (state, private) = s.with_idle(|g| {
+        let e = &mut g.engine;
+        boards(e);
+        let pick = |state: bool| e.world.country(find("POL")).firms.iter().find(|f| !f.bankrupt && (f.ownership == Ownership::State) == state && minds::question(e, &seat(f.id)).is_some()).unwrap().id;
+        let (a, b) = (pick(true), pick(false));
+        order(e, a, None);
+        order(e, b, None);
+        Ok((EntityRef::Firm(a), EntityRef::Firm(b)))
+    }).unwrap();
+    let r = ni_server::views::handle(&s, 0, "minds.record", &json!({"kind": "firm"})).unwrap();
+    let open: Vec<(String, bool)> = r["list"].as_array().unwrap().iter().map(|d| (d["field"].as_str().unwrap().to_string(), d["open"] == true && d["chosen"].is_array())).collect();
+    assert_eq!(open, [(private.to_string(), false), (state.to_string(), true)]);
     std::fs::remove_dir_all(&dir).ok();
 }

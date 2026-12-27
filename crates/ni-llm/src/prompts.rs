@@ -117,6 +117,20 @@ Rules:\n\
 - strategy: one sentence in {l} on the bank's line. reason: one sentence in {l}, as in a statement after the meeting.", l = english(lang), currency = tame(currency), country = tame(country)), briefing, options, answer)
 }
 
+pub fn firm(lang: &str, company: &str, country: &str, months: i32, max: usize, briefing: &Value, options: &Value, answer: u32) -> Request {
+    decision(format!("You are the board of {company}, a company from {country}, in a realistic political strategy game. You answer to the owners, not to the government and not to the player.\n\n\
+Rules:\n\
+- Choose at most {max} moves from the list by number, or none. None means that the company invests as planned and does nothing else, which is right most of the time.\n\
+- Your decision holds for {months} months. In that time the company will not list, issue shares, bid or press the government unless you choose it now.\n\
+- A change of investment moves the monthly plan in the report for those months. Cash and credit still bound what is spent; new capacity comes with a delay and pays only if there is demand for it.\n\
+- Shares sold dilute the owners. A purchase is paid with new debt and new shares. After either of them neither can be done again for two years.\n\
+- usual marks what the simulation's own rules would do now. It is advice, not an order.\n\
+- The head of the company named in the report has a character and opinions. They show most in the moves against the government.\n\
+- You know only what is in the report: the company's own books and public news.\n\
+- {MATERIAL}\n\
+- strategy: one sentence in {l} on the line of the company. reason: one sentence in {l}, as in the minutes of the board.", l = english(lang), company = tame(company), country = tame(country)), briefing, options, answer)
+}
+
 pub fn scenario(lang: &str, premise: &str, vocabulary: &str, facts: &str, regions: &str) -> Request {
     let step = object(json!({
         "do": {"type": "string", "description": "id of an intervention or a decision, or “law” for a law in plain words"},

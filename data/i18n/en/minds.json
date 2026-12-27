@@ -3,6 +3,13 @@
  "minds.rate.hold": "Leave the rate at {rate}% until the next meeting",
  "minds.rate.raise": "Raise the rate to {rate}% and keep it there until the next meeting",
  "minds.rate.cut": "Cut the rate to {rate}% and keep it there until the next meeting",
+ "minds.firm.invest": "Invest {pace}% of the usual plan for the coming months",
+ "minds.firm.list": "Sell shares to the public for the first time and enter the exchange",
+ "minds.firm.issue": "Issue new shares worth {share}% of the company and repay part of the debt",
+ "minds.firm.bid": "Buy the company {firm}",
+ "minds.firm.lobby": "{who} presses ministers and members of parliament against the government's course",
+ "minds.firm.finance": "{who} gives the company's money to an opposition party: {party}",
+ "minds.firm.capital": "{who} moves part of the company's cash abroad, to {haven}",
  "why.rate_vote": "the bank's own decision, away from its staff's proposal",
  "cabinet.by.model": "the minister's decision, made by a language model"
 }
