@@ -871,6 +871,24 @@ Simplified or estimated, to be improved when a source turns up:
 
 Work on the first machine stopped on 27.12.2026 and moves to another computer through the repository alone. `docs/HANDOVER.md` holds the owner's standing rules, the state of the five open branches (`war`, `minds`, `economy4`, `economy4-debt`, `economy4-ablation`; none ready to merge as it stands), the order of the queue and the debts. The three builders were stopped at a deadline; what each of them last measured, and what was never run, is written there and not repeated here.
 
+### State on the second machine (27.12.2026, night)
+
+- **The first check.** `tools/lap.sh first` on `main` at the hand-over: 588 tests passed, none failed, 10 ignored, both smoke games and the Godot import clean. The same figures as lap 28 of the first machine. Rust 1.100.1 and Godot 4.6.2.
+- **Limits.** `tools/build.sh` and `tools/lap.sh` read `tools/bin/limits` (ignored by git) when it is there; without it the limits are those of the first machine. Here: three builds and four runs at once, six jobs and four threads each.
+- **The branch `war` is on `main`** (lap `war`: 591 passed, none failed, 10 ignored, smoke games and import clean, comment check 0, sources check 0 faults). The three decisions about its tests were taken as follows, and each stays open as a task until its builder reports:
+  1. `borders.rs`, the shut crossing: the sum over six games stays and a judgement by value of trade in every game is added (branch `war2`).
+  2. `lessons.rs`, leaving a rate that is too strong: the mean of three games stays only until the inflow of month 16 of game 1 is explained; then every game is judged alone again (branch `riddles`).
+  3. `links.rs`, the short week: the laboratory world is accepted for Japan's shares until the system that damps the effect in the whole world is named (branch `riddles`).
+- **An audit of long runs** (2027 to 2066 on seeds 1, 2 and 3; 2000 to 2025 on seeds 1 and 2; the auditor's figures, not checked again; the full table with evidence stays outside the repository). What matches the record: sovereign defaults, median inflation, persistence of unemployment, returns of exchanges, deaths in disasters, the power mix. What does not, in the order of repair:
+  1. A runaway currency: from the 2000 start on seed 2 a collapsed Rwanda with 8,000 people left becomes 88% of world output in 2019 and world inflation reaches 1,265%; Iraq does the same on seed 1 without spreading. `ni-economy/src/money.rs`, `settle`, bounds the monthly fall of a currency while prices may rise by a fifth a week.
+  2. No work outside plants: low-income states end with a third of the labour force unemployed (the record: 3.5%), and with it famine (5 to 6 million dead a decade against 0.5 to 1.1) and civil wars that pile up.
+  3. Unemployment moves three times too fast and the world has a regular cycle of four to five years, already with economy and society alone.
+  4. People: no demographic transition (births per woman rise to 3.5 against the UN's 2.09), migration about ten times too large, life expectancy of 108 years in the best state, an age pyramid made of three numbers.
+  5. Democracies do not break down (one a decade against 20 to 26) and no coup fails.
+  6. Emissions reach 60 to 66 Gt by 2066 because vehicles and heating never turn electric; consumption keeps the basket of the first day; prices of raw materials hardly move (oil's yearly spread 4% to 6% against 26%); the climate of the 2000 start begins at today's emissions.
+  7. Wars between states nearly vanish while ultimatums are frequent and misdirected (Russia's go to Ireland, Malta, Switzerland and Austria).
+- **In flight**, one builder each: `war2` (the scale of arms orders, then the wiring of the army's purchases), `economy5` (`economy4-debt` brought onto the new `main`, then the cause of the cycle), `minds2` (boards of companies to the end, then clubs of chambers), `riddles`, `wide` (the client on 21:9 and 32:9 screens), `care` (hospitals and emergency care), `politics` (governments that fall), `justice` (second stage), `voice` (conversations, laws in plain words, the press and scenario drafts with a real model answering), and an audit of the links between systems.
+
 ## What a full political simulation still lacks (Fable's proposals of 25.12.2026, to be confirmed by the audit)
 
 - National referendums on laws, the constitution and membership of blocs; today only territory can be put to a vote.
