@@ -78,3 +78,5 @@ pub fn sound(w: &World) -> Result<(), String> {
     }
     Ok(())
 }
+
+pub fn ab(k: &str) -> f64 { static A: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new(); let v = A.get_or_init(|| std::env::var("NI_ABLATE").unwrap_or_default().split(',').map(String::from).collect()); if v.iter().any(|x| x == k) { 0.0 } else { 1.0 } }

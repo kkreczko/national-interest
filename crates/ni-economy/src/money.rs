@@ -395,7 +395,7 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
         let c = &mut w.countries[*i];
         let (target, now) = (aim(st, c), c.econ.m.inflation);
         c.econ.x.ext_value = (c.econ.x.ext_value * step.exp()).clamp(1e-15, 1e15);
-        c.econ.m.policy_rate = next;
+        if crate::ab("rate") > 0.0 { c.econ.m.policy_rate = next; }
         if z.regime == FxRegime::Managed { c.econ.x.cur.parity *= z.slide.exp(); }
         let share = c.econ.m.gdp / c.econ.m.fx / y_usd;
         reserve_step(c, bought * share, hold);
