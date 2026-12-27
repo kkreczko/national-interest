@@ -21,6 +21,31 @@ func _shape(s: Vector2i) -> void:
 	get_window().size = s
 	await _frames()
 
+func _widths(hud: Hud) -> void:
+	await _shape(Vector2i(5120, 1440))
+	Screen.keep("width", "wide")
+	var names: Array = Hud.RAIL.filter(func(n: String) -> bool: return n != "press")
+	for l: String in ["en", "pl"]:
+		I18n.lang = l
+		await Net.ask("game.settings", {"lang": l})
+		for name: String in names:
+			var probe: PanelBase = load("res://ui/panels/%s.gd" % name).new()
+			var tabs: Array = probe.tabs()
+			probe.free()
+			for t: String in (tabs if not tabs.is_empty() else [""]):
+				hud.open(name, {"tab": t})
+				var body: Control = hud._find(name).panel.body
+				for i in 200:
+					await get_tree().process_frame
+					if i > 6 and body.get_child_count() > 0:
+						break
+				await _frames(3)
+				var need := body.get_combined_minimum_size().x
+				var has: float = body.get_parent().get_parent().size.x - 14.0
+				if need > has + 1.0:
+					_say("%s/%s in %s fits its panel" % [name, t, l], false, "%d of %d" % [need, has])
+	I18n.lang = "en"
+
 func _run() -> void:
 	Screen.width = "wide"
 	Screen.panels = 0
@@ -61,6 +86,7 @@ func _run() -> void:
 	_say("the limit of one panel is kept", hud._drawers.size() == 1, hud._drawers.size())
 	hud.toggle("society")
 	_say("the medal closes its panel", not hud.is_open() and Game.covered == 0.0, Game.covered)
+	await _widths(hud)
 	Screen.cap = 144
 	Screen.calm = true
 	_say("another window in front: 30 frames", Screen.rate(false, true, false) == 30)
