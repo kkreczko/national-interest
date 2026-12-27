@@ -498,6 +498,11 @@ No data file on main carries marks yet. The two that come with the war and the p
 
 **Every data file has a line (27.12.2026).** `data/SOURCES.md`, "Every file under `data`", covers all 491 files: 16 are computed from sources by a script, 16 are mixed, 344 are estimates (most of them the politics of one state in one start) and 115 are writing of our own. `tools/sources_check.py` fails when one is missing and a test runs it. The licences still to be settled before publication are at the end of that file.
 
+**On main since 27.12.2026.** `data/SOURCES.md` has a line for every one of 494 data files and a test keeps it so; `tools/numbers.py` prints the count of numbers in code and of marks in data. The records table (thirteen cases as data, the engine, `docs/RECORDS.md`) is on main as an instrument; its verdicts are still those of mixed processes and are not to be quoted until the clean measurement. Debts found on the way:
+- Files that a script wrote and a hand changed afterwards (eleven parameters in `policies.json`, `nations/setup.json`, short names of 48 parties, several scenario files, the merger of Yugoslavia in the 2000 start) are lost when the script runs again. The hand's changes are to move into the scripts or into overlay files the scripts apply.
+- The geometry cache in `data/raw/cache` is older than Taiwan's regions, so `build_regions.py` and `build_network.py` crash until it is emptied.
+- Licences to settle before publication are listed at the end of `data/SOURCES.md`: SIPRI through the World Bank (not free for commercial use), the Energy Institute's figures of oil, gas and coal through Our World in Data (asks for permission before extensive reproduction), the IMF, UNHCR and the Bureau of Labor Statistics (terms pages refuse automated reading, to be opened by hand), conditions of BIS, ECB and FAO that matter beside a paid service.
+
 ## The economy of war (asked for on 26.12.2026, to be built)
 
 The owner's rule for this round: a war must cost, and the cost is simulated, not set. Nothing is a share or a multiplier chosen for wartime; every good the forces use has a demand and a supply, and goods or industries the economy lacks for that are added.
