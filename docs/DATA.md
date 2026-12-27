@@ -40,8 +40,10 @@ A list of objects, sorted by `iso3`:
   "crops": { "<good id>": share of world production 0..1 },
   "specialties": { "<industry id>": multiplier against the average for that income, 0.05..8 },
   "shadow": { "share_gdp":0..1, "opiates","cocaine","cannabis","synthetic_drugs","illicit_arms": share of world production, "transit":0..1, "organized_crime":0..1, "cyber_offense":0..1 },
-  "estimated": ["field", ...] }
+  "estimated": ["field", ...], "guessed": ["mil_gdp"] }
 ```
+`estimated` names the fields that are not a read figure of the year: projections of a read series, gaps filled by a rule and figures written by hand. `guessed` names those written by hand for a state that does not report (`UNREPORTED` in `tools/country_common.py`); so far only `mil_gdp`. At the start a guessed defence budget gives way with the civil spending where the state has not the money for all of it, any other keeps its size.
+
 Percentage indicators are stored as fractions (0.05, not 5). Governance indicators (corruption … voice) are rescaled from −2.5..2.5 to 0..1, where 1 = best. No `ind` field is empty: a gap = an estimate from the world region and income.
 
 ## `data/world/regions.json`

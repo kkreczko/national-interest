@@ -4,7 +4,7 @@ import era_nations as N
 import era_politics as P
 import era_tables as T
 import world_countries as W
-from country_common import FOLD, GR, INTENS, MIXK, RAWN, WBI, conv, imf_code, m49_map, owid_code, wb_code
+from country_common import FOLD, GR, INTENS, MIXK, RAWN, WBI, conv, guessed, imf_code, m49_map, owid_code, wb_code
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW, BASE, OUT = ROOT / "data/raw", ROOT / "data/world", ROOT / "data/scenarios"
@@ -315,10 +315,10 @@ def countries(y, crops):
         cur, hand = money[i]
         if hand: est[i].add("currency.per_usd")
         o = dict(ind={k: digits(k, val[i][k]) for k in FIELDS}, production=prod[i], minerals=mins[i], crops=crops[y][i], shadow=illicit(y, i), currency=cur,
-                 blocs=[b for b in W.BLOC.values() if i in blocs.get(b, ())], nuclear=i in nuclear, estimated=sorted(est[i] | {"minerals", "shadow", "specialties"}))
+                 blocs=[b for b in W.BLOC.values() if i in blocs.get(b, ())], nuclear=i in nuclear, estimated=sorted(est[i] | {"minerals", "shadow", "specialties"}), guessed=guessed(i, est[i]))
         if i in T.SPECIAL[y]: o["specialties"] = c["specialties"] | T.SPECIAL[y][i]
         if i in T.NAMES and y in T.NAMES[i][0]: o |= dict(name_pl=T.NAMES[i][1], name_en=T.NAMES[i][2])
-        out[i] = {k: v for k, v in o.items() if v != c.get(k)}
+        out[i] = {k: v for k, v in o.items() if v != c.get(k, [] if k == "guessed" else None)}
     return out, val, n
 
 

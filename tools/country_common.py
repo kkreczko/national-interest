@@ -22,3 +22,8 @@ def m49_map(ne, prof):
         if t and p.get("ISO_N3_EH", "-99") != "-99": m49[p["ISO_N3_EH"]] = t
     m49 |= {"156": "CHN", "158": "TWN", "728": "SSD", "275": "PSE", "250": "FRA", "578": "NOR", "446": "CHN", "344": "CHN", "254": "FRA", "312": "FRA", "474": "FRA", "638": "FRA", "630": "USA", "540": "FRA", "234": "DNK"}
     return m49
+UNREPORTED = {"PRK", "CUB", "SYR", "ERI", "AFG", "YEM", "SOM", "SSD", "VEN"}
+
+
+def guessed(iso, estimated):
+    return ["mil_gdp"] if iso in UNREPORTED and "mil_gdp" in estimated else []
