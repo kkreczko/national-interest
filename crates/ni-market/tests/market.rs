@@ -187,6 +187,24 @@ fn a_runaway_index_is_rebased_with_its_history() {
 }
 
 #[test]
+fn a_company_whose_every_share_is_held_keeps_its_price_until_it_leaves_the_exchange() {
+    let mut e = engine();
+    let f = largest(&e, "USA");
+    let c = e.world.country_mut(id("USA"));
+    let x = &mut c.firms[f.idx()];
+    let held: f64 = x.owners.iter().map(|o| o.1).sum();
+    x.owners.push((EntityRef::Country(id("NOR")), 1.0 - held));
+    let was = x.share_price * x.shares;
+    let index = c.market.index;
+    let mut calm = engine();
+    for w in [&mut e, &mut calm] { while !w.step(&[]) { if w.world.country(id("USA")).market.at(f.idx()).is_none() { break; } } }
+    let firm = e.world.firm(f);
+    assert!((firm.share_price * firm.shares / was - 1.0).abs() < 1e-9, "nobody traded, yet {was} became {}", firm.share_price * firm.shares);
+    let (now, other) = (e.world.country(id("USA")).market.index / index, calm.world.country(id("USA")).market.index / index);
+    assert!((now / other - 1.0).abs() < 0.03, "the index went to {now} against {other}");
+}
+
+#[test]
 fn money_from_a_sale_adds_its_own_worth_to_the_price_and_no_more() {
     let run = |marked: Option<bool>| {
         let mut e = engine();

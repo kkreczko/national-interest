@@ -257,7 +257,7 @@ fn staff_firm(w: &mut World, m: &mut Maker, f: FirmId, rank: usize) {
     let firm = w.firm(f);
     let taken: f64 = firm.owners.iter().map(|o| o.1).sum();
     if !matches!(firm.ownership, Ownership::Private | Ownership::Listed) || firm.owners.iter().any(|o| matches!(o.0, E::Person(_))) || taken > 0.8 { return; }
-    let share = (if firm.ownership == Ownership::Private { m.rng.range(0.55, 1.0) } else { m.rng.range(0.12, 0.4) }).min(1.0 - taken);
+    let share = if firm.ownership == Ownership::Private { m.rng.range(0.55, 1.0).min(1.0 - taken) } else { m.rng.range(0.12, 0.4) * (1.0 - taken) };
     let same: Vec<PersonId> = w.people.iter().filter(|p| p.country == c && p.active() && p.roles[0] == Role::Owner).map(|p| p.id).collect();
     let p = if !same.is_empty() && m.rng.chance(0.25) { same[m.rng.below(same.len())] } else { m.person(w, Role::Owner, Spec { employer: Some(E::Firm(f)), influence: weight * 1.05, wealth: 100.0, region: Some(hq), ..Default::default() }) };
     w.person_mut(p).wealth += rev * share * 0.6;
