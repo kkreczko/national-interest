@@ -25,9 +25,10 @@ fn birth_climate(c: &Country, p: &P) -> f64 {
 }
 fn ruin(damage: f64) -> f64 { 1.0 + 0.9 * damage }
 
-pub fn month(c: &mut Country, p: &P, r: &PrisonRules) {
-    let (bk, dk) = (c.society.birth_k * birth_climate(c, p) * (1.0 - 0.8 * crate::hunger::excess(c)).max(0.2), c.society.death_k);
+pub fn month(c: &mut Country, p: &P, r: &PrisonRules, home: &HomeRules) {
+    let (bk, dk) = (c.society.birth_k * birth_climate(c, p) * crate::homefront::apart(c, home) * (1.0 - 0.8 * crate::hunger::excess(c)).max(0.2), c.society.death_k);
     let rates = crate::body::rates(&c.society.ills.body);
+    crate::homefront::month(c, home, &rates);
     let g = |k| p.get(c, k);
     let edu_money = (g("spend_education") / 0.045).clamp(0.2, 2.2).powf(0.35);
     let quality = c.society.education;

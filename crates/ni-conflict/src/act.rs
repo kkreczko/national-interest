@@ -205,7 +205,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let x = country(w, cmd)?;
             let i = quarrel(w, me, x).unwrap();
             let scale = if cmd.str("scale")? == "strike" { 5.0 } else { 1.0 };
-            let dead = border::incident(w, i, scale, Some(cause), &mut rng);
+            let dead = border::incident(w, home_rules(ctx.data), i, scale, Some(cause), &mut rng);
             w.conflict.disputes[i].strain = 0.6;
             out.args = args! {"country" => cref(x), "dead" => dead.round()};
         }

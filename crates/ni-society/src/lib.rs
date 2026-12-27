@@ -5,6 +5,7 @@ mod card;
 pub mod cohorts;
 mod demography;
 pub mod faith;
+pub mod homefront;
 pub mod hunger;
 mod ills;
 pub mod pact;
@@ -49,6 +50,7 @@ impl System for SocietySystem {
         let culture = ctx.data.extra("society/culture.json").unwrap_or_default();
         let p = P::new(ctx.data);
         let calm = Sway::default();
+        let (fights, home) = (homefront::fights(w), home_rules(ctx.data));
         for c in &mut w.countries {
             let d = &ctx.data.countries[c.id.i()];
             let base: Views = serde_json::from_value(culture[&c.iso3].clone()).unwrap_or_else(|_| {
@@ -58,7 +60,7 @@ impl System for SocietySystem {
             opinion::init(c, base, stance(ctx.data, &c.policies));
             demography::init(c, ctx.data, d, &p, w.date);
             demography::anchor(c, &p, prison_rules(ctx.data));
-            opinion::month(c, ctx, &p, &[], &calm, c.regions.iter().any(|r| r.damage > 0.2));
+            opinion::month(c, ctx, &p, &[], &calm, c.regions.iter().any(|r| r.damage > 0.2), homefront::lift(&fights[c.id.i()], p.get(c, "press_freedom"), home));
         }
         faith::init(w, ctx.data, &p);
         plague::init(w, ctx.data);
@@ -81,18 +83,20 @@ impl System for SocietySystem {
         pact::month(w);
         let gifts = pact::gifts(w);
         let help = pact::help(w);
+        let fights = homefront::fights(w);
+        let home = home_rules(ctx.data);
         let (info, sky) = (&w.info, &w.climate);
         let events: Vec<Vec<Event>> = w.countries.par_iter_mut().map(|c| {
             let i = c.id.i();
             let sway = info.sway(c.id).unwrap_or(&calm);
-            demography::month(c, &p, prison_rules(ctx.data));
+            demography::month(c, &p, prison_rules(ctx.data), home);
             let mut out = faith::month(c, ctx, &p, now, at_war[i], sway.all(Feel::Tension));
             out.extend(scourge::month(c, ctx, &around, now, gifts[i], &ended));
             let germs = scourge::germs(c);
             out.extend(ills::month(c, ctx, &p, now, at_war[i], germs, sky, &help[i]));
             out.extend(prison::month(c, ctx, &p, now));
             cohorts::month(c, ctx.data, now, at_war[i], occupied[i], revolt[i]);
-            opinion::month(c, ctx, &p, &hits[i], sway, at_war[i]);
+            opinion::month(c, ctx, &p, &hits[i], sway, at_war[i], homefront::lift(&fights[i], p.get(c, "press_freedom"), home));
             out.extend(unrest::month(c, ctx, &p, sway));
             out
         }).collect();

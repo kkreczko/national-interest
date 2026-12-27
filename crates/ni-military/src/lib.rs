@@ -11,7 +11,7 @@ pub mod nuclear;
 mod occupy;
 mod orders;
 mod panel;
-mod raise;
+pub mod raise;
 pub mod sea;
 mod staff;
 pub mod strategic;
@@ -71,9 +71,9 @@ impl System for MilitarySystem {
         if w.countries.iter().any(|c| !c.forces.ready) { setup(w, ctx); }
         let b = book(ctx.data);
         let busy: Vec<bool> = w.slots().map(|c| fights(w, c).next().is_some()).collect();
-        let year = w.date.year();
+        let (year, date) = (w.date.year(), w.date);
         need::month(w, ctx.data, &b);
-        w.countries.par_iter_mut().zip(busy).for_each(|(c, fighting)| { let a = upkeep::Around { fighting, year }; upkeep::country(c, ctx.data, &b, &a); arsenal::month(c, ctx.data, &b, &a); });
+        w.countries.par_iter_mut().zip(busy).for_each(|(c, fighting)| { let a = upkeep::Around { fighting, year, date }; upkeep::country(c, ctx.data, &b, &a); arsenal::month(c, ctx.data, &b, &a); });
         let today = w.date;
         for c in &mut w.countries { arsenal::yard(c, today); }
         nuclear::upkeep(w, ctx.data);
@@ -91,7 +91,7 @@ impl System for MilitarySystem {
         staff::plan(w, &b);
         staff::plead(w, &b);
         staff::act(w, ctx, &b);
-        front::grind(w);
+        front::grind(w, b.home);
         strategic::month(w, &b);
         nuclear::dampen(w);
         nuclear::ladders(w, ctx, &b);

@@ -24,7 +24,7 @@ fn pour(to: &mut Forces, from: &mut Forces, k: f64) {
         to.stock[i] = sum;
         from.stock[i] -= n;
     }
-    for (a, b) in [(&mut to.other, &mut from.other), (&mut to.other_gear, &mut from.other_gear), (&mut to.pool, &mut from.pool), (&mut to.reservists, &mut from.reservists), (&mut to.ammo, &mut from.ammo), (&mut to.wounded, &mut from.wounded)] { let n = *b * k; *a += n; *b -= n; }
+    for (a, b) in [(&mut to.other, &mut from.other), (&mut to.other_gear, &mut from.other_gear), (&mut to.pool, &mut from.pool), (&mut to.reservists, &mut from.reservists), (&mut to.ammo, &mut from.ammo), (&mut to.wounded, &mut from.wounded), (&mut to.raw[0], &mut from.raw[0])] { let n = *b * k; *a += n; *b -= n; }
     to.school.resize(4, 0.0);
     for (a, b) in to.school.iter_mut().zip(from.school.iter_mut()) { let n = *b * k; *a += n; *b -= n; }
 }
