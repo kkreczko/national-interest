@@ -185,3 +185,19 @@ fn a_runaway_index_is_rebased_with_its_history() {
     assert!(m.peak / m.index < 3.0 * peak.max(1.0));
     sound(&e);
 }
+
+#[test]
+fn a_sale_abroad_brings_home_no_more_than_the_country_can_take_in() {
+    let mut e = engine();
+    let mut worst = (0.0, String::new());
+    for _ in 0..18 {
+        let was: Vec<f64> = e.world.countries.iter().map(|c| c.market.abroad[2]).collect();
+        months(&mut e, 1);
+        for (c, was) in e.world.countries.iter().zip(was).filter(|x| x.0.alive() && x.0.market.list.is_empty()) {
+            let came = (was - c.market.abroad[2]) / c.econ.m.gdp;
+            if came > worst.0 { worst = (came, c.iso3.clone()); }
+        }
+    }
+    println!("the most that came home in a month: {:.4} of output in {}", worst.0, worst.1);
+    assert!(worst.0 > 0.0 && worst.0 <= 0.016, "{worst:?}");
+}
