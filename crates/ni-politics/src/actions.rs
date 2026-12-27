@@ -21,6 +21,7 @@ pub fn defs() -> Vec<ActionDef> {
         action("politics.withdraw", "law", false, vec![param("bill", id())]),
         action("politics.repeal", "law", false, vec![param("law", id())]),
         action("politics.early_election", "power", false, vec![]),
+        action("politics.promise", "law", true, vec![param("person", ParamKind::Entity { kinds: vec!["person".into()] }), param("ops", ParamKind::Law)]),
         action("politics.confidence_vote", "power", false, vec![]),
         action("politics.appoint", "power", false, vec![param("office", choice(&offices)), param("person", person())]),
         action("politics.dismiss", "power", false, vec![param("office", choice(&offices))]),
@@ -158,6 +159,14 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.cost.capital = (agenda::bill_cost(co, data, &ops) * 0.8).round();
             p.success = Some(if laws::decree_cost(co, data, date, &ops).is_some_and(|x| x <= 0.0) { 1.0 } else { parliament::forecast(w, data, c, &ops, Sponsor::GOVERNMENT, &[], &ex).chance(pol.seats_total) });
             sides(&mut p, &ex);
+        }
+        "promise" => {
+            let who = cmd.person(w, "person")?;
+            if !w.person(who).active() { return Err("this person cannot be reached".into()); }
+            if pol.leader() == who { return Err("you run this government yourself".into()); }
+            let ops = law_ops(w, ctx, cmd)?;
+            if ops.iter().all(|o| parliament::in_force(w.country(c), data, o)) { return Err("what you promise is already the law".into()); }
+            if pol.pledges.iter().filter(|x| x.who == Some(who) && x.kept.is_none()).count() >= government::Vow::of(data).open { return Err("this person is still waiting for your earlier promises".into()); }
         }
         "early_election" => {
             if !pol.regime.needs_majority() { return Err("this system has no early elections at the government's request".into()); }
@@ -357,7 +366,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             };
             let p = &mut w.country_mut(c).politics;
             if let PledgeKind::Bill { bill } = &what { if let Some(b) = p.bills.iter_mut().find(|b| b.id == *bill) { b.government = 0.8; } }
-            p.pledges.push(Pledge { to: Some(party), what, made: date, due: date.plus(12), kept });
+            p.pledges.push(Pledge { to: Some(party), who: None, what, made: date, due: date.plus(12), kept });
             if let Some(b) = p.bills.iter_mut().find(|b| b.id == bill.id) { b.support.push((party, (need + 0.16).min(1.6))); }
             p.parties[party as usize].relation = (p.parties[party as usize].relation + 0.06).min(1.0);
             w.emit(Event::new("politics.deal", 30.0 * k).country(c).entity(who).args(args! {"country" => home, "party" => who, "title" => bill.title.clone()}));
@@ -393,6 +402,13 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 o.data = json!({"bill": id});
                 o
             }
+        }
+        "promise" => {
+            let who = cmd.person(w, "person")?;
+            let ops = law_ops(w, ctx, cmd)?;
+            let what = laws::describe_ops_for(w, data, Some(c), &lang, &ops).join(" ");
+            w.country_mut(c).politics.pledges.push(Pledge { to: None, who: Some(who), what: PledgeKind::Law { ops }, made: date, due: date.plus(government::Vow::of(data).months), kept: None });
+            done(w, c, "promise", args! {"who" => EntityRef::Person(who), "what" => what})
         }
         "early_election" => {
             let p = &mut w.country_mut(c).politics;

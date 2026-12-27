@@ -126,22 +126,27 @@ func _point(i: int, p: Dictionary) -> Control:
 		c.add_child(row)
 		c.add_child(box)
 	for a in p.actions:
-		var line := Kit.flow([], 6)
-		var later: bool = str(a.when) == "refused"
-		var where := _where(a.params)
-		var label: String = a.name + ("" if where == "" else ": " + where)
-		if later:
-			line.add_child(Kit.dim(Kit.t("programme.if_refused"), 14))
-		if a.available:
-			line.add_child(Panels.act(a.action, a.params, label))
-		else:
-			line.add_child(Kit.dim(Kit.t("programme.unavailable", {"what": label}), 14))
-		c.add_child(line)
-		if a.problem != null and not later:
-			c.add_child(Kit.para(I18n.error(str(a.problem)), 13, Look.AMBER))
+		c.add_child(step(a))
 	return c
 
-func _where(p: Dictionary) -> String:
+static func step(a: Dictionary) -> Control:
+	var c := Kit.col(4)
+	var line := Kit.flow([], 6)
+	var later: bool = str(a.when) == "refused"
+	var where := _where(a.params)
+	var label: String = a.name + ("" if where == "" else ": " + where)
+	if later:
+		line.add_child(Kit.dim(Kit.t("programme.if_refused"), 14))
+	if a.available:
+		line.add_child(Panels.act(a.action, a.params, label))
+	else:
+		line.add_child(Kit.dim(Kit.t("programme.unavailable", {"what": label}), 14))
+	c.add_child(line)
+	if a.problem != null and not later:
+		c.add_child(Kit.para(I18n.error(str(a.problem)), 13, Look.AMBER))
+	return c
+
+static func _where(p: Dictionary) -> String:
 	if p.has("country"):
 		var i: int = Game.defs.countries.find_custom(func(c: Dictionary) -> bool: return c.iso3 == str(p.country))
 		return Game.country_name(i) if i >= 0 else str(p.country)

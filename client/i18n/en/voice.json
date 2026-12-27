@@ -1,0 +1,7 @@
+{
+ "ui.law.model_failed": "The language model gave no answer ({why}). Read with simple rules instead.",
+ "ui.law.decisions": "Decisions outside the law",
+ "ui.law.decisions.about": "These need no vote in parliament. Each is taken separately.",
+ "talk.refused": "{what} This cannot be carried out: {why}.",
+ "press.plain": "Some articles appear in their plain version: {why}."
+}

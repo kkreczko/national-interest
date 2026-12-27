@@ -111,9 +111,9 @@ fn broken_promise_costs_trust() {
     let p = &mut e.world.country_mut(c).politics;
     let i = (0..p.parties.len()).find(|i| !p.governing(*i as u8) && p.parties[*i].seats > 0).unwrap();
     let before = p.parties[i].relation;
-    p.pledges.push(Pledge { to: Some(i as u8), what: PledgeKind::Law { ops: vec![set("wealth_tax", 0.04)] }, made: date, due: date, kept: None });
+    p.pledges.push(Pledge { to: Some(i as u8), who: None, what: PledgeKind::Law { ops: vec![set("wealth_tax", 0.04)] }, made: date, due: date, kept: None });
     let office = p.portfolio.iter().find(|x| x.1 != i as u8 && x.0 == Office::Finance).unwrap().0;
-    p.pledges.push(Pledge { to: Some(i as u8), what: PledgeKind::Office { office }, made: date, due: date, kept: None });
+    p.pledges.push(Pledge { to: Some(i as u8), who: None, what: PledgeKind::Office { office }, made: date, due: date, kept: None });
     e.step_month(&[]);
     assert!(e.world.country(c).politics.parties[i].relation < before - 0.2);
     assert_eq!(events(&e, c, "pledge_broken"), 1);

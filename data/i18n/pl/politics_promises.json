@@ -1,0 +1,8 @@
+{
+ "action.politics.promise": "Obietnica zmiany prawa",
+ "action.politics.promise.desc": "Obietnica dana jednej osobie, z rokiem na jej spełnienie. Dotrzymaną osoba zapamięta dobrze, złamaną dwa razy mocniej.",
+ "result.politics.promise": "Obietnica, którą usłyszała ta osoba: {who}. Treść: {what}",
+ "pending.politics.promise": "Obietnica dla tej osoby: {who}. „{what}”. Masz rok, żeby jej dotrzymać.",
+ "memory.promise_kept": "Dotrzymana obietnica przywódcy: {what}",
+ "memory.promise_broken": "Złamana obietnica przywódcy: {what}"
+}

@@ -1,0 +1,7 @@
+{
+ "ui.law.model_failed": "Model językowy nie odpowiedział ({why}). Tekst odczytano prostymi regułami.",
+ "ui.law.decisions": "Decyzje poza ustawą",
+ "ui.law.decisions.about": "Nie wymagają głosowania w parlamencie. Każdą podejmujesz osobno.",
+ "talk.refused": "{what} Nie da się tego wykonać: {why}.",
+ "press.plain": "Część artykułów ukazuje się w prostej wersji: {why}."
+}

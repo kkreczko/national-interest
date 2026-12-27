@@ -75,8 +75,8 @@ pub fn catalog(w: &World, data: &GameData, c: CountryId, lang: &str, firms: usiz
     for (i, p) in data.policies.iter().enumerate() { out += &format!("{}, {}, {}, now {}, {}..{}\n", p.id, pick(&p.name_pl, &p.name_en), unit(p), shown(p, co.enacted(data, PolicyId(i as u16))), shown(p, p.min), shown(p, p.max)); }
     out += "\nINSTITUTIONS (id, name, provider, funding, access now)\n";
     out += &join(data.book.institutions.iter().filter_map(|d| { let i = co.institutions.list.get(&d.id)?.now; Some(format!("{} {}: {}, {}, {}", d.id, pick(&d.name_pl, &d.name_en), i.provider.id(), i.funding.id(), i.access.id())) }).collect());
-    out += &format!("\n\nBANS\n{}\n\nLEVIES\n{}\n\nBENEFITS\n{}\n\nDECLARATIONS\n{}\n\nLIMITS (id, name, least or most, unit)\n{}\n", bricks("ban"), bricks("levy"), bricks("benefit"), bricks("declaration"),
-        join(data.book.of("limit").map(|m| format!("{} {}, {}, {}", m.id, pick(&m.name_pl, &m.name_en), match m.side.as_str() { "min" => "at least", "max" => "at most", _ => "on or off" }, measure(m))).collect()));
+    out += &format!("\n\nBANS\n{}\n\nLEVIES\n{}\n\nBENEFITS\n{}\n\nDECLARATIONS\n{}\n\nLIMITS (id, name, least or most, unit, usual value)\n{}\n", bricks("ban"), bricks("levy"), bricks("benefit"), bricks("declaration"),
+        join(data.book.of("limit").map(|m| format!("{} {}, {}, {}{}", m.id, pick(&m.name_pl, &m.name_en), match m.side.as_str() { "min" => "at least", "max" => "at most", _ => "on or off" }, measure(m), if m.unit == "none" { String::new() } else { format!(", {}", laws::round(if m.unit == "share" { m.default * 100.0 } else { m.default }, 2)) })).collect()));
     out += &format!("\nGOODS\n{}\n\nINDUSTRIES\n{}\n\nSTATES\n{}\n", join(data.goods.iter().map(|g| format!("{} {}", g.id, pick(&g.name_pl, &g.name_en))).collect()), join(data.industries.iter().map(|g| format!("{} {}", g.id, pick(&g.name_pl, &g.name_en))).collect()), join(data.countries.iter().map(|g| format!("{} {}", g.iso3, pick(&g.name_pl, &g.name_en))).collect()));
     let mut large: Vec<&Firm> = co.firms.iter().filter(|f| !f.bankrupt).collect();
     large.sort_by(|a, b| b.revenue_y.total_cmp(&a.revenue_y).then(a.id.cmp(&b.id)));
@@ -152,7 +152,8 @@ pub fn read(w: &World, data: &GameData, c: CountryId, v: &Value) -> Result<LawOp
         }
         "declaration" => LawOp::Declaration { matter: word("matter"), label: word("label"), on: on() },
         "amnesty" => LawOp::Amnesty { who: word("who"), share: part(num("share")?), months: months() },
-        "cancel_program" | "change_regime" | "term_length" | "ban_party" => laws::parse_op(v)?,
+        "change_regime" => { let id = word("regime"); LawOp::ChangeRegime { regime: REGIMES.into_iter().find(|r| laws::regime_id(*r) == id).ok_or("unknown system of government")? } }
+        "cancel_program" | "term_length" | "ban_party" => laws::parse_op(v)?,
         o => return Err(format!("unknown operation “{o}”")),
     })
 }

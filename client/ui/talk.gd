@@ -120,6 +120,10 @@ func _say() -> void:
 		Game.notice.emit(r.error, true)
 		return
 	if r.result is Dictionary and r.result.get("note") != null:
-		Game.notice.emit(Kit.t("talk.no_model") + " " + str(r.result.note), true)
+		Game.notice.emit(Kit.t("talk.no_model") + " " + I18n.error(str(r.result.note)), true)
 	await _load()
+	if is_inside_tree() and r.result is Dictionary:
+		for x in r.result.get("refused", []):
+			_lines.add_child(Kit.para(Kit.t("talk.refused", {"what": str(x.summary), "why": I18n.error(str(x.why))}), 14, Look.AMBER))
+		_down()
 	Game.refresh()

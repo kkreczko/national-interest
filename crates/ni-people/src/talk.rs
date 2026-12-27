@@ -280,6 +280,7 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
     let mut rng = ctx.rng("people.talk", (p.0 as u64) << 16 | w.talks[talk].lines.len() as u64);
     let feel = x.opinion_of(E::Country(a));
     let kind = intent(text);
+    let rate = w.country(a).currency.per_usd.max(1e-9);
     let n = rng.below(2);
     let mood = if feel > 0.18 { "warm" } else if feel > -0.22 { "cool" } else { "hostile" };
     let mut args = args! {"me" => E::Person(p), "country" => E::Country(a), "goal" => format!("#goal.{}", x.goal), "leader" => E::Person(w.country(a).politics.leader())};
@@ -297,7 +298,7 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
         }
         Intent::Resign | Intent::Silence | Intent::Information | Intent::Support => {
             let demand = match kind { Intent::Resign => "resign", Intent::Silence => "silence", Intent::Information => "information", _ => "support" };
-            let pay = amount(text);
+            let pay = amount(text) / rate;
             let m = deal_margin(w, a, p, t, demand, pay);
             let how = if m > 0.0 {
                 let mut prm = json!({"person": me, "demand": demand});
@@ -320,7 +321,7 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
             let (m, title) = list.iter().enumerate().max_by_key(|(i, x)| (hit(&x.1), std::cmp::Reverse(*i))).map(|x| x.1.clone()).unwrap_or_default();
             let against = ["przeciw", "against", "odrzuc", "reject", "zawetuj", "veto"].iter().any(|k| t2.contains(k));
             args.insert("title".into(), json!(title));
-            let pay = amount(text);
+            let pay = amount(text) / rate;
             let base = json!({"person": me, "demand": "vote", "matter": m, "against": against});
             let how = match resist(w, ctx, a, p, &m, against) {
                 Err(_) => "refuse",
@@ -335,7 +336,7 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
             format!("talk.vote.{how}.{n}")
         }
         Intent::Agent => {
-            let pay = amount(text);
+            let pay = amount(text) / rate;
             let ok = x.country != a && recruit_margin(w, a, p, t, pay) > 0.0;
             if ok { pending.push(item("people.recruit", json!({"person": me, "budget": pay}), "pending.people.recruit")); } else { change = -0.05; }
             format!("talk.agent.{}.{n}", if ok { "agree" } else { "refuse" })
@@ -388,6 +389,11 @@ pub fn talk_actions(w: &World, ctx: &Ctx, actor: CountryId, p: PersonId) -> Valu
             if id == "nations.peace" && !at_war(w, actor, x.country) { continue; }
             let mut prm = json!({"country": there});
             for q in def.params.iter().filter(|q| q.id != "country") { prm[&q.id] = describe(&q.kind, q.optional); }
+            if id == "nations.treaty" {
+                let open: Vec<&str> = prm["kind"].as_array().into_iter().flatten().filter_map(Value::as_str).filter(|k| inner_preview(w, ctx, &Command::new(actor, Source::Player, id, json!({"country": there, "kind": k}))).is_ok()).collect();
+                if open.is_empty() { continue; }
+                prm["kind"] = json!(open);
+            }
             v.push((id.into(), prm));
         }
     }
@@ -451,7 +457,7 @@ pub fn persona(w: &World, ctx: &Ctx, viewer: Viewer, p: PersonId) -> Value {
         out["interlocutor_controls_by"] = json!(hold);
         let votes: Vec<String> = matters(w, c, p).iter().take(6).map(|m| format!("{} ({}): {}", m.0, m.1, stand(w, ctx, c, p, &m.0).map_or("undecided".into(), |s| format!("{} ({s:+.2})", if s > 0.0 { "for the government" } else { "against" })))).collect();
         if !votes.is_empty() { out["own_votes_ahead"] = json!(votes); }
-        out["would_accept"] = json!(["support", "silence", "information", "resign"].map(|k| { let m = deal_margin(w, c, p, t, k, 0.0); (k, if m > 0.0 { "yes".to_string() } else if let Some(x) = price(w, c, p, k) { format!("for about {}", money(round_money(x))) } else { "no".to_string() }) }).into_iter().collect::<std::collections::BTreeMap<_, _>>());
+        out["private_terms"] = json!(["support", "silence", "information", "resign"].map(|k| { let m = deal_margin(w, c, p, t, k, 0.0); (k, if m > 0.0 { "yes".to_string() } else if let Some(x) = price(w, c, p, k) { format!("for about {}", money(round_money(x))) } else { "no".to_string() }) }).into_iter().collect::<std::collections::BTreeMap<_, _>>());
     }
     out
 }

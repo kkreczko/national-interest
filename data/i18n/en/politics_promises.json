@@ -1,0 +1,8 @@
+{
+ "action.politics.promise": "Promise a change of the law",
+ "action.politics.promise.desc": "A promise given to one person, with a year to keep it. A kept one is remembered well, a broken one twice as badly.",
+ "result.politics.promise": "Promised to {who}: {what}",
+ "pending.politics.promise": "A promise to {who}: “{what}”. You have a year to keep it.",
+ "memory.promise_kept": "The leader kept a promise: {what}",
+ "memory.promise_broken": "The leader broke a promise: {what}"
+}

@@ -65,6 +65,8 @@ func _load() -> void:
 	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_head.add_child(d)
 	_head.add_child(_rule())
+	if issue.get("note") != null:
+		_body.add_child(_ink(Kit.t("press.plain", {"why": I18n.error(str(issue.note))}), 13, Look.serif_italic))
 	var list: Array = issue.articles
 	if list.is_empty():
 		_body.add_child(_ink(Kit.t("press.empty"), 18, Look.serif_italic))
