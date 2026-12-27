@@ -21,15 +21,16 @@ fn four<T: Sync, R: Send>(list: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
     v.into_iter().map(|x| x.1).collect()
 }
 
-fn laws(data: &Arc<GameData>, only: Option<&str>) {
-    let cases = read("laws.json");
-    let (mut asked, mut answered, mut right, mut wanted, mut met) = (0, 0, 0, 0, 0);
+fn laws(data: &Arc<GameData>, only: Option<&str>, file: &str) {
+    let cases = read(file);
     for (iso, lang) in [("POL", "pl"), ("USA", "en")] {
+        let (mut asked, mut answered, mut right, mut wanted, mut met, mut held) = (0, 0, 0, 0, 0, 0.0);
         let s = game(data, iso, lang, 1);
         let mine: Vec<&Value> = cases.iter().filter(|c| c["country"] == iso && only.is_none_or(|o| c["id"] == o)).collect();
         let c = data.find_country(iso).unwrap();
         for (case, (r, took)) in mine.iter().zip(four(&mine, |case| { let t = Instant::now(); (s.translate_law(c, case["text"].as_str().unwrap()), t.elapsed().as_secs_f64()) })) {
             asked += 1;
+            held += took;
             println!("\n## {} ({took:.1} s): {}", case["id"].as_str().unwrap(), case["text"].as_str().unwrap().replace('\n', " / "));
             let r = match r { Ok(r) => r, Err(e) => { println!("  no answer: {e}"); continue } };
             answered += 1;
@@ -41,8 +42,8 @@ fn laws(data: &Arc<GameData>, only: Option<&str>) {
             wanted += v.wanted; met += v.met; right += usize::from(v.right());
             println!("  {} of {}{}", v.met, v.wanted, if v.right() { ": right".into() } else { format!(": {}", v.wrong.join("; ")) });
         }
+        println!("\nlaws {iso}: {asked} asked, {answered} answered, {right} right in full, {met} of {wanted} points met, {:.1} s on average", held / f64::from(asked.max(1)));
     }
-    println!("\nlaws: {asked} asked, {answered} answered, {right} right in full, {met} of {wanted} points met");
 }
 
 fn person(w: &World, c: CountryId, who: &str) -> Option<PersonId> {
@@ -128,15 +129,43 @@ fn cabinet(data: &Arc<GameData>, only: Option<&str>) {
     }
 }
 
+fn turns(data: &Arc<GameData>, months: u32, pause: f64, count: usize, on: bool) {
+    let s = game(data, "POL", "pl", 1);
+    let c = data.find_country("POL").unwrap();
+    s.with_idle(|g| {
+        g.engine.execute(Command::new(c, Source::System, "cabinet.all", json!({"rein": "run"})))?;
+        for p in &mut g.meta.players { p.turn_months = months; p.interrupt = 200.0; }
+        let set = MindSettings { on, kinds: [MindKind::Cabinet, MindKind::Bank, MindKind::State].into(), reach: Reach::Neighbours, every: [(MindKind::Cabinet, 1)].into(), ..Default::default() };
+        ni_server::minds::adopt(&mut g.engine, &set)
+    }).unwrap();
+    let clock = s.clone();
+    std::thread::spawn(move || clock.clock());
+    let mut all = vec![];
+    for n in 0..count {
+        std::thread::sleep(std::time::Duration::from_secs_f64(pause));
+        let (from, seen) = s.with(|g| Ok((g.engine.world.date, g.engine.world.minds.record.len()))).unwrap();
+        let t = Instant::now();
+        s.end_turn(0).unwrap();
+        while s.busy() { std::thread::sleep(std::time::Duration::from_millis(5)); }
+        let took = t.elapsed().as_secs_f64();
+        let (to, by) = s.with(|g| { let mut by = std::collections::BTreeMap::<&str, usize>::new(); for d in &g.engine.world.minds.record[seen..] { *by.entry(d.by.id()).or_default() += 1; } Ok((g.engine.world.date, by)) }).unwrap();
+        println!("turn {n}: {} months in {took:.2} s, decided {by:?}", to.months_since(from));
+        all.push(took / f64::from(to.months_since(from).max(1)));
+        if on { s.newspaper(Viewer { country: Some(c), omniscient: false }, to.plus(-1)).unwrap(); }
+    }
+    println!("turns of {months} months, {pause} s between them, models {on}: {:.2} s a month, at most {:.2}", all.iter().sum::<f64>() / all.len() as f64, all.iter().copied().fold(0.0, f64::max));
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let data = Arc::new(GameData::load(&GameData::locate()).unwrap_or_else(|e| { eprintln!("game data: {e}"); std::process::exit(1) }));
     let only = args.get(1).map(String::as_str);
     match args.first().map(String::as_str) {
-        Some("laws") => laws(&data, only),
+        Some("laws") => laws(&data, only.filter(|o| *o != "all"), args.get(2).map_or("laws.json", String::as_str)),
         Some("talks") => talks(&data, only),
         Some("press") => press(&data, only),
+        Some("turns") => { let n = |i: usize, d: f64| args.get(i).and_then(|x| x.parse().ok()).unwrap_or(d); turns(&data, n(1, 1.0) as u32, n(2, 0.0), n(3, 6.0) as usize, args.get(4).is_none_or(|x| x != "off")) }
         Some("cabinet") => cabinet(&data, only),
-        _ => { eprintln!("voice laws|talks|press|cabinet [one case]"); std::process::exit(2) }
+        _ => { eprintln!("voice laws|talks|press|cabinet|turns [one case|all] [file of laws]"); std::process::exit(2) }
     }
 }
