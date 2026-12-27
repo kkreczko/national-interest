@@ -1,6 +1,8 @@
 import csv, json, math, pathlib, re, statistics, tarfile, urllib.request, zipfile
 from xml.etree import ElementTree
 
+from country_common import mark_guessed
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW, WORLD = ROOT / "data/raw/defence", ROOT / "data/world/countries.json"
 GIT = "https://codeload.github.com/factbook/factbook.json/tar.gz/"
@@ -225,6 +227,7 @@ def ship(starts):
                 line = line.replace(e[1], json.dumps(marks))
             text[i] = line
         path.write_text("\n".join(text))
+    mark_guessed(ROOT / "data", json.loads(BOOK.read_text()))
 
 
 if __name__ == "__main__":
