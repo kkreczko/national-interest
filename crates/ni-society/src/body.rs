@@ -1,9 +1,8 @@
-use crate::{P, program};
+use crate::{P, mortality, program};
 use ni_core::prelude::*;
 use std::collections::BTreeMap;
 
 type Row = [f64; 9];
-const SHAPE: [f64; AGE_BANDS] = [0.0045, 0.0004, 0.0004, 0.0008, 0.0012, 0.0015, 0.0018, 0.0024, 0.0035, 0.0054, 0.0085, 0.013, 0.02, 0.031, 0.049, 0.08, 0.16];
 const MIX: [Row; AGE_BANDS] = [
     [0.01, 0.01, 0.005, 0.01, 0.72, 0.0, 0.0, 0.055, 0.19], [0.03, 0.10, 0.01, 0.02, 0.46, 0.0, 0.0, 0.27, 0.11], [0.05, 0.10, 0.01, 0.02, 0.38, 0.0, 0.0, 0.32, 0.12],
     [0.06, 0.07, 0.01, 0.02, 0.22, 0.001, 0.02, 0.49, 0.11], [0.07, 0.07, 0.015, 0.02, 0.20, 0.002, 0.035, 0.48, 0.11], [0.09, 0.08, 0.02, 0.02, 0.24, 0.002, 0.045, 0.39, 0.115],
@@ -18,7 +17,6 @@ const WEIGHT: Row = [0.13, 0.05, 0.60, 0.04, 0.02, 0.02, 0.0, 0.0, 0.08];
 const AIR: Row = [0.18, 0.04, 0.08, 0.28, 0.08, 0.0, 0.0, 0.0, 0.02];
 const WORLD: [f64; 4] = [0.21, 5.5, 0.095, 32.0];
 const CARED: Row = [0.45, 0.35, 0.50, 0.30, 0.60, 0.35, 0.30, 0.25, 0.40];
-const LEARNT: Row = [1.15, 0.8, 0.8, 0.6, 1.7, 0.3, 0.3, 0.4, 0.5];
 const POOR: Row = [0.10, 0.0, 0.10, 0.15, 0.55, 0.10, 0.10, 0.20, 0.20];
 const YEARS: Row = [0.0045, 0.001, 0.0062, 0.005, 0.012, 0.016, 0.004, 0.010, 0.053];
 const OLDER: Row = [1.6, 1.6, 1.3, 1.2, -0.2, 0.0, 0.0, 0.2, 0.9];
@@ -42,29 +40,10 @@ fn facts(d: &GameData, iso: &str, year: i32) -> Vec<f64> {
     near.and_then(|x| x.1.get(iso)).cloned().unwrap_or_else(|| vec![0.3, 0.6, 0.1, 9.0, 17.0, 0.04, 0.21, 5.5, 32.0, 0.08, 0.85, 0.85, 0.005, 0.6, 1.2, 0.7, 5.0, 0.08, 1.8, 3.8, 0.9, 0.8, 0.35, 2900.0])
 }
 
-pub fn expectancy(m: &[f64]) -> f64 {
-    let (mut alive, mut life) = (1.0, 0.0);
-    for x in &m[..AGE_BANDS - 1] { let left = (-5.0 * x).exp(); life += alive * if *x > 1e-9 { (1.0 - left) / x } else { 5.0 }; alive *= left; }
-    life + alive / m[AGE_BANDS - 1].max(0.02)
-}
 fn crowd(c: &Country) -> [f64; AGE_BANDS] { let mut n = [0.0; AGE_BANDS]; for r in &c.regions { for (x, a) in n.iter_mut().zip(&r.pop.ages) { *x += a.iter().sum::<f64>(); } } n }
 fn shared(share: f64, size: f64, world: f64, ratio: f64) -> f64 { let k = (share * (size / world).clamp(0.1, 2.2)).min(0.85); (1.0 + k * (ratio - 1.0)).max(0.12) }
 
-fn table(n: &[f64; AGE_BANDS], f: &Burden, life: f64, crude: f64) -> Vec<Row> {
-    let people: f64 = n.iter().sum::<f64>().max(1e-9);
-    let baby = -(1.0 - f.fact("under5").clamp(0.001, 0.4)).ln() / 5.0;
-    let lean = |tilt: f64| {
-        let grown = |i: usize| SHAPE[i] * (tilt * (i as f64 * 5.0 + 2.5 - 55.0) / 30.0).exp();
-        let due = (crude * people - baby * n[0]).max(0.2 * crude * people);
-        let k = due / (1..AGE_BANDS).map(|i| n[i] * grown(i)).sum::<f64>().max(1e-12);
-        std::array::from_fn::<f64, AGE_BANDS, _>(|i| if i == 0 { baby } else { (grown(i) * k).min(0.7) })
-    };
-    let (mut lo, mut hi) = (-1.0, 1.0);
-    for _ in 0..40 { let mid = 0.5 * (lo + hi); if expectancy(&lean(mid)) < life { lo = mid; } else { hi = mid; } }
-    let mut m = lean(0.5 * (lo + hi));
-    let (mut lo, mut hi) = (0.02f64, 30.0f64);
-    for _ in 0..60 { let mid = (lo * hi).sqrt(); let x = m.map(|v| v * mid); if expectancy(&x) > life { lo = mid; } else { hi = mid; } }
-    m.iter_mut().for_each(|v| *v = (*v * (lo * hi).sqrt()).min(2.0));
+fn causes(n: &[f64; AGE_BANDS], m: &[f64; AGE_BANDS], f: &Burden) -> Vec<Row> {
     let sizes = [f.fact("smoke"), f.fact("alcohol"), f.fact("diabetes"), f.fact("pm25")];
     let lean: Row = std::array::from_fn(|k| [SMOKE, DRINK, WEIGHT, AIR].iter().zip(sizes).zip(WORLD).map(|((t, v), w)| (1.0 + t[k] * (v / w - 1.0)).max(0.15)).product());
     let (mut germs, mut hurt) = (1.0, 1.0);
@@ -74,27 +53,31 @@ fn table(n: &[f64; AGE_BANDS], f: &Burden, life: f64, crude: f64) -> Vec<Row> {
         for i in 0..AGE_BANDS {
             let w: Row = std::array::from_fn(|k| MIX[i][k] * match k { 4 => germs, 7 => hurt, _ => lean[k] });
             let sum: f64 = w.iter().sum();
-            out[i] = w.map(|x| x / sum * m[i]);
+            out[i] = w.map(|x| x / sum);
             all += n[i] * m[i];
-            a += n[i] * out[i][4];
-            b += n[i] * out[i][7];
+            a += n[i] * m[i] * out[i][4];
+            b += n[i] * m[i] * out[i][7];
         }
         let odds = |x: f64| { let x = x.clamp(0.005, 0.95); x / (1.0 - x) };
-        germs *= odds(f.fact("comm")) / odds(a / all);
-        hurt *= odds(f.fact("injury")) / odds(b / all);
+        germs *= odds(f.fact("comm")) / odds(a / all.max(1e-12));
+        hurt *= odds(f.fact("injury")) / odds(b / all.max(1e-12));
     }
     out
 }
 
 fn wealth(c: &Country) -> f64 { (c.econ.m.gdp / c.econ.m.fx.max(1e-9) / c.population().max(1e-9) * 1000.0).max(200.0) }
-pub fn init(c: &mut Country, d: &GameData, def: Option<&CountryDef>, now: Date) {
+pub fn init(c: &mut Country, d: &GameData, now: Date) {
     let n = crowd(c);
     let mut b = Burden { since: now, facts: facts(d, &c.iso3, now.year()), ..Default::default() };
     let people = n.iter().sum::<f64>().max(1e-9);
-    let (life, crude) = match def { Some(x) => (x.ind("life_exp"), x.ind("death_rate")), None => (50.0 + 35.0 * c.society.health, c.regions.iter().map(|r| r.pop.deaths_y).sum::<f64>() / people) };
-    b.rates = table(&n, &b, life.clamp(35.0, 90.0), crude.clamp(0.0008, 0.05));
-    let m: Vec<f64> = b.rates.iter().map(|x| x.iter().sum()).collect();
-    (b.life, b.life0, b.calm) = (expectancy(&m), expectancy(&m), expectancy(&m));
+    let passed = (now.month() - 1) as f64 / 12.0;
+    let f = &c.society.folk;
+    let m = mortality::level(f, passed);
+    b.mix = causes(&n, &m, &b);
+    b.rates = b.mix.iter().zip(m).map(|(x, m)| x.map(|s| s * m)).collect();
+    b.toll = b.rates.clone();
+    let life = mortality::expected(&f.dying, f.sons);
+    (b.life, b.life0, b.calm) = (life, life, life);
     (b.now, b.late, b.risk) = ([1.0; 10], [1.0; 10], [1.0; 9]);
     b.dead = std::array::from_fn(|k| n.iter().zip(&b.rates).map(|(a, r)| a * r[k]).sum());
     b.suicides = b.fact("suicide") / 1e5 * people;
@@ -148,6 +131,8 @@ fn expose(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool) {
     let resist = c.society.ills.resistance - c.society.ills.resistance0;
     let (size, _) = groups(c);
     let incomes: [f64; 10] = { let mut s = [0.0; 10]; for r in &c.regions { for (k, g) in r.groups.iter().enumerate().take(10) { if g.income_ref > 0.0 { s[k] += g.size * (g.income / g.income_ref - 1.0).clamp(-0.5, 0.3); } } } std::array::from_fn(|k| s[k] / size[k].max(1e-9)) };
+    let rules = folk_rules(d);
+    let mut learnt = c.society.folk.learnt;
     let b = &mut c.society.ills.body;
     let fresh = b.start.is_empty();
     let people = size.iter().sum::<f64>().max(1e-9);
@@ -164,15 +149,17 @@ fn expose(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool) {
     b.medics = b.medics.clamp(0.1, 4.0);
     b.trainees += ((1.0 + 1.2 * (b.tools[3] - b.tools0[3]) + 0.4 * (r("graduates") - 1.0)).clamp(0.1, 2.5) - b.trainees) / 72.0;
     let quality = r("money").powf(0.35) * rich.powf(0.2) * b.medics.powf(0.3) * r("service").powf(0.8) * (1.0 + 0.12 * (b.tools[0] - b.tools0[0])) / need.powf(0.25) * (1.0 - 0.5 * (gap("damage")).clamp(0.0, 0.9));
+    learnt += ((rules.field * years + r("tech").ln()).max(0.0) / (rules.field + rules.finds) - learnt) / 12.0;
+    let taught = (r("service") * r("money").powf(0.35)).clamp(0.0, 1.5) / 12.0;
     let grown = 0.015 * (1.0 - b.fact("diabetes") * b.now[2] / 0.25).clamp(-0.2, 1.0) * (1.25 - 0.5 * prevent);
     let goal = [
         ratio(v["cigarettes"], b.at("cigarettes")) / rich.powf(0.6) * (-(0.010 + 0.012 * prevent) * years).exp() * (1.0 + smoke).clamp(0.1, 1.5),
         ratio(v["alcohol"], b.at("alcohol")) / rich.powf(0.75) * (1.0 + drink - 0.25 * gap("dry")).clamp(0.1, 1.5) * (1.0 + 1.5 * poison),
         rich.powf(0.25) * (grown * years).exp() * (1.0 + diet - 0.15 * gap("prevent")).clamp(0.4, 1.4) / (1.0 + 0.6 * (r("tech") - 1.0).max(0.0)),
         (0.25 + 0.45 * ratio(v["coal"], b.at("coal")) + 0.30 * ratio(v["fuel"], b.at("fuel"))) * (1.0 + air - 0.5 * gap("green")).clamp(0.3, 1.6),
-        rich.powf(if rich < 1.0 { -0.6 } else { -1.0 }).clamp(0.15, 3.0) * (1.0 + 2.0 * gap("damage").max(0.0) + 1.5 * moved),
+        rich.powf(if rich < 1.0 { -0.6 } else { -rules.richer }).clamp(0.15, 3.0) * (1.0 + 2.0 * gap("damage").max(0.0) + 1.5 * moved),
         1.0 / quality.clamp(0.4, 5.0),
-        (r("tech")).powf(-1.2) * (-(0.003 + 0.0004 * (80.0 - b.life0).max(0.0)) * years).exp(),
+        (-rules.pace[12] * learnt).exp(),
         1.0, r("work"), (1.0 + 1.6 * resist).max(0.5),
     ];
     let pace = [18.0, 9.0, 60.0, 24.0, 48.0, 18.0, 12.0, 1.0, 12.0, 6.0];
@@ -202,30 +189,32 @@ fn expose(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool) {
     b.start.insert("crime_now".into(), v["crime"]);
     b.start.insert("damage_now".into(), v["damage"]);
     b.start.insert("rest_now".into(), v["rest"]);
+    c.society.folk.learnt = learnt;
+    c.society.folk.taught += taught;
 }
 fn crowd_size(s: &[f64; 10]) -> f64 { s.iter().sum::<f64>().max(1e-9) }
 
-fn weigh(b: &Burden, addiction: f64, germs: [f64; 2]) -> (Row, Vec<[f64; 10]>) {
+fn weigh(b: &Burden, addiction: f64, germs: [f64; 2]) -> Vec<[f64; 10]> {
     let sizes = [b.fact("smoke"), b.fact("alcohol"), b.fact("diabetes"), b.fact("pm25")];
     let rest = (-3.3 * (b.at("rest_now") - b.at("rest"))).exp();
-    let mut why = vec![[0.0; 10]; 9];
-    let risk = std::array::from_fn(|c| {
-        let smoke = match c { 1 | 3 => b.late[0], _ => b.now[0] };
-        let w = &mut why[c];
-        w[0] = shared(SMOKE[c], sizes[0], WORLD[0], smoke).ln();
-        w[1] = shared(DRINK[c], sizes[1], WORLD[1], if c == 8 || c == 1 { b.late[1] } else { b.now[1] }).ln();
-        w[2] = shared(WEIGHT[c], sizes[2], WORLD[2], b.now[2]).ln();
-        w[3] = shared(AIR[c], sizes[3], WORLD[3], b.late[3]).ln();
+    (0..9).map(|c| {
+        let mut w = [0.0; 10];
+        for (i, x) in habits(b, c).iter().enumerate() { w[i] = shared([SMOKE, DRINK, WEIGHT, AIR][i][c], sizes[i], WORLD[i], *x).ln(); }
         w[4] = POOR[c] * b.now[4].ln();
         w[5] = CARED[c] * b.now[5].ln() + rest.ln();
-        w[6] = LEARNT[c] * b.now[6].ln();
         w[7] = match c { 5 => b.now[7].ln(), 0 => 0.06 * b.now[7].ln(), 6 => 0.45 * addiction.max(0.05).ln(), 7 => 0.25 * b.now[7].ln() + 0.8 * (b.at("crime_now") - b.at("crime")) + 1.5 * (b.at("damage_now") - b.at("damage")).max(0.0), _ => 0.0 };
         w[8] = match c { 7 => 0.25 * b.now[8].ln(), 0 => 0.05 * b.now[8].ln(), _ => 0.0 };
         w[9] = match c { 4 => { let part = (germs[0] / b.at("infect").max(1e-6)).clamp(0.0, 0.8); let rest = w[..9].iter().sum::<f64>().clamp(-2.3, 2.3).exp(); 0.5 * b.now[9].ln() + (1.0 - part + part * germs[1] / germs[0].max(1e-9) / rest).max(0.05).ln() } 8 | 1 => 0.08 * b.now[9].ln(), _ => 0.0 };
-        let t = w.iter().sum::<f64>();
-        if t > 0.0 { (1.2 * (t / 1.2).tanh()).exp() } else { t.max(-2.3).exp() }
-    });
-    (risk, why)
+        w
+    }).collect()
+}
+fn habits(b: &Burden, c: usize) -> [f64; 4] { [match c { 1 | 3 => b.late[0], _ => b.now[0] }, if c == 8 || c == 1 { b.late[1] } else { b.now[1] }, b.now[2], b.late[3]] }
+fn settle(b: &Burden, f: &Folk, rules: &FolkRules, why: &[[f64; 10]], passed: f64) -> mortality::Toll {
+    let sizes = [b.fact("smoke"), b.fact("alcohol"), b.fact("diabetes"), b.fact("pm25")];
+    let plain: Row = std::array::from_fn(|q| why[q][7] + why[q][8] + why[q][9]);
+    let social: Row = std::array::from_fn(|q| why[q][4] + why[q][5]);
+    let habit = |q: usize, fade: f64| habits(b, q).iter().enumerate().map(|(i, x)| shared([SMOKE, DRINK, WEIGHT, AIR][i][q] * fade, sizes[i], WORLD[i], *x).ln()).sum::<f64>();
+    mortality::toll(b, f, rules, &|q, fade| habit(q, fade) + plain[q], &social, passed)
 }
 
 pub fn suicide(b: &Burden) -> f64 {
@@ -233,11 +222,11 @@ pub fn suicide(b: &Burden) -> f64 {
     (0.35 * at("slump") * at("shield") + 0.5 * at("worn") * at("shield") + 0.45 * b.now[7].max(0.1).ln() + 0.3 * shared(0.25, b.fact("alcohol"), WORLD[1], b.now[1]).ln() + 0.35 * b.now[5].max(0.1).ln() + 0.5 * b.now[6].max(0.1).ln()).clamp(-1.6, 1.8).exp()
 }
 
-pub fn rates(b: &Burden) -> [f64; AGE_BANDS] { std::array::from_fn(|i| b.rates.get(i).map_or(SHAPE[i], |r| r.iter().zip(&b.risk).map(|(x, k)| x * k).sum())) }
+pub fn rates(b: &Burden) -> [f64; AGE_BANDS] { std::array::from_fn(|i| b.toll.get(i).map_or(0.0, |r| r.iter().sum())) }
 
 pub(crate) fn month(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool, germs: [f64; 2]) {
-    if !c.society.ills.body.ready {
-        if c.society.ills.body.rates.is_empty() { init(c, d, None, now); }
+    if !c.society.ills.body.ready || c.society.ills.body.mix.is_empty() {
+        if c.society.ills.body.mix.is_empty() { init(c, d, now); }
         c.society.ills.body.ready = true;
         c.society.ills.body.need = 1.0;
     }
@@ -248,17 +237,26 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool, 
     let people = n.iter().sum::<f64>().max(1e-9);
     let k = c.society.death_k;
     let covered: [f64; 10] = c.institutions.list.get("health").map_or([0.9; 10], |i| i.covered.map(|x| (x * i.quality.max(0.05)).clamp(0.02, 1.2)));
+    let rules = folk_rules(d);
+    let passed = (now.month() - 1) as f64 / 12.0;
+    let f = &mut c.society.folk;
     let b = &mut c.society.ills.body;
+    b.rates = b.mix.iter().zip(mortality::level(f, passed)).map(|(x, m)| x.map(|s| s * m)).collect();
     if !b.start.contains_key("infect") { let x = n.iter().zip(&b.rates).map(|(a, r)| a * r[4]).sum::<f64>() / people * 1000.0; b.start.insert("infect".into(), x); }
-    let (risk, why) = weigh(b, addiction, germs);
+    let mut why = weigh(b, addiction, germs);
+    let toll = settle(b, f, rules, &why, passed);
+    let sum = |v: &[Row], q: usize| n.iter().zip(v).map(|(a, r)| a * r[q]).sum::<f64>();
+    let risk: Row = std::array::from_fn(|q| (sum(&toll.bands, q) / sum(&b.rates, q).max(1e-12)).clamp(0.02, 20.0));
+    for (w, x) in why.iter_mut().zip(risk) { w[6] = x.ln() - w.iter().sum::<f64>(); }
     b.risk = risk;
     b.why = why;
-    let m = rates(b).map(|x| x * k);
-    b.calm = expectancy(&m);
-    let toll: Vec<f64> = (0..AGE_BANDS).map(|i| m[i] + b.killed.get(i).copied().unwrap_or(0.0) / n[i].max(1e-9)).collect();
-    b.life = expectancy(&toll);
+    b.toll = toll.bands;
+    b.calm = mortality::expected(&toll.ages, f.sons);
+    let hit = mortality::with(&toll.ages, |g| { let i = if g < 2 { 0 } else { (g - 1).min(AGE_BANDS - 1) }; b.killed.get(i).copied().unwrap_or(0.0) / n[i].max(1e-9) });
+    b.life = mortality::expected(&hit, f.sons);
+    f.now = toll.ages;
     b.killed.iter_mut().for_each(|x| *x *= 1.0 - 1.0 / 12.0);
-    let dead: Row = std::array::from_fn(|q| n.iter().zip(&b.rates).map(|(a, r)| a * r[q]).sum::<f64>() * risk[q] * k);
+    let dead: Row = std::array::from_fn(|q| n.iter().zip(&b.toll).map(|(a, r)| a * r[q]).sum::<f64>() * k);
     for q in 0..9 { b.dead[q] += (dead[q] - b.dead[q]) / 6.0; }
     if !b.start.contains_key("suicide") { let x = b.suicides / people; b.start.insert("suicide".into(), x); }
     let killing = b.at("suicide") * people * suicide(b);
@@ -277,7 +275,7 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool, 
         poor * cared * aged * mind
     })).collect();
     let ill: Row = std::array::from_fn(|q| YEARS[q] * (old / 0.24).max(0.2).powf(OLDER[q] * 0.7) * risk[q].powf(if q == 5 { 1.0 } else { 0.7 }) * if q == 5 { mind0 / DOWN } else { 1.0 });
-    let lost: Row = std::array::from_fn(|q| n.iter().zip(&b.rates).enumerate().map(|(i, (a, r))| a * r[q] * (86.0 - (i as f64 * 5.0 + 2.5)).max(6.0)).sum::<f64>() * risk[q] * k / people);
+    let lost: Row = std::array::from_fn(|q| n.iter().zip(&b.toll).enumerate().map(|(i, (a, r))| a * r[q] * (86.0 - (i as f64 * 5.0 + 2.5)).max(6.0)).sum::<f64>() * k / people);
     b.load = (0..10).map(|g| std::array::from_fn(|q| { let avg = (0..10).map(|j| raw[j][q] * size[j]).sum::<f64>() / crowd_size(&size); (ill[q] + lost[q]) * raw[g][q] / avg.max(1e-9) })).collect();
     let total: f64 = ill.iter().sum::<f64>();
     b.healthy = b.life * (1.0 - total * 1.15).clamp(0.5, 0.98);
@@ -329,16 +327,17 @@ pub fn remember(b: &mut Burden) { let x = b.at("life_past"); let next = if x <= 
 pub fn fitness(c: &Country) -> f64 { c.society.ills.body.fitness() }
 pub fn cost(tool: usize) -> f64 { COST[tool] }
 pub fn shift(c: &mut Country, years: f64) -> f64 {
-    let k = c.society.death_k;
+    let f = &mut c.society.folk;
     let b = &mut c.society.ills.body;
-    if !b.ready { return 0.0; }
-    let m = rates(b).map(|x| x * k);
-    let before = expectancy(&m);
+    if !b.ready || f.now[0].len() != LIFE_AGES { return 0.0; }
+    let before = mortality::expected(&f.now, f.sons);
     let goal = (before + years).clamp(20.0, 95.0);
     let (mut lo, mut hi) = (0.02f64, 60.0f64);
-    for _ in 0..60 { let mid = (lo * hi).sqrt(); if expectancy(&m.map(|x| x * mid)) > goal { lo = mid; } else { hi = mid; } }
-    let f = (lo * hi).sqrt();
-    for r in &mut b.rates { r.iter_mut().for_each(|x| *x *= f); }
+    let times = |k: f64| f.now.clone().map(|v| v.iter().map(|x| x * k).collect::<Vec<f64>>());
+    for _ in 0..60 { let mid = (lo * hi).sqrt(); if mortality::expected(&times(mid), f.sons) > goal { lo = mid; } else { hi = mid; } }
+    let k = (lo * hi).sqrt();
+    for v in f.dying.iter_mut().chain(&mut f.best).chain(&mut f.now) { v.iter_mut().for_each(|x| *x *= k); }
+    for r in b.rates.iter_mut().chain(&mut b.toll) { r.iter_mut().for_each(|x| *x *= k); }
     b.calm = goal;
     c.society.health = ((goal - 50.0) / 35.0).clamp(0.05, 1.0);
     goal - before

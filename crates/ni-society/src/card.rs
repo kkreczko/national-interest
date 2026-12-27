@@ -1,4 +1,4 @@
-use crate::{body, plague, remedy};
+use crate::{body, folk, plague, remedy};
 use ni_core::prelude::*;
 
 pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
@@ -22,6 +22,23 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
             parts.retain(|x| x.1.abs() > 0.01);
             Card::of(b.life).fact("#card.life_start", b.life0, "number1", "").fact("#concept.healthy_life", b.healthy, "number1", "healthy_life").fact("#card.life_calm", b.calm, "number1", "").parts(parts.into_iter().map(|(q, x)| CardPart::new(format!("#cause_of_death.{}", CAUSES[q]), x).topic(format!("death_cause.{}", CAUSES[q]))))
         }
+        "births_per_woman" => {
+            let f = &c.society.folk;
+            if !f.ready() { return None; }
+            let r = folk_rules(ctx.data);
+            Card::of(f.period).fact("#card.children_lasting", f.children, "number2", "").fact("#card.mothers_age", folk::age(f), "number1", "").fact("#card.mothers_schooled", folk::mothers(f, r), "percent0", "").fact("#card.planned", f.planned, "percent0", "").fact("#card.under5", folk::under5(f), "percent", "").parts(f.why.iter().filter(|x| x.1.abs() > 0.004).map(|(k, x)| CardPart::new(format!("#births_why.{k}"), x.exp() - 1.0).unit("signed")))
+        }
+        "median_age" | "old_burden" => {
+            let f = &c.society.folk;
+            if !f.ready() { return None; }
+            let now = f.passed(w.date);
+            let part = |lo, hi| f.aged(lo, hi, now).iter().sum::<f64>();
+            let work = part(15, 65).max(1e-9);
+            let (median, old) = (f.median(now), part(65, 200) / work);
+            let card = if ask.concept == "median_age" { Card::of(median).fact("#concept.old_burden", old, "percent0", "old_burden") } else { Card::of(old).fact("#concept.median_age", median, "number1", "median_age") };
+            card.fact("#card.young_burden", part(0, 15) / work, "percent0", "").fact("#card.men_army", f.aged(18, 27, now)[0], "people", "")
+        }
+        "net_migration" => Card::of(c.society.migration).fact("#card.came", c.society.folk.came, "people", "").fact("#card.left", c.society.folk.left, "people", "").fact("#card.born_abroad", c.society.foreign_born, "percent", ""),
         "healthy_life" => Card::of(b.healthy).fact("#concept.life_expectancy", b.life, "number1", "life_expectancy"),
         "death_cause.*" => {
             let q = at(ask.item, &CAUSES)?;

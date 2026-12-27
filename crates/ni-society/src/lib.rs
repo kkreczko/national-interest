@@ -4,6 +4,9 @@ pub mod care;
 mod card;
 pub mod cohorts;
 mod demography;
+mod folk;
+mod migrate;
+mod mortality;
 pub mod faith;
 pub mod hunger;
 mod ills;
@@ -56,10 +59,11 @@ impl System for SocietySystem {
                 [0.0, 0.3 - rich * 0.6, 0.4 - 0.5 * d.ind("voice"), 0.1]
             });
             opinion::init(c, base, stance(ctx.data, &c.policies));
-            demography::init(c, ctx.data, d, &p, w.date);
-            demography::anchor(c, &p, prison_rules(ctx.data));
+            demography::init(c, ctx.data, &p, w.date);
+            demography::anchor(c, &p, prison_rules(ctx.data), folk_rules(ctx.data));
             opinion::month(c, ctx, &p, &[], &calm, c.regions.iter().any(|r| r.damage > 0.2));
         }
+        migrate::init(w, ctx.data, &p);
         faith::init(w, ctx.data, &p);
         plague::init(w, ctx.data);
         cohorts::init(w, ctx.data);
@@ -72,6 +76,7 @@ impl System for SocietySystem {
         let at_war: Vec<bool> = w.slots().map(|c| w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c)))).collect();
         faith::leaders(w);
         let now = w.date;
+        for c in w.countries.iter_mut().filter(|c| !c.society.folk.ready()) { folk::init(c, ctx.data, &p, now); }
         plague::month(w, ctx, &p);
         let occupied: Vec<bool> = w.countries.iter().map(|c| c.regions.iter().any(|r| r.occupied_by.is_some())).collect();
         let revolt: Vec<bool> = w.countries.iter().map(|c| c.politics.revolt > 0.75).collect();
@@ -85,7 +90,7 @@ impl System for SocietySystem {
         let events: Vec<Vec<Event>> = w.countries.par_iter_mut().map(|c| {
             let i = c.id.i();
             let sway = info.sway(c.id).unwrap_or(&calm);
-            demography::month(c, &p, prison_rules(ctx.data));
+            demography::month(c, ctx.data, &p, prison_rules(ctx.data), now);
             let mut out = faith::month(c, ctx, &p, now, at_war[i], sway.all(Feel::Tension));
             out.extend(scourge::month(c, ctx, &around, now, gifts[i], &ended));
             let germs = scourge::germs(c);
@@ -96,7 +101,7 @@ impl System for SocietySystem {
             out.extend(unrest::month(c, ctx, &p, sway));
             out
         }).collect();
-        demography::migrate(w, &p);
+        migrate::month(w, ctx.data, &p);
         refuge::month(w, ctx, &p, &at_war);
         faith::abroad(w, ctx.data, &p);
         cohorts::abroad(w);
@@ -135,7 +140,7 @@ impl System for SocietySystem {
         let c = params["country"].as_str().and_then(|k| ctx.data.find_country(k)).or_else(|| params["country"].as_u64().filter(|i| (*i as usize) < w.countries.len()).map(|i| CountryId(i as u16))).or(v.country);
         Some(match (method, c) {
             ("overview", Some(c)) => Ok(opinion::overview(w, ctx, w.country(c))),
-            ("population", Some(c)) => Ok(demography::overview(w.country(c))),
+            ("population", Some(c)) => Ok(folk::overview(w, ctx, w.country(c))),
             ("faith", Some(c)) => Ok(faith::overview(w, ctx, w.country(c), v)),
             ("health", Some(c)) => Ok(plague::overview(w, ctx, w.country(c), v)),
             ("generations", Some(c)) => Ok(cohorts::overview(w, ctx, w.country(c))),

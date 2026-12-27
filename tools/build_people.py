@@ -1,4 +1,4 @@
-import csv, gzip, json, math, pathlib, statistics, sys
+import csv, gzip, json, math, pathlib, statistics, sys, re
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from country_common import FOLD
 
@@ -104,6 +104,35 @@ def stocks(code):
     return out
 
 
+def expected(men, women, sons):
+    def years(rates):
+        alive, sum_ = 1.0, 0.0
+        for i, x in enumerate(rates[:-1]):
+            width = [1, 4][i] if i < 2 else 5
+            left = math.exp(-width * x / 1e6)
+            sum_ += alive * ((1 - left) / (x / 1e6) if x > 0.001 else width)
+            alive *= left
+        return sum_ + alive / max(rates[-1] / 1e6, 0.02)
+    boys = min(max(sons, 100), 120)
+    return (boys * years(men) + 100 * years(women)) / (100 + boys)
+
+
+def lives(starts):
+    for start, table in starts.items():
+        path = ROOT / ("data/world/countries.json" if start == "2027" else f"data/scenarios/{start}/countries.json")
+        lines, done = path.read_text().split("\n"), 0
+        for n, line in enumerate(lines):
+            found = re.match(r'\{"iso3": "([A-Z]{3})"|"([A-Z]{3})": \{', line)
+            if not found: continue
+            t = table.get(found[1] or found[2])
+            if t is None: continue
+            row = dict(zip(FIELDS, t))
+            lines[n], k = re.subn(r'"life_exp": [0-9.]+', '"life_exp": %.2f' % expected(row["dying_men"], row["dying_women"], row["sons"]), line)
+            done += k
+        path.write_text("\n".join(lines))
+        print(path.relative_to(ROOT), "life expectancy of", done, "states")
+
+
 def main():
     states = set(incomes(2027))
     dying, people, births, (code, sons, size) = life_tables(states), pyramids(states), mothers(states), codes(states)
@@ -140,6 +169,7 @@ def main():
     out["filled"] = filled
     text = json.dumps(out, separators=(",", ":")).replace(']],"', ']],\n"').replace('],"', '],\n"')
     (ROOT / "data/society/people.json").write_text(text + "\n")
+    lives(out["starts"])
     print("people.json", len(text), {y: {f: len(v) for f, v in x.items()} for y, x in filled.items()})
 
     pair, kin = stocks(code), {"starts": {}}
