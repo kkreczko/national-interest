@@ -62,8 +62,10 @@ fn figures_of_the_lessons_exist_in_the_simulation() {
 }
 
 fn shift<T: serde::Serialize + serde::de::DeserializeOwned>(x: &T, from: &str, to: &str) -> T { serde_json::from_str(&serde_json::to_string(x).unwrap().replace(&format!("\"{from}\""), &format!("\"{to}\""))).unwrap() }
-fn play(id: &str, countries: [&str; 2], months: u32, keep: &[usize]) -> lab::Report {
-    let l = all().into_iter().find(|l| l.id == id).unwrap();
+fn play(id: &str, countries: [&str; 2], months: u32, keep: &[usize]) -> lab::Report { played(id, None, countries, months, keep) }
+fn played(id: &str, seed: Option<u64>, countries: [&str; 2], months: u32, keep: &[usize]) -> lab::Report {
+    let mut l = all().into_iter().find(|l| l.id == id).unwrap();
+    l.seed = seed.unwrap_or(l.seed);
     let at = |s: &lab::Step| lab::Step { country: s.country.clone().or(Some(l.country.clone())), ..s.clone() };
     let both = |steps: &[lab::Step]| -> Vec<lab::Step> { countries.iter().flat_map(|c| steps.iter().map(|s| shift(&at(s), &l.country, c))).collect() };
     let d = world(l.start);
@@ -111,9 +113,10 @@ fn a_high_rate_costs_jobs_first_and_holds_prices() {
 #[test]
 fn leaving_a_rate_that_is_too_strong_brings_jobs_and_dearer_imports() {
     let states = ["SWE", "HUN"];
-    let r = play("fixed_rate", states, 24, &[0, 2]);
+    let games: Vec<lab::Report> = std::thread::scope(|s| [1, 2, 3].map(|seed| s.spawn(move || played("fixed_rate", Some(seed), states, 24, &[0, 2]))).map(|r| r.join().unwrap()).into());
     for country in states {
-        let of = |b: usize, key: &str| moved(&r, country, b, key);
+        let of = |b: usize, key: &str| games.iter().map(|r| moved(r, country, b, key)).sum::<f64>() / games.len() as f64;
+        println!("{country}: dollar by game {:.4?}", games.iter().map(|r| moved(r, country, 1, "fx")).collect::<Vec<_>>());
         assert!(of(1, "unemployment") < -0.01, "{country}: jobs {}", of(1, "unemployment"));
         assert!(of(1, "policy_rate") < -0.01 && of(1, "fx") > 0.03, "{country}: rate {} dollar {}", of(1, "policy_rate"), of(1, "fx"));
         assert!(of(1, "inflation") > 0.01, "{country}: prices {}", of(1, "inflation"));

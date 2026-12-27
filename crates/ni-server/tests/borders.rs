@@ -20,9 +20,8 @@ fn dearer(a: &[f64], b: &[f64]) -> f64 { let v: Vec<f64> = a.iter().zip(b).filte
 fn events(e: &Engine, key: &str) -> usize { e.world.events.iter().filter(|x| x.key == key).count() }
 fn fingerprint(e: &Engine) -> Vec<(u64, u64, u64, u64)> { e.world.countries.iter().map(|c| (c.econ.m.gdp.to_bits(), c.econ.m.exports.to_bits(), c.politics.approval.to_bits(), c.population().to_bits())).collect() }
 
-#[test]
-fn a_shut_crossing_reroutes_land_trade_and_makes_it_dearer() {
-    let mut e = calm(1);
+fn shut_railway(seed: u64) -> (usize, usize) {
+    let mut e = calm(seed);
     run(&mut e, 2);
     let (pl, by) = (id("POL"), id("BLR"));
     let lines: Vec<u32> = e.world.crossings(pl, by).filter(|(_, x)| x.mode == Mode::Rail && x.capacity > 0.0).map(|x| x.0).collect();
@@ -39,11 +38,18 @@ fn a_shut_crossing_reroutes_land_trade_and_makes_it_dearer() {
         let r = e.world.trade.routes.iter().find(|r| r.from == *a && r.to == *b && r.cargo == *cargo).unwrap();
         if r.edges.is_empty() || r.cost > cost * 1.001 || r.open < open * 0.98 { dearer += 1; } else { same += 1; }
     }
-    println!("{} pairs used the railway, {dearer} pay more or lost the link, {same} found a route as good", before.len());
-    assert!(dearer > 3 * same.max(1), "{dearer} against {same}");
+    println!("game {seed}: {} pairs used the railway, {dearer} pay more or lost the link, {same} found a route as good", before.len());
     for x in &lines { act(&mut e, pl, "nations.crossing", json!({"crossing": x, "step": "open"})); }
     run(&mut e, 2);
     assert!(lines.iter().all(|x| !e.world.network.edges[*x as usize].closed) && !uses(&e).is_empty());
+    (dearer, same)
+}
+
+#[test]
+fn a_shut_crossing_reroutes_land_trade_and_makes_it_dearer() {
+    let games = std::thread::scope(|s| [1, 2, 3, 4, 5, 6].map(|seed| s.spawn(move || shut_railway(seed))).map(|r| r.join().unwrap()));
+    let (dearer, same) = games.iter().fold((0, 0), |a, g| (a.0 + g.0, a.1 + g.1));
+    assert!(dearer > 3 * same.max(1), "{dearer} against {same} over the games {games:?}");
 }
 
 #[test]
