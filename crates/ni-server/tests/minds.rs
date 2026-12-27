@@ -390,6 +390,8 @@ fn with(e: &Engine, action: &str) -> Vec<(FirmId, Candidate, bool)> {
         Some((f, o, serde_json::from_str::<Value>(&moves).unwrap()[i]["usual"] == true))
     }).collect()
 }
+fn ripe(e: &mut Engine) { for f in e.world.countries.iter_mut().flat_map(|c| &mut c.firms) { let last = f.profit_hist.last().copied().unwrap_or(0.0); f.profit_hist.resize(24, last); } }
+fn caused(e: &Engine, by: u32) -> Vec<String> { e.world.events.iter().filter(|x| e.world.minds.behind_event(x) == Some(by)).map(|x| x.key.clone()).collect() }
 
 #[test]
 fn only_the_largest_companies_within_the_reach_are_asked() {
@@ -430,6 +432,57 @@ fn a_board_changes_the_pace_of_investment() {
 }
 
 #[test]
+fn a_board_takes_the_company_to_the_exchange_or_keeps_it_away() {
+    let mut e = world(None, &[]);
+    ripe(&mut e);
+    boards(&mut e);
+    let list = with(&e, "firm.list");
+    let (own, usual) = (list.iter().find(|x| !x.2 && e.world.firm(x.0).ownership == Ownership::Private).unwrap().0, list.iter().find(|x| x.2).unwrap().0);
+    assert_ne!(own.country(), usual.country());
+    let (a, b) = (order(&mut e, own, Some(("firm.list", Value::Null))), order(&mut e, usual, None));
+    let listed = |e: &Engine, f: FirmId| e.world.country(f.country()).market.at(f.idx()).is_some();
+    let mut plain = world(None, &[]);
+    ripe(&mut plain);
+    plain.step_month(&[]);
+    assert!(listed(&plain, usual) && !listed(&plain, own));
+    e.step_month(&[]);
+    assert!(listed(&e, own) && !listed(&e, usual));
+    let d = |i: u32| &e.world.minds.record[i as usize];
+    assert!(d(a).differs() && d(a).chosen[0].refused.is_none() && d(b).differs() && d(b).chosen.is_empty() && d(b).rules[0].action == "firm.list");
+    assert_eq!((caused(&e, a), caused(&e, b).len()), (vec!["market.ipo".to_string()], 0));
+}
+
+#[test]
+fn a_board_issues_shares_and_buys_a_rival() {
+    let mut e = world(None, &[]);
+    boards(&mut e);
+    e.step_month(&[]);
+    for c in &mut e.world.countries { for l in &mut c.market.list { l.moved = l.moved.plus(-36); l.since = l.since.plus(-36); } }
+    let issue = with(&e, "firm.issue");
+    let f = issue.iter().find(|x| !x.2).unwrap().0;
+    let before = (e.world.firm(f).shares, e.world.firm(f).debt);
+    let a = order(&mut e, f, Some(("firm.issue", json!({"share": 0.15}))));
+    let mut buy = with(&e, "firm.bid");
+    if buy.is_empty() {
+        for c in &mut e.world.countries { for i in 0..c.market.list.len() { let n = c.market.list[i].firm as usize; if i % 3 == 0 && ni_economy::shares::blocks(&c.firms[n]) < 0.5 { let l = &mut c.market.list[i]; l.last = l.last.min(0.6 * l.fair); } } }
+        buy = with(&e, "firm.bid");
+    }
+    println!("{} may issue, {} may buy, {} would by the rules", issue.len(), buy.len(), buy.iter().filter(|x| x.2).count());
+    let (by, o, _) = buy.iter().find(|x| x.0 != f && !x.2).or(buy.first()).unwrap().clone();
+    let Ok(EntityRef::Firm(prey)) = o.params["firm"].as_str().unwrap().parse() else { panic!() };
+    let b = order(&mut e, by, Some(("firm.bid", o.params.clone())));
+    e.step_month(&[]);
+    assert!(e.world.firm(f).shares > 1.1 * before.0 && e.world.firm(f).debt < before.1);
+    assert_eq!(caused(&e, a), ["market.issue"]);
+    let d = &e.world.minds.record[b as usize];
+    if d.chosen[0].refused.is_none() {
+        assert_eq!(e.world.firm(prey).owners, [(EntityRef::Firm(by), 1.0)]);
+        assert!(caused(&e, b)[0].ends_with("takeover"));
+    } else { assert_eq!(d.chosen[0].refused.as_deref(), Some("the occasion passed")); assert!(caused(&e, b).is_empty()); }
+    println!("{:?}", d.chosen[0].refused);
+}
+
+#[test]
 fn the_head_of_a_company_presses_the_government_as_the_board_says() {
     let mut e = world(None, &[]);
     boards(&mut e);
@@ -451,6 +504,19 @@ fn the_head_of_a_company_presses_the_government_as_the_board_says() {
 }
 
 #[test]
+fn a_choice_that_did_not_come_about_is_said_so() {
+    let mut e = world(None, &[]);
+    ripe(&mut e);
+    boards(&mut e);
+    let f = with(&e, "firm.list")[0].0;
+    let a = order(&mut e, f, Some(("firm.list", Value::Null)));
+    e.world.country_mut(f.country()).market.closed = 3;
+    e.step_month(&[]);
+    assert_eq!(e.world.minds.record[a as usize].chosen[0].refused.as_deref(), Some("the occasion passed"));
+    assert!(e.world.minds.boards[&f].asks.is_empty());
+}
+
+#[test]
 fn a_company_keeps_its_reasons_from_the_government() {
     let (s, dir) = server("company");
     s.new_game(&json!({"mode": "play", "country": "POL", "seed": 9, "name": "company"})).unwrap();
@@ -467,4 +533,21 @@ fn a_company_keeps_its_reasons_from_the_government() {
     let open: Vec<(String, bool)> = r["list"].as_array().unwrap().iter().map(|d| (d["field"].as_str().unwrap().to_string(), d["open"] == true && d["chosen"].is_array())).collect();
     assert_eq!(open, [(private.to_string(), false), (state.to_string(), true)]);
     std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn a_save_of_the_first_stage_loads() {
+    #[derive(serde::Deserialize)]
+    struct Old { settings: MindSettings, minds: Minds }
+    let old: Old = rmp_serde::from_slice(include_bytes!("stage1.mpk")).unwrap();
+    assert!(old.settings.on && old.settings.reach == Reach::Neighbours && old.settings.states.is_empty() && old.settings.kinds.len() == 3);
+    assert_eq!((old.minds.record.len(), old.minds.next), (33, 33));
+    assert!(old.minds.marks.is_empty() && old.minds.boards.is_empty() && !old.minds.held.is_empty() && !old.minds.rates.is_empty());
+    let mut e = world(Some("POL"), &["DEU"]);
+    for _ in 0..3 { e.step_month(&[]); }
+    (e.world.settings.minds, e.world.minds) = (old.settings, old.minds);
+    let mut back = Engine::load(data(), ni_server::systems(), ni_server::brain(), &e.save().unwrap()).unwrap();
+    assert_eq!(back.world.minds.record, e.world.minds.record);
+    months(&mut back, &Fake::new(|_| Ok(pick(0))), 1);
+    assert!(back.world.minds.record.len() > 33);
 }
