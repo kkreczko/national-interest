@@ -24,6 +24,8 @@ var _queue: Array = []
 var _centre := Vector2.ZERO
 var _extent := 0.0
 var _away := 0.0
+var _broad := 1.0
+var _side := 160
 
 func setup(store: RefCounted, shade: RefCounted) -> void:
 	_store = store
@@ -53,6 +55,7 @@ func setup(store: RefCounted, shade: RefCounted) -> void:
 	wood(160)
 
 func wood(side: int) -> void:
+	_side = side
 	for i in 4:
 		var far := i >= 2
 		var n := side
@@ -61,7 +64,9 @@ func wood(side: int) -> void:
 		m.set_shader_parameter("spacing", 0.2 if not far else 0.58)
 		m.set_shader_parameter("tall", 0.18 if not far else 0.46)
 		trees[i].multimesh.instance_count = 0
-		trees[i].multimesh.instance_count = n * n
+		var across := ceili(n * _broad)
+		m.set_shader_parameter("across", maxi(across, 1))
+		trees[i].multimesh.instance_count = n * across
 		trees[i].set_meta("on", n > 0)
 
 func _holder(mesh: Mesh, m: ShaderMaterial, custom: bool) -> MultiMeshInstance3D:
@@ -85,7 +90,11 @@ func _puff() -> ArrayMesh:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	return m
 
-func track(focus: Vector2, span: float) -> void:
+func track(focus: Vector2, span: float, broad := 1.0) -> void:
+	if broad != _broad:
+		_broad = broad
+		wood(_side)
+		_key = Vector3i(-99999, 0, 0)
 	visible = span < 340.0
 	if not visible:
 		return
@@ -122,8 +131,8 @@ func _fill(kind: int) -> void:
 	var reach := minf(REACH[kind], _extent * 1.6)
 	if REACH[kind] > _away and (density >= 1.0 or kind > 1 or _extent < 70.0):
 		var wide := int(8192.0 / _cell)
-		var x0 := floori((_centre.x - reach) / _cell)
-		var x1 := floori((_centre.x + reach) / _cell)
+		var x0 := floori((_centre.x - reach * _broad) / _cell)
+		var x1 := floori((_centre.x + reach * _broad) / _cell)
 		var z0 := floori((_centre.y - minf(reach, _extent)) / _cell)
 		var z1 := floori((_centre.y + minf(reach, _extent)) / _cell)
 		for z in range(z0, z1 + 1):
@@ -132,6 +141,7 @@ func _fill(kind: int) -> void:
 				if run == null:
 					continue
 				var gap := Vector2(maxf(absf((x + 0.5) * _cell - _centre.x) - _cell * 0.5, 0.0), maxf(absf((z + 0.5) * _cell - _centre.y) - _cell * 0.5, 0.0))
+				gap.x /= _broad
 				if gap.length_squared() < reach * reach:
 					pile.append_array(_floats.slice(run.x * FLOATS, (run.x + run.y) * FLOATS))
 	var mm := _sets[kind].multimesh

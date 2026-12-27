@@ -27,6 +27,10 @@ func farthest() -> float:
 	var t := 2.0 * tan(deg_to_rad(FOV * 0.5))
 	return minf((WORLD.y + 190.0) / t, WORLD.x * 0.985 / (t * s.x / maxf(s.y, 1.0)))
 
+func breadth() -> float:
+	var s := get_viewport().get_visible_rect().size
+	return maxf(1.0, s.x / maxf(s.y, 1.0) * 9.0 / 16.0)
+
 func pitch(d: float) -> float:
 	var t := clampf(log(d / 14.0) / log(1500.0 / 14.0), 0.0, 1.0)
 	return deg_to_rad(lerpf(44.0, 88.5, t * t * (3.0 - 2.0 * t) * 0.6 + t * 0.4))
@@ -62,6 +66,8 @@ func place() -> void:
 	near = maxf(reach * 0.08, 0.05)
 	far = reach * 8.0 + 60.0
 	changed = transform != _last
+	if changed and not idle:
+		Screen.stir()
 	_last = transform
 
 func jump(at: Vector2, d: float) -> void:
@@ -104,7 +110,7 @@ func _keys(dt: float) -> void:
 		for k: Array in [[KEY_A, KEY_LEFT, Vector2.LEFT], [KEY_D, KEY_RIGHT, Vector2.RIGHT], [KEY_W, KEY_UP, Vector2.UP], [KEY_S, KEY_DOWN, Vector2.DOWN]]:
 			if Input.is_physical_key_pressed(k[0]) or (owner_control == null and Input.is_key_pressed(k[1])):
 				v += k[2]
-		if v == Vector2.ZERO and get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]:
+		if v == Vector2.ZERO and Screen.edge and get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]:
 			var m := get_viewport().get_mouse_position()
 			var s := get_viewport().get_visible_rect().size
 			v = Vector2(float(m.x >= s.x - 2.0) - float(m.x <= 1.0), float(m.y >= s.y - 2.0) - float(m.y <= 1.0))

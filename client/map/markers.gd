@@ -75,7 +75,7 @@ func _draw() -> void:
 	var covered: Array[Rect2] = []
 	for it: Array in _items:
 		var p: Vector2 = _store.town(it[0])
-		if absf(wrapf(p.x - _rig.focus.x, -4096.0, 4096.0)) > span * 1.6 or absf(p.y - _rig.focus.y) > span:
+		if absf(wrapf(p.x - _rig.focus.x, -4096.0, 4096.0)) > span * 1.6 * _rig.breadth() or absf(p.y - _rig.focus.y) > span:
 			continue
 		var at: Vector2 = _captions.point(p)
 		if not view.has_point(at):

@@ -3,6 +3,7 @@ render_mode skip_vertex_transform, cull_back, diffuse_lambert_wrap, specular_dis
 #include "common.gdshaderinc"
 
 uniform float reach = 90.0;
+uniform float broad = 1.0;
 uniform float swell = 0.0;
 uniform float spin = 0.0;
 uniform float hub = 0.8;
@@ -26,7 +27,7 @@ void vertex() {
 	float ground = relief(elevation(place, 0.35));
 	vec4 data = INSTANCE_CUSTOM;
 	vec3 root = vec3(place.x, ground, place.y);
-	float dist = distance(root, eye);
+	float dist = length((root - eye) / vec3(broad, 1.0, 1.0));
 	float k = 1.0 - smoothstep(reach * 0.72, reach, dist);
 	k *= 1.0 + swell * clamp(dist / reach, 0.0, 1.0);
 	float broken = 0.0;

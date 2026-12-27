@@ -4,6 +4,7 @@ render_mode skip_vertex_transform, cull_back, diffuse_lambert_wrap, specular_dis
 
 uniform sampler2D tracks : filter_nearest, repeat_disable;
 uniform float reach = 60.0;
+uniform float broad = 1.0;
 uniform float size = 0.05;
 uniform float swell = 0.0;
 uniform float lane = 0.02;
@@ -26,7 +27,7 @@ void vertex() {
 	float lag = INSTANCE_CUSTOM.w;
 	vec2 first = track(start);
 	float grow = 1.0;
-	float dist = distance(vec3(nearest(first.x), 0.0, first.y), eye);
+	float dist = length((vec3(nearest(first.x), 0.0, first.y) - eye) / vec3(broad, 1.0, 1.0));
 	vec3 world = vec3(0.0);
 	float k = 0.0;
 	if (dist < reach + total) {
@@ -47,7 +48,7 @@ void vertex() {
 		at.x = nearest(at.x);
 		float y = floating > 0.5 ? 0.0 : relief(elevation(at, 0.35));
 		vec3 root = vec3(at.x, y, at.y);
-		dist = distance(root, eye);
+		dist = length((root - eye) / vec3(broad, 1.0, 1.0));
 		k = size * (1.0 + swell * dist) * (1.0 - smoothstep(reach * 0.72, reach, dist));
 		k *= smoothstep(0.0, 0.03, s / total) * (1.0 - smoothstep(0.97, 1.0, s / total));
 		vec3 v = VERTEX * k;

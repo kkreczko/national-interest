@@ -154,6 +154,7 @@ func _build() -> void:
 	_textures()
 	_apply_quality()
 	I18n.changed.connect(_on_language)
+	Screen.changed.connect(_on_screen)
 	Game.selected.connect(_on_selected)
 	Game.layer_changed.connect(_on_layer)
 	Game.refreshed.connect(_on_refreshed)
@@ -199,10 +200,12 @@ func _track() -> void:
 	shade.put("rise", rise)
 	shade.put("span", span)
 	shade.put("pixel", rig.pixel)
-	ground.track(rig, rig.focus, span * 1.9 + 60.0, rise)
+	var broad := rig.breadth()
+	shade.put("broad", broad)
+	ground.track(rig, rig.focus, span * 1.9 * broad + 60.0, rise)
 	symbols.visible = drawn > 0.0
-	ribbons.track(rig.focus, span)
-	scenery.track(rig.focus, span)
+	ribbons.track(rig.focus, span * broad)
+	scenery.track(rig.focus, span, broad)
 	traffic.track(span)
 	captions.rise = rise
 	var level: Dictionary = LEVELS[quality]
@@ -306,7 +309,9 @@ func _click(event: InputEventMouseButton) -> void:
 
 func _visit(at: Vector2, d: float) -> void:
 	var tall := 2.0 * d * tan(deg_to_rad(rig.FOV * 0.5))
-	rig.fly(at - Vector2(Game.covered * 0.5 / maxf(get_viewport().get_visible_rect().size.y, 1.0) * tall, 0), d)
+	var view := Screen.view()
+	var aside := (Game.covered + Screen.zone().end.x - view.x) * 0.5 if Game.covered > 0.0 else 0.0
+	rig.fly(at - Vector2(aside / maxf(view.y, 1.0) * tall, 0), d)
 
 func focus(entity: String) -> void:
 	if not ready_now:
@@ -351,7 +356,7 @@ func _stored_quality() -> int:
 func _apply_quality() -> void:
 	var l: Dictionary = LEVELS[quality]
 	var view := get_viewport()
-	view.scaling_3d_scale = l.scale
+	sharpen()
 	view.msaa_3d = l.msaa
 	if l.shadow > 0:
 		RenderingServer.directional_shadow_atlas_set_size(l.shadow, true)
@@ -364,6 +369,9 @@ func _apply_quality() -> void:
 	_track()
 	if (quality == 0) != _half and not _loading:
 		_reload()
+
+func sharpen() -> void:
+	get_viewport().scaling_3d_scale = LEVELS[quality].scale * Screen.render
 
 func _reload() -> void:
 	_loading = true
@@ -379,6 +387,11 @@ func _reload() -> void:
 	_loading = false
 	if (quality == 0) != _half:
 		_reload()
+
+func _on_screen() -> void:
+	rig.changed = true
+	_track()
+	captions.reset()
 
 func _on_language() -> void:
 	names.build()
