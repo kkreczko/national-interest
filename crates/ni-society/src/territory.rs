@@ -65,11 +65,11 @@ fn refugees(w: &mut World, ch: &Change) {
     let n = w.country(b).regions.len();
     let r = &mut w.country_mut(b).society.refuge;
     if ch.founded { *r = Refuge { rot0: old.rot0, closed: old.closed, camps: old.camps, ..Default::default() }; }
-    for v in [&mut r.danger, &mut r.base] { v.resize(n, 0.0); }
-    for m in &ch.moved { for (v, o) in [(&mut r.danger, &old.danger), (&mut r.base, &old.base)] { v[m.now] = o.get(m.was).copied().unwrap_or(0.0); } }
+    for v in [&mut r.danger, &mut r.base, &mut r.dry] { v.resize(n, 0.0); }
+    for m in &ch.moved { for (v, o) in [(&mut r.danger, &old.danger), (&mut r.base, &old.base), (&mut r.dry, &old.dry)] { v[m.now] = o.get(m.was).copied().unwrap_or(0.0); } }
     let left = w.country(a).regions.len();
     let r = &mut w.country_mut(a).society.refuge;
-    for (v, o) in [(&mut r.danger, &old.danger), (&mut r.base, &old.base)] {
+    for (v, o) in [(&mut r.danger, &old.danger), (&mut r.base, &old.base), (&mut r.dry, &old.dry)] {
         *v = vec![0.0; left];
         for (was, now) in ch.kept.iter().enumerate() { if let Some(now) = now { v[*now] = o.get(was).copied().unwrap_or(0.0); } }
     }
