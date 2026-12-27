@@ -503,6 +503,8 @@ No data file on main carries marks yet. The two that come with the war and the p
 - The geometry cache in `data/raw/cache` is older than Taiwan's regions, so `build_regions.py` and `build_network.py` crash until it is emptied.
 - Licences to settle before publication are listed at the end of `data/SOURCES.md`: SIPRI through the World Bank (not free for commercial use), the Energy Institute's figures of oil, gas and coal through Our World in Data (asks for permission before extensive reproduction), the IMF, UNHCR and the Bureau of Labor Statistics (terms pages refuse automated reading, to be opened by hand), conditions of BIS, ECB and FAO that matter beside a paid service.
 
+**Seen by the coordinator on the prison tab (27.12.2026).** The tab reads well in Polish. Poland's make-up of inmates is the fill and not Poland's: violence 43%, theft and fraud 17%, drugs 22%, other 18%, and an occupancy of 82.5%, the same five numbers in all five starts; the Council of Europe's tables carry Poland, where theft and robbery lead and drugs are a few percent. The offences of about 171 states are that one mean. Owed in the next stage of justice: read the make-up for the states SPACE I covers (Poland first, it is the benchmark state), and for the others fill by region and income instead of one mean; the forecast on the tab (+67% for a full amnesty) is to show the measured first month (+54%) or say what it is.
+
 ## The economy of war (asked for on 26.12.2026, to be built)
 
 The owner's rule for this round: a war must cost, and the cost is simulated, not set. Nothing is a share or a multiplier chosen for wartime; every good the forces use has a demand and a supply, and goods or industries the economy lacks for that are added.
