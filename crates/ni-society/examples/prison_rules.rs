@@ -22,7 +22,7 @@ fn measure(d: &Arc<GameData>, seed: u64) -> ([f64; 9], [f64; 3]) {
             c.policies[i] = (c.policies[i] + 0.2).min(1.0);
         }
         let mut path = vec![];
-        for _ in 0..60 { e.step_month(&[]); path.push(["ITA", "POL", "BRA"].map(|k| { let s = &e.world.country(id(k)).society; [s.crime, s.prisons.total(), prison::cost(&s.prisons, prison_rules(d))] })); }
+        for _ in 0..60 { e.step_month(&[]); path.push(["ITA", "POL", "BRA"].map(|k| { let s = &e.world.country(id(k)).society; [s.crime, s.prisons.total(), s.prisons.cost(prison_rules(d))] })); }
         let alive: Vec<&Country> = e.world.countries.iter().filter(|c| c.alive() && c.population() > 1000.0).collect();
         let n = alive.len() as f64;
         (path, alive.iter().map(|c| c.society.prisons.crowd()).sum::<f64>() / n, alive.iter().map(|c| c.society.prisons.riots as f64).sum::<f64>(), alive.iter().map(|c| c.society.prisons.total()).sum::<f64>() / n, alive.iter().map(|c| c.society.prisons.held[4]).sum::<f64>() / n)

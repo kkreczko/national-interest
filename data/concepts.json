@@ -4828,5 +4828,56 @@
   "levers": [
    "policy:sentencing"
   ]
+ },
+ "court_backlog": {
+  "kind": "metric",
+  "unit": "months",
+  "good": -1,
+  "panel": "society",
+  "tab": "justice",
+  "affects": [
+   "+remand_wait",
+   "-prisoners"
+  ],
+  "levers": [
+   "policy:spend_police"
+  ]
+ },
+ "remand_wait": {
+  "kind": "metric",
+  "unit": "months",
+  "good": -1,
+  "panel": "society",
+  "tab": "justice",
+  "affects": [
+   "+prisoners"
+  ],
+  "levers": [
+   "policy:spend_police"
+  ]
+ },
+ "inmate_make_up": {
+  "kind": "term",
+  "panel": "society",
+  "tab": "justice",
+  "affects": [
+   "prisoners",
+   "reoffending"
+  ],
+  "levers": [
+   "policy:sentencing",
+   "policy:drug_policy"
+  ]
+ },
+ "amnesty_forecast": {
+  "kind": "term",
+  "panel": "society",
+  "tab": "justice",
+  "affects": [
+   "-prisoners"
+  ],
+  "levers": [
+   "action:society.amnesty"
+  ]
  }
 }
