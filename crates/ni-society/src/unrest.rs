@@ -47,7 +47,8 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, sway: &Sway) -> Vec<Event> {
     for r in &c.regions { for k in workers { let g = &r.groups[k.i()]; angry += g.size * (2.0 * g.radicalism + (0.4 - g.approval).max(0.0) + 1.5 * (-g.shock).max(0.0) - 0.15).max(0.0); n += g.size; } }
     let old = c.society.strikes;
     let nerve = (1.15 - 2.5 * (c.econ.m.unemployment - 0.05)).clamp(0.25, 1.15);
-    let will = angry / f64::max(n, 1e-9) * (0.25 + unions) * nerve;
+    let rules = ni_core::bargain::Bargain::of(ctx.data);
+    let will = rules.will(angry / f64::max(n, 1e-9), unions, nerve, rules.held(c));
     let target = (0.8 * (1.0 - (-1.25 * will).exp()) * (1.0 + 2.0 * c.institutions.effect("strikes"))).clamp(0.0, 1.0);
     c.society.strikes += (target - old) * 0.35;
     if full && old < 0.12 && c.society.strikes >= 0.12 { out.push(Event::new("strike_wave", 48.0).country(id).entity(EntityRef::Country(id)).args(args! {"country" => EntityRef::Country(id)})); }
@@ -57,6 +58,13 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, sway: &Sway) -> Vec<Event> {
 
 fn topic(k: &str) -> Option<Views> {
     Some(match k { "health" => [0.0; 4], "tolerance" => [0.0, -0.5, -0.1, -0.3], "tradition" => [0.0, 0.6, 0.1, 0.1], "patriotism" => [0.0, 0.2, 0.2, 0.6], "openness" => [0.1, -0.1, -0.1, -0.6], "enterprise" => [0.6, 0.0, -0.1, 0.0], "solidarity" => [-0.6, 0.0, 0.0, 0.0], "order" => [0.0, 0.1, 0.6, 0.1], "liberty" => [0.1, -0.1, -0.6, 0.0], _ => return None })
+}
+fn sway(c: &mut Country, dir: Views, strength: f64) {
+    for g in c.regions.iter_mut().flat_map(|r| &mut r.groups) { for a in 0..4 { let open = (1.0 - (g.roots[a] - dir[a]).abs() * 0.5).max(-0.2); g.views[a] = (g.views[a] + dir[a] * 0.05 * strength * open).clamp(-1.0, 1.0); } }
+}
+pub fn lessons(c: &mut Country) {
+    let budget = crate::program(c, "patriotism").0;
+    if budget > 0.0 { let strength = (budget / 0.001).sqrt().min(2.0) * (0.5 + 0.5 * c.society.trust) / 12.0; sway(c, topic("patriotism").unwrap_or_default(), strength); }
 }
 fn own_region(w: &World, ctx: &Ctx, cmd: &Command) -> Result<RegionId, String> {
     let r = match cmd.entity("region") { Ok(EntityRef::Region(r)) => r, _ => ctx.data.find_region(cmd.str("region")?).ok_or("unknown region")? };
@@ -97,10 +105,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let c = w.country_mut(cmd.actor);
             let strength = (cost.money / c.econ.m.gdp.max(1e-9) / 0.001).sqrt().min(2.0) * (0.5 + 0.5 * c.society.trust);
             pay_media(c, cost.money);
-            for g in c.regions.iter_mut().flat_map(|r| &mut r.groups) {
-                for a in 0..4 { let open = (1.0 - (g.roots[a] - dir[a]).abs() * 0.5).max(-0.2); g.views[a] = (g.views[a] + dir[a] * 0.05 * strength * open).clamp(-1.0, 1.0); }
-                if key == "health" { g.mood = (g.mood + 0.01 * strength).min(1.0); }
-            }
+            sway(c, dir, strength);
+            if key == "health" { for g in c.regions.iter_mut().flat_map(|r| &mut r.groups) { g.mood = (g.mood + 0.01 * strength).min(1.0); } }
             if key == "health" { c.society.health = (c.society.health + 0.004 * strength).min(1.0); }
             w.emit(Event::new("campaign", 18.0).country(cmd.actor).cause(cause).args(args! {"country" => me, "topic" => format!("#topic.{key}")}));
             Ok(Outcome::ok("result.campaign", cause))

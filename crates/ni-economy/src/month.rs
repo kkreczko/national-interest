@@ -443,7 +443,9 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         state::finance(st, c, &e, &mut out);
         state::wages_and_growth(st, d, c, &e, &mut out);
         state::infrastructure(st, c, false);
+        crate::programmes::settle(st, c);
         state::labor(st, d, c, e.date);
+        crate::programmes::hire(st, c);
         crate::growth::revalue(c, e.world_price);
         openness(st, d, c, e.date);
         adapt(st, d, c);

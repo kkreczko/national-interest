@@ -256,12 +256,12 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
         let crowd = plant + e.own.people[0] + e.own.people[1];
         let home = (plant * wage * e.wage_rel.max(0.1) + e.own.people[0] * e.own.pay[0] + e.own.people[1] * e.own.pay[1]) / crowd.max(1e-9);
         let rest = (benefit + q.family * home).max(1e-12);
-        let idle = (e.labor - crowd).max(0.002 * e.labor);
+        let idle = (e.labor - crowd - e.works).max(0.002 * e.labor);
         if frozen || fresh {
             for k in 0..2 { e.own.odds[k] = if e.own.people[k] > 1e-9 { (e.own.people[k] / idle).ln() - q.response * (e.own.pay[k].max(1e-9) / rest).ln() - lean[k] } else { -30.0 }; usual[k][0] += e.own.odds[k] * e.own.people[k]; usual[k][1] += e.own.people[k]; }
             continue;
         }
-        let free = (e.labor - plant).max(0.0);
+        let free = (e.labor - plant - e.works).max(0.0);
         let pull: [f64; 2] = std::array::from_fn(|k| (e.own.odds[k] + lean[k] + q.response * (e.own.pay[k].max(1e-9) / rest).ln()).clamp(-40.0, 40.0).exp());
         let sum = 1.0 + pull[0] + pull[1];
         for k in 0..2 { let to = free * pull[k] / sum; e.own.people[k] += (to - e.own.people[k]) * q.pace; }

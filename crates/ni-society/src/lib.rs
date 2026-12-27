@@ -31,14 +31,15 @@ use ni_core::{prelude::*, rayon::prelude::*};
 
 pub struct SocietySystem;
 
-pub(crate) struct P { ix: std::collections::BTreeMap<&'static str, PolicyId> }
+pub(crate) struct P { ix: std::collections::BTreeMap<&'static str, PolicyId>, abortion: f64 }
 const USED: [&str; 50] = ["speed_limits", "drink_driving", "road_policing", "vehicle_standards", "spend_education", "spend_health", "spend_police", "spend_housing", "spend_culture", "tuition_fees", "education_compulsory", "engineering_focus", "vocational_focus", "private_healthcare", "public_health", "retirement_age", "pension_level",
     "unemployment_benefit", "child_benefit", "social_assistance", "minimum_wage", "press_freedom", "state_media", "propaganda", "assembly_rights", "surveillance", "internet_control", "police_powers", "sentencing", "drug_policy", "organized_crime_focus", "anticorruption",
     "immigration", "integration_programs", "border_control", "gender_equality", "abortion_access", "union_rights", "gun_rights", "alcohol_control", "environment_regulation", "judicial_independence", "conscription", "working_week", "same_sex_rights", "religion_state", "minority_rights", "spend_intelligence", "public_wages", "party_restrictions"];
 impl P {
-    fn new(d: &GameData) -> Self { P { ix: USED.iter().map(|k| (*k, d.policy(k))).collect() } }
+    fn new(d: &GameData) -> Self { P { ix: USED.iter().map(|k| (*k, d.policy(k))).collect(), abortion: abortion(d) } }
     pub fn get(&self, c: &Country, k: &str) -> f64 { c.policies[self.ix[k].i()] }
 }
+pub(crate) fn abortion(d: &GameData) -> f64 { *d.table(|d| d.extra("society/births.json").and_then(|v| v["abortion"].as_f64()).expect("data/society/births.json")) }
 pub(crate) fn program(c: &Country, kind: &str) -> (f64, Option<CauseId>) {
     c.measures.iter().filter_map(|m| match &m.op { LawOp::Program { kind: k, budget, .. } if k == kind => Some((*budget, m.cause)), _ => None }).fold((0.0, None), |a, (b, k)| (a.0 + b, a.1.or(Some(k))))
 }
@@ -102,6 +103,7 @@ impl System for SocietySystem {
             let i = c.id.i();
             let sway = info.sway(c.id).unwrap_or(&calm);
             demography::month(c, ctx.data, &p, prison_rules(ctx.data), now);
+            unrest::lessons(c);
             let mut out = faith::month(c, ctx, &p, now, at_war[i], sway.all(Feel::Tension));
             out.extend(scourge::month(c, ctx, &around, now, gifts[i], &ended));
             let germs = scourge::germs(c);

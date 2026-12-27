@@ -113,7 +113,18 @@ pub fn read(st: &Stat, d: &GameData, c: &Country, date: Date) -> Law {
             _ => {}
         }
     }
+    let lax = c.econ.x.rivals0.map_or(0.0, |r| r - c.policies[st.p.antitrust]);
+    if lax.abs() > 1e-6 { for (f, k) in law.fat.iter_mut().zip(hands(st, c)) { *f *= 1.0 + st.rivalry * lax * k; } law.active = true; }
     law
+}
+
+fn hands(st: &Stat, c: &Country) -> Vec<f64> {
+    let mut held: std::collections::BTreeMap<(usize, Option<FirmId>), f64> = Default::default();
+    let mut all = vec![1e-9; st.ni];
+    for p in &c.econ.plants { *held.entry((p.industry.i(), p.owner)).or_default() += p.capacity; all[p.industry.i()] += p.capacity; }
+    let mut top = vec![0.0f64; st.ni];
+    for ((i, o), v) in held { if o.is_some() { top[i] = top[i].max(v / all[i]); } }
+    top
 }
 
 fn prohibit(law: &mut Law, g: usize, vice: bool, black: f64, up: f64) {

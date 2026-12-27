@@ -51,5 +51,6 @@
  "town_why.jobs": "work in towns",
  "town_why.hunger": "hunger in the country",
  "town_why.ruins": "ruined towns",
- "town_why.homes": "price of homes"
+ "town_why.homes": "price of homes",
+ "births_why.abortion": "access to abortion"
 }

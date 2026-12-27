@@ -119,7 +119,7 @@ pub fn wish(c: &mut Country, p: &P, r: &FolkRules, h: &HomeRules) {
     let hunger = (r.hunger * crate::hunger::excess(c)).clamp(0.0, 0.95);
     let why = [
         ("benefits", r.family_lasting * (paid - f.at("cash"))), ("early", r.family_early * (paid - f.family)), ("homes", r.homes * (homes(c) - f.at("homes")).clamp(-0.8, 0.8)), ("slump", -r.slump * b.at("slump")),
-        ("mood", r.mood * (c.society.mood - f.at("mood"))), ("war", -r.uprooted * (crate::body::uprooted(c) - f.at("uprooted"))), ("away", (apart / f.start.get("away").copied().unwrap_or(apart)).ln()), ("laws", (1.0 + c.institutions.effect("births")).max(0.3).ln()), ("hunger", (1.0 - hunger).ln()),
+        ("mood", r.mood * (c.society.mood - f.at("mood"))), ("war", -r.uprooted * (crate::body::uprooted(c) - f.at("uprooted"))), ("away", (apart / f.start.get("away").copied().unwrap_or(apart)).ln()), ("laws", (1.0 + c.institutions.effect("births")).max(0.3).ln()), ("hunger", (1.0 - hunger).ln()), ("abortion", p.abortion * (f.at("abortion") - p.get(c, "abortion_access"))),
     ];
     let (taught, dying, faith) = (mothers(f, r), under5(f), devout(c));
     let f = &mut c.society.folk;
