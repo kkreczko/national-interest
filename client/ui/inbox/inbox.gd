@@ -59,7 +59,7 @@ func _fill() -> void:
 				fresh = str(x["class"])
 			_known[tag(x.id)] = true
 	if fresh != "":
-		Sound.play("matter." + fresh)
+		Sound.play("matter." + ("coalition" if fresh == "opposition" else fresh))
 	for x: Dictionary in corner.slice(0, SHOWN):
 		add_child(_notice(x))
 	if calls.size() > mini(corner.size(), SHOWN):
