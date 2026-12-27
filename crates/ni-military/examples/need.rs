@@ -74,7 +74,7 @@ fn main() {
     }
     for (a, b) in [("POL", "RUS"), ("DEU", "RUS"), ("EST", "RUS"), ("USA", "CHN"), ("GRC", "TUR"), ("TWN", "CHN"), ("KOR", "PRK"), ("IND", "PAK"), ("PAK", "IND"), ("JPN", "CHN"), ("SAU", "IRN"), ("ESP", "RUS"), ("DZA", "MAR"), ("AUS", "CHN")] {
         let (x, y) = (d.find_country(a).unwrap(), d.find_country(b).unwrap());
-        let t = ni_economy::arms::threat(w, x);
+        let t = ni_economy::arms::threat(w, &d, x);
         let c = w.country(x);
         let open: Vec<String> = c.econ.x.arms.orders.iter().map(|o| format!("{} {:.0}{}", o.class, o.count, o.seller.map_or(String::new(), |s| format!(" from {}", w.country(s).iso3)))).collect();
         println!("{a}: threat from {b} {:.2}; fears most {} {:.2}, own {:.1}, neighbours who are allies {:.1}, against {:.1}, short {:.2}, lacks {:.0} M USD, wage {:.0} USD a month, year of tanks {:.0}, orders {}", w.diplomacy.threat(x, y), t.foe.map_or("nobody", |f| &w.country(f).iso3), t.fear, t.mine, t.beside, t.against, t.short(), t.lacking(c.military.equipment), c.econ.m.wage / c.econ.m.fx, c.forces.units.first().map_or(0.0, |u| u.year[0] as f64), open.join(", "));

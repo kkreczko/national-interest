@@ -67,21 +67,26 @@ pub fn pick(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>, purse:
         if worth <= 0.02 { return None; }
         let sys = ctx.systems.iter().find(|s| o.action.split('.').next() == Some(s.id()))?;
         let p = sys.preview(w, ctx, &Command::new(me, Source::Algorithm, &o.action, o.params.clone())).ok()?;
-        let cost = 0.35 * p.cost.capital / (c.politics.capital + 15.0) + p.cost.money / gdp * (8.0 + 10.0 * strapped) + 0.15 * p.cost.covert / (c.services.points + 5.0);
+        let mut bill = p.cost;
+        if let Some(year) = p.effects.get("yearly_cost") { bill.money = bill.money.min(*year); }
+        let cost = 0.35 * bill.capital / (c.politics.capital + 15.0) + bill.money / gdp * (8.0 + 10.0 * strapped) + 0.15 * bill.covert / (c.services.points + 5.0);
         let score = worth * p.success.map_or(1.0, |s| 0.15 + 0.85 * s) - cost + 0.03 * if crate::territory::acts::rare(&o) { other.normal() } else { rng.normal() };
-        (score > 0.05).then_some((score, p.cost, o))
+        (score > 0.05).then_some((score, bill, o))
     }).collect();
     scored.sort_by(|a, b| b.0.total_cmp(&a.0));
     let (mut capital, mut covert, mut money) = (purse.capital, purse.covert, gdp * if urgent { 0.01 } else { 0.004 });
     let most = if urgent { purse.most * 2 } else { purse.most };
     let mut out: Vec<(Command, Candidate)> = vec![];
+    let mut own = 0;
     for (_, cost, o) in scored {
-        if out.len() >= most { break; }
+        let voted = o.action == "economy.arms_order";
+        if !voted && own >= most { continue; }
         if cost.capital > capital || cost.covert > covert || cost.money > money { continue; }
         if out.iter().any(|x| x.0.action == o.action) { continue; }
         capital -= cost.capital;
         covert -= cost.covert;
         money -= cost.money;
+        own += usize::from(!voted);
         out.push((Command::new(me, Source::Algorithm, &o.action, o.params.clone()), o));
     }
     out
