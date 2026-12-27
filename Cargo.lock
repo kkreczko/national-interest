@@ -1040,6 +1040,7 @@ dependencies = [
  "ni-society",
  "ni-tech",
  "rayon",
+ "rmp-serde",
  "serde",
  "serde_json",
  "zstd",
