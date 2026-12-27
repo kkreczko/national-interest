@@ -1,0 +1,1542 @@
+[
+ {
+  "id": "placebo1",
+  "law": "Declare a new national holiday.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ],
+  "watch": [
+   "POL",
+   "BRA",
+   "JPN",
+   "COL",
+   "SAU",
+   "UKR",
+   "DEU",
+   "ARG",
+   "URY",
+   "KOR",
+   "CHN",
+   "USA",
+   "EGY",
+   "TUR",
+   "IND"
+  ]
+ },
+ {
+  "id": "placebo2",
+  "law": "Declare a new national holiday.",
+  "treat": [
+   "TUR",
+   "USA",
+   "KOR"
+  ],
+  "watch": [
+   "POL",
+   "BRA",
+   "JPN",
+   "COL",
+   "SAU",
+   "UKR",
+   "DEU",
+   "ARG",
+   "URY",
+   "KOR",
+   "CHN",
+   "USA",
+   "EGY",
+   "TUR",
+   "IND"
+  ]
+ },
+ {
+  "id": "placebo3",
+  "law": "Declare a new national holiday.",
+  "treat": [
+   "DEU",
+   "CHN",
+   "ARG"
+  ],
+  "watch": [
+   "POL",
+   "BRA",
+   "JPN",
+   "COL",
+   "SAU",
+   "UKR",
+   "DEU",
+   "ARG",
+   "URY",
+   "KOR",
+   "CHN",
+   "USA",
+   "EGY",
+   "TUR",
+   "IND"
+  ]
+ },
+ {
+  "id": "base",
+  "treat": [],
+  "watch": [
+   "POL",
+   "BRA",
+   "JPN",
+   "COL",
+   "SAU",
+   "UKR",
+   "DEU",
+   "ARG",
+   "URY",
+   "KOR",
+   "CHN",
+   "USA",
+   "EGY",
+   "TUR",
+   "IND"
+  ]
+ },
+ {
+  "id": "basic_income",
+  "law": "Pay every adult a basic income of a quarter of the average wage.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "cannabis",
+  "law": "Legalise cannabis.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "amnesty",
+  "law": "Release all prisoners in a general amnesty.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "harsh",
+  "law": "Much harsher sentences for all crimes.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "police",
+  "law": "Double spending on the police and the courts.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "min_wage_up",
+  "law": "Double the minimum wage.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "min_wage_none",
+  "law": "Abolish the minimum wage.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "carbon_tax",
+  "law": "A carbon tax of 100 dollars a tonne.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "close_coal",
+  "law": "Close all coal power plants.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "conscription",
+  "law": "Compulsory military service for everyone.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "defence_double",
+  "law": "Double spending on the army.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "private_health",
+  "law": "Privatise health care.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "no_pensions",
+  "law": "Abolish the pension office.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "prohibition",
+  "law": "Ban alcohol.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "press",
+  "law": "Censor the press and close independent media.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "nationalise_banks",
+  "law": "Nationalise the banks.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "housing_subsidy",
+  "law": "Subsidise mortgages and double spending on housing.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "rent_freeze",
+  "law": "Freeze rents.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "wealth_tax",
+  "law": "A wealth tax of 3% a year.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "short_week",
+  "law": "A working week of 32 hours.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "retire_early",
+  "law": "Lower the retirement age to 55.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "child_benefit",
+  "law": "Triple the child benefit.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "open_borders",
+  "law": "Open the borders to all immigrants.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "free_university",
+  "law": "Make universities free and double spending on education.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "no_education",
+  "law": "Halve spending on education.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "no_research",
+  "law": "Abolish spending on research.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "ban_strikes",
+  "law": "Ban strikes.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "decentral",
+  "law": "Ban social media.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "research_double",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "spend_research",
+     "value": 0.03
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "infrastructure_none",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "spend_infrastructure",
+     "value": 0.0
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "guns",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "gun_rights",
+     "value": 1.0
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "women",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "gender_equality",
+     "value": 0.0
+    }
+   ],
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "abortion_access",
+     "value": 0.0
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "corruption",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "anticorruption",
+     "value": 0.0
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "courts",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "judicial_independence",
+     "value": 0.0
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "surveillance",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "surveillance",
+     "value": 1.0
+    }
+   ],
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "police_powers",
+     "value": 1.0
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "tariff_all",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "tariff_general",
+     "value": 0.5
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "fuel_excise",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "excise_fuel",
+     "value": 0.0
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "aid_none",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "spend_foreign_aid",
+     "value": 0.02
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "env_rules",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "environment_regulation",
+     "value": 1.0
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "capital_controls",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "capital_controls",
+     "value": 1.0
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "farm_subsidy",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "subsidy_farming",
+     "value": 0.02
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "rate_up_20",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "cb_independence",
+     "value": 0.0
+    }
+   ],
+   [
+    "economy.set_rate",
+    {
+     "rate": 0.25
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "peg",
+  "do": [
+   [
+    "economy.currency_regime",
+    {
+     "regime": "peg",
+     "anchor": "USD"
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "quake_big",
+  "do": [
+   [
+    "god.quake",
+    {
+     "target": {
+      "regions": [
+       "{big}"
+      ]
+     },
+     "magnitude": 8.0,
+     "aim": 1.0
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ],
+  "maps": {
+   "POL": {
+    "big": "POL-MZ"
+   },
+   "BRA": {
+    "big": "BRA-SP"
+   },
+   "JPN": {
+    "big": "JPN-TOK"
+   }
+  }
+ },
+ {
+  "id": "plague",
+  "do": [
+   [
+    "god.plague",
+    {
+     "target": "POL",
+     "disease": "coronavirus"
+    }
+   ]
+  ],
+  "treat": [
+   "POL"
+  ],
+  "watch": [
+   "POL",
+   "BRA",
+   "JPN",
+   "DEU",
+   "USA"
+  ]
+ },
+ {
+  "id": "measles",
+  "do": [
+   [
+    "god.outbreak",
+    {
+     "target": "{iso}",
+     "disease": "cholera",
+     "share": 0.02
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "coup_next_door",
+  "do": [
+   [
+    "god.coup",
+    {
+     "target": "{iso}",
+     "pillar": "army"
+    }
+   ]
+  ],
+  "treat": [
+   "UKR",
+   "ARG",
+   "KOR"
+  ],
+  "watch": [
+   "UKR",
+   "ARG",
+   "KOR",
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "coup_home",
+  "do": [
+   [
+    "god.coup",
+    {
+     "target": "{iso}",
+     "pillar": "army"
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "TUR"
+  ]
+ },
+ {
+  "id": "devalue",
+  "do": [
+   [
+    "god.currency",
+    {
+     "target": "{iso}",
+     "change": -0.4
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "bank_loss",
+  "do": [
+   [
+    "god.bank",
+    {
+     "target": "{iso}",
+     "loss": 0.9
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "crash",
+  "do": [
+   [
+    "god.crash",
+    {
+     "target": "{iso}",
+     "fall": 0.6
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "debt_imposed",
+  "do": [
+   [
+    "god.debt",
+    {
+     "target": "{iso}",
+     "way": "impose",
+     "share": 1.5
+    }
+   ]
+  ],
+  "treat": [
+   "ARG",
+   "UKR",
+   "TUR"
+  ],
+  "watch": [
+   "ARG",
+   "UKR",
+   "TUR",
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "print",
+  "do": [
+   [
+    "economy.print_money",
+    {
+     "amount": 0.15
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "harvest_us",
+  "do": [
+   [
+    "god.harvest",
+    {
+     "target": [
+      "USA",
+      "UKR",
+      "ARG",
+      "RUS",
+      "CAN",
+      "AUS",
+      "FRA"
+     ],
+     "change": -0.6,
+     "months": 12
+    }
+   ]
+  ],
+  "treat": [
+   "USA"
+  ],
+  "watch": [
+   "USA",
+   "UKR",
+   "EGY",
+   "IND",
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "oil_shock",
+  "do": [
+   [
+    "god.supply",
+    {
+     "target": [
+      "SAU",
+      "ARE",
+      "KWT",
+      "IRQ",
+      "IRN",
+      "QAT"
+     ],
+     "good": "crude_oil",
+     "change": -0.9,
+     "months": 24
+    }
+   ]
+  ],
+  "treat": [
+   "SAU"
+  ],
+  "watch": [
+   "SAU",
+   "USA",
+   "IND",
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "strait_blockade",
+  "do": [
+   [
+    "military.strait",
+    {
+     "strait": "hormuz",
+     "mode": "closed"
+    }
+   ]
+  ],
+  "treat": [
+   "IRN"
+  ],
+  "watch": [
+   "SAU",
+   "KOR",
+   "IND",
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "tech_leap",
+  "do": [
+   [
+    "god.tech_year",
+    {
+     "target": "{iso}",
+     "years": 15
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "grid_attack",
+  "do": [
+   [
+    "god.sever",
+    {
+     "target": "{iso}",
+     "line": "power",
+     "share": 0.9
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "ports_attack",
+  "do": [
+   [
+    "god.sever",
+    {
+     "target": "{iso}",
+     "line": "port",
+     "share": 0.9
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "purge_army",
+  "do": [
+   [
+    "politics.purge",
+    {
+     "pillar": "army"
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "unrest",
+  "do": [
+   [
+    "god.feeling",
+    {
+     "target": "{iso}",
+     "mood": "anger",
+     "strength": 1.0
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "trust_lost",
+  "do": [
+   [
+    "god.trust",
+    {
+     "target": "{iso}",
+     "level": 0.05
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "refugees",
+  "do": [
+   [
+    "god.civil_war",
+    {
+     "target": "{iso}",
+     "share": 0.5
+    }
+   ]
+  ],
+  "treat": [
+   "UKR",
+   "VEN",
+   "MMR"
+  ],
+  "watch": [
+   "UKR",
+   "DEU",
+   "COL",
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "migrants",
+  "do": [
+   [
+    "god.add_people",
+    {
+     "target": "{iso}",
+     "people": 3000,
+     "ages": "working"
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "people_gone",
+  "do": [
+   [
+    "god.remove_people",
+    {
+     "target": "{iso}",
+     "share": 0.1,
+     "ages": "working"
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "war",
+  "do": [
+   [
+    "god.war",
+    {
+     "target": "{iso}",
+     "by": "{foe}",
+     "goal": "punish"
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "JPN",
+   "TUR"
+  ],
+  "maps": {
+   "POL": {
+    "foe": "BLR"
+   },
+   "JPN": {
+    "foe": "PRK"
+   },
+   "TUR": {
+    "foe": "GRC"
+   }
+  }
+ },
+ {
+  "id": "sanctions_big",
+  "do": [
+   [
+    "god.sanctions",
+    {
+     "target": "{iso}",
+     "by": "bloc:EU",
+     "scope": "everything"
+    }
+   ]
+  ],
+  "treat": [
+   "TUR",
+   "BRA",
+   "CHN"
+  ],
+  "watch": [
+   "TUR",
+   "BRA",
+   "CHN",
+   "DEU"
+  ]
+ },
+ {
+  "id": "embargo_partner",
+  "do": [
+   [
+    "nations.sanction",
+    {
+     "country": "{partner}",
+     "scope": "everything"
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ],
+  "maps": {
+   "POL": {
+    "partner": "DEU"
+   },
+   "BRA": {
+    "partner": "CHN"
+   },
+   "JPN": {
+    "partner": "CHN"
+   }
+  }
+ },
+ {
+  "id": "warming",
+  "do": [
+   [
+    "god.climate",
+    {
+     "degrees": 3.0,
+     "months": 12
+    }
+   ]
+  ],
+  "treat": [
+   "BRA"
+  ],
+  "watch": [
+   "POL",
+   "BRA",
+   "JPN",
+   "IND",
+   "EGY"
+  ]
+ },
+ {
+  "id": "drought",
+  "do": [
+   [
+    "god.weather",
+    {
+     "target": "{iso}",
+     "sky": "drought",
+     "strength": 4.0,
+     "months": 12
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "insurgency",
+  "do": [
+   [
+    "god.civil_war",
+    {
+     "target": "{iso}",
+     "share": 0.2
+    }
+   ]
+  ],
+  "treat": [
+   "BRA",
+   "TUR",
+   "IND"
+  ]
+ },
+ {
+  "id": "coin",
+  "do": [
+   [
+    "economy.crypto_mine",
+    {
+     "coin": "VRD",
+     "amount": 0.002
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "army_up",
+  "do": [
+   [
+    "god.army",
+    {
+     "target": "{iso}",
+     "factor": 3.0
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ],
+  "watch": [
+   "POL",
+   "BRA",
+   "JPN",
+   "DEU",
+   "ARG",
+   "KOR"
+  ]
+ },
+ {
+  "id": "ruler_scandal",
+  "do": [
+   [
+    "god.scandal",
+    {
+     "target": {
+      "subject": "leader:{iso}"
+     },
+     "secret": "embezzlement",
+     "weight": 1.0
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "leader_dies",
+  "do": [
+   [
+    "god.death",
+    {
+     "target": {
+      "subject": "leader:{iso}"
+     }
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "fertility",
+  "do": [
+   [
+    "god.fertility",
+    {
+     "target": "{iso}",
+     "factor": 0.3,
+     "months": 24
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "story",
+  "do": [
+   [
+    "god.silence",
+    {
+     "target": "{iso}",
+     "strength": 1.0,
+     "months": 24
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "coal_banned",
+  "law": "Ban coal power.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "coal_good",
+  "law": "Ban the burning of coal.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "carbon_tax_co2",
+  "law": "Introduce a carbon tax.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "carbon_tax_set",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "carbon_tax",
+     "value": 1.0
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "press_policy",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "press_freedom",
+     "value": 0.0
+    }
+   ],
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "state_media",
+     "value": 1.0
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "housing_money",
+  "do": [
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "spend_housing",
+     "value": 0.03
+    }
+   ],
+   [
+    "god.policy",
+    {
+     "target": "{iso}",
+     "policy": "mortgage_subsidy",
+     "value": 0.04
+    }
+   ]
+  ],
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "public_flats",
+  "law": "Build a million flats for rent with public money.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "default_next_door",
+  "do": [
+   [
+    "god.debt",
+    {
+     "target": "{iso}",
+     "way": "impose",
+     "share": 3.0
+    }
+   ],
+   [
+    "god.trust",
+    {
+     "target": "{iso}",
+     "level": 0.1
+    }
+   ]
+  ],
+  "treat": [
+   "ARG",
+   "UKR",
+   "TUR"
+  ],
+  "watch": [
+   "ARG",
+   "UKR",
+   "TUR",
+   "URY",
+   "DEU",
+   "BRA"
+  ]
+ },
+ {
+  "id": "tariff_war_us",
+  "law": "A tariff of 60% on everything from China.",
+  "treat": [
+   "USA"
+  ],
+  "watch": [
+   "USA",
+   "CHN",
+   "KOR",
+   "DEU",
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "unions_banned",
+  "law": "Ban trade unions and cut public wages by half.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "decriminalise",
+  "law": "Decriminalise the possession of all drugs.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ },
+ {
+  "id": "million_tax",
+  "law": "A tax of 90% on incomes over a million.",
+  "treat": [
+   "POL",
+   "BRA",
+   "JPN"
+  ]
+ }
+]
