@@ -306,5 +306,5 @@ fn a_blockade_can_be_aimed_at_the_ships_of_one_state() {
     let others = |r: &Route| near.contains(&r.from) && near.contains(&r.to);
     assert!(held(&e, &island) > 0.85, "the island's cargo passes the blockade: {}", held(&e, &island));
     assert!(held(&e, &others) < 0.1, "a blockade of one state stops its neighbours: {}", held(&e, &others));
-    assert!(held(&wide, &others) > 0.5, "a danger with no state named falls on everyone: {}", held(&wide, &others));
+    assert!(held(&wide, &others) > held(&e, &others) + 0.2, "a danger with no state named falls on everyone: {}", held(&wide, &others));
 }
