@@ -31,6 +31,12 @@ impl Q<'_> {
     fn b(&self) -> &Cabinet { &self.co().politics.cabinet }
     fn co(&self) -> &Country { self.w.country(self.c) }
     fn line(&self, key: &str, args: &Args) -> String { if key.is_empty() { String::new() } else { self.w.render_linked(self.ctx.data, self.lang, key, args) } }
+    fn title(&self, k: &Call, linked: bool) -> String {
+        if let Some(m) = k.id.strip_prefix("matter:").and_then(|n| n.parse::<u32>().ok()).and_then(|n| self.b().open().find(|m| m.id == n)) { return self.t(&format!("action.{}", m.action)); }
+        let own = format!("{}.title", k.key);
+        let key = if self.ctx.data.has_text(&own) { own } else { format!("call.class.{}.title", k.class) };
+        if linked { self.line(&key, &k.args) } else { self.w.render(self.ctx.data, self.lang, &key, &k.args) }
+    }
     pub fn worth(&self, v: &BTreeMap<String, f64>) -> Vec<(String, f64)> {
         let g = &self.co().ai.goals;
         let mut out: Vec<(String, f64)> = v.iter().filter(|(k, _)| self.all || k.as_str() != "own_interest").map(|(k, x)| (k.clone(), if matches!(k.as_str(), "priority" | "own_interest") { *x } else { g.get(k).copied().unwrap_or(0.4) * x })).filter(|x| x.1.abs() > 0.004).collect();
@@ -128,7 +134,7 @@ impl Q<'_> {
             json!({
                 "id": k.id, "class": k.class, "class_name": self.t(&format!("call.class.{}", k.class)), "press": x.press, "handled": x.handled, "grave": k.grave, "sole": k.sole, "made": k.made, "due": k.due, "left": k.due.months_since(w.date).max(0),
                 "asks": k.asks.map(|e| json!({"ref": e, "name": w.name(data, e, self.lang)})), "who": self.person(k.who),
-                "title": referral.map_or_else(|| self.line(&if data.has_text(&format!("{}.title", k.key)) { format!("{}.title", k.key) } else { format!("call.class.{}.title", k.class) }, &k.args), |m| self.t(&format!("action.{}", m.action))),
+                "title": self.title(k, true),
                 "text": self.line(&k.key, &k.args), "details": referral.map(|m| self.details(&m.action, &m.params)).unwrap_or_default(),
                 "why": k.why.iter().map(|(key, a)| self.line(key, a)).collect::<Vec<_>>(), "room": k.room.as_ref().map(|r| json!({"panel": r.0, "args": r.1})), "replies": replies,
                 "lapse": self.t(if x.handled { "lapse.handled" } else { &k.lapse }),
@@ -169,7 +175,12 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
     let c = w.country(ask.country);
     let b = &c.politics.cabinet;
     let q = Q { w, ctx, c: ask.country, lang: ask.lang, all: ask.viewer.omniscient && ask.viewer.country.is_none() };
-    let parts = |v: &BTreeMap<String, f64>| q.worth(v).into_iter().map(|(k, x)| CardPart::new(format!("#{}", aim(&k)), x)).collect::<Vec<_>>();
+    let weighed = |text: String, v: &BTreeMap<String, f64>| {
+        let all = q.worth(v);
+        let sum = all.iter().map(|x| x.1).sum();
+        let card = Card::words(text).parts(all.into_iter().map(|(k, x)| CardPart::new(format!("#{}", aim(&k)), x)));
+        if card.parts.is_empty() { card } else { card.total("card.balance_of_reasons", sum) }
+    };
     let whom = |card: Card, p: Option<PersonId>| match p { Some(p) => card.told("#card.holder", format!("@{}", E::Person(p)), ""), None => card };
     let id: Option<u32> = ask.item.parse().ok();
     Some(match ask.concept {
@@ -183,15 +194,43 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         "delegation" => { let mut card = Card::default(); for (f, _) in FIELDS { card = card.told(&format!("#cabinet.field.{f}"), format!("#cabinet.rein.{}", b.rein(f).id()), &format!("cabinet_field.{f}")); } card }
         "cabinet_deed" => {
             let d = b.deeds.iter().find(|d| Some(d.id) == id)?;
-            whom(Card::words(w.render(ctx.data, ask.lang, &d.key, &d.args)).parts(parts(&d.value)), d.who).told("#card.decided", format!("#cabinet.by.{}", d.by), "").fact("#card.capital_cost", d.cost.capital, "number", "capital")
+            whom(weighed(w.render(ctx.data, ask.lang, &d.key, &d.args), &d.value), d.who).told("#card.decided", format!("#cabinet.by.{}", d.by), "").fact("#card.capital_cost", d.cost.capital, "number", "capital")
         }
         "cabinet_matter" => {
             let m = b.matters.iter().find(|m| Some(m.id) == id)?;
-            let mut card = whom(Card::words(w.render(ctx.data, ask.lang, &m.key, &m.args)).parts(parts(&m.value)), m.who);
+            let mut card = whom(weighed(w.render(ctx.data, ask.lang, &m.key, &m.args), &m.value), m.who);
             for k in &m.why { card = card.told("#card.asked_because", format!("#cabinet.why.{k}"), ""); }
             card.told("#card.if_ignored", if m.go { "#cabinet.default.go" } else { "#cabinet.default.drop" }, "")
         }
         "cabinet_matters" => Card::of(b.open().count() as f64),
+        "cabinet_call" => {
+            let all = inbox::open(w, ctx, ask.country);
+            let x = all.iter().find(|x| x.call.id == ask.item)?;
+            let k = &x.call;
+            let mut card = Card::words(q.title(k, false));
+            if let Some(e) = k.asks { card = card.told("#card.asks", format!("@{e}"), &e.to_string()); }
+            card = card.fact("#card.time_left", k.due.months_since(w.date).max(0) as f64, "months", "").told("#card.if_ignored", format!("#{}", if x.handled { "lapse.handled" } else { &k.lapse }), "");
+            if let Some(p) = x.advice.as_ref().and_then(|m| m.who) { card = card.told("#card.advised_by", format!("@{}", E::Person(p)), ""); }
+            card.told("#card.comes_as", format!("#card.comes_as.{}", x.press.id()), &format!("cabinet_class.{}", k.class))
+        }
+        "cabinet_class.*" => {
+            let (id, field, usual) = CLASSES.iter().find(|x| x.0 == ask.item)?;
+            let all = inbox::open(w, ctx, ask.country);
+            let mine = || all.iter().filter(|x| x.call.class == *id);
+            let mut card = Card::of(mine().count() as f64).fact("#card.left_to_minister", mine().filter(|x| x.handled).count() as f64, "number", "delegation").told("#card.comes_as", format!("#card.comes_as.{}", b.press.get(*id).unwrap_or(usual).id()), "");
+            if let Some(due) = mine().map(|x| x.call.due).min() { card = card.fact("#card.first_deadline", due.months_since(w.date).max(0) as f64, "months", ""); }
+            if !field.is_empty() { card = whom(card.told(&format!("#cabinet.field.{field}"), format!("#cabinet.rein.{}", b.rein(field).id()), &format!("cabinet_field.{field}")), steer::holder(w, ask.country, field)); }
+            card
+        }
+        "cabinet_report" => {
+            let month = w.date.plus(-1 - ask.item.parse::<i32>().unwrap_or(0).clamp(0, 36));
+            let mine = || b.deeds.iter().filter(|d| d.date == month);
+            Card::of(mine().count() as f64)
+                .fact("#card.capital_spent", mine().map(|d| d.cost.capital).sum(), "number1", "capital")
+                .fact("#card.money_spent", mine().map(|d| d.cost.money).sum(), "money", "treasury")
+                .fact("#card.objections", b.protests.iter().filter(|p| p.date == month).count() as f64, "number", "cabinet_strain")
+                .fact("#card.passed_over", b.matters.iter().filter(|m| m.closed == Some(month) && matches!(m.state, ReferralState::Defaulted | ReferralState::Lapsed)).count() as f64, "number", "cabinet_matters")
+        }
         "cabinet_pin" => { if ask.item.is_empty() { Card::of(b.pins.len() as f64) } else { let p = b.pins.iter().find(|p| p.lever == ask.item)?; Card::words(q.setting(p)) } }
         "government_priorities" => { let mut card = Card::default(); for (k, p) in b.priorities.iter().enumerate() { card = card.told(&format!("{}.", k + 1), format!("#cabinet.priority.{p}"), ""); } card }
         "cabinet_orders" => Card::of(b.orders.len() as f64),
