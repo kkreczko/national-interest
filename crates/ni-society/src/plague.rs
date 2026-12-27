@@ -296,11 +296,11 @@ fn spread(w: &mut World, ctx: &Ctx, p: &P, g: &mut Plague, roads: &[Vec<f32>], n
         let ci = c.id.i();
         let fraction: f64 = c.regions.iter().map(|r| news[r.id.i()] * pops[r.id.i()]).sum::<f64>() / c.population().max(1e-9);
         let harsh = g.lethal.iter().sum::<f64>() / g.lethal.len().max(1) as f64;
-        let beds = 0.0009 + 0.006 * ready(c).powi(2);
-        let load = fraction * (harsh * 5.0).min(0.35) * 0.45 / beds;
+        let ill = (harsh * 5.0).min(0.35) * 0.45;
+        let load = if c.society.hospitals.ready { let free: f64 = c.regions.iter().map(|r| crate::hospital::epidemic_beds(r, ctx.data) * r.pop.total()).sum::<f64>() / c.population().max(1e-9); fraction * ill / free.max(1e-6) } else { fraction * ill / (0.0009 + 0.006 * ready(c).powi(2)) };
         toll[ci][2] += load;
-        let care = (1.6 - 0.95 * ready(c)).max(0.55) * (1.0 + 0.7 * (load - 1.0).clamp(0.0, 1.2));
-        let care = care * crate::remedy::soothe(g, c, now);
+        let care = (1.6 - 0.95 * ready(c)).max(0.55) * crate::remedy::soothe(g, c, now);
+        let known = c.society.hospitals.ready;
         let mut by = [0.0; AGE_BANDS];
         for r in &mut c.regions {
             let i = r.id.i();
@@ -309,6 +309,9 @@ fn spread(w: &mut World, ctx: &Ctx, p: &P, g: &mut Plague, roads: &[Vec<f32>], n
             if news[i] <= 0.0 { continue; }
             let shield = 1.0 - 0.96 * s.primed;
             let mut gone = 0.0;
+            let near = if known { news[i] * ill / crate::hospital::epidemic_beds(r, ctx.data).max(1e-6) } else { load };
+            let care = care * (1.0 + 0.7 * (near - 1.0).clamp(0.0, 1.2));
+            r.ward.admit(3, news[i] * pops[i] * 1000.0 * ill);
             for ((a, l), b) in r.pop.ages.iter_mut().zip(&g.lethal).zip(&mut by) { let k = (news[i] * l * care * shield).min(0.5); for x in a.iter_mut() { let d = *x * k; *x -= d; gone += d; *b += d; } }
             s.primed += (1.0 - s.primed) * news[i];
             s.cases += s.new;

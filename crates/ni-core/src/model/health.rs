@@ -109,6 +109,7 @@ pub struct Burden {
     pub healthy: f64,
     pub need: f64,
     pub medics: f64,
+    pub care: [f64; 9],
     pub trainees: f64,
     pub tools: [f64; 7],
     pub tools0: [f64; 7],

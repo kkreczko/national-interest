@@ -153,7 +153,7 @@ pub fn candidates(w: &World, actor: CountryId) -> Vec<Candidate> {
     let tight = 0.05 + 0.12 * (debt - 0.6).max(0.0) + 0.2 * f64::from(c.econ.x.funding > 0.0 && c.econ.x.funding < 0.9);
     let open = if c.politics.regime.democratic() { 1.0 } else { 0.55 };
     let shots = c.society.ills.known.get(scourge::MEASLES).map_or(0.95, |s| s.cover);
-    let urge = [0.35 * (b.now[2] - 1.1).max(0.0) + 0.12 * (b.dead[1] / c.population().max(1e-9) * 1000.0 - 1.5).max(0.0) * open, 3.0 * (0.93 - shots).max(0.0), 0.55 * (b.now[7] - 1.12).max(0.0) + 0.02 * (b.suicides / c.population().max(1e-9) * 1e5 - 14.0).max(0.0) * open, 0.8 * (b.now[5] - 1.05).max(0.0), 0.7 * (0.97 - b.medics).max(0.0), 1.5 * (c.society.ills.resistance - c.society.ills.resistance0).max(0.0), 7.0 * crate::hunger::excess(c)];
+    let urge = [0.35 * (b.now[2] - 1.1).max(0.0) + 0.12 * (b.dead[1] / c.population().max(1e-9) * 1000.0 - 1.5).max(0.0) * open, 3.0 * (0.93 - shots).max(0.0), 0.55 * (b.now[7] - 1.12).max(0.0) + 0.02 * (b.suicides / c.population().max(1e-9) * 1e5 - 14.0).max(0.0) * open, 0.8 * (b.now[5] - 1.05).max(0.0) + 0.8 * (c.society.hospitals.vacant(0) - 0.1).clamp(0.0, 0.5), 0.7 * (0.97 - b.medics).max(0.0) + 0.6 * c.society.hospitals.strike + 0.5 * (1.0 - c.society.hospitals.pay / c.society.hospitals.hope.max(0.05)).max(0.0), 1.5 * (c.society.ills.resistance - c.society.ills.resistance0).max(0.0), 7.0 * crate::hunger::excess(c)];
     let keys = ["option.care_screening", "option.care_vaccination", "option.care_mind", "option.care_training", "option.care_pay", "option.care_antibiotics", "option.care_food"];
     for i in 0..7 {
         if urge[i] < 0.06 || b.tools[i] > 0.9 { continue; }

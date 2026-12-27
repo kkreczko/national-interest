@@ -8,7 +8,7 @@ pub fn place(w: &World, d: &GameData, r: RegionId, evacuated: f64) -> Place {
     let x = w.region(r);
     let (care, works) = (&w.climate.care[c.id.i()], &w.climate.works[r.i()]);
     let farmers = x.groups[GroupKind::Farmers.i()].size / x.groups.iter().map(|g| g.size).sum::<f64>().max(1e-9);
-    Place { pop: x.pop.total(), old: x.pop.ages.iter().skip(13).flatten().sum(), dev: dev(c, d, care), levees: works.levees.level, reservoirs: works.reservoirs.level, rescue: care.rescue.level, evacuated, rural: farmers * 1.6 }
+    Place { pop: x.pop.total(), old: x.pop.ages.iter().skip(13).flatten().sum(), dev: dev(c, d, care), levees: works.levees.level, reservoirs: works.reservoirs.level, rescue: (care.rescue.level * x.ward.rescue()).min(1.0), evacuated, rural: farmers * 1.6 }
 }
 pub fn guess_force(kind: DisasterKind, x: &Weather, z: &Zone, p: &Place) -> f64 {
     match kind {
@@ -89,6 +89,7 @@ pub fn strike(w: &mut World, i: usize, r: RegionId, force: f64, t: Toll, share: 
     let hit = t.damage * (1.0 - x.damage);
     x.damage = (x.damage + hit).min(1.0);
     kill(x, t.dead, matches!(kind, HeatWave | ColdWave));
+    x.ward.admit(1, t.hurt);
     let loss = hit * 2.8 * x.econ.gdp_y;
     if hit > 0.004 { let k = (hit * 2.5).min(0.6); let n = w.network.regions; for e in w.network.edges.iter_mut().filter(|e| e.a < n && e.b < n && (e.a == r.0 || e.b == r.0) && !matches!(e.mode, Mode::Sea)) { e.damage = (e.damage + k * (1.0 - e.damage)).min(0.85); } }
     let g = &mut w.climate.disasters[i];
