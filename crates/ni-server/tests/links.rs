@@ -24,13 +24,9 @@ type Worlds = BTreeMap<String, Figures>;
 
 fn data() -> Arc<GameData> { Arc::new(GameData::load(&GameData::locate()).unwrap()) }
 
-fn world(laws: &[(&str, &str)], months: i32) -> Worlds { let d = data(); played(ni_server::new_engine(d.clone(), 1, "en"), d, laws, months) }
+fn world(laws: &[(&str, &str)], months: i32) -> Worlds { game(1, laws, months) }
 
-fn economy_alone(seed: u64, laws: &[(&str, &str)], months: i32) -> Worlds {
-    let d = data();
-    let (systems, brain) = ni_server::chosen(&["economy", "market", "society", "politics"].map(String::from)).unwrap();
-    played(Engine::new(d.clone(), systems, brain, seed, "en"), d, laws, months)
-}
+fn game(seed: u64, laws: &[(&str, &str)], months: i32) -> Worlds { let d = data(); played(ni_server::new_engine(d.clone(), seed, "en"), d, laws, months) }
 
 fn played(mut e: Engine, d: Arc<GameData>, laws: &[(&str, &str)], months: i32) -> Worlds {
     for _ in 0..3 { e.step_month(&[]); }
@@ -182,12 +178,13 @@ fn a_shorter_week_at_the_same_pay_costs_output_investment_and_share_prices() {
     moves("short_week", "core.real_gdp", -0.01);
     moves("short_week", "economy.overview.uses[investment].value", -0.02);
     let (key, week) = ("economy.finance.stocks.index", MORE[4].1);
-    let games = std::thread::scope(|s| [1, 2].map(|seed| [false, true].map(|on| s.spawn(move || economy_alone(seed, &["JPN", "USA"].iter().filter(|_| on).map(|k| (*k, week)).collect::<Vec<_>>(), MONTHS)))).map(|pair| pair.map(|r| r.join().unwrap())));
-    for at in ["JPN", "USA"] {
-        let c: Vec<f64> = games.iter().map(|[b, v]| change(b[at][key], v[at][key])).collect();
-        let mean = c.iter().sum::<f64>() / c.len() as f64;
-        println!("a shorter week alone in {at}: shares {:+.1}% on the mean of {c:.3?}", mean * 100.0);
-        assert!(mean <= -0.04, "{at}: shares moved {:+.1}% after a shorter week and no other law", mean * 100.0);
+    for seed in [1, 2, 3] {
+        let [base, with] = std::thread::scope(|s| [false, true].map(|on| s.spawn(move || game(seed, &["JPN", "USA"].iter().filter(|_| on).map(|k| (*k, week)).collect::<Vec<_>>(), MONTHS))).map(|r| r.join().unwrap()));
+        for at in ["JPN", "USA"] {
+            let c = change(base[at][key], with[at][key]);
+            println!("a shorter week alone in {at}, game {seed}: shares {:+.1}%", c * 100.0);
+            assert!(c <= -0.04, "{at}, game {seed}: shares moved {:+.1}% after a shorter week and no other law", c * 100.0);
+        }
     }
 }
 
