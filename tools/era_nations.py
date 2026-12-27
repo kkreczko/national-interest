@@ -407,8 +407,8 @@ def embargoes(y):
     put("SYR LBN IRN LBY" + ("" if y > 2000 else " IRQ SAU ARE KWT SDN"), "ISR")
     put(["USA"] if y < 2008 else w, "PRK")
     if y == 2000:
-        put("USA", "IRN IRQ LBY SDN AFG SRB PRK")
-        put([a for a in w if a != "USA"], "IRQ", TECH + ["crude_oil", "motor_fuels"])
+        put("USA", "IRN LBY SDN AFG SRB PRK")
+        put(w, "IRQ", TECH)
         put([a for a in w if a != "USA"], "SRB", ARMS + ["crude_oil", "motor_fuels"])
         put("USA GBR CAN JPN AUS", "IND PAK", ARMS + ["nuclear_fuel", "aircraft"])
         put(w, "CHN AFG SDN", ARMS)

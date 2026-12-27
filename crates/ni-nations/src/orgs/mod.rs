@@ -97,7 +97,7 @@ pub fn init(w: &mut World, ctx: &Ctx) {
         let (Some(t), Some(since)) = (who(d, &x["target"]), when(&x["since"])) else { continue };
         let c = w.cause(None, "cause.un_sanctions", args! {"to" => cref(t)}, false);
         sanctions::open(w, ctx, t, x["scope"].as_str().unwrap_or("arms"), since, &[], c, true);
-        isolate(w, t, if x["scope"] == "everything" { 0.5 } else { 0.2 });
+        isolate(w, t, if sanctions::breadth(x["scope"].as_str().unwrap_or("arms")) >= 6 { 0.5 } else { 0.2 });
     }
     for x in epoch(&raw["missions"], year).as_array().into_iter().flatten() {
         let (Some(h), Some(since)) = (who(d, &x["host"]), when(&x["since"])) else { continue };
