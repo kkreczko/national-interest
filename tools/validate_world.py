@@ -37,6 +37,14 @@ def countries():
             if f != "shadow" or g in ("opiates", "cocaine", "cannabis", "synthetic_drugs", "illicit_arms"): ok(near(v, 1, .01), f, g, "sum", round(v, 4))
     g = sum(c["ind"]["gdp_musd"] for c in C); ok(1.05e8 < g < 1.45e8, "world GDP", g); g = sum(c["ind"]["population"] for c in C); ok(8.0e9 < g < 8.6e9, "world population", g)
     x, m = (sum(c["ind"]["gdp_musd"] * c["ind"][f] for c in C) for f in ("exports_gdp", "imports_gdp")); ok(abs(x / m - 1) < .06, "world export/import", round(x / m, 3))
+def defence():
+    root = pathlib.Path(__file__).resolve().parent.parent / "data"; book = json.loads((root / "world/defence.json").read_text()); marks = {p for d in book["sources"].values() for p in d}
+    for y, rows in book["starts"].items():
+        own = {c["iso3"]: c for c in C} if y == "2027" else json.loads((root / f"scenarios/{y}/countries.json").read_text())
+        ok(set(rows) == set(CO), "defence", y, "states")
+        for k, v in rows.items():
+            ok(f"starts.{y}.{k}" in marks, "defence", y, k, "mark")
+            if (own.get(k) or {}).get("ind"): ok(own[k]["ind"]["mil_gdp"] == v, "defence", y, k, "differs from the state file")
 def regions():
     nonull(R, "regions"); ok(len(RI) == len(R), "repeated regions"); by = collections.defaultdict(list)
     for r in R: by[r["iso3"]].append(r)
@@ -100,6 +108,6 @@ def maps():
     ok(len(far) <= 12, "land edges without a common border in the raster", len(far), far[:30]); lone = {(a, b) for a, b in P if a < b and frozenset((R[a - 1]["id"], R[b - 1]["id"])) not in have}; ok(len(lone) <= 12, "neighbours in the raster without a road", len(lone), [(R[a - 1]["id"], R[b - 1]["id"]) for a, b in list(lone)[:30]])
     ok(len(J["region_labels"]) == len(R) and len(J["country_labels"]) == len(C), "labels"); size = sum(f.stat().st_size for f in M.rglob("*") if f.suffix != ".import") / 1e6; ok(size < 60, "client/map has", size, "MB"); return f"map {size:.1f} MB, without a border in the raster: {far}, without a road: {len(lone)}"
 if __name__ == "__main__":
-    countries(); regions(); n = network(); m = "" if "--no-map" in sys.argv else maps()
+    countries(); defence(); regions(); n = network(); m = "" if "--no-map" in sys.argv else maps()
     if ERR: print(f"ERRORS: {len(ERR)}"); print("\n".join(ERR[:80])); sys.exit(1)
     print("OK:", len(C), "countries,", len(R), "regions,", dict(n[0]), "without a transmission line:", n[1], m)
