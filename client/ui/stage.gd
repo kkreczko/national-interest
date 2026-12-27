@@ -83,6 +83,6 @@ func _rose(c: Vector2, radius: float) -> void:
 			var side: Vector2 = d.orthogonal() * radius * ring[2]
 			var tip: Vector2 = c + d * radius * ring[1]
 			var knee: Vector2 = c + d * radius * ring[2]
-			draw_colored_polygon(PackedVector2Array([c, knee + side, tip]), Color(Look.BRASS, 0.55))
-			draw_colored_polygon(PackedVector2Array([c, tip, knee - side]), Color(Look.BRASS, 0.2))
+			draw_colored_polygon(PackedVector2Array([c, knee + side, tip]), Color(Look.BRASS, 0.42))
+			draw_colored_polygon(PackedVector2Array([c, tip, knee - side]), Color(Look.BRASS, 0.16))
 	draw_circle(c, radius * 0.06, Look.BRASS, true, -1.0, true)
