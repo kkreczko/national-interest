@@ -352,7 +352,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
         if part.empty() { continue; }
         let key = subject_key(data, &m.op);
         let got = match &m.op { LawOp::Levy { base, who, .. } => collect(co, data, base, who, part.yearly / 12.0, &x), LawOp::Benefit { who, condition, .. } => -hand_out(co, data, who, condition, -part.yearly / 12.0, &x), _ => 0.0 };
-        if got != 0.0 { *flows.entry(key.clone()).or_default() += got; co.econ.x.month_budget.push((if got > 0.0 { "law_levies" } else { "law_benefits" }.into(), got)); }
+        if got != 0.0 { *flows.entry(key.clone()).or_default() += got; if got > 0.0 { co.econ.x.enter("law_levies", got, Flow::Fee); } else { co.econ.x.enter("law_benefits", got, Flow::SocialAid); } }
         if part.black > 0.0 { if let LawOp::Ban { subject, .. } = &m.op { black.insert(subject.clone(), part.black); } }
         let mood = part.mood.iter().zip(&x.size).map(|(m, s)| m * s).sum::<f64>() / x.all;
         if mood.abs() > 0.002 || chaos(&part) > 0.004 { reasons.push((key, mood, Some(m.cause))); }
@@ -365,7 +365,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
         let mut paid = 0.0;
         for r in &mut co.regions { for (k, g) in r.groups.iter().enumerate().take(10) { let q = co.econ.ledger.pay(gov, g.acc, p.monthly * p.weights[k] * g.size / n, Flow::Pension); r.econ.other_income[k] += q; paid += q; } }
         *flows.entry(format!("payout.{}", p.institution)).or_default() -= paid;
-        co.econ.x.month_budget.push(("law_compensation".into(), -paid));
+        co.econ.x.enter("law_compensation", -paid, Flow::Pension);
     }
     left.retain(|p| p.until > date);
     co.institutions.payouts = left;

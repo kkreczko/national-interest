@@ -903,5 +903,13 @@
  "concept.use": "na co idzie PKB",
  "concept.use.about": "Kto kupuje to, co wytworzono: rodziny, państwo, firmy inwestujące w maszyny i budynki albo zagranica.",
  "concept.wage": "średnia płaca",
- "concept.wage.about": "Przeciętna miesięczna płaca. Rośnie razem z [[productivity|wydajnością]] i oczekiwaną inflacją, a szybciej tam, gdzie brakuje rąk do pracy."
+ "concept.wage.about": "Przeciętna miesięczna płaca. Rośnie razem z [[productivity|wydajnością]] i oczekiwaną inflacją, a szybciej tam, gdzie brakuje rąk do pracy.",
+ "card.interest_paid": "płacone gotówką",
+ "card.interest_added": "dopisywane do długu",
+ "card.debt_deficit": "dodał deficyt, ostatni rok",
+ "card.debt_currency": "dodał kurs waluty, ostatni rok",
+ "card.debt_other": "dodało wszystko inne, ostatni rok",
+ "concept.budget.bond_indexation.about": "Przy wysokiej inflacji część odsetek nie jest wypłacana, tylko dopisywana do długu, żeby wierzyciele nie tracili na wzroście cen. Z kasy państwa nic nie wychodzi, ale dług rośnie, dlatego liczy się to jako wydatek.",
+ "concept.budget.fund_income.about": "To, co w ciągu roku zarabiają aktywa funduszu państwowego i co trafia do budżetu.",
+ "concept.budget.loan_income.about": "To, co inne państwa płacą nam za pożyczone pieniądze. Sama spłata pożyczki nie jest dochodem, bo wraca do nas to, co było nasze."
 }

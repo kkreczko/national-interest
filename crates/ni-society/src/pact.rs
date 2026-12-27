@@ -68,7 +68,7 @@ fn send(w: &mut World, from: CountryId, sum: f64) -> f64 {
     let all: f64 = need.iter().map(|x| x.1).sum::<f64>().max(1e-9);
     let mut sent = 0.0;
     for (to, n) in need { sent += hand(w, from, to, sum / fx * n / all); }
-    w.country_mut(from).econ.x.month_budget.push(("health_pact".into(), -sent * fx));
+    w.country_mut(from).econ.x.enter("health_pact", -sent * fx, Flow::ForeignAid);
     sent
 }
 

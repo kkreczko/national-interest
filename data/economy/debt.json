@@ -1,0 +1,32 @@
+{
+"interest_cap": 0.35,
+"seasoned": 0.8,
+"paid_whole": 0.08,
+"paid_beyond": 0.25,
+"dollar_yield": 0.04,
+"turnover": 80.0,
+"restructured": 0.05,
+"real_part": 0.8,
+"cash_target": 0.6,
+"cash_low": 0.5,
+"fund_build": 0.25,
+"fund_return": 0.03,
+"fund_draw": 0.05,
+"sources": {
+"estimate": {
+"interest_cap": "most of its revenue that a state without a recorded rate pays in interest at the start",
+"seasoned": "rate on the debt outstanding against the rate on new debt, where no rate is recorded",
+"paid_whole": "up to this rate the whole interest is paid in cash",
+"paid_beyond": "part of the interest above that rate paid in cash; the rest is added to the debt as indexation",
+"dollar_yield": "rate on dollar debt when no state issues the dollar",
+"turnover": "months in which the foreign-currency debt is replaced by new debt",
+"restructured": "most the foreign-currency debt bears after a restructuring",
+"real_part": "part of the expected inflation that lightens the burden of interest",
+"cash_target": "months of bills held in cash, below which the state borrows",
+"cash_low": "months of bills in cash, below which the state draws on its fund",
+"fund_build": "part of idle cash a debt-free state moves abroad each month",
+"fund_return": "yearly income of the fund",
+"fund_draw": "most of the capital of the fund drawn in a month"
+}
+}
+}

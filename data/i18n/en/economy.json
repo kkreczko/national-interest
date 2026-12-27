@@ -753,5 +753,8 @@
  "why.vat": "value added tax",
  "why.wages": "wages",
  "why.war_economy": "fewer goods in shops",
- "why.weaker_demand": "weaker demand"
+ "why.weaker_demand": "weaker demand",
+ "budget.bond_indexation": "Inflation added to the debt",
+ "budget.fund_income": "Income of the state fund",
+ "budget.loan_income": "Interest on loans to other states"
 }

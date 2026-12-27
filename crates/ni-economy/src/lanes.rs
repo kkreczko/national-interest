@@ -284,7 +284,7 @@ pub fn collect(w: &mut World) {
         let c = w.country_mut(d.to);
         let (gov, dealer, fx) = (c.econ.gov, c.econ.fx_dealer, c.econ.m.fx);
         let paid = if more >= 0.0 { c.econ.ledger.pay(dealer, gov, more * fx, Flow::Fee) } else { -c.econ.ledger.pay(gov, dealer, -more * fx, Flow::Fee) };
-        c.econ.x.month_budget.push(("canal_dues".into(), paid));
+        c.econ.x.enter("canal_dues", paid, Flow::Fee);
         c.econ.x.month_exports += paid;
     }
 }

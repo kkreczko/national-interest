@@ -5,7 +5,7 @@ const EQUITY: f64 = 0.03;
 pub const HOLD_WEEKS: f64 = 7.0;
 pub const STAGED: f64 = 12.0;
 
-pub struct Env { pub date: Date, pub world_price: f64, pub world_infl: f64, pub world_real: f64, pub world_score: f64, pub frontier: f64, pub edge: f64 }
+pub struct Env { pub date: Date, pub world_price: f64, pub world_infl: f64, pub world_real: f64, pub world_score: f64, pub frontier: f64, pub edge: f64, pub dollar: f64 }
 
 #[derive(Default)]
 pub struct Out { pub remit: Vec<(Remit, f64)>, pub notes: Vec<Note>, pub aid: f64, pub date: Date, pub origins: Vec<CountryId>, pub paces: Vec<(usize, f64)> }
@@ -315,7 +315,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         state_income += crate::shares::hand_out(ledger, regions, &heads, all, fi, fi.acc, (id, gov, dealer, m.fx), &accs, market.of(f), &origins, v, tax, crew, out);
     }
 
-    x.month_budget.push(("dividends".into(), state_income));
+    x.enter("dividends", state_income, Flow::Dividend);
     let inv_total = ledger.balance(capex);
     let mut mix = vec![0.0; st.ng];
     for e in regions.iter_mut() { e.econ.capex *= 0.5; }
