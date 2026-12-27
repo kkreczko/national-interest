@@ -20,6 +20,7 @@ fn long(data: Arc<GameData>, seed: u64, years: i32) {
             let people: f64 = e.world.countries.iter().filter(|c| c.alive()).map(|c| c.population()).sum();
             let held: f64 = e.world.countries.iter().filter(|c| c.alive()).map(|c| c.population() * c.society.prisons.total() / 1e5).sum();
             let mut crowd: Vec<f64> = now.iter().map(|x| x.2).collect();
+            println!("year {y}: {}", now.iter().filter(|x| ["POL", "USA", "DEU", "BRA", "JPN", "RUS"].contains(&x.0.as_str())).map(|x| { let c = e.world.country(data.find_country(&x.0).unwrap()); format!("{} {:.0} (crime {:.2}, sentencing {:.2})", x.0, x.1, x.3, c.policy(data.policy("sentencing"))) }).collect::<Vec<_>>().join(", "));
             println!("year {y}: {} states, inmates per 100k p5 {:.0} p25 {:.0} median {:.0} p75 {:.0} p95 {:.0} max {:.0}; world {:.1} million, {:.0} per 100k; occupancy median {:.2}, over 100% {:.0}%; amnesties {amnesties} riots {riots} in {states} state-years", now.len(), quant(&mut r, 0.05), quant(&mut r, 0.25), quant(&mut r, 0.5), quant(&mut r, 0.75), quant(&mut r, 0.95), quant(&mut r, 1.0), held / 1000.0, held / people * 1e5, quant(&mut crowd, 0.5), 100.0 * crowd.iter().filter(|x| **x > 1.0).count() as f64 / crowd.len() as f64);
         }
         if y == years { break; }
@@ -49,6 +50,9 @@ fn long(data: Arc<GameData>, seed: u64, years: i32) {
         for (v, y) in why.iter_mut().zip(row) { v.push(y); }
     }
     for (name, v) in ["crime", "entries", "readiness to use custody", "police money", "terms", "police service", "police powers", "anticorruption", "focus on gangs", "returning as a share of entries", "political prisoners as a part of the total", "all but the political", "on remand"].iter().zip(&mut why) { println!("{name} against the start: p25 {:.2} median {:.2} p75 {:.2}", quant(v, 0.25), quant(v, 0.5), quant(v, 0.75)); }
+    let mut groups: std::collections::BTreeMap<&str, Vec<f64>> = Default::default();
+    for (iso, was, ..) in &first { if let (Some(b), Some(id)) = (last.iter().find(|b| b.0 == *iso), data.find_country(iso)) { groups.entry(data.countries[id.i()].continent.as_str()).or_default().push(b.1 / was); } }
+    for (name, v) in &mut groups { println!("{name}: {} states, rate against the start p5 {:.2} median {:.2} p95 {:.2}", v.len(), quant(v, 0.05), quant(v, 0.5), quant(v, 0.95)); }
     println!("fell most: {:#?}", far.iter().take(6).map(|x| &x.1).collect::<Vec<_>>());
     println!("rose most: {:#?}", far.iter().rev().take(6).map(|x| &x.1).collect::<Vec<_>>());
 }
@@ -75,13 +79,14 @@ fn laws(data: Arc<GameData>, months: i32, seeds: &[u64], isos: &[&str], texts: &
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    let data = Arc::new(GameData::load(&GameData::locate()).expect("data"));
+    let start = a.get(3).filter(|_| a[0] == "long").and_then(|x| x.parse().ok()).unwrap_or(ni_core::genesis::START_YEAR);
+    let data = Arc::new(GameData::load_start(&GameData::locate(), start).expect("data"));
     match a.first().map(String::as_str) {
         Some("long") => long(data, a.get(1).and_then(|x| x.parse().ok()).unwrap_or(1), a.get(2).and_then(|x| x.parse().ok()).unwrap_or(20)),
         Some("laws") => {
             let seeds: Vec<u64> = a[2].split(',').filter_map(|s| s.parse().ok()).collect();
             laws(data, a[1].parse().expect("months"), &seeds, &a[3].split(',').collect::<Vec<_>>(), &a[4..]);
         }
-        _ => println!("long <seed> <years> | laws <months> <seeds> <ISO3,...> <sentence>..."),
+        _ => println!("long <seed> <years> [start] | laws <months> <seeds> <ISO3,...> <sentence>..."),
     }
 }
