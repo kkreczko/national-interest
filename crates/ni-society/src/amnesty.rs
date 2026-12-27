@@ -17,7 +17,7 @@ fn read(cmd: &Command) -> Result<Wish, String> {
 pub struct Guess { pub freed: f64, pub part: f64, pub crime: f64, pub saved: f64, pub mood: f64, pub glad: f64 }
 pub fn guess(c: &Country, r: &PrisonRules, who: &str, share: f64, months: i32) -> Guess {
     let x = &c.society.prisons;
-    let (held, wait) = x.touched(who, share, months);
+    let (held, wait) = x.touched(r, who, share, months);
     let freed: f64 = held.iter().chain(&wait).sum();
     let crime = (r.jump(x, who, share, months) * prison::temptation(c, r)).exp_m1().min(r.crime_bound[1] / c.society.crime.max(1e-9) - 1.0);
     let (mood, glad) = r.feeling(x, c.society.crime * crime, &held);

@@ -14,7 +14,8 @@ pub struct PrisonRules {
     pub spared_first: f64,
     pub spared_reach: f64,
     pub crowding_push: [f64;2],
-    pub longest_mean: f64,
+    pub long_share: f64,
+    pub long_times: f64,
     pub weight: [f64;4],
     pub longer: f64,
     pub oftener: f64,
@@ -131,12 +132,14 @@ impl PrisonRules {
         (-(self.fear_crime * more + self.fear_violent * freed[0] / x.held[0].max(1e-9)).min(self.fear_most), if x.held[POLITICAL] > self.glad_from { self.glad * freed[POLITICAL] / x.held[POLITICAL] } else { 0.0 })
     }
     pub fn jump(&self, x: &Prisons, who: &str, share: f64, months: i32) -> f64 {
-        let stays = |x: &Prisons, k: usize| x.wait[k] + x.held[k] * if k == POLITICAL { 1.0 } else { 1.0 - 1.0 / x.term[k].max(1.0) };
+        let stays = |x: &Prisons, k: usize| x.wait[k] + x.held[k] - if k == POLITICAL { 0.0 } else { x.leaving(self, k).iter().sum::<f64>() };
         let mut after = x.clone();
         after.free(self, who, share, months, Date(0));
         let less: f64 = (0..5).map(|k| (stays(x, k) - stays(&after, k) - if k == POLITICAL { 0.0 } else { (after.out[k] - x.out[k]) * x.returning(self, k) }) * self.harm[k]).sum();
         self.spared(x.dangerous(self)) - self.spared((x.dangerous(self) - less.max(0.0)).max(0.0))
     }
+    pub fn long_entries(&self) -> f64 { self.long_share / self.long_times }
+    pub fn brief_times(&self) -> f64 { (1.0 - self.long_share) / (1.0 - self.long_entries()) }
     pub fn served(&self, term: f64) -> f64 {
         let past = |m: f64| (-m / term.max(0.1)).exp();
         let edges = [1.0, past(self.again_steps[0]), past(self.again_steps[1]), past(self.again_steps[2]), 0.0];
@@ -144,11 +147,14 @@ impl PrisonRules {
     }
 }
 
+fn below(months: f64, term: f64) -> f64 { let x = months / term.max(0.1); 1.0 - (-x).exp() * (1.0 + x) }
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Prisons {
     pub ready: bool,
     pub held: [f64; 5],
+    pub long: [f64; 4],
     pub wait: [f64; 5],
     pub term: [f64; 5],
     pub first: [f64; 5],
@@ -199,23 +205,27 @@ impl Prisons {
         let mix = |x: &mut f64, y: f64| *x += (y - *x) * k;
         for (x, y) in [(&mut self.held, &o.held), (&mut self.wait, &o.wait), (&mut self.term, &o.term), (&mut self.first, &o.first), (&mut self.term0, &o.term0)] { for (x, y) in x.iter_mut().zip(y) { mix(x, *y); } }
         for (x, y) in [(&mut self.stay, o.stay), (&mut self.loose, o.loose), (&mut self.crew, o.crew), (&mut self.queue, o.queue), (&mut self.judged, o.judged), (&mut self.cramped, o.cramped), (&mut self.redress, o.redress), (&mut self.died, o.died), (&mut self.room, o.room), (&mut self.price, o.price), (&mut self.bite, o.bite), (&mut self.strain, o.strain), (&mut self.entered, o.entered), (&mut self.left, o.left), (&mut self.back, o.back)] { mix(x, y); }
+        for (x, y) in self.long.iter_mut().zip(&o.long) { mix(x, *y); }
         for (x, y) in self.out.iter_mut().zip(&o.out) { mix(x, *y); }
         for (key, x) in &mut self.start { if let Some(y) = o.start.get(key) { mix(x, *y); } }
     }
-    fn below(&self, k: usize, months: f64) -> f64 { let x = months / self.term[k].max(0.1); 1.0 - (-x).exp() * (1.0 + x) }
-    pub fn touched(&self, who: &str, share: f64, months: i32) -> ([f64; 5], [f64; 5]) {
+    pub fn leaving(&self, r: &PrisonRules, k: usize) -> [f64; 2] {
+        let brief = (self.held[k] - self.long[k]).max(0.0);
+        [brief / (r.brief_times() * self.term[k]).max(1.0), self.long[k] / (r.long_times * self.term[k]).max(1.0)]
+    }
+    pub fn touched(&self, r: &PrisonRules, who: &str, share: f64, months: i32) -> ([f64; 5], [f64; 5]) {
         let share = share.clamp(0.0, 1.0);
         let named = |k: usize| who == "all" || HELD[k] == who;
-        let held = std::array::from_fn(|k| if !named(k) { 0.0 } else { self.held[k] * share * if months == 0 || who == "political" { 1.0 } else if k == POLITICAL { 0.0 } else { self.below(k, months as f64) } });
+        let held = std::array::from_fn(|k| if !named(k) { 0.0 } else { self.held[k] * share * if months == 0 || who == "political" { 1.0 } else if k == POLITICAL { 0.0 } else { let (m, long) = (months as f64, self.long[k] / self.held[k].max(1e-9)); (1.0 - long) * below(m, r.brief_times() * self.term[k]) + long * below(m, r.long_times * self.term[k]) } });
         let wait = std::array::from_fn(|k| if who == "remand" || named(k) && months == 0 { self.wait[k] * share } else { 0.0 });
         (held, wait)
     }
     pub fn free(&mut self, r: &PrisonRules, who: &str, share: f64, months: i32, now: Date) -> f64 {
-        let (held, wait) = self.touched(who, share, months);
+        let (held, wait) = self.touched(r, who, share, months);
         let mut out = 0.0;
         for k in 0..5 {
             let gone = held[k] + wait[k];
-            if months > 0 && k != POLITICAL && self.held[k] - held[k] > 1e-9 { let t = self.term[k].max(0.1); let x = months as f64 / t; self.term[k] = (t * (1.0 - share.clamp(0.0, 1.0) * (1.0 - (-x).exp() * (1.0 + x + 0.5 * x * x))) * self.held[k] / (self.held[k] - held[k])).clamp(t, r.longest_mean * t); }
+            if k != POLITICAL && self.held[k] > 1e-9 { self.long[k] -= if months == 0 { self.long[k] * held[k] / self.held[k] } else { self.long[k] * share.clamp(0.0, 1.0) * if held[k] > 0.0 { below(months as f64, r.long_times * self.term[k]) } else { 0.0 } }; }
             self.held[k] -= held[k];
             self.wait[k] -= wait[k];
             if k != POLITICAL { self.loose += gone; self.out[k] += gone; }

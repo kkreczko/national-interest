@@ -7,7 +7,8 @@
 "weight": [2.74, 1.0, 1.0, 1.0],
 "longer": 2.3,
 "oftener": 1.3,
-"longest_mean": 6.0,
+"long_share": 0.2,
+"long_times": 6.15,
 "caught": 0.0179,
 "watched": 24.0,
 "again": [0.841, 0.786, 0.692],
@@ -123,6 +124,7 @@
 "ruling_cut": "the same decision: a day off the sentence for each ten days"
 },
 "fitted": {
+"long_share, long_times": "two groups of stays fitted by least squares to how fast the Polish stock of 2025 would fill again by the length of its sentences (Prison Service of Poland, report for 2025, tables 20 and 21): 20% of the inmates serve 6.15 mean stays and the rest 0.83 of one; error of the curve at most 0.07 between 3 months and 10 years",
 "spared_first, spared_reach": "by hand, no run: an elasticity of crime to prisoners of 0.23 at 84 per 100,000 (Italy, Barbarino and Mastrobuoni 2014) and 0.15 at 450 (United States 1991-2004, Johnson and Raphael 2012 as quoted by both Italian papers: 0.06 to 0.11 for violence, 0.15 to 0.21 for property, at 396 per 100,000). Checked, not fitted: the pardon of 2006 in tests/prisons.rs",
 "severity": "by hand, no run: an elasticity of crime to the length of sentences of 0.06, the low end of Chalfin and McCrary 2017 (0.06 to 0.5)",
 "longer": "by hand, no run: the average stay in the mildest and the harshest rich states, about 3 and 30 months (SPACE I 2015, BJS)",
@@ -133,7 +135,6 @@
 },
 "estimate": {
 "crime_bound": "the bounds the game has had on crime since before the prisons",
-"longest_mean": "how much the mean stay may lengthen when short sentences leave",
 "again_bound": "",
 "jobs_bound": "",
 "usual": "figures of a state missing from prisons.json: round numbers near the median of the table",

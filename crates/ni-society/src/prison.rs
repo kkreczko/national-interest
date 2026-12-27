@@ -58,6 +58,7 @@ fn init(c: &mut Country, d: &GameData, p: &P, now: Date, luck: f64) {
     let mut x = Prisons { ready: true, price: r.staff_pay * f.at("staff") + r.keep, bite: 1.0, room: rate / crowd, stay: rate * remand / entered.max(1e-9), entered, left: entered, crew: f.at("staff") * rate, queue: f.at("backlog"), judged: 1.0, filled: f.filled.clone(), ..Default::default() };
     for k in 0..4 {
         x.held[k] = held[k];
+        x.long[k] = held[k] * r.long_share;
         x.term[k] = (scale * r.weight[k]).max(0.2);
         x.term0[k] = x.term[k];
         let into = held[k] / x.term[k];
@@ -142,6 +143,7 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> 
     let sent = (r.oftener * (harsh - x.at("harsh"))).exp() * (1.0 - lack);
     if x.queue <= 0.0 { x.queue = x.at("backlog").max(0.1); x.judged = 1.0; }
     if x.crew <= 0.0 { x.crew = x.at("crew"); }
+    if x.long.iter().sum::<f64>() <= 0.0 { for k in 0..4 { x.long[k] = x.held[k] * r.long_share; } }
     let known: f64 = x.out.iter().sum();
     if known <= 0.0 && x.loose > 0.0 { let all: f64 = x.first.iter().sum::<f64>().max(1e-12); for k in 0..4 { x.out[k] = x.loose * x.first[k] / all; } }
     let brought = (crime * solved).max(1e-3);
@@ -160,11 +162,14 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> 
     for k in 0..4 {
         let fresh = x.first[k] * crime * solved * decided * sent * if k == 2 { drug } else { 1.0 } + back[k];
         let judged = x.wait[k] / x.stay.max(1.0);
-        let gone = (x.held[k] * relief / x.term[k].max(1.0)).min(x.held[k]);
+        let [brief, long] = x.leaving(r, k).map(|v| v * relief);
+        let gone = (brief + long).min(x.held[k]);
         x.wait[k] = ((x.wait[k] + fresh - judged) * (1.0 - dead)).max(0.0);
         x.term[k] += (terms[k] - x.term[k]) * (judged / (x.held[k] + judged).max(1e-9)).min(1.0);
         let open = (x.held[k] + judged - gone).max(0.0) * lack / r.failing_months;
-        x.held[k] = ((x.held[k] + judged - gone - open) * (1.0 - dead)).max(0.0);
+        let stay = (1.0 - open / (x.held[k] + judged - gone).max(1e-9)) * (1.0 - dead);
+        x.held[k] = ((x.held[k] + judged - gone) * stay).max(0.0);
+        x.long[k] = ((x.long[k] + judged * r.long_entries() - long) * stay).clamp(0.0, x.held[k]);
         entered += fresh;
         left += gone + open;
         x.out[k] = (x.out[k] + gone + open - back[k] - x.out[k] / r.watched).max(0.0);
@@ -195,7 +200,7 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> 
         let inside = x.total() * people / 1e5;
         let dead = inside * r.riot_dead * x.crowd().clamp(r.riot_crowd[0], r.riot_crowd[1]);
         let fled: f64 = x.held[..4].iter().sum::<f64>() * r.riot_fled;
-        for k in 0..4 { x.out[k] += x.held[k] * r.riot_fled; x.held[k] *= 1.0 - r.riot_fled; }
+        for k in 0..4 { x.out[k] += x.held[k] * r.riot_fled; x.held[k] *= 1.0 - r.riot_fled; x.long[k] *= 1.0 - r.riot_fled; }
         x.loose += fled;
         x.strain = r.strain_after;
         x.room *= 1.0 + r.riot_rooms;
