@@ -76,7 +76,7 @@ pub fn shown(e: &Engine, me: CountryId, options: &[Candidate]) -> Value {
         let round = |x: f64, k: f64| (x * k).round() / k;
         let mut v = json!({"option": i, "act": e.data.text(lang, &format!("action.{}", o.action)), "move": w.render(&e.data, lang, &o.key, &o.args), "rules_score": round(ni_nations::worth(w.country(me), o), 100.0)});
         for (k, x) in [("capital", p.cost.capital), ("covert", p.cost.covert)] { if x.round() != 0.0 { v[k] = json!(x.round()); } }
-        if p.cost.money.abs() > 0.0 { v["money_in_percent_of_gdp"] = json!(round(100.0 * p.cost.money / w.country(me).econ.m.gdp.max(1e-9), 1e4)); }
+        if p.cost.money.abs() > 0.0 { v["money"] = json!(format!("{}% of GDP", round(100.0 * p.cost.money / w.country(me).econ.m.gdp.max(1e-9), 1e3))); }
         let ops = ni_cabinet::fields::ops_in(&o.params);
         if !ops.is_empty() { v["changes"] = json!(ni_politics::describe_ops(w, &e.data, lang, &ops)); }
         let serves: BTreeMap<String, f64> = o.value.iter().filter(|x| x.1.abs() >= 0.005 && x.0 != "whim").map(|(k, x)| (e.data.text(lang, &format!("goalname.{k}")).to_string(), round(*x, 100.0))).collect();
@@ -116,7 +116,15 @@ pub fn past(e: &Engine, seat: &Seat) -> Value {
     })).collect::<Vec<_>>())
 }
 
-fn short(s: &str, n: usize) -> String { s.trim().chars().take(n).collect() }
+fn short(s: &str, n: usize) -> String {
+    let s = s.trim();
+    let Some((end, _)) = s.char_indices().nth(n) else { return s.into() };
+    let cut = &s[..end];
+    match cut.rfind(['.', '!', '?']) {
+        Some(i) if 2 * i > end => cut[..=i].into(),
+        _ => format!("{}…", cut.rsplit_once(' ').map_or(cut, |c| c.0).trim_end_matches([',', ';', ':', ' '])),
+    }
+}
 
 fn read<'a>(q: &'a Question, r: &Reply, rules: &MindRules) -> Result<Vec<(&'a Candidate, String)>, String> {
     let mut seen: Vec<usize> = vec![];

@@ -51,7 +51,7 @@ pub fn briefing(e: &Engine, c: CountryId) -> Value {
     let who = governor(w, c).map(|p| { let t = &w.person(p).traits; json!({"name": w.name(d, EntityRef::Person(p), lang), "stance": b["governor"]["stance_name"], "integrity": round(t.integrity), "courage": round(t.courage), "loyalty_to_the_government": b["governor"]["loyalty"]}) });
     json!({
         "date": format!("{}-{:02}", w.date.year(), w.date.month()), "currency": v["currency"]["name"], "governor": who,
-        "inflation_target": b["target"], "inflation": b["inflation"], "expected_inflation": b["expected_inflation"], "policy_rate_now": round(m.policy_rate), "rate_proposed_by_staff": b["next_rate"], "what_moved_the_staffs_path_last_month": staff,
+        "inflation_target": b["target"], "inflation": b["inflation"], "expected_inflation": b["expected_inflation"], "policy_rate_now": round(m.policy_rate), "what_moved_the_staffs_path_last_month": staff,
         "unemployment": round(m.unemployment), "growth": round(m.growth), "loan_rate": round(m.loan_rate), "bond_yield": round(m.bond_yield), "public_debt_to_gdp": round(m.debt / m.gdp.max(1e-9)), "months_in_government": w.date.months_since(k.politics.government.since),
         "independence_in_law": b["independence"], "credibility": b["credibility"], "pressure_from_the_government": b["pressure"], "promise_made": b["promise"], "exchange_rate_regime": v["regime"]["name"], "overvalued": v["regime"]["overvalued"], "attack_on_the_currency": v["regime"]["pressure"], "reserves_in_months_of_imports": v["reserves"]["months"],
         "last_months": {"policy_rate": v["history"]["policy_rate"], "inflation": v["history"]["inflation"], "exchange_rate": v["history"]["fx"]},
