@@ -11,6 +11,7 @@ const PARITY: f64 = 0.5;
 const HABIT: f64 = 0.004;
 const ROOTS: f64 = 0.01;
 const STRETCH: f64 = 1.0;
+const EMPTY: f64 = 1e-6;
 const BAND: f64 = 0.45;
 const NEWS_WORLD: f64 = 0.0165;
 const NEWS_HOME: f64 = 0.008;
@@ -175,8 +176,8 @@ fn trade(c: &mut Country, air: &Air, rng: &mut Rng) -> Net {
         if back > 0.0 { orders.push((true, back, from + 0.05)); }
         let first = orders.len();
         for o in &l.orders { let had = if o.buy { l.own.iter().chain(&l.abroad).map(|v| v.max(0.0)).sum::<f64>() * 0.5 } else { holding(f, o.who) }; orders.push((o.buy, ((o.share - o.done) / o.weeks.max(1) as f64).min(had).max(0.0), (o.limit * f.shares).max(1e-9).ln())); }
-        let halted = l.halted > 0;
-        let (x, gap) = if halted { l.halted -= 1; (from, 0.0) } else { clear(&lines, &orders, from, BAND) };
+        let halted = l.halted > 0 || l.lines() < EMPTY;
+        let (x, gap) = if halted { l.halted = (l.halted - 1).max(0); (from, 0.0) } else { clear(&lines, &orders, from, BAND) };
         if halted { after += l.last; age(l, air.date); continue; }
         let p = x.exp();
         let mut q: [f64; BOOKS + 1] = std::array::from_fn(|k| lines[k].want(x).0);
