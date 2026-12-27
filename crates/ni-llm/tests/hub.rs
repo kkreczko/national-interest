@@ -24,7 +24,7 @@ fn fake(handler: impl Fn(&Value, usize) -> (u16, Value) + Send + 'static) -> (St
     (url, seen)
 }
 fn chat(text: &str) -> Value { json!({"choices": [{"finish_reason": "stop", "message": {"content": text}}], "usage": {"prompt_tokens": 1000, "completion_tokens": 500}}) }
-fn provider(id: &str, url: &str) -> Provider { Provider { id: id.into(), label: id.into(), kind: Kind::OpenAi, base_url: url.into(), model: "m".into(), price_in: 1000.0, price_out: 0.0, needs_key: false } }
+fn provider(id: &str, url: &str) -> Provider { Provider { id: id.into(), label: id.into(), kind: Kind::OpenAi, base_url: url.into(), model: "m".into(), price_in: 1000.0, price_out: 0.0, needs_key: false, price_cached: None } }
 fn hub(name: &str, ps: Vec<Provider>, limit: f64) -> Hub {
     let d = std::env::temp_dir().join(format!("ni-llm-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
@@ -110,7 +110,7 @@ fn keys_stay_private() {
 #[test]
 fn claude_adapter_uses_structured_output_and_handles_refusal() {
     let (u, seen) = fake(|_, n| (200, json!({"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-6", "stop_sequence": null, "stop_reason": if n == 0 { "end_turn" } else { "refusal" },
-        "content": [{"type": "text", "text": "{\"reply\":\"Yes.\",\"attitude\":0,\"commitments\":[],\"threat\":\"none\",\"leader_promised\":[]}"}], "usage": {"input_tokens": 10, "output_tokens": 5}})));
+        "content": [{"type": "text", "text": "{\"reply\":\"Yes.\",\"attitude\":0,\"commitments\":[],\"threat\":\"none\",\"leader_promised\":[]}"}], "usage": {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": if n == 0 { 700 } else { 0 }, "cache_creation_input_tokens": if n == 0 { 300 } else { 0 }}})));
     let mut p = presets().into_iter().find(|p| p.id == "claude").unwrap();
     p.base_url = u;
     let h = hub("claude", vec![p], 100.0);
@@ -118,6 +118,10 @@ fn claude_adapter_uses_structured_output_and_handles_refusal() {
     assert_eq!(h.ask(Task::Talk, None, &question()).unwrap().json["reply"], "Yes.");
     let q = seen.lock().unwrap()[0].clone();
     assert_eq!((q["model"].as_str(), q["output_config"]["format"]["type"].as_str(), q["fallbacks"].as_str()), (Some("claude-opus-5-6"), Some("json_schema"), Some("default")));
+    assert_eq!((q["system"][0]["cache_control"]["type"].as_str(), q["system"].as_array().map(Vec::len)), (Some("ephemeral"), Some(1)));
+    let used: Usage = serde_json::from_value(h.describe()["usage"].clone()).unwrap();
+    assert_eq!((used.by_task[&Task::Talk].0, used.cached[&Task::Talk]), (1010, (700, 300)));
+    assert!((used.usd_by_task[&Task::Talk] - (10.0 * 4.0 + 700.0 * 0.2 + 300.0 * 5.0 + 5.0 * 20.0) / 1e6).abs() < 1e-12);
     assert_eq!(h.ask(Task::Talk, None, &question()).unwrap_err(), LlmError::Refused);
 }
 

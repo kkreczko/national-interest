@@ -77,7 +77,7 @@ impl Hub {
             _ => c.providers.iter().filter(usable).cloned().collect(),
         };
         if c.local.enabled && self.local.running() && !v.iter().any(|p| p.id == LOCAL_ID) {
-            v.push(Provider { id: LOCAL_ID.into(), label: "local".into(), kind: Kind::OpenAi, base_url: format!("http://127.0.0.1:{}/v1", c.local.port), model: "local".into(), price_in: 0.0, price_out: 0.0, needs_key: false });
+            v.push(Provider { id: LOCAL_ID.into(), label: "local".into(), kind: Kind::OpenAi, base_url: format!("http://127.0.0.1:{}/v1", c.local.port), model: "local".into(), price_in: 0.0, price_out: 0.0, price_cached: None, needs_key: false });
         }
         v
     }
@@ -104,9 +104,9 @@ impl Hub {
         for p in order {
             if self.spent_out(&p) { last = LlmError::Budget; continue; }
             for attempt in 0..2 {
-                match self.http.ask(&p, self.store.key(&p.id).as_deref(), q) {
+                match self.http.ask(&p, self.store.key(&p.id).as_deref(), q, Task::REPEATING.contains(&task)) {
                     Ok(r) => {
-                        self.account(task, &p, r.tokens_in, r.tokens_out);
+                        self.account(task, &p, &r.tokens);
                         match decode(&r.text, q.schema.as_ref()) {
                             Ok(json) => return Ok(Reply { text: r.text, json, provider: p.id }),
                             Err(e) => last = LlmError::BadOutput(e),
@@ -119,10 +119,14 @@ impl Hub {
         }
         Err(last)
     }
-    fn account(&self, task: Task, p: &Provider, tin: u64, tout: u64) {
+    fn account(&self, task: Task, p: &Provider, t: &Tokens) {
+        let (tin, tout, usd) = (t.input, t.output, p.cost(t));
         self.current_usage();
         let mut u = self.usage.lock().unwrap();
-        u.usd += (tin as f64 * p.price_in + tout as f64 * p.price_out) / 1e6;
+        u.usd += usd;
+        *u.usd_by_task.entry(task).or_default() += usd;
+        let e = u.cached.entry(task).or_default();
+        *e = (e.0 + t.read, e.1 + t.written);
         let e = u.by_provider.entry(p.id.clone()).or_default();
         *e = (e.0 + tin, e.1 + tout, e.2 + 1);
         let e = u.by_task.entry(task).or_default();

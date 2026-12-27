@@ -9,6 +9,7 @@ pub struct Ask { pub task: Task, pub country: String, pub field: String, pub dat
 pub trait Answers: Send + Sync {
     fn open(&self, task: Task) -> Result<(), LlmError>;
     fn answer(&self, ask: &Ask) -> Result<Reply, LlmError>;
+    fn moves(&self, _: &Ask) -> Vec<(String, Value)> { vec![] }
 }
 impl Answers for Hub {
     fn open(&self, task: Task) -> Result<(), LlmError> { self.can_pay(task) }
@@ -38,14 +39,16 @@ impl Script {
     }
     pub fn len(&self) -> usize { self.lines.len() }
     pub fn is_empty(&self) -> bool { self.lines.is_empty() }
+    fn line(&self, ask: &Ask) -> Option<&Line> { self.lines.get(&spot(&ask.country, ask.task.kind(), &ask.field, ask.date)) }
 }
 impl Answers for Script {
     fn open(&self, _: Task) -> Result<(), LlmError> { Ok(()) }
+    fn moves(&self, ask: &Ask) -> Vec<(String, Value)> { self.line(ask).into_iter().flat_map(|l| &l.choices).filter(|m| m.option.is_none() && m.params.is_object() && place(ask, m).is_none()).map(|m| (m.action.clone(), m.params.clone())).collect() }
     fn answer(&self, ask: &Ask) -> Result<Reply, LlmError> {
-        let l = self.lines.get(&spot(&ask.country, ask.task.kind(), &ask.field, ask.date)).ok_or(LlmError::Recorded("silent".into(), "no recorded answer".into()))?;
+        let l = self.line(ask).ok_or(LlmError::Recorded("silent".into(), "no recorded answer".into()))?;
         if !l.failed.is_empty() { return Err(LlmError::Recorded(l.failed.clone(), l.note.clone())); }
         let choices = l.choices.iter().map(|m| {
-            let at = m.option.or_else(|| ask.moves.iter().position(|x| x.0 == m.action && (m.params.is_null() || alike(&x.1, &m.params))).map(|i| i as u64)).ok_or(LlmError::BadOutput("the recorded move is not on the list".into()))?;
+            let at = m.option.or_else(|| place(ask, m)).ok_or(LlmError::BadOutput("the recorded move is not on the list".into()))?;
             Ok(json!({"option": at, "reason": m.reason}))
         }).collect::<Result<Vec<_>, LlmError>>()?;
         let json = json!({"strategy": l.strategy, "choices": choices});
@@ -53,6 +56,7 @@ impl Answers for Script {
     }
 }
 
+fn place(ask: &Ask, m: &Move) -> Option<u64> { ask.moves.iter().position(|x| x.0 == m.action && (m.params.is_null() || alike(&x.1, &m.params))).map(|i| i as u64) }
 fn alike(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Number(x), Value::Number(y)) => x == y || x.as_f64().zip(y.as_f64()).is_some_and(|(x, y)| (x - y).abs() <= f64::EPSILON * 8.0 * x.abs().max(y.abs())),

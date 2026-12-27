@@ -18,6 +18,7 @@ pub enum Task {
     Scenario }
 impl Task {
     pub const ALL: [Task; 7] = [Task::Talk, Task::Press, Task::Law, Task::Nation, Task::Cabinet, Task::Bank, Task::Scenario];
+    pub const REPEATING: [Task; 4] = [Task::Talk, Task::Press, Task::Law, Task::Scenario];
     pub const DECIDING: [Task; 3] = [Task::Nation, Task::Cabinet, Task::Bank];
     pub fn kind(self) -> &'static str { match self { Task::Talk => "talk", Task::Press => "press", Task::Law => "law", Task::Nation => "state", Task::Cabinet => "cabinet", Task::Bank => "bank", Task::Scenario => "scenario" } }
 }
@@ -31,9 +32,24 @@ pub struct Provider {
     #[serde(default)] pub model: String,
     #[serde(default)] pub price_in: f64,
     #[serde(default)] pub price_out: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub price_cached: Option<f64>,
     #[serde(default = "yes")] pub needs_key: bool,
 }
 fn yes() -> bool { true }
+const WRITING: f64 = 1.25;
+const RECALLED: [(&str, f64); 6] = [("fable-5-1", 0.025), ("fable-5-2", 0.025), ("opus-5-5", 0.05), ("opus-5-6", 0.05), ("sonnet-5-5", 0.05), ("sonnet-5-6", 0.05)];
+impl Provider {
+    pub fn cached(&self) -> f64 {
+        let usual = || if self.kind == Kind::Claude { RECALLED.iter().find(|m| self.model.contains(m.0)).map_or(0.1, |m| m.1) } else { 1.0 };
+        self.price_cached.unwrap_or_else(|| self.price_in * usual())
+    }
+    pub fn cost(&self, t: &Tokens) -> f64 {
+        let (read, written) = (t.read as f64, t.written as f64);
+        ((t.input as f64 - read - written).max(0.0) * self.price_in + read * self.cached() + written * WRITING * self.price_in + t.output as f64 * self.price_out) / 1e6
+    }
+}
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Tokens { pub input: u64, pub output: u64, pub read: u64, pub written: u64 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -51,7 +67,7 @@ impl Default for LocalConfig { fn default() -> Self { LocalConfig { enabled: fal
 
 pub const LOCAL_ID: &str = "local";
 pub fn presets() -> Vec<Provider> {
-    let p = |id: &str, label: &str, url: &str| Provider { id: id.into(), label: label.into(), kind: Kind::OpenAi, base_url: url.into(), model: String::new(), price_in: 0.0, price_out: 0.0, needs_key: true };
+    let p = |id: &str, label: &str, url: &str| Provider { id: id.into(), label: label.into(), kind: Kind::OpenAi, base_url: url.into(), model: String::new(), price_in: 0.0, price_out: 0.0, price_cached: None, needs_key: true };
     vec![
         Provider { kind: Kind::Claude, model: "claude-opus-5-6".into(), price_in: 4.0, price_out: 20.0, ..p("claude", "Claude (Anthropic)", "") },
         p("deepseek", "DeepSeek", "https://api.deepseek.com"),
@@ -85,7 +101,9 @@ fn load<T: serde::de::DeserializeOwned + Default>(p: &Path) -> T { fs::read(p).o
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Usage { pub month: String, pub usd: f64,
     pub by_provider: BTreeMap<String, (u64, u64, u64)>,
-    #[serde(default)] pub by_task: BTreeMap<Task, (u64, u64, u64)> }
+    #[serde(default)] pub by_task: BTreeMap<Task, (u64, u64, u64)>,
+    #[serde(default)] pub cached: BTreeMap<Task, (u64, u64)>,
+    #[serde(default)] pub usd_by_task: BTreeMap<Task, f64> }
 
 pub struct Store { dir: PathBuf }
 impl Store {

@@ -164,7 +164,7 @@ fn turn(s: &Arc<Shared>) {
 fn a_spent_budget_stops_the_questions_and_is_told_once() {
     let (s, dir) = server("budget");
     std::thread::spawn({ let s = s.clone(); move || s.clock() });
-    let p = Provider { id: "x".into(), label: "x".into(), kind: Kind::OpenAi, base_url: "http://127.0.0.1:9/v1".into(), model: "m".into(), price_in: 1.0, price_out: 1.0, needs_key: false };
+    let p = Provider { id: "x".into(), label: "x".into(), kind: Kind::OpenAi, base_url: "http://127.0.0.1:9/v1".into(), model: "m".into(), price_in: 1.0, price_out: 1.0, needs_key: false, price_cached: None };
     s.hub.set_config(Config { providers: vec![p], monthly_limit_usd: 0.0, ..Default::default() }).unwrap();
     s.new_game(&json!({"mode": "play", "country": "POL", "seed": 9, "name": "budget", "turn_months": 1})).unwrap();
     let set = |v: Value| ni_server::views::handle(&s, 0, "minds.set", &json!({"settings": v}));
