@@ -53,7 +53,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "lab.list" => Ok(crate::lab::list(s)),
         "lab.report" => crate::lab::report(s, text("name")?),
         "lab.remove" => crate::lab::remove(s, text("name")?),
-        "game.leave" => { if s.private.load(std::sync::atomic::Ordering::SeqCst) { s.settle(); std::process::exit(0); } Ok(json!({})) }
+        "game.leave" => { if s.private.load(std::sync::atomic::Ordering::SeqCst) { crate::net::farewell(s); } Ok(json!({})) }
         "game.status" => s.with(|g| Ok(s.status(g))),
         "game.end_turn" => s.end_turn(player),
         "game.settings" => {
