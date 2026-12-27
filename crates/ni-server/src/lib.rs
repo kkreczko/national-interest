@@ -1,6 +1,7 @@
 pub mod ai;
 pub mod batch;
 pub mod cards;
+pub mod content;
 pub mod game;
 pub mod lab;
 pub mod lesson;
@@ -8,6 +9,7 @@ pub mod minds;
 pub mod net;
 pub mod probe;
 pub mod programme;
+pub mod reader;
 pub mod records;
 pub mod scenario;
 pub mod views;

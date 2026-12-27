@@ -1,54 +1,9 @@
 use crate::reform::{self, Crowd, Reach};
 use ni_core::{prelude::*, statute};
 
-const FIELDS: &[(&str, &str)] = &[
-    ("policy", "string"), ("value", "number"), ("country", "string"), ("good", "string"), ("industry", "string"), ("rate", "number"), ("on", "boolean"), ("legal", "boolean"), ("max_price", "number"),
-    ("firm", "integer"), ("compensation", "number"), ("share", "number"), ("name", "string"), ("kind", "string"), ("target", "string"), ("budget", "number"), ("months", "integer"), ("regime", "string"), ("party", "integer"),
-    ("institution", "string"), ("provider", "string"), ("funding", "string"), ("access", "string"), ("scope", "number"), ("rule", "string"), ("subject", "string"), ("label", "string"), ("penalty", "string"), ("enforcement", "number"), ("base", "string"), ("who", "string"), ("amount", "number"), ("condition", "string"), ("matter", "string"), ("level", "string"), ("min", "number"), ("max", "number"),
-];
 pub const OPS: [&str; 23] = ["set_policy", "tariff", "embargo", "export_ban", "border", "subsidy", "good_legality", "price_control", "nationalize", "privatize", "program", "cancel_program", "change_regime", "term_length", "ban_party", "institution", "industry_rule", "ban", "levy", "benefit", "limit", "declaration", "amnesty"];
 pub const REGIMES: [Regime; 9] = [Regime::Parliamentary, Regime::SemiPresidential, Regime::Presidential, Regime::ConstitutionalMonarchy, Regime::AbsoluteMonarchy, Regime::OneParty, Regime::Theocracy, Regime::Junta, Regime::Autocracy];
 
-pub fn law_schema(data: &GameData) -> Value {
-    let mut props = serde_json::Map::new();
-    props.insert("op".into(), json!({"type": "string", "enum": OPS}));
-    let with_null = |ids: Vec<Value>| { let mut v = ids; v.push(Value::Null); v };
-    for (k, t) in FIELDS {
-        let mut f = json!({"type": [t, "null"]});
-        let ids: Option<Vec<Value>> = match *k {
-            "policy" => Some(data.policies.iter().map(|p| json!(p.id)).collect()),
-            "good" => Some(data.goods.iter().map(|g| json!(g.id)).collect()),
-            "industry" => Some(data.industries.iter().map(|g| json!(g.id)).collect()),
-            "institution" => Some(data.book.institutions.iter().map(|x| json!(x.id)).collect()),
-            "provider" => Some(Provider::ALL.iter().map(|x| json!(x.id())).collect()),
-            "funding" => Some(Funding::ALL.iter().map(|x| json!(x.id())).collect()),
-            "access" => Some(Access::ALL.iter().map(|x| json!(x.id())).collect()),
-            "rule" => Some(Rule::ALL.iter().map(|x| json!(x.id())).collect()),
-            "penalty" => Some(Penalty::ALL.iter().map(|x| json!(x.id())).collect()),
-            "condition" => Some(CONDITIONS.iter().map(|x| json!(x)).collect()),
-            "base" => Some(data.book.of("levy").map(|x| json!(x.id)).collect()),
-            "matter" => Some(data.book.of("limit").chain(data.book.of("declaration")).map(|x| json!(x.id)).chain(Lane::ALL.iter().map(|x| json!(x.id()))).collect()),
-            "level" => Some(Bar::ALL.iter().map(|x| json!(x.id())).collect()),
-            "regime" => Some(REGIMES.iter().map(|r| json!(r)).collect()),
-            _ => None,
-        };
-        if let Some(ids) = ids { f["enum"] = Value::Array(with_null(ids)); }
-        props.insert(k.to_string(), f);
-    }
-    let required: Vec<&str> = std::iter::once("op").chain(FIELDS.iter().map(|x| x.0)).collect();
-    json!({"type": "object", "properties": props, "required": required, "additionalProperties": false})
-}
-
-pub fn parse_op_in(w: &World, c: CountryId, v: &Value) -> Result<LawOp, String> {
-    let unit = w.country(c).currency.per_usd.max(1e-9);
-    let mean = Crowd::of(w.country(c)).mean.max(1e-9);
-    Ok(match parse_op(v)? {
-        LawOp::Levy { base, label, who, rate, amount } => LawOp::Levy { base, label, who, rate, amount: amount / unit },
-        LawOp::Benefit { who, label, amount, condition } => LawOp::Benefit { who, label, amount: amount / unit, condition },
-        LawOp::Limit { matter, label, who, min, max, on, months } if matter == "cash" => LawOp::Limit { matter, label, who, min: min.map(|x| x / unit / mean), max: max.map(|x| x / unit / mean), on, months },
-        op => op,
-    })
-}
 pub fn parse_op(v: &Value) -> Result<LawOp, String> {
     let get = |k: &str| v.get(k).filter(|x| !x.is_null());
     let op = get("op").and_then(Value::as_str).ok_or("missing field “op”")?;
@@ -83,31 +38,6 @@ pub fn parse_op(v: &Value) -> Result<LawOp, String> {
         "declaration" => LawOp::Declaration { matter: need_text("matter")?, label: text("label").unwrap_or_default(), on: flag("on", true) },
         "amnesty" => LawOp::Amnesty { who: text("who").unwrap_or("all".into()), share: num("share").unwrap_or(1.0), months: num("months").unwrap_or(0.0) as i32 },
         o => return Err(format!("unknown operation “{o}”")),
-    })
-}
-
-pub fn law_catalog(w: &World, data: &GameData, actor: CountryId, lang: &str) -> Value {
-    let pl = lang == "pl";
-    let c = w.country(actor);
-    let named = |id: &str, a: &str, b: &str| json!([id, if pl { a } else { b }]);
-    let policies: Vec<Value> = data.policies.iter().enumerate().map(|(i, p)| json!({"id": p.id, "name": if pl { &p.name_pl } else { &p.name_en }, "unit": p.unit, "range": [p.min, p.max], "now": round(c.policies[i], 4)})).collect();
-    let bricks = |k: &str| data.book.of(k).map(|m| named(&m.id, &m.name_pl, &m.name_en)).collect::<Vec<_>>();
-    let mut firms: Vec<&Firm> = c.firms.iter().filter(|f| !f.bankrupt).collect();
-    firms.sort_by(|a, b| b.revenue_y.total_cmp(&a.revenue_y).then(a.id.cmp(&b.id)));
-    json!({
-        "policies": policies,
-        "goods": data.goods.iter().map(|g| named(&g.id, &g.name_pl, &g.name_en)).collect::<Vec<_>>(),
-        "industries": data.industries.iter().map(|g| named(&g.id, &g.name_pl, &g.name_en)).collect::<Vec<_>>(),
-        "countries": data.countries.iter().map(|g| named(&g.iso3, &g.name_pl, &g.name_en)).collect::<Vec<_>>(),
-        "firms": firms.iter().take(40).map(|f| json!([f.id.0, f.name, data.industries[f.industry.i()].id])).collect::<Vec<_>>(),
-        "parties": c.politics.parties.iter().enumerate().map(|(i, p)| json!([i, if pl { &p.name_pl } else { &p.name_en }])).collect::<Vec<_>>(),
-        "currency": c.currency.code,
-        "institutions": data.book.institutions.iter().filter_map(|d| { let i = c.institutions.list.get(&d.id)?.now; Some(json!([d.id, if pl { &d.name_pl } else { &d.name_en }, i.provider, i.funding, i.access])) }).collect::<Vec<_>>(),
-        "bans": bricks("ban"), "levies": bricks("levy"), "benefits": bricks("benefit"), "declarations": bricks("declaration"),
-        "limits": data.book.of("limit").map(|m| json!([m.id, if pl { &m.name_pl } else { &m.name_en }, m.unit, m.side])).collect::<Vec<_>>(),
-        "groups": GroupKind::ALL.iter().map(|g| g.id()).collect::<Vec<_>>(),
-        "regime": c.politics.regime, "term_months": c.politics.term_months,
-        "measures": c.measures.iter().map(|m| m.op.clone()).collect::<Vec<_>>(),
     })
 }
 
