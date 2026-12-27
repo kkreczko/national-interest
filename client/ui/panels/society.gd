@@ -64,22 +64,23 @@ func _population() -> void:
 	if p == null:
 		return
 	add(Kit.flow([
-		Kit.stat(Kit.t("metric.population"), _people(p.total)),
-		Kit.stat(Kit.t("ui.births"), _people(p.births)),
-		Kit.stat(Kit.t("ui.deaths"), _people(p.deaths)),
+		Kit.stat(Kit.t("metric.population"), _people(p.total), Look.TEXT, "", "population"),
+		Kit.stat(Kit.t("ui.births"), _people(p.births), Look.TEXT, "", "births"),
+		Kit.stat(Kit.t("ui.deaths"), _people(p.deaths), Look.TEXT, "", "deaths"),
 		Kit.stat(Kit.t("ui.people.net"), ("+" if float(p.migration) > 0.0 else "−") + _people(absf(float(p.migration))), Look.TEXT, "", "net_migration"),
 		Kit.stat(Kit.t("ui.people.fertility"), I18n.num(float(p.fertility), 2), Look.TEXT, "", "births_per_woman"),
 		Kit.stat(Kit.t("ui.people.median"), I18n.num(float(p.median), 1), Look.TEXT, "", "median_age"),
 		Kit.stat(Kit.t("ui.people.old"), _pct(p.burden_old), Look.TEXT, "", "old_burden"),
 		Kit.stat(Kit.t("ui.people.life_men"), Kit.t("ui.society.life_years", {"n": I18n.num(float(p.life_men), 1)}), Look.TEXT, "", "life_expectancy"),
 		Kit.stat(Kit.t("ui.people.life_women"), Kit.t("ui.society.life_years", {"n": I18n.num(float(p.life_women), 1)}), Look.TEXT, "", "life_expectancy"),
-		Kit.stat(Kit.t("ui.people.school"), _people(p.school_age)),
-		Kit.stat(Kit.t("ui.people.army"), _people(p.army_age)),
+		Kit.stat(Kit.t("ui.people.school"), _people(p.school_age), Look.TEXT, "", "school_age"),
+		Kit.stat(Kit.t("ui.people.army"), _people(p.army_age), Look.TEXT, "", "army_age"),
 	], 26))
-	add(Kit.dim(Kit.t("ui.people.legend")))
+	add(Cards.skip(Kit.dim(Kit.t("ui.people.legend"))))
 	var y := Pyramid.new()
 	y.ages = p.ages
 	y.sexes = p.pyramid
+	Cards.attach(y, "schooling")
 	add(y)
 	_births(p)
 	_moves(p)
@@ -92,33 +93,36 @@ func _population() -> void:
 	await _refuge()
 
 func _births(p: Dictionary) -> void:
-	section(Kit.t("ui.people.why"))
+	section(Kit.t("ui.people.why"), "births_per_woman")
 	var quiet := true
 	for k in p.why_births:
 		var x := 100.0 * (exp(float(p.why_births[k])) - 1.0)
 		if absf(x) >= 0.5:
 			quiet = false
-			add(Kit.row([Kit.wide(Kit.text(Kit.t("ui.people.why." + str(k)), 15)), Kit.signed_bar(clampf(x / 30.0, -1.0, 1.0)), Kit.fixed(Kit.number(_shift(x / 100.0), Look.TEXT, 14), 64)]))
+			add(Cards.skip(Kit.row([Kit.wide(Kit.text(Kit.t("ui.people.why." + str(k)), 15)), Kit.signed_bar(clampf(x / 30.0, -1.0, 1.0)), Kit.fixed(Kit.number(_shift(x / 100.0), Look.TEXT, 14), 64)])))
 	if quiet:
 		add(Kit.dim(Kit.t("ui.people.why.none"), 14))
-	section(Kit.t("ui.people.causes"))
+	section(Kit.t("ui.people.causes"), "deaths")
 	var most := 0.001
 	for x in p.causes:
 		most = maxf(most, float(x.dead))
 	for x in p.causes:
-		add(Kit.row([Kit.wide(Kit.term(Kit.t("cause_of_death." + str(x.cause)), "death_cause." + str(x.cause)), 1.6), Kit.bar(float(x.dead) / most, Look.RED), Kit.fixed(Kit.number(_people(x.dead), Look.TEXT, 14), 110)]))
+		add(Kit.row([Kit.wide(Kit.term(Kit.t("cause_of_death." + str(x.cause)), "death_cause." + str(x.cause)), 1.6), Cards.skip(Kit.bar(float(x.dead) / most, Look.RED)), Cards.skip(Kit.fixed(Kit.number(_people(x.dead), Look.TEXT, 14), 110))]))
 
 func _moves(p: Dictionary) -> void:
-	section(Kit.t("ui.people.moves"))
-	add(Kit.para(Kit.t("ui.people.moves.sum", {"a": _people(p.came), "b": _people(p.left), "c": _people(p.abroad)}), 15))
+	section(Kit.t("ui.people.moves"), "net_migration")
+	add(Cards.skip(Kit.para(Kit.t("ui.people.moves.sum", {"a": _people(p.came), "b": _people(p.left), "c": _people(p.abroad)}), 15)))
 	for k in ["from", "to"]:
 		if p[k].is_empty():
 			continue
 		var rows: Array = []
 		for x in p[k]:
-			rows.append([Panels.country(int(str(x.country).get_slice(":", 1)), 14), Kit.number(_people(x.people), Look.TEXT, 14), Kit.number(_people(x.came), Look.TEXT_DIM, 14), Kit.number(_people(x.back), Look.TEXT_DIM, 14)])
+			rows.append([Panels.country(int(str(x.country).get_slice(":", 1)), 14), _plain(_people(x.people)), _plain(_people(x.came)), _plain(_people(x.back))])
 		add(Kit.dim(Kit.t("ui.people." + k), 14))
-		add(Kit.table([Kit.t("ui.people.head.country"), Kit.t("ui.people.head.people"), Kit.t("ui.people.head.came"), Kit.t("ui.people.head.back")], rows, [1.4, 1.0, 1.0, 1.0]))
+		add(Kit.table([Kit.t("ui.people.head.country"), Kit.t("ui.people.head.people"), Kit.t("ui.people.head.came"), Kit.t("ui.people.head.back")], rows, [1.4, 1.0, 1.0, 1.0], ["net_migration", "net_migration", "net_migration", "net_migration"]))
+
+func _plain(s: String) -> Control:
+	return Cards.skip(Kit.number(s, Look.TEXT, 14))
 
 func _forecast(p: Dictionary) -> void:
 	if p.forecast.is_empty():
@@ -127,8 +131,8 @@ func _forecast(p: Dictionary) -> void:
 	add(Kit.dim(Kit.t("ui.people.forecast.about"), 14))
 	var rows: Array = []
 	for x in p.forecast:
-		rows.append([Kit.number(str(int(x.year)), Look.TEXT_DIM, 14), Kit.number(_people(x.people), Look.TEXT, 14), Kit.number(I18n.num(float(x.fertility), 2), Look.TEXT, 14), Kit.number(_pct(float(x.old) / maxf(float(x.people), 0.001)), Look.TEXT, 14), Kit.number(I18n.num(float(x.median), 1), Look.TEXT, 14), Kit.number(I18n.num(float(x.life), 1), Look.TEXT, 14)])
-	add(Kit.table([Kit.t("ui.people.head.year"), Kit.t("ui.people.head.people"), Kit.t("ui.people.head.children"), Kit.t("ui.people.head.old"), Kit.t("ui.people.head.median"), Kit.t("ui.people.head.life")], rows, [0.7, 1.2, 0.9, 0.9, 0.9, 1.0]))
+		rows.append([_plain(str(int(x.year))), _plain(_people(x.people)), _plain(I18n.num(float(x.fertility), 2)), _plain(_pct(float(x.old) / maxf(float(x.people), 0.001))), _plain(I18n.num(float(x.median), 1)), _plain(I18n.num(float(x.life), 1))])
+	add(Kit.table([Kit.t("ui.people.head.year"), Kit.t("ui.people.head.people"), Kit.t("ui.people.head.children"), Kit.t("ui.people.head.old"), Kit.t("ui.people.head.median"), Kit.t("ui.people.head.life")], rows, [0.7, 1.2, 0.9, 0.9, 0.9, 1.0], ["population", "population", "births_per_woman", "old_burden", "median_age", "life_expectancy"]))
 
 func _refuge() -> void:
 	var r: Variant = await get_data("society.refuge")
