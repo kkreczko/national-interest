@@ -3,7 +3,7 @@ use ni_core::prelude::*;
 
 type Pool = [[f64; 3]; AGE_BANDS];
 
-fn door(c: &Country, p: &P, r: &FolkRules) -> f64 { (r.door[0] + r.door[1] * p.get(c, "immigration")) * (r.guard[0] - r.guard[1] * p.get(c, "border_control")) }
+pub(crate) fn door(c: &Country, p: &P, r: &FolkRules) -> f64 { (r.door[0] + r.door[1] * p.get(c, "immigration")) * (r.guard[0] - r.guard[1] * p.get(c, "border_control")) }
 fn goes(c: &Country, r: &FolkRules) -> f64 { r.guests.get(&c.iso3).copied().unwrap_or(r.kin_home) }
 fn union(a: &Country, b: &Country) -> bool { ["EU"].iter().any(|k| a.blocs.iter().any(|x| x == k) && b.blocs.iter().any(|x| x == k)) }
 

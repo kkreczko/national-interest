@@ -60,6 +60,7 @@ pub struct Faith {
     pub zeal0: Flock,
     pub crackdown: Flock,
     pub curb: Flock,
+    pub apart: Flock,
     pub churches: Vec<Church>,
     pub sponsors: Vec<Sponsor>,
     pub sectarian: f64,
