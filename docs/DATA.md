@@ -274,3 +274,13 @@ Ammunition is counted in months of a brigade's combat, one costs 15 million USD 
 - `height.png` (16 bit), `height_europe.png`: relief from ETOPO 2022; `water.png`: rivers and lakes.
 - `map.json`: dimensions, extent, projection formula, label centres of states and regions in pixels, border polygons simplified to lines (`borders_country`, `borders_region`), cities, road and rail lines simplified for drawing.
 Maximum texture dimension 8192.
+
+## `data/politics/words.json`
+The words of the reader of laws, Polish and English, without accents. In every list alternatives are divided by `|`, a space joins words that must stand next to each other, and `$` closes a stem that takes no further letters.
+- `doses`: what a law without a figure does; `signs`: words of direction and kind (more, less, ban, allow, remove, bring in); `turns`: words that turn the meaning of the verb; `asks`, `keeps`, `narrow`: what makes the reader refuse; `fill`, `skip`: words without content.
+- `above`, `below`, `numbers`, `coins`: thresholds, numerals and scales, currencies.
+- `policies`, `goods`, `industries`, `programmes`, `places`: the names of things; `against`: nouns that mean the opposite of a policy; `toward`: directions of a policy that has no more and less; `bare`: policies named without a verb; `curbs`: words that make a limit of a ban.
+- `sources`: marks of the doses and of the numerals.
+
+## Files of what laws do
+All carry marks under `sources`: `data/economy/tails.json` (tails of wealth and incomes, answer of the base to a rate), `data/economy/programmes.json` (`goods` bought per unit of money, `cash` paid out and to whom, `works`, `settle`), `data/economy/rivalry.json`, `data/society/strikes.json`, `data/society/births.json`.

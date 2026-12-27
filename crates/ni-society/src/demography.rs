@@ -21,7 +21,7 @@ pub fn init(c: &mut Country, data: &GameData, d: &CountryDef, p: &P, now: Date) 
 }
 fn birth_climate(c: &Country, p: &P) -> f64 {
     let housing = c.regions.iter().map(|r| r.econ.housing).sum::<f64>() / c.regions.len().max(1) as f64;
-    (1.0 + 0.45 * p.get(c, "child_benefit") + 6.0 * program(c, "family").0 + 0.15 * (housing - 1.0).clamp(-0.6, 0.4) + 0.2 * (c.society.mood - 0.5) - 0.5 * (c.econ.m.unemployment - 0.06).clamp(0.0, 0.3) + c.institutions.effect("births")).clamp(0.45, 1.4)
+    (1.0 + 0.45 * p.get(c, "child_benefit") + 6.0 * program(c, "family").0 + 0.15 * (housing - 1.0).clamp(-0.6, 0.4) + 0.2 * (c.society.mood - 0.5) - 0.5 * (c.econ.m.unemployment - 0.06).clamp(0.0, 0.3) - p.abortion * p.get(c, "abortion_access") + c.institutions.effect("births")).clamp(0.45, 1.4)
 }
 fn ruin(damage: f64) -> f64 { 1.0 + 0.9 * damage }
 

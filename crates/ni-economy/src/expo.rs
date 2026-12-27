@@ -1,7 +1,7 @@
 use crate::{calib, stat::*, state::tax_rate};
 use ni_core::prelude::*;
 
-const RICH: [f64; 10] = [0.9, 0.7, 0.6, 1.6, 2.2, 1.0, 2.6, 0.1, 0.4, 0.05];
+use ni_core::tail::RICH;
 
 pub const SIDES: [(&str, &str); 34] = [
     ("why.dear_homes", "why.reachable_homes"),
@@ -179,7 +179,10 @@ fn lever(s: &mut Sum, p: usize, old: &[f64], new: &[f64]) {
     } else if p == q.property_tax {
         s.groups(|k| RICH[k], -dv * y * 2.2 * x.tax_effort, "why.taxes");
     } else if p == q.wealth_tax {
-        s.groups(|k| if RICH[k] > 1.5 { RICH[k] } else { 0.1 }, -dv * y * 1.4 * x.tax_effort, "why.taxes");
+        let t = &st.tails;
+        let people: f64 = c.regions.iter().flat_map(|r| &r.groups).map(|g| g.size).sum();
+        let base = t.wealth(y, people, t.wealth_floor(c, y, people));
+        s.groups(|k| RICH[k].powf(base.alpha), -dv * base.money * (1.0 - t.wealth_lost(new[p])) * x.tax_effort, "why.taxes");
     } else if p == q.capital_gains_tax {
         s.groups(|k| [0.05, 0.0, 0.0, 0.8, 1.2, 0.1, 2.6, 0.0, 0.4, 0.0][k], -dv * year(Flow::Dividend) * 0.5, "why.taxes");
     } else if p == q.bank_levy || p == q.bank_capital {
@@ -340,6 +343,8 @@ fn measure(s: &mut Sum, op: &LawOp) {
             let to: &[(&str, f64)] = match kind.as_str() { "stem_women" | "stem" | "vocational" => &[("education_ind", 0.3)], "health" | "anti_drug" | "family" | "veterans" => &[("healthcare_ind", 0.3)], "housing" | "jobs" => &[("construction_ind", 0.35)], "culture" | "patriotism" => &[("media_ind", 0.35)], "digital" => &[("telecom_ind", 0.15), ("software_ind", 0.15)], _ => &[("public_ind", 0.2)] };
             for (k, a) in to { s.industry(d.industry(k).i(), v * a, "why.state_orders"); }
             if let Some(i) = d.find_industry(target) { s.industry(i.i(), v * 0.3, "why.state_orders"); }
+            let (share, to) = st.programmes.reach(c, kind);
+            if share > 0.0 { s.groups(|k| to[k], v * share, "why.programme"); }
         }
         LawOp::CancelProgram { name } => if let Some(LawOp::Program { target, budget, .. }) = c.measures.iter().map(|m| &m.op).find(|o| matches!(o, LawOp::Program { name: n, .. } if n == name)) { if let Some(i) = d.find_industry(target) { s.industry(i.i(), -budget * y * 0.3, "why.state_orders"); } },
         _ => {}

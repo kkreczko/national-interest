@@ -26,7 +26,7 @@ pub struct Stat {
     pub pay_to: Vec<[[f64; 10]; 3]>,
     pub own_to: [[f64; 10]; 7],
     pub dep: Vec<f64>,
-    pub laws: crate::laws::Table,
+    pub laws: crate::laws::Table, pub rivalry: f64, pub tails: ni_core::tail::Tails, pub programmes: crate::programmes::Programmes,
     pub public: Vec<usize>,
     pub inputs: Vec<Vec<(usize, f64)>>,
 }
@@ -55,7 +55,7 @@ macro_rules! pols { ($($n:ident),* $(,)?) => {
         pub const NAMES: &'static [&'static str] = &[$(stringify!($n)),*];
     }
 } }
-pols!(income_tax_low, income_tax_mid, income_tax_high, social_contributions, corporate_tax, vat, vat_food, excise_fuel, excise_alcohol_tobacco, property_tax, wealth_tax, capital_gains_tax, bank_levy, resource_royalty, carbon_tax, windfall_tax,
+pols!(integration_programs, income_tax_low, income_tax_mid, income_tax_high, social_contributions, corporate_tax, vat, vat_food, excise_fuel, excise_alcohol_tobacco, property_tax, wealth_tax, capital_gains_tax, bank_levy, resource_royalty, carbon_tax, windfall_tax,
     audit_large, audit_small, tariff_general, export_controls, capital_controls, foreign_ownership, pension_level, retirement_age, unemployment_benefit, child_benefit, social_assistance, minimum_wage, labor_protection, union_rights, working_week, public_wages,
     spend_education, spend_health, spend_infrastructure, spend_research, spend_military, spend_police, spend_intelligence, spend_administration, spend_culture, spend_housing, spend_foreign_aid,
     subsidy_farming, subsidy_energy, subsidy_industry, subsidy_hightech, subsidy_renewables, business_regulation, environment_regulation, antitrust, nuclear_power, crypto_policy, bank_capital, cb_independence, inflation_target, deposit_guarantee, fx_intervention, down_payment, debt_service_limit, down_payment_guarantee, mortgage_subsidy, vacancy_tax, reserve_requirement, export_conversion, digital_currency,
@@ -135,7 +135,7 @@ impl Stat {
         let contact = d.industries.iter().map(|x| matches!(x.id.as_str(), "hospitality_ind" | "passenger_ind" | "media_ind" | "retail_ind")).collect();
         let public = d.industries.iter().enumerate().filter(|(_, i)| i.sector == "public").map(|(n, _)| n).collect();
         Stat {
-            laws: crate::laws::Table::load(d), public,
+            laws: crate::laws::Table::load(d), rivalry: d.extra("economy/rivalry.json").and_then(|v| v["markup"].as_f64()).expect("data/economy/rivalry.json"), tails: ni_core::tail::Tails::load(d), programmes: crate::programmes::Programmes::load(d), public,
             inputs, sky, contact, roaming: d.goods.iter().map(|x| matches!(x.id.as_str(), "hospitality" | "passenger_transport")).collect(),
             ng, ni, p: Pol::new(d), storable, illegal, energy, food, cover, keep, sigma, crit, sec, basket, need, margin, build: vec![(id.construction, 0.93), (id.machinery, 0.03), (g("business_services"), 0.04)], equip, build_share, army, lasting: d.goods.iter().map(|x| forces.lasting.contains(&x.id)).collect(), makers, pay_to, own_to, dep,
             wells: ["oil_extraction", "gas_extraction"].iter().map(|k| d.industry(k).i()).collect(),

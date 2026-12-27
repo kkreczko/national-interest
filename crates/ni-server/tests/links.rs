@@ -213,7 +213,6 @@ fn a_basic_income_lowers_the_supply_of_labour_a_little() {
 }
 
 #[test]
-#[ignore = "the reading of laws treats decriminalised possession as a legal trade"]
 fn decriminalising_possession_is_not_a_legal_trade() {
     let base = world(&[], 12);
     let with = world(&[("POL", "Decriminalise all drugs."), ("BRA", "Decriminalise all drugs.")], 12);
@@ -236,7 +235,6 @@ fn harsher_sentences_cost_the_budget() {
 }
 
 #[test]
-#[ignore = "a wealth tax has no threshold, shows no revenue and falls on the middle class"]
 fn a_wealth_tax_brings_revenue_and_spares_the_middle_class() {
     let base = world(&[], 12);
     let with = world(&[("POL", "A wealth tax of 3% a year."), ("BRA", "A wealth tax of 3% a year.")], 12);

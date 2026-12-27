@@ -85,7 +85,7 @@ fn burden(c: &Country, rate: f64, price: f64, income: f64) -> f64 {
 
 pub fn month(st: &Stat, d: &GameData, c: &mut Country, date: Date, out: &mut Out) {
     let p = |k: usize| c.policies[k];
-    let rules = Rules { subsidy: p(st.p.mortgage_subsidy), down: p(st.p.down_payment), guarantee: p(st.p.down_payment_guarantee), limit: p(st.p.debt_service_limit), vacancy: p(st.p.vacancy_tax), public: p(st.p.spend_housing) - c.econ.x.infra0[1] };
+    let rules = Rules { subsidy: p(st.p.mortgage_subsidy), down: p(st.p.down_payment), guarantee: p(st.p.down_payment_guarantee), limit: p(st.p.debt_service_limit), vacancy: p(st.p.vacancy_tax), public: p(st.p.spend_housing) + crate::programmes::budget(c, "housing") - c.econ.x.infra0[1] };
     let id = c.id;
     let held = crate::laws::read(st, d, c, date).vacancy;
     let rules = Rules { vacancy: rules.vacancy + held, ..rules };

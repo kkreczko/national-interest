@@ -179,6 +179,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
 
     let mut employed = vec![0.0; nr];
     for p in plants.iter() { employed[p.region as usize] += p.workers; }
+    for (e, r) in employed.iter_mut().zip(regions.iter()) { *e += r.econ.works; }
     let mut want_hire = vec![0.0; nr];
     let mut plan: Vec<f64> = Vec::with_capacity(plants.len());
     for p in plants.iter() {
