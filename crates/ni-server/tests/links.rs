@@ -24,9 +24,11 @@ type Worlds = BTreeMap<String, Figures>;
 
 fn data() -> Arc<GameData> { Arc::new(GameData::load(&GameData::locate()).unwrap()) }
 
-fn world(laws: &[(&str, &str)], months: i32) -> Worlds {
+fn world(laws: &[(&str, &str)], months: i32) -> Worlds { game(1, laws, months) }
+
+fn game(seed: u64, laws: &[(&str, &str)], months: i32) -> Worlds {
     let d = data();
-    let mut e = ni_server::new_engine(d.clone(), 1, "en");
+    let mut e = ni_server::new_engine(d.clone(), seed, "en");
     for _ in 0..3 { e.step_month(&[]); }
     for (iso, text) in laws {
         let (points, _) = ni_server::programme::enact(&mut e, d.find_country(iso).unwrap(), text).unwrap();
@@ -173,11 +175,15 @@ fn a_shorter_week_at_the_same_pay_costs_output_investment_and_share_prices() {
     moves("short_week", "core.real_gdp", -0.01);
     moves("short_week", "economy.overview.uses[investment].value", -0.02);
     let (key, week) = ("economy.finance.stocks.index", MORE[4].1);
-    let alone = world(&[("JPN", week), ("USA", week)], MONTHS);
+    let games: Vec<[Worlds; 2]> = std::thread::scope(|s| {
+        let runs = [1, 2, 3].map(|seed| [vec![], vec![("JPN", week), ("USA", week)]].map(|laws| s.spawn(move || game(seed, &laws, MONTHS))));
+        runs.map(|pair| pair.map(|r| r.join().unwrap())).into()
+    });
     for at in ["JPN", "USA"] {
-        let c = change(report().base[at][key], alone[at][key]);
-        println!("a shorter week alone in {at}: shares {:+.1}%", c * 100.0);
-        assert!(c <= -0.04, "{at}: shares moved {:+.1}% after a shorter week and no other law", c * 100.0);
+        let c: Vec<f64> = games.iter().map(|[b, v]| change(b[at][key], v[at][key])).collect();
+        let mean = c.iter().sum::<f64>() / c.len() as f64;
+        println!("a shorter week alone in {at}: shares {:+.1}% on the mean of {c:.3?}", mean * 100.0);
+        assert!(mean <= -0.04, "{at}: shares moved {:+.1}% after a shorter week and no other law", mean * 100.0);
     }
 }
 
