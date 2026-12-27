@@ -16,7 +16,7 @@ A data file whose numbers are choices says for each where it comes from, in one 
 ```
 - The five kinds: `read` (we read it at the source, which has a line in `data/SOURCES.md`), `second_hand` (quoted by another), `fitted` (to which yardstick, by which run), `physical` (a unit, a constant of nature), `estimate` (chosen by judgement). Every kind is an object from a path to words; the words may be empty only for an estimate.
 - A path is made of keys and, in a list, positions counted from 0, joined by dots. It covers everything beneath it, and a longer path wins over a shorter one: above, the first litre figure is second-hand and the other seven are estimates.
-- `python3 tools/numbers.py` counts the numbers of every such file by mark, those without a mark, and lists marks that name no number.
+- `python3 tools/census.py` counts the numbers of every such file by mark, those without a mark, and lists marks that name no number.
 
 ## `Full` states (59)
 Europe: ALB AND AUT BLR BEL BIH BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN ISL IRL ITA KOS LVA LTU LUX MLT MDA MNE NLD MKD NOR POL PRT ROU RUS SRB SVK SVN ESP SWE CHE UKR GBR.
