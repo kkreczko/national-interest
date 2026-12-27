@@ -9,10 +9,12 @@ const KEPT: i32 = 84;
 const FRESH: f64 = 0.4;
 const PRIVATE: f64 = 0.25;
 const COST: f64 = 0.07;
-const OPENING: f64 = 0.92;
+pub const OPENING: f64 = 0.92;
 const IN_SHARES: f64 = 0.5;
 const ROOM: f64 = 0.015;
 const BID: f64 = 0.3;
+const CUT: f64 = 0.95;
+const RETIRED: f64 = 0.7;
 const GAIN: f64 = 0.02;
 
 pub struct Till<'a> { pub ledger: &'a mut Ledger, pub books: &'a [Book; BOOKS], pub dealer: Acc, pub fx: f64, pub bills: Vec<(usize, f64)> }
@@ -161,6 +163,14 @@ fn offered(c: &Country, kin: &setup::Kin, room: &[f64], n: usize, date: Date) ->
     };
     (l, parent, sold)
 }
+pub fn appraise(c: &Country, kin: &setup::Kin, room: &[f64], n: usize, date: Date) -> (f64, f64, f64) {
+    let (mut l, _, sold) = offered(c, kin, room, n, date);
+    l.last = l.fair;
+    l.fair = belief::fair(c, &l, &c.firms[n]);
+    let value = l.fair * belief::shift(c).exp() / (1.0 - FRESH * OPENING * sold.clamp(0.0, 1.0));
+    (value, sold.max(0.0), value * OPENING * sold.max(0.0) * FRESH)
+}
+pub fn proceeds(f: &Firm, l: &Listing, q: f64) -> (f64, f64) { let got = q * l.last / (1.0 - q) * CUT; (got, (RETIRED * got).min(f.debt)) }
 
 fn debut(c: &mut Country, d: &GameData, minds: &Minds, away: &[f64], kin: &setup::Kin, room: &[f64], out: &mut Out) -> (Vec<(usize, f64)>, Option<(FirmId, f64)>) {
     let warm = belief::shift(c);
@@ -227,7 +237,7 @@ fn list(c: &mut Country, n: usize, l: &mut Listing, parent: Option<FirmId>, sold
 
 fn place(econ: &mut Econ, books: &[Book; BOOKS], hub: Option<Acc>, f: &mut Firm, l: &mut Listing, q: f64, due: &mut Vec<(usize, f64)>) -> f64 {
     let hub = hub.unwrap_or(econ.bank);
-    let price = l.last / (1.0 - q) * 0.95;
+    let price = l.last / (1.0 - q) * CUT;
     l.scale(1.0 - q);
     for o in &mut f.owners { o.1 *= 1.0 - q; }
     f.shares /= 1.0 - q;
@@ -264,7 +274,7 @@ fn raise(c: &mut Country, minds: &Minds, out: &mut Out) -> Vec<(usize, f64)> {
         let board = minds.board(f.id, out.date);
         let (q, strained) = match board { Some(b) => { let Some(q) = b.share() else { continue }; (q, need.is_some_and(|n| n.1)) } None => { let Some(n) = need else { continue }; n } };
         let got = place(econ, &market.books, market.hub, f, l, q, &mut due);
-        let back = econ.ledger.retire(f.acc, (0.7 * got).min(f.debt), Flow::Repayment);
+        let back = econ.ledger.retire(f.acc, (RETIRED * got).min(f.debt), Flow::Repayment);
         f.debt -= back;
         econ.loans -= back;
         l.once = (l.once - back).max(0.0);

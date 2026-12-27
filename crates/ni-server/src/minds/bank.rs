@@ -1,4 +1,4 @@
-use super::{Seat, shown};
+use super::{open, Seat, past, shown, tidy};
 use ni_cabinet::RATE_LEVER;
 use ni_core::prelude::*;
 use ni_economy::money::{CODES, fixed, governor, leader};
@@ -42,6 +42,8 @@ pub fn briefing(e: &Engine, c: CountryId) -> Value {
     let round = |x: f64| (x * 1e4).round() / 1e4;
     let v = e.query(me, "economy.monetary", &json!({})).unwrap_or_default();
     let (b, m) = (&v["bank"], &k.econ.m);
+    let own = d.text(lang, "why.rate_vote");
+    let staff: Vec<&Value> = b["reasons"].as_array().into_iter().flatten().filter(|r| r["text"] != own).collect();
     let mut zone: Vec<&Country> = w.countries.iter().filter(|o| o.alive() && o.id != c && o.currency.code == k.currency.code && o.econ.x.cur.regime != FxRegime::Adopted).collect();
     zone.sort_by(|a, b| (b.econ.m.gdp / b.econ.m.fx).total_cmp(&(a.econ.m.gdp / a.econ.m.fx)));
     zone.truncate(MindRules::of(d).bank.zone);
@@ -49,7 +51,7 @@ pub fn briefing(e: &Engine, c: CountryId) -> Value {
     let who = governor(w, c).map(|p| { let t = &w.person(p).traits; json!({"name": w.name(d, EntityRef::Person(p), lang), "stance": b["governor"]["stance_name"], "integrity": round(t.integrity), "courage": round(t.courage), "loyalty_to_the_government": b["governor"]["loyalty"]}) });
     json!({
         "date": format!("{}-{:02}", w.date.year(), w.date.month()), "currency": v["currency"]["name"], "governor": who,
-        "inflation_target": b["target"], "inflation": b["inflation"], "expected_inflation": b["expected_inflation"], "policy_rate_now": round(m.policy_rate), "rate_proposed_by_staff": b["next_rate"], "how_staff_arrives_at_it": b["reasons"],
+        "inflation_target": b["target"], "inflation": b["inflation"], "expected_inflation": b["expected_inflation"], "policy_rate_now": round(m.policy_rate), "rate_proposed_by_staff": b["next_rate"], "what_moved_the_staffs_path_last_month": staff,
         "unemployment": round(m.unemployment), "growth": round(m.growth), "loan_rate": round(m.loan_rate), "bond_yield": round(m.bond_yield), "public_debt_to_gdp": round(m.debt / m.gdp.max(1e-9)), "months_in_government": w.date.months_since(k.politics.government.since),
         "independence_in_law": b["independence"], "credibility": b["credibility"], "pressure_from_the_government": b["pressure"], "promise_made": b["promise"], "exchange_rate_regime": v["regime"]["name"], "overvalued": v["regime"]["overvalued"], "attack_on_the_currency": v["regime"]["pressure"], "reserves_in_months_of_imports": v["reserves"]["months"],
         "last_months": {"policy_rate": v["history"]["policy_rate"], "inflation": v["history"]["inflation"], "exchange_rate": v["history"]["fx"]},
@@ -67,19 +69,20 @@ pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, R
     let staff = options[0].params["rate"].as_f64().unwrap_or_default();
     let round = |x: f64| (x * 1e4).round() / 1e2;
     let mut list: Vec<Value> = options.iter().enumerate().map(|(i, o)| { let r = o.params["rate"].as_f64().unwrap_or_default(); json!({"option": i, "move": w.render(&e.data, lang, &o.key, &o.args), "rate_percent": round(r), "points_from_staff": round(r - staff)}) }).collect();
-    let tools = if seat.field.is_empty() { vec![] } else { ni_cabinet::offers(w, &e.ctx(), c, &seat.field, e.candidates(c), rules.options[&MindKind::Cabinet], Some(RATE_LEVER)) };
+    let tools = if seat.field.is_empty() { vec![] } else { open(e, c, ni_cabinet::offers(w, &e.ctx(), c, &seat.field, e.candidates(c), usize::MAX, Some(RATE_LEVER)), w.country(c).politics.cabinet.reserve, rules.options[&MindKind::Cabinet]) };
     for (i, mut v) in shown(e, c, &tools).as_array().cloned().unwrap_or_default().into_iter().enumerate() { v["option"] = json!(options.len() + i); list.push(v); }
     let others = if tools.is_empty() { 0 } else { rules.moves[&MindKind::Cabinet] };
     options.extend(tools);
     let k = w.country(c);
     let coin = if lang == "pl" { &k.currency.name_pl } else { &k.currency.name_en };
     let mut report = briefing(e, c);
+    report["what_the_bank_decided_before"] = past(e, seat);
     if let Some(p) = governor(w, c).filter(|_| others > 0) {
         let post = ni_cabinet::briefing(w, &e.ctx(), c, &seat.field, p);
-        for k in ["priorities_of_the_leader_in_order", "standing_instructions_of_the_leader", "how_the_post_is_run", "political_capital_free_for_the_cabinet", "what_this_post_did_lately", "refused_by_the_leader_lately"] { report[k] = post[k].clone(); }
+        for k in ["priorities_of_the_leader_in_order", "standing_instructions_of_the_leader", "how_the_post_is_run_as_told_to_the_leader", "political_capital_free_for_the_cabinet", "what_this_post_did_lately", "refused_by_the_leader_lately"] { report[k] = post[k].clone(); }
     }
     let every = w.settings.minds.every(&e.data, MindKind::Bank);
-    let q = prompts::bank(lang, coin, &w.name(&e.data, EntityRef::Country(c), lang), every, others, &report, &json!(list), rules.answer_limit[&MindKind::Bank]);
+    let q = prompts::bank(lang, coin, &w.name(&e.data, EntityRef::Country(c), lang), every, others, &tidy(report), &json!(list), rules.answer_limit[&MindKind::Bank]);
     Some((governor(w, c).map_or(EntityRef::Country(c), EntityRef::Person), options, q))
 }
 

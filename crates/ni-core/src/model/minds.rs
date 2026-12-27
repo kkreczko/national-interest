@@ -146,7 +146,7 @@ pub struct CostRules { pub letters_per_token: f64, pub answer_tokens: BTreeMap<M
 #[derive(Clone, Debug, Deserialize)]
 pub struct MindRules {
     pub every: BTreeMap<MindKind, i32>, pub every_choices: Vec<i32>, pub moves: BTreeMap<MindKind, usize>, pub options: BTreeMap<MindKind, usize>,
-    pub patience_seconds: f64, pub workers: usize, pub kept: usize, pub words: usize, pub answer_limit: BTreeMap<MindKind, u32>, pub news: NewsRules, pub bank: BankRules, pub firm: FirmRules, pub cost: CostRules,
+    pub patience_seconds: f64, pub workers: usize, pub kept: usize, pub words: usize, pub named: usize, pub answer_limit: BTreeMap<MindKind, u32>, pub news: NewsRules, pub bank: BankRules, pub firm: FirmRules, pub cost: CostRules,
 }
 impl MindRules {
     pub fn of(data: &GameData) -> &'static MindRules { data.table(|d| serde_json::from_value(d.extra("llm/minds.json").expect("data/llm/minds.json")).expect("data/llm/minds.json")) }

@@ -50,6 +50,7 @@
  "minds.cost.total": "Together per game month, questions: {calls}",
  "minds.cost.unknown": "price unknown",
  "minds.cost.limit": "Limit per calendar month: {limit} USD, spent {used} USD. The rest lasts for this many game months: {months}.",
+ "minds.cost.wait": "At the speed measured so far the answers of one month take about {seconds} s. The game waits at most {patience} s; whoever has not answered by then is decided for by the rules.",
  "minds.cost.about": "An estimate with models switched on, at the prices set for the language models. Once the limit is reached, questions stop and the rules decide.",
  "minds.to_models": "Models and spending limit",
  "minds.to_setup": "Models in decisions",

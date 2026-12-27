@@ -1,4 +1,4 @@
-use super::{Seat, shown};
+use super::{open, Seat, past, shown, tidy};
 use ni_core::prelude::*;
 use ni_llm::{Request, prompts};
 
@@ -10,11 +10,13 @@ pub fn fields(w: &World, c: CountryId) -> Vec<&'static str> {
 pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, Request)> {
     let (w, c, rules) = (&e.world, seat.country, MindRules::of(&e.data));
     let who = ni_cabinet::holder(w, c, &seat.field)?;
-    let options = ni_cabinet::offers(w, &e.ctx(), c, &seat.field, e.candidates(c), rules.options[&MindKind::Cabinet], None);
+    let options = open(e, c, ni_cabinet::offers(w, &e.ctx(), c, &seat.field, e.candidates(c), usize::MAX, None), w.country(c).politics.cabinet.reserve, rules.options[&MindKind::Cabinet]);
     if options.is_empty() { return None; }
     let lang = &w.settings.lang;
     let post = e.data.text(lang, &format!("cabinet.field.{}", seat.field)).to_string();
-    let q = prompts::minister(lang, &w.name(&e.data, EntityRef::Person(who), lang), &post, &w.name(&e.data, EntityRef::Country(c), lang), &ni_cabinet::briefing(w, &e.ctx(), c, &seat.field, who), &shown(e, c, &options), rules.moves[&MindKind::Cabinet], rules.answer_limit[&MindKind::Cabinet]);
+    let mut report = ni_cabinet::briefing(w, &e.ctx(), c, &seat.field, who);
+    report["what_you_decided_before"] = past(e, seat);
+    let q = prompts::minister(lang, &w.name(&e.data, EntityRef::Person(who), lang), &post, &w.name(&e.data, EntityRef::Country(c), lang), w.settings.minds.every(&e.data, MindKind::Cabinet), &tidy(report), &shown(e, c, &options), rules.moves[&MindKind::Cabinet], rules.answer_limit[&MindKind::Cabinet]);
     Some((EntityRef::Person(who), options, q))
 }
 

@@ -145,6 +145,8 @@ func _estimate() -> void:
 	_cost.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("minds.cost.total", {"calls": I18n.num(e.calls, 1)}), 16, Look.TEXT, Look.ui_bold)), Cards.skip(Kit.number(total))]))
 	if e.months_under_limit != null and e.price_known:
 		_cost.add_child(Cards.skip(Kit.dim(Kit.t("minds.cost.limit", {"limit": I18n.num(e.limit, 0), "used": I18n.num(e.used, 2), "months": I18n.num(e.months_under_limit, 0)}))))
+	if e.get("seconds") != null:
+		_cost.add_child(Cards.skip(Kit.dim(Kit.t("minds.cost.wait", {"seconds": I18n.num(e.seconds, 0), "patience": I18n.num(e.patience, 0)}))))
 	_cost.add_child(Kit.dim(Kit.t("minds.cost.about")))
 
 func _usd(k: Dictionary) -> String:
