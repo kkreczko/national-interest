@@ -152,6 +152,8 @@ A script marked *reproduces* was run on 27.12.2026 from the raw files in a separ
 | `data/society/health.json` | data | `tools/build_health.py` (reproduces). 23 World Bank series and the food balance of FAO through Our World in Data; `filled` lists the gaps filled from states of like income. The raw files were downloaded by hand, there is no script for it | CC BY 4.0 by the label of the World Bank |
 | `data/society/prisons.json` | mixed | `tools/build_prisons.py`. Inmates and occupancy from the World Prison Brief through Our World in Data, remand from UNODC through Our World in Data, offences, terms and cost from the Council of Europe (SPACE I), the Bureau of Justice Statistics and Vera; `filled` lists what was filled by a mean or a fit. See "Prisons, sentences and amnesties" below | charts and processing CC BY 4.0; the terms of the World Prison Brief itself not confirmed |
 | `data/society/prison_rules.json` | estimate | the numbers of the prison mechanism, each marked under `sources` as read, fitted or estimate; 138 of 159 numbers are estimates | made for the game |
+| `data/society/hospitals.json` | data | `tools/build_hospitals.py` (reproduces, downloads the raw files itself). Beds, doctors, nurses, money and its public and private shares from the World Bank; graduates, hospital cases, length of stay and age of doctors from Eurostat; `filled` lists the gaps filled from states of like income and the graduates derived from the growth of staff. See "Hospitals and staff" below | CC BY 4.0 (World Bank); reuse allowed with the source named (Eurostat) |
+| `data/society/hospital_rules.json` | estimate | the numbers of the hospital mechanism, each marked under `sources` as read, fitted or estimate | made for the game |
 | `data/society/plagues.json` | estimate | templates of diseases: contagion, lethality by age and frequency from general knowledge | made for the game |
 | `data/tech/*.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
 | `data/library/*.json` | writing | scenarios and party programmes, one line each in the table below where a source is named in the file | made for the game; demands of parties are facts |
@@ -256,6 +258,21 @@ The `estimated` field of every state lists the indicators that do not come strai
 - Large lakes (among others the Great Lakes, Baikal, Ladoga) have the value 0 in the region raster.
 - In `network.json` edges can have `status` (`closed`, `offline`, `construction`, `restricted`, `reduced`, `disrupted`), `design` (design capacity of an idle pipeline) and `capacity_now` (Hormuz: capacity in December 2026, when `capacity` is the normal level).
 - `occupied_by` in `regions.json`: Crimea, the Donetsk and Luhansk oblasts. The occupied parts of the Zaporizhzhia and Kherson oblasts are not separated out.
+
+## Hospitals and staff (read on 27.12.2026)
+
+| Source | Address | Licence | Used for |
+|---|---|---|---|
+| World Bank: SH.MED.BEDS.ZS, SH.MED.PHYS.ZS, SH.MED.NUMW.P3, SH.XPD.CHEX.GD.ZS, SH.XPD.GHED.CH.ZS, SH.XPD.OOPC.CH.ZS | https://data.worldbank.org | CC BY 4.0 | beds, doctors, nurses and midwives per 1000, health money and who pays it |
+| Eurostat: `hlth_co_disch2`, `hlth_co_inpst`, `hlth_cd_acdr2`, `hlth_rs_grd`, `hlth_rs_grd2`, `hlth_rs_phys` | https://ec.europa.eu/eurostat | reuse allowed, also commercial, with the source named | hospital cases and days by cause (medians of the states with a record, 2015–2019), graduates, share of doctors aged 55–64 |
+| Eurostat: `hlth_cd_apr` | https://ec.europa.eu/eurostat | as above | yardstick only: treatable mortality in 2014 of 131 per 100,000 in Poland, 208 in Romania, 83 in Germany, 64 in Italy, 56 in Switzerland |
+| Haakenstad and others, Lancet 2022 | https://www.eurekalert.org/news-releases/953663 | cited, from the abstract and the announcement | 20.7 doctors and 70.6 nurses and midwives per 10,000 for an index of effective coverage of 80: `full` |
+| Kruk and others, Lancet 2018 | https://pmc.ncbi.nlm.nih.gov/articles/PMC6238021 | cited | yardstick only: 8.6 million deaths a year in poorer states that care would have prevented, 5.0 million of them after poor care |
+| NHS England, referral to treatment statistics, October 2026 | https://www.england.nhs.uk/statistics/statistical-work-areas/rtt-waiting-times/ | cited | `referred`: 1.98 million new pathways a month; yardstick: 7.4 million on the list, median waiting 12.1 weeks |
+| Health Management, emigration of Polish doctors after May 2004 | https://healthmanagement.org/c/healthmanagement/IssueArticle/migration-of-polish-doctors-the-situation-since-1-may-2004 | cited | `flight`: about 5% of doctors took certificates to work abroad |
+| Human Resources for Health 2017, doctors leaving Romania | https://link.springer.com/doi/10.1186/s12960-017-0181-8 | cited, only a search summary was read | `flight`: 14,000 doctors left the public service in 2007–2013 |
+
+The Global Health Observatory of the WHO is licensed CC BY-NC-SA 3.0 IGO, so nothing of it is shipped.
 
 ## Prisons, sentences and amnesties (read on 26.12.2026)
 
