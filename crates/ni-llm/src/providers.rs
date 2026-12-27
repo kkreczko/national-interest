@@ -2,7 +2,7 @@ use crate::{config::*, hub::*};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::Mutex, time::Duration};
 
-pub struct Raw { pub text: Result<String, LlmError>, pub tokens_in: u64, pub tokens_out: u64 }
+pub struct Raw { pub text: Result<String, LlmError>, pub tokens: Tokens }
 
 pub struct Http {
     rt: tokio::runtime::Runtime,
@@ -37,19 +37,19 @@ impl Http {
         }
     }
 
-    pub fn ask(&self, p: &Provider, key: Option<&str>, q: &Request) -> Result<Raw, LlmError> {
-        match p.kind { Kind::Claude => self.ask_claude(p, key, q), Kind::OpenAi => self.ask_openai(p, key, q) }
+    pub fn ask(&self, p: &Provider, key: Option<&str>, q: &Request, keep: bool) -> Result<Raw, LlmError> {
+        match p.kind { Kind::Claude => self.ask_claude(p, key, q, keep), Kind::OpenAi => self.ask_openai(p, key, q) }
     }
 
-    fn ask_claude(&self, p: &Provider, key: Option<&str>, q: &Request) -> Result<Raw, LlmError> {
+    fn ask_claude(&self, p: &Provider, key: Option<&str>, q: &Request, keep: bool) -> Result<Raw, LlmError> {
         let strict = q.schema.is_some();
-        match self.send_claude(p, key, q, strict) {
-            Err(LlmError::Http(400, why)) if strict && why.to_lowercase().contains("schema") => self.send_claude(p, key, q, false),
+        match self.send_claude(p, key, q, strict, keep) {
+            Err(LlmError::Http(400, why)) if strict && why.to_lowercase().contains("schema") => self.send_claude(p, key, q, false, keep),
             r => r,
         }
     }
 
-    fn send_claude(&self, p: &Provider, key: Option<&str>, q: &Request, strict: bool) -> Result<Raw, LlmError> {
+    fn send_claude(&self, p: &Provider, key: Option<&str>, q: &Request, strict: bool, keep: bool) -> Result<Raw, LlmError> {
         use anthropic::types::beta::messages::*;
         let client = claude(p, key)?;
         let msgs: Vec<BetaMessageParam> = q.turns.iter().map(|t| if t.user { BetaMessageParam::user(t.text.clone()) } else { BetaMessageParam::assistant(t.text.clone()) }).collect();
@@ -57,7 +57,7 @@ impl Http {
         if !["haiku-4", "sonnet-4-5"].iter().any(|m| p.model.contains(m)) { out = out.effort(if q.hard { BetaEffortLevel::Medium } else { BetaEffortLevel::Low }); }
         let mut system = q.system.clone();
         if let Some(s) = &q.schema { if strict { out = out.format(BetaJsonOutputFormat::new(s.clone())); } else { system += &in_words(s); } }
-        let mut params = MessageCreateParams::new(p.model.clone(), msgs, q.max_tokens as i64 + 6000).system(system).output_config(out);
+        let mut params = MessageCreateParams::new(p.model.clone(), msgs, q.max_tokens as i64 + 6000).system(vec![if keep { BetaTextBlockParam::new(system).cache_control(BetaCacheControlEphemeral::new()) } else { BetaTextBlockParam::new(system) }]).output_config(out);
         if FALLBACK_MODELS.contains(&p.model.as_str()) { params = params.add_beta("server-side-fallback-2026-07-01").fallbacks(BetaFallbacksParam::Default); }
         let m = self.rt.block_on(async { client.beta().messages().create(params).await }).map_err(claude_error)?;
         let text = match &m.stop_reason {
@@ -66,7 +66,7 @@ impl Http {
             Some(BetaStopReason::EndTurn) | Some(BetaStopReason::StopSequence) | None => Ok(m.text().to_string()),
             Some(o) => Err(LlmError::BadOutput(format!("{o:?}"))),
         };
-        Ok(Raw { text, tokens_in: m.usage.input_tokens.max(0) as u64, tokens_out: m.usage.output_tokens.max(0) as u64 })
+        Ok(Raw { text, tokens: { let n = |x: i64| x.max(0) as u64; let (read, written) = (n(m.usage.cache_read_input_tokens.unwrap_or(0)), n(m.usage.cache_creation_input_tokens.unwrap_or(0))); Tokens { input: n(m.usage.input_tokens) + read + written, output: n(m.usage.output_tokens), read, written } } })
     }
 
     fn ask_openai(&self, p: &Provider, key: Option<&str>, q: &Request) -> Result<Raw, LlmError> {
@@ -99,7 +99,7 @@ impl Http {
                         else if c["finish_reason"] == "length" { Err(LlmError::BadOutput(CUT.into())) }
                         else { Ok(c["message"]["content"].as_str().unwrap_or_default().to_string()) };
                     let n = |k: &str| v["usage"][k].as_u64().unwrap_or(0);
-                    return Ok(Raw { text, tokens_in: n("prompt_tokens"), tokens_out: n("completion_tokens") });
+                    return Ok(Raw { text, tokens: Tokens { input: n("prompt_tokens"), output: n("completion_tokens"), read: v["usage"]["prompt_tokens_details"]["cached_tokens"].as_u64().unwrap_or_else(|| n("prompt_cache_hit_tokens")).min(n("prompt_tokens")), written: 0 } });
                 }
             }
         }

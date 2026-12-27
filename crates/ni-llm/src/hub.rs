@@ -78,7 +78,7 @@ impl Hub {
             _ => c.providers.iter().filter(usable).cloned().collect(),
         };
         if c.local.enabled && self.local.running() && !v.iter().any(|p| p.id == LOCAL_ID) {
-            v.push(Provider { id: LOCAL_ID.into(), label: "local".into(), kind: Kind::OpenAi, base_url: format!("http://127.0.0.1:{}/v1", c.local.port), model: "local".into(), price_in: 0.0, price_out: 0.0, needs_key: false });
+            v.push(Provider { id: LOCAL_ID.into(), label: "local".into(), kind: Kind::OpenAi, base_url: format!("http://127.0.0.1:{}/v1", c.local.port), model: "local".into(), price_in: 0.0, price_out: 0.0, price_cached: None, needs_key: false });
         }
         v
     }
@@ -112,9 +112,9 @@ impl Hub {
                 let mut q = q.clone();
                 if let Some((text, why)) = &said { q.turns.extend([Turn { user: false, text: text.clone() }, Turn { user: true, text: prompts::again(why) }]); }
                 let began = Instant::now();
-                let error = match self.http.ask(&p, self.store.key(&p.id).as_deref(), &q) {
+                let error = match self.http.ask(&p, self.store.key(&p.id).as_deref(), &q, Task::REPEATING.contains(&task)) {
                     Ok(r) => {
-                        self.account(task, &p, r.tokens_in, r.tokens_out, began.elapsed().as_secs_f64());
+                        self.account(task, &p, &r.tokens, began.elapsed().as_secs_f64());
                         match r.text.and_then(|text| decode(&text, q.schema.as_ref()).map_err(|e| { said = Some((text.clone(), e.clone())); LlmError::BadOutput(e) }).map(|json| (text, json))) {
                             Ok((text, json)) => return Ok(Reply { text, json, provider: p.id }),
                             Err(e) => e,
@@ -135,10 +135,14 @@ impl Hub {
         }
         Err(last)
     }
-    fn account(&self, task: Task, p: &Provider, tin: u64, tout: u64, seconds: f64) {
+    fn account(&self, task: Task, p: &Provider, t: &Tokens, seconds: f64) {
+        let (tin, tout, usd) = (t.input, t.output, p.cost(t));
         self.current_usage();
         let mut u = self.usage.lock().unwrap();
-        u.usd += (tin as f64 * p.price_in + tout as f64 * p.price_out) / 1e6;
+        u.usd += usd;
+        *u.usd_by_task.entry(task).or_default() += usd;
+        let e = u.cached.entry(task).or_default();
+        *e = (e.0 + t.read, e.1 + t.written);
         let e = u.by_provider.entry(p.id.clone()).or_default();
         *e = (e.0 + tin, e.1 + tout, e.2 + 1);
         let e = u.by_task.entry(task).or_default();

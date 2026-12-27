@@ -70,6 +70,7 @@ pub fn handle(s: &Arc<Shared>, v: impl Fn(&Game) -> Result<Viewer, String>, host
         "minds.set" => {
             let out = s.with_idle(|g| { let to = settings(g, p)?; adopt(&mut g.engine, &to)?; Ok(info(s, g)) })?;
             s.plans.clear();
+            s.with(|g| { s.plan_ahead(g); Ok(()) })?;
             Ok(out)
         }
         "minds.answers" => s.with(|g| if g.meta.mode == Mode::Play { Err("available in observer and editor modes".into()) } else { Ok(json!(Tape::of(&g.engine))) }),
