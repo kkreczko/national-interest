@@ -209,7 +209,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     for i in 0..w.orgs.isolation.len() {
         let c = CountryId(i as u16);
         let x = w.orgs.isolation[i];
-        let held = w.orgs.regimes.iter().filter(|r| r.target == c && r.ended.is_none()).map(|r| if r.scope == "everything" { 0.4 } else { 0.12 }).fold(0.0, f64::max);
+        let held = w.orgs.regimes.iter().filter(|r| r.target == c && r.ended.is_none()).map(|r| if sanctions::breadth(&r.scope) >= 6 { 0.4 } else { 0.12 }).fold(0.0, f64::max);
         w.orgs.isolation[i] = held + (x - held) * 0.975;
         if x < 0.2 { continue; }
         standing_loss(w, c, 0.004 * x);

@@ -1786,7 +1786,82 @@
   [
    "USA",
    "IRQ",
-   null
+   "semiconductors"
+  ],
+  [
+   "USA",
+   "IRQ",
+   "advanced_chips"
+  ],
+  [
+   "USA",
+   "IRQ",
+   "chip_equipment"
+  ],
+  [
+   "USA",
+   "IRQ",
+   "computers"
+  ],
+  [
+   "USA",
+   "IRQ",
+   "telecom_equipment"
+  ],
+  [
+   "USA",
+   "IRQ",
+   "instruments"
+  ],
+  [
+   "USA",
+   "IRQ",
+   "robots"
+  ],
+  [
+   "USA",
+   "IRQ",
+   "machinery"
+  ],
+  [
+   "USA",
+   "IRQ",
+   "aircraft"
+  ],
+  [
+   "USA",
+   "IRQ",
+   "vehicle_parts"
+  ],
+  [
+   "USA",
+   "IRQ",
+   "electrical_equipment"
+  ],
+  [
+   "USA",
+   "IRQ",
+   "small_arms"
+  ],
+  [
+   "USA",
+   "IRQ",
+   "military_vehicles"
+  ],
+  [
+   "USA",
+   "IRQ",
+   "advanced_weapons"
+  ],
+  [
+   "USA",
+   "IRQ",
+   "drones"
+  ],
+  [
+   "USA",
+   "IRQ",
+   "warships"
   ],
   [
    "USA",
@@ -1812,18 +1887,20 @@
    "AUS",
    "IRQ",
    "semiconductors"
-  ], [
-   "AUS",
-   "IRQ",
-   "advanced_chips"
-  ], [
-   "AUS",
-   "IRQ",
-   "chip_equipment"
   ],
   [
    "AUS",
    "IRQ",
+   "advanced_chips"
+  ],
+  [
+   "AUS",
+   "IRQ",
+   "chip_equipment"
+  ],
+  [
+   "AUS",
+   "IRQ",
    "computers"
   ],
   [
@@ -1887,24 +1964,16 @@
    "warships"
   ],
   [
-   "AUS",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "AUS",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "AUT",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "AUT",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "AUT",
    "IRQ",
    "chip_equipment"
@@ -1975,24 +2044,16 @@
    "warships"
   ],
   [
-   "AUT",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "AUT",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "BEL",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "BEL",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "BEL",
    "IRQ",
    "chip_equipment"
@@ -2063,24 +2124,16 @@
    "warships"
   ],
   [
-   "BEL",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "BEL",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "CAN",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "CAN",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "CAN",
    "IRQ",
    "chip_equipment"
@@ -2151,24 +2204,16 @@
    "warships"
   ],
   [
-   "CAN",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "CAN",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "CHE",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "CHE",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "CHE",
    "IRQ",
    "chip_equipment"
@@ -2239,24 +2284,16 @@
    "warships"
   ],
   [
-   "CHE",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "CHE",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "CZE",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "CZE",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "CZE",
    "IRQ",
    "chip_equipment"
@@ -2327,24 +2364,16 @@
    "warships"
   ],
   [
-   "CZE",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "CZE",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "DEU",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "DEU",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "DEU",
    "IRQ",
    "chip_equipment"
@@ -2415,24 +2444,16 @@
    "warships"
   ],
   [
-   "DEU",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "DEU",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "DNK",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "DNK",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "DNK",
    "IRQ",
    "chip_equipment"
@@ -2503,24 +2524,16 @@
    "warships"
   ],
   [
-   "DNK",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "DNK",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "ESP",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "ESP",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "ESP",
    "IRQ",
    "chip_equipment"
@@ -2591,24 +2604,16 @@
    "warships"
   ],
   [
-   "ESP",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "ESP",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "EST",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "EST",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "EST",
    "IRQ",
    "chip_equipment"
@@ -2679,24 +2684,16 @@
    "warships"
   ],
   [
-   "EST",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "EST",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "FIN",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "FIN",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "FIN",
    "IRQ",
    "chip_equipment"
@@ -2767,24 +2764,16 @@
    "warships"
   ],
   [
-   "FIN",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "FIN",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "FRA",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "FRA",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "FRA",
    "IRQ",
    "chip_equipment"
@@ -2855,24 +2844,16 @@
    "warships"
   ],
   [
-   "FRA",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "FRA",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "GBR",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "GBR",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "GBR",
    "IRQ",
    "chip_equipment"
@@ -2943,24 +2924,16 @@
    "warships"
   ],
   [
-   "GBR",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "GBR",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "GRC",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "GRC",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "GRC",
    "IRQ",
    "chip_equipment"
@@ -3031,24 +3004,16 @@
    "warships"
   ],
   [
-   "GRC",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "GRC",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "HUN",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "HUN",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "HUN",
    "IRQ",
    "chip_equipment"
@@ -3119,24 +3084,16 @@
    "warships"
   ],
   [
-   "HUN",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "HUN",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "IRL",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "IRL",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "IRL",
    "IRQ",
    "chip_equipment"
@@ -3207,24 +3164,16 @@
    "warships"
   ],
   [
-   "IRL",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "IRL",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "ISL",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "ISL",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "ISL",
    "IRQ",
    "chip_equipment"
@@ -3295,24 +3244,16 @@
    "warships"
   ],
   [
-   "ISL",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "ISL",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "ITA",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "ITA",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "ITA",
    "IRQ",
    "chip_equipment"
@@ -3383,24 +3324,16 @@
    "warships"
   ],
   [
-   "ITA",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "ITA",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "JPN",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "JPN",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "JPN",
    "IRQ",
    "chip_equipment"
@@ -3471,24 +3404,16 @@
    "warships"
   ],
   [
-   "JPN",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "JPN",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "KOR",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "KOR",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "KOR",
    "IRQ",
    "chip_equipment"
@@ -3559,24 +3484,16 @@
    "warships"
   ],
   [
-   "KOR",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "KOR",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "LTU",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "LTU",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "LTU",
    "IRQ",
    "chip_equipment"
@@ -3647,24 +3564,16 @@
    "warships"
   ],
   [
-   "LTU",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "LTU",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "LUX",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "LUX",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "LUX",
    "IRQ",
    "chip_equipment"
@@ -3735,24 +3644,16 @@
    "warships"
   ],
   [
-   "LUX",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "LUX",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "LVA",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "LVA",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "LVA",
    "IRQ",
    "chip_equipment"
@@ -3823,24 +3724,16 @@
    "warships"
   ],
   [
-   "LVA",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "LVA",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "NLD",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "NLD",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "NLD",
    "IRQ",
    "chip_equipment"
@@ -3911,24 +3804,16 @@
    "warships"
   ],
   [
-   "NLD",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "NLD",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "NOR",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "NOR",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "NOR",
    "IRQ",
    "chip_equipment"
@@ -3999,24 +3884,16 @@
    "warships"
   ],
   [
-   "NOR",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "NOR",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "NZL",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "NZL",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "NZL",
    "IRQ",
    "chip_equipment"
@@ -4087,24 +3964,16 @@
    "warships"
   ],
   [
-   "NZL",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "NZL",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "POL",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "POL",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "POL",
    "IRQ",
    "chip_equipment"
@@ -4175,24 +4044,16 @@
    "warships"
   ],
   [
-   "POL",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "POL",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "PRT",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "PRT",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "PRT",
    "IRQ",
    "chip_equipment"
@@ -4263,24 +4124,16 @@
    "warships"
   ],
   [
-   "PRT",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "PRT",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "SVK",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "SVK",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "SVK",
    "IRQ",
    "chip_equipment"
@@ -4351,24 +4204,16 @@
    "warships"
   ],
   [
-   "SVK",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "SVK",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "SVN",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "SVN",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "SVN",
    "IRQ",
    "chip_equipment"
@@ -4439,24 +4284,16 @@
    "warships"
   ],
   [
-   "SVN",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "SVN",
-   "IRQ",
-   "motor_fuels"
-  ],
-  [
    "SWE",
    "IRQ",
    "semiconductors"
-  ], [
+  ],
+  [
    "SWE",
    "IRQ",
    "advanced_chips"
-  ], [
+  ],
+  [
    "SWE",
    "IRQ",
    "chip_equipment"
@@ -4525,16 +4362,6 @@
    "SWE",
    "IRQ",
    "warships"
-  ],
-  [
-   "SWE",
-   "IRQ",
-   "crude_oil"
-  ],
-  [
-   "SWE",
-   "IRQ",
-   "motor_fuels"
   ],
   [
    "AUS",
