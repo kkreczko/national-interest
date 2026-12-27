@@ -57,8 +57,7 @@ fn a_family_runs_against_the_undisturbed_world() {
     let gone = plan.branches.iter().position(|b| b.scenario.as_deref() == Some("foundries_destroyed")).unwrap();
     let shut = plan.branches.iter().position(|b| b.scenario.as_deref() == Some("strait_blockaded")).unwrap();
     for kind in ["chip_ind", "advanced_chip_ind"] { assert!(made(kind, gone) < 0.35 * made(kind, 0), "without its plants the island cannot go on making {kind}: {} against {}", made(kind, gone), made(kind, 0)); }
-    let sold = |i: usize| r["table"]["TWN"]["exports"][i]["average"].as_f64().unwrap();
-    assert!(sold(shut) < 0.6 * sold(0), "a blockaded island goes on selling abroad: {} against {}", sold(shut), sold(0));
+    assert!(made("advanced_chip_ind", shut) < 0.5 * made("advanced_chip_ind", 0), "a blockaded island goes on making chips: {} against {}", made("advanced_chip_ind", shut), made("advanced_chip_ind", 0));
 }
 
 #[test]

@@ -11,8 +11,8 @@
   "en": "The Chinese fleet has closed the Taiwan Strait and cut off the ports of the island, with no end date. The most advanced chips in the world stand on the quays. You lead Japan, a neighbour that cannot pretend not to see."
  },
  "limits": {
-  "pl": "Układy uwięzione na wyspie są tu zapisane jako produkcja wstrzymana na rok, bo samo zamknięcie szlaku gra odczuwa zbyt słabo. Z tego samego powodu Tajwan nie traci tu prądu, choć w rzeczywistości gazu starczyłoby mu na kilkanaście dni.",
-  "en": "The chips trapped on the island are written down here as output halted for a year, because the game feels the closing of the route itself too weakly. For the same reason Taiwan does not lose its electricity here, although in reality its gas would last less than two weeks."
+  "pl": "Blokada zawraca przez rok 95% ładunku płynącego na wyspę i z wyspy; ta liczba jest naszym szacunkiem. Nie trzyma jej żadna flota, bo okręty zamykają w grze porty tylko podczas wojny, więc nie da się jej przełamać siłą. Gospodarka wyspy załamuje się tu znacznie mocniej, a reszta świata traci mniej niż w opublikowanych szacunkach.",
+  "en": "The blockade turns back 95% of the cargo to and from the island for a year; that figure is our own estimate. No fleet holds it, because warships in the game shut ports only during a war, so it cannot be broken by force. The island's economy collapses much further here, and the rest of the world loses less, than in published estimates."
  },
  "author": "National Interest",
  "start": 2027,

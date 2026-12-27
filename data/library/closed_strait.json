@@ -11,8 +11,8 @@
   "en": "Iran has closed the Strait of Hormuz. Oil and gas from the Gulf stand in the ports and prices rise by the day. You lead Japan, which takes almost all its oil from behind that strait."
  },
  "limits": {
-  "pl": "Ropa uwięziona za cieśniną jest tu zapisana jako wydobycie wstrzymane na osiem miesięcy, bo samo zamknięcie szlaku gra odczuwa zbyt słabo. Iran może otworzyć cieśninę wcześniej, ale dostawy wrócą dopiero po tym czasie.",
-  "en": "The oil trapped behind the strait is written down here as output halted for eight months, because the game feels the closing of the route itself too weakly. Iran may open the strait sooner, but the supplies return only after that time."
+  "pl": "Ropa i gaz z Zatoki docierają tylko rurociągami i portami poza cieśniną. Cena ropy rośnie tu stopniowo, w miarę jak kończą się zapasy, a w rzeczywistości skoczyłaby pierwszego dnia. Jeśli Iran nie prowadzi wojny, otwiera cieśninę najpóźniej po roku.",
+  "en": "Oil and gas from the Gulf get out only through pipelines and ports outside the strait. The price of oil rises gradually here as stocks run down, while in reality it would jump on the first day. If Iran is not at war, it opens the strait after a year at the latest."
  },
  "author": "National Interest",
  "start": 2027,

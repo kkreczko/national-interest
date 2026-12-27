@@ -595,8 +595,32 @@ Owed from stage A, the builder's own list:
 - After a long war Rwanda's currency and prices jump between −99% and +900%; present on the old code too.
 - North Korea and Myanmar start at 38.7% and 38.5% inflation, just under the line, and the price of shortage pushes them over: a fault of the start.
 - The thresholds at which owners leave are fitted to the Red Sea, so that row is no independent check; Somalia and the Gulf in 2019 are. Not measured: how often piracy and sabotage occur in long runs against the record; Nord Stream, the Baltic cables, the Kerch bridge, the Thai floods and the Japanese earthquake of 2011 as cases. Estimates: shares of advanced chips in the older starts, the crew exponent of an occupied plant, the weight of servicing machines, costs of sailing, spare capacity of wells, tanker shares, the limit of 300 routes searched.
-- The Taiwan scenarios and `strait_blockaded` still carry stand-ins that cut supply by hand; with the lanes in, the loss is counted twice until they are removed.
 - The forty-year runs and the case table were taken before the Baltic repair of the war and before the last fix (cargo flying through a closed sky).
+
+**The Taiwan scenarios name the real cause (branch `scenario2`).** The steps that cut the supply of chips and oil by hand are gone. A blockade is `god.peril` aimed at the cargo of one state (the new optional field `whose`), destroyed foundries are `god.ruin` for `advanced_chips` and `semiconductors`, and the strait of Hormuz acts through the lanes alone. Two years, two seeds, change against the undisturbed world, average of the period:
+
+| Blockade of Taiwan | Main | Main without the hand-made cut | Now | Now with the cut put back | Published for the first year |
+|---|---|---|---|---|---|
+| Taiwan, ordinary chips | −60% | −30% | −88% | −92% | |
+| Taiwan, leading-edge chips | −38% | −38% | −73% | −73% | |
+| World, leading-edge chips | −14% | −13% | −32% | −32% | |
+| World, electronics | −7.3% | −7.0% | −20% | −20% | |
+| Price of ordinary chips | +8.4% | +1.6% | +6.1% | +7.7% | |
+| Price of leading-edge chips | +38% | +38% | +255% | +256% | |
+| Output of Taiwan | −13% | −10% | −53% | −53% | −12.2% |
+| Output of China | −0.7% | −0.7% | −0.5% | −0.6% | −8.9% |
+| Output of the United States | 0.0% | 0.0% | −0.2% | −0.2% | −3.3% |
+| Output of the world | −0.23% | −0.21% | −0.77% | −0.76% | −5% to −5.3% |
+
+The double count was real only for ordinary chips (30 points at the island), because the cut hit the wrong good: it left the leading-edge plants alone. The closed strait on main does not shut the ports of the island, so most of the effect of a blockade was missing, not doubled. Hormuz closed: oil +27% in the first year with the cut, +16% without it; +41% and +38% in the second.
+
+What this shows and leaves open:
+- The island collapses far beyond the estimate (output −82% after sixteen months, inflation above 1,000% a year, unemployment 45% after two years and still rising), and the rest of the world loses about a sixth of it. China loses almost nothing.
+- More cars are made when chips are missing (+2% in a blockade, +3% with the foundries gone), against more than ten million not built in 2021.
+- The price of leading-edge chips reaches six times its usual level in the blockade and nine with the foundries gone.
+- A war of China against Taiwan and the United States costs Taiwan 20%, China 4.2%, the United States 1.2% and the world 1.4%; the same estimate has 40%, 16.7%, 6.7% and 10.2%.
+- `days` in `god.peril` delays only the ships that are stopped or attacked, so a quarantine that slows every ship and stops few cannot be written.
+- A blockade by warships exists only inside a war: against Taiwan alone the Chinese navy shuts 73% of its ports from the second month, with the United States in the war 19 to 28%. A state cannot order a blockade short of war, so `strait_blockaded` and `taiwan_quarantine` cannot use that path yet and no fleet can break them. `war_over_taiwan` already does.
 
 ## The README, screenshots and an audit of everything (asked for on 25.12.2026)
 
