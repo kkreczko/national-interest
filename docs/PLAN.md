@@ -472,6 +472,32 @@ The owner asked how much of the game is simulation and how much is "magic number
 - Point 4 goes ahead: the start value of defence spending is rebuilt from sources other than SIPRI, and a table sets the two side by side for every state and start, with the differences explained where they are large.
 - **Every piece of data names its source in the documents.** `data/SOURCES.md` is to cover every file under `data` outside the texts: where it comes from, under which licence, what was taken, or that it is the author's own writing or estimate. A rough check on 26.12.2026 found 352 of 491 files named neither there nor in `docs/DATA.md`: mostly whole folders that need one line each (name lists by culture, the politics of the older starts, the scenario library, the lessons), but also `goods.json`, `policies.json`, `economy/housing.json`, `economy/laws.json`, `people/media.json` and `people/interest.json`. A tool in `tools/` is to fail the lap when a data file has no line. Goes to the builder of the records table together with the register of point 1.
 
+**The register, first count (27.12.2026, `python3 tools/numbers.py`).** The tool counts decimal literals in the code by crate, leaving out 0, 0.5, 1, 2, 3, 4, 10, 12, 52, 100 and whatever stands in a string, and in every data file that carries marks the numbers by mark. It changes nothing. The numbers of `src/records.rs` in `ni-server` belong to the instrument, not to the game.
+
+| Crate | Lines in `src` | Decimal literals that are not trivial |
+|---|---:|---:|
+| ni-cabinet | 1,305 | 94 |
+| ni-climate | 1,960 | 894 |
+| ni-conflict | 1,881 | 837 |
+| ni-core | 6,093 | 622 |
+| ni-economy | 10,267 | 3,591 |
+| ni-god | 1,831 | 278 |
+| ni-launch | 81 | 0 |
+| ni-llm | 586 | 1 |
+| ni-market | 1,841 | 415 |
+| ni-military | 4,505 | 1,561 |
+| ni-nations | 5,914 | 1,843 |
+| ni-people | 7,979 | 2,836 |
+| ni-politics | 10,959 | 3,375 |
+| ni-server | 3,597 | 19 |
+| ni-society | 4,122 | 2,580 |
+| ni-tech | 1,386 | 499 |
+| together | 64,307 | 19,445 |
+
+No data file on main carries marks yet. The two that come with the war and the prisons were counted from their branches: `needs.json` 36 read, 12 second-hand, 52 estimates and 30 without a mark, because ten of its marks name no number ("land.litres of other gear"); `prison_rules.json` 15 read, 6 fitted, 138 estimates, none without a mark. The common shape proposed for them and for every later file is in `docs/DATA.md`, "Marks of numbers".
+
+**Every data file has a line (27.12.2026).** `data/SOURCES.md`, "Every file under `data`", covers all 491 files: 16 are computed from sources by a script, 16 are mixed, 344 are estimates (most of them the politics of one state in one start) and 115 are writing of our own. `tools/sources_check.py` fails when one is missing and a test runs it. The licences still to be settled before publication are at the end of that file.
+
 ## The economy of war (asked for on 26.12.2026, to be built)
 
 The owner's rule for this round: a war must cost, and the cost is simulated, not set. Nothing is a share or a multiplier chosen for wartime; every good the forces use has a demand and a supply, and goods or industries the economy lacks for that are added.
