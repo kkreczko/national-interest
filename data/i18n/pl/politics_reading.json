@@ -1,0 +1,11 @@
+{
+ "law.op.levy_above": " (tylko od części powyżej {x})",
+ "reading.question": "to pytanie, a nie ustawa; napisz, co ma się zmienić",
+ "reading.keeps": "to utrzymuje obecne prawo, więc nie ma czego uchwalać",
+ "reading.narrow": "gra nie ma prawa, które obejmuje tylko część kraju albo część płatników; bez tego warunku ustawa zrobiłaby coś innego",
+ "reading.vague": "napisz dokładnie, co ma się zmienić: podnieść, obniżyć, zakazać, zezwolić, ustalić wartość",
+ "reading.way": "rozpoznano „{x}”, ale nie wiadomo, co ma się z tym stać: podnieść, obniżyć, znieść czy ustalić wartość",
+ "reading.object": "podatek musi być od czegoś pobierany",
+ "reading.weak": "z tego zdania zrozumiano zbyt mało, żeby bezpiecznie je wykonać",
+ "reading.unknown": "gra nie zna przedmiotu tego prawa, więc nie zamieniono go na coś innego"
+}

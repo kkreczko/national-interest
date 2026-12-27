@@ -32,7 +32,7 @@ pub fn parse_op(v: &Value) -> Result<LawOp, String> {
         "institution" => LawOp::Institution { institution: need_text("institution")?, provider: text("provider").and_then(|x| Provider::parse(&x)), funding: text("funding").and_then(|x| Funding::parse(&x)), access: text("access").and_then(|x| Access::parse(&x)), scope: num("scope"), months: num("months").unwrap_or(0.0) as i32, compensation: num("compensation").unwrap_or(0.0) },
         "industry_rule" => LawOp::IndustryRule { industry: need_text("industry")?, rule: Rule::parse(&need_text("rule")?).ok_or("unknown rule for the industry")?, compensation: num("compensation").unwrap_or(1.0), months: num("months").unwrap_or(0.0) as i32 },
         "ban" => LawOp::Ban { subject: text("subject").or(text("good")).ok_or("ban: missing field “subject”")?, label: text("label").unwrap_or_default(), on: flag("on", true), penalty: text("penalty").and_then(|x| Penalty::parse(&x)).unwrap_or_default(), enforcement: num("enforcement").unwrap_or(0.5), months: num("months").unwrap_or(0.0) as i32 },
-        "levy" => LawOp::Levy { base: need_text("base")?, label: text("label").unwrap_or_default(), who: text("who").unwrap_or_default(), rate: num("rate").unwrap_or(0.0), amount: num("amount").unwrap_or(0.0) },
+        "levy" => LawOp::Levy { base: need_text("base")?, label: text("label").unwrap_or_default(), who: text("who").unwrap_or_default(), rate: num("rate").unwrap_or(0.0), amount: num("amount").unwrap_or(0.0), above: num("above").unwrap_or(0.0) },
         "benefit" => LawOp::Benefit { who: need_text("who")?, label: text("label").unwrap_or_default(), amount: num("amount").unwrap_or(0.0), condition: text("condition").unwrap_or_default() },
         "limit" => LawOp::Limit { matter: need_text("matter")?, label: text("label").unwrap_or_default(), who: text("who").unwrap_or_default(), min: num("min"), max: num("max"), on: flag("on", true), months: num("months").unwrap_or(0.0) as i32 },
         "declaration" => LawOp::Declaration { matter: need_text("matter")?, label: text("label").unwrap_or_default(), on: flag("on", true) },
@@ -163,10 +163,10 @@ pub fn describe_ops_for(w: &World, data: &GameData, c: Option<CountryId>, lang: 
         }
         LawOp::IndustryRule { rule, compensation, months, .. } => fill(&format!("law.op.industry.{}", rule.id()), &[("industry", what(op)), ("x", pct(*compensation)), ("later", later(*months))]),
         LawOp::Ban { on, penalty, enforcement, months, .. } => fill(if *on { "law.op.ban" } else { "law.op.ban_off" }, &[("x", what(op)), ("penalty", word(format!("penalty.{}", penalty.id()))), ("force", pct(*enforcement)), ("later", later(*months))]),
-        LawOp::Levy { base, who, rate, amount, .. } => {
+        LawOp::Levy { base, who, rate, amount, above, .. } => {
             let whom = if who.is_empty() { String::new() } else { let g = format!("group.{who}"); let t = word(g.clone()); fill("law.op.levy_who", &[("who", if t == g { word(format!("levy.who.{who}")) } else { t })]) };
             let taken = data.book.matter("levy", base).is_some_and(|m| m.count > 0.0);
-            fill(if *rate <= 0.0 && *amount <= 0.0 { "law.op.levy_off" } else if *amount > 0.0 { if taken { "law.op.levy_each" } else { "law.op.levy_amount" } } else { "law.op.levy" }, &[("x", what(op)), ("rate", pct(*rate)), ("amount", cash(*amount)), ("who", whom)])
+            fill(if *rate <= 0.0 && *amount <= 0.0 { "law.op.levy_off" } else if *amount > 0.0 { if taken { "law.op.levy_each" } else { "law.op.levy_amount" } } else { "law.op.levy" }, &[("x", what(op)), ("rate", pct(*rate)), ("amount", cash(*amount)), ("who", if *above > 0.0 { format!("{whom}{}", fill("law.op.levy_above", &[("x", cash(*above))])) } else { whom })])
         }
         LawOp::Benefit { who, amount, condition, .. } => {
             let need = if condition.is_empty() { String::new() } else { fill("law.op.benefit_if", &[("x", word(format!("condition.{condition}")))]) };
@@ -220,9 +220,10 @@ pub fn size(c: &Country, data: &GameData, ops: &[LawOp]) -> f64 {
 pub fn axis_norm(a: &Views) -> f64 { a.iter().map(|x| x * x).sum::<f64>().sqrt() }
 
 pub fn fiscal(c: &Country, data: &GameData, ops: &[LawOp]) -> f64 {
-    let base = |id: &str| match id { "vat" => 0.4, "vat_food" => 0.06, "income_tax_low" => 0.08, "income_tax_mid" => 0.2, "income_tax_high" => 0.1, "social_contributions" => 0.42, "corporate_tax" => 0.12, "property_tax" => 1.2, "wealth_tax" => 1.2, "capital_gains_tax" => 0.03, "tariff_general" => 0.12, "carbon_tax" => 0.01, "excise_fuel" => 0.012, "excise_alcohol_tobacco" => 0.008, "bank_levy" => 0.6, "resource_royalty" => 0.03, _ => 0.0 };
+    let base = |id: &str| match id { "vat" => 0.4, "vat_food" => 0.06, "income_tax_low" => 0.08, "income_tax_mid" => 0.2, "income_tax_high" => 0.1, "social_contributions" => 0.42, "corporate_tax" => 0.12, "property_tax" => 1.2, "capital_gains_tax" => 0.03, "tariff_general" => 0.12, "carbon_tax" => 0.01, "excise_fuel" => 0.012, "excise_alcohol_tobacco" => 0.008, "bank_levy" => 0.6, "resource_royalty" => 0.03, _ => 0.0 };
     let old = c.regions.iter().map(|r| r.pop.aged(65, 85)).sum::<f64>() / c.population().max(1.0);
-    changes(c, data, ops).iter().map(|(p, a, b, _)| { let d = &data.policies[p.i()]; match (d.domain.as_str(), d.unit.as_str()) {
+    let rich = || { let (t, x) = (ni_core::tail::Tails::of(data), Crowd::of(c)); move |r: f64| r * (1.0 - t.wealth_lost(r)) * t.wealth(x.gdp, x.all, t.wealth_floor(c, x.gdp, x.all)).money / x.gdp.max(1e-9) };
+    changes(c, data, ops).iter().map(|(p, a, b, _)| { let d = &data.policies[p.i()]; if d.id == "wealth_tax" { let f = rich(); return f(*a) - f(*b); } match (d.domain.as_str(), d.unit.as_str()) {
         ("tax", _) | ("trade", "rate") => -(b - a) * base(&d.id),
         (_, "gdp") => b - a,
         _ => match d.id.as_str() { "pension_level" => (b - a) * old * 0.55, "retirement_age" => -(b - a) * 0.0025, "child_benefit" => (b - a) * 0.1, "unemployment_benefit" => (b - a) * c.econ.m.unemployment * 0.25, "social_assistance" => (b - a) * 0.05, "public_wages" => (b - a) * 0.09, _ => 0.0 },

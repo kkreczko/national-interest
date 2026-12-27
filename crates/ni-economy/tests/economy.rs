@@ -573,7 +573,7 @@ fn industry_rules_change_output_and_prices() {
 #[test]
 fn levies_and_benefits_reach_wallets() {
     let (mut calm, mut paid, mut taxed) = (engine(), engine(), engine());
-    enact(&mut taxed, "POL", LawOp::Levy { base: "sugar".into(), label: String::new(), who: String::new(), rate: 0.4, amount: 0.0 });
+    enact(&mut taxed, "POL", LawOp::Levy { base: "sugar".into(), label: String::new(), who: String::new(), rate: 0.4, amount: 0.0, above: 0.0 });
     for _ in 0..6 {
         let c = paid.world.country_mut(id("POL"));
         let gov = c.econ.gov;

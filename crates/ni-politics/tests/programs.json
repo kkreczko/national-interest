@@ -3,7 +3,7 @@
 {"party": "razem", "text": "Wydatki na zdrowie na poziomie 8 procent PKB", "kind": "law", "want": [[{"op": "set_policy", "policy": "spend_health", "value": "0.08"}]]},
 {"party": "razem", "text": "Podatek od trzeciego i każdego kolejnego mieszkania", "kind": "law", "want": [[{"op": "levy", "base": "extra_homes|third_homes"}]]},
 {"party": "razem", "text": "35-godzinny tydzień pracy", "kind": "law", "want": [[{"op": "set_policy", "policy": "working_week", "value": "35"}]]},
-{"party": "razem", "text": "Podatek 75 procent od dochodów powyżej 500 tysięcy złotych rocznie", "kind": "law", "want": [[{"op": "set_policy", "policy": "income_tax_high", "value": "0.75"}]]},
+{"party": "razem", "text": "Podatek 75 procent od dochodów powyżej 500 tysięcy złotych rocznie", "kind": "law", "want": [[{"op": "levy", "base": "incomes", "rate": "0.75", "above": "*"}]]},
 {"party": "razem", "text": "Progresywny podatek od firm", "kind": "law", "want": [[{"op": "set_policy", "policy": "corporate_tax", "value": "up"}]]},
 {"party": "razem", "text": "Likwidacja umów śmieciowych", "kind": "law", "want": [[{"op": "ban", "subject": "junk_contracts", "on": "true"}]]},
 {"party": "razem", "text": "Zakaz komercjalizacji ochrony zdrowia, finansowanie z budżetu zamiast składek", "kind": "law", "want": [[{"op": "institution", "institution": "health", "provider": "state"}, {"op": "ban", "subject": "private_health", "on": "true"}], [{"op": "institution", "institution": "health", "funding": "taxes"}]]},

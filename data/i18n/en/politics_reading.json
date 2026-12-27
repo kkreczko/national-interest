@@ -1,0 +1,11 @@
+{
+ "law.op.levy_above": " (only on the part above {x})",
+ "reading.question": "this is a question, not a law; write what is to change",
+ "reading.keeps": "this keeps the present law, so there is nothing to enact",
+ "reading.narrow": "the game has no law that covers only part of the country or of the payers; without that condition the law would do something else",
+ "reading.vague": "write what exactly is to change: raise, lower, ban, allow, set a figure",
+ "reading.way": "“{x}” is recognised, but not what is to happen to it: raise, lower, abolish or set to a figure",
+ "reading.object": "a tax needs something to be charged on",
+ "reading.weak": "too little of this sentence is understood to carry it out safely",
+ "reading.unknown": "the game does not know what this law is about, so it was not enacted as something else"
+}
