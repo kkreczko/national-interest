@@ -104,6 +104,8 @@ func _point(i: int, p: Dictionary) -> Control:
 		c.add_child(Kit.para("• " + str(x), 15))
 	for x in p.unsupported:
 		c.add_child(Kit.para(Kit.t("ui.law.unsupported", {"what": str(x)}), 14, Look.AMBER))
+	if not p.get("unread", []).is_empty():
+		c.add_child(Kit.para(Kit.t("ui.law.unread", {"what": ", ".join(PackedStringArray(p.unread))}), 13, Look.TEXT_DIM))
 	if p.laws.is_empty() and p.actions.is_empty() and p.unsupported.is_empty():
 		c.add_child(Kit.para(Kit.t("ui.law.nothing"), 14, Look.AMBER))
 	if p.problem != null and str(p.problem) != "":

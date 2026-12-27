@@ -67,7 +67,7 @@ fn blueprints(c: &Country, data: &GameData, heat: f64) -> Vec<LawOp> {
         out.push(match m.kind.as_str() {
             "ban" => LawOp::Ban { subject: m.id.clone(), label: String::new(), on: !held, penalty: Penalty::Fine, enforcement: 0.5, months: if m.demand > 0.4 { 24 } else { 0 } },
             "limit" => { let v = if held { None } else { Some(m.default) }; LawOp::Limit { matter: m.id.clone(), label: String::new(), who: String::new(), min: v.filter(|_| m.side == "min"), max: v.filter(|_| m.side == "max"), on: !held, months: 0 } }
-            "levy" => { let mean = Crowd::of(c).mean; LawOp::Levy { base: m.id.clone(), label: String::new(), who: String::new(), rate: if held { 0.0 } else { m.rate }, amount: if held || m.rate > 0.0 { 0.0 } else { m.amount * mean * 12.0 } } }
+            "levy" => { let mean = Crowd::of(c).mean; LawOp::Levy { base: m.id.clone(), label: String::new(), who: String::new(), rate: if held { 0.0 } else { m.rate }, amount: if held || m.rate > 0.0 { 0.0 } else { m.amount * mean * 12.0 }, above: 0.0 } }
             "benefit" => LawOp::Benefit { who: m.id.clone(), label: String::new(), amount: if held { 0.0 } else { m.amount * Crowd::of(c).mean * if m.id == "all" { 0.4 } else { 1.0 } }, condition: String::new() },
             _ => continue,
         });

@@ -7,10 +7,6 @@ const JOIN: &str = "wstap|przystap|dolacz|wejsci|wejsc|akcesj|join|enter|accessi
 const BREAK: &str = "zerwa|zrywa|zerwij|zerwac|break|cut$|sever|end$ diplom|koniec$ stosunk";
 const BLOCS: &[(&str, &str)] = &[("EU", "ue$|unia europ|unii europ|unie europ|unii$|unie$|unia$|eu$|european union|polexit|frexit|germexit|huexit|italexit|brukse"), ("NATO", "nato$|sojusz polnocnoatlant|pakt polnocnoatlant|north atlantic"), ("BRICS", "brics"), ("EFTA", "efta$"), ("SCO", "szanghajsk|sco$|shanghai"), ("CSTO", "csto$|odkb"), ("EAEU", "eurazjat|eaeu|eurasian")];
 const TOPICS: &[(&str, &str)] = &[("green_deal", "zielon lad|green deal"), ("treaty", "traktat|treaty|treaties"), ("common_army", "wspoln armi|armi europejsk|armia europejsk|european army|common army|eu army"), ("migration", "pakt migrac|relokac|migration pact|relocation"), ("primacy", "pierwszenstw konstyt|wyzszosc konstyt|nadrzedn konstyt|primacy|supremacy")];
-const PLACES: &[(&str, &str)] = &[
-    ("DEU", "niemc|niemiec|german"), ("RUS", "rosj|rosyj|russia|kreml|moskw"), ("UKR", "ukrain"), ("BLR", "bialorus|belarus"), ("FRA", "francj|francus|franc$|french|france"), ("GBR", "brytani|brytyj|angli|uk$|britain|british|england"), ("USA", "usa$|ameryk|stan zjednoczon|stany zjednoczon|united states|american"), ("CHN", "chin$|chinam|chiny|chinsk|china|chinese"), ("ISR", "izrael|israel"), ("SWE", "szwecj|szwedz|swed"), ("TUR", "turcj|tureck|turkey|turkiye|turkish"), ("IRN", "iran"), ("IRQ", "irak|iraq"), ("JPN", "japon|japan"),
-    ("KOR", "kore poludn|korea poludn|korei poludn|south korea"), ("PRK", "kore polnoc|korea polnoc|korei polnoc|north korea"), ("CZE", "czech"), ("SVK", "slowac|slovak"), ("HUN", "wegr|wegier|hungar"), ("ROU", "rumun|romania"), ("BGR", "bulgar"), ("LTU", "litw|litew|lithuan"), ("LVA", "lotw|lotew|latvia"), ("EST", "eston"), ("POL", "polsk$|polska$|polski$|poland|polish"), ("ESP", "hiszpan|spain|spanish"), ("ITA", "wloch|wloski|italy|italian"), ("NLD", "holand|holender|niderland|netherland|dutch"), ("DNK", "dani$|dunsk|dania$|denmark|danish"), ("NOR", "norweg|norway|norwegian"), ("FIN", "finland|finsk|finnish"), ("CHE", "szwajcar|switzerland|swiss"), ("AUT", "austri"), ("GRC", "grecj|greck|greece|greek"), ("SRB", "serbi|serbsk"), ("HRV", "chorwac|croat"), ("SVN", "sloweni|sloven"), ("IND", "indi$|indii$|indiami|indie$|india"), ("SAU", "arabi saudyjsk|saudi"), ("VEN", "wenezuel|venezuel"), ("CUB", "kuba$|kuby$|cuba"), ("SYR", "syri"), ("EGY", "egipt|egypt"), ("TWN", "tajwan|taiwan"), ("MEX", "meksyk|mexic"), ("CAN", "kanad|canada"), ("AUS", "australi"), ("BRA", "brazyl|brazil"),
-];
 const SEA: [&str; 11] = ["LTU", "LVA", "EST", "CZE", "SVK", "HUN", "ROU", "BGR", "HRV", "SVN", "UKR"];
 const REFUSED: [&str; 16] = ["w przypadku odmowy", "w razie odmowy", "gdy odmow", "gdyby odmow", "jesli odmow", "jezeli odmow", "a jak odmow", "jak odmow", "a jak nie", "jesli nie", "jezeli nie", "w przeciwnym razie", "if they refuse", "if refused", "in case of refusal", "or else"];
 const PROJECTS: &[(&str, &str, Option<&str>)] = &[
@@ -35,8 +31,8 @@ fn places(ear: &Ear, ws: &[String]) -> Vec<String> {
     let mut found: Vec<(usize, String)> = vec![];
     let mut note = |at: usize, iso: &str| if iso != me && ear.data.find_country(iso).is_some() && !found.iter().any(|f| f.1 == iso) { found.push((at, iso.to_string())); };
     let mut used = vec![false; ws.len()];
-    for (iso, say) in PLACES { for (i, _) in ws.iter().enumerate() { let n = if say.split('|').any(|s| s.contains(' ') && any(&ws[i..(i + 2).min(ws.len())], s)) { 2 } else { 1 }; if any(&ws[i..(i + n).min(ws.len())], say) { note(i, iso); used[i] = true; } } }
-    for i in 0..ws.len() { if used[i] { continue; } for d in &ear.data.countries { if PLACES.iter().any(|p| p.0 == d.iso3) { continue; } let k = words(&plain(&d.name_pl)).iter().filter(|x| x.len() > 2).count().max(1); let part = &ws[i..(i + k).min(ws.len())]; if ear.named(part, [&d.name_pl, &d.name_en]) >= 4 { note(i, &d.iso3); } } }
+    for (iso, say) in &ear.k.places { for (i, _) in ws.iter().enumerate() { let n = if say.split('|').any(|s| s.contains(' ') && any(&ws[i..(i + 2).min(ws.len())], s)) { 2 } else { 1 }; if any(&ws[i..(i + n).min(ws.len())], say) { note(i, iso); used[i] = true; } } }
+    for i in 0..ws.len() { if used[i] { continue; } for d in &ear.data.countries { if ear.k.places.iter().any(|p| p.0 == d.iso3) { continue; } let k = words(&plain(&d.name_pl)).iter().filter(|x| x.len() > 2).count().max(1); let part = &ws[i..(i + k).min(ws.len())]; if ear.named(part, [&d.name_pl, &d.name_en]) >= 4 { note(i, &d.iso3); } } }
     found.sort();
     found.into_iter().map(|f| f.1).collect()
 }
@@ -147,7 +143,7 @@ pub fn split(text: &str) -> (Option<String>, Vec<String>) {
     (title, out.into_iter().map(|x| x.1.trim_start_matches(['-', '•']).trim().to_string()).take(60).collect())
 }
 
-pub struct Point { pub text: String, pub laws: Vec<LawOp>, pub deeds: Vec<Deed>, pub lost: Vec<String> }
+pub struct Point { pub text: String, pub laws: Vec<LawOp>, pub deeds: Vec<Deed>, pub lost: Vec<String>, pub unread: Vec<String> }
 pub fn read(ear: &Ear, text: &str) -> Point {
     let weight = |p: &Point| if p.deeds.is_empty() { speech::murky(&p.laws, &p.lost) } else { p.lost.len() };
     ear.spell.set(false);
@@ -161,10 +157,10 @@ pub fn read(ear: &Ear, text: &str) -> Point {
 pub fn heard(w: &World, data: &GameData, c: CountryId, text: &str) -> Point { read(&Ear::new(w, data, c), text) }
 fn attempt(ear: &Ear, text: &str) -> Point {
     let deeds = deeds(ear, text, &[]);
-    if deeds.is_empty() { let (laws, lost) = speech::hear(ear, text); return Point { text: text.into(), laws, deeds, lost }; }
+    if deeds.is_empty() { let (laws, lost) = speech::hear(ear, text); return Point { text: text.into(), laws, deeds, lost, unread: ear.unread.take() }; }
     let mut laws = vec![];
     let mut lost = vec![];
-    for part in speech::pieces(text) { for b in speech::conjuncts(&part) {
+    for part in speech::pieces(text) { for b in speech::conjuncts(&part, &ear.k.signs.ordinal) {
         let cl = ear.clause(&b);
         if !self::deeds(ear, &b, &["XXX".into()]).is_empty() || !places(ear, &cl.ws).is_empty() || REFUSED.iter().any(|r| plain(&b).contains(r)) || cl.ws.len() < 3 { continue; }
         let (ops, _) = speech::hear(ear, &b);
@@ -172,7 +168,7 @@ fn attempt(ear: &Ear, text: &str) -> Point {
         if clear.is_empty() { lost.push(b); } else { laws.extend(clear); }
     } }
     if deeds.iter().any(|d| d.action == "nations.bloc_stance" && d.params["topic"] == "green_deal" && d.params["stance"] == "reject") && laws.is_empty() { laws = speech::hear(ear, "Koniec polityki klimatycznej").0; }
-    Point { text: text.into(), laws, deeds, lost }
+    Point { text: text.into(), laws, deeds, lost, unread: vec![] }
 }
 
 pub fn plan(w: &World, ctx: &Ctx, c: CountryId, lang: &str, text: &str) -> Value {
@@ -189,7 +185,7 @@ pub fn plan(w: &World, ctx: &Ctx, c: CountryId, lang: &str, text: &str) -> Value
             json!({"action": d.action, "params": d.params, "name": called(w, ctx.data, lang, d.action, &d.params), "when": if d.refused { "refused" } else { "now" }, "available": exists, "problem": trouble})
         }).collect();
         let condition = p.deeds.iter().any(|d| d.refused).then(|| ctx.data.text(lang, "politics.plan.refused").to_string());
-        json!({"text": p.text, "title": if laws.is_empty() { String::new() } else { agenda::title(w, ctx.data, &laws) }, "laws": laws, "changes": laws::describe_ops_for(w, ctx.data, Some(c), lang, &laws), "parts": laws::parts(w, ctx.data, c, lang, &laws), "constitutional": crate::parliament::constitutional(w.country(c), ctx.data, &laws), "problem": problem, "actions": actions, "condition": condition, "unsupported": p.lost})
+        json!({"text": p.text, "title": if laws.is_empty() { String::new() } else { agenda::title(w, ctx.data, &laws) }, "laws": laws, "changes": laws::describe_ops_for(w, ctx.data, Some(c), lang, &laws), "parts": laws::parts(w, ctx.data, c, lang, &laws), "constitutional": crate::parliament::constitutional(w.country(c), ctx.data, &laws), "problem": problem, "actions": actions, "condition": condition, "unsupported": p.lost, "unread": p.unread})
     }).collect();
     json!({"title": title, "points": points})
 }

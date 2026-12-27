@@ -1,4 +1,4 @@
-use ni_core::{prelude::*, statute};
+use ni_core::{prelude::*, statute, tail::{RICH, Tails}};
 use std::collections::BTreeMap;
 
 pub const ILLICIT: [&str; 7] = ["opiates", "cocaine", "cannabis", "synthetic_drugs", "illicit_arms", "contraband", "counterfeits"];
@@ -193,6 +193,23 @@ pub fn brick(c: &Country, data: &GameData, x: &Crowd, op: &LawOp, age: Option<i3
             let v = by_group(&m.groups);
             for g in 0..10 { out.mood[g] = v[g] * k * fade(age); }
         },
+        LawOp::Levy { base, rate, above, .. } if base == "wealth" || base == "incomes" => {
+            let t = Tails::of(data);
+            let (gdp, people) = (x.gdp, x.all);
+            let (due, share) = if base == "wealth" {
+                let at = |floor: f64| t.wealth(gdp, people, floor);
+                let usual = t.wealth_floor(c, gdp, people);
+                let b = at(if *above > 0.0 { *above } else { usual });
+                let r = rate.min(0.05);
+                (r * (1.0 - t.wealth_lost(r)) * (b.money - at(usual).money), b.people)
+            } else {
+                let b = t.incomes(gdp, people, c.econ.m.gini, t.income_floor(*above, gdp, people));
+                let usual = c.policy(data.policy("income_tax_high"));
+                ((rate - usual).max(0.0) * (1.0 - t.income_lost(*rate, usual, b.alpha)) * b.money, b.people)
+            };
+            out.yearly = due;
+            if *rate > 0.0 { for g in 0..10 { out.mood[g] = -(0.3 * share * RICH[g].powf(1.5)).min(0.1) * guess; } }
+        }
         LawOp::Levy { base, who, rate, amount, .. } => if let Some(m) = data.book.matter("levy", base) {
             let y = levy_yield(c, data, m, *rate, *amount, x);
             out.yearly = y;
@@ -351,7 +368,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
         let part = brick(co, data, &x, &op, Some(date.months_since(m.since)));
         if part.empty() { continue; }
         let key = subject_key(data, &m.op);
-        let got = match &m.op { LawOp::Levy { base, who, .. } => collect(co, data, base, who, part.yearly / 12.0, &x), LawOp::Benefit { who, condition, .. } => -hand_out(co, data, who, condition, -part.yearly / 12.0, &x), _ => 0.0 };
+        let got = match &m.op { LawOp::Levy { base, .. } if base == "wealth" || base == "incomes" => 0.0, LawOp::Levy { base, who, .. } => collect(co, data, base, who, part.yearly / 12.0, &x), LawOp::Benefit { who, condition, .. } => -hand_out(co, data, who, condition, -part.yearly / 12.0, &x), _ => 0.0 };
         if got != 0.0 { *flows.entry(key.clone()).or_default() += got; if got > 0.0 { co.econ.x.enter("law_levies", got, Flow::Fee); } else { co.econ.x.enter("law_benefits", got, Flow::SocialAid); } }
         if part.black > 0.0 { if let LawOp::Ban { subject, .. } = &m.op { black.insert(subject.clone(), part.black); } }
         let mood = part.mood.iter().zip(&x.size).map(|(m, s)| m * s).sum::<f64>() / x.all;

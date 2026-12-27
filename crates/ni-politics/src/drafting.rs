@@ -49,7 +49,7 @@ pub fn schema(data: &GameData, decisions: &[String]) -> Value {
         op("institution", vec![("institution", ids(data.book.institutions.iter().map(|x| x.id.clone()).collect())), ("provider", or("", Provider::ALL.iter().map(|x| x.id().into()).collect())), ("funding", or("", Funding::ALL.iter().map(|x| x.id().into()).collect())), ("access", or("", Access::ALL.iter().map(|x| x.id().into()).collect())), ("size", n.clone()), ("months", i.clone()), ("compensation", n.clone())]),
         op("industry_rule", vec![("industry", link("industry")), ("rule", ids(Rule::ALL.iter().map(|x| x.id().into()).collect())), ("compensation", n.clone()), ("months", i.clone())]),
         op("ban", vec![("subject", ids(of("ban").into_iter().chain(goods()).collect())), ("label", s.clone()), ("on", b.clone()), ("penalty", ids(Penalty::ALL.iter().map(|x| x.id().into()).collect())), ("enforcement", n.clone())]),
-        op("levy", vec![("base", ids(of("levy"))), ("label", s.clone()), ("group", or("", GroupKind::ALL.iter().map(|g| g.id().into()).collect())), ("rate", n.clone()), ("amount", n.clone())]),
+        op("levy", vec![("base", ids(of("levy"))), ("label", s.clone()), ("group", or("", GroupKind::ALL.iter().map(|g| g.id().into()).collect())), ("rate", n.clone()), ("amount", n.clone()), ("above", n.clone())]),
         op("benefit", vec![("who", ids(of("benefit"))), ("label", s.clone()), ("amount", n.clone()), ("condition", ids(list(&CONDITIONS)))]),
         op("limit", vec![("matter", ids(of("limit"))), ("label", s.clone()), ("value", n.clone()), ("on", b.clone())]),
         op("declaration", vec![("matter", ids(of("declaration"))), ("label", s.clone()), ("on", b)]),
@@ -146,7 +146,7 @@ pub fn read(w: &World, data: &GameData, c: CountryId, v: &Value) -> Result<LawOp
         }
         "industry_rule" => LawOp::IndustryRule { industry: word("industry"), rule: Rule::parse(&word("rule")).ok_or("unknown rule for the industry")?, compensation: part(num("compensation")?), months: months() },
         "ban" => { let x = word("subject"); LawOp::Ban { label: label(["other", "dress", "other_faith"].contains(&x.as_str())), subject: x, on: on(), penalty: Penalty::parse(&word("penalty")).unwrap_or_default(), enforcement: part(num("enforcement")?), months: 0 } }
-        "levy" => { let x = word("base"); LawOp::Levy { label: label(x == "other"), base: x, who: word("group"), rate: part(num("rate")?), amount: num("amount")? / rate } }
+        "levy" => { let x = word("base"); LawOp::Levy { label: label(x == "other"), base: x, who: word("group"), rate: part(num("rate")?), amount: num("amount")? / rate, above: v["above"].as_f64().filter(|x| x.is_finite()).unwrap_or(0.0).max(0.0) / rate } }
         "benefit" => LawOp::Benefit { who: word("who"), label: String::new(), amount: num("amount")? / rate, condition: word("condition") },
         "limit" => {
             let id = word("matter");
