@@ -1,0 +1,48 @@
+{
+ "goods": {
+  "stem_women": {"education": 0.8, "computers": 0.1, "instruments": 0.1},
+  "stem": {"education": 0.8, "computers": 0.1, "instruments": 0.1},
+  "vocational": {"education": 0.8, "computers": 0.1, "instruments": 0.1},
+  "family": {"public_admin": 0.05, "healthcare": 0.05},
+  "poverty": {"public_admin": 0.08, "healthcare": 0.06, "education": 0.06},
+  "integration": {"education": 0.55, "public_admin": 0.25, "healthcare": 0.1, "business_services": 0.1},
+  "veterans": {"public_admin": 0.08, "healthcare": 0.32},
+  "health": {"healthcare": 0.8, "pharmaceuticals": 0.15, "media": 0.05},
+  "anti_drug": {"healthcare": 0.8, "pharmaceuticals": 0.15, "media": 0.05},
+  "housing": {"construction": 0.92, "business_services": 0.08},
+  "jobs": {"construction": 0.18, "public_admin": 0.07, "education": 0.05},
+  "culture": {"media": 0.7, "public_admin": 0.3},
+  "patriotism": {"media": 0.7, "public_admin": 0.3},
+  "digital": {"telecom_equipment": 0.35, "telecom": 0.15, "software": 0.3, "education": 0.2},
+  "*": {"public_admin": 1.0}
+ },
+ "cash": {
+  "poverty": {"share": 0.8, "to": {}},
+  "family": {"share": 0.9, "to": {"workers": 0.24, "farmers": 0.12, "service_workers": 0.24, "middle_class": 0.12, "professionals": 0.1, "public_servants": 0.1, "entrepreneurs": 0.04, "jobless": 0.04}},
+  "veterans": {"share": 0.6, "to": {"retirees": 0.6, "workers": 0.2, "service_workers": 0.15, "jobless": 0.05}}
+ },
+ "poor": {"line": 0.6, "spread": 0.45},
+ "works": {"share": 0.7, "pay": 0.8, "pool": 0.6, "build": 0.18, "pace": 0.25, "to": {"workers": 0.45, "jobless": 0.55}},
+ "settle": {"months": 96, "gap": 0.18, "boost": 1.0, "course": 0.25, "able": 0.8},
+ "sources": {
+  "second_hand": {
+   "poor.line": "the at-risk-of-poverty line of Eurostat: 60% of the median income"
+  },
+  "estimate": {
+   "goods": "what the money of a programme buys, by hand",
+   "cash": "share paid out in money, and to whom; an empty list means by distance from the poverty line",
+   "poor.spread": "logarithmic spread of incomes inside one group",
+   "works.share": "share of a jobs programme that is wages",
+   "works.pay": "wage on public works against the average wage",
+   "works.pool": "share of the unemployed that public works can reach",
+   "works.build": "share of the money that turns into roads and lines",
+   "works.to": "groups that take the places of public works",
+   "works.pace": "share of the missing places filled in a month",
+   "settle.months": "months in which two thirds of newcomers close the gap without help",
+   "settle.gap": "gap in employment between newcomers and the native-born; from memory of the labour force survey of Eurostat",
+   "settle.boost": "how much faster the gap closes when every newcomer has a course; Sarvimaki and Hamalainen, 2016, find earnings 47% higher over ten years after the Finnish reform",
+   "settle.course": "yearly cost of a course for one newcomer, in output a person",
+   "settle.able": "share of newcomers of working age"
+  }
+ }
+}
