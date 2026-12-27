@@ -7,11 +7,16 @@ const RAIL_W := 84.0
 const DRAWER_W := 640.0
 const WIDE := {"economy": 800.0, "exchange": 860.0, "interest": 760.0, "law": 780.0, "tools": 800.0}
 const TOP_H := 72.0
+const CLEAR := 620.0
+const CLEAR_WINGED := 460.0
+const CLEAR_GOD := 860.0
 var _top := HBoxContainer.new()
 var _figures := HBoxContainer.new()
-var _drawer := PanelContainer.new()
+var _zone := Control.new()
+var _edge := ColorRect.new()
+var _row := HBoxContainer.new()
+var _drawers: Array[Drawer] = []
 var _panel: PanelBase
-var _name := ""
 var _buttons := {}
 var _progress := Bar.new()
 var _turn := Button.new()
@@ -25,14 +30,23 @@ var inbox := Inbox.new()
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_band()
+	_zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_zone)
+	Screen.frame(_zone)
 	_build_top()
 	_build_rail()
-	_build_drawer()
+	_row.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	_row.offset_left = RAIL_W
+	_row.offset_top = TOP_H
+	_row.add_theme_constant_override("separation", 0)
+	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zone.add_child(_row)
 	_build_layers()
 	_build_alert()
 	if Game.mode() != "play":
 		god = GodBar.new()
-		add_child(god)
+		_zone.add_child(god)
 	Game.refreshed.connect(_refresh)
 	Game.focus_changed.connect(func(_c: int) -> void: _refresh())
 	Game.turn_progress.connect(func(done: int, total: int) -> void:
@@ -40,6 +54,8 @@ func _ready() -> void:
 		_progress.value = float(done) / maxf(total, 1))
 	Game.turn_finished.connect(func(_s: int) -> void: _progress.visible = false)
 	Game.selected.connect(_on_selected)
+	Screen.changed.connect(_settle)
+	_settle()
 	_refresh()
 
 func _bar_box() -> StyleBoxTexture:
@@ -52,14 +68,22 @@ func _bar_box() -> StyleBoxTexture:
 	s.content_margin_bottom = 7
 	return s
 
-func _build_top() -> void:
+func _build_band() -> void:
 	var p := PanelContainer.new()
 	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	p.custom_minimum_size.y = TOP_H
 	p.add_theme_stylebox_override("panel", _bar_box())
+	add_child(p)
+
+func _build_top() -> void:
+	var p := MarginContainer.new()
+	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	p.custom_minimum_size.y = TOP_H
+	for side: Array in [["margin_left", 14], ["margin_right", 14], ["margin_bottom", 7]]:
+		p.add_theme_constant_override(side[0], side[1])
 	_top.add_theme_constant_override("separation", 24)
 	p.add_child(_top)
-	add_child(p)
+	_zone.add_child(p)
 	_title.add_theme_constant_override("separation", 10)
 	_top.add_child(_title)
 	_figures.add_theme_constant_override("separation", 24)
@@ -121,7 +145,13 @@ func _build_rail() -> void:
 		_buttons[name] = b
 		c.add_child(b)
 	p.add_child(c)
-	add_child(p)
+	_zone.add_child(p)
+	_edge.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	_edge.offset_left = -2
+	_edge.offset_top = TOP_H - 2
+	_edge.color = Look.BRASS
+	_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zone.add_child(_edge)
 	resized.connect(_fit_rail)
 	_fit_rail()
 
@@ -130,26 +160,6 @@ func _fit_rail() -> void:
 	for b in _buttons.values():
 		b.custom_minimum_size = Vector2(RAIL_W, h)
 		b.queue_redraw()
-
-func _build_drawer() -> void:
-	_drawer.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	_drawer.offset_left = RAIL_W
-	_drawer.offset_right = RAIL_W + DRAWER_W
-	_drawer.offset_top = TOP_H
-	_drawer.offset_bottom = 0
-	var s := StyleBoxTexture.new()
-	Look.hang(s, "drawer")
-	s.texture_margin_right = 10
-	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.content_margin_left = 22
-	s.content_margin_right = 20
-	s.content_margin_top = 16
-	s.content_margin_bottom = 14
-	_drawer.clip_contents = true
-	_drawer.add_theme_stylebox_override("panel", s)
-	_drawer.visible = false
-	add_child(_drawer)
 
 func _build_layers() -> void:
 	var p := PanelContainer.new()
@@ -183,7 +193,7 @@ func _build_layers() -> void:
 	c.add_child(_good)
 	c.add_child(_legend)
 	p.add_child(c)
-	add_child(p)
+	_zone.add_child(p)
 
 func _build_alert() -> void:
 	var a := VBoxContainer.new()
@@ -194,7 +204,7 @@ func _build_alert() -> void:
 	a.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	a.offset_top = TOP_H + 14
 	a.offset_right = -14
-	add_child(a)
+	_zone.add_child(a)
 
 func _draw_legend() -> void:
 	for m in get_tree().get_nodes_in_group("map"):
@@ -274,8 +284,8 @@ func _refresh() -> void:
 		_figure("capital", "%s (+%s)" % [I18n.num(x.politics.capital, 0), I18n.num(x.politics.capital_gain, 1)], Look.BRASS, "law")
 	if x.has("services"):
 		_figure("covert", I18n.num(x.services.points, 0), Look.IVORY, "intel")
-	if _panel and _drawer.visible:
-		_panel.reload()
+	for d in _drawers:
+		d.panel.reload()
 
 func _figure(key: String, value: String, color: Color, panel: String) -> void:
 	var b := FigureButton.create(key, [Kit.number(value, color, 21), Kit.text(Kit.t("top." + key), 14, Look.IVORY_DIM)])
@@ -285,59 +295,92 @@ func _figure(key: String, value: String, color: Color, panel: String) -> void:
 	_figures.add_child(b)
 
 func is_open() -> bool:
-	return _drawer.visible
+	return not _drawers.is_empty()
 
-func close() -> void:
-	if _drawer.visible:
-		Sound.play("ui.close")
-	_drawer.visible = false
-	Game.covered = 0.0
+func close(d: Drawer = null) -> void:
+	if _drawers.is_empty():
+		return
+	Sound.play("ui.close")
+	_drop(d if d else _latest())
+	_settle()
+
+func _latest() -> Drawer:
+	for d in _drawers:
+		if d.panel == _panel:
+			return d
+	return _drawers[-1]
+
+func _drop(d: Drawer) -> void:
+	_drawers.erase(d)
+	_row.remove_child(d)
+	d.queue_free()
+	if d.panel == _panel:
+		_panel = _drawers[-1].panel if not _drawers.is_empty() else null
+
+func _find(name: String) -> Drawer:
+	for d in _drawers:
+		if d.key == name:
+			return d
+	return null
+
+func room() -> float:
+	return Screen.zone().size.x - RAIL_W - (CLEAR_GOD if god else CLEAR_WINGED if Screen.winged() else CLEAR)
+
+func _wide() -> float:
+	return _drawers.reduce(func(sum: float, d: Drawer) -> float: return sum + d.wide, 0.0)
+
+func _settle() -> void:
+	var most: int = Screen.panels if Screen.panels > 0 else 9
+	while _drawers.size() > 1 and (_drawers.size() > most or _wide() > room()):
+		var last := _latest()
+		var spare := _drawers.filter(func(d: Drawer) -> bool: return d != last)
+		var loose := spare.filter(func(d: Drawer) -> bool: return not d.pinned)
+		_drop((loose if not loose.is_empty() else spare)[0])
+	var limit := Screen.zone().size.x - RAIL_W
+	for d in _drawers:
+		d.custom_minimum_size.x = minf(d.wide, limit)
+		d.offer(most > 1 and room() >= DRAWER_W * 2.0)
+	_edge.visible = Screen.winged()
+	var end := RAIL_W + minf(_wide(), limit)
+	_row.offset_right = end
+	Game.covered = Screen.zone().position.x + end if is_open() else 0.0
 	if god:
-		god.fit(RAIL_W)
-	_mark("")
-
-func _mark(name: String) -> void:
+		god.fit(end)
 	for k in _buttons:
-		_buttons[k].mark(k == name)
+		_buttons[k].mark(_find(k) != null)
 
 func toggle(name: String) -> void:
 	if name == "press":
-		_mark("")
-		close()
+		_buttons[name].mark(false)
 		Game.open_panel.emit("press", {})
-	elif _drawer.visible and _name == name and not _panel.args.has("person"):
-		close()
+		return
+	var d := _find(name)
+	if d and not d.panel.args.has("person"):
+		close(d)
 	else:
 		open(name)
 
 func open(name: String, a := {}) -> void:
-	if _panel:
-		_panel = null
-	Kit.clear(_drawer)
-	var path := "res://ui/panels/%s.gd" % name
-	if not ResourceLoader.exists(path):
+	if not ResourceLoader.exists("res://ui/panels/%s.gd" % name):
 		return
-	_name = name
 	Sound.play("ui.open")
-	_drawer.offset_right = RAIL_W + WIDE.get(name, DRAWER_W)
-	_panel = load(path).new()
-	_panel.args = a
-	_panel.tab = a.get("tab", "")
-	var c := Kit.col(10)
-	var t := Kit.title(_panel.title())
-	c.add_child(Kit.row([Kit.wide(t), Kit.cross(close)]))
-	c.add_child(_panel)
-	_drawer.add_child(c)
-	_drawer.visible = true
-	Game.covered = _drawer.offset_right
-	if god:
-		god.fit(_drawer.offset_right)
-	_mark(name)
+	var d := _find(name)
+	if d:
+		d.fill(a)
+	else:
+		d = Drawer.create(name, a, WIDE.get(name, DRAWER_W))
+		d.closing.connect(func() -> void: close(d))
+		_drawers.append(d)
+		_row.add_child(d)
+	_panel = d.panel
+	_settle()
 
 func _on_selected(entity: String) -> void:
 	if entity.begins_with("region:"):
 		open("region", {"region": int(entity.get_slice(":", 1))})
 	elif entity.begins_with("country:"):
 		open("country", {"country": int(entity.get_slice(":", 1))})
-	elif _name in ["region", "country"]:
-		close()
+	else:
+		for name: String in ["region", "country"]:
+			if _find(name):
+				close(_find(name))

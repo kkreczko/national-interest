@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const PANELS := ["cabinet", "economy", "exchange", "budget", "law", "powers", "society", "people", "intel", "foreign", "military", "climate", "tech", "interest", "chronicle", "tools", "minds", "settings", "country", "region"]
+const TOAST_W := 464.0
 var root := Control.new()
 var hud: Hud
 var menu: Menu
@@ -13,9 +14,6 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = Look.theme
 	add_child(root)
-	var cfg := ConfigFile.new()
-	cfg.load(I18n.SETTINGS)
-	get_tree().root.content_scale_factor = cfg.get_value("ui", "scale", 1.0)
 	_toasts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_toasts.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_toasts.offset_top = 84
@@ -73,6 +71,7 @@ func close_modal() -> void:
 		Sound.play("ui.close")
 		_modal.queue_free()
 		_modal = null
+		_shift_toasts(0.0)
 
 func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper := false) -> void:
 	close_modal()
@@ -115,6 +114,14 @@ func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper :
 	center.add_child(p)
 	root.add_child(_modal)
 	root.move_child(_toasts, -1)
+	_shift_toasts(p.custom_minimum_size.x)
+
+func _shift_toasts(wide: float) -> void:
+	var side := (Screen.zone().size.x - wide) * 0.5
+	var beside := wide > 0.0 and side >= TOAST_W + 24.0
+	_toasts.offset_top = 84.0 if wide <= 0.0 or beside else 6.0
+	_toasts.offset_left = (wide + side) * 0.5 if beside else 0.0
+	_toasts.offset_right = _toasts.offset_left
 
 func _fight(id: int) -> void:
 	close_modal()
@@ -126,7 +133,7 @@ func _fight(id: int) -> void:
 		view.queue_free()
 		if _battle == view:
 			_battle = null)
-	root.add_child(view)
+	root.add_child(Stage.around(view, Stage.FIELD))
 	root.move_child(_toasts, -1)
 	view.start(id)
 
@@ -141,7 +148,7 @@ func _situation() -> void:
 		if _battle == view:
 			_battle = null
 			Game.refresh())
-	root.add_child(view)
+	root.add_child(Stage.around(view))
 	root.move_child(_toasts, -1)
 	view.start()
 
@@ -176,7 +183,7 @@ func _lesson() -> void:
 		view.queue_free()
 		if _battle == view:
 			_battle = null)
-	root.add_child(view)
+	root.add_child(Stage.around(view))
 	root.move_child(_toasts, -1)
 	view.start()
 
@@ -230,7 +237,7 @@ func _open(name: String, a: Dictionary) -> void:
 			var p: PanelBase = load("res://ui/panels/settings.gd").new()
 			p.args = a
 			p.tab = a.get("tab", "")
-			modal(p.title(), p, 700, 760)
+			modal(p.title(), p, 760, 800)
 		_:
 			if hud and name in PANELS:
 				close_modal()

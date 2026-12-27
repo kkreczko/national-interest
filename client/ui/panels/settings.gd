@@ -7,11 +7,12 @@ func title() -> String:
 	return Kit.t("panel.settings")
 
 func tabs() -> Array:
-	return ["game", "sound", "audition", "models", "minds", "local"]
+	return ["game", "screen", "sound", "audition", "models", "minds", "local"]
 
 func fill(t: String) -> void:
 	match t:
 		"game": _game()
+		"screen": add(ScreenSetup.new())
 		"sound": add(SoundMixer.new())
 		"audition": add(SoundAudition.new())
 		"models": await _models()
@@ -38,17 +39,6 @@ func _game() -> void:
 			Game.refresh())
 	if Updater.installed():
 		_choice(Kit.t("update.mode"), [Kit.t("update.mode.auto"), Kit.t("update.mode.ask"), Kit.t("update.mode.off")], maxi(Updater.MODES.find(Updater.mode), 0), func(i: int) -> void: Updater.set_mode(Updater.MODES[i]))
-	var cfg := ConfigFile.new()
-	cfg.load(I18n.SETTINGS)
-	_choice(Kit.t("ui.quality"), [Kit.t("ui.quality.0"), Kit.t("ui.quality.1"), Kit.t("ui.quality.2"), Kit.t("ui.quality.3")], cfg.get_value("map", "quality", 2), func(i: int) -> void: get_tree().call_group("map", "set_quality", i))
-	_choice(Kit.t("ui.window"), [Kit.t("ui.window.full"), Kit.t("ui.window.normal")], 0 if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else 1, func(i: int) -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if i == 0 else DisplayServer.WINDOW_MODE_WINDOWED))
-	_choice(Kit.t("ui.scale"), ["90%", "100%", "115%", "130%", "150%"], [0.9, 1.0, 1.15, 1.3, 1.5].find(get_tree().root.content_scale_factor), func(i: int) -> void:
-		var k: float = [0.9, 1.0, 1.15, 1.3, 1.5][i]
-		get_tree().root.content_scale_factor = k
-		var c := ConfigFile.new()
-		c.load(I18n.SETTINGS)
-		c.set_value("ui", "scale", k)
-		c.save(I18n.SETTINGS))
 	_choice(Kit.t("cards.settings.delay"), range(4).map(func(i: int) -> String: return Kit.t("cards.settings.delay.%d" % i)), maxi(Cards.DELAYS.find(Cards.delay), 0), func(i: int) -> void: Cards.save("delay", Cards.DELAYS[i]))
 	var keep := CheckButton.new()
 	keep.text = Kit.t("cards.settings.rest")

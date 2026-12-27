@@ -136,16 +136,19 @@ func _lesson(x: Dictionary) -> void:
 
 func _run() -> void:
 	var want := OS.get_environment("NI_ONLY").split(",", false)
-	if want.is_empty() or want.has("menu"):
-		await _shot("menu")
 	if OS.has_environment("NI_LANG"):
 		I18n.lang = OS.get_environment("NI_LANG")
 		I18n.changed.emit()
-	if want.has("scenarios"):
-		for b in get_tree().root.find_children("*", "Button", true, false):
-			if b.text == Kit.t("menu.scenarios") and b.is_visible_in_tree():
-				b.pressed.emit()
-		await _shot("scenarios")
+	if want.is_empty() or want.has("menu"):
+		await _shot("menu")
+	for page in ["scenarios", "lessons", "play"]:
+		if want.has(page):
+			_press(Kit.t("menu." + page))
+			if page == "play":
+				Game.select("country:%d" % Game.defs.countries.find_custom(func(c: Dictionary) -> bool: return c.iso3 == "POL"))
+			await _shot(page)
+			for m in get_tree().root.find_children("*", "Menu", true, false):
+				m._home()
 	if OS.has_environment("NI_LESSON"):
 		await _lesson(JSON.parse_string(OS.get_environment("NI_LESSON")))
 		get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
@@ -193,7 +196,7 @@ func _run() -> void:
 	if OS.has_environment("NI_PREMISE"):
 		PremiseForm._text = OS.get_environment("NI_PREMISE")
 	for w in want:
-		if w == "menu" or w == "scenarios":
+		if w in ["menu", "scenarios", "lessons", "play"]:
 			continue
 		var parts := w.split("/")
 		var a := {}
