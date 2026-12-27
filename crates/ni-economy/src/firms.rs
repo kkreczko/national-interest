@@ -10,7 +10,7 @@ pub struct Env { pub date: Date, pub world_price: f64, pub world_infl: f64, pub 
 #[derive(Default)]
 pub struct Out { pub remit: Vec<(Remit, f64)>, pub notes: Vec<Note>, pub aid: f64, pub date: Date, pub origins: Vec<CountryId> }
 #[derive(Clone, Copy)]
-pub enum Remit { Firm(FirmId), Country(CountryId), People(CountryId) }
+pub enum Remit { Firm(FirmId), Sale(FirmId), Country(CountryId), People(CountryId) }
 #[derive(Default)]
 pub struct Note { pub cause: Option<CauseId>, pub key: String, pub args: Args, pub event: Option<Event>, pub impacts: Vec<(EntityRef, f64, f64)>, pub own: bool }
 
@@ -129,7 +129,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let mut share_firm = vec![0.0; nf];
     let mut share_small = vec![0.0; nr];
     let mut bad = 0.0;
-    let mut owners_pay: Vec<(usize, f64)> = vec![];
+    let mut owners_pay: Vec<(usize, f64, f64)> = vec![];
     let dep = |v: f64| v * 0.055 / 12.0;
     let (mut profits, mut found) = (0.0, 0.0);
 
@@ -198,7 +198,13 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let cash = ledger.balance(fi.acc);
         let short = if frozen || want <= 0.0 { 1.0 } else { (0.1 + 0.9 * share_firm[f]).powi(2) };
         let extra = short * ((cash - 1.35 * running).max(0.0) * 0.3).min((net.max(0.0) + (cash - 3.0 * running).max(0.0)) * 1.0);
-        if extra > 0.0 { owners_pay.push((f, extra)); }
+        if extra > 0.0 {
+            let once = match market.at(f) {
+                Some(n) if !frozen => { let l = &mut market.list[n]; l.once = l.once.min(cash).max(0.0); let v = extra * (l.once / (cash - 1.35 * running)).clamp(0.0, 1.0); l.once -= v; v }
+                _ => 0.0,
+            };
+            owners_pay.push((f, extra, once));
+        }
         fi.pnl.other = 0.0;
         let first = fi.profit_hist.is_empty();
         let done = fi.pnl;
@@ -288,9 +294,9 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let (tax, crew) = (t.capital * t.effort * 0.8, law.staff * f64::from(u8::from(!frozen)));
     let pot = market.pot.filter(|_| !frozen && market.awake(out.date));
     let origins = std::mem::take(&mut out.origins);
-    for (f, v) in owners_pay {
+    for (f, v, once) in owners_pay {
         let fi = &firms[f];
-        if let Some(n) = market.at(f) { if frozen { market.list[n].flow = v * 12.0; } else { market.list[n].got += v; } }
+        if let Some(n) = market.at(f) { if frozen { market.list[n].flow = v * 12.0; } else { market.list[n].got += v - once; market.list[n].due += once; } }
         if let (Some(pot), Some(n)) = (pot, market.at(f)) { market.list[n].pot += ledger.pay(fi.acc, pot, v, Flow::Dividend); continue; }
         state_income += crate::shares::hand_out(ledger, regions, &heads, all, fi, fi.acc, (id, gov, dealer, m.fx), &accs, market.of(f), &origins, v, tax, crew, out);
     }

@@ -8,6 +8,7 @@ const KEPT: i32 = 84;
 const FRESH: f64 = 0.4;
 const PRIVATE: f64 = 0.25;
 const COST: f64 = 0.07;
+const OPENING: f64 = 0.92;
 const IN_SHARES: f64 = 0.5;
 const ROOM: f64 = 0.015;
 const BID: f64 = 0.3;
@@ -45,7 +46,7 @@ fn fits(c: &Country, v: f64) -> bool {
 fn takes(c: &Country) -> f64 { ((ROOM * c.econ.m.gdp + c.market.abroad[2]) / c.econ.m.fx.max(1e-12)).max(0.0) }
 fn home(e: &EntityRef) -> Option<CountryId> { match e { EntityRef::Firm(f) => Some(f.country()), EntityRef::Country(k) => Some(*k), _ => None } }
 fn returns(outs: &mut [Out], w: &mut World, from: CountryId, to: Remit, usd: f64) {
-    let k = match to { Remit::Firm(f) => f.country(), Remit::Country(k) | Remit::People(k) => k };
+    let k = match to { Remit::Firm(f) | Remit::Sale(f) => f.country(), Remit::Country(k) | Remit::People(k) => k };
     let c = w.country_mut(k);
     c.market.abroad[2] -= usd * c.econ.m.fx;
     outs[from.i()].remit.push((to, usd));
@@ -85,7 +86,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx, outs: &mut [Out]) {
         due.extend(bills);
         due.extend(raise(c, &mut outs[n]));
         c.market.abroad[2] += c.econ.ledger.balance(c.econ.fx_dealer) - before;
-        if let Some((f, usd)) = sent { returns(outs, w, to, Remit::Firm(f), usd); room[f.country().i()] = takes(w.country(f.country())); }
+        if let Some((f, usd)) = sent { returns(outs, w, to, Remit::Sale(f), usd); room[f.country().i()] = takes(w.country(f.country())); }
         room[n] = takes(&w.countries[n]);
     }
     w.market.kin = kin;
@@ -166,16 +167,18 @@ fn list(c: &mut Country, n: usize, l: &mut Listing, parent: Option<FirmId>, sold
     l.base[0] += left;
     l.fair = belief::fair(c, &l, &c.firms[n]);
     l.fair = belief::fair(c, &Listing { last: l.fair, ..l.clone() }, &c.firms[n]);
-    let value = l.fair * warm.exp();
+    let taken: f64 = home.iter().chain(&away).filter(|v| **v > 0.0).sum();
+    let value = l.fair * warm.exp() / (1.0 - FRESH * OPENING * taken.min(1.0));
     let (h, all) = funds::heads(c);
     let Country { firms, econ, market, regions, .. } = c;
     let f = &mut firms[n];
     let hub = market.hub.unwrap_or(econ.bank);
     let mut till = Till { ledger: &mut econ.ledger, books: &market.books, dealer: econ.fx_dealer, fx: econ.m.fx.max(1e-12), bills: vec![] };
-    let got = till.collect(&home, &away, value * 0.92, hub);
+    let got = till.collect(&home, &away, value * OPENING, hub);
     let due = till.bills;
     let mut sent = None;
     let fresh = econ.ledger.pay(hub, f.acc, got * FRESH, Flow::AssetSale);
+    l.once = fresh;
     match parent.filter(|p| p.country() != c.id || !firms[p.idx()].bankrupt) {
         Some(p) if p.country() != c.id => { let q = econ.ledger.pay(hub, econ.fx_dealer, got - fresh, Flow::AssetSale); sent = Some((p, q / econ.m.fx.max(1e-12))); }
         Some(p) => {
@@ -184,6 +187,7 @@ fn list(c: &mut Country, n: usize, l: &mut Listing, parent: Option<FirmId>, sold
             let back = econ.ledger.retire(x.acc, (0.6 * q).min(x.debt), Flow::Repayment);
             x.debt -= back;
             econ.loans -= back;
+            market.windfall(p.idx(), q - back);
         }
         None => { funds::give(&mut econ.ledger, regions, &h, all, hub, got - fresh); }
     }
@@ -211,7 +215,7 @@ fn place(econ: &mut Econ, books: &[Book; BOOKS], hub: Option<Acc>, f: &mut Firm,
     let got = till.collect(&home, &away, price, hub);
     due.extend(till.bills);
     add(l, &home, &away);
-    econ.ledger.pay(hub, f.acc, got, Flow::AssetSale);
+    l.once += econ.ledger.pay(hub, f.acc, got, Flow::AssetSale);
     l.last += got;
     f.share_price = l.last / f.shares.max(1e-12);
     got
@@ -235,6 +239,7 @@ fn raise(c: &mut Country, out: &mut Out) -> Vec<(usize, f64)> {
         let back = econ.ledger.retire(f.acc, (0.7 * got).min(f.debt), Flow::Repayment);
         f.debt -= back;
         econ.loans -= back;
+        l.once = (l.once - back).max(0.0);
         l.belief -= 0.03;
         l.moved = out.date;
         market.month.issues += 1.0;
@@ -303,7 +308,7 @@ fn merge(w: &mut World, by: FirmId, p: &Prey, outs: &mut [Out]) -> Vec<(usize, f
     let price = p.price * c.econ.m.fx;
     let mut due = vec![];
     let f = &mut c.firms[by.idx()];
-    let fresh = match c.market.at(by.idx()) { Some(n) => { let l = &mut c.market.list[n]; let q = (IN_SHARES * price / l.last).min(0.4); place(&mut c.econ, &c.market.books, c.market.hub, f, l, q / (1.0 + q), &mut due) } None => 0.0 };
+    let fresh = match c.market.at(by.idx()) { Some(n) => { let l = &mut c.market.list[n]; let q = (IN_SHARES * price / l.last).min(0.4); let got = place(&mut c.econ, &c.market.books, c.market.hub, f, l, q / (1.0 + q), &mut due); l.once = (l.once - got).max(0.0); got } None => 0.0 };
     let loan = c.econ.ledger.issue(f.acc, (price - fresh).max(0.0), Flow::Loan);
     f.debt += loan;
     c.econ.loans += loan;
@@ -327,8 +332,8 @@ fn merge(w: &mut World, by: FirmId, p: &Prey, outs: &mut [Out]) -> Vec<(usize, f
     let mut sent = vec![];
     for (e, s) in &owners {
         match e {
-            EntityRef::Firm(o) if o.country() == to => { let a = firms[o.idx()].acc; econ.ledger.pay(hub, a, paid * s, Flow::AssetSale); }
-            EntityRef::Firm(o) => { let q = econ.ledger.pay(hub, econ.fx_dealer, paid * s, Flow::AssetSale); sent.push((Remit::Firm(*o), q / econ.m.fx.max(1e-12))); }
+            EntityRef::Firm(o) if o.country() == to => { let a = firms[o.idx()].acc; let q = econ.ledger.pay(hub, a, paid * s, Flow::AssetSale); market.windfall(o.idx(), q); }
+            EntityRef::Firm(o) => { let q = econ.ledger.pay(hub, econ.fx_dealer, paid * s, Flow::AssetSale); sent.push((Remit::Sale(*o), q / econ.m.fx.max(1e-12))); }
             EntityRef::Country(k) if *k == to => { let q = econ.ledger.pay(hub, econ.gov, paid * s, Flow::AssetSale); econ.x.month_budget.push(("shares".into(), q)); }
             EntityRef::Country(k) => { let q = econ.ledger.pay(hub, econ.fx_dealer, paid * s, Flow::AssetSale); sent.push((Remit::Country(*k), q / econ.m.fx.max(1e-12))); }
             EntityRef::Person(_) => fills.push(Fill { who: *e, firm: p.firm, share: -s, money: paid * s, inside: false, done: true }),
