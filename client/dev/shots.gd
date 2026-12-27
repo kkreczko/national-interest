@@ -212,9 +212,41 @@ func _run() -> void:
 			a.erase("iso")
 		var down := int(a.get("scroll", 0))
 		a.erase("scroll")
+		var tell: String = a.get("notice", "")
+		a.erase("notice")
+		var hold := int(a.get("wait", 0))
+		a.erase("wait")
+		var name: String = a.get("name", "")
+		a.erase("name")
+		var said: String = a.get("say", "")
+		a.erase("say")
 		if a.has("params"):
 			a.params = JSON.parse_string(a.params)
-		Game.open_panel.emit(parts[0], a)
+		if a.has("office"):
+			var g: Dictionary = await Net.ask("politics.government", {"country": Game.me()})
+			for o in g.result.offices:
+				if str(o.id) == str(a.office) and o.person != null:
+					a.person = "person:%d" % int(o.person.id)
+			if not a.has("person"):
+				print("MESSAGE WRONG nobody holds ", a.office, " ", JSON.stringify(g).left(200))
+				a.person = "person:0"
+			a.erase("office")
+		if a.has("clear"):
+			get_child(0).close_modal()
+			a.erase("clear")
+			await get_tree().process_frame
+		if parts[0] != "-":
+			Game.open_panel.emit(parts[0], a)
+		if said != "":
+			await get_tree().create_timer(1.5).timeout
+			for t: Talk in get_tree().root.find_children("*", "Talk", true, false):
+				t._input.text = said
+				t._say()
+		if tell != "":
+			for i in 2:
+				Game.notice.emit(tell, false)
+		if hold > 0:
+			await get_tree().create_timer(hold).timeout
 		for t in clicks:
 			await get_tree().create_timer(0.8).timeout
 			for b in get_tree().root.find_children("*", "Button", true, false):
@@ -228,6 +260,6 @@ func _run() -> void:
 					s.scroll_vertical = down
 		if OS.has_environment("NI_HOVER"):
 			await _hover(OS.get_environment("NI_HOVER").split(">", false))
-		await _shot(OS.get_environment("NI_NAME") if OS.has_environment("NI_NAME") else w.replace("/", "_").replace("=", "-").replace(":", "-"))
+		await _shot(OS.get_environment("NI_NAME") if OS.has_environment("NI_NAME") else name if name != "" else w.replace("/", "_").replace("=", "-").replace(":", "-"))
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	get_tree().quit()
