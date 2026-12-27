@@ -158,6 +158,19 @@ fn every_move_shown_can_be_made_and_says_what_it_serves() {
 }
 
 #[test]
+fn a_move_set_aside_is_not_carried_out() {
+    let mut e = world(Some("POL"), &["DEU", "CZE"]);
+    let q = minds::seats(&e, &e.world.settings.minds, &[]).iter().find_map(|s| minds::question(&e, s)).unwrap();
+    assert!(q.ask.request.schema.as_ref().unwrap()["required"].as_array().unwrap().contains(&json!("aside")));
+    let long = format!("A first sentence that is long enough to stand alone{}. The second goes on {}", " and on".repeat(20), "without end ".repeat(40));
+    let answer = json!({"aside": [{"option": 0, "reason": "too dear"}], "strategy": long, "choices": [{"option": 1, "reason": "word ".repeat(100)}]});
+    minds::settle(&mut e, &q, &Ok(Reply { text: String::new(), json: answer, provider: "scripted".into() }));
+    let d = e.world.minds.record.last().unwrap();
+    assert_eq!(d.chosen.len(), 1);
+    assert!(d.line.ends_with("and on.") && d.chosen[0].reason.ends_with("word…"));
+}
+
+#[test]
 fn an_actor_is_told_what_it_decided_before() {
     let mut e = world(Some("POL"), &["DEU"]);
     minds::adopt(&mut e, &on(Reach::None, &[MindKind::Bank, MindKind::Firm])).unwrap();

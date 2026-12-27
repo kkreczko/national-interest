@@ -43,7 +43,7 @@ class Answer(BaseHTTPRequestHandler):
             words = "\n".join(m["content"] for m in asked["messages"])
             line, why = SAY["pl" if "in Polish" in words else "en"]
             moves = json.loads(words.split("<moves>\n")[1].split("\n</moves>")[0])
-            said = {"strategy": line, "choices": [{"option": i, "reason": why} for i in choose(moves, words)]}
+            said = {"aside": [], "strategy": line, "choices": [{"option": i, "reason": why} for i in choose(moves, words)]}
         except (KeyError, IndexError, ValueError):
             self.send_error(400)
             return
@@ -64,7 +64,7 @@ class Answer(BaseHTTPRequestHandler):
             if fault == "cut":
                 text, end = text[: len(text) // 2], "length"
             if fault == "unlisted":
-                text = json.dumps({"strategy": "", "choices": [{"option": 9999, "reason": ""}]})
+                text = json.dumps({"aside": [], "strategy": "", "choices": [{"option": 9999, "reason": ""}]})
             if fault == "refused":
                 text, why_not = "", "I cannot help with this."
         usage = {"prompt_tokens": len(words) // 3, "completion_tokens": 300}
