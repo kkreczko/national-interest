@@ -4259,6 +4259,78 @@
    "action:politics.inquiry_open"
   ]
  },
+ "population": {
+  "kind": "metric",
+  "unit": "people",
+  "good": 0,
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "+army_age"
+  ],
+  "levers": [
+   "policy:child_benefit",
+   "policy:immigration"
+  ]
+ },
+ "births": {
+  "kind": "metric",
+  "unit": "people",
+  "good": 0,
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "+population"
+  ],
+  "levers": [
+   "policy:child_benefit"
+  ]
+ },
+ "deaths": {
+  "kind": "metric",
+  "unit": "people",
+  "good": -1,
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "-population"
+  ],
+  "levers": [
+   "policy:spend_health",
+   "policy:public_health"
+  ]
+ },
+ "school_age": {
+  "kind": "metric",
+  "unit": "people",
+  "good": 0,
+  "panel": "society",
+  "tab": "population",
+  "affects": [],
+  "levers": [
+   "policy:spend_education"
+  ]
+ },
+ "army_age": {
+  "kind": "metric",
+  "unit": "people",
+  "good": 0,
+  "panel": "society",
+  "tab": "population",
+  "affects": [],
+  "levers": [
+   "policy:conscription"
+  ]
+ },
+ "schooling": {
+  "kind": "term",
+  "panel": "society",
+  "tab": "population",
+  "levers": [
+   "policy:spend_education",
+   "policy:education_compulsory"
+  ]
+ },
  "births_per_woman": {
   "kind": "metric",
   "unit": "number2",
