@@ -109,8 +109,8 @@ fn landing_depends_on_the_sea_and_the_sky() {
 
 #[test]
 fn strikes_on_the_grid_cut_output_and_air_defence_blunts_them() {
-    let run = |guard: f64, hit: bool| {
-        let mut e = full(7);
+    let one = |seed: u64, guard: f64, hit: bool| {
+        let mut e = full(seed);
         alone(&mut e, &["RUS", "UKR"]);
         human(&mut e, &["RUS", "UKR"]);
         let c = e.world.country_mut(id("UKR"));
@@ -124,7 +124,13 @@ fn strikes_on_the_grid_cut_output_and_air_defence_blunts_them() {
         let c = e.world.country(id("UKR"));
         let watts: f64 = c.econ.plants.iter().filter(|p| b.kit.power.contains(&p.industry)).map(|p| p.capacity).sum();
         let mood = c.forces.units.iter().map(|u| u.morale).sum::<f64>() / c.forces.units.len() as f64;
-        (watts, c.econ.m.gdp_real, mood, e.world.warfare.campaigns.first().map_or(0.0, |q| q.total), e.world.wars.last().unwrap().civilian)
+        [watts, c.econ.m.gdp_real, mood, e.world.warfare.campaigns.first().map_or(0.0, |q| q.total), e.world.wars.last().unwrap().civilian]
+    };
+    let run = |guard: f64, hit: bool| {
+        let games = [7, 8, 9].map(|seed| one(seed, guard, hit));
+        println!("  troops' morale by game: {:.4?}", games.map(|g| g[2]));
+        let mean = |i: usize| games.iter().map(|g| g[i]).sum::<f64>() / 3.0;
+        (mean(0), mean(1), mean(2), mean(3), mean(4))
     };
     let (calm, bare, armed) = (run(0.2, false), run(0.2, true), run(8.0, true));
     println!("power output / GDP / morale / damage / civilians: calm {calm:?}, undefended {bare:?}, defended {armed:?}");
@@ -219,16 +225,22 @@ fn an_exchange_ruins_regions_for_years_and_cools_the_world() {
 
 #[test]
 fn losses_match_the_wars_we_know() {
-    let mut e = engine(1);
-    human(&mut e, &["RUS", "UKR"]);
-    let (a, d) = (e.world.wars[0].losses[0], e.world.wars[0].losses[1]);
-    months(&mut e, 24);
-    let x = &e.world.wars[0];
-    let (r, u) = ((x.losses[0] - a) / 2.0, (x.losses[1] - d) / 2.0);
-    let f = &e.world.country(id("RUS")).forces;
-    println!("Russia {r:.0} losses per year, Ukraine {u:.0}; Russia: killed {:.0}, returned {:.0}, disabled {:.0}; aircraft RUS {:.0}, UKR {:.0}; civilians {:.0}", f.dead, f.returned, f.disabled, lost(e.world.country(id("RUS"))), lost(e.world.country(id("UKR"))), x.civilian);
-    assert!((90_000.0..260_000.0).contains(&r) && (40_000.0..160_000.0).contains(&u) && r > u);
-    assert!(f.returned > f.disabled && f.dead > 0.0);
+    let n = 6;
+    let (mut r, mut u) = (0.0, 0.0);
+    for seed in 1..=n {
+        let mut e = engine(seed);
+        human(&mut e, &["RUS", "UKR"]);
+        let (a, d) = (e.world.wars[0].losses[0], e.world.wars[0].losses[1]);
+        months(&mut e, 24);
+        let x = &e.world.wars[0];
+        let (p, q) = ((x.losses[0] - a) / 2.0, (x.losses[1] - d) / 2.0);
+        let f = &e.world.country(id("RUS")).forces;
+        println!("seed {seed}: Russia {p:.0} losses per year, Ukraine {q:.0}; Russia: killed {:.0}, returned {:.0}, disabled {:.0}; aircraft RUS {:.0}, UKR {:.0}; civilians {:.0}", f.dead, f.returned, f.disabled, lost(e.world.country(id("RUS"))), lost(e.world.country(id("UKR"))), x.civilian);
+        assert!(p > q && f.returned > f.disabled && f.dead > 0.0);
+        r += p / n as f64;
+        u += q / n as f64;
+    }
+    assert!((90_000.0..260_000.0).contains(&r) && (40_000.0..160_000.0).contains(&u), "Russia {r:.0}, Ukraine {u:.0}");
 }
 
 #[test]
