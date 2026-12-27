@@ -253,3 +253,5 @@ pub fn decree_cost(c: &Country, data: &GameData, date: Date, ops: &[LawOp]) -> O
     }
     Some(cost)
 }
+
+pub fn average_pay(c: &Country) -> f64 { if c.econ.m.wage > 1e-9 { c.econ.m.wage } else { reform::Crowd::of(c).mean } }
