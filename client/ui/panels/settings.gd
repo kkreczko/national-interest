@@ -1,6 +1,6 @@
 extends PanelBase
 
-const TASKS := ["talk", "press", "law", "nation", "cabinet", "bank", "firm", "scenario"]
+const TASKS := ["talk", "press", "law", "nation", "cabinet", "bank", "firm", "club", "scenario"]
 var _info := {}
 
 func title() -> String:

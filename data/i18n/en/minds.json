@@ -10,6 +10,9 @@
  "minds.firm.lobby": "{who} presses ministers and members of parliament against the government's course",
  "minds.firm.finance": "{who} gives the company's money to an opposition party: {party}",
  "minds.firm.capital": "{who} moves part of the company's cash abroad, to {haven}",
+ "minds.club.for": "The club votes for: {title}",
+ "minds.club.against": "The club votes against: {title}",
+ "minds.club.free": "The club leaves the vote to conscience: {title}",
  "why.rate_vote": "the bank's own decision, away from its staff's proposal",
  "cabinet.by.model": "the minister's decision, made by a language model"
 }

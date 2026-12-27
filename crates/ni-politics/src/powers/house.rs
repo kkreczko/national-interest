@@ -66,7 +66,8 @@ pub fn tally(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], f: &Foreca
             yes += k * v;
             parties.push((i as u8, (k * seats).round() as u32, (k * v * seats).round() as u32));
             let side = line.is_some_and(|s| s.score > 0.0);
-            for v in voices.iter().filter(|v| v.party == Some(i as u8) && (v.score > 0.0) != side) { rebels.push(Rebel { person: v.person, yes: v.score > 0.0, votes: 1, key: v.key.into() }); }
+            let free = line.is_some_and(|s| s.whip == Some(Whip::Free));
+            for v in voices.iter().filter(|v| !free && v.party == Some(i as u8) && (v.score > 0.0) != side) { rebels.push(Rebel { person: v.person, yes: v.score > 0.0, votes: 1, key: v.key.into() }); }
         }
         let calm = parliament::ideology(w, data, c, ops, &p.center, None);
         yes += (1.0 - filled).max(0.0) * count(None).unwrap_or((0.54 + 0.6 * calm).clamp(0.05, 0.95));

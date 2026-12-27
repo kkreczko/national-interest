@@ -1,7 +1,7 @@
 class_name MindsSetup
 extends VBoxContainer
 
-const TASK := {"state": "nation", "cabinet": "cabinet", "bank": "bank", "firm": "firm"}
+const TASK := {"state": "nation", "cabinet": "cabinet", "bank": "bank", "firm": "firm", "club": "club"}
 var _now := {}
 var _cost := VBoxContainer.new()
 var _serial := 0
@@ -82,7 +82,7 @@ func _kind(k: Dictionary, s: Dictionary) -> Control:
 		var every: Dictionary = s.every.duplicate()
 		every[k.kind] = int(_now.paces[i])
 		_change("every", every))
-	c.add_child(Kit.row([Kit.wide(Cards.skip(on)), Cards.skip(pace)]))
+	c.add_child(Kit.row([Kit.wide(Cards.skip(on)), Cards.skip(pace)]) if k.get("paced", true) else Cards.skip(on))
 	c.add_child(Kit.dim(Kit.t("minds.kind.%s.about" % k.kind)))
 	return c
 

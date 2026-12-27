@@ -119,7 +119,22 @@ impl Engine {
     }
     fn keep(&mut self, d: Decision) {
         let (every, kept) = (self.world.settings.minds.every(&self.data, d.kind), MindRules::of(&self.data).kept);
+        let club = (d.kind == MindKind::Club && d.by == Decider::Model).then(|| self.whip(&d)).flatten();
         self.world.minds.file(d, every, kept);
+        if let Some(mut x) = club {
+            x.decision = self.world.minds.next - 1;
+            self.world.minds.clubs.retain(|y| (y.country, y.bill, y.party) != (x.country, x.bill, x.party));
+            self.world.minds.clubs.push(x);
+        }
+    }
+    fn whip(&self, d: &Decision) -> Option<Club> {
+        let (bill, party) = d.field.split_once('.')?;
+        let (bill, party) = (bill.parse().ok()?, party.parse().ok()?);
+        let line = |v: &[Choice]| v.iter().find(|c| c.action == WHIP && c.refused.is_none()).and_then(|c| serde_json::from_value::<Whip>(c.params["line"].clone()).ok());
+        let own = line(&d.chosen)?;
+        let b = self.world.country(d.country).politics.bills.iter().find(|b| b.id == bill)?;
+        let ops = crate::laws::validate(&self.world, &self.data, d.country, &b.ops).ok()?;
+        Some(Club { country: d.country, bill, party, ops, line: own, turned: line(&d.rules) != Some(own), decision: 0, used: false })
     }
     pub fn candidates(&self, actor: CountryId) -> Vec<Candidate> { self.systems.iter().flat_map(|s| s.candidates(&self.world, &self.ctx(), actor)).collect() }
     pub fn step(&mut self, _idle: &[CountryId]) -> bool {

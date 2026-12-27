@@ -16,7 +16,7 @@ fn info(s: &Shared, g: &Game) -> Value {
     let now = &w.settings.minds;
     json!({
         "settings": now, "reaches": Reach::ALL, "paces": MindRules::of(d).every_choices, "recorded": w.minds.next, "replay": s.plans.taped(),
-        "kinds": MindKind::ALL.iter().map(|k| json!({"kind": k, "every": now.every(d, *k), "ready": s.hub.ready(task(*k))})).collect::<Vec<_>>(),
+        "kinds": MindKind::ALL.iter().map(|k| json!({"kind": k, "every": now.every(d, *k), "paced": k.paced(), "ready": s.hub.ready(task(*k))})).collect::<Vec<_>>(),
         "named": w.countries.iter().filter(|c| matches!(c.controller, Controller::Llm { .. })).map(|c| c.id).collect::<Vec<_>>(),
     })
 }
@@ -25,7 +25,7 @@ fn moves(g: &Game, list: &[Choice]) -> Value {
     let (w, data, lang) = (&g.engine.world, &g.engine.data, &g.meta.lang);
     json!(list.iter().map(|c| {
         let ops = ni_cabinet::fields::ops_in(&c.params);
-        json!({"act": if super::bank::names_rate(&c.action) || c.action.starts_with("firm.") { String::new() } else { data.text(lang, &format!("action.{}", c.action)).to_string() }, "text": w.render(data, lang, &c.key, &c.args), "details": ni_politics::describe_ops(w, data, lang, &ops), "reason": c.reason, "refused": c.refused})
+        json!({"act": if super::bank::names_rate(&c.action) || c.action.starts_with("firm.") || c.action == WHIP { String::new() } else { data.text(lang, &format!("action.{}", c.action)).to_string() }, "text": w.render(data, lang, &c.key, &c.args), "details": ni_politics::describe_ops(w, data, lang, &ops), "reason": c.reason, "refused": c.refused})
     }).collect::<Vec<_>>())
 }
 
@@ -37,7 +37,7 @@ pub fn open_to(w: &World, v: Viewer, id: u32) -> Option<u32> { w.minds.record.bi
 pub fn decision(g: &Game, v: Viewer, d: &Decision) -> Value {
     let (w, data, lang) = (&g.engine.world, &g.engine.data, &g.meta.lang);
     let mut out = json!({
-        "id": d.id, "date": d.date, "country": d.country, "actor": d.actor, "actor_name": w.name(data, d.actor, lang), "kind": d.kind, "field": d.field, "field_name": if d.field.is_empty() { String::new() } else if let (MindKind::Firm, Ok(f)) = (d.kind, d.field.parse()) { w.name(data, f, lang) } else { data.text(lang, &format!("cabinet.field.{}", d.field)).to_string() },
+        "id": d.id, "date": d.date, "country": d.country, "actor": d.actor, "actor_name": w.name(data, d.actor, lang), "kind": d.kind, "field": d.field, "field_name": if d.field.is_empty() || d.kind == MindKind::Club { String::new() } else if let (MindKind::Firm, Ok(f)) = (d.kind, d.field.parse()) { w.name(data, f, lang) } else { data.text(lang, &format!("cabinet.field.{}", d.field)).to_string() },
         "by": d.by, "provider": d.provider, "differs": d.differs(), "open": open(w, v, d),
     });
     if open(w, v, d) {
