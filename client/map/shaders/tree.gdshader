@@ -8,6 +8,8 @@ uniform sampler2D biome_world : filter_linear, repeat_enable;
 uniform sampler2D biome_europe : filter_linear, repeat_disable;
 uniform float spacing = 0.5;
 uniform int side = 160;
+uniform int across = 160;
+uniform float broad = 1.0;
 uniform float needle = 0.0;
 uniform float strength = 1.0;
 uniform float tall = 0.3;
@@ -20,7 +22,7 @@ float latitude(float y) {
 }
 
 void vertex() {
-	vec2 cell = floor(focus / spacing) + vec2(float(INSTANCE_ID % side - side / 2), float(INSTANCE_ID / side - side / 2));
+	vec2 cell = floor(focus / spacing) + vec2(float(INSTANCE_ID % across - across / 2), float(INSTANCE_ID / across - side / 2));
 	vec2 id = vec2(mod(cell.x, floor(WORLD.x / spacing)), cell.y);
 	float a = hash(id);
 	float b = hash(id + 71.3);
@@ -40,7 +42,7 @@ void vertex() {
 	float ridge = 1.0 - smoothstep(mix(3.4, 0.55, smoothstep(20.0, 70.0, lat)), mix(4.2, 1.0, smoothstep(20.0, 70.0, lat)), km);
 	bool alive = wild > b && ridge > c * 0.9 && coast > 0.512 && bio.b < 0.3 && at.y > 0.0 && at.y < WORLD.y && (conifer == (needle > 0.5));
 	float half_side = float(side) * spacing * 0.5;
-	float border = 1.0 - smoothstep(half_side * 0.72, half_side * 0.98, distance(at, focus));
+	float border = 1.0 - smoothstep(half_side * 0.72, half_side * 0.98, length((at - focus) / vec2(broad, 1.0)));
 	float k = tall * (0.7 + 0.6 * a) * border * strength;
 	float t = a * 6.283;
 	mat2 m = mat2(vec2(cos(t), sin(t)), vec2(-sin(t), cos(t)));
