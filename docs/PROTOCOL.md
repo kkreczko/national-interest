@@ -20,9 +20,9 @@ Module methods have the form `<module>.<method>`; every module adds its own sect
 | `game.end_turn` | – | start of the computation; then the notifications `turn` and `turn_end` |
 | `game.auto` | `on`, `delay_ms` | observer and editor |
 | `action.preview`, `action.execute` | `action`, `params`, in the editor also `country` | forecast; result with a text |
-| `talk.send` | `person`, `text` | result of the conversation |
-| `law.translate` | `text` | title, `ops`, a plain description, `unsupported`; then `politics.bill` |
-| `press.issue` | `date?`, `country?` | newspaper; a better edited version arrives as `press`. An article has `photo` (`{id, name, female, face, age, country, role}` or null) and `place` (the country for the flag when there is no photo) |
+| `talk.send` | `person`, `text` | result of the conversation; `refused` lists what was agreed but the simulation cannot carry out, `note` is the reason when the model failed (see “Models in texts”) |
+| `law.translate` | `text` | title, `ops`, a plain description, `unsupported`, `actions` (decisions outside the law), `by` and `note`; then `politics.bill` (see “Models in texts”) |
+| `press.issue` | `date?`, `country?` | newspaper; parts written anew by a model arrive as `press`, one push for each part. An article has `photo` (`{id, name, female, face, age, country, role}` or null) and `place` (the country for the flag when there is no photo) |
 | `world.map` | `layer`, `good?` | values and owners in the order of regions; society layers: `faith_practice`, `faith_tension`, `epidemic` (share infected; a player sees only diseases already detected), `flight` (danger that drives people out), `refugees` (hosted refugees per inhabitant) |
 | `world.lands` | – | `{stamp, countries[], owner[]}`: the list of states as in `static.defs` with the fields `alive`, `parent`, `since`, and the current owner of every region. `stamp` is also in `game.status` as `date.borders`; when it changes, the client fetches this again |
 | `world.countries`, `world.country {country}`, `world.region {region}` | | |
@@ -675,6 +675,18 @@ One mechanism serves every kind of actor. The rules build a briefing (only what 
 Questions are built when a turn ends and answered on worker threads while the player thinks; the next month waits for them no longer than `patience_seconds`. A state is not run by the rules between two answers, except in a war or under an ultimatum. The rate a bank chose holds until its next question, unless the government gives an order; “the staff's path” is the rules' own rate. A minister's choice goes through the same checks as the rules' (`_case`, referrals, orders, pins, capital kept back) with `by: "model"`, and the model's sentence is `said` in a deed and in a matter.
 
 `compare minds <answers.json> [years] [runs] [folder]` (example in `ni-server`) runs the same world with the rules alone, with the placebo and with recorded answers, lists every decision that differed and shows what changed against the noise.
+
+## Models in texts (`law.translate`, `talk.send`, `press.issue`, `crates/ni-server/src/{reader,dialogue,editorial}.rs`)
+
+Every question is built from the state of the game, every answer is checked against it, and each feature works without a model. The prompts are in English (`crates/ni-llm/src/prompts.rs`), the answers in the language of the game; the numbers of the features are in `data/llm/content.json`.
+
+**Laws.** The question holds the catalogue of `ni_politics::drafting`: policies with their value today, institutions, bans, levies, benefits and limits, goods, industries, the largest companies, parties, average pay and GDP, with shares in percent and money in the currency of the state. The answer has one form per operation and names the words of the text each change comes from. `reader::interpret` drops a change whose quotation is not in the text, turns percent and money into the units of the simulation, refuses values out of range and checks every decision with a preview. What was refused goes back once with the reasons. The result: `title`, `explanation`, `ops`, `parts`, `described`, `unsupported[]`, `actions[]` (`{action, params, name, when, available, problem}`, as in `politics.plan`), `faults[]` (`{quote, why}`), `by` (provider or `rules`), `note` (why the model did not answer, or null). With no model, or when it fails, `politics.plan` reads the text.
+
+**Conversations.** The person gets a report (`dialogue::knowledge`): character, views, ties, secrets, the figures of the own country, and by position the budget, the post in the cabinet, the wars and agreements of the own state, the company, the stories in work, the promises the leader has made and the last lines of earlier conversations. The answer has the reply, the change of attitude, `commitments` (one form per action the person may agree to), `threat` and `leader_promised`. A commitment, a threat and a promise become entries in `pending` of the conversation and act after `people.confirm`; those the preview refuses come back in `refused[]` (`{summary, why}`). `politics.promise {person, ops}` records a promise to one person as a pledge with `who`; `politics.government` lists it, and a kept or broken one is remembered by that person (`data/politics/promises.json`). Sums in a conversation are in the currency of the player.
+
+**Papers.** An issue goes out in parts asked at the same time, the front page first; the player reads the plain version until a part arrives. The question adds the cause of the event, who the people are and a few figures of the country. An article is taken only when every figure and every name in it stands in its facts; otherwise the plain version stays and `unfounded` holds the first word without a source. An article written by a model has `written_by`; `note` of the issue is the reason of a failure.
+
+`cargo run --example voice laws|talks|press|cabinet [case]` asks the configured provider the cases of `crates/ni-server/tests/voice` and judges the laws; `tests/content.rs` repeats recorded answers without a network.
 
 ## Lessons (`lesson.*`, `crates/ni-server/src/lesson`)
 

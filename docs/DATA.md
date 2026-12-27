@@ -148,6 +148,10 @@ Ready-made scenarios, one JSON file each; `index.json` gives their order in the 
 - `kind: "programme"` is a party programme: only laws, a demand the game does not understand is a warning, and the game offers to push it through parliament instead of decreeing it.
 - **Room for later features.** Lessons in economics need a narrator and tasks: they come as two new fields of a moment (`say`, `task`) in format 2, which this version refuses with a message instead of ignoring. Settings of ministers per field of government, once they exist as ordinary commands, become steps without any change here.
 
+## `data/llm/content.json`, `data/politics/promises.json`
+
+`content.json` holds the sizes of questions and answers when a language model reads laws, speaks for persons or writes papers: `law` (`letters`, `rounds` of asking, `answer` in tokens, `firms`, `quoted` share of words a quotation must have in the text, `stem` letters that make two words the same, `decisions` a law text may ask for), `talk`, `press`. `promises.json` holds how long a promise to a person waits, how many may wait at once and the weight of the memory. Every number has its mark under `sources`.
+
 ## `data/economy/exchanges.json`
 
 Built by `tools/build_exchanges.py` from the files that `tools/fetch_market.py` downloads into `data/raw/market`. For each start year (2000, 2008, 2014, 2022, 2027) and each state with a stock exchange:
