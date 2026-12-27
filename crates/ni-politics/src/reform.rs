@@ -227,9 +227,9 @@ pub fn brick(c: &Country, data: &GameData, x: &Crowd, op: &LawOp, age: Option<i3
             let (held, wait) = p.touched(who, *share, *months);
             let r = prison_rules(data);
             let gone: f64 = held.iter().chain(&wait).sum();
-            let more = c.society.crime * (r.spared(p.dangerous(r)) - r.spared(p.dangerous(r) - r.risky(&held, &wait))).exp_m1();
+            let more = c.society.crime * r.jump(p, who, *share, *months).exp_m1();
             out.add("crime", more);
-            out.yearly = (1.0 - r.fixed) * p.price * gone * 1e-5 * x.gdp;
+            out.yearly = r.keep * gone * 1e-5 * x.gdp;
             let (fear, glad) = r.feeling(p, more, &held);
             for k in 0..10 { out.mood[k] = fear * r.fear_groups[k] + glad * r.glad_groups[k]; }
         },

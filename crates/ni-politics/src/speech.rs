@@ -378,6 +378,10 @@ impl Ear<'_> {
         let compared = cl.is("wiecej niz|ponad|powyz|mniej niz|poniz|dluz|krotsz|more than|less than|over$|above|below|longer|under$") && !cl.nums.is_empty();
         if compared && self.matter(&cl.ws, "ban").is_none() && self.matter(&cl.ws, "limit").is_some() { return None; }
         let hard = if cl.is(HARDBAN) || allow { 9 } else { 0 };
+        if cl.is("depenaliz|dekryminal|decriminal") && (cl.is("narkotyk|drugs$") || self.good(&cl.ws).is_some_and(|g| crate::reform::ILLICIT.contains(&g.1.as_str()))) {
+            let now = self.co().policy(self.data.find_policy("drug_policy")?);
+            return Some((30, vec![LawOp::SetPolicy { policy: "drug_policy".into(), value: now * (1.0 - prison_rules(self.data).possession) }]));
+        }
         if cl.is("narkotyk|drugs$") && !cl.is("heroin|kokain|cocaine|marihuan|marijuana|cannabis") { return Some((14, ["opiates", "cocaine", "synthetic_drugs"].map(|g| make(g.into(), String::new())).to_vec())); }
         match (self.matter(&cl.ws, "ban"), self.good(&cl.ws)) {
             (Some((n, m)), g) if g.as_ref().is_none_or(|g| n + 4 >= g.0) => Some((n + 5 + hard, vec![make(m.id.clone(), if matches!(m.id.as_str(), "dress" | "other_faith") { self.label(cl) } else { String::new() })])),

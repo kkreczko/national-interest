@@ -21,12 +21,35 @@ pub struct PrisonRules {
     pub caught: f64,
     pub watched: f64,
     pub again: [f64;3],
+    pub again_by: [f64;4],
+    pub again_steps: [f64;3],
+    pub again_served: [f64;4],
+    pub court_brought: f64,
+    pub court_pending: f64,
+    pub court_money: f64,
+    pub court_service: f64,
+    pub court_bound: [f64;2],
+    pub remand_backlog: f64,
+    pub deaths: f64,
+    pub deaths_crowded: f64,
+    pub deaths_bound: [f64;2],
+    pub ruling_crowd: f64,
+    pub ruling_law: f64,
+    pub ruling_months: f64,
+    pub ruling_pause: i32,
+    pub ruling_pay: f64,
+    pub ruling_cut: f64,
+    pub ruling_build: f64,
+    pub ruling_trust: f64,
+    pub work_worth: f64,
+    pub possession: f64,
+    pub agenda_spare: f64,
     pub again_bound: [f64;2],
     pub jobs: f64,
     pub jobs_bound: [f64;2],
     pub severity: f64,
     pub crime_bound: [f64;2],
-    pub usual: [f64;9],
+    pub usual: BTreeMap<String, f64>,
     pub solved_money: f64,
     pub solved_floor: f64,
     pub solved_service: f64,
@@ -45,7 +68,10 @@ pub struct PrisonRules {
     pub ratio_drugs: [f64;2],
     pub failing_below: f64,
     pub failing_months: f64,
-    pub fixed: f64,
+    pub staff_pay: f64,
+    pub keep: f64,
+    pub crew_pace: f64,
+    pub crew_push: f64,
     pub place_price: f64,
     pub budget_cap: [f64;2],
     pub build_year: f64,
@@ -90,6 +116,7 @@ pub struct PrisonRules {
     pub news_riot: [f64;2],
     pub news_crowded: [f64;3],
     pub news_boom: [f64;3],
+    pub news_ruling: f64,
 }
 pub fn prison_rules(d: &GameData) -> &'static PrisonRules {
     d.table(|d| {
@@ -103,7 +130,18 @@ impl PrisonRules {
     pub fn feeling(&self, x: &Prisons, more: f64, freed: &[f64; 5]) -> (f64, f64) {
         (-(self.fear_crime * more + self.fear_violent * freed[0] / x.held[0].max(1e-9)).min(self.fear_most), if x.held[POLITICAL] > self.glad_from { self.glad * freed[POLITICAL] / x.held[POLITICAL] } else { 0.0 })
     }
-    pub fn risky(&self, held: &[f64; 5], wait: &[f64; 5]) -> f64 { (0..5).map(|k| (held[k] + wait[k]) * self.harm[k]).sum() }
+    pub fn jump(&self, x: &Prisons, who: &str, share: f64, months: i32) -> f64 {
+        let stays = |x: &Prisons, k: usize| x.wait[k] + x.held[k] * if k == POLITICAL { 1.0 } else { 1.0 - 1.0 / x.term[k].max(1.0) };
+        let mut after = x.clone();
+        after.free(self, who, share, months, Date(0));
+        let less: f64 = (0..5).map(|k| (stays(x, k) - stays(&after, k) - if k == POLITICAL { 0.0 } else { (after.out[k] - x.out[k]) * x.returning(self, k) }) * self.harm[k]).sum();
+        self.spared(x.dangerous(self)) - self.spared((x.dangerous(self) - less.max(0.0)).max(0.0))
+    }
+    pub fn served(&self, term: f64) -> f64 {
+        let past = |m: f64| (-m / term.max(0.1)).exp();
+        let edges = [1.0, past(self.again_steps[0]), past(self.again_steps[1]), past(self.again_steps[2]), 0.0];
+        (0..4).map(|i| self.again_served[i] * (edges[i] - edges[i + 1])).sum()
+    }
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -117,6 +155,16 @@ pub struct Prisons {
     pub term0: [f64; 5],
     pub stay: f64,
     pub loose: f64,
+    pub out: [f64; 4],
+    pub crew: f64,
+    pub queue: f64,
+    pub judged: f64,
+    pub cramped: f64,
+    pub ruling: Option<Date>,
+    pub rulings: u32,
+    pub redress: f64,
+    pub died: f64,
+    pub filled: Vec<String>,
     pub room: f64,
     pub price: f64,
     pub bite: f64,
@@ -139,12 +187,19 @@ impl Prisons {
     pub fn remand(&self) -> f64 { self.wait.iter().sum() }
     pub fn crowd(&self) -> f64 { if self.room > 1e-9 { self.total() / self.room } else { 0.0 } }
     pub fn tension(&self, r: &PrisonRules) -> f64 { r.crowding_push[0] * (self.crowd() - 1.0).max(0.0) + r.crowding_push[1] * (self.crowd() - self.at("crowd").max(1.0)).max(0.0) }
+    pub fn needless(&self, crime: f64) -> f64 { if crime < self.at("crime") { (self.total() / self.at("total").max(1e-9)).max(1.0).ln() } else { 0.0 } }
     pub fn at(&self, k: &str) -> f64 { self.start.get(k).copied().unwrap_or(0.0) }
+    pub fn cost(&self, r: &PrisonRules) -> f64 { (r.staff_pay * self.crew + r.keep * self.total()) * 1e-5 }
+    pub fn crew_needed(&self) -> f64 { self.at("crew") * self.room / self.at("room").max(1e-9) }
+    pub fn short_of_staff(&self) -> f64 { (1.0 - self.crew / self.crew_needed().max(1e-9)).clamp(0.0, 1.0) }
+    pub fn backlog(&self) -> f64 { self.queue / self.judged.max(1e-9) }
+    pub fn returning(&self, r: &PrisonRules, k: usize) -> f64 { r.caught * r.again_by[k] * r.served(self.term[k]) / r.served(self.term0[k]).max(1e-9) }
     pub fn dangerous(&self, r: &PrisonRules) -> f64 { (0..5).map(|k| self.cause(k) * r.harm[k]).sum() }
     pub fn blend(&mut self, o: &Prisons, k: f64) {
         let mix = |x: &mut f64, y: f64| *x += (y - *x) * k;
         for (x, y) in [(&mut self.held, &o.held), (&mut self.wait, &o.wait), (&mut self.term, &o.term), (&mut self.first, &o.first), (&mut self.term0, &o.term0)] { for (x, y) in x.iter_mut().zip(y) { mix(x, *y); } }
-        for (x, y) in [(&mut self.stay, o.stay), (&mut self.loose, o.loose), (&mut self.room, o.room), (&mut self.price, o.price), (&mut self.bite, o.bite), (&mut self.strain, o.strain), (&mut self.entered, o.entered), (&mut self.left, o.left), (&mut self.back, o.back)] { mix(x, y); }
+        for (x, y) in [(&mut self.stay, o.stay), (&mut self.loose, o.loose), (&mut self.crew, o.crew), (&mut self.queue, o.queue), (&mut self.judged, o.judged), (&mut self.cramped, o.cramped), (&mut self.redress, o.redress), (&mut self.died, o.died), (&mut self.room, o.room), (&mut self.price, o.price), (&mut self.bite, o.bite), (&mut self.strain, o.strain), (&mut self.entered, o.entered), (&mut self.left, o.left), (&mut self.back, o.back)] { mix(x, y); }
+        for (x, y) in self.out.iter_mut().zip(&o.out) { mix(x, *y); }
         for (key, x) in &mut self.start { if let Some(y) = o.start.get(key) { mix(x, *y); } }
     }
     fn below(&self, k: usize, months: f64) -> f64 { let x = months / self.term[k].max(0.1); 1.0 - (-x).exp() * (1.0 + x) }
@@ -163,7 +218,7 @@ impl Prisons {
             if months > 0 && k != POLITICAL && self.held[k] - held[k] > 1e-9 { let t = self.term[k].max(0.1); let x = months as f64 / t; self.term[k] = (t * (1.0 - share.clamp(0.0, 1.0) * (1.0 - (-x).exp() * (1.0 + x + 0.5 * x * x))) * self.held[k] / (self.held[k] - held[k])).clamp(t, r.longest_mean * t); }
             self.held[k] -= held[k];
             self.wait[k] -= wait[k];
-            if k != POLITICAL { self.loose += gone; }
+            if k != POLITICAL { self.loose += gone; self.out[k] += gone; }
             out += gone;
         }
         if out > 1e-9 { self.freed = out; self.amnesty = Some(now); }
