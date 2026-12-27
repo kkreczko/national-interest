@@ -4,7 +4,7 @@ func title() -> String:
 	return Kit.t("panel.society")
 
 func tabs() -> Array:
-	return ["opinion", "groups", "services", "population", "faith", "health", "justice", "generations"]
+	return ["opinion", "groups", "services", "population", "faith", "health", "hospitals", "justice", "generations"]
 
 func fill(t: String) -> void:
 	match t:
@@ -14,6 +14,7 @@ func fill(t: String) -> void:
 		"services": add(Institutions.new())
 		"faith": await _faith()
 		"health": await _health()
+		"hospitals": await _hospitals()
 		"justice": await _justice()
 		"generations": await _generations()
 
@@ -361,6 +362,59 @@ func _burden(b: Dictionary) -> void:
 		for m in (["strengthen", "weaken", "fund", "leave"] if bool(p.member) else ["join"]):
 			acts.add_child(Panels.act("society.health_pact", {"method": m, "budget": 0.0004} if m == "fund" else {"method": m}, Kit.t("choice.health_pact.method." + m)))
 		add(acts)
+
+func _hospitals() -> void:
+	var s: Variant = await get_data("society.hospitals")
+	if s == null:
+		return
+	var one := func(x: Variant) -> String: return I18n.num(float(x), 1)
+	add(Kit.flow([
+		Kit.stat(Kit.t("ui.hospitals.load"), _pct(s.load), Look.score(4.0 * (0.95 - float(s.load))), "", "hospital_load"),
+		Kit.stat(Kit.t("ui.hospitals.wait"), Kit.t("ui.hospitals.weeks", {"n": one.call(s.wait)}), Look.score(float(s.wait_start) / maxf(float(s.wait), 0.1) - 1.0), "", "hospital_wait"),
+		Kit.stat(Kit.t("ui.hospitals.queue"), _people(s.queue), Look.TEXT, "", "hospital_wait"),
+		Kit.stat(Kit.t("ui.hospitals.avoidable"), I18n.num(float(s.avoidable_per_100k), 0), Look.score(1.0 - float(s.avoidable_per_100k) / maxf(float(s.avoidable_per_100k_start), 1.0)), "", "avoidable_deaths"),
+		Kit.stat(Kit.t("ui.hospitals.beds"), one.call(s.beds_per_1000), Look.TEXT, "", "hospital_load"),
+		Kit.stat(Kit.t("ui.hospitals.minutes"), Kit.t("ui.hospitals.min", {"n": I18n.num(float(s.minutes), 0)}), Look.TEXT, "", "rescue_minutes"),
+		Kit.stat(Kit.t("ui.hospitals.medicines"), _pct(s.medicines), Look.score(4.0 * (float(s.medicines) - 0.95)), "", "medicine_supply"),
+		Kit.stat(Kit.t("ui.hospitals.private"), _pct(s["private"]), Look.TEXT, "", "private_care"),
+	], 26))
+	add(Kit.dim(Kit.t("ui.hospitals.start", {"beds": one.call(s.beds_per_1000_start), "wait": one.call(s.wait_start), "lost": I18n.num(float(s.avoidable_per_100k_start), 0)}), 14))
+	if float(s.strike) > 0.0:
+		add(Kit.para(Kit.t("ui.hospitals.strike", {"n": _pct(s.strike)}), 15, Look.RED))
+	section(Kit.t("ui.hospitals.staff"))
+	var staff: Array = []
+	for x in s.staff:
+		staff.append([Kit.term(Kit.t("ui.hospitals.kind." + str(x.kind)), "medical_staff"), Kit.number(one.call(x.per_1000), Look.TEXT, 14), Kit.number(one.call(x.per_1000_start), Look.TEXT_DIM, 14), Kit.number(_pct(maxf(float(x.vacant), 0.0)), Look.TEXT, 14), Kit.number(I18n.num(float(x["new"]), 0), Look.TEXT, 14), Kit.number(I18n.num(float(x.left), 0), Look.TEXT, 14), Kit.number(I18n.num(float(x.came), 0), Look.TEXT, 14)])
+	add(Kit.table(["", Kit.t("ui.hospitals.head.per"), Kit.t("ui.hospitals.head.start"), Kit.t("ui.hospitals.head.vacant"), Kit.t("ui.hospitals.head.new"), Kit.t("ui.hospitals.head.left"), Kit.t("ui.hospitals.head.came")], staff, [1.3, 0.8, 0.9, 0.9, 0.9, 1.0, 1.1]))
+	add(Kit.meter(Kit.t("ui.hospitals.pay"), clampf(float(s.pay) / maxf(float(s.pay_expected), 0.01), 0.0, 1.0), Look.BLUE))
+	add(Kit.meter(Kit.t("ui.hospitals.anger"), s.anger, Look.RED))
+	if not s.gone_to.is_empty() and float(s.staff[0].left) >= 1.0:
+		var to := Kit.flow([Kit.dim(Kit.t("ui.hospitals.gone_to"), 14)], 8)
+		for x in s.gone_to:
+			to.add_child(Kit.dim("%s %s" % [Game.country_name(int(x.country)), I18n.num(float(x.people), 0)], 14))
+		add(to)
+	section(Kit.t("ui.hospitals.causes"))
+	add(Kit.dim(Kit.t("ui.hospitals.causes.about"), 14))
+	var causes: Array = s.causes.duplicate()
+	causes.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x.per_100k) > float(y.per_100k))
+	for x in causes:
+		add(Kit.row([Kit.wide(Kit.term(Kit.t("cause_of_death." + str(x.cause)), "death_cause." + str(x.cause)), 1.6), Kit.bar(float(x.per_100k) / maxf(float(causes[0].per_100k), 0.1), Look.RED), Kit.fixed(Kit.number(one.call(x.per_100k), Look.TEXT, 14), 60)]))
+	section(Kit.t("ui.hospitals.regions"))
+	var regions: Array = s.regions.duplicate()
+	regions.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x.load) > float(y.load))
+	var rows: Array = []
+	for x in regions.slice(0, 40):
+		rows.append([Kit.entity("region:%d" % int(x.id), str(x.name)), Kit.number(one.call(x.beds), Look.TEXT, 14), Kit.number(_pct(x.load), Look.score(4.0 * (0.95 - float(x.load))), 14), Kit.number(one.call(x.wait), Look.TEXT, 14), Kit.number(Kit.t("ui.hospitals.min", {"n": I18n.num(float(x.minutes), 0)}), Look.TEXT, 14), Kit.number(I18n.num(float(x.avoidable_per_100k), 0), Look.TEXT, 14), Panels.act("economy.project", {"region": int(x.id), "kind": "hospital", "size": 800}, Kit.t("ui.hospitals.build")) if Game.can_act() else Kit.text("")])
+	add(Kit.table([Kit.t("ui.hospitals.head.region"), Kit.t("ui.hospitals.head.beds"), Kit.t("ui.hospitals.head.load"), Kit.t("ui.hospitals.head.wait"), Kit.t("ui.hospitals.head.minutes"), Kit.t("ui.hospitals.head.lost"), ""], rows, [1.5, 0.7, 0.8, 0.8, 0.8, 1.0, 1.1]))
+	section(Kit.t("ui.hospitals.access"))
+	add(Kit.dim(Kit.t("ui.hospitals.access.about"), 14))
+	var folk: Array = []
+	for x in s.groups:
+		folk.append([Kit.text(str(x.name), 15), Kit.number(_pct(x.insured), Look.TEXT, 14), Kit.number(_pct(x.pays), Look.TEXT, 14), Kit.number(_pct(x.without), Look.score(-3.0 * float(x.without)), 14)])
+	add(Kit.table(["", Kit.t("ui.hospitals.head.insured"), Kit.t("ui.hospitals.head.pays"), Kit.t("ui.hospitals.head.without")], folk, [1.6, 0.8, 0.8, 0.9]))
+	if Game.can_act():
+		section(Kit.t("ui.hospitals.act"))
+		add(Kit.flow([Panels.act("society.health_care", {"pay": minf(float(s.tools.pay) + 0.2, 1.0)}, Kit.t("param.society.health_care.pay") + " +"), Panels.act("society.health_care", {"training": minf(float(s.tools.training) + 0.2, 1.0)}, Kit.t("param.society.health_care.training") + " +")], 6))
 
 func _justice() -> void:
 	var s: Variant = await get_data("society.prisons")
