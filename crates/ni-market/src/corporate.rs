@@ -42,6 +42,14 @@ fn fits(c: &Country, v: f64) -> bool {
     let (now, then) = (c.market.abroad[2], c.market.abroad[2] + v);
     then.abs() <= ROOM * c.econ.m.gdp || then.abs() < now.abs()
 }
+fn takes(c: &Country) -> f64 { ((ROOM * c.econ.m.gdp + c.market.abroad[2]) / c.econ.m.fx.max(1e-12)).max(0.0) }
+fn home(e: &EntityRef) -> Option<CountryId> { match e { EntityRef::Firm(f) => Some(f.country()), EntityRef::Country(k) => Some(*k), _ => None } }
+fn returns(outs: &mut [Out], w: &mut World, from: CountryId, to: Remit, usd: f64) {
+    let k = match to { Remit::Firm(f) => f.country(), Remit::Country(k) | Remit::People(k) => k };
+    let c = w.country_mut(k);
+    c.market.abroad[2] -= usd * c.econ.m.fx;
+    outs[from.i()].remit.push((to, usd));
+}
 
 pub fn bills(w: &mut World, list: Vec<(usize, f64)>) {
     let origins = w.market.origins.clone();
@@ -61,6 +69,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx, outs: &mut [Out]) {
     let pull: Vec<f64> = origins.iter().map(|o| shares::weight(st, ctx.data, w.country(*o))).collect();
     let mut due = vec![];
     let kin = std::mem::take(&mut w.market.kin);
+    let mut room: Vec<f64> = w.countries.iter().map(takes).collect();
     for n in 0..w.countries.len() {
         if !w.countries[n].alive() { continue; }
         let to = w.countries[n].id;
@@ -72,9 +81,12 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx, outs: &mut [Out]) {
         rate(c);
         let date = outs[n].date;
         c.market.offers.retain(|o| date.months_since(o.3) < KEPT);
-        due.extend(debut(c, ctx.data, &away, &kin, &mut outs[n]));
+        let (bills, sent) = debut(c, ctx.data, &away, &kin, &room, &mut outs[n]);
+        due.extend(bills);
         due.extend(raise(c, &mut outs[n]));
         c.market.abroad[2] += c.econ.ledger.balance(c.econ.fx_dealer) - before;
+        if let Some((f, usd)) = sent { returns(outs, w, to, Remit::Firm(f), usd); room[f.country().i()] = takes(w.country(f.country())); }
+        room[n] = takes(&w.countries[n]);
     }
     w.market.kin = kin;
     due.extend(bids(st, w, outs));
@@ -95,14 +107,14 @@ fn rate(c: &mut Country) {
 
 fn whim(f: &Firm, year: i32) -> f64 { (ni_core::rng::mix(f.id.0 as u64 ^ 0x51ab ^ ((year + (f.id.0 % 5) as i32) / 5) as u64 * 0x9e3779b9) >> 11) as f64 / (1u64 << 53) as f64 }
 
-fn debut(c: &mut Country, d: &GameData, away: &[f64], kin: &setup::Kin, out: &mut Out) -> Vec<(usize, f64)> {
+fn debut(c: &mut Country, d: &GameData, away: &[f64], kin: &setup::Kin, room: &[f64], out: &mut Out) -> (Vec<(usize, f64)>, Option<(FirmId, f64)>) {
     let warm = belief::shift(c);
     let m = &c.market;
     let sum = |f: &dyn Fn(&Listing, &Firm) -> f64| m.list.iter().map(|l| f(l, &c.firms[l.firm as usize])).sum::<f64>();
     let (sales, profit) = (sum(&|_, f| f.revenue_y).max(1e-9), sum(&|_, f| f.profit_y.max(0.0)).max(1e-9));
     let (heavy, flows) = if m.list.is_empty() { (0.9, 0.45) } else { ((sum(&|l, _| l.capital) / sales).clamp(0.2, 4.0), (sum(&|l, _| l.flow) / profit).clamp(0.1, 1.0)) };
     let typical = if m.list.is_empty() { 0.002 * c.econ.m.gdp } else { sales / m.list.len() as f64 };
-    let mut best: Option<(f64, usize)> = None;
+    let mut ready: Vec<(f64, usize)> = vec![];
     for f in c.firms.iter().filter(|f| !f.bankrupt && matches!(f.ownership, Ownership::Private | Ownership::Foreign) && f.profit_y > 0.0 && d.industries[f.industry.i()].sector != "public" && f.profit_hist.len() >= 24) {
         if f.ownership == Ownership::Foreign && !f.owners.iter().any(|o| matches!(o.0, EntityRef::Firm(_)) && o.1 > 0.5) { continue; }
         if c.market.at(f.id.idx()).is_some() || c.market.offers.iter().any(|o| o.0 == f.id) { continue; }
@@ -110,28 +122,44 @@ fn debut(c: &mut Country, d: &GameData, away: &[f64], kin: &setup::Kin, out: &mu
         let hungry = (f.debt / (heavy * f.revenue_y).max(1e-9)).clamp(0.0, 1.0);
         let far = if f.ownership == Ownership::Foreign { 0.15 } else { 0.0 };
         let gain = warm + m.mind.lean + PRIVATE + 0.08 * size.min(1.5) + 0.3 * hungry - COST - far - 0.7 * whim(f, out.date.year());
-        if gain > 0.0 && best.is_none_or(|b| gain > b.0) { best = Some((gain, f.id.idx())); }
+        if gain > 0.0 { ready.push((gain, f.id.idx())); }
     }
-    let Some((_, n)) = best else { return vec![] };
-    let home = shares::holders(c, out.date.year());
-    let f = &mut c.firms[n];
-    let mut l = Listing { firm: n as u32, since: out.date, moved: out.date, capital: heavy * f.revenue_y, flow: flows * f.profit_y, var: 0.0025, last: f.revenue_y, rating: 0.5, ..Default::default() };
+    ready.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    for (_, n) in ready {
+        let (mut l, parent) = fresh_line(c, kin, n, heavy, flows, out.date);
+        let sold = match parent {
+            Some(p) if p.country() != c.id => {
+                let fx = c.econ.m.fx.max(1e-12);
+                let most = (ROOM * c.econ.m.gdp - c.market.abroad[2]).min(room[p.country().i()] * fx);
+                (most / (l.fair * warm.exp() * (1.0 - FRESH)).max(1e-9)).min(SPIN)
+            }
+            Some(_) => SPIN,
+            None => SOLD,
+        };
+        if sold >= 0.15 { return list(c, n, &mut l, parent, sold, warm, away, out); }
+    }
+    (vec![], None)
+}
+
+fn fresh_line(c: &Country, kin: &setup::Kin, n: usize, heavy: f64, flows: f64, date: Date) -> (Listing, Option<FirmId>) {
+    let f = &c.firms[n];
+    let mut l = Listing { firm: n as u32, since: date, moved: date, capital: heavy * f.revenue_y, flow: flows * f.profit_y, var: 0.0025, last: f.revenue_y, rating: 0.5, ..Default::default() };
     l.kin = setup::near(kin, f.id);
     l.earn = f.profit_y - crate::month::WEAR * l.capital + l.kin;
     l.dividend = 0.5 * l.flow;
     let parent = f.owners.iter().find_map(|o| if let EntityRef::Firm(x) = o.0 && o.1 > 0.5 { Some(x) } else { None });
     l.fair = belief::fair(c, &l, &c.firms[n]);
-    let sold = match parent {
-        Some(p) if p.country() != c.id => ((ROOM * c.econ.m.gdp - c.market.abroad[2]) / (l.fair * warm.exp() * (1.0 - FRESH)).max(1e-9)).min(SPIN),
-        Some(_) => SPIN,
-        None => SOLD,
-    };
-    if sold < 0.15 { return vec![]; }
+    (l, parent)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn list(c: &mut Country, n: usize, l: &mut Listing, parent: Option<FirmId>, sold: f64, warm: f64, away: &[f64], out: &mut Out) -> (Vec<(usize, f64)>, Option<(FirmId, f64)>) {
+    let home = shares::holders(c, out.date.year());
     let f = &mut c.firms[n];
     let held = shares::blocks(f);
     let keep = held.min(1.0 - sold);
     if held > keep { for o in &mut f.owners { o.1 *= keep / held; } }
-    shares::open_line(&mut l, &home, away, sold.min(1.0 - keep));
+    shares::open_line(l, &home, away, sold.min(1.0 - keep));
     let (home, away) = (l.own, l.abroad.clone());
     let left = (1.0 - keep - sold).max(0.0);
     l.own[0] += left;
@@ -146,9 +174,10 @@ fn debut(c: &mut Country, d: &GameData, away: &[f64], kin: &setup::Kin, out: &mu
     let mut till = Till { ledger: &mut econ.ledger, books: &market.books, dealer: econ.fx_dealer, fx: econ.m.fx.max(1e-12), bills: vec![] };
     let got = till.collect(&home, &away, value * 0.92, hub);
     let due = till.bills;
+    let mut sent = None;
     let fresh = econ.ledger.pay(hub, f.acc, got * FRESH, Flow::AssetSale);
     match parent.filter(|p| p.country() != c.id || !firms[p.idx()].bankrupt) {
-        Some(p) if p.country() != c.id => { let q = econ.ledger.pay(hub, econ.fx_dealer, got - fresh, Flow::AssetSale); out.remit.push((Remit::Firm(p), q / econ.m.fx.max(1e-12))); }
+        Some(p) if p.country() != c.id => { let q = econ.ledger.pay(hub, econ.fx_dealer, got - fresh, Flow::AssetSale); sent = Some((p, q / econ.m.fx.max(1e-12))); }
         Some(p) => {
             let x = &mut firms[p.idx()];
             let q = econ.ledger.pay(hub, x.acc, got - fresh, Flow::AssetSale);
@@ -161,14 +190,14 @@ fn debut(c: &mut Country, d: &GameData, away: &[f64], kin: &setup::Kin, out: &mu
     let f = &mut firms[n];
     f.ownership = Ownership::Listed;
     setup::units(f, value);
-    setup::price(f, &mut l, value);
+    setup::price(f, l, value);
     market.month.ipos += 1.0;
     market.month.raised += got;
     let who = EntityRef::Firm(f.id);
     let big = (value / econ.m.gdp * 400.0).min(1.0);
     out.notes.push(note("cause.market.ipo", args! {"firm" => who}, Event::new("market.ipo", 18.0 + 22.0 * big).country(c.id).entity(who).args(args! {"firm" => who, "value" => value.round(), "raised" => got.round()})));
-    market.add(l);
-    due
+    market.add(l.clone());
+    (due, sent)
 }
 
 fn place(econ: &mut Econ, books: &[Book; BOOKS], hub: Option<Acc>, f: &mut Firm, l: &mut Listing, q: f64, due: &mut Vec<(usize, f64)>) -> f64 {
@@ -242,6 +271,9 @@ fn bids(st: &Stat, w: &mut World, outs: &mut [Out]) -> Vec<(usize, f64)> {
     for p in prey {
         let to = p.firm.country();
         if busy.contains(&to) { continue; }
+        let rate = w.country(to).econ.m.fx;
+        let f = w.firm(p.firm);
+        if f.owners.iter().any(|(e, s)| home(e).is_some_and(|k| k != to && !fits(w.country(k), -p.price * s * w.country(k).econ.m.fx))) { continue; }
         let open = w.country(to).policies[st.p.foreign_ownership];
         let mut best: Option<(f64, FirmId)> = None;
         for c in w.countries.iter().filter(|c| c.alive()) {
@@ -249,7 +281,7 @@ fn bids(st: &Stat, w: &mut World, outs: &mut [Out]) -> Vec<(usize, f64)> {
             let fx = c.econ.m.fx.max(1e-12);
             for l in &c.market.list {
                 let f = &c.firms[l.firm as usize];
-                if c.id != to && (!fits(c, p.price * fx) || !fits(w.country(to), -p.price * w.country(to).econ.m.fx)) { continue; }
+                if c.id != to && (!fits(c, p.price * fx) || !fits(w.country(to), -p.price * rate)) { continue; }
                 if f.bankrupt || f.id == p.firm || f.industry != p.industry || date.months_since(l.moved) < 24 { continue; }
                 let cap = l.last / fx;
                 if cap < 1.6 * p.price || (f.debt / fx + p.price) > 0.75 * l.capital / fx + 0.25 * cap || l.rating < 0.35 { continue; }
@@ -292,12 +324,13 @@ fn merge(w: &mut World, by: FirmId, p: &Prey, outs: &mut [Out]) -> Vec<(usize, f
     due.extend(till.bills);
     let owners = std::mem::take(&mut firms[p.firm.idx()].owners);
     let mut fills = vec![];
+    let mut sent = vec![];
     for (e, s) in &owners {
         match e {
             EntityRef::Firm(o) if o.country() == to => { let a = firms[o.idx()].acc; econ.ledger.pay(hub, a, paid * s, Flow::AssetSale); }
-            EntityRef::Firm(o) => { let q = econ.ledger.pay(hub, econ.fx_dealer, paid * s, Flow::AssetSale); outs[to.i()].remit.push((Remit::Firm(*o), q / econ.m.fx.max(1e-12))); }
+            EntityRef::Firm(o) => { let q = econ.ledger.pay(hub, econ.fx_dealer, paid * s, Flow::AssetSale); sent.push((Remit::Firm(*o), q / econ.m.fx.max(1e-12))); }
             EntityRef::Country(k) if *k == to => { let q = econ.ledger.pay(hub, econ.gov, paid * s, Flow::AssetSale); econ.x.month_budget.push(("shares".into(), q)); }
-            EntityRef::Country(k) => { let q = econ.ledger.pay(hub, econ.fx_dealer, paid * s, Flow::AssetSale); outs[to.i()].remit.push((Remit::Country(*k), q / econ.m.fx.max(1e-12))); }
+            EntityRef::Country(k) => { let q = econ.ledger.pay(hub, econ.fx_dealer, paid * s, Flow::AssetSale); sent.push((Remit::Country(*k), q / econ.m.fx.max(1e-12))); }
             EntityRef::Person(_) => fills.push(Fill { who: *e, firm: p.firm, share: -s, money: paid * s, inside: false, done: true }),
             _ => {}
         }
@@ -324,5 +357,6 @@ fn merge(w: &mut World, by: FirmId, p: &Prey, outs: &mut [Out]) -> Vec<(usize, f
     x.impacts = impacts;
     outs[to.i()].notes.push(x);
     w.market.fills.extend(fills);
+    for (who, usd) in sent { returns(outs, w, to, who, usd); }
     due
 }
