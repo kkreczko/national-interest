@@ -20,6 +20,7 @@ static func show(v: float, unit: String, money: Dictionary, sign := false) -> St
 		"gain": return Kit.signed(v, false) + " " + Kit.t("cards.per_month")
 		"number", "people1", "score": out = I18n.num(v, 0 if unit != "people1" else 1)
 		"number1": out = I18n.num(v, 1)
+		"number2": out = I18n.num(v, 2)
 		"people":
 			if absf(v) >= 1000.0:
 				out = I18n.num(v / 1000.0, 1) + " " + Kit.t("unit.million")
