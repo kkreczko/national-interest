@@ -78,6 +78,10 @@ The tab "population" of the society panel (`ui/panels/society.gd`, texts in `cli
 - Every way of ending a turn goes through `Game.open_panel.emit("end_turn", {})`. A single matter opens with `Game.open_panel.emit("inbox", {"call": id})`.
 - Sound: a matter that has just come plays `matter.<class>`. Texts: `i18n/{pl,en}/inbox.json`.
 
+## The majority
+
+`Majority` (`ui/panels/majority.gd`, the tab `majority` of the cabinet) draws `politics.tenure`: what each partner weighs, how the chamber would vote on the government today, a majority that could do without it, the rules of this constitution, and past votes. A player whose party is out of power sees the same tab from the other side: the weight of the opposition, the motion, talks with other parties, a rally.
+
 ## Crisis staff and rollouts
 
 - `ui/crisis/view.gd`: the full-screen situation room. It is opened by `Game.open_panel.emit("crisis", {})` and from the inbox. It asks only for `crisis.current` and redraws the whole state after every action.
