@@ -136,6 +136,7 @@ impl Engine {
         if self.world.date.month() == 12 { for s in &self.systems { s.year(&mut self.world, &ctx); } }
         if self.paranoid { self.check().unwrap_or_else(|e| panic!("{e}")); }
         for c in &mut self.world.countries { c.econ.ledger.close_month(); c.explain.close_month(); }
+        self.world.minds.lapse();
         self.record_history();
         self.world.week = 0;
         self.world.date = self.world.date.plus(1);

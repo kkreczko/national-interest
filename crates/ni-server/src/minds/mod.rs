@@ -2,6 +2,7 @@ mod ahead;
 mod bank;
 mod cabinet;
 pub mod cost;
+mod firm;
 mod state;
 pub mod view;
 
@@ -16,7 +17,7 @@ pub struct Seat { pub country: CountryId, pub kind: MindKind, pub field: String,
 
 pub struct Question { pub seat: Seat, pub actor: EntityRef, pub options: Vec<Candidate>, pub ask: Ask }
 
-pub fn task(k: MindKind) -> Task { match k { MindKind::State => Task::Nation, MindKind::Cabinet => Task::Cabinet, MindKind::Bank => Task::Bank } }
+pub fn task(k: MindKind) -> Task { match k { MindKind::State => Task::Nation, MindKind::Cabinet => Task::Cabinet, MindKind::Bank => Task::Bank, MindKind::Firm => Task::Firm } }
 
 const GOVERNOR: &str = "bank";
 
@@ -43,25 +44,27 @@ pub fn seats(e: &Engine, s: &MindSettings, extra: &[CountryId]) -> Vec<Seat> {
     let joint = |c: CountryId| s.asks(MindKind::Cabinet) && range.played.contains(&c) && cabinet::fields(w, c).contains(&GOVERNOR);
     if s.asks(MindKind::Cabinet) { for c in &range.played { out.extend(cabinet::fields(w, *c).into_iter().filter(|f| *f != GOVERNOR || !banks.contains(c)).map(|f| Seat { country: *c, kind: MindKind::Cabinet, field: f.into(), profile: None })); } }
     out.extend(banks.into_iter().map(|c| Seat { country: c, kind: MindKind::Bank, field: if joint(c) { GOVERNOR.into() } else { String::new() }, profile: None }));
+    if s.asks(MindKind::Firm) { out.extend(firm::seats(e, |c| range.covers(c) || range.played.contains(&c.id)).into_iter().map(|f| Seat { country: f.country(), kind: MindKind::Firm, field: EntityRef::Firm(f).to_string(), profile: None })); }
     out
 }
 
 pub fn due(e: &Engine, extra: &[CountryId]) -> Vec<Seat> {
     let (w, s) = (&e.world, &e.world.settings.minds);
     if !s.on && extra.is_empty() && w.countries.iter().all(|c| !matches!(c.controller, Controller::Llm { .. })) { return vec![]; }
-    let shift = |x: &Seat| FIELDS.iter().position(|f| f.0 == x.field).unwrap_or(0) as i32;
+    let shift = |x: &Seat| if let Some(f) = firm::of(x) { f.idx() as i32 } else { FIELDS.iter().position(|f| f.0 == x.field).unwrap_or(0) as i32 };
     seats(e, s, extra).into_iter().filter(|x| (w.date.0 + i32::from(x.country.0) + shift(x)) % s.every(&e.data, x.kind) == 0).collect()
 }
 
 pub fn question(e: &Engine, seat: &Seat) -> Option<Question> {
-    let (actor, options, request) = match seat.kind { MindKind::State => state::question(e, seat), MindKind::Cabinet => cabinet::question(e, seat), MindKind::Bank => bank::question(e, seat) }?;
+    let (actor, options, request) = match seat.kind { MindKind::State => state::question(e, seat), MindKind::Cabinet => cabinet::question(e, seat), MindKind::Bank => bank::question(e, seat), MindKind::Firm => firm::question(e, seat) }?;
     let ask = Ask { task: task(seat.kind), country: e.world.country(seat.country).iso3.clone(), field: seat.field.clone(), date: e.world.date.0, prefer: seat.profile.clone().filter(|p| !p.is_empty()), moves: options.iter().map(|o| (o.action.clone(), o.params.clone())).collect(), request };
     Some(Question { seat: seat.clone(), actor, options, ask })
 }
 
 fn holder(e: &Engine, seat: &Seat) -> EntityRef {
     let w = &e.world;
-    let person = match seat.kind { MindKind::State => None, MindKind::Cabinet => ni_cabinet::holder(w, seat.country, &seat.field), MindKind::Bank => ni_economy::money::governor(w, seat.country) };
+    if let Some(f) = firm::of(seat) { return firm::actor(w, f); }
+    let person = match seat.kind { MindKind::State | MindKind::Firm => None, MindKind::Cabinet => ni_cabinet::holder(w, seat.country, &seat.field), MindKind::Bank => ni_economy::money::governor(w, seat.country) };
     person.map_or(EntityRef::Country(seat.country), EntityRef::Person)
 }
 
@@ -86,7 +89,7 @@ fn read<'a>(q: &'a Question, r: &Reply, rules: &MindRules) -> Result<Vec<(&'a Ca
         let i = x["option"].as_u64().ok_or("a choice without a number")? as usize;
         let o = q.options.get(i).ok_or(format!("option {i} is not on the list"))?;
         let group = |o: &Candidate| if q.seat.kind != MindKind::Bank || bank::names_rate(&o.action) { q.seat.kind } else { MindKind::Cabinet };
-        if seen.contains(&i) || out.iter().filter(|x: &&(&Candidate, String)| group(x.0) == group(o)).count() >= rules.moves[&group(o)] { continue; }
+        if seen.contains(&i) || q.seat.kind == MindKind::Firm && out.iter().any(|x: &(&Candidate, String)| x.0.action == o.action) || out.iter().filter(|x: &&(&Candidate, String)| group(x.0) == group(o)).count() >= rules.moves[&group(o)] { continue; }
         seen.push(i);
         out.push((o, short(x["reason"].as_str().unwrap_or_default(), rules.words)));
     }
@@ -109,7 +112,7 @@ fn failure(x: &LlmError) -> (Decider, String) {
 pub fn settle(e: &mut Engine, q: &Question, got: &Result<Reply, LlmError>) -> Decider {
     let rules = MindRules::of(&e.data);
     let choice = |o: &Candidate, reason: String, refused: Option<String>| Choice { action: o.action.clone(), params: o.params.clone(), key: o.key.clone(), args: o.args.clone(), reason, refused };
-    let usual: Vec<Choice> = match q.seat.kind { MindKind::State => state::rules(e, q.seat.country), MindKind::Cabinet => cabinet::rules(e, &q.seat), MindKind::Bank => bank::rules(e, &q.seat) }.iter().map(|o| choice(o, String::new(), None)).collect();
+    let usual: Vec<Choice> = match q.seat.kind { MindKind::State => state::rules(e, q.seat.country), MindKind::Cabinet => cabinet::rules(e, &q.seat), MindKind::Bank => bank::rules(e, &q.seat), MindKind::Firm => firm::rules(e, &q.seat) }.iter().map(|o| choice(o, String::new(), None)).collect();
     let actor = holder(e, &q.seat);
     let mut d = Decision { id: 0, date: e.world.date, country: q.seat.country, actor, kind: q.seat.kind, field: q.seat.field.clone(), by: Decider::Model, note: String::new(), provider: String::new(), line: String::new(), chosen: usual.clone(), rules: usual };
     let picked = match got { Ok(r) => read(q, r, rules).map(|v| (v, r)).map_err(|x| (Decider::Invalid, x)), Err(x) => Err(failure(x)) };
@@ -120,7 +123,7 @@ pub fn settle(e: &mut Engine, q: &Question, got: &Result<Reply, LlmError>) -> De
             d.provider = r.provider.clone();
             d.line = short(r.json["strategy"].as_str().unwrap_or_default(), rules.words);
             d.chosen = picked.into_iter().map(|(o, why)| {
-                let refused = match q.seat.kind { MindKind::State => state::carry(e, q.seat.country, o, &why), MindKind::Cabinet => cabinet::carry(e, &q.seat, o, &why), MindKind::Bank => bank::carry(e, &q.seat, o, &why) }.err();
+                let refused = match q.seat.kind { MindKind::State => state::carry(e, q.seat.country, o, &why), MindKind::Cabinet => cabinet::carry(e, &q.seat, o, &why), MindKind::Bank => bank::carry(e, &q.seat, o, &why), MindKind::Firm => firm::check(e, &q.seat, o) }.err();
                 choice(o, why, refused)
             }).collect();
         }

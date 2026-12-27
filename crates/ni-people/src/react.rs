@@ -17,20 +17,24 @@ fn will(p: &Person, feel: f64) -> f64 {
     1.3 * (-feel).max(0.0) - 0.3 * p.traits.loyalty * if servant { 1.0 } else { 0.4 } - 0.35 * p.fear - 0.15 * (1.0 - p.traits.courage) - 0.6 * held
 }
 
-fn choose(w: &World, d: &GameData, p: &Person, g: &Gov, unit: f64) -> Option<(Act, f64)> {
-    if g.leader == Some(p.id) { return None; }
+const COMPANY: [Act; 3] = [Act::Lobby, Act::Finance, Act::Capital];
+
+fn choose(w: &World, d: &GameData, p: &Person, g: &Gov, unit: f64) -> Option<(Act, f64)> { best(moves(w, d, p, g, unit)) }
+fn best(list: Vec<(Act, f64)>) -> Option<(Act, f64)> { list.into_iter().fold(None, |b, x| if b.is_none_or(|b| x.1 > b.1) { Some(x) } else { b }) }
+fn moves(w: &World, d: &GameData, p: &Person, g: &Gov, unit: f64) -> Vec<(Act, f64)> {
+    let mut out = vec![];
+    if g.leader == Some(p.id) { return out; }
     let co = w.country(p.country);
     let feel = feeling_with(w, p, g);
     let t = &p.traits;
     let r = |x: Role| p.roles.contains(&x);
-    let mut best: Option<(Act, f64)> = None;
     let mut offer = |a: Act, u: f64| {
         let ready = p.last_act.as_ref().is_none_or(|(when, what)| { let m = w.date.months_since(*when); if what == a.id() { m >= a.rest_months() } else { m >= 2 } });
-        if u > 0.0 && ready && best.is_none_or(|b| u > b.1) { best = Some((a, u)); }
+        if u > 0.0 && ready { out.push((a, u)); }
     };
     if feel > 0.3 && p.influence > 0.35 { offer(Act::Support, (feel - 0.3) * (0.6 + 0.4 * t.loyalty)); }
     let x = will(p, feel);
-    if x <= 0.02 { return best; }
+    if x <= 0.02 { return out; }
     let rich = clamp01((p.wealth / unit / 300.0).max(1.0).log10() / 1.5);
     let free = co.policy(d.policy("assembly_rights"));
     if r(Role::Ceo) || r(Role::Owner) || r(Role::Banker) {
@@ -49,8 +53,23 @@ fn choose(w: &World, d: &GameData, p: &Person, g: &Gov, unit: f64) -> Option<(Ac
         let armed = if matches!(p.roles[0], Role::Officer | Role::Spy) { 1.0 } else { 0.6 };
         offer(Act::Conspire, x * armed * (0.5 + 1.1 * t.ambition) * (1.4 - t.loyalty) - 0.2 - 0.45 * co.politics.legitimacy * if co.politics.regime.democratic() { 1.0 } else { 0.6 });
     }
-    best
+    out
 }
+
+pub fn company(w: &World, d: &GameData, id: PersonId, firm: FirmId) -> (Vec<(&'static str, Option<E>)>, Option<&'static str>) {
+    let p = w.person(id);
+    if !p.active() || p.backbench || !w.country(p.country).full() || firm.country() != p.country || own_firm(w, id) != Some(firm) { return (vec![], None); }
+    let list = moves(w, d, p, &gov(w, p.country), income_unit(w, p.country));
+    let open = |a: Act| match a { Act::Finance => rival(w, p).map(Some), Act::Capital => shelter(w, d, p.country).map(|h| Some(E::Country(h))), _ => Some(None) };
+    let can: Vec<(&'static str, Option<E>)> = list.iter().filter(|x| COMPANY.contains(&x.0)).filter_map(|x| open(x.0).map(|to| (x.0.id(), to))).collect();
+    let usual = best(list).map(|x| x.0.id()).filter(|a| can.iter().any(|c| c.0 == *a));
+    (can, usual)
+}
+fn rival(w: &World, p: &Person) -> Option<E> {
+    let po = &w.country(p.country).politics;
+    (0..po.parties.len() as u8).filter(|i| !po.governing(*i) && !po.parties[*i as usize].banned && p.party != Some(*i)).min_by(|a, b| view_distance(&po.parties[*a as usize].views, &p.views).total_cmp(&view_distance(&po.parties[*b as usize].views, &p.views))).map(|i| E::Party(p.country, i))
+}
+fn shelter(w: &World, d: &GameData, c: CountryId) -> Option<CountryId> { HAVENS.iter().filter_map(|k| d.find_country(k)).find(|h| *h != c && w.diplomacy.score(c, *h) > -60.0) }
 
 fn knows_dirt(w: &World, p: &Person) -> Option<(PersonId, usize)> {
     let me = E::Person(p.id);
@@ -67,14 +86,24 @@ const HAVENS: [&str; 7] = ["CHE", "LUX", "ARE", "CYP", "MLT", "NLD", "GBR"];
 
 pub fn month(w: &mut World, ctx: &Ctx, govs: &[Gov]) {
     let units: Vec<f64> = w.slots().map(|c| income_unit(w, c)).collect();
-    let acts: Vec<(PersonId, Act, f64)> = w.people.par_iter().filter(|p| p.active() && w.country(p.country).full()).filter_map(|p| choose(w, ctx.data, p, &govs[p.country.i()], units[p.country.i()]).filter(|(a, _)| !p.backbench || matches!(a, Act::Resign | Act::Defect)).map(|(a, u)| (p.id, a, u))).collect();
+    let heads: BTreeMap<PersonId, FirmId> = w.minds.boards.iter().filter(|b| w.date < b.1.until).filter_map(|b| b.1.head.map(|p| (p, *b.0))).collect();
+    let mut told_by: BTreeMap<PersonId, u32> = BTreeMap::new();
+    let acts: Vec<(PersonId, Act, f64)> = w.people.par_iter().filter(|p| p.active() && w.country(p.country).full()).filter_map(|p| led(w, ctx.data, p, &govs[p.country.i()], units[p.country.i()], heads.get(&p.id).copied()).filter(|(a, _)| !p.backbench || matches!(a, Act::Resign | Act::Defect)).map(|(a, u)| (p.id, a, u))).collect();
     let mut sums: BTreeMap<CountryId, [f64; 4]> = BTreeMap::new();
     let mut loud: BTreeMap<CountryId, Vec<(f64, PersonId, Act, Args, Vec<E>)>> = BTreeMap::new();
     for (id, act, u) in acts {
         let c = w.person(id).country;
         if !w.person(id).active() { continue; }
         w.person_mut(id).last_act = Some((w.date, act.id().into()));
+        let order = heads.get(&id).filter(|_| COMPANY.contains(&act)).copied();
+        let from = w.told();
         let done = perform(w, ctx, id, act, u);
+        if let Some(f) = order {
+            let by = w.minds.boards[&f].decision;
+            w.mark(by, from);
+            w.minds.came(f, PRESS);
+            told_by.insert(id, by);
+        }
         let infl = if w.person(id).backbench { 0.0 } else { w.person(id).influence };
         let s = sums.entry(c).or_default();
         match act { Act::Strike => s[0] += infl * u / 0.35, Act::Support => s[2] += infl * u / 1.5, Act::Capital => s[3] += infl * u / 0.5, _ => s[1] += infl * u / 1.8 }
@@ -103,10 +132,20 @@ pub fn month(w: &mut World, ctx: &Ctx, govs: &[Gov]) {
             let mut es = vec![E::Person(id)];
             es.extend(ents);
             let key = if act == Act::Defect && w.person(id).status == LifeStatus::Exiled { "people.act_flee".to_string() } else { format!("people.act_{}", act.id()) };
+            let from = w.told();
             public_event(w, &[c], &key, (18.0 + 45.0 * weight).min(62.0), args, &es, cause);
+            if let Some(by) = told_by.get(&id) { w.mark(*by, from); }
         }
     }
     plots(w, ctx);
+}
+
+fn led(w: &World, d: &GameData, p: &Person, g: &Gov, unit: f64, firm: Option<FirmId>) -> Option<(Act, f64)> {
+    let Some(board) = firm.and_then(|f| w.minds.board(f, w.date)) else { return choose(w, d, p, g, unit) };
+    let mut list = moves(w, d, p, g, unit);
+    if let Some(x) = list.iter().find(|x| COMPANY.contains(&x.0) && board.act() == Some(x.0.id())) { return Some(*x); }
+    list.retain(|x| !COMPANY.contains(&x.0));
+    best(list)
 }
 
 fn own_firm(w: &World, id: PersonId) -> Option<FirmId> { w.ties.of(E::Person(id)).filter(|t| matches!(t.kind, TieKind::Owns | TieKind::WorksFor)).find_map(|t| if let E::Firm(f) = t.to { Some(f) } else { None }) }
@@ -132,12 +171,10 @@ fn perform(w: &mut World, ctx: &Ctx, id: PersonId, act: Act, u: f64) -> Option<(
             Some((args! {}, vec![], if act == Act::Support { 0.6 } else { 0.7 }))
         }
         Act::Finance => {
-            let po = &w.country(c).politics;
-            let party = (0..po.parties.len() as u8).filter(|i| !po.governing(*i) && !po.parties[*i as usize].banned && p.party != Some(*i)).min_by(|a, b| view_distance(&po.parties[*a as usize].views, &p.views).total_cmp(&view_distance(&po.parties[*b as usize].views, &p.views)))?;
+            let target = rival(w, &p)?;
             let gift = p.wealth * 0.02 * (0.5 + u);
             let capital = w.country(c).capital;
             let paid = own_firm(w, id).filter(|f| f.country() == c).and_then(|f| { let acc = w.firm(f).acc; let co = w.country_mut(c); let to = co.regions.iter().find(|r| r.id == capital)?.groups[GroupKind::Professionals.i()].acc; Some(co.econ.ledger.pay(acc, to, gift, Flow::Other)) }).unwrap_or(0.0);
-            let target = E::Party(c, party);
             let hidden = p.traits.cunning > policy(w, ctx.data, c, "lobbying_transparency");
             tie_between(w, target, me, TieKind::Funds, 0.3 + 0.2 * u, hidden, vec![]);
             let cause = w.cause(None, "cause.people.donation", args! {"party" => target}, hidden);
@@ -148,7 +185,7 @@ fn perform(w: &mut World, ctx: &Ctx, id: PersonId, act: Act, u: f64) -> Option<(
         Act::Capital => {
             let f = own_firm(w, id).filter(|f| f.country() == c)?;
             let acc = w.firm(f).acc;
-            let haven = HAVENS.iter().filter_map(|k| ctx.data.find_country(k)).find(|h| *h != c && w.diplomacy.score(c, *h) > -60.0)?;
+            let haven = shelter(w, ctx.data, c)?;
             let co = w.country_mut(c);
             let dealer = co.econ.fx_dealer;
             let amount = co.econ.ledger.balance(acc).max(0.0) * (0.04 + 0.12 * u);

@@ -1,7 +1,7 @@
 extends PanelBase
 
 const BY := ["", "model", "rules"]
-const KINDS := ["", "state", "cabinet", "bank"]
+const KINDS := ["", "state", "cabinet", "bank", "firm"]
 
 func title() -> String:
 	return Kit.t("panel.minds")
@@ -63,7 +63,7 @@ func _decision(d: Dictionary) -> Control:
 	var model: bool = d.by == "model"
 	c.add_child(Kit.text(Kit.t("minds.by.model", {"id": d.provider}) if model else Kit.t("minds.by.%s" % d.by), 14, Look.GREEN if model else Look.AMBER, Look.ui_bold))
 	if not d.open:
-		c.add_child(Kit.dim(Kit.t("minds.hidden")))
+		c.add_child(Kit.dim(Kit.t("minds.hidden.firm" if d.kind == "firm" else "minds.hidden")))
 		return Kit.card(c)
 	if str(d.get("line", "")) != "":
 		c.add_child(Kit.para("„%s”" % d.line if I18n.lang == "pl" else "“%s”" % d.line, 15, Look.TEXT, Look.serif_italic))

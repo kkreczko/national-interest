@@ -297,6 +297,9 @@ func _firm() -> void:
 		Kit.stat(Kit.t("eco.revenue"), _cash(f.revenue), Look.TEXT, "", "firm.revenue", str(f.id)), Kit.stat(Kit.t("eco.profit"), _cash(f.profit), Look.score(signf(f.profit) * 0.6), "", "firm.profit", str(f.id)), Kit.stat(Kit.t("eco.value"), _cash(f.value), Look.TEXT, "", "firm.value", str(f.id)), Kit.stat(Kit.t("eco.debt"), _cash(f.debt), Look.TEXT, "", "firm.debt", str(f.id)),
 		Kit.stat(Kit.t("eco.cash"), _cash(f.cash), Look.TEXT, "", "firm.cash", str(f.id)), Kit.stat(Kit.t("eco.workers"), CardBody.show(f.workers, "people", {}), Look.TEXT, "", "firm.workers", str(f.id)), Kit.stat(Kit.t("eco.market_share"), I18n.percent(f.market_share, 0), Look.TEXT, "", "firm.market_share", str(f.id)),
 	], 26))
+	if f.get("board") != null:
+		add(Kit.para(Kit.t("minds.firm.pace", {"pace": I18n.num(f.board.pace * 100, 0), "until": I18n.date(int(f.board.until))}), 15))
+		add(Kit.text(Kit.t("minds.mark"), 13, Look.TEXT_DIM, Look.serif_italic))
 	if f.history.size() > 1:
 		var c := LineChart.new()
 		add(Cards.attach(c, "firm.profit", str(args.firm)))

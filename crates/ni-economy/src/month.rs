@@ -409,8 +409,9 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     crate::havoc::month(st, d, w);
     let late = crate::credit::month(w);
     let origins = w.market.origins.clone();
+    let minds = &w.minds;
     let mut outs: Vec<Out> = w.countries.par_iter_mut().map(|c| {
-        let mut out = Out { date: e.date, origins: origins.clone(), ..Default::default() };
+        let mut out = Out { date: e.date, origins: origins.clone(), paces: minds.paces(c.id, e.date), ..Default::default() };
         if !c.alive() { return out; }
         let mut rng = ctx.rng("economy.month", c.id.0 as u64);
         state::stats(st, c, false);
