@@ -358,6 +358,7 @@ A matter stops the turn when it is `sole` and `grave` and its deadline falls wit
 |---|---|---|
 | `coalition` | a junior partner is unhappy (low `relation`, votes lost since the election, a majority that hangs on it), or leaving already pays it better than staying: then the demand is an ultimatum. `part` records a pledge of half of the demand, due in nine months | the partner is offended more than by a refusal; after an ultimatum it leaves |
 | `motion` | a motion of no confidence, a vote of confidence or a budget that has no majority; the forecast of votes is in the letter | the vote is held |
+| `enter` | the player's cabinet has no majority and a party outside it would have one with it and wants in (`agenda::join_will`) | the party stays outside, a little colder |
 | `join` | talks about a new majority include the player's party, which is in opposition | the talks go on without it |
 | `lost` | the player's party no longer leads the government | the player goes on governing the state in the name of the new cabinet |
 | `money` | a rollout in the minister's field is slow, money would bring it to the same point at least a month sooner, and the minister is able and ambitious enough to push | no money, a colder minister |
@@ -383,7 +384,7 @@ In every regime where the government needs a majority (`Regime::needs_majority`)
 - **Dissolution** follows the rule of the state: the prime minister, only after lost confidence, the chamber itself, the head of state, or nobody. After a fall the chamber may choose an early election when most of it expects to gain.
 - **Talks** may fail; after the number of months in the data the voters are asked again. Until then the old cabinet is a caretaker. One party with a majority of its own forms a government at once.
 
-`politics.tenure {country?}` → `null` where the rule does not apply, else `type, type_name, seats, seats_total, majority, partners[{party, value, why[], kept, broken}], motion, count{against, support, away, needed, falls, voters[]}, rival[], budget{next, rolled}, rules[], past[], bench, mine, voice`. `partners` is shown only for one's own government.
+`politics.tenure {country?}` → `null` where the rule does not apply, else `type, type_name, seats, seats_total, majority, partners[{party, value, why[], kept, broken}], motion, count{against, support, away, needed, falls, voters[]}, rival[], budget{next, rolled}, rules[], past[], bench, mine, voice`. `partners` is shown only for one's own government. On screen and on the card `partner_case/<id>` the pull to leave is `0.5 + 0.5 × value`, and `why[]` of a partner is in the same points.
 
 Actions: `politics.opposition {on}` follows one's party out of power and back, `politics.motion` tables a motion, `politics.accord {party}` talks with another party about bringing the government down, `politics.rally` wins voters. They cost `voice`, the weight of the opposition, which grows by the month. A player in opposition has no other order: the state is run by its government, and the engine refuses the rest (`Engine::BENCH_ACTIONS`). `Country::human()` says that a person sits at the controls, `Country::played()` that this person also governs.
 

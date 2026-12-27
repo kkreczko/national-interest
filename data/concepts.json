@@ -4857,7 +4857,7 @@
  },
  "partner_case": {
   "kind": "metric",
-  "unit": "number",
+  "unit": "percent",
   "good": -1,
   "panel": "cabinet",
   "tab": "majority",

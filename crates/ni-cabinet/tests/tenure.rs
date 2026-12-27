@@ -140,6 +140,26 @@ fn a_player_loses_power_in_the_chamber_and_can_take_it_back_from_opposition() {
 fn government(e: &Engine, c: CountryId) -> u8 { pol(e, c).government.coalition[0] }
 
 #[test]
+fn a_party_outside_offers_the_missing_majority() {
+    let (mut e, c) = game(8, "NOR");
+    cabinet(&mut e, c, &[0.4, 0.2, 0.4], &[0]);
+    far(&mut e, c, 2, 0.9);
+    let near = pol(&e, c).parties[0].views.map(|x| x + if x > 0.0 { -0.3 } else { 0.3 });
+    let now = e.world.date;
+    let p = &mut e.world.country_mut(c).politics;
+    p.parties[1].views = near;
+    p.parties[1].relation = 0.5;
+    p.parties[1].outcast = false;
+    p.next_election = Some(now.plus(40));
+    mood(&mut e, c, 0.55);
+    e.step_month(&[]);
+    let x = asked(&e, c, "enter").unwrap_or_else(|| panic!("{}", log(&e, c)));
+    words(&e, c, x.id);
+    answer(&mut e, c, x.id, "yes");
+    assert!(pol(&e, c).governing(1) && news(&e, c, "coalition_join") == 1);
+}
+
+#[test]
 fn a_constructive_motion_needs_a_successor() {
     let run = |united: bool| {
         let (mut e, c) = minority("DEU");

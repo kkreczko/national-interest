@@ -56,6 +56,17 @@ fn partners(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Petition> {
     out
 }
 
+fn suitor(w: &World, ctx: &Ctx, c: CountryId) -> Option<Petition> {
+    let p = &w.country(c).politics;
+    let need = government::majority(p);
+    let have = p.coalition_seats();
+    if !w.country(c).played() || !p.regime.needs_majority() || p.forming.is_some() || have >= need || p.audience.heard("enter", None, w.date.plus(-6)) { return None; }
+    let will = |i: u8| agenda::join_will(w, ctx.data, c, i);
+    let i = (0..p.parties.len() as u8).filter(|i| { let q = &p.parties[*i as usize]; !p.governing(*i) && !q.outcast && !q.banned && have + q.seats >= need && will(*i) > 0.0 }).max_by(|a, b| will(*a).total_cmp(&will(*b)).then(b.cmp(a)))?;
+    let q = &p.parties[i as usize];
+    Some(Petition::new("enter", E::Party(c, i), government::valid(w, c, q.leader), args! {"party" => E::Party(c, i)}).because("call.why.enter", args! {"n" => q.seats, "short" => need - have}))
+}
+
 fn short(w: &World, ctx: &Ctx, c: CountryId, heads: &[Option<PersonId>; 8]) -> Option<Petition> {
     let co = w.country(c);
     let p = &co.politics;
@@ -191,6 +202,7 @@ fn stands(w: &World, ctx: &Ctx, c: CountryId, x: &Petition) -> bool {
         ("strike", _) => co.society.strikes > 0.025,
         ("press", _) => story_in(co, x).is_some(),
         ("motion", _) => p.tenure.motion.is_some(),
+        ("enter", E::Party(_, i)) => p.forming.is_none() && !p.governing(i) && p.coalition_seats() < government::majority(p),
         ("join", _) => p.forming.is_some() && p.tenure.bench.is_some() && p.tenure.say.is_none(),
         ("lost", _) => p.tenure.bench.is_none() && p.tenure.mine.is_some_and(|m| !p.governing(m)),
         ("front", _) => w.warfare.sector(x.number).is_some_and(|s| w.wars[s.war as usize].until.is_none()),
@@ -243,6 +255,7 @@ pub fn replies(w: &World, ctx: &Ctx, c: CountryId, x: &Petition) -> Vec<Answer> 
             v.push(to("resign", "resign", &[("power", -0.65), ("survival", -0.45), ("stability", -0.15)]));
             v
         }
+        "enter" => vec![to("yes", "yes", &[("stability", 0.3), ("power", 0.1)]), to("no", "no", &[])],
         "join" => vec![to("yes", "yes", &[]), to("no", "no", &[])],
         "lost" => vec![to("yes", "yes", &[]), to("no", "no", &[])],
         "money" => {
@@ -390,6 +403,8 @@ fn settle(w: &mut World, ctx: &Ctx, c: CountryId, x: &Petition, how: &str, sourc
         }
         ("motion", "resign") => { w.country_mut(c).politics.tenure.motion = None; government::fall(w, c, "no_confidence", None); }
         ("motion", _) => {}
+        ("enter", "yes") => if let E::Party(_, i) = x.by { crate::tenure::enter(w, c, i); },
+        ("enter", _) => if let E::Party(_, i) = x.by { nudge(&mut w.country_mut(c).politics, i, -0.05); },
         ("join", _) => w.country_mut(c).politics.tenure.say = Some(how == "yes"),
         ("lost", "yes") => crate::bench::sit(w, c),
         ("lost", _) => {}
@@ -508,6 +523,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId, crowd: &[PersonId], heads: 
     }
     w.country_mut(c).politics.audience.trim(now);
     let mut list = partners(w, ctx, c);
+    list.extend(suitor(w, ctx, c));
     list.extend(short(w, ctx, c, heads));
     list.extend(leaving(w, c));
     list.extend(motion(w, c, crowd));
@@ -525,7 +541,7 @@ pub fn calls(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
         k.replies = replies(w, ctx, c, x);
         k.sole = matches!(x.kind.as_str(), "resign" | "congress" | "press" | "motion" | "join" | "lost");
         k.grave = matches!(x.kind.as_str(), "resign" | "front" | "lost") || x.kind == "motion" && p.tenure.motion.as_ref().is_some_and(|m| !m.hopeless);
-        if matches!(x.kind.as_str(), "motion" | "coalition") { k = k.room("cabinet", json!({"tab": "majority"})); }
+        if matches!(x.kind.as_str(), "motion" | "coalition" | "enter") { k = k.room("cabinet", json!({"tab": "majority"})); }
         if x.kind == "front" { k = k.room("military", json!({"tab": "military_fronts"})); }
         k
     }).collect()
