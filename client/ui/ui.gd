@@ -109,6 +109,8 @@ func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper :
 	var p := PanelContainer.new()
 	if paper:
 		p.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.INK, 0, 26))
+	else:
+		p.add_theme_stylebox_override("panel", Look.plate("sheet", 40, 32, 44))
 	p.add_child(c)
 	p.custom_minimum_size = Vector2(minf(width, room.x - 40), minf(height, room.y - 60))
 	center.add_child(p)

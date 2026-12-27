@@ -51,7 +51,7 @@ func _near(points: Array, m: int) -> Variant:
 func _label(v: float) -> String:
 	if percent:
 		return I18n.percent(v, 1)
-	if absf(v) >= 1e6:
+	if absf(v) >= 1e7:
 		return "10^" + I18n.num(log(absf(v)) / log(10.0), 0)
 	return I18n.num(v, 2 if absf(v) < 10 else 1 if fine and absf(v) < 1000 else 0)
 
