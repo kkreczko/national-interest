@@ -1,24 +1,19 @@
 extends CanvasLayer
 
 const PANELS := ["cabinet", "economy", "exchange", "budget", "law", "powers", "society", "people", "intel", "foreign", "military", "climate", "tech", "interest", "chronicle", "tools", "minds", "settings", "country", "region"]
-const TOAST_W := 464.0
 var root := Control.new()
 var hud: Hud
 var menu: Menu
 var _modal: Control
 var _battle: Control
-var _toasts := VBoxContainer.new()
+var _toasts := Toasts.new()
 
 func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = Look.theme
 	add_child(root)
-	_toasts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_toasts.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_toasts.offset_top = 84
-	_toasts.z_index = 50
-	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toasts.level = func() -> String: return Toasts.STAGE if _battle else Toasts.WINDOW if _modal else Toasts.SOLID
 	_build()
 	Game.game_changed.connect(_build)
 	Game.defs_ready.connect(_build)
@@ -49,34 +44,17 @@ func _build() -> void:
 	root.add_child(_toasts)
 
 func toast(s: String, bad := false) -> void:
-	if s == "":
-		return
-	var l := Kit.para(s, 18, Look.IVORY)
-	l.custom_minimum_size.x = 420
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Look.plate("seal" if bad else "dark", 22, 12))
-	p.add_child(l)
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toasts.add_child(p)
-	while _toasts.get_child_count() > 4:
-		_toasts.get_child(0).free()
-	var t := p.create_tween()
-	t.tween_interval(5.0 if bad else 3.5)
-	t.tween_property(p, "modulate:a", 0.0, 0.5)
-	t.tween_callback(p.queue_free)
+	if s != "":
+		_toasts.say(s, bad)
 
 func close_modal() -> void:
 	if _modal:
 		Sound.play("ui.close")
 		_modal.queue_free()
 		_modal = null
-		_shift_toasts(0.0)
 
 func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper := false) -> void:
 	close_modal()
-	if paper:
-		Kit.clear(_toasts)
 	_modal = Control.new()
 	_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade := ColorRect.new()
@@ -113,17 +91,11 @@ func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper :
 		p.add_theme_stylebox_override("panel", Look.plate("sheet", 40, 32, 44))
 	p.add_child(c)
 	p.custom_minimum_size = Vector2(minf(width, room.x - 40), minf(height, room.y - 60))
+	p.add_to_group(Toasts.WINDOW)
+	p.add_to_group(Toasts.STAGE)
 	center.add_child(p)
 	root.add_child(_modal)
 	root.move_child(_toasts, -1)
-	_shift_toasts(p.custom_minimum_size.x)
-
-func _shift_toasts(wide: float) -> void:
-	var side := (Screen.zone().size.x - wide) * 0.5
-	var beside := wide > 0.0 and side >= TOAST_W + 24.0
-	_toasts.offset_top = 84.0 if wide <= 0.0 or beside else 6.0
-	_toasts.offset_left = (wide + side) * 0.5 if beside else 0.0
-	_toasts.offset_right = _toasts.offset_left
 
 func _fight(id: int) -> void:
 	close_modal()
@@ -265,13 +237,16 @@ func _entity(id: String) -> void:
 func _after_turn(stopped: int) -> void:
 	if not hud or _battle or Game.status.get("auto", false):
 		return
-	if stopped >= 0:
-		toast(Kit.t("ui.stopped"))
-	if Game.mode() == "play":
+	if Game.mode() != "play":
+		if stopped >= 0:
+			toast(Kit.t("ui.stopped"))
+	else:
 		await hud.inbox.check()
 		var ids: Array = hud.inbox.urgent().map(func(x: Dictionary) -> String: return x.id)
 		if ids.is_empty():
 			_open("press", {})
+			if stopped >= 0:
+				_toasts.say(Kit.t("ui.stopped"), false, true)
 		else:
 			_ask(ids, func() -> void: _open("press", {}))
 

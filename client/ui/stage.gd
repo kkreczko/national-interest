@@ -19,6 +19,7 @@ static func around(view: Control, limit := BOOK) -> Stage:
 func _ready() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_room.clip_contents = true
+	_room.add_to_group(Toasts.STAGE)
 	add_child(_room)
 	Screen.frame(_room, _limit)
 	_dress()

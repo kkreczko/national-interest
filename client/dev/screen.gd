@@ -1,7 +1,11 @@
 extends Node
 
 const SHAPES := [Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1600), Vector2i(2560, 1080), Vector2i(3440, 1440), Vector2i(5120, 1440), Vector2i(1280, 720)]
+const LOOKED := [Vector2i(1920, 1080), Vector2i(3440, 1440), Vector2i(5120, 1440)]
 var _wrong := 0
+var _views := 0
+var _faults := {}
+var _key := RegEx.create_from_string("^[a-z_]+(\\.[a-z_0-9]+)+$")
 
 func _ready() -> void:
 	add_child(load("res://ui/ui.tscn").instantiate())
@@ -21,10 +25,40 @@ func _shape(s: Vector2i) -> void:
 	get_window().size = s
 	await _frames()
 
-func _widths(hud: Hud) -> void:
-	await _shape(Vector2i(5120, 1440))
+func _settled(body: Control) -> void:
+	for i in 400:
+		await get_tree().process_frame
+		if i > 6 and body.get_child_count() > 0 and not body.get_children().any(func(c: Node) -> bool: return c.has_meta("old")):
+			break
+	await _frames(6)
+
+func _check(where: String, root: Control) -> void:
+	for c: Node in root.find_children("*", "Control", true, false):
+		if not (c is Label or c is Button) or not c.is_visible_in_tree() or c.text.strip_edges() == "":
+			continue
+		if _key.search(c.text) or c.text.contains("{") and c.text.contains("}"):
+			_fault("%s: no text for %s" % [where, c.text])
+		var font: Font = c.get_theme_font("font")
+		var tall: int = c.get_theme_font_size("font_size")
+		var most: float = c.size.x + 1.0
+		var wraps: bool = c.autowrap_mode != TextServer.AUTOWRAP_OFF
+		if c is Button:
+			most -= c.get_theme_stylebox("normal").get_minimum_size().x
+		for line: String in (c.text.replace("\n", " ") if wraps else c.text).split(" " if wraps else "\n"):
+			if wraps and (line.contains("/") or line.contains("\\")):
+				continue
+			if font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x > most and (wraps or c.clip_text or c is Label and c.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING):
+				_fault("%s: \"%s\" is cut to %d pixels" % [where, c.text.left(60), most])
+				break
+
+func _fault(line: String) -> void:
+	if not _faults.has(line):
+		_faults[line] = true
+		_say(line, false)
+
+func _tour(hud: Hud, names: Array) -> void:
 	Screen.keep("width", "wide")
-	var names: Array = Hud.RAIL.filter(func(n: String) -> bool: return n != "press")
+	Screen.keep("panels", 1)
 	for l: String in ["en", "pl"]:
 		I18n.lang = l
 		await Net.ask("game.settings", {"lang": l})
@@ -33,18 +67,55 @@ func _widths(hud: Hud) -> void:
 			var tabs: Array = probe.tabs()
 			probe.free()
 			for t: String in (tabs if not tabs.is_empty() else [""]):
-				hud.open(name, {"tab": t})
+				hud.open(name, {"tab": t, "country": Game.me(), "region": 40})
 				var body: Control = hud._find(name).panel.body
-				for i in 200:
-					await get_tree().process_frame
-					if i > 6 and body.get_child_count() > 0:
-						break
-				await _frames(3)
-				var need := body.get_combined_minimum_size().x
-				var has: float = body.get_parent().get_parent().size.x - 14.0
-				if need > has + 1.0:
-					_say("%s/%s in %s fits its panel" % [name, t, l], false, "%d of %d" % [need, has])
+				await _settled(body)
+				for s: Vector2i in LOOKED:
+					await _shape(s)
+					var need := body.get_combined_minimum_size().x
+					var has: float = body.get_parent().get_parent().size.x - 14.0
+					var where := "%s/%s in %s at %s" % [name, t, l, s]
+					if need > has + 1.0:
+						_fault("%s: the contents need %d pixels and have %d" % [where, need, has])
+					_check(where, hud._find(name))
+				_views += 1
+		Game.open_panel.emit("settings", {"tab": ""})
+		var page: PanelBase = get_tree().root.find_children("*", "PanelBase", true, false).filter(func(x: Node) -> bool: return x.get_script().resource_path.ends_with("settings.gd"))[0]
+		for t: String in page.tabs():
+			page.tab = t
+			page.reload()
+			await _settled(page.body)
+			_check("settings/%s in %s" % [t, l], page)
+			_views += 1
+		_ui().close_modal()
 	I18n.lang = "en"
+	await Net.ask("game.settings", {"lang": "en"})
+
+func _ui() -> Node:
+	return get_child(0)
+
+func _messages(hud: Hud) -> void:
+	var box: Toasts = _ui()._toasts
+	Screen.keep("panels", 0)
+	for s: Vector2i in SHAPES:
+		await _shape(s)
+		for stage: String in ["map", "panel", "window"]:
+			hud.open("economy" if stage == "panel" else "cabinet")
+			if stage == "map":
+				while hud.is_open():
+					hud.close()
+			if stage == "window":
+				Game.open_panel.emit("settings", {})
+			await _frames(6)
+			for i in 3:
+				Game.notice.emit("The turn stopped: something important happened.", false)
+			await _frames(6)
+			_say("%s, %s: one event gives one message" % [s, stage], box.get_child_count() == 1, box.get_child_count())
+			var mine := box.get_global_rect()
+			var hit := box._solid(box.level.call()).filter(func(r: Rect2) -> bool: return r.intersects(mine))
+			_say("%s, %s: the message covers nothing" % [s, stage], hit.is_empty() and Screen.zone().encloses(mine), [mine, hit])
+			Kit.clear(box)
+			_ui().close_modal()
 
 func _run() -> void:
 	Screen.width = "wide"
@@ -86,7 +157,31 @@ func _run() -> void:
 	_say("the limit of one panel is kept", hud._drawers.size() == 1, hud._drawers.size())
 	hud.toggle("society")
 	_say("the medal closes its panel", not hud.is_open() and Game.covered == 0.0, Game.covered)
-	await _widths(hud)
+	await _messages(hud)
+	await _tour(hud, Hud.RAIL.filter(func(n: String) -> bool: return n != "press") + ["country", "region", "minds"])
+	await Game.new_game({"mode": "editor", "country": "POL", "lang": "en", "turn_months": 1, "seed": 7, "name": "Screen"})
+	await _frames(10)
+	hud = get_tree().root.find_children("*", "Hud", true, false).filter(func(h: Node) -> bool: return not h.is_queued_for_deletion())[0]
+	Screen.keep("panels", 0)
+	for s: Vector2i in [Vector2i(3440, 1440), Vector2i(5120, 1440)]:
+		await _shape(s)
+		hud.open("tools")
+		hud.open("cabinet")
+		hud.god.open_group("nature")
+		hud.god.choose("god.weather")
+		await _frames(20)
+		_say("%s: the editor holds a panel beside its tools" % s, hud._drawers.size() == 2, hud._drawers.size())
+		var parts := [hud.god._strip, hud.god._card, hud._layers, hud._row].map(func(c: Control) -> Rect2: return c.get_global_rect())
+		var clash := []
+		for i in parts.size():
+			for j in range(i + 1, parts.size()):
+				if parts[i].intersects(parts[j]):
+					clash.append([i, j, parts[i], parts[j]])
+		_say("%s: nothing of the editor covers anything" % s, clash.is_empty() and parts.all(func(r: Rect2) -> bool: return r.end.x <= Screen.zone().end.x + 1.0 and r.end.y <= Screen.view().y + 1.0), clash)
+		hud.god.close()
+	await _tour(hud, ["tools"])
+	_say("views looked at: %d" % _views, _views > 150)
+	Screen.keep("panels", 1)
 	Screen.cap = 144
 	Screen.calm = true
 	_say("another window in front: 30 frames", Screen.rate(false, true, false) == 30)
