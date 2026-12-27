@@ -22,7 +22,7 @@ NE = {f["properties"]["ADM0_A3"]: f["properties"] for f in json.load(open(RAW / 
 NE["PSE"] = NE.get("PSE") or NE.get("PSX")
 NE["SSD"] = NE.get("SSD") or NE.get("SDS")
 MANUAL = T.parse_ind()
-DEFENCE = json.load(open(ROOT / "data/world/defence.json"))["starts"]
+DEFENCE = json.load(open(ROOT / "data/world/defence.json"))
 FOSSIL = T.parse_fossil()
 GAP = 10
 
@@ -120,8 +120,8 @@ def raw(y):
             if (y, i, k) in MANUAL:
                 val[i][k] = MANUAL[y, i, k]
                 est[i].add(k)
-        val[i]["mil_gdp"] = DEFENCE[str(y)][i]["value"]
-        if DEFENCE[str(y)][i]["mark"] == "estimate": est[i].add("mil_gdp")
+        val[i]["mil_gdp"] = DEFENCE["starts"][str(y)][i]
+        if f"starts.{y}.{i}" in DEFENCE["sources"]["estimate"]: est[i].add("mil_gdp")
     return val, est
 
 

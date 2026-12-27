@@ -11,6 +11,7 @@ def wb(n):
     except FileNotFoundError: return {}
 def imf(n): return json.load(open(RAW / f"imf/{n}.json"))["values"][n]
 RAWWB = {k: wb(v) for k, v in WBI.items()}; IMF = {k: imf(k) for k in "NGDPD NGDP_RPCH PPPPC PCPIPCH PCPIEPCH LUR GGXWDG_NGDP LP rev exp".split()}
+DEFENCE = json.load(open(OUT / "defence.json"))
 MAN = dict(
  gdp_musd=dict(PRK=30000, CUB=48000, ERI=2900, SYR=24000, AFG=18500, YEM=17500, LBN=36000, SSD=6500, VAT=300, MCO=11500, LIE=9200, SOM=13500, PSE=16500, BTN=3700, SMR=2350),
  gdp_pc_ppp=dict(PRK=2000, CUB=9500, ERI=1700, SYR=4200, AFG=2250, YEM=1700, LBN=13500, SSD=900, VAT=90000, MCO=270000, LIE=210000, PSE=4800),
@@ -23,7 +24,7 @@ MAN = dict(
  gov_rev_gdp=dict(TWN=.17, PRK=.8, CUB=.45, UKR=.41, IRN=.13, VEN=.17, SYR=.12, ERI=.3, KOS=.3, SOM=.05, AFG=.17, YEM=.07, LBN=.16, SSD=.3, VAT=.9, AND=.38, MCO=.19, LIE=.22, SMR=.24, RUS=.355, ARE=.27, QAT=.27, KWT=.5, SAU=.26, OMN=.27, BHR=.17, TKM=.13, IND=.2, CHN=.258, USA=.305),
  gov_exp_gdp=dict(TWN=.17, PRK=.8, CUB=.52, UKR=.63, IRN=.18, VEN=.21, SYR=.14, ERI=.33, KOS=.32, SOM=.09, AFG=.18, YEM=.1, LBN=.16, SSD=.32, VAT=1.0, AND=.36, MCO=.18, LIE=.19, SMR=.25, RUS=.385, ARE=.25, QAT=.27, KWT=.57, SAU=.31, OMN=.27, BHR=.25, TKM=.13, IND=.275, CHN=.342, USA=.375),
  tax_gdp=dict(TWN=.135, RUS=.29, SAU=.09, ARE=.07, QAT=.05, KWT=.015, OMN=.07, BHR=.05, IRN=.07, IRQ=.02, LBY=.02, NGA=.08, DZA=.12, AGO=.1, NOR=.41, CHN=.2, USA=.27, IND=.185, UKR=.33, PRK=.08, SOM=.04, CUB=.35, TKM=.1, AZE=.15, VEN=.09, COG=.1, GNQ=.05, GAB=.11, BRN=.02, TLS=.05, KAZ=.17),
- mil_gdp={c: r["value"] for c, r in json.load(open(OUT / "defence.json"))["starts"]["2027"].items()},
+ mil_gdp=DEFENCE["starts"]["2027"],
  mil_personnel=dict(UKR=880000, RUS=1450000, POL=218000, DEU=185000, FRA=203000, GBR=138000, ITA=165000, USA=1320000, CHN=2035000, IND=1475000, ISR=175000, IRN=610000, TUR=355000, KOR=450000, PRK=1280000, JPN=223000, TWN=165000, SWE=26000, FIN=24000, KOS=3700, LTU=24000, LVA=9000, EST=7800, ROU=70000, GRC=133000,
      SYR=100000, AFG=170000, AND=0, LIE=0, MCO=0, SMR=80, VAT=110, ISL=0, CRI=0, PAN=0, MMR=250000, DNK=16000, NLD=43000, ESP=122000, CZE=28000, HUN=32000, BLR=48000, CHE=22000, AUT=22000, BEL=24000, NOR=25000, SRB=28000, BGR=37000, PRT=24000, SAU=257000, ARE=63000, QAT=17000, KWT=17000, BHR=8200, OMN=42000, CAN=65000, BRA=367000, KAZ=39000, LBY=32000, PSE=30000),
  reserves_musd=dict(RUS=740000, IRN=24000, TWN=600000, VEN=10500, SYR=300, AFG=4000, PRK=5000, CUB=5000, UKR=59000, LBN=36000, YEM=1200, ERI=200, SSD=70, VAT=50, MCO=100, LIE=8000, AND=400, SMR=700, KOS=1500, TKM=30000, SOM=250, ZWE=900, SDN=300, PSE=1500),
@@ -84,7 +85,9 @@ for i in ISOS:
     if e.get("secondary"): e["secondary"] = min(1.0, e["secondary"])
 for k, d in MAN.items():
     for i, v in d.items():
-        if i in E: E[i][k] = v; EST[i].add(k)
+        if i in E:
+            E[i][k] = v
+            if k != "mil_gdp" or f"starts.2027.{i}" in DEFENCE["sources"]["estimate"]: EST[i].add(k)
 ecb = dict(re.findall(r"currency='(\w+)' rate='([\d.]+)'", (RAW / "ecb/eurofxref-daily.xml").read_text())); usd = float(ecb["USD"]); fxw = wb("PA.NUS.FCRF"); lcu = wb("NY.GDP.MKTP.CN")
 def ecbrate(c):
     if c == "USD": return 1.0

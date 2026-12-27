@@ -9,12 +9,12 @@ COMMITS = {2015: "063979f7f7b74cb8253572a3665ee6408334084d", 2017: "1c4de10e5c41
 UK = "https://assets.publishing.service.gov.uk/media/6b1809d48f1d95dc3c104198/Data_tables_relating_to_finance_and_economics_annual_statistical_bulletin_international_defence_2025.ods"
 STARTS = {2000: (1999, 2000), 2008: (2007, 2008), 2014: (2013, 2014), 2022: (2021, 2022), 2027: (2026, 2026)}
 BOOK = ROOT / "data/world/defence.json"
-RULES = {k: v["value"] for k, v in json.loads(BOOK.read_text())["rules"].items()}
+RULES = json.loads(BOOK.read_text())["rules"]
 FAR, ODD, NEAR = RULES["far"], RULES["odd"], RULES["near"]
 OECD = "https://sdmx.oecd.org/public/rest/data/OECD.SDD.NAD,DSD_NAAG_VI@DF_NAAG_OTEF,1.0/all?startPeriod=1995"
 GDP = ROOT / "data/raw/wb_series/NY.GDP.MKTP.CD.json"
 SCALE = {"trillion": 1e12, "billion": 1e9, "million": 1e6, None: 1}
-NAMES = {"burma": "MMR", "korea, south": "KOR", "south korea": "KOR", "korea, north": "PRK", "north korea": "PRK", "turkey": "TUR", "turkey (turkiye)": "TUR", "türkiye": "TUR", "united states": "USA", "usa": "USA", "united kingdom": "GBR", "uk": "GBR", "russia": "RUS", "cote d'ivoire": "CIV", "c&ocirc;te d'ivoire": "CIV", "congo, democratic republic of the": "COD", "democratic republic of the congo": "COD", "drc": "COD", "congo, republic of the": "COG", "congo (brazzaville)": "COG", "congo (kinshasa)": "COD", "macedonia": "MKD", "macedonia, the former yugoslav republic of": "MKD", "north macedonia": "MKD", "serbia and montenegro": "SRB", "yugoslavia": "SRB", "serbia": "SRB", "czech republic": "CZE", "czechia": "CZE", "slovak republic": "SVK", "swaziland": "SWZ", "eswatini": "SWZ", "cape verde": "CPV", "cabo verde": "CPV", "gambia, the": "GMB", "the gambia": "GMB", "bahamas, the": "BHS", "the bahamas": "BHS", "east timor": "TLS", "timor-leste": "TLS", "micronesia, federated states of": "FSM", "sao tome and principe": "STP", "bosnia and herzegovina": "BIH", "uae": "ARE", "united arab emirates": "ARE", "taiwan": "TWN", "vietnam": "VNM", "iran": "IRN", "syria": "SYR", "laos": "LAO", "brunei": "BRN", "kosovo": "KOS", "palestine": "PSE"}
+NAMES = {"burma": "MMR", "korea, south": "KOR", "south korea": "KOR", "korea, north": "PRK", "north korea": "PRK", "turkey": "TUR", "turkey (turkiye)": "TUR", "türkiye": "TUR", "united states": "USA", "usa": "USA", "united kingdom": "GBR", "uk": "GBR", "russia": "RUS", "cote d'ivoire": "CIV", "c&ocirc;te d'ivoire": "CIV", "congo, democratic republic of the": "COD", "democratic republic of the congo": "COD", "drc": "COD", "congo, republic of the": "COG", "congo (brazzaville)": "COG", "congo (kinshasa)": "COD", "macedonia": "MKD", "macedonia, the former yugoslav republic of": "MKD", "macedonia, the former yugoslav republic": "MKD", "holy see": "VAT", "north macedonia": "MKD", "serbia and montenegro": "SRB", "yugoslavia": "SRB", "serbia": "SRB", "czech republic": "CZE", "czechia": "CZE", "slovak republic": "SVK", "swaziland": "SWZ", "eswatini": "SWZ", "cape verde": "CPV", "cabo verde": "CPV", "gambia, the": "GMB", "the gambia": "GMB", "bahamas, the": "BHS", "the bahamas": "BHS", "east timor": "TLS", "timor-leste": "TLS", "micronesia, federated states of": "FSM", "sao tome and principe": "STP", "bosnia and herzegovina": "BIH", "uae": "ARE", "united arab emirates": "ARE", "taiwan": "TWN", "vietnam": "VNM", "iran": "IRN", "syria": "SYR", "laos": "LAO", "brunei": "BRN", "kosovo": "KOS", "palestine": "PSE"}
 
 
 def fetch():
@@ -48,7 +48,7 @@ def book(y, code, gdp):
     lines, now, share, dollars, size = (RAW / f"factbook-{y}.txt").read_text(errors="ignore").split("\n"), None, {}, {}, {}
     for i, line in enumerate(lines):
         m = re.match(r"^@([^:(]+?)\s*(?::.*|\(.*)?$", line) or (re.match(r"^Military ([A-Z].+)$", line) if y == 2002 else None)
-        if m and code(m[1]): now = code(m[1])
+        if m or line.startswith("@"): now = code(m[1]) if m else None
         if not now: continue
         body = re.split(r"country comparison|Transnational|Military -", " ".join(x.strip() for x in [line[9:]] + lines[i + 1:i + 7]))[0]
         if re.match(r"^Military expenditures - dollar", line) and money(body): dollars.setdefault(now, money(body))
@@ -155,45 +155,57 @@ def wide(d, y):
     return d[lo or hi], lo or hi
 
 
-def reading(c, s, years, given, cia, nato, oecd):
-    m = given.get(str(s), {}).get(c)
-    if m:
-        v = m["value"]
-        if v == "link": v = round(m["own"] / 100 * statistics.mean(cia[c][y] for y in range(2012, 2018)) / 1.3, 5)
-        return {"value": v, "mark": m["mark"], "source": "given", "years": list(years)}
+def reading(c, s, years, kept, cia, nato, oecd):
+    along = kept["along"].get(c, {})
+    if str(s) in along.get("own", {}):
+        a, b = along["years"]
+        k = statistics.mean(cia[c][y] for y in range(a, b + 1)) / along["later"]
+        return {"value": round(along["own"][str(s)] / 100 * k, 5), "kind": "fitted", "words": f"the state's own share, laid on the Factbook's of {a}-{b}"}
+    if c in kept["given"].get(str(s), {}):
+        path = f"given.{s}.{c}"
+        kind = next(k for k in kept["sources"] if path in kept["sources"][k])
+        return {"value": kept["given"][str(s)][c], "kind": kind, "words": "given"}
     own = cia.get(c, {})
     along = linked(oecd.get(c, {}), nato.get(c) or own) if s < 2014 else {}
     for d, name, near in ((nato.get(c, {}), "uk_mod", 1), (along, "oecd", 0), (own, "factbook", FAR), (oecd.get(c, {}), "oecd", FAR)):
         got = [at(d, y) for y in years]
-        if all(v is not None and abs(k - y) <= near for (v, k), y in zip(got, years)): return row(got, "derived" if d is along else "read", name)
+        if all(v is not None and abs(k - y) <= near for (v, k), y in zip(got, years)): return row(got, "fitted" if d is along else "read", name)
     return row([wide(own, y) for y in years], "estimate", "factbook") if own else None
 
 
-def row(got, mark, name): return {"value": round(sum(v for v, _ in got) / len(got) / 100, 5), "mark": mark, "source": name, "years": sorted({k for _, k in got})}
+NAMED = {"uk_mod": "NATO, as the UK Ministry of Defence publishes it", "oecd": "OECD national accounts", "factbook": "Factbook"}
 
 
-def rebuild(book):
+def row(got, kind, name):
+    words = f"{NAMED[name]}, {', '.join(map(str, sorted({k for _, k in got})))}"
+    if kind == "fitted": words += f", laid on the later series of {RULES['link'][0]}-{RULES['link'][1]}"
+    return {"value": round(sum(v for v, _ in got) / len(got) / 100, 5), "kind": kind, "words": words}
+
+
+def rebuild(kept):
     world, cia, nato, oecd = gather()
     out = {}
     for s, years in STARTS.items():
-        rows = out[str(s)] = {c["iso3"]: r for c in world if (r := reading(c["iso3"], s, years, book["given"], cia, nato, oecd))}
+        rows = out[str(s)] = {c["iso3"]: r for c in world if (r := reading(c["iso3"], s, years, kept, cia, nato, oecd))}
         found = [c for c in world if rows.get(c["iso3"], {}).get("value")]
         off = lambda a, b: abs(math.log(a["ind"]["population"] / b["ind"]["population"])) + abs(math.log(a["ind"]["gdp_pc_ppp"] / b["ind"]["gdp_pc_ppp"])) + (a["continent"] != b["continent"])
         extra = {}
         for c in world:
             if c["iso3"] in rows: continue
-            if c["ind"]["mil_personnel"] < 200: extra[c["iso3"]] = {"value": 0, "mark": "estimate", "source": "no forces", "years": []}; continue
+            if c["ind"]["mil_personnel"] < 200: extra[c["iso3"]] = {"value": 0, "kind": "estimate", "words": "no forces to speak of"}; continue
             near = sorted(found, key=lambda b: (off(c, b), b["iso3"]))[:NEAR]
-            extra[c["iso3"]] = {"value": round(statistics.median(rows[b["iso3"]]["value"] for b in near), 5), "mark": "estimate", "source": "states like it", "years": []}
+            extra[c["iso3"]] = {"value": round(statistics.median(rows[b["iso3"]]["value"] for b in near), 5), "kind": "estimate", "words": "median of " + ", ".join(b["iso3"] for b in near)}
         rows.update(extra)
         out[str(s)] = {c["iso3"]: rows[c["iso3"]] for c in world}
     return out
 
 
-def lines(book):
-    rows = ",\n".join(f'  "{s}": {{\n' + ",\n".join(f'   "{c}": {json.dumps(r)}' for c, r in d.items()) + "\n  }" for s, d in book["starts"].items())
-    head = json.dumps({k: v for k, v in book.items() if k != "starts"}, ensure_ascii=False, indent=1)
-    return head[:-2] + ',\n "starts": {\n' + rows + "\n }\n}\n"
+def lines(kept):
+    dump = lambda v: json.dumps(v, ensure_ascii=False)
+    block = lambda d, pad: "{\n" + ",\n".join(f'{pad} "{k}": {dump(v)}' for k, v in d.items()) + "\n" + pad + "}"
+    part = {k: dump(kept[k]) for k in ("rules", "along")} | {k: block(kept[k], " ") for k in ("given", "starts")}
+    part["sources"] = "{\n" + ",\n".join(f'  "{k}": {block(v, "  ")}' for k, v in kept["sources"].items()) + "\n }"
+    return "{\n" + ",\n".join(f' "{k}": {v}' for k, v in part.items()) + "\n}\n"
 
 
 def ship(starts):
@@ -208,8 +220,9 @@ def ship(starts):
             assert n == 1 or "ind" not in line, (s, m[0])
             e = re.search(r'"estimated": (\[[^\]]*\])', line)
             if e:
-                marks = set(json.loads(e[1])) - {"mil_gdp"} | ({"mil_gdp"} if r["mark"] == "estimate" else set())
-                line = line.replace(e[1], json.dumps(sorted(marks)))
+                marks = [k for k in json.loads(e[1]) if k != "mil_gdp"]
+                if r["kind"] == "estimate": marks.insert(next((n for n, k in enumerate(marks) if k > "mil_gdp"), len(marks)), "mil_gdp")
+                line = line.replace(e[1], json.dumps(marks))
             text[i] = line
         path.write_text("\n".join(text))
 
@@ -217,9 +230,13 @@ def ship(starts):
 if __name__ == "__main__":
     fetch()
     kept = json.loads(BOOK.read_text())
-    kept["starts"] = rebuild(kept)
+    starts = rebuild(kept)
+    kept["starts"] = {s: {c: r["value"] for c, r in rows.items()} for s, rows in starts.items()}
+    for kind, d in kept["sources"].items():
+        for path in [p for p in d if p.startswith("starts.")]: del d[path]
+        d.update({f"starts.{s}.{c}": r["words"] for s, rows in starts.items() for c, r in rows.items() if r["kind"] == kind})
     BOOK.write_text(lines(kept))
-    ship(kept["starts"])
-    for s, rows in kept["starts"].items():
-        marks = [r["mark"] for r in rows.values()]
-        print(s, {m: marks.count(m) for m in sorted(set(marks))}, "estimates:", " ".join(c for c, r in rows.items() if r["mark"] == "estimate"))
+    ship(starts)
+    for s, rows in starts.items():
+        kinds = [r["kind"] for r in rows.values()]
+        print(s, {k: kinds.count(k) for k in sorted(set(kinds))}, "estimates:", " ".join(c for c, r in rows.items() if r["kind"] == "estimate"))
