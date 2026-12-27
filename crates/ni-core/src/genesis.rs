@@ -3,22 +3,13 @@ use std::collections::BTreeMap;
 
 pub const START_YEAR: i32 = 2027;
 
-fn ages(d: &CountryDef, total: f64, rel_income: f64) -> Vec<[f64; 3]> {
-    let (young, old) = (d.ind("pop_0_14"), d.ind("pop_65p"));
-    let mid = (1.0 - young - old).max(0.1);
-    let (y5, o5) = (young / 3.0, old / 4.0);
-    let mut w = [0.0f64; AGE_BANDS];
-    for (i, x) in w.iter_mut().enumerate() {
-        *x = match i { 0..=2 => y5 * (0.97 + 0.03 * i as f64), 3..=12 => { let t = (i as f64 - 2.0) / 11.0; y5 * (1.0 - t) + o5 * 1.35 * t + mid / 20.0 }, _ => old * [0.33, 0.28, 0.21, 0.18][i - 13] };
-    }
-    let fit = mid / w[3..13].iter().sum::<f64>();
-    w[3..13].iter_mut().for_each(|x| *x *= fit);
-    let ysum = young / w[..3].iter().sum::<f64>().max(1e-9);
-    w[..3].iter_mut().for_each(|x| *x *= ysum);
+fn ages(data: &GameData, d: &CountryDef, total: f64, rel_income: f64) -> Vec<[f64; 3]> {
+    let w = folk_book(data).of(&d.iso3, data.start).unwrap_or_else(|| panic!("data/society/people.json has no ages for {}", d.iso3)).bands();
+    let all = w.iter().sum::<f64>().max(1e-9);
     let ter = (d.ind("tertiary") * 0.55).clamp(0.01, 0.6) * rel_income.powf(0.35).clamp(0.6, 1.7);
     let sec = d.ind("secondary").clamp(0.1, 1.0);
     w.iter().enumerate().map(|(i, x)| {
-        let n = x * total;
+        let n = x / all * total;
         let cohort = (1.0 - (i as f64 - 5.0).max(0.0) * 0.045).max(0.35);
         let (h, s) = match i { 0..=2 => (0.0, 0.0), 3 => (0.0, 0.45 * sec), 4 => (0.35 * ter, 0.85 * sec), _ => { let h = (ter * cohort).min(0.75); (h, (1.0 - h) * (sec * cohort).min(0.97)) } };
         let s = s.min(1.0 - h);
@@ -122,7 +113,7 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
         let c = &mut countries[ci.i()];
         let mut rng = Rng::derive(seed, 0, "genesis.region", ri as u64);
         let rel = (r.gdp_share * d.ind("population") / r.population.max(1.0)).clamp(0.2, 4.0);
-        let pop = Population { ages: ages(d, r.population / 1000.0, rel), health: ((d.ind("life_exp") - 50.0) / 35.0).clamp(0.05, 1.0), ..Default::default() };
+        let pop = Population { ages: ages(data, d, r.population / 1000.0, rel), health: ((d.ind("life_exp") - 50.0) / 35.0).clamp(0.05, 1.0), ..Default::default() };
         let adults = pop.total() - pop.aged(0, 15);
         let shares = group_shares(d, r, &pop, c.policies[data.policy("retirement_age").i()]);
         let groups = shares.iter().map(|s| Group {

@@ -146,6 +146,7 @@ fn fallen(c: &mut Country, dead: f64) {
     let k = (dead / 1000.0 / base).min(0.05);
     for r in &mut c.regions { for b in &mut r.pop.ages[4..9] { for e in b { *e *= 1.0 - k; } } }
     c.forces.dead += dead;
+    c.society.folk.fallen += k * base;
     let men: f64 = c.forces.units.iter().filter(|u| matches!(u.duty, Duty::Reserve | Duty::Garrison)).map(|u| u.men).sum();
     if men > 0.0 { let k = (1.6 * dead / men).min(0.2); for u in c.forces.units.iter_mut().filter(|u| matches!(u.duty, Duty::Reserve | Duty::Garrison)) { u.men *= 1.0 - k; } }
 }

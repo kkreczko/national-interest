@@ -1,4 +1,4 @@
-use crate::{P, demography, faith};
+use crate::{P, demography, faith, migrate};
 use ni_core::prelude::*;
 
 const YOUNG: [f64; AGE_BANDS] = [1.0, 1.0, 1.0, 1.2, 1.5, 1.5, 1.4, 1.3, 1.1, 1.0, 0.9, 0.8, 0.7, 0.5, 0.4, 0.3, 0.2];
@@ -43,6 +43,11 @@ fn blend(b: &mut Society, a: &Society, k: f64) {
     for (x, y) in [(&mut b.ills.addiction, a.ills.addiction), (&mut b.ills.resistance, a.ills.resistance), (&mut b.ills.elder, a.ills.elder)] { mix(x, y); }
     for (x, y) in b.ills.body.now.iter_mut().chain(&mut b.ills.body.late).chain(&mut b.ills.body.mind).chain(&mut b.ills.body.facts).zip(a.ills.body.now.iter().chain(&a.ills.body.late).chain(&a.ills.body.mind).chain(&a.ills.body.facts)) { mix(x, *y); }
     for (x, y) in b.ills.body.rates.iter_mut().zip(&a.ills.body.rates) { for (p, q) in x.iter_mut().zip(y) { mix(p, *q); } }
+    for (x, y) in b.ills.body.mix.iter_mut().zip(&a.ills.body.mix) { for (p, q) in x.iter_mut().zip(y) { mix(p, *q); } }
+    let (f, g) = (&mut b.folk, &a.folk);
+    for s in 0..2 { for (x, y) in f.dying[s].iter_mut().chain(&mut f.best[s]).chain(&mut f.now[s]).zip(g.dying[s].iter().chain(&g.best[s]).chain(&g.now[s])) { mix(x, *y); } }
+    for (x, y) in f.schooled.iter_mut().chain(&mut f.curve).zip(g.schooled.iter().chain(&g.curve)) { mix(x, *y); }
+    for (x, y) in [(&mut f.children, g.children), (&mut f.planned, g.planned), (&mut f.girls, g.girls), (&mut f.late, g.late), (&mut f.learnt, g.learnt), (&mut f.taught, g.taught)] { mix(x, y); }
     if b.prisons.ready && a.prisons.ready { b.prisons.blend(&a.prisons, k); }
     if let (Some(x), Some(y)) = (&mut b.anchor, &a.anchor) { for (x, y) in x.iter_mut().zip(y) { mix(x, *y); } }
     for (x, y) in b.generations.list.iter_mut().zip(&a.generations.list) { for (p, q) in x.weight.iter_mut().zip(y.weight) { mix(p, q); } for (p, q) in x.views.iter_mut().zip(y.views) { mix(p, q); } mix(&mut x.trust, y.trust); mix(&mut x.protest, y.protest); }
@@ -99,6 +104,7 @@ fn refugees(w: &mut World, ch: &Change) {
 pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
     let p = P::new(ctx.data);
     refugees(w, ch);
+    migrate::redraw(w, ch);
     let fled = flight(w, ch);
     let a = w.country(ch.from).society.clone();
     let all = faith::flock(w.country(ch.to));
@@ -129,7 +135,7 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
         c.society.migration = 0.0;
         c.society.response = Default::default();
         faith::renew(c, ctx.data, &p);
-        demography::anchor(c, &p, prison_rules(ctx.data));
+        demography::anchor(c, &p, prison_rules(ctx.data), folk_rules(ctx.data));
     }
     let loss = match ch.basis { Basis::Conquest => 0.14, Basis::Declaration => 0.12, Basis::Treaty => 0.09, Basis::Consent => 0.03, Basis::Plebiscite => 0.03 } * (ch.people.sqrt() * 1.6).min(1.0);
     let c = w.country_mut(ch.from);

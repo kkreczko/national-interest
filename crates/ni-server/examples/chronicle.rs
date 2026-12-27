@@ -3,15 +3,9 @@ use ni_core::prelude::*;
 use std::io::Write;
 use std::sync::Arc;
 
-const BIRTH: [f64; 7] = [0.05, 0.18, 0.29, 0.27, 0.15, 0.05, 0.01];
-
 fn round(x: f64) -> Value { if x.is_finite() && x != 0.0 { let k = 10f64.powi(5 - x.abs().log10().floor() as i32); let y = (x * k).round() / k; if y.is_finite() { json!(y) } else { json!(x) } } else if x == 0.0 { json!(0) } else { json!(null) } }
 fn list(v: &[f64]) -> Value { Value::Array(v.iter().map(|x| round(*x)).collect()) }
 fn aged(c: &Country, lo: usize, hi: usize) -> f64 { c.regions.iter().map(|r| r.pop.aged(lo, hi)).sum::<f64>() }
-fn children(c: &Country) -> f64 {
-    let women: f64 = c.regions.iter().map(|r| r.pop.ages[3..].iter().zip(BIRTH).map(|(a, k)| a.iter().sum::<f64>() * 0.49 * k / 5.0).sum::<f64>()).sum();
-    c.regions.iter().map(|r| r.pop.births_y).sum::<f64>() / women.max(1e-12)
-}
 fn staff(c: &Country) -> Vec<f64> { let mut v = vec![0.0; c.econ.x.output.len()]; for p in &c.econ.plants { if let Some(x) = v.get_mut(p.industry.i()) { *x += p.workers; } } v }
 fn power(c: &Country, d: &GameData) -> Vec<f64> { ["power_coal", "power_gas", "power_nuclear", "power_renewable"].iter().map(|k| d.find_industry(k).map_or(0.0, |i| c.econ.plants.iter().filter(|p| p.industry == i).map(|p| p.capacity * p.utilization).sum())).collect() }
 fn state(w: &World, d: &GameData, c: &Country, mean: &[f64; 9]) -> Value {
@@ -23,7 +17,7 @@ fn state(w: &World, d: &GameData, c: &Country, mean: &[f64; 9]) -> Value {
         "fx_regime": format!("{:?}", x.cur.regime), "fx_debt": round(x.cur.fx_debt), "default_months": x.default_months, "funding": round(x.funding), "expected": round(x.expected), "panic": round(x.panic), "equity": round(e.bank_equity), "loans": round(e.loans), "hh_loans": round(x.hh_loans), "bad": round(e.bad_loans), "capital_flow": round(x.capital_flow), "foreign_assets": round(x.foreign_assets), "ext_value": round(x.ext_value), "fund": round(x.owed_abroad()),
         "bonds": sum(&[x.bonds.bank, x.bonds.central, x.bonds.foreign, x.bonds.domestic]), "avg_yield": round(x.avg_yield), "participation": round(x.participation), "u_natural": round(x.u_natural), "labor_force": round(x.labor_force), "tfp": round(x.tfp_index), "trend": round(x.tfp_trend), "adopt": sum(&x.adopt), "dispatch": sum(&x.dispatch), "gwh": round(x.gwh), "final": sum(&x.final_use),
         "chase": sum(&[x.chase.level0, x.chase.level, x.chase.gap, x.chase.catchup, x.chase.rebound, x.chase.under, x.chase.worth]), "parts": sum(&x.chase.parts),
-        "births": round(c.regions.iter().map(|r| r.pop.births_y).sum()), "deaths": round(c.regions.iter().map(|r| r.pop.deaths_y).sum()), "migration": round(s.migration), "foreign_born": round(s.foreign_born), "fertility": round(children(c)), "young": round(aged(c, 0, 15)), "old": round(aged(c, 65, 85)), "life": round(s.ills.body.life), "starved": round(s.ills.body.starved), "health": round(s.health), "education": round(s.education), "crime": round(s.crime), "mood": round(s.mood), "displaced": round(s.refuge.displaced), "abroad": round(s.refuge.abroad()),
+        "births": round(c.regions.iter().map(|r| r.pop.births_y).sum()), "deaths": round(c.regions.iter().map(|r| r.pop.deaths_y).sum()), "migration": round(s.migration), "foreign_born": round(s.foreign_born), "fertility": round(s.folk.period * s.birth_k), "wished": round(s.folk.children), "median": round(s.folk.median(s.folk.passed(w.date))), "came": round(s.folk.came), "left": round(s.folk.left), "schooled": round(s.folk.girls), "planned": round(s.folk.planned), "learnt": round(s.folk.learnt), "taught": round(s.folk.taught), "why_births": s.folk.why, "young": round(aged(c, 0, 15)), "old": round(aged(c, 65, 85)), "life": round(s.ills.body.life), "starved": round(s.ills.body.starved), "health": round(s.health), "education": round(s.education), "crime": round(s.crime), "mood": round(s.mood), "displaced": round(s.refuge.displaced), "abroad": round(s.refuge.abroad()),
         "suicides": round(s.ills.body.suicides), "smoke": round(s.ills.body.fact("smoke")),
         "military": round(c.policy(w_policy(w, "spend_military"))), "personnel": round(c.military.personnel), "nukes": c.military.nukes, "price": mean[8], "wars": w.wars.iter().filter(|x| x.until.is_none() && (x.attackers.contains(&c.id) || x.defenders.contains(&c.id))).count(),
         "top": c.regions.iter().map(|r| r.pop.total()).fold(0.0, f64::max) / c.population().max(1e-9),

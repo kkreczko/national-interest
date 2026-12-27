@@ -90,6 +90,8 @@ pub struct Burden {
     pub since: Date,
     pub facts: Vec<f64>,
     pub rates: Vec<[f64; 9]>,
+    pub mix: Vec<[f64; 9]>,
+    pub toll: Vec<[f64; 9]>,
     pub start: BTreeMap<String, f64>,
     pub now: [f64; 10],
     pub late: [f64; 10],

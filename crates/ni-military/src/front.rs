@@ -186,6 +186,7 @@ pub fn bury(c: &mut Country, dead: f64) {
     let k = (dead / 1000.0 / base).min(0.05);
     for r in &mut c.regions { for b in &mut r.pop.ages[4..9] { for e in b { *e *= 1.0 - k; } } }
     c.forces.dead += dead;
+    c.society.folk.fallen += k * base;
 }
 pub const KILLED: f64 = 0.28;
 pub fn casualties(w: &mut World, war: usize, side: usize, c: CountryId, r: RegionId, n: f64) {

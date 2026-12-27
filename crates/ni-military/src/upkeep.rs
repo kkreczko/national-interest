@@ -60,14 +60,14 @@ pub fn wanted(c: &Country, d: &GameData) -> f64 {
     let k = m.mobilization.min(2) as usize;
     let peace = m.regular * pay.powf(0.5) * (0.92 + 0.8 * draft * (1.0 - m.regular / people.max(1.0) * 40.0).clamp(0.0, 1.0));
     let norm = if c.forces.norm > 0.0 { c.forces.norm } else { 1.0 };
-    (peace * norm * [1.0, 1.4, 2.6][k]).min(people * f64::max([0.02, 0.03, 0.05][k], m.regular / people.max(1.0)))
+    (peace * norm * [1.0, 1.4, 2.6][k]).min(people * c.society.folk.ranks() * f64::max([0.02, 0.03, 0.05][k], m.regular / people.max(1.0)))
 }
 
 fn manpower(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     let want = wanted(c, d);
     let k = c.military.mobilization.min(2) as usize;
     let draft = c.policies[d.policy("conscription").i()];
-    let people = c.population() * 1000.0;
+    let people = c.population() * 1000.0 * c.society.folk.ranks();
     let spirit = 0.4 + 0.6 * (0.5 * c.politics.approval + 0.5 * c.society.cohesion);
     let iso = c.iso3.clone();
     let fit = c.society.ills.body.fitness();
