@@ -1,4 +1,4 @@
-use super::{question, seats, task};
+use super::{parliaments, question, seats, task};
 use ni_core::prelude::*;
 use ni_llm::Hub;
 
@@ -14,11 +14,13 @@ pub fn estimate(e: &Engine, s: &MindSettings, hub: &Hub) -> Value {
         let step = mine.len().div_ceil(rules.cost.sample.max(1)).max(1);
         let sizes: Vec<Option<usize>> = mine.iter().step_by(step).map(|x| question(e, x).map(|q| letters(&q.ask.request))).collect();
         let asked: Vec<f64> = sizes.iter().flatten().map(|n| *n as f64).collect();
-        let actors = mine.len() as f64 * asked.len() as f64 / sizes.len().max(1) as f64;
+        let club = *k == MindKind::Club && s.asks(*k);
+        let actors = if club { parliaments(e, s) as f64 } else { mine.len() as f64 * asked.len() as f64 / sizes.len().max(1) as f64 };
+        let asked = if club && asked.is_empty() { vec![rules.club.letters] } else { asked };
         let measured = hub.mean(task(*k)).filter(|m| m.2 >= rules.cost.measured_after);
         let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len().max(1) as f64;
         let (tin, tout) = measured.map_or((mean(&asked) / rules.cost.letters_per_token, rules.cost.answer_tokens[k]), |m| (m.0, m.1));
-        let n = actors / f64::from(every);
+        let n = if club { actors * rules.club.rate } else { actors / f64::from(every) };
         let by = hub.quote(task(*k));
         let money = by.as_ref().map(|p| n * (tin * p.price_in + tout * p.price_out) / 1e6);
         let free = by.as_ref().is_some_and(|p| p.needs_key && p.price_in == 0.0 && p.price_out == 0.0);

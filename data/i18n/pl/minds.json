@@ -10,6 +10,9 @@
  "minds.firm.lobby": "{who} przekonuje ministrów i posłów przeciw polityce rządu",
  "minds.firm.finance": "{who} przekazuje pieniądze spółki partii opozycyjnej: {party}",
  "minds.firm.capital": "{who} wywozi część gotówki spółki za granicę, kraj: {haven}",
+ "minds.club.for": "Klub głosuje za: {title}",
+ "minds.club.against": "Klub głosuje przeciw: {title}",
+ "minds.club.free": "Klub zostawia głosowanie sumieniu posłów: {title}",
  "why.rate_vote": "własna decyzja banku, inna niż propozycja jego służb",
  "cabinet.by.model": "decyzja ministra, podjęta przez model językowy"
 }
