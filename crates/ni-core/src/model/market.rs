@@ -39,6 +39,8 @@ pub struct Listing {
     pub abase: Vec<f64>,
     pub pot: f64,
     pub got: f64,
+    pub once: f64,
+    pub due: f64,
     pub capital: f64,
     pub flow: f64,
     pub dividend: f64,
@@ -68,7 +70,7 @@ impl Listing {
     pub fn scale(&mut self, k: f64) { for v in self.own.iter_mut().chain(&mut self.base).chain(&mut self.abroad).chain(&mut self.abase) { *v *= k; } }
     pub fn foreign(&self) -> f64 { self.abroad.iter().sum() }
     pub fn money(&mut self, k: f64) {
-        for v in [&mut self.pot, &mut self.got, &mut self.capital, &mut self.flow, &mut self.dividend, &mut self.earn, &mut self.kin, &mut self.fair, &mut self.back, &mut self.last] { *v *= k; }
+        for v in [&mut self.pot, &mut self.got, &mut self.once, &mut self.due, &mut self.capital, &mut self.flow, &mut self.dividend, &mut self.earn, &mut self.kin, &mut self.fair, &mut self.back, &mut self.last] { *v *= k; }
         for v in self.paid.iter_mut().chain(&mut self.hist) { *v *= k as f32; }
         for o in &mut self.orders { o.limit *= k; o.paid *= k; }
     }
@@ -151,6 +153,7 @@ pub struct Floor {
     pub next: u32,
 }
 impl Floor {
+    pub fn windfall(&mut self, firm: usize, v: f64) { if let Some(n) = self.at(firm) { self.list[n].once += v; } }
     pub fn at(&self, firm: usize) -> Option<usize> { self.list.binary_search_by_key(&(firm as u32), |l| l.firm).ok() }
     pub fn money(&mut self, k: f64) {
         for l in &mut self.list { l.money(k); }

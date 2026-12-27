@@ -296,7 +296,7 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
 fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], frozen: bool) {
     let mut pay: BTreeMap<(u16, u32), f64> = BTreeMap::new();
     let mut aid = 0.0;
-    for o in outs { aid += o.aid; for (t, v) in &o.remit { let k = match t { Remit::Firm(f) => (f.country().0, f.idx() as u32), Remit::Country(c) => (c.0, u32::MAX), Remit::People(c) => (c.0, u32::MAX - 1) }; *pay.entry(k).or_default() += v; } }
+    for o in outs { aid += o.aid; for (t, v) in &o.remit { let k = match t { Remit::Firm(f) | Remit::Sale(f) => (f.country().0, f.idx() as u32), Remit::Country(c) => (c.0, u32::MAX), Remit::People(c) => (c.0, u32::MAX - 1) }; *pay.entry(k).or_default() += v; } }
     for ((c, f), v) in pay {
         let c = &mut w.countries[c as usize];
         if f == u32::MAX - 1 { crate::shares::inherit(c, v * c.econ.m.fx, Flow::Dividend); continue; }

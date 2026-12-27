@@ -40,5 +40,5 @@ pub fn fair(c: &Country, l: &Listing, f: &Firm) -> f64 {
     let base = payout(l).max(1e-9);
     let weak = (f.debt / (l.last.max(1e-9))).clamp(0.0, 3.0);
     let y = normal_yield(c) + 0.008 * weak.min(1.5);
-    (base / y).max(0.03 * l.capital).max(1e-9)
+    ((base / y).max(0.03 * l.capital) + l.once + l.due.min(l.pot)).max(1e-9)
 }

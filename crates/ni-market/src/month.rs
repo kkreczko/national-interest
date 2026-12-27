@@ -108,10 +108,17 @@ fn settle(w: &mut World, outs: &mut [Out]) {
             match t {
                 Remit::People(c) => { let c = w.country_mut(c); shares::inherit(c, usd * c.econ.m.fx, Flow::Dividend); }
                 Remit::Country(c) => { let c = w.country_mut(c); let e = &mut c.econ; e.ledger.pay(e.fx_dealer, e.gov, usd * e.m.fx, Flow::Dividend); }
-                Remit::Firm(f) => { let c = w.country_mut(f.country()); let to = c.firms.get(f.idx()).filter(|x| !x.bankrupt).map_or(c.econ.bank, |x| x.acc); let e = &mut c.econ; e.ledger.pay(e.fx_dealer, to, usd * e.m.fx, Flow::Dividend); }
+                Remit::Firm(f) => { arrive(w.country_mut(f.country()), f, usd, Flow::Dividend); }
+                Remit::Sale(f) => { let c = w.country_mut(f.country()); let v = arrive(c, f, usd, Flow::AssetSale); c.market.windfall(f.idx(), v); }
             }
         }
     }
+}
+
+fn arrive(c: &mut Country, f: FirmId, usd: f64, flow: Flow) -> f64 {
+    let to = c.firms.get(f.idx()).filter(|x| !x.bankrupt).map_or(c.econ.bank, |x| x.acc);
+    let e = &mut c.econ;
+    e.ledger.pay(e.fx_dealer, to, usd * e.m.fx, flow)
 }
 
 pub fn gather(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
@@ -142,7 +149,8 @@ pub fn gather(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
         if l.dividend / 12.0 > l.pot { l.dividend *= 0.97; }
         let extra = (l.pot - 0.9 * l.flow.max(l.dividend)).max(0.0) * 0.25;
         let v = (l.dividend / 12.0 + extra).min(l.pot);
-        if v > 0.0 { state += hand(v, l, ledger, regions, out); l.pot -= v; paid_all += v; }
+        l.due = l.due.min(l.pot);
+        if v > 0.0 { state += hand(v, l, ledger, regions, out); l.due *= 1.0 - v / l.pot; l.pot -= v; paid_all += v; }
         l.paid.push(v as f32);
         if l.paid.len() > 60 { l.paid.remove(0); }
         let spare = l.pot - 0.3 * l.flow;

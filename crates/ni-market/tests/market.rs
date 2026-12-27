@@ -187,6 +187,29 @@ fn a_runaway_index_is_rebased_with_its_history() {
 }
 
 #[test]
+fn money_from_a_sale_adds_its_own_worth_to_the_price_and_no_more() {
+    let run = |marked: Option<bool>| {
+        let mut e = engine();
+        let f = largest(&e, "USA");
+        let c = e.world.country_mut(id("USA"));
+        let sum = 2.0 * c.firms[f.idx()].profit_y;
+        if let Some(marked) = marked {
+            c.econ.ledger.issue(c.firms[f.idx()].acc, sum, Flow::AssetSale);
+            if marked { c.market.windfall(f.idx(), sum); }
+        }
+        months(&mut e, 6);
+        let firm = e.world.firm(f);
+        (firm.share_price * firm.shares, sum)
+    };
+    let (calm, sum) = run(None);
+    let gain = |marked: bool| (run(Some(marked)).0 - calm) / sum;
+    let (sale, trade) = (gain(true), gain(false));
+    println!("a sale of two years of profit adds {sale:.2} of itself, the same money from trade {trade:.2}");
+    assert!((0.0..1.5).contains(&sale), "{sale}");
+    assert!(trade > 2.0 * sale.max(0.5), "money from trade is read as a stream: {trade} against {sale}");
+}
+
+#[test]
 fn a_sale_abroad_brings_home_no_more_than_the_country_can_take_in() {
     let mut e = engine();
     let mut worst = (0.0, String::new());

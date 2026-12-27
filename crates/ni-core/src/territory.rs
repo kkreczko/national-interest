@@ -194,7 +194,7 @@ impl World {
             let old = &mut self.countries[a.country().i()].market;
             let Some(i) = old.at(a.idx()) else { continue };
             let mut l = old.list.remove(i);
-            if a.country() != b.country() { match old.list.first_mut() { Some(k) => k.pot += l.pot, None => old.bought += l.pot } l.pot = 0.0; }
+            if a.country() != b.country() { match old.list.first_mut() { Some(k) => k.pot += l.pot, None => old.bought += l.pot } l.pot = 0.0; l.due = 0.0; }
             l.firm = b.idx() as u32;
             self.countries[b.country().i()].market.add(l);
         }
