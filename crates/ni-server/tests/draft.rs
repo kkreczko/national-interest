@@ -25,7 +25,7 @@ fn stub(name: &str, answers: Vec<Value>) -> (Hub, Arc<Mutex<Vec<Value>>>) {
     });
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("draft-{}-{name}", std::process::id()));
     let hub = Hub::open(dir);
-    hub.set_config(Config { providers: vec![Provider { id: "stub".into(), label: "stub".into(), kind: Api::OpenAi, base_url: url, model: "m".into(), price_in: 0.0, price_out: 0.0, needs_key: false }], ..Default::default() }).unwrap();
+    hub.set_config(Config { providers: vec![Provider { id: "stub".into(), label: "stub".into(), kind: Api::OpenAi, base_url: url, model: "m".into(), price_in: 0.0, price_out: 0.0, needs_key: false, price_cached: None }], ..Default::default() }).unwrap();
     (hub, seen)
 }
 
