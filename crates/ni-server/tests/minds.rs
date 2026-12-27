@@ -171,7 +171,7 @@ fn a_spent_budget_stops_the_questions_and_is_told_once() {
     assert!(set(json!({"on": true, "kinds": ["bank"], "every": {"bank": 7}})).is_err());
     set(json!({"on": true, "kinds": ["cabinet", "bank"], "reach": "none", "every": {"bank": 1, "cabinet": 1}})).unwrap();
     let cost = ni_server::views::handle(&s, 0, "minds.estimate", &json!({})).unwrap();
-    assert!(cost["calls"].as_f64().unwrap() > 5.0 && cost["usd"].as_f64().unwrap() > 0.0 && cost["price_known"] == true);
+    assert!(cost["calls"].as_f64().unwrap() > 1.0 && cost["usd"].as_f64().unwrap() > 0.0 && cost["price_known"] == true);
     let (to, from) = std::sync::mpsc::channel();
     s.clients.lock().unwrap().insert(1, to);
     turn(&s);

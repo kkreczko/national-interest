@@ -32,7 +32,7 @@ func _draw_all() -> void:
 	var on := CheckButton.new()
 	on.text = Kit.t("minds.on")
 	on.button_pressed = s.on
-	on.toggled.connect(func(to: bool) -> void: _set("on", to))
+	on.toggled.connect(func(to: bool) -> void: _change("on", to))
 	add_child(Cards.skip(on))
 	if _now.replay:
 		add_child(Kit.para(Kit.t("minds.replay"), 15, Look.AMBER))
@@ -48,7 +48,7 @@ func _draw_all() -> void:
 	for x in _now.reaches:
 		reach.add_item(Kit.t("minds.reach.%s" % x))
 	reach.select(maxi(_now.reaches.find(s.reach), 0))
-	reach.item_selected.connect(func(i: int) -> void: _set("reach", _now.reaches[i]))
+	reach.item_selected.connect(func(i: int) -> void: _change("reach", _now.reaches[i]))
 	add_child(Kit.row([Kit.wide(Kit.text(Kit.t("minds.reach.label"))), Cards.skip(reach)]))
 	add_child(Kit.dim(Kit.t("minds.reach.%s.about" % s.reach)))
 	if not _now.named.is_empty():
@@ -71,7 +71,7 @@ func _kind(k: Dictionary, s: Dictionary) -> Control:
 		var list: Array = s.kinds.filter(func(x: String) -> bool: return x != k.kind)
 		if to:
 			list.append(k.kind)
-		_set("kinds", list))
+		_change("kinds", list))
 	var pace := OptionButton.new()
 	for n in _now.paces:
 		pace.add_item(Kit.t("minds.pace.%d" % int(n)))
@@ -79,12 +79,12 @@ func _kind(k: Dictionary, s: Dictionary) -> Control:
 	pace.item_selected.connect(func(i: int) -> void:
 		var every: Dictionary = s.every.duplicate()
 		every[k.kind] = int(_now.paces[i])
-		_set("every", every))
+		_change("every", every))
 	c.add_child(Kit.row([Kit.wide(Cards.skip(on)), Cards.skip(pace)]))
 	c.add_child(Kit.dim(Kit.t("minds.kind.%s.about" % k.kind)))
 	return c
 
-func _set(key: String, value: Variant) -> void:
+func _change(key: String, value: Variant) -> void:
 	var s: Dictionary = _now.settings.duplicate(true)
 	s[key] = value
 	var r: Dictionary = await Net.ask("minds.set", {"settings": s})

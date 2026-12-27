@@ -214,6 +214,7 @@ impl Engine {
                 "editor.minds" => {
                     e.world.settings.minds = serde_json::from_value(cmd.params["settings"].clone()).map_err(|x| x.to_string())?;
                     e.world.minds.release();
+                    return Ok(Outcome { cause: None, key: "result.editor".into(), args: args! {}, data: Value::Null });
                 }
                 "editor.settle" => {
                     let now = e.world.date;
