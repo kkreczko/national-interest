@@ -1,0 +1,76 @@
+use ni_core::prelude::*;
+use ni_economy::{arms, buildup, stat::Stat};
+use std::sync::{Arc, OnceLock};
+
+fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
+fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
+fn world() -> World {
+    static W: OnceLock<World> = OnceLock::new();
+    W.get_or_init(|| { let mut e = ni_server::new_engine(data(), 1, "en"); e.step_month(&[]); e.world.clone() }).clone()
+}
+fn goal(w: &World, k: &str) -> buildup::Goal { let d = data(); buildup::goal(&Stat::new(&d), &d, w, id(k)) }
+fn fear(w: &mut World, k: &str, x: f64) { for o in w.country_ids().filter(|o| *o != id(k)).collect::<Vec<_>>() { let t = w.diplomacy.threat_mut(id(k), o); *t = t.min(x); } }
+fn spend(w: &World, k: &str) -> f64 { w.country(id(k)).policies[data().policy("spend_military").i()] }
+
+#[test]
+fn a_state_that_fears_nobody_and_promised_nothing_stays_as_it_is() {
+    let mut w = world();
+    for k in ["POL", "DEU", "JPN", "IND"] {
+        fear(&mut w, k, 0.0);
+        w.country_mut(id(k)).blocs.clear();
+        let g = goal(&w, k);
+        assert!((g.spend - spend(&w, k)).abs() < 1e-9 && g.men <= 1.0 + 1e-9, "{k}: {g:?}");
+    }
+}
+
+#[test]
+fn a_pledge_and_fear_each_make_the_plan_larger() {
+    let mut w = world();
+    let both = goal(&w, "DEU");
+    fear(&mut w, "DEU", 0.0);
+    let pledge = goal(&w, "DEU");
+    w.country_mut(id("DEU")).blocs.clear();
+    let none = goal(&w, "DEU");
+    println!("Germany would spend {:.2}% afraid and pledged, {:.2}% pledged, {:.2}% neither", both.spend * 100.0, pledge.spend * 100.0, none.spend * 100.0);
+    assert!(both.spend > pledge.spend + 0.001 && pledge.spend > none.spend + 0.001 && both.duty);
+}
+
+#[test]
+fn debt_people_and_factories_hold_the_plan_back() {
+    let w = world();
+    let free = goal(&w, "POL");
+    let mut poor = w.clone();
+    let c = poor.country_mut(id("POL"));
+    c.econ.m.debt = 2.0 * c.econ.m.gdp;
+    let mut old = w.clone();
+    for r in &mut old.country_mut(id("POL")).regions { for b in &mut r.pop.ages[4..8] { for x in b { *x *= 0.05; } } }
+    let mut idle = w.clone();
+    for c in &mut idle.countries { for p in &mut c.econ.plants { p.capacity *= 0.02; } }
+    let (poor, old, idle) = (goal(&poor, "POL"), goal(&old, "POL"), goal(&idle, "POL"));
+    println!("free {free:?}\npoor {poor:?}\nold {old:?}\nidle {idle:?}");
+    assert!(poor.spend < free.spend - 0.001 && poor.limit == "purse");
+    assert!(old.men <= 1.0 && old.men <= free.men);
+    assert!(idle.kit < free.kit - 0.05 && idle.spend <= free.spend + 1e-9 && idle.months >= free.months);
+}
+
+#[test]
+fn the_forces_grow_with_the_money_voted_and_not_with_the_announcement() {
+    let d = data();
+    let k = d.policy("spend_military").i();
+    let run = |paid: bool| {
+        let (systems, _) = ni_server::chosen(&["economy", "nations", "military"].map(String::from)).unwrap();
+        let mut e = Engine::new(d.clone(), systems, Box::new(Idle), 1, "en");
+        e.step_month(&[]);
+        let start = e.world.country(id("DEU")).policies[k];
+        e.world.country_mut(id("DEU")).politics.capital = 100.0;
+        e.execute(Command::new(id("DEU"), Source::Editor, "economy.force_plan", json!({"share": 1.5 * start, "years": 4.0, "kit": 1.5}))).unwrap();
+        for m in 1..=30 { if paid { e.world.country_mut(id("DEU")).policies[k] = start * (1.0 + 0.5 * m as f64 / 48.0); } e.step_month(&[]); }
+        let c = e.world.country(id("DEU"));
+        let full: f64 = arms::establishment(&d, c).iter().map(|(k, full, _)| full * k.price).sum();
+        (full, c.forces.units.len(), c.military.personnel, c.forces.plan.clone().unwrap())
+    };
+    let (word, deed) = (run(false), run(true));
+    println!("announced only: kit worth {:.0}, {} brigades, {:.0} soldiers; paid for: {:.0}, {}, {:.0}", word.0, word.1, word.2, deed.0, deed.1, deed.2);
+    assert!((word.3.grown - 1.0).abs() < 1e-9 && (word.3.kitted - 1.0).abs() < 1e-9);
+    assert!(deed.0 > 1.25 * word.0 && deed.1 >= word.1 && deed.2 > word.2);
+}
