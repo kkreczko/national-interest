@@ -304,12 +304,12 @@ pub(crate) fn bill(c: &mut Country, p: &P) {
     let mut paid = 0.0;
     if extra.abs() > 1e-9 * gdp {
         for r in &c.regions { if let Some(a) = r.econ.small_acc { let v = extra * r.pop.total() / people; paid += if v > 0.0 { c.econ.ledger.pay(gov, a, v, Flow::Program) } else { -c.econ.ledger.pay(a, gov, -v, Flow::Program) }; } }
-        c.econ.x.month_budget.push(("health_tools".into(), -paid));
+        c.econ.x.enter("health_tools", -paid, Flow::Program);
     }
     let mut out = 0.0;
     if pension > 1e-9 * gdp {
         for r in &c.regions { out += c.econ.ledger.pay(gov, r.groups[GroupKind::Jobless.i()].acc, pension * r.pop.total() / people, Flow::SocialAid); }
-        c.econ.x.month_budget.push(("disability".into(), -out));
+        c.econ.x.enter("disability", -out, Flow::SocialAid);
     }
     c.society.ills.body.paid = paid + out;
 }

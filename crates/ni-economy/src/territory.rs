@@ -502,6 +502,7 @@ pub fn change(st: &Stat, w: &mut World, ctx: &Ctx, ch: &Change) {
     for v in [&mut piece.m.gdp_real].into_iter().chain(piece.x.gdp_real_months.iter_mut()).chain(piece.x.real_years.iter_mut()) { *v *= real; }
     cut(&mut ea, |by, i| 1.0 - share(by, i));
     for v in &piece.x.pool { lot += v.max(0.0); }
+    let tallies = [ea.ledger.take_treasury(), eb.ledger.take_treasury()];
     let pay = |ea: &mut Econ, eb: &mut Econ, from: Acc, to: Acc, v: f64| { let (x, y) = (&mut ea.ledger, &mut eb.ledger); shift(x, from, y, to, v, k); };
     let held = |e: &Econ, x: Acc| e.ledger.balance(x);
     if let (Some(x), Some(y)) = (ea.x.merchant, eb.x.merchant) { let v = if ch.ended { held(&ea, x) } else { lot.min(held(&ea, x)) }; pay(&mut ea, &mut eb, x, y, v); }
@@ -513,6 +514,11 @@ pub fn change(st: &Stat, w: &mut World, ctx: &Ctx, ch: &Change) {
     if ch.ended { for (x, y) in eb.reserves.iter_mut().zip(ea.reserves.iter_mut()) { *x += *y; *y = 0.0; } eb.x.cur.gold += ea.x.cur.gold; }
     ea.m.debt -= debt;
     eb.m.debt += debt * k;
+    for (e, t) in [(&mut ea, &tallies[0]), (&mut eb, &tallies[1])] {
+        e.ledger.take_treasury();
+        e.ledger.put_treasury(t);
+        e.x.owing.known = false;
+    }
     for (from, to, v) in [(&mut ea.x.bonds.bank, &mut eb.x.bonds.bank, bonds.bank), (&mut ea.x.bonds.central, &mut eb.x.bonds.central, bonds.central), (&mut ea.x.bonds.foreign, &mut eb.x.bonds.foreign, bonds.foreign), (&mut ea.x.bonds.domestic, &mut eb.x.bonds.domestic, bonds.domestic)] { *from -= v * owed; *to += v * owed * k; }
     ea.x.fund -= fund[0];
     ea.x.fund_assets -= fund[1];

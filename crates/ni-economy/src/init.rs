@@ -364,7 +364,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     m.imports = s.m.iter().sum();
     m.revenue = crate::calib::budget(def)[0] * gdp;
     m.spending = crate::calib::budget(def)[1] * gdp;
-    x.cheap = [calib::cheap_debt(def), 1.0 - c.policies[st.p.capital_controls], c.policies[st.p.cb_independence]];
+    x.cheap = [calib::cheap_debt(&st.debt, def), 1.0 - c.policies[st.p.capital_controls], c.policies[st.p.cb_independence]];
     x.reach = [1.5, 1.6, 1.5, 1.3, 0.6, 1.0];
     x.avg_yield = m.bond_yield * 0.8 * x.cheap[0];
     x.neutral = (calib::usual_yields(def).0 - x.expected - 0.9 * (0.5 * (infl + x.expected) - c.policies[st.p.inflation_target].max(0.6 * infl))).clamp(-0.6, 0.02);
@@ -401,6 +401,7 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     let risk = crate::lanes::Risk::new(w);
     net::reroute(st, w, net::Scope::All, &risk);
     crate::shadow::init(st, w, ctx);
+    crate::money::debt_terms(&st.debt, d, w);
     month::tune(st, w, ctx);
     crate::money::start(st, d, w);
     crate::housing::start(w, ctx.data);

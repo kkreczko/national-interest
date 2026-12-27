@@ -316,12 +316,12 @@ pub fn licences(w: &mut World) {
                 let a = w.country_mut(c);
                 let sum = l.monthly * a.econ.m.fx;
                 let sent = a.econ.ledger.pay(a.econ.gov, a.econ.fx_dealer, sum, Flow::ForeignAid);
-                a.econ.x.month_budget.push(("technology".into(), -sent));
+                a.econ.x.enter("technology", -sent, Flow::ForeignAid);
                 if sent < 0.5 * sum { continue; }
                 let dollars = sent / a.econ.m.fx.max(1e-9);
                 let b = w.country_mut(l.from);
                 let got = b.econ.ledger.pay(b.econ.fx_dealer, b.econ.gov, dollars * b.econ.m.fx, Flow::ForeignAid);
-                b.econ.x.month_budget.push(("technology".into(), got));
+                b.econ.x.enter("technology", got, Flow::ForeignAid);
             }
             keep.push(l);
         }

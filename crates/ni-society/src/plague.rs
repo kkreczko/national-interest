@@ -485,7 +485,7 @@ fn cope(w: &mut World, p: &P, toll: &[[f64; 5]], live: bool) {
             let gov = c.econ.gov;
             let mut paid = 0.0;
             for r in &c.regions { if let Some(a) = r.econ.small_acc { paid += c.econ.ledger.pay(gov, a, bill * r.pop.total() / pop, Flow::Program); } }
-            c.econ.x.month_budget.push(("health_crisis".into(), -paid));
+            c.econ.x.enter("health_crisis", -paid, Flow::Program);
             c.society.response.cost = paid;
         } else { c.society.response.cost = 0.0; }
         let (sick, shut) = ((t[3] / pop * 0.35).min(0.08), q_borders);

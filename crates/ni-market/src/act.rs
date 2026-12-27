@@ -264,7 +264,7 @@ pub fn aid(c: &mut Country) {
     if market.aid.left > 0 && market.closed <= 0 {
         let v = market.aid.monthly;
         if v > 0.0 {
-            if market.aid.bank { let q = econ.ledger.issue(acc, v, Flow::Other); econ.x.printed += q; } else { econ.ledger.pay(econ.gov, acc, v, Flow::AssetSale); econ.x.month_budget.push(("shares".into(), -v)); }
+            if market.aid.bank { let q = econ.ledger.issue(acc, v, Flow::Other); econ.x.printed += q; } else { econ.ledger.pay(econ.gov, acc, v, Flow::AssetSale); econ.x.enter("shares", -v, Flow::AssetSale); }
             for l in &mut market.list { l.base[k] += v / total; }
             market.bought += v;
         } else {
@@ -317,7 +317,7 @@ pub fn sales(st: &Stat, w: &mut World, n: usize, away: &[f64], out: &mut ni_econ
         let got = till.collect(&mine, &theirs, l.last * if first { 0.9 } else { 0.96 }, hub);
         due.extend(till.bills);
         econ.ledger.pay(hub, econ.gov, got, Flow::AssetSale);
-        econ.x.month_budget.push(("privatization".into(), got));
+        econ.x.enter("privatization", got, Flow::AssetSale);
         crate::corporate::add(l, &mine, &theirs);
         let f = &mut firms[i];
         for o in &mut f.owners { if o.0 == me { o.1 -= q; } }

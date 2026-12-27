@@ -262,7 +262,7 @@ fn keep(w: &mut World, st: &Stat, pops: &[f64], events: &mut Vec<Event>, now: Da
         let mut paid = 0.0;
         let total = pops[i].max(1e-9);
         for r in &c.regions { if let Some(a) = r.econ.small_acc { paid += c.econ.ledger.pay(gov, a, bill * r.pop.total() / total, Flow::Program); } }
-        if paid > 0.0 { c.econ.x.month_budget.push(("refugees".into(), -paid)); }
+        if paid > 0.0 { c.econ.x.enter("refugees", -paid, Flow::Program); }
         c.society.refuge.cost = paid;
         let care = 0.35 + 0.65 * c.society.refuge.camps;
         c.society.refuge.strain = (c.society.refuge.strain + share * (1.1 - care) * 2.5 - 0.004).clamp(0.0, 1.0);

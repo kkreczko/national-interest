@@ -446,7 +446,7 @@ pub fn upkeep(w: &mut World) {
         if troops > 0.0 && w.climate.disasters[i].acted.is_some_and(|a| w.date > a) {
             let cost = army_cost(w.country(c), troops);
             let co = w.country_mut(c);
-            if let Some(acc) = co.regions.iter().find(|x| x.id == r).and_then(|x| x.econ.small_acc) { let paid = co.econ.ledger.pay(co.econ.gov, acc, cost, Flow::MilitarySpend); book(co, -paid); w.climate.disasters[i].spent += paid; }
+            if let Some(acc) = co.regions.iter().find(|x| x.id == r).and_then(|x| x.econ.small_acc) { let paid = co.econ.ledger.pay(co.econ.gov, acc, cost, Flow::MilitarySpend); book(co, -paid, Flow::MilitarySpend); w.climate.disasters[i].spent += paid; }
             let m = &mut w.country_mut(c).military;
             m.readiness = (m.readiness - 0.03 * (troops * 1000.0 / m.personnel.max(1.0)).min(1.0)).max(0.1);
         }

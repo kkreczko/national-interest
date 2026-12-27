@@ -753,5 +753,8 @@
  "why.vat": "podatek VAT",
  "why.wages": "płace",
  "why.war_economy": "mniej towarów w sklepach",
- "why.weaker_demand": "słabszy popyt"
+ "why.weaker_demand": "słabszy popyt",
+ "budget.bond_indexation": "Inflacja dopisana do długu",
+ "budget.fund_income": "Dochody funduszu państwowego",
+ "budget.loan_income": "Odsetki od pożyczek dla innych państw"
 }

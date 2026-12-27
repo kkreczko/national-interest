@@ -42,7 +42,7 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
             let cost = men * (0.012 * f.fx + 3.0 * f.income) / 12.0;
             let (gov, acc) = (co.econ.gov, co.regions[0].groups[GroupKind::PublicServants.i()].acc);
             let v = co.econ.ledger.pay(gov, acc, cost, Flow::MilitarySpend);
-            co.econ.x.month_budget.push(("conflict".into(), -v));
+            co.econ.x.enter("conflict", -v, Flow::MilitarySpend);
         }
         let today = w.date;
         let gone: Vec<CountryId> = m.backing.iter().map(|b| b.country).filter(|c| !w.country(*c).alive() || *c == m.home).collect();

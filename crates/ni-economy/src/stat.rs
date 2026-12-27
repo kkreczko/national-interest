@@ -21,7 +21,7 @@ pub struct Stat {
     pub basket: Vec<[f64; 3]>, pub need: Vec<f64>,
     pub margin: Vec<f64>,
     pub build: Vec<(usize, f64)>, pub equip: Vec<Vec<(usize, f64)>>, pub build_share: Vec<f64>,
-    pub army: Vec<(usize, f64)>, pub lasting: Vec<bool>,
+    pub army: Vec<(usize, f64)>, pub lasting: Vec<bool>, pub debt: Debt,
     pub makers: Vec<Vec<(usize, usize)>>,
     pub pay_to: Vec<[[f64; 10]; 3]>,
     pub own_to: [[f64; 10]; 7],
@@ -61,6 +61,8 @@ pols!(income_tax_low, income_tax_mid, income_tax_high, social_contributions, cor
     subsidy_farming, subsidy_energy, subsidy_industry, subsidy_hightech, subsidy_renewables, business_regulation, environment_regulation, antitrust, nuclear_power, crypto_policy, bank_capital, cb_independence, inflation_target, deposit_guarantee, fx_intervention, down_payment, debt_service_limit, down_payment_guarantee, mortgage_subsidy, vacancy_tax, reserve_requirement, export_conversion, digital_currency,
     drug_policy, cannabis_legal, organized_crime_focus, border_control, anticorruption, private_healthcare, tuition_fees, alcohol_control, engineering_focus, cyber_defense);
 
+#[derive(Clone, Copy, serde::Deserialize)]
+pub struct Debt { pub interest_cap: f64, pub seasoned: f64, pub paid_whole: f64, pub paid_beyond: f64, pub dollar_yield: f64, pub turnover: f64, pub restructured: f64, pub real_part: f64, pub cash_target: f64, pub cash_low: f64, pub fund_build: f64, pub fund_return: f64, pub fund_draw: f64 }
 #[derive(serde::Deserialize)]
 struct Forces { basket: Vec<(String, f64)>, lasting: Vec<String> }
 
@@ -137,7 +139,7 @@ impl Stat {
         Stat {
             laws: crate::laws::Table::load(d), public,
             inputs, sky, contact, roaming: d.goods.iter().map(|x| matches!(x.id.as_str(), "hospitality" | "passenger_transport")).collect(),
-            ng, ni, p: Pol::new(d), storable, illegal, energy, food, cover, keep, sigma, crit, sec, basket, need, margin, build: vec![(id.construction, 0.93), (id.machinery, 0.03), (g("business_services"), 0.04)], equip, build_share, army, lasting: d.goods.iter().map(|x| forces.lasting.contains(&x.id)).collect(), makers, pay_to, own_to, dep,
+            ng, ni, p: Pol::new(d), storable, illegal, energy, food, cover, keep, sigma, crit, sec, basket, need, margin, build: vec![(id.construction, 0.93), (id.machinery, 0.03), (g("business_services"), 0.04)], equip, build_share, army, lasting: d.goods.iter().map(|x| forces.lasting.contains(&x.id)).collect(), debt: *d.table(|d| crate::tables::read::<Debt>(d, "debt")), makers, pay_to, own_to, dep,
             wells: ["oil_extraction", "gas_extraction"].iter().map(|k| d.industry(k).i()).collect(),
             lag: d.industries.iter().map(|x| match x.id.as_str() { "advanced_chip_ind" => 42.0, "chip_ind" => 36.0, "chip_tools_ind" => 24.0, _ => 8.0 }).collect(),
             flex: (0..ng).map(|x| match cat(x) { "energy_raw" | "energy" => 0.13, "agri" => 0.15, "ore" => 0.3, "material" => 0.4, "capital" => match d.goods[x].id.as_str() { "semiconductors" | "advanced_chips" => 0.3, "chip_equipment" => 1.5, _ => 0.8 }, "military" => 1.5, _ => 1.0 }).collect(),

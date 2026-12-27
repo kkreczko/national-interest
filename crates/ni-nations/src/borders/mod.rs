@@ -229,7 +229,7 @@ fn rules(w: &mut World) {
                 let due = 0.0004 * c.econ.m.gdp * o.weight().max(0.3) / 0.3;
                 let (gov, dealer) = (c.econ.gov, c.econ.fx_dealer);
                 let paid = c.econ.ledger.pay(gov, dealer, due, Flow::Fee);
-                c.econ.x.month_budget.push(("border_fine".into(), -paid));
+                c.econ.x.enter("border_fine", -paid, Flow::Fee);
                 crate::orgs::standing_loss(w, o.by, 0.012);
                 let club: Vec<CountryId> = w.countries.iter().filter(|c| c.id != o.by && c.alive() && c.in_bloc("EU")).map(|c| c.id).collect();
                 for m in club { shift(w, o.by, m, -1.5, 0.5); }

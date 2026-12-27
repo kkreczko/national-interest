@@ -903,5 +903,13 @@
  "concept.use": "what GDP is spent on",
  "concept.use.about": "Who buys what was made: families, the state, companies investing in machines and buildings, or foreign customers.",
  "concept.wage": "average wage",
- "concept.wage.about": "The average monthly pay. It rises with [[productivity|productivity]] and expected inflation, and faster where workers are scarce."
+ "concept.wage.about": "The average monthly pay. It rises with [[productivity|productivity]] and expected inflation, and faster where workers are scarce.",
+ "card.interest_paid": "paid in cash",
+ "card.interest_added": "added to the debt",
+ "card.debt_deficit": "added by the deficit, last year",
+ "card.debt_currency": "added by the exchange rate, last year",
+ "card.debt_other": "added by everything else, last year",
+ "concept.budget.bond_indexation.about": "With high inflation part of the interest is not paid out but added to what the state owes, so that lenders do not lose on rising prices. No cash leaves the treasury, yet the debt grows, so it counts as spending.",
+ "concept.budget.fund_income.about": "What the assets of the state fund earn in a year and pass to the budget.",
+ "concept.budget.loan_income.about": "What other states pay us for the money we lent them. The repaid loan itself is not income: we get back what was ours."
 }

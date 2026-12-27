@@ -3,12 +3,12 @@ use ni_core::prelude::*;
 use rayon::prelude::*;
 use std::collections::BTreeMap;
 
-fn env(d: &GameData, w: &World) -> Env {
+fn env(b: &Debt, d: &GameData, w: &World) -> Env {
     let gdp: f64 = w.countries.iter().map(|c| c.econ.m.gdp / c.econ.m.fx).sum::<f64>().max(1e-9);
     let avg = |f: &dyn Fn(&Country) -> f64| w.countries.iter().map(|c| f(c) * c.econ.m.gdp / c.econ.m.fx).sum::<f64>() / gdp;
     let top = crate::growth::frontier(d, w);
     let know = avg(&|c| c.econ.x.score0);
-    Env { date: w.date, world_price: avg(&|c| (c.econ.m.cpi / c.econ.x.ext_value.max(1e-12)).ln().clamp(-3.0, 3.0)), world_infl: avg(&|c| c.econ.m.inflation.min(0.3)), world_real: avg(&|c| c.econ.m.policy_rate.min(0.3) - c.econ.x.expected.min(0.3)), world_score: know.max(1e-6), frontier: top.0, edge: top.1 }
+    Env { date: w.date, world_price: avg(&|c| (c.econ.m.cpi / c.econ.x.ext_value.max(1e-12)).ln().clamp(-3.0, 3.0)), world_infl: avg(&|c| c.econ.m.inflation.min(0.3)), world_real: avg(&|c| c.econ.m.policy_rate.min(0.3) - c.econ.x.expected.min(0.3)), world_score: know.max(1e-6), frontier: top.0, edge: top.1, dollar: money::dollar_yield(b, w) }
 }
 
 pub fn weeks(st: &Stat, w: &mut World, ctx: &Ctx, frozen: bool) {
@@ -79,7 +79,7 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
                 for g in 0..st.ng { let mu = econ.x.mu[g]; econ.price[g] = ((1.0 - mu) * econ.x.pd[g] + mu * econ.x.landed[g]) * (1.0 + week::mark(&econ.x, g, econ.price[g])); for r in regions.iter_mut() { r.econ.price[g] = econ.price[g]; } }
             }
         }
-        let e = env(d, w);
+        let e = env(&st.debt, d, w);
         for c in &mut w.countries { c.econ.x.world_real0 = e.world_real; }
         let origins = w.market.origins.clone();
         let outs: Vec<Out> = w.countries.par_iter_mut().map(|c| {
@@ -110,8 +110,8 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
             let paid: f64 = ["pensions", "unemployment", "children", "social"].iter().map(|k| find(&x.budget.spending, k)).sum::<f64>() * 12.0;
             let other: f64 = x.budget.spending.iter().map(|i| i.month).sum::<f64>() * 12.0 - paid - find(&x.budget.spending, "other_transfers") * 12.0;
             let over = other + 0.01 * gdp - crate::calib::budget(def)[1] * gdp;
-            let interest = (find(&x.budget.spending, "bond_interest") + find(&x.budget.spending, "bond_interest_home")) * 12.0;
-            if round >= 3 && over > 0.0 && interest > 0.0 { let k = (1.0 - over / interest).clamp(0.7, 1.0).max(0.2 / x.cheap[0].max(0.2)); x.cheap[0] *= k; x.avg_yield *= k; }
+            let interest = (find(&x.budget.spending, "bond_interest") + find(&x.budget.spending, "bond_interest_home") + find(&x.budget.spending, "bond_indexation")) * 12.0;
+            if round >= 3 && over > 0.0 && interest > 0.0 { let k = (1.0 - over / interest).clamp(0.7, 1.0).max(0.2 / x.cheap[0].max(0.2)); x.cheap[0] *= k; x.avg_yield *= k; x.owing.hard *= k; }
             let room = (crate::calib::budget(def)[1] * gdp - other).max(0.01 * gdp);
             let cov = (x.welfare_cov * (room / paid.max(1e-9)).clamp(0.3, 3.0)).clamp(0.04, 1.6);
             x.other_exp = (room - paid * cov / x.welfare_cov.max(1e-9)).max(0.0) / gdp;
@@ -126,7 +126,17 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
         if round + 1 == ROUNDS { stock_pools(st, w, &held); finish(st, w, ctx); money::positions(st, w, e.world_real); }
         for c in &mut w.countries { state::reset(st, c); c.econ.ledger.close_month(); }
     }
-    for c in &mut w.countries { c.explain = Default::default(); let gov = c.econ.gov; let held = c.econ.m.spending / 12.0 * 0.6; firms::level(&mut c.econ.ledger, gov, held); }
+    for c in &mut w.countries {
+        c.explain = Default::default();
+        let Econ { ledger, gov, m, x, .. } = &mut c.econ;
+        let queued = ledger.take_treasury();
+        firms::level(ledger, *gov, m.spending / 12.0 * st.debt.cash_target);
+        ledger.take_treasury();
+        ledger.put_treasury(&queued);
+        let named = std::mem::take(&mut x.owing.named);
+        x.owing.open(x.debt(m.fx), ledger.balance(*gov) - queued.iter().sum::<f64>());
+        x.owing.named = named;
+    }
 }
 
 fn fit_freight(st: &Stat, d: &GameData, x: &mut EconX, k: f64) {
@@ -313,7 +323,7 @@ fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], fr
         if left <= 1e-9 || sum <= 0.0 { break; }
         for ((g, n), t) in give.iter_mut().zip(&need).zip(&top) { if *g < *t { *g = (*g + left * n / sum).min(*t); } }
     }
-    for (c, n) in w.countries.iter_mut().zip(give) { let (dealer, gov, fx) = (c.econ.fx_dealer, c.econ.gov, c.econ.m.fx); let v = c.econ.ledger.pay(dealer, gov, n * fx, Flow::ForeignAid); if v > 0.0 { c.econ.x.month_budget.push(("aid_received".into(), v)); } }
+    for (c, n) in w.countries.iter_mut().zip(give) { let (dealer, gov, fx) = (c.econ.fx_dealer, c.econ.gov, c.econ.m.fx); let v = c.econ.ledger.pay(dealer, gov, n * fx, Flow::ForeignAid); if v > 0.0 { c.econ.x.enter("aid_received", v, Flow::ForeignAid); } }
     if frozen {
         for c in &mut w.countries {
             let b = c.econ.ledger.balance(c.econ.fx_dealer);
@@ -395,7 +405,7 @@ fn adapt(st: &Stat, d: &GameData, c: &mut Country) {
 pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     for c in &mut w.countries { let l = w.info.lands.get(c.id.i()); c.econ.x.offline = l.map_or(0.0, |l| l.digital_loss.clamp(0.0, 1.0)); c.econ.x.rumour = l.map_or(0.0, |l| l.sway.deposit_confidence().clamp(-1.0, 1.0)); }
     let d = ctx.data;
-    let e = env(d, w);
+    let e = env(&st.debt, d, w);
     w.trade.flow.par_iter_mut().for_each(|r| r.iter_mut().for_each(|v| *v *= 11.0 / 12.0));
     let names = crate::init::Names::load(d);
     crate::act::pending(st, w, ctx);

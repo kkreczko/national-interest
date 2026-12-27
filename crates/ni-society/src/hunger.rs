@@ -127,5 +127,5 @@ pub fn feed(c: &mut Country) {
     let sum: f64 = c.regions.iter().flat_map(|r| r.groups.iter().zip(weight)).map(|(g, w)| g.size * w).sum::<f64>().max(1e-9);
     let mut paid = 0.0;
     for r in &c.regions { for (g, w) in r.groups.iter().zip(weight) { if w > 0.0 { paid += c.econ.ledger.pay(gov, g.acc, extra * g.size * w / sum, Flow::SocialAid); } } }
-    c.econ.x.month_budget.push(("food_support".into(), -paid));
+    c.econ.x.enter("food_support", -paid, Flow::SocialAid);
 }

@@ -123,10 +123,10 @@ impl Look<'_> {
             }
             "revenue" => Card::of(m.revenue).parts(gather(list(&x.budget.revenue, 1.0), "#card.others")),
             "spending" => Card::of(m.spending).parts(gather(list(&x.budget.spending, 1.0), "#card.others")),
-            "debt" => Card::of(m.debt).parts([("banks", x.bonds.bank), ("central_bank", x.bonds.central), ("foreign", x.bonds.foreign), ("households", x.bonds.domestic)].map(|(k, v)| CardPart::new(format!("#holder.{k}"), v).topic(format!("holder/{k}")))),
+            "debt" => Card::of(m.debt).parts([("banks", x.bonds.bank), ("central_bank", x.bonds.central), ("foreign", x.bonds.foreign), ("households", x.bonds.domestic)].map(|(k, v)| CardPart::new(format!("#holder.{k}"), v).topic(format!("holder/{k}")))).fact("#card.debt_deficit", x.owing.year.deficit, "money", "balance").fact("#card.debt_currency", x.owing.year.currency, "money", "exchange_rate").fact("#card.debt_other", x.owing.year.debt - x.owing.year.deficit - x.owing.year.currency, "money", ""),
             "debt_gdp" => { let (d, y) = (year("debt"), year("gdp")); Card::of(ratio(m.debt, m.gdp)).past(d.iter().zip(&y).map(|(a, b)| ratio(*a, *b))).fact("#concept.debt", m.debt, "money", "debt").fact("#card.gdp_year", m.gdp, "money", "gdp") }
             "holder" => { let b = &x.bonds; let v = match self.ask.item { "banks" => b.bank, "central_bank" => b.central, "foreign" => b.foreign, "households" => b.domestic, _ => return None }; Card::of(ratio(v, m.debt)).fact("#card.held", v, "money", "debt") }
-            "interest" => Card::of(m.debt * state::coupon(x.avg_yield)).fact("#concept.debt", m.debt, "money", "debt").fact("#card.average_yield", x.avg_yield, "rate", "bond_yield").fact("#concept.bond_yield", m.bond_yield, "rate", "bond_yield").note("card.interest_slow"),
+            "interest" => Card::of(state::interest(&self.st.debt, x).iter().sum()).part("#card.interest_paid", state::interest(&self.st.debt, x)[0], "interest").part("#card.interest_added", state::interest(&self.st.debt, x)[1], "interest").fact("#concept.debt", m.debt, "money", "debt").fact("#card.average_yield", state::debt_rate(&self.st.debt, x), "rate", "bond_yield").fact("#concept.bond_yield", m.bond_yield, "rate", "bond_yield").note("card.interest_slow"),
             "bond_yield" => {
                 let (term, shift) = (state::term(x.expected, m.policy_rate), money::yield_shift(x, m.gdp.max(1e-6)));
                 Card::of(m.bond_yield).part("#concept.policy_rate", m.policy_rate, "policy_rate").part("#card.term_long", term, "expected_inflation").part("#concept.spread", x.spread, "spread").part("#card.bank_buying", shift, "bond_buying").total("card.heading_to", (m.policy_rate + term + x.spread + shift).max(0.002))
@@ -134,7 +134,7 @@ impl Look<'_> {
             "spread" => {
                 let y = m.gdp.max(1e-6);
                 let real = x.expected.clamp(0.0, x.avg_yield.max(0.0));
-                let burden = m.debt * (x.avg_yield - 0.8 * real) / m.revenue.max(1e-6);
+                let burden = (m.debt - x.bonds.central) * (state::debt_rate(&self.st.debt, x) - self.st.debt.real_part * real) / m.revenue.max(1e-6);
                 let deficit = (m.spending - m.revenue - m.debt * real) / y;
                 let trust = 0.5 * c.politics.stability + 0.5 * c.society.trust;
                 let parts = [("#card.spread_base", x.spread_base, ""), ("#card.spread_burden", 0.35 * (burden - 0.1).max(0.0).powf(1.25), "interest"), ("#card.spread_debt", 0.022 * (m.debt / y - x.debt_ref - 0.1).max(0.0), "debt_gdp"), ("#card.spread_deficit", 0.12 * (deficit - 0.05).max(0.0), "balance_gdp"), ("#card.spread_trust", 0.04 * (0.4 - trust).max(0.0), "stability"), ("#card.spread_default", 0.04 * (x.default_months as f64 / 120.0).min(1.0), ""), ("#card.spread_recession", -0.1 * m.growth.clamp(-0.1, 0.0), "growth")];
