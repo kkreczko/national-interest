@@ -88,6 +88,8 @@ pub struct RegionEcon {
     #[serde(default)]
     pub wage_rel: f64,
     #[serde(default)]
+    pub works: f64,
+    #[serde(default)]
     pub employed: f64,
     #[serde(default)]
     pub unemployment: f64,
@@ -438,7 +440,7 @@ pub struct EconX {
     pub union: f64,
     pub access: f64,
     pub friction: f64,
-    pub gini_known: bool,
+    pub gini_known: bool, #[serde(default)] pub fled: [f64; 2], #[serde(default)] pub top_taken: f64, #[serde(default)] pub top_taken0: f64, #[serde(default)] pub pull0: f64, #[serde(default)] pub newcomers: f64, #[serde(default)] pub newcomers0: f64, #[serde(default)] pub settled: bool, #[serde(default)] pub rivals0: Option<f64>,
     pub reserve_plan: Vec<(GoodId, f64)>,
     #[serde(default)]
     pub arms: Armoury,
