@@ -309,7 +309,7 @@ Building blocks of law in `ops` (next to the older `set_policy`, `tariff` and so
 - `institution {institution, provider?: state|local|firms|nonprofit|nobody, funding?: taxes|contributions|insurance|pocket, access?: all|citizens|insured|workers|poor, scope?, months, compensation}`; a missing field means “no change”, `months` is the transition period, `compensation` 0–1 is the refund of acquired rights,
 - `industry_rule {industry, rule: normal|open|licensed|monopoly|state|private|closed, compensation, months}`,
 - `ban {subject, label, on, penalty: fine|warning|license|prison|death, enforcement 0–1, months}`; `subject` is a good or a block from `bans`,
-- `levy {base, label, who, rate, amount}`, `benefit {who, label, amount, condition}`, `limit {matter, label, who, min?, max?, on, months}`, `declaration {matter, label, on}`, `amnesty {who, share, months}`.
+- `levy {base, label, who, rate, amount, above}`, `benefit {who, label, amount, condition}`, `limit {matter, label, who, min?, max?, on, months}`, `declaration {matter, label, on}`, `amnesty {who, share, months}`.
 
 The amount in `benefit` is a monthly sum per person, in `levy` a yearly one per item or person, both in model units: the amount on the screen divided by `per_unit` from `politics.bricks`. A limit with the unit `money` is a multiple of the average income. A subject outside the list is `other` with its own `label`. The server adds derived changes (for example contributions and spending after an institution is abolished), so after `politics.draft` send the returned `ops`.
 
@@ -866,3 +866,21 @@ Before the first turn no month has been played, yet a panel has to show how the 
 - A query reads such a figure through `World::late()`, which is the copy before the first turn and the world itself afterwards. Everything else is read from the world as before.
 - A figure that cannot exist before a month has passed (a change since last month, the turnover of an exchange, vacancies) is `null` in the answer until then, never 0 (the swings of an exchange need four months). A card says it with `Card::soon` or `Card::words(FIRST_MONTH)`; the client with `Kit.known(value, format)`, whose words are `ui.first_month`.
 - `ni-server/tests/opening.rs` asks every query the client asks, for Poland, Ukraine and Sweden, before the first turn and after the first month. A field that is empty at first and filled later fails the test unless it stands in `LATER` under its reason.
+
+## Laws read from plain words
+The reader that works without a language model is `crates/ni-politics/src/speech.rs` with `lexicon.rs`; all its words, numbers and doses are in `data/politics/words.json` (`docs/DATA.md`).
+
+- `politics.draft` and every point of `politics.plan` carry `unread[]` next to `unsupported[]`. `unsupported` are the parts that turned into no change, with the reason in the language of the player. `unread` are the words of a law that was read which none of its changes covers; the client shows them under the changes.
+- The reader refuses instead of guessing: a question (`reading.question`), a wish to keep things as they are (`reading.keeps`), a scope the game cannot carry (`reading.narrow`), a goal without an object (`reading.vague`), an object without a verb (`reading.way`), an unknown object (`reading.object`), a sentence of which less than `doses.weak` was understood (`reading.weak`).
+- A law without a figure moves a policy by `doses.step` of its range; one that brings something in goes `doses.introduce` of the way to the end of the range.
+- `levy.above` is the threshold of a levy in model units, as `amount`. It works for the bases `wealth` and `incomes`; 0 means the threshold of `data/economy/tails.json`. The levy `wealth` also sets the policy `wealth_tax`; its threshold is read from the measure in force.
+- The corpus is `crates/ni-politics/tests/meanings.json`: `[set, field, polish, english, what it must become]`, sets `main` and `held`. `MEANINGS=main|held|both tools/build.sh test --release -p ni-politics --test meanings -- --nocapture` prints every law read otherwise than meant. The test holds the share read as meant for each language.
+
+## What laws do in the economy
+`crates/ni-server/tests/statutes.rs` measures each of these in Poland, Brazil and Japan against a new holiday as placebo; `STATUTE_SEEDS=1,2,3` plays more seeds.
+
+- **Ban on strikes.** `ni-core/src/bargain.rs`: unions stop calling strikes to the degree the ban is policed (`held`), wildcat strikes remain above a strong grievance, and the bargaining power behind wages (`clout`) falls. Real wages aim at a level that moves with that power against its level at the start (`Economy.pull0`).
+- **Taxes on wealth and top incomes.** `ni-core/src/tail.rs`: the base above a threshold comes from a Pareto tail of wealth (by output) and of incomes (by the Gini index). Part of the base is lost over years (`Economy.fled`), and part of that leaves the country as capital. The money is paid from the accounts of groups in proportion to their weight in the tail and lowers the Gini index through the share taken from the top.
+- **Programmes.** `ni-economy/src/programmes.rs`: `poverty`, `family` and `veterans` pay people, `poverty` by the distance of a group from the poverty line; `housing` starts flats in the same pipeline as `spend_housing`; `jobs` hires the unemployed (`RegionEconomy.works`) and builds roads; `integration` and the policy `integration_programs` shorten the way of newcomers to work (`Economy.newcomers`). What a programme buys, pays and hires is one line of the budget, `programs`.
+- **Antitrust.** Margins of an industry widen with the share of its largest firm when the policy falls below its level at the start.
+- **Abortion.** Access lowers births by the figure in `data/society/births.json`.
