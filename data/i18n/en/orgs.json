@@ -146,6 +146,7 @@
  "sector.infrastructure": "roads and networks",
  "sector.education": "schools",
  "sector.health": "hospitals",
+ "scope.supervised": "arms and technology; oil sales and imports under UN supervision",
  "scope.arms": "arms and military equipment",
  "scope.none": "no sanctions",
  "org.un": "United Nations",
