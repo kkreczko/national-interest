@@ -210,13 +210,38 @@ fn a_basic_income_lowers_the_supply_of_labour_a_little() {
 }
 
 #[test]
-#[ignore = "the reading of laws treats decriminalised possession as a legal trade"]
 fn decriminalising_possession_is_not_a_legal_trade() {
     let base = world(&[], 12);
     let with = world(&[("POL", "Decriminalise all drugs."), ("BRA", "Decriminalise all drugs.")], 12);
     for at in ["POL", "BRA"] {
         let c = change(base[at]["economy.shadow.markets[opiates].street_value"], with[at]["economy.shadow.markets[opiates].street_value"]);
         assert!(c < 0.25, "{at}: the opiate market grew by {:+.0}% as if the trade were legal", c * 100.0);
+    }
+}
+
+#[test]
+fn laws_on_prisons_and_courts_reach_whom_they_name() {
+    let cases: [(&str, i32, &[(&str, f64)]); 4] = [
+        ("Release all prisoners convicted of drug offences.", 1, &[("society.prisons.causes[drugs].inmates", -1.0), ("core.crime", 1.0)]),
+        ("Release all prisoners convicted of theft.", 1, &[("society.prisons.causes[property].inmates", -1.0), ("core.crime", 1.0)]),
+        ("Halve spending on the police and the courts.", 12, &[("society.prisons.courts.backlog", 1.0), ("society.prisons.courts.remand_months", 1.0)]),
+        ("Decriminalise all drugs.", 12, &[("society.prisons.causes[drugs].inmates", -1.0)]),
+    ];
+    let states = ["POL", "BRA", "DEU"];
+    let everywhere = |text: &'static str| states.map(|k| (k, text));
+    for seed in [1, 2] {
+        let still = BTreeMap::from([1, 12].map(|m| (m, (game(seed, &[], m), game(seed, &everywhere("Declare a new national holiday."), m)))));
+        for (text, months, moves) in cases {
+            let (base, calm) = &still[&months];
+            let with = game(seed, &everywhere(text), months);
+            for at in states {
+                for (key, sign) in moves {
+                    let (effect, noise) = (change(base[at][*key], with[at][*key]), change(base[at][*key], calm[at][*key]));
+                    println!("seed {seed}, {at}, {text} {key}: {:+.2}%, placebo {:+.2}%", 100.0 * effect, 100.0 * noise);
+                    assert!(effect * sign > 0.003 && effect.abs() > 3.0 * noise.abs(), "{at}: {text} does not move {key}");
+                }
+            }
+        }
     }
 }
 
