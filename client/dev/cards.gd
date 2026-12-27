@@ -1,7 +1,7 @@
 extends Node
 
 const PANELS := ["cabinet", "economy", "exchange", "budget", "interest"]
-const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steel"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}]]
+const DEEP := [["society", {"tab": "justice"}], ["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steel"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}]]
 var _wrong: Array[String] = []
 var _seen := {}
 var _number := RegEx.create_from_string("[−-]?[0-9][0-9\u00a0,]*(\\.[0-9]+)?")
