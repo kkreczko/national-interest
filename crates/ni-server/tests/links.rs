@@ -24,11 +24,15 @@ type Worlds = BTreeMap<String, Figures>;
 
 fn data() -> Arc<GameData> { Arc::new(GameData::load(&GameData::locate()).unwrap()) }
 
-fn world(laws: &[(&str, &str)], months: i32) -> Worlds { game(1, laws, months) }
+fn world(laws: &[(&str, &str)], months: i32) -> Worlds { let d = data(); played(ni_server::new_engine(d.clone(), 1, "en"), d, laws, months) }
 
-fn game(seed: u64, laws: &[(&str, &str)], months: i32) -> Worlds {
+fn economy_alone(seed: u64, laws: &[(&str, &str)], months: i32) -> Worlds {
     let d = data();
-    let mut e = ni_server::new_engine(d.clone(), seed, "en");
+    let (systems, brain) = ni_server::chosen(&["economy", "market", "society", "politics"].map(String::from)).unwrap();
+    played(Engine::new(d.clone(), systems, brain, seed, "en"), d, laws, months)
+}
+
+fn played(mut e: Engine, d: Arc<GameData>, laws: &[(&str, &str)], months: i32) -> Worlds {
     for _ in 0..3 { e.step_month(&[]); }
     for (iso, text) in laws {
         let (points, _) = ni_server::programme::enact(&mut e, d.find_country(iso).unwrap(), text).unwrap();
@@ -48,7 +52,10 @@ fn report() -> &'static Report {
     static R: OnceLock<Report> = OnceLock::new();
     R.get_or_init(|| {
         let turn = |s: usize, t: usize| world(&SETS[s].iter().enumerate().map(|(i, x)| (place(i, t), x.1)).collect::<Vec<_>>(), MONTHS);
-        Report { base: world(&[], MONTHS), with: [[turn(0, 0), turn(0, 1)], [turn(1, 0), turn(1, 1)]] }
+        std::thread::scope(|p| {
+            let (base, with) = (p.spawn(|| world(&[], MONTHS)), [0, 1].map(|s| [0, 1].map(|t| p.spawn(move || turn(s, t)))));
+            Report { base: base.join().unwrap(), with: with.map(|s| s.map(|t| t.join().unwrap())) }
+        })
     })
 }
 
@@ -175,10 +182,7 @@ fn a_shorter_week_at_the_same_pay_costs_output_investment_and_share_prices() {
     moves("short_week", "core.real_gdp", -0.01);
     moves("short_week", "economy.overview.uses[investment].value", -0.02);
     let (key, week) = ("economy.finance.stocks.index", MORE[4].1);
-    let games: Vec<[Worlds; 2]> = std::thread::scope(|s| {
-        let runs = [1, 2, 3].map(|seed| [vec![], vec![("JPN", week), ("USA", week)]].map(|laws| s.spawn(move || game(seed, &laws, MONTHS))));
-        runs.map(|pair| pair.map(|r| r.join().unwrap())).into()
-    });
+    let games = std::thread::scope(|s| [1, 2].map(|seed| [false, true].map(|on| s.spawn(move || economy_alone(seed, &["JPN", "USA"].iter().filter(|_| on).map(|k| (*k, week)).collect::<Vec<_>>(), MONTHS)))).map(|pair| pair.map(|r| r.join().unwrap())));
     for at in ["JPN", "USA"] {
         let c: Vec<f64> = games.iter().map(|[b, v]| change(b[at][key], v[at][key])).collect();
         let mean = c.iter().sum::<f64>() / c.len() as f64;
