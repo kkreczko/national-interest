@@ -10,6 +10,8 @@ pub struct Refuge {
     #[serde(default)]
     pub base: Vec<f64>,
     #[serde(default)]
+    pub dry: Vec<f64>,
+    #[serde(default)]
     pub rot0: f64,
     #[serde(default)]
     pub displaced: f64,
