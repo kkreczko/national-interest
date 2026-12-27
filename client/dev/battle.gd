@@ -6,6 +6,10 @@ var want: PackedStringArray
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
+	if OS.has_environment("NI_SIZE"):
+		var wh := OS.get_environment("NI_SIZE").split("x")
+		get_window().mode = Window.MODE_WINDOWED
+		get_window().size = Vector2i(int(wh[0]), int(wh[1]))
 	want = _env("NI_ONLY", "start,steps,order,end,map").split(",", false)
 	if OS.has_environment("NI_MAP"):
 		add_child(load("res://map/map.tscn").instantiate())

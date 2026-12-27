@@ -10,7 +10,7 @@ var _info := VBoxContainer.new()
 var _at_home := false
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	Screen.frame(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var p := PanelContainer.new()
 	p.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
