@@ -117,7 +117,7 @@ impl Shared {
         let meta = Meta { born: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), name: p["name"].as_str().unwrap_or("Game").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Player").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme, scenario };
         self.install(Game { engine, meta });
         if let Some((x, t)) = script.zip(tape) { self.plans.answered_by(Some((Arc::new(x), Arc::new(t)))); }
-        self.with(|g| { self.autosave(g); Ok(self.status(g)) })
+        self.with(|g| { self.autosave(g); self.plan_ahead(g); Ok(self.status(g)) })
     }
     pub fn install(&self, g: Game) {
         self.auto.store(false, Ordering::SeqCst);
@@ -195,6 +195,7 @@ impl Shared {
     fn auto_prefix(seed: u64) -> String { format!("auto-{:x}-", seed & 0xffff_ffff) }
     fn month(&self) -> Option<Halt> {
         self.await_plans();
+        let began = std::time::Instant::now();
         let (first, waiting) = {
             let mut g = self.write();
             let g = g.as_mut()?;
@@ -206,6 +207,7 @@ impl Shared {
             let mut g = self.write();
             if g.as_mut()?.engine.step(&[]) { inherit(g.as_mut()?); break; }
         }
+        self.simulated(began.elapsed().as_secs_f64());
         if crate::lesson::month_passed(self) { return None; }
         if let Some(g) = self.write().as_mut() { if let Some(run) = g.meta.programme.as_mut() { crate::programme::tick(&mut g.engine, run); } if let Some(run) = g.meta.scenario.as_mut() { let told = crate::scenario::tick(&mut g.engine, run); if !told.is_empty() { self.push("scenario", json!(told)); } } }
         if let Some(g) = self.write().as_mut() { self.follow_tape(g); }
@@ -300,7 +302,7 @@ impl Shared {
         let meta: Meta = serde_json::from_value(head["meta"].clone()).map_err(|e| format!("damaged save: {e}"))?;
         let engine = Engine::load(self.era(meta.start)?, crate::systems(), crate::brain(), &read("nis")?)?;
         self.install(Game { engine, meta });
-        self.with(|g| Ok(self.status(g)))
+        self.with(|g| { self.plan_ahead(g); Ok(self.status(g)) })
     }
 }
 

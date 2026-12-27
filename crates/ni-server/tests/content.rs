@@ -27,7 +27,7 @@ fn game(name: &str, iso: &str, lang: &str, url: Option<String>) -> Arc<Shared> {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("content-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let s = Shared::new(data(), dir.join("saves"), dir.join("config"));
-    let providers = url.map(|u| Provider { id: "stub".into(), label: "stub".into(), kind: Api::OpenAi, base_url: u, model: "m".into(), price_in: 0.0, price_out: 0.0, needs_key: false }).into_iter().collect();
+    let providers = url.map(|u| Provider { id: "stub".into(), label: "stub".into(), kind: Api::OpenAi, base_url: u, model: "m".into(), price_in: 0.0, price_out: 0.0, needs_key: false, price_cached: None }).into_iter().collect();
     s.hub.set_config(Config { providers, ..Default::default() }).unwrap();
     s.new_game(&json!({"country": iso, "lang": lang, "seed": 7, "name": name})).unwrap();
     s

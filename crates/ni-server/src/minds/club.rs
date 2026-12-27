@@ -3,9 +3,9 @@ use ni_core::prelude::*;
 use ni_llm::{Request, prompts};
 use ni_politics::clubs::{self, Case};
 
-pub fn seats(e: &Engine, covers: impl Fn(&Country) -> bool) -> Vec<(CountryId, String)> {
+pub fn seats(e: &Engine, date: Date, covers: impl Fn(&Country) -> bool) -> Vec<(CountryId, String)> {
     let w = &e.world;
-    w.countries.iter().filter(|c| c.alive() && covers(c)).flat_map(|c| clubs::choosing(w, &e.ctx(), c.id, w.date).into_iter().map(move |(b, p)| (c.id, format!("{b}.{p}")))).collect()
+    w.countries.iter().filter(|c| c.alive() && covers(c)).flat_map(|c| clubs::choosing(w, &e.ctx(), c.id, date).into_iter().map(move |(b, p)| (c.id, format!("{b}.{p}")))).collect()
 }
 pub fn parliaments(e: &Engine, covers: impl Fn(&Country) -> bool) -> usize { e.world.countries.iter().filter(|c| c.alive() && clubs::votes(c) && covers(c)).count() }
 pub fn of(field: &str) -> Option<(u32, u8)> { let (b, p) = field.split_once('.')?; Some((b.parse().ok()?, p.parse().ok()?)) }
