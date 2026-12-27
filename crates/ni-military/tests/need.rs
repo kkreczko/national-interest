@@ -107,14 +107,57 @@ fn a_state_orders_arms_against_a_stronger_neighbour_and_not_because_it_has_the_m
     let (pol, deu, spend) = (id("POL"), id("DEU"), d.policy("spend_military").i());
     for c in [pol, deu] { let x = &mut e.world.country_mut(c).econ.x; x.funding = 1.0; x.arms.orders.clear(); }
     let order = |e: &Engine, c: CountryId| e.candidates(c).into_iter().find(|o| o.action == "economy.arms_order");
-    let t = |e: &Engine, c: CountryId| { let t = ni_economy::arms::threat(&e.world, c); (t.fear, t.short()) };
+    let t = |e: &Engine, c: CountryId| { let t = ni_economy::arms::threat(&e.world, &data(), c); (t.fear, t.short()) };
     println!("Poland {:?} {:?}, Germany {:?} {:?}", t(&e, pol), order(&e, pol).map(|o| o.params), t(&e, deu), order(&e, deu).map(|o| o.params));
-    assert!(order(&e, pol).is_some() && order(&e, deu).is_none());
+    assert!(order(&e, pol).is_some());
     let was = std::mem::replace(&mut e.world.country_mut(pol).policies[spend], 0.01);
     assert!(order(&e, pol).is_none(), "arms ordered without room under the ceiling");
     e.world.country_mut(pol).policies[spend] = was;
     for x in e.world.country_ids().collect::<Vec<_>>() { if x != pol { *e.world.diplomacy.threat_mut(pol, x) = 0.0; } }
     assert!(order(&e, pol).is_none(), "arms ordered against nobody");
+}
+
+#[test]
+fn allies_cover_the_enemy_and_not_the_ranks_a_state_has_let_run_down() {
+    let d = data();
+    let deu = id("DEU");
+    let mut w = world().clone();
+    let t = ni_economy::arms::threat(&w, &d, deu);
+    println!("Germany has {:.0}, its ranks filled {:.0}, its neighbours in the pact {:.0}, the enemy {:.0}; it lacks {:.0} M USD", t.mine, t.duty, t.beside, t.against, t.unfilled);
+    assert!(t.against - t.beside < t.mine, "the pact does not cover Germany");
+    assert!(t.short() > 0.0 && (t.lacking(w.country(deu).military.equipment) - t.unfilled).abs() < 1e-9);
+    let year = w.date.year() as f64 + 50.0;
+    let f = &mut w.country_mut(deu).forces;
+    let level = f.level.clone();
+    for u in &mut f.units { for i in 0..8 { u.gear[i] = u.need[i] * level[i]; u.year[i] = year; } }
+    for x in &mut f.wings { x.planes = x.full; x.year = year; }
+    for x in &mut f.fleets { x.ships = x.full; x.year = year; }
+    let t = ni_economy::arms::threat(&w, &d, deu);
+    assert!(t.short() < 1e-9 && t.lacking(w.country(deu).military.equipment) < 1e-6, "{} {}", t.short(), t.unfilled);
+    let pacts = |k: &Treaty| !(k.members.contains(&deu) && matches!(k.kind, TreatyKind::Alliance | TreatyKind::DefensePact));
+    let foe = t.foe.unwrap();
+    w.country_mut(foe).military.projection = 1.0;
+    let near = ni_economy::arms::threat(&w, &d, deu).short();
+    w.diplomacy.treaties.retain(pacts);
+    let alone = ni_economy::arms::threat(&w, &d, deu).short();
+    assert!(alone > near + 0.1, "without its pact Germany is short by {alone:.2}, with it by {near:.2}");
+}
+
+#[test]
+fn a_contract_of_several_years_is_weighed_by_its_year() {
+    let d = data();
+    let mut e = Engine::new(d.clone(), vec![Box::new(ni_economy::Economy), Box::new(NationsSystem), Box::new(ni_tech::TechSystem), Box::new(MilitarySystem)], Box::new(Strategist), 5, "en");
+    e.step_month(&[]);
+    let pol = id("POL");
+    e.world.country_mut(pol).politics.capital = 100.0;
+    let y = e.world.country(pol).econ.m.gdp;
+    let offer = |count: i32| Candidate { action: "economy.arms_order".into(), params: json!({"class": "tanks", "count": count}), key: "option.arms_order".into(), args: args! {}, value: [("security".to_string(), 3.0)].into_iter().collect() };
+    let look = |count: i32| { let o = offer(count); let p = e.preview(&Command::new(pol, Source::Algorithm, &o.action, o.params.clone())).unwrap(); (p.cost.money / y, p.effects["yearly_cost"] / y, Strategist.choose(&e.world, &e.ctx(), pol, vec![o]).len()) };
+    let whole = (1..200).map(|k| k * 20).map(|k| (k, look(k))).find(|x| x.1.0 > 0.004).unwrap();
+    let year = (1..200).map(|k| k * 200).map(|k| (k, look(k))).find(|x| x.1.1 > 0.004);
+    println!("tanks, whole cost, cost of a year, taken: {whole:?}; {year:?}");
+    assert!(whole.1.1 < 0.004 && whole.1.2 == 1);
+    if let Some(x) = year { assert_eq!(x.1.2, 0); }
 }
 
 #[test]

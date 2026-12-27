@@ -6,6 +6,7 @@ const CIVIL: [(&str, &str); 6] = [("car_ind", "arms_ind"), ("parts_ind", "arms_i
 const REACH: f64 = 0.45;
 const YIELD: f64 = 0.6;
 const WEEKS: f64 = 4.0;
+const OPEN: f64 = 0.05;
 
 #[derive(Clone, Debug)]
 pub struct Class { pub id: String, pub good: GoodId, pub price: f64, pub months: i32 }
@@ -52,7 +53,7 @@ pub fn deal(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Deal, S
         let bans = trade::Bans::new(d, w);
         if bans.banned(me.i(), s.i(), g) || bans.tech(me.i(), s.i()) { return Err("selling these arms to us is banned".into()); }
         if w.diplomacy.score(me, s) < if licence { 25.0 } else { 0.0 } { return Err("the seller does not trust us enough to sell this".into()); }
-        if trade::way(st, w, s, me, g).open < 0.05 { return Err("there is no route for the deliveries".into()); }
+        if trade::way(st, w, s, me, g).open < OPEN { return Err("there is no route for the deliveries".into()); }
         if offset > 0.0 && c.econ.plants.iter().all(|p| p.industry.i() != maker(st, g)) { return Err("we have no plants able to take part of the production".into()); }
     }
     let unit = class.price * if licence { 1.12 } else { 1.0 } * (1.0 + 0.25 * offset) * if seller.is_some() { 1.08 } else { 1.0 };
@@ -60,7 +61,7 @@ pub fn deal(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Deal, S
     let h = habits(d);
     let weekly = h.weekly(st, from, &class, seller.is_some());
     let lead = if licence { class.months + 6 } else { class.months };
-    let months = (lead as f64 + need / (weekly * WEEKS).max(1e-9)).min(180.0).ceil() as i32;
+    let months = (lead as f64 + need / (weekly * WEEKS).max(1e-9)).min(h.makers.longest as f64).ceil() as i32;
     let cost = count * unit * usd(from, g) * c.econ.m.fx;
     Ok(Deal { class, count, seller, firm, months, lead, unit, cost, offset, licence })
 }
@@ -208,7 +209,7 @@ fn step(st: &Stat, w: &mut World, bans: &trade::Bans, ci: usize, o: &mut ArmsOrd
         open = if bans.banned(ci, s.i(), g) || bans.tech(ci, s.i()) || fight { 0.0 } else { trade::way(st, w, s, me, g).open };
         fill = w.country(s).econ.x.ex_fill[g].min(fill.max(0.5));
     }
-    if open < 0.05 {
+    if open < OPEN {
         o.stalled += 1;
         if o.state == OrderState::Open {
             o.state = OrderState::Blocked;
@@ -297,27 +298,33 @@ fn shift(d: &GameData, c: &mut Country) {
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
-struct Makers { spare: f64, home: f64, abroad: f64, start: i32, least: i32 }
+struct Makers { spare: f64, home: f64, abroad: f64, start: i32, least: i32, longest: i32 }
 #[derive(Clone, Debug, serde::Deserialize)]
 struct Habits { funding: f64, least: f64, most: f64, pause: i32, slow: f64, score: f64, power: f64, old: f64, drones: f64, makers: Makers }
 impl Habits {
     fn weekly(&self, st: &Stat, s: &Country, k: &Class, abroad: bool) -> f64 { let m = &self.makers; free(st, s, k).max(m.spare * able(st, s, k.good.i())) * if abroad { m.abroad } else { m.home } }
     fn building(&self, o: &ArmsOrder) -> f64 { (o.months - self.makers.start).max(self.makers.least) as f64 }
+    fn affordable(&self, k: &Class, monthly: f64, made: f64) -> f64 {
+        let (start, longest) = ((k.months - self.makers.start).max(self.makers.least) as f64, (self.makers.longest - self.makers.start) as f64);
+        let most = monthly.min(made) * longest;
+        if monthly < made { most.min(monthly * start / (1.0 - monthly / made)) } else { most }
+    }
 }
 fn habits(d: &GameData) -> &'static Habits { d.table(|d| serde_json::from_value(d.extra("military/needs.json").expect("missing data/military/needs.json")["orders"].clone()).expect("orders in data/military/needs.json")) }
 
 #[derive(Clone, Debug, Default)]
-pub struct Threat { pub foe: Option<CountryId>, pub fear: f64, pub mine: f64, pub beside: f64, pub against: f64 }
+pub struct Threat { pub foe: Option<CountryId>, pub fear: f64, pub mine: f64, pub beside: f64, pub duty: f64, pub against: f64, pub unfilled: f64 }
 impl Threat {
-    pub fn short(&self) -> f64 { (1.0 - (self.mine + self.beside) / self.against.max(1e-9)).max(0.0) }
-    pub fn lacking(&self, equipment: f64) -> f64 { if self.short() > 0.0 { equipment * (((self.against - self.beside) / self.mine.max(1e-9)).powf(1.0 / ARMS_WEIGHT) - 1.0) } else { 0.0 } }
+    pub fn due(&self) -> f64 { self.duty.max(self.against - self.beside) }
+    pub fn short(&self) -> f64 { (1.0 - self.mine / self.due().max(1e-9)).max(0.0) }
+    pub fn lacking(&self, equipment: f64) -> f64 { (equipment * (((self.against - self.beside) / self.mine.max(1e-9)).max(1.0).powf(1.0 / ARMS_WEIGHT) - 1.0)).max(self.unfilled) }
 }
 fn borders(w: &World, me: CountryId) -> std::collections::BTreeSet<CountryId> {
     let n = w.network.regions;
     let owner = |r: u16| w.region_loc[r as usize].0;
     w.network.edges.iter().filter(|e| matches!(e.mode, Mode::Road | Mode::Rail) && e.a < n && e.b < n).map(|e| (owner(e.a), owner(e.b))).flat_map(|(a, b)| [(a, b), (b, a)]).filter(|(a, b)| *a == me && *b != me).map(|x| x.1).collect()
 }
-pub fn threat(w: &World, me: CountryId) -> Threat {
+pub fn threat(w: &World, d: &GameData, me: CountryId) -> Threat {
     let k = &w.diplomacy;
     let Some(foe) = w.country_ids().filter(|x| *x != me).max_by(|a, b| k.threat(me, *a).total_cmp(&k.threat(me, *b)).then(b.cmp(a))) else { return Threat::default() };
     let near = borders(w, me);
@@ -325,11 +332,13 @@ pub fn threat(w: &World, me: CountryId) -> Threat {
     let ally = |x: CountryId| k.treaty(me, x, TreatyKind::Alliance) || k.treaty(me, x, TreatyKind::DefensePact);
     let beside = near.iter().filter(|x| **x != foe && ally(**x)).map(|x| power(*x) * k.trust(me, *x)).sum();
     let against = power(foe) * if near.contains(&foe) { 1.0 } else { w.country(foe).military.projection };
-    Threat { foe: Some(foe), fear: k.threat(me, foe), mine: power(me), beside, against }
+    let (full, good) = establishment(d, w.country(me)).iter().fold((0.0, 0.0), |a, (k, full, good)| (a.0 + full.max(*good) * k.price, a.1 + good * k.price));
+    let duty = power(me) * if good > 0.0 { (full / good).powf(ARMS_WEIGHT) } else { 1.0 };
+    Threat { foe: Some(foe), fear: k.threat(me, foe), mine: power(me), beside, duty, against, unfilled: full - good }
 }
 
 pub struct Programme { pub class: String, pub count: f64, pub seller: Option<CountryId>, pub fear: f64, pub short: f64 }
-fn missing(d: &GameData, c: &Country) -> Vec<(Class, f64)> {
+fn establishment(d: &GameData, c: &Country) -> Vec<(Class, f64, f64)> {
     let f = &c.forces;
     let h = habits(d);
     let age = |y: f64| (y / h.old).exp();
@@ -342,6 +351,11 @@ fn missing(d: &GameData, c: &Country) -> Vec<(Class, f64)> {
             Some(_) => return None,
             None => { let i = gear.iter().position(|g| *g == k.id)?; let now = land[usize::from(i == 3 || i == 4)]; if i == 5 { return None; } let kept = f.level.get(i).copied().unwrap_or(1.0); f.units.iter().fold((0.0, 0.0), |a, u| (a.0 + u.need[i] * kept, a.1 + u.gear[i] * age((u.year[i] as f64).min(now) - now))) }
         };
+        Some((k, full, good))
+    }).collect()
+}
+fn missing(d: &GameData, c: &Country) -> Vec<(Class, f64)> {
+    establishment(d, c).into_iter().filter_map(|(k, full, good)| {
         let due: f64 = c.econ.x.arms.orders.iter().filter(|o| o.class == k.id && o.state == OrderState::Open).map(|o| o.count - o.handed).sum();
         let n = full - good - due;
         (n >= 1.0).then_some((k, n))
@@ -351,7 +365,7 @@ fn programme(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Option<Progra
     let c = w.country(me);
     let x = &c.econ.x;
     let h = habits(d);
-    let t = threat(w, me);
+    let t = threat(w, d, me);
     let short = t.short();
     if t.fear * short < h.least || !c.forces.armed { return None; }
     let y = c.econ.m.gdp / c.econ.m.fx.max(1e-12) / 12.0;
@@ -363,16 +377,27 @@ fn programme(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Option<Progra
     let coming: f64 = open().map(|o| (o.count - o.handed) * o.unit).sum();
     let lacking = t.lacking(c.military.equipment) - coming;
     if room <= 0.0 || lacking <= 0.0 { return None; }
-    let list = missing(d, c);
-    let (k, n) = list.iter().filter(|k| !x.arms.orders.iter().any(|o| o.class == k.0.id && (w.date.months_since(o.placed) < h.pause || o.state == OrderState::Open && o.handed <= 0.0))).max_by(|a, b| (a.0.price * a.1).total_cmp(&(b.0.price * b.1)).then(b.0.id.cmp(&a.0.id)))?;
-    let g = k.good.i();
-    let most = (h.most * 12.0 * y).min(room * k.months as f64).min(lacking);
-    let count = (most / (k.price * usd(c, g).max(1e-9))).min(*n).floor();
-    if count < 1.0 { return None; }
-    let time = |s: &Country, abroad: bool| count * k.price / (h.weekly(st, s, k, abroad) * WEEKS).max(1e-9);
-    let own = able(st, c, g) > 1e-9 && time(c, false) < h.slow;
-    let seller = if own { None } else { Some(w.countries.iter().filter(|o| o.id != me && w.diplomacy.score(me, o.id) > h.score && able(st, o, g) > 1e-9).min_by(|a, b| time(a, true).total_cmp(&time(b, true)).then(a.id.cmp(&b.id)))?.id) };
-    Some(Programme { class: k.id.clone(), count, seller, fear: t.fear, short })
+    let bans = trade::Bans::new(d, w);
+    let mut list = missing(d, c);
+    list.retain(|k| !x.arms.orders.iter().any(|o| o.class == k.0.id && (w.date.months_since(o.placed) < h.pause || o.state == OrderState::Open && o.handed <= 0.0)));
+    list.sort_by(|a, b| (b.0.price * b.1).total_cmp(&(a.0.price * a.1)).then(a.0.id.cmp(&b.0.id)));
+    list.iter().find_map(|(k, n)| {
+        let g = k.good.i();
+        let offer = |s: &Country, abroad: bool| {
+            if able(st, s, g) <= 1e-9 { return None; }
+            let (made, price) = (h.weekly(st, s, k, abroad) * WEEKS * usd(s, g), (k.price * usd(s, g)).max(1e-9));
+            let count = (h.affordable(k, room.min(h.most * y), made).min(lacking) / price).min(*n).floor();
+            (count >= 1.0).then(|| (count, count * price / made.max(1e-9)))
+        };
+        let home = offer(c, false);
+        let away = || {
+            let mut v: Vec<(CountryId, f64, f64)> = w.countries.iter().filter(|o| o.id != me && w.diplomacy.score(me, o.id) > h.score).filter_map(|o| offer(o, true).map(|q| (o.id, q.0, q.1))).filter(|q| home.is_none_or(|x| q.2 < x.1)).collect();
+            v.sort_by(|a, b| a.2.total_cmp(&b.2).then(a.0.cmp(&b.0)));
+            v.into_iter().find(|q| !bans.banned(me.i(), q.0.i(), g) && !bans.tech(me.i(), q.0.i()) && trade::way(st, w, q.0, me, g).open >= OPEN)
+        };
+        let (count, seller) = match home { Some((count, time)) if time < h.slow => (count, None), _ => away().map(|q| (q.1, Some(q.0))).or(home.map(|q| (q.0, None)))? };
+        Some(Programme { class: k.id.clone(), count, seller, fear: t.fear, short })
+    })
 }
 
 pub fn candidates(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Vec<Candidate> {
