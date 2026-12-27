@@ -137,3 +137,7 @@
 - A lesson runs in editor mode, so the inbox, the crisis staff and the newspaper stay out of it, and the view keeps the keyboard to itself.
 - `LineChart` draws series given only at some points as dashed lines (`guests`, `{name: [[month, value]]}`), takes colours by name (`paints`) and a logarithmic scale (`steep`).
 - Texts: `i18n/{pl,en}/lessons.json`, refusals `i18n/errors/lessons.json`; the texts of a lesson come from the server.
+
+## Texts written with a language model
+
+The law panel shows the decisions a text asks for (`Programme.step`, shared with the programme panel) above the vote on the bill, and says in one dim line when the text was read by rules and why. The conversation adds a line for each agreement the simulation refused. The newspaper shows `rich` of an article, so the server puts links into articles written by a model as well. The texts are in `client/i18n/<lang>/voice.json`.

@@ -106,6 +106,28 @@ fn press(data: &Arc<GameData>, only: Option<&str>) {
     }
 }
 
+fn cabinet(data: &Arc<GameData>, only: Option<&str>) {
+    let hub = ni_llm::Hub::open(ni_llm::config_dir());
+    for (iso, lang) in [("POL", "pl"), ("USA", "en")] {
+        if only.is_some_and(|o| o != iso) { continue; }
+        let mut e = ni_server::new_engine(data.clone(), 7, lang);
+        let c = data.find_country(iso).unwrap();
+        e.execute(ni_server::game::control(data, c, &Controller::Player { player: 0 })).unwrap();
+        e.execute(Command::new(c, Source::System, "cabinet.all", json!({"rein": "run"}))).unwrap();
+        ni_server::minds::adopt(&mut e, &MindSettings { on: true, kinds: [MindKind::Cabinet].into(), reach: Reach::None, every: [(MindKind::Cabinet, 1)].into(), ..Default::default() }).unwrap();
+        for m in 0..2 {
+            let t = Instant::now();
+            ni_server::minds::month(&mut e, &hub, &[]);
+            println!("\n## {iso} month {m}: {:.1} s", t.elapsed().as_secs_f64());
+            e.step_month(&[]);
+        }
+        for d in &e.world.minds.record {
+            println!("[{}] {} by {:?} {}\n  line: {}", d.field, e.world.name(data, d.actor, lang), d.by, d.note, d.line);
+            for (k, l) in [("chose", &d.chosen), ("rules", &d.rules)] { for x in l.iter() { println!("  {k}: {} {}  {}  refused {:?}", x.action, x.params, x.reason, x.refused); } }
+        }
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let data = Arc::new(GameData::load(&GameData::locate()).unwrap_or_else(|e| { eprintln!("game data: {e}"); std::process::exit(1) }));
@@ -114,6 +136,7 @@ fn main() {
         Some("laws") => laws(&data, only),
         Some("talks") => talks(&data, only),
         Some("press") => press(&data, only),
-        _ => { eprintln!("voice laws|talks|press [one case]"); std::process::exit(2) }
+        Some("cabinet") => cabinet(&data, only),
+        _ => { eprintln!("voice laws|talks|press|cabinet [one case]"); std::process::exit(2) }
     }
 }
