@@ -3,6 +3,7 @@ extends PanelBase
 var _draft := {}
 var _knobs := {}
 var _domain := ""
+var _go: Button
 
 func title() -> String:
 	return Kit.t("panel.law")
@@ -137,8 +138,8 @@ func _new_law() -> void:
 	text.text = _draft.get("text", "")
 	add(text)
 	var out := Kit.col(10)
-	var go := Kit.button(Kit.t("ui.law.interpret"), func() -> void: _interpret(text.text, out), true)
-	add(Kit.row([go]))
+	_go = Kit.button(Kit.t("ui.law.interpret"), func() -> void: _interpret(text.text, out), true)
+	add(Kit.row([_go]))
 	add(out)
 	if _draft.has("ops"):
 		_show_draft(out)
@@ -147,8 +148,9 @@ func _new_law() -> void:
 		_interpret(text.text, out)
 
 func _interpret(text: String, out: VBoxContainer) -> void:
-	if text.strip_edges() == "":
+	if text.strip_edges() == "" or _go.disabled:
 		return
+	_go.disabled = true
 	Kit.clear(out)
 	out.add_child(Kit.dim(Kit.t("ui.law.reading"), 15))
 	var r: Dictionary = await Net.ask("law.translate", {"text": text, "country": Game.me()})
@@ -158,6 +160,7 @@ func _interpret(text: String, out: VBoxContainer) -> void:
 		r = await Net.ask("politics.draft", {"text": text, "country": Game.me()})
 	if not is_instance_valid(out) or not out.is_inside_tree():
 		return
+	_go.disabled = false
 	Kit.clear(out)
 	if not r.ok:
 		out.add_child(Kit.para(r.error, 15, Look.AMBER))

@@ -15,7 +15,7 @@ impl Shared {
             Ok((who, g.meta.lang.clone(), self.hub.ready(Task::Talk).then(|| dialogue::question(&g.engine, actor, who, &g.meta.lang, &history, &text))))
         })?;
         let mut cmd = base;
-        let (mut note, mut refused) = (Value::Null, vec![]);
+        let (mut note, mut refused, mut by) = (Value::Null, vec![], "rules".to_string());
         if let Some((q, actions)) = q {
             match self.hub.ask(Task::Talk, None, &q) {
                 Ok(r) => {
@@ -24,12 +24,13 @@ impl Shared {
                     cmd.params["attitude"] = r.json["attitude"].clone();
                     cmd.params["pending"] = json!(heard.pending);
                     refused = heard.refused;
+                    by = r.provider;
                 }
                 Err(e) => note = json!(e.to_string()),
             }
         }
         let out = self.with_idle(|g| g.engine.execute(cmd))?;
-        Ok(json!({"outcome": out, "note": note, "refused": refused}))
+        Ok(json!({"outcome": out, "note": note, "refused": refused, "by": by}))
     }
 
     pub fn translate_law(&self, actor: CountryId, text: &str) -> Result<Value, String> {
@@ -56,11 +57,12 @@ impl Shared {
         let country = viewer.country.unwrap_or_default();
         let key = format!("{}-{}", country.0, date.0);
         if let Some(v) = self.press.lock().unwrap().get(&key) { return Ok(v.clone()); }
-        let (issue, sheets, known, stem) = self.with(|g| {
+        let (mut issue, sheets, known, stem) = self.with(|g| {
             let issue = ni_people::newspaper(&g.engine.world, &g.engine.ctx(), viewer, date, &g.meta.lang);
             let (sheets, known) = if self.hub.ready(Task::Press) { editorial::sheets(&g.engine, country, &g.meta.lang, &issue) } else { Default::default() };
             Ok((issue, sheets, known, Content::of(&g.engine.data).law.stem))
         })?;
+        issue["writing"] = json!(sheets.len());
         self.press.lock().unwrap().insert(key.clone(), issue.clone());
         let known = Arc::new(known);
         for sheet in sheets {
@@ -68,6 +70,7 @@ impl Shared {
             std::thread::spawn(move || {
                 let answer = me.hub.ask(Task::Press, None, &sheet.question);
                 if let Some(slot) = me.press.lock().unwrap().get_mut(&key) {
+                    slot["writing"] = json!(slot["writing"].as_u64().unwrap_or(0).saturating_sub(1));
                     match &answer { Ok(r) => { editorial::take(slot, &sheet, &known, &r.json, &r.provider, stem); } Err(e) => slot["note"] = json!(e.to_string()) }
                 }
                 me.push("press", json!({"key": key}));

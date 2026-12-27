@@ -5,6 +5,7 @@ var date := 0
 var close: Callable
 var _head := VBoxContainer.new()
 var _body := VBoxContainer.new()
+var _page: ScrollContainer
 
 static func create(d: int, on_close: Callable) -> Newspaper:
 	var n := Newspaper.new()
@@ -16,7 +17,8 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 8)
 	add_child(_head)
 	_body.add_theme_constant_override("separation", 14)
-	add_child(Kit.scroll(_body))
+	_page = Kit.scroll(_body)
+	add_child(_page)
 	Net.pushed.connect(_on_push)
 	_load()
 
@@ -25,7 +27,7 @@ func _exit_tree() -> void:
 
 func _on_push(kind: String, data: Variant) -> void:
 	if kind == "press" and str(data.key) == "%d-%d" % [Game.me(), date]:
-		_load()
+		_load(true)
 
 func _ink(s: String, size: int, font: Font, color := Look.INK) -> Label:
 	return Kit.para(s, size, color, font)
@@ -46,10 +48,18 @@ func _tool(s: String, f: Callable) -> Button:
 	b.add_theme_color_override("font_hover_color", Look.RED)
 	return b
 
-func _load() -> void:
+func _stay(at: int) -> void:
+	for i in 3:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		_page.scroll_vertical = at
+
+func _load(again := false) -> void:
 	var r: Dictionary = await Net.ask("press.issue", {"date": date, "country": Game.me()})
 	if not is_inside_tree():
 		return
+	_stay(_page.scroll_vertical if again else 0)
 	Kit.clear(_head)
 	Kit.clear(_body)
 	_head.add_child(Kit.row([_tool("← " + Kit.t("press.older"), func() -> void: _turn(-1)), Kit.fill(), _tool(Kit.t("press.newer") + " →", func() -> void: _turn(1)), _tool("×", close)]))
@@ -65,9 +75,13 @@ func _load() -> void:
 	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_head.add_child(d)
 	_head.add_child(_rule())
+	if int(issue.get("writing", 0)) > 0:
+		_body.add_child(_ink(Kit.t("press.writing"), 13, Look.serif_italic))
 	if issue.get("note") != null:
 		_body.add_child(_ink(Kit.t("press.plain", {"why": I18n.error(str(issue.note))}), 13, Look.serif_italic))
 	var list: Array = issue.articles
+	if list.any(func(a: Dictionary) -> bool: return a.get("written_by") != null):
+		_body.add_child(_ink(Kit.t("press.written"), 13, Look.serif_italic))
 	if list.is_empty():
 		_body.add_child(_ink(Kit.t("press.empty"), 18, Look.serif_italic))
 		return

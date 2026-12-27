@@ -340,6 +340,7 @@ impl Ear<'_> {
         let span = d.max - d.min;
         let value = if d.unit == "bool" { if ban { 0.0 } else { 1.0 } }
             else if cl.is("zera$|zero$|zerow") { 0.0 }
+            else if let Some(x) = cl.nums.iter().find(|x| d.unit == "wage" && x.kind == Kind::Money) { let v = self.local(x.value) / self.co().econ.m.wage.max(1e-9); if x.relative { old + if down { -v } else { v } } else { v } }
             else if let Some(x) = cl.nums.iter().find(fit) { if x.relative { old + if down { -x.value } else { x.value } / k } else { x.value / k } }
             else if cl.is("dwa razy|podwoi|double") { old * 2.0 }
             else if ban { d.min } else if allow || cl.is("peln|full$|complete") { d.max } else if down { old - span * 0.15 } else if up { old + span * 0.15 } else { return None };

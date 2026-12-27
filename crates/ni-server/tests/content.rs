@@ -71,6 +71,16 @@ fn a_law_is_still_read_when_the_model_fails_or_is_off() {
     let c = find("POL");
     let off = game("off", "POL", "pl", None).translate_law(c, "Obniżcie VAT do 15%").unwrap();
     assert_eq!((off["by"].as_str(), off["note"].is_null(), off["ops"][0]["policy"].as_str()), (Some("rules"), true, Some("vat")), "{off}");
+    for (lang, text) in [("pl", "Wprowadź sankcje na Rosję. Zbuduj 3 elektrownie jądrowe. Podnieś VAT do 25 procent. Zakaz reklamy alkoholu. Podwój liczbę syren w Bałtyku."), ("en", "Impose sanctions on Russia. Build 3 nuclear power plants. Raise VAT to 25 percent. Ban alcohol advertising. Double the number of mermaids in the Baltic.")] {
+        let r = game(&format!("many-{lang}"), "POL", lang, None).translate_law(c, text).unwrap();
+        let deeds: Vec<&str> = r["actions"].as_array().unwrap().iter().filter_map(|a| a["action"].as_str()).collect();
+        assert_eq!((deeds, r["ops"].as_array().unwrap().len(), r["unsupported"].as_array().unwrap().len()), (vec!["nations.sanction", "economy.project"], 2, 1), "{r}");
+    }
+    for (lang, text) in [("pl", "Podnieś płacę minimalną do 6000 zł"), ("en", "Raise the minimum wage to 6000 PLN")] {
+        let r = game(&format!("wage-{lang}"), "POL", lang, None).translate_law(c, text).unwrap();
+        let v = r["ops"][0]["value"].as_f64().unwrap();
+        assert!((0.70..0.76).contains(&v), "{r}");
+    }
     let down = game("down", "POL", "pl", Some(stub(|_| (400, json!({}))))).translate_law(c, "Obniżcie VAT do 15%").unwrap();
     assert_eq!((down["by"].as_str(), down["ops"] == off["ops"]), (Some("rules"), true), "{down}");
     assert!(!down["note"].as_str().unwrap().is_empty());

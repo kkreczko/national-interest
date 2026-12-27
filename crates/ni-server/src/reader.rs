@@ -60,8 +60,20 @@ pub fn shown(e: &Engine, c: CountryId, lang: &str, text: &str, r: &Reading, by: 
     json!({"title": r.title, "explanation": r.explanation, "parts": ni_politics::parts(w, d, c, lang, &r.ops), "ops": r.ops, "described": ni_politics::laws::describe_ops_for(w, d, Some(c), lang, &r.ops), "unsupported": unsupported,
         "actions": r.actions, "faults": r.faults.iter().map(|f| json!({"quote": f.quote, "why": f.why})).collect::<Vec<_>>(), "text": text, "by": by, "note": null})
 }
+fn sentences(text: &str) -> String {
+    let mut out = String::new();
+    let mut words = text.split(' ').peekable();
+    while let Some(w) = words.next() {
+        out.push_str(w);
+        let ends = w.ends_with(['.', '!', '?', ';']) && w.trim_end_matches(['.', '!', '?', ';']).chars().filter(|c| c.is_alphabetic()).count() > 3 || w.trim_end_matches('.').ends_with(|c: char| c.is_ascii_digit()) && w.ends_with('.') && w.len() > 3 || w.ends_with("%.");
+        let begins = words.peek().and_then(|n| n.chars().next()).is_some_and(char::is_uppercase);
+        if words.peek().is_some() { out.push(if ends && begins { '\n' } else { ' ' }); }
+    }
+    out
+}
+
 pub fn by_rules(e: &Engine, c: CountryId, lang: &str, text: &str, trouble: Option<String>) -> Result<Value, String> {
-    let plan = e.query(Viewer { country: Some(c), omniscient: true }, "politics.plan", &json!({"text": text, "lang": lang}))?;
+    let plan = e.query(Viewer { country: Some(c), omniscient: true }, "politics.plan", &json!({"text": sentences(text), "lang": lang}))?;
     let all = |k: &str| plan["points"].as_array().into_iter().flatten().flat_map(|p| p[k].as_array().cloned().unwrap_or_default()).collect::<Vec<Value>>();
     let ops: Vec<LawOp> = all("laws").into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect();
     let title = plan["title"].as_str().filter(|t| !t.is_empty()).map(str::to_string).or_else(|| plan["points"].as_array()?.iter().find_map(|p| p["title"].as_str().filter(|t| !t.is_empty()).map(str::to_string))).unwrap_or_default();
