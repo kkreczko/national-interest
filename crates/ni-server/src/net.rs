@@ -1,6 +1,6 @@
 use crate::{game::*, views};
 use ni_core::prelude::*;
-use std::{io::{Read, Write}, net::{TcpListener, TcpStream}, sync::{Arc, atomic::{AtomicU64, Ordering}, mpsc}};
+use std::{io::{Read, Write}, net::{TcpListener, TcpStream}, sync::{Arc, atomic::{AtomicBool, AtomicU64, Ordering}, mpsc}};
 
 const MAX_FRAME: usize = 16 << 20;
 pub fn frame(v: &Value) -> Vec<u8> {
@@ -21,14 +21,41 @@ pub fn read_frame(s: &mut impl Read) -> std::io::Result<Vec<u8>> {
 
 pub struct Client { pub id: u64, pub player: u8, pub authorized: bool }
 
-pub fn leave_when_alone(shared: Arc<Shared>, seconds: u64) {
+#[cfg(unix)]
+pub fn parent() -> u32 { std::os::unix::process::parent_id() }
+#[cfg(not(unix))]
+pub fn parent() -> u32 { 0 }
+
+const PATIENCE: std::time::Duration = std::time::Duration::from_secs(15);
+static OWNER: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+static LEAVING: AtomicBool = AtomicBool::new(false);
+
+pub fn farewell(shared: &Shared) -> ! {
+    LEAVING.store(true, Ordering::SeqCst);
+    shared.settle();
+    if let Some(&owner) = OWNER.get().filter(|o| **o > 1) {
+        let since = std::time::Instant::now();
+        while parent() == owner && since.elapsed() < PATIENCE { std::thread::sleep(std::time::Duration::from_millis(100)); }
+        if parent() == owner { let _ = std::process::Command::new("kill").arg(owner.to_string()).status(); }
+    }
+    std::process::exit(0)
+}
+
+pub fn leave_when_alone(shared: Arc<Shared>, seconds: u64, owner: Option<u32>) {
     shared.private.store(true, Ordering::SeqCst);
+    let child = owner.is_some();
+    if let Some(owner) = owner { let _ = OWNER.set(owner); }
     std::thread::spawn(move || {
         let mut since = std::time::Instant::now();
+        let mut met = false;
         loop {
-            std::thread::sleep(std::time::Duration::from_secs(1));
-            if shared.busy() || !shared.clients.lock().unwrap_or_else(|e| e.into_inner()).is_empty() { since = std::time::Instant::now(); }
-            if since.elapsed().as_secs() >= seconds { shared.settle(); std::process::exit(0); }
+            std::thread::sleep(std::time::Duration::from_millis(if child { 250 } else { 1000 }));
+            let near = !shared.clients.lock().unwrap_or_else(|e| e.into_inner()).is_empty();
+            met |= near;
+            if near || shared.busy() && !child { since = std::time::Instant::now(); }
+            let left = since.elapsed().as_secs() >= if child && met { 1 } else { seconds };
+            if LEAVING.load(Ordering::SeqCst) { continue; }
+            if left || owner.is_some_and(|o| parent() != o) { shared.settle(); std::process::exit(0); }
         }
     });
 }

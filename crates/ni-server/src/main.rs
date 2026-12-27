@@ -1,12 +1,13 @@
 use ni_core::prelude::*;
 use std::{net::TcpListener, path::PathBuf, process::exit, sync::Arc};
 
-const HELP: &str = "ni-server [serve] [--port 7777] [--host 127.0.0.1] [--token PASSWORD] [--saves DIRECTORY] [--alone SECONDS]
+const HELP: &str = "ni-server [serve] [--port 7777] [--host 127.0.0.1] [--token PASSWORD] [--saves DIRECTORY] [--alone SECONDS [--child]]
 ni-server batch [--start 2027] [--years 10] [--seeds 1,2,3] [--llm POL,DEU] [--check] [--out report.json]
 Variables: NI_DATA (game data), NI_CONFIG (model settings), NI_KEY_<PROVIDER> (API key)
 Laboratory: NI_AWAKE=economy,society or NI_ASLEEP=military,nations puts the other systems to sleep, NI_BRAIN=idle stops the decisions of states";
 
 fn main() {
+    let owner = ni_server::net::parent();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let opt = |k: &str| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1)).cloned();
     if args.iter().any(|a| a == "--help" || a == "-h") { println!("{HELP}"); return; }
@@ -31,6 +32,6 @@ fn main() {
     if !asleep.is_empty() { eprintln!("laboratory: asleep {}", asleep.join(", ")); }
     println!("READY {}", l.local_addr().map(|a| a.port()).unwrap_or(port));
     let shared = ni_server::game::Shared::new(data, saves, ni_llm::config_dir());
-    if let Some(n) = opt("--alone").and_then(|x| x.parse().ok()) { ni_server::net::leave_when_alone(shared.clone(), n); }
+    if let Some(n) = opt("--alone").and_then(|x| x.parse().ok()) { ni_server::net::leave_when_alone(shared.clone(), n, args.iter().any(|a| a == "--child").then_some(owner)); }
     ni_server::net::serve(shared, l, token);
 }
