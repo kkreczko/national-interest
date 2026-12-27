@@ -395,22 +395,35 @@ pub(crate) fn abroad(w: &mut World, d: &GameData, p: &P) {
         r.base = (r.base + by * 0.5).clamp(-100.0, 100.0);
     }
     for e in events { w.emit(e); }
-    exodus(w, st, p, &all);
+    exodus(w, st, p, &all, folk_rules(d));
     expose(w, d);
 }
 
-fn exodus(w: &mut World, st: &Stat, p: &P, all: &[Flock]) {
+fn exodus(w: &mut World, st: &Stat, p: &P, all: &[Flock], r: &FolkRules) {
     let place: Vec<(f64, f64)> = w.countries.iter().map(|c| c.regions.iter().find(|r| r.id == c.capital).or(c.regions.first()).map_or((0.0, 0.0), |r| (r.lat, r.lon))).collect();
     let mut events = vec![];
     for c in 0..w.countries.len() {
         let id = CountryId(c as u16);
         for i in 0..N {
             let co = &mut w.countries[c];
-            let f = &co.society.faith;
+            let born = co.regions.iter().map(|r| r.pop.births_y).sum::<f64>() / co.population().max(1e-9) / 12.0;
+            let f = &mut co.society.faith;
+            f.apart[i] *= 1.0 - born.min(1.0);
             let push = (f.pressure[i] - f.pressure0[i] - 0.1).max(0.0);
             let fear = if all[c][i] < 0.5 { (f.sectarian - f.sectarian0 - 0.1).max(0.0) } else { 0.0 };
             let rate = (0.075 * push + 0.05 * fear) / 12.0;
-            if rate <= 1e-5 || all[c][i] <= 0.0 { continue; }
+            let ready = r.faith_leave * (push + fear).min(1.0);
+            if rate <= 1e-5 || all[c][i] <= 0.0 || f.apart[i] >= ready { continue; }
+            let left = 1.0 - f.apart[i] / ready;
+            let mut weight: Vec<(usize, f64)> = w.countries.iter().map(|o| (o.id.i(), if o.id == id { 0.0 } else { (0.03 + all[o.id.i()][i]) * (0.1 + p.get(o, "immigration")) * o.population().sqrt() / (1.0 + km(place[c], place[o.id.i()]) / 900.0).powi(2) * (1.0 - o.society.faith.pressure[i]).max(0.0) * w.borders.entry(o.id, id) })).collect();
+            weight.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+            weight.truncate(14);
+            let sum: f64 = weight.iter().map(|x| x.1).sum();
+            let open = weight.iter().map(|x| x.1 * crate::migrate::door(&w.countries[x.0], p, r)).sum::<f64>() / sum.max(1e-12) / ((r.door[0] + r.door[1]) * r.guard[0]);
+            let rate = rate * left * open.clamp(0.0, 1.0);
+            if rate <= 1e-7 { continue; }
+            let co = &mut w.countries[c];
+            co.society.faith.apart[i] += rate;
             let mut pool = [[0.0; 3]; AGE_BANDS];
             for r in &mut co.regions {
                 let x = &mut r.pop.faith;
@@ -423,10 +436,6 @@ fn exodus(w: &mut World, st: &Stat, p: &P, all: &[Flock]) {
             }
             let gone: f64 = pool.iter().flatten().sum();
             co.society.migration -= gone;
-            let mut weight: Vec<(usize, f64)> = w.countries.iter().map(|o| (o.id.i(), if o.id == id { 0.0 } else { (0.03 + all[o.id.i()][i]) * (0.1 + p.get(o, "immigration")) * o.population().sqrt() / (1.0 + km(place[c], place[o.id.i()]) / 900.0).powi(2) * (1.0 - o.society.faith.pressure[i]).max(0.0) })).collect();
-            weight.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
-            weight.truncate(14);
-            let sum: f64 = weight.iter().map(|x| x.1).sum();
             for (o, k) in weight.iter().map(|x| (CountryId(x.0 as u16), x.1)).collect::<Vec<_>>() {
                 let got = gone * k / sum.max(1e-12);
                 if got < 1e-6 { continue; }
