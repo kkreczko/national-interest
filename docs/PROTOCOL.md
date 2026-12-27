@@ -343,7 +343,8 @@ One model for every decision that comes to a head of state. A system lists its o
 | `bill`, `court` | bills held by the president or the upper house, laws struck down by the court (`politics.*`) |
 | `offer` | private offers and blackmail (`people.interest_*`) |
 | `minister` | matters a minister does not decide alone (`Referral`); a minister asking for money or threatening to resign |
-| `coalition`, `congress`, `strike`, `general`, `press` | people who come with a demand (`politics.hear`) |
+| `coalition`, `congress`, `strike`, `general`, `press` | people who come with a demand (`politics.hear`); a motion of no confidence and a budget without a majority come in the class `coalition` |
+| `opposition` | a player whose party is out of power: whether to follow it into opposition, an offer to join a new majority. The only class a player in opposition receives |
 
 `cabinet.inbox` → `calls[{id, class, class_name, press: tray|notice|stop, handled, grave, sole, made, due, left, asks, who, title, text, details[], why[], room: {panel, args}?, replies[{id, name, action, params, reasons[], preview, blocked}], lapse, advice: {who, reply, reasons}?}]`, `classes[{id, name, about, field, field_name, usual, level, left, rein}]`, `pace`, `capital`. `handled` means a minister will answer; `room` names the panel or view where the matter is settled; `lapse` says what happens without an answer.
 
@@ -359,7 +360,10 @@ A matter stops the turn when it is `sole` and `grave` and its deadline falls wit
 
 | Kind | Raised when | Without an answer |
 |---|---|---|
-| `coalition` | a junior partner is unhappy: low `relation`, votes lost since the election, a majority that hangs on it | the partner is offended more than by a refusal |
+| `coalition` | a junior partner is unhappy (low `relation`, votes lost since the election, a majority that hangs on it), or leaving already pays it better than staying: then the demand is an ultimatum. `part` records a pledge of half of the demand, due in nine months | the partner is offended more than by a refusal; after an ultimatum it leaves |
+| `motion` | a motion of no confidence, a vote of confidence or a budget that has no majority; the forecast of votes is in the letter | the vote is held |
+| `join` | talks about a new majority include the player's party, which is in opposition | the talks go on without it |
+| `lost` | the player's party no longer leads the government | the player goes on governing the state in the name of the new cabinet |
 | `money` | a rollout in the minister's field is slow, money would bring it to the same point at least a month sooner, and the minister is able and ambitious enough to push | no money, a colder minister |
 | `resign` | a minister distrusts the leader and the course, stands far from the government and has the courage or ambition to say so | the minister leaves |
 | `congress` | the rift in the leader's party has grown (`Party.rift`) and a faction has a head | the delegates vote without the leader |
@@ -371,6 +375,25 @@ A matter stops the turn when it is `sole` and `grave` and its deadline falls wit
 `politics.hear {petition, reply}` answers. Answers use existing mechanisms: a bill and a pledge, `politics.rollout_money`, `politics.expedite`, `politics.dismiss`, `nations.exercise`, `military.sector`, the relation of a party, memories of people, the evidence of an inquiry, the severity of a secret. A state run by the program answers at the deadline: each answer is weighed with its goals (`AiState.goals`) against its price. A player's silence is not a choice made for him: it has its own consequence, given in the table. A petition whose ground has gone is closed without an answer.
 
 Events: `politics.asks_coalition, asks_strike, asks_congress, partner_heard, partner_soothed, partner_refused, minister_left, motion_settled, motion_beaten, motion_taken, motion_lost, strikers_heard, strikers_half, strikers_refused, hush_failed`.
+
+## Governments that can fall (`politics.tenure`)
+
+In every regime where the government needs a majority (`Regime::needs_majority`) the chamber decides how long it lives. Code: `ni-politics/src/tenure.rs` (partners, motions, budget, dissolution), `bench.rs` (a player in opposition), `standing.rs` (the view); state: `Politics.tenure`; constitutions and weights: `data/politics/cabinets.json`.
+
+- **A partner's case.** Each month every junior partner compares leaving with staying. For staying speak the office it holds, laws it wanted, its liking for the leader; against it, votes lost since the election to the senior partner or a rival, pledges broken, a scandal, a majority without the present leader, a good election close at hand. When the sum is above zero, it first comes with an ultimatum (`politics.hear`); it leaves when the answer does not bring the sum back. `politics.partner_leaves` and `promise_recorded` warn in the preview.
+- **A compromise is a promise.** It lands in `pledges` with the partner as addressee; keeping or breaking it changes the partner's account (`Tenure.books`), which fades with time. Governments run by the program pursue such pledges like any other.
+- **A motion** is announced a month ahead with the count expected. It is tabled when enough seats would sign and the count can succeed, or as a gesture before an election. Where the constitution demands a successor, only a new majority can table it, and it takes office at once.
+- **The budget** is voted in December. A defeat brings the government down or leaves last year's budget in force (`rolled`), as the constitution says; without a budget no bill may raise spending.
+- **Dissolution** follows the rule of the state: the prime minister, only after lost confidence, the chamber itself, the head of state, or nobody. After a fall the chamber may choose an early election when most of it expects to gain.
+- **Talks** may fail; after the number of months in the data the voters are asked again. Until then the old cabinet is a caretaker. One party with a majority of its own forms a government at once.
+
+`politics.tenure {country?}` → `null` where the rule does not apply, else `type, type_name, seats, seats_total, majority, partners[{party, value, why[], kept, broken}], motion, count{against, support, away, needed, falls, voters[]}, rival[], budget{next, rolled}, rules[], past[], bench, mine, voice`. `partners` is shown only for one's own government.
+
+Actions: `politics.opposition {on}` follows one's party out of power and back, `politics.motion` tables a motion, `politics.accord {party}` talks with another party about bringing the government down, `politics.rally` wins voters. They cost `voice`, the weight of the opposition, which grows by the month. A player in opposition has no other order: the state is run by its government, and the engine refuses the rest (`Engine::BENCH_ACTIONS`). `Country::human()` says that a person sits at the controls, `Country::played()` that this person also governs.
+
+Events: `politics.motion_tabled, motion_carried, motion_failed, motion_deal, trust_asked, budget_at_risk, budget_defeated, budget_passed, dissolved_by_president, snap_election, pledge_kept_partner, opposition_rally, back_in_power`. `politics.coalition_exit` carries the main reason.
+
+The four functions `forecast`, `voice`, `rebels` and `vote` of `parliament.rs` have the signatures they had.
 
 ## Crisis staff (`crisis.*`)
 
