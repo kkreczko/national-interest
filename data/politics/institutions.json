@@ -894,7 +894,7 @@
    "trust": -0.01,
    "cohesion": -0.03
   },
-  "say": "tvp$|tvpis|telewizj publicz|telewizj panstw|telewizj rzad|medi publicz|medi panstw|medi rzad|radi publicz|polskie radio|bbc$|public broadcast|public media|state tv|state television|pbs$|ard$|zdf$|rai$",
+  "say": "public televis|public tv|public radio|state televis|state broadcast|tvp$|tvpis|telewizj publicz|telewizj panstw|telewizj rzad|medi publicz|medi panstw|medi rzad|radi publicz|polskie radio|bbc$|public broadcast|public media|state tv|state television|pbs$|ard$|zdf$|rai$",
   "spend": [
    "spend_culture",
    0.35

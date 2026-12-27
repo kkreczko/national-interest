@@ -1,0 +1,24 @@
+{
+ "reach": 0.1,
+ "wealth": {"ratio": 4.0, "top": 0.6, "alpha": 1.5, "floor": 23.0, "erosion": 12.8, "leave": 0.17, "months": 48},
+ "incomes": {"personal": 0.7, "floor": 6.0, "elasticity": 0.25, "leave": 0.05, "months": 24},
+ "sources": {
+  "read": {
+   "wealth.leave": "abstract of Jakobsen, Kleven, Kolsrud, Landais and Munoz, Taxing Top Wealth, 2024: a point of tax takes about 2% of the wealthy out of the country; that against the 12% of wealth.erosion"
+  },
+  "estimate": {
+   "reach": "share of the people above the point where the tail is taken to begin",
+   "wealth.ratio": "net wealth of households in years of output",
+   "wealth.top": "share of wealth held by the richest tenth",
+   "wealth.alpha": "exponent of the tail of wealth",
+   "wealth.floor": "threshold of a wealth tax that names none, in output a person; set by the Spanish allowance of 700 000 euro as remembered",
+   "wealth.erosion": "a tax of 1% takes 12% off the declared base; reviews are remembered to give 7 to 17%, not looked up",
+   "wealth.months": "months in which two thirds of the answer to a new rate come",
+   "incomes.personal": "incomes of persons before tax as a share of output",
+   "incomes.floor": "threshold of a tax on top incomes that names none, in average incomes",
+   "incomes.elasticity": "answer of taxable income to the share left after tax; reviews are remembered to give 0.12 to 0.40, not looked up",
+   "incomes.leave": "share of the lost base that leaves the country",
+   "incomes.months": ""
+  }
+ }
+}

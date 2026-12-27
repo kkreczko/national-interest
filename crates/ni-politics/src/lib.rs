@@ -10,6 +10,7 @@ mod elections;
 pub mod god;
 mod government;
 pub mod laws;
+mod lexicon;
 mod moves;
 mod parliament;
 mod parties;

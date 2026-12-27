@@ -76,7 +76,7 @@ impl Bench {
             "subsidy" => is("subsidy") && one("industry", w[1]) && op["rate"].as_f64() == w[2].parse().ok(),
             "declare" => is("declaration") && one("matter", w[1]),
             "amnesty" => is("amnesty") && one("who", w[1]) && more(2) && (want.contains("months") || op["months"] == 0),
-            "regime" => is("change_regime") && one("regime", w[1]),
+            "regime" => is("change_regime") && op["regime"].as_str().is_some_and(|x| x.eq_ignore_ascii_case(w[1])),
             "term" => is("term_length") && op["months"] == w[1].parse::<i32>().unwrap(),
             "privatize" => is("privatize"),
             "program" => is("program") && one("kind", w[1]) && more(2),
@@ -110,4 +110,8 @@ fn laws_in_plain_words_mean_what_they_say() {
     println!("{:<6} {:<14} {:>5} {:>7} {:>7}", "set", "field", "laws", "polish", "english");
     let share = |a: usize, b: usize| 100.0 * a as f64 / b as f64;
     for ((set, field), n) in &score { println!("{set:<6} {field:<14} {:>5} {:>6.1}% {:>6.1}%", n[0], share(n[1], n[0]), share(n[2], n[0])); }
+    for (set, least) in [("main", 0.99), ("held", 0.98), ("fresh", 0.95)] {
+        let n = score[&(set.to_string(), "all".to_string())];
+        for i in 1..3 { assert!(n[i] as f64 >= least * n[0] as f64, "{set}: {} of {} read as meant", n[i], n[0]); }
+    }
 }

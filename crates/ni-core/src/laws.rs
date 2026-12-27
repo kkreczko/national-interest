@@ -22,7 +22,7 @@ pub enum LawOp {
     Institution { institution: String, #[serde(default)] provider: Option<Provider>, #[serde(default)] funding: Option<Funding>, #[serde(default)] access: Option<Access>, #[serde(default)] scope: Option<f64>, #[serde(default)] months: i32, #[serde(default)] compensation: f64 },
     IndustryRule { industry: String, rule: Rule, #[serde(default = "whole")] compensation: f64, #[serde(default)] months: i32 },
     Ban { subject: String, #[serde(default)] label: String, #[serde(default = "yes")] on: bool, #[serde(default)] penalty: Penalty, #[serde(default = "half")] enforcement: f64, #[serde(default)] months: i32 },
-    Levy { base: String, #[serde(default)] label: String, #[serde(default)] who: String, #[serde(default)] rate: f64, #[serde(default)] amount: f64 },
+    Levy { base: String, #[serde(default)] label: String, #[serde(default)] who: String, #[serde(default)] rate: f64, #[serde(default)] amount: f64, #[serde(default)] above: f64 },
     Benefit { who: String, #[serde(default)] label: String, #[serde(default)] amount: f64, #[serde(default)] condition: String },
     Limit { matter: String, #[serde(default)] label: String, #[serde(default)] who: String, #[serde(default)] min: Option<f64>, #[serde(default)] max: Option<f64>, #[serde(default = "yes")] on: bool, #[serde(default)] months: i32 },
     Declaration { matter: String, #[serde(default)] label: String, #[serde(default = "yes")] on: bool },
@@ -75,7 +75,7 @@ pub fn validate(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Resu
             }
             LawOp::IndustryRule { industry, compensation, months, .. } => { data.find_industry(industry).ok_or(format!("unknown industry {industry}"))?; *compensation = finite(*compensation, 0.0, 1.0)?; span(months); }
             LawOp::Ban { subject, label, enforcement, months, .. } => { if data.find_good(subject).is_none() { brick("ban", subject)?; } short(label); *enforcement = finite(*enforcement, 0.0, 1.0)?; span(months); }
-            LawOp::Levy { base, label, who, rate, amount } => { brick("levy", base)?; short(label); short(who); *rate = finite(*rate, 0.0, 1.0)?; *amount = finite(*amount, 0.0, 1e7)?; }
+            LawOp::Levy { base, label, who, rate, amount, above } => { brick("levy", base)?; short(label); short(who); *rate = finite(*rate, 0.0, 1.0)?; *amount = finite(*amount, 0.0, 1e7)?; *above = finite(*above, 0.0, 1e12)?; }
             LawOp::Benefit { who, label, amount, condition } => { brick("benefit", who)?; short(label); *amount = finite(*amount, 0.0, 1e6)?; if !CONDITIONS.contains(&condition.as_str()) { return Err(format!("unknown condition {condition}")); } }
             LawOp::Limit { matter, label, who, min, max, months, .. } => { brick("limit", matter)?; short(label); short(who); for x in [min, max].into_iter().flatten() { *x = finite(*x, 0.0, 1e12)?; } span(months); }
             LawOp::Declaration { matter, label, .. } => { brick("declaration", matter)?; short(label); }
@@ -145,7 +145,7 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
                     LawOp::Program { name, .. } => (false, LawOp::CancelProgram { name }),
                     LawOp::IndustryRule { industry, rule, .. } => (matches!(rule, Rule::Normal | Rule::Private), LawOp::IndustryRule { industry, rule: Rule::Normal, compensation: 1.0, months: 0 }),
                     LawOp::Ban { subject, label, on, penalty, enforcement, .. } => (!on, LawOp::Ban { subject, label, on: !on, penalty, enforcement, months: 0 }),
-                    LawOp::Levy { base, label, who, rate, amount } => (rate <= 0.0 && amount <= 0.0, LawOp::Levy { base, label, who, rate: 0.0, amount: 0.0 }),
+                    LawOp::Levy { base, label, who, rate, amount, .. } => (rate <= 0.0 && amount <= 0.0, LawOp::Levy { base, label, who, rate: 0.0, amount: 0.0, above: 0.0 }),
                     LawOp::Benefit { who, label, amount, .. } => (amount <= 0.0, LawOp::Benefit { who, label, amount: 0.0, condition: String::new() }),
                     LawOp::Limit { matter, label, who, on, .. } => (!on, LawOp::Limit { matter, label, who, min: None, max: None, on: false, months: 0 }),
                     LawOp::Declaration { matter, label, on } => (!on, LawOp::Declaration { matter, label, on: false }),

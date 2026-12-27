@@ -280,14 +280,14 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value)
             "plan" => crate::plan::plan(w, ctx, c, lang, params["text"].as_str().ok_or("enter the text")?),
             "draft" => {
                 let text = params["text"].as_str().ok_or("enter the text")?;
-                let (ops, unsupported) = speech::draft_from_text(w, ctx.data, c, text);
+                let speech::Heard { ops, lost: unsupported, unread } = speech::listen(w, ctx.data, c, text);
                 let asked = ops.clone();
                 let title = if ops.is_empty() { String::new() } else { agenda::title(w, ctx.data, &ops) };
                 let checked = if ops.is_empty() { Ok(vec![]) } else { ni_core::laws::validate(w, ctx.data, c, &ops) };
                 let (ops, problem) = match checked { Ok(v) => (v, None), Err(e) => (ops, Some(e)) };
                 let same: Vec<usize> = ops.iter().enumerate().filter(|(_, o)| parliament::in_force(q.co(), ctx.data, o)).map(|(i, _)| i).collect();
                 let other: Vec<Value> = speech::alternatives(&asked).into_iter().filter_map(|v| ni_core::laws::validate(w, ctx.data, c, &v).ok()).map(|v| json!({"ops": v, "changes": q.describe(&v)})).collect();
-                json!({"title": title, "changes": q.describe(&ops), "parts": laws::parts(w, ctx.data, c, lang, &ops), "constitutional": parliament::constitutional(q.co(), ctx.data, &ops), "in_force": same, "problem": problem, "alternatives": other, "ops": ops, "unsupported": unsupported})
+                json!({"title": title, "changes": q.describe(&ops), "parts": laws::parts(w, ctx.data, c, lang, &ops), "constitutional": parliament::constitutional(q.co(), ctx.data, &ops), "in_force": same, "problem": problem, "alternatives": other, "ops": ops, "unsupported": unsupported, "unread": unread})
             }
             "wishes" => { let i = party()?; json!(agenda::wishes(w, ctx.data, c, i).iter().map(|x| json!({"ops": x.ops, "changes": q.describe(&x.ops), "value": x.ideology})).collect::<Vec<_>>()) }
             "offer" => { private()?; json!(agenda::best_offer(w, ctx, c, bill()?, party()?).map(|x| json!({"params": x.0, "cost": x.1}))) }

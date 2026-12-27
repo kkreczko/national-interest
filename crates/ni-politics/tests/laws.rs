@@ -307,7 +307,7 @@ fn programs(set: &str, show: bool) -> [usize; 3] {
 
 #[test]
 fn party_programmes_are_understood() {
-    let (points, phrases) = (programs("points", std::env::var("PROGRAMS").is_ok()), programs("phrases", false));
+    let (points, phrases) = (programs("points", std::env::var("PROGRAMS").is_ok()), programs("phrases", std::env::var("PROGRAMS").is_ok()));
     println!("programmes: fully, partly, not at all {points:?}; paraphrases {phrases:?}");
     assert!(points[0] >= 62 && points[2] == 0 && phrases[0] >= 36, "{points:?} {phrases:?}");
 }

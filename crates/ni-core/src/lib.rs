@@ -1,3 +1,4 @@
+pub mod bargain;
 pub mod calls;
 pub mod card;
 pub mod data;
@@ -11,6 +12,7 @@ pub mod model;
 pub mod rng;
 pub mod statute;
 pub mod system;
+pub mod tail;
 pub mod territory;
 pub use rayon;
 pub use serde_json;
