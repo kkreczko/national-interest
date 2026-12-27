@@ -68,6 +68,8 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
         c.society.refuge.blood += (killed * 12.0 / pops[i].max(1e-9) * 1e5 - c.society.refuge.blood) / 6.0;
         c.society.refuge.displaced *= 1.0 - if hot > 0.15 || c.society.refuge.blood > st.flight.calm { st.flight.stay } else { st.flight.back };
         let lost: Vec<f64> = c.regions.iter().map(|r| { let n: f64 = r.groups.iter().map(|g| g.size).sum(); dry.get(r.id.i()).copied().unwrap_or(0.0) * r.groups[GroupKind::Farmers.i()].size / n.max(1e-9) }).collect();
+        c.society.refuge.dry.resize(lost.len(), 0.0);
+        let lost: Vec<f64> = lost.iter().zip(&mut c.society.refuge.dry).map(|(x, usual)| { let worse = (x - *usual).max(0.0); *usual += (x - *usual) / st.flight.memory; worse }).collect();
         if hot < 0.15 && killed <= 0.0 && lost.iter().all(|x| *x <= 0.0) { continue; }
         let far = (0.12 + 0.45 * (c.society.refuge.blood / 100.0).min(1.0)).min(0.6);
         let safe: Vec<(usize, f64)> = (0..c.regions.len()).filter(|k| c.society.refuge.danger[*k] < 0.18 && blood.get(&c.regions[*k].id).copied().unwrap_or(0.0) < 0.01 * c.regions[*k].pop.total()).map(|k| (k, c.regions[k].pop.total() * (1.0 - c.regions[k].damage))).collect();

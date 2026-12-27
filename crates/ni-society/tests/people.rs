@@ -115,3 +115,30 @@ fn an_old_save_receives_cohorts_and_a_new_one_keeps_them() {
     println!("a save without cohorts: life {:.1}, births per woman {:.2}, relatives abroad known for {}", back.world.country(id("POL")).society.ills.body.life, f.period, f.kin.len());
     assert!(f.ready() && !f.kin.is_empty() && (f.total() / back.world.country(id("POL")).population() - 1.0).abs() < 0.02);
 }
+
+#[test]
+fn a_wider_door_brings_more_people_and_a_poor_harvest_moves_them_only_for_some_years() {
+    for seed in [9, 10, 11] {
+        let run = |k: &str, open: f64| {
+            let mut e = engine(data(), seed);
+            let (c, i) = (id(k), data().policy("immigration").i());
+            years(&mut e, 2, |w| { let x = w.country_mut(c); if x.society.folk.start.get("test").is_none() { x.policies[i] = (x.policies[i] + open).min(1.0); x.society.folk.start.insert("test".into(), 1.0); } });
+            let s = &e.world.country(c).society;
+            (s.migration, s.folk.came)
+        };
+        for k in ["POL", "USA"] {
+            let (shut, open) = (run(k, 0.0), run(k, 0.4));
+            println!("seed {seed} {k}: net {:.0} to {:.0} k, arrivals {:.0} to {:.0} k", shut.0, open.0, shut.1, open.1);
+            assert!(open.0 > shut.0 && open.1 > 1.2 * shut.1);
+        }
+    }
+    let mut e = engine(data(), 12);
+    let ner = id("NER");
+    let mut path = vec![];
+    for _ in 0..20 {
+        years(&mut e, 1, |w| for r in w.country(ner).regions.iter().map(|r| r.id.i()).collect::<Vec<_>>() { if w.climate.effects.len() <= r { w.climate.effects.resize(r + 1, Default::default()); } w.climate.effects[r].crops = 0.7; });
+        path.push(e.world.country(ner).society.refuge.left_y);
+    }
+    println!("leaving Niger a year after harvests fell by a third for good: {:.1} k in the third year, {:.1} k in the twentieth", path[2], path[19]);
+    assert!(path[2] > 1.0 && path[19] < 0.2 * path[2]);
+}
