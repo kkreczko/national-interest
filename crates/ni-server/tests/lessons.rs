@@ -114,12 +114,15 @@ fn a_high_rate_costs_jobs_first_and_holds_prices() {
 fn leaving_a_rate_that_is_too_strong_brings_jobs_and_dearer_imports() {
     let states = ["SWE", "HUN"];
     let games: Vec<lab::Report> = std::thread::scope(|s| [1, 2, 3].map(|seed| s.spawn(move || played("fixed_rate", Some(seed), states, 24, &[0, 2]))).map(|r| r.join().unwrap()).into());
-    for country in states {
-        let of = |b: usize, key: &str| games.iter().map(|r| moved(r, country, b, key)).sum::<f64>() / games.len() as f64;
-        println!("{country}: dollar by game {:.4?}", games.iter().map(|r| moved(r, country, 1, "fx")).collect::<Vec<_>>());
-        assert!(of(1, "unemployment") < -0.01, "{country}: jobs {}", of(1, "unemployment"));
-        assert!(of(1, "policy_rate") < -0.01 && of(1, "fx") > 0.03, "{country}: rate {} dollar {}", of(1, "policy_rate"), of(1, "fx"));
-        assert!(of(1, "inflation") > 0.01, "{country}: prices {}", of(1, "inflation"));
+    for (game, r) in games.iter().enumerate() {
+        for country in states {
+            let of = |key: &str| moved(r, country, 1, key);
+            let told = format!("{country} in game {}", game + 1);
+            println!("{told}: dollar {:+.4} jobs {:+.4} rate {:+.4} prices {:+.4}", of("fx"), of("unemployment"), of("policy_rate"), of("inflation"));
+            assert!(of("unemployment") < -0.01, "{told}: jobs {}", of("unemployment"));
+            assert!(of("policy_rate") < -0.01 && of("fx") > 0.03, "{told}: rate {} dollar {}", of("policy_rate"), of("fx"));
+            assert!(of("inflation") > 0.01, "{told}: prices {}", of("inflation"));
+        }
     }
 }
 
