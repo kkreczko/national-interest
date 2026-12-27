@@ -97,7 +97,7 @@ func _government() -> void:
 			var pick := func() -> void:
 				_office = str(o.id)
 				reload()
-			var change: Control = Kit.button(Kit.t("ui.change"), pick) if o.id not in ["head_of_state", "head_of_government", "opposition_leader"] else Control.new()
+			var change: Control = Cards.attach(Kit.button(Kit.t("ui.change"), pick), "office." + str(o.id)) if o.id not in ["head_of_state", "head_of_government", "opposition_leader"] else Control.new()
 			line.add_child(Kit.fixed(change, 88))
 		add(line)
 	add(actions)

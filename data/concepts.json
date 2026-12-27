@@ -4828,5 +4828,47 @@
   "levers": [
    "policy:sentencing"
   ]
+ },
+ "cabinet_call": {
+  "kind": "term",
+  "panel": "cabinet",
+  "tab": "matters",
+  "secret": true,
+  "affects": [
+   "~cabinet_strain"
+  ],
+  "levers": [
+   "panel:cabinet/matters"
+  ]
+ },
+ "cabinet_class.*": {
+  "kind": "metric",
+  "unit": "number",
+  "panel": "cabinet",
+  "tab": "matters",
+  "name": "call.class.{}",
+  "about": "call.class.{}.about",
+  "secret": true,
+  "affects": [
+   "~cabinet_matters"
+  ],
+  "levers": [
+   "action:cabinet.interrupt?class={}",
+   "action:cabinet.leave?class={}"
+  ]
+ },
+ "cabinet_report": {
+  "kind": "metric",
+  "unit": "number",
+  "panel": "cabinet",
+  "tab": "report",
+  "secret": true,
+  "affects": [
+   "~capital",
+   "~cabinet_strain"
+  ],
+  "levers": [
+   "action:cabinet.instruct"
+  ]
  }
 }

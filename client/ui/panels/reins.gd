@@ -29,10 +29,10 @@ static func choice(list: Array, now: String, f: Callable, width := 150) -> Optio
 	o.item_selected.connect(func(i: int) -> void: f.call(str(o.get_item_metadata(i))))
 	return o
 
-static func _figure(who: Variant, office: String, size := 46) -> Control:
+static func _figure(who: Variant, office: String, id: String, size := 46) -> Control:
 	var c := Kit.col(0)
 	if who == null:
-		c.add_child(Kit.text(Kit.t("ui.vacant"), 16, Look.AMBER))
+		c.add_child(Kit.term(Kit.t("ui.vacant"), "office." + id, 16, Look.AMBER))
 	else:
 		c.add_child(Kit.entity(str(who.ref), str(who.name), 16))
 	c.add_child(Kit.dim(office, 13))
@@ -43,7 +43,7 @@ static func fields(p: PanelBase) -> void:
 	if g == null:
 		return
 	p.add(Cards.attach(Kit.para(Kit.t("ui.reins.about"), 15, Look.TEXT_DIM), "delegation"))
-	var all := Kit.flow([Kit.text(Kit.t("ui.reins.all"), 15, Look.TEXT_DIM)], 6)
+	var all := Kit.flow([Kit.term(Kit.t("ui.reins.all"), "delegation", 15, Look.TEXT_DIM)], 6)
 	for k in ["mine", "ask", "run", "usual"]:
 		all.add_child(_press(p, Kit.t("ui.reins.all." + k), "all", {"rein": k}))
 	p.add(all)
@@ -76,7 +76,7 @@ static func _priorities(p: PanelBase, g: Dictionary) -> void:
 				if x != "" and not q.values().has(x):
 					q[names[q.size()]] = x
 			do(p, "priorities", q)
-		line.add_child(Kit.row([Kit.number("%d." % (k + 1), Look.TEXT_DIM, 18), choice(ranks, now[k] if k < now.size() else "", set_rank, 170)], 5))
+		line.add_child(Kit.row([Kit.number("%d." % (k + 1), Look.TEXT_DIM, 18, "government_priorities"), choice(ranks, now[k] if k < now.size() else "", set_rank, 170)], 5))
 	p.add(line)
 
 static func _field(p: PanelBase, g: Dictionary, f: Dictionary) -> Control:
@@ -85,7 +85,7 @@ static func _field(p: PanelBase, g: Dictionary, f: Dictionary) -> Control:
 	head.add_child(Kit.term(first(f.name), "cabinet_field." + str(f.id), 18, Look.TEXT, Look.ui_bold))
 	head.add_child(Kit.para(f.about, 13, Look.TEXT_DIM))
 	c.add_child(Kit.row([Kit.wide(head), choice(g.reins, f.rein, func(r: String) -> void: do(p, "field", {"field": f.id, "rein": r}))]))
-	var line := Kit.row([Kit.wide(_figure(f.who, f.office_name))], 12)
+	var line := Kit.row([Kit.wide(_figure(f.who, f.office_name, str(f.office)))], 12)
 	var skill := Kit.col(2)
 	skill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	skill.add_child(Kit.dim(Kit.t("ui.reins.skill"), 13))
@@ -101,7 +101,7 @@ static func _field(p: PanelBase, g: Dictionary, f: Dictionary) -> Control:
 	for x in f.orders:
 		c.add_child(Cards.attach(Kit.para("%s %s" % [Kit.t("ui.reins.ordered"), x.text], 14, Look.TEXT_DIM), "cabinet_orders"))
 	for d in f.last:
-		c.add_child(Kit.row([Kit.fixed(Kit.text(I18n.date(int(d.date)), 13, Look.TEXT_DIM), 104), Cards.attach(Kit.para(RichCard.plain(deed_text(d)), 14, Look.TEXT_DIM), "cabinet_deed/%d" % int(d.id))], 8))
+		c.add_child(Kit.row([Kit.fixed(Kit.term(I18n.date(int(d.date)), "cabinet_deed/%d" % int(d.id), 13, Look.TEXT_DIM), 104), Cards.attach(Kit.para(RichCard.plain(deed_text(d)), 14, Look.TEXT_DIM), "cabinet_deed/%d" % int(d.id))], 8))
 	return Kit.card(c)
 
 static func deed_text(d: Dictionary) -> String:
@@ -138,7 +138,7 @@ static func _cost(x: Dictionary) -> Control:
 	if x.cost.capital > 0:
 		out.add_child(Kit.term(Kit.t("ui.reins.capital", {"n": I18n.num(x.cost.capital, 0)}), "capital", 14, Look.TEXT_DIM))
 	if x.cost.money > 0:
-		out.add_child(Kit.text(I18n.local(x.cost.money), 14, Look.TEXT_DIM))
+		out.add_child(Kit.term(I18n.local(x.cost.money), "treasury", 14, Look.TEXT_DIM))
 	if x.get("success") != null:
 		out.add_child(Kit.text(Kit.t("ui.reins.odds", {"p": I18n.percent(x.success, 0)}), 14, Look.TEXT_DIM))
 	return out
@@ -154,7 +154,7 @@ static func report(p: PanelBase) -> void:
 	var older := Kit.button("‹", func() -> void: turn.call(back + 1))
 	var newer := Kit.button("›", func() -> void: turn.call(back - 1))
 	newer.disabled = back == 0
-	p.add(Kit.row([older, Kit.wide(Kit.text(Kit.t("ui.report.title", {"date": I18n.date(int(g.month))}), 20, Look.TEXT, Look.serif_bold)), newer]))
+	p.add(Kit.row([Cards.skip(older), Kit.wide(Kit.term(Kit.t("ui.report.title", {"date": I18n.date(int(g.month))}), "cabinet_report/%d" % back, 20, Look.TEXT, Look.serif_bold)), Cards.skip(newer)]))
 	if g.fields.is_empty() and g.silent.is_empty():
 		p.add(Kit.para(Kit.t("ui.report.none"), 16, Look.TEXT_DIM))
 	if not g.silent.is_empty():
@@ -163,7 +163,7 @@ static func report(p: PanelBase) -> void:
 			p.add(Cards.attach(Kit.para("%s – %s" % [RichCard.plain(deed_text(m)), m.state_name], 15), "cabinet_matter/%d" % int(m.id)))
 	for f in g.fields:
 		var c := Kit.col(8)
-		c.add_child(Kit.row([Kit.wide(_figure(f.who, f.office_name)), Kit.term(first(f.name), "cabinet_field." + str(f.id), 15, Look.TEXT_DIM, Look.caps)]))
+		c.add_child(Kit.row([Kit.wide(_figure(f.who, f.office_name, str(f.office))), Kit.term(first(f.name), "cabinet_field." + str(f.id), 15, Look.TEXT_DIM, Look.caps)]))
 		for d in f.deeds:
 			c.add_child(Kit.line())
 			c.add_child(Cards.attach(Kit.para(d.title, 16, Look.TEXT, Look.ui_bold), "cabinet_deed/%d" % int(d.id)))

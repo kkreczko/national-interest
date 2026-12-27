@@ -16,7 +16,7 @@ static func fill(p: PanelBase) -> void:
 	if not old.closed.is_empty():
 		p.section(Kit.t("ui.matters.closed"))
 		for m in old.closed:
-			p.add(Kit.row([Kit.fixed(Kit.text(I18n.date(int(m.closed)) if m.closed != null else "", 13, Look.TEXT_DIM), 104), Cards.attach(Kit.para(RichCard.plain(Reins.deed_text(m)), 14), "cabinet_matter/%d" % int(m.id)), Kit.fixed(Kit.text(m.state_name, 13, Look.TEXT_DIM), 190)], 8))
+			p.add(Kit.row([Kit.fixed(Kit.term(I18n.date(int(m.closed)) if m.closed != null else "", "cabinet_matter/%d" % int(m.id), 13, Look.TEXT_DIM), 104), Cards.attach(Kit.para(RichCard.plain(Reins.deed_text(m)), 14), "cabinet_matter/%d" % int(m.id)), Kit.fixed(Kit.term(m.state_name, "cabinet_matter/%d" % int(m.id), 13, Look.TEXT_DIM), 190)], 8))
 	p.section(Kit.t("ui.inbox.kinds"))
 	p.add(Kit.para(Kit.t("ui.inbox.kinds_about"), 14, Look.TEXT_DIM))
 	for k in g.classes:
@@ -25,13 +25,13 @@ static func fill(p: PanelBase) -> void:
 static func _line(x: Dictionary) -> Control:
 	var c := Kit.col(6)
 	c.add_child(Kit.row([Kit.wide(CallSheet.asker(x, 40)), CallSheet.due(x)]))
-	c.add_child(Kit.para(RichCard.plain(str(x.title)), 17, Look.TEXT, Look.ui_bold))
-	c.add_child(Kit.row([Kit.wide(Kit.para(Kit.t("ui.inbox.handled") if x.handled else str(x.class_name), 14, Look.BLUE if x.handled else Look.TEXT_DIM)), Kit.button(Kit.t("ui.inbox.open"), func() -> void: Game.open_panel.emit("inbox", {"call": x.id}), not x.handled)]))
+	c.add_child(Cards.attach(Kit.para(RichCard.plain(str(x.title)), 17, Look.TEXT, Look.ui_bold), "cabinet_call/" + str(x.id)))
+	c.add_child(Kit.row([Kit.wide(Kit.para(Kit.t("ui.inbox.handled") if x.handled else str(x.class_name), 14, Look.BLUE if x.handled else Look.TEXT_DIM)), Cards.attach(Kit.button(Kit.t("ui.inbox.open"), func() -> void: Game.open_panel.emit("inbox", {"call": x.id}), not x.handled), "cabinet_call/" + str(x.id))]))
 	return Kit.card(c)
 
 static func _kind(p: PanelBase, k: Dictionary) -> Control:
 	var words := Kit.col(0)
-	words.add_child(Kit.text(Reins.first(str(k.name)), 16, Look.TEXT, Look.ui_bold))
+	words.add_child(Kit.term(Reins.first(str(k.name)), "cabinet_class." + str(k.id), 16, Look.TEXT, Look.ui_bold))
 	words.add_child(Kit.para(str(k.about), 13, Look.TEXT_DIM))
 	var c := Kit.col(5)
 	var levels := LEVELS.map(func(l: String) -> Dictionary: return {"id": l, "name": Kit.t("ui.inbox.level." + l) if l != "usual" else Kit.t("ui.inbox.level.usual", {"level": Kit.t("ui.inbox.level." + str(k.usual))})})
@@ -42,5 +42,6 @@ static func _kind(p: PanelBase, k: Dictionary) -> Control:
 		on.button_pressed = k.left
 		on.disabled = not Game.can_act()
 		on.toggled.connect(func(v: bool) -> void: Reins.do(p, "leave", {"class": k.id, "on": v}))
+		Cards.attach(on, "action.cabinet.leave", "", {"class": k.id, "on": not k.left})
 		c.add_child(on)
 	return Kit.card(c)

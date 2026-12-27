@@ -1,5 +1,7 @@
 extends Node
 
+const TUNE := "res://assets/sound/state/toll.ogg"
+
 var bad := 0
 
 func _ready() -> void:
@@ -113,7 +115,7 @@ func _tunes() -> void:
 	var folder := MusicDirector.FOLDER.path_join("calm")
 	for name in ["b.ogg", "a.ogg"]:
 		var f := FileAccess.open(folder.path_join(name), FileAccess.WRITE)
-		f.store_buffer(FileAccess.get_file_as_bytes(OS.get_environment("NI_TUNE")))
+		f.store_buffer(FileAccess.get_file_as_bytes(TUNE))
 		f.close()
 	m._gather()
 	var mine: Array = m.clips.filter(func(c: Dictionary) -> bool: return c.mood == "calm")
@@ -190,7 +192,10 @@ func _run() -> void:
 				_say("text of " + cue, false, l)
 	var used := {}
 	_used("res://", used)
-	_say("scripts call known cues (%d)" % used.size(), used.keys().all(func(k: String) -> bool: return cues.has(k)), str(used))
+	var known := func(k: String) -> bool: return cues.keys().any(func(c: String) -> bool: return c.begins_with(k)) if k.ends_with(".") else cues.has(k)
+	_say("scripts call known cues (%d)" % used.size(), used.keys().all(known), str(used.keys().filter(func(k: String) -> bool: return not known.call(k))))
+	var kinds: Array = I18n._texts.en.keys().filter(func(k: String) -> bool: return k.begins_with("call.class.") and k.count(".") == 2).map(func(k: String) -> String: return "matter." + k.get_slice(".", 2))
+	_say("every kind of matter has its cue (%d)" % kinds.size(), kinds.size() > 10 and kinds.all(func(k: String) -> bool: return cues.has(k)), str(kinds.filter(func(k: String) -> bool: return not cues.has(k))))
 	for part in ["actions", "events"]:
 		_say(part + " lead to known cues", Sound.table[part].all(func(x: Array) -> bool: return cues.has(x[1])))
 	var acts: Array = Game.defs.actions.map(func(a: Dictionary) -> String: return a.id)
