@@ -2,9 +2,13 @@ class_name Drawer
 extends PanelContainer
 
 signal closing
+signal grown
+const CHROME := 58.0
+const GROWTH := 160.0
 var key := ""
 var panel: PanelBase
 var pinned := false
+var base := 640.0
 var wide := 640.0
 var _pin: Button
 var _offered := false
@@ -12,7 +16,7 @@ var _offered := false
 static func create(name: String, a: Dictionary, across: float) -> Drawer:
 	var d := Drawer.new()
 	d.key = name
-	d.wide = across
+	d.base = across
 	d.fill(a)
 	return d
 
@@ -31,6 +35,7 @@ func _init() -> void:
 
 func fill(a: Dictionary) -> void:
 	Kit.clear(self)
+	wide = base
 	panel = load("res://ui/panels/%s.gd" % key).new()
 	panel.args = a
 	panel.tab = a.get("tab", "")
@@ -42,7 +47,16 @@ func fill(a: Dictionary) -> void:
 	c.add_child(Kit.row([Kit.wide(Kit.title(panel.title())), _pin, Kit.cross(func() -> void: closing.emit())]))
 	c.add_child(panel)
 	add_child(c)
+	panel.body.minimum_size_changed.connect(_stretch, CONNECT_DEFERRED)
 	offer(_offered)
+
+func _stretch() -> void:
+	if not is_instance_valid(panel):
+		return
+	var need := minf(ceilf(panel.body.get_combined_minimum_size().x) + CHROME, base + GROWTH)
+	if need > wide:
+		wide = need
+		grown.emit()
 
 func offer(on: bool) -> void:
 	_offered = on
