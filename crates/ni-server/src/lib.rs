@@ -2,6 +2,8 @@ pub mod ai;
 pub mod batch;
 pub mod cards;
 pub mod content;
+pub mod dialogue;
+pub mod editorial;
 pub mod game;
 pub mod lab;
 pub mod lesson;

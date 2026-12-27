@@ -32,8 +32,8 @@ fn hub(name: &str, ps: Vec<Provider>, limit: f64) -> Hub {
     h.set_config(Config { providers: ps, monthly_limit_usd: limit, ..Default::default() }).unwrap();
     h
 }
-fn question() -> Request { prompts::talk("pl", &json!({"name": "Jan"}), &[], "Good morning", &json!([])) }
-const GOOD: &str = "```json\n{\"reply\":\"Go on.\",\"attitude\":0.05,\"commitments\":[]}\n```";
+fn question() -> Request { prompts::talk("pl", &json!({"name": "Jan"}), &[], "Good morning", &json!([]), 900) }
+const GOOD: &str = "```json\n{\"reply\":\"Go on.\",\"attitude\":0.05,\"commitments\":[],\"threat\":\"none\",\"leader_promised\":[]}\n```";
 
 #[test]
 fn provider_without_schema_support_still_answers_and_is_remembered() {
@@ -42,7 +42,7 @@ fn provider_without_schema_support_still_answers_and_is_remembered() {
     for _ in 0..2 { assert_eq!(h.ask(Task::Talk, None, &question()).unwrap().json["reply"], "Go on."); }
     let s = seen.lock().unwrap();
     assert_eq!(s.len(), 3, "we learn that the format is refused only once");
-    assert!(s[1]["messages"][0]["content"].as_str().unwrap().contains("schematem"));
+    assert!(s[1]["messages"][0]["content"].as_str().unwrap().contains("schema"));
 }
 #[test]
 fn refusal_and_outage_move_to_next_provider() {
@@ -110,7 +110,7 @@ fn keys_stay_private() {
 #[test]
 fn claude_adapter_uses_structured_output_and_handles_refusal() {
     let (u, seen) = fake(|_, n| (200, json!({"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-6", "stop_sequence": null, "stop_reason": if n == 0 { "end_turn" } else { "refusal" },
-        "content": [{"type": "text", "text": "{\"reply\":\"Yes.\",\"attitude\":0,\"commitments\":[]}"}], "usage": {"input_tokens": 10, "output_tokens": 5}})));
+        "content": [{"type": "text", "text": "{\"reply\":\"Yes.\",\"attitude\":0,\"commitments\":[],\"threat\":\"none\",\"leader_promised\":[]}"}], "usage": {"input_tokens": 10, "output_tokens": 5}})));
     let mut p = presets().into_iter().find(|p| p.id == "claude").unwrap();
     p.base_url = u;
     let h = hub("claude", vec![p], 100.0);

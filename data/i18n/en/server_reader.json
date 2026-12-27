@@ -1,3 +1,7 @@
 {
+ "address.leader": "leader of the state",
+ "address.monarch": "monarch",
+ "address.president": "president",
+ "address.prime_minister": "prime minister",
  "reader.refused": "“{what}”: the simulation cannot carry this out as it was drafted."
 }

@@ -135,7 +135,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             };
             let p = &mut w.country_mut(c).politics;
             if let PledgeKind::Bill { bill } = &what { if let Some(b) = p.bills.iter_mut().find(|b| b.id == *bill) { b.government = 0.8; } }
-            p.pledges.push(Pledge { to: party, what, made: date, due: date.plus(12), kept });
+            p.pledges.push(Pledge { to: party, who: None, what, made: date, due: date.plus(12), kept });
             p.powers.feud = (p.powers.feud - 0.1).max(0.0);
             if let Some(b) = p.bills.iter_mut().find(|b| b.id == bill.id) { b.support.push((PRESIDENT, need + 0.12)); if b.path.step == Step::Signature { b.vote_on = date; } }
             w.emit(Event::new("politics.president_deal", 32.0 * k).country(c).entity(who).args(args! {"country" => home, "who" => who, "title" => bill.title.clone()}));

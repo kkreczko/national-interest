@@ -27,7 +27,7 @@ mod support;
 mod territory;
 
 pub use agenda::{desk, office_for};
-pub use government::{competence, lead, lead_views, leader_name, step_down, valid, weight};
+pub use government::{competence, lead, lead_views, leader_name, pledge_text, step_down, valid, weight};
 pub use parliament::ideology;
 pub use laws::{describe_ops, parse_op, parts};
 pub use plan::plan;
