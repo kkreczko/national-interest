@@ -1,8 +1,15 @@
 use super::*;
 
 const ARMS: [&str; 5] = ["small_arms", "military_vehicles", "advanced_weapons", "drones", "warships"];
-pub fn breadth(scope: &str) -> u8 { match scope { "everything" => 9, "technology" => 4, "finance" | "energy" => 3, _ => 1 } }
-fn goods(scope: &str) -> Vec<Option<String>> { if scope == "arms" { ARMS.iter().map(|g| Some(g.to_string())).collect() } else { scope_goods(scope) } }
+pub fn breadth(scope: &str) -> u8 { match scope { "everything" => 9, "supervised" => 6, "technology" => 4, "finance" | "energy" => 3, _ => 1 } }
+fn goods(scope: &str) -> Vec<Option<String>> {
+    let arms = || ARMS.iter().map(|g| Some(g.to_string()));
+    match scope {
+        "arms" => arms().collect(),
+        "supervised" => { let mut v = scope_goods("technology"); for g in arms() { if !v.contains(&g) { v.push(g); } } v }
+        _ => scope_goods(scope),
+    }
+}
 pub fn temptation(w: &World, c: CountryId, t: CountryId) -> f64 {
     let co = w.country(c);
     let master = w.warfare.puppets.iter().any(|p| p.country == c && p.master == t);
