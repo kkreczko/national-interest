@@ -680,3 +680,64 @@ fn a_whole_save_of_an_older_version_loads() {
     let records = e.world.minds.record.len();
     plays_on(e, records);
 }
+
+fn told(w: &World, d: &Decision) -> (u32, u8) { let (b, p) = d.field.split_once('.').unwrap(); let _ = w; (b.parse().unwrap(), p.parse().unwrap()) }
+fn vote_of(w: &World, d: &Decision) -> Option<f64> {
+    let (b, p) = told(w, d);
+    let c = w.country(d.country);
+    let r = c.politics.bills.iter().find(|x| x.id == b)?.result.as_ref()?;
+    Some(*r.by_party.get(p as usize)? as f64 / c.politics.parties[p as usize].seats.max(1) as f64)
+}
+fn clubs(line: usize, n: usize) -> Engine {
+    let mut e = world(Some("POL"), &[]);
+    minds::adopt(&mut e, &on(Reach::Powers, &[MindKind::Club])).unwrap();
+    months(&mut e, &Fake::new(move |a| { assert_eq!(a.moves.len(), 3); Ok(pick(line)) }), n);
+    e
+}
+
+#[test]
+fn the_line_of_a_club_counts_in_the_vote() {
+    let mut mean = vec![];
+    for line in 0..3 {
+        let e = clubs(line, 6);
+        let w = &e.world;
+        let all: Vec<&Decision> = w.minds.record.iter().filter(|d| d.kind == MindKind::Club).collect();
+        assert!(all.iter().all(|d| d.by == Decider::Model && d.chosen[0].action == "club.line" && matches!(d.actor, EntityRef::Party(c, _) if c == d.country)));
+        let shares: Vec<f64> = all.iter().filter(|d| d.chosen[0].refused.is_none()).filter_map(|d| vote_of(w, d)).collect();
+        let lost = all.iter().filter_map(|d| d.chosen[0].refused.as_deref()).collect::<BTreeSet<_>>();
+        assert!(lost.iter().all(|x| [PASSED, AMENDED].contains(x)), "{lost:?}");
+        println!("line {line}: {} questions in 6 months, {} counted, mean share for {:.2}, turned {}, marks {}, refused {lost:?}", all.len(), shares.len(), shares.iter().sum::<f64>() / shares.len().max(1) as f64, all.iter().filter(|d| d.differs()).count(), w.minds.marks.len());
+        assert!(shares.len() > 5);
+        mean.push(shares.iter().sum::<f64>() / shares.len() as f64);
+        for d in &all { let (b, p) = told(w, d); let c = w.country(d.country); let q = &c.politics; assert!(!(c.played() && ni_politics::lead(q) == Some(p)) && q.bills.iter().find(|x| x.id == b).is_none_or(|x| x.proposer != EntityRef::Party(c.id, p))); }
+        if line == 2 {
+            for d in all.iter().filter(|d| d.chosen[0].refused.is_none()) {
+                let (b, p) = told(w, d);
+                let Some(r) = w.country(d.country).politics.bills.iter().find(|x| x.id == b).and_then(|x| x.result.as_ref()) else { continue };
+                assert!(r.rebels.iter().all(|x| w.person(x.0).party != Some(p)));
+            }
+        }
+        assert!(w.minds.clubs.iter().all(|x| w.country(x.country).politics.bills.iter().any(|b| b.id == x.bill && b.stage == BillStage::Debate)));
+        let mut again = world(Some("POL"), &[]);
+        let tape = Tape::of(&e);
+        minds::adopt(&mut again, &tape.settings).unwrap();
+        months(&mut again, &tape.script().unwrap(), 6);
+        assert_eq!(again.fingerprint(), e.fingerprint());
+        assert_eq!(Engine::replay(data(), ni_server::systems(), ni_server::brain(), 7, "en", &e.log, e.world.date).unwrap().fingerprint(), e.fingerprint());
+    }
+    assert!(mean[0] > 0.7 && mean[1] < 0.3 && mean[2] > mean[1] && mean[2] < mean[0], "{mean:?}");
+}
+
+#[test]
+fn a_lost_vote_is_led_back_to_the_club_that_turned() {
+    let (with, against) = (clubs(0, 6), clubs(1, 6));
+    let passed = |e: &Engine| e.world.minds.record.iter().filter(|d| d.kind == MindKind::Club).filter_map(|d| { let b = told(&e.world, d).0; e.world.country(d.country).politics.bills.iter().find(|x| x.id == b).filter(|x| x.result.is_some()).map(|x| (d.country, b, x.stage == BillStage::Passed)) }).collect::<BTreeSet<_>>();
+    let share = |s: &BTreeSet<(CountryId, u32, bool)>| s.iter().filter(|x| x.2).count() as f64 / s.len().max(1) as f64;
+    let (a, b) = (passed(&with), passed(&against));
+    println!("passed with every asked club for: {:.2} of {}, against: {:.2} of {}", share(&a), a.len(), share(&b), b.len());
+    assert!(share(&a) > share(&b));
+    let w = &against.world;
+    let led: Vec<&Event> = w.events.iter().filter(|e| e.key.starts_with("politics.law_rejected")).filter(|e| w.minds.behind_event(e).is_some()).collect();
+    assert!(!led.is_empty());
+    for e in led { let d = &w.minds.record[w.minds.record.binary_search_by_key(&w.minds.behind_event(e).unwrap(), |d| d.id).unwrap()]; assert!(d.kind == MindKind::Club && d.differs() && e.countries.contains(&d.country)); }
+}

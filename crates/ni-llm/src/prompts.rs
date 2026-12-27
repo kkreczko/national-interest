@@ -192,6 +192,23 @@ Rules:\n\
 - {WORDS} strategy: one sentence in {l} on the line of the company. reason: one sentence in {l}, as in the minutes of the board.", l = english(lang), company = tame(company), country = tame(country)), briefing, options, answer)
 }
 
+pub fn club(lang: &str, party: &str, country: &str, briefing: &Value, options: &Value, answer: u32) -> Request {
+    decision(format!("You lead the members of parliament of one party in a realistic political strategy game. A bill comes to a vote this month, and you set the line of your club.\n\n\
+Rules:\n\
+- Choose exactly one move from the list by number: vote for, vote against, or leave the vote to conscience.\n\
+- A line binds loyal members, but not all of them. The members named as wavering may break it, and a line against the programme of the party is broken by more of them.\n\
+- With a free vote each member follows own views, interests and debts, and nobody breaks ranks.\n\
+- score_of_the_rules sums what usually moves such a club; above zero means for. usual marks the line the simulation's own rules would take. It is advice, not an order.\n\
+- Weigh the programme, the voters, the place of the party in or outside the government, and what the result does to it. A junior partner that votes a government bill down strains the coalition. An opposition party that helps a government bill through comes closer to the government. Opposition is not a duty to vote against everything.\n\
+- The forecast of the other clubs is an estimate. Your votes matter most when the count is close.\n\
+- {SCALE}\n\
+- You know only what is in the report.\n\
+- {ASIDE}\n\
+- {MATERIAL}\n\
+- {WORDS} strategy: one sentence in {l} on how the club wants to be seen in this matter. reason: one sentence in {l}, as you would say it to the members.\n\n\
+You speak for {party} in the parliament of {country}.", l = english(lang), party = tame(party), country = tame(country)), briefing, options, answer)
+}
+
 pub fn scenario(lang: &str, premise: &str, vocabulary: &str, facts: &str, regions: &str) -> Request {
     let step = object(json!({
         "do": {"type": "string", "description": "id of an intervention or a decision, or “law” for a law in plain words"},

@@ -8,7 +8,7 @@ pub struct Reason { pub key: String, pub value: f64, pub who: Option<EntityRef> 
 #[derive(Clone, Debug)]
 pub struct Stance { pub party: u8,
     pub score: f64,
-    pub share: f64, pub yes: u32, pub reasons: Vec<Reason> }
+    pub share: f64, pub yes: u32, pub reasons: Vec<Reason>, pub whip: Option<Whip>, pub turned: bool }
 #[derive(Clone, Debug)]
 pub struct Rebel { pub person: PersonId, pub yes: bool, pub votes: u32, pub key: String }
 #[derive(Clone, Debug, Default)]
@@ -152,11 +152,14 @@ pub fn forecast(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: Sp
         if !p.governing(me) && q.relation > 0.05 { add("why.vote.relations", gov * q.relation * 0.7, None); }
         if who.party == Some(me) { add("why.vote.own_bill", 0.9, None); }
         for d in deals.iter().filter(|d| d.0 == me) { add("why.vote.deal", d.1 * 0.95, None); }
+        let own: f64 = r.iter().map(|x| x.value).sum();
+        let whip = w.minds.whip(c, me, ops).map(|x| x.line);
+        let score = match whip { Some(Whip::For) => own.abs().max(MindRules::of(data).club.whip), Some(Whip::Against) => -own.abs().max(MindRules::of(data).club.whip), _ => own };
+        if score != own { r.push(Reason { key: "why.vote.club".into(), value: score - own, who: None }); }
         r.sort_by(|a, b| b.value.abs().total_cmp(&a.value.abs()));
-        let score: f64 = r.iter().map(|x| x.value).sum();
         let x = (2.2 * score).tanh();
-        let share = if q.banned { 0.0 } else { 0.5 + 0.5 * x.signum() * x.abs().powf(1.0 - 0.85 * q.cohesion.clamp(0.0, 1.0)) };
-        out.parties.push(Stance { party: me, score, share, yes: (share * q.seats as f64).round() as u32, reasons: r });
+        let share = if q.banned { 0.0 } else { 0.5 + 0.5 * x.signum() * x.abs().powf(if whip == Some(Whip::Free) { 1.0 } else { 1.0 - 0.85 * q.cohesion.clamp(0.0, 1.0) }) };
+        out.parties.push(Stance { party: me, score, share, yes: (share * q.seats as f64).round() as u32, reasons: r, whip, turned: whip.is_some_and(|x| x != Whip::Free) && (score > 0.0) != (own > 0.0) });
     }
     rebels(w, data, c, ops, &who, exposures, &mut out);
     out.yes = out.parties.iter().map(|s| s.yes).sum();
@@ -179,7 +182,8 @@ impl Line {
     pub fn of(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], party: Option<u8>, stances: &[Stance]) -> Line {
         let p = &w.country(c).politics;
         match party.and_then(|i| p.parties.get(i as usize).map(|q| (i, q))) {
-            Some((i, q)) => Line { score: stances.iter().find(|s| s.party == i).map_or(0.0, |s| s.score), belief: ideology(w, data, c, ops, &q.views, None), cohesion: q.cohesion, relation: q.relation, governing: p.governing(i) },
+            Some((i, q)) if stances.iter().any(|s| s.party == i && s.whip == Some(Whip::Free)) => Line { score: 0.0, belief: 0.0, cohesion: q.cohesion, relation: q.relation, governing: p.governing(i) },
+            Some((i, q)) => Line { score: stances.iter().find(|s| s.party == i).map_or(0.0, |s| s.score), belief: if stances.iter().any(|s| s.party == i && s.turned) { 0.0 } else { ideology(w, data, c, ops, &q.views, None) }, cohesion: q.cohesion, relation: q.relation, governing: p.governing(i) },
             None => Line { score: 0.0, belief: 0.0, cohesion: 0.0, relation: 0.0, governing: false },
         }
     }
@@ -222,7 +226,7 @@ fn rebels(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: &Sponsor
             for v in voices.iter().filter(|v| v.party == Some(s.party)) {
                 n += 1;
                 yes += u32::from(v.score > 0.0);
-                if (v.score > 0.0) != (s.score > 0.0) { out.rebels.push(Rebel { person: v.person, yes: v.score > 0.0, votes: 1, key: v.key.into() }); }
+                if s.whip != Some(Whip::Free) && (v.score > 0.0) != (s.score > 0.0) { out.rebels.push(Rebel { person: v.person, yes: v.score > 0.0, votes: 1, key: v.key.into() }); }
             }
             if n > 0 { s.yes = (yes as f64 / n as f64 * q.seats as f64).round() as u32; s.share = yes as f64 / n as f64; }
         }
@@ -232,7 +236,7 @@ fn rebels(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: &Sponsor
     let mut moved = vec![0u32; p.parties.len()];
     for v in voices {
         let Some((i, q)) = v.party.and_then(|i| p.parties.get(i as usize).map(|q| (i as usize, q))) else { continue };
-        if q.seats == 0 || q.banned { continue; }
+        if q.seats == 0 || q.banned || out.parties[i].whip == Some(Whip::Free) { continue; }
         let line = out.parties[i].score;
         if (v.score > 0.0) == (line > 0.0) || v.score.abs() < 0.03 { continue; }
         let votes = (1 + (w.person(v.person).influence * q.seats as f64 * 0.06) as u32).min((q.seats * 2 / 5).max(1).saturating_sub(moved[i]));
@@ -258,7 +262,31 @@ pub fn introduce(w: &mut World, c: CountryId, title: String, text: String, ops: 
 
 pub fn monthly(w: &mut World, ctx: &Ctx, c: CountryId) {
     let due: Vec<u32> = w.country(c).politics.bills.iter().filter(|b| b.stage == BillStage::Debate && b.vote_on <= w.date).map(|b| b.id).collect();
-    for id in due { if powers::panels::read(w, ctx, c, id) { vote(w, ctx, c, id); } }
+    for id in due {
+        if !powers::panels::read(w, ctx, c, id) { continue; }
+        let from = w.told();
+        vote(w, ctx, c, id);
+        if !w.minds.clubs.is_empty() { divided(w, c, id, from); }
+    }
+    if !w.minds.clubs.is_empty() { settled(w, c); }
+}
+fn divided(w: &mut World, c: CountryId, id: u32, from: (u32, u32)) {
+    let p = &w.country(c).politics;
+    let Some(b) = p.bills.iter().find(|b| b.id == id) else { return };
+    let seats = |x: &Club| p.parties.get(x.party as usize).map_or(0, |q| q.seats);
+    let mut turned: Vec<(u32, u32)> = w.minds.clubs.iter().filter(|x| x.country == c && x.bill == id && x.used && x.turned).map(|x| (seats(x), x.decision)).collect();
+    let margin = b.result.as_ref().map(|r| (r.yes, r.needed)).or(b.path.lower.map(|l| (l.0, p.seats_total / 2 + 1)));
+    turned.sort_by_key(|x| (std::cmp::Reverse(x.0), x.1));
+    if let (Some(first), Some((yes, needed))) = (turned.first(), margin) { if turned.iter().map(|x| x.0).sum::<u32>() >= yes.abs_diff(needed) { let by = first.1; w.mark(by, from); } }
+}
+fn settled(w: &mut World, c: CountryId) {
+    let bills = &w.country(c).politics.bills;
+    let over = |x: &Club| x.country == c && bills.iter().find(|b| b.id == x.bill).is_none_or(|b| b.stage != BillStage::Debate);
+    let amended = |x: &Club| bills.iter().find(|b| b.id == x.bill).is_some_and(|b| b.path.reading.as_ref().is_some_and(|r| r.advice == Advice::Amended));
+    let lost: Vec<(u32, &str)> = w.minds.clubs.iter().filter(|x| over(x) && !x.used).map(|x| (x.decision, if amended(x) { AMENDED } else { PASSED })).collect();
+    let left: Vec<Club> = w.minds.clubs.iter().filter(|x| !over(x)).cloned().collect();
+    w.minds.clubs = left;
+    for (id, why) in lost { w.minds.refuse(id, why); }
 }
 
 pub fn vote(w: &mut World, ctx: &Ctx, c: CountryId, id: u32) {
@@ -268,6 +296,7 @@ pub fn vote(w: &mut World, ctx: &Ctx, c: CountryId, id: u32) {
     let exposures = ctx.exposure(w, c, &ops);
     let who = Sponsor::of(&bill);
     let mut f = forecast(w, ctx.data, c, &ops, who, &bill.support, &exposures);
+    for x in w.minds.clubs.iter_mut().filter(|x| x.country == c && x.bill == id && x.ops == ops) { x.used = true; }
     let mut rng = ctx.rng("politics.vote", (c.0 as u64) << 32 | id as u64);
     let total = w.country(c).politics.seats_total;
     let fresh = bill.path.step == Step::Lower;

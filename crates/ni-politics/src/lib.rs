@@ -4,6 +4,7 @@ mod appeal;
 mod audience;
 pub mod brand;
 mod card;
+pub mod clubs;
 pub mod crisis;
 pub mod drafting;
 mod drive;
