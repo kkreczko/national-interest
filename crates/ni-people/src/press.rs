@@ -389,7 +389,7 @@ pub fn paper(w: &World, d: &GameData, c: CountryId, date: Date, lang: &str) -> V
         let (title, rich, abroad) = article(w, d, lang, c, i, a, true);
         let body = plain(&rich);
         let who = who(w, d, lang, c, &format!("{} {rich}", tell(w, d, lang, &format!("{}.title", a.key), &a.args, true)));
-        json!({"outlet": w.country(c).media[i].name, "media": E::Media(c, i as u8), "slant": slant_id(a.slant), "section": a.section, "title": title, "body": body, "author": a.author.map(|p| w.person(p).called(lang)), "journalist": a.author.map(E::Person), "importance": a.importance, "event": a.event, "photo": photo(w, a, date, lang), "place": a.event.and_then(|e| w.events.get(e as usize)).and_then(|e| e.countries.first()), "rich": rich, "who": who, "abroad": abroad.map(E::Country)})
+        json!({"outlet": w.country(c).media[i].name, "media": E::Media(c, i as u8), "slant": slant_id(a.slant), "section": a.section, "title": title, "body": body, "author": a.author.map(|p| w.person(p).called(lang)), "journalist": a.author.map(E::Person), "importance": a.importance, "event": a.event, "photo": photo(w, a, date, lang), "place": a.event.and_then(|e| w.events.get(e as usize)).and_then(|e| e.countries.first()), "by_model": a.event.and_then(|e| w.events.get(e as usize)).is_some_and(|e| w.minds.behind_event(e).is_some()), "rich": rich, "who": who, "abroad": abroad.map(E::Country)})
     }).collect();
     json!({"date": date.0, "year": date.year(), "month": date.month(), "country": E::Country(c), "name": d.text(lang, "press.review"), "articles": articles})
 }

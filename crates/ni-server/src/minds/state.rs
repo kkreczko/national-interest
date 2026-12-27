@@ -21,6 +21,6 @@ pub fn rules(e: &Engine, c: CountryId) -> Vec<Candidate> {
 
 pub fn carry(e: &mut Engine, c: CountryId, o: &Candidate, why: &str) -> Result<(), String> {
     let mut p = o.params.clone();
-    if let (Some(m), false) = (p.as_object_mut(), why.is_empty()) { m.insert("_reason".into(), json!(why)); }
+    if let Some(m) = p.as_object_mut() { m.insert(MIND.into(), json!(e.world.minds.next)); if !why.is_empty() { m.insert("_reason".into(), json!(why)); } }
     e.execute(Command::new(c, Source::Llm, &o.action, p)).map(|_| ())
 }

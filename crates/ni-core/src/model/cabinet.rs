@@ -103,6 +103,6 @@ impl Cabinet {
 impl Country {
     pub fn played(&self) -> bool { matches!(self.controller, Controller::Player { .. }) }
     pub fn steered(&self, field: &str) -> bool {
-        match self.controller { Controller::Algorithm => true, Controller::Llm { .. } => false, Controller::Player { .. } => self.politics.cabinet.rein(field) != Rein::Mine }
+        !self.played() || self.politics.cabinet.rein(field) != Rein::Mine
     }
 }

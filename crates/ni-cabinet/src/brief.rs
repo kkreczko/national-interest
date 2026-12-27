@@ -35,8 +35,9 @@ pub fn briefing(w: &World, ctx: &Ctx, me: CountryId, field: &str, who: PersonId)
     out
 }
 
-pub fn offers(w: &World, ctx: &Ctx, me: CountryId, field: &str, options: Vec<Candidate>, most: usize) -> Vec<Candidate> {
-    let mut list: Vec<Candidate> = steer::desk(w, ctx, me, options).open(field).cloned().collect();
+pub fn offers(w: &World, ctx: &Ctx, me: CountryId, field: &str, options: Vec<Candidate>, most: usize, but: Option<&str>) -> Vec<Candidate> {
+    let desk = steer::desk(w, ctx, me, options);
+    let mut list: Vec<Candidate> = desk.open(field).filter(|o| but.is_none_or(|l| desk.free_of(o, l))).cloned().collect();
     for o in &mut list { o.value.remove("whim"); }
     let co = w.country(me);
     list.sort_by(|a, b| ni_nations::worth(co, b).total_cmp(&ni_nations::worth(co, a)));
@@ -44,9 +45,9 @@ pub fn offers(w: &World, ctx: &Ctx, me: CountryId, field: &str, options: Vec<Can
     list
 }
 
-pub fn usual_moves(w: &World, ctx: &Ctx, me: CountryId, field: &str, options: Vec<Candidate>) -> Vec<Candidate> {
+pub fn usual_moves(w: &World, ctx: &Ctx, me: CountryId, field: &str, options: Vec<Candidate>, but: Option<&str>) -> Vec<Candidate> {
     let desk = steer::desk(w, ctx, me, options);
-    steer::choose(w, ctx, me, &desk).into_iter().map(|x| x.1).filter(|o| fields::of(ctx.data, &o.action, &o.params) == Some(field)).collect()
+    steer::choose(w, ctx, me, &desk).into_iter().map(|x| x.1).filter(|o| but.is_none_or(|l| desk.free_of(o, l)) && fields::of(ctx.data, &o.action, &o.params) == Some(field)).collect()
 }
 
 pub fn entrust(w: &World, ctx: &Ctx, me: CountryId, field: &str, options: Vec<Candidate>, wish: &Candidate, reason: &str) -> Result<Command, String> {
@@ -59,7 +60,9 @@ pub fn entrust(w: &World, ctx: &Ctx, me: CountryId, field: &str, options: Vec<Ca
     if cost > free { return Err(format!("not enough political capital: {cost:.0} needed, {free:.0} available")); }
     let case = desk.case(&o).ok_or("this move is no longer possible")?;
     let mut params = o.params.clone();
-    if !reason.is_empty() { if let Some(m) = params.as_object_mut() { m.insert("_reason".into(), json!(reason)); } }
+    if let Some(m) = params.as_object_mut() { m.insert(MIND.into(), json!(w.minds.next)); if !reason.is_empty() { m.insert("_reason".into(), json!(reason)); } }
     let mut open = co.politics.cabinet.open().count();
-    steer::send(w, ctx, me, case, Command::new(me, Source::Llm, &o.action, params), o, &mut open).ok_or("too many matters already wait for the leader".into())
+    let mut cmd = steer::send(w, ctx, me, case, Command::new(me, Source::Llm, &o.action, params), o, &mut open).ok_or("too many matters already wait for the leader")?;
+    cmd.params[MIND] = json!(w.minds.next);
+    Ok(cmd)
 }

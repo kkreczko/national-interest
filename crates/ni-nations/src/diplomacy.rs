@@ -15,7 +15,7 @@ pub fn kind_id(k: TreatyKind) -> &'static str {
 pub const KINDS: [TreatyKind; 9] = [TreatyKind::Alliance, TreatyKind::DefensePact, TreatyKind::NonAggression, TreatyKind::FreeTrade, TreatyKind::CustomsUnion, TreatyKind::IntelSharing, TreatyKind::Transit, TreatyKind::BasingRights, TreatyKind::ArmsControl];
 pub fn parse_kind(s: &str) -> Option<TreatyKind> { KINDS.into_iter().find(|k| kind_id(*k) == s) }
 
-pub fn answers_himself(w: &World, c: CountryId) -> bool { w.country(c).controller != Controller::Algorithm }
+pub fn answers_himself(w: &World, c: CountryId) -> bool { w.country(c).played() }
 pub fn foreseen(w: &World, cmd: &Command, by: CountryId) -> bool { matches!(cmd.source, Source::Algorithm | Source::Llm) || !answers_himself(w, by) }
 pub fn chance(x: f64) -> f64 { 1.0 / (1.0 + (-9.0 * x).exp()) }
 pub fn yields(gain: f64, known: f64) -> f64 { 0.5 + (chance(1.2 * gain) - 0.5) * (0.4 + 0.6 * known) }

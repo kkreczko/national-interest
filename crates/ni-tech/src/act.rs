@@ -279,7 +279,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let monthly = if id == "license" { fee(w, from, by, f) } else { 0.0 };
             w.country_mut(by).tech.licences.push(Licence { from, field: k, until: date.plus(months), monthly });
             if !had { w.diplomacy.add_score(me, to, if id == "share" { if secret { 8.0 } else { 5.0 } } else { 1.0 }); }
-            let loud = id == "share" || (w.country(me).full() && w.country(to).full()) || [me, to].iter().any(|c| w.country(*c).controller != Controller::Algorithm);
+            let loud = id == "share" || (w.country(me).full() && w.country(to).full()) || [me, to].iter().any(|c| w.country(*c).played());
             if had || !loud { return done(id, a, cause); }
             let e = informed(w, me, secret, Event::new(&format!("tech.{id}"), if id == "share" { 30.0 } else { 18.0 }).country(from).country(by).cause(cause).args(a.clone()));
             w.emit(e);

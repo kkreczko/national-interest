@@ -1,4 +1,4 @@
-use super::{Question, Seat, due, question, settle, stands_idle};
+use super::{Question, Seat, Tape, due, question, settle};
 use crate::game::*;
 use ni_core::{prelude::*, rayon::prelude::*};
 use ni_llm::{Answers, Ask, LlmError, Reply};
@@ -12,13 +12,13 @@ struct Job { epoch: u64, key: Key, ask: Ask, by: Arc<dyn Answers> }
 #[derive(Default)]
 struct Inner { epoch: u64, slots: BTreeMap<Key, Slot>, queue: VecDeque<Job>, busy: usize, told: Option<String> }
 #[derive(Default)]
-pub struct Plans { inner: Arc<(Mutex<Inner>, Condvar)>, tape: Mutex<Option<Arc<dyn Answers>>> }
+pub struct Plans { inner: Arc<(Mutex<Inner>, Condvar)>, tape: Mutex<Option<(Arc<dyn Answers>, Arc<Tape>)>> }
 
 fn lock(x: &(Mutex<Inner>, Condvar)) -> MutexGuard<'_, Inner> { x.0.lock().unwrap_or_else(|e| e.into_inner()) }
 
 impl Plans {
     pub fn clear(&self) { let mut i = lock(&self.inner); i.epoch += 1; i.slots.clear(); i.queue.clear(); i.told = None; }
-    pub fn answered_by(&self, a: Option<Arc<dyn Answers>>) { *self.tape.lock().unwrap_or_else(|e| e.into_inner()) = a; self.clear(); }
+    pub fn answered_by(&self, a: Option<(Arc<dyn Answers>, Arc<Tape>)>) { *self.tape.lock().unwrap_or_else(|e| e.into_inner()) = a; self.clear(); }
     pub fn taped(&self) -> bool { self.tape.lock().unwrap_or_else(|e| e.into_inner()).is_some() }
 }
 
@@ -37,7 +37,11 @@ fn work(inner: Arc<(Mutex<Inner>, Condvar)>) {
 }
 
 impl Shared {
-    fn answers(&self) -> Arc<dyn Answers> { self.plans.tape.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_else(|| self.hub.clone()) }
+    fn answers(&self) -> Arc<dyn Answers> { self.plans.tape.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map_or_else(|| self.hub.clone() as Arc<dyn Answers>, |t| t.0.clone()) }
+    pub fn follow_tape(&self, g: &mut Game) {
+        let Some(t) = self.plans.tape.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|t| t.1.clone()) else { return };
+        match t.turn(&mut g.engine) { Ok(false) => {} Ok(true) => self.plans.clear(), Err(x) => self.push("error", json!(x)) }
+    }
     pub fn plan_ahead(&self, g: &Game) {
         let e = &g.engine;
         let mut seats = due(e, &[]);
@@ -65,20 +69,17 @@ impl Shared {
             i = self.plans.inner.1.wait_timeout(i, left).unwrap_or_else(|e| e.into_inner()).0;
         }
     }
-    pub fn apply_plans(&self, g: &mut Game) -> Vec<CountryId> {
+    pub fn apply_plans(&self, g: &mut Game) {
         let date = g.engine.world.date;
-        let mut fallback = vec![];
         let mut counts: BTreeMap<&str, u32> = BTreeMap::new();
         for seat in due(&g.engine, &[]) {
             let Some(slot) = lock(&self.plans.inner).slots.remove(&(seat, date)) else { continue };
             let by = settle(&mut g.engine, &slot.question, &slot.got.unwrap_or(Err(LlmError::Timeout)));
             *counts.entry(by.id()).or_default() += 1;
-            if by != Decider::Model && stands_idle(&g.engine, &slot.question.seat) { fallback.push(slot.question.seat.country); }
         }
         let broke = counts.contains_key(Decider::Budget.id());
         let mark = self.hub.cap_mark();
         let tell = { let mut i = lock(&self.plans.inner); i.slots.retain(|k, _| k.1 >= date); let tell = broke && i.told.as_ref() != Some(&mark); if tell { i.told = Some(mark); } tell };
         if !counts.is_empty() { self.push("minds", json!({"date": date, "counts": counts, "budget": tell})); }
-        fallback
     }
 }

@@ -51,6 +51,8 @@ func _draw_all() -> void:
 	reach.item_selected.connect(func(i: int) -> void: _change("reach", _now.reaches[i]))
 	add_child(Kit.row([Kit.wide(Kit.text(Kit.t("minds.reach.label"))), Cards.skip(reach)]))
 	add_child(Kit.dim(Kit.t("minds.reach.%s.about" % s.reach)))
+	if s.reach == "named":
+		add_child(_states(s))
 	if not _now.named.is_empty():
 		add_child(Kit.dim(Kit.t("minds.named", {"list": ", ".join(_now.named.map(func(c: float) -> String: return Game.country_name(int(c))))})))
 	add_child(Kit.heading(Kit.t("minds.cost")))
@@ -82,6 +84,24 @@ func _kind(k: Dictionary, s: Dictionary) -> Control:
 		_change("every", every))
 	c.add_child(Kit.row([Kit.wide(Cards.skip(on)), Cards.skip(pace)]))
 	c.add_child(Kit.dim(Kit.t("minds.kind.%s.about" % k.kind)))
+	return c
+
+func _states(s: Dictionary) -> Control:
+	var c := Kit.col(8)
+	var list: Array = s.get("states", [])
+	if list.is_empty():
+		c.add_child(Kit.para(Kit.t("minds.reach.named.empty"), 15, Look.AMBER))
+	else:
+		var chosen := Kit.flow([], 6)
+		for iso in list:
+			chosen.add_child(Cards.skip(Kit.button(GodPlan._name(iso) + "  ×", func() -> void: _change("states", list.filter(func(x: String) -> bool: return x != iso)))))
+		c.add_child(chosen)
+	var pick := EntityPicker.create(["country"])
+	pick.picked.connect(func(e: Dictionary) -> void:
+		var iso: String = Game.defs.countries[int(str(e.id).get_slice(":", 1))].iso3
+		if not list.has(iso):
+			_change("states", list + [iso]))
+	c.add_child(pick)
 	return c
 
 func _change(key: String, value: Variant) -> void:

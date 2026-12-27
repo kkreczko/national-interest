@@ -71,7 +71,7 @@ pub fn informed(w: &World, c: CountryId, secret: bool, e: Event) -> Event {
     if !secret { return e; }
     e.secret(w.country_ids().filter(|x| *x == c || w.country(*x).services.intel.get(c.i()).copied().unwrap_or(0.2) > 0.55).collect())
 }
-fn notable(c: &Country) -> bool { c.full() || c.controller != Controller::Algorithm }
+fn notable(c: &Country) -> bool { c.full() || c.played() }
 
 struct Finish { country: CountryId, id: String, mega: bool, over: f64, cause: CauseId, partners: Vec<(CountryId, f64)> }
 
@@ -114,7 +114,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
                 x.monthly = paid * scale;
             }
             let show = notable(w.country(me));
-            let c_human = w.country(me).controller != Controller::Algorithm;
+            let c_human = w.country(me).played();
             for (mark, share) in [(0.25, 0.4), (0.5, 0.7), (0.75, 1.0)] {
                 if before < mark && after >= mark {
                     let guess = v.cost + (v.hidden - v.cost) * share;

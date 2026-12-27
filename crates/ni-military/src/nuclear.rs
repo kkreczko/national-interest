@@ -140,7 +140,7 @@ pub fn ladders(w: &mut World, ctx: &Ctx, b: &Book) {
         if !lead { p -= 0.4; }
         let want = wish(p);
         { let q = &mut w.warfare.ladders[k]; q.pressure = p; q.fear = fear; q.why = why; q.want = want; }
-        if w.country(l.who).controller != Controller::Algorithm { continue; }
+        if w.country(l.who).played() { continue; }
         let age = today.months_since(l.since);
         if want > l.rung && (age >= 1 || l.steps.is_empty()) { climb(w, ctx, b, k, Rung::ALL[l.rung.i() + 1], None, None); }
         else if want == l.rung && want >= Rung::Tactical && age >= 2 { climb(w, ctx, b, k, want, None, None); }
@@ -253,14 +253,14 @@ pub fn alarms(w: &mut World, ctx: &Ctx, b: &Book) {
         let see = quality(x);
         if !ctx.rng("military.alarm", c.0 as u64).chance(0.004 * level * level * t * (1.1 - see)) { continue; }
         let hot = w.warfare.ladders.iter().any(|l| l.who == foe && l.rung >= Rung::Test && l.foe == c);
-        let blind = a.doctrine == Doctrine::Warning && a.alert >= 3 && see < 0.6 && temper(w, c) > 0.55 && hot && x.controller == Controller::Algorithm;
+        let blind = a.doctrine == Doctrine::Warning && a.alert >= 3 && see < 0.6 && temper(w, c) > 0.55 && hot && !x.played();
         let cause = w.cause(Some(c), "cause.military.alarm", args! {"country" => cref(c)}, false);
         w.country_mut(c).forces.arsenal.scares += 1;
         shift(w, c, foe, -6.0, 0.2);
         w.emit(Event::new("military.false_alarm", 80.0).country(c).country(foe).cause(cause).args(args! {"country" => cref(c), "foe" => cref(foe)}));
         for g in 0..10 { w.impact(EntityRef::Group(c, g), -0.1, 0.0, cause); }
         if blind { let r = w.country(foe).capital; let _ = strike(w, ctx, b, c, r, Blow::Counterforce, cause); }
-        else if w.country(c).controller == Controller::Algorithm { let a = &mut w.country_mut(c).forces.arsenal; a.alert = a.alert.saturating_sub(1); }
+        else if !w.country(c).played() { let a = &mut w.country_mut(c).forces.arsenal; a.alert = a.alert.saturating_sub(1); }
     }
 }
 
@@ -273,7 +273,7 @@ pub fn upkeep(w: &mut World, d: &GameData) {
         if c.military.nukes == 0 { continue; }
         let pay = c.policies[spend] / c.military.spend0.max(1e-4);
         c.military.nuke_reliability += ((0.45 + 0.35 * pay.min(1.5)).min(0.97) - c.military.nuke_reliability) * 0.004;
-        let steady = c.controller == Controller::Algorithm;
+        let steady = !c.played();
         let a = &mut c.forces.arsenal;
         a.work += a.growth * pay.clamp(0.3, 2.0);
         if a.work >= 1.0 { c.military.nukes += a.work as u32; a.work = a.work.fract(); }

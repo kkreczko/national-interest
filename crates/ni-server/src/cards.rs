@@ -104,7 +104,7 @@ impl Desk<'_> {
         let w = self.w();
         w.country(c).explain.sum(metric, self.months).iter().take(8).map(|x| {
             let cause = x.cause.and_then(|c| w.causes.get(c.i())).filter(|c| !c.secret || self.v.omniscient || c.actor == self.v.country);
-            json!({"text": self.t(&x.key), "value": x.value, "cause": cause.map(|c| w.render(self.d(), self.lang, &c.key, &c.args))})
+            json!({"text": self.t(&x.key), "value": x.value, "cause": cause.map(|c| w.render(self.d(), self.lang, &c.key, &c.args)), "by_model": cause.is_some() && x.cause.is_some_and(|c| w.minds.behind_cause(c).is_some())})
         }).collect()
     }
     fn money(&self, c: CountryId) -> Value { let c = self.w().country(c); json!({"code": c.currency.code, "per_unit": c.currency.per_usd, "fx": c.econ.m.fx}) }

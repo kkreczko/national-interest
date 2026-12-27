@@ -17,7 +17,7 @@ fn world(player: Option<&str>, llm: &[&str]) -> Engine {
     for k in llm { e.execute(control(&data(), find(k), &Controller::Llm { profile: "chosen".into() })).unwrap(); }
     e
 }
-fn on(reach: Reach, kinds: &[MindKind]) -> MindSettings { MindSettings { on: true, kinds: kinds.iter().copied().collect(), reach, every: MindKind::ALL.iter().map(|k| (*k, 1)).collect() } }
+fn on(reach: Reach, kinds: &[MindKind]) -> MindSettings { MindSettings { on: true, kinds: kinds.iter().copied().collect(), reach, every: MindKind::ALL.iter().map(|k| (*k, 1)).collect(), ..Default::default() } }
 
 struct Fake { say: Box<dyn Fn(&Ask) -> Result<Value, LlmError> + Send + Sync>, asked: Mutex<Vec<Ask>> }
 impl Fake { fn new(say: impl Fn(&Ask) -> Result<Value, LlmError> + Send + Sync + 'static) -> Self { Fake { say: Box::new(say), asked: Mutex::new(vec![]) } } }
@@ -26,7 +26,7 @@ impl Answers for Fake {
     fn answer(&self, a: &Ask) -> Result<Reply, LlmError> { self.asked.lock().unwrap().push(a.clone()); (self.say)(a).map(|json| Reply { text: String::new(), json, provider: "scripted".into() }) }
 }
 fn pick(i: usize) -> Value { json!({"strategy": "a line", "choices": [{"option": i, "reason": "because it was scripted"}]}) }
-fn months(e: &mut Engine, a: &dyn Answers, n: usize) { for _ in 0..n { let idle = minds::month(e, a, &[]); e.step_month(&idle); } }
+fn months(e: &mut Engine, a: &dyn Answers, n: usize) { for _ in 0..n { minds::month(e, a, &[]); e.step_month(&[]); } }
 
 #[test]
 fn switched_off_the_world_is_the_same() {
@@ -86,7 +86,7 @@ fn a_bad_or_missing_answer_leaves_it_to_the_rules() {
         assert!(e.world.minds.record.iter().all(|d| d.by == by && !d.note.is_empty() && !d.differs() && d.provider.is_empty()));
     }
     let mut plain = world(Some("POL"), &["DEU"]);
-    for _ in 0..2 { plain.step_month(&[find("DEU")]); }
+    for _ in 0..2 { plain.step_month(&[]); }
     let mut e = silent;
     e.world.settings.minds = MindSettings::default();
     e.world.minds = Minds::default();
@@ -132,7 +132,7 @@ fn a_briefing_holds_no_secret_of_others() {
     e.world.emit(Event::new("secret_of_our_services", 95.0).country(pol).secret(vec![pol]));
     minds::adopt(&mut e, &on(Reach::None, &MindKind::ALL)).unwrap();
     let asked: Vec<(String, String)> = minds::seats(&e, &e.world.settings.minds, &[]).iter().filter_map(|s| minds::question(&e, s)).map(|q| (q.ask.field.clone(), q.ask.request.turns[0].text.clone())).collect();
-    assert!(asked.iter().any(|x| x.0.is_empty()) && asked.len() > 6);
+    assert!(asked.iter().any(|x| x.0 == "bank") && asked.len() > 6);
     assert!(asked.iter().all(|x| !x.1.contains("secret_of_a_rival")));
     for (field, text) in &asked { assert_eq!(text.contains("secret_of_our_services"), field == "services", "{field}"); }
 }
@@ -203,7 +203,172 @@ fn an_unconfigured_hub_is_off() {
     let dir = std::env::temp_dir().join(format!("ni-minds-hub-{}", std::process::id()));
     let mut e = world(None, &["DEU"]);
     e.world.settings.minds.every.insert(MindKind::State, 1);
-    assert_eq!(minds::month(&mut e, &Hub::open(dir.clone()), &[]), [find("DEU")]);
+    minds::month(&mut e, &Hub::open(dir.clone()), &[]);
     assert_eq!(e.world.minds.record[0].by, Decider::Off);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+fn nothing() -> Value { json!({"strategy": "", "choices": []}) }
+fn named(states: &[&str]) -> MindSettings { MindSettings { states: states.iter().map(|k| k.to_string()).collect(), ..on(Reach::Named, &[MindKind::State]) } }
+
+#[test]
+fn the_player_names_the_states() {
+    let mut e = world(Some("POL"), &[]);
+    let who = |e: &Engine, s: &MindSettings| minds::seats(e, s, &[]).into_iter().map(|s| s.country).collect::<BTreeSet<_>>();
+    assert_eq!(who(&e, &named(&["DEU", "LTU", "POL"])), BTreeSet::from([find("DEU"), find("LTU")]));
+    assert!(who(&e, &MindSettings { reach: Reach::None, ..named(&["DEU"]) }).is_empty());
+    minds::adopt(&mut e, &named(&["DEU", "LTU"])).unwrap();
+    let back = Engine::load(data(), ni_server::systems(), ni_server::brain(), &e.save().unwrap()).unwrap();
+    assert_eq!(back.world.settings.minds, e.world.settings.minds);
+    let old: MindSettings = serde_json::from_value(json!({"on": true, "kinds": ["state"], "reach": "powers", "every": {"state": 6}})).unwrap();
+    assert!(old.states.is_empty() && old.reach == Reach::Powers);
+    assert!(serde_json::to_value(&old).unwrap().get("states").is_none());
+}
+
+#[test]
+fn by_hand_or_by_reach_a_state_goes_the_same_way() {
+    let run = |hand: bool, choose: bool| {
+        let mut e = world(None, &[]);
+        e.execute(control(&data(), find("DEU"), &if hand { Controller::Llm { profile: String::new() } } else { Controller::Algorithm })).unwrap();
+        minds::adopt(&mut e, &MindSettings { every: [(MindKind::State, 3)].into(), ..named(if hand { &[] } else { &["DEU"] }) }).unwrap();
+        months(&mut e, &Fake::new(move |_| Ok(if choose { pick(0) } else { nothing() })), 8);
+        e
+    };
+    let (a, b) = (run(true, true), run(false, true));
+    assert_eq!(a.world.minds.record, b.world.minds.record);
+    let bare = |mut e: Engine| { e.world.settings.minds = MindSettings::default(); e.world.country_mut(find("DEU")).controller = Controller::Algorithm; e.fingerprint() };
+    assert_eq!(bare(a), bare(b));
+}
+
+#[test]
+fn between_two_answers_the_budget_is_still_kept() {
+    let mut plain = world(None, &[]);
+    for _ in 0..12 { plain.step_month(&[]); }
+    let held = |e: &Engine, c: CountryId| e.world.country(c).econ.x.fiscal.cut;
+    let busy: Vec<CountryId> = plain.world.countries.iter().filter(|c| c.full() && ni_economy::fiscal::law(c).is_none() && held(&plain, c.id) > 0.004).map(|c| c.id).take(6).collect();
+    assert!(busy.len() >= 4, "{}", busy.len());
+    let names: Vec<String> = busy.iter().map(|c| plain.world.country(*c).iso3.clone()).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let (hand, reach) = names.split_at(names.len() / 2);
+    let mut e = world(None, hand);
+    minds::adopt(&mut e, &MindSettings { every: [(MindKind::State, 12)].into(), ..named(reach) }).unwrap();
+    months(&mut e, &Fake::new(|_| Ok(nothing())), 12);
+    assert!(busy.iter().all(|c| e.world.minds.record.iter().any(|d| d.country == *c && d.by == Decider::Model && d.chosen.is_empty())));
+    for c in &busy {
+        let (f, k) = (&e.world.country(*c).econ.x.fiscal, plain.world.country(*c));
+        assert!(e.world.country(*c).steered("finance") && f.cut > 0.5 * k.econ.x.fiscal.cut, "{}: {} against {}", k.iso3, f.cut, k.econ.x.fiscal.cut);
+    }
+}
+
+#[test]
+fn a_war_wakes_the_rules_between_two_answers() {
+    let mut e = world(None, &["DEU"]);
+    let deu = find("DEU");
+    e.world.minds.held.insert(deu, e.world.date.plus(12));
+    let ask = |e: &Engine| e.would(deu, e.candidates(deu)).len();
+    assert_eq!(ask(&e), 0);
+    e.execute(Command::new(find("RUS"), Source::Editor, "nations.war", json!({"country": "DEU", "goal": "regime"}))).unwrap();
+    assert!(ask(&e) > 0);
+}
+
+#[test]
+fn the_governor_is_asked_once() {
+    let mut e = world(Some("POL"), &[]);
+    let pol = find("POL");
+    let fields = |e: &Engine, k: &[MindKind]| minds::seats(e, &on(Reach::None, k), &[]).into_iter().filter(|s| s.field == "bank" || s.kind == MindKind::Bank).map(|s| (s.kind, s.field)).collect::<Vec<_>>();
+    assert_eq!(fields(&e, &[MindKind::Cabinet, MindKind::Bank]), [(MindKind::Bank, "bank".to_string())]);
+    assert_eq!(fields(&e, &[MindKind::Cabinet]), [(MindKind::Cabinet, "bank".to_string())]);
+    assert_eq!(fields(&e, &[MindKind::Bank]), [(MindKind::Bank, String::new())]);
+    e.world.country_mut(pol).econ.x.cur.gap = 0.3;
+    e.world.country_mut(pol).econ.x.cur.threat = 0.6;
+    minds::adopt(&mut e, &on(Reach::None, &[MindKind::Cabinet, MindKind::Bank])).unwrap();
+    let seat = minds::seats(&e, &e.world.settings.minds, &[]).into_iter().find(|s| s.kind == MindKind::Bank).unwrap();
+    let q = minds::question(&e, &seat).unwrap();
+    let rate = |o: &Candidate| o.action.starts_with("minds.");
+    let tools: Vec<usize> = (0..q.options.len()).filter(|i| !rate(&q.options[*i])).collect();
+    assert!(!tools.is_empty() && q.options.iter().all(|o| o.action != "economy.set_rate"));
+    let say = |list: Vec<usize>| Ok(Reply { text: String::new(), json: json!({"strategy": "", "choices": list.iter().map(|i| json!({"option": i, "reason": ""})).collect::<Vec<_>>()}), provider: "scripted".into() });
+    assert_eq!(minds::settle(&mut e, &q, &say(vec![tools[0]])), Decider::Invalid);
+    assert_eq!(minds::settle(&mut e, &q, &say(vec![1, 2, tools[0]])), Decider::Model);
+    let d = e.world.minds.record.last().unwrap();
+    assert_eq!(d.chosen.iter().map(|c| c.action.as_str()).collect::<Vec<_>>(), ["minds.rate", q.options[tools[0]].action.as_str()]);
+    assert!(e.world.minds.took(pol, "bank"));
+}
+
+#[test]
+fn the_record_shows_the_rate_the_rules_would_set_this_month() {
+    let mut plain = world(None, &[]);
+    let mut e = world(None, &[]);
+    minds::adopt(&mut e, &on(Reach::Named, &[MindKind::Bank])).unwrap();
+    minds::adopt(&mut e, &MindSettings { kinds: [MindKind::Bank].into(), ..named(&["POL", "USA", "GBR"]) }).unwrap();
+    let forecast = plain.world.country(find("USA")).econ.x.cur.next;
+    months(&mut e, &Fake::new(|a| Ok(pick(a.moves.len() - 1))), 1);
+    plain.step_month(&[]);
+    let mut off = 0.0f64;
+    for k in ["POL", "USA", "GBR"] {
+        let d = e.world.minds.record.iter().find(|d| d.country == find(k)).unwrap();
+        let (said, real) = (d.rules[0].params["rate"].as_f64().unwrap(), plain.world.country(find(k)).econ.m.policy_rate);
+        assert!((said - real).abs() < 6e-5, "{k}: {said} against {real}");
+        assert!(d.differs());
+        off = off.max((real - forecast).abs());
+    }
+    assert!(off > 0.0);
+}
+
+#[test]
+fn an_event_shows_that_a_model_caused_it() {
+    let (s, dir) = server("marks");
+    s.new_game(&json!({"mode": "observer", "seed": 9, "name": "marks", "llm": {"DEU": "", "FRA": "", "USA": "", "CHN": ""}})).unwrap();
+    s.with_idle(|g| { let e = &mut g.engine; e.world.settings.minds.every.insert(MindKind::State, 1); months(e, &Fake::new(|a| Ok(pick(a.date as usize % a.moves.len()))), 6); Ok(()) }).unwrap();
+    let list = ni_server::views::handle(&s, 0, "world.events", &json!({})).unwrap();
+    let marked: Vec<&Value> = list.as_array().unwrap().iter().filter(|e| e["by_model"] == true).collect();
+    assert!(!marked.is_empty() && marked.len() < list.as_array().unwrap().len());
+    s.with(|g| {
+        let w = &g.engine.world;
+        for e in &marked {
+            let id = e["decision"].as_u64().unwrap() as usize;
+            let d = &w.minds.record[id];
+            assert!(d.by == Decider::Model && !d.chosen.is_empty() && d.chosen.iter().any(|c| c.refused.is_none()) && d.date.0 <= e["date"].as_i64().unwrap() as i32);
+            assert!(e["countries"].as_array().unwrap().iter().any(|c| c.as_u64() == Some(d.country.0 as u64)) || e["entities"].as_array().is_some_and(|x| !x.is_empty()), "{e}");
+        }
+        assert!(w.minds.marks.windows(2).all(|m| m[0].causes.1 <= m[1].causes.0 && m[0].events.1 <= m[1].events.0));
+        Ok(())
+    }).unwrap();
+    let one = ni_server::views::handle(&s, 0, "minds.record", &json!({"decision": marked[0]["decision"]})).unwrap();
+    assert_eq!((one["list"].as_array().unwrap().len(), &one["list"][0]["id"]), (1, &marked[0]["decision"]));
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn settings_changed_on_the_way_are_played_again() {
+    let mut e = world(Some("POL"), &["DEU"]);
+    let f = Fake::new(|a| Ok(pick(if a.task == Task::Bank { a.date as usize % 2 } else { a.date as usize % a.moves.len() })));
+    minds::adopt(&mut e, &on(Reach::None, &[MindKind::Bank])).unwrap();
+    months(&mut e, &f, 2);
+    minds::adopt(&mut e, &MindSettings { kinds: [MindKind::State, MindKind::Bank].into(), ..named(&["FRA", "CZE"]) }).unwrap();
+    months(&mut e, &f, 1);
+    e.execute(control(&data(), find("DEU"), &Controller::Algorithm)).unwrap();
+    e.execute(control(&data(), find("ITA"), &Controller::Llm { profile: String::new() })).unwrap();
+    months(&mut e, &f, 2);
+    let tape: Tape = serde_json::from_str(&serde_json::to_string(&Tape::of(&e)).unwrap()).unwrap();
+    assert_eq!((tape.states.clone(), tape.settings.reach, tape.changes.len()), (vec!["DEU".to_string()], Reach::None, 3));
+    let asked: BTreeSet<&str> = tape.lines.iter().map(|l| l.country.as_str()).collect();
+    assert_eq!(asked, BTreeSet::from(["POL", "DEU", "FRA", "CZE", "ITA"]));
+
+    let (s, dir) = server("tape");
+    std::thread::spawn({ let s = s.clone(); move || s.clock() });
+    s.new_game(&json!({"mode": "observer", "seed": 7, "lang": "en", "name": "tape", "turn_months": 5, "answers": {"start": 2027, "seed": 7, "settings": {"reach": "powers"}}})).unwrap();
+    let mut again = world(Some("POL"), &["DEU"]);
+    minds::adopt(&mut again, &tape.settings).unwrap();
+    let script = tape.script().unwrap();
+    for _ in 0..5 { tape.turn(&mut again).unwrap(); months(&mut again, &script, 1); }
+    let bare = |e: &mut Engine| { for c in &mut e.world.countries { if let Controller::Llm { profile } = &mut c.controller { profile.clear(); } } e.fingerprint() };
+    assert_eq!(again.world.minds.record, e.world.minds.record);
+    assert_eq!(bare(&mut again), bare(&mut e));
+
+    s.with_idle(|g| { g.engine = world(Some("POL"), &["DEU"]); minds::adopt(&mut g.engine, &tape.settings) }).unwrap();
+    s.plans.answered_by(Some((Arc::new(tape.script().unwrap()), Arc::new(tape.clone()))));
+    turn(&s);
+    s.with(|g| { assert_eq!((g.engine.world.date, &g.engine.world.minds.record), (e.world.date, &e.world.minds.record)); Ok(()) }).unwrap();
     std::fs::remove_dir_all(&dir).ok();
 }

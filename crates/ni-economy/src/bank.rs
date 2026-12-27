@@ -53,7 +53,7 @@ pub fn way(st: &Stat, w: &World, me: CountryId, to: FxRegime, anchor: &str) -> W
     if cur.moving.is_some() { hurdles.push("blocked.regime_moving"); }
     if cur.regime == to && (matches!(to, FxRegime::Float | FxRegime::Union) || cur.anchor == anchor && to != FxRegime::Managed) { hurdles.push("blocked.regime_same"); }
     let tied = matches!(to, FxRegime::Peg | FxRegime::Board | FxRegime::Adopted | FxRegime::Union);
-    if matches!(c.controller, Controller::Algorithm) { hurdles.extend(kept(c, w.date, to)); }
+    if !c.played() { hurdles.extend(kept(c, w.date, to)); }
     if tied && (anchor == own && !leaving) { hurdles.push("blocked.anchor_own"); }
     if tied && leader(w, anchor).is_none() { hurdles.push("blocked.anchor_gone"); }
     if matches!(own, "USD") && !leaving && tied { hurdles.push("blocked.reserve_currency"); }
@@ -283,7 +283,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             let a = args! {"country" => home, "rate" => (rate * 1000.0).round() / 10.0};
             let cause = w.cause(Some(me), if free { "cause.rate_free" } else { "cause.rate_order" }, a.clone(), false);
             let gap = w.country(me).econ.x.expected - rate;
-            let machine = matches!(w.country(me).controller, Controller::Algorithm);
+            let machine = !w.country(me).played();
             let c = &mut w.country_mut(me).econ.x.cur;
             c.forced = if free { None } else { Some(rate) };
             c.forced_left = if machine { 3 } else { 12 };

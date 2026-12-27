@@ -28,12 +28,13 @@ pub struct Line {
 }
 
 type Key = (String, &'static str, String, i32);
+fn spot(country: &str, kind: &'static str, field: &str, date: i32) -> Key { (country.into(), kind, if kind == Task::Bank.kind() { String::new() } else { field.into() }, date) }
 #[derive(Clone, Debug, Default)]
 pub struct Script { lines: BTreeMap<Key, Line> }
 impl Script {
     pub fn new(lines: Vec<Line>) -> Result<Self, String> {
         let kind = |k: &str| Task::DECIDING.iter().map(|t| t.kind()).find(|x| *x == k).ok_or(format!("unknown kind of actor {k}"));
-        Ok(Script { lines: lines.into_iter().map(|l| Ok(((l.country.clone(), kind(&l.kind)?, l.field.clone(), l.date), l))).collect::<Result<_, String>>()? })
+        Ok(Script { lines: lines.into_iter().map(|l| Ok((spot(&l.country, kind(&l.kind)?, &l.field, l.date), l))).collect::<Result<_, String>>()? })
     }
     pub fn len(&self) -> usize { self.lines.len() }
     pub fn is_empty(&self) -> bool { self.lines.is_empty() }
@@ -41,10 +42,10 @@ impl Script {
 impl Answers for Script {
     fn open(&self, _: Task) -> Result<(), LlmError> { Ok(()) }
     fn answer(&self, ask: &Ask) -> Result<Reply, LlmError> {
-        let l = self.lines.get(&(ask.country.clone(), ask.task.kind(), ask.field.clone(), ask.date)).ok_or(LlmError::Recorded("silent".into(), "no recorded answer".into()))?;
+        let l = self.lines.get(&spot(&ask.country, ask.task.kind(), &ask.field, ask.date)).ok_or(LlmError::Recorded("silent".into(), "no recorded answer".into()))?;
         if !l.failed.is_empty() { return Err(LlmError::Recorded(l.failed.clone(), l.note.clone())); }
         let choices = l.choices.iter().map(|m| {
-            let at = m.option.or_else(|| ask.moves.iter().position(|x| x.0 == m.action && alike(&x.1, &m.params)).map(|i| i as u64)).ok_or(LlmError::BadOutput("the recorded move is not on the list".into()))?;
+            let at = m.option.or_else(|| ask.moves.iter().position(|x| x.0 == m.action && (m.params.is_null() || alike(&x.1, &m.params))).map(|i| i as u64)).ok_or(LlmError::BadOutput("the recorded move is not on the list".into()))?;
             Ok(json!({"option": at, "reason": m.reason}))
         }).collect::<Result<Vec<_>, LlmError>>()?;
         let json = json!({"strategy": l.strategy, "choices": choices});

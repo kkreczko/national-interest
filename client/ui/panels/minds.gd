@@ -9,15 +9,23 @@ func title() -> String:
 func fill(_t: String) -> void:
 	add(Kit.dim(Kit.t("minds.record.about"), 15))
 	var whom: Variant = args.get("country")
-	add(Kit.flow([_pick("by", BY), _pick("kind", KINDS)], 8))
+	var one: Variant = args.get("decision")
+	if one == null:
+		add(Kit.flow([_pick("by", BY), _pick("kind", KINDS)], 8))
+	else:
+		add(Kit.button(Kit.t("minds.record.all"), func() -> void:
+			args.clear()
+			reload()))
 	if whom != null:
 		add(Kit.row([Kit.wide(Panels.country(int(whom))), Kit.button(Kit.t("minds.record.everyone"), func() -> void:
 			args.erase("country")
 			reload())]))
-	var r: Variant = await get_data("minds.record", {"country": whom, "by": args.get("by", ""), "kind": args.get("kind", "")})
+	var r: Variant = await get_data("minds.record", {"country": whom, "by": args.get("by", ""), "kind": args.get("kind", ""), "decision": one})
 	if r == null:
 		return
-	if r.counts.is_empty():
+	if one != null:
+		pass
+	elif r.counts.is_empty():
 		add(Kit.para(Kit.t("minds.record.none"), 16, Look.TEXT_DIM))
 	else:
 		var parts: Array = []

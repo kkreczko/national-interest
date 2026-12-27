@@ -134,6 +134,8 @@ func _article(a: Dictionary, size: int, text: int) -> Control:
 	var who: Array = a.get("who", [])
 	if not who.is_empty():
 		c.add_child(RichCard.create(" · ".join(who.map(func(x: Dictionary) -> String: return "[[%s|%s]] – %s" % [x.id, x.name, x.line])), 13, Look.INK.lerp(Look.PAPER, 0.35), Look.serif_italic, Look.BLUE.darkened(0.2)))
+	if a.get("by_model", false):
+		c.add_child(_ink(Kit.t("minds.mark"), 13, Look.serif_italic, Look.INK.lerp(Look.PAPER, 0.35)))
 	if a.author != null:
 		var by := _tool(a.author, func() -> void: Game.open_panel.emit("entity", {"id": a.journalist}))
 		by.add_theme_font_override("font", Look.serif_italic)

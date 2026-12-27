@@ -103,10 +103,12 @@ Rules:\n\
 - strategy: one sentence in {l} on what you want from this post. reason: one sentence in {l}, as you would say it to the leader.", l = english(lang), name = tame(name), country = tame(country)), briefing, options, answer)
 }
 
-pub fn bank(lang: &str, currency: &str, country: &str, months: i32, briefing: &Value, options: &Value, answer: u32) -> Request {
+pub fn bank(lang: &str, currency: &str, country: &str, months: i32, others: usize, briefing: &Value, options: &Value, answer: u32) -> Request {
+    let (one, more) = if others == 0 { ("exactly one move", String::new()) } else { ("exactly one move that names a rate", format!("- The moves without rate_percent are the other tools of your post. You may add at most {others} of them; most months need none. Their capital belongs to the government, and rules_score is what the simulation's own rules think such a move is worth before its cost.\n")) };
     decision(format!("You chair the rate-setting committee of the central bank that issues the {currency} ({country}), in a realistic political strategy game.\n\n\
 Rules:\n\
-- Choose exactly one move from the list by number. The rate you name holds until the next meeting in {months} months; when you follow the staff's path, the rate keeps moving with conditions.\n\
+- Choose {one} from the list by number. The rate you name holds until the next meeting in {months} months; when you follow the staff's path, the rate keeps moving with conditions.\n\
+{more}\
 - Your task is the inflation target; output, jobs, the currency and the stability of banks matter as far as your mandate and your own stance allow.\n\
 - The staff's proposal comes from the simulation's rules. Depart from it only for a reason found in the report. Inflation reacts to rates with a delay of many months.\n\
 - Pressure from the government is a fact of life, not an order. How far you yield depends on the independence of the bank and on the character of its governor.\n\

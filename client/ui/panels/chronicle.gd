@@ -48,6 +48,11 @@ static func event_row(e: Dictionary) -> Control:
 	c.add_child(Kit.para(e.title, 16, Look.AMBER if e.importance >= 60 else Look.TEXT, Look.ui_medium))
 	if str(e.body) != "" and not str(e.body).begins_with("event."):
 		c.add_child(Kit.dim(e.body, 14))
+	if e.by_model:
+		if e.decision != null:
+			c.add_child(Kit.link(Kit.t("minds.mark"), func() -> void: Game.open_panel.emit("minds", {"decision": int(e.decision)}), 13))
+		else:
+			c.add_child(Kit.text(Kit.t("minds.mark"), 13, Look.TEXT_DIM, Look.serif_italic))
 	if e.region != null:
 		c.add_child(Kit.entity("region:%d" % int(e.region), Game.region_name(int(e.region)), 14))
 	return Kit.card(c)

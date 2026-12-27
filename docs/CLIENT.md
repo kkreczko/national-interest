@@ -127,7 +127,7 @@
 
 ## Models in decisions
 
-- `ui/minds/setup.gd` (`MindsSetup`) is the tab "Models in decisions" of the settings: every change goes to `minds.set` at once and is followed by a new `minds.estimate`, which is asked as if the master switch were on. `ui/panels/minds.gd` is the panel "Who decided" (`Game.open_panel.emit("minds", {"country": id})`, without `country` for everyone), opened from that tab and from the panel of a state. A decision of another government shows only who took it.
+- `ui/minds/setup.gd` (`MindsSetup`) is the tab "Models in decisions" of the settings: every change goes to `minds.set` at once and is followed by a new `minds.estimate`, which is asked as if the master switch were on. `ui/panels/minds.gd` is the panel "Who decided" (`Game.open_panel.emit("minds", {"country": id})`, without `country` for everyone, `{"decision": id}` for one decision), opened from that tab and from the panel of a state. A decision of another government shows only who took it. With the reach "those I name" the tab shows the list of states with an `EntityPicker`. The mark `minds.mark` stands under an event (`chronicle.gd`, a link to the decision when it may be seen), an article (`newspaper.gd`) and a change in an explanation card (`card_body.gd`).
 - Texts: `i18n/{pl,en}/minds.json`, errors `i18n/errors/minds.json`.
 - Screenshots: `NI_ONLY=settings/minds,minds` with the scene `dev/shots.tscn`.
 

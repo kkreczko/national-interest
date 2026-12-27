@@ -16,9 +16,8 @@ pub fn run(data: Arc<GameData>, seed: u64, years: u32, check: bool, llm: Option<
     let mut e = crate::new_engine(data, seed, "pl");
     e.paranoid = check;
     for _ in 0..years * 12 {
-        let mut fallback = vec![];
-        if let Some((by, cs)) = llm { fallback = minds::month(&mut e, by, cs); }
-        e.step_month(&fallback);
+        if let Some((by, cs)) = llm { minds::month(&mut e, by, cs); }
+        e.step_month(&[]);
         progress(&e);
     }
     e

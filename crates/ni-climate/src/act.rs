@@ -349,7 +349,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let i = find(w, cmd)?;
             let to = w.climate.disasters[i].country;
             let date = w.date;
-            if w.country(to).controller != Controller::Algorithm {
+            if w.country(to).played() {
                 w.climate.disasters[i].offers.push(AidOffer { from: me, amount: p.cost.money, accepted: None, date });
                 let cause = w.cause(Some(me), "cause.climate.aid", args! {"country" => E::Country(to), "from" => E::Country(me)}, false);
                 report(w, i, "climate.offers", 32.0, args! {"n" => 1});

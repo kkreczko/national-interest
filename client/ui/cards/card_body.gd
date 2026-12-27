@@ -224,6 +224,8 @@ static func _changes(box: Container, d: Dictionary, good: float) -> void:
 		words.add_child(Kit.para(str(x.text), 15))
 		if x.get("cause") != null and str(x.cause) != "" and str(x.cause) != str(x.text):
 			words.add_child(Kit.dim(str(x.cause), 13))
+		if x.get("by_model", false):
+			words.add_child(Kit.text(Kit.t("minds.mark"), 13, Look.TEXT_DIM, Look.serif_italic))
 		var n := Kit.number(Kit.signed(float(x.value)), Look.score(signf(float(x.value)) * (good if good != 0.0 else 1.0) * 0.6), 15)
 		n.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		c.add_child(Kit.row([words, Kit.fixed(n, 52)], 8))

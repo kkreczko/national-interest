@@ -116,7 +116,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
             let parts = w.country(id).explain.sum(text("metric")?, p["months"].as_u64().unwrap_or(12) as usize);
             Ok(json!(parts.iter().take(12).map(|x| {
                 let cause = x.cause.and_then(|c| w.causes.get(c.i())).filter(|c| !c.secret || v.omniscient || c.actor == v.country);
-                json!({"text": g.engine.data.text(&g.meta.lang, &x.key), "value": x.value, "cause": cause.map(|c| w.render(&g.engine.data, &g.meta.lang, &c.key, &c.args))})
+                json!({"text": g.engine.data.text(&g.meta.lang, &x.key), "value": x.value, "cause": cause.map(|c| w.render(&g.engine.data, &g.meta.lang, &c.key, &c.args)), "by_model": cause.is_some() && x.cause.is_some_and(|c| w.minds.behind_cause(c).is_some())})
             }).collect::<Vec<_>>()))
         }),
         "explain.card" => s.with(|g| crate::cards::card(g, who(g, player)?.1, p)),
@@ -129,7 +129,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
             let from = w.events.partition_point(|e| e.date < since);
             let mut out: Vec<&Event> = w.events[from..].iter().filter(|e| e.importance >= min && (v.omniscient || v.country.is_some_and(|c| e.visible_to(c))) && only.is_none_or(|c| e.countries.contains(&c))).collect();
             if out.len() > 400 { out.sort_by(|a, b| b.importance.total_cmp(&a.importance)); out.truncate(400); out.sort_by_key(|e| e.id); }
-            Ok(json!(out.iter().map(|e| event_view(g, e)).collect::<Vec<_>>()))
+            Ok(json!(out.iter().map(|e| event_view(g, v, e)).collect::<Vec<_>>()))
         }),
         "world.name" => s.with(|g| Ok(json!(g.engine.world.name(&g.engine.data, text("entity")?.parse()?, &g.meta.lang)))),
         "world.search" => s.with(|g| {
@@ -161,10 +161,11 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
     }
 }
 
-fn event_view(g: &Game, e: &Event) -> Value {
+fn event_view(g: &Game, v: Viewer, e: &Event) -> Value {
     let w = &g.engine.world;
+    let mind = w.minds.behind_event(e);
     let r = |part: &str| w.render(&g.engine.data, &g.meta.lang, &format!("event.{}.{part}", e.key), &e.args);
-    json!({"id": e.id, "date": e.date, "key": e.key, "title": r("title"), "body": r("body"), "importance": e.importance, "countries": e.countries, "entities": e.entities, "region": e.region, "secret": e.visibility != Visibility::Public})
+    json!({"id": e.id, "date": e.date, "key": e.key, "title": r("title"), "body": r("body"), "importance": e.importance, "countries": e.countries, "entities": e.entities, "region": e.region, "secret": e.visibility != Visibility::Public, "by_model": mind.is_some(), "decision": mind.and_then(|i| crate::minds::view::open_to(w, v, i))})
 }
 
 fn countries(d: &GameData) -> Value {

@@ -416,6 +416,7 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
         if cur.forced.is_some() { x.cur.reasons.push(("why.rate_order".into(), next - goal)); } else if (next - goal).abs() > 1e-4 { x.cur.reasons.push((if vote.is_some() { "why.rate_vote" } else { "why.rate_pace" }.into(), next - goal)); }
         if x.cur.intervene_left > 0 { x.cur.intervene_left -= 1; if x.cur.intervene_left == 0 { x.cur.intervene = 0.0; } }
     }
+    if !fixed(z.regime) { w.minds.ruled(w.countries[big].id, w.date, mine); }
     if broken { collapse(w, big, &z.ids, step); }
     (step, next)
 }

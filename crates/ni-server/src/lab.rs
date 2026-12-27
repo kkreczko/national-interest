@@ -151,7 +151,7 @@ fn record(e: &Engine, follow: &[CountryId], watch: &[String], meter: &mut Meter,
         out.entry(CURRENCIES.into()).or_default().entry(id.clone()).or_default().push(v.1);
     }
 }
-fn run(mut e: Engine, mut story: Option<Running>, mut refused: Vec<String>, by: Option<&dyn ni_llm::Answers>, p: &Plan, branch: usize, wait: &impl Fn() -> bool, tick: &impl Fn(u32)) -> Result<Option<Run>, String> {
+fn run(mut e: Engine, mut story: Option<Running>, mut refused: Vec<String>, by: Option<(&dyn ni_llm::Answers, &crate::minds::Tape)>, p: &Plan, branch: usize, wait: &impl Fn() -> bool, tick: &impl Fn(u32)) -> Result<Option<Run>, String> {
     let t = Instant::now();
     if by.is_none() { for c in &mut e.world.countries { if matches!(c.controller, Controller::Player { .. }) { c.controller = Controller::Algorithm; } } }
     let follow: Vec<CountryId> = p.countries.iter().filter_map(|k| e.data.find_country(k)).collect();
@@ -161,8 +161,8 @@ fn run(mut e: Engine, mut story: Option<Running>, mut refused: Vec<String>, by: 
     for m in 0..p.years * 12 {
         for s in p.branches[branch].steps.iter().filter(|s| s.after == m) { if let Err(x) = perform(&mut e, s) { refused.push(format!("{}: {x}", s.action)); } }
         record(&e, &follow, &p.watch, &mut meter, &mut series);
-        let idle = by.map(|a| crate::minds::month(&mut e, a, &[])).unwrap_or_default();
-        while !e.step(&idle) { if !wait() { return Ok(None); } }
+        if let Some((a, t)) = by { if branch == ANSWERS && m > 0 { t.turn(&mut e)?; } crate::minds::month(&mut e, a, &[]); }
+        while !e.step(&[]) { if !wait() { return Ok(None); } }
         if let Some(x) = &mut story { for told in scenario::tick(&mut e, x) { for s in told["steps"].as_array().into_iter().flatten() { if let Some(why) = s["error"].as_str() { refused.push(format!("{}: {why}", s["step"]["do"].as_str().unwrap_or("scenario"))); } } } }
         if !wait() { return Ok(None); }
         tick(m + 1);
@@ -239,7 +239,7 @@ pub fn csv(r: &Report) -> String {
     s
 }
 pub fn again(n: u32) -> u64 { u64::from(n) * 0x9E37_79B9 + 17 }
-type Made<'a> = Result<(Engine, Option<Running>, Vec<String>, Option<&'a dyn ni_llm::Answers>), String>;
+type Made<'a> = Result<(Engine, Option<Running>, Vec<String>, Option<(&'a dyn ni_llm::Answers, &'a crate::minds::Tape)>), String>;
 fn sweep<'a>(p: &Plan, start: Date, make: impl Fn(usize, u32) -> Made<'a>, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> {
     let months = p.years * 12;
     let total = months * p.runs * p.branches.len() as u32;
@@ -291,7 +291,7 @@ pub fn answered(data: Arc<GameData>, tape: &crate::minds::Tape, p: &Plan, lang: 
         }
         if p.branches[b].placebo { for k in &p.countries { let Some(c) = data.find_country(k).filter(|c| e.world.country(*c).full()) else { continue }; if let Err(x) = crate::programme::enact(&mut e, c, HOLIDAY) { refused.push(format!("{k}: {x}")); } } }
         let by: &dyn ni_llm::Answers = if b == ANSWERS { tape.apply(&mut e)?; &script } else { &silent };
-        Ok((e, None, refused, Some(by)))
+        Ok((e, None, refused, Some((by, tape))))
     };
     sweep(p, Date::new(data.start, 1), make, wait, tell)
 }

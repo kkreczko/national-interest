@@ -289,7 +289,7 @@ pub fn candidates(w: &World, ctx: &Ctx, b: &Book, me: CountryId) -> Vec<Candidat
             let held = w.warfare.waters.iter().find(|z| z.war == i as u32 && q.seas.contains(&z.sea)).map_or(0.5, |z| z.control[s]);
             if weak && hawk > 0.45 && held > 0.3 { add("strait", json!({"strait": q.id, "mode": "closed"}), "strait_closed", args! {"strait" => format!("#strait.{}", q.id)}, &[("security", 0.35 + 0.3 * losing), ("power", 0.3 * hawk), ("growth", -0.5)]); }
         }
-        if c.controller != Controller::Algorithm {
+        if c.played() {
             if let Some(l) = w.warfare.ladders.iter().find(|l| l.war == i as u32 && l.who == me) {
                 if l.want > l.rung { let r = Rung::ALL[l.rung.i() + 1]; add("escalate", json!({"country": w.country(foe).iso3, "rung": r.id()}), "escalate", args! {"rung" => format!("#rung.{}", r.id())}, &[("survival", 0.3 + 0.5 * l.pressure), ("security", 0.2)]); }
                 if l.rung > Rung::Calm { add("deescalate", json!({"country": w.country(foe).iso3}), "deescalate", args! {}, &[("security", 0.2), ("survival", 0.2)]); }

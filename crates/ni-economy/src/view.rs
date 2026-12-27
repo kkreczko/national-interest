@@ -83,7 +83,7 @@ impl Q<'_> {
         json!({
             "money": self.money(), "gdp": m.gdp, "revenue": list(&x.budget.revenue), "spending": list(&x.budget.spending), "revenue_total": m.revenue, "spending_total": m.spending, "balance": m.revenue - m.spending, "balance_gdp": ratio(m.revenue - m.spending, m.gdp),
             "debt": m.debt, "debt_gdp": ratio(m.debt, m.gdp), "yield": m.bond_yield, "average_yield": x.avg_yield, "interest_year": m.debt * crate::state::coupon(x.avg_yield), "indexation_year": m.debt * (x.avg_yield - crate::state::coupon(x.avg_yield)).max(0.0), "funding": x.funding, "cash": if self.sees { json!(c.econ.ledger.balance(c.econ.gov)) } else { Value::Null },
-            "collection": x.tax_effort, "restraint": {"cut_gdp": x.fiscal.cut, "held": x.fiscal.held, "deficit": x.fiscal.now, "limit": if x.fiscal.by_law || matches!(c.controller, Controller::Algorithm) { json!(x.fiscal.limit) } else { Value::Null }, "by_law": x.fiscal.by_law}, "default_months": x.default_months,
+            "collection": x.tax_effort, "restraint": {"cut_gdp": x.fiscal.cut, "held": x.fiscal.held, "deficit": x.fiscal.now, "limit": if x.fiscal.by_law || !c.played() { json!(x.fiscal.limit) } else { Value::Null }, "by_law": x.fiscal.by_law}, "default_months": x.default_months,
         })
     }
 

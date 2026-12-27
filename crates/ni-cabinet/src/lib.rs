@@ -13,7 +13,7 @@ mod view;
 use ni_core::prelude::*;
 pub use acts::{NOTHING, holdable};
 pub use brief::{briefing, entrust, offers, public_news, usual_moves};
-pub use steer::{Ministers, PRIORITIES, holder};
+pub use steer::{Ministers, PRIORITIES, RATE_LEVER, holder};
 pub use view::lever_name;
 
 pub struct CabinetSystem;

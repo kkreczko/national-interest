@@ -224,6 +224,11 @@ impl World {
     pub fn country_ids(&self) -> impl Iterator<Item = CountryId> + use<> { let gone: Vec<CountryId> = self.countries.iter().filter(|c| !c.alive()).map(|c| c.id).collect(); self.slots().filter(move |c| !gone.contains(c)) }
     pub fn owner(&self, r: RegionId) -> CountryId { self.region_loc[r.i()].0 }
 
+    pub fn told(&self) -> (u32, u32) { (self.causes.len() as u32, self.events.len() as u32) }
+    pub fn credit(&mut self, params: &serde_json::Value, from: (u32, u32)) {
+        let (Some(id), to) = (params[MIND].as_u64(), self.told()) else { return };
+        if to != from { self.minds.marks.push(MindMark { decision: id as u32, causes: (from.0, to.0), events: (from.1, to.1) }); }
+    }
     pub fn cause(&mut self, actor: Option<CountryId>, key: &str, args: Args, secret: bool) -> CauseId {
         self.causes.push(Cause { date: self.date, actor, key: key.into(), args, secret });
         CauseId(self.causes.len() as u32 - 1)

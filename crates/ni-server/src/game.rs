@@ -116,7 +116,7 @@ impl Shared {
         if let Some(t) = &tape { t.apply(&mut engine)?; }
         let meta = Meta { born: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), name: p["name"].as_str().unwrap_or("Game").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Player").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme, scenario };
         self.install(Game { engine, meta });
-        if let Some(x) = script { self.plans.answered_by(Some(Arc::new(x))); }
+        if let Some((x, t)) = script.zip(tape) { self.plans.answered_by(Some((Arc::new(x), Arc::new(t)))); }
         self.with(|g| { self.autosave(g); Ok(self.status(g)) })
     }
     pub fn install(&self, g: Game) {
@@ -195,17 +195,20 @@ impl Shared {
     fn auto_prefix(seed: u64) -> String { format!("auto-{:x}-", seed & 0xffff_ffff) }
     fn month(&self) -> Option<Halt> {
         self.await_plans();
-        let (first, fallback, waiting) = {
+        let (first, waiting) = {
             let mut g = self.write();
             let g = g.as_mut()?;
-            (g.engine.world.events.len(), self.apply_plans(g), stops(g))
+            let first = g.engine.world.events.len();
+            self.apply_plans(g);
+            (first, stops(g))
         };
         loop {
             let mut g = self.write();
-            if g.as_mut()?.engine.step(&fallback) { inherit(g.as_mut()?); break; }
+            if g.as_mut()?.engine.step(&[]) { inherit(g.as_mut()?); break; }
         }
         if crate::lesson::month_passed(self) { return None; }
         if let Some(g) = self.write().as_mut() { if let Some(run) = g.meta.programme.as_mut() { crate::programme::tick(&mut g.engine, run); } if let Some(run) = g.meta.scenario.as_mut() { let told = crate::scenario::tick(&mut g.engine, run); if !told.is_empty() { self.push("scenario", json!(told)); } } }
+        if let Some(g) = self.write().as_mut() { self.follow_tape(g); }
         let g = self.read();
         let g = g.as_ref()?;
         let event = g.engine.world.events[first..].iter().filter(|e| g.meta.players.iter().any(|p| p.country.is_some_and(|c| e.importance >= p.interrupt && e.countries.contains(&c) && e.visible_to(c)))).max_by(|a, b| a.importance.total_cmp(&b.importance)).map(|e| e.id);

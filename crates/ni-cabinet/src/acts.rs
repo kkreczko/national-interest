@@ -116,8 +116,10 @@ pub fn carry(w: &mut World, ctx: &Ctx, cmd: &Command, pay: bool) -> Result<Outco
     let c = w.country(cmd.actor);
     if c.politics.capital < p.cost.capital { return Err(format!("not enough political capital: {:.0} needed, {:.0} available", p.cost.capital, c.politics.capital)); }
     if c.services.points < p.cost.covert { return Err(format!("not enough covert points: {:.0} needed, {:.0} available", p.cost.covert, c.services.points)); }
+    let from = w.told();
     let out = s.apply(w, ctx, cmd)?;
     for x in ctx.systems { x.on_command(w, ctx, cmd); }
+    w.credit(&cmd.params, from);
     if pay { let c = w.country_mut(cmd.actor); c.politics.capital -= p.cost.capital; c.services.points -= p.cost.covert; }
     Ok(out)
 }

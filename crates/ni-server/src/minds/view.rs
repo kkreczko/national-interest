@@ -6,6 +6,7 @@ use std::sync::Arc;
 fn settings(g: &Game, p: &Value) -> Result<MindSettings, String> {
     let s: MindSettings = match p.get("settings").filter(|v| !v.is_null()) { Some(v) => serde_json::from_value(v.clone()).map_err(|e| format!("these settings cannot be read: {e}"))?, None => g.engine.world.settings.minds.clone() };
     let rules = MindRules::of(&g.engine.data);
+    if let Some(k) = s.states.iter().find(|k| g.engine.data.find_country(k).is_none()) { return Err(format!("unknown country {k}")); }
     if s.every.values().any(|n| !rules.every_choices.contains(n)) { return Err("this pace is not offered".into()); }
     Ok(s)
 }
@@ -20,13 +21,15 @@ fn info(s: &Shared, g: &Game) -> Value {
     })
 }
 
-fn moves(g: &Game, d: &Decision, list: &[Choice]) -> Value {
+fn moves(g: &Game, list: &[Choice]) -> Value {
     let (w, data, lang) = (&g.engine.world, &g.engine.data, &g.meta.lang);
     json!(list.iter().map(|c| {
         let ops = ni_cabinet::fields::ops_in(&c.params);
-        json!({"act": if d.kind == MindKind::Bank { String::new() } else { data.text(lang, &format!("action.{}", c.action)).to_string() }, "text": w.render(data, lang, &c.key, &c.args), "details": ni_politics::describe_ops(w, data, lang, &ops), "reason": c.reason, "refused": c.refused})
+        json!({"act": if super::bank::names_rate(&c.action) { String::new() } else { data.text(lang, &format!("action.{}", c.action)).to_string() }, "text": w.render(data, lang, &c.key, &c.args), "details": ni_politics::describe_ops(w, data, lang, &ops), "reason": c.reason, "refused": c.refused})
     }).collect::<Vec<_>>())
 }
+
+pub fn open_to(w: &World, v: Viewer, id: u32) -> Option<u32> { w.minds.record.binary_search_by_key(&id, |d| d.id).ok().filter(|i| v.sees(w.minds.record[*i].country)).map(|_| id) }
 
 pub fn decision(g: &Game, v: Viewer, d: &Decision) -> Value {
     let (w, data, lang) = (&g.engine.world, &g.engine.data, &g.meta.lang);
@@ -37,8 +40,8 @@ pub fn decision(g: &Game, v: Viewer, d: &Decision) -> Value {
     if v.sees(d.country) {
         out["note"] = json!(d.note);
         out["line"] = json!(d.line);
-        out["chosen"] = moves(g, d, &d.chosen);
-        out["rules"] = moves(g, d, &d.rules);
+        out["chosen"] = moves(g, &d.chosen);
+        out["rules"] = moves(g, &d.rules);
     } else { out["differs"] = Value::Null; }
     out
 }
@@ -48,7 +51,8 @@ fn record(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
     let only = p["country"].as_u64().map(|i| CountryId(i as u16)).or_else(|| p["country"].as_str().and_then(|k| g.engine.data.find_country(k)));
     let kind = p["kind"].as_str().filter(|k| !k.is_empty());
     let limit = p["limit"].as_u64().unwrap_or(60).min(400) as usize;
-    let mine = || w.minds.record.iter().filter(|d| only.is_none_or(|c| d.country == c) && kind.is_none_or(|k| d.kind.id() == k));
+    let one = p["decision"].as_u64();
+    let mine = || w.minds.record.iter().filter(|d| one.is_none_or(|i| u64::from(d.id) == i) && only.is_none_or(|c| d.country == c) && kind.is_none_or(|k| d.kind.id() == k));
     let mut counts = std::collections::BTreeMap::<&str, u32>::new();
     for d in mine() { *counts.entry(d.by.id()).or_default() += 1; }
     Ok(json!({"counts": counts, "differs": mine().filter(|d| v.sees(d.country) && d.differs()).count(), "lost": w.minds.lost, "list": mine().rev().filter(|d| p["by"].as_str().is_none_or(|b| b.is_empty() || (b == "model") == (d.by == Decider::Model))).take(limit).map(|d| decision(g, v, d)).collect::<Vec<_>>()}))

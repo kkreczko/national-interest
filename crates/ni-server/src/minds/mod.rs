@@ -18,27 +18,31 @@ pub struct Question { pub seat: Seat, pub actor: EntityRef, pub options: Vec<Can
 
 pub fn task(k: MindKind) -> Task { match k { MindKind::State => Task::Nation, MindKind::Cabinet => Task::Cabinet, MindKind::Bank => Task::Bank } }
 
-struct Range { played: Vec<CountryId>, near: Vec<bool>, reach: Reach }
-impl Range {
-    fn new(w: &World, reach: Reach) -> Self {
+const GOVERNOR: &str = "bank";
+
+struct Range<'a> { played: Vec<CountryId>, near: Vec<bool>, s: &'a MindSettings }
+impl<'a> Range<'a> {
+    fn new(w: &World, s: &'a MindSettings) -> Self {
         let played: Vec<CountryId> = w.countries.iter().filter(|c| c.alive() && c.played()).map(|c| c.id).collect();
         let mut near = vec![false; w.countries.len()];
-        if reach == Reach::Neighbours { let all = ni_nations::power::neighbors(w); for p in &played { for x in &all[p.i()] { near[x.i()] = true; } } }
-        Range { played, near, reach }
+        if s.reach == Reach::Neighbours { let all = ni_nations::power::neighbors(w); for p in &played { for x in &all[p.i()] { near[x.i()] = true; } } }
+        Range { played, near, s }
     }
-    fn covers(&self, c: &Country) -> bool { !self.played.contains(&c.id) && match self.reach { Reach::None => false, Reach::Powers => c.full(), Reach::Neighbours => self.near[c.id.i()], Reach::All => true } }
+    fn covers(&self, c: &Country) -> bool { !self.played.contains(&c.id) && match self.s.reach { Reach::None => false, Reach::Named => self.s.states.contains(&c.iso3), Reach::Powers => c.full(), Reach::Neighbours => self.near[c.id.i()], Reach::All => true } }
 }
 
 pub fn seats(e: &Engine, s: &MindSettings, extra: &[CountryId]) -> Vec<Seat> {
     let w = &e.world;
-    let range = Range::new(w, s.reach);
+    let range = Range::new(w, s);
     let mut out = vec![];
     for c in w.countries.iter().filter(|c| c.alive()) {
         let profile = match &c.controller { Controller::Llm { profile } => Some(profile.clone()), Controller::Algorithm if extra.contains(&c.id) => Some(String::new()), _ => None };
         if profile.is_some() || c.controller == Controller::Algorithm && s.asks(MindKind::State) && range.covers(c) { out.push(Seat { country: c.id, kind: MindKind::State, field: String::new(), profile }); }
     }
-    if s.asks(MindKind::Cabinet) { for c in &range.played { out.extend(cabinet::fields(w, *c).into_iter().map(|f| Seat { country: *c, kind: MindKind::Cabinet, field: f.into(), profile: None })); } }
-    if s.asks(MindKind::Bank) { out.extend(bank::seats(w, |c| range.covers(c) || range.played.contains(&c.id)).into_iter().map(|c| Seat { country: c, kind: MindKind::Bank, field: String::new(), profile: None })); }
+    let banks = if s.asks(MindKind::Bank) { bank::seats(w, |c| range.covers(c) || range.played.contains(&c.id)) } else { vec![] };
+    let joint = |c: CountryId| s.asks(MindKind::Cabinet) && range.played.contains(&c) && cabinet::fields(w, c).contains(&GOVERNOR);
+    if s.asks(MindKind::Cabinet) { for c in &range.played { out.extend(cabinet::fields(w, *c).into_iter().filter(|f| *f != GOVERNOR || !banks.contains(c)).map(|f| Seat { country: *c, kind: MindKind::Cabinet, field: f.into(), profile: None })); } }
+    out.extend(banks.into_iter().map(|c| Seat { country: c, kind: MindKind::Bank, field: if joint(c) { GOVERNOR.into() } else { String::new() }, profile: None }));
     out
 }
 
@@ -81,12 +85,12 @@ fn read<'a>(q: &'a Question, r: &Reply, rules: &MindRules) -> Result<Vec<(&'a Ca
     for x in r.json["choices"].as_array().ok_or("no list of choices")? {
         let i = x["option"].as_u64().ok_or("a choice without a number")? as usize;
         let o = q.options.get(i).ok_or(format!("option {i} is not on the list"))?;
-        if seen.contains(&i) { continue; }
-        if out.len() >= rules.moves[&q.seat.kind] { break; }
+        let group = |o: &Candidate| if q.seat.kind != MindKind::Bank || bank::names_rate(&o.action) { q.seat.kind } else { MindKind::Cabinet };
+        if seen.contains(&i) || out.iter().filter(|x: &&(&Candidate, String)| group(x.0) == group(o)).count() >= rules.moves[&group(o)] { continue; }
         seen.push(i);
         out.push((o, short(x["reason"].as_str().unwrap_or_default(), rules.words)));
     }
-    if q.seat.kind == MindKind::Bank && out.is_empty() { return Err("the bank did not name a rate".into()); }
+    if q.seat.kind == MindKind::Bank && !out.iter().any(|x| bank::names_rate(&x.0.action)) { return Err("the bank did not name a rate".into()); }
     Ok(out)
 }
 
@@ -105,7 +109,7 @@ fn failure(x: &LlmError) -> (Decider, String) {
 pub fn settle(e: &mut Engine, q: &Question, got: &Result<Reply, LlmError>) -> Decider {
     let rules = MindRules::of(&e.data);
     let choice = |o: &Candidate, reason: String, refused: Option<String>| Choice { action: o.action.clone(), params: o.params.clone(), key: o.key.clone(), args: o.args.clone(), reason, refused };
-    let usual: Vec<Choice> = match q.seat.kind { MindKind::State => state::rules(e, q.seat.country), MindKind::Cabinet => cabinet::rules(e, &q.seat), MindKind::Bank => bank::rules(e, q.seat.country) }.iter().map(|o| choice(o, String::new(), None)).collect();
+    let usual: Vec<Choice> = match q.seat.kind { MindKind::State => state::rules(e, q.seat.country), MindKind::Cabinet => cabinet::rules(e, &q.seat), MindKind::Bank => bank::rules(e, &q.seat) }.iter().map(|o| choice(o, String::new(), None)).collect();
     let actor = holder(e, &q.seat);
     let mut d = Decision { id: 0, date: e.world.date, country: q.seat.country, actor, kind: q.seat.kind, field: q.seat.field.clone(), by: Decider::Model, note: String::new(), provider: String::new(), line: String::new(), chosen: usual.clone(), rules: usual };
     let picked = match got { Ok(r) => read(q, r, rules).map(|v| (v, r)).map_err(|x| (Decider::Invalid, x)), Err(x) => Err(failure(x)) };
@@ -116,7 +120,7 @@ pub fn settle(e: &mut Engine, q: &Question, got: &Result<Reply, LlmError>) -> De
             d.provider = r.provider.clone();
             d.line = short(r.json["strategy"].as_str().unwrap_or_default(), rules.words);
             d.chosen = picked.into_iter().map(|(o, why)| {
-                let refused = match q.seat.kind { MindKind::State => state::carry(e, q.seat.country, o, &why), MindKind::Cabinet => cabinet::carry(e, &q.seat, o, &why), MindKind::Bank => bank::carry(e, q.seat.country) }.err();
+                let refused = match q.seat.kind { MindKind::State => state::carry(e, q.seat.country, o, &why), MindKind::Cabinet => cabinet::carry(e, &q.seat, o, &why), MindKind::Bank => bank::carry(e, &q.seat, o, &why) }.err();
                 choice(o, why, refused)
             }).collect();
         }
@@ -126,32 +130,58 @@ pub fn settle(e: &mut Engine, q: &Question, got: &Result<Reply, LlmError>) -> De
     by
 }
 
-pub fn month(e: &mut Engine, a: &dyn Answers, extra: &[CountryId]) -> Vec<CountryId> {
+pub fn month(e: &mut Engine, a: &dyn Answers, extra: &[CountryId]) {
     let all: Vec<(Question, Result<Reply, LlmError>)> = due(e, extra).iter().filter_map(|s| question(e, s)).map(|q| { let got = a.open(q.ask.task).and_then(|()| a.answer(&q.ask)); (q, got) }).collect();
-    all.iter().filter_map(|(q, got)| (settle(e, q, got) != Decider::Model && stands_idle(e, &q.seat)).then_some(q.seat.country)).collect()
+    for (q, got) in &all { settle(e, q, got); }
 }
-fn stands_idle(e: &Engine, seat: &Seat) -> bool { seat.kind == MindKind::State && matches!(e.world.country(seat.country).controller, Controller::Llm { .. }) }
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Turn { Settings(MindSettings), Model(String), Rules(String) }
+fn turns(e: &Engine) -> impl Iterator<Item = (Date, Turn)> + '_ {
+    e.log.iter().filter_map(|(date, cmd)| Some((*date, match cmd.action.as_str() {
+        "editor.minds" => Turn::Settings(serde_json::from_value(cmd.params["settings"].clone()).ok()?),
+        "editor.control" => {
+            let state = e.data.countries[cmd.country(&e.data, "country").ok()?.i()].iso3.clone();
+            match serde_json::from_value(cmd.params["controller"].clone()).ok()? { Controller::Llm { .. } => Turn::Model(state), Controller::Algorithm => Turn::Rules(state), Controller::Player { .. } => return None }
+        }
+        _ => return None,
+    })))
+}
+fn hand(e: &mut Engine, state: &str, to: Controller) -> Result<(), String> {
+    let c = e.data.find_country(state).ok_or(format!("unknown country {state}"))?;
+    if e.world.country(c).played() { return Ok(()); }
+    let cmd = crate::game::control(&e.data, c, &to);
+    e.execute(cmd).map(|_| ())
+}
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct Tape { pub start: i32, pub seed: u64, pub player: String, pub settings: MindSettings, pub states: Vec<String>, pub lines: Vec<Line> }
+pub struct Tape { pub start: i32, pub seed: u64, pub player: String, pub settings: MindSettings, pub states: Vec<String>, #[serde(skip_serializing_if = "Vec::is_empty")] pub changes: Vec<(i32, Turn)>, pub lines: Vec<Line> }
 impl Tape {
     pub fn of(e: &Engine) -> Tape {
         let w = &e.world;
-        Tape { start: e.data.start, seed: w.seed, player: w.countries.iter().find(|c| c.played()).map(|c| c.iso3.clone()).unwrap_or_default(), settings: w.settings.minds.clone(), states: w.countries.iter().filter(|c| matches!(c.controller, Controller::Llm { .. })).map(|c| c.iso3.clone()).collect(), lines: w.minds.record.iter().map(|d| line(w, d)).collect() }
+        let mut t = Tape { start: e.data.start, seed: w.seed, player: w.countries.iter().find(|c| c.played()).map(|c| c.iso3.clone()).unwrap_or_default(), lines: w.minds.record.iter().map(|d| line(w, d)).collect(), ..Default::default() };
+        for (date, x) in turns(e) {
+            if date > w.settings.start { t.changes.push((date.0, x)); continue; }
+            match x { Turn::Settings(s) => t.settings = s, Turn::Model(k) => { t.states.retain(|x| *x != k); t.states.push(k); } Turn::Rules(k) => t.states.retain(|x| *x != k) }
+        }
+        t
     }
     pub fn script(&self) -> Result<Script, String> { Script::new(self.lines.clone()) }
     pub fn apply(&self, e: &mut Engine) -> Result<(), String> {
-        for k in &self.states {
-            let c = e.data.find_country(k).ok_or(format!("unknown country {k}"))?;
-            if !e.world.country(c).played() { let cmd = crate::game::control(&e.data, c, &Controller::Llm { profile: String::new() }); e.execute(cmd)?; }
-        }
+        for k in &self.states { hand(e, k, Controller::Llm { profile: String::new() })?; }
         adopt(e, &self.settings)
+    }
+    pub fn turn(&self, e: &mut Engine) -> Result<bool, String> {
+        let due: Vec<&Turn> = self.changes.iter().filter(|x| x.0 == e.world.date.0).map(|x| &x.1).collect();
+        for x in &due { match x { Turn::Settings(s) => adopt(e, s)?, Turn::Model(k) => hand(e, k, Controller::Llm { profile: String::new() })?, Turn::Rules(k) => hand(e, k, Controller::Algorithm)? } }
+        Ok(!due.is_empty())
     }
 }
 fn line(w: &World, d: &Decision) -> Line {
     let model = d.by == Decider::Model;
-    let choices = if model { d.chosen.iter().map(|c| Move { action: c.action.clone(), params: c.params.clone(), option: None, reason: c.reason.clone() }).collect() } else { vec![] };
+    let choices = if model { d.chosen.iter().map(|c| Move { action: c.action.clone(), params: if c.action == STAFF { Value::Null } else { c.params.clone() }, option: None, reason: c.reason.clone() }).collect() } else { vec![] };
     Line { country: w.country(d.country).iso3.clone(), kind: d.kind.id().into(), field: d.field.clone(), date: d.date.0, provider: d.provider.clone(), strategy: d.line.clone(), choices, failed: if model { String::new() } else { d.by.id().into() }, note: d.note.clone() }
 }
 pub fn adopt(e: &mut Engine, s: &MindSettings) -> Result<(), String> {

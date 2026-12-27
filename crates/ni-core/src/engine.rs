@@ -86,8 +86,10 @@ impl Engine {
         }
         let i = self.system_for(&cmd)?;
         let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
+        let from = self.world.told();
         let out = self.systems[i].apply(&mut self.world, &ctx, &cmd)?;
         for s in &self.systems { s.on_command(&mut self.world, &ctx, &cmd); }
+        self.world.credit(&cmd.params, from);
         if !free {
             let c = self.world.country_mut(cmd.actor);
             c.politics.capital -= p.cost.capital;
@@ -103,9 +105,9 @@ impl Engine {
         for s in &self.systems { let t = std::time::Instant::now(); s.week(&mut self.world, &ctx); *self.spent.entry(format!("{} week", s.id())).or_default() += t.elapsed().as_secs_f64() * 1000.0; if self.paranoid { self.check().unwrap_or_else(|e| panic!("{} {:?}: {e}", s.id(), self.world.date)); } }
         self.world.week += 1;
     }
-    fn decide(&mut self, llm_fallback: &[CountryId]) {
+    fn decide(&mut self) {
         use rayon::prelude::*;
-        let actors: Vec<CountryId> = self.world.countries.iter().filter(|c| c.alive() && (c.controller == Controller::Algorithm || llm_fallback.contains(&c.id) || self.brain.governs(c))).map(|c| c.id).collect();
+        let actors: Vec<CountryId> = self.world.countries.iter().filter(|c| c.alive() && (!c.played() || self.brain.governs(c))).map(|c| c.id).collect();
         let plans: Vec<Vec<Command>> = actors.par_iter().map(|a| self.brain.choose(&self.world, &self.ctx(), *a, self.candidates(*a))).collect();
         for cmd in plans.into_iter().flatten() { let _ = self.execute(cmd); }
         self.world.minds.taken.clear();
@@ -120,11 +122,10 @@ impl Engine {
         self.world.minds.file(d, every, kept);
     }
     pub fn candidates(&self, actor: CountryId) -> Vec<Candidate> { self.systems.iter().flat_map(|s| s.candidates(&self.world, &self.ctx(), actor)).collect() }
-    pub fn step(&mut self, llm_fallback: &[CountryId]) -> bool {
+    pub fn step(&mut self, _idle: &[CountryId]) -> bool {
         if !self.decided {
-            for c in llm_fallback { self.log.push((self.world.date, Command::new(*c, Source::System, FALLBACK, Value::Null))); }
             let t = std::time::Instant::now();
-            self.decide(llm_fallback);
+            self.decide();
             *self.spent.entry("decisions".into()).or_default() += t.elapsed().as_secs_f64() * 1000.0;
             self.decided = true;
             return false;
@@ -153,18 +154,17 @@ impl Engine {
             if self.paranoid { self.world.borders().and_then(|()| self.check()).unwrap_or_else(|e| panic!("{e}")); }
         }
     }
-    pub fn step_month(&mut self, llm_fallback: &[CountryId]) { while !self.step(llm_fallback) {} }
+    pub fn step_month(&mut self, idle: &[CountryId]) { while !self.step(idle) {} }
     pub fn spent(&self) -> &BTreeMap<String, f64> { &self.spent }
     pub fn at_rest(&self) -> bool { !self.decided && self.world.week == 0 }
     pub fn replay(data: Arc<GameData>, systems: Vec<Box<dyn System>>, brain: Box<dyn Brain>, seed: u64, lang: &str, log: &[(Date, Command)], until: Date) -> Result<Self, String> {
         let mut e = Self::new(data, systems, brain, seed, lang);
         let mut it = log.iter().peekable();
         while e.world.date < until {
-            let mut fallback = vec![];
             while let Some((_, cmd)) = it.next_if(|(d, _)| *d == e.world.date) {
-                if cmd.action == FALLBACK { fallback.push(cmd.actor); } else if cmd.action == VERDICT { e.keep(serde_json::from_value(cmd.params.clone()).map_err(|x| format!("replay {VERDICT}: {x}"))?); } else { e.execute(cmd.clone()).map_err(|x| format!("replay {}: {x}", cmd.action))?; }
+                if cmd.action == FALLBACK { continue; } else if cmd.action == VERDICT { e.keep(serde_json::from_value(cmd.params.clone()).map_err(|x| format!("replay {VERDICT}: {x}"))?); } else { e.execute(cmd.clone()).map_err(|x| format!("replay {}: {x}", cmd.action))?; }
             }
-            e.step_month(&fallback);
+            e.step_month(&[]);
         }
         Ok(e)
     }

@@ -8,6 +8,7 @@ pub const RESERVE: f64 = 20.0;
 pub const MOST_OPEN: usize = 8;
 const RANK: [f64; 3] = [1.0, 0.6, 0.35];
 const WHIM: f64 = 0.1;
+pub const RATE_LEVER: &str = "rate";
 
 pub struct Ministers(pub Box<dyn Brain>);
 impl Brain for Ministers {
@@ -62,6 +63,7 @@ type Barred = BTreeMap<&'static str, (f64, Candidate, String)>;
 pub struct Desk { list: Vec<Candidate>, cases: Vec<(String, Value, Case)>, barred: Barred }
 impl Desk {
     pub fn case(&self, o: &Candidate) -> Option<&Case> { self.cases.iter().find(|x| x.0 == o.action && x.1 == o.params).map(|x| &x.2) }
+    pub fn free_of(&self, o: &Candidate, lever: &str) -> bool { self.case(o).is_some_and(|c| c.levers.iter().all(|l| l != lever)) }
     pub fn open(&self, field: &str) -> impl Iterator<Item = &Candidate> { self.list.iter().zip(&self.cases).filter(move |x| x.1.2.field == field).map(|x| x.0) }
 }
 
@@ -96,7 +98,8 @@ pub fn desk(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>) -> Des
 pub fn choose(w: &World, ctx: &Ctx, me: CountryId, desk: &Desk) -> Vec<(Command, Candidate)> {
     let co = w.country(me);
     let purse = Purse { capital: (co.politics.capital - co.politics.cabinet.reserve).max(0.0), covert: co.services.points, most: 2 };
-    let list = desk.list.iter().zip(&desk.cases).filter(|x| !w.minds.took(me, x.1.2.field)).map(|x| x.0.clone()).collect();
+    let voted = w.minds.rate(me, w.date).is_some();
+    let list = desk.list.iter().zip(&desk.cases).filter(|x| !w.minds.took(me, x.1.2.field) && !(voted && x.1.2.levers.iter().any(|l| l == RATE_LEVER))).map(|x| x.0.clone()).collect();
     pick(w, ctx, me, list, purse)
 }
 

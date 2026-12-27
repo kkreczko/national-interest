@@ -169,7 +169,7 @@ pub fn offers(w: &mut World, d: &GameData) {
         if !g.active() || g.appeal != Some(now) { continue; }
         let to = g.country;
         let short = (need(w, g) * 5.0 + 0.04 * g.loss - g.stock).max(0.0) / w.country(to).econ.m.fx.max(1e-9);
-        let mut able: Vec<(CountryId, f64)> = w.country_ids().filter(|c| *c != to && w.country(*c).controller == Controller::Algorithm).map(|c| (c, usd(w, c) * (dev(w.country(c), d, &w.climate.care[c.i()]) - 0.3).max(0.0) * ((w.diplomacy.score(c, to) + 25.0) / 60.0).clamp(0.0, 1.5))).filter(|x| x.1 > 0.0).collect();
+        let mut able: Vec<(CountryId, f64)> = w.country_ids().filter(|c| *c != to && !w.country(*c).played()).map(|c| (c, usd(w, c) * (dev(w.country(c), d, &w.climate.care[c.i()]) - 0.3).max(0.0) * ((w.diplomacy.score(c, to) + 25.0) / 60.0).clamp(0.0, 1.5))).filter(|x| x.1 > 0.0).collect();
         able.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
         able.truncate(12);
         let sum: f64 = able.iter().map(|x| x.1).sum::<f64>().max(1e-9);

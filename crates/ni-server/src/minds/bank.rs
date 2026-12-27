@@ -1,4 +1,5 @@
-use super::Seat;
+use super::{Seat, shown};
+use ni_cabinet::RATE_LEVER;
 use ni_core::prelude::*;
 use ni_economy::money::{CODES, fixed, governor, leader};
 use ni_llm::{Request, prompts};
@@ -16,18 +17,18 @@ fn free(w: &World, c: CountryId) -> bool {
     !fixed(x.cur.regime) && !x.pd.is_empty() && x.cur.forced.is_none() && (x.cur.regime != FxRegime::Union || CODES.contains(&k.currency.code.as_str()))
 }
 
-fn tidy(r: f64) -> f64 { (r.max(0.0) * 1e4).round() / 1e4 }
-fn at(action: &str, key: &str, rate: f64) -> Candidate { Candidate { action: action.into(), params: json!({"rate": rate}), value: Default::default(), key: key.into(), args: args! {"rate" => (rate * 1e4).round() / 1e2} } }
+pub fn names_rate(action: &str) -> bool { action == STAFF || action == RATE }
+fn at(action: &str, key: &str, rate: f64) -> Candidate { Candidate { action: action.into(), params: json!({"rate": rate}), value: Default::default(), key: key.into(), args: rate_args(rate) } }
 
-pub fn options(e: &Engine, c: CountryId) -> Vec<Candidate> {
+fn rates(e: &Engine, c: CountryId) -> Vec<Candidate> {
     let rules = &MindRules::of(&e.data).bank;
     let k = &e.world.country(c).econ;
-    let (now, staff) = (tidy(k.m.policy_rate), tidy(k.x.cur.next));
+    let (now, staff) = (tidy_rate(k.m.policy_rate), tidy_rate(k.x.cur.next));
     let mut out = vec![at(STAFF, "minds.rate.staff", staff)];
     let moved = staff - now;
     let mut rates: Vec<f64> = rules.steps.iter().flat_map(|s| [now - s, now + s]).chain([now]).collect();
     if moved.abs() > rules.wide { rates.extend(rules.shares.iter().map(|s| now + s * moved)); }
-    let mut rates: Vec<f64> = rates.into_iter().map(tidy).collect();
+    let mut rates: Vec<f64> = rates.into_iter().map(tidy_rate).collect();
     rates.sort_by(f64::total_cmp);
     rates.dedup();
     out.extend(rates.into_iter().map(|r| at(RATE, if r == now { "minds.rate.hold" } else if r > now { "minds.rate.raise" } else { "minds.rate.cut" }, r)));
@@ -61,17 +62,34 @@ pub fn briefing(e: &Engine, c: CountryId) -> Value {
 pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, Request)> {
     let (w, c, lang) = (&e.world, seat.country, &e.world.settings.lang);
     if !free(w, c) { return None; }
-    let options = options(e, c);
+    let rules = MindRules::of(&e.data);
+    let mut options = rates(e, c);
     let staff = options[0].params["rate"].as_f64().unwrap_or_default();
     let round = |x: f64| (x * 1e4).round() / 1e2;
-    let list = json!(options.iter().enumerate().map(|(i, o)| { let r = o.params["rate"].as_f64().unwrap_or_default(); json!({"option": i, "move": w.render(&e.data, lang, &o.key, &o.args), "rate_percent": round(r), "points_from_staff": round(r - staff)}) }).collect::<Vec<_>>());
+    let mut list: Vec<Value> = options.iter().enumerate().map(|(i, o)| { let r = o.params["rate"].as_f64().unwrap_or_default(); json!({"option": i, "move": w.render(&e.data, lang, &o.key, &o.args), "rate_percent": round(r), "points_from_staff": round(r - staff)}) }).collect();
+    let tools = if seat.field.is_empty() { vec![] } else { ni_cabinet::offers(w, &e.ctx(), c, &seat.field, e.candidates(c), rules.options[&MindKind::Cabinet], Some(RATE_LEVER)) };
+    for (i, mut v) in shown(e, c, &tools).as_array().cloned().unwrap_or_default().into_iter().enumerate() { v["option"] = json!(options.len() + i); list.push(v); }
+    let others = if tools.is_empty() { 0 } else { rules.moves[&MindKind::Cabinet] };
+    options.extend(tools);
     let k = w.country(c);
     let coin = if lang == "pl" { &k.currency.name_pl } else { &k.currency.name_en };
-    let rules = MindRules::of(&e.data);
+    let mut report = briefing(e, c);
+    if let Some(p) = governor(w, c).filter(|_| others > 0) {
+        let post = ni_cabinet::briefing(w, &e.ctx(), c, &seat.field, p);
+        for k in ["priorities_of_the_leader_in_order", "standing_instructions_of_the_leader", "how_the_post_is_run", "political_capital_free_for_the_cabinet", "what_this_post_did_lately", "refused_by_the_leader_lately"] { report[k] = post[k].clone(); }
+    }
     let every = w.settings.minds.every(&e.data, MindKind::Bank);
-    let q = prompts::bank(lang, coin, &w.name(&e.data, EntityRef::Country(c), lang), every, &briefing(e, c), &list, rules.answer_limit[&MindKind::Bank]);
+    let q = prompts::bank(lang, coin, &w.name(&e.data, EntityRef::Country(c), lang), every, others, &report, &json!(list), rules.answer_limit[&MindKind::Bank]);
     Some((governor(w, c).map_or(EntityRef::Country(c), EntityRef::Person), options, q))
 }
 
-pub fn rules(e: &Engine, c: CountryId) -> Vec<Candidate> { options(e, c).into_iter().take(1).collect() }
-pub fn carry(e: &Engine, c: CountryId) -> Result<(), String> { if e.world.country(c).econ.x.cur.forced.is_some() { Err("a government order stands".into()) } else { Ok(()) } }
+pub fn rules(e: &Engine, seat: &Seat) -> Vec<Candidate> {
+    let mut out: Vec<Candidate> = rates(e, seat.country).into_iter().take(1).collect();
+    if !seat.field.is_empty() { out.extend(ni_cabinet::usual_moves(&e.world, &e.ctx(), seat.country, &seat.field, e.candidates(seat.country), Some(RATE_LEVER))); }
+    out
+}
+pub fn carry(e: &mut Engine, seat: &Seat, o: &Candidate, why: &str) -> Result<(), String> {
+    let c = seat.country;
+    if !names_rate(&o.action) { return super::cabinet::carry(e, seat, o, why); }
+    if e.world.country(c).econ.x.cur.forced.is_some() { Err("a government order stands".into()) } else { Ok(()) }
+}
