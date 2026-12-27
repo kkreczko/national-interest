@@ -6,11 +6,12 @@ func title() -> String:
 	return Kit.t("panel.cabinet")
 
 func tabs() -> Array:
-	return ["government", "reins", "matters", "report", "delivery", "succession", "pillars", "pledges", "assessment"] if Game.sees(Game.me()) else ["government", "succession", "assessment"]
+	return ["government", "majority", "reins", "matters", "report", "delivery", "succession", "pillars", "pledges", "assessment"] if Game.sees(Game.me()) else ["government", "majority", "succession", "assessment"]
 
 func fill(t: String) -> void:
 	match t:
 		"government": await _government()
+		"majority": await Majority.fill(self)
 		"delivery": await _delivery()
 		"succession": await _succession()
 		"reins": await Reins.fields(self)
