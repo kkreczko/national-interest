@@ -112,7 +112,7 @@ impl Hub {
                             Err(e) => last = LlmError::BadOutput(e),
                         }
                     }
-                    Err(e @ (LlmError::BadOutput(_) | LlmError::Timeout | LlmError::RateLimited)) if attempt == 0 => { if e == LlmError::RateLimited { std::thread::sleep(Duration::from_secs(2)); } last = e; }
+                    Err(e @ (LlmError::BadOutput(_) | LlmError::Timeout | LlmError::RateLimited | LlmError::Http(500..=599, _))) if attempt == 0 => { if matches!(e, LlmError::RateLimited | LlmError::Http(..)) { std::thread::sleep(Duration::from_secs(2)); } last = e; }
                     Err(e) => { last = e; break; }
                 }
             }
@@ -136,18 +136,24 @@ pub fn decode(text: &str, schema: Option<&Value>) -> Result<Value, String> {
     let start = text.find('{').ok_or("no JSON")?;
     let end = text.rfind('}').filter(|e| *e > start).ok_or("no JSON")?;
     let v: Value = serde_json::from_str(&text[start..=end]).map_err(|e| e.to_string())?;
-    check(&v, s, "")?;
+    check(&v, s, s, "")?;
     Ok(v)
 }
-fn check(v: &Value, s: &Value, at: &str) -> Result<(), String> {
+fn check(v: &Value, s: &Value, root: &Value, at: &str) -> Result<(), String> {
+    if let Some(r) = s["$ref"].as_str() { return check(v, root.pointer(r.trim_start_matches('#')).ok_or(format!("{at}: no such definition {r}"))?, root, at); }
+    if let Some(any) = s["anyOf"].as_array() {
+        let named = |b: &&Value| b["properties"].as_object().is_some_and(|p| p.iter().any(|(k, x)| x["enum"].as_array().is_some_and(|e| e.len() == 1 && Some(&e[0]) == v.get(k))));
+        if let Some(b) = any.iter().find(named) { return check(v, b, root, at); }
+        return if any.iter().any(|b| check(v, b, root, at).is_ok()) { Ok(()) } else { Err(format!("{at}: fits none of the forms allowed")) };
+    }
     let types: Vec<&str> = match &s["type"] { Value::String(t) => vec![t], Value::Array(a) => a.iter().filter_map(Value::as_str).collect(), _ => vec![] };
     let ok = types.is_empty() || types.iter().any(|t| match *t { "object" => v.is_object(), "array" => v.is_array(), "string" => v.is_string(), "integer" => v.is_i64() || v.is_u64(), "number" => v.is_number(), "boolean" => v.is_boolean(), "null" => v.is_null(), _ => false });
     if !ok { return Err(format!("{at}: expected {types:?}")); }
     if let Some(e) = s["enum"].as_array() { if !e.contains(v) { return Err(format!("{at}: value not on the list")); } }
     if let (Some(o), Some(props)) = (v.as_object(), s["properties"].as_object()) {
         for r in s["required"].as_array().into_iter().flatten().filter_map(Value::as_str) { if !o.contains_key(r) { return Err(format!("{at}/{r}: missing field")); } }
-        for (k, x) in o { if let Some(p) = props.get(k) { check(x, p, &format!("{at}/{k}"))?; } }
+        for (k, x) in o { if let Some(p) = props.get(k) { check(x, p, root, &format!("{at}/{k}"))?; } }
     }
-    if let Some(a) = v.as_array() { for (i, x) in a.iter().enumerate() { check(x, &s["items"], &format!("{at}/{i}"))?; } }
+    if let Some(a) = v.as_array() { for (i, x) in a.iter().enumerate() { check(x, &s["items"], root, &format!("{at}/{i}"))?; } }
     Ok(())
 }
