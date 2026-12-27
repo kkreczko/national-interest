@@ -47,7 +47,7 @@ pub fn expand(co: &Country, data: &GameData, ops: Vec<LawOp>) -> Vec<LawOp> {
     for op in ops {
         match &op {
             LawOp::Limit { matter, max, on, .. } => if let Some(good) = data.book.matter("limit", matter).and_then(|m| m.price.clone()) { out.push(LawOp::PriceControl { good, max_price: if *on { Some(max.unwrap_or(1.0)) } else { None } }); continue; },
-            LawOp::Levy { base, rate, .. } if base == "wealth" => { out.push(LawOp::SetPolicy { policy: "wealth_tax".into(), value: rate.min(0.05) }); continue; }
+            LawOp::Levy { base, rate, .. } if base == "wealth" => { out.push(LawOp::SetPolicy { policy: "wealth_tax".into(), value: rate.min(0.05) }); }
             _ => {}
         }
         out.push(op);
