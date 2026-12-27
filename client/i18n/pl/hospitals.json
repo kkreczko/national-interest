@@ -1,5 +1,6 @@
 {
  "tab.hospitals": "Szpitale",
+ "ui.hospitals.early": "Pierwszy spis szpitali i personelu trwa do dwóch miesięcy. Potem pojawią się tu liczby.",
  "ui.hospitals.beds": "Łóżka na tysiąc",
  "ui.hospitals.load": "Obłożenie",
  "ui.hospitals.wait": "Oczekiwanie",
