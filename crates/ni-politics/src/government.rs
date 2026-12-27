@@ -1,4 +1,4 @@
-use crate::{laws, parliament};
+use crate::{laws, parliament, tenure};
 use ni_core::prelude::*;
 use std::collections::BTreeMap;
 
@@ -124,17 +124,20 @@ pub fn share_portfolio(p: &mut Politics) {
 }
 
 pub fn signature(set: impl Iterator<Item = u8>) -> f64 { (set.map(|i| ni_core::rng::mix(i as u64 + 1)).fold(0u64, u64::wrapping_add) >> 12) as f64 }
-pub fn best_coalition(p: &Politics, patience: f64) -> Option<Vec<u8>> {
+pub fn best_coalition(p: &Politics, patience: f64, r: &tenure::Rules, k: &tenure::Weights) -> Option<Vec<u8>> {
     let mut ids: Vec<usize> = (0..p.parties.len()).filter(|i| p.parties[*i].seats > 0 && !p.parties[*i].banned).collect();
     ids.sort_by_key(|i| (std::cmp::Reverse(p.parties[*i].seats), *i));
     ids.truncate(12);
     let largest = *ids.iter().max_by_key(|i| (p.parties[**i].seats, usize::MAX - **i))?;
     let need = majority(p);
     let fallen = p.anchors.get("fallen").copied();
+    let bare = k.bare.get(&r.investiture).copied().unwrap_or(0.0);
+    let shut = p.tenure.bench.filter(|_| p.tenure.say == Some(false)).map(usize::from);
     let mut best: Option<(f64, Vec<u8>)> = None;
     for mask in 1u32..(1 << ids.len()) {
         let set: Vec<usize> = ids.iter().enumerate().filter(|(k, _)| mask >> k & 1 == 1).map(|x| *x.1).collect();
         if fallen.is_some() && fallen == Some(signature(set.iter().map(|i| *i as u8))) { continue; }
+        if shut.is_some_and(|x| set.contains(&x)) { continue; }
         let seats: u32 = set.iter().map(|i| p.parties[*i].seats).sum();
         let head = *set.iter().max_by_key(|i| (p.parties[**i].seats, usize::MAX - **i)).unwrap();
         let n = set.len() as f64;
@@ -145,7 +148,7 @@ pub fn best_coalition(p: &Politics, patience: f64) -> Option<Vec<u8>> {
         let feud = set.iter().filter(|i| **i != head).map(|i| (-p.parties[*i].relation - 0.3).max(0.0) * if p.governing(head as u8) { 0.5 } else { 0.0 }).sum::<f64>();
         let score = if seats >= need { 1.0 } else {
             let friends: u32 = ids.iter().filter(|i| !set.contains(i) && !p.parties[**i].outcast && view_distance(&p.parties[**i].views, &p.parties[head].views) < 0.27).map(|i| p.parties[*i].seats).sum();
-            0.08 + 0.4 * (seats as f64 / need as f64) + if seats + friends >= need { 0.15 } else { -0.3 }
+            0.08 - bare + 0.4 * (seats as f64 / need as f64) + if seats + friends >= need { 0.15 } else { -0.3 }
         } - spread * 1.35 - 0.05 * (n - 1.0) - 0.35 * (seats as f64 - need as f64).max(0.0) / p.seats_total.max(1) as f64 - pariah - feud + if set.contains(&largest) { 0.12 } else { 0.0 } + 0.25 * p.parties[head].seats as f64 / p.seats_total.max(1) as f64;
         if best.as_ref().is_none_or(|b| score > b.0 + 1e-12) {
             let mut v: Vec<u8> = set.iter().map(|i| *i as u8).collect();
@@ -153,7 +156,7 @@ pub fn best_coalition(p: &Politics, patience: f64) -> Option<Vec<u8>> {
             best = Some((score, v));
         }
     }
-    best.filter(|b| b.0 > 0.3 - patience).map(|b| b.1)
+    best.filter(|b| b.0 > k.talk - patience).map(|b| b.1)
 }
 
 pub fn staff(w: &mut World, c: CountryId) { fill(w, c, None) }
@@ -276,6 +279,12 @@ pub fn change(w: &mut World, ctx: &Ctx, c: CountryId, coalition: Vec<u8>, leader
     p.government = Government { since: date, coalition, leader: person.unwrap_or_default(), leader_name: name, ..Default::default() };
     p.forming = None;
     p.delegated.clear();
+    p.tenure.books.clear();
+    p.tenure.motion = None;
+    p.tenure.failed = 0;
+    p.tenure.refused = 0;
+    p.tenure.say = None;
+    if p.tenure.rolled { p.tenure.budget = Some(date.plus(2)); }
     for b in p.bills.iter_mut().filter(|b| b.stage == BillStage::Debate && b.government >= 1.0) { b.stage = BillStage::Withdrawn; }
     let seats = p.coalition_seats();
     p.capital = 35.0 + 25.0 * (seats as f64 / majority(p) as f64).min(1.3) + if orderly { 10.0 } else { 0.0 };
@@ -299,21 +308,46 @@ pub fn negotiate(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
     let Some(since) = w.country(c).politics.forming else { return };
     let months = date.months_since(since);
-    if months < 1 { return; }
     let p = &w.country(c).politics;
-    match best_coalition(p, months as f64 * 0.09) {
-        Some(co) => { let reason = p.anchors.get("fall").map_or("election", |x| FALLS[(*x as usize).min(FALLS.len() - 1)]).to_string(); { let a = &mut w.country_mut(c).politics.anchors; a.remove("fall"); a.remove("fallen"); } change(w, ctx, c, co, None, &reason, None); }
-        None if months >= 4 => {
+    if p.next_election.is_some_and(|n| n.months_since(date) <= 2) { return; }
+    let (k, r) = (&tenure::book(ctx.data).w, tenure::rules(ctx.data, w.country(c)));
+    let alone = p.parties.iter().any(|q| q.seats >= majority(p) && !q.banned);
+    if p.anchors.contains_key("fall") && months <= 1 && !alone && tenure::snap(w, ctx.data, c) {
+        tenure::call_vote(w, c, 2);
+        let f = weight(w.country(c));
+        w.emit(Event::new("politics.snap_election", 56.0 * f).country(c).args(args! {"country" => EntityRef::Country(c)}));
+        return;
+    }
+    if months < 1 && !alone { return; }
+    let limit = r.talks;
+    let found = best_coalition(p, (months as f64 + 1.5 * p.tenure.failed as f64) * k.patience, r, k);
+    match found {
+        Some(co) if invited(w, ctx, c, &co) => {}
+        Some(co) => { let reason = w.country(c).politics.anchors.get("fall").map_or("election", |x| FALLS[(*x as usize).min(FALLS.len() - 1)]).to_string(); { let a = &mut w.country_mut(c).politics.anchors; a.remove("fall"); a.remove("fallen"); } change(w, ctx, c, co, None, &reason, None); }
+        None if limit > 0 && months >= limit && !w.country(c).politics.emergency.is_some_and(|e| e >= date) => {
             let p = &mut w.country_mut(c).politics;
+            p.tenure.failed += 1;
             p.forming = None;
             p.next_election = Some(date.plus(2));
             let k = weight(w.country(c));
-            w.emit(Event::new("politics.talks_failed", 55.0 * k).country(c).args(args! {"country" => EntityRef::Country(c)}));
+            w.emit(Event::new("politics.talks_failed", 55.0 * k).country(c).args(args! {"country" => EntityRef::Country(c), "months" => months}));
         }
         None => {}
     }
 }
-pub const FALLS: [&str; 5] = ["election", "no_confidence", "coalition", "leader_lost", "protests"];
+fn invited(w: &mut World, ctx: &Ctx, c: CountryId, set: &[u8]) -> bool {
+    let co = w.country(c);
+    let t = &co.politics.tenure;
+    let Some(me) = t.bench.filter(|i| co.human() && set.iter().skip(1).any(|x| x == i)) else { return false };
+    if t.say == Some(true) { return false; }
+    if co.politics.audience.waits("join", None) { return true; }
+    let q = &co.politics.parties[me as usize];
+    let x = Petition::new("join", EntityRef::Party(c, set[0]), valid(w, c, co.politics.parties[set[0] as usize].leader), args! {"party" => EntityRef::Party(c, me), "leader" => EntityRef::Party(c, set[0]), "seats" => q.seats}).because("call.why.join_seats", args! {"n" => q.seats});
+    crate::audience::call_in(w, c, x);
+    let _ = ctx;
+    true
+}
+pub const FALLS: [&str; 6] = ["election", "no_confidence", "coalition", "leader_lost", "protests", "budget"];
 
 pub fn fall(w: &mut World, c: CountryId, reason: &str, cause: Option<CauseId>) {
     let date = w.date;
@@ -338,7 +372,6 @@ pub fn monthly(w: &mut World, ctx: &Ctx, c: CountryId) {
     let n = p.parties.len();
     let to_vote = p.next_election.map_or(24, |d| d.months_since(date));
     let approval = p.approval;
-    let mut leaving = vec![];
     {
         let co = w.country_mut(c);
         let p = &mut co.politics;
@@ -350,17 +383,6 @@ pub fn monthly(w: &mut World, ctx: &Ctx, c: CountryId) {
             let losing = if gov { ((q.vote - q.polls) / q.vote.max(0.02)).clamp(0.0, 1.0) * if to_vote < 12 { 0.35 } else { 0.2 } } else { 0.0 };
             q.relation = (q.relation + (rest - losing - q.relation) * 0.06).clamp(-1.0, 1.0);
         }
-        if p.regime.needs_majority() {
-            for i in p.government.coalition.iter().skip(1) { if p.parties[*i as usize].relation < -0.15 { leaving.push(*i); } }
-        }
-    }
-    for i in leaving {
-        let p = &mut w.country_mut(c).politics;
-        p.government.coalition.retain(|x| *x != i);
-        p.portfolio.retain(|x| x.1 != i);
-        let k = weight(w.country(c));
-        w.emit(Event::new("politics.coalition_exit", 62.0 * k).country(c).entity(EntityRef::Party(c, i)).args(args! {"country" => EntityRef::Country(c), "party" => EntityRef::Party(c, i), "leader" => leader_name(w, c)}));
-        staff(w, c);
     }
     let p = &w.country(c).politics;
     let Some(l) = lead(p) else { return };
@@ -371,16 +393,7 @@ pub fn monthly(w: &mut World, ctx: &Ctx, c: CountryId) {
     let single = p.regime.needs_majority();
     w.country_mut(c).politics.anchors.insert("leader_pressure".into(), pressure);
     if pressure > 1.0 && single { replace_leader(w, ctx, c, "party_ouster"); return; }
-    if !single { impeachment(w, ctx, c); return; }
-    let p = &w.country(c).politics;
-    let total = p.seats_total.max(1) as f64;
-    let against: u32 = p.parties.iter().enumerate().filter(|(_, q)| q.seats > 0 && !q.banned).map(|(i, q)| {
-        let gov = p.governing(i as u8);
-        let gains = q.polls > q.seats as f64 / total;
-        if gov { return if q.relation < -0.1 { q.seats } else { 0 }; }
-        if q.relation < -0.3 && (gains || q.relation < -0.45) { q.seats } else { 0 }
-    }).sum();
-    if against >= majority(p) && to_vote > 3 && date.months_since(p.government.since) >= 5 { fall(w, c, "no_confidence", None); }
+    if !single { impeachment(w, ctx, c); }
 }
 
 fn impeachment(w: &mut World, ctx: &Ctx, c: CountryId) {
@@ -447,6 +460,12 @@ pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
             if let Some(x) = w.people.get_mut(q.i()) { x.memories.push(Memory { args: args! {"what" => text}, ..Memory::new(date, EntityRef::Country(c), if kept { v.kept } else { -v.broken }, if kept { "memory.promise_kept" } else { "memory.promise_broken" }) }); }
             if !kept { w.emit(Event::new("politics.pledge_broken", 30.0 * weight(w.country(c))).country(c).entity(EntityRef::Person(q)).args(args! {"country" => EntityRef::Country(c), "leader" => leader_name(w, c), "what" => pledge_text(w, ctx.data, &w.settings.lang, c, &what), "who" => EntityRef::Person(q)})); }
             continue;
+        }
+        if let Some(i) = to { tenure::pledge(&mut w.country_mut(c).politics, &tenure::book(ctx.data).w, i, kept); }
+        if let Some(i) = to.filter(|_| kept) {
+            let words = pledge_text(w, ctx.data, &w.settings.lang, c, &what);
+            let e = Event::new("politics.pledge_kept_partner", 24.0 * weight(w.country(c))).country(c).entity(EntityRef::Party(c, i)).args(args! {"country" => EntityRef::Country(c), "who" => EntityRef::Party(c, i), "what" => words});
+            w.emit(e);
         }
         let p = &mut w.country_mut(c).politics;
         match to {

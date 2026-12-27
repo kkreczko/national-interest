@@ -367,6 +367,7 @@ pub fn enact(w: &mut World, ctx: &Ctx, c: CountryId, title: &str, ops: Vec<LawOp
     if n > 0.0 { let hit: f64 = (firms / n * 0.2_f64).clamp(-0.12, 0.05); p.pillars[2] = (p.pillars[2] + hit).clamp(0.0, 1.0); co.explain.add("pillar.elites", "why.law", hit, Some(cause)); }
     let p = &mut co.politics;
     for (q, g) in p.parties.iter_mut().zip(&gains) { q.relation = (q.relation + (g * 0.3).clamp(-0.25, 0.15)).clamp(-1.0, 1.0); }
+    crate::tenure::law(p, &gains);
     if legitimacy_cost > 0.0 { p.legitimacy = (p.legitimacy - legitimacy_cost).max(0.0); co.explain.add("legitimacy", "why.legitimacy.decree", -legitimacy_cost, Some(cause)); }
     let p = &mut co.politics;
     p.laws.push(Law { title: title.into(), ops: ops.clone(), date, cause, previous, decree, repealed: false });

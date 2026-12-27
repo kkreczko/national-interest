@@ -1,4 +1,4 @@
-use crate::{government, power, rollout, succession};
+use crate::{government, power, rollout, succession, tenure};
 use ni_core::prelude::*;
 
 struct Look<'a> { w: &'a World, ctx: &'a Ctx<'a>, ask: &'a CardAsk<'a>, c: &'a Country, p: &'a Politics }
@@ -87,6 +87,23 @@ impl Look<'_> {
                 let card = Card::of(p.coalition_seats() as f64).fact("#concept.majority", need, "number", "majority").fact("#card.seats_all", p.seats_total as f64, "number", "");
                 card.parts(p.government.coalition.iter().filter_map(|i| p.parties.get(*i as usize).map(|q| CardPart::new(format!("@{}", EntityRef::Party(c.id, *i)), q.seats as f64).topic(EntityRef::Party(c.id, *i).to_string()))))
             }
+            "tenure" => { if !tenure::runs(p) { return None; } Card::words(format!("#cabinet_type.{}", crate::standing::kind(p))).fact("#card.seats_all", p.seats_total as f64, "number", "").fact("#concept.majority", government::majority(p) as f64, "number", "majority") }
+            "partner_case" => {
+                let i: u8 = item.parse().ok()?;
+                if !self.ask.sees || !tenure::runs(p) || !p.governing(i) || government::lead(p) == Some(i) { return None; }
+                let x = tenure::case(w, data, c.id, i, tenure::rival(p, &tenure::book(data).w).map(|r| r.1).as_deref());
+                Card::of(x.value).parts(x.parts.iter().filter(|y| y.1.abs() > 5e-3).map(|y| CardPart::new(format!("#why.tenure.{}", y.0), y.1)))
+            }
+            "censure" => {
+                if !(self.ask.sees || p.tenure.bench.is_some()) || !tenure::runs(p) || p.forming.is_some() { return None; }
+                let t = tenure::tally(w, data, c.id, MotionKind::Censure, None);
+                match item.parse::<u8>() {
+                    Ok(i) => { let v = t.voters.iter().find(|v| v.party == i)?; Card::of(v.seats as f64).fact("#card.lean", v.lean, "signed", "").parts(vec![]).told("#card.tenure_vote", format!("#card.side_{}", match v.side { -1 => "against", 1 => "for", _ => "away" }), "") }
+                    Err(_) => Card::of(t.against as f64).fact("#concept.majority", t.needed as f64, "number", "majority").parts(t.voters.iter().filter(|v| v.side < 0).map(|v| CardPart::new(format!("@{}", EntityRef::Party(c.id, v.party)), v.seats as f64).topic(EntityRef::Party(c.id, v.party).to_string()))),
+                }
+            }
+            "rolled_budget" => Card::words(if p.tenure.rolled { "#card.in_force" } else { "#card.not_in_force" }),
+            "opposition_voice" => Card::of(p.tenure.voice),
             "office.*" => {
                 let o = Office::parse(item)?;
                 let h = government::valid(w, c.id, p.holder(o));

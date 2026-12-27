@@ -186,6 +186,7 @@ pub struct Politics {
     #[serde(default)] pub crisis: super::CrisisBook,
     #[serde(default)] pub cabinet: super::Cabinet,
     #[serde(default)] pub audience: super::Audience,
+    #[serde(default)] pub tenure: super::Tenure,
 }
 impl Politics {
     pub fn holder(&self, o: Office) -> Option<PersonId> { self.offices.iter().find(|x| x.0 == o).map(|x| x.1) }

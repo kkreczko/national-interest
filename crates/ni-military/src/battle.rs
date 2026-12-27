@@ -241,7 +241,7 @@ pub fn week(w: &mut World, b: &Book) {
         let x = &w.warfare.battles[i];
         let Some(v) = &x.verdict else { continue };
         if x.pieces.is_empty() { continue; }
-        let mine = x.lead.iter().any(|c| matches!(w.country(*c).controller, Controller::Player { .. }));
+        let mine = x.lead.iter().any(|c| w.country(*c).played());
         if today.months_since(v.date) > if mine { 12 } else { 1 } { let x = &mut w.warfare.battles[i]; x.pieces = vec![]; x.cells = vec![]; x.ways = vec![]; x.roads = vec![]; x.rivers = vec![]; x.trace = vec![]; }
     }
     w.warfare.battles.retain(|x| x.verdict.as_ref().is_none_or(|v| today.months_since(v.date) < 18));
@@ -249,7 +249,7 @@ pub fn week(w: &mut World, b: &Book) {
     if done > 90 { let mut cut = done - 90; w.warfare.battles.retain(|x| x.active() || if cut > 0 { cut -= 1; false } else { true }); }
 }
 pub const REACH: u32 = 672;
-pub fn held(w: &World, x: &Battle) -> bool { [0usize, 1].iter().any(|k| matches!(w.country(x.lead[*k]).controller, Controller::Player { .. }) && (x.plans[*k].manual || x.pieces.iter().any(|p| p.side as usize == *k && p.own.is_some()))) }
+pub fn held(w: &World, x: &Battle) -> bool { [0usize, 1].iter().any(|k| w.country(x.lead[*k]).played() && (x.plans[*k].manual || x.pieces.iter().any(|p| p.side as usize == *k && p.own.is_some()))) }
 pub fn push(w: &mut World, b: &Book, i: usize, hours: u32) {
     field::run(&mut w.warfare.battles[i], hours);
     sync(w, i);
