@@ -13,7 +13,7 @@ pub struct Ids {
 
 pub struct Stat {
     pub ng: usize, pub ni: usize, pub id: Ids, pub p: Pol,
-    pub storable: Vec<bool>, pub illegal: Vec<bool>, pub energy: Vec<bool>, pub food: Vec<bool>,
+    pub storable: Vec<bool>, pub illegal: Vec<bool>, pub energy: Vec<bool>, pub food: Vec<bool>, pub staple: Vec<usize>,
     pub cover: Vec<f64>, pub keep: Vec<f64>,
     pub sigma: Vec<f64>, pub crit: Vec<f64>,
     pub fly: Vec<f64>, pub flex: Vec<f64>, pub lag: Vec<f64>, pub wells: Vec<usize>, pub trad: Vec<f64>, pub tonnes: Vec<f64>, pub kcal: Vec<f64>,
@@ -139,6 +139,7 @@ impl Stat {
         Stat {
             laws: crate::laws::Table::load(d), public,
             inputs, sky, contact, roaming: d.goods.iter().map(|x| matches!(x.id.as_str(), "hospitality" | "passenger_transport")).collect(),
+            staple: vec![g("cereals"), g("rice")],
             ng, ni, p: Pol::new(d), storable, illegal, energy, food, cover, keep, sigma, crit, sec, basket, need, margin, build: vec![(id.construction, 0.93), (id.machinery, 0.03), (g("business_services"), 0.04)], equip, build_share, army, lasting: d.goods.iter().map(|x| forces.lasting.contains(&x.id)).collect(), debt: *d.table(|d| crate::tables::read::<Debt>(d, "debt")), makers, pay_to, own_to, dep,
             wells: ["oil_extraction", "gas_extraction"].iter().map(|k| d.industry(k).i()).collect(),
             lag: d.industries.iter().map(|x| match x.id.as_str() { "advanced_chip_ind" => 42.0, "chip_ind" => 36.0, "chip_tools_ind" => 24.0, _ => 8.0 }).collect(),

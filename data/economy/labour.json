@@ -1,0 +1,20 @@
+{
+ "supply": {"gain": 0.25, "free": 0.1, "late": 0.25, "pace": 0.06},
+ "floor": {"low": 0.75, "spread": 0.5, "spill": 0.4, "jobs": 0.17},
+ "sources": {
+  "read": {
+   "floor.spill": "Dube 2019, Impacts of minimum wages: review of the international evidence, paragraph 4.26: about 40% of the rise in wages after a higher minimum goes to people already paid above it",
+   "floor.jobs": "Dube 2019, paragraph 4.17: median elasticity of employment to the own wage of the group over 36 estimates from the United States, -0.17"
+  },
+  "second_hand": {
+   "supply.gain": "Chetty, Guren, Manoli and Weber 2012, elasticity of taking part in work to its gain after tax 0.25, seen in excerpts of the paper"
+  },
+  "estimate": {
+   "supply.free": "how far money paid to everybody lowers the wish to work, for each average wage a head",
+   "supply.late": "part of the people aged 65-75 who go on working when pensions are gone",
+   "supply.pace": "part of the way the wish to work moves in a month",
+   "floor.low": "pay of the least skilled beside the mean of their industry",
+   "floor.spread": "standard deviation of the logarithm of pay among the least skilled of one industry"
+  }
+ }
+}

@@ -133,6 +133,23 @@ pub struct RegionEcon {
     pub fed: [f64; 10],
     #[serde(default)]
     pub fed0: [f64; 10],
+    #[serde(default)]
+    pub own: OwnWork,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OwnWork { pub people: [f64; 2], pub land: f64, pub odds: [f64; 2], pub pay: [f64; 2], pub cash: [f64; 3], pub eaten: Vec<f64>, pub hands: f64, pub seen: [f64; 2], pub fed: f64 }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WorkSupply { pub gain0: f64, pub free0: f64, pub old0: f64, pub will: f64, pub late: f64, pub low: f64, pub floor0: Vec<f64>, pub lift: Vec<f64>, pub staff: Vec<f64> }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OwnTrades {
+    pub unit: Vec<f64>, pub weight: Vec<f64>, pub feed: Vec<f64>, pub out: Vec<f64>, pub table: Vec<f64>, pub part: Vec<f64>, pub part0: Vec<f64>,
+    pub edge: f64, pub loose: f64, pub sellers: f64, pub idle: [f64; 2], pub market: Vec<f64>, pub room: Vec<f64>, pub plate: [f64; 2], pub drawn: f64, pub path: [f64; 2], pub value: [f64; 2], pub year: [f64; 2],
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -360,6 +377,10 @@ pub struct EconX {
     pub va_month: [f64; 6], pub va_year: Vec<[f64; 6]>, pub gdp_months: Vec<f64>, pub gdp_real_months: Vec<f64>, #[serde(default)] pub real_years: Vec<f64>, pub cpi_months: Vec<f64>, #[serde(default)] pub core_months: Vec<f64>, #[serde(default)] pub core_now: f64,
     pub final_use: [f64; 5], pub final_year: Vec<[f64; 5]>,
     pub shadow: Shadow,
+    #[serde(default)]
+    pub own: OwnTrades,
+    #[serde(default)]
+    pub supply: WorkSupply,
     pub quiet: Vec<(String, super::Date)>,
     pub homes: Homes,
     pub real_slow: f64,

@@ -80,12 +80,17 @@ fn habits_air_and_care_change_deaths_only_slowly() {
 #[test]
 fn hunger_kills_the_weakest_first_and_foreign_aid_saves_lives() {
     let k = id("ETH");
+    let farmers = GroupKind::Farmers.i();
+    let start = Engine::new(data(), vec![Box::new(ni_economy::Economy)], Box::new(Idle), 4, "pl");
+    let harvest: Vec<f64> = c(&start, "ETH").regions.iter().map(|r| if r.econ.fed[farmers] > 0.0 { (r.econ.own.fed / r.econ.fed[farmers]).min(1.0) } else { 0.0 }).collect();
+    println!("part of the plate of farmers from their own harvest, by region {harvest:.2?}");
+    assert!(harvest.iter().any(|v| *v > 0.1));
     let run = |fed: f64, aid: bool| {
         let mut e = engine(4);
         months(&mut e, 9);
         let before = c(&e, "ETH").population();
         if !aid { e.world.plagues.accord.members.remove(&k); }
-        years(&mut e, 1, |w| { for r in &mut w.country_mut(k).regions { r.econ.fed = [fed; 10]; } });
+        years(&mut e, 1, |w| { for (r, own) in w.country_mut(k).regions.iter_mut().zip(&harvest) { r.econ.fed = [fed; 10]; r.econ.own.fed = *own; } });
         let b = c(&e, "ETH").society.ills.body.clone();
         println!("food at {fed:.2}, aid {aid}: undernourished {:.2} (usual {:.2}), dead {:.0} k of {before:.0} k, life {:.1} against {:.1}, eaten {:.0}", b.lacking, b.lacking0, b.starved_all, b.life, b.calm, b.eaten);
         (b.starved_all / before, b, c(&e, "ETH").population(), e.world.events.iter().any(|x| x.key == "hunger.famine"))

@@ -19,8 +19,9 @@ pub fn month(c: &mut Country, date: Date, out: &mut Out) {
     let grown = grown / y;
     let fixed: f64 = x.budget.spending.iter().filter(|i| matches!(i.key.as_str(), "bond_interest" | "bond_interest_home" | "bailouts") || x.army.ordered && i.key == "military").map(|i| i.month).sum();
     let deficit = (exp - sum(&x.budget.revenue)) / y;
-    let slack = (m.unemployment - x.u_natural).clamp(0.0, 0.14);
-    let hot = (x.u_natural - m.unemployment - 0.004).clamp(0.0, 0.03);
+    let waiting = m.unemployment + crate::own::slack(x) - x.u_natural;
+    let slack = waiting.clamp(0.0, 0.14);
+    let hot = (-waiting - 0.004).clamp(0.0, 0.03);
     let fire = (m.inflation.min(x.expected.max(0.0) * 2.0 + 0.02) - x.cur.path - 0.04).clamp(0.0, 0.2) * if x.cur.pact > 0 { 1.5 } else { 1.0 };
     let f = &mut x.fiscal;
     if !f.known { f.now = deficit; f.habit = deficit.clamp(-0.02, 0.09); f.known = true; }

@@ -117,6 +117,7 @@ pub fn month(c: &mut Country, d: &GameData, p: &P, before: &[f64], now: Date) {
         x.groups[GroupKind::Farmers.i()].size -= shift;
         x.groups[GroupKind::Workers.i()].size += shift * w / (w + s).max(1e-9);
         x.groups[GroupKind::ServiceWorkers.i()].size += shift * s / (w + s).max(1e-9);
+        crate::demography::moved(x, shift, shift * s / (w + s).max(1e-9));
         let people = (town * n).max(1e-12);
         let mut poor = x.pop.slum * people * (1.0 - fall / 12.0);
         if step > 0.0 { poor += gone * (x.pop.slum + (1.0 - x.pop.slum) * unhoused(x, r)); } else { poor -= gone * x.pop.slum; }

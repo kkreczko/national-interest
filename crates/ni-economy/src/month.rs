@@ -87,11 +87,14 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
             let mut out = Out { origins: origins.clone(), ..Default::default() };
             let mut rng = ctx.rng("economy.tune", c.id.0 as u64);
             if round + 1 < ROUNDS { fit_capacity(st, d, c, round); }
-            if round > 0 { fit_jobs(d, c); }
+            if round > 0 { fit_jobs(st, d, c); }
             state::stats(st, c, true);
             let bank = c.econ.ledger.balance(c.econ.bank);
             firms::run(st, d, c, &mut out, true, &mut rng);
             state::households(st, c, true, 0.0);
+            let home: f64 = c.regions.iter().map(|r| r.econ.own.cash[2]).sum();
+            crate::own::month(st, d, c, true);
+            if (1..6).contains(&round) { crate::own::fit(c); }
             state::budget(st, c, true, &mut out);
             state::bank_share(st, c, bank);
             let x = &mut c.econ.x;
@@ -117,13 +120,13 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
             x.other_exp = (room - paid * cov / x.welfare_cov.max(1e-9)).max(0.0) / gdp;
             x.welfare_cov = cov;
             let basic = def.ind("priv_cons").max(0.2) * x.gdp0 / 12.0;
-            consumption_plan(c, basic);
+            consumption_plan(c, (basic - home).max(0.2 * basic));
             state::spending(st, d, c, true);
             out
         }).collect();
         settle(st, w, ctx.data, &e, &outs, true);
         if round + 1 < ROUNDS { for r in &mut w.trade.flow { r.fill(0.0); } } else { for r in &mut w.trade.flow { r.iter_mut().for_each(|v| *v *= 12.0); } }
-        if round + 1 == ROUNDS { stock_pools(st, w, &held); finish(st, w, ctx); money::positions(st, w, e.world_real); }
+        if round + 1 == ROUNDS { for c in &mut w.countries { crate::own::anchor(st, d, c); crate::supply::offered(st, d, c); crate::supply::floor(st, d, c); } stock_pools(st, w, &held); finish(st, w, ctx); money::positions(st, w, e.world_real); }
         for c in &mut w.countries { state::reset(st, c); c.econ.ledger.close_month(); }
     }
     for c in &mut w.countries {
@@ -155,6 +158,7 @@ fn fit_capacity(st: &Stat, d: &GameData, c: &mut Country, round: usize) {
     let load: Vec<f64> = (0..st.ng).map(|g| {
         let dem = x.dem[g] + x.dem_ex[g];
         let need = if st.storable[g] { dem * (1.0 + st.cover[g] * (1.0 - st.keep[g])) } else { dem / x.fill[g].max(0.3).min(1.0) } * (1.0 - x.mu[g]);
+        let need = (need - x.own.out.get(g).copied().unwrap_or(0.0)).max(0.02 * need);
         if cap[g] > 1e-12 { (need / cap[g]).clamp(0.05, 5.0) } else { 1.0 }
     }).collect();
     for i in 0..st.ni {
@@ -175,7 +179,9 @@ fn fit_capacity(st: &Stat, d: &GameData, c: &mut Country, round: usize) {
     }
 }
 
-fn fit_jobs(d: &GameData, c: &mut Country) {
+fn fit_jobs(st: &Stat, d: &GameData, c: &mut Country) {
+    let own: [f64; 2] = std::array::from_fn(|k| c.regions.iter().map(|r| r.econ.own.people[k]).sum());
+    crate::own::settle_people(st, d, c, own[0], own[1]);
     let Country { regions, econ, id, .. } = c;
     let (x, plants) = (&mut econ.x, &mut econ.plants);
     let mut need = vec![0.0; regions.len()];
@@ -186,7 +192,7 @@ fn fit_jobs(d: &GameData, c: &mut Country) {
     let all: f64 = need.iter().sum();
     if all <= 0.0 { return; }
     let u = d.countries[id.i()].ind("unemployment").clamp(0.002, 0.6);
-    let k = x.labor_force * (1.0 - u) / all;
+    let k = (x.labor_force * (1.0 - u) - own[0] - own[1]).max(0.02 * x.labor_force) / all;
     for p in plants.iter_mut() { p.workers *= k; }
     x.crew.iter_mut().for_each(|v| *v *= k);
     x.pay.iter_mut().for_each(|v| *v /= k);
@@ -195,7 +201,7 @@ fn fit_jobs(d: &GameData, c: &mut Country) {
     let heads: f64 = regions.iter().filter(|r| free(r)).map(|r| r.pop.total()).sum::<f64>().max(1e-9);
     let mean = regions.iter().filter(|r| free(r)).map(|r| r.econ.gdp_y).sum::<f64>() / heads;
     let rate: Vec<f64> = regions.iter().map(|r| (u * (mean / rich(r)).powf(0.5).clamp(0.6, 1.9)).min(0.8)).collect();
-    let labor: Vec<f64> = need.iter().zip(&rate).map(|(n, q)| n * k / (1.0 - q)).collect();
+    let labor: Vec<f64> = need.iter().zip(&rate).zip(regions.iter()).map(|((n, q), r)| (n * k + r.econ.own.people[0] + r.econ.own.people[1]) / (1.0 - q)).collect();
     let fit = x.labor_force / labor.iter().zip(regions.iter()).filter(|v| free(v.1)).map(|v| v.0).sum::<f64>().max(1e-9);
     for (r, l) in regions.iter_mut().zip(labor) { if free(r) { r.econ.labor = l * fit; r.econ.participation = l * fit / r.pop.aged(15, 65).max(1e-9); } }
 }
@@ -365,7 +371,7 @@ fn openness(st: &Stat, d: &GameData, c: &mut Country, date: Date) {
         let rel = ((x.landed[g] / x.landed0[g].max(1e-9)) / x.pd[g].max(1e-9) * x.chase.worth.exp()).clamp(0.05, 20.0).powf(((came - 0.1) / 0.3).clamp(0.0, 1.0));
         let short = (1.0 - x.fill[g]).clamp(0.0, 0.9);
         let odds = m0.min(0.97) / (1.0 - m0.min(0.97)) * rel.clamp(0.05, 20.0).powf(-el) / x.knowhow[i].powf(1.2) * (x.rivals[g] / x.range.max(0.01)).powf(0.2) * (1.0 + 2.0 * short) * came;
-        let cover = caps[g] / (x.dem[g] + x.dem_ex[g]).max(1e-12);
+        let cover = (caps[g] + x.own.out.get(g).copied().unwrap_or(0.0)) / (x.dem[g] + x.dem_ex[g]).max(1e-12);
         let to = if own == 0.0 { 1.0 } else { (odds / (1.0 + odds)).max(1.0 - cover) }.clamp(0.0, 1.0);
         let to = if m0 >= 0.999 && own == 0.0 { 1.0 } else { to };
         let to = if home > 0.0 && own > 0.0 && (st.food[g] || st.margin[g] > 0.3) { to * (1.0 - home) } else { to };
@@ -429,6 +435,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         firms::run(st, d, c, &mut out, false, &mut rng);
         let heirs = crate::laws::read(st, d, c, e.date).heirs;
         state::households(st, c, false, heirs);
+        crate::own::month(st, d, c, false);
         crate::housing::month(st, d, c, e.date, &mut out);
         shadow::country(st, d, c, &mut out);
         state::budget(st, c, false, &mut out);
