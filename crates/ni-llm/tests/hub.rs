@@ -103,7 +103,7 @@ fn a_rejected_answer_is_asked_again_with_the_reason() {
     let s = seen.lock().unwrap();
     let last = s[1]["messages"].as_array().unwrap();
     assert_eq!((last.len(), last[2]["role"].as_str(), last[2]["content"].as_str()), (4, Some("assistant"), Some("{\"parts\": 5}")));
-    assert!(last[3]["content"].as_str().unwrap().contains("could not be used: /attitude: missing field"));
+    assert!(last[3]["content"].as_str().unwrap().contains("could not be used: /leader_demands: missing field"));
 }
 #[test]
 fn an_answer_that_cannot_be_used_is_paid_for() {
