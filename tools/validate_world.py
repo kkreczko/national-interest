@@ -9,6 +9,7 @@ G = {g["id"] for g in load(ROOT / "data/goods.json")}; I = {g["id"] for g in loa
 C, R, N = load(W / "countries.json"), load(W / "regions.json"), load(W / "network.json"); CO = {c["iso3"]: c for c in C}; RI = {r["id"]: i for i, r in enumerate(R)}
 IND = """gdp_musd gdp_pc_ppp population pop_0_14 pop_65p urban fertility life_exp birth_rate death_rate net_migration inflation unemployment labor_force emp_agr emp_ind emp_srv va_agr va_ind va_manuf va_srv exports_gdp imports_gdp gov_cons priv_cons invest debt_gdp tax_gdp gov_rev_gdp gov_exp_gdp mil_gdp mil_personnel edu_gdp health_gdp tertiary secondary rnd_gdp patents hightech_exp internet gini reserves_musd growth arable forest credit_gdp mktcap_gdp corruption gov_eff stability rule_of_law reg_quality voice""".split()
 RANGE = dict(gdp_musd=(20, 6e7), gdp_pc_ppp=(300, 3e5), population=(400, 1.6e9), pop_0_14=(.08, .52), pop_65p=(.005, .4), urban=(.1, 1), fertility=(.5, 7.5), life_exp=(50, 90), birth_rate=(.003, .05), death_rate=(.0005, .025), inflation=(-.05, 3.5), unemployment=(0, .5), labor_force=(100, 9e8), debt_gdp=(0, 3.2), tax_gdp=(.005, .6), gov_exp_gdp=(.03, 1.6), mil_gdp=(0, .4), gini=(.15, .7), growth=(-.2, .5), exports_gdp=(0, 3), imports_gdp=(0, 3), arable=(0, .8), internet=(0, 1))
+SOME = dict(policy_rate=(-.01, .6), debt_rate=(0, .6))
 FUEL = set("coal gas oil nuclear hydro wind solar other".split()); MODES = "road rail sea pipeline_oil pipeline_gas power".split()
 def nonull(o, w):
     if o is None: bad("null", w)
@@ -16,12 +17,14 @@ def nonull(o, w):
     elif isinstance(o, dict): [nonull(v, f"{w}.{k}") for k, v in o.items() if k != "sea"]
     elif isinstance(o, list): [nonull(v, f"{w}[{i}]") for i, v in enumerate(o)]
 near = lambda x, y, t=1e-3: abs(x - y) <= t
+def rates(ind, *where):
+    for f, (a, b) in SOME.items(): ok(f not in ind or a <= ind[f] <= b, *where, f, ind.get(f))
 def countries():
     nonull(C, "countries"); ok([c["iso3"] for c in C] == sorted(CO), "order of countries"); ok(len(CO) == len(C), "repeated countries"); ok(sum(c["tier"] == "Full" for c in C) >= 57, "too few Full")
     for c in C:
         k, i = c["iso3"], c["ind"]
         for f in "iso2 name_pl name_en tier continent capital_region currency color blocs nuclear ind production minerals crops specialties shadow estimated".split(): ok(f in c, k, "missing field", f)
-        ok(set(IND) == set(i), k, "ind", set(IND) ^ set(i)); ok(c["tier"] in ("Full", "Simple"), k, "tier"); ok(len(c["iso2"]) == 2, k, "iso2"); ok(len(c["color"]) == 7 and c["color"][0] == "#", k, "color")
+        ok(set(IND) == set(i) - set(SOME), k, "ind", set(IND) ^ (set(i) - set(SOME))); ok(c["tier"] in ("Full", "Simple"), k, "tier"); ok(len(c["iso2"]) == 2, k, "iso2"); ok(len(c["color"]) == 7 and c["color"][0] == "#", k, "color")
         for f, (a, b) in RANGE.items(): ok(a <= i[f] <= b, k, f, i[f])
         for f in "corruption gov_eff stability rule_of_law reg_quality voice emp_agr emp_ind emp_srv va_agr va_ind va_srv forest tertiary secondary hightech_exp".split(): ok(0 <= i[f] <= 1, k, f, i[f])
         ok(near(i["emp_agr"] + i["emp_ind"] + i["emp_srv"], 1, .01), k, "sum of emp"); ok(near(i["va_agr"] + i["va_ind"] + i["va_srv"], 1, .01), k, "sum of va"); ok(i["va_manuf"] <= i["va_ind"] + 1e-6, k, "va_manuf"); ok(near(i["gov_cons"] + i["priv_cons"] + i["invest"] + i["exports_gdp"] - i["imports_gdp"], 1, .01), k, "GDP identity")
@@ -46,6 +49,7 @@ def defence():
         for k, v in rows.items():
             ok(f"starts.{y}.{k}" in marks, "defence", y, k, "mark")
             if (own.get(k) or {}).get("ind"): ok(own[k]["ind"]["mil_gdp"] == v, "defence", y, k, "differs from the state file")
+            if own.get(k): rates(own[k].get("ind", {}), y, k)
             if own.get(k): ok(own[k].get("guessed", CO[k].get("guessed", [])) == guessed(y, k, book), "defence", y, k, "mark of a guessed figure")
 def regions():
     nonull(R, "regions"); ok(len(RI) == len(R), "repeated regions"); by = collections.defaultdict(list)
