@@ -205,6 +205,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
         }
         "reserve_mix" => {
             let k = ASSETS.iter().position(|a| *a == cmd.str("asset").unwrap_or("")).ok_or_else(|| stop("blocked.unknown_asset"))?;
+            if k == 4 && w.crypto.is_empty() { return Err(stop("blocked.unknown_asset")); }
             if cur.blocked[k] { return Err(stop("blocked.asset_sanctioned")); }
             if usable(c) <= 0.0 { return Err(stop("blocked.no_reserves")); }
             let s = cmd.num("share")?.clamp(0.0, 1.0);
@@ -378,7 +379,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             let left = free - to;
             for i in 0..5 { if i != k && !stop[i] { cur.assets[i] = if rest > 1e-9 { cur.assets[i] / rest * left } else { 0.0 }; } }
             cur.assets[k] = to;
-            if rest <= 1e-9 && left > 0.0 { let o = (0..5).find(|i| *i != k && !stop[*i]).unwrap_or(k); if o == k { cur.assets[k] = free; } else { cur.assets[o] = left; } }
+            if rest <= 1e-9 && left > 0.0 { let o = (0..4).find(|i| *i != k && !stop[*i]).unwrap_or(k); if o == k { cur.assets[k] = free; } else { cur.assets[o] = left; } }
             done(cause, "reserve_mix", a)
         }
     }
