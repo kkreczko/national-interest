@@ -120,6 +120,10 @@ pub fn ideas(w: &World, data: &GameData, c: CountryId, views: &Views, party: Opt
     let full = ("issue.prisons".to_string(), r.agenda[0] * (co.society.prisons.tension(r) + r.agenda_spare * co.society.prisons.needless(co.society.crime)).min(1.0));
     let fear = co.society.issues.iter().find(|i| i.0.trim_start_matches("issue.") == "crime").map_or(0.0, |i| i.1);
     if co.society.prisons.ready && full.1 > r.agenda[1] && full.1 > fear { if let Some(p) = data.find_policy("sentencing") { push(p, r.agenda[2], Some(&full)); } }
+    let br = bureau_rules(data);
+    let level = |k: &str| co.policy(data.policy(k));
+    let [pay, office] = co.bureaus.need(br, level("public_wages"), level("spend_administration"));
+    for (k, need, by) in [("public_wages", pay, br.agenda[3]), ("spend_administration", office, br.agenda[4])] { if need > br.agenda[2] { push(data.policy(k), by, Some(&("issue.officials".to_string(), need))); } }
     for i in &co.society.issues { for (k, by) in remedies(&i.0) { if let Some(p) = data.find_policy(k) { push(p, *by, Some(i)); } } }
     if tight > 0.1 {
         let deficit = ("issue.deficit".to_string(), tight);
