@@ -80,6 +80,26 @@ fn births_follow_schools_and_contraception_and_money_moves_them_little() {
 }
 
 #[test]
+fn lost_work_puts_off_births_where_families_are_small_and_only_famine_where_they_are_large() {
+    let run = |seed: u64, k: &str, idle: f64, starved: f64| {
+        let mut e = engine(data(), seed);
+        let c = id(k);
+        let usual = e.world.country(c).econ.m.unemployment;
+        years(&mut e, 1, |w| w.country_mut(c).econ.m.unemployment = usual);
+        years(&mut e, 1, |w| { let x = w.country_mut(c); x.econ.m.unemployment = usual + idle; let n = x.population(); x.society.ills.body.starved = n * starved; });
+        folk(&e, k).period
+    };
+    for seed in [4, 5, 6] {
+        let [small, large] = ["POL", "NER"].map(|k| run(seed, k, 0.1, 0.0) / run(seed, k, 0.0, 0.0));
+        let famine = run(seed, "NER", 0.0, 0.01) / run(seed, "NER", 0.0, 0.0);
+        println!("seed {seed}: ten points of unemployment, births in Poland {small:.3}, in Niger {large:.3}; one in a hundred starved in a year, Niger {famine:.3}");
+        assert!((0.9..0.98).contains(&small), "{small}");
+        assert!((large - 1.0).abs() < (1.0 - small) / 3.0, "{large} beside {small}");
+        assert!((0.82..0.93).contains(&famine), "{famine}");
+    }
+}
+
+#[test]
 fn soldiers_who_fall_are_mostly_men_and_empty_years_leave_fewer_recruits() {
     let mut e = engine(data(), 7);
     years(&mut e, 1, |_| {});
