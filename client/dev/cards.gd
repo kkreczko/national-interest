@@ -65,7 +65,7 @@ func _run() -> void:
 func _tour(iso: String) -> void:
 	await get_tree().create_timer(0.6).timeout
 	_where = iso + " top"
-	_walk(_hud().get("_figures"))
+	_walk(_figures())
 	var names := OS.get_environment("NI_PANELS").split(",") if OS.has_environment("NI_PANELS") else PackedStringArray(PANELS)
 	for name in names:
 		var probe: PanelBase = load("res://ui/panels/%s.gd" % name).new()
@@ -87,8 +87,11 @@ func _tour(iso: String) -> void:
 		await _visit(iso, page, a)
 	_where = ""
 
-func _hud() -> Hud:
-	return get_tree().root.find_children("*", "Hud", true, false)[0]
+func _hud() -> Control:
+	return get_tree().root.find_children("*", "Shell" if Look.look == "d" else "Hud", true, false)[0]
+
+func _figures() -> Control:
+	return _hud()._strip._row if _hud() is Shell else _hud()._figures
 
 func _visit(iso: String, name: String, a: Dictionary) -> void:
 	_where = "%s %s/%s%s" % [iso, name, a.tab, "+" if a.size() > 1 else ""]
@@ -210,10 +213,13 @@ func _walk(n: Node) -> void:
 		_walk(c)
 
 func _plain(s: String) -> bool:
+	return not _meaning.search(_undated(s))
+
+func _undated(s: String) -> String:
 	for m in _date.search_all(s):
 		if I18n.date(int(m.get_string(2)) * 12 + _month(m.get_string(1))) == m.get_string():
 			s = s.replace(m.get_string(), "")
-	return not _meaning.search(s)
+	return s
 
 func _month(s: String) -> int:
 	for i in 12:
@@ -240,7 +246,7 @@ func _note(n: Control) -> void:
 	var many := n is VBoxContainer and n.get_child_count() > 0 and not n.get_child(0) is Label
 	var labels: Array = [n] if n is Label else ([] if many else n.find_children("*", "Label", true, false))
 	for l in labels:
-		if l.get_theme_font("font") == Look.condensed_bold and _number.search(l.text) and not _years.search(l.text):
+		if l.get_theme_font("font") == Look.condensed_bold and _number.search(_undated(l.text)) and not _years.search(l.text):
 			shown = l.text
 			break
 	if not _seen.has(key):
@@ -396,7 +402,7 @@ func _hands() -> void:
 	Cards.rest = true
 	Game.open_panel.emit("cabinet", {"tab": "government"})
 	await _stay(0.8)
-	var figures: Array = _hud().get("_figures").get_children()
+	var figures: Array = _figures().get_children().filter(func(c: Node) -> bool: return c.has_meta("card"))
 	var room := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
 	for f in figures:
 		_move(_spot(f))
@@ -479,7 +485,7 @@ func _hands() -> void:
 	if not Cards.stack.is_empty():
 		_fail("the card stays after the pointer has left")
 	var act: Control = null
-	for x in _hud().get("_panel").body.find_children("*", "Button", true, false):
+	for x in (_hud()._page.panel if _hud() is Shell else _hud()._panel).body.find_children("*", "Button", true, false):
 		if str(x.get_meta("card", "")).begins_with("action.") and x.is_visible_in_tree() and room.has_point(_spot(x)):
 			act = x
 			break
