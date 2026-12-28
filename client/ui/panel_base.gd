@@ -3,6 +3,7 @@ extends VBoxContainer
 
 var tab := ""
 var args := {}
+var bare := false
 var body := VBoxContainer.new()
 var _serial := 0
 
@@ -22,7 +23,9 @@ func _ready() -> void:
 	var all := tabs()
 	if tab == "" and not all.is_empty():
 		tab = all[0]
-	if all.size() > 1 and Look.plain:
+	if bare:
+		pass
+	elif all.size() > 1 and Look.plain:
 		add_child(TabRow.create(all, tab, func(t: String) -> void:
 			tab = t
 			reload(), str(get_script().resource_path).get_file().get_basename()))
@@ -68,7 +71,8 @@ func reload() -> void:
 	var old := body.get_children()
 	for c in old:
 		c.set_meta("old", true)
-	await fill(tab)
+	if not bare or not await Pages.fill(self, tab):
+		await fill(tab)
 	if now != _serial and is_inside_tree():
 		return
 	for c in body.get_children():

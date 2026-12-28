@@ -30,7 +30,7 @@ func _fill() -> void:
 		return
 	Kit.clear(self)
 	var x: Dictionary = inbox.calls.filter(func(y: Dictionary) -> bool: return y.id == _queue[0])[0]
-	if _all > 1:
+	if _all > 1 and Look.look != "d":
 		add_child(Kit.dim(Kit.t("ui.inbox.many", {"k": _all - _queue.size() + 1, "n": _all}), 14))
 	add_child(CallSheet.build(x, func() -> void: pass))
 	var next := Kit.button(Kit.t("ui.inbox.pass" if last else "ui.inbox.later"), func() -> void:
