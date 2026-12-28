@@ -276,7 +276,7 @@ func _regions(all: Dictionary) -> void:
 		bar.tooltip_text = Kit.t("ui.relation")
 		c.add_child(Kit.row([Kit.wide(Kit.entity(r.region, r.name)), Panels.party_tag(r.party), bar]))
 		if r.person != null:
-			c.add_child(Kit.row([Portrait.of(r.person, 38), Kit.wide(Kit.entity(str(r.person.id), r.person.name, 14)), Kit.dim(Kit.t("powers.vote_on", {"date": I18n.date(int(r.next))}), 13)]))
+			c.add_child(Kit.row([Posts.face(r.person, 38), Kit.wide(Kit.entity(str(r.person.id), r.person.name, 14)), Kit.dim(Kit.t("powers.vote_on", {"date": I18n.date(int(r.next))}), 13)]))
 		if not r.refuses.is_empty():
 			c.add_child(Kit.para(Kit.t("powers.refuses", {"what": ", ".join(r.refuses.map(func(x: Dictionary) -> String: return "„%s”" % x.title))}), 14, Look.RED))
 			c.add_child(Kit.flow([Panels.act("politics.region_deal", {"region": r.region}, Kit.t("powers.pay")), Panels.act("politics.force_region", {"region": r.region}, Kit.t("powers.force"))], 6))

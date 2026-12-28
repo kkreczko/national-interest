@@ -5,21 +5,12 @@ const SIDE := 212.0
 const WIDE := 1120.0
 const AIMS := {"security": "shield", "wealth": "coins", "stability": "pillar", "prestige": "globe", "ideology": "paper", "survival": "seat", "growth": "growth", "power": "hand", "priority": "stamp", "own_interest": "case"}
 
-static func photo(who: Dictionary, side: float) -> Control:
-	var f := PanelContainer.new()
-	var s := Look.box(Look.TEXT, Color.TRANSPARENT, 0, 8)
-	f.add_theme_stylebox_override("panel", s)
-	f.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	f.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	f.add_child(Portrait.of(who, side - 16.0))
-	return f
-
 static func _asker(x: Dictionary) -> Control:
 	var c := Kit.col(8)
 	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	c.custom_minimum_size.x = SIDE
 	if x.who != null:
-		c.add_child(photo(x.who, SIDE))
+		c.add_child(Posts.plate(x.who, SIDE, Posts.abroad(x)))
 	elif x.asks != null and str(x.asks.ref).begins_with("country:"):
 		c.add_child(Panels.swatch(int(str(x.asks.ref).get_slice(":", 1)), SIDE))
 	else:
@@ -104,7 +95,7 @@ static func _choice(x: Dictionary, r: Dictionary, done: Callable, tight: bool) -
 	if x.advice != null and str(x.advice.reply) == str(r.id):
 		var by := Kit.row([], 8)
 		if x.advice.who != null:
-			by.add_child(Medallion.of(x.advice.who, 32))
+			by.add_child(Posts.token(x.advice.who, 32))
 		by.add_child(Kit.para(Kit.t("ui.inbox.advised", {"who": x.advice.who.name if x.advice.who != null else Kit.t("ui.inbox.staff")}), 15, Look.TEXT, Look.ui_medium))
 		c.add_child(by)
 	var cost := Kit.flow([], 24)
