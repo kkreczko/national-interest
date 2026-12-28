@@ -3,6 +3,7 @@ pub mod air;
 pub mod arsenal;
 pub mod battle;
 pub mod book;
+mod card;
 pub mod field;
 mod front;
 pub mod kit;
@@ -110,5 +111,6 @@ impl System for MilitarySystem {
     fn on_command(&self, w: &mut World, _: &Ctx, _: &Command) { for c in &mut w.countries { upkeep::absorb(c); } }
     fn calls(&self, w: &World, _: &Ctx, actor: CountryId) -> Vec<Call> { view::calls(w, actor) }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { let mut v = act::candidates(w, ctx, actor); v.extend(orders::candidates(w, ctx, &book(ctx.data), actor)); v }
+    fn card(&self, w: &World, ctx: &Ctx, ask: &ni_core::card::CardAsk) -> Option<ni_core::card::Card> { card::card(w, ctx, ask) }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { let b = book(ctx.data); view::query(w, ctx, &b, v, method, params).or_else(|| panel::query(w, ctx, &b, v, method, params)) }
 }

@@ -53,6 +53,8 @@ fn items(d: &GameData, w: &World, c: &Country, id: &str, pattern: &str) -> Vec<S
         (_, "rollout") => c.politics.delivery.list.iter().map(|r| r.law.0.to_string()).collect(),
         (_, "entity:country") => vec!["0".into(), "7".into()],
         (_, "entity:person") => vec![],
+        ("generation" | "generation_trust" | "generation_protest", _) => c.society.generations.list.iter().map(|g| g.born.to_string()).collect(),
+        (_, "plain") => vec![],
         (_, p) => texts(p),
     }
 }

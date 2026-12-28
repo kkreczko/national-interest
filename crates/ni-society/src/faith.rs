@@ -11,6 +11,7 @@ pub fn flock(c: &Country) -> Flock {
     for r in &c.regions { let k = r.pop.total(); n += k; for (a, b) in v.iter_mut().zip(r.pop.faith.share) { *a += b * k; } }
     v.map(|x| x / f64::max(n, 1e-9))
 }
+pub fn influence(c: &Country, d: &GameData, h: &Church) -> f64 { let i = h.faith as usize; flock(c)[i] * practice(c).powf(0.7) * (0.4 + 0.6 * stat(d).faiths[i].hierarchy) * (0.5 + 0.5 * h.wealth) }
 pub fn practice(c: &Country) -> f64 { weigh(c, |f| f.practice) }
 pub fn weigh(c: &Country, f: impl Fn(&Creed) -> f64) -> f64 { c.regions.iter().map(|r| f(&r.pop.faith) * r.pop.total()).sum::<f64>() / c.population().max(1e-9) }
 pub fn main(v: &Flock) -> usize { (0..SECULAR).max_by(|a, b| v[*a].total_cmp(&v[*b])).unwrap_or(0) }
@@ -627,7 +628,7 @@ pub fn overview(w: &World, ctx: &Ctx, c: &Country, v: Viewer) -> Value {
     })).collect();
     let churches: Vec<Value> = f.churches.iter().map(|h| { let i = h.faith as usize; json!({
         "faith": FAITHS[i], "name": text(&format!("faith.{}", FAITHS[i])), "leader": h.leader.map(E::Person), "leader_name": h.leader.map(|l| w.person(l).called(lang)), "stance": h.stance, "stance_start": h.stance0, "wealth": h.wealth,
-        "influence": all[i] * practice(c).powf(0.7) * (0.4 + 0.6 * st.faiths[i].hierarchy) * (0.5 + 0.5 * h.wealth), "captured": if own { json!(h.captured) } else { Value::Null }, "funding": h.funding, "budget": h.funding * c.econ.m.gdp,
+        "influence": influence(c, ctx.data, h), "captured": if own { json!(h.captured) } else { Value::Null }, "funding": h.funding, "budget": h.funding * c.econ.m.gdp,
     }) }).collect();
     let laws: Vec<Value> = c.measures.iter().filter(|m| match &m.op { LawOp::Ban { subject, on: true, .. } => st.laws.contains_key(subject), LawOp::Limit { matter, on: true, .. } => matter == "humanities_hours", LawOp::Levy { base, .. } => base == "churches", _ => false })
         .map(|m| { let (kind, id) = match &m.op { LawOp::Ban { subject, .. } => ("ban", subject), LawOp::Limit { matter, .. } => ("limit", matter), LawOp::Levy { base, .. } => ("levy", base), _ => unreachable!() }; json!({"kind": kind, "text": text(&format!("matter.{kind}.{id}")), "since": m.since, "cause": m.cause}) }).collect();

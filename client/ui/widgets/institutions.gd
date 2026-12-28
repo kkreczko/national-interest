@@ -25,7 +25,7 @@ func _ready() -> void:
 	if not x.black_market.is_empty():
 		add_child(Kit.heading(Kit.t("inst.black_market")))
 		for q in x.black_market:
-			add_child(Kit.row([Kit.wide(Kit.text(q.name, 15)), Kit.number(I18n.money(q.year, x.currency), Look.RED)]))
+			add_child(Kit.told([Kit.wide(Kit.text(q.name, 15)), Kit.number(I18n.money(q.year, x.currency), Look.RED)], "black_market"))
 	if not x.payouts.is_empty():
 		add_child(Kit.heading(Kit.t("inst.payouts")))
 		for q in x.payouts:
@@ -34,24 +34,25 @@ func _ready() -> void:
 func _one(i: Dictionary) -> Control:
 	var c := Kit.col(5)
 	var box := Kit.col(8)
-	var head := Kit.row([Kit.wide(Kit.text(str(i.name).left(1).to_upper() + str(i.name).substr(1), 16, Look.TEXT, Look.ui_bold))])
+	var topic := "institution." + str(i.id)
+	var head := Kit.row([Kit.wide(Kit.term(str(i.name).left(1).to_upper() + str(i.name).substr(1), topic, 16, Look.TEXT, Look.ui_bold))])
 	if Game.can_act():
-		head.add_child(Kit.button(Kit.t("inst.change"), func() -> void:
+		head.add_child(Cards.skip(Kit.button(Kit.t("inst.change"), func() -> void:
 			if box.get_child_count() > 0:
 				Kit.clear(box)
 			else:
-				_editor(i, box)))
+				_editor(i, box))))
 	c.add_child(head)
 	c.add_child(Kit.para(Kit.t("inst.now", {"provider": i.now.provider_name, "funding": i.now.funding_name, "access": i.now.access_name}), 14, Look.TEXT_DIM))
 	if i.before != null and i.until != null:
 		c.add_child(Kit.para(Kit.t("inst.moving", {"date": I18n.date(int(i.until))}), 14, Look.AMBER))
 	if absf(i.service - 1.0) > 0.02:
-		c.add_child(Kit.meter(Kit.t("inst.service"), clampf(i.service, 0, 1), Look.GREEN if i.service > 0.9 else Look.RED, Kit.t("inst.service.about")))
+		c.add_child(Kit.meter(Kit.t("inst.service"), clampf(i.service, 0, 1), Look.GREEN if i.service > 0.9 else Look.RED, Kit.t("inst.service.about"), topic))
 	if i.disorder > 0.02:
-		c.add_child(Kit.meter(Kit.t("inst.disorder"), i.disorder, Look.RED))
+		c.add_child(Kit.meter(Kit.t("inst.disorder"), i.disorder, Look.RED, "", "institution_disorder/" + str(i.id)))
 	var out: Array = i.covered.filter(func(g: Dictionary) -> bool: return g.value < 0.7)
 	if not out.is_empty():
-		c.add_child(Kit.para(Kit.t("inst.left_out", {"who": ", ".join(out.map(func(g: Dictionary) -> String: return "%s (%s)" % [g.name, I18n.percent(g.value, 0)]))}), 14, Look.TEXT_DIM))
+		c.add_child(Cards.attach(Kit.para(Kit.t("inst.left_out", {"who": ", ".join(out.map(func(g: Dictionary) -> String: return "%s (%s)" % [g.name, I18n.percent(g.value, 0)]))}), 14, Look.TEXT_DIM), topic))
 	c.add_child(box)
 	return c
 
