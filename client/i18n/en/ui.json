@@ -407,7 +407,7 @@
  "ui.models.small.same": "the same as for the others",
  "ui.models.at_once": "Questions sent at once",
  "ui.models.at_once.about": "As many as your account with the provider allows. When the provider refuses because of too many requests, the game slows down by itself.",
- "ui.models.used": "Estimated spending this month: {usd} USD",
+ "ui.models.used": "Together, estimated",
  "task.talk": "conversations",
  "task.press": "newspapers",
  "task.law": "laws in your own words",
