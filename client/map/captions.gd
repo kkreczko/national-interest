@@ -18,6 +18,7 @@ var _pins: Array[Rect2] = []
 var _strays: Array = []
 const STRAY := 26
 const STRAY_FROM := 900.0
+const RUNS := 8
 const SMALL := 2.0e5
 const SMALL_FROM := 190.0
 const SIDES := [0, 1, 3, 2, 4, 5, 6, 7]
@@ -190,21 +191,53 @@ func _gather(seen: Dictionary, soft: Array[Rect2], ratio: float) -> void:
 			if who == held:
 				continue
 			var long := x - 22.0 - from
-			if held >= 0 and not seen.has(held) and long > best.get(held, [0.0])[0]:
-				best[held] = [long, Vector2(from + long * 0.5, y)]
+			if held >= 0 and not seen.has(held) and long > 40.0:
+				best.get_or_add(held, []).append([long, Vector2(from + long * 0.5, y)])
 			held = who
 			from = x
+	var dots: Array[Vector2] = []
+	for i: int in _picked:
+		var c: Array = _cities[i]
+		if c[6] > 0:
+			var dot := point(Vector2(c[4], c[5]))
+			if room.has_point(dot):
+				dots.append(dot)
 	for who: int in best:
 		var name: String = _store.country_name(who)
 		var w := Look.ui_medium.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, STRAY).x
-		if w + 24.0 > best[who][0]:
+		var runs: Array = best[who].filter(func(r: Array) -> bool: return r[0] >= w + 24.0)
+		if runs.is_empty():
 			continue
-		var at: Vector2 = best[who][1]
+		runs.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		var at: Vector2 = runs[0][1]
+		var least := INF
+		for r: Array in runs.slice(0, RUNS):
+			var spare: float = (r[0] - w) * 0.5 - 10.0
+			for k: float in [0.0, -0.6, 0.6]:
+				var here: Vector2 = r[1] + Vector2(spare * k, 0.0)
+				var bad := _wet(here, w, who, home, ratio) + absf(k)
+				var over := Rect2(here - Vector2(w * 0.5 + 12.0, 30.0), Vector2(w + 24.0, 60.0))
+				bad += 12.0 * dots.filter(func(d: Vector2) -> bool: return over.has_point(d)).size()
+				if bad < least:
+					least = bad
+					at = here
 		var spot: Vector2 = _rig.focus + (at - home) / ratio
 		for k in 3:
 			spot += (at - point(spot)) / ratio
 		_strays.append([name, spot, w])
 		soft.append(Rect2(at - Vector2(w * 0.5, STRAY * 0.45), Vector2(w, STRAY * 0.9)))
+
+func _wet(at: Vector2, w: float, who: int, home: Vector2, ratio: float) -> float:
+	var bad := 0.0
+	for y: float in [-14.0, 0.0, 14.0]:
+		for n in 7:
+			var p: Vector2 = _rig.focus + (at + Vector2(w * (n / 6.0 - 0.5) * 1.12, y) - home) / ratio
+			var land: int = _store.pick(p)
+			if (_store.owner_of[land] if land >= 0 else -1) != who:
+				bad += 3.0
+			elif _store.km(p) <= 0.0:
+				bad += 2.0
+	return bad
 
 func _place(i: int, c: Array, at: Vector2, w: float, fs: int, soft: Array[Rect2], ratio: float) -> void:
 	if c[3] < SMALL and _rig.span > SMALL_FROM:
