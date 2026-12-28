@@ -10,7 +10,7 @@
 	"hair": {"black": "26272c", "dark": "3b2d27", "brown": "5e4433", "light": "98744f", "blond": "cda766", "red": "a1532f", "grey": "9c9ea2", "white": "dcdddf"},
 	"render": {
 		"exposure": 1.0, "meter": 0.30, "follow": 0.40, "soft": 0.35, "colour": 0.92, "bloom": 0.05, "sharpen": 0.25, "grain": 0.010,
-		"angle": 34, "tilt": 6, "tone": 0.05, "level": 0.25, "top": 1.2, "bokeh": 0.045,
+		"angle": 34, "tilt": 6, "tone": 0.55, "level": 0.25, "top": 1.2, "bokeh": 0.045,
 		"view": {"paul_lobe_haus": 40, "reading_room": 60, "large_corridor": 120}
 	},
 	"sign": {
@@ -23,11 +23,12 @@
 		"tint": {"least": 0.27, "most": 0.82, "turn": 0.42, "deep": 0.38, "shade": 0.72, "lift": 0.25, "between": 0.55, "bright": 0.975, "chroma": [0.7, 0.95, 1.0, 0.6, 0.12]}
 	},
 	"real": {
-		"face": {"uneven": 0.22, "lopsided": 0.35, "limit": 0.62, "mood": 1.12},
+		"face": {"uneven": 0.22, "lopsided": 0.35, "mood": 1.0, "scans": {"loose": 0.75, "even": 0.75, "soft": 0.65, "aged": 0.6, "lids": 0.0}},
 		"relief": 0.0042, "scatter": 0.030, "furrow": 1.0, "strand": 0.5, "many": 2.2, "ragged": 0.055, "world": 0.65, "glare": 7.0,
+		"iris": 0.0585,
 		"camera": {"stop": 0.5},
 		"frames": [[0.012, 0.012, 0.014], [0.05, 0.025, 0.014], [0.16, 0.165, 0.17]],
-		"long": {"count": 90000, "length": 0.9, "radius": 0.0013, "lift": 0.035, "wild": 0.012, "loose": 0.012, "lock": 0.012},
+		"long": {"count": 90000, "length": 0.9, "radius": 0.0013, "lift": 0.035, "wild": 0.012, "loose": 0.012, "lock": 0.012, "snug": 0.32, "instead": {"littleright_bobcut_hair": "toigo_inverted_bob"}},
 		"rooms": [["paul_lobe_haus", 0, 0.6], ["reading_room", 200, 0.6], ["large_corridor", 90, 0.6]]
 	},
 	"modes": {
