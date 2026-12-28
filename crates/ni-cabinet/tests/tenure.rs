@@ -266,3 +266,35 @@ fn broken_promises_end_the_support_and_kept_ones_do_not() {
     assert_eq!(run(0.0), (true, 0));
     assert_eq!(run(2.0), (false, 1));
 }
+
+#[test]
+fn an_accord_decides_between_two_cabinets_the_partner_would_accept() {
+    let run = |accord: f64, rival: bool| {
+        let (mut e, c) = game(9, "NOR");
+        cabinet(&mut e, c, &[0.45, 0.2, 0.35], &[1]);
+        e.world.country_mut(c).politics.tenure.mine = Some(0);
+        act(&mut e, c, "politics.opposition", json!({"on": true})).expect("out of power");
+        assert_eq!(pol(&e, c).tenure.bench, Some(0));
+        let now = e.world.date;
+        let p = &mut e.world.country_mut(c).politics;
+        for (i, v) in [0.2, 0.49, 0.47].into_iter().enumerate() { p.parties[i].views = [v; 4]; }
+        for q in &mut p.parties { q.relation = 0.0; q.outcast = false; q.taint = 0.0; }
+        p.parties[1].banned = !rival;
+        p.next_election = Some(now.plus(30));
+        p.tenure.accords.clear();
+        if accord > 0.0 { p.tenure.accords.insert(2, accord); }
+        p.forming = Some(now);
+        for _ in 0..4 {
+            if let Some(x) = asked(&e, c, "join") { answer(&mut e, c, x.id, "yes"); }
+            e.step_month(&[]);
+            if pol(&e, c).forming.is_none() { break; }
+        }
+        (pol(&e, c).government.coalition.clone(), log(&e, c))
+    };
+    let (closer, text) = run(0.0, true);
+    assert!(closer.contains(&2) && closer.contains(&1) && !closer.contains(&0), "without an accord the closer views win: {text}");
+    let (open, text) = run(0.0, false);
+    assert!(open.contains(&0) && open.contains(&2), "the third party would sit with the player anyway: {text}");
+    let (kept, text) = run(0.5, true);
+    assert!(kept.contains(&0) && kept.contains(&2), "the accord decides: {text}");
+}
