@@ -1,0 +1,16 @@
+{
+ "eco.works": "Utrzymanie infrastruktury",
+ "eco.works.about": "Drogi, linie i rury zużywają się z wiekiem, od ruchu, upałów i powodzi. Naprawa na czas jest tania. Odkładana latami kosztuje kilka razy więcej.",
+ "eco.works.cover": "Wykonane utrzymanie",
+ "eco.works.backlog": "Zaległości, część PKB",
+ "eco.works.freight": "Koszt przewozu (początek = 100%)",
+ "eco.works.dark": "Godziny bez prądu w roku",
+ "eco.works.breakdowns": "Poważne awarie w ciągu roku",
+ "eco.works.share": "Część pieniędzy na infrastrukturę, która idzie na utrzymanie: {n}",
+ "eco.works.now": "Stan",
+ "eco.works.start": "Na początku",
+ "eco.works.ahead": "Za pięć lat",
+ "eco.works.poor": "W złym stanie",
+ "eco.works.last": "Ostatnie awarie",
+ "eco.works.dead": "zabici: {n}"
+}

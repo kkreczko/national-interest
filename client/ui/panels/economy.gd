@@ -432,6 +432,35 @@ func _logistics() -> void:
 		cells.append(_cell(I18n.percent(r.damage, 0) if r.damage > 0.005 else "–", "region.damage", Look.RED, at))
 		rows.append(cells)
 	add(Kit.table([Kit.t("eco.region"), Kit.t("layer.transport"), Kit.t("layer.power"), Kit.t("layer.digital"), Kit.t("layer.housing"), Kit.t("eco.jobless"), Kit.t("layer.damage")], rows, [], ["", "region.transport", "region.power", "region.digital", "region.housing", "unemployment", "region.damage"]))
+	await _works()
+
+func _works() -> void:
+	var u: Variant = await get_data("economy.upkeep")
+	if u == null:
+		return
+	section(Kit.t("eco.works"))
+	add(Kit.dim(Kit.t("eco.works.about"), 15))
+	var cover := float(u.paid) / maxf(float(u.need), 1e-9)
+	add(Kit.flow([
+		Kit.stat(Kit.t("eco.works.cover"), I18n.percent(cover, 0), Look.score(4.0 * (cover - 1.0)), "", "works.paid"),
+		Kit.stat(Kit.t("eco.works.backlog"), I18n.percent(float(u.backlog), 0), Look.TEXT, "", "works.backlog"),
+		Kit.stat(Kit.t("eco.works.freight"), I18n.percent(float(u.freight), 0), Look.score(-8.0 * (float(u.freight) - 1.0)), "", "works.condition"),
+		Kit.stat(Kit.t("eco.works.dark"), I18n.num(float(u.dark_hours)), Look.score(-2.0 * (float(u.dark_hours) / maxf(float(u.dark_hours_start), 0.1) - 1.0)), "", "works.dark"),
+		Kit.stat(Kit.t("eco.works.breakdowns"), I18n.num(float(u.breakdowns_year)), Look.TEXT, "", "works.breakdowns"),
+	], 28))
+	add(Cards.attach(Kit.dim(Kit.t("eco.works.share", {"n": I18n.percent(float(u.share), 0)}), 14), "policy.upkeep_share"))
+	add(Kit.flow([Cards.skip(Kit.button(Kit.t("home.change"), func() -> void: Game.open_panel.emit("law", {"tab": "policies", "domain": "spending"})))], 6))
+	var rows: Array = []
+	for w in u.works:
+		var topic := "works.condition/" + str(w.id)
+		rows.append([Kit.term(str(w.name), topic, 15), Kit.number(I18n.percent(float(w.condition), 0), Look.score(5.0 * (float(w.condition) - float(w.condition_start))), 15, topic), Kit.number(I18n.percent(float(w.condition_start), 0), Look.TEXT_DIM, 15, topic), Kit.number(I18n.percent(float(w.ahead), 0), Look.score(5.0 * (float(w.ahead) - float(w.condition))), 15, topic), Kit.number(I18n.percent(float(w.poor), 0), Look.TEXT, 15, topic), Kit.number(I18n.percent(float(w.backlog), 1), Look.TEXT, 15, "works.backlog")])
+	add(Kit.table(["", Kit.t("eco.works.now"), Kit.t("eco.works.start"), Kit.t("eco.works.ahead"), Kit.t("eco.works.poor"), Kit.t("eco.works.backlog")], rows, [1.6, 0.8, 0.9, 0.9, 0.8, 1.0], ["", "works.condition", "works.condition", "works.condition", "works.condition", "works.backlog"]))
+	if u.breakdowns.is_empty():
+		return
+	section(Kit.t("eco.works.last"))
+	for b in u.breakdowns:
+		var at := "region:%s" % str(b.region).trim_prefix("region:")
+		add(Kit.row([Cards.skip(Kit.fixed(Kit.dim(I18n.date(int(b.date)), 14), 110)), Kit.wide(Kit.entity(at, str(b.name), 15)), Kit.term(str(b.kind_name), "works.condition/" + str(b.kind), 14, Look.TEXT_DIM), Kit.text(Kit.t("eco.works.dead", {"n": I18n.num(float(b.dead))}) if float(b.dead) > 0.0 else "", 14, Look.RED)], 10))
 
 func _shadow() -> void:
 	var x: Variant = await get_data("economy.shadow")
