@@ -45,7 +45,7 @@ fn case(e: &Engine, seat: &Seat, full: bool) -> Option<Case> {
             let mut out = Case::new(who);
             for sign in [true, false] { out.add(SIGN, if x.amended { json!({"sign": sign, "ops": x.ops}) } else { json!({"sign": sign}) }, if sign { "minds.person.sign" } else { "minds.person.veto" }, args! {"title" => b.title.clone()}, sign == x.signs, Value::Null); }
             if full {
-                out.report["bill"] = json!({"title": b.title, "text": Some(&b.text).filter(|t| !t.is_empty()), "size_0_to_1": round(x.size), "changes": ni_politics::describe_ops(w, d, lang, &x.ops), "brought_by": if b.government >= 1.0 { "the government".to_string() } else { w.name(d, b.proposer, lang) }, "changes_the_constitution": x.constitutional, "changes_as_the_committee_is_expected_to_soften_them": x.amended});
+                out.report["bill"] = json!({"title": b.title, "text": Some(&b.text).filter(|t| !t.is_empty()), "size_0_to_1": round(x.size), "changes": ni_politics::laws::describe_ops_for(w, d, Some(seat.country), lang, &x.ops), "brought_by": if b.government >= 1.0 { "the government".to_string() } else { w.name(d, b.proposer, lang) }, "changes_the_constitution": x.constitutional, "changes_as_the_committee_is_expected_to_soften_them": x.amended});
                 out.report["parliament"] = json!({"seats": co.politics.seats_total, "votes_needed": x.needed, "votes_expected_for": x.yes, "votes_needed_to_overrule_you": x.override_needed});
                 out.report["score_of_the_rules"] = json!(round(x.score));
                 out.report["what_moves_the_score"] = json!(x.reasons.iter().filter(|r| r.1.abs() >= 0.01).map(|r| json!({"why": d.text(lang, &r.0), "worth": round(r.1)})).collect::<Vec<_>>());
