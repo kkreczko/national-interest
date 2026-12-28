@@ -2,11 +2,14 @@ extends PanelBase
 
 const Land := preload("res://ui/panels/land.gd")
 
+func _id() -> int:
+	return int(args.region) if args.has("region") else maxi(0, Game.defs.regions.find_custom(func(r: Dictionary) -> bool: return r.iso3 == Game.defs.countries[Game.me()].iso3))
+
 func title() -> String:
-	return Game.region_name(int(args.region))
+	return Game.region_name(_id())
 
 func fill(_t: String) -> void:
-	var r: Variant = await get_data("world.region", {"region": int(args.region)})
+	var r: Variant = await get_data("world.region", {"region": _id()})
 	if r == null:
 		return
 	var owner := int(r.country)
@@ -23,7 +26,7 @@ func fill(_t: String) -> void:
 		add(Kit.meter(Kit.t("layer.unrest"), r.unrest, Look.RED))
 	if r.damage > 0.01:
 		add(Kit.meter(Kit.t("layer.damage"), r.damage, Look.RED))
-	await Land.region(self, int(args.region))
+	await Land.region(self, _id())
 	await _weather()
 	section(Kit.t("tab.groups"))
 	for g in r.groups:
@@ -43,11 +46,11 @@ func fill(_t: String) -> void:
 				if p.type == "region" and not p.optional:
 					var home: bool = str(d.id).begins_with("economy") or str(d.id).begins_with("society")
 					if home == (owner == Game.me()):
-						f.add_child(Panels.act(d.id, {p.id: int(args.region)}))
+						f.add_child(Panels.act(d.id, {p.id: _id()}))
 		add(f)
 
 func _weather() -> void:
-	var w: Variant = await get_data("climate.region", {"region": "region:%d" % int(args.region)})
+	var w: Variant = await get_data("climate.region", {"region": "region:%d" % _id()})
 	if w == null:
 		return
 	section(Kit.t("ui.climate.weather"))
