@@ -269,7 +269,11 @@
   "mortgage_subsidy": "doplat kredyt mieszkan|doplac kredyt mieszkan|doplat kredyt|doplat oprocentow kredyt mieszkan|tani kredyt mieszkan|tanie kredyt|tanie kredyty mieszkan|kredyt mieszkan doplat|subsid mortgage|mortgage subsid|subsid home loan|cheap mortgage|help mortgage|mortgage support",
   "vacancy_tax": "podat pustostan|vacancy tax",
   "open_tenders": "otwart przetarg|jawn przetarg|przetarg publiczn|przetarg$|przetargi$|przetargow$|przetargach$|konkurs zamowien|zamowien konkurenc|open tender|public tender|tenders$|tender$|competitive bidding|open bidding|bidding contracts|competition contracts",
-  "merit_service": "nabor umiejetn|nabor kompetenc|nabor urzed|konkurs stanowisk|konkurs$ urzed|konkursy$ urzed|urzednik umiejetn|urzednik kompetenc|merit hiring|hiring merit|hire merit|merit recruit|appoint merit|merit based|civil service exam|civil service competition|civil service merit|posts competition|jobs competition offices"
+  "merit_service": "nabor umiejetn|nabor kompetenc|nabor urzed|konkurs stanowisk|konkurs$ urzed|konkursy$ urzed|urzednik umiejetn|urzednik kompetenc|merit hiring|hiring merit|hire merit|merit recruit|appoint merit|merit based|civil service exam|civil service competition|civil service merit|posts competition|jobs competition offices",
+  "speed_limits": "ogranicz predk|limit predk|mandat predk|speed limit|speeding",
+  "drink_driving": "przepis jazd alkohol|przepis jazd pijan|kar jazd alkohol|kar jazd pijan|kar pijan kierowc|kontrol trzezw|limit alkohol kierowc|rule drink driv|law drink driv|penalt drunk driv|penalt drink driv|punish drunk driv|limit drink driv|alcohol limit driv|breath test",
+  "road_policing": "fotoradar|kontrol drog|kontrol kierowc|kontrol drogow|policj drogow|speed camera|road check|traffic polic|traffic police",
+  "vehicle_standards": "przeglad technicz|przeglad pojazd|przeglad samochod|pasy bezpiecz|pasow bezpiecz|kask|seat belt|seatbelt|helmet|vehicle inspect|vehicle standard|car inspect"
  },
  "against": {
   "anticorruption": "korupc|korupcj|lapowk|corrupt|bribery",
@@ -284,7 +288,9 @@
   "labor_protection": "latwiejsz zwalnian|easier fire|easier firing|easier to$ fire",
   "election_fairness": "falszow wybor|rig election",
   "open_tenders": "bez$ przetarg|bez$ przetargu|zamowien woln rek|zlecen woln rek|without tender|without a$ tender|no$ bid|without bidding|direct award",
-  "merit_service": "kluczem$ partyjn|klucz partyjn|klucza$ partyjn|nomenklatur|kolesiostw|nepotyzm|nepotism|cronyism|patronage|spoils system|party loyalist|stanowisk swoich|posady$ swoich|posady$ partyjn|stanowisk partyjn|political appointee|party appointee"
+  "merit_service": "kluczem$ partyjn|klucz partyjn|klucza$ partyjn|nomenklatur|kolesiostw|nepotyzm|nepotism|cronyism|patronage|spoils system|party loyalist|stanowisk swoich|posady$ swoich|posady$ partyjn|stanowisk partyjn|political appointee|party appointee",
+  "speed_limits": "podnies limit predk|podnies ogranicz predk|podwyzsz limit predk|podwyzsz ogranicz predk|obniz limit predk|obniz ogranicz predk|raise speed limit|higher speed limit|increase speed limit|lower speed limit|reduce speed limit|lowering speed limit",
+  "drink_driving": "jazd alkohol|jazd pijan|pijan kierowc|drunk driv|drink driv"
  },
  "toward": {
   "state_media": "podporzadk medi publicz|medi publicz rzad|medi publicz kontrol rzad|public media government control|public media under government|public broadcaster government control|medi kontrol rzad"
