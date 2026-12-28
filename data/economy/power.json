@@ -1,0 +1,12 @@
+{
+ "fed": 0.1,
+ "dark": 0.04,
+ "fuel": 0.1,
+ "sources": {
+  "estimate": {
+   "fed": "smallest part of a power plant without fuel that still counts when power is shared out, so that it asks for fuel again",
+   "dark": "missing part of the power from which the country speaks of blackouts",
+   "fuel": "missing part of the fuel of a plant named as the cause of a blackout"
+  }
+ }
+}

@@ -1,0 +1,5 @@
+{
+ "event.blackout.title": "Blackouts: {country}",
+ "event.blackout.body": "{missing}% of the power that homes and firms ask for is missing. Districts are switched off in turns, factories stand still and power gets dearer.",
+ "cause.no_fuel": "Power plants without fuel"
+}
