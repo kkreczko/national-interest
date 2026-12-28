@@ -156,12 +156,12 @@ fn resize_groups(c: &mut Country, p: &P) {
 
 pub(crate) fn internal(c: &mut Country) {
     if c.regions.len() < 2 { return; }
-    let pull: Vec<f64> = c.regions.iter().map(|r| (r.econ.gdp_y / r.pop.total().max(1e-9)).max(1e-6).ln() * 0.5 + 0.3 * (r.econ.amenity - 1.0).clamp(-1.0, 0.5) - 3.0 * r.damage - r.unrest - 2.0 * crate::hunger::short(r)).collect();
+    let pull: Vec<f64> = c.regions.iter().map(|r| (r.econ.gdp_y / r.pop.total().max(1e-9)).max(1e-6).ln() * 0.5 + 0.3 * (r.econ.amenity - 1.0).clamp(-1.0, 0.5) + r.econ.home.appeal - 3.0 * r.damage - r.unrest - 2.0 * crate::hunger::short(r)).collect();
     let n: Vec<f64> = c.regions.iter().map(|r| r.pop.total()).collect();
     let mean = pull.iter().zip(&n).map(|(a, b)| a * b).sum::<f64>() / n.iter().sum::<f64>().max(1e-9);
     let mut pool = [[0.0; 3]; AGE_BANDS];
     for (r, a) in c.regions.iter_mut().zip(&pull) {
-        let k = (0.0006 * (mean - a)).clamp(0.0, 0.01);
+        let k = (0.0006 * (mean - a)).clamp(0.0, 0.01) * (1.0 - r.econ.home.stuck);
         for (i, b) in r.pop.ages.iter_mut().enumerate() { let y = if (3..8).contains(&i) { 2.0 } else { 0.5 }; for e in 0..3 { let m = b[e] * k * y; b[e] -= m; pool[i][e] += m; } }
     }
     let gain: Vec<f64> = pull.iter().zip(&n).map(|(a, b)| (a - mean).max(0.0) * b).collect();

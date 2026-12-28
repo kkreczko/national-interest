@@ -5,6 +5,7 @@ type Pool = [[f64; 3]; AGE_BANDS];
 
 pub(crate) fn door(c: &Country, p: &P, r: &FolkRules) -> f64 { (r.door[0] + r.door[1] * p.get(c, "immigration")) * (r.guard[0] - r.guard[1] * p.get(c, "border_control")) }
 fn goes(c: &Country, r: &FolkRules) -> f64 { r.guests.get(&c.iso3).copied().unwrap_or(r.kin_home) }
+fn roof(c: &Country) -> f64 { 2.0 * c.regions.iter().map(|x| x.econ.home.appeal * x.pop.total()).sum::<f64>() / c.population().max(1e-9) }
 fn union(a: &Country, b: &Country) -> bool { ["EU"].iter().any(|k| a.blocs.iter().any(|x| x == k) && b.blocs.iter().any(|x| x == k)) }
 
 pub fn init(w: &mut World, d: &GameData, p: &P) {
@@ -44,7 +45,7 @@ pub fn init(w: &mut World, d: &GameData, p: &P) {
     }
 }
 
-struct Side { alive: bool, people: f64, grown: f64, wealth: f64, afford: f64, jobs: f64, gate: f64, hunger: f64 }
+struct Side { alive: bool, people: f64, grown: f64, wealth: f64, afford: f64, jobs: f64, gate: f64, hunger: f64, roof: f64 }
 
 pub fn month(w: &mut World, d: &GameData, p: &P) {
     let r = folk_rules(d);
@@ -55,7 +56,7 @@ pub fn month(w: &mut World, d: &GameData, p: &P) {
         let ratio = |now: f64, k: &str| { let was = f.at(k); if was > 1e-12 && now.is_finite() { (now / was).clamp(0.02, 50.0) } else { 1.0 } };
         let wealth = ratio(folk::wealth(c), "wealth");
         let income = d.countries[c.id.i()].ind("gdp_pc_ppp") * wealth;
-        Side { alive: c.alive(), people: c.population(), grown: ratio(c.population(), "people"), wealth, afford: ((income - r.wage_afford[0]) / (r.wage_afford[1] - r.wage_afford[0])).clamp(0.0, 1.0), jobs: c.econ.m.unemployment - f.at("jobless"), gate: ratio(door(c, p, r), "door"), hunger: crate::hunger::excess(c) }
+        Side { alive: c.alive(), people: c.population(), grown: ratio(c.population(), "people"), wealth, afford: ((income - r.wage_afford[0]) / (r.wage_afford[1] - r.wage_afford[0])).clamp(0.0, 1.0), jobs: c.econ.m.unemployment - f.at("jobless"), gate: ratio(door(c, p, r), "door"), hunger: crate::hunger::excess(c), roof: roof(c) }
     }).collect();
     let mut abroad = vec![[0.0; 2]; n];
     for c in w.countries.iter().filter(|c| c.alive()) { for x in &c.society.folk.kin { if let Some(a) = abroad.get_mut(x.from.i()) { a[0] += x.people; a[1] += x.first; } } }
@@ -70,7 +71,7 @@ pub fn month(w: &mut World, d: &GameData, p: &P) {
             let (a, b) = (&side[o], &side[i]);
             let entry = w.borders.entry(c.id, x.from);
             let gate = if union(c, w.country(x.from)) { 1.0 } else { b.gate };
-            let change = (x.people.max(1e-9) / x.first.max(1e-9)).powf(r.kin_pull) * a.grown.powf(1.0 - r.kin_pull) * b.wealth.powf(r.wage_there) * a.wealth.powf(-r.wage_here * a.afford) * (r.jobs_here * a.jobs - r.jobs_there * b.jobs).exp() * gate * crowd[o];
+            let change = (x.people.max(1e-9) / x.first.max(1e-9)).powf(r.kin_pull) * a.grown.powf(1.0 - r.kin_pull) * b.wealth.powf(r.wage_there) * a.wealth.powf(-r.wage_here * a.afford) * (r.jobs_here * a.jobs - r.jobs_there * b.jobs + r.wage_there * b.roof - r.wage_here * a.afford * a.roof).exp() * gate * crowd[o];
             moves.push((i, o, k, x.yearly * change.clamp(r.change_bound[0], r.change_bound[1]) * entry / 12.0));
             back.push((i, o, k, x.people * (goes(c, r) * (r.jobs_there * b.jobs - r.jobs_here * a.jobs).clamp(-1.5, 1.5).exp() / 12.0).min(0.2) * (1.0 - a.hunger)));
         }
@@ -123,7 +124,7 @@ pub fn month(w: &mut World, d: &GameData, p: &P) {
         let i = c.id.i();
         let s = [0, 1].map(|q| enter[i][q] / room[q]);
         let got = moved[0] * s[0] + moved[1] * s[1];
-        let weight: Vec<f64> = c.regions.iter().map(|x| x.pop.total() * (x.econ.gdp_y / x.pop.total().max(1e-9)).max(1e-6).sqrt() * (1.0 - x.damage)).collect();
+        let weight: Vec<f64> = c.regions.iter().map(|x| x.pop.total() * (x.econ.gdp_y / x.pop.total().max(1e-9)).max(1e-6).sqrt() * x.econ.home.appeal.exp() * (1.0 - x.damage)).collect();
         let sum = weight.iter().sum::<f64>().max(1e-12);
         for (x, k) in c.regions.iter_mut().zip(&weight) { for (b, a) in x.pop.ages.iter_mut().enumerate() { for e in 0..3 { a[e] += (pool[0][b][e] * s[0] + pool[1][b][e] * s[1]) * k / sum; } } }
         let net = got - gone[i];
