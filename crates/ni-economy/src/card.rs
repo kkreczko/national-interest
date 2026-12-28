@@ -40,6 +40,7 @@ impl Look<'_> {
             Some(("project", k)) => self.project(k),
             Some(("budget", _)) => self.budget_item(),
             Some(("region", k)) => self.region(k),
+            Some(("works", k)) => self.works(k),
             _ => self.economy(id).or_else(|| self.state(id)).or_else(|| self.bank(id)).or_else(|| self.shadow(id)),
         }
     }
@@ -403,12 +404,41 @@ impl Look<'_> {
         })
     }
 
+    fn works(&self, k: &str) -> Option<Card> {
+        let (c, r) = (self.c, upkeep_rules(self.ctx.data));
+        let u = &c.econ.x.upkeep;
+        if !u.ready { return None; }
+        let gdp = (c.econ.m.gdp_real / u.unit.max(1e-12)).max(1e-9);
+        let each = |card: Card, unit: &str, link: bool, f: &dyn Fn(&Built, usize) -> f64| (0..5).fold(card, |card, k| card.fact(&format!("#works.{}", WORKS[k]), f(&c.asset(k), k), unit, &if link { format!("works.condition/{}", WORKS[k]) } else { String::new() }));
+        Some(match k {
+            "condition" if self.ask.item.is_empty() => each(Card::of((0..5).map(|k| c.asset(k).condition()).sum::<f64>() / 5.0).fact("#card.state_start", (0..5).map(|k| c.asset(k).start).sum::<f64>() / 5.0, "percent", ""), "percent", true, &|a, _| a.condition()),
+            "condition" => {
+                let k = WORKS.iter().position(|x| *x == self.ask.item)?;
+                let a = c.asset(k);
+                Card::of(a.condition()).fact("#card.state_start", a.start, "percent", "").fact("#works.good", a.good, "percent", "").fact("#works.fair", a.fair, "percent", "").fact("#works.poor", a.poor(), "percent", "").fact("#card.works_ahead", crate::upkeep::ahead(self.ctx.data, c)[k], "percent", "").fact("#card.works_strain", u.strain(k, a.stock, r) - 1.0, "signed", "")
+            }
+            "backlog" => each(Card::of(c.backlog(r) / gdp), "percent", false, &|a, _| a.backlog(r) / gdp),
+            "paid" => {
+                let b = crate::upkeep::buys(r, bureau_rules(self.ctx.data), c);
+                Card::of(u.bought / u.bill.max(1e-12)).fact("#card.works_need", u.bill / gdp, "percent", "").fact("#card.works_spent", u.paid / gdp, "percent", "policy.upkeep_share").fact("#card.works_skill", b.skill - 1.0, "signed", "office_work/regions").fact("#card.works_graft", b.honest - 1.0, "signed", "bribery/tenders").fact("#card.works_urgent", u.urgent / gdp, "percent", "works.breakdowns")
+            }
+            "dark" => Card::of(c.darkness(r) * 8760.0).fact("#card.state_start", u.dark0 * 8760.0, "number", "").fact("#works.grid", c.asset(GRID).condition(), "percent", "works.condition/grid"),
+            "breakdowns" => {
+                let year: Vec<&Breakdown> = u.list.iter().filter(|x| self.w.date.months_since(x.date) < 12).collect();
+                let card = Card::of(year.len() as f64).fact("#card.works_dead", year.iter().map(|x| x.dead).sum(), "people", "");
+                each(card, "number", false, &|_, k| year.iter().filter(|x| x.kind as usize == k).count() as f64)
+            }
+            _ => return None,
+        })
+    }
+
     fn region(&self, k: &str) -> Option<Card> {
         let r = self.home()?;
         let e = &r.econ;
         if k == "eff" { return Some(Card::of(e.eff).fact("#concept.region.transport", e.transport, "percent", "region.transport").fact("#concept.region.power", e.power, "percent", "region.power").fact("#concept.region.digital", e.digital, "percent", "region.digital").fact("#concept.region.damage", r.damage, "percent", "region.damage")); }
         Some(match k {
-            "transport" => Card::of(e.transport), "power" => Card::of(e.power), "digital" => Card::of(e.digital), "housing" => Card::of(e.housing),
+            "transport" => Card::of(e.transport).fact("#works.roads", e.assets[ROADS].condition(), "percent", "works.condition/roads").fact("#works.rail", e.assets[RAIL].condition(), "percent", "works.condition/rail"),
+            "power" => Card::of(e.power).fact("#works.grid", e.assets[GRID].condition(), "percent", "works.condition/grid"), "digital" => Card::of(e.digital), "housing" => Card::of(e.housing),
             "damage" => Card::of(r.damage),
             "gdp" => Card::of(e.gdp_y).fact("#card.share_gdp", ratio(e.gdp_y, self.c.regions.iter().map(|r| r.econ.gdp_y).sum::<f64>()), "percent", "gdp"),
             _ => return None,
