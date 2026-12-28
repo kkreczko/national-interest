@@ -3,16 +3,18 @@
  "dark": 0.04,
  "fuel": 0.1,
  "sown": 0.11,
- "land": 0.06,
+ "land": 0.102,
  "sources": {
+  "read": {
+   "land": "most by which the land under crops grows or shrinks in a year after what is called for: nine tenths of the yearly changes of land under cereals in 2000-2023, weighed by land, are smaller than 10.2%, World Bank, AG.LND.CREL.HA"
+  },
   "second_hand": {
    "sown": "answer of the supply of calories to the price, 0.11: Berry, Roberts and Schlenker 2012, read in search results"
   },
   "estimate": {
    "fed": "smallest part of a power plant without fuel that still counts when power is shared out, so that it asks for fuel again",
    "dark": "missing part of the power from which the country speaks of blackouts",
-   "fuel": "missing part of the fuel of a plant named as the cause of a blackout",
-   "land": "most by which the land under crops grows or shrinks in a year after what is called for"
+   "fuel": "missing part of the fuel of a plant named as the cause of a blackout"
   }
  }
 }
