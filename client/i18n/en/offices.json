@@ -6,7 +6,7 @@
  "ui.offices.start": "At the start of the game corruption stood at {n}. With present policy it is heading for {to}.",
  "ui.offices.bodies": "Corruption in the bodies",
  "ui.offices.head.corruption": "Corruption",
- "ui.offices.head.why": "What changes it (+ helps, − harms)",
+ "ui.offices.head.why": "What changes it",
  "ui.offices.check": "Order an inquiry",
  "ui.offices.checked": "inquiry under way",
  "ui.offices.affairs": "Affairs brought to light",
@@ -19,7 +19,9 @@
  "ui.offices.strike": "A strike is on. {n} of officials have walked out.",
  "ui.offices.frozen": "Officials' pay is frozen for another {n} months.",
  "ui.offices.work": "Work and staff",
- "ui.offices.head.work": "Work (start of the game = 100%)",
+ "ui.offices.head.work": "Work",
  "ui.offices.head.staff": "Staff",
- "ui.offices.head.empty": "Empty posts"
+ "ui.offices.head.empty": "Empty posts",
+ "ui.offices.work.about": "Work at the start of the game is 100%. A plus marks what helps a body, a minus what harms it.",
+ "ui.offices.same": "no change yet"
 }
