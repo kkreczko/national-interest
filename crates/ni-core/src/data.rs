@@ -137,8 +137,14 @@ impl GameData {
             labor: r.labor, capital: r.capital, skills: r.skills,
         })).collect::<Result<Vec<_>, String>>()?;
         let policies: Vec<PolicyDef> = read(root.join("policies.json"))?;
-        let countries: Vec<CountryDef> = read_era(root, start, "countries.json", |x| x["iso3"].as_str().unwrap_or_default().into())?;
+        let mut countries: Vec<CountryDef> = read_era(root, start, "countries.json", |x| x["iso3"].as_str().unwrap_or_default().into())?;
         let mut regions: Vec<RegionDef> = read_era(root, start, "regions.json", |x| x["id"].as_str().unwrap_or_default().into())?;
+        let towns = root.join("society/towns.json");
+        if towns.exists() {
+            let book: crate::model::TownBook = read(towns)?;
+            for c in &mut countries { if let Some([town, ..]) = book.of(&c.iso3, start) { c.ind.insert("urban".into(), town); } }
+            crate::model::TownBook::spread(&countries.iter().filter_map(|c| Some((c.iso3.clone(), *c.ind.get("urban")?))).collect(), &mut regions);
+        }
         let mut network: NetworkDef = read(root.join("world/network.json"))?;
         if start != START_YEAR {
             for c in &countries {
