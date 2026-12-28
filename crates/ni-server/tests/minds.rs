@@ -835,6 +835,56 @@ fn a_late_answer_is_carried_out_a_month_later_and_can_be_played_again() {
 }
 
 #[test]
+fn a_month_waits_for_answers_as_the_player_says() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let hold = Arc::new(AtomicBool::new(false));
+    let (s, dir) = server("wait");
+    std::thread::spawn({ let s = s.clone(); move || s.clock() });
+    let p = Provider { id: "x".into(), label: "x".into(), kind: Kind::OpenAi, base_url: slow(hold.clone()), model: "m".into(), price_in: 0.0, price_out: 0.0, needs_key: false, price_cached: None, at_once: Some(64) };
+    s.hub.set_config(Config { providers: vec![p], ..Default::default() }).unwrap();
+    s.new_game(&json!({"mode": "play", "country": "POL", "seed": 7, "lang": "en", "name": "wait", "turn_months": 1})).unwrap();
+    let ask = |m: &str, v: Value| ni_server::views::handle(&s, 0, m, &v);
+    let mut settings = json!({"on": true, "kinds": ["bank"], "reach": "all", "every": {"bank": 1}});
+    let set = |v: &Value| ask("minds.set", json!({"settings": v}));
+    assert!(serde_json::to_value(MindSettings::default()).unwrap().get("wait").is_none());
+    settings["wait"] = json!("some");
+    settings["wait_seconds"] = json!(7);
+    assert!(set(&settings).unwrap_err().contains("not offered"));
+    settings["wait_seconds"] = Value::Null;
+    settings["wait"] = json!("all");
+    set(&settings).unwrap();
+    turn(&s);
+    let last = || ask("minds.record", json!({})).unwrap()["answers"][0].clone();
+    let n = |v: &Value, k: &str| v[k].as_u64().unwrap();
+    let whole = last();
+    println!("waiting for all: {whole}");
+    assert!(n(&whole, "asked") > 3 && n(&whole, "missed") == 0 && n(&whole, "model") + n(&whole, "other") == n(&whole, "asked"));
+    let t = Instant::now();
+    while s.waiting() > 0 { assert!(t.elapsed() < Duration::from_secs(60)); std::thread::sleep(Duration::from_millis(20)); }
+    hold.store(true, Ordering::SeqCst);
+    for _ in 0..3 { turn(&s); }
+    let (to, from) = std::sync::mpsc::channel();
+    s.clients.lock().unwrap().insert(1, to);
+    s.end_turn(0).unwrap();
+    std::thread::sleep(Duration::from_secs(4));
+    assert!(s.busy());
+    assert!(ask("minds.hurry", json!({})).is_ok());
+    let t = Instant::now();
+    while s.busy() { assert!(t.elapsed() < Duration::from_secs(60)); std::thread::sleep(Duration::from_millis(20)); }
+    let told: Vec<u64> = from.try_iter().filter_map(|b| serde_json::from_slice::<Value>(&b[4..]).ok()).filter(|v| v["push"] == "minds_wait").map(|v| v["data"]["open"].as_u64().unwrap()).collect();
+    assert!(told[0] > 0 && told.last() == Some(&0), "{told:?}");
+    let cut = last();
+    println!("cut short: {cut}");
+    assert!(n(&cut, "missed") > 0 && n(&cut, "missed") + n(&cut, "model") + n(&cut, "other") == n(&cut, "asked"));
+    hold.store(false, Ordering::SeqCst);
+    turn(&s);
+    let after = last();
+    println!("a month later: {after}");
+    assert!(n(&after, "missed") == 0 && n(&after, "late") + n(&after, "dropped") > 0);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn the_pace_can_follow_importance() {
     let mut e = world(Some("POL"), &[]);
     let kinds = [MindKind::State, MindKind::Bank, MindKind::Firm, MindKind::Cabinet];

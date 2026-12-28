@@ -4,6 +4,7 @@ signal defs_ready
 signal game_changed
 signal refreshed
 signal turn_progress(done: int, total: int)
+signal answers_awaited(open: int)
 signal turn_finished(stopped_by: int)
 signal selected(entity: String)
 signal open_panel(name: String, args: Dictionary)
@@ -17,6 +18,7 @@ var status := {}
 var player := 0
 var covered := 0.0
 var busy := false
+var awaited := 0
 var selection := ""
 var layer := "political"
 var layer_args := {}
@@ -198,8 +200,12 @@ func _on_push(kind: String, data: Variant) -> void:
 	match kind:
 		"turn":
 			turn_progress.emit(int(data.done), int(data.total))
+		"minds_wait":
+			awaited = int(data.open)
+			answers_awaited.emit(awaited)
 		"turn_end":
 			busy = false
+			awaited = 0
 			await refresh()
 			turn_finished.emit(int(data.stopped_by) if data.stopped_by != null else -1)
 		"scenario":

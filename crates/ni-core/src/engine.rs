@@ -37,6 +37,7 @@ pub fn metrics(c: &Country) -> Vec<(&'static str, f64)> {
         ("coup_risk", c.politics.coup_risk), ("capital", c.politics.capital), ("unrest", { let n = c.regions.len().max(1) as f64; c.regions.iter().map(|r| r.unrest).sum::<f64>() / n })]
 }
 
+fn meant(d: &Decision, b: &Bill) -> Vec<crate::prelude::LawOp> { d.chosen.iter().find_map(|c| serde_json::from_value(c.params["ops"].clone()).ok()).unwrap_or_else(|| b.ops.clone()) }
 impl Engine {
     pub fn new(data: Arc<GameData>, systems: Vec<Box<dyn System>>, brain: Box<dyn Brain>, seed: u64, lang: &str) -> Self {
         let world = genesis::new_world(&data, seed, lang);
@@ -139,7 +140,7 @@ impl Engine {
                 let signs = |v: &[Choice]| v.iter().find(|c| c.action == SIGN && c.refused.is_none()).and_then(|c| c.params["sign"].as_bool());
                 let (Some(own), Ok(bill)) = (signs(&d.chosen), id.parse::<u32>()) else { return };
                 let Some(b) = self.world.country(d.country).politics.bills.iter().find(|b| b.id == bill) else { return };
-                let Ok(ops) = crate::laws::validate(&self.world, &self.data, d.country, &b.ops) else { return };
+                let Ok(ops) = crate::laws::validate(&self.world, &self.data, d.country, &meant(d, b)) else { return };
                 self.world.minds.pens.retain(|y| (y.country, y.bill) != (d.country, bill));
                 self.world.minds.pens.push(Pen { country: d.country, bill, person, ops, signs: own, turned: signs(&d.rules) != Some(own), decision, used: false });
             }
@@ -162,7 +163,7 @@ impl Engine {
         let line = |v: &[Choice]| v.iter().find(|c| c.action == WHIP && c.refused.is_none()).and_then(|c| serde_json::from_value::<Whip>(c.params["line"].clone()).ok());
         let own = line(&d.chosen)?;
         let b = self.world.country(d.country).politics.bills.iter().find(|b| b.id == bill)?;
-        let ops = crate::laws::validate(&self.world, &self.data, d.country, &b.ops).ok()?;
+        let ops = crate::laws::validate(&self.world, &self.data, d.country, &meant(d, b)).ok()?;
         Some(Club { country: d.country, bill, party, ops, line: own, turned: line(&d.rules) != Some(own), decision: 0, used: false })
     }
     pub fn candidates(&self, actor: CountryId) -> Vec<Candidate> { self.systems.iter().flat_map(|s| s.candidates(&self.world, &self.ctx(), actor)).collect() }
