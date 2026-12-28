@@ -21,6 +21,41 @@ fn address(r: Regime, office: Option<Office>) -> &'static str {
     }
 }
 fn share(x: f64) -> String { format!("{:.1}%", 100.0 * x) }
+fn hundredth(x: f64) -> String { format!("{:.0} of 100", 100.0 * x) }
+
+pub const TOPICS: [(&str, &str); 15] = [("growth_a_year", "growth"), ("inflation", "inflation"), ("unemployment", "unemployment"), ("support_for_the_government", "approval"), ("average_pay_a_month", "wage"), ("pay_after_prices", "real_wage/mid"), ("debt_to_gdp", "debt_gdp"), ("health_of_the_people", "health"), ("education", "education"), ("crime", "crime"), ("stability", "stability"), ("trust_in_the_state", "trust"), ("mood", "mood"), ("unrest", "unrest"), ("interest_on_new_debt", "bond_yield")];
+pub fn topic(d: &GameData, path: &str) -> Option<String> { let key = path.split('.').nth(1)?; TOPICS.iter().find(|t| t.0 == key).map(|t| t.1.to_string()).filter(|t| d.concepts.find(t).is_some()) }
+
+fn past(co: &Country, key: &str, months: usize) -> Option<f64> { let h = co.history.get(key)?; h.len().checked_sub(months + 1).map(|i| f64::from(h[i])) }
+pub fn moving(e: &Engine, c: CountryId, now: f64, before: impl Fn(&Country, usize) -> Option<f64>, show: impl Fn(f64) -> String) -> Value {
+    let r = &Content::of(&e.data).facts;
+    let co = e.world.country(c);
+    let long = co.history.get("cpi").map_or(0, |h| h.len().saturating_sub(1)).min(r.months);
+    let mut v = json!({"now": show(now)});
+    if let Some(x) = Some(long).filter(|n| *n >= r.least).and_then(|n| before(co, n)) {
+        let (a, b) = (show(now), show(x));
+        v["before"] = json!(b);
+        v["months_between"] = json!(long);
+        v["trend"] = json!(if a == b { "steady" } else { crate::grounds::moved(now, x, r.steady) });
+    }
+    v
+}
+pub fn figures(e: &Engine, c: CountryId, wage: impl Fn(f64) -> String + Copy) -> Value {
+    let co = e.world.country(c);
+    let m = &co.econ.m;
+    let of = |key: &'static str, now: f64, show: fn(f64) -> String| moving(e, c, now, move |co, n| past(co, key, n), show);
+    let real = |co: &Country, n: usize| Some((m.wage / past(co, "wage", n)?) / (m.cpi / past(co, "cpi", n)?) - 1.0);
+    let mut pay = json!({"now": wage(m.wage)});
+    let long = co.history.get("cpi").map_or(0, |h| h.len().saturating_sub(1)).min(Content::of(&e.data).facts.months);
+    if let Some(x) = Some(long).filter(|n| *n >= Content::of(&e.data).facts.least).and_then(|n| real(co, n)) {
+        pay = json!({"change": format!("{:+.1}%", 100.0 * x), "over_months": long, "trend": if x.abs() < Content::of(&e.data).facts.steady / 2.0 { "steady" } else if x > 0.0 { "up" } else { "down" }});
+    }
+    json!({
+        "growth_a_year": of("growth", m.growth, share), "inflation": of("inflation", m.inflation, share), "unemployment": of("unemployment", m.unemployment, share), "average_pay_a_month": moving(e, c, m.wage, |co, n| past(co, "wage", n), wage), "pay_after_prices": pay,
+        "support_for_the_government": of("approval", co.politics.approval, share), "debt_to_gdp": moving(e, c, m.debt / m.gdp.max(1e-9), |co, n| Some(past(co, "debt", n)? / past(co, "gdp", n)?.max(1e-9)), share), "interest_on_new_debt": of("bond_yield", m.bond_yield, share),
+        "health_of_the_people": of("health", co.society.health, hundredth), "education": of("education", co.society.education, hundredth), "crime": of("crime", co.society.crime, hundredth), "stability": of("stability", co.politics.stability, hundredth), "trust_in_the_state": of("trust", co.society.trust, hundredth), "mood": of("mood", co.society.mood, hundredth),
+    })
+}
 
 pub fn knowledge(e: &Engine, actor: CountryId, who: PersonId) -> Value {
     let (w, d, ctx) = (&e.world, &e.data, e.ctx());
@@ -33,11 +68,12 @@ pub fn knowledge(e: &Engine, actor: CountryId, who: PersonId) -> Value {
     let wage = |v: f64| format!("{:.0} {}", v * co.currency.per_usd, co.currency.code);
     let set = |k: &str| d.find_policy(k).map_or(0.0, |p| co.enacted(d, p));
     out["today"] = json!(format!("{}-{:02}", w.date.year(), w.date.month()));
-    out["own_country_now"] = json!({
-        "growth_a_year": share(m.growth), "inflation": share(m.inflation), "unemployment": share(m.unemployment), "average_pay_a_month": wage(m.wage), "minimum_wage_a_month": wage(m.wage * set("minimum_wage")), "vat": share(set("vat")),
-        "support_for_the_government": share(co.politics.approval), "months_to_election": co.politics.next_election.map(|q| q.months_since(w.date)), "what_people_worry_about": co.society.issues.iter().take(4).map(|i| d.text(lang, &i.0)).collect::<Vec<_>>(),
+    let mut now = json!({
+        "minimum_wage_a_month": wage(m.wage * set("minimum_wage")), "vat": share(set("vat")), "months_to_election": co.politics.next_election.map(|q| q.months_since(w.date)), "what_people_worry_about": co.society.issues.iter().take(4).map(|i| d.text(lang, &i.0)).collect::<Vec<_>>(),
         "bills_before_parliament": co.politics.bills.iter().filter(|b| b.stage == BillStage::Debate).map(|b| b.title.clone()).collect::<Vec<_>>(), "laws_of_the_last_months": co.politics.laws.iter().rev().filter(|l| !l.repealed && w.date.months_since(l.date) <= r.months).take(r.laws).map(|l| l.title.clone()).collect::<Vec<_>>(),
     });
+    if let (Some(a), Value::Object(b)) = (now.as_object_mut(), figures(e, x.country, wage)) { a.extend(b); }
+    out["own_country_now"] = now;
     let lead = x.country != actor && (co.politics.leader() == who || matches!(x.office, Some(Office::HeadOfState | Office::HeadOfGovernment | Office::Foreign)));
     if x.country == actor && matches!(x.office, Some(Office::Finance | Office::HeadOfGovernment | Office::Economy | Office::CentralBankGovernor | Office::OppositionLeader)) {
         let mut taxes: Vec<_> = co.econ.x.budget.revenue.iter().collect();
@@ -74,14 +110,26 @@ pub fn knowledge(e: &Engine, actor: CountryId, who: PersonId) -> Value {
 }
 fn pick(lang: &str, pl: &str, en: &str) -> String { if lang == "pl" { pl } else { en }.to_string() }
 
-pub fn question(e: &Engine, actor: CountryId, who: PersonId, lang: &str, history: &[Turn], said: &str) -> (Request, Value) {
+pub fn question(e: &Engine, actor: CountryId, who: PersonId, lang: &str, history: &[Turn], said: &str) -> (Request, Value, Value) {
     let actions = ni_people::talk_actions(&e.world, &e.ctx(), actor, who);
     let r = &Content::of(&e.data).talk;
-    (prompts::talk(lang, &knowledge(e, actor, who), &history[history.len().saturating_sub(r.turns)..], said, &actions, r.answer), actions)
+    let report = knowledge(e, actor, who);
+    (prompts::talk(lang, &report, &history[history.len().saturating_sub(r.turns)..], said, &actions, &offers(e, actor, who), r.answer), actions, report)
+}
+
+pub fn speaks_for_state(w: &World, actor: CountryId, who: PersonId) -> bool { let x = w.person(who); x.country != actor && (w.country(x.country).politics.leader() == who || matches!(x.office, Some(Office::HeadOfState | Office::HeadOfGovernment | Office::Foreign))) }
+fn offers(e: &Engine, actor: CountryId, who: PersonId) -> Value {
+    if !speaks_for_state(&e.world, actor, who) { return Value::Null; }
+    let options = |k: &str| e.actions().find(|a| a.id == "nations.demand").and_then(|a| a.params.iter().find(|p| p.id == k)).map(|p| if let ParamKind::Choice { options } = &p.kind { options.clone() } else { vec![] }).unwrap_or_default();
+    json!({"demand": options("demand"), "means": options("means")})
+}
+fn region_named(e: &Engine, c: CountryId, said: &str) -> Option<RegionId> {
+    let stem = Content::of(&e.data).law.stem;
+    e.world.country(c).regions.iter().map(|r| r.id).find(|r| ["pl", "en"].iter().any(|l| crate::reader::found(&e.world.name(&e.data, EntityRef::Region(*r), l), said, Content::of(&e.data))) || said.eq_ignore_ascii_case(&EntityRef::Region(*r).to_string()) && stem > 0)
 }
 
 #[derive(Default)]
-pub struct Heard { pub pending: Vec<Value>, pub refused: Vec<Value> }
+pub struct Heard { pub offered: Value, pub pending: Vec<Value>, pub refused: Vec<Value> }
 impl Heard {
     fn add(&mut self, e: &Engine, actor: CountryId, action: &str, params: Value, summary: String) {
         match e.preview(&Command::new(actor, Source::Player, action, params.clone())) {
@@ -89,6 +137,18 @@ impl Heard {
             Err(why) => self.refused.push(json!({"summary": summary, "why": why})),
         }
     }
+}
+pub fn ultimatum(e: &Engine, actor: CountryId, who: PersonId, lang: &str, said: &str) -> Option<Value> {
+    let low = said.to_lowercase();
+    if !speaks_for_state(&e.world, actor, who) || !Content::of(&e.data).talk.ultimatum.split('|').any(|k| low.contains(k)) { return None; }
+    let there = e.world.person(who).country;
+    let country = e.world.name(&e.data, EntityRef::Country(there), lang);
+    let plan = e.query(Viewer { country: Some(actor), omniscient: true }, "politics.plan", &json!({"text": format!("Ultimatum, {country}: {}", said.replace(['.', '!', '?', ';', '\n'], ","))})).ok()?;
+    let mut params = plan["points"].as_array()?.iter().flat_map(|p| p["actions"].as_array().into_iter().flatten()).find(|a| a["action"] == "nations.demand")?["params"].clone();
+    params["country"] = json!(EntityRef::Country(there));
+    let mut out = Heard::default();
+    out.add(e, actor, "nations.demand", params, e.data.text(lang, "pending.nations.demand").replace("{country}", &country).replace("{what}", said));
+    out.pending.pop()
 }
 pub fn settle(e: &Engine, actor: CountryId, who: PersonId, lang: &str, said: &str, actions: &Value, answer: &Value) -> Heard {
     let r = &Content::of(&e.data).talk;
@@ -102,7 +162,21 @@ pub fn settle(e: &Engine, actor: CountryId, who: PersonId, lang: &str, said: &st
     }
     let person = json!(EntityRef::Person(who));
     let named = |k: &str| e.data.text(lang, k).replace("{who}", &e.world.person(who).called(lang));
-    if let Some(at) = answer["threat"].as_str().filter(|t| *t != "none") {
+    let real = |x: &Value| crate::reader::found(x["quote"].as_str().unwrap_or_default(), said, Content::of(&e.data));
+    let demanded = answer["leader_demands"].as_array().unwrap_or(&empty).iter().find(|x| real(x));
+    if let Some(x) = demanded {
+        let there = e.world.person(who).country;
+        let mut p = json!({"country": EntityRef::Country(there), "demand": x["demand"], "means": x["means"], "months": x["months"].as_f64().unwrap_or(3.0).clamp(1.0, 12.0).round()});
+        for k in ["object", "third"] { if let Some(t) = x[k].as_str().map(str::trim).filter(|t| !t.is_empty()) { p[k] = json!(t); } }
+        if x["demand"] == "cede_region" { if let Some(r) = region_named(e, there, x["object"].as_str().unwrap_or_default()) { p["region"] = json!(EntityRef::Region(r)); } }
+        let country = e.world.name(&e.data, EntityRef::Country(there), lang);
+        out.add(e, actor, "nations.demand", p, e.data.text(lang, "pending.nations.demand").replace("{country}", &country).replace("{what}", x["quote"].as_str().unwrap_or_default()));
+    }
+    let paid = |p: &Value| p["action"] == "people.deal" && p["params"]["amount"].as_f64().is_some_and(|a| a > 0.0);
+    if let Some(x) = answer["leader_offers"].as_array().unwrap_or(&empty).iter().find(|x| real(x) && x["amount"].as_f64().is_some_and(|a| a > 0.0)).filter(|_| !out.pending.iter().any(paid)) {
+        out.offered = json!(x["amount"].as_f64().unwrap_or(0.0) / e.world.country(actor).currency.per_usd.max(1e-9));
+    }
+    if let Some(at) = answer["threat"].as_str().filter(|t| *t != "none" && demanded.is_none()) {
         out.add(e, actor, "people.threaten", json!({"person": person, "text": said, "against": if at == "family" { "relative" } else { "person" }, "demand": "support"}), named("pending.people.threaten"));
     }
     for p in answer["leader_promised"].as_array().unwrap_or(&empty).iter().take(r.promises) {

@@ -62,22 +62,29 @@ pub fn schema(data: &GameData, decisions: &[String]) -> Value {
         "required": ["title", "changes", "unsupported", "explanation"], "additionalProperties": false})
 }
 
-pub fn catalog(w: &World, data: &GameData, c: CountryId, lang: &str, firms: usize) -> String {
-    let (pl, co) = (lang == "pl", w.country(c));
+fn join(v: Vec<String>) -> String { v.join("; ") }
+pub fn catalog(data: &GameData, lang: &str) -> String {
+    let pl = lang == "pl";
     let pick = |a: &str, b: &str| if pl { a.to_string() } else { b.to_string() };
-    let code = &co.currency.code;
-    let join = |v: Vec<String>| v.join("; ");
-    let whole = |x: f64| laws::round(x, if x >= 1000.0 { -1 } else { 1 });
     let bricks = |k: &str| join(data.book.of(k).map(|m| format!("{} {}", m.id, pick(&m.name_pl, &m.name_en))).collect());
-    let mut out = format!("State: {} ({}). Currency: {code}. System of government: {}. Term of parliament: {} months.\nAverage pay {} {code} a month before tax; average income of an adult {} {code} a month; population {:.1} million; GDP {} billion {code} a year.\n",
-        w.name(data, EntityRef::Country(c), lang), co.iso3, laws::regime_id(co.politics.regime), co.politics.term_months, whole(pay(co)), whole(Crowd::of(co).mean * co.currency.per_usd), co.population() / 1000.0, whole(co.econ.m.gdp * co.currency.per_usd / 1000.0));
-    out += "\nPOLICIES (id, name, unit, value now, lowest..highest)\n";
-    for (i, p) in data.policies.iter().enumerate() { out += &format!("{}, {}, {}, now {}, {}..{}\n", p.id, pick(&p.name_pl, &p.name_en), unit(p), shown(p, co.enacted(data, PolicyId(i as u16))), shown(p, p.min), shown(p, p.max)); }
-    out += "\nINSTITUTIONS (id, name, provider, funding, access now)\n";
-    out += &join(data.book.institutions.iter().filter_map(|d| { let i = co.institutions.list.get(&d.id)?.now; Some(format!("{} {}: {}, {}, {}", d.id, pick(&d.name_pl, &d.name_en), i.provider.id(), i.funding.id(), i.access.id())) }).collect());
+    let mut out = String::from("POLICIES (id, name, unit, lowest..highest)\n");
+    for p in &data.policies { out += &format!("{}, {}, {}, {}..{}\n", p.id, pick(&p.name_pl, &p.name_en), unit(p), shown(p, p.min), shown(p, p.max)); }
+    out += &format!("\nINSTITUTIONS (id, name)\n{}", join(data.book.institutions.iter().map(|d| format!("{} {}", d.id, pick(&d.name_pl, &d.name_en))).collect()));
     out += &format!("\n\nBANS\n{}\n\nLEVIES\n{}\n\nBENEFITS\n{}\n\nDECLARATIONS\n{}\n\nLIMITS (id, name, least or most, unit, usual value)\n{}\n", bricks("ban"), bricks("levy"), bricks("benefit"), bricks("declaration"),
         join(data.book.of("limit").map(|m| format!("{} {}, {}, {}{}", m.id, pick(&m.name_pl, &m.name_en), match m.side.as_str() { "min" => "at least", "max" => "at most", _ => "on or off" }, measure(m), if m.unit == "none" { String::new() } else { format!(", {}", laws::round(if m.unit == "share" { m.default * 100.0 } else { m.default }, 2)) })).collect()));
     out += &format!("\nGOODS\n{}\n\nINDUSTRIES\n{}\n\nSTATES\n{}\n", join(data.goods.iter().map(|g| format!("{} {}", g.id, pick(&g.name_pl, &g.name_en))).collect()), join(data.industries.iter().map(|g| format!("{} {}", g.id, pick(&g.name_pl, &g.name_en))).collect()), join(data.countries.iter().map(|g| format!("{} {}", g.iso3, pick(&g.name_pl, &g.name_en))).collect()));
+    out
+}
+
+pub fn present(w: &World, data: &GameData, c: CountryId, lang: &str, firms: usize) -> String {
+    let (pl, co) = (lang == "pl", w.country(c));
+    let pick = |a: &str, b: &str| if pl { a.to_string() } else { b.to_string() };
+    let code = &co.currency.code;
+    let whole = |x: f64| laws::round(x, if x >= 1000.0 { -1 } else { 1 });
+    let mut out = format!("State: {} ({}). Currency: {code}. System of government: {}. Term of parliament: {} months.\nAverage pay {} {code} a month before tax; average income of an adult {} {code} a month; population {:.1} million; GDP {} billion {code} a year.\n",
+        w.name(data, EntityRef::Country(c), lang), co.iso3, laws::regime_id(co.politics.regime), co.politics.term_months, whole(pay(co)), whole(Crowd::of(co).mean * co.currency.per_usd), co.population() / 1000.0, whole(co.econ.m.gdp * co.currency.per_usd / 1000.0));
+    out += &format!("\nPOLICIES NOW\n{}\n", join(data.policies.iter().enumerate().map(|(i, p)| format!("{} {}", p.id, shown(p, co.enacted(data, PolicyId(i as u16))))).collect()));
+    out += &format!("\nINSTITUTIONS NOW (id, provider, funding, access)\n{}\n", join(data.book.institutions.iter().filter_map(|d| { let i = co.institutions.list.get(&d.id)?.now; Some(format!("{} {}, {}, {}", d.id, i.provider.id(), i.funding.id(), i.access.id())) }).collect()));
     let mut large: Vec<&Firm> = co.firms.iter().filter(|f| !f.bankrupt).collect();
     large.sort_by(|a, b| b.revenue_y.total_cmp(&a.revenue_y).then(a.id.cmp(&b.id)));
     out += &format!("\nLARGEST COMPANIES (number, name, industry, owner)\n{}\n", join(large.iter().take(firms).map(|f| format!("{} {}, {}, {}", f.id.0, f.name, data.industries[f.industry.i()].id, if f.ownership == Ownership::State { "state" } else { "private" })).collect()));
