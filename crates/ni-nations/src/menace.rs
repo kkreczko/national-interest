@@ -99,6 +99,7 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         list.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
         let mut card = Card::of(list.first().map_or(0.0, |x| x.0));
         for (x, c) in list.into_iter().take(10) { card.facts.push(CardPart::new(w.name(ctx.data, EntityRef::Country(c), ask.lang), x).unit("percent0").topic(format!("threat_from/{}", c.0))); }
+        if let Some(g) = w.diplomacy.guards.get(me.i()) { card = card.fact("#card.guard_now", w.country(me).policies[ctx.data.policy("spend_military").i()], "percent", "policy.spend_military").fact("#card.guard_want", g.want, "percent", "policy.spend_military"); }
         return Some(card.note("card.threat_top"));
     };
     if b == me { return None; }

@@ -1,0 +1,8 @@
+{
+ "issue.threat": "zagrożenie z zagranicy",
+ "cause.arming": "Wyścig zbrojeń: {country} i {foe}",
+ "event.arming.title": "{country} zbroi się, powód: {foe}",
+ "event.arming.body": "Wydatki na obronę rosną z {old}% do {new}% PKB. Tamtejszy sztab otwarcie podaje powód: {foe}.",
+ "card.guard_want": "wydatki na obronę, jakich wymagają zagrożenia",
+ "card.guard_now": "wydatki na obronę teraz"
+}
