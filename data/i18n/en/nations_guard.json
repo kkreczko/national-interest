@@ -1,0 +1,8 @@
+{
+ "issue.threat": "a threat from abroad",
+ "cause.arming": "Arms race: {country} and {foe}",
+ "event.arming.title": "{country} arms itself against {foe}",
+ "event.arming.body": "Defence spending rises from {old}% to {new}% of GDP. The staff there names its reason openly: {foe}.",
+ "card.guard_want": "defence spending the threats call for",
+ "card.guard_now": "defence spending now"
+}

@@ -10,6 +10,7 @@ pub mod diplomacy;
 pub mod orgs;
 pub mod pacts;
 pub mod god;
+pub mod guard;
 pub mod power;
 pub mod territory;
 pub mod reprisal;
@@ -32,6 +33,7 @@ impl System for NationsSystem {
         war::month(w, ctx);
         diplomacy::month(w, ctx);
         reprisal::month(w, ctx);
+        guard::month(w, ctx);
         orgs::month(w, ctx);
         territory::month(w, ctx);
         borders::month(w, ctx);

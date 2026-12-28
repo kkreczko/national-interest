@@ -62,6 +62,32 @@ fn duties(lab: &Lab, seed: u64, years: usize, by: &str, on: &str, rate: f64, goo
         }
     }
 }
+fn arms(lab: &Lab, seed: u64, years: usize, strong: &str, near: &[&str], far: &[&str]) {
+    let run = |shock: bool, seed: u64| -> Vec<(f64, f64, f64, usize, f64)> {
+        let mut e = lab.engine(seed);
+        for _ in 0..2 { e.step_month(&[]); }
+        if shock { e.execute(Command::new(lab.id(strong), Source::Editor, "god.army", json!({"target": strong, "factor": 3.0}))).expect("a larger army"); }
+        let a = lab.id(strong);
+        let mut sum = vec![(0.0, 0.0, 0.0, 0usize, 0.0); near.len() + far.len()];
+        for m in 0..12 * years {
+            e.step_month(&[]);
+            for (k, x) in near.iter().chain(far).zip(&mut sum) {
+                let c = lab.id(k);
+                x.4 = e.world.diplomacy.guards.get(c.i()).map_or(0.0, |g| g.want / g.usual.max(1e-9));
+                x.0 = 100.0 * e.world.country(c).policies[lab.spend];
+                x.1 += e.world.diplomacy.threat(c, a) / (12 * years) as f64;
+                if m + 1 == 12 * years { x.2 = power::strength(e.world.country(c)); x.3 = e.world.diplomacy.treaties.iter().filter(|t| t.members.contains(&c) && matches!(t.kind, TreatyKind::Alliance | TreatyKind::DefensePact | TreatyKind::NonAggression | TreatyKind::ArmsControl)).count(); }
+            }
+        }
+        sum
+    };
+    let (calm, armed) = (run(false, seed), run(true, seed));
+    println!("seed {seed}: the army of {strong} three times as large, after {years} years");
+    for (i, k) in near.iter().chain(far).enumerate() {
+        let (p, q) = (calm[i], armed[i]);
+        println!("  {} {k}: threat {:.3} -> {:.3}, defence {:.2}% -> {:.2}% of GDP ({:+.1}%), strength {:.2} -> {:.2}, pacts {} -> {}, wanted against usual {:.3} -> {:.3}", if i < near.len() { "rival  " } else { "distant" }, p.1, q.1, p.0, q.0, 100.0 * (q.0 / p.0 - 1.0), p.2, q.2, p.3, q.3, p.4, q.4);
+    }
+}
 fn main() {
     let v: Vec<String> = std::env::args().collect();
     let get = |i: usize, d: &str| v.get(i).cloned().unwrap_or_else(|| d.to_string());
@@ -70,6 +96,10 @@ fn main() {
     let (seed, years): (u64, usize) = (get(2, "1").parse().expect("a seed"), get(3, "2").parse().expect("years"));
     match get(1, "duties").as_str() {
         "duties" => { let good = get(8, ""); duties(&lab, seed, years, &get(5, "USA"), &get(6, "CHN"), get(7, "0.6").parse().expect("a rate"), (!good.is_empty()).then_some(good.as_str())); }
+        "arms" => {
+            let (near, far) = (get(6, "PAK,CHN"), get(7, "BRA,NOR,ZAF"));
+            arms(&lab, seed, years, &get(5, "IND"), &near.split(',').collect::<Vec<_>>(), &far.split(',').collect::<Vec<_>>());
+        }
         "asks" => {
             let mut e = lab.engine(seed);
             for _ in 0..3 { e.step_month(&[]); }
@@ -104,6 +134,25 @@ fn main() {
                     let mut list: Vec<_> = e.world.country_ids().filter(|x| *x != me && e.world.diplomacy.score(me, *x) < -20.0).flat_map(|x| ni_nations::demands::weigh(&e.world, &lab.data, &f, me, x).into_iter().map(move |z| (x, z))).collect();
                     list.sort_by(|a, b| b.1.ask.worth.total_cmp(&a.1.ask.worth));
                     for (x, z) in list.iter().take(4) { println!("{} {k}>{} {} by {}: gain {:.3}, press {:.3}, price {:.3}, odds {:.2}, refused {:.3}, toll {:.3}, worth {:.3}", e.world.date.year(), e.world.country(*x).iso3, z.ask.demand, z.ask.means, z.gain, z.press, z.price, z.ask.odds, z.refused, z.toll, z.ask.worth); }
+                }
+            }
+        }
+        "budget" => {
+            let mut e = lab.engine(seed);
+            for _ in 0..2 { e.step_month(&[]); }
+            e.execute(Command::new(lab.id("IND"), Source::Editor, "god.army", json!({"target": "IND", "factor": 3.0}))).expect("a larger army");
+            for _ in 0..12 * years {
+                e.step_month(&[]);
+                if e.world.date.month() > 4 { continue; }
+                for k in get(5, "PAK,CHN,BGD").split(',') {
+                    let me = lab.id(k);
+                    let c = e.world.country(me);
+                    let g = &e.world.diplomacy.guards[me.i()];
+                    let live = e.ctx();
+                    let list = e.candidates(me);
+                    let ours: Vec<_> = list.iter().filter(|o| o.params.to_string().contains("spend_military")).map(|o| (o.params["ops"].to_string(), ni_nations::worth(c, o), o.value.clone())).collect();
+                    let picked = ni_nations::pick(&e.world, &live, me, e.candidates(me), ni_nations::Purse { capital: c.politics.capital, covert: 0.0, most: 40 });
+                    println!("{}-{:02} {k} full {} now {:.4} wanted {:.4} usual {:.4}, capital {:.0}, picked at {:?} of {}: {ours:?}", e.world.date.year(), e.world.date.month(), c.full(), c.policies[lab.spend], g.want, g.usual, c.politics.capital, picked.iter().position(|x| x.0.params.to_string().contains("spend_military")), picked.len());
                 }
             }
         }
