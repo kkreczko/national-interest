@@ -13,12 +13,13 @@ pub fn init(c: &mut Country, data: &GameData, p: &P, now: Date) {
 fn ruin(damage: f64) -> f64 { 1.0 + 0.9 * damage }
 
 pub fn month(c: &mut Country, d: &GameData, p: &P, r: &PrisonRules, now: Date) {
-    let rules = folk_rules(d);
+    let (rules, home) = (folk_rules(d), home_rules(d));
     folk::keep(c, d, p, now);
-    folk::wish(c, p, rules);
+    folk::wish(c, p, rules, home);
     let dk = c.society.death_k;
     let passed = c.society.folk.passed(now);
     let rates = crate::body::rates(&c.society.ills.body);
+    crate::homefront::month(c, home, &rates);
     let g = |k| p.get(c, k);
     let edu_money = (g("spend_education") / 0.045 * folk::pupils(c)).clamp(0.2, 2.2).powf(0.35);
     let quality = c.society.education;

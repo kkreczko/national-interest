@@ -8,6 +8,12 @@ pub struct Population {
     pub births_y: f64, pub deaths_y: f64, pub migration_y: f64,
     #[serde(default)]
     pub faith: super::Creed,
+    #[serde(default)]
+    pub fallen: f64,
+    #[serde(default)]
+    pub grief: f64,
+    #[serde(default)]
+    pub maimed: Vec<f64>,
 }
 pub const AGE_BANDS: usize = 17;
 impl Population {

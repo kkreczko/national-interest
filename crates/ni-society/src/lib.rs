@@ -8,6 +8,7 @@ mod folk;
 mod migrate;
 mod mortality;
 pub mod faith;
+pub mod homefront;
 pub mod hunger;
 mod ills;
 pub mod pact;
@@ -52,6 +53,7 @@ impl System for SocietySystem {
         let culture = ctx.data.extra("society/culture.json").unwrap_or_default();
         let p = P::new(ctx.data);
         let calm = Sway::default();
+        let (fights, home) = (homefront::fights(w), home_rules(ctx.data));
         for c in &mut w.countries {
             let d = &ctx.data.countries[c.id.i()];
             let base: Views = serde_json::from_value(culture[&c.iso3].clone()).unwrap_or_else(|_| {
@@ -61,7 +63,7 @@ impl System for SocietySystem {
             opinion::init(c, base, stance(ctx.data, &c.policies));
             demography::init(c, ctx.data, &p, w.date);
             demography::anchor(c, &p, prison_rules(ctx.data), folk_rules(ctx.data));
-            opinion::month(c, ctx, &p, &[], &calm, c.regions.iter().any(|r| r.damage > 0.2));
+            opinion::month(c, ctx, &p, &[], &calm, c.regions.iter().any(|r| r.damage > 0.2), homefront::lift(&fights[c.id.i()], p.get(c, "press_freedom"), home));
         }
         migrate::init(w, ctx.data, &p);
         faith::init(w, ctx.data, &p);
@@ -86,6 +88,8 @@ impl System for SocietySystem {
         pact::month(w);
         let gifts = pact::gifts(w);
         let help = pact::help(w);
+        let fights = homefront::fights(w);
+        let home = home_rules(ctx.data);
         let (info, sky) = (&w.info, &w.climate);
         let events: Vec<Vec<Event>> = w.countries.par_iter_mut().map(|c| {
             let i = c.id.i();
@@ -97,7 +101,7 @@ impl System for SocietySystem {
             out.extend(ills::month(c, ctx, &p, now, at_war[i], germs, sky, &help[i]));
             out.extend(prison::month(c, ctx, &p, now));
             cohorts::month(c, ctx.data, now, at_war[i], occupied[i], revolt[i]);
-            opinion::month(c, ctx, &p, &hits[i], sway, at_war[i]);
+            opinion::month(c, ctx, &p, &hits[i], sway, at_war[i], homefront::lift(&fights[i], p.get(c, "press_freedom"), home));
             out.extend(unrest::month(c, ctx, &p, sway));
             out
         }).collect();

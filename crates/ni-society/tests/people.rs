@@ -92,9 +92,7 @@ fn soldiers_who_fall_are_mostly_men_and_empty_years_leave_fewer_recruits() {
     let before = men(&calm);
     let ranks = folk(&calm, "UKR").ranks();
     let c = e.world.country_mut(k);
-    let base: f64 = c.regions.iter().map(|r| r.pop.aged(20, 45)).sum();
-    for r in &mut c.regions { for b in &mut r.pop.ages[4..9] { for x in b { *x *= 1.0 - 500.0 / base; } } }
-    c.society.folk.fallen += 500.0;
+    c.mourn(home_rules(&data()), 500_000.0);
     fed(&mut e);
     e.step_month(&[]);
     let after = men(&e);

@@ -181,26 +181,20 @@ pub fn bomb(w: &mut World, r: RegionId, damage: f64, deaths: f64, km: f64) -> f6
     w.warfare.spill(r, dead);
     dead
 }
-pub fn bury(c: &mut Country, dead: f64) {
-    let base: f64 = c.regions.iter().map(|r| r.pop.aged(20, 45)).sum::<f64>().max(1e-9);
-    let k = (dead / 1000.0 / base).min(0.05);
-    for r in &mut c.regions { for b in &mut r.pop.ages[4..9] { for e in b { *e *= 1.0 - k; } } }
-    c.forces.dead += dead;
-    c.society.folk.fallen += k * base;
-}
 pub const KILLED: f64 = 0.28;
-pub fn casualties(w: &mut World, war: usize, side: usize, c: CountryId, r: RegionId, n: f64) {
+pub fn casualties(w: &mut World, h: &HomeRules, war: usize, side: usize, c: CountryId, r: RegionId, n: f64) {
     if n <= 0.0 { return; }
     w.warfare.spill(r, KILLED * n);
     let co = w.country_mut(c);
     co.forces.wounded += 0.58 * n;
-    bury(co, KILLED * n);
+    co.mourn(h, KILLED * n);
+    match co.forces.toll.iter_mut().find(|x| x.0 == war as u32) { Some(x) => x.1 += n, None => co.forces.toll.push((war as u32, n)) }
     w.wars[war].losses[side] += n;
 }
 
 pub fn ashore(w: &World, s: &Sector) -> bool { s.ends.iter().any(|r| w.region(*r).occupied_by.is_some() || w.warfare.gains.get(r).is_some_and(|g| g.war == s.war && g.share > 0.02)) }
 pub fn beach(w: &World, s: &Sector) -> bool { s.sea && !ashore(w, s) }
-pub fn grind(w: &mut World) {
+pub fn grind(w: &mut World, h: &HomeRules) {
     let list = w.warfare.sectors.clone();
     for s in &list {
         let heat = if s.power[0] > 0.0 && s.power[1] > 0.0 { 1.0 } else { 0.0 };
@@ -222,7 +216,7 @@ pub fn grind(w: &mut World) {
                     for (i, g) in u.gear.iter_mut().enumerate() { *g *= 1.0 - k * [0.7, 0.8, 0.6, 0.4, 0.4, 6.0, 1.0, 0.8][i]; }
                     u.experience = (u.experience + 0.006 * (1.0 - u.experience)).min(1.0);
                 }
-                casualties(w, s.war as usize, side, c, field(w, s, 0), lost);
+                casualties(w, h, s.war as usize, side, c, field(w, s, 0), lost);
             }
         }
         let spots = [s.ends[0], s.ends[1]];
