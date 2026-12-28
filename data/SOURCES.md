@@ -217,7 +217,7 @@ The mark is the World Bank's. Some of the 96 come from publishers who sell their
 
 | Source | Address | Licence | What we take |
 |---|---|---|---|
-| MakeHuman: base mesh, shapes, hair, clothes, skins | https://github.com/makehumancommunity/makehuman-assets, https://files.makehumancommunity.org | CC0 for the core assets (page of the project, read 27.12.2026); hair and clothes from the files of the community not confirmed one by one | models of people for portraits; the final image is drawn by `tools/portraits/*` |
+| MakeHuman: base mesh, shapes, expressions, skins, eyes, brows, hair, clothes, glasses | https://github.com/makehumancommunity/makehuman (base mesh and shapes; the repository `makehuman-assets` named here before no longer answers), https://files.makehumancommunity.org/asset_packs (packs `makehuman_system_assets`, `hair01`, `glasses01`, `suits01`, `suits02`, `shirts01`) | CC0 1.0: section C of `LICENSE.md` of the repository for the base mesh and shapes; for every hair, garment and pair of glasses the licence column of its pack at https://static.makehumancommunity.org/assets/assetpacks.html, checked one by one for all the parts named in `tools/portraits/people.py` (read 28.12.2026). Packs under CC BY (`hair02`, `hair03`, `glasses02`, `suits03`, `shirts02`, `shirts03`, `hats03`, `hats04`) are not used | models of people for portraits; the final image is drawn by `tools/portraits/*` |
 | flag-icons | https://github.com/lipis/flag-icons | MIT (`client/assets/flags/LICENSE.txt`) | state flags |
 | Alegreya, Alegreya Sans | https://github.com/huertatipografica | SIL OFL 1.1 | fonts |
 
@@ -367,7 +367,6 @@ To be settled before publication. "Not confirmed" means that the text of the lic
 | Taiwan, Ministry of the Interior, Demographic Quarterly | the licence was read for the portal data.gov.tw, not for this publication | population of Taiwan's regions |
 | NOAA, Significant Earthquake Database | the metadata page did not answer (503) | nothing in the files, only a comparison in tests |
 | Correlates of War | confirmed as **not for commercial activity** | no file; counts we made are quoted in this file |
-| Hair and clothes from the files of the MakeHuman community | only the core assets are confirmed as CC0 | portraits in the client |
 | `mem` in `data/library` | the author of the picture is not established | the demands of one programme in the library |
 | Articles behind the party programmes, press and company pages marked "facts only" | facts are taken, no text; not examined one by one | `data/library`, constants of routes and chips |
 
