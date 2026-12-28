@@ -1,5 +1,6 @@
 use crate::honest::{pay, policy};
 use ni_core::prelude::*;
+use std::borrow::Cow;
 use ni_people::{make::clamp01, ops::public_event};
 use EntityRef as E;
 
@@ -35,6 +36,28 @@ pub fn setup(c: &mut Country, d: &GameData) {
     b.staffed = true;
 }
 
+pub fn shown<'a>(c: &'a Country, d: &GameData) -> Cow<'a, Bureaus> {
+    let r = bureau_rules(d);
+    let old = (11.0f64 / 12.0).powi(c.bureaus.months.min(600) as i32);
+    if c.bureaus.staffed && old < 0.01 { return Cow::Borrowed(&c.bureaus); }
+    let mut b = if c.bureaus.staffed { c.bureaus.clone() } else {
+        let mut x = c.clone();
+        setup(&mut x, d);
+        let taken = crate::honest::takings(&x.bureaus, r);
+        for (x, v) in x.bureaus.desks.iter_mut().zip(taken) { x.taken = v; }
+        x.bureaus.graft = taken.iter().sum();
+        x.bureaus
+    };
+    for k in 0..STAFFED {
+        let staff = b.at(&format!("posts_{}", DESKS[k])) * (1.0 - r.vacant);
+        let away = staff * (r.leave + r.quit) / 12.0;
+        let into = ((staff / (1.0 - r.vacant) - staff + away) * (1.0 - (-r.fill / 12.0).exp())).min(staff * r.rush / 12.0);
+        b.desks[k].left += 12.0 * away * old;
+        b.desks[k].hired += 12.0 * into * old;
+    }
+    Cow::Owned(b)
+}
+
 pub fn parts(c: &Country, d: &GameData, k: usize) -> Vec<(&'static str, f64)> {
     let r = bureau_rules(d);
     let b = &c.bureaus;
@@ -48,9 +71,7 @@ pub fn parts(c: &Country, d: &GameData, k: usize) -> Vec<(&'static str, f64)> {
     ]
 }
 
-pub fn gap(c: &Country, d: &GameData) -> [f64; 2] {
-    let r = bureau_rules(d);
-    let b = &c.bureaus;
+pub fn gap(b: &Bureaus, r: &BureauRules) -> [f64; 2] {
     let usual = (r.gap[0] + r.gap[1] * (1.0 - b.able0)).clamp(0.02, 0.6);
     let now = logistic(logit(usual) - r.gap[2] * (logit(b.desks[TAX].able.max(0.02)) - logit(b.able0)) - r.gap[3] * (logit(b.desks[TAX].honest) - logit(b.desks[TAX].root)));
     [usual, now]
@@ -114,7 +135,7 @@ pub fn month(w: &mut World, d: &GameData, c: CountryId) {
     let all: f64 = r.weight[..STAFFED].iter().sum();
     b.able = (0..STAFFED).map(|k| r.weight[k] * b.desks[k].able).sum::<f64>() / all;
     b.desks[TENDERS].able = b.desks[MINISTRIES].able;
-    let [usual, gap] = gap(co, d);
+    let [usual, gap] = gap(&co.bureaus, r);
     let k = (1.0 - gap) / (1.0 - usual);
     let b = &mut co.bureaus;
     let step = k / if b.collect > 0.0 { b.collect } else { 1.0 };

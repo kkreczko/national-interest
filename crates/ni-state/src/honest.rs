@@ -38,6 +38,8 @@ pub fn levers(w: &World, d: &GameData, c: CountryId, k: usize) -> Why {
 }
 pub fn aim(w: &World, d: &GameData, c: CountryId, k: usize) -> f64 { logistic(logit(w.country(c).bureaus.desks[k].custom) + levers(w, d, c, k).iter().map(|x| x.1).sum::<f64>()) }
 
+pub fn takings(b: &Bureaus, r: &BureauRules) -> [f64; 7] { std::array::from_fn(|k| if k == TENDERS { b.overprice(r) * r.procurement } else { r.petty * r.affair_weight[k] * (1.0 - b.desks[k].honest).powi(2) }) }
+
 pub fn month(w: &mut World, d: &GameData, c: CountryId) {
     let r = bureau_rules(d);
     let co = w.country_mut(c);
@@ -60,7 +62,8 @@ pub fn month(w: &mut World, d: &GameData, c: CountryId) {
     }
     b.clean = b.mean(r);
     let over = b.overprice(r);
-    for (k, x) in b.desks.iter_mut().enumerate() { x.taken = if k == TENDERS { over * r.procurement } else { r.petty * r.affair_weight[k] * (1.0 - x.honest).powi(2) }; }
+    let taken = takings(b, r);
+    for (x, v) in b.desks.iter_mut().zip(taken) { x.taken = v; }
     b.graft = b.desks.iter().map(|x| x.taken).sum();
     let cases = &co.society.prisons;
     let late = if cases.ready && cases.at("backlog") > 0.0 { (cases.backlog() / cases.at("backlog")).max(0.01).ln().clamp(-1.5, 1.5) } else { 0.0 };
