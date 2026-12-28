@@ -72,7 +72,7 @@ fn raw(c: &Country, p: &P, r: &PrisonRules, f: &FolkRules) -> [f64; 2] {
     for r in &c.regions { for b in &r.pop.ages[5..9] { for e in 0..3 { young[e] += b[e]; n += b[e]; } } }
     let schooled = ((young[1] + 2.0 * young[2]) / n.max(1e-9) / 1.35).clamp(0.0, 1.0);
     let education = 0.75 * schooled + 0.25 * (g("spend_education") / 0.055).clamp(0.0, 1.3) + c.institutions.effect("education");
-    let crime = 0.42 - 0.045 * rich + 0.9 * (c.econ.m.unemployment - 0.06) + 0.7 * (c.econ.m.gini - 0.32) + 0.8 * c.econ.m.shadow_share - 4.0 * (g("spend_police") - 0.015) - 0.12 * g("anticorruption") - 0.06 * g("police_powers") - r.severity * g("sentencing") - 0.06 * g("organized_crime_focus") - 2.0 * program(c, "anti_drug").0 + 0.05 * g("gun_rights") + 0.3 * damage + f.youth_crime * folk::young_men(c) + c.institutions.effect("crime");
+    let crime = 0.42 - 0.045 * rich + 0.9 * (c.econ.m.unemployment - 0.06) + 0.7 * (c.econ.m.gini - 0.32) + 0.8 * c.econ.m.shadow_share - 4.0 * (g("spend_police") - 0.015) - 0.12 * g("anticorruption") - 0.06 * g("police_powers") - r.severity * g("sentencing") - 0.06 * g("organized_crime_focus") + c.econ.x.shadow.turf - 2.0 * program(c, "anti_drug").0 + 0.05 * g("gun_rights") + 0.3 * damage + f.youth_crime * folk::young_men(c) + c.institutions.effect("crime");
     [education, crime]
 }
 pub fn anchor(c: &mut Country, p: &P, r: &PrisonRules, f: &FolkRules) {

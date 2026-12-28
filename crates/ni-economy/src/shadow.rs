@@ -49,7 +49,9 @@ pub fn init(st: &Stat, w: &mut World, ctx: &Ctx) {
     }
     for c in &mut w.countries {
         let border = c.policies[st.p.border_control];
+        let left = streets(st, ctx.data, c);
         let x = &mut c.econ.x;
+        x.shadow.left = left;
         x.enforcement0 = force(st, &c.policies);
         x.shadow.interdiction = 0.05 + 0.15 * border;
         let v: f64 = (0..st.ng).filter(|g| st.illegal[*g]).map(|g| x.dem[g] * (1.0 + x.shadow.markup[g]) + x.dem_ex[g]).sum::<f64>() * 6.0;
@@ -61,6 +63,11 @@ pub fn init(st: &Stat, w: &mut World, ctx: &Ctx) {
 pub fn markup(id: &str) -> f64 { match id { "opiates" | "cocaine" => 5.0, "cannabis" => 2.0, "synthetic_drugs" => 3.5, "contraband" => 0.6, "counterfeits" => 0.8, _ => 1.0 } }
 pub fn force(st: &Stat, p: &[f64]) -> f64 { 0.35 * p[st.p.drug_policy] + 0.35 * p[st.p.organized_crime_focus] + 0.15 * p[st.p.border_control] + 0.15 * p[st.p.anticorruption] + 6.0 * p[st.p.spend_police] }
 
+pub fn streets(st: &Stat, d: &GameData, c: &Country) -> Vec<f64> {
+    let r = trade_rules(d);
+    (0..st.ng).map(|g| if st.illegal[g] { r.street(dealing(c, d, &d.goods[g].id), if g == st.id.cannabis { c.policies[st.p.excise_alcohol_tobacco] } else { 0.0 }) } else { 0.0 }).collect()
+}
+
 pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     let id = c.id;
     let p = |k: usize| c.policies[k];
@@ -71,6 +78,7 @@ pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     let push = force(st, &c.policies);
     let trust = c.society.trust;
     let law = crate::laws::read(st, d, c, out.date);
+    let left = streets(st, d, c);
     let hidden = c.econ.x.shadow.banned / (c.econ.m.gdp / 12.0).max(1e-9);
     let Country { regions, econ, .. } = c;
     let Econ { ledger, gov, x, m, .. } = econ;
@@ -78,10 +86,17 @@ pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     let Some(crime) = x.crime else { return };
     if x.sales_ref.is_empty() { return; }
     if x.tax_wage_base <= 0.0 { x.tax_wage_base = tax; x.trust0 = trust; x.audit0 = small_audit; }
+    if x.shadow.left.len() != st.ng { x.shadow.left = left; } else { for (v, to) in x.shadow.left.iter_mut().zip(left) { let r = trade_rules(d); *v = if to >= 1.0 { 1.0 } else if *v >= 1.0 { to + (1.0 - to) * r.street_first } else { *v + (to - *v) / r.street_months }; } }
     let press = x.enforcement0 - push;
     if x.shadow.organized0 <= 0.0 { x.shadow.organized0 = x.shadow.organized.max(0.02); }
-    let gangs = (x.shadow.organized0 * (1.0 + 1.5 * press + 1.2 * (m.unemployment - x.u_base).clamp(-0.1, 0.25)) + 0.4 * (x.shadow.undeclared - x.shadow.undeclared0) + 0.8 * x.shadow.banned / (m.gdp / 12.0).max(1e-9)).clamp(0.01, 1.0);
+    let rules = trade_rules(d);
+    let now = x.shadow.revenue / (m.gdp / 12.0).max(1e-9);
+    if x.shadow.earned[1] <= 0.0 { x.shadow.earned = [now; 2]; }
+    x.shadow.earned[0] += (now - x.shadow.earned[0]) / rules.living_months;
+    let living = (x.shadow.earned[0] / x.shadow.earned[1].max(1e-9) - 1.0).clamp(rules.living_bound[0], rules.living_bound[1]);
+    let gangs = (x.shadow.organized0 * (1.0 + 1.5 * press + 1.2 * (m.unemployment - x.u_base).clamp(-0.1, 0.25) + rules.living * living) + 0.4 * (x.shadow.undeclared - x.shadow.undeclared0)).clamp(0.01, 1.0);
     x.shadow.organized += (gangs - x.shadow.organized) / 48.0;
+    x.shadow.turf = rules.turf * (x.shadow.organized - x.shadow.organized0);
     let lighter = tax - x.tax_wage_base;
     let to = (x.shadow.undeclared0 + lighter * if lighter < 0.0 { 1.6 * x.shadow.undeclared0 } else { 0.6 } - 0.2 * (small_audit - x.audit0) - 0.25 * (trust - x.trust0) - 0.12 * c.policies[st.p.digital_currency] + 0.6 * (m.unemployment - x.u_natural).clamp(-0.05, 0.2) + law.undeclared + 2.0 * hidden).clamp(0.01, 0.75);
     x.shadow.undeclared += (to - x.shadow.undeclared) * if to < x.shadow.undeclared { 0.012 } else { 0.03 };
@@ -163,6 +178,14 @@ fn gangs(st: &Stat, w: &mut World) {
         gang.heat += ((0.7 * push * (0.5 + gang.power) - 0.3 * (bribe / cash.max(1e-9) * 10.0).min(1.0)).clamp(0.0, 1.0) - gang.heat) * 0.05;
         let to = (0.35 * rel.sqrt() * (1.3 - 0.8 * gang.heat)).clamp(0.01, 1.0);
         gang.power += (to - gang.power) * 0.02;
+        let (e, s) = (&w.countries[gang.home.i()].econ, &w.countries[gang.home.i()].econ.x.shadow);
+        let worth = |g: usize| if st.illegal[g] { e.x.dem[g] * e.price[g] * (1.0 + s.markup[g]) * s.street(g, 1.0) } else { s.black_market.get(g).copied().unwrap_or(0.0) * e.price[g] * crate::week::STREET };
+        gang.goods.retain(|g| if st.illegal[g.i()] { s.street(g.i(), 1.0) > 0.5 } else { worth(g.i()) > 0.0 });
+        if gang.goods.len() < 4 {
+            let least = gang.goods.iter().map(|g| worth(g.i())).fold(f64::INFINITY, f64::min);
+            let best = (0..st.ng).filter(|g| !gang.goods.iter().any(|x| x.i() == *g) && worth(*g) > 0.0).max_by(|a, b| worth(*a).total_cmp(&worth(*b)).then(b.cmp(a)));
+            if let Some(g) = best && (gang.goods.is_empty() || !st.illegal[g] && worth(g) > least) { gang.goods.push(GoodId(g as u16)); }
+        }
         for (c, p) in &mut gang.presence { let push = force(st, &w.countries[c.i()].policies) - w.countries[c.i()].econ.x.enforcement0; *p = (*p * (1.0 - 0.02 * push.clamp(-1.0, 1.0))).clamp(0.01, 0.9); }
         if gang.fronts.len() < 3 && cash > 0.0 {
             let c = &w.countries[gang.home.i()];

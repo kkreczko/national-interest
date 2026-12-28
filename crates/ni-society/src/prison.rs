@@ -44,8 +44,8 @@ fn young(c: &Country, r: &PrisonRules) -> f64 {
     let (a, b, z) = (sum(15, 25), sum(25, 40), sum(40, 65));
     (r.again[0] * a + r.again[1] * b + r.again[2] * z) / (a + b + z).max(1e-9)
 }
-fn now_at(c: &Country, p: &P, r: &PrisonRules) -> [(&'static str, f64); 6] {
-    [("crime", c.society.crime.max(r.crime_bound[0])), ("solved", solved(c, p, r)), ("harsh", p.get(c, "sentencing")), ("jobless", c.econ.m.unemployment), ("young", young(c, r)), ("drug_law", p.get(c, "drug_policy"))]
+fn now_at(c: &Country, d: &GameData, p: &P, r: &PrisonRules) -> [(&'static str, f64); 6] {
+    [("crime", c.society.crime.max(r.crime_bound[0])), ("solved", solved(c, p, r)), ("harsh", p.get(c, "sentencing")), ("jobless", c.econ.m.unemployment), ("young", young(c, r)), ("drug_law", p.get(c, "drug_policy") * trade_rules(d).cases(c, d, r.possession))]
 }
 
 fn init(c: &mut Country, d: &GameData, p: &P, now: Date, luck: f64) {
@@ -70,7 +70,7 @@ fn init(c: &mut Country, d: &GameData, p: &P, now: Date, luck: f64) {
     }
     x.loose = x.out.iter().sum();
     x.held[POLITICAL] = repression(c, p, r);
-    x.start = now_at(c, p, r).into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+    x.start = now_at(c, d, p, r).into_iter().map(|(k, v)| (k.to_string(), v)).collect();
     for k in ["women", "young", "foreign", "short", "work", "judges"] { x.start.insert(format!("made.{k}"), f.at(k)); }
     for (k, v) in [("total", x.total()), ("dangerous", x.dangerous(r)), ("crowd", crowd), ("room", x.room), ("entered", entered), ("loose", x.loose), ("money", p.get(c, "spend_police")), ("term", x.term0.iter().sum()), ("crew", x.crew), ("backlog", x.queue), ("stay", x.stay)] { x.start.insert(k.into(), v); }
     let cost = x.cost(r);
@@ -124,7 +124,7 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> 
     let mut out = vec![];
     let r = prison_rules(ctx.data);
     if !c.society.prisons.ready { let luck = ctx.rng("society.prison", c.id.0 as u64).f(); init(c, ctx.data, p, now, luck); return out; }
-    let state = now_at(c, p, r);
+    let state = now_at(c, ctx.data, p, r);
     let tempt = temptation(c, r);
     let goal = repression(c, p, r);
     let harsh = p.get(c, "sentencing");

@@ -380,8 +380,11 @@ impl Ear<'_> {
         if compared && self.matter(&cl.ws, "ban").is_none() && self.matter(&cl.ws, "limit").is_some() { return None; }
         let hard = if cl.is(HARDBAN) || allow { 9 } else { 0 };
         if cl.is("depenaliz|dekryminal|decriminal") && (cl.is("narkotyk|drugs$") || self.good(&cl.ws).is_some_and(|g| crate::reform::ILLICIT.contains(&g.1.as_str()))) {
-            let now = self.co().policy(self.data.find_policy("drug_policy")?);
-            return Some((30, vec![LawOp::SetPolicy { policy: "drug_policy".into(), value: now * (1.0 - prison_rules(self.data).possession) }]));
+            let goods: Vec<String> = match self.good(&cl.ws) { Some((_, g)) if crate::reform::ILLICIT.contains(&g.as_str()) && !cl.is("narkotyk|drugs$") => vec![g], _ => DRUGS.iter().map(|g| g.to_string()).collect() };
+            return Some((30, goods.into_iter().map(|g| LawOp::Ban { subject: g, label: String::new(), on: true, penalty: Penalty::Spared, enforcement: 0.5, months: 0 }).collect()));
+        }
+        if !cl.is(REMOVE) && cl.is("lecznicz|medyczn|medical|medicin|recept|prescri") && let Some((n, g)) = self.good(&cl.ws).filter(|g| DRUGS.contains(&g.1.as_str())) {
+            return Some((n + 25, vec![LawOp::Ban { subject: g, label: String::new(), on: true, penalty: Penalty::Prescribed, enforcement: 0.5, months: 0 }]));
         }
         if cl.is("narkotyk|drugs$") && !cl.is("heroin|kokain|cocaine|marihuan|marijuana|cannabis") { return Some((14, ["opiates", "cocaine", "synthetic_drugs"].map(|g| make(g.into(), String::new())).to_vec())); }
         match (self.matter(&cl.ws, "ban"), self.good(&cl.ws)) {

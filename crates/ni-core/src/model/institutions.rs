@@ -17,8 +17,8 @@ kinds!(Provider { State = "state", Local = "local", Firms = "firms", Nonprofit =
 kinds!(Funding { Taxes = "taxes", Contributions = "contributions", Insurance = "insurance", Pocket = "pocket" });
 kinds!(Access { All = "all", Citizens = "citizens", Insured = "insured", Workers = "workers", Poor = "poor" });
 kinds!(Rule { Normal = "normal", Open = "open", Licensed = "licensed", Monopoly = "monopoly", State = "state", Private = "private", Closed = "closed" });
-kinds!(Penalty { Fine = "fine", Warning = "warning", License = "license", Prison = "prison", Death = "death" });
-impl Penalty { pub fn weight(self) -> f64 { match self { Penalty::Warning => 0.1, Penalty::Fine => 0.35, Penalty::License => 0.45, Penalty::Prison => 0.75, Penalty::Death => 1.0 } } }
+kinds!(Penalty { Fine = "fine", Warning = "warning", License = "license", Prison = "prison", Death = "death", Spared = "spared", Prescribed = "prescribed" });
+impl Penalty { pub fn weight(self) -> f64 { match self { Penalty::Warning => 0.1, Penalty::Fine => 0.35, Penalty::License => 0.45, Penalty::Prison => 0.75, Penalty::Death => 1.0, Penalty::Spared => 0.05, Penalty::Prescribed => 0.1 } } }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Setup { pub provider: Provider, pub funding: Funding, pub access: Access, pub scope: f64 }

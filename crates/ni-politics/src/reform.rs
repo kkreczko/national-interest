@@ -145,6 +145,10 @@ pub fn brick(c: &Country, data: &GameData, x: &Crowd, op: &LawOp, age: Option<i3
     let honest = data.find_policy("anticorruption").map_or(0.5, |p| c.policy(p));
     let guess = if age.is_none() { 1.0 } else { 0.0 };
     match op {
+        LawOp::Ban { subject, on: true, penalty: penalty @ (Penalty::Spared | Penalty::Prescribed), .. } if ILLICIT.contains(&subject.as_str()) => {
+            let mild = if *penalty == Penalty::Spared { 0.3 } else { 0.5 } * if subject == "cannabis" { 0.3 } else { 1.0 };
+            for k in 0..10 { out.mood[k] = 0.05 * mild * [-0.7, -1.2, -0.6, -0.5, 0.1, -0.5, -0.3, 0.7, -1.6, 0.2][k] * fade(age); }
+        }
         LawOp::Ban { subject, on: true, penalty, enforcement, months, .. } => {
             let (g, up, old) = (grip(c, *enforcement, *penalty), ramp(*months, age), fade(age));
             if let Some(good) = data.find_good(subject) {
@@ -179,9 +183,9 @@ pub fn brick(c: &Country, data: &GameData, x: &Crowd, op: &LawOp, age: Option<i3
                 if penalty.weight() > 0.7 && m.demand > 0.15 { out.add("trust", -0.02 * penalty.weight()); }
             }
         }
-        LawOp::Ban { subject, on: false, .. } | LawOp::GoodLegality { good: subject, legal: true } if ILLICIT.contains(&subject.as_str()) => {
+        LawOp::Ban { subject, on: false, .. } | LawOp::GoodLegality { good: subject, legal: true } if ILLICIT.contains(&subject.as_str()) && !(subject == "cannabis" && data.find_policy("cannabis_legal").is_some_and(|p| c.policy(p) > 0.5)) => {
             let hard = if subject == "cannabis" { 0.3 } else { 1.0 };
-            out.add("health", -0.022 * hard);
+            out.add("health", -0.022 * if subject == "cannabis" { trade_rules(data).harm } else { 1.0 });
             out.add("crime", -0.02 * craving(subject));
             out.add("corruption", -0.012);
             for k in 0..10 { out.mood[k] = 0.05 * hard * [-0.7, -1.2, -0.6, -0.5, 0.1, -0.5, -0.3, 0.7, -1.6, 0.2][k] * fade(age); }
