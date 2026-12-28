@@ -937,6 +937,25 @@ The lap ran on the same tree less one commit of documentation. The figures are t
 - **Clubs of chambers and the pace of questions to models** (branch `minds2-draft`). A club is asked for its line (for, against, a free vote) before a vote that is close, constitutional or large, and the line works in committee and both chambers; questions are asked up to two months ahead and a month waits for them no longer than the player allows; late answers are kept and carried out; a provider's limit of questions at once is followed; small states can have a cheaper provider or the rules; the pace follows importance; the settings of models are a draft with apply and discard that shows cost and time first. With models off the game is unchanged (fingerprints of 24 months on seeds 1 and 2). Seconds a turn at full reach on seed 7, scripted answers of 6 s, a loaded machine: 3.0 against 91.7; at the reach of the powers 2.7 against 35.5. **The price:** turns no longer wait, so at full reach 159 decisions came from a model and 417 were left to the rules, where waiting gave 617 and 380; a visible choice of how long a turn waits and a monthly count of answers that arrived are the next stage. Clubs with a real small model: 153 answers, all usable, 144 the same line as the rules; 30 lapsed because the committee changed the bill first. The set-up of one existing test changed (an older save is played four months at the reach of the powers so that every kind of question can occur; its demand is unchanged).
 - Found by playing Sweden, already mended on the client's branch and not yet on `main`: the report tab of the cabinet stops drawing in a month in which a field has a deed or a protest (`reins.gd` reads a field the server does not send).
 
+## A new look for the client and new faces (asked for on 28.12.2026)
+
+The owner's verdict on the client as it stands: the interface looks generic and cheap, a yellow cast lies over everything, and the faces of persons look poor. This replaces the standing decision "a stylised serious strategy (parchment, brass, navy), faces as caricatures" of `docs/HANDOVER.md`: the kind of game is unchanged, the look is open again.
+
+What the coordinator sees on the screens of 28.12.2026 (`tools/shots.sh`, 1920x1080 and 5120x1440):
+
+- **The cast.** Every sheet is a speckled beige (`Look.SHEET` d4d0bc, `CARD` c7c2ac, the textures under `client/assets/ui`), the text on it a brown-grey, and the map multiplies a paper grain and a warm tone over land and sea, so that the political colours turn to olive and mustard and nothing on the screen is white or neutral. The eye reads one yellow-brown filter over the whole picture.
+- **The ornament.** Small capitals in a display serif for every heading and every tab, engraved corners on dialogs, brass rules: the common dress of a "historical strategy", carrying no information and making dense panels harder to scan. Tabs wrap to three lines.
+- **Hierarchy.** Figures, labels and explanations have nearly the same weight and colour; bars are thin and low in contrast; the red of the one primary button is also the colour of bad news.
+- **The faces.** Rendered heads with a posterised shading that breaks into blotches on skin and beards, hard outlines only in places, flat lighting, eyes that do not look anywhere. At the 40 pixels the inbox shows them they are smudges; at full size they are uncanny.
+
+How it is to be done:
+
+1. **Three directions shown as real screens, the owner chooses.** The same three views (a panel beside the map, a matter from the inbox, a talk with a person) rendered in each direction at 1920x1080 and 5120x1440 in both languages, through a development switch of the theme and never by mock-up. Every direction: a neutral white point, the map in its true colours without any grain or tone laid over it, body text at a contrast of at least 7:1, one typeface for reading and at most one for titles, ornament only where it carries meaning, bad news and the primary action in different colours.
+2. **Three treatments of the faces on the same twelve heads**, each shown at 40, 96 and 320 pixels: the present renders relit and shaded smoothly; a drawn line with flat colour made from the same heads; a small medallion or silhouette with the post's insignia where the size is under 64 pixels. Made by the project's own tools (`tools/portraits`), from the same models, so that the 2,280 faces can be made again; nothing taken from elsewhere.
+3. **The chosen direction goes through the whole client**: the theme in `client/core/look.gd`, the textures, the map's shading, the charts, the dev scenes of screen, cards and sound clean at the three widths, and the screenshots of the README made again.
+
+Until the choice, new tabs are built in the present look and are not polished.
+
 ## What a full political simulation still lacks (Fable's proposals of 25.12.2026, to be confirmed by the audit)
 
 - National referendums on laws, the constitution and membership of blocs; today only territory can be put to a vote.
