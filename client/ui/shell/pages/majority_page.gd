@@ -127,7 +127,8 @@ static func _votes(p: PanelBase, g: Dictionary) -> void:
 		p.add(Kit.row([Kit.term(Kit.t("ui.majority.rival"), "censure", 15, Look.TEXT_DIM), Kit.flow(g.rival.map(func(x: Dictionary) -> Control: return _party(x)), 12)], 12))
 	for v in n.voters:
 		var asked: bool = Game.can_act() and g.bench != null and int(v.party.id) != int(g.bench.id)
-		if v.get("governing", false) and v.side > 0 or not v.get("governing", false) and v.side < 0 and not asked:
+		var backing: bool = v.get("backing") != null
+		if not backing and (v.get("governing", false) and v.side > 0 or not v.get("governing", false) and v.side < 0 and not asked):
 			continue
 		var topic := "censure/" + str(int(v.party.id))
 		var word := Kit.t("ui.majority.side_" + ("against" if v.side < 0 else ("for" if v.side > 0 else "away")))
@@ -136,3 +137,5 @@ static func _votes(p: PanelBase, g: Dictionary) -> void:
 		if asked:
 			line.add_child(Panels.act("politics.accord", {"party": str(v.party.ref)}, Kit.t("ui.majority.accord")))
 		p.add(line)
+		if backing:
+			p.add(Cards.attach(Kit.dim(Kit.t("ui.majority.backing_ends" if v.backing.notice != null else "ui.majority.backing", {"open": int(v.backing.open), "kept": int(v.backing.kept), "broken": int(v.backing.broken)}), 14), "pledge"))
