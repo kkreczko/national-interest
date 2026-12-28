@@ -202,7 +202,7 @@ fn weigh(b: &Burden, addiction: f64, germs: [f64; 2]) -> Vec<[f64; 10]> {
         for (i, x) in habits(b, c).iter().enumerate() { w[i] = shared([SMOKE, DRINK, WEIGHT, AIR][i][c], sizes[i], WORLD[i], *x).ln(); }
         w[4] = POOR[c] * b.now[4].ln();
         w[5] = b.care[c] + rest.ln();
-        w[7] = match c { 5 => b.now[7].ln(), 0 => 0.06 * b.now[7].ln(), 6 => 0.45 * addiction.max(0.05).ln(), 7 => 0.25 * b.now[7].ln() + 0.8 * (b.at("crime_now") - b.at("crime")) + 1.5 * (b.at("damage_now") - b.at("damage")).max(0.0), _ => 0.0 };
+        w[7] = match c { 5 => b.now[7].ln(), 0 => 0.06 * b.now[7].ln(), 6 => 0.45 * addiction.max(0.05).ln(), 7 => 0.25 * b.now[7].ln() + 0.8 * (b.at("crime_now") - b.at("crime")) + 1.5 * (b.at("damage_now") - b.at("damage")).max(0.0) + b.at("road"), _ => 0.0 };
         w[8] = match c { 7 => 0.25 * b.now[8].ln(), 0 => 0.05 * b.now[8].ln(), _ => 0.0 };
         w[9] = match c { 4 => { let part = (germs[0] / b.at("infect").max(1e-6)).clamp(0.0, 0.8); let rest = w[..9].iter().sum::<f64>().clamp(-2.3, 2.3).exp(); 0.5 * b.now[9].ln() + (1.0 - part + part * germs[1] / germs[0].max(1e-9) / rest).max(0.05).ln() } 8 | 1 => 0.08 * b.now[9].ln(), _ => 0.0 };
         w

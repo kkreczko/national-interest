@@ -7605,5 +7605,21 @@
    "policy:public_wages",
    "action:society.health_care"
   ]
+ },
+ "road_deaths": {
+  "kind": "metric",
+  "unit": "number1",
+  "good": -1,
+  "panel": "society",
+  "tab": "hospitals",
+  "affects": [
+   "avoidable_deaths"
+  ],
+  "levers": [
+   "policy:speed_limits",
+   "policy:drink_driving",
+   "policy:road_policing",
+   "policy:vehicle_standards"
+  ]
  }
 }

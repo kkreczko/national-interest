@@ -16,6 +16,7 @@ mod ills;
 pub mod pact;
 pub mod plague;
 pub mod prison;
+pub mod roads;
 pub mod amnesty;
 pub mod remedy;
 pub mod scourge;
@@ -30,7 +31,7 @@ use ni_core::{prelude::*, rayon::prelude::*};
 pub struct SocietySystem;
 
 pub(crate) struct P { ix: std::collections::BTreeMap<&'static str, PolicyId> }
-const USED: [&str; 46] = ["spend_education", "spend_health", "spend_police", "spend_housing", "spend_culture", "tuition_fees", "education_compulsory", "engineering_focus", "vocational_focus", "private_healthcare", "public_health", "retirement_age", "pension_level",
+const USED: [&str; 50] = ["speed_limits", "drink_driving", "road_policing", "vehicle_standards", "spend_education", "spend_health", "spend_police", "spend_housing", "spend_culture", "tuition_fees", "education_compulsory", "engineering_focus", "vocational_focus", "private_healthcare", "public_health", "retirement_age", "pension_level",
     "unemployment_benefit", "child_benefit", "social_assistance", "minimum_wage", "press_freedom", "state_media", "propaganda", "assembly_rights", "surveillance", "internet_control", "police_powers", "sentencing", "drug_policy", "organized_crime_focus", "anticorruption",
     "immigration", "integration_programs", "border_control", "gender_equality", "abortion_access", "union_rights", "gun_rights", "alcohol_control", "environment_regulation", "judicial_independence", "conscription", "working_week", "same_sex_rights", "religion_state", "minority_rights", "spend_intelligence", "public_wages", "party_restrictions"];
 impl P {
@@ -102,6 +103,7 @@ impl System for SocietySystem {
             let mut out = faith::month(c, ctx, &p, now, at_war[i], sway.all(Feel::Tension));
             out.extend(scourge::month(c, ctx, &around, now, gifts[i], &ended));
             let germs = scourge::germs(c);
+            out.extend(roads::month(c, ctx, &p, now));
             out.extend(hospital::month(c, ctx, &p, now, sky));
             out.extend(ills::month(c, ctx, &p, now, at_war[i], germs, sky, &help[i]));
             out.extend(prison::month(c, ctx, &p, now));
@@ -146,7 +148,7 @@ impl System for SocietySystem {
         all.extend(refuge::candidates(w, ctx, actor));
         all
     }
-    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { amnesty::card(w, ctx.data, ask).or_else(|| hospital::card(w, ctx.data, ask)).or_else(|| card::card(w, ctx, ask)).or_else(|| figures::card(w, ctx, ask)) }
+    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { amnesty::card(w, ctx.data, ask).or_else(|| hospital::card(w, ctx.data, ask)).or_else(|| roads::card(w, ask)).or_else(|| card::card(w, ctx, ask)).or_else(|| figures::card(w, ctx, ask)) }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { opinion::exposure(w, ctx, actor, ops) }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
         let c = params["country"].as_str().and_then(|k| ctx.data.find_country(k)).or_else(|| params["country"].as_u64().filter(|i| (*i as usize) < w.countries.len()).map(|i| CountryId(i as u16))).or(v.country);
@@ -156,10 +158,11 @@ impl System for SocietySystem {
             ("faith", Some(c)) => Ok(faith::overview(w, ctx, w.country(c), v)),
             ("health", Some(c)) => Ok(plague::overview(w, ctx, w.country(c), v)),
             ("generations", Some(c)) => Ok(cohorts::overview(w, ctx, w.country(c))),
+            ("roads", Some(c)) => Ok(roads::view(w.country(c))),
             ("hospitals", Some(c)) => Ok(hospital::view(w, ctx.data, w.country(c))),
             ("prisons", Some(c)) => Ok(amnesty::view(w, ctx.data, w.country(c))),
             ("refuge", Some(c)) => Ok(refuge::overview(w, ctx, w.country(c))),
-            ("overview" | "population" | "faith" | "health" | "generations" | "prisons" | "hospitals" | "refuge", None) => Err("choose a country".into()),
+            ("overview" | "population" | "faith" | "health" | "generations" | "prisons" | "hospitals" | "roads" | "refuge", None) => Err("choose a country".into()),
             _ => return None,
         })
     }

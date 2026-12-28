@@ -224,6 +224,9 @@ Events: `hunger.shortage|famine|over`, `disease.measles|cholera|over|free|eradic
 Cards: `life_expectancy, healthy_life, death_cause.<cause>, health_risk.<risk>, mental_illness, suicides, hunger, medics, unfit, health_tool.<tool>, known_disease.<disease>, pathogen/<id>, pathogen_knowledge, vaccine_share, health_accord`.
 God mode, group "Diseases": `god.outbreak {disease, share}`, `god.eradicate {disease}`, `god.health {years}`; `god.plague` also takes `season`, `immunity` (months) and `mutation`.
 
+### Roads (`society.roads {country}`)
+`null` in the first month. `rate` and `rate_start` (killed a year per 100,000), `killed` and `injured` (thousands a year), `share` (of deaths by injury at the start), `parts` (`risk`: traffic, speed, drink, safety, fleet, roads, walkers; `change` since the start, 0.1 is a tenth more risk).
+
 ### Hospitals (`society.hospitals {country}`)
 `null` until the health institution has been counted (the second month). People are in thousands, except staff, which is in persons.
 `beds`, `beds_per_1000`, `load` (patients per bed), `queue` (waiting for planned treatment), `wait` (weeks a typical person on the list has waited), `minutes` (to an ambulance), `avoidable`, `avoidable_per_100k` (deaths a year that care would have prevented), each with `*_start` where a comparison makes sense; `causes[{cause, dead, per_100k}]`, `staff[{kind: doctors|nurses, number, per_1000, per_1000_start, posts, vacant, new, left, came}]` (the last three a year), `gone_to[{country, people}]`, `pay`, `pay_expected` (1 = the start), `anger` (0–1), `strike` (share of staff out), `strikes`, `medicines` (share of the need that is bought), `private`, `idle` (work lost to waiting), `groups[{group, name, insured, pays, without, care}]`, `tools {training, pay}`, `regions[{id, name, beds, doctors, nurses (per 1000), load, wait, minutes, sent, taken, avoidable_per_100k, treated [urgent, planned], harmed}]`.

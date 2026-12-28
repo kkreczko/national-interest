@@ -45,7 +45,7 @@ fn young(c: &Country, r: &PrisonRules) -> f64 {
     (r.again[0] * a + r.again[1] * b + r.again[2] * z) / (a + b + z).max(1e-9)
 }
 fn now_at(c: &Country, p: &P, r: &PrisonRules) -> [(&'static str, f64); 6] {
-    [("crime", c.society.crime.max(r.crime_bound[0])), ("solved", solved(c, p, r)), ("harsh", p.get(c, "sentencing")), ("jobless", c.econ.m.unemployment), ("young", young(c, r)), ("drug_law", p.get(c, "drug_policy"))]
+    [("crime", c.society.crime.max(r.crime_bound[0])), ("solved", solved(c, p, r) * c.society.roads.detection()), ("harsh", p.get(c, "sentencing")), ("jobless", c.econ.m.unemployment), ("young", young(c, r)), ("drug_law", p.get(c, "drug_policy"))]
 }
 
 fn init(c: &mut Country, d: &GameData, p: &P, now: Date, luck: f64) {

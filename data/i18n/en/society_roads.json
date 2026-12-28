@@ -1,0 +1,18 @@
+{
+ "concept.policy.speed_limits.about": "How low the speed limits are and how heavy the fines. Drivers keep to them only as far as somebody checks.",
+ "concept.policy.drink_driving.about": "How low the alcohol limit for drivers is and what awaits those who break it.",
+ "concept.policy.road_policing.about": "How many police hours go to the roads. More checks save lives there but leave less time for solving crimes.",
+ "concept.policy.vehicle_standards.about": "Seat belts, helmets and regular inspections of vehicles.",
+ "concept.road_deaths": "road deaths",
+ "concept.road_deaths.about": "People killed on the roads in a year, per 100,000. It moves with traffic, speed, drink, the age of cars, the state of the roads and with what the rules and the police make of them.",
+ "card.road_injured": "seriously injured in a year",
+ "road_risk.traffic": "traffic",
+ "road_risk.speed": "speed",
+ "road_risk.drink": "drink",
+ "road_risk.safety": "belts, helmets and inspections",
+ "road_risk.fleet": "newer cars",
+ "road_risk.roads": "state of the roads",
+ "road_risk.walkers": "pedestrians and motorcycles in traffic",
+ "event.roads.crash.title": "Major road crash: {region}",
+ "event.roads.crash.body": "Killed: {dead}. Taken to hospital: {hurt}."
+}
