@@ -29,7 +29,10 @@ func build() -> void:
 		var p: Variant = _store.place(i)
 		if p != null:
 			frames.append([Vector2(p[0], p[1]), p[4], p[5], p[2], 0.0])
-			_lay(_store.country_name(i).to_upper(), "bold", p, 0.0, 1.25)
+			if Look.plain:
+				_lay(_store.country_name(i), "bold", _grown(_store.country_name(i), p), 0.0, Look.land.loose)
+			else:
+				_lay(_store.country_name(i).to_upper(), "bold", p, 0.0, 1.25)
 	for i in _store.regions.size():
 		var p: Variant = spots.regions[i].get(I18n.lang)
 		if p != null:
@@ -56,6 +59,11 @@ func build() -> void:
 
 func _line(text: String, at: Vector2, size: float) -> void:
 	_lay(text, "italic", [at.x, at.y, 0.0, 0.12, size, _natural(text, "italic") * size + size * 0.16 * text.length()], 3.0, 0.3)
+
+func _grown(text: String, p: Array) -> Array:
+	var q := p.duplicate()
+	q[4] = minf(p[4] * Look.land.swell, p[5] * 0.96 / maxf(_natural(text, "bold"), 0.1))
+	return q
 
 func _natural(text: String, face: String) -> float:
 	var g: Dictionary = _sheet.faces[face]

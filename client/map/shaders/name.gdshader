@@ -8,6 +8,8 @@ uniform float hush = 1.0;
 uniform vec3 ink : source_color;
 uniform vec3 paper : source_color;
 uniform vec3 deep : source_color;
+uniform bool plain = false;
+uniform float map_halo = 0.0;
 
 varying flat float kind;
 varying float show;
@@ -39,8 +41,9 @@ void fragment() {
 	float body = smoothstep(-w, w, d);
 	float halo = smoothstep(-0.42, 0.02, d);
 	halo *= halo * mix(0.42, 0.3, drawn) * (kind > 2.5 ? 0.0 : 1.0);
+	halo = plain ? halo * map_halo * 2.4 : halo;
 	vec3 c = kind > 2.5 ? mix(mix(deep, ink, 0.72), ink, drawn) : ink;
 	float a = max(body, halo);
 	ALBEDO = mix(paper, c, body / max(a, 0.001));
-	ALPHA = a * show;
+	ALPHA = plain && kind < 0.5 ? min(a * show * 1.16, 1.0) : a * show;
 }

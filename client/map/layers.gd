@@ -3,10 +3,6 @@ extends RefCounted
 signal updated
 
 const WIDTH := 1024
-const COOL := ["ece7d3", "c6d0b2", "8db49f", "519091", "2f667f", "1f3a56"]
-const HOT := ["ece7d3", "e6c98a", "d59349", "b9502f", "7a2327", "3f1220"]
-const WARM := ["2c5f8a", "7fb0c4", "dfe3cf", "e8c57a", "d2783f", "8c2a26"]
-const SPLIT := ["9c3322", "cf7f5c", "ead2b8", "e9e8df", "b4cad0", "6d9db3", "2c6184"]
 const REBELS := "5d3b73"
 const SPEC := {
 	"population": ["cool", "log", "number", 0.0],
@@ -215,12 +211,13 @@ func _colours() -> PackedColorArray:
 	if layer == "political" or values.size() < holder.size():
 		for i in holder.size():
 			var c := Color(_store.countries[_store.owner_of[i]][3] as String)
-			c.s *= 0.8
-			c.v = clampf(c.v * (0.97 + 0.06 * fposmod(i * 0.618, 1.0)), 0.0, 1.0)
+			if not Look.plain:
+				c.s *= 0.8
+				c.v = clampf(c.v * (0.97 + 0.06 * fposmod(i * 0.618, 1.0)), 0.0, 1.0)
 			out.append(c.srgb_to_linear())
 		return out
 	if layer == "war":
-		var ramp := PackedColorArray([Color("c98a72"), Color("dcd8c4"), Color("8fb1c2")])
+		var ramp := Look.colours(Looks.RAMPS, "war")
 		for i in holder.size():
 			out.append(blend(ramp, values[i] * 0.5 + 0.5).lerp(Color(REBELS), 0.85 * _rebels.get(i, 0.0)).srgb_to_linear())
 		var own := Game.mode() == "play"
@@ -270,9 +267,7 @@ func _format(kind: String, v: float) -> String:
 	return I18n.num(v, 0 if absf(v) >= 10.0 else 1)
 
 static func ramp_of(name: String) -> PackedColorArray:
-	var out := PackedColorArray()
-	for c: String in {"warm": WARM, "cool": COOL, "hot": HOT, "split": SPLIT, "split_back": SPLIT}[name]:
-		out.append(Color(c))
+	var out := Look.colours(Looks.RAMPS, name.trim_suffix("_back"))
 	if name == "split_back":
 		out.reverse()
 	return out
