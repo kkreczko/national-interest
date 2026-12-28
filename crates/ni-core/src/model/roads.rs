@@ -16,6 +16,7 @@ pub struct RoadRules {
     pub checks: f64,
     pub money: [f64; 2],
     pub honest: [f64; 2],
+    pub law: [f64; 2],
     pub slower: f64,
     pub speed_power: f64,
     pub drink: f64,

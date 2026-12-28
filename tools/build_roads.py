@@ -27,7 +27,7 @@ deaths, income = series("wb_road_deaths"), series("wb_income")
 states = [x["iso3"] for x in json.loads((ROOT / "data/world/countries.json").read_text())]
 starts, filled = {}, {}
 for year in STARTS:
-    known = {k: near(deaths[k], year) for k in states if deaths.get(k)}
+    known = {k: near(deaths[k], year) for k in states if deaths.get(k) and near(deaths[k], year) > 0}
     ranked = sorted((near(income[k], year), v) for k, v in known.items() if income.get(k))
     table = {}
     for k in states:
@@ -40,7 +40,7 @@ for year in STARTS:
         filled.setdefault(k, []).append(year)
     starts[str(year)] = table
 out = {
-    "sources": {"read": {"starts": "World Bank SH.STA.TRAF.P5, nearest year from 2000 to 2019; the states in filled take the median of the fifteen of nearest income"}},
+    "sources": {"read": {"starts": "World Bank SH.STA.TRAF.P5, nearest year from 2000 to 2019; the states in filled, without a record or with no death in that year, take the median of the fifteen of nearest income"}},
     "filled": filled,
     "starts": starts,
 }

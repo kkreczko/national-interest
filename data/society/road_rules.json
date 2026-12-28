@@ -7,7 +7,8 @@
 "checks": 1.5,
 "money": [0.01, 0.5],
 "honest": [0.6, 0.8],
-"slower": 0.25,
+"law": [0.5, 0.5],
+"slower": 0.114,
 "speed_power": 4.0,
 "drink": 0.35,
 "litres": 6.0,
@@ -35,7 +36,9 @@
 "traffic_long": "R. J. Smeed, Some statistical aspects of road safety research, 1949: deaths a head rise with the cube root of vehicles a head, over years; quoted from memory of the literature, not checked against the paper"
 },
 "fitted": {
-"renewal": "yearly fall of the risk by safer cars, belts and habits at an income of 12,000 dollars a head, and its rise with the logarithm of income: least squares on road deaths of the World Bank 2000 to 2019 after the other changes of the model, by tools/fit_roads.py"
+"renewal": "yearly fall of the risk by safer cars, belts and habits at an income of 12,000 dollars a head, and its rise with the logarithm of income: least squares on road deaths of the World Bank 2000 to 2019 after the other changes of the model, by tools/fit_roads.py",
+"slower": "how much the strictest limits, kept by all, lower mean speed: set by hand, with law, so that checks from 0.3 to 0.7 and rules from 0.5 to 0.7 take 27% of the deaths, as in France from 2001 to 2005 (8,162 to 5,318 killed, less a trend of 3.5% a year); the French numbers are from memory of the yearly reports",
+"law": "strength of a rule at its lowest level, added by the strictest"
 },
 "estimate": {
 "usual": "road deaths per 100,000 where the table has no state",
@@ -45,7 +48,6 @@
 "checks": "how fast the chance of being stopped grows with checks",
 "money": "police money as a share of output at which checks work as planned, exponent",
 "honest": "what checks are worth without a fight against corruption, and what that fight adds",
-"slower": "how much the strictest limits, kept by all, lower mean speed",
 "speed_power": "deaths against mean speed, the power model",
 "drink": "added risk from drink at the usual consumption",
 "litres": "litres of alcohol a head taken as usual",

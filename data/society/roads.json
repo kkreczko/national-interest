@@ -1,7 +1,7 @@
 {
  "sources": {
   "read": {
-   "starts": "World Bank SH.STA.TRAF.P5, nearest year from 2000 to 2019; the states in filled take the median of the fifteen of nearest income"
+   "starts": "World Bank SH.STA.TRAF.P5, nearest year from 2000 to 2019; the states in filled, without a record or with no death in that year, take the median of the fifteen of nearest income"
   }
  },
  "filled": {
@@ -20,6 +20,13 @@
    2027
   ],
   "LIE": [
+   2000,
+   2008,
+   2014,
+   2022,
+   2027
+  ],
+  "MCO": [
    2000,
    2008,
    2014,
@@ -51,6 +58,14 @@
    2000,
    2008,
    2014,
+   2022,
+   2027
+  ],
+  "ATG": [
+   2022,
+   2027
+  ],
+  "SMR": [
    2022,
    2027
   ]
@@ -165,7 +180,7 @@
    "LUX": 17.9,
    "LVA": 29.2,
    "MAR": 23.9,
-   "MCO": 0,
+   "MCO": 16.8,
    "MDA": 13.6,
    "MDG": 26.6,
    "MDV": 1.8,
@@ -364,7 +379,7 @@
    "LUX": 7.4,
    "LVA": 18.5,
    "MAR": 23.7,
-   "MCO": 0,
+   "MCO": 17.1,
    "MDA": 16.3,
    "MDG": 25.5,
    "MDV": 2.1,
@@ -563,7 +578,7 @@
    "LUX": 6.5,
    "LVA": 12.4,
    "MAR": 19.8,
-   "MCO": 0,
+   "MCO": 15.3,
    "MDA": 11.3,
    "MDG": 28.1,
    "MDV": 2.5,
@@ -661,7 +676,7 @@
    "ARE": 8.9,
    "ARG": 14.1,
    "ARM": 20,
-   "ATG": 0,
+   "ATG": 12.2,
    "AUS": 4.9,
    "AUT": 4.9,
    "AZE": 6.7,
@@ -762,7 +777,7 @@
    "LUX": 4.1,
    "LVA": 8.1,
    "MAR": 17,
-   "MCO": 0,
+   "MCO": 14.9,
    "MDA": 7.3,
    "MDG": 29.2,
    "MDV": 1.6,
@@ -811,7 +826,7 @@
    "SLB": 16.5,
    "SLE": 33,
    "SLV": 20.9,
-   "SMR": 0,
+   "SMR": 4.9,
    "SOM": 27.4,
    "SRB": 7.5,
    "SSD": 36.7,
@@ -860,7 +875,7 @@
    "ARE": 8.9,
    "ARG": 14.1,
    "ARM": 20,
-   "ATG": 0,
+   "ATG": 12.2,
    "AUS": 4.9,
    "AUT": 4.9,
    "AZE": 6.7,
@@ -961,7 +976,7 @@
    "LUX": 4.1,
    "LVA": 8.1,
    "MAR": 17,
-   "MCO": 0,
+   "MCO": 14.9,
    "MDA": 7.3,
    "MDG": 29.2,
    "MDV": 1.6,
@@ -1010,7 +1025,7 @@
    "SLB": 16.5,
    "SLE": 33,
    "SLV": 20.9,
-   "SMR": 0,
+   "SMR": 4.9,
    "SOM": 27.4,
    "SRB": 7.5,
    "SSD": 36.7,
