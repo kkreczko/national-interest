@@ -207,9 +207,20 @@ fn lever(s: &mut Sum, p: usize, old: &[f64], new: &[f64]) {
         for f in list.into_iter().take(8) { s.push(EntityRef::Firm(f), sign * dv * 0.6, 0.0, "why.foreign_capital"); }
         s.push(EntityRef::Industry(c.id, IndustryId(st.id.i_finance as u16)), sign * dv * 0.4, 0.0, "why.foreign_capital");
         s.push(EntityRef::Group(c.id, 6), sign * dv * 0.2, 0.0, "why.foreign_capital");
-    } else if p == q.minimum_wage || p == q.union_rights || p == q.labor_protection || p == q.working_week {
-        let k = if p == q.minimum_wage { 0.5 * dv } else if p == q.working_week { -dv / 40.0 * 0.5 } else { 0.06 * dv };
-        s.firms(|f| -k * f.pnl_avg.wages * 12.0 * if p == q.minimum_wage { d.industries[f.industry.i()].skills[0] } else { 0.6 }, "why.labor_cost");
+    } else if p == q.minimum_wage {
+        let more = crate::supply::bill(st, d, c, old[p], new[p]);
+        s.firms(|f| -more[f.industry.i()] * f.pnl_avg.wages * 12.0, "why.labor_cost");
+        let mut large = vec![0.0; st.ni];
+        for f in c.firms.iter().filter(|f| !f.bankrupt) { large[f.industry.i()] += f.pnl_avg.wages; }
+        let (mut paid, mut lost) = ([0.0; 10], [0.0; 10]);
+        for (i, k) in more.iter().enumerate().filter(|v| st.sec[v.0] != Sec::Illegal) {
+            let all = x.ind_avg[i].wages;
+            for g in 0..10 { paid[g] += 12.0 * k * all * st.pay_to[i][0][g]; lost[g] += 12.0 * k * (all - large[i]).max(0.0) * st.own_to[st.sec[i] as usize][g]; }
+        }
+        for g in 0..10 { s.group(g, paid[g], "why.wages"); s.group(g, -lost[g], "why.labor_cost"); }
+    } else if p == q.union_rights || p == q.labor_protection || p == q.working_week {
+        let k = if p == q.working_week { -dv / 40.0 * 0.5 } else { 0.06 * dv };
+        s.firms(|f| -k * f.pnl_avg.wages * 12.0 * 0.6, "why.labor_cost");
         s.group(6, -k * y * 0.02, "why.labor_cost");
     } else if p == q.subsidy_farming || p == q.subsidy_industry || p == q.subsidy_hightech || p == q.subsidy_renewables {
         let pick = |i: usize| if p == q.subsidy_farming { st.sec[i] == Sec::Agr } else if p == q.subsidy_renewables { i == st.id.power[3] } else if p == q.subsidy_hightech { d.industries[i].sector == "high" || d.industries[i].id == "software_ind" } else { matches!(d.industries[i].sector.as_str(), "heavy" | "light" | "mining") };

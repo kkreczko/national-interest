@@ -549,7 +549,7 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     }
 
     let u = m.unemployment;
-    if x.u_base <= 0.0 { x.u_base = x.u_natural.max(0.02); }
+    x.u_base = if x.u_base <= 0.0 { x.u_natural.max(0.02) } else { crate::supply::heal(d, x.u_base) };
     x.u_natural += ((0.35 * u + 0.65 * x.u_base).clamp(0.02, 0.5) - x.u_natural) / 60.0;
     let short = (x.u_natural - u - crate::own::slack(x)).clamp(-0.45, 0.05);
     let slack = if short < -0.06 { -0.06 + 0.5 * (short + 0.06) } else { short } * (1.0 + 2.0 * x.expected.clamp(0.0, 1.0));

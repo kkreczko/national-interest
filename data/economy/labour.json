@@ -1,6 +1,7 @@
 {
  "supply": {"gain": 0.25, "free": 0.1, "late": 0.25, "pace": 0.06},
  "floor": {"low": 0.75, "spread": 0.5, "spill": 0.4, "jobs": 0.17},
+ "usual": {"level": 0.064, "pace": 0.041},
  "sources": {
   "read": {
    "floor.spill": "Dube 2019, Impacts of minimum wages: review of the international evidence, paragraph 4.26: about 40% of the rise in wages after a higher minimum goes to people already paid above it",
@@ -8,6 +9,10 @@
   },
   "second_hand": {
    "supply.gain": "Chetty, Guren, Manoli and Weber 2012, elasticity of taking part in work to its gain after tax 0.25, seen in excerpts of the paper"
+  },
+  "fitted": {
+   "usual.pace": "part of the distance to the common level closed in a year, standard error 0.011: line of unemployment after ten years on unemployment now, three-year means, 1581 windows of 107 states with a million people, 1991-2019, national surveys, World Bank SL.UEM.TOTL.NE.ZS",
+   "usual.level": "level to which it returns, standard error 0.006: line of unemployment after ten years on unemployment now, three-year means, 1581 windows of 107 states with a million people, 1991-2019, national surveys, World Bank SL.UEM.TOTL.NE.ZS"
   },
   "estimate": {
    "supply.free": "how far money paid to everybody lowers the wish to work, for each average wage a head",
