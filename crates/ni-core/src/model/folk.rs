@@ -129,7 +129,7 @@ pub struct FolkRules {
     pub pace: Vec<f64>, pub spread: Vec<f64>, pub reach: f64, pub field: f64, pub finds: f64, pub habits: f64, pub fade: Vec<f64>, pub richer: f64,
     pub wish: [f64; 5], pub wish_faith: f64, pub floor: f64, pub least: f64, pub rearing: [f64; 4], pub planned_full: f64, pub planned_pace: f64, pub planned_care: f64, pub planned_abortion: f64,
     pub girls: [f64; 2], pub girls_money: f64, pub girls_equal: f64, pub girls_years: f64, pub girls_top: f64, pub later: Vec<[f64; 2]>, pub latest: f64, pub late_room: f64,
-    pub cash_child: f64, pub family_lasting: f64, pub family_early: f64, pub family_memory: f64, pub homes: f64, pub slump: f64, pub mood: f64, pub uprooted: f64, pub hunger: f64, pub birth_bound: [f64; 2], pub son_bound: [f64; 2], pub youth_crime: f64, pub fallen_women: f64,
+    pub cash_child: f64, pub family_lasting: f64, pub family_early: f64, pub family_memory: f64, pub homes: f64, pub slump: f64, pub slump_chosen: [f64; 2], pub mood: f64, pub uprooted: f64, pub hunger: f64, pub birth_bound: [f64; 2], pub son_bound: [f64; 2], pub youth_crime: f64, pub fallen_women: f64,
     pub kin_new: f64, pub kin_home: f64, pub kin_dead: f64, pub kin_years: f64, pub kin_own: f64, pub kin_crowd: f64, pub kin_least: f64, pub guests: BTreeMap<String, f64>, pub kin_bound: [f64; 2], pub kin_pull: f64,
     pub faith_leave: f64, pub wage_there: f64, pub wage_here: f64, pub wage_afford: [f64; 2], pub jobs_there: f64, pub jobs_here: f64, pub door: [f64; 2], pub guard: [f64; 2], pub change_bound: [f64; 2], pub leave_most: f64, pub flee_hunger: f64, pub flee_near: f64, pub movers: Vec<f64>, pub returners: Vec<f64>,
 }
