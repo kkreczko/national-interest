@@ -13,6 +13,7 @@ var _picked: Array = []
 var _picked_for := -1.0
 var _widths := {}
 var blocked: Array[Rect2] = []
+var _clear := Rect2()
 
 func setup(store: RefCounted, rig: Camera3D, names: Node) -> void:
 	_store = store
@@ -35,7 +36,8 @@ func reset() -> void:
 
 func step(dt: float, moved: bool) -> void:
 	_wait -= dt
-	if moved and _wait <= 0.0:
+	if (moved or _clear != Game.clear) and _wait <= 0.0:
+		_clear = Game.clear
 		_wait = 0.09
 		_choose()
 	var alive := false
@@ -78,6 +80,11 @@ func _choose() -> void:
 			var c := point(f[0])
 			var w: float = f[2] / f[1] * em * 0.5
 			var box := Vector2(absf(cos(f[3])) * w + absf(sin(f[3])) * em * 0.4, absf(sin(f[3])) * w + em * 0.4)
+			if Game.clear.has_area() and Look.land.has("most"):
+				var small := minf(1.0, Look.land.most * size.y / 900.0 / em) if f[4] == 0.0 else 1.0
+				box *= small
+				var room := Game.clear.grow(-12.0)
+				c = c.clamp(room.position + box, (room.end - box).max(room.position + box))
 			soft.append(Rect2(c - box, box * 2.0))
 	var count := 0
 	for i: int in _picked:
@@ -97,12 +104,17 @@ func _choose() -> void:
 		for pass_i in 2:
 			for k: int in ([old, 0, 1, 2, 3] if old >= 0 else [0, 1, 2, 3]):
 				var r := _box(at, w, fs, k, c)
+				if k == 2 and c[6] > 0 and Look.look == "d":
+					continue
 				if _free(r, _boxes) and (pass_i == 1 or _free(r, soft)):
 					best = k
 					break
 			if best >= 0 or (c[3] < 3.0e5 and c[6] == 0):
 				break
-		if best < 0:
+			if Look.look == "d":
+				best = _least(at, w, fs, c, soft)
+				break
+		if best < 0 or Game.clear.has_area() and not Game.clear.encloses(_box(at, w, fs, best, c)):
 			continue
 		_boxes.append(_box(at, w, fs, best, c).grow(2.0))
 		if _shown.has(i):
@@ -113,6 +125,21 @@ func _choose() -> void:
 		count += 1
 		if count > 80 * _rig.breadth():
 			break
+
+func _least(at: Vector2, w: float, fs: int, c: Array, soft: Array[Rect2]) -> int:
+	var best := -1
+	var low := INF
+	for k: int in ([0, 1, 3] if c[6] > 0 else [0, 1, 2, 3]):
+		var r := _box(at, w, fs, k, c)
+		if not _free(r, _boxes):
+			continue
+		var over := 0.0
+		for b in soft:
+			over += b.intersection(r).get_area()
+		if over < low:
+			low = over
+			best = k
+	return best
 
 func _wide(i: int, c: Array, fs: int) -> float:
 	var key := i * 64 + fs
@@ -168,5 +195,5 @@ func _draw() -> void:
 				draw_circle(at, d + 3.2, Color(Look.INK, a), false, 1.3, true)
 				draw_circle(at, d * 0.45, Color(Look.PAPER, a), true, -1.0, true)
 		var base := Vector2(r.position.x, r.position.y + fs * 0.82).round()
-		draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(Look.PAPER, a * 0.82))
+		draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3 if Look.look == "d" else 6, Color(Look.PAPER, a * 0.82))
 		draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(Look.INK, a))

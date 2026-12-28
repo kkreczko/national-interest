@@ -214,7 +214,7 @@ func _colours() -> PackedColorArray:
 			if not Look.plain:
 				c.s *= 0.8
 				c.v = clampf(c.v * (0.97 + 0.06 * fposmod(i * 0.618, 1.0)), 0.0, 1.0)
-			out.append(c.srgb_to_linear())
+			out.append(Look.calm(c).srgb_to_linear())
 		return out
 	if layer == "war":
 		var ramp := Look.colours(Looks.RAMPS, "war")

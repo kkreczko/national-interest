@@ -53,6 +53,7 @@ var _dragged := false
 var _half := false
 var _loading := false
 var _drawing := 0
+var _window := Vector4.ZERO
 
 func _init() -> void:
 	add_to_group("map")
@@ -180,6 +181,7 @@ func _process(dt: float) -> void:
 	rig.step(minf(dt, 0.1))
 	layers.step(dt)
 	var moved := rig.changed
+	_look_through()
 	if moved:
 		_track()
 	var over := get_viewport().gui_get_hovered_control()
@@ -188,6 +190,13 @@ func _process(dt: float) -> void:
 	captions.step(dt, moved)
 	markers.step(dt, moved)
 	war.step(dt, moved)
+
+func _look_through() -> void:
+	var k := get_viewport().get_final_transform().get_scale()
+	var now := Vector4(Game.clear.position.x * k.x, Game.clear.position.y * k.y, Game.clear.end.x * k.x, Game.clear.end.y * k.y)
+	if now != _window:
+		_window = now
+		shade.put("window", now)
 
 func _track() -> void:
 	var span := rig.span
