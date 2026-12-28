@@ -230,6 +230,13 @@ fn money_from_a_sale_adds_its_own_worth_to_the_price_and_no_more() {
 #[test]
 fn a_sale_abroad_brings_home_no_more_than_the_country_can_take_in() {
     let mut e = engine();
+    let homes: Vec<FirmId> = e.world.countries.iter().filter(|c| c.alive() && c.market.list.is_empty()).filter_map(|c| c.firms.iter().find(|f| !f.bankrupt && f.ownership == Ownership::Private).map(|f| f.id)).collect();
+    let mut next = homes.iter().cycle();
+    for c in e.world.countries.iter_mut().filter(|c| !c.market.list.is_empty()) {
+        for f in c.firms.iter_mut().filter(|f| f.ownership == Ownership::Foreign) {
+            for o in &mut f.owners { if let EntityRef::Firm(p) = &mut o.0 { *p = *next.next().unwrap(); } }
+        }
+    }
     let mut worst = (0.0, String::new());
     for _ in 0..18 {
         let was: Vec<f64> = e.world.countries.iter().map(|c| c.market.abroad[2]).collect();

@@ -410,12 +410,15 @@ pub fn init(w: &mut World, ctx: &Ctx) {
 }
 
 fn parents(w: &mut World, ctx: &Ctx) {
+    let worth: Vec<f64> = ctx.data.industries.iter().map(|i| i.outputs.iter().map(|o| o.1).sum()).collect();
     let pool: Vec<(FirmId, IndustryId, f64)> = w.countries.iter().flat_map(|c| { let g = c.econ.m.gdp; let k = ctx.data.countries[c.id.i()].ind("reg_quality"); c.firms.iter().filter(|f| matches!(f.ownership, Ownership::Listed | Ownership::Private)).map(move |f| (f.id, f.industry, g.sqrt() * k * f.workers.max(0.01).sqrt())) }).collect();
+    let size: std::collections::BTreeMap<FirmId, f64> = w.countries.iter().flat_map(|c| c.econ.plants.iter().filter_map(|p| p.owner.map(|f| (c.firms[f.idx()].id, p.capacity * worth[p.industry.i()])))).fold(Default::default(), |mut m, (f, v)| { *m.entry(f).or_default() += v; m });
+    let size = |f: FirmId| size.get(&f).copied().unwrap_or(0.0);
     let mut set = vec![];
     for c in &w.countries {
         let mut rng = ctx.rng("economy.parents", c.id.0 as u64);
         for f in c.firms.iter().filter(|f| f.ownership == Ownership::Foreign) {
-            let v: Vec<f64> = pool.iter().map(|(id, i, k)| if *i == f.industry && id.country() != c.id { k * (1.0 + (w.diplomacy.score(c.id, id.country()) / 60.0)).max(0.0) } else { 0.0 }).collect();
+            let v: Vec<f64> = pool.iter().map(|(id, i, k)| if *i == f.industry && id.country() != c.id && size(*id) >= size(f.id) { k * (1.0 + (w.diplomacy.score(c.id, id.country()) / 60.0)).max(0.0) } else { 0.0 }).collect();
             set.push((f.id, rng.weighted(&v).map(|i| pool[i].0), rng.range(0.51, 1.0)));
         }
     }
