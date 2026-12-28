@@ -33,6 +33,7 @@ pub fn offer(w: &World, o: &Offer) -> Vec<String> {
         OfferKind::CallToArms { war } => format!("call:{war}"),
         OfferKind::Land { regions, .. } => format!("land:{k}:{}", regions.first().map_or(0, |r| r.0)),
         OfferKind::Union { .. } => format!("union:{k}"),
+        OfferKind::Truce => format!("trade_talks:{k}"),
     }]
 }
 pub fn threat(w: &World, t: &Threat) -> Vec<String> { vec![format!("demand:{}:{}", w.country(t.from).iso3, t.demand)] }
@@ -60,6 +61,7 @@ pub fn of(w: &World, data: &GameData, me: CountryId, action: &str, params: &Valu
         "nations.treaty" | "nations.end_treaty" => format!("treaty:{}:{}", who("country"), text("kind")),
         "nations.contract" => format!("contract:{}:{}", who("country"), data.find_good(&text("good")).map_or(0, |g| g.0)),
         "nations.sanction" | "nations.lift_sanctions" => format!("sanction:{}", who("country")),
+        "nations.trade_answer" | "nations.trade_talks" => format!("trade_talks:{}", who("country")),
         "nations.diplomatic_ties" => format!("ties:{}", who("country")),
         "nations.bloc" => format!("bloc:{}", text("bloc")),
         "nations.bloc_stance" => format!("bloc_stance:{}:{}", text("bloc"), text("topic")),

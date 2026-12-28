@@ -1,5 +1,5 @@
 use super::Date;
-use crate::ids::*;
+use crate::{ids::*, laws::LawOp};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -42,6 +42,7 @@ pub enum OfferKind {
     CallToArms { war: u32 },
     Land { regions: Vec<RegionId>, price: f64, swap: Vec<RegionId>, ask: bool },
     Union { into: CountryId },
+    Truce,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Offer { pub id: u32, pub from: CountryId, pub to: CountryId, pub what: OfferKind, pub until: Date }
@@ -67,7 +68,12 @@ pub struct Diplomacy {
     #[serde(default)] pub vows: Vec<Vow>,
     #[serde(default)] pub returned: Vec<(String, CountryId, CountryId, Date)>,
     #[serde(default)] pub neutral: Vec<CountryId>,
+    #[serde(default)] pub grudges: Vec<Grudge>,
+    #[serde(default)] pub customs: Vec<f64>,
+    #[serde(default)] pub scanned: Option<Date>,
 }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Grudge { pub id: u32, pub by: CountryId, pub on: CountryId, pub since: Date, pub until: Option<Date>, pub kind: String, pub rate: f64, pub hit: f64, pub harm: f64, pub aimed: f64, pub grave: bool, pub reply: bool, pub ops: Vec<LawOp>, pub base: f64, pub answer: String, pub answered: Option<Date>, pub cause: CauseId }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Founded { pub name: String, pub by: CountryId, pub union: bool, pub since: Date, pub invited: Vec<CountryId> }
 #[derive(Clone, Debug, Serialize, Deserialize)]
