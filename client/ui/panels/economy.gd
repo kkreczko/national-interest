@@ -443,6 +443,10 @@ func _shadow() -> void:
 	add(Kit.flow([
 		Kit.stat(Kit.t("eco.shadow"), I18n.percent(x.share, 0), Look.TEXT, "", "shadow_share"), Kit.stat(Kit.t("eco.undeclared"), I18n.percent(x.undeclared_work, 0), Look.TEXT, "", "undeclared"), Kit.stat(Kit.t("eco.lost_taxes"), _cash(x.lost_taxes), Look.RED, "", "lost_taxes"), Kit.stat(Kit.t("eco.organized"), I18n.percent(x.organized, 0), Look.score(-x.organized * 2), "", "organized"),
 	], 26))
+	section(Kit.t("work.eyebrow"))
+	add(Kit.flow([
+		Kit.stat(Kit.t("work.informal"), I18n.percent(x.informal_work, 0), Look.TEXT, "", "informal_work"), Kit.stat(Kit.t("work.farms"), I18n.percent(x.own_farms, 0), Look.TEXT, "", "own_farms"), Kit.stat(Kit.t("work.trade"), I18n.percent(x.own_trade, 0), Look.TEXT, "", "own_trade"), Kit.stat(Kit.t("work.unrecorded"), _cash(x.unrecorded), Look.TEXT, "", "unrecorded"),
+	], 26))
 	section(Kit.t("eco.gangs"))
 	for g in x.gangs:
 		var own := "gang:%s" % str(g.id).trim_prefix("gang:")

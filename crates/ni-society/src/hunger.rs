@@ -49,7 +49,7 @@ pub fn world_table(w: &World) -> f64 {
     for c in &w.countries { let b = &c.society.ills.body; if b.eaten > 0.0 && b.fact("kcal") > 0.0 { full += c.population() * (b.eaten / b.fact("kcal")).min(1.05); all += c.population(); } }
     if all > 0.0 { ((full / all - 0.85) / 0.12).clamp(0.0, 1.0) } else { 1.0 }
 }
-pub struct Help { pub needy: f64, pub aid: f64 }
+pub struct Help { pub aid: f64 }
 
 pub fn month(c: &mut Country, now: Date, sky: &ni_core::model::climate::Climate, help: &Help) -> Vec<Event> {
     let mut out = vec![];
@@ -70,12 +70,10 @@ pub fn month(c: &mut Country, now: Date, sky: &ni_core::model::climate::Climate,
         let Some((own, mean)) = plates(r) else { continue };
         let n: f64 = r.groups.iter().take(10).map(|g| g.size).sum::<f64>().max(1e-9);
         let mut rate = 0.0;
-        let fields = 0.75 * grown(r.id).min(1.1) * (0.3 + 0.7 * help.needy) * (1.0 - 0.4 * r.damage);
-        let farm = r.groups[GroupKind::Farmers.i()].size / n;
         let aid = 0.35 * help.aid * (1.0 - 0.5 * r.damage);
         for (k, g) in r.groups.iter().enumerate().take(10) {
             let share = (own[k] + (mean - own[k]) * equal).clamp(0.02, 4.0);
-            let share = share.max(fields * if k == GroupKind::Farmers.i() { 1.0 } else { (1.6 * farm).min(1.0) });
+            let share = if k == GroupKind::Farmers.i() && r.econ.fed0[k] > 1e-12 { share.max((r.econ.own.fed / r.econ.fed0[k]).min(1.0) * (1.0 - r.damage)) } else { share };
             let gift = aid * (0.95 - share).max(0.0);
             let share = share + gift;
             sent += gift * g.size;

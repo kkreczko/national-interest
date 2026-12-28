@@ -250,7 +250,7 @@ pub fn exchange(st: &Stat, w: &mut World, data: &GameData, env: &Env) {
         let mean = |f: &dyn Fn(&Country) -> f64| ids.iter().map(|i| f(&w.countries[*i]) * gdp(i)).sum::<f64>() / y;
         let b = ids.iter().map(|i| { let c = &w.countries[*i]; c.econ.ledger.balance(c.econ.fx_dealer) / c.econ.m.fx }).sum::<f64>() / (y / 12.0);
         let (infl, exp, target) = (mean(&|c| crate::state::core(&c.econ.x, c.econ.m.inflation)), mean(&|c| c.econ.x.expected), mean(&|c| aim(st, c)));
-        let slack = mean(&|c| c.econ.x.u_natural - c.econ.m.unemployment);
+        let slack = mean(&|c| c.econ.x.u_natural - c.econ.m.unemployment - crate::own::slack(&c.econ.x));
         let still = mean(&|c| c.econ.x.neutral);
         let neutral = still + mean(&|c| c.econ.x.lesson);
         let rate = mean(&|c| c.econ.m.policy_rate);
@@ -744,6 +744,8 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     cut(&mut x.owing.named);
     for v in [&mut x.owing.run, &mut x.owing.month, &mut x.owing.year] { for v in v.cells() { *v /= k; } }
     for v in [&mut x.shadow.revenue, &mut x.shadow.laundered, &mut x.shadow.bribes, &mut x.shadow.seized, &mut x.shadow.value_added] { *v /= k; }
+    cut(&mut x.own.year);
+    cut(&mut x.own.value);
     for v in x.ind_pnl.iter_mut().chain(x.ind_avg.iter_mut()) { shrink(v, k); }
     for i in x.budget.revenue.iter_mut().chain(x.budget.spending.iter_mut()) { i.month /= k; i.year /= k; }
     for v in x.month_budget.iter_mut().chain(x.gov_keys.iter_mut()) { v.1 /= k; }
@@ -751,6 +753,7 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
         let e = &mut r.econ;
         cut(&mut e.price);
         for v in [&mut e.plan, &mut e.earned, &mut e.other_income, &mut e.steady, &mut e.spent] { cut(v); }
+        cut(&mut e.own.cash);
         cut(&mut e.small_by);
         for v in [&mut e.gdp_y, &mut e.gdp_m, &mut e.small_debt, &mut e.capex] { *v /= k; }
         cut(&mut e.home.loans);

@@ -69,8 +69,8 @@ impl Look<'_> {
                 None => Card::of(m.unemployment).fact("#concept.natural_unemployment", x.u_natural, "percent", "natural_unemployment").fact("#card.labor_force", x.labor_force, "people", "").fact("#card.vacancies", x.vacancies, "percent", ""),
             },
             "natural_unemployment" => Card::of(x.u_natural).fact("#concept.unemployment", m.unemployment, "percent", "unemployment"),
-            "wage" => Card::of(m.wage).fact("#skill.low", x.wage[0] / m.cpi - 1.0, "signed", "real_wage/low").fact("#skill.mid", x.wage[1] / m.cpi - 1.0, "signed", "real_wage/mid").fact("#skill.high", x.wage[2] / m.cpi - 1.0, "signed", "real_wage/high").note("card.wage_since"),
-            "real_wage" => { let k = ["low", "mid", "high"].iter().position(|k| *k == ask.item)?; Card::of(x.wage[k] / m.cpi - 1.0).fact("#card.pay_nominal", x.wage[k] - 1.0, "signed", "wage").fact("#card.prices_since_start", m.cpi - 1.0, "signed", "inflation") }
+            "wage" => Card::of(m.wage).fact("#skill.low", crate::supply::lowest(x) / m.cpi - 1.0, "signed", "real_wage/low").fact("#skill.mid", x.wage[1] / m.cpi - 1.0, "signed", "real_wage/mid").fact("#skill.high", x.wage[2] / m.cpi - 1.0, "signed", "real_wage/high").note("card.wage_since"),
+            "real_wage" => { let k = ["low", "mid", "high"].iter().position(|k| *k == ask.item)?; let pay = if k == 0 { crate::supply::lowest(x) } else { x.wage[k] }; Card::of(pay / m.cpi - 1.0).fact("#card.pay_nominal", pay - 1.0, "signed", "wage").fact("#card.prices_since_start", m.cpi - 1.0, "signed", "inflation") }
             "gini" => Card::of(m.gini),
             "consumers" | "business" => {
                 let k = usize::from(id == "business");
@@ -229,9 +229,17 @@ impl Look<'_> {
         let (c, m, x) = (self.c, &self.c.econ.m, &self.c.econ.x);
         let read = || self.get("shadow", json!({}));
         Some(match id {
-            "shadow_share" => Card::of(m.shadow_share).part("#card.shadow_work", x.shadow.undeclared / 0.9, "undeclared").part("#card.shadow_crime", x.shadow.value_added * 12.0 / m.gdp.max(1e-9) * 0.5, "organized"),
+            "shadow_share" => Card::of(m.shadow_share).part("#card.shadow_work", x.shadow.undeclared / 0.9, "undeclared").part("#concept.own_trade", crate::own::traders(c), "own_trade").part("#card.shadow_crime", x.shadow.value_added * 12.0 / m.gdp.max(1e-9) * 0.5, "organized"),
+            "unrecorded" => Card::of(num(&read()?["unrecorded"])).fact("#concept.shadow_share", m.shadow_share, "percent", "shadow_share").fact("#concept.own_trade", x.own.year[1], "money", "own_trade"),
+            "informal_work" => { let s = crate::own::share(c); let all = crate::own::informal(c); Card::of(all).part("#concept.own_farms", s[0], "own_farms").part("#concept.own_trade", s[1], "own_trade").part("#card.no_contract", all - s[0] - s[1], "undeclared") }
+            "own_farms" | "own_trade" => {
+                let k = usize::from(id == "own_trade");
+                let people: f64 = c.regions.iter().map(|r| r.econ.own.people[k]).sum();
+                let pay = c.regions.iter().map(|r| r.econ.own.people[k] * r.econ.own.pay[k]).sum::<f64>() / people.max(1e-9) * m.cpi;
+                Card::of(crate::own::share(c)[k]).fact("#card.own_people", people, "people", "").fact("#card.own_pay", pay / m.fx * 1000.0, "dollars", "").fact("#card.firm_pay", x.month_wages / m.fx * 1000.0, "dollars", "wage")
+            }
             "undeclared" => Card::of(x.shadow.undeclared).fact("#card.at_start", x.shadow.undeclared0, "percent", "").fact("#concept.trust", c.society.trust, "percent", "trust").fact("#policy.audit_small", self.policy(self.st.p.audit_small), "percent", "policy.audit_small"),
-            "lost_taxes" => Card::of(num(&read()?["lost_taxes"])).fact("#concept.undeclared", x.shadow.undeclared, "percent", "undeclared"),
+            "lost_taxes" => Card::of(num(&read()?["lost_taxes"])).part("#concept.undeclared", num(&read()?["lost_parts"][0]), "undeclared").part("#concept.own_trade", num(&read()?["lost_parts"][1]), "own_trade").fact("#concept.undeclared", x.shadow.undeclared, "percent", "undeclared"),
             "organized" => Card::of(x.shadow.organized),
             "street_value" | "drug_exports" | "drug_imports" => {
                 let v = read()?;

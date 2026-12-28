@@ -7681,5 +7681,69 @@
    "policy:road_policing",
    "policy:vehicle_standards"
   ]
+ },
+ "informal_work": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "shadow",
+  "affects": [
+   "+shadow_share",
+   "+lost_taxes"
+  ],
+  "levers": [
+   "policy:unemployment_benefit",
+   "policy:social_contributions",
+   "policy:minimum_wage",
+   "policy:audit_small"
+  ]
+ },
+ "own_farms": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 0,
+  "panel": "economy",
+  "tab": "shadow",
+  "affects": [
+   "+informal_work",
+   "-hunger"
+  ],
+  "levers": [
+   "policy:unemployment_benefit"
+  ]
+ },
+ "own_trade": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "shadow",
+  "affects": [
+   "+shadow_share",
+   "+lost_taxes",
+   "+informal_work",
+   "-unemployment"
+  ],
+  "levers": [
+   "policy:audit_small",
+   "policy:unemployment_benefit",
+   "policy:social_contributions"
+  ]
+ },
+ "unrecorded": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "economy",
+  "tab": "shadow",
+  "blurred": true,
+  "affects": [
+   "+lost_taxes"
+  ],
+  "levers": [
+   "policy:audit_small",
+   "policy:social_contributions"
+  ]
  }
 }
