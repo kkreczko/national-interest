@@ -91,6 +91,26 @@ func _visit(iso: String, name: String, a: Dictionary) -> void:
 	await get_tree().create_timer(0.25).timeout
 	_broken()
 	_walk(panel.body)
+	for b: Node in panel.find_children("*", "AskBox", true, false) + panel.find_children("*", "SpeechBox", true, false):
+		var field: Control = b.get("_input")
+		if b is AskBox:
+			for k in ["prices", "approval", "debt"]:
+				field.text = Kit.t("ask.example." + k)
+				await b._ask()
+				await _answered(panel, k, b._out)
+		else:
+			field.text = Kit.t("speech.placeholder")
+			await b._read()
+			await _answered(panel, "read", b._out)
+
+func _answered(panel: PanelBase, what: String, out: Control) -> void:
+	await get_tree().process_frame
+	_where += "/" + what
+	if out.get_child_count() < 3:
+		_fail("%s: no answer on screen" % _where)
+	_broken()
+	_walk(panel.body)
+	_where = _where.trim_suffix("/" + what)
 
 func _broken() -> void:
 	for l in Watch.take():
