@@ -16,6 +16,7 @@ pub struct MarketSystem;
 impl System for MarketSystem {
     fn id(&self) -> &'static str { "market" }
     fn init(&self, w: &mut World, ctx: &Ctx) { setup::all(&Stat::new(ctx.data), w, ctx); }
+    fn opening(&self, w: &mut World, ctx: &Ctx) { month::opening(&Stat::new(ctx.data), w); }
     fn week(&self, w: &mut World, ctx: &Ctx) {
         setup::all(&Stat::new(ctx.data), w, ctx);
         exchange::week(w, ctx);

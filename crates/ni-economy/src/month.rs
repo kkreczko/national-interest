@@ -473,6 +473,23 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     for c in &mut w.countries { state::reset(st, c); c.econ.x.price_prev.clone_from(&c.econ.price); }
 }
 
+pub fn opening(st: &Stat, w: &mut World, ctx: &Ctx) {
+    let e = env(&st.debt, ctx.data, w);
+    let shown: Vec<Macro> = w.countries.iter().map(|c| c.econ.m.clone()).collect();
+    crate::havoc::grid(w);
+    w.countries.par_iter_mut().filter(|c| c.alive()).for_each(|c| {
+        let mut out = Out { date: e.date, ..Default::default() };
+        crate::housing::month(st, ctx.data, c, e.date, &mut out);
+        shadow::country(st, ctx.data, c, &mut out);
+        crate::fiscal::month(c, e.date, &mut out);
+        state::finance(st, c, &e, &mut out);
+        state::wages_and_growth(st, ctx.data, c, &e, &mut out);
+    });
+    money::exchange(st, w, ctx.data, &e);
+    shadow::world(st, w, ctx);
+    for (c, m) in w.countries.iter_mut().zip(shown) { c.econ.m = m; }
+}
+
 fn confidence(st: &Stat, c: &mut Country, date: Date) {
     let m = &mut c.econ.m;
     let x = &c.econ.x;
