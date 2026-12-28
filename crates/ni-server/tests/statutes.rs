@@ -6,7 +6,7 @@ const MONTHS: i32 = 24;
 const HARD: &str = "Raise VAT to 35%.";
 const ARMS: [(&str, &[&str]); 16] = [
     ("base", &[]),
-    ("placebo", &["Declare a new national holiday."]),
+    ("placebo", &["Increase lobbying transparency."]),
     ("hard", &[HARD]),
     ("hard_no_strikes", &[HARD, "Ban strikes."]),
     ("no_strikes", &["Ban strikes."]),

@@ -598,5 +598,12 @@
  ["main", "offices", "Wprowadzić konkursy na stanowiska w urzędach.", "Fill civil service posts by competition.", "merit_service up"],
  ["main", "offices", "Skończyć z nepotyzmem w urzędach.", "End nepotism in public offices.", "merit_service up"],
  ["main", "offices", "Obsadzać urzędy z klucza partyjnego.", "Give public offices to party loyalists.", "merit_service down"],
- ["main", "offices", "Podnieść płace lekarzy o 20%.", "Raise doctors' pay by 20%.", "public_wages x1.2"]
+ ["main", "offices", "Podnieść płace lekarzy o 20%.", "Raise doctors' pay by 20%.", "public_wages x1.2"],
+ ["main", "roads", "Zaostrzyć ograniczenia prędkości.", "Tighten the speed limits.", "speed_limits up"],
+ ["main", "roads", "Obniżyć limit prędkości do 90 km/h.", "Lower the speed limit to 90 km/h.", "limit speed max=90"],
+ ["main", "roads", "Znieść ograniczenia prędkości na autostradach.", "Abolish speed limits.", "speed_limits down || refuse"],
+ ["main", "roads", "Walka z jazdą po alkoholu.", "Crack down on drunk driving.", "drink_driving up"],
+ ["main", "roads", "Zaostrzyć kary za jazdę po pijanemu.", "Tougher penalties for drunk driving.", "drink_driving up"],
+ ["main", "roads", "Więcej fotoradarów i kontroli na drogach.", "More speed cameras and road checks.", "road_policing up"],
+ ["main", "roads", "Obowiązkowe pasy bezpieczeństwa.", "Make seat belts mandatory.", "vehicle_standards up"]
 ]
