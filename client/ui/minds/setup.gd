@@ -3,6 +3,7 @@ extends VBoxContainer
 
 const TASK := {"state": "nation", "cabinet": "cabinet", "bank": "bank", "firm": "firm", "club": "club"}
 var _now := {}
+var _draft := {}
 var _cost := VBoxContainer.new()
 var _serial := 0
 
@@ -20,6 +21,7 @@ func _ready() -> void:
 		add_child(Kit.para(I18n.error(r.error), 15, Look.AMBER))
 		return
 	_now = r.result
+	_draft = _now.settings.duplicate(true)
 	_draw_all()
 
 func _draw_all() -> void:
@@ -28,7 +30,7 @@ func _draw_all() -> void:
 			c.queue_free()
 	if _cost.get_parent():
 		remove_child(_cost)
-	var s: Dictionary = _now.settings
+	var s: Dictionary = _draft
 	var on := CheckButton.new()
 	on.text = Kit.t("minds.on")
 	on.button_pressed = s.on
@@ -43,6 +45,15 @@ func _draw_all() -> void:
 		add_child(_kind(k, s))
 	if s.kinds.is_empty():
 		add_child(Kit.para(Kit.t("minds.pick"), 15, Look.AMBER))
+	add_child(Kit.heading(Kit.t("minds.spread")))
+	var spread := OptionButton.new()
+	for x in _now.spreads:
+		spread.add_item(Kit.t("minds.spread.%s" % x))
+	var set_to: String = s.get("pace", "even")
+	spread.select(maxi(_now.spreads.find(set_to), 0))
+	spread.item_selected.connect(func(i: int) -> void: _change("pace", _now.spreads[i]))
+	add_child(Kit.row([Kit.wide(Kit.text(Kit.t("minds.spread.label"))), Cards.skip(spread)]))
+	add_child(Kit.dim(Kit.t("minds.spread.%s.about" % set_to)))
 	add_child(Kit.heading(Kit.t("minds.reach")))
 	var reach := OptionButton.new()
 	for x in _now.reaches:
@@ -58,6 +69,16 @@ func _draw_all() -> void:
 	add_child(Kit.heading(Kit.t("minds.cost")))
 	_cost.add_theme_constant_override("separation", 6)
 	add_child(_cost)
+	if _draft != _now.settings:
+		add_child(Kit.para(Kit.t("minds.unsaved"), 15, Look.AMBER))
+		add_child(Kit.flow([
+			Kit.button(Kit.t("minds.apply"), _apply, true),
+			Kit.button(Kit.t("minds.undo"), func() -> void:
+				_draft = _now.settings.duplicate(true)
+				_draw_all()),
+		], 6))
+	if _now.get("waiting", 0) > 0:
+		add_child(Cards.skip(Kit.dim(Kit.t("minds.waiting", {"n": I18n.num(_now.waiting, 0)}))))
 	add_child(Kit.flow([
 		Kit.button(Kit.t("minds.to_models"), func() -> void: Game.open_panel.emit("settings", {"tab": "models"})),
 		Kit.button(Kit.t("panel.minds"), func() -> void: Game.open_panel.emit("minds", {})),
@@ -77,7 +98,7 @@ func _kind(k: Dictionary, s: Dictionary) -> Control:
 	var pace := OptionButton.new()
 	for n in _now.paces:
 		pace.add_item(Kit.t("minds.pace.%d" % int(n)))
-	pace.select(maxi(_now.paces.find(k.every), 0))
+	pace.select(maxi(_now.paces.find(float(s.every.get(k.kind, k.every))), 0))
 	pace.item_selected.connect(func(i: int) -> void:
 		var every: Dictionary = s.every.duplicate()
 		every[k.kind] = int(_now.paces[i])
@@ -105,13 +126,17 @@ func _states(s: Dictionary) -> Control:
 	return c
 
 func _change(key: String, value: Variant) -> void:
-	var s: Dictionary = _now.settings.duplicate(true)
-	s[key] = value
-	var r: Dictionary = await Net.ask("minds.set", {"settings": s})
+	_draft = _draft.duplicate(true)
+	_draft[key] = value
+	_draw_all()
+
+func _apply() -> void:
+	var r: Dictionary = await Net.ask("minds.set", {"settings": _draft})
 	if not is_inside_tree():
 		return
 	if r.ok:
 		_now = r.result
+		_draft = _now.settings.duplicate(true)
 	else:
 		Game.notice.emit(I18n.error(r.error), true)
 	_draw_all()
@@ -121,7 +146,7 @@ func _estimate() -> void:
 	var mine := _serial
 	Kit.clear(_cost)
 	_cost.add_child(Kit.dim(Kit.t("minds.cost.counting")))
-	var s: Dictionary = _now.settings.duplicate(true)
+	var s: Dictionary = _draft.duplicate(true)
 	s.on = true
 	var r: Dictionary = await Net.ask("minds.estimate", {"settings": s})
 	if not is_inside_tree() or mine != _serial:
@@ -137,6 +162,10 @@ func _estimate() -> void:
 		var line := Kit.t("minds.cost.line", {"actors": I18n.num(k.actors, 0), "calls": I18n.num(k.calls, 1), "in": I18n.num(k.tokens_in, 0), "out": I18n.num(k.tokens_out, 0)})
 		_cost.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("minds.kind.%s" % k.kind))), Cards.skip(Kit.number(_usd(k)))]))
 		_cost.add_child(Cards.skip(Kit.dim(line + (" " + Kit.t("minds.cost.measured") if k.measured else ""), 13)))
+		if k.ranks.size() > 1 and s.get("pace", "even") != "even":
+			for x in k.ranks:
+				var every: String = Kit.t("minds.rank.rules") if x.every == null else Kit.t("minds.pace.any", {"n": I18n.num(x.every, 0)})
+				_cost.add_child(Cards.skip(Kit.dim(Kit.t("minds.rank.line", {"who": Kit.t("minds.rank.%s" % x.rank), "actors": I18n.num(x.actors, 0), "every": every, "calls": I18n.num(x.calls, 1)}), 13)))
 	if e.calls <= 0:
 		_cost.add_child(Kit.dim(Kit.t("minds.cost.nobody")))
 		return
@@ -146,8 +175,11 @@ func _estimate() -> void:
 	if e.months_under_limit != null and e.price_known:
 		_cost.add_child(Cards.skip(Kit.dim(Kit.t("minds.cost.limit", {"limit": I18n.num(e.limit, 0), "used": I18n.num(e.used, 2), "months": I18n.num(e.months_under_limit, 0)}))))
 	if e.get("seconds") != null:
-		_cost.add_child(Cards.skip(Kit.dim(Kit.t("minds.cost.wait", {"seconds": I18n.num(e.seconds, 0), "patience": I18n.num(e.patience, 0)}))))
+		_cost.add_child(Cards.skip(Kit.dim(Kit.t("minds.cost.wait", {"time": _time(e.seconds), "hands": I18n.num(e.hands, 0), "late": I18n.num(e.late_months, 0)}))))
 	_cost.add_child(Kit.dim(Kit.t("minds.cost.about")))
 
 func _usd(k: Dictionary) -> String:
 	return I18n.num(k.usd, 3) + " USD" if k.price_known and k.usd != null else Kit.t("minds.cost.unknown")
+
+func _time(seconds: float) -> String:
+	return Kit.t("minds.cost.seconds", {"n": I18n.num(seconds, 0)}) if seconds < 90 else Kit.t("minds.cost.minutes", {"n": I18n.num(seconds / 60.0, 0)})

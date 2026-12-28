@@ -82,6 +82,37 @@ func _models() -> void:
 			else:
 				_info.config.assign[t] = [ids[i]]
 			_save())
+	section(Kit.t("ui.models.small"))
+	add(Kit.dim(Kit.t("ui.models.small.about")))
+	for t in ["nation", "bank", "firm", "club"]:
+		var names := [Kit.t("ui.models.small.same")]
+		var ids := [""]
+		for p in _info.config.providers:
+			names.append(p.label)
+			ids.append(p.id)
+		if _info.config.local.enabled:
+			names.append(Kit.t("tab.local"))
+			ids.append("local")
+		var small: Dictionary = _info.config.get("small", {})
+		var now: Array = small.get(t, [])
+		_choice(Kit.t("task." + t), names, maxi(0, ids.find(now[0]) if not now.is_empty() else 0), func(i: int) -> void:
+			if i == 0:
+				small.erase(t)
+			else:
+				small[t] = [ids[i]]
+			_info.config["small"] = small
+			_save())
+	section(Kit.t("ui.models.at_once"))
+	add(Kit.dim(Kit.t("ui.models.at_once.about")))
+	for p in _info.config.providers:
+		var hands := SpinBox.new()
+		hands.min_value = 1
+		hands.max_value = 200
+		hands.value = p.get("at_once", _info.at_once)
+		hands.value_changed.connect(func(v: float) -> void:
+			p["at_once"] = int(v)
+			_save(false))
+		add(Kit.row([Kit.wide(Kit.text(p.label)), hands]))
 	var limit := SpinBox.new()
 	limit.max_value = 1000
 	limit.step = 1
