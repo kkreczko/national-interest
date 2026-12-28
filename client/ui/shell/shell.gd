@@ -4,7 +4,9 @@ extends Control
 const RAIL := ["state", "economy", "society", "world", "force", "record"]
 const HEAD := 74.0
 const PAGE := 664.0
-const ROOMY := 2000.0
+const ROOMY := 1900.0
+const DOCKED := 2140.0
+const EXPLAIN := 340.0
 const LEGEND := 200.0
 var inbox := Desk.new()
 var god: GodBar
@@ -29,6 +31,8 @@ var _progress := ColorRect.new()
 var _layers := PanelContainer.new()
 var _good := OptionButton.new()
 var _legend := VBoxContainer.new()
+var _told := ColorRect.new()
+var _hint := Kit.para("", 15, Look.TEXT_DIM)
 var _last := {}
 var _domain := ""
 
@@ -45,6 +49,12 @@ func _ready() -> void:
 	Screen.frame(_zone)
 	_build_desk()
 	_build_layers()
+	_told.color = Look.SHEET
+	_hint.text = Kit.t("shell.explain")
+	_hint.position = Vector2(20, HEAD + 20.0)
+	_hint.size.x = EXPLAIN - 40.0
+	_told.add_child(_hint)
+	_zone.add_child(_told)
 	_zone.add_child(_contents)
 	_zone.add_child(_head)
 	_zone.add_child(_rail)
@@ -63,7 +73,7 @@ func _ready() -> void:
 	_head.add_child(_close)
 	_contents.chosen.connect(func(panel: String, tab: String) -> void: open(panel, {"tab": tab} if tab != "" else {}))
 	_rail.chosen.connect(toggle)
-	for c: Control in [_rail, _contents, _head, _desk, _layers, _strip._seal]:
+	for c: Control in [_rail, _contents, _head, _told, _desk, _layers, _strip._seal]:
 		c.add_to_group(Toasts.SOLID)
 	_desk.add_to_group(Toasts.WINDOW)
 	if Game.mode() != "play":
@@ -78,7 +88,9 @@ func _ready() -> void:
 		_progress.anchor_right = float(done) / maxf(total, 1))
 	Game.turn_finished.connect(func(_s: int) -> void: _progress.visible = false)
 	Game.selected.connect(_on_selected)
-	Screen.changed.connect(_settle)
+	Screen.changed.connect(func() -> void:
+		_settle()
+		get_tree().root.propagate_call("queue_redraw"))
 	inbox.changed.connect(_tell_desk)
 	resized.connect(_settle)
 	_settle()
@@ -215,11 +227,13 @@ func _fill_legend() -> void:
 			spot.custom_minimum_size = Vector2(14, 14)
 			spot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			_legend.add_child(Kit.row([spot, Kit.text(x[1], 13, Look.TEXT_DIM)], 6))
+	_legend.visible = _legend.get_child_count() > 0
 	_place_layers.call_deferred()
 
 func _place_layers() -> void:
 	_layers.reset_size()
 	_layers.position = Vector2(_desk.position.x - _layers.size.x - 14.0, _zone.size.y - _layers.size.y - 14.0)
+	Game.veil = Rect2(Screen.zone().position + _layers.position, _layers.size)
 
 func turn_state() -> void:
 	var asks := Game.busy and Game.awaited > 0
@@ -243,7 +257,7 @@ func turn_state() -> void:
 
 func _tell_desk() -> void:
 	_count.text = str(inbox.calls.size())
-	_count.visible = not inbox.slim and not inbox.calls.is_empty()
+	_count.visible = not inbox.calls.is_empty()
 	turn_state()
 
 func _refresh() -> void:
@@ -260,6 +274,14 @@ func _refresh() -> void:
 	if _page:
 		_page.panel.reload()
 	_contents.refresh()
+	_explain()
+
+func _explain() -> void:
+	if not _told.visible or not Cards.stack.is_empty() or _page == null:
+		return
+	var topic := Book.topic("%s/%s" % [_page.key, _page.panel.tab])
+	if topic != "":
+		Cards.open(topic, "country:%d" % Game.me())
 
 func _settle() -> void:
 	var z := Screen.zone().size
@@ -274,9 +296,9 @@ func _settle() -> void:
 	_rail.size = Vector2(Rail.WIDE, z.y - Strip.TALL)
 	_desk.position = Vector2(z.x - desk, Strip.TALL)
 	_desk.size = Vector2(desk, z.y - Strip.TALL)
-	_desk_name.add_theme_font_size_override("font_size", 15 if inbox.slim else 22)
-	_desk_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if inbox.slim else HORIZONTAL_ALIGNMENT_LEFT
-	_count.visible = not inbox.slim and not inbox.calls.is_empty()
+	for l: Label in [_desk_name, _count]:
+		l.add_theme_font_size_override("font_size", 15 if inbox.slim else 22)
+	_count.visible = not inbox.calls.is_empty()
 	_contents.visible = listed
 	_head.visible = _page != null
 	var left := Rail.WIDE + (Contents.WIDE if listed else 0.0)
@@ -295,6 +317,15 @@ func _settle() -> void:
 		_page.custom_minimum_size.x = wide
 		_page.size = Vector2(wide, z.y - Strip.TALL - HEAD)
 		end = left + wide
+		if z.x >= DOCKED:
+			_told.position = Vector2(end - 2.0, Strip.TALL + HEAD)
+			_told.size = Vector2(EXPLAIN + 2.0, z.y - Strip.TALL - HEAD)
+			_hint.position.y = 20.0
+			end += EXPLAIN
+			_head.size.x += EXPLAIN
+			_close.position.x += EXPLAIN
+	_told.visible = _page != null and z.x >= DOCKED
+	Cards.set_dock(Rect2(Screen.zone().position + _told.position, _told.size) if _told.visible else Rect2())
 	Game.covered = Screen.zone().position.x + end if is_open() else 0.0
 	if god:
 		god.fit(end)
@@ -375,6 +406,7 @@ func open(name: String, a := {}) -> void:
 		_title.text = Kit.t("tab." + tab) if tab != "" else _page.panel.title()
 		_contents.show_domain(found[0], found[1].id, name, tab)
 	_settle()
+	_explain.call_deferred()
 
 func _on_selected(entity: String) -> void:
 	if entity.begins_with("region:"):
