@@ -37,7 +37,7 @@
  "talk.figure.real_wage": "Pay after prices",
  "talk.figure.debt_gdp": "Debt to GDP",
  "press.opinion": "The paper's view: {text}",
- "ui.models.used.task": "{task}: {usd} USD, {n} questions, {tokens} thousand tokens read, {cached} of them from the cache",
+ "ui.models.used.task": "questions: {n} · tokens read (thousands): {tokens}, of them from the cache: {cached}",
  "param.politics.address.econ": "Economy: from state support to a free market",
  "param.politics.address.social": "Society: from freedoms to tradition",
  "param.politics.address.auth": "State: from civil liberties to strong authority",
@@ -54,5 +54,7 @@
  "ask.forecast.order": "Order the estimate (political capital: {n})",
  "ask.forecast.preparing": "The ministry is working out the effects…",
  "effect.attention": "attention of the public",
- "effect.promises": "promises to the nation"
+ "effect.promises": "promises to the nation",
+ "ui.models.spending": "Spending this month",
+ "ui.models.to_minds": "Who decides with a model and what it will cost"
 }

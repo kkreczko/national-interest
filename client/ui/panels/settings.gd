@@ -113,6 +113,7 @@ func _models() -> void:
 			p["at_once"] = int(v)
 			_save(false))
 		add(Kit.row([Kit.wide(Kit.text(p.label)), hands]))
+	section(Kit.t("ui.models.spending"))
 	var limit := SpinBox.new()
 	limit.max_value = 1000
 	limit.step = 1
@@ -122,12 +123,17 @@ func _models() -> void:
 		_info.config.monthly_limit_usd = v
 		_save(false))
 	add(Kit.row([Kit.wide(Kit.text(Kit.t("ui.models.limit"))), limit]))
-	add(Kit.dim(Kit.t("ui.models.used", {"usd": I18n.num(_info.usage.usd, 2)})))
 	var spent: Dictionary = _info.usage.get("usd_by_task", {})
-	for k in spent:
+	var dearest := spent.keys()
+	dearest.sort_custom(func(x: String, y: String) -> bool: return spent[x] > spent[y])
+	for k in dearest:
 		var t: Array = _info.usage.by_task.get(k, [0, 0, 0])
 		var kept: Array = _info.usage.get("cached", {}).get(k, [0, 0])
-		add(Kit.dim(Kit.t("ui.models.used.task", {"task": Kit.t("task." + str(k)), "usd": I18n.num(spent[k], 2), "n": I18n.num(t[2], 0), "tokens": I18n.num(t[0] / 1000.0, 0), "cached": I18n.percent(float(kept[0]) / maxf(float(t[0]), 1.0), 0)}), 13))
+		add(Kit.row([Kit.wide(Kit.text(Kit.t("task." + str(k)))), Cards.skip(Kit.number(I18n.num(spent[k], 2) + " USD"))]))
+		add(Cards.skip(Kit.dim(Kit.t("ui.models.used.task", {"n": I18n.num(t[2], 0), "tokens": I18n.num(t[0] / 1000.0, 0), "cached": I18n.percent(float(kept[0]) / maxf(float(t[0]), 1.0), 0)}), 13)))
+	add(Kit.line())
+	add(Kit.row([Kit.wide(Kit.text(Kit.t("ui.models.used"), 16, Look.TEXT, Look.ui_bold)), Cards.skip(Kit.number(I18n.num(_info.usage.usd, 2) + " USD"))]))
+	add(Kit.button(Kit.t("ui.models.to_minds"), func() -> void: Game.open_panel.emit("settings", {"tab": "minds"})))
 
 func _provider(p: Dictionary, on: bool) -> Control:
 	var c := Kit.col(6)

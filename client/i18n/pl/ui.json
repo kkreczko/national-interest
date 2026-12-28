@@ -407,7 +407,7 @@
  "ui.models.small.same": "ten sam co dla pozostałych",
  "ui.models.at_once": "Pytania wysyłane naraz",
  "ui.models.at_once.about": "Tyle, na ile pozwala twoje konto u dostawcy. Gdy dostawca odmawia z powodu zbyt wielu pytań, gra sama zwalnia.",
- "ui.models.used": "Szacunkowo wydano w tym miesiącu: {usd} USD",
+ "ui.models.used": "Razem, szacunkowo",
  "task.talk": "rozmowy",
  "task.press": "gazety",
  "task.law": "ustawy własnymi słowami",
