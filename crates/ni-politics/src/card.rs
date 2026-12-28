@@ -44,6 +44,16 @@ impl Look<'_> {
                 let n = all.iter().map(|x| x.1).sum::<f64>().max(1e-9);
                 Card::of(p.approval).parts(all.iter().enumerate().filter(|x| x.1.1 > 0.0).map(|(k, x)| CardPart::new(format!("#group.{}", GroupKind::ALL[k].id()), x.0 / n).topic(format!("group.{}", GroupKind::ALL[k].id())))).note("card.approval_groups")
             }
+            "institution_disorder" => { let s = c.institutions.list.get(item)?; Card::of(s.disorder).fact("#card.staff_morale", s.morale, "percent0", "") }
+            "institution.*" => {
+                let s = c.institutions.list.get(item)?;
+                let d = data.book.institutions.iter().find(|d| d.id == item)?;
+                let cover = if s.base > 0.0 { s.covered } else { crate::reform::reach(d, &s.now, &crate::reform::Crowd::of(c)) };
+                let mut card = Card::of(if s.base > 0.0 { (s.service / s.base).min(1.5) } else { 1.0 }).told("#card.run_by", format!("#provider.{}", s.now.provider.id()), "").told("#card.paid_by", format!("#funding.{}", s.now.funding.id()), "").told("#card.open_to", format!("#access.{}", s.now.access.id()), "");
+                if s.disorder > 0.02 { card = card.fact("#card.disorder", s.disorder, "percent0", ""); }
+                for (k, x) in cover.iter().enumerate().filter(|x| *x.1 < 0.7) { card = card.fact(&format!("#group.{}", GroupKind::ALL[k].id()), *x, "percent0", &format!("group.{}", GroupKind::ALL[k].id())); }
+                card
+            }
             "group.*" => {
                 let k = GroupKind::ALL.iter().position(|g| g.id() == item)?;
                 let (a, n) = self.group(|_, g| g.approval, k);

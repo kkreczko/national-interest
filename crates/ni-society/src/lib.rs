@@ -8,6 +8,7 @@ mod folk;
 mod migrate;
 mod mortality;
 pub mod faith;
+mod figures;
 pub mod hunger;
 pub mod hospital;
 mod ills;
@@ -137,7 +138,7 @@ impl System for SocietySystem {
         all.extend(refuge::candidates(w, ctx, actor));
         all
     }
-    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { amnesty::card(w, ctx.data, ask).or_else(|| hospital::card(w, ctx.data, ask)).or_else(|| card::card(w, ctx, ask)) }
+    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { amnesty::card(w, ctx.data, ask).or_else(|| hospital::card(w, ctx.data, ask)).or_else(|| card::card(w, ctx, ask)).or_else(|| figures::card(w, ctx, ask)) }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { opinion::exposure(w, ctx, actor, ops) }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
         let c = params["country"].as_str().and_then(|k| ctx.data.find_country(k)).or_else(|| params["country"].as_u64().filter(|i| (*i as usize) < w.countries.len()).map(|i| CountryId(i as u16))).or(v.country);

@@ -27,13 +27,13 @@ static func region(p: PanelBase, id: int) -> void:
 	if r.contest != null:
 		contest(p, r.contest)
 	for c in r.claims:
-		p.add(Kit.row([Panels.country(int(c.country), 15), Kit.wide(Kit.text(Kit.t("land.claims_it", {"why": c.text}), 14, Look.TEXT_DIM)), Kit.bar(c.weight, Look.AMBER)]))
+		p.add(Kit.row([Panels.country(int(c.country), 15), Kit.wide(Kit.term(Kit.t("land.claims_it", {"why": c.text}), "land_claim", 14, Look.TEXT_DIM)), Cards.attach(Kit.bar(c.weight, Look.AMBER), "land_claim")]))
 	if r.autonomy > 0.01:
-		p.add(Kit.meter(Kit.t("land.autonomy"), r.autonomy))
+		p.add(Kit.meter(Kit.t("land.autonomy"), r.autonomy, Look.BLUE, "", "autonomy"))
 	if r.crisis != null:
 		crisis(p, r.crisis)
 	if r.independence != null and (r.movement != null or r.independence.yes > 0.25 or mine):
-		var line := Kit.meter(Kit.t("land.independence"), r.independence.yes, Look.AMBER if r.independence.yes < 0.5 else Look.RED)
+		var line := Kit.meter(Kit.t("land.independence"), r.independence.yes, Look.AMBER if r.independence.yes < 0.5 else Look.RED, "", "independence_support")
 		line.tooltip_text = "\n".join(r.independence.why.map(func(x: Dictionary) -> String: return "%s %s" % [Kit.signed(x.value), x.text]))
 		line.mouse_filter = Control.MOUSE_FILTER_STOP
 		p.add(line)
@@ -52,12 +52,12 @@ static func region(p: PanelBase, id: int) -> void:
 	p.add(f)
 
 static func contest(p: PanelBase, x: Dictionary) -> void:
-	p.add(Kit.para(Kit.t("land.disputed", {"holder": Game.country_name(int(x.holder)), "count": x.accepted.size(), "total": int(x.total), "basis": x.basis}), 15, Look.TEXT if x.lawful else Look.RED))
+	p.add(Cards.attach(Kit.para(Kit.t("land.disputed", {"holder": Game.country_name(int(x.holder)), "count": x.accepted.size(), "total": int(x.total), "basis": x.basis}), 15, Look.TEXT if x.lawful else Look.RED), "land_contest"))
 	if x.we_accept != null and Game.can_act() and int(x.holder) != Game.me():
 		p.add(Kit.flow([Panels.act("nations.recognise", {"country": int(x.holder), "step": "revoke" if x.we_accept else "accept"}, Kit.t("land.revoke" if x.we_accept else "land.accept"))], 6))
 
 static func crisis(p: PanelBase, x: Dictionary) -> void:
-	p.add(Kit.para(Kit.t("land.crisis." + str(x.stage), {"region": Game.region_name(int(x.regions[0])), "support": I18n.percent(x.support, 0), "date": _date(x.since)}), 15, Look.RED))
+	p.add(Cards.attach(Kit.para(Kit.t("land.crisis." + str(x.stage), {"region": Game.region_name(int(x.regions[0])), "support": I18n.percent(x.support, 0), "date": _date(x.since)}), 15, Look.RED), "land_crisis"))
 	if x.answer != null:
 		p.add(Kit.dim(Kit.t("land.answered", {"answer": x.answer}), 14))
 	if int(x.country) == Game.me() and Game.can_act():
@@ -87,18 +87,18 @@ static func world(p: PanelBase) -> void:
 	if not t.contests.is_empty():
 		p.section(Kit.t("land.contests"))
 		for x in t.contests:
-			p.add(Kit.row([Panels.country(int(x.holder), 15), Kit.text("←", 15, Look.TEXT_DIM), Panels.country(int(x.loser), 15), Kit.text(", ".join(x.regions.slice(0, 3).map(func(r: float) -> String: return Game.region_name(int(r)))), 14, Look.TEXT_DIM)]))
+			p.add(Kit.row([Panels.country(int(x.holder), 15), Kit.text("←", 15, Look.TEXT_DIM), Panels.country(int(x.loser), 15), Kit.term(", ".join(x.regions.slice(0, 3).map(func(r: float) -> String: return Game.region_name(int(r)))), "land_contest", 14, Look.TEXT_DIM)]))
 			contest(p, x)
 	if not t.claims.is_empty():
 		p.section(Kit.t("land.claims"))
 		for x in t.claims:
-			p.add(Kit.row([Panels.country(int(x.country), 15), Kit.text("→", 15, Look.TEXT_DIM), Kit.entity("region:%d" % int(x.region), Game.region_name(int(x.region))), Kit.wide(Kit.text(x.text, 14, Look.TEXT_DIM)), Kit.bar(x.weight, Look.AMBER)]))
+			p.add(Kit.row([Panels.country(int(x.country), 15), Kit.text("→", 15, Look.TEXT_DIM), Kit.entity("region:%d" % int(x.region), Game.region_name(int(x.region))), Kit.wide(Kit.term(x.text, "land_claim", 14, Look.TEXT_DIM)), Cards.attach(Kit.bar(x.weight, Look.AMBER), "land_claim")]))
 	if not t.states.is_empty() or not t.exiles.is_empty():
 		p.section(Kit.t("land.states"))
 		for x in t.states:
-			p.add(Kit.row([Panels.country(int(x.country), 15), Kit.wide(Kit.text(Kit.t("land.state_gone" if x.ended != null else "land.state", {"date": _date(x.since), "parent": Game.country_name(int(x.parent)), "count": int(x.recognised)}), 14, Look.TEXT_DIM))]))
+			p.add(Kit.row([Panels.country(int(x.country), 15), Kit.wide(Kit.term(Kit.t("land.state_gone" if x.ended != null else "land.state", {"date": _date(x.since), "parent": Game.country_name(int(x.parent)), "count": int(x.recognised)}), "land_state", 14, Look.TEXT_DIM))]))
 		for x in t.exiles:
-			p.add(Kit.row([Panels.country(int(x.country), 15), Kit.wide(Kit.text(Kit.t("land.exile", {"home": Game.country_name(int(x.home)) if x.home != null else "–", "count": int(x.recognised)}), 14, Look.TEXT_DIM))]))
+			p.add(Kit.row([Panels.country(int(x.country), 15), Kit.wide(Kit.term(Kit.t("land.exile", {"home": Game.country_name(int(x.home)) if x.home != null else "–", "count": int(x.recognised)}), "land_state", 14, Look.TEXT_DIM))]))
 	if not t.past.is_empty():
 		p.section(Kit.t("land.past"))
 		for x in t.past:

@@ -2,6 +2,7 @@ mod actions;
 pub mod borders;
 mod brain;
 mod calls;
+mod card;
 pub mod diplomacy;
 pub mod orgs;
 pub mod pacts;
@@ -41,5 +42,6 @@ impl System for NationsSystem {
         ops.iter().filter_map(|o| match o { LawOp::Border { country, matter, level, rate, quota } => w.border_law(ctx.data, actor, country.as_deref(), matter, level, *rate, *quota).ok(), _ => None }).flat_map(|o| borders::effects::exposure(w, ctx, &o)).collect()
     }
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, ctx, change); }
+    fn card(&self, w: &World, ctx: &Ctx, ask: &ni_core::card::CardAsk) -> Option<ni_core::card::Card> { card::card(w, ctx, ask) }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { borders::view::query(w, ctx, v, method, params).or_else(|| territory::view::query(w, ctx, v, method, params)).or_else(|| view::query(w, ctx, v, method, params)) }
 }

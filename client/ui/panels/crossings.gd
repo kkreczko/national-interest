@@ -8,7 +8,7 @@ static func _color(level: String) -> Color:
 	return Look.GREEN if k <= 0.0 else (Look.RED if k >= 1.0 else Look.AMBER)
 
 static func _cash(v: float) -> String:
-	return I18n.money(v, str(Game.defs.countries[Game.me()].currency.code))
+	return I18n.local(v)
 
 static func fill(p: PanelBase) -> void:
 	var d: Variant = await p.get_data("nations.borders")
@@ -20,7 +20,7 @@ static func fill(p: PanelBase) -> void:
 		acts.add_child(Panels.act("nations.transit", {}, Kit.t("cross.all_transit")))
 		acts.add_child(Panels.act("nations.pipeline", {}, Kit.t("cross.pipes")))
 		acts.add_child(Panels.act("nations.closure", {}, Kit.t("cross.sky")))
-	acts.add_child(Kit.button(Kit.t("ui.on_map"), func() -> void: Game.show_layer("borders")))
+	acts.add_child(Kit.on_map(Kit.t("ui.on_map"), "borders"))
 	p.add(acts)
 	var running: Array = d.blockades.filter(func(b: Dictionary) -> bool: return b.ended == null)
 	if not running.is_empty():
@@ -38,7 +38,7 @@ static func fill(p: PanelBase) -> void:
 	if d.relies_on.is_empty():
 		p.add(Kit.dim(Kit.t("cross.relies_none"), 15))
 	for x in d.relies_on:
-		p.add(Kit.row([Kit.wide(Panels.country(int(x.country), 15)), Kit.bar(x.share, Look.AMBER if x.share > 0.3 else Look.BLUE), Kit.fixed(Kit.number(I18n.percent(x.share, 0), Look.TEXT, 15), 52)]))
+		p.add(Kit.row([Kit.wide(Panels.country(int(x.country), 15)), Cards.attach(Kit.bar(x.share, Look.AMBER if x.share > 0.3 else Look.BLUE), "land_reliance/%d" % int(x.country)), Kit.fixed(Kit.number(I18n.percent(x.share, 0), Look.TEXT, 15, "land_reliance/%d" % int(x.country)), 52)]))
 	if not d.exclaves.is_empty():
 		p.section(Kit.t("cross.exclaves"))
 		for part in d.exclaves:
@@ -50,7 +50,7 @@ static func fill(p: PanelBase) -> void:
 		p.section(Kit.t("cross.past"))
 		for x in d.past:
 			var o: Dictionary = x.order
-			p.add(Kit.para("%s: %s (%s) – %s, %s" % [Game.country_name(int(o.by)), o.text, _target(o), x.how, I18n.date(int(x.ended))], 14, Look.TEXT_DIM))
+			p.add(Cards.attach(Kit.para("%s: %s (%s) – %s, %s" % [Game.country_name(int(o.by)), o.text, _target(o), x.how, I18n.date(int(x.ended))], 14, Look.TEXT_DIM), "border_order"))
 
 static func _target(o: Dictionary) -> String:
 	return Game.country_name(int(o.on)) if o.on != null else Kit.t("cross.everyone")
@@ -69,7 +69,7 @@ static func _against(p: PanelBase, d: Dictionary) -> void:
 
 static func _order(o: Dictionary, ours: bool) -> Control:
 	var c := Kit.col(3)
-	var who: Control = Panels.country(int(o.on if ours else o.by), 16) if not ours or o.on != null else Kit.text(Kit.t("cross.everyone"), 16)
+	var who: Control = Panels.country(int(o.on if ours else o.by), 16) if not ours or o.on != null else Kit.term(Kit.t("cross.everyone"), "border_order", 16)
 	var head := Kit.row([Kit.wide(who)])
 	if ours and Game.can_act():
 		head.add_child(_lift(o))
@@ -81,11 +81,11 @@ static func _order(o: Dictionary, ours: bool) -> Control:
 		line += ", " + Kit.t("cross.quota", {"quota": I18n.num(o.quota, 1)})
 	if o.region != null:
 		line += ", " + Kit.t("cross.region", {"region": Game.region_name(int(o.region))})
-	c.add_child(Kit.para(line, 15, _color(o.level)))
+	c.add_child(Cards.attach(Kit.para(line, 15, _color(o.level)), "border_order"))
 	var why := Kit.t("cross.since", {"date": Kit.t("cross.from_start") if o.inherited else I18n.date(int(o.since)), "why": o.why})
 	if o.until != null:
 		why += ", " + Kit.t("cross.until", {"date": I18n.date(int(o.until))})
-	c.add_child(Kit.para(why, 14, Look.TEXT_DIM))
+	c.add_child(Cards.attach(Kit.para(why, 14, Look.TEXT_DIM), "border_order"))
 	return Kit.card(c)
 
 static func _lift(o: Dictionary) -> Button:
@@ -108,25 +108,26 @@ static func _transit(p: PanelBase, x: Dictionary) -> void:
 		p.add(Kit.dim(Kit.t("cross.no_transit"), 15))
 		return
 	var stats: Array = [
-		Kit.stat(Kit.t("cross.value"), _cash(x.value), Look.RED if x.value < 0.8 * x.usual else Look.TEXT),
-		Kit.stat(Kit.t("cross.usual"), _cash(x.usual)),
-		Kit.stat(Kit.t("cross.weight"), I18n.num(x.kt, 0) + " " + Kit.t("cross.kt")),
+		Kit.stat(Kit.t("cross.value"), _cash(x.value), Look.RED if x.value < 0.8 * x.usual else Look.TEXT, "", "transit_value"),
+		Kit.stat(Kit.t("cross.usual"), _cash(x.usual), Look.TEXT, "", "transit_usual"),
+		Kit.stat(Kit.t("cross.weight"), I18n.num(x.kt, 0) + " " + Kit.t("cross.kt"), Look.TEXT, "", "transit_weight"),
 	]
 	if x.fees > 0.0 or x.fees_year > 0.0:
-		stats.append(Kit.stat(Kit.t("cross.fees"), _cash(x.fees), Look.GREEN))
-		stats.append(Kit.stat(Kit.t("cross.fees_year"), _cash(x.fees_year), Look.GREEN))
+		stats.append(Kit.stat(Kit.t("cross.fees"), _cash(x.fees), Look.GREEN, "", "transit_fee_month"))
+		stats.append(Kit.stat(Kit.t("cross.fees_year"), _cash(x.fees_year), Look.GREEN, "", "transit_fee_year"))
 	p.add(Kit.flow(stats, 22))
 	if x.flows.is_empty():
 		return
-	p.add(Kit.text(Kit.t("cross.flows"), 14, Look.TEXT_DIM))
+	p.add(Kit.term(Kit.t("cross.flows"), "transit_flow", 14, Look.TEXT_DIM))
 	for f in x.flows.slice(0, 8):
-		p.add(Kit.row([Panels.country(int(f.from), 15), Kit.text("→", 15, Look.TEXT_DIM), Kit.wide(Panels.country(int(f.to), 15)), Kit.number(_cash(f.value), Look.TEXT, 15)]))
+		p.add(Kit.row([Panels.country(int(f.from), 15), Kit.text("→", 15, Look.TEXT_DIM), Kit.wide(Panels.country(int(f.to), 15)), Kit.number(_cash(f.value), Look.TEXT, 15, "transit_flow")]))
 
 static func _neighbour(n: Dictionary) -> Control:
 	var c := Kit.col(6)
 	var t := int(n.country)
-	c.add_child(Kit.row([Kit.wide(Panels.country(t, 17)), Kit.number(Kit.signed(n.score, false), Look.score(n.score / 60.0)), Kit.fixed(Kit.number(I18n.percent(n.trade), Look.TEXT_DIM, 14), 58)]))
+	c.add_child(Kit.row([Kit.wide(Panels.country(t, 17)), Kit.number(Kit.signed(n.score, false), Look.score(n.score / 60.0), 16, "relation_with/%d" % t), Kit.fixed(Kit.number(I18n.percent(n.trade), Look.TEXT_DIM, 14, "trade_share/%d" % t), 58)]))
 	var rows: Array = []
+	var lanes: Array = []
 	for k: String in LANES:
 		var a: Dictionary = n.ours[k]
 		var b: Dictionary = n.theirs[k]
@@ -134,10 +135,11 @@ static func _neighbour(n: Dictionary) -> Control:
 			continue
 		if k in ["ports", "air"] and a.level == "open" and b.level == "open":
 			continue
+		lanes.append(k)
 		rows.append([Kit.text(Kit.t("cross.lane." + k), 14), Kit.text(a.text, 14, _color(a.level)), Kit.text(b.text, 14, _color(b.level))])
-	c.add_child(Kit.table(["", Kit.t("cross.ours"), Kit.t("cross.theirs")], rows))
+	c.add_child(Kit.table(["", Kit.t("cross.ours"), Kit.t("cross.theirs")], rows, [], ["border_rule.{}", "border_rule.{}", "border_rule.{}"], lanes))
 	if not n.crossings.is_empty():
-		c.add_child(Kit.text(Kit.t("cross.crossings"), 14, Look.TEXT_DIM))
+		c.add_child(Kit.term(Kit.t("cross.crossings"), "border_crossing", 14, Look.TEXT_DIM))
 	var list: Array = n.crossings
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.value > b.value if a.value != b.value else a.id < b.id)
 	for x in list:
@@ -169,9 +171,9 @@ static func _crossing(x: Dictionary) -> Control:
 		bits.append(Kit.t("cross.nothing"))
 	if x.slowed > 0.0:
 		bits.append(Kit.t("cross.slowed", {"by": I18n.percent(x.slowed, 0)}))
-	c.add_child(Kit.para(", ".join(bits), 13, Look.TEXT_DIM))
+	c.add_child(Cards.attach(Kit.para(", ".join(bits), 13, Look.TEXT_DIM), "border_crossing"))
 	for r in x.reasons:
-		c.add_child(Kit.para(Kit.t("cross.reason", {"text": r.text, "who": Game.country_name(int(r.who)), "date": I18n.date(int(r.since))}) if r.who != null else str(r.text), 13, Look.AMBER))
+		c.add_child(Cards.attach(Kit.para(Kit.t("cross.reason", {"text": r.text, "who": Game.country_name(int(r.who)), "date": I18n.date(int(r.since))}) if r.who != null else str(r.text), 13, Look.AMBER), "border_crossing"))
 	return c
 
 static func _blockade(b: Dictionary) -> Control:
@@ -180,7 +182,7 @@ static func _blockade(b: Dictionary) -> Control:
 	c.add_child(Kit.para(Kit.t("cross.blockade", {"group": b.group, "why": b.why}), 15))
 	var places: Array = b.regions.map(func(x: Array) -> String: return "%s – %s" % [Game.region_name(int(x[0])), Game.region_name(int(x[1]))])
 	c.add_child(Kit.para(", ".join(places), 14, Look.TEXT_DIM))
-	c.add_child(Kit.meter(Kit.t("cross.stamina"), clampf(b.stamina / 3.0, 0.0, 1.0), Look.AMBER))
+	c.add_child(Kit.meter(Kit.t("cross.stamina"), clampf(b.stamina / 3.0, 0.0, 1.0), Look.AMBER, "", "border_blockade"))
 	if int(b.country) == Game.me() and Game.can_act():
 		var f := Kit.flow([], 6)
 		for a: String in ["talk", "police", "wait"]:

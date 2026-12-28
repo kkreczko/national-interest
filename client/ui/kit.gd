@@ -148,7 +148,13 @@ static func fixed(c: Control, width: float) -> Control:
 		c.clip_text = true
 	return c
 
-static func table(head: Array, rows: Array, ratios: Array = [], topics: Array = []) -> GridContainer:
+static func told(items: Array, topic: String, subject := "", gap := 10) -> Control:
+	return Cards.attach(row(items, gap), topic, subject)
+
+static func on_map(label: String, layer: String) -> Button:
+	return Cards.skip(button(label, func() -> void: Game.show_layer(layer)))
+
+static func table(head: Array, rows: Array, ratios: Array = [], topics: Array = [], keys: Array = []) -> GridContainer:
 	var g := GridContainer.new()
 	g.columns = head.size()
 	g.add_theme_constant_override("h_separation", 14)
@@ -161,11 +167,13 @@ static func table(head: Array, rows: Array, ratios: Array = [], topics: Array = 
 		if ratios.size() > i and ratios[i] > 0 or ratios.is_empty() and i == 0:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if topics.size() > i:
-			Cards.attach(l, topics[i])
-			if i == 0 and topics[i] == "":
+			if str(topics[i]).ends_with(".{}") or i == 0 and str(topics[i]) == "":
 				Cards.skip(l)
+			else:
+				Cards.attach(l, str(topics[i]).trim_suffix("/{}"))
 		g.add_child(l)
-	for r in rows:
+	for n in rows.size():
+		var r: Array = rows[n]
 		for i in r.size():
 			var cell: Control = r[i] if r[i] is Control else (text(str(r[i])) if i == 0 else number(str(r[i])))
 			if cell is Label and i == 0:
@@ -176,6 +184,8 @@ static func table(head: Array, rows: Array, ratios: Array = [], topics: Array = 
 				cell.clip_text = true
 				cell.custom_minimum_size.x = 150
 				cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			if keys.size() > n and topics.size() > i and not cell.has_meta("card") and not cell.has_meta("card_skip"):
+				Cards.attach(cell, str(topics[i]).replace("{}", str(keys[n])))
 			g.add_child(cell)
 	return g
 
@@ -202,13 +212,13 @@ static func signed_bar(value: float, width := 110) -> Control:
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return b
 
-static func reasons(list: Array, scale := 1.0) -> Control:
+static func reasons(list: Array, scale := 1.0, topic := "") -> Control:
 	var c := col(4)
 	for x in list:
 		if absf(float(x.value)) < 0.0005:
 			continue
 		var l := para(str(x.text), 15)
-		c.add_child(row([l, signed_bar(float(x.value) * scale), fixed(number(signed(float(x.value)), Look.score(signf(x.value))), 48)]))
+		c.add_child(told([l, signed_bar(float(x.value) * scale), fixed(number(signed(float(x.value)), Look.score(signf(x.value))), 48)], topic.replace("{}", str(x.get("key", "")).trim_prefix("why."))))
 	return c
 
 static func signed(x: float, percent := true) -> String:

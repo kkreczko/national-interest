@@ -8,7 +8,7 @@ fn drugs(c: &Country, d: &GameData) -> f64 {
     sum / c.population().max(1e-9)
 }
 fn care(c: &Country) -> f64 { c.institutions.list.get("social_care").map_or(1.0, |x| if x.base > 0.0 { x.service / x.base } else { 1.0 }) }
-fn age(c: &Country) -> f64 {
+pub(crate) fn age(c: &Country) -> f64 {
     let (mut old, mut work) = (0.0, 0.0);
     for r in &c.regions { old += r.pop.aged(75, 85); work += r.pop.aged(20, 65); }
     old / f64::max(work, 1e-9)
