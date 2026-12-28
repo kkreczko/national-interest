@@ -353,6 +353,7 @@
  "opres.vet.clean": "Teczka jest pełna, ale haków w niej nie ma.",
  "opres.vet.fail": "Sprawdzanie przerwano: ktoś uprzedził sprawdzanego.",
  "opres.vet.ok": "Teczka jest pełna. Wiemy, z kim, za co i od kiedy.",
+ "pending.nations.demand": "Ultimatum dla państwa: {country}. „{what}”",
  "pending.nations.treaty": "{who} przedstawi umowę swojemu rządowi",
  "pending.people.information": "{who} powie, co wie",
  "pending.people.recruit": "{who} zacznie pracować dla naszego wywiadu",

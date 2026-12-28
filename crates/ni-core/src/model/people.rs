@@ -182,6 +182,9 @@ pub struct Inquiry { pub journalist: PersonId, pub about: EntityRef,
     #[serde(default)] pub killed: bool }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Line { pub player: bool, pub text: String, pub date: Date }
+pub struct Line { pub player: bool, pub text: String, pub date: Date, #[serde(default, skip_serializing_if = "Vec::is_empty")] pub parts: Vec<Said> }
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Said { pub text: String, pub kind: String, pub topics: Vec<String> }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Conversation { pub id: u32, pub country: CountryId, pub with: PersonId, pub lines: Vec<Line>, pub pending: Vec<crate::system::Command>, pub closed: bool }

@@ -600,6 +600,7 @@
  "stance.neutral": "no position",
  "stance.oppose": "opposition",
  "stance.support": "support",
+ "warn.politics.line_set": "The party changed its line recently, so words about views will move nothing in it now.",
  "warn.politics.already_for": "This party will back the bill anyway.",
  "warn.politics.ban_anger": "The party's voters and foreign democracies will not let this pass.",
  "warn.politics.bribe": "This is a bribe. If it comes out, it will hurt the government and the person bought.",

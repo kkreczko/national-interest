@@ -1,6 +1,10 @@
 {
   "to_a_person": {"months": 12, "kept": 0.18, "broken": 0.35, "open": 3},
+  "to_the_nation": {"months": 12, "line": 0.5, "open": 5},
   "sources": {"estimate": {
+    "to_the_nation.months": "months a promise made in an address waits for its law, as long as one to a party",
+    "to_the_nation.line": "how far a position taken in an address moves the line of the leading party, against a change of its programme",
+    "to_the_nation.open": "promises the nation keeps count of at once",
     "to_a_person.months": "months a promise given in a conversation waits for its law, as long as a promise to a party",
     "to_a_person.kept": "weight of the memory of a promise that was kept, next to 0.22 for a deal",
     "to_a_person.broken": "weight of the memory of a promise that was broken, twice the good memory, as with parties",

@@ -1,4 +1,4 @@
-use crate::{content::Content, dialogue, editorial, game::*, reader};
+use crate::{content::Content, dialogue, editorial, game::*, grounds::{self, Ground}, reader};
 use ni_core::prelude::*;
 use ni_llm::{Task, Turn};
 use std::sync::Arc;
@@ -7,20 +7,36 @@ impl Shared {
     pub fn talk(&self, actor: CountryId, p: &Value) -> Result<Value, String> {
         let text: String = p["text"].as_str().ok_or("nothing was said")?.chars().take(2000).collect();
         let base = Command::new(actor, Source::Player, "people.talk", json!({"person": p["person"], "text": text}));
-        let (who, lang, q) = self.with(|g| {
+        let (who, lang, stem, heard_before, q) = self.with(|g| {
             let w = &g.engine.world;
             g.engine.preview(&base)?;
             let who = base.person(w, "person")?;
             let history: Vec<Turn> = w.talks.iter().rev().find(|t| t.country == actor && t.with == who && !t.closed).map(|t| t.lines.iter().map(|l| Turn { user: l.player, text: l.text.clone() }).collect()).unwrap_or_default();
-            Ok((who, g.meta.lang.clone(), self.hub.ready(Task::Talk).then(|| dialogue::question(&g.engine, actor, who, &g.meta.lang, &history, &text))))
+            let before: String = history.iter().map(|t| format!("{} ", t.text)).collect();
+            Ok((who, g.meta.lang.clone(), Content::of(&g.engine.data).law.stem, before, self.hub.ready(Task::Talk).then(|| dialogue::question(&g.engine, actor, who, &g.meta.lang, &history, &text))))
         })?;
         let mut cmd = base;
-        let (mut note, mut refused) = (Value::Null, vec![]);
-        if let Some((q, actions)) = q {
-            match self.hub.ask(Task::Talk, None, &q) {
+        let (mut note, mut refused, mut unfounded) = (Value::Null, vec![], vec![]);
+        if let Some((mut q, actions, report)) = q {
+            let said = format!("{heard_before}{text}");
+            let ground = Ground { report: &report, said: &said, known: report.to_string(), stem, spoken: true, broad: false };
+            let mut got = self.hub.ask(Task::Talk, None, &q);
+            if let Ok(r) = &got {
+                let bad = ground.all(&r.json["parts"]).1;
+                if !bad.is_empty() {
+                    q.turns.push(Turn { user: false, text: r.json.to_string() });
+                    q.turns.push(Turn { user: true, text: grounds::complaint(&bad) });
+                    if let Ok(again) = self.hub.ask(Task::Talk, None, &q) { if ground.all(&again.json["parts"]).1.len() < bad.len() { got = Ok(again); } }
+                }
+            }
+            match got {
                 Ok(r) => {
+                    let (parts, bad) = ground.all(&r.json["parts"]);
+                    unfounded = bad;
                     let heard = self.with(|g| Ok(dialogue::settle(&g.engine, actor, who, &lang, &text, &actions, &r.json)))?;
-                    cmd.params["reply"] = r.json["reply"].clone();
+                    cmd.params["reply"] = json!(grounds::joined(&parts));
+                    cmd.params["parts"] = self.with(|g| Ok(json!(parts.iter().map(|p| json!({"text": p.text, "kind": p.kind, "topics": p.facts.iter().filter_map(|f| dialogue::topic(&g.engine.data, f)).collect::<std::collections::BTreeSet<_>>()})).collect::<Vec<_>>())))?;
+                    if !heard.offered.is_null() { cmd.params["offered"] = heard.offered.clone(); }
                     cmd.params["attitude"] = r.json["attitude"].clone();
                     cmd.params["pending"] = json!(heard.pending);
                     refused = heard.refused;
@@ -28,8 +44,9 @@ impl Shared {
                 Err(e) => note = json!(e.to_string()),
             }
         }
+        if cmd.params["reply"].is_null() { if let Some(x) = self.with(|g| Ok(dialogue::ultimatum(&g.engine, actor, who, &lang, &text)))? { cmd.params["pending"] = json!([x]); } }
         let out = self.with_idle(|g| g.engine.execute(cmd))?;
-        Ok(json!({"outcome": out, "note": note, "refused": refused}))
+        Ok(json!({"outcome": out, "note": note, "refused": refused, "unfounded": unfounded}))
     }
 
     pub fn translate_law(&self, actor: CountryId, text: &str) -> Result<Value, String> {

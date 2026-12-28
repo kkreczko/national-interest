@@ -70,7 +70,7 @@ fn talks(data: &Arc<GameData>, only: Option<&str>) {
                 out += &format!("  leader: {}\n", t.as_str().unwrap());
                 match r {
                     Err(e) => out += &format!("  refused: {e}\n"),
-                    Ok(r) => out += &format!("  {:.1} s: {}\n    added {}  refused {}  note {}  opinion {:.3}\n", at.elapsed().as_secs_f64(), r["outcome"]["data"]["reply"].as_str().unwrap_or_default(), r["outcome"]["data"]["pending"], json!(r["refused"]), r["note"], feel()),
+                    Ok(r) => out += &(format!("  {:.1} s: {}\n    added {}  refused {}  note {}  opinion {:.3}\n", at.elapsed().as_secs_f64(), r["outcome"]["data"]["reply"].as_str().unwrap_or_default(), r["outcome"]["data"]["pending"], json!(r["refused"]), r["note"], feel()) + &r["unfounded"].as_array().into_iter().flatten().map(|x| format!("    dropped: {} ({})\n", x["text"], x["why"])).collect::<String>() + &r["outcome"]["data"]["offer"].as_object().map_or(String::new(), |o| format!("    offer {o:?}\n"))),
                 }
             }
             let kept = s.with(|g| Ok(g.engine.world.talks.iter().filter(|t| t.with == p && t.country == c).flat_map(|t| t.pending.iter().map(|q| format!("    waits: {} {}\n", q.action, json!(q.params)))).collect::<String>())).unwrap();
@@ -102,6 +102,8 @@ fn press(data: &Arc<GameData>, only: Option<&str>) {
             println!("\n## {iso} {}: first part after {:.1} s, last after {:.1} s, {} of {} written anew, {} held back for unfounded words, note {}", date.0, first.unwrap_or(0.0), t.elapsed().as_secs_f64() - last.elapsed().as_secs_f64(), count("written_by"), raw["articles"].as_array().unwrap().len(), count("unfounded"), now["note"]);
             for (a, b) in raw["articles"].as_array().unwrap().iter().zip(now["articles"].as_array().unwrap()) {
                 println!("[{} {} {}]\n  rules: {} | {}\n  model: {} | {}  {}", a["outlet"], a["slant"], a["section"], a["title"], a["body"], if a["title"] == b["title"] && a["body"] == b["body"] { &Value::Null } else { &b["title"] }, b["body"], b["unfounded"]);
+                if !b["opinion"].is_null() { println!("  view: {}", b["opinion"]); }
+                for x in b["dropped"].as_array().into_iter().flatten() { println!("  dropped: {} ({})", x["text"], x["why"]); }
             }
         }
     }
@@ -138,6 +140,7 @@ fn turns(data: &Arc<GameData>, months: u32, pause: f64, count: usize, on: bool) 
         let set = MindSettings { on, kinds: [MindKind::Cabinet, MindKind::Bank, MindKind::State].into(), reach: Reach::Neighbours, every: [(MindKind::Cabinet, 1)].into(), ..Default::default() };
         ni_server::minds::adopt(&mut g.engine, &set)
     }).unwrap();
+    s.with(|g| { s.plan_ahead(g); Ok(()) }).unwrap();
     let clock = s.clone();
     std::thread::spawn(move || clock.clock());
     let mut all = vec![];
@@ -156,6 +159,36 @@ fn turns(data: &Arc<GameData>, months: u32, pause: f64, count: usize, on: bool) 
     println!("turns of {months} months, {pause} s between them, models {on}: {:.2} s a month, at most {:.2}", all.iter().sum::<f64>() / all.len() as f64, all.iter().copied().fold(0.0, f64::max));
 }
 
+fn asks(data: &Arc<GameData>) {
+    for (iso, lang) in [("POL", "pl"), ("USA", "en")] {
+        let s = game(data, iso, lang, 13);
+        let c = data.find_country(iso).unwrap();
+        let cases: Vec<Value> = read("asks.json").into_iter().filter(|x| x["country"] == iso).collect();
+        for (case, (r, took)) in cases.iter().zip(four(&cases, |x| { let t = Instant::now(); let text = x["text"].as_str().unwrap(); (if x["kind"] == "speech" { s.read_speech(c, text) } else { s.why(Viewer { country: Some(c), omniscient: false }, text) }, t.elapsed().as_secs_f64()) })) {
+            println!("\n## {} ({took:.1} s): {}", case["kind"].as_str().unwrap(), case["text"].as_str().unwrap());
+            let r = match r { Ok(r) => r, Err(e) => { println!("  refused: {e}"); continue } };
+            if case["kind"] == "speech" { println!("  {}\n  promises {}\n  positions {}\n  refused {} note {}", r["params"], r["promises"], r["positions"], r["refused"], r["note"]); continue; }
+            println!("  cards {}  by {} note {}", json!(r["cards"].as_array().unwrap().iter().map(|x| &x["topic"]).collect::<Vec<_>>()), r["by"], r["note"]);
+            for p in r["parts"].as_array().unwrap() { println!("  - {} {}", p["text"].as_str().unwrap(), p["topics"]); }
+            for p in r["dropped"].as_array().into_iter().flatten() { println!("  dropped: {} ({})", p["text"], p["why"]); }
+            println!("  missing: {}", r["missing"]);
+        }
+    }
+}
+
+fn sizes(data: &Arc<GameData>) {
+    let s = game(data, "POL", "pl", 1);
+    s.with(|g| {
+        let c = data.find_country("POL").unwrap();
+        let q = ni_server::reader::question(&g.engine, c, "pl", "VAT 20%");
+        println!("law: rules and lists {}, answer form {}, today and the text {}", q.system.chars().count(), q.schema.unwrap().to_string().chars().count(), q.turns[0].text.chars().count());
+        let who = g.engine.world.country(c).politics.leader();
+        let q = ni_server::dialogue::question(&g.engine, c, who, "pl", &[], "?").0;
+        println!("talk: rules {}, answer form {}, report {}", q.system.chars().count(), q.schema.unwrap().to_string().chars().count(), q.turns[0].text.chars().count());
+        Ok(())
+    }).unwrap();
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let data = Arc::new(GameData::load(&GameData::locate()).unwrap_or_else(|e| { eprintln!("game data: {e}"); std::process::exit(1) }));
@@ -166,6 +199,8 @@ fn main() {
         Some("press") => press(&data, only),
         Some("turns") => { let n = |i: usize, d: f64| args.get(i).and_then(|x| x.parse().ok()).unwrap_or(d); turns(&data, n(1, 1.0) as u32, n(2, 0.0), n(3, 6.0) as usize, args.get(4).is_none_or(|x| x != "off")) }
         Some("cabinet") => cabinet(&data, only),
-        _ => { eprintln!("voice laws|talks|press|cabinet|turns [one case|all] [file of laws]"); std::process::exit(2) }
+        Some("asks") => asks(&data),
+        Some("sizes") => sizes(&data),
+        _ => { eprintln!("voice laws|talks|press|cabinet|asks [one case|all] [file of laws], voice turns <months> <pause> <count> [off], voice sizes"); std::process::exit(2) }
     }
 }

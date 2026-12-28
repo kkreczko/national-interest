@@ -1,4 +1,4 @@
-use crate::{agenda, government, laws, parliament::{self, Offer, Sponsor}, power, powers::president, speech};
+use crate::{agenda, government, laws, moves, parliament::{self, Offer, Sponsor}, power, powers::president, speech};
 use ni_core::prelude::*;
 
 pub const OFFERS: [&str; 4] = ["law", "office", "region", "bill"];
@@ -26,7 +26,7 @@ pub fn defs() -> Vec<ActionDef> {
         action("politics.appoint", "power", false, vec![param("office", choice(&offices)), param("person", person())]),
         action("politics.dismiss", "power", false, vec![param("office", choice(&offices))]),
         action("politics.coalition", "power", false, vec![param("party", party()), param("join", ParamKind::Bool)]),
-        action("politics.address", "power", false, vec![param("topic", choice(&TOPICS))]),
+        action("politics.address", "power", false, vec![param("topic", choice(&TOPICS)), optional("ops", ParamKind::Law), optional("econ", num(-1.0, 1.0, "direction")), optional("social", num(-1.0, 1.0, "direction")), optional("auth", num(-1.0, 1.0, "direction")), optional("foreign", num(-1.0, 1.0, "direction"))]),
         action("politics.emergency", "power", false, vec![param("months", num(0.0, 12.0, "months"))]),
         action("politics.delegate", "power", false, vec![param("domain", choice(&DOMAINS)), param("on", ParamKind::Bool)]),
         action("politics.favor", "power", false, vec![param("pillar", choice(&PILLARS)), param("budget", num(0.0002, 0.02, "gdp"))]),
@@ -236,6 +236,17 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let since = pol.last_address.map_or(99, |d| date.months_since(d));
             p.effects.insert("force".into(), (since as f64 / 12.0).min(1.0));
             if since < 6 { warn(&mut p, "too_often"); }
+            let vows = vows(w, ctx, cmd)?;
+            if !vows.is_empty() {
+                p.effects.insert("promises".into(), vows.len() as f64);
+                let open = pol.pledges.iter().filter(|x| x.to.is_none() && x.who.is_none() && x.kept.is_none()).count();
+                let most = government::Vow::nation(data).open;
+                if open + vows.len() > most { return Err(format!("the nation is still waiting for {open} of your promises; it takes {most} at once")); }
+            }
+            if !leanings(cmd).is_empty() {
+                if government::lead(pol).is_none() { return Err("there is no governing party whose line could move".into()); }
+                if !moves::programme_free(pol, date) { warn(&mut p, "line_set"); }
+            }
         }
         "emergency" => {
             let m = cmd.num("months")?;
@@ -484,7 +495,14 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         }
         "address" => {
             let topic = format!("#address.{}", cmd.str("topic")?);
+            let vows = vows(w, ctx, cmd)?;
             address(w, c, cmd.str("topic")?);
+            let due = date.plus(government::Vow::nation(data).months);
+            for op in vows { w.country_mut(c).politics.pledges.push(Pledge { to: None, who: None, what: PledgeKind::Law { ops: vec![op] }, made: date, due, kept: None }); }
+            if let Some(i) = government::lead(&w.country(c).politics).filter(|_| moves::programme_free(&w.country(c).politics, date)) {
+                let part = government::Vow::nation(data).line;
+                for (a, d) in leanings(cmd) { moves::turn_programme(w, c, i as usize, a, part * d); }
+            }
             let leader = government::leader_name(w, c);
             w.emit(Event::new("politics.address", 34.0 * k).country(c).args(args! {"country" => home, "leader" => leader, "topic" => topic.clone()}));
             done(w, c, "address", args! {"topic" => topic})
@@ -562,6 +580,12 @@ fn slight(p: &mut Politics, o: Office, new: Option<u8>) {
     if let Some(i) = p.portfolio.iter().find(|x| x.0 == o).map(|x| x.1).filter(|i| Some(*i) != new && Some(*i) != l) { if let Some(q) = p.parties.get_mut(i as usize) { q.relation = (q.relation - 0.15).max(-1.0); } }
 }
 
+fn vows(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Vec<LawOp>, String> {
+    if cmd.params.get("ops").is_none_or(|v| v.is_null() || v.as_array().is_some_and(Vec::is_empty)) { return Ok(vec![]); }
+    let co = w.country(cmd.actor);
+    Ok(law_ops(w, ctx, cmd)?.into_iter().filter(|o| !parliament::in_force(co, ctx.data, o)).collect())
+}
+fn leanings(cmd: &Command) -> Vec<(usize, f64)> { moves::AXES.iter().enumerate().map(|(a, k)| (a, cmd.opt_num(k, 0.0).clamp(-1.0, 1.0))).filter(|x| x.1.abs() > 0.05).collect() }
 fn address(w: &mut World, c: CountryId, topic: &str) {
     let date = w.date;
     let leader = government::valid(w, c, Some(w.country(c).politics.government.leader));
