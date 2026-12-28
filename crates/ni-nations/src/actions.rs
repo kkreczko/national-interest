@@ -97,6 +97,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if !DEMANDS.contains(&d) || !MEANS.contains(&m) { return Err("unknown demand or threat".into()); }
             if d == "cede_region" { let r = region(w, ctx, cmd)?; if w.region_loc[r.i()].0 != t { return Err("this region does not belong to the addressee".into()); } if w.country(t).capital == r { return Err("nobody gives up a capital without a war".into()); } }
             if d == "return_object" && cmd.str("object").map_or(true, |s| s.trim().is_empty() || s.chars().count() > 80) { return Err("write what must be returned".into()); }
+            if d == "end_atom" && crate::demands::program(w, me, t) <= 0.0 { return Err("we know of no nuclear weapon programme there".into()); }
             if d == "stop_support" { cmd.country(ctx.data, "third")?; }
             if m == "nuclear" && c.military.nukes == 0 && c.military.nuke_program < 0.2 { p.warnings.push("warn.no_nukes".into()); }
             if w.diplomacy.threats.iter().any(|x| !x.resolved && x.from == me && x.to == t) { return Err("we are still waiting for an answer to the previous ultimatum".into()); }
@@ -268,11 +269,14 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             w.diplomacy.next_id += 1;
             let deadline = today.plus(cmd.num("months")?.clamp(1.0, 12.0) as i32);
             let nuclear = means == "nuclear";
-            w.diplomacy.threats.push(Threat { id, from: me, to: t, demand: demand.clone(), action: means.clone(), params: params(ctx, cmd), made: today, deadline, nuclear, believed: 0.0, resolved: false });
+            let asked = params(ctx, cmd);
+            let why = crate::demands::why(&crate::demands::stake(w, ctx.data, &crate::menace::Field::new(w, ctx.data), me, t, &demand, &asked));
+            let first = why.iter().max_by(|a, b| a.1.total_cmp(&b.1)).map_or("why.demand.none", |x| x.0.as_str()).to_string();
+            w.diplomacy.threats.push(Threat { id, from: me, to: t, demand: demand.clone(), action: means.clone(), params: asked, made: today, deadline, nuclear, believed: 0.0, resolved: false, why });
             shift(w, me, t, if nuclear { -35.0 } else if means == "war" { -25.0 } else { -12.0 }, 0.5);
             if nuclear { for x in w.country_ids().collect::<Vec<_>>() { if x != me && x != t { shift(w, me, x, -8.0, 0.4); } } }
             let cause = w.cause(Some(me), "cause.threat", args! {"from" => cref(me), "to" => cref(t), "demand" => format!("#demand.{demand}")}, false);
-            w.emit(Event::new("ultimatum", if nuclear { 92.0 } else if means == "war" { 76.0 } else { 52.0 }).country(me).country(t).cause(cause).args(args! {"from" => cref(me), "to" => cref(t), "demand" => format!("#demand.{demand}"), "means" => format!("#means.{means}"), "threat" => id}));
+            w.emit(Event::new("ultimatum", if nuclear { 92.0 } else if means == "war" { 76.0 } else { 52.0 }).country(me).country(t).cause(cause).args(args! {"from" => cref(me), "to" => cref(t), "demand" => format!("#demand.{demand}"), "means" => format!("#means.{means}"), "why" => format!("#{first}"), "threat" => id}));
             done("result.ultimatum", cause, named(t))
         }
         "nations.answer" => {

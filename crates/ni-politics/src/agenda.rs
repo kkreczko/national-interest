@@ -20,6 +20,18 @@ fn remedies(issue: &str) -> &'static [(&'static str, f64)] {
         _ => &[],
     }
 }
+#[derive(serde::Deserialize)]
+struct Defence { eager: f64, step: f64, least: f64 }
+fn defence(data: &GameData, w: &World, c: CountryId) -> Option<(LawOp, f64)> {
+    let k = data.table(|d| serde_json::from_value::<Defence>(d.extra("nations/guard.json").expect("nations/guard.json")).expect("nations/guard.json"));
+    let co = w.country(c);
+    let (g, p) = (w.diplomacy.guards.get(c.i())?, data.find_policy("spend_military")?);
+    let now = co.enacted(data, p);
+    if now <= 0.0 || g.want <= 0.0 { return None; }
+    let goal = (g.want.clamp(now * (1.0 - k.step), now * (1.0 + k.step)) * 10_000.0).round() / 10_000.0;
+    let gap = (g.want / now).ln().abs();
+    ((goal - now).abs() > k.least).then(|| (LawOp::SetPolicy { policy: "spend_military".into(), value: goal }, gap / (gap + k.eager)))
+}
 #[derive(Clone, Debug)]
 pub struct Idea { pub ops: Vec<LawOp>, pub score: f64, pub issue: Option<String>, pub weight: f64, pub ideology: f64, pub policy: PolicyId }
 
@@ -102,6 +114,16 @@ fn reforms(w: &World, data: &GameData, c: CountryId, views: &Views, party: Optio
 }
 fn strain(c: &Country) -> f64 { let m = &c.econ.m; let g = m.gdp.max(1.0); (((m.spending - m.revenue) / g - 0.03).max(0.0) * 10.0 + (m.debt / g - 0.9).max(0.0) * 0.6).min(1.0) }
 
+fn guard(w: &World, data: &GameData, c: CountryId, views: &Views, party: Option<u8>, sense: f64) -> Option<Idea> {
+    let co = w.country(c);
+    let on = |ops: &[LawOp]| ops.iter().any(|o| matches!(o, LawOp::SetPolicy { policy, .. } if policy == "spend_military"));
+    if co.politics.bills.iter().any(|b| on(&b.ops) && (b.stage == BillStage::Debate || w.date.months_since(b.vote_on) < 6)) || co.politics.laws.iter().rev().take_while(|l| w.date.months_since(l.date) < 11).any(|l| on(&l.ops)) { return None; }
+    let (op, weight) = defence(data, w, c)?;
+    let ops = vec![op];
+    let ideology = parliament::ideology(w, data, c, &ops, views, party);
+    let score = weight * 1.6 * sense + ideology * (1.4 - 0.6 * sense) - laws::fiscal(co, data, &ops) * 40.0 * strain(co) * (0.3 + 0.7 * sense);
+    Some(Idea { ops, score, issue: Some("issue.threat".into()), weight, ideology, policy: data.policy("spend_military") })
+}
 pub fn ideas(w: &World, data: &GameData, c: CountryId, views: &Views, party: Option<u8>, sense: f64, domain: Option<&str>) -> Vec<Idea> {
     let co = w.country(c);
     let tight = strain(co);
@@ -130,6 +152,7 @@ pub fn ideas(w: &World, data: &GameData, c: CountryId, views: &Views, party: Opt
         let gap = (government::ideal(&co.politics, d, i, views) - co.policies[i]) / laws::span(d);
         if gap.abs() * laws::axis_norm(&d.axes) > 0.05 { push(PolicyId(i as u16), gap.clamp(-0.3, 0.3), None); }
     }
+    if domain.is_none_or(|x| x == "spending") { if let Some(idea) = guard(w, data, c, views, party, sense) { out.retain(|x| x.policy != idea.policy); out.push(idea); } }
     out.extend(reforms(w, data, c, views, party, sense, domain));
     out.sort_by(|a, b| b.score.total_cmp(&a.score).then(a.policy.cmp(&b.policy)));
     out
@@ -270,6 +293,9 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
             (barred, own) = own.into_iter().partition(|i| i.ops.iter().any(|o| p.cabinet.shut(&handle(data, o), date)));
             own = choice(own, most, 1);
             own.extend(barred.into_iter().take(1));
+            if !own.iter().any(|i| i.policy == data.policy("spend_military")) && !p.cabinet.shut("policy:spend_military", date) && x.office.is_none_or(|o| o == office_for("spending")) {
+                own.extend(guard(w, data, c, &x.views, x.party, x.skill).filter(|i| i.score > 0.0));
+            }
             for g in p.pledges.iter().filter(|x| x.kept.is_none() && x.to.is_none()) {
                 if let PledgeKind::Law { ops } = &g.what {
                     if x.office.is_some_and(|o| desk(data, ops) != o) { continue; }

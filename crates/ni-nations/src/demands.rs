@@ -1,0 +1,123 @@
+use crate::{barter, diplomacy::*, menace::Field, power::*};
+use ni_core::prelude::*;
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+pub struct Rules { pub trade: f64, pub money: f64, pub bloc: f64, pub arms: f64, pub land: [f64; 2], pub rebels: f64, pub object: f64, pub toll: [f64; 2], pub defeat: f64, pub atom: f64, pub bomb: f64, pub misread: f64, pub wait: i32 }
+pub fn rules(d: &GameData) -> &'static Rules { d.table(|d| serde_json::from_value(d.extra("nations/demands.json").expect("nations/demands.json")).expect("nations/demands.json")) }
+
+pub type Stake = Vec<(&'static str, &'static str, f64)>;
+pub struct Ask { pub demand: &'static str, pub means: &'static str, pub extra: Value, pub stake: Stake, pub odds: f64, pub told: f64, pub worth: f64 }
+
+fn helpers(w: &World, foe: CountryId) -> Vec<(CountryId, f64)> { w.country_ids().filter(|x| *x != foe && supplies(w, *x, foe)).map(|x| (x, barter::gdp(w, x))).collect() }
+fn bloc(w: &World, f: &Field, k: f64, me: CountryId, x: CountryId, d: &GameData) -> f64 {
+    let near = f.nearness(w, crate::menace::book(d), me, x);
+    let worst = w.diplomacy.treaties.iter().filter(|t| matches!(t.kind, TreatyKind::Alliance | TreatyKind::DefensePact) && t.members.contains(&x) && !t.members.contains(&me)).flat_map(|t| t.members.iter().filter(|m| **m != x).map(|m| w.diplomacy.threat(me, *m))).fold(0.0, f64::max);
+    let joining = entering(w, me, x);
+    let next = w.diplomacy.treaties.iter().filter(|t| t.name.as_ref().is_some_and(|n| joining.contains(n))).flat_map(|t| t.members.iter().map(|m| w.diplomacy.threat(me, *m))).fold(0.0, f64::max);
+    k * near * worst.max(next)
+}
+pub fn entering(w: &World, me: CountryId, x: CountryId) -> Vec<String> {
+    w.diplomacy.accessions.iter().filter(|a| a.country == x && w.diplomacy.treaties.iter().any(|t| t.name.as_deref() == Some(a.bloc.as_str()) && matches!(t.kind, TreatyKind::Alliance | TreatyKind::DefensePact) && !t.members.contains(&me))).map(|a| a.bloc.clone()).collect()
+}
+pub fn program(w: &World, me: CountryId, x: CountryId) -> f64 {
+    let c = w.country(x);
+    if me == x || c.military.nukes > 0 { return 0.0; }
+    c.forces.arsenal.signs.max(w.orgs.safeguards.get(x.i()).map_or(0.0, |s| s.doubt) * c.military.nuke_program)
+}
+pub fn stake(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, demand: &str, p: &Value) -> Stake {
+    let k = rules(d);
+    let mut v: Stake = match demand {
+        "lift_sanctions" => vec![("why.demand.lost_trade", "growth", k.trade * barter::barred(w, d, x, me) / barter::turnover(w, me))],
+        "open_market" => vec![("why.demand.duties", "growth", k.trade * barter::duties(w, d, x, me) / barter::turnover(w, me))],
+        "tribute" => vec![("why.demand.money", "growth", (k.money * 0.005 * barter::gdp(w, x) / barter::gdp(w, me)).min(1.0))],
+        "leave_alliance" => vec![("why.demand.bloc", "security", bloc(w, f, k.bloc, me, x, d))],
+        "end_atom" => {
+            let more = |y: CountryId| f.menace(w, d, y, x).armed() - w.diplomacy.threat(y, x);
+            let friends = w.country_ids().filter(|y| *y != x && *y != me).map(|y| (y, (w.diplomacy.score(me, y) / 100.0).clamp(0.0, 1.0))).filter(|y| y.1 > 0.0).map(|y| y.1 * more(y.0)).fold(0.0, f64::max);
+            let seen = k.bomb * program(w, me, x);
+            vec![("why.demand.atom", "security", seen * more(me)), ("why.demand.friends_atom", "security", seen * friends)]
+        }
+        "stop_support" => {
+            let third = p["third"].as_str().and_then(|t| d.find_country(t));
+            let foe = third.filter(|t| at_war(w, me, *t));
+            let help = foe.map_or(0.0, |t| { let all = helpers(w, t); all.iter().filter(|h| h.0 == x).map(|h| h.1).sum::<f64>() / all.iter().map(|h| h.1).sum::<f64>().max(1e-9) });
+            let rebels = w.conflict.movements.iter().filter(|m| m.alive() && m.against() == me && m.backing.iter().any(|b| b.country == x && !b.state)).map(|m| (m.held + m.toll() / 5000.0).min(1.0)).fold(0.0, f64::max);
+            vec![("why.demand.supplies", "security", k.arms * help), ("why.demand.rebels", "security", k.rebels * rebels)]
+        }
+        "withdraw" => {
+            let c = w.country(me);
+            let held = c.regions.iter().filter(|r| r.occupied_by == Some(x)).map(|r| r.pop.total()).sum::<f64>() / c.population().max(1e-9);
+            let friend = w.wars.iter().filter(|z| z.until.is_none() && z.attackers.first() == Some(&x)).map(|z| (w.diplomacy.score(me, z.defenders[0]) - 20.0) / 80.0).fold(0.0, f64::max);
+            vec![("why.demand.our_land", "security", k.land[0] * held.sqrt()), ("why.demand.friend", "security", k.land[1] * friend * f.nearness(w, crate::menace::book(d), x, me)), ("why.demand.friend", "ideology", 0.5 * k.land[1] * friend)]
+        }
+        "cede_region" => {
+            let r = match p["region"].as_str().map(|s| s.parse::<EntityRef>()) { Some(Ok(EntityRef::Region(r))) => Some(r), _ => p["region"].as_str().and_then(|s| d.find_region(s)) };
+            let claim = r.map_or(0.0, |r| w.territory.claim(me, r)).max(w.conflict.disputes.iter().filter(|q| q.by == me && q.holder == x && q.region.is_some() && q.region == r).map(|q| q.weight).fold(0.0, f64::max));
+            vec![("why.demand.claim", "power", 0.5 * claim), ("why.demand.claim", "prestige", 0.35 * claim)]
+        }
+        "return_object" => vec![("why.demand.object", "prestige", k.object)],
+        _ => vec![],
+    };
+    v.retain(|x| x.2 > 1e-4);
+    v
+}
+pub fn why(stake: &Stake) -> Vec<(String, f64)> {
+    let mut out: Vec<(String, f64)> = vec![];
+    for (key, _, x) in stake { match out.iter_mut().find(|o| o.0 == *key) { Some(o) => o.1 += x, None => out.push((key.to_string(), *x)) } }
+    out
+}
+pub fn risk(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId) -> f64 {
+    let k = rules(d);
+    let theirs = known_strength(w, me, x) + w.country_ids().filter(|y| *y != me && *y != x && allied(w, *y, x) && !allied(w, *y, me)).map(|y| known_strength(w, me, y) * reach(w, &f.near, y, x)).sum::<f64>();
+    let r = strength(w.country(me)) * f.arrival(w, crate::menace::book(d), me, x) / theirs.max(1e-6);
+    -k.defeat / (1.0 + r) - k.atom * ni_military::nuclear::fear(w, me, x)
+}
+fn subjects(w: &World, me: CountryId, x: CountryId) -> Vec<(&'static str, Value)> {
+    let iso = |c: CountryId| w.country(c).iso3.clone();
+    let mut v = vec![];
+    if wars_of(w, me).next().is_none() {
+        v.extend([("open_market", json!({})), ("tribute", json!({}))]);
+        if embargoed(w, x, me) > 0 { v.push(("lift_sanctions", json!({}))); }
+    }
+    if w.country(me).regions.iter().any(|r| r.occupied_by == Some(x)) || w.wars.iter().any(|z| z.until.is_none() && z.attackers.first() == Some(&x) && w.diplomacy.score(me, z.defenders[0]) > 20.0) { v.push(("withdraw", json!({}))); }
+    if program(w, me, x) > 0.0 { v.push(("end_atom", json!({}))); }
+    if wars_of(w, me).next().is_none() && (!entering(w, me, x).is_empty() || w.diplomacy.treaties.iter().any(|t| matches!(t.kind, TreatyKind::Alliance | TreatyKind::DefensePact) && t.members.contains(&x) && !t.members.contains(&me))) { v.push(("leave_alliance", json!({}))); }
+    for z in wars_of(w, me) { let foe = if z.attackers.contains(&me) { z.defenders[0] } else { z.attackers[0] }; if foe != x && supplies(w, x, foe) { v.push(("stop_support", json!({"third": iso(foe)}))); } }
+    v
+}
+pub fn asks(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId) -> Option<Ask> {
+    let k = rules(d);
+    let c = w.country(me);
+    if w.diplomacy.threats.iter().any(|t| t.from == me && t.to == x && (!t.resolved || w.date.months_since(t.made) < k.wait)) { return None; }
+    let goal = |g: &str| c.ai.goals.get(g).copied().unwrap_or(0.4);
+    let known = intel(w, me, x);
+    let wrong = k.misread * (1.0 - known) * Rng::derive(w.seed, (w.date.0 / 6) as u64, "threat.misread", (me.0 as u64) << 16 | x.0 as u64).range(-1.0, 1.0);
+    let list: Vec<(&'static str, Value, Stake, f64)> = subjects(w, me, x).into_iter().map(|(q, p)| { let s = stake(w, d, f, me, x, q, &p); let g = s.iter().map(|z| goal(z.1) * z.2).sum(); (q, p, s, g) }).filter(|z| z.3 > k.toll[1] * goal("security")).collect();
+    if list.is_empty() { return None; }
+    let mut ways = vec!["sanctions"];
+    if !crate::pacts::broken(w, me, x) { ways.push("break_relations"); }
+    if supplies(w, me, x) { ways.push("end_aid"); }
+    let bold = risk(w, d, f, me, x);
+    if bold > -0.5 * k.defeat && wars_of(w, me).next().is_none() { ways.push("war"); }
+    let mut best: Option<Ask> = None;
+    for means in ways {
+        let force = means == "war";
+        let press = belief(w, &f.near, me, x, means).iter().product::<f64>() * harm(w, &f.near, me, x, means);
+        let refused = defied(w, me, x, means).into_iter().map(|(g, v)| goal(g) * v).sum::<f64>() + if force && earnest(w, me, means) { goal("security") * bold } else { 0.0 };
+        for (q, p, s, gain) in &list {
+            let price = demand_cost(w, me, x, q, p);
+            let odds = chance(1.2 * (press * (1.0 + wrong) - price));
+            let worth = odds * gain + (1.0 - odds) * refused - goal("security") * k.toll[usize::from(!force)];
+            if worth > best.as_ref().map_or(0.0, |b| b.worth) { best = Some(Ask { demand: q, means, extra: p.clone(), stake: s.clone(), odds, told: yields(press - price, known), worth }); }
+        }
+    }
+    best
+}
+impl Ask {
+    pub fn value(&self, c: &Country) -> Vec<(&'static str, f64)> {
+        let gain: f64 = self.stake.iter().map(|s| c.ai.goals.get(s.1).copied().unwrap_or(0.4) * s.2).sum();
+        let k = self.worth / (gain * (0.15 + 0.85 * self.told)).max(1e-9);
+        self.stake.iter().map(|s| (s.1, s.2 * k)).collect()
+    }
+}

@@ -75,6 +75,9 @@
 - Every way of ending a turn goes through `Game.open_panel.emit("end_turn", {})`. A single matter opens with `Game.open_panel.emit("inbox", {"call": id})`.
 - Sound: a matter that has just come plays `matter.<class>`. Texts: `i18n/{pl,en}/inbox.json`.
 
+## Threats and trade quarrels
+The threat column in Foreign affairs opens the card `nations.threat/<number of the state>`: what the fear of that state is made of. An ultimatum in the inbox says what the other side wants it for. A trade barrier against us is an entry of the inbox with four answers (duties, export controls, talks, nothing) and the reasons for and against. A state that arms against somebody is in the news every January.
+
 ## Crisis staff and rollouts
 
 - `ui/crisis/view.gd`: the full-screen situation room. It is opened by `Game.open_panel.emit("crisis", {})` and from the inbox. It asks only for `crisis.current` and redraws the whole state after every action.

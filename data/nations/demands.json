@@ -1,0 +1,30 @@
+{
+ "sources": {
+  "trade": "estimate: growth a government sees in a year's trade it regains, as a share of its whole trade; the same figure prices the trade it gives up when it imposes an embargo (ni_nations::diplomacy::defied)",
+  "money": "estimate: worth of money against the GDP, the figure with which ni_nations::brain::pick prices an expense",
+  "bloc": "estimate: how much of the fear of an alliance goes away when a state within its horizon leaves it",
+  "arms": "estimate: worth of cutting off the only supplier of the enemy we are fighting",
+  "land": "estimate: worth of getting back land held by the other side, and of ending its war against a friend",
+  "rebels": "estimate: worth of cutting off the patron of rebels who hold part of our country",
+  "object": "estimate: worth of getting back an object the public has asked for",
+  "toll": "estimate: security lost by making a demand under threat of war, and under any other threat, whatever the answer; the first figure was there before",
+  "defeat": "estimate: security a government sets against the odds of losing the war it threatens",
+  "atom": "estimate: security set against the fear of a nuclear answer",
+  "bomb": "estimate: worth of stopping the bomb of a state that we or our friends fear",
+  "misread": "estimate: how far a government with no intelligence on the other side misjudges the weight of its own threat, as a share of it",
+  "wait": "estimate: months before the same state is asked again, kept from the first version of the demands"
+ },
+ "trade": 0.8,
+ "money": 8.0,
+ "bloc": 0.6,
+ "arms": 0.5,
+ "land": [0.5, 0.35],
+ "rebels": 0.6,
+ "object": 0.12,
+ "toll": [0.15, 0.05],
+ "defeat": 1.2,
+ "atom": 2.0,
+ "bomb": 0.8,
+ "misread": 0.6,
+ "wait": 24
+}

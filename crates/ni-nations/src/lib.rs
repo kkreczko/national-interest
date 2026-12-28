@@ -1,13 +1,18 @@
 mod actions;
+pub mod barter;
 pub mod borders;
 mod brain;
 mod calls;
+pub mod menace;
+pub mod demands;
 pub mod diplomacy;
 pub mod orgs;
 pub mod pacts;
 pub mod god;
+pub mod guard;
 pub mod power;
 pub mod territory;
+pub mod reprisal;
 mod view;
 pub mod war;
 
@@ -26,20 +31,23 @@ impl System for NationsSystem {
     fn month(&self, w: &mut World, ctx: &Ctx) {
         war::month(w, ctx);
         diplomacy::month(w, ctx);
+        reprisal::month(w, ctx);
+        guard::month(w, ctx);
         orgs::month(w, ctx);
         territory::month(w, ctx);
         borders::month(w, ctx);
         brain::month(w, ctx);
     }
-    fn actions(&self) -> Vec<ActionDef> { let mut v = actions::list(); v.extend(pacts::defs()); v.extend(orgs::defs()); v.extend(territory::acts::defs()); v.extend(borders::defs()); v }
-    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { if borders::owns(&cmd.action) { borders::preview(w, ctx, cmd) } else if pacts::owns(&cmd.action) { pacts::preview(w, ctx, cmd) } else if orgs::owns(&cmd.action) { orgs::preview(w, ctx, cmd) } else if territory::acts::owns(&cmd.action) { territory::acts::preview(w, ctx, cmd) } else { actions::preview(w, ctx, cmd) } }
-    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { if borders::owns(&cmd.action) { borders::apply(w, ctx, cmd) } else if pacts::owns(&cmd.action) { pacts::apply(w, ctx, cmd) } else if orgs::owns(&cmd.action) { orgs::apply(w, ctx, cmd) } else if territory::acts::owns(&cmd.action) { territory::acts::apply(w, ctx, cmd) } else { actions::apply(w, ctx, cmd) } }
+    fn actions(&self) -> Vec<ActionDef> { let mut v = actions::list(); v.extend(pacts::defs()); v.extend(orgs::defs()); v.extend(territory::acts::defs()); v.extend(borders::defs()); v.extend(reprisal::defs()); v }
+    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { if reprisal::owns(&cmd.action) { reprisal::preview(w, ctx, cmd) } else if borders::owns(&cmd.action) { borders::preview(w, ctx, cmd) } else if pacts::owns(&cmd.action) { pacts::preview(w, ctx, cmd) } else if orgs::owns(&cmd.action) { orgs::preview(w, ctx, cmd) } else if territory::acts::owns(&cmd.action) { territory::acts::preview(w, ctx, cmd) } else { actions::preview(w, ctx, cmd) } }
+    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { if reprisal::owns(&cmd.action) { reprisal::apply(w, ctx, cmd) } else if borders::owns(&cmd.action) { borders::apply(w, ctx, cmd) } else if pacts::owns(&cmd.action) { pacts::apply(w, ctx, cmd) } else if orgs::owns(&cmd.action) { orgs::apply(w, ctx, cmd) } else if territory::acts::owns(&cmd.action) { territory::acts::apply(w, ctx, cmd) } else { actions::apply(w, ctx, cmd) } }
     fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) { if matches!(cmd.source, Source::Algorithm | Source::Llm) { brain::remember(w, ctx, cmd); } }
-    fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { let mut v = brain::candidates(w, ctx, actor); v.extend(orgs::candidates(w, ctx, actor)); v.extend(territory::acts::candidates(w, ctx, actor)); v.extend(borders::ai::candidates(w, ctx, actor)); v }
-    fn calls(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Call> { calls::open(w, ctx, actor) }
+    fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { let mut v = brain::candidates(w, ctx, actor); v.extend(reprisal::candidates(w, ctx, actor)); v.extend(orgs::candidates(w, ctx, actor)); v.extend(territory::acts::candidates(w, ctx, actor)); v.extend(borders::ai::candidates(w, ctx, actor)); v }
+    fn calls(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Call> { let mut v = calls::open(w, ctx, actor); v.extend(reprisal::calls(w, ctx, actor)); v }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> {
         ops.iter().filter_map(|o| match o { LawOp::Border { country, matter, level, rate, quota } => w.border_law(ctx.data, actor, country.as_deref(), matter, level, *rate, *quota).ok(), _ => None }).flat_map(|o| borders::effects::exposure(w, ctx, &o)).collect()
     }
+    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { menace::card(w, ctx, ask) }
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, ctx, change); }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { borders::view::query(w, ctx, v, method, params).or_else(|| territory::view::query(w, ctx, v, method, params)).or_else(|| view::query(w, ctx, v, method, params)) }
 }

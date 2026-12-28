@@ -1,7 +1,7 @@
 use crate::{power::*, war};
 use ni_core::prelude::*;
 
-pub const DEMANDS: [&str; 8] = ["lift_sanctions", "stop_support", "withdraw", "leave_alliance", "tribute", "cede_region", "open_market", "return_object"];
+pub const DEMANDS: [&str; 9] = ["end_atom", "lift_sanctions", "stop_support", "withdraw", "leave_alliance", "tribute", "cede_region", "open_market", "return_object"];
 pub const MEANS: [&str; 5] = ["sanctions", "end_aid", "war", "nuclear", "break_relations"];
 pub const SCOPES: [&str; 4] = ["technology", "energy", "finance", "everything"];
 const TECH: [&str; 14] = ["semiconductors", "advanced_chips", "chip_equipment", "computers", "telecom_equipment", "instruments", "robots", "machinery", "aircraft", "electrical_equipment", "small_arms", "military_vehicles", "advanced_weapons", "drones"];
@@ -97,6 +97,7 @@ pub fn demand_cost(w: &World, from: CountryId, to: CountryId, demand: &str, p: &
         "lift_sanctions" => if embargoed(w, to, from) > 0 { 0.12 } else { 0.0 },
         "return_object" => 0.12 + if w.country(to).military.nukes > 0 { 0.12 } else { 0.0 }, "stop_support" => 0.2, "open_market" => 0.12, "tribute" => 0.25, "leave_alliance" => 0.5, "withdraw" => 0.4,
         "cede_region" => { let r = p["region"].as_str().and_then(|s| s.parse::<EntityRef>().ok()); let share = match r { Some(EntityRef::Region(r)) if w.region_loc.get(r.i()).is_some_and(|x| x.0 == to) => w.region(r).pop.total() / w.country(to).population().max(1e-9), _ => 0.5 }; 0.55 + 1.5 * share }
+        "end_atom" => w.country(to).military.nuke_program * (1.0 + w.country_ids().map(|x| w.diplomacy.threat(to, x)).fold(0.0, f64::max)),
         _ => 0.3,
     }
 }
@@ -120,7 +121,15 @@ pub fn comply(w: &mut World, ctx: &Ctx, i: usize) {
         "leave_alliance" => {
             let worst = (0..w.diplomacy.treaties.len()).filter(|k| { let a = &w.diplomacy.treaties[*k]; matches!(a.kind, TreatyKind::Alliance | TreatyKind::DefensePact) && a.members.contains(&t.to) && !a.members.contains(&t.from) })
                 .max_by(|a, b| { let f = |k: &usize| w.diplomacy.treaties[*k].members.iter().map(|m| w.diplomacy.threat(t.from, *m)).sum::<f64>(); f(a).total_cmp(&f(b)) });
+            let joining = crate::demands::entering(w, t.from, t.to);
+            w.diplomacy.accessions.retain(|a| a.country != t.to || !joining.contains(&a.bloc));
             if let Some(k) = worst { let name = w.diplomacy.treaties[k].name.clone(); w.diplomacy.treaties[k].members.retain(|m| *m != t.to); if let Some(n) = name { w.country_mut(t.to).blocs.retain(|b| *b != n); } }
+        }
+        "end_atom" => {
+            let c = w.country_mut(t.to);
+            c.forces.arsenal.material = 0.0;
+            ni_military::nuclear::publish(c);
+            if let Some(s) = w.orgs.safeguards.get_mut(t.to.i()) { s.access = ni_core::model::orgs::Entry::Full; s.since = t.made; }
         }
         "return_object" => {
             let what = t.params["object"].as_str().unwrap_or_default().to_string();
@@ -227,6 +236,7 @@ pub fn accept(w: &mut World, ctx: &Ctx, o: &Offer) {
             if !led(o.from) { war::leave(w, i, o.from, terms); } else if !led(o.to) { war::leave(w, i, o.to, terms); } else { war::settle(w, i, terms, o.from, *reparations); }
         }
         OfferKind::CallToArms { war } => war::join(w, *war as usize, o.to, o.from),
+        OfferKind::Truce => crate::reprisal::settle(w, ctx, o.from, o.to),
         OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::agree(w, ctx, o),
     }
 }
@@ -234,7 +244,7 @@ pub fn offer(w: &mut World, from: CountryId, to: CountryId, what: OfferKind) {
     let id = w.diplomacy.next_id;
     w.diplomacy.next_id += 1;
     let until = w.date.plus(3);
-    let what_key = match &what { OfferKind::Treaty { treaty, .. } => format!("#treaty.{}", kind_id(*treaty)), OfferKind::Contract { .. } => "#offer.contract".into(), OfferKind::Peace { terms, .. } => format!("#peace.{terms}"), OfferKind::CallToArms { .. } => "#offer.call_to_arms".into(), OfferKind::Land { .. } => "#offer.land".into(), OfferKind::Union { .. } => "#offer.union".into() };
+    let what_key = match &what { OfferKind::Treaty { treaty, .. } => format!("#treaty.{}", kind_id(*treaty)), OfferKind::Contract { .. } => "#offer.contract".into(), OfferKind::Peace { terms, .. } => format!("#peace.{terms}"), OfferKind::CallToArms { .. } => "#offer.call_to_arms".into(), OfferKind::Land { .. } => "#offer.land".into(), OfferKind::Union { .. } => "#offer.union".into(), OfferKind::Truce => "#offer.truce".into() };
     w.diplomacy.offers.push(Offer { id, from, to, what, until });
     w.emit(Event::new("offer", 62.0).country(to).country(from).args(args! {"from" => cref(from), "to" => cref(to), "what" => what_key, "offer" => id}).secret(vec![from, to]));
 }
@@ -247,8 +257,7 @@ pub fn contract_value(w: &World, me: CountryId, with: CountryId, good: GoodId, p
 }
 
 pub fn month(w: &mut World, ctx: &Ctx) {
-    let near = neighbors(w);
-    let power: Vec<f64> = w.countries.iter().map(strength).collect();
+    let field = crate::menace::Field::new(w, ctx.data);
     let views: Vec<f64> = w.countries.iter().map(|c| if c.politics.regime.democratic() { 1.0 } else { 0.0 }).collect();
     let feel = |a: CountryId, b: CountryId| w.info.sway(a).map_or(0.0, |s| s.toward(b)) * (0.4 + 0.6 * views[a.i()]);
     let n = w.countries.len();
@@ -259,7 +268,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             let bloc = w.country(a).blocs.iter().any(|x| w.country(b).in_bloc(x) && (matches!(x.as_str(), "EU" | "NATO" | "GCC" | "CSTO" | "EAEU" | "EFTA") || w.diplomacy.founded.iter().any(|f| f.name == *x)));
             let r = w.diplomacy.rel(a, b);
             let pull = r.base + 14.0 * trade.min(0.6) + if bloc { 4.0 } else { 0.0 } - 5.0 * (views[i] - views[j]).abs() + 16.0 * (feel(a, b) + feel(b, a));
-            let (ta, tb) = (danger(w, &near, &power, a, b), danger(w, &near, &power, b, a));
+            let (ta, tb) = (field.menace(w, ctx.data, a, b).total, field.menace(w, ctx.data, b, a).total);
             let r = w.diplomacy.rel_mut(a, b);
             r.score = (r.score + (pull - r.score) * 0.03).clamp(-100.0, 100.0);
             r.base += (r.score - r.base) * 0.006;
@@ -278,7 +287,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     let late: Vec<Offer> = w.diplomacy.offers.iter().filter(|o| o.until <= today).cloned().collect();
     w.diplomacy.offers.retain(|o| o.until > today);
     for o in late { refuse(w, &o); }
-    threats(w, ctx, &near);
+    threats(w, ctx, &field.near);
     accessions(w, ctx);
     unmasked(w);
     crate::pacts::month(w, ctx);

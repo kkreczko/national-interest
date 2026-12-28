@@ -35,7 +35,7 @@ func _relations() -> void:
 				tags.append(Kit.t("ui." + k))
 		if x.sanctions[0] or x.sanctions[1]:
 			tags.append(Kit.t("ui.sanctions"))
-		rows.append([Panels.country(int(x.country)), Kit.text(", ".join(tags), 13, Look.RED if x.war else Look.TEXT_DIM), Kit.number(Kit.signed(x.score, false), Look.score(x.score / 60.0)), I18n.percent(x.trade), I18n.percent(x.threat, 0) if x.threat != null else "–"])
+		rows.append([Panels.country(int(x.country)), Kit.text(", ".join(tags), 13, Look.RED if x.war else Look.TEXT_DIM), Kit.number(Kit.signed(x.score, false), Look.score(x.score / 60.0)), I18n.percent(x.trade), Kit.number(I18n.percent(x.threat, 0), Look.score(-2.0 * float(x.threat)), 16, "nations.threat/%d" % int(x.country)) if x.threat != null else "–"])
 	add(Kit.table([Kit.t("ui.country"), "", Kit.t("ui.relation"), Kit.t("ui.trade_share"), Kit.t("ui.threat")], rows))
 
 func _offers() -> void:

@@ -25,6 +25,7 @@
  "land.quiet": "Granice są spokojne: nikt nie zgłasza roszczeń.",
  "land.gone": "To państwo już nie istnieje.",
  "offerkind.land": "Przekazanie regionu: {regions}",
+ "offerkind.truce": "Koniec wojny handlowej: obie strony wycofują nowe cła i zakazy",
  "offerkind.land_ask": "Prośba o region: {regions}",
  "offerkind.land_swap": "Wymiana: {regions} za {swap}",
  "offerkind.union": "Zjednoczenie. Zostaje państwo: {into}",

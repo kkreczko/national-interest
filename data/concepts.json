@@ -4828,5 +4828,17 @@
   "levers": [
    "policy:sentencing"
   ]
+ },
+ "nations.threat": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "foreign",
+  "inside": true,
+  "item": "entity:country",
+  "levers": [
+   "action:nations.treaty",
+   "action:nations.exercise"
+  ]
  }
 }
