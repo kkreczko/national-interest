@@ -18,6 +18,8 @@ How it works: [laws and programmes in the manual](docs/MANUAL.md#law-and-power) 
 
 ## Everyone in power is a person
 
+![A talk with the leader of the opposition, who names his price](docs/screenshots/night/talk.jpg)
+
 Ministers, deputies, judges, generals, executives and journalists have views, skills, loyalties, money and secrets, and they act on them. A tax audit that hurts a large firm turns the deputy who depends on it against you. A secret leaks because somebody who knew had a motive and a journalist, and if only one person knew, you know who it was. You can talk to any of them, appoint them, buy them, watch them or lose them.
 
 How it works: [people, secrets and the press](docs/MANUAL.md#people-secrets-and-the-press) · [what the server knows about a person](docs/PROTOCOL.md)
