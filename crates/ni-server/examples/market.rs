@@ -123,7 +123,7 @@ fn main() {
         e.check().expect("money");
         let now = e.world.date;
         for c in e.world.countries.iter().filter(|c| c.alive()) { past.entry(c.id).or_default().push(look(&data, &e.world, c)); }
-        for x in e.world.events.iter().filter(|x| x.key == "hyperinflation" && x.date >= before) { for c in &x.countries { if let Some(v) = past.get(c) { println!("H {}-{:02} {} {}", x.date.year(), x.date.month(), e.world.country(*c).iso3, blame(v)); } } }
+        for x in e.world.events.iter().filter(|x| ["hyperinflation", "inflation_crisis"].contains(&x.key.as_str()) && x.date >= before) { for c in &x.countries { if let Some(v) = past.get(c) { println!("H {}-{:02} {} {}", x.date.year(), x.date.month(), e.world.country(*c).iso3, blame(v)); } } }
         for c in e.world.countries.iter().filter(|c| c.alive() && !c.market.list.is_empty()) { moves.entry(c.id).or_default().push((now, c.market.parts)); }
         if let Ok(k) = std::env::var("NI_PROBE") && month < k.parse::<i32>().unwrap_or(60) { probe(&e, &watch); }
         if month % 12 == 11 {
@@ -144,7 +144,7 @@ fn main() {
             let gdp: f64 = w.countries.iter().filter(|c| c.alive()).map(|c| usd(c, c.econ.m.gdp)).sum();
             let count = |k: &str| w.events.iter().filter(|x| x.key == k).count();
             let now = e.spent().clone();
-            println!("W {:3} index {:8.1} cap/gdp {:4.0} fear {:.2} | median unemployment {:.1} defaults {} hyperinflations {} bankruptcies {} | {:.1} s: {}", month / 12 + 1, w.market.index, cap / gdp * 100.0, (w.market.fear * 48.0).sqrt(), idle[idle.len() / 2], count("default"), count("hyperinflation"), count("bankruptcy"), lap.elapsed().as_secs_f64(), now.iter().filter(|(k, _)| k.starts_with("market") || k.starts_with("economy")).map(|(k, v)| format!("{k} {:.2}", (v - seen.get(k).copied().unwrap_or(0.0)) / 1000.0)).collect::<Vec<_>>().join(" "));
+            println!("W {:3} index {:8.1} cap/gdp {:4.0} fear {:.2} | median unemployment {:.1} defaults {} hyperinflations {} bankruptcies {} | {:.1} s: {}", month / 12 + 1, w.market.index, cap / gdp * 100.0, (w.market.fear * 48.0).sqrt(), idle[idle.len() / 2], count("default"), (count("hyperinflation") + count("inflation_crisis")), count("bankruptcy"), lap.elapsed().as_secs_f64(), now.iter().filter(|(k, _)| k.starts_with("market") || k.starts_with("economy")).map(|(k, v)| format!("{k} {:.2}", (v - seen.get(k).copied().unwrap_or(0.0)) / 1000.0)).collect::<Vec<_>>().join(" "));
             let wear = |mode: Mode| { let v = w.network.edges.iter().filter(|x| x.mode == mode && !x.closed).fold((0.0, 0.0), |a, x| (a.0 + x.damage * x.capacity, a.1 + x.capacity)); 100.0 * v.0 / v.1.max(1e-9) };
             println!("N {:3} damaged capacity %: road {:.2} rail {:.2} sea {:.2} oil {:.2} gas {:.2} power {:.2}, edges over a tenth {}", month / 12 + 1, wear(Mode::Road), wear(Mode::Rail), wear(Mode::Sea), wear(Mode::PipelineOil), wear(Mode::PipelineGas), wear(Mode::Power), w.network.edges.iter().filter(|x| x.damage > 0.1 && !x.closed).count());
             seen = now;
@@ -204,7 +204,7 @@ fn main() {
         println!("\ncorrelation of 12 main markets: all months {:.2}, calm {:.2}, the worst tenth {:.2}, markets falling together then {:.2}, yearly {:.2}; quiet stretches {:.2}, the wildest fifth {:.2}", pair(None), pair(Some(false)), pair(Some(true)), same, mean(&lead), stretch(false), stretch(true));
     }
     let mut dear: BTreeMap<CountryId, Vec<i32>> = BTreeMap::new();
-    for x in w.events.iter().filter(|x| x.key == "hyperinflation") { for c in &x.countries { dear.entry(*c).or_default().push(x.date.year()); } }
+    for x in w.events.iter().filter(|x| ["hyperinflation", "inflation_crisis"].contains(&x.key.as_str())) { for c in &x.countries { dear.entry(*c).or_default().push(x.date.year()); } }
     println!("hyperinflations: {}", dear.iter().map(|(c, v)| { let c = w.country(*c); format!("{} {:?} ({} listed, cap/gdp {:.0}, foreign {:.0}%)", c.iso3, v, c.market.list.len(), c.market.cap / c.econ.m.gdp.max(1e-9) * 100.0, c.market.trace.last().map_or(0.0, |t| t[6] * 100.0)) }).collect::<Vec<_>>().join(", "));
     let mut marks: Vec<f64> = w.countries.iter().flat_map(|c| c.market.list.iter().map(|l| l.rating)).collect();
     marks.sort_by(f64::total_cmp);
