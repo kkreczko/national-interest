@@ -7,7 +7,7 @@ const NAMES: [&str; 23] = ["index", "profits", "rates", "risk", "outlook", "firm
 
 type Row = [f64; 23];
 struct Share { name: String, made: String, last: f64, fair: f64, flow: f64, earn: f64, capital: f64, held: f64 }
-struct Track { rows: BTreeMap<String, Vec<Row>>, talk: Vec<(i32, String)>, firms: BTreeMap<(String, i32), BTreeMap<u32, Share>> }
+struct Track { rows: BTreeMap<String, Vec<Row>>, rules: BTreeMap<String, Vec<Vec<f64>>>, talk: Vec<(i32, String)>, firms: BTreeMap<(String, i32), BTreeMap<u32, Share>> }
 
 fn laws(spec: &str) -> Vec<(String, String)> {
     let plain = |s: &str| match s { "week" => WEEK, "retire" => "Lower the retirement age to 55.", "child" => "Triple the child benefit.", "rent" => "Freeze rents.", "health" => "Privatise health care.", "holiday" => "Declare a new national holiday.", s => s }.to_string();
@@ -18,7 +18,7 @@ fn play(d: &Arc<GameData>, seed: u64, spec: &str, states: &[String], months: i32
     let mut e = ni_server::new_engine(d.clone(), seed, "en");
     for _ in 0..3 { e.step_month(&[]); }
     for (c, l) in laws(spec) { let (told, _) = ni_server::programme::enact(&mut e, d.find_country(&c).unwrap(), &l).unwrap(); assert!(told.iter().all(|p| p["done"].as_array().is_some_and(|x| !x.is_empty())), "{c}: {l}"); }
-    let mut t = Track { rows: BTreeMap::new(), talk: vec![], firms: BTreeMap::new() };
+    let mut t = Track { rows: BTreeMap::new(), rules: BTreeMap::new(), talk: vec![], firms: BTreeMap::new() };
     let mut sums: BTreeMap<String, [f64; 6]> = BTreeMap::new();
     for m in 1..=months {
         let from = e.world.events.len();
@@ -33,6 +33,7 @@ fn play(d: &Arc<GameData>, seed: u64, spec: &str, states: &[String], months: i32
             let (earned, paid) = f.list.iter().fold((0.0, 0.0), |a, l| (a.0 + l.earn, a.1 + belief::payout(l)));
             let row = [ln(f.index), s[0], s[1], s[2], s[3], s[4], s[5], ln(earned), ln(paid), ln(c.econ.m.gdp_real), belief::normal_yield(c), i.real, i.usual, i.growth, i.news, ln(ni_market::exchange::attention(i.quick, belief::usual_var(i))), ln(e.world.market.fear / e.world.market.usual), ln(e.world.market.index), f.list.iter().map(|l| l.foreign() * l.last).sum::<f64>() / f.cap.max(1e-9), i.stake / c.econ.m.gdp, i.cheap, f.list.len() as f64, ln(f.cap)];
             t.rows.entry(k.clone()).or_default().push(row);
+            t.rules.entry(k.clone()).or_default().push(c.policies.clone());
             if m % 6 == 0 || m + 3 > months { t.firms.insert((k.clone(), m), f.list.iter().map(|l| { let x = &c.firms[l.firm as usize]; (l.firm, Share { name: x.name.clone(), made: e.data.industries[x.industry.i()].id.clone(), last: l.last, fair: l.fair, flow: l.flow, earn: l.earn, capital: l.capital, held: x.owners.iter().map(|o| o.1).sum() }) }).collect()); }
             for x in &f.tidings { t.talk.push((m, format!("{k} tiding {:+.3} {:?}", x.0, e.world.causes.get(x.1.0 as usize).map(|c| (&c.key, &c.args))))); }
             for x in e.world.events[from..].iter().filter(|x| x.countries.contains(&id) && x.importance >= 40.0) { t.talk.push((m, format!("{k} event {} {:.0}", x.key, x.importance))); }
@@ -56,6 +57,10 @@ fn main() {
                 let first = if loud { 0 } else { months as usize - 1 };
                 for m in first..months as usize { println!("{seed} {} {k} {:2} {}", a[3 + n], m + 1, gap(m).iter().zip(NAMES).map(|(v, k)| format!("{k} {v:+.4}")).collect::<Vec<_>>().join(" ")); }
             }
+            if loud { for k in &states { for m in 1..months as usize { for (i, p) in d.policies.iter().enumerate() {
+                let [b0, b1, v0, v1] = [runs[0].rules[k][m - 1][i], runs[0].rules[k][m][i], r.rules[k][m - 1][i], r.rules[k][m][i]];
+                if ((v1 - v0) - (b1 - b0)).abs() > 0.02 * (p.max - p.min).abs() { println!("{seed} {} RULE {k} {:2} {} {b0:.3}->{b1:.3} here {v0:.3}->{v1:.3}", a[3 + n], m + 1, p.id); }
+            } } } }
             if loud { for ((k, m), base) in &runs[0].firms {
                 let mine = &r.firms[&(k.clone(), *m)];
                 let all: f64 = base.values().map(|x| x.last).sum();
