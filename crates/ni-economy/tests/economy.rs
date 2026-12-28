@@ -365,19 +365,39 @@ fn dear_credit_bursts_the_bubble_and_banks_pay() {
     let bad = |e: &Engine| { let c = e.world.country(id("GBR")); (c.econ.x.homes.lost, c.regions.iter().map(|r| r.econ.home.distress).fold(0.0, f64::max)) };
     println!("bank losses and bad loans: {:?} -> {:?}", bad(&a), bad(&b));
     let g = |k| gap(&quiet, &burst, k);
+    println!("means: new mortgages {:+.4}, housing price {:+.4}, started {:+.4}", mean(&g(14)[4..18]), mean(&g(7)[12..]), mean(&g(15)[12..]));
     assert!(mean(&g(14)[4..18]) < -0.1 && mean(&g(7)[12..]) < -0.05 && mean(&g(15)[12..]) < -0.03);
     assert!(mean(&g(5)[12..]) < 0.0 && bad(&b).0 > bad(&a).0 && bad(&b).1 > bad(&a).1);
 }
 
 #[test]
-fn capped_rent_slows_building_and_empty_flats_tax_adds_room() {
-    let (mut b, mut z) = (engine(), engine());
+fn capped_rent_slows_building() {
+    let mut b = engine();
     enact(&mut b, "DEU", LawOp::PriceControl { good: "housing".into(), max_price: Some(0.85) });
-    enact(&mut z, "DEU", LawOp::SetPolicy { policy: "vacancy_tax".into(), value: 0.03 });
-    let (x, y, v) = (quiet("DEU", 24), follow(&mut b, "DEU", 24, |_, _| ()), follow(&mut z, "DEU", 24, |_, _| ()));
+    let (x, y) = (quiet("DEU", 24), follow(&mut b, "DEU", 24, |_, _| ()));
     show("rent cap: construction", &gap(&x, &y, 15));
-    show("vacancies: price", &gap(&x, &v, 7));
-    assert!(mean(&gap(&x, &y, 15)[12..]) < -0.02 && mean(&gap(&x, &v, 7)[12..]) < -0.01);
+    assert!(mean(&gap(&x, &y, 15)[12..]) < -0.02);
+}
+
+#[test]
+fn a_tax_on_empty_homes_adds_room_and_eases_prices() {
+    const RECORD: [f64; 2] = [0.09, 0.21];
+    for seed in 1..=3 {
+        let run = |law: Option<(&str, f64, f64)>| {
+            let mut e = Engine::new(data(), vec![Box::new(Economy)], Box::new(Idle), seed, "en");
+            if let Some((policy, times, more)) = law { let value = e.world.country(id("DEU")).policies[data().find_policy(policy).unwrap().i()] * times + more; enact(&mut e, "DEU", LawOp::SetPolicy { policy: policy.into(), value }); }
+            months(&mut e, 24);
+            let c = e.world.country(id("DEU"));
+            let sum = |f: fn(&Home) -> f64| c.regions.iter().map(|r| f(&r.econ.home)).sum::<f64>();
+            [sum(|h| h.away * h.count) / sum(|h| h.count), sum(Home::room), ni_economy::housing::price(c)]
+        };
+        let (base, placebo, tax) = (run(None), run(Some(("excise_alcohol_tobacco", 1.1, 0.0))), run(Some(("vacancy_tax", 1.0, 0.01))));
+        let [held, room, price] = [0, 1, 2].map(|k| (tax[k] / base[k] - 1.0, placebo[k] / base[k] - 1.0));
+        println!("seed {seed}: homes held empty {:+.2}% (placebo {:+.3}%), room {:+.2}% ({:+.3}%), price {:+.3}% ({:+.4}%)", 100.0 * held.0, 100.0 * held.1, 100.0 * room.0, 100.0 * room.1, 100.0 * price.0, 100.0 * price.1);
+        assert!((RECORD[0]..=RECORD[1]).contains(&-held.0), "seed {seed}: the share of homes held empty moved by {:+.3}", held.0);
+        assert!(room.0 > 0.0 && room.0 >= 3.0 * room.1.abs(), "seed {seed}: no room added");
+        assert!(price.0 < 0.0 && -price.0 >= 3.0 * price.1.abs(), "seed {seed}: price {:+.5} against a placebo of {:+.5}", price.0, price.1);
+    }
 }
 
 #[test]
