@@ -162,6 +162,9 @@ fn main() {
         for d in &v { *why.entry(if d.end == "replaced" { &d.why } else { d.end }).or_default() += 1; }
         println!("minorities, full states, {k}: n {}, mean months {:.1}, {why:?}", v.len(), v.iter().map(|d| d.months).sum::<i32>() as f64 / v.len().max(1) as f64);
     }
+    let mut ages: Vec<i32> = done.iter().filter(|d| d.full && d.why == "joined").map(|d| d.months).collect();
+    ages.sort_unstable();
+    println!("months until a partner joined: {ages:?}");
     let mut left = BTreeMap::<String, usize>::new();
     for x in e.world.events.iter().filter(|x| x.key == "politics.coalition_exit" && x.countries.first().is_some_and(|c| e.world.country(*c).full())) { *left.entry(x.args.get("reason").map_or(String::new(), |r| r.to_string())).or_default() += 1; }
     println!("partners left over: {left:?}");
