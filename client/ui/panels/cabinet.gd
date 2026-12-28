@@ -51,7 +51,7 @@ func _nominee(g: Dictionary, x: Dictionary, choose: bool) -> Control:
 		var b := Panels.act("politics.appoint", {"office": g.office, "person": x.id}, Kit.t("ui.candidates.choose"))
 		b.disabled = b.disabled or bool(x.get("refuses", false))
 		side.add_child(b)
-	c.add_child(Kit.row([Portrait.of(x, 46), Kit.wide(who), side], 10))
+	c.add_child(Kit.row([Posts.face(x, 46), Kit.wide(who), side], 10))
 	var mark := Kit.t("ui.candidates.ability", {"n": I18n.percent(x.ability, 0)})
 	if x.error > 0.015:
 		mark += " ± %s" % I18n.num(x.error * 100.0, 0)
@@ -293,7 +293,7 @@ func _figure(p: Dictionary, about: String, topic: String, extra: Control = null)
 	c.add_child(Cards.attach(Kit.para("%s · %s" % [about, Kit.t("ui.years", {"n": int(p.age)})], 14, Look.TEXT_DIM), topic))
 	if p.office != null:
 		c.add_child(Kit.dim(p.office, 13))
-	var line := Kit.row([Portrait.of(p, 52), c], 12)
+	var line := Kit.row([Posts.face(p, 52), c], 12)
 	if extra:
 		line.add_child(extra)
 	return line

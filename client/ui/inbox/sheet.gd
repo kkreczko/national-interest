@@ -7,7 +7,7 @@ static func asker(x: Dictionary, size := 46, night := false) -> Control:
 	var dim := Look.IVORY_DIM if night else Look.TEXT_DIM
 	var face: Control = null
 	if x.who != null:
-		face = Portrait.of(x.who, size)
+		face = Posts.face(x.who, size)
 	elif x.asks != null and str(x.asks.ref).begins_with("country:"):
 		face = Panels.swatch(int(str(x.asks.ref).get_slice(":", 1)), size)
 	var both: bool = x.who != null and x.asks != null and str(x.who.ref) != str(x.asks.ref)
