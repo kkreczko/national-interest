@@ -1,5 +1,9 @@
-use crate::stat::*;
-use ni_core::{model::forces::Grip, prelude::*};
+use crate::{init::uref, stat::*};
+use ni_core::prelude::*;
+
+#[derive(serde::Deserialize)]
+struct Rule { staff: std::collections::BTreeMap<String, f64>, taken: std::collections::BTreeMap<String, f64>, resisted: f64, helped: [f64; 2], staff_bound: [f64; 2], savings: f64, plate: f64, plate_pace: f64 }
+fn rule(d: &GameData) -> &'static Rule { d.table(|d| crate::tables::read(d, "occupation")) }
 
 pub fn month(st: &Stat, d: &GameData, w: &mut World) {
     grid(w);
@@ -22,9 +26,10 @@ pub fn grid(w: &mut World) {
 
 pub fn wired(x: &EconX, r: usize) -> f64 { x.grid.get(r).copied().unwrap_or(1.0) }
 
-pub fn taking(o: &ni_core::model::forces::Occupation) -> (f64, f64) {
-    let (work, cut) = match o.rule { Grip::Mild => (0.75, 0.2), Grip::Firm => (0.6, 0.4), Grip::Harsh => (0.45, 0.75) };
-    ((work * (1.0 - 0.8 * o.resistance) * (0.7 + 0.6 * o.collaboration)).clamp(0.02, 0.9), cut)
+pub fn taking(d: &GameData, o: &ni_core::model::forces::Occupation) -> (f64, f64) {
+    let q = rule(d);
+    let (work, cut) = (q.staff[o.rule.id()], q.taken[o.rule.id()]);
+    ((work * (1.0 - q.resisted * o.resistance) * (q.helped[0] + q.helped[1] * o.collaboration)).clamp(q.staff_bound[0], q.staff_bound[1]), cut)
 }
 
 fn reach(st: &Stat, w: &World, of: usize, by: CountryId, g: usize) -> f64 {
@@ -47,7 +52,7 @@ type Known = std::collections::BTreeMap<(usize, CountryId, usize), f64>;
 fn taken_by(d: &GameData, w: &World, st: &Stat, o: &ni_core::model::forces::Occupation, i: usize, known: &mut Known) -> Taken {
     let of = w.region_loc[o.region.i()].0.i();
     let months = f64::from(w.date.0 - o.since.0).max(0.0);
-    let mut t = Taken { inputs: 1.0, staff: taking(o).0.powf(1.0 + d.industries[i].skills[2]), scarce: None };
+    let mut t = Taken { inputs: 1.0, staff: taking(d, o).0.powf(1.0 + d.industries[i].skills[2]), scarce: None };
     for (g, _) in &d.industries[i].inputs {
         let g = g.i();
         if !st.storable[g] { continue; }
@@ -67,14 +72,14 @@ fn spoils(st: &Stat, d: &GameData, w: &mut World) {
         let (ci, ri) = w.region_loc[o.region.i()];
         let (ci, ri) = (ci.i(), ri as usize);
         if ci == o.by.i() || w.countries[ci].regions[ri].occupied_by != Some(o.by) { continue; }
-        let cut = taking(o).1;
+        let cut = taking(d, o).1;
         let kinds: std::collections::BTreeSet<usize> = w.countries[ci].econ.plants.iter().filter(|p| p.region as usize == ri).map(|p| p.industry.i()).collect();
         let runs: std::collections::BTreeMap<usize, f64> = kinds.into_iter().map(|i| { let t = taken_by(d, w, st, o, i, &mut known); (i, t.staff * t.inputs) }).collect();
         let c = &mut w.countries[ci];
         let lit = wired(&c.econ.x, ri);
         let whole = 1.0 - 0.8 * c.regions[ri].damage;
         let mut goods = vec![0.0; st.ng];
-        let mut worth = 0.0;
+        let (mut worth, mut usual, mut seized) = (0.0, 0.0, 0.0);
         for p in c.econ.plants.iter_mut().filter(|p| p.region as usize == ri) {
             let i = p.industry.i();
             if st.sec[i] == Sec::Illegal { continue; }
@@ -82,14 +87,20 @@ fn spoils(st: &Stat, d: &GameData, w: &mut World) {
             p.utilization = work * whole;
             for (k, (g, _)) in d.industries[i].outputs.iter().enumerate() {
                 let q = p.capacity * c.econ.x.mix[i][k] * work * whole * 4.0;
-                worth += q * c.econ.x.pd[g.i()] / c.econ.m.fx * d.industries[i].value_added();
-                if st.storable[g.i()] { goods[g.i()] += q * cut * d.industries[i].value_added(); }
+                let value = c.econ.x.pd[g.i()] / c.econ.m.fx * d.industries[i].value_added();
+                worth += q * value;
+                usual += p.capacity * c.econ.x.mix[i][k] * uref(st, i) * 4.0 * value;
+                if st.storable[g.i()] { goods[g.i()] += q * cut * d.industries[i].value_added(); seized += q * cut * value; }
             }
         }
         let fx = c.econ.m.fx;
         c.econ.x.spoils[1] += worth;
+        let left = if usual > 0.0 { (worth - seized) / usual } else { taking(d, o).0 * (1.0 - cut) * whole };
+        let plate = left.clamp(0.0, 1.0).powf(rule(d).plate);
+        let e = &mut c.regions[ri].econ;
+        for k in 0..10 { if e.fed0[k] > 0.0 { e.fed[k] += (e.fed0[k] * plate - e.fed[k]) * rule(d).plate_pace; } }
         let mut cash = 0.0;
-        for k in 0..10 { let a = c.regions[ri].groups[k].acc; let v = c.econ.ledger.balance(a).max(0.0) * 0.012 * cut; cash += c.econ.ledger.pay(a, c.econ.fx_dealer, v, Flow::Seizure) / fx; }
+        for k in 0..10 { let a = c.regions[ri].groups[k].acc; let v = c.econ.ledger.balance(a).max(0.0) * rule(d).savings * cut; cash += c.econ.ledger.pay(a, c.econ.fx_dealer, v, Flow::Seizure) / fx; }
         let b = &mut w.countries[o.by.i()];
         let mut got = cash;
         let free: Vec<usize> = (0..b.regions.len()).filter(|r| b.regions[*r].occupied_by.is_none()).collect();

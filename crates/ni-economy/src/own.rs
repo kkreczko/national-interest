@@ -252,7 +252,9 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
             e.own.pay[k] = if frozen || e.own.pay[k] <= 0.0 { now } else { e.own.pay[k] + (now - e.own.pay[k]) * 0.25 };
         }
         e.own.cash = [0.0; 3];
-        if reg.occupied_by.is_some() || e.labor <= 0.0 { e.own.people = if reg.occupied_by.is_some() { [0.0; 2] } else { e.own.people }; continue; }
+        if reg.occupied_by.is_some() { hold(&mut e.own); continue; }
+        if e.own.kept != [0.0; 2] { for (n, k) in e.own.people.iter_mut().zip(std::mem::take(&mut e.own.kept)) { *n = n.max(k); } }
+        if e.labor <= 0.0 { continue; }
         let crowd = plant + e.own.people[0] + e.own.people[1];
         let home = (plant * wage * e.wage_rel.max(0.1) + e.own.people[0] * e.own.pay[0] + e.own.people[1] * e.own.pay[1]) / crowd.max(1e-9);
         let rest = (benefit + q.family * home).max(1e-12);
@@ -270,6 +272,8 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     for (reg, h) in regions.iter_mut().zip(&hands) { reg.econ.own.hands = h + reg.econ.own.people[FARM]; }
     if frozen || fresh { for reg in regions.iter_mut().filter(|q| q.occupied_by.is_some()) { for (k, u) in usual.iter().enumerate() { reg.econ.own.odds[k] = if u[1] > 0.0 { u[0] / u[1] } else { -30.0 }; } } }
 }
+
+pub fn hold(o: &mut OwnWork) { if o.people != [0.0; 2] { o.kept = std::mem::take(&mut o.people); } }
 
 pub fn share(c: &Country) -> [f64; 2] {
     let all = c.econ.plants.iter().map(|p| p.workers).sum::<f64>();

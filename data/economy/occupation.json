@@ -1,0 +1,24 @@
+{
+"staff": {"mild": 0.75, "firm": 0.6, "harsh": 0.45},
+"resisted": 0.8,
+"helped": [0.7, 0.6],
+"staff_bound": [0.02, 0.9],
+"taken": {"mild": 0.2, "firm": 0.4, "harsh": 0.75},
+"savings": 0.012,
+"plate": 0.3,
+"plate_pace": 0.5,
+"sources": {
+  "second_hand": {
+    "staff": "output of whole states under occupation, mean of 1941 to 1943 against 1939, in the Maddison Project Database 2023: Norway 0.91, Denmark 0.81, Belgium 0.78, the Netherlands 0.78, Greece 0.62, France 0.60",
+    "taken": "France paid 55.5 percent of its output in 1943 (Occhino, Oosterlinck and White 2008, as told in the Wilson Quarterly, summer 2008); the mild and the harsh rule are set around it"
+  },
+  "estimate": {
+    "resisted": "part of the staff lost at full resistance",
+    "helped": "staff without and with full collaboration",
+    "staff_bound": "",
+    "savings": "part of the savings of the people an occupier takes in a month at the harshest",
+    "plate": "elasticity of the calories eaten to the income left; below the 0.44 of spending on food in data/economy/own_work.json, since poorer people buy cheaper food",
+    "plate_pace": "part of the way to the new plate in a month"
+  }
+}
+}
