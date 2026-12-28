@@ -1,10 +1,12 @@
 extends Node
 
+const Watch := preload("res://dev/watch.gd")
 const TUNE := "res://assets/sound/state/toll.ogg"
 
 var bad := 0
 
 func _ready() -> void:
+	Watch.start()
 	add_child(load("res://ui/ui.tscn").instantiate())
 	if OS.has_environment("NI_MAP"):
 		add_child(load("res://map/map.tscn").instantiate())
@@ -262,4 +264,4 @@ func _run() -> void:
 	print("played ", JSON.stringify(Sound.played))
 	print("wrong: ", bad)
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
-	get_tree().quit(1 if bad else 0)
+	Watch.finish(get_tree(), bad)
