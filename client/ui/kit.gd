@@ -244,7 +244,7 @@ static func stat(label: String, value: String, color := Look.TEXT, tip := "", to
 	if value == t("ui.first_month"):
 		var late := col(0)
 		late.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		late.add_child(dim(value, 15))
+		late.add_child(text(value, 15, Look.TEXT_DIM))
 		late.add_child(text(label, 13, Look.TEXT_DIM))
 		late.mouse_filter = Control.MOUSE_FILTER_PASS
 		Cards.attach(late, topic, subject)

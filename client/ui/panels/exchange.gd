@@ -39,6 +39,9 @@ func _move(x: Variant, topic: String, subject := "") -> Label:
 func _rise(x: float) -> String:
 	return Kit.signed(x) + "%"
 
+func _whole(x: float) -> String:
+	return I18n.percent(x, 0)
+
 func _heat(x: Variant, k: float) -> Color:
 	return Look.TEXT_DIM if x == null else Look.score(clampf(x * k, -1.0, 1.0))
 
@@ -103,12 +106,12 @@ func _market() -> void:
 		c.show_series({Kit.t("eco.index"): x.history}, Game.date() - x.history.size())
 		c.mark(x.marks)
 	add(Kit.flow([
-		Kit.stat(Kit.t("ui.exchange.pe"), I18n.num(x.pe, 1), Look.TEXT, "", "stock.pe"), Kit.stat(Kit.t("ui.exchange.yield"), I18n.percent(x["yield"]), Look.TEXT, "", "stock.yield"), Kit.stat(Kit.t("ui.exchange.swing"), I18n.percent(x.swing, 0), Look.TEXT, "", "stock.swing"),
-		Kit.stat(Kit.t("ui.exchange.turnover"), Kit.known(x.turnover, func(v: float) -> String: return I18n.percent(v, 0)), Look.TEXT, "", "stock.turnover"), Kit.stat(Kit.t("ui.exchange.foreign"), I18n.percent(x.foreign, 0), Look.TEXT, "", "stock.foreign"), Kit.stat(Kit.t("ui.exchange.margin"), _cash(x.margin), Look.TEXT, "", "stock.margin"),
+		Kit.stat(Kit.t("ui.exchange.pe"), I18n.num(x.pe, 1), Look.TEXT, "", "stock.pe"), Kit.stat(Kit.t("ui.exchange.yield"), I18n.percent(x["yield"]), Look.TEXT, "", "stock.yield"), Kit.stat(Kit.t("ui.exchange.swing"), Kit.known(x.swing, _whole, true), Look.TEXT, "", "stock.swing"),
+		Kit.stat(Kit.t("ui.exchange.turnover"), Kit.known(x.turnover, _whole), Look.TEXT, "", "stock.turnover"), Kit.stat(Kit.t("ui.exchange.foreign"), I18n.percent(x.foreign, 0), Look.TEXT, "", "stock.foreign"), Kit.stat(Kit.t("ui.exchange.margin"), _cash(x.margin), Look.TEXT, "", "stock.margin"),
 	], 26))
 	section(Kit.t("ui.exchange.why"), "stock.reason")
 	if x.why.is_empty():
-		add(Kit.dim(Kit.t("ui.exchange.why.none"), 15))
+		add(Kit.dim(Kit.t("ui.exchange.why.none" if x.month != null else "ui.first_month"), 15))
 	_why(x.why)
 	section(Kit.t("ui.exchange.mood"))
 	var mood: Dictionary = x.mood
@@ -119,10 +122,12 @@ func _market() -> void:
 	section(Kit.t("ui.exchange.sectors"), "stock.sector")
 	for s in x.sectors:
 		add(Cards.attach(Kit.row([Kit.wide(Kit.text(s.name, 15)), Kit.bar(s.share, Look.BLUE, 9, 180), Kit.fixed(Kit.number(I18n.percent(s.share, 0)), 50), Kit.fixed(_move(s.month, "stock.sector"), 70)]), "stock.sector"))
-	section(Kit.t("ui.exchange.up"), "share.change")
-	_table(x.up)
-	section(Kit.t("ui.exchange.down"), "share.change")
-	_table(x.down)
+	for side in ["up", "down"]:
+		section(Kit.t("ui.exchange." + side), "share.change")
+		if x.month == null:
+			add(Kit.dim(Kit.t("ui.first_month"), 15))
+		else:
+			_table(x[side])
 	section(Kit.t("ui.exchange.holders"), "stock.holder")
 	for h in x.holders:
 		add(Cards.attach(Kit.row([Kit.wide(Kit.text(h.name, 15)), Kit.bar(h.share, Look.AMBER, 9, 200), Kit.fixed(Kit.number(I18n.percent(h.share, 1)), 60)]), "stock.holder/" + str(h.id)))
@@ -207,7 +212,7 @@ func _company() -> void:
 		c.mark(x.marks)
 	add(Kit.flow([
 		Kit.stat(Kit.t("ui.exchange.pe"), I18n.num(x.pe, 1) if x.pe != null else "–", Look.TEXT, "", "share.pe", id), Kit.stat(Kit.t("ui.exchange.yield"), I18n.percent(x["yield"]), Look.TEXT, "", "share.yield", id), Kit.stat(Kit.t("ui.exchange.dividend"), _cash(x.dividend_year), Look.TEXT, "", "share.dividend", id),
-		Kit.stat(Kit.t("eco.profit"), _cash(x.profit), Look.score(signf(x.profit) * 0.6), "", "firm.profit", id), Kit.stat(Kit.t("ui.exchange.debt"), _cash(x.debt), Look.TEXT, "", "firm.debt", id), Kit.stat(Kit.t("ui.exchange.volume"), _cash(x.volume), Look.TEXT, "", "share.volume", id),
+		Kit.stat(Kit.t("eco.profit"), _cash(x.profit), Look.score(signf(x.profit) * 0.6), "", "firm.profit", id), Kit.stat(Kit.t("ui.exchange.debt"), _cash(x.debt), Look.TEXT, "", "firm.debt", id), Kit.stat(Kit.t("ui.exchange.volume"), Kit.known(x.volume, _cash), Look.TEXT, "", "share.volume", id),
 	], 26))
 	var acts: Array = [Panels.act("people.trade_shares", {"firm": id}, Kit.t("ui.exchange.buy_own")), Panels.act("market.order", {"firm": id}, Kit.t("ui.exchange.buy_state")), Panels.act("market.golden_share", {"firm": id, "on": not x.golden}), Cards.attach(Kit.button(Kit.t("ui.exchange.accounts"), func() -> void: Game.open_panel.emit("economy", {"tab": "firms", "firm": id})), "firm.profit", id)]
 	add(Kit.flow(acts, 6))
@@ -245,7 +250,7 @@ func _world() -> void:
 			tab = "floor"
 			reload())
 		Cards.attach(b, str(e.id))
-		rows.append([b, _cell(I18n.money(e.value_usd, "USD"), "stock.value_usd", Look.TEXT, str(e.id)), _cell(I18n.percent(e.value_gdp, 0), "stock.size", Look.TEXT, str(e.id)), _move(e.month, "stock.change", str(e.id)), _move(e.year, "stock.year", str(e.id)), _cell(I18n.num(e.pe, 1), "stock.pe", Look.TEXT, str(e.id)), _cell(I18n.percent(e.swing, 0), "stock.swing", Look.TEXT, str(e.id))])
+		rows.append([b, _cell(I18n.money(e.value_usd, "USD"), "stock.value_usd", Look.TEXT, str(e.id)), _cell(I18n.percent(e.value_gdp, 0), "stock.size", Look.TEXT, str(e.id)), _move(e.month, "stock.change", str(e.id)), _move(e.year, "stock.year", str(e.id)), _cell(I18n.num(e.pe, 1), "stock.pe", Look.TEXT, str(e.id)), _cell(Kit.known(e.swing, _whole, true), "stock.swing", Look.TEXT, str(e.id))])
 	add(Kit.table([Kit.t("ui.exchange.exchange"), Kit.t("eco.value"), Kit.t("ui.exchange.size"), Kit.t("ui.exchange.month"), Kit.t("ui.exchange.year"), Kit.t("ui.exchange.pe"), Kit.t("ui.exchange.swing")], rows, [], ["", "stock.value_usd", "stock.size", "stock.change", "stock.year", "stock.pe", "stock.swing"]))
 
 func _state() -> void:
