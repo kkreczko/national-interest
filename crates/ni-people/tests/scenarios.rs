@@ -419,6 +419,25 @@ fn angry_people_act_and_the_plot_reaches_shared_state() {
 }
 
 #[test]
+fn those_who_can_win_an_election_do_not_plot() {
+    let mut e = engine(19);
+    let c = id("DEU");
+    let fair = data().policy("election_fairness");
+    for free in [true, false] {
+        let date = e.world.date;
+        for p in e.world.people.iter_mut().filter(|p| p.country == c && p.office != Some(Office::HeadOfGovernment)) {
+            p.memories.push(Memory::new(date, E::Country(c), -0.55, "memory.law_bad"));
+            (p.traits.loyalty, p.traits.ambition, p.traits.courage) = (0.3, 0.9, 0.9);
+        }
+        if !free { e.world.country_mut(c).policies[fair.i()] = 0.1; }
+        for _ in 0..8 { e.step_month(&[]); }
+        let civil = |p: &PersonId| { let p = e.world.person(*p); p.party.is_some() && !matches!(p.roles[0], Role::Officer | Role::Spy) };
+        let n = e.world.country(c).services.pressure.conspirators.iter().filter(|p| civil(p)).count();
+        assert_eq!(n == 0, free, "{n} politicians in the plot");
+    }
+}
+
+#[test]
 fn a_full_vetting_fills_the_file_and_finds_what_is_hidden() {
     let mut e = engine(6);
     let c = id("ITA");
