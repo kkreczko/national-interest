@@ -1,6 +1,6 @@
 use crate::{book::*, supply};
 use ni_core::prelude::*;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub const BIG: f64 = 45_000.0;
 
@@ -171,9 +171,10 @@ pub fn feed(w: &mut World, b: &Book) {
     }
 }
 
+const DEPTH: f64 = 100.0;
 pub fn bomb(w: &mut World, r: RegionId, damage: f64, deaths: f64, km: f64) -> f64 {
     let x = w.region_mut(r);
-    let near = (km * 100.0 / x.area.max(1.0)).min(1.0);
+    let near = (km * DEPTH / x.area.max(1.0)).min(1.0);
     x.damage = (x.damage + damage * near * (1.0 - x.damage)).min(1.0);
     let k = deaths * near * (1.0 + x.damage);
     let dead = x.pop.total() * k * 1000.0;
@@ -228,8 +229,17 @@ pub fn grind(w: &mut World, h: &HomeRules) {
         }
     }
     let n = w.network.regions;
-    let hot: BTreeSet<u16> = list.iter().filter(|s| s.power[0] > 0.0 && s.power[1] > 0.0).flat_map(|s| s.ends).map(|r| r.0).collect();
-    for e in &mut w.network.edges { if e.a < n && e.b < n && (hot.contains(&e.a) || hot.contains(&e.b)) { e.damage = (e.damage + 0.05).min(0.6); } }
+    let (mut reach, mut across): (BTreeMap<u16, f64>, BTreeSet<(u16, u16)>) = Default::default();
+    for s in list.iter().filter(|s| s.power[0] > 0.0 && s.power[1] > 0.0) {
+        let [a, b] = s.ends;
+        across.extend([(a.0, b.0), (b.0, a.0)]);
+        for r in s.ends { *reach.entry(r.0).or_insert_with(|| w.warfare.gains.get(&r).map_or(0.0, |h| h.share)) += s.km * DEPTH / w.region(r).area.max(1.0); }
+    }
+    let part = |r: u16| reach.get(&r).copied().unwrap_or(0.0).clamp(0.0, 1.0);
+    for e in w.network.edges.iter_mut().filter(|e| e.a < n && e.b < n) {
+        let k = if across.contains(&(e.a, e.b)) { 1.0 } else { part(e.a).max(part(e.b)) };
+        if e.damage < 0.6 * k { e.damage = (e.damage + 0.05 * k).min(0.6 * k); }
+    }
 }
 
 pub fn mend(w: &mut World, infra: usize) {
