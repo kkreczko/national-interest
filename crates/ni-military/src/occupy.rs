@@ -62,7 +62,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         if men > 0.0 {
             let k = (lost / men).min(0.05);
             for u in w.country_mut(o.by).forces.units.iter_mut().filter(|u| u.region == o.region && matches!(u.duty, Duty::Garrison | Duty::Front)) { u.men *= 1.0 - k; u.morale = (u.morale - 0.01 * o.attacks).max(0.05); }
-            front::bury(w.country_mut(o.by), 0.35 * men * k);
+            w.country_mut(o.by).mourn(home_rules(ctx.data), 0.35 * men * k);
         }
         let toll = match o.rule { Grip::Mild => 0.0, Grip::Firm => 1e-6, Grip::Harsh => 1.2e-5 } * (0.3 + o.resistance);
         if toll > 0.0 { front::bomb(w, o.region, 0.0, toll, f64::INFINITY); }

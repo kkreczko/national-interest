@@ -36,26 +36,26 @@ pub fn init(c: &mut Country, d: &GameData, p: &P, now: Date) {
     let passed = f.passed(now);
     let bands = real(c);
     c.society.folk.agree(&bands, passed);
-    remember(c, p, r);
+    remember(c, p, r, home_rules(d));
 }
-fn remember(c: &mut Country, p: &P, r: &FolkRules) {
+fn remember(c: &mut Country, p: &P, r: &FolkRules, h: &HomeRules) {
     let paid = cash(c, p, r);
-    let list = [("cash", paid), ("homes", homes(c)), ("mood", c.society.mood), ("uprooted", crate::body::uprooted(c)), ("wealth", wealth(c)), ("pupils", pupils_share(c)), ("schools", p.get(c, "spend_education").max(1e-4)), ("equal", p.get(c, "gender_equality")), ("compulsory", p.get(c, "education_compulsory")), ("abortion", p.get(c, "abortion_access")), ("prevent", p.get(c, "public_health")), ("people", c.population()), ("practice", crate::faith::practice(c)), ("fighters", c.society.folk.fighters()), ("jobless", c.econ.m.unemployment)];
+    let list = [("cash", paid), ("homes", homes(c)), ("mood", c.society.mood), ("uprooted", crate::body::uprooted(c)), ("away", crate::homefront::apart(c, h)), ("wealth", wealth(c)), ("pupils", pupils_share(c)), ("schools", p.get(c, "spend_education").max(1e-4)), ("equal", p.get(c, "gender_equality")), ("compulsory", p.get(c, "education_compulsory")), ("abortion", p.get(c, "abortion_access")), ("prevent", p.get(c, "public_health")), ("people", c.population()), ("practice", crate::faith::practice(c)), ("fighters", c.society.folk.fighters()), ("jobless", c.econ.m.unemployment)];
     let f = &mut c.society.folk;
     let fresh = !f.start.contains_key("cash");
     if fresh { f.family = paid; }
-    for (k, v) in list { if fresh || ["homes", "mood", "wealth", "practice", "people", "pupils", "fighters", "uprooted"].contains(&k) { f.start.insert(k.into(), v); } }
+    for (k, v) in list { if fresh || ["homes", "mood", "wealth", "practice", "people", "pupils", "fighters", "uprooted", "away"].contains(&k) { f.start.insert(k.into(), v); } }
 }
 
 pub fn keep(c: &mut Country, d: &GameData, p: &P, now: Date) {
     let r = folk_rules(d);
     if !c.society.folk.ready() { init(c, d, p, now); }
-    if !c.society.folk.start.contains_key("first") { remember(c, p, r); c.society.folk.start.insert("first".into(), now.0 as f64); }
+    if !c.society.folk.start.contains_key("first") { remember(c, p, r, home_rules(d)); c.society.folk.start.insert("first".into(), now.0 as f64); }
     let bands = real(c);
     let passed = c.society.folk.passed(now);
     let f = &mut c.society.folk;
     let fallen = std::mem::take(&mut f.fallen);
-    if fallen > 0.0 { f.lose_men(passed, 4..9, fallen, r.fallen_women); }
+    f.lose_men(passed, &fallen, r.fallen_women);
     f.agree(&bands, passed);
     if now.year() > c.society.folk.year {
         let f = &c.society.folk;
@@ -109,16 +109,17 @@ pub fn births(f: &Folk, k: f64, passed: f64) -> [f64; 7] {
     std::array::from_fn(|i| bands[i + 3][1] * shape[i] * f.period * k / 5.0)
 }
 
-pub fn wish(c: &mut Country, p: &P, r: &FolkRules) {
+pub fn wish(c: &mut Country, p: &P, r: &FolkRules, h: &HomeRules) {
     let b = &c.society.ills.body;
     let f = &c.society.folk;
     let paid = cash(c, p, r);
+    let apart = crate::homefront::apart(c, h);
     let care = (1.0 / b.now[5].max(0.2)).clamp(0.1, 1.5);
     let access = (care * (1.0 + r.planned_care * (p.get(c, "public_health") - f.at("prevent")) + r.planned_abortion * (p.get(c, "abortion_access") - f.at("abortion")))).clamp(0.0, 2.0);
     let hunger = (r.hunger * crate::hunger::excess(c)).clamp(0.0, 0.95);
     let why = [
         ("benefits", r.family_lasting * (paid - f.at("cash"))), ("early", r.family_early * (paid - f.family)), ("homes", r.homes * (homes(c) - f.at("homes")).clamp(-0.8, 0.8)), ("slump", -r.slump * b.at("slump")),
-        ("mood", r.mood * (c.society.mood - f.at("mood"))), ("war", -r.uprooted * (crate::body::uprooted(c) - f.at("uprooted"))), ("laws", (1.0 + c.institutions.effect("births")).max(0.3).ln()), ("hunger", (1.0 - hunger).ln()),
+        ("mood", r.mood * (c.society.mood - f.at("mood"))), ("war", -r.uprooted * (crate::body::uprooted(c) - f.at("uprooted"))), ("away", (apart / f.start.get("away").copied().unwrap_or(apart)).ln()), ("laws", (1.0 + c.institutions.effect("births")).max(0.3).ln()), ("hunger", (1.0 - hunger).ln()),
     ];
     let (taught, dying, faith) = (mothers(f, r), under5(f), devout(c));
     let f = &mut c.society.folk;

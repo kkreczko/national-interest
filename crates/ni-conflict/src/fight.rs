@@ -141,12 +141,8 @@ fn kill(c: &mut Country, r: RegionId, dead: f64) {
     let k = (dead / 1000.0 / base).min(0.05);
     for b in &mut r.pop.ages[3..12] { for e in b { *e *= 1.0 - k; } }
 }
-fn fallen(c: &mut Country, dead: f64) {
-    let base: f64 = c.regions.iter().map(|r| r.pop.aged(20, 45)).sum::<f64>().max(1e-9);
-    let k = (dead / 1000.0 / base).min(0.05);
-    for r in &mut c.regions { for b in &mut r.pop.ages[4..9] { for e in b { *e *= 1.0 - k; } } }
-    c.forces.dead += dead;
-    c.society.folk.fallen += k * base;
+fn fallen(c: &mut Country, h: &HomeRules, dead: f64) {
+    c.mourn(h, dead);
     let men: f64 = c.forces.units.iter().filter(|u| matches!(u.duty, Duty::Reserve | Duty::Garrison)).map(|u| u.men).sum();
     if men > 0.0 { let k = (1.6 * dead / men).min(0.2); for u in c.forces.units.iter_mut().filter(|u| matches!(u.duty, Duty::Reserve | Duty::Garrison)) { u.men *= 1.0 - k; } }
 }
@@ -317,9 +313,9 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
         }
         let place = m.bases[rng.weighted(&people).unwrap_or(0)].region;
         for (b, k) in m.bases.iter().zip(&people) { w.warfare.spill(b.region, n.iter().sum::<f64>() * k / crowd); }
-        fallen(w.country_mut(foe), n[1]);
+        fallen(w.country_mut(foe), home_rules(ctx.data), n[1]);
         kill(w.country_mut(m.home), place, n[0] + n[2]);
-        for b in m.backing.iter().filter(|b| b.state && b.troops > 0.0) { let k = n[1] * 0.12 * (b.troops / (b.troops + a.men).max(1.0)); fallen(w.country_mut(b.country), k); if let Some(x) = w.conflict.movements[i].backing.iter_mut().find(|x| x.country == b.country) { x.dead += k; } }
+        for b in m.backing.iter().filter(|b| b.state && b.troops > 0.0) { let k = n[1] * 0.12 * (b.troops / (b.troops + a.men).max(1.0)); fallen(w.country_mut(b.country), home_rules(ctx.data), k); if let Some(x) = w.conflict.movements[i].backing.iter_mut().find(|x| x.country == b.country) { x.dead += k; } }
         strike(w, i, &n, place, f, &s, &mut rng);
         if men > 0.0 { spreading(w, ctx, i); }
         course(w, i, today);

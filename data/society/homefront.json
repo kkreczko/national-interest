@@ -1,0 +1,40 @@
+{
+"ages": [0, 0, 0, 0.05, 0.19, 0.17, 0.14, 0.14, 0.11, 0.1, 0.07, 0.03, 0, 0, 0, 0, 0],
+"poor": 0.3,
+"idle": 0.235,
+"away": 0.7,
+"prime": 1.15,
+"young": 0.55,
+"per_decade": 0.15,
+"few": 0.5,
+"pass": 0.5,
+"just": 0.5,
+"success": 0.6,
+"rally": {"attacked": 0.36, "ally": 0.17, "attacker": 0.17},
+"hold": 0.34,
+"fade": 19,
+"grief": {"fade": 12, "approval": 0.03, "mood": 0.05, "few": 1},
+"sources": {
+"read": {
+"idle": "US Bureau of Labor Statistics, Employment Situation of Veterans 2025: 64.7% of veterans with a disability rated 60% or more are in the labour force; Gulf War-era veterans without one 84.5%; the difference over the latter"
+},
+"second_hand": {
+"per_decade": "Mueller 1973 as quoted: support for the wars in Korea and Vietnam fell by about 15 points every time American casualties grew tenfold; the abstract of Mueller 1971, read, has the logarithm without the figure"
+},
+"fitted": {
+"rally.attacked, hold, fade": "to Ukraine alone: trust in the president in the polls of KIIS as reported by the press, 37% in February 2022, 90% in May 2022, 77, 64, 59, 52% from December 2023 to December 2024, 53 to 65% in 2025 and 2026, twelve points, root of the mean square error 5 points; casualties of those months are rounded guesses from the state's own statements",
+"rally.attacker, rally.ally": "to Russia alone, taken for every attacker and every ally who joins: approval of its president by Levada, 69% in January 2022, 83% in March, 77 to 87% until the end of 2024"
+},
+"estimate": {
+"ages": "share of the fallen by band of five years, their mean near the 38 years Mediazona finds among Russians",
+"poor": "how much more a region with output per head below the country's gives, as a power of the ratio",
+"away": "births lost with each man of 20 to 45 kept from home by the war",
+"prime, young": "readiness to work of those called from the reserve and of conscripts, over that of everyone from 15 to 65",
+"few": "casualties per million people from which the logarithm counts: a hundred Americans of the time of Korea",
+"pass": "how much of a change in support for the war reaches approval of the government",
+"just": "part of the wearing down that is left when the country defends itself",
+"success": "how far a war that is being won or lost weakens or strengthens the wearing down, after Gelpi, Feaver and Reifler, who give the direction and no figure that carries over",
+"grief": "months in which the dead of a region stop being recent, and what each tenfold of its recent dead per hundred thousand takes from approval and mood there; that places with more dead turn on the government is Karol and Miguel's finding, the size is not"
+}
+}
+}
