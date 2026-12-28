@@ -8,6 +8,7 @@ var _verts := PackedVector3Array()
 var _uvs := PackedVector2Array()
 var _custom := PackedFloat32Array()
 var _index := PackedInt32Array()
+var _reach := PackedVector2Array()
 
 func setup(store: RefCounted, m: ShaderMaterial) -> void:
 	_store = store
@@ -23,6 +24,7 @@ func build() -> void:
 	_uvs.clear()
 	_custom.clear()
 	_index.clear()
+	_reach.clear()
 	frames = []
 	var spots: Dictionary = _store.tables.names
 	for i in _store.countries.size():
@@ -30,7 +32,7 @@ func build() -> void:
 		if p != null:
 			frames.append([Vector2(p[0], p[1]), p[4], p[5], p[2], 0.0])
 			if Look.plain:
-				_lay(_store.country_name(i), "bold", _grown(_store.country_name(i), p), 0.0, Look.land.loose)
+				_lay(_store.country_name(i), "bold", _grown(_store.country_name(i), p), _ink(i), Look.land.loose)
 			else:
 				_lay(_store.country_name(i).to_upper(), "bold", p, 0.0, 1.25)
 	for i in _store.regions.size():
@@ -41,7 +43,7 @@ func build() -> void:
 			if _store.count_of[_store.home_of[i]] < 2:
 				continue
 			frames.append([Vector2(p[0], p[1]), p[4], p[5], p[2], above])
-			_lay(_store.region_name(i), "italic", p, 1.0 + minf(above, 990.0) / 1000.0, 0.22)
+			_lay(_store.region_name(i), "italic", p, 1.0 + minf(above, 990.0) / 1000.0 + _ink(_store.home_of[i]), 0.22)
 	for sea: Dictionary in spots.seas:
 		var p: Variant = sea.get(I18n.lang)
 		if p != null:
@@ -51,6 +53,7 @@ func build() -> void:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _verts
 	arrays[Mesh.ARRAY_TEX_UV] = _uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = _reach
 	arrays[Mesh.ARRAY_CUSTOM0] = _custom
 	arrays[Mesh.ARRAY_INDEX] = _index
 	var out := ArrayMesh.new()
@@ -59,6 +62,12 @@ func build() -> void:
 
 func _line(text: String, at: Vector2, size: float) -> void:
 	_lay(text, "italic", [at.x, at.y, 0.0, 0.12, size, _natural(text, "italic") * size + size * 0.16 * text.length()], 3.0, 0.3)
+
+func _ink(country: int) -> float:
+	if not Look.land.has("calm"):
+		return 0.0
+	var ground := Look.calm(Color(_store.countries[country][3] as String))
+	return 10.0 if Look.contrast(ground, Look.PAPER) > Look.contrast(ground, Look.INK) else 0.0
 
 func _grown(text: String, p: Array) -> Array:
 	var q := p.duplicate()
@@ -105,6 +114,7 @@ func _lay(text: String, face: String, p: Array, kind: float, loosest: float) -> 
 				_verts.append(Vector3(v.x, 0, v.y))
 				_uvs.append((Vector2(m[1], m[2]) + Vector2(m[3] * k[0], m[4] * k[1])) / sheet)
 				_custom.append_array([centre.x, centre.y, size, kind])
+				_reach.append(Vector2(total * absf(cos(angle)) + size, total * absf(sin(angle)) + size) * 0.5)
 			_index.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
 		u += advance + gap
 
