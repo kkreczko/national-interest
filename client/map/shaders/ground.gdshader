@@ -41,6 +41,7 @@ uniform float map_border_width = 1.0;
 uniform float map_within_width = 0.5;
 uniform float map_coast_width = 0.5;
 uniform float map_shelf = 0.0;
+uniform float map_lakes = 1.0;
 
 varying vec2 spot;
 
@@ -211,7 +212,7 @@ vec3 plain_map(vec2 q, vec4 col, vec3 flag, vec2 grad, float km, float c, float 
 		}
 	}
 	vec3 all = mix(water, body, shore);
-	return map_coast_width > 0.0 ? mix(all, map_coast, line(abs(c), px * map_coast_width, px)) : all;
+	return map_coast_width > 0.0 ? mix(all, map_coast, line(abs(c), px * map_coast_width, px) * mix(map_lakes, 1.0, 1.0 - smoothstep(0.05, 0.1, km))) : all;
 }
 
 void fragment() {
