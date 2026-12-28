@@ -126,7 +126,38 @@ fn a_minimum_wage_lifts_the_lowest_pay_and_costs_some_jobs() {
         let answer = (high.1 / now.1).ln() * now.1 / now.3 / (high.0 / now.0).ln();
         println!("{iso}: low-paid jobs lost for a rise of their pay by one, in logarithms {answer:.2}");
         assert!((-0.75..0.0).contains(&answer), "{answer}");
+        for (floor, seen) in [(0.5, half), (0.7, high)] {
+            let (told, firms) = told(iso, floor);
+            let came = seen.0 * seen.3 / (now.0 * now.3) - 1.0;
+            println!("{iso}: a floor of {floor}: pay of the low-paid, told {told:.4}, came {came:.4}; cost of the named firms {firms:.0}");
+            assert!(came < 0.01 || (told / came - 1.0).abs() < 0.5, "{iso} {floor}: told {told}, came {came}");
+            assert!(told < 0.01 || firms < 0.0);
+        }
     }
+}
+
+fn told(iso: &str, floor: f64) -> (f64, f64) {
+    let e = engine();
+    let c = e.world.country(id(iso));
+    let v = e.ctx().exposure(&e.world, id(iso), &[LawOp::SetPolicy { policy: "minimum_wage".into(), value: floor }]);
+    let sum = |key: &str, firm: bool| v.iter().filter(|x| x.key == key && matches!(x.target, EntityRef::Firm(_)) == firm).map(|x| x.money).sum::<f64>();
+    let x = &c.econ.x;
+    let low: f64 = data().industries.iter().enumerate().map(|(i, q)| { let s = &q.skills; 12.0 * x.ind_avg[i].wages * s[0] * x.wage[0] / (s[0] * x.wage[0] + s[1] * x.wage[1] + s[2] * x.wage[2]).max(1e-12) }).sum();
+    (sum("why.wages", false) / low, sum("why.labor_cost", true))
+}
+
+#[test]
+fn a_floor_nobody_is_under_costs_nobody_anything_in_the_estimate() {
+    let e = engine();
+    let ask = |from: f64, to: f64| {
+        let mut w = Engine::load(data(), vec![Box::new(Economy)], Box::new(Idle), start()).unwrap();
+        let p = data().policy("minimum_wage").i();
+        w.world.country_mut(id("DEU")).policies[p] = from;
+        w.ctx().exposure(&w.world, id("DEU"), &[LawOp::SetPolicy { policy: "minimum_wage".into(), value: to }]).iter().map(|x| x.money.abs()).sum::<f64>() / e.world.country(id("DEU")).econ.m.gdp
+    };
+    let (low, high) = (ask(0.0, 0.1), ask(0.5, 0.6));
+    println!("money moved by a floor of a tenth of the mean {low:.6} of output, by one from a half to six tenths {high:.6}");
+    assert!(low < 0.05 * high && high > 0.001);
 }
 
 #[test]
