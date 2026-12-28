@@ -67,28 +67,29 @@ const TONES := {
 	"a": {
 		"INK": "15191e", "PAPER": "ffffff", "PAPER_DIM": "eef1f4", "DESK_DEEP": "dfe4e9", "SEA": "dbe6ee", "SEA_DEEP": "c6d6e2",
 		"TEXT": "15191e", "TEXT_DIM": "49515b", "SHEET": "ffffff", "CARD": "f2f4f6", "RULE": "c4cad1", "EDGE": "00000000",
-		"RED": "b3062b", "GREEN": "0a6640", "AMBER": "8f4300", "BLUE": "17408b",
-		"NIGHT": "ffffff", "NIGHT_RULE": "c4cad1", "IVORY": "15191e", "IVORY_DIM": "49515b", "BRASS": "17408b", "BRIGHT_RED": "b3062b", "BRIGHT_GREEN": "0a6640",
+		"RED": "a70227", "GREEN": "0a5e3c", "AMBER": "853d00", "BLUE": "17408b",
+		"NIGHT": "ffffff", "NIGHT_RULE": "c4cad1", "IVORY": "15191e", "IVORY_DIM": "49515b", "BRASS": "17408b", "BRIGHT_RED": "a70227", "BRIGHT_GREEN": "0a5e3c",
 		"HOT": "2f63c4", "TAB": "17408b", "OVER": "ffffff", "SAID": "17408b", "SAID_TEXT": "ffffff", "HEARD": "eef1f4", "WARNED": "ffffff", "SHADE": "e3e8eda8", "PALE": "ffffff",
 	},
 	"b": {
 		"INK": "f5f5f5", "PAPER": "161616", "PAPER_DIM": "262626", "DESK_DEEP": "0c0c0c", "SEA": "2c3338", "SEA_DEEP": "242a2e",
 		"TEXT": "f5f5f5", "TEXT_DIM": "b9b9b9", "SHEET": "1e1e1e", "CARD": "2b2b2b", "RULE": "6e6e6e", "EDGE": "00000000",
-		"RED": "ff8375", "GREEN": "63d293", "AMBER": "ffb35c", "BLUE": "e2e2e2",
-		"NIGHT": "161616", "NIGHT_RULE": "4a4a4a", "IVORY": "f5f5f5", "IVORY_DIM": "b9b9b9", "BRASS": "ffffff", "BRIGHT_RED": "ff8375", "BRIGHT_GREEN": "63d293",
+		"RED": "ff9d8f", "GREEN": "63d293", "AMBER": "ffb35c", "BLUE": "e2e2e2",
+		"NIGHT": "161616", "NIGHT_RULE": "4a4a4a", "IVORY": "f5f5f5", "IVORY_DIM": "b9b9b9", "BRASS": "ffffff", "BRIGHT_RED": "ff9d8f", "BRIGHT_GREEN": "63d293",
 		"HOT": "ffffff", "TAB": "f5f5f5", "OVER": "121212", "SAID": "e6e6e6", "SAID_TEXT": "121212", "HEARD": "333333", "WARNED": "121212", "SHADE": "00000014", "PALE": "ffffff",
 	},
 	"c": {
 		"INK": "111111", "PAPER": "ffffff", "PAPER_DIM": "e4e6e8", "DESK_DEEP": "c9ced2", "SEA": "d3d8dc", "SEA_DEEP": "d3d8dc",
 		"TEXT": "111111", "TEXT_DIM": "454545", "SHEET": "f1f2f3", "CARD": "ffffff", "RULE": "a9aeb3", "EDGE": "00000000",
-		"RED": "c4001f", "GREEN": "3b7a00", "AMBER": "9c4400", "BLUE": "1746a2",
-		"NIGHT": "f1f2f3", "NIGHT_RULE": "a9aeb3", "IVORY": "111111", "IVORY_DIM": "454545", "BRASS": "111111", "BRIGHT_RED": "c4001f", "BRIGHT_GREEN": "3b7a00",
+		"RED": "a60015", "GREEN": "2c5c00", "AMBER": "883900", "BLUE": "1746a2",
+		"NIGHT": "f1f2f3", "NIGHT_RULE": "a9aeb3", "IVORY": "111111", "IVORY_DIM": "454545", "BRASS": "111111", "BRIGHT_RED": "a60015", "BRIGHT_GREEN": "2c5c00",
 		"HOT": "1746a2", "TAB": "111111", "OVER": "ffffff", "SAID": "111111", "SAID_TEXT": "ffffff", "HEARD": "ffffff", "WARNED": "ffffff", "SHADE": "ffffffa0", "PALE": "ffffff",
 	},
 }
 
 const FILLS := {
 	"a": {"RED": "d22f4b", "GREEN": "1f8f5f", "AMBER": "e07a1f", "BLUE": "3a66b5"},
+	"b": {"RED": "ff8375"},
 	"c": {"RED": "d9142f", "GREEN": "4c9a0a", "AMBER": "f08a00"},
 }
 
@@ -126,7 +127,7 @@ const PLATES := {
 	},
 	"b": {
 		"sheet": ["1e1e1e", "1e1e1e", [0, 0, 0, 0], 0, [28, 22]],
-		"window": ["1e1e1e", "1e1e1e", [0, 0, 0, 0], 0, [28, 20]],
+		"window": ["1e1e1e", "6e6e6e", [1, 1, 1, 1], 0, [28, 20]],
 		"card": ["262626", "262626", [0, 0, 0, 0], 0],
 		"block": ["2b2b2b", "2b2b2b", [0, 0, 0, 0], 0, [14, 10]],
 		"dark": ["1e1e1e", "1e1e1e", [0, 0, 0, 0], 0],
