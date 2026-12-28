@@ -153,6 +153,7 @@ fn below(months: f64, term: f64) -> f64 { let x = months / term.max(0.1); 1.0 - 
 #[serde(default)]
 pub struct Prisons {
     pub ready: bool,
+    pub opening: bool,
     pub held: [f64; 5],
     pub long: [f64; 4],
     pub wait: [f64; 5],
