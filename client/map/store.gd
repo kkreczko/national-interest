@@ -71,7 +71,7 @@ func _job(i: int) -> void:
 		"blob":
 			value = _raw(name)
 		"table":
-			value = JSON.parse_string(FileAccess.get_file_as_string(Updater.map_data + name + ".json"))
+			value = JSON.parse_string(FileAccess.get_file_as_string(_glyphs(".json") if name == "glyphs" else Updater.map_data + name + ".json"))
 	_lock.lock()
 	match kind:
 		"image":
@@ -87,7 +87,9 @@ func _raw(name: String) -> PackedByteArray:
 
 func _image(name: String) -> Image:
 	var spec: Array = LAND[name]
-	var bytes := FileAccess.get_file_as_bytes(Updater.map_data + name + ".bin").decompress(_bytes(spec), FileAccess.COMPRESSION_DEFLATE)
+	if name == "glyphs" and Look.plain:
+		spec = [2048, Look.land.glyph_rows, Image.FORMAT_R8, true]
+	var bytes := FileAccess.get_file_as_bytes(_glyphs(".bin") if name == "glyphs" else Updater.map_data + name + ".bin").decompress(_bytes(spec), FileAccess.COMPRESSION_DEFLATE)
 	var im := Image.create_from_data(spec[0], spec[1], false, spec[2], bytes)
 	if name.begins_with("height"):
 		_lock.lock()
@@ -101,6 +103,9 @@ func _image(name: String) -> Image:
 	if spec[3]:
 		im.generate_mipmaps()
 	return im
+
+func _glyphs(kind: String) -> String:
+	return "res://map/data/" + Look.land.glyphs + kind if Look.plain else Updater.map_data + "glyphs" + kind
 
 func _bytes(spec: Array) -> int:
 	var per: int = {Image.FORMAT_RG8: 2, Image.FORMAT_R8: 1, Image.FORMAT_RGBA8: 4, Image.FORMAT_RGB8: 3, Image.FORMAT_RH: 2}[spec[2]]
