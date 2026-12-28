@@ -69,6 +69,28 @@ func _draw_all() -> void:
 	add_child(Kit.heading(Kit.t("minds.cost")))
 	_cost.add_theme_constant_override("separation", 6)
 	add_child(_cost)
+	add_child(Kit.heading(Kit.t("minds.wait")))
+	var wait := OptionButton.new()
+	var waits: Array = [["short", null]]
+	for n in _now.wait_choices:
+		waits.append(["some", n])
+	waits.append(["all", null])
+	for x in waits:
+		wait.add_item(Kit.t("minds.wait.%s" % x[0], {"n": I18n.num(x[1], 0) if x[1] != null else ""}))
+	var held: Array = [s.get("wait", "short"), null]
+	if held[0] == "some":
+		held[1] = float(s.get("wait_seconds", _now.wait_choices[0]))
+	wait.select(maxi(waits.find(held), 0))
+	wait.item_selected.connect(func(i: int) -> void:
+		_draft = _draft.duplicate(true)
+		_draft["wait"] = waits[i][0]
+		if waits[i][1] == null:
+			_draft.erase("wait_seconds")
+		else:
+			_draft["wait_seconds"] = int(waits[i][1])
+		_draw_all())
+	add_child(Kit.row([Kit.wide(Kit.text(Kit.t("minds.wait.label"))), Cards.skip(wait)]))
+	add_child(Kit.dim(Kit.t("minds.wait.%s.about" % held[0])))
 	if _draft != _now.settings:
 		add_child(Kit.para(Kit.t("minds.unsaved"), 15, Look.AMBER))
 		add_child(Kit.flow([
@@ -175,7 +197,7 @@ func _estimate() -> void:
 	if e.months_under_limit != null and e.price_known:
 		_cost.add_child(Cards.skip(Kit.dim(Kit.t("minds.cost.limit", {"limit": I18n.num(e.limit, 0), "used": I18n.num(e.used, 2), "months": I18n.num(e.months_under_limit, 0)}))))
 	if e.get("seconds") != null:
-		_cost.add_child(Cards.skip(Kit.dim(Kit.t("minds.cost.wait", {"time": _time(e.seconds), "hands": I18n.num(e.hands, 0), "late": I18n.num(e.late_months, 0)}))))
+		_cost.add_child(Cards.skip(Kit.dim(Kit.t("minds.cost.wait", {"time": _time(e.seconds), "hands": I18n.num(e.hands, 0)}) + (" " + Kit.t("minds.cost.late", {"late": I18n.num(e.late_months, 0)}) if s.get("wait", "short") != "all" else ""))))
 	_cost.add_child(Kit.dim(Kit.t("minds.cost.about")))
 
 func _usd(k: Dictionary) -> String:

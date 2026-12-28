@@ -4,13 +4,17 @@ use ni_core::{prelude::*, rayon::prelude::*};
 use ni_llm::{Answers, Ask, LlmError, Reply};
 use std::{collections::{BTreeMap, BTreeSet, VecDeque}, sync::{Arc, Condvar, Mutex, MutexGuard}, time::{Duration, Instant}};
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Tally { pub date: Date, pub asked: u32, pub model: u32, pub other: u32, pub missed: u32, pub late: u32, pub dropped: u32, pub held: u32 }
+
 type Key = (Seat, Date);
 type Got = Result<Reply, LlmError>;
 struct Slot { number: u64, question: Question, orders: Value, got: Option<Got> }
 struct Job { number: u64, key: Key, ask: Ask, by: Arc<dyn Answers> }
 
 #[derive(Default)]
-struct Inner { asked: u64, slots: BTreeMap<Key, Slot>, queue: VecDeque<Job>, busy: usize, told: Option<String>, took: f64 }
+struct Inner { hurry: bool, asked: u64, slots: BTreeMap<Key, Slot>, queue: VecDeque<Job>, busy: usize, told: Option<String>, took: f64 }
 #[derive(Default)]
 pub struct Plans { inner: Arc<(Mutex<Inner>, Condvar)>, tape: Mutex<Option<(Arc<dyn Answers>, Arc<Tape>)>> }
 
@@ -83,25 +87,43 @@ impl Shared {
             let orders = orders(e, &key.0);
             i.slots.insert(key, Slot { number, question, orders, got });
         }
-        i.queue.make_contiguous().sort_by_key(|j| j.key.1);
+        i.queue.make_contiguous().sort_by_key(|j| { let later = j.key.0.kind.paced(); (j.key.1.plus(later as i32), later) });
         for _ in i.busy..by.hands().unwrap_or(MindRules::of(&e.data).workers).min(i.busy + i.queue.len()) { i.busy += 1; let inner = self.plans.inner.clone(); std::thread::spawn(move || work(inner)); }
     }
     pub fn await_plans(&self) {
-        let Ok((date, patience, share)) = self.with(|g| { self.plan_ahead(g); let r = MindRules::of(&g.engine.data); Ok((g.engine.world.date, r.patience_seconds, r.wait_share)) }) else { return };
+        let Ok((date, rules, wait, some)) = self.with(|g| { self.plan_ahead(g); let (r, s) = (MindRules::of(&g.engine.data), &g.engine.world.settings.minds); Ok((g.engine.world.date, r, s.wait, s.wait_seconds.unwrap_or(r.wait_choices[0]))) }) else { return };
         let taped = self.plans.taped();
         let mut i = lock(&self.plans.inner);
-        let until = Instant::now() + Duration::from_secs_f64(if taped { patience } else { patience.min(share * i.took) });
-        while i.slots.iter().any(|(k, s)| k.1 == date && s.got.is_none()) {
-            let left = until.saturating_duration_since(Instant::now());
+        i.hurry = false;
+        let short = rules.patience_seconds.min(rules.wait_share * i.took);
+        let began = Instant::now();
+        let until = if taped { Some(rules.patience_seconds) } else { match wait { Wait::Short => Some(short), Wait::Some => Some(short.max(f64::from(some))), Wait::All => None } }.map(|s| began + Duration::from_secs_f64(s));
+        let second = Duration::from_secs(1);
+        let mut told = None;
+        while !i.hurry {
+            let open = i.slots.iter().filter(|(k, s)| k.1 == date && s.got.is_none()).count();
+            if open == 0 { break; }
+            let left = until.map_or(second, |u| u.saturating_duration_since(Instant::now()));
             if left.is_zero() { break; }
-            i = self.plans.inner.1.wait_timeout(i, left).unwrap_or_else(|e| e.into_inner()).0;
+            if wait != Wait::Short && !taped && told != Some((open, began.elapsed().as_secs())) {
+                told = Some((open, began.elapsed().as_secs()));
+                drop(i);
+                self.push("minds_wait", json!({"open": open, "seconds": began.elapsed().as_secs(), "most": until.map(|u| (u - began).as_secs())}));
+                i = lock(&self.plans.inner);
+                if i.slots.iter().all(|(k, s)| k.1 != date || s.got.is_some()) { break; }
+            }
+            i = self.plans.inner.1.wait_timeout(i, left.min(second)).unwrap_or_else(|e| e.into_inner()).0;
         }
+        drop(i);
+        if told.is_some() { self.push("minds_wait", json!({"open": 0})); }
     }
+    pub fn hurry(&self) { lock(&self.plans.inner).hurry = true; self.plans.inner.1.notify_all(); }
     pub fn waiting(&self) -> usize { lock(&self.plans.inner).slots.values().filter(|s| s.got.is_none()).count() }
     pub fn apply_plans(&self, g: &mut Game) {
         let date = g.engine.world.date;
         let patience = MindRules::of(&g.engine.data).late_months;
         let mut counts: BTreeMap<&str, u32> = BTreeMap::new();
+        let mut tally = Tally { date, ..Default::default() };
         let taped = self.plans.taped();
         let now = {
             let mut i = lock(&self.plans.inner);
@@ -110,6 +132,11 @@ impl Shared {
             for seat in order {
                 let key = (seat, date);
                 let lost = !key.0.kind.paced();
+                match i.slots.get(&key) {
+                    Some(s) => { tally.asked += 1; if s.got.is_none() { tally.missed += 1; } }
+                    None if i.slots.iter().any(|(k, s)| k.0 == key.0 && k.1 < date && s.got.is_none()) => tally.held += 1,
+                    None => {}
+                }
                 if i.slots.get(&key).is_some_and(|s| s.got.is_some() || lost) { let s = i.slots.remove(&key).expect("slot"); now.push((s.question, s.got.unwrap_or(Err(LlmError::Timeout)))); }
             }
             let fresh: BTreeSet<Seat> = now.iter().map(|x| x.0.seat.clone()).collect();
@@ -120,16 +147,28 @@ impl Shared {
                 let over = date.months_since(key.1) >= patience;
                 if !gone && !over && i.slots[&key].got.is_none() { continue; }
                 let s = i.slots.remove(&key).expect("slot");
+                if gone && s.got.as_ref().is_some_and(|g| g.is_ok()) { tally.dropped += 1; }
                 if gone { continue; }
                 if s.got.is_some() { *counts.entry("late").or_default() += 1; }
                 now.push((s.question, s.got.unwrap_or(Err(LlmError::Timeout))));
             }
             now
         };
-        for (question, got) in &now { *counts.entry(settle(&mut g.engine, question, got).id()).or_default() += 1; }
+        for (question, got) in &now {
+            let by = settle(&mut g.engine, question, got);
+            *counts.entry(by.id()).or_default() += 1;
+            if by == Decider::Model { if question.ask.date == date.0 { tally.model += 1; } else { tally.late += 1; } }
+        }
+        tally.other = tally.asked.saturating_sub(tally.model + tally.missed);
+        if !taped && tally != (Tally { date, ..Default::default() }) {
+            g.meta.answers.retain(|t| t.date < date);
+            g.meta.answers.push(tally);
+            let extra = g.meta.answers.len().saturating_sub(MindRules::of(&g.engine.data).tallies);
+            g.meta.answers.drain(..extra);
+        }
         let broke = counts.contains_key(Decider::Budget.id());
         let mark = self.hub.cap_mark();
         let (tell, waits) = { let mut i = lock(&self.plans.inner); if taped { i.slots.clear(); } let tell = broke && i.told.as_ref() != Some(&mark); if tell { i.told = Some(mark); } (tell, i.slots.iter().filter(|(k, s)| k.1 <= date && s.got.is_none()).count()) };
-        if !counts.is_empty() || waits > 0 { self.push("minds", json!({"date": date, "counts": counts, "waiting": waits, "budget": tell})); }
+        if !counts.is_empty() || waits > 0 { self.push("minds", json!({"date": date, "counts": counts, "tally": tally, "waiting": waits, "budget": tell})); }
     }
 }

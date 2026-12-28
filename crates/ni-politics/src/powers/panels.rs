@@ -85,13 +85,12 @@ pub fn poll(w: &World, ctx: &Ctx, c: CountryId, panel: &Panel, ops: &[LawOp], b:
 }
 pub fn panel_for<'a>(w: &'a World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Option<&'a Panel> { let f = field_of(agenda::desk(data, ops)); w.country(c).politics.powers.panels.iter().find(|x| x.field == f) }
 
-pub fn read(w: &mut World, ctx: &Ctx, c: CountryId, id: u32) -> bool {
-    let Some(b) = w.country(c).politics.bills.iter().find(|b| b.id == id).cloned() else { return true };
-    if b.path.step != Step::Lower || b.path.reading.is_some() || b.vote_on <= b.introduced { return true; }
-    let Some(panel) = panel_for(w, ctx.data, c, &b.ops).cloned() else { return true };
-    let Some(chair) = panel.chair.filter(|x| w.person(*x).active()) else { return true };
+fn review(w: &World, ctx: &Ctx, c: CountryId, b: &Bill) -> Option<(Reading, Option<Vec<LawOp>>)> {
+    if b.path.step != Step::Lower || b.path.reading.is_some() || b.vote_on <= b.introduced { return None; }
+    let panel = panel_for(w, ctx.data, c, &b.ops)?;
+    let chair = panel.chair.filter(|x| w.person(*x).active())?;
     let own = b.government >= 1.0;
-    let (yes, all) = poll(w, ctx, c, &panel, &b.ops, &b);
+    let (yes, all) = poll(w, ctx, c, panel, &b.ops, b);
     let short = |y: u32, n: u32| y * 2 <= n;
     let mut reading = Reading { field: panel.field.clone(), chair: Some(chair), yes, all, ..Default::default() };
     let mut better = None;
@@ -99,7 +98,7 @@ pub fn read(w: &mut World, ctx: &Ctx, c: CountryId, id: u32) -> bool {
         for k in SOFT {
             let ops = soften(w.country(c), ctx.data, &b.ops, k);
             if ops == b.ops || ni_core::laws::validate(w, ctx.data, c, &ops).is_err() { continue; }
-            let (y, n) = poll(w, ctx, c, &panel, &ops, &b);
+            let (y, n) = poll(w, ctx, c, panel, &ops, b);
             if !short(y, n) { (reading.yes, reading.all) = (y, n); better = Some(ops); break; }
         }
         reading.advice = if better.is_some() { Advice::Amended } else if own { Advice::Against } else { Advice::Buried };
@@ -109,18 +108,30 @@ pub fn read(w: &mut World, ctx: &Ctx, c: CountryId, id: u32) -> bool {
         let other = x.party.is_none_or(|i| p.governing(i) != own);
         if other && parliament::ideology(w, ctx.data, c, &b.ops, &x.views, x.party) < COLD { reading.advice = Advice::Delayed; }
     }
+    Some((reading, better))
+}
+pub fn expected(w: &World, ctx: &Ctx, c: CountryId, b: &Bill) -> Option<(Vec<LawOp>, bool)> {
+    match review(w, ctx, c, b) { Some((r, _)) if r.advice == Advice::Buried => None, Some((_, Some(ops))) => Some((ops, true)), _ => Some((b.ops.clone(), false)) }
+}
+
+pub fn read(w: &mut World, ctx: &Ctx, c: CountryId, id: u32) -> bool {
+    let Some(b) = w.country(c).politics.bills.iter().find(|b| b.id == id).cloned() else { return true };
+    let Some((mut reading, better)) = review(w, ctx, c, &b) else { return true };
+    let Some(chair) = reading.chair else { return true };
+    let own = b.government >= 1.0;
     let advice = reading.advice;
     let (date, k) = (w.date, government::weight(w.country(c)));
     let size = laws::size(w.country(c), ctx.data, &b.ops);
     let who = EntityRef::Person(chair);
     let p = &mut w.country_mut(c).politics;
-    if let Some(q) = p.powers.panels.iter_mut().find(|q| q.field == panel.field) { match advice { Advice::Amended => q.amended += 1, Advice::Delayed => q.delayed += 1, Advice::Buried => q.buried += 1, _ => {} } }
+    if let Some(q) = p.powers.panels.iter_mut().find(|q| q.field == reading.field) { match advice { Advice::Amended => q.amended += 1, Advice::Delayed => q.delayed += 1, Advice::Buried => q.buried += 1, _ => {} } }
     let Some(bill) = p.bills.iter_mut().find(|x| x.id == id) else { return true };
+    let field = reading.field.clone();
     if let Some(ops) = better { reading.was = std::mem::replace(&mut bill.ops, ops); }
     if advice == Advice::Delayed { bill.vote_on = date.plus(1); }
     if advice == Advice::Buried { bill.stage = BillStage::Rejected; }
     bill.path.reading = Some(reading);
     let key = match advice { Advice::Amended => "politics.bill_amended", Advice::Delayed => "politics.bill_delayed", Advice::Against => "politics.bill_advised", Advice::Buried => "politics.bill_buried", Advice::Passed => return true };
-    if own || advice == Advice::Buried { w.emit(Event::new(key, (if own { 24.0 } else { 10.0 } + 24.0 * size) * k).country(c).entity(who).args(args! {"country" => EntityRef::Country(c), "title" => b.title.clone(), "chair" => who, "panel" => format!("#panel.{}", panel.field)})); }
+    if own || advice == Advice::Buried { w.emit(Event::new(key, (if own { 24.0 } else { 10.0 } + 24.0 * size) * k).country(c).entity(who).args(args! {"country" => EntityRef::Country(c), "title" => b.title.clone(), "chair" => who, "panel" => format!("#panel.{}", field)})); }
     matches!(advice, Advice::Amended | Advice::Against)
 }

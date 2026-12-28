@@ -101,6 +101,14 @@ fn knows_dirt(w: &World, p: &Person) -> Option<(PersonId, usize)> {
         .flat_map(|q| w.person(q).secrets.iter().enumerate().filter(|(_, s)| !s.public && s.known_by.contains(&me)).map(move |(i, s)| (q, i, s.severity))).max_by(|a, b| a.2.total_cmp(&b.2)).map(|x| (x.0, x.1))
 }
 
+pub fn dirt(w: &World, id: PersonId) -> Option<(PersonId, usize)> { knows_dirt(w, w.person(id)) }
+pub fn grievances(w: &World, id: PersonId, most: usize) -> Vec<CauseId> {
+    let p = w.person(id);
+    let mut v: Vec<(CauseId, f64)> = p.memories.iter().filter(|m| m.about == E::Country(p.country) && m.weight < 0.0).filter_map(|m| m.cause.map(|c| (c, strength(m, w.date)))).filter(|x| w.causes.get(x.0.i()).is_some_and(|c| !c.secret)).collect();
+    v.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+    v.dedup_by_key(|x| x.0);
+    v.into_iter().take(most).map(|x| x.0).collect()
+}
 fn trigger(w: &World, p: &Person) -> Option<CauseId> {
     p.memories.iter().filter(|m| m.about == E::Country(p.country) && m.weight < -0.08).filter_map(|m| m.cause.map(|c| (c, strength(m, w.date)))).filter(|(c, _)| w.causes.get(c.i()).is_some_and(|x| !x.secret)).min_by(|a, b| a.1.total_cmp(&b.1)).map(|x| x.0)
 }
