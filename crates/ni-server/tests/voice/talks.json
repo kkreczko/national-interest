@@ -30,5 +30,12 @@
   {"id": "state_16", "country": "USA", "with": "office:opposition_leader", "says": ["Name the three worst things about the country today."]},
   {"id": "state_17", "country": "USA", "with": "Journalist", "says": ["What is the biggest story in the country right now?"]},
   {"id": "state_18", "country": "USA", "with": "Ceo", "says": ["How is business? Are taxes too high?"]},
-  {"id": "state_19", "country": "USA", "with": "office:education", "says": ["Are our schools any good?"]}
+  {"id": "state_19", "country": "USA", "with": "office:education", "says": ["Are our schools any good?"]},
+{"id": "affairs_0", "country": "POL", "with": "partner", "says": ["Dlaczego pana partia chce wyjść z koalicji?", "Co by was zatrzymało?"]},
+{"id": "affairs_1", "country": "POL", "with": "office:health", "says": ["Ile czeka się na leczenie i czy lekarze wyjeżdżają?"]},
+{"id": "affairs_2", "country": "POL", "with": "office:justice", "says": ["Czy więzienia są przepełnione? Co z ostatnią amnestią?"]},
+{"id": "affairs_3", "country": "POL", "with": "office:finance", "says": ["Czy mamy zaległości w spłacie długu i czy ktoś jeszcze chce nam pożyczać?"]},
+{"id": "affairs_4", "country": "POL", "with": "Journalist", "says": ["Czy rząd ma większość i czy przetrwa ten rok?"]},
+{"id": "affairs_5", "country": "USA", "with": "office:health", "says": ["How many people die because our hospitals are not good enough?"]},
+{"id": "affairs_6", "country": "USA", "with": "office:opposition_leader", "says": ["Which of our prisons, hospitals and debts worries you most, and why?"]}
 ]

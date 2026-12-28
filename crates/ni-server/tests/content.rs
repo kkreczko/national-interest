@@ -67,6 +67,48 @@ fn what_nobody_asked_for_and_what_cannot_be_goes_back_with_the_reason() {
 }
 
 #[test]
+fn what_a_measure_leaves_out_keeps_its_law() {
+    let answer = |quote: &str, names: &str| json!({"title": "T", "explanation": "", "unsupported": [], "changes": [
+        {"quote": "900", "names": "900", "op": "set_policy", "policy": "vat", "change": "to", "value": 10.0},
+        {"quote": quote, "names": names, "op": "set_policy", "policy": "child_benefit", "change": "to", "value": 0.0}]});
+    for (iso, lang, text, quote, names, kept) in [
+        ("USA", "en", "Pay veterans 900 a month and the others get nothing", "the others get nothing", "the others", true),
+        ("USA", "en", "Pay veterans 900 a month and the others get nothing", "the others get nothing", "child benefit", true),
+        ("USA", "en", "Pay veterans 900 a month and scrap child benefit", "scrap child benefit", "child benefit", false),
+        ("USA", "en", "Pay veterans 900 a month and scrap all other benefits", "scrap all other benefits", "other benefits", false),
+        ("POL", "pl", "Weteranom 900 zł, a pozostałym nic", "a pozostałym nic", "pozostałym", true),
+        ("POL", "pl", "Weteranom 900 zł, a pozostałym nic", "a pozostałym nic", "Weteranom", true),
+        ("POL", "pl", "Weteranom 900 zł, a pozostałe zasiłki zlikwidować", "pozostałe zasiłki zlikwidować", "pozostałe zasiłki", false)] {
+        let e = ni_server::new_engine(data(), 7, lang);
+        let r = reader::interpret(&e, find(iso), lang, text, &answer(quote, names));
+        assert_eq!((r.ops.len(), r.faults.len()), if kept { (0, 2) } else { (1, 1) }, "{text}: {names}: {:?} {:?}", r.ops, r.faults);
+    }
+    let e = ni_server::new_engine(data(), 7, "en");
+    let scrap = |op: Value| { let mut v = json!({"quote": "Scrap every benefit", "names": "benefit"}); v.as_object_mut().unwrap().extend(op.as_object().unwrap().clone()); v };
+    let none = scrap(json!({"op": "benefit", "who": "artists", "label": "", "amount": 0.0, "condition": ""}));
+    let all = json!({"title": "T", "explanation": "", "unsupported": [], "changes": [none.clone(), scrap(json!({"op": "set_policy", "policy": "child_benefit", "change": "to", "value": 0.0}))]});
+    let r = reader::interpret(&e, find("USA"), "en", "Scrap every benefit", &all);
+    assert_eq!((r.ops.len(), r.faults.len()), (1, 0), "a benefit that is not in force needs no abolishing: {:?}", r.ops);
+    let r = reader::interpret(&e, find("USA"), "en", "Scrap every benefit", &json!({"title": "T", "explanation": "", "unsupported": [], "changes": [none]}));
+    assert_eq!(r.ops.len(), 1);
+}
+#[test]
+fn a_law_read_without_a_model_changes_nothing_it_does_not_name() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!("voice/held_scope.json")).unwrap();
+    for (iso, lang) in [("POL", "pl"), ("USA", "en")] {
+        let e = ni_server::new_engine(data(), 7, lang);
+        let c = find(iso);
+        for case in cases.iter().filter(|x| x["country"] == iso) {
+            let r = reader::by_rules(&e, c, lang, case["text"].as_str().unwrap(), None).unwrap();
+            let asked = |o: &Value| case["want"].as_array().unwrap().iter().flat_map(|w| w.as_array().unwrap()).any(|w| ["op", "policy", "who", "base", "subject", "good"].iter().all(|k| w[*k].is_null() || w[*k] == o[*k]) || w["policy"] == "unemployment_benefit" && o["who"] == "jobless");
+            let loose: Vec<&Value> = r["ops"].as_array().unwrap().iter().filter(|o| !asked(o)).collect();
+            println!("{}: {} changes, {} beyond the text", case["id"], r["ops"].as_array().unwrap().len(), loose.len());
+            assert!(loose.is_empty(), "{}: {loose:?}", case["id"]);
+        }
+    }
+}
+
+#[test]
 fn a_law_is_still_read_when_the_model_fails_or_is_off() {
     let c = find("POL");
     let off = game("off", "POL", "pl", None).translate_law(c, "Obniżcie VAT do 15%").unwrap();
@@ -90,7 +132,7 @@ fn a_law_is_still_read_when_the_model_fails_or_is_off() {
 fn a_refused_draft_is_asked_for_again_with_the_reason() {
     let url = stub(|q| {
         let again = q["messages"].to_string().contains("refused parts of this draft");
-        (200, json!({"title": "VAT", "explanation": "", "unsupported": [], "changes": [{"quote": "VAT do 15%", "op": "set_policy", "policy": "vat", "change": "to", "value": if again { 15.0 } else { 1500.0 }}]}))
+        (200, json!({"title": "VAT", "explanation": "", "unsupported": [], "changes": [{"quote": "VAT do 15%", "names": "VAT", "op": "set_policy", "policy": "vat", "change": "to", "value": if again { 15.0 } else { 1500.0 }}]}))
     });
     let r = game("again", "POL", "pl", Some(url)).translate_law(find("POL"), "Obniżcie VAT do 15%").unwrap();
     assert_eq!((r["by"].as_str(), r["ops"][0]["value"].as_f64(), r["faults"].as_array().unwrap().len()), (Some("stub"), Some(0.15), 0), "{r}");
@@ -412,4 +454,63 @@ fn a_treaty_agreed_in_a_talk_is_still_weighed_by_the_other_state() {
             Ok(())
         }).unwrap();
     }
+}
+
+#[test]
+fn a_partner_about_to_leave_says_why_and_a_promise_to_its_leader_binds_the_government() {
+    let s = game("partner", "POL", "pl", None);
+    let c = find("POL");
+    let d = data();
+    let (i, who) = s.with_idle(|g| {
+        let w = &mut g.engine.world;
+        let p = &mut w.country_mut(c).politics;
+        let (i, who) = p.government.coalition.iter().skip(1).find_map(|i| Some((*i, p.parties[*i as usize].leader?))).expect("a partner with a leader");
+        p.tenure.books.entry(i).or_default().sore = 2.0;
+        p.parties[i as usize].relation = -0.2;
+        Ok((i, who))
+    }).unwrap();
+    let place = |s: &Shared| s.with(|g| Ok(ni_server::dialogue::knowledge(&g.engine, c, who)["own_place_in_the_coalition"].clone())).unwrap();
+    let v = place(&s);
+    let reason = v["strongest_reason_to_leave"].as_str().unwrap_or_else(|| panic!("{v}")).to_string();
+    assert!(v["speaks_for_leaving"].as_array().unwrap().iter().any(|x| x == d.text("pl", "why.tenure.pledges")) && v["what_would_keep_the_party"].is_string(), "{v}");
+    let r = s.talk(c, &json!({"person": EntityRef::Person(who), "text": "Dlaczego chcecie wyjść z koalicji?"})).unwrap();
+    let reply = r["outcome"]["data"]["reply"].as_str().unwrap();
+    assert!(reply.contains(&reason) && !reply.contains('{'), "{reply}");
+    s.with_idle(|g| {
+        let e = &mut g.engine;
+        let step = |p: &PolicyDef, up: f64| { let now = e.world.country(c).policies[d.find_policy(&p.id).unwrap().i()]; ni_core::laws::LawOp::SetPolicy { policy: p.id.clone(), value: (now + up * (p.max - p.min)).clamp(p.min, p.max) } };
+        let law = d.policies.iter().flat_map(|p| [0.2, -0.2].map(|k| vec![step(p, k)])).find(|o| ni_politics::answers_to(&e.world, &d, c, who, o).is_some() && e.preview(&Command::new(c, Source::Player, "politics.promise", json!({"person": EntityRef::Person(who), "ops": o}))).is_ok()).expect("a law the party likes");
+        let months = ni_politics::answers_to(&e.world, &d, c, who, &law).unwrap().1;
+        e.execute(Command::new(c, Source::Player, "politics.promise", json!({"person": EntityRef::Person(who), "ops": law}))).unwrap();
+        let today = e.world.date;
+        let p = &mut e.world.country_mut(c).politics;
+        let vow = p.pledges.iter_mut().find(|x| x.who == Some(who)).unwrap();
+        assert_eq!((vow.to, vow.due), (Some(i), today.plus(months)));
+        vow.due = today;
+        Ok(())
+    }).unwrap();
+    assert_eq!(place(&s)["promises_still_open"].as_array().unwrap().len(), 1);
+    s.with_idle(|g| { g.engine.step_month(&[]); let w = &g.engine.world; assert_eq!(w.country(c).politics.tenure.books.get(&i).map(|b| b.broken), Some(1)); assert!(w.person(who).memories.iter().any(|m| m.key == "memory.promise_broken")); Ok(()) }).unwrap();
+}
+
+#[test]
+fn persons_and_papers_know_hospitals_prisons_the_debt_and_the_government() {
+    let s = game("affairs", "POL", "pl", None);
+    let c = find("POL");
+    let p = holder(&s, c, Office::Finance);
+    s.with_idle(|g| {
+        for _ in 0..4 { g.engine.step_month(&[]); }
+        let e = &g.engine;
+        let v = ni_server::dialogue::knowledge(e, c, p);
+        let h = &e.world.country(c).society.hospitals;
+        assert_eq!(v["hospitals"]["wait_for_planned_treatment"]["now"], format!("{:.1} weeks", h.wait), "{}", v["hospitals"]);
+        assert!(v["hospitals"]["people_waiting"]["trend"].is_string() && v["prisons"]["prisoners"]["now"].is_string() && v["public_debt"]["debt_to_gdp"]["now"].is_string() && v["government_now"]["seats_needed_for_a_majority"].is_number(), "{v}");
+        let issue = json!({"articles": [{"title": "T", "body": "B.", "event": 0, "who": []}]});
+        assert!(ni_server::editorial::sheets(e, c, "pl", &issue).1[0]["background"]["government"]["kind"].is_string());
+        for (key, k) in [("hospital.full", "hospitals"), ("prison.riot", "prisons"), ("credit_arrears", "public_debt")] { assert!(ni_server::affairs::beside(e, c, "pl", key)[k].is_object(), "{key}"); }
+        assert_eq!(ni_server::affairs::beside(e, c, "pl", "politics.court_case"), json!({}));
+        Ok(())
+    }).unwrap();
+    let r = s.talk(c, &json!({"person": EntityRef::Person(p), "text": "Podniosę płacę minimalną o 10 procent."})).unwrap();
+    s.with(|g| { let t = g.engine.world.talks.iter().find(|t| t.with == p).unwrap(); assert!(t.pending.iter().any(|q| q.action == "politics.promise"), "{r}"); Ok(()) }).unwrap();
 }
