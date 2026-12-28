@@ -96,6 +96,10 @@ decentralization|decentralizacja|decentralisation|system|level|0|1|0.45|0.1,-0.1
 executive_power|władza wykonawcza|executive power|system|level|0|1|0.5|0,0.1,0.9,0.1|law
 lobbying_transparency|jawność lobbingu|lobbying transparency|system|level|0|1|0.4|-0.3,0,-0.2,0|law
 party_funding_limits|limity finansowania partii|party funding limits|system|level|0|1|0.5|-0.4,0,0,0|law
+speed_limits|ograniczenia prędkości|speed limits|society|level|0|1|0.5|0,0,0,0|law
+drink_driving|walka z jazdą po alkoholu|drink-driving rules|society|level|0|1|0.5|0,0,0,0|law
+road_policing|kontrole i fotoradary na drogach|road checks and cameras|society|level|0|1|0.3|0,0,0,0|decree
+vehicle_standards|wymogi bezpieczeństwa pojazdów|vehicle safety standards|society|level|0|1|0.5|0,0,0,0|law
 """.strip().splitlines()
 out = []
 for l in P:

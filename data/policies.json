@@ -1834,5 +1834,73 @@
 0.0
 ],
 "basis": "law"
+},
+{
+"id": "speed_limits",
+"name_pl": "ograniczenia prędkości",
+"name_en": "speed limits",
+"domain": "society",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.5,
+"axes": [
+0.0,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "drink_driving",
+"name_pl": "walka z jazdą po alkoholu",
+"name_en": "drink-driving rules",
+"domain": "society",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.5,
+"axes": [
+0.0,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
+},
+{
+"id": "road_policing",
+"name_pl": "kontrole i fotoradary na drogach",
+"name_en": "road checks and cameras",
+"domain": "society",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.3,
+"axes": [
+0.0,
+0.0,
+0.0,
+0.0
+],
+"basis": "decree"
+},
+{
+"id": "vehicle_standards",
+"name_pl": "wymogi bezpieczeństwa pojazdów",
+"name_en": "vehicle safety standards",
+"domain": "society",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.5,
+"axes": [
+0.0,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
 }
 ]

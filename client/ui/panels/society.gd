@@ -421,6 +421,7 @@ func _hospitals() -> void:
 	for x in regions.slice(0, 40):
 		rows.append([Kit.entity("region:%d" % int(x.id), str(x.name)), cell.call(one.call(x.beds), Look.TEXT), cell.call(_pct(x.load), Look.score(4.0 * (0.95 - float(x.load)))), cell.call(one.call(x.wait), Look.TEXT), cell.call(Kit.t("ui.hospitals.min", {"n": I18n.num(float(x.minutes), 0)}), Look.TEXT), cell.call(I18n.num(float(x.avoidable_per_100k), 0), Look.TEXT), Panels.act("economy.project", {"region": int(x.id), "kind": "hospital", "size": 800}, Kit.t("ui.hospitals.build")) if Game.can_act() else Kit.text("")])
 	add(Kit.table([Kit.t("ui.hospitals.head.region"), Kit.t("ui.hospitals.head.beds"), Kit.t("ui.hospitals.head.load"), Kit.t("ui.hospitals.head.wait"), Kit.t("ui.hospitals.head.minutes"), Kit.t("ui.hospitals.head.lost"), ""], rows, [1.5, 0.7, 0.8, 0.8, 0.8, 1.0, 1.1], ["", "hospital_beds", "hospital_load", "hospital_wait", "rescue_minutes", "avoidable_deaths", ""]))
+	await _roads()
 	section(Kit.t("ui.hospitals.access"))
 	add(Kit.dim(Kit.t("ui.hospitals.access.about"), 14))
 	var folk: Array = []
@@ -430,6 +431,20 @@ func _hospitals() -> void:
 	if Game.can_act():
 		section(Kit.t("ui.hospitals.act"))
 		add(Kit.flow([Panels.act("society.health_care", {"pay": minf(float(s.tools.pay) + 0.2, 1.0)}, Kit.t("param.society.health_care.pay") + " +"), Panels.act("society.health_care", {"training": minf(float(s.tools.training) + 0.2, 1.0)}, Kit.t("param.society.health_care.training") + " +")], 6))
+
+func _roads() -> void:
+	var s: Variant = await get_data("society.roads")
+	if s == null:
+		return
+	section(Kit.t("ui.roads"))
+	add(Kit.flow([
+		Kit.stat(Kit.t("ui.roads.rate"), I18n.num(float(s.rate), 1), Look.score(1.0 - float(s.rate) / maxf(float(s.rate_start), 0.1)), "", "road_deaths"),
+		Cards.skip(Kit.stat(Kit.t("ui.roads.killed"), I18n.num(float(s.killed) * 1000.0, 0))),
+		Cards.skip(Kit.stat(Kit.t("ui.roads.injured"), I18n.num(float(s.injured) * 1000.0, 0))),
+	], 26))
+	add(Cards.skip(Kit.dim(Kit.t("ui.roads.about"), 14)))
+	for x in s.parts:
+		add(Cards.skip(Kit.row([Kit.wide(Kit.text(Kit.t("road_risk." + str(x.risk)), 15)), Kit.signed_bar(clampf(-float(x.change), -1.0, 1.0)), Kit.fixed(Kit.number(I18n.percent(float(x.change), 0), Look.score(-3.0 * float(x.change)), 14), 60)])))
 
 func _justice() -> void:
 	var now := serial()
