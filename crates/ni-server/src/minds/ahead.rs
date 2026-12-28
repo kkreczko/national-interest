@@ -1,8 +1,8 @@
-use super::{Question, Seat, Tape, due, due_on, question, recall, settle};
+use super::{Question, Seat, Tape, due, due_on, question, recall, recorded, seats, settle};
 use crate::game::*;
 use ni_core::{prelude::*, rayon::prelude::*};
 use ni_llm::{Answers, Ask, LlmError, Reply};
-use std::{collections::{BTreeMap, VecDeque}, sync::{Arc, Condvar, Mutex, MutexGuard}, time::{Duration, Instant}};
+use std::{collections::{BTreeMap, BTreeSet, VecDeque}, sync::{Arc, Condvar, Mutex, MutexGuard}, time::{Duration, Instant}};
 
 type Key = (Seat, Date);
 type Got = Result<Reply, LlmError>;
@@ -51,15 +51,25 @@ impl Shared {
     pub fn simulated(&self, seconds: f64) { lock(&self.plans.inner).took = seconds; }
     pub fn plan_ahead(&self, g: &Game) {
         let e = &g.engine;
-        let ahead = if self.plans.taped() { 0 } else { MindRules::of(&e.data).ahead_months };
-        let mut seats: Vec<Key> = (0..=ahead).flat_map(|m| { let date = e.world.date.plus(m); due_on(e, &[], date).into_iter().map(move |s| (s, date)) }).collect();
+        let by = self.answers();
+        if let Some(lines) = by.dated(e.world.date.0) {
+            let mut i = lock(&self.plans.inner);
+            if i.slots.keys().any(|k| k.1 == e.world.date) { return; }
+            for (n, mut question) in recorded(e, &lines).into_iter().enumerate() {
+                recall(&mut question, by.as_ref());
+                let got = Some(by.answer(&question.ask));
+                i.slots.insert((question.seat.clone(), e.world.date), Slot { number: n as u64, question, orders: Value::Null, got });
+            }
+            return;
+        }
+        let mut seats: Vec<Key> = (0..=MindRules::of(&e.data).ahead_months).flat_map(|m| { let date = e.world.date.plus(m); due_on(e, &[], date).into_iter().map(move |s| (s, date)) }).collect();
         if seats.is_empty() { return; }
         {
             let mut i = lock(&self.plans.inner);
             i.slots.retain(|k, s| s.orders == orders(e, &k.0));
-            seats.retain(|k| !i.slots.contains_key(k));
+            let overdue: BTreeSet<&Seat> = i.slots.iter().filter(|(k, s)| k.1 < e.world.date && s.got.is_none()).map(|(k, _)| &k.0).collect();
+            seats.retain(|k| !i.slots.contains_key(k) && !overdue.contains(&k.0));
         }
-        let by = self.answers();
         let new: Vec<(Question, Option<Got>)> = seats.par_iter().filter_map(|(s, date)| { let mut q = question(e, s)?; q.ask.date = date.0; Some(q) }).map(|mut q| { recall(&mut q, by.as_ref()); let shut = by.open(q.ask.task).err().map(Err); (q, shut) }).collect();
         let mut new = new;
         let weight = |q: &Question| { let c = e.world.country(q.seat.country); (c.played(), c.econ.m.gdp / c.econ.m.fx.max(1e-12)) };
@@ -74,7 +84,7 @@ impl Shared {
             i.slots.insert(key, Slot { number, question, orders, got });
         }
         i.queue.make_contiguous().sort_by_key(|j| j.key.1);
-        for _ in i.busy..MindRules::of(&e.data).workers.min(i.busy + i.queue.len()) { i.busy += 1; let inner = self.plans.inner.clone(); std::thread::spawn(move || work(inner)); }
+        for _ in i.busy..by.hands().unwrap_or(MindRules::of(&e.data).workers).min(i.busy + i.queue.len()) { i.busy += 1; let inner = self.plans.inner.clone(); std::thread::spawn(move || work(inner)); }
     }
     pub fn await_plans(&self) {
         let Ok((date, patience, share)) = self.with(|g| { self.plan_ahead(g); let r = MindRules::of(&g.engine.data); Ok((g.engine.world.date, r.patience_seconds, r.wait_share)) }) else { return };
@@ -87,17 +97,39 @@ impl Shared {
             i = self.plans.inner.1.wait_timeout(i, left).unwrap_or_else(|e| e.into_inner()).0;
         }
     }
+    pub fn waiting(&self) -> usize { lock(&self.plans.inner).slots.values().filter(|s| s.got.is_none()).count() }
     pub fn apply_plans(&self, g: &mut Game) {
         let date = g.engine.world.date;
+        let patience = MindRules::of(&g.engine.data).late_months;
         let mut counts: BTreeMap<&str, u32> = BTreeMap::new();
-        for seat in due(&g.engine, &[]) {
-            let Some(slot) = lock(&self.plans.inner).slots.remove(&(seat, date)) else { continue };
-            let by = settle(&mut g.engine, &slot.question, &slot.got.unwrap_or(Err(LlmError::Timeout)));
-            *counts.entry(by.id()).or_default() += 1;
-        }
+        let taped = self.plans.taped();
+        let now = {
+            let mut i = lock(&self.plans.inner);
+            let order: Vec<Seat> = if taped { let mut v: Vec<(u64, Seat)> = i.slots.iter().map(|(k, s)| (s.number, k.0.clone())).collect(); v.sort(); v.into_iter().map(|x| x.1).collect() } else { due(&g.engine, &[]) };
+            let mut now: Vec<(Question, Got)> = vec![];
+            for seat in order {
+                let key = (seat, date);
+                let lost = key.0.kind == MindKind::Club;
+                if i.slots.get(&key).is_some_and(|s| s.got.is_some() || lost) { let s = i.slots.remove(&key).expect("slot"); now.push((s.question, s.got.unwrap_or(Err(LlmError::Timeout)))); }
+            }
+            let fresh: BTreeSet<Seat> = now.iter().map(|x| x.0.seat.clone()).collect();
+            let old: Vec<Key> = i.slots.keys().filter(|k| k.1 < date).cloned().collect();
+            let held: BTreeSet<Seat> = if old.is_empty() { BTreeSet::new() } else { seats(&g.engine, &g.engine.world.settings.minds, &[]).into_iter().collect() };
+            for key in old.into_iter().rev() {
+                let gone = fresh.contains(&key.0) || !held.contains(&key.0) || now.iter().any(|x| x.0.seat == key.0);
+                let over = date.months_since(key.1) >= patience;
+                if !gone && !over && i.slots[&key].got.is_none() { continue; }
+                let s = i.slots.remove(&key).expect("slot");
+                if gone { continue; }
+                if s.got.is_some() { *counts.entry("late").or_default() += 1; }
+                now.push((s.question, s.got.unwrap_or(Err(LlmError::Timeout))));
+            }
+            now
+        };
+        for (question, got) in &now { *counts.entry(settle(&mut g.engine, question, got).id()).or_default() += 1; }
         let broke = counts.contains_key(Decider::Budget.id());
         let mark = self.hub.cap_mark();
-        let tell = { let mut i = lock(&self.plans.inner); i.slots.retain(|k, _| k.1 >= date); let tell = broke && i.told.as_ref() != Some(&mark); if tell { i.told = Some(mark); } tell };
-        if !counts.is_empty() { self.push("minds", json!({"date": date, "counts": counts, "budget": tell})); }
+        let (tell, waits) = { let mut i = lock(&self.plans.inner); if taped { i.slots.clear(); } let tell = broke && i.told.as_ref() != Some(&mark); if tell { i.told = Some(mark); } (tell, i.slots.iter().filter(|(k, s)| k.1 <= date && s.got.is_none()).count()) };
+        if !counts.is_empty() || waits > 0 { self.push("minds", json!({"date": date, "counts": counts, "waiting": waits, "budget": tell})); }
     }
 }

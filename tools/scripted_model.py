@@ -3,6 +3,7 @@ import hashlib
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock
+from time import sleep
 
 SAY = {
     "pl": ("Najpierw spokój w kraju, potem zmiany.", "Ten ruch najlepiej służy sprawie w najbliższych miesiącach."),
@@ -15,6 +16,7 @@ rules.add_argument("port", type=int, nargs="?", default=8099)
 rules.add_argument("--spread", action="store_true")
 rules.add_argument("--keep")
 rules.add_argument("--faulty", type=int, default=0)
+rules.add_argument("--delay", type=float, default=0.0)
 SET = rules.parse_args()
 LOCK = Lock()
 SEEN = [0]
@@ -47,6 +49,7 @@ class Answer(BaseHTTPRequestHandler):
         except (KeyError, IndexError, ValueError):
             self.send_error(400)
             return
+        sleep(SET.delay)
         with LOCK:
             SEEN[0] += 1
             n = SEEN[0]

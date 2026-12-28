@@ -24,7 +24,7 @@ fn fake(handler: impl Fn(&Value, usize) -> (u16, Value) + Send + 'static) -> (St
     (url, seen)
 }
 fn chat(text: &str) -> Value { json!({"choices": [{"finish_reason": "stop", "message": {"content": text}}], "usage": {"prompt_tokens": 1000, "completion_tokens": 500}}) }
-fn provider(id: &str, url: &str) -> Provider { Provider { id: id.into(), label: id.into(), kind: Kind::OpenAi, base_url: url.into(), model: "m".into(), price_in: 1000.0, price_out: 0.0, needs_key: false, price_cached: None } }
+fn provider(id: &str, url: &str) -> Provider { Provider { id: id.into(), label: id.into(), kind: Kind::OpenAi, base_url: url.into(), model: "m".into(), price_in: 1000.0, price_out: 0.0, needs_key: false, price_cached: None, at_once: None } }
 fn hub(name: &str, ps: Vec<Provider>, limit: f64) -> Hub {
     let d = std::env::temp_dir().join(format!("ni-llm-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
@@ -74,7 +74,7 @@ fn texts_from_the_game_cannot_leave_their_frame() {
 #[test]
 fn recorded_answers_find_their_move() {
     let moves = vec![("a.b".to_string(), json!({"rate": 0.055, "country": "POL"})), ("a.c".to_string(), json!({}))];
-    let ask = |date: i32| Ask { task: Task::Bank, country: "POL".into(), field: String::new(), date, prefer: None, moves: moves.clone(), request: question() };
+    let ask = |date: i32| Ask { task: Task::Bank, country: "POL".into(), field: String::new(), date, prefer: None, small: false, moves: moves.clone(), request: question() };
     let line = |date: i32, x: Value| { let mut v = json!({"country": "POL", "kind": "bank", "date": date, "provider": "old"}); for (k, x) in x.as_object().unwrap() { v[k] = x.clone(); } serde_json::from_value::<Line>(v).unwrap() };
     let s = Script::new(vec![
         line(1, json!({"choices": [{"action": "a.b", "params": {"country": "POL", "rate": 0.055}, "reason": "r"}]})), line(2, json!({"choices": [{"option": 1}]})),
@@ -161,4 +161,34 @@ fn too_long_request_does_not_switch_off_the_answer_format() {
     let seen = seen.lock().unwrap();
     assert_eq!(seen.len(), 2);
     assert!(seen.iter().all(|v| v["response_format"]["type"] == "json_schema"));
+}
+
+#[test]
+fn small_seats_have_a_provider_of_their_own_and_no_provider_is_asked_too_much_at_once() {
+    use std::{sync::atomic::{AtomicUsize, Ordering}, time::Duration};
+    let (now, most) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    std::thread::spawn({ let (now, most) = (now.clone(), most.clone()); move || for c in l.incoming() {
+        let (mut c, now, most) = (c.unwrap(), now.clone(), most.clone());
+        std::thread::spawn(move || {
+            let mut r = BufReader::new(c.try_clone().unwrap());
+            let (mut line, mut len) = (String::new(), 0);
+            loop { line.clear(); r.read_line(&mut line).unwrap(); if let Some(v) = line.to_lowercase().strip_prefix("content-length:") { len = v.trim().parse().unwrap(); } if line.trim().is_empty() { break; } }
+            r.read_exact(&mut vec![0; len]).unwrap();
+            most.fetch_max(now.fetch_add(1, Ordering::SeqCst) + 1, Ordering::SeqCst);
+            std::thread::sleep(Duration::from_millis(60));
+            now.fetch_sub(1, Ordering::SeqCst);
+            let out = chat(GOOD).to_string();
+            write!(c, "HTTP/1.1 200 X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{out}", out.len()).unwrap();
+        });
+    } });
+    let h = hub("small", vec![Provider { at_once: Some(3), ..provider("large", &url) }, Provider { at_once: Some(2), ..provider("cheap", &url) }], 1e9);
+    h.set_config(Config { small: [(Task::Nation, vec!["cheap".to_string()])].into(), assign: [(Task::Nation, vec!["large".to_string()])].into(), ..h.config() }).unwrap();
+    assert_eq!(h.ask_for(Task::Nation, true, None, &question()).unwrap().provider, "cheap");
+    assert_eq!(h.ask_for(Task::Nation, false, None, &question()).unwrap().provider, "large");
+    assert_eq!((h.quote(Task::Nation, true).unwrap().id, h.quote(Task::Bank, true).unwrap().id), ("cheap".to_string(), "large".to_string()));
+    assert_eq!(h.hands(), 5);
+    std::thread::scope(|s| for _ in 0..12 { s.spawn(|| h.ask_for(Task::Nation, false, None, &question()).unwrap()); });
+    assert_eq!(most.load(Ordering::SeqCst), 3);
 }
