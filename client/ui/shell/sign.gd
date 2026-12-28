@@ -3,6 +3,7 @@ extends Control
 
 const FILE := "res://assets/signs.json"
 const GRID := 48.0
+const STEPS := [8, 12, 16, 20, 24, 32, 36, 40, 48, 60, 64, 72, 84, 96, 120, 144, 192]
 static var _shapes := {}
 static var _made := {}
 var sign := ""
@@ -37,12 +38,20 @@ static func texture(name: String, pixels: int) -> Texture2D:
 		_made[key] = ImageTexture.create_from_image(im)
 	return _made[key]
 
+static func snapped_to(pixels: float) -> int:
+	var best := roundi(pixels)
+	for s: int in STEPS:
+		if s <= pixels + 1.5:
+			best = s
+	return best
+
 static func put(on: CanvasItem, name: String, at: Vector2, height: float, color: Color, part := 1.0) -> void:
 	var k := on.get_viewport().get_final_transform().get_scale().y
-	var pixels := maxi(1, roundi(height * k))
+	var pixels := snapped_to(height * k)
 	var t := texture(name, pixels)
 	var home: Vector2 = on.get_global_transform().origin
-	var spot := ((home + at) * k).round() / k - home
+	var spare := (height * k - pixels) * 0.5
+	var spot := ((home + at) * k + Vector2(spare * float(shapes()[name][0]) / GRID, spare)).round() / k - home
 	var whole := Vector2(t.get_size())
 	var shown := Vector2(roundf(whole.x * part), whole.y)
 	on.draw_texture_rect_region(t, Rect2(spot, shown / k), Rect2(Vector2.ZERO, shown), color)
