@@ -26,7 +26,6 @@ pub struct TradeRules {
     pub turf: f64,
     pub living_bound: [f64; 2],
     pub living_months: f64,
-    pub harm: f64,
     pub users: f64,
     pub low: f64,
 }
