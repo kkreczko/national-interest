@@ -1,6 +1,7 @@
 pub mod act;
 pub mod affairs;
 pub mod honest;
+pub mod staff;
 pub mod view;
 
 use ni_core::prelude::*;
@@ -11,11 +12,16 @@ impl System for StateSystem {
     fn month(&self, w: &mut World, ctx: &Ctx) {
         for c in w.country_ids() {
             if !w.country(c).alive() { continue; }
+            staff::month(w, ctx.data, c);
             honest::month(w, ctx.data, c);
             affairs::month(w, ctx, c);
         }
     }
-    fn territory(&self, w: &mut World, _: &Ctx, change: &Change) { if change.founded { honest::newborn(w.country_mut(change.to)); } }
+    fn territory(&self, w: &mut World, _: &Ctx, change: &Change) {
+        let moved = w.country_mut(change.from).bureaus.split(change.people.clamp(0.0, 1.0));
+        if change.founded { honest::newborn(w.country_mut(change.to)); } else { w.country_mut(change.to).bureaus.join(moved); }
+    }
+    fn on_command(&self, w: &mut World, _: &Ctx, cmd: &Command) { if cmd.action == "politics.replace_staff" { let x = &mut w.country_mut(cmd.actor).bureaus.desks[MINISTRIES]; x.swap = (x.swap + 0.15).min(1.0); } }
     fn actions(&self) -> Vec<ActionDef> { act::defs() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { act::preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { act::apply(w, ctx, cmd) }
