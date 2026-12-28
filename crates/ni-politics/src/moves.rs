@@ -3,7 +3,7 @@ use ni_core::prelude::*;
 use EntityRef as E;
 
 pub const IDS: [&str; 10] = ["found_party", "merge", "campaign", "programme", "party_leader", "provoke_split", "poach", "register", "rename_party", "legalize"];
-const AXES: [&str; 4] = ["econ", "social", "auth", "foreign"];
+pub(crate) const AXES: [&str; 4] = ["econ", "social", "auth", "foreign"];
 const OFFERS: [&str; 3] = ["money", "office", "conviction"];
 
 pub fn defs() -> Vec<ActionDef> {
@@ -326,14 +326,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let i = mine(w, c)? as usize;
             let a = AXES.iter().position(|x| Ok(*x) == cmd.str("axis")).ok_or("unknown axis of views")?;
             let d = cmd.num("direction")?.clamp(-1.0, 1.0);
-            let p = &mut w.country_mut(c).politics;
-            p.anchors.insert("programme".into(), date.0 as f64);
-            let q = &mut p.parties[i];
-            q.views[a] = (q.views[a] + 0.08 * d).clamp(-1.0, 1.0);
-            q.strain += 0.04;
-            let crew: Vec<(PersonId, f64)> = w.people.iter().filter(|x| x.country == c && x.active() && x.party == Some(i as u8)).map(|x| (x.id, 0.35 * d * (x.views[a] - w.country(c).politics.parties[i].views[a]))).filter(|x| x.1.abs() > 0.03).collect();
+            turn_programme(w, c, i, a, d);
             let me = E::Party(c, i as u8);
-            for (x, v) in crew { let m = Memory { args: args! {"party" => me}, ..Memory::new(date, me, v.clamp(-0.4, 0.4), "memory.party_programme") }; w.person_mut(x).memories.push(m); }
             w.emit(Event::new("politics.party_programme", 28.0 * k).country(c).entity(me).args(args! {"country" => home, "party" => me, "direction" => format!("#axis.{}.{}", AXES[a], if d >= 0.0 { "up" } else { "down" })}));
             done(w, c, "programme", args! {"party" => me})
         }
@@ -472,3 +466,16 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
     }
     out
 }
+
+pub(crate) fn turn_programme(w: &mut World, c: CountryId, i: usize, a: usize, d: f64) {
+    let date = w.date;
+    let p = &mut w.country_mut(c).politics;
+    p.anchors.insert("programme".into(), date.0 as f64);
+    let q = &mut p.parties[i];
+    q.views[a] = (q.views[a] + 0.08 * d).clamp(-1.0, 1.0);
+    q.strain += 0.04 * d.abs().min(1.0);
+    let crew: Vec<(PersonId, f64)> = w.people.iter().filter(|x| x.country == c && x.active() && x.party == Some(i as u8)).map(|x| (x.id, 0.35 * d * (x.views[a] - w.country(c).politics.parties[i].views[a]))).filter(|x| x.1.abs() > 0.03).collect();
+    let me = E::Party(c, i as u8);
+    for (x, v) in crew { let m = Memory { args: args! {"party" => me}, ..Memory::new(date, me, v.clamp(-0.4, 0.4), "memory.party_programme") }; w.person_mut(x).memories.push(m); }
+}
+pub(crate) fn programme_free(p: &Politics, date: Date) -> bool { ready(p, "programme", date, 6).is_ok() }

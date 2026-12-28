@@ -168,11 +168,19 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let text = cmd.str("text")?.trim().to_string();
             let i = current(w, a, p).unwrap_or_else(|| { w.talks.push(Conversation { id: w.talks.len() as u32, country: a, with: p, lines: vec![], pending: vec![], closed: false }); w.talks.len() - 1 });
             let given = cmd.str("reply").ok().filter(|s| !s.trim().is_empty()).map(String::from);
-            let (reply, mut attitude, items) = match given {
-                Some(r) => (r, cmd.opt_num("attitude", 0.0), cmd.params.get("pending").and_then(Value::as_array).cloned().unwrap_or_default()),
-                None => answer(w, ctx, a, p, i, &text),
+            let (reply, mut attitude, items, offered) = match given {
+                Some(r) => (r, cmd.opt_num("attitude", 0.0), cmd.params.get("pending").and_then(Value::as_array).cloned().unwrap_or_default(), cmd.opt_num("offered", 0.0)),
+                None => {
+                    let (r, k, items) = answer(w, ctx, a, p, i, &text);
+                    let asked = matches!(intent(&text), Intent::Resign | Intent::Silence | Intent::Information | Intent::Support | Intent::Vote);
+                    let pay = if asked && items.is_empty() { amount(&text) / w.country(a).currency.per_usd.max(1e-9) } else { 0.0 };
+                    let spoken = cmd.params.get("pending").and_then(Value::as_array).cloned().unwrap_or_default();
+                    let items = if spoken.is_empty() { items } else { spoken.into_iter().chain(items.into_iter().filter(|x| x["action"] != "people.threaten")).collect() };
+                    (r, k, items, pay)
+                }
             };
             attitude = attitude.clamp(-0.15, 0.15);
+            let parts: Vec<Said> = cmd.params.get("parts").and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
             let mut fresh = vec![];
             for it in items.into_iter().take(4) {
                 let Some(act) = it.get("action").and_then(Value::as_str).filter(|x| may_commit(ctx, x)) else { continue };
@@ -184,8 +192,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             }
             let added = fresh.len();
             let t = &mut w.talks[i];
-            t.lines.push(Line { player: true, text, date });
-            t.lines.push(Line { player: false, text: reply.clone(), date });
+            t.lines.push(Line { player: true, text, date, parts: vec![] });
+            t.lines.push(Line { player: false, text: reply.clone(), date, parts });
             if t.lines.len() > 60 { t.lines.drain(..t.lines.len() - 60); }
             t.pending.extend(fresh);
             let id = t.id;
@@ -196,7 +204,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 remember(x, Memory::new(date, E::Country(a), gain, "memory.talk"));
                 refresh(w, p);
             }
-            Ok(Outcome { cause: None, key: "result.people.talk".into(), args: args! {"who" => E::Person(p)}, data: json!({"talk": id, "reply": reply, "pending": added}) })
+            let offer = if offered > 0.0 { offer_heard(w, a, p, offered) } else { Value::Null };
+            Ok(Outcome { cause: None, key: "result.people.talk".into(), args: args! {"who" => E::Person(p)}, data: json!({"talk": id, "reply": reply, "pending": added, "offer": offer}) })
         }
         "people.deal" => {
             let p = cmd.person(w, "person")?;
@@ -236,6 +245,25 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         }
         _ => { let i = talk_id(w, cmd)?; w.talks[i].closed = true; w.talks[i].pending.clear(); Ok(Outcome { key: "result.people.close_talk".into(), ..Default::default() }) }
     }
+}
+
+fn offer_heard(w: &mut World, a: CountryId, p: PersonId, amount: f64) -> Value {
+    let date = w.date;
+    let me = E::Person(p);
+    if w.ops.iter().any(|o| o.kind == "bribe" && o.actor == a && o.target == me && o.started == date && o.params["spoken"] == true) { return Value::Null; }
+    let traits = w.person(p).traits;
+    let taken = bribe_margin(w, a, p, &traits, amount) > 0.0;
+    let cause = w.cause(Some(a), "cause.people.bribe", args! {"target" => me}, true);
+    let id = OpId(w.ops.len() as u32);
+    w.ops.push(Operation {
+        id, kind: "bribe".into(), actor: a, target: me, params: json!({"person": me, "amount": amount, "spoken": true}), insiders: vec![Insider { person: p, since: date, version: 0 }], status: OpStatus::Failed, started: date, progress: 1.0, budget: amount,
+        cause, detected_by: vec![], leak: None, versions: vec![], published: None, intercepted: None,
+    });
+    if !taken {
+        remember(w.person_mut(p), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -0.25 - 0.2 * traits.integrity, "memory.bribe_offer") });
+        refresh(w, p);
+    }
+    json!({"op": id, "insulted": !taken})
 }
 
 pub(crate) fn promise(w: &mut World, a: CountryId, p: PersonId, matter: &str, against: bool, size: f64) {

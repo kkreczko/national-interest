@@ -600,6 +600,7 @@
  "stance.neutral": "bez stanowiska",
  "stance.oppose": "sprzeciw",
  "stance.support": "poparcie",
+ "warn.politics.line_set": "Partia niedawno zmieniała linię, więc słowa o poglądach nic w niej teraz nie przesuną.",
  "warn.politics.already_for": "Ta partia i tak poprze projekt.",
  "warn.politics.ban_anger": "Wyborcy tej partii i zagraniczne demokracje nie puszczą tego płazem.",
  "warn.politics.bribe": "To łapówka. Jeśli się wyda, uderzy w rząd i w kupioną osobę.",
