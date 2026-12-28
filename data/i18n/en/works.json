@@ -37,5 +37,12 @@
  "event.upkeep.water.title": "Water main bursts: {region}",
  "event.upkeep.water.body": "{country}. Dirty water has got into the network. {hurt} people have fallen ill, and some homes have no water.",
  "event.upkeep.buildings.title": "Public building closed: {region}",
- "event.upkeep.buildings.body": "{country}. Part of the roof of a public building has come down. Dead: {dead}, injured: {hurt}. Other old buildings are being closed for inspection."
+ "event.upkeep.buildings.body": "{country}. Part of the roof of a public building has come down. Dead: {dead}, injured: {hurt}. Other old buildings are being closed for inspection.",
+ "concept.works.poor": "works in poor condition",
+ "concept.works.poor.about": "What part has to be rebuilt, because repairs came too late. Rebuilding costs several times more than a repair in time, and this part breaks down most often.",
+ "concept.works.ahead": "condition in five years",
+ "concept.works.ahead.about": "Where the condition will be in five years if the money, the skill of offices and the honesty of tenders stay as they are today.",
+ "concept.works.freight": "cost of haulage on worn roads and rails",
+ "concept.works.freight.about": "How much dearer or cheaper it is to move goods than at the start of the game, because of the condition of roads and railways alone. 100% is the start.",
+ "card.works_now": "condition now"
 }

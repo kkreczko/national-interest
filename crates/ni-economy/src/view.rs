@@ -475,16 +475,11 @@ impl Q<'_> {
         json!({
             "works": (0..5).map(|k| row(&c.asset(k), k)).collect::<Vec<_>>(),
             "regions": c.regions.iter().map(|z| json!({"id": EntityRef::Region(z.id), "name": self.name(EntityRef::Region(z.id)), "condition": z.econ.assets.iter().map(Built::condition).collect::<Vec<_>>(), "backlog": z.econ.assets.iter().map(|a| a.backlog(r)).sum::<f64>() / gdp, "dark_hours": u.dark(&z.econ.assets[GRID], r) * 8760.0, "damage": z.damage})).collect::<Vec<_>>(),
-            "need": u.bill / gdp, "paid": u.bought / gdp, "spent": u.paid / gdp, "built": u.built / gdp, "backlog": c.backlog(r) / gdp, "urgent": u.urgent / gdp, "dark_hours": c.darkness(r) * 8760.0, "dark_hours_start": u.dark0 * 8760.0, "freight": self.upkeep_freight(), "skill": b.skill, "honest": b.honest,
+            "need": u.bill / gdp, "paid": u.bought / gdp, "spent": u.paid / gdp, "built": u.built / gdp, "backlog": c.backlog(r) / gdp, "urgent": u.urgent / gdp, "dark_hours": c.darkness(r) * 8760.0, "dark_hours_start": u.dark0 * 8760.0, "freight": c.haulage(r), "skill": b.skill, "honest": b.honest,
             "share": c.policies[self.d.policy("upkeep_share").i()],
             "breakdowns": u.list.iter().rev().take(12).map(|x| json!({"date": x.date, "region": EntityRef::Region(x.region), "name": self.name(EntityRef::Region(x.region)), "kind": WORKS[x.kind as usize], "kind_name": self.t(&format!("works.{}", WORKS[x.kind as usize])), "dead": x.dead, "hurt": x.hurt, "cost_usd": x.cost})).collect::<Vec<_>>(),
             "breakdowns_year": u.list.iter().filter(|x| self.w.date.months_since(x.date) < 12).count(),
         })
-    }
-    fn upkeep_freight(&self) -> f64 {
-        let c = self.c();
-        let (r, n) = (upkeep_rules(self.d), c.regions.len().max(1) as f64);
-        c.regions.iter().map(|z| hauled(&z.econ.assets, r)).sum::<f64>() / n / c.econ.x.upkeep.haul0.max(0.1)
     }
     fn network(&self) -> Value {
         let n = &self.w.network;
