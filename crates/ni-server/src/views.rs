@@ -4,7 +4,7 @@ use ni_core::prelude::*;
 use std::sync::{Arc, atomic::Ordering};
 
 pub fn envelope(id: Value, r: Result<Value, String>) -> Value { match r { Ok(v) => json!({"id": id, "ok": true, "result": v}), Err(e) => json!({"id": id, "ok": false, "error": e}) } }
-pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "why.ask" | "speech.read" | "minds.estimate" | "llm.test" | "llm.download" | "llm.local" | "game.new" | "game.load" | "game.rewind" | "lesson.open" | "lesson.next" | "lesson.free" | "lesson.result" | "lab.report" | "scenario.check" | "scenario.draft" | "save.read" | "save.write") }
+pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "why.ask" | "why.study" | "speech.read" | "minds.estimate" | "llm.test" | "llm.download" | "llm.local" | "game.new" | "game.load" | "game.rewind" | "lesson.open" | "lesson.next" | "lesson.free" | "lesson.result" | "lab.report" | "scenario.check" | "scenario.draft" | "save.read" | "save.write") }
 
 fn who(g: &Game, player: u8) -> Result<(&Player, Viewer), String> {
     let p = g.meta.players.iter().find(|p| p.id == player).ok_or("unknown player")?;
@@ -78,6 +78,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "talk.send" => { let a = s.with(|g| who(g, player)?.1.country.ok_or("you do not run a country".into()))?; s.talk(a, p) }
         "law.translate" => { let a = s.with(|g| { let v = who(g, player)?.1; country(g, p, v) })?; s.translate_law(a, text("text")?) }
         "why.ask" => { let v = s.with(|g| Ok(who(g, player)?.1))?; s.why(v, text("question")?) }
+        "why.study" => { let v = s.with(|g| Ok(who(g, player)?.1))?; s.study(v, text("question")?) }
         "speech.read" => { let a = s.with(|g| who(g, player)?.1.country.ok_or("you do not run a country".into()))?; s.read_speech(a, text("text")?) }
         "press.issue" => {
             let (v, d) = s.with(|g| {

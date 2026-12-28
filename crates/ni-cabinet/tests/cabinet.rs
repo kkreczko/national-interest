@@ -272,7 +272,7 @@ fn a_scenario_can_settle_who_runs_what_before_the_player_takes_over() {
     let b = cabinet(&e, c);
     assert_eq!((b.rein("finance"), b.rein("health"), b.rein("foreign"), b.priorities.clone()), (Rein::Mine, Rein::Run, Rein::Ask, vec!["jobs".to_string()]));
     for a in ["pact", "pace", "raise", "object", "answer"] { assert!(ni_server::scenario::step::perform(&mut e, &step(&format!("cabinet.{a}"), json!({})), Some(c)).is_err(), "{a}"); }
-    assert!(ni_server::scenario::step::catalogue(&e).iter().all(|a| !["cabinet.pact", "cabinet.pace", "cabinet.raise", "cabinet.object"].contains(&a.id.as_str())));
+    assert!(ni_server::scenario::step::catalogue(&e).iter().all(|a| !["cabinet.pact", "cabinet.pace", "cabinet.raise", "cabinet.object", "cabinet.study"].contains(&a.id.as_str())));
 }
 
 #[test]

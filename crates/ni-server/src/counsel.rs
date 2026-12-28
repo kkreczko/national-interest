@@ -1,4 +1,4 @@
-use crate::{content::Content, game::*, grounds::{Ground, moved}};
+use crate::{content::Content, game::{self, *}, grounds::{Ground, moved}};
 use ni_core::prelude::*;
 use ni_llm::{Task, prompts};
 use std::collections::BTreeMap;
@@ -82,24 +82,71 @@ impl Supposed {
         if v["ops"].as_array()?.is_empty() || !v["problem"].is_null() { return None; }
         Some(Supposed { packed: Engine::pack(&g.engine.raw().ok()?).ok()?, start: g.meta.start, country: c, ops: v["ops"].clone() })
     }
-    fn run(&self, data: &std::sync::Arc<GameData>, ops: Option<&Value>, months: u32) -> Result<BTreeMap<String, f64>, String> {
+    fn run(&self, data: &std::sync::Arc<GameData>, ops: Option<&Value>, months: u32, luck: u64) -> Result<BTreeMap<String, f64>, String> {
         let (systems, brain) = crate::chosen(&[])?;
         let mut e = Engine::load(data.clone(), systems, brain, &self.packed)?;
-        e.world.seed = e.world.seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x5DEE_CE66_D1CE;
+        e.world.seed = (e.world.seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x5DEE_CE66_D1CE).wrapping_add(luck.wrapping_mul(0xBF58_476D_1CE4_E5B9));
         if let Some(o) = ops { e.execute(Command::new(self.country, Source::Editor, "politics.decree", json!({"title": "forecast", "ops": o})))?; }
         for _ in 0..months { e.step_month(&[]); }
         Ok(metric(&e, self.country))
     }
-    pub fn effects(&self, s: &Shared) -> Result<Vec<(String, f64, f64)>, String> {
+    pub fn effects(&self, s: &Shared, copies: usize) -> Result<Vec<Effect>, String> {
         let data = s.era(self.start)?;
         let r = &Content::of(&data).why;
         let still = json!([{"op": "declaration", "matter": "holiday", "label": "forecast"}]);
-        let [with, without, placebo] = std::thread::scope(|t| [Some(&self.ops), None, Some(&still)].map(|o| { let data = &data; t.spawn(move || self.run(data, o, r.ahead)) }).map(|h| h.join().unwrap_or_else(|_| Err("the forecast failed".into()))));
-        let (with, without, placebo) = (with?, without?, placebo?);
-        let size = |k: &str, d: f64| { let relative = data.concepts.find(k).is_none_or(|x| !matches!(x.1.unit.as_str(), "percent" | "percent0" | "rate" | "index" | "signed" | "opinion")); if relative { d.abs() / without[k].abs().max(1e-9) } else { d.abs() } };
-        let mut out: Vec<(f64, String)> = without.keys().filter(|k| data.concepts.find(k).is_some()).map(|k| (size(k, with[k] - without[k]), k.clone())).filter(|(x, k)| *x >= r.least && *x > r.times * size(k, placebo[k] - without[k])).collect();
+        let mut runs: Vec<[BTreeMap<String, f64>; 3]> = vec![];
+        for luck in 0..copies.max(1) as u64 {
+            let [with, without, placebo] = std::thread::scope(|t| [Some(&self.ops), None, Some(&still)].map(|o| { let data = &data; t.spawn(move || self.run(data, o, r.ahead, luck)) }).map(|h| h.join().unwrap_or_else(|_| Err("the forecast failed".into()))));
+            runs.push([with?, without?, placebo?]);
+        }
+        let of = |k: &str, arm: usize| runs.iter().map(|x| x[arm][k]).collect::<Vec<f64>>();
+        let size = |k: &str, arm: usize| {
+            let relative = data.concepts.find(k).is_none_or(|x| !matches!(x.1.unit.as_str(), "percent" | "percent0" | "rate" | "index" | "signed" | "opinion"));
+            let scale = if relative { middle(of(k, 1)).abs().max(1e-9) } else { 1.0 };
+            middle(runs.iter().map(|x| (x[arm][k] - x[1][k]).abs()).collect()) / scale
+        };
+        let mut out: Vec<(f64, String)> = runs[0][1].keys().filter(|k| data.concepts.find(k).is_some()).map(|k| (size(k, 0), k.clone())).filter(|(x, k)| *x >= r.least && *x > r.times * size(k, 2)).collect();
         out.sort_by(|a, b| b.0.total_cmp(&a.0));
-        Ok(out.into_iter().take(r.shown).map(|(_, k)| (k.clone(), without[&k], with[&k])).collect())
+        Ok(out.into_iter().take(r.shown).map(|(_, k)| Effect { without: of(&k, 1), with: of(&k, 0), topic: k }).collect())
+    }
+}
+pub struct Effect { pub topic: String, pub without: Vec<f64>, pub with: Vec<f64> }
+impl Effect { pub fn moves(&self) -> Vec<f64> { self.with.iter().zip(&self.without).map(|(a, b)| a - b).collect() } }
+fn middle(mut v: Vec<f64>) -> f64 { v.sort_by(f64::total_cmp); let n = v.len(); if n == 0 { 0.0 } else { (v[(n - 1) / 2] + v[n / 2]) / 2.0 } }
+fn span(v: &[f64]) -> Value { json!([v.iter().copied().fold(f64::INFINITY, f64::min), v.iter().copied().fold(f64::NEG_INFINITY, f64::max)]) }
+
+struct Adviser { field: &'static str, who: PersonId }
+fn adviser(e: &Engine, c: CountryId, ops: &Value) -> Option<Adviser> {
+    let first = ni_cabinet::fields::of_ops(&e.data, &ni_cabinet::fields::ops_in(&json!({"ops": ops})));
+    [first, "economy", "finance"].into_iter().find_map(|f| ni_cabinet::holder(&e.world, c, f).map(|who| Adviser { field: f, who }))
+}
+fn study(c: CountryId, field: &str) -> Command { Command::new(c, Source::Player, "cabinet.study", json!({"field": field})) }
+impl Supposed {
+    fn sheet(&self, g: &Game) -> Value {
+        let (e, c) = (&g.engine, self.country);
+        let lang = g.meta.lang.as_str();
+        let ops: Vec<LawOp> = serde_json::from_value(self.ops.clone()).unwrap_or_default();
+        let mut v = json!({"months": Content::of(&e.data).why.ahead, "described": ni_politics::laws::describe_ops_for(&e.world, &e.data, Some(c), lang, &ops), "figures": [], "copies": 0, "problem": null, "adviser": null, "offer": null});
+        if g.meta.mode != game::Mode::Play { return v; }
+        let Some(a) = adviser(e, c, &self.ops) else { v["problem"] = json!("this post is vacant, so nobody can prepare the estimate"); return v };
+        let office = holder_of(a.field).map(|o| e.data.text(lang, &format!("office.{}", o.id())).to_string());
+        v["adviser"] = json!({"id": EntityRef::Person(a.who), "name": e.world.person(a.who).called(lang), "office": office, "field": a.field});
+        let price = e.preview(&study(c, a.field)).map_or(0.0, |p| p.cost.capital);
+        let own = e.world.country(c).politics.capital;
+        v["offer"] = json!({"capital": price, "problem": if own < price { Some(format!("not enough political capital: {price:.0} needed, {own:.0} available")) } else { None }});
+        v
+    }
+    fn fill(&self, g: &Game, sheet: &mut Value, found: Result<Vec<Effect>, String>, copies: usize) {
+        match found {
+            Err(why) => sheet["problem"] = json!(why),
+            Ok(list) => {
+                sheet["copies"] = json!(copies);
+                sheet["figures"] = list.iter().map(|x| {
+                    let card = crate::cards::card(g, v_of(self.country), &json!({"topic": x.topic, "months": 12})).unwrap_or_default();
+                    json!({"topic": x.topic, "name": card["name"], "unit": card["unit"], "money": card["money"], "good": card["good"], "without": middle(x.without.clone()), "with": middle(x.with.clone()), "change": span(&x.moves()), "without_range": span(&x.without), "with_range": span(&x.with)})
+                }).collect();
+            }
+        }
     }
 }
 
@@ -153,19 +200,10 @@ impl Shared {
             let supposed = Supposed::of(g, c, &question);
             Ok((lang, cards, report, Content::of(&g.engine.data), supposed))
         })?;
-        let mut forecast = Value::Null;
-        if let Some(x) = &supposed {
-            let found = x.effects(self);
-            forecast = self.with(|g| {
-                let (e, d) = (&g.engine, &g.engine.data);
-                let ops: Vec<LawOp> = serde_json::from_value(x.ops.clone()).unwrap_or_default();
-                let mut v = json!({"months": r.why.ahead, "described": ni_politics::laws::describe_ops_for(&e.world, d, Some(c), &lang, &ops), "figures": [], "problem": null});
-                match found {
-                    Err(why) => v["problem"] = json!(why),
-                    Ok(list) => v["figures"] = list.iter().map(|(k, without, with)| { let card = crate::cards::card(g, v_of(c), &json!({"topic": k, "months": 12})).unwrap_or_default(); json!({"topic": k, "name": card["name"], "unit": card["unit"], "money": card["money"], "good": card["good"], "without": without, "with": with}) }).collect(),
-                }
-                Ok(v)
-            })?;
+        let (mut forecast, played) = self.with(|g| Ok((supposed.as_ref().map_or(Value::Null, |x| x.sheet(g)), g.meta.mode == game::Mode::Play)))?;
+        if let Some(x) = supposed.as_ref().filter(|_| !played) {
+            let found = x.effects(self, 1);
+            self.with(|g| { x.fill(g, &mut forecast, found, 1); Ok(()) })?;
             if forecast["problem"].is_null() {
                 let money = Value::Null;
                 report["forecast"] = json!({"what_is_supposed": forecast["described"], "months_ahead": r.why.ahead, "how": "worked out twice, once with the change and once without, all else left as it is; figures not listed hardly differ",
@@ -186,6 +224,20 @@ impl Shared {
             }
         }
         Ok(out)
+    }
+    pub fn study(&self, v: Viewer, question: &str) -> Result<Value, String> {
+        let c = v.country.ok_or("choose a country")?;
+        let question: String = question.trim().chars().take(600).collect();
+        let (supposed, mut sheet, copies) = self.with(|g| {
+            let x = Supposed::of(g, c, &question).ok_or("this question supposes no change of the law")?;
+            let sheet = x.sheet(g);
+            if let Some(p) = sheet["problem"].as_str().or(sheet["offer"]["problem"].as_str()) { return Err(p.into()); }
+            Ok((x, sheet, if g.meta.mode == game::Mode::Play { Content::of(&g.engine.data).why.copies } else { 1 }))
+        })?;
+        let found = supposed.effects(self, copies);
+        if found.is_ok() { if let Some(f) = sheet["adviser"]["field"].as_str().map(str::to_string) { self.with_idle(|g| g.engine.execute(study(c, &f)))?; sheet["offer"] = Value::Null; } }
+        self.with(|g| { supposed.fill(g, &mut sheet, found, copies); Ok(()) })?;
+        Ok(json!({"question": question, "forecast": sheet}))
     }
     pub fn read_speech(&self, c: CountryId, text: &str) -> Result<Value, String> {
         let text: String = text.trim().chars().take(4000).collect();

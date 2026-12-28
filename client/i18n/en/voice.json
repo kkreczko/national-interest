@@ -46,5 +46,13 @@
  "ask.forecast.about": "Worked out twice, with the change and without it, all else left as it is. It is an estimate, not a promise.",
  "ask.forecast.none": "No figure differs noticeably within these months.",
  "ask.forecast.failed": "The estimate could not be worked out: {why}",
- "ask.forecast.with": "with the change {with}, without it {without}"
+ "ask.forecast.with": "with the change {with}, without it {without}",
+ "ask.forecast.by": "Estimate by {name}, {office}. Trials: {copies}, each with other luck, with the change and without it. The lowest and the highest result are shown. It is a forecast, not a certainty.",
+ "ask.forecast.range": "from {low} to {high}",
+ "ask.forecast.unsure": "The trials disagree on the direction.",
+ "ask.forecast.offer": "{name}, {office}, can estimate what this change would bring over {n} months.",
+ "ask.forecast.order": "Order the estimate (political capital: {n})",
+ "ask.forecast.preparing": "The ministry is working out the effects…",
+ "effect.attention": "attention of the public",
+ "effect.promises": "promises to the nation"
 }

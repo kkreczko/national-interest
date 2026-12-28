@@ -97,12 +97,12 @@ fn malformed_answer_is_rejected_after_retry() {
 }
 #[test]
 fn a_rejected_answer_is_asked_again_with_the_reason() {
-    let (u, seen) = fake(|_, n| (200, chat(if n == 0 { "{\"reply\": 5}" } else { GOOD })));
+    let (u, seen) = fake(|_, n| (200, chat(if n == 0 { "{\"parts\": 5}" } else { GOOD })));
     let h = hub("again", vec![provider("x", &u)], 100.0);
-    assert_eq!(h.ask(Task::Talk, None, &question()).unwrap().json["reply"], "Go on.");
+    assert_eq!(h.ask(Task::Talk, None, &question()).unwrap().json["parts"][0]["text"], "Go on.");
     let s = seen.lock().unwrap();
     let last = s[1]["messages"].as_array().unwrap();
-    assert_eq!((last.len(), last[2]["role"].as_str(), last[2]["content"].as_str()), (4, Some("assistant"), Some("{\"reply\": 5}")));
+    assert_eq!((last.len(), last[2]["role"].as_str(), last[2]["content"].as_str()), (4, Some("assistant"), Some("{\"parts\": 5}")));
     assert!(last[3]["content"].as_str().unwrap().contains("could not be used: /attitude: missing field"));
 }
 #[test]

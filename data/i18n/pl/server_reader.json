@@ -3,5 +3,9 @@
  "address.monarch": "monarcha",
  "address.president": "prezydent",
  "address.prime_minister": "premier",
- "reader.refused": "„{what}”: symulacja nie potrafi tego wykonać w takiej postaci."
+ "reader.refused": "„{what}”: symulacja nie potrafi tego wykonać w takiej postaci.",
+ "action.cabinet.study": "Szacunek skutków zmiany",
+ "action.cabinet.study.desc": "Minister właściwy dla sprawy liczy, co przyniesie proponowana zmiana prawa.",
+ "param.cabinet.study.field": "dziedzina",
+ "result.cabinet.study": "{who} przygotowuje szacunek."
 }
