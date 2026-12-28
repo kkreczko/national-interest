@@ -72,7 +72,7 @@ const TONES := {
 		"HOT": "2f63c4", "TAB": "17408b", "OVER": "ffffff", "SAID": "17408b", "SAID_TEXT": "ffffff", "HEARD": "eef1f4", "WARNED": "ffffff", "SHADE": "e3e8eda8", "PALE": "ffffff",
 	},
 	"b": {
-		"INK": "f5f5f5", "PAPER": "161616", "PAPER_DIM": "262626", "DESK_DEEP": "0c0c0c", "SEA": "17191b", "SEA_DEEP": "101113",
+		"INK": "f5f5f5", "PAPER": "161616", "PAPER_DIM": "262626", "DESK_DEEP": "0c0c0c", "SEA": "2c3338", "SEA_DEEP": "242a2e",
 		"TEXT": "f5f5f5", "TEXT_DIM": "b9b9b9", "SHEET": "1e1e1e", "CARD": "2b2b2b", "RULE": "6e6e6e", "EDGE": "00000000",
 		"RED": "ff8375", "GREEN": "63d293", "AMBER": "ffb35c", "BLUE": "e2e2e2",
 		"NIGHT": "161616", "NIGHT_RULE": "4a4a4a", "IVORY": "f5f5f5", "IVORY_DIM": "b9b9b9", "BRASS": "ffffff", "BRIGHT_RED": "ff8375", "BRIGHT_GREEN": "63d293",
