@@ -1,10 +1,14 @@
 extends Node
 
-const PANELS := ["cabinet", "economy", "exchange", "budget", "interest"]
-const DEEP := [["society", {"tab": "justice"}], ["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steel"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}]]
+const PANELS := ["cabinet", "economy", "exchange", "budget", "interest", "society", "foreign", "military"]
+const BATCH := 32
+const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steel"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}]]
 var _wrong: Array[String] = []
 var _seen := {}
 var _number := RegEx.create_from_string("[−-]?[0-9][0-9\u00a0,]*(\\.[0-9]+)?")
+var _date := RegEx.create_from_string("(\\p{L}+) ([0-9]{4})")
+var _meaning := RegEx.create_from_string("[\\p{L}0-9]")
+var _years := RegEx.create_from_string("^[0-9]{4}–[0-9]{4}$")
 var _slow := 0.0
 var _where := ""
 
@@ -46,7 +50,7 @@ func _run() -> void:
 	await _hands()
 	for w in _wrong:
 		print("WRONG ", w)
-	print("cards checked, problems: %d, the slowest answer: %.1f ms" % [_wrong.size(), _slow])
+	print("cards checked, problems: %d, the slowest answer in a batch of %d: %.1f ms, the whole run: %.0f s" % [_wrong.size(), BATCH, _slow, Time.get_ticks_msec() / 1000.0])
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	get_tree().quit(1 if not _wrong.is_empty() else 0)
 
@@ -92,7 +96,7 @@ func _walk(n: Node) -> void:
 		for c in n.get_children():
 			_inside(c)
 		return
-	if n is Label and n.text.strip_edges() != "":
+	if n is Label and n.text.strip_edges() != "" and not _plain(n.text):
 		var heading: bool = n.get_theme_font("font") == Look.caps_bold or n.get_theme_font("font") == Look.serif_bold
 		if _number.search(n.text) or n.autowrap_mode == TextServer.AUTOWRAP_OFF and not heading:
 			_fail("no card for the text \"%s\"" % n.text.left(60))
@@ -102,6 +106,18 @@ func _walk(n: Node) -> void:
 		_fail("no card for the button \"%s\"" % n.text)
 	for c in n.get_children():
 		_walk(c)
+
+func _plain(s: String) -> bool:
+	for m in _date.search_all(s):
+		if I18n.date(int(m.get_string(2)) * 12 + _month(m.get_string(1))) == m.get_string():
+			s = s.replace(m.get_string(), "")
+	return not _meaning.search(s)
+
+func _month(s: String) -> int:
+	for i in 12:
+		if I18n.date(i).get_slice(" ", 0) == s:
+			return i
+	return 0
 
 func _inside(n: Node) -> void:
 	if n.has_meta("card"):
@@ -122,7 +138,7 @@ func _note(n: Control) -> void:
 	var many := n is VBoxContainer and n.get_child_count() > 0 and not n.get_child(0) is Label
 	var labels: Array = [n] if n is Label else ([] if many else n.find_children("*", "Label", true, false))
 	for l in labels:
-		if l.get_theme_font("font") == Look.condensed_bold and _number.search(l.text):
+		if l.get_theme_font("font") == Look.condensed_bold and _number.search(l.text) and not _years.search(l.text):
 			shown = l.text
 			break
 	if not _seen.has(key):
@@ -137,51 +153,65 @@ func _value(s: String) -> Array:
 	var body := m.get_string().replace(",", "").replace("\u00a0", "")
 	var minus := body.begins_with("−") or body.begins_with("-")
 	body = body.lstrip("−-")
-	var scale := 1.0
-	for u in [["unit.trillion", 1e6], ["unit.billion", 1e3]]:
-		if (" " + Kit.t(u[0])) in s:
+	var scale := 1e-6
+	var word := false
+	var named := s.substr(m.get_end()).strip_edges().get_slice(" ", 0)
+	for u in [["unit.trillion", 1e6], ["unit.billion", 1e3], ["unit.million", 1.0], ["unit.thousand", 1e-3]]:
+		if named == Kit.t(u[0]):
 			scale = u[1]
+			word = true
 	var step := pow(10.0, -float(body.get_slice(".", 1).length() if body.contains(".") else 0)) * scale
-	return [body.to_float() * scale * (-1.0 if minus else 1.0), step]
+	return [body.to_float() * scale * (-1.0 if minus else 1.0), step, word, scale]
+
+func _fetch(q: Dictionary, box: Dictionary) -> void:
+	var clock := Time.get_ticks_usec()
+	box.answer = await Net.ask("explain.card", q)
+	_slow = maxf(_slow, (Time.get_ticks_usec() - clock) / 1000.0)
 
 func _ask(iso: String, lang: String) -> void:
 	_where = "%s %s" % [iso, lang]
 	var todo: Array = _seen.values()
 	var done := {}
-	var asked := 0
 	while not todo.is_empty():
-		var x: Dictionary = todo.pop_back()
-		var key: String = x.topic + "|" + x.subject
-		if done.has(key):
-			continue
-		done[key] = true
-		asked += 1
-		var q := {"topic": x.topic, "subject": x.subject}
-		if not x.params.is_empty():
-			q.params = x.params
-		var clock := Time.get_ticks_usec()
-		var r: Dictionary = await Net.ask("explain.card", q)
-		_slow = maxf(_slow, (Time.get_ticks_usec() - clock) / 1000.0)
-		var tag: String = "%s (%s)" % [x.topic, x.where]
-		if not r.ok:
-			_fail("%s: %s" % [tag, r.error])
-			continue
-		_texts(tag, r.result)
-		_sums(tag, r.result)
-		if lang == "en":
-			_same(tag, r.result, x.shown)
-		var home := str(r.result.get("home", x.subject))
-		for t in RichCard.topics(str(r.result.about)) + r.result.affects.map(func(a: Dictionary) -> String: return a.topic):
-			todo.append({"topic": str(t), "subject": home, "params": {}, "where": "link in " + str(x.topic), "shown": []})
-		for list in [r.result.parts, r.result.facts]:
-			for p in list:
-				if p.has("topic"):
-					todo.append({"topic": str(p.topic), "subject": x.subject, "params": {}, "where": "part of " + str(x.topic), "shown": []})
-		for l in r.result.levers:
-			if l.has("topic"):
-				todo.append({"topic": str(l.topic), "subject": home, "params": l.get("params", {}), "where": "lever in " + str(x.topic), "shown": []})
-	print("%s %s: %d cards on screen, %d with links" % [iso, lang, _seen.size(), asked])
+		var batch: Array = []
+		while not todo.is_empty() and batch.size() < BATCH:
+			var x: Dictionary = todo.pop_back()
+			var key: String = x.topic + "|" + x.subject
+			if done.has(key):
+				continue
+			done[key] = true
+			var q := {"topic": x.topic, "subject": x.subject}
+			if not x.params.is_empty():
+				q.params = x.params
+			var box := {"of": x}
+			batch.append(box)
+			_fetch(q, box)
+		while batch.any(func(b: Dictionary) -> bool: return not b.has("answer")):
+			await get_tree().process_frame
+		for b in batch:
+			_judge(b.of, b.answer, lang, todo)
+	print("%s %s: %d cards on screen, %d with links, %.0f s from the start" % [iso, lang, _seen.size(), done.size(), Time.get_ticks_msec() / 1000.0])
 	_where = ""
+
+func _judge(x: Dictionary, r: Dictionary, lang: String, todo: Array) -> void:
+	var tag: String = "%s (%s)" % [x.topic, x.where]
+	if not r.ok:
+		_fail("%s: %s" % [tag, r.error])
+		return
+	_texts(tag, r.result)
+	_sums(tag, r.result)
+	if lang == "en":
+		_same(tag, r.result, x.shown)
+	var home := str(r.result.get("home", x.subject))
+	for t in RichCard.topics(str(r.result.about)) + r.result.affects.map(func(a: Dictionary) -> String: return a.topic):
+		todo.append({"topic": str(t), "subject": home, "params": {}, "where": "link in " + str(x.topic), "shown": []})
+	for list in [r.result.parts, r.result.facts]:
+		for p in list:
+			if p.has("topic"):
+				todo.append({"topic": str(p.topic), "subject": x.subject, "params": {}, "where": "part of " + str(x.topic), "shown": []})
+	for l in r.result.levers:
+		if l.has("topic"):
+			todo.append({"topic": str(l.topic), "subject": home, "params": l.get("params", {}), "where": "lever in " + str(x.topic), "shown": []})
 
 func _texts(tag: String, r: Dictionary) -> void:
 	var all: Array = [r.name, r.about]
@@ -222,7 +252,9 @@ func _same(tag: String, r: Dictionary, shown: Array) -> void:
 		var screen := _value(s)
 		if screen.is_empty() or card.is_empty():
 			continue
-		if absf(absf(screen[0]) - absf(card[0])) > 0.6 * (screen[1] + card[1]) + 0.004 * absf(card[0]):
+		if not screen[2] and card[2]:
+			screen = [screen[0] / screen[3] * card[3], screen[1] / screen[3] * card[3]]
+		if absf(absf(screen[0]) - absf(card[0])) > 0.6 * (screen[1] + card[1]) + 0.004 * absf(card[0]) + 1e-12:
 			_fail("%s: the screen says %s, the card %s" % [tag, s, CardBody.show(float(r.value.now), r.unit, r.money)])
 
 func _move(to: Vector2) -> void:
