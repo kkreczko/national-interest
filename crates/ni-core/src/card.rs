@@ -63,6 +63,8 @@ pub struct Card {
     pub note: String,
     pub range: Option<(f64, f64)>,
 }
+pub const FIRST_MONTH: &str = "#card.first_month";
+
 impl Card {
     pub fn of(value: f64) -> Self { Card { value: Some(value), ..Default::default() } }
     pub fn words(text: impl Into<String>) -> Self { Card { text: text.into(), ..Default::default() } }
@@ -70,6 +72,7 @@ impl Card {
     pub fn part(mut self, name: &str, value: f64, topic: &str) -> Self { self.parts.push(CardPart::new(name, value).topic(topic)); self }
     pub fn total(mut self, name: &str, value: f64) -> Self { self.total = Some((name.into(), value)); self }
     pub fn fact(mut self, name: &str, value: f64, unit: &str, topic: &str) -> Self { self.facts.push(CardPart::new(name, value).unit(unit).topic(topic)); self }
+    pub fn soon(self, name: &str, value: Option<f64>, unit: &str, topic: &str) -> Self { match value { Some(v) => self.fact(name, v, unit, topic), None => self.told(name, FIRST_MONTH, topic) } }
     pub fn told(mut self, name: &str, text: impl Into<String>, topic: &str) -> Self { self.facts.push(CardPart::new(name, 0.0).text(text).topic(topic)); self }
     pub fn note(mut self, key: &str) -> Self { self.note = key.into(); self }
     pub fn past(mut self, series: impl IntoIterator<Item = f64>) -> Self {

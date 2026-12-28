@@ -15,6 +15,6 @@ pub mod territory;
 pub use rayon;
 pub use serde_json;
 pub mod prelude {
-    pub use crate::{args, calls::{Call, Press, Answer}, card::{Card, CardAsk, CardPart}, data::*, engine::*, ids::*, laws::*, ledger::*, model::*, rng::*, system::*};
+    pub use crate::{args, calls::{Call, Press, Answer}, card::{FIRST_MONTH, Card, CardAsk, CardPart}, data::*, engine::*, ids::*, laws::*, ledger::*, model::*, rng::*, system::*};
     pub use serde_json::{Value, json};
 }
