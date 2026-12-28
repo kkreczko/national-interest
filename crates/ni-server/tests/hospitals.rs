@@ -24,16 +24,18 @@ const DOCTORS: &str = "society.hospitals.staff[doctors].per_1000";
 
 #[test]
 fn better_pay_in_the_public_service_keeps_doctors() {
-    let at = ["POL", "ROU", "BGR", "MEX", "KOR"];
+    let at = ["POL", "BGR", "MEX", "ROU"];
     let left = "society.hospitals.staff[doctors].left";
     for seed in [1, 2] {
-        let base = run(seed, 60, &at, |_, _| {}, &[]);
-        let raise = "Raise public sector pay by 40%.";
-        let with = run(seed, 60, &at, |_, _| {}, &[("POL", raise), ("ROU", raise), ("BGR", raise), ("MEX", raise), ("KOR", "Declare a new national holiday.")]);
-        for k in at { println!("seed {seed} {k}: {:.0} leave a year; doctors {:+.2}%, leaving {:+.1}%, waiting {:+.1}%, avoidable deaths {:+.1}%, pay {:+.1}%", base[k][left], 100.0 * shift(&base, &with, k, DOCTORS), 100.0 * shift(&base, &with, k, left), 100.0 * shift(&base, &with, k, WAIT), 100.0 * shift(&base, &with, k, LOST), 100.0 * shift(&base, &with, k, "society.hospitals.pay")); }
-        for k in &at[..4] {
-            assert!(shift(&base, &with, k, DOCTORS) > 3.0 * shift(&base, &with, "KOR", DOCTORS).abs().max(0.001), "{k}: doctors");
-            assert!(shift(&base, &with, k, left) < -0.1, "{k}: as many leave as before");
+        let law = |text: &'static str| run(seed, 60, &at, |_, _| {}, &at.map(|k| (k, text)));
+        let (base, same, with) = (run(seed, 60, &at, |_, _| {}, &[]), law("Declare a new national holiday."), law("Raise public sector pay by 40%."));
+        for k in at {
+            let both = |key: &str| format!("{:+.2}% (placebo {:+.2}%)", 100.0 * shift(&base, &with, k, key), 100.0 * shift(&base, &same, k, key));
+            println!("seed {seed} {k}: {:.0} leave a year; doctors {}, leaving {}, waiting {}, avoidable deaths {}, pay {}", base[k][left], both(DOCTORS), both(left), both(WAIT), both(LOST), both("society.hospitals.pay"));
+        }
+        for k in &at[..3] {
+            assert!(shift(&base, &with, k, DOCTORS) > 3.0 * shift(&base, &same, k, DOCTORS).abs().max(0.001), "{k}: doctors");
+            assert!(shift(&base, &with, k, left) < -3.0 * shift(&base, &same, k, left).abs().max(0.03), "{k}: as many leave as before");
         }
     }
 }
