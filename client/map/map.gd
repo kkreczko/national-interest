@@ -82,7 +82,7 @@ func _ready() -> void:
 
 func _light() -> void:
 	_sun.rotation = Vector3(deg_to_rad(-50), deg_to_rad(-142), 0)
-	_sun.light_color = Color(1.0, 0.965, 0.9)
+	_sun.light_color = Color.WHITE if Look.plain else Color(1.0, 0.965, 0.9)
 	_sun.light_energy = 0.92
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_sun.shadow_blur = 1.2
@@ -93,7 +93,7 @@ func _light() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Look.DESK_DEEP
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.83, 0.9, 1.0)
+	env.ambient_light_color = Color.WHITE if Look.plain else Color(0.83, 0.9, 1.0)
 	env.ambient_light_energy = 0.42
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var world := WorldEnvironment.new()
@@ -203,7 +203,7 @@ func _track() -> void:
 	var broad := rig.breadth()
 	shade.put("broad", broad)
 	ground.track(rig, rig.focus, span * 1.9 * broad + 60.0, rise)
-	symbols.visible = drawn > 0.0
+	symbols.visible = drawn > 0.0 and not Look.plain
 	ribbons.track(rig.focus, span * broad)
 	scenery.track(rig.focus, span, broad)
 	traffic.track(span)
