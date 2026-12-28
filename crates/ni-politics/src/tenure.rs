@@ -127,6 +127,11 @@ pub fn consent(p: &Politics, k: &Weights, i: u8, mine: &Views) -> f64 {
     let q = &p.parties[i as usize];
     k.office - k.policy * (view_distance(&q.views, mine) - 0.12) + k.liking * (q.relation - k.ease).min(0.0) - k.fear * gain(p, i)
 }
+pub fn word(p: &Politics, k: &Weights, i: u8, with: bool) -> f64 {
+    if p.tenure.bench.is_none_or(|b| b == i) { return 0.0; }
+    let a = k.accord * p.tenure.accords.get(&i).copied().unwrap_or(0.0);
+    if with { a } else { -a.max(0.0) }
+}
 pub struct Backers { pub list: Vec<(u8, u32)>, pub holds: bool }
 pub fn backers(p: &Politics, r: &Rules, k: &Weights, set: &[u8], terms: u32) -> Backers {
     let mine = line(p, set);
