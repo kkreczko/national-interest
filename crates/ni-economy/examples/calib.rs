@@ -21,12 +21,15 @@ fn main() {
             v.sort_by(|a, b| (c.e[*b] + c.m[*b]).total_cmp(&(c.e[*a] + c.m[*a])));
             eprintln!("{} {:.7?} {}", f.iso3, k(c), v.iter().take(12).map(|g| format!("{} made {:.3} used {:.3} out {:.3} in {:.3}", d.goods[*g].id, c.q[*g] / c.gdp, c.demand[*g] / c.gdp, c.e[*g] / c.gdp, c.m[*g] / c.gdp)).collect::<Vec<_>>().join("; "));
         }
-        println!("state,gdp_musd,gdp_ratio,exports,exports_source,imports,imports_source,consumption,consumption_source,mining,manufacturing,manufacturing_source,farming,farming_source");
-        for (c, f) in s.iter().zip(&d.countries) {
+        const DUG: [&str; 9] = ["crude_oil", "natural_gas", "coal", "iron_ore", "copper_ore", "cereals", "rice", "oilseeds", "sugar_crops"];
+        let record = recorded(&st, &d).0;
+        let dug = |ci: usize| DUG.map(|n| { let g = d.good(n).i(); let made: f64 = s.iter().map(|c| c.q[g]).sum(); if record[ci][g] > 1e-5 { format!("{:.2}", s[ci].q[g] / made / record[ci][g]) } else { String::new() } }).join(",");
+        println!("state,gdp_musd,gdp_ratio,exports,exports_source,imports,imports_source,consumption,consumption_source,mining,manufacturing,manufacturing_source,farming,farming_source,{}", DUG.join(","));
+        for (ci, (c, f)) in s.iter().zip(&d.countries).enumerate() {
             let v = |x| va(&st, &d, c, x) / c.gdp;
             let gdp = [Sec::Agr, Sec::Mining, Sec::Manuf, Sec::Utility, Sec::Constr, Sec::Service].iter().map(|x| v(*x)).sum::<f64>() + c.product_tax / c.gdp;
             let part = |x: &[f64]| x.iter().sum::<f64>() / c.gdp;
-            println!("{},{:.0},{gdp:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}", f.iso3, c.gdp, part(&c.e), f.ind("exports_gdp"), part(&c.m), f.ind("imports_gdp"), part(&c.cons) + c.product_tax / c.gdp, f.ind("priv_cons"), v(Sec::Mining), v(Sec::Manuf), f.ind("va_manuf"), v(Sec::Agr), f.ind("va_agr"));
+            println!("{},{:.0},{gdp:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{}", f.iso3, c.gdp, part(&c.e), f.ind("exports_gdp"), part(&c.m), f.ind("imports_gdp"), part(&c.cons) + c.product_tax / c.gdp, f.ind("priv_cons"), v(Sec::Mining), v(Sec::Manuf), f.ind("va_manuf"), v(Sec::Agr), f.ind("va_agr"), dug(ci));
         }
         return;
     }
