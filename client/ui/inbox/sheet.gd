@@ -47,6 +47,8 @@ static func _answer(x: Dictionary, r: Dictionary, done: Callable) -> Control:
 	return Kit.card(c)
 
 static func build(x: Dictionary, done: Callable) -> Control:
+	if Look.look == "d":
+		return Matter.build(x, done)
 	var c := Kit.col(9)
 	c.add_child(Kit.row([Kit.wide(asker(x)), due(x)]))
 	c.add_child(Kit.para(RichCard.plain(str(x.title)), 21, Look.TEXT, Look.ui_bold))

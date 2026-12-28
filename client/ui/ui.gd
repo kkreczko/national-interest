@@ -2,7 +2,7 @@ extends CanvasLayer
 
 const PANELS := ["cabinet", "economy", "exchange", "budget", "law", "powers", "society", "people", "intel", "foreign", "military", "climate", "tech", "interest", "chronicle", "tools", "minds", "settings", "country", "region"]
 var root := Control.new()
-var hud: Hud
+var hud: Control
 var menu: Menu
 var _modal: Control
 var _battle: Control
@@ -33,7 +33,7 @@ func _build() -> void:
 	hud = null
 	menu = null
 	if Game.has_game():
-		hud = Hud.new()
+		hud = Shell.new() if Look.look == "d" else Hud.new()
 		root.add_child(hud)
 	else:
 		Look.wear("")
@@ -71,7 +71,7 @@ func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper :
 	var room := root.get_viewport_rect().size
 	var c := Kit.col(10)
 	if not paper:
-		var head := Kit.row([Kit.wide(Kit.title(title)), Kit.cross(close_modal)])
+		var head := Kit.row([Kit.wide(Kit.text(title, 15, Look.TEXT_DIM, Look.ui_bold) if Look.look == "d" else Kit.title(title)), Kit.cross(close_modal)])
 		if Look.form.head > 0.0:
 			head.custom_minimum_size.y = Look.form.head - 14.0
 			Look.paint_head(head, Look.OVER)
@@ -137,7 +137,7 @@ func _ask(ids: Array, then: Callable, last := false) -> void:
 		then.call()
 	w.closed.connect(go, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 	w.passed.connect(go, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
-	modal(Kit.t("ui.inbox.last" if last else "ui.inbox.title"), w, 820)
+	modal(Kit.t("ui.inbox.last" if last else "ui.inbox.title") if Look.look != "d" or ids.size() < 2 else Kit.t("ui.inbox.many", {"k": 1, "n": ids.size()}), w, Matter.WIDE if Look.look == "d" else 820.0)
 
 func _end_turn() -> void:
 	if Game.busy or not hud:
@@ -198,7 +198,7 @@ func _open(name: String, a: Dictionary) -> void:
 		"entity":
 			_entity(str(a.id))
 		"talk":
-			modal(Kit.t("ui.talk"), Talk.create(str(a.person)), 1040, 760)
+			modal(Kit.t("ui.talk"), Talk.create(str(a.person)), 1120 if Look.look == "d" else 1040, 780 if Look.look == "d" else 760)
 		"press":
 			modal("", Newspaper.create(int(a.get("date", Game.date() - 1)), close_modal), 1180, 900, true)
 		"finale":
@@ -254,6 +254,10 @@ func _after_turn(stopped: int) -> void:
 		else:
 			_ask(ids, func() -> void: _open("press", {}))
 
+func _key(i: int) -> void:
+	if i < hud.RAIL.size():
+		hud.toggle(hud.RAIL[i])
+
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
 		if _modal:
@@ -267,4 +271,4 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.keycode == KEY_ENTER or e.keycode == KEY_KP_ENTER:
 			_end_turn()
 		elif e.keycode >= KEY_1 and e.keycode <= KEY_9:
-			hud.toggle(Hud.RAIL[e.keycode - KEY_1])
+			_key(e.keycode - KEY_1)
