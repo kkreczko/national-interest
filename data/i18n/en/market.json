@@ -110,6 +110,8 @@
  "concept.stock.usual_premium.about": "The premium investors on this exchange are used to.",
  "concept.stock.world": "world index",
  "concept.stock.world.about": "Share prices on all exchanges together, weighted by size and counted in dollars.",
+ "concept.stock.value_usd": "value in dollars",
+ "concept.stock.value_usd.about": "What the shares of all companies on this exchange are worth together, counted in dollars so that exchanges can be compared. It also moves with the [[fx|exchange rate]].",
  "concept.stock.world_value": "value of the world's exchanges",
  "concept.stock.world_value.about": "What shares on all exchanges are worth together, in dollars.",
  "concept.stock.year": "index change in a year",

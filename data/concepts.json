@@ -2089,6 +2089,16 @@
    "+good.exports"
   ]
  },
+ "good.use": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "economy",
+  "tab": "market",
+  "item": "good.{}|use.{}",
+  "affects": [
+   "+good.demand"
+  ]
+ },
  "good.world_price": {
   "kind": "metric",
   "unit": "percent0",
@@ -4901,6 +4911,13 @@
  "stock.world": {
   "kind": "metric",
   "unit": "index100",
+  "panel": "exchange",
+  "tab": "exchanges"
+ },
+ "stock.value_usd": {
+  "kind": "metric",
+  "unit": "usd",
+  "good": 1,
   "panel": "exchange",
   "tab": "exchanges"
  },

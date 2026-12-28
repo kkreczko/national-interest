@@ -170,7 +170,7 @@ static func report(p: PanelBase) -> void:
 			if str(d.text) != "":
 				c.add_child(Cards.rich(d.text))
 			for x in d.details:
-				c.add_child(Kit.para("– " + str(x), 14, Look.TEXT_DIM))
+				c.add_child(Cards.attach(Kit.para("– " + str(x), 14, Look.TEXT_DIM), "cabinet_deed/%d" % int(d.id)))
 			c.add_child(Cards.attach(weighing(d.reasons), "cabinet_deed/%d" % int(d.id)))
 			if d.by != "holder":
 				c.add_child(Kit.dim(first(d.by_name), 13))

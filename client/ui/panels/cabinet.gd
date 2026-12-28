@@ -215,7 +215,7 @@ func _rollout(r: Dictionary) -> Control:
 				line.add_child(Kit.entity(str(d.who), d.who_name, 14))
 			line.add_child(Kit.signed_bar(float(d.value) * 2.0, 80))
 			line.add_child(Kit.fixed(Kit.number(Kit.signed(d.value), Look.score(signf(d.value)), 15), 48))
-			c.add_child(Cards.attach(line, "rollout_speed/" + own))
+			c.add_child(Cards.attach(line, "rollout_drag"))
 	if r.lost != null and r.lost > 0:
 		c.add_child(Cards.attach(Kit.para(Kit.t("ui.delivery.stolen") + ": " + I18n.local(r.lost), 15, Look.RED), "rollout_stolen/" + own))
 	if Game.can_act():

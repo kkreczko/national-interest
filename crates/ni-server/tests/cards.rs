@@ -36,6 +36,7 @@ fn every_concept_and_every_link_resolves_in_both_languages() {
 fn items(d: &GameData, w: &World, c: &Country, id: &str, pattern: &str) -> Vec<String> {
     let texts = |p: &str| { let (a, b) = p.split_once("{}").unwrap_or((p, "")); d.texts()["en"].iter().filter_map(|(k, _)| k.strip_prefix(a).and_then(|k| k.strip_suffix(b)).filter(|k| !k.is_empty() && !k.contains('.')).map(String::from)).collect::<Vec<_>>() };
     match (id, pattern) {
+        ("good.use", _) => ["households", "government", "investment", "industry"].map(|u| format!("steel:{u}")).to_vec(),
         ("industry.input", _) => vec!["steelmaking:iron_ore".into()],
         ("good.from" | "good.to" | "good.from_share", _) => {
             let name = if id == "good.from_share" { "crude_oil" } else { "steel" };
