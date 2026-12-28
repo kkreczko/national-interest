@@ -242,7 +242,7 @@ func _health() -> void:
 	add(Kit.flow([
 		Kit.stat(Kit.t("ui.society.cases"), I18n.num(float(h.cases), 1) + " " + Kit.t("unit.thousand"), Look.RED if float(h.cases) > 0.0 else Look.TEXT, "", "epidemic_cases"),
 		Kit.stat(Kit.t("ui.society.dead_month"), I18n.num(float(h.dead) * 1000.0, 0), Look.RED if float(h.dead) > 0.0 else Look.TEXT, "", "epidemic_deaths"),
-		Kit.stat(Kit.t("ui.society.hospitals"), _pct(h.load), Look.RED if float(h.load) > 1.0 else Look.TEXT, "", "hospital_load"),
+		Kit.stat(Kit.t("ui.society.hospitals"), _pct(h.load), Look.RED if float(h.load) > 1.0 else Look.TEXT, "", "epidemic_beds"),
 		Kit.stat(Kit.t("ui.society.dosed"), _pct(h.dosed), Look.TEXT, "", "vaccinated"),
 		Kit.stat(Kit.t("ui.society.activity"), _pct(h.activity), Look.score(float(h.activity) - 1.0), "", "epidemic_activity"),
 	], 26))
@@ -372,9 +372,9 @@ func _hospitals() -> void:
 	add(Kit.flow([
 		Kit.stat(Kit.t("ui.hospitals.load"), _pct(s.load), Look.score(4.0 * (0.95 - float(s.load))), "", "hospital_load"),
 		Kit.stat(Kit.t("ui.hospitals.wait"), Kit.t("ui.hospitals.weeks", {"n": one.call(s.wait)}), Look.score(float(s.wait_start) / maxf(float(s.wait), 0.1) - 1.0), "", "hospital_wait"),
-		Kit.stat(Kit.t("ui.hospitals.queue"), _people(s.queue), Look.TEXT, "", "hospital_wait"),
+		Kit.stat(Kit.t("ui.hospitals.queue"), _people(s.queue), Look.TEXT, "", "waiting_list"),
 		Kit.stat(Kit.t("ui.hospitals.avoidable"), I18n.num(float(s.avoidable_per_100k), 0), Look.score(1.0 - float(s.avoidable_per_100k) / maxf(float(s.avoidable_per_100k_start), 1.0)), "", "avoidable_deaths"),
-		Kit.stat(Kit.t("ui.hospitals.beds"), one.call(s.beds_per_1000), Look.TEXT, "", "hospital_load"),
+		Kit.stat(Kit.t("ui.hospitals.beds"), one.call(s.beds_per_1000), Look.TEXT, "", "hospital_beds"),
 		Kit.stat(Kit.t("ui.hospitals.minutes"), Kit.t("ui.hospitals.min", {"n": I18n.num(float(s.minutes), 0)}), Look.TEXT, "", "rescue_minutes"),
 		Kit.stat(Kit.t("ui.hospitals.medicines"), _pct(s.medicines), Look.score(4.0 * (float(s.medicines) - 0.95)), "", "medicine_supply"),
 		Kit.stat(Kit.t("ui.hospitals.private"), _pct(s["private"]), Look.TEXT, "", "private_care"),
@@ -387,8 +387,8 @@ func _hospitals() -> void:
 	for x in s.staff:
 		staff.append([Kit.term(Kit.t("ui.hospitals.kind." + str(x.kind)), "medical_staff"), cell.call(one.call(x.per_1000), Look.TEXT), cell.call(one.call(x.per_1000_start), Look.TEXT_DIM), cell.call(_pct(maxf(float(x.vacant), 0.0)), Look.TEXT), cell.call(I18n.num(float(x["new"]), 0), Look.TEXT), cell.call(I18n.num(float(x.left), 0), Look.TEXT), cell.call(I18n.num(float(x.came), 0), Look.TEXT)])
 	add(Kit.table(["", Kit.t("ui.hospitals.head.per"), Kit.t("ui.hospitals.head.start"), Kit.t("ui.hospitals.head.vacant"), Kit.t("ui.hospitals.head.new"), Kit.t("ui.hospitals.head.left"), Kit.t("ui.hospitals.head.came")], staff, [1.3, 0.8, 0.9, 0.9, 0.9, 1.0, 1.1], ["", "medical_staff", "medical_staff", "medical_staff", "medical_staff", "medical_staff", "medical_staff"]))
-	add(Kit.meter(Kit.t("ui.hospitals.pay"), clampf(float(s.pay) / maxf(float(s.pay_expected), 0.01), 0.0, 1.0), Look.BLUE, "", "medical_staff"))
-	add(Kit.meter(Kit.t("ui.hospitals.anger"), s.anger, Look.RED, "", "medical_staff"))
+	add(Kit.meter(Kit.t("ui.hospitals.pay"), clampf(float(s.pay) / maxf(float(s.pay_expected), 0.01), 0.0, 1.0), Look.BLUE, "", "medical_pay"))
+	add(Kit.meter(Kit.t("ui.hospitals.anger"), s.anger, Look.RED, "", "medical_anger"))
 	if not s.gone_to.is_empty() and float(s.staff[0].left) >= 1.0:
 		var to := Kit.flow([Kit.dim(Kit.t("ui.hospitals.gone_to"), 14)], 8)
 		for x in s.gone_to:
@@ -406,7 +406,7 @@ func _hospitals() -> void:
 	var rows: Array = []
 	for x in regions.slice(0, 40):
 		rows.append([Kit.entity("region:%d" % int(x.id), str(x.name)), cell.call(one.call(x.beds), Look.TEXT), cell.call(_pct(x.load), Look.score(4.0 * (0.95 - float(x.load)))), cell.call(one.call(x.wait), Look.TEXT), cell.call(Kit.t("ui.hospitals.min", {"n": I18n.num(float(x.minutes), 0)}), Look.TEXT), cell.call(I18n.num(float(x.avoidable_per_100k), 0), Look.TEXT), Panels.act("economy.project", {"region": int(x.id), "kind": "hospital", "size": 800}, Kit.t("ui.hospitals.build")) if Game.can_act() else Kit.text("")])
-	add(Kit.table([Kit.t("ui.hospitals.head.region"), Kit.t("ui.hospitals.head.beds"), Kit.t("ui.hospitals.head.load"), Kit.t("ui.hospitals.head.wait"), Kit.t("ui.hospitals.head.minutes"), Kit.t("ui.hospitals.head.lost"), ""], rows, [1.5, 0.7, 0.8, 0.8, 0.8, 1.0, 1.1], ["", "hospital_load", "hospital_load", "hospital_wait", "rescue_minutes", "avoidable_deaths", ""]))
+	add(Kit.table([Kit.t("ui.hospitals.head.region"), Kit.t("ui.hospitals.head.beds"), Kit.t("ui.hospitals.head.load"), Kit.t("ui.hospitals.head.wait"), Kit.t("ui.hospitals.head.minutes"), Kit.t("ui.hospitals.head.lost"), ""], rows, [1.5, 0.7, 0.8, 0.8, 0.8, 1.0, 1.1], ["", "hospital_beds", "hospital_load", "hospital_wait", "rescue_minutes", "avoidable_deaths", ""]))
 	section(Kit.t("ui.hospitals.access"))
 	add(Kit.dim(Kit.t("ui.hospitals.access.about"), 14))
 	var folk: Array = []
