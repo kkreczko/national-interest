@@ -499,7 +499,7 @@ func _crypto() -> void:
 	add(Kit.flow([Panels.act("economy.crypto_mine"), Panels.act("economy.crypto_trade"), Panels.act("people.steal_crypto") if not Game.action_def("people.steal_crypto").is_empty() else Kit.gap(0)], 6))
 	for m in x.coins:
 		var c := Kit.col(6)
-		c.add_child(Kit.row([Kit.wide(Kit.term("%s  %s" % [m.name, m.code], "coin.price/" + str(m.code), 18, Look.TEXT, Look.ui_bold)), Kit.number(I18n.num(m.price, 2) + " USD", Look.TEXT, 19, "coin.price/" + str(m.code)), Kit.fixed(_cell(Kit.signed(m.month_change) + "%", "coin.change/" + str(m.code), Look.score(m.month_change * 4)), 70)]))
+		c.add_child(Kit.row([Kit.wide(Kit.term("%s  %s" % [m.name, m.code], "coin.price/" + str(m.code), 18, Look.TEXT, Look.ui_bold)), Kit.number(I18n.num(m.price, 2) + " USD", Look.TEXT, 19, "coin.price/" + str(m.code)), Kit.fixed(_cell(Kit.known(m.month_change, func(v: float) -> String: return Kit.signed(v) + "%", true), "coin.change/" + str(m.code), Look.score(m.month_change * 4) if m.month_change != null else Look.TEXT_DIM), 70)]))
 		if m.history.size() > 1:
 			var l := LineChart.new()
 			l.custom_minimum_size.y = 110

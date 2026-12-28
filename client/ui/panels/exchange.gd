@@ -30,8 +30,17 @@ func _price(x: float) -> String:
 func _cell(s: String, topic: String, color := Look.TEXT, subject := "") -> Label:
 	return Kit.number(s, color, 16, topic, subject)
 
-func _move(x: float, topic: String, subject := "") -> Label:
-	return _cell(Kit.signed(x) + "%", topic, Look.score(clampf(x * 6.0, -1.0, 1.0)), subject)
+func _move(x: Variant, topic: String, subject := "") -> Label:
+	var l := _cell(Kit.known(x, _rise, true), topic, _heat(x, 6.0), subject)
+	if x == null:
+		l.tooltip_text = Kit.t("ui.first_month")
+	return l
+
+func _rise(x: float) -> String:
+	return Kit.signed(x) + "%"
+
+func _heat(x: Variant, k: float) -> Color:
+	return Look.TEXT_DIM if x == null else Look.score(clampf(x * k, -1.0, 1.0))
 
 func _firm_link(f: Dictionary) -> Button:
 	var id := str(f.id)
@@ -83,8 +92,8 @@ func _market() -> void:
 	if not x.open:
 		add(Cards.attach(Kit.para(Kit.t("ui.exchange.closed", {"n": int(x.closed)}), 16, Look.RED), "stock.rules"))
 	add(Kit.flow([
-		Kit.stat(Kit.t("eco.index"), I18n.num(x.index, 0), Look.TEXT, "", "stock_index"), Kit.stat(Kit.t("ui.exchange.month"), Kit.signed(x.month) + "%", Look.score(clampf(x.month * 6, -1, 1)), "", "stock.change"),
-		Kit.stat(Kit.t("ui.exchange.year"), Kit.signed(x.year) + "%", Look.score(clampf(x.year * 3, -1, 1)), "", "stock.year"), Kit.stat(Kit.t("ui.exchange.fall"), Kit.signed(x.from_peak) + "%", Look.score(clampf(x.from_peak * 3, -1, 0)), "", "stock.fall"),
+		Kit.stat(Kit.t("eco.index"), I18n.num(x.index, 0), Look.TEXT, "", "stock_index"), Kit.stat(Kit.t("ui.exchange.month"), Kit.known(x.month, _rise), _heat(x.month, 6.0), "", "stock.change"),
+		Kit.stat(Kit.t("ui.exchange.year"), Kit.known(x.year, _rise), _heat(x.year, 3.0), "", "stock.year"), Kit.stat(Kit.t("ui.exchange.fall"), Kit.signed(x.from_peak) + "%", Look.score(clampf(x.from_peak * 3, -1, 0)), "", "stock.fall"),
 		Kit.stat(Kit.t("eco.value"), _cash(x.value), Look.TEXT, "", "stock_value"), Kit.stat(Kit.t("ui.exchange.size"), I18n.percent(x.value_gdp, 0), Look.TEXT, "", "stock.size"),
 	], 26))
 	if x.history.size() > 1:
@@ -95,7 +104,7 @@ func _market() -> void:
 		c.mark(x.marks)
 	add(Kit.flow([
 		Kit.stat(Kit.t("ui.exchange.pe"), I18n.num(x.pe, 1), Look.TEXT, "", "stock.pe"), Kit.stat(Kit.t("ui.exchange.yield"), I18n.percent(x["yield"]), Look.TEXT, "", "stock.yield"), Kit.stat(Kit.t("ui.exchange.swing"), I18n.percent(x.swing, 0), Look.TEXT, "", "stock.swing"),
-		Kit.stat(Kit.t("ui.exchange.turnover"), I18n.percent(x.turnover, 0), Look.TEXT, "", "stock.turnover"), Kit.stat(Kit.t("ui.exchange.foreign"), I18n.percent(x.foreign, 0), Look.TEXT, "", "stock.foreign"), Kit.stat(Kit.t("ui.exchange.margin"), _cash(x.margin), Look.TEXT, "", "stock.margin"),
+		Kit.stat(Kit.t("ui.exchange.turnover"), Kit.known(x.turnover, func(v: float) -> String: return I18n.percent(v, 0)), Look.TEXT, "", "stock.turnover"), Kit.stat(Kit.t("ui.exchange.foreign"), I18n.percent(x.foreign, 0), Look.TEXT, "", "stock.foreign"), Kit.stat(Kit.t("ui.exchange.margin"), _cash(x.margin), Look.TEXT, "", "stock.margin"),
 	], 26))
 	section(Kit.t("ui.exchange.why"), "stock.reason")
 	if x.why.is_empty():
@@ -187,7 +196,7 @@ func _company() -> void:
 		return
 	add(Cards.attach(Kit.dim("%s · %s%s" % [x.industry_name, Kit.t("ui.exchange.city", {"city": x.city}), " · " + Kit.t("ui.exchange.golden") if x.golden else ""], 15), "share.golden"))
 	add(Kit.flow([
-		Kit.stat(Kit.t("ui.exchange.price"), _price(x.price) + " " + str(_money.code), Look.TEXT, "", "share.price", id), Kit.stat(Kit.t("ui.exchange.month"), Kit.signed(x.month) + "%", Look.score(clampf(x.month * 6, -1, 1)), "", "share.change", id),
+		Kit.stat(Kit.t("ui.exchange.price"), _price(x.price) + " " + str(_money.code), Look.TEXT, "", "share.price", id), Kit.stat(Kit.t("ui.exchange.month"), Kit.known(x.month, _rise), _heat(x.month, 6.0), "", "share.change", id),
 		Kit.stat(Kit.t("ui.exchange.fair"), _price(x.fair) + " " + str(_money.code), Look.TEXT, "", "share.fair", id), Kit.stat(Kit.t("eco.value"), _cash(x.value), Look.TEXT, "", "firm.value", id), Kit.stat(Kit.t("ui.exchange.rating"), str(x.rating), Look.TEXT, "", "share.rating", id),
 	], 26))
 	if x.history.size() > 1:
