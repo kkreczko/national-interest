@@ -7,6 +7,11 @@ from map_rasters import read_index
 
 FONTS = ROOT / "client/assets/fonts"
 FACES = {"bold": ("Vollkorn-Variable.ttf", 700), "italic": ("Vollkorn-Italic-Variable.ttf", 500)}
+LOOKS = {
+    "a": {"bold": ("FiraSans-Medium.ttf", 0), "italic": ("FiraSans-Regular.ttf", 0)},
+    "b": {"bold": ("BarlowCondensed-SemiBold.ttf", 0), "italic": ("Barlow-Medium.ttf", 0)},
+    "c": {"bold": ("Jost-Heavy.ttf", 0), "italic": ("Jost-Medium.ttf", 0)},
+}
 EM, SPREAD, OVER = 80, 10, 4
 EXTRA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,'’-–()/&ĄĆĘŁŃÓŚŹŻąćęłńóśźżÇĞİÖŞÜçğıöşüÄäßÀÁÂÃÅÆÈÉÊËÌÍÎÏÐÑÒÔÕØÙÚÛÝàáâãåæèéêëìíîïðñòôõøùúûýČčĎďĚěŇňŘřŠšŤťŮůŽžĂăȚțȘșŐőŰűĀāĒēĪīŌōŪūĻļĶķĢģŅņŲųĖė"
 SEAS = {"satl": 150, "sepac": 150, "nwpac": 130, "nepac": 130, "spac": 130, "swindian": 130, "arabian": 60, "bengal": 54, "philippine": 60, "scs": 34, "caribbean": 34, "gom": 40, "tasman": 60, "coral": 44, "labrador": 56, "useast": 70, "arctic": 60, "barents": 34, "norwegian": 32, "northsea": 19, "baltic": 12, "biscay": 17, "westmed": 16, "tyrrhenian": 13, "adriatic": 7, "ionian": 14, "eastmed": 17, "aegean": 8, "black": 26, "caspian": 17, "redsea": 14, "gulf": 13, "okhotsk": 46, "japan": 30, "ecs": 24, "yellow": 20, "bering": 60, "alaska": 50, "brazil": 60, "guinea": 46, "canary": 60, "guiana": 60, "timor": 26, "java": 22, "southaus": 70, "bothnia": 9, "iceland": 34, "laccadive": 34, "siam": 18, "hawaii": 80, "stlawrence": 15, "channel": 6, "irish": 6}
@@ -17,7 +22,8 @@ STEPS = np.linspace(-.5, .5, 11)
 
 def font(face, size):
     f = ImageFont.truetype(str(FONTS / FACES[face][0]), size)
-    f.set_variation_by_axes([FACES[face][1]])
+    if FACES[face][1]:
+        f.set_variation_by_axes([FACES[face][1]])
     return f
 
 
@@ -29,7 +35,7 @@ def width(text, face, spacing):
 FONT = {k: font(k, 1000) for k in FACES}
 
 
-def glyphs(sets):
+def glyphs(sets, name="glyphs"):
     cells = []
     for face, chars in sets.items():
         f = font(face, EM * OVER)
@@ -67,8 +73,8 @@ def glyphs(sets):
         h, w = im.shape
         sheet[y:y + h, x:x + w] = im
         out[face][c] = [round(adv, 4), x, y, w, h, round(bx, 4), round(by, 4)]
-    save_bin("glyphs.bin", sheet)
-    save_json("glyphs.json", {"size": [W, H], "em": EM, "spread": SPREAD, "faces": out})
+    save_bin(name + ".bin", sheet)
+    save_json(name + ".json", {"size": [W, H], "em": EM, "spread": SPREAD, "faces": out})
 
 
 def curve(cx, cy, angle, turn, length, t):
@@ -221,6 +227,11 @@ def main(parts):
         upper = set(EXTRA.upper()) | {c for r in COUNTRIES for c in (r["name_pl"] + r["name_en"]).upper()}
         mixed = set(EXTRA) | {c for r in REGIONS + NETWORK["basins"] for c in r["name_pl"] + r["name_en"]}
         glyphs({"bold": {c for c in upper if len(c) == 1}, "italic": mixed})
+    if "looks" in parts:
+        mixed = set(EXTRA) | {c for r in COUNTRIES + REGIONS + NETWORK["basins"] for c in r["name_pl"] + r["name_en"]}
+        for look, faces in LOOKS.items():
+            FACES.update(faces)
+            glyphs({"bold": mixed, "italic": mixed}, "glyphs_" + look)
     if "places" in parts:
         world, europe = read_index("regions.png"), read_index("regions_europe.png")
         wt, et = boxes(world), boxes(europe)
@@ -239,4 +250,4 @@ def main(parts):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["glyphs", "places", "seas"])
+    main(sys.argv[1:] or ["glyphs", "looks", "places", "seas"])
