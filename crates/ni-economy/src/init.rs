@@ -411,6 +411,7 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     w.trade.gwh_per_unit = calib::GWH_ELECTRICITY;
     let risk = crate::lanes::Risk::new(w);
     net::reroute(st, w, net::Scope::All, &risk);
+    trade::reachable(st, w);
     crate::shadow::init(st, w, ctx);
     crate::money::debt_terms(&st.debt, d, w);
     month::tune(st, w, ctx);
