@@ -801,12 +801,13 @@ fn a_late_answer_is_carried_out_a_month_later_and_can_be_played_again() {
     let settings = MindSettings { every: [(MindKind::Bank, 6)].into(), ..on(Reach::All, &[MindKind::Bank]) };
     s.with_idle(|g| { g.engine = world(Some("POL"), &[]); minds::adopt(&mut g.engine, &settings) }).unwrap();
     s.plans.clear();
-    s.plans.expect_pause(Some(30.0));
+    s.plans.expect_pause(Some(600.0));
     let look = |f: &dyn Fn(&Engine)| s.with(|g| { f(&g.engine); Ok(()) }).unwrap();
     let answered = || { let t = Instant::now(); while s.waiting() > 0 { assert!(t.elapsed() < Duration::from_secs(60)); std::thread::sleep(Duration::from_millis(20)); } };
     let first = s.with(|g| Ok((g.engine.world.date, minds::due(&g.engine, &[]).into_iter().map(|x| x.country).collect::<BTreeSet<_>>()))).unwrap();
     assert!(first.1.len() > 3);
     s.with(|g| { s.plan_ahead(g); Ok(()) }).unwrap();
+    while s.queued() > 0 { std::thread::sleep(Duration::from_millis(20)); }
     turn(&s);
     look(&|e| assert!(e.world.minds.record.is_empty()));
     assert!(s.waiting() > 0);
@@ -815,7 +816,7 @@ fn a_late_answer_is_carried_out_a_month_later_and_can_be_played_again() {
     turn(&s);
     look(&|e| {
         let now: BTreeSet<CountryId> = e.world.minds.record.iter().filter(|d| d.by == Decider::Model && d.date == first.0.plus(1)).map(|d| d.country).collect();
-        assert!(first.1.is_subset(&now) && now.len() > first.1.len() && now.len() == e.world.minds.record.len());
+        assert!(first.1.is_subset(&now) && now.len() > first.1.len() && now.len() == e.world.minds.record.len(), "{} of {} first, {} now, {:?}", first.1.intersection(&now).count(), first.1.len(), now.len(), e.world.minds.record.iter().map(|d| (d.country, d.by, d.date)).collect::<Vec<_>>());
         for d in &e.world.minds.record { let named = d.chosen[0].params["rate"].as_f64().unwrap(); assert!(d.chosen[0].refused.is_some() || (e.world.minds.rate(d.country, e.world.date).unwrap() - named).abs() < 1e-9); }
     });
     answered();
@@ -834,6 +835,16 @@ fn a_late_answer_is_carried_out_a_month_later_and_can_be_played_again() {
     assert_eq!(again.fingerprint(), e.2);
     hold.store(false, Ordering::SeqCst);
     std::fs::remove_dir_all(&dir).ok();
+}
+
+fn settled(all: &Value) {
+    let list = all.as_array().unwrap();
+    for (i, t) in list.iter().enumerate() {
+        let n = |k: &str| t[k].as_u64().unwrap();
+        assert_eq!(n("before") + n("sent"), n("model") + n("late") + n("failed") + n("unused") + n("open"), "{t}");
+        assert_eq!(n("ready"), n("model") + n("other") + n("missed") + n("room"), "{t}");
+        if let Some(old) = list.get(i + 1) { assert_eq!(t["before"], old["open"], "{t} {old}"); }
+    }
 }
 
 #[test]
@@ -885,13 +896,63 @@ fn a_month_waits_for_answers_as_the_player_says() {
     let after = last();
     println!("a month later: {after}");
     assert!(n(&after, "missed") == 0 && n(&after, "late") + n(&after, "unused") > 0);
+    settled(&ask("minds.record", json!({})).unwrap()["answers"]);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn a_provider_without_credit_is_left_alone_for_a_while() {
+    use std::{io::{Read, Write}, sync::atomic::{AtomicU32, Ordering}};
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    let asked = Arc::new(AtomicU32::new(0));
+    std::thread::spawn({ let asked = asked.clone(); move || for c in l.incoming() {
+        let mut c = c.unwrap();
+        asked.fetch_add(1, Ordering::SeqCst);
+        std::thread::spawn(move || {
+            let _ = write!(c, "HTTP/1.1 402 X\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}");
+            let _ = c.shutdown(std::net::Shutdown::Write);
+            let _ = c.read_to_end(&mut vec![]);
+        });
+    } });
+    let (s, dir) = server("credit");
+    std::thread::spawn({ let s = s.clone(); move || s.clock() });
+    let p = Provider { id: "x".into(), label: "x".into(), kind: Kind::OpenAi, base_url: url, model: "m".into(), price_in: 0.0, price_out: 0.0, needs_key: false, price_cached: None, at_once: Some(2) };
+    s.hub.set_config(Config { providers: vec![p], ..Default::default() }).unwrap();
+    s.new_game(&json!({"mode": "play", "country": "POL", "seed": 7, "lang": "en", "name": "credit", "turn_months": 1})).unwrap();
+    let ask = |m: &str, v: Value| ni_server::views::handle(&s, 0, m, &v).unwrap();
+    ask("minds.set", json!({"settings": {"on": true, "kinds": ["bank"], "reach": "all", "every": {"bank": 1}, "wait": "all"}}));
+    turn(&s);
+    let t = ask("minds.record", json!({}))["answers"][0].clone();
+    let n = |k: &str| t[k].as_u64().unwrap();
+    println!("{t}, {} requests", asked.load(Ordering::SeqCst));
+    assert!(n("ready") > 100 && n("other") == n("ready") && n("sent") == 0 && n("open") == 0);
+    assert!((1..=8).contains(&asked.load(Ordering::SeqCst)));
+    settled(&ask("minds.record", json!({}))["answers"]);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn plans_made_at_the_same_time_ask_nothing_twice() {
+    let (s, dir) = server("twice");
+    std::thread::spawn({ let s = s.clone(); move || s.clock() });
+    let p = Provider { id: "x".into(), label: "x".into(), kind: Kind::OpenAi, base_url: slow(Default::default()), model: "m".into(), price_in: 0.0, price_out: 0.0, needs_key: false, price_cached: None, at_once: Some(8) };
+    s.hub.set_config(Config { providers: vec![p], ..Default::default() }).unwrap();
+    s.new_game(&json!({"mode": "play", "country": "POL", "seed": 7, "lang": "en", "name": "twice", "turn_months": 1})).unwrap();
+    let ask = |m: &str, v: Value| ni_server::views::handle(&s, 0, m, &v).unwrap();
+    s.with_idle(|g| { g.engine.world.settings.minds = serde_json::from_value(json!({"on": true, "kinds": ["bank"], "reach": "all", "every": {"bank": 1}, "wait": "all"})).unwrap(); Ok(()) }).unwrap();
+    std::thread::scope(|x| for _ in 0..8 { x.spawn(|| s.with(|g| { s.plan_ahead(g); Ok(()) }).unwrap()); });
+    turn(&s);
+    let t = ask("minds.record", json!({}))["answers"][0].clone();
+    println!("{t}");
+    assert!(t["model"].as_u64().unwrap() > 100 && t["unused"] == json!(0));
     std::fs::remove_dir_all(&dir).ok();
 }
 
 #[test]
 fn only_as_many_questions_are_taken_as_can_be_answered() {
     use ni_server::minds::room::{Lane, Place, Time, Wish, admit};
-    let lanes = |mean: f64| std::collections::BTreeMap::from([("a".to_string(), Lane { hands: 2, flying: 0, mean, slow: mean })]);
+    let lanes = |mean: f64| std::collections::BTreeMap::from([("a".to_string(), Lane { hands: 2, flying: vec![], mean, slow: mean })]);
     let time = |quiet: f64, wait: f64| Time { quiet: vec![quiet; 3], wait };
     let wishes = |v: &[usize]| v.iter().map(|m| Wish { lane: Some("a".into()), month: *m, late: Some(3) }).collect::<Vec<_>>();
     let count = |v: &[Place], p: Place| v.iter().filter(|x| **x == p).count();
@@ -905,6 +966,8 @@ fn only_as_many_questions_are_taken_as_can_be_answered() {
     let mixed: Vec<usize> = [vec![1; 9], vec![0; 9]].concat();
     let both = admit(&lanes(10.0), Some(&time(30.0, 0.0)), &wishes(&mixed));
     assert_eq!((count(&both[..9], Place::InTime), count(&both[9..], Place::InTime)), (9, 3));
+    let busy = |ages: Vec<f64>| std::collections::BTreeMap::from([("a".to_string(), Lane { hands: 2, flying: ages, mean: 20.0, slow: 20.0 })]);
+    assert_eq!([vec![], vec![19.0, 19.0], vec![5.0, 5.0]].map(|v| count(&admit(&busy(v), Some(&time(30.0, 0.0)), &now), Place::InTime)), [2, 0, 2]);
     let slow = admit(&lanes(100.0), Some(&time(30.0, 0.0)), &now);
     assert_eq!((count(&slow, Place::InTime), count(&slow, Place::Late)), (0, 2));
     assert_eq!(count(&admit(&lanes(1000.0), Some(&time(30.0, 0.0)), &now), Place::None), 20);
@@ -933,6 +996,7 @@ fn questions_without_time_for_an_answer_are_not_sent() {
     println!("{t}");
     assert_eq!((n("sent"), n("model"), n("unused")), (2, 0, 0));
     assert!(n("room") > 100 && n("missed") <= 2 && n("ready") == n("room") + n("missed"));
+    assert_eq!((n("before"), n("open"), n("failed")), (0, 2, 0));
     assert!(ask("minds.record", json!({"by": "rules"}))["list"].as_array().unwrap().is_empty());
     hold.store(false, Ordering::SeqCst);
     let t = Instant::now();

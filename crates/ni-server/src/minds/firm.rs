@@ -16,6 +16,7 @@ pub fn seats(e: &Engine, covers: impl Fn(&Country) -> bool) -> Vec<FirmId> {
     out
 }
 fn asked(e: &Engine, f: &Firm) -> bool { !f.bankrupt && e.data.industries[f.industry.i()].sector != "public" }
+pub fn stands(e: &Engine, seat: &Seat) -> bool { of(seat).is_some_and(|f| e.world.countries.get(f.country().i()).is_some_and(|c| c.alive() && c.firms.get(f.idx()).is_some_and(|x| asked(e, x)))) }
 pub fn of(seat: &Seat) -> Option<FirmId> { match seat.field.parse() { Ok(EntityRef::Firm(f)) => Some(f), _ => None } }
 pub fn head(w: &World, id: FirmId) -> Option<PersonId> { w.firm(id).ceo.filter(|p| w.person(*p).active()) }
 

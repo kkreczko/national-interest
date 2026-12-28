@@ -1,13 +1,16 @@
 use std::collections::BTreeMap;
 
-#[derive(Clone, Copy, Debug)]
-pub struct Lane { pub hands: usize, pub flying: usize, pub mean: f64, pub slow: f64 }
+#[derive(Clone, Debug)]
+pub struct Lane { pub hands: usize, pub flying: Vec<f64>, pub mean: f64, pub slow: f64 }
 impl Lane {
     pub fn done(&self, n: usize) -> f64 {
         if n == 0 { return 0.0; }
-        let queued = n.saturating_sub(self.hands.saturating_sub(self.flying));
-        queued as f64 * self.mean / self.hands.max(1) as f64 + self.slow
+        let mut free: Vec<f64> = self.flying.iter().copied().chain(std::iter::repeat(0.0)).take(self.hands.max(self.flying.len()).max(1)).collect();
+        let next = |v: &[f64]| (0..v.len()).min_by(|a, b| v[*a].total_cmp(&v[*b])).unwrap_or(0);
+        for _ in 1..n { let k = next(&free); free[k] += self.mean; }
+        free[next(&free)] + self.slow
     }
+    pub fn left(&self, age: f64) -> f64 { if age < self.mean { self.mean - age } else if age < self.slow { self.slow - age } else { self.mean } }
     pub fn a_month(&self, seconds: f64) -> f64 { seconds * self.hands as f64 / self.mean.max(1e-3) }
 }
 
@@ -45,7 +48,7 @@ pub fn admit(lanes: &BTreeMap<String, Lane>, time: Option<&Time>, ranked: &[Wish
         if time.fits(lane, n) { Place::InTime } else { n[x.month] -= 1; Place::None }
     }).collect();
     for (id, lane) in lanes {
-        if lane.flying > 0 || taken.get(id.as_str()).is_some_and(|n| n.iter().any(|k| *k > 0)) { continue; }
+        if !lane.flying.is_empty() || taken.get(id.as_str()).is_some_and(|n| n.iter().any(|k| *k > 0)) { continue; }
         let mut n = 0;
         for (x, place) in ranked.iter().zip(&mut out).filter(|x| x.0.lane.as_ref() == Some(id)) {
             let Some(late) = x.late.filter(|_| n < lane.hands) else { continue };
