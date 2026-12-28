@@ -18,7 +18,7 @@ pub fn question(e: &Engine, c: CountryId, lang: &str, text: &str) -> Request {
     let r = Content::of(&e.data);
     let known = crate::scenario::draft::lines(e, |a| r.law.decisions.iter().any(|d| d == a));
     let ids: Vec<String> = known.iter().map(|x| x.0.clone()).collect();
-    prompts::law(lang, text, &drafting::catalog(&e.world, &e.data, c, lang, r.law.firms), &known.into_iter().map(|x| x.1).collect::<String>(), drafting::schema(&e.data, &ids), r.law.answer)
+    prompts::law(lang, text, &drafting::catalog(&e.data, lang), &drafting::present(&e.world, &e.data, c, lang, r.law.firms), &known.into_iter().map(|x| x.1).collect::<String>(), drafting::schema(&e.data, &ids), r.law.answer)
 }
 
 fn decision(e: &Engine, c: CountryId, lang: &str, x: &Value) -> Result<(Value, Option<String>), String> {

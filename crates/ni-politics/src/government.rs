@@ -434,6 +434,9 @@ pub fn pledge_text(w: &World, data: &GameData, lang: &str, c: CountryId, what: &
 }
 #[derive(serde::Deserialize)]
 pub struct Vow { pub months: i32, pub kept: f64, pub broken: f64, pub open: usize }
+#[derive(serde::Deserialize)]
+pub struct Address { pub months: i32, pub line: f64, pub open: usize }
+impl Vow { pub fn nation(data: &GameData) -> &'static Address { data.table(|d| serde_json::from_value(d.extra("politics/promises.json").expect("data/politics/promises.json")["to_the_nation"].clone()).expect("data/politics/promises.json")) } }
 impl Vow { pub fn of(data: &GameData) -> &'static Vow { data.table(|d| serde_json::from_value(d.extra("politics/promises.json").expect("data/politics/promises.json")["to_a_person"].clone()).expect("data/politics/promises.json")) } }
 pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;

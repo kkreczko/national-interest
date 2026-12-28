@@ -2374,5 +2374,17 @@
  [
   "scenariusz {}, {}: {}",
   "scenario {}, {}: {}"
+ ],
+ [
+  "naród wciąż czeka na spełnienie obietnic (liczba: {}); naraz może czekać najwyżej na {}",
+  "the nation is still waiting for {} of your promises; it takes {} at once"
+ ],
+ [
+  "nie ma partii rządzącej, której linię dałoby się przesunąć",
+  "there is no governing party whose line could move"
+ ],
+ [
+  "nie zadano pytania",
+  "nothing was asked"
  ]
 ]
