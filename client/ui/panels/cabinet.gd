@@ -79,7 +79,7 @@ func _government() -> void:
 	if g.get("emergency") != null:
 		add(Cards.attach(Kit.para(Kit.t("ui.emergency", {"date": I18n.date(int(g.emergency))}), 15, Look.AMBER), "emergency"))
 	if not g.coalition.is_empty():
-		add(Kit.row([Kit.term(Kit.t("ui.coalition"), "coalition", 15, Look.TEXT_DIM), Kit.flow(g.coalition.map(Panels.party_tag), 12), Kit.number("%d / %d" % [int(g.seats), int(g.seats_total)], Look.TEXT, 16, "majority")]))
+		add(Kit.row([Kit.term(Kit.t("ui.coalition"), "coalition", 15, Look.TEXT_DIM), Kit.flow(g.coalition.map(Panels.party_tag), 12), Kit.number("%d / %d" % [int(g.seats), int(g.seats_total)], Look.TEXT, 16, "coalition")]))
 	section(Kit.t("ui.offices"))
 	var actions := Kit.flow([Panels.act("politics.address"), Panels.act("politics.appoint"), Panels.act("politics.confidence_vote"), Panels.act("politics.early_election"), Panels.act("politics.emergency"), Panels.act("politics.rig")], 6)
 	for o in g.offices:

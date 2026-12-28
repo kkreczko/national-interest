@@ -4434,6 +4434,26 @@
    "policy:border_control"
   ]
  },
+ "life_men": {
+  "kind": "metric",
+  "unit": "number1",
+  "good": 1,
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "+life_expectancy"
+  ]
+ },
+ "life_women": {
+  "kind": "metric",
+  "unit": "number1",
+  "good": 1,
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "+life_expectancy"
+  ]
+ },
  "life_expectancy": {
   "kind": "metric",
   "unit": "number1",
@@ -4874,6 +4894,16 @@
   "panel": "exchange",
   "tab": "floor"
  },
+ "stock.fear": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "exchange",
+  "tab": "exchanges",
+  "affects": [
+   "-stock.world"
+  ]
+ },
  "stock.size": {
   "kind": "metric",
   "unit": "percent0",
@@ -4957,6 +4987,30 @@
    "action:society.amnesty"
   ]
  },
+ "inmates": {
+  "kind": "metric",
+  "unit": "people",
+  "good": 0,
+  "panel": "society",
+  "tab": "justice",
+  "affects": [
+   "+prison_crowding",
+   "+prison_cost"
+  ],
+  "levers": [
+   "action:society.amnesty"
+  ]
+ },
+ "prison_places": {
+  "kind": "metric",
+  "unit": "people",
+  "good": 0,
+  "panel": "society",
+  "tab": "justice",
+  "affects": [
+   "-prison_crowding"
+  ]
+ },
  "prison_crowding": {
   "kind": "metric",
   "unit": "percent0",
@@ -4970,6 +5024,16 @@
    "policy:sentencing",
    "policy:spend_police",
    "action:society.amnesty"
+  ]
+ },
+ "prison_bill": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 0,
+  "panel": "society",
+  "tab": "justice",
+  "affects": [
+   "+spending"
   ]
  },
  "prison_cost": {
@@ -6634,6 +6698,27 @@
   "tab": "population",
   "affects": [
    "-population"
+  ]
+ },
+ "refugees_to": {
+  "kind": "metric",
+  "unit": "people",
+  "good": -1,
+  "panel": "society",
+  "tab": "population",
+  "item": "entity:country",
+  "affects": [
+   "+refugees_abroad"
+  ]
+ },
+ "refugees_from": {
+  "kind": "metric",
+  "unit": "people",
+  "panel": "society",
+  "tab": "population",
+  "item": "entity:country",
+  "affects": [
+   "+refugees_here"
   ]
  },
  "refugees_here": {

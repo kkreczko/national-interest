@@ -2,9 +2,11 @@ class_name Majority
 extends RefCounted
 
 static func fill(p: PanelBase) -> void:
+	var now := p.serial()
 	var g: Variant = await p.get_data("politics.tenure")
 	if g == null:
-		p.add(Kit.dim(Kit.t("ui.majority.none"), 15))
+		if now == p.serial():
+			p.add(Kit.dim(Kit.t("ui.majority.none"), 15))
 		return
 	if g.bench != null:
 		_bench(p, g)
@@ -45,7 +47,7 @@ static func _partner(x: Dictionary) -> Control:
 	var topic := "partner_case/" + str(int(x.party.id))
 	c.add_child(Kit.row([Kit.wide(Panels.party_tag(x.party)), Cards.attach(Kit.text(Kit.t("ui.majority.leaves") if x.value > 0 else Kit.t("ui.majority.stays"), 15, Look.RED if x.value > 0 else Look.GREEN, Look.ui_bold), topic)], 10))
 	c.add_child(Kit.meter(Kit.t("ui.majority.pull"), pull, Look.RED if x.value > 0 else Look.AMBER, "", topic))
-	c.add_child(Cards.attach(Kit.reasons(x.why), topic))
+	c.add_child(Cards.attach(Kit.reasons(x.why, 1.0, "", true), topic))
 	c.add_child(Cards.attach(Kit.dim(Kit.t("ui.majority.word", {"kept": int(x.kept), "broken": int(x.broken)}), 14), "pledge"))
 	return Kit.card(c)
 

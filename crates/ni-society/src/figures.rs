@@ -52,6 +52,12 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         "graduates" => { let i = ["technical", "medical", "other", "vocational"].iter().position(|x| *x == ask.item)?; share(share(Card::of(s.graduates[i]).fact("#concept.education", s.education, "percent0", "education"), "engineering_focus"), "vocational_focus") }
         "displaced" => Card::of(s.refuge.displaced).fact("#card.share_people", s.refuge.displaced / people, "percent", ""),
         "refugees_abroad" => Card::of(s.refuge.abroad()).fact("#card.left_twelve", s.refuge.left_y, "people", "").fact("#card.came_home", s.refuge.back_y, "people", ""),
+        "refugees_to" | "refugees_from" => {
+            let list = if ask.concept == "refugees_to" { &s.refuge.out } else { &s.refuge.hosted };
+            let other: usize = ask.item.parse().ok()?;
+            let (all, topic) = if ask.concept == "refugees_to" { (s.refuge.abroad(), "refugees_abroad") } else { (s.refuge.guests(), "refugees_here") };
+            Card::of(list.iter().find(|x| x.0.i() == other)?.1).fact(&format!("#concept.{topic}"), all, "people", topic)
+        }
         "refugees_here" => share(Card::of(s.refuge.guests()).fact("#card.share_people", s.refuge.guests() / people, "percent", "").fact("#card.came_twelve", s.refuge.came_y, "people", ""), "integration_programs"),
         "refuge_strain" => Card::of(s.refuge.strain).fact("#concept.refugees_here", s.refuge.guests(), "people", "refugees_here").fact("#card.border_shut", s.refuge.closed, "percent0", ""),
         "refuge_cost" => Card::of(s.refuge.cost).fact("#concept.refugees_here", s.refuge.guests(), "people", "refugees_here").fact("#card.camps_budget", s.refuge.camps, "rate", ""),

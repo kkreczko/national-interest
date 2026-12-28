@@ -223,7 +223,7 @@ func _world() -> void:
 	var x: Variant = await get_data("market.world")
 	if x == null:
 		return
-	add(Kit.flow([Kit.stat(Kit.t("ui.exchange.world_index"), I18n.num(x.index, 0), Look.TEXT, "", "stock.world"), Kit.stat(Kit.t("eco.value"), I18n.money(x.value_usd, "USD"), Look.TEXT, "", "stock.world_value"), Kit.stat(Kit.t("ui.exchange.fear"), I18n.percent(x.fear, 0), Look.score(clampf(1.0 - x.fear / maxf(x.usual_fear, 0.01), -1, 1)), "", "stock.swing")], 26))
+	add(Kit.flow([Kit.stat(Kit.t("ui.exchange.world_index"), I18n.num(x.index, 0), Look.TEXT, "", "stock.world"), Kit.stat(Kit.t("eco.value"), I18n.money(x.value_usd, "USD"), Look.TEXT, "", "stock.world_value"), Kit.stat(Kit.t("ui.exchange.fear"), I18n.percent(x.fear, 0), Look.score(clampf(1.0 - x.fear / maxf(x.usual_fear, 0.01), -1, 1)), "", "stock.fear")], 26))
 	if x.history.size() > 1:
 		var c := PriceChart.new()
 		add(Cards.attach(c, "stock.world"))

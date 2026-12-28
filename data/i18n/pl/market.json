@@ -1,4 +1,7 @@
 {
+ "card.usual_fear": "w zwykłych czasach",
+ "concept.stock.fear": "strach na giełdach",
+ "concept.stock.fear.about": "Jak mocno wahają się teraz ceny akcji na giełdach świata, w przeliczeniu na rok. Skacze po krachu, wybuchu wojny albo innym wstrząsie, a potem miesiącami opada.",
  "action.god.mania": "Gorączka giełdowa",
  "action.god.mania.desc": "Wszyscy nagle wierzą, że akcje mogą tylko drożeć. Ceny odrywają się od zysków firm i kiedyś do nich wrócą.",
  "action.market.cancel": "Wycofać zlecenie",

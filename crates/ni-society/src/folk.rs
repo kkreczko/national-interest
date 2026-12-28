@@ -203,4 +203,4 @@ pub fn overview(w: &World, ctx: &Ctx, c: &Country) -> Value {
         "graduates": {"technical": c.society.graduates[0], "medical": c.society.graduates[1], "other": c.society.graduates[2], "vocational": c.society.graduates[3]}, "health": c.society.health, "education": c.society.education,
         "regions": c.regions.iter().map(|r| json!({"id": r.id, "population": r.pop.total(), "health": r.pop.health})).collect::<Vec<_>>()})
 }
-fn life_of(f: &Folk, s: usize) -> f64 { if f.now[s].len() == LIFE_AGES { life_table(&std::array::from_fn(|a| f.now[s][a])) } else { 0.0 } }
+pub(crate) fn life_of(f: &Folk, s: usize) -> f64 { if f.now[s].len() == LIFE_AGES { life_table(&std::array::from_fn(|a| f.now[s][a])) } else { 0.0 } }

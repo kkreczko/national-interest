@@ -1,4 +1,7 @@
 {
+ "card.usual_fear": "in usual times",
+ "concept.stock.fear": "fear on the exchanges",
+ "concept.stock.fear.about": "How strongly the prices of shares on the world's exchanges swing now, counted for a year. It jumps in a crash, a war or a shock and calms down over the following months.",
  "action.god.mania": "Stock market mania",
  "action.god.mania.desc": "Everybody suddenly believes that shares can only rise. Prices break away from company profits and will return to them one day.",
  "action.market.cancel": "Withdraw an order",
