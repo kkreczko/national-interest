@@ -1,5 +1,6 @@
 extends MeshInstance3D
 
+const WIDEST := 15.0
 var material: ShaderMaterial
 var frames: Array = []
 var _store: RefCounted
@@ -27,12 +28,19 @@ func build() -> void:
 	_reach.clear()
 	frames = []
 	var spots: Dictionary = _store.tables.names
+	var seats := {}
+	for c: Array in _store.atlas.cities:
+		if c[6] > 0:
+			seats[_store.owner_of[int(c[0])]] = Vector2(c[4], c[5])
 	for i in _store.countries.size():
 		var p: Variant = _store.place(i)
 		if p != null:
-			frames.append([Vector2(p[0], p[1]), p[4], p[5], p[2], 0.0])
+			if Look.land.has("inks"):
+				p = _aside(i, p, seats.get(i))
+			frames.append([Vector2(p[0], p[1]), p[4], p[5], p[2], 0.0, i])
 			if Look.plain:
 				_lay(_store.country_name(i), "bold", _grown(_store.country_name(i), p), _ink(i), Look.land.loose)
+				frames[-1].append_array([_reach[-1], _custom[-2]])
 			else:
 				_lay(_store.country_name(i).to_upper(), "bold", p, 0.0, 1.25)
 	for i in _store.regions.size():
@@ -64,10 +72,40 @@ func _line(text: String, at: Vector2, size: float) -> void:
 	_lay(text, "italic", [at.x, at.y, 0.0, 0.12, size, _natural(text, "italic") * size + size * 0.16 * text.length()], 3.0, 0.3)
 
 func _ink(country: int) -> float:
-	if not Look.land.has("calm"):
+	if not Look.land.has("inks"):
 		return 0.0
-	var ground := Look.calm(Color(_store.countries[country][3] as String))
+	var ground: Color = _store.fill(country)
 	return 10.0 if Look.contrast(ground, Look.PAPER) > Look.contrast(ground, Look.INK) else 0.0
+
+func _aside(country: int, p: Array, seat: Variant) -> Array:
+	if seat == null:
+		return p
+	var em := minf(p[4], WIDEST)
+	var long := minf(p[5], _natural(_store.country_name(country), "bold") * em * 1.06) * 0.5
+	var way := Vector2(cos(p[2]), sin(p[2]))
+	var down := way.orthogonal() * -1.0
+	var best := Vector2(p[0], p[1])
+	var least := INF
+	for k in 17:
+		for j in 9:
+			var at := Vector2(p[0], p[1]) + down * em * 0.35 * (k - 8) + way * long * 0.25 * (j - 4)
+			var gap: Vector2 = seat - at
+			gap.x = wrapf(gap.x, -4096.0, 4096.0)
+			var worth := absf(k - 8.0) * 0.35 + absf(j - 4.0) * 0.4
+			worth += 30.0 * clampf(1.0 - maxf(absf(gap.dot(down)) / (em * 0.5 + 7.0), absf(gap.dot(way)) / (long + 7.0)), 0.0, 1.0)
+			if worth >= least:
+				continue
+			for x in 5:
+				for y: float in [-0.4, 0.4]:
+					if not _store._within(at + way * long * (x - 2) * 0.5 + down * em * y, country):
+						worth += 1.6
+			if worth < least:
+				least = worth
+				best = at
+	var q := p.duplicate()
+	q[0] = fposmod(best.x, 8192.0)
+	q[1] = best.y
+	return q
 
 func _grown(text: String, p: Array) -> Array:
 	var q := p.duplicate()

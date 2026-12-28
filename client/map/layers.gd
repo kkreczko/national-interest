@@ -194,8 +194,8 @@ func _paint() -> void:
 		elif not _marked.is_empty():
 			fills[i] = fills[i].lerp(Look.PAPER.srgb_to_linear(), 0.7)
 		var home: int = _store.owner_of[i]
-		var own := Color(_store.countries[home][3] as String).srgb_to_linear()
-		var by := Color(_store.countries[holder[i]][3] as String).srgb_to_linear()
+		var own := (_store.fill(home) as Color).srgb_to_linear()
+		var by := (_store.fill(holder[i]) as Color).srgb_to_linear()
 		if holder[i] != home and absf(own.get_luminance() - by.get_luminance()) < 0.08:
 			by = by.darkened(0.45)
 		if layer == "war" and _side.get(holder[i], 0.0) != 0.0:
@@ -210,11 +210,11 @@ func _colours() -> PackedColorArray:
 	_legend = {}
 	if layer == "political" or values.size() < holder.size():
 		for i in holder.size():
-			var c := Color(_store.countries[_store.owner_of[i]][3] as String)
+			var c: Color = _store.fill(_store.owner_of[i])
 			if not Look.plain:
 				c.s *= 0.8
 				c.v = clampf(c.v * (0.97 + 0.06 * fposmod(i * 0.618, 1.0)), 0.0, 1.0)
-			out.append(Look.calm(c).srgb_to_linear())
+			out.append(c.srgb_to_linear())
 		return out
 	if layer == "war":
 		var ramp := Look.colours(Looks.RAMPS, "war")
