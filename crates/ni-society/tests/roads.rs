@@ -41,7 +41,7 @@ fn rules_save_lives_only_as_far_as_they_are_kept() {
         for (i, k) in STATES.iter().enumerate() {
             let change = |v: &[f64]| v[i] / base[i] - 1.0;
             println!("seed {seed} {k}: {:.1} per 100,000; placebo {:+.2}%, strict rules without checks {:+.0}%, with checks {:+.0}%", base[i], 100.0 * change(&same), 100.0 * change(&paper), 100.0 * change(&kept));
-            assert!(change(&kept) < -0.15 && change(&kept) < change(&paper) - 0.1 && change(&kept).abs() > 3.0 * change(&same).abs(), "{k}");
+            assert!(change(&kept) < -0.15 && change(&kept) > -0.65 && change(&kept) < change(&paper) - 0.1 && change(&kept).abs() > 3.0 * change(&same).abs(), "{k}");
         }
     }
 }
