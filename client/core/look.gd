@@ -100,6 +100,8 @@ func _face(spec: Array) -> Font:
 	if spec.size() > 2:
 		f.spacing_top = spec[2][0]
 		f.spacing_bottom = spec[2][1]
+	if str(spec[0]).begins_with("Barlow"):
+		f.spacing_space = 1
 	return f
 
 func sized(n: int) -> int:

@@ -45,5 +45,5 @@ void fragment() {
 	vec3 c = kind > 2.5 ? mix(mix(deep, ink, 0.72), ink, drawn) : ink;
 	float a = max(body, halo);
 	ALBEDO = mix(paper, c, body / max(a, 0.001));
-	ALPHA = plain && kind < 0.5 ? min(a * show * 1.16, 1.0) : a * show;
+	ALPHA = plain && kind < 2.5 ? min(a * show * (kind < 0.5 ? 1.16 : 1.5), 1.0) : a * show;
 }
