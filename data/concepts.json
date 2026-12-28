@@ -7705,14 +7705,15 @@
  },
  "works.backlog": {
   "kind": "metric",
-  "unit": "percent0",
+  "unit": "percent",
   "good": -1,
   "panel": "economy",
   "tab": "logistics",
   "levers": [
    "policy:upkeep_share",
    "policy:spend_infrastructure"
-  ]
+  ],
+  "item": "works.{}"
  },
  "works.paid": {
   "kind": "metric",
@@ -7753,6 +7754,48 @@
   ],
   "levers": [
    "policy:upkeep_share"
+  ]
+ },
+ "works.poor": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "logistics",
+  "item": "works.{}",
+  "affects": [
+   "+works.breakdowns",
+   "+works.backlog"
+  ],
+  "levers": [
+   "policy:upkeep_share",
+   "policy:spend_infrastructure"
+  ]
+ },
+ "works.ahead": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "logistics",
+  "item": "works.{}",
+  "levers": [
+   "policy:upkeep_share",
+   "policy:spend_infrastructure"
+  ]
+ },
+ "works.freight": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "logistics",
+  "affects": [
+   "-region.transport"
+  ],
+  "levers": [
+   "policy:upkeep_share",
+   "policy:spend_infrastructure"
   ]
  }
 }

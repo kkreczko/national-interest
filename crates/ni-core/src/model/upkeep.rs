@@ -134,6 +134,7 @@ impl Country {
         let fall = x.econ.assets.iter().map(|a| a.start - a.condition()).sum::<f64>() / 5.0;
         [fall, x.econ.assets.iter().map(|x| x.broken).sum::<f64>()]
     }
+    pub fn haulage(&self, r: &UpkeepRules) -> f64 { self.regions.iter().map(|z| hauled(&z.econ.assets, r)).sum::<f64>() / self.regions.len().max(1) as f64 / self.econ.x.upkeep.haul0.max(0.1) }
     pub fn neglected(&self) -> [f64; 2] {
         let n = self.population().max(1e-9);
         self.regions.iter().map(|x| (self.neglect(x), x.pop.total() / n)).fold([0.0; 2], |a, (v, s)| [a[0] + v[0] * s, a[1] + v[1] * s])

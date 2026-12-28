@@ -443,8 +443,8 @@ func _works() -> void:
 	var cover := float(u.paid) / maxf(float(u.need), 1e-9)
 	add(Kit.flow([
 		Kit.stat(Kit.t("eco.works.cover"), I18n.percent(cover, 0), Look.score(4.0 * (cover - 1.0)), "", "works.paid"),
-		Kit.stat(Kit.t("eco.works.backlog"), I18n.percent(float(u.backlog), 0), Look.TEXT, "", "works.backlog"),
-		Kit.stat(Kit.t("eco.works.freight"), I18n.percent(float(u.freight), 0), Look.score(-8.0 * (float(u.freight) - 1.0)), "", "works.condition"),
+		Kit.stat(Kit.t("eco.works.backlog"), I18n.percent(float(u.backlog), 1), Look.TEXT, "", "works.backlog"),
+		Kit.stat(Kit.t("eco.works.freight"), I18n.percent(float(u.freight), 0), Look.score(-8.0 * (float(u.freight) - 1.0)), "", "works.freight"),
 		Kit.stat(Kit.t("eco.works.dark"), I18n.num(float(u.dark_hours)), Look.score(-2.0 * (float(u.dark_hours) / maxf(float(u.dark_hours_start), 0.1) - 1.0)), "", "works.dark"),
 		Kit.stat(Kit.t("eco.works.breakdowns"), I18n.num(float(u.breakdowns_year)), Look.TEXT, "", "works.breakdowns"),
 	], 28))
@@ -453,8 +453,8 @@ func _works() -> void:
 	var rows: Array = []
 	for w in u.works:
 		var topic := "works.condition/" + str(w.id)
-		rows.append([Kit.term(str(w.name), topic, 15), Kit.number(I18n.percent(float(w.condition), 0), Look.score(5.0 * (float(w.condition) - float(w.condition_start))), 15, topic), Kit.number(I18n.percent(float(w.condition_start), 0), Look.TEXT_DIM, 15, topic), Kit.number(I18n.percent(float(w.ahead), 0), Look.score(5.0 * (float(w.ahead) - float(w.condition))), 15, topic), Kit.number(I18n.percent(float(w.poor), 0), Look.TEXT, 15, topic), Kit.number(I18n.percent(float(w.backlog), 1), Look.TEXT, 15, "works.backlog")])
-	add(Kit.table(["", Kit.t("eco.works.now"), Kit.t("eco.works.start"), Kit.t("eco.works.ahead"), Kit.t("eco.works.poor"), Kit.t("eco.works.backlog")], rows, [1.6, 0.8, 0.9, 0.9, 0.8, 1.0], ["", "works.condition", "works.condition", "works.condition", "works.condition", "works.backlog"]))
+		rows.append([Kit.term(str(w.name), topic, 15), Kit.number(I18n.percent(float(w.condition), 0), Look.score(5.0 * (float(w.condition) - float(w.condition_start))), 15, topic), Cards.skip(Kit.dim(I18n.percent(float(w.condition_start), 0), 15)), Kit.number(I18n.percent(float(w.ahead), 0), Look.score(5.0 * (float(w.ahead) - float(w.condition))), 15, "works.ahead/" + str(w.id)), Kit.number(I18n.percent(float(w.poor), 0), Look.TEXT, 15, "works.poor/" + str(w.id)), Kit.number(I18n.percent(float(w.backlog), 1), Look.TEXT, 15, "works.backlog/" + str(w.id))])
+	add(Kit.table(["", Kit.t("eco.works.now"), Kit.t("eco.works.start"), Kit.t("eco.works.ahead"), Kit.t("eco.works.poor"), Kit.t("eco.works.backlog")], rows, [1.6, 0.8, 0.9, 0.9, 0.8, 1.0], ["", "works.condition", "works.condition", "works.ahead", "works.poor", "works.backlog"]))
 	if u.breakdowns.is_empty():
 		return
 	section(Kit.t("eco.works.last"))

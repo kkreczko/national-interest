@@ -407,9 +407,20 @@ impl Look<'_> {
             "condition" => {
                 let k = WORKS.iter().position(|x| *x == self.ask.item)?;
                 let a = c.asset(k);
-                Card::of(a.condition()).fact("#card.state_start", a.start, "percent", "").fact("#works.good", a.good, "percent", "").fact("#works.fair", a.fair, "percent", "").fact("#works.poor", a.poor(), "percent", "").fact("#card.works_ahead", crate::upkeep::ahead(self.ctx.data, c)[k], "percent", "").fact("#card.works_strain", u.strain(k, a.stock, r) - 1.0, "signed", "")
+                Card::of(a.condition()).fact("#card.state_start", a.start, "percent", "").fact("#works.good", a.good, "percent", "").fact("#works.fair", a.fair, "percent", "").fact("#works.poor", a.poor(), "percent", &format!("works.poor/{}", WORKS[k])).fact("#card.works_ahead", crate::upkeep::ahead(self.ctx.data, c)[k], "percent", &format!("works.ahead/{}", WORKS[k])).fact("#card.works_strain", u.strain(k, a.stock, r) - 1.0, "signed", "")
             }
-            "backlog" => each(Card::of(c.backlog(r) / gdp), "percent", false, &|a, _| a.backlog(r) / gdp),
+            "backlog" if self.ask.item.is_empty() => (0..5).fold(Card::of(c.backlog(r) / gdp), |card, k| card.fact(&format!("#works.{}", WORKS[k]), c.asset(k).backlog(r) / gdp, "percent", &format!("works.backlog/{}", WORKS[k]))),
+            "backlog" | "poor" | "ahead" => {
+                let i = WORKS.iter().position(|x| *x == self.ask.item)?;
+                let a = c.asset(i);
+                let at = format!("works.condition/{}", WORKS[i]);
+                match k {
+                    "backlog" => Card::of(a.backlog(r) / gdp).fact("#works.poor", a.poor(), "percent", &format!("works.poor/{}", WORKS[i])).fact("#works.fair", a.fair, "percent", ""),
+                    "poor" => Card::of(a.poor()).fact("#works.good", a.good, "percent", "").fact("#works.fair", a.fair, "percent", "").fact("#card.works_now", a.condition(), "percent", &at),
+                    _ => Card::of(crate::upkeep::ahead(self.ctx.data, c)[i]).fact("#card.works_now", a.condition(), "percent", &at).fact("#concept.works.paid", u.bought / u.bill.max(1e-12), "percent", "works.paid"),
+                }
+            }
+            "freight" => Card::of(c.haulage(r)).fact("#works.roads", c.asset(ROADS).condition(), "percent", "works.condition/roads").fact("#works.rail", c.asset(RAIL).condition(), "percent", "works.condition/rail"),
             "paid" => {
                 let b = crate::upkeep::buys(r, bureau_rules(self.ctx.data), c);
                 Card::of(u.bought / u.bill.max(1e-12)).fact("#card.works_need", u.bill / gdp, "percent", "").fact("#card.works_spent", u.paid / gdp, "percent", "policy.upkeep_share").fact("#card.works_skill", b.skill - 1.0, "signed", "office_work/regions").fact("#card.works_graft", b.honest - 1.0, "signed", "bribery/tenders").fact("#card.works_urgent", u.urgent / gdp, "percent", "works.breakdowns")
