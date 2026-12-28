@@ -9,10 +9,10 @@ static func fill(p: PanelBase) -> void:
 	var change := float(d.births) - float(d.deaths) + float(d.migration)
 	p.add(Poster.lead(Poster.short(float(d.total)), Kit.t("shell.population.change." + ("up" if change > 0.0 else "down"), {"n": Poster.people(absf(change))}), signi(int(change)), 1, "population"))
 	p.section(Kit.t("shell.population.year"))
-	var most := maxf(maxf(float(d.births), float(d.deaths)), maxf(float(d.came), float(d.left)))
+	var most := maxf(maxf(float(d.births), float(d.deaths)), absf(float(d.migration)))
 	var unit := Poster.unit(most, 16)
-	for x: Array in [["births", "cradle", ink, d.births, "births"], ["deaths", "grave", Look.TEXT_DIM, d.deaths, "deaths"], ["came", "case", ink, d.came, "net_migration"], ["left", "case", Look.TEXT_DIM, d.left, "net_migration"]]:
-		p.add(Poster.line(Kit.t("shell.population." + x[0]), Count.of([[x[1], x[2], float(x[3]) / unit]], 20.0, 22.0), Poster.short(float(x[3])), x[4]))
+	for x: Array in [["births", "cradle", ink, d.births, "births"], ["deaths", "grave", Look.TEXT_DIM, d.deaths, "deaths"], ["net", "case", ink if float(d.migration) > 0.0 else Look.TEXT_DIM, d.migration, "net_migration"]]:
+		p.add(Poster.line(Kit.t("shell.population." + x[0]), Count.of([[x[1], x[2], absf(float(x[3])) / unit]], 20.0, 22.0), ("+" if x[0] == "net" and float(x[3]) > 0.0 else "") + Poster.short(float(x[3])).replace("-", "−"), x[4]))
 	p.add(Poster.note(Kit.t("shell.unit", {"n": Poster.people(unit)})))
 	p.section(Kit.t("shell.population.ages"), "schooling")
 	var crowd := Crowd.of(d)
@@ -23,7 +23,7 @@ static func fill(p: PanelBase) -> void:
 		legend.add_child(Sign.of("man", 20, tones[e]))
 		legend.add_child(Kit.text(Kit.t("shell.school.%d" % e), 13, Look.TEXT_DIM))
 		legend.add_child(Kit.fixed(Control.new(), 10))
-	p.add(Kit.row([legend], 0))
+	p.add(Cards.attach(Kit.row([legend], 0), "schooling"))
 	p.add(crowd)
 	var told := Poster.note("")
 	var tell := func() -> void: told.text = Kit.t("shell.population.figure", {"n": Poster.people(crowd.unit), "median": I18n.num(float(d.median), 1)})
@@ -49,6 +49,6 @@ static func fill(p: PanelBase) -> void:
 	p.section(Kit.t("ui.people.causes"), "deaths")
 	var worst: float = d.causes.map(func(x: Dictionary) -> float: return float(x.dead)).max()
 	for x in d.causes:
-		p.add(Poster.line(Kit.t("cause_of_death." + str(x.cause)), ScaleBar.of([[x.dead, Look.TEXT_DIM]], worst, [], 14.0), Poster.short(float(x.dead)), "death_cause." + str(x.cause)))
+		p.add(Poster.apart(Kit.t("cause_of_death." + str(x.cause)), ScaleBar.of([[x.dead, Look.TEXT_DIM]], worst, [], 14.0), Poster.short(float(x.dead)), "death_cause." + str(x.cause)))
 	p._moves(d)
 	await p._refuge()

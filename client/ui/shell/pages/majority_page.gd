@@ -62,13 +62,14 @@ static func _chamber(p: PanelBase, g: Dictionary) -> void:
 	var two := Kit.row([], 24)
 	for side: Array in [["shell.majority.ours", ours], ["shell.majority.theirs", theirs]]:
 		var f := Kit.col(4)
-		f.add_child(Kit.text(Kit.t(side[0], {"n": side[1].reduce(func(n: int, v: Dictionary) -> int: return n + int(v.seats), 0)}), 15, Look.TEXT, Look.ui_bold))
+		f.add_child(Kit.text(Kit.t(side[0], {"n": side[1].reduce(func(n: int, v: Dictionary) -> int: return n + int(v.seats), 0)}), 15, Look.TEXT, Look.ui_medium))
 		var names := Kit.flow([], 12)
 		if side[0] == "shell.majority.theirs":
 			side[1].reverse()
 		for v in side[1]:
 			names.add_child(_party(v.party, str(int(v.seats))))
 		f.add_child(names)
+		Cards.attach(f.get_child(0), "coalition" if side[0] == "shell.majority.ours" else "majority")
 		two.add_child(f)
 	p.add(two)
 
@@ -82,7 +83,7 @@ static func _party(x: Dictionary, after := "") -> Control:
 	Cards.attach(l, str(x.ref))
 	var r := Kit.row([d, l], 6)
 	if after != "":
-		r.add_child(Kit.text(after, 15, Look.TEXT, Look.ui_bold))
+		r.add_child(Cards.attach(Kit.text(after, 15, Look.TEXT, Look.ui_bold), "censure/" + str(int(x.id))))
 	r.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	return r
 
@@ -118,10 +119,10 @@ static func _votes(p: PanelBase, g: Dictionary) -> void:
 	p.section(Kit.t("ui.majority.count"), "censure")
 	var bar := ScaleBar.of([[n.support, Look.TEXT], [n.away, Look.RULE], [n.against, Look.fill(Look.RED)]], float(g.seats_total), [float(g.seats_total) - float(n.needed)], 24.0, Callable(), 2)
 	p.add(Cards.attach(bar, "censure"))
-	p.add(Kit.row([
-		Sign.of("plus", 14, Look.GREEN), Kit.text(Kit.t("shell.majority.for", {"n": int(n.support)}), 15, Look.TEXT, Look.ui_bold), Kit.fill(),
+	p.add(Cards.attach(Kit.row([
+		Sign.of("plus", 14, Look.GREEN), Kit.text(Kit.t("shell.majority.for", {"n": int(n.support)}), 15, Look.TEXT, Look.ui_medium), Kit.fill(),
 		Kit.text(Kit.t("shell.majority.away", {"n": int(n.away)}), 15, Look.TEXT_DIM), Kit.fill(),
-		Sign.of("minus", 14, Look.fill(Look.RED)), Kit.text(Kit.t("shell.majority.against", {"n": int(n.against), "of": int(n.needed)}), 15, Look.TEXT, Look.ui_bold)], 10))
+		Sign.of("minus", 14, Look.fill(Look.RED)), Kit.text(Kit.t("shell.majority.against", {"n": int(n.against), "of": int(n.needed)}), 15, Look.TEXT, Look.ui_medium)], 10), "censure"))
 	if g.rival != null:
 		p.add(Kit.row([Kit.term(Kit.t("ui.majority.rival"), "censure", 15, Look.TEXT_DIM), Kit.flow(g.rival.map(func(x: Dictionary) -> Control: return _party(x)), 12)], 12))
 	for v in n.voters:

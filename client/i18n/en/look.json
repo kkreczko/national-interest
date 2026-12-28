@@ -52,8 +52,6 @@
   "shell.population.year": "The year in people",
   "shell.population.births": "Births",
   "shell.population.deaths": "Deaths",
-  "shell.population.came": "Arrivals",
-  "shell.population.left": "Departures",
   "shell.population.ages": "Age and schooling",
   "shell.population.figure": "Men on the left, women on the right. One figure is {n}. The light field marks the band of the median age: {median}.",
   "shell.school.0": "primary",
@@ -163,5 +161,6 @@
   "shell.head.cabinet/pledges": "made",
   "shell.head.law/parties": "in the country",
   "shell.head.law/bills": "in parliament",
-  "shell.head.law/laws": "in force"
+  "shell.head.law/laws": "in force",
+  "shell.population.net": "Net migration"
 }
