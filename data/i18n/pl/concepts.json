@@ -42,6 +42,7 @@
  "card.flats": "liczba mieszkań",
  "card.funding_limit": "premia, od której rynek zaczyna odmawiać",
  "card.gang": "grupa przestępcza",
+ "card.gang_bought": "praca policji stracona przez łapówki, wobec początku",
  "card.gang_crime": "ile gangi dodają do przestępczości",
  "card.gang_income": "dochód gangów wobec początku",
  "card.gas_abroad": "gaz z importu",

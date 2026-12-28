@@ -87,6 +87,7 @@ pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     if x.sales_ref.is_empty() { return; }
     if x.tax_wage_base <= 0.0 { x.tax_wage_base = tax; x.trust0 = trust; x.audit0 = small_audit; }
     if x.shadow.left.len() != st.ng { x.shadow.left = left; } else { for (v, to) in x.shadow.left.iter_mut().zip(left) { let r = trade_rules(d); *v = if to >= 1.0 { 1.0 } else if *v >= 1.0 { to + (1.0 - to) * r.street_first } else { *v + (to - *v) / r.street_months }; } }
+    let push = push * (1.0 - x.shadow.bought);
     let press = x.enforcement0 - push;
     if x.shadow.organized0 <= 0.0 { x.shadow.organized0 = x.shadow.organized.max(0.02); }
     let rules = trade_rules(d);
@@ -96,6 +97,7 @@ pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     let living = (x.shadow.earned[0] / x.shadow.earned[1].max(1e-9) - 1.0).clamp(rules.living_bound[0], rules.living_bound[1]);
     let gangs = (x.shadow.organized0 * (1.0 + 1.5 * press + 1.2 * (m.unemployment - x.u_base).clamp(-0.1, 0.25) + rules.living * living) + 0.4 * (x.shadow.undeclared - x.shadow.undeclared0)).clamp(0.01, 1.0);
     x.shadow.organized += (gangs - x.shadow.organized) / 48.0;
+    x.shadow.bought = (rules.bought * rules.bribe * (x.shadow.earned[0] - x.shadow.earned[1]) * (1.3 - anti) / c.policies[st.p.spend_police].max(0.002)).clamp(rules.bought_bound[0], rules.bought_bound[1]);
     x.shadow.turf = rules.turf * (x.shadow.organized - x.shadow.organized0);
     let lighter = tax - x.tax_wage_base;
     let to = (x.shadow.undeclared0 + lighter * if lighter < 0.0 { 1.6 * x.shadow.undeclared0 } else { 0.6 } - 0.2 * (small_audit - x.audit0) - 0.25 * (trust - x.trust0) - 0.12 * c.policies[st.p.digital_currency] + 0.6 * (m.unemployment - x.u_natural).clamp(-0.05, 0.2) + law.undeclared + 2.0 * hidden).clamp(0.01, 0.75);
@@ -103,7 +105,7 @@ pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     x.shadow.interdiction += ((0.05 + 0.15 * border + 0.08 * focus - 0.05 * x.shadow.transit).clamp(0.01, 0.4) - x.shadow.interdiction) * 0.15;
     let cash = ledger.balance(crime);
     let scale = x.shadow.revenue.max(cash * 0.05);
-    let bribes = (0.05 * scale * (1.3 - anti)).min(cash);
+    let bribes = (rules.bribe * scale * (1.3 - anti)).min(cash);
     let paid = ledger.pay(crime, regions[0].groups[5].acc, bribes, Flow::Bribe);
     regions[0].econ.other_income[5] += paid;
     x.shadow.bribes = paid;

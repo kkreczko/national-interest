@@ -367,7 +367,7 @@ impl Q<'_> {
         let y = c.econ.m.gdp.max(1e-9);
         let blur = |v: f64| if self.all { v } else { let k = 10f64.powf(v.abs().max(1e-12).log10().floor()); (v / k * 2.0).round() * k / 2.0 };
         let mut v = json!({
-            "money": self.money(), "share": c.econ.m.shadow_share, "undeclared_work": s.undeclared, "lost_taxes": blur(s.undeclared * 0.35 * (c.econ.m.revenue / y) * y), "organized": s.organized, "transit": s.transit, "interdiction": s.interdiction, "estimate": !self.all,
+            "money": self.money(), "share": c.econ.m.shadow_share, "undeclared_work": s.undeclared, "lost_taxes": blur(s.undeclared * 0.35 * (c.econ.m.revenue / y) * y), "organized": s.organized, "bought": s.bought, "transit": s.transit, "interdiction": s.interdiction, "estimate": !self.all,
         });
         v["black_market"] = json!((0..st.ng).filter(|g| s.black_market.get(*g).is_some_and(|q| *q > 0.0)).map(|g| json!({"id": self.d.goods[g].id, "name": self.good_name(g), "value": blur(s.black_market[g] * c.econ.price[g] * WEEKS_PER_YEAR)})).collect::<Vec<_>>());
         if self.sees {

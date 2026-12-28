@@ -29,7 +29,7 @@ pub fn literacy(w: &World, c: CountryId) -> f64 {
 pub fn banned(w: &World, c: CountryId) -> f64 {
     w.country(c).measures.iter().filter(|m| m.until.is_none_or(|u| u > w.date)).filter_map(|m| if let LawOp::Ban { subject, on: true, enforcement, .. } = &m.op { (subject == "social_media").then_some(0.3 + 0.7 * enforcement) } else { None }).fold(0.0, f64::max)
 }
-fn corrupt(w: &World, d: &GameData, c: CountryId) -> f64 { clamp01(1.0 - 0.6 * d.countries[c.i()].ind("corruption") - 0.4 * policy(w, d, c, "anticorruption") + w.country(c).institutions.effect("corruption")) }
+fn corrupt(w: &World, d: &GameData, c: CountryId) -> f64 { clamp01(1.0 - 0.6 * d.countries[c.i()].ind("corruption") - 0.4 * policy(w, d, c, "anticorruption") + w.country(c).institutions.effect("corruption") + w.country(c).econ.x.shadow.bought) }
 
 pub fn all(w: &World, d: &GameData) -> Vec<Here> {
     let people = by_country(w);

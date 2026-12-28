@@ -42,6 +42,7 @@
  "card.flats": "number of homes",
  "card.funding_limit": "premium at which the market starts to refuse",
  "card.gang": "criminal group",
+ "card.gang_bought": "work of the police lost to bribes, against the start",
  "card.gang_crime": "what gangs add to crime",
  "card.gang_income": "income of gangs against the start",
  "card.gas_abroad": "imported gas",

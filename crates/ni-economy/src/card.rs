@@ -232,7 +232,7 @@ impl Look<'_> {
             "shadow_share" => Card::of(m.shadow_share).part("#card.shadow_work", x.shadow.undeclared / 0.9, "undeclared").part("#card.shadow_crime", x.shadow.value_added * 12.0 / m.gdp.max(1e-9) * 0.5, "organized"),
             "undeclared" => Card::of(x.shadow.undeclared).fact("#card.at_start", x.shadow.undeclared0, "percent", "").fact("#concept.trust", c.society.trust, "percent", "trust").fact("#policy.audit_small", self.policy(self.st.p.audit_small), "percent", "policy.audit_small"),
             "lost_taxes" => Card::of(num(&read()?["lost_taxes"])).fact("#concept.undeclared", x.shadow.undeclared, "percent", "undeclared"),
-            "organized" => Card::of(x.shadow.organized).fact("#card.at_start", x.shadow.organized0, "percent", "").fact("#card.gang_income", x.shadow.earned[0] / x.shadow.earned[1].max(1e-9) - 1.0, "signed", "").fact("#card.gang_crime", x.shadow.turf, "signed", "crime"),
+            "organized" => Card::of(x.shadow.organized).fact("#card.at_start", x.shadow.organized0, "percent", "").fact("#card.gang_income", x.shadow.earned[0] / x.shadow.earned[1].max(1e-9) - 1.0, "signed", "").fact("#card.gang_crime", x.shadow.turf, "signed", "crime").fact("#card.gang_bought", x.shadow.bought, "signed", "policy.anticorruption"),
             "street_value" | "drug_exports" | "drug_imports" => {
                 let v = read()?;
                 let k = match id { "street_value" => "street_value", "drug_exports" => "exports", _ => "imports" };

@@ -190,6 +190,8 @@ pub struct Shadow {
     pub earned: [f64; 2],
     #[serde(default)]
     pub turf: f64,
+    #[serde(default)]
+    pub bought: f64,
 }
 impl Shadow { pub fn street(&self, g: usize, or: f64) -> f64 { self.left.get(g).copied().unwrap_or(or) } }
 
