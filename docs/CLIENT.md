@@ -86,8 +86,8 @@ The tab "population" of the society panel (`ui/panels/society.gd`, texts in `cli
 
 `Majority` (`ui/panels/majority.gd`, the tab `majority` of the cabinet) draws `politics.tenure`: what each partner weighs, how the chamber would vote on the government today, a majority that could do without it, the rules of this constitution, and past votes. A player whose party is out of power sees the same tab from the other side: the weight of the opposition, the motion, talks with other parties, a rally.
 
-## Threats
-The threat column in Foreign affairs opens the card `threat_from/<number of the state>`: what the fear of that state is made of. An ultimatum in the inbox says what the other side wants it for.
+## Threats and trade quarrels
+The threat column in Foreign affairs opens the card `threat_from/<number of the state>`: what the fear of that state is made of. An ultimatum in the inbox says what the other side wants it for. A trade barrier against us is an entry of the inbox with four answers (duties, export controls, talks, nothing) and the reasons for and against.
 
 ## Crisis staff and rollouts
 

@@ -32,6 +32,7 @@ pub fn appeal(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> f64 {
         OfferKind::Contract { good, price, sell, .. } => contract_value(w, me, o.from, *good, *price, !sell),
         OfferKind::Peace { war, terms, reparations } => if w.wars[*war as usize].until.is_none() { sum(&war::verdict(w, *war as usize, me, terms, (reparations * 6.0).min(0.6))) } else { -1.0 },
         OfferKind::CallToArms { war } => if w.wars[*war as usize].until.is_none() { -sum(&war::apart(w, &neighbors(w), *war as usize, me, o.from, "white")) } else { -1.0 },
+        OfferKind::Truce => sum(&crate::reprisal::truce(w, ctx.data, me, o.from)),
         OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::value(w, ctx, me, o),
     }
 }
@@ -51,7 +52,7 @@ impl Brain for Strategist {
         pick(w, ctx, me, options, Purse { capital: c.politics.capital, covert: c.services.points, most: 2 }).into_iter().map(|x| x.0).collect()
     }
 }
-pub fn pressed(w: &World, me: CountryId) -> bool { wars_of(w, me).next().is_some() || w.diplomacy.threats.iter().any(|t| !t.resolved && (t.to == me || t.from == me)) }
+pub fn pressed(w: &World, me: CountryId) -> bool { wars_of(w, me).next().is_some() || w.diplomacy.threats.iter().any(|t| !t.resolved && (t.to == me || t.from == me)) || w.diplomacy.grudges.iter().any(|g| g.grave && g.on == me && g.until.is_none() && g.answer.is_empty()) }
 pub fn effort(c: &Country, capital: f64) -> f64 { 0.35 * capital / (c.politics.capital + 15.0) }
 pub fn worth(c: &Country, o: &Candidate) -> f64 { o.value.iter().map(|(g, v)| c.ai.goals.get(g).copied().unwrap_or(0.4) * v).sum() }
 pub fn pick(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>, purse: Purse) -> Vec<(Command, Candidate)> {
@@ -80,7 +81,7 @@ pub fn pick(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>, purse:
     let mut out: Vec<(Command, Candidate)> = vec![];
     let mut own = 0;
     for (_, cost, o) in scored {
-        let apart = matches!(o.action.as_str(), "economy.arms_order" | "nations.demand");
+        let apart = matches!(o.action.as_str(), "economy.arms_order" | "nations.demand" | "nations.trade_answer");
         if !apart && own >= most { continue; }
         if cost.capital > capital || cost.covert > covert || cost.money > money { continue; }
         if out.iter().any(|x| x.0.action == o.action) { continue; }
