@@ -6,13 +6,14 @@ func title() -> String:
 	return Kit.t("panel.cabinet")
 
 func tabs() -> Array:
-	return ["government", "majority", "reins", "matters", "report", "delivery", "succession", "pillars", "pledges", "assessment"] if Game.sees(Game.me()) else ["government", "majority", "succession", "assessment"]
+	return ["government", "majority", "reins", "matters", "report", "delivery", "offices", "succession", "pillars", "pledges", "assessment"] if Game.sees(Game.me()) else ["government", "majority", "succession", "assessment"]
 
 func fill(t: String) -> void:
 	match t:
 		"government": await _government()
 		"majority": await Majority.fill(self)
 		"delivery": await _delivery()
+		"offices": await _offices()
 		"succession": await _succession()
 		"reins": await Reins.fields(self)
 		"matters": await CallList.fill(self)
@@ -177,6 +178,30 @@ func _delivery() -> void:
 		add(_rollout(r))
 	section(Kit.t("ui.delivery.parts"))
 	add(Cards.attach(Kit.reasons(g.parts.map(func(x: Dictionary) -> Dictionary: return {"text": x.name, "value": x.value}), 2.0), "capacity"))
+
+func _offices() -> void:
+	var g: Variant = await get_data("state.bodies")
+	if g == null:
+		return
+	var rot := func(x: Variant) -> String: return I18n.percent(1.0 - float(x), 0)
+	add(Kit.dim(Kit.t("ui.offices.about"), 15))
+	var tone := Look.score(4.0 * (float(g.clean) - float(g.clean_start)))
+	add(Kit.flow([
+		Kit.stat(Kit.t("ui.offices.corruption"), rot.call(g.clean), tone, "", "corruption"),
+		Kit.stat(Kit.t("ui.offices.graft"), I18n.percent(float(g.graft), 1), Look.TEXT, "", "graft"),
+	], 28))
+	add(Cards.skip(Kit.dim(Kit.t("ui.offices.start", {"n": rot.call(g.clean_start), "to": rot.call(g.clean_ahead)}), 14)))
+	section(Kit.t("ui.offices.bodies"))
+	var rows: Array = []
+	for x in g.desks:
+		var why: Array = x.why.slice(0, 2).map(func(y: Dictionary) -> String: return ("+ " if float(y.value) > 0.0 else "− ") + str(y.text))
+		rows.append([Kit.term(str(x.name), "bribery/" + str(x.id), 15), Kit.number(rot.call(x.honest), Look.score(4.0 * (float(x.honest) - float(x.honest_start))), 15, "bribery/" + str(x.id)), Kit.para("\n".join(why), 14, Look.TEXT_DIM), Kit.dim(Kit.t("ui.offices.checked"), 14) if x.inquiry != null else (Panels.act("state.inquiry", {"body": str(x.id)}, Kit.t("ui.offices.check")) if Game.can_act() else Kit.text(""))])
+	add(Kit.table(["", Kit.t("ui.offices.head.corruption"), Kit.t("ui.offices.head.why"), ""], rows, [1.2, 0.7, 2.0, 1.0], ["", "corruption", "corruption", ""]))
+	section(Kit.t("ui.offices.affairs"))
+	if g.affairs.is_empty():
+		add(Kit.dim(Kit.t("ui.offices.none"), 15))
+	for a in g.affairs:
+		add(Kit.row([Cards.skip(Kit.fixed(Kit.dim(I18n.date(int(a.date)), 14), 110)), Kit.entity(str(a.who), str(a.name), 15), Kit.para(str(a.body), 14, Look.TEXT_DIM), Cards.skip(Kit.text(I18n.money(float(a.amount)), 15)), Kit.text(str(a.end_text), 14, Look.TEXT_DIM)], 10))
 
 func _rollout(r: Dictionary) -> Control:
 	var c := Kit.col(6)

@@ -114,7 +114,7 @@ impl Look<'_> {
             }
             "office_competence" => {
                 let o = Office::parse(item)?;
-                let base = 0.25 + 0.5 * data.countries[c.id.i()].ind("gov_eff");
+                let base = 0.25 + 0.5 * c.able();
                 match government::valid(w, c.id, p.holder(o)) {
                     Some(h) => level(government::competence(w, data, c.id, o)).part(&format!("@{}", EntityRef::Person(h)), w.person(h).ability(o) * 0.65, &EntityRef::Person(h).to_string()).part("#card.office_staff", base * 0.35, "capacity"),
                     None => level(base).part("#card.office_staff", base, "capacity"),

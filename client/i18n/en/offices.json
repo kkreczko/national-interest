@@ -1,0 +1,14 @@
+{
+ "tab.offices": "State bodies",
+ "ui.offices.about": "The condition of each part of the state: how corrupt it is and what is changing that.",
+ "ui.offices.corruption": "Corruption",
+ "ui.offices.graft": "Money lost (GDP)",
+ "ui.offices.start": "At the start of the game corruption stood at {n}. With present policy it is heading for {to}.",
+ "ui.offices.bodies": "Bodies",
+ "ui.offices.head.corruption": "Corruption",
+ "ui.offices.head.why": "What changes it (+ helps, − harms)",
+ "ui.offices.check": "Order an inquiry",
+ "ui.offices.checked": "inquiry under way",
+ "ui.offices.affairs": "Affairs brought to light",
+ "ui.offices.none": "No affair has come to light in this game yet."
+}

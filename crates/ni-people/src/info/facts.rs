@@ -29,7 +29,7 @@ pub fn literacy(w: &World, c: CountryId) -> f64 {
 pub fn banned(w: &World, c: CountryId) -> f64 {
     w.country(c).measures.iter().filter(|m| m.until.is_none_or(|u| u > w.date)).filter_map(|m| if let LawOp::Ban { subject, on: true, enforcement, .. } = &m.op { (subject == "social_media").then_some(0.3 + 0.7 * enforcement) } else { None }).fold(0.0, f64::max)
 }
-fn corrupt(w: &World, d: &GameData, c: CountryId) -> f64 { clamp01(1.0 - 0.6 * d.countries[c.i()].ind("corruption") - 0.4 * policy(w, d, c, "anticorruption") + w.country(c).institutions.effect("corruption")) }
+fn corrupt(w: &World, c: CountryId) -> f64 { clamp01(1.0 - (0.6 + 0.4 * USUAL) * w.country(c).clean() + w.country(c).institutions.effect("corruption")) }
 
 pub fn all(w: &World, d: &GameData) -> Vec<Here> {
     let people = by_country(w);
@@ -94,7 +94,7 @@ fn here(w: &World, d: &GameData, c: CountryId, people: &[PersonId], mass: &[f64]
     set("boom", up(m.growth, 0.022, 0.065) * (1.0 - up(m.inflation, 0.04, 0.12)) * (1.0 - up(m.unemployment, 0.07, 0.16)));
     set("inequality", up(m.gini, 0.33, 0.58));
     set("crime", up(co.society.crime, 0.32, 0.8));
-    let rot = corrupt(w, d, c);
+    let rot = corrupt(w, c);
     set("corruption", up(rot, 0.4, 0.95));
     set("scandal", co.services.pressure.scandal);
     set("fraud", co.politics.elections.iter().rev().take(2).map(|e| up(e.fraud, 0.005, 0.09) * (1.0 - now.months_since(e.date).max(0) as f64 / 30.0).max(0.0)).fold(0.0, f64::max));

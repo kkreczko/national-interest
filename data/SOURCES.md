@@ -154,6 +154,8 @@ A script marked *reproduces* was run on 27.12.2026 from the raw files in a separ
 | `data/politics/institutions.json`, `data/politics/matters.json` | writing | institutions and matters of law that a bill can touch, the words by which they are recognised, and what they do: sizes chosen by hand | made for the game |
 | `data/politics/crises.json` | writing | thirteen scripts for the crisis staff with odds and effects chosen by hand | made for the game |
 | `data/politics/names.json` | writing | parts from which names of new parties are put together, and names that are refused | made for the game |
+| `data/state/desks.json` | data | `tools/build_state.py` (reproduces): how the bodies of a state differ in corruption, from the Enterprise Surveys, and people in public administration, from the Worldwide Bureaucracy Indicators; `filled` lists the gaps. See "Corruption and the civil service" below | World Bank, CC BY 4.0 |
+| `data/state/rules.json` | estimate | the numbers of the mechanism of corruption and the civil service, each marked under `sources` | made for the game |
 | `data/society/culture.json` | estimate | `tools/gen_culture.py` (reproduces): views of 59 societies on four axes, by judgement; no survey was used | made for the game |
 | `data/society/faith.json`, `data/society/generations.json` | estimate | religious make-up, practice and tension; what generations lived through: from general knowledge, not compared with censuses or surveys | made for the game |
 | `data/society/health.json` | data | `tools/build_health.py` (reproduces). 23 World Bank series and the food balance of FAO through Our World in Data; `filled` lists the gaps filled from states of like income. The raw files were downloaded by hand, there is no script for it | CC BY 4.0 by the label of the World Bank |
@@ -268,6 +270,17 @@ The `estimated` field of every state lists the indicators that do not come strai
 - Large lakes (among others the Great Lakes, Baikal, Ladoga) have the value 0 in the region raster.
 - In `network.json` edges can have `status` (`closed`, `offline`, `construction`, `restricted`, `reduced`, `disrupted`), `design` (design capacity of an idle pipeline) and `capacity_now` (Hormuz: capacity in December 2026, when `capacity` is the normal level).
 - `occupied_by` in `regions.json`: Crimea, the Donetsk and Luhansk oblasts. The occupied parts of the Zaporizhzhia and Kherson oblasts are not separated out.
+
+## Corruption and the civil service (read on 28.12.2026)
+
+| Source | Address | Licence | Used for |
+|---|---|---|---|
+| World Bank, Worldwide Governance Indicators 1996-2024 (source 3) | https://api.worldbank.org/v2/sources/3 | CC BY 4.0 in the metadata of the series | how fast control of corruption and government effectiveness move, fits of `press`, `courts` and `pay`; the scale of the bodies |
+| World Bank, Enterprise Surveys (source 13): IC.FRM.CORR.CORR1, 2, 8, 9, CRIME9 | https://api.worldbank.org/v2/sources/13 | CC BY 4.0 in the metadata of the series | `tax`, `tenders`, `regions`, `customs`, `courts` in `data/state/desks.json` |
+| World Bank, Worldwide Bureaucracy Indicators (source 64): public employment, its part in administration, wage premium | https://datacatalog.worldbank.org/search/dataset/0038132 | CC BY 4.0 in the data catalogue (read through a search summary, the catalogue refused the direct request) | `staff` in `data/state/desks.json`, yardstick of pay |
+| Bosio, Djankov, How large is public procurement? World Bank 2020 | https://blogs.worldbank.org/developmenttalk/how-large-public-procurement | cited, read through a search summary | public contracts about 12% of world output |
+| Van Rijckeghem, Weder, Journal of Development Economics 2001 | https://ideas.repec.org/a/eee/deveco/v65y2001i2p307-331.html | cited, abstract only | pay lowers corruption, but a very large rise would be needed to end it by pay alone |
+| Brunetti, Weder, Journal of Public Economics 2003 | https://ideas.repec.org/a/eee/pubeco/v87y2003i7-8p1801-1824.html | cited, abstract only | a freer press goes with less corruption; no size was read |
 
 ## Prisons, sentences and amnesties (read on 26.12.2026)
 

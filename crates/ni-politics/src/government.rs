@@ -248,13 +248,13 @@ pub fn faith(p: &Person, boss: Option<PersonId>, c: CountryId) -> f64 {
     let love = boss.map_or(p.opinion_of(EntityRef::Country(c)), |b| p.opinion_of(EntityRef::Person(b)) + 0.5 * p.opinion_of(EntityRef::Country(c)));
     (0.6 * p.traits.loyalty + 0.2 + 0.35 * love - 0.15 * p.traits.ambition).clamp(0.0, 1.0)
 }
-fn office_base(data: &GameData, c: CountryId) -> f64 { 0.25 + 0.5 * data.countries[c.i()].ind("gov_eff") }
-pub fn shown_competence(w: &World, data: &GameData, v: Viewer, c: CountryId, o: Office) -> f64 {
-    let base = office_base(data, c);
+fn office_base(w: &World, c: CountryId) -> f64 { 0.25 + 0.5 * w.country(c).able() }
+pub fn shown_competence(w: &World, _: &GameData, v: Viewer, c: CountryId, o: Office) -> f64 {
+    let base = office_base(w, c);
     valid(w, c, w.country(c).politics.holder(o)).map_or(base, |p| w.shown_ability(v, p, o) * 0.65 + base * 0.35)
 }
-pub fn competence(w: &World, data: &GameData, c: CountryId, o: Office) -> f64 {
-    let base = office_base(data, c);
+pub fn competence(w: &World, _: &GameData, c: CountryId, o: Office) -> f64 {
+    let base = office_base(w, c);
     valid(w, c, w.country(c).politics.holder(o)).map_or(base, |p| w.person(p).ability(o) * 0.65 + base * 0.35)
 }
 pub fn cabinet_competence(w: &World, data: &GameData, c: CountryId) -> f64 { Office::CABINET.iter().map(|o| competence(w, data, c, *o)).sum::<f64>() / Office::CABINET.len() as f64 }

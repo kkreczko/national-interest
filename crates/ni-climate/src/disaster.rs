@@ -187,11 +187,11 @@ const RISKY: [(&str, f64, f64); 13] = [("coal_mining", 1.0, 0.0), ("oil_refining
 pub fn industry(w: &mut World, ctx: &Ctx, now: Date) {
     let d = ctx.data;
     let risky: Vec<(IndustryId, f64, f64)> = RISKY.iter().filter_map(|x| Some((d.find_industry(x.0)?, x.1, x.2))).collect();
-    let (rules, graft, green) = (d.policy("business_regulation"), d.policy("anticorruption"), d.policy("environment_regulation"));
+    let (rules, green) = (d.policy("business_regulation"), d.policy("environment_regulation"));
     let mut fresh = vec![];
     for c in w.country_ids() {
         let co = w.country(c);
-        let lax = (1.55 - 0.7 * co.policy(rules) - 0.25 * co.policy(graft) - 0.25 * co.policy(green)).max(0.25) * (1.8 - 1.4 * dev(co, d, &w.climate.care[c.i()]));
+        let lax = (1.55 - 0.7 * co.policy(rules) - 0.25 * co.honesty() - 0.25 * co.policy(green)).max(0.25) * (1.8 - 1.4 * dev(co, d, &w.climate.care[c.i()]));
         let mut load = vec![0.0; co.regions.len()];
         for p in &co.econ.plants { if let Some(k) = risky.iter().find(|k| k.0 == p.industry) { load[p.region as usize] += k.1 * (p.workers.max(0.0) / 30.0).powf(0.6).min(6.0) * (0.4 + p.utilization * p.utilization) * lax; } }
         for (n, l) in load.into_iter().enumerate() {

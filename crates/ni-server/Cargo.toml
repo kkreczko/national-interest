@@ -21,6 +21,7 @@ ni-military.workspace = true
 ni-conflict.workspace = true
 ni-cabinet.workspace = true
 ni-tech.workspace = true
+ni-state.workspace = true
 ni-god.workspace = true
 ni-llm.workspace = true
 serde.workspace = true

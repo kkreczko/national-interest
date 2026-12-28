@@ -303,6 +303,13 @@ Actions: `politics.expedite {law, on}` (three at a time at most), `envoy {law, p
 
 Actions: `politics.anoint {person}`, `testament {person}`, `build_base {budget}`, `back_rival {person}`, `people.health_statement {open}` (the truth or a denial), `people.leader_leave {months}`.
 
+## Bodies of the state (`state.*`, `crates/ni-state`)
+
+`state.bodies {country?}`: `clean`, `clean_start`, `clean_year_ago`, `clean_ahead` (where present policy leads), `graft` (share of output lost a year), `fair` and `fair_start` (rule of law), `bite` (memory of verdicts), `desks[{id, name, honest, honest_start, taken, inquiry, why[{id, text, value}]}]`, `affairs[{date, desk, body, who, name, amount, by, end, end_text}]` (the last twelve). `honest` and `clean` are 1 for clean; `why` is given only to the state itself.
+Actions: `state.inquiry {body: tax|customs|police|courts|ministries|regions|tenders}`.
+Events: `state.affair {who, country, body, amount, by}`, `state.inquiry {country, body}`. The inquiry into a person goes on through `people.interest_charged`, `people.interest_jailed`, `people.interest_fined`, `people.interest_acquitted`.
+Cards: `corruption`, `bribery/<body>`, `graft`.
+
 ## The cabinet runs the state (`cabinet.*`)
 
 For a state led by a human, every field of government has a holder and a setting. Fields and holders: `finance, economy, energy, bank, foreign, defence, staff, interior, justice, health, education, services, chamber` (`ni_core::model::FIELDS`). Settings: `mine` (nothing happens unless the player does it), `ask` (the holder runs the routine and brings large, risky or irreversible matters to the leader), `run` (the holder runs it; only matters of the highest weight are brought).

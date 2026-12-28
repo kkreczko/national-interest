@@ -1800,5 +1800,22 @@
 0.0
 ],
 "basis": "law"
+},
+{
+"id": "open_tenders",
+"name_pl": "otwarte przetargi",
+"name_en": "open tenders",
+"domain": "system",
+"unit": "level",
+"min": 0.0,
+"max": 1.0,
+"default": 0.45,
+"axes": [
+0.1,
+0.0,
+-0.15,
+0.0
+],
+"basis": "law"
 }
 ]

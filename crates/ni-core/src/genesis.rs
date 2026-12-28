@@ -64,7 +64,8 @@ fn policies(data: &GameData, d: &CountryDef, extra: Option<&serde_json::Value>) 
     for (k, a, b) in [("state_media", 0.95, 0.1), ("propaganda", 0.8, 0.05), ("surveillance", 0.85, 0.2), ("internet_control", 0.8, 0.03), ("party_restrictions", 0.95, 0.02), ("police_powers", 0.9, 0.35), ("executive_power", 0.95, 0.4)] { set(k, a + (b - a) * free); }
     set("judicial_independence", i("rule_of_law"));
     set("cb_independence", 0.15 + 0.8 * i("reg_quality"));
-    set("anticorruption", i("corruption") * 0.9);
+    set("anticorruption", i("corruption") * USUAL);
+    set("open_tenders", 0.1 + 0.75 * i("corruption"));
     set("business_regulation", 0.75 - 0.4 * i("reg_quality"));
     set("audit_large", 0.15 + 0.35 * i("gov_eff"));
     set("platform_rules", 0.05 + if d.blocs.iter().any(|b| b == "EU") { 0.4 } else { 0.25 * i("reg_quality") });
@@ -103,7 +104,7 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
             },
             services: Services { intel: vec![0.0; nc], ..Default::default() },
             military: Military { personnel: d.ind("mil_personnel"), ..Default::default() }, forces: Forces::default(), tech: Tech::default(),
-            media: vec![], ai: AiState::default(), history: BTreeMap::new(), explain: Explain::default(), market: Floor::default(),
+            media: vec![], ai: AiState::default(), history: BTreeMap::new(), explain: Explain::default(), market: Floor::default(), bureaus: Bureaus::seed(data, d),
         }
     }).collect();
     let mut region_loc = vec![(CountryId(0), 0); data.regions.len()];

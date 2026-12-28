@@ -481,7 +481,7 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
 
 pub fn score(st: &Stat, c: &Country) -> f64 {
     let p = |k: usize| c.policies[k];
-    let (anti, regulation, cyber, engineering) = (p(st.p.anticorruption), p(st.p.business_regulation), p(st.p.cyber_defense), p(st.p.engineering_focus));
+    let (anti, regulation, cyber, engineering) = (c.honesty(), p(st.p.business_regulation), p(st.p.cyber_defense), p(st.p.engineering_focus));
     let research = p(st.p.spend_research) + p(st.p.subsidy_hightech) * 0.5;
     let open = p(st.p.foreign_ownership);
     let nr = c.regions.len().max(1) as f64;

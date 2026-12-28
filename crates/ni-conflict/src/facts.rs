@@ -52,7 +52,7 @@ fn one(w: &World, d: &GameData, near: &[BTreeSet<CountryId>], c: &Country, hit: 
     let now = heat(c, near_now);
     let was = w.conflict.origin.get(&c.id).copied().unwrap_or(now);
     let n = c.population().max(1e-9);
-    let cap = 0.45 * i("gov_eff") + 0.2 * i("stability") + 0.2 * i("rule_of_law") + 0.15 * i("corruption") + 0.3 * (now[0] - was[0]) + 0.15 * (now[1] - was[1]);
+    let cap = 0.45 * c.able() + 0.2 * i("stability") + 0.2 * c.fair() + 0.15 * c.clean() + 0.3 * (now[0] - was[0]) + 0.15 * (now[1] - was[1]);
     let rich = i("gdp_pc_ppp").max(300.0) * (now[5] / was[5].max(1e-12)).clamp(0.2, 5.0);
     let shocks: Vec<(&'static str, f64)> = vec![
         ("why.conflict.radical", 2.0 * (now[2] - was[2])), ("why.conflict.unrest", 1.2 * (now[3] - was[3])), ("why.conflict.anger", 2.0 * (now[4] - was[4])),

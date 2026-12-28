@@ -184,6 +184,16 @@ Created by `tools/build_climate.py`. `regions.json`: one entry per region, in th
 
 Flood, fire and drought risk is not in the file, because it follows from the model: `ni-climate` computes 120 years of weather at the start and takes the norms of soil and rivers and the thresholds from them. `patterns.json`: 48 shared patterns of temperature and precipitation (EOF, values ×100), the monthly memory of each of them and the memory of the local residual. The patterns explain 79% of the variability of temperature and 60% of precipitation.
 
+## `data/state/`
+
+### `desks.json`
+Built by `python3 -I tools/build_state.py [directory with the raw files]`; missing raw files are downloaded. `states.<ISO>` holds the columns named in `fields`: how much more honest than the state's index of control of corruption the `tax` office, `customs`, `regions` (building permits), `tenders` and `courts` are, on the scale of the index, and `staff`, people in public administration per 1000 inhabitants.
+- The first five compare the answers of firms in the Enterprise Surveys with the line fitted over all surveys (`fits`), shrink the difference by how well one survey foretells the next (`repeat`: 0.59 for the tax office, 0.20 for customs) and centre it for each state. States without a survey have zeros and are listed in `filled`.
+- `staff` = share of public employment x its part in public administration x people at work, from the Worldwide Bureaucracy Indicators. A missing public share is read from the line on government effectiveness, a missing part is the median 0.32; `filled.staff` lists 128 states.
+
+### `rules.json`
+Every number that is a choice in the bodies of the state, read by `bureau_rules` in `ni-core/src/model/bureaus.rs`, marked under `sources`. The outcome depends most on `press`, `courts`, `caught`, `open`, `pace`, `custom` and `keep`.
+
 ## `data/society/`
 
 ### `faith.json`

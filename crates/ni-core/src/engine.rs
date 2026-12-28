@@ -311,6 +311,7 @@ impl Engine {
         if s.world.countries.len() != data.countries.len() || s.world.region_loc.len() != data.regions.len() { return Err("the save was made with a different version of the world data".into()); }
         s.world.ties.reindex();
         for c in &mut s.world.countries {
+            if !c.bureaus.ready { c.bureaus = Bureaus::seed(&data, &data.countries[c.id.i()]); }
             for p in data.policies.iter().skip(c.policies.len()) {
                 c.policies.push(p.default);
                 c.econ.x.policy_prev.push(p.default);

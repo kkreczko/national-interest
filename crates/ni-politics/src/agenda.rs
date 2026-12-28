@@ -11,7 +11,7 @@ fn remedies(issue: &str) -> &'static [(&'static str, f64)] {
         "schools" => &[("spend_education", 0.15), ("tuition_fees", -0.15)],
         "crime" => &[("spend_police", 0.2), ("sentencing", 0.2), ("organized_crime_focus", 0.25), ("police_powers", 0.15)],
         "housing" => &[("spend_housing", 0.45)],
-        "corruption" => &[("anticorruption", 0.2), ("lobbying_transparency", 0.25)],
+        "corruption" => &[("anticorruption", 0.2), ("open_tenders", 0.2), ("lobbying_transparency", 0.25)],
         "migration" => &[("border_control", 0.2), ("immigration", -0.2), ("integration_programs", 0.2)],
         "freedom" => &[("press_freedom", 0.15), ("assembly_rights", 0.15)],
         "war" => &[("spend_military", 0.3)],

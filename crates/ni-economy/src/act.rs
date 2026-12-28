@@ -173,7 +173,7 @@ pub fn bank_need(st: &Stat, c: &Country) -> f64 { (c.policies[st.p.bank_capital]
 fn bank_hole(st: &Stat, c: &Country) -> f64 { (1.05 * bank_need(st, c) - c.econ.ledger.balance(c.econ.bank)).max(0.0) }
 
 fn effort(share: f64) -> f64 { (1.0 + 3.0 * (share / 0.005).max(0.0).sqrt()).min(14.0) }
-fn graft(st: &Stat, c: &Country) -> f64 { 0.04 + 0.14 * (1.0 - c.econ.x.tax_wage).clamp(0.0, 1.0) * (1.2 - c.policies[st.p.anticorruption]) }
+fn graft(c: &Country) -> f64 { 0.04 + 0.14 * (1.0 - c.econ.x.tax_wage).clamp(0.0, 1.0) * (1.2 - c.honesty()) }
 pub fn value(f: &Firm) -> f64 { (f.share_price * f.shares).max(0.0) }
 fn state_share(c: &Country, f: &Firm) -> f64 { f.owners.iter().filter(|o| o.0 == EntityRef::Country(c.id)).map(|o| o.1).sum::<f64>().min(1.0) }
 
@@ -217,7 +217,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             let cost: f64 = all.iter().map(|q| q.cost).sum();
             let monthly: f64 = all.iter().map(|q| q.cost / q.months as f64).sum();
             let q = all.iter().max_by(|a, b| a.cost.total_cmp(&b.cost)).ok_or("there is nowhere to build")?;
-            p.cost = Cost { capital: effort(cost / y * 0.3), money: cost * (1.0 + graft(st, c)), covert: 0.0 };
+            p.cost = Cost { capital: effort(cost / y * 0.3), money: cost * (1.0 + graft(c)), covert: 0.0 };
             p.effects.insert("cost".into(), cost);
             p.effects.insert("months".into(), all.iter().map(|q| q.months).max().unwrap_or(0) as f64);
             p.effects.insert("monthly".into(), monthly);
@@ -594,7 +594,7 @@ pub fn projects(st: &Stat, w: &mut World, ctx: &Ctx) {
         let part = (crate::fiscal::paid(&c.econ.x) * worst).clamp(0.0, 1.0);
         for (g, a) in &list { c.econ.x.program_goods[*g] += monthly * a / sum; }
         let gov = c.econ.gov;
-        let cut = monthly * graft(st, c) * part;
+        let cut = monthly * graft(c) * part;
         let builder = j.contractor.filter(|f| f.country() == j.owner);
         if let Some(f) = builder { let fi = &mut c.firms[f.idx()]; let q = c.econ.ledger.pay(gov, fi.acc, cut, Flow::GovInvestment); if let Some(l) = fi.profit_hist.last_mut() { *l += q as f32; } }
         let p = &mut w.network.projects[n];
@@ -744,7 +744,7 @@ pub fn candidates(st: &Stat, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candida
     let busy = w.network.projects.iter().filter(|j| j.owner == me && !j.done && !j.cancelled).count();
     let free: Vec<&Region> = c.regions.iter().filter(|r| r.occupied_by.is_none()).collect();
     if calm && busy < 3 && !free.is_empty() {
-        let budget = 0.0032 * y / (1.0 + graft(st, c));
+        let budget = 0.0032 * y / (1.0 + graft(c));
         let mut offer = |id: &str, r: RegionId, to: Option<RegionId>, ind: Option<IndustryId>, key: &str, v: &[(&str, f64)]| {
             let Ok(p) = plan(st, d, w, me, id, r, to, ind, None) else { return };
             let (lo, _, std, _) = limits(id);
