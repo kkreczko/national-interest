@@ -239,7 +239,7 @@ A world snapshot (postcard + zstd) and the command journal from the start. The e
 - Modules developed in parallel change only their own crate, their file in `ni-core/src/model/` and their translation file. A change to a shared contract must be written down in this file.
 
 ## 9. Contracts between modules
-A module **writes** only its own fields and reads the rest. Exceptions are listed. Order of systems: economy, society, politics, people, nations, climate. `init` runs in the same order, so a module can rely on what earlier ones filled in.
+A module **writes** only its own fields and reads the rest. Exceptions are listed. Order of systems: economy, society, politics, people, nations, climate. `init` runs in the same order, so a module can rely on what earlier ones filled in. A figure that `month` works out and a panel shows must also be given by `opening` (see "The opening figures" in `PROTOCOL.md`), or the panel opens with a nought.
 
 | Module | Writes |
 |---|---|

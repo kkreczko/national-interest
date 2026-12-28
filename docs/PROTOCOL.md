@@ -853,3 +853,12 @@ Actions (domain `finance`): `market.order {firm, side: buy|sell, share, limit?, 
 Laws: bans `short_selling` and `insider_trading` (the second is in force everywhere until a law lifts it), the levy `transactions`, the policies `capital_gains_tax`, `foreign_ownership`, `capital_controls`.
 
 Events: `market.ipo, issue, takeover, hostile_takeover, crash, boom, margin, close, reopen, short_ban, short_free, support, bank_buys, support_sells, golden, golden_end, float, floated, state_buys, state_sells`. Powers of an observer: `god.crash`, `god.mania` move the expectations and holdings of investors; the price follows in the auction.
+
+### The opening figures
+
+Before the first turn no month has been played, yet a panel has to show how the state stands. `Engine::open()` runs once when a game that has not moved yet is put on the table (`Shared::install`), and again after a command of the player or of the editor given before the first turn. It copies the world, asks every system for `opening(world, ctx)` on the copy and keeps the copy in `World.opening` (not saved, not part of the fingerprint, dropped by the first step). The game itself is not touched, so its random numbers and its months stay the same.
+
+- `System::opening` applies the month's own rules to the opening state and gives levels and the flow of a month at that state. It must not decide, fight, pay or build: whatever it changes besides the figures is lost with the copy.
+- A query reads such a figure through `World::late()`, which is the copy before the first turn and the world itself afterwards. Everything else is read from the world as before.
+- A figure that cannot exist before a month has passed (a change since last month, the turnover of an exchange, vacancies) is `null` in the answer until then, never 0. A card says it with `Card::soon` or `Card::words(FIRST_MONTH)`; the client with `Kit.known(value, format)`, whose words are `ui.first_month`.
+- `ni-server/tests/opening.rs` asks every query the client asks, for Poland, Ukraine and Sweden, before the first turn and after the first month. A field that is empty at first and filled later fails the test unless it stands in `LATER` under its reason.
