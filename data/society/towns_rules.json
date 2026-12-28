@@ -1,0 +1,45 @@
+{
+"usual": [0.018, -0.006],
+"own_years": 8.0,
+"own_bound": 0.1,
+"wage": 0.004,
+"wage_years": 10.0,
+"jobs": 0.028,
+"hunger": 0.05,
+"damage": 0.05,
+"homes": 0.02,
+"push_bound": 0.032,
+"move_most": 0.02,
+"lean": [-0.15, -0.15, -0.1, 0.1, 0.25, 0.25, 0.2, 0.1, 0.0, 0.0, -0.05, -0.05, -0.15, -0.15, -0.2, -0.2, -0.25],
+"country_births": 0.12,
+"slum_fall": [0.0191, 0.33],
+"slum_money": 2.0,
+"slum_homes": 0.5,
+"slum_ill": 0.6,
+"slum_plague": 0.4,
+"slum_world": 0.14,
+"slum_crime": 0.15,
+"town_crime": 0.05,
+"slum_mood": 0.25,
+"sources": {
+  "read": {},
+  "second_hand": {
+    "slum_world": "UN-Habitat: about 1.1 billion people in slums among 7.8 billion in 2020"
+  },
+  "fitted": {
+    "usual": "yearly change of the logit of the town share: constant and level; fifteen years ahead from 1975, 1980 and 1985, 196 states of World Urbanization Prospects 2025; 2000 to 2023 then misses by 5.8 points; tools/fit_towns.py",
+    "own_years": "the same fit: years in which the distance of a state's own pace to the usual one falls to a third",
+    "slum_fall": "yearly fall of the logarithm of the slum share, constant and part of the growth of income, 82 states, 2000 to 2020; explains only 4% of the differences; tools/fit_towns.py",
+    "wage,jobs": "819 pairs of years 1995 to 2024: neither the gap between output per worker in the fields and outside nor unemployment moves the pace of towns measurably; these are the largest effects the record allows with 95% confidence; tools/fit_towns.py",
+    "push_bound": "two deviations of what the pace leaves unexplained; tools/fit_towns.py"
+  },
+  "physical": {},
+  "estimate": {
+    "wage_years": "", "hunger": "", "damage": "", "homes": "", "own_bound": "", "move_most": "",
+    "lean": "town share by age against the whole, in logits: young adults more, children and the old less",
+    "country_births": "surplus of births per woman in the country for each child above one",
+    "slum_money": "", "slum_homes": "part of newcomers without a dwelling when prices of homes are above their level", "slum_ill": "surplus of deaths of infections in slums", "slum_plague": "surplus of contacts in slums",
+    "slum_crime": "", "town_crime": "", "slum_mood": ""
+  }
+}
+}
