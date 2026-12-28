@@ -1,8 +1,8 @@
 class_name TabRow
 extends Container
 
-const GAP := {"a": 16.0, "b": 2.0, "c": 0.0}
-const TALL := {"a": 34.0, "b": 36.0, "c": 38.0}
+const GAP := {"a": 16.0, "b": 2.0, "c": 0.0, "d": 6.0}
+const TALL := {"a": 34.0, "b": 36.0, "c": 38.0, "d": 38.0}
 var _tabs: Array[Button] = []
 var _names: Array = []
 var _more := MenuButton.new()
@@ -49,7 +49,7 @@ func _dress(b: Button) -> void:
 	var c := Look.look == "c"
 	var dark := Look.look == "b"
 	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_override("font", Look.condensed_bold if dark else Look.ui_medium if c else Look.ui)
+	b.add_theme_font_override("font", Look.condensed_bold if dark else Look.ui_medium if c or Look.look == "d" else Look.ui)
 	b.add_theme_font_size_override("font_size", Look.scale("tab", 18))
 	var side := 0.0 if Look.look == "a" else 10.0
 	for st in ["normal", "hover", "pressed", "hover_pressed"]:
@@ -62,7 +62,7 @@ func _dress(b: Button) -> void:
 		elif on and dark:
 			s.bg_color = Look.NIGHT_RULE
 		elif on:
-			s.border_color = Look.TAB
+			s.border_color = Look.TEXT if Look.look == "d" else Look.TAB
 			s.border_width_bottom = 4
 		elif st == "hover" and Look.look != "a":
 			s.bg_color = Look.CARD
