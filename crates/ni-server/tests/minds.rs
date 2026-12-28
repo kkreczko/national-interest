@@ -858,7 +858,8 @@ fn a_month_waits_for_answers_as_the_player_says() {
     let n = |v: &Value, k: &str| v[k].as_u64().unwrap();
     let whole = last();
     println!("waiting for all: {whole}");
-    assert!(n(&whole, "asked") > 3 && n(&whole, "missed") == 0 && n(&whole, "model") + n(&whole, "other") == n(&whole, "asked"));
+    assert!(n(&whole, "ready") > 3 && n(&whole, "missed") == 0 && n(&whole, "model") + n(&whole, "other") == n(&whole, "ready"));
+    assert!(n(&whole, "sent") >= n(&whole, "ready") && n(&whole, "unused") == 0);
     let t = Instant::now();
     while s.waiting() > 0 { assert!(t.elapsed() < Duration::from_secs(60)); std::thread::sleep(Duration::from_millis(20)); }
     hold.store(true, Ordering::SeqCst);
@@ -875,12 +876,13 @@ fn a_month_waits_for_answers_as_the_player_says() {
     assert!(told[0] > 0 && told.last() == Some(&0), "{told:?}");
     let cut = last();
     println!("cut short: {cut}");
-    assert!(n(&cut, "missed") > 0 && n(&cut, "missed") + n(&cut, "model") + n(&cut, "other") == n(&cut, "asked"));
+    assert!(n(&cut, "missed") > 0 && n(&cut, "missed") + n(&cut, "model") + n(&cut, "other") == n(&cut, "ready"));
+    assert!(n(&cut, "sent") <= 64 && n(&cut, "sent") < n(&cut, "ready") + n(&whole, "ready"));
     hold.store(false, Ordering::SeqCst);
     turn(&s);
     let after = last();
     println!("a month later: {after}");
-    assert!(n(&after, "missed") == 0 && n(&after, "late") + n(&after, "dropped") > 0);
+    assert!(n(&after, "missed") == 0 && n(&after, "late") + n(&after, "unused") > 0);
     std::fs::remove_dir_all(&dir).ok();
 }
 
