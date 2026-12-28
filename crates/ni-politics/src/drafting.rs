@@ -23,10 +23,12 @@ pub fn schema(data: &GameData, decisions: &[String]) -> Value {
     let link = |k: &str| json!({"$ref": format!("#/$defs/{k}")});
     let (n, i, s, b) = (json!({"type": "number"}), json!({"type": "integer"}), json!({"type": "string"}), json!({"type": "boolean"}));
     let quote = json!({"type": "string", "description": "the words of the law this change comes from, copied"});
+    let names = json!({"type": "string", "description": "the word or words of the text, copied, that name the very thing this change sets: the tax, benefit, group, trade, product, office or person"});
     let op = |id: &str, fields: Vec<(&str, Value)>| {
         let mut props = serde_json::Map::new();
         props.insert("op".into(), json!({"type": "string", "enum": [id]}));
         props.insert("quote".into(), quote.clone());
+        props.insert("names".into(), names.clone());
         for (k, v) in fields { props.insert(k.into(), v); }
         let need: Vec<String> = props.keys().cloned().collect();
         json!({"type": "object", "properties": props, "required": need, "additionalProperties": false})

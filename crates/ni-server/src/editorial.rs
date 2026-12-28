@@ -79,7 +79,9 @@ fn material(e: &Engine, c: CountryId, lang: &str, a: &Value) -> Value {
     let cause = event.and_then(|x| x.cause).and_then(|x| w.causes.get(x.i())).filter(|x| !x.secret).map(|x| w.render(d, lang, &x.key, &x.args));
     let outlet = a["media"].as_str().and_then(|m| match m.parse::<EntityRef>() { Ok(EntityRef::Media(x, i)) => w.countries.get(x.i())?.media.get(i as usize), _ => None });
     let tone = match outlet { Some(m) if m.quality < 0.4 => "tabloid", Some(m) if m.quality > 0.7 => "serious", _ => "ordinary" };
-    json!({"outlet": a["outlet"], "stance_to_the_government": a["slant"], "kind_of_paper": tone, "owned_by_the_state": outlet.is_some_and(|m| m.owner == Some(EntityRef::Country(c))), "section": a["section"], "title": a["title"], "facts": sentences(a["body"].as_str().unwrap_or_default()), "behind_it": cause, "people_and_firms": a["who"].as_array().into_iter().flatten().map(|x| format!("{} – {}", x["name"].as_str().unwrap_or_default(), x["line"].as_str().unwrap_or_default())).collect::<Vec<_>>()})
+    let mut beside = event.map_or(json!({}), |x| crate::affairs::beside(e, c, lang, &x.key));
+    if lang == "pl" { comma(&mut beside); }
+    json!({"figures_of_the_matter": beside, "outlet": a["outlet"], "stance_to_the_government": a["slant"], "kind_of_paper": tone, "owned_by_the_state": outlet.is_some_and(|m| m.owner == Some(EntityRef::Country(c))), "section": a["section"], "title": a["title"], "facts": sentences(a["body"].as_str().unwrap_or_default()), "behind_it": cause, "people_and_firms": a["who"].as_array().into_iter().flatten().map(|x| format!("{} – {}", x["name"].as_str().unwrap_or_default(), x["line"].as_str().unwrap_or_default())).collect::<Vec<_>>()})
 }
 fn backdrop(e: &Engine, c: CountryId, lang: &str) -> Value {
     let (w, d) = (&e.world, &e.data);
@@ -88,14 +90,15 @@ fn backdrop(e: &Engine, c: CountryId, lang: &str) -> Value {
     let all = crate::dialogue::figures(e, c, |v: f64| format!("{:.0} {code}", v * co.currency.per_usd));
     let mut out = json!({"country": w.name(d, EntityRef::Country(c), lang), "capital": co.regions.iter().find(|r| r.id == co.capital).map(|r| w.name(d, EntityRef::Region(r.id), lang)), "leader": w.people.get(co.politics.leader().i()).map(|p| p.called(lang)),
         "ruling_parties": co.politics.government.coalition.iter().map(|i| w.name(d, EntityRef::Party(c, *i), lang)).collect::<Vec<_>>(),
-        "months_to_election": co.politics.next_election.map(|q| q.months_since(w.date)), "what_people_worry_about": co.society.issues.iter().take(3).map(|i| d.text(lang, &i.0)).collect::<Vec<_>>()});
+        "government": ni_politics::briefing(w, d, lang, c), "months_to_election": co.politics.next_election.map(|q| q.months_since(w.date)), "what_people_worry_about": co.society.issues.iter().take(3).map(|i| d.text(lang, &i.0)).collect::<Vec<_>>()});
     for k in ["support_for_the_government", "inflation", "unemployment", "growth_a_year", "pay_after_prices"] { out[k] = all[k].clone(); }
     if lang == "pl" { comma(&mut out); }
     out
 }
 fn comma(v: &mut Value) {
     match v {
-        Value::String(s) if s.ends_with('%') => *s = s.replace('.', ","),
+        Value::String(s) if s.starts_with(|c: char| c.is_ascii_digit() || c == '-') => *s = s.replace('.', ","),
+        Value::Array(a) => a.iter_mut().for_each(comma),
         Value::Object(o) => o.values_mut().for_each(comma),
         _ => {}
     }

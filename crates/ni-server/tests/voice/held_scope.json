@@ -1,0 +1,15 @@
+[
+{"id": "police_rest", "lang": "pl", "country": "POL", "text": "Policjantom 800 zł miesięcznie, reszcie ani grosza", "want": [[{"op": "benefit", "who": "police_staff", "amount": 800}]], "only": true},
+{"id": "sugar_more", "lang": "pl", "country": "POL", "text": "Od cukru 10 procent podatku, od niczego więcej", "want": [[{"op": "levy", "base": "sugar", "rate": 0.1}]], "only": true},
+{"id": "fireworks_stay", "lang": "pl", "country": "POL", "text": "Zakazać tylko fajerwerków, cała reszta może zostać", "want": [[{"op": "ban", "subject": "fireworks", "on": true}]], "only": true},
+{"id": "miners_others", "lang": "pl", "country": "POL", "text": "Tylko górnicy dostają 1500 zł co miesiąc, inni niech sobie radzą", "want": [[{"op": "benefit", "who": "miners", "amount": 1500}]], "only": true},
+{"id": "vat_nothing", "lang": "pl", "country": "POL", "text": "VAT 20 procent. Nic innego nie ruszać", "want": [[{"op": "set_policy", "policy": "vat", "value": 0.2}]], "only": true},
+{"id": "china_cars", "lang": "pl", "country": "POL", "text": "Cło 30 procent na chińskie samochody, na niczyje inne", "want": [[{"op": "tariff", "country": "CHN", "good": "cars", "rate": 0.3}]], "only": true},
+{"id": "veterans_dime", "lang": "en", "country": "USA", "text": "Veterans get $900 a month and no one else gets a dime", "want": [[{"op": "benefit", "who": "veterans", "amount": 900}]], "only": true},
+{"id": "vaping_alone", "lang": "en", "country": "USA", "text": "Ban vaping, leave everyone else alone", "want": [[{"op": "ban", "subject": "vaping", "on": true}]], "only": true},
+{"id": "parents_students", "lang": "en", "country": "USA", "text": "$2,000 a month to single parents. Students, sorry, nothing for you.", "want": [[{"op": "benefit", "who": "single_parents", "amount": 2000}]], "never": [{"op": "set_policy"}]},
+{"id": "carers_cent", "lang": "en", "country": "USA", "text": "Carers should get $700 a month, and that's it, not another cent for anybody", "want": [[{"op": "benefit", "who": "carers", "amount": 700}]], "only": true},
+{"id": "control_leave", "lang": "pl", "country": "POL", "text": "Zlikwidować zasiłek dla bezrobotnych, inne świadczenia zostawić", "want": [[{"op": "set_policy", "policy": "unemployment_benefit", "value": 0}]], "only": true},
+{"id": "control_named", "lang": "pl", "country": "POL", "text": "Zlikwidować zasiłek na dzieci i pomoc społeczną, zostawić tylko zasiłek dla bezrobotnych", "want": [[{"op": "set_policy", "policy": "child_benefit", "value": 0}], [{"op": "set_policy", "policy": "social_assistance", "value": 0}]], "never": [{"op": "set_policy", "policy": "unemployment_benefit"}]},
+{"id": "control_every", "lang": "en", "country": "USA", "text": "Scrap every cash benefit except unemployment pay", "want": [[{"op": "set_policy", "policy": "child_benefit", "value": 0}], [{"op": "set_policy", "policy": "social_assistance", "value": 0}]], "never": [{"op": "set_policy", "policy": "unemployment_benefit"}]}
+]

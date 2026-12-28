@@ -34,13 +34,14 @@ mod territory;
 pub use powers::{pens, president::{LIMIT as SIGNS_FROM, holder as president, own_camp}};
 pub use agenda::{desk, office_for};
 pub use government::{competence, lead, lead_views, leader_name, pledge_text, step_down, valid, weight};
-pub use parliament::ideology;
+pub use parliament::{ideology, in_force, lifts};
 pub use laws::{describe_ops, parse_op, parts};
 pub use plan::{called, plan};
 pub use actions::filled;
 pub use power::takeover;
 pub use reform::subject_key;
 pub use speech::draft_from_text;
+pub use standing::{KEEP, answers_to, briefing, place};
 use ni_core::{prelude::*, rayon::prelude::*};
 
 pub struct PoliticsSystem;

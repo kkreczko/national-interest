@@ -29,7 +29,7 @@ fn trend<'a>(v: &'a Value, path: &str) -> Option<&'a str> {
 fn rounded(x: f64, digits: i32) -> f64 { if x == 0.0 { return 0.0; } let k = 10f64.powi(digits - 1 - x.abs().log10().floor() as i32); (x * k).round() / k }
 pub fn near(said: f64, known: f64) -> bool {
     let same = |a: f64, b: f64| (a - b).abs() <= 1e-6 * a.abs().max(b.abs()).max(1e-9);
-    [1.0, 100.0, 1000.0, 0.001].iter().any(|k| { let y = known * k; same(said, y) || (same(said, y.round()) || same(said, y.trunc())) && y.abs() >= 1.0 || (1..=4).any(|d| same(said, rounded(y, d))) })
+    [1.0, 100.0, 1000.0, 1e-3, 1e-6].iter().any(|k| { let y = known * k; same(said, y) || (same(said, y.round()) || same(said, y.trunc())) && y.abs() >= 1.0 || (1..=4).any(|d| same(said, rounded(y, d))) })
 }
 
 impl Ground<'_> {
@@ -97,7 +97,7 @@ mod tests {
         assert_eq!(read("Debt is at 61 percent.", &[("debt", "none")], "fact").unwrap().facts, ["debt"]);
         assert_eq!(read("Debt is at 61 percent.", &[("inflation", "none")], "fact").unwrap_err().why, "61 is not in the facts named");
         assert_eq!(read("Half the budget, 48 percent, is wasted.", &[], "opinion").unwrap_err().why, "48 is a figure without a fact");
-        assert!(near(385.0, 385.5) && near(10060.0, 10058.4) && !near(386.9, 385.5));
+        assert!(near(385.0, 385.5) && near(10060.0, 10058.4) && !near(386.9, 385.5) && near(4.2, 4_210_000.0) && near(10.0, 9_990_000.0) && !near(5.0, 4_210_000.0));
         assert_eq!(node(&json!({"countries": [{"country": "Rosja", "strength": 3.2}]}), "countries.Rosja.strength"), Some(&json!(3.2)));
         assert!(read("You ask for 20 people.", &[], "speech").is_ok());
         assert_eq!(read("He left after 14 months.", &[("news.0", "none")], "fact").unwrap().kind, "fact");
