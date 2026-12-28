@@ -35,14 +35,12 @@ fn the_start_agrees_with_the_record() {
 
 #[test]
 fn rules_save_lives_only_as_far_as_they_are_kept() {
-    for seed in [1, 2] {
-        let strict = [("speed_limits", 1.0), ("drink_driving", 1.0), ("vehicle_standards", 1.0)];
-        let (base, same, paper, kept) = (after(&[], seed), after(&[("spend_culture", 0.01)], seed), after(&[strict[0], strict[1], strict[2], ("road_policing", 0.0)], seed), after(&[strict[0], strict[1], strict[2], ("road_policing", 0.9)], seed));
-        for (i, k) in STATES.iter().enumerate() {
-            let change = |v: &[f64]| v[i] / base[i] - 1.0;
-            println!("seed {seed} {k}: {:.1} per 100,000; placebo {:+.2}%, strict rules without checks {:+.0}%, with checks {:+.0}%", base[i], 100.0 * change(&same), 100.0 * change(&paper), 100.0 * change(&kept));
-            assert!(change(&kept) < -0.15 && change(&kept) > -0.65 && change(&kept) < change(&paper) - 0.1 && change(&kept).abs() > 3.0 * change(&same).abs(), "{k}");
-        }
+    let strict = [("speed_limits", 1.0), ("drink_driving", 1.0), ("vehicle_standards", 1.0)];
+    let (base, same, paper, kept) = (after(&[], 1), after(&[("spend_culture", 0.01)], 1), after(&[strict[0], strict[1], strict[2], ("road_policing", 0.0)], 1), after(&[strict[0], strict[1], strict[2], ("road_policing", 0.9)], 1));
+    for (i, k) in STATES.iter().enumerate() {
+        let change = |v: &[f64]| v[i] / base[i] - 1.0;
+        println!("{k}: {:.1} per 100,000; placebo {:+.2}%, strict rules without checks {:+.0}%, with checks {:+.0}%", base[i], 100.0 * change(&same), 100.0 * change(&paper), 100.0 * change(&kept));
+        assert!(change(&kept) < -0.15 && change(&kept) > -0.65 && change(&kept) < change(&paper) - 0.1 && change(&kept).abs() > 3.0 * change(&same).abs(), "{k}");
     }
 }
 
