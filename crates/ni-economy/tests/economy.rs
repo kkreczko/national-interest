@@ -641,13 +641,14 @@ fn every_law_called_working_changes_the_economy() {
     assert!(dead.iter().all(|k| linked.contains(&k.as_str())), "{dead:?}");
 }
 
-struct Pace { real: f64, work: f64, load: f64, wage: f64, tfp: f64, jobless: f64, natural: f64, inflation: f64, balance: f64 }
+struct Pace { real: f64, hands: f64, work: f64, load: f64, wage: f64, tfp: f64, jobless: f64, natural: f64, inflation: f64, balance: f64 }
 
 fn pace(e: &Engine, k: &str) -> Pace {
     let c = &e.world.country(id(k)).econ;
     let (x, m) = (&c.x, &c.m);
     let (used, all) = c.plants.iter().fold((0.0, 0.0), |a, p| { let v = p.capacity * data().industries[p.industry.i()].labor; (a.0 + v * p.utilization, a.1 + v) });
-    Pace { real: x.gdp_real_months.last().copied().unwrap_or(1.0), work: c.plants.iter().map(|p| p.workers).sum(), load: used / all, wage: m.wage / m.cpi, tfp: if x.tfp_index > 0.0 { x.tfp_index } else { 1.0 }, jobless: m.unemployment, natural: x.u_natural, inflation: m.inflation, balance: (m.revenue - m.spending) / m.gdp }
+    let hands = e.world.country(id(k)).regions.iter().flat_map(|r| r.pop.ages.iter().skip(4).take(9).flatten()).sum();
+    Pace { real: x.gdp_real_months.last().copied().unwrap_or(1.0), hands, work: c.plants.iter().map(|p| p.workers).sum(), load: used / all, wage: m.wage / m.cpi, tfp: if x.tfp_index > 0.0 { x.tfp_index } else { 1.0 }, jobless: m.unemployment, natural: x.u_natural, inflation: m.inflation, balance: (m.revenue - m.spending) / m.gdp }
 }
 
 const BIG: [&str; 10] = ["POL", "CHN", "IND", "DEU", "USA", "JPN", "FRA", "GBR", "BRA", "KOR"];
@@ -660,10 +661,11 @@ fn big_economies_start_near_potential() {
     let (mut bad, mut strict) = (vec![], vec![]);
     for (k, a) in BIG.iter().zip(&first) {
         let b = pace(&e, k);
-        let growth = (b.real / a.real).powf(1.0 / 3.0) - 1.0;
+        let hands = b.hands / a.hands;
+        let growth = (b.real / a.real / hands).powf(1.0 / 3.0) - 1.0;
         let trend = (b.tfp / a.tfp).powf(1.0 / 3.0) - 1.0;
-        let (work, load) = (b.work / a.work, b.load - a.load);
-        println!("{k} growth {:.1} trend {:.1} jobs {work:.3} capacity {load:+.3}", growth * 100.0, trend * 100.0);
+        let (work, load) = (b.work / a.work / hands, b.load - a.load);
+        println!("{k} per person of working age: growth {:.1} trend {:.1} jobs {work:.3} capacity {load:+.3}", growth * 100.0, trend * 100.0);
         if (growth - trend).abs() > 0.011 || work < 0.975 || load.abs() > 0.02 { bad.push(k); }
         if (growth - trend).abs() > 0.008 || work < 0.985 || load.abs() > 0.02 { strict.push(k); }
     }
