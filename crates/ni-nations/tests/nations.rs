@@ -211,7 +211,7 @@ fn a_called_bluff_costs_belief_and_is_not_repeated_region_by_region() {
     e.world.diplomacy.resolve[china.i()] = 0.5;
     let held = e.world.diplomacy.resolve[china.i()];
     e.execute(ask(shore[0])).unwrap();
-    for _ in 0..7 { e.step_month(&[]); assert_eq!(e.world.diplomacy.threats.iter().filter(|t| t.from == china && t.to == island && t.demand == "cede_region").count(), 1); }
+    for _ in 0..7 { e.world.country_mut(china).politics.capital = 10.0; e.step_month(&[]); assert_eq!(e.world.diplomacy.threats.iter().filter(|t| t.from == china && t.to == island && t.demand == "cede_region").count(), 1); }
     assert!(e.world.events.iter().any(|x| x.key == "bluff_called"));
     let now = e.world.diplomacy.resolve[china.i()];
     assert!(now < held - 0.12, "{now} after {held}");

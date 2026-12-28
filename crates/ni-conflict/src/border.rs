@@ -113,7 +113,7 @@ pub fn motive(w: &World, near: &[BTreeSet<CountryId>], me: CountryId, foe: Count
     let blood = q.origin.and_then(|id| w.conflict.get(id)).filter(|m| m.alive() && m.against() == me && m.backing.iter().any(|b| b.country == foe && !b.state)).map_or(0.0, |m| (m.toll() / 2000.0).min(1.0));
     let defied = w.diplomacy.threats.iter().any(|t| t.from == me && t.to == foe && !t.resolved && w.date >= t.deadline.plus(-1));
     if !fresh && blood < 0.2 && !defied { return None; }
-    let foes: f64 = known(w, me, foe) + w.country_ids().filter(|x| *x != me && *x != foe && ally(*x, foe)).map(|x| known(w, me, x) * ni_nations::reach(w, near, x, foe) * 0.7).sum::<f64>() + w.country_ids().filter(|x| *x != me && *x != foe && !ally(*x, foe) && !ally(*x, me)).map(|x| (((w.diplomacy.score(x, foe) - 30.0) / 70.0).clamp(0.0, 1.0) * f64::from(w.diplomacy.score(x, me) < 0.0), x)).filter(|x| x.0 > 0.0).map(|(k, x)| 0.4 * k * known(w, me, x) * ni_nations::reach(w, near, x, foe)).sum::<f64>();
+    let foes = known(w, me, foe) + ni_nations::power::guardians(w, near, me, foe).0;
     let friend = w.country_ids().filter(|x| *x != me && *x != foe && w.country(*x).military.nukes > 0 && !ally(*x, me)).map(|x| ((w.diplomacy.score(x, foe) - 25.0) / 40.0).clamp(0.0, 1.0) * f64::from(w.diplomacy.score(x, me) < 0.0)).fold(0.0, f64::max);
     let last = w.wars.iter().filter(|x| x.attackers.contains(&me) && x.defenders.contains(&foe) || x.attackers.contains(&foe) && x.defenders.contains(&me)).filter_map(|x| x.until).max();
     let weary = last.map_or(0.0, |d| 0.8 * (-f64::from(w.date.months_since(d)) / 180.0).exp());

@@ -52,6 +52,7 @@ impl Brain for Strategist {
     }
 }
 pub fn pressed(w: &World, me: CountryId) -> bool { wars_of(w, me).next().is_some() || w.diplomacy.threats.iter().any(|t| !t.resolved && (t.to == me || t.from == me)) }
+pub fn effort(c: &Country, capital: f64) -> f64 { 0.35 * capital / (c.politics.capital + 15.0) }
 pub fn worth(c: &Country, o: &Candidate) -> f64 { o.value.iter().map(|(g, v)| c.ai.goals.get(g).copied().unwrap_or(0.4) * v).sum() }
 pub fn pick(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>, purse: Purse) -> Vec<(Command, Candidate)> {
     let c = w.country(me);
@@ -69,7 +70,7 @@ pub fn pick(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>, purse:
         let p = sys.preview(w, ctx, &Command::new(me, Source::Algorithm, &o.action, o.params.clone())).ok()?;
         let mut bill = p.cost;
         if let Some(year) = p.effects.get("yearly_cost") { bill.money = bill.money.min(*year); }
-        let cost = 0.35 * bill.capital / (c.politics.capital + 15.0) + bill.money / gdp * (8.0 + 10.0 * strapped) + 0.15 * bill.covert / (c.services.points + 5.0);
+        let cost = effort(c, bill.capital) + bill.money / gdp * (8.0 + 10.0 * strapped) + 0.15 * bill.covert / (c.services.points + 5.0);
         let score = worth * p.success.map_or(1.0, |s| 0.15 + 0.85 * s) - cost + 0.03 * if crate::territory::acts::rare(&o) { other.normal() } else { rng.normal() };
         (score > 0.05).then_some((score, bill, o))
     }).collect();
@@ -79,14 +80,14 @@ pub fn pick(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>, purse:
     let mut out: Vec<(Command, Candidate)> = vec![];
     let mut own = 0;
     for (_, cost, o) in scored {
-        let voted = o.action == "economy.arms_order";
-        if !voted && own >= most { continue; }
+        let apart = matches!(o.action.as_str(), "economy.arms_order" | "nations.demand");
+        if !apart && own >= most { continue; }
         if cost.capital > capital || cost.covert > covert || cost.money > money { continue; }
         if out.iter().any(|x| x.0.action == o.action) { continue; }
         capital -= cost.capital;
         covert -= cost.covert;
         money -= cost.money;
-        own += usize::from(!voted);
+        own += usize::from(!apart);
         out.push((Command::new(me, Source::Algorithm, &o.action, o.params.clone()), o));
     }
     out
@@ -117,19 +118,21 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
     let mut add = |action: &str, params: Value, key: &str, x: Option<CountryId>, v: &[(&str, f64)]| {
         let mut a = args! {};
         if let Some(x) = x { a.insert("country".into(), json!(cref(x))); }
+        if let Some(r) = params["region"].as_str().and_then(|r| r.parse::<EntityRef>().ok()) { a.insert("region".into(), json!(r)); }
         out.push(Candidate { action: format!("nations.{action}"), params, key: format!("option.{key}"), args: a, value: v.iter().map(|(k, x)| (k.to_string(), *x)).collect() });
     };
     let hawk = aggression(w, me);
-    let near = neighbors(w);
+    let field = crate::menace::Field::new(w, ctx.data);
+    let near = &field.near;
     for t in d.threats.iter().filter(|t| !t.resolved) {
         if t.to == me {
-            let v = would_comply(w, &near, t);
+            let v = would_comply(w, ctx.data, &field, t);
             add("answer", json!({"threat": t.id, "accept": true}), "comply", Some(t.from), &[("security", 0.5 + v), ("prestige", -0.4), ("survival", v)]);
             if t.made == w.date.plus(-1) { add("answer", json!({"threat": t.id, "accept": false}), "defy", Some(t.from), &[("prestige", 0.25 - v)]); }
         } else if t.from == me && w.date >= t.deadline.plus(-1) {
-            let weight = match t.action.as_str() { "nuclear" => -3.0, "war" => -0.8, _ => 0.1 };
-            add("follow_through", json!({"threat": t.id, "act": true}), "carry_out", Some(t.to), &[("prestige", 0.4), ("power", 0.3 * hawk), ("security", weight)]);
-            add("follow_through", json!({"threat": t.id, "act": false}), "back_down", Some(t.to), &[("security", 0.1), ("prestige", -0.3)]);
+            let v = crate::demands::resolve(w, ctx.data, &field, t);
+            add("follow_through", json!({"threat": t.id, "act": true}), "carry_out", Some(t.to), &[("security", v)]);
+            add("follow_through", json!({"threat": t.id, "act": false}), "back_down", Some(t.to), &[("security", -v)]);
         }
     }
     for u in w.info.unmasked.iter().filter(|u| u.against == me && w.date.months_since(u.date) < 4 && !broken(w, me, u.by)) {
@@ -144,7 +147,8 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         let (a, b) = (x.attackers[0], x.defenders[0]);
         if a == me || b == me {
             let foe = if a == me { b } else { a };
-            for terms in ["status_quo", "white", "puppet"] {
+            for terms in ["status_quo", "white", "demand", "puppet"] {
+                if terms == "demand" && x.ask.is_none() { continue; }
                 if terms == "puppet" && (a != me || x.score < 60.0 || x.goal == "regions" || c.politics.regime.democratic()) { continue; }
                 let v = sum(&war::peace_value(w, i, me, terms, 0.0));
                 if v > 0.0 { add("peace", json!({"country": iso(foe), "terms": terms}), &format!("peace_{terms}"), Some(foe), &[("security", 0.3 + v), ("survival", 0.2 + v), ("growth", 0.2)]); }
@@ -158,7 +162,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         } else if x.attackers.contains(&me) || x.defenders.contains(&me) {
             let (lead, foe) = if x.attackers.contains(&me) { (a, b) } else { (b, a) };
             for terms in ["status_quo", "white"] {
-                let v = sum(&war::apart(w, &near, i, me, lead, terms));
+                let v = sum(&war::apart(w, near, i, me, lead, terms));
                 if v > 0.0 { add("peace", json!({"country": iso(foe), "terms": terms}), &format!("peace_{terms}"), Some(foe), &[("security", 0.3 + v), ("survival", 0.2 + v), ("growth", 0.2)]); }
             }
         } else {
@@ -178,7 +182,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
     }
     let fighting = wars_of(w, me).next().is_some();
     if !fighting && c.military.mobilization > 0 { add("mobilize", json!({"level": "peace"}), "demobilize", None, &[("growth", 0.25), ("survival", 0.15)]); }
-    let mut others: Vec<(f64, CountryId)> = w.country_ids().filter(|x| *x != me).map(|x| (d.score(me, x).abs() / 100.0 + 3.0 * trade_share(w, me, x) + d.threat(me, x) + if near[me.i()].contains(&x) { 0.3 } else { 0.0 }, x)).collect();
+    let mut others: Vec<(f64, CountryId)> = w.country_ids().filter(|x| *x != me).map(|x| (d.score(me, x).abs() / 100.0 + 3.0 * trade_share(w, me, x) + d.threat(me, x) + crate::demands::quarrel(w, me, x) + if near[me.i()].contains(&x) { 0.3 } else { 0.0 }, x)).collect();
     others.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
     let mine = strength(c);
     for (_, x) in others.into_iter().take(if c.full() { 24 } else { 8 }) {
@@ -187,23 +191,19 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         let other = w.country(x);
         if at_war(w, me, x) { continue; }
         if s > 20.0 && !d.treaty(me, x, TreatyKind::FreeTrade) && !d.treaty(me, x, TreatyKind::CustomsUnion) && !c.in_bloc("EU") { add("treaty", json!({"country": iso(x), "kind": "free_trade"}), "free_trade", Some(x), &[("growth", 0.12 + 0.8 * trade.min(0.4))]); }
-        if s > 30.0 && !allied(w, me, x) && shared > FEAR && !neutral(w, &near, me) { add("treaty", json!({"country": iso(x), "kind": "defense_pact"}), "defense_pact", Some(x), &[("security", 0.7 * shared * cover(w, &near, me, x) - 0.7 * drawn(w, &near, me, x))]); }
+        if s > 30.0 && !allied(w, me, x) && shared > FEAR && !neutral(w, near, me) { add("treaty", json!({"country": iso(x), "kind": "defense_pact"}), "defense_pact", Some(x), &[("security", 0.7 * shared * cover(w, near, me, x) - 0.7 * drawn(w, near, me, x))]); }
         if t > 0.35 && s > -60.0 && !d.treaty(me, x, TreatyKind::NonAggression) && !allied(w, me, x) { add("treaty", json!({"country": iso(x), "kind": "non_aggression"}), "non_aggression", Some(x), &[("security", 0.35 * t)]); }
         if crate::orgs::own_sanctions(w, me, x) > 0 && s > -25.0 { add("lift_sanctions", json!({"country": iso(x)}), "lift_sanctions", Some(x), &[("growth", 0.1 + 1.5 * trade_share(w, x, me)), ("ideology", s / 100.0)]); }
         if t > 0.4 && c.military.mobilization == 0 && other.military.mobilization > 0 { add("mobilize", json!({"level": "partial"}), "mobilize", None, &[("security", 0.5 * t), ("growth", -0.2), ("survival", -0.1)]); }
         if t > 0.3 && c.military.readiness < 0.75 { add("exercise", json!({"country": iso(x), "share": 0.0004}), "exercise", Some(x), &[("security", 0.35 * t), ("power", 0.1)]); }
+        if (s < -20.0 || s < 10.0 && crate::demands::quarrel(w, me, x) > 0.0) && let Some(a) = crate::demands::asks(w, ctx.data, &field, me, x) {
+            let mut p = json!({"country": iso(x), "demand": a.demand, "means": a.means, "months": 3});
+            for (k, v) in a.extra.as_object().into_iter().flatten() { p[k] = v.clone(); }
+            add("demand", p, &format!("demand_{}", a.demand), Some(x), &a.value(c));
+        }
         if s < -35.0 && !fighting {
-            let ratio = mine * reach(w, &near, me, x) / known_strength(w, me, x).max(1e-6);
+            let ratio = mine * reach(w, near, me, x) / known_strength(w, me, x).max(1e-6);
             let shield = ni_military::nuclear::fear(w, me, x) > 0.3;
-            for (demand, extra) in [("lift_sanctions", json!({})), ("tribute", json!({})), ("open_market", json!({}))] {
-                if demand == "lift_sanctions" && embargoed(w, x, me) == 0 || demand != "lift_sanctions" && hawk < 0.35 { continue; }
-                let means = if ratio > 2.5 && hawk > 0.4 && !shield { "war" } else { "sanctions" };
-                let probe = Threat { id: 0, from: me, to: x, demand: demand.into(), action: means.into(), params: extra, made: w.date, deadline: w.date, nuclear: false, believed: 0.0, resolved: false };
-                if d.threats.iter().any(|t| t.from == me && t.to == x && w.date.months_since(t.made) < 24) { continue; }
-                let blind = 1.0 - c.services.intel.get(x.i()).copied().unwrap_or(0.0) as f64;
-                let v = would_comply(w, &near, &probe) + 0.3 * blind * Rng::derive(w.seed, (w.date.0 / 6) as u64, "threat.misread", (me.0 as u64) << 16 | x.0 as u64).range(-1.0, 1.0);
-                if v > -0.05 { add("demand", json!({"country": iso(x), "demand": demand, "means": means, "months": 3}), &format!("demand_{demand}"), Some(x), &[("power", 0.35), ("growth", 0.15), ("prestige", v), ("security", -0.15)]); }
-            }
             let greed = hawk * c.ai.goals.get("power").copied().unwrap_or(0.3);
             if near[me.i()].contains(&x) && !shield && ratio > 3.0 && s < -65.0 && greed > 0.3 && c.politics.stability > 0.45 {
                 add("war", json!({"country": iso(x), "goal": "regions"}), "war", Some(x), &[("power", 0.9 * greed + 0.1 * (ratio - 3.0).min(2.0)), ("prestige", 0.2), ("growth", -0.5), ("survival", -0.25), ("security", -0.2)]);

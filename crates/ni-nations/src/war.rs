@@ -2,10 +2,11 @@ use crate::{diplomacy::*, power::*};
 use ni_core::prelude::*;
 use ni_military::{book::{book, holder, side_of}, nuclear::{self, Blow}};
 
+pub fn bill(w: &World, me: CountryId, on: CountryId) -> f64 { (if w.country(me).politics.regime.democratic() { 45.0 } else { 25.0 }) * crate::orgs::war_price(w, on) }
 pub fn declare(w: &mut World, ctx: &Ctx, a: CountryId, d: CountryId, goal: &str, targets: Vec<RegionId>, cause: CauseId) {
     if a == d || at_war(w, a, d) { return; }
     let since = w.date;
-    w.wars.push(War { name: String::new(), attackers: vec![a], defenders: vec![d], since, until: None, goal: goal.into(), targets, score: 0.0, exhaustion: [0.0; 2], losses: [0.0; 2], civilian: 0.0, cause, front: vec![], outcome: None });
+    w.wars.push(War { name: String::new(), attackers: vec![a], defenders: vec![d], since, until: None, goal: goal.into(), targets, score: 0.0, exhaustion: [0.0; 2], losses: [0.0; 2], civilian: 0.0, cause, front: vec![], outcome: None, ask: None });
     let i = w.wars.len() - 1;
     w.diplomacy.treaties.retain(|t| !(t.members.len() == 2 && t.members.contains(&a) && t.members.contains(&d)));
     shift(w, a, d, -90.0, 0.9);
@@ -103,6 +104,7 @@ pub fn peace_value(w: &World, i: usize, me: CountryId, terms: &str, reparations_
         ("status_quo", true) => 0.1 + 1.2 * held, ("status_quo", false) => -0.15 - 2.2 * held,
         ("white", true) => -0.25 - 2.0 * held, ("white", false) => 0.45,
         ("cession", true) => if held > 0.0 { 0.35 + 1.4 * held } else { -0.9 + 2.0 * held }, ("cession", false) => if held > 0.0 { -0.75 - 2.4 * held } else { 0.35 - 1.2 * held },
+        ("demand", true) => 0.8, ("demand", false) => 0.45 - x.ask.as_ref().map_or(1.0, |q| q.price),
         ("puppet", true) => 0.9, ("puppet", false) => -1.0 + 0.5 * held,
         (_, true) => 0.8, (_, false) => -1.1,
     };
@@ -262,7 +264,7 @@ pub fn conclude(w: &mut World, i: usize, terms: &str, winner: CountryId, reparat
         w.impact(cref(d), -0.6, 0.0, cause);
         w.emit(Event::new("puppet_state", 86.0).country(a).country(d).cause(cause).args(args! {"country" => cref(d), "master" => cref(a)}));
     }
-    if terms == "white" { for r in &mut w.country_mut(d).regions { if r.occupied_by.is_some_and(|o| x.attackers.contains(&o)) { r.occupied_by = None; } } }
+    if matches!(terms, "white" | "demand") { for r in &mut w.country_mut(d).regions { if r.occupied_by.is_some_and(|o| x.attackers.contains(&o)) { r.occupied_by = None; } } }
     if terms == "capitulation" {
         if winner == a {
             let seat = w.country(d).capital;
@@ -274,6 +276,10 @@ pub fn conclude(w: &mut World, i: usize, terms: &str, winner: CountryId, reparat
         let loser = if winner == a { d } else { a };
         w.impact(cref(loser), -0.8, 0.0, cause);
     }
+    if terms == "demand" || winner == a && matches!(terms, "capitulation" | "puppet") { if let Some(q) = &x.ask {
+        grant(w, a, d, &q.demand, &q.params, cause);
+        w.emit(Event::new("war_demand_met", 78.0).country(a).country(d).cause(cause).args(args! {"from" => cref(a), "to" => cref(d), "demand" => format!("#demand.{}", q.demand)}));
+    } }
     if reparations > 0.0 { let payer = if winner == a { d } else { a }; let sum = reparations * w.country(payer).econ.m.gdp; transfer(w, payer, winner, sum); }
     for c in x.attackers.iter().chain(&x.defenders) { if wars_of(w, *c).next().is_none() { w.country_mut(*c).military.mobilization = 0; } }
     for p in &x.attackers { for q in &x.defenders { shift(w, *p, *q, 8.0, 0.0); let r = w.diplomacy.rel_mut(*p, *q); r.base = r.base.max(-85.0); } }

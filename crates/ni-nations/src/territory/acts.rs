@@ -356,25 +356,5 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         let (v, theirs) = (sum(&war::peace_value(w, i, me, "cession", 0.0)), sum(&war::peace_value(w, i, foe, "cession", 0.0)));
         if v > 0.0 && (theirs > 0.0 || answers_himself(w, foe) && w.date.months_since(x.since) > 12) { add("peace", json!({"country": iso(foe), "terms": "cession"}), "peace_cession", args! {"country" => cref(foe)}, &[("security", 0.35 + v), ("survival", 0.25 + v), ("growth", 0.2)]); }
     }
-    if w.territory.claims.iter().any(|k| k.by == me && k.weight > 0.4) {
-        let near = neighbors(w);
-        let goal = |g: &str, x: f64| x * c.ai.goals.get(g).copied().unwrap_or(0.4);
-        let holders: BTreeSet<CountryId> = w.territory.claims.iter().filter(|k| k.by == me && k.weight > 0.4 && !w.territory.moving(k.region)).map(|k| w.owner(k.region)).collect();
-        for x in holders {
-            if x == me || at_war(w, me, x) || w.country(x).regions.len() < 2 || w.diplomacy.threats.iter().any(|t| t.from == me && t.to == x && (!t.resolved || t.demand == "cede_region" && w.date.months_since(t.made) < 24)) { continue; }
-            let ratio = strength(c) * reach(w, &near, me, x) / known_strength(w, me, x).max(1e-6);
-            if ratio < 2.0 || ni_military::nuclear::fear(w, me, x) > 0.3 || w.diplomacy.score(me, x) > 10.0 { continue; }
-            let known = crate::power::intel(w, me, x);
-            let belief = belief(w, &near, me, x, "war").iter().product::<f64>() * harm(w, &near, me, x, "war");
-            let refused: f64 = defied(w, me, x, "war").into_iter().map(|(g, v)| goal(g, v)).sum();
-            let best = w.territory.claims.iter().filter(|k| k.by == me && k.weight > 0.4 && w.owner(k.region) == x && !w.territory.moving(k.region) && w.country(x).capital != k.region).map(|k| {
-                let odds = yields(belief - demand_cost(w, me, x, "cede_region", &json!({"region": EntityRef::Region(k.region)})), known);
-                (odds * (goal("power", 0.5 * k.weight) + goal("prestige", 0.35 * k.weight)) + (1.0 - odds) * refused, k)
-            }).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.region.cmp(&a.1.region)));
-            let Some((_, k)) = best.filter(|b| b.0 > 0.0) else { continue };
-            let region = ctx.data.regions[k.region.i()].id.clone();
-            add("demand", json!({"country": iso(x), "demand": "cede_region", "means": "war", "months": 4, "region": region}), "demand_cede_region", args! {"country" => cref(x), "region" => name(k.region)}, &[("power", 0.5 * k.weight), ("prestige", 0.35 * k.weight), ("security", -0.15), ("growth", -0.2)]);
-        }
-    }
     out
 }
