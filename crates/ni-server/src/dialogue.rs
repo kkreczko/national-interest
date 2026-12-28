@@ -1,5 +1,5 @@
-use crate::content::Content;
-use ni_core::prelude::*;
+use crate::{affairs, content::Content};
+use ni_core::{laws::LawOp, prelude::*};
 use ni_llm::{Request, Turn, prompts};
 
 fn priced(v: &mut Value, rate: f64, code: &str) {
@@ -23,7 +23,9 @@ fn address(r: Regime, office: Option<Office>) -> &'static str {
 fn share(x: f64) -> String { format!("{:.1}%", 100.0 * x) }
 fn hundredth(x: f64) -> String { format!("{:.0} of 100", 100.0 * x) }
 
-pub const TOPICS: [(&str, &str); 15] = [("growth_a_year", "growth"), ("inflation", "inflation"), ("unemployment", "unemployment"), ("support_for_the_government", "approval"), ("average_pay_a_month", "wage"), ("pay_after_prices", "real_wage/mid"), ("debt_to_gdp", "debt_gdp"), ("health_of_the_people", "health"), ("education", "education"), ("crime", "crime"), ("stability", "stability"), ("trust_in_the_state", "trust"), ("mood", "mood"), ("unrest", "unrest"), ("interest_on_new_debt", "bond_yield")];
+pub const TOPICS: [(&str, &str); 28] = [("growth_a_year", "growth"), ("inflation", "inflation"), ("unemployment", "unemployment"), ("support_for_the_government", "approval"), ("average_pay_a_month", "wage"), ("pay_after_prices", "real_wage/mid"), ("debt_to_gdp", "debt_gdp"), ("health_of_the_people", "health"), ("education", "education"), ("crime", "crime"), ("stability", "stability"), ("trust_in_the_state", "trust"), ("mood", "mood"), ("unrest", "unrest"), ("interest_on_new_debt", "bond_yield"),
+    ("wait_for_planned_treatment", "hospital_wait"), ("people_waiting", "hospital_wait"), ("deaths_a_year_that_good_care_would_have_prevented", "avoidable_deaths"), ("doctors_per_1000_people", "medical_staff"), ("prisoners", "prisoners"), ("prisoners_for_100_places", "prison_crowding"), ("months_a_case_waits_in_court", "court_backlog"),
+    ("part_of_the_money_it_asks_for_that_lenders_give", "funding"), ("shortfall_of_the_budget_to_gdp", "balance_gdp"), ("seats_of_the_ruling_parties", "coalition"), ("seats_needed_for_a_majority", "majority"), ("strongest_reason_to_leave", "coalition"), ("speaks_for_leaving", "coalition")];
 pub fn topic(d: &GameData, path: &str) -> Option<String> { let key = path.split('.').nth(1)?; TOPICS.iter().find(|t| t.0 == key).map(|t| t.1.to_string()).filter(|t| d.concepts.find(t).is_some()) }
 
 fn past(co: &Country, key: &str, months: usize) -> Option<f64> { let h = co.history.get(key)?; h.len().checked_sub(months + 1).map(|i| f64::from(h[i])) }
@@ -91,6 +93,9 @@ pub fn knowledge(e: &Engine, actor: CountryId, who: PersonId) -> Value {
         out["agreements_with_the_state_of_the_leader"] = json!(w.diplomacy.treaties.iter().filter(|t| t.members.contains(&actor) && t.members.contains(&x.country) && t.until.is_none_or(|u| u > w.date)).map(|t| t.name.clone().unwrap_or_else(|| d.text(lang, &format!("treaty.{}", ni_nations::diplomacy::kind_id(t.kind))).to_string())).collect::<Vec<_>>());
         out["blocs_shared_with_the_state_of_the_leader"] = json!(co.blocs.iter().filter(|b| w.country(actor).in_bloc(b)).collect::<Vec<_>>());
     }
+    out["government_now"] = ni_politics::briefing(w, d, lang, x.country);
+    if let Some(i) = x.party { let v = ni_politics::place(w, d, lang, x.country, i); if !v.is_null() { out["own_place_in_the_coalition"] = v; } }
+    for (k, v) in [("hospitals", affairs::hospitals(e, x.country, lang)), ("prisons", affairs::prisons(e, x.country)), ("public_debt", affairs::purse(e, x.country))] { if !v.is_null() { out[k] = v; } }
     if let Some(p) = x.party.and_then(|i| co.politics.parties.get(i as usize)) { out["own_party"] = json!({"polls": share(p.polls), "seats": p.seats, "relation_with_the_government": (p.relation * 100.0).round() / 100.0}); }
     let firm = match x.employer { Some(EntityRef::Firm(f)) => Some(w.firm(f)), _ => None };
     if let Some(f) = firm { out["own_company"] = json!({"industry": pick(lang, &d.industries[f.industry.i()].name_pl, &d.industries[f.industry.i()].name_en), "revenue_a_year": local(f.revenue_y), "profit_a_year": local(f.profit_y), "debt": local(f.debt), "employees": (f.workers * 1000.0).round()}); }
@@ -182,9 +187,52 @@ pub fn settle(e: &Engine, actor: CountryId, who: PersonId, lang: &str, said: &st
     for p in answer["leader_promised"].as_array().unwrap_or(&empty).iter().take(r.promises) {
         let (quote, order) = (p["quote"].as_str().unwrap_or_default(), p["order"].as_str().unwrap_or_default());
         if order.trim().is_empty() || !crate::reader::found(quote, said, Content::of(&e.data)) { continue; }
-        let summary = named("pending.politics.promise").replace("{what}", crate::reader::bare(quote));
         let read = e.query(Viewer { country: Some(actor), omniscient: true }, "politics.draft", &json!({"text": order})).ok().filter(|v| v["problem"].is_null() && v["ops"].as_array().is_some_and(|o| !o.is_empty()));
+        let summary = vowed(e, actor, who, lang, crate::reader::bare(quote), read.as_ref().map_or(&Value::Null, |v| &v["ops"]));
         match read { Some(v) => out.add(e, actor, "politics.promise", json!({"person": person, "ops": v["ops"]}), summary), None => out.refused.push(json!({"summary": summary, "why": "no change of the law was found in this promise"})) }
     }
     out
+}
+fn vowed(e: &Engine, actor: CountryId, who: PersonId, lang: &str, what: &str, ops: &Value) -> String {
+    let ops: Vec<LawOp> = serde_json::from_value(ops.clone()).unwrap_or_default();
+    let party = if ops.is_empty() { None } else { ni_politics::answers_to(&e.world, &e.data, actor, who, &ops) };
+    let text = match party {
+        Some((i, months)) => e.data.text(lang, "pending.politics.promise_partner").replace("{party}", &e.world.name(&e.data, EntityRef::Party(actor, i), lang)).replace("{n}", &months.to_string()),
+        None => e.data.text(lang, "pending.politics.promise").to_string(),
+    };
+    text.replace("{who}", &e.world.person(who).called(lang)).replace("{what}", what)
+}
+
+pub fn vow(e: &Engine, actor: CountryId, who: PersonId, lang: &str, said: &str) -> Option<Value> {
+    if e.world.person(who).country != actor { return None; }
+    let vows = &Content::of(&e.data).speech.vows;
+    let mut out = Heard::default();
+    for s in said.split_inclusive(['.', '!', '?', ';', '\n']).filter(|s| !s.contains('?')) {
+        let low = s.to_lowercase();
+        if !vows.split('|').any(|k| low.contains(k)) { continue; }
+        let Some(ops) = e.query(Viewer { country: Some(actor), omniscient: true }, "politics.draft", &json!({"text": s.trim()})).ok().filter(|v| v["problem"].is_null()).map(|v| v["ops"].clone()).filter(|o| o.as_array().is_some_and(|o| !o.is_empty())) else { continue };
+        let summary = vowed(e, actor, who, lang, crate::reader::bare(s).trim_end_matches('!'), &ops);
+        out.add(e, actor, "politics.promise", json!({"person": EntityRef::Person(who), "ops": ops}), summary);
+    }
+    if out.pending.is_empty() { None } else { Some(out.pending.remove(0)) }
+}
+
+pub fn terms(e: &Engine, actor: CountryId, who: PersonId, lang: &str, said: &str) -> Option<String> {
+    let (w, d) = (&e.world, &e.data);
+    let (x, low) = (w.person(who), said.to_lowercase());
+    if x.country != actor || !Content::of(d).talk.coalition.split('|').any(|k| low.contains(k)) { return None; }
+    let i = x.party?;
+    let v = ni_politics::place(w, d, lang, actor, i);
+    let bonds = v["speaks_for_staying"].as_array()?;
+    let first = |v: &Value| v.as_str().unwrap_or_default().to_string();
+    let law = first(&v["law_the_party_wants_most"]);
+    let fill = |key: &str, reason: &str| d.text(lang, key).replace("{party}", &w.name(d, EntityRef::Party(actor, i), lang)).replace("{reason}", reason);
+    let Some(top) = v["strongest_reason_to_leave"].as_str() else {
+        let stay = fill("talk.terms.stay", &first(bonds.first().unwrap_or(&Value::Null)));
+        return Some(if law.is_empty() { stay } else { format!("{stay} {}", fill("talk.terms.wish", "").replace("{law}", &law)) });
+    };
+    let keep = ni_politics::KEEP.iter().position(|k| v["what_would_keep_the_party"] == *k).unwrap_or(2);
+    let keep = if keep == 0 && law.is_empty() { 2 } else { keep };
+    let open = v["promises_still_open"][0]["what"].as_str().unwrap_or_default();
+    Some(format!("{} {}", fill("talk.terms.leave", top), fill(&format!("talk.terms.keep.{keep}"), "").replace("{law}", if keep == 1 { open } else { &law })))
 }

@@ -1,3 +1,4 @@
+pub mod affairs;
 pub mod ai;
 pub mod batch;
 pub mod cards;

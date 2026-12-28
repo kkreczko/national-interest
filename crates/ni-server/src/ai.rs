@@ -45,7 +45,11 @@ impl Shared {
                 Err(e) => note = json!(e.to_string()),
             }
         }
-        if cmd.params["reply"].is_null() { if let Some(x) = self.with(|g| Ok(dialogue::ultimatum(&g.engine, actor, who, &lang, &text)))? { cmd.params["pending"] = json!([x]); } }
+        if cmd.params["reply"].is_null() {
+            let (item, terms) = self.with(|g| Ok((dialogue::ultimatum(&g.engine, actor, who, &lang, &text).or_else(|| dialogue::vow(&g.engine, actor, who, &lang, &text)), dialogue::terms(&g.engine, actor, who, &lang, &text))))?;
+            if let Some(x) = item { cmd.params["pending"] = json!([x]); }
+            if let Some(x) = terms { cmd.params["reply"] = json!(x); }
+        }
         let out = self.with_idle(|g| g.engine.execute(cmd))?;
         Ok(json!({"outcome": out, "note": note, "refused": refused, "unfounded": unfounded, "by": by}))
     }

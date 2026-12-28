@@ -49,16 +49,20 @@ fn laws(data: &Arc<GameData>, only: Option<&str>, file: &str) {
 fn person(w: &World, c: CountryId, who: &str) -> Option<PersonId> {
     let free = |p: &&Person| p.active() && w.country(p.country).politics.leader() != p.id;
     if let Some(o) = who.strip_prefix("office:").and_then(Office::parse) { return w.people.iter().filter(free).find(|p| p.country == c && p.office == Some(o)).map(|p| p.id); }
+    if who == "partner" { let p = &w.country(c).politics; return p.government.coalition.iter().skip(1).find_map(|i| p.parties[*i as usize].leader); }
     if let Some(iso) = who.strip_prefix("leader:") { return w.countries.iter().find(|x| x.iso3 == iso).map(|x| x.politics.leader()); }
     let r: Role = serde_json::from_value(json!(who)).ok()?;
     w.people.iter().filter(free).filter(|p| p.country == c && p.roles.contains(&r)).max_by(|a, b| a.influence.total_cmp(&b.influence).then(b.id.cmp(&a.id))).map(|p| p.id)
 }
 fn talks(data: &Arc<GameData>, only: Option<&str>) {
     for (iso, lang) in [("POL", "pl"), ("USA", "en")] {
-        let cases: Vec<Value> = read("talks.json").into_iter().filter(|c| c["country"] == iso && only.is_none_or(|o| c["id"] == o)).collect();
+        let cases: Vec<Value> = read("talks.json").into_iter().filter(|c| c["country"] == iso && only.is_none_or(|o| c["id"].as_str().is_some_and(|id| id.starts_with(o)))).collect();
         if cases.is_empty() { continue; }
         let s = game(data, iso, lang, 4);
         let c = data.find_country(iso).unwrap();
+        if cases.iter().any(|x| x["with"] == "partner") {
+            s.with_idle(|g| { let p = &mut g.engine.world.country_mut(c).politics; for i in p.government.coalition.clone().into_iter().skip(1) { p.tenure.books.entry(i).or_default().sore = 2.0; p.parties[i as usize].relation = -0.2; } Ok(()) }).unwrap();
+        }
         let shown = four(&cases, |case| {
             let mut out = String::new();
             let Some(p) = s.with(|g| Ok(person(&g.engine.world, c, case["with"].as_str().unwrap()))).unwrap() else { return format!("\n## {}: nobody of this kind", case["id"]) };

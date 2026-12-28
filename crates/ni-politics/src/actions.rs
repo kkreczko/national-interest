@@ -416,8 +416,13 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let who = cmd.person(w, "person")?;
             let ops = law_ops(w, ctx, cmd)?;
             let what = laws::describe_ops_for(w, data, Some(c), &lang, &ops).join(" ");
-            w.country_mut(c).politics.pledges.push(Pledge { to: None, who: Some(who), what: PledgeKind::Law { ops }, made: date, due: date.plus(government::Vow::of(data).months), kept: None });
-            done(w, c, "promise", args! {"who" => EntityRef::Person(who), "what" => what})
+            let party = crate::standing::answers_to(w, data, c, who, &ops);
+            let (to, months) = (party.map(|x| x.0), party.map_or(government::Vow::of(data).months, |x| x.1));
+            w.country_mut(c).politics.pledges.push(Pledge { to, who: Some(who), what: PledgeKind::Law { ops }, made: date, due: date.plus(months), kept: None });
+            match to {
+                Some(i) => done(w, c, "promise_partner", args! {"who" => EntityRef::Person(who), "party" => EntityRef::Party(c, i), "what" => what, "n" => months}),
+                None => done(w, c, "promise", args! {"who" => EntityRef::Person(who), "what" => what}),
+            }
         }
         "early_election" => {
             if tenure::rules(data, w.country(c)).dissolve == "lost" && w.country(c).politics.forming.is_none() { tenure::resolve(w, ctx, c, &Motion { kind: MotionKind::Trust, by: None, since: date, due: date, next: vec![], hopeless: true }); }

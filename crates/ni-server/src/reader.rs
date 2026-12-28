@@ -13,6 +13,11 @@ pub fn found(quote: &str, text: &str, r: &Content) -> bool {
     let (q, t) = (stems(quote, r.law.stem), stems(text, r.law.stem));
     !q.is_empty() && q.iter().filter(|x| t.contains(x)).count() as f64 >= r.law.quoted * q.len() as f64
 }
+pub fn naming(words: &str, r: &Content) -> bool {
+    let border: Vec<&str> = r.law.border.split('|').collect();
+    let left = border.iter().filter(|b| b.contains(' ')).fold(words.to_lowercase(), |s, b| s.replace(b, " "));
+    left.split(|c: char| !c.is_alphanumeric()).any(|x| x.chars().any(char::is_alphabetic) && !border.contains(&x))
+}
 
 pub fn question(e: &Engine, c: CountryId, lang: &str, text: &str) -> Request {
     let r = Content::of(&e.data);
@@ -64,10 +69,16 @@ pub fn interpret(e: &Engine, c: CountryId, lang: &str, text: &str, answer: &Valu
     let quote = |x: &Value| x["quote"].as_str().unwrap_or_default().trim().to_string();
     let mut out = Reading { title: answer["title"].clone(), explanation: answer["explanation"].clone(), ops: vec![], actions: vec![], unsupported: vec![], faults: vec![] };
     for u in answer["unsupported"].as_array().unwrap_or(&empty) { out.unsupported.push(format!("{} — {}", quote(u), u["why"].as_str().unwrap_or_default()).trim_matches([' ', '—']).to_string()); }
-    for (i, x) in answer["changes"].as_array().unwrap_or(&empty).iter().enumerate() {
+    let changes = answer["changes"].as_array().unwrap_or(&empty);
+    let vain = |x: &Value| drafting::read(w, d, c, x).is_ok_and(|op| ni_politics::lifts(&op) && ni_politics::in_force(w.country(c), d, &op));
+    for (i, x) in changes.iter().enumerate() {
         let q = quote(x);
+        if vain(x) && changes.iter().any(|y| quote(y) == q && !vain(y)) { continue; }
         let mut fault = |why: String| out.faults.push(Fault { at: i, quote: q.clone(), why });
         if !found(&q, text, r) { fault("the quote is not in the text of the law, so nobody asked for this change".into()); continue; }
+        let names = x["names"].as_str().map_or(q.as_str(), str::trim);
+        if !found(names, text, r) { fault("the text does not name what this change sets, so it stays as it is".into()); continue; }
+        if !naming(&q, r) || !naming(names, r) { fault("these words only say how far another measure reaches; what they do not name stays as it is".into()); continue; }
         if x["op"] == "decision" {
             match decision(e, c, lang, x) { Ok((a, trouble)) => { if let Some(t) = trouble { fault(t); } out.actions.push(a); } Err(t) => fault(t) }
             continue;
