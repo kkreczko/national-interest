@@ -119,7 +119,8 @@ impl Shared {
         if let Some((x, t)) = script.zip(tape) { self.plans.answered_by(Some((Arc::new(x), Arc::new(t)))); }
         self.with(|g| { self.autosave(g); self.plan_ahead(g); Ok(self.status(g)) })
     }
-    pub fn install(&self, g: Game) {
+    pub fn install(&self, mut g: Game) {
+        g.engine.open();
         self.auto.store(false, Ordering::SeqCst);
         self.plans.answered_by(None);
         self.press.lock().unwrap().clear();
