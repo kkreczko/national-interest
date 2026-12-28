@@ -1,0 +1,18 @@
+{
+ "concept.policy.speed_limits.about": "Jak niskie są limity prędkości i jak wysokie mandaty. Kierowcy trzymają się ich tylko o tyle, o ile ktoś to sprawdza.",
+ "concept.policy.drink_driving.about": "Jak niski jest dopuszczalny poziom alkoholu u kierowcy i co grozi za jego przekroczenie.",
+ "concept.policy.road_policing.about": "Ile godzin pracy policji idzie na drogi. Więcej kontroli ratuje tam życie, ale zostawia mniej czasu na wykrywanie przestępstw.",
+ "concept.policy.vehicle_standards.about": "Pasy, kaski i regularne przeglądy pojazdów.",
+ "concept.road_deaths": "ofiary wypadków drogowych",
+ "concept.road_deaths.about": "Zabici na drogach w ciągu roku na 100 tysięcy mieszkańców. Zależy od ruchu, prędkości, alkoholu, wieku samochodów i stanu dróg oraz od tego, jakie są przepisy i czy policja ich pilnuje.",
+ "card.road_injured": "ciężko ranni w ciągu roku",
+ "road_risk.traffic": "ruch na drogach",
+ "road_risk.speed": "prędkość",
+ "road_risk.drink": "alkohol",
+ "road_risk.safety": "pasy, kaski i przeglądy",
+ "road_risk.fleet": "nowsze samochody",
+ "road_risk.roads": "stan dróg",
+ "road_risk.walkers": "piesi i motocykle w ruchu",
+ "event.roads.crash.title": "Wielki wypadek na drodze: {region}",
+ "event.roads.crash.body": "Zabici: {dead}. Ranni w szpitalach: {hurt}."
+}
