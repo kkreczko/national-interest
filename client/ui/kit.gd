@@ -237,7 +237,18 @@ static func signed(x: float, percent := true) -> String:
 	var v := x * (100.0 if percent else 1.0)
 	return ("+" if v >= 0.05 else "") + I18n.num(v, 1)
 
+static func known(v: Variant, f: Callable, short := false) -> String:
+	return f.call(v) if v != null else "–" if short else t("ui.first_month")
+
 static func stat(label: String, value: String, color := Look.TEXT, tip := "", topic := "", subject := "") -> Control:
+	if value == t("ui.first_month"):
+		var late := col(0)
+		late.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		late.add_child(dim(value, 15))
+		late.add_child(text(label, 13, Look.TEXT_DIM))
+		late.mouse_filter = Control.MOUSE_FILTER_PASS
+		Cards.attach(late, topic, subject)
+		return late
 	var c := col(0)
 	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	c.custom_minimum_size.x = Look.form.stat
