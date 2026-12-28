@@ -92,6 +92,7 @@ pub(crate) fn hubs(st: &Stat, c: &Country, cargo: Cargo, export: bool) -> Vec<u1
     let mut made = vec![0.0; c.regions.len()];
     if export && let Some(g) = g { for p in &c.econ.plants { if st.makers[g].iter().any(|m| m.0 == p.industry.i()) { made[p.region as usize] += p.capacity; } } }
     if made.iter().sum::<f64>() <= 0.0 { for (r, x) in c.regions.iter().zip(&mut made) { *x = r.econ.gdp_y; } }
+    if cargo == Cargo::Lng && c.regions.iter().zip(&made).any(|(r, x)| r.coastal && *x > 0.0) { for (r, x) in c.regions.iter().zip(&mut made) { if !r.coastal { *x = 0.0; } } }
     let mut ix: Vec<usize> = (0..made.len()).collect();
     ix.sort_by(|a, b| made[*b].total_cmp(&made[*a]).then(a.cmp(b)));
     let top = made[ix[0]];
