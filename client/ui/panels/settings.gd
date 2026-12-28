@@ -119,6 +119,7 @@ func _models() -> void:
 	limit.step = 1
 	limit.value = _info.config.monthly_limit_usd
 	limit.suffix = "USD"
+	limit.custom_minimum_size.x = 150
 	limit.value_changed.connect(func(v: float) -> void:
 		_info.config.monthly_limit_usd = v
 		_save(false))
@@ -133,7 +134,7 @@ func _models() -> void:
 		add(Cards.skip(Kit.dim(Kit.t("ui.models.used.task", {"n": I18n.num(t[2], 0), "tokens": I18n.num(t[0] / 1000.0, 0), "cached": I18n.percent(float(kept[0]) / maxf(float(t[0]), 1.0), 0)}), 13)))
 	add(Kit.line())
 	add(Kit.row([Kit.wide(Kit.text(Kit.t("ui.models.used"), 16, Look.TEXT, Look.ui_bold)), Cards.skip(Kit.number(I18n.num(_info.usage.usd, 2) + " USD"))]))
-	add(Kit.button(Kit.t("ui.models.to_minds"), func() -> void: Game.open_panel.emit("settings", {"tab": "minds"})))
+	add(Kit.flow([Kit.button(Kit.t("ui.models.to_minds"), func() -> void: Game.open_panel.emit("settings", {"tab": "minds"}))]))
 
 func _provider(p: Dictionary, on: bool) -> Control:
 	var c := Kit.col(6)
