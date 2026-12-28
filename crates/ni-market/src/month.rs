@@ -57,6 +57,7 @@ pub fn opening(st: &Stat, w: &mut World) {
     crate::exchange::gauge(w);
     w.countries.par_iter_mut().filter(|c| c.alive()).for_each(|c| {
         crate::act::law(st, c);
+        corporate::rate(c);
         let row = figures(c);
         c.market.trace.push(row);
     });
