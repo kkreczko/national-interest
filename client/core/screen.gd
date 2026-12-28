@@ -30,6 +30,8 @@ var render := 1.0
 var width := "wide"
 var panels := 0
 var scale := 1.0
+var scales: Array = SCALES
+var _scale_key := "scale"
 var _stirred := 0
 var _view := Vector2.ZERO
 var _framed := {}
@@ -48,7 +50,15 @@ func _ready() -> void:
 		width = "wide"
 	if not VSYNCS.has(vsync):
 		vsync = "on"
-	scale = clampf(float(cfg.get_value("ui", "scale", 1.0)), 0.5, 2.0)
+	var form: Dictionary = Looks.FORMS.get(OS.get_environment("NI_LOOK"), {})
+	if form.has("scales"):
+		scales = form.scales
+		_scale_key = "size"
+	scale = clampf(float(cfg.get_value("ui", _scale_key, scales[form.usual] if form.has("scales") else 1.0)), 0.5, 2.0)
+	if form.has("scales"):
+		scale = scales.reduce(func(a: float, b: float) -> float: return a if absf(a - scale) <= absf(b - scale) else b)
+	if trial() and form.has("scales") and OS.has_environment("NI_SCALE"):
+		scale = scales[clampi(int(OS.get_environment("NI_SCALE")), 0, scales.size() - 1)]
 	get_tree().root.content_scale_factor = scale
 	get_tree().root.size_changed.connect(_resized)
 	_view = view()
@@ -64,7 +74,7 @@ func keep(key: String, value: Variant) -> void:
 	set(key, value)
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS)
-	cfg.set_value("ui" if key == "scale" else SECTION, key, value)
+	cfg.set_value("ui" if key == "scale" else SECTION, _scale_key if key == "scale" else key, value)
 	cfg.save(SETTINGS)
 	match key:
 		"window", "monitor", "size":
