@@ -46,6 +46,7 @@ pub fn pass(w: &mut World, ctx: &Ctx, c: CountryId, id: u32, ops: &[LawOp], f: &
     if b.path.step == Step::Delayed { let b = bill(w, c, id); b.path.step = Step::Signature; b.path.waited = false; }
     let b = bill(w, c, id).clone();
     let Some(s) = president::signature(w, ctx.data, c, ops, &who, &b.support, exposures) else { return Next::Enact { overridden: false } };
+    for x in w.minds.pens.iter_mut().filter(|x| x.country == c && x.bill == id && x.ops == ops) { x.used = true; }
     if s.signs { let b = bill(w, c, id); b.path.signed = Some(true); w.country_mut(c).politics.powers.signed += 1; return Next::Enact { overridden: false }; }
     if f.yes >= f.override_needed {
         bill(w, c, id).path.signed = Some(false);

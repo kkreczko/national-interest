@@ -109,7 +109,7 @@ impl Shared {
             let mut now: Vec<(Question, Got)> = vec![];
             for seat in order {
                 let key = (seat, date);
-                let lost = key.0.kind == MindKind::Club;
+                let lost = !key.0.kind.paced();
                 if i.slots.get(&key).is_some_and(|s| s.got.is_some() || lost) { let s = i.slots.remove(&key).expect("slot"); now.push((s.question, s.got.unwrap_or(Err(LlmError::Timeout)))); }
             }
             let fresh: BTreeSet<Seat> = now.iter().map(|x| x.0.seat.clone()).collect();

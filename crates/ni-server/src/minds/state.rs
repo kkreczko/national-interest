@@ -13,8 +13,9 @@ pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, R
     let mut report = ni_nations::briefing(w, &e.ctx(), c);
     report["what_you_decided_before"] = past(e, seat);
     let q = prompts::nation(lang, &w.name(&e.data, EntityRef::Country(c), lang), super::months(e, seat), &tidy(report), &shown(e, c, &options), rules.moves[&MindKind::State], rules.answer_limit[&MindKind::State]);
-    Some((EntityRef::Country(c), options, q))
+    Some((leader(w, c).map_or(EntityRef::Country(c), EntityRef::Person), options, q))
 }
+pub fn leader(w: &World, c: CountryId) -> Option<PersonId> { w.people.get(w.country(c).politics.leader().i()).filter(|p| p.active() && p.country == c).map(|p| p.id) }
 
 pub fn rules(e: &Engine, c: CountryId) -> Vec<Candidate> {
     let options = e.candidates(c);

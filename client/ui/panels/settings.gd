@@ -1,6 +1,6 @@
 extends PanelBase
 
-const TASKS := ["talk", "press", "law", "nation", "cabinet", "bank", "firm", "club", "scenario"]
+const TASKS := ["talk", "press", "law", "nation", "cabinet", "bank", "firm", "club", "person", "scenario"]
 var _info := {}
 
 func title() -> String:
@@ -84,7 +84,7 @@ func _models() -> void:
 			_save())
 	section(Kit.t("ui.models.small"))
 	add(Kit.dim(Kit.t("ui.models.small.about")))
-	for t in ["nation", "bank", "firm", "club"]:
+	for t in ["nation", "bank", "firm", "club", "person"]:
 		var names := [Kit.t("ui.models.small.same")]
 		var ids := [""]
 		for p in _info.config.providers:

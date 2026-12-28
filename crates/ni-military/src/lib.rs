@@ -13,7 +13,7 @@ mod orders;
 mod panel;
 mod raise;
 pub mod sea;
-mod staff;
+pub mod staff;
 pub mod strategic;
 mod supply;
 mod territory;

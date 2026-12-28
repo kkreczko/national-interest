@@ -867,3 +867,105 @@ fn the_pace_can_follow_importance() {
     println!("{} questions, {} fixed parts", f.asked.lock().unwrap().len(), systems.len());
     assert!(systems.len() <= 5);
 }
+
+fn by_post(e: &mut Engine, n: usize, bill: &'static str, war: &'static [&'static str], act: Option<usize>) -> Fake {
+    minds::adopt(e, &on(Reach::Powers, &[MindKind::Person])).unwrap();
+    let f = Fake::new(move |a| {
+        let at = |k: &dyn Fn(&(String, Value)) -> bool| a.moves.iter().position(k);
+        Ok(match a.field.split_once('.').unwrap().0 {
+            "bill" => pick(at(&|m| m.1["sign"] == (bill == "sign")).unwrap()),
+            "war" => {
+                let mut seen = BTreeSet::new();
+                let list: Vec<Value> = a.moves.iter().enumerate().filter(|(_, m)| m.0 == ORDER && war.contains(&m.1["posture"].as_str().unwrap()) && seen.insert(m.1["sector"].as_u64())).take(3).map(|(i, _)| json!({"option": i, "reason": "because it was scripted"})).collect();
+                if list.is_empty() { pick(0) } else { json!({"strategy": "a line", "choices": list}) }
+            }
+            _ => pick(act.unwrap_or(0).min(a.moves.len() - 1)),
+        })
+    });
+    months(e, &f, n);
+    f
+}
+fn of_post<'a>(w: &'a World, post: &'a str) -> impl Iterator<Item = &'a Decision> { w.minds.record.iter().filter(move |d| d.kind == MindKind::Person && d.field.starts_with(post)) }
+
+#[test]
+fn a_head_of_state_signs_or_refuses_as_decided() {
+    for line in ["sign", "refuse"] {
+        let mut e = world(Some("POL"), &[]);
+        by_post(&mut e, 8, line, &[], None);
+        let w = &e.world;
+        let all: Vec<&Decision> = of_post(w, "bill.").collect();
+        assert!(!all.is_empty() && all.iter().all(|d| d.by == Decider::Model && matches!(d.actor, EntityRef::Person(_)) && d.chosen.len() == 1));
+        let bill = |d: &Decision| w.country(d.country).politics.bills.iter().find(|b| format!("bill.{}", b.id) == d.field).cloned();
+        let reached: Vec<(&&Decision, Bill)> = all.iter().filter(|d| d.chosen[0].refused.is_none()).filter_map(|d| bill(d).filter(|b| b.path.signed.is_some()).map(|b| (d, b))).collect();
+        let mut why = std::collections::BTreeMap::<String, usize>::new();
+        for d in &all { *why.entry(d.chosen[0].refused.clone().unwrap_or_default()).or_default() += 1; }
+        println!("{line}: {} asked, {} reached the president, {} differ, {why:?}", all.len(), reached.len(), all.iter().filter(|d| d.differs()).count());
+        assert!(!reached.is_empty());
+        for (d, b) in &reached { assert_eq!(b.path.signed, Some(line == "sign"), "{} {}", w.country(d.country).iso3, b.title); }
+        assert!(w.minds.pens.iter().all(|p| w.country(p.country).politics.bills.iter().any(|b| b.id == p.bill && b.stage == BillStage::Debate)));
+        if line == "sign" { assert!(all.iter().filter(|d| d.differs() && d.chosen[0].refused.is_none()).any(|d| !caused(&e, d.id).is_empty())); }
+    }
+}
+
+#[test]
+fn a_general_departs_from_the_plan_of_the_staff() {
+    let mut e = world(Some("POL"), &[]);
+    minds::adopt(&mut e, &on(Reach::Powers, &[MindKind::Person])).unwrap();
+    let mut orders = 0;
+    for _ in 0..4 {
+        by_post(&mut e, 0, "sign", &[], None);
+        let f = Fake::new(|a| if a.field.starts_with("war.") { let i = a.moves.iter().position(|m| m.1["posture"] == "withdraw" || m.1["posture"] == "hold").unwrap_or(0); Ok(pick(i)) } else { Ok(pick(0)) });
+        minds::month(&mut e, &f, &[]);
+        let given = e.world.minds.orders.clone();
+        assert!(given.iter().all(|o| e.world.warfare.sector(o.sector).is_some()));
+        e.step_month(&[]);
+        assert!(e.world.minds.orders.is_empty());
+        for o in given {
+            let d = e.world.minds.record.iter().find(|d| d.id == o.decision).unwrap();
+            assert!(matches!(d.actor, EntityRef::Person(p) if e.world.person(p).roles.contains(&Role::Officer) || e.world.country(d.country).politics.holder(Office::ArmyChief) == Some(p)) && d.differs());
+            if d.chosen[0].refused.is_some() { continue; }
+            orders += 1;
+            if let Some(q) = e.world.warfare.sector(o.sector) { assert_eq!(q.posture[o.side as usize], o.posture); }
+        }
+    }
+    println!("{orders} orders of generals carried out, {} decisions", of_post(&e.world, "war.").count());
+    assert!(orders > 0);
+}
+
+#[test]
+fn persons_in_office_act_or_keep_quiet_as_decided() {
+    let mut quiet = world(Some("POL"), &[]);
+    by_post(&mut quiet, 8, "sign", &[], Some(0));
+    let w = &quiet.world;
+    let still: Vec<&Decision> = of_post(w, "act.").collect();
+    println!("{} questions in 8 months, {} states in full", w.minds.record.len(), w.countries.iter().filter(|c| c.alive() && c.full()).count());
+    println!("{} asked about a step of their own, the rules would have acted in {}", still.len(), still.iter().filter(|d| d.differs()).count());
+    assert!(!still.is_empty());
+    for d in &still { let EntityRef::Person(p) = d.actor else { panic!() }; assert!(w.person(p).last_act.as_ref().is_none_or(|a| a.0 < d.date || a.0 >= d.date.plus(3))); }
+    let mut loud = world(Some("POL"), &[]);
+    by_post(&mut loud, 8, "sign", &[], Some(1));
+    let w = &loud.world;
+    let done: Vec<&Decision> = of_post(w, "act.").filter(|d| d.chosen[0].refused.is_none() && w.date.months_since(d.date) >= 3).collect();
+    assert!(!done.is_empty());
+    println!("{} steps taken: {:?}", done.len(), done.iter().map(|d| d.chosen[0].params["act"].as_str().unwrap_or_default()).collect::<Vec<_>>());
+    for d in done { let EntityRef::Person(p) = d.actor else { panic!() }; assert!(w.person(p).last_act.as_ref().is_some_and(|a| a.0 >= d.date), "{:?}", d.chosen[0]); }
+}
+
+#[test]
+fn decisions_of_persons_are_played_again_and_steps_of_ones_own_stay_hidden() {
+    let mut e = world(Some("POL"), &[]);
+    let kinds = [MindKind::State, MindKind::Club, MindKind::Person];
+    minds::adopt(&mut e, &on(Reach::Powers, &kinds)).unwrap();
+    let f = Fake::new(|a| Ok(pick(1.min(a.moves.len() - 1))));
+    months(&mut e, &f, 5);
+    assert!(["bill.", "war.", "act."].iter().all(|p| of_post(&e.world, p).next().is_some()));
+    let tape = Tape::of(&e);
+    let mut again = world(Some("POL"), &[]);
+    tape.apply(&mut again).unwrap();
+    let script = tape.script().unwrap();
+    for _ in 0..5 { tape.turn(&mut again).unwrap(); minds::month(&mut again, &script, &[]); again.step_month(&[]); }
+    assert_eq!(e.world.minds.record, again.world.minds.record);
+    assert_eq!(e.fingerprint(), again.fingerprint());
+    let (all, mine) = (Viewer { country: None, omniscient: true }, Viewer { country: Some(find("POL")), omniscient: false });
+    for d in of_post(&e.world, "act.") { assert_eq!(minds::view::open_to(&e.world, all, d.id), Some(d.id)); assert_eq!(minds::view::open_to(&e.world, mine, d.id), None); }
+}
