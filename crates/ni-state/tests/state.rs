@@ -96,3 +96,83 @@ fn every_rule_of_the_bodies_has_one_mark() {
     keys.sort();
     assert_eq!(marked, keys);
 }
+
+#[test]
+fn offices_left_alone_keep_their_staff() {
+    let mut e = engine(1);
+    months(&mut e, 5);
+    let start: Vec<f64> = e.world.countries.iter().map(|x| x.bureaus.desks[..6].iter().map(|d| d.staff).sum()).collect();
+    months(&mut e, 60);
+    for (x, s) in e.world.countries.iter().zip(&start) {
+        let now: f64 = x.bureaus.desks[..6].iter().map(|d| d.staff).sum();
+        assert!((now / s - 1.0).abs() < 0.05, "{} {s:.0} to {now:.0}", x.iso3);
+        assert!((x.bureaus.able - x.bureaus.able0).abs() < 0.03, "{} {:.3} to {:.3}", x.iso3, x.bureaus.able0, x.bureaus.able);
+        assert!(x.bureaus.strike == 0.0);
+    }
+}
+
+#[test]
+fn staff_answer_to_pay_to_patronage_and_to_a_purge() {
+    let play = |set: &[(&str, f64)], cut: Option<(&str, f64)>, years: u32| {
+        let mut e = engine(1);
+        months(&mut e, 5);
+        for (k, v) in set { rule(&mut e, "POL", k, *v); }
+        if let Some((ground, share)) = cut { order(&mut e, "POL", "state.purge", json!({"body": "all", "share": share, "ground": ground})).unwrap(); }
+        months(&mut e, 12 * years);
+        let b = c(&e, "POL").bureaus.clone();
+        (b.able, b.clean, b.desks[..6].iter().map(|d| d.staff).sum::<f64>(), b.strain + b.strikes as f64)
+    };
+    let usual = play(&[], None, 2);
+    let poor = play(&[("public_wages", c(&engine(1), "POL").policy(data().policy("public_wages")) * 2.0 / 3.0)], None, 2);
+    let patrons = play(&[("merit_service", 0.05)], None, 12);
+    let calm = play(&[], None, 12);
+    let clean = play(&[], Some(("integrity", 0.3)), 1);
+    let loyal = play(&[], Some(("loyalty", 0.3)), 1);
+    let later = play(&[], Some(("integrity", 0.3)), 12);
+    for (k, x) in [("usual", usual), ("pay down by a third, two years", poor), ("posts for the party, twelve years", patrons), ("a purge for bribes, one year", clean), ("a purge for disloyalty, one year", loyal), ("a purge for bribes, twelve years", later)] { println!("{k:36} able {:.3} clean {:.3} staff {:.0} discontent {:.2}", x.0, x.1, x.2, x.3); }
+    assert!(poor.0 < usual.0 - 0.02 && poor.2 < usual.2 && poor.3 > usual.3);
+    assert!(patrons.0 < calm.0 - 0.01 && patrons.1 < calm.1 - 0.02);
+    assert!(clean.0 < usual.0 - 0.04 && clean.1 > usual.1 && loyal.1 < usual.1 && loyal.0 < usual.0 - 0.04);
+    assert!((later.0 - calm.0).abs() < 0.03 && later.1 > calm.1);
+}
+
+#[test]
+fn a_freeze_lets_wages_run_away_and_can_be_ended() {
+    let mut e = engine(1);
+    e.world.country_mut(id("POL")).econ.m.wage = 1.0;
+    months(&mut e, 5);
+    assert!(order(&mut e, "POL", "state.freeze_pay", json!({"months": 0})).unwrap_err().contains("not frozen"));
+    order(&mut e, "POL", "state.freeze_pay", json!({"months": 24})).unwrap();
+    let before = c(&e, "POL").policy(data().policy("public_wages"));
+    for _ in 0..12 { e.world.country_mut(id("POL")).econ.m.wage *= 1.01; months(&mut e, 1); }
+    let after = c(&e, "POL").policy(data().policy("public_wages"));
+    assert!((after / before - 1.01f64.powi(-12)).abs() < 0.01, "{before} to {after}");
+    order(&mut e, "POL", "state.freeze_pay", json!({"months": 0})).unwrap();
+    for _ in 0..6 { e.world.country_mut(id("POL")).econ.m.wage *= 1.01; months(&mut e, 1); }
+    assert_eq!(after, c(&e, "POL").policy(data().policy("public_wages")));
+}
+
+#[test]
+fn work_of_the_tax_office_reaches_the_taxes() {
+    let mut e = engine(1);
+    e.world.country_mut(id("ITA")).econ.x.tax_effort = 0.5;
+    months(&mut e, 5);
+    let before = c(&e, "ITA").econ.x.tax_effort;
+    order(&mut e, "ITA", "state.purge", json!({"body": "tax", "share": 0.5, "ground": "loyalty"})).unwrap();
+    assert!(order(&mut e, "ITA", "state.purge", json!({"body": "tenders", "share": 0.5, "ground": "loyalty"})).is_err());
+    months(&mut e, 2);
+    let low = c(&e, "ITA").econ.x.tax_effort;
+    months(&mut e, 120);
+    let back = c(&e, "ITA").econ.x.tax_effort;
+    println!("share of due taxes collected, Italy: {before:.3}, after half the tax office is dismissed {low:.3}, ten years on {back:.3}");
+    assert!(low < before * 0.97 && back > low);
+}
+
+#[test]
+fn the_view_shows_staff_to_the_state_itself() {
+    let mut e = engine(1);
+    months(&mut e, 5);
+    let v = e.query(Viewer { country: Some(id("POL")), omniscient: false }, "state.bodies", &json!({})).unwrap();
+    assert!(v["officials"].as_f64().unwrap() > 100_000.0, "{v}");
+    assert_eq!(v["desks"].as_array().unwrap().len(), 7);
+}

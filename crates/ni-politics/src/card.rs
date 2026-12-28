@@ -148,7 +148,7 @@ impl Look<'_> {
                 card
             }
             "crisis_reputation" => level((0.5 - 0.5 * p.crisis.precedent(w.date)).clamp(0.0, 1.0)),
-            "capacity" => { let (to, parts) = rollout::capacity(c, data); level(p.delivery.capacity).total("card.heading_to", to).parts(parts.into_iter().filter(|x| x.1.abs() > 5e-4).map(|(k, v)| CardPart::new(format!("#delivery.part.{k}"), v).topic(match k.as_str() { "tradition" => "", "honesty" => "policy.anticorruption", "network" | "built" => "digital", "pay" => "policy.public_wages", "staff" => "policy.spend_administration", "trust" => "legitimacy", "ruin" => "unrest", _ => "" }))) }
+            "capacity" => { let (to, parts) = rollout::capacity(c); level(p.delivery.capacity).total("card.heading_to", to).parts(parts.into_iter().filter(|x| x.1.abs() > 5e-4).map(|(k, v)| CardPart::new(format!("#delivery.part.{k}"), v).topic(match k.as_str() { "tradition" => "effectiveness", "honesty" => "corruption", "network" | "built" => "digital", "hands" => "office_work/ministries", "trust" => "legitimacy", "ruin" => "unrest", _ => "" }))) }
             "digital" => level(p.delivery.digital).fact("#card.technology", rollout::digital(c, w.date), "percent", ""),
             "rollout" => Card::of(p.delivery.list.iter().filter(|r| r.done < 1.0).count() as f64),
             "rollout_done" => {
