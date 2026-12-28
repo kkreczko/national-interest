@@ -5,6 +5,7 @@ const WASTE := 0.18
 const SLIM := 860.0
 var left := 84.0
 var beside: Control
+var right := -1.0
 var _list: Array = []
 var _groups: Array = []
 var _techs: Array = []
@@ -77,9 +78,17 @@ func _ready() -> void:
 func fit(at: float) -> void:
 	left = at
 	_strip.offset_left = at + 14
+	if right >= 0.0:
+		_strip.offset_right = right - size.x - 14
+		_hang(right - size.x - 14)
+		return
 	var narrow := beside != null and size.x - at < SLIM
 	_strip.offset_right = -14 if narrow else -335
 	_strip.offset_bottom = -28 - beside.size.y if narrow else -14.0
+
+func _hang(at: float) -> void:
+	_card.offset_left = at - _card.size.x
+	_card.offset_right = at
 
 func _load() -> void:
 	var r: Dictionary = await Net.ask("god.powers")
@@ -244,10 +253,10 @@ func _build() -> void:
 	_card.add_child(s)
 	var room := func() -> void:
 		if is_instance_valid(s) and is_inside_tree():
-			s.custom_minimum_size.y = minf(c.get_combined_minimum_size().y + 6, size.y - 86 - maxf(190, size.y - _strip.position.y + 48))
+			var low := size.y - beside.position.y + 48 if right >= 0.0 else maxf(190, size.y - _strip.position.y + 48)
+			s.custom_minimum_size.y = minf(c.get_combined_minimum_size().y + 6, size.y - 86 - low)
 			_card.reset_size()
-			_card.offset_left = -14 - _card.size.x
-			_card.offset_right = -14
+			_hang(right - size.x - 14 if right >= 0.0 else -14.0)
 	c.minimum_size_changed.connect(room)
 	c.resized.connect(room)
 	_strip.resized.connect(room)
