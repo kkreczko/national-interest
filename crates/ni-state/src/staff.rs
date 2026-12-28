@@ -105,10 +105,11 @@ pub fn month(w: &mut World, d: &GameData, c: CountryId) {
     let walk = b.strain > r.strike[0] && b.strike <= 0.0 && b.told.get("strike").is_none_or(|x| now.months_since(*x) >= 12);
     if walk { b.strike = r.strike[1] * (0.3 + 0.7 * union) * b.strain.min(1.5); b.strikes += 1; b.strain *= 0.4; }
     let struck = b.strike;
-    let guard = r.guard * parts(co, d, POLICE).iter().filter(|x| x.0 != "hands").map(|x| x.1).sum::<f64>();
+    let skill = |k: usize| parts(co, d, k).iter().filter(|x| x.0 != "hands").map(|x| x.1).sum::<f64>();
+    let (guard, bench) = (r.guard * skill(POLICE), skill(COURTS));
     let work: [f64; STAFFED] = std::array::from_fn(|k| parts(co, d, k).iter().map(|x| x.1).sum::<f64>());
     let b = &mut co.bureaus;
-    b.guard = guard;
+    (b.guard, b.bench) = (guard, bench);
     for k in 0..STAFFED { let x = &mut b.desks[k]; x.work = work[k].exp(); x.able = logistic(logit(b.able0) + r.craft * work[k]); }
     let all: f64 = r.weight[..STAFFED].iter().sum();
     b.able = (0..STAFFED).map(|k| r.weight[k] * b.desks[k].able).sum::<f64>() / all;

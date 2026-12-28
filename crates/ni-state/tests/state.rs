@@ -176,3 +176,30 @@ fn the_view_shows_staff_to_the_state_itself() {
     assert!(v["officials"].as_f64().unwrap() > 100_000.0, "{v}");
     assert_eq!(v["desks"].as_array().unwrap().len(), 7);
 }
+
+#[test]
+fn cases_that_wait_longer_wear_down_the_rule_of_law() {
+    let play = |more: f64| {
+        let mut e = engine(1);
+        months(&mut e, 4);
+        let x = &mut e.world.country_mut(id("ITA")).society.prisons;
+        x.ready = true;
+        x.start.insert("backlog".into(), 5.0);
+        (x.queue, x.judged) = (5.0 * more, 1.0);
+        months(&mut e, 2);
+        c(&e, "ITA").bureaus.fair
+    };
+    let (usual, slow) = (play(1.0), play(2.5));
+    println!("rule of law in Italy {usual:.3}, with cases waiting two and a half times as long {slow:.3}");
+    assert!(slow < usual - 0.01 && slow > usual - 0.05);
+}
+
+#[test]
+fn a_purged_bench_loses_skill_that_is_not_counted_as_money() {
+    let mut e = engine(1);
+    months(&mut e, 5);
+    assert!(c(&e, "ITA").bureaus.bench.abs() < 0.01);
+    order(&mut e, "ITA", "state.purge", json!({"body": "courts", "share": 0.4, "ground": "loyalty"})).unwrap();
+    months(&mut e, 6);
+    assert!(c(&e, "ITA").bureaus.bench < -0.05);
+}

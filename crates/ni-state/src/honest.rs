@@ -62,7 +62,9 @@ pub fn month(w: &mut World, d: &GameData, c: CountryId) {
     let over = b.overprice(r);
     for (k, x) in b.desks.iter_mut().enumerate() { x.taken = if k == TENDERS { over * r.procurement } else { r.petty * r.affair_weight[k] * (1.0 - x.honest).powi(2) }; }
     b.graft = b.desks.iter().map(|x| x.taken).sum();
-    b.fair = logistic(logit(b.fair0) + r.fair[0] * (logit(b.desks[COURTS].honest) - logit(b.desks[COURTS].root)) + r.fair[2] * (logit(b.desks[COURTS].able) - logit(b.able0)) + if b.months > r.settle { r.fair[1] * (co.policies[d.policy("judicial_independence").i()] - b.at("courts")) } else { 0.0 });
+    let cases = &co.society.prisons;
+    let late = if cases.ready && cases.at("backlog") > 0.0 { (cases.backlog() / cases.at("backlog")).max(0.01).ln().clamp(-1.5, 1.5) } else { 0.0 };
+    b.fair = logistic(logit(b.fair0) + r.fair[0] * (logit(b.desks[COURTS].honest) - logit(b.desks[COURTS].root)) + r.fair[2] * -late + if b.months > r.settle { r.fair[1] * (co.policies[d.policy("judicial_independence").i()] - b.at("courts")) } else { 0.0 });
     b.trend.push((b.clean as f32, b.able as f32));
     let extra = b.trend.len().saturating_sub(24);
     b.trend.drain(..extra);
