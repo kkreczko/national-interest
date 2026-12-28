@@ -82,7 +82,7 @@ func fill(x: Dictionary, c: int, go: Callable) -> void:
 	mark.position = Vector2(17, (TALL - 24.0) * 0.5)
 	menu.add_child(mark)
 	menu.pressed.connect(func() -> void: Game.open_panel.emit("menu", {}))
-	_row.add_child(menu)
+	_row.add_child(Cards.skip(menu))
 
 func _figure(f: Array, s: Array, go: Callable) -> Control:
 	var words := Kit.col(-3)

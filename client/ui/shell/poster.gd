@@ -6,13 +6,13 @@ const VALUE := 84.0
 
 static func lead(value: String, words: String, way := 0, good := 0, topic := "") -> Control:
 	var big := Kit.text(value, Look.scale("lead", 48), Look.TEXT, Look.hero)
-	Cards.attach(big, topic)
+	big.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var side := Kit.para(words, 18, Look.TEXT, Look.ui_medium)
 	side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var items: Array = [big]
 	if way != 0:
 		items.append(Trend.arrow(way, good, 22.0))
-	return Kit.row(items + [side], 16)
+	return Cards.attach(Kit.row(items + [side], 16), topic)
 
 static func line(label: String, middle: Control, value := "", topic := "", tone := Look.TEXT) -> Control:
 	var l := Kit.para(label, 15)
@@ -25,6 +25,13 @@ static func line(label: String, middle: Control, value := "", topic := "", tone 
 		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(v)
 	return Cards.attach(r, topic)
+
+static func apart(label: String, middle: Control, value: String, topic: String) -> Control:
+	var r := line(label, middle, value)
+	Cards.attach(r.get_child(0), topic)
+	for i in range(1, r.get_child_count()):
+		Cards.skip(r.get_child(i))
+	return r
 
 static func note(words: String) -> Control:
 	return Cards.skip(Kit.dim(words, 13))
