@@ -219,6 +219,9 @@ Built by `python3 -I tools/build_prisons.py <directory with the raw files>` from
 ### `prison_records.json`
 Figures read by hand from yearbooks, each with `mark` and `source`: offences, stay, staff, women, people under 25, short sentences and work, and the two widths of the fill.
 
+### `trade_rules.json`
+The numbers of the regimes of a substance, read by `trade_rules` in `ni-core/src/model/regimes.rs`, with their marks under `sources`: the share of a trade left on the street under prescription and in a legal market (`street_left`, `street_excise`, `street_months`), how a hidden trade grows after a ban (`still_first`, `still_months`), the share of each drug among drug cases and what each regime leaves of them (`cases*`), cannabis and depression (`users`, `low`), and how gangs follow their income and crime follows the gangs (`living*`, `turf`).
+
 ### `prison_rules.json`
 Every number that is a choice in the prisons, read by `prison_rules` in `ni-core/src/model/prisons.rs`: how crime answers to inmates (`spared_first`, `spared_reach`, `harm`), sentences (`longer`, `oftener`, `long_*`), return to prison (`caught`, `watched`, `again*`, `jobs`), the courts (`court_*`, `remand_backlog`), deaths (`deaths*`), rulings against the state (`ruling_*`), work (`work_worth`), the share solved (`solved_*`), money and places (`staff_pay`, `keep`, `crew_*`, `place_price`, `build_*`, `close_*`), riots (`strain_*`, `riot_*`), what an amnesty does to opinion (`fear_*`, `glad*`), to votes (`views_*`, `size`) and to the choices of governments (`offer_*`, `agenda`). `sources` marks each key once as `read`, `fitted` or `estimate` and names the source or the yardstick; `crates/ni-society/tests/prisons.rs` fails when a key has no mark. `--example prison_rules -- <seed> [part] [parts]` (ni-society) moves each fitted number and estimate down and up by a third and prints what it does to nine yardsticks.
 

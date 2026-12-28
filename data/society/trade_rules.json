@@ -1,0 +1,44 @@
+{
+"street_left": [0.75, 0.2],
+"street_excise": 0.1,
+"street_first": 0.76,
+"street_months": 29.4,
+"still_first": 0.46,
+"still_months": 24.0,
+"cases": {"cocaine": 0.54, "synthetic_drugs": 0.24, "cannabis": 0.12, "opiates": 0.06},
+"cases_prescribed": 0.9,
+"cases_illegal": 0.5,
+"cases_banned": 20.0,
+"living": 0.5,
+"turf": 0.15,
+"living_bound": [-0.9, 2.0],
+"living_months": 6.0,
+"harm": 0.05,
+"users": 0.06,
+"low": 0.17,
+"sources": {
+"read": {
+"still_first": "Miron and Zwiebel 1991 (NBER 3675, abstract read): the use of alcohol fell to about 30% of its level before the American Prohibition and came back to 60 to 70% over several years; 0.30 over 0.65",
+"cases": "BJS, Drug Offenders in Federal Prison 2012 (NCJ 248648): cocaine and crack 54%, methamphetamine 24%, marijuana 12%, heroin 6% of drug offenders"
+},
+"estimate": {
+"street_excise": "what each point of the excise rate adds to that share",
+"still_months": "months in which smugglers and stills reach their full trade after a ban; the source says the next several years",
+"cases_prescribed": "drug cases left when a substance is sold on prescription",
+"cases_illegal": "drug cases per unit of trade left on the street after legalisation, against a full ban",
+"cases_banned": "drug cases added per share of output spent on a trade banned by law, such as alcohol",
+"harm": "harm to health of legal cannabis beyond depression, against the same step for a hard drug",
+"users": "share of adults who use cannabis at the start, the same everywhere",
+"turf": "crime per point of organised crime above its start, so that a trade handed to gangs brings violence with it; the homicides of the American Prohibition give the sign (Miron 1999, abstract seen in a search summary), no record gives the size",
+"living": "how far organised crime follows its income: a doubling adds half",
+"living_bound": "bounds of that income against the start",
+"living_months": "months over which the income is averaged",
+"street_left": "share of the trade left on the street when only prescriptions are legal; share left on the street in the long run at no excise"
+},
+"second_hand": {
+"street_first": "solved from the same two points as street_months: the part of the trade above the floor that stays on the street in the month the shops open",
+"street_months": "Statistics Canada as quoted by search summaries of its own releases (the pages refused a direct reading): licensed sellers took 22% of the value of cannabis used in the last quarter of 2018 and over 70% in the first half of 2023; with a floor of 0.2 the time and the first step were solved from these two points",
+"low": "Lev-Ran and others 2014, abstract seen in a search summary: odds of depression 1.17 among users of cannabis against others, 1.62 among heavy users; an association, so the effect in the game is the most it can be"
+}
+}
+}

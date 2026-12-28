@@ -53,6 +53,18 @@ fn long(data: Arc<GameData>, seed: u64, years: i32) {
     let mut groups: std::collections::BTreeMap<&str, Vec<f64>> = Default::default();
     for (iso, was, ..) in &first { if let (Some(b), Some(id)) = (last.iter().find(|b| b.0 == *iso), data.find_country(iso)) { groups.entry(data.countries[id.i()].continent.as_str()).or_default().push(b.1 / was); } }
     for (name, v) in &mut groups { println!("{name}: {} states, rate against the start p5 {:.2} median {:.2} p95 {:.2}", v.len(), quant(v, 0.05), quant(v, 0.5), quant(v, 0.95)); }
+    let r = prison_rules(&data);
+    let mut split: Vec<(&str, Vec<f64>)> = ["entries", "new cases", "cases closed", "readiness to use custody", "crime", "money for the police", "police service", "powers", "honesty", "focus on gangs", "return from the pool", "pool", "return through jobs"].map(|k| (k, vec![])).to_vec();
+    for c in e.world.countries.iter().filter(|c| c.alive() && c.population() > 1000.0) {
+        let Some(o) = zero.countries.get(c.id.i()).filter(|o| o.iso3 == c.iso3) else { continue };
+        let (x, y) = (&c.society.prisons, &o.society.prisons);
+        let share = |f: &dyn Fn(&Country) -> f64| (f(c) / f(o).max(1e-9)).max(1e-6).ln();
+        let g = |c: &Country, k: &str| c.policy(data.policy(k));
+        let paid = |c: &Country| g(c, "spend_police").max(r.solved_floor) * if c.econ.x.funding > 0.0 { c.econ.x.funding.min(1.0) } else { 1.0 };
+        let row = [(x.entered / y.entered.max(1e-9)).ln(), ((x.entered - x.back) / (y.entered - y.back).max(1e-9)).ln(), (x.judged / y.judged.max(1e-9)).ln(), r.oftener * (g(c, "sentencing") - x.at("harsh")), (c.society.crime / x.at("crime")).ln(), r.solved_money * share(&paid), share(&|c| 1.0 - r.solved_service + r.solved_service * service(c)), share(&|c| r.solved_powers[0] + r.solved_powers[1] * g(c, "police_powers")), share(&|c| r.solved_honesty[0] + r.solved_honesty[1] * g(c, "anticorruption")), share(&|c| 1.0 + r.solved_gangs * g(c, "organized_crime_focus")), ((x.back / x.loose.max(1e-9)) / (y.back / y.loose.max(1e-9)).max(1e-9)).ln(), (x.loose / y.loose.max(1e-9)).ln(), (r.jobs * (c.econ.m.unemployment - x.at("jobless"))).clamp(r.jobs_bound[0], r.jobs_bound[1])];
+        for (v, z) in split.iter_mut().zip(row) { if z.is_finite() { v.1.push(z); } }
+    }
+    for (k, v) in &split { println!("in logarithms, mean of the states: {k} {:+.3}", v.iter().sum::<f64>() / v.len().max(1) as f64); }
     println!("fell most: {:#?}", far.iter().take(6).map(|x| &x.1).collect::<Vec<_>>());
     println!("rose most: {:#?}", far.iter().rev().take(6).map(|x| &x.1).collect::<Vec<_>>());
 }
@@ -77,6 +89,26 @@ fn laws(data: Arc<GameData>, months: i32, seeds: &[u64], isos: &[&str], texts: &
     }
 }
 
+fn figures(data: Arc<GameData>, months: i32, seeds: &[u64], isos: &[&str], keys: &[&str], texts: &[String]) {
+    let states: Vec<CountryId> = isos.iter().map(|k| data.find_country(k).expect("country")).collect();
+    let run = |seed: u64, text: Option<&str>| {
+        let mut e = ni_server::new_engine(data.clone(), seed, "en");
+        for _ in 0..3 { e.step_month(&[]); }
+        if let Some(t) = text { for c in &states { let (points, _) = ni_server::programme::enact(&mut e, *c, t).expect("law"); if *c == states[0] { println!("  {t} -> {}", points.iter().map(|p| p["done"].to_string()).collect::<String>().chars().take(300).collect::<String>()); } } }
+        let mut path = vec![];
+        for m in 1..=months { e.step_month(&[]); if m == 1 || m == 6 || m % 12 == 0 { path.push((m, states.iter().map(|c| ni_server::probe::figures(&e, *c)).collect::<Vec<_>>())); } }
+        path
+    };
+    for s in seeds {
+        let base = run(*s, None);
+        if keys == ["names"] { for (k, v) in &base[0].1[0] { println!("{k} = {v:.5}"); } return; }
+        for t in std::iter::once(PLACEBO).chain(texts.iter().map(String::as_str)) {
+            let with = run(*s, Some(t));
+            for (i, k) in isos.iter().enumerate() { for ((m, a), (_, b)) in base.iter().zip(&with) { println!("    seed {s}, {k} month {m}: {}", keys.iter().map(|q| { let (x, y) = (a[i].get(*q).copied().unwrap_or(f64::NAN), b[i].get(*q).copied().unwrap_or(f64::NAN)); format!("{} {x:.4}→{y:.4} ({:+.2}%)", q.rsplit('.').next().unwrap_or(q), 100.0 * (y / x - 1.0)) }).collect::<Vec<_>>().join(", ")); } }
+        }
+    }
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let start = a.get(3).filter(|_| a[0] == "long").and_then(|x| x.parse().ok()).unwrap_or(ni_core::genesis::START_YEAR);
@@ -86,6 +118,10 @@ fn main() {
         Some("laws") => {
             let seeds: Vec<u64> = a[2].split(',').filter_map(|s| s.parse().ok()).collect();
             laws(data, a[1].parse().expect("months"), &seeds, &a[3].split(',').collect::<Vec<_>>(), &a[4..]);
+        }
+        Some("figures") => {
+            let seeds: Vec<u64> = a[2].split(',').filter_map(|s| s.parse().ok()).collect();
+            figures(data, a[1].parse().expect("months"), &seeds, &a[3].split(',').collect::<Vec<_>>(), &a[4].split(',').collect::<Vec<_>>(), &a[5..]);
         }
         _ => println!("long <seed> <years> [start] | laws <months> <seeds> <ISO3,...> <sentence>..."),
     }
