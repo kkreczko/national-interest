@@ -7473,9 +7473,43 @@
    "action:state.purge"
   ]
  },
+ "office_staff": {
+  "kind": "metric",
+  "unit": "number",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "offices",
+  "item": "desk.{}",
+  "affects": [
+   "+office_work"
+  ],
+  "levers": [
+   "policy:spend_administration",
+   "policy:spend_police",
+   "policy:public_wages",
+   "action:state.purge"
+  ]
+ },
+ "office_empty": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "cabinet",
+  "tab": "offices",
+  "item": "desk.{}",
+  "affects": [
+   "-office_work"
+  ],
+  "levers": [
+   "policy:spend_administration",
+   "policy:spend_police",
+   "policy:public_wages",
+   "action:state.purge"
+  ]
+ },
  "officials": {
   "kind": "metric",
-  "unit": "people",
+  "unit": "number",
   "good": 1,
   "panel": "cabinet",
   "tab": "offices",

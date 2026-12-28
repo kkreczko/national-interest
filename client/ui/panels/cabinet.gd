@@ -196,7 +196,7 @@ func _offices() -> void:
 		Kit.stat(Kit.t("ui.offices.gap"), I18n.percent(float(g.tax_gap[1]), 0), Look.score(6.0 * (float(g.tax_gap[0]) - float(g.tax_gap[1]))), "", "tax_gap"),
 		Kit.stat(Kit.t("ui.offices.permit"), I18n.num(float(g.permit_days[1])), Look.score(2.0 * (float(g.permit_days[0]) / maxf(float(g.permit_days[1]), 1.0) - 1.0)), "", "permit_days"),
 		Kit.stat(Kit.t("ui.offices.graft"), I18n.percent(float(g.graft), 1), Look.TEXT, "", "graft"),
-	], 28))
+	], 20))
 	add(Cards.skip(Kit.dim(Kit.t("ui.offices.start", {"n": rot.call(g.clean_start), "to": rot.call(g.clean_ahead)}), 14)))
 	if float(g.strike) > 0.0:
 		add(Cards.skip(Kit.para(Kit.t("ui.offices.strike", {"n": I18n.percent(float(g.strike), 0)}), 15, Look.BAD)))
@@ -213,19 +213,23 @@ func _offices() -> void:
 		parts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return absf(float(a.value)) > absf(float(b.value)))
 		var why: Array = parts.slice(0, 2).map(func(y: Dictionary) -> String: return ("+ " if float(y.value) > 0.0 else "− ") + str(y.text))
 		var topic := "office_work/" + str(x.id)
-		crew.append([Kit.term(str(x.name), topic, 15), Kit.number(I18n.percent(float(x.work), 0), Look.score(3.0 * (float(x.work) - 1.0)), 15, topic), Kit.number(I18n.num(float(x.staff)), Look.TEXT, 15, "officials"), Kit.number(I18n.percent(float(x.empty), 0), Look.score(-4.0 * float(x.empty)), 15, topic), Kit.para("\n".join(why), 14, Look.TEXT_DIM)])
-	add(Kit.table(["", Kit.t("ui.offices.head.work"), Kit.t("ui.offices.head.staff"), Kit.t("ui.offices.head.empty"), Kit.t("ui.offices.head.why")], crew, [1.2, 0.7, 0.8, 0.7, 1.8], ["", "effectiveness", "officials", "officials", "effectiveness"]))
+		crew.append([Kit.term(str(x.name), topic, 15), Kit.number(I18n.percent(float(x.work), 0), Look.score(3.0 * (float(x.work) - 1.0)), 15, topic), Kit.number(I18n.num(float(x.staff)), Look.TEXT, 15, "office_staff/" + str(x.id)), Kit.number(I18n.percent(float(x.empty), 0), Look.score(-4.0 * float(x.empty)), 15, "office_empty/" + str(x.id)), _moved(why)])
+	add(Cards.skip(Kit.dim(Kit.t("ui.offices.work.about"), 14)))
+	add(Kit.table(["", Kit.t("ui.offices.head.work"), Kit.t("ui.offices.head.staff"), Kit.t("ui.offices.head.empty"), Kit.t("ui.offices.head.why")], crew, [1.0, 0.0, 0.0, 0.0, 1.4], ["", "effectiveness", "officials", "officials", "effectiveness"]))
 	section(Kit.t("ui.offices.bodies"))
 	var rows: Array = []
 	for x in g.desks:
 		var why: Array = x.why.slice(0, 2).map(func(y: Dictionary) -> String: return ("+ " if float(y.value) > 0.0 else "− ") + str(y.text))
-		rows.append([Kit.term(str(x.name), "bribery/" + str(x.id), 15), Kit.number(rot.call(x.honest), Look.score(4.0 * (float(x.honest) - float(x.honest_start))), 15, "bribery/" + str(x.id)), Kit.para("\n".join(why), 14, Look.TEXT_DIM), Kit.dim(Kit.t("ui.offices.checked"), 14) if x.inquiry != null else (Panels.act("state.inquiry", {"body": str(x.id)}, Kit.t("ui.offices.check")) if Game.can_act() else Kit.text(""))])
+		rows.append([Kit.term(str(x.name), "bribery/" + str(x.id), 15), Kit.number(rot.call(x.honest), Look.score(4.0 * (float(x.honest) - float(x.honest_start))), 15, "bribery/" + str(x.id)), _moved(why), Kit.dim(Kit.t("ui.offices.checked"), 14) if x.inquiry != null else (Panels.act("state.inquiry", {"body": str(x.id)}, Kit.t("ui.offices.check")) if Game.can_act() else Kit.text(""))])
 	add(Kit.table(["", Kit.t("ui.offices.head.corruption"), Kit.t("ui.offices.head.why"), ""], rows, [1.2, 0.7, 2.0, 1.0], ["", "corruption", "corruption", ""]))
 	section(Kit.t("ui.offices.affairs"))
 	if g.affairs.is_empty():
 		add(Kit.dim(Kit.t("ui.offices.none"), 15))
 	for a in g.affairs:
 		add(Kit.row([Cards.skip(Kit.fixed(Kit.dim(I18n.date(int(a.date)), 14), 110)), Kit.entity(str(a.who), str(a.name), 15), Kit.para(str(a.body), 14, Look.TEXT_DIM), Cards.skip(Kit.text(I18n.money(float(a.amount)), 15)), Kit.text(str(a.end_text), 14, Look.TEXT_DIM)], 10))
+
+func _moved(why: Array) -> Label:
+	return Kit.para("\n".join(why) if not why.is_empty() else Kit.t("ui.offices.same"), 14, Look.TEXT_DIM)
 
 func _rollout(r: Dictionary) -> Control:
 	var c := Kit.col(6)
