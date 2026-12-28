@@ -1,9 +1,9 @@
 extends Node
 
 const Watch := preload("res://dev/watch.gd")
-const PANELS := ["cabinet", "economy", "exchange", "budget", "interest", "society", "foreign", "military"]
+const PANELS := ["cabinet", "economy", "exchange", "budget", "interest", "society", "foreign", "military", "minds"]
 const BATCH := 32
-const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steel"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}]]
+const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steel"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}], ["minds", {"panel": "settings", "tab": "minds"}], ["minds", {"panel": "settings", "tab": "models"}]]
 var _wrong: Array[String] = []
 var _seen := {}
 var _number := RegEx.create_from_string("[−-]?[0-9][0-9\u00a0,]*(\\.[0-9]+)?")
@@ -12,6 +12,7 @@ var _meaning := RegEx.create_from_string("[\\p{L}0-9]")
 var _years := RegEx.create_from_string("^[0-9]{4}–[0-9]{4}$")
 var _slow := 0.0
 var _where := ""
+var _raw := RegEx.create_from_string("[{}]|^[a-z_]+(\\.[a-z_0-9]+)+$|<null>")
 
 func _ready() -> void:
 	Watch.start()
@@ -40,6 +41,10 @@ func _run() -> void:
 			for i in Game.defs.countries.size():
 				if Game.defs.countries[i].iso3 == iso:
 					Game.set_focus(i)
+		if OS.has_environment("NI_MINDS"):
+			var said: Dictionary = await Net.ask("minds.set", {"settings": JSON.parse_string(OS.get_environment("NI_MINDS"))})
+			if not said.ok:
+				_fail("minds.set: %s" % said.error)
 		for i in maxi(1, int(OS.get_environment("NI_TURNS"))):
 			Game.end_turn()
 			await Game.turn_finished
@@ -61,20 +66,25 @@ func _tour(iso: String) -> void:
 	await get_tree().create_timer(0.6).timeout
 	_where = iso + " top"
 	_walk(_hud().get("_figures"))
-	for name in (OS.get_environment("NI_PANELS").split(",") if OS.has_environment("NI_PANELS") else PackedStringArray(PANELS)):
+	var names := OS.get_environment("NI_PANELS").split(",") if OS.has_environment("NI_PANELS") else PackedStringArray(PANELS)
+	for name in names:
 		var probe: PanelBase = load("res://ui/panels/%s.gd" % name).new()
 		var all: Array = probe.tabs()
 		probe.free()
-		for t in all:
+		for t in all if not all.is_empty() else [""]:
 			await _visit(iso, name, {"tab": t})
 	for x in DEEP:
+		if not names.has(x[0]):
+			continue
 		var a: Dictionary = x[1].duplicate()
+		var page: String = a.get("panel", x[0])
+		a.erase("panel")
 		if a.has("firm"):
 			var r: Dictionary = await Net.ask("economy.firms" if x[0] == "economy" else "market.screen", {"country": Game.me(), "limit": 1})
 			if not r.ok or r.result.firms.is_empty():
 				continue
 			a.firm = str(r.result.firms[0].id) if str(r.result.firms[0].id).begins_with("firm:") else "firm:%s" % r.result.firms[0].id
-		await _visit(iso, x[0], a)
+		await _visit(iso, page, a)
 	_where = ""
 
 func _hud() -> Hud:
@@ -83,13 +93,21 @@ func _hud() -> Hud:
 func _visit(iso: String, name: String, a: Dictionary) -> void:
 	_where = "%s %s/%s%s" % [iso, name, a.tab, "+" if a.size() > 1 else ""]
 	Game.open_panel.emit(name, a)
-	var panel: PanelBase = _hud().get("_panel")
+	var panel: PanelBase = null
 	for i in 200:
 		await get_tree().process_frame
-		if i > 4 and panel.body.get_child_count() > 0 and not panel.body.get_children().any(func(c: Node) -> bool: return c.has_meta("old")):
+		panel = _opened(name)
+		if i > 4 and panel != null and panel.body.get_child_count() > 0 and not panel.body.get_children().any(func(c: Node) -> bool: return c.has_meta("old")):
 			break
 	await get_tree().create_timer(0.25).timeout
+	panel = _opened(name)
 	_broken()
+	if panel == null:
+		_fail("no panel %s on screen" % name)
+		return
+	if name == "settings":
+		await _settings(panel)
+		return
 	_walk(panel.body)
 	for b: Node in panel.find_children("*", "AskBox", true, false) + panel.find_children("*", "SpeechBox", true, false):
 		var field: Control = b.get("_input")
@@ -102,6 +120,62 @@ func _visit(iso: String, name: String, a: Dictionary) -> void:
 			field.text = Kit.t("speech.placeholder")
 			await b._read()
 			await _answered(panel, "read", b._out)
+
+func _settings(panel: PanelBase) -> void:
+	_words(panel.body)
+	for s: MindsSetup in panel.find_children("*", "MindsSetup", true, false):
+		var place := _where
+		for turned in _picks(s).size():
+			for i in _picks(s)[turned].item_count:
+				_where = "%s/choice %d.%d" % [place, turned, i]
+				_pick(s, turned, i)
+				await get_tree().create_timer(0.3).timeout
+				if turned >= _picks(s).size() or _picks(s)[turned].selected != i:
+					_fail("the choice does not stand")
+				_words(panel.body)
+				_broken()
+		_where = place + "/wait"
+		var last: int = _picks(s).size() - 1
+		var had: Dictionary = (await Net.ask("minds.info")).result.settings
+		for i in _picks(s)[last].item_count:
+			_pick(s, last, i)
+			await get_tree().process_frame
+			await s._apply()
+			var now: Dictionary = (await Net.ask("minds.info")).result.settings
+			var want: String = "short" if i == 0 else "all" if i == _picks(s)[last].item_count - 1 else "some"
+			if now.get("wait", "short") != want or (want == "some") != now.has("wait_seconds"):
+				_fail("asked for %s, the game keeps %s for %s s" % [want, now.get("wait", "short"), now.get("wait_seconds")])
+			await get_tree().process_frame
+			if _picks(s)[last].selected != i:
+				_fail("after Apply the list shows choice %d in place of %d" % [_picks(s)[last].selected, i])
+		await Net.ask("minds.set", {"settings": had})
+		_broken()
+		_where = place
+
+func _pick(s: MindsSetup, turned: int, i: int) -> void:
+	var o: OptionButton = _picks(s)[turned]
+	if i != o.selected:
+		o.select(i)
+		o.item_selected.emit(i)
+
+func _words(n: Node) -> void:
+	if n is Control and not n.visible:
+		return
+	var said: Array = range(n.item_count).map(func(i: int) -> String: return n.get_item_text(i)) if n is OptionButton else [n.text] if n is Label or n is Button else []
+	for t: String in said:
+		if _raw.search(t):
+			_fail("unfinished text \"%s\"" % t.left(60))
+	for c in n.get_children():
+		_words(c)
+
+func _opened(name: String) -> PanelBase:
+	for p: PanelBase in get_tree().root.find_children("*", "PanelBase", true, false):
+		if not p.is_queued_for_deletion() and p.get_script().resource_path.ends_with("/%s.gd" % name):
+			return p
+	return null
+
+func _picks(s: MindsSetup) -> Array:
+	return s.find_children("*", "OptionButton", true, false).filter(func(o: Node) -> bool: return not o.is_queued_for_deletion())
 
 func _answered(panel: PanelBase, what: String, out: Control) -> void:
 	await get_tree().process_frame

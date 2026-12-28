@@ -44,7 +44,7 @@ func fill(_t: String) -> void:
 			last = int(d.date)
 			section(I18n.date(last))
 		add(_decision(d))
-	add(Kit.button(Kit.t("minds.to_setup"), func() -> void: Game.open_panel.emit("settings", {"tab": "minds"})))
+	add(Cards.skip(Kit.button(Kit.t("minds.to_setup"), func() -> void: Game.open_panel.emit("settings", {"tab": "minds"}))))
 
 func _arrived(all: Array) -> void:
 	if all.is_empty():
@@ -54,14 +54,14 @@ func _arrived(all: Array) -> void:
 	add(_tally(I18n.date(int(all[0].date)), [all[0]]))
 	if all.size() > 1:
 		add(_tally(Kit.t("minds.arrived.year", {"n": I18n.num(all.size(), 0)}), all))
-	add(Kit.button(Kit.t("minds.arrived.change"), func() -> void: Game.open_panel.emit("settings", {"tab": "minds"})))
+	add(Cards.skip(Kit.button(Kit.t("minds.arrived.change"), func() -> void: Game.open_panel.emit("settings", {"tab": "minds"}))))
 
 func _tally(name: String, list: Array) -> Control:
 	var sum := {}
 	for k in ["asked", "model", "other", "missed", "late", "dropped", "held"]:
 		sum[k] = list.reduce(func(a: float, x: Dictionary) -> float: return a + float(x[k]), 0.0)
 	var c := Kit.col(2)
-	c.add_child(Kit.row([Kit.wide(Kit.text(name, 15, Look.TEXT, Look.ui_bold)), Cards.skip(Kit.number(Kit.t("minds.arrived.asked", {"n": I18n.num(sum.asked, 0)})))]))
+	c.add_child(Kit.row([Kit.wide(Cards.skip(Kit.text(name, 15, Look.TEXT, Look.ui_bold))), Cards.skip(Kit.number(Kit.t("minds.arrived.asked", {"n": I18n.num(sum.asked, 0)})))]))
 	for k in ["model", "missed", "other"]:
 		if sum.asked > 0 and (sum[k] > 0 or k != "other"):
 			c.add_child(Cards.skip(Kit.text(Kit.t("minds.arrived.%s" % k, {"n": I18n.num(sum[k], 0), "percent": I18n.percent(sum[k] / sum.asked, 0)}), 14)))
@@ -83,18 +83,18 @@ func _pick(key: String, all: Array) -> Control:
 func _decision(d: Dictionary) -> Control:
 	var c := Kit.col(6)
 	var post: String = d.field_name if str(d.field_name) != "" else Kit.t("minds.kind.%s.one" % d.kind)
-	c.add_child(Kit.row([Kit.wide(Panels.country(int(d.country))), Kit.text(post, 15, Look.TEXT_DIM, Look.caps)]))
+	c.add_child(Kit.row([Kit.wide(Panels.country(int(d.country))), Cards.skip(Kit.text(post, 15, Look.TEXT_DIM, Look.caps))]))
 	if not str(d.actor).begins_with("country:"):
 		c.add_child(Kit.entity(d.actor, d.actor_name, 15))
 	var model: bool = d.by == "model"
-	c.add_child(Kit.text(Kit.t("minds.by.model", {"id": d.provider}) if model else Kit.t("minds.by.%s" % d.by), 14, Look.GREEN if model else Look.AMBER, Look.ui_bold))
+	c.add_child(Cards.skip(Kit.text(Kit.t("minds.by.model", {"id": d.provider}) if model else Kit.t("minds.by.%s" % d.by), 14, Look.GREEN if model else Look.AMBER, Look.ui_bold)))
 	if not d.open:
 		c.add_child(Kit.dim(Kit.t("minds.hidden.firm" if d.kind == "firm" else "minds.hidden")))
 		return Kit.card(c)
 	if str(d.get("line", "")) != "":
-		c.add_child(Kit.para("„%s”" % d.line if I18n.lang == "pl" else "“%s”" % d.line, 15, Look.TEXT, Look.serif_italic))
+		c.add_child(Cards.skip(Kit.para("„%s”" % d.line if I18n.lang == "pl" else "“%s”" % d.line, 15, Look.TEXT, Look.serif_italic)))
 	if not model and str(d.note) != "":
-		c.add_child(Kit.dim(I18n.error(d.note), 13))
+		c.add_child(Cards.skip(Kit.dim(I18n.error(d.note), 13)))
 	_moves(c, d.chosen, true)
 	if model and d.differs:
 		c.add_child(Kit.line())
@@ -109,10 +109,10 @@ func _moves(c: Control, list: Array, full: bool) -> void:
 		c.add_child(Kit.para(Kit.t("minds.nothing"), 15, Look.TEXT if full else Look.TEXT_DIM))
 	for m in list:
 		var words: String = m.text if str(m.act) == "" else "%s: %s" % [m.act, m.text]
-		c.add_child(Kit.para("– " + words, 15, Look.TEXT if full else Look.TEXT_DIM))
+		c.add_child(Cards.skip(Kit.para("– " + words, 15, Look.TEXT if full else Look.TEXT_DIM)))
 		for x in m.details:
-			c.add_child(Kit.dim("   " + str(x), 14))
+			c.add_child(Cards.skip(Kit.dim("   " + str(x), 14)))
 		if full and str(m.reason) != "":
-			c.add_child(Kit.para(m.reason, 14, Look.TEXT_DIM, Look.serif_italic))
+			c.add_child(Cards.skip(Kit.para(m.reason, 14, Look.TEXT_DIM, Look.serif_italic)))
 		if m.refused != null:
-			c.add_child(Kit.para(Kit.t("minds.refused", {"why": I18n.error(m.refused)}), 14, Look.AMBER))
+			c.add_child(Cards.skip(Kit.para(Kit.t("minds.refused", {"why": I18n.error(m.refused)}), 14, Look.AMBER)))

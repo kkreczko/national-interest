@@ -39,7 +39,7 @@ func _read() -> void:
 
 func _show(r: Dictionary) -> void:
 	if str(r.by) == "rules":
-		_out.add_child(Kit.dim(Kit.t("speech.rules") if r.note == null else Kit.t("speech.failed", {"why": I18n.error(str(r.note))}), 14))
+		_out.add_child(Cards.skip(Kit.dim(Kit.t("speech.rules") if r.note == null else Kit.t("speech.failed", {"why": I18n.error(str(r.note))}), 14)))
 	_out.add_child(Kit.heading(Kit.t("speech.promises")))
 	if r.promises.is_empty():
 		_out.add_child(Kit.dim(Kit.t("speech.no_promises"), 15))
