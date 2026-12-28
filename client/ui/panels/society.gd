@@ -109,7 +109,7 @@ func _births(p: Dictionary) -> void:
 	for x in p.causes:
 		most = maxf(most, float(x.dead))
 	for x in p.causes:
-		add(Kit.row([Kit.wide(Kit.term(Kit.t("cause_of_death." + str(x.cause)), "death_cause." + str(x.cause)), 1.6), Cards.skip(Kit.bar(float(x.dead) / most, Look.RED)), Cards.skip(Kit.fixed(Kit.number(_people(x.dead), Look.TEXT, 14), 110))]))
+		add(Kit.row([Kit.wide(Kit.term(Kit.t("cause_of_death." + str(x.cause)), "death_cause." + str(x.cause)), 1.6), Cards.skip(Kit.folk(Kit.bar(float(x.dead) / most, Look.RED))), Cards.skip(Kit.fixed(Kit.number(_people(x.dead), Look.TEXT, 14), 110))]))
 
 func _towns(t: Dictionary) -> void:
 	section(Kit.t("ui.people.towns"), "town_share")

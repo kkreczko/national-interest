@@ -5,7 +5,6 @@ var series := {}
 var start := 0
 var percent := false
 var zero := false
-const COLORS := [Color("284f6b"), Color("a8701a"), Color("3f6b36"), Color("9e3524"), Color("6b4f86")]
 var _mouse := -1.0
 var spark := false
 var guests := {}
@@ -36,7 +35,8 @@ func _notification(what: int) -> void:
 		queue_redraw()
 
 func _paint(k: Variant, i: int) -> Color:
-	return paints.get(k, COLORS[i % COLORS.size()])
+	var inks := Look.colours(Looks.SERIES)
+	return paints.get(k, inks[i % inks.size()])
 
 func _scale(v: float) -> float:
 	return log(maxf(v, 1e-9)) / log(10.0) if steep else v
@@ -179,5 +179,5 @@ func _spark(vals: Array, lo: float, hi: float) -> void:
 	for i in vals.size():
 		pts.append(Vector2(area.position.x + area.size.x * i / maxf(vals.size() - 1, 1), area.end.y - area.size.y * (vals[i] - lo) / (hi - lo)))
 	draw_line(Vector2(area.position.x, size.y - 1), Vector2(area.end.x, size.y - 1), Color(Look.RULE, 0.6), 1)
-	draw_polyline(pts, COLORS[0], 1.5, true)
-	draw_circle(pts[-1], 3, COLORS[0])
+	draw_polyline(pts, _paint("", 0), 1.5, true)
+	draw_circle(pts[-1], 3, _paint("", 0))

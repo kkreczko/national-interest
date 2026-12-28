@@ -67,13 +67,12 @@ func _build_top() -> void:
 	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	p.custom_minimum_size.y = TOP
 	var s := StyleBoxTexture.new()
-	Look.hang(s, "band")
 	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	s.texture_margin_bottom = 8
 	s.content_margin_left = 18
 	s.content_margin_right = 14
 	s.content_margin_bottom = 7
-	p.add_theme_stylebox_override("panel", s)
+	p.add_theme_stylebox_override("panel", Look.over(s, "band"))
 	var names := Kit.col(-2)
 	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for l: Label in [_title, _place]:
@@ -93,7 +92,6 @@ func _build_side() -> void:
 	p.offset_top = TOP
 	p.offset_right = LEFT
 	var s := StyleBoxTexture.new()
-	Look.hang(s, "drawer")
 	s.texture_margin_right = 10
 	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
@@ -101,7 +99,7 @@ func _build_side() -> void:
 	s.content_margin_right = 18
 	s.content_margin_top = 20
 	s.content_margin_bottom = 14
-	p.add_theme_stylebox_override("panel", s)
+	p.add_theme_stylebox_override("panel", Look.over(s, "drawer"))
 	p.add_child(Kit.scroll(_text))
 	add_child(p)
 

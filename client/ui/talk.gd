@@ -89,8 +89,8 @@ func _said(parts: Array) -> Control:
 	return box
 
 func _bubble(s: String, mine: bool, parts := []) -> void:
-	var l: Control = Kit.para(s, 16, Look.IVORY if mine else Look.TEXT, Look.ui if mine else Look.serif) if parts.is_empty() else _said(parts)
-	var c := Kit.wide(Kit.card(l, Look.BLUE.darkened(0.25) if mine else Color("e0dcca")), 4.0)
+	var l: Control = Kit.para(s, 16, Look.SAID_TEXT if mine else Look.TEXT, Look.ui if mine else Look.serif) if parts.is_empty() else _said(parts)
+	var c := Kit.wide(Kit.card(l, Look.SAID if mine else Look.HEARD), 4.0)
 	_lines.add_child(Kit.row([Kit.fill(), c] if mine else [c, Kit.fill()]))
 
 func _deal(d: Dictionary, i: int, talk: Variant) -> Control:

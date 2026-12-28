@@ -4,7 +4,7 @@ extends RefCounted
 static func text(s: String, size := 16, color := Look.TEXT, font: Font = null) -> Label:
 	var l := Label.new()
 	l.text = s
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", Look.sized(size))
 	l.add_theme_color_override("font_color", color)
 	if font:
 		l.add_theme_font_override("font", font)
@@ -17,7 +17,7 @@ static func para(s: String, size := 16, color := Look.TEXT, font: Font = null) -
 	return l
 
 static func heading(s: String, topic := "") -> Label:
-	var l := text(s, 22, Look.TEXT, Look.caps_bold)
+	var l := text(s, Look.scale("heading", 22), Look.TEXT, Look.caps_bold)
 	Cards.attach(l, topic)
 	l.add_theme_constant_override("line_spacing", 0)
 	return l
@@ -45,13 +45,13 @@ static func link(s: String, f: Callable, size := 16) -> Button:
 	b.flat = true
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_font_size_override("font_size", Look.sized(size))
 	b.add_theme_color_override("font_color", Look.BLUE)
-	b.add_theme_color_override("font_hover_color", Look.RED)
-	b.add_theme_color_override("font_pressed_color", Look.RED)
+	b.add_theme_color_override("font_hover_color", Look.HOT)
+	b.add_theme_color_override("font_pressed_color", Look.HOT)
 	b.add_theme_color_override("font_focus_color", Look.BLUE)
 	for st in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
-		b.add_theme_stylebox_override(st, Look.empty())
+		b.add_theme_stylebox_override(st, Look.thread(st))
 	b.pressed.connect(f)
 	return b
 
@@ -107,17 +107,23 @@ static func cross(f: Callable) -> Button:
 	for st in ["normal", "hover", "pressed"]:
 		b.add_theme_stylebox_override(st, Look.empty(4))
 	b.add_theme_color_override("icon_normal_color", Look.TEXT)
-	b.add_theme_color_override("icon_hover_color", Look.RED)
+	b.add_theme_color_override("icon_hover_color", Look.HOT)
 	b.pressed.connect(f)
 	return b
 
 static func title(s: String) -> Label:
-	return text(s, 29, Look.TEXT, Look.caps_bold)
+	return text(s, Look.scale("title", 29), Look.TEXT, Look.caps_bold)
 
 static func line() -> Control:
 	var r := ColorRect.new()
 	r.color = Look.RULE
 	r.custom_minimum_size.y = 1
+	return r
+
+static func rule() -> Control:
+	var r := ColorRect.new()
+	r.color = Look.TEXT
+	r.custom_minimum_size.y = Look.form.section
 	return r
 
 static func gap(h := 6) -> Control:
@@ -155,7 +161,7 @@ static func on_map(label: String, layer: String) -> Button:
 	return Cards.skip(button(label, func() -> void: Game.show_layer(layer)))
 
 static func table(head: Array, rows: Array, ratios: Array = [], topics: Array = [], keys: Array = []) -> GridContainer:
-	var g := GridContainer.new()
+	var g := RuledGrid.new() if Look.form.grid > 0.0 else GridContainer.new()
 	g.columns = head.size()
 	g.add_theme_constant_override("h_separation", 14)
 	g.add_theme_constant_override("v_separation", 5)
@@ -194,8 +200,12 @@ static func bar(value: float, color := Look.BLUE, h := 8, width := 90) -> Contro
 	var b := Bar.new()
 	b.value = value
 	b.color = color
-	b.custom_minimum_size = Vector2(width, h)
+	b.custom_minimum_size = Vector2(width, maxi(h, Look.form.bar))
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return b
+
+static func folk(b: Bar) -> Bar:
+	b.folk = true
 	return b
 
 static func meter(label: String, value: float, color := Look.BLUE, tip := "", topic := "", subject := "") -> Control:
@@ -209,12 +219,13 @@ static func signed_bar(value: float, width := 110, harm := false) -> Control:
 	b.signed = true
 	b.value = value
 	b.color = Look.GREEN if (value >= 0) != harm else Look.RED
-	b.custom_minimum_size = Vector2(width, 8)
+	b.custom_minimum_size = Vector2(width, maxi(8, Look.form.bar))
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return b
 
 static func reasons(list: Array, scale := 1.0, topic := "", harm := false) -> Control:
 	var c := col(4)
+	scale *= Look.reach(list)
 	for x in list:
 		if absf(float(x.value)) < 0.0005:
 			continue
@@ -229,7 +240,8 @@ static func signed(x: float, percent := true) -> String:
 static func stat(label: String, value: String, color := Look.TEXT, tip := "", topic := "", subject := "") -> Control:
 	var c := col(0)
 	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	c.add_child(text(value, 22, color, Look.condensed_bold))
+	c.custom_minimum_size.x = Look.form.stat
+	c.add_child(text(value, Look.scale("stat", 22), color, Look.hero))
 	c.add_child(text(label, 13, Look.TEXT_DIM))
 	c.tooltip_text = tip
 	c.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -238,7 +250,7 @@ static func stat(label: String, value: String, color := Look.TEXT, tip := "", to
 
 static func card(inner: Control, color := Look.CARD) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Look.plate("card", 14, 11) if color == Look.CARD else Look.box(color, Look.RULE, 0, 12))
+	p.add_theme_stylebox_override("panel", Look.plate("block", 14, 11) if color == Look.CARD else Look.box(color, Look.EDGE, 0, 12))
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.add_child(inner)
 	return p
