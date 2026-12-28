@@ -54,7 +54,10 @@ func set_lang(l: String) -> void:
 
 func t(key: String, args: Dictionary = {}) -> String:
 	var s: String = _texts[lang].get(key, _texts["en"].get(key, key))
-	return s.format(args) if not args.is_empty() else s
+	if args.is_empty():
+		return s
+	var out := s.format(args)
+	return out if s.contains("..") else out.replace("..", ".")
 
 func _pattern(s: String) -> RegEx:
 	var parts := Array(s.split("{}")).map(_escape)

@@ -1,9 +1,11 @@
 extends Node
 
+const Watch := preload("res://dev/watch.gd")
 var out := OS.get_environment("NI_SHOTS")
 var steps: Array = []
 
 func _ready() -> void:
+	Watch.start()
 	DirAccess.make_dir_recursive_absolute(out)
 	if OS.has_environment("NI_SIZE"):
 		var wh := OS.get_environment("NI_SIZE").split("x")
@@ -159,7 +161,7 @@ func _run() -> void:
 	if OS.has_environment("NI_LESSON"):
 		await _lesson(JSON.parse_string(OS.get_environment("NI_LESSON")))
 		get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
-		get_tree().quit()
+		Watch.finish(get_tree())
 		return
 	var iso := OS.get_environment("NI_COUNTRY") if OS.has_environment("NI_COUNTRY") else "POL"
 	var mode := OS.get_environment("NI_MODE") if OS.has_environment("NI_MODE") else "play"
@@ -270,4 +272,4 @@ func _run() -> void:
 			await _hover(OS.get_environment("NI_HOVER").split(">", false))
 		await _shot(OS.get_environment("NI_NAME") if OS.has_environment("NI_NAME") else name if name != "" else w.replace("/", "_").replace("=", "-").replace(":", "-"))
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
-	get_tree().quit()
+	Watch.finish(get_tree())

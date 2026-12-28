@@ -1,9 +1,11 @@
 extends Node
 
+const Watch := preload("res://dev/watch.gd")
 var _map: Node3D
 var _last := 0
 
 func _ready() -> void:
+	Watch.start()
 	add_child(load("res://ui/ui.tscn").instantiate())
 	_map = load("res://map/map.tscn").instantiate()
 	add_child(_map)
@@ -31,7 +33,7 @@ func _run() -> void:
 	Game.end_turn()
 	print("computing the turn   ", await _measure(3.0))
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
-	get_tree().quit()
+	Watch.finish(get_tree())
 
 func _measure(seconds: float) -> String:
 	var times: Array[float] = []
