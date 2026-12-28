@@ -1,5 +1,6 @@
 extends Node
 
+const Watch := preload("res://dev/watch.gd")
 const SHAPES := [Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1600), Vector2i(2560, 1080), Vector2i(3440, 1440), Vector2i(5120, 1440), Vector2i(1280, 720)]
 const LOOKED := [Vector2i(1920, 1080), Vector2i(3440, 1440), Vector2i(5120, 1440)]
 var _wrong := 0
@@ -8,6 +9,7 @@ var _faults := {}
 var _key := RegEx.create_from_string("^[a-z_]+(\\.[a-z_0-9]+)+$")
 
 func _ready() -> void:
+	Watch.start()
 	add_child(load("res://ui/ui.tscn").instantiate())
 	Game.defs_ready.connect(_run)
 	Net.start_local()
@@ -244,4 +246,4 @@ func _run() -> void:
 	_say("the settings show the screen page", page.size() == 1 and page[0].find_children("*", "OptionButton", true, false).size() >= 7)
 	print("wrong: ", _wrong)
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
-	get_tree().quit(1 if _wrong else 0)
+	Watch.finish(get_tree(), _wrong)

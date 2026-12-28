@@ -1,5 +1,6 @@
 extends Node
 
+const Watch := preload("res://dev/watch.gd")
 const PANELS := ["cabinet", "economy", "exchange", "budget", "interest", "society", "foreign", "military"]
 const BATCH := 32
 const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steel"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}]]
@@ -13,6 +14,7 @@ var _slow := 0.0
 var _where := ""
 
 func _ready() -> void:
+	Watch.start()
 	get_window().size = Vector2i(1600, 900)
 	add_child(load("res://ui/ui.tscn").instantiate())
 	Game.notice.connect(func(t: String, bad: bool) -> void:
@@ -27,7 +29,7 @@ func _fail(s: String) -> void:
 		_wrong.append(line)
 
 func _run() -> void:
-	var setups := OS.get_environment("NI_CARDS") if OS.has_environment("NI_CARDS") else "POL:play,MNG:observer"
+	var setups := OS.get_environment("NI_CARDS") if OS.has_environment("NI_CARDS") else "POL:play,SWE:play,MNG:observer"
 	for setup in setups.split(",", false):
 		var iso := setup.get_slice(":", 0)
 		I18n.lang = "en"
@@ -48,11 +50,12 @@ func _run() -> void:
 		await _ask(iso, "pl")
 		await Net.ask("game.settings", {"lang": "en"})
 	await _hands()
+	_broken()
 	for w in _wrong:
 		print("WRONG ", w)
 	print("cards checked, problems: %d, the slowest answer in a batch of %d: %.1f ms, the whole run: %.0f s" % [_wrong.size(), BATCH, _slow, Time.get_ticks_msec() / 1000.0])
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
-	get_tree().quit(1 if not _wrong.is_empty() else 0)
+	Watch.finish(get_tree(), _wrong.size())
 
 func _tour(iso: String) -> void:
 	await get_tree().create_timer(0.6).timeout
@@ -86,7 +89,12 @@ func _visit(iso: String, name: String, a: Dictionary) -> void:
 		if i > 4 and panel.body.get_child_count() > 0 and not panel.body.get_children().any(func(c: Node) -> bool: return c.has_meta("old")):
 			break
 	await get_tree().create_timer(0.25).timeout
+	_broken()
 	_walk(panel.body)
+
+func _broken() -> void:
+	for l in Watch.take():
+		_fail("script error: " + l)
 
 func _walk(n: Node) -> void:
 	if n is Control and not n.visible or n.has_meta("card_skip"):
@@ -172,10 +180,12 @@ func _ask(iso: String, lang: String) -> void:
 	_where = "%s %s" % [iso, lang]
 	var todo: Array = _seen.values()
 	var done := {}
-	while not todo.is_empty():
+	var at := 0
+	while at < todo.size():
 		var batch: Array = []
-		while not todo.is_empty() and batch.size() < BATCH:
-			var x: Dictionary = todo.pop_back()
+		while at < todo.size() and batch.size() < BATCH:
+			var x: Dictionary = todo[at]
+			at += 1
 			var key: String = x.topic + "|" + x.subject
 			if done.has(key):
 				continue

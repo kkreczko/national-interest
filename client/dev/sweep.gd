@@ -1,6 +1,9 @@
 extends Node
 
+const Watch := preload("res://dev/watch.gd")
+
 func _ready() -> void:
+	Watch.start()
 	add_child(load("res://ui/ui.tscn").instantiate())
 	Game.notice.connect(func(t: String, bad: bool) -> void: print("MESSAGE ", "WRONG " if bad else "", t))
 	Game.defs_ready.connect(_run)
@@ -38,4 +41,4 @@ func _run() -> void:
 					count += 1
 	print("sweep finished, views: ", count)
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
-	get_tree().quit()
+	Watch.finish(get_tree())
