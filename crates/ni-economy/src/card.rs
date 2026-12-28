@@ -252,7 +252,7 @@ impl Look<'_> {
         let of = |k: &str| num(&v[k]);
         let link = |k: &str| format!("good.{k}/{id}");
         let with = |k: &str| v[k].as_array()?.iter().find(|s| s["id"] == json!(format!("country:{other}"))).cloned();
-        let uses = || v["use"].as_array().into_iter().flatten().map(|u| CardPart::new(u["name"].as_str().unwrap_or_default(), num(&u["value"])).topic(if u["id"] == "industry" { String::new() } else { format!("use/{}", u["id"].as_str().unwrap_or_default()) })).collect::<Vec<_>>();
+        let uses = || v["use"].as_array().into_iter().flatten().map(|u| CardPart::new(u["name"].as_str().unwrap_or_default(), num(&u["value"])).topic(format!("good.use/{id}:{}", u["id"].as_str().unwrap_or_default()))).collect::<Vec<_>>();
         let nations = |k: &str| v[k].as_array().into_iter().flatten().take(6).map(|s| CardPart::new(s["name"].as_str().unwrap_or_default(), num(&s["share"])).unit("percent").topic(s["id"].as_str().unwrap_or_default())).collect::<Vec<_>>();
         Some(match k {
             "price" => {
@@ -264,6 +264,7 @@ impl Look<'_> {
             "world_price" => Card::of(of("world_price")).fact("#concept.good.price", e.price[g], "index", &link("price")).fact("#concept.fx_change", e.m.fx - 1.0, "signed", "fx_change"),
             "shortage" => Card::of(1.0 - x.fill[g]).fact("#concept.good.demand", of("demand"), "money", &link("demand")).fact("#concept.good.output", of("output"), "money", &link("output")).fact("#concept.good.imports", of("imports"), "money", &link("imports")),
             "demand" => Card::of(of("demand")).parts(uses()),
+            "use" => { let u = v["use"].as_array()?.iter().find(|u| u["id"] == other)?; Card::of(num(&u["value"])).fact("#card.share_demand", ratio(num(&u["value"]), of("demand")), "percent", &link("demand")) }
             "output" => Card { facts: v["makers"].as_array()?.iter().take(5).map(|s| CardPart::new(s["name"].as_str().unwrap_or_default(), num(&s["value"])).unit("money").topic(format!("industry.output/{}", s["id"].as_str().unwrap_or_default()))).collect(), ..Card::of(of("output")) },
             "imports" => Card { facts: nations("suppliers"), ..Card::of(of("imports")) }.note("card.suppliers"),
             "exports" => Card { facts: nations("buyers"), ..Card::of(of("exports")) }.note("card.buyers"),

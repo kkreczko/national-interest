@@ -18,9 +18,10 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
     let at = |k: &str, list: &[&str]| list.iter().position(|x| *x == k);
     Some(match ask.concept {
         "life_expectancy" => {
-            let mut parts: Vec<(usize, f64)> = (0..9).map(|q| (q, -0.095 * b.dead[q] / people * 1000.0 * (1.0 - 1.0 / b.risk[q].max(0.05)) * if q == 7 || q == 6 { 3.0 } else { 1.2 })).collect();
-            parts.retain(|x| x.1.abs() > 0.01);
-            Card::of(b.life).fact("#card.life_start", b.life0, "number1", "").fact("#concept.healthy_life", b.healthy, "number1", "healthy_life").fact("#card.life_calm", b.calm, "number1", "").parts(parts.into_iter().map(|(q, x)| CardPart::new(format!("#cause_of_death.{}", CAUSES[q]), x).topic(format!("death_cause.{}", CAUSES[q]))))
+            let mut causes: Vec<(usize, f64)> = (0..9).map(|q| (q, -0.095 * b.dead[q] / people * 1000.0 * (1.0 - 1.0 / b.risk[q].max(0.05)) * if q == 7 || q == 6 { 3.0 } else { 1.2 })).filter(|x| x.1.abs() > 0.05).collect();
+            causes.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
+            let card = Card::of(b.life).fact("#card.life_start", b.life0, "number1", "").fact("#concept.healthy_life", b.healthy, "number1", "healthy_life").fact("#card.life_calm", b.calm, "number1", "");
+            causes.into_iter().fold(card, |card, (q, x)| card.fact(&format!("#cause_of_death.{}", CAUSES[q]), x, "life", &format!("death_cause.{}", CAUSES[q])))
         }
         "births_per_woman" => {
             let f = &c.society.folk;

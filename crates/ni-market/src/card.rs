@@ -39,6 +39,7 @@ fn stock(w: &World, c: &Country, k: &str, item: &str) -> Option<Card> {
         "year" => Card::of(at(0) / past(12).max(1e-9) - 1.0).fact("#concept.stock.change", month, "signed", "stock.change"),
         "fall" => Card::of(m.index / m.peak.max(1e-9) - 1.0),
         "size" => Card::of(at(2)).past(column(c, 2)).fact("#concept.gdp", c.econ.m.gdp / c.econ.m.fx, "usd", "gdp").fact("#concept.stock_value", m.cap, "money", "stock_value"),
+        "value_usd" => Card::of(m.cap / c.econ.m.fx.max(1e-12)).fact("#concept.stock_value", m.cap, "money", "stock_value").fact("#concept.gdp", c.econ.m.gdp / c.econ.m.fx, "usd", "gdp"),
         "pe" => Card::of(at(3)).past(column(c, 3)).fact("#concept.stock.real_yield", m.mind.real, "rate", "stock.real_yield").fact("#concept.stock.premium", m.mind.premium, "rate", "stock.premium"),
         "yield" => Card::of(at(4)).past(column(c, 4)).fact("#concept.bond_yield", c.econ.m.bond_yield, "rate", "bond_yield"),
         "margin" => Card::of(m.lent).past(column(c, 5).iter().map(|v| v * c.econ.m.gdp)).fact("#concept.loan_rate", c.econ.m.loan_rate, "rate", "loan_rate"),
