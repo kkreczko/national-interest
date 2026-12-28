@@ -442,8 +442,22 @@ impl Q<'_> {
                 "sources": st.id.power.iter().map(|i| { let cap: f64 = c.econ.plants.iter().filter(|p| p.industry.i() == *i).map(|p| p.capacity).sum(); json!({"id": self.d.industries[*i].id, "name": self.ind_name(*i), "twh": twh(x.output[*i]), "share": x.output[*i] / total, "load": ratio(x.output[*i], cap), "cost_change": x.cost[*i] - 1.0}) }).collect::<Vec<_>>(), "partners": self.suppliers(el, 6)},
             "gas": {"demand_twh": gas(x.dem[st.id.gas]), "import_share": ratio(c.econ.imports[st.id.gas], c.econ.supply[st.id.gas]).min(1.0), "price_change": c.econ.price[st.id.gas] / x.price0[st.id.gas].max(1e-9) - 1.0, "shortage": 1.0 - x.fill[st.id.gas], "lng_need_twh": gas(x.lng_need[0]), "lng_capacity_twh": gas(x.lng_in), "suppliers": self.gas_links()},
             "oil": {"import_share": ratio(c.econ.imports[st.id.crude], c.econ.supply[st.id.crude]).min(1.0), "shortage": 1.0 - x.fill[st.id.crude], "price_change": c.econ.price[st.id.crude] / x.price0[st.id.crude].max(1e-9) - 1.0, "suppliers": self.suppliers(st.id.crude, 8)},
+            "emissions": self.emissions(), "fleet": self.fleet(),
             "reserves": if self.sees { { let list: Vec<Value> = [st.id.crude, st.id.gas, st.id.coal, st.id.motor].iter().map(|g| json!({"id": self.d.goods[*g].id, "name": self.good_name(*g), "weeks": ratio(c.econ.reserves[*g], x.dem[*g]), "planned": x.reserve_plan.iter().find(|r| r.0.i() == *g).map_or(0.0, |r| ratio(r.1, x.dem[*g]))})).collect(); json!(list) } } else { Value::Null },
         })
+    }
+    fn emissions(&self) -> Value {
+        let (c, w) = (self.c(), self.w);
+        let all: f64 = c.econ.x.burn.iter().sum();
+        let world: f64 = w.countries.iter().filter(|k| k.alive()).map(|k| k.econ.x.burn.iter().sum::<f64>()).sum::<f64>().max(1e-9);
+        json!({"mt": all, "per_person": all * 1000.0 / c.population().max(1e-9), "world_share": all / world, "world_gt": world / 1000.0, "warming": w.climate.warming, "warming_preindustrial": w.climate.warming + self.d.extra("climate/warming.json").and_then(|v| v["norm"].as_f64()).unwrap_or(0.0),
+            "sectors": crate::carbon::SECTORS.iter().zip(c.econ.x.burn).map(|(k, v)| json!({"id": k, "name": self.t(&format!("emission.{k}")), "mt": v, "share": ratio(v, all)})).collect::<Vec<_>>()})
+    }
+    fn fleet(&self) -> Value {
+        let v = &self.c().econ.x.fleet;
+        if !v.known { return Value::Null; }
+        let cars = v.cars[0] + v.cars[1];
+        json!({"cars_per_1000": cars, "electric": ratio(v.cars[1], cars), "electric_new": ratio(v.sold[1], v.sold[0] + v.sold[1]), "goal": v.goal, "saving": v.worth[0], "dearer": -v.worth[1], "support": v.worth[2], "other": v.worth[3], "lorries": v.lorry[0], "lorries_new": v.lorry[1], "coal": v.heat[0], "gas": v.heat[1], "pumps": v.heat[2], "pumps_new": v.warm[0], "power_twh": v.load, "battery": self.w.trade.fuels.pack, "support_paid": v.paid[0] + v.paid[1]})
     }
     fn gas_links(&self) -> Vec<Value> {
         let g = self.st.id.gas;

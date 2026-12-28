@@ -166,6 +166,9 @@ The World Bank figure for India jumps from 136% of GDP in 2024 to 270% in 2025. 
 
 The game has 5–130 named companies per state instead of thousands, so `listed` is information only. The register starts with the companies whose value adds up to `size`.
 
+## `data/economy/fleet.json` and `carbon.json`
+`fleet.json`: `car`, `lorry`, `heat` describe the machines (distance a year, litres and kilowatt hours, price, years of use), `choice` the curve from advantage to share of sales and its pace, `pack` the price of a battery and how it falls, `start` the share of electric cars in sales and in the stock at each start by state (`rest` for the others). `carbon.json`: kilograms of carbon dioxide in a gigajoule, cement and flaring at each start in Mt.
+
 ## `data/climate/`
 Created by `tools/build_climate.py`. `regions.json`: one entry per region, in the order of `data/world/regions.json`. Arrays have 12 months from January. A region's values are half the area mean and half the surroundings of its main city, 1991–2020 normal.
 
@@ -181,6 +184,8 @@ Created by `tools/build_climate.py`. `regions.json`: one entry per region, in th
 | `quake`, `quake_max` | M ≥ 6 earthquakes per year and the largest possible magnitude | USGS; the background in regions without records is an **estimate** |
 | `storm`, `storm_kt`, `storm_season` | cyclone passages per year, typical wind excess above 64 knots, distribution over the year | HURDAT2, JMA |
 | `storm_est` | `true`: the region's cyclones computed by a formula from latitude, sea and coast (Indian Ocean, Australia) | **estimate** |
+
+`warming.json`: warming above 1991-2020 at each start, its answer to a thousand gigatonnes, the part of other gases, carbon dioxide from the use of land.
 
 Flood, fire and drought risk is not in the file, because it follows from the model: `ni-climate` computes 120 years of weather at the start and takes the norms of soil and rivers and the thresholds from them. `patterns.json`: 48 shared patterns of temperature and precipitation (EOF, values ×100), the monthly memory of each of them and the memory of the local residual. The patterns explain 79% of the variability of temperature and 60% of precipitation.
 

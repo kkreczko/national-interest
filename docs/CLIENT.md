@@ -110,6 +110,9 @@ The tab "population" of the society panel (`ui/panels/society.gd`, texts in `cli
 - The top bar asks `people.skin` on every refresh, so the skin follows the save and the leader. The menu always uses the default.
 - The art comes from `tools/ui_art.py`; `python3 tools/ui_art.py skins` draws only the skins. A new skin needs an entry in `SKINS` there and in `Look.SKINS`, a `style_*` purchase in `data/people/interest.json` and texts.
 
+## Energy
+The tab Energy of the economy panel shows, under electricity, the carbon dioxide of the country by sector, that of the world, the warming since 1850-1900 and the state of cars, lorries and heating. Every number opens a card (`power.emissions`, `power.world_emissions`, `power.warming`, `power.electric_cars`, `power.heat_pumps`, `power.lorries`); the card of electric cars splits the choice of a buyer into its parts. Texts: `client/i18n/<lang>/energy.json`.
+
 ## Interventions and experiments
 
 - `ui/god/bar.gd` (`GodBar`) belongs to the HUD in observer and editor games: the strip at the bottom with time, the log and ten groups of powers, and the card of the chosen power on the right. The powers, their fields and ranges come from `god.powers`, so a new power needs no change here.

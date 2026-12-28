@@ -368,6 +368,22 @@ func _energy() -> void:
 	for s in e.sources:
 		if s.twh > 0.01:
 			add(Cards.attach(Kit.row([Kit.wide(Kit.text(s.name, 15)), Kit.bar(s.share, Look.AMBER, 9, 200), Kit.fixed(Kit.number(I18n.num(s.twh, 0 if s.twh >= 10.0 else 1) + " TWh"), 90), Kit.fixed(Kit.number(I18n.percent(s.share, 0), Look.TEXT_DIM), 50)]), "power.source/" + str(s.id)))
+	var air: Dictionary = x.emissions
+	section(Kit.t("ui.energy.emissions"))
+	add(Kit.flow([
+		Kit.stat(Kit.t("ui.energy.ours"), I18n.num(air.mt, 0) + " Mt", Look.TEXT, "", "power.emissions"), Kit.stat(Kit.t("ui.energy.person"), I18n.num(air.per_person, 1) + " t", Look.TEXT, "", "power.emissions"),
+		Kit.stat(Kit.t("ui.energy.world"), I18n.num(air.world_gt, 1) + " Gt", Look.TEXT, "", "power.world_emissions"), Kit.stat(Kit.t("ui.energy.warming"), Kit.signed(air.warming_preindustrial, false) + " °C", Look.RED if air.warming_preindustrial > 1.5 else Look.TEXT, "", "power.warming"),
+	], 26))
+	for s in air.sectors:
+		if s.share > 0.001:
+			add(Cards.attach(Kit.row([Kit.wide(Kit.text(s.name, 15)), Kit.bar(s.share, Look.RED, 9, 200), Kit.fixed(Kit.number(I18n.num(s.mt, 0) + " Mt"), 90), Kit.fixed(Kit.number(I18n.percent(s.share, 0), Look.TEXT_DIM), 50)]), "power.emissions"))
+	if x.fleet != null:
+		var f: Dictionary = x.fleet
+		section(Kit.t("ui.energy.machines"))
+		add(Kit.flow([
+			Kit.stat(Kit.t("ui.energy.cars"), I18n.num(f.cars_per_1000, 0), Look.TEXT, "", "power.electric_cars"), Kit.stat(Kit.t("ui.energy.electric_new"), I18n.percent(f.electric_new, 0), Look.TEXT, "", "power.electric_cars"), Kit.stat(Kit.t("ui.energy.electric"), I18n.percent(f.electric, 0), Look.TEXT, "", "power.electric_cars"),
+			Kit.stat(Kit.t("ui.energy.lorries"), I18n.percent(f.lorries, 0), Look.TEXT, "", "power.lorries"), Kit.stat(Kit.t("ui.energy.pumps"), I18n.percent(f.pumps, 0), Look.TEXT, "", "power.heat_pumps"), Kit.stat(Kit.t("ui.energy.coal"), I18n.percent(f.coal, 0), Look.TEXT, "", "power.heat_pumps"),
+		], 26))
 	for fuel in ["gas", "oil"]:
 		var g: Dictionary = x[fuel]
 		var good: String = {"gas": "natural_gas", "oil": "crude_oil"}[fuel]

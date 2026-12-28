@@ -28,7 +28,7 @@ pub fn setup(w: &mut World, ctx: &Ctx) {
     let (quake, wear, germs) = (hazards(n), hazards(n), hazards(n));
     let mut start = Rng::derive(w.seed, 0, "climate.start", 1);
     let calm = w.climate.calm;
-    w.climate = Climate { calm, quake, wear, germs, warming: 0.52, emissions: 0.0, modes: (0..stat::MODES).map(|_| start.normal() as f32).collect(), rest: vec![[0.0; 2]; n], past: vec![vec![]; n], traces: vec![vec![]; n], effects: vec![Effects::default(); n], ..Default::default() };
+    w.climate = Climate { calm, quake, wear, germs, warming: weather::table(d).now(d), emissions: 0.0, modes: (0..stat::MODES).map(|_| start.normal() as f32).collect(), rest: vec![[0.0; 2]; n], past: vec![vec![]; n], traces: vec![vec![]; n], effects: vec![Effects::default(); n], ..Default::default() };
     for c in &w.countries {
         let mut care = Care { trust: 0.35 + 0.4 * c.society.trust, income0: c.econ.m.gdp_real / c.population().max(1e-9), ..Default::default() };
         let v = weather::dev(c, d, &care);

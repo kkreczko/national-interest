@@ -9,14 +9,14 @@ const SLACK: f64 = 0.015;
 const PUMP: f64 = 0.08;
 const DEAR: f64 = 2.1;
 
-pub struct Rules { pub law: Law, pub vat: Vec<f64>, pub excise: Vec<f64>, pub cap: Vec<f64>, pub subsidy: Vec<f64>, pub legal: Vec<bool>, pub carbon: f64 }
+pub struct Rules { pub law: Law, pub vat: Vec<f64>, pub excise: Vec<f64>, pub soot: Vec<f64>, pub cap: Vec<f64>, pub subsidy: Vec<f64>, pub legal: Vec<bool>, pub carbon: f64 }
 impl Rules {
     pub fn new(st: &Stat, d: &GameData, c: &Country, date: Date) -> Self {
         let p = |k: usize| c.policies[k];
         let s = &c.econ.x.shadow;
         let effort = c.econ.x.tax_effort * (1.0 - 0.6 * s.undeclared) / (1.0 - 0.6 * s.undeclared0);
         let reach = c.econ.x.reach;
-        let mut r = Rules { law: laws::read(st, d, c, date), vat: vec![0.0; st.ng], excise: vec![0.0; st.ng], cap: vec![f64::INFINITY; st.ng], subsidy: vec![0.0; st.ni], legal: st.illegal.iter().map(|x| !x).collect(), carbon: p(st.p.carbon_tax) * growth::gain(&c.econ.x, Gain::Clean) };
+        let mut r = Rules { law: laws::read(st, d, c, date), vat: vec![0.0; st.ng], excise: vec![0.0; st.ng], soot: vec![0.0; st.ng], cap: vec![f64::INFINITY; st.ng], subsidy: vec![0.0; st.ni], legal: st.illegal.iter().map(|x| !x).collect(), carbon: p(st.p.carbon_tax) * growth::gain(&c.econ.x, Gain::Clean) };
         if p(st.p.cannabis_legal) > 0.5 { r.legal[st.id.cannabis] = true; }
         for m in &c.measures {
             match &m.op {
@@ -32,7 +32,9 @@ impl Rules {
             r.vat[g] = if st.food[g] { p(st.p.vat_food) } else { p(st.p.vat) } * effort * reach[0];
             r.vat[g] *= (1.0 - c.econ.x.own.part.get(g).copied().unwrap_or(0.0)) / (1.0 - c.econ.x.own.part0.get(g).copied().unwrap_or(0.0));
             if g == st.id.motor { r.excise[g] = p(st.p.excise_fuel) * effort * reach[1]; }
+            r.soot[g] = r.carbon * st.carbon(g) * effort * reach[1].min(1.0);
             if g == st.id.alcohol || g == st.id.cigarettes || g == st.id.cannabis { r.excise[g] = p(st.p.excise_alcohol_tobacco) * effort * reach[1]; }
+            r.excise[g] += r.soot[g];
         }
         r
     }
@@ -42,7 +44,12 @@ impl Rules {
 pub fn consumer_price(st: &Stat, r: &Rules, price: f64, retail: f64, g: usize, street: f64) -> f64 { (price * (1.0 + street) + st.margin[g] * retail) * (1.0 + r.vat[g]) + price * r.excise[g] }
 
 pub fn coefs(st: &Stat, d: &GameData, x: &EconX) -> Vec<Vec<(usize, f64)>> {
-    (0..st.ni).map(|i| { let (land, maker) = (if st.sec[i] == Sec::Agr { growth::gain(x, Gain::Yield).sqrt() } else { 1.0 }, d.industries[i].outputs.iter().any(|o| st.energy[o.0.i()])); st.recipe(d, i, &x.intensity).into_iter().map(|(g, a)| (g, a / land * if g == st.id.freight { x.logistics * growth::gain(x, Gain::Haul) } else if st.energy[g] && !maker { 1.0 / growth::gain(x, Gain::Thrift) } else { 1.0 })).collect() }).collect()
+    (0..st.ni).map(|i| {
+        let (land, maker) = (if st.sec[i] == Sec::Agr { growth::gain(x, Gain::Yield).sqrt() } else { 1.0 }, d.industries[i].outputs.iter().any(|o| st.energy[o.0.i()]));
+        let mut v: Vec<(usize, f64)> = st.recipe(d, i, &x.intensity).into_iter().map(|(g, a)| (g, a / land * if g == st.id.freight { x.logistics * growth::gain(x, Gain::Haul) } else if st.energy[g] && !maker { 1.0 / growth::gain(x, Gain::Thrift) } else { 1.0 })).collect();
+        crate::fleet::mend(st, d, x, i, &mut v);
+        v
+    }).collect()
 }
 
 pub fn owner_acc(st: &Stat, p: &Plant, regions: &[Region], firms: &[Firm], crime: Acc) -> Acc {
@@ -468,7 +475,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let pr = regions[r].econ.price[id.retail];
         for k in 0..10 {
             let acc = regions[r].groups[k].acc;
-            let (mut goods, mut vat, mut exc, mut cut, mut food) = (0.0, 0.0, 0.0, 0.0, 0.0);
+            let (mut goods, mut vat, mut exc, mut soot, mut cut, mut food) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
             let row = (r * 10 + k) * nb;
             if k == own::WHO[FARM] {
                 food += buys.iter().map(|g| eaten[r * ng + g] * st.kcal[*g]).sum::<f64>();
@@ -485,7 +492,8 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
                 goods += v + s;
                 cut += v * street[b];
                 vat += (v + s) * rules.vat[*g];
-                exc += v * rules.excise[*g];
+                exc += v * (rules.excise[*g] - rules.soot[*g]);
+                soot += v * rules.soot[*g];
                 if !st.illegal[*g] { cpi_num += q * pc[r * nb + b]; cpi_den += q * x.cpi_base[*g]; if !st.food[*g] && !st.energy[*g] { core.0 += q * pc[r * nb + b]; core.1 += q * x.cpi_base[*g]; } }
             }
             let (n, e) = (regions[r].groups[k].size, &mut regions[r].econ);
@@ -510,7 +518,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
                 x.pool[id.retail] += s;
                 if !st.illegal[*g] { x.final_use[0] += v + s; }
             }
-            let tax = ledger.pay(acc, gov, vat, Flow::Vat) + ledger.pay(acc, gov, exc, Flow::Excise);
+            let tax = ledger.pay(acc, gov, vat, Flow::Vat) + ledger.pay(acc, gov, exc, Flow::Excise) + ledger.pay(acc, gov, soot, Flow::CarbonTax);
             let s = ledger.pay(acc, crime, cut, Flow::Crime);
             x.final_use[0] += tax;
             x.product_tax += tax;
