@@ -9,6 +9,7 @@ const EDGE := 8.0
 var delay := 0.35
 var rest := true
 var stack: Array[CardView] = []
+var dock := Rect2()
 var asked := 0
 var _at := Vector2(-1000, -1000)
 var _want := {}
@@ -98,6 +99,8 @@ func open(topic: String, subject := "", params := {}, level := 0, key := "") -> 
 		return null
 	_cut(level)
 	var v := CardView.new()
+	if level == 0 and dock.has_area():
+		v.moor()
 	v.topic = topic
 	v.subject = subject
 	v.params = params
@@ -111,6 +114,11 @@ func open(topic: String, subject := "", params := {}, level := 0, key := "") -> 
 func close_all() -> void:
 	_cut(0)
 	_want = {}
+
+func set_dock(r: Rect2) -> void:
+	if r != dock:
+		dock = r
+		_cut(0)
 
 func pin(v: CardView, how: int) -> void:
 	v.pinned = how
@@ -183,6 +191,8 @@ func _keep(hit: Dictionary, dt: float) -> void:
 				if stack[i].rested >= REST:
 					pin(stack[i], 1)
 			break
+	if not stack.is_empty() and stack[0].moored:
+		held = maxi(held, 0)
 	for i in stack.size():
 		if stack[i].key != "" and stack[i].key == hit.key and hit.level == i or stack[i].pinned == 2:
 			held = maxi(held, i)
@@ -253,6 +263,8 @@ func _anchor(key: String) -> Rect2:
 	return near
 
 func _place(v: CardView, level: int, a: Rect2, at: Vector2) -> Vector2:
+	if v.moored:
+		return dock.position
 	var room := _root.size - Vector2(EDGE, EDGE)
 	var s := v.size
 	var p := Vector2()
@@ -283,14 +295,15 @@ func _input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed:
 			_quiet = _spot().key
 		return
-	if e.is_action_pressed("ui_cancel"):
+	var kept := 1 if stack[0].moored else 0
+	if e.is_action_pressed("ui_cancel") and stack.size() > kept:
 		_quiet = stack[-1].key
 		_cut(stack.size() - 1)
 		get_viewport().set_input_as_handled()
 	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		if not stack.any(func(v: CardView) -> bool: return v.holds(_at)):
 			_quiet = _spot().key
-			_cut(0)
+			_cut(kept)
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not stack.is_empty() and e.pressed and not e.echo and e.keycode == KEY_T:
