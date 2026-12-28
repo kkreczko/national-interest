@@ -7862,5 +7862,33 @@
    "policy:upkeep_share",
    "policy:spend_infrastructure"
   ]
+ },
+ "health_premium": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "society",
+  "tab": "hospitals",
+  "affects": [
+   "uninsured"
+  ],
+  "levers": [
+   "policy:spend_health",
+   "policy:private_healthcare"
+  ]
+ },
+ "uninsured": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "society",
+  "tab": "hospitals",
+  "affects": [
+   "avoidable_deaths"
+  ],
+  "levers": [
+   "policy:spend_health",
+   "policy:private_healthcare"
+  ]
  }
 }

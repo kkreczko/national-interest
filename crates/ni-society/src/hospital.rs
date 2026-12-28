@@ -32,7 +32,7 @@ fn state(c: &Country, d: &GameData, p: &P) -> State {
     let i = d.find_industry("healthcare_ind");
     let b = &c.society.ills.body;
     State {
-        money: (p.get(c, "spend_health") * funded + program(c, "health").0).max(0.0005) * c.econ.m.gdp_real / people,
+        money: (p.get(c, "spend_health") * funded + program(c, "health").0 + crate::insurers::money(c)).max(0.0005) * c.econ.m.gdp_real / people,
         pay: c.econ.m.wage / c.econ.m.cpi.max(1e-9) * p.get(c, "public_wages") * funded * (1.0 + hospital_rules(d).raise * (b.tools[4] - b.tools0[4])),
         work: c.econ.plants.iter().filter(|x| Some(x.industry) == i).map(|x| x.workers).sum::<f64>() / people,
         quality: c.institutions.list.get("health").map_or(1.0, |i| if i.quality > 0.0 { i.quality } else { 1.0 }),
@@ -95,13 +95,14 @@ fn init(c: &mut Country, ctx: &Ctx, p: &P, now: Date, luck: f64, level: f64) {
     let (d, r, t) = (ctx.data, hospital_rules(ctx.data), table(ctx.data));
     let (f, net) = facts(d, &c.iso3, now.year());
     let people = c.population().max(1e-9);
-    let s = state(c, d, p);
     let rich: Vec<f64> = { let mean = c.regions.iter().map(|x| x.econ.gdp_y).sum::<f64>() / people; c.regions.iter().map(|x| (x.econ.gdp_y / x.pop.total().max(1e-9) / mean.max(1e-12)).clamp(0.2, 5.0)).collect() };
     let sum = |k: f64| c.regions.iter().zip(&rich).map(|(x, y)| x.pop.total() * y.powf(k)).sum::<f64>().max(1e-9);
     let sums = [sum(r.tilt[0]), sum(r.tilt[1])];
     let mut h = Hospitals { ready: true, drugs: 1.0, work: 1.0, pay: 1.0, hope: 1.0, strain: 0.3 * luck, served: [r.reference[0]; 9], ..Default::default() };
     for k in 0..2 { h.pool[k] = f[1 + k] * people; h.working[k] = h.pool[k]; h.posts[k] = h.pool[k] / (1.0 - r.vacant); h.study[k] = f[6 + k] * people; }
     h.private = (1.0 - f[4]).clamp(0.02, 0.95);
+    crate::insurers::init(c, d, p, h.private);
+    let s = state(c, d, p);
     for (k, v) in [("medicines", medicines(c, d)), ("money", s.money), ("money_now", s.money), ("quality_now", s.quality), ("pay", s.pay), ("work", s.work), ("quality", s.quality), ("doctors", h.pool[0] / people), ("nurses", h.pool[1] / people), ("posts_0", h.posts[0] / people), ("posts_1", h.posts[1] / people), ("study_0", f[6]), ("study_1", f[7]), ("net_0", f64::from(net[0])), ("net_1", f64::from(net[1])), ("private", h.private), ("policy", p.get(c, "private_healthcare")), ("graduates", c.society.graduates[1]), ("beds", f[0])] { h.start.insert(k.into(), v); }
     for (x, y) in c.regions.iter_mut().zip(&rich) {
         let n = x.pop.total();
@@ -110,8 +111,8 @@ fn init(c: &mut Country, ctx: &Ctx, p: &P, now: Date, luck: f64, level: f64) {
         x.ward = Ward { beds, plan: beds / n.max(1e-9), staff: h.pool.map(|v| v * staff), seat: h.pool.map(|v| v * staff / beds.max(1e-9)), harmed: x.ward.harmed, help: 1.0, toll: 1.0, load: r.stay_beds, ..Default::default() };
     }
     c.society.hospitals = h;
-    for _ in 0..6 { let w = work(c, t, r, level, true); let h = &mut c.society.hospitals; h.served = w.served; h.first = w.served; if w.days > 0.0 { h.start.insert("stay".into(), r.stay_beds / w.days); } }
-    let w = work(c, t, r, level, true);
+    for _ in 0..6 { let w = work(c, d, t, r, level, true); let h = &mut c.society.hospitals; h.served = w.served; h.first = w.served; if w.days > 0.0 { h.start.insert("stay".into(), r.stay_beds / w.days); } }
+    let w = work(c, d, t, r, level, true);
     for x in &mut c.regions { x.ward.minutes0 = x.ward.minutes; x.ward.help = 1.0; }
     let h = &mut c.society.hospitals;
     (h.served, h.first) = (w.served, w.served);
@@ -119,10 +120,11 @@ fn init(c: &mut Country, ctx: &Ctx, p: &P, now: Date, luck: f64, level: f64) {
 }
 
 struct Work { served: [f64; 9], days: f64 }
-fn work(c: &mut Country, t: &Table, r: &HospitalRules, level: f64, fresh: bool) -> Work {
+fn work(c: &mut Country, d: &GameData, t: &Table, r: &HospitalRules, level: f64, fresh: bool) -> Work {
     let h = &c.society.hospitals;
     let need = demand(c, t, r, &h.served);
-    let (covered, pays, reach) = access(c, r, h.private);
+    let (covered, pays, now_open) = access(c, r, h.private);
+    let reach = if fresh || h.open <= 0.0 { now_open } else { h.open + (now_open - h.open) / insurer_rules(d).reach_pace };
     let kit = up(h.at("money_now"), h.at("money"), 0.1, 6.0).powf(r.money) * up(h.at("quality_now"), h.at("quality"), 0.1, 2.0).powf(r.service) * (1.0 - h.strike);
     let stay = if h.start.contains_key("stay") { h.at("stay") } else { 0.0 };
     let n = c.regions.len();
@@ -218,7 +220,7 @@ fn work(c: &mut Country, t: &Table, r: &HospitalRules, level: f64, fresh: bool) 
     h.avoidable = avoidable;
     h.load = load / beds.max(1e-9);
     (h.queue, h.wait, h.minutes) = (queue, wait / flow_all.max(1e-12), mins / all.max(1e-9));
-    (h.covered, h.pays) = (covered, pays);
+    (h.covered, h.pays, h.open) = (covered, pays, reach);
     let public = 1.0 - h.private;
     let (size, _) = body::groups(c);
     let total = size.iter().sum::<f64>().max(1e-9);
@@ -250,7 +252,8 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date, sky: &ni_core:
     for x in &mut c.regions { let v = front * x.ward.beds; x.ward.harmed[0] *= r.civil_hurt; x.ward.admit(0, v); }
 
     let h = &mut c.society.hospitals;
-    h.start.insert("money_now".into(), s.money);
+    let felt = h.at("money_now");
+    h.start.insert("money_now".into(), if felt > 0.0 { felt + (s.money - felt) / insurer_rules(d).stocks } else { s.money });
     h.start.insert("quality_now".into(), s.quality);
     let stocked = (up(sold, h.at("medicines"), 0.0, 9.0) / (1.0 - r.thrift)).min(1.0);
     h.drugs += (stocked - h.drugs) / 2.0;
@@ -287,7 +290,7 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date, sky: &ni_core:
         w.beds += (w.plan * n * rich.powf(0.5) - w.beds) / 120.0;
         for k in 0..2 { let goal = working[k] * w.seat[k] * w.beds * whole / seats[k]; w.staff[k] = (w.staff[k] * scale[k] + (goal - w.staff[k]) / r.moving).max(0.0); }
     }
-    let w = work(c, t, r, level, false);
+    let w = work(c, d, t, r, level, false);
     let h = &mut c.society.hospitals;
     for q in 0..9 { h.served[q] += (w.served[q] - h.served[q]) / r.smooth; }
     let b = &mut c.society.ills.body;

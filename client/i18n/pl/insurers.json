@@ -1,0 +1,13 @@
+{
+ "ui.insurers": "Ubezpieczyciele zdrowotni",
+ "ui.insurers.price": "Składka za rok",
+ "ui.insurers.without": "Bez ochrony",
+ "ui.insurers.premiums": "Składki",
+ "ui.insurers.claims": "Wypłaty na leczenie",
+ "ui.insurers.balance": "Rezerwa",
+ "ui.insurers.months": "Rezerwa w miesiącach",
+ "ui.insurers.head.state": "Państwo",
+ "ui.insurers.head.insured": "Polisa",
+ "ui.insurers.head.without": "Bez ochrony",
+ "ui.insurers.unpaid": "Ubezpieczyciele nie są w stanie opłacić {n} rachunków za leczenie."
+}

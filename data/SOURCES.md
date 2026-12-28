@@ -201,6 +201,7 @@ A script marked *reproduces* was run on 27.12.2026 from the raw files in a separ
 | `data/society/towns_rules.json` | mixed | the numbers of moves to towns and of slums, each marked under `sources`; the fitted ones are printed by `tools/fit_towns.py`, most of the others are estimates | made for the game, fitted to UN CC BY 3.0 IGO and World Bank CC BY 4.0 |
 | `data/society/roads.json` | data | `tools/build_roads.py` (reproduces, downloads the raw files itself). Deaths on the roads per 100,000 from the World Bank (`SH.STA.TRAF.P5`, source data: WHO; the World Bank's metadata give CC BY 4.0), nearest year from 2000 to 2019; the states in `filled` (without a record, or with no death in that year) take the median of the fifteen of nearest income | CC BY 4.0 |
 | `data/society/road_rules.json` | estimate | the numbers of the mechanism of road deaths, all estimates | made for the game |
+| `data/society/insurer_rules.json` | estimate | the numbers of the market of health insurance | made for the game |
 | `data/society/plagues.json` | estimate | templates of diseases: contagion, lethality by age and frequency from general knowledge | made for the game |
 | `data/tech/*.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
 | `data/library/*.json` | writing | scenarios and party programmes, one line each in the table below where a source is named in the file | made for the game; demands of parties are facts |

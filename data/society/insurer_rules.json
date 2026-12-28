@@ -1,0 +1,38 @@
+{
+"pocket": 0.25,
+"old": 3.0,
+"full": 0.97,
+"half": 0.3,
+"steep": 2.0,
+"mandate": 0.15,
+"join": 18.0,
+"lapse": 12.0,
+"sicker": 0.3,
+"costs": 0.15,
+"reserve": 3.0,
+"mend": 24.0,
+"rise": 0.15,
+"reach_pace": 36.0,
+"handover": 24,
+"stocks": 12.0,
+"sources": {
+"estimate": {
+"pocket": "share of private health money paid out of pocket where insurance pays the rest",
+"old": "cost of care of a retired person against another",
+"full": "largest share of a group that is ever covered",
+"half": "premium as a share of income at which half of a group buys",
+"steep": "how sharply buying falls as the premium grows",
+"mandate": "share of those who would not buy that stay without cover where everybody must be insured",
+"join": "months in which people without a policy take one",
+"lapse": "months in which people give a policy up",
+"sicker": "added cost of those insured when hardly anybody is, because the sick buy first",
+"costs": "share of premiums that goes to running the insurers",
+"reserve": "months of claims held in reserve",
+"mend": "months in which a gap in the reserve is made up",
+"rise": "largest yearly change of the price beyond costs",
+"reach_pace": "months in which gained or lost access to care works through to health",
+"handover": "months over which a change to insurance is carried out when the law gives no time of its own",
+"stocks": "months in which hospitals run down stocks and arrears before a change of money is felt in full"
+}
+}
+}
