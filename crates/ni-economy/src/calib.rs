@@ -54,9 +54,14 @@ pub fn gov_demand(st: &Stat, d: &GameData, pol: &[f64], army: &crate::army::Bask
     inv(st.id.construction, p("spend_housing"), "housing");
 }
 
-pub fn yields(def: &CountryDef) -> (f64, f64) {
+pub fn yields(b: &Debt, def: &CountryDef) -> (f64, f64) {
     let (rate, long) = usual_yields(def);
-    match def.ind.get("policy_rate") { Some(v) => (*v, (0.5 * v + 0.5 * rate + long - rate).max(v + 0.002)), None => (rate, long) }
+    match def.ind.get("policy_rate") { Some(v) => (*v, (lasting_rate(b, def) + long - rate).max(v + 0.002)), None => (rate, long) }
+}
+
+pub fn lasting_rate(b: &Debt, def: &CountryDef) -> f64 {
+    let rate = usual_yields(def).0;
+    def.ind.get("policy_rate").map_or(rate, |v| b.held_rate * v + (1.0 - b.held_rate) * rate)
 }
 
 pub fn usual_yields(def: &CountryDef) -> (f64, f64) {
@@ -71,8 +76,8 @@ pub fn budget(def: &CountryDef) -> [f64; 2] {
     let pass = 0.8 * (rev.min(exp) - 0.55).max(0.0);
     [rev - pass, exp - pass]
 }
-pub fn cheap_debt(b: &Debt, def: &CountryDef) -> f64 { (b.interest_cap * budget(def)[1] / (def.ind("debt_gdp") * b.seasoned * yields(def).1).max(1e-6)).min(1.0) }
-pub fn debt_cost(b: &Debt, def: &CountryDef) -> f64 { def.ind("debt_gdp") * def.ind.get("debt_rate").copied().unwrap_or_else(|| b.seasoned * yields(def).1 * cheap_debt(b, def)) }
+pub fn cheap_debt(b: &Debt, def: &CountryDef) -> f64 { (b.interest_cap * budget(def)[1] / (def.ind("debt_gdp") * b.seasoned * yields(b, def).1).max(1e-6)).min(1.0) }
+pub fn debt_cost(b: &Debt, def: &CountryDef) -> f64 { def.ind("debt_gdp") * def.ind.get("debt_rate").copied().unwrap_or_else(|| b.seasoned * yields(b, def).1 * cheap_debt(b, def)) }
 
 const LOOSE: [&str; 8] = ["spend_infrastructure", "spend_housing", "spend_foreign_aid", "subsidy_farming", "subsidy_energy", "subsidy_industry", "subsidy_hightech", "subsidy_renewables"];
 
