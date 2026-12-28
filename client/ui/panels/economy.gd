@@ -489,8 +489,8 @@ func _shadow() -> void:
 		section(Kit.t("eco.drugs"))
 		var rows: Array = []
 		for m in x.markets:
-			rows.append([_good_link(m), _cell(_cash(m.street_value), "street_value/" + str(m.id)), _cell(_cash(m.exports), "drug_exports/" + str(m.id)), _cell(_cash(m.imports), "drug_imports/" + str(m.id))])
-		add(Kit.table([Kit.t("eco.good"), Kit.t("eco.street"), Kit.t("eco.exports"), Kit.t("eco.imports")], rows, [], ["", "street_value", "drug_exports", "drug_imports"]))
+			rows.append([_good_link(m), _cell(Kit.t("eco.regime." + str(m.get("regime", "banned"))), "street_value/" + str(m.id)), _cell(_cash(m.street_value), "street_value/" + str(m.id)), _cell(_cash(m.exports), "drug_exports/" + str(m.id)), _cell(_cash(m.imports), "drug_imports/" + str(m.id))])
+		add(Kit.table([Kit.t("eco.good"), Kit.t("eco.regime"), Kit.t("eco.street"), Kit.t("eco.exports"), Kit.t("eco.imports")], rows, [], ["", "street_value", "street_value", "drug_exports", "drug_imports"]))
 
 func _crypto() -> void:
 	var x: Variant = await get_data("economy.crypto")

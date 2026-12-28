@@ -373,7 +373,7 @@ impl Q<'_> {
         });
         v["black_market"] = json!((0..st.ng).filter(|g| s.black_market.get(*g).is_some_and(|q| *q > 0.0)).map(|g| json!({"id": self.d.goods[g].id, "name": self.good_name(g), "value": blur(s.black_market[g] * c.econ.price[g] * WEEKS_PER_YEAR)})).collect::<Vec<_>>());
         if self.sees {
-            v["markets"] = json!((0..st.ng).filter(|g| st.illegal[*g]).map(|g| json!({"id": self.d.goods[g].id, "name": self.good_name(g), "street_value": blur(x.dem[g] * c.econ.price[g] * (1.0 + s.markup[g]) * WEEKS_PER_YEAR), "exports": blur(c.econ.exports[g] * c.econ.price[g] * WEEKS_PER_YEAR), "imports": blur(c.econ.imports[g] * c.econ.price[g] * WEEKS_PER_YEAR), "markup": s.markup[g], "sources": self.suppliers(g, 4)})).collect::<Vec<_>>());
+            v["markets"] = json!((0..st.ng).filter(|g| st.illegal[*g]).map(|g| json!({"id": self.d.goods[g].id, "name": self.good_name(g), "street_value": blur(x.dem[g] * c.econ.price[g] * (1.0 + s.markup[g]) * WEEKS_PER_YEAR), "exports": blur(c.econ.exports[g] * c.econ.price[g] * WEEKS_PER_YEAR), "imports": blur(c.econ.imports[g] * c.econ.price[g] * WEEKS_PER_YEAR), "markup": s.markup[g], "regime": dealing(c, self.d, &self.d.goods[g].id).id(), "street_share": s.street(g, 1.0), "use": x.dem[g] * WEEKS_PER_YEAR, "sources": self.suppliers(g, 4)})).collect::<Vec<_>>());
             v["laundered"] = json!(blur(self.l().shadow.laundered * 12.0));
             v["bribes"] = json!(blur(self.l().shadow.bribes * 12.0));
         }

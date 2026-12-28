@@ -242,13 +242,13 @@ impl Look<'_> {
             }
             "undeclared" => Card::of(x.shadow.undeclared).fact("#card.at_start", x.shadow.undeclared0, "percent", "").fact("#concept.trust", c.society.trust, "percent", "trust").fact("#policy.audit_small", self.policy(self.st.p.audit_small), "percent", "policy.audit_small"),
             "lost_taxes" => Card::of(num(&read()?["lost_taxes"])).part("#concept.undeclared", num(&read()?["lost_parts"][0]), "undeclared").part("#concept.own_trade", num(&read()?["lost_parts"][1]), "own_trade").fact("#concept.undeclared", x.shadow.undeclared, "percent", "undeclared"),
-            "organized" => Card::of(x.shadow.organized),
+            "organized" => Card::of(x.shadow.organized).fact("#card.at_start", x.shadow.organized0, "percent", "").fact("#card.gang_income", x.shadow.earned[0] / x.shadow.earned[1].max(1e-9) - 1.0, "signed", "").fact("#card.gang_crime", x.shadow.turf, "signed", "crime"),
             "street_value" | "drug_exports" | "drug_imports" => {
                 let v = read()?;
                 let k = match id { "street_value" => "street_value", "drug_exports" => "exports", _ => "imports" };
                 let r = v["markets"].as_array()?.iter().find(|r| r["id"] == self.ask.item)?.clone();
                 let card = Card::of(num(&r[k]));
-                if k == "street_value" { card.fact("#card.street_markup", num(&r["markup"]), "signed", "") } else { card }
+                if k == "street_value" { card.fact("#card.street_markup", num(&r["markup"]), "signed", "").fact("#card.street_share", num(&r["street_share"]), "percent", "") } else { card }
             }
             _ => return None,
         })

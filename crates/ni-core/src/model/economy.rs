@@ -203,7 +203,14 @@ pub struct Shadow {
     pub black_market: Vec<f64>,
     #[serde(default)]
     pub banned: f64,
+    #[serde(default)]
+    pub left: Vec<f64>,
+    #[serde(default)]
+    pub earned: [f64; 2],
+    #[serde(default)]
+    pub turf: f64,
 }
+impl Shadow { pub fn street(&self, g: usize, or: f64) -> f64 { self.left.get(g).copied().unwrap_or(or) } }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
