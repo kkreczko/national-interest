@@ -29,10 +29,11 @@
 "family_early": 5.0,
 "family_memory": 36.0,
 "homes": 0.15,
-"slump": 1.0,
+"slump": 0.71,
+"slump_chosen": [1.5, 3.0],
 "mood": 0.2,
 "uprooted": 0.5,
-"hunger": 0.8,
+"hunger": 12.3,
 "birth_bound": [0.2, 2.5],
 "son_bound": [100.0, 120.0],
 "youth_crime": 0.6,
@@ -71,6 +72,8 @@
     "latest": "highest mean ages of mothers on record, near 33 to 34"
   },
   "fitted": {
+    "slump,slump_chosen": "births a year after unemployment above its mean of five years, 1999 to 2019, 3318 years of states: 0.71 at 1.5 children and fewer, nothing at three and more, where the record shows none (0.07 with an error of 0.08); unemployment of poor states is itself modelled there; tools/fit_births.py",
+    "hunger": "births lost against the line between the years before and after for the share of the people starved in a year, China 1958 to 1962 and Cambodia 1975 to 1979, the two famines whose births are known by year; undernourishment that does not kill shows no loss of births (0.04 with an error of 0.07); tools/fit_births.py",
     "pace": "fall of the five lowest death rates by age a year, 1990 to 2019, among states above a million people; tools/fit_people.py",
     "spread": "fall of the distance to the lowest rates a year without growth of income, 1990 to 2019; tools/fit_people.py",
     "reach": "the distance is measured from nine tenths of the lowest rates; tools/fit_people.py",
@@ -98,7 +101,7 @@
     "fade": "relative risks of tobacco, drink, weight and air fall towards one at the end of life",
     "planned_care": "", "planned_abortion": "", "girls_money": "", "girls_equal": "", "girls_years": "", "girls_top": "", "late_room": "",
     "cash_child": "cost of the benefit per child in output per head for one unit of the policy",
-    "homes": "", "slump": "", "mood": "", "uprooted": "", "hunger": "", "birth_bound": "", "son_bound": "", "youth_crime": "", "fallen_women": "women among soldiers killed",
+    "homes": "", "mood": "", "uprooted": "", "birth_bound": "", "son_bound": "", "youth_crime": "", "fallen_women": "women among soldiers killed",
     "kin_dead": "", "kin_least": "", "guests": "contracts without the right to settle in the states of the Gulf, a stay of about twelve years", "returners": "by age band", "wage_here": "", "jobs_there": "", "jobs_here": "", "door": "", "guard": "", "change_bound": "", "leave_most": "", "faith_leave": "share of a persecuted community that would go abroad in all, at the greatest pressure", "flee_hunger": "", "flee_near": "",
     "movers": "by age band, after the common shape of migration schedules"
   }
