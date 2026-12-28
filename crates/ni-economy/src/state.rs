@@ -38,6 +38,8 @@ pub fn benefits(st: &Stat, c: &Country, wage: f64) -> Vec<Benefit> {
 pub fn labor(st: &Stat, d: &GameData, c: &mut Country, date: Date) {
     let law = crate::laws::read(st, d, c, date).labor * (1.0 - c.econ.x.unfit).clamp(0.5, 1.1);
     let ret = c.policies[st.p.retirement_age];
+    let (will, late) = crate::supply::offered(st, d, c);
+    crate::supply::floor(st, d, c);
     let army = (c.military.personnel - c.econ.x.mil0) / 1000.0;
     let x = &c.econ.x;
     let pull = 1.0 + 0.12 * (x.part_wage - 1.0).clamp(-0.5, 0.5);
@@ -48,7 +50,7 @@ pub fn labor(st: &Stat, d: &GameData, c: &mut Country, date: Date) {
         if r.occupied_by.is_some() { r.econ.labor = 0.0; continue; }
         let n = r.pop.aged(15, 65);
         let extra = if older >= 0.0 { older * r.pop.aged(65, 70) * 0.55 } else { older * r.pop.aged(60, 65) * 0.5 };
-        r.econ.labor = (n * r.econ.participation * pull + extra - army * n / total).max(0.01 * n) * law;
+        r.econ.labor = (n * r.econ.participation * pull * will + late * r.pop.aged(65, 75) + extra - army * n / total).max(0.01 * n) * law;
         all += r.econ.labor;
     }
     c.econ.x.labor_force = all;
@@ -99,6 +101,9 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool, heirs: f64) {
             let share = g.size * RICH[k] / rich_all;
             let earned = e.earned[k];
             let mut income = earned + e.other_income[k];
+            let kind = if k == crate::own::WHO[0] { e.own.cash[2] } else { 0.0 };
+            for j in 0..2 { if k == crate::own::WHO[j] { income += e.own.cash[j]; } }
+            income -= kind;
             let base = earned * (1.0 - hidden) + if matches!(k, 6 | 1 | 3 | 4) { e.other_income[k] * 0.5 * (1.0 - hidden) } else { 0.0 };
             if base > 0.0 && g.size > 0.0 {
                 let t = ledger.pay(g.acc, gov, base * tax_rate(base / g.size / gdp_pc / 0.75, lo, mid, hi) * effort * x.reach[2], Flow::IncomeTax);
@@ -123,8 +128,8 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool, heirs: f64) {
             debt_now += g.debt + e.home.loans[k];
             let income = income - loss;
             if e.steady[k] == 0.0 { e.steady[k] = income; } else { let s = e.steady[k] * (1.0 + pace); e.steady[k] = s + (income - s) * k_smooth; }
-            g.income = if g.size > 0.0 { ((e.steady[k] + loss) / g.size / m.cpi * 1000.0).max(0.0) } else { 0.0 };
-            g.spending = if g.size > 0.0 { e.spent[k] / g.size / m.cpi * 1000.0 } else { 0.0 };
+            g.income = if g.size > 0.0 { ((e.steady[k] + loss + kind) / g.size / m.cpi * 1000.0).max(0.0) } else { 0.0 };
+            g.spending = if g.size > 0.0 { (e.spent[k] + kind) / g.size / m.cpi * 1000.0 } else { 0.0 };
             e.earned[k] = 0.0;
             e.other_income[k] = 0.0;
             e.spent[k] = 0.0;
@@ -449,10 +454,11 @@ pub fn score(st: &Stat, c: &Country) -> f64 {
 pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out: &mut Out) {
     let score = score(st, c);
     let base = crate::growth::potential(st, d, c, env);
+    let queue = crate::own::queue(d, c);
     crate::growth::adopt(c);
     crate::growth::deplete(&mut c.econ.x);
     let p = |k: usize| c.policies[k];
-    let (indep, target, union, min_wage, protect) = (p(st.p.cb_independence), p(st.p.inflation_target), p(st.p.union_rights), p(st.p.minimum_wage), p(st.p.labor_protection));
+    let (indep, target, union, protect) = (p(st.p.cb_independence), p(st.p.inflation_target), p(st.p.union_rights), p(st.p.labor_protection));
     let research = p(st.p.spend_research) + p(st.p.subsidy_hightech) * 0.5;
     let stable = c.politics.stability;
     let skill: Vec<f64> = d.industries.iter().map(|i| c.tech.effect(&format!("industry.{}", i.id))).collect();
@@ -490,7 +496,7 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     let u = m.unemployment;
     if x.u_base <= 0.0 { x.u_base = x.u_natural.max(0.02); }
     x.u_natural += ((0.35 * u + 0.65 * x.u_base).clamp(0.02, 0.5) - x.u_natural) / 60.0;
-    let short = (x.u_natural - u).clamp(-0.45, 0.05);
+    let short = (x.u_natural - u - queue).clamp(-0.45, 0.05);
     let slack = if short < -0.06 { -0.06 + 0.5 * (short + 0.06) } else { short } * (1.0 + 2.0 * x.expected.clamp(0.0, 1.0));
     let prod = x.tfp_trend;
     let (craft, crew) = c.econ.plants.iter().fold((0.0, 0.0), |a, q| (a.0 + q.workers * skill[q.industry.i()], a.1 + q.workers));
@@ -506,11 +512,10 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     let ratio = [0, 1, 2].map(|k| use_[k] / sup[k]);
     if x.skill0[0] <= 0.0 { x.skill0 = ratio; }
     let avg = x.wage.iter().sum::<f64>() / 3.0;
-    let floor = (min_wage - 0.45).max(0.0);
     let give = 0.18 + (2.5 * (u - x.u_natural - 0.04)).clamp(0.0, 0.3);
     for k in 0..3 {
         let scarce = (ratio[k] / x.skill0[k].max(1e-6)).clamp(0.3, 3.0).powf(0.7);
-        let goal = scarce * if k == 0 { 1.0 + 0.5 * floor } else { 1.0 };
+        let goal = scarce;
         let relative = 0.1 * (goal - x.wage[k] / avg).clamp(-0.3, 0.3);
         let g = yearly(x.expected.max(if x.cur.pact > 0 { 0.4 } else { 0.9 } * m.inflation.min(5.0) - 0.07)) + prod + catch + heat + relative;
         let g = if g < 0.0 { g * give } else { g };
@@ -572,6 +577,8 @@ pub fn stats(st: &Stat, c: &mut Country, frozen: bool) {
     let free: Vec<bool> = c.regions.iter().map(|r| r.occupied_by.is_none()).collect();
     let mut emp = vec![0.0; c.regions.len()];
     for p in &c.econ.plants { emp[p.region as usize] += p.workers; }
+    let hired: f64 = emp.iter().sum::<f64>().max(1e-9);
+    for (e, r) in emp.iter_mut().zip(&c.regions) { *e += r.econ.own.people[0] + r.econ.own.people[1]; }
     let bill: f64 = c.regions.iter().map(|r| r.econ.earned.iter().sum::<f64>()).sum();
     let Country { regions, econ, explain, .. } = c;
     let Econ { x, m, ledger, .. } = econ;
@@ -580,7 +587,7 @@ pub fn stats(st: &Stat, c: &mut Country, frozen: bool) {
     let u = (1.0 - total / x.labor_force.max(1e-9)).clamp(0.0, 0.95);
     if !frozen { explain.add("unemployment", if u > m.unemployment { "why.layoffs" } else { "why.hiring" }, u - m.unemployment, None); m.unemployment = u; }
     if frozen { for r in regions.iter_mut() { r.econ.idle0 = (r.econ.labor - r.econ.employed).max(0.0); } }
-    x.month_wages = bill / total;
+    x.month_wages = bill / hired;
     m.wage = x.month_wages * 1000.0;
     let nominal = x.va_month.iter().sum::<f64>() + x.product_tax;
     let real = x.real_month;
@@ -611,7 +618,7 @@ pub fn stats(st: &Stat, c: &mut Country, frozen: bool) {
     m.inflation = m.cpi / x.cpi_months[n.saturating_sub(13)].max(1e-9) - 1.0;
     m.imports += x.month_imports - m.imports / 12.0;
     m.exports += x.month_exports - m.exports / 12.0;
-    m.shadow_share = (x.shadow.undeclared / 0.9 + x.shadow.value_added * 12.0 / m.gdp.max(1e-9) * 0.5).clamp(0.0, 0.9);
+    m.shadow_share = (x.shadow.undeclared / 0.9 + x.own.year[1] / m.gdp.max(1e-9) + x.shadow.value_added * 12.0 / m.gdp.max(1e-9) * 0.5).clamp(0.0, 0.9);
     let gas = &x.fill;
     m.energy_security = ((gas[st.id.electricity] + gas[st.id.gas] + gas[st.id.motor]) / 3.0 * (1.0 - 0.5 * (x.mu[st.id.gas] * 0.4 + x.mu[st.id.crude] * 0.4 + x.mu[st.id.coal] * 0.2))).clamp(0.0, 1.0);
     let mut inc: Vec<(f64, f64)> = regions.iter().zip(&free).filter(|v| *v.1).flat_map(|(r, _)| r.groups.iter().enumerate().map(|(k, g)| (g.income + crate::housing::fortune(r, k, x, ledger.balance(g.acc)) / g.size.max(1e-9) / m.cpi * 1000.0 * 0.04 / 12.0, g.size))).filter(|v| v.1 > 0.0).collect();

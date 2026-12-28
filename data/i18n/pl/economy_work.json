@@ -1,0 +1,12 @@
+{
+ "concept.informal_work": "praca nieformalna",
+ "concept.informal_work.about": "Odsetek pracujących, o których umowie państwo nic nie wie: rodziny żyjące z własnej ziemi, uliczni sprzedawcy i jednoosobowe warsztaty oraz ludzie zatrudnieni na czarno.",
+ "concept.own_farms": "życie z własnej ziemi",
+ "concept.own_farms.about": "Odsetek pracujących, którzy uprawiają własne małe gospodarstwo. Część zbiorów zjada rodzina, resztę sprzedaje. Gdy znika praca, ludzie wracają na wieś, ale każda kolejna para rąk dokłada do zbiorów coraz mniej.",
+ "concept.own_trade": "handel uliczny i warsztaty",
+ "concept.own_trade.about": "Odsetek pracujących, którzy na własny rachunek handlują, wożą, szyją, gotują i budują. Na start potrzeba niewiele pieniędzy, więc trafiają tu ludzie, gdy firmy nie zatrudniają, a [[unemployment|zasiłki]] są niskie. Zarobki są małe, a podatków nikt nie płaci.",
+ "card.no_contract": "zatrudnieni bez umowy",
+ "card.own_people": "tylu ludzi tak pracuje",
+ "card.own_pay": "ich miesięczny zarobek",
+ "card.firm_pay": "średnia płaca w firmie miesięcznie"
+}

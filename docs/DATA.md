@@ -216,6 +216,30 @@ One file for all starts; the state in a given year follows from the dates. Secti
 | `regimes`, `missions` | Council sanctions and peacekeeping missions at the start | resolutions; mission strength rounded, states' contributions split evenly (**estimate**). `scope` is `arms`, `finance`, `technology`, `energy`, `everything` or `supervised`: arms and controlled technology are banned while oil is sold and civilian goods are bought under the eye of the Council. Iraq in 2000 is `supervised`, because resolution 986 of 1995 opened the sale of oil for food and medicine and resolution 1284 of December 1999 took away the ceiling on it (both second hand). The compensation fund's part of the proceeds is not modelled |
 | `cases`, `atom` | cases before the Court and suspicions about nuclear programmes | public dates; the strength of evidence and suspicion 0–1 is an **estimate**. An indictment falls on the fictional leader of the state in the game |
 
+## `data/economy/own_work.json`
+
+Work outside firms: people who farm their own land and people who trade, carry, sew, cook and build on their own account. Made by `tools/build_own_work.py` from the raw files in `data/raw/labour/`.
+
+| Key | Content |
+|---|---|
+| `starts.<year>.<ISO>` | shares at the start: own farms in all work, own trade in all work, hired people without a contract among the hired |
+| `farm` | the industries of the fields; `output`, what one family worker makes beside one in a commercial farm; `labour`, the power of labour in the harvest (land is fixed, so each further pair of hands adds less); `inputs`, seed, fertiliser and fuel bought beside a commercial farm; `most`, the largest part of a crop own farms can hold at the start |
+| `trade` | `mix`, how own trade splits between industries; `output`, value added of one person beside a firm's; `most`, the largest part of an industry at the start; `stretch`, how far people can work beyond the usual sales; `switch`, how strongly customers follow a gap in price between own trade and firms, which comes from taxes and enforcement (the growing productivity of firms does not enter: in the surveys of 74 states over ten years and more, own trade falls by only 0.2 in log odds when income rises by 1 in logarithms); `crowd`, how much a new seller widens the market instead of taking customers from the old ones |
+| `choice` | `response`, the power of pay in the choice of work; `pace`, the part of the way moved in a month; `family`, what a jobless person gets from the family beside the mean income of a worker |
+| `progress` | the part of the state's gain in productivity that reaches own work |
+| `table` | `engel`, how fast the share of food in spending falls as real spending a head rises above that of the start (the staple part of the basket stays); `swap`, the part of missing calories a family makes good by eating more of its own harvest and moving money to grain; `least`, the level below which it always tries |
+
+Every month a person outside a firm chooses between the land, the street and looking for a job by what each pays against benefits and help from the family. Constants of the choice are read off the start, so the start stands still. Firms hire from the jobless and, when they pay more, from own work. The harvest of own farms is eaten at home first, outside the money, and the rest goes to the market. Own trade pays no VAT, income tax or contributions; the tax gap on the shadow panel is the tax the same value would pay in the open economy.
+
+## `data/economy/labour.json`
+
+| Key | Content |
+|---|---|
+| `supply` | `gain`, how strongly taking part in work follows what a worker keeps after tax and lost assistance; `free`, how much money paid to everybody (child benefit, basic income) lowers it; `late`, part of people aged 65–75 who work on when pensions are gone; `pace`, part of the way moved in a month |
+| `floor` | `low`, pay of the least skilled beside the mean of their industry; `spread`, spread of their pay; `spill`, part of a rise that goes to people already above the minimum; `jobs`, elasticity of their jobs to their pay |
+
+Shares of the start are the reference, so a law changes something only when it differs from the first day. The minimum wage cuts off the lower tail of pay of the least skilled in every industry, except for people hired without a contract. Firms in poorly paid industries pay more and employ fewer of the least skilled.
+
 ## `data/politics/crises.json`
 
 Thirteen scripts for the crisis staff. The numbers are **the authors' estimates**. The texts are in `data/i18n/{pl,en}/crises.json` under `crisis.<id>.…`.

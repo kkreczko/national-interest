@@ -717,6 +717,8 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     x.freight_fill *= k;
     for v in [&mut x.bonds.bank, &mut x.bonds.central, &mut x.bonds.foreign, &mut x.bonds.domestic] { *v /= k; }
     for v in [&mut x.shadow.revenue, &mut x.shadow.laundered, &mut x.shadow.bribes, &mut x.shadow.seized, &mut x.shadow.value_added] { *v /= k; }
+    cut(&mut x.own.year);
+    cut(&mut x.own.value);
     for v in x.ind_pnl.iter_mut().chain(x.ind_avg.iter_mut()) { shrink(v, k); }
     for i in x.budget.revenue.iter_mut().chain(x.budget.spending.iter_mut()) { i.month /= k; i.year /= k; }
     for v in x.month_budget.iter_mut().chain(x.gov_keys.iter_mut()) { v.1 /= k; }
@@ -724,6 +726,7 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
         let e = &mut r.econ;
         cut(&mut e.price);
         for v in [&mut e.plan, &mut e.earned, &mut e.other_income, &mut e.steady, &mut e.spent] { cut(v); }
+        cut(&mut e.own.cash);
         cut(&mut e.small_by);
         for v in [&mut e.gdp_y, &mut e.gdp_m, &mut e.small_debt, &mut e.capex] { *v /= k; }
         cut(&mut e.home.loans);

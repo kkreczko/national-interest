@@ -41,21 +41,21 @@ fn stocks(e: &mut Econ) -> Cells<'_> {
     let Econ { supply, demand, imports, exports, loans, bad_loans, bank_equity, m, x, .. } = e;
     let mut o: Cells = vec![];
     cells!(o, By::Dem, true; &mut x.pool, &mut x.import_bill, &mut x.import_duty, &mut x.import_freight);
-    cells!(o, By::Dem, false; &mut x.dem, &mut x.dem0, &mut x.import_qty, &mut x.order, demand, imports, &mut x.shadow.black_market);
+    cells!(o, By::Dem, false; &mut x.dem, &mut x.dem0, &mut x.import_qty, &mut x.order, demand, imports, &mut x.shadow.black_market, &mut x.own.out);
     cells!(o, By::Out, true; &mut x.capex_plan, &mut x.gov_plan, &mut x.program_goods);
     for a in x.army.orders() { cells!(o, By::Out, true; &mut a.plan, one(&mut a.paid)); cells!(o, By::Out, false; &mut a.want, &mut a.got); }
     cells!(o, By::Make, false; &mut x.dem_ex, &mut x.ex_order, &mut x.ex_out, supply, exports);
     cells!(o, By::Make, true; &mut x.ex_paid);
     cells!(o, By::Ind, false; &mut x.output, &mut x.output0, &mut x.sales_ref);
     cells!(o, By::Out, true; one(&mut m.gdp), one(&mut m.exports), one(&mut m.imports), one(&mut m.revenue), one(&mut m.spending), one(&mut x.gdp0), one(&mut x.plan_gdp), one(&mut x.product_tax), one(&mut x.vat_due), one(&mut x.excise_due), one(&mut x.cb_loss), one(&mut x.capital_in), one(&mut x.printed), one(&mut x.month_imports), one(&mut x.month_exports), one(&mut x.capex_goal), one(&mut x.index_base), one(&mut x.profits));
-    cells!(o, By::Out, true; &mut x.va_month, &mut x.final_use, &mut x.gdp_months, one(&mut x.shadow.revenue), one(&mut x.shadow.laundered), one(&mut x.shadow.bribes), one(&mut x.shadow.seized), one(&mut x.shadow.value_added), one(&mut x.shadow.banned));
+    cells!(o, By::Out, true; &mut x.va_month, &mut x.final_use, &mut x.gdp_months, one(&mut x.shadow.revenue), one(&mut x.shadow.laundered), one(&mut x.shadow.bribes), one(&mut x.shadow.seized), one(&mut x.shadow.value_added), one(&mut x.shadow.banned), &mut x.own.year, &mut x.own.value);
     for v in &mut x.va_year { o.push((&mut v[..], By::Out, true)); }
     for v in &mut x.final_year { o.push((&mut v[..], By::Out, true)); }
     cells!(o, By::Out, false; one(&mut m.gdp_real), one(&mut x.real_month), one(&mut x.mining), one(&mut x.state_mining), one(&mut x.freight_abroad), one(&mut x.lng_in), one(&mut x.lng_out), &mut x.lng_need, one(&mut x.foreign_assets), one(&mut x.cur.transfers[1]), &mut x.gdp_real_months, &mut x.real_years);
     cells!(o, By::Loan, true; one(loans), one(bad_loans), one(bank_equity), one(&mut x.new_loans));
     cells!(o, By::Pop, true; one(&mut x.hh_loans), one(&mut x.homes.lent), one(&mut x.homes.lost), one(&mut x.homes.taxed), one(&mut x.homes.covered));
     cells!(o, By::Pop, false; one(&mut x.mil0));
-    cells!(o, By::Work, false; one(&mut x.labor_force), one(&mut x.employed0), one(&mut x.force0));
+    cells!(o, By::Work, false; one(&mut x.labor_force), one(&mut x.employed0), one(&mut x.force0), one(&mut x.own.sellers));
     cells!(o, By::Out, false; &mut x.spoils, one(&mut x.arms.sold));
     cells!(o, By::Work, false; one(&mut x.force1));
     for b in x.budget.revenue.iter_mut().chain(x.budget.spending.iter_mut()) { o.push((one(&mut b.month), By::Out, true)); o.push((one(&mut b.year), By::Out, true)); }
@@ -69,11 +69,13 @@ fn rates(e: &mut Econ) -> Cells<'_> {
     cells!(o, By::Make, true; &mut x.pd);
     cells!(o, By::Dem, false; &mut x.landed0, &mut x.price0, &mut x.fill, &mut x.rivals, &mut x.norm, &mut x.rise, &mut x.short);
     cells!(o, By::Make, false; &mut x.lift, &mut x.payout, &mut x.ex_fill, &mut x.load);
-    cells!(o, By::Pop, false; &mut x.gamma, &mut x.beta, &mut x.cpi_base, one(&mut m.gini), one(&mut x.homes.fixed), one(&mut x.homes.owners), one(&mut x.shadow.undeclared), one(&mut x.shadow.undeclared0), one(&mut x.shadow.organized0), one(&mut x.shadow.organized), one(&mut x.shadow.transit));
+    cells!(o, By::Pop, false; &mut x.own.plate, &mut x.gamma, &mut x.beta, &mut x.cpi_base, one(&mut m.gini), one(&mut x.homes.fixed), one(&mut x.homes.owners), one(&mut x.shadow.undeclared), one(&mut x.shadow.undeclared0), one(&mut x.shadow.organized0), one(&mut x.shadow.organized), one(&mut x.shadow.transit));
     cells!(o, By::Out, false; &mut x.intensity, &mut x.intensity0, &mut x.invest_tilt, one(&mut x.welfare_cov), one(&mut x.other_exp), one(&mut x.logistics0), one(&mut x.haul), one(&mut x.gwh));
     cells!(o, By::Ind, false; &mut x.knowhow, &mut x.margin, &mut x.margin0, &mut x.outlook, &mut x.infeed, &mut x.cost0, &mut x.va_base, &mut x.busy, &mut x.run0, &mut x.lever);
     cells!(o, By::Ind, true; &mut x.cost);
-    cells!(o, By::Ind, false; &mut x.ground, &mut x.legacy);
+    cells!(o, By::Ind, false; &mut x.ground, &mut x.legacy, &mut x.own.feed, &mut x.own.weight);
+    cells!(o, By::Work, false; &mut x.own.unit, one(&mut x.own.loose), &mut x.own.queue);
+    cells!(o, By::Dem, false; &mut x.own.part, &mut x.own.part0);
     cells!(o, By::Out, false; &mut x.adopt, one(&mut x.crowd), one(&mut x.arms.level), one(&mut x.arms.shift));
     cells!(o, By::Work, false; one(&mut x.u_base));
     cells!(o, By::Work, false; one(&mut x.u_natural), one(&mut x.friction), one(&mut x.participation));
@@ -114,6 +116,7 @@ fn region_cash(r: &mut Region, k: f64) {
     scale(&mut e.price, k);
     for v in [&mut e.plan, &mut e.earned, &mut e.other_income, &mut e.steady, &mut e.spent, &mut e.home.loans, &mut e.home.aided] { scale(v, k); }
     scale(&mut e.small_by, k);
+    scale(&mut e.own.cash, k);
     for v in [&mut e.gdp_y, &mut e.gdp_m, &mut e.small_debt, &mut e.capex, &mut e.home.base, &mut e.home.income0] { *v *= k; }
     grow(&mut e.small_pnl, k);
     grow(&mut e.small_avg, k);

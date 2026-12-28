@@ -56,7 +56,7 @@ impl Q<'_> {
         let uses: Vec<Value> = ["households", "government", "investment"].iter().enumerate().map(|(k, id)| json!({"id": id, "name": self.t(&format!("use.{id}")), "value": spent(k)})).collect();
         json!({
             "money": self.money(), "gdp": m.gdp, "gdp_usd": m.gdp / m.fx, "gdp_real": m.gdp_real, "per_person_usd": m.gdp / m.fx / pop * 1000.0, "growth": m.growth, "inflation": m.inflation, "expected_inflation": x.expected, "cpi": m.cpi,
-            "unemployment": m.unemployment, "natural_unemployment": x.u_natural, "labor_force": x.labor_force, "vacancies": x.vacancies, "wage": m.wage, "wages": skills.iter().zip(x.wage).map(|(k, v)| json!({"id": k, "name": self.t(&format!("skill.{k}")), "value": v / m.cpi})).collect::<Vec<_>>(),
+            "unemployment": m.unemployment, "natural_unemployment": x.u_natural, "labor_force": x.labor_force, "vacancies": x.vacancies, "wage": m.wage, "wages": skills.iter().zip([crate::supply::lowest(x), x.wage[1], x.wage[2]]).map(|(k, v)| json!({"id": k, "name": self.t(&format!("skill.{k}")), "value": v / m.cpi})).collect::<Vec<_>>(),
             "gini": m.gini, "consumer_confidence": m.consumer_confidence, "business_confidence": m.business_confidence, "productivity_growth": x.tfp_trend,
             "sectors": SECTORS.iter().enumerate().map(|(k, id)| json!({"id": id, "name": self.t(&format!("why.{id}")), "value": sum(k), "share": sum(k) / total})).collect::<Vec<_>>(),
             "uses": uses,
@@ -363,10 +363,9 @@ impl Q<'_> {
         let c = self.c();
         let (x, st) = (&c.econ.x, self.st);
         let s = &x.shadow;
-        let y = c.econ.m.gdp.max(1e-9);
         let blur = |v: f64| if self.all { v } else { let k = 10f64.powf(v.abs().max(1e-12).log10().floor()); (v / k * 2.0).round() * k / 2.0 };
         let mut v = json!({
-            "money": self.money(), "share": c.econ.m.shadow_share, "undeclared_work": s.undeclared, "lost_taxes": blur(s.undeclared * 0.35 * (c.econ.m.revenue / y) * y), "organized": s.organized, "transit": s.transit, "interdiction": s.interdiction, "estimate": !self.all,
+            "money": self.money(), "share": c.econ.m.shadow_share, "undeclared_work": s.undeclared, "lost_taxes": blur(crate::own::gap(c).iter().sum()), "lost_parts": crate::own::gap(c).map(blur), "informal_work": crate::own::informal(c), "own_farms": crate::own::share(c)[0], "own_trade": crate::own::share(c)[1], "unrecorded": blur(c.econ.m.shadow_share * c.econ.m.gdp), "organized": s.organized, "transit": s.transit, "interdiction": s.interdiction, "estimate": !self.all,
         });
         v["black_market"] = json!((0..st.ng).filter(|g| s.black_market.get(*g).is_some_and(|q| *q > 0.0)).map(|g| json!({"id": self.d.goods[g].id, "name": self.good_name(g), "value": blur(s.black_market[g] * c.econ.price[g] * WEEKS_PER_YEAR)})).collect::<Vec<_>>());
         if self.sees {
@@ -460,7 +459,7 @@ impl Q<'_> {
             let e = &r.econ;
             let mut top: Vec<(f64, usize)> = c.econ.plants.iter().filter(|p| p.region as usize == n && self.st.sec[p.industry.i()] != Sec::Illegal).fold(std::collections::BTreeMap::<usize, f64>::new(), |mut m, p| { *m.entry(p.industry.i()).or_default() += p.workers; m }).into_iter().map(|(i, v)| (v, i)).collect();
             top.sort_by(|a, b| b.0.total_cmp(&a.0));
-            json!({"id": EntityRef::Region(r.id), "name": self.name(EntityRef::Region(r.id)), "gdp": e.gdp_y, "share": e.gdp_y / total, "per_person_usd": e.gdp_y / c.econ.m.fx / r.pop.total().max(1e-9) * 1000.0, "unemployment": e.unemployment, "employed": e.employed, "transport": e.transport, "power": e.power, "digital": e.digital, "housing": e.housing, "damage": r.damage, "occupied_by": r.occupied_by.map(|o| self.entity(EntityRef::Country(o))), "seized": self.seized(r.id, &top), "industries": top.iter().take(5).map(|(v, i)| json!({"id": self.d.industries[*i].id, "name": self.ind_name(*i), "workers": v})).collect::<Vec<_>>()})
+            json!({"id": EntityRef::Region(r.id), "name": self.name(EntityRef::Region(r.id)), "gdp": e.gdp_y, "share": e.gdp_y / total, "per_person_usd": e.gdp_y / c.econ.m.fx / r.pop.total().max(1e-9) * 1000.0, "unemployment": e.unemployment, "employed": e.employed, "own_farms": e.own.people[0], "own_trade": e.own.people[1], "transport": e.transport, "power": e.power, "digital": e.digital, "housing": e.housing, "damage": r.damage, "occupied_by": r.occupied_by.map(|o| self.entity(EntityRef::Country(o))), "seized": self.seized(r.id, &top), "industries": top.iter().take(5).map(|(v, i)| json!({"id": self.d.industries[*i].id, "name": self.ind_name(*i), "workers": v})).collect::<Vec<_>>()})
         }).collect::<Vec<_>>()})
     }
     fn network(&self) -> Value {

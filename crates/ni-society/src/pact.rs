@@ -25,7 +25,7 @@ pub fn gifts(w: &World) -> Vec<f64> {
 pub fn help(w: &World) -> Vec<crate::hunger::Help> {
     let a = &w.plagues.accord;
     let power = crate::hunger::world_table(w) * (a.fund / a.raised.max(1e-9)).clamp(0.0, 1.5);
-    w.countries.iter().map(|c| { let needy = needy(c); crate::hunger::Help { needy, aid: if a.members.contains(&c.id) { power * (0.3 + 0.7 * needy) } else { 0.0 } } }).collect()
+    w.countries.iter().map(|c| { let needy = needy(c); crate::hunger::Help { aid: if a.members.contains(&c.id) { power * (0.3 + 0.7 * needy) } else { 0.0 } } }).collect()
 }
 pub fn month(w: &mut World) {
     if !w.plagues.ready || w.plagues.accord.raised <= 0.0 { init(w); return; }

@@ -28,7 +28,7 @@ pub fn frontier(d: &GameData, w: &World) -> (f64, f64) {
 
 fn trade_share(c: &Country) -> f64 { (c.econ.m.exports + c.econ.m.imports) / c.econ.m.gdp.max(1e-9) }
 fn invest_share(c: &Country) -> f64 { let v = &c.econ.x.final_year; v.iter().map(|q| q[2]).sum::<f64>() / v.len().max(1) as f64 * 12.0 / c.econ.m.gdp.max(1e-9) }
-fn farm_share(st: &Stat, c: &Country) -> f64 { let (mut a, mut b) = (0.0, 1e-9); for p in &c.econ.plants { if st.sec[p.industry.i()] == Sec::Agr { a += p.workers; } b += p.workers; } a / b }
+fn farm_share(st: &Stat, c: &Country) -> f64 { let (mut a, mut b) = (0.0, 1e-9); for r in &c.regions { let v = r.econ.own.people; a += v[0]; b += v[0] + v[1]; } for p in &c.econ.plants { if st.sec[p.industry.i()] == Sec::Agr { a += p.workers; } b += p.workers; } a / b }
 fn ruin(c: &Country) -> f64 {
     let all = c.population().max(1e-9);
     c.regions.iter().map(|r| r.pop.total() * if r.occupied_by.is_some() { 1.0 } else { (r.damage - r.econ.damage0).max(0.0) }).sum::<f64>() / all
