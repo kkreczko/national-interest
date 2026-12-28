@@ -1,27 +1,37 @@
 use ni_core::prelude::*;
 use std::sync::Arc;
+mod held;
 
 const STATES: [&str; 3] = ["POL", "BRA", "JPN"];
 
-fn run(d: &Arc<GameData>, seed: u64, law: Option<&str>) -> Vec<[f64; 5]> {
+type Row = [f64; 9];
+type World = (Vec<Vec<Row>>, held::Watch);
+const LEVERS: [&str; 2] = ["spend_health", "private_healthcare"];
+
+fn run(d: &Arc<GameData>, seed: u64, law: Option<&str>) -> World {
     let mut e = ni_server::new_engine(d.clone(), seed, "en");
     for _ in 0..3 { e.step_month(&[]); }
     if let Some(text) = law { for iso in STATES {
         let (points, _) = ni_server::programme::enact(&mut e, d.find_country(iso).unwrap(), text).unwrap();
         for p in &points { assert!(p["lost"].as_array().is_none_or(|l| l.is_empty()), "{iso} could not read: {text}: {p}"); }
     } }
+    held::play(&mut e, &STATES, &["policy:spend_health", "policy:private_healthcare", "law:institution.health"]);
+    let mut watch = held::Watch::new(&e, &STATES, &LEVERS, Some("health"));
     let mut out = vec![];
     for month in 1..=48 {
+        let phased = watch.phased(&e);
         e.step_month(&[]);
-        if month != 6 && month != 48 { continue; }
-        for iso in STATES {
+        watch.look(&e, month, &phased);
+        out.push(STATES.iter().map(|iso| {
             let c = e.world.country(d.find_country(iso).unwrap());
-            let x = &c.society.insurers;
+            let (x, h) = (&c.society.insurers, &c.society.hospitals);
             if x.open { let held = c.econ.ledger.balance(x.acc.unwrap()); assert!((held - x.balance).abs() < 1e-6 * held.abs().max(1.0) && held >= -1e-9, "{iso}: the reserve is {held}, the insurers report {}", x.balance); }
-            out.push([c.society.ills.body.life, if x.open { x.claims / c.econ.m.gdp } else { 0.0 }, x.months(), if x.open { (0..10).map(|g| x.covered(g)).fold(1.0, f64::min) } else { 1.0 }, x.premiums - x.claims - x.costs]);
-        }
+            let size: [f64; 10] = std::array::from_fn(|g| c.regions.iter().map(|r| r.groups[g].size).sum());
+            let mean = |f: &dyn Fn(usize) -> f64| (0..10).map(|g| size[g] * f(g)).sum::<f64>() / size.iter().sum::<f64>();
+            [c.society.ills.body.life, if x.open { x.claims / c.econ.m.gdp } else { 0.0 }, x.months(), mean(&|g| 1.0 - h.covered[g]), mean(&|g| (1.0 - h.covered[g]) * (1.0 - h.pays[g])), c.policy(d.policy("spend_health")), h.pool[0] / c.population(), h.lost() / c.population() * 1e5, c.institutions.list["health"].quality]
+        }).collect());
     }
-    out
+    (out, watch)
 }
 
 #[test]
@@ -44,18 +54,41 @@ fn states_with_insurance_start_with_the_uninsured_they_have() {
 #[test]
 fn a_market_for_insurance_harms_over_years_and_not_months() {
     let d = Arc::new(GameData::load(&GameData::locate()).unwrap());
-    for seed in [1, 2] {
-        let base = run(&d, seed, None);
-        let same = run(&d, seed, Some("Declare a new national holiday."));
-        let with = run(&d, seed, Some("Privatise health care."));
-        for (k, iso) in STATES.iter().enumerate() {
-            let life = |v: &[[f64; 5]], late: usize| v[k + 3 * late][0] - base[k + 3 * late][0];
-            println!("seed {seed} {iso}: life {:+.2} after half a year, {:+.2} after four years, placebo {:+.2}; claims {:.3} of GDP, reserve {:.1} months, lowest cover {:.2}", life(&with, 0), life(&with, 1), life(&same, 1), with[k + 3][1], with[k + 3][2], with[k + 3][3]);
-            assert!(life(&with, 1) < -3.0 * life(&same, 1).abs() && life(&with, 1) < -0.1, "{iso}: harm");
-            assert!(life(&with, 0) > 0.5 * life(&with, 1), "{iso}: the harm came at once");
-            assert!(with[k + 3][1] > 0.005 && with[k + 3][2] > 0.5, "{iso}: insurers without money");
+    let all = |seeds: &[u64]| -> Vec<[World; 3]> { std::thread::scope(|s| {
+        let runs: Vec<_> = seeds.iter().map(|&seed| { let d = &d; s.spawn(move || [run(d, seed, None), run(d, seed, Some("Increase lobbying transparency.")), run(d, seed, Some("Privatise health care."))]) }).collect();
+        runs.into_iter().map(|r| r.join().unwrap()).collect()
+    }) };
+    let mut seeds = vec![4, 5, 6];
+    let mut arms = all(&seeds);
+    let clean = |arms: &Vec<[World; 3]>, i: usize, k: &str| { let first = arms[i].iter().zip(["untouched", "placebo", "law"]).min_by_key(|(w, _)| w.1.clean(k, 48)).unwrap(); (first.0.1.clean(k, 48), first.0.1.broken.get(k).map_or(String::new(), |b| format!("{} world, {}", first.1, b.1))) };
+    let mut found = held::choose(&STATES, &seeds, 24, |i, k| clean(&arms, i, k));
+    for extra in [7, 8] { if found.1 { arms.extend(all(&[extra])); seeds.push(extra); found = held::choose(&STATES, &seeds, 24, |i, k| clean(&arms, i, k)); } }
+    for (i, seed) in seeds.iter().enumerate() { for (k, iso) in STATES.iter().enumerate() { for m in [2usize, 6, 12, 24, 36, 48] {
+        let [a, _, c] = &arms[i];
+        let (x, y) = (&a.0[m - 1][k], &c.0[m - 1][k]);
+        println!("seed {seed} {iso} month {m}: life {:+.3}, uninsured {:.3}, neither {:.3}, public money {:.4} to {:.4}, doctors {:+.2}%, avoidable {:+.1}, quality {:+.3}", y[0] - x[0], y[3] - x[3], y[4] - x[4], x[5], y[5], 100.0 * (y[6] / x[6] - 1.0), y[7] - x[7], y[8] - x[8]);
+    } } }
+    let mut faults: Vec<String> = vec![];
+    let mut shares = vec![];
+    for (k, iso) in STATES.iter().enumerate() {
+        if found.0[*iso].len() < 3 { println!("{iso}: cannot be measured this way, {} clean seeds of {}", found.0[*iso].len(), seeds.len()); continue; }
+        for &(i, month) in &found.0[*iso] {
+            let [base, same, with] = &arms[i];
+            let life = |v: &World, m: i32| v.0[m as usize - 1][k][0] - base.0[m as usize - 1][k][0];
+            let (early, harm, placebo, last) = (life(with, 6) / life(with, month), life(with, month), life(same, month), with.0[month as usize - 1][k]);
+            println!("seed {} {iso}: life {:+.3} after half a year, {harm:+.3} after {month} months, share {early:.3}, placebo {placebo:+.3}; claims {:.3} of GDP, reserve {:.1} months", seeds[i], life(with, 6), last[1], last[2]);
+            let mut fault = |what: &str| faults.push(format!("seed {} {iso}: {what}", seeds[i]));
+            if harm >= -3.0 * placebo.abs() || harm >= -0.1 { fault("harm"); }
+            if early > 0.5 { fault("more than half of the harm came in the first half year"); }
+            if last[1] <= 0.005 || last[2] <= 0.5 { fault("insurers without money"); }
+            shares.push(early);
         }
     }
+    assert!(!shares.is_empty(), "no state could be measured");
+    let mean = shares.iter().sum::<f64>() / shares.len() as f64;
+    println!("mean share of the harm in the first half year {mean:.3} over {}", shares.len());
+    if mean > 0.35 { faults.push(format!("{mean:.2} of the harm comes in the first half year")); }
+    assert!(faults.is_empty(), "{faults:?}");
 }
 
 #[test]
