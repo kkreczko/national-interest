@@ -225,7 +225,7 @@ Rules:\n\
 pub fn general(lang: &str, name: &str, country: &str, briefing: &Value, options: &Value, max: usize, answer: u32) -> Request {
     decision(format!("You command the armed forces of a state at war in a realistic political strategy game; who you are, stands above the report. You decide what the army does on the front this month.\n\n\
 Rules:\n\
-- The staff has a plan for every sector, given in the report. Either accept the plan as a whole, or choose at most {max} orders that depart from it, at most one for a sector. Everything without an order goes by the plan.\n\
+- The staff has a plan for every sector, given in the report. Either accept the plan as a whole, by putting option 0 into choices (an empty list is no decision), or choose at most {max} orders that depart from it, at most one for a sector. Everything without an order goes by the plan.\n\
 - Orders hold for one month. War aims, peace, mobilisation, new weapons and nuclear arms belong to the government; do not count on them.\n\
 - chance_of_an_attack is the chance of the attacker in a battle fought now, and it is uncertain where knowledge_of_the_enemy is low. An attack costs men and shells even when it succeeds; a limited attack costs less and gains less; a withdrawal saves the men and gives up ground.\n\
 - supply and ammunition are shares of what is needed. Attacks without them fail.\n\
