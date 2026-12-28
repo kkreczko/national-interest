@@ -69,8 +69,6 @@ pub fn month(w: &mut World, d: &GameData, c: CountryId) {
     let extra = b.trend.len().saturating_sub(24);
     b.trend.drain(..extra);
     let more = if b.months > r.settle { (over - b.at("graft")) * r.procurement * year / 12.0 } else { 0.0 };
-    let honest = b.honest(TENDERS);
-    co.econ.x.tax_wage = honest;
     overpay(co, more);
 }
 fn policy_open(d: &GameData, p: &[f64]) -> f64 { p[d.policy("open_tenders").i()] }
