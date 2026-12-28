@@ -8,6 +8,7 @@ pub struct Reading { pub title: Value, pub explanation: Value, pub ops: Vec<LawO
 pub struct Fault { pub at: usize, pub quote: String, pub why: String }
 
 fn stems(s: &str, n: usize) -> Vec<String> { s.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|x| !x.is_empty()).map(|x| x.chars().take(n).collect()).collect() }
+pub fn bare(quote: &str) -> &str { quote.trim().trim_end_matches(['.', ',', ';', ' ']) }
 pub fn found(quote: &str, text: &str, r: &Content) -> bool {
     let (q, t) = (stems(quote, r.law.stem), stems(text, r.law.stem));
     !q.is_empty() && q.iter().filter(|x| t.contains(x)).count() as f64 >= r.law.quoted * q.len() as f64
@@ -56,7 +57,7 @@ pub fn complaint(faults: &[Fault]) -> String {
 pub fn shown(e: &Engine, c: CountryId, lang: &str, text: &str, r: &Reading, by: &str) -> Value {
     let (w, d) = (&e.world, &e.data);
     let mut unsupported = r.unsupported.clone();
-    for f in &r.faults { if !r.actions.iter().any(|a| a["problem"] == f.why.as_str()) { unsupported.push(d.text(lang, "reader.refused").replace("{what}", &f.quote)); } }
+    for f in &r.faults { if !r.actions.iter().any(|a| a["problem"] == f.why.as_str()) { unsupported.push(d.text(lang, "reader.refused").replace("{what}", bare(&f.quote))); } }
     json!({"title": r.title, "explanation": r.explanation, "parts": ni_politics::parts(w, d, c, lang, &r.ops), "ops": r.ops, "described": ni_politics::laws::describe_ops_for(w, d, Some(c), lang, &r.ops), "unsupported": unsupported,
         "actions": r.actions, "faults": r.faults.iter().map(|f| json!({"quote": f.quote, "why": f.why})).collect::<Vec<_>>(), "text": text, "by": by, "note": null})
 }

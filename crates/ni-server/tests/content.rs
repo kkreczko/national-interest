@@ -102,7 +102,7 @@ fn say(reply: &str, threat: &str, commitments: Value, promised: Value) -> Value 
 fn promises_and_threats_from_a_conversation_become_state() {
     let url = stub(|q| {
         let said = q["messages"].as_array().unwrap().last().unwrap()["content"].to_string();
-        (200, if said.contains("minimalną") { say("Trzymam za słowo.", "none", json!([]), json!([{"quote": "Podniosę płacę minimalną o 10 procent", "order": "płaca minimalna o 10 procent wyższa"}, {"quote": "obiecuję ci zamek", "order": "VAT 5 procent"}])) }
+        (200, if said.contains("minimalną") { say("Trzymam za słowo.", "none", json!([]), json!([{"quote": "Podniosę płacę minimalną o 10 procent.", "order": "płaca minimalna o 10 procent wyższa"}, {"quote": "obiecuję ci zamek", "order": "VAT 5 procent"}])) }
             else { say("To groźba.", "family", json!([]), json!([])) })
     });
     let s = game("talk", "POL", "pl", Some(url));
@@ -110,6 +110,13 @@ fn promises_and_threats_from_a_conversation_become_state() {
     let p = holder(&s, c, Office::Finance);
     let r = s.talk(c, &json!({"person": EntityRef::Person(p), "text": "Podniosę płacę minimalną o 10 procent."})).unwrap();
     assert_eq!((r["outcome"]["data"]["reply"].as_str(), r["outcome"]["data"]["pending"].as_u64()), (Some("Trzymam za słowo."), Some(1)), "{r}");
+    s.with(|g| {
+        let answer = say("Trzymam za słowo.", "none", json!([]), json!([{"quote": "Podniosę płacę minimalną o 10 procent.", "order": "płaca minimalna o 10 procent wyższa"}]));
+        let heard = ni_server::dialogue::settle(&g.engine, c, p, "pl", "Podniosę płacę minimalną o 10 procent.", &json!({}), &answer);
+        let line = heard.pending[0]["summary"].as_str().unwrap();
+        assert!(line.contains("„Podniosę płacę minimalną o 10 procent”."), "{line}");
+        Ok(())
+    }).unwrap();
     let confirm = |s: &Shared| s.with_idle(|g| { let t = g.engine.world.talks.iter().find(|t| t.with == p).unwrap().id; g.engine.execute(Command::new(c, Source::Player, "people.confirm", json!({"talk": t, "index": 0}))) });
     confirm(&s).unwrap();
     s.with_idle(|g| {
