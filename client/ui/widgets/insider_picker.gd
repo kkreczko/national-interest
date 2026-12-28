@@ -30,7 +30,7 @@ func _add(e: Dictionary) -> void:
 	var line := Kit.row()
 	if r.ok:
 		var p: Dictionary = r.result
-		line.add_child(Portrait.of(p, 34))
+		line.add_child(Posts.face(p, 34))
 		var about := Kit.col(0)
 		about.add_child(Kit.text(p.name))
 		about.add_child(Kit.text("%s · %s %s · %s %s" % [p.position, Kit.t("trait.loyalty"), I18n.percent(p.loyalty, 0), Kit.t("ui.opinion"), Kit.signed(p.opinion)], 13, Look.TEXT_DIM))

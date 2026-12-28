@@ -32,7 +32,7 @@ static func person_row(p: Dictionary, extra: Control = null) -> Control:
 	if p.get("party_name") != null:
 		line += " · " + str(p.party_name)
 	info.add_child(Kit.para(line, 13, Look.TEXT_DIM))
-	var r := Kit.row([Portrait.of(p, 46), info])
+	var r := Kit.row([Posts.face(p, 46), info])
 	if p.has("opinion") and p.opinion != null:
 		var o := Kit.signed_bar(p.opinion, 70)
 		Cards.attach(o, "opinion", p.id if p.id is String else "person:%d" % int(p.id))
