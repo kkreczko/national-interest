@@ -176,6 +176,7 @@
  "effect.education": "education",
  "effect.health": "health",
  "effect.strikes": "strikes",
+ "effect.campaign_strength": "strength of the campaign",
  "effect.trust": "trust in the state",
  "election.congress": "party congress",
  "election.parliament": "parliamentary election",
