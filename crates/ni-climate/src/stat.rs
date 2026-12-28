@@ -18,7 +18,7 @@ struct Patterns { lag: Vec<f64>, rest: [f64; 2], temp: Vec<Vec<f32>>, rain: Vec<
 pub struct Zone {
     pub lat: f64, pub lon: f64, pub area: f64, pub coastal: bool, pub arable: f64,
     pub t: [f64; 12], pub ts: [f64; 12], pub p: [f64; 12], pub sigma: [f64; 12], pub wind: [f64; 12], pub wind_s: [f64; 12], pub sun: [f64; 12], pub sun_s: [f64; 12],
-    pub warm: f64, pub elev: f64, pub low: f64, pub river: f64, pub quake: f64, pub quake_max: f64,
+    pub warm: f64, pub long: f64, pub begun: f64, pub best: [f64; 3], pub usual: [[f64; 12]; 3], pub elev: f64, pub low: f64, pub river: f64, pub quake: f64, pub quake_max: f64,
     pub storm: f64, pub storm_kt: f64, pub season: [f64; 12], pub storm_est: bool,
     pub load_t: Vec<f32>, pub load_p: Vec<f32>, pub left: [f64; 2],
     pub grow: [f64; 12], pub fuel: f64,
@@ -34,9 +34,10 @@ pub fn degrees(t: f64) -> [f64; 2] { [(16.0 - t).max(0.0) * 30.0, (t - 20.0).max
 pub fn km(a: &Zone, b: &Zone) -> f64 { (a.dir[0] * b.dir[0] + a.dir[1] * b.dir[1] + a.dir[2] * b.dir[2]).clamp(-1.0, 1.0).acos() * 6371.0 }
 
 impl Zone {
+    pub fn shift(&self, warming: f64) -> f64 { self.warm * warming.min(self.begun) + self.long * (warming - self.begun).max(0.0) }
     pub fn rained(&self, m: usize, z: f64) -> f64 { self.p[m] * (self.sigma[m] * z.min(3.2) - 0.5 * self.sigma[m] * self.sigma[m]).exp() }
     fn water(&self, o: &Weather, m: usize, x: &Push) -> Weather {
-        let temp = self.t[m] + self.warm * x.warming + self.ts[m] * x.temp;
+        let temp = self.t[m] + self.shift(x.warming) + self.ts[m] * x.temp;
         let burst = if x.storm > 0.0 { (60.0 + 3.0 * (x.storm - 64.0)) * (80000.0 / self.area).min(1.0) } else { 0.0 };
         let rain = self.rained(m, x.rain) * (1.0 + 0.03 * x.warming) + burst;
         let sun = (1.0 + self.sun_s[m] * (0.8 * x.sun - 0.6 * x.rain)).clamp(0.3, 1.8);
@@ -77,6 +78,7 @@ impl Zone {
         let goal = 1.0 - chill + (0.75 * stress).clamp(-0.75, 0.15) - (0.05 * (w.heat as f64 + 1.0)).clamp(0.0, 0.4) - (0.06 * w.flood as f64).clamp(0.0, 0.3);
         let goal = goal.max(0.02);
         w.crop = (o.crop as f64 + (goal - o.crop as f64) * self.grow[m] * 0.4) as f32;
+        for k in 0..3 { let over = (w.temp as f64 - self.best[k]).max(0.0) - self.usual[k][m]; w.baked[k] = (o.baked[k] as f64 + (over - o.baked[k] as f64) * self.grow[m] * 0.4) as f32; }
         w.hydro = (o.hydro as f64 * 0.65 + 0.35 * (w.flow as f64 + 4.0) / (self.flow[m] + 4.0)).min(2.0) as f32;
     }
     pub fn danger(&self, w: &Weather) -> f64 { self.fuel * ((w.dry as f64 + 0.6) / 2.0).max(0.0) * ((w.temp as f64 - 12.0) / 12.0).clamp(0.0, 1.8) * (1.15 - w.soil as f64).max(0.1) * (w.wind as f64).powi(2) }
@@ -155,6 +157,12 @@ impl Stat {
         let series: Vec<Vec<f64>> = (0..YEARS * 12).map(|_| { drift(&mut modes, &pat.lag, &mut rng); modes.clone() }).collect();
         let start = zones.par_iter_mut().enumerate().map(|(i, z)| z.calibrate(&series, i, pat.rest)).collect();
         let farms = crate::disaster::FARMS.iter().filter_map(|k| d.find_industry(k)).map(|i| (i, d.industries[i.i()].outputs.clone())).collect();
+        let hot = crate::heat::table(d);
+        let begun = crate::weather::table(d).now(d);
+        for z in &mut zones {
+            (z.long, z.begun, z.best) = (z.warm.max(hot.least), begun, hot.crops.map(|c| c[0]));
+            z.usual = z.best.map(|best| std::array::from_fn(|m| crate::heat::above(z.t[m] + z.warm * begun, best, z.ts[m])));
+        }
         Stat { farms, zones, lag: pat.lag, rest: pat.rest, start }
     }
 }

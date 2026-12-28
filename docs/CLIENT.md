@@ -111,8 +111,8 @@ The threat column in Foreign affairs opens the card `threat_from/<number of the 
 - `ui/shell/pages/purse_page.gd`: tabs for the fortune, offers, deals, exposure and purchases, all from one answer of `people.purse`. Texts: `i18n/{pl,en}/interest.json`, errors: `i18n/errors/interest.json`.
 - `I18n.money` shows amounts below one million of a currency in whole units, because private sums are small.
 
-## Energy
-The tab Energy of the economy panel shows, under electricity, the carbon dioxide of the country by sector, that of the world, the warming since 1850-1900 and the state of cars, lorries and heating. Every number opens a card (`power.emissions`, `power.world_emissions`, `power.warming`, `power.electric_cars`, `power.heat_pumps`, `power.lorries`); the card of electric cars splits the choice of a buyer into its parts. Texts: `client/i18n/<lang>/energy.json`.
+## Energy and heat
+The tab Energy of the economy panel shows, under electricity, the carbon dioxide of the country by sector, that of the world, the warming since 1850-1900 and the state of cars, lorries and heating. Every number opens a card (`power.emissions`, `power.world_emissions`, `power.warming`, `power.electric_cars`, `power.heat_pumps`, `power.lorries`); the card of electric cars splits the choice of a buyer into its parts. The tab Forecast of the climate panel has a section on heat: hot days, deaths, hours of work and yields. Texts: `client/i18n/<lang>/energy.json`, `heat.json`.
 
 ## Interventions and experiments
 

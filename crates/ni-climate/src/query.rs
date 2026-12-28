@@ -6,6 +6,7 @@ use EntityRef as E;
 pub(crate) fn r2(x: f64) -> f64 { (x * 100.0).round() / 100.0 }
 pub(crate) fn r1(x: f64) -> f64 { (x * 10.0).round() / 10.0 }
 pub(crate) struct Q<'a> { pub w: &'a World, pub ctx: &'a Ctx<'a>, pub v: Viewer, pub st: &'static Stat }
+fn r3(x: f64) -> f64 { (x * 1000.0).round() / 1000.0 }
 
 pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
     if !matches!(method, "map" | "region" | "disasters" | "preparedness" | "forecast") { return None; }
@@ -30,7 +31,7 @@ impl Q<'_> {
         let (x, z, e) = (&self.w.climate.now[i], &self.st.zones[i], &self.w.climate.effects[i]);
         match k {
             "temp" => r1(x.temp as f64), "temp_anomaly" => r1((x.temp - x.temp_norm) as f64), "rain" => x.rain.round() as f64, "rain_anomaly" => r2((x.rain / x.rain_norm.max(5.0)) as f64), "soil" => r2(x.soil as f64), "drought" => r2((x.dry as f64 / 2.5).clamp(0.0, 1.0)),
-            "crops" => r2(e.crops as f64), "river" => r2(((x.flow as f64 + 2.0) / (z.flow[self.w.date.month() as usize - 1] + 2.0)).min(9.0)), "damage" => r2(self.w.region(RegionId(i as u16)).damage),
+            "crops" => r2((e.crops * e.grain) as f64), "river" => r2(((x.flow as f64 + 2.0) / (z.flow[self.w.date.month() as usize - 1] + 2.0)).min(9.0)), "damage" => r2(self.w.region(RegionId(i as u16)).damage),
             "hazard" => r2(self.hazards(i).iter().map(|h| h.1).fold(0.0, f64::max)),
             _ => self.w.climate.warnings.iter().filter(|x| x.region.i() == i).map(|x| r2(x.chance as f64)).fold(0.0, f64::max),
         }
@@ -180,12 +181,19 @@ impl Q<'_> {
             let k = (m + 1) % 12;
             let months: Vec<Value> = (0..3).map(|a| {
                 let at = (k + a) % 12;
-                let warm = w.climate.warming * z.warm;
+                let warm = z.shift(w.climate.warming);
                 if a == 0 { let t = n.temp as f64 + sd_t * g.normal(); let p = (n.rain as f64 / z.p[at].max(5.0) * (sd_r * g.normal()).exp()).min(6.0); json!({"date": w.date.plus(1), "temp": r1(t), "temp_norm": r1(z.t[at]), "temp_error": r1(sd_t), "rain": r2(p), "rain_error": r2(sd_r)}) }
                 else { let e = z.ts[at]; let left = x.dry as f64 * 0.72f64.powi(a as i32 + 1); json!({"date": w.date.plus(a as i32 + 1), "temp": r1(z.t[at] + warm), "temp_norm": r1(z.t[at]), "temp_error": r1(e), "rain": 1.0, "rain_error": r2(z.sigma[at]), "drought": r2((left / 2.5).clamp(0.0, 1.0))}) }
             }).collect();
             json!({"region": E::Region(r.id), "name": self.name(E::Region(r.id)), "months": months, "drought": self.layer("drought", i), "crops": r2(w.climate.effects[i].crops as f64)})
         }).collect();
-        json!({"country": E::Country(c), "date": w.date, "quality": r2(q), "warnings": self.warnings(None, Some(c)), "regions": regions, "warming": r2(w.climate.warming), "emissions_gt": r1(w.late().climate.emissions)})
+        json!({"country": E::Country(c), "date": w.date, "quality": r2(q), "warnings": self.warnings(None, Some(c)), "regions": regions, "warming": r2(w.climate.warming), "emissions_gt": r1(w.late().climate.emissions), "heat": self.heat(c)})
+    }
+    fn heat(&self, c: CountryId) -> Value {
+        let v = self.w.climate.heat.get(c.i()).copied().unwrap_or_default();
+        let x = &self.w.climate.effects;
+        let (mut a, mut b) = ([0.0; 3], 1e-9);
+        for r in &self.w.country(c).regions { let n = crate::disaster::farm(self.w, self.st, r.id).max(1e-12); let e = x[r.id.i()]; b += n; for (s, k) in a.iter_mut().zip([e.grain, e.rice, e.garden]) { *s += n * k as f64; } }
+        json!({"days": r1(v.days), "hours": r3(v.hours), "lost": r3(v.lost), "dead": crate::loss::tidy(v.dead), "grain": r3(a[0] / b), "rice": r3(a[1] / b), "garden": r3(a[2] / b)})
     }
 }

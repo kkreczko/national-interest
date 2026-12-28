@@ -46,7 +46,7 @@ pub fn advance(st: &Stat, seed: u64, date: Date, modes: &mut [f32], rest: &mut [
     }).collect()
 }
 
-pub fn effects(st: &Stat, w: &World, now: &[Weather], month: u32) -> Vec<Effects> {
+pub fn effects(st: &Stat, d: &GameData, w: &World, now: &[Weather], month: u32) -> Vec<Effects> {
     let m = month as usize - 1;
     let mut out: Vec<Effects> = st.zones.par_iter().zip(now).zip(&w.climate.works).map(|((z, x), works)| {
         let water = 1.0 - 0.45 * works.reservoirs.level;
@@ -56,7 +56,10 @@ pub fn effects(st: &Stat, w: &World, now: &[Weather], month: u32) -> Vec<Effects
         let warm = (x.temp as f64 - z.t.iter().copied().fold(f64::MIN, f64::max).max(24.0)).max(0.0);
         let sea = if z.coastal { 0.5 } else { 1.0 };
         let demand = |now: f64, norm: &[f64; 12]| { let year = norm.iter().sum::<f64>() / 12.0; 1.0 + (now - norm[m]) / year.max(40.0) };
+        let hot = crate::heat::table(d);
+        let baked = |k: usize| (-hot.crops[k][1] * x.baked[k] as f64).exp().clamp(0.3, 1.3) as f32;
         Effects {
+            grain: baked(0), rice: baked(1), garden: baked(2),
             crops: bad(x.crop as f64 / z.crop.max(0.3)).clamp(0.15, 1.2) as f32,
             pasture: bad(1.0 + 0.35 * (x.crop as f64 / z.crop.max(0.3) - 1.0) - 0.05 * (x.dry as f64 - 1.0).max(0.0) - 0.02 * x.heat.max(0.0) as f64).clamp(0.4, 1.1) as f32,
             hydro: bad(x.hydro as f64 / z.hydro.max(0.3)).clamp(0.25, 1.35) as f32,

@@ -46,7 +46,7 @@ fn stocks(e: &mut Econ) -> Cells<'_> {
     for a in x.army.orders() { cells!(o, By::Out, true; &mut a.plan, one(&mut a.paid)); cells!(o, By::Out, false; &mut a.want, &mut a.got); }
     cells!(o, By::Make, false; &mut x.dem_ex, &mut x.ex_order, &mut x.ex_out, supply, exports);
     cells!(o, By::Make, true; &mut x.ex_paid);
-    cells!(o, By::Ind, false; &mut x.output, &mut x.output0, &mut x.sales_ref);
+    cells!(o, By::Ind, false; &mut x.output, &mut x.output0, &mut x.sales_ref, &mut x.sown);
     cells!(o, By::Out, true; one(&mut m.gdp), one(&mut m.exports), one(&mut m.imports), one(&mut m.revenue), one(&mut m.spending), one(&mut x.gdp0), one(&mut x.plan_gdp), one(&mut x.product_tax), one(&mut x.vat_due), one(&mut x.excise_due), one(&mut x.cb_loss), one(&mut x.capital_in), one(&mut x.printed), one(&mut x.month_imports), one(&mut x.month_exports), one(&mut x.capex_goal), one(&mut x.index_base), one(&mut x.profits));
     cells!(o, By::Out, true; &mut x.va_month, &mut x.final_use, &mut x.gdp_months, one(&mut x.shadow.revenue), one(&mut x.shadow.laundered), one(&mut x.shadow.bribes), one(&mut x.shadow.seized), one(&mut x.shadow.value_added), one(&mut x.shadow.banned), &mut x.own.year, &mut x.own.value);
     for v in &mut x.va_year { o.push((&mut v[..], By::Out, true)); }

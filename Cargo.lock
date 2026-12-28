@@ -891,6 +891,7 @@ dependencies = [
  "ni-core",
  "ni-people",
  "ni-server",
+ "ni-society",
  "rayon",
  "serde",
  "serde_json",

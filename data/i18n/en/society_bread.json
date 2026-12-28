@@ -1,0 +1,5 @@
+{
+ "event.bread.dear.title": "{country}: food is getting dear",
+ "event.bread.dear.body": "Basic food costs {rise}% more than people are used to, and it takes {part}% of what the country earns. The poor in the cities feel it first, and they are the first to take to the streets.",
+ "why.unrest.bread": "dear food"
+}

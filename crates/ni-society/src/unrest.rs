@@ -1,7 +1,7 @@
-use crate::{P, opinion};
+use crate::{P, bread, opinion};
 use ni_core::prelude::*;
 
-pub const UNREST: [&str; 8] = ["why.unrest.radicalism", "why.unrest.disapproval", "why.unrest.grievances", "why.unrest.revolt", "why.unrest.calls", "why.unrest.incident", "why.unrest.fear", "why.unrest.assembly"];
+pub const UNREST: [&str; 9] = ["why.unrest.radicalism", "why.unrest.disapproval", "why.unrest.grievances", "why.unrest.revolt", "why.unrest.calls", "why.unrest.incident", "why.unrest.fear", "why.unrest.assembly", "why.unrest.bread"];
 
 pub fn month(c: &mut Country, ctx: &Ctx, p: &P, sway: &Sway) -> Vec<Event> {
     let mut out = vec![];
@@ -13,12 +13,15 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, sway: &Sway) -> Vec<Event> {
     let mut waves: std::collections::BTreeMap<&'static str, Vec<(f64, RegionId, f64)>> = Default::default();
     let (mut loose, mut lost) = (0.0, 0.0);
     let begun = c.society.causes.unrest_by.len() == UNREST.len();
+    let bite = bread::table(ctx.data).anger * c.society.bread.bite;
     let mut luck = ctx.rng("society.spark", id.0 as u64);
     for r in &mut c.regions {
         let n: f64 = r.groups.iter().map(|g| g.size).sum::<f64>().max(1e-9);
         let mean = |f: fn(&Group) -> f64| r.groups.iter().map(|g| f(g) * g.size).sum::<f64>() / n;
         let fear = mean(|g| g.fear);
-        let heat = r.groups.iter().enumerate().map(|(i, g)| (2.6 * (g.radicalism - 0.07).max(0.0) + 1.1 * (0.36 - g.approval).max(0.0) + 0.9 * (sore[i.min(9)] - 0.15).max(0.0)).powi(2) * g.size).sum::<f64>() / n;
+        let purse = mean(|g| g.income);
+        let hunger = |i: usize, g: &Group| if i == GroupKind::Farmers.i() { 0.0 } else { bite * (purse / g.income.max(1e-9)).clamp(0.5, 2.0) };
+        let heat = r.groups.iter().enumerate().map(|(i, g)| (hunger(i, g) + 2.6 * (g.radicalism - 0.07).max(0.0) + 1.1 * (0.36 - g.approval).max(0.0) + 0.9 * (sore[i.min(9)] - 0.15).max(0.0)).powi(2) * g.size).sum::<f64>() / n;
         let spark = if luck.f() < 0.05 { 0.6 + 1.6 * luck.f() } else { 0.0 };
         let ready = r.groups.iter().enumerate().map(|(i, g)| sway.group(Feel::Protest, i) * g.size).sum::<f64>() / n;
         let steady = (heat.sqrt() + 0.35 * (revolt - 0.35).max(0.0)) * (1.0 + 2.5 * ready).clamp(0.6, 1.6);
@@ -36,9 +39,9 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, sway: &Sway) -> Vec<Event> {
             let mut by = [0.0; UNREST.len()];
             let total = heat.sqrt();
             for (i, g) in r.groups.iter().enumerate() {
-                let own = [2.6 * (g.radicalism - 0.07).max(0.0), 1.1 * (0.36 - g.approval).max(0.0), 0.9 * (sore[i.min(9)] - 0.15).max(0.0)];
+                let own = [2.6 * (g.radicalism - 0.07).max(0.0), 1.1 * (0.36 - g.approval).max(0.0), 0.9 * (sore[i.min(9)] - 0.15).max(0.0), hunger(i, g)];
                 let all: f64 = own.iter().sum();
-                for k in 0..3 { by[k] += own[k] * all * g.size / (n * total.max(1e-9)); }
+                for (k, slot) in [0, 1, 2, 8].into_iter().enumerate() { by[slot] += own[k] * all * g.size / (n * total.max(1e-9)); }
             }
             by[3] = 0.35 * (revolt - 0.35).max(0.0);
             by[4] = steady - total - by[3];

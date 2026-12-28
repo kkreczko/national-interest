@@ -55,7 +55,7 @@ pub struct Help { pub aid: f64 }
 
 pub fn month(c: &mut Country, now: Date, sky: &ni_core::model::climate::Climate, help: &Help) -> Vec<Event> {
     let mut out = vec![];
-    let grown = |r: RegionId| if sky.calm { 1.0 } else { f64::from(sky.effect(r).crops) };
+    let grown = |r: RegionId| if sky.calm { 1.0 } else { let e = sky.effect(r); f64::from(e.crops * e.grain) };
     let settling = now.months_since(c.society.ills.body.since) < SETTLE;
     for r in &mut c.regions {
         let calm = settling && r.damage < 0.05 && grown(r.id) > 0.85;

@@ -7,8 +7,21 @@ pub struct Carbon { coal: f64, gas: f64, oil: f64, stored: [f64; 2], cement: BTr
 pub fn table(d: &GameData) -> &'static Carbon { d.table(|d| crate::tables::read::<Carbon>(d, "carbon")) }
 
 #[derive(serde::Deserialize)]
-pub struct Grid { pub fed: f64, pub dark: f64, pub fuel: f64 }
+pub struct Grid { pub fed: f64, pub dark: f64, pub fuel: f64, pub sown: f64, pub land: f64 }
 pub fn grid(d: &GameData) -> &'static Grid { d.table(|d| crate::tables::read::<Grid>(d, "power")) }
+
+pub fn green(st: &Stat, d: &GameData, c: CountryId, x: &EconX) -> [f64; 4] {
+    let mix = &d.countries[c.i()].production.mix;
+    let part = |k: &str| mix.get(k).copied().unwrap_or(0.0).max(0.0);
+    let (water, wind, sun, other) = (part("hydro"), part("wind"), part("solar"), part("other"));
+    let all = water + wind + sun + other;
+    if all <= 0.0 { return [0.0, 0.5, 0.5, 0.0]; }
+    let grown = x.output.get(st.id.power[3]).copied().unwrap_or(0.0) / x.output0.get(st.id.power[3]).copied().unwrap_or(0.0).max(1e-12);
+    let old = 1.0 / grown.max(1.0);
+    let (water, other) = (water / all * old, other / all * old);
+    let (new, breeze) = (1.0 - water - other, if wind + sun > 0.0 { wind / (wind + sun) } else { 0.5 });
+    [water, new * breeze, new * (1.0 - breeze), other]
+}
 
 pub const SECTORS: [&str; 6] = ["power", "industry", "transport", "buildings", "other", "process"];
 const MT_PER_GWH: f64 = 3.6e-6;

@@ -97,6 +97,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     let strikes = 1.0 - 0.06 * c.society.strikes.clamp(0.0, 1.0).powf(1.5);
     let energy_sub = c.policies[st.p.subsidy_energy];
     let kr = c.policies[st.p.corporate_tax];
+    let owner_id = c.id;
     let Country { regions, firms, econ, .. } = c;
     let Econ { ledger, gov, fx_dealer, plants, price, x, m, supply, demand, imports, exports, loans, .. } = econ;
     let (gov, dealer) = (*gov, *fx_dealer);
@@ -111,7 +112,8 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     let boost: Vec<f64> = (0..ni).map(|i| growth::boost(st, x, i)).collect();
     let curb = x.felt();
     let open: Vec<f64> = (0..ni).map(|i| (1.0 - curbed(st, &curb, i)) * (1.0 - x.offline * wired(&d.industries[i].id)) * if st.sec[i] == Sec::Illegal { 1.0 } else { 1.0 - x.sick }).collect();
-    let crew: Vec<f64> = x.crew.iter().zip(&law.crew).zip(&boost).enumerate().map(|(i, ((a, b), k))| a * b / k * x.supply.staff.get(i).copied().unwrap_or(1.0)).collect();
+    let sweat = |i: usize| 1.0 - x.sweat[match st.sec[i] { Sec::Agr | Sec::Mining | Sec::Constr => 2, Sec::Service | Sec::Illegal => 0, _ => 1 }];
+    let crew: Vec<f64> = x.crew.iter().zip(&law.crew).zip(&boost).enumerate().map(|(i, ((a, b), k))| a * b / k * x.supply.staff.get(i).copied().unwrap_or(1.0) / sweat(i)).collect();
     let lift = |i: usize| x.supply.lift.get(i).copied().unwrap_or(1.0);
     let inner: Vec<Vec<usize>> = (0..ni).map(|i| coef[i].iter().map(|c| c.0).filter(|g| d.industries[i].outputs.iter().any(|o| o.0.i() == *g)).collect()).collect();
     let public: Vec<bool> = d.industries.iter().map(|i| i.sector == "public").collect();
@@ -120,9 +122,10 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     let mut cap_i = vec![0.0; ni];
     let mut tfp_i = vec![0.0; ni];
     let calm = ni_core::model::climate::Effects::default();
+    let green = crate::carbon::green(st, d, owner_id, x);
     let air = |r: usize| sky.get(r).unwrap_or(&calm);
-    let run = |p: &Plant| { let e = air(p.region as usize); law.run[p.industry.i()] * boost[p.industry.i()] * open[p.industry.i()] * match st.sky[p.industry.i()] { 3 => 0.5 + 0.5 * e.cooling as f64, 4 => e.cooling as f64, 5 => 0.35 * e.hydro as f64 + 0.4 * e.wind as f64 + 0.25 * e.solar as f64, _ => 1.0 } };
-    let field = |r: usize, i: usize| { let e = air(r); match st.sky[i] { 1 => e.crops as f64, 2 => e.pasture as f64, _ => 1.0 } };
+    let run = |p: &Plant| { let e = air(p.region as usize); law.run[p.industry.i()] * boost[p.industry.i()] * open[p.industry.i()] * match st.sky[p.industry.i()] { 3 => 0.5 + 0.5 * e.cooling as f64, 4 => e.cooling as f64, 5 => green[0] * e.hydro as f64 + green[1] * e.wind as f64 + green[2] * e.solar as f64 + green[3], _ => 1.0 } };
+    let field = |r: usize, i: usize| { let e = air(r); match st.sky[i] { 1 => (e.crops * e.garden) as f64, 6 => (e.crops * e.grain) as f64, 7 => (e.crops * e.rice) as f64, 2 => e.pasture as f64, _ => 1.0 } };
     let crop = |p: &Plant| field(p.region as usize, p.industry.i());
     let thrift = growth::gain(x, Gain::Thrift);
     let warm = |r: usize, g: usize| { let e = air(r); let (h, c) = (e.heating as f64 - 1.0, e.air_con as f64 - 1.0); let v: f64 = if g == st.id.gas { 1.0 + 0.7 * h } else if g == st.id.coal { 1.0 + 0.8 * h } else if g == st.id.electricity { 1.0 + 0.15 * h + 0.1 * c } else { 1.0 }; v.clamp(0.5, 2.5) / if st.energy[g] { thrift } else { 1.0 } };
@@ -153,7 +156,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         x.order[g] = if x.mu[g] > 0.0 { want * x.mu[g] + spill } else { 0.0 };
         need_dom[g] = dom;
     }
-    let work = own::plan(st, d, x, regions, &need_dom, &cap_g, &open, &field, frozen);
+    let work = own::plan(st, d, x, regions, &need_dom, &cap_g, &open, &|r: usize, i: usize| field(r, i) * sweat(i), frozen);
     let market: Vec<f64> = (0..ng).map(|g| (work.out[g] - regions.iter().map(|r| r.econ.own.eaten.get(g).copied().unwrap_or(0.0)).sum::<f64>()).max(0.0)).collect();
     for (_, i) in own::list(d).filter(|v| v.0 == TRADE) { let g = d.industries[i].outputs[0].0.i(); if let Some(v) = x.own.part.get_mut(g) { *v += ((work.out[g] / need_dom[g].max(1e-12)).min(0.95) - *v) * 0.25; } }
     for (n, m) in need_dom.iter_mut().zip(&market) { *n = (*n - m).max(0.0); }
@@ -185,6 +188,16 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let income: f64 = d.industries[i].outputs.iter().enumerate().map(|(o, (g, _))| x.mix[i][o] * x.pd[g.i()] * (0.5 + 0.5 * x.payout[g.i()])).sum::<f64>() * (1.0 + rules.subsidy[i]);
         let gate = if public[i] { 1.0 } else { (1.0 + ((income - var) / income.max(1e-9)) * 4.0).clamp(0.15, 1.0) };
         util[i] = u.clamp(0.0, 1.0) * gate;
+        if !frozen && matches!(st.sky[i], 1 | 6 | 7) && let Some(usual) = x.run0.get(i) {
+            let level = if x.cpi_now > 0.0 { x.cpi_now } else { m.cpi };
+            let (dear, all) = d.industries[i].outputs.iter().enumerate().fold((0.0, 1e-12), |s, (o, (g, _))| (s.0 + x.mix[i][o] * x.pd[g.i()] / (x.price0[g.i()] * level).max(1e-12), s.1 + x.mix[i][o]));
+            if x.sown.len() != ni { x.sown = cap_i.clone(); }
+            let (old, step) = (x.sown[i], x.sown[i] * grid.land / WEEKS_PER_YEAR);
+            let call = cap_i[i] * (util[i] / usual.max(1e-9)).min(1.0);
+            x.sown[i] = if old > 0.0 { old + (call - old).clamp(-step, step) } else { cap_i[i] };
+            let crop = (usual * (x.sown[i] / cap_i[i]).min(1.0) * (dear / all).max(1e-3).powf(grid.sown)).min(1.0);
+            util[i] = if util[i] > crop { crop } else { util[i].max(crop * gate) };
+        }
         if !frozen && st.wells.contains(&i) && let Some(usual) = x.run0.get(i) {
             let g = st.makers.iter().position(|m| m.first().is_some_and(|m| m.0 == i)).unwrap_or(id.crude);
             let dear = (x.pd[g] / (x.price0[g] * if x.cpi_now > 0.0 { x.cpi_now } else { m.cpi })).max(1.0);

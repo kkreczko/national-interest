@@ -1,5 +1,6 @@
 #![recursion_limit = "256"]
 pub mod body;
+pub mod bread;
 pub mod care;
 mod card;
 pub mod cohorts;
@@ -135,6 +136,7 @@ impl System for SocietySystem {
             let press = p.get(c, "press_freedom");
             let lift = homefront::lift(c, &fights[i], press, home);
             opinion::month(c, ctx, &p, &hits[i], sway, at_war[i], lift);
+            out.extend(bread::month(c, ctx.data, now));
             out.extend(unrest::month(c, ctx, &p, sway));
             out
         }).collect();

@@ -452,3 +452,27 @@ fn every_text_exists_in_both_languages() {
 fn client_has(p: &str) -> bool {
     ["pl", "en"].iter().all(|l| std::fs::read_dir(format!("{}/../../client/i18n/{l}", env!("CARGO_MANIFEST_DIR"))).unwrap().any(|f| std::fs::read_to_string(f.unwrap().path()).unwrap().contains(&format!("\"param.{p}\""))))
 }
+
+#[test]
+fn a_warmer_world_grows_less_and_takes_lives() {
+    let d = data();
+    let st = ni_climate::stat(&d);
+    let (cool, mut hot) = (world(), world());
+    let mut cool = cool;
+    hot.climate.warming += 3.0;
+    for _ in 0..24 { turn(&mut cool, 1); turn(&mut hot, 1); hot.climate.warming = hot.climate.warming.max(cool.climate.warming + 3.0); }
+    let yields = |w: &World, k: &str, f: &dyn Fn(&Effects) -> f32| { let r = &w.country(id(k)).regions; mean(&r.iter().map(|r| f(&w.climate.effects[r.id.i()]) as f64).collect::<Vec<_>>()) };
+    for k in ["POL", "IND", "USA", "BRA", "EGY"] {
+        let grain = yields(&hot, k, &|e| e.crops * e.grain) / yields(&cool, k, &|e| e.crops * e.grain);
+        let rice = yields(&hot, k, &|e| e.rice) / yields(&cool, k, &|e| e.rice);
+        println!("{k}: grain {grain:.3}, rice {rice:.3}, heat {:?}, sweat {:?}", hot.climate.heat[id(k).i()], hot.country(id(k)).econ.x.sweat);
+        assert!(grain < 0.93 && rice < 1.0);
+    }
+    let of = |w: &World, k: &str| w.climate.heat[id(k).i()];
+    assert!(of(&hot, "IND").dead > 20.0 * of(&hot, "DEU").dead && of(&hot, "IND").lost > 0.03);
+    assert!(of(&cool, "IND").dead < 0.1 * of(&hot, "IND").dead);
+    let (mut all, mut n) = (0.0, 0.0);
+    for c in &cool.countries { let p = c.population(); all += p * cool.climate.heat[c.id.i()].hours / (1.0 - 11f64.powi(24) / 12f64.powi(24)); n += p; }
+    println!("hours lost in the world at the start {:.4}, zones {}", all / n, st.zones.len());
+    assert!((0.012..0.035).contains(&(all / n)));
+}
