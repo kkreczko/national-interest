@@ -369,6 +369,7 @@ impl Look<'_> {
         let here = self.home().and_then(|r| v["regions"].as_array().into_iter().flatten().find(|x| x["id"] == json!(EntityRef::Region(r.id))).cloned());
         let m = &v["mortgages"];
         let of = |k: &str| num(&v[k]);
+        let at = |k: &str| num(&v["market"][k]);
         let x = &self.c.econ.x;
         if let Some(r) = here {
             let of = |k: &str| num(&r[k]);
@@ -376,6 +377,9 @@ impl Look<'_> {
                 "price" => Card::of(of("price")).fact("#concept.home.year", of("price_change"), "signed", "home.year").fact("#card.hope", of("expected"), "signed", "").fact("#card.flats", of("flats"), "people", ""),
                 "year" => Card::of(of("price_change")).fact("#card.hope", of("expected"), "signed", ""),
                 "income" => Card::of(of("price_income")),
+                "vacant" => Card::of(of("vacant")).fact("#card.flats", of("flats"), "people", "").fact("#card.households", of("households"), "people", ""),
+                "asking" => Card::of(of("asking")).fact("#concept.home.vacant", of("vacant"), "percent", "home.vacant"),
+                "crowded" => Card::of(of("crowded")).fact("#card.leaving", of("leaving_age"), "number1", "home.leaving"),
                 "building" => Card::of(of("building")).fact("#card.started", of("started"), "people1", "").fact("#concept.home.finished", of("finished"), "people1", "home.finished"),
                 _ => return None,
             });
@@ -399,6 +403,20 @@ impl Look<'_> {
             "new" => Card::of(num(&m["new_month"])).fact("#policy.down_payment", self.policy(self.st.p.down_payment), "percent", "policy.down_payment"),
             "default" => Card::of(num(&m["default_rate"])).fact("#card.losses", num(&m["losses_year"]), "money", "").fact("#card.jobless_above", (self.c.econ.m.unemployment - x.homes.calm).max(0.0), "percent", "unemployment"),
             "fixed" => Card::of(num(&m["fixed_share"])),
+            "rent" => { let card = Card::of(of("rent_index")).fact("#concept.home.asking", at("asking"), "signed", "home.asking"); if at("free_rent") > of("rent_index") * 1.001 { card.fact("#card.free_rent", at("free_rent"), "index", "") } else { card } }
+            "asking" => Card::of(at("asking")).fact("#concept.home.vacant", at("vacant"), "percent", "home.vacant").fact("#card.households", at("households"), "people", "").fact("#card.built_per_thousand", at("built_per_thousand"), "number1", "home.finished"),
+            "rent_income" => Card::of(at("rent_income")).fact("#card.tenants", at("tenants"), "percent", ""),
+            "vacant" => Card::of(at("vacant")).fact("#card.usual_vacant", at("usual_vacant"), "percent", "").fact("#concept.home.away", at("away"), "homes_k", "home.away"),
+            "away" => Card::of(at("away")).fact("#card.flats", of("flats"), "people", ""),
+            "crowded" => Card::of(at("crowded")).fact("#concept.home.doubled", at("doubled"), "homes_k", "home.doubled"),
+            "doubled" => Card::of(at("doubled")).fact("#card.households", at("households"), "people", ""),
+            "homeless" => Card::of(at("homeless")).fact("#concept.home.doubled", at("doubled"), "homes_k", "home.doubled"),
+            "leaving" => Card::of(at("leaving_age")).fact("#concept.home.rent_income", at("rent_income"), "percent", "home.rent_income"),
+            "queue" => Card::of(at("queue")).fact("#concept.home.withdrawn", at("withdrawn"), "homes_k", "home.withdrawn").fact("#card.locked", at("locked"), "percent", ""),
+            "wait" => Card::of(at("wait")).fact("#concept.home.queue", at("queue"), "homes_k", "home.queue"),
+            "withdrawn" => Card::of(at("withdrawn")).fact("#card.free_rent", at("free_rent"), "index", ""),
+            "repair" => Card::of(at("repair")).fact("#card.free_rent", at("free_rent"), "index", ""),
+            "side" => Card::of(at("side_money")).fact("#concept.home.asking", at("asking"), "signed", "home.asking"),
             _ => return None,
         })
     }
@@ -408,7 +426,7 @@ impl Look<'_> {
         let e = &r.econ;
         if k == "eff" { return Some(Card::of(e.eff).fact("#concept.region.transport", e.transport, "percent", "region.transport").fact("#concept.region.power", e.power, "percent", "region.power").fact("#concept.region.digital", e.digital, "percent", "region.digital").fact("#concept.region.damage", r.damage, "percent", "region.damage")); }
         Some(match k {
-            "transport" => Card::of(e.transport), "power" => Card::of(e.power), "digital" => Card::of(e.digital), "housing" => Card::of(e.housing),
+            "transport" => Card::of(e.transport), "power" => Card::of(e.power), "digital" => Card::of(e.digital), "housing" => Card::of(e.home.enough()), "amenity" => Card::of(e.amenity),
             "damage" => Card::of(r.damage),
             "gdp" => Card::of(e.gdp_y).fact("#card.share_gdp", ratio(e.gdp_y, self.c.regions.iter().map(|r| r.econ.gdp_y).sum::<f64>()), "percent", "gdp"),
             _ => return None,

@@ -738,7 +738,7 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     cut(&mut x.final_use);
     x.va_year.iter_mut().for_each(|v| cut(v));
     x.final_year.iter_mut().for_each(|v| cut(v));
-    for v in [&mut x.army.keep.paid, &mut x.army.build.paid, &mut x.army.rest.paid, &mut x.month_imports, &mut x.month_exports, &mut x.hh_loans, &mut x.capital_in, &mut x.printed, &mut x.plan_gdp, &mut x.new_loans, &mut x.product_tax, &mut x.cpi_now, &mut x.core_now, &mut x.month_wages, &mut x.profits, &mut x.index_base, &mut x.capex_goal, &mut x.vat_due, &mut x.excise_due, &mut x.ext_value, &mut x.cb_loss, &mut x.homes.cost0, &mut x.homes.lent, &mut x.homes.lost] { *v /= k; }
+    for v in [&mut x.army.keep.paid, &mut x.army.build.paid, &mut x.army.rest.paid, &mut x.month_imports, &mut x.month_exports, &mut x.hh_loans, &mut x.capital_in, &mut x.printed, &mut x.plan_gdp, &mut x.new_loans, &mut x.product_tax, &mut x.cpi_now, &mut x.core_now, &mut x.month_wages, &mut x.profits, &mut x.index_base, &mut x.capex_goal, &mut x.vat_due, &mut x.excise_due, &mut x.ext_value, &mut x.cb_loss, &mut x.homes.cost0, &mut x.homes.cpi0, &mut x.homes.free, &mut x.homes.side, &mut x.homes.lent, &mut x.homes.lost] { *v /= k; }
     x.freight_fill *= k;
     for v in [&mut x.bonds.bank, &mut x.bonds.central, &mut x.bonds.foreign, &mut x.bonds.domestic, &mut x.owing.debt, &mut x.owing.cash] { *v /= k; }
     cut(&mut x.owing.named);

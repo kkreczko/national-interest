@@ -114,7 +114,8 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     let mut tfp_i = vec![0.0; ni];
     let calm = ni_core::model::climate::Effects::default();
     let air = |r: usize| sky.get(r).unwrap_or(&calm);
-    let run = |p: &Plant| { let e = air(p.region as usize); law.run[p.industry.i()] * boost[p.industry.i()] * open[p.industry.i()] * match st.sky[p.industry.i()] { 3 => 0.5 + 0.5 * e.cooling as f64, 4 => e.cooling as f64, 5 => 0.35 * e.hydro as f64 + 0.4 * e.wind as f64 + 0.25 * e.solar as f64, _ => 1.0 } };
+    let shut: Vec<f64> = regions.iter().map(|r| { let h = &r.econ.home; 1.0 - ((h.held - h.sold) / h.count.max(1e-9)).clamp(0.0, 0.9) }).collect();
+    let run = |p: &Plant| { let e = air(p.region as usize); (if p.industry.i() == id.i_real_estate { shut[p.region as usize] } else { 1.0 }) * law.run[p.industry.i()] * boost[p.industry.i()] * open[p.industry.i()] * match st.sky[p.industry.i()] { 3 => 0.5 + 0.5 * e.cooling as f64, 4 => e.cooling as f64, 5 => 0.35 * e.hydro as f64 + 0.4 * e.wind as f64 + 0.25 * e.solar as f64, _ => 1.0 } };
     let field = |r: usize, i: usize| { let e = air(r); match st.sky[i] { 1 => e.crops as f64, 2 => e.pasture as f64, _ => 1.0 } };
     let crop = |p: &Plant| field(p.region as usize, p.industry.i());
     let thrift = growth::gain(x, Gain::Thrift);
@@ -301,9 +302,11 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         if !free[r] { continue; }
         let rp = &regions[r].econ.price;
         let (mut gamma_cost, mut food_cost) = (0.0, 0.0);
+        let tight = regions[r].econ.home.gap.exp();
         for (b, g) in buys.iter().enumerate() {
             let q = consumer_price(st, &rules, rp[*g], rp[id.retail], *g, street[b]);
             pc[r * nb + b] = q;
+            let q = if *g == id.housing { q * tight } else { q };
             gamma_cost += x.gamma[*g] * warm(r, *g) * q;
             if st.food[*g] { food_cost += x.gamma[*g] * q; }
         }
@@ -317,7 +320,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
             for (b, g) in buys.iter().enumerate() {
                 let habit = x.homes.tilt.get(*g).copied().unwrap_or(1.0);
                 let need = x.gamma[*g] * warm(r, *g);
-                let one = if per >= gamma_cost { need + beta[*g] * (per - gamma_cost) / pc[r * nb + b].max(1e-9) }
+                let one = if per >= gamma_cost { need + beta[*g] * (per - gamma_cost) / (pc[r * nb + b] * if *g == id.housing { tight } else { 1.0 }).max(1e-9) }
                     else if st.food[*g] { need * (per / food_cost.max(1e-12)).min(1.0) }
                     else { need * ((per - food_cost).max(0.0) / (gamma_cost - food_cost).max(1e-12)) };
                 let whole = one * habit;
@@ -752,7 +755,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let tight = if dem <= 1e-9 { 0.0 } else if st.storable[g] {
             let s: f64 = regions.iter().map(|r| r.econ.stock[g]).sum();
             -(s / (dem * (1.0 + st.cover[g]) * x.norm[g])).max(0.05).ln().clamp(-1.2, 3.0) * if raw { 0.035 } else { 0.014 }
-        } else { let u = if cap_g[g] > 0.0 { need_dom[g] / cap_g[g] } else { 1.0 }; (u / x.norm[g] - 1.0).clamp(-0.6, 0.6) * if g == id.electricity { 0.05 } else { 0.022 } };
+        } else { let u = if cap_g[g] > 0.0 { need_dom[g] / cap_g[g] } else { 1.0 }; (u / x.norm[g] - 1.0).clamp(-0.6, 0.6) * if g == id.electricity { 0.05 } else if g == id.housing { 0.0 } else { 0.022 } };
         let tight = if tight < 0.0 && !raw && g != id.electricity { tight / (1.0 - tight / 0.0012) } else { tight };
         let step = drift + gap * if raw { 0.05 } else { 0.07 } + tight + 0.12 * (1.0 - x.fill[g]);
         let ceiling = if x.landed[g] > 0.0 && imports[g] > 0.05 * x.order[g] && x.mu[g] > 0.02 && st.trad[g] > 0.0 { 0.25 * (base / (1.25 * inland)).ln().max(0.0) } else { 0.0 };
@@ -767,6 +770,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let mut to = ((1.0 - mu) * if cap_g[g] <= 1e-9 * dem { inland } else { base } + mu * inland) * lift.max(mu * rise + (1.0 - mu) * lift).exp();
         if powered.contains(&g) { to *= (1.0 - x.energy_sub) / (1.0 - x.energy_sub0); }
         to *= 1.0 + mark(x, g, price[g]);
+        if g == id.housing { to *= x.homes.scarce.exp(); let free = x.homes.free.max(price[g]) * drift.exp(); x.homes.free = free + (to - free) * 0.35; }
         let was = price[g] * drift.exp();
         price[g] = (was + (to - was) * 0.35).min(rules.cap[g]).max(1e-5 * x.price0[g] * m.cpi);
     }
@@ -777,7 +781,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let rel: Vec<f64> = (0..nr).map(|r| {
             let e = &regions[r].econ;
             let short = 1.0 - (fl.home[r * ng + g] + fl.ind[r * ng + g]) * 0.5;
-            let k = 1.0 + far * (1.0 / e.transport.max(0.2) - 0.8).clamp(0.0, 4.0) + short * 0.6;
+            let k = (1.0 + far * (1.0 / e.transport.max(0.2) - 0.8).clamp(0.0, 4.0) + short * 0.6) * if g == id.housing { e.home.shown.exp() } else { 1.0 };
             a += k * e.demand[g];
             b += e.demand[g];
             k

@@ -156,7 +156,7 @@ fn resize_groups(c: &mut Country, p: &P) {
 
 pub(crate) fn internal(c: &mut Country) {
     if c.regions.len() < 2 { return; }
-    let pull: Vec<f64> = c.regions.iter().map(|r| (r.econ.gdp_y / r.pop.total().max(1e-9)).max(1e-6).ln() * 0.5 + 0.3 * (r.econ.housing - 1.0).clamp(-1.0, 0.5) - 3.0 * r.damage - r.unrest - 2.0 * crate::hunger::short(r)).collect();
+    let pull: Vec<f64> = c.regions.iter().map(|r| (r.econ.gdp_y / r.pop.total().max(1e-9)).max(1e-6).ln() * 0.5 + 0.3 * (r.econ.amenity - 1.0).clamp(-1.0, 0.5) - 3.0 * r.damage - r.unrest - 2.0 * crate::hunger::short(r)).collect();
     let n: Vec<f64> = c.regions.iter().map(|r| r.pop.total()).collect();
     let mean = pull.iter().zip(&n).map(|(a, b)| a * b).sum::<f64>() / n.iter().sum::<f64>().max(1e-9);
     let mut pool = [[0.0; 3]; AGE_BANDS];
