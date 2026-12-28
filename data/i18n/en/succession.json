@@ -76,6 +76,8 @@
  "event.politics.party_race.body": "{country}, {party}: delegates split into two camps. Leading: {a} and {b}.",
  "event.politics.party_race.title": "Leadership fight in the governing party",
  "event.politics.party_race_over.body": "{country}: {who} wins, backed by {base}. {other} offers congratulations through gritted teeth.",
+ "event.politics.party_revolt.body": "{country}: members of parliament of {party} no longer want to go into an election with {leader}. {a} and {b} are fighting for the leadership.",
+ "event.politics.party_revolt.title": "The governing party turns against its leader",
  "event.politics.party_race_over.title": "The governing party has a new leader",
  "event.politics.president_lost.body": "{country}: {leader} is gone from office. {who} takes over. Months until elections at the latest: {months}.",
  "event.politics.president_lost.title": "A country without a president",

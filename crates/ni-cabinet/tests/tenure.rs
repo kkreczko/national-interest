@@ -266,3 +266,30 @@ fn broken_promises_end_the_support_and_kept_ones_do_not() {
     assert_eq!(run(0.0), (true, 0));
     assert_eq!(run(2.0), (false, 1));
 }
+
+#[test]
+fn members_of_parliament_replace_a_head_who_costs_them_their_seats() {
+    let run = |before: f64, vote: bool| {
+        let (mut e, c) = game(8, "GBR");
+        cabinet(&mut e, c, &[0.56, 0.34], &[0]);
+        let old = pol(&e, c).government.leader;
+        for _ in 0..40 {
+            mood(&mut e, c, if before > 0.5 { 0.25 } else { 0.55 });
+            let now = e.world.date;
+            let p = &mut e.world.country_mut(c).politics;
+            p.next_election = Some(now.plus(30));
+            p.parties[0].vote = before;
+            p.parties[0].taint = 0.0;
+            e.step_month(&[]);
+            if vote && news(&e, c, "party_revolt") > 0 { let now = e.world.date; e.world.country_mut(c).politics.next_election = Some(now); e.step_month(&[]); break; }
+            if pol(&e, c).government.leader != old { break; }
+        }
+        (news(&e, c, "party_revolt"), pol(&e, c).government.leader != old, news(&e, c, "party_race_over"), pol(&e, c).government.coalition.clone(), pol(&e, c).succession.contest.is_none(), log(&e, c))
+    };
+    let (revolts, changed, over, set, done, text) = run(0.56, false);
+    assert!(revolts == 1 && changed && over == 1 && set == vec![0] && done, "{text}");
+    let calm = run(0.2, false);
+    assert!(calm.0 == 0 && !calm.1, "{}", calm.5);
+    let voted = run(0.56, true);
+    assert!(voted.0 == 1 && voted.2 == 0 && voted.4, "an election settles the matter: {}", voted.5);
+}

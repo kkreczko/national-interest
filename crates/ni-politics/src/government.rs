@@ -396,12 +396,13 @@ pub fn monthly(w: &mut World, ctx: &Ctx, c: CountryId) {
     let p = &w.country(c).politics;
     let Some(l) = lead(p) else { return };
     let q = &p.parties[l as usize];
+    let room = &tenure::book(ctx.data).w.room;
     let slump = ((q.vote - q.polls) / q.vote.max(0.05)).max(0.0);
-    let push = (0.33 - p.approval).max(0.0) * 0.5 + (slump - 0.3).max(0.0) * 0.12 - 0.025;
+    let push = if to_vote <= room.eve { 0.0 } else { (room.low - p.approval).max(0.0) * room.mood + (slump - room.bear).max(0.0) * room.slump + q.taint * room.scandal } - room.calm;
     let pressure = (p.anchors.get("leader_pressure").copied().unwrap_or(0.0) + push).max(0.0);
     let single = p.regime.needs_majority();
     w.country_mut(c).politics.anchors.insert("leader_pressure".into(), pressure);
-    if pressure > 1.0 && single { replace_leader(w, ctx, c, "party_ouster"); return; }
+    if pressure > 1.0 && single { if !crate::succession::revolt(w, ctx, c) { replace_leader(w, ctx, c, "party_ouster"); } return; }
     if !single { impeachment(w, ctx, c); }
 }
 

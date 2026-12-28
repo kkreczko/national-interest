@@ -327,12 +327,10 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
         }
     }
     if p.regime.needs_majority() && p.forming.is_none() {
-        let total = p.seats_total.max(1) as f64;
-        let polls: f64 = p.government.coalition.iter().map(|i| p.parties[*i as usize].polls).sum();
-        let seats = p.coalition_seats() as f64 / total;
+        let ahead = p.parties[l as usize].polls / p.parties[l as usize].vote.max(0.02) - 1.0;
         let spent = p.coalition_seats() < government::majority(p) && (p.tenure.rolled || p.tenure.refused > 0) && to_vote > 6;
         if spent && ctx_ok(w, data, c) { out.push(cand("politics.early_election", json!({}), &[("stability", 0.45), ("power", 0.15 + crate::tenure::gain(p, l))], "why.ai.stuck", args! {})); }
-        else if (8..40).contains(&to_vote) && date.months_since(p.government.since) > 12 && polls > seats + 0.05 && p.approval > 0.5 && ctx_ok(w, data, c) { out.push(cand("politics.early_election", json!({}), &[("power", 0.2 + (polls - seats)), ("survival", 0.2), ("stability", -0.15)], "why.ai.polls", args! {})); }
+        else if (8..40).contains(&to_vote) && date.months_since(p.government.since) > 12 && ahead > crate::tenure::book(data).w.snap_gain && p.approval > 0.5 && ctx_ok(w, data, c) { out.push(cand("politics.early_election", json!({}), &[("power", 0.2 + ahead.min(1.0)), ("survival", 0.2), ("stability", -0.15)], "why.ai.polls", args! {})); }
         if p.coalition_seats() < government::majority(p) {
             let ally = (0..p.parties.len()).filter(|i| { let q = &p.parties[*i]; !p.governing(*i as u8) && q.seats > 0 && !q.outcast && !q.banned }).max_by(|a, b| join_will(w, data, c, *a as u8).total_cmp(&join_will(w, data, c, *b as u8)).then(b.cmp(a)));
             let k = &crate::tenure::book(data).w;
@@ -357,7 +355,10 @@ pub fn join_will(w: &World, data: &GameData, c: CountryId, i: u8) -> f64 {
     let d = view_distance(&q.views, &government::lead_views(p));
     let doomed = (p.approval - 0.42).min(0.0) * 1.5;
     let will = 0.42 - d * 1.6 + 0.4 * q.relation + doomed + if p.coalition_seats() + q.seats >= government::majority(p) { 0.12 } else { -0.05 };
-    if p.regime.needs_majority() { will.min(-crate::tenure::case(w, data, c, i, None).value) } else { will }
+    if !p.regime.needs_majority() { return will; }
+    let set: Vec<u8> = p.government.coalition.iter().copied().chain([i]).collect();
+    let k = &crate::tenure::book(data).w;
+    will.min(-crate::tenure::case(w, data, c, i, None).value).min(crate::tenure::consent(p, k, i, &crate::tenure::line(p, &set)))
 }
 
 pub fn wishes(w: &World, data: &GameData, c: CountryId, party: u8) -> Vec<Idea> {
