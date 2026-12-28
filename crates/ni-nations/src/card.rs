@@ -1,0 +1,39 @@
+use crate::{orgs::fund, power::*};
+use ni_core::{card::*, prelude::*};
+
+pub fn card(w: &World, _ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
+    let me = ask.country;
+    let c = w.country(me);
+    let other = || ask.item.parse::<u16>().ok().map(CountryId).filter(|o| o.i() < w.countries.len());
+    let haul = || w.borders.haul.get(me.i()).copied().unwrap_or_default();
+    let year = WEEKS_PER_YEAR * c.econ.m.fx;
+    Some(match ask.concept {
+        "relation_with" => {
+            let o = other()?;
+            let mut card = Card::of(w.diplomacy.score(me, o)).fact("#card.lasting_relation", w.diplomacy.rel(me, o).base, "points", "").fact("#concept.trade_share", trade_share(w, me, o), "percent", &format!("trade_share/{}", o.0));
+            if ask.sees { card = card.fact("#card.trust_in", w.diplomacy.trust(me, o), "percent0", "").fact("#concept.threat_from", w.diplomacy.threat(me, o), "percent0", &format!("threat_from/{}", o.0)); }
+            card
+        }
+        "trade_share" => { let o = other()?; Card::of(trade_share(w, me, o)).fact("#concept.relation_with", w.diplomacy.score(me, o), "points", &format!("relation_with/{}", o.0)) }
+        "threat_from" => {
+            let o = other()?;
+            Card::of(w.diplomacy.threat(me, o)).fact("#card.army_ratio", known_strength(w, me, o) / strength(c).max(1e-6), "percent0", "").fact("#card.threat_credibility", w.diplomacy.resolve[o.i()], "percent0", "").fact("#card.intel_quality", intel(w, me, o), "percent0", "")
+        }
+        "transit_value" => { let h = haul(); Card::of(h.value * year).fact("#concept.transit_usual", h.norm * year, "money", "transit_usual").fact("#concept.transit_weight", h.kt, "number", "transit_weight") }
+        "transit_usual" => Card::of(haul().norm * year),
+        "transit_weight" => Card::of(haul().kt),
+        "transit_fee_month" => Card::of(haul().fees * c.econ.m.fx),
+        "transit_fee_year" => Card::of(haul().fees_y * c.econ.m.fx),
+        "land_reliance" => {
+            let o = other()?;
+            let (mut all, mut across) = (0.0, 0.0);
+            for r in w.trade.routes.iter().filter(|r| r.load > 0.0 && (r.from == me || r.to == me)) { all += r.value; if w.hosts(r).contains(&o) { across += r.value; } }
+            Card::of(across / all.max(1e-9)).fact("#concept.relation_with", w.diplomacy.score(me, o), "points", &format!("relation_with/{}", o.0))
+        }
+        "fund_need" => { let mut card = Card::of(fund::need(c).min(1.0)); for (k, x) in fund::trouble(c) { card = card.fact(&format!("#{k}"), x, "percent0", "fund_reason"); } card }
+        "fund_quota" => Card::of(w.orgs.quota.get(me.i()).copied().unwrap_or(0.0)),
+        "atom_doubt" => Card::of(w.orgs.safeguards.get(other()?.i())?.doubt),
+        "isolation_of" => { let o = other()?; Card::of(w.orgs.isolated(o)).fact("#card.vetoes_cast", w.orgs.vetoes.get(o.i()).copied().unwrap_or(0) as f64, "number", "") }
+        _ => return None,
+    })
+}

@@ -5146,5 +5146,2053 @@
   "levers": [
    "panel:cabinet/majority"
   ]
+ },
+ "relation_with": {
+  "kind": "metric",
+  "unit": "points",
+  "good": 1,
+  "panel": "foreign",
+  "tab": "relations",
+  "item": "entity:country",
+  "affects": [
+   "+trade.exports"
+  ],
+  "levers": [
+   "action:nations.treaty",
+   "action:nations.aid"
+  ]
+ },
+ "trade_share": {
+  "kind": "metric",
+  "unit": "percent",
+  "panel": "foreign",
+  "tab": "relations",
+  "item": "entity:country",
+  "affects": [
+   "+relation_with"
+  ],
+  "levers": [
+   "action:nations.contract"
+  ]
+ },
+ "threat_from": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "foreign",
+  "tab": "relations",
+  "item": "entity:country",
+  "secret": true,
+  "affects": [
+   "-relation_with"
+  ],
+  "levers": [
+   "action:nations.treaty"
+  ]
+ },
+ "special_ties": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "relations",
+  "affects": [
+   "~relation_with"
+  ]
+ },
+ "ultimatum": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "offers",
+  "affects": [
+   "-relation_with"
+  ],
+  "levers": [
+   "action:nations.demand"
+  ]
+ },
+ "offer": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "offers",
+  "affects": [
+   "+relation_with"
+  ]
+ },
+ "treaty.*": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "treaties",
+  "name": "treaty.{}",
+  "affects": [
+   "+relation_with"
+  ],
+  "levers": [
+   "action:nations.treaty"
+  ]
+ },
+ "bloc.*": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "blocs",
+  "name": "bloc.{}",
+  "affects": [
+   "+relation_with"
+  ],
+  "levers": [
+   "action:nations.bloc"
+  ]
+ },
+ "bloc_founded": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "blocs",
+  "affects": [
+   "+relation_with"
+  ],
+  "levers": [
+   "action:nations.found_bloc"
+  ]
+ },
+ "bloc_membership": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "blocs",
+  "levers": [
+   "action:nations.bloc"
+  ]
+ },
+ "bloc_term.*": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "blocs",
+  "name": "bloc_term.{}",
+  "affects": [
+   "+bloc_membership"
+  ]
+ },
+ "bloc_matter": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "blocs",
+  "levers": [
+   "action:nations.bloc_stance"
+  ]
+ },
+ "land_crisis": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "borders",
+  "affects": [
+   "+unrest"
+  ],
+  "levers": [
+   "action:nations.crisis"
+  ]
+ },
+ "land_contest": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "borders",
+  "affects": [
+   "-relation_with"
+  ],
+  "levers": [
+   "action:nations.recognise"
+  ]
+ },
+ "land_claim": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "borders",
+  "affects": [
+   "-relation_with",
+   "+threat_from"
+  ],
+  "levers": [
+   "action:nations.land_claim"
+  ]
+ },
+ "land_state": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "borders",
+  "levers": [
+   "action:nations.recognise"
+  ]
+ },
+ "border_change": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "borders"
+ },
+ "autonomy": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "borders",
+  "affects": [
+   "-unrest"
+  ],
+  "levers": [
+   "action:nations.autonomy"
+  ]
+ },
+ "independence_support": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "borders",
+  "affects": [
+   "+unrest"
+  ],
+  "levers": [
+   "action:nations.referendum"
+  ]
+ },
+ "transit_value": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "foreign",
+  "tab": "crossings",
+  "affects": [
+   "+budget.transit_fees"
+  ],
+  "levers": [
+   "action:nations.transit"
+  ]
+ },
+ "transit_usual": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "foreign",
+  "tab": "crossings"
+ },
+ "transit_weight": {
+  "kind": "metric",
+  "unit": "number",
+  "panel": "foreign",
+  "tab": "crossings",
+  "levers": [
+   "action:nations.transit"
+  ]
+ },
+ "transit_fee_month": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "foreign",
+  "tab": "crossings",
+  "affects": [
+   "+budget.transit_fees"
+  ],
+  "levers": [
+   "action:nations.transit"
+  ]
+ },
+ "transit_fee_year": {
+  "kind": "metric",
+  "unit": "money",
+  "good": 1,
+  "panel": "foreign",
+  "tab": "crossings",
+  "affects": [
+   "+budget.transit_fees"
+  ],
+  "levers": [
+   "action:nations.transit"
+  ]
+ },
+ "transit_flow": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "crossings",
+  "affects": [
+   "+transit_value"
+  ],
+  "levers": [
+   "action:nations.transit"
+  ]
+ },
+ "land_reliance": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "foreign",
+  "tab": "crossings",
+  "item": "entity:country",
+  "affects": [
+   "+trade.exports"
+  ],
+  "levers": [
+   "action:nations.transit"
+  ]
+ },
+ "border_rule.*": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "crossings",
+  "name": "border_rule.{}",
+  "affects": [
+   "~trade.exports",
+   "~relation_with"
+  ],
+  "levers": [
+   "action:nations.border"
+  ]
+ },
+ "border_order": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "crossings",
+  "affects": [
+   "-relation_with",
+   "-trade.exports"
+  ],
+  "levers": [
+   "action:nations.border"
+  ]
+ },
+ "border_crossing": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "crossings",
+  "affects": [
+   "+trade.exports"
+  ],
+  "levers": [
+   "action:nations.crossing"
+  ]
+ },
+ "border_blockade": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "crossings",
+  "affects": [
+   "-trade.exports"
+  ],
+  "levers": [
+   "action:nations.blockade"
+  ]
+ },
+ "council_seat": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "orgs",
+  "levers": [
+   "action:nations.candidacy"
+  ]
+ },
+ "un_draft": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "orgs",
+  "affects": [
+   "~isolation_of"
+  ],
+  "levers": [
+   "action:nations.lobby",
+   "action:nations.resolution"
+  ]
+ },
+ "un_gravity": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "orgs",
+  "affects": [
+   "+isolation_of"
+  ]
+ },
+ "un_sanctions": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "orgs",
+  "affects": [
+   "-trade.exports",
+   "+isolation_of"
+  ],
+  "levers": [
+   "action:nations.regime_policy"
+  ]
+ },
+ "un_mandate": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "orgs"
+ },
+ "peace_mission": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "orgs",
+  "affects": [
+   "-unrest"
+  ],
+  "levers": [
+   "action:nations.peacekeepers"
+  ]
+ },
+ "fund_need": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "foreign",
+  "tab": "orgs",
+  "affects": [
+   "+bond_yield"
+  ],
+  "levers": [
+   "action:nations.fund_program"
+  ]
+ },
+ "fund_reason": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "orgs",
+  "affects": [
+   "+fund_need"
+  ]
+ },
+ "fund_quota": {
+  "kind": "metric",
+  "unit": "rate",
+  "good": 1,
+  "panel": "foreign",
+  "tab": "orgs"
+ },
+ "fund_programme": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "orgs",
+  "affects": [
+   "+reserves"
+  ],
+  "levers": [
+   "action:nations.fund_program",
+   "action:nations.fund_comply"
+  ]
+ },
+ "fund_loan": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "orgs",
+  "levers": [
+   "action:nations.bank_loan"
+  ]
+ },
+ "trade_dispute": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "orgs",
+  "affects": [
+   "~trade.exports"
+  ],
+  "levers": [
+   "action:nations.trade_case"
+  ]
+ },
+ "court_case": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "orgs",
+  "affects": [
+   "+isolation_of"
+  ],
+  "levers": [
+   "action:nations.evidence"
+  ]
+ },
+ "court_fact": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "orgs",
+  "affects": [
+   "+court_case"
+  ]
+ },
+ "atom_access": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "orgs",
+  "affects": [
+   "-atom_doubt"
+  ],
+  "levers": [
+   "action:nations.inspectors"
+  ]
+ },
+ "atom_doubt": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "foreign",
+  "tab": "orgs",
+  "item": "entity:country",
+  "affects": [
+   "+isolation_of"
+  ],
+  "levers": [
+   "action:nations.inspectors"
+  ]
+ },
+ "isolation_of": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "foreign",
+  "tab": "orgs",
+  "item": "entity:country",
+  "affects": [
+   "-relation_with",
+   "-approval"
+  ],
+  "levers": [
+   "action:nations.dues",
+   "action:nations.observers"
+  ]
+ },
+ "world_body.*": {
+  "kind": "term",
+  "panel": "foreign",
+  "tab": "orgs",
+  "name": "org.{}",
+  "levers": [
+   "action:nations.org"
+  ]
+ },
+ "army_strength": {
+  "kind": "metric",
+  "unit": "number",
+  "good": 1,
+  "panel": "military",
+  "tab": "forces",
+  "secret": true,
+  "affects": [
+   "-threat_from"
+  ],
+  "levers": [
+   "policy:spend_military",
+   "action:nations.arms"
+  ]
+ },
+ "soldiers": {
+  "kind": "metric",
+  "unit": "people",
+  "panel": "military",
+  "tab": "forces",
+  "secret": true,
+  "affects": [
+   "+army_strength"
+  ],
+  "levers": [
+   "action:nations.mobilize"
+  ]
+ },
+ "formations": {
+  "kind": "metric",
+  "unit": "number",
+  "panel": "military",
+  "tab": "forces",
+  "secret": true,
+  "affects": [
+   "+army_strength"
+  ],
+  "levers": [
+   "action:military.raise"
+  ]
+ },
+ "warheads": {
+  "kind": "metric",
+  "unit": "number",
+  "panel": "military",
+  "tab": "forces",
+  "secret": true,
+  "levers": [
+   "action:military.warheads"
+  ]
+ },
+ "mobilisation": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "forces",
+  "affects": [
+   "+soldiers",
+   "-gdp"
+  ],
+  "levers": [
+   "action:nations.mobilize"
+  ]
+ },
+ "force.*": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "military",
+  "tab": "forces",
+  "name": "force.{}",
+  "secret": true,
+  "affects": [
+   "+army_strength"
+  ],
+  "levers": [
+   "policy:spend_military",
+   "action:nations.exercise"
+  ]
+ },
+ "manpower.*": {
+  "kind": "metric",
+  "unit": "people",
+  "panel": "military",
+  "tab": "forces",
+  "name": "manpower.{}",
+  "secret": true,
+  "affects": [
+   "+soldiers"
+  ],
+  "levers": [
+   "action:nations.mobilize"
+  ]
+ },
+ "army_extra_cost": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "military",
+  "tab": "forces",
+  "secret": true,
+  "affects": [
+   "+spending"
+  ],
+  "levers": [
+   "action:nations.mobilize"
+  ]
+ },
+ "ammunition": {
+  "kind": "metric",
+  "unit": "months",
+  "good": 1,
+  "panel": "military",
+  "tab": "forces",
+  "secret": true,
+  "affects": [
+   "+force.supplies"
+  ],
+  "levers": [
+   "action:nations.arms"
+  ]
+ },
+ "ammunition_made": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": 1,
+  "panel": "military",
+  "tab": "forces",
+  "secret": true,
+  "affects": [
+   "+ammunition"
+  ],
+  "levers": [
+   "action:nations.arms"
+  ]
+ },
+ "ammunition_used": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "forces",
+  "affects": [
+   "-ammunition"
+  ]
+ },
+ "army_fuel": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "military",
+  "tab": "forces",
+  "secret": true,
+  "affects": [
+   "+force.supplies"
+  ]
+ },
+ "army_branch.*": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "forces",
+  "name": "arm.{}",
+  "affects": [
+   "+army_strength"
+  ],
+  "levers": [
+   "action:military.raise"
+  ]
+ },
+ "army_gear.*": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "forces",
+  "name": "gear.{}",
+  "affects": [
+   "+army_strength"
+  ],
+  "levers": [
+   "action:nations.arms"
+  ]
+ },
+ "army_budget": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "forces",
+  "affects": [
+   "+army_strength"
+  ],
+  "levers": [
+   "policy:spend_military"
+  ]
+ },
+ "client_state": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "forces",
+  "levers": [
+   "action:military.free_puppet"
+  ]
+ },
+ "general_staff": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_units",
+  "levers": [
+   "action:military.staff"
+  ]
+ },
+ "corps": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_units",
+  "levers": [
+   "action:military.deploy"
+  ]
+ },
+ "corps_commander": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_units",
+  "affects": [
+   "~coup_risk"
+  ],
+  "levers": [
+   "action:military.commander"
+  ]
+ },
+ "unit_quality.*": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_units",
+  "name": "unit_quality.{}",
+  "affects": [
+   "+battle_chance"
+  ]
+ },
+ "army_unit": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_units",
+  "affects": [
+   "+army_strength"
+  ],
+  "levers": [
+   "action:military.move"
+  ]
+ },
+ "war_score": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "wars",
+  "affects": [
+   "+war_exhaustion"
+  ],
+  "levers": [
+   "action:nations.peace"
+  ]
+ },
+ "war_losses": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "wars",
+  "affects": [
+   "+war_exhaustion",
+   "-approval"
+  ]
+ },
+ "war_exhaustion": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "wars",
+  "affects": [
+   "-approval",
+   "+unrest"
+  ],
+  "levers": [
+   "action:nations.peace"
+  ]
+ },
+ "war_civilians": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "wars",
+  "affects": [
+   "+refugees_abroad"
+  ]
+ },
+ "war_ground": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_fronts",
+  "affects": [
+   "+war_score"
+  ]
+ },
+ "front_sector": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_fronts",
+  "affects": [
+   "+war_ground"
+  ],
+  "levers": [
+   "action:military.sector"
+  ]
+ },
+ "front_posture": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_fronts",
+  "affects": [
+   "~war_losses"
+  ],
+  "levers": [
+   "action:military.sector"
+  ]
+ },
+ "front_recon": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_fronts",
+  "affects": [
+   "+battle_chance"
+  ]
+ },
+ "battle_chance": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_fronts",
+  "affects": [
+   "+war_ground"
+  ]
+ },
+ "battle": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_battles",
+  "affects": [
+   "+war_score",
+   "+war_losses"
+  ]
+ },
+ "battle_reason": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_battles",
+  "affects": [
+   "~battle_chance"
+  ]
+ },
+ "air_defence": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_air",
+  "affects": [
+   "+shot_down"
+  ],
+  "levers": [
+   "action:military.air_defense"
+  ]
+ },
+ "shot_down": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_air",
+  "affects": [
+   "-strike_damage"
+  ],
+  "levers": [
+   "action:military.air_defense"
+  ]
+ },
+ "aircraft.*": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_air",
+  "name": "craft.{}",
+  "affects": [
+   "+air_control"
+  ],
+  "levers": [
+   "action:military.order_planes"
+  ]
+ },
+ "air_control": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_air",
+  "affects": [
+   "+air_support"
+  ],
+  "levers": [
+   "action:military.air_tasks"
+  ]
+ },
+ "air_support": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_air",
+  "affects": [
+   "+battle_chance"
+  ],
+  "levers": [
+   "action:military.air_tasks"
+  ]
+ },
+ "air_eyes": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_air",
+  "affects": [
+   "+front_recon"
+  ],
+  "levers": [
+   "action:military.air_tasks"
+  ]
+ },
+ "air_wing": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_air",
+  "affects": [
+   "+air_control"
+  ],
+  "levers": [
+   "action:military.wing"
+  ]
+ },
+ "arms_order": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "forces",
+  "affects": [
+   "+army_strength"
+  ]
+ },
+ "weapon_store.*": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_strikes",
+  "name": "store.{}",
+  "affects": [
+   "+strike_damage"
+  ],
+  "levers": [
+   "action:military.stockpile"
+  ]
+ },
+ "warship.*": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_navy",
+  "name": "ship.{}",
+  "affects": [
+   "+sea_control",
+   "+force.projection"
+  ],
+  "levers": [
+   "action:military.order_ships"
+  ]
+ },
+ "sealift": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_navy",
+  "affects": [
+   "+force.projection"
+  ],
+  "levers": [
+   "action:military.order_ships"
+  ]
+ },
+ "sea_control": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_navy",
+  "affects": [
+   "+trade.exports"
+  ],
+  "levers": [
+   "action:military.fleet"
+  ]
+ },
+ "sea_blockade": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_navy",
+  "affects": [
+   "-trade.exports"
+  ],
+  "levers": [
+   "action:military.fleet"
+  ]
+ },
+ "fleet": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_navy",
+  "affects": [
+   "+sea_control"
+  ],
+  "levers": [
+   "action:military.fleet"
+  ]
+ },
+ "strait": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_navy",
+  "affects": [
+   "~trade.exports"
+  ],
+  "levers": [
+   "action:military.strait"
+  ]
+ },
+ "shelters": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_strikes",
+  "affects": [
+   "-war_civilians"
+  ],
+  "levers": [
+   "action:military.shelters"
+  ]
+ },
+ "arms_damage": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_strikes",
+  "affects": [
+   "-ammunition_made"
+  ],
+  "levers": [
+   "action:military.air_defense"
+  ]
+ },
+ "strike_damage": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_strikes",
+  "affects": [
+   "+war_score"
+  ],
+  "levers": [
+   "action:military.campaign"
+  ]
+ },
+ "strike_target.*": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_strikes",
+  "name": "target.{}",
+  "affects": [
+   "~war_score"
+  ],
+  "levers": [
+   "action:military.campaign"
+  ]
+ },
+ "wrecked_plant": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_strikes",
+  "affects": [
+   "-gdp"
+  ]
+ },
+ "nuclear_arsenal": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_nuclear",
+  "affects": [
+   "+nuclear_fear"
+  ],
+  "levers": [
+   "action:military.warheads"
+  ]
+ },
+ "nuclear_doctrine": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_nuclear",
+  "affects": [
+   "~nuclear_step"
+  ],
+  "levers": [
+   "action:military.doctrine",
+   "action:military.alert"
+  ]
+ },
+ "nuclear_warning": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_nuclear",
+  "affects": [
+   "+nuclear_fear"
+  ]
+ },
+ "nuclear_fear": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_nuclear",
+  "affects": [
+   "-nuclear_step"
+  ]
+ },
+ "nuclear_step": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_nuclear",
+  "affects": [
+   "+war_exhaustion"
+  ],
+  "levers": [
+   "action:military.escalate",
+   "action:military.deescalate"
+  ]
+ },
+ "nuclear_work": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_nuclear",
+  "affects": [
+   "+atom_doubt"
+  ],
+  "levers": [
+   "action:nations.nuclear_program"
+  ]
+ },
+ "fallout": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_nuclear",
+  "affects": [
+   "-health"
+  ]
+ },
+ "occupation": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_occupation",
+  "affects": [
+   "+occupation_resistance"
+  ],
+  "levers": [
+   "action:military.occupation"
+  ]
+ },
+ "occupation_resistance": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_occupation",
+  "affects": [
+   "-occupation_help"
+  ],
+  "levers": [
+   "action:military.occupation"
+  ]
+ },
+ "occupation_help": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_occupation",
+  "affects": [
+   "-occupation_resistance"
+  ]
+ },
+ "occupation_garrison": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_occupation",
+  "affects": [
+   "-occupation_resistance"
+  ]
+ },
+ "occupation_reason": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "military_occupation",
+  "affects": [
+   "~occupation_resistance"
+  ]
+ },
+ "rebel_stance": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "conflicts",
+  "affects": [
+   "~conflict.toll"
+  ],
+  "levers": [
+   "action:conflict.strategy"
+  ]
+ },
+ "rebel_group": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "conflicts",
+  "affects": [
+   "+conflict.toll"
+  ]
+ },
+ "rebel_fighters": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "conflicts",
+  "affects": [
+   "+conflict.held"
+  ]
+ },
+ "rebel_toll": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "conflicts",
+  "affects": [
+   "+refugees_abroad"
+  ]
+ },
+ "rebel_odds": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "conflicts",
+  "affects": [
+   "-conflict.held"
+  ],
+  "levers": [
+   "action:conflict.strategy"
+  ]
+ },
+ "rebel_ground": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "conflicts",
+  "affects": [
+   "+conflict.held"
+  ]
+ },
+ "rebel_arms": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "conflicts",
+  "affects": [
+   "-rebel_odds"
+  ]
+ },
+ "rebel_support": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "conflicts",
+  "affects": [
+   "+rebel_fighters"
+  ],
+  "levers": [
+   "action:conflict.strategy"
+  ]
+ },
+ "rebel_money": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "conflicts",
+  "affects": [
+   "+rebel_arms"
+  ]
+ },
+ "rebel_backing": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "conflicts",
+  "affects": [
+   "+rebel_arms",
+   "-relation_with"
+  ],
+  "levers": [
+   "action:conflict.back",
+   "action:conflict.expose"
+  ]
+ },
+ "rebel_talks": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "conflicts",
+  "affects": [
+   "-conflict.toll"
+  ],
+  "levers": [
+   "action:conflict.offer"
+  ]
+ },
+ "rebel_risk": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "conflicts",
+  "affects": [
+   "~conflict.risk"
+  ]
+ },
+ "state_quarrel": {
+  "kind": "term",
+  "panel": "military",
+  "tab": "conflicts",
+  "affects": [
+   "-relation_with",
+   "+threat_from"
+  ],
+  "levers": [
+   "action:conflict.calm"
+  ]
+ },
+ "cohesion": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "tab": "opinion",
+  "affects": [
+   "~mental_illness"
+  ]
+ },
+ "strikes": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "opinion",
+  "affects": [
+   "-gdp"
+  ],
+  "levers": [
+   "policy:union_rights",
+   "policy:minimum_wage"
+  ]
+ },
+ "public_issue": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "society",
+  "tab": "opinion",
+  "item": "issue.{}",
+  "affects": [
+   "~approval"
+  ]
+ },
+ "approval_driver.*": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "society",
+  "tab": "opinion",
+  "name": "why.{}",
+  "affects": [
+   "~approval"
+  ]
+ },
+ "group_approval": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "tab": "groups",
+  "item": "group.{}",
+  "affects": [
+   "~approval"
+  ],
+  "levers": [
+   "action:society.campaign",
+   "action:society.relief"
+  ]
+ },
+ "group_mood": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "tab": "groups",
+  "item": "group.{}",
+  "affects": [
+   "~mood"
+  ],
+  "levers": [
+   "action:society.relief"
+  ]
+ },
+ "group_radicalism": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "society",
+  "tab": "groups",
+  "item": "group.{}",
+  "affects": [
+   "~radicalism"
+  ],
+  "levers": [
+   "action:society.calm"
+  ]
+ },
+ "view.*": {
+  "kind": "term",
+  "panel": "society",
+  "tab": "groups",
+  "name": "view.{}",
+  "affects": [
+   "~approval"
+  ]
+ },
+ "institution.*": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "tab": "services",
+  "name": "institution.{}",
+  "affects": [
+   "~approval",
+   "~trust"
+  ]
+ },
+ "institution_disorder": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "services",
+  "item": "institution.{}",
+  "affects": [
+   "-trust"
+  ]
+ },
+ "graduates": {
+  "kind": "metric",
+  "unit": "people",
+  "good": 1,
+  "panel": "society",
+  "tab": "population",
+  "item": "graduates.{}",
+  "affects": [
+   "+productivity"
+  ],
+  "levers": [
+   "policy:engineering_focus",
+   "policy:vocational_focus",
+   "policy:spend_education"
+  ]
+ },
+ "displaced": {
+  "kind": "metric",
+  "unit": "people",
+  "good": -1,
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "-gdp",
+   "+unrest"
+  ]
+ },
+ "refugees_abroad": {
+  "kind": "metric",
+  "unit": "people",
+  "good": -1,
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "-population"
+  ]
+ },
+ "refugees_here": {
+  "kind": "metric",
+  "unit": "people",
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "+refuge_cost",
+   "~refuge_strain"
+  ],
+  "levers": [
+   "action:society.refugees",
+   "policy:integration_programs"
+  ]
+ },
+ "refuge_strain": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "-approval"
+  ],
+  "levers": [
+   "action:society.refugees",
+   "policy:integration_programs"
+  ]
+ },
+ "refuge_cost": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "+spending"
+  ],
+  "levers": [
+   "action:society.refugees"
+  ]
+ },
+ "region.danger": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "+displaced",
+   "+refugees_abroad"
+  ]
+ },
+ "faith.*": {
+  "kind": "metric",
+  "unit": "percent",
+  "panel": "society",
+  "tab": "faith",
+  "name": "faith.{}"
+ },
+ "religious_practice": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "society",
+  "tab": "faith",
+  "affects": [
+   "+clergy_influence"
+  ]
+ },
+ "faith_tension": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "faith",
+  "affects": [
+   "+faith_attacks",
+   "+unrest"
+  ],
+  "levers": [
+   "policy:minority_rights",
+   "policy:integration_programs"
+  ]
+ },
+ "faith_attacks": {
+  "kind": "metric",
+  "unit": "number",
+  "good": -1,
+  "panel": "society",
+  "tab": "faith",
+  "affects": [
+   "+faith_tension"
+  ],
+  "levers": [
+   "policy:surveillance",
+   "policy:police_powers"
+  ]
+ },
+ "faith_policy": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "society",
+  "tab": "faith",
+  "item": "faith.{}",
+  "affects": [
+   "-extremism",
+   "+clergy_stance"
+  ],
+  "levers": [
+   "policy:religion_state",
+   "policy:minority_rights"
+  ]
+ },
+ "extremism": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "faith",
+  "item": "faith.{}",
+  "affects": [
+   "+faith_attacks"
+  ],
+  "levers": [
+   "policy:minority_rights",
+   "action:society.clergy"
+  ]
+ },
+ "clergy_influence": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "society",
+  "tab": "faith",
+  "item": "faith.{}",
+  "affects": [
+   "~approval"
+  ],
+  "levers": [
+   "action:society.clergy"
+  ]
+ },
+ "clergy_stance": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "tab": "faith",
+  "item": "faith.{}",
+  "affects": [
+   "+approval"
+  ],
+  "levers": [
+   "action:society.clergy",
+   "policy:religion_state"
+  ]
+ },
+ "clergy_stance_change": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "society",
+  "tab": "faith",
+  "item": "faith.{}",
+  "affects": [
+   "~approval"
+  ],
+  "levers": [
+   "action:society.clergy"
+  ]
+ },
+ "faith_mix": {
+  "kind": "term",
+  "panel": "society",
+  "tab": "faith",
+  "affects": [
+   "~faith_tension"
+  ]
+ },
+ "clergy_captured": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "society",
+  "tab": "faith",
+  "item": "faith.{}",
+  "secret": true,
+  "affects": [
+   "+clergy_stance"
+  ],
+  "levers": [
+   "action:society.clergy"
+  ]
+ },
+ "faith_law": {
+  "kind": "term",
+  "panel": "society",
+  "tab": "faith"
+ },
+ "faith_sponsor": {
+  "kind": "term",
+  "good": -1,
+  "panel": "society",
+  "tab": "faith",
+  "affects": [
+   "+extremism"
+  ]
+ },
+ "epidemic_cases": {
+  "kind": "metric",
+  "unit": "people",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "+epidemic_deaths",
+   "+hospital_load",
+   "-epidemic_activity"
+  ],
+  "levers": [
+   "action:society.health_policy"
+  ]
+ },
+ "epidemic_deaths": {
+  "kind": "metric",
+  "unit": "people",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-life_expectancy"
+  ],
+  "levers": [
+   "action:society.health_policy",
+   "action:society.vaccines"
+  ]
+ },
+ "hospital_load": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "+epidemic_deaths",
+   "-approval"
+  ],
+  "levers": [
+   "policy:spend_health",
+   "action:society.health_policy"
+  ]
+ },
+ "vaccinated": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-epidemic_cases",
+   "-epidemic_deaths"
+  ],
+  "levers": [
+   "action:society.vaccines"
+  ]
+ },
+ "epidemic_activity": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "+gdp"
+  ],
+  "levers": [
+   "action:society.health_policy"
+  ]
+ },
+ "epidemic_rule.*": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "society",
+  "tab": "health",
+  "name": "epidemic_rule.{}",
+  "affects": [
+   "-epidemic_cases"
+  ],
+  "levers": [
+   "action:society.health_policy"
+  ]
+ },
+ "compliance": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-epidemic_cases"
+  ]
+ },
+ "restriction_fatigue": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-compliance",
+   "+vaccine_doubt",
+   "-approval"
+  ],
+  "levers": [
+   "action:society.health_policy"
+  ]
+ },
+ "vaccine_doubt": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-vaccinated",
+   "-compliance"
+  ]
+ },
+ "epidemic_cost": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "+spending"
+  ],
+  "levers": [
+   "action:society.health_policy"
+  ]
+ },
+ "addiction": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "+overdoses",
+   "-approval"
+  ],
+  "levers": [
+   "policy:drug_policy",
+   "policy:public_health"
+  ]
+ },
+ "overdoses": {
+  "kind": "metric",
+  "unit": "people",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-life_expectancy"
+  ],
+  "levers": [
+   "policy:public_health",
+   "policy:drug_policy"
+  ]
+ },
+ "antibiotic_resistance": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "+health_risk.resistance"
+  ],
+  "levers": [
+   "action:society.health_care",
+   "policy:public_health"
+  ]
+ },
+ "elder_care": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-approval"
+  ],
+  "levers": [
+   "policy:public_wages",
+   "policy:social_assistance"
+  ]
+ },
+ "group_burden": {
+  "kind": "metric",
+  "unit": "number",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "item": "group.{}",
+  "affects": [
+   "-group_approval"
+  ],
+  "levers": [
+   "action:society.health_care"
+  ]
+ },
+ "disease_cases": {
+  "kind": "metric",
+  "unit": "people",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "item": "disease.{}",
+  "affects": [
+   "+disease_deaths"
+  ],
+  "levers": [
+   "action:society.disease_campaign"
+  ]
+ },
+ "disease_deaths": {
+  "kind": "metric",
+  "unit": "people",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "item": "disease.{}",
+  "affects": [
+   "-life_expectancy"
+  ],
+  "levers": [
+   "action:society.disease_campaign"
+  ]
+ },
+ "disease_cover": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "tab": "health",
+  "item": "disease.{}",
+  "affects": [
+   "-disease_cases"
+  ],
+  "levers": [
+   "action:society.disease_campaign",
+   "action:society.health_care"
+  ]
+ },
+ "food_eaten": {
+  "kind": "metric",
+  "unit": "number",
+  "good": 1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-hunger"
+  ]
+ },
+ "food_aid": {
+  "kind": "metric",
+  "unit": "number",
+  "good": 1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "+food_eaten",
+   "-hunger"
+  ]
+ },
+ "starved": {
+  "kind": "metric",
+  "unit": "people",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-life_expectancy",
+   "+refugees_abroad"
+  ]
+ },
+ "accord_doses": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "~vaccinated"
+  ],
+  "levers": [
+   "action:society.health_pact"
+  ]
+ },
+ "prison_cause": {
+  "kind": "metric",
+  "unit": "people",
+  "panel": "society",
+  "tab": "justice",
+  "item": "freed.{}",
+  "affects": [
+   "+prisoners"
+  ],
+  "levers": [
+   "policy:sentencing"
+  ]
+ },
+ "amnesty": {
+  "kind": "term",
+  "panel": "society",
+  "tab": "justice",
+  "affects": [
+   "-prisoners",
+   "-prison_crowding",
+   "+crime"
+  ],
+  "levers": [
+   "action:society.amnesty"
+  ]
+ },
+ "generation": {
+  "kind": "metric",
+  "unit": "people",
+  "panel": "society",
+  "tab": "generations",
+  "item": "plain",
+  "affects": [
+   "~trust",
+   "~unrest"
+  ]
+ },
+ "generation_trust": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "society",
+  "tab": "generations",
+  "item": "plain",
+  "affects": [
+   "+trust"
+  ]
+ },
+ "generation_protest": {
+  "kind": "metric",
+  "unit": "signed",
+  "panel": "society",
+  "tab": "generations",
+  "item": "plain",
+  "affects": [
+   "+unrest"
+  ]
+ },
+ "generation_votes": {
+  "kind": "term",
+  "panel": "society",
+  "tab": "generations"
+ },
+ "generation_foes": {
+  "kind": "term",
+  "panel": "society",
+  "tab": "generations",
+  "affects": [
+   "~relation"
+  ]
+ },
+ "mark.*": {
+  "kind": "term",
+  "panel": "society",
+  "tab": "generations",
+  "name": "mark.{}",
+  "affects": [
+   "~generation_trust",
+   "~generation_protest"
+  ]
  }
 }

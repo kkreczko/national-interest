@@ -4,7 +4,7 @@ use EntityRef as E;
 
 const STEPS: usize = 5;
 const DAYS: f64 = 3.0;
-const LEVELS: [&str; 6] = ["borders", "lockdown", "testing", "masks", "mandate", "secrecy"];
+pub(crate) const LEVELS: [&str; 6] = ["borders", "lockdown", "testing", "masks", "mandate", "secrecy"];
 
 pub struct Kind { pub id: String, code: String, weight: f64, pub r0: f64, hidden: f64, latent: f64, sick: f64, season: f64, memory: f64, mutation: f64, pub lethal: Vec<f64>, tropic: f64, farm: f64, lab: f64, wide: f64 }
 pub fn kinds(d: &GameData) -> &'static (Vec<Kind>, f64) {
@@ -377,7 +377,7 @@ fn discover(w: &mut World, ctx: &Ctx, g: &mut Plague, now: Date) {
 }
 
 pub fn race_months(c: &Country) -> f64 { (60.0 * (-(c.tech.year("biotech") - 1995.0) / 16.0).exp()).clamp(8.0, 140.0) * if c.tech.has("mrna_vaccine") { 0.55 } else { 1.0 } * if c.tech.built.contains_key("vaccine_hub") { 0.75 } else { 1.0 } }
-fn appetite(c: &Country) -> f64 { let q = &c.society.response; (0.38 + 0.6 * c.society.trust - 0.5 * q.doubt + 0.22 * q.mandate + if law(c, "vaccination") { 0.1 } else { 0.0 } + 0.08 * q.fear).clamp(0.05, 0.97) }
+pub(crate) fn appetite(c: &Country) -> f64 { let q = &c.society.response; (0.38 + 0.6 * c.society.trust - 0.5 * q.doubt + 0.22 * q.mandate + if law(c, "vaccination") { 0.1 } else { 0.0 } + 0.08 * q.fear).clamp(0.05, 0.97) }
 fn dose(w: &mut World, g: &mut Plague, now: Date, world: f64) {
     let Some(ready_at) = g.vaccine else { return };
     let age = now.months_since(ready_at).max(0) as f64;
@@ -518,7 +518,7 @@ pub fn defs() -> Vec<ActionDef> {
         action("society.vaccines", "society", false, vec![param("method", ParamKind::Choice { options: ["research", "buy", "share", "factories", "hoard", "release"].map(String::from).to_vec() }), param("budget", ParamKind::Number { min: 0.0, max: 0.01, unit: "gdp".into() }), optional("country", ParamKind::Country)]),
     ]
 }
-fn levels(c: &Country) -> [f64; 6] { let q = &c.society.response; [q.borders, q.lockdown, q.testing, q.masks, q.mandate, q.secrecy] }
+pub(crate) fn levels(c: &Country) -> [f64; 6] { let q = &c.society.response; [q.borders, q.lockdown, q.testing, q.masks, q.mandate, q.secrecy] }
 fn wanted(c: &Country, cmd: &Command) -> [f64; 6] { let mut v = levels(c); for (x, k) in v.iter_mut().zip(LEVELS) { if let Ok(n) = cmd.num(k) { *x = if n.is_finite() { n.clamp(0.0, 1.0) } else { *x }; } } v }
 fn threat(w: &World, c: CountryId) -> bool { w.plagues.list.iter().any(|g| g.over.is_none() && (g.known.is_some() || w.region_loc[g.origin.i()].0 == c)) }
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {

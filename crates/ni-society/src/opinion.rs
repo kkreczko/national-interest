@@ -149,7 +149,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
 }
 fn ctx_date(ctx: &Ctx) -> Date { Date((ctx.tick / WEEKS_PER_MONTH as u64) as i32 - i32::from(ctx.tick % WEEKS_PER_MONTH as u64 == 0 && ctx.tick > 0)) }
 
-fn polarization(c: &Country) -> f64 {
+pub fn polarization(c: &Country) -> f64 {
     let mean: Views = std::array::from_fn(|a| average(c, |g| g.views[a]));
     average(c, |g| view_distance(&g.views, &mean))
 }
@@ -226,7 +226,7 @@ pub fn overview(w: &World, ctx: &Ctx, c: &Country) -> Value {
         json!({"kind": k.id(), "name": ctx.data.text(lang, &format!("group.{}", k.id())), "size": n, "approval": a / d, "mood": m / d, "radicalism": r / d, "income": i / d, "views": v.map(|x| x / d)})
     }).collect();
     json!({"groups": groups, "stance": stance(ctx.data, &c.policies), "mood": c.society.mood, "trust": c.society.trust, "cohesion": c.society.cohesion, "crime": c.society.crime, "strikes": c.society.strikes,
-        "drivers": c.society.drivers.iter().map(|(k, v)| json!({"text": ctx.data.text(lang, k), "value": v})).collect::<Vec<_>>(),
+        "drivers": c.society.drivers.iter().map(|(k, v)| json!({"key": k, "text": ctx.data.text(lang, k), "value": v})).collect::<Vec<_>>(),
         "issues": c.society.issues.iter().map(|(k, v)| json!({"key": k, "text": ctx.data.text(lang, k), "weight": v})).collect::<Vec<_>>(),
         "unrest": c.regions.iter().filter(|r| r.unrest > 0.1).map(|r| json!({"region": r.id, "name": w.name(ctx.data, EntityRef::Region(r.id), lang), "value": r.unrest})).collect::<Vec<_>>()})
 }

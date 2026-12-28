@@ -17,7 +17,7 @@ static func of(views: Array, other: Array = []) -> Compass:
 		a.custom_minimum_size.x = 92
 		b.custom_minimum_size.x = 92
 		a.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		c.add_child(Kit.row([a, m, b], 8))
+		c.add_child(Kit.told([a, m, b], "view." + axis, "", 8))
 	return c
 
 class Mark extends Control:
