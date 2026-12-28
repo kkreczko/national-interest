@@ -11,8 +11,8 @@ import people
 
 def apart(v, group, woman):
     n = bones.model()["norms"]
-    source = lambda k: n["from"][group].get(k, ["estimate"] * 2)[woman]
-    return {k: ((x - n["groups"][group][k][woman]) / n["spread"][k][woman], source(k) != "estimate") for k, x in bones.measured(v).items()}
+    source = lambda k: n["from"][group].get(k, ["own"] * 2)[woman]
+    return {k: ((x - n["groups"][group][k][woman]) / n["spread"][k][woman], source(k) != "own") for k, x in bones.measured(v).items()}
 
 
 def line(rows, k, published):
@@ -29,7 +29,7 @@ if __name__ == "__main__":
     ways = {"without scans": {**look["face"], **look["real"]["face"], "scans": None}, "with scans": {**look["face"], **look["real"]["face"]}}
     table = {way: [apart(human.person({**s, "mood": "calm"}, face), s["id"].split("_")[0], int(s["male"] < 0.5)) for s in chosen] for way, face in ways.items()}
     for published in (True, False):
-        print("against published values" if published else "against our own estimates", "(heads, mean distance / spread, in standard deviations)")
+        print("against published values" if published else "against our own choices", "(heads, mean distance / spread, in standard deviations)")
         print(f"{'':10}" + "".join(f"{way:>23}" for way in ways))
         for k in table["with scans"][0]:
             print(f"{k:10}" + "".join(line(rows, k, published) for rows in table.values()))
