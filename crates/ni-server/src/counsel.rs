@@ -23,7 +23,9 @@ pub fn topics(e: &Engine, c: CountryId, lang: &str, question: &str) -> Vec<Strin
         let n = name.iter().filter(|w| said.contains(w)).count();
         if n > 0 && n * 2 > name.len() && !hits.iter().any(|h| h.1 == *id) { hits.push((n as f64 / name.len() as f64, id.clone())); }
     }
-    if let Ok(v) = e.query(Viewer { country: Some(c), omniscient: true }, "politics.draft", &json!({"text": question})) {
+    let asked = conditions(question, &r.supposed);
+    let asked = if asked.is_empty() { vec![question.replace('?', " ")] } else { asked };
+    for v in asked.iter().filter_map(|text| e.query(Viewer { country: Some(c), omniscient: true }, "politics.draft", &json!({"text": text})).ok()) {
         for o in v["ops"].as_array().into_iter().flatten() { if let Some(k) = o["policy"].as_str() { hits.push((1.5, format!("policy.{k}"))); } }
     }
     hits.sort_by(|a, b| b.0.total_cmp(&a.0));
@@ -73,13 +75,20 @@ fn metric(e: &Engine, c: CountryId) -> BTreeMap<String, f64> {
     out.extend([("debt_gdp".into(), share(m.debt)), ("balance_gdp".into(), share(m.revenue - m.spending)), ("real_wage/mid".into(), co.econ.x.wage[1] / m.cpi.max(1e-9) - 1.0)]);
     out
 }
+fn conditions(question: &str, markers: &str) -> Vec<String> {
+    let low = format!(" {} ", question.to_lowercase().replace('?', " "));
+    let mut cuts: Vec<(usize, usize)> = markers.split('|').filter(|k| !k.is_empty()).flat_map(|k| low.match_indices(k).map(|(i, m)| (i, i + m.len())).collect::<Vec<_>>()).collect();
+    cuts.sort_unstable();
+    let ends = cuts.iter().skip(1).map(|x| x.0).chain([low.len()]).collect::<Vec<_>>();
+    cuts.iter().zip(ends).filter(|(a, b)| a.1 < *b).map(|(a, b)| low[a.1..b].trim_matches(|x: char| x.is_whitespace() || ",.;:!".contains(x)).to_string()).filter(|x| !x.is_empty()).collect()
+}
 pub struct Supposed { packed: Vec<u8>, start: i32, country: CountryId, ops: Value }
 impl Supposed {
     fn of(g: &Game, c: CountryId, question: &str) -> Option<Supposed> {
-        let low = format!(" {} ", question.to_lowercase());
-        if !Content::of(&g.engine.data).why.supposed.split('|').any(|k| low.contains(k)) { return None; }
-        let v = g.engine.query(Viewer { country: Some(c), omniscient: true }, "politics.draft", &json!({"text": question})).ok()?;
-        if v["ops"].as_array()?.is_empty() || !v["problem"].is_null() { return None; }
+        let v = conditions(question, &Content::of(&g.engine.data).why.supposed).into_iter().find_map(|text| {
+            let v = g.engine.query(Viewer { country: Some(c), omniscient: true }, "politics.draft", &json!({"text": text})).ok()?;
+            (!v["ops"].as_array()?.is_empty() && v["problem"].is_null()).then_some(v)
+        })?;
         Some(Supposed { packed: Engine::pack(&g.engine.raw().ok()?).ok()?, start: g.meta.start, country: c, ops: v["ops"].clone() })
     }
     fn run(&self, data: &std::sync::Arc<GameData>, ops: Option<&Value>, months: u32, luck: u64) -> Result<BTreeMap<String, f64>, String> {
@@ -254,5 +263,17 @@ impl Shared {
             let views: Vec<Value> = s.views.iter().map(|(k, x)| json!({"axis": k, "value": x["value"], "quote": x["quote"], "name": g.engine.data.text(&lang, &format!("axis.{k}.{}", if x["value"].as_f64().unwrap_or(0.0) < 0.0 { "down" } else { "up" }))})).collect();
             Ok(json!({"params": params, "promises": s.promises, "positions": views, "refused": s.refused, "by": by, "note": note}))
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::conditions;
+    #[test]
+    fn the_supposed_change_is_cut_out_of_a_question() {
+        let markers = "jeśli|gdyby|co będzie|what happens| if i ";
+        assert_eq!(conditions("Co będzie, jeśli podniosę VAT do 30%?", markers), ["podniosę vat do 30%"]);
+        assert_eq!(conditions("What happens to prices if I raise VAT to 30 percent?", markers), ["to prices", "raise vat to 30 percent"]);
+        assert!(conditions("Dlaczego rosną ceny?", markers).is_empty());
     }
 }
