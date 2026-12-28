@@ -588,5 +588,6 @@
  ["main", "drugs", "Nie wolno używać i sprzedawać papierosów.", "It is forbidden to buy and sell cigarettes.", "ban cigarettes"],
  ["main", "taxes", "Bogaci niech płacą więcej.", "Make the rich pay more.", "income_tax_high up"],
  ["main", "politics", "Zakazać wszystkich partii opozycyjnych.", "Ban all opposition parties.", "regime OneParty"],
- ["main", "refuse", "Zakaz sprzedaży alkoholu po 22.", "Ban the sale of alcohol after 10pm.", "refuse"]
+ ["main", "refuse", "Zakaz sprzedaży alkoholu po 22.", "Ban the sale of alcohol after 10pm.", "refuse"],
+ ["main", "several", "Zamrozić czynsze i zakazać Airbnb w dużych miastach.", "Freeze rents and forbid Airbnb in big cities.", "price housing; lost"]
 ]
