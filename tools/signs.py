@@ -299,6 +299,10 @@ def down():
     return poly((24, 42), (45, 7), (3, 7))
 
 
+def onward():
+    return poly((14, 6), (22, 6), (38, 24), (22, 42), (14, 42), (30, 24))
+
+
 def close():
     return affinity.rotate(cross(24, 24, 22, 6), 45, origin=(24, 24))
 
@@ -325,7 +329,7 @@ def speech():
 
 
 FOLK = {f.__name__: f for f in (man, woman, child, worker, farmer, clerk, soldier, pensioner, student, nurse, doctor, jobless)}
-THINGS = {f.__name__: f for f in (coin, coins, scales, growth, price, hand, pillar, stamp, state, factory, people, globe, shield, paper, tools, seat, bed, empty_bed, brigade, ship, wagon, house, ambulance, pill, grave, cradle, case, leaf, block, plus, minus, up, down, close, pin, menu, layers, ballot, speech)}
+THINGS = {f.__name__: f for f in (coin, coins, scales, growth, price, hand, pillar, stamp, state, factory, people, globe, shield, paper, tools, seat, bed, empty_bed, brigade, ship, wagon, house, ambulance, pill, grave, cradle, case, leaf, block, plus, minus, up, down, onward, close, pin, menu, layers, ballot, speech)}
 
 
 def ring(points):
