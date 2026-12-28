@@ -220,6 +220,9 @@ The mark is the World Bank's. Some of the 96 come from publishers who sell their
 | MakeHuman: base mesh, shapes, hair, clothes, skins | https://github.com/makehumancommunity/makehuman-assets, https://files.makehumancommunity.org | CC0 for the core assets (page of the project, read 27.12.2026); hair and clothes from the files of the community not confirmed one by one | models of people for portraits; the final image is drawn by `tools/portraits/*` |
 | flag-icons | https://github.com/lipis/flag-icons | MIT (`client/assets/flags/LICENSE.txt`) | state flags |
 | Alegreya, Alegreya Sans | https://github.com/huertatipografica | SIL OFL 1.1 | fonts |
+| Barlow, Barlow Condensed | https://github.com/jpt/barlow | SIL OFL 1.1 (`client/assets/fonts/OFL-Barlow.txt`) | fonts of the trial look `b` |
+| Fira Sans | https://github.com/mozilla/Fira | SIL OFL 1.1 (`client/assets/fonts/OFL-FiraSans.txt`) | fonts of the trial look `a` |
+| Jost* | https://github.com/indestructible-type/Jost | SIL OFL 1.1 (`client/assets/fonts/OFL-Jost.txt`) | fonts of the trial look `c` |
 
 Icons, frames, paper and medallions are made by `tools/ui_art.py`.
 
