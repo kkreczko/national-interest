@@ -224,6 +224,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         for p in plants.iter() { now[p.region as usize] += p.workers; }
         for r in 0..nr {
             let (more, pool) = ((now[r] - employed[r]).max(0.0), ready[r].iter().sum::<f64>().max(1e-12));
+            if regions[r].occupied_by.is_some() { own::hold(&mut regions[r].econ.own); continue; }
             let e = &mut regions[r].econ;
             for k in 0..2 { e.own.people[k] = (e.own.people[k] - more * ready[r][k + 1] / pool).max(0.0); }
             let (room, held) = ((e.labor - now[r]).max(0.0), e.own.people[0] + e.own.people[1]);
@@ -470,7 +471,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
             let acc = regions[r].groups[k].acc;
             let (mut goods, mut vat, mut exc, mut cut, mut food) = (0.0, 0.0, 0.0, 0.0, 0.0);
             let row = (r * 10 + k) * nb;
-            if k == own::WHO[FARM] {
+            if k == own::WHO[FARM] && free[r] {
                 food += buys.iter().map(|g| eaten[r * ng + g] * st.kcal[*g]).sum::<f64>();
                 let (n, e) = (regions[r].groups[k].size, &mut regions[r].econ);
                 let now = if n > 1e-9 { food / n } else { 0.0 };
@@ -489,7 +490,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
                 if !st.illegal[*g] { cpi_num += q * pc[r * nb + b]; cpi_den += q * x.cpi_base[*g]; if !st.food[*g] && !st.energy[*g] { core.0 += q * pc[r * nb + b]; core.1 += q * x.cpi_base[*g]; } }
             }
             let (n, e) = (regions[r].groups[k].size, &mut regions[r].econ);
-            if n > 1e-9 { let now = food / n; e.fed[k] += (now - e.fed[k]) * if frozen || e.fed[k] <= 0.0 { 1.0 } else { 0.15 }; }
+            if n > 1e-9 && free[r] { let now = food / n; e.fed[k] += (now - e.fed[k]) * if frozen || e.fed[k] <= 0.0 { 1.0 } else { 0.15 }; }
             if !secret.is_empty() {
                 let mut sold = 0.0;
                 for (b, g) in buys.iter().enumerate() { let q = secret[row + b]; if q > 0.0 { sold += q * regions[r].econ.price[*g] * STREET; units[*g] += q; } }
