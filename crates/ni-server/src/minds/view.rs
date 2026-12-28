@@ -70,15 +70,14 @@ pub fn handle(s: &Arc<Shared>, v: impl Fn(&Game) -> Result<Viewer, String>, host
             let (to, rules) = (settings(g, p)?, MindRules::of(&g.engine.data));
             let mut out = cost::estimate(&g.engine, &to, &s.hub);
             let turn = g.meta.players.iter().filter(|p| p.online).map(|p| p.turn_months).min().unwrap_or(1);
-            let speeds: std::collections::BTreeMap<String, super::room::Lane> = MindKind::ALL.iter().filter(|k| to.asks(**k)).flat_map(|k| [false, true].map(|small| s.hub.speed(task(*k), small, None, rules.answer_seconds))).flatten().map(|v| (v.provider, super::room::Lane { hands: v.at_once, flying: 0, mean: v.mean, slow: v.slow })).collect();
+            let speeds: std::collections::BTreeMap<String, super::room::Lane> = MindKind::ALL.iter().filter(|k| to.asks(**k)).flat_map(|k| [false, true].map(|small| s.hub.speed(task(*k), small, None, rules.answer_seconds))).flatten().map(|v| (v.provider, super::room::Lane { hands: v.at_once, flying: vec![], mean: v.mean, slow: v.slow })).collect();
             out["room"] = json!(s.plans.month_seconds(rules, &to, turn).map(|t| speeds.values().map(|l| l.a_month(t)).sum::<f64>()));
             Ok(out)
         }),
         "minds.record" => s.with(|g| record(g, v(g)?, p)),
         "minds.set" if !host => Err("only the host changes this".into()),
         "minds.set" => {
-            let out = s.with_idle(|g| { let to = settings(g, p)?; adopt(&mut g.engine, &to)?; Ok(info(s, g)) })?;
-            s.plans.clear();
+            let out = s.with_idle(|g| { let to = settings(g, p)?; adopt(&mut g.engine, &to)?; s.plans.start_over(); Ok(info(s, g)) })?;
             s.with(|g| { s.plan_ahead(g); Ok(()) })?;
             Ok(out)
         }
