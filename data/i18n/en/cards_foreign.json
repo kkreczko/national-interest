@@ -4,7 +4,7 @@
  "concept.trade_share": "share of our trade",
  "concept.trade_share.about": "What part of all our imports and exports goes through this state. The larger it is, the more a quarrel would cost.",
  "concept.threat_from": "threat",
- "concept.threat_from.about": "How dangerous this state looks to our government. It depends on its army compared with ours, on closeness and on the state of [[relation_with|relations]].",
+ "concept.threat_from.about": "How much a state can and may want to hurt us: the force that would really arrive at our borders against our own, times what drives that government against us. A strong state far away with no quarrel is no threat, a weaker neighbour with a claim is.",
  "concept.special_ties": "special ties",
  "concept.special_ties.about": "War, alliance, broken diplomatic relations or sanctions between us and this state.",
  "concept.ultimatum": "ultimatum",

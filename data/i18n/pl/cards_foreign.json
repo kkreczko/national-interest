@@ -4,7 +4,7 @@
  "concept.trade_share": "udział w naszym handlu",
  "concept.trade_share.about": "Jaka część całego naszego importu i eksportu przypada na to państwo. Im większa, tym drożej kosztowałby konflikt.",
  "concept.threat_from": "zagrożenie",
- "concept.threat_from.about": "Jak groźne wydaje się to państwo naszemu rządowi. Zależy od jego armii w porównaniu z naszą, od bliskości i od [[relation_with|stosunków]].",
+ "concept.threat_from.about": "Jak bardzo dane państwo może i może chcieć nam zaszkodzić: siły, które naprawdę dotarłyby do naszych granic, wobec naszych własnych, razy to, co pcha tamten rząd przeciwko nam. Silne państwo daleko stąd, z którym nie ma sporu, nie jest zagrożeniem, a słabszy sąsiad z roszczeniem już tak.",
  "concept.special_ties": "szczególne stosunki",
  "concept.special_ties.about": "Wojna, sojusz, zerwane stosunki dyplomatyczne albo sankcje między nami a tym państwem.",
  "concept.ultimatum": "ultimatum",

@@ -1,7 +1,7 @@
 use crate::{abroad::near_or_far, act::knows, border, ends, facts::*, fight};
 use ni_core::prelude::*;
 
-pub fn candidates(w: &World, _: &Ctx, me: CountryId) -> Vec<Candidate> {
+pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
     if !w.conflict.ready || !w.country(me).alive() { return vec![]; }
     let c = w.country(me);
     let mut out: Vec<Candidate> = vec![];
@@ -81,7 +81,7 @@ pub fn candidates(w: &World, _: &Ctx, me: CountryId) -> Vec<Candidate> {
         let who = args! {"country" => cref(foe)};
         let iso = &w.country(foe).iso3;
         if q.year > 40.0 || q.strain > 0.65 && hawk < 0.35 { add("conflict.calm", json!({"country": iso, "_turn": when}), "calm", who.clone(), &[("security", 0.15 + 0.1 * (1.0 + q.year).log10()), ("prestige", -0.12 * hawk), ("growth", 2.0 * ni_nations::trade_share(w, me, foe))]); }
-        if let Some(b) = q.origin.and_then(|id| w.conflict.get(id)).filter(|m| q.by == me && m.alive() && m.backing.iter().any(|b| b.country == foe && !b.state)) {
+        if let Some(b) = q.origin.and_then(|id| w.conflict.get(id)).filter(|m| q.by == me && !ni_nations::demands::asked(w, ctx.data, me, foe) && m.alive() && m.backing.iter().any(|b| b.country == foe && !b.state)) {
             let t = (b.toll() / 1500.0).min(1.0);
             let ratio = c.military.strength() * near_or_far(w, &near, me, foe) / ni_nations::known_strength(w, me, foe).max(1e-6);
             let means = if ratio > 1.6 && hawk > 0.35 && ni_military::nuclear::fear(w, me, foe) < 0.3 { "war" } else { "sanctions" };

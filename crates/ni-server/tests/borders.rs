@@ -5,6 +5,11 @@ use std::sync::{Arc, OnceLock};
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
 fn game(seed: u64) -> Engine { ni_server::new_engine(data(), seed, "en") }
 fn calm(seed: u64) -> Engine { let mut e = game(seed); e.world.borders.quiet = true; e }
+fn settled(seed: u64) -> Engine {
+    let mut e = calm(seed);
+    for i in 0..e.world.wars.len() { if e.world.wars[i].until.is_none() { let winner = e.world.wars[i].attackers[0]; ni_nations::war::settle(&mut e.world, i, "status_quo", winner, 0.0); } }
+    e
+}
 fn id(iso: &str) -> CountryId { data().find_country(iso).unwrap_or_else(|| panic!("{iso}")) }
 fn good(k: &str) -> usize { data().find_good(k).unwrap_or_else(|| panic!("{k}")).i() }
 fn run(e: &mut Engine, n: usize) { for _ in 0..n { e.step_month(&[]); } }
@@ -91,13 +96,13 @@ fn landlocked_states_suffer_when_neighbours_ban_transit() {
 #[test]
 fn a_shut_gas_pipeline_hurts_both_ends() {
     let g = good("natural_gas");
-    let mut e = calm(1);
+    let mut e = settled(1);
     run(&mut e, 2);
     let w = &e.world;
     let (seller, buyer, _) = w.trade.routes.iter().filter(|r| r.cargo == Cargo::PipeGas && r.load > 0.0 && !r.edges.is_empty() && r.edges.iter().all(|x| w.network.edges[*x as usize].mode == Mode::PipelineGas) && w.crossings(r.from, r.to).any(|(_, x)| x.mode == Mode::PipelineGas))
         .map(|r| (r.from, r.to, ni_nations::borders::effects::gas_dependence(w, &e.data, r.to, r.from))).max_by(|a, b| a.2.total_cmp(&b.2)).unwrap();
     let play = |shut: bool| {
-        let mut e = calm(1);
+        let mut e = settled(1);
         run(&mut e, 2);
         if shut { act(&mut e, seller, "nations.pipeline", json!({"country": data().countries[buyer.i()].iso3, "level": "closed"})); }
         run(&mut e, 6);
@@ -113,7 +118,7 @@ fn a_shut_gas_pipeline_hurts_both_ends() {
 fn a_transit_fee_pays_until_it_drives_cargo_away() {
     let pl = id("POL");
     let play = |seed: u64, rate: f64| {
-        let mut e = calm(seed);
+        let mut e = settled(seed);
         run(&mut e, 2);
         let usual = e.world.borders.haul[pl.i()].value;
         act(&mut e, pl, "nations.transit", json!({"level": "fee", "rate": rate}));

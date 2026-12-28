@@ -1,0 +1,114 @@
+use ni_core::prelude::*;
+use ni_nations::{demands, menace};
+use std::sync::{Arc, OnceLock};
+
+fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
+fn engine(seed: u64) -> Engine { ni_server::new_engine(data(), seed, "en") }
+fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
+fn months(e: &mut Engine, n: u32) { for _ in 0..n { e.step_month(&[]); } }
+fn tariff(e: &mut Engine, by: &str, on: Option<&str>, good: Option<&str>, rate: f64) {
+    let cause = e.world.cause(Some(id(by)), "cause.law", args! {}, false);
+    ni_core::laws::enact(&mut e.world, &data(), id(by), &[LawOp::Tariff { country: on.map(String::from), good: good.map(String::from), rate }], cause);
+}
+fn act(k: &str, action: &str, p: Value) -> Command { Command::new(id(k), Source::Editor, action, p) }
+
+#[test]
+fn a_threat_knows_how_far_it_has_to_come_and_what_it_is_about() {
+    let mut e = engine(1);
+    let fear = |e: &Engine, a: &str, b: &str| e.world.diplomacy.threat(id(a), id(b));
+    assert!(fear(&e, "FIN", "RUS") > 0.4 && fear(&e, "EST", "RUS") > fear(&e, "FIN", "RUS"));
+    for far in ["MLT", "IRL", "CHE"] { assert!(fear(&e, far, "RUS") < 0.4 * fear(&e, "FIN", "RUS"), "{far} {}", fear(&e, far, "RUS")); }
+    assert_eq!(fear(&e, "PRT", "ESP"), 0.0);
+    let d = data();
+    let of = |e: &Engine, a: &str, b: &str| menace::Field::new(&e.world, &d).menace(&e.world, &d, id(a), id(b));
+    let r = e.world.diplomacy.rel_mut(id("URY"), id("BRA"));
+    r.score = -40.0;
+    let calm = of(&e, "URY", "BRA");
+    e.world.conflict.disputes.push(Quarrel { by: id("BRA"), holder: id("URY"), kind: "land".into(), weight: 0.8, ..Default::default() });
+    let claimed = of(&e, "URY", "BRA");
+    assert!(claimed.claim > 0.0 && claimed.total > 1.2 * calm.total, "{calm:?} {claimed:?}");
+    let m = &mut e.world.country_mut(id("BRA")).military;
+    m.personnel *= 0.02;
+    m.equipment *= 0.02;
+    assert!(of(&e, "URY", "BRA").total < 0.8 * claimed.total);
+}
+
+#[test]
+fn nobody_sends_an_ultimatum_without_something_to_gain() {
+    let mut e = engine(2);
+    months(&mut e, 2);
+    let d = data();
+    let mut seen = 0;
+    for m in 0..8 {
+        for a in e.world.country_ids().collect::<Vec<_>>() {
+            for o in e.candidates(a).into_iter().filter(|o| o.key.starts_with("option.demand_")) {
+                let to = d.find_country(o.params["country"].as_str().unwrap()).unwrap();
+                let f = menace::Field::new(&e.world, &d);
+                let s = demands::stake(&e.world, &d, &f, a, to, o.params["demand"].as_str().unwrap(), &o.params);
+                assert!(!s.is_empty(), "{m} {:?}", o.params);
+                assert!(demands::why(&s).iter().all(|w| d.has_text(&w.0)) && d.has_text(&o.key), "{:?}", o.key);
+                seen += 1;
+            }
+        }
+        e.step_month(&[]);
+    }
+    let russia = id("RUS");
+    let far: Vec<CountryId> = ["MLT", "IRL", "CHE", "AUT"].map(id).to_vec();
+    assert!(!e.world.diplomacy.threats.iter().any(|t| t.from == russia && far.contains(&t.to)));
+    println!("{seen} demands were considered, {} sent", e.world.diplomacy.threats.len());
+}
+
+#[test]
+fn a_war_won_over_a_demand_brings_what_was_demanded() {
+    let run = |terms: &str| {
+        let mut e = engine(8);
+        months(&mut e, 1);
+        let c = e.world.country_mut(id("IRN"));
+        c.forces.arsenal.material = 0.6;
+        ni_military::nuclear::publish(c);
+        e.world.orgs.safeguards[id("IRN").i()].access = ni_core::model::orgs::Entry::Barred;
+        e.execute(act("USA", "nations.demand", json!({"country": "IRN", "demand": "end_atom", "means": "war", "months": 3}))).unwrap();
+        let t = e.world.diplomacy.threats.last().unwrap().id;
+        e.execute(act("USA", "nations.follow_through", json!({"threat": t, "act": true}))).unwrap();
+        let i = e.world.wars.iter().position(|x| x.until.is_none() && x.attackers[0] == id("USA") && x.defenders[0] == id("IRN")).expect("a war");
+        assert_eq!(e.world.wars[i].ask.as_ref().expect("the demand is kept").demand, "end_atom");
+        ni_nations::war::settle(&mut e.world, i, terms, id("USA"), 0.0);
+        e
+    };
+    let (kept, met) = (run("white"), run("demand"));
+    let left = |e: &Engine| e.world.country(id("IRN")).forces.arsenal.material;
+    assert!(left(&kept) > 0.5 && left(&met) == 0.0, "{} {}", left(&kept), left(&met));
+    let news = met.world.events.iter().find(|x| x.key == "war_demand_met").expect("news of the peace");
+    for l in ["pl", "en"] { for part in ["title", "body"] { let t = met.world.render(&data(), l, &format!("event.war_demand_met.{part}"), &news.args); assert!(!t.contains('{') && !t.contains('#'), "{t}"); } }
+    assert!(kept.world.events.iter().all(|x| x.key != "war_demand_met"));
+}
+
+#[test]
+fn a_war_out_of_a_threat_costs_as_much_as_a_war_declared() {
+    let mut e = engine(8);
+    months(&mut e, 1);
+    let price = |e: &Engine, action: &str, p: Value| e.preview(&act("USA", action, p)).expect("a preview").cost.capital;
+    let war = price(&e, "nations.war", json!({"country": "VEN", "goal": "punish"}));
+    e.execute(act("USA", "nations.demand", json!({"country": "VEN", "demand": "yield_dispute", "means": "war", "months": 3}))).unwrap();
+    let t = e.world.diplomacy.threats.last().unwrap().id;
+    let threat = price(&e, "nations.follow_through", json!({"threat": t, "act": true}));
+    assert!(war > 20.0 && (threat - war).abs() < 1e-9, "{war} {threat}");
+    let mood = |e: &Engine| e.world.country_ids().filter(|x| *x != id("USA") && *x != id("VEN")).map(|x| e.world.diplomacy.score(id("USA"), x)).sum::<f64>();
+    let before = mood(&e);
+    e.execute(act("USA", "nations.follow_through", json!({"threat": t, "act": true}))).unwrap();
+    assert!(mood(&e) < before - 1.0, "other states judge the war: {before} {}", mood(&e));
+}
+
+#[test]
+fn a_dispute_ends_when_the_other_side_gives_way() {
+    let mut e = engine(8);
+    months(&mut e, 1);
+    let open = |e: &Engine, x: &str| ni_nations::demands::dispute(&e.world, id("CHN"), id(x));
+    assert!(open(&e, "PHL") > 0.0 && open(&e, "BRA") == 0.0);
+    assert!(e.execute(act("CHN", "nations.demand", json!({"country": "BRA", "demand": "yield_dispute", "means": "sanctions", "months": 3}))).is_err());
+    e.execute(act("CHN", "nations.demand", json!({"country": "PHL", "demand": "yield_dispute", "means": "sanctions", "months": 3}))).unwrap();
+    let i = e.world.diplomacy.threats.len() - 1;
+    ni_nations::diplomacy::comply(&mut e.world, i);
+    assert_eq!(open(&e, "PHL"), 0.0);
+    assert!(open(&e, "JPN") > 0.0, "the other disputes stay");
+}

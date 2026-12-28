@@ -15,10 +15,6 @@ pub fn card(w: &World, _ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
             card
         }
         "trade_share" => { let o = other()?; Card::of(trade_share(w, me, o)).fact("#concept.relation_with", w.diplomacy.score(me, o), "points", &format!("relation_with/{}", o.0)) }
-        "threat_from" => {
-            let o = other()?;
-            Card::of(w.diplomacy.threat(me, o)).fact("#card.army_ratio", known_strength(w, me, o) / strength(c).max(1e-6), "percent0", "").fact("#card.threat_credibility", w.diplomacy.resolve[o.i()], "percent0", "").fact("#card.intel_quality", intel(w, me, o), "percent0", "")
-        }
         "transit_value" => { let h = haul(); Card::of(h.value * year).fact("#concept.transit_usual", h.norm * year, "money", "transit_usual").fact("#concept.transit_weight", h.kt, "number", "transit_weight") }
         "transit_usual" => Card::of(haul().norm * year),
         "transit_weight" => Card::of(haul().kt),
