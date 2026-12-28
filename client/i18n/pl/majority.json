@@ -3,6 +3,8 @@
  "ui.inbox.room.coalition": "Zobacz większość",
  "ui.majority.accord": "Pozyskaj",
  "ui.majority.back": "Znowu kieruj państwem",
+ "ui.majority.backing": "Popiera rząd z zewnątrz. Obietnice otwarte: {open}, dotrzymane: {kept}, złamane: {broken}.",
+ "ui.majority.backing_ends": "Zaraz wycofa poparcie. Obietnice otwarte: {open}, dotrzymane: {kept}, złamane: {broken}.",
  "ui.majority.bench": "Jesteś w opozycji. Rządzą inni.",
  "ui.majority.count": "Gdyby parlament głosował dziś nad rządem",
  "ui.majority.forecast": "Przeciw: {against}. Za: {support}. Wstrzymuje się: {away}. Do obalenia potrzeba: {needed}.",

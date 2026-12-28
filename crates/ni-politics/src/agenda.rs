@@ -270,14 +270,14 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
             (barred, own) = own.into_iter().partition(|i| i.ops.iter().any(|o| p.cabinet.shut(&handle(data, o), date)));
             own = choice(own, most, 1);
             own.extend(barred.into_iter().take(1));
-            for g in p.pledges.iter().filter(|x| x.kept.is_none() && x.to.is_none_or(|i| p.governing(i) || p.tenure.accords.contains_key(&i))) {
+            for g in p.pledges.iter().filter(|x| x.kept.is_none() && x.to.is_none_or(|i| p.governing(i) || p.tenure.accords.contains_key(&i) || p.tenure.backers.contains_key(&i))) {
                 if let PledgeKind::Law { ops } = &g.what {
                     if x.office.is_some_and(|o| desk(data, ops) != o) { continue; }
                     let id = match ops.first() { Some(LawOp::SetPolicy { policy, .. }) => match data.find_policy(policy) { Some(p) => p, None => continue }, _ => PolicyId(u16::MAX) };
                     if discussed(co, data, ops, date) || own.len() > 5 || ops.iter().all(|o| parliament::in_force(co, data, o)) { continue; }
                     let ideology = parliament::ideology(w, data, c, ops, &x.views, x.party);
                     let late = 1.0 - (g.due.months_since(date).max(0) as f64 / 48.0).min(1.0);
-                    let hold = g.to.filter(|i| p.governing(*i) && p.coalition_seats().saturating_sub(p.parties[*i as usize].seats) < government::majority(p)).map_or(0.0, |_| 0.35);
+                    let hold = g.to.filter(|i| p.governing(*i) && p.coalition_seats().saturating_sub(p.parties[*i as usize].seats) < government::majority(p)).or(g.to.filter(|i| p.tenure.backers.contains_key(i))).map_or(0.0, |_| 0.35);
                     own.insert(0, Idea { ops: ops.clone(), score: 1.0, issue: Some("pledge".into()), weight: 0.2 + 0.4 * late + hold, ideology, policy: id });
                 }
             }
@@ -336,8 +336,8 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
         if p.coalition_seats() < government::majority(p) {
             let ally = (0..p.parties.len()).filter(|i| { let q = &p.parties[*i]; !p.governing(*i as u8) && q.seats > 0 && !q.outcast && !q.banned }).max_by(|a, b| join_will(w, data, c, *a as u8).total_cmp(&join_will(w, data, c, *b as u8)).then(b.cmp(a)));
             let k = &crate::tenure::book(data).w;
-            let need = if p.tenure.refused > 0 || crate::tenure::peril(w, data, c) { 1.0 } else { k.calm };
-            if let Some(i) = ally.filter(|i| join_will(w, data, c, *i as u8) > 0.0) { out.push(cand("politics.coalition", json!({"party": EntityRef::Party(c, i as u8), "join": true}), &[("stability", 0.5 * need), ("survival", 0.4 * need), ("ideology", -0.15), ("power", -k.share_out)], "why.ai.majority", args! {"party" => EntityRef::Party(c, i as u8)})); }
+            let need = if p.tenure.refused > 0 || crate::tenure::peril(w, data, c) { 1.0 } else if p.tenure.backers.values().any(|b| b.notice.is_none()) { 0.0 } else { k.calm };
+            if let Some(i) = ally.filter(|i| need > 0.0 && join_will(w, data, c, *i as u8) > 0.0) { out.push(cand("politics.coalition", json!({"party": EntityRef::Party(c, i as u8), "join": true}), &[("stability", 0.5 * need), ("survival", 0.4 * need), ("ideology", -0.15), ("power", -k.share_out)], "why.ai.majority", args! {"party" => EntityRef::Party(c, i as u8)})); }
         }
     }
     if !p.regime.democratic() && p.revolt > 0.6 && p.emergency.is_none() { out.push(cand("politics.emergency", json!({"months": 6}), &[("survival", 0.6), ("prestige", -0.2)], "why.ai.revolt", args! {})); }
