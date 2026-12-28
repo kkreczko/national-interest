@@ -219,6 +219,11 @@ Every number that is a choice in the prisons, read by `prison_rules` in `ni-core
 
 `people_rules.json`: every number of deaths, births and migration, with its mark under `sources`. `tools/fit_people.py <directory of raw files>` prints the fitted ones again: `pace` and `spread` (deaths, 1990 to 2019), `wish` (births, 1985 to 2010; from 2000 to 2023 it then misses by 0.44 of a child, against 1.16 if nothing changed), `planned_pace`, `girls`, `later`. `kin_own`, `kin_crowd` and `kin_bound` were chosen among 36 variants against the net migration after the starts of 2000, 2008 and 2014.
 
+### `towns.json`, `towns_rules.json`
+`towns.json` is written by `tools/build_towns.py <directory of raw files>`. `starts.<year>.<state>` = [share of people in towns, yearly change of its logit over the five years before, share of townspeople in slums]. The share follows the national definitions of World Urbanization Prospects 2025: in 2000 the rural share so defined goes with the share of people working on the land in 186 states with a correlation of 0.81, while the uniform definition of the same edition gives 0.43. It replaces `ind.urban` of every start, and `TownBook::spread` shifts `urban` of the regions (which `tools/build_regions.py` writes for 2027 only) by one step in logits, the same for all regions of a state, until they add up to the state's share of that year; no region falls below the part of its largest city.
+
+`towns_rules.json`: every number of the moves and the slums with its mark. `tools/fit_towns.py <directory of raw files>` prints the fitted ones: the pace of towns (fitted on 1975 to 2000; from 2000 to 2023 it misses by 5.8 points, against 10.2 if nothing changed) and the fall of slums, which growth of income explains only by 4%.
+
 `crates/ni-society/examples/people_alone.rs` runs the population without the rest of the game, with incomes given in a file, and writes a line for every state and year; it tells an error of the population from an error of the economy.
 
 ### `generations.json`
