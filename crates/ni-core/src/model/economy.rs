@@ -464,6 +464,10 @@ pub struct EconX {
     #[serde(default)]
     pub owing: DebtBook,
     #[serde(default)]
+    pub fleet: Motors,
+    #[serde(default)]
+    pub burn: [f64; 6],
+    #[serde(default)]
     pub ground: Vec<f64>,
     #[serde(default)]
     pub legacy: Vec<f64>,
@@ -601,6 +605,26 @@ pub struct Trade {
     pub wear: Vec<u8>,
     #[serde(default)]
     pub gwh_per_unit: f64,
+    #[serde(default)]
+    pub fuels: Fuels,
+}
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Fuels {
+    pub known: bool, pub gwh: [f64; 4], pub mt: [f64; 4], pub feed: [f64; 2], pub cement: f64, pub flare: f64,
+    pub pack: f64, pub pack0: f64, pub cells: f64, pub cells0: f64, pub portable: f64, pub edge0: f64, pub share: f64, pub share0: f64,
+    pub order: f64, pub pull: f64,
+}
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Motors {
+    pub known: bool, pub money: f64,
+    pub cars: [f64; 2], pub cars0: [f64; 2], pub sold: [f64; 2], pub share: f64, pub goal: f64, pub bonus: f64, pub worth: [f64; 4], pub thirst: f64,
+    pub lorry: [f64; 3], pub lorry0: f64,
+    pub heat: [f64; 3], pub heat0: [f64; 3], pub warm: [f64; 3], pub flame: [f64; 4],
+    pub base: [f64; 3], pub cost0: [f64; 4], pub cost: [f64; 4],
+    pub swap: [f64; 3], pub feed: [f64; 2], pub cells: f64, pub paid: [f64; 2], pub load: f64,
+    pub frugal: f64, pub school: f64,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Cargo { General, Liquid, PipeGas, Lng, Power }

@@ -42,6 +42,11 @@ static func show(v: float, unit: String, money: Dictionary, sign := false) -> St
 		"life": return Kit.t("cards.years", {"n": Kit.signed(v, false)})
 		"twh": out = I18n.num(v, 0 if absf(v) >= 10.0 else 1) + " TWh"
 		"twh1": out = I18n.num(v, 1) + " TWh"
+		"megatonnes": out = I18n.num(v, 0 if absf(v) >= 10.0 else 1) + " Mt"
+		"gigatonnes": out = I18n.num(v, 1) + " Gt"
+		"degrees": out = I18n.num(v, 2) + " °C"
+		"tonnes": out = I18n.num(v, 1) + " t"
+		"dollars": out = I18n.num(v, 0) + " USD"
 		"coin": out = I18n.num(v, 2) + " USD"
 		_: out = I18n.num(v, 1)
 	return "+" + out if sign and v > 0 else out

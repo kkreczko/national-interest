@@ -1,0 +1,14 @@
+{
+ "ui.energy.emissions": "Dwutlenek węgla",
+ "ui.energy.ours": "kraj, rocznie",
+ "ui.energy.person": "na osobę",
+ "ui.energy.world": "świat, rocznie",
+ "ui.energy.warming": "ocieplenie od 1850-1900",
+ "ui.energy.machines": "Samochody i ogrzewanie",
+ "ui.energy.cars": "samochody na 1000 osób",
+ "ui.energy.electric_new": "elektryczne wśród nowych",
+ "ui.energy.electric": "elektryczne wśród wszystkich",
+ "ui.energy.lorries": "ciężarówki elektryczne",
+ "ui.energy.pumps": "domy z pompą ciepła",
+ "ui.energy.coal": "domy ogrzewane węglem"
+}
