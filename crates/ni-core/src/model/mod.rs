@@ -1,5 +1,6 @@
 pub mod borders;
 mod bureaus;
+mod upkeep;
 pub mod climate;
 pub mod committee;
 pub mod conflict;
@@ -41,6 +42,7 @@ pub mod vitals;
 pub mod territory;
 pub use borders::*;
 pub use bureaus::*;
+pub use upkeep::*;
 pub use climate::Climate;
 pub use committee::*;
 pub use conflict::*;

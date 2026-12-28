@@ -703,6 +703,7 @@ fn complete(st: &Stat, d: &GameData, w: &mut World, n: usize) -> bool {
     let r = slot as usize;
     let people = c.regions[r].pop.total().max(1.0);
     let y = c.econ.m.gdp / c.econ.m.fx;
+    if let Some(k) = match j.kind { ProjectKind::Road => Some(ROADS), ProjectKind::Rail | ProjectKind::Port => Some(RAIL), ProjectKind::PowerLine => Some(GRID), ProjectKind::Hospital | ProjectKind::University => Some(BUILDINGS), _ => None } { crate::upkeep::ends(st, c, r, k, j.spent); }
     match j.kind {
         ProjectKind::Road | ProjectKind::Rail => { let k = j.size / 30.0 / (area / 20000.0).sqrt().clamp(0.7, 4.0); let targets: Vec<usize> = std::iter::once(r).chain(j.to.and_then(|t| c.regions.iter().position(|x| x.id.0 == t))).collect(); for t in targets { let e = &mut c.regions[t].econ; e.transport = (e.transport + 0.09 * k.min(3.0)).min(2.0); } }
         ProjectKind::Port => { let e = &mut c.regions[r].econ; e.transport = (e.transport + 0.05).min(2.0); }
