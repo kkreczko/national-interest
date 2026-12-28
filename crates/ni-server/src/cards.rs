@@ -32,6 +32,7 @@ impl Desk<'_> {
         if let Some(kind) = pattern.strip_prefix("entity:") { return format!("{kind}:{item}").parse().ok().filter(|e| exists(self.w(), *e)).map(|e| self.w().name(self.d(), e, self.lang)); }
         let w = self.w();
         match pattern {
+            "plain" => return Some(item.to_string()).filter(|s| !s.is_empty()),
             "ref" => return item.parse().ok().filter(|e| exists(w, *e)).map(|e| w.name(self.d(), e, self.lang)),
             "coin" => return w.crypto.iter().find(|c| c.code == item).map(|c| c.name.clone()),
             "project" => return w.network.projects.get(item.parse::<usize>().ok()?).map(|p| self.t(&format!("project.{}", ni_economy::act::kind_id(p.kind)))),

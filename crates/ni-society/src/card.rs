@@ -65,6 +65,9 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         }
         "suicides" => Card::of(per(b.suicides)).fact("#card.deaths_year", b.suicides, "people", "").fact("#concept.unemployment", c.econ.m.unemployment, "percent", "unemployment").fact("#card.long_jobless", b.long, "percent", ""),
         "hunger" => Card::of(b.lacking).fact("#card.hungry_start", b.lacking0, "percent", "").fact("#card.kcal", b.eaten, "number", "").fact("#card.kcal_start", b.fact("kcal"), "number", "").fact("#card.starved", b.starved, "people", ""),
+        "food_eaten" => Card::of(b.eaten).fact("#card.kcal_start", b.fact("kcal"), "number", "").fact("#concept.food_aid", b.relief * b.fact("kcal"), "number", "food_aid").fact("#concept.hunger", b.lacking, "percent", "hunger"),
+        "food_aid" => Card::of(b.relief * b.fact("kcal")).fact("#concept.food_eaten", b.eaten, "number", "food_eaten"),
+        "starved" => Card::of(b.starved).fact("#concept.hunger", b.lacking, "percent", "hunger"),
         "medics" => Card::of(b.medics - 1.0).fact("#card.trainees", b.trainees - 1.0, "signed", "").fact("#card.need", b.need - 1.0, "signed", ""),
         "unfit" => Card::of(b.unfit).fact("#card.sick_days", b.sick, "percent", "").fact("#card.recruits", body::fitness(c) - 1.0, "signed", ""),
         "health_tool.*" => { let i = at(ask.item, &CARE)?; Card::of(b.tools[i]).fact("#card.level_start", b.tools0[i], "percent0", "").fact("#card.tool_cost", body::cost(i) * b.tools[i], "rate", "") }

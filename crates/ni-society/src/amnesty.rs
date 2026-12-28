@@ -124,6 +124,7 @@ pub fn card(w: &World, d: &GameData, ask: &CardAsk) -> Option<Card> {
         "court_backlog" => Card::of(x.backlog()).fact("#card.backlog_start", x.at("backlog"), "months", ""),
         "remand_wait" => Card::of(x.stay).fact("#card.wait_start", x.at("stay"), "months", "").fact("#card.held_waiting", x.remand() * heads, "people", ""),
         "reoffending" => Card::of(returning(c, r)).fact("#card.released", x.loose * heads, "people", "").fact("#card.back_year", x.back * heads * 12.0, "people", "").fact("#concept.unemployment", c.econ.m.unemployment, "percent", "unemployment"),
+        "prison_cause" => { let k = HELD.iter().position(|h| *h == ask.item)?; let v = Card::of(x.cause(k) * heads); let v = match x.term.get(k) { Some(t) if *t > 0.0 => v.fact("#concept.prison_term", *t, "months", "prison_term"), _ => v }; v.fact("#card.remand", x.stay, "months", "prison_term") }
         _ => return None,
     })
 }
