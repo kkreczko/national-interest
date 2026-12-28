@@ -85,7 +85,7 @@ pub fn cover(st: &Stat, c: &Country) -> f64 {
 }
 pub fn settle(st: &Stat, c: &mut Country) {
     let t = &st.programmes.settle;
-    let come = c.society.migration.max(0.0) / 12.0;
+    let come = (c.society.folk.kin.iter().map(|k| k.came).sum::<f64>() + c.society.refuge.came_y) / 12.0;
     if !c.econ.x.settled { c.econ.x.settled = true; c.econ.x.newcomers = come * t.months; c.econ.x.newcomers = come * t.months / (1.0 + t.boost * cover(st, c)); c.econ.x.newcomers0 = c.econ.x.newcomers; return; }
     let speed = (1.0 + t.boost * cover(st, c)) / t.months;
     c.econ.x.newcomers += come - c.econ.x.newcomers * speed;
