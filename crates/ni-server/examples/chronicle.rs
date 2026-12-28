@@ -8,7 +8,13 @@ fn list(v: &[f64]) -> Value { Value::Array(v.iter().map(|x| round(*x)).collect()
 fn aged(c: &Country, lo: usize, hi: usize) -> f64 { c.regions.iter().map(|r| r.pop.aged(lo, hi)).sum::<f64>() }
 fn staff(c: &Country) -> Vec<f64> { let mut v = vec![0.0; c.econ.x.output.len()]; for p in &c.econ.plants { if let Some(x) = v.get_mut(p.industry.i()) { *x += p.workers; } } v }
 fn power(c: &Country, d: &GameData) -> Vec<f64> { ["power_coal", "power_gas", "power_nuclear", "power_renewable"].iter().map(|k| d.find_industry(k).map_or(0.0, |i| c.econ.plants.iter().filter(|p| p.industry == i).map(|p| p.capacity * p.utilization).sum())).collect() }
-fn state(w: &World, d: &GameData, c: &Country, mean: &[f64; 9]) -> Value {
+fn table(w: &World, c: &Country) -> [f64; 4] {
+    let (mut rain, mut heat, mut all) = (0.0, 0.0, 1e-9);
+    for r in &c.regions { let (e, n) = (w.climate.effect(r.id), r.groups[GroupKind::Farmers.i()].size); rain += n * f64::from(e.crops); heat += n * f64::from(e.grain); all += n; }
+    let b = &c.society.ills.body;
+    [rain / all, heat / all, b.eaten / b.fact("kcal").max(1e-9), b.lacking]
+}
+fn state(w: &World, d: &GameData, c: &Country, mean: &[f64; 14]) -> Value {
     let (e, m, x, s, p) = (&c.econ, &c.econ.m, &c.econ.x, &c.society, &c.politics);
     let sum = |v: &[f64]| list(v);
     json!({"iso": c.iso3, "full": c.full(), "alive": c.alive(), "pop": round(c.population()), "regions": c.regions.len(), "regime": format!("{:?}", p.regime), "approval": round(p.approval), "stability": round(p.stability), "legitimacy": round(p.legitimacy), "coup_risk": round(p.coup_risk),
@@ -22,7 +28,7 @@ fn state(w: &World, d: &GameData, c: &Country, mean: &[f64; 9]) -> Value {
         "suicides": round(s.ills.body.suicides), "smoke": round(s.ills.body.fact("smoke")),
         "military": round(c.policy(w_policy(w, "spend_military"))), "personnel": round(c.military.personnel), "nukes": c.military.nukes, "price": mean[8], "wars": w.wars.iter().filter(|x| x.until.is_none() && (x.attackers.contains(&c.id) || x.defenders.contains(&c.id))).count(),
         "top": c.regions.iter().map(|r| r.pop.total()).fold(0.0, f64::max) / c.population().max(1e-9),
-        "supply": sum(&e.supply), "made": sum(&x.output), "crew": sum(&staff(c)), "own": sum(&[0, 1].map(|k| c.regions.iter().map(|r| r.econ.own.people[k]).sum())), "worth": round(c.firms.iter().map(|f| f.share_price * f.shares).sum()), "real_rate": round(x.neutral), "vacancies": round(x.vacancies), "distress": round(x.distress), "home": round(c.regions.iter().map(|r| r.econ.home.price * r.pop.total()).sum::<f64>() / c.population().max(1e-9)), "used": [round(x.grip[0]), round(x.grip[1])], "power": sum(&power(c, d)), "burn": sum(&x.burn), "infeed": sum(&d.industries.iter().enumerate().filter(|(_, i)| i.id.starts_with("power_")).map(|(i, _)| x.infeed[i]).collect::<Vec<_>>()), "dark": round(1.0 - x.fill[d.good("electricity").i()]), "fleet": sum(&[x.fleet.cars[0], x.fleet.cars[1], x.fleet.sold[0], x.fleet.sold[1], x.fleet.goal, x.fleet.worth[0], x.fleet.worth[1], x.fleet.worth[3], x.fleet.lorry[0], x.fleet.lorry[1], x.fleet.lorry[2], x.fleet.heat[0], x.fleet.heat[1], x.fleet.heat[2], x.fleet.warm[0], x.fleet.warm[1], x.fleet.thirst, x.fleet.load, x.fleet.swap[0], x.fleet.swap[1], x.fleet.swap[2]]), "tech": c.tech.level.values().map(|v| round(*v)).collect::<Vec<_>>()})
+        "supply": sum(&e.supply), "made": sum(&x.output), "crew": sum(&staff(c)), "own": sum(&[0, 1].map(|k| c.regions.iter().map(|r| r.econ.own.people[k]).sum())), "worth": round(c.firms.iter().map(|f| f.share_price * f.shares).sum()), "real_rate": round(x.neutral), "vacancies": round(x.vacancies), "distress": round(x.distress), "home": round(c.regions.iter().map(|r| r.econ.home.price * r.pop.total()).sum::<f64>() / c.population().max(1e-9)), "used": [round(x.grip[0]), round(x.grip[1])], "power": sum(&power(c, d)), "burn": sum(&x.burn), "infeed": sum(&d.industries.iter().enumerate().filter(|(_, i)| i.id.starts_with("power_")).map(|(i, _)| x.infeed[i]).collect::<Vec<_>>()), "dark": round(mean[11]), "table": sum(&[mean[9], mean[10], mean[12], mean[13]]), "fleet": sum(&[x.fleet.cars[0], x.fleet.cars[1], x.fleet.sold[0], x.fleet.sold[1], x.fleet.goal, x.fleet.worth[0], x.fleet.worth[1], x.fleet.worth[3], x.fleet.lorry[0], x.fleet.lorry[1], x.fleet.lorry[2], x.fleet.heat[0], x.fleet.heat[1], x.fleet.heat[2], x.fleet.warm[0], x.fleet.warm[1], x.fleet.thirst, x.fleet.load, x.fleet.swap[0], x.fleet.swap[1], x.fleet.swap[2]]), "tech": c.tech.level.values().map(|v| round(*v)).collect::<Vec<_>>()})
 }
 thread_local! { static POLICY: std::cell::RefCell<std::collections::BTreeMap<String, PolicyId>> = Default::default(); }
 fn w_policy(_: &World, k: &str) -> PolicyId { POLICY.with(|p| p.borrow()[k]) }
@@ -34,12 +40,13 @@ fn main() {
     let data = Arc::new(GameData::load_start(&GameData::locate(), start).expect("data"));
     POLICY.with(|p| { p.borrow_mut().insert("spend_military".into(), data.policy("spend_military")); });
     let mut e = ni_server::new_engine(data.clone(), seed, "en");
-    let still = |w: &World| w.countries.iter().map(|c| { let m = &c.econ.m; let f = m.fx.max(1e-12); [m.gdp / f, m.gdp_real, m.unemployment, m.policy_rate, m.bond_yield, m.fx, m.exports / f, m.imports / f, 0.0] }).collect::<Vec<_>>();
+    let lit = data.good("electricity").i();
+    let still = |w: &World| w.countries.iter().map(|c| { let m = &c.econ.m; let f = m.fx.max(1e-12); let q = table(w, c); [m.gdp / f, m.gdp_real, m.unemployment, m.policy_rate, m.bond_yield, m.fx, m.exports / f, m.imports / f, 0.0, q[0], q[1], 1.0 - c.econ.x.fill[lit], q[2], q[3]] }).collect::<Vec<_>>();
     writeln!(out, "{}", json!({"kind": "head", "seed": seed, "start": start, "goods": data.goods.iter().map(|g| g.id.clone()).collect::<Vec<_>>(), "industries": data.industries.iter().map(|g| g.id.clone()).collect::<Vec<_>>(), "states": e.world.countries.iter().map(|c| c.iso3.clone()).collect::<Vec<_>>()})).unwrap();
     let zero = still(&e.world);
     for (c, m) in e.world.countries.iter().zip(&zero) { writeln!(out, "{}", json!({"kind": "state", "year": start - 1, "v": state(&e.world, &data, c, m)})).unwrap(); }
     for y in 0..years {
-        let mut sum = vec![[0.0; 9]; e.world.countries.len()];
+        let mut sum = vec![[0.0; 14]; e.world.countries.len()];
         for _ in 0..12 {
             let seen = e.world.events.len();
             e.step_month(&[]);
