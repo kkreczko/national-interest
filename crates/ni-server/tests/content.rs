@@ -109,6 +109,17 @@ fn a_law_read_without_a_model_changes_nothing_it_does_not_name() {
 }
 
 #[test]
+fn an_exception_that_is_not_understood_stops_the_order_it_belongs_to() {
+    let e = ni_server::new_engine(data(), 7, "en");
+    let read = |text: &str| reader::by_rules(&e, find("USA"), "en", text, None).unwrap();
+    let zeroed = |r: &Value| r["ops"].as_array().unwrap().iter().filter_map(|o| o["policy"].as_str().map(String::from)).collect::<Vec<_>>();
+    let known = read("Abolish every benefit except child benefit");
+    assert!(!zeroed(&known).is_empty() && !zeroed(&known).contains(&"child_benefit".into()), "{known}");
+    let unknown = read("Abolish every benefit except the one my cousin gets");
+    assert_eq!((unknown["ops"].as_array().unwrap().len(), unknown["unsupported"].as_array().unwrap().len()), (0, 1), "{unknown}");
+}
+
+#[test]
 fn a_law_is_still_read_when_the_model_fails_or_is_off() {
     let c = find("POL");
     let off = game("off", "POL", "pl", None).translate_law(c, "Obniżcie VAT do 15%").unwrap();
