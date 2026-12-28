@@ -85,6 +85,10 @@ impl Bench {
         }
     }
     fn verdict(&self, text: &str, want: &str) -> (bool, String) {
+        let all: Vec<(bool, String)> = want.split(" || ").map(|w| self.judge(text, w)).collect();
+        all.iter().find(|x| x.0).or(all.first()).cloned().unwrap()
+    }
+    fn judge(&self, text: &str, want: &str) -> (bool, String) {
         let p = ni_politics::heard(&self.engine.world, &self.data, self.at, text);
         let ops: Vec<Value> = p.laws.iter().map(|o| serde_json::to_value(o).unwrap()).chain(p.deeds.iter().map(|d| json!({"action": d.action, "params": d.params}))).collect();
         let parts: Vec<&str> = want.split("; ").collect();
@@ -113,5 +117,23 @@ fn laws_in_plain_words_mean_what_they_say() {
     for (set, least) in [("main", 0.99), ("held", 0.98), ("fresh", 0.95)] {
         let n = score[&(set.to_string(), "all".to_string())];
         for i in 1..3 { assert!(n[i] as f64 >= least * n[0] as f64, "{set}: {} of {} read as meant", n[i], n[0]); }
+    }
+}
+
+#[test]
+fn laws_of_another_hand_are_read_or_refused() {
+    let path = std::env::var("ONCE").unwrap_or("tests/once.json".into());
+    let Ok(text) = std::fs::read(&path) else { return };
+    let b = Bench::new();
+    let laws: Vec<[String; 4]> = serde_json::from_slice(&text).unwrap();
+    for lang in ["pl", "en"] {
+        let mine: Vec<&[String; 4]> = laws.iter().filter(|l| l[0] == lang).collect();
+        let mut right = 0;
+        for [_, field, law, want] in mine.iter().copied() {
+            let (ok, read) = b.verdict(law, want);
+            right += ok as usize;
+            if !ok { println!("{field} [{lang}] {law}\n      want {want}\n      read {read}"); }
+        }
+        println!("once {lang} {right} of {}", mine.len());
     }
 }

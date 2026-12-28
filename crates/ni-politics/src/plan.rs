@@ -155,7 +155,43 @@ pub fn read(ear: &Ear, text: &str) -> Point {
     if weight(&second) < weight(&first) { second } else { first }
 }
 pub fn heard(w: &World, data: &GameData, c: CountryId, text: &str) -> Point { read(&Ear::new(w, data, c), text) }
+fn post(ear: &Ear, cl: &Clause) -> Option<Office> { ear.k.orders.posts.iter().map(|x| (speech::grade(&cl.ws, &x.1), x)).filter(|x| x.0 > 0).fold(None, |a: Option<(usize, &(String, String))>, b| if a.is_none_or(|a| b.0 > a.0) { Some(b) } else { a }).and_then(|x| Office::parse(&x.1.0)) }
+fn orders(ear: &Ear, text: &str) -> (Vec<Deed>, String) {
+    let o = &ear.k.orders;
+    let (mut found, mut rest): (Vec<Deed>, Vec<String>) = (vec![], vec![]);
+    let mut dismissing = false;
+    let english = ear.w.settings.lang != "pl" || text.contains(" and ") || text.contains(" the ");
+    for part in speech::pieces(text) {
+        let mut kept: Vec<String> = vec![];
+        let chiefs = ear.clause(&part).is(&o.chief);
+        for b in speech::conjuncts(&part, &ear.k.signs.ordinal) {
+            let cl = ear.clause(&b);
+            let calm = b.trim_end().ends_with('?') || cl.ws.iter().take(3).any(|w| speech::touched(w, &ear.k.keeps));
+            let who = post(ear, &cl);
+            let gone = !calm && cl.is(&o.dismiss) && chiefs && who.is_some();
+            let more = dismissing && who.is_some() && cl.ws.len() <= 4 && ear.verb(&b).is_empty();
+            dismissing = gone || more;
+            let deed = if dismissing { who.map(|x| ("politics.dismiss", json!({"office": x.id()}))) }
+                else if calm { None }
+                else if cl.is(&o.snap) { Some(("politics.early_election", json!({}))) }
+                else if cl.is(&o.trust) { Some(("politics.confidence_vote", json!({}))) }
+                else if cl.is(&o.crisis) { let months = cl.nums.iter().find(|x| x.months() && !x.under).map_or(ear.k.doses.emergency, |x| x.value.clamp(1.0, 12.0)); Some(("politics.emergency", json!({"months": if cl.is(&ear.k.signs.remove) || cl.is(&ear.k.signs.lift) { 0.0 } else { months }}))) }
+                else { None };
+            match deed { Some((action, params)) => found.push(Deed { action, params, refused: false }), None => kept.push(b) }
+        }
+        if !kept.is_empty() { rest.push(kept.join(if english { " and " } else { " i " })); }
+    }
+    let rest = if found.is_empty() { text.to_string() } else { rest.join("; ") };
+    (found, rest)
+}
 fn attempt(ear: &Ear, text: &str) -> Point {
+    let (found, rest) = orders(ear, text);
+    if found.is_empty() { return laws_and_deeds(ear, text); }
+    let mut p = if rest.is_empty() { Point { text: String::new(), laws: vec![], deeds: vec![], lost: vec![], unread: vec![] } } else { laws_and_deeds(ear, &rest) };
+    p.deeds.extend(found);
+    Point { text: text.into(), ..p }
+}
+fn laws_and_deeds(ear: &Ear, text: &str) -> Point {
     let deeds = deeds(ear, text, &[]);
     if deeds.is_empty() { let (laws, lost) = speech::hear(ear, text); return Point { text: text.into(), laws, deeds, lost, unread: ear.unread.take() }; }
     let mut laws = vec![];
