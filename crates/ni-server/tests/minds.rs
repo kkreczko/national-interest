@@ -729,6 +729,28 @@ fn the_line_of_a_club_counts_in_the_vote() {
 }
 
 #[test]
+fn the_party_a_player_leads_in_opposition_is_not_asked_for_its_line() {
+    let mut e = world(Some("POL"), &[]);
+    let c = find("POL");
+    minds::adopt(&mut e, &on(Reach::None, &[MindKind::Club])).unwrap();
+    let asked = |e: &Engine| ni_politics::clubs::choosing(&e.world, &e.ctx(), c, e.world.date);
+    let mut n = 0;
+    while !asked(&e).iter().any(|x| !e.world.country(c).politics.governing(x.1)) { e.step_month(&[]); n += 1; assert!(n < 36, "no club of the opposition was asked"); }
+    let all = asked(&e);
+    let (bill, mine) = *all.iter().find(|x| !e.world.country(c).politics.governing(x.1)).unwrap();
+    println!("month {n}: asked {all:?}, the player leads {mine}");
+    assert!(ni_politics::clubs::case(&e.world, &e.ctx(), c, bill, mine).is_some());
+    e.world.country_mut(c).politics.tenure.bench = Some(mine);
+    assert!(e.world.country(c).human() && !e.world.country(c).played());
+    let left = asked(&e);
+    assert!(left.iter().all(|x| x.1 != mine) && all.iter().filter(|x| x.1 != mine).all(|x| left.contains(x)));
+    assert!(ni_politics::clubs::case(&e.world, &e.ctx(), c, bill, mine).is_none());
+    assert!(minds::due(&e, &[]).iter().filter(|s| s.kind == MindKind::Club).all(|s| s.field != format!("{bill}.{mine}")));
+    e.world.country_mut(c).controller = Controller::Algorithm;
+    assert!(asked(&e).iter().any(|x| x.1 == mine));
+}
+
+#[test]
 fn a_lost_vote_is_led_back_to_the_club_that_turned() {
     let (with, against) = (clubs(0, 6), clubs(1, 6));
     let passed = |e: &Engine| e.world.minds.record.iter().filter(|d| d.kind == MindKind::Club).filter_map(|d| { let b = told(&e.world, d).0; e.world.country(d.country).politics.bills.iter().find(|x| x.id == b).filter(|x| x.result.is_some()).map(|x| (d.country, b, x.stage == BillStage::Passed)) }).collect::<BTreeSet<_>>();
