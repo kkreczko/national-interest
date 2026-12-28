@@ -234,7 +234,7 @@ static func shadow(p: PanelBase) -> void:
 		var rows: Array = []
 		for m in x.markets:
 			var id := str(m.id)
-			rows.append({"cells": [MarketPage.cut(MarketPage.good_link(p, m)), MarketPage.figure(p._cash(m.street_value), "street_value/" + id), MarketPage.figure(p._cash(m.exports), "drug_exports/" + id) if m.exports > 0.0 else MarketPage.none(), MarketPage.figure(p._cash(m.imports), "drug_imports/" + id) if m.imports > 0.0 else MarketPage.none()], "by": [str(m.name), float(m.street_value), float(m.exports), float(m.imports)]})
+			rows.append({"cells": [MarketPage.named(MarketPage.good_link(p, m), "%s: %s" % [Kit.t("eco.regime"), Kit.t("eco.regime." + str(m.get("regime", "banned")))], "street_value/" + id), MarketPage.figure(p._cash(m.street_value), "street_value/" + id), MarketPage.figure(p._cash(m.exports), "drug_exports/" + id) if m.exports > 0.0 else MarketPage.none(), MarketPage.figure(p._cash(m.imports), "drug_imports/" + id) if m.imports > 0.0 else MarketPage.none()], "by": [str(m.name), float(m.street_value), float(m.exports), float(m.imports)]})
 		p.add(Ledger.of([{"name": Kit.t("eco.good")}, {"name": Kit.t("eco.street"), "wide": 112.0, "figure": true, "topic": "street_value"}, {"name": Kit.t("eco.exports"), "wide": 104.0, "figure": true, "topic": "drug_exports"}, {"name": Kit.t("eco.imports"), "wide": 104.0, "figure": true, "topic": "drug_imports"}], rows, 1))
 
 static func crypto(p: PanelBase) -> void:

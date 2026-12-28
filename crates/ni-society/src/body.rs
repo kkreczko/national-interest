@@ -110,7 +110,7 @@ fn drivers(c: &Country, d: &GameData, p: &P) -> BTreeMap<String, f64> {
     let work = (p.get(c, "working_week") / 40.0).powf(1.2) * (1.25 - 0.5 * p.get(c, "union_rights"));
     let service = c.institutions.list.get("health").map_or(1.0, |i| if i.base > 0.02 && i.service > 0.0 { (i.service / i.base).max(0.02) } else { 1.0 });
     let funded = if c.econ.x.funding > 0.0 { c.econ.x.funding.min(1.0) } else { 1.0 };
-    [("income", m.gdp_real / people), ("cigarettes", per(c, d, &[("cigarettes", 1.0)])), ("alcohol", per(c, d, &[("alcohol", 1.0)])), ("coal", per(c, d, &[("coal", 1.0)])), ("fuel", per(c, d, &[("motor_fuels", 1.0)])),
+    [("income", m.gdp_real / people), ("cigarettes", per(c, d, &[("cigarettes", 1.0)])), ("alcohol", per(c, d, &[("alcohol", 1.0)])), ("cannabis", per(c, d, &[("cannabis", 1.0)])), ("coal", per(c, d, &[("coal", 1.0)])), ("fuel", per(c, d, &[("motor_fuels", 1.0)])),
         ("money", (p.get(c, "spend_health") * funded + program(c, "health").0).max(0.0005)), ("service", service), ("damage", damage), ("green", p.get(c, "environment_regulation")), ("dry", p.get(c, "alcohol_control")), ("work", work),
         ("prevent", p.get(c, "public_health")), ("tech", c.tech.effect("health").max(0.1)), ("cohesion", c.society.cohesion), ("safety", p.get(c, "unemployment_benefit") + 0.5 * p.get(c, "social_assistance")), ("rest", c.institutions.effect("health") - own_part(c)), ("crime", c.society.crime), ("crowding", crate::towns::crowding(c, ni_core::model::towns::town_rules(d)))]
         .into_iter().map(|(k, v)| (k.to_string(), v)).collect()
@@ -142,9 +142,9 @@ fn expose(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool) {
     let fresh = b.start.is_empty();
     let people = size.iter().sum::<f64>().max(1e-9);
     if fresh { b.start = v.clone(); b.usual = jobless; b.long = 0.75 * jobless * (jobless / (jobless + 0.09)); b.start.insert("long".into(), b.long); }
-    else if (people / b.at("people").max(1e-9)).ln().abs() > 0.04 { for k in ["income", "cigarettes", "alcohol", "coal", "fuel"] { let past = b.at(&format!("past_{k}")); if past > 0.0 && v[k] > 0.0 { let s = b.at(k) * v[k] / past; b.start.insert(k.into(), s); } } }
+    else if (people / b.at("people").max(1e-9)).ln().abs() > 0.04 { for k in ["income", "cigarettes", "alcohol", "cannabis", "coal", "fuel"] { let past = b.at(&format!("past_{k}")); if past > 0.0 && v[k] > 0.0 { let s = b.at(k) * v[k] / past; b.start.insert(k.into(), s); } } }
     b.start.insert("people".into(), people);
-    for k in ["income", "cigarettes", "alcohol", "coal", "fuel"] { b.start.insert(format!("past_{k}"), v[k]); }
+    for k in ["income", "cigarettes", "alcohol", "cannabis", "coal", "fuel"] { b.start.insert(format!("past_{k}"), v[k]); }
     let r = |k: &str| ratio(v[k], b.start.get(k).copied().unwrap_or(0.0));
     let gap = |k: &str| v[k] - b.start.get(k).copied().unwrap_or(v[k]);
     let rich = r("income");
@@ -172,7 +172,8 @@ fn expose(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool) {
     let worn = (b.long - b.at("long")).clamp(-0.1, 0.3);
     let alone = (b.at("cohesion") - v["cohesion"]).clamp(-0.4, 0.6);
     let shield = (1.5 - 1.2 * v["safety"]).clamp(0.5, 1.6);
-    let common = 0.9 * alone + 1.3 * gap("damage").max(0.0) + 0.12 * f64::from(war) + 0.5 * moved + 0.25 * lock + 0.2 * fear - 0.45 * (b.tools[2] - b.tools0[2]) - 0.35 * (1.0 - b.now[5]).clamp(-1.0, 0.6) - mental + 0.9 * b.starved / size.iter().sum::<f64>().max(1e-9) * 100.0;
+    let smoked = trade_rules(d).gloom(ratio(v["cannabis"], b.start.get("cannabis").copied().unwrap_or(0.0)));
+    let common = smoked + 0.9 * alone + 1.3 * gap("damage").max(0.0) + 0.12 * f64::from(war) + 0.5 * moved + 0.25 * lock + 0.2 * fear - 0.45 * (b.tools[2] - b.tools0[2]) - 0.35 * (1.0 - b.now[5]).clamp(-1.0, 0.6) - mental + 0.9 * b.starved / size.iter().sum::<f64>().max(1e-9) * 100.0;
     for k in 0..10 {
         let own = match k { 9 => 2.2 * worn + 0.6 * slump, 8 => 0.3 * slump, 7 => 1.2 * slump + 0.8 * worn, _ => 1.4 * slump + 1.2 * worn } * shield + 0.8 * (-incomes[k]).max(0.0);
         let goal = DOWN * LOW[k] * (common + own).clamp(-0.6, 1.4).exp();
@@ -184,6 +185,7 @@ fn expose(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool) {
     if fresh { b.start.insert("mind".into(), mind); }
     b.now[7] = ratio(mind, b.at("mind"));
     b.start.insert("slump".into(), slump);
+    b.start.insert("cannabis_mind".into(), smoked);
     b.start.insert("worn".into(), worn);
     b.start.insert("shield".into(), shield);
     b.start.insert("crime_now".into(), v["crime"]);

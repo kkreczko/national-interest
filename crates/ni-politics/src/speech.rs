@@ -335,7 +335,11 @@ impl Ear<'_> {
     fn spare(&self, cl: &Clause) -> Guess {
         let k = &self.k.signs;
         if !cl.is(&k.drugs) || !(cl.is(&k.own_use) && (cl.is(&k.possess) || !cl.is("sprzeda|handel|handl|sell|sale|trade")) || cl.is(&k.possess) && (cl.is(&k.allow) || cl.is(&k.unpunished))) { return None; }
-        Some((40, vec![self.fixed("drug_policy", self.co().policy(self.data.policy("drug_policy")) * (1.0 - prison_rules(self.data).possession))]))
+        Some((40, self.spared(cl)))
+    }
+    fn spared(&self, cl: &Clause) -> Vec<LawOp> {
+        let goods: Vec<String> = match self.good(&cl.ws) { Some((_, g)) if DRUGS.contains(&g.as_str()) && !cl.is("narkotyk|drugs$") => vec![g], _ => DRUGS.map(String::from).to_vec() };
+        goods.into_iter().map(|subject| LawOp::Ban { subject, label: String::new(), on: true, penalty: Penalty::Spared, enforcement: 0.5, months: 0 }).collect()
     }
     fn term(&self, cl: &Clause) -> Guess {
         if !cl.is(&self.k.signs.term) { return None; }
@@ -398,7 +402,8 @@ impl Ear<'_> {
         let compared = cl.is("wiecej niz|ponad|powyz|mniej niz|poniz|dluz|krotsz|more than|less than|over$|above|below|longer|under$") && !cl.nums.is_empty();
         if compared && self.matter(&cl.ws, "ban").is_none() && self.matter(&cl.ws, "limit").is_some() { return None; }
         let hard = if cl.is(&k.hardban) || allow { 9 } else { 0 };
-        if cl.is(&k.excused) && (cl.is("narkotyk|drugs$") || self.good(&cl.ws).is_some_and(|g| crate::reform::ILLICIT.contains(&g.1.as_str()))) { return Some((40, vec![self.fixed("drug_policy", self.co().policy(self.data.policy("drug_policy")) * (1.0 - prison_rules(self.data).possession))])); }
+        if cl.is(&k.excused) && (cl.is("narkotyk|drugs$") || self.good(&cl.ws).is_some_and(|g| crate::reform::ILLICIT.contains(&g.1.as_str()))) { return Some((40, self.spared(cl))); }
+        if !cl.is(&k.remove) && cl.is(&k.medical) && let Some((n, g)) = self.good(&cl.ws).filter(|g| DRUGS.contains(&g.1.as_str())) { return Some((n + 25, vec![LawOp::Ban { subject: g, label: String::new(), on: true, penalty: Penalty::Prescribed, enforcement, months: 0 }])); }
         if cl.is("narkotyk|drugs$") && !cl.is("heroin|kokain|cocaine|marihuan|marijuana|cannabis") && !cl.is("kartel|cartel|gang|mafi") { return Some((14, ["opiates", "cocaine", "synthetic_drugs"].map(|g| make(g.into(), String::new())).to_vec())); }
         let trade = if cl.is(&k.hardban) && cl.is(&k.acts) { 0 } else { self.industries(&cl.ws).map_or(0, |x| x.0) };
         match (self.subject(&cl.ws), self.good(&cl.ws)) {
@@ -636,7 +641,7 @@ impl Ear<'_> {
     fn idle(&self, cl: &Clause, ops: &[LawOp]) -> Option<(Vec<String>, f64)> {
         let g = &self.k.signs;
         let about: Vec<String> = ops.iter().map(|o| self.about(o)).collect::<Option<_>>()?;
-        let known: Vec<&str> = [&g.pardon, &g.ban, &g.allow, &g.remove, &g.sell, &g.take, &g.local, &g.charity, &g.free, &g.pocket, &g.insurance, &g.taxes, &g.allwho, &g.poorwho, &g.insured, &g.levy, &g.benefit, &g.limit, &g.lift, &g.duty, &g.up, &g.down, &g.pit, &g.full, &g.own_use, &g.possess, &g.unpunished, &g.voluntary, &g.wage, &g.output, &g.points, &g.yearly, &g.monthly, &g.program, &g.incomes, &g.holds, &g.term, &g.steer, &g.make, &g.rich, &g.poor, &g.paying, &g.hourly, &g.daily, &g.weekly, &self.k.fight, &self.k.narrow, &self.k.above, &self.k.below].into_iter().map(String::as_str).collect();
+        let known: Vec<&str> = [&g.pardon, &g.ban, &g.allow, &g.remove, &g.sell, &g.take, &g.local, &g.charity, &g.free, &g.pocket, &g.insurance, &g.taxes, &g.allwho, &g.poorwho, &g.insured, &g.levy, &g.benefit, &g.limit, &g.lift, &g.duty, &g.up, &g.down, &g.pit, &g.full, &g.own_use, &g.possess, &g.unpunished, &g.medical, &g.voluntary, &g.wage, &g.output, &g.points, &g.yearly, &g.monthly, &g.program, &g.incomes, &g.holds, &g.term, &g.steer, &g.make, &g.rich, &g.poor, &g.paying, &g.hourly, &g.daily, &g.weekly, &self.k.fight, &self.k.narrow, &self.k.above, &self.k.below].into_iter().map(String::as_str).collect();
         let known: Vec<&str> = known.into_iter().chain(cl.is(&g.steer).then_some(g.exempt.as_str())).collect();
         let free: Vec<&String> = cl.ws.iter().filter(|w| w.len() > 2 && !w.chars().any(|c| c.is_ascii_digit()) && !touched(w, &self.k.fill)).collect();
         let left: Vec<String> = free.iter().filter(|w| !known.iter().any(|s| touched(w, s)) && !about.iter().any(|s| touched(w, s)) && !self.k.coins.contains_key(w.as_str()) && self.k.numbers(w).is_empty()).map(|w| w.to_string()).collect();

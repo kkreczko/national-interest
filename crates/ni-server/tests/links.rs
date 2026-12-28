@@ -308,3 +308,33 @@ fn open_borders_are_read_and_bring_immigrants() {
         assert!(rise > 0.0 && rise >= 3.0 * noise, "{at}: net migration rose by {rise}, by {noise} under a placebo");
     }
 }
+
+#[test]
+fn each_substance_stands_under_a_law_of_its_own() {
+    let cannabis = "economy.shadow.markets[cannabis].street_share";
+    let opiates = "economy.shadow.markets[opiates].street_share";
+    let inmates = "society.prisons.causes[drugs].inmates";
+    let cases: [(&str, &[(&str, f64)], &[&str]); 5] = [
+        ("Decriminalise cannabis.", &[(inmates, -1.0)], &[cannabis, opiates]),
+        ("Allow medical cannabis.", &[(cannabis, -1.0), (inmates, -1.0)], &[opiates]),
+        ("Legalise cannabis.", &[(cannabis, -1.0), (inmates, -1.0), ("economy.shadow.organized", -1.0)], &[opiates]),
+        ("Ban alcohol.", &[("society.health.body.alcohol", -1.0), ("economy.shadow.organized", 1.0), (inmates, 1.0), ("core.crime", 1.0)], &[cannabis, opiates]),
+        ("Ban cigarettes.", &[("society.health.body.smoke", -1.0), ("economy.shadow.organized", 1.0), (inmates, 1.0)], &[cannabis, opiates]),
+    ];
+    let states = ["USA", "BRA", "JPN"];
+    let everywhere = |text: &'static str| states.map(|k| (k, text));
+    for seed in [1, 2] {
+        let (base, calm) = (game(seed, &[], 24), game(seed, &everywhere("Declare a new national holiday."), 24));
+        for (text, moves, still) in cases {
+            let with = game(seed, &everywhere(text), 24);
+            for at in states {
+                for (key, sign) in moves {
+                    let (effect, noise) = (change(base[at][*key], with[at][*key]), change(base[at][*key], calm[at][*key]));
+                    println!("seed {seed}, {at}, {text} {key}: {:+.2}%, placebo {:+.2}%", 100.0 * effect, 100.0 * noise);
+                    assert!(effect * sign > 0.003 && effect.abs() > 3.0 * noise.abs(), "{at}: {text} does not move {key}");
+                }
+                for key in still { let (a, b) = (base[at][*key], with[at][*key]); assert!((a - b).abs() < 1e-3, "{at}: {text} moves {key} from {a} to {b}"); }
+            }
+        }
+    }
+}

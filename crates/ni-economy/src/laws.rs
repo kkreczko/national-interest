@@ -74,14 +74,14 @@ pub fn read(st: &Stat, d: &GameData, c: &Country, date: Date) -> Law {
     for m in &c.measures {
         match &m.op {
             LawOp::GoodLegality { good, legal } => if let Some(g) = d.find_good(good).map(|g| g.i()) {
+                if st.illegal[g] || c.measures.iter().any(|x| matches!(&x.op, LawOp::Ban { subject, on: true, .. } if subject == good)) { continue; }
                 law.legal.push((g, *legal));
-                if !st.illegal[g] && !*legal { prohibit(&mut law, g, g == st.id.alcohol || g == st.id.cigarettes, craving(good) * (1.0 - 0.75 * grip(st, c, 0.5, 0.45)), 1.0); }
+                if !*legal { prohibit(&mut law, g, g == st.id.alcohol || g == st.id.cigarettes, craving(good) * (1.0 - 0.75 * grip(st, c, 0.5, 0.45)) * trade_rules(d).still(date.months_since(m.since)), 1.0); }
             },
             LawOp::Ban { subject, on, penalty, enforcement, months, .. } => {
                 let (g, up) = (grip(st, c, *enforcement, penalty.weight()), ramp(m.since, *months));
                 if let Some(good) = d.find_good(subject).map(|g| g.i()) {
-                    if st.illegal[good] { law.legal.push((good, !*on)); }
-                    else if *on { prohibit(&mut law, good, good == st.id.alcohol || good == st.id.cigarettes, craving(subject) * (1.0 - 0.75 * g), up); }
+                    if *on && !st.illegal[good] { law.legal.push((good, false)); prohibit(&mut law, good, good == st.id.alcohol || good == st.id.cigarettes, craving(subject) * (1.0 - 0.75 * g) * trade_rules(d).still(date.months_since(m.since)), up); }
                 } else if *on && let Some(a) = st.laws.ban.get(subject) {
                     let wish = d.book.matter("ban", subject).map_or(0.3, |m| m.demand);
                     let place = if a.place.is_empty() { 1.0 } else { a.place.get(&c.iso3).copied().unwrap_or(0.0) };

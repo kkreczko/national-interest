@@ -162,7 +162,7 @@ pub fn describe_ops_for(w: &World, data: &GameData, c: Option<CountryId>, lang: 
             fill("law.op.inst", &[("name", what(op)), ("changes", v.join(", "))])
         }
         LawOp::IndustryRule { rule, compensation, months, .. } => fill(&format!("law.op.industry.{}", rule.id()), &[("industry", what(op)), ("x", pct(*compensation)), ("later", later(*months))]),
-        LawOp::Ban { on, penalty, enforcement, months, .. } => fill(if *on { "law.op.ban" } else { "law.op.ban_off" }, &[("x", what(op)), ("penalty", word(format!("penalty.{}", penalty.id()))), ("force", pct(*enforcement)), ("later", later(*months))]),
+        LawOp::Ban { on, penalty, enforcement, months, .. } => fill(if !*on { "law.op.ban_off" } else { match penalty { Penalty::Spared => "law.op.ban_spared", Penalty::Prescribed => "law.op.ban_prescribed", _ => "law.op.ban" } }, &[("x", what(op)), ("penalty", word(format!("penalty.{}", penalty.id()))), ("force", pct(*enforcement)), ("later", later(*months))]),
         LawOp::Levy { base, who, rate, amount, above, .. } => {
             let whom = if who.is_empty() { String::new() } else { let g = format!("group.{who}"); let t = word(g.clone()); fill("law.op.levy_who", &[("who", if t == g { word(format!("levy.who.{who}")) } else { t })]) };
             let taken = data.book.matter("levy", base).is_some_and(|m| m.count > 0.0);

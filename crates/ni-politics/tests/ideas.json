@@ -186,5 +186,10 @@
 {"id": 185, "set": "work", "lang": "pl", "country": "POL", "text": "Zamknąć granice", "want": [[{"op": "set_policy", "policy": "border_control", "value": "up"}, {"op": "set_policy", "policy": "immigration", "value": "down"}]]},
 {"id": 186, "set": "control", "lang": "pl", "country": "POL", "text": "Zakazać plastiku", "want": [[{"op": "ban", "subject": "plastic", "on": "true"}]]},
 {"id": 187, "set": "work", "lang": "pl", "country": "DEU", "text": "Zlikwidować Krankenkassen i leczyć z podatków", "want": [[{"op": "institution", "institution": "health", "funding": "taxes"}]]},
-{"id": 188, "set": "control", "lang": "pl", "country": "POL", "text": "Chleb nie droższy niż 5 zł", "want": [[{"op": "price_control", "good": "processed_food|cereals|food"}, {"op": "limit", "matter": "food_price"}]]}
+{"id": 188, "set": "control", "lang": "pl", "country": "POL", "text": "Chleb nie droższy niż 5 zł", "want": [[{"op": "price_control", "good": "processed_food|cereals|food"}, {"op": "limit", "matter": "food_price"}]]},
+{"id": 189, "set": "control", "lang": "pl", "country": "POL", "text": "Dekryminalizacja marihuany", "want": [[{"op": "ban", "subject": "cannabis", "on": "true", "penalty": "spared"}]]},
+{"id": 190, "set": "control", "lang": "en", "country": "USA", "text": "Decriminalise all drugs", "want": [[{"op": "ban", "subject": "cannabis|cocaine|opiates|synthetic_drugs", "on": "true", "penalty": "spared"}]]},
+{"id": 191, "set": "control", "lang": "pl", "country": "POL", "text": "Marihuana lecznicza na receptę", "want": [[{"op": "ban", "subject": "cannabis", "on": "true", "penalty": "prescribed"}]]},
+{"id": 192, "set": "control", "lang": "en", "country": "USA", "text": "Allow medical cannabis", "want": [[{"op": "ban", "subject": "cannabis", "on": "true", "penalty": "prescribed"}]]},
+{"id": 193, "set": "control", "lang": "pl", "country": "POL", "text": "Zakaz sprzedaży papierosów", "want": [[{"op": "ban", "subject": "cigarettes", "on": "true"}]]}
 ]

@@ -1,4 +1,4 @@
-use crate::{args, data::GameData, ids::*, model::{Access, Bar, BorderOrder, Date, Event, FREED, Funding, LifeStatus, Ownership, Penalty, Phase, Provider, Regime, Rule, World, prison_rules}, statute};
+use crate::{args, data::GameData, ids::*, model::{Access, Bar, BorderOrder, DRUGS, Date, Dealing, Event, FREED, Funding, LifeStatus, Ownership, Penalty, Phase, Provider, Regime, Rule, World, dealing, prison_rules}, statute};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -74,7 +74,7 @@ pub fn validate(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Resu
                 span(months);
             }
             LawOp::IndustryRule { industry, compensation, months, .. } => { data.find_industry(industry).ok_or(format!("unknown industry {industry}"))?; *compensation = finite(*compensation, 0.0, 1.0)?; span(months); }
-            LawOp::Ban { subject, label, enforcement, months, .. } => { if data.find_good(subject).is_none() { brick("ban", subject)?; } short(label); *enforcement = finite(*enforcement, 0.0, 1.0)?; span(months); }
+            LawOp::Ban { subject, label, enforcement, months, penalty, .. } => { if *penalty == Penalty::Prescribed && !DRUGS.contains(&subject.as_str()) { *penalty = Penalty::Fine; } if data.find_good(subject).is_none() { brick("ban", subject)?; } short(label); *enforcement = finite(*enforcement, 0.0, 1.0)?; span(months); }
             LawOp::Levy { base, label, who, rate, amount, above } => { brick("levy", base)?; short(label); short(who); *rate = finite(*rate, 0.0, 1.0)?; *amount = finite(*amount, 0.0, 1e7)?; *above = finite(*above, 0.0, 1e12)?; }
             LawOp::Benefit { who, label, amount, condition } => { brick("benefit", who)?; short(label); *amount = finite(*amount, 0.0, 1e6)?; if !CONDITIONS.contains(&condition.as_str()) { return Err(format!("unknown condition {condition}")); } }
             LawOp::Limit { matter, label, who, min, max, months, .. } => { brick("limit", matter)?; short(label); short(who); for x in [min, max].into_iter().flatten() { *x = finite(*x, 0.0, 1e12)?; } span(months); }
@@ -83,6 +83,9 @@ pub fn validate(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Resu
         }
         Ok(op)
     }).collect::<Result<_, String>>()?;
+    let asked = ops.len();
+    let ops: Vec<LawOp> = ops.into_iter().filter(|o| !matches!(o, LawOp::Ban { subject, on: true, penalty: Penalty::Spared, .. } if DRUGS.contains(&subject.as_str()) && dealing(co, data, subject) == Dealing::Legal)).collect();
+    if ops.is_empty() && asked > 0 { return Err("this is already so".into()); }
     Ok(statute::expand(co, data, ops))
 }
 

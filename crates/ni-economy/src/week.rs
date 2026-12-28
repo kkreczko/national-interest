@@ -9,15 +9,14 @@ const SLACK: f64 = 0.015;
 const PUMP: f64 = 0.08;
 const DEAR: f64 = 2.1;
 
-pub struct Rules { pub law: Law, pub vat: Vec<f64>, pub excise: Vec<f64>, pub cap: Vec<f64>, pub subsidy: Vec<f64>, pub legal: Vec<bool>, pub carbon: f64 }
+pub struct Rules { pub law: Law, pub vat: Vec<f64>, pub excise: Vec<f64>, pub cap: Vec<f64>, pub subsidy: Vec<f64>, pub legal: Vec<bool>, pub street: Vec<f64>, pub carbon: f64 }
 impl Rules {
     pub fn new(st: &Stat, d: &GameData, c: &Country, date: Date) -> Self {
         let p = |k: usize| c.policies[k];
         let s = &c.econ.x.shadow;
         let effort = c.econ.x.tax_effort * (1.0 - 0.6 * s.undeclared) / (1.0 - 0.6 * s.undeclared0);
         let reach = c.econ.x.reach;
-        let mut r = Rules { law: laws::read(st, d, c, date), vat: vec![0.0; st.ng], excise: vec![0.0; st.ng], cap: vec![f64::INFINITY; st.ng], subsidy: vec![0.0; st.ni], legal: st.illegal.iter().map(|x| !x).collect(), carbon: p(st.p.carbon_tax) * growth::gain(&c.econ.x, Gain::Clean) };
-        if p(st.p.cannabis_legal) > 0.5 { r.legal[st.id.cannabis] = true; }
+        let mut r = Rules { law: laws::read(st, d, c, date), vat: vec![0.0; st.ng], excise: vec![0.0; st.ng], cap: vec![f64::INFINITY; st.ng], subsidy: vec![0.0; st.ni], legal: st.illegal.iter().map(|x| !x).collect(), street: vec![], carbon: p(st.p.carbon_tax) * growth::gain(&c.econ.x, Gain::Clean) };
         for m in &c.measures {
             match &m.op {
                 LawOp::PriceControl { good, max_price: Some(x) } => if let Some(g) = d.find_good(good) { r.cap[g.i()] = *x; },
@@ -26,13 +25,15 @@ impl Rules {
             }
         }
         for (g, legal) in &r.law.legal { r.legal[*g] = *legal; }
+        for g in 0..st.ng { if st.illegal[g] { r.legal[g] = matches!(dealing(c, d, &d.goods[g].id), Dealing::Legal | Dealing::Prescribed); } }
+        r.street = (0..st.ng).map(|g| if !st.illegal[g] { 0.0 } else if r.legal[g] { s.street(g, 0.0) } else { 1.0 }).collect();
         let exempt = [st.id.housing, st.id.education, st.id.healthcare, st.id.public, st.id.research, st.id.finance];
         for g in 0..st.ng {
             if !r.legal[g] || exempt.contains(&g) { continue; }
-            r.vat[g] = if st.food[g] { p(st.p.vat_food) } else { p(st.p.vat) } * effort * reach[0];
+            r.vat[g] = if st.food[g] { p(st.p.vat_food) } else { p(st.p.vat) } * effort * reach[0] * (1.0 - r.street[g]);
             r.vat[g] *= (1.0 - c.econ.x.own.part.get(g).copied().unwrap_or(0.0)) / (1.0 - c.econ.x.own.part0.get(g).copied().unwrap_or(0.0));
             if g == st.id.motor { r.excise[g] = p(st.p.excise_fuel) * effort * reach[1]; }
-            if g == st.id.alcohol || g == st.id.cigarettes || g == st.id.cannabis { r.excise[g] = p(st.p.excise_alcohol_tobacco) * effort * reach[1]; }
+            if g == st.id.alcohol || g == st.id.cigarettes || g == st.id.cannabis { r.excise[g] = p(st.p.excise_alcohol_tobacco) * effort * reach[1] * (1.0 - r.street[g]); }
         }
         r
     }
@@ -295,7 +296,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     let beta = own::tastes(st, d, x);
     let buys: Vec<usize> = (0..ng).filter(|g| x.beta[*g] > 0.0 || x.gamma[*g] > 0.0).collect();
     let nb = buys.len();
-    let street: Vec<f64> = buys.iter().map(|g| if st.illegal[*g] && !rules.legal[*g] { x.shadow.markup[*g] } else { 0.0 }).collect();
+    let street: Vec<f64> = buys.iter().map(|g| if st.illegal[*g] { x.shadow.markup[*g] * rules.street[*g] } else { 0.0 }).collect();
     let mut want_hh: Vec<f64> = vec![0.0; nr * 10 * nb];
     let mut pc = vec![0.0; nr * nb];
     let mut secret: Vec<f64> = if law.hidden.iter().any(|v| *v > 0.0) { vec![0.0; nr * 10 * nb] } else { vec![] };

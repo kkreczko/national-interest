@@ -76,6 +76,7 @@
   "except": "oprocz$|procz$|except$|excluding$|wyjatkiem$",
   "paid_by": "zeby$ zaplac|aby$ zaplac|by$ zaplac|zeby$ sfinans|aby$ sfinans|by$ sfinans|zeby$ oplac",
   "excused": "depenaliz|dekryminal|decriminal",
+  "medical": "lecznicz|medyczn|medical|medicin|recept|prescri",
   "party": "parti$|partie$|partii$|party$|parties$|ugrupowan",
   "highest": "top$ income|najwyzsz podat dochod|najwyzsz prog|gorn prog|najwyzsz stawk|gorn stawk|top rate|highest rate|top$ band|upper rate|trzec prog|drug prog",
   "lowest": "najnizsz prog|pierwsz prog|bottom band|najnizsz stawk|doln stawk|lowest rate|bottom rate|basic rate|pierwsz prog",
