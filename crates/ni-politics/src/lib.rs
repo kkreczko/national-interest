@@ -30,6 +30,7 @@ mod support;
 mod tenure;
 mod territory;
 
+pub use powers::{pens, president::{holder as president, own_camp}};
 pub use agenda::{desk, office_for};
 pub use government::{competence, lead, lead_views, leader_name, pledge_text, step_down, valid, weight};
 pub use parliament::ideology;

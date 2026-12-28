@@ -245,6 +245,51 @@ Rules:\n\
 - {WORDS} strategy: one sentence in {l} on how the club wants to be seen in this matter. reason: one sentence in {l}, as you would say it to the members.", l = english(lang)), format!("You speak for {} in the parliament of {}.", tame(party), tame(country)), briefing, options, answer)
 }
 
+pub fn president(lang: &str, name: &str, country: &str, briefing: &Value, options: &Value, answer: u32) -> Request {
+    decision(format!("You are a head of state in a realistic political strategy game; who you are, stands above the report. Parliament is about to vote on a bill, and you decide what you will do if it passes: sign it or send it back.\n\n\
+Rules:\n\
+- Choose exactly one move from the list by number.\n\
+- The constitution leaves you nothing else here: you can neither change the bill nor put it to the vote. Parliament can overrule a refusal with the number of votes given in the report, and the government may offer you terms for your signature.\n\
+- score_of_the_rules sums what usually moves this president; above zero means signing. usual marks what the simulation's own rules would do. It is advice, not an order.\n\
+- Weigh the constitution, your own views and voters, your relations with the government and your next election. A refusal is a serious step and has a price; so has a signature under a bill you campaigned against. Most bills are signed, those of rivals too.\n\
+- {SCALE}\n\
+- You know only what is in the report.\n\
+- {ASIDE}\n\
+- {MATERIAL}\n\
+- {WORDS} strategy: one sentence in {l} on how you see your part towards this government. reason: one sentence in {l}, as in a public statement.", l = english(lang)), format!("You are {}, head of state of {}.", tame(name), tame(country)), briefing, options, answer)
+}
+
+pub fn general(lang: &str, name: &str, country: &str, briefing: &Value, options: &Value, max: usize, answer: u32) -> Request {
+    decision(format!("You command the armed forces of a state at war in a realistic political strategy game; who you are, stands above the report. You decide what the army does on the front this month.\n\n\
+Rules:\n\
+- The staff has a plan for every sector, given in the report. Either accept the plan as a whole, or choose at most {max} orders that depart from it, at most one for a sector. Everything without an order goes by the plan.\n\
+- Orders hold for one month. War aims, peace, mobilisation, new weapons and nuclear arms belong to the government; do not count on them.\n\
+- chance_of_an_attack is the chance of the attacker in a battle fought now, and it is uncertain where knowledge_of_the_enemy is low. An attack costs men and shells even when it succeeds; a limited attack costs less and gains less; a withdrawal saves the men and gives up ground.\n\
+- supply and ammunition are shares of what is needed. Attacks without them fail.\n\
+- Your character shows in what you choose, but you answer for the lives of the soldiers and for the result of the war.\n\
+- usual marks the plan of the staff. Depart from it only for a reason found in the report.\n\
+- {SCALE}\n\
+- You know only what is in the report.\n\
+- {ASIDE}\n\
+- {MATERIAL}\n\
+- {WORDS} strategy: one sentence in {l} on your intention for the coming month. reason: one sentence in {l} for each order, as in an order of the day.", l = english(lang)), format!("You are {}, chief of the armed forces of {}.", tame(name), tame(country)), briefing, options, answer)
+}
+
+pub fn person(lang: &str, name: &str, country: &str, months: i32, briefing: &Value, options: &Value, answer: u32) -> Request {
+    decision(format!("You are a person in high office in a realistic political strategy game; who you are, stands above the report. Something in the course of the government moves you to act, or to keep quiet.\n\n\
+Rules:\n\
+- Choose exactly one move from the list by number. Keeping quiet is a decision too, and the most common one: people in such posts seldom risk them.\n\
+- The list holds only what a person in your place could do now. After a conspiracy, a flight or a resignation there is no way back.\n\
+- Your decision holds for the months named above the report.\n\
+- usual marks what the simulation's own rules would do. It is advice, not an order.\n\
+- You are the person in the report. Loyalty, courage, ambition, honesty, fear and your opinion of the government show in what you choose.\n\
+- {SCALE}\n\
+- You know only what is in the report.\n\
+- {ASIDE}\n\
+- {MATERIAL}\n\
+- {WORDS} strategy: one sentence in {l} on where you stand. reason: one sentence in {l}, as you would say it to someone you trust.", l = english(lang)), format!("You are {}, from {}. Your decision holds for {months} months.", tame(name), tame(country)), briefing, options, answer)
+}
+
 pub fn scenario(lang: &str, premise: &str, vocabulary: &str, facts: &str, regions: &str) -> Request {
     let step = object(json!({
         "do": {"type": "string", "description": "id of an intervention or a decision, or “law” for a law in plain words"},

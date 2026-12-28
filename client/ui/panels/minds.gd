@@ -1,7 +1,7 @@
 extends PanelBase
 
 const BY := ["", "model", "rules"]
-const KINDS := ["", "state", "cabinet", "bank", "firm", "club"]
+const KINDS := ["", "state", "cabinet", "bank", "firm", "club", "person"]
 
 func title() -> String:
 	return Kit.t("panel.minds")

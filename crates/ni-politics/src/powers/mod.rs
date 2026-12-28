@@ -5,6 +5,7 @@ pub mod gate;
 pub mod house;
 pub mod inquiry;
 pub mod panels;
+pub mod pens;
 pub mod president;
 pub mod regions;
 pub mod view;
