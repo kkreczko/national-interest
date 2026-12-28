@@ -9,7 +9,11 @@
 	"camera": {"lens": 100, "height": 25.5, "distance": 13.8, "drop": 1.42, "rise": 0.05, "hats": {"cap": 0.20, "turban": 0.20, "ghutra": 0.08, "kufi": 0.08}},
 	"hair": {"black": "26272c", "dark": "3b2d27", "brown": "5e4433", "light": "98744f", "blond": "cda766", "red": "a1532f", "grey": "9c9ea2", "white": "dcdddf"},
 	"eyes": {"brown": "4a3022", "brownlight": "7a5838", "blue": "4f7ea6", "grey": "6d7b86", "green": "5f7f58", "bluegreen": "4d8488"},
-	"render": {"ground": ["8f9499", "b4b8bc"], "exposure": 1.12, "contrast": 0.12, "sharpen": 0.35},
+	"render": {
+		"exposure": 1.0, "soft": 0.35, "colour": 0.92, "bloom": 0.05, "sharpen": 0.25, "grain": 0.022,
+		"angle": 34, "tilt": 6, "tone": 0.45, "level": 0.20, "top": 1.2, "bokeh": 0.045,
+		"view": {"paul_lobe_haus": 40, "reading_room": 60, "large_corridor": 120}
+	},
 	"drawing": {"ink": "1d2026", "ground": "c9cdd1", "line": 4.0, "outline": 6.0, "shade": [0.72, 0.72, 0.77], "skin": [0.80, 0.70, 0.70], "skin_gamma": 0.86},
 	"sign": {
 		"dark": 0.22, "light": 0.90, "line": 6.0, "ring": 0, "span": 0.97, "above": 0.09, "share": 0.33, "shadow": 0.82, "other": "5b6470",
@@ -20,13 +24,18 @@
 		"cloth": [0.10, 0.92],
 		"grounds": {"euro_m35_2": "2f5d8c", "euro_f06_0": "3f7d58", "euro_mil03_1": "5b6470", "mena_trad01_1": "8a6a1f", "mena_scarf03_1": "2b7a78", "africa_m22_2": "a3482f", "africa_f01_0": "6b4a8c", "sasia_cle03_1": "4c5a78", "easia_f01_2": "b03a48", "easia_m07_0": "2f5d8c", "seasia_f00_1": "c0702a", "latin_m19_1": "3f7d58"}
 	},
+	"real": {
+		"face": {"uneven": 0.22, "lopsided": 0.35},
+		"relief": 0.0032, "scatter": 0.030, "furrow": 1.0, "strand": 0.5, "many": 2.2, "ragged": 0.055, "world": 0.55,
+		"camera": {"stop": 0.5},
+		"long": {"count": 90000, "length": 0.9, "radius": 0.0013, "lift": 0.035, "wild": 0.012, "loose": 0.02, "lock": 0.02},
+		"rooms": [["paul_lobe_haus", 0, 0.6], ["reading_room", 200, 0.6], ["large_corridor", 90, 0.6]]
+	},
 	"modes": {
 		"photo": {
-			"samples": 192, "scale": 2, "denoise": true,
-			"key": {"at": [-5.2, -7.0, 4.6], "size": 3.4, "power": 820, "color": [1.0, 0.985, 0.965]},
-			"fill": {"at": [6.5, -6.0, 0.6], "size": 7.0, "power": 260, "color": [0.965, 0.985, 1.0]},
-			"rim": {"at": [4.6, 5.6, 4.2], "size": 3.0, "power": 330, "color": [1.0, 1.0, 1.0]},
-			"world": 0.12
+			"samples": 256, "scale": 2, "denoise": true, "real": true,
+			"key": {"at": [-6.0, -8.2, 5.4], "size": 5.0, "power": 900, "color": [1.0, 1.0, 1.0]},
+			"rim": {"at": [5.0, 5.6, 4.0], "size": 3.0, "power": 220, "color": [1.0, 1.0, 1.0]}
 		},
 		"drawn": {
 			"samples": 64, "scale": 3, "denoise": true,

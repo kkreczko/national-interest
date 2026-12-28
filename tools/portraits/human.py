@@ -1,5 +1,6 @@
 import functools
 import os
+import random
 import re
 
 import numpy as np
@@ -171,13 +172,27 @@ MOODS = {
 }
 
 
-def express(v, spec, mood, amount=1.0):
+def express(v, spec, mood, amount=1.0, uneven=0.0, r=None):
     out = v.copy()
     for name, w in MOODS[mood].items():
+        lean = r.uniform(-uneven, uneven) if uneven else 0.0
         for side in ("left", "right") if "{}" in name else ("",):
+            more = 1 + lean * {"left": 1, "right": -1}.get(side, 0)
             for race, rw in spec["race"].items():
                 i, o = target(f"expression/units/{race}/{name.format(side)}")
-                out[i] += o * (w * rw * amount)
+                share = 1 + lean * np.tanh(v[i, 0:1] * 6) if not side else more
+                out[i] += o * (w * rw * amount) * share
+    return out
+
+
+ASYMMETRY = ("brown-1", "brown-2", "cheek-1", "cheek-2", "ear-1", "ear-2", "ear-3", "ear-4", "eye-1", "eye-2", "eye-3", "eye-4", "eye-5", "eye-6", "eye-7", "eye-8", "jaw-1", "jaw-2", "jaw-3", "mouth-1", "mouth-2", "nose-1", "nose-2")
+
+
+def uneven(v, r, most):
+    out = v.copy()
+    for name in ASYMMETRY:
+        i, o = target(f"asym/asym-{name}-{r.choice('lr')}")
+        out[i] += o * abs(r.gauss(0, most * (0.5 if name.startswith("eye") else 1.0)))
     return out
 
 
@@ -190,7 +205,10 @@ def person(spec, look):
     v = shape({**spec, "features": limited(traits, look["limit"] * (look["woman"] if spec["male"] < 0.5 else 1.0)), "fat": max(-0.5, min(look["weight"], spec["fat"]))})
     plain = shape({**spec, "features": {}, "fat": 0.1, "muscle": 0.0})
     v = plain + (v - plain) * look["power"]
-    return express(v, spec, spec["mood"], look["mood"])
+    if not look.get("uneven"):
+        return express(v, spec, spec["mood"], look["mood"])
+    r = random.Random("uneven " + spec["id"][:-2])
+    return express(uneven(v, r, look["uneven"]), spec, spec["mood"], look["mood"], look["lopsided"], r)
 
 
 def smooth(x, a, b):
