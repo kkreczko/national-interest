@@ -38,7 +38,7 @@ static func _figure(who: Variant, office: String, id: String, size := 46) -> Con
 	else:
 		c.add_child(Kit.entity(str(who.ref), str(who.name), 16))
 	c.add_child(Kit.dim(office, 13))
-	return Kit.row([Portrait.of(who, size), c], 10) if who != null else c
+	return Kit.row([Posts.face(who, size), c], 10) if who != null else c
 
 static func fields(p: PanelBase) -> void:
 	var g: Variant = await p.get_data("cabinet.overview")

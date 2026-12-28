@@ -296,7 +296,7 @@ func _option(o: Dictionary) -> Control:
 	var foot := Kit.row([Kit.para(I18n.error(o.blocked) if blocked else " · ".join(price), 14, Look.AMBER if blocked else Look.TEXT_DIM)], 6)
 	for a in crisis.advice:
 		if a.option == o.id:
-			var face := Portrait.of(a, 24)
+			var face := Posts.face(a, 24)
 			face.tooltip_text = "%s: %s" % [a.name, a.text]
 			face.mouse_filter = Control.MOUSE_FILTER_STOP
 			foot.add_child(face)
@@ -349,7 +349,7 @@ func _show_side(over: bool) -> void:
 			c.add_child(Kit.dim(a.office, 13))
 			c.add_child(Kit.para("„%s”" % a.text if I18n.lang == "pl" else "“%s”" % a.text, 15, Look.TEXT, Look.serif_italic))
 			c.add_child(Kit.para("→ " + str(a.option_name), 15, Look.BLUE, Look.ui_bold))
-			var face := Portrait.of(a, 48)
+			var face := Posts.face(a, 48)
 			face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			_side.add_child(Kit.row([face, c], 10))
 	_side.add_child(Kit.heading(Kit.t("ui.crisis.people")))
@@ -359,7 +359,7 @@ func _show_side(over: bool) -> void:
 		c.add_child(Kit.dim(x.role_name + (" †" if x.get("dead", false) else ""), 13))
 		if x.get("opinion") != null:
 			c.add_child(Kit.signed_bar(x.opinion, 90))
-		var line := Kit.row([Portrait.of(_figure(x), 40), c], 10)
+		var line := Kit.row([Posts.face(_figure(x), 40), c], 10)
 		if not x.topics.is_empty() and Game.can_act():
 			var b := Kit.button(Kit.t("ui.crisis.call"), func() -> void:
 				_talking = x.role
@@ -377,7 +377,7 @@ func _show_talk(x: Dictionary) -> void:
 	who.add_child(Kit.para(x.role_name + ("" if not x.foreign else ", " + Game.country_name(int(x.country))), 15, Look.TEXT_DIM))
 	if x.opinion != null:
 		who.add_child(Kit.signed_bar(x.opinion, 120))
-	_side.add_child(Kit.row([Portrait.of(_figure(x), 84), who], 12))
+	_side.add_child(Kit.row([Posts.face(_figure(x), 84), who], 12))
 	var said := false
 	for w in crisis.words:
 		if w.role != x.role:

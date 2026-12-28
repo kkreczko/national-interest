@@ -11,6 +11,12 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 3)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
+func check() -> void:
+	if Game.mode() == "play" and Game.has_game():
+		await Posts.learn()
+		if is_inside_tree():
+			await super.check()
+
 func set_slim(on: bool) -> void:
 	if slim != on:
 		slim = on
@@ -31,7 +37,7 @@ func _fill() -> void:
 
 static func face(x: Dictionary, wide: float) -> Control:
 	if x.who != null:
-		return Medallion.of(x.who, wide)
+		return Posts.token(x.who, wide, Posts.abroad(x))
 	if x.asks != null and str(x.asks.ref).begins_with("country:"):
 		return Medallion.state(int(str(x.asks.ref).get_slice(":", 1)), wide)
 	return Sign.of("state", wide)
