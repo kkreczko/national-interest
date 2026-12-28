@@ -144,6 +144,10 @@
  "why.president.promise": "a promise made to the government",
  "why.president.relations": "relations with the government",
  "why.president.rivalry": "rivalry with the government",
+ "why.president.moot": "parliament would override a veto",
+ "why.president.spent": "vetoes already used this year",
+ "why.president.routine": "too small a bill to fight over",
+ "why.president.popular": "the public wants this law",
  "why.president.voters": "effect on the president's voters",
  "why.vote.promise": "a promised vote",
  "why.vote.region": "the region's interest"
