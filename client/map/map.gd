@@ -46,6 +46,8 @@ var hover := -1
 var drawn := 1.0
 var _sun := DirectionalLight3D.new()
 var _veil := ColorRect.new()
+var _free := Rect2()
+var _seen_at := Vector2.ZERO
 var _overlay := CanvasLayer.new()
 var _press := Vector2.INF
 var _button := 0
@@ -178,6 +180,7 @@ func _build() -> void:
 func _process(dt: float) -> void:
 	if not ready_now:
 		return
+	_recentre()
 	rig.step(minf(dt, 0.1))
 	layers.step(dt)
 	var moved := rig.changed
@@ -190,6 +193,18 @@ func _process(dt: float) -> void:
 	captions.step(dt, moved)
 	markers.step(dt, moved)
 	war.step(dt, moved)
+
+func _recentre() -> void:
+	if Look.look != "d" or not Game.has_game() or not Game.clear.has_area():
+		_free = Rect2()
+		return
+	if _free == Game.clear:
+		return
+	var from := _free.get_center().x
+	if _free.has_area() and _seen_at == Screen.view():
+		rig.slide(from, Game.clear.get_center().x)
+	_free = Game.clear
+	_seen_at = Screen.view()
 
 func _look_through() -> void:
 	var k := get_viewport().get_final_transform().get_scale()
@@ -322,6 +337,9 @@ func _click(event: InputEventMouseButton) -> void:
 func _visit(at: Vector2, d: float) -> void:
 	var tall := 2.0 * d * tan(deg_to_rad(rig.FOV * 0.5))
 	var view := Screen.view()
+	if Look.look == "d" and Game.has_game() and Game.clear.has_area():
+		rig.fly(at - Vector2((Game.clear.get_center().x - view.x * 0.5) / maxf(view.y, 1.0) * tall, 0), d)
+		return
 	var aside := (Game.covered + Screen.zone().end.x - view.x) * 0.5 if Game.covered > 0.0 else 0.0
 	rig.fly(at - Vector2(aside / maxf(view.y, 1.0) * tall, 0), d)
 
