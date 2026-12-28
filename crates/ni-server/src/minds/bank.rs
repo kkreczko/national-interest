@@ -81,7 +81,7 @@ pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, R
         let post = ni_cabinet::briefing(w, &e.ctx(), c, &seat.field, p);
         for k in ["priorities_of_the_leader_in_order", "standing_instructions_of_the_leader", "how_the_post_is_run_as_told_to_the_leader", "political_capital_free_for_the_cabinet", "what_this_post_did_lately", "refused_by_the_leader_lately"] { report[k] = post[k].clone(); }
     }
-    let every = w.settings.minds.every(&e.data, MindKind::Bank);
+    let every = super::months(e, seat);
     let q = prompts::bank(lang, coin, &w.name(&e.data, EntityRef::Country(c), lang), every, others, &tidy(report), &json!(list), rules.answer_limit[&MindKind::Bank]);
     Some((governor(w, c).map_or(EntityRef::Country(c), EntityRef::Person), options, q))
 }

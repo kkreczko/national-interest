@@ -16,7 +16,7 @@ pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, R
     let post = e.data.text(lang, &format!("cabinet.field.{}", seat.field)).to_string();
     let mut report = ni_cabinet::briefing(w, &e.ctx(), c, &seat.field, who);
     report["what_you_decided_before"] = past(e, seat);
-    let q = prompts::minister(lang, &w.name(&e.data, EntityRef::Person(who), lang), &post, &w.name(&e.data, EntityRef::Country(c), lang), w.settings.minds.every(&e.data, MindKind::Cabinet), &tidy(report), &shown(e, c, &options), rules.moves[&MindKind::Cabinet], rules.answer_limit[&MindKind::Cabinet]);
+    let q = prompts::minister(lang, &w.name(&e.data, EntityRef::Person(who), lang), &post, &w.name(&e.data, EntityRef::Country(c), lang), super::months(e, seat), &tidy(report), &shown(e, c, &options), rules.moves[&MindKind::Cabinet], rules.answer_limit[&MindKind::Cabinet]);
     Some((EntityRef::Person(who), options, q))
 }
 
