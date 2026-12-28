@@ -901,6 +901,10 @@ The figures below are the builders' own unless said; the coordinator read the di
 - Two measuring tools: `--example chronicle` (the yearly and monthly record of every state) and `--example weave` with `examples/trials/weave.json` (93 interventions against a placebo).
 - **An audit of the links between systems** (89 interventions, seeds 1 and 2, Poland, Brazil and Japan, an effect counted at three times the placebo with the same sign in four of five pairs; the auditor's figures; the full report stays outside the repository). The highest findings, each now a task: soldiers cost nothing (conscription and a tripled army leave spending unchanged) and a war gives a fixed +0.04 to approval; laws in English misread ("Close all coal power plants" outlaws all four kinds of power, "Introduce a carbon tax" becomes a levy on cars, "Censor the press" outlaws the media industry); no retaliation to a tariff of 60%, no arms race, aid buys nothing, no financial contagion; capital controls, a ban on strikes, a lost tenth of the workers and a silenced press move reserves, strikes, mood and approval the wrong way; housing is read by almost nothing; the minimum wage and the labour force's participation are nearly dead; corruption and government effectiveness are indices of the first day; programmes against poverty are only baskets of purchases.
 
+### Stopped for the night (28.12.2026)
+
+All builders were stopped at the owner's word and every open branch is pushed. `docs/HANDOVER.md`, "State of 28.12.2026", holds the order of integration, the state of each branch (what ran on its final commit and what did not) and the findings of each in its builder's figures. Nothing reached `main` after the first batch: lap `batch2` for the three mended faults of the exchange (branch `riddles`) was stopped at 494 passed, none failed, before its last four test files, the smoke games and the import.
+
 ## What a full political simulation still lacks (Fable's proposals of 25.12.2026, to be confirmed by the audit)
 
 - National referendums on laws, the constitution and membership of blocs; today only territory can be put to a vote.
