@@ -36,5 +36,16 @@
  "budget.clean_support": "Dopłaty do aut elektrycznych i pomp ciepła",
  "cause.electric_cars": "samochody elektryczne stały się tańsze w użyciu",
  "event.electric_majority.title": "{country}: większość nowych aut jest elektryczna",
- "event.electric_majority.body": "{part}% samochodów sprzedawanych teraz w kraju {country} jeździ na prąd. W całym parku to {stock}%, bo stare auta zostają na drogach przez lata. Sprzedaje się mniej benzyny, a potrzeba więcej prądu."
+ "event.electric_majority.body": "{part}% samochodów sprzedawanych teraz w kraju {country} jeździ na prąd. W całym parku to {stock}%, bo stare auta zostają na drogach przez lata. Sprzedaje się mniej benzyny, a potrzeba więcej prądu.",
+ "concept.power.carbon": "dwutlenek węgla z sektora",
+ "concept.power.carbon.about": "Ile dwutlenku węgla ta część kraju wypuszcza w ciągu roku.",
+ "concept.power.carbon_person": "dwutlenek węgla na osobę",
+ "concept.power.carbon_person.about": "Roczna emisja kraju podzielona przez liczbę ludności. Pozwala porównać duży kraj z małym.",
+ "concept.power.cars": "samochody na 1000 osób",
+ "concept.power.cars.about": "Ile samochodów osobowych przypada na tysiąc osób. W bogatszych krajach jest ich więcej, aż prawie każdy dorosły ma własny.",
+ "concept.power.electric_stock": "samochody elektryczne na drogach",
+ "concept.power.electric_stock.about": "Jaka część wszystkich samochodów osobowych jeździ na prąd. Zmienia się wiele lat później niż sprzedaż nowych aut, bo stare zostają na drogach.",
+ "concept.power.coal_heating": "domy ogrzewane węglem",
+ "concept.power.coal_heating.about": "Jaka część ogrzewania domów pochodzi z węgla. Spada, gdy wymienia się stare piece i gdy ludzie się bogacą. Zakaz sprawia, że spada w kilka lat.",
+ "card.carbon_part": "udział w emisji kraju"
 }
