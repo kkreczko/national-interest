@@ -5233,14 +5233,14 @@
   "unit": "percent0",
   "good": -1,
   "panel": "society",
-  "tab": "health",
+  "tab": "hospitals",
   "affects": [
-   "+epidemic_deaths",
-   "-approval"
+   "avoidable_deaths",
+   "hospital_wait"
   ],
   "levers": [
    "policy:spend_health",
-   "action:society.health_policy"
+   "action:economy.project"
   ]
  },
  "hospital_wait": {
@@ -7036,7 +7036,7 @@
   "tab": "health",
   "affects": [
    "+epidemic_deaths",
-   "+hospital_load",
+   "+epidemic_beds",
    "-epidemic_activity"
   ],
   "levers": [
@@ -7382,6 +7382,80 @@
   "affects": [
    "~generation_trust",
    "~generation_protest"
+  ]
+ },
+ "epidemic_beds": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "+epidemic_deaths",
+   "-approval"
+  ],
+  "levers": [
+   "policy:spend_health",
+   "action:society.health_policy"
+  ]
+ },
+ "hospital_beds": {
+  "kind": "metric",
+  "unit": "number1",
+  "good": 1,
+  "panel": "society",
+  "tab": "hospitals",
+  "affects": [
+   "-hospital_load",
+   "-epidemic_beds"
+  ],
+  "levers": [
+   "policy:spend_health",
+   "action:economy.project"
+  ]
+ },
+ "waiting_list": {
+  "kind": "metric",
+  "unit": "people",
+  "good": -1,
+  "panel": "society",
+  "tab": "hospitals",
+  "affects": [
+   "+hospital_wait"
+  ],
+  "levers": [
+   "policy:spend_health",
+   "action:society.health_care"
+  ]
+ },
+ "medical_pay": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "society",
+  "tab": "hospitals",
+  "affects": [
+   "-medical_anger",
+   "+medical_staff"
+  ],
+  "levers": [
+   "policy:public_wages",
+   "action:society.health_care"
+  ]
+ },
+ "medical_anger": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "society",
+  "tab": "hospitals",
+  "affects": [
+   "-medical_staff",
+   "+hospital_wait"
+  ],
+  "levers": [
+   "policy:public_wages",
+   "action:society.health_care"
   ]
  }
 }

@@ -73,8 +73,8 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         "clergy_stance_change" => { let h = clergy()?; Card::of(0.5 * (h.stance - h.stance0)).fact("#card.church_funding", h.funding, "rate", "budget.churches").fact("#concept.faith_policy", -s.faith.pressure[h.faith as usize], "signed", &format!("faith_policy/{}", ask.item)) }
         "clergy_captured" => { let h = clergy()?; Card::of(h.captured).fact("#card.church_funding", h.funding, "rate", "budget.churches") }
         "epidemic_cases" => Card::of(q.cases * told).fact("#concept.epidemic_deaths", q.dead * told, "people", "epidemic_deaths"),
-        "epidemic_deaths" => Card::of(q.dead * told).fact("#card.dead_so_far", q.dead_total * told, "people", "").fact("#concept.hospital_load", q.load, "percent0", "hospital_load"),
-        "hospital_load" => Card::of(q.load).fact("#concept.epidemic_cases", q.cases * told, "people", "epidemic_cases").fact("#concept.medics", s.ills.body.medics - 1.0, "signed", "medics"),
+        "epidemic_deaths" => Card::of(q.dead * told).fact("#card.dead_so_far", q.dead_total * told, "people", "").fact("#concept.epidemic_beds", q.load, "percent0", "epidemic_beds"),
+        "epidemic_beds" => Card::of(q.load).fact("#concept.epidemic_cases", q.cases * told, "people", "epidemic_cases").fact("#concept.medics", s.ills.body.medics - 1.0, "signed", "medics"),
         "vaccinated" => Card::of(q.dosed).fact("#card.dose_will", plague::appetite(c), "percent0", "").fact("#card.dose_stock", q.stock, "people", "").fact("#concept.vaccine_doubt", q.doubt, "percent0", "vaccine_doubt"),
         "epidemic_activity" => Card::of(q.activity).fact("#epidemic_rule.lockdown", q.lockdown, "percent0", "epidemic_rule.lockdown").fact("#concept.epidemic_cases", q.cases * told, "people", "epidemic_cases"),
         "epidemic_rule.*" => { let i = plague::LEVELS.iter().position(|k| *k == ask.item).filter(|i| ask.sees || *i != 5)?; Card::of(plague::levels(c)[i]).fact("#concept.compliance", q.compliance, "percent0", "compliance") }
