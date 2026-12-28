@@ -132,7 +132,7 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, date: Date, out: &mut Out
         let wish = level.ln() + f.stock * h.ask * b.rent.people - f.real * (real + rules.vacancy * h.away) + f.credit * (ease * gate).max(0.05).ln() + f.hope * (h.hope - usual).clamp(f.hope_low, f.hope_high) - f.jobs * worse - f.distress * h.distress - x.homes.tenants() * h.gap - x.homes.over;
         let gap = wish - h.price.max(1e-9).ln();
         let push = f.pace * gap.clamp(-f.bound, f.bound);
-        let step = f.carry * (h.step - trend) + trend + push * if push < 0.0 { (f.down + f.down_distress * (h.distress + h.forced) + f.down_jobs * worse).min(1.0) } else { 1.0 };
+        let step = f.carry * (h.step - trend) + trend + push * if push < 0.0 { f.down + f.down_distress * (h.distress + h.forced) + f.down_jobs * worse } else { 1.0 };
         h.step = step.clamp(f.least, f.most + trend.max(0.0));
         h.price *= h.step.exp();
         h.hope += ((12.0 * h.step).exp_m1().clamp(f.belief_low, f.belief_high) - h.hope) * f.belief;

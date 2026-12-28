@@ -47,8 +47,9 @@ impl Book {
     pub fn floor(&self, x: &Homes) -> f64 { self.vacancy.floor[0] * (1.0 - x.owners) + self.vacancy.floor[1] * x.owners }
 }
 
-fn people(r: &Region) -> f64 { r.pop.total().max(1e-6) }
-fn heads(r: &Region) -> (f64, f64) { let all = |a: usize, b: usize| r.pop.ages[a..b].iter().flatten().sum::<f64>(); (all(4, 7), all(7, AGE_BANDS)) }
+fn housed(r: &Region) -> f64 { r.pop.housed_share() / (1.0 - r.pop.slum0).max(0.05) }
+fn people(r: &Region) -> f64 { (r.pop.total() * housed(r)).max(1e-6) }
+fn heads(r: &Region) -> (f64, f64) { let all = |a: usize, b: usize| r.pop.ages[a..b].iter().flatten().sum::<f64>() * housed(r); (all(4, 7), all(7, AGE_BANDS)) }
 fn seek(h: &Home, (young, old): (f64, f64), apart: f64, less: f64) -> f64 { h.head * ((1.0 - apart) * young + (1.0 - less) * old) }
 
 pub fn settle(st: &Stat, d: &GameData, c: &mut Country) {
@@ -119,11 +120,11 @@ pub fn month(st: &Stat, c: &mut Country, tax: f64) {
     let (mut all, mut lifted) = (0.0, 0.0);
     for r in &mut c.regions {
         if r.occupied_by.is_some() { continue; }
-        let people = people(r);
+        let (people, all_people) = (people(r), r.pop.total().max(1e-6));
         let ages = heads(r);
         let e = &mut r.econ;
         let h = &mut e.home;
-        let earned = e.steady.iter().map(|v| v.max(0.0)).sum::<f64>() / people / h.income0.max(1e-12) / level.max(1e-12);
+        let earned = e.steady.iter().map(|v| v.max(0.0)).sum::<f64>() / all_people / h.income0.max(1e-12) / level.max(1e-12);
         h.rent = e.price[st.id.housing] / (base * level).max(1e-12);
         let dear = (h.rent.max(0.05) / earned.max(0.05)).ln().clamp(-b.form.bound, b.form.bound);
         h.ease += (dear - h.ease) * b.rent.ask;

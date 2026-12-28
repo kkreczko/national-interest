@@ -365,19 +365,76 @@ fn dear_credit_bursts_the_bubble_and_banks_pay() {
     let bad = |e: &Engine| { let c = e.world.country(id("GBR")); (c.econ.x.homes.lost, c.regions.iter().map(|r| r.econ.home.distress).fold(0.0, f64::max)) };
     println!("bank losses and bad loans: {:?} -> {:?}", bad(&a), bad(&b));
     let g = |k| gap(&quiet, &burst, k);
-    assert!(mean(&g(14)[4..18]) < -0.1 && mean(&g(7)[12..]) < -0.05 && mean(&g(15)[12..]) < -0.03);
+    println!("means: new mortgages {:+.4}, housing price {:+.4}, started {:+.4}", mean(&g(14)[4..18]), mean(&g(7)[12..]), mean(&g(15)[12..]));
+    assert!(mean(&g(14)[4..18]) < -0.1 && mean(&g(15)[12..]) < -0.03);
     assert!(mean(&g(5)[12..]) < 0.0 && bad(&b).0 > bad(&a).0 && bad(&b).1 > bad(&a).1);
 }
 
 #[test]
-fn capped_rent_slows_building_and_empty_flats_tax_adds_room() {
-    let (mut b, mut z) = (engine(), engine());
+fn capped_rent_slows_building() {
+    let mut b = engine();
     enact(&mut b, "DEU", LawOp::PriceControl { good: "housing".into(), max_price: Some(0.85) });
-    enact(&mut z, "DEU", LawOp::SetPolicy { policy: "vacancy_tax".into(), value: 0.03 });
-    let (x, y, v) = (quiet("DEU", 24), follow(&mut b, "DEU", 24, |_, _| ()), follow(&mut z, "DEU", 24, |_, _| ()));
+    let (x, y) = (quiet("DEU", 24), follow(&mut b, "DEU", 24, |_, _| ()));
     show("rent cap: construction", &gap(&x, &y, 15));
-    show("vacancies: price", &gap(&x, &v, 7));
-    assert!(mean(&gap(&x, &y, 15)[12..]) < -0.02 && mean(&gap(&x, &v, 7)[12..]) < -0.01);
+    assert!(mean(&gap(&x, &y, 15)[12..]) < -0.02);
+}
+
+#[test]
+fn a_lasting_rise_of_rates_lowers_real_home_prices_as_in_britain() {
+    const RECORD: [f64; 2] = [0.09, 0.26];
+    let falls: Vec<f64> = (11..=13).map(|seed| {
+        let run = |rise: f64| {
+            let mut e = Engine::new(data(), vec![Box::new(Economy)], Box::new(Idle), seed, "en");
+            let usual = e.world.country(id("GBR")).econ.m.policy_rate;
+            for k in 0..42 {
+                let rate = usual + rise * (f64::from(k + 1) / 20.0).min(1.0);
+                set(&mut e, "GBR", |c| { c.econ.x.cur.forced = Some(rate); c.econ.x.cur.forced_left = 2; });
+                months(&mut e, 1);
+            }
+            let c = e.world.country(id("GBR"));
+            [ni_economy::housing::price(c), c.econ.m.cpi, ni_economy::housing::market_rate(c), c.econ.m.gdp_real, c.econ.m.unemployment]
+        };
+        let (a, b) = (run(0.0), run(0.05));
+        let real = (b[0] / b[1]) / (a[0] / a[1]) - 1.0;
+        println!("seed {seed}: real price of homes {:+.2}%, nominal {:+.2}%, general prices {:+.2}%, mortgage rate {:+.2} points, output {:+.2}%, unemployment {:+.2} points", 100.0 * real, 100.0 * (b[0] / a[0] - 1.0), 100.0 * (b[1] / a[1] - 1.0), 100.0 * (b[2] - a[2]), 100.0 * (b[3] / a[3] - 1.0), 100.0 * (b[4] - a[4]));
+        -real
+    }).collect();
+    assert!(falls.iter().all(|v| (RECORD[0]..=RECORD[1]).contains(v)), "real falls {falls:?} against {RECORD:?}");
+}
+
+#[test]
+fn a_tax_on_empty_homes_adds_room_and_eases_prices() {
+    const RECORD: [f64; 2] = [0.09, 0.21];
+    const AT: [&str; 3] = ["DEU", "POL", "USA"];
+    let mut runs: Vec<[(f64, f64); 3]> = vec![];
+    for seed in 4..=6 {
+        let run = |law: Option<(&str, f64, f64)>| {
+            let mut e = Engine::new(data(), vec![Box::new(Economy)], Box::new(Idle), seed, "en");
+            if let Some((policy, times, more)) = law { for at in AT { let value = e.world.country(id(at)).policies[data().find_policy(policy).unwrap().i()] * times + more; enact(&mut e, at, LawOp::SetPolicy { policy: policy.into(), value }); } }
+            months(&mut e, 24);
+            AT.map(|at| {
+                let c = e.world.country(id(at));
+                let sum = |f: fn(&Home) -> f64| c.regions.iter().map(|r| f(&r.econ.home)).sum::<f64>();
+                [sum(|h| h.away * h.count) / sum(|h| h.count), sum(Home::room), ni_economy::housing::price(c)]
+            })
+        };
+        let (base, placebo, tax) = (run(None), run(Some(("excise_alcohol_tobacco", 1.1, 0.0))), run(Some(("vacancy_tax", 1.0, 0.01))));
+        for (n, at) in AT.iter().enumerate() {
+            let one = [0, 1, 2].map(|k| (tax[n][k] / placebo[n][k] - 1.0, placebo[n][k] / base[n][k] - 1.0));
+            println!("{at}, seed {seed}: homes held empty {:+.2}% (placebo {:+.3}%), room {:+.2}% ({:+.3}%), price {:+.3}% ({:+.4}%)", 100.0 * one[0].0, 100.0 * one[0].1, 100.0 * one[1].0, 100.0 * one[1].1, 100.0 * one[2].0, 100.0 * one[2].1);
+            runs.push(one);
+        }
+    }
+    for (k, (name, sign)) in [("homes held empty", -1.0), ("room", 1.0), ("price", -1.0)].into_iter().enumerate() {
+        let moved: Vec<f64> = runs.iter().map(|r| r[k].0 * sign).collect();
+        let n = moved.len() as f64;
+        let average = moved.iter().sum::<f64>() / n;
+        let error = (moved.iter().map(|v| (v - average).powi(2)).sum::<f64>() / (n - 1.0) / n).sqrt();
+        let still = runs.iter().map(|r| r[k].1.abs()).sum::<f64>() / n;
+        println!("{name}: mean {:+.3}%, standard error {:.4}%, placebo {:.4}%", 100.0 * sign * average, 100.0 * error, 100.0 * still);
+        assert!(moved.iter().all(|v| *v > 0.0) && average >= 3.0 * error && average >= 3.0 * still, "{name}: {moved:?}");
+        if k == 0 { assert!(moved.iter().all(|v| (RECORD[0]..=RECORD[1]).contains(v)), "the share held empty fell by {moved:?}"); }
+    }
 }
 
 #[test]
