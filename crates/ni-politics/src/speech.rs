@@ -131,6 +131,7 @@ impl Clause {
     pub fn times(&self) -> Option<f64> { TIMES.iter().find(|t| self.is(t.0)).map(|t| t.1).or_else(|| self.nums.iter().find(|x| x.value > 1.0 && (x.unit.starts_with("razy") || x.unit.starts_with("krotn") || x.unit.starts_with("times"))).map(|x| x.value)) }
     fn half(&self) -> bool { self.is("o$ polow|by$ half|halv|in half|half of|cut$ half") }
     pub fn is(&self, say: &str) -> bool { any(&self.ws, say) }
+    fn keeps(&self) -> bool { self.nums.is_empty() && self.ws.first().is_some_and(|w| any(std::slice::from_ref(w), "zostaw|pozostaw|zachowa|leave$|keep$|spare$")) }
 }
 fn top<'a, T>(it: impl Iterator<Item = (usize, &'a T)>) -> Option<(usize, &'a T)> { it.filter(|x| x.0 > 0).fold(None, |a, b| if a.is_none_or(|a: (usize, &T)| b.0 > a.0) { Some(b) } else { a }) }
 
@@ -574,6 +575,13 @@ pub fn conjuncts(s: &str) -> Vec<String> {
     out
 }
 const ORDINAL: &str = "pierwsz$|pierwszego$|drugi$|drugiego$|drugiej$|trzeci$|trzeciego$|trzeciej$|czwart|piateg$|piatego$|kazdy$|kazdego$|kazdej$|kolejny$|kolejnego$|nastepnego$|first$|second$|third$|fourth$|every$|each$";
+const EXCEPT: &str = "oprocz$|procz$|except$|excluding$|wyjatkiem$";
+fn spare(s: &str) -> (String, Option<String>) {
+    let all: Vec<&str> = s.split_whitespace().collect();
+    let at = all.iter().enumerate().position(|(i, x)| { let w = words(&plain(x)); any(&w, "oprocz$|procz$|except$|excluding$") || any(&w, "wyjatkiem$") && i > 0 && all[i - 1].eq_ignore_ascii_case("z") });
+    let Some(i) = at.map(|i| if any(&words(&plain(all[i])), "wyjatkiem$") { i - 1 } else { i }).filter(|i| *i > 0) else { return (s.to_string(), None) };
+    (all[..i].join(" "), Some(all[i..].join(" ")))
+}
 fn same_subject(a: &LawOp, b: &LawOp) -> bool {
     match (a, b) {
         (LawOp::SetPolicy { policy: x, .. }, LawOp::SetPolicy { policy: y, .. }) | (LawOp::Institution { institution: x, .. }, LawOp::Institution { institution: y, .. }) | (LawOp::Ban { subject: x, .. }, LawOp::Ban { subject: y, .. })
@@ -606,11 +614,18 @@ pub fn hear(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
     if let Some(v) = ear.swap(text) { return (v, vec![]); }
     let (mut ops, mut lost): (Vec<LawOp>, Vec<String>) = (vec![], vec![]);
     let vague = |v: &Option<Vec<LawOp>>| v.as_ref().is_none_or(|v| v.iter().any(crate::reform::unset));
+    let mut saved: Vec<(String, String)> = vec![];
     let mut inner = String::new();
     let mut place: Option<&InstitutionDef> = None;
     let mut lead = String::new();
     for part in pieces(text) {
-        let bits = conjuncts(&part);
+        let (kept, bits): (Vec<String>, Vec<String>) = conjuncts(&part).into_iter().partition(|b| ear.clause(b).keeps());
+        let part = if kept.is_empty() { part } else { bits.join(" oraz ") };
+        lost.extend(kept);
+        let (bits, spared): (Vec<String>, Vec<Option<String>>) = bits.into_iter().map(|b| if ear.clause(&b).is(INMATE) || ear.clause(&b).is(PARDON) { (b, None) } else { spare(&b) }).unzip();
+        let part = if spared.iter().any(Option::is_some) { bits.join(" oraz ") } else { part };
+        let verb = bits.iter().map(|b| ear.verb(b)).find(|v| !v.is_empty()).unwrap_or_default();
+        saved.extend(spared.into_iter().flatten().map(|t| (format!("{verb} {}", t.split_whitespace().filter(|x| !any(&words(&plain(x)), EXCEPT) && *x != "z").collect::<Vec<_>>().join(" ")), t)));
         let mut parsed: Vec<Option<Vec<LawOp>>> = vec![];
         for b in &bits {
             let cl = ear.clause(b);
@@ -638,6 +653,12 @@ pub fn hear(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
             if vague(&got) { let cl = ear.clause(b); if ops.last_mut().is_some_and(|last| ear.modify(last, &cl, true)) { continue; } }
             match got { Some(v) => for op in v { merge(&mut ops, op); }, None => lost.push(b.clone()) }
         }
+    }
+    for (order, words) in saved {
+        let kept = ear.parse(&order).unwrap_or_default();
+        let before = ops.len();
+        ops.retain(|o| !kept.iter().any(|k| same_subject(o, k)));
+        if ops.len() == before { lost.push(words); }
     }
     if ear.clause(text).is("praw nabyt|nabyt praw|acquired right|vested right") { for op in &mut ops { if let LawOp::Institution { months, compensation, .. } = op { *compensation = 1.0; *months = (*months).max(240); } } }
     (ops, lost)
