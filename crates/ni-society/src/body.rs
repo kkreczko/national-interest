@@ -248,7 +248,10 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool, 
     let toll = settle(b, f, rules, &why, passed);
     let sum = |v: &[Row], q: usize| n.iter().zip(v).map(|(a, r)| a * r[q]).sum::<f64>();
     let risk: Row = std::array::from_fn(|q| (sum(&toll.bands, q) / sum(&b.rates, q).max(1e-12)).clamp(0.02, 20.0));
-    for (w, x) in why.iter_mut().zip(risk) { w[6] = x.ln() - w.iter().sum::<f64>(); }
+    let mild: Row = std::array::from_fn(|q| n.iter().zip(&toll.bands).enumerate().map(|(i, (a, r))| a * r[q] / (1.0 + b.hot.get(i).map_or(0.0, |h| h[q]))).sum::<f64>());
+    b.heat = std::array::from_fn(|q| (sum(&toll.bands, q) / mild[q].max(1e-12)).max(1e-3).ln());
+    b.heated = (0..9).map(|q| sum(&toll.bands, q)).sum::<f64>() / mild.iter().sum::<f64>().max(1e-12) - 1.0;
+    for ((w, x), hot) in why.iter_mut().zip(risk).zip(b.heat) { w[6] = x.ln() - hot - w.iter().sum::<f64>(); }
     b.risk = risk;
     b.why = why;
     b.toll = toll.bands;

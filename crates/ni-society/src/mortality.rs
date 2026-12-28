@@ -46,7 +46,7 @@ pub fn toll(b: &Burden, f: &Folk, r: &FolkRules, direct: &dyn Fn(usize, f64) -> 
             let x = n[s][a] + 1e-9;
             all[i] += x;
             for q in 0..9 {
-                let m = b.mix[i][q] * (base * found * times[q][0] + (start - base) * spread * times[q][1]);
+                let m = b.mix[i][q] * (base * found * times[q][0] + (start - base) * spread * times[q][1]) * (1.0 + b.hot.get(i).map_or(0.0, |r| r[q]));
                 out.ages[s][a] += m;
                 out.bands[i][q] += x * m;
             }

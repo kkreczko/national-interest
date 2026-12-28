@@ -55,13 +55,13 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         "healthy_life" => Card::of(b.healthy).fact("#concept.life_expectancy", b.life, "number1", "life_expectancy"),
         "death_cause.*" => {
             let q = at(ask.item, &CAUSES)?;
-            let mut why: Vec<(usize, f64)> = b.why.get(q)?.iter().copied().enumerate().filter(|x| x.1.abs() > 0.004).collect();
+            let mut why = b.reasons(q);
             why.sort_by(|x, y| y.1.abs().total_cmp(&x.1.abs()));
             why.into_iter().take(6).fold(Card::of(per(b.dead[q])).fact("#card.deaths_year", b.dead[q], "people", ""), |card, (r, x)| card.fact(&format!("#health_risk.{}", RISKS[r]), x.exp() - 1.0, "signed", &format!("health_risk.{}", RISKS[r])))
         }
         "health_risk.*" => {
             let r = at(ask.item, &RISKS)?;
-            let card = Card::of(b.now[r] - 1.0);
+            let card = Card::of(b.exposed(r) - 1.0);
             match r { 0 => card.fact("#card.smokers", b.fact("smoke") * b.now[0], "percent", ""), 1 => card.fact("#card.litres", b.fact("alcohol") * b.now[1], "number1", ""), 2 => card.fact("#card.diabetics", b.fact("diabetes") * b.now[2], "percent", ""), 3 => card.fact("#card.dust", b.fact("pm25") * b.now[3], "number1", ""), 5 => card.fact("#concept.medics", b.medics - 1.0, "signed", "medics"), 7 => card.fact("#concept.suicides", per(b.suicides), "number1", "suicides"), _ => card }
         }
         "mental_illness" => {

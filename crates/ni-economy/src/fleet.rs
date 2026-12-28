@@ -226,7 +226,8 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, f: &Fuels, date: Date, ou
         let all: f64 = regions.iter().filter(|r| r.occupied_by.is_none()).flat_map(|r| r.groups.iter().zip(&r.econ.plan)).map(|(g, p)| if g.size > 0.0 { *p } else { 0.0 }).sum::<f64>().max(1e-12);
         for r in regions.iter().filter(|r| r.occupied_by.is_none()) { for (g, p) in r.groups.iter().zip(&r.econ.plan) { if g.size > 0.0 && *p > 0.0 { for k in 0..2 { v.paid[k] += ledger.pay(*gov, g.acc, due[k] * p / all, Flow::Program); } } } }
     }
-    if v.paid[0] + v.paid[1] > 0.0 { c.econ.x.month_budget.push(("clean_support".into(), -v.paid[0] - v.paid[1])); }
+    let help = v.paid[0] + v.paid[1];
+    if help > 0.0 { c.econ.x.enter("clean_support", -help, Flow::Program); }
     if was < 0.5 && v.share >= 0.5 && !first {
         out.notes.push(Note { key: "cause.electric_cars".into(), event: Some(Event::new("electric_majority", 44.0).country(c.id).args(args! {"country" => EntityRef::Country(c.id), "part" => (100.0 * v.share).round() as i64, "stock" => (100.0 * v.cars[1] / (v.cars[0] + v.cars[1]).max(1e-9)).round() as i64})), ..Default::default() });
     }
