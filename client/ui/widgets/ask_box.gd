@@ -7,6 +7,8 @@ var _input := LineEdit.new()
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
+	if int(_last.get("country", Game.me())) != Game.me():
+		_last = {}
 	add_child(Kit.dim(Kit.t("ask.about"), 15))
 	_input.placeholder_text = Kit.t("ask.placeholder")
 	_input.max_length = 600
@@ -36,6 +38,7 @@ func _ask() -> void:
 		return
 	_last = r.result
 	_last["date"] = Game.date()
+	_last["country"] = Game.me()
 	_show(_last)
 
 func _show(r: Dictionary) -> void:
@@ -126,12 +129,12 @@ func _card(c: Dictionary) -> Control:
 	var now := str(v.get("text", ""))
 	if v.has("now"):
 		now = CardBody.show(float(v.now), unit, money)
-	var line := Kit.row([Kit.wide(CardBody.link(str(c.name), str(c.topic))), Kit.number(now, Look.TEXT, 17)])
+	var line := Kit.row([Kit.wide(CardBody.link(str(c.name), str(c.topic))), Kit.number(now, Look.TEXT, 17, str(c.topic))])
 	box.add_child(line)
 	if v.has("now") and v.get("year_ago") != null:
-		box.add_child(Kit.dim(Kit.t("ask.year_ago", {"value": CardBody.show(float(v.year_ago), unit, money)}), 13))
+		box.add_child(Cards.skip(Kit.dim(Kit.t("ask.year_ago", {"value": CardBody.show(float(v.year_ago), unit, money)}), 13)))
 	if c.changes is Array:
-		for x in c.changes:
+		for x in c.changes.filter(func(y: Dictionary) -> bool: return absf(float(y.value)) >= 0.0005):
 			var why := str(x.text) + (" (%s)" % str(x.cause) if x.cause != null else "")
-			box.add_child(Kit.row([Kit.wide(Kit.para(why, 14, Look.TEXT_DIM)), Kit.number(CardBody.show(float(x.value), unit, money, true), Look.score(signf(float(x.value)) * float(c.good)), 14)]))
+			box.add_child(Cards.skip(Kit.row([Kit.wide(Kit.para(why, 14, Look.TEXT_DIM)), Kit.number(Kit.signed(float(x.value), not x.get("points", false)), Look.score(signf(float(x.value)) * float(c.good)), 14)])))
 	return Kit.card(box)
