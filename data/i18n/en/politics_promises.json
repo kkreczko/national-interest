@@ -1,8 +1,16 @@
 {
  "action.politics.promise": "Promise a change of the law",
  "action.politics.promise.desc": "A promise given to one person, with a year to keep it. A kept one is remembered well, a broken one twice as badly.",
+ "result.politics.promise_partner": "Promised to {who}: {what} {party} will hold the government to it within {n} months.",
  "result.politics.promise": "Promised to {who}: {what}",
  "pending.politics.promise": "A promise to {who}: “{what}”. You have a year to keep it.",
  "memory.promise_kept": "The leader kept a promise: {what}",
- "memory.promise_broken": "The leader broke a promise: {what}"
+ "memory.promise_broken": "The leader broke a promise: {what}",
+ "pending.politics.promise_partner": "A promise to {who}: “{what}”. {party} will count it as a promise to the party: you have {n} months to keep it.",
+ "talk.terms.leave": "I will be honest: {party} is preparing to leave the government. The main reason: {reason}.",
+ "talk.terms.stay": "{party} stays in the government. What holds us most: {reason}.",
+ "talk.terms.wish": "What we would like most: {law}",
+ "talk.terms.keep.0": "One thing would keep us, a firm promise of this: {law}",
+ "talk.terms.keep.1": "We are still waiting for what you promised: {law}",
+ "talk.terms.keep.2": "A promise is no longer enough for us. First the reasons must go."
 }

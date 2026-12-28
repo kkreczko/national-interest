@@ -47,6 +47,14 @@ pub fn constitutional(c: &Country, data: &GameData, ops: &[LawOp]) -> bool {
         _ => false,
     })
 }
+pub fn lifts(op: &LawOp) -> bool {
+    match op {
+        LawOp::Ban { on, .. } | LawOp::Limit { on, .. } | LawOp::Declaration { on, .. } => !on,
+        LawOp::Benefit { amount, .. } => *amount == 0.0,
+        LawOp::Levy { rate, amount, .. } => *rate == 0.0 && *amount == 0.0,
+        _ => false,
+    }
+}
 pub fn in_force(c: &Country, data: &GameData, op: &LawOp) -> bool {
     match op {
         LawOp::SetPolicy { policy, value } => data.find_policy(policy).is_some_and(|p| (c.enacted(data, p) - value).abs() <= laws::span(&data.policies[p.i()]) * 0.06),
@@ -56,7 +64,7 @@ pub fn in_force(c: &Country, data: &GameData, op: &LawOp) -> bool {
         LawOp::Nationalize { firm, .. } => c.firms.get(firm.idx()).is_some_and(|f| f.ownership == Ownership::State),
         LawOp::Privatize { firm, .. } => c.firms.get(firm.idx()).is_some_and(|f| f.ownership != Ownership::State),
         LawOp::Institution { institution, .. } => c.institutions.list.get(institution).is_some_and(|i| statute::change(i.now, op) == i.now),
-        LawOp::Ban { on: false, .. } | LawOp::Limit { on: false, .. } | LawOp::Declaration { on: false, .. } => !c.measures.iter().any(|m| reform::subject_key(data, &m.op) == reform::subject_key(data, op)),
+        x if lifts(x) => !c.measures.iter().any(|m| reform::subject_key(data, &m.op) == reform::subject_key(data, op)),
         LawOp::Border { country, matter, level, .. } if level == "open" => !c.measures.iter().any(|m| matches!(&m.op, LawOp::Border { country: a, matter: b, .. } if a == country && b == matter)),
         _ => c.measures.iter().any(|m| m.op == *op || c.politics.delivery.full(m) == *op),
     }

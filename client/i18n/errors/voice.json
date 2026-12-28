@@ -22,5 +22,13 @@
  [
   "w tym państwie nie ma takiej osoby: {}",
   "there is no such person in this state: {}"
+ ],
+ [
+  "tekst nie nazywa tego, co ta zmiana ustala, więc zostaje to po staremu",
+  "the text does not name what this change sets, so it stays as it is"
+ ],
+ [
+  "te słowa mówią tylko, jak daleko sięga inny przepis; czego nie nazywają, zostaje po staremu",
+  "these words only say how far another measure reaches; what they do not name stays as it is"
  ]
 ]

@@ -472,8 +472,8 @@ pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
             let v = Vow::of(ctx.data);
             let text = pledge_text(w, ctx.data, &w.settings.lang, c, &what);
             if let Some(x) = w.people.get_mut(q.i()) { x.memories.push(Memory { args: args! {"what" => text}, ..Memory::new(date, EntityRef::Country(c), if kept { v.kept } else { -v.broken }, if kept { "memory.promise_kept" } else { "memory.promise_broken" }) }); }
-            if !kept { w.emit(Event::new("politics.pledge_broken", 30.0 * weight(w.country(c))).country(c).entity(EntityRef::Person(q)).args(args! {"country" => EntityRef::Country(c), "leader" => leader_name(w, c), "what" => pledge_text(w, ctx.data, &w.settings.lang, c, &what), "who" => EntityRef::Person(q)})); }
-            continue;
+            if !kept && to.is_none() { w.emit(Event::new("politics.pledge_broken", 30.0 * weight(w.country(c))).country(c).entity(EntityRef::Person(q)).args(args! {"country" => EntityRef::Country(c), "leader" => leader_name(w, c), "what" => pledge_text(w, ctx.data, &w.settings.lang, c, &what), "who" => EntityRef::Person(q)})); }
+            if to.is_none() { continue; }
         }
         if let Some(i) = to { tenure::pledge(&mut w.country_mut(c).politics, &tenure::book(ctx.data).w, i, kept); }
         if let Some(i) = to.filter(|_| kept) {

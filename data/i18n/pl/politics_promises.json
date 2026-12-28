@@ -1,8 +1,16 @@
 {
  "action.politics.promise": "Obietnica zmiany prawa",
  "action.politics.promise.desc": "Obietnica dana jednej osobie, z rokiem na jej spełnienie. Dotrzymaną osoba zapamięta dobrze, złamaną dwa razy mocniej.",
+ "result.politics.promise_partner": "Obietnica, którą usłyszała ta osoba: {who}. Treść: {what} {party} rozliczy z niej rząd w ciągu {n} mies.",
  "result.politics.promise": "Obietnica, którą usłyszała ta osoba: {who}. Treść: {what}",
  "pending.politics.promise": "Obietnica dla tej osoby: {who}. „{what}”. Masz rok, żeby jej dotrzymać.",
  "memory.promise_kept": "Dotrzymana obietnica przywódcy: {what}",
- "memory.promise_broken": "Złamana obietnica przywódcy: {what}"
+ "memory.promise_broken": "Złamana obietnica przywódcy: {what}",
+ "pending.politics.promise_partner": "Obietnica dla tej osoby: {who}. „{what}”. {party} uzna ją za obietnicę wobec partii: masz {n} mies., żeby jej dotrzymać.",
+ "talk.terms.leave": "Powiem wprost: {party} szykuje się do wyjścia z rządu. Główny powód: {reason}.",
+ "talk.terms.stay": "{party} zostaje w rządzie. Najmocniej trzyma nas to: {reason}.",
+ "talk.terms.wish": "Najbardziej zależy nam na tym: {law}",
+ "talk.terms.keep.0": "Zatrzyma nas jedno, twarda obietnica tego: {law}",
+ "talk.terms.keep.1": "Wciąż czekamy na to, co obiecał rząd: {law}",
+ "talk.terms.keep.2": "Sama obietnica już nam nie wystarczy. Najpierw muszą zniknąć powody."
 }
