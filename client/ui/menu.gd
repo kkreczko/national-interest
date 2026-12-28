@@ -2,6 +2,7 @@ class_name Menu
 extends Control
 
 var _side := VBoxContainer.new()
+var _column: VBoxContainer
 var _page := VBoxContainer.new()
 var _pick := -1
 var _mode := "play"
@@ -12,16 +13,21 @@ var _at_home := false
 func _ready() -> void:
 	Screen.frame(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var p := PanelContainer.new()
-	p.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	p.offset_right = 470
-	p.offset_left = 26
-	p.offset_top = 26
-	p.offset_bottom = -26
-	p.add_theme_stylebox_override("panel", Look.plate("sheet", 46, 40, 44))
-	_side.add_theme_constant_override("separation", 10)
-	p.add_child(_side)
-	add_child(p)
+	if Look.look == "d":
+		_side.free()
+		_column = VBoxContainer.new()
+		Cover.dress(self, _column)
+	else:
+		var p := PanelContainer.new()
+		p.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+		p.offset_right = 470
+		p.offset_left = 26
+		p.offset_top = 26
+		p.offset_bottom = -26
+		p.add_theme_stylebox_override("panel", Look.plate("sheet", 46, 40, 44))
+		_side.add_theme_constant_override("separation", 10)
+		p.add_child(_side)
+		add_child(p)
 	Game.selected.connect(_from_map)
 	Updater.healthy()
 	Updater.changed.connect(func() -> void:
@@ -31,16 +37,20 @@ func _ready() -> void:
 
 func _home() -> void:
 	_at_home = true
-	Kit.clear(_side)
-	_side.add_child(Kit.gap(36))
-	var name := Kit.text("National\nInterest", 66, Look.TEXT, Look.caps_bold)
-	name.add_theme_constant_override("line_spacing", -22)
-	_side.add_child(name)
-	_side.add_child(Kit.line())
-	_side.add_child(Kit.para(Kit.t("menu.tagline"), 19, Look.TEXT_DIM, Look.serif_italic))
-	_side.add_child(Kit.gap(30))
+	if Look.look == "d":
+		Kit.clear(_column)
+		_side = Cover.front(_column)
+	else:
+		Kit.clear(_side)
+		_side.add_child(Kit.gap(36))
+		var name := Kit.text("National\nInterest", 66, Look.TEXT, Look.caps_bold)
+		name.add_theme_constant_override("line_spacing", -22)
+		_side.add_child(name)
+		_side.add_child(Kit.line())
+		_side.add_child(Kit.para(Kit.t("menu.tagline"), 19, Look.TEXT_DIM, Look.serif_italic))
+		_side.add_child(Kit.gap(30))
 	if Game.defs.is_empty():
-		_side.add_child(Kit.dim(Kit.t("menu.starting"), 16))
+		_side.add_child(Cover.padded(Kit.dim(Kit.t("menu.starting"), 16)) if Look.look == "d" else Kit.dim(Kit.t("menu.starting"), 16))
 	else:
 		_big("menu.play", func() -> void: _new("play"))
 		_big("menu.scenarios", _scenarios)
@@ -81,13 +91,16 @@ func _update() -> void:
 	if Updater.rejected() > 0:
 		c.add_child(Kit.para(Kit.t("update.rejected", {"build": Updater.rejected()}), 14, Look.TEXT_DIM))
 	c.add_child(Kit.dim(Kit.t("update.build", {"build": Updater.build, "date": str(Updater.info.get("date", ""))}) + (" · " + Kit.t("update.current") if Updater.state == "current" else "")))
-	_side.add_child(c)
+	_side.add_child(Cover.padded(c) if Look.look == "d" else c)
 
 func _notes(c: Control) -> void:
 	for n in Updater.offer.get("notes", []).slice(0, 5):
 		c.add_child(Kit.para("· " + str(n), 14, Look.TEXT_DIM))
 
 func _big(key: String, f: Callable) -> void:
+	if Look.look == "d":
+		_side.add_child(Cover.line(key, f))
+		return
 	var b := Kit.button(Kit.t(key), f)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.add_theme_font_override("font", Look.caps_bold)
@@ -98,6 +111,10 @@ func _big(key: String, f: Callable) -> void:
 
 func _head(key: String) -> void:
 	_at_home = false
+	if Look.look == "d":
+		Kit.clear(_column)
+		_side = Cover.page(_column, key, _home)
+		return
 	Kit.clear(_side)
 	_side.add_child(Kit.link("← " + Kit.t("ui.back"), _home))
 	_side.add_child(Kit.title(Kit.t(key)))
