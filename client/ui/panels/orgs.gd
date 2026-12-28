@@ -37,8 +37,7 @@ static func _council(p: PanelBase, o: Dictionary) -> void:
 		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		var who := Panels.country(int(s.country), 15)
 		var link: Button = who.get_child(1)
-		link.clip_text = true
-		link.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.add_child(who)
 		var note: String = Kit.t("ui.orgs.permanent") if s.permanent else Kit.t("ui.orgs.until", {"date": I18n.date(int(s.until))})
