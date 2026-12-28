@@ -79,7 +79,7 @@ impl Default for Response {
 }
 
 pub const CAUSES: [&str; 9] = ["heart", "cancer", "metabolic", "lungs", "infections", "mind", "addiction", "injury", "other"];
-pub const RISKS: [&str; 10] = ["smoke", "drink", "weight", "air", "poverty", "care", "knowledge", "stress", "work", "resistance"];
+pub const RISKS: [&str; 11] = ["smoke", "drink", "weight", "air", "poverty", "care", "knowledge", "stress", "work", "resistance", "heat"];
 pub const CARE: [&str; 7] = ["screening", "vaccination", "mind", "training", "pay", "antibiotics", "food"];
 pub const FACTS: [&str; 24] = ["comm", "ncd", "injury", "suicide", "road", "under5", "smoke", "alcohol", "pm25", "diabetes", "measles", "dpt", "hiv", "art", "tb", "tbfound", "malaria", "hunger", "doctors", "nurses", "water", "toilets", "pocket", "kcal"];
 
@@ -92,6 +92,9 @@ pub struct Burden {
     pub rates: Vec<[f64; 9]>,
     pub mix: Vec<[f64; 9]>,
     pub toll: Vec<[f64; 9]>,
+    pub hot: Vec<[f64; 9]>,
+    pub heat: [f64; 9],
+    pub heated: f64,
     pub start: BTreeMap<String, f64>,
     pub now: [f64; 10],
     pub late: [f64; 10],
@@ -133,7 +136,9 @@ impl Burden {
     pub fn fitness(&self) -> f64 { if !self.ready { return 1.0; } (1.0 - 4.0 * self.unfit - 0.25 * (self.now[2] - 1.0) * (self.fact("diabetes") / 0.095)).clamp(0.4, 1.2) }
     pub fn fact(&self, k: &str) -> f64 { FACTS.iter().position(|x| *x == k).and_then(|i| self.facts.get(i)).copied().unwrap_or(0.0) }
     pub fn at(&self, k: &str) -> f64 { self.start.get(k).copied().unwrap_or(0.0) }
-    pub fn risk_of(&self, k: &str) -> f64 { RISKS.iter().position(|x| *x == k).map_or(1.0, |i| self.now[i]) }
+    pub fn risk_of(&self, k: &str) -> f64 { RISKS.iter().position(|x| *x == k).map_or(1.0, |i| self.exposed(i)) }
+    pub fn exposed(&self, risk: usize) -> f64 { self.now.get(risk).copied().unwrap_or(1.0 + self.heated) }
+    pub fn reasons(&self, cause: usize) -> Vec<(usize, f64)> { self.why.get(cause).map_or(vec![], |w| w.iter().copied().chain([self.heat[cause]]).enumerate().filter(|x| x.1.abs() > 0.004).collect()) }
     pub fn tool(&self, k: &str) -> f64 { CARE.iter().position(|x| *x == k).map_or(0.0, |i| self.tools[i]) }
     pub fn starving(&self) -> f64 { self.starved }
 }

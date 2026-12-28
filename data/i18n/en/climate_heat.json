@@ -3,5 +3,6 @@
  "climate.effect.rice": "heat in the rice fields",
  "climate.effect.garden": "heat over fruit, vegetables and cotton",
  "event.climate.hot_years.title": "{country}: the heat takes lives",
- "event.climate.hot_years.body": "In the last year {dead} people died who would have lived in the climate of the start. There were {days} more hot days. The old and those who work in the open suffer the most, and poor countries have few ways to cool a home."
+ "event.climate.hot_years.body": "In the last year {dead} people died who would have lived in the climate of the start. There were {days} more hot days. The old and those who work in the open suffer the most, and poor countries have few ways to cool a home.",
+ "health_risk.heat": "hot days"
 }

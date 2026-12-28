@@ -42,7 +42,30 @@
   "rate": 0.0074,
   "poor": 2000,
   "fall": 1.07,
-  "old": 0.6,
+  "causes": [
+   [
+    0.016,
+    0.006,
+    0.013,
+    0.054,
+    0.053,
+    0.023,
+    0.023,
+    0.088,
+    0.027
+   ],
+   [
+    0.016,
+    0.013,
+    0.011,
+    0.08,
+    0.091,
+    0.024,
+    0.024,
+    0.022,
+    0.034
+   ]
+  ],
   "told": 0.0002
  },
  "fear": {
@@ -50,6 +73,9 @@
   "weight": 6.0
  },
  "sources": {
+  "read": {
+   "death.causes": "extra risk of death on the hottest twentieth of days by cause, below and from 60 years: Wen and others, eClinicalMedicine 2026, table 1. Only the proportions between causes are used; their sum follows death.rate"
+  },
   "second_hand": {
    "death.rate": "Burgess, Deschenes, Donaldson, Greenstone: one more day above 95 F raises the deaths of a year in India by 0.74%, read in search results",
    "death.fall": "the same: 0.03% in the United States, joined to India by income",
@@ -66,9 +92,15 @@
    "death.line": "mean temperature of a day counted as hot",
    "death.spread": "",
    "death.poor": "income in India in the years of the study",
-   "death.old": "",
    "death.told": "deaths a year in the population from which the news speaks of it",
-   "fear": "dearer grain against the income of the country from which an exporter wants to keep its grain at home, and how much that weighs"
+   "fear": "dearer grain against the income of the country from which an exporter wants to keep its grain at home, and how much that weighs",
+   "death.causes.0.2": "illness of metabolism follows the kidneys",
+   "death.causes.0.6": "addiction follows mental illness",
+   "death.causes.0.8": "other causes follow all causes",
+   "death.causes.1.2": "illness of metabolism follows the kidneys",
+   "death.causes.1.6": "addiction follows mental illness",
+   "death.causes.1.8": "other causes follow all causes",
+   "death.causes.0.5": "the young mentally ill have the figure of all ages"
   }
  }
 }
