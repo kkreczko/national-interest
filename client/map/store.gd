@@ -197,9 +197,12 @@ func fill(c: int) -> Color:
 	var own := Color(countries[c][3] as String)
 	if not Look.land.has("inks"):
 		return own
-	var inks: Array = Look.land.mine if Game.mode() == "play" and Game.country() == c else Look.land.inks
-	if tables.inks.has(countries[c][0]):
-		return Color(inks[int(tables.inks[countries[c][0]])])
+	var played: bool = Game.mode() == "play" and Game.country() >= 0
+	var inks: Array = Look.land.mine if played and Game.country() == c else Look.land.inks
+	var code: String = countries[c][0]
+	var seen: Dictionary = tables.inks.sight.get(countries[Game.country()][0], {}) if played else {}
+	if tables.inks.states.has(code):
+		return Color(inks[int(seen.get(code, tables.inks.states[code]))])
 	return Color(inks[c % inks.size()])
 
 func town(i: int) -> Vector2:

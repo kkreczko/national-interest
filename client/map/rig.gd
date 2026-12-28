@@ -91,6 +91,10 @@ func ground_at(screen: Vector2, height := 0.0) -> Vector2:
 	var t := (height - o.y) / minf(n.y, -0.001)
 	return Vector2(o.x + n.x * t, o.z + n.z * t)
 
+func slide(from: float, to: float) -> void:
+	var tall := 2.0 * goal_reach * tan(deg_to_rad(FOV * 0.5))
+	goal.x += (from - to) / maxf(get_viewport().get_visible_rect().size.y, 1.0) * tall
+
 func zoom(factor: float, screen: Vector2) -> void:
 	var next := clampf(goal_reach * factor, NEAREST, farthest())
 	if absf(next - goal_reach) > goal_reach * 0.01:
