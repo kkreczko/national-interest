@@ -31,6 +31,12 @@ fn step(data: &GameData, c: &Country, p: PolicyId, by: f64) -> Option<LawOp> {
     ((value - old).abs() > laws::span(d) * 0.02).then(|| LawOp::SetPolicy { policy: d.id.clone(), value })
 }
 pub fn raise(data: &GameData, c: &Country, id: &str, by: f64) -> Option<LawOp> { data.find_policy(id).and_then(|p| step(data, c, p, by)) }
+fn budgeted(c: &Country, data: &GameData, share: f64) -> Option<LawOp> {
+    let p = data.policy("spend_military");
+    let d = &data.policies[p.i()];
+    let old = c.enacted(data, p);
+    ((share / old.max(1e-4) - 1.0).abs() > 0.03).then(|| LawOp::SetPolicy { policy: d.id.clone(), value: laws::round(share, 4).clamp(d.min, d.max) })
+}
 fn settled(c: &Country, id: &str, now: Date) -> bool {
     let has = |ops: &[LawOp]| ops.iter().any(|o| matches!(o, LawOp::SetPolicy { policy, .. } if policy == id));
     c.politics.bills.iter().any(|b| has(&b.ops) && (b.stage == BillStage::Debate || now.months_since(b.vote_on) < 24)) || c.politics.laws.iter().rev().take_while(|l| now.months_since(l.date) < 18).any(|l| has(&l.ops))
@@ -274,6 +280,12 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
             (barred, own) = own.into_iter().partition(|i| i.ops.iter().any(|o| p.cabinet.shut(&handle(data, o), date)));
             own = choice(own, most, 1);
             own.extend(barred.into_iter().take(1));
+            if let Some(op) = co.forces.plan.as_ref().filter(|f| f.until > date).and_then(|f| budgeted(co, data, f.due(date.plus(18).min(f.until)))).filter(|op| x.office.is_none_or(|o| desk(data, std::slice::from_ref(op)) == o) && !settled(co, "spend_military", date)) {
+                let id = data.policy("spend_military");
+                own.retain(|i| i.policy != id);
+                let ideology = parliament::ideology(w, data, c, std::slice::from_ref(&op), &x.views, x.party);
+                own.insert(0, Idea { ops: vec![op], score: 1.0, issue: Some("pledge".into()), weight: 0.55, ideology, policy: id });
+            }
             for g in p.pledges.iter().filter(|x| x.kept.is_none() && x.to.is_none_or(|i| p.governing(i) || p.tenure.accords.contains_key(&i))) {
                 if let PledgeKind::Law { ops } = &g.what {
                     if x.office.is_some_and(|o| desk(data, ops) != o) { continue; }
