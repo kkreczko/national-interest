@@ -211,7 +211,7 @@
  "ui.radicalism": "radicalism",
  "ui.births": "births a year",
  "ui.deaths": "deaths a year",
- "ui.graduates": "Graduates a year",
+ "ui.graduates": "What each year group finishes",
  "graduates.technical": "technical",
  "graduates.medical": "medical",
  "graduates.other": "other fields",
