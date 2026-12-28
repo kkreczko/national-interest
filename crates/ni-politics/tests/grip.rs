@@ -1,4 +1,5 @@
 use ni_core::prelude::*;
+use ni_people::PeopleSystem;
 use ni_politics::{PoliticsSystem, grip};
 use std::sync::{Arc, OnceLock};
 
@@ -79,4 +80,43 @@ fn an_executive_that_wore_the_vote_down_can_still_lose_it() {
     let p = &e.world.country(c).politics;
     assert!(p.regime.democratic(), "{:?}", p.elections.last());
     assert!(!p.governing(small));
+}
+
+#[test]
+fn a_failed_coup_leaves_marks_on_the_plotters_and_on_the_country() {
+    let c = id("TUR");
+    let mut e = Engine::new(data(), vec![Box::new(PoliticsSystem), Box::new(PeopleSystem)], Box::new(Idle), 4, "en");
+    e.step_month(&[]);
+    let leader = e.world.country(c).politics.leader();
+    let members: Vec<PersonId> = e.world.people.iter().filter(|x| x.country == c && x.active() && x.id != leader).map(|x| x.id).take(3).collect();
+    assert!(!members.is_empty(), "nobody to plot");
+    let since = e.world.date;
+    let co = e.world.country_mut(c);
+    co.politics.pillars = [0.9; 4];
+    co.politics.plot = Some(Plot { since, strength: 1.6, exposure: 0.0, pillar: 0, members: members.clone(), foreign: None });
+    let before = co.politics.pillar_power[0];
+    e.step_month(&[]);
+    let p = &e.world.country(c).politics;
+    assert_eq!((events(&e, c, "coup_failed"), events(&e, c, "coup")), (1, 0));
+    assert_eq!(p.leader(), leader);
+    assert!(p.plot.is_none() && p.pillar_power[0] < before);
+    for m in &members { assert!(matches!(e.world.person(*m).status, LifeStatus::Arrested | LifeStatus::Exiled), "{:?}", e.world.person(*m).status); }
+    assert!(p.anchors.get("grip/plot").is_some_and(|x| *x > 0.5), "the leader remembers it");
+}
+
+#[test]
+fn partners_do_not_give_away_the_checks_that_protect_them() {
+    let c = id("GRC");
+    let mut e = engine(6);
+    e.step_month(&[]);
+    let p = &e.world.country(c).politics;
+    let lead = p.government.coalition[0];
+    let ask = |ops: Value| e.query(Viewer { country: Some(c), omniscient: false }, "politics.forecast", &json!({"ops": ops})).unwrap();
+    let level = e.world.country(c).policy(data().policy("election_fairness"));
+    let v = ask(json!([LawOp::SetPolicy { policy: "election_fairness".into(), value: level - 0.24 }]));
+    for x in v["forecast"]["parties"].as_array().expect("parties") {
+        let mine = x["party"]["id"] == lead;
+        let told = x["reasons"].to_string().contains("no longer needs them");
+        assert_eq!(told, !mine, "{x}");
+    }
 }

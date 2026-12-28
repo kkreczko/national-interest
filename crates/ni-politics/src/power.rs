@@ -193,7 +193,7 @@ pub fn plots(w: &mut World, ctx: &Ctx, c: CountryId) {
     let g = &crate::grip::book(ctx.data).coup;
     if exposure >= 1.0 { foil(w, c, "plot_foiled"); return; }
     let cornered = exposure >= g.cornered && strength >= g.ready;
-    if (strength >= g.burst || (strength >= 1.0 || cornered) && believes(w, ctx, c, if cornered { g.despair } else { 0.0 })) && !crisis::hand_over(w, ctx, c) { coup(w, ctx, c); }
+    if (strength >= g.burst || strength >= 1.0 && motive < 0.0 || (strength >= 1.0 || cornered) && believes(w, ctx, c, if cornered { g.despair } else { 0.0 })) && !crisis::hand_over(w, ctx, c) { coup(w, ctx, c); }
 }
 pub(crate) fn recruits(w: &World, c: CountryId, pillar: u8) -> Vec<PersonId> {
     let home = EntityRef::Country(c);
