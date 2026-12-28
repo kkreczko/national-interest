@@ -315,7 +315,7 @@ impl Ear<'_> {
     fn spare(&self, cl: &Clause) -> Guess {
         let k = &self.k.signs;
         if !cl.is(&k.drugs) || !(cl.is(&k.own_use) && (cl.is(&k.possess) || !cl.is("sprzeda|handel|handl|sell|sale|trade")) || cl.is(&k.possess) && (cl.is(&k.allow) || cl.is(&k.unpunished))) { return None; }
-        Some((40, vec![self.fixed("drug_policy", self.co().policy(self.data.policy("drug_policy")) * self.k.doses.possession)]))
+        Some((40, vec![self.fixed("drug_policy", self.co().policy(self.data.policy("drug_policy")) * (1.0 - prison_rules(self.data).possession))]))
     }
     fn term(&self, cl: &Clause) -> Guess {
         if !cl.is(&self.k.signs.term) { return None; }
@@ -377,7 +377,7 @@ impl Ear<'_> {
         let compared = cl.is("wiecej niz|ponad|powyz|mniej niz|poniz|dluz|krotsz|more than|less than|over$|above|below|longer|under$") && !cl.nums.is_empty();
         if compared && self.matter(&cl.ws, "ban").is_none() && self.matter(&cl.ws, "limit").is_some() { return None; }
         let hard = if cl.is(&k.hardban) || allow { 9 } else { 0 };
-        if cl.is("depenaliz|dekryminal|decriminal") && (cl.is("narkotyk|drugs$") || self.good(&cl.ws).is_some_and(|g| crate::reform::ILLICIT.contains(&g.1.as_str()))) { return Some((40, vec![self.fixed("drug_policy", self.co().policy(self.data.policy("drug_policy")) * (1.0 - prison_rules(self.data).possession))])); }
+        if cl.is(&k.excused) && (cl.is("narkotyk|drugs$") || self.good(&cl.ws).is_some_and(|g| crate::reform::ILLICIT.contains(&g.1.as_str()))) { return Some((40, vec![self.fixed("drug_policy", self.co().policy(self.data.policy("drug_policy")) * (1.0 - prison_rules(self.data).possession))])); }
         if cl.is("narkotyk|drugs$") && !cl.is("heroin|kokain|cocaine|marihuan|marijuana|cannabis") && !cl.is("kartel|cartel|gang|mafi") { return Some((14, ["opiates", "cocaine", "synthetic_drugs"].map(|g| make(g.into(), String::new())).to_vec())); }
         let trade = if cl.is(&k.hardban) && cl.is(&k.acts) { 0 } else { self.industries(&cl.ws).map_or(0, |x| x.0) };
         match (self.subject(&cl.ws), self.good(&cl.ws)) {
