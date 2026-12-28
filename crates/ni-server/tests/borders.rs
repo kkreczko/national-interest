@@ -127,14 +127,18 @@ fn a_transit_fee_pays_until_it_drives_cargo_away() {
         let paid = e.world.country(pl).econ.x.budget.revenue.iter().find(|x| x.key == "transit_fees").map_or(0.0, |x| x.year);
         (h.value / usual, h.fees, paid)
     };
-    let games = [1, 2, 3].map(|s| (play(s, 0.01), play(s, 0.25)));
-    let left = games.iter().map(|(low, high)| high.0 / low.0).sum::<f64>() / 3.0;
-    let (low, high) = games[0];
-    println!("fee 1%: traffic {:.2}, {:.2} m USD a month, budget line {:.1}; fee 25%: traffic {:.2}, {:.2} m USD", low.0, low.1, low.2, high.0, high.1);
-    assert!(low.1 > 0.0 && low.2 > 0.0, "no revenue");
-    assert!(left < 0.75, "a fee of 25% leaves {left:.3} of the traffic at 1%, mean of three games");
-    let earned = games.iter().map(|(low, high)| high.1 / low.1).sum::<f64>() / 3.0;
-    assert!(earned < 25.0 * 0.75, "a fee 25 times higher earns {earned:.1} times as much, mean of three games");
+    let play = &play;
+    let games = std::thread::scope(|s| [11, 12, 13, 14, 15, 16, 17, 18].map(|seed| (seed, s.spawn(move || play(seed, 0.01)), s.spawn(move || play(seed, 0.25)))).map(|(seed, low, high)| (seed, low.join().unwrap(), high.join().unwrap())));
+    let count = games.len() as f64;
+    for (seed, low, high) in &games {
+        println!("game {seed}: fee 1%: traffic {:.3}, {:.2} m USD a month, budget line {:.1}; fee 25%: traffic {:.3}, {:.2} m USD; left {:.4}, earned {:.2} times", low.0, low.1, low.2, high.0, high.1, high.0 / low.0, high.1 / low.1);
+    }
+    let left = games.iter().map(|(_, low, high)| high.0 / low.0).sum::<f64>() / count;
+    let earned = games.iter().map(|(_, low, high)| high.1 / low.1).sum::<f64>() / count;
+    println!("mean of {count} games: left {left:.4}, earned {earned:.2} times");
+    assert!(games.iter().all(|(_, low, _)| low.1 > 0.0 && low.2 > 0.0), "no revenue");
+    assert!(left < 0.75, "a fee of 25% leaves {left:.3} of the traffic at 1%, mean of {count} games");
+    assert!(earned < 25.0 * 0.75, "a fee 25 times higher earns {earned:.1} times as much, mean of {count} games");
 }
 
 #[test]
