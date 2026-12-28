@@ -222,8 +222,8 @@ pub fn axis_norm(a: &Views) -> f64 { a.iter().map(|x| x * x).sum::<f64>().sqrt()
 pub fn fiscal(c: &Country, data: &GameData, ops: &[LawOp]) -> f64 {
     let base = |id: &str| match id { "vat" => 0.4, "vat_food" => 0.06, "income_tax_low" => 0.08, "income_tax_mid" => 0.2, "income_tax_high" => 0.1, "social_contributions" => 0.42, "corporate_tax" => 0.12, "property_tax" => 1.2, "capital_gains_tax" => 0.03, "tariff_general" => 0.12, "carbon_tax" => 0.01, "excise_fuel" => 0.012, "excise_alcohol_tobacco" => 0.008, "bank_levy" => 0.6, "resource_royalty" => 0.03, _ => 0.0 };
     let old = c.regions.iter().map(|r| r.pop.aged(65, 85)).sum::<f64>() / c.population().max(1.0);
-    let rich = || { let (t, x) = (ni_core::tail::Tails::of(data), Crowd::of(c)); move |r: f64| r * (1.0 - t.wealth_lost(r)) * t.wealth(x.gdp, x.all, t.wealth_floor(c, x.gdp, x.all)).money / x.gdp.max(1e-9) };
-    changes(c, data, ops).iter().map(|(p, a, b, _)| { let d = &data.policies[p.i()]; if d.id == "wealth_tax" { let f = rich(); return f(*a) - f(*b); } match (d.domain.as_str(), d.unit.as_str()) {
+    let rich = || { let (t, x) = (ni_core::tail::Tails::of(data), Crowd::of(c)); move |a: f64, b: f64| (t.wealth_yield(x.gdp, x.all, a, t.wealth_floor(c, x.gdp, x.all)) - t.wealth_yield(x.gdp, x.all, b, t.wealth_planned(c, x.gdp, x.all, ops))) / x.gdp.max(1e-9) };
+    changes(c, data, ops).iter().map(|(p, a, b, _)| { let d = &data.policies[p.i()]; if d.id == "wealth_tax" { return rich()(*a, *b); } match (d.domain.as_str(), d.unit.as_str()) {
         ("tax", _) | ("trade", "rate") => -(b - a) * base(&d.id),
         (_, "gdp") => b - a,
         _ => match d.id.as_str() { "pension_level" => (b - a) * old * 0.55, "retirement_age" => -(b - a) * 0.0025, "child_benefit" => (b - a) * 0.1, "unemployment_benefit" => (b - a) * c.econ.m.unemployment * 0.25, "social_assistance" => (b - a) * 0.05, "public_wages" => (b - a) * 0.09, _ => 0.0 },
