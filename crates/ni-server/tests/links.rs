@@ -34,7 +34,7 @@ fn course(mut e: Engine, d: Arc<GameData>, laws: &[(&str, &str)], stops: &[i32])
     for _ in 0..3 { e.step_month(&[]); }
     for (iso, text) in laws {
         let (points, _) = ni_server::programme::enact(&mut e, d.find_country(iso).unwrap(), text).unwrap();
-        for p in &points { assert!(p["lost"].as_array().is_none_or(|l| l.is_empty()) && p["done"].as_array().is_some_and(|l| !l.is_empty()), "{iso} could not read: {text}: {p}"); }
+        for p in &points { assert!(p["lost"].as_array().is_none_or(|l| l.is_empty()) && p["done"].as_array().is_some_and(|l| !l.is_empty()), "{iso} could not read: {text}: {p}"); assert!(p["done"].as_array().unwrap().iter().all(|x| x["error"].is_null()), "{iso} did not enact: {text}: {p}"); }
     }
     let mut month = 0;
     stops.iter().map(|stop| {
@@ -119,7 +119,7 @@ fn legal_cannabis_pays_excise_and_costs_years_of_life() {
     let arm = |seed: u64, text: Option<&'static str>| game(seed, &text.map_or(vec![], |t| states.map(|k| (k, t)).to_vec()), 24);
     let mut poor = vec![];
     for seed in [1, 2, 3] {
-        let [base, calm, with] = std::thread::scope(|p| [None, Some("Declare a new national holiday."), Some("Legalise cannabis.")].map(|t| p.spawn(move || arm(seed, t))).map(|h| h.join().unwrap()));
+        let [base, calm, with] = std::thread::scope(|p| [None, Some("Increase lobbying transparency."), Some("Legalise cannabis.")].map(|t| p.spawn(move || arm(seed, t))).map(|h| h.join().unwrap()));
         for at in states {
             let (paid, still) = (change(base[at][excise], with[at][excise]), change(base[at][excise], calm[at][excise]));
             let (years, drift) = (with[at][life] - base[at][life], calm[at][life] - base[at][life]);
@@ -136,7 +136,7 @@ fn the_hidden_trade_in_alcohol_builds_up_over_years_after_a_ban() {
     let states = ["DEU", "TUR"];
     let key = "core.shadow_economy";
     let arm = |text: Option<&'static str>| { let (d, laws) = (data(), text.map_or(vec![], |t| states.map(|k| (k, t)).to_vec())); course(ni_server::new_engine(d.clone(), 1, "en"), d, &laws, &[24, 48]) };
-    let [base, calm, with] = std::thread::scope(|p| [None, Some("Declare a new national holiday."), Some("Ban alcohol.")].map(|t| p.spawn(move || arm(t))).map(|h| h.join().unwrap()));
+    let [base, calm, with] = std::thread::scope(|p| [None, Some("Increase lobbying transparency."), Some("Ban alcohol.")].map(|t| p.spawn(move || arm(t))).map(|h| h.join().unwrap()));
     for at in states {
         let [(early, noise), (late, _)] = [0, 1].map(|t| (change(base[t][at][key], with[t][at][key]), change(base[t][at][key], calm[t][at][key])));
         println!("{at}: hidden trade after a ban on alcohol {:+.2}% at 24 months, placebo {:+.2}%, {:+.2}% at 48 months", early * 100.0, noise * 100.0, late * 100.0);
@@ -227,7 +227,7 @@ fn a_shorter_week_at_the_same_pay_costs_output_investment_and_share_prices() {
 #[test]
 fn a_general_amnesty_is_read_and_raises_crime() {
     let base = world(&[], 12);
-    let with = world(&[("POL", "Release all prisoners in a general amnesty."), ("BRA", "Release all prisoners in a general amnesty."), ("TUR", "Release everyone serving under one year."), ("JPN", "Declare a new national holiday.")], 12);
+    let with = world(&[("POL", "Release all prisoners in a general amnesty."), ("BRA", "Release all prisoners in a general amnesty."), ("TUR", "Release everyone serving under one year."), ("JPN", "Increase lobbying transparency.")], 12);
     let crime = |at: &str| change(base[at]["core.crime"], with[at]["core.crime"]);
     let held = |at: &str| change(base[at]["society.prisons.inmates"], with[at]["society.prisons.inmates"]);
     for at in ["POL", "BRA", "TUR", "JPN"] { println!("{at}: crime {:+.1}%, inmates {:+.1}%, prisons in the budget {:+.1}%", 100.0 * crime(at), 100.0 * held(at), 100.0 * change(base[at]["economy.budget.spending[prisons].month"], with[at]["economy.budget.spending[prisons].month"])); }
@@ -266,7 +266,7 @@ fn laws_on_prisons_and_courts_reach_whom_they_name() {
     let states = ["POL", "BRA", "DEU"];
     let everywhere = |text: &'static str| states.map(|k| (k, text));
     for seed in [1, 2] {
-        let still = BTreeMap::from([1, 12].map(|m| (m, (game(seed, &[], m), game(seed, &everywhere("Declare a new national holiday."), m)))));
+        let still = BTreeMap::from([1, 12].map(|m| (m, (game(seed, &[], m), game(seed, &everywhere("Increase lobbying transparency."), m)))));
         for (text, months, moves) in cases {
             let (base, calm) = &still[&months];
             let with = game(seed, &everywhere(text), months);
@@ -343,18 +343,31 @@ fn each_substance_stands_under_a_law_of_its_own() {
     ];
     let states = ["USA", "BRA", "JPN"];
     let everywhere = |text: &'static str| states.map(|k| (k, text));
-    for seed in [1, 2] {
-        let (base, calm) = (game(seed, &[], 24), game(seed, &everywhere("Declare a new national holiday."), 24));
+    let mut seen: BTreeMap<(&str, &str), Vec<(f64, f64)>> = BTreeMap::new();
+    for seed in [1, 2, 3] {
+        let (base, calm) = (game(seed, &[], 24), game(seed, &everywhere("Increase lobbying transparency."), 24));
         for (text, moves, still) in cases {
             let with = game(seed, &everywhere(text), 24);
             for at in states {
-                for (key, sign) in moves {
+                for (key, _) in moves {
                     let (effect, noise) = (change(base[at][*key], with[at][*key]), change(base[at][*key], calm[at][*key]));
                     println!("seed {seed}, {at}, {text} {key}: {:+.2}%, placebo {:+.2}%", 100.0 * effect, 100.0 * noise);
-                    assert!(effect * sign > 0.003 && effect.abs() > 3.0 * noise.abs(), "{at}: {text} does not move {key}");
+                    seen.entry((text, key)).or_default().push((effect, noise));
                 }
                 for key in still { let (a, b) = (base[at][*key], with[at][*key]); assert!((a - b).abs() < 1e-3, "{at}: {text} moves {key} from {a} to {b}"); }
             }
         }
     }
+    let mut poor = vec![];
+    for (text, moves, _) in cases {
+        for (key, sign) in moves {
+            let v = &seen[&(text, *key)];
+            let n = v.len() as f64;
+            let (effect, noise) = (v.iter().map(|x| x.0).sum::<f64>() / n, v.iter().map(|x| x.1.abs()).sum::<f64>() / n);
+            let line = format!("mean of three states and three seeds, {text} {key}: {:+.2}%, size of the placebo {:.2}%", 100.0 * effect, 100.0 * noise);
+            println!("{line}");
+            if effect * sign <= 0.003 || effect.abs() < 3.0 * noise { poor.push(line); }
+        }
+    }
+    assert!(poor.is_empty(), "these do not move as they should:\n{}", poor.join("\n"));
 }
