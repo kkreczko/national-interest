@@ -353,7 +353,7 @@ pub struct EconX {
     pub cap_scale: f64, pub depreciation: f64,
     pub labor_force: f64, pub vacancies: f64,
     pub expected: f64,
-    pub bonds: Bonds, pub avg_yield: f64, pub neutral: f64,
+    pub bonds: Bonds, pub avg_yield: f64, pub neutral: f64, pub habit: f64, pub habit_from: f64,
     #[serde(default)]
     pub lesson: f64,
     #[serde(default)]

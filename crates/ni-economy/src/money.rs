@@ -166,16 +166,26 @@ fn descend(st: &Stat, c: &mut Country) {
     if *p > target { *p = (*p - (0.01 + 0.15 * (*p - target)) / 12.0 * (0.4 + 0.6 * e)).max(target); }
 }
 
-fn lure(c: &Country, open: f64, world: f64) -> f64 { let x = &c.econ.x; 1.2 * open * ((c.econ.m.policy_rate - x.expected - world) - (x.neutral - x.world_real0)).clamp(-0.05, 0.05) }
-
-pub fn positions(st: &Stat, w: &mut World, world: f64) {
-    for c in &mut w.countries { c.econ.x.cur.carry = lure(c, open(st, c), world); }
+pub fn habit(st: &Stat, c: &Country) -> f64 {
+    let x = &c.econ.x;
+    if x.habit >= 0.0 { return x.habit; }
+    let left = ((1.0 - effective_independence(st, c)) / (1.0 - x.habit_from).max(0.05)).min(1.0);
+    x.habit * (1.0 - st.debt.habit_tied * (1.0 - left))
 }
 
-fn settle_neutral(x: &mut EconX, aim: f64, infl: f64) {
+fn lure(st: &Stat, c: &Country, open: f64, world: f64) -> f64 { let x = &c.econ.x; 1.2 * open * ((c.econ.m.policy_rate - x.expected - world) - (x.neutral + habit(st, c) - x.world_real0)).clamp(-0.05, 0.05) }
+
+pub fn positions(st: &Stat, w: &mut World, world: f64) {
+    for c in &mut w.countries { c.econ.x.cur.carry = lure(st, c, open(st, c), world); }
+}
+
+fn settle_neutral(b: &Debt, x: &mut EconX, aim: f64, infl: f64) {
     x.lesson += (0.5 * (infl + x.expected) - aim).clamp(-0.02, 0.02) / 120.0 - x.lesson / 150.0;
-    let step = (0.008 + 0.3 * x.tfp_trend - x.neutral) / 150.0 + 0.05 * (-0.01 - 0.5 * x.expected.max(0.0) - x.neutral).max(0.0);
-    x.neutral += step;
+    let whole = x.neutral + x.habit;
+    let ground = crate::calib::neutral_ground(b, x.tfp_trend);
+    let step = (ground - whole) / 150.0 + 0.05 * (-0.01 - 0.5 * x.expected.max(0.0) - whole).max(0.0);
+    x.neutral += (ground - x.neutral) / 150.0;
+    x.habit = whole + step - x.neutral;
     x.real_rate0 += step;
     x.hh_rate += step;
 }
@@ -199,7 +209,7 @@ fn flows(st: &Stat, w: &mut World, env: &Env) {
         let x = &c.econ.x;
         let safe = if matches!(c.currency.code.as_str(), "USD" | "EUR" | "CHF" | "JPY") { 0.5 } else { 1.0 };
         let shy = x.cur.shy + ((1.0 - open / x.cur.open0.max(0.05)).clamp(0.0, 1.0) - x.cur.shy) * st.cash.shy;
-        let lure = lure(c, open.max(x.cur.open0) * (1.0 - shy), env.world_real);
+        let lure = lure(st, c, open.max(x.cur.open0) * (1.0 - shy), env.world_real);
         let fear = safe * (0.6 * (x.spread - (x.spread_base + x.risk0).max(0.05)).max(0.0) + 0.05 * x.panic + 0.04 * c.services.pressure.capital_flight + 0.05 * (0.35 - c.politics.stability).max(0.0));
         let goal = dollar_goal(st, c);
         let held = deposits(c);
@@ -267,8 +277,9 @@ pub fn exchange(st: &Stat, w: &mut World, data: &GameData, env: &Env) {
         let b = ids.iter().map(|i| { let c = &w.countries[*i]; c.econ.ledger.balance(c.econ.fx_dealer) / c.econ.m.fx }).sum::<f64>() / (y / 12.0);
         let (infl, exp, target) = (mean(&|c| crate::state::core(&c.econ.x, c.econ.m.inflation)), mean(&|c| c.econ.x.expected), mean(&|c| aim(st, c)));
         let slack = mean(&|c| c.econ.x.u_natural - c.econ.m.unemployment - crate::own::slack(&c.econ.x));
-        let still = mean(&|c| c.econ.x.neutral);
-        let neutral = still + mean(&|c| c.econ.x.lesson);
+        let ways = mean(&|c| habit(st, c));
+        let neutral = mean(&|c| c.econ.x.neutral + c.econ.x.lesson);
+        let still = mean(&|c| c.econ.x.neutral) + ways;
         let rate = mean(&|c| c.econ.m.policy_rate);
         let m = &w.countries[big].econ.x.cur;
         let regime = if m.regime == FxRegime::Union { PEGS.iter().find(|p| p.0 == code).map_or(FxRegime::Float, |p| p.2) } else { m.regime };
@@ -284,9 +295,9 @@ pub fn exchange(st: &Stat, w: &mut World, data: &GameData, env: &Env) {
         let stance = hawk * (0.0025 + 0.2 * gap.abs().min(0.1));
         let jobs = if slack > 0.0 { 1.5 * slack.min(0.03) } else { (1.4 * slack).max(-0.08) * (1.0 - 12.0 * (gap - 0.01).max(0.0)).max(0.0) };
         let bite = if gap > 0.0 { 0.7 * (0.3 + 1.2 * e).min(1.0) } else { 0.9 };
-        let raw = neutral + exp + bite * gap + jobs + 0.02 * b.clamp(-1.0, 2.0) * hold + stance;
+        let raw = neutral + ways + exp + bite * gap + jobs + 0.02 * b.clamp(-1.0, 2.0) * hold + stance;
         let political = -(1.0 - e) * 0.45 * (raw - rate).max(0.0) - lean * 0.03;
-        let mut why: Vec<(String, f64)> = vec![("why.rate_neutral".into(), neutral), ("why.rate_expected".into(), exp), ("why.rate_inflation".into(), bite * gap), ("why.rate_jobs".into(), jobs), ("why.rate_currency".into(), 0.02 * b.clamp(-1.0, 2.0) * hold), ("why.rate_governor".into(), stance), ("why.rate_politics".into(), political)];
+        let mut why: Vec<(String, f64)> = vec![("why.rate_neutral".into(), neutral), ("why.rate_habit".into(), ways), ("why.rate_expected".into(), exp), ("why.rate_inflation".into(), bite * gap), ("why.rate_jobs".into(), jobs), ("why.rate_currency".into(), 0.02 * b.clamp(-1.0, 2.0) * hold), ("why.rate_governor".into(), stance), ("why.rate_politics".into(), political)];
         let guide = if w.date < m.guide_until.unwrap_or(w.date) { m.guide } else { 0.0 };
         if guide != 0.0 { why.push(("why.rate_promise".into(), guide)); }
         let own = raw + political + guide;
@@ -329,7 +340,7 @@ pub fn exchange(st: &Stat, w: &mut World, data: &GameData, env: &Env) {
         c.econ.x.cur.reasons = vec![("why.rate_foreign".into(), rate)];
         reserve_step(st, c, 0.0, 0.15);
         let (goal, infl) = (aim(st, c), c.econ.m.inflation);
-        settle_neutral(&mut c.econ.x, goal, infl);
+        settle_neutral(&st.debt, &mut c.econ.x, goal, infl);
     }
     let usd = leader(w, "USD").map_or(1.0, |c| w.country(c).econ.x.ext_value);
     for c in &mut w.countries {
@@ -420,7 +431,7 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
         let share = c.econ.m.gdp / c.econ.m.fx / y_usd;
         reserve_step(st, c, bought * share, hold);
         let x = &mut c.econ.x;
-        settle_neutral(x, target, now);
+        settle_neutral(&st.debt, x, target, now);
         x.cur.gap = if broken { gap * if fixed(z.regime) { 0.1 } else { 0.45 } } else { gap };
         x.cur.threat = if broken { 0.0 } else { threat };
         x.cur.cover = cover;
