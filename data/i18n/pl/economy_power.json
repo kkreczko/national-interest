@@ -1,0 +1,5 @@
+{
+ "event.blackout.title": "Wyłączenia prądu: {country}",
+ "event.blackout.body": "Brakuje {missing}% prądu, którego potrzebują domy i firmy. Dzielnice są odłączane po kolei, fabryki stoją, a prąd drożeje.",
+ "cause.no_fuel": "Elektrownie bez paliwa"
+}

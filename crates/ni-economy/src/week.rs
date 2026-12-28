@@ -162,9 +162,10 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     let unit_in: Vec<f64> = (0..ni).map(|i| coef[i].iter().map(|(g, a)| a * price[*g] * (1.0 + rules.carbon * st.carbon(*g))).sum()).collect();
 
     let mut util = vec![0.0; ni];
+    let grid = crate::carbon::grid(d);
     {
         let need = need_dom[id.electricity];
-        let real: [f64; 4] = std::array::from_fn(|k| cap_i[id.power[k]] * x.grip[k].clamp(0.2, 1.0));
+        let real: [f64; 4] = std::array::from_fn(|k| cap_i[id.power[k]] * x.grip[k].clamp(0.2, 1.0) * x.infeed[id.power[k]].clamp(grid.fed, 1.0));
         let base: f64 = (2..4).map(|k| real[k] * x.dispatch[k]).sum();
         let left = (need - base).max(0.0);
         let w: Vec<f64> = (0..2).map(|k| real[k] * x.dispatch[k] * (-(unit_in[id.power[k]] / price[id.electricity].max(1e-6) - x.fuel_ref[k]) * 3.0).exp()).collect();
@@ -267,7 +268,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     let mut service_top: Vec<f64> = vec![0.0; plants.len()];
     for (n, (p, q)) in plants.iter().zip(&plan).enumerate() {
         let (i, r) = (p.industry.i(), p.region as usize);
-        for (g, a) in &coef[i] { dm.ind[r * ng + g] += a * q; if inner[i].contains(g) { dm.own[r * ng + g] += a * q; } }
+        for (g, a) in &coef[i] { let a = a * (1.0 - law.shut[*g]); dm.ind[r * ng + g] += a * q; if inner[i].contains(g) { dm.own[r * ng + g] += a * q; } }
         if st.storable[d.industries[i].outputs[0].0.i()] { continue; }
         let top = if id.power.contains(&i) { *q * 1.06 } else { (p.capacity * regions[r].econ.eff).min(p.workers * p.tfp / crew[i].max(1e-12) * 1.2 * strikes) } * x.infeed[i];
         service_top[n] = top;
@@ -348,6 +349,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     let mut fl = Fills { ind: vec![1.0; nr * ng], own: vec![1.0; nr * ng], home: vec![1.0; nr * ng], publ: vec![1.0; nr * ng] };
     let mut out_t = vec![0.0; nr];
     let mut in_t = vec![0.0; nr];
+    let mut dark = 0.0;
     for g in 0..ng {
         let claim: Vec<f64> = (0..nr).map(|r| dm.ind[r * ng + g] + dm.home[r * ng + g] + dm.publ[r * ng + g]).collect();
         let total: f64 = claim.iter().sum();
@@ -384,6 +386,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
             }
         } else {
             let have = offer[g] + x.import_qty[g];
+            if g == id.electricity && total + ex_want > 0.0 { dark = (1.0 - have / (total + ex_want)).max(0.0); }
             let fill = if total + ex_want > 0.0 { (have / (total + ex_want)).min(1.0) } else { 1.0 };
             ex = ex_want * fill;
             let sum = |v: &[f64]| (0..nr).map(|r| v[r * ng + g]).sum::<f64>();
@@ -417,7 +420,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     for (n, p) in plants.iter_mut().enumerate() {
         let (i, r) = (p.industry.i(), p.region as usize);
         let q = plan[n];
-        let part = |g: usize| if inner[i].contains(&g) { fl.own[r * ng + g] } else { rest[r * ng + g] };
+        let part = |g: usize| (1.0 - law.shut[g]) * if inner[i].contains(&g) { fl.own[r * ng + g] } else { rest[r * ng + g] };
         let mut f = 1.0f64;
         for (g, a) in &coef[i] { let v = part(*g); if *a > 1e-6 && v < 0.9999 { f = f.min(1.0 - (1.0 - v) * st.crit[*g]); } }
         feed[i].0 += q * f;
@@ -745,7 +748,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let c = unit_in[i] + crew[i] * x.pay[i] * wage_ix[i] / tfp_i[i].max(1e-9) + x.margin0[i] * kprice * rate * tax_push * law.fat[i] * lean[i] / boost[i].powi(if st.sec[i] == Sec::Agr { 1 } else { 2 });
         x.cost[i] = c * growth::ground(x, i) * (1.0 + law.push[i]) * (1.0 - rules.subsidy[i]) / x.cost0[i].max(1e-9);
     }
-    if !frozen { let asked: Vec<f64> = need_dom.iter().zip(&sent_for).zip(&market).map(|((a, b), c)| a + b + c).collect(); scarcity(st, x, &asked, supply, &regions.iter().fold(vec![0.0; ng], |mut s, r| { s.iter_mut().zip(&r.econ.stock).for_each(|(a, b)| *a += b); s })); }
+    if !frozen { let asked: Vec<f64> = need_dom.iter().zip(&sent_for).zip(&market).map(|((a, b), c)| a + b + c).collect(); scarcity(st, x, &asked, supply, &regions.iter().fold(vec![0.0; ng], |mut s, r| { s.iter_mut().zip(&r.econ.stock).for_each(|(a, b)| *a += b); s })); x.short[id.electricity] += (dark - x.short[id.electricity]) * 0.25; }
     for g in 0..ng {
         let (was_lift, rise) = (x.lift.get(g).copied().unwrap_or(0.0), x.rise.get(g).copied().unwrap_or(0.0));
         let base = x.pd[g] * (-was_lift).exp();
@@ -753,7 +756,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let cost = if g == id.electricity {
             let (mut a, mut b, mut top) = (0.0, 0.0, 0.0f64);
             for i in id.power { let y = x.output[i]; a += y * x.cost[i]; b += y; if y > 0.04 * x.dem[g] { top = top.max(x.cost[i]); } }
-            if b > 0.0 { 0.5 * a / b + 0.5 * top.max(a / b) } else { 1.0 }
+            if b > 1e-9 * x.dem[g] { 0.5 * a / b + 0.5 * top.max(a / b) } else { base }
         } else { let (mut a, mut b) = (0.0, 0.0); for (i, o) in &st.makers[g] { let y = x.output[*i] * x.mix[*i][*o] + 1e-9; a += y * x.cost[*i]; b += y; } a / b };
         let gap = (cost / base).ln().clamp(-1.0, 1.0);
         let dem = x.dem[g] + x.dem_ex[g];
@@ -763,7 +766,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
             -(s / (dem * (1.0 + st.cover[g]) * x.norm[g])).max(0.05).ln().clamp(-1.2, 3.0) * if raw { 0.035 } else { 0.014 }
         } else { let u = if cap_g[g] > 0.0 { need_dom[g] / cap_g[g] } else { 1.0 }; (u / x.norm[g] - 1.0).clamp(-0.6, 0.6) * if g == id.electricity { 0.05 } else { 0.022 } };
         let tight = if tight < 0.0 && !raw && g != id.electricity { tight / (1.0 - tight / 0.0012) } else { tight };
-        let step = drift + gap * if raw { 0.05 } else { 0.07 } + tight + 0.12 * (1.0 - x.fill[g]);
+        let step = drift + gap * if raw { 0.05 } else { 0.07 } + tight + if g == id.electricity { 0.0 } else { 0.12 * (1.0 - x.fill[g]) };
         let ceiling = if x.landed[g] > 0.0 && imports[g] > 0.05 * x.order[g] && x.mu[g] > 0.02 && st.trad[g] > 0.0 { 0.25 * (base / (1.25 * inland)).ln().max(0.0) } else { 0.0 };
         let step = step - ceiling;
         let rent = x.parity.get(g).copied().filter(|v| *v >= 0.0).unwrap_or_else(|| premium(st, x, g));
@@ -771,9 +774,10 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         if let Some(v) = x.lift.get_mut(g) { *v = if lift < 1e-4 { 0.0 } else { lift }; }
         let base = (base * step.clamp(-0.12, 0.2).exp()).max(1e-4 * x.price0[g] * m.cpi);
         x.pd[g] = base * lift.exp();
-        if cap_g[g] <= 1e-9 * dem && x.landed[g] > 0.0 { x.pd[g] = x.landed[g]; }
+        let foreign = cap_g[g] <= 1e-9 * dem && x.landed[g] > 0.0 && (g != id.electricity || x.import_qty[g] > 0.0);
+        if foreign { x.pd[g] = x.landed[g]; }
         let mu = if x.landed[g] > 0.0 && imports[g] > 1e-12 { (imports[g] / supply[g].max(1e-12)).min(1.0) } else { 0.0 };
-        let mut to = ((1.0 - mu) * if cap_g[g] <= 1e-9 * dem { inland } else { base } + mu * inland) * lift.max(mu * rise + (1.0 - mu) * lift).exp();
+        let mut to = ((1.0 - mu) * if foreign { inland } else { base } + mu * inland) * lift.max(mu * rise + (1.0 - mu) * lift).exp();
         if powered.contains(&g) { to *= (1.0 - x.energy_sub) / (1.0 - x.energy_sub0); }
         to *= 1.0 + mark(x, g, price[g]);
         let was = price[g] * drift.exp();

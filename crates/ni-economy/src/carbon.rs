@@ -6,6 +6,10 @@ use std::collections::BTreeMap;
 pub struct Carbon { coal: f64, gas: f64, oil: f64, stored: [f64; 2], cement: BTreeMap<String, f64>, flaring: BTreeMap<String, f64> }
 pub fn table(d: &GameData) -> &'static Carbon { d.table(|d| crate::tables::read::<Carbon>(d, "carbon")) }
 
+#[derive(serde::Deserialize)]
+pub struct Grid { pub fed: f64, pub dark: f64, pub fuel: f64 }
+pub fn grid(d: &GameData) -> &'static Grid { d.table(|d| crate::tables::read::<Grid>(d, "power")) }
+
 pub const SECTORS: [&str; 6] = ["power", "industry", "transport", "buildings", "other", "process"];
 const MT_PER_GWH: f64 = 3.6e-6;
 

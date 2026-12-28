@@ -30,10 +30,10 @@ impl Table {
 }
 
 #[derive(Clone, Debug)]
-pub struct Law { pub want: Vec<f64>, pub hidden: Vec<f64>, pub legal: Vec<(usize, bool)>, pub run: Vec<f64>, pub crew: Vec<f64>, pub fat: Vec<f64>, pub entry: Vec<f64>, pub uses: Vec<(Option<usize>, usize, f64)>, pub push: Vec<f64>, pub labor: f64, pub top: f64, pub vacancy: f64, pub undeclared: f64, pub wary: f64, pub heirs: f64, pub staff: f64, pub home: f64, pub shell: f64, pub machine: [f64; 4], pub active: bool }
+pub struct Law { pub want: Vec<f64>, pub hidden: Vec<f64>, pub shut: Vec<f64>, pub legal: Vec<(usize, bool)>, pub run: Vec<f64>, pub crew: Vec<f64>, pub fat: Vec<f64>, pub entry: Vec<f64>, pub uses: Vec<(Option<usize>, usize, f64)>, pub push: Vec<f64>, pub labor: f64, pub top: f64, pub vacancy: f64, pub undeclared: f64, pub wary: f64, pub heirs: f64, pub staff: f64, pub home: f64, pub shell: f64, pub machine: [f64; 4], pub active: bool }
 
 impl Law {
-    fn plain(st: &Stat) -> Self { Law { want: vec![1.0; st.ng], hidden: vec![0.0; st.ng], legal: vec![], run: vec![1.0; st.ni], crew: vec![1.0; st.ni], fat: vec![1.0; st.ni], entry: vec![1.0; st.ni], uses: vec![], push: vec![0.0; st.ni], labor: 1.0, top: 0.0, vacancy: 0.0, undeclared: 0.0, wary: 0.0, heirs: 0.0, staff: 0.0, home: 0.0, shell: 0.0, machine: [0.0; 4], active: false } }
+    fn plain(st: &Stat) -> Self { Law { want: vec![1.0; st.ng], hidden: vec![0.0; st.ng], shut: vec![0.0; st.ng], legal: vec![], run: vec![1.0; st.ni], crew: vec![1.0; st.ni], fat: vec![1.0; st.ni], entry: vec![1.0; st.ni], uses: vec![], push: vec![0.0; st.ni], labor: 1.0, top: 0.0, vacancy: 0.0, undeclared: 0.0, wary: 0.0, heirs: 0.0, staff: 0.0, home: 0.0, shell: 0.0, machine: [0.0; 4], active: false } }
     fn add(&mut self, st: &Stat, a: &Act, k: f64) {
         for (g, v) in &a.want { self.want[*g] *= (1.0 + v * k).max(0.02); }
         let public = |i: usize| st.public.contains(&i);
@@ -77,13 +77,13 @@ pub fn read(st: &Stat, d: &GameData, c: &Country, date: Date) -> Law {
         match &m.op {
             LawOp::GoodLegality { good, legal } => if let Some(g) = d.find_good(good).map(|g| g.i()) {
                 law.legal.push((g, *legal));
-                if !st.illegal[g] && !*legal { prohibit(&mut law, g, g == st.id.alcohol || g == st.id.cigarettes, craving(good) * (1.0 - 0.75 * grip(st, c, 0.5, 0.45)), 1.0); }
+                if !st.illegal[g] && !*legal { prohibit(&mut law, g, g == st.id.alcohol || g == st.id.cigarettes, craving(good) * (1.0 - 0.75 * grip(st, c, 0.5, 0.45)), 1.0, c.econ.x.shadow.undeclared); }
             },
             LawOp::Ban { subject, on, penalty, enforcement, months, .. } => {
                 let (g, up) = (grip(st, c, *enforcement, penalty.weight()), ramp(m.since, *months));
                 if let Some(good) = d.find_good(subject).map(|g| g.i()) {
                     if st.illegal[good] { law.legal.push((good, !*on)); }
-                    else if *on { prohibit(&mut law, good, good == st.id.alcohol || good == st.id.cigarettes, craving(subject) * (1.0 - 0.75 * g), up); }
+                    else if *on { prohibit(&mut law, good, good == st.id.alcohol || good == st.id.cigarettes, craving(subject) * (1.0 - 0.75 * g), up, c.econ.x.shadow.undeclared); }
                 } else if *on && let Some(a) = st.laws.ban.get(subject) {
                     let wish = d.book.matter("ban", subject).map_or(0.3, |m| m.demand);
                     let place = if a.place.is_empty() { 1.0 } else { a.place.get(&c.iso3).copied().unwrap_or(0.0) };
@@ -118,9 +118,9 @@ pub fn read(st: &Stat, d: &GameData, c: &Country, date: Date) -> Law {
     law
 }
 
-fn prohibit(law: &mut Law, g: usize, vice: bool, black: f64, up: f64) {
+fn prohibit(law: &mut Law, g: usize, vice: bool, black: f64, up: f64, grey: f64) {
     law.want[g] *= 1.0 - up;
     law.hidden[g] = black * up;
-    if vice { law.uses.push((None, g, 1.0 - up)); }
+    if vice { law.uses.push((None, g, 1.0 - up)); } else { law.shut[g] = up * (1.0 - black * grey.clamp(0.0, 1.0)); }
     law.active = true;
 }
