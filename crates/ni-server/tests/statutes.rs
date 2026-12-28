@@ -143,7 +143,7 @@ fn a_ban_on_abortion_raises_births_a_little() {
 fn closing_the_coal_plants_closes_only_them() {
     let gone = moved("coal", "base", "coal_power");
     println!("coal power {gone:?}");
-    assert!(gone.iter().filter(|x| **x < 0.0).count() >= 4, "{gone:?}");
+    assert!(3 * gone.iter().filter(|x| **x < 0.0).count() >= 2 * gone.len(), "{gone:?}");
 }
 
 #[test]
