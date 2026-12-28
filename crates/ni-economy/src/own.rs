@@ -7,7 +7,7 @@ pub const TRADE: usize = 1;
 pub const WHO: [usize; 2] = [1, 2];
 
 #[derive(serde::Deserialize)]
-struct Farm { industries: Vec<String>, output: f64, labour: f64, inputs: f64, most: f64, progress: f64 }
+struct Farm { industries: Vec<String>, output: f64, labour: f64, clear: f64, inputs: f64, most: f64, progress: f64 }
 #[derive(serde::Deserialize)]
 struct Trade { mix: BTreeMap<String, f64>, output: f64, most: f64, stretch: f64, switch: f64, crowd: f64, progress: f64 }
 #[derive(serde::Deserialize)]
@@ -273,6 +273,8 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
         let part = [pull[0] * (lean - e.own.lean[0]).exp(), pull[1]];
         for k in 0..2 { let to = all * part[k] / (part[0] + part[1]).max(1e-30); e.own.people[k] += (to - e.own.people[k]) * q.pace; }
         if e.own.land <= 0.0 && e.own.people[FARM] > 0.0 { e.own.land = e.own.people[FARM]; }
+        if e.own.tilled <= 0.0 { e.own.tilled = e.own.land; }
+        if e.own.tilled > 0.0 { e.own.land = e.own.land.max(e.own.tilled * (e.own.people[FARM] / e.own.tilled).powf(r.book.farm.clear)); }
     }
     for (reg, h) in regions.iter_mut().zip(&hands) { reg.econ.own.hands = h + reg.econ.own.people[FARM]; }
     if frozen || fresh { for reg in regions.iter_mut().filter(|q| q.occupied_by.is_some()) { for (k, u) in usual.iter().enumerate() { reg.econ.own.odds[k] = if u[1] > 0.0 { u[0] / u[1] } else { -30.0 }; } } }

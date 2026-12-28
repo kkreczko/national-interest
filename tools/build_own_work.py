@@ -80,14 +80,28 @@ def yields(table, goal, most):
     return round(lo, 3)
 
 
-def fields(labour):
+def cleared():
+    force, land, area = bank("SL.TLF.TOTL.IN"), bank("SL.AGR.EMPL.ZS"), bank("AG.LND.ARBL.HA")
+    points = []
+    for iso in states(2027):
+        a, b = (iso, 2000), (iso, 2019)
+        if all(k in t and t[k] > 0 for k in (a, b) for t in (force, land, area)) and force[a] * land[a] * 100 > 5e5:
+            hands = math.log(force[b] * land[b] / (force[a] * land[a]))
+            if hands > 0.05: points.append((hands, math.log(area[b] / area[a])))
+    square = sum(x * x for x, _ in points)
+    slope = sum(x * y for x, y in points) / square
+    left = math.sqrt(sum((y - slope * x) ** 2 for x, y in points) / (len(points) - 1) / square)
+    return round(slope, 2), left, len(points)
+
+
+def fields(labour, clear):
     made, force, land, income = bank("NV.AGR.TOTL.KD"), bank("SL.TLF.TOTL.IN"), bank("SL.AGR.EMPL.ZS"), bank("NY.GDP.PCAP.KD")
     points = []
     for iso in states(2027):
         a, b = (iso, 2000), (iso, 2019)
         if all(k in t for k in (a, b) for t in (made, force, land, income)) and force[a] * 100 > 5e5:
             hands = math.log(force[b] * land[b] / (force[a] * land[a]))
-            points.append((math.log(income[b] / income[a]), math.log(made[b] / made[a]) - labour * hands))
+            points.append((math.log(income[b] / income[a]), math.log(made[b] / made[a]) - labour * hands - (1 - labour) * clear * max(hands, 0.0)))
     square = sum(x * x for x, _ in points)
     slope = sum(x * y for x, y in points) / square
     left = math.sqrt(sum((y - slope * x) ** 2 for x, y in points) / (len(points) - 1) / square)
@@ -222,8 +236,10 @@ def main():
     rest["farm"]["output"] = yields(result["2014"], rest["farm"]["world"], rest["farm"]["most"])
     marks["read"]["trade.mix"] = f"ILOSTAT EMP_TEMP_SEX_STE_ECO_NB, own-account and family workers by section of ISIC 4 (trade, transport, hotels and food, building, manufacturing), median of the last survey of {many} states"
     marks["fitted"]["farm.output"] = "output of a family farmer against that of the other farm workers of the same state, so that family farms grow farm.world of the world's food in 2014"
-    rest["farm"]["progress"], left, many = fields(rest["farm"]["labour"])
-    marks["fitted"]["farm.progress"] = f"growth of value added in farming from 2000 to 2019, less farm.labour times the growth of the number of hands, on the growth of income a head, in logarithms, through zero, over {many} states with half a million workers (standard error {left:.3f}); 0.76 for 2000-2010 and 0.88 for 2010-2019: World Bank NV.AGR.TOTL.KD, SL.TLF.TOTL.IN, SL.AGR.EMPL.ZS and NY.GDP.PCAP.KD"
+    rest["farm"]["clear"], left, many = cleared()
+    marks["fitted"]["farm.clear"] = f"growth of arable land from 2000 to 2019 on the growth of the number of people working on it, both in logarithms, through zero, over {many} states with half a million farm workers where their number grew by more than a twentieth (standard error {left:.2f}); where it fell the land did not shrink (median -0.02 against -0.20): World Bank AG.LND.ARBL.HA, SL.TLF.TOTL.IN, SL.AGR.EMPL.ZS"
+    rest["farm"]["progress"], left, many = fields(rest["farm"]["labour"], rest["farm"]["clear"])
+    marks["fitted"]["farm.progress"] = f"growth of value added in farming from 2000 to 2019, less farm.labour times the growth of the number of hands and the rest times the land cleared for them, on the growth of income a head, in logarithms, through zero, over {many} states with half a million workers (standard error {left:.3f}); 0.73 for 2000-2010 and 0.86 for 2010-2019: World Bank NV.AGR.TOTL.KD, SL.TLF.TOTL.IN, SL.AGR.EMPL.ZS and NY.GDP.PCAP.KD"
     rest["choice"]["school"], many = school()
     marks["fitted"]["choice.school"] = f"odds of working on the land and not outside farming among people who are not hired, in logarithms, of those with secondary and with higher schooling against those with basic schooling or less: median of the last survey of {many} states, ILOSTAT EMP_TEMP_SEX_ECO_EDU_NB less EES_TEES_SEX_ECO_EDU_NB"
     rest["choice"]["leave"], left, many = leave(rest["choice"]["response"], rest["choice"]["school"])
