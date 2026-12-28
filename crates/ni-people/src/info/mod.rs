@@ -16,17 +16,26 @@ pub fn fit(w: &mut World, d: &GameData) {
     if w.info.near.len() != n { w.info.near = book::near(d); w.info.near.resize_with(n, Vec::new); }
 }
 
+fn begin(w: &mut World, ctx: &Ctx, here: &[facts::Here]) {
+    w.info.ready = true;
+    w.info.seen = w.events.len() as u32;
+    rise::seed(w, ctx, here);
+    for _ in 0..18 { spread::step(w, ctx, here, &Default::default()); }
+}
+pub fn opening(w: &mut World, ctx: &Ctx) {
+    if w.info.calm { return; }
+    fit(w, ctx.data);
+    if w.info.ready { return; }
+    let here = facts::all(w, ctx.data);
+    begin(w, ctx, &here);
+    spread::publish(w, ctx, &here, true);
+}
 pub fn month(w: &mut World, ctx: &Ctx) {
     if w.info.calm { return; }
     fit(w, ctx.data);
     let here = facts::all(w, ctx.data);
     let settle = !w.info.ready;
-    if settle {
-        w.info.ready = true;
-        w.info.seen = w.events.len() as u32;
-        rise::seed(w, ctx, &here);
-        for _ in 0..18 { spread::step(w, ctx, &here, &Default::default()); }
-    }
+    if settle { begin(w, ctx, &here); }
     let push = moves::month(w, ctx, &here);
     rise::month(w, ctx, &here);
     rise::travel(w, ctx, &here);

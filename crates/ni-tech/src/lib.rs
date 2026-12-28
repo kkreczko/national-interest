@@ -33,6 +33,7 @@ pub struct TechSystem;
 impl System for TechSystem {
     fn id(&self) -> &'static str { "tech" }
     fn init(&self, w: &mut World, ctx: &Ctx) { start::setup(w, ctx.data); }
+    fn opening(&self, w: &mut World, ctx: &Ctx) { drive::advance(w, ctx); }
     fn month(&self, w: &mut World, ctx: &Ctx) {
         if w.countries.iter().any(|c| c.tech.level.is_empty()) { start::setup(w, ctx.data); }
         drive::advance(w, ctx);

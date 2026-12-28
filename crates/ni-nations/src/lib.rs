@@ -29,6 +29,11 @@ pub struct NationsSystem;
 impl System for NationsSystem {
     fn id(&self) -> &'static str { "nations" }
     fn init(&self, w: &mut World, ctx: &Ctx) { power::init(w, ctx); orgs::init(w, ctx); territory::standing(w, ctx); borders::ai::init(w, ctx); }
+    fn opening(&self, w: &mut World, ctx: &Ctx) {
+        orgs::member::heads(w);
+        borders::opening(w);
+        brain::month(w, ctx);
+    }
     fn month(&self, w: &mut World, ctx: &Ctx) {
         war::month(w, ctx);
         diplomacy::month(w, ctx);

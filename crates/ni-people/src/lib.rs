@@ -98,6 +98,10 @@ impl System for PeopleSystem {
         for p in &mut w.people { p.settle_skills(now); }
         for _ in 0..2 { let g = governments(w); attitude::refresh_all(w, &g); }
     }
+    fn opening(&self, w: &mut World, ctx: &Ctx) {
+        interest::opening(w, ctx);
+        info::opening(w, ctx);
+    }
     fn month(&self, w: &mut World, ctx: &Ctx) {
         let now = w.date;
         for p in w.people.iter_mut().filter(|p| p.active()) { p.learn(now); }

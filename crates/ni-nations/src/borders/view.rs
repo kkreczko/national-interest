@@ -28,7 +28,7 @@ fn neighbour(w: &World, ctx: &Ctx, me: CountryId, t: CountryId, fx: f64, sum: &s
         Value::Object(m)
     };
     let list: Vec<Value> = w.crossings(me, t).map(|(i, e)| {
-        let why: Vec<Value> = w.borders.shut.get(&i).into_iter().flatten().map(|s| json!({"who": s.who, "kind": s.kind, "text": word(ctx, lang, &format!("border.shut.{}", s.kind.id())), "since": s.since, "cause": cause(w, ctx, s.cause)})).collect();
+        let why: Vec<Value> = w.late().borders.shut.get(&i).into_iter().flatten().map(|s| json!({"who": s.who, "kind": s.kind, "text": word(ctx, lang, &format!("border.shut.{}", s.kind.id())), "since": s.since, "cause": cause(w, ctx, s.cause)})).collect();
         let (all, passing) = sum.get(&i).copied().unwrap_or_default();
         json!({"id": i, "a": e.a, "b": e.b, "mode": mode_id(e.mode), "mode_text": word(ctx, lang, &format!("border.mode.{}", mode_id(e.mode))), "capacity": tidy(e.capacity), "load": tidy(e.load), "closed": e.closed, "slowed": tidy(e.hold), "value": tidy(all * fx), "transit": tidy(passing * fx), "reasons": why,
             "ours": why_ours(w, me, i)})
@@ -57,7 +57,7 @@ pub fn mine(w: &World, ctx: &Ctx, me: CountryId) -> Value {
     let ours: f64 = w.trade.routes.iter().filter(|r| r.load > 0.0 && (r.from == me || r.to == me)).map(|r| { let v = r.value * WEEKS_PER_YEAR; for h in w.hosts(r) { *across.entry(h).or_default() += v; } v }).sum();
     let mut across: Vec<_> = across.into_iter().collect();
     across.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
-    let h = b.haul.get(me.i()).copied().unwrap_or_default();
+    let h = w.late().borders.haul.get(me.i()).copied().unwrap_or_default();
     json!({"country": me, "neighbours": list.into_iter().map(|x| x.1).collect::<Vec<_>>(),
         "transit": {"value": tidy(h.value * WEEKS_PER_YEAR * fx), "usual": tidy(h.norm * WEEKS_PER_YEAR * fx), "kt": tidy(h.kt), "fees": tidy(h.fees * fx), "fees_year": tidy(h.fees_y * fx),
             "flows": pairs.iter().take(12).map(|((a, b), (v, kt))| json!({"from": a, "to": b, "value": tidy(*v * fx), "kt": tidy(*kt)})).collect::<Vec<_>>()},

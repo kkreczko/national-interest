@@ -40,7 +40,7 @@ impl Q<'_> {
         let layers: serde_json::Map<String, Value> = list.into_iter().map(|k| (k.to_string(), json!((0..self.st.zones.len()).map(|i| self.layer(k, i)).collect::<Vec<_>>()))).collect();
         let marks: Vec<Value> = self.w.climate.active().flat_map(|g| g.sites.iter().filter(move |s| s.force > 0.0 || s.displaced > 0.5).map(move |s| json!({"disaster": g.id, "kind": g.kind.id(), "region": E::Region(s.region), "force": r2(self.strength(g, s.force)), "country": E::Country(g.country)}))).collect();
         let c = &self.w.climate;
-        Ok(json!({"date": self.w.date, "regions": "region index", "layers": layers, "marks": marks, "warming": r2(c.warming), "warming_preindustrial": r2(c.warming + 0.88), "emissions_gt": r1(c.emissions)}))
+        Ok(json!({"date": self.w.date, "regions": "region index", "layers": layers, "marks": marks, "warming": r2(c.warming), "warming_preindustrial": r2(c.warming + 0.88), "emissions_gt": r1(self.w.late().climate.emissions)}))
     }
     fn strength(&self, g: &Disaster, f: f64) -> f64 { match g.kind { Earthquake => ((f - 5.5) / 3.0).clamp(0.05, 1.0), Epidemic => (f / 60.0).min(1.0), _ => (f / 3.0).clamp(0.0, 1.0) } }
     fn hazards(&self, i: usize) -> [(&'static str, f64); 6] {
@@ -186,6 +186,6 @@ impl Q<'_> {
             }).collect();
             json!({"region": E::Region(r.id), "name": self.name(E::Region(r.id)), "months": months, "drought": r2(x.dry as f64), "crops": r2(w.climate.effects[i].crops as f64)})
         }).collect();
-        json!({"country": E::Country(c), "date": w.date, "quality": r2(q), "warnings": self.warnings(None, Some(c)), "regions": regions, "warming": r2(w.climate.warming), "emissions_gt": r1(w.climate.emissions)})
+        json!({"country": E::Country(c), "date": w.date, "quality": r2(q), "warnings": self.warnings(None, Some(c)), "regions": regions, "warming": r2(w.climate.warming), "emissions_gt": r1(w.late().climate.emissions)})
     }
 }

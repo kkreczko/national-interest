@@ -688,7 +688,7 @@ pub fn overview(w: &World, ctx: &Ctx, c: &Country, v: Viewer) -> Value {
     }).collect();
     json!({"country": E::Country(c.id), "plagues": list, "levels": LEVELS.iter().zip(levels(c)).filter(|(k, _)| **k != "secrecy" || own).map(|(k, x)| (k.to_string(), json!(x))).collect::<serde_json::Map<_, _>>(),
         "cases": q.cases * open, "dead": q.dead * open, "dead_total": q.dead_total * open, "load": q.load, "dosed": q.dosed, "stock": q.stock, "appetite": appetite(c), "fatigue": q.fatigue, "doubt": q.doubt, "fear": q.fear, "compliance": q.compliance, "activity": q.activity, "cost": q.cost,
-        "research": q.research, "orders": q.orders, "race_months": race_months(c), "readiness": ready(c), "ills": crate::ills::view(c), "hoard": q.hoard, "plant": q.plant, "body": crate::care::view(w, ctx, c, v)})
+        "research": q.research, "orders": q.orders, "race_months": race_months(c), "readiness": ready(c), "ills": crate::ills::view(w.late().country(c.id)), "hoard": q.hoard, "plant": q.plant, "body": crate::care::view(w, ctx, c, v)})
 }
 fn lethality(w: &World, g: &Plague) -> f64 {
     let (mut s, mut n) = (0.0, 0.0);
