@@ -49,7 +49,7 @@ func _show(r: Dictionary) -> void:
 		for x in r.forecast.figures:
 			names[x.topic] = x.name
 	if r.get("note") != null:
-		_out.add_child(Kit.dim(Kit.t("ask.note", {"why": I18n.error(str(r.note))}), 14))
+		_out.add_child(Cards.skip(Kit.dim(Kit.t("ask.note", {"why": I18n.error(str(r.note))}), 14)))
 	if r.cards.is_empty() and r.get("forecast") == null:
 		_out.add_child(Kit.para(Kit.t("ask.unknown"), 16))
 		return
