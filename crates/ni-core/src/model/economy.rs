@@ -139,7 +139,7 @@ pub struct RegionEcon {
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct OwnWork { pub people: [f64; 2], pub land: f64, pub odds: [f64; 2], pub pay: [f64; 2], pub cash: [f64; 3], pub eaten: Vec<f64>, pub hands: f64, pub seen: [f64; 2], pub fed: f64 }
+pub struct OwnWork { pub people: [f64; 2], pub land: f64, pub odds: [f64; 2], pub pay: [f64; 2], pub cash: [f64; 3], pub eaten: Vec<f64>, pub hands: f64, pub seen: [f64; 2], pub fed: f64, pub kept: [f64; 2] }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
