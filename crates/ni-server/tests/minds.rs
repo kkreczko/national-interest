@@ -801,10 +801,12 @@ fn a_late_answer_is_carried_out_a_month_later_and_can_be_played_again() {
     let settings = MindSettings { every: [(MindKind::Bank, 6)].into(), ..on(Reach::All, &[MindKind::Bank]) };
     s.with_idle(|g| { g.engine = world(Some("POL"), &[]); minds::adopt(&mut g.engine, &settings) }).unwrap();
     s.plans.clear();
+    s.plans.expect_pause(Some(30.0));
     let look = |f: &dyn Fn(&Engine)| s.with(|g| { f(&g.engine); Ok(()) }).unwrap();
     let answered = || { let t = Instant::now(); while s.waiting() > 0 { assert!(t.elapsed() < Duration::from_secs(60)); std::thread::sleep(Duration::from_millis(20)); } };
     let first = s.with(|g| Ok((g.engine.world.date, minds::due(&g.engine, &[]).into_iter().map(|x| x.country).collect::<BTreeSet<_>>()))).unwrap();
     assert!(first.1.len() > 3);
+    s.with(|g| { s.plan_ahead(g); Ok(()) }).unwrap();
     turn(&s);
     look(&|e| assert!(e.world.minds.record.is_empty()));
     assert!(s.waiting() > 0);
@@ -876,13 +878,71 @@ fn a_month_waits_for_answers_as_the_player_says() {
     assert!(told[0] > 0 && told.last() == Some(&0), "{told:?}");
     let cut = last();
     println!("cut short: {cut}");
-    assert!(n(&cut, "missed") > 0 && n(&cut, "missed") + n(&cut, "model") + n(&cut, "other") == n(&cut, "ready"));
+    assert!(n(&cut, "missed") > 0 && n(&cut, "missed") + n(&cut, "model") + n(&cut, "other") + n(&cut, "room") == n(&cut, "ready"));
     assert!(n(&cut, "sent") <= 64 && n(&cut, "sent") < n(&cut, "ready") + n(&whole, "ready"));
     hold.store(false, Ordering::SeqCst);
     turn(&s);
     let after = last();
     println!("a month later: {after}");
     assert!(n(&after, "missed") == 0 && n(&after, "late") + n(&after, "unused") > 0);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn only_as_many_questions_are_taken_as_can_be_answered() {
+    use ni_server::minds::room::{Lane, Place, Time, Wish, admit};
+    let lanes = |mean: f64| std::collections::BTreeMap::from([("a".to_string(), Lane { hands: 2, flying: 0, mean, slow: mean })]);
+    let time = |quiet: f64, wait: f64| Time { quiet: vec![quiet; 3], wait };
+    let wishes = |v: &[usize]| v.iter().map(|m| Wish { lane: Some("a".into()), month: *m, late: Some(3) }).collect::<Vec<_>>();
+    let count = |v: &[Place], p: Place| v.iter().filter(|x| **x == p).count();
+    let now = wishes(&[0; 20]);
+    let short = admit(&lanes(10.0), Some(&time(30.0, 0.0)), &now);
+    assert_eq!((count(&short, Place::InTime), &short[..6]), (6, &[Place::InTime; 6][..]));
+    let mut last = 0;
+    for wait in [0.0, 10.0, 30.0, 60.0, 120.0] { let n = count(&admit(&lanes(10.0), Some(&time(30.0, wait)), &now), Place::InTime); assert!(n >= last); last = n; }
+    assert_eq!(last, 20);
+    assert_eq!(count(&admit(&lanes(10.0), None, &now), Place::InTime), 20);
+    let mixed: Vec<usize> = [vec![1; 9], vec![0; 9]].concat();
+    let both = admit(&lanes(10.0), Some(&time(30.0, 0.0)), &wishes(&mixed));
+    assert_eq!((count(&both[..9], Place::InTime), count(&both[9..], Place::InTime)), (9, 3));
+    let slow = admit(&lanes(100.0), Some(&time(30.0, 0.0)), &now);
+    assert_eq!((count(&slow, Place::InTime), count(&slow, Place::Late)), (0, 2));
+    assert_eq!(count(&admit(&lanes(1000.0), Some(&time(30.0, 0.0)), &now), Place::None), 20);
+}
+
+#[test]
+fn questions_without_time_for_an_answer_are_not_sent() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let hold = Arc::new(AtomicBool::new(true));
+    let (s, dir) = server("room");
+    std::thread::spawn({ let s = s.clone(); move || s.clock() });
+    let p = Provider { id: "x".into(), label: "x".into(), kind: Kind::OpenAi, base_url: slow(hold.clone()), model: "m".into(), price_in: 0.0, price_out: 0.0, needs_key: false, price_cached: None, at_once: Some(2) };
+    s.hub.set_config(Config { providers: vec![p], ..Default::default() }).unwrap();
+    s.new_game(&json!({"mode": "play", "country": "POL", "seed": 7, "lang": "en", "name": "room", "turn_months": 1})).unwrap();
+    s.plans.expect_pause(Some(30.0));
+    let ask = |m: &str, v: Value| ni_server::views::handle(&s, 0, m, &v).unwrap();
+    let settings = json!({"on": true, "kinds": ["bank"], "reach": "all", "every": {"bank": 1}});
+    ask("minds.set", json!({"settings": settings}));
+    let room = ask("minds.estimate", json!({"settings": settings}))["room"].as_f64().unwrap();
+    let ready = s.waiting();
+    println!("room for {room:.1} questions a month, {ready} taken for three months");
+    assert!(room >= 6.0 && ready > 2 && ready <= 3 * room.ceil() as usize);
+    turn(&s);
+    let t = ask("minds.record", json!({}))["answers"][0].clone();
+    let n = |k: &str| t[k].as_u64().unwrap();
+    println!("{t}");
+    assert_eq!((n("sent"), n("model"), n("unused")), (2, 0, 0));
+    assert!(n("room") > 100 && n("missed") <= 2 && n("ready") == n("room") + n("missed"));
+    assert!(ask("minds.record", json!({"by": "rules"}))["list"].as_array().unwrap().is_empty());
+    hold.store(false, Ordering::SeqCst);
+    let t = Instant::now();
+    while s.waiting() > 0 { assert!(t.elapsed() < Duration::from_secs(60)); std::thread::sleep(Duration::from_millis(20)); }
+    turn(&s);
+    let t = ask("minds.record", json!({}))["answers"][0].clone();
+    println!("{t}");
+    assert!(t["model"].as_u64().unwrap() > 0 && t["missed"] == 0);
+    let who: BTreeSet<CountryId> = s.with(|g| Ok(g.engine.world.minds.record.iter().map(|d| d.country).collect())).unwrap();
+    assert!(who.contains(&find("POL")) && who.contains(&find("USA")));
     std::fs::remove_dir_all(&dir).ok();
 }
 

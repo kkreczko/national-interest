@@ -5,6 +5,7 @@ mod club;
 pub mod cost;
 mod firm;
 mod person;
+pub mod room;
 mod state;
 pub mod view;
 
