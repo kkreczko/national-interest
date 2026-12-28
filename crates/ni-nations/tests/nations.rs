@@ -225,7 +225,38 @@ fn a_called_bluff_costs_belief_and_is_not_repeated_region_by_region() {
 
 
 #[test]
-fn the_odds_a_sender_sees_agree_with_the_advice_in_the_inbox_and_silence_is_a_refusal() {
+fn a_sender_reads_the_price_of_a_demand_within_its_stated_error_and_not_the_truth() {
+    use ni_nations::demands::{Face, next, price_seen, yielding};
+    let mut e = engine(9);
+    months(&mut e, 2);
+    let (w, d) = (&e.world, data());
+    let field = ni_nations::menace::Field::new(w, &d);
+    let (mut off, mut stated, mut exact, mut n) = (0.0, 0.0, 0, 0);
+    let mut by = [[0.0f64; 2]; 2];
+    for from in ["USA", "CHN", "RUS", "TUR", "IND", "BRA", "NGA", "POL"].map(id) {
+        for to in w.country_ids().filter(|x| *x != from && w.country(*x).alive()) {
+            let p = json!({});
+            let fear = next(w, &d, &field, from, to, "open_market").map_or(0.0, |x| x.fear);
+            let seen = price_seen(w, &d, &field, from, to, "open_market", &p, fear, &Face::now(w, from, to));
+            let truth = yielding(w, &d, &field, from, to, "open_market", &p);
+            let miss = (seen.value - truth).abs();
+            off += miss;
+            stated += seen.high - seen.value;
+            exact += usize::from(miss < 1e-9);
+            n += 1;
+            let k = usize::from(seen.confidence > 0.5);
+            by[k][0] += miss;
+            by[k][1] += 1.0;
+        }
+    }
+    println!("{n} targets: off by {:.3}, stated error {:.3}, exact {exact}; little known {:.3} of {}, well known {:.3} of {}", off / n as f64, stated / n as f64, by[0][0] / by[0][1], by[0][1], by[1][0] / by[1][1], by[1][1]);
+    assert!(n > 1000 && off <= stated, "off by {off:.1}, stated {stated:.1}");
+    assert!(exact * 100 < n, "{exact} of {n} read exactly");
+    assert!(by[1][0] / by[1][1] < by[0][0] / by[0][1], "{by:?}");
+}
+
+#[test]
+fn a_sender_who_knows_the_other_side_fully_sees_the_odds_the_inbox_shows_and_silence_is_a_refusal() {
     let mut seen = [0usize; 4];
     for seat in ["TWN", "POL", "IRN", "EGY", "VNM"] {
         let mut e = engine(9);
@@ -233,6 +264,7 @@ fn the_odds_a_sender_sees_agree_with_the_advice_in_the_inbox_and_silence_is_a_re
         months(&mut e, 2);
         e.world.country_mut(me).controller = Controller::Player { player: 1 };
         let actors: Vec<CountryId> = e.world.country_ids().filter(|c| *c != me).collect();
+        for a in &actors { e.world.country_mut(*a).services.intel[me.i()] = 1.0; }
         let mut cases: Vec<Command> = actors.iter().flat_map(|a| ["trade", "non_aggression", "defense_pact"].map(|k| Command::new(*a, Source::Algorithm, "nations.treaty", json!({"country": seat, "kind": k})))).collect();
         cases.extend(actors.iter().map(|a| Command::new(*a, Source::Algorithm, "nations.demand", json!({"country": seat, "demand": "tribute", "means": "war", "months": 3}))));
         for c in cases {

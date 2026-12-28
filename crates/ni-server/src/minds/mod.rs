@@ -138,6 +138,7 @@ pub fn shown(e: &Engine, me: CountryId, options: &[Candidate]) -> Value {
         }
         if !p.warnings.is_empty() { v["risks"] = json!(p.warnings.iter().take(named).map(|x| e.data.text(lang, x)).collect::<Vec<_>>()); }
         if let Some(s) = p.success { v["chance"] = json!((s * 100.0).round() / 100.0); }
+        if let (Some(a), Some(b)) = (p.effects.get("chance_low"), p.effects.get("chance_high")) { v["chance_between"] = json!([round(*a, 100.0), round(*b, 100.0)]); }
         v
     }).collect::<Vec<_>>())
 }
