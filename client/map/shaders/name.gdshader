@@ -47,7 +47,7 @@ void vertex() {
 		float k = em / (size * cap);
 		vec2 half_px = UV2 * cap * k;
 		vec4 clip = PROJECTION_MATRIX * VIEW_MATRIX * vec4(anchor.x + shift, 0.0, anchor.y, 1.0);
-		vec2 on = (clip.xy / clip.w * vec2(0.5, -0.5) + 0.5) * VIEWPORT_SIZE;
+		vec2 on = (clip.xy / clip.w * vec2(0.5, -0.5 * sign(PROJECTION_MATRIX[1][1])) + 0.5) * VIEWPORT_SIZE;
 		vec2 low = window.xy + half_px + 14.0;
 		vec2 high = window.zw - half_px - 14.0;
 		vec2 off = clamp(on, low, max(low, high)) - on;
