@@ -66,7 +66,14 @@ fn record(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
 pub fn handle(s: &Arc<Shared>, v: impl Fn(&Game) -> Result<Viewer, String>, host: bool, method: &str, p: &Value) -> Result<Value, String> {
     match method {
         "minds.info" => s.with(|g| Ok(info(s, g))),
-        "minds.estimate" => s.with(|g| Ok(cost::estimate(&g.engine, &settings(g, p)?, &s.hub))),
+        "minds.estimate" => s.with(|g| {
+            let (to, rules) = (settings(g, p)?, MindRules::of(&g.engine.data));
+            let mut out = cost::estimate(&g.engine, &to, &s.hub);
+            let turn = g.meta.players.iter().filter(|p| p.online).map(|p| p.turn_months).min().unwrap_or(1);
+            let speeds: std::collections::BTreeMap<String, super::room::Lane> = MindKind::ALL.iter().filter(|k| to.asks(**k)).flat_map(|k| [false, true].map(|small| s.hub.speed(task(*k), small, None, rules.answer_seconds))).flatten().map(|v| (v.provider, super::room::Lane { hands: v.at_once, flying: 0, mean: v.mean, slow: v.slow })).collect();
+            out["room"] = json!(s.plans.month_seconds(rules, &to, turn).map(|t| speeds.values().map(|l| l.a_month(t)).sum::<f64>()));
+            Ok(out)
+        }),
         "minds.record" => s.with(|g| record(g, v(g)?, p)),
         "minds.set" if !host => Err("only the host changes this".into()),
         "minds.set" => {

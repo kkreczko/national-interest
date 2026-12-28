@@ -198,6 +198,8 @@ func _estimate() -> void:
 		_cost.add_child(Cards.skip(Kit.dim(Kit.t("minds.cost.limit", {"limit": I18n.num(e.limit, 0), "used": I18n.num(e.used, 2), "months": I18n.num(e.months_under_limit, 0)}))))
 	if e.get("seconds") != null:
 		_cost.add_child(Cards.skip(Kit.dim(Kit.t("minds.cost.wait", {"time": _time(e.seconds), "hands": I18n.num(e.hands, 0)}) + (" " + Kit.t("minds.cost.late", {"late": I18n.num(e.late_months, 0)}) if s.get("wait", "short") != "all" else ""))))
+	if e.get("room") != null and e.room < e.calls:
+		_cost.add_child(Cards.skip(Kit.para(Kit.t("minds.cost.room", {"n": I18n.num(e.room, 0), "calls": I18n.num(e.calls, 0)}), 15, Look.AMBER)))
 	_cost.add_child(Kit.dim(Kit.t("minds.cost.about")))
 
 func _usd(k: Dictionary) -> String:

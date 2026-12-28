@@ -250,8 +250,8 @@ pub fn president(lang: &str, name: &str, country: &str, briefing: &Value, option
 Rules:\n\
 - Choose exactly one move from the list by number.\n\
 - The constitution leaves you nothing else here: you can neither change the bill nor put it to the vote. Parliament can overrule a refusal with the number of votes given in the report, and the government may offer you terms for your signature.\n\
-- score_of_the_rules sums what usually moves this president; above zero means signing. usual marks what the simulation's own rules would do. It is advice, not an order.\n\
-- Weigh the constitution, your own views and voters, your relations with the government and your next election. A refusal is a serious step and has a price; so has a signature under a bill you campaigned against. Most bills are signed, those of rivals too.\n\
+- score_of_the_rules sums what usually moves this president; from sign_from upwards the rules sign. usual marks what the simulation's own rules would do. It is advice, not an order.\n\
+- Weigh the constitution, your own views and voters, your relations with the government and your next election. Signing is the ordinary act of a head of state and does not mean that you agree with the bill; most bills are signed, those of rivals too. A refusal is a serious step: it deepens the quarrel with the government, and when a_refusal_would_be_overruled is true the bill becomes law all the same and only the protest remains. A signature under a bill that goes against what you stand for has a price as well.\n\
 - {SCALE}\n\
 - You know only what is in the report.\n\
 - {ASIDE}\n\
