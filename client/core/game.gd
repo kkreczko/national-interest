@@ -18,6 +18,7 @@ var status := {}
 var player := 0
 var covered := 0.0
 var clear := Rect2()
+var veil := Rect2()
 var busy := false
 var awaited := 0
 var selection := ""

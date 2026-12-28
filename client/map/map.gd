@@ -197,6 +197,9 @@ func _look_through() -> void:
 	if now != _window:
 		_window = now
 		shade.put("window", now)
+		var z := Screen.zone()
+		shade.put("wings", Vector2(z.position.x, z.end.x) * k.x)
+		shade.put("map_most", float(Look.land.get("most", 0.0)) * k.y)
 
 func _track() -> void:
 	var span := rig.span

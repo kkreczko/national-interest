@@ -52,6 +52,8 @@ func begin(half: bool) -> int:
 		_jobs.append(["blob", n])
 	for n: String in TABLES:
 		_jobs.append(["table", n])
+	if Look.land.has("inks"):
+		tables.inks = JSON.parse_string(FileAccess.get_file_as_string("res://map/data/inks.json"))
 	return WorkerThreadPool.add_group_task(_job, _jobs.size(), 4, true)
 
 func begin_heavy(half: bool) -> int:
@@ -190,6 +192,15 @@ func region_name(i: int) -> String:
 
 func country_name(i: int) -> String:
 	return countries[i][1 if I18n.lang == "pl" else 2]
+
+func fill(c: int) -> Color:
+	var own := Color(countries[c][3] as String)
+	if not Look.land.has("inks"):
+		return own
+	var inks: Array = Look.land.mine if Game.mode() == "play" and Game.country() == c else Look.land.inks
+	if tables.inks.has(countries[c][0]):
+		return Color(inks[int(tables.inks[countries[c][0]])])
+	return Color(inks[c % inks.size()])
 
 func town(i: int) -> Vector2:
 	return Vector2(regions[i][6], regions[i][7])
