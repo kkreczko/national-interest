@@ -51,7 +51,7 @@ func _ready() -> void:
 	add_child(Kit.card(_preview))
 	_button = Kit.button(Kit.t("ui.do" if _by.is_null() else "scenario.put"), _execute, true)
 	_button.disabled = true
-	add_child(Kit.row([_button, Kit.button(Kit.t("ui.cancel"), func() -> void: cancelled.emit())]))
+	add_child(Kit.row([Cards.skip(_button), Cards.skip(Kit.button(Kit.t("ui.cancel"), func() -> void: cancelled.emit()))]))
 	_timer.one_shot = true
 	_timer.wait_time = 0.25
 	_timer.timeout.connect(_refresh)
