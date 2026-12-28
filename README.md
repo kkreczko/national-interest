@@ -22,6 +22,10 @@ How it works: [laws and programmes in the manual](docs/MANUAL.md#law-and-power) 
 
 Ministers, deputies, judges, generals, executives and journalists have views, skills, loyalties, money and secrets, and they act on them. A tax audit that hurts a large firm turns the deputy who depends on it against you. A secret leaks because somebody who knew had a motive and a journalist, and if only one person knew, you know who it was. You can talk to any of them, appoint them, buy them, watch them or lose them.
 
+![Six of the people of the game: the portrait you meet in a talk, and beneath it the sign that stands for the same person in lists, in the colour of their party](docs/screenshots/night/faces.jpg)
+
+Every person has a face of their own, shaped after measured human proportions and rendered with their age, their region and their clothes: a portrait where you meet them, and a sign in the colour of their party wherever they are one of many.
+
 How it works: [people, secrets and the press](docs/MANUAL.md#people-secrets-and-the-press) · [what the server knows about a person](docs/PROTOCOL.md)
 
 ## The state runs itself until you say otherwise
@@ -109,7 +113,7 @@ It installs into `~/.local/share/national-interest` and adds the game to the app
 
 ## State of the project
 
-Under construction, and playable. The pictures above show the night look of the interface, which replaces the old one panel by panel and arrives with the coming builds; until then the game opens in its classic look, which the [manual](docs/MANUAL.md) shows. A save made in one build may not load in a later one.
+Under construction, and playable. The pictures above show the night look of the interface and the new portraits, which replace the old ones panel by panel and arrive with the coming builds; until then the game opens in its classic look, which the [manual](docs/MANUAL.md) shows. A save made in one build may not load in a later one.
 
 ## Read on
 
