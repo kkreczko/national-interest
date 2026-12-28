@@ -70,12 +70,12 @@ func _editor(i: Dictionary, box: VBoxContainer) -> void:
 		pick[k] = o
 		grid.add_child(Kit.text(Kit.t("inst." + k), 14))
 		grid.add_child(o)
-	var months := SpinBox.new()
+	var months := NumberField.new()
 	months.max_value = 240
 	months.step = 6
 	grid.add_child(Kit.text(Kit.t("inst.months"), 14))
 	grid.add_child(months)
-	var pay := SpinBox.new()
+	var pay := NumberField.new()
 	pay.max_value = 100
 	pay.step = 5
 	pay.value = 100

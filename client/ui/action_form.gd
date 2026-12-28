@@ -151,7 +151,7 @@ func _number(p: Dictionary) -> Control:
 	var unit: String = p.unit
 	var coin: Dictionary = Game.defs.countries[Game.me()].currency
 	var k: float = 100.0 if unit in ["gdp", "share", "level"] else (float(coin.per_usd) if unit == "money" else (float(coin.per_usd) * 1e6 if unit == "private" else 1.0))
-	var s := SpinBox.new()
+	var s := NumberField.new()
 	s.min_value = p.min * k
 	s.max_value = p.max * k
 	var span: float = (p.max - p.min) * k

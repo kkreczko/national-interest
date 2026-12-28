@@ -216,11 +216,11 @@ func _compare() -> void:
 	add(Kit.dim(Kit.t("ui.compare.about"), 15))
 	var who := LineEdit.new()
 	who.text = "POL, DEU"
-	var years := SpinBox.new()
+	var years := NumberField.new()
 	years.min_value = 1
 	years.max_value = 50
 	years.value = 5
-	var runs := SpinBox.new()
+	var runs := NumberField.new()
 	runs.min_value = 1
 	runs.max_value = 10
 	runs.value = 2

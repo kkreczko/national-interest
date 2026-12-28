@@ -108,7 +108,7 @@ pub fn settle(e: &Engine, actor: CountryId, who: PersonId, lang: &str, said: &st
     for p in answer["leader_promised"].as_array().unwrap_or(&empty).iter().take(r.promises) {
         let (quote, order) = (p["quote"].as_str().unwrap_or_default(), p["order"].as_str().unwrap_or_default());
         if order.trim().is_empty() || !crate::reader::found(quote, said, Content::of(&e.data)) { continue; }
-        let summary = named("pending.politics.promise").replace("{what}", quote);
+        let summary = named("pending.politics.promise").replace("{what}", crate::reader::bare(quote));
         let read = e.query(Viewer { country: Some(actor), omniscient: true }, "politics.draft", &json!({"text": order})).ok().filter(|v| v["problem"].is_null() && v["ops"].as_array().is_some_and(|o| !o.is_empty()));
         match read { Some(v) => out.add(e, actor, "politics.promise", json!({"person": person, "ops": v["ops"]}), summary), None => out.refused.push(json!({"summary": summary, "why": "no change of the law was found in this promise"})) }
     }

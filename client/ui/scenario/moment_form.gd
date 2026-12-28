@@ -25,7 +25,7 @@ func _ready() -> void:
 	var on := CheckBox.new()
 	on.text = Kit.t("scenario.not_before")
 	on.button_pressed = timed
-	var spin := SpinBox.new()
+	var spin := NumberField.new()
 	spin.min_value = 1
 	spin.max_value = 1200
 	spin.value = months
@@ -57,7 +57,7 @@ func _ready() -> void:
 	var limit := CheckBox.new()
 	limit.text = Kit.t("scenario.within")
 	limit.button_pressed = moment.get("within") != null
-	var most := SpinBox.new()
+	var most := NumberField.new()
 	most.min_value = 1
 	most.max_value = 1200
 	most.value = int(moment.get("within", 24))
@@ -123,7 +123,7 @@ func _fields(box: VBoxContainer, c: Dictionary) -> void:
 	if c.has("figure"):
 		var pick := _options(Draft.figures, Draft.figures.map(Draft.figure), str(c.figure))
 		var side := _options(["above", "below"], [Kit.t("scenario.above"), Kit.t("scenario.below")], "above" if c.has("above") else "below")
-		var n := SpinBox.new()
+		var n := NumberField.new()
 		n.allow_greater = true
 		n.allow_lesser = true
 		n.custom_minimum_size.x = 150

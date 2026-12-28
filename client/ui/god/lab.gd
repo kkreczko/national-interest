@@ -79,7 +79,7 @@ func _term(key: String) -> Label:
 	return Kit.term(Kit.t(key), "god.lab", 16)
 
 func _spin(lo: int, hi: int, now: int, f: Callable) -> SpinBox:
-	var s := SpinBox.new()
+	var s := NumberField.new()
 	s.min_value = lo
 	s.max_value = hi
 	s.value = now
