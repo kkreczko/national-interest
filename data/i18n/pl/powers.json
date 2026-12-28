@@ -144,6 +144,10 @@
  "why.president.promise": "obietnica złożona rządowi",
  "why.president.relations": "stosunki z rządem",
  "why.president.rivalry": "rywalizacja z rządem",
+ "why.president.moot": "parlament odrzuciłby weto",
+ "why.president.spent": "weta użyte już w ostatnim roku",
+ "why.president.routine": "zbyt drobna ustawa, by o nią walczyć",
+ "why.president.popular": "ludzie chcą tej ustawy",
  "why.president.voters": "skutki dla wyborców prezydenta",
  "why.vote.promise": "obietnica głosu",
  "why.vote.region": "interes regionu"

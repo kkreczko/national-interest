@@ -92,6 +92,28 @@ fn president_vetoes_and_can_be_won_over() {
 }
 
 #[test]
+fn a_president_saves_the_veto_for_what_it_can_stop() {
+    let (mut e, c) = game("POL", 3);
+    majority(&mut e, c);
+    let p = &mut e.world.country_mut(c).politics;
+    let i = p.presidency.as_ref().unwrap().party.unwrap();
+    p.government.coalition.retain(|x| *x != i);
+    p.powers.house = None;
+    let n = propose(&mut e, c, vec![set("abortion_access", 1.0), set("religion_state", 0.0)]);
+    let mut margin = |need: f64, vetoes: usize| {
+        let date = e.world.date;
+        let p = &mut e.world.country_mut(c).politics;
+        p.presidency.as_mut().unwrap().veto_override = need;
+        p.powers.refusals = vec![date; vetoes];
+        ask(&e, c, "bill", json!({"bill": n}))["forecast"]["president"]["score"].as_f64().unwrap()
+    };
+    let (firm, moot, tired, many) = (margin(1.1, 0), margin(0.01, 0), margin(1.1, 2), margin(1.1, 50));
+    assert!(firm < 0.0, "a veto that holds is used: {firm}");
+    assert!(moot > firm && tired > firm, "{firm} {moot} {tired}");
+    assert!(many <= 0.15, "restraint never turns dislike into liking: {many}");
+}
+
+#[test]
 fn court_strikes_a_law_and_government_must_answer() {
     let (mut e, c) = game("DEU", 4);
     let d = data();
