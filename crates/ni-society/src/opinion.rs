@@ -13,7 +13,7 @@ pub fn source(w: &World, cause: CauseId) -> u64 {
     let text = format!("{}{}", c.key, serde_json::to_string(&c.args).unwrap_or_default());
     text.bytes().fold(0xcbf29ce484222325, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3))
 }
-const DRIVERS: [&str; 20] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.critical_press", "why.fatigue", "why.decisions", "why.institutions", "why.faith", "why.clergy", "why.kinship", "why.pandemic", "why.ills", "why.refugees", "why.narratives"];
+const DRIVERS: [&str; 21] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.critical_press", "why.fatigue", "why.decisions", "why.institutions", "why.faith", "why.clergy", "why.kinship", "why.pandemic", "why.ills", "why.refugees", "why.narratives", "why.slums"];
 
 pub fn init(c: &mut Country, base: Views, policy: Views) {
     let mean = c.regions.iter().map(|r| r.pop.total()).sum::<f64>() / c.regions.iter().map(|r| r.area).sum::<f64>().max(1.0);
@@ -76,6 +76,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
     let local: Vec<[f64; 4]> = c.regions.iter().map(|r| { let f = faith::mood(c, r); [f[0], f[1], f[2], plague::mood(c)] }).collect();
     for (r, local) in c.regions.iter_mut().zip(local) {
         let (damage, loss) = (r.damage, crate::homefront::loss(r, home));
+        let slums = crate::towns::mood(r, ni_core::model::towns::town_rules(ctx.data));
         for (k, g) in r.groups.iter_mut().enumerate() {
             if g.income_ref <= 0.0 { g.income_ref = g.income; }
             let change = if g.income_ref > 0.0 { (g.income / g.income_ref - 1.0).clamp(-0.4, 0.3) } else { 0.0 };
@@ -100,6 +101,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
                 local[0], local[1], local[2], local[3], ill * sick + felt[k.min(9)],
                 (-strain * (0.3 + 0.45 * g.views[1]).clamp(-0.1, 0.9)).max(-0.14),
                 sway.group(Feel::Approval, k),
+                if [0, 2, 9].contains(&k) { slums } else { 0.0 },
             ];
             let target = (BASE + parts.iter().sum::<f64>()).clamp(0.02, 0.97);
             for (n, x) in now.iter_mut().zip(parts) { *n += x * g.size; }

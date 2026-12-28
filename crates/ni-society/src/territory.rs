@@ -144,7 +144,7 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
         c.society.migration = 0.0;
         c.society.response = Default::default();
         faith::renew(c, ctx.data, &p);
-        demography::anchor(c, &p, prison_rules(ctx.data), folk_rules(ctx.data));
+        demography::anchor(c, ctx.data, &p, prison_rules(ctx.data), folk_rules(ctx.data));
     }
     let loss = match ch.basis { Basis::Conquest => 0.14, Basis::Declaration => 0.12, Basis::Treaty => 0.09, Basis::Consent => 0.03, Basis::Plebiscite => 0.03 } * (ch.people.sqrt() * 1.6).min(1.0);
     let c = w.country_mut(ch.from);

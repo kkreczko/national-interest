@@ -33,5 +33,17 @@
  "ui.people.why.mood": "mood",
  "ui.people.why.war": "war and flight",
  "ui.people.why.laws": "laws and programmes",
- "ui.people.why.hunger": "hunger"
+ "ui.people.why.hunger": "hunger",
+ "ui.people.towns": "Towns and the country",
+ "ui.people.towns.share": "live in towns",
+ "ui.people.towns.slums": "of them in slums",
+ "ui.people.towns.moved": "{n} people moved from the country to towns in the last year.",
+ "ui.people.towns.left": "{n} people moved from towns to the country in the last year.",
+ "ui.people.towns.why.usual": "the usual course",
+ "ui.people.towns.why.own": "the country's own pace",
+ "ui.people.towns.why.wage": "better pay in towns",
+ "ui.people.towns.why.jobs": "work in towns",
+ "ui.people.towns.why.hunger": "hunger in the country",
+ "ui.people.towns.why.ruins": "ruined towns",
+ "ui.people.towns.why.homes": "price of homes"
 }

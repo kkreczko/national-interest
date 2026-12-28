@@ -112,7 +112,7 @@ fn drivers(c: &Country, d: &GameData, p: &P) -> BTreeMap<String, f64> {
     let funded = if c.econ.x.funding > 0.0 { c.econ.x.funding.min(1.0) } else { 1.0 };
     [("income", m.gdp_real / people), ("cigarettes", per(c, d, &[("cigarettes", 1.0)])), ("alcohol", per(c, d, &[("alcohol", 1.0)])), ("coal", per(c, d, &[("coal", 1.0)])), ("fuel", per(c, d, &[("motor_fuels", 1.0)])),
         ("money", (p.get(c, "spend_health") * funded + program(c, "health").0).max(0.0005)), ("service", service), ("damage", damage), ("green", p.get(c, "environment_regulation")), ("dry", p.get(c, "alcohol_control")), ("work", work),
-        ("prevent", p.get(c, "public_health")), ("tech", c.tech.effect("health").max(0.1)), ("cohesion", c.society.cohesion), ("safety", p.get(c, "unemployment_benefit") + 0.5 * p.get(c, "social_assistance")), ("rest", c.institutions.effect("health") - own_part(c)), ("crime", c.society.crime)]
+        ("prevent", p.get(c, "public_health")), ("tech", c.tech.effect("health").max(0.1)), ("cohesion", c.society.cohesion), ("safety", p.get(c, "unemployment_benefit") + 0.5 * p.get(c, "social_assistance")), ("rest", c.institutions.effect("health") - own_part(c)), ("crime", c.society.crime), ("crowding", crate::towns::crowding(c, ni_core::model::towns::town_rules(d)))]
         .into_iter().map(|(k, v)| (k.to_string(), v)).collect()
 }
 
@@ -189,6 +189,7 @@ fn expose(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool) {
     b.start.insert("crime_now".into(), v["crime"]);
     b.start.insert("damage_now".into(), v["damage"]);
     b.start.insert("rest_now".into(), v["rest"]);
+    b.start.insert("crowding_now".into(), v["crowding"]);
     c.society.folk.learnt = learnt;
     c.society.folk.taught += taught;
 }
@@ -204,7 +205,7 @@ fn weigh(b: &Burden, addiction: f64, germs: [f64; 2]) -> Vec<[f64; 10]> {
         w[5] = b.care[c] + rest.ln();
         w[7] = match c { 5 => b.now[7].ln(), 0 => 0.06 * b.now[7].ln(), 6 => 0.45 * addiction.max(0.05).ln(), 7 => 0.25 * b.now[7].ln() + 0.8 * (b.at("crime_now") - b.at("crime")) + 1.5 * (b.at("damage_now") - b.at("damage")).max(0.0), _ => 0.0 };
         w[8] = match c { 7 => 0.25 * b.now[8].ln(), 0 => 0.05 * b.now[8].ln(), _ => 0.0 };
-        w[9] = match c { 4 => { let part = (germs[0] / b.at("infect").max(1e-6)).clamp(0.0, 0.8); let rest = w[..9].iter().sum::<f64>().clamp(-2.3, 2.3).exp(); 0.5 * b.now[9].ln() + (1.0 - part + part * germs[1] / germs[0].max(1e-9) / rest).max(0.05).ln() } 8 | 1 => 0.08 * b.now[9].ln(), _ => 0.0 };
+        w[9] = match c { 4 => { let part = (germs[0] / b.at("infect").max(1e-6)).clamp(0.0, 0.8); let rest = w[..9].iter().sum::<f64>().clamp(-2.3, 2.3).exp(); 0.5 * b.now[9].ln() + b.at("crowding_now") + (1.0 - part + part * germs[1] / germs[0].max(1e-9) / rest).max(0.05).ln() } 8 | 1 => 0.08 * b.now[9].ln(), _ => 0.0 };
         w
     }).collect()
 }

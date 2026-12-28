@@ -37,5 +37,19 @@
  "births_why.war": "war and flight",
  "births_why.away": "men away in the war",
  "births_why.laws": "laws and programmes",
- "births_why.hunger": "hunger"
+ "births_why.hunger": "hunger",
+ "concept.town_share": "town dwellers",
+ "concept.town_share.about": "Part of the people who live in towns. It grows when young people leave the country for better pay and work, and more slowly when homes in towns are dear. In towns fewer children are born and fewer people farm.",
+ "concept.slum_share": "town dwellers in slums",
+ "concept.slum_share.about": "Part of the townspeople who live without a sound home, water or drains. It falls as incomes and housing spending grow, and rises when people come to towns faster than homes are built. Slums spread disease, crime and anger.",
+ "card.moved_to_towns": "moved to towns in a year",
+ "card.slum_people": "people in slums",
+ "why.slums": "life in slums",
+ "town_why.usual": "the usual course",
+ "town_why.own": "the country's own pace",
+ "town_why.wage": "better pay in towns",
+ "town_why.jobs": "work in towns",
+ "town_why.hunger": "hunger in the country",
+ "town_why.ruins": "ruined towns",
+ "town_why.homes": "price of homes"
 }

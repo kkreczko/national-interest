@@ -84,6 +84,7 @@ func _population() -> void:
 	Cards.attach(y, "schooling")
 	add(y)
 	_births(p)
+	_towns(p.towns)
 	_moves(p)
 	_forecast(p)
 	add(Kit.meter(Kit.t("metric.education"), p.education, Look.BLUE, "", "education"))
@@ -109,6 +110,19 @@ func _births(p: Dictionary) -> void:
 		most = maxf(most, float(x.dead))
 	for x in p.causes:
 		add(Kit.row([Kit.wide(Kit.term(Kit.t("cause_of_death." + str(x.cause)), "death_cause." + str(x.cause)), 1.6), Cards.skip(Kit.bar(float(x.dead) / most, Look.RED)), Cards.skip(Kit.fixed(Kit.number(_people(x.dead), Look.TEXT, 14), 110))]))
+
+func _towns(t: Dictionary) -> void:
+	section(Kit.t("ui.people.towns"), "town_share")
+	var moved := float(t.moved)
+	add(Kit.flow([
+		Kit.stat(Kit.t("ui.people.towns.share"), _pct(t.urban, 1), Look.TEXT, "", "town_share"),
+		Kit.stat(Kit.t("ui.people.towns.slums"), _pct(t.slums, 1), Look.score(-float(t.slums)), "", "slum_share"),
+	], 26))
+	add(Cards.skip(Kit.para(Kit.t("ui.people.towns.moved" if moved >= 0.0 else "ui.people.towns.left", {"n": _people(absf(moved))}), 15)))
+	for k in t.why:
+		var x := float(t.why[k])
+		if absf(x) >= 0.0005:
+			add(Cards.skip(Kit.row([Kit.wide(Kit.text(Kit.t("ui.people.towns.why." + str(k)), 15)), Kit.signed_bar(clampf(x / 0.05, -1.0, 1.0)), Kit.fixed(Kit.number(_shift(x), Look.TEXT, 14), 64)])))
 
 func _moves(p: Dictionary) -> void:
 	section(Kit.t("ui.people.moves"), "net_migration")
