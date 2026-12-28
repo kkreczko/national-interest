@@ -19,7 +19,7 @@ impl Clause {
 }
 fn top<'a, T>(it: impl Iterator<Item = (usize, &'a T)>) -> Option<(usize, &'a T)> { it.filter(|x| x.0 > 0).fold(None, |a, b| if a.is_none_or(|a: (usize, &T)| b.0 > a.0) { Some(b) } else { a }) }
 
-fn sounds(w: &str) -> String { w.replace("rz", "z").replace("sz", "s").replace("ch", "h").replace('w', "f") }
+fn sounds(w: &str) -> String { w.replace("rz", "z").replace("sz", "s").replace("ch", "h").chars().map(|c| match c { 'w' => 'f', 'z' => 's', 'd' => 't', 'b' => 'p', 'g' => 'k', 'u' => 'o', c => c }).collect() }
 fn near(a: &str, b: &str) -> bool {
     let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
     if a.len().abs_diff(b.len()) > 1 { return false; }
@@ -47,10 +47,10 @@ impl<'a> Ear<'a> {
     fn known(&self, w: &str) -> bool { touched(w, &self.k.fill) || self.vocab.iter().any(|v| w.starts_with(v.as_str()) && v.len() * 10 >= w.len() * 6) }
     fn respell(&self, w: &str) -> Option<String> {
         let n = w.chars().count();
-        if n < 6 || w.chars().any(|c| c.is_ascii_digit()) || self.known(w) { return None; }
+        if n < 5 || w.chars().any(|c| c.is_ascii_digit()) || self.known(w) { return None; }
         let cut = |s: &str, k: usize| s.chars().take(k).collect::<String>();
         let first = sounds(w).chars().next();
-        self.vocab.iter().filter(|v| sounds(v).chars().next() == first).filter(|v| { let k = v.chars().count(); k <= n + 1 && (sounds(w).starts_with(&sounds(v)) || n >= 7 && k >= 6 && (k.saturating_sub(1)..=k + 1).any(|j| near(&cut(w, j), v))) }).max_by_key(|v| v.len()).cloned()
+        self.vocab.iter().filter(|v| sounds(v).chars().next() == first).filter(|v| { let k = v.chars().count(); if k >= 6 && near(w, v) { return true; } if n == 5 { return k == 5 && sounds(w) == sounds(v); } k <= n + 1 && (sounds(w).starts_with(&sounds(v)) || n >= 7 && k >= 6 && (k.saturating_sub(1)..=k + 1).any(|j| near(&cut(w, j), v))) }).max_by_key(|v| v.len()).cloned()
     }
     pub fn clause(&self, s: &str) -> Clause { let mut c = Clause::new(self.k, s); if self.spell.get() { for w in &mut c.ws { if let Some(x) = self.respell(w) { *w = x; } } } c }
 }
@@ -66,7 +66,12 @@ impl Ear<'_> {
         if code == "USD" { return x.value; }
         self.w.countries.iter().map(|c| &c.currency).find(|m| m.code == code).map_or_else(|| self.local(x.value), |m| x.value / m.per_usd.max(1e-9))
     }
-    fn a_year(&self, cl: &Clause) -> f64 { if cl.is(&self.k.signs.monthly) { 12.0 } else { 1.0 } }
+    fn a_year(&self, cl: &Clause) -> f64 { if cl.is(&self.k.signs.monthly) { 12.0 } else if cl.is(&self.k.signs.weekly) { 52.0 } else { 1.0 } }
+    fn a_month(&self, cl: &Clause, work: bool) -> f64 {
+        let k = &self.k.signs;
+        let days = if work { 5.0 } else { 7.0 };
+        if cl.is(&k.hourly) { self.co().policy(self.data.policy("working_week")) * 52.0 / 12.0 } else if cl.is(&k.daily) { days * 52.0 / 12.0 } else if cl.is(&k.weekly) { 52.0 / 12.0 } else if cl.is(&k.yearly) { 1.0 / 12.0 } else { 1.0 }
+    }
     pub fn named(&self, ws: &[String], names: [&str; 2]) -> usize { names.iter().map(|n| { let st: Vec<String> = words(&plain(n)).iter().filter(|x| x.len() > 2).map(|x| stem(x)).collect(); if !st.is_empty() && st.iter().all(|s| any(ws, s)) { st.iter().map(String::len).sum() } else { 0 } }).max().unwrap_or(0) }
     pub fn good(&self, ws: &[String]) -> Option<(usize, String)> {
         let mut best: Option<(usize, String)> = None;
@@ -161,6 +166,7 @@ impl Ear<'_> {
         let to = |f: &dyn Fn(f64) -> f64| ALL.iter().map(|id| self.fixed(id, f(now(id)))).collect::<Vec<_>>();
         let ops = if cl.is(&self.k.signs.remove) || cl.is("zero$|zera$|zerow") { to(&|_| 0.0) }
             else if let Some(x) = pct { let v = x.value / 100.0; if cl.is(&self.k.above) { vec![self.fixed("income_tax_high", v)] } else if let Some(id) = [(&self.k.signs.highest, "income_tax_high"), (&self.k.signs.lowest, "income_tax_low")].into_iter().find(|x| cl.is(x.0)).map(|x| x.1) { let o = now(id); let s = if cl.is(&self.k.signs.down) { -1.0 } else { 1.0 }; vec![self.fixed(id, if x.part { o * (1.0 + s * v) } else if x.relative { o + s * v } else { v })] } else if x.part { to(&|o| o * if cl.is(&self.k.signs.down) { 1.0 - v } else { 1.0 + v }) } else if x.relative { to(&|o| if cl.is(&self.k.signs.down) { o - v } else { o + v }) } else { to(&|_| v) } }
+            else if let Some(id) = [(&self.k.signs.highest, "income_tax_high"), (&self.k.signs.lowest, "income_tax_low")].into_iter().find(|x| cl.is(x.0) && (cl.half() || cl.is(&self.k.signs.down) || cl.is(&self.k.signs.up))).map(|x| x.1) { let o = now(id); let s = self.k.doses.step; vec![self.fixed(id, o * if cl.half() { 0.5 } else if cl.is(&self.k.signs.down) { 1.0 - s } else { 1.0 + s })] }
             else if cl.half() { to(&|o| o * 0.5) } else if cl.is(&self.k.signs.down) { to(&|o| o * 0.8) } else if cl.is(&self.k.signs.up) { to(&|o| o * 1.2) } else { return None };
         Some((30, ops))
     }
@@ -172,6 +178,18 @@ impl Ear<'_> {
             if cl.is("wszystk|all$|every") { ids.extend(["social_contributions", "corporate_tax", "vat", "vat_food", "property_tax"]); }
             return Some((36, ids.into_iter().map(|id| self.fixed(id, self.co().policy(self.data.policy(id)) * k)).collect()));
         }
+        if cl.is(&k.paying) && (cl.is(&k.rich) != cl.is(&k.poor)) && cl.floor().is_none() {
+            let id = if cl.is(&k.rich) { "income_tax_high" } else { "income_tax_low" };
+            let old = self.co().policy(self.data.policy(id));
+            let none = cl.is("zero$|zera$|zadn|no$|nothing$|nic$|bez$|without") || cl.is(&k.exempt) || cl.is(&k.remove) || cl.is("nie$|not$") && !cl.is(&k.up);
+            let value = if none { Some(0.0) } else if let Some(x) = cl.times() { Some(if cl.is(&k.down) { old / x } else { old * x }) } else if cl.half() { Some(old * if cl.is(&k.up) { 1.5 } else { 0.5 }) } else if !cl.is(&k.levy) && cl.nums.is_empty() && cl.is(&k.up) != cl.is(&k.down) { Some(old + self.k.doses.step * if cl.is(&k.up) { 1.0 } else { -1.0 }) } else { None };
+            if let Some(v) = value {
+                let mut ops = vec![self.fixed(id, v)];
+                if none && cl.is(&k.rich) && self.co().policy(self.data.policy("wealth_tax")) > 0.0 { ops.push(self.fixed("wealth_tax", 0.0)); }
+                return Some((38, ops));
+            }
+        }
+        if cl.is(&k.rifles) && (cl.is(&k.ban) || cl.is(&k.remove)) && !cl.is(&k.lift) || cl.is(&k.checks) && !cl.is(&k.remove) && !cl.is(&k.ban) && !cl.is(&k.down) { return Some((36, vec![self.fixed("gun_rights", self.co().policy(self.data.policy("gun_rights")) - self.k.doses.step)])); }
         if let Some((_, ids)) = SETS.iter().find(|s| cl.is(s.0)) { if cl.is(&self.k.signs.remove) || cl.is("zrezygn|rezygnac|wypowiedz|odrzuc|give up|reject|ditch") {
             let mut ops: Vec<LawOp> = ids.iter().map(|id| self.fixed(id, if *id == "environment_regulation" { self.co().policy(self.data.policy(id)) * 0.4 } else { 0.0 })).collect();
             if ids.contains(&"social_assistance") { ops.extend(self.co().measures.iter().filter_map(|m| match &m.op { LawOp::Benefit { who, label, .. } => Some(LawOp::Benefit { who: who.clone(), label: label.clone(), amount: 0.0, condition: String::new() }), _ => None })); }
@@ -205,7 +223,11 @@ impl Ear<'_> {
         None
     }
     fn system(&self, cl: &Clause) -> Guess {
-        if cl.is(&self.k.signs.hardban) || cl.is("wybor|election") { return None; }
+        let k = &self.k.signs;
+        if cl.is(&k.party) && cl.is(&k.others) && (cl.is(&k.ban) || cl.is(&k.remove)) && !cl.is(&k.lift) && self.co().politics.parties.iter().all(|p| self.named(&cl.ws, [&p.name_pl, &p.name_en]) == 0) { return Some((40, vec![LawOp::ChangeRegime { regime: Regime::OneParty }])); }
+        if cl.is(&self.k.orders.crowned) { return Some((40, vec![LawOp::ChangeRegime { regime: Regime::AbsoluteMonarchy }])); }
+        if cl.is(&self.k.orders.alone) { return Some((40, vec![LawOp::ChangeRegime { regime: Regime::Autocracy }])); }
+        if cl.is(&k.hardban) || cl.is("wybor|election") { return None; }
         SYSTEMS.iter().find(|s| cl.is(s.1)).map(|s| (22, vec![LawOp::ChangeRegime { regime: s.0 }]))
     }
     fn swap(&self, s: &str) -> Option<Vec<LawOp>> {
@@ -267,7 +289,7 @@ impl Ear<'_> {
                 ("years", Kind::Plain) if x.relative => Some(old + sign * x.value),
                 ("years", Kind::Plain) => (d.min * 0.7..=d.max * 1.3).contains(&x.value).then_some(x.value),
                 ("years", _) => None,
-                ("wage", Kind::Money) => { let v = self.worth(x) / if cl.is(&k.yearly) { 12.0 } else { 1.0 } / crate::laws::average_pay(self.co()).max(1e-9); Some(if x.relative { old + sign * v } else { v }) }
+                ("wage", Kind::Money) => { let v = self.worth(x) * self.a_month(cl, true) / crate::laws::average_pay(self.co()).max(1e-9); Some(if x.relative { old + sign * v } else { v }) }
                 (_, Kind::Money) if key == "carbon_tax" => { let coal = &self.data.goods[self.data.find_good("coal")?.i()]; Some(self.worth(x) * self.k.doses.coal_carbon * coal.tonnes / 1e6) }
                 (_, Kind::Money) => None,
                 (_, Kind::Plain) => (x.relative && x.value <= 100.0 && x.value >= 1.0 && !x.years() && !x.months()).then(|| old + sign * x.value / 100.0),
@@ -280,7 +302,7 @@ impl Ear<'_> {
             else if turn > 0 && !ban { high }
             else if turn < 0 && any(&rest, &self.k.fight) { toward(low, self.k.doses.introduce) }
             else if turn < 0 && ban { low }
-            else if ban { d.min } else if (allow || cl.is(&k.full)) && (turn == 0 || cl.is(&k.full)) { high } else if down { step(-1.0) }
+            else if ban { if key == "alcohol_control" { d.max } else { d.min } } else if (allow || cl.is(&k.full)) && (turn == 0 || cl.is(&k.full)) { high } else if down { step(-1.0) }
             else if up && (old - low).abs() < 0.1 * span { toward(high, self.k.doses.introduce) } else if up { step(1.0) }
             else if turn < 0 && self.k.bare.iter().any(|x| x.trim_start_matches('-') == key) { high }
             else if turn == 0 && self.k.bare.iter().any(|x| x == key) { if (old - low).abs() < 0.1 * span { toward(high, self.k.doses.introduce) } else { step(1.0) } } else { return None };
@@ -333,14 +355,15 @@ impl Ear<'_> {
     fn benefit(&self, cl: &Clause) -> Guess {
         let cash = cl.sum();
         let asked = cl.is(&self.k.signs.benefit);
-        if !(asked || cash.is_some() && cl.is("dla$|kazdy$|kazda$|for$|every$|to$")) || cl.is(&self.k.signs.levy) && !asked { return None; }
+        if !(asked || cash.is_some() && cl.is("dla$|kazdy$|kazda$|kazde$|kazdego$|kazdej$|kazdemu$|for$|every$|each$|per$ child|per$ person|to$")) || cl.is(&self.k.signs.levy) && !asked { return None; }
         let idle = || cl.is("zasil|allowance|benefit").then(|| self.data.book.matter("benefit", "jobless")).flatten().map(|m| (2, m));
         let voucher = || cl.is("bon$|bony$|bonow$|bonu$|voucher").then(|| self.data.book.of("benefit").find(|m| m.id.ends_with("voucher") && any(&cl.ws, &m.say))).flatten().map(|m| (12, m));
         let youth = || cl.nums.iter().any(|x| x.under && x.value <= 35.0 && (x.years() || x.kind == Kind::Plain && cl.is("osob|people|person|ludzi|mlodz"))).then(|| self.data.book.matter("benefit", "young")).flatten().map(|m| (20, m));
         let (n, m) = voucher().or_else(youth).or_else(|| self.matter(&cl.ws, "benefit")).or_else(idle)?;
+        let (n, m) = if m.id == "newborn" && cl.is(&self.k.signs.monthly) { (n, self.data.book.matter("benefit", "families").unwrap_or(m)) } else { (n, m) };
         let condition = if m.id != "all" && cl.is("pracuj|podejm prac|prac spol|who work|working people|if they work") { "work" } else if cl.is("szczep|vaccin") { "vaccinated" } else if cl.is("chodz szkol|attend school") { "school" } else if cl.is(&self.k.signs.poorwho) && m.id != "poor" { "poor" } else { "" };
         let yearly = cl.is("roczn|na rok|per year|a year|yearly|annual") && m.id != "newborn";
-        let amount = if cl.is(&self.k.signs.remove) { 0.0 } else { cash.map_or(m.amount * self.crowd.mean, |x| self.worth(x) / if yearly { 12.0 } else { 1.0 }) };
+        let amount = if cl.is(&self.k.signs.remove) { 0.0 } else { cash.map_or(m.amount * self.crowd.mean, |x| self.worth(x) * if yearly { 1.0 / 12.0 } else if m.id == "newborn" { 1.0 } else { self.a_month(cl, false) }) };
         Some((n + if cash.is_some() { 9 } else { 7 }, vec![LawOp::Benefit { who: m.id.clone(), label: String::new(), amount, condition: condition.into() }]))
     }
     fn ban(&self, cl: &Clause) -> Guess {
@@ -356,7 +379,7 @@ impl Ear<'_> {
         let hard = if cl.is(&k.hardban) || allow { 9 } else { 0 };
         if cl.is("depenaliz|dekryminal|decriminal") && (cl.is("narkotyk|drugs$") || self.good(&cl.ws).is_some_and(|g| crate::reform::ILLICIT.contains(&g.1.as_str()))) { return Some((40, vec![self.fixed("drug_policy", self.co().policy(self.data.policy("drug_policy")) * (1.0 - prison_rules(self.data).possession))])); }
         if cl.is("narkotyk|drugs$") && !cl.is("heroin|kokain|cocaine|marihuan|marijuana|cannabis") && !cl.is("kartel|cartel|gang|mafi") { return Some((14, ["opiates", "cocaine", "synthetic_drugs"].map(|g| make(g.into(), String::new())).to_vec())); }
-        let trade = self.industries(&cl.ws).map_or(0, |x| x.0);
+        let trade = if cl.is(&k.hardban) && cl.is(&k.acts) { 0 } else { self.industries(&cl.ws).map_or(0, |x| x.0) };
         match (self.subject(&cl.ws), self.good(&cl.ws)) {
             (Some((n, m)), g) if g.as_ref().is_none_or(|g| n + 4 >= g.0) => Some((n + 5 + hard, vec![make(m.id.clone(), if matches!(m.id.as_str(), "dress" | "other_faith") { self.label(cl) } else { String::new() })])),
             (_, Some((n, g))) if trade <= n || !allow && hard == 0 && trade == 0 => Some((n + 5 + hard, vec![make(g, String::new())])),
@@ -411,7 +434,8 @@ impl Ear<'_> {
             else if cl.is(&self.k.signs.take) { Rule::State }
             else if cl.is("uwoln|otworz|kazdy moze|let anyone|anyone can|open up|liberali|dereg") || cl.is("znies|zlikwid|scrap|abolish|bez$|without") && cl.is(permits) { Rule::Open }
             else if cl.is(permits) { Rule::Licensed }
-            else if cl.is(&self.k.signs.sell) { Rule::Private } else if cl.is(&self.k.signs.remove) || cl.is(&self.k.signs.hardban) { Rule::Closed } else { return None };
+            else if cl.is(&self.k.signs.sell) && !cl.is(&self.k.signs.hardban) { Rule::Private } else if cl.is(&self.k.signs.remove) || cl.is(&self.k.signs.hardban) { Rule::Closed } else { return None };
+        if rule == Rule::Closed && cl.is(&self.k.signs.hardban) && cl.is(&self.k.signs.acts) && (self.good(&cl.ws).is_some() || self.subject(&cl.ws).is_some()) { return None; }
         let (n, ids) = self.industries(&cl.ws)?;
         let wider = self.good(&cl.ws).is_none_or(|g| n > g.0);
         let score = n + if rule == Rule::Closed && wider { 9 } else { 0 } + if matches!(rule, Rule::Monopoly | Rule::Open | Rule::Licensed) { 9 } else if rule == Rule::Closed { 1 } else { 5 };
@@ -555,6 +579,7 @@ impl Ear<'_> {
         if left.iter().any(|w| touched(w, &g.body)) && (cl.is(&g.ban) || cl.is(&g.remove)) || left.iter().any(|w| at(w) == 0 && touched(w, &self.k.orders.dismiss)) { return Some("unknown"); }
         if !harsh { return None; }
         if cl.ws.windows(2).any(|p| touched(&p[0], "nad$|over$") && touched(&p[1], "miast|cities|city|town|wsia|wsi$|village")) { return Some("narrow"); }
+        if (0..cl.ws.len()).any(|i| touched(&cl.ws[i], "po$|after$|przed$|before$") && cl.ws.get(i + 1).and_then(|w| w.trim_end_matches("pm").trim_end_matches("am").parse::<f64>().ok()).is_some_and(|x| x <= 24.0) && !cl.ws.get(i + 2).is_some_and(|w| touched(w, "lat$|lata$|latach$|rok|mies|year|month|tyg|week|dni$|dniach$|day"))) { return Some("narrow"); }
         let verb = cl.ws.iter().position(|w| [&g.ban, &g.remove, &g.take, &g.hardban].iter().any(|v| touched(w, v)));
         let object: Vec<&String> = verb.map_or(vec![], |v| cl.ws[v + 1..].iter().take_while(|w| !touched(w, &self.k.narrow)).filter(|w| w.len() > 2 && !touched(w, &self.k.fill)).collect());
         if !object.is_empty() && object.iter().all(|o| left.contains(o)) { return Some("unknown"); }
@@ -579,15 +604,16 @@ impl Ear<'_> {
             _ => return None,
         })
     }
-    fn covers(&self, cl: &Clause, ops: &[LawOp]) -> bool {
+    fn covers(&self, cl: &Clause, ops: &[LawOp], figures: bool) -> bool {
         let g = &self.k.signs;
         let about: Vec<String> = ops.iter().filter_map(|o| self.about(o)).collect();
-        about.len() == ops.len() && !ops.iter().any(crate::reform::unset) && cl.ws.iter().all(|w| [&self.k.fill, &g.up, &g.down, &g.remove, &g.ban, &g.levy].iter().any(|s| touched(w, s)) || TIMES.iter().any(|t| touched(w, t.0)) || about.iter().any(|s| touched(w, s)))
+        about.len() == ops.len() && !ops.iter().any(crate::reform::unset) && cl.ws.iter().all(|w| [&self.k.fill, &g.up, &g.down, &g.remove, &g.ban, &g.levy].iter().any(|s| touched(w, s)) || TIMES.iter().any(|t| touched(w, t.0)) || figures && (w.parse::<f64>().is_ok() || touched(w, "polow|half|halv|procent|percent")) || about.iter().any(|s| touched(w, s)))
     }
     fn idle(&self, cl: &Clause, ops: &[LawOp]) -> Option<(Vec<String>, f64)> {
         let g = &self.k.signs;
         let about: Vec<String> = ops.iter().map(|o| self.about(o)).collect::<Option<_>>()?;
-        let known: Vec<&str> = [&g.pardon, &g.ban, &g.allow, &g.remove, &g.sell, &g.take, &g.local, &g.charity, &g.free, &g.pocket, &g.insurance, &g.taxes, &g.allwho, &g.poorwho, &g.insured, &g.levy, &g.benefit, &g.limit, &g.lift, &g.duty, &g.up, &g.down, &g.pit, &g.full, &g.own_use, &g.possess, &g.unpunished, &g.voluntary, &g.wage, &g.output, &g.points, &g.yearly, &g.monthly, &g.program, &g.incomes, &g.holds, &g.term, &g.steer, &g.make, &self.k.fight, &self.k.narrow, &self.k.above, &self.k.below].into_iter().map(String::as_str).collect();
+        let known: Vec<&str> = [&g.pardon, &g.ban, &g.allow, &g.remove, &g.sell, &g.take, &g.local, &g.charity, &g.free, &g.pocket, &g.insurance, &g.taxes, &g.allwho, &g.poorwho, &g.insured, &g.levy, &g.benefit, &g.limit, &g.lift, &g.duty, &g.up, &g.down, &g.pit, &g.full, &g.own_use, &g.possess, &g.unpunished, &g.voluntary, &g.wage, &g.output, &g.points, &g.yearly, &g.monthly, &g.program, &g.incomes, &g.holds, &g.term, &g.steer, &g.make, &g.rich, &g.poor, &g.paying, &g.hourly, &g.daily, &g.weekly, &self.k.fight, &self.k.narrow, &self.k.above, &self.k.below].into_iter().map(String::as_str).collect();
+        let known: Vec<&str> = known.into_iter().chain(cl.is(&g.steer).then_some(g.exempt.as_str())).collect();
         let free: Vec<&String> = cl.ws.iter().filter(|w| w.len() > 2 && !w.chars().any(|c| c.is_ascii_digit()) && !touched(w, &self.k.fill)).collect();
         let left: Vec<String> = free.iter().filter(|w| !known.iter().any(|s| touched(w, s)) && !about.iter().any(|s| touched(w, s)) && !self.k.coins.contains_key(w.as_str()) && self.k.numbers(w).is_empty()).map(|w| w.to_string()).collect();
         let strange = left.iter().filter(|w| !self.k.places.iter().any(|x| touched(w, &x.1))).count();
@@ -600,7 +626,7 @@ impl Ear<'_> {
     }
     pub fn verb(&self, s: &str) -> String {
         let t: Vec<&str> = s.split_whitespace().collect();
-        let at = t.iter().take(5).position(|w| { let ws = words(&plain(w)); [self.k.signs.ban.as_str(), &self.k.signs.allow, &self.k.signs.remove, &self.k.signs.sell, &self.k.signs.take, &self.k.signs.levy, &self.k.signs.up, &self.k.signs.down, &self.k.signs.make, "refund|dofinans|darmow|reimburs"].iter().any(|v| any(&ws, v)) });
+        let at = t.iter().take(5).position(|w| { let ws = words(&plain(w)); !any(&ws, "polow|half") && [self.k.signs.ban.as_str(), &self.k.signs.allow, &self.k.signs.remove, &self.k.signs.sell, &self.k.signs.take, &self.k.signs.levy, &self.k.signs.up, &self.k.signs.down, &self.k.signs.make, "refund|dofinans|darmow|reimburs"].iter().any(|v| any(&ws, v)) });
         let p = plain(s);
         let governed = ["podatku ", "podatkow ", "oplaty ", "oplat ", "skladek ", "danin ", "akcyzy "].iter().any(|x| p.starts_with(x)) || p.ends_with(" tax") && !p.contains("a ") && at.is_some_and(|i| i + 1 == t.len());
         if governed { return String::new(); }
@@ -638,6 +664,7 @@ fn same_subject(a: &LawOp, b: &LawOp) -> bool {
     match (a, b) {
         (LawOp::SetPolicy { policy: x, .. }, LawOp::SetPolicy { policy: y, .. }) | (LawOp::Institution { institution: x, .. }, LawOp::Institution { institution: y, .. }) | (LawOp::Ban { subject: x, .. }, LawOp::Ban { subject: y, .. })
         | (LawOp::Limit { matter: x, .. }, LawOp::Limit { matter: y, .. }) | (LawOp::Levy { base: x, .. }, LawOp::Levy { base: y, .. }) | (LawOp::Benefit { who: x, .. }, LawOp::Benefit { who: y, .. }) | (LawOp::IndustryRule { industry: x, .. }, LawOp::IndustryRule { industry: y, .. }) => x == y && x != "other",
+        (LawOp::ChangeRegime { .. }, LawOp::ChangeRegime { .. }) => true,
         (LawOp::Border { country: a, matter: x, .. }, LawOp::Border { country: b, matter: y, .. }) => a == b && x == y,
         _ => a == b,
     }
@@ -649,6 +676,7 @@ fn merge(out: &mut Vec<LawOp>, op: LawOp) {
             return;
         }
     }
+    if matches!(op, LawOp::ChangeRegime { regime: Regime::Autocracy }) && out.iter().any(|o| matches!(o, LawOp::ChangeRegime { .. })) { return; }
     out.retain(|o| !same_subject(o, &op));
     out.push(op);
 }
@@ -666,7 +694,18 @@ pub fn listen(w: &World, data: &GameData, c: CountryId, text: &str) -> Heard {
 pub fn murky(ops: &[LawOp], lost: &[String]) -> usize { lost.len() * 2 + ops.iter().filter(|o| crate::reform::unset(o)).count() + if ops.is_empty() { 100 } else { 0 } }
 pub fn hear(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
     ear.unread.borrow_mut().clear();
-    hear_out(ear, text)
+    hear_out(ear, &joined(ear, text))
+}
+fn joined(ear: &Ear, text: &str) -> String {
+    let toks: Vec<&str> = text.split_inclusive(char::is_whitespace).collect();
+    let act = |i: usize| toks.get(i).is_some_and(|t| words(&plain(t)).first().is_some_and(|w| touched(w, &ear.k.signs.acts)));
+    let link = |i: usize| toks.get(i).is_some_and(|t| ["i", "oraz", "lub", "and", "or", "&"].contains(&t.trim()));
+    let mut out = String::new();
+    let mut i = 0;
+    while i < toks.len() {
+        if act(i) && toks[i].trim_end().ends_with(',') && act(i + 1) { i += 1; } else if act(i) && link(i + 1) && act(i + 2) { i += 3; } else { out.push_str(toks[i]); i += 1; }
+    }
+    out
 }
 fn apart(ear: &Ear, bits: &[String]) -> (Vec<LawOp>, Vec<String>) {
     let (mut ops, mut lost): (Vec<LawOp>, Vec<String>) = (vec![], vec![]);
@@ -693,8 +732,9 @@ fn hear_out(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
         if let Some(why) = ear.guard(&part) { lost.push(ear.refusal(&part, why, "")); continue; }
         let opening = words(&plain(&part));
         let bare = opening.iter().find(|w| !["ale", "a", "but", "and", "i", "lecz"].contains(&w.as_str()));
+        if !ops.is_empty() && !opening.is_empty() && opening.iter().all(|w| touched(w, &ear.k.signs.emphasis) || ["i", "a", "and"].contains(&w.as_str())) { continue; }
         if !ops.is_empty() && bare.is_some_and(|w| touched(w, &ear.k.keeps)) && ear.verb(&part).is_empty() { continue; }
-        let bits: Vec<String> = conjuncts(&part, &ear.k.signs.ordinal).into_iter().enumerate().filter(|(i, b)| { let ws = words(&plain(b)); *i == 0 || !(touched(ws.first().map_or("", String::as_str), &ear.k.keeps) && ear.verb(b).is_empty()) }).map(|x| x.1).collect();
+        let bits: Vec<String> = conjuncts(&part, &ear.k.signs.ordinal).into_iter().enumerate().filter(|(i, b)| { let ws = words(&plain(b)); *i == 0 || !ws.iter().all(|w| touched(w, &ear.k.signs.emphasis)) && !(touched(ws.first().map_or("", String::as_str), &ear.k.keeps) && ear.verb(b).is_empty()) }).map(|x| x.1).collect();
         let mut parsed: Vec<Option<Vec<LawOp>>> = vec![];
         let mut borrowed: Vec<bool> = vec![];
         for b in &bits {
@@ -722,7 +762,7 @@ fn hear_out(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
         let whole = if bits.len() > 1 && saved.is_empty() { ear.parse(&part) } else { None };
         let fresh = whole.as_ref().is_some_and(|v| v.iter().any(|o| !parsed.iter().flatten().flatten().any(|p| same_subject(o, p))));
         let (from, missed) = (ops.len(), lost.len());
-        let covered = |b: &String| whole.as_ref().is_some_and(|v| ear.covers(&ear.clause(b), v));
+        let covered = |b: &String| whole.as_ref().is_some_and(|v| ear.covers(&ear.clause(b), v, true));
         let single = bits.iter().skip(1).all(|b| ear.verb(b).is_empty());
         let split = parsed.iter().filter(|v| !vague(v)).flatten().flatten().any(|p| whole.as_ref().is_some_and(|v| !v.iter().any(|o| same_subject(o, p))));
         if bits.len() > 1 && single && !split && bits.iter().all(covered) {
@@ -735,7 +775,7 @@ fn hear_out(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
             borrowed.resize(bits.len(), false);
             for ((b, got), lent) in bits.iter().zip(parsed).zip(borrowed) {
                 if let Some(why) = ear.guard(b) { lost.push(ear.refusal(b, why, "")); continue; }
-                if lent && ops.last().is_some_and(|o| ear.verb(b).is_empty() && !matches!(o, LawOp::Institution { .. }) && ear.covers(&ear.clause(b), std::slice::from_ref(o))) { continue; }
+                if lent && ops.last().is_some_and(|o| ear.verb(b).is_empty() && !matches!(o, LawOp::Institution { .. }) && ear.covers(&ear.clause(b), std::slice::from_ref(o), false)) { continue; }
                 let refund = ear.clause(b).is("oddac skladk|oddac ludzi|zwroc skladk|zwrot skladk|pay back|refund") && matches!(ops.last(), Some(LawOp::Institution { .. }));
                 if vague(&got) || refund { let cl = ear.clause(b); if ops.last_mut().is_some_and(|last| ear.modify(last, &cl, true)) { continue; } }
                 match got { Some(v) => for op in v { merge(&mut ops, op); }, None => if ops.len() == from || !words(&plain(b)).iter().all(|w| touched(w, &ear.k.fill)) { lost.push(ear.reason(b)) } }

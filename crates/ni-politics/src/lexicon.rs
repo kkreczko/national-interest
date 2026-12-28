@@ -30,10 +30,10 @@ pub struct Signs {
     pub pardon: String, pub letout: String, pub inmate: String, pub ban: String, pub hardban: String, pub allow: String, pub remove: String, pub sell: String, pub take: String, pub local: String, pub charity: String,
     pub free: String, pub pocket: String, pub insurance: String, pub taxes: String, pub allwho: String, pub poorwho: String, pub insured: String, pub levy: String, pub benefit: String, pub limit: String, pub lift: String,
     pub duty: String, pub up: String, pub down: String, pub pit: String, pub ordinal: String, pub full: String, pub own_use: String, pub possess: String, pub unpunished: String, pub drugs: String, pub voluntary: String,
-    pub wage: String, pub output: String, pub points: String, pub yearly: String, pub monthly: String, pub program: String, pub incomes: String, pub holds: String, pub term: String, pub steer: String, pub exempt: String, pub make: String, pub only: String, pub vague: String, pub trades: String, pub highest: String, pub grant: String, pub body: String, pub burden: String, pub lowest: String,
+    pub wage: String, pub output: String, pub points: String, pub yearly: String, pub monthly: String, pub program: String, pub incomes: String, pub holds: String, pub term: String, pub steer: String, pub exempt: String, pub make: String, pub only: String, pub vague: String, pub trades: String, pub highest: String, pub grant: String, pub body: String, pub burden: String, pub hourly: String, pub daily: String, pub weekly: String, pub acts: String, pub emphasis: String, pub rich: String, pub poor: String, pub paying: String, pub rifles: String, pub checks: String, pub others: String, pub party: String, pub lowest: String,
 }
 #[derive(Deserialize)]
-pub struct Orders { pub dismiss: String, pub chief: String, pub snap: String, pub crisis: String, pub trust: String, pub posts: Vec<(String, String)> }
+pub struct Orders { pub dismiss: String, pub chief: String, pub snap: String, pub crisis: String, pub trust: String, pub crowned: String, pub alone: String, pub dissolve: String, pub houses: String, pub posts: Vec<(String, String)> }
 #[derive(Deserialize)]
 pub struct Numbers { pub words: BTreeMap<String, f64>, pub stems: BTreeMap<String, f64>, pub scales: BTreeMap<String, f64>, pub fractions: BTreeMap<String, f64> }
 #[derive(Deserialize)]
