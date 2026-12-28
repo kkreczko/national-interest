@@ -8,6 +8,7 @@ var subject := ""
 var params := {}
 var key := ""
 var pinned := 0
+var moored := false
 var rested := 0.0
 var away := 0.0
 var far := INF
@@ -30,7 +31,19 @@ func _init() -> void:
 	_scroll.add_child(_box)
 	add_child(_scroll)
 
+func moor() -> void:
+	moored = true
+	pinned = 1
+	custom_minimum_size.x = Cards.dock.size.x
+	var s := Look.box(Look.SHEET, Color.TRANSPARENT, 0, 0)
+	s.content_margin_left = 20
+	s.content_margin_right = 20
+	s.content_margin_top = 14
+	add_theme_stylebox_override("panel", s)
+
 func _draw() -> void:
+	if moored:
+		return
 	var r := Rect2(Vector2.ZERO, size)
 	draw_rect(r.grow(1), Color(Look.INK, 0.75), false, 1.0)
 	if pinned > 0:
@@ -46,17 +59,19 @@ func fill(d: Dictionary) -> void:
 	var home := "country:%d" % Game.me()
 	set_meta("card_subject", str(d.get("home", subject if subject != "" else home)))
 	CardBody.build(_box, d, topic, subject)
+	if moored and _box.get_child_count() > 0:
+		_box.get_child(-1).visible = false
 	_settle = 4
 
 func _process(_dt: float) -> void:
 	if _settle == 0:
 		return
 	_settle -= 1
-	var room := get_parent_control().size.y - 60.0
+	var room := Cards.dock.size.y - 20.0 if moored else get_parent_control().size.y - 60.0
 	_scroll.custom_minimum_size.y = minf(_box.get_combined_minimum_size().y, room)
 	reset_size()
 	if _settle == 0:
 		if _spot.x < -5000:
 			_spot = place.call()
-		position = Vector2(_spot.x, clampf(_spot.y, 8.0, maxf(8.0, get_parent_control().size.y - size.y - 8.0)))
+		position = Vector2(_spot.x, clampf(_spot.y, 8.0, maxf(8.0, get_parent_control().size.y - size.y - 8.0))) if not moored else Cards.dock.position
 		queue_redraw()
