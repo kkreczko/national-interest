@@ -53,6 +53,7 @@ Result: `{id, kind, name, about, unit, good, subject, subject_name, home, money:
 - `levers` appear only for the player's own country. A lever with `action` opens the action form with `params`, the others open a panel.
 - An action also has `cost`, `minds: [{topic, name, value, text}]`, `success`, `warnings` and `blocked` with the reason why it cannot be done now. Missing numbers, choices and flags take the values the form starts with, and then `sample` is `start`, or `money` when the player still chooses a sum, which `cost.money` leaves out. With any other required parameter missing none of these fields are given. A policy has `minds` for a rise by a tenth of its range.
 - Texts in `about` contain links `[[topic|words]]`.
+- Foreign affairs: `relation_with/<country>`, `trade_share/<country>`, `threat_from/<country>` (home only), `treaty.<kind>`, `bloc.<id>`, `bloc_term.<key>`, `land_reliance/<country>`, `transit_value, transit_usual, transit_weight, transit_fee_month, transit_fee_year`, `border_rule.<lane>`, `world_body.<id>`, `fund_need, fund_quota`, `atom_doubt/<country>`, `isolation_of/<country>`. Forces (home only): `army_strength, soldiers, formations, warheads, ammunition, ammunition_made, army_fuel, army_extra_cost`, `force.<quality>`, `manpower.<kind>`. Society: `group_approval|group_mood|group_radicalism|group_burden/<group>`, `view.<axis>`, `epidemic_rule.<rule>`, `disease_cases|disease_deaths|disease_cover/<disease>`, `prison_cause/<offence>`, `generation|generation_trust|generation_protest/<year of birth>`, `institution_disorder/<id>`. All the others in the panels `society`, `foreign` and `military` are terms: a name, an explanation and links.
 
 ## Economy (`economy.*`)
 Parameter `country` (ISO code, number or `country:<id>`, the player's country by default) and `lang`. Goods and industries are named by their data identifier (`steel`, `car_ind`), firms by `firm:<id>`, regions by identifier or `region:<id>`. Almost every list element has `id` and `name` (a ready caption).
@@ -128,7 +129,7 @@ The parameter `country` is an ISO code or a number; without it, the player's cou
 | `nations.wars` | `{name, attackers, defenders, since, until, outcome, score, exhaustion, losses (thousands), civilian (thousands), front:[[region, progress]], goal}` |
 | `nations.threats` | unresolved ultimatums `{id, from, to, demand, means, text, made, deadline, nuclear}` |
 | `nations.offers` | proposals to us and from us `{id, from, to, what:{kind,…}, until}` |
-| `nations.accession` | blocs: `{bloc, member, progress, terms:[{text, value}]}` |
+| `nations.accession` | blocs: `{bloc, member, progress, terms:[{key, text, value}]}` |
 | `nations.military` | own forces exactly, others according to intelligence |
 | `nations.ai` | plan, goals and log of decisions (own country or observer mode) |
 
