@@ -12,7 +12,7 @@ pub fn young_men(c: &Country) -> f64 {
     f.men[16..=30].iter().sum::<f64>() / f.total().max(1e-9)
 }
 fn open_schools(c: &Country) -> f64 { c.institutions.list.get("schools").map_or(1.0, |i| if i.base > 0.02 && i.service > 0.0 { (i.service / i.base).clamp(0.05, 1.5) } else { 1.0 }) }
-fn homes(c: &Country) -> f64 { c.regions.iter().map(|r| r.econ.housing).sum::<f64>() / c.regions.len().max(1) as f64 }
+fn homes(c: &Country) -> f64 { c.regions.iter().map(|r| r.econ.amenity).sum::<f64>() / c.regions.len().max(1) as f64 }
 fn cash(c: &Country, p: &P, r: &FolkRules) -> f64 { r.cash_child * p.get(c, "child_benefit") * c.regions.iter().map(|x| x.pop.aged(0, 15)).sum::<f64>() / c.population().max(1e-9) + program(c, "family").0 }
 
 pub fn init(c: &mut Country, d: &GameData, p: &P, now: Date) {

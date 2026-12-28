@@ -210,7 +210,7 @@ pub fn coupon(b: &Debt, rate: f64) -> f64 { rate.min(b.paid_whole + b.paid_beyon
 
 pub fn saver_rate(policy: f64) -> f64 { ((policy - 0.01) * 0.65).max(0.0) }
 
-pub fn plans(c: &mut Country) {
+pub fn plans(st: &Stat, c: &mut Country) {
     let Country { regions, econ, .. } = c;
     let x = &econ.x;
     let mood = (1.0 + 0.06 * (econ.m.consumer_confidence - 0.5)) * (1.0 + pace(x));
@@ -221,7 +221,7 @@ pub fn plans(c: &mut Country) {
     let heads: f64 = regions.iter().filter(|r| r.occupied_by.is_none()).flat_map(|r| &r.groups).map(|g| g.size).sum::<f64>().max(1e-9);
     for r in regions.iter_mut() {
         if r.occupied_by.is_some() { r.econ.plan = [0.0; 10]; continue; }
-        let rich: [f64; 10] = std::array::from_fn(|k| crate::housing::feeling(r, k, x) + crate::shares::feeling(r, k, x.stake, heads));
+        let rich: [f64; 10] = std::array::from_fn(|k| crate::housing::feeling(&st.homes, r, k, x) + crate::shares::feeling(r, k, x.stake, heads));
         for k in 0..10 {
             let e = &mut r.econ;
             let steady = e.steady[k].max(0.0);
@@ -651,8 +651,8 @@ pub fn infrastructure(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
         let e = &mut r.econ;
         if !frozen {
             e.digital += (0.985 - e.digital).max(0.0) * (0.05 + 0.03 * grow.max(0.0)) / 12.0;
-            e.housing += (0.4 * (build.clamp(0.3, 3.0).powf(0.5) - 1.0).clamp(-0.4, 0.5) + 4.0 * (housing - base.1) * real - 0.12 * e.home.strain.clamp(-0.5, 1.0) - 0.3 * (e.housing - 1.0)) / 24.0;
-            e.housing = e.housing.clamp(0.3, 1.6);
+            e.amenity += (0.4 * (build.clamp(0.3, 3.0).powf(0.5) - 1.0).clamp(-0.4, 0.5) + 4.0 * (housing - base.1) * real - 0.3 * (e.amenity - 1.0)) / 24.0;
+            e.amenity = e.amenity.clamp(0.3, 1.6);
         }
         let q = e.quality;
         let soft = |v: f64, v0: f64, k: f64| (v / v0.max(0.05)).clamp(0.3, 2.0).powf(k);
@@ -713,7 +713,7 @@ pub fn stats(st: &Stat, c: &mut Country, frozen: bool) {
     m.shadow_share = (x.shadow.undeclared / 0.9 + x.own.year[1] / m.gdp.max(1e-9) + x.shadow.value_added * 12.0 / m.gdp.max(1e-9) * 0.5).clamp(0.0, 0.9);
     let gas = &x.fill;
     m.energy_security = ((gas[st.id.electricity] + gas[st.id.gas] + gas[st.id.motor]) / 3.0 * (1.0 - 0.5 * (x.mu[st.id.gas] * 0.4 + x.mu[st.id.crude] * 0.4 + x.mu[st.id.coal] * 0.2))).clamp(0.0, 1.0);
-    let mut inc: Vec<(f64, f64)> = regions.iter().zip(&free).filter(|v| *v.1).flat_map(|(r, _)| r.groups.iter().enumerate().map(|(k, g)| (g.income + crate::housing::fortune(r, k, x, ledger.balance(g.acc)) / g.size.max(1e-9) / m.cpi * 1000.0 * 0.04 / 12.0, g.size))).filter(|v| v.1 > 0.0).collect();
+    let mut inc: Vec<(f64, f64)> = regions.iter().zip(&free).filter(|v| *v.1).flat_map(|(r, _)| r.groups.iter().enumerate().map(|(k, g)| (g.income + crate::housing::fortune(&st.homes, r, k, x, ledger.balance(g.acc)) / g.size.max(1e-9) / m.cpi * 1000.0 * 0.04 / 12.0, g.size))).filter(|v| v.1 > 0.0).collect();
     inc.sort_by(|a, b| a.0.total_cmp(&b.0));
     let (n, s): (f64, f64) = inc.iter().fold((0.0, 0.0), |a, v| (a.0 + v.1, a.1 + v.0 * v.1));
     if n > 0.0 && s > 0.0 { let (mut cum, mut area) = (0.0, 0.0); for (i, k) in &inc { let next = cum + i * k / s; area += (cum + next) * 0.5 * k / n; cum = next; } let g = 1.0 - 2.0 * area; if !x.gini_known { x.index0 = if g > 0.0 { m.gini / g } else { 1.0 }; x.gini_known = !frozen; } let s = (x.top_taken - x.top_taken0).clamp(-0.05, 0.1); m.gini = ((g * x.index0 - s) / (1.0 - s)).clamp(0.15, 0.75); }

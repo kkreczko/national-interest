@@ -141,7 +141,7 @@ fn spread(st: &Stat, d: &GameData, w: &World, me: CountryId, kind: &str, ind: Op
         if let Err(e) = plan(st, d, w, me, kind, r.id, None, ind, size) { last = e; continue; }
         let (n, e) = (r.pop.total().max(1e-6), &r.econ);
         let need = match kind {
-            "housing" => n * (0.6 * e.home.strain.clamp(-0.5, 1.0) + 1.2 - 0.5 * e.housing.min(1.6)).max(0.1).exp(),
+            "housing" => n * (e.home.ask + 4.0 * e.home.doubled + 0.6 * e.home.strain.clamp(-0.5, 1.0)).clamp(-1.0, 2.0).exp(),
             "road" | "rail" => n * (1.6 - e.transport).max(0.05),
             "digital" => n * (1.05 - e.digital).max(0.02),
             "power_plant" => e.gdp_y * (1.7 - e.power).max(0.1),
@@ -711,7 +711,7 @@ fn complete(st: &Stat, d: &GameData, w: &mut World, n: usize) -> bool {
         ProjectKind::Lng => { let q = j.size * 1000.0 / 48.0 / crate::calib::GWH_GAS; if c.econ.exports[st.id.gas] > c.econ.imports[st.id.gas] { c.econ.x.lng_out += q; } else { c.econ.x.lng_in += q; } }
         ProjectKind::PowerPlant(i) => { let f = state_firm(st, d, c, i, j.region, &mut rng); add_plant(c, slot, i, Some(f), j.size * 8.76 / 48.0 / c.econ.x.gwh * if i.i() == st.id.power[3] { 0.35 } else { 1.0 }); }
         ProjectKind::Factory(i) => { let f = state_firm(st, d, c, i, j.region, &mut rng); add_plant(c, slot, i, Some(f), j.size / 48.0); let k = &mut c.econ.x.knowhow[i.i()]; *k = (*k * (1.0 + (j.size / (c.econ.x.output0[i.i()] * 48.0 + j.size)) * 0.12)).min(4.0); }
-        ProjectKind::Housing => { let e = &mut c.regions[r].econ; e.home.extra += j.size; e.housing = (e.housing + j.size * 2.4 / people * 2.0).min(1.6); add_plant(c, slot, IndustryId(st.id.i_real_estate as u16), None, j.size * 6.0 * (y / c.population().max(1.0) / 30.0).clamp(0.15, 2.5) / 48.0); }
+        ProjectKind::Housing => { let e = &mut c.regions[r].econ; e.home.extra += j.size; e.amenity = (e.amenity + j.size * 2.4 / people * 2.0).min(1.6); add_plant(c, slot, IndustryId(st.id.i_real_estate as u16), None, j.size * 6.0 * (y / c.population().max(1.0) / 30.0).clamp(0.15, 2.5) / 48.0); }
         ProjectKind::Digital => { let e = &mut c.regions[r].econ; e.digital = (e.digital + j.size).min(1.0); }
         ProjectKind::Hospital => { let w = &mut c.regions[r].ward; w.beds += j.size; w.plan += j.size / people; let i = IndustryId(st.id.i_health as u16); let f = c.firms.iter().find(|f| f.industry == i && f.ownership == Ownership::State && !f.bankrupt).map(|f| f.id); let q = c.econ.plants.iter().filter(|p| p.industry == i).map(|p| p.capacity).sum::<f64>(); let beds = c.population() * 4.0; add_plant(c, slot, i, f, q * (j.size / beds.max(1.0)).min(0.2)); }
         ProjectKind::University => {
@@ -769,7 +769,7 @@ pub fn candidates(st: &Stat, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candida
         if let Some(r) = free.iter().min_by(|a, b| (a.econ.transport * (1.0 + a.unrest)).total_cmp(&(b.econ.transport * (1.0 + b.unrest)))) { offer("road", r.id, None, None, "build_road", &[("growth", 0.12 + 0.2 * (0.8 - r.econ.transport).max(0.0)), ("stability", 0.08)]); }
         if let Some(r) = free.iter().filter(|r| r.econ.digital < 0.8).max_by(|a, b| ((0.9 - a.econ.digital) * a.pop.total()).total_cmp(&((0.9 - b.econ.digital) * b.pop.total()))) { offer("digital", r.id, None, None, "build_digital", &[("growth", 0.1 + 0.25 * (0.8 - r.econ.digital)), ("prestige", 0.05)]); }
         let home_price = (c.econ.price[st.id.housing] / x.price0[st.id.housing].max(1e-9) / m.cpi).max(1.0 + 0.5 * (crate::housing::price(c) / m.cpi - 1.15));
-        if home_price > 1.06 && let Some(r) = free.iter().min_by(|a, b| a.econ.housing.total_cmp(&b.econ.housing)) { offer("housing", r.id, None, None, "build_housing", &[("stability", 0.15 + (home_price - 1.0).min(0.4)), ("growth", 0.05)]); }
+        if home_price > 1.06 && let Some(r) = free.iter().min_by(|a, b| b.econ.home.queue.total_cmp(&a.econ.home.queue).then(a.econ.home.vacant.total_cmp(&b.econ.home.vacant))) { offer("housing", r.id, None, None, "build_housing", &[("stability", 0.15 + (home_price - 1.0).min(0.4)), ("growth", 0.05)]); }
         if let Some(r) = free.iter().filter(|r| r.ward.load > 1.0).max_by(|a, b| ((a.ward.load - 1.0) * a.pop.total()).total_cmp(&((b.ward.load - 1.0) * b.pop.total()))) { offer("hospital", r.id, None, None, "build_hospital", &[("survival", 0.2 + 0.4 * (r.ward.load - 1.0).min(1.0)), ("stability", 0.12)]); }
         if x.tfp_trend < 0.035 && c.society.education > 0.45 && let Some(r) = free.iter().max_by(|a, b| a.pop.total().total_cmp(&b.pop.total())) { offer("university", r.id, None, None, "build_university", &[("growth", 0.16), ("prestige", 0.1)]); }
     }

@@ -4,6 +4,7 @@ pub mod act;
 pub mod bank;
 pub mod buildup;
 pub mod fiscal;
+pub mod homes;
 pub mod housing;
 pub mod calib;
 mod card;
@@ -78,7 +79,7 @@ pub fn sound(w: &World) -> Result<(), String> {
         let deep = [("plan_gdp", x.plan_gdp), ("plan_k", x.plan_k), ("funding", x.funding), ("expected", x.expected), ("cut", x.fiscal.cut), ("held", x.fiscal.held), ("fiscal", x.fiscal.now), ("limit", x.fiscal.limit), ("relief", x.fiscal.relief), ("tax_effort", x.tax_effort), ("programs", x.program_goods.iter().sum()), ("public_wages", x.pw0), ("tfp_index", x.tfp_index), ("tfp_trend", x.tfp_trend), ("neutral", x.neutral), ("ext_value", x.ext_value), ("printed", x.printed), ("spread", x.spread), ("union", x.union), ("tension", c.politics.stability)];
         if let Some((k, v)) = deep.iter().find(|v| !v.1.is_finite()) { return Err(format!("{}: {k} = {v}", c.iso3)); }
         for p in &c.econ.plants { if ![p.capacity, p.workers, p.tfp, p.building, p.utilization, p.profit].iter().all(|v| v.is_finite()) { return Err(format!("{}: plant {:?} in region {} has a non-finite value", c.iso3, p.industry, p.region)); } }
-        for r in &c.regions { let e = &r.econ; let list = [("output", e.gdp_y), ("housing", e.housing), ("transport", e.transport), ("power", e.power), ("digital", e.digital), ("efficiency", e.eff), ("damage", r.damage), ("unrest", r.unrest), ("population", r.pop.total())]; if let Some((k, v)) = list.iter().find(|v| !v.1.is_finite()) { return Err(format!("{} {:?}: {k} = {v}", c.iso3, r.id)); } }
+        for r in &c.regions { let e = &r.econ; let list = [("output", e.gdp_y), ("amenity", e.amenity), ("transport", e.transport), ("power", e.power), ("digital", e.digital), ("efficiency", e.eff), ("damage", r.damage), ("unrest", r.unrest), ("population", r.pop.total())]; if let Some((k, v)) = list.iter().find(|v| !v.1.is_finite()) { return Err(format!("{} {:?}: {k} = {v}", c.iso3, r.id)); } }
         for r in &c.regions { for (g, v) in r.econ.stock.iter().enumerate() { if !v.is_finite() { return Err(format!("{}: stock {g} in {:?} = {v}", c.iso3, r.id)); } } for (k, g) in r.groups.iter().enumerate() { if ![g.debt, g.income, g.spending, g.size].iter().all(|v| v.is_finite()) { return Err(format!("{}: group {k} in {:?} has a non-finite value", c.iso3, r.id)); } } }
         for f in &c.firms { if ![f.debt, f.share_price, f.profit_y, f.workers].iter().all(|v| v.is_finite()) { return Err(format!("{}: firm {:?} has a non-finite value", c.iso3, f.id)); } }
     }

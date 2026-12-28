@@ -237,7 +237,7 @@ impl Engine {
             let state = [("stability", c.politics.stability), ("legitimacy", c.politics.legitimacy), ("approval", c.politics.approval), ("trust", c.society.trust), ("health", c.society.health), ("education", c.society.education)];
             if let Some((k, v)) = state.iter().find(|x| !x.1.is_finite()) { return Err(format!("{} {k} = {v}", c.iso3)); }
             for r in &c.regions {
-                let state = [("damage", r.damage), ("unrest", r.unrest), ("output", r.econ.gdp_y), ("housing", r.econ.housing)];
+                let state = [("damage", r.damage), ("unrest", r.unrest), ("output", r.econ.gdp_y), ("amenity", r.econ.amenity)];
                 if let Some((k, v)) = state.iter().find(|x| !x.1.is_finite()) { return Err(format!("{} region {} {k} = {v}", c.iso3, r.id.0)); }
                 if let Some(k) = r.groups.iter().position(|g| ![g.size, g.mood, g.approval, g.radicalism, g.fear].iter().all(|x| x.is_finite())) { return Err(format!("{} region {} group {k}: mood {} approval {} radicalism {} fear {} size {}", c.iso3, r.id.0, r.groups[k].mood, r.groups[k].approval, r.groups[k].radicalism, r.groups[k].fear, r.groups[k].size)); }
             }

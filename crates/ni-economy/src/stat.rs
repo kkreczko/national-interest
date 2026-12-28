@@ -32,6 +32,7 @@ pub struct Stat {
     pub dep: Vec<f64>,
     pub laws: crate::laws::Table, pub rivalry: f64, pub tails: ni_core::tail::Tails, pub programmes: crate::programmes::Programmes,
     pub cash: Cash,
+    pub homes: crate::homes::Book,
     pub public: Vec<usize>,
     pub inputs: Vec<Vec<(usize, f64)>>,
 }
@@ -142,7 +143,7 @@ impl Stat {
         let contact = d.industries.iter().map(|x| matches!(x.id.as_str(), "hospitality_ind" | "passenger_ind" | "media_ind" | "retail_ind")).collect();
         let public = d.industries.iter().enumerate().filter(|(_, i)| i.sector == "public").map(|(n, _)| n).collect();
         Stat {
-            laws: crate::laws::Table::load(d), cash: Cash::load(d), rivalry: d.extra("economy/rivalry.json").and_then(|v| v["markup"].as_f64()).expect("data/economy/rivalry.json"), tails: ni_core::tail::Tails::load(d), programmes: crate::programmes::Programmes::load(d), public,
+            laws: crate::laws::Table::load(d), cash: Cash::load(d), homes: crate::homes::Book::load(d), rivalry: d.extra("economy/rivalry.json").and_then(|v| v["markup"].as_f64()).expect("data/economy/rivalry.json"), tails: ni_core::tail::Tails::load(d), programmes: crate::programmes::Programmes::load(d), public,
             inputs, sky, contact, roaming: d.goods.iter().map(|x| matches!(x.id.as_str(), "hospitality" | "passenger_transport")).collect(),
             staple: vec![g("cereals"), g("rice")],
             ng, ni, p: Pol::new(d), storable, illegal, energy, food, cover, keep, sigma, crit, sec, basket, need, margin, build: vec![(id.construction, 0.93), (id.machinery, 0.03), (g("business_services"), 0.04)], equip, build_share, army, lasting: d.goods.iter().map(|x| forces.lasting.contains(&x.id)).collect(), debt: *d.table(|d| crate::tables::read::<Debt>(d, "debt")), makers, pay_to, own_to, dep,

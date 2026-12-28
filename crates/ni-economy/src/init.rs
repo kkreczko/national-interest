@@ -282,7 +282,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
         e.eff0 = 1.0;
         e.damage0 = r.damage;
         e.gdp_y = gdp * gshare;
-        e.quality = [e.transport, e.power, e.digital, e.housing];
+        e.quality = [e.transport, e.power, e.digital, e.amenity];
         e.demand = (0..ng).map(|g| claims[ri][g] + (s.cons[g] + s.gov[g] + s.inv_pub[g] + s.inv[g]) / WEEKS_PER_YEAR * adults[ri] / all_adults).collect();
     }
     for g in 0..ng {
@@ -413,7 +413,7 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     crate::money::debt_terms(&st.debt, d, w);
     month::tune(st, w, ctx);
     crate::money::start(st, d, w);
-    crate::housing::start(w, ctx.data);
+    crate::housing::start(st, w, ctx.data);
 }
 
 fn parents(w: &mut World, ctx: &Ctx) {

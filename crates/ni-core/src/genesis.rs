@@ -126,7 +126,7 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
         region_loc[ri] = (ci, c.regions.len() as u16);
         c.regions.push(Region {
             id: RegionId(ri as u16), lat: r.lat, lon: r.lon, area: r.area_km2, coastal: r.coastal, occupied_by: r.occupied_by.as_deref().and_then(|k| data.find_country(k)),
-            pop, groups, econ: RegionEcon { stock: vec![0.0; ng], price: vec![1.0; ng], small_acc, transport: 1.0, power: 1.0, digital: d.ind("internet"), housing: 1.0, ..Default::default() }, damage: 0.0, unrest: 0.0, sparks: vec![], ward: Ward::default(),
+            pop, groups, econ: RegionEcon { stock: vec![0.0; ng], price: vec![1.0; ng], small_acc, transport: 1.0, power: 1.0, digital: d.ind("internet"), amenity: 1.0, ..Default::default() }, damage: 0.0, unrest: 0.0, sparks: vec![], ward: Ward::default(),
         });
     }
     let nr = data.regions.len();

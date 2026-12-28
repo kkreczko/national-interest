@@ -450,7 +450,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         adapt(st, d, c);
         firms::entry(st, d, c, &names, &mut out, &mut rng);
         crate::housing::habits(st, d, c);
-        state::plans(c);
+        state::plans(st, c);
         let recent = state::recent_gdp(c);
         let x = &mut c.econ.x;
         x.plan_gdp *= ((state::yearly(x.expected) + x.tfp_trend) / 12.0).exp();

@@ -2426,6 +2426,177 @@
    "policy:down_payment"
   ]
  },
+ "home.asking": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": -1,
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "+home.rent"
+  ],
+  "levers": [
+   "policy:spend_housing",
+   "action:economy.project?kind=housing"
+  ]
+ },
+ "home.away": {
+  "kind": "metric",
+  "unit": "homes_k",
+  "good": -1,
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "-home.vacant"
+  ],
+  "levers": [
+   "policy:vacancy_tax"
+  ]
+ },
+ "home.crowded": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "-approval"
+  ],
+  "levers": [
+   "policy:spend_housing",
+   "action:economy.project?kind=housing"
+  ]
+ },
+ "home.doubled": {
+  "kind": "metric",
+  "unit": "homes_k",
+  "good": -1,
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "+home.crowded",
+   "+home.homeless"
+  ],
+  "levers": [
+   "policy:spend_housing",
+   "action:economy.project?kind=housing"
+  ]
+ },
+ "home.homeless": {
+  "kind": "metric",
+  "unit": "people1",
+  "good": -1,
+  "panel": "economy",
+  "tab": "housing",
+  "levers": [
+   "policy:spend_housing",
+   "action:economy.project?kind=housing"
+  ]
+ },
+ "home.leaving": {
+  "kind": "metric",
+  "unit": "number1",
+  "panel": "economy",
+  "tab": "housing",
+  "levers": [
+   "policy:spend_housing",
+   "action:economy.project?kind=housing"
+  ]
+ },
+ "home.queue": {
+  "kind": "metric",
+  "unit": "homes_k",
+  "good": -1,
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "-approval"
+  ],
+  "levers": [
+   "policy:spend_housing",
+   "action:economy.project?kind=housing"
+  ]
+ },
+ "home.rent": {
+  "kind": "metric",
+  "unit": "index",
+  "good": -1,
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "+home.rent_income"
+  ],
+  "levers": [
+   "policy:spend_housing",
+   "action:economy.project?kind=housing"
+  ]
+ },
+ "home.rent_income": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "+home.leaving",
+   "-approval"
+  ],
+  "levers": [
+   "policy:spend_housing",
+   "action:economy.project?kind=housing"
+  ]
+ },
+ "home.repair": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "housing"
+ },
+ "home.side": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "economy",
+  "tab": "housing"
+ },
+ "home.vacant": {
+  "kind": "metric",
+  "unit": "percent",
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "-home.asking",
+   "-home.price"
+  ],
+  "levers": [
+   "policy:spend_housing",
+   "action:economy.project?kind=housing",
+   "policy:vacancy_tax"
+  ]
+ },
+ "home.wait": {
+  "kind": "metric",
+  "unit": "months",
+  "good": -1,
+  "panel": "economy",
+  "tab": "housing",
+  "levers": [
+   "policy:spend_housing",
+   "action:economy.project?kind=housing"
+  ]
+ },
+ "home.withdrawn": {
+  "kind": "metric",
+  "unit": "homes_k",
+  "good": -1,
+  "panel": "economy",
+  "tab": "housing",
+  "affects": [
+   "-home.vacant",
+   "+home.queue"
+  ]
+ },
  "illness.*": {
   "kind": "term",
   "panel": "cabinet",
@@ -3435,6 +3606,19 @@
   "levers": [
    "policy:spend_housing",
    "action:economy.project?kind=housing"
+  ],
+  "affects": [
+   "-home.asking"
+  ]
+ },
+ "region.amenity": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "logistics",
+  "levers": [
+   "policy:spend_housing"
   ]
  },
  "region.power": {

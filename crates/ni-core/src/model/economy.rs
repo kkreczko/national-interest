@@ -76,7 +76,8 @@ pub struct RegionEcon {
     pub transport: f64,
     pub power: f64,
     pub digital: f64,
-    pub housing: f64,
+    #[serde(alias = "housing")]
+    pub amenity: f64,
     #[serde(default)]
     pub assets: [super::Built; 5],
     #[serde(default)]
@@ -306,6 +307,20 @@ pub struct Home {
     pub count: f64, pub price: f64, pub base: f64, pub pipeline: Vec<f64>, pub started: f64, pub done: f64, pub extra: f64,
     pub income0: f64, pub space0: f64, pub loan0: f64, pub drift: f64, pub hope: f64, pub step: f64, pub pull: f64, pub built: f64,
     pub contract: f64, pub loans: [f64; 10], pub aided: [f64; 10], pub weight: [f64; 10], pub plain: [f64; 10], pub distress: f64, pub strain: f64,
+    pub head: f64, pub size0: f64, pub wanted: f64, pub seekers: f64, pub lived: f64, pub away: f64, pub away0: f64, pub vacant: f64, pub usual: f64,
+    pub growth: f64, pub shrink: f64, pub ground: f64, pub ask: f64, pub scarce: f64, pub shown: f64, pub rent: f64, pub rent_ref: f64, pub ease: f64, pub price_ref: f64,
+    pub apart: f64, pub apart0: f64, pub doubled: f64, pub crowded: f64, pub crowded0: f64, pub street: f64,
+    pub gap: f64, pub held: f64, pub sold: f64, pub locked: f64, pub queue: f64, pub wait: f64, pub repair: f64, pub black: f64, pub side: f64, pub order: f64, pub social: f64,
+    pub feel: [f64; 2], pub owner: [f64; 10], pub births: f64, pub pressing: f64, pub appeal: f64, pub stuck: f64, pub forced: f64, pub people: f64,
+}
+impl Home {
+    pub fn mood(&self, group: usize) -> f64 { if self.known() { let own = self.owner[group.min(9)]; own * self.feel[1] + (1.0 - own) * self.feel[0] } else { 0.0 } }
+    pub fn birth(&self) -> f64 { if self.known() && self.births > 0.0 { self.births } else { 1.0 } }
+    pub fn known(&self) -> bool { self.count > 0.0 && self.head > 0.0 }
+    pub fn free(&self) -> f64 { if self.known() { (self.count * (1.0 - self.away) - self.held + self.sold - self.lived).max(0.0) } else { 0.0 } }
+    pub fn room(&self) -> f64 { self.free() * self.people }
+    pub fn enough(&self) -> f64 { if self.known() { (-self.ask).exp() * (1.0 - self.doubled) } else { 1.0 } }
+    pub fn leaving_age(&self) -> f64 { 18.0 + 17.0 * self.apart }
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -313,6 +328,10 @@ pub struct Home {
 pub struct Homes {
     pub fixed: f64, pub owners: f64, pub margin: f64, pub rate0: f64, pub first: f64, pub calm: f64, pub fear: f64, pub cost0: f64,
     pub over: f64, pub lent: f64, pub lost: f64, pub taxed: f64, pub covered: f64, pub pantry: Vec<f64>, pub tilt: Vec<f64>, pub history: Vec<[f64; 2]>,
+    pub cpi0: f64, pub free: f64, pub scarce: f64, pub social: f64, pub elastic: f64, pub lease: f64, pub share: f64, pub upkeep: f64, pub side: f64,
+}
+impl Homes {
+    pub fn tenants(&self) -> f64 { (1.0 - self.owners - self.social).max(0.0) }
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
