@@ -589,5 +589,6 @@
  ["main", "taxes", "Bogaci niech płacą więcej.", "Make the rich pay more.", "income_tax_high up"],
  ["main", "politics", "Zakazać wszystkich partii opozycyjnych.", "Ban all opposition parties.", "regime OneParty"],
  ["main", "refuse", "Zakaz sprzedaży alkoholu po 22.", "Ban the sale of alcohol after 10pm.", "refuse"],
- ["main", "several", "Zamrozić czynsze i zakazać Airbnb w dużych miastach.", "Freeze rents and forbid Airbnb in big cities.", "price housing; lost"]
+ ["main", "several", "Zamrozić czynsze i zakazać Airbnb w dużych miastach.", "Freeze rents and forbid Airbnb in big cities.", "price housing; lost"],
+ ["main", "drugs", "Zdekryminalizować wszystkie narkotyki.", "Decriminalise all drugs.", "drug_policy down"]
 ]
