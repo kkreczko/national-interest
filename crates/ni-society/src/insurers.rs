@@ -63,7 +63,7 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P) {
     let r = insurer_rules(d);
     if !c.society.insurers.ready || !c.alive() || c.population() < 1.0 { return; }
     let open = market(c);
-    if !open && !c.society.insurers.open { return; }
+    if !open && !c.society.insurers.open && c.society.insurers.acc.is_none_or(|a| c.econ.ledger.balance(a) <= 0.0) { return; }
     let acc = match c.society.insurers.acc { Some(a) => a, None => { let a = c.econ.ledger.open(ni_core::ledger::AccKind::Fund, false); c.society.insurers.acc = Some(a); a } };
     c.society.insurers.open = open;
     let (size, money) = body::groups(c);
