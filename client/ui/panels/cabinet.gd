@@ -6,7 +6,7 @@ func title() -> String:
 	return Kit.t("panel.cabinet")
 
 func tabs() -> Array:
-	return ["government", "majority", "ask", "speech", "reins", "matters", "report", "delivery", "offices", "succession", "pillars", "pledges", "assessment"] if Game.sees(Game.me()) else ["government", "majority", "succession", "assessment"]
+	return ["government", "majority", "ask", "speech", "reins", "matters", "report", "delivery", "offices", "succession", "pillars", "pledges", "assessment"].filter(func(t: String) -> bool: return t != "speech" or Game.can_act()) if Game.sees(Game.me()) else ["government", "majority", "succession", "assessment"]
 
 func fill(t: String) -> void:
 	match t:
