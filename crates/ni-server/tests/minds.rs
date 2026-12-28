@@ -645,7 +645,7 @@ fn plays_on(mut e: Engine, records: usize) {
     assert_eq!((e.world.minds.record.len(), next as usize), (records, records));
     assert!(e.world.minds.boards.is_empty() && !e.world.minds.held.is_empty() && !e.world.minds.rates.is_empty());
     let before = e.world.minds.record.clone();
-    minds::adopt(&mut e, &MindSettings { kinds: MindKind::ALL.into(), every: MindKind::ALL.iter().map(|k| (*k, 1)).collect(), ..settings }).unwrap();
+    minds::adopt(&mut e, &MindSettings { kinds: MindKind::ALL.into(), reach: Reach::Powers, every: MindKind::ALL.iter().map(|k| (*k, 1)).collect(), ..settings }).unwrap();
     months(&mut e, &Fake::new(|_| Ok(pick(0))), 4);
     let after = &e.world.minds.record;
     assert_eq!(after[..records], before[..]);
@@ -803,6 +803,7 @@ fn a_late_answer_is_carried_out_a_month_later_and_can_be_played_again() {
     assert!(!silent.is_empty() && e.0.iter().all(|d| matches!(d.by, Decider::Silent | Decider::Model)));
     let mut again = world(Some("POL"), &[]);
     minds::adopt(&mut again, &settings).unwrap();
+    again.execute(Command::new(find("POL"), Source::System, "cabinet.pace", json!({"months": 1}))).unwrap();
     let n = e.3.months_since(again.world.date) as usize;
     months(&mut again, &e.1.script().unwrap(), n);
     assert_eq!(again.world.minds.record, e.0);
