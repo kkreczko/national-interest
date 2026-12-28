@@ -6,29 +6,38 @@ use std::{collections::{BTreeMap, BTreeSet, VecDeque}, sync::{Arc, Condvar, Mute
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
-pub struct Tally { pub date: Date, pub ready: u32, pub model: u32, pub other: u32, pub missed: u32, pub late: u32, pub held: u32, pub sent: u32, pub unused: u32, pub room: u32 }
+pub struct Tally { pub date: Date, pub ready: u32, pub model: u32, pub other: u32, pub missed: u32, pub late: u32, pub held: u32, pub sent: u32, pub unused: u32, pub room: u32, pub failed: u32, pub before: u32, pub open: u32 }
 
 type Key = (Seat, Date);
 type Got = Result<Reply, LlmError>;
-struct Slot { number: u64, question: Question, orders: Value, got: Option<Got>, sent: bool, late: bool }
+struct Slot { number: u64, question: Question, orders: Value, got: Option<Got>, sent: bool, late: bool, paid: bool }
 struct Job { number: u64, key: Key, ask: Ask, by: Arc<dyn Answers>, lane: Option<String>, order: usize, epoch: u64 }
 
 #[derive(Default)]
-struct Inner { epoch: u64, rested: Option<Instant>, pauses: VecDeque<f64>, fixed: Option<f64>, run: Option<u32>, flying: BTreeMap<String, usize>, lanes: BTreeMap<String, (usize, f64)>, until: Option<(Date, Instant)>, skipped: BTreeSet<Key>, again: Option<Instant>, hurry: bool, sent: u32, unused: u32, asked: u64, slots: BTreeMap<Key, Slot>, queue: VecDeque<Job>, busy: usize, told: Option<String>, took: f64 }
+struct Inner { epoch: u64, rested: Option<Instant>, pauses: VecDeque<f64>, fixed: Option<f64>, run: Option<u32>, flying: BTreeMap<String, BTreeMap<u64, Instant>>, lanes: BTreeMap<String, (usize, f64)>, spare: f64, shut: BTreeMap<String, (Instant, LlmError)>, until: Option<(Date, Instant)>, skipped: BTreeSet<Key>, again: Option<Instant>, hurry: bool, sent: u32, unused: u32, failed: u32, air: u32, open: u32, asked: u64, slots: BTreeMap<Key, Slot>, queue: VecDeque<Job>, busy: usize, told: Option<String>, took: f64 }
 #[derive(Default)]
-pub struct Plans { inner: Arc<(Mutex<Inner>, Condvar)>, tape: Mutex<Option<(Arc<dyn Answers>, Arc<Tape>)>> }
+pub struct Plans { planning: Mutex<()>, inner: Arc<(Mutex<Inner>, Condvar)>, tape: Mutex<Option<(Arc<dyn Answers>, Arc<Tape>)>> }
 
 fn lock(x: &(Mutex<Inner>, Condvar)) -> MutexGuard<'_, Inner> { x.0.lock().unwrap_or_else(|e| e.into_inner()) }
 
 impl Plans {
-    pub fn clear(&self) { let mut i = lock(&self.inner); i.slots.clear(); i.queue.clear(); i.skipped.clear(); i.until = None; i.epoch += 1; i.told = None; (i.sent, i.unused) = (0, 0); }
+    pub fn clear(&self) { let mut i = lock(&self.inner); i.slots.clear(); i.queue.clear(); i.skipped.clear(); i.until = None; i.shut.clear(); i.epoch += 1; i.told = None; (i.sent, i.unused, i.failed, i.air, i.open) = (0, 0, 0, 0, 0); }
+    pub fn start_over(&self) {
+        let mut i = lock(&self.inner);
+        for s in std::mem::take(&mut i.slots).into_values().filter(|s| s.paid) { if let Some(g) = &s.got { i.wasted(g); } }
+        i.queue.clear();
+        i.skipped.clear();
+        i.shut.clear();
+        (i.until, i.told) = (None, None);
+        if let Some(t) = &mut i.rested { *t = Instant::now(); }
+    }
     pub fn rest(&self) { let mut i = lock(&self.inner); i.rested = Some(Instant::now()); i.run = None; }
     pub fn run(&self, months: u32) { lock(&self.inner).run = Some(months); }
     pub fn expect_pause(&self, seconds: Option<f64>) { lock(&self.inner).fixed = seconds; }
     pub fn month_seconds(&self, rules: &MindRules, s: &MindSettings, months: u32) -> Option<f64> { let i = lock(&self.inner); i.wait(rules, s).map(|w| i.pause(rules) / f64::from(months.max(1)) + i.took + w) }
     fn idle(&self) -> bool {
         let i = lock(&self.inner);
-        !i.skipped.is_empty() && i.queue.is_empty() && i.again.is_none_or(|t| Instant::now() >= t) && i.lanes.iter().any(|(l, x)| i.flying.get(l).copied().unwrap_or(0) < x.0)
+        !i.skipped.is_empty() && i.queue.is_empty() && i.again.is_none_or(|t| Instant::now() >= t) && i.lanes.iter().any(|(l, x)| i.flying.get(l).map_or(0, BTreeMap::len) < x.0)
     }
     pub fn answered_by(&self, a: Option<(Arc<dyn Answers>, Arc<Tape>)>) { *self.tape.lock().unwrap_or_else(|e| e.into_inner()) = a; self.clear(); }
     pub fn taped(&self) -> bool { self.tape.lock().unwrap_or_else(|e| e.into_inner()).is_some() }
@@ -41,10 +50,17 @@ fn orders(e: &Engine, s: &Seat) -> Value {
 }
 
 impl Inner {
+    fn close(&mut self, lane: &str, why: LlmError) {
+        let (out, keep): (VecDeque<Job>, VecDeque<Job>) = std::mem::take(&mut self.queue).into_iter().partition(|j| j.lane.as_deref() == Some(lane));
+        self.queue = keep;
+        for j in out { if let Some(s) = self.slots.get_mut(&j.key).filter(|s| s.number == j.number) { s.got = Some(Err(why.clone())); } }
+        self.shut.insert(lane.into(), (Instant::now(), why));
+    }
+    fn wasted(&mut self, got: &Got) { if got.is_ok() { self.unused += 1; } else { self.failed += 1; } }
     fn pause(&self, rules: &MindRules) -> f64 {
         let mut v: Vec<f64> = self.pauses.iter().copied().collect();
         v.sort_by(f64::total_cmp);
-        self.fixed.or(v.get(v.len() / 2).copied()).unwrap_or(rules.turn_seconds)
+        self.fixed.or(v.get(v.len().saturating_sub(1) / 2).copied()).unwrap_or(rules.turn_seconds)
     }
     fn wait(&self, rules: &MindRules, s: &MindSettings) -> Option<f64> {
         let short = rules.patience_seconds.min(rules.wait_share * self.took);
@@ -53,7 +69,7 @@ impl Inner {
     fn time(&self, rules: &MindRules, s: &MindSettings, turn: u32) -> Option<Time> {
         let (wait, pause, turn) = (self.wait(rules, s)?, self.pause(rules), turn.max(1));
         let spent = self.rested.map_or(0.0, |t| t.elapsed().as_secs_f64());
-        let first = if self.run.is_some() { 0.0 } else if spent < pause { pause - spent } else { spent };
+        let first = if self.run.is_some() { 0.0 } else { (pause - spent).abs() };
         let rest = |m: u32| match self.run { None => m.is_multiple_of(turn), Some(k) => m >= k && (m - k).is_multiple_of(turn) };
         Some(Time { quiet: (0..=rules.ahead_months as u32).map(|m| if m == 0 { first } else { self.took + if rest(m) { pause } else { 0.0 } }).collect(), wait })
     }
@@ -63,19 +79,20 @@ impl Inner {
         while n < self.queue.len() {
             let j = &self.queue[n];
             let Some(late) = self.slots.get(&j.key).filter(|s| s.number == j.number).map(|s| s.late) else { self.queue.remove(n); continue };
-            let (most, mean) = j.lane.as_ref().and_then(|l| self.lanes.get(l)).copied().unwrap_or((usize::MAX, 0.0));
-            if !late && self.until.is_some_and(|(d, t)| j.key.1 <= d && now + Duration::from_secs_f64(mean) > t) {
+            let (most, slow) = j.lane.as_ref().and_then(|l| self.lanes.get(l)).copied().unwrap_or((usize::MAX, 0.0));
+            if !late && self.until.is_some_and(|(d, t)| j.key.1 <= d && now + Duration::from_secs_f64(slow) > t) {
                 let j = self.queue.remove(n).expect("job");
                 self.slots.remove(&j.key);
                 self.skipped.insert(j.key);
                 continue;
             }
             let flying = self.flying.entry(j.lane.clone().unwrap_or_default()).or_default();
-            if *flying >= most { n += 1; continue; }
-            *flying += 1;
+            if flying.len() >= most { n += 1; continue; }
+            flying.insert(self.queue[n].number, now);
             self.sent += 1;
+            self.air += 1;
             let j = self.queue.remove(n).expect("job");
-            if let Some(s) = self.slots.get_mut(&j.key) { s.sent = true; }
+            if let Some(s) = self.slots.get_mut(&j.key) { (s.sent, s.paid) = (true, true); }
             return Some(j);
         }
         None
@@ -90,12 +107,20 @@ fn work(inner: Arc<(Mutex<Inner>, Condvar)>) {
             inner.1.notify_all();
             match next { Some(j) => j, None => { i.busy -= 1; return; } }
         };
-        let got = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| job.by.answer(&job.ask))).unwrap_or(Err(LlmError::Network("the question broke down".into())));
+        let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| job.by.answer(&job.ask)));
+        let closed = done.as_ref().ok().and_then(|g| g.as_ref().err()).filter(|x| matches!(x, LlmError::BadKey | LlmError::NoCredit | LlmError::Network(_))).cloned();
+        let got = done.unwrap_or(Err(LlmError::Network("the question broke down".into())));
+        let speed = job.by.speed(job.ask.task, job.ask.small, job.ask.prefer.as_deref(), 0.0).filter(|v| v.answers > 0);
         let mut i = lock(&inner);
-        if let Some(n) = i.flying.get_mut(job.lane.as_deref().unwrap_or_default()) { *n = n.saturating_sub(1); }
+        let spare = i.spare;
+        if let Some(v) = speed && let Some(l) = i.lanes.get_mut(&v.provider) { *l = (v.at_once, v.slow.max(v.mean * (1.0 + spare))); }
+        if let Some(n) = i.flying.get_mut(job.lane.as_deref().unwrap_or_default()) { n.remove(&job.number); }
         if job.epoch == i.epoch {
-            if matches!(got, Err(LlmError::None | LlmError::NoKey | LlmError::Budget)) { i.sent = i.sent.saturating_sub(1); }
-            match i.slots.get_mut(&job.key).filter(|s| s.number == job.number) { Some(s) => s.got = Some(got), None => i.unused += u32::from(got.is_ok()) }
+            i.air -= 1;
+            if let (Some(x), Some(l)) = (closed, &job.lane) { i.close(l, x); }
+            let back = matches!(got, Err(LlmError::None | LlmError::NoKey | LlmError::BadKey | LlmError::NoCredit | LlmError::Budget)) && i.sent > 0;
+            if back { i.sent -= 1; }
+            match i.slots.get_mut(&job.key).filter(|s| s.number == job.number) { Some(s) => { s.paid = !back; s.got = Some(got); } None if back => {} None => i.wasted(&got) }
         }
         inner.1.notify_all();
     }
@@ -109,6 +134,7 @@ impl Shared {
     }
     pub fn simulated(&self, seconds: f64) { lock(&self.plans.inner).took = seconds; }
     pub fn plan_ahead(&self, g: &Game) {
+        let _one = self.plans.planning.lock().unwrap_or_else(|e| e.into_inner());
         let e = &g.engine;
         let by = self.answers();
         if let Some(lines) = by.dated(e.world.date.0) {
@@ -117,7 +143,7 @@ impl Shared {
             for (n, mut question) in recorded(e, &lines).into_iter().enumerate() {
                 recall(&mut question, by.as_ref());
                 let got = Some(by.answer(&question.ask));
-                i.slots.insert((question.seat.clone(), e.world.date), Slot { number: n as u64, question, orders: Value::Null, got, sent: true, late: false });
+                i.slots.insert((question.seat.clone(), e.world.date), Slot { number: n as u64, question, orders: Value::Null, got, sent: true, late: false, paid: false });
             }
             return;
         }
@@ -136,20 +162,34 @@ impl Shared {
             let (small, own) = (range.rank(e.world.country(x.country)) == Rank::Last, x.profile.clone().unwrap_or_default());
             speeds.entry((x.kind, small, own)).or_insert_with_key(|(k, small, own)| {
                 by.open(task(*k)).ok()?;
-                by.speed(task(*k), *small, Some(own.as_str()).filter(|p| !p.is_empty()), rules.answer_seconds).map(|v| (v.provider, v.at_once, v.mean, v.slow))
+                by.speed(task(*k), *small, Some(own.as_str()).filter(|p| !p.is_empty()), rules.answer_seconds).map(|v| (v.provider, v.at_once, v.mean, v.slow.max(v.mean * (1.0 + rules.spare_share))))
             }).clone()
         }).collect();
+        let shut: BTreeMap<String, LlmError>;
         let fresh: Vec<(usize, Key, Option<String>, bool)> = {
             let mut i = lock(&self.plans.inner);
-            let mut lost = 0;
-            i.slots.retain(|k, s| { let keep = s.orders == orders(e, &k.0); if !keep && s.got.as_ref().is_some_and(|g| g.is_ok()) { lost += 1; } keep });
-            i.unused += lost;
+            let mut lost = vec![];
+            i.slots.retain(|k, s| { let keep = s.orders == orders(e, &k.0); if !keep && s.paid && let Some(g) = s.got.take() { lost.push(g); } keep });
+            for g in &lost { i.wasted(g); }
+            i.shut.retain(|_, x| x.0.elapsed().as_secs_f64() < rules.shut_seconds);
+            for (k, l) in seats.iter().zip(&lane) {
+                if l.as_ref().is_some_and(|l| !i.shut.contains_key(&l.0)) && i.slots.get(k).is_some_and(|s| !s.paid && matches!(s.got, Some(Err(_)))) { i.slots.remove(k); }
+            }
+            shut = i.shut.iter().map(|(l, x)| (l.clone(), x.1.clone())).collect();
             let overdue: BTreeSet<Seat> = i.slots.iter().filter(|(k, s)| k.1 < now && s.got.is_none()).map(|(k, _)| k.0.clone()).collect();
             let wanted: Vec<(usize, &Key, Option<String>)> = seats.iter().enumerate().filter(|(_, k)| i.slots.get(*k).is_none_or(|s| !s.sent && s.got.is_none()) && !overdue.contains(&k.0)).map(|(n, k)| (n, k, lane[n].as_ref().map(|l| l.0.clone()))).collect();
-            let lanes: BTreeMap<String, Lane> = lane.iter().flatten().map(|(id, hands, mean, slow)| (id.clone(), Lane { hands: *hands, flying: i.flying.get(id).copied().unwrap_or(0), mean: *mean, slow: *slow })).collect();
-            i.lanes = lanes.iter().map(|(id, l)| (id.clone(), (l.hands, l.mean))).collect();
+            let lanes: BTreeMap<String, Lane> = lane.iter().flatten().map(|(id, hands, mean, slow)| {
+                let mut l = Lane { hands: *hands, flying: vec![], mean: *mean, slow: *slow };
+                l.flying = i.flying.get(id).into_iter().flat_map(|x| x.values()).map(|t| l.left(t.elapsed().as_secs_f64())).collect();
+                (id.clone(), l)
+            }).collect();
+            i.lanes = lanes.iter().map(|(id, l)| (id.clone(), (l.hands, l.slow))).collect();
+            i.spare = rules.spare_share;
             let wishes: Vec<Wish> = wanted.iter().map(|(_, k, l)| Wish { lane: l.clone(), month: k.1.months_since(now) as usize, late: k.0.kind.paced().then_some(rules.late_months as usize) }).collect();
-            let places = admit(&lanes, i.time(rules, s, turn).as_ref(), &wishes);
+            let time = i.time(rules, s, turn);
+            let mut places = admit(&lanes, time.as_ref(), &wishes);
+            for (x, place) in wishes.iter().zip(&mut places) { if x.lane.as_ref().is_some_and(|l| i.shut.contains_key(l)) { *place = Place::InTime; } }
+            i.until = time.map(|t| (now, Instant::now() + Duration::from_secs_f64(t.quiet[0] + t.wait)));
             i.skipped.clear();
             let mut fresh = vec![];
             for ((n, key, lane), place) in wanted.into_iter().zip(places) {
@@ -165,7 +205,7 @@ impl Shared {
             i.again = Some(Instant::now() + Duration::from_secs(if fresh.is_empty() { 10 } else { 2 }));
             fresh
         };
-        let new: Vec<_> = fresh.into_par_iter().filter_map(|(n, (s, date), lane, late)| { let mut q = question(e, &s)?; q.ask.date = date.0; Some((n, lane, late, q)) }).map(|(n, lane, late, mut q)| { recall(&mut q, by.as_ref()); let shut = by.open(q.ask.task).err().map(Err); (n, lane, late, q, shut) }).collect();
+        let new: Vec<_> = fresh.into_par_iter().filter_map(|(n, (s, date), lane, late)| { let mut q = question(e, &s)?; q.ask.date = date.0; Some((n, lane, late, q)) }).map(|(n, lane, late, mut q)| { recall(&mut q, by.as_ref()); let closed = by.open(q.ask.task).err().or_else(|| lane.as_ref().and_then(|l| shut.get(l)).cloned()).map(Err); (n, lane, late, q, closed) }).collect();
         let mut i = lock(&self.plans.inner);
         for (order, lane, late, question, got) in new {
             let key = (question.seat.clone(), Date(question.ask.date));
@@ -173,7 +213,7 @@ impl Shared {
             let (number, epoch) = (i.asked, i.epoch);
             if got.is_none() { i.queue.push_back(Job { number, key: key.clone(), ask: question.ask.clone(), by: by.clone(), lane, order, epoch }); }
             let orders = orders(e, &key.0);
-            i.slots.insert(key, Slot { number, question, orders, sent: got.is_some(), got, late });
+            i.slots.insert(key, Slot { number, question, orders, sent: got.is_some(), got, late, paid: false });
         }
         i.queue.make_contiguous().sort_by_key(|j| (j.key.1, j.key.0.kind.paced(), j.order));
         for _ in i.busy..by.hands().unwrap_or(rules.workers).min(i.busy + i.queue.len()) { i.busy += 1; let inner = self.plans.inner.clone(); std::thread::spawn(move || work(inner)); }
@@ -211,6 +251,7 @@ impl Shared {
         if told.is_some() { self.push("minds_wait", json!({"open": 0})); }
     }
     pub fn hurry(&self) { lock(&self.plans.inner).hurry = true; self.plans.inner.1.notify_all(); }
+    pub fn queued(&self) -> usize { lock(&self.plans.inner).queue.len() }
     pub fn waiting(&self) -> usize { lock(&self.plans.inner).slots.values().filter(|s| s.got.is_none()).count() }
     pub fn apply_plans(&self, g: &mut Game) {
         let date = g.engine.world.date;
@@ -220,8 +261,13 @@ impl Shared {
         let taped = self.plans.taped();
         let now = {
             let mut i = lock(&self.plans.inner);
-            let order: Vec<Seat> = if taped { let mut v: Vec<(u64, Seat)> = i.slots.iter().map(|(k, s)| (s.number, k.0.clone())).collect(); v.sort(); v.into_iter().map(|x| x.1).collect() } else { due(&g.engine, &[]) };
-            let mut now: Vec<(Question, Got)> = vec![];
+            let order: Vec<Seat> = if taped { let mut v: Vec<(u64, Seat)> = i.slots.iter().map(|(k, s)| (s.number, k.0.clone())).collect(); v.sort(); v.into_iter().map(|x| x.1).collect() } else {
+                let mut v = due(&g.engine, &[]);
+                let known: BTreeSet<Seat> = v.iter().cloned().collect();
+                v.extend(i.slots.iter().filter(|(k, s)| k.1 == date && s.sent && !known.contains(&k.0) && super::firm::stands(&g.engine, &k.0)).map(|(k, _)| k.0.clone()));
+                v
+            };
+            let mut now: Vec<(Question, Got, bool)> = vec![];
             for seat in order {
                 let key = (seat, date);
                 let lost = !key.0.kind.paced();
@@ -232,29 +278,34 @@ impl Shared {
                     None if i.slots.iter().any(|(k, s)| k.0 == key.0 && k.1 < date && s.got.is_none()) => tally.held += 1,
                     None => {}
                 }
-                if i.slots.get(&key).is_some_and(|s| s.got.is_some() || lost) { let s = i.slots.remove(&key).expect("slot"); now.push((s.question, s.got.unwrap_or(Err(LlmError::Timeout)))); }
+                if i.slots.get(&key).is_some_and(|s| s.got.is_some() || lost) { let s = i.slots.remove(&key).expect("slot"); let paid = s.paid && s.got.is_some(); now.push((s.question, s.got.unwrap_or(Err(LlmError::Timeout)), paid)); }
             }
             let fresh: BTreeSet<Seat> = now.iter().map(|x| x.0.seat.clone()).collect();
             let old: Vec<Key> = i.slots.keys().filter(|k| k.1 < date).cloned().collect();
             let held: BTreeSet<Seat> = if old.is_empty() { BTreeSet::new() } else { seats(&g.engine, &g.engine.world.settings.minds, &[]).into_iter().collect() };
             for key in old.into_iter().rev() {
-                let gone = fresh.contains(&key.0) || !held.contains(&key.0) || now.iter().any(|x| x.0.seat == key.0);
+                let gone = fresh.contains(&key.0) || !held.contains(&key.0) && !super::firm::stands(&g.engine, &key.0) || now.iter().any(|x| x.0.seat == key.0);
                 let over = date.months_since(key.1) >= patience;
                 if !gone && !over && i.slots[&key].got.is_none() { continue; }
                 let s = i.slots.remove(&key).expect("slot");
-                if gone && s.got.as_ref().is_some_and(|g| g.is_ok()) { tally.unused += 1; }
+                if gone && s.paid && let Some(g) = &s.got { i.wasted(g); }
                 if gone || s.got.is_none() && !s.sent { continue; }
                 if s.got.is_some() { *counts.entry("late").or_default() += 1; }
-                now.push((s.question, s.got.unwrap_or(Err(LlmError::Timeout))));
+                let paid = s.paid && s.got.is_some();
+                now.push((s.question, s.got.unwrap_or(Err(LlmError::Timeout)), paid));
             }
             i.until = None;
             tally.sent = std::mem::take(&mut i.sent);
-            tally.unused += std::mem::take(&mut i.unused);
+            tally.unused = std::mem::take(&mut i.unused);
+            tally.failed = std::mem::take(&mut i.failed);
+            tally.open = i.air + i.slots.values().filter(|s| s.paid && s.got.is_some()).count() as u32;
+            tally.before = std::mem::replace(&mut i.open, tally.open);
             now
         };
-        for (question, got) in &now {
+        for (question, got, paid) in &now {
             let by = settle(&mut g.engine, question, got);
             *counts.entry(by.id()).or_default() += 1;
+            if *paid && by != Decider::Model { if got.is_ok() && by == Decider::Silent { tally.unused += 1; } else { tally.failed += 1; } }
             if by == Decider::Model { if question.ask.date == date.0 { tally.model += 1; } else { tally.late += 1; } }
         }
         tally.other = tally.ready.saturating_sub(tally.model + tally.missed + tally.room);
