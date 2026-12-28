@@ -12,10 +12,10 @@ pub fn of(field: &str) -> Option<(u32, u8)> { let (b, p) = field.split_once('.')
 fn case(e: &Engine, seat: &Seat) -> Option<Case> { let (b, p) = of(&seat.field)?; clubs::case(&e.world, &e.ctx(), seat.country, b, p) }
 pub fn actor(seat: &Seat) -> EntityRef { of(&seat.field).map_or(EntityRef::Country(seat.country), |x| EntityRef::Party(seat.country, x.1)) }
 
-fn options(e: &Engine, seat: &Seat) -> Vec<Candidate> {
+fn options(e: &Engine, seat: &Seat, x: &Case) -> Vec<Candidate> {
     let Some((bill, _)) = of(&seat.field) else { return vec![] };
     let title = e.world.country(seat.country).politics.bills.iter().find(|b| b.id == bill).map(|b| b.title.clone()).unwrap_or_default();
-    Whip::ALL.iter().map(|x| Candidate { action: WHIP.into(), params: json!({"line": x}), value: Default::default(), key: format!("minds.club.{}", x.id()), args: args! {"title" => title.clone()} }).collect()
+    Whip::ALL.iter().map(|l| Candidate { action: WHIP.into(), params: if x.amended { json!({"line": l, "ops": x.ops}) } else { json!({"line": l}) }, value: Default::default(), key: format!("minds.club.{}", l.id()), args: args! {"title" => title.clone()} }).collect()
 }
 fn usual(x: &Case) -> usize { usize::from(x.score <= 0.0) }
 
@@ -36,7 +36,7 @@ fn briefing(e: &Engine, seat: &Seat, bill: u32, party: u8, x: &Case) -> Value {
     json!({
         "date": format!("{}-{:02}", w.date.year(), w.date.month()), "country": name(EntityRef::Country(c.id)),
         "club": {"party": club(party), "leader": q.leader.filter(|x| w.person(*x).active()).map(|x| name(EntityRef::Person(x))), "seats": q.seats, "place": place(party), "wants": lean.into_iter().map(|(i, x)| d.text(lang, &format!("axis.{}.{}", ["econ", "social", "auth", "foreign"][i], if x > 0.0 { "up" } else { "down" })).to_string()).collect::<Vec<_>>(), "share_in_polls": round(q.polls), "share_of_seats": round(q.seats as f64 / p.seats_total.max(1) as f64), "discipline_0_to_1": round(q.cohesion), "relation_to_the_government": round(q.relation)},
-        "bill": {"title": b.title, "text": b.text, "changes": ni_politics::describe_ops(w, d, lang, &x.ops), "brought_by": if b.government >= 1.0 { "the government".to_string() } else { name(b.proposer) }, "constitutional": x.constitutional},
+        "bill": {"title": b.title, "text": b.text, "changes": ni_politics::describe_ops(w, d, lang, &x.ops), "brought_by": if b.government >= 1.0 { "the government".to_string() } else { name(b.proposer) }, "constitutional": x.constitutional, "changes_as_the_committee_is_expected_to_soften_them": x.amended},
         "score_of_the_rules": round(x.score), "what_moves_the_score": x.reasons.iter().filter(|r| r.1.abs() >= 0.01).map(|r| json!({"why": d.text(lang, &r.0), "who": r.2.map(name), "worth": round(r.1)})).collect::<Vec<_>>(),
         "chamber": {"seats": p.seats_total, "votes_needed": x.needed, "expected_for_if_you_follow_the_usual_line": x.yes, "other_clubs": x.others.iter().map(|(i, y)| json!({"party": club(*i), "place": place(*i), "seats": p.parties[*i as usize].seats, "expected_for": y})).collect::<Vec<_>>()},
         "wavering_members": x.wavering.iter().map(|v| json!({"name": name(EntityRef::Person(v.0)), "leans": if v.1 { "for" } else { "against" }, "mostly_because_of": d.text(lang, &v.2)})).collect::<Vec<_>>(),
@@ -50,10 +50,13 @@ pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, R
     let (bill, party) = of(&seat.field)?;
     let x = case(e, seat)?;
     let (w, lang) = (&e.world, e.world.settings.lang.as_str());
-    let options = options(e, seat);
+    let options = options(e, seat, &x);
     let list: Vec<Value> = options.iter().enumerate().map(|(i, o)| json!({"option": i, "move": w.render(&e.data, lang, &o.key, &o.args), "usual": i == usual(&x)})).collect();
     let q = prompts::club(lang, &w.name(&e.data, EntityRef::Party(seat.country, party), lang), &w.name(&e.data, EntityRef::Country(seat.country), lang), &tidy(briefing(e, seat, bill, party, &x)), &json!(list), MindRules::of(&e.data).answer_limit[&MindKind::Club]);
     Some((actor(seat), options, q))
 }
-pub fn rules(e: &Engine, seat: &Seat) -> Vec<Candidate> { case(e, seat).map(|x| vec![options(e, seat).swap_remove(usual(&x))]).unwrap_or_default() }
-pub fn check(e: &Engine, seat: &Seat) -> Result<(), String> { case(e, seat).map(|_| ()).ok_or("this move is no longer possible".into()) }
+pub fn rules(e: &Engine, seat: &Seat) -> Vec<Candidate> { case(e, seat).map(|x| vec![options(e, seat, &x).swap_remove(usual(&x))]).unwrap_or_default() }
+pub fn check(e: &Engine, seat: &Seat, o: &Candidate) -> Result<(), String> {
+    let x = case(e, seat).ok_or("this move is no longer possible")?;
+    if options(e, seat, &x).iter().any(|y| y.params == o.params) { Ok(()) } else { Err(AMENDED.into()) }
+}

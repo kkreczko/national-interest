@@ -51,6 +51,7 @@ func _ready() -> void:
 		_zone.add_child(god)
 	Game.refreshed.connect(_refresh)
 	Game.focus_changed.connect(func(_c: int) -> void: _refresh())
+	Game.answers_awaited.connect(func(_n: int) -> void: turn_state())
 	Game.turn_progress.connect(func(done: int, total: int) -> void:
 		_progress.visible = true
 		_progress.value = float(done) / maxf(total, 1))
@@ -111,7 +112,10 @@ func _build_top() -> void:
 	_turn.custom_minimum_size = Vector2(190, 46)
 	_turn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_turn.pressed.connect(func() -> void:
-		Game.open_panel.emit("end_turn", {}))
+		if Game.awaited > 0:
+			Net.ask("minds.hurry")
+		else:
+			Game.open_panel.emit("end_turn", {}))
 	_top.add_child(_turn)
 	var m := Kit.cross(func() -> void: Game.open_panel.emit("menu", {}))
 	m.icon = Look.icon("menu")
@@ -249,8 +253,10 @@ func _fill_legend() -> void:
 			_legend.add_child(Kit.row([spot, Kit.text(x[1], 13, Look.TEXT_DIM)], 6))
 
 func turn_state() -> void:
-	_turn.disabled = Game.busy
-	_turn.text = Kit.t("ui.counting") if Game.busy else Kit.t("ui.end_turn")
+	var asks := Game.busy and Game.awaited > 0
+	_turn.disabled = Game.busy and not asks
+	_turn.tooltip_text = Kit.t("minds.wait.stop.about") if asks else ""
+	_turn.text = Kit.t("minds.wait.stop", {"n": I18n.num(Game.awaited, 0)}) if asks else Kit.t("ui.counting") if Game.busy else Kit.t("ui.end_turn")
 
 func _refresh() -> void:
 	if not Game.has_game():

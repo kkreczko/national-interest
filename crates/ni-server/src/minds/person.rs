@@ -43,9 +43,9 @@ fn case(e: &Engine, seat: &Seat, full: bool) -> Option<Case> {
             let (who, x) = pens::case(w, &e.ctx(), seat.country, id)?;
             let b = co.politics.bills.iter().find(|b| b.id == id)?;
             let mut out = Case::new(who);
-            for sign in [true, false] { out.add(SIGN, json!({"sign": sign}), if sign { "minds.person.sign" } else { "minds.person.veto" }, args! {"title" => b.title.clone()}, sign == x.signs, Value::Null); }
+            for sign in [true, false] { out.add(SIGN, if x.amended { json!({"sign": sign, "ops": x.ops}) } else { json!({"sign": sign}) }, if sign { "minds.person.sign" } else { "minds.person.veto" }, args! {"title" => b.title.clone()}, sign == x.signs, Value::Null); }
             if full {
-                out.report["bill"] = json!({"title": b.title, "text": b.text, "changes": ni_politics::describe_ops(w, d, lang, &x.ops), "brought_by": if b.government >= 1.0 { "the government".to_string() } else { w.name(d, b.proposer, lang) }, "changes_the_constitution": x.constitutional});
+                out.report["bill"] = json!({"title": b.title, "text": Some(&b.text).filter(|t| !t.is_empty()), "size_0_to_1": round(x.size), "changes": ni_politics::describe_ops(w, d, lang, &x.ops), "brought_by": if b.government >= 1.0 { "the government".to_string() } else { w.name(d, b.proposer, lang) }, "changes_the_constitution": x.constitutional, "changes_as_the_committee_is_expected_to_soften_them": x.amended});
                 out.report["parliament"] = json!({"seats": co.politics.seats_total, "votes_needed": x.needed, "votes_expected_for": x.yes, "votes_needed_to_overrule_you": x.override_needed});
                 out.report["score_of_the_rules"] = json!(round(x.score));
                 out.report["what_moves_the_score"] = json!(x.reasons.iter().filter(|r| r.1.abs() >= 0.01).map(|r| json!({"why": d.text(lang, &r.0), "worth": round(r.1)})).collect::<Vec<_>>());
@@ -72,7 +72,8 @@ fn case(e: &Engine, seat: &Seat, full: bool) -> Option<Case> {
             if can.iter().all(|a| a.0 == "support") { return None; }
             let mut out = Case::new(p);
             out.add(QUIET, json!({}), "minds.person.quiet", args! {}, usual.is_none(), Value::Null);
-            for (act, mut a) in can { a.insert("who".into(), json!(EntityRef::Person(p))); out.add(ACT, json!({"act": act}), &format!("minds.person.act.{act}"), a, usual == Some(act), Value::Null); }
+            for (act, mut a) in can { a.insert("who".into(), json!(EntityRef::Person(p))); out.add(ACT, json!({"act": act}), &format!("minds.person.act.{act}"), a, usual == Some(act), if full { background(e, p, act) } else { Value::Null }); }
+            if full { out.report["what_you_hold_against_the_government"] = json!(react::grievances(w, p, 4).into_iter().map(|c| { let c = &w.causes[c.i()]; json!({"date": format!("{}-{:02}", c.date.year(), c.date.month()), "what": w.render(d, lang, &c.key, &c.args)}) }).collect::<Vec<_>>()); }
             Some(out)
         }
     }
@@ -90,6 +91,14 @@ fn front(e: &Engine, out: &mut Case, t: &Theatre) {
         "chance_of_an_attack": round(p.odds), "what_decides_it": p.reasons.iter().filter(|r| r.1.abs() >= 0.05).take(4).map(|r| json!({"why": d.text(lang, r.0), "worth": round(r.1)})).collect::<Vec<_>>(),
         "stance_last_month": d.text(lang, &format!("minds.person.stance.{}", p.now.id())), "stance_in_the_staffs_plan": d.text(lang, &format!("minds.person.stance.{}", p.usual.id())),
     })).collect::<Vec<_>>());
+}
+
+fn background(e: &Engine, p: PersonId, act: &str) -> Value {
+    let (w, d, lang) = (&e.world, &e.data, e.world.settings.lang.as_str());
+    let Some((q, i)) = (if act == "expose" { react::dirt(w, p) } else { None }) else { return Value::Null };
+    let x = w.person(q);
+    let s = &x.secrets[i];
+    json!({"post_of_that_person": x.office.map(|o| d.text(lang, &format!("office.{}", o.id())).to_string()), "what_you_know": w.render(d, lang, &format!("secret.{}", s.key), &s.args), "how_grave_0_to_1": round(s.severity)})
 }
 
 fn portrait(e: &Engine, p: PersonId) -> Value {
@@ -114,7 +123,7 @@ pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, R
     let mut report = x.report;
     report["date"] = json!(format!("{}-{:02}", w.date.year(), w.date.month()));
     report["you"] = portrait(e, x.who);
-    report["government"] = json!({"leader": w.name(d, EntityRef::Person(p.leader()), lang), "regime": p.regime, "approval": round(p.approval), "stability": round(p.stability), "months_to_the_election": p.next_election.map(|t| t.months_since(w.date))});
+    report["government"] = json!({"leader": w.name(d, EntityRef::Person(p.leader()), lang), "regime": d.text(lang, &format!("regime.{}", ni_politics::laws::regime_id(p.regime))), "approval": round(p.approval), "stability": round(p.stability), "months_to_the_election": p.next_election.map(|t| t.months_since(w.date))});
     report["economy"] = json!({"growth": round(m.growth), "inflation": round(m.inflation), "unemployment": round(m.unemployment)});
     report["what_you_decided_before"] = past(e, seat);
     report["recent_events"] = json!(ni_cabinet::public_news(w, &e.ctx(), co.id));

@@ -12,7 +12,7 @@ pub struct Player { pub id: u8, pub name: String, pub country: Option<CountryId>
     pub interrupt: f64, pub ready: bool, pub online: bool }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Meta { #[serde(default)] pub born: u64, pub name: String, pub mode: Mode, pub lang: String, #[serde(default = "today")] pub start: i32, pub players: Vec<Player>, #[serde(default)] pub programme: Option<crate::programme::Running>, #[serde(default)] pub scenario: Option<crate::scenario::Running> }
+pub struct Meta { #[serde(default)] pub born: u64, pub name: String, pub mode: Mode, pub lang: String, #[serde(default = "today")] pub start: i32, pub players: Vec<Player>, #[serde(default, skip_serializing_if = "Vec::is_empty")] pub answers: Vec<crate::minds::Tally>, #[serde(default)] pub programme: Option<crate::programme::Running>, #[serde(default)] pub scenario: Option<crate::scenario::Running> }
 fn today() -> i32 { ni_core::genesis::START_YEAR }
 
 pub struct Game { pub engine: Engine, pub meta: Meta }
@@ -114,7 +114,7 @@ impl Shared {
         let tape: Option<crate::minds::Tape> = p.get("answers").filter(|v| !v.is_null()).map(|v| serde_json::from_value(v.clone())).transpose().map_err(|e| format!("these answers cannot be read: {e}"))?;
         let script = tape.as_ref().map(|t| t.script()).transpose()?;
         if let Some(t) = &tape { t.apply(&mut engine)?; }
-        let meta = Meta { born: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), name: p["name"].as_str().unwrap_or("Game").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Player").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme, scenario };
+        let meta = Meta { answers: vec![], born: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), name: p["name"].as_str().unwrap_or("Game").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Player").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme, scenario };
         self.install(Game { engine, meta });
         if let Some((x, t)) = script.zip(tape) { self.plans.answered_by(Some((Arc::new(x), Arc::new(t)))); }
         self.with(|g| { self.autosave(g); self.plan_ahead(g); Ok(self.status(g)) })
