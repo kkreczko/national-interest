@@ -102,7 +102,7 @@ func _forecast() -> void:
 		add(Kit.dim(Kit.t("ui.climate.no_warnings"), 15))
 	for w in d.warnings.slice(0, 12):
 		var c := Kit.col(6)
-		c.add_child(Kit.row([Kit.wide(Kit.text(str(w.kind_name).capitalize() if I18n.lang == "en" else str(w.kind_name).left(1).to_upper() + str(w.kind_name).substr(1), 17, Look.TEXT, Look.ui_bold)), Kit.link(w.name, _region.bind(w.region), 15), Kit.number(I18n.date(int(w.date)), Look.TEXT_DIM, 14)]))
+		c.add_child(Kit.row([Kit.wide(Kit.text(str(w.kind_name).left(1).to_upper() + str(w.kind_name).substr(1), 17, Look.TEXT, Look.ui_bold)), Kit.link(w.name, _region.bind(w.region), 15), Kit.number(I18n.date(int(w.date)), Look.TEXT_DIM, 14)]))
 		c.add_child(Kit.meter(Kit.t("ui.climate.chance"), w.chance, Look.AMBER))
 		c.add_child(Kit.meter(Kit.t("ui.climate.force"), w.force, Look.RED))
 		if Game.can_act() and not w.decisions.is_empty():
