@@ -223,6 +223,55 @@ fn an_exchange_ruins_regions_for_years_and_cools_the_world() {
     assert!(e.world.country(id("IND")).regions.iter().any(|r| r.damage > 0.2));
 }
 
+fn redeploy(e: &mut Engine, k: &str, seed: u64) {
+    let mut rng = Rng::derive(seed, 0, "test.redeploy", id(k).0 as u64);
+    let units = &mut e.world.country_mut(id(k)).forces.units;
+    for _ in 0..units.len() / 4 {
+        let (a, b) = (rng.below(units.len()), rng.below(units.len()));
+        let spare = units[a].region;
+        units[a].region = units[b].region;
+        units[b].region = spare;
+    }
+}
+
+fn posted(w: &World, b: &book::Book, k: &str, n: usize) -> Vec<RegionId> { ni_military::raise::place(&ni_military::raise::posts(w, b, id(k)), n) }
+
+#[test]
+fn a_small_change_of_fear_moves_few_brigades() {
+    let b = book::book(&data());
+    let e = engine(1);
+    for (k, n) in [("POL", 24), ("UKR", 90), ("BLR", 14), ("RUS", 100)] {
+        let before = posted(&e.world, &b, k, n);
+        let mut worst = 0;
+        for seed in 0..20 {
+            let mut w = e.world.clone();
+            let mut rng = Rng::derive(seed, 0, "test.fear", 0);
+            for x in e.world.country_ids().filter(|x| *x != id(k)) { let t = w.diplomacy.threat_mut(id(k), x); *t = (*t * (1.0 + 0.02 * (2.0 * rng.f() - 1.0))).min(1.0); }
+            worst = worst.max(posted(&w, &b, k, n).iter().zip(&before).filter(|(a, b)| a != b).count());
+        }
+        println!("{k}: at most {worst} of {n} units stand elsewhere after threats moved by up to 2%");
+        assert!(worst * 12 <= n.max(12));
+    }
+}
+
+#[test]
+fn brigades_stand_where_the_threat_is_and_some_stay_back() {
+    let b = book::book(&data());
+    let mut w = engine(1).world;
+    let ids: Vec<CountryId> = w.country_ids().filter(|x| *x != id("POL")).collect();
+    let share = |w: &World| {
+        let at = posted(w, &b, "POL", 200);
+        let east: Vec<RegionId> = w.country(id("POL")).regions.iter().filter(|r| b.borders[r.id.i()].iter().any(|x| [id("BLR"), id("RUS")].contains(&w.owner(x.to)))).map(|r| r.id).collect();
+        (at.iter().filter(|r| east.contains(r)).count() as f64 / 200.0, at.iter().filter(|r| **r == w.country(id("POL")).capital).count() as f64 / 200.0)
+    };
+    for x in &ids { *w.diplomacy.threat_mut(id("POL"), *x) = 0.0; }
+    let calm = share(&w);
+    for k in ["BLR", "RUS"] { *w.diplomacy.threat_mut(id("POL"), id(k)) = 0.8; }
+    let tense = share(&w);
+    println!("Poland: share on the eastern border and at the capital {calm:.2?} in calm, {tense:.2?} under threat");
+    assert!(tense.0 > calm.0 + 0.25 && tense.0 < 0.9 && tense.1 > 0.03);
+}
+
 #[test]
 fn losses_match_the_wars_we_know() {
     let n = 6;
@@ -230,6 +279,7 @@ fn losses_match_the_wars_we_know() {
     for seed in 1..=n {
         let mut e = engine(seed);
         human(&mut e, &["RUS", "UKR"]);
+        for k in ["RUS", "UKR", "BLR"] { redeploy(&mut e, k, seed); }
         let (a, d) = (e.world.wars[0].losses[0], e.world.wars[0].losses[1]);
         months(&mut e, 24);
         let x = &e.world.wars[0];
