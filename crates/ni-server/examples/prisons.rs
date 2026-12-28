@@ -1,7 +1,7 @@
 use ni_core::prelude::*;
 use std::sync::Arc;
 
-const PLACEBO: &str = "Declare a new national holiday.";
+const PLACEBO: &str = "Increase lobbying transparency.";
 
 fn quant(v: &mut [f64], q: f64) -> f64 { v.sort_by(f64::total_cmp); v[((v.len() - 1) as f64 * q).round() as usize] }
 
@@ -109,6 +109,39 @@ fn figures(data: Arc<GameData>, months: i32, seeds: &[u64], isos: &[&str], keys:
     }
 }
 
+fn trace(data: Arc<GameData>, months: i32, seed: u64, iso: &str, text: &str) {
+    let id = data.find_country(iso).expect("country");
+    let run = |law: Option<&str>| {
+        let mut e = ni_server::new_engine(data.clone(), seed, "en");
+        for _ in 0..3 { e.step_month(&[]); }
+        if let Some(t) = law { ni_server::programme::enact(&mut e, id, t).expect("law"); }
+        (1..=months).map(|m| {
+            let from = e.world.date;
+            e.step_month(&[]);
+            let (w, c) = (&e.world, e.world.country(id));
+            let mut facts: std::collections::BTreeMap<String, String> = data.policies.iter().zip(&c.policies).map(|(p, v)| (format!("policy {}", p.id), format!("{v:.4}"))).collect();
+            for x in &c.measures { facts.insert(format!("law {:?}", x.op).replace(char::is_numeric, "").chars().take(180).collect(), format!("since {:?}, {}", x.since, w.causes.get(x.cause.i()).map_or("", |k| k.key.as_str()))); }
+            for x in w.events.iter().filter(|x| x.date >= from && x.countries.contains(&id)) { facts.insert(format!("month {m}: event {} {:?}", x.key, x.args).chars().take(220).collect(), "seen".into()); }
+            for (n, x) in w.causes.iter().enumerate().rev().take_while(|x| x.1.date >= from).filter(|x| x.1.actor == Some(id)) { let _ = n; facts.insert(format!("month {m}: cause {} {:?}", x.key, x.args).chars().take(220).collect(), "seen".into()); }
+            for b in &c.politics.bills { facts.insert(format!("bill {} {:?}", b.title, b.ops).chars().take(220).collect(), format!("{:?}, vote on {:?}", b.stage, b.vote_on)); }
+            facts.insert("last amnesty".into(), format!("{:?}", c.society.prisons.amnesty));
+            let x = &c.society.prisons;
+            (facts, [x.entered, c.society.crime, x.held[2], c.econ.x.funding, c.politics.approval])
+        }).collect::<Vec<_>>()
+    };
+    let base = run(None);
+    for law in [PLACEBO, text] {
+        println!("{iso}, seed {seed}: {law}");
+        let with = run(Some(law));
+        let mut told = std::collections::BTreeMap::new();
+        for (m, ((a, n), (b, v))) in base.iter().zip(&with).enumerate() {
+            println!("  month {}: entries {:+.2}%, crime {:+.2}%, held for drugs {:+.2}%, money {:+.2}%, approval {:+.2}%", m + 1, 100.0 * (v[0] / n[0] - 1.0), 100.0 * (v[1] / n[1] - 1.0), 100.0 * (v[2] / n[2] - 1.0), 100.0 * (v[3] / n[3] - 1.0), 100.0 * (v[4] / n[4] - 1.0));
+            let keys: std::collections::BTreeSet<&String> = a.keys().chain(b.keys()).collect();
+            for k in keys { let (x, y) = (a.get(k), b.get(k)); if x != y { let line = format!("{} -> {}", x.map_or("none", String::as_str), y.map_or("none", String::as_str)); if told.get(k) != Some(&line) { println!("    {k}: {line}"); told.insert(k.clone(), line); } } else if told.remove(k).is_some() { println!("    {k}: the same again"); } }
+        }
+    }
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let start = a.get(3).filter(|_| a[0] == "long").and_then(|x| x.parse().ok()).unwrap_or(ni_core::genesis::START_YEAR);
@@ -123,6 +156,7 @@ fn main() {
             let seeds: Vec<u64> = a[2].split(',').filter_map(|s| s.parse().ok()).collect();
             figures(data, a[1].parse().expect("months"), &seeds, &a[3].split(',').collect::<Vec<_>>(), &a[4].split(',').collect::<Vec<_>>(), &a[5..]);
         }
-        _ => println!("long <seed> <years> [start] | laws <months> <seeds> <ISO3,...> <sentence>..."),
+        Some("trace") => trace(data, a[1].parse().expect("months"), a[2].parse().expect("seed"), &a[3], &a[4]),
+        _ => println!("long <seed> <years> [start] | trace <months> <seed> <ISO3> <sentence> | laws <months> <seeds> <ISO3,...> <sentence>..."),
     }
 }
