@@ -1,11 +1,11 @@
-use crate::{lexicon::{Kind, Lexicon, Num, grade, stem, touched}, reform::Crowd};
+use crate::{lexicon::{Kind, Lexicon, Num, stem}, reform::Crowd};
 use ni_core::prelude::*;
-pub use crate::lexicon::{any, plain, words};
+pub use crate::lexicon::{any, grade, plain, touched, words};
 
 const TIMES: &[(&str, f64)] = &[("dwukrot|podwoj|podwoi|dwa razy|double|twice|two times", 2.0), ("trzykrot|potroj|trzy razy|triple|three times", 3.0), ("czterokrot|cztery razy|quadrupl|four times", 4.0), ("pieciokrot|piec razy|five times", 5.0), ("dziesieciokrot|dziesiec razy|tenfold|ten times", 10.0)];
 type Guess = Option<(usize, Vec<LawOp>)>;
 pub struct Ear<'a> { pub w: &'a World, pub data: &'a GameData, pub c: CountryId, crowd: Crowd, pub k: &'static Lexicon, pub unread: std::cell::RefCell<Vec<String>>, vocab: std::collections::BTreeSet<String>, pub spell: std::cell::Cell<bool> }
-pub struct Clause { pub raw: String, p: String, pub ws: Vec<String>, nums: Vec<Num> }
+pub struct Clause { pub raw: String, p: String, pub ws: Vec<String>, pub nums: Vec<Num> }
 impl Clause {
     fn new(k: &Lexicon, s: &str) -> Self { let p = k.turned(&plain(s)); Clause { raw: s.trim().to_string(), ws: words(&p), nums: k.numbers(&p), p } }
     fn share(&self) -> Option<&Num> { self.nums.iter().find(|x| x.kind == Kind::Percent && !x.over && !x.under) }
@@ -165,6 +165,13 @@ impl Ear<'_> {
         Some((30, ops))
     }
     fn many(&self, cl: &Clause) -> Guess {
+        let k = &self.k.signs;
+        if cl.is(&k.burden) && (cl.is(&k.up) != cl.is(&k.down)) && cl.ws.iter().all(|w| touched(w, &k.burden) || touched(w, &k.up) || touched(w, &k.down) || touched(w, &self.k.fill) || w.parse::<f64>().is_ok() || touched(w, "polow|half|procent|percent|dwa$|razy$|podwoi|double")) {
+            let k = match (cl.share(), cl.times()) { (_, Some(x)) => if cl.is(&k.down) { 1.0 / x } else { x }, (Some(x), _) if x.relative => 1.0 + if cl.is(&k.down) { -x.value } else { x.value } / 100.0, (Some(_), _) => return None, _ if cl.half() => if cl.is(&k.down) { 0.5 } else { 1.5 }, _ => 1.0 + if cl.is(&k.down) { -self.k.doses.step } else { self.k.doses.step } };
+            let mut ids = vec!["income_tax_low", "income_tax_mid", "income_tax_high"];
+            if cl.is("wszystk|all$|every") { ids.extend(["social_contributions", "corporate_tax", "vat", "vat_food", "property_tax"]); }
+            return Some((36, ids.into_iter().map(|id| self.fixed(id, self.co().policy(self.data.policy(id)) * k)).collect()));
+        }
         if let Some((_, ids)) = SETS.iter().find(|s| cl.is(s.0)) { if cl.is(&self.k.signs.remove) || cl.is("zrezygn|rezygnac|wypowiedz|odrzuc|give up|reject|ditch") {
             let mut ops: Vec<LawOp> = ids.iter().map(|id| self.fixed(id, if *id == "environment_regulation" { self.co().policy(self.data.policy(id)) * 0.4 } else { 0.0 })).collect();
             if ids.contains(&"social_assistance") { ops.extend(self.co().measures.iter().filter_map(|m| match &m.op { LawOp::Benefit { who, label, .. } => Some(LawOp::Benefit { who: who.clone(), label: label.clone(), amount: 0.0, condition: String::new() }), _ => None })); }
@@ -260,7 +267,7 @@ impl Ear<'_> {
                 ("years", Kind::Plain) if x.relative => Some(old + sign * x.value),
                 ("years", Kind::Plain) => (d.min * 0.7..=d.max * 1.3).contains(&x.value).then_some(x.value),
                 ("years", _) => None,
-                ("wage", Kind::Money) => { let v = self.worth(x) / if cl.is(&k.yearly) { 12.0 } else { 1.0 } / laws::average_pay(self.co()).max(1e-9); Some(if x.relative { old + sign * v } else { v }) }
+                ("wage", Kind::Money) => { let v = self.worth(x) / if cl.is(&k.yearly) { 12.0 } else { 1.0 } / crate::laws::average_pay(self.co()).max(1e-9); Some(if x.relative { old + sign * v } else { v }) }
                 (_, Kind::Money) if key == "carbon_tax" => { let coal = &self.data.goods[self.data.find_good("coal")?.i()]; Some(self.worth(x) * self.k.doses.coal_carbon * coal.tonnes / 1e6) }
                 (_, Kind::Money) => None,
                 (_, Kind::Plain) => (x.relative && x.value <= 100.0 && x.value >= 1.0 && !x.years() && !x.months()).then(|| old + sign * x.value / 100.0),
@@ -525,8 +532,8 @@ impl Ear<'_> {
         done
     }
     fn text(&self, key: &str, x: &str) -> String { self.data.text(&self.w.settings.lang, &format!("reading.{key}")).replace("{x}", x) }
-    fn refusal(&self, b: &str, key: &str, x: &str) -> String { format!("{} — {}", b.trim().trim_matches(|c: char| ".,;!".contains(c)), self.text(key, x)) }
-    fn guard(&self, s: &str) -> Option<&'static str> {
+    fn refusal(&self, b: &str, key: &str, x: &str) -> String { format!("{} — {}", bare_text(b), self.text(key, x)) }
+    pub fn guard(&self, s: &str) -> Option<&'static str> {
         let p = plain(s);
         let ws = words(&self.k.turned(&p));
         let first = |i: usize| ws.get(i).map_or("", String::as_str);
@@ -544,8 +551,10 @@ impl Ear<'_> {
         let harsh = ops.iter().any(|o| matches!(o, LawOp::Ban { on: true, .. } | LawOp::IndustryRule { .. } | LawOp::Institution { provider: Some(Provider::Nobody), .. }));
         let at = |w: &String| cl.ws.iter().position(|x| x == w).unwrap_or(0);
         if left.iter().any(|w| at(w) == 0 && ["ac", "ic", "yc"].iter().any(|t| w.ends_with(t))) { return Some("weak"); }
-        if !harsh { return None; }
         let g = &self.k.signs;
+        if left.iter().any(|w| touched(w, &g.body)) && (cl.is(&g.ban) || cl.is(&g.remove)) || left.iter().any(|w| at(w) == 0 && touched(w, &self.k.orders.dismiss)) { return Some("unknown"); }
+        if !harsh { return None; }
+        if cl.ws.windows(2).any(|p| touched(&p[0], "nad$|over$") && touched(&p[1], "miast|cities|city|town|wsia|wsi$|village")) { return Some("narrow"); }
         let verb = cl.ws.iter().position(|w| [&g.ban, &g.remove, &g.take, &g.hardban].iter().any(|v| touched(w, v)));
         let object: Vec<&String> = verb.map_or(vec![], |v| cl.ws[v + 1..].iter().take_while(|w| !touched(w, &self.k.narrow)).filter(|w| w.len() > 2 && !touched(w, &self.k.fill)).collect());
         if !object.is_empty() && object.iter().all(|o| left.contains(o)) { return Some("unknown"); }
@@ -589,7 +598,7 @@ impl Ear<'_> {
         if cl.is(&self.k.signs.levy) && cl.ws.len() <= 3 && self.matter(&cl.ws, "levy").is_none() { return self.refusal(b, "object", ""); }
         match self.policy(&cl.ws).filter(|x| x.0 >= 5) { Some((_, p, _)) => { let d = &self.data.policies[p.i()]; self.refusal(b, "way", if self.w.settings.lang == "pl" { &d.name_pl } else { &d.name_en }) } None => self.refusal(b, "vague", "") }
     }
-    fn verb(&self, s: &str) -> String {
+    pub fn verb(&self, s: &str) -> String {
         let t: Vec<&str> = s.split_whitespace().collect();
         let at = t.iter().take(5).position(|w| { let ws = words(&plain(w)); [self.k.signs.ban.as_str(), &self.k.signs.allow, &self.k.signs.remove, &self.k.signs.sell, &self.k.signs.take, &self.k.signs.levy, &self.k.signs.up, &self.k.signs.down, &self.k.signs.make, "refund|dofinans|darmow|reimburs"].iter().any(|v| any(&ws, v)) });
         let p = plain(s);
@@ -599,6 +608,11 @@ impl Ear<'_> {
     }
 }
 
+fn worthy(ear: &Ear, b: &str, v: &Option<Vec<LawOp>>) -> bool {
+    let cl = ear.clause(b);
+    !cl.nums.is_empty() || v.as_ref().is_some_and(|v| ear.idle(&cl, v).is_none_or(|(left, share)| share > 0.0 || left.is_empty()))
+}
+fn bare_text(b: &str) -> &str { b.trim().trim_matches(|c: char| ".,;!".contains(c)) }
 pub fn pieces(text: &str) -> Vec<String> {
     let chars: Vec<char> = text.chars().collect();
     let mut out = vec![String::new()];
@@ -652,6 +666,21 @@ pub fn listen(w: &World, data: &GameData, c: CountryId, text: &str) -> Heard {
 pub fn murky(ops: &[LawOp], lost: &[String]) -> usize { lost.len() * 2 + ops.iter().filter(|o| crate::reform::unset(o)).count() + if ops.is_empty() { 100 } else { 0 } }
 pub fn hear(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
     ear.unread.borrow_mut().clear();
+    hear_out(ear, text)
+}
+fn apart(ear: &Ear, bits: &[String]) -> (Vec<LawOp>, Vec<String>) {
+    let (mut ops, mut lost): (Vec<LawOp>, Vec<String>) = (vec![], vec![]);
+    let mut verb = String::new();
+    for b in bits {
+        let own = ear.verb(b);
+        let (o, l) = hear_out(ear, &if own.is_empty() && !verb.is_empty() { format!("{verb} {b}") } else { b.clone() });
+        for op in o { merge(&mut ops, op); }
+        lost.extend(l);
+        if !own.is_empty() { verb = own; }
+    }
+    (ops, lost)
+}
+fn hear_out(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
     if let Some(why) = ear.guard(text) { return (vec![], vec![ear.refusal(text, why, "")]); }
     if let Some(v) = ear.swap(text) { return (v, vec![]); }
     let (mut ops, mut lost): (Vec<LawOp>, Vec<String>) = (vec![], vec![]);
@@ -682,9 +711,9 @@ pub fn hear(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
             let own = ear.verb(b);
             let noun = !own.is_empty() && !inner.is_empty() && any(&words(&plain(&own)), &ear.k.signs.levy) && words(&plain(&own)).iter().all(|w| touched(w, &ear.k.signs.levy) || touched(w, &ear.k.fill));
             if noun && any(&words(&plain(&inner)), &format!("{}|{}", ear.k.signs.remove, ear.k.signs.down)) { let more = ear.parse(&format!("{inner} {b}")); if !vague(&more) { parsed.push(more); continue; } }
-            if own.is_empty() && !head.is_empty() && vague(&got) && words(&plain(b)).first().is_some_and(|w| touched(w, "od$|na$|on$|of$")) { let more = ear.parse(&format!("{head} {b}")); if !vague(&more) { got = more; } }
-            if own.is_empty() && !lead.is_empty() && vague(&got) { let more = ear.parse(&format!("{lead} {b}")); if !vague(&more) { got = more; } }
-            if own.is_empty() && !inner.is_empty() { let more = ear.parse(&format!("{inner} {b}")); if !vague(&more) && got.as_ref().is_none_or(|g| matches!((g.first(), more.as_ref().and_then(|m| m.first())), (Some(a), Some(b)) if same_subject(a, b))) { got = more; } }
+            if own.is_empty() && !head.is_empty() && vague(&got) && words(&plain(b)).first().is_some_and(|w| touched(w, "od$|na$|on$|of$")) { let more = ear.parse(&format!("{head} {b}")); if !vague(&more) && worthy(ear, b, &more) { got = more; } }
+            if own.is_empty() && !lead.is_empty() && vague(&got) { let more = ear.parse(&format!("{lead} {b}")); if !vague(&more) && worthy(ear, b, &more) { got = more; } }
+            if own.is_empty() && !inner.is_empty() { let more = ear.parse(&format!("{inner} {b}")); if !vague(&more) && worthy(ear, b, &more) && got.as_ref().is_none_or(|g| matches!((g.first(), more.as_ref().and_then(|m| m.first())), (Some(a), Some(b)) if same_subject(a, b))) { got = more; } }
             let stub = b.rsplit_once(' ').map_or(String::new(), |x| x.0.to_string());
             if parsed.is_empty() { let toks: Vec<&str> = b.split_whitespace().collect(); head = toks.iter().position(|t| touched(&plain(t), "od$|na$|on$|of$")).map_or(String::new(), |i| toks[..i].join(" ")); }
             if !own.is_empty() { inner = own; lead = stub; } else if !stub.is_empty() && !inner.is_empty() && !vague(&got) { lead = format!("{inner} {stub}"); }
@@ -695,7 +724,8 @@ pub fn hear(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
         let (from, missed) = (ops.len(), lost.len());
         let covered = |b: &String| whole.as_ref().is_some_and(|v| ear.covers(&ear.clause(b), v));
         let single = bits.iter().skip(1).all(|b| ear.verb(b).is_empty());
-        if bits.len() > 1 && single && bits.iter().all(covered) {
+        let split = parsed.iter().filter(|v| !vague(v)).flatten().flatten().any(|p| whole.as_ref().is_some_and(|v| !v.iter().any(|o| same_subject(o, p))));
+        if bits.len() > 1 && single && !split && bits.iter().all(covered) {
             for op in whole.into_iter().flatten() { merge(&mut ops, op); }
         } else if fresh && single && !vague(&whole) && parsed.iter().any(vague) && !bits.iter().any(|b| ear.guard(b).is_some()) {
             let tail = ear.clause(&part);
@@ -711,11 +741,18 @@ pub fn hear(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
                 match got { Some(v) => for op in v { merge(&mut ops, op); }, None => if ops.len() == from || !words(&plain(b)).iter().all(|w| touched(w, &ear.k.fill)) { lost.push(ear.reason(b)) } }
             }
         }
-        let failed: Vec<&String> = bits.iter().filter(|b| lost[missed..].iter().any(|l| l.starts_with(b.trim().trim_matches(|c: char| ".,;!".contains(c))))).collect();
+        if bits.len() > 1 && ops.len() > from { for b in &bits {
+            if lost[missed..].iter().any(|l| l.starts_with(bare_text(b))) { continue; }
+            if ear.idle(&ear.clause(b), &ops[from..]).is_some_and(|(left, share)| share <= 0.0 && left.len() > 1) { lost.push(ear.reason(b)); }
+        } }
+        let failed: Vec<&String> = bits.iter().filter(|b| lost[missed..].iter().any(|l| l.starts_with(bare_text(b)))).collect();
         let cl = if failed.is_empty() || failed.len() == bits.len() { ear.clause(&part) } else { ear.clause(&bits.iter().filter(|b| !failed.contains(b)).cloned().collect::<Vec<_>>().join(" ")) };
         if let Some((left, share)) = ops.get(from.min(ops.len())..).filter(|v| !v.is_empty()).and_then(|v| ear.idle(&cl, v)) {
-            if let Some(why) = ear.stray(&cl, &left, &ops[from..]) { ops.truncate(from); lost.push(ear.refusal(&part, why, "")); }
-            else if share < ear.k.doses.weak { ops.truncate(from); lost.push(ear.refusal(&part, "weak", "")); }
+            if let Some(why) = ear.stray(&cl, &left, &ops[from..]).or((share < ear.k.doses.weak).then_some("weak")) {
+                ops.truncate(from);
+                lost.truncate(missed);
+                if bits.len() > 1 { let (o, l) = apart(ear, &bits); for op in o { merge(&mut ops, op); } lost.extend(l); } else { lost.push(ear.refusal(&part, why, "")); }
+            }
             else if lost.is_empty() { ear.unread.borrow_mut().extend(left); }
         }
     }
