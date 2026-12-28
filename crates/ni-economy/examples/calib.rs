@@ -1,15 +1,35 @@
 use ni_core::prelude::*;
 use ni_economy::{calib::*, stat::*};
 fn main() {
-    let d = GameData::load(&GameData::locate()).unwrap();
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let year = args.iter().find_map(|a| a.parse::<i32>().ok());
+    let d = year.map_or_else(|| GameData::load(&GameData::locate()), |y| GameData::load_start(&GameData::locate(), y)).unwrap();
     let st = Stat::new(&d);
     let w = ni_core::genesis::new_world(&d, 1, "pl");
     let mut pol: Vec<Vec<f64>> = w.countries.iter().map(|c| c.policies.clone()).collect();
     for (i, p) in pol.iter_mut().enumerate() { fit_government(&st, &d, CountryId(i as u16), &d.countries[i], p); }
     let t = std::time::Instant::now();
-    let s = solve(&st, &d, &pol);
+    let mut s = solve(&st, &d, &pol);
     eprintln!("solve {:?}", t.elapsed());
-    let show: Vec<String> = std::env::args().skip(1).collect();
+    let show = args;
+    if show.iter().any(|a| a == "starts") {
+        illegal(&st, &d, &mut s);
+        ni_economy::trade::bilateral(&st, &d, &w, &mut s);
+        refine(&st, &d, &mut s, 40);
+        for (c, f) in s.iter().zip(&d.countries).filter(|(_, f)| show.contains(&f.iso3)) {
+            let mut v: Vec<usize> = (0..st.ng).collect();
+            v.sort_by(|a, b| (c.e[*b] + c.m[*b]).total_cmp(&(c.e[*a] + c.m[*a])));
+            eprintln!("{} {:.7?} {}", f.iso3, k(c), v.iter().take(12).map(|g| format!("{} made {:.3} used {:.3} out {:.3} in {:.3}", d.goods[*g].id, c.q[*g] / c.gdp, c.demand[*g] / c.gdp, c.e[*g] / c.gdp, c.m[*g] / c.gdp)).collect::<Vec<_>>().join("; "));
+        }
+        println!("state,gdp_musd,gdp_ratio,exports,exports_source,imports,imports_source,consumption,consumption_source,mining,manufacturing,manufacturing_source,farming,farming_source");
+        for (c, f) in s.iter().zip(&d.countries) {
+            let v = |x| va(&st, &d, c, x) / c.gdp;
+            let gdp = [Sec::Agr, Sec::Mining, Sec::Manuf, Sec::Utility, Sec::Constr, Sec::Service].iter().map(|x| v(*x)).sum::<f64>() + c.product_tax / c.gdp;
+            let part = |x: &[f64]| x.iter().sum::<f64>() / c.gdp;
+            println!("{},{:.0},{gdp:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}", f.iso3, c.gdp, part(&c.e), f.ind("exports_gdp"), part(&c.m), f.ind("imports_gdp"), part(&c.cons) + c.product_tax / c.gdp, f.ind("priv_cons"), v(Sec::Mining), v(Sec::Manuf), f.ind("va_manuf"), v(Sec::Agr), f.ind("va_agr"));
+        }
+        return;
+    }
     let mut rows = vec![];
     for (c, f) in s.iter().zip(&d.countries) {
         let b = c.gdp - c.product_tax;
@@ -36,4 +56,4 @@ fn main() {
     if show.contains(&"goods".to_string()) { for g in 0..st.ng { let q: f64 = s.iter().map(|c| c.q[g]).sum(); let e: f64 = s.iter().map(|c| c.e[g]).sum(); if q > 0.0 { print!("{} {:.2}%/{:.0}%  ", d.goods[g].id, q / w * 100.0, e / q * 100.0); } } }
     println!();
 }
-fn k(c: &Solved) -> (f64, f64, f64, f64, f64) { c.multipliers() }
+fn k(c: &Solved) -> [f64; 7] { c.multipliers() }
