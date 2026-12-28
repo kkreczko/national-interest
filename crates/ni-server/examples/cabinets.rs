@@ -34,6 +34,55 @@ fn table(done: &[Done], open: &[(String, bool, bool, &'static str, i32)], name: 
     }
 }
 
+const CAMPS: [&str; 3] = ["own camp", "neutral", "cohabitation"];
+#[derive(Default)]
+struct Camp { months: usize, signed: usize, refused: usize, overridden: usize, eased: usize, scores: Vec<f64>, reasons: BTreeMap<String, f64> }
+struct Paper { camp: usize, score: f64, reasons: Vec<(String, f64)> }
+
+fn camp(p: &Politics) -> Option<usize> {
+    let pr = p.presidency.as_ref().filter(|x| x.veto_override > 0.0 && p.regime.democratic() && !p.government.coalition.is_empty())?;
+    Some(match pr.party { None => 1, Some(i) if p.governing(i) => 0, Some(i) if p.tenure.backers.contains_key(&i) => 1, _ => 2 })
+}
+fn papers(e: &Engine, desk: &mut BTreeMap<(u16, u32), Paper>) {
+    for c in e.world.countries.iter().filter(|c| c.alive() && c.full()) {
+        let Some(k) = camp(&c.politics) else { continue };
+        for b in c.politics.bills.iter().filter(|b| b.stage == BillStage::Debate) {
+            let Ok(v) = e.query(Viewer { country: Some(c.id), omniscient: true }, "politics.bill", &json!({"bill": b.id})) else { continue };
+            let s = &v["forecast"]["president"];
+            let Some(score) = s["score"].as_f64() else { continue };
+            let reasons = s["reasons"].as_array().into_iter().flatten().map(|r| (r["text"].as_str().unwrap_or_default().to_string(), r["value"].as_f64().unwrap_or(0.0))).collect();
+            desk.insert((c.id.0, b.id), Paper { camp: k, score, reasons });
+        }
+    }
+}
+fn signatures(e: &Engine, desk: &mut BTreeMap<(u16, u32), Paper>, camps: &mut [Camp; 3]) {
+    for c in e.world.countries.iter().filter(|c| c.alive() && c.full()) {
+        if let Some(k) = camp(&c.politics) { camps[k].months += 1; }
+        for b in c.politics.bills.iter().filter(|b| b.stage != BillStage::Debate) {
+            let Some(x) = desk.remove(&(c.id.0, b.id)) else { continue };
+            let Some(signed) = b.path.signed else { continue };
+            let t = &mut camps[x.camp];
+            t.signed += usize::from(signed);
+            t.refused += usize::from(!signed);
+            t.overridden += usize::from(!signed && b.stage == BillStage::Passed);
+            t.eased += usize::from(signed && x.score < 0.0);
+            t.scores.push(x.score);
+            for (k, v) in x.reasons { *t.reasons.entry(k).or_default() += v; }
+        }
+    }
+}
+fn presidents(camps: &mut [Camp; 3]) {
+    for (name, t) in CAMPS.iter().zip(camps) {
+        let (n, y) = ((t.signed + t.refused) as f64, t.months as f64 / 12.0);
+        t.scores.sort_by(f64::total_cmp);
+        let at = |q: f64| t.scores.get((q * n) as usize).copied().unwrap_or(0.0);
+        println!("presidents, full states, {name}: {y:.0} years, {n} bills, refused {} ({:.1}% , {:.2} a year), overridden {}, signed against the score {}; margin at tenths 1 3 5 7 9: {:.2} {:.2} {:.2} {:.2} {:.2}", t.refused, 100.0 * t.refused as f64 / n.max(1.0), t.refused as f64 / y.max(1e-9), t.overridden, t.eased, at(0.1), at(0.3), at(0.5), at(0.7), at(0.9));
+        let mut r: Vec<_> = t.reasons.iter().collect();
+        r.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
+        println!("   mean of each reason: {}", r.iter().take(9).map(|(k, v)| format!("{k} {:+.3}", *v / n.max(1.0))).collect::<Vec<_>>().join("; "));
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let (seed, years): (u64, i32) = (args[1].parse().expect("seed"), args[2].parse().expect("years"));
@@ -47,9 +96,12 @@ fn main() {
     let mut done: Vec<Done> = vec![];
     let (mut talks, mut empty) = ((vec![], vec![]), BTreeMap::<u16, (i32, bool)>::new());
     let (mut months, mut early, mut polls, mut failed) = ([0; 2], [0; 2], [0; 2], [0; 2]);
+    let (mut desk, mut camps) = (BTreeMap::new(), <[Camp; 3]>::default());
     for month in 0..years * 12 {
         let seen = e.world.events.len();
+        papers(&e, &mut desk);
         e.step_month(&[]);
+        signatures(&e, &mut desk, &mut camps);
         let now = month + 1;
         for x in &e.world.events[seen.min(e.world.events.len())..] {
             let Some(c) = x.countries.first().map(|c| e.world.country(*c)) else { continue };
@@ -111,6 +163,7 @@ fn main() {
     let mut left = BTreeMap::<String, usize>::new();
     for x in e.world.events.iter().filter(|x| x.key == "politics.coalition_exit" && x.countries.first().is_some_and(|c| e.world.country(*c).full())) { *left.entry(x.args.get("reason").map_or(String::new(), |r| r.to_string())).or_default() += 1; }
     println!("partners left over: {left:?}");
+    presidents(&mut camps);
     let count = |k: &str| e.world.events.iter().filter(|x| x.key == k && x.countries.first().is_some_and(|c| e.world.country(*c).full())).count();
     println!("{}", ["coalition_exit", "coalition_join", "government_fall", "confidence_won", "confidence_lost", "motion_tabled", "motion_failed", "motion_carried", "motion_deal", "snap_election", "budget_at_risk", "budget_defeated", "budget_passed", "dissolved_by_president", "early_election", "partner_heard", "partner_soothed", "partner_refused", "pledge_kept_partner", "pledge_broken", "support_agreed", "support_withdrawn", "talks_failed", "party_split_majority", "law_passed", "law_rejected"].map(|k| format!("{k} {}", count(&format!("politics.{k}")))).join(", "));
 }
