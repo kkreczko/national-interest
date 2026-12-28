@@ -1,4 +1,5 @@
 mod act;
+pub mod heat;
 mod ai;
 pub mod disaster;
 pub mod loss;
@@ -49,7 +50,7 @@ pub fn setup(w: &mut World, ctx: &Ctx) {
     let warming = w.climate.warming;
     for back in (0..15).rev() { let c = &mut w.climate; now = weather::advance(st, w.seed, w.date.plus(-back), &mut c.modes, &mut c.rest, &now, warming); }
     w.climate.now = now;
-    w.climate.effects = weather::effects(st, w, &w.climate.now, w.date.month());
+    w.climate.effects = weather::effects(st, ctx.data, w, &w.climate.now, w.date.month());
     look_ahead(w, st);
     warn(w, ctx, st, w.date.plus(1));
 }
@@ -104,6 +105,7 @@ impl System for ClimateSystem {
         if w.climate.now.len() != st.zones.len() { setup(w, ctx); }
         let next = w.date.plus(1);
         weather::emissions(w, ctx.data);
+        heat::month(w, ctx, st);
         money::offers(w, ctx.data);
         disaster::ongoing(w, ctx, st);
         act::upkeep(w);
@@ -113,7 +115,7 @@ impl System for ClimateSystem {
         for i in 0..st.zones.len() {
             let (x, e) = (w.climate.now[i], w.climate.effects[i]);
             let v = &mut w.climate.past[i];
-            v.push([x.temp - x.temp_norm, x.rain / x.rain_norm.max(1.0), x.dry, e.crops]);
+            v.push([x.temp - x.temp_norm, x.rain / x.rain_norm.max(1.0), x.dry, e.crops * e.grain]);
             if v.len() > 24 { v.remove(0); }
         }
         w.climate.now = w.climate.next.clone();
@@ -124,7 +126,7 @@ impl System for ClimateSystem {
         disaster::germs(w, ctx, st, next);
         alarms(w, next);
         warn(w, ctx, st, next.plus(1));
-        w.climate.effects = weather::effects(st, w, &w.climate.now, next.month());
+        w.climate.effects = weather::effects(st, ctx.data, w, &w.climate.now, next.month());
         disaster::forget(w);
     }
     fn territory(&self, w: &mut World, _: &Ctx, change: &Change) { territory::change(w, change); }

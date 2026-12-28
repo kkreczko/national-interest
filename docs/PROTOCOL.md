@@ -495,6 +495,7 @@ The private ledger of the leader of `country`. Only its owner sees it (and an ob
 - **Policies**: `support_electric_cars`, `support_heat_pumps`, `excise_fuel`, `carbon_tax` (now also in the prices homes pay). **Bans** by `LawOp::Ban`: `combustion_cars`, `combustion_lorries`, `coal_heating`, `gas_heating` stop the sale of new machines, not the use of old ones.
 - **Fuel for power plants** (`week.rs`): the output shared out among coal, gas, nuclear and renewables counts the fuel a plant gets. A ban on a good now shuts firms out as well, except for the undeclared part of the economy that the police do not reach.
 - **Blackouts**: power cannot be stored, so missing power is a scarcity at once. It raises the price (`EconX.short`, `EconX.lift`), stops firms in the same part and comes to the player as the event `blackout`, with the cause `cause.no_fuel` when plants lack coal or gas.
+- **Harvest and price**: a field is sown whatever the demand of the week and answers the price only by the power of 0.11, up and down (`data/economy/power.json`); it stands idle only when the price does not pay for the work. Land follows what buyers call for by at most `land` a year, up or down (`EconX.sown`).
 
 ## Weather and disasters (`climate.*`)
 A region in a parameter: a code (`POL-MZ`) or `region:<number>`. A country: ISO code or number, ours by default. Amounts are in model units of the country they concern (`I18n.local(amount, country)`). Weather, warnings, damage and official losses are public. The true number of dead when the data are understated, the assessment of the response, spending, goals and trust are seen only by that country, an observer and the editor. The stolen amount (`stolen`) is seen only by an observer, and the thief (`thief`) by whoever knows their secret.
@@ -523,9 +524,24 @@ Text keys: `disaster.*`, `climate.layer.*`, `climate.effect.*`, `climate.prepare
 | `crops`, `pasture` | 0.1–1.2; 0.4–1.1 | crop yield; fodder and livestock |
 | `hydro`, `wind`, `solar` | 0.25–1.35; 0.5–1.5; 0.5–1.4 | possible output from water, wind and sun |
 | `cooling` | 0.5–1 | possible power of nuclear and thermal plants when water is low or warm |
+| `grain`, `rice`, `garden` | 0.3–1.3 | what warmth does to grain, rice and to fruit, vegetables and cotton; multiplies `crops` |
 | `heating`, `air_con` | 0.3–3 | demand for heating and cooling against the norm of the month, on the scale of the yearly average |
 | `river` | 0.2–1 | capacity of river transport |
 | `infra` | 0.3–1 | temporary obstacles during a disaster, separate from the lasting `Region.damage` |
+
+### What warmth takes
+Every month `ni-climate/src/heat.rs` reads the climate against that of the start of the game. The numbers are in `data/climate/heat.json`, each with its mark.
+
+- **Crops.** Three factors stand next to `crops`: `grain`, `rice` and `garden` (fruit, vegetables, cotton). Each follows the degrees of a month above the best temperature of the crop, weighed over the growing season, against the usual month of the start. The yield of an industry is `crops` times its factor; `crops` alone stays the answer to water, frost and floods.
+- **Work.** The hours lost come from the wet bulb globe temperature of the day (temperature and vapour, which follows the soil) for three kinds of effort: services, factories, open air. `EconX.sweat` holds the loss above the start; `week` divides the output of a worker by it.
+- **Lives.** The number of days with a mean above 32 °C that the warming of the world adds, times the yearly deaths of the region, times the rate for one day. The rate falls with income. Heat waves of a single summer stay disasters and are not counted twice, because only the trend is counted here.
+- **Land.** A region warms by its own trend of 1981-2025 up to the start; later at least by `least` times the warming of the world.
+
+`climate.forecast` returns `heat{days, hours, lost, dead, grain, rice, garden}`. The event `climate.hot_years` comes when the added deaths of a year pass `death.told` of the population, at most once in five years.
+
+Dearer food reaches the street through `ni-society/src/bread.rs`: the real price of the basic plate above the one people got used to within a year, times the part of income that goes for it (`Society.bread.bite`), adds to the anger from which `unrest` grows, more for the poor and nothing for farmers. The event `bread.dear` tells about it. Numbers: `data/society/bread.json`.
+
+An exporter bans the export of grain not only after its own drought. `ai::food_ban` weighs the scarcity in the price of grain (`EconX.lift`) by the part of income that goes for basic food: a poor exporter keeps its grain sooner, and lifts the ban when the price calms.
 
 ## Science and technology (`tech.*`)
 

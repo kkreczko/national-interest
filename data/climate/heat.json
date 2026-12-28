@@ -1,0 +1,74 @@
+{
+ "crops": [
+  [
+   14,
+   0.07
+  ],
+  [
+   22,
+   0.054
+  ],
+  [
+   18,
+   0.041
+  ]
+ ],
+ "least": 0.9,
+ "work": {
+  "line": [
+   41.8,
+   39.8,
+   38.8
+  ],
+  "spread": 3.0,
+  "vapour": [
+   0.35,
+   0.5,
+   0.85
+  ],
+  "inside": 0.1,
+  "noon": 4.0,
+  "deviation": 3.0,
+  "felt": [
+   0.567,
+   0.393,
+   3.94
+  ],
+  "pace": 0.5
+ },
+ "death": {
+  "line": 32,
+  "spread": 2.5,
+  "rate": 0.0074,
+  "poor": 2000,
+  "fall": 1.07,
+  "old": 0.6,
+  "told": 0.0002
+ },
+ "fear": {
+  "line": 0.03,
+  "weight": 6.0
+ },
+ "sources": {
+  "second_hand": {
+   "death.rate": "Burgess, Deschenes, Donaldson, Greenstone: one more day above 95 F raises the deaths of a year in India by 0.74%, read in search results",
+   "death.fall": "the same: 0.03% in the United States, joined to India by income",
+   "work.felt": "wet bulb globe temperature from air temperature and vapour pressure, the simple form of the Australian Bureau of Meteorology"
+  },
+  "fitted": {
+   "crops": "best monthly temperature and loss a degree above it: grain 6.0% and rice 3.2% a degree of the world, the rest 3.1%, Zhao et al. 2017 (PNAS), by a sum over the regions outside the game",
+   "work.line": "2.2% of the world's working hours lost at 0.6 degrees above 1991-2020 and about 5% in Southern Asia, ILO, Working on a warmer planet, 2019, by a sum over the regions outside the game",
+   "work.spread": "with work.line"
+  },
+  "estimate": {
+   "least": "slowest future warming of a region against the world: the slow warming of South Asia in 1981-2025 is taken for a passing shade of dust and soot",
+   "work": "",
+   "death.line": "mean temperature of a day counted as hot",
+   "death.spread": "",
+   "death.poor": "income in India in the years of the study",
+   "death.old": "",
+   "death.told": "deaths a year in the population from which the news speaks of it",
+   "fear": "dearer grain against the income of the country from which an exporter wants to keep its grain at home, and how much that weighs"
+  }
+ }
+}

@@ -118,7 +118,7 @@ fn gifts(w: &World, me: CountryId, v: f64, add: &mut Add) {
 }
 pub fn harvest(w: &World, st: &Stat, c: CountryId) -> f64 {
     let (mut a, mut b) = (0.0, 0.0);
-    for r in &w.country(c).regions { let x = farm(w, st, r.id).max(1e-12); a += x * w.climate.effects[r.id.i()].crops as f64; b += x; }
+    for r in &w.country(c).regions { let x = farm(w, st, r.id).max(1e-12); let e = w.climate.effects[r.id.i()]; a += x * (e.crops * e.grain) as f64; b += x; }
     a / b.max(1e-12)
 }
 fn food_ban(w: &World, d: &GameData, me: CountryId) -> Option<Candidate> {
@@ -129,7 +129,11 @@ fn food_ban(w: &World, d: &GameData, me: CountryId) -> Option<Candidate> {
     let sells = c.econ.exports.get(good.i()).copied().unwrap_or(0.0) > 0.0;
     let bill = |on: bool, v: &[(&str, f64)]| Candidate { action: "politics.bill".into(), params: json!({"title": d.text(&w.settings.lang, if on { "climate.law.ban" } else { "climate.law.free" }), "text": "", "ops": [LawOp::ExportBan { good: "cereals".into(), on }]}), key: if on { "option.climate.food_ban" } else { "option.climate.food_free" }.into(), args: args! {}, value: v.iter().map(|(k, x)| (k.to_string(), *x)).collect() };
     let hungry = w.climate.active().any(|g| g.country == me && g.kind == Drought && g.force > 0.3);
+    let t = &crate::heat::table(d).fear;
+    let rise = c.econ.x.lift.get(good.i()).copied().unwrap_or(0.0).exp() - 1.0;
+    let fear = rise * ni_society::bread::plate(d, c);
+    if !on && sells && fear > t.line && c.full() { return Some(bill(true, &[("survival", t.weight * fear), ("stability", t.weight * fear), ("growth", -0.05), ("prestige", -0.05)])); }
     if !on && sells && hungry && crop < 0.84 && c.full() { return Some(bill(true, &[("survival", 1.6 * (0.95 - crop)), ("stability", 1.8 * (0.95 - crop)), ("growth", -0.05), ("prestige", -0.05)])); }
-    if on && crop > 0.9 && c.measures.iter().any(|m| matches!(&m.op, LawOp::ExportBan { good, on: true } if good == "cereals")) && c.full() { return Some(bill(false, &[("growth", 0.25), ("prestige", 0.1)])); }
+    if on && crop > 0.9 && fear < 0.3 * t.line && c.measures.iter().any(|m| matches!(&m.op, LawOp::ExportBan { good, on: true } if good == "cereals")) && c.full() { return Some(bill(false, &[("growth", 0.25), ("prestige", 0.1)])); }
     None
 }

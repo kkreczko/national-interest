@@ -1,0 +1,7 @@
+{
+ "climate.effect.grain": "upał na polach zboża",
+ "climate.effect.rice": "upał na polach ryżu",
+ "climate.effect.garden": "upał nad owocami, warzywami i bawełną",
+ "event.climate.hot_years.title": "{country}: upały zabierają życie",
+ "event.climate.hot_years.body": "W ciągu ostatniego roku zmarło {dead} osób, które przeżyłyby w klimacie z początku gry. Upalnych dni było o {days} więcej. Najbardziej cierpią starsi i pracujący pod gołym niebem, a w biednych krajach mało kto może schłodzić dom."
+}

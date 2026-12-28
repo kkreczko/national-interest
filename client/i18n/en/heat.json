@@ -1,0 +1,10 @@
+{
+ "ui.heat.title": "Heat",
+ "ui.heat.days": "hot days a year, against the start",
+ "ui.heat.dead": "deaths from added heat a year",
+ "ui.heat.hours": "working hours lost to heat",
+ "ui.heat.lost": "of these, added since the start",
+ "ui.heat.grain": "grain yield from warmth",
+ "ui.heat.rice": "rice yield from warmth",
+ "ui.heat.garden": "fruit and vegetables from warmth"
+}
