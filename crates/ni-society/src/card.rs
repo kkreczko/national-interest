@@ -41,6 +41,12 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         }
         "population" => Card::of(people).fact("#concept.births", c.regions.iter().map(|r| r.pop.births_y).sum(), "people", "births").fact("#concept.deaths", c.regions.iter().map(|r| r.pop.deaths_y).sum(), "people", "deaths").fact("#concept.net_migration", c.society.migration, "people", "net_migration"),
         "life_men" | "life_women" => Card::of(folk::life_of(&c.society.folk, usize::from(ask.concept == "life_women"))).fact("#concept.life_expectancy", b.life, "number1", "life_expectancy"),
+        "town_share" => {
+            let t = &c.society.towns;
+            let card = Card::of(crate::towns::urban(c)).fact("#card.moved_to_towns", t.moved, "people", "").fact("#concept.slum_share", crate::towns::poor(c), "percent", "slum_share");
+            crate::towns::WHY.iter().map(|k| (k, t.why.get(*k).copied().unwrap_or(0.0))).filter(|x| x.1.abs() > 0.0005).fold(card, |a, (k, x)| a.fact(&format!("#town_why.{k}"), x, "signed", ""))
+        }
+        "slum_share" => Card::of(crate::towns::poor(c)).fact("#card.slum_people", crate::towns::slums(c) * people, "people", "").fact("#concept.town_share", crate::towns::urban(c), "percent", "town_share"),
         "births" => Card::of(c.regions.iter().map(|r| r.pop.births_y).sum()).fact("#concept.births_per_woman", c.society.folk.period, "number2", "births_per_woman"),
         "deaths" => Card::of(c.regions.iter().map(|r| r.pop.deaths_y).sum()).fact("#concept.life_expectancy", b.life, "number1", "life_expectancy").parts((0..9).map(|q| CardPart::new(format!("#cause_of_death.{}", CAUSES[q]), b.dead[q]).topic(format!("death_cause.{}", CAUSES[q])).unit("people"))),
         "school_age" => Card::of(c.society.folk.aged(6, 19, c.society.folk.passed(w.date)).iter().sum()),

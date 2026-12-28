@@ -33,5 +33,17 @@
  "ui.people.why.mood": "nastroje",
  "ui.people.why.war": "wojna i ucieczka",
  "ui.people.why.laws": "ustawy i programy",
- "ui.people.why.hunger": "głód"
+ "ui.people.why.hunger": "głód",
+ "ui.people.towns": "Miasto i wieś",
+ "ui.people.towns.share": "mieszka w miastach",
+ "ui.people.towns.slums": "z nich w slumsach",
+ "ui.people.towns.moved": "W ostatnim roku {n} osób przeniosło się ze wsi do miast.",
+ "ui.people.towns.left": "W ostatnim roku {n} osób przeniosło się z miast na wieś.",
+ "ui.people.towns.why.usual": "zwykły bieg rzeczy",
+ "ui.people.towns.why.own": "własne tempo kraju",
+ "ui.people.towns.why.wage": "lepsze zarobki w miastach",
+ "ui.people.towns.why.jobs": "praca w miastach",
+ "ui.people.towns.why.hunger": "głód na wsi",
+ "ui.people.towns.why.ruins": "zniszczone miasta",
+ "ui.people.towns.why.homes": "ceny mieszkań"
 }

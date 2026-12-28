@@ -239,12 +239,13 @@ fn spread(w: &mut World, ctx: &Ctx, p: &P, g: &mut Plague, roads: &[Vec<f32>], n
     let guarded = w.borders.active();
     let bars: Vec<f64> = w.countries.iter().map(|c| c.society.response.borders).collect();
     let mut news = vec![0.0; nr];
+    let homes = ni_core::model::towns::town_rules(ctx.data);
     let mut rng = ctx.rng("plague.travel", g.id as u64);
     let beta: Vec<f64> = w.countries.iter().flat_map(|c| c.regions.iter().map(move |r| (c, r))).map(|(c, r)| {
         let i = r.id.i();
         let tilt = (r.lat / 40.0).clamp(-1.0, 1.0);
         let season = 1.0 + g.season * tilt * ((month - 0.5) / 12.0 * std::f64::consts::TAU).cos();
-        let crowd = (1.0 + 0.06 * (pops[i] * 1000.0 / r.area.max(50.0) / 100.0).max(0.02).ln()).clamp(0.8, 1.25);
+        let crowd = (1.0 + 0.06 * (pops[i] * 1000.0 / r.area.max(50.0) / 100.0).max(0.02).ln()).clamp(0.8, 1.25) * crate::towns::contacts(r, homes);
         (i, g.r0 / g.sick * season * crowd * contact(c, p, g, before[i] / pops[i].max(1e-9)))
     }).fold(vec![0.0; nr], |mut v, (i, x)| { v[i] = x; v });
     let (wake, heal) = (1.0 - (-DAYS / g.latent).exp(), 1.0 - (-DAYS / g.sick).exp());

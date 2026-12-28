@@ -7605,5 +7605,31 @@
    "policy:public_wages",
    "action:society.health_care"
   ]
+ },
+ "town_share": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": 0,
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "+slum_share"
+  ],
+  "levers": [
+   "policy:spend_housing"
+  ]
+ },
+ "slum_share": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "-life_expectancy"
+  ],
+  "levers": [
+   "policy:spend_housing"
+  ]
  }
 }

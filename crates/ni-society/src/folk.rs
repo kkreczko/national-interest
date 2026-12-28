@@ -202,6 +202,7 @@ pub fn overview(w: &World, ctx: &Ctx, c: &Country) -> Value {
         "causes": CAUSES.iter().zip(body.dead).map(|(k, n)| json!({"cause": k, "dead": n})).collect::<Vec<_>>(), "came": f.came, "left": f.left,
         "from": from.iter().take(8).map(|k| row(k.from, k)).collect::<Vec<_>>(), "to": to.iter().take(8).map(|(id, k)| row(*id, k)).collect::<Vec<_>>(), "abroad": to.iter().map(|x| x.1.people).sum::<f64>(), "forecast": forecast(c, r, 50),
         "graduates": {"technical": c.society.graduates[0], "medical": c.society.graduates[1], "other": c.society.graduates[2], "vocational": c.society.graduates[3]}, "health": c.society.health, "education": c.society.education,
-        "regions": c.regions.iter().map(|r| json!({"id": r.id, "population": r.pop.total(), "health": r.pop.health})).collect::<Vec<_>>()})
+        "towns": crate::towns::overview(c),
+        "regions": c.regions.iter().map(|r| json!({"id": r.id, "population": r.pop.total(), "health": r.pop.health, "urban": r.pop.urban(), "slums": r.pop.slum})).collect::<Vec<_>>()})
 }
 pub(crate) fn life_of(f: &Folk, s: usize) -> f64 { if f.now[s].len() == LIFE_AGES { life_table(&std::array::from_fn(|a| f.now[s][a])) } else { 0.0 } }

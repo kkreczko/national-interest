@@ -23,6 +23,7 @@ pub mod refuge;
 mod opinion;
 mod stat;
 mod territory;
+mod towns;
 mod unrest;
 
 use ni_core::{prelude::*, rayon::prelude::*};
@@ -64,7 +65,8 @@ impl System for SocietySystem {
             });
             opinion::init(c, base, stance(ctx.data, &c.policies));
             demography::init(c, ctx.data, &p, w.date);
-            demography::anchor(c, &p, prison_rules(ctx.data), folk_rules(ctx.data));
+            towns::keep(c, ctx.data, &p, w.date);
+            demography::anchor(c, ctx.data, &p, prison_rules(ctx.data), folk_rules(ctx.data));
             let press = p.get(c, "press_freedom");
             let lift = homefront::lift(c, &fights[c.id.i()], press, home);
             opinion::month(c, ctx, &p, &[], &calm, c.regions.iter().any(|r| r.damage > 0.2), lift);
