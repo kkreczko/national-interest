@@ -31,11 +31,6 @@ def linear(a):
     return np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4).astype(np.float32)
 
 
-def ease(x, a, b):
-    t = np.clip((x - a) / (b - a), 0, 1)
-    return t * t * (3 - 2 * t)
-
-
 def within(a, mask, s):
     m = blur(mask, s)
     if a.ndim == 3:
