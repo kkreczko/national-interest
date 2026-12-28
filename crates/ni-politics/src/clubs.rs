@@ -13,7 +13,7 @@ pub fn votes(c: &Country) -> bool { c.full() && c.politics.regime.democratic() &
 fn free(c: &Country, b: &Bill, i: u8) -> bool {
     let p = &c.politics;
     let lead = government::lead(p) == Some(i);
-    p.parties.get(i as usize).is_some_and(|q| q.seats > 0 && !q.banned) && !(lead && (c.played() || b.government >= 1.0)) && b.proposer != EntityRef::Party(c.id, i) && b.support.iter().all(|d| d.0 != i)
+    p.parties.get(i as usize).is_some_and(|q| q.seats > 0 && !q.banned) && !(c.human() && p.tenure.bench == Some(i)) && !(lead && (c.played() || b.government >= 1.0)) && b.proposer != EntityRef::Party(c.id, i) && b.support.iter().all(|d| d.0 != i)
 }
 fn pending(b: &Bill, now: Date, on: Date) -> bool { b.stage == BillStage::Debate && b.path.step == Step::Lower && b.vote_on.max(now) == on }
 
