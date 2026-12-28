@@ -199,12 +199,6 @@ func wear(name: String) -> void:
 		x[0].get_ref().texture = art(x[1])
 	dressed.emit()
 
-func calm(c: Color) -> Color:
-	if not land.has("calm"):
-		return c
-	var gold := smoothstep(0.11, 0.18, c.ok_hsl_h) * (1.0 - smoothstep(0.30, 0.37, c.ok_hsl_h)) * c.ok_hsl_s
-	return Color.from_ok_hsl(c.ok_hsl_h - 0.055 * gold, c.ok_hsl_s * land.calm[0], lerpf(lerpf(land.calm[1], land.calm[2], c.ok_hsl_l), land.calm[3], gold))
-
 func contrast(a: Color, b: Color) -> float:
 	var x := a.srgb_to_linear().get_luminance() + 0.05
 	var y := b.srgb_to_linear().get_luminance() + 0.05
