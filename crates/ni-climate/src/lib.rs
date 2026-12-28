@@ -98,6 +98,7 @@ fn alarms(w: &mut World, date: Date) {
 impl System for ClimateSystem {
     fn id(&self) -> &'static str { "climate" }
     fn init(&self, w: &mut World, ctx: &Ctx) { setup(w, ctx); }
+    fn opening(&self, w: &mut World, ctx: &Ctx) { if !w.climate.calm { weather::emissions(w, ctx.data); } }
     fn month(&self, w: &mut World, ctx: &Ctx) {
         if w.climate.calm { return; }
         let st = stat(ctx.data);

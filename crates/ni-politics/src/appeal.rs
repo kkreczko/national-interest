@@ -101,6 +101,7 @@ pub fn unmet(w: &World, ctx: &Ctx, c: CountryId) -> Unmet {
     Unmet { level, barrier, parts, views, groups, region, issue: bare, anger: (sums[2] + sums[3]) / size }
 }
 
+pub fn platform(q: &Party) -> BTreeMap<String, f64> { ISSUES.iter().map(|x| (x.0.to_string(), natural(q, x.0))).collect() }
 pub fn live(w: &mut World, ctx: &Ctx, c: CountryId, u: &Unmet) {
     let date = w.date;
     let limits = w.country(c).policy(ctx.data.policy("party_funding_limits"));
@@ -127,7 +128,7 @@ pub fn live(w: &mut World, ctx: &Ctx, c: CountryId, u: &Unmet) {
         q.taint *= 0.94;
         if q.taint < 0.01 { q.taint = 0.0; }
         if !q.live() { continue; }
-        if q.issues.is_empty() { q.issues = ISSUES.iter().map(|x| (x.0.to_string(), natural(q, x.0))).collect(); }
+        if q.issues.is_empty() { q.issues = platform(q); }
         for x in ISSUES { let n = natural(q, x.0); let v = q.issues.entry(x.0.to_string()).or_insert(n); *v += (n - *v) * 0.02; }
         if Some(i as u8) == lead { for (k, x, d) in &changes { let v = q.issues.entry(k.clone()).or_insert(0.2); *v = (*v - 0.012 * x - 0.4 * d).clamp(0.0, 1.0); } }
         q.buzz *= 0.93;

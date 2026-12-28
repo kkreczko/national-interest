@@ -629,7 +629,7 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, c: CountryId, lang: &str) -> 
     let (need, minority) = needed(ctx.data, co, all);
     json!({
         "free": p.regime.democratic(), "needed": need, "seats": all, "minority": minority, "sees": sees, "open_cost": 6,
-        "panels": p.powers.panels.iter().map(|x| json!({"field": x.field, "name": t(&format!("panel.{}", x.field)), "chair": x.chair.map(person), "members": x.members.iter().map(|m| person(*m)).collect::<Vec<_>>(), "seats": seats(&x.seats), "amended": x.amended, "delayed": x.delayed, "buried": x.buried})).collect::<Vec<_>>(),
+        "panels": w.late().country(c).politics.powers.panels.iter().map(|x| json!({"field": x.field, "name": t(&format!("panel.{}", x.field)), "chair": x.chair.map(person), "members": x.members.iter().map(|m| person(*m)).collect::<Vec<_>>(), "seats": seats(&x.seats), "amended": x.amended, "delayed": x.delayed, "buried": x.buried})).collect::<Vec<_>>(),
         "inquiries": p.powers.commissions.iter().rev().filter(|q| q.forum == Forum::Parliament || sees).map(|q| {
             let called = q.open() && q.hearings.iter().any(|h| h.reply == Reply::Called);
             json!({

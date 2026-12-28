@@ -200,6 +200,13 @@ pub fn capacity(co: &Country) -> (f64, Vec<(String, f64)>) {
     ];
     (parts.iter().map(|x| x.1).sum::<f64>().clamp(0.05, 1.0), parts.into_iter().map(|(k, x)| (k.to_string(), x)).collect())
 }
+pub fn measure(co: &mut Country, date: Date) {
+    co.politics.delivery.digital = digital(co, date);
+    let (v, parts) = capacity(co);
+    let d = &mut co.politics.delivery;
+    if d.capacity <= 0.0 { d.capacity = v; }
+    d.parts = parts;
+}
 fn dread(w: &World, data: &GameData, c: CountryId, boss: Option<PersonId>) -> f64 {
     let co = w.country(c);
     let shut = 1.0 - co.policy(data.policy("press_freedom"));

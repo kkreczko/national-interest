@@ -27,23 +27,29 @@ pub fn fit(w: &mut World) { let n = w.countries.len(); w.interest.lands.resize_w
 pub fn leader(w: &World, c: CountryId) -> Option<PersonId> { crate::vitals::chief(w, c).filter(|p| w.person(*p).status != LifeStatus::Dead) }
 pub fn played(w: &World, c: CountryId) -> bool { matches!(w.country(c).controller, Controller::Player { .. }) }
 
+fn begin(w: &mut World, ctx: &Ctx) {
+    purse::seed(w, ctx, true);
+    w.interest.ready = true;
+    for c in w.country_ids() {
+        let (fx, now, unit) = (w.country(c).econ.m.fx, w.date, crate::make::income_unit(w, c));
+        let l = leader(w, c);
+        let rot = lawless(w, ctx.data, c);
+        let share = l.map_or(0.0, |p| offers::habit(w, p, rot));
+        let x = &mut w.interest.lands[c.i()];
+        *x = LandInterest { leader: l.unwrap_or_default(), since: now, fx, unit, last_offer: now.plus(-1), kickback: share, ..Default::default() };
+    }
+    for c in w.country_ids() { if played(w, c) { w.interest.lands[c.i()].kickback = 0.0; } }
+    risk::whisper(w, ctx);
+}
+pub fn opening(w: &mut World, ctx: &Ctx) {
+    if w.interest.off { return; }
+    fit(w);
+    if !w.interest.ready { begin(w, ctx); }
+}
 pub fn month(w: &mut World, ctx: &Ctx) {
     if w.interest.off { return; }
     fit(w);
-    if !w.interest.ready {
-        purse::seed(w, ctx, true);
-        w.interest.ready = true;
-        for c in w.country_ids() {
-            let (fx, now, unit) = (w.country(c).econ.m.fx, w.date, crate::make::income_unit(w, c));
-            let l = leader(w, c);
-            let rot = lawless(w, ctx.data, c);
-            let share = l.map_or(0.0, |p| offers::habit(w, p, rot));
-            let x = &mut w.interest.lands[c.i()];
-            *x = LandInterest { leader: l.unwrap_or_default(), since: now, fx, unit, last_offer: now.plus(-1), kickback: share, ..Default::default() };
-        }
-        for c in w.country_ids() { if played(w, c) { w.interest.lands[c.i()].kickback = 0.0; } }
-        risk::whisper(w, ctx);
-    }
+    if !w.interest.ready { begin(w, ctx); }
     purse::month(w, ctx);
     risk::changes(w, ctx);
     let hold: Vec<CountryId> = w.country_ids().filter(|c| w.country(*c).full()).collect();

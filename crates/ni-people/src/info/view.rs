@@ -21,6 +21,7 @@ fn claim(w: &World, d: &GameData, lang: &str, n: &Narrative) -> String {
 }
 
 pub fn narratives(w: &World, ctx: &Ctx, v: Viewer, c: CountryId, lang: &str) -> Value {
+    let w = w.late();
     let d = ctx.data;
     let b = book(d);
     let own = v.sees(c);

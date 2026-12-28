@@ -27,6 +27,7 @@ fn born(c: &Country, item: &str) -> Option<usize> { let year: i32 = item.parse()
 
 pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
     let c = w.country(ask.country);
+    let late = &w.late().country(ask.country).society;
     let (s, m, q) = (&c.society, &c.econ.m, &c.society.response);
     let policy = |k: &str| c.policy(ctx.data.policy(k));
     let share = |card: Card, k: &str| card.fact(&format!("#policy.{k}"), policy(k), "percent0", &format!("policy.{k}"));
@@ -49,7 +50,7 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
             let a = ["econ", "social", "auth", "foreign"].iter().position(|x| *x == ask.item)?;
             Card::default().fact("#card.view_people", opinion::average(c, |g| g.views[a]), "signed", "").fact("#card.view_state", crate::stance(ctx.data, &c.policies)[a], "signed", "")
         }
-        "graduates" => { let i = ["technical", "medical", "other", "vocational"].iter().position(|x| *x == ask.item)?; share(share(Card::of(s.graduates[i]).fact("#concept.education", s.education, "percent0", "education"), "engineering_focus"), "vocational_focus") }
+        "graduates" => { let i = ["technical", "medical", "other", "vocational"].iter().position(|x| *x == ask.item)?; share(share(Card::of(late.graduates[i]).fact("#concept.education", s.education, "percent0", "education"), "engineering_focus"), "vocational_focus") }
         "displaced" => Card::of(s.refuge.displaced).fact("#card.share_people", s.refuge.displaced / people, "percent", ""),
         "refugees_abroad" => Card::of(s.refuge.abroad()).fact("#card.left_twelve", s.refuge.left_y, "people", "").fact("#card.came_home", s.refuge.back_y, "people", ""),
         "refugees_to" | "refugees_from" => {
@@ -82,18 +83,18 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         "restriction_fatigue" => Card::of(q.fatigue).fact("#epidemic_rule.lockdown", q.lockdown, "percent0", "epidemic_rule.lockdown").fact("#epidemic_rule.masks", q.masks, "percent0", "epidemic_rule.masks"),
         "vaccine_doubt" => Card::of(q.doubt).fact("#concept.trust", s.trust, "percent0", "trust").fact("#epidemic_rule.mandate", q.mandate, "percent0", "epidemic_rule.mandate").fact("#concept.restriction_fatigue", q.fatigue, "percent0", "restriction_fatigue"),
         "epidemic_cost" => Card::of(q.cost).fact("#card.share_gdp", q.cost * 12.0 / m.gdp.max(1e-9), "rate", ""),
-        "addiction" => share(Card::of(s.ills.addiction).fact("#concept.overdoses", s.ills.overdoses, "people", "overdoses").fact("#card.long_jobless", s.ills.body.long, "percent", ""), "drug_policy"),
-        "overdoses" => Card::of(s.ills.overdoses).fact("#concept.addiction", s.ills.addiction, "percent0", "addiction"),
-        "antibiotic_resistance" => Card::of(s.ills.resistance).fact("#card.at_start", s.ills.resistance0, "percent0", "").fact("#param.society.health_care.antibiotics", s.ills.body.tools[5], "percent0", "health_tool.antibiotics"),
+        "addiction" => share(Card::of(late.ills.addiction).fact("#concept.overdoses", late.ills.overdoses, "people", "overdoses").fact("#card.long_jobless", s.ills.body.long, "percent", ""), "drug_policy"),
+        "overdoses" => Card::of(late.ills.overdoses).fact("#concept.addiction", late.ills.addiction, "percent0", "addiction"),
+        "antibiotic_resistance" => Card::of(late.ills.resistance).fact("#card.at_start", late.ills.resistance0, "percent0", "").fact("#param.society.health_care.antibiotics", s.ills.body.tools[5], "percent0", "health_tool.antibiotics"),
         "elder_care" => Card::of(s.ills.elder.clamp(0.0, 1.0)).fact("#card.old_per_worker", crate::ills::age(c), "percent", "").fact("#card.nurses", s.graduates[1], "percent", "graduates/medical"),
         "group_burden" => { let k = group()?; let b = &s.ills.body; Card::of(b.load.get(k)?.iter().sum::<f64>() * 1000.0).fact("#concept.mental_illness", b.mind[k], "percent", "mental_illness").fact("#concept.hunger", b.hungry[k], "percent", "hunger") }
         "disease_cases" => Card::of(known(|x| x.cases)?).fact("#card.at_start", known(|x| x.usual)?, "people", ""),
         "disease_deaths" => Card::of(known(|x| x.dead)?),
         "disease_cover" => Card::of(known(|x| x.cover)?).fact("#param.society.health_care.vaccination", s.ills.body.tools[1], "percent0", "health_tool.vaccination"),
         "accord_doses" => Card::of(crate::pact::doses(w)).fact("#card.pact_members", w.plagues.accord.members.len() as f64, "number", "health_accord"),
-        "generation" => { let g = &s.generations.list[born(c, ask.item)?]; let year = w.date.year(); Card::of(g.size).told("#card.age", format!("{}–{}", year - g.born - cohorts::SPAN + 1, year - g.born), "").fact("#card.share_people", g.size / people, "percent", "").fact("#concept.generation_trust", g.trust, "signed", &format!("generation_trust/{}", g.born)).fact("#concept.generation_protest", g.protest, "signed", &format!("generation_protest/{}", g.born)) }
-        "generation_trust" => Card::of(s.generations.list[born(c, ask.item)?].trust).fact("#concept.trust", s.trust, "percent0", "trust"),
-        "generation_protest" => Card::of(s.generations.list[born(c, ask.item)?].protest).fact("#concept.unrest", c.regions.iter().map(|r| r.unrest * r.pop.total()).sum::<f64>() / people, "percent0", "unrest"),
+        "generation" => { let g = &late.generations.list[born(c, ask.item)?]; let year = w.date.year(); Card::of(g.size).told("#card.age", format!("{}–{}", year - g.born - cohorts::SPAN + 1, year - g.born), "").fact("#card.share_people", g.size / people, "percent", "").fact("#concept.generation_trust", g.trust, "signed", &format!("generation_trust/{}", g.born)).fact("#concept.generation_protest", g.protest, "signed", &format!("generation_protest/{}", g.born)) }
+        "generation_trust" => Card::of(late.generations.list[born(c, ask.item)?].trust).fact("#concept.trust", s.trust, "percent0", "trust"),
+        "generation_protest" => Card::of(late.generations.list[born(c, ask.item)?].protest).fact("#concept.unrest", c.regions.iter().map(|r| r.unrest * r.pop.total()).sum::<f64>() / people, "percent0", "unrest"),
         _ => return None,
     })
 }

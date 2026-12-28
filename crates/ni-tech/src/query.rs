@@ -65,7 +65,7 @@ impl Q<'_> {
         let ways = drive::Ways::build(w, self.d);
         let all = drive::table(w);
         let fields: Vec<Value> = TECH_FIELDS.iter().enumerate().map(|(f, k)| {
-            let p = t.pace.get(*k).copied().unwrap_or([0.0; 3]);
+            let p = w.late().country(c).tech.pace.get(*k).copied().unwrap_or([0.0; 3]);
             let front = w.progress.frontier.get(*k).copied().unwrap_or(0.0);
             let source = if own { ways.source(w, &all, c, f).1 } else { None };
             json!({

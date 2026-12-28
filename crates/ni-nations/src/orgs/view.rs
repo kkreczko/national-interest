@@ -31,7 +31,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, me: Option<CountryId>) -> Value {
     let bodies: Vec<Value> = BODIES.iter().map(|b| {
         let x = &o.bodies.get(*b).cloned().unwrap_or_default();
         json!({"id": b, "name": text(&format!("org.{b}")), "about": text(&format!("org.{b}.about")), "members": x.standing.iter().filter(|s| **s == Standing::Member).count(), "suspended": w.country_ids().filter(|c| o.standing(b, *c) == Standing::Suspended).collect::<Vec<_>>(),
-            "mine": me.map(|m| o.standing(b, m).id()), "head": person(w, x.head).map(|p| json!({"id": EntityRef::Person(p.id), "name": p.called(lang), "country": p.country}))})
+            "mine": me.map(|m| o.standing(b, m).id()), "head": person(w, w.late().orgs.bodies.get(*b).and_then(|x| x.head)).map(|p| json!({"id": EntityRef::Person(p.id), "name": p.called(lang), "country": p.country}))})
     }).collect();
     let evader = |e: &Evader| e.known.is_some() || v.sees(e.country) || know(e.country) > 0.6;
     let mut cold: Vec<(CountryId, f64)> = w.country_ids().map(|c| (c, o.isolated(c))).filter(|x| x.1 > 0.15).collect();

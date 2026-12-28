@@ -71,6 +71,13 @@ impl System for MilitarySystem {
         ni_economy::arms::running(&ni_economy::stat::Stat::new(ctx.data), ctx.data, w);
         need::month(w, ctx.data, &book(ctx.data));
     }
+    fn opening(&self, w: &mut World, ctx: &Ctx) {
+        let b = book(ctx.data);
+        let busy: Vec<bool> = w.slots().map(|c| fights(w, c).next().is_some()).collect();
+        let (year, date) = (w.date.year(), w.date);
+        w.countries.par_iter_mut().zip(busy).for_each(|(c, fighting)| { let a = upkeep::Around { fighting, year, date }; upkeep::country(c, ctx.data, &b, &a); arsenal::month(c, ctx.data, &b, &a); });
+        nuclear::ladders(w, ctx, &b);
+    }
     fn week(&self, w: &mut World, ctx: &Ctx) { battle::week(w, &book(ctx.data)); }
     fn month(&self, w: &mut World, ctx: &Ctx) {
         if w.countries.iter().any(|c| !c.forces.ready) { setup(w, ctx); }

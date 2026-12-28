@@ -196,13 +196,14 @@ pub fn overview(w: &World, ctx: &Ctx, c: &Country) -> Value {
     let mut to: Vec<(CountryId, &Kin)> = w.countries.iter().filter(|x| x.id != c.id).flat_map(|x| x.society.folk.kin.iter().filter(|k| k.from == c.id && k.people > 0.0).map(move |k| (x.id, k))).collect();
     to.sort_by(|a, b| b.1.people.total_cmp(&a.1.people));
     let row = |id: CountryId, k: &Kin| json!({"country": EntityRef::Country(id), "people": k.people, "came": k.came, "back": k.back});
+    let new = &w.late().country(c.id).society;
     json!({"total": c.population(), "ages": ages, "births": sum(|r| r.pop.births_y), "deaths": sum(|r| r.pop.deaths_y), "migration": c.society.migration, "foreign_born": c.society.foreign_born,
-        "pyramid": f.bands(passed), "fertility": f.period, "wished": f.children, "why_births": f.why, "mothers_age": if f.ready() { age(f) } else { 0.0 }, "mothers_schooled": if f.ready() { mothers(f, r) } else { 0.0 }, "planned": f.planned, "under5": under5(f),
+        "pyramid": f.bands(passed), "fertility": f.period, "wished": f.children, "why_births": new.folk.why, "mothers_age": if f.ready() { age(f) } else { 0.0 }, "mothers_schooled": if f.ready() { mothers(f, r) } else { 0.0 }, "planned": f.planned, "under5": under5(f),
         "life": body.life, "life_men": life_of(f, 0), "life_women": life_of(f, 1), "median": f.median(passed), "burden_old": both(65, 200) / both(15, 65).max(1e-9), "burden_young": both(0, 15) / both(15, 65).max(1e-9), "school_age": both(6, 19), "army_age": of(18, 27)[0],
-        "causes": CAUSES.iter().zip(body.dead).map(|(k, n)| json!({"cause": k, "dead": n})).collect::<Vec<_>>(), "came": f.came, "left": f.left,
+        "causes": CAUSES.iter().zip(body.dead).map(|(k, n)| json!({"cause": k, "dead": n})).collect::<Vec<_>>(), "came": new.folk.came, "left": new.folk.left,
         "from": from.iter().take(8).map(|k| row(k.from, k)).collect::<Vec<_>>(), "to": to.iter().take(8).map(|(id, k)| row(*id, k)).collect::<Vec<_>>(), "abroad": to.iter().map(|x| x.1.people).sum::<f64>(), "forecast": forecast(c, r, 50),
-        "graduates": {"technical": c.society.graduates[0], "medical": c.society.graduates[1], "other": c.society.graduates[2], "vocational": c.society.graduates[3]}, "health": c.society.health, "education": c.society.education,
-        "towns": crate::towns::overview(c),
+        "graduates": {"technical": new.graduates[0], "medical": new.graduates[1], "other": new.graduates[2], "vocational": new.graduates[3]}, "health": c.society.health, "education": c.society.education,
+        "towns": crate::towns::overview(w.late().country(c.id)),
         "regions": c.regions.iter().map(|r| json!({"id": r.id, "population": r.pop.total(), "health": r.pop.health, "urban": r.pop.urban(), "slums": r.pop.slum})).collect::<Vec<_>>()})
 }
 pub(crate) fn life_of(f: &Folk, s: usize) -> f64 { if f.now[s].len() == LIFE_AGES { life_table(&std::array::from_fn(|a| f.now[s][a])) } else { 0.0 } }

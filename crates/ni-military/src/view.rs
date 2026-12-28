@@ -131,6 +131,7 @@ pub fn query(w: &World, ctx: &Ctx, b: &Book, v: Viewer, method: &str, p: &Value)
         "overview" => {
             let Some(c) = me else { return Some(Err("choose a country".into())) };
             let co = w.country(c);
+            let new = &w.late().country(c).forces;
             let f = &co.forces;
             let own = v.sees(c);
             let mut arms: BTreeMap<&str, (f64, f64)> = BTreeMap::new();
@@ -140,13 +141,13 @@ pub fn query(w: &World, ctx: &Ctx, b: &Book, v: Viewer, method: &str, p: &Value)
             let need: Gear = std::array::from_fn(|i| f.units.iter().map(|u| u.need[i]).sum::<f64>());
             let z = blur(w, v, c, 40);
             let mut o = json!({"country": c, "estimated": !own, "certainty": r(known(w, v, c), 2), "units": (f.units.len() as f64 * z).round(), "personnel": round_to(co.military.personnel * z, known(w, v, c)), "mobilization": co.military.mobilization, "arms": list,
-                "gear": GEAR.iter().enumerate().map(|(i, k)| { let y = blur(w, v, c, 50 + i as u64); json!({"id": k, "text": ctx.data.text(lang, &format!("gear.{k}")), "have": (sum[i] * y).round(), "need": if own { json!(need[i].round()) } else { Value::Null }, "stock": if own { json!(f.stock[i].round()) } else { Value::Null }, "shop": if own { json!(f.shop[i].round()) } else { Value::Null }, "monthly": if own { json!(r(f.delivered[i], 1)) } else { Value::Null }, "generation": if own { json!((f.units.iter().map(|u| u.year[i] * u.gear[i]).sum::<f64>() / sum[i].max(1e-9)).round()) } else { Value::Null }}) }).collect::<Vec<_>>()});
+                "gear": GEAR.iter().enumerate().map(|(i, k)| { let y = blur(w, v, c, 50 + i as u64); json!({"id": k, "text": ctx.data.text(lang, &format!("gear.{k}")), "have": (sum[i] * y).round(), "need": if own { json!(need[i].round()) } else { Value::Null }, "stock": if own { json!(f.stock[i].round()) } else { Value::Null }, "shop": if own { json!(f.shop[i].round()) } else { Value::Null }, "monthly": if own { json!(r(new.delivered[i], 1)) } else { Value::Null }, "generation": if own { json!((f.units.iter().map(|u| u.year[i] * u.gear[i]).sum::<f64>() / sum[i].max(1e-9)).round()) } else { Value::Null }}) }).collect::<Vec<_>>()});
             if own {
                 let m = &co.military;
                 let size = f.units.iter().map(|u| u.full).sum::<f64>() / 4000.0;
                 let used = if fights(w, c).next().is_some() { f.units.iter().filter(|u| u.duty == Duty::Front).map(|u| 0.45 * u.men / 4000.0 * 0.5).sum::<f64>() } else { 0.0 };
-                o["detail"] = json!({"strength": r(m.strength(), 1), "training": r(m.training, 2), "morale": r(m.morale, 2), "readiness": r(m.readiness, 2), "supplies": r(m.supplies, 2), "other": f.other.round(), "pool": f.pool.round(), "school": f.school.iter().map(|x| x.round()).collect::<Vec<_>>(), "reservists": f.reservists.round(), "wounded": f.wounded.round(), "called": f.called.round(), "dead": f.dead.round(),
-                    "ammo": r(f.ammo / size.max(0.1), 2), "ammo_made": r(f.ammo_made / size.max(0.1), 3), "ammo_used": r(used / size.max(0.1), 3), "fuel": r(f.fuel, 2), "extra_cost": r(f.extra_cost, 1), "budget_musd": r(upkeep::budget(co, ctx.data), 0), "need": crate::need::shown(co, ctx.data, lang), "staff": !f.staff_off, "projection": r(m.projection, 2),
+                o["detail"] = json!({"strength": r(m.strength(), 1), "training": r(m.training, 2), "morale": r(m.morale, 2), "readiness": r(m.readiness, 2), "supplies": r(m.supplies, 2), "other": f.other.round(), "pool": f.pool.round(), "school": f.school.iter().map(|x| x.round()).collect::<Vec<_>>(), "reservists": f.reservists.round(), "wounded": f.wounded.round(), "called": new.called.round(), "dead": f.dead.round(),
+                    "ammo": r(f.ammo / size.max(0.1), 2), "ammo_made": r(new.ammo_made / size.max(0.1), 3), "ammo_used": r(used / size.max(0.1), 3), "fuel": r(f.fuel, 2), "extra_cost": r(f.extra_cost, 1), "budget_musd": r(upkeep::budget(co, ctx.data), 0), "need": crate::need::shown(co, ctx.data, lang), "staff": !f.staff_off, "projection": r(m.projection, 2),
                     "reserve": f.units.iter().filter(|u| u.duty == Duty::Reserve).count(), "front": f.units.iter().filter(|u| u.duty == Duty::Front).count(), "moving": f.units.iter().filter(|u| u.duty == Duty::Moving).count(), "garrison": f.units.iter().filter(|u| u.duty == Duty::Garrison).count(), "forming": f.units.iter().filter(|u| u.duty == Duty::Forming).count()});
             }
             o["puppets"] = json!(w.warfare.puppets.iter().filter(|p| p.master == c || p.country == c).map(|p| json!({"country": p.country, "master": p.master, "since": p.since})).collect::<Vec<_>>());
