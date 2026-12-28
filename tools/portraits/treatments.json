@@ -1,0 +1,37 @@
+{
+	"samples": ["euro_m35_2", "euro_f06_0", "euro_mil03_1", "mena_trad01_1", "mena_scarf03_1", "africa_m22_2", "africa_f01_0", "sasia_cle03_1", "easia_f01_2", "easia_m07_0", "seasia_f00_1", "latin_m19_1"],
+	"moods": {"calm": 4, "warm": 3, "firm": 2, "open": 2, "worn": 1},
+	"face": {"power": 1.0, "limit": 0.75, "woman": 0.5, "parts": {"head": 0.7, "eyebrows": 0.4}, "weight": 0.8, "mood": 1.0},
+	"pose": {"return": [0.45, 0.80], "nod": [-3.0, 4.0], "roll": [-4.5, 4.5], "gaze": 24.0},
+	"brows": {"men": ["eyebrow001", "eyebrow012", "eyebrow008", "eyebrow004"], "women": ["eyebrow010", "eyebrow005", "eyebrow011", "eyebrow003"]},
+	"skins": {"old_caucasian": [0.495, 0.70, 0.98], "middleage_caucasian": [0.495, 0.84, 1.0], "old_asian": [0.5, 0.78, 1.0], "middleage_asian": [0.5, 0.88, 1.0], "middleage_african": [0.505, 0.80, 1.25], "old_african": [0.505, 0.78, 1.25]},
+	"iris": {"brown": [0.55, 0.6, 0.9], "brownlight": [0.49, 0.6, 0.5], "blue": [0.5, 0.45, 0.75], "grey": [0.5, 0.5, 0.7], "green": [0.5, 0.45, 0.6], "bluegreen": [0.5, 0.4, 0.55]},
+	"camera": {"lens": 100, "height": 25.5, "distance": 13.8, "drop": 1.42, "rise": 0.05, "hats": {"cap": 0.20, "turban": 0.20, "ghutra": 0.08, "kufi": 0.08}},
+	"hair": {"black": "26272c", "dark": "3b2d27", "brown": "5e4433", "light": "98744f", "blond": "cda766", "red": "a1532f", "grey": "9c9ea2", "white": "dcdddf"},
+	"eyes": {"brown": "4a3022", "brownlight": "7a5838", "blue": "4f7ea6", "grey": "6d7b86", "green": "5f7f58", "bluegreen": "4d8488"},
+	"render": {"ground": ["8f9499", "b4b8bc"], "exposure": 1.12, "contrast": 0.12, "sharpen": 0.35},
+	"drawing": {"ink": "1d2026", "ground": "c9cdd1", "line": 4.0, "outline": 6.0, "shade": [0.72, 0.72, 0.77], "skin": [0.80, 0.70, 0.70], "skin_gamma": 0.86},
+	"sign": {
+		"dark": 0.22, "light": 0.90, "line": 6.0, "ring": 0, "span": 0.97, "above": 0.09, "share": 0.33, "shadow": 0.82, "other": "5b6470",
+		"ramp": [0.0, 0.45, 0.72, 1.0],
+		"skin": [[0.2, 0.35, 0.5, 0.65], [0.45, 0.58, 0.86, 1.0]],
+		"hair": [[0.2, 0.35, 0.5, 0.62, 0.85], [0.0, 0.12, 0.30, 0.60, 0.80]],
+		"hat": [[0.1, 0.35, 0.6, 0.85], [0.06, 0.16, 0.5, 1.0]],
+		"cloth": [0.10, 0.92],
+		"grounds": {"euro_m35_2": "2f5d8c", "euro_f06_0": "3f7d58", "euro_mil03_1": "5b6470", "mena_trad01_1": "8a6a1f", "mena_scarf03_1": "2b7a78", "africa_m22_2": "a3482f", "africa_f01_0": "6b4a8c", "sasia_cle03_1": "4c5a78", "easia_f01_2": "b03a48", "easia_m07_0": "2f5d8c", "seasia_f00_1": "c0702a", "latin_m19_1": "3f7d58"}
+	},
+	"modes": {
+		"photo": {
+			"samples": 192, "scale": 2, "denoise": true,
+			"key": {"at": [-5.2, -7.0, 4.6], "size": 3.4, "power": 820, "color": [1.0, 0.985, 0.965]},
+			"fill": {"at": [6.5, -6.0, 0.6], "size": 7.0, "power": 260, "color": [0.965, 0.985, 1.0]},
+			"rim": {"at": [4.6, 5.6, 4.2], "size": 3.0, "power": 330, "color": [1.0, 1.0, 1.0]},
+			"world": 0.12
+		},
+		"drawn": {
+			"samples": 64, "scale": 3, "denoise": true,
+			"key": {"at": [-5.6, -6.6, 5.2], "size": 2.0, "power": 1000, "color": [1.0, 1.0, 1.0]},
+			"world": 0.4
+		}
+	}
+}

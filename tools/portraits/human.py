@@ -162,20 +162,56 @@ class Fit:
         return out
 
 
-def caricature(spec, power=1.6):
-    v = shape(spec)
+MOODS = {
+    "calm": {"mouth-corner-puller": 0.26, "eyebrows-{}-inner-up": 0.34, "eye-{}-closure": 0.10},
+    "warm": {"mouth-corner-puller": 0.52, "eyebrows-{}-up": 0.14, "eyebrows-{}-inner-up": 0.28, "eye-{}-slit": 0.12, "eye-{}-closure": 0.08},
+    "firm": {"mouth-compression": 0.25, "mouth-corner-puller": 0.16, "eyebrows-{}-inner-up": 0.12, "eye-{}-closure": 0.12},
+    "open": {"mouth-corner-puller": 0.34, "eyebrows-{}-up": 0.26, "eyebrows-{}-inner-up": 0.28, "eye-{}-closure": 0.06},
+    "worn": {"eyebrows-{}-inner-up": 0.50, "eye-{}-closure": 0.18, "mouth-corner-puller": 0.14},
+}
+
+
+def express(v, spec, mood, amount=1.0):
+    out = v.copy()
+    for name, w in MOODS[mood].items():
+        for side in ("left", "right") if "{}" in name else ("",):
+            for race, rw in spec["race"].items():
+                i, o = target(f"expression/units/{race}/{name.format(side)}")
+                out[i] += o * (w * rw * amount)
+    return out
+
+
+def limited(features, most):
+    return {k: max(-most, min(most, w)) for k, w in features.items()}
+
+
+def person(spec, look):
+    traits = {k: w * look["parts"].get(k.split("/")[0], 1.0) for k, w in spec["features"].items()}
+    v = shape({**spec, "features": limited(traits, look["limit"] * (look["woman"] if spec["male"] < 0.5 else 1.0)), "fat": max(-0.5, min(look["weight"], spec["fat"]))})
     plain = shape({**spec, "features": {}, "fat": 0.1, "muscle": 0.0})
-    v = plain + (v - plain) * power
-    eyes = {f"eyes/{s}-eye-scale-incr": 1.15 for s in "lr"}
-    for name, w in eyes.items():
-        i, o = target(name)
-        v[i] += o * w
-    top = v[:13380, 1].max()
-    y = top - 2.75
-    t = np.clip((v[:, 1] - (y - 0.35)) / 0.7, 0, 1)
-    t = (t * t * (3 - 2 * t))[:, None]
-    low = v.copy()
-    low[:, 0] *= 0.76
-    low[:, 2] = 0.2 + (low[:, 2] - 0.2) * 0.80
-    low[:, 1] = y + (low[:, 1] - y) * 0.80
-    return low * (1 - t) + v * t
+    v = plain + (v - plain) * look["power"]
+    return express(v, spec, spec["mood"], look["mood"])
+
+
+def smooth(x, a, b):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+class Pose:
+    def __init__(self, v, turn, nod, roll):
+        head = v[:13380]
+        self.top = head[:, 1].max()
+        near = head[head[:, 1] > self.top - 1.0]
+        self.pivot = np.array([0.0, self.top - 2.15, near[:, 2].mean() - 0.15])
+        self.angles = np.array([nod, turn, roll])
+
+    def __call__(self, p):
+        p = np.asarray(p, float)
+        w = smooth(p[:, 1], self.top - 2.95, self.top - 1.95)
+        q = p - self.pivot
+        for angle, (i, j) in zip(self.angles, ((1, 2), (2, 0), (0, 1))):
+            c, s = np.cos(angle * w), np.sin(angle * w)
+            a, b = q[:, i].copy(), q[:, j].copy()
+            q[:, i], q[:, j] = a * c - b * s, a * s + b * c
+        return q + self.pivot

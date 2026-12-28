@@ -8,68 +8,146 @@ import time
 
 import bpy
 import numpy as np
+import OpenImageIO as oiio
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 import human
 
+LOOK = json.load(open(os.path.join(HERE, "treatments.json")))
+POSE = None
+MASKS = {"skin": ("base", 0), "hair": ("base", 1), "cloth": ("base", 2), "hat": ("extra", 0), "glass": ("extra", 1), "gold": ("extra", 2), "brow": ("mark", 0), "lash": ("mark", 1), "eye": ("mark", 2)}
 HAIR = {"black": (0.012, 0.010, 0.009), "dark": (0.035, 0.020, 0.013), "brown": (0.085, 0.042, 0.021), "light": (0.22, 0.125, 0.06),
-        "blond": (0.45, 0.30, 0.15), "red": (0.24, 0.065, 0.022), "grey": (0.33, 0.32, 0.31), "white": (0.72, 0.71, 0.69)}
+        "blond": (0.45, 0.30, 0.15), "red": (0.24, 0.065, 0.022), "grey": (0.23, 0.225, 0.22), "white": (0.52, 0.515, 0.505)}
 
 
-def node_material(name, look, tint=None, rough=0.6, sss=0.0, alpha=False, gain=1.0):
+def output(t, name, value):
+    a = t.nodes.new("ShaderNodeOutputAOV")
+    a.aov_name = name
+    if isinstance(value, tuple):
+        a.inputs["Color"].default_value = (*value, 1)
+    else:
+        t.links.new(value, a.inputs["Color"])
+
+
+def mark(m, kind):
+    name, i = MASKS[kind]
+    output(m.node_tree, name, tuple(1.0 if k == i else 0.0 for k in range(3)))
+    return m
+
+
+def cover(m, alpha):
+    t = m.node_tree
+    t.links.new(alpha, t.nodes["Principled BSDF"].inputs["Alpha"])
+    for a in [n for n in t.nodes if n.type == "OUTPUT_AOV"]:
+        t.links.new(scaled(t, tuple(a.inputs["Color"].default_value)[:3], alpha), a.inputs["Color"])
+
+
+def picture(t, path, data=False):
+    i = t.nodes.new("ShaderNodeTexImage")
+    i.image = bpy.data.images.load(path, check_existing=True)
+    if data:
+        i.image.colorspace_settings.name = "Non-Color"
+    return i
+
+
+def ramp(t, value, a, b, c, d):
+    r = t.nodes.new("ShaderNodeMapRange")
+    for k, x in zip(("From Min", "From Max", "To Min", "To Max"), (a, b, c, d)):
+        r.inputs[k].default_value = x
+    t.links.new(value, r.inputs["Value"])
+    return r.outputs[0]
+
+
+def scaled(t, color, by):
+    c = t.nodes.new("ShaderNodeVectorMath")
+    c.operation = "SCALE"
+    if isinstance(color, (tuple, list)):
+        c.inputs[0].default_value = color
+    else:
+        t.links.new(color, c.inputs[0])
+    if isinstance(by, float):
+        c.inputs["Scale"].default_value = by
+    else:
+        t.links.new(by, c.inputs["Scale"])
+    return c.outputs[0]
+
+
+def grey(t, color):
+    g = t.nodes.new("ShaderNodeRGBToBW")
+    t.links.new(color, g.inputs[0])
+    return g.outputs[0]
+
+
+def bump(t, b, height, strength, distance):
+    n = t.nodes.new("ShaderNodeBump")
+    n.inputs["Strength"].default_value = strength
+    n.inputs["Distance"].default_value = distance
+    t.links.new(height, n.inputs["Height"])
+    t.links.new(n.outputs[0], b.inputs["Normal"])
+
+
+def base_material(name, kind, rough=0.6, specular=0.35):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
-    t = m.node_tree
-    b = t.nodes["Principled BSDF"]
+    b = m.node_tree.nodes["Principled BSDF"]
     b.inputs["Roughness"].default_value = rough
-    b.inputs["Specular IOR Level"].default_value = 0.35
-    if look["texture"]:
-        i = t.nodes.new("ShaderNodeTexImage")
-        i.image = bpy.data.images.load(look["texture"], check_existing=True)
-        out = i.outputs["Color"]
-        if tint is not None:
-            g = t.nodes.new("ShaderNodeRGBToBW")
-            t.links.new(out, g.inputs[0])
-            r = t.nodes.new("ShaderNodeMapRange")
-            r.inputs["From Min"].default_value = 0.0
-            r.inputs["From Max"].default_value = 0.55
-            r.inputs["To Min"].default_value = 0.35
-            r.inputs["To Max"].default_value = 1.9
-            t.links.new(g.outputs[0], r.inputs["Value"])
-            c = t.nodes.new("ShaderNodeVectorMath")
-            c.operation = "SCALE"
-            c.inputs[0].default_value = tint
-            t.links.new(r.outputs[0], c.inputs["Scale"])
-            out = c.outputs[0]
-        elif gain != 1.0:
-            c = t.nodes.new("ShaderNodeVectorMath")
-            c.operation = "SCALE"
-            t.links.new(out, c.inputs[0])
-            c.inputs["Scale"].default_value = gain
-            out = c.outputs[0]
-        t.links.new(out, b.inputs["Base Color"])
-        if alpha:
-            g = t.nodes.new("ShaderNodeMath")
-            g.operation = "GREATER_THAN"
-            g.inputs[1].default_value = 0.9 if rough == 0.3 else 0.45
-            t.links.new(i.outputs["Alpha"], g.inputs[0])
-            t.links.new(g.outputs[0], b.inputs["Alpha"])
-    else:
+    b.inputs["Specular IOR Level"].default_value = specular
+    mark(m, kind)
+    return m, m.node_tree, b
+
+
+def node_material(name, kind, look, tint=None, rough=0.6, alpha=False, relief=0.0, range_=(0.0, 0.55, 0.35, 1.9)):
+    m, t, b = base_material(name, kind, rough)
+    if not look["texture"]:
         b.inputs["Base Color"].default_value = (*(tint or look["color"]), 1)
-    if look.get("second"):
-        i = t.nodes.new("ShaderNodeTexImage")
-        i.image = bpy.data.images.load(look["second"], check_existing=True)
+        return m
+    i = picture(t, look["texture"])
+    out = i.outputs["Color"]
+    if relief:
+        bump(t, b, grey(t, out), relief, 0.02)
+    if tint is not None:
+        out = scaled(t, tint, ramp(t, grey(t, out), *range_))
+    t.links.new(out, b.inputs["Base Color"])
+    if alpha:
+        cover(m, ramp(t, i.outputs["Alpha"], *((0.80, 0.98) if kind == "glass" else (0.25, 0.75)), 0.0, 1.0))
+    return m
+
+
+def skin_material(path, second, mix, grade):
+    m, t, b = base_material("skin", "skin", 0.48, 0.45)
+    out = picture(t, path).outputs["Color"]
+    if second:
         x = t.nodes.new("ShaderNodeMix")
         x.data_type = "RGBA"
-        x.inputs[0].default_value = look["mix"]
+        x.inputs[0].default_value = mix
         t.links.new(out, x.inputs[6])
-        t.links.new(i.outputs["Color"], x.inputs[7])
-        t.links.new(x.outputs[2], b.inputs["Base Color"])
-    if sss:
-        b.inputs["Subsurface Weight"].default_value = sss
-        b.inputs["Subsurface Radius"].default_value = (0.10, 0.035, 0.02)
-        b.inputs["Subsurface Scale"].default_value = 1.0
+        t.links.new(picture(t, second).outputs["Color"], x.inputs[7])
+        out = x.outputs[2]
+    t.links.new(out, b.inputs["Base Color"])
+    recolor(m, *grade)
+    noise = t.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 42.0
+    noise.inputs["Detail"].default_value = 6.0
+    where = t.nodes.new("ShaderNodeNewGeometry")
+    t.links.new(where.outputs["Position"], noise.inputs["Vector"])
+    t.links.new(ramp(t, noise.outputs[0], 0.3, 0.7, 0.42, 0.58), b.inputs["Roughness"])
+    add = t.nodes.new("ShaderNodeMath")
+    add.operation = "MULTIPLY_ADD"
+    add.inputs[1].default_value = 0.25
+    t.links.new(noise.outputs[0], add.inputs[0])
+    t.links.new(grey(t, out), add.inputs[2])
+    bump(t, b, add.outputs[0], 0.35, 0.03)
+    b.subsurface_method = "RANDOM_WALK_SKIN"
+    b.inputs["Subsurface Weight"].default_value = 1.0
+    b.inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.2)
+    b.inputs["Subsurface Scale"].default_value = 0.035
+    lips = t.nodes.new("ShaderNodeAttribute")
+    lips.attribute_name = "lips"
+    output(t, "lips", lips.outputs["Color"])
     return m
 
 
@@ -80,21 +158,21 @@ def recolor(m, hue=0.5, sat=1.0, val=1.0):
     h.inputs["Hue"].default_value, h.inputs["Saturation"].default_value, h.inputs["Value"].default_value = hue, sat, val
     links = b.inputs["Base Color"].links
     if links:
-        src = links[0].from_socket
-        t.links.new(src, h.inputs["Color"])
+        t.links.new(links[0].from_socket, h.inputs["Color"])
     else:
         h.inputs["Color"].default_value = b.inputs["Base Color"].default_value
     t.links.new(h.outputs[0], b.inputs["Base Color"])
 
 
-def plain(name, color, rough=0.8, metal=0.0):
-    m = bpy.data.materials.new(name)
-    m.pass_index = KINDS["hat"]
-    m.use_nodes = True
-    b = m.node_tree.nodes["Principled BSDF"]
+def plain(name, color, rough=0.8, metal=0.0, weave=0.0):
+    m, t, b = base_material(name, "gold" if metal else "hat", rough)
     b.inputs["Base Color"].default_value = (*color, 1)
-    b.inputs["Roughness"].default_value = rough
-    b.inputs["Metallic"].default_value = metal * 0.0
+    b.inputs["Metallic"].default_value = metal
+    if weave:
+        n = t.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = weave
+        n.inputs["Detail"].default_value = 4.0
+        bump(t, b, n.outputs[0], 0.25, 0.02)
     return m
 
 
@@ -122,117 +200,180 @@ def skull(v):
     return (0.0, h[:, 1].max(), (lo[2] + hi[2]) / 2), ((hi[0] - lo[0]) / 2, (hi[2] - lo[2]) / 2)
 
 
+def brim(v, low):
+    h = v[:13380]
+    top = h[:, 1].max()
+    p = h[(h[:, 1] > top - low - 0.12) & (h[:, 1] < top - low + 0.16)]
+    lo, hi = p.min(0), p.max(0)
+    return np.array([0.0, top - low, (lo[2] + hi[2]) / 2]), np.array([(hi[0] - lo[0]) / 2, (hi[2] - lo[2]) / 2])
+
+
 def peaked_cap(v, color, band):
-    c, r = skull(v)
-    at = (0, c[1] - 0.50, c[2])
-    cloth, dark, gold = plain("cap", color, 0.9), plain("band", band, 0.7), plain("gold", (0.62, 0.42, 0.12), 0.3, 0.9)
-    lathe(at, (r[0] * 1.09, r[1] * 1.06), [(0.98, 0.0), (1.0, 0.02), (1.0, 0.26), (0.99, 0.28)], dark, -0.10)
-    up = lambda a, k: 0.10 * math.cos(a) * (k > 0)
-    lathe(at, (r[0] * 1.09, r[1] * 1.06), [(1.0, 0.27), (1.22, 0.46), (1.26, 0.52), (1.18, 0.58), (0.7, 0.62), (0.0, 0.63)], cloth, -0.10, lift=up)
-    lathe(at, (r[0] * 1.10, r[1] * 1.07), [(1.0, 0.23), (1.02, 0.25), (1.0, 0.27)], gold, -0.10)
-    n, pv, pf = 24, [], []
+    at, r = brim(v, 0.74)
+    cloth, dark, gold = plain("cap", color, 0.9, weave=60.0), plain("band", band, 0.8, weave=80.0), plain("gold", (0.75, 0.55, 0.22), 0.35, 1.0)
+    size = (r[0] * 1.10, r[1] * 1.07)
+    lathe(at, size, [(0.98, 0.0), (1.0, 0.02), (1.0, 0.30), (0.99, 0.32)], dark, -0.10)
+    up = lambda a, k: 0.11 * math.cos(a) * (k > 0)
+    lathe(at, size, [(1.0, 0.30), (1.12, 0.40), (1.20, 0.50), (1.21, 0.55), (1.15, 0.61), (0.7, 0.66), (0.0, 0.67)], cloth, -0.10, lift=up)
+    lathe(at, (r[0] * 1.11, r[1] * 1.08), [(1.0, 0.27), (1.015, 0.29), (1.0, 0.31)], gold, -0.10)
+    n, pv, pf = 32, [], []
     for i in range(n + 1):
-        a = -1.05 + 2.1 * i / n
-        for k in range(5):
-            q = k / 4
-            out = 1.07 + q * 0.40 * math.cos(a * 1.42)
-            pv.append((math.sin(a) * r[0] * out, at[1] + 0.03 - q * 0.13 + 0.05 * (1 - math.cos(a)), at[2] + math.cos(a) * r[1] * out + 0.02))
+        a = -1.15 + 2.3 * i / n
+        for k in range(7):
+            q = k / 6
+            out = 1.00 + q * 0.40 * math.cos(a * 1.34)
+            pv.append((math.sin(a) * r[0] * out, at[1] + 0.09 - q * 0.20 + 0.06 * (1 - math.cos(a)), at[2] + math.cos(a) * r[1] * out + 0.02))
     for i in range(n):
-        for k in range(4):
-            pf.append([i * 5 + k, i * 5 + k + 1, i * 5 + k + 6, i * 5 + k + 5])
-    build("peak", np.array(pv), pf, np.zeros((1, 2)), [[0] * 4 for _ in pf], plain("peak", (0.01, 0.01, 0.012), 0.45), smooth=1)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.095, location=(0, -(at[2] + r[1] * 1.14), at[1] + 0.32))
-    b = bpy.context.object
-    b.scale = (1, 0.35, 1.15)
-    b.data.materials.append(gold)
+        for k in range(6):
+            pf.append([i * 7 + k, i * 7 + k + 1, i * 7 + k + 8, i * 7 + k + 7])
+    build("peak", np.array(pv), pf, np.zeros((1, 2)), [[0] * 4 for _ in pf], plain("peak", (0.01, 0.01, 0.012), 0.28), smooth=1)
+    c, k = math.cos(0.10), math.sin(0.10)
+    front = r[1] * 1.13
+    lathe((0, at[1] + 0.40 * c + front * k + 0.04, at[2] + front * c - 0.02), (0.085, 0.03), [(0.0, -0.11), (0.6, -0.10), (1.0, 0.0), (0.6, 0.10), (0.0, 0.11)], gold, 0.0, 24)
 
 
-def dome(v, color, height, low=0.52, wide=1.07, rough=0.9):
-    c, r = skull(v)
-    at = (0, c[1] - low, c[2])
-    lathe(at, (r[0] * wide, r[1] * (wide - 0.02)), [(0.99, 0.0), (1.01, 0.03), (1.01, height * 0.6), (0.95, height * 0.85), (0.72, height), (0.0, height + 0.05)], plain("dome", color, rough), -0.16)
+def dome(v, color, height, low=0.62, wide=1.09, rough=0.9):
+    at, r = brim(v, low)
+    lathe(at, (r[0] * wide, r[1] * (wide - 0.02)), [(0.99, 0.0), (1.01, 0.03), (1.0, height * 0.6), (0.93, height * 0.85), (0.70, height), (0.0, height + 0.05)], plain("dome", color, rough, weave=50.0), -0.14)
 
 
 def turban(v, color):
-    c, r = skull(v)
-    m = plain("turban", color, 0.95)
+    at, r = brim(v, 0.86)
+    m = plain("turban", color, 0.95, weave=40.0)
     for i in range(6):
-        h = -0.64 + i * 0.12
-        w = 1.10 + 0.13 * math.sin(math.pi * (i + 1) / 7)
+        h = 0.02 + i * 0.125
+        w = 1.06 + 0.19 * math.sin(math.pi * (i + 0.9) / 6.6) - 0.05 * max(0, i - 3)
         k = i
-        lathe((0, c[1] + h, c[2]), (r[0] * w, r[1] * w), [(0.90, -0.02), (1.06, 0.0), (1.09, 0.07), (1.05, 0.15), (0.86, 0.16)], m, -0.16, lift=lambda a, _k: 0.05 * math.sin(a * 2 + k * 1.3))
-    dome(v, color, 0.42, 0.38, 1.0)
+        lathe((0, at[1] + h, at[2] - 0.02 * i), (r[0] * w, r[1] * w), [(0.86, -0.04), (1.02, -0.02), (1.08, 0.04), (1.08, 0.10), (1.02, 0.17), (0.84, 0.19)], m, -0.16 + 0.07 * (i % 2), lift=lambda a, _k: 0.05 * math.sin(a + k * 2.4))
+    lathe((0, at[1] + 0.62, at[2] - 0.1), (r[0], r[1]), [(1.0, 0.0), (0.9, 0.14), (0.6, 0.22), (0.0, 0.25)], m, -0.14)
 
 
-def scarf(v, color, man=False):
+def scarf(v, faces, color, man=False):
     h = v[:13380]
     top = h[:, 1].max()
-    front = h[(h[:, 1] > top - 2.5) & (h[:, 1] < top - 2.0), 2].max()
     c, r = skull(v)
     z = c[2] + 0.02
     wide = np.abs(h[(h[:, 1] > top - 2.3) & (h[:, 1] < top - 0.5), 0]).max()
-    x0, z0 = max(r[0] * 1.21, wide * (1.06 if man else 1.0)), r[1] * 1.10
-    low = 0.0 if man else 1.0
-    rows = [(0.0, 0.10, 1, 1), (0.35, 0.09, 1, 1), (0.66, -0.02, 1, 1), (0.88, -0.22, 1, 1), (0.99, -0.48, 1, 1), (1.03, -0.80, 1, 1), (1.04, -1.15, 1, 1), (1.02, -1.50, 1, 1), (0.99, -1.85, 1, 1)]
+    x0, z0 = max(r[0] * 1.17, wide * (1.06 if man else 1.0)), r[1] * 1.08
+    rows = [(0.0, 0.10, 1, 1), (0.30, 0.075, 1, 1), (0.55, 0.0, 1, 1), (0.76, -0.14, 1, 1), (0.91, -0.35, 1, 1), (0.99, -0.62, 1, 1), (1.02, -0.92, 1, 1), (1.02, -1.25, 1, 1), (1.0, -1.55, 1, 1), (0.98, -1.85, 1, 1)]
     if man:
         rows += [(1.04, -2.2, 1, 0.98), (1.14, -2.6, 1.05, 0.98), (1.32, -3.0, 1.15, 1.0), (1.55, -3.4, 1.3, 1.05), (1.75, -3.9, 1.4, 1.1)]
     else:
-        rows += [(0.95, -2.12, 1, 1), (0.90, -2.36, 1, 0.98), (0.95, -2.60, 1.06, 1.0), (1.18, -2.86, 1.25, 1.06), (1.50, -3.20, 1.45, 1.1), (1.75, -3.8, 1.6, 1.2)]
+        rows += [(0.94, -2.15, 1, 1.0), (0.95, -2.42, 1.02, 1.03), (1.10, -2.70, 1.14, 1.08), (1.36, -3.00, 1.32, 1.1), (1.60, -3.35, 1.5, 1.14), (1.80, -3.9, 1.6, 1.2)]
     fine = []
-    for (a, b) in zip(rows, rows[1:]):
-        for i in range(4):
-            t = i / 4
-            fine.append(tuple(p + (q - p) * t for p, q in zip(a, b)))
+    for a, b in zip(rows, rows[1:]):
+        for i in range(6):
+            fine.append(tuple(p + (q - p) * i / 6 for p, q in zip(a, b)))
     fine.append(rows[-1])
-    n = 160
-    vs, fs = [], []
-    for k, (w, y, sx, sz) in enumerate(fine):
-        for i in range(n):
-            a = math.tau * i / n
-            fold = 0.022 * math.sin(a * 9 + y * 2.2) * min(1, max(0, -y - 0.7)) + 0.012 * math.sin(a * 23 - y * 5) * min(1, max(0, -y - 0.4))
-            q = w * (1 + fold)
-            vs.append((math.sin(a) * x0 * q * sx, top + y, z + math.cos(a) * z0 * q * sz))
-    cy = top - 1.18
+    cy = top - (1.12 if man else 1.28)
+    ax, high, low = (0.92, 0.50, 1.0) if man else (0.88, 0.66, 0.96)
 
-    def inside(p):
-        ang, y = math.atan2(p[0], p[2] - z), p[1]
-        if p[2] <= z:
+    def gap(ang, y):
+        if abs(ang) > math.pi / 2:
             return 9.0
         if man and y < cy:
-            return abs(ang) / (1.0 - 0.06 * min(cy - y, 2.5))
-        return math.sqrt((ang / (1.0 if man else 1.12)) ** 2 + ((y - cy) / ((0.62 if man else 0.72) if y > cy else 1.02)) ** 2)
+            return abs(ang) / ax
+        return math.sqrt((ang / ax) ** 2 + ((y - cy) / (high if y > cy else low)) ** 2)
 
-    gap = [inside(p) for p in vs]
-    for k in range(len(fine) - 1):
+    tree = BVHTree.FromPolygons(v.tolist(), [list(f) for f in faces])
+
+    def hug(ang, y):
+        d = Vector((math.sin(ang), 0, math.cos(ang)))
+        hit = tree.ray_cast(Vector((0, y, z)) + d * 3.0, -d)
+        return 3.0 - hit[3] if hit[0] is not None else 0.0
+
+    chin = h[(np.abs(h[:, 0]) < 0.1) & (h[:, 2] > 0.9)][:, 1].min() + 0.12
+
+    def across(ang, k, level):
+        w, y, sx, sz = level
+        fold = 0.020 * math.sin(ang * 9 + y * 2.2) * min(1, max(0, -y - 0.7)) + 0.010 * math.sin(ang * 23 - y * 5) * min(1, max(0, -y - 0.4))
+        if not man:
+            fall = min(1, max(0, (-y - 1.75) / 0.5))
+            fold += 0.045 * fall * math.sin(7.0 * (y + 0.55 * ang)) + 0.030 * fall * math.sin(13.0 * (y - 0.42 * ang) + 1.0)
+        q = w * (1 + fold)
+        rad = 1 / math.hypot(math.sin(ang) / max(x0 * q * sx, 1e-6), math.cos(ang) / max(z0 * q * sz, 1e-6)) if w else 0.0
+        yy = top + y
+        if w and -2.45 < y < -0.05:
+            g = gap(ang, yy)
+            near = (max(hug(ang, yy), hug(ang, chin) - 0.25 * (chin - yy)) if yy < chin else hug(ang, yy)) + 0.055
+            close = 1 - min(1, max(0, (g - 1.0) / (0.5 if man else 0.9)))
+            if man and yy < cy:
+                close = 0.0
+            rad = max(rad + (near - rad) * close, near)
+        return math.sin(ang) * rad, yy, z + math.cos(ang) * rad
+
+    n = 200
+    vs, gaps = [], []
+    for k, level in enumerate(fine):
         for i in range(n):
-            j = (i + 1) % n
-            quad = [k * n + i, k * n + j, (k + 1) * n + j, (k + 1) * n + i]
-            if sum(gap[q] < 1.0 for q in quad) < 3:
-                fs.append(quad)
-    for q in {q for f in fs for q in f if gap[q] < 1.0}:
-        x, y, w = vs[q]
-        ang, rad = math.atan2(x, w - z), math.hypot(x, w - z)
-        g = 1.0 / max(gap[q], 0.2)
-        if not (man and y < cy):
-            y = cy + (y - cy) * g
-        vs[q] = (math.sin(ang * g) * rad, y, z + math.cos(ang * g) * rad)
-    o, _ = build("scarf", np.array(vs), fs, np.zeros((1, 2)), [[0] * 4 for _ in fs], plain("scarf", color, 0.93), smooth=1)
+            ang = math.tau * i / n
+            ang = ang - math.tau if ang > math.pi else ang
+            vs.append(across(ang, k, level))
+            gaps.append(min(gap(ang, top + level[1]), 3.0))
+    fs = [[k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i] for k in range(len(fine) - 1) for i in range(n)]
+    m = plain("scarf", color, 0.93, weave=70.0)
+    t = m.node_tree
+    a = t.nodes.new("ShaderNodeAttribute")
+    a.attribute_name = "gap"
+    edge = t.nodes.new("ShaderNodeMath")
+    edge.operation = "GREATER_THAN"
+    edge.inputs[1].default_value = 1.0
+    t.links.new(a.outputs["Fac"], edge.inputs[0])
+    cover(m, edge.outputs[0])
+    o, _ = build("scarf", np.array(vs), fs, np.zeros((1, 2)), [[0] * 4 for _ in fs], m, smooth=0)
+    at = o.data.attributes.new("gap", "FLOAT", "POINT")
+    at.data.foreach_set("value", np.array(gaps, np.float32))
     e = o.modifiers.new("even", "SMOOTH")
-    e.factor, e.iterations = 0.5, 6
-    o.modifiers.move(1, 0)
-    k = o.modifiers.new("thick", "SOLIDIFY")
-    k.thickness = 0.07
-    k.offset = 1.0
+    e.factor, e.iterations = 0.5, 5
+    o.modifiers.new("fine", "SUBSURF").render_levels = 1
+    grid = np.array(vs).reshape(len(fine), n, 3)
+    level = np.array([f[1] for f in fine])[::-1]
+
+    def surface(ang, y):
+        i = (ang % math.tau) / math.tau * n
+        a0, f = int(i) % n, i - int(i)
+        col = grid[:, a0] * (1 - f) + grid[:, (a0 + 1) % n] * f
+        return np.array([np.interp(y - top, level, col[::-1, j]) for j in range(3)])
+
     if man:
-        for d in (0.0, 0.10):
-            lathe((0, c[1] - 0.40 + d, z), (x0, z0), [(0.96, 0.0), (1.04, 0.0), (1.07, 0.04), (1.04, 0.08), (0.96, 0.08), (0.96, 0.0)], plain("agal", (0.01, 0.01, 0.01), 0.7), -0.10)
+        path = [(-ax, top - 3.8 + (cy - top + 3.8) * i / 40) for i in range(40)] + [(-ax * math.cos(math.pi * i / 60), cy + high * math.sin(math.pi * i / 60)) for i in range(61)] + [(ax, cy + (top - 3.8 - cy) * i / 40) for i in range(1, 41)]
+    else:
+        path = [(ax * math.cos(math.tau * i / 120), cy + (high if math.sin(math.tau * i / 120) > 0 else low) * math.sin(math.tau * i / 120)) for i in range(120)]
+    line = np.array([surface(a, y) for a, y in path])
+    for _ in range(4):
+        line[1:-1] = (line[:-2] + 2 * line[1:-1] + line[2:]) / 4
+    tube(line, 0.030, plain("hem", tuple(k * 0.92 for k in color), 0.93), not man)
+    if man:
+        for d in (0.0, 0.085):
+            lathe((0, c[1] - 0.38 + d, z), (x0, z0), [(0.96, 0.0), (1.04, 0.0), (1.065, 0.035), (1.04, 0.07), (0.96, 0.07), (0.96, 0.0)], plain("agal", (0.01, 0.01, 0.01), 0.7, weave=90.0), -0.12)
+
+
+def tube(line, radius, material, closed):
+    n, m = len(line), 10
+    ahead = np.roll(line, -1, 0) - np.roll(line, 1, 0)
+    if not closed:
+        ahead[0], ahead[-1] = line[1] - line[0], line[-1] - line[-2]
+    ahead /= np.linalg.norm(ahead, axis=1, keepdims=True)
+    side = np.cross(ahead, np.array([0.0, 0.15, 1.0]))
+    side /= np.linalg.norm(side, axis=1, keepdims=True)
+    up = np.cross(side, ahead)
+    a = np.linspace(0, math.tau, m, endpoint=False)
+    vs = (line[:, None] + radius * (np.cos(a)[None, :, None] * side[:, None] + np.sin(a)[None, :, None] * up[:, None])).reshape(-1, 3)
+    fs = [[i * m + k, i * m + (k + 1) % m, ((i + 1) % n) * m + (k + 1) % m, ((i + 1) % n) * m + k] for i in range(n if closed else n - 1) for k in range(m)]
+    build("tube", vs, fs, np.zeros((1, 2)), [[0] * 4 for _ in fs], material, smooth=1)
 
 
 def collar(v):
     n = v[:13380]
-    ring = n[(n[:, 1] > n[:, 1].max() - 2.55) & (n[:, 1] < n[:, 1].max() - 2.40) & (np.abs(n[:, 0]) < 0.8)]
+    neck = lambda low: n[(n[:, 1] > n[:, 1].max() - low - 0.08) & (n[:, 1] < n[:, 1].max() - low + 0.08) & (np.abs(n[:, 0]) < 0.9)]
+    ring = min((neck(low) for low in (2.1, 2.2, 2.3, 2.4, 2.5)), key=lambda r: np.ptp(r[:, 0]))
     lo, hi = ring.min(0), ring.max(0)
-    lathe((0, lo[1] - 0.02, (lo[2] + hi[2]) / 2), ((hi[0] - lo[0]) / 2 * 1.05, (hi[2] - lo[2]) / 2 * 1.08), [(1.0, -0.05), (1.02, 0.0), (0.99, 0.24), (0.97, 0.25)], plain("collar", (0.8, 0.8, 0.77), 0.6), 0.22)
+    lathe((0, n[:, 1].max() - 2.62, (lo[2] + hi[2]) / 2), ((hi[0] - lo[0]) / 2 * 1.05, (hi[2] - lo[2]) / 2 * 1.08), [(1.0, -0.05), (1.02, 0.0), (0.99, 0.24), (0.97, 0.25)], plain("collar", (0.8, 0.8, 0.77), 0.6), 0.22)
+
+
+def place(v):
+    p = POSE(v)
+    return np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)
 
 
 def build(name, verts, faces, vt, uvs, material, keep=None, smooth=2):
@@ -244,7 +385,7 @@ def build(name, verts, faces, vt, uvs, material, keep=None, smooth=2):
     remap[used] = np.arange(len(used))
     v = verts[used]
     me = bpy.data.meshes.new(name)
-    me.from_pydata([(a, -c, b) for a, b, c in v], [], [[int(remap[i]) for i in f] for f in faces])
+    me.from_pydata(place(v).tolist(), [], [[int(remap[i]) for i in f] for f in faces])
     layer = me.uv_layers.new(name="uv")
     layer.data.foreach_set("uv", np.array([vt[i] for u in uvs for i in u]).ravel())
     me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
@@ -261,54 +402,109 @@ def build(name, verts, faces, vt, uvs, material, keep=None, smooth=2):
 fit_of = functools.lru_cache(80)(human.Fit)
 
 
-def fitted(kind, name, v, tint=None, rough=0.7, alpha=None, smooth=1, gain=1.0):
-    d = os.path.join(human.PACKS, kind, name)
+def fitted(group, name, v, kind, tint=None, rough=0.7, alpha=None, smooth=1, relief=0.0, range_=(0.0, 0.55, 0.35, 1.9), turned=None):
+    d = os.path.join(human.PACKS, group, name)
     files = [x for x in sorted(os.listdir(d)) if x.endswith(".mhclo")]
     f = fit_of(os.path.join(d, files[0]))
     ov, vt, faces, uvs, _ = f.mesh()
     look = f.look()
-    m = node_material(name, look, tint, rough, 0.0, look["alpha"] if alpha is None else alpha, gain)
-    o, _ = build(name, f.place(v)[: len(ov)], faces, vt, uvs, m, smooth=smooth)
+    m = node_material(name, kind, look, tint, rough, look["alpha"] if alpha is None else alpha, relief, range_)
+    p = f.place(v)[: len(ov)]
+    o, _ = build(name, turned(p) if turned else p, faces, vt, uvs, m, smooth=smooth)
     return o, f
 
 
-def fibre(o, used, weights, count, length, color, clump=0.0, drop=(0, 0, 0), thick=0.0016, rough=0.02, seed=1, normal=0.02):
-    g = o.vertex_groups.new(name=f"w{len(o.vertex_groups)}")
-    for i, n in enumerate(used):
-        w = float(weights[n])
-        if w > 0.01:
-            g.add([i], w, "REPLACE")
-    p = o.modifiers.new("fibre", "PARTICLE_SYSTEM").particle_system
-    p.seed = seed
-    p.vertex_group_density = g.name
-    p.vertex_group_length = g.name
-    s = p.settings
-    s.type = "HAIR"
-    s.count = count
-    s.hair_length = length
-    s.hair_step = 5
-    s.render_step = 4
-    s.normal_factor = normal * 0.27
-    s.object_align_factor = tuple(x * 0.27 for x in drop)
-    s.factor_random = 0.004
-    s.child_type = "INTERPOLATED"
-    s.rendered_child_count = 14
-    s.clump_factor = clump
-    s.roughness_1 = rough
-    s.roughness_endpoint = rough
-    s.root_radius = 1.0
-    s.tip_radius = 0.35
-    s.radius_scale = thick
-    m = bpy.data.materials.new("fibre")
-    m.pass_index = KINDS["hair"]
+def hair_material(color, ash=0.0):
+    m = bpy.data.materials.new("strands")
     m.use_nodes = True
     t = m.node_tree
-    b = t.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (*color, 1)
-    b.inputs["Roughness"].default_value = 0.45
-    b.inputs["Specular IOR Level"].default_value = 0.4
-    o.data.materials.append(m)
-    s.material = len(o.data.materials)
+    t.nodes.remove(t.nodes["Principled BSDF"])
+    b = t.nodes.new("ShaderNodeBsdfHairPrincipled")
+    b.parametrization = "COLOR"
+    b.inputs["Roughness"].default_value = 0.48
+    b.inputs["Radial Roughness"].default_value = 0.42
+    b.inputs["Random Roughness"].default_value = 0.2
+    b.inputs["IOR"].default_value = 1.36
+    info = t.nodes.new("ShaderNodeHairInfo")
+    x = t.nodes.new("ShaderNodeMix")
+    x.data_type = "RGBA"
+    x.inputs[6].default_value = (*color, 1)
+    x.inputs[7].default_value = (0.62, 0.61, 0.60, 1)
+    t.links.new(ramp(t, info.outputs["Random"], 1 - ash - 0.02, 1 - ash + 0.02, 0.0, 1.0) if ash else ramp(t, info.outputs["Random"], 0, 1, 0.0, 0.03), x.inputs[0])
+    t.links.new(x.outputs[2], b.inputs["Color"])
+    t.links.new(b.outputs[0], t.nodes["Material Output"].inputs["Surface"])
+    mark(m, "hair")
+    return m
+
+
+def strands(v, faces, weights, flow, count, material, radius, seed, spread, curl=0.0):
+    r = np.random.default_rng(seed)
+    quads = np.array([f if len(f) == 4 else [*f, f[-1]] for f in faces if weights[f].max() > 0.02])
+    p = v[quads]
+    normal = np.cross(p[:, 2] - p[:, 0], p[:, 3] - p[:, 1])
+    area = np.linalg.norm(normal, axis=1) + 1e-9
+    normal /= area[:, None]
+    vn = np.zeros_like(v)
+    for k in range(4):
+        np.add.at(vn, quads[:, k], normal)
+    vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-6)
+    chance = area * weights[quads].mean(1)
+    tree = BVHTree.FromPolygons(v.tolist(), [list(f) for f in faces])
+
+    def roots(n):
+        q = r.choice(len(quads), n, p=chance / chance.sum())
+        a, b = r.random((2, n))
+        w = np.stack([(1 - a) * (1 - b), a * (1 - b), a * b, (1 - a) * b], 1)
+        at = (p[q] * w[..., None]).sum(1)
+        nn = (vn[quads[q]] * w[..., None]).sum(1)
+        g = (weights[quads[q]] * w).sum(1)
+        ok = g > r.random(n) * 0.9
+        return at[ok], nn[ok] / np.maximum(np.linalg.norm(nn[ok], axis=1, keepdims=True), 1e-6), g[ok]
+
+    steps = 7
+    at, nn, g = roots(2600)
+    lines = np.zeros((len(at), steps, 3))
+    lines[:, 0] = at - nn * 0.01
+    here, norm = at.copy(), nn.copy()
+    for k in range(1, steps):
+        d, length, lift = flow(here, norm)
+        d = d - norm * (d * norm).sum(1, keepdims=True)
+        d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6)
+        go = here + d * (length * (1 - lift) / (steps - 1))[:, None]
+        for i in range(len(go)):
+            co, no, _, _ = tree.find_nearest(go[i])
+            if co is not None:
+                here[i], n2 = co, np.array(no)
+                norm[i] = n2 if n2 @ norm[i] > 0 else -n2
+        t = k / (steps - 1)
+        lines[:, k] = here + norm * (length * lift * math.sin(t * math.pi * 0.62))[:, None]
+    kd = KDTree(len(at))
+    for i, a in enumerate(at):
+        kd.insert(a, i)
+    kd.balance()
+    at2, nn2, g2 = roots(count)
+    near = np.array([[x[1] for x in kd.find_n(a, 3)] for a in at2])
+    far = np.linalg.norm(at[near] - at2[:, None], axis=2) + 1e-3
+    share = (1 / far) / (1 / far).sum(1, keepdims=True)
+    away = lines[near] - lines[near][:, :, :1]
+    shape = (away * share[..., None, None]).sum(1)
+    size = r.uniform(0.72, 1.08, len(at2)) * (0.35 + 0.65 * np.clip(g2 * 1.6, 0, 1))
+    t = np.linspace(0, 1, steps)
+    wild = r.normal(0, spread, (len(at2), 3))
+    pts = (at2 - nn2 * 0.01)[:, None] + shape * size[:, None, None] + wild[:, None] * (t ** 1.5)[None, :, None]
+    if curl:
+        phase = r.uniform(0, math.tau, (len(at2), 1, 3))
+        pts = pts + curl * (t[None, :, None] ** 0.6) * np.sin(phase + t[None, :, None] * r.uniform(5, 9, (len(at2), 1, 3)))
+    pts = place(pts.reshape(-1, 3))
+    c = bpy.data.hair_curves.new("strands")
+    c.add_curves([steps] * len(at2))
+    c.position_data.foreach_set("vector", pts.astype(np.float32).ravel())
+    thick = np.tile(radius * (1 - 0.75 * t ** 2), len(at2)).astype(np.float32)
+    c.attributes.new("radius", "FLOAT", "POINT") if "radius" not in c.attributes else None
+    c.attributes["radius"].data.foreach_set("value", thick)
+    c.materials.append(material)
+    o = bpy.data.objects.new("strands", c)
+    bpy.context.collection.objects.link(o)
 
 
 def soft(x, a, b):
@@ -316,7 +512,7 @@ def soft(x, a, b):
     return t * t * (3 - 2 * t)
 
 
-def scalp(style, rng):
+def scalp(style):
     b = human.base()[0]
     x, y, z = np.abs(b[:, 0]), b[:, 1], b[:, 2]
     line = 7.88 + 0.10 * soft(x, 0.15, 0.45) - 0.55 * soft(x, 0.45, 0.66)
@@ -335,69 +531,73 @@ def scalp(style, rng):
     return w
 
 
+def combed(v, style, part, tight):
+    top = v[:13380, 1].max()
+    mid = v[:13380][v[:13380, 1] > top - 1.0][:, 2].mean()
+    long = {"buzz": 0.055, "short": 0.36, "receding": 0.34, "crown": 0.22, "ring": 0.16}[style]
+    near = {"buzz": 0.05, "short": 0.15, "receding": 0.15, "crown": 0.14, "ring": 0.15}[style]
+    if tight:
+        long, near = min(long, 0.15), min(near, 0.09)
+
+    def flow(p, n):
+        up = soft(p[:, 1], top - 1.0, top - 0.5)
+        one = np.ones(len(p))
+        if style == "short":
+            over = np.stack([np.where(p[:, 0] * part > -0.30, part * 0.95, -part * 0.6), 0 * one, -0.55 * one], 1)
+        else:
+            over = np.stack([p[:, 0] * 0.25, 0 * one, -one], 1)
+        down = np.stack([0 * one, -one, np.where(p[:, 2] > mid, -0.55, -0.15)], 1)
+        d = over * up[:, None] + down * (1 - up)[:, None]
+        length = long * up + near * (1 - up)
+        lift = 0.75 * one if style == "buzz" or tight else 0.24 * up + 0.12 * (1 - up)
+        return d, length, lift
+
+    return flow
+
+
+def grown(v, style):
+    chin = v[:13380][(np.abs(v[:13380, 0]) < 0.1) & (v[:13380, 2] > 0.9)][:, 1].min()
+    n = {"stubble": 0.035, "moustache": 0.15, "goatee": 0.20, "short": 0.14, "full": 0.42}[style]
+
+    def flow(p, norm):
+        x = p[:, 0]
+        lip = np.exp(-((p[:, 1] - chin - 0.72) / 0.10) ** 2) * (np.abs(x) < 0.42)
+        d = np.stack([np.sign(x) * 0.9 * lip - x * 0.35 * (1 - lip), -np.ones(len(p)), 0.10 * np.ones(len(p))], 1)
+        low = soft(chin + 0.55 - p[:, 1], 0.0, 0.7)
+        length = n * (0.55 + 0.45 * low) * (1 - lip) + min(n, 0.15) * lip
+        return d, length, np.full(len(p), 0.55 if style == "stubble" else 0.30)
+
+    return flow
+
+
 def whiskers(style):
     b = human.base()[0]
     x, y, z = np.abs(b[:, 0]), b[:, 1], b[:, 2]
     f = soft(z, 0.05, 0.25)
     jaw = f * soft(-(y - 0.55 * soft(x, 0.34, 0.74)), -6.74, -6.60) * soft(y, 6.02, 6.16)
-    lips = np.exp(-(((x) / 0.27) ** 4 + ((y - 6.60) / 0.115) ** 4))
-    lip = np.exp(-(((x) / 0.30) ** 6 + ((y - 6.755) / 0.040) ** 4)) * soft(z, 0.9, 1.1)
+    lips = np.exp(-np.minimum((x / 0.27) ** 4 + ((y - 6.60) / 0.118) ** 4, 60))
+    lip = np.exp(-np.minimum((x / 0.36) ** 6 + ((y - 6.765) / 0.055) ** 4, 60)) * soft(z, 0.8, 1.0)
     if style == "moustache":
         w = lip
     elif style == "goatee":
         w = np.maximum(lip, jaw * soft(-x, -0.30, -0.20) * soft(z, 0.95, 1.15))
     else:
         w = np.maximum(jaw * (1 - lips) * (1 - 0.35 * soft(x, 0.42, 0.62)), lip)
+    w = np.where((x > 0.70) & (y > 6.90) & (z > -0.05) & (z < 0.55), 0, w)
     w[13380:] = 0
     return w
 
 
-KINDS = {"skin": 1, "hair": 2, "cloth": 3, "brow": 4, "lash": 5, "eye": 6, "glass": 7, "hat": 8}
+def lips():
+    out = np.zeros((len(human.base()[0]), 3))
+    for k, name in enumerate(("upper", "lower")):
+        i, o = human.target(f"mouth/mouth-{name}lip-volume-incr")
+        w = np.linalg.norm(o, axis=1)
+        out[i, k] = w / w.max()
+    return out
 
 
-def passes(s):
-    l = s.view_layers[0]
-    l.use_pass_diffuse_color = l.use_pass_diffuse_direct = l.use_pass_diffuse_indirect = True
-    l.use_pass_normal = l.use_pass_z = l.use_pass_material_index = True
-    s.use_nodes = True
-    t = s.node_tree
-    t.nodes.clear()
-    a = t.nodes.new("CompositorNodeRLayers")
-    o = t.nodes.new("CompositorNodeOutputFile")
-    o.name = "files"
-    o.format.file_format = "OPEN_EXR"
-    o.format.color_depth = "16"
-    o.file_slots.clear()
-    for k, name in (("color", "DiffCol"), ("direct", "DiffDir"), ("bounce", "DiffInd"), ("normal", "Normal"), ("depth", "Depth"), ("kind", "IndexMA"), ("alpha", "Alpha")):
-        o.file_slots.new(k)
-        t.links.new(a.outputs[name], o.inputs[k])
-
-
-def gather(folder):
-    out = {}
-    for f in sorted(os.listdir(folder)):
-        if not f.endswith(".exr"):
-            continue
-        im = bpy.data.images.load(os.path.join(folder, f))
-        im.colorspace_settings.name = "Non-Color"
-        w, h = im.size
-        a = np.empty(w * h * im.channels, np.float32)
-        im.pixels.foreach_get(a)
-        a = a.reshape(h, w, im.channels)[::-1]
-        name = f[:-4].rstrip("0123456789")
-        out[name] = (a[..., 0] if name in ("alpha", "depth", "kind") else a[..., 2::-1] if name != "normal" else a[..., :3]).clip(-1000, 1000).astype(np.float16)
-        os.remove(os.path.join(folder, f))
-    np.savez(folder + ".npz", **out)
-    os.rmdir(folder)
-
-
-def kind(o, name):
-    for m in o.data.materials:
-        m.pass_index = KINDS[name]
-    return o
-
-
-def clear():
+def clear(mode):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
     s.render.engine = "CYCLES"
@@ -412,76 +612,147 @@ def clear():
             break
         except TypeError:
             pass
-    s.cycles.samples = int(os.environ.get("NI_SAMPLES", 48))
-    s.cycles.use_denoising = False
-    s.cycles.max_bounces = 5
-    s.cycles.transparent_max_bounces = 24
-    s.view_settings.view_transform = "Standard"
+    s.cycles.samples = int(os.environ.get("NI_SAMPLES", mode["samples"]))
+    s.cycles.use_adaptive_sampling = False
+    s.cycles.use_denoising = mode["denoise"]
+    if mode["denoise"]:
+        s.cycles.denoiser = "OPTIX" if s.cycles.device == "GPU" else "OPENIMAGEDENOISE"
+    s.cycles.max_bounces = 8
+    s.cycles.transparent_max_bounces = 32
     s.render.film_transparent = True
-    s.render.image_settings.file_format = "PNG"
-    s.render.image_settings.color_mode = "RGBA"
-    passes(s)
+    s.render.use_persistent_data = False
+    i = s.render.image_settings
+    i.media_type = "MULTI_LAYER_IMAGE"
+    i.file_format = "OPEN_EXR_MULTILAYER"
+    i.color_depth = "16"
+    l = s.view_layers[0]
+    l.use_pass_diffuse_color = l.use_pass_diffuse_direct = l.use_pass_diffuse_indirect = l.use_pass_normal = l.use_pass_z = True
+    for name in ("base", "extra", "mark", "lips"):
+        l.aovs.add().name = name
     s.cycles_curves.shape = "RIBBONS"
     return s
 
 
+def gather(path, about):
+    wanted = {"Combined": "beauty", "Diffuse Color": "color", "Diffuse Direct": "direct", "Diffuse Indirect": "bounce", "Normal": "normal", "Depth": "depth", "base": "base", "extra": "extra", "mark": "mark", "lips": "lips"}
+    f = oiio.ImageInput.open(path)
+    out, part = {}, 0
+    while f.seek_subimage(part, 0):
+        a = f.read_image(part, 0, 0, f.spec().nchannels, "half")
+        names = f.spec().channelnames
+        for name, key in wanted.items():
+            chans = [k for k, n in enumerate(names) if f".{name}." in "." + n]
+            if chans:
+                order = sorted(chans, key=lambda k: "RGBAXYZ".index(names[k][-1]) if names[k][-1] in "RGBAXYZ" else 0)
+                out[key] = a[..., order].squeeze()
+        part += 1
+    f.close()
+    np.savez(path[:-4] + ".npz", about=json.dumps(about), **out)
+    os.remove(path)
+
+
 def light(where, size, power, color, aim):
     d = bpy.data.lights.new("l", "AREA")
-    d.size, d.energy, d.color = size, power, color
+    d.shape, d.size, d.energy, d.color = "DISK", size, power, color
     o = bpy.data.objects.new("l", d)
     o.location = where
     o.rotation_euler = (Vector(aim) - Vector(where)).to_track_quat("-Z", "Y").to_euler()
     bpy.context.collection.objects.link(o)
 
 
-def portrait(spec, path, size=(384, 480)):
-    s = clear()
-    v = human.caricature(spec, spec.get("power", 1.6))
+def directed(spec):
+    r = random.Random("sitting " + spec["id"][:-2])
+    p = LOOK["pose"]
+    moods = LOOK["moods"]
+    spec = {**spec, "mood": r.choices(list(moods), list(moods.values()))[0]}
+    spec["turn"] = math.radians(spec["yaw"]) * r.uniform(*p["return"])
+    spec["nod"], spec["roll"] = math.radians(r.uniform(*p["nod"])), math.radians(r.uniform(*p["roll"]))
+    woman = spec["male"] < 0.5
+    spec["brows"] = r.choice(LOOK["brows"]["women" if woman else "men"])
+    spec["part"] = r.choice((-1, 1))
+    return spec
+
+
+def gaze(v, camera):
+    most = math.radians(LOOK["pose"]["gaze"])
+
+    def turned(p):
+        out = p.copy()
+        for side in (p[:, 0] > 0, p[:, 0] <= 0):
+            q = p[side]
+            c = np.array([(q[:, 0].min() + q[:, 0].max()) / 2, (q[:, 1].min() + q[:, 1].max()) / 2, q[:, 2].max() - (q[:, 1].max() - q[:, 1].min()) / 2])
+            now, ahead = POSE(np.stack([c, c + [0, 0, 0.1]]))
+            d, f = camera - now, ahead - now
+            aim = lambda a: (math.atan2(a[0], a[2]), math.atan2(a[1], math.hypot(a[0], a[2])))
+            (ya, pa), (yb, pb) = aim(d), aim(f)
+            yaw, lift = max(-most, min(most, ya - yb)), max(-most, min(most, pa - pb))
+            w = q - c
+            z, y = w[:, 2] * math.cos(lift) - w[:, 1] * math.sin(lift), w[:, 1] * math.cos(lift) + w[:, 2] * math.sin(lift)
+            out[side] = np.stack([w[:, 0] * math.cos(yaw) + z * math.sin(yaw), y, z * math.cos(yaw) - w[:, 0] * math.sin(yaw)], 1) + c
+        return out
+
+    return turned
+
+
+def skin_file(name):
+    d = os.path.join(human.PACKS, "skins", name)
+    every = [x for x in sorted(os.listdir(d)) if x.lower().endswith((".png", ".jpg"))]
+    return os.path.join(d, ([x for x in every if "diffuse" in x.lower()] or every)[0])
+
+
+def portrait(spec, path, name, size):
+    global POSE
+    mode = LOOK["modes"][name]
+    s = clear(mode)
+    spec = directed(spec)
+    v = human.person(spec, LOOK["face"])
+    POSE = human.Pose(v, spec["turn"], spec["nod"], spec["roll"])
     _, vt, faces, uvs, groups = human.base()
-
-    def skin(name):
-        d = os.path.join(human.PACKS, "skins", name)
-        every = [x for x in sorted(os.listdir(d)) if x.lower().endswith((".png", ".jpg"))]
-        return os.path.join(d, ([x for x in every if "diffuse" in x.lower()] or every)[0])
-
-    look = {"texture": skin(spec["skin"]), "color": (1, 1, 1)}
-    if spec.get("skin2"):
-        look["second"], look["mix"] = skin(spec["skin2"]), spec["skin_mix"]
-    m = node_material("skin", look, None, 0.6, 0.0, False, spec.get("gain", 1.0))
     keep = np.zeros(len(v), bool)
     keep[:13380] = True
-    parts = []
     for c in spec["clothes"]:
-        o, f = fitted("clothes", c, v, spec.get("cloth"), 0.85)
+        o, f = fitted("clothes", c, v, "cloth", spec.get("cloth"), 0.85, relief=0.2)
         if spec.get("dye"):
-            recolor(o.data.materials[0], *spec["dye"])
+            hue, sat, val = spec["dye"]
+            recolor(o.data.materials[0], hue, min(sat, 0.28), val)
         for i in f.delete:
             keep[i] = False
-        parts.append(kind(o, "cloth"))
     body = [(f, u) for f, u, g in zip(faces, uvs, groups) if g == "body"]
-    m.pass_index = KINDS["skin"]
-    o, used = build("body", v, [b[0] for b in body], vt, [b[1] for b in body], m, keep)
+    bf, bu = [b[0] for b in body], [b[1] for b in body]
+    m = skin_material(skin_file(spec["skin"]), skin_file(spec["skin2"]) if spec.get("skin2") else None, spec["skin_mix"], LOOK["skins"].get(spec["skin"].rsplit("_", 1)[0], (0.5, 0.88, 1.0)))
+    o, used = build("body", v, bf, vt, bu, m, keep)
+    a = o.data.attributes.new("lips", "FLOAT_VECTOR", "POINT")
+    a.data.foreach_set("vector", lips()[used].astype(np.float32).ravel())
     color = HAIR[spec["hair_color"]]
+    tight = spec["race"].get("african", 0) > 0.9
+    ash = 0.18 if spec["age"] > 50 and spec["hair_color"] in ("dark", "brown", "black") else 0.0
     if spec["hair"] in ("short", "receding", "ring", "crown", "buzz"):
-        style = "short" if spec["hair"] == "buzz" else spec["hair"]
-        n = 0.05 if spec["hair"] == "buzz" else spec.get("length", 0.16)
-        fibre(o, used, scalp(style, random), 5200, 1.0, color, 0.08, (0.0, n * 0.55, -n * 0.10), 0.0034, 0.012, spec["seed"], n * 0.6)
+        style, cut = spec["hair"], "short" if spec["hair"] == "buzz" else spec["hair"]
+        w = scalp(cut)
+        if spec.get("extra") in ("cap", "turban", "kufi"):
+            low = POSE.top - {"kufi": 0.62, "cap": 0.74, "turban": 0.86}[spec["extra"]]
+            w = w * soft(-(v[:, 1] - 0.10 * v[:, 2]), -low, -low + 0.12)
+        strands(v, bf, w, combed(v, style, spec["part"], tight), 110000 if tight else 80000, hair_material(color, ash), 0.0024, spec["seed"], 0.010 if style == "buzz" else 0.016, 0.020 if tight else 0.0)
     elif spec["hair"]:
-        h, _ = fitted("hair", spec["hair"], v, tuple(c * 1.0 for c in color), 0.5, True, 1)
-        kind(h, "hair")
+        fitted("hair", spec["hair"], v, "hair", tuple(color), 0.45, True, 1, 0.3)
     if spec["beard"]:
-        n = {"stubble": 0.018, "moustache": 0.10, "goatee": 0.12, "short": 0.09, "full": 0.22}[spec["beard"]]
-        fibre(o, used, whiskers(spec["beard"]), 5200, 1.0, tuple(c * 0.9 for c in color), 0.1, (0, -n * 0.25, -n * 0.8), 0.0026, 0.014, spec["seed"] + 1, n * 0.35)
-    kind(fitted("eyebrows", spec["brows"], v, tuple(c * 0.55 for c in color), 0.8, True, 0)[0], "brow")
-    kind(fitted("eyelashes", spec["lashes"], v, None, 0.8, True, 0)[0], "lash")
-    e, _ = fitted("eyes", "high-poly", v, None, 0.08, True, 1)
-    kind(e, "eye")
-    iris = bpy.data.images.load(os.path.join(human.RAW, "eyes", spec["eyes"] + ".png"))
+        w = whiskers(spec["beard"])
+        strands(v, bf, w, grown(v, spec["beard"]), 18000 if spec["beard"] == "stubble" else 60000, hair_material(tuple(c * 0.8 for c in color), ash), 0.0021, spec["seed"] + 1, 0.02, 0.014 if tight else 0.0)
+    fitted("eyebrows", spec["brows"], v, "brow", tuple(c * (0.95 if spec["male"] < 0.5 else 0.7) for c in color), 0.8, True, 0)
+    fitted("eyelashes", spec["lashes"], v, "lash", (0.01, 0.008, 0.007), 0.8, True, 0)
+    c = dict(LOOK["camera"])
+    c["drop"] -= c["hats"].get(spec.get("extra"), 0.0)
+    aim = Vector((0.0, -POSE.pivot[2] - 0.1, POSE.top - c["drop"]))
+    yaw = math.radians(spec["yaw"])
+    at = aim + Vector((math.sin(yaw) * c["distance"], -math.cos(yaw) * c["distance"], c["rise"]))
+    e, _ = fitted("eyes", "high-poly", v, "eye", None, 0.06, True, 1, turned=gaze(v, np.array([at.x, at.z, -at.y])))
     for n in e.data.materials[0].node_tree.nodes:
         if n.type == "TEX_IMAGE":
-            n.image = iris
+            n.image = bpy.data.images.load(os.path.join(human.PACKS, "eyes/materials", spec["eyes"] + "_eye.png"))
+    recolor(e.data.materials[0], *LOOK["iris"][spec["eyes"]])
+    e.data.materials[0].node_tree.nodes["Principled BSDF"].inputs["IOR"].default_value = 2.0
     if spec["glasses"]:
-        kind(fitted("clothes", spec["glasses"], v, None, 0.3, True, 0)[0], "glass")
+        fitted("clothes", spec["glasses"], v, "glass", None, 0.3, True, 0)
     extra = spec.get("extra")
     if extra == "cap":
         peaked_cap(v, spec["cap"], spec["band"])
@@ -492,47 +763,45 @@ def portrait(spec, path, size=(384, 480)):
     elif extra == "kufi":
         dome(v, spec["cap"], 0.42)
     elif extra in ("scarf", "ghutra"):
-        scarf(v, spec["cap"], extra == "ghutra")
-    a, b = v[human.base()[2][0][0]], None
-    head = v[:13380][v[:13380][:, 1] > v[:13380][:, 1].max() - 2.3]
-    top, mid = head[:, 1].max(), Vector((0, -0.25, 0))
-    aim = Vector((0.0, -0.30, top - 1.40 - (0.0 if spec["male"] > 0.5 else 0.05)))
-    turn = math.radians(spec["yaw"])
-    dist = 13.5
+        scarf(v, bf, spec["cap"], extra == "ghutra")
     cam = bpy.data.cameras.new("cam")
-    cam.lens = 100
-    cam.sensor_width = 36
-    cam.sensor_fit = "VERTICAL"
-    cam.sensor_height = 28.0
+    cam.lens, cam.sensor_width, cam.sensor_fit, cam.sensor_height = c["lens"], 36, "VERTICAL", c["height"]
     co = bpy.data.objects.new("cam", cam)
-    co.location = aim + Vector((math.sin(turn) * dist, -math.cos(turn) * dist, 0.35))
-    co.rotation_euler = (aim - co.location).to_track_quat("-Z", "Y").to_euler()
+    co.location = at
+    co.rotation_euler = (aim - at).to_track_quat("-Z", "Y").to_euler()
     bpy.context.collection.objects.link(co)
     s.camera = co
-    side = -1 if spec["yaw"] > 0 else 1
-    light(aim + Vector((side * -5.0, -6.0, 5.5)), 3.0, 1050, (1.0, 0.93, 0.84), aim)
-    light(aim + Vector((side * 6.0, -5.0, 0.5)), 6.0, 190, (0.72, 0.82, 1.0), aim)
-    light(aim + Vector((side * 4.5, 5.0, 4.0)), 2.5, 700, (0.95, 0.97, 1.0), aim)
+    side = 1 if spec["yaw"] > 0 else -1
+    turn = np.array([[math.cos(yaw), -math.sin(yaw)], [math.sin(yaw), math.cos(yaw)]])
+    for l in ("key", "fill", "rim"):
+        if l in mode:
+            x, y, z = mode[l]["at"]
+            x, y = turn @ np.array([x * side, y])
+            light(aim + Vector((x, y, z)), mode[l]["size"], mode[l]["power"], mode[l]["color"], aim)
     w = bpy.data.worlds.new("w")
     w.use_nodes = True
-    w.node_tree.nodes["Background"].inputs[0].default_value = (0.30, 0.33, 0.36, 1)
-    w.node_tree.nodes["Background"].inputs[1].default_value = 0.35
+    w.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = mode["world"]
     s.world = w
-    s.render.resolution_x, s.render.resolution_y = size
-    s.render.filepath = path
-    f = s.node_tree.nodes["files"]
-    f.base_path = path[:-4]
+    s.render.resolution_x, s.render.resolution_y = [k * mode["scale"] for k in size]
+    s.render.filepath = path[:-4] + ".exr"
     bpy.ops.render.render(write_still=True)
-    gather(path[:-4])
+    gather(path[:-4] + ".exr", {k: spec[k] for k in ("id", "age", "male", "yaw", "hair", "hair_color", "beard", "glasses", "extra", "cap", "eyes")})
 
 
 if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--") + 1:]
     specs = json.load(open(a[0]))
-    os.makedirs(a[1], exist_ok=True)
+    names = a[2].split(",")
+    only = set(a[3].split(",")) if len(a) > 3 else None
+    for name in names:
+        os.makedirs(os.path.join(a[1], name), exist_ok=True)
     for s in specs:
-        p = os.path.join(a[1], s["id"] + ".png")
-        if not os.path.exists(p[:-4] + ".npz"):
-            t0 = time.time()
-            portrait(s, p, tuple([k * 2 for k in s.get("size", (320, 400))]))
-            print("done", s["id"], round(time.time() - t0, 1), flush=True)
+        if only is not None and s["id"] not in only:
+            continue
+        for name in names:
+            p = os.path.join(a[1], name, s["id"] + ".npz")
+            if not os.path.exists(p):
+                t0 = time.time()
+                portrait(s, p, name, s.get("size", (320, 400)))
+                print("done", name, s["id"], round(time.time() - t0, 1), flush=True)

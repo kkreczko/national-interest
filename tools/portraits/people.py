@@ -157,6 +157,10 @@ if __name__ == "__main__":
     import human
     known = lambda t: os.path.exists(os.path.join(human.MH, "targets", t + ".target"))
     all_ = list(everyone(known))
+    if len(sys.argv) > 3:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "treatments.json")) as f:
+            chosen = json.load(f)["samples"]
+        all_ = sorted((s for s in all_ if s["id"] in chosen), key=lambda s: chosen.index(s["id"]))
     parts = int(sys.argv[2])
     for i in range(parts):
         with open(f"{sys.argv[1]}/part{i}.json", "w") as f:
