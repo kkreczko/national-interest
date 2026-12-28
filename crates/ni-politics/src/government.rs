@@ -142,9 +142,11 @@ pub fn best_coalition(p: &Politics, patience: f64, r: &tenure::Rules, k: &tenure
         let seats: u32 = set.iter().map(|i| p.parties[*i].seats).sum();
         let head = *set.iter().max_by_key(|i| (p.parties[**i].seats, usize::MAX - **i)).unwrap();
         let n = set.len() as f64;
+        let with = p.tenure.bench.is_some_and(|b| set.contains(&(b as usize)));
+        let word = |i: usize| tenure::word(p, k, i as u8, with);
         if set.len() > 1 {
             let mine = tenure::line(p, &set.iter().map(|i| *i as u8).collect::<Vec<_>>());
-            if set.iter().any(|i| *i != head && tenure::consent(p, k, *i as u8, &mine) + patience < 0.0) { continue; }
+            if set.iter().any(|i| *i != head && tenure::consent(p, k, *i as u8, &mine) + word(*i) + patience < 0.0) { continue; }
         }
         let mut spread: f64 = 0.0;
         for a in &set { for b in &set { spread = spread.max(view_distance(&p.parties[*a].views, &p.parties[*b].views)); } }
@@ -156,7 +158,7 @@ pub fn best_coalition(p: &Politics, patience: f64, r: &tenure::Rules, k: &tenure
             if !b.holds && r.investiture != "none" { continue; }
             help = b.list;
             0.08 - bare + 0.4 * (seats as f64 / need as f64) + if b.holds { 0.15 } else { -0.3 }
-        } - spread * 1.35 - 0.05 * (n - 1.0) - 0.35 * (seats as f64 - need as f64).max(0.0) / p.seats_total.max(1) as f64 - pariah - feud + if set.contains(&largest) { 0.12 } else { 0.0 } + 0.25 * p.parties[head].seats as f64 / p.seats_total.max(1) as f64;
+        } - spread * 1.35 - 0.05 * (n - 1.0) - 0.35 * (seats as f64 - need as f64).max(0.0) / p.seats_total.max(1) as f64 - pariah - feud + set.iter().map(|i| word(*i)).sum::<f64>() / n + if set.contains(&largest) { 0.12 } else { 0.0 } + 0.25 * p.parties[head].seats as f64 / p.seats_total.max(1) as f64;
         if best.as_ref().is_none_or(|b| score > b.0 + 1e-12) {
             let mut v: Vec<u8> = set.iter().map(|i| *i as u8).collect();
             v.sort_by_key(|i| (std::cmp::Reverse(p.parties[*i as usize].seats), *i));
