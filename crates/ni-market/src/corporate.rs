@@ -101,7 +101,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx, outs: &mut [Out]) {
     }
 }
 
-fn rate(c: &mut Country) {
+pub fn rate(c: &mut Country) {
     let y = c.econ.m.gdp.max(1e-9);
     for l in &mut c.market.list {
         let f = &c.firms[l.firm as usize];

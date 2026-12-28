@@ -47,10 +47,10 @@ fn stock(w: &World, c: &Country, k: &str, item: &str) -> Option<Card> {
         "margin" => Card::of(m.lent).past(column(c, 5).iter().map(|v| v * c.econ.m.gdp)).fact("#concept.loan_rate", c.econ.m.loan_rate, "rate", "loan_rate"),
         "foreign" => Card::of(at(6)).past(column(c, 6)),
         "turnover" => Card::of(m.trace.iter().rev().take(12).map(|t| t[7] as f64).sum()),
-        "swing" => Card::of(view::swing(&m.trace)),
+        "swing" => view::swing(&m.trace).map_or_else(|| Card::words("#card.first_season"), Card::of),
         "outlook" => Card::of(m.mind.news.exp() - 1.0).past(column(c, 8).iter().map(|v| v.exp() - 1.0)),
         "followers" => Card::of(m.mind.chart).past(column(c, 9)),
-        "premium" => Card::of(m.mind.premium).fact("#concept.stock.usual_premium", m.mind.normal, "rate", "stock.usual_premium").fact("#concept.stock.swing", view::swing(&m.trace), "percent0", "stock.swing"),
+        "premium" => { let k = Card::of(m.mind.premium).fact("#concept.stock.usual_premium", m.mind.normal, "rate", "stock.usual_premium"); match view::swing(&m.trace) { Some(v) => k.fact("#concept.stock.swing", v, "percent0", "stock.swing"), None => k.told("#concept.stock.swing", "#card.first_season", "stock.swing") } }
         "usual_premium" => Card::of(m.mind.normal),
         "real_yield" => Card::of(m.mind.real).fact("#concept.bond_yield", c.econ.m.bond_yield, "rate", "bond_yield").fact("#concept.expected_inflation", c.econ.x.expected, "rate", "expected_inflation"),
         "portfolio" => Card::of(m.list.iter().map(|l| l.own[Holder::Sovereign.i()] * l.last).sum()),
@@ -95,7 +95,7 @@ fn share(st: &Stat, w: &World, ctx: &Ctx, id: FirmId, k: &str, ask: &CardAsk) ->
         "yield" => Card::of(if l.last > 0.0 { view::payout(l) / l.last } else { 0.0 }).fact("#concept.share.dividend", l.dividend, "money", "share.dividend"),
         "dividend" => Card::of(l.dividend).past(l.paid.iter().map(|v| *v as f64 * 12.0)).fact("#concept.firm.profit", f.profit_y, "money", "firm.profit"),
         "fair" => Card::of(l.fair * belief::shift(c).exp() / f.shares.max(1e-12)).fact("#concept.share.price", f.share_price, "price", "share.price"),
-        "rating" => Card::of(l.rating).told("#concept.share.rating", view::grade(l.rating), "").fact("#concept.firm.debt", f.debt, "money", "firm.debt"),
+        "rating" => { let x = view::rating(w, c, l); Card::of(x).told("#concept.share.rating", view::grade(x), "") }.fact("#concept.firm.debt", f.debt, "money", "firm.debt"),
         "volume" => Card::of(l.volume * l.last),
         "depth" => { let at = ask.item.parse::<f64>().unwrap_or(5.0); Card::of(exchange::ladder(c, l).iter().find(|x| (x.0 * 100.0 - at).abs() < 0.5).map_or(0.0, |x| x.1 + x.2) * l.last) }
         "free" => Card::of(1.0 - shares::blocks(f)),

@@ -21,11 +21,12 @@ fn since(v: &[[f32; TRACE]], k: usize, months: usize) -> f64 { let n = v.len(); 
 pub fn payout(l: &Listing) -> f64 { if l.paid.is_empty() { return l.dividend; } l.paid.iter().rev().take(12).map(|v| *v as f64).sum::<f64>() * 12.0 / l.paid.len().clamp(1, 12) as f64 }
 pub fn step(v: &[f32], months: usize) -> f64 { let n = v.len(); if n < 2 { 0.0 } else { ratio(v[n - 1] as f64, v[n.saturating_sub(months + 1)] as f64) - 1.0 } }
 pub fn yearly(v: f64) -> f64 { (v * WEEKS_PER_YEAR).sqrt() }
-pub fn swing(v: &[[f32; TRACE]]) -> f64 {
+pub fn rating(w: &World, c: &Country, l: &Listing) -> f64 { w.late().country(c.id).market.list.iter().find(|x| x.firm == l.firm).map_or(l.rating, |x| x.rating) }
+pub fn swing(v: &[[f32; TRACE]]) -> Option<f64> {
     let r: Vec<f64> = v.windows(2).rev().take(24).map(|x| (x[1][0] as f64 / (x[0][0] as f64).max(1e-9)).max(1e-9).ln()).collect();
-    if r.len() < 3 { return 0.0; }
+    if r.len() < 3 { return None; }
     let m = r.iter().sum::<f64>() / r.len() as f64;
-    (r.iter().map(|x| (x - m).powi(2)).sum::<f64>() / r.len() as f64 * 12.0).sqrt()
+    Some((r.iter().map(|x| (x - m).powi(2)).sum::<f64>() / r.len() as f64 * 12.0).sqrt())
 }
 const GRADES: [(f64, &str); 7] = [(0.995, "AAA"), (0.965, "AA"), (0.915, "A"), (0.86, "BBB"), (0.78, "BB"), (0.4, "B"), (0.1, "CCC")];
 pub fn grade(v: f64) -> &'static str { GRADES.iter().find(|g| v >= g.0).map_or("D", |g| g.1) }
@@ -52,7 +53,7 @@ impl Q<'_> {
         json!({
             "id": e, "name": f.name, "country": EntityRef::Country(c.id), "country_name": self.name(EntityRef::Country(c.id)), "industry": self.d.industries[f.industry.i()].id,
             "industry_name": if self.lang == "pl" { &self.d.industries[f.industry.i()].name_pl } else { &self.d.industries[f.industry.i()].name_en }, "sector": self.sector(f), "sector_name": self.t(&format!("market.sector.{}", self.sector(f))),
-            "price": f.share_price, "value": l.last, "value_usd": l.last / c.econ.m.fx.max(1e-12), "month": self.flow(step(&l.hist, 1)), "year": self.flow(step(&l.hist, 12)), "pe": if l.earn > 0.0 { json!(l.last / l.earn) } else { Value::Null }, "yield": ratio(payout(l), l.last), "profit": f.profit_y, "revenue": f.revenue_y, "debt": f.debt, "volume": self.flow(l.volume * l.last), "rating": grade(l.rating), "foreign": l.foreign(), "halted": l.halted > 0,
+            "price": f.share_price, "value": l.last, "value_usd": l.last / c.econ.m.fx.max(1e-12), "month": self.flow(step(&l.hist, 1)), "year": self.flow(step(&l.hist, 12)), "pe": if l.earn > 0.0 { json!(l.last / l.earn) } else { Value::Null }, "yield": ratio(payout(l), l.last), "profit": f.profit_y, "revenue": f.revenue_y, "debt": f.debt, "volume": self.flow(l.volume * l.last), "rating": grade(rating(self.w, c, l)), "foreign": l.foreign(), "halted": l.halted > 0,
         })
     }
     fn exchange(&self) -> Value {
@@ -127,7 +128,7 @@ impl Q<'_> {
                 let pays = ratio(l.dividend, l.last);
                 if limit("max_pe").is_some_and(|x| pe > x) || limit("min_yield").is_some_and(|x| pays < x) { continue; }
                 let usd = l.last / c.econ.m.fx.max(1e-12);
-                let key = match self.p["sort"].as_str() { Some("month") => step(&l.hist, 1), Some("fall") => -step(&l.hist, 1), Some("year") => step(&l.hist, 12), Some("pe") => -pe.min(1e12), Some("yield") => pays, Some("volume") => l.volume * usd, Some("foreign") => l.foreign(), Some("rating") => l.rating, _ => usd };
+                let key = match self.p["sort"].as_str() { Some("month") => step(&l.hist, 1), Some("fall") => -step(&l.hist, 1), Some("year") => step(&l.hist, 12), Some("pe") => -pe.min(1e12), Some("yield") => pays, Some("volume") => l.volume * usd, Some("foreign") => l.foreign(), Some("rating") => rating(self.w, c, l), _ => usd };
                 rows.push((key, f.id, c, l));
             }
         }
