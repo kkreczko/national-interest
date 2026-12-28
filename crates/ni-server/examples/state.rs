@@ -10,7 +10,7 @@ fn show(e: &Engine, arm: &str, seed: u64, iso: &str) {
     let list: Vec<(&str, f64)> = vec![
         ("tax", m.revenue / m.gdp), ("effort", x.tax_effort), ("capacity", c.politics.delivery.capacity), ("stolen", c.politics.delivery.stolen / m.gdp), ("gdp_real", m.gdp_real), ("inflation", m.inflation), ("trust", c.society.trust),
         ("crime", c.society.crime), ("approval", c.politics.approval), ("stability", c.politics.stability), ("legitimacy", c.politics.legitimacy), ("scandal", c.services.pressure.scandal), ("bribes", x.shadow.bribes * 12.0 / m.gdp), ("loan", m.loan_rate), ("shadow", m.shadow_share),
-        ("kickback", x.tax_wage), ("wages", c.policy(e.data.policy("public_wages"))), ("press", c.policy(e.data.policy("press_freedom"))), ("courts", c.policy(e.data.policy("judicial_independence"))), ("unemployment", m.unemployment), ("debt", m.debt / m.gdp), ("balance", (m.revenue - m.spending) / m.gdp),
+        ("kickback", c.bureaus.honest(TENDERS)), ("wages", c.policy(e.data.policy("public_wages"))), ("press", c.policy(e.data.policy("press_freedom"))), ("courts", c.policy(e.data.policy("judicial_independence"))), ("unemployment", m.unemployment), ("debt", m.debt / m.gdp), ("balance", (m.revenue - m.spending) / m.gdp),
     ];
     let b = &c.bureaus;
     let ends = |k: &str| b.affairs.iter().filter(|a| a.end == k).count() as f64;
