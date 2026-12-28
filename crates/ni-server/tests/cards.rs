@@ -98,6 +98,7 @@ fn walk(g: &Game, v: Viewer, c: CountryId, bad: &mut Vec<String>, found: &mut BT
                     let size: f64 = r["parts"].as_array().unwrap().iter().filter_map(|p| p["value"].as_f64()).map(f64::abs).sum();
                     if r["residual"].as_f64().is_some_and(|q| q.abs() > 0.25 * size) { bad.push(format!("{iso} {t}: most of it is unexplained, {} of {x}", r["residual"])); }
                 }
+                for x in r["changes"].as_array().into_iter().flatten().filter(|x| x["points"] != true) { if x["value"].as_f64().is_some_and(|q| q.abs() > 1.0) { bad.push(format!("{iso} {t}: a cause of {} is not a share", x["value"])); } }
                 if r["value"]["now"].is_number() && r["unit"] == "" { bad.push(format!("{iso} {t}: a value without a unit")); }
                 if k.kind == "metric" && v.sees(c) {
                     if r["knowledge"] == "unknown" { bad.push(format!("{iso} {t}: nothing known at home")); }

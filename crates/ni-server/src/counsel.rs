@@ -53,7 +53,7 @@ fn brief(card: &Value, steady: f64) -> Value {
     let (unit, money) = (card["unit"].as_str().unwrap_or_default(), &card["money"]);
     let rows = |k: &str| card[k].as_array().into_iter().flatten().take(8).map(|p| json!([p["name"], p["text"].as_str().map(plain).unwrap_or_else(|| shown(p["value"].as_f64().unwrap_or(0.0), p["unit"].as_str().unwrap_or(unit), money))])).collect::<Vec<_>>();
     let mut v = json!({"name": card["name"], "what_it_is": plain(card["about"].as_str().unwrap_or_default()), "made_of": rows("parts"), "facts": rows("facts"),
-        "why_it_moved_in_a_year": card["changes"].as_array().into_iter().flatten().map(|x| json!({"what": x["text"], "by": shown(x["value"].as_f64().unwrap_or(0.0), unit, money), "because": x["cause"]})).collect::<Vec<_>>(),
+        "why_it_moved_in_a_year": card["changes"].as_array().into_iter().flatten().map(|x| json!({"what": x["text"], "by": shown(x["value"].as_f64().unwrap_or(0.0), if x["points"] == true { "number" } else { "percent" }, money), "because": x["cause"]})).collect::<Vec<_>>(),
         "it_moves": card["affects"].as_array().into_iter().flatten().map(|x| format!("{}: {}", x["name"].as_str().unwrap_or_default(), x["how"].as_str().unwrap_or_default())).collect::<Vec<_>>()});
     let past = |k: &str| card["value"][k].as_f64();
     let before = past("year_ago").or_else(|| { let s = card["value"]["series"].as_array()?; s.get(s.len().checked_sub(13)?)?.as_f64() });
