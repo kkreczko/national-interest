@@ -114,7 +114,7 @@ pub fn start(w: &mut World, data: &GameData, c: CountryId, title: &str, ops: &[L
     if steps.is_empty() { return; }
     let weight = steps.iter().map(|s| s.need()).fold(0.0, f64::max);
     let mut r = Rollout { law: cause, title: title.into(), since: date, office: Some(d.office), steps, weight: (weight / HARD).powf(1.0 / 1.4), touch, axes: d.axes, cost: d.cost * co.econ.m.gdp.max(1.0), ..Default::default() };
-    if co.politics.delivery.capacity <= 0.0 { let (v, parts) = capacity(co, data); co.politics.delivery.capacity = v; co.politics.delivery.parts = parts; }
+    if co.politics.delivery.capacity <= 0.0 { let (v, parts) = capacity(co); co.politics.delivery.capacity = v; co.politics.delivery.parts = parts; }
     let none = [None; 8];
     let (speed, ceiling, drags) = pace(w, data, c, &r, &none);
     r.work = speed;
@@ -188,16 +188,14 @@ pub fn finish(w: &mut World, data: &GameData, c: CountryId, law: CauseId) {
 }
 
 pub fn digital(c: &Country, date: Date) -> f64 { (0.55 + (c.tech.year("computing") - date.year() as f64) / 40.0).clamp(0.05, 1.0) * ((date.year() - 1965) as f64 / 55.0).clamp(0.0, 1.0) }
-pub fn capacity(co: &Country, data: &GameData) -> (f64, Vec<(String, f64)>) {
-    let v = |k: &str| co.policy(data.policy(k));
-    let usual = |k: &str| data.policies[data.policy(k).i()].default.max(1e-6);
+pub fn capacity(co: &Country) -> (f64, Vec<(String, f64)>) {
     let d = &co.politics.delivery;
     let n = co.regions.iter().map(|r| r.pop.total()).sum::<f64>().max(1e-9);
     let ruin = co.regions.iter().map(|r| (r.damage + 0.6 * r.unrest) * r.pop.total()).sum::<f64>() / n;
     let net = if d.digital > 0.0 { d.digital } else { 0.4 };
     let parts = vec![
         ("tradition", 0.52 * co.able()), ("honesty", 0.12 * co.honesty()), ("network", 0.1 * net), ("built", d.built),
-        ("pay", 0.09 * (v("public_wages") / usual("public_wages")).clamp(0.3, 1.4)), ("staff", 0.08 * (v("spend_administration") / usual("spend_administration")).clamp(0.2, 1.3)),
+        ("hands", 0.17 * (co.bureaus.work(MINISTRIES) * co.bureaus.work(REGIONS)).sqrt().clamp(0.2, 1.4)),
         ("trust", 0.12 * co.politics.legitimacy), ("ruin", -0.35 * ruin.min(1.0)), ("wound", -d.wound),
     ];
     (parts.iter().map(|x| x.1).sum::<f64>().clamp(0.05, 1.0), parts.into_iter().map(|(k, x)| (k.to_string(), x)).collect())
@@ -238,6 +236,7 @@ pub fn pace(w: &World, data: &GameData, c: CountryId, r: &Rollout, heads: &[Opti
     add("head_against", -blocked, head.map(E::Person));
     let sour = co.regions.iter().find(|x| x.id == co.capital).and_then(|x| x.groups.get(GroupKind::PublicServants.i())).map_or(0.5, |g| g.approval);
     let staff = (0.55 * r.touch + 0.35 * (0.4 - sour).max(0.0)) * (1.0 - 0.5 * fear);
+    add("civil_service", -bureau_rules(data).resist * (co.bureaus.strain.min(1.0) + co.bureaus.strike) * (1.0 - fear), None);
     add("staff", -staff, Some(E::Group(c, GroupKind::PublicServants.i() as u8)));
     let regional = regions::resistance(co, r.law);
     let rebel = p.powers.governors.iter().find(|g| g.refuses.contains(&r.law) && g.forced.is_none()).map(|g| g.person.map_or(E::Region(g.region), E::Person));
@@ -286,7 +285,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId, heads: &[Option<PersonId>; 
     d.built = (d.built - 0.0004).max(0.0);
     d.built = (d.built + d.boost * 0.12).min(0.3);
     d.boost *= 0.88;
-    let (aim, parts) = capacity(co, data);
+    let (aim, parts) = capacity(co);
     let d = &mut co.politics.delivery;
     d.capacity = if d.capacity <= 0.0 { aim } else { d.capacity + (aim - d.capacity) * 0.15 };
     d.parts = parts;

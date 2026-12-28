@@ -65,6 +65,7 @@ fn policies(data: &GameData, d: &CountryDef, extra: Option<&serde_json::Value>) 
     set("judicial_independence", i("rule_of_law"));
     set("cb_independence", 0.15 + 0.8 * i("reg_quality"));
     set("anticorruption", i("corruption") * USUAL);
+    set("merit_service", 0.1 + 0.75 * i("gov_eff"));
     set("open_tenders", 0.1 + 0.75 * i("corruption"));
     set("business_regulation", 0.75 - 0.4 * i("reg_quality"));
     set("audit_large", 0.15 + 0.35 * i("gov_eff"));

@@ -10,7 +10,7 @@ pub fn eyes(w: &World, d: &GameData, c: CountryId) -> [f64; 3] {
     let press = policy(co, d, "press_freedom");
     let voice = if co.media.is_empty() { 0.7 } else { 1.0 };
     let sour = co.regions.iter().map(|x| x.groups[GroupKind::PublicServants.i()].approval * x.pop.total()).sum::<f64>() / co.population().max(1e-9);
-    [r.eye[0] * press.powf(1.5) * voice, r.eye[1] * risk(co, d, r), r.eye[2] * press * (1.0 - sour).clamp(0.0, 1.0).powi(2)]
+    [r.eye[0] * press.powf(1.5) * voice, r.eye[1] * risk(co, d, r), r.eye[2] * press * ((1.0 - sour).clamp(0.0, 1.0).powi(2) + r.leak * co.bureaus.strain.min(1.0))]
 }
 fn ruling(w: &World, p: PersonId) -> bool { let x = w.person(p); x.office.is_some_and(|o| o != Office::OppositionLeader) || x.party.is_some_and(|i| w.country(x.country).politics.governing(i)) }
 

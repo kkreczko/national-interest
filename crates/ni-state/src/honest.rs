@@ -31,6 +31,8 @@ pub fn levers(w: &World, d: &GameData, c: CountryId, k: usize) -> Why {
     if matches!(k, TAX | CUSTOMS | REGIONS) { out.push(("digital", r.digital * more("digital"))); }
     if matches!(k, POLICE | CUSTOMS | COURTS) { out.push(("offers", -r.offers * grown("offers", r.offers_base))); }
     if k == TENDERS { out.push(("open", r.open * more("open"))); out.push(("contracts", -r.contracts * grown("contracts", r.contracts_base))); }
+    let swap = if k < 6 { b.desks[k].swap } else { b.desks[MINISTRIES].swap };
+    if swap > 0.0 { out.push(("patronage", -r.patronage * swap * (1.0 - at("merit")))); }
     if b.desks[k].inquiry.is_some_and(|x| x > w.date) { out.push(("inquiry", r.inquiry[0])); }
     out
 }
@@ -60,7 +62,7 @@ pub fn month(w: &mut World, d: &GameData, c: CountryId) {
     let over = b.overprice(r);
     for (k, x) in b.desks.iter_mut().enumerate() { x.taken = if k == TENDERS { over * r.procurement } else { r.petty * r.affair_weight[k] * (1.0 - x.honest).powi(2) }; }
     b.graft = b.desks.iter().map(|x| x.taken).sum();
-    b.fair = logistic(logit(b.fair0) + r.fair[0] * (logit(b.desks[COURTS].honest) - logit(b.desks[COURTS].root)) + if b.months > r.settle { r.fair[1] * (co.policies[d.policy("judicial_independence").i()] - b.at("courts")) } else { 0.0 });
+    b.fair = logistic(logit(b.fair0) + r.fair[0] * (logit(b.desks[COURTS].honest) - logit(b.desks[COURTS].root)) + r.fair[2] * (logit(b.desks[COURTS].able) - logit(b.able0)) + if b.months > r.settle { r.fair[1] * (co.policies[d.policy("judicial_independence").i()] - b.at("courts")) } else { 0.0 });
     b.trend.push((b.clean as f32, b.able as f32));
     let extra = b.trend.len().saturating_sub(24);
     b.trend.drain(..extra);
@@ -83,4 +85,4 @@ fn overpay(co: &mut Country, more: f64) {
     }
     co.econ.x.month_budget.push(("graft".into(), sum));
 }
-pub fn newborn(c: &mut Country) { let b = &mut c.bureaus; b.affairs.clear(); b.told.clear(); for x in &mut b.desks { x.trail = 0.0; x.hit = None; x.inquiry = None; } }
+pub fn newborn(c: &mut Country) { let b = &mut c.bureaus; b.staffed = false; b.able0 = b.able; b.collect = 0.0; b.start.retain(|k, _| !k.starts_with("posts_")); b.affairs.clear(); b.told.clear(); for x in &mut b.desks { x.trail = 0.0; x.hit = None; x.inquiry = None; } }

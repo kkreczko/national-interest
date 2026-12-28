@@ -58,6 +58,49 @@ pub struct BureauRules {
     pub party: f64,
     pub step_down: f64,
     pub inquiry: [f64; 2],
+    pub share: [f64; 6],
+    pub vacant: f64,
+    pub leave: f64,
+    pub school: f64,
+    pub hands: f64,
+    pub raw: f64,
+    pub tools: f64,
+    pub chiefs: f64,
+    pub slow: f64,
+    pub craft: f64,
+    pub habit: f64,
+    pub quit: f64,
+    pub quit_pay: f64,
+    pub quit_sour: f64,
+    pub slack: f64,
+    pub fill: f64,
+    pub fill_pay: f64,
+    pub talent_pay: f64,
+    pub talent_merit: f64,
+    pub talent_school: f64,
+    pub posts: f64,
+    pub plan: f64,
+    pub shed: f64,
+    pub rush: f64,
+    pub best: f64,
+    pub settle_in: f64,
+    pub grudge: f64,
+    pub overwork: f64,
+    pub attack: f64,
+    pub calm: f64,
+    pub strike: [f64; 3],
+    pub spoils: [f64; 3],
+    pub patronage: f64,
+    pub gap: [f64; 4],
+    pub fresh: f64,
+    pub loyal: f64,
+    pub carry: f64,
+    pub sift: f64,
+    pub shock: f64,
+    pub guard: f64,
+    pub resist: f64,
+    pub leak: f64,
+    pub permit: [f64; 2],
 }
 pub fn bureau_rules(d: &GameData) -> &'static BureauRules {
     d.table(|d| {
@@ -85,6 +128,15 @@ pub struct Desk {
     pub taken: f64,
     pub hit: Option<Date>,
     pub inquiry: Option<Date>,
+    pub staff: f64,
+    pub posts: f64,
+    pub green: f64,
+    pub talent: f64,
+    pub swap: f64,
+    pub work: f64,
+    pub able: f64,
+    pub left: f64,
+    pub hired: f64,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -111,6 +163,17 @@ pub struct Bureaus {
     pub affairs: Vec<Affair>,
     pub told: BTreeMap<String, Date>,
     pub trend: Vec<(f32, f32)>,
+    pub staffed: bool,
+    pub pay: f64,
+    pub hope: f64,
+    pub wage: f64,
+    pub strain: f64,
+    pub strike: f64,
+    pub strikes: u32,
+    pub freeze: Option<Date>,
+    pub collect: f64,
+    pub guard: f64,
+    pub rule: Option<(Date, Option<u8>)>,
 }
 impl Bureaus {
     pub fn seed(d: &GameData, def: &CountryDef) -> Self {
@@ -128,6 +191,14 @@ impl Bureaus {
         b.clean = b.clean0;
         b
     }
+    pub fn staff_of(d: &GameData, iso: &str) -> f64 {
+        let data = desk_data(d);
+        let i = data.fields.iter().position(|f| f == "staff");
+        i.and_then(|i| data.states.get(iso)?.get(i).copied()).unwrap_or_else(|| { let mut v: Vec<f64> = data.states.values().filter_map(|x| x.last().copied()).collect(); v.sort_by(f64::total_cmp); v.get(v.len() / 2).copied().unwrap_or(20.0) })
+    }
+    pub fn work(&self, k: usize) -> f64 { let x = self.desks[k].work; if self.staffed && x > 0.0 { x } else { 1.0 } }
+    pub fn split(&mut self, share: f64) -> [f64; 7] { std::array::from_fn(|k| { let v = self.desks[k].staff * share; self.desks[k].staff -= v; self.desks[k].posts *= 1.0 - share; v }) }
+    pub fn join(&mut self, staff: [f64; 7]) { for (x, v) in self.desks.iter_mut().zip(staff) { x.staff += v; x.posts += v; } }
     pub fn mean(&self, r: &BureauRules) -> f64 { (0..7).map(|k| r.weight[k] * self.desks[k].honest).sum::<f64>() / r.weight.iter().sum::<f64>().max(1e-9) }
     pub fn at(&self, k: &str) -> f64 { self.start.get(k).copied().unwrap_or(0.0) }
     pub fn honest(&self, k: usize) -> f64 { if self.ready { self.desks[k].honest } else { 0.5 } }
