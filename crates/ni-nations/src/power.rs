@@ -53,6 +53,17 @@ pub fn nuke_belief(w: &World, me: CountryId, about: CountryId) -> f64 {
     let guess = told;
     if proof { guess.max(0.95) } else { guess }
 }
+pub fn guardians(w: &World, near: &[BTreeSet<CountryId>], me: CountryId, foe: CountryId) -> (f64, f64) {
+    let ally = |a: CountryId, b: CountryId| w.diplomacy.treaty(a, b, TreatyKind::Alliance) || w.diplomacy.treaty(a, b, TreatyKind::DefensePact);
+    let (mut force, mut dread) = (0.0, 0.0f64);
+    for x in w.country_ids().filter(|x| *x != me && *x != foe) {
+        if ally(x, foe) { force += 0.7 * known_strength(w, me, x) * reach(w, near, x, foe); continue; }
+        if ally(x, me) || w.diplomacy.score(x, me) >= 0.0 { continue; }
+        let k = 0.4 * ((w.diplomacy.score(x, foe) - 30.0) / 70.0).clamp(0.0, 1.0);
+        if k > 0.0 { force += k * known_strength(w, me, x) * reach(w, near, x, foe); dread = dread.max(k * ni_military::nuclear::fear(w, me, x)); }
+    }
+    (force, dread)
+}
 pub fn aggression(w: &World, c: CountryId) -> f64 {
     let x = w.country(c);
     let lead = w.people.get(x.politics.leader().i()).map_or(0.4, |p| p.traits.aggression);
@@ -100,9 +111,7 @@ pub fn init(w: &mut World, ctx: &Ctx) {
         c.ai.goals = goals(c, d);
     }
     for r in &mut w.diplomacy.rel { let t = 0.5 + r.score / 220.0; r.trust = [t, t]; }
-    let near = neighbors(w);
-    let power: Vec<f64> = w.countries.iter().map(strength).collect();
-    for a in w.country_ids() { for b in w.country_ids() { if a != b { let t = danger(w, &near, &power, a, b); *w.diplomacy.threat_mut(a, b) = t; } } }
+    crate::menace::settle(w, ctx.data);
 }
 pub fn goals(c: &Country, d: &CountryDef) -> std::collections::BTreeMap<String, f64> {
     let free = c.politics.regime.democratic();
@@ -110,14 +119,4 @@ pub fn goals(c: &Country, d: &CountryDef) -> std::collections::BTreeMap<String, 
     let poor = (1.0 - d.ind("gdp_pc_ppp") / 50_000.0).clamp(0.0, 1.0);
     [("growth", 0.7 + 0.3 * poor), ("stability", 0.6 + 0.2 * (1.0 - d.ind("stability"))), ("power", if free { 0.15 } else { 0.55 } + 0.4 * size), ("security", 0.55), ("prestige", 0.25 + 0.4 * size), ("ideology", if free { 0.4 } else { 0.5 }), ("survival", if free { 0.75 } else { 0.95 }), ("wealth", 0.45 + 0.4 * (1.0 - c.clean()))]
         .into_iter().map(|(k, v)| (k.to_string(), v)).collect()
-}
-pub fn danger(w: &World, near: &[BTreeSet<CountryId>], power: &[f64], a: CountryId, b: CountryId) -> f64 {
-    let s = w.diplomacy.score(a, b);
-    if s > 25.0 { return 0.0; }
-    let hostile = ((25.0 - s) / 110.0).clamp(0.0, 1.0);
-    let ratio = power[b.i()] * reach(w, near, b, a) / power[a.i()].max(1e-6);
-    let able = ratio / (0.7 + ratio);
-    let m = &w.country(b).military;
-    let war = if at_war(w, a, b) { 0.5 } else { 0.0 };
-    (hostile * able * (0.8 + 0.2 * m.mobilization as f64) * (0.6 + 0.8 * aggression(w, b)) + war).clamp(0.0, 1.0)
 }

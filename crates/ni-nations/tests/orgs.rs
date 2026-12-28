@@ -103,9 +103,9 @@ fn lobbying_moves_the_undecided_but_not_enemies() {
     let k = e.world.country(soft).iso3.clone();
     relation(&mut e, &k, "POL", 35.0);
     relation(&mut e, "RUS", "POL", -80.0);
-    let s = vote::ballot(&e.world, &e.ctx(), soft, &d, false).score;
-    let r = e.world.diplomacy.score(soft, id("RUS"));
-    relation(&mut e, &k, "RUS", (r + (s + 0.02) / if r > 0.0 { 0.8 } else { 0.5 } * 100.0).clamp(-100.0, 100.0));
+    let mut near: Vec<(f64, f64)> = (-100..=100).map(|r| { relation(&mut e, &k, "RUS", r as f64); ((vote::ballot(&e.world, &e.ctx(), soft, &d, false).score + 0.02).abs(), r as f64) }).collect();
+    near.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    relation(&mut e, &k, "RUS", near[0].1);
     let n = council::table(&mut e.world, d);
     let look = |e: &Engine, k: &str| vote::ballot(&e.world, &e.ctx(), id(k), e.world.orgs.drafts.iter().find(|d| d.id == n).unwrap(), true);
     let (before, enemy) = (look(&e, &k), look(&e, "RUS"));

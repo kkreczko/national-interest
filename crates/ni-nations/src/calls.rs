@@ -62,12 +62,12 @@ pub fn open(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {
     }
     let live: Vec<&Threat> = d.threats.iter().filter(|t| !t.resolved && (t.to == me || t.from == me && w.date >= t.deadline.plus(-1))).collect();
     if live.is_empty() { return out; }
-    let near = neighbors(w);
+    let field = crate::menace::Field::new(w, ctx.data);
     for t in live {
         let a = args! {"from" => cref(t.from), "country" => cref(t.to), "demand" => format!("#demand.{}", t.demand), "means" => format!("#means.{}", t.action)};
         let mut c = if t.to == me {
-            let sure: f64 = belief(w, &near, t.from, me, &t.action).iter().product();
-            let v = would_comply(w, &near, t);
+            let sure = trusted(w, ctx.data, &field, t);
+            let v = would_comply(w, ctx.data, &field, t);
             Call::new(format!("threat:{}", t.id), "threat", "call.threat", a, t.made, t.deadline.plus(-1).max(w.date))
                 .from(cref(t.from), leader(w, t.from))
                 .because("call.why.belief", args! {"n" => (sure * 100.0).round()})
@@ -76,14 +76,15 @@ pub fn open(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {
                 .reply(ni_core::calls::accept(false, "reply.defy", "nations.answer", "threat", t.id).worth(&[("prestige", 0.25), ("security", -v)]))
                 .lapses("lapse.threat")
         } else {
-            let war = matches!(t.action.as_str(), "war" | "nuclear");
+            let v = crate::demands::resolve(w, ctx.data, &field, t);
             Call::new(format!("ours:{}", t.id), "threat", "call.ours", a, t.deadline.plus(-1), t.deadline.max(w.date))
                 .from(cref(t.to), leader(w, t.to))
                 .because("call.why.word", args! {"n" => (d.resolve[me.i()] * 100.0).round()})
-                .reply(Answer::new("act", "reply.act_on_it", "nations.follow_through", json!({"threat": t.id, "act": true})).worth(&[("prestige", 0.4), ("security", if t.nuclear { -3.0 } else if war { -0.8 } else { 0.1 })]))
-                .reply(Answer::new("back", "reply.back_down", "nations.follow_through", json!({"threat": t.id, "act": false})).worth(&[("security", 0.1), ("prestige", -0.3)]))
+                .reply(Answer::new("act", "reply.act_on_it", "nations.follow_through", json!({"threat": t.id, "act": true})).worth(&[("security", v)]))
+                .reply(Answer::new("back", "reply.back_down", "nations.follow_through", json!({"threat": t.id, "act": false})).worth(&[("security", -v)]))
                 .lapses("lapse.ours")
         };
+        for (k, _) in t.why.iter().take(2) { c = c.because("call.why.stake", args! {"from" => cref(t.from), "what" => format!("#{k}")}); }
         c.grave = true;
         c.sole = true;
         out.push(c);

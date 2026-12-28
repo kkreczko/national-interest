@@ -21,7 +21,7 @@ pub fn list() -> Vec<ActionDef> {
         action("nations.bloc", "foreign", false, vec![param("bloc", choice(&BLOCS)), param("step", choice(&["apply", "leave"]))]),
         action("nations.war", "defense", false, vec![who(), param("goal", choice(&["regions", "regime", "punish"])), optional("region", ParamKind::Region)]),
         action("nations.join_war", "defense", false, vec![who()]),
-        action("nations.peace", "foreign", false, vec![who(), param("terms", choice(&["status_quo", "white", "cession", "puppet", "capitulation"])), optional("reparations", num(0.0, 0.2, "gdp"))]),
+        action("nations.peace", "foreign", false, vec![who(), param("terms", choice(&["status_quo", "white", "demand", "cession", "puppet", "capitulation"])), optional("reparations", num(0.0, 0.2, "gdp"))]),
         action("nations.mobilize", "defense", false, vec![param("level", choice(&["peace", "partial", "full"]))]),
         action("nations.exercise", "defense", false, vec![who(), param("share", num(0.0001, 0.005, "gdp"))]),
         action("nations.nuclear_program", "defense", true, vec![param("share", num(0.0005, 0.02, "gdp"))]),
@@ -97,13 +97,15 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if !DEMANDS.contains(&d) || !MEANS.contains(&m) { return Err("unknown demand or threat".into()); }
             if d == "cede_region" { let r = region(w, ctx, cmd)?; if w.region_loc[r.i()].0 != t { return Err("this region does not belong to the addressee".into()); } if w.country(t).capital == r { return Err("nobody gives up a capital without a war".into()); } }
             if d == "return_object" && cmd.str("object").map_or(true, |s| s.trim().is_empty() || s.chars().count() > 80) { return Err("write what must be returned".into()); }
+            if d == "yield_dispute" && crate::demands::dispute(w, me, t) <= 0.0 { return Err("there is no open dispute between us and this state".into()); }
+            if d == "end_atom" && crate::demands::program(w, me, t) <= 0.0 { return Err("we know of no nuclear weapon programme there".into()); }
             if d == "stop_support" { cmd.country(ctx.data, "third")?; }
             if m == "nuclear" && c.military.nukes == 0 && c.military.nuke_program < 0.2 { p.warnings.push("warn.no_nukes".into()); }
             if w.diplomacy.threats.iter().any(|x| !x.resolved && x.from == me && x.to == t) { return Err("we are still waiting for an answer to the previous ultimatum".into()); }
-            let near = neighbors(w);
-            let b = belief(w, &near, me, t, m);
-            let pain = harm(w, &near, me, t, m);
-            let price = demand_cost(w, me, t, d, &params(ctx, cmd));
+            let field = crate::menace::Field::new(w, ctx.data);
+            let b = belief(w, ctx.data, &field, me, t, m, crate::demands::gain(w, ctx.data, &field, me, t, d, &params(ctx, cmd)));
+            let pain = harm(w, &field.near, me, t, m);
+            let price = demand_cost(w, ctx.data, me, t, d, &params(ctx, cmd));
             let known = intel(w, me, t);
             if foreseen(w, cmd, t) { p.success = Some(yields(b.iter().product::<f64>() * pain - price, known)); }
             p.effects = [("belief_ability", b[0]), ("belief_will", b[1]), ("belief_deterrence", b[2]), ("harm", pain), ("price", price)].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
@@ -111,7 +113,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.warnings.push("warn.bluff".into());
         }
         "nations.answer" => { let i = threat(w, cmd)?; if w.diplomacy.threats[i].to != me { return Err("this threat was not addressed to us".into()); } p.cost = cost(if cmd.flag("accept") { 10.0 } else { 0.0 }); }
-        "nations.follow_through" => { let i = threat(w, cmd)?; if w.diplomacy.threats[i].from != me { return Err("this is not our threat".into()); } if cmd.flag("act") { p.cost = cost(8.0); } else { p.warnings.push("warn.credibility".into()); } }
+        "nations.follow_through" => { let i = threat(w, cmd)?; if w.diplomacy.threats[i].from != me { return Err("this is not our threat".into()); } if cmd.flag("act") { let t = &w.diplomacy.threats[i]; p.cost = cost(if t.action == "war" { war::bill(w, me, t.to) } else { 8.0 }); } else { p.warnings.push("warn.credibility".into()); } }
         "nations.reply" => { let id = cmd.num("offer")? as u32; w.diplomacy.offers.iter().find(|o| o.id == id && o.to == me).ok_or("this offer has expired")?; p.cost = cost(if cmd.flag("accept") { 3.0 } else { 0.0 }); }
         "nations.bloc" => {
             let b = cmd.str("bloc")?;
@@ -137,7 +139,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.effects.insert("their_allies".into(), friends as f64);
             if friends > 0 { p.warnings.push("warn.their_allies".into()); }
             if umbrella(w, t) { p.warnings.push("warn.nuclear_umbrella".into()); }
-            p.cost = cost(if c.politics.regime.democratic() { 45.0 } else { 25.0 } * crate::orgs::war_price(w, t));
+            p.cost = cost(war::bill(w, me, t));
             if crate::orgs::war_price(w, t) >= 1.0 { p.warnings.push("warn.no_mandate".into()); }
             p.losers.push((cref(me), -0.4, "why.war_cost".into()));
         }
@@ -147,6 +149,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let i = shared_war(w, me, t)?;
             let terms = cmd.str("terms")?;
             if !(led(&w.wars[i], me) && led(&w.wars[i], t)) && !matches!(terms, "status_quo" | "white") { return Err("a separate peace can only keep the front line or bring back the borders".into()); }
+            if terms == "demand" && w.wars[i].ask.is_none() { return Err("this war is not fought over a demand".into()); }
             if terms == "cession" { let x = &w.wars[i]; if crate::territory::spoils(w, &x.attackers, &x.defenders).is_empty() && crate::territory::spoils(w, &x.defenders, &x.attackers).is_empty() { return Err("neither side holds land that could change hands".into()); } }
             let v = peace_reasons(w, i, me, t, terms, cmd.opt_num("reparations", 0.0));
             if foreseen(w, cmd, t) { p.success = Some(chance(sum(&v))); }
@@ -268,17 +271,21 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             w.diplomacy.next_id += 1;
             let deadline = today.plus(cmd.num("months")?.clamp(1.0, 12.0) as i32);
             let nuclear = means == "nuclear";
-            w.diplomacy.threats.push(Threat { id, from: me, to: t, demand: demand.clone(), action: means.clone(), params: params(ctx, cmd), made: today, deadline, nuclear, believed: 0.0, resolved: false });
+            let mut asked = params(ctx, cmd);
+            if demand == "tribute" { asked["share"] = json!(crate::demands::rules(ctx.data).levy); }
+            let why = crate::demands::why(&crate::demands::stake(w, ctx.data, &crate::menace::Field::new(w, ctx.data), me, t, &demand, &asked));
+            let first = why.iter().max_by(|a, b| a.1.total_cmp(&b.1)).map_or("why.demand.none", |x| x.0.as_str()).to_string();
+            w.diplomacy.threats.push(Threat { id, from: me, to: t, demand: demand.clone(), action: means.clone(), params: asked, made: today, deadline, nuclear, believed: 0.0, resolved: false, why });
             shift(w, me, t, if nuclear { -35.0 } else if means == "war" { -25.0 } else { -12.0 }, 0.5);
             if nuclear { for x in w.country_ids().collect::<Vec<_>>() { if x != me && x != t { shift(w, me, x, -8.0, 0.4); } } }
             let cause = w.cause(Some(me), "cause.threat", args! {"from" => cref(me), "to" => cref(t), "demand" => format!("#demand.{demand}")}, false);
-            w.emit(Event::new("ultimatum", if nuclear { 92.0 } else if means == "war" { 76.0 } else { 52.0 }).country(me).country(t).cause(cause).args(args! {"from" => cref(me), "to" => cref(t), "demand" => format!("#demand.{demand}"), "means" => format!("#means.{means}"), "threat" => id}));
+            w.emit(Event::new("ultimatum", if nuclear { 92.0 } else if means == "war" { 76.0 } else { 52.0 }).country(me).country(t).cause(cause).args(args! {"from" => cref(me), "to" => cref(t), "demand" => format!("#demand.{demand}"), "means" => format!("#means.{means}"), "why" => format!("#{first}"), "threat" => id}));
             done("result.ultimatum", cause, named(t))
         }
         "nations.answer" => {
             let i = threat(w, cmd)?;
             let from = w.diplomacy.threats[i].from;
-            if cmd.flag("accept") { comply(w, ctx, i); let cause = CauseId(w.causes.len() as u32 - 1); return done("result.complied", cause, named(from)); }
+            if cmd.flag("accept") { comply(w, i); let cause = CauseId(w.causes.len() as u32 - 1); return done("result.complied", cause, named(from)); }
             let cause = w.cause(Some(me), "cause.defiance", args! {"from" => cref(me), "to" => cref(from)}, false);
             w.emit(Event::new("defiance", 50.0).country(me).country(from).cause(cause).args(args! {"from" => cref(me), "to" => cref(from)}));
             done("result.defied", cause, named(from))

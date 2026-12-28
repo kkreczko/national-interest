@@ -5371,7 +5371,8 @@
    "-relation_with"
   ],
   "levers": [
-   "action:nations.treaty"
+   "action:nations.treaty",
+   "action:nations.exercise"
   ]
  },
  "special_ties": {
