@@ -373,7 +373,7 @@ pub fn enact(w: &mut World, ctx: &Ctx, c: CountryId, title: &str, ops: Vec<LawOp
     let p = &mut co.politics;
     p.laws.push(Law { title: title.into(), ops: ops.clone(), date, cause, previous, decree, repealed: false });
     if p.laws.len() > 240 { p.laws.remove(0); }
-    for x in &exposures { w.impact(x.target, x.magnitude, x.money, cause); }
+    for x in exposures.iter().filter(|x| !(x.key == "why.vote.ideology" && matches!(x.target, EntityRef::Party(..)))) { w.impact(x.target, x.magnitude, x.money, cause); }
     reform::enacted(w, ctx, c, &before, &ops, cause);
     rollout::start(w, ctx.data, c, title, &ops, plan, &exposures, cause);
     aftermath(w, ctx, c, was, &ops, cause);

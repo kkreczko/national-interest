@@ -17,6 +17,14 @@ fn will(p: &Person, feel: f64) -> f64 {
     1.3 * (-feel).max(0.0) - 0.3 * p.traits.loyalty * if servant { 1.0 } else { 0.4 } - 0.35 * p.fear - 0.15 * (1.0 - p.traits.courage) - 0.6 * held
 }
 
+fn plotting(co: &Country, d: &GameData, p: &Person, x: f64) -> f64 {
+    let t = &p.traits;
+    let armed = matches!(p.roles[0], Role::Officer | Role::Spy);
+    let free = co.politics.regime.democratic();
+    let ballot = if free && !armed && p.party.and_then(|i| co.politics.parties.get(i as usize)).is_some_and(|q| !q.banned) { 1.0 - co.policy(d.policy("election_fairness")) } else { 1.0 };
+    x * if armed { 1.0 } else { 0.6 } * ballot * (0.5 + 1.1 * t.ambition) * (1.4 - t.loyalty) - 0.2 - 0.45 * co.politics.legitimacy * if free { 1.0 } else { 0.6 }
+}
+
 const COMPANY: [Act; 3] = [Act::Lobby, Act::Finance, Act::Capital];
 
 fn choose(w: &World, d: &GameData, p: &Person, g: &Gov, unit: f64) -> Option<(Act, f64)> { best(moves(w, d, p, g, unit)) }
@@ -50,8 +58,7 @@ fn moves(w: &World, d: &GameData, p: &Person, g: &Gov, unit: f64) -> Vec<(Act, f
     if p.party.is_some_and(|i| co.politics.governing(i)) && r(Role::Mp) { offer(Act::Defect, x * (0.7 + 0.5 * t.courage) - 0.38 - 0.15 * t.loyalty); }
     if matches!(p.roles[0], Role::Scientist | Role::Diplomat | Role::Spy) { offer(Act::Defect, x * (0.5 + 0.5 * t.ambition) - 0.5); }
     if matches!(p.roles[0], Role::Officer | Role::Spy) || p.office.is_some() || (r(Role::Owner) && p.influence > 0.6) {
-        let armed = if matches!(p.roles[0], Role::Officer | Role::Spy) { 1.0 } else { 0.6 };
-        offer(Act::Conspire, x * armed * (0.5 + 1.1 * t.ambition) * (1.4 - t.loyalty) - 0.2 - 0.45 * co.politics.legitimacy * if co.politics.regime.democratic() { 1.0 } else { 0.6 });
+        offer(Act::Conspire, plotting(co, d, p, x));
     }
     out
 }
@@ -307,7 +314,7 @@ fn plots(w: &mut World, ctx: &Ctx) {
         let now = w.date;
         let backer = w.country(c).services.pressure.backer;
         let paid = |p: PersonId| backer.is_some_and(|b| w.ties.of(E::Person(p)).any(|t| t.to == E::Country(b)));
-        let keep: Vec<PersonId> = w.country(c).services.pressure.conspirators.iter().copied().filter(|p| { let x = w.person(*p); x.active() && g.leader != Some(*p) && (will(x, feeling_with(w, x, &g)) > 0.0 || paid(*p)) }).collect();
+        let keep: Vec<PersonId> = w.country(c).services.pressure.conspirators.iter().copied().filter(|p| { let x = w.person(*p); x.active() && g.leader != Some(*p) && ({ let v = will(x, feeling_with(w, x, &g)); v > 0.0 && plotting(w.country(c), ctx.data, x, v) > 0.0 } || paid(*p)) }).collect();
         let force: f64 = keep.iter().map(|p| { let x = w.person(*p); x.influence * (0.4 + 0.6 * x.skill(if x.roles[0] == Role::Officer { Skill::Command } else { Skill::Organisation })) * if x.roles[0] == Role::Officer { 1.4 } else { 1.0 } }).sum();
         let approach = keep.iter().flat_map(|p| w.ties.of(E::Person(*p))).filter(|t| matches!(t.kind, TieKind::Friend | TieKind::Family | TieKind::Patron) && t.strength > 0.3).filter_map(|t| if let E::Person(q) = t.to { Some((q, t.strength)) } else { None })
             .filter(|(q, _)| { let x = w.person(*q); x.country == c && x.active() && !keep.contains(q) && g.leader != Some(*q) && x.influence > 0.2 && !x.memories.iter().any(|m| m.key == "memory.plot_offer") })
@@ -319,7 +326,8 @@ fn plots(w: &mut World, ctx: &Ctx) {
         if let Some((q, _)) = approach {
             let x = w.person(q);
             let feel = feeling_with(w, x, &g);
-            if will(x, feel) + 0.2 * x.traits.ambition - 0.3 * x.traits.loyalty > 0.0 { members.push(q); } else if x.traits.loyalty > 0.55 && feel > 0.0 { informer = Some(q); seen = true; }
+            let v = will(x, feel);
+            if v + 0.2 * x.traits.ambition - 0.3 * x.traits.loyalty > 0.0 && plotting(w.country(c), ctx.data, x, v) > 0.0 { members.push(q); } else if x.traits.loyalty > 0.55 && feel > 0.0 { informer = Some(q); seen = true; }
             remember(w.person_mut(q), Memory::new(now, E::Person(q), -0.05, "memory.plot_offer"));
         }
         if seen {
