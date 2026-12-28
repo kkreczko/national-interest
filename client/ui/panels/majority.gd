@@ -14,7 +14,7 @@ static func fill(p: PanelBase) -> void:
 		Kit.stat(Kit.t("ui.coalition"), "%d / %d" % [int(g.seats), int(g.seats_total)], Look.score(1.0 if g.seats >= g.majority else -1.0), "", "coalition"),
 		Kit.stat(Kit.t("ui.majority.needed"), str(int(g.majority)), Look.TEXT, "", "majority"),
 	], 28))
-	p.add(Cards.attach(Kit.para(str(g.type_name).capitalize() if I18n.lang == "en" else str(g.type_name).left(1).to_upper() + str(g.type_name).substr(1), 16), "tenure"))
+	p.add(Cards.attach(Kit.para(str(g.type_name).left(1).to_upper() + str(g.type_name).substr(1), 16), "tenure"))
 	if g.budget.rolled:
 		p.add(Cards.attach(Kit.para(Kit.t("ui.majority.rolled", {"date": I18n.date(int(g.budget.next))}), 16, Look.RED), "rolled_budget"))
 	if g.motion != null:
