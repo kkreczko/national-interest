@@ -50,7 +50,7 @@ How it works: [the rules of the simulation](docs/SPEC.md) · [the exchange](docs
 
 ![Prisons: who sits, for what, for how long, and who comes back](docs/screenshots/night/people.jpg)
 
-Births, deaths and migration by age. What people die of and why, with hospitals that have beds, doctors and waiting lists. Prisons that fill and empty. Roads that wear out and kill. Social groups with interests of their own, faiths and generations that shift slowly, stories that spread through them and across borders. A pandemic is a particular pathogen that has to be recognised, sequenced, tested for and vaccinated against, faster when states share and slower when they hoard.
+Births, deaths and migration by age. What people die of and why, with hospitals that have beds, doctors and waiting lists. Prisons that fill and empty. Social groups with interests of their own, faiths and generations that shift slowly, stories that spread through them and across borders. A pandemic is a particular pathogen that has to be recognised, sequenced, tested for and vaccinated against, faster when states share and slower when they hoard.
 
 How it works: [society and public health](docs/MANUAL.md#society-and-public-health) · [the data of society](docs/DATA.md)
 
@@ -109,7 +109,7 @@ It installs into `~/.local/share/national-interest` and adds the game to the app
 
 ## State of the project
 
-Under construction, and playable. The pictures above show the night look of the interface, which is replacing the old one panel by panel; until it becomes the default it is switched on by starting the game with `NI_LOOK=d` in the environment, and panels that have not moved yet keep their old layout inside it. A save made in one build may not load in a later one.
+Under construction, and playable. The pictures above show the night look of the interface, which replaces the old one panel by panel and arrives with the coming builds; until then the game opens in its classic look, which the [manual](docs/MANUAL.md) shows. A save made in one build may not load in a later one.
 
 ## Read on
 
