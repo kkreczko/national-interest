@@ -1,0 +1,54 @@
+class_name PopulationPage
+extends RefCounted
+
+static func fill(p: PanelBase) -> void:
+	var d: Variant = await p.get_data("society.population")
+	if d == null:
+		return
+	var ink := Book.ink("society")
+	var change := float(d.births) - float(d.deaths) + float(d.migration)
+	p.add(Poster.lead(Poster.short(float(d.total)), Kit.t("shell.population.change." + ("up" if change > 0.0 else "down"), {"n": Poster.people(absf(change))}), signi(int(change)), 1, "population"))
+	p.section(Kit.t("shell.population.year"))
+	var most := maxf(maxf(float(d.births), float(d.deaths)), maxf(float(d.came), float(d.left)))
+	var unit := Poster.unit(most, 16)
+	for x: Array in [["births", "cradle", ink, d.births, "births"], ["deaths", "grave", Look.TEXT_DIM, d.deaths, "deaths"], ["came", "case", ink, d.came, "net_migration"], ["left", "case", Look.TEXT_DIM, d.left, "net_migration"]]:
+		p.add(Poster.line(Kit.t("shell.population." + x[0]), Count.of([[x[1], x[2], float(x[3]) / unit]], 20.0, 22.0), Poster.short(float(x[3])), x[4]))
+	p.add(Poster.note(Kit.t("shell.unit", {"n": Poster.people(unit)})))
+	p.section(Kit.t("shell.population.ages"), "schooling")
+	var crowd := Crowd.of(d)
+	Cards.attach(crowd, "schooling")
+	var tones := Look.colours(Looks.STEPS)
+	var legend := Kit.flow([], 6)
+	for e in 3:
+		legend.add_child(Sign.of("man", 20, tones[e]))
+		legend.add_child(Kit.text(Kit.t("shell.school.%d" % e), 13, Look.TEXT_DIM))
+		legend.add_child(Kit.fixed(Control.new(), 10))
+	p.add(Kit.row([legend], 0))
+	p.add(crowd)
+	var told := Poster.note("")
+	var tell := func() -> void: told.text = Kit.t("shell.population.figure", {"n": Poster.people(crowd.unit), "median": I18n.num(float(d.median), 1)})
+	crowd.resized.connect(tell)
+	tell.call_deferred()
+	p.add(told)
+	p.section(Kit.t("shell.population.burden"), "old_burden")
+	var old := 10.0 * float(d.burden_old)
+	p.add(Cards.attach(Count.of([["worker", ink, 10], ["pensioner", Look.TEXT_DIM, old]], 48.0, 36.0), "old_burden"))
+	p.add(Poster.note(Kit.t("shell.population.burden.about", {"n": I18n.num(old * 10.0)})))
+	p.add(Kit.gap(2))
+	p.add(Poster.facts([
+		Poster.fact(I18n.num(float(d.fertility), 2), Kit.t("ui.people.fertility"), "births_per_woman"),
+		Poster.fact(Kit.t("ui.society.life_years", {"n": I18n.num(float(d.life_men), 1)}), Kit.t("ui.people.life_men"), "life_men"),
+		Poster.fact(Kit.t("ui.society.life_years", {"n": I18n.num(float(d.life_women), 1)}), Kit.t("ui.people.life_women"), "life_women"),
+		Poster.fact(Poster.short(float(d.army_age)), Kit.t("ui.people.army"), "army_age"),
+	]))
+	if not d.forecast.is_empty():
+		p.section(Kit.t("ui.people.forecast"))
+		p.add(Poster.note(Kit.t("ui.people.forecast.about")))
+		var list: Array = d.forecast.slice(0, 8)
+		p.add(Cards.attach(Steps.of(list.map(func(x: Dictionary) -> float: return float(x.people) / 1000.0), list.map(func(x: Dictionary) -> String: return str(int(x.year))), ink, func(v: float) -> String: return I18n.num(v, 1)), "population"))
+	p.section(Kit.t("ui.people.causes"), "deaths")
+	var worst: float = d.causes.map(func(x: Dictionary) -> float: return float(x.dead)).max()
+	for x in d.causes:
+		p.add(Poster.line(Kit.t("cause_of_death." + str(x.cause)), ScaleBar.of([[x.dead, Look.TEXT_DIM]], worst, [], 14.0), Poster.short(float(x.dead)), "death_cause." + str(x.cause)))
+	p._moves(d)
+	await p._refuge()
