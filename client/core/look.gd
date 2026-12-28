@@ -199,6 +199,25 @@ func wear(name: String) -> void:
 		x[0].get_ref().texture = art(x[1])
 	dressed.emit()
 
+func calm(c: Color) -> Color:
+	if not land.has("calm"):
+		return c
+	var gold := smoothstep(0.11, 0.18, c.ok_hsl_h) * (1.0 - smoothstep(0.30, 0.37, c.ok_hsl_h)) * c.ok_hsl_s
+	return Color.from_ok_hsl(c.ok_hsl_h - 0.055 * gold, c.ok_hsl_s * land.calm[0], lerpf(lerpf(land.calm[1], land.calm[2], c.ok_hsl_l), land.calm[3], gold))
+
+func contrast(a: Color, b: Color) -> float:
+	var x := a.srgb_to_linear().get_luminance() + 0.05
+	var y := b.srgb_to_linear().get_luminance() + 0.05
+	return maxf(x, y) / minf(x, y)
+
+func lift(c: Color, ground: Color, least := 3.2) -> Color:
+	var out := c
+	for i in 12:
+		if contrast(out, ground) >= least:
+			break
+		out = Color.from_ok_hsl(c.ok_hsl_h, c.ok_hsl_s, minf(out.ok_hsl_l + 0.05, 0.95))
+	return out
+
 func empty(pad := 0.0) -> StyleBoxEmpty:
 	var s := StyleBoxEmpty.new()
 	s.set_content_margin_all(pad)
@@ -233,6 +252,8 @@ func paint_head(head: Control, tone: Color) -> void:
 				c.add_theme_color_override(k, tone)
 
 func icon(name: String) -> Texture2D:
+	if look == "d" and Sign.shapes().has(name):
+		return Sign.texture(name, 64)
 	return load("res://assets/icons/%s.svg" % name)
 
 func flag(iso2: String) -> Texture2D:

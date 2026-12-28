@@ -18,6 +18,8 @@ func _draw() -> void:
 			_solid()
 		"units":
 			_counted()
+		"ticks":
+			_ticked()
 		_:
 			_track()
 
@@ -50,6 +52,14 @@ func _solid() -> void:
 	_span(0.0, size.y)
 	if signed:
 		draw_rect(Rect2(size.x * 0.5 - 1.0, -2, 2, size.y + 4), Look.TEXT)
+
+func _ticked() -> void:
+	draw_rect(Rect2(0, 0, size.x, size.y - 4.0), Look.NIGHT_RULE)
+	_span(0.0, size.y - 4.0)
+	for i in 5:
+		draw_rect(Rect2(roundf((size.x - 1.0) * i / 4.0), size.y - 3.0, 1, 3), Look.RULE)
+	if signed:
+		draw_rect(Rect2(roundf(size.x * 0.5) - 1.0, -2, 2, size.y), Look.TEXT)
 
 func _counted() -> void:
 	if signed:
