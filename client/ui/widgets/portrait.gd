@@ -41,6 +41,14 @@ static func of(p: Dictionary, side := 64) -> Portrait:
 	w.clip_contents = true
 	return w
 
+static func sign(p: Dictionary, side := 40.0, colour: Variant = null, office := "", ring: Variant = null) -> FaceSign:
+	return FaceSign.of(p, side, colour, office, ring)
+
+static func home(p: Dictionary) -> String:
+	if p.get("country") != null and Game.defs.has("countries"):
+		return str(Game.defs.countries[int(p.country)].iso3)
+	return "POL"
+
 static func group_of(iso: String, r: RandomNumberGenerator) -> String:
 	if MIX.has(iso):
 		var n := r.randf() * 100.0
@@ -64,7 +72,7 @@ static func group_of(iso: String, r: RandomNumberGenerator) -> String:
 			return {"Africa": "africa", "Asia": "easia", "Europe": "euro", "Oceania": "seasia"}.get(str(d.continent), "latin")
 	return "euro"
 
-static func pick(seed: int, female: bool, age: int, iso: String, role: String) -> Texture2D:
+static func pick(seed: int, female: bool, age: int, iso: String, role: String, dir := DIR) -> Texture2D:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(seed * 7919 + 13)
 	var g := group_of(iso, r)
@@ -84,7 +92,7 @@ static func pick(seed: int, female: bool, age: int, iso: String, role: String) -
 	if kind == "mil":
 		stage = maxi(stage, 1)
 	for tries in [[kind, n, stage], [kind, n, 1], ["f" if female else "m", n % int(COUNT[g]["f" if female else "m"]), 1]]:
-		var path := DIR + "%s_%s%02d_%d.webp" % [g, tries[0], tries[1], tries[2]]
+		var path := dir + "%s_%s%02d_%d.webp" % [g, tries[0], tries[1], tries[2]]
 		if ResourceLoader.exists(path):
 			return load(path)
 	return null
