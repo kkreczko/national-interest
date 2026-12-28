@@ -579,6 +579,8 @@ impl Ear<'_> {
         if left.iter().any(|w| touched(w, &g.body)) && (cl.is(&g.ban) || cl.is(&g.remove)) || left.iter().any(|w| at(w) == 0 && touched(w, &self.k.orders.dismiss)) { return Some("unknown"); }
         if !harsh { return None; }
         if cl.ws.windows(2).any(|p| touched(&p[0], "nad$|over$") && touched(&p[1], "miast|cities|city|town|wsia|wsi$|village")) { return Some("narrow"); }
+        let town = "miast$|miastach$|miasta$|city$|cities$|towns$|town$|village|wsiach$";
+        if (0..cl.ws.len()).any(|i| touched(&cl.ws[i], "in$|w$|we$") && cl.ws[i + 1..].iter().take(3).any(|w| touched(w, town) && !ops.iter().any(|o| self.about(o).is_some_and(|s| touched(w, &s))))) { return Some("narrow"); }
         if (0..cl.ws.len()).any(|i| touched(&cl.ws[i], "po$|after$|przed$|before$") && cl.ws.get(i + 1).and_then(|w| w.trim_end_matches("pm").trim_end_matches("am").parse::<f64>().ok()).is_some_and(|x| x <= 24.0) && !cl.ws.get(i + 2).is_some_and(|w| touched(w, "lat$|lata$|latach$|rok|mies|year|month|tyg|week|dni$|dniach$|day"))) { return Some("narrow"); }
         let verb = cl.ws.iter().position(|w| [&g.ban, &g.remove, &g.take, &g.hardban].iter().any(|v| touched(w, v)));
         let object: Vec<&String> = verb.map_or(vec![], |v| cl.ws[v + 1..].iter().take_while(|w| !touched(w, &self.k.narrow)).filter(|w| w.len() > 2 && !touched(w, &self.k.fill)).collect());
