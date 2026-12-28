@@ -101,6 +101,7 @@ pub struct BureauRules {
     pub resist: f64,
     pub leak: f64,
     pub permit: [f64; 2],
+    pub agenda: [f64; 5],
 }
 pub fn bureau_rules(d: &GameData) -> &'static BureauRules {
     d.table(|d| {
@@ -195,6 +196,11 @@ impl Bureaus {
         let data = desk_data(d);
         let i = data.fields.iter().position(|f| f == "staff");
         i.and_then(|i| data.states.get(iso)?.get(i).copied()).unwrap_or_else(|| { let mut v: Vec<f64> = data.states.values().filter_map(|x| x.last().copied()).collect(); v.sort_by(f64::total_cmp); v.get(v.len() / 2).copied().unwrap_or(20.0) })
+    }
+    pub fn need(&self, r: &BureauRules, wage: f64, office: f64) -> [f64; 2] {
+        if !self.staffed { return [0.0; 2]; }
+        let short = |k: &str, now: f64| (self.at(k).max(1e-6) / now.max(1e-6)).ln().max(0.0);
+        [r.agenda[0] * short("wage_pay", wage) + r.agenda[1] * self.strain.min(1.0), r.agenda[0] * short("money_office", office)]
     }
     pub fn work(&self, k: usize) -> f64 { let x = self.desks[k].work; if self.staffed && x > 0.0 { x } else { 1.0 } }
     pub fn split(&mut self, share: f64) -> [f64; 7] { std::array::from_fn(|k| { let v = self.desks[k].staff * share; self.desks[k].staff -= v; self.desks[k].posts *= 1.0 - share; v }) }
