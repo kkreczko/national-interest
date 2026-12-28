@@ -133,7 +133,7 @@ fn truth(w: &World, c: CountryId, metric: &str) -> Option<(f64, f64, f64)> {
         "military" => sized(m.strength()),
         "personnel" => sized(m.personnel),
         "equipment" => sized(m.equipment), "readiness" => part(m.readiness, 0.5), "morale" => part(m.morale, 0.6), "supplies" => part(m.supplies, 0.6), "training" => part(m.training, 0.5),
-        "stability" => part(co.politics.stability, 0.6), "approval" => part(co.politics.approval, 0.5), "coup_risk" => part(co.politics.coup_risk.max(co.services.pressure.conspiracy), 0.05), "legitimacy" => part(co.politics.legitimacy, 0.6),
+        "stability" => part(co.politics.stability, 0.6), "approval" => part(co.politics.approval, 0.5), "coup_risk" => part(w.late().country(c).politics.coup_risk.max(co.services.pressure.conspiracy), 0.05), "legitimacy" => part(co.politics.legitimacy, 0.6),
         "gdp" => sized(co.econ.m.gdp), "reserves" => sized(co.econ.m.reserves), "debt" => sized(co.econ.m.debt),
         "counter" => part(co.services.counter, 0.4), "cyber" => part(co.services.cyber, 0.3), "foreign" => part(co.services.foreign, 0.4),
         _ => None,
