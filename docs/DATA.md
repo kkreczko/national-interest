@@ -256,7 +256,7 @@ The conditions that set a crisis off are not in the data but in `crates/ni-polit
 
 `rules.<ISO>`, with `rules.default` for the rest: `investiture` (`positive`, `negative`, `none`), `motion` (`plain`, `constructive`, `none`), `absolute` (the motion needs a majority of all members), `signatures` (share of the chamber that must sign), `pause` (months between motions), `dissolve` (`premier`, `lost`, `chamber`, `president`, `none`) with `share` (votes the chamber needs to dissolve itself) and `guard` (months after an election without dissolution), `talks` (months of talks before a new election, 0 = no limit), `budget` (`falls`, `rolls`), `articles` (where the rule was read, when it holds no number that a mark could name).
 
-`weights` are the terms of a partner's case and of a party's vote on the government, how fast grievances and services fade, and how patient the talks are. `yardstick` is what ParlGov says about real cabinets; the program does not read it, `cargo run --example cabinets -- <seed> <years>` prints the same table for the game.
+`weights` are the terms of a partner's case and of a party's vote on the government, how fast grievances and services fade, how patient the talks are, the most promises a party can ask for its support from outside (`terms`) and after how many months it asks for another (`renew`). `yardstick` is what ParlGov says about real cabinets; the program does not read it, `cargo run --example cabinets -- <seed> <years>` prints the same table for the game.
 
 ## `data/people/narratives.json`
 Kinds of stories that circulate in societies. **All numbers here are the author's estimates**: they set the direction and a rough size of an effect and were tuned in the game. They are not taken from any study or data set.
