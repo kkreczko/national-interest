@@ -1,10 +1,12 @@
 extends Node
 
+const Watch := preload("res://dev/watch.gd")
 var out := OS.get_environment("NI_SHOTS")
 var ui: CanvasLayer
 var want: PackedStringArray
 
 func _ready() -> void:
+	Watch.start()
 	DirAccess.make_dir_recursive_absolute(out)
 	if OS.has_environment("NI_SIZE"):
 		var wh := OS.get_environment("NI_SIZE").split("x")
@@ -89,7 +91,7 @@ func _run() -> void:
 			await _sort(live, int(OS.get_environment("NI_GROUND")))
 		await _battle(int(live[0].id))
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
-	get_tree().quit()
+	Watch.finish(get_tree())
 
 func _sort(live: Array, kind: int) -> void:
 	var count := {}

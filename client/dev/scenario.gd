@@ -1,8 +1,10 @@
 extends Node
 
+const Watch := preload("res://dev/watch.gd")
 var bad := 0
 
 func _ready() -> void:
+	Watch.start()
 	add_child(load("res://ui/ui.tscn").instantiate())
 	Game.defs_ready.connect(_run)
 	Net.start_local()
@@ -66,4 +68,4 @@ func _run() -> void:
 	_say("the saved scenario can be removed", gone.ok, str(gone).left(200))
 	print("wrong: ", bad)
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
-	get_tree().quit(1 if bad else 0)
+	Watch.finish(get_tree(), bad)
