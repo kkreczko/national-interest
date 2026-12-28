@@ -25,6 +25,7 @@
  "lesson.closed": "Teraz niedostępne: {why}",
  "lesson.beside": "Linia przerywana: {what}, od: {from}",
  "lesson.source": "Źródło: {source}. {code}. Pobrano {day}.",
+ "lesson.source.bis": "Dane: Bank Rozrachunków Międzynarodowych (BIS). Tłumaczenie własne, to nie jest oficjalne tłumaczenie BIS.",
  "lesson.simplified": "Co ten model upraszcza",
  "lesson.disagree": "W czym ekonomiści się różnią",
  "lesson.reading.one": "Jedno odczytanie",

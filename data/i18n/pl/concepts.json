@@ -578,7 +578,7 @@
  "concept.natural_unemployment": "bezrobocie naturalne",
  "concept.natural_unemployment.about": "Poziom bezrobocia, przy którym płace ani nie przyspieszają, ani nie zwalniają. Powoli dostosowuje się do tego, jakie bezrobocie panuje naprawdę.",
  "concept.neutral_rate": "stopa neutralna",
- "concept.neutral_rate.about": "Realna stopa, która ani nie rozpędza gospodarki, ani jej nie hamuje.",
+ "concept.neutral_rate.about": "Realna stopa, która ani nie rozpędza gospodarki, ani jej nie hamuje. Wartość na początku gry policzono ze wzrostu i ze stóp banków centralnych z dziesięciu lat. Źródło stóp: Bank Rozrachunków Międzynarodowych (BIS), źródło cen: Bank Światowy. Obliczenie i tłumaczenie własne, to nie jest oficjalne tłumaczenie BIS.",
  "concept.next_election": "najbliższe wybory",
  "concept.next_election.about": "Kiedy wyborcy zdecydują o władzy. Bliski termin wyborów uspokaja ulicę: zły na rząd woli poczekać na głosowanie niż [[revolt|iść na barykady]].",
  "concept.next_rate": "planowana stopa",

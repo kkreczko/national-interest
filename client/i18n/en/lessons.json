@@ -25,6 +25,7 @@
  "lesson.closed": "Not open now: {why}",
  "lesson.beside": "Dashed line: {what}, from {from}",
  "lesson.source": "Source: {source}. {code}. Fetched {day}.",
+ "lesson.source.bis": "Data: Bank for International Settlements (BIS), which has not endorsed this game.",
  "lesson.simplified": "What this model simplifies",
  "lesson.disagree": "Where economists disagree",
  "lesson.reading.one": "One reading",

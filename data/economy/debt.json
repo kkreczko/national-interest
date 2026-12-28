@@ -6,7 +6,8 @@
 "neutral_most": 0.08,
 "neutral_base": 0.008,
 "neutral_growth": 0.3,
-"neutral_past": 0.75,
+"neutral_past": 0.65,
+"neutral_level": 0.0104,
 "usual_real": 0.0168,
 "habit_tied": 1.0,
 "usual_inflation": 1.0,
@@ -25,7 +26,8 @@
 "fitted": {
 "usual_real": "constant of the policy rate on inflation, 1251 years of 48 states and the euro area with inflation under 60%, tools/build_real_rates.py",
 "usual_inflation": "slope of the same line",
-"neutral_past": "weight of the ten-year real rate against growth in the neutral rate, least squares on seven published estimates, tools/build_real_rates.py"
+"neutral_past": "weight of the ten-year real rate against growth, least squares on 20 published estimates (United States, Canada, euro area at five starts; Brazil, Russia, Mexico, Japan, Switzerland in 2027), tools/build_real_rates.py; the estimates are not shipped",
+"neutral_level": "level by which the recorded real rate and growth lie below the same 20 estimates; error 0.81 points with a state left out, 0.85 with a start left out, against 1.29 and 1.40 without the level; the estimates are models themselves, so 0.8 of a point is the floor of what can be known and no fault to tune away. The largest miss is Brazil in 2027, 3.5 against 5.0: its recorded real rates have stood far above the neutral rate of most models for decades, and one level for all states cannot carry that"
 },
 "second_hand": {
 "neutral_least": "a low rate held through a burst of inflation does not pull the neutral real rate below this: the lowest estimate the Bank of Japan publishes is -0.9% (Review 26-E-4, March 2026, as reported)"

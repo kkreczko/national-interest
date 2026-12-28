@@ -85,7 +85,7 @@ pub fn neutral(b: &Debt, d: &GameData, def: &CountryDef) -> f64 {
     let people = def.ind("birth_rate") - def.ind("death_rate") + def.ind("net_migration") / def.ind("population").max(1.0);
     let ground = neutral_ground(b, (def.ind("growth") - people.clamp(-0.01, 0.03)).clamp(-0.01, 0.07));
     let held = past.get(&d.start.to_string()).and_then(|v| v.get(&def.iso3)).and_then(serde_json::Value::as_f64);
-    held.map_or(ground, |v| ground + b.neutral_past * (v.clamp(b.neutral_least, b.neutral_most) - ground))
+    held.map_or(ground, |v| ground + b.neutral_past * (v.clamp(b.neutral_least, b.neutral_most) - ground) + b.neutral_level)
 }
 
 pub fn budget(def: &CountryDef) -> [f64; 2] {

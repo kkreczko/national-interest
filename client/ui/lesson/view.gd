@@ -363,6 +363,8 @@ func _source(l: Dictionary, ink: Color) -> Control:
 	link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.add_child(link)
+	if str(l.source).begins_with("Bank for International Settlements"):
+		c.add_child(Kit.para(Kit.t("lesson.source.bis"), 13, ink))
 	return c
 
 func _honesty(t: Dictionary) -> void:
