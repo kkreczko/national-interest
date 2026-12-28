@@ -94,6 +94,46 @@ func _tour(hud: Hud, names: Array) -> void:
 func _ui() -> Node:
 	return get_child(0)
 
+func _fields() -> void:
+	var before: String = I18n.lang
+	var box := VBoxContainer.new()
+	var other := LineEdit.new()
+	var field := NumberField.new()
+	field.max_value = 100.0
+	field.step = 0.1
+	field.suffix = "mies."
+	add_child(box)
+	box.add_child(other)
+	box.add_child(field)
+	var line := field.get_line_edit()
+	for l: String in ["pl", "en"]:
+		I18n.lang = l
+		var point := "," if l == "pl" else "."
+		field.value = 0.0
+		await _frames()
+		field.value = 7.3
+		await _frames()
+		_say("a number field shows 7.3 in %s" % l, line.text == "7%s3 mies." % point, line.text)
+		line.grab_focus()
+		line.edit()
+		await _frames()
+		other.grab_focus()
+		await _frames()
+		_say("leaving a field without a change keeps its number in %s" % l, is_equal_approx(field.value, 7.3), field.value)
+		line.grab_focus()
+		line.edit()
+		await _frames()
+		line.text = "3%s7" % point
+		line.text_submitted.emit(line.text)
+		await _frames()
+		_say("a typed number is read in %s" % l, is_equal_approx(field.value, 3.7), field.value)
+		line.text = "4%s5" % point
+		other.grab_focus()
+		await _frames()
+		_say("a number left in the field is read in %s" % l, is_equal_approx(field.value, 4.5), field.value)
+	I18n.lang = before
+	box.queue_free()
+
 func _messages(hud: Hud) -> void:
 	var box: Toasts = _ui()._toasts
 	Screen.keep("panels", 0)
@@ -129,6 +169,7 @@ func _run() -> void:
 			_say("%s %s: the zone is centred and inside the view" % [s, w], absf(z.get_center().x - v.x * 0.5) <= 1.0 and z.position.x >= 0.0 and z.end.x <= v.x, z)
 			_say("%s %s: the zone keeps its shape" % [s, w], w == "full" and z.size.x == v.x or w != "full" and z.size.x <= maxf(v.y * Screen.RATIOS[w], Screen.NARROWEST) + 48.0, z)
 	Screen.keep("width", "wide")
+	await _fields()
 	await Game.new_game({"mode": "play", "country": "POL", "lang": "en", "turn_months": 1, "seed": 7, "name": "Screen"})
 	await _frames(10)
 	var hud: Hud = get_tree().root.find_children("*", "Hud", true, false)[0]

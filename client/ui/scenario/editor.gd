@@ -113,7 +113,7 @@ func _facts() -> void:
 	var fixed := CheckBox.new()
 	fixed.text = Kit.t("scenario.seed.fixed")
 	fixed.button_pressed = s.seed != null
-	var seed := SpinBox.new()
+	var seed := NumberField.new()
 	seed.max_value = 1e9
 	seed.value = float(s.seed) if s.seed != null else float(Game.status.get("seed", 1))
 	seed.editable = s.seed != null

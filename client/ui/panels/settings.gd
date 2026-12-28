@@ -105,7 +105,7 @@ func _models() -> void:
 	section(Kit.t("ui.models.at_once"))
 	add(Kit.dim(Kit.t("ui.models.at_once.about")))
 	for p in _info.config.providers:
-		var hands := SpinBox.new()
+		var hands := NumberField.new()
 		hands.min_value = 1
 		hands.max_value = 200
 		hands.value = p.get("at_once", _info.at_once)
@@ -113,7 +113,7 @@ func _models() -> void:
 			p["at_once"] = int(v)
 			_save(false))
 		add(Kit.row([Kit.wide(Kit.text(p.label)), hands]))
-	var limit := SpinBox.new()
+	var limit := NumberField.new()
 	limit.max_value = 1000
 	limit.step = 1
 	limit.value = _info.config.monthly_limit_usd

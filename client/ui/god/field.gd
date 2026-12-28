@@ -105,7 +105,7 @@ static func _number(f: Dictionary, value: float, put: Callable) -> Control:
 	var k := 100.0 if f.unit == "share" else 1.0
 	var lo: float = f.min * k
 	var hi: float = f.max * k
-	var s := SpinBox.new()
+	var s := NumberField.new()
 	s.min_value = lo
 	s.max_value = hi
 	var span := hi - lo
