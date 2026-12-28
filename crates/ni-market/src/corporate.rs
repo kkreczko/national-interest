@@ -9,7 +9,6 @@ const KEPT: i32 = 84;
 const FRESH: f64 = 0.4;
 const PRIVATE: f64 = 0.25;
 const COST: f64 = 0.07;
-pub const OPENING: f64 = 0.92;
 const IN_SHARES: f64 = 0.5;
 const ROOM: f64 = 0.015;
 const BID: f64 = 0.3;
@@ -85,7 +84,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx, outs: &mut [Out]) {
         rate(c);
         let date = outs[n].date;
         c.market.offers.retain(|o| date.months_since(o.3) < KEPT);
-        let (bills, sent) = debut(c, ctx.data, &w.minds, &away, &kin, &room, &mut outs[n]);
+        let (bills, sent) = debut(st, c, ctx.data, &w.minds, &away, &kin, &room, &mut outs[n]);
         due.extend(bills);
         due.extend(raise(c, &w.minds, &mut outs[n]));
         c.market.abroad[2] += c.econ.ledger.balance(c.econ.fx_dealer) - before;
@@ -163,16 +162,17 @@ fn offered(c: &Country, kin: &setup::Kin, room: &[f64], n: usize, date: Date) ->
     };
     (l, parent, sold)
 }
-pub fn appraise(c: &Country, kin: &setup::Kin, room: &[f64], n: usize, date: Date) -> (f64, f64, f64) {
+pub fn appraise(st: &Stat, c: &Country, kin: &setup::Kin, room: &[f64], n: usize, date: Date) -> (f64, f64, f64) {
     let (mut l, _, sold) = offered(c, kin, room, n, date);
     l.last = l.fair;
     l.fair = belief::fair(c, &l, &c.firms[n]);
-    let value = l.fair * belief::shift(c).exp() / (1.0 - FRESH * OPENING * sold.clamp(0.0, 1.0));
-    (value, sold.max(0.0), value * OPENING * sold.max(0.0) * FRESH)
+    let value = l.fair * belief::shift(c).exp() / (1.0 - FRESH * st.cash.opening * sold.clamp(0.0, 1.0));
+    (value, sold.max(0.0), value * st.cash.opening * sold.max(0.0) * FRESH)
 }
 pub fn proceeds(f: &Firm, l: &Listing, q: f64) -> (f64, f64) { let got = q * l.last / (1.0 - q) * CUT; (got, (RETIRED * got).min(f.debt)) }
 
-fn debut(c: &mut Country, d: &GameData, minds: &Minds, away: &[f64], kin: &setup::Kin, room: &[f64], out: &mut Out) -> (Vec<(usize, f64)>, Option<(FirmId, f64)>) {
+#[allow(clippy::too_many_arguments)]
+fn debut(st: &Stat, c: &mut Country, d: &GameData, minds: &Minds, away: &[f64], kin: &setup::Kin, room: &[f64], out: &mut Out) -> (Vec<(usize, f64)>, Option<(FirmId, f64)>) {
     let warm = belief::shift(c);
     let mut ready = floats(c, d, out.date);
     let board = |n: usize| minds.board(FirmId::new(c.id, n), out.date);
@@ -181,17 +181,20 @@ fn debut(c: &mut Country, d: &GameData, minds: &Minds, away: &[f64], kin: &setup
     let mind = led.and_then(board).map(|b| b.decision);
     let Some(n) = led.or_else(|| debutant(c, kin, room, out.date, &ready)) else { return (vec![], None) };
     let (mut l, parent, sold) = offered(c, kin, room, n, out.date);
-    list(c, n, &mut l, parent, sold, warm, away, mind, out)
+    list(st.cash.opening, c, n, &mut l, parent, sold, warm, away, mind, out)
 }
 
 #[allow(clippy::too_many_arguments)]
-fn list(c: &mut Country, n: usize, l: &mut Listing, parent: Option<FirmId>, sold: f64, warm: f64, away: &[f64], mind: Option<u32>, out: &mut Out) -> (Vec<(usize, f64)>, Option<(FirmId, f64)>) {
+fn list(opening: f64, c: &mut Country, n: usize, l: &mut Listing, parent: Option<FirmId>, sold: f64, warm: f64, away: &[f64], mind: Option<u32>, out: &mut Out) -> (Vec<(usize, f64)>, Option<(FirmId, f64)>) {
     let home = shares::holders(c, out.date.year());
     let f = &mut c.firms[n];
     let held = shares::blocks(f);
     let keep = held.min(1.0 - sold);
     if held > keep { for o in &mut f.owners { o.1 *= keep / held; } }
-    shares::open_line(l, &home, away, sold.min(1.0 - keep));
+    let gone: f64 = away.iter().sum::<f64>() * sold * l.fair * warm.exp();
+    let most = (ROOM * c.econ.m.gdp - c.market.abroad[2]).max(0.0);
+    let away: Vec<f64> = away.iter().map(|v| v * (most / gone.max(1e-9)).min(1.0)).collect();
+    shares::open_line(l, &home, &away, sold.min(1.0 - keep));
     let (home, away) = (l.own, l.abroad.clone());
     let left = (1.0 - keep - sold).max(0.0);
     l.own[0] += left;
@@ -199,13 +202,13 @@ fn list(c: &mut Country, n: usize, l: &mut Listing, parent: Option<FirmId>, sold
     l.fair = belief::fair(c, &l, &c.firms[n]);
     l.fair = belief::fair(c, &Listing { last: l.fair, ..l.clone() }, &c.firms[n]);
     let taken: f64 = home.iter().chain(&away).filter(|v| **v > 0.0).sum();
-    let value = l.fair * warm.exp() / (1.0 - FRESH * OPENING * taken.min(1.0));
+    let value = l.fair * warm.exp() / (1.0 - FRESH * opening * taken.min(1.0));
     let (h, all) = funds::heads(c);
     let Country { firms, econ, market, regions, .. } = c;
     let f = &mut firms[n];
     let hub = market.hub.unwrap_or(econ.bank);
     let mut till = Till { ledger: &mut econ.ledger, books: &market.books, dealer: econ.fx_dealer, fx: econ.m.fx.max(1e-12), bills: vec![] };
-    let got = till.collect(&home, &away, value * OPENING, hub);
+    let got = till.collect(&home, &away, value * opening, hub);
     let due = till.bills;
     let mut sent = None;
     let fresh = econ.ledger.pay(hub, f.acc, got * FRESH, Flow::AssetSale);

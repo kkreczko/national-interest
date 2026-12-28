@@ -2,7 +2,7 @@ use super::{Seat, past, tidy};
 use ni_core::prelude::*;
 use ni_economy::{firms, stat::Stat};
 use ni_llm::{Request, prompts};
-use ni_market::{belief, corporate::{self, OPENING}};
+use ni_market::{belief, corporate};
 
 pub fn seats(e: &Engine, covers: impl Fn(&Country) -> bool) -> Vec<FirmId> {
     let (w, rules) = (&e.world, &MindRules::of(&e.data).firm);
@@ -37,10 +37,10 @@ fn case(e: &Engine, id: FirmId) -> Case {
     let floats = corporate::floats(c, d, w.date);
     if floats.iter().any(|x| x.1 == id.idx()) {
         let room = corporate::rooms(w);
-        let (value, sold, fresh) = corporate::appraise(c, &w.market.kin, &room, id.idx(), w.date);
+        let (value, sold, fresh) = corporate::appraise(&st, c, &w.market.kin, &room, id.idx(), w.date);
         if sold >= corporate::LEAST {
             out.add(LIST, json!({}), "minds.firm.list", args! {}, corporate::debutant(c, &w.market.kin, &room, w.date, &floats) == Some(id.idx()));
-            out.tell(json!({"value_of_the_company": value.round(), "part_sold": (sold * 1e3).round() / 1e3, "new_cash_for_the_company": fresh.round(), "cash_for_the_present_owners": (value * OPENING * sold - fresh).round()}));
+            out.tell(json!({"value_of_the_company": value.round(), "part_sold": (sold * 1e3).round() / 1e3, "new_cash_for_the_company": fresh.round(), "cash_for_the_present_owners": (value * st.cash.opening * sold - fresh).round()}));
         }
     }
     if let Some(l) = c.market.of(id.idx()).filter(|_| c.market.closed == 0) {
