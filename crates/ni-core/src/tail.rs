@@ -34,6 +34,11 @@ impl Tails {
         Base { money: money / 1000.0, people: (least / floor.max(least)).powf(alpha), alpha }
     }
     pub fn wealth_floor(&self, c: &Country, gdp: f64, people: f64) -> f64 { named(c, "wealth").map(|x| x.1).filter(|x| *x > 0.0).unwrap_or(self.wealth.floor * gdp * 1000.0 / people.max(1e-9)) }
+    pub fn wealth_planned(&self, c: &Country, gdp: f64, people: f64, ops: &[LawOp]) -> f64 {
+        let asked = ops.iter().rev().find_map(|o| match o { LawOp::Levy { base, rate, above, .. } if base == "wealth" && *rate > 0.0 => Some(*above), _ => None });
+        match asked { Some(x) if x > 0.0 => x, Some(_) => self.wealth.floor * gdp * 1000.0 / people.max(1e-9), None => self.wealth_floor(c, gdp, people) }
+    }
+    pub fn wealth_yield(&self, gdp: f64, people: f64, rate: f64, floor: f64) -> f64 { rate * self.wealth(gdp, people, floor).money * (1.0 - self.wealth_lost(rate)) }
     pub fn income_floor(&self, asked: f64, gdp: f64, people: f64) -> f64 { if asked > 0.0 { asked } else { self.incomes.floor * self.incomes.personal * gdp * 1000.0 / people.max(1e-9) } }
     pub fn wealth_lost(&self, rate: f64) -> f64 { 1.0 - (-self.wealth.erosion * rate.max(0.0)).exp() }
     pub fn income_lost(&self, rate: f64, usual: f64, alpha: f64) -> f64 { if rate <= usual { 0.0 } else { 1.0 - ((1.0 - rate.min(0.99)) / (1.0 - usual.min(0.98))).powf(self.incomes.elasticity * alpha) } }
