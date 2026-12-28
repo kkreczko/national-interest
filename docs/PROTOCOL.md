@@ -436,6 +436,8 @@ Actions: `politics.opposition {on}` follows one's party out of power and back, `
 
 Events: `politics.motion_tabled, motion_carried, motion_failed, motion_deal, trust_asked, budget_at_risk, budget_defeated, budget_passed, dissolved_by_president, snap_election, pledge_kept_partner, opposition_rally, back_in_power`. `politics.coalition_exit` carries the main reason.
 
+Heads of government: a governing party that loses its voters turns against its leader (`politics.party_revolt`), two months of a contest follow (`politics.succession` with `contest.kind` `room`; the old head stays until it ends) and the winner takes over the same coalition (`why.fall.party_ouster`). An election or the fall of the cabinet ends the contest. A party outside joins a cabinet only on terms it would accept when one is formed, and changing sides in mid-term costs it as much as leaving would.
+
 Mergers: a party too weak for the threshold first talks (`politics.merger_talks`, with `polls` and `hurdle`), and only after `weights.union` months in which the same merger stays the best way out does it join the other (`politics.party_merged`, whose cause names both figures).
 
 The four functions `forecast`, `voice`, `rebels` and `vote` of `parliament.rs` have the signatures they had.
