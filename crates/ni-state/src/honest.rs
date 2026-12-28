@@ -83,6 +83,6 @@ fn overpay(co: &mut Country, more: f64) {
         let acc = r.groups[k].acc;
         if v > 0.0 { let q = co.econ.ledger.pay(gov, acc, v, Flow::Bribe); r.econ.other_income[k] += q; sum -= q; } else { sum += co.econ.ledger.pay(acc, gov, -v, Flow::Other); }
     }
-    co.econ.x.month_budget.push(("graft".into(), sum));
+    co.econ.x.enter("graft", sum, if more > 0.0 { Flow::Bribe } else { Flow::Other });
 }
 pub fn newborn(c: &mut Country) { let b = &mut c.bureaus; b.staffed = false; b.able0 = b.able; b.collect = 0.0; b.start.retain(|k, _| !k.starts_with("posts_")); b.affairs.clear(); b.told.clear(); for x in &mut b.desks { x.trail = 0.0; x.hit = None; x.inquiry = None; } }
