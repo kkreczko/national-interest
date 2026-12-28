@@ -11,6 +11,7 @@ LOOKS = {
     "a": {"bold": ("FiraSans-Medium.ttf", 0), "italic": ("FiraSans-Regular.ttf", 0)},
     "b": {"bold": ("BarlowCondensed-SemiBold.ttf", 0), "italic": ("Barlow-Medium.ttf", 0)},
     "c": {"bold": ("Jost-Heavy.ttf", 0), "italic": ("Jost-Medium.ttf", 0)},
+    "d": {"bold": ("Jost-Medium.ttf", 0), "italic": ("Jost-Book.ttf", 0)},
 }
 EM, SPREAD, OVER = 80, 10, 4
 EXTRA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,'’-–()/&ĄĆĘŁŃÓŚŹŻąćęłńóśźżÇĞİÖŞÜçğıöşüÄäßÀÁÂÃÅÆÈÉÊËÌÍÎÏÐÑÒÔÕØÙÚÛÝàáâãåæèéêëìíîïðñòôõøùúûýČčĎďĚěŇňŘřŠšŤťŮůŽžĂăȚțȘșŐőŰűĀāĒēĪīŌōŪūĻļĶķĢģŅņŲųĖė"
