@@ -11,8 +11,17 @@ func make(name: String, priority := 0) -> ShaderMaterial:
 	return m
 
 func _colours(m: ShaderMaterial) -> void:
-	for c: Array in [["ink", Look.INK], ["paper", Look.PAPER], ["desk", Look.DESK_DEEP], ["sea", Look.SEA], ["deep", Look.SEA_DEEP], ["alarm", Look.RED], ["mark", Look.BRASS], ["steel", Look.BLUE], ["moss", Look.GREEN]]:
+	for c: Array in [["ink", Look.INK], ["paper", Look.PAPER], ["desk", Look.DESK_DEEP], ["sea", Look.SEA], ["deep", Look.SEA_DEEP], ["alarm", Look.RED], ["mark", Color(Look.land.mark) if Look.plain else Look.BRASS], ["steel", Look.BLUE], ["moss", Look.GREEN]]:
 		m.set_shader_parameter(c[0], c[1])
+	if Look.plain:
+		_plain(m)
+
+func _plain(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("plain", true)
+	for k: String in ["land", "border", "within", "coast"]:
+		m.set_shader_parameter("map_" + k, Color(Look.land[k]))
+	for k: String in ["fill", "band", "hills", "border_width", "within_width", "coast_width", "shelf", "river", "halo"]:
+		m.set_shader_parameter("map_" + k, float(Look.land[k]))
 
 func put(name: String, value: Variant) -> void:
 	for m in _all:

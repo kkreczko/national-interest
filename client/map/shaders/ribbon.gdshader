@@ -12,6 +12,9 @@ uniform vec3 deep : source_color;
 uniform vec3 alarm : source_color;
 uniform vec3 mark : source_color;
 uniform vec3 steel : source_color;
+uniform bool plain = false;
+uniform vec3 map_border : source_color;
+uniform float map_river = 1.0;
 
 varying flat int kind;
 varying flat vec2 state;
@@ -116,6 +119,10 @@ void fragment() {
 	if (state.g > 0.9 && kind >= 1) {
 		float period = exp2(ceil(log2(unit * 8.0)));
 		c = mix(alarm, c, step(0.5, fract(along / period)));
+	}
+	if (plain && spotlight < 0) {
+		c = kind == 0 ? mix(sea, deep, 0.5) : kind == 7 ? map_border : kind > 7 ? ink : mix(ink, paper, kind == 2 ? 0.25 : 0.45);
+		a *= kind == 0 ? map_river : kind > 7 ? 0.4 : 0.75;
 	}
 	ALBEDO = c;
 	ALPHA = a * fade;

@@ -29,6 +29,18 @@ uniform vec3 sea : source_color;
 uniform vec3 deep : source_color;
 uniform vec3 alarm : source_color;
 uniform vec3 mark : source_color;
+uniform bool plain = false;
+uniform vec3 map_land : source_color;
+uniform vec3 map_border : source_color;
+uniform vec3 map_within : source_color;
+uniform vec3 map_coast : source_color;
+uniform float map_fill = 1.0;
+uniform float map_band = 0.0;
+uniform float map_hills = 0.0;
+uniform float map_border_width = 1.0;
+uniform float map_within_width = 0.5;
+uniform float map_coast_width = 0.5;
+uniform float map_shelf = 0.0;
 
 varying vec2 spot;
 
@@ -183,6 +195,25 @@ vec3 sea_tone(vec2 q, float km, float c, float px, out float shine) {
 	return mix(col, lin(vec3(0.87, 0.905, 0.9)), foam * 0.5);
 }
 
+vec3 plain_map(vec2 q, vec4 col, vec3 flag, vec2 grad, float km, float c, float px, float shore, float edge, float nation, bool frontier, bool owned, float political) {
+	vec3 water = mix(sea, deep, map_shelf * smoothstep(0.19, 0.21, -km));
+	vec3 body = mix(map_land, col.rgb, mix(1.0, map_fill, political) * col.a);
+	float w = clamp(px * 7.0, 0.02, 9.0);
+	body = mix(body, flag, map_band * political * (1.0 - smoothstep(w - px, w + px, nation)) * (owned ? 1.0 : 0.0));
+	vec3 nn = normalize(vec3(-grad.x * 1.5, 1.0, -grad.y * 1.5));
+	float lit = dot(nn, normalize(vec3(-0.6, 0.75, -0.55))) / 0.6778;
+	body *= mix(1.0, clamp(lit, 0.45, 1.3), map_hills);
+	if (owned && shore > 0.5) {
+		if (frontier) {
+			body = mix(body, map_border, line(edge, max(px * map_border_width, 0.011 * map_border_width), px));
+		} else {
+			body = mix(body, map_within, line(edge, max(px * map_within_width, 0.004), px) * 0.55 * (1.0 - smoothstep(500.0, 1500.0, span)));
+		}
+	}
+	vec3 all = mix(water, body, shore);
+	return map_coast_width > 0.0 ? mix(all, map_coast, line(abs(c), px * map_coast_width, px)) : all;
+}
+
 void fragment() {
 	vec2 q = spot;
 	vec2 gx = dFdx(q);
@@ -282,7 +313,7 @@ void fragment() {
 
 	vec3 real = vec3(0.0);
 	float shine = 0.0;
-	if (drawn < 1.0) {
+	if (drawn < 1.0 && !plain) {
 		if (shore > 0.0) {
 			float slope = length(grad);
 			vec3 g = land_tone(q, p, km, bio, slope, lat, px, n1);
@@ -310,7 +341,7 @@ void fragment() {
 	}
 
 	vec3 art = vec3(0.0);
-	if (drawn > 0.0) {
+	if (drawn > 0.0 && !plain) {
 		float rag = (n1.b - 0.5) * 1.6;
 		vec3 sheet = paper * (0.93 + 0.1 * texture(noise_tex, q / (170.0 * max(1.0, px))).g * 1.0 + 0.09 * (n2.r - 0.5));
 		sheet = mix(sheet, sheet * vec3(0.95, 0.87, 0.72), smoothstep(0.45, 0.85, n2.b) * 0.5);
@@ -366,6 +397,9 @@ void fragment() {
 	}
 
 	vec3 final = mix(real, art, drawn);
+	if (plain) {
+		final = plain_map(q, col, flag, grad, km, c, px, shore, edge, nation, frontier, own > 0, political);
+	}
 	if (own > 0 && shore > 0.0) {
 		if (held.a > 0.5) {
 			final = mix(final, held.rgb, stripes(q, px, 9.0, 0.42) * 0.78 * shore);
@@ -397,7 +431,9 @@ void fragment() {
 	}
 
 	float beyond = max(-q.y, q.y - WORLD.y);
-	if (beyond > -px) {
+	if (beyond > -px && plain) {
+		final = mix(final, desk, smoothstep(-px, px, beyond));
+	} else if (beyond > -px) {
 		vec3 f = paper * (0.93 + 0.1 * texture(noise_tex, q / 170.0).g);
 		float bar = step(0.5, fract(q.x / (WORLD.x / 36.0)));
 		f = mix(f, ink, max(line(abs(beyond - 3.0), 1.2, px), line(abs(beyond - 40.0), 3.0, px)));
@@ -405,7 +441,7 @@ void fragment() {
 		f = mix(f, desk * (0.55 + 0.45 * smoothstep(60.0, 260.0, beyond)), smoothstep(62.0 - px, 62.0 + px, beyond));
 		final = mix(final, f, smoothstep(-px, px, beyond));
 	}
-	float flat_look = max(drawn, smoothstep(-px, px, beyond));
+	float flat_look = plain ? 1.0 : max(drawn, smoothstep(-px, px, beyond));
 	float bump = detail > 1 && shore > 0.5 ? (1.0 - smoothstep(0.02, 0.2, px)) * smoothstep(0.08, 0.5, length(grad)) : 0.0;
 	vec2 jitter = bump > 0.0 ? (texture(noise_tex, q / 2.3).rb - 0.5) * bump * 1.4 : vec2(0.0);
 	vec3 normal = normalize(vec3(-(grad.x * shore + jitter.x), 1.0, -(grad.y * shore + jitter.y)));
