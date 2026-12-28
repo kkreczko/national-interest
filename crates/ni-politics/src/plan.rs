@@ -14,15 +14,6 @@ const PROJECTS: &[(&str, &str, Option<&str>)] = &[
     ("gazoport|lng$", "lng", None), ("gazociag|gas pipeline", "pipeline_gas", None), ("ropociag|oil pipeline", "pipeline_oil", None), ("kolej|tor kolej|railway|high speed rail", "rail", None), ("autostrad|drog ekspres|motorway|highway", "road", None), ("port$|portu$|porty$|seaport|harbour", "port", None), ("szpital|hospital", "hospital", None), ("uniwersyt|universit", "university", None), ("fabryk|factory|factories", "factory", None), ("swiatlowod|fibre|broadband", "digital", None),
 ];
 
-const SACK: &str = "zwolnij|zwolnic|zwalnia|odwolaj|odwolac|odwoluj|zdymisj|dymisj|wyrzuc|wywal|dismiss|fire$|firing|sack$|get$ rid|remove";
-const NAME: &str = "mianuj|mianow|powolaj|powolac|powoluj|zostani|appoint|nominat|make$|name$";
-const POSTS: &[(&str, &str)] = &[
-    ("foreign", "minist spraw zagran|szef dyplomac|foreign minist|foreign secretar|minist of foreign"), ("interior", "minist spraw wewn|interior minist|minist of interior|home secretar"), ("finance", "minist finans|finance minist|minist of finance|treasury secretar"),
-    ("defense", "minist obron|defence minist|defense minist|minist of defen|defense secretar|defence secretar"), ("justice", "minist sprawiedliw|justice minist|minist of justice"), ("economy", "minist gospodark|economy minist|minist of econom"), ("education", "minist edukac|minist oswiat|education minist|minist of education"),
-    ("health", "minist zdrow|health minist|minist of health|health secretar"), ("energy", "minist energi|energy minist|minist of energy"), ("intelligence_chief", "szef wywiad|szefa wywiad|intelligence chief|chief of intelligence|spy chief"), ("army_chief", "dowodc armi|szef sztab|szefa sztab|army chief|chief of staff"),
-    ("central_bank_governor", "prezes bank central|prezesa bank central|prezes nbp|prezesa nbp|central bank governor|governor of central|governor of the"),
-];
-
 #[derive(Clone, Debug)]
 pub struct Deed { pub action: &'static str, pub params: Value, pub refused: bool }
 
@@ -49,16 +40,19 @@ fn coin(cl: &Clause, leave: bool) -> Option<Value> {
     Some(json!({"regime": if anchor == "EUR" { "union" } else { "adopted" }, "anchor": anchor}))
 }
 
+fn calm(ear: &Ear, cl: &Clause) -> bool { cl.raw.trim_end().ends_with('?') || cl.ws.iter().take(3).any(|w| speech::touched(w, &ear.k.keeps)) }
 fn staff(ear: &Ear, cl: &Clause) -> Option<(&'static str, Value)> {
+    if calm(ear, cl) { return None; }
     let (w, c) = (ear.w, ear.c);
     let known = |p: PersonId| w.person(p).active() && ["pl", "en"].iter().any(|l| ear.named(&cl.ws, [spelled(&w.person(p).last, l); 2]) >= 3);
-    let post = POSTS.iter().find(|p| cl.is(p.1)).map(|p| p.0);
-    if let Some(o) = post.and_then(Office::parse).filter(|_| cl.is(NAME)) {
+    let o = &ear.k.orders;
+    let post = post(ear, cl).filter(|_| cl.is(&o.chief));
+    if let Some(o) = post.filter(|_| cl.is(&o.appoint)) {
         if let Some(who) = crate::government::nominees(w, c, Viewer { country: Some(c), omniscient: false }, o).into_iter().find(|p| known(*p)) { return Some(("politics.appoint", json!({"office": o.id(), "person": EntityRef::Person(who)}))); }
     }
-    if !cl.is(SACK) { return None; }
-    let office = post.or_else(|| if cl.is("podat|oplat|sklad|tax|fee$|fees$|vat$") { None } else { w.country(c).politics.offices.iter().find(|x| crate::actions::filled(x.0) && known(x.1)).map(|x| x.0.id()) })?;
-    Some(("politics.dismiss", json!({"office": office})))
+    if !cl.is(&o.dismiss) { return None; }
+    let office = post.or_else(|| if cl.is("podat|oplat|sklad|tax|fee$|fees$|vat$") { None } else { w.country(c).politics.offices.iter().find(|x| crate::actions::filled(x.0) && known(x.1)).map(|x| x.0) })?;
+    Some(("politics.dismiss", json!({"office": office.id()})))
 }
 pub fn called(w: &World, data: &GameData, lang: &str, action: &str, params: &Value) -> String {
     let name = data.text(lang, &format!("action.{action}")).to_string();
@@ -167,7 +161,7 @@ fn orders(ear: &Ear, text: &str) -> (Vec<Deed>, String) {
         let chiefs = ear.clause(&part).is(&o.chief);
         for b in speech::conjuncts(&part, &ear.k.signs.ordinal) {
             let cl = ear.clause(&b);
-            let calm = b.trim_end().ends_with('?') || cl.ws.iter().take(3).any(|w| speech::touched(w, &ear.k.keeps));
+            let calm = calm(ear, &cl);
             let again = dissolving;
             dissolving = !calm && (cl.is(&o.dissolve) || dissolving && cl.ws.len() <= 2 && cl.is(&o.houses));
             if dissolving && (seizing || again) { dropped = true; continue; }
@@ -192,7 +186,7 @@ fn attempt(ear: &Ear, text: &str) -> Point {
     let (found, rest) = orders(ear, text);
     if found.is_empty() && rest == text { return laws_and_deeds(ear, text); }
     let mut p = if rest.is_empty() { Point { text: String::new(), laws: vec![], deeds: vec![], lost: vec![], unread: vec![] } } else { laws_and_deeds(ear, &rest) };
-    p.deeds.extend(found);
+    p.deeds.splice(0..0, found);
     Point { text: text.into(), ..p }
 }
 fn own_deeds(ear: &Ear, text: &str) -> Option<Vec<Deed>> {
