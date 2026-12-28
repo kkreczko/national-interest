@@ -2,7 +2,7 @@ class_name Desk
 extends Inbox
 
 const WIDE := 300.0
-const SLIM := 92.0
+const SLIM := 128.0
 const FACE := 48.0
 var slim := false
 
@@ -55,7 +55,13 @@ func _entry(x: Dictionary) -> Control:
 		var f := face(x, FACE)
 		f.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		months.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var title := Kit.para(RichCard.plain(str(x.title)), 13, Look.TEXT, Look.ui_medium)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.max_lines_visible = 3
+		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		title.custom_minimum_size.x = SLIM - 20.0
 		c.add_child(f)
+		c.add_child(title)
 		c.add_child(months)
 		inner = c
 	else:
@@ -68,7 +74,7 @@ func _entry(x: Dictionary) -> Control:
 		f.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		inner = Kit.row([f, words], 12)
 	var pad := MarginContainer.new()
-	for side: Array in [["margin_left", 0 if slim else 14], ["margin_right", 0 if slim else 12], ["margin_top", 12], ["margin_bottom", 12]]:
+	for side: Array in [["margin_left", 10 if slim else 14], ["margin_right", 10 if slim else 12], ["margin_top", 12], ["margin_bottom", 12]]:
 		pad.add_theme_constant_override(side[0], side[1])
 	pad.add_child(inner)
 	pad.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
