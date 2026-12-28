@@ -57,3 +57,29 @@ fn a_market_for_insurance_harms_over_years_and_not_months() {
         }
     }
 }
+
+#[test]
+fn a_part_that_leaves_takes_its_share_of_the_reserve() {
+    let d = Arc::new(GameData::load(&GameData::locate()).unwrap());
+    let mut e = ni_server::new_engine(d.clone(), 1, "en");
+    e.paranoid = true;
+    for _ in 0..4 { e.step_month(&[]); }
+    let usa = d.find_country("USA").unwrap();
+    let c = e.world.country(usa);
+    let region = c.regions.iter().filter(|r| r.id != c.capital).max_by(|a, b| a.pop.total().total_cmp(&b.pop.total())).unwrap();
+    let (id, share) = (region.id, region.pop.total() / c.population());
+    let before = c.econ.ledger.balance(c.society.insurers.acc.unwrap());
+    let n = e.world.countries.len();
+    e.execute(Command::new(CountryId(0), Source::Editor, "editor.border", serde_json::json!({"regions": [d.regions[id.i()].id], "state": "Nowe|New", "coin": "keep", "basis": "consent", "army": 0.5, "support": 0.6}))).unwrap();
+    e.step_month(&[]);
+    assert_eq!(e.world.countries.len(), n + 1);
+    let old = e.world.country(usa).society.insurers.clone();
+    let new = e.world.countries[n].society.insurers.clone();
+    let held = e.world.countries[n].econ.ledger.balance(new.acc.unwrap());
+    let left = e.world.country(usa).econ.ledger.balance(old.acc.unwrap());
+    println!("reserve {before:.1}: {left:.1} stays, {held:.1} leaves with {:.1}% of the people", 100.0 * share);
+    assert!(held > 0.0 && (held / (held + left) - share).abs() < 0.03 && (new.claims / (new.claims + old.claims) - share).abs() < 0.03);
+    for _ in 0..3 { e.step_month(&[]); }
+    let c = &e.world.countries[n];
+    assert!(c.society.insurers.open && (c.econ.ledger.balance(c.society.insurers.acc.unwrap()) - c.society.insurers.balance).abs() < 1e-3);
+}
