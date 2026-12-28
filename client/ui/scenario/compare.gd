@@ -13,8 +13,8 @@ static var _few := false
 var _families: Array = []
 var _family := {}
 var _left := {}
-var _years := SpinBox.new()
-var _runs := SpinBox.new()
+var _years := NumberField.new()
+var _runs := NumberField.new()
 var _go: Button
 var _setup := Kit.col(8)
 var _state := Kit.col(6)
