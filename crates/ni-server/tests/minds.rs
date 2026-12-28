@@ -887,6 +887,38 @@ fn a_month_waits_for_answers_as_the_player_says() {
 }
 
 #[test]
+fn a_law_is_described_with_the_figures_of_its_own_country() {
+    let mut e = world(Some("POL"), &[]);
+    let d = data();
+    let said = |e: &Engine, c: CountryId, ops: &[LawOp]| ni_politics::laws::describe_ops_for(&e.world, &e.data, Some(c), "en", ops);
+    let (us, pl) = (find("USA"), find("POL"));
+    let (i, p) = d.policies.iter().enumerate().find(|(i, p)| p.unit != "bool" && (e.world.country(us).policies[*i] - e.world.country(pl).policies[*i]).abs() > 0.1 * (p.max - p.min)).unwrap();
+    let to = 0.5 * (e.world.country(us).policies[i] + e.world.country(pl).policies[i]);
+    let ops = vec![LawOp::SetPolicy { policy: p.id.clone(), value: to }];
+    let move_ = Candidate { action: "politics.bill".into(), params: json!({"ops": ops}), value: Default::default(), key: "action.politics.bill".into(), args: Args::new() };
+    let shown = minds::shown(&e, us, &[move_]);
+    assert_eq!(shown[0]["changes"], json!(said(&e, us, &ops)));
+    assert_ne!(shown[0]["changes"], json!(said(&e, pl, &ops)));
+    minds::adopt(&mut e, &on(Reach::Powers, &[MindKind::Club, MindKind::Person])).unwrap();
+    let mut seen = 0;
+    for _ in 0..4 {
+        for s in minds::due(&e, &[]).into_iter().filter(|s| s.kind == MindKind::Club || s.field.starts_with("bill.")) {
+            let Some(q) = minds::question(&e, &s) else { continue };
+            let text = &q.ask.request.turns[0].text;
+            let v: Value = serde_json::from_str(text.split("<report>\n").nth(1).unwrap().split("\n</report>").next().unwrap()).unwrap();
+            let id: u32 = s.field.trim_start_matches("bill.").split('.').next().unwrap().parse().unwrap();
+            let b = e.world.country(s.country).politics.bills.iter().find(|b| b.id == id).unwrap();
+            let ops = q.options[0].params.get("ops").map_or_else(|| ni_core::laws::validate(&e.world, &e.data, s.country, &b.ops).unwrap(), |x| serde_json::from_value(x.clone()).unwrap());
+            assert_eq!(v["bill"]["changes"], json!(said(&e, s.country, &ops)), "{}", s.field);
+            seen += usize::from(s.country != pl);
+        }
+        e.step_month(&[]);
+    }
+    println!("{seen} questions about bills of other states");
+    assert!(seen > 0);
+}
+
+#[test]
 fn the_pace_can_follow_importance() {
     let mut e = world(Some("POL"), &[]);
     let kinds = [MindKind::State, MindKind::Bank, MindKind::Firm, MindKind::Cabinet];

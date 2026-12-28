@@ -22,11 +22,11 @@ fn info(s: &Shared, g: &Game) -> Value {
     })
 }
 
-fn moves(g: &Game, list: &[Choice]) -> Value {
+fn moves(g: &Game, c: CountryId, list: &[Choice]) -> Value {
     let (w, data, lang) = (&g.engine.world, &g.engine.data, &g.meta.lang);
-    json!(list.iter().map(|c| {
-        let ops = ni_cabinet::fields::ops_in(&c.params);
-        json!({"act": if super::bank::names_rate(&c.action) || c.action.starts_with("firm.") || c.action == WHIP || c.action.starts_with("person.") { String::new() } else { data.text(lang, &format!("action.{}", c.action)).to_string() }, "text": w.render(data, lang, &c.key, &c.args), "details": ni_politics::describe_ops(w, data, lang, &ops), "reason": c.reason, "refused": c.refused})
+    json!(list.iter().map(|x| {
+        let ops = ni_cabinet::fields::ops_in(&x.params);
+        json!({"act": if super::bank::names_rate(&x.action) || x.action.starts_with("firm.") || x.action == WHIP || x.action.starts_with("person.") { String::new() } else { data.text(lang, &format!("action.{}", x.action)).to_string() }, "text": w.render(data, lang, &x.key, &x.args), "details": ni_politics::laws::describe_ops_for(w, data, Some(c), lang, &ops), "reason": x.reason, "refused": x.refused})
     }).collect::<Vec<_>>())
 }
 
@@ -45,8 +45,8 @@ pub fn decision(g: &Game, v: Viewer, d: &Decision) -> Value {
     if open(w, v, d) {
         out["note"] = json!(d.note);
         out["line"] = json!(d.line);
-        out["chosen"] = moves(g, &d.chosen);
-        out["rules"] = moves(g, &d.rules);
+        out["chosen"] = moves(g, d.country, &d.chosen);
+        out["rules"] = moves(g, d.country, &d.rules);
     } else { out["differs"] = Value::Null; }
     out
 }
