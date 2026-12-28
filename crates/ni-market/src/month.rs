@@ -260,7 +260,7 @@ fn explain(c: &mut Country, date: Date) {
     if all > 0.0 {
         let d = sum.map(|v| v / all);
         m.parts = d;
-        for (k, v) in belief::PART.iter().zip(d) { c.explain.add("stock_index", &format!("why.market.{k}"), v * 100.0, None); }
+        for (k, v) in belief::PART.iter().zip(d) { c.explain.add("stock_index", &format!("why.market.{k}"), v, None); }
         if d.iter().sum::<f64>().abs() > 0.08 { 
             let told: f64 = m.tidings.iter().map(|t| t.0).sum();
             let mut why: Vec<(String, f64, Option<CauseId>)> = belief::PART.iter().zip(d).map(|(k, v)| (k.to_string(), if *k == "outlook" { v - told } else { v }, None)).chain(m.tidings.iter().map(|t| ("news".to_string(), t.0, Some(t.1)))).filter(|v| v.1.abs() > 0.004).collect();
