@@ -108,13 +108,19 @@ fn a_state_orders_arms_against_a_stronger_neighbour_and_not_because_it_has_the_m
     for c in [pol, deu] { let x = &mut e.world.country_mut(c).econ.x; x.funding = 1.0; x.arms.orders.clear(); }
     let order = |e: &Engine, c: CountryId| e.candidates(c).into_iter().find(|o| o.action == "economy.arms_order");
     let t = |e: &Engine, c: CountryId| { let t = ni_economy::arms::threat(&e.world, &data(), c); (t.fear, t.short()) };
+    let size = |e: &Engine, c: CountryId| order(e, c).map(|o| (o.params["class"].as_str().unwrap().to_string(), o.params["count"].as_f64().unwrap()));
+    let afraid = size(&e, pol).map(|x| { let k = ni_economy::arms::classes(&d).into_iter().find(|k| k.id == x.0).unwrap(); x.1 * k.price });
     println!("Poland {:?} {:?}, Germany {:?} {:?}", t(&e, pol), order(&e, pol).map(|o| o.params), t(&e, deu), order(&e, deu).map(|o| o.params));
     assert!(order(&e, pol).is_some());
     let was = std::mem::replace(&mut e.world.country_mut(pol).policies[spend], 0.01);
     assert!(order(&e, pol).is_none(), "arms ordered without room under the ceiling");
     e.world.country_mut(pol).policies[spend] = was;
     for x in e.world.country_ids().collect::<Vec<_>>() { if x != pol { *e.world.diplomacy.threat_mut(pol, x) = 0.0; } }
-    assert!(order(&e, pol).is_none(), "arms ordered against nobody");
+    if let Some((class, count)) = size(&e, pol) {
+        let (k, worn) = ni_economy::arms::renewal(&d, e.world.country(pol), e.world.date).into_iter().find(|x| x.0.id == class).unwrap();
+        println!("afraid of nobody Poland renews {count} {class} of {worn:.1} wearing out, before {afraid:?} M USD");
+        assert!(count <= worn && count * k.price < afraid.unwrap(), "arms ordered against nobody beyond what wears out");
+    }
 }
 
 #[test]
@@ -187,4 +193,30 @@ fn a_state_behind_in_technology_replaces_its_tanks_with_cheaper_ones() {
     for k in ["land", "missiles", "air", "naval"] { *new.tech.level.entry(k.into()).or_insert(2000.0) += 15.0; }
     let (a, b) = (class(&reckon(&old), "replacement"), class(&reckon(&new), "replacement"));
     assert!(a > 0.0 && b > 1.1 * a, "{a} {b}");
+}
+
+#[test]
+fn an_army_without_an_enemy_replaces_what_wears_out_and_no_more() {
+    let d = data();
+    let mut e = Engine::new(d.clone(), vec![Box::new(ni_economy::Economy), Box::new(NationsSystem), Box::new(ni_tech::TechSystem), Box::new(MilitarySystem)], Box::new(Strategist), 5, "en");
+    e.step_month(&[]);
+    let states = ["USA", "GBR", "FRA", "AUS", "KOR", "DEU"].map(id);
+    let ids: Vec<CountryId> = e.world.country_ids().collect();
+    for c in states {
+        for x in &ids { if *x != c { *e.world.diplomacy.threat_mut(c, *x) = 0.0; } }
+        let x = &mut e.world.country_mut(c).econ.x;
+        x.funding = 1.0;
+        x.arms.orders.clear();
+    }
+    for c in states {
+        let o = e.candidates(c).into_iter().find(|o| o.action == "economy.arms_order").unwrap_or_else(|| panic!("{} lets its forces wear out", e.world.country(c).iso3));
+        let worn = ni_economy::arms::renewal(&d, e.world.country(c), e.world.date).into_iter().find(|x| x.0.id == o.params["class"].as_str().unwrap()).unwrap().1;
+        println!("{}: {} of {worn:.1} {}", e.world.country(c).iso3, o.params["count"], o.params["class"]);
+        assert!(o.params["count"].as_f64().unwrap() <= worn);
+        let c = e.world.country(c);
+        let kit = ni_economy::arms::establishment(&d, c);
+        let (sum, all) = ni_economy::arms::renewal(&d, c, e.world.date).iter().zip(&kit).filter(|x| !x.0.0.id.contains('.')).fold((0.0, 0.0), |a, ((k, n), (_, full, _))| (a.0 + n * k.price, a.1 + full * k.price));
+        println!("{}: land kit to renew {:.1}% of the establishment", c.iso3, 100.0 * sum / all);
+        assert!(sum < 0.2 * all, "{} renews {sum:.0} of {all:.0} M USD of land kit in one round", c.iso3);
+    }
 }
