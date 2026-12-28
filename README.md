@@ -32,6 +32,8 @@ How it works: [who runs what](docs/MANUAL.md#the-state-runs-itself-and-you-are-i
 
 ## A reason for every figure
 
+![A figure opened beside its page: what it is made of, what moved it, what it affects and what you can do](docs/screenshots/night/why.jpg)
+
 Rest the pointer on a number, a term, a person or an action. A card says what it is, which parts it is made of, what moved it this year, what it moves in turn, and which levers you hold, as buttons that take you there. Words inside a card open further cards, so a deficit leads to pensions and pensions to the retirement age without leaving the screen. For other states the card shows what your services know: a figure, an estimate with its range, or nothing.
 
 How it works: [explanation cards](docs/CLIENT.md#explanation-cards)
@@ -57,6 +59,8 @@ Formations, supply, terrain and weather decide battles; you can command one your
 How it works: [war](docs/MANUAL.md#war) · [army and war in the protocol](docs/PROTOCOL.md)
 
 ## Five starting years, thirty-four what-ifs
+
+![The start of a game: the year, the country, or a scenario](docs/screenshots/night/start.jpg)
 
 Start before the dot-com crash, on the eve of the financial crisis, in the Maidan winter, with Russian troops gathering on Ukraine's border, or today. Or start from a changed world: Taiwan under quarantine, America gone home, the fall of the dollar, a year without a summer. Scenarios are made in an editor, shared as a short code, or drafted by a language model from a question in your own words; the model sets the conditions and never the outcome.
 
