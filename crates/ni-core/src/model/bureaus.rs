@@ -174,6 +174,7 @@ pub struct Bureaus {
     pub freeze: Option<Date>,
     pub collect: f64,
     pub guard: f64,
+    pub bench: f64,
     pub rule: Option<(Date, Option<u8>)>,
 }
 impl Bureaus {
