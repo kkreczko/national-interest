@@ -45,7 +45,7 @@ def mark(m, kind):
 def cover(m, alpha):
     t = m.node_tree
     t.links.new(alpha, t.nodes["Principled BSDF"].inputs["Alpha"])
-    for a in [n for n in t.nodes if n.type == "OUTPUT_AOV"]:
+    for a in [n for n in t.nodes if n.type == "OUTPUT_AOV" and n.aov_name != "lips"]:
         t.links.new(scaled(t, tuple(a.inputs["Color"].default_value)[:3], alpha), a.inputs["Color"])
 
 
@@ -103,7 +103,7 @@ def base_material(name, kind, rough=0.6, specular=0.35):
     return m, m.node_tree, b
 
 
-def node_material(name, kind, look, tint=None, rough=0.6, alpha=False, relief=0.0, range_=(0.0, 0.55, 0.35, 1.9)):
+def node_material(name, kind, look, tint=None, rough=0.6, alpha=False, relief=0.0, range_=(0.0, 0.55, 0.35, 1.9), lens=0.0):
     m, t, b = base_material(name, kind, rough)
     if not look["texture"]:
         b.inputs["Base Color"].default_value = (*(tint or look["color"]), 1)
@@ -116,7 +116,9 @@ def node_material(name, kind, look, tint=None, rough=0.6, alpha=False, relief=0.
         out = scaled(t, tint, ramp(t, grey(t, out), *range_))
     t.links.new(out, b.inputs["Base Color"])
     if alpha:
-        cover(m, ramp(t, i.outputs["Alpha"], *((0.80, 0.98) if kind == "glass" else (0.25, 0.75)), 0.0, 1.0))
+        if kind == "glass":
+            output(t, "lips", (0.0, 0.0, 1.0))
+        cover(m, ramp(t, i.outputs["Alpha"], *((0.80, 0.98) if kind == "glass" else (0.25, 0.75)), lens, 1.0))
     return m
 
 
@@ -212,7 +214,7 @@ def brim(v, low):
 
 
 def peaked_cap(v, color, band):
-    at, r = brim(v, 0.74)
+    at, r = brim(v, HAT_LOW["cap"])
     cloth, dark, gold = plain("cap", color, 0.9, weave=60.0), plain("band", band, 0.8, weave=80.0), plain("gold", (0.75, 0.55, 0.22), 0.35, 1.0)
     size = (r[0] * 1.10, r[1] * 1.07)
     lathe(at, size, [(0.98, 0.0), (1.0, 0.02), (1.0, 0.30), (0.99, 0.32)], dark, -0.10)
@@ -240,9 +242,11 @@ def dome(v, color, height, low=0.62, wide=1.09, rough=0.9):
     lathe(at, (r[0] * wide, r[1] * (wide - 0.02)), [(0.99, 0.0), (1.01, 0.03), (1.0, height * 0.6), (0.93, height * 0.85), (0.70, height), (0.0, height + 0.05)], plain("dome", color, rough, weave=50.0), -0.14)
 
 
-def turban(v, color):
-    at, r = brim(v, 0.86)
+def turban(v, color, real=False):
+    at, r = brim(v, HAT_LOW["turban"])
     m = plain("turban", color, 0.95, weave=40.0)
+    if real:
+        return wound(at, r, m)
     for i in range(6):
         h = 0.02 + i * 0.125
         w = 1.06 + 0.19 * math.sin(math.pi * (i + 0.9) / 6.6) - 0.05 * max(0, i - 3)
@@ -251,7 +255,45 @@ def turban(v, color):
     lathe((0, at[1] + 0.62, at[2] - 0.1), (r[0], r[1]), [(1.0, 0.0), (0.9, 0.14), (0.6, 0.22), (0.0, 0.25)], m, -0.14)
 
 
-def scarf(v, faces, color, man=False):
+def lattice(p, faces_closed, material, name):
+    rows, n = p.shape[:2]
+    fs = [[k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i] for k in range(rows - 1) for i in range(n if faces_closed else n - 1)]
+    return build(name, p.reshape(-1, 3), fs, np.zeros((1, 2)), [[0] * 4 for _ in fs], material, smooth=0)[0]
+
+
+def outward(p):
+    along = np.roll(p, -1, 1) - np.roll(p, 1, 1)
+    n = growth.unit(np.cross(along, np.gradient(p, axis=0)) + 1e-9 * np.array([0, 1, 0]))
+    middle = p.mean((0, 1))
+    return n * np.where((n * (p - middle)).sum(-1, keepdims=True) < 0, -1.0, 1.0)
+
+
+def pleats(phase, sharp=1.3):
+    return (1 - np.abs(np.sin(phase))) ** sharp
+
+
+def wound(at, r, m):
+    n, rows = 420, 260
+    a = np.linspace(0, math.tau, n, endpoint=False)[None, :]
+    t = np.linspace(0, 1, rows)[:, None]
+    wide = np.interp(t, (0.0, 0.05, 0.30, 0.55, 0.78, 0.92, 1.0), (1.03, 1.11, 1.25, 1.27, 1.12, 0.70, 0.0))
+    high = np.interp(t, (0.0, 0.05, 0.30, 0.55, 0.78, 0.92, 1.0), (0.0, 0.03, 0.24, 0.50, 0.72, 0.82, 0.84))
+    x, z = np.sin(a) * r[0] * wide, np.cos(a) * r[1] * wide
+    y = high + 0.10 * np.cos(a) * t - 0.03 * np.cos(a)
+    p = np.stack([at[0] + x, at[1] + y + 0 * a, at[2] - 0.10 * t + z], -1)
+    flat = p.reshape(-1, 3)
+    wander = flesh.noise(flat * np.array([1.6, 2.2, 1.6]), 3).reshape(rows, n)
+    cross = 0.95 * np.abs(np.angle(np.exp(1j * (a - 0.25)))) + 0.30 * np.sin(2 * a + 0.8)
+    lap = (t * 6.5 + cross * (0.35 + 0.65 * t) + 0.22 * wander) % 1.0
+    band = lap ** 0.7 * soft(1 - lap, 0.0, 0.10)
+    small = flesh.noise(np.stack([np.sin(a) * 2.2 + 0 * t, t * 34 + cross * 5, np.cos(a) * 2.2 + 0 * t], -1).reshape(-1, 3), 5).reshape(rows, n)
+    fine = flesh.noise(np.stack([np.sin(a) * 5 + 0 * t, t * 80 + cross * 12, np.cos(a) * 5 + 0 * t], -1).reshape(-1, 3), 6).reshape(rows, n)
+    fade = soft(t, 0.0, 0.06) * soft(1 - t, 0.02, 0.12)
+    p = p + outward(p) * ((band - 0.5) * 0.085 + small * 0.020 + fine * 0.007)[..., None] * fade[..., None]
+    lattice(p, True, m, "turban")
+
+
+def scarf(v, faces, color, man=False, seed=None):
     h = v[:13380]
     top = h[:, 1].max()
     c, r = skull(v)
@@ -265,11 +307,11 @@ def scarf(v, faces, color, man=False):
         rows += [(0.94, -2.15, 1, 1.0), (0.95, -2.42, 1.02, 1.03), (1.10, -2.70, 1.14, 1.08), (1.36, -3.00, 1.32, 1.1), (1.60, -3.35, 1.5, 1.14), (1.80, -3.9, 1.6, 1.2)]
     fine = []
     for a, b in zip(rows, rows[1:]):
-        for i in range(6):
-            fine.append(tuple(p + (q - p) * i / 6 for p, q in zip(a, b)))
+        for i in range(6 if seed is None else 16):
+            fine.append(tuple(p + (q - p) * i / (6 if seed is None else 16) for p, q in zip(a, b)))
     fine.append(rows[-1])
     cy = top - (1.12 if man else 1.28)
-    ax, high, low = (0.92, 0.50, 1.0) if man else (0.88, 0.66, 0.96)
+    ax, high, low = (0.92, 0.50, 1.0) if man else (0.88, 0.66, 0.96 if seed is None else 0.87)
 
     def gap(ang, y):
         if abs(ang) > math.pi / 2:
@@ -298,14 +340,14 @@ def scarf(v, faces, color, man=False):
         yy = top + y
         if w and -2.45 < y < -0.05:
             g = gap(ang, yy)
-            near = (max(hug(ang, yy), hug(ang, chin) - 0.25 * (chin - yy)) if yy < chin else hug(ang, yy)) + 0.055
+            near = (max(hug(ang, yy), hug(ang, chin) - 0.25 * (chin - yy)) if yy < chin else hug(ang, yy)) + (0.055 if seed is None or man else 0.034)
             close = 1 - min(1, max(0, (g - 1.0) / (0.5 if man else 0.9)))
             if man and yy < cy:
-                close = 0.0
+                close = 0.0 if seed is None else close * soft(yy, cy - 0.45, cy)
             rad = max(rad + (near - rad) * close, near)
         return math.sin(ang) * rad, yy, z + math.cos(ang) * rad
 
-    n = 200
+    n = 200 if seed is None else 360
     vs, gaps = [], []
     for k, level in enumerate(fine):
         for i in range(n):
@@ -313,6 +355,8 @@ def scarf(v, faces, color, man=False):
             ang = ang - math.tau if ang > math.pi else ang
             vs.append(across(ang, k, level))
             gaps.append(min(gap(ang, top + level[1]), 3.0))
+    if seed is not None:
+        vs = draped(np.array(vs).reshape(len(fine), n, 3), np.array(gaps).reshape(len(fine), n), top, man, seed % 9999).reshape(-1, 3)
     fs = [[k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i] for k in range(len(fine) - 1) for i in range(n)]
     m = plain("scarf", color, 0.93, weave=70.0)
     t = m.node_tree
@@ -327,8 +371,11 @@ def scarf(v, faces, color, man=False):
     at = o.data.attributes.new("gap", "FLOAT", "POINT")
     at.data.foreach_set("value", np.array(gaps, np.float32))
     e = o.modifiers.new("even", "SMOOTH")
-    e.factor, e.iterations = 0.5, 5
+    e.factor, e.iterations = 0.5, 5 if seed is None else 2
     o.modifiers.new("fine", "SUBSURF").render_levels = 1
+    if seed is not None:
+        w = o.modifiers.new("thick", "SOLIDIFY")
+        w.thickness, w.offset = 0.012, -1.0
     grid = np.array(vs).reshape(len(fine), n, 3)
     level = np.array([f[1] for f in fine])[::-1]
 
@@ -345,10 +392,50 @@ def scarf(v, faces, color, man=False):
     line = np.array([surface(a, y) for a, y in path])
     for _ in range(4):
         line[1:-1] = (line[:-2] + 2 * line[1:-1] + line[2:]) / 4
-    tube(line, 0.030, plain("hem", tuple(k * 0.92 for k in color), 0.93), not man)
-    if man:
+    tube(line, 0.030 if seed is None else 0.013, plain("hem", tuple(k * 0.92 for k in color), 0.93), not man)
+    if man and seed is not None:
+        for d in (0.0, 0.075):
+            a = np.linspace(-math.pi, math.pi, 90, endpoint=False)
+            ring = np.array([surface(k, c[1] - 0.40 + d + 0.07 * math.cos(k)) for k in a])
+            for _ in range(12):
+                ring = (np.roll(ring, 1, 0) + 2 * ring + np.roll(ring, -1, 0)) / 4
+            ring = ring + growth.unit((ring - ring.mean(0)) * np.array([1, 0, 1])) * 0.022
+            tube(ring, 0.036, plain("agal", (0.01, 0.01, 0.01), 0.7, weave=90.0), True)
+    elif man:
         for d in (0.0, 0.085):
             lathe((0, c[1] - 0.38 + d, z), (x0, z0), [(0.96, 0.0), (1.04, 0.0), (1.065, 0.035), (1.04, 0.07), (0.96, 0.07), (0.96, 0.0)], plain("agal", (0.01, 0.01, 0.01), 0.7, weave=90.0), -0.12)
+
+
+def draped(p, gap, top, man, seed):
+    flat = p.reshape(-1, 3)
+    shape = p.shape[:2]
+    field = lambda k, s: flesh.noise(flat * np.array(k), seed + s).reshape(shape)
+    slow, mid, quick = field((1.1, 0.8, 1.1), 1), field((2.7, 2.2, 2.7), 2), field((8.0, 6.0, 8.0), 3)
+    down = top - p[..., 1]
+    ang = np.arctan2(p[..., 0], p[..., 2] - p[..., 2].mean())
+    free = soft(gap, 1.02, 1.45)
+    if man:
+        fall = soft(down, 0.75, 2.3)
+        out = pleats(ang * 5.5 + 1.8 * slow + 0.5 * mid, 1.6) * 0.085 * fall + pleats(ang * 11 + 2.4 * mid, 1.4) * 0.035 * fall
+        out += pleats(down * 5.0 + 1.6 * slow + 0.6 * np.abs(ang), 1.6) * 0.016 * (1 - fall) * soft(down, 0.2, 0.6)
+    else:
+        for _ in range(14):
+            even = (np.roll(p, 1, 0) + 2 * p + np.roll(p, -1, 0)) / 4
+            p = np.where(((down > 1.75) & (gap > 1.12))[..., None] & (np.arange(len(p)) < len(p) - 1)[:, None, None], even, p)
+        low = soft(down, 0.45, 1.7) * soft(-down, -2.3, -1.7)
+        out = pleats(gap * 3.6 + 1.5 * slow + 0.9 * np.sin(ang) + 0.30 * mid, 1.5) * (0.012 + 0.070 * low) * (0.6 + 0.4 * mid) * free
+        neck = soft(down, 1.75, 2.25)
+        edge = (down - 2.25) * 0.86 + 0.50 * ang + 0.05 * slow
+        over = soft(-edge, -0.025, 0.025)
+        lines = np.where(edge < 0, edge * 6.5 + 0.9 * slow, (down - 2.2) * 4.6 - 1.5 * ang + 1.2 * slow)
+        out += neck * (0.045 * over + pleats(lines, 1.2) * 0.050 * (0.7 + 0.3 * mid) * soft(np.abs(edge), 0.0, 0.10))
+        out += pleats(gap * 8.0 + 2.6 * slow, 1.4) * 0.010 * free * (1 - neck)
+        level = growth.unit(p * np.array([1.0, 0.0, 1.0]) - np.array([0.0, 0.0, 1.0]) * p[..., 2].mean())
+        out = out * soft(down, 0.0, 0.35)
+        out += quick * 0.0045 * soft(gap, 1.0, 1.2)
+        return p + (outward(p) * (1 - neck)[..., None] + level * neck[..., None]) * out[..., None]
+    out += quick * 0.0055 * soft(gap, 1.0, 1.2) + mid * 0.012 * free
+    return p + outward(p) * (out * soft(down, 0.0, 0.35))[..., None]
 
 
 def tube(line, radius, material, closed):
@@ -405,13 +492,13 @@ def build(name, verts, faces, vt, uvs, material, keep=None, smooth=2):
 fit_of = functools.lru_cache(80)(human.Fit)
 
 
-def fitted(group, name, v, kind, tint=None, rough=0.7, alpha=None, smooth=1, relief=0.0, range_=(0.0, 0.55, 0.35, 1.9), turned=None, thread=False):
+def fitted(group, name, v, kind, tint=None, rough=0.7, alpha=None, smooth=1, relief=0.0, range_=(0.0, 0.55, 0.35, 1.9), turned=None, thread=False, lens=0.0):
     d = os.path.join(human.PACKS, group, name)
     files = [x for x in sorted(os.listdir(d)) if x.endswith(".mhclo")]
     f = fit_of(os.path.join(d, files[0]))
     ov, vt, faces, uvs, _ = f.mesh()
     look = f.look()
-    m = node_material(name, kind, look, tint, rough, look["alpha"] if alpha is None else alpha, relief, range_)
+    m = node_material(name, kind, look, tint, rough, look["alpha"] if alpha is None else alpha, relief, range_, lens)
     if thread:
         woven(m)
     p = f.place(v)[: len(ov)]
@@ -611,7 +698,7 @@ def strands(skin, density, flow, count, material, radius, seed, spread, curl=0.0
     full = 0.35 + 0.65 * np.clip(g2 * 1.6, 0, 1)
     size = r.uniform(0.72, 1.08, len(at2)) * full
     t = np.linspace(0, 1, steps)
-    wild = r.normal(0, spread, (len(at2), 3)) * np.where(r.random(len(at2)) < stray, 4.0, 1.0)[:, None]
+    wild = r.normal(0, spread, (len(at2), 3)) * np.where(r.random(len(at2)) < stray, 2.6, 1.0)[:, None]
     pts = (at2 - nn2 * 0.01)[:, None] + shape * size[:, None, None] + wild[:, None] * (t ** 1.5)[None, :, None]
     if clump:
         heads = r.choice(len(at2), max(len(at2) // 45, 1), replace=False)
@@ -633,9 +720,11 @@ def scalp(style, b, rough=0.0, seed=0):
         y = y + rough * (flesh.noise(b * 7.0, seed) + 0.6 * flesh.noise(b * 26.0, seed + 1)) + 0.4 * rough * np.sign(b[:, 0])
     line = 7.88 + 0.10 * soft(x, 0.15, 0.45) - 0.55 * soft(x, 0.45, 0.66)
     if style == "receding":
-        line += 0.24 * soft(x, 0.08, 0.36) * soft(0.62 - x, 0.0, 0.2)
-    top = soft(y, line - 0.03, line + 0.09)
-    side = soft(-z, -0.42, -0.30) * soft(y, 6.78 + 0.28 * soft(z, -0.2, 0.3), 7.05 + 0.28 * soft(z, -0.2, 0.3))
+        line += 0.065 + 0.055 * soft(x, 0.05, 0.42) if rough else 0.24 * soft(x, 0.08, 0.36) * soft(0.62 - x, 0.0, 0.2)
+    top = soft(y, line - 0.05, line + 0.16) if rough else soft(y, line - 0.03, line + 0.09)
+    if rough and style == "receding":
+        top = top * (1 - 0.45 * soft(z, 0.2, 0.9))
+    side = soft(-z, -0.52, -0.24) * soft(y, 6.74 + 0.28 * soft(z, -0.2, 0.3), 7.12 + 0.28 * soft(z, -0.2, 0.3)) if rough else soft(-z, -0.42, -0.30) * soft(y, 6.78 + 0.28 * soft(z, -0.2, 0.3), 7.05 + 0.28 * soft(z, -0.2, 0.3))
     w = np.where(z > 0.35, top * soft(y, 7.3, 7.5), np.maximum(side, top * (y > 7.5)))
     ear = (x > 0.70) & (y < 7.62) & (y > 6.95) & (z > -0.05) & (z < 0.55)
     w = np.where(ear, 0, w)
@@ -646,12 +735,14 @@ def scalp(style, b, rough=0.0, seed=0):
     return w
 
 
-def combed(style, part, tight):
+def combed(style, part, tight, real=False):
     v = human.base()[0][:13380]
     top = v[:, 1].max()
     mid = v[v[:, 1] > top - 1.0][:, 2].mean()
     long = {"buzz": 0.055, "short": 0.36, "receding": 0.34, "crown": 0.22, "ring": 0.16}[style]
     near = {"buzz": 0.05, "short": 0.15, "receding": 0.15, "crown": 0.14, "ring": 0.15}[style]
+    if real:
+        long *= 0.85
     if tight:
         long, near = min(long, 0.15), min(near, 0.09)
 
@@ -665,7 +756,7 @@ def combed(style, part, tight):
         down = np.stack([0 * one, -one, np.where(p[:, 2] > mid, -0.55, -0.15)], 1)
         d = over * up[:, None] + down * (1 - up)[:, None]
         length = long * up + near * (1 - up)
-        lift = 0.75 * one if style == "buzz" or tight else 0.24 * up + 0.12 * (1 - up)
+        lift = 0.75 * one if style == "buzz" or tight else (0.15 if real else 0.24) * up + (0.09 if real else 0.12) * (1 - up)
         return d, length, lift
 
     return flow
@@ -681,7 +772,7 @@ def grown(style):
         lip = np.exp(-((p[:, 1] - chin - 0.72) / 0.10) ** 2) * (np.abs(x) < 0.42)
         d = np.stack([np.sign(x) * 0.9 * lip - x * 0.35 * (1 - lip), -np.ones(len(p)), 0.10 * np.ones(len(p))], 1)
         low = soft(chin + 0.55 - p[:, 1], 0.0, 0.7)
-        length = n * (0.55 + 0.45 * low) * (1 - lip) + min(n, 0.15) * lip
+        length = n * (0.55 + 0.45 * low) * (1 - lip) + min(n, 0.115) * lip
         return d, length, np.full(len(p), 0.55 if style == "stubble" else 0.30)
 
     return flow
@@ -692,14 +783,14 @@ def whiskers(style, b):
     f = soft(z, 0.05, 0.25)
     jaw = f * soft(-(y - 0.55 * soft(x, 0.34, 0.74)), -6.74, -6.60) * soft(y, 6.02, 6.16)
     lips = np.exp(-np.minimum((x / 0.27) ** 4 + ((y - 6.60) / 0.118) ** 4, 60))
-    lip = np.exp(-np.minimum((x / 0.36) ** 6 + ((y - 6.765) / 0.055) ** 4, 60)) * soft(z, 0.8, 1.0)
+    lip = np.exp(-np.minimum((x / 0.32) ** 6 + ((y - 6.765) / 0.055) ** 4, 60)) * soft(z, 0.8, 1.0)
     if style == "moustache":
         w = lip
     elif style == "goatee":
         w = np.maximum(lip, jaw * soft(-x, -0.30, -0.20) * soft(z, 0.95, 1.15))
     else:
         w = np.maximum(jaw * (1 - lips) * (1 - 0.35 * soft(x, 0.42, 0.62)), lip)
-    w = np.where((x > 0.70) & (y > 6.90) & (z > -0.05) & (z < 0.55), 0, w)
+    w = np.where((x > 0.70) & (y > 6.90) & (z > -0.05) & (z < 0.55) | (x > 0.69) & (y > 6.70) & (z < 0.62), 0, w)
     return w
 
 
@@ -788,7 +879,7 @@ def directed(spec):
     return spec
 
 
-def sockets(v, camera):
+def sockets(v, camera, back=0.0):
     f = fit_of(os.path.join(human.PACKS, "eyes/high-poly/high-poly.mhclo"))
     p = f.place(v)[: len(f.mesh()[0])]
     most = math.radians(LOOK["pose"]["gaze"])
@@ -796,7 +887,7 @@ def sockets(v, camera):
     for side in (p[:, 0] > 0, p[:, 0] <= 0):
         q = p[side]
         lo, hi = q.min(0), q.max(0)
-        c = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2] - (hi[1] - lo[1]) / 2])
+        c = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2] - (hi[1] - lo[1]) / 2 - back])
         now, ahead = POSE(np.stack([c, c + [0, 0, 0.1]]))
         d, f = camera - now, ahead - now
         aim = lambda a: (math.atan2(a[0], a[2]), math.atan2(a[1], math.hypot(a[0], a[2])))
@@ -818,7 +909,7 @@ def gaze(eyes):
 
 
 def ball_material(path, grade, age):
-    m, t, b = base_material("ball", "eye", 0.12, 0.5)
+    m, t, b = base_material("ball", "eye", 0.20, 0.35)
     i = picture(t, path)
     i.interpolation = "Cubic"
     h = t.nodes.new("ShaderNodeHueSaturation")
@@ -831,13 +922,14 @@ def ball_material(path, grade, age):
     n = t.nodes.new("ShaderNodeTexNoise")
     n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, n.inputs["Distortion"].default_value = 16.0, 3.0, 1.2
     t.links.new(where.outputs["Position"], n.inputs["Vector"])
-    white = blend(t, ramp(t, tone.outputs["Fac"], 0.15, 0.85, 0.0, 1.0), (0.60, 0.565, 0.53 - 0.05 * age), (0.42, 0.235, 0.205))
+    white = blend(t, ramp(t, tone.outputs["Fac"], 0.15, 0.85, 0.0, 1.0), (0.43, 0.405, 0.38 - 0.04 * age), (0.32, 0.18, 0.155))
     veins = t.nodes.new("ShaderNodeMath")
     veins.operation = "MULTIPLY"
     t.links.new(ramp(t, n.outputs[0], 0.50, 0.53, 0.0, 1.0), veins.inputs[0])
     t.links.new(ramp(t, n.outputs[0], 0.56, 0.53, 0.0, 0.40), veins.inputs[1])
     white = blend(t, veins.outputs[0], white, (0.45, 0.12, 0.10))
     t.links.new(blend(t, ramp(t, tone.outputs["Fac"], 0.002, 0.05, 0.0, 1.0), h.outputs[0], white), b.inputs["Base Color"])
+    t.links.new(ramp(t, tone.outputs["Fac"], 0.002, 0.05, 0.0, 0.35), b.inputs["Specular IOR Level"])
     b.inputs["Subsurface Weight"].default_value = 0.25
     b.inputs["Subsurface Radius"].default_value = (1.0, 0.5, 0.4)
     b.inputs["Subsurface Scale"].default_value = 0.012
@@ -895,8 +987,8 @@ def living_eyes(spec, skin, eyes, r):
             if not upper:
                 inward = growth.unit(c - rim[2:-2]) * np.array([0.0, 0.0, 1.0])
                 tube(rim[2:-2] + inward * 0.010 + np.array([0, 0.002, 0]), 0.0050, wet, False)
-            many = (210 if woman else 150) if upper else (95 if woman else 70)
-            fibres(growth.lashes(rim + np.array([0, 0.002 if upper else -0.002, 0.004]), c, r, many, (0.098 if woman else 0.075) if upper else 0.042, upper), 0.0013, dark, 0.85)
+            many = (170 if woman else 110) if upper else (70 if woman else 45)
+            fibres(growth.lashes(rim + np.array([0, 0.002 if upper else -0.002, 0.004]), c, r, many, (0.072 if woman else 0.050) if upper else 0.030, upper), 0.0011, dark, 0.85)
         inner = min((rims["low"], rims["up"]), key=lambda k: np.abs(k[:, 0]).min() if len(k) else 9)
         if len(inner):
             at = inner[np.abs(inner[:, 0]).argmin()]
@@ -973,9 +1065,15 @@ def room(s, spec, r, yaw):
     e.image = bpy.data.images.load(os.path.join(human.RAW, "rooms", name + ".hdr"), check_existing=True)
     px = np.empty(len(e.image.pixels), np.float32)
     e.image.pixels.foreach_get(px)
-    px = np.minimum(px.reshape(e.image.size[1], e.image.size[0], 4)[..., :3], 60.0)
+    px = px.reshape(e.image.size[1], e.image.size[0], 4)[..., :3]
     high = np.cos((np.arange(len(px)) + 0.5) / len(px) * math.pi - math.pi / 2)[:, None, None]
-    mean = (px * high).sum((0, 1)) / (high.sum() * px.shape[1])
+    for _ in range(4):
+        mean = (px * high).sum((0, 1)) / (high.sum() * px.shape[1])
+        px = np.minimum(px, mean.max() * c["glare"])
+    full = np.ones((*px.shape[:2], 4), np.float32)
+    full[..., :3] = px
+    e.image.pixels.foreach_set(full.ravel())
+    e.image.update()
     where, turned = t.nodes.new("ShaderNodeTexCoord"), t.nodes.new("ShaderNodeMapping")
     turned.inputs["Rotation"].default_value[2] = math.radians(turn) - yaw
     t.links.new(where.outputs["Generated"], turned.inputs["Vector"])
@@ -999,7 +1097,7 @@ def skin_file(name):
     return os.path.join(d, ([x for x in every if "diffuse" in x.lower()] or every)[0])
 
 
-HAT_LOW = {"kufi": 0.62, "cap": 0.74, "turban": 0.86}
+HAT_LOW = {"kufi": 0.62, "cap": 0.76, "turban": 0.94}
 
 
 def heads_of_hair(spec, skin, v, real, r):
@@ -1018,7 +1116,7 @@ def heads_of_hair(spec, skin, v, real, r):
     if spec["hair"] in ("short", "receding", "ring", "crown", "buzz"):
         style, cut = spec["hair"], "short" if spec["hair"] == "buzz" else spec["hair"]
         density = lambda q: under(scalp(cut, q, c["ragged"] if real else 0.0, spec["seed"]), q)
-        strands(skin, density, combed(style, spec["part"], tight), int((110000 if tight else 80000) * many), hair_material(color, ash, real), 0.0024 * thin, spec["seed"], 0.010 if style == "buzz" else 0.016, 0.020 if tight else 0.0, 0.0 if style == "buzz" or not real else 0.55, stray=0.03 if real else 0.0)
+        strands(skin, density, combed(style, spec["part"], tight, real), int((110000 if tight else 80000) * many), hair_material(color, ash, real), 0.0024 * thin, spec["seed"], 0.010 if style == "buzz" else 0.016, 0.020 if tight else 0.0, 0.0 if style == "buzz" or not real else 0.55, stray=0.015 if real else 0.0)
     elif spec["hair"]:
         if not real:
             fitted("hair", spec["hair"], v, "hair", tuple(color), 0.45, True, 1, 0.3)
@@ -1029,16 +1127,16 @@ def heads_of_hair(spec, skin, v, real, r):
         stubble = spec["beard"] == "stubble"
         if real:
             density = lambda q: np.clip(whiskers(spec["beard"], q) * (0.80 + 0.5 * flesh.noise(q * 9.0, spec["seed"])), 0, 1)
-        strands(skin, density, grown(spec["beard"]), int((18000 if stubble else 60000) * (many if not stubble else 1.2 if real else 1.0)), hair_material(tuple(k * 0.8 for k in color), ash + (0.12 if real and spec["age"] > 45 else 0.0), real), 0.0021 * thin, spec["seed"] + 1, 0.02, 0.014 if tight else 0.0, 0.35 if real and not stubble else 0.0, stray=0.05 if real else 0.0)
+        strands(skin, density, grown(spec["beard"]), int((18000 if stubble else 60000) * (many if not stubble else 1.2 if real else 1.0)), hair_material(tuple(k * 0.8 for k in color), ash + (0.12 if real and spec["age"] > 45 else 0.0), real), 0.0021 * thin, spec["seed"] + 1, 0.02, 0.014 if tight else 0.0, 0.35 if real and not stubble else 0.0, stray=0.02 if real else 0.0)
     if real:
         seed = flesh.brow_seed(r, woman, spec["age"])
         base = color if not woman else HAIR["dark" if spec["hair_color"] in ("grey", "white", "blond", "light") else spec["hair_color"]]
         if spec["hair_color"] in ("grey", "white"):
             base = (0.10, 0.09, 0.082) if not woman else (0.09, 0.065, 0.05)
         old = max(spec["age"] - 45, 0) / 26
-        strands(skin, lambda q: flesh.brow(q, woman, seed)[0], flesh.brow_flow(woman, seed, 0.082 if woman else 0.096 + 0.03 * old), 1150 if woman else 1700, hair_material(tuple(k * 0.8 for k in base), 0.0 if woman else 0.30 * old, True), 0.0014, spec["seed"] + 2, 0.0075, clump=0.15, guides=900)
+        strands(skin, lambda q: flesh.brow(q, woman, seed)[0], flesh.brow_flow(woman, seed, 0.082 if woman else 0.096 + 0.03 * old), 1200 if woman else 1350, hair_material(tuple(k * 1.35 for k in base), 0.0 if woman else 0.30 * old, True), 0.0014, spec["seed"] + 2, 0.0075, clump=0.15, guides=900)
         down = lambda q: (0.25 + flesh.zones(q)["cheek"]) * soft(q[:, 1], 5.9, 6.2) * soft(q[:, 2], -0.2, 0.2) * soft(-q[:, 1], -8.0, -7.8)
-        strands(skin, down, lambda q, n: (np.stack([np.sign(q[:, 0]) * 0.5, -np.ones(len(q)), -0.3 * np.ones(len(q))], 1), np.full(len(q), 0.030), np.full(len(q), 0.5)), 26000, hair_material((0.55, 0.45, 0.36) if not tight else (0.10, 0.07, 0.05), 0.0, True), 0.00045, spec["seed"] + 3, 0.004, guides=900)
+        strands(skin, down, lambda q, n: (np.stack([np.sign(q[:, 0]) * 0.5, -np.ones(len(q)), -0.3 * np.ones(len(q))], 1), np.full(len(q), 0.017), np.full(len(q), 0.45)), 16000, hair_material((0.30, 0.22, 0.17) if not tight else (0.06, 0.04, 0.03), 0.0, True), 0.0003, spec["seed"] + 3, 0.004, guides=900)
 
 
 LOOK_TOP = 8.4913
@@ -1055,8 +1153,8 @@ def long_hair(spec, skin, v, color, ash):
     fitted("hair", spec["hair"], v, "hair", tuple(k * 0.30 for k in color), 0.7, True, 1, 0.3)
     m = hair_material(color, ash, True)
     pts, t = growth.over_sheet(sheet, r, c["count"], c["length"], lift=c["lift"], wild=c["wild"], loose=c["loose"], lock=c["lock"])
-    fibres(pts, c["radius"], m, 0.6)
-    strands(skin, lambda q: scalp("short", q, LOOK["real"]["ragged"], spec["seed"]), combed("short", spec["part"], False), 60000, m, c["radius"], spec["seed"] + 4, 0.012, clump=0.4)
+    fibres(growth.kept(sheet, pts, r, c["loose"]), c["radius"], m, 0.6)
+    strands(skin, lambda q: scalp("short", q, LOOK["real"]["ragged"], spec["seed"]) * (q[:, 1] < 8.36), combed("buzz", spec["part"], False, True), 60000, m, c["radius"], spec["seed"] + 4, 0.010)
 
 
 def portrait(spec, path, name, size):
@@ -1103,7 +1201,7 @@ def portrait(spec, path, name, size):
     aim = Vector((0.0, -POSE.pivot[2] - 0.1, POSE.top - c["drop"]))
     yaw = math.radians(spec["yaw"])
     at = aim + Vector((math.sin(yaw) * c["distance"], -math.cos(yaw) * c["distance"], c["rise"]))
-    eyes = sockets(v, np.array([at.x, at.z, -at.y]))
+    eyes = sockets(v, np.array([at.x, at.z, -at.y]), 0.012 if real else 0.0)
     if real:
         living_eyes(spec, skin, eyes, np.random.default_rng(spec["seed"]))
     else:
@@ -1117,18 +1215,18 @@ def portrait(spec, path, name, size):
         recolor(e.data.materials[0], *LOOK["iris"][spec["eyes"]])
         e.data.materials[0].node_tree.nodes["Principled BSDF"].inputs["IOR"].default_value = 2.0
     if spec["glasses"]:
-        fitted("clothes", spec["glasses"], v, "glass", None, 0.3, True, 0)
+        fitted("clothes", spec["glasses"], v, "glass", r.choice(LOOK["real"]["frames"]) if real else None, 0.3, True, 0, range_=(0.0, 1.0, 0.8, 1.2) if real else (0.0, 0.55, 0.35, 1.9), lens=0.035 if real else 0.0)
     extra = spec.get("extra")
     if extra == "cap":
         peaked_cap(v, spec["cap"], spec["band"])
     elif extra == "clerical":
         collar(v)
     elif extra == "turban":
-        turban(v, spec["cap"])
+        turban(v, spec["cap"], real)
     elif extra == "kufi":
         dome(v, spec["cap"], 0.42)
     elif extra in ("scarf", "ghutra"):
-        scarf(v, bf, spec["cap"], extra == "ghutra")
+        scarf(v, bf, spec["cap"], extra == "ghutra", spec["seed"] if real else None)
     cam = bpy.data.cameras.new("cam")
     cam.lens, cam.sensor_width, cam.sensor_fit, cam.sensor_height = c["lens"], 36, "VERTICAL", c["height"]
     co = bpy.data.objects.new("cam", cam)
