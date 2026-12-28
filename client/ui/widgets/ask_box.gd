@@ -32,7 +32,7 @@ func _ask() -> void:
 		return
 	Kit.clear(_out)
 	if not r.ok:
-		_out.add_child(Kit.para(r.error, 15, Look.AMBER))
+		_out.add_child(Kit.para(str(r.error), 15, Look.AMBER))
 		return
 	_last = r.result
 	_last["date"] = Game.date()
@@ -69,15 +69,53 @@ func _forecast(f: Dictionary) -> void:
 	if f.get("problem") != null:
 		_out.add_child(Kit.para(Kit.t("ask.forecast.failed", {"why": I18n.error(str(f.problem))}), 15, Look.AMBER))
 		return
-	_out.add_child(Kit.dim(Kit.t("ask.forecast.about") if not f.figures.is_empty() else Kit.t("ask.forecast.none"), 14))
+	if f.get("offer") != null:
+		_offer(f)
+		return
+	var who: Variant = f.get("adviser")
+	_out.add_child(Kit.dim(Kit.t("ask.forecast.about") if who == null else Kit.t("ask.forecast.by", {"name": who.name, "office": who.office, "copies": int(f.copies)}), 14))
+	if f.figures.is_empty():
+		_out.add_child(Kit.dim(Kit.t("ask.forecast.none"), 14))
 	for x in f.figures:
-		var unit := str(x.unit)
-		var money: Dictionary = x.money if x.money is Dictionary else {}
-		var d := float(x.with) - float(x.without)
-		var box := Kit.col(2)
-		box.add_child(Kit.row([Kit.wide(CardBody.link(str(x.name), str(x.topic))), Kit.number(CardBody.show(d, unit, money, true), Look.score(signf(d) * float(x.good)), 16)]))
-		box.add_child(Kit.dim(Kit.t("ask.forecast.with", {"with": CardBody.show(float(x.with), unit, money), "without": CardBody.show(float(x.without), unit, money)}), 13))
-		_out.add_child(Kit.card(box))
+		_out.add_child(_figure(x, who != null))
+
+func _figure(x: Dictionary, wide: bool) -> Control:
+	var unit := str(x.unit)
+	var money: Dictionary = x.money if x.money is Dictionary else {}
+	var d := float(x.with) - float(x.without)
+	var low := float(x.change[0])
+	var high := float(x.change[1])
+	var unsure := low < 0.0 and high > 0.0
+	var show := func(v: float, signed := false) -> String: return CardBody.show(v, unit, money, signed)
+	var span := func(v: Array) -> String: return Kit.t("ask.forecast.range", {"low": show.call(float(v[0])), "high": show.call(float(v[1]))}) if show.call(float(v[0])) != show.call(float(v[1])) else show.call(float(v[0]))
+	var move: String = Kit.t("ask.forecast.range", {"low": show.call(low, true), "high": show.call(high, true)}) if wide and show.call(low, true) != show.call(high, true) else show.call(d, true)
+	var box := Kit.col(2)
+	box.add_child(Kit.row([Kit.wide(CardBody.link(str(x.name), str(x.topic))), Kit.number(move, Look.TEXT_DIM if unsure else Look.score(signf(d) * float(x.good)), 16)]))
+	if unsure:
+		box.add_child(Kit.dim(Kit.t("ask.forecast.unsure"), 13))
+	box.add_child(Kit.dim(Kit.t("ask.forecast.with", {"with": span.call(x.with_range) if wide else show.call(float(x.with)), "without": span.call(x.without_range) if wide else show.call(float(x.without))}), 13))
+	return Kit.card(box)
+
+func _offer(f: Dictionary) -> void:
+	_out.add_child(Kit.para(Kit.t("ask.forecast.offer", {"name": f.adviser.name, "office": f.adviser.office, "n": int(f.months)}), 15))
+	if f.offer.problem != null:
+		_out.add_child(Kit.para(I18n.error(str(f.offer.problem)), 14, Look.AMBER))
+		return
+	_out.add_child(Kit.flow([Cards.skip(Kit.button(Kit.t("ask.forecast.order", {"n": I18n.num(f.offer.capital, 0)}), _order))]))
+
+func _order() -> void:
+	var asked := str(_last.question)
+	Kit.clear(_out)
+	_out.add_child(Kit.dim(Kit.t("ask.forecast.preparing"), 15))
+	var r: Dictionary = await Net.ask("why.study", {"question": asked})
+	if r.ok and str(_last.get("question", "")) == asked:
+		_last["forecast"] = r.result.forecast
+	if not is_inside_tree():
+		return
+	Kit.clear(_out)
+	if not r.ok:
+		_out.add_child(Kit.para(str(r.error), 15, Look.AMBER))
+	_show(_last)
 
 func _card(c: Dictionary) -> Control:
 	var box := Kit.col(3)

@@ -4,7 +4,7 @@ use ni_god::{Target, target::{portable, subject}};
 use std::collections::BTreeMap;
 
 const LOCAL: [&str; 18] = ["bill", "law", "deal", "offer", "threat", "crisis", "case", "blockade", "crossing", "talk", "probe", "order", "project", "deed", "index", "insiders", "contract", "plague"];
-const LIVE: [&str; 10] = ["editor.", "crisis.", "engine.", "people.talk", "god.stop", "cabinet.pact", "cabinet.pace", "cabinet.raise", "cabinet.object", "cabinet.hold"];
+const LIVE: [&str; 11] = ["editor.", "crisis.", "engine.", "people.talk", "god.stop", "cabinet.pact", "cabinet.pace", "cabinet.raise", "cabinet.object", "cabinet.hold", "cabinet.study"];
 
 #[derive(Clone, Debug, Default)]
 pub struct Done { pub warnings: Vec<String>, pub later: Vec<(CountryId, Value)>, pub report: Vec<Value> }

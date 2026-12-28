@@ -46,5 +46,13 @@
  "ask.forecast.about": "Policzono dwa razy, ze zmianą i bez niej, przy niezmienionej reszcie. To szacunek, a nie obietnica.",
  "ask.forecast.none": "W tym czasie żadna liczba nie zmienia się zauważalnie.",
  "ask.forecast.failed": "Nie udało się policzyć szacunku: {why}",
- "ask.forecast.with": "ze zmianą {with}, bez niej {without}"
+ "ask.forecast.with": "ze zmianą {with}, bez niej {without}",
+ "ask.forecast.by": "Szacunek przygotowuje {name}, {office}. Liczba prób: {copies}, każda z innym zbiegiem okoliczności, ze zmianą i bez niej. Podano najniższy i najwyższy wynik. To przewidywanie, a nie pewność.",
+ "ask.forecast.range": "od {low} do {high}",
+ "ask.forecast.unsure": "Próby nie zgadzają się co do kierunku.",
+ "ask.forecast.offer": "{name}, {office}, może oszacować skutki tej zmiany na {n} mies. naprzód.",
+ "ask.forecast.order": "Zamów szacunek (kapitał polityczny: {n})",
+ "ask.forecast.preparing": "Ministerstwo liczy skutki zmiany…",
+ "effect.attention": "uwaga słuchaczy",
+ "effect.promises": "obietnice dla narodu"
 }

@@ -17,15 +17,44 @@ pub fn question(e: &Engine, c: CountryId, lang: &str, text: &str) -> Request {
     let r = Content::of(&e.data);
     let known = crate::scenario::draft::lines(e, |a| r.law.decisions.iter().any(|d| d == a));
     let ids: Vec<String> = known.iter().map(|x| x.0.clone()).collect();
-    prompts::law(lang, text, &drafting::catalog(&e.data, lang), &drafting::present(&e.world, &e.data, c, lang, r.law.firms), &known.into_iter().map(|x| x.1).collect::<String>(), drafting::schema(&e.data, &ids), r.law.answer)
+    let now = drafting::present(&e.world, &e.data, c, lang, r.law.firms) + &offices(e, c, lang, text);
+    prompts::law(lang, text, &drafting::catalog(&e.data, lang), &now, &known.into_iter().map(|x| x.1).collect::<String>(), drafting::schema(&e.data, &ids), r.law.answer)
+}
+
+fn named(e: &Engine, c: CountryId, lang: &str, text: &str) -> Vec<PersonId> {
+    let said: Vec<String> = text.split(|x: char| !x.is_alphanumeric()).filter(|x| x.chars().next().is_some_and(char::is_uppercase)).map(str::to_lowercase).collect();
+    let stem = |s: &str| { let n = s.chars().count(); s.chars().take(if n > 5 { n - 2 } else if s.ends_with(['a', 'o', 'e', 'y', 'i']) { n - 1 } else { n }).collect::<String>() };
+    e.world.people.iter().filter(|p| p.country == c && p.active()).filter(|p| { let last = spelled(&p.last, lang).to_lowercase(); let (k, n) = (stem(&last), last.chars().count()); k.chars().count() > 2 && said.iter().any(|w| w.starts_with(&k) && w.chars().count() <= n + 4) }).map(|p| p.id).collect()
+}
+fn offices(e: &Engine, c: CountryId, lang: &str, text: &str) -> String {
+    let (w, n) = (&e.world, Content::of(&e.data).law.nominees);
+    let own = Viewer { country: Some(c), omniscient: false };
+    let line = |x: &Value| format!("{} {}", x["id"].as_str().unwrap_or_default(), x["name"].as_str().unwrap_or_default());
+    let mut out = "\nOFFICES NOW (id: who holds it; who could take it, the ablest first)\n".to_string();
+    for o in Office::ALL.into_iter().filter(|o| ni_politics::filled(*o)) {
+        let Ok(v) = e.query(own, "politics.candidates", &json!({"office": o.id(), "limit": n, "lang": lang})) else { continue };
+        out += &format!("{}: {}; {}\n", o.id(), if v["holder"].is_null() { "vacant".into() } else { line(&v["holder"]) }, v["list"].as_array().into_iter().flatten().map(line).collect::<Vec<_>>().join(", "));
+    }
+    let list: Vec<String> = named(e, c, lang, text).into_iter().take(4 * n).map(|p| format!("{} {}{}", EntityRef::Person(p), w.person(p).called(lang), w.person(p).office.map_or(String::new(), |o| format!(" ({})", o.id())))).collect();
+    if !list.is_empty() { out += &format!("\nPERSONS WHOSE NAMES MAY STAND IN THE TEXT\n{}\n", list.join(", ")); }
+    out
 }
 
 fn decision(e: &Engine, c: CountryId, lang: &str, x: &Value) -> Result<(Value, Option<String>), String> {
     let id = x["action"].as_str().ok_or("missing field “action”")?;
-    let params = match serde_json::from_str::<Value>(x["params"].as_str().unwrap_or("{}")) { Ok(v) if v.is_object() => v, _ => return Err("params must be a JSON object written as text".into()) };
+    let mut params = match serde_json::from_str::<Value>(x["params"].as_str().unwrap_or("{}")) { Ok(v) if v.is_object() => v, _ => return Err("params must be a JSON object written as text".into()) };
+    if id == "politics.appoint" {
+        let said = params["person"].as_str().unwrap_or_default().to_string();
+        let real = |p: &EntityRef| matches!(p, EntityRef::Person(p) if p.i() < e.world.people.len());
+        if !said.parse::<EntityRef>().is_ok_and(|p| real(&p)) {
+            let same: Vec<PersonId> = e.world.people.iter().filter(|p| p.country == c && p.active() && p.called(lang).to_lowercase() == said.trim().to_lowercase()).map(|p| p.id).collect();
+            let [one] = same.as_slice() else { return Err(format!("there is no such person in this state: {said}")) };
+            params["person"] = json!(EntityRef::Person(*one));
+        }
+    }
     let refused = x["refused"] == true;
     let trouble = e.preview(&Command::new(c, Source::Player, id, params.clone())).err();
-    Ok((json!({"action": id, "params": params, "name": e.data.text(lang, &format!("action.{id}")), "when": if refused { "refused" } else { "now" }, "available": true, "problem": trouble}), trouble.filter(|_| !refused)))
+    Ok((json!({"action": id, "params": params, "name": ni_politics::called(&e.world, &e.data, lang, id, &params), "when": if refused { "refused" } else { "now" }, "available": true, "problem": trouble}), trouble.filter(|_| !refused)))
 }
 
 pub fn interpret(e: &Engine, c: CountryId, lang: &str, text: &str, answer: &Value) -> Reading {

@@ -10,5 +10,17 @@
  [
   "w tej obietnicy nie ma zmiany prawa, którą można zapisać",
   "no change of the law was found in this promise"
+ ],
+ [
+  "to stanowisko jest nieobsadzone, więc nikt nie przygotuje szacunku",
+  "this post is vacant, so nobody can prepare the estimate"
+ ],
+ [
+  "to pytanie nie zakłada żadnej zmiany prawa",
+  "this question supposes no change of the law"
+ ],
+ [
+  "w tym państwie nie ma takiej osoby: {}",
+  "there is no such person in this state: {}"
  ]
 ]

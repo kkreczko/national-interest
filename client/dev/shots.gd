@@ -197,6 +197,8 @@ func _run() -> void:
 		PremiseForm._text = OS.get_environment("NI_PREMISE")
 	if OS.has_environment("NI_SPEECH"):
 		SpeechBox._text = OS.get_environment("NI_SPEECH")
+	if OS.has_environment("NI_ASK"):
+		AskBox._last = {"question": OS.get_environment("NI_ASK")}
 	for w in want:
 		if w in ["menu", "scenarios", "lessons", "play"]:
 			continue

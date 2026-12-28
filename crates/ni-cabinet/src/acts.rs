@@ -1,4 +1,4 @@
-use crate::{fields, inbox, levers, orders, steer};
+use crate::{fields, inbox, levers, orders, steer::{self, holder}};
 use ni_core::{calls::{CLASSES, class_field}, prelude::*};
 
 fn classes() -> impl Iterator<Item = &'static str> { CLASSES.iter().filter(|c| !c.1.is_empty()).map(|c| c.0) }
@@ -26,6 +26,7 @@ pub fn defs() -> Vec<ActionDef> {
         act("interrupt", vec![param("class", ids(CLASSES.iter().map(|c| c.0))), param("level", ids(["usual"].into_iter().chain(Press::ALL.iter().map(|p| p.id()))))]),
         act("reserve", vec![param("value", num(0.0, 80.0, "points"))]),
         act("pact", vec![]),
+        act("study", vec![field_param()]),
         act("pace", vec![param("months", num(1.0, 12.0, "months"))]),
         act("raise", vec![param("action", ParamKind::Text), param("due", num(-1e6, 1e6, "months"))]),
         act("hold", vec![param("action", ParamKind::Text)]),
@@ -98,6 +99,11 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let x = &c.econ.x;
             if x.cur.pact > 0 { return Err("the stabilisation programme is already running".into()); }
             return Ok(Preview { cost: Cost { capital: 4.0, ..Default::default() }, ..Default::default() });
+        }
+        "cabinet.study" => {
+            holder(w, cmd.actor, cmd.str("field")?).ok_or("this post is vacant, so nobody can prepare the estimate")?;
+            let price = ctx.data.table(|d| d.extra("llm/content.json").and_then(|v| v["why"]["study_capital"].as_f64()).expect("data/llm/content.json"));
+            return Ok(Preview { cost: Cost { capital: *price, ..Default::default() }, ..Default::default() });
         }
         "cabinet.raise" | "cabinet.object" if own || cmd.source == Source::Llm => {}
         "cabinet.hold" if cmd.source == Source::Editor => if held(w, ctx.data, cmd)?.is_empty() { return Err(NOTHING.into()); },
@@ -193,6 +199,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "cabinet.leave" => { let k = cmd.str("class")?; if cmd.flag("on") { b.left.insert(k.into()); } else { b.left.remove(k); } told("leave", args! {}) }
         "cabinet.interrupt" => { let k = cmd.str("class")?; match Press::parse(cmd.str("level")?) { Some(p) => { b.press.insert(k.into(), p); } None => { b.press.remove(k); } } told("interrupt", args! {}) }
         "cabinet.pact" => crate::purse::pact(w, c),
+        "cabinet.study" => { let who = holder(w, c, cmd.str("field")?).ok_or("this post is vacant, so nobody can prepare the estimate")?; told("study", args! {"who" => EntityRef::Person(who)}) }
         "cabinet.object" => { crate::minds::object(w, ctx, c, cmd)?; told("object", args! {}) }
         "cabinet.hold" => {
             let keys = held(w, ctx.data, cmd)?;

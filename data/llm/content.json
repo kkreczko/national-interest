@@ -1,12 +1,12 @@
 {
   "law": {
-    "letters": 6000, "rounds": 2, "answer": 9000, "firms": 40, "quoted": 0.6, "stem": 4,
-    "decisions": ["nations.bloc", "nations.bloc_stance", "nations.found_bloc", "nations.diplomatic_ties", "nations.demand", "nations.war", "nations.peace", "nations.treaty", "nations.end_treaty", "nations.sanction", "nations.lift_sanctions", "nations.aid", "nations.pledge", "nations.mobilize", "nations.nuclear_program", "economy.currency_regime", "economy.project", "politics.early_election", "politics.emergency"]
+    "letters": 6000, "rounds": 2, "answer": 9000, "firms": 40, "nominees": 3, "quoted": 0.6, "stem": 4,
+    "decisions": ["nations.bloc", "nations.bloc_stance", "nations.found_bloc", "nations.diplomatic_ties", "nations.demand", "nations.war", "nations.peace", "nations.treaty", "nations.end_treaty", "nations.sanction", "nations.lift_sanctions", "nations.aid", "nations.pledge", "nations.mobilize", "nations.nuclear_program", "economy.currency_regime", "economy.project", "politics.early_election", "politics.emergency", "politics.appoint", "politics.dismiss"]
   },
   "talk": { "answer": 1200, "turns": 16, "earlier": 6, "months": 3, "laws": 6, "states": 8, "lines": 6, "commitments": 3, "promises": 3, "ultimatum": "żąda|domaga|ultimatum|oddaj|zwróć|wycofaj|albo |inaczej |we demand|i demand|or else|hand over|give back|withdraw|unless|if you do not|if you don't" },
   "press": { "articles": 16, "part": 4, "answer": 2400 },
   "facts": { "months": 12, "least": 3, "steady": 0.02 },
-  "why": { "answer": 1200, "asked": 3, "near": 4, "stem": 5, "ahead": 6, "least": 0.002, "times": 3.0, "shown": 8, "supposed": "jeśli|jeżeli|gdyby|co będzie|co by |skutk|what if|what would|what happens| if i | if we |effect of", "skipped": "wpływa|wpływają|wpłynie|zmienia|zmieni", "words": {
+  "why": { "answer": 1200, "asked": 3, "near": 4, "stem": 5, "ahead": 6, "copies": 3, "study_capital": 2.0, "least": 0.002, "times": 3.0, "shown": 8, "supposed": "jeśli|jeżeli|gdyby|co będzie|co by |skutk|what if|what would|what happens| if i | if we |effect of", "skipped": "wpływa|wpływają|wpłynie|zmienia|zmieni", "words": {
     "inflation": "cen|drog|droż|inflac|price|expens|cost of living", "unemployment": "bezrobo|prac|job|unemploy|work", "growth": "gospodark|wzrost|recesj|economy|growth|recession", "gdp_real": "pkb|gdp|output", "approval": "poparci|sondaż|popular|approval|polls|voters", "real_wage/mid": "płac|pensj|zarob|wage|salar|pay",
     "balance_gdp": "deficyt|dziur|deficit|budget|budżet", "debt_gdp": "dług|zadłuż|debt", "bond_yield": "oprocentow|obligac|bond|yield", "policy_rate": "stop|interest rate|rate cut|rate rise", "fx": "kurs|walut|złot|currency|exchange", "crime": "przestęp|bezpiecz|crime|safety", "health": "zdrow|szpital|lekarz|health|hospital|doctor", "education": "szko|edukac|school|education",
     "home.price": "mieszka|czynsz|housing|house|rent", "stability": "stabil|stabil", "unrest": "protest|zamiesz|rozruch|unrest|riot", "legitimacy": "legitym|legitim", "gini": "nierówno|biedn|bogat|inequal|poor|rich", "trust": "zaufan|trust", "mood": "nastr|mood|happy", "shadow_share": "szar|shadow", "radicalism": "radyk|radical", "coup_risk": "zamach|coup", "stock_index": "giełd|akcj|stock|shares", "reserves": "rezerw|reserves"
@@ -18,6 +18,7 @@
       "law.rounds": "questions asked for one law: the draft and one repair with the reasons of the refusals",
       "law.answer": "longest answer asked for, in tokens; a programme of sixteen points took under four thousand with a small model",
       "law.firms": "largest companies shown with their numbers",
+      "law.nominees": "persons shown for each office that could take it; the persons whose names stand in the text are shown besides, at most four times as many",
       "law.quoted": "part of the words quoted for a change that must stand in the text of the law",
       "law.stem": "letters by which two words count as the same, for inflected languages",
       "talk.answer": "longest answer of a person, in tokens",
@@ -40,6 +41,8 @@
       "why.near": "topics added because they act on the ones asked about, those that moved most first",
       "why.stem": "letters by which a word of the question meets the name of a figure",
       "why.ahead": "months for which a supposed change of the law is worked out, once with it and once without; two quarters show the first effects and take seconds",
+      "why.copies": "copies of the world, each with other luck, in the estimate a minister prepares for a leader who plays; the smallest number that shows a range",
+      "why.study_capital": "political capital for such an estimate: a small order to the own cabinet, a third of what an appointment costs",
       "why.least": "smallest difference shown, as a share of the figure, or in shares for figures that are shares",
       "why.times": "times the difference made by a decision without effects (a new holiday) that a difference has to exceed, as in the experiments",
       "why.shown": "differences shown, the largest first",
