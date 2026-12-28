@@ -296,7 +296,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let who = E::Party(c, b);
             if parties::affinity(w, c, a, b, &form) <= 0.0 { return Ok(done(w, c, "party_refuses", args! {"party" => who})); }
             if form == "list" { parties::join_list(w, c, a, b); return Ok(done(w, c, "party_list", args! {"party" => who})); }
-            let keep = parties::merge(w, ctx, c, a, b);
+            let keep = parties::merge(w, ctx, c, a, b, None);
             done(w, c, "party_merged", args! {"party" => who, "share" => (keep * 100.0).round()})
         }
         "campaign" => {
