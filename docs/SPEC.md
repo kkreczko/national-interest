@@ -130,6 +130,27 @@ System `market`, right after `economy`. State: `Country.market` (`Floor`: listin
 - **Emergency care:** crews start in proportion to nurses and follow the rescue service bought through the climate system; distance, roads, load of crews and full hospitals give the minutes. The rescue level that disasters read is multiplied by the change of this service since the start.
 - **Effects elsewhere:** life expectancy, deaths by region, sick days of people who wait, mood, the weight of health among worries, the course of epidemics by region, choices of governments (pay, training, new hospitals).
 - **Measured, seeds 1 and 2, five years, each state against the same state without the law and against a placebo in it:** "Raise the pay of doctors and nurses by 40%" is read as a law on the pay of the whole public service, because the game has no pay by profession outside the pay tool of the health panel. It keeps 1.0-1.2% more doctors in Bulgaria and Mexico (placebo 0.02% at most) and 1.6-2.2% in Poland (placebo 0.6% at most). In Romania it is not shown: 3.2-3.8% against 1.6-2.2% in the placebo. The pay tool at its full level gives 0.2-0.4% in Bulgaria and Mexico. Neither the wait for care nor avoidable deaths are shown to move by pay. An embargo on medicines by the whole world is dropped by one government after another within months; renewed every month for nine months it takes 6-7% of the medicines from Poland, which makes about half of them itself, and 17-21% from Mexico.
+- **Pay and doctors who leave, seeds 1 to 3** ("Raise public sector pay by 40%", against "Increase lobbying transparency." on the same seed, five years; in brackets the mean absolute change made by the placebo): leaving falls by 35.5% in Poland (7.2%), 26.9% in Bulgaria (9.8%), 28.8% in Mexico (0.8%) and 24.7% in Romania (10.6%). Bulgaria and Romania miss three times the placebo, because their governments change the pay of the public service on their own and the worlds of the placebo differ in pay. Change of the logarithm of leaving over change of the logarithm of pay:
+
+| | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| Poland | -2.40 | -1.31 | -1.90 |
+| Bulgaria | -1.16 | -1.15 | -1.40 |
+| Mexico | -0.80 | -0.85 | -0.95 |
+| Romania | -1.27 | -0.94 | -0.99 |
+
+  Inside the placebo, where pay moved by more than a tenth: Poland -1.44, Bulgaria -1.00 and -1.11, Romania -1.04 and -1.02. A rule set before these values were known, a mean of all twelve at least three times their standard deviation, failed: -1.26 against 0.47, a ratio of 2.70. It pooled states that differ for a reason: staff leave in proportion to the gap in the logarithm of pay to richer states, so this ratio grows as the gap closes.
+- **The same on seeds 4 to 6, with a rule set before the run:** change of the share of doctors who leave in a year over change of the logarithm of pay, each state alone, negative in every seed and the mean at least three times the standard deviation.
+
+| | seed 4 | seed 5 | seed 6 | mean over deviation |
+|---|---|---|---|---|
+| Poland | -0.00345 | -0.00189 | -0.00400 | 2.84 |
+| Bulgaria | -0.00422 | -0.00216 | -0.00518 | 2.49 |
+| Mexico | -0.00209 | -0.00099 | -0.00209 | 2.72 |
+| Romania | -0.00401 | -0.00325 | -0.00417 | 7.75 |
+
+  The direction holds in all twelve, the steadiness only in Romania. Seed 5 is the lowest in every state. There is no single coefficient for the four states: Mexico has about half of the others. Leaving against three times the placebo: Mexico holds (-25.8% against 4.8%), Bulgaria (-21.8% against 6.4%) and Romania (-31.5% against 6.0%) would hold on these seeds, and Poland, which held on seeds 1 to 3, does not (-35.7% against 14.0%). More doctors in Poland, Bulgaria and Mexico is shown on both sets of seeds: +1.97% (0.39%), +1.28% (0.02%), +1.25% (0.02%) here.
+- **Reading the changes:** `probe::change` divides by the larger of the two values. A fall reads as usual; a rise printed as x is an ordinary rise of x / (1 - x), so +32.5% means +48%.
 - **Simplified:** posts and beds not filled do not change what the economy pays; people who emigrate as doctors are not taken out of the population a second time; pay of doctors is one index for both professions; the share of the ill of an epidemic who need a bed does not depend on the age of the people, so a young state (Nigeria in 2022) sends too many to hospital.
 
 ### Towns, the country and slums
