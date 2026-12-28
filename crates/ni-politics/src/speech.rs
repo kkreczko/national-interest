@@ -397,6 +397,7 @@ impl Ear<'_> {
         let counted = cl.nums.iter().any(|x| !x.relative);
         let lowered = m.side == "max" && cl.is(&self.k.signs.down) && cl.nums.iter().any(|x| x.relative && x.kind == Kind::Percent);
         let loose = freed && (m.unit == "none" || m.price.is_some());
+        if !counted && cl.times().is_none() && !cl.half() && m.unit != "none" && self.policy(&cl.ws).is_some_and(|p| p.0 >= n) { return None; }
         if !marked && !lowered && !loose && !(counted && m.unit != "none") && !(m.unit == "none" && (bare || m.id == "foreign_benefits")) { return None; }
         let pick = |x: &Num| -> Option<f64> { match (m.unit.as_str(), x.kind) {
             ("share", Kind::Percent) => Some(x.value / 100.0), ("share", _) => (x.value < 1.0).then_some(x.value),
