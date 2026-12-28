@@ -31,7 +31,9 @@ pub fn plan(st: &Stat, army: &mut Army, price: &[f64], funding: f64, week: f64) 
     let granted = funding * army.granted.clamp(0.0, 1.0);
     for o in [&mut army.keep, &mut army.build] { o.plan = price.iter().enumerate().map(|(g, p)| o.want.get(g).copied().unwrap_or(0.0).max(0.0) / 4.0 * p * granted).collect(); }
     army.rest.plan = vec![0.0; price.len()];
-    for (g, v) in usual(st, army.unlisted.max(0.0)).all() { army.rest.plan[*g] += v * week * funding; }
+    let left = army.unlisted.max(0.0) * week * funding;
+    if army.mix.len() == price.len() { for (p, k) in army.rest.plan.iter_mut().zip(&army.mix) { *p = k * left; } }
+    else { for (g, v) in usual(st, left).all() { army.rest.plan[*g] += v; } }
 }
 
 pub fn follow(army: &mut Army, goods: usize, basket: &Basket, worth: impl Fn(usize) -> f64) {

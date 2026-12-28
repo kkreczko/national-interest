@@ -8,12 +8,14 @@ pub fn paybill(c: &Country, d: &GameData) -> f64 { (policy(c, d, "spend_administ
 pub fn risk(c: &Country, d: &GameData, r: &BureauRules) -> f64 { (r.risk[0] + r.risk[1] * policy(c, d, "anticorruption")) * (r.risk[2] + r.risk[3] * policy(c, d, "judicial_independence")) }
 pub fn tone(w: &World, c: CountryId) -> f64 { (1.0 + w.interest.lands.get(c.i()).map_or(0.0, |l| l.kickback) / 0.01).ln() }
 
-fn now(w: &World, d: &GameData, c: CountryId, r: &BureauRules) -> [(&'static str, f64); 11] {
+fn now(w: &World, d: &GameData, c: CountryId, r: &BureauRules) -> [(&'static str, f64); 12] {
     let co = w.country(c);
     let b = &co.bureaus;
     [("pay", pay(co, d).max(0.05)), ("press", policy(co, d, "press_freedom")), ("courts", policy(co, d, "judicial_independence")), ("risk", risk(co, d, r)), ("merit", d.find_policy("merit_service").map_or(0.0, |p| co.policy(p))), ("tone", tone(w, c)), ("digital", co.politics.delivery.digital),
-        ("offers", b.offered / paybill(co, d).max(1e-9)), ("contracts", b.contracts), ("open", policy(co, d, "open_tenders")), ("graft", b.overprice(r))]
+        ("offers", b.offered / paybill(co, d).max(1e-9)), ("contracts", b.contracts), ("open", policy(co, d, "open_tenders")), ("graft", b.overprice(r)), ("arms", arms(co, d))]
 }
+
+pub fn arms(c: &Country, d: &GameData) -> f64 { c.econ.x.army.bought(&c.econ.price, d.good("public_admin").i()) * 12.0 / c.econ.m.gdp.max(1e-9) }
 
 pub fn levers(w: &World, d: &GameData, c: CountryId, k: usize) -> Why {
     let r = bureau_rules(d);
@@ -42,7 +44,9 @@ pub fn month(w: &mut World, d: &GameData, c: CountryId) {
     let r = bureau_rules(d);
     let co = w.country_mut(c);
     let year = co.econ.m.gdp.max(1e-9);
-    let built = co.econ.x.program_goods.iter().sum::<f64>() * 12.0 / year;
+    let arms = arms(co, d);
+    let signed: f64 = co.econ.x.army.signed.iter().zip(&co.econ.price).map(|(n, p)| n * p).sum();
+    let built = (co.econ.x.program_goods.iter().sum::<f64>() + signed) * 12.0 / year;
     let b = &mut co.bureaus;
     let open = policy_open(d, &co.policies);
     b.contracts += (built * (1.0 - open) - b.contracts) / if b.months < r.settle { (b.months + 1) as f64 } else { 12.0 };
@@ -68,7 +72,8 @@ pub fn month(w: &mut World, d: &GameData, c: CountryId) {
     b.trend.push((b.clean as f32, b.able as f32));
     let extra = b.trend.len().saturating_sub(24);
     b.trend.drain(..extra);
-    let more = if b.months > r.settle { (over - b.at("graft")) * r.procurement * year / 12.0 } else { 0.0 };
+    let bought = (r.procurement + if b.start.contains_key("arms") { arms - b.at("arms") } else { 0.0 }).max(0.0);
+    let more = if b.months > r.settle { (over - b.at("graft")) * bought * year / 12.0 } else { 0.0 };
     let honest = b.honest(TENDERS);
     co.econ.x.tax_wage = honest;
     overpay(co, more);

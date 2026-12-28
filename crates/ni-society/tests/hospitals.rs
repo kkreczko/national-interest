@@ -182,3 +182,26 @@ fn accidents_have_a_way_in() {
     let w = &c(&e, "FRA").regions[0].ward;
     assert!(w.load > before && w.inside[2] > 0.0 && w.harmed == [0.0; 4]);
 }
+
+#[test]
+fn the_wounded_lie_near_the_front_and_poor_care_leaves_more_of_them_lame() {
+    let run = |wounded: bool, staff: f64| {
+        let mut e = engine(2027, 1);
+        let i = id(&e, "POL");
+        let at = e.world.country(i).regions[0].id;
+        for _ in 0..6 {
+            let x = e.world.country_mut(i);
+            let n = if wounded { 8.0 * x.regions[0].pop.total() } else { 0.0 };
+            x.forces.wounded = n;
+            x.forces.hurt = if wounded { vec![(at, n)] } else { vec![] };
+            for v in x.society.hospitals.pool.iter_mut() { *v *= staff; }
+            months(&mut e, 1);
+        }
+        let x = c(&e, "POL");
+        (x.regions[0].ward.load, x.regions[0].ward.wait, x.regions.iter().skip(1).map(|r| r.ward.inside[0]).sum::<f64>(), x.regions[0].ward.inside[0], x.forces.harm)
+    };
+    let (calm, war, thin) = (run(false, 1.0), run(true, 1.0), run(true, 0.9));
+    println!("load, wait, wounded elsewhere, wounded there, harm: {calm:?}, with wounded {war:?}, with fewer hands {thin:?}");
+    assert!(war.0 > calm.0 && war.1 > calm.1 && war.2 == 0.0 && war.3 > 0.0);
+    assert!(calm.4 == 1.0 && war.4 > 0.0 && thin.4 > war.4);
+}

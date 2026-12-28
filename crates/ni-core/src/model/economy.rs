@@ -232,9 +232,15 @@ pub struct Purchase { pub want: Vec<f64>, pub plan: Vec<f64>, pub got: Vec<f64>,
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Army { pub keep: Purchase, pub build: Purchase, pub rest: Purchase, pub granted: f64, pub unlisted: f64, pub stake: f64, pub ordered: bool }
+pub struct Army { pub keep: Purchase, pub build: Purchase, pub rest: Purchase, pub granted: f64, pub unlisted: f64, pub stake: f64, pub ordered: bool, pub mix: Vec<f64>, pub base: f64, pub signed: Vec<f64> }
 
 impl Army {
+    pub fn own(&self, g: usize) -> f64 {
+        let of = |v: &[f64]| v.get(g).copied().unwrap_or(0.0);
+        let signed = (of(&self.signed) / of(&self.build.want).max(1e-12)).clamp(0.0, 1.0);
+        of(&self.keep.got) + of(&self.rest.got) + of(&self.build.got) * (1.0 - signed)
+    }
+    pub fn bought(&self, price: &[f64], but: usize) -> f64 { [&self.keep, &self.build, &self.rest].iter().flat_map(|o| o.got.iter().zip(price).enumerate()).filter(|x| x.0 != but).map(|(_, (n, p))| n * p).sum() }
     pub fn orders(&mut self) -> [&mut Purchase; 3] { [&mut self.keep, &mut self.build, &mut self.rest] }
 }
 

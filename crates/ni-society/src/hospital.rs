@@ -233,6 +233,20 @@ fn work(c: &mut Country, t: &Table, r: &HospitalRules, level: f64, fresh: bool) 
     Work { served, days: days / beds.max(1e-9) }
 }
 
+fn soldiers(c: &Country) -> Vec<f64> {
+    let known = |x: &Region| c.forces.hurt.iter().filter(|h| h.0 == x.id).map(|h| h.1).sum::<f64>();
+    let rest = (c.forces.wounded - c.regions.iter().map(known).sum::<f64>()).max(0.0);
+    let beds = c.regions.iter().map(|x| x.ward.beds).sum::<f64>().max(1.0);
+    c.regions.iter().map(|x| known(x) + rest * x.ward.beds / beds).collect()
+}
+fn harm(c: &Country, r: &HospitalRules, soldiers: &[f64]) -> f64 {
+    let all: f64 = soldiers.iter().sum();
+    if all <= 0.0 { return 1.0; }
+    let cared = c.regions.iter().zip(soldiers).map(|(x, v)| r.worth(x.ward.share[0]) * v).sum::<f64>() / all;
+    let i = CAUSES.iter().position(|k| *k == "injury").expect("injury is a cause of death");
+    (1.0 - r.effect[i] * cared) / (1.0 - r.effect[i] * c.society.hospitals.first[i]).max(1e-6)
+}
+
 pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date, sky: &ni_core::model::climate::Climate) -> Vec<Event> {
     let (d, r, t) = (ctx.data, hospital_rules(ctx.data), table(ctx.data));
     let level = sky.care.get(c.id.i()).map_or(1.0, |x| x.rescue.level / x.rescue.base.max(1e-3));
@@ -246,8 +260,8 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date, sky: &ni_core:
     let sold = medicines(c, d);
     let tools = { let b = &c.society.ills.body; b.tools[3] - b.tools0[3] };
     let graduates = c.society.graduates[1];
-    let front = c.forces.wounded * r.wounded / 1.0f64.max(c.regions.iter().map(|x| x.ward.beds).sum());
-    for x in &mut c.regions { let v = front * x.ward.beds; x.ward.harmed[0] *= r.civil_hurt; x.ward.admit(0, v); }
+    let soldiers = soldiers(c);
+    for (x, v) in c.regions.iter_mut().zip(&soldiers) { x.ward.harmed[0] *= r.civil_hurt; x.ward.admit(0, v * r.wounded); }
 
     let h = &mut c.society.hospitals;
     h.start.insert("money_now".into(), s.money);
@@ -288,6 +302,7 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date, sky: &ni_core:
         for k in 0..2 { let goal = working[k] * w.seat[k] * w.beds * whole / seats[k]; w.staff[k] = (w.staff[k] * scale[k] + (goal - w.staff[k]) / r.moving).max(0.0); }
     }
     let w = work(c, t, r, level, false);
+    c.forces.harm = harm(c, r, &soldiers);
     let h = &mut c.society.hospitals;
     for q in 0..9 { h.served[q] += (w.served[q] - h.served[q]) / r.smooth; }
     let b = &mut c.society.ills.body;

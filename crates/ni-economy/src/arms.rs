@@ -282,7 +282,7 @@ fn step(st: &Stat, w: &mut World, bans: &trade::Bans, ci: usize, o: &mut ArmsOrd
     let pace = (o.count / build).max(rest / (o.months - 1 - age).max(3) as f64).min(rest);
     o.rate = pace;
     let value = pace * o.unit;
-    c.econ.x.program_goods[g] += value * price;
+    if !crate::army::ordered(&c.econ.x.army) { c.econ.x.program_goods[g] += value * price; }
     if let Some(s) = o.seller {
         let weekly = value * (1.0 - o.offset) / 4.0;
         let cost = usd(w.country(s), g);

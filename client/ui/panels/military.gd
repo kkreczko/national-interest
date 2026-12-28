@@ -75,6 +75,7 @@ func _forces() -> void:
 	], 26))
 	if d.extra_cost > 0:
 		add(Cards.attach(Kit.dim(Kit.t("ui.military.extra_cost", {"amount": I18n.local(d.extra_cost)})), "army_extra_cost"))
+	_costs(d)
 	section(Kit.t("ui.military.stores"))
 	var use: float = d.ammo_used
 	add(Kit.flow([
@@ -92,6 +93,15 @@ func _forces() -> void:
 			add(Kit.row([Kit.term(Kit.t("ui.military.puppet"), "client_state", 15, Look.TEXT_DIM), Kit.wide(Panels.country(int(p.country))), Panels.act("military.free_puppet", {"country": int(p.country)})]))
 		else:
 			add(Kit.row([Kit.term(Kit.t("ui.military.master"), "client_state", 15, Look.AMBER), Kit.wide(Panels.country(int(p.master)))]))
+
+func _costs(d: Dictionary) -> void:
+	if not d.has("need") or d.need.classes.is_empty():
+		return
+	section(Kit.t("ui.military.costs"))
+	var rows: Array = d.need.classes.filter(func(x: Dictionary) -> bool: return x.musd > 0).map(func(x: Dictionary) -> Array: return [x.text, I18n.money(x.musd)])
+	rows.append([Kit.t("ui.military.unattributed"), I18n.money(d.need.unattributed)])
+	add(Kit.table([Kit.t("ui.military.cost_kind"), Kit.t("ui.military.cost_month")], rows))
+	add(Kit.dim(Kit.t("ui.military.granted", {"share": I18n.percent(d.need.granted, 0)})))
 
 func _arms(o: Dictionary) -> void:
 	section(Kit.t("ui.military.arms"))

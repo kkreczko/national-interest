@@ -18,7 +18,7 @@ pub mod staff;
 pub mod strategic;
 mod supply;
 mod territory;
-mod upkeep;
+pub mod upkeep;
 mod view;
 
 use book::*;

@@ -64,7 +64,8 @@ pub fn wanted(c: &Country, d: &GameData) -> f64 {
 }
 
 fn manpower(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
-    c.maim(b.home, c.forces.wounded * 0.08);
+    let lame = (0.08 * if c.forces.harm > 0.0 { c.forces.harm } else { 1.0 }).min(0.2);
+    c.maim(b.home, c.forces.wounded * lame);
     let want = wanted(c, d);
     let k = c.military.mobilization.min(2) as usize;
     let draft = c.policies[d.policy("conscription").i()];
@@ -74,9 +75,11 @@ fn manpower(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     let fit = c.society.ills.body.fitness();
     let f = &mut c.forces;
     while f.school.len() < 4 { f.school.push(0.0); }
-    f.pool += f.school.remove(0) + f.wounded * 0.12;
-    f.returned += f.wounded * 0.12;
+    f.pool += f.school.remove(0) + f.wounded * (0.2 - lame);
+    f.returned += f.wounded * (0.2 - lame);
     f.wounded *= 0.8;
+    for x in &mut f.hurt { x.1 *= 0.8; }
+    f.hurt.retain(|x| x.1 >= 0.5);
     f.school.push(0.0);
     let units: f64 = f.units.iter().map(|u| u.men).sum();
     let have = units + f.other + f.pool + f.school.iter().sum::<f64>();
@@ -137,10 +140,14 @@ pub fn budget(c: &Country, d: &GameData) -> f64 {
 }
 pub fn deliveries(c: &Country, d: &GameData, b: &Book) -> (Gear, f64) {
     let money = budget(c, d);
+    let army = &c.econ.x.army;
+    let real = army.ordered && army.keep.got.len() == d.goods.len();
+    let level = if real { money / crate::need::ceiling(c, d).max(1e-9) } else { money };
     let fill = |g: usize| c.econ.x.fill.get(g).copied().unwrap_or(1.0).clamp(0.0, 1.0);
+    let worth = |g: usize, part: f64| level * if real { army.own(g) } else { part * fill(g) };
     let parts = [("military_vehicles", 0.06), ("advanced_weapons", 0.11), ("drones", 0.04)];
-    let gear = std::array::from_fn(|i| { let g = &b.gear[i]; let part = parts.iter().find(|p| p.0 == g.good).map_or(0.0, |p| p.1); money * part * g.share * 0.55 * fill(b.goods[i]) / (g.price * if i == 5 { 1.6 } else { 1.0 }) });
-    (gear, money * (0.03 * fill(b.shells) + 0.11 * 0.3 * fill(b.missiles)) / SHELL)
+    let gear = std::array::from_fn(|i| { let g = &b.gear[i]; let part = parts.iter().find(|p| p.0 == g.good).map_or(0.0, |p| p.1); worth(b.goods[i], part) * g.share * 0.55 / (g.price * if i == 5 { 1.6 } else { 1.0 }) });
+    (gear, (worth(b.shells, 0.03) + 0.3 * worth(b.missiles, 0.11)) / SHELL)
 }
 
 fn gear(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
@@ -229,24 +236,6 @@ fn spirit(c: &mut Country, d: &GameData, a: &Around) {
     }
 }
 
-fn pay(c: &mut Country, d: &GameData) {
-    let share = c.policies[d.policy("spend_military").i()] / c.military.spend0.max(1e-4);
-    let growth = c.econ.m.gdp_real / (d.countries[c.id.i()].ind("gdp_musd")).max(1e-9);
-    let paid = c.forces.funded * share * growth.max(0.5);
-    let extra = (c.military.personnel - paid * 1.05).max(0.0);
-    let cost = extra * c.econ.m.wage.max(0.0) * 1.5 / 1e6;
-    c.forces.extra_cost = 0.0;
-    if cost <= 0.0 || !cost.is_finite() { return; }
-    let cap = c.regions.iter().position(|r| r.id == c.capital).unwrap_or(0);
-    let gov = c.econ.gov;
-    let heads: f64 = c.regions.iter().filter(|r| r.occupied_by.is_none()).map(|r| r.pop.total()).sum::<f64>().max(1e-9);
-    let list: Vec<(Acc, f64)> = c.regions.iter().filter(|r| r.occupied_by.is_none()).filter_map(|r| r.groups.first().map(|g| (g.acc, r.pop.total() / heads))).collect();
-    let mut sum = 0.0;
-    for (acc, k) in list { sum += c.econ.ledger.pay(gov, acc, cost * 0.7 * k, Flow::MilitarySpend); }
-    if let Some(a) = c.regions[cap].econ.small_acc { sum += c.econ.ledger.pay(gov, a, cost * 0.3, Flow::MilitarySpend); }
-    c.forces.extra_cost = sum;
-}
-
 fn grow(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     let spend = c.policies[d.policy("spend_military").i()];
     let Some(plan) = c.forces.plan.clone() else { return };
@@ -313,5 +302,5 @@ pub fn country(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     }
     let gone: Vec<usize> = c.forces.units.iter().enumerate().filter(|(_, u)| u.battle.is_none() && u.duty != Duty::Forming && u.men < 0.12 * u.full).map(|x| x.0).collect();
     for i in gone.into_iter().rev() { let u = c.forces.units.remove(i); c.forces.pool += u.men; for g in 0..8 { store(&mut c.forces, g, u.gear[g], u.year[g]); } }
-    pay(c, d);
+    crate::need::wages(c);
 }

@@ -188,3 +188,35 @@ fn a_state_behind_in_technology_replaces_its_tanks_with_cheaper_ones() {
     let (a, b) = (class(&reckon(&old), "replacement"), class(&reckon(&new), "replacement"));
     assert!(a > 0.0 && b > 1.1 * a, "{a} {b}");
 }
+
+fn line(w: &World, c: CountryId) -> f64 { w.country(c).econ.x.budget.spending.iter().find(|i| i.key == "military").map_or(0.0, |i| i.month) / w.country(c).econ.m.fx }
+
+#[test]
+fn an_army_called_up_costs_the_treasury_what_it_eats_and_is_paid() {
+    let pol = id("POL");
+    let run = |call: bool| {
+        let mut e = Engine::new(data(), vec![Box::new(ni_economy::Economy), Box::new(NationsSystem), Box::new(MilitarySystem)], Box::new(Strategist), 5, "en");
+        e.step_month(&[]);
+        e.world.country_mut(pol).controller = Controller::Player { player: 0 };
+        if call { e.execute(Command::new(pol, Source::Editor, "nations.mobilize", json!({"level": "full"}))).unwrap(); }
+        for _ in 0..9 { e.step_month(&[]); }
+        let c = e.world.country(pol);
+        (line(&e.world, pol), c.forces.asked, c.military.personnel, c.econ.m.debt / c.econ.m.gdp, c.econ.ledger.check())
+    };
+    let (calm, full) = (run(false), run(true));
+    println!("military line, need, men, debt: {calm:?} then {full:?}");
+    assert!(calm.4.is_ok() && full.4.is_ok());
+    let (paid, asked) = (full.0 - calm.0, full.1 - calm.1);
+    assert!(full.2 > 1.4 * calm.2 && paid > 0.4 * asked && paid < 1.6 * asked && full.3 > calm.3, "{paid:.0} paid for {asked:.0}");
+}
+
+#[test]
+fn arms_that_were_not_bought_are_not_delivered() {
+    let mut c = world().country(id("POL")).clone();
+    let (d, b) = (data(), book::book(&data()));
+    let whole = ni_military::upkeep::deliveries(&c, &d, &b);
+    for o in c.econ.x.army.orders() { o.got.fill(0.0); }
+    let none = ni_military::upkeep::deliveries(&c, &d, &b);
+    println!("{whole:?} then {none:?}");
+    assert!(whole.1 > 0.0 && whole.0.iter().sum::<f64>() > 0.0 && none.1 == 0.0 && none.0.iter().all(|x| *x == 0.0));
+}

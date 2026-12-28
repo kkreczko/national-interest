@@ -186,8 +186,12 @@ pub const KILLED: f64 = 0.28;
 pub fn casualties(w: &mut World, h: &HomeRules, war: usize, side: usize, c: CountryId, r: RegionId, n: f64) {
     if n <= 0.0 { return; }
     w.warfare.spill(r, KILLED * n);
+    let at = (w.region(r).lat, w.region(r).lon);
     let co = w.country_mut(c);
     co.forces.wounded += 0.58 * n;
+    let far = |x: &Region| if x.id == r { -1.0 } else { crate::book::km(at, (x.lat, x.lon)) };
+    let ward = co.regions.iter().filter(|x| x.occupied_by.is_none()).min_by(|a, b| far(a).total_cmp(&far(b)).then(a.id.cmp(&b.id))).map(|x| x.id);
+    if let Some(k) = ward { match co.forces.hurt.iter_mut().find(|x| x.0 == k) { Some(x) => x.1 += 0.58 * n, None => co.forces.hurt.push((k, 0.58 * n)) } }
     co.mourn(h, KILLED * n);
     match co.forces.toll.iter_mut().find(|x| x.0 == war as u32) { Some(x) => x.1 += n, None => co.forces.toll.push((war as u32, n)) }
     w.wars[war].losses[side] += n;
