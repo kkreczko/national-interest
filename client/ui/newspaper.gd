@@ -147,6 +147,8 @@ func _article(a: Dictionary, size: int, text: int) -> Control:
 	c.add_child(_ink("%s · %s" % [a.outlet, Kit.t("section." + str(a.section))], 13, Look.serif_italic, Look.BLUE.darkened(0.25)))
 	c.add_child(_ink(a.title, size, Look.serif_bold))
 	c.add_child(RichCard.create(str(a.get("rich", a.body)), text, Look.INK, Look.serif, Look.BLUE.darkened(0.35)))
+	if a.get("opinion") != null:
+		c.add_child(_ink(Kit.t("press.opinion", {"text": str(a.opinion)}), text, Look.serif_italic, Look.INK.lerp(Look.PAPER, 0.25)))
 	var who: Array = a.get("who", [])
 	if not who.is_empty():
 		c.add_child(RichCard.create(" · ".join(who.map(func(x: Dictionary) -> String: return "[[%s|%s]] – %s" % [x.id, x.name, x.line])), 13, Look.INK.lerp(Look.PAPER, 0.35), Look.serif_italic, Look.BLUE.darkened(0.2)))
