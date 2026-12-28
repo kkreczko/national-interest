@@ -1,4 +1,5 @@
 import concurrent.futures
+import functools
 import glob
 import json
 import os
@@ -82,27 +83,62 @@ def load(path):
         return d, json.loads(str(f["about"]))
 
 
+ROOMS = os.path.join(os.path.dirname(os.path.dirname(HERE)), "data/raw/human/rooms")
+
+
+@functools.lru_cache(8)
+def panorama(name):
+    return cv2.imread(os.path.join(ROOMS, name + ".hdr"), cv2.IMREAD_UNCHANGED)[..., ::-1].astype(np.float32)
+
+
+def plate(about, size, c):
+    a = panorama(about["room"]) / np.array(about["mean"], np.float32)
+    a = cv2.resize(np.minimum(a, 12.0), (2048, 1024), interpolation=cv2.INTER_AREA)
+    h, w = a.shape[:2]
+    n = 200
+    tall, wide = n, n * size[0] // size[1]
+    y, x = np.mgrid[0:tall, 0:wide].astype(np.float32)
+    half = np.tan(np.radians(c["angle"] / 2))
+    across, up = (x / (tall - 1) - 0.5 * wide / tall) * 2 * half, (0.5 - y / (tall - 1)) * 2 * half
+    lon = np.degrees(np.arctan(across)) + c["view"][about["room"]]
+    lat = np.degrees(np.arctan(up / np.sqrt(1 + across ** 2))) + c["tilt"]
+    out = cv2.remap(np.hstack([a, a[:, :w // 2]]), ((lon % 360) / 360 * w).astype(np.float32), ((0.5 - lat / 180) * h).astype(np.float32), cv2.INTER_LINEAR)
+    r = int(c["bokeh"] * n)
+    yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
+    disc = (np.hypot(xx, yy) <= r).astype(np.float32)
+    out = blur(cv2.filter2D(out, -1, disc / disc.sum(), borderType=cv2.BORDER_REFLECT), n * 0.012)
+    grey = (out @ LUMA)[..., None]
+    out = grey + (out - grey) * c["tone"]
+    out = out / np.median(grey) * c["level"]
+    out = np.minimum(out, c["top"]) * 0.5 + np.minimum(out, c["level"] * 1.6) * 0.5
+    return cv2.resize(out, tuple(size), interpolation=cv2.INTER_CUBIC)
+
+
+def filmic(x):
+    a, b, c, d, e = 2.51, 0.03, 2.43, 0.59, 0.14
+    x = x * 0.62
+    return np.clip(x * (a * x + b) / (x * (c * x + d) + e), 0, 1)
+
+
 def rendered(path, size):
-    d, _ = load(path)
+    d, about = load(path)
     c = LOOK["render"]
     b = d["beauty"]
-    a = np.clip(b[..., 3], 0, 1)
-    x = b[..., :3] * c["exposure"]
-    top = x.max(-1, keepdims=True)
-    start = 0.72
-    fit = np.where(top > start, 1 - (1 - start) ** 2 / (np.maximum(top, start) + 1 - 2 * start), top)
-    x = x * fit / np.maximum(top, 1e-5)
-    grey = np.maximum(fit - start, 0) / (1 - start) * 0.5
-    x = x + (x.max(-1, keepdims=True) - x) * grey
-    x = shrink(np.dstack([x, a]), size)
-    h, w = x.shape[:2]
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    glow = np.exp(-(((xx / w - 0.5) / 0.62) ** 2 + ((yy / h - 0.42) / 0.55) ** 2))[..., None]
-    ground = linear(rgb(c["ground"][0])) * (1 - glow) + linear(rgb(c["ground"][1])) * glow
-    out = srgb(x[..., :3] + ground * (1 - x[..., 3:]))
-    out = out + c["contrast"] * (out - 0.5) * (1 - np.abs(2 * out - 1))
+    a = np.clip(b[..., 3:], 0, 1)
+    x = np.maximum(b[..., :3], 0) * c["exposure"]
+    x = x + plate(about, (x.shape[1], x.shape[0]), c) * (1 - a)
+    x = x + (blur(x, 14 * x.shape[1] / 640) - x) * c["bloom"]
+    y = filmic(x)
+    whole = filmic((x @ LUMA)[..., None])
+    y = y * (1 - c["soft"]) + np.clip(x / np.maximum((x @ LUMA)[..., None], 1e-5) * whole, 0, 1) * c["soft"]
+    grey = (y @ LUMA)[..., None]
+    y = grey + (y - grey) * c["colour"]
+    y = shrink(y, size) if (x.shape[1], x.shape[0]) != tuple(size) else y
+    out = srgb(y)
     out = out + c["sharpen"] * (out - blur(out, 0.8))
-    return np.clip(out, 0, 1)
+    r = np.random.default_rng(sum(map(ord, about["id"])))
+    grain = blur(r.normal(0, 1, out.shape[:2]).astype(np.float32), 0.6)[..., None]
+    return np.clip(out + grain * c["grain"] * (1 - np.abs(2 * out - 1) * 0.6), 0, 1)
 
 
 class Parts:
