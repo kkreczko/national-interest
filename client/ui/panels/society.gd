@@ -390,9 +390,9 @@ func _hospitals() -> void:
 	add(Kit.meter(Kit.t("ui.hospitals.pay"), clampf(float(s.pay) / maxf(float(s.pay_expected), 0.01), 0.0, 1.0), Look.BLUE, "", "medical_pay"))
 	add(Kit.meter(Kit.t("ui.hospitals.anger"), s.anger, Look.RED, "", "medical_anger"))
 	if not s.gone_to.is_empty() and float(s.staff[0].left) >= 1.0:
-		var to := Kit.flow([Kit.dim(Kit.t("ui.hospitals.gone_to"), 14)], 8)
+		var to := Kit.flow([Cards.attach(Kit.text(Kit.t("ui.hospitals.gone_to"), 14, Look.TEXT_DIM), "medical_staff")], 8)
 		for x in s.gone_to:
-			to.add_child(Cards.skip(Kit.dim("%s %s" % [Game.country_name(int(x.country)), I18n.num(float(x.people), 0)], 14)))
+			to.add_child(Cards.skip(Kit.text("%s %s" % [Game.country_name(int(x.country)), I18n.num(float(x.people), 0)], 14, Look.TEXT_DIM)))
 		add(to)
 	section(Kit.t("ui.hospitals.causes"))
 	add(Cards.skip(Kit.dim(Kit.t("ui.hospitals.causes.about"), 14)))
