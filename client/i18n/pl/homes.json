@@ -1,0 +1,19 @@
+{
+ "home.rents": "Czynsze i dostępność",
+ "home.rent": "Czynsz wobec początku",
+ "home.asking": "Nowe najmy ponad zwykły czynsz",
+ "home.rent_income": "Czynsz w dochodzie najemcy",
+ "home.vacant": "Wolne mieszkania",
+ "home.away": "Poza rynkiem (tys.)",
+ "home.crowded": "Żyje w ciasnocie",
+ "home.doubled": "Rodziny bez własnego kąta (tys.)",
+ "home.homeless": "Bezdomni (tys.)",
+ "home.leaving": "Wiek wyprowadzki",
+ "home.capped": "Czynsze są zamrożone. Kto ma umowę, płaci mniej. Kto szuka, czeka w kolejce.",
+ "home.queue": "Kolejka po mieszkanie (tys.)",
+ "home.wait": "Czekanie (mies.)",
+ "home.withdrawn": "Wycofane z najmu (tys.)",
+ "home.repair": "Stan czynszówek",
+ "home.side": "Dopłaty pod stołem (mies.)",
+ "layer.amenity": "stan osiedli"
+}

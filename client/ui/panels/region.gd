@@ -20,7 +20,7 @@ func fill(_t: String) -> void:
 		Kit.stat(Kit.t("metric.population"), I18n.num(r.population / 1e3, 2) + " " + Kit.t("unit.million")),
 		Kit.stat(Kit.t("metric.gdp"), I18n.money(r.gdp_usd, "USD")),
 	], 26))
-	for k in ["transport", "power", "digital", "housing"]:
+	for k in ["transport", "power", "digital", "amenity", "housing"]:
 		add(Kit.meter(Kit.t("layer." + k), clampf(r[k], 0, 1)))
 	if r.unrest > 0.02:
 		add(Kit.meter(Kit.t("layer.unrest"), r.unrest, Look.RED))

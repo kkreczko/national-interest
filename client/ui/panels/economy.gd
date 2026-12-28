@@ -420,18 +420,18 @@ func _logistics() -> void:
 	if x == null:
 		return
 	add(Cards.attach(Kit.dim(Kit.t("eco.logistics.about")), "region.eff", "region:%d" % int(str(x.regions[0].id).trim_prefix("region:"))) if not x.regions.is_empty() else Kit.gap(0))
-	add(Kit.flow(["transport", "power", "digital", "housing"].map(func(l: String) -> Control: return Cards.attach(Kit.button(Kit.t("layer." + l), func() -> void: Game.show_layer(l)), "region." + l)), 6))
+	add(Kit.flow(["transport", "power", "digital", "amenity", "housing"].map(func(l: String) -> Control: return Cards.attach(Kit.button(Kit.t("layer." + l), func() -> void: Game.show_layer(l)), "region." + l)), 6))
 	add(Panels.act("economy.project"))
 	var rows: Array = []
 	for r in x.regions:
 		var at := "region:%s" % str(r.id).trim_prefix("region:")
 		var cells: Array = [Kit.entity(at, r.name)]
-		for k in ["transport", "power", "digital", "housing"]:
+		for k in ["transport", "power", "digital", "amenity", "housing"]:
 			cells.append(_cell(I18n.percent(r[k], 0), "region." + k, Look.score((r[k] - 0.7) * 2), at))
 		cells.append(_cell(I18n.percent(r.unemployment, 0), "unemployment", Look.TEXT, at))
 		cells.append(_cell(I18n.percent(r.damage, 0) if r.damage > 0.005 else "–", "region.damage", Look.RED, at))
 		rows.append(cells)
-	add(Kit.table([Kit.t("eco.region"), Kit.t("layer.transport"), Kit.t("layer.power"), Kit.t("layer.digital"), Kit.t("layer.housing"), Kit.t("eco.jobless"), Kit.t("layer.damage")], rows, [], ["", "region.transport", "region.power", "region.digital", "region.housing", "unemployment", "region.damage"]))
+	add(Kit.table([Kit.t("eco.region"), Kit.t("layer.transport"), Kit.t("layer.power"), Kit.t("layer.digital"), Kit.t("layer.amenity"), Kit.t("layer.housing"), Kit.t("eco.jobless"), Kit.t("layer.damage")], rows, [], ["", "region.transport", "region.power", "region.digital", "region.amenity", "region.housing", "unemployment", "region.damage"]))
 	await _works()
 
 func _works() -> void:
@@ -535,6 +535,19 @@ func _housing() -> void:
 		l.custom_minimum_size.y = 140
 		add(Cards.attach(l, "home.price"))
 		l.show_series({Kit.t("home.price"): x.history.price.map(func(v: float) -> float: return v * 100.0), Kit.t("home.real_price"): x.history.real_price.map(func(v: float) -> float: return v * 100.0)}, Game.date() - x.history.price.size())
+	var k: Dictionary = x.market
+	section(Kit.t("home.rents"))
+	add(Kit.flow([
+		Kit.stat(Kit.t("home.rent"), I18n.percent(x.rent_index, 0), Look.TEXT, "", "home.rent"), Kit.stat(Kit.t("home.asking"), Kit.signed(k.asking) + "%", Look.score(-float(k.asking) * 4), "", "home.asking"), Kit.stat(Kit.t("home.rent_income"), I18n.percent(k.rent_income, 0), Look.score((0.3 - k.rent_income) * 4), "", "home.rent_income"),
+		Kit.stat(Kit.t("home.vacant"), I18n.percent(k.vacant, 1), Look.TEXT, "", "home.vacant"), Kit.stat(Kit.t("home.away"), I18n.num(k.away, 0), Look.TEXT, "", "home.away"), Kit.stat(Kit.t("home.crowded"), I18n.percent(k.crowded, 0), Look.TEXT, "", "home.crowded"),
+		Kit.stat(Kit.t("home.doubled"), I18n.num(k.doubled, 1), Look.TEXT, "", "home.doubled"), Kit.stat(Kit.t("home.homeless"), I18n.num(k.homeless, 1), Look.TEXT, "", "home.homeless"), Kit.stat(Kit.t("home.leaving"), I18n.num(k.leaving_age, 1), Look.TEXT, "", "home.leaving"),
+	], 26))
+	if k.capped:
+		add(Kit.dim(Kit.t("home.capped")))
+		add(Kit.flow([
+			Kit.stat(Kit.t("home.queue"), I18n.num(k.queue, 1), Look.RED, "", "home.queue"), Kit.stat(Kit.t("home.wait"), I18n.num(k.wait, 0), Look.RED, "", "home.wait"), Kit.stat(Kit.t("home.withdrawn"), I18n.num(k.withdrawn, 1), Look.RED, "", "home.withdrawn"),
+			Kit.stat(Kit.t("home.repair"), I18n.percent(k.repair, 0), Look.TEXT, "", "home.repair"), Kit.stat(Kit.t("home.side"), _cash(k.side_money), Look.RED, "", "home.side"),
+		], 26))
 	var m: Dictionary = x.mortgages
 	section(Kit.t("home.mortgages"))
 	add(Kit.flow([Kit.stat(Kit.t("eco.debt"), _cash(m.debt), Look.TEXT, "", "home.mortgages"), Kit.stat(Kit.t("home.of_gdp"), I18n.percent(m.debt_gdp, 0), Look.TEXT, "", "home.mortgages_gdp"), Kit.stat(Kit.t("home.rate"), I18n.percent(m.average_rate), Look.TEXT, "", "home.rate"), Kit.stat(Kit.t("home.new"), _cash(m.new_month), Look.TEXT, "", "home.new"), Kit.stat(Kit.t("home.default"), I18n.percent(m.default_rate), Look.score(0.4 - m.default_rate * 20), "", "home.default"), Kit.stat(Kit.t("home.fixed"), I18n.percent(m.fixed_share, 0), Look.TEXT, "", "home.fixed")], 26))
@@ -545,5 +558,5 @@ func _housing() -> void:
 	var rows: Array = []
 	for r in x.regions:
 		var at := "region:%s" % str(r.id).trim_prefix("region:")
-		rows.append([Kit.entity(at, r.name), _cell(_home(r.price), "home.price", Look.TEXT, at), _cell(Kit.signed(r.price_change) + "%", "home.year", Look.score(-absf(r.price_change) * 3 + 0.3), at), _cell(I18n.num(r.price_income, 1), "home.income", Look.TEXT, at), _cell(I18n.num(r.building, 1), "home.building", Look.TEXT, at)])
-	add(Kit.table([Kit.t("eco.region"), Kit.t("home.price"), Kit.t("home.year"), Kit.t("home.income"), Kit.t("home.building")], rows, [], ["", "home.price", "home.year", "home.income", "home.building"]))
+		rows.append([Kit.entity(at, r.name), _cell(_home(r.price), "home.price", Look.TEXT, at), _cell(Kit.signed(r.price_change) + "%", "home.year", Look.score(-absf(r.price_change) * 3 + 0.3), at), _cell(I18n.num(r.price_income, 1), "home.income", Look.TEXT, at), _cell(I18n.num(r.building, 1), "home.building", Look.TEXT, at), _cell(I18n.percent(r.vacant, 1), "home.vacant", Look.TEXT, at), _cell(Kit.signed(r.asking) + "%", "home.asking", Look.score(-float(r.asking) * 4), at), _cell(I18n.percent(r.crowded, 0), "home.crowded", Look.TEXT, at)])
+	add(Kit.table([Kit.t("eco.region"), Kit.t("home.price"), Kit.t("home.year"), Kit.t("home.income"), Kit.t("home.building"), Kit.t("home.vacant"), Kit.t("home.asking"), Kit.t("home.crowded")], rows, [], ["", "home.price", "home.year", "home.income", "home.building", "home.vacant", "home.asking", "home.crowded"]))

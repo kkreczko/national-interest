@@ -323,3 +323,8 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 - `Grid` is the wide grid: a column of names, square fields and a sign with a card over every column. Rules at the border use it twice side by side, ours and theirs, so that an answer in kind shows as the same pattern in both halves. A field is open, limited (a minus) or closed (a cross).
 - Relations are a table with the strength of the tie drawn from the middle. Its order counts trade, the tie, the threat and the size of the economy.
 - A treaty names six states and unfolds the rest. The states met in the fewest treaties come first, because they tell apart agreements that share all other members.
+
+## The housing tab
+- The tab "Housing" of the economy panel (`_housing` in `ui/panels/economy.gd`) reads `economy.housing`. "Rents and availability" shows the rent, the price of a new letting, the part of income a tenant pays, free homes, homes off the market, crowding, families without a home, the homeless and the age of leaving home. While a rent cap binds, a second row shows the queue, the wait, the homes withdrawn, the state of let homes and the payments under the table.
+- Texts: `client/i18n/{pl,en}/homes.json`; concepts and cards: `data/i18n/{pl,en}/economy_homes.json`, topics `home.*`.
+- The map layer and the region bar "housing" show homes against the families who want one. What stood there before is the state of estates (water mains, pavements, shared buildings), now the layer "amenity".

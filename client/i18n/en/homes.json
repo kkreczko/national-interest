@@ -1,0 +1,19 @@
+{
+ "home.rents": "Rents and availability",
+ "home.rent": "Rent against the start",
+ "home.asking": "New lettings above the usual rent",
+ "home.rent_income": "Rent in a tenant's income",
+ "home.vacant": "Free homes",
+ "home.away": "Off the market (k)",
+ "home.crowded": "Live in crowded homes",
+ "home.doubled": "Families without a home of their own (k)",
+ "home.homeless": "Homeless (k)",
+ "home.leaving": "Age of leaving home",
+ "home.capped": "Rents are frozen. Those with a lease pay less. Those who look for a home wait in a queue.",
+ "home.queue": "Queue for a home (k)",
+ "home.wait": "Wait (months)",
+ "home.withdrawn": "Withdrawn from letting (k)",
+ "home.repair": "State of let homes",
+ "home.side": "Paid under the table (month)",
+ "layer.amenity": "state of the estates"
+}
