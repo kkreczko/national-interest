@@ -83,6 +83,7 @@
  "resist": 0.06,
  "leak": 0.5,
  "permit": [40, 320],
+ "agenda": [1.0, 0.3, 0.15, 0.06, 0.06],
  "sources": {
   "read": {
    "procurement": "Bosio and Djankov, World Bank 2020: public procurement of about 12% of world output in 2018"
@@ -165,6 +166,7 @@
    "guard": "",
    "resist": "",
    "leak": "",
+   "agenda": "weight of pay and money lost since the start and of discontent in what parties propose, the weight from which it is taken up, steps of pay and of spending on administration; without it governments in deficit cut pay to less than half in twenty years and never raise it",
    "permit": "days a building permit takes in the best state, and how many more in the worst; shown only, the work behind it is real",
    "share": "parts of the public administration by body; they set the numbers shown, the work is relative to the start",
    "strike": "discontent at which officials walk out, share of them where unions are free (at most once a year), what is left of a strike a month later",
