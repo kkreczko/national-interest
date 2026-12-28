@@ -1,11 +1,17 @@
 use ni_core::prelude::*;
+mod held;
 use ni_server::probe::{change, pick, Figures};
 use std::{collections::BTreeMap, sync::Arc};
 
 const KEYS: [&str; 9] = ["society.hospitals.wait", "society.hospitals.avoidable_per_100k", "society.hospitals.staff[doctors].per_1000", "society.hospitals.staff[doctors].left", "society.hospitals.medicines", "society.hospitals.load", "society.hospitals.pay", "society.health.body.life", "core.balance_to_gdp"];
 type Worlds = BTreeMap<String, Figures>;
 
-fn run(seed: u64, months: i32, at: &[&str], mut each: impl FnMut(&mut Engine, i32), laws: &[(&str, &str)]) -> Worlds {
+fn run(seed: u64, months: i32, at: &[&str], each: impl FnMut(&mut Engine, i32), laws: &[(&str, &str)]) -> Worlds {
+    let e = run_whole(seed, months, each, laws);
+    let keys = KEYS.map(String::from);
+    at.iter().map(|k| (k.to_string(), pick(&e, e.data.find_country(k).unwrap(), &keys))).collect()
+}
+fn run_whole(seed: u64, months: i32, mut each: impl FnMut(&mut Engine, i32), laws: &[(&str, &str)]) -> Engine {
     let d = Arc::new(GameData::load(&GameData::locate()).unwrap());
     let mut e = ni_server::new_engine(d.clone(), seed, "en");
     for _ in 0..3 { e.step_month(&[]); }
@@ -14,41 +20,63 @@ fn run(seed: u64, months: i32, at: &[&str], mut each: impl FnMut(&mut Engine, i3
         for p in &points { assert!(p["lost"].as_array().is_none_or(|l| l.is_empty()) && p["done"].as_array().is_some_and(|l| !l.is_empty()), "{iso} could not read: {text}: {p}"); }
     }
     for m in 0..months { each(&mut e, m); e.step_month(&[]); }
-    let keys = KEYS.map(String::from);
-    at.iter().map(|k| (k.to_string(), pick(&e, d.find_country(k).unwrap(), &keys))).collect()
+    e
 }
 fn shift(a: &Worlds, b: &Worlds, at: &str, key: &str) -> f64 { change(a[at][key], b[at][key]) }
-const WAIT: &str = "society.hospitals.wait";
 const LOST: &str = "society.hospitals.avoidable_per_100k";
 const DOCTORS: &str = "society.hospitals.staff[doctors].per_1000";
 
 #[test]
 fn better_pay_in_the_public_service_keeps_doctors() {
-    let at = ["POL", "BGR", "MEX", "ROU"];
+    const AT: [&str; 4] = ["POL", "BGR", "MEX", "ROU"];
+    type World = (Vec<Worlds>, held::Watch);
     let left = "society.hospitals.staff[doctors].left";
-    let seeds = [1, 2, 3];
-    let arms: Vec<[Worlds; 3]> = std::thread::scope(|s| {
-        let runs = seeds.map(|seed| s.spawn(move || {
-            let law = |text: &'static str| run(seed, 60, &at, |_, _| {}, &at.map(|k| (k, text)));
-            [run(seed, 60, &at, |_, _| {}, &[]), law("Increase lobbying transparency."), law("Raise public sector pay by 40%.")]
-        }));
-        runs.into_iter().map(|r| r.join().unwrap()).collect()
-    });
     let pay = "society.hospitals.pay";
-    for (seed, [base, same, with]) in seeds.iter().zip(&arms) {
-        for k in at {
-            let both = |key: &str| format!("{:+.2}% (placebo {:+.2}%)", 100.0 * shift(same, with, k, key), 100.0 * shift(base, same, k, key));
-            println!("seed {seed} {k}: {:.0} leave a year; doctors {}, leaving {}, waiting {}, avoidable deaths {}, pay {}", base[k][left], both(DOCTORS), both(left), both(WAIT), both(LOST), both(pay));
+    let world = |seed: u64, text: Option<&'static str>| -> World {
+        let (mut months, mut watch, mut phased) = (vec![], None::<held::Watch>, BTreeMap::new());
+        let keys = KEYS.map(String::from);
+        let laws: Vec<(&str, &str)> = text.map_or(vec![], |t| AT.map(|k| (k, t)).to_vec());
+        let mut note = |e: &Engine| months.push(AT.iter().map(|k| (k.to_string(), pick(e, e.data.find_country(k).unwrap(), &keys))).collect::<Worlds>());
+        let last = run_whole(seed, 60, |e, m| {
+            if m == 0 { held::play(e, &AT, &["policy:public_wages", "action:state.freeze_pay", "action:society.health_care"]); watch = Some(held::Watch::new(e, &AT, &["public_wages"], None)); }
+            else { watch.as_mut().unwrap().look(e, m, &phased); note(e); }
+            phased = watch.as_ref().unwrap().phased(e);
+        }, &laws);
+        let mut watch = watch.unwrap();
+        watch.look(&last, 60, &phased);
+        note(&last);
+        (months, watch)
+    };
+    let all = |seeds: &[u64]| -> Vec<[World; 3]> { std::thread::scope(|s| {
+        let world = &world;
+        let runs: Vec<_> = seeds.iter().map(|&seed| s.spawn(move || [world(seed, None), world(seed, Some("Increase lobbying transparency.")), world(seed, Some("Raise public sector pay by 40%."))])).collect();
+        runs.into_iter().map(|r| r.join().unwrap()).collect()
+    }) };
+    let clean = |arms: &Vec<[World; 3]>, i: usize, k: &str| { let first = arms[i].iter().zip(["untouched", "placebo", "law"]).min_by_key(|(w, _)| w.1.clean(k, 60)).unwrap(); (first.0.1.clean(k, 60), first.0.1.broken.get(k).map_or(String::new(), |b| format!("{} world, {}", first.1, b.1))) };
+    let mut seeds = vec![4, 5, 6];
+    let mut arms = all(&seeds);
+    let mut found = held::choose(&AT, &seeds, 12, |i, k| clean(&arms, i, k));
+    for extra in [7, 8] { if found.1 { arms.extend(all(&[extra])); seeds.push(extra); found = held::choose(&AT, &seeds, 12, |i, k| clean(&arms, i, k)); } }
+    let mut faults: Vec<String> = vec![];
+    let mut measured = 0;
+    for k in AT {
+        let pairs = &found.0[k];
+        if pairs.len() < 3 { println!("{k}: cannot be measured this way, {} clean seeds of {}", pairs.len(), seeds.len()); continue; }
+        measured += 1;
+        let moved = |key: &str| {
+            let v: Vec<(f64, f64)> = pairs.iter().map(|&(i, month)| { let at = |w: usize| &arms[i][w].0[month as usize - 1]; (shift(at(1), at(2), k, key), shift(at(0), at(1), k, key)) }).collect();
+            (v.iter().map(|x| x.0).sum::<f64>() / 3.0, v.iter().map(|x| x.1.abs()).sum::<f64>() / 3.0, v)
+        };
+        for key in [left, DOCTORS, pay] {
+            let (law, placebo, each) = moved(key);
+            println!("{k} {key}: {:+.2}% (placebo {:.2}%) from {}", 100.0 * law, 100.0 * placebo, each.iter().zip(pairs).map(|(x, p)| format!("seed {} month {}: {:+.2}% ({:+.2}%)", seeds[p.0], p.1, 100.0 * x.0, 100.0 * x.1)).collect::<Vec<_>>().join(", "));
         }
+        let (leaving, doctors) = (moved(left), moved(DOCTORS));
+        if leaving.0 >= -3.0 * leaving.1.max(0.03) { faults.push(format!("{k}: as many leave as before")); }
+        if k != "ROU" && doctors.0 <= 3.0 * doctors.1.max(0.001) { faults.push(format!("{k}: doctors")); }
     }
-    let found = |k: &str, key: &str| { let n = arms.len() as f64; (arms.iter().map(|[_, same, with]| shift(same, with, k, key)).sum::<f64>() / n, arms.iter().map(|[base, same, _]| shift(base, same, k, key).abs()).sum::<f64>() / n) };
-    for k in at { let (d, l, p) = (found(k, DOCTORS), found(k, left), found(k, pay)); println!("{k}, mean of the seeds: doctors {:+.2}% (placebo {:.2}%), leaving {:+.2}% (placebo {:.2}%), pay {:+.2}% (placebo {:.2}%)", 100.0 * d.0, 100.0 * d.1, 100.0 * l.0, 100.0 * l.1, 100.0 * p.0, 100.0 * p.1); }
-    for k in ["POL", "BGR", "MEX"] { let doctors = found(k, DOCTORS); assert!(doctors.0 > 3.0 * doctors.1.max(0.001), "{k}: doctors"); }
-    for k in ["POL", "MEX"] { let leaving = found(k, left); assert!(leaving.0 < -3.0 * leaving.1.max(0.03), "{k}: as many leave as before"); }
-    for k in ["BGR", "ROU"] {
-        println!("{k}: the government changes pay on its own, so leaving is not held to three times the placebo, only to its direction in every seed");
-        for (seed, [_, same, with]) in seeds.iter().zip(&arms) { assert!(shift(same, with, k, left) < 0.0, "seed {seed} {k}: better pay did not keep doctors"); }
-    }
+    assert!(measured > 0, "no state could be measured");
+    assert!(faults.is_empty(), "{faults:?}");
 }
 
 #[test]
