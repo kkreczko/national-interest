@@ -1,4 +1,4 @@
-use crate::{agenda, government, laws, parliament::{self, Reason}, powers::court, support};
+use crate::{agenda, government, laws, parliament::{self, Forecast, Reason}, powers::court, support};
 use ni_core::prelude::*;
 
 pub const LIMIT: f64 = -0.14;
@@ -18,7 +18,7 @@ pub fn trust(w: &World, c: CountryId) -> f64 {
 }
 pub fn campaigning(p: &Politics, date: Date) -> f64 { p.presidency.as_ref().map_or(0.0, |x| (1.0 - x.next.months_since(date) as f64 / 14.0).clamp(0.0, 1.0)) }
 
-pub fn signature(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: &parliament::Sponsor, deals: &[(u8, f64)], exposures: &[Exposure]) -> Option<Signature> {
+pub fn signature(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: &parliament::Sponsor, deals: &[(u8, f64)], exposures: &[Exposure], f: &Forecast) -> Option<Signature> {
     let co = w.country(c);
     let p = &co.politics;
     let pr = p.presidency.as_ref().filter(|x| x.veto_override > 0.0 && p.regime.democratic())?;
@@ -40,9 +40,27 @@ pub fn signature(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: &
     for d in deals.iter().filter(|d| d.0 == PRESIDENT) { add("deal", d.1); }
     if let Some(h) = holder(w, c) { for d in who.promises.iter().filter(|d| d.0 == h) { add("promise", d.1); } }
     if let Some(h) = holder(w, c) { let x = w.person(h); add("fear", x.fear * gov * 0.4); let hold: f64 = w.ties.of(EntityRef::Person(h)).filter(|t| t.to == EntityRef::Country(c) && matches!(t.kind, TieKind::Leverage | TieKind::Funds)).map(|t| t.strength).sum(); add("leverage", gov * hold * 0.6); }
+    let raw: f64 = r.iter().map(|x| x.value).sum();
+    if raw < 0.0 {
+        let costs = restraint(co, data, laws::size(co, data, ops), mood(co, c, exposures), f, w.date);
+        let all: f64 = costs.iter().map(|x| x.1).sum();
+        for (key, value) in costs { let value = value * (-raw / all.max(1e-9)).min(1.0); if value > 0.004 { r.push(Reason { key: format!("why.president.{key}"), value, who: None }); } }
+    }
     r.sort_by(|a, b| b.value.abs().total_cmp(&a.value.abs()));
     let score: f64 = r.iter().map(|x| x.value).sum();
     Some(Signature { score, signs: score >= LIMIT, reasons: r })
+}
+
+fn mood(co: &Country, c: CountryId, exposures: &[Exposure]) -> f64 {
+    let all = co.population().max(1e-9);
+    exposures.iter().filter_map(|x| match x.target { EntityRef::Group(k, g) if k == c => Some(x.magnitude * co.regions.iter().map(|r| r.groups.get(g as usize).map_or(0.0, |z| z.size)).sum::<f64>() / all), _ => None }).sum()
+}
+fn restraint(co: &Country, data: &GameData, size: f64, mood: f64, f: &Forecast, date: Date) -> [(&'static str, f64); 4] {
+    let p = &co.politics;
+    let k = &crate::tenure::book(data).w.veto;
+    let spare = (f.yes as f64 - f.override_needed as f64) / p.seats_total.max(1) as f64;
+    let recent = p.powers.refusals.iter().filter(|d| date.months_since(**d) < k.memory).count() as f64;
+    [("moot", k.moot * (0.5 + spare / k.unsure.max(1e-6)).clamp(0.0, 1.0)), ("spent", k.spent * recent), ("routine", k.routine * (1.0 - size * 2.5).max(0.0)), ("popular", (k.popular * mood).max(0.0))]
 }
 
 pub fn price(s: &Signature) -> f64 { (LIMIT + 0.06 - s.score).max(0.0) }
@@ -92,13 +110,15 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
 
 pub fn vetoed(w: &mut World, c: CountryId, exposures: &[Exposure]) {
     let co = w.country(c);
-    let Some(i) = co.politics.presidency.as_ref().and_then(|x| x.party) else { return };
-    let all = co.population().max(1e-9);
-    let mood: f64 = exposures.iter().filter_map(|x| match x.target { EntityRef::Group(k, g) if k == c => Some(x.magnitude * co.regions.iter().map(|r| r.groups.get(g as usize).map_or(0.0, |z| z.size)).sum::<f64>() / all), _ => None }).sum();
+    let party = co.politics.presidency.as_ref().and_then(|x| x.party);
+    let mood = mood(co, c, exposures);
+    let date = w.date;
     let p = &mut w.country_mut(c).politics;
     p.powers.vetoes += 1;
+    p.powers.refusals.retain(|d| date.months_since(*d) < 48);
+    p.powers.refusals.push(date);
     p.powers.feud = (p.powers.feud + 0.12).min(1.0);
-    if let Some(q) = p.parties.get_mut(i as usize) { q.buzz = (q.buzz + (-mood * 0.6).clamp(-0.05, 0.08)).clamp(0.0, 0.8); }
+    if let Some(q) = party.and_then(|i| p.parties.get_mut(i as usize)) { q.buzz = (q.buzz + (-mood * 0.6).clamp(-0.05, 0.08)).clamp(0.0, 0.8); }
 }
 
 pub fn appraise(w: &World, data: &GameData, c: CountryId, offer: &parliament::Offer) -> f64 {

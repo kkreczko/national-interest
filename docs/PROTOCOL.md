@@ -358,6 +358,8 @@ Actions: `cabinet.decide {call, reply}` carries out the action of the chosen ans
 
 A matter stops the turn when it is `sole` and `grave` and its deadline falls within one turn, or when the player has set its class to `stop`. A turn of several months ends early when such a matter comes up on the way.
 
+A head of state who dislikes a bill still weighs what a refusal is worth: whether parliament would override it, how many vetoes were used in the last year (`Powers.refusals`), how much the bill changes and whether the public wants it (`why.president.moot, spent, routine, popular`; weights `veto` in `data/politics/cabinets.json`).
+
 `politics.persuade {bill}` buys the president's signature with political capital at the price ministers already paid for it; it is refused when the president is too far from the bill.
 
 ## People who come with a demand (`politics.hear`)
