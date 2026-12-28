@@ -45,7 +45,7 @@ func _run() -> void:
 			var said: Dictionary = await Net.ask("minds.set", {"settings": JSON.parse_string(OS.get_environment("NI_MINDS"))})
 			if not said.ok:
 				_fail("minds.set: %s" % said.error)
-		for i in maxi(1, int(OS.get_environment("NI_TURNS"))):
+		for i in int(OS.get_environment("NI_TURNS")) if OS.has_environment("NI_TURNS") else 1:
 			Game.end_turn()
 			await Game.turn_finished
 		_seen = {}
