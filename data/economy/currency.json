@@ -1,0 +1,22 @@
+{
+ "door": 0.85,
+ "rebuild": 0.0134,
+ "diverted": 0.15,
+ "patience": 2.0,
+ "shy": 0.04,
+ "buffer": 1.35,
+ "opening": 0.92,
+ "sources": {
+  "fitted": {
+   "rebuild": "share of the gap to the usual reserves closed in a month: yearly persistence 0.85 of reserves in months of imports, World Bank FI.RES.TOTL.MO, 167 states 2000-2025, own mean of every state, corrected for the length of the series"
+  },
+  "estimate": {
+   "door": "part of the flows of capital that full controls stop",
+   "diverted": "share of export money that goes to the street when the dollar there costs twice the official rate",
+   "patience": "how fast the wish to buy dollars falls as the street rate rises, an elasticity",
+   "shy": "share a month by which foreign investors move to the caution that closed doors deserve",
+   "buffer": "cash a firm keeps, in months of running costs",
+   "opening": "price of a new listing against its value"
+  }
+ }
+}

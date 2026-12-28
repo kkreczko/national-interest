@@ -194,13 +194,13 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let spent = ledger.pay(fi.acc, capex, want.min(own + loan), Flow::Other);
         share_firm[f] = if want > 0.0 { spent / want } else { 0.0 };
         x.capex_goal += want;
-        if frozen { let flow = ((net + loan - r - spent * (1.0 + 3.0 * grow) - grow * 1.35 * running) / (1.0 + grow / 0.3)).max(0.0); level(ledger, fi.acc, 1.35 * running + flow / 0.3); }
+        if frozen { let flow = ((net + loan - r - spent * (1.0 + 3.0 * grow) - grow * st.cash.buffer * running) / (1.0 + grow / 0.3)).max(0.0); level(ledger, fi.acc, st.cash.buffer * running + flow / 0.3); }
         let cash = ledger.balance(fi.acc);
         let short = if frozen || want <= 0.0 { 1.0 } else { (0.1 + 0.9 * share_firm[f]).powi(2) };
-        let extra = short * ((cash - 1.35 * running).max(0.0) * 0.3).min((net.max(0.0) + (cash - 3.0 * running).max(0.0)) * 1.0);
+        let extra = short * ((cash - st.cash.buffer * running).max(0.0) * 0.3).min((net.max(0.0) + (cash - 3.0 * running).max(0.0)) * 1.0);
         if extra > 0.0 {
             let once = match market.at(f) {
-                Some(n) if !frozen => { let l = &mut market.list[n]; l.once = l.once.min(cash).max(0.0); let v = extra * (l.once / (cash - 1.35 * running)).clamp(0.0, 1.0); l.once -= v; v }
+                Some(n) if !frozen => { let l = &mut market.list[n]; l.once = l.once.min(cash).max(0.0); let v = extra * (l.once / (cash - st.cash.buffer * running)).clamp(0.0, 1.0); l.once -= v; v }
                 _ => 0.0,
             };
             owners_pay.push((f, extra, once));
@@ -270,10 +270,10 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let spent = ledger.pay(acc, capex, want.min(own + loan), Flow::Other);
         share_small[r] = if want > 0.0 { spent / want } else { 0.0 };
         x.capex_goal += want;
-        if frozen { let flow = ((net + loan - rep - spent * (1.0 + 3.0 * grow) - grow * 1.35 * running) / (1.0 + grow / 0.4)).max(0.0); level(ledger, acc, 1.35 * running + flow / 0.4); }
+        if frozen { let flow = ((net + loan - rep - spent * (1.0 + 3.0 * grow) - grow * st.cash.buffer * running) / (1.0 + grow / 0.4)).max(0.0); level(ledger, acc, st.cash.buffer * running + flow / 0.4); }
         let cash = ledger.balance(acc);
         let short = if frozen || want <= 0.0 { 1.0 } else { (0.1 + 0.9 * share_small[r]).powi(2) };
-        let draw = short * ((cash - 1.35 * running).max(0.0) * 0.4).min(net.max(0.0) + (cash - 2.5 * running).max(0.0));
+        let draw = short * ((cash - st.cash.buffer * running).max(0.0) * 0.4).min(net.max(0.0) + (cash - 2.5 * running).max(0.0));
         let by: f64 = e.small_by.iter().map(|v| v.max(0.0)).sum();
         for (s, b) in e.small_by.iter().enumerate() {
             let part = if by > 0.0 { b.max(0.0) / by } else if s == Sec::Service as usize { 1.0 } else { 0.0 };
