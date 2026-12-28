@@ -54,6 +54,19 @@ const FACES := {
 		"serif_bold": "hero",
 		"serif_italic": "ui",
 	},
+	"d": {
+		"ui": ["FiraSans-Regular.ttf", {"lnum": 1, "tnum": 1}],
+		"ui_medium": ["Jost-Medium.ttf", {"tnum": 1}, [-2, -2]],
+		"ui_bold": ["Jost-Bold.ttf", {"tnum": 1}, [-2, -2]],
+		"condensed": "ui_medium",
+		"condensed_bold": "ui_bold",
+		"hero": ["Jost-Heavy.ttf", {"tnum": 1}, [-4, -4]],
+		"caps": "ui_medium",
+		"caps_bold": "ui_bold",
+		"serif": "ui",
+		"serif_bold": "ui_bold",
+		"serif_italic": "ui",
+	},
 }
 
 const TONES := {
@@ -85,18 +98,27 @@ const TONES := {
 		"NIGHT": "f1f2f3", "NIGHT_RULE": "a9aeb3", "IVORY": "111111", "IVORY_DIM": "454545", "BRASS": "111111", "BRIGHT_RED": "a60015", "BRIGHT_GREEN": "2c5c00",
 		"HOT": "1746a2", "TAB": "111111", "OVER": "ffffff", "SAID": "111111", "SAID_TEXT": "ffffff", "HEARD": "ffffff", "WARNED": "ffffff", "SHADE": "ffffffa0", "PALE": "ffffff",
 	},
+	"d": {
+		"INK": "f1e7d3", "PAPER": "17130f", "PAPER_DIM": "30281f", "DESK_DEEP": "17130f", "SEA": "1d3640", "SEA_DEEP": "1d3640",
+		"TEXT": "f1e7d3", "TEXT_DIM": "c0b6a6", "SHEET": "231d18", "CARD": "30281f", "RULE": "7d7264", "EDGE": "00000000",
+		"RED": "ff9079", "GREEN": "b4e07f", "AMBER": "f1e7d3", "BLUE": "f1e7d3",
+		"NIGHT": "231d18", "NIGHT_RULE": "463b2f", "IVORY": "f1e7d3", "IVORY_DIM": "c0b6a6", "BRASS": "f1e7d3", "BRIGHT_RED": "ff9079", "BRIGHT_GREEN": "b4e07f",
+		"HOT": "f1e7d3", "TAB": "f1e7d3", "OVER": "17130f", "SAID": "f1e7d3", "SAID_TEXT": "17130f", "HEARD": "30281f", "WARNED": "17130f", "SHADE": "17130fb8", "PALE": "f1e7d3",
+	},
 }
 
 const FILLS := {
 	"a": {"RED": "d22f4b", "GREEN": "1f8f5f", "AMBER": "e07a1f", "BLUE": "3a66b5"},
 	"b": {"RED": "ff8375"},
 	"c": {"RED": "d9142f", "GREEN": "4c9a0a", "AMBER": "f08a00"},
+	"d": {"RED": "f2603f"},
 }
 
 const SIZES := {
 	"a": {"13": 12, "14": 13, "15": 14, "16": 15, "17": 15, "18": 16, "19": 17, "20": 18, "21": 18, "23": 19, "24": 20, "26": 22, "title": 27, "heading": 18, "stat": 26, "tab": 15, "figure": 20},
 	"b": {"13": 13, "14": 14, "15": 14, "16": 15, "17": 16, "18": 17, "21": 21, "title": 29, "heading": 21, "stat": 26, "tab": 17, "figure": 25},
 	"c": {"13": 13, "14": 14, "15": 15, "16": 16, "17": 17, "title": 29, "heading": 22, "stat": 25, "tab": 16, "figure": 23},
+	"d": {"13": 13, "14": 13, "15": 15, "16": 15, "17": 15, "18": 18, "19": 18, "20": 18, "21": 18, "23": 22, "24": 22, "26": 22, "title": 32, "heading": 18, "stat": 22, "tab": 15, "figure": 22, "lead": 48},
 }
 
 const ALIAS := {"block": "card", "window": "sheet", "alarm": "seal"}
@@ -171,6 +193,29 @@ const PLATES := {
 		"rail": ["111111", "111111", [0, 0, 0, 0], 0, [0, 0]],
 		"drawer": ["f1f2f3", "111111", [0, 0, 0, 0], 0],
 	},
+	"d": {
+		"sheet": ["231d18", "f1e7d3", [0, 4, 0, 0], 0, [28, 22]],
+		"window": ["231d18", "f1e7d3", [0, 4, 0, 0], 0, [36, 26]],
+		"card": ["30281f", "30281f", [0, 0, 0, 0], 0],
+		"block": ["30281f", "30281f", [0, 0, 0, 0], 0, [16, 12]],
+		"dark": ["30281f", "f1e7d3", [0, 0, 0, 0], 0],
+		"button": ["00000000", "7d7264", [2, 2, 2, 2], 0, [13, 5]],
+		"button_hover": ["463b2f", "f1e7d3", [2, 2, 2, 2], 0, [13, 5]],
+		"button_down": ["f1e7d3", "f1e7d3", [2, 2, 2, 2], 0, [13, 5]],
+		"button_off": ["00000000", "463b2f", [2, 2, 2, 2], 0, [13, 5]],
+		"field": ["17130f", "7d7264", [2, 2, 2, 2], 0],
+		"field_focus": ["17130f", "f1e7d3", [2, 2, 2, 2], 0],
+		"primary": ["f1e7d3", "f1e7d3", [2, 2, 2, 2], 0, [15, 6]],
+		"primary_hover": ["fdf8ee", "fdf8ee", [2, 2, 2, 2], 0, [15, 6]],
+		"seal": ["f1e7d3", "f1e7d3", [2, 2, 2, 2], 0, [15, 6]],
+		"seal_hover": ["fdf8ee", "fdf8ee", [2, 2, 2, 2], 0, [15, 6]],
+		"alarm": ["f2603f", "f2603f", [0, 0, 0, 0], 0],
+		"dark_button": ["00000000", "7d7264", [2, 2, 2, 2], 0, [13, 5]],
+		"dark_hover": ["463b2f", "f1e7d3", [2, 2, 2, 2], 0, [13, 5]],
+		"band": ["17130f", "17130f", [0, 0, 0, 0], 0],
+		"rail": ["17130f", "17130f", [0, 0, 0, 0], 0, [0, 0]],
+		"drawer": ["231d18", "231d18", [0, 0, 0, 0], 0],
+	},
 }
 
 const FORMS := {
@@ -178,6 +223,7 @@ const FORMS := {
 	"a": {"section": 2.0, "bars": "scale", "bar": 11, "across": 1.0, "medal": "edge", "grid": 1.0, "head": 0.0, "faces": "cfd5db", "link": 0, "stat": 124.0},
 	"b": {"section": 0.0, "bars": "solid", "bar": 9, "across": 0.92, "medal": "tab", "grid": 0.0, "head": 0.0, "faces": "565656", "link": 1, "stat": 102.0},
 	"c": {"section": 5.0, "bars": "units", "bar": 15, "across": 1.03, "medal": "domain", "grid": 0.0, "head": 62.0, "faces": "c3c8cc", "link": 0, "stat": 125.0},
+	"d": {"section": 3.0, "bars": "ticks", "bar": 13, "across": 1.0, "medal": "domain", "grid": 0.0, "head": 0.0, "faces": "463b2f", "link": 1, "stat": 118.0},
 }
 
 const SERIES := {
@@ -185,6 +231,7 @@ const SERIES := {
 	"a": ["17408b", "d9661f", "0d8a72", "b3062b", "7a4bb0"],
 	"b": ["ffffff", "ffb35c", "63d293", "ff8375", "9db8ff"],
 	"c": ["1746a2", "f08a00", "007c74", "c4001f", "111111"],
+	"d": ["f1e7d3", "e2a22b", "5db9a0", "628cd2", "c27298"],
 }
 
 const STEPS := {
@@ -192,6 +239,7 @@ const STEPS := {
 	"a": ["a9c0e4", "5480c4", "17408b"],
 	"b": ["6b6b6b", "a6a6a6", "f5f5f5"],
 	"c": ["7cc4be", "007c74", "111111"],
+	"d": ["4a9682", "7fd0ba", "f1e7d3"],
 }
 
 const RAMPS := {
@@ -223,6 +271,13 @@ const RAMPS := {
 		"split": ["c4001f", "ee6a5d", "fbc9c1", "ffffff", "c6d3ec", "6d8fce", "1746a2"],
 		"war": ["ee6a5d", "ffffff", "6d8fce"],
 	},
+	"d": {
+		"cool": ["34343a", "33506b", "3f73a3", "5f9bcf", "9cc6ea", "e6f1f7"],
+		"hot": ["3a3230", "6d3529", "a8432c", "de5f3a", "f79a6b", "fde0c0"],
+		"warm": ["4f8fd8", "4d6f97", "4a4643", "9a6236", "de8a35", "fbd08a"],
+		"split": ["f2603f", "a94f3a", "664037", "45413d", "3f5f57", "489682", "7fe0c4"],
+		"war": ["d8583e", "45413d", "4f8fd8"],
+	},
 }
 
 const MAPS := {
@@ -238,6 +293,10 @@ const MAPS := {
 		"glyphs": "glyphs_c", "glyph_rows": 1220, "land": "ffffff", "border": "ffffff", "within": "ffffff", "coast": "ffffff", "mark": "111111",
 		"fill": 1.0, "band": 0.0, "hills": 0.0, "border_width": 2.6, "within_width": 0.45, "coast_width": 0.0, "shelf": 0.0, "loose": 0.08, "swell": 1.35, "river": 0.45, "halo": 0.0,
 	},
+	"d": {
+		"glyphs": "glyphs_d", "glyph_rows": 1168, "land": "463b2f", "border": "f1e7d3", "within": "17130f", "coast": "f1e7d3", "mark": "f1e7d3",
+		"fill": 1.0, "band": 0.0, "hills": 0.0, "border_width": 1.0, "within_width": 0.5, "coast_width": 1.0, "shelf": 0.0, "loose": 0.04, "swell": 1.0, "most": 32.0, "lanes": 0.0, "lakes": 0.0, "river": 0.3, "halo": 0.0, "calm": [0.94, 0.28, 0.64, 0.68],
+	},
 }
 
 const DOMAINS := {
@@ -247,6 +306,8 @@ const DOMAINS := {
 	"world": ["8a1f5c", "ffffff"],
 	"record": ["111111", "ffffff"],
 }
+
+const INKS := {"state": "f1e7d3", "economy": "e2a22b", "society": "5db9a0", "world": "628cd2", "force": "c27298", "record": "c0b6a6"}
 
 const ROOMS := {
 	"cabinet": "state", "law": "state", "powers": "state", "people": "society", "tools": "state", "minds": "state",
