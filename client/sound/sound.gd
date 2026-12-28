@@ -69,6 +69,9 @@ func _ready() -> void:
 		if kind == "error":
 			play("ui.error"))
 
+func matter(kind: String) -> String:
+	return "matter." + ("coalition" if kind == "opposition" else kind)
+
 func play(cue: String) -> void:
 	if not table.cues.has(cue):
 		return
