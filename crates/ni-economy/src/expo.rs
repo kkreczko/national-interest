@@ -1,7 +1,7 @@
 use crate::{calib, stat::*, state::tax_rate};
 use ni_core::prelude::*;
 
-use ni_core::tail::RICH;
+use ni_core::tail::{Base, RICH};
 
 pub const SIDES: [(&str, &str); 34] = [
     ("why.dear_homes", "why.reachable_homes"),
@@ -58,6 +58,16 @@ impl Sum<'_> {
         let v: Vec<f64> = (0..10).map(|k| share(k) * self.size(k)).collect();
         let sum: f64 = v.iter().sum::<f64>().max(1e-12);
         for (k, s) in v.into_iter().enumerate() { self.group(k, money * s / sum, key); }
+    }
+    fn few(&mut self, base: Base, people: f64, money: f64, key: &str) {
+        let weight: Vec<f64> = (0..10).map(|k| self.size(k) * RICH[k].powf(base.alpha)).collect();
+        let sum: f64 = weight.iter().sum::<f64>().max(1e-12);
+        for (k, v) in weight.into_iter().enumerate() {
+            let n = self.size(k);
+            let (paid, among) = (money * v / sum, (base.people * people * v / sum / n.max(1e-9)).min(1.0));
+            let income = self.c.regions.iter().map(|r| r.econ.steady[k].max(0.0)).sum::<f64>() * 12.0 * among;
+            if n > 0.0 && income > 1e-9 { self.push(EntityRef::Group(self.c.id, k as u8), (paid / income * 6.0).clamp(-1.0, 1.0) * among, paid, key); }
+        }
     }
     fn size(&self, k: usize) -> f64 { self.c.regions.iter().map(|r| r.groups[k].size).sum() }
     fn firms(&mut self, f: impl Fn(&Firm) -> f64, key: &str) {
@@ -182,7 +192,7 @@ fn lever(s: &mut Sum, p: usize, old: &[f64], new: &[f64]) {
         let t = &st.tails;
         let people: f64 = c.regions.iter().flat_map(|r| &r.groups).map(|g| g.size).sum();
         let base = t.wealth(y, people, t.wealth_floor(c, y, people));
-        s.groups(|k| RICH[k].powf(base.alpha), -dv * base.money * (1.0 - t.wealth_lost(new[p])) * x.tax_effort, "why.taxes");
+        s.few(base, people, -dv * base.money * (1.0 - t.wealth_lost(new[p])) * x.tax_effort, "why.taxes");
     } else if p == q.capital_gains_tax {
         s.groups(|k| [0.05, 0.0, 0.0, 0.8, 1.2, 0.1, 2.6, 0.0, 0.4, 0.0][k], -dv * year(Flow::Dividend) * 0.5, "why.taxes");
     } else if p == q.bank_levy || p == q.bank_capital {
