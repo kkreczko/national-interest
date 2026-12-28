@@ -20,8 +20,8 @@
  "ui.hospitals.head.start": "At the start",
  "ui.hospitals.head.vacant": "Empty posts",
  "ui.hospitals.head.new": "New a year",
- "ui.hospitals.head.left": "Left a year",
- "ui.hospitals.head.came": "Arrived a year",
+ "ui.hospitals.head.left": "Left",
+ "ui.hospitals.head.came": "Arrived",
  "ui.hospitals.gone_to": "Doctors leave most often for:",
  "ui.hospitals.anger": "Staff anger",
  "ui.hospitals.pay": "Pay compared with what staff expect",
@@ -33,12 +33,12 @@
  "ui.hospitals.head.load": "Occupancy",
  "ui.hospitals.head.wait": "Weeks",
  "ui.hospitals.head.minutes": "Ambulance",
- "ui.hospitals.head.lost": "Avoidable deaths",
+ "ui.hospitals.head.lost": "Avoidable",
  "ui.hospitals.access": "Who gets care",
  "ui.hospitals.access.about": "Insured by the state, paying for care themselves, and left without either.",
  "ui.hospitals.head.insured": "Public",
  "ui.hospitals.head.pays": "Private",
  "ui.hospitals.head.without": "Without care",
  "ui.hospitals.act": "What can be done",
- "ui.hospitals.build": "Build a hospital"
+ "ui.hospitals.build": "Build"
 }
