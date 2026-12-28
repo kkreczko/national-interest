@@ -67,7 +67,7 @@ pols!(income_tax_low, income_tax_mid, income_tax_high, social_contributions, cor
     drug_policy, cannabis_legal, organized_crime_focus, border_control, anticorruption, private_healthcare, tuition_fees, alcohol_control, engineering_focus, cyber_defense);
 
 #[derive(Clone, Copy, serde::Deserialize)]
-pub struct Debt { pub interest_cap: f64, pub seasoned: f64, pub held_rate: f64, pub neutral_least: f64, pub paid_whole: f64, pub paid_beyond: f64, pub dollar_yield: f64, pub turnover: f64, pub restructured: f64, pub real_part: f64, pub cash_target: f64, pub cash_low: f64, pub fund_build: f64, pub fund_return: f64, pub fund_draw: f64 }
+pub struct Debt { pub interest_cap: f64, pub seasoned: f64, pub held_rate: f64, pub neutral_least: f64, pub neutral_most: f64, pub neutral_base: f64, pub neutral_growth: f64, pub neutral_past: f64, pub usual_real: f64, pub habit_tied: f64, pub usual_inflation: f64, pub paid_whole: f64, pub paid_beyond: f64, pub dollar_yield: f64, pub turnover: f64, pub restructured: f64, pub real_part: f64, pub cash_target: f64, pub cash_low: f64, pub fund_build: f64, pub fund_return: f64, pub fund_draw: f64 }
 #[derive(serde::Deserialize)]
 struct Forces { basket: Vec<(String, f64)>, lasting: Vec<String> }
 

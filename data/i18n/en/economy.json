@@ -739,6 +739,7 @@
  "why.rate_inflation": "inflation away from target",
  "why.rate_jobs": "the labour market",
  "why.rate_neutral": "neutral rate",
+ "why.rate_habit": "habit of the bank",
  "why.rate_order": "a government order",
  "why.rate_debt": "the bank keeps the state debt cheap",
  "why.rate_pace": "the bank moves in steps",

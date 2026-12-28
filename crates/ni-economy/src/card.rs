@@ -172,7 +172,7 @@ impl Look<'_> {
             "policy_rate" | "next_rate" => {
                 let v = if id == "policy_rate" { m.policy_rate } else { cur.next };
                 let sum: f64 = cur.reasons.iter().map(|r| r.1).sum();
-                Card::of(v).parts(cur.reasons.iter().filter(|r| r.1.abs() > 2e-4).map(|(k, v)| CardPart::new(format!("#{k}"), *v).topic(match k.as_str() { "why.rate_neutral" => "neutral_rate", "why.rate_expected" => "expected_inflation", "why.rate_inflation" => "inflation", "why.rate_jobs" => "unemployment", "why.rate_currency" => "fx", "why.rate_governor" => "governor", "why.rate_politics" => "real_independence", "why.rate_promise" => "rate_promise", _ => "" }))).total("card.rate_goal", sum)
+                Card::of(v).parts(cur.reasons.iter().filter(|r| r.1.abs() > 2e-4).map(|(k, v)| CardPart::new(format!("#{k}"), *v).topic(match k.as_str() { "why.rate_neutral" => "neutral_rate", "why.rate_habit" => "real_independence", "why.rate_expected" => "expected_inflation", "why.rate_inflation" => "inflation", "why.rate_jobs" => "unemployment", "why.rate_currency" => "fx", "why.rate_governor" => "governor", "why.rate_politics" => "real_independence", "why.rate_promise" => "rate_promise", _ => "" }))).total("card.rate_goal", sum)
             }
             "real_rate" => Card::of(m.policy_rate - x.expected).part("#concept.policy_rate", m.policy_rate, "policy_rate").part("#concept.expected_inflation", -x.expected, "expected_inflation"),
             "neutral_rate" => Card::of(x.neutral + x.lesson),

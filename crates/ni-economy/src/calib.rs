@@ -62,20 +62,30 @@ pub fn gov_demand(st: &Stat, d: &GameData, pol: &[f64], army: &crate::army::Bask
 }
 
 pub fn yields(b: &Debt, def: &CountryDef) -> (f64, f64) {
-    let (rate, long) = usual_yields(def);
+    let (rate, long) = usual_yields(b, def);
     match def.ind.get("policy_rate") { Some(v) => (*v, (lasting_rate(b, def) + long - rate).max(v + 0.002)), None => (rate, long) }
 }
 
 pub fn lasting_rate(b: &Debt, def: &CountryDef) -> f64 {
-    let rate = usual_yields(def).0;
+    let rate = usual_yields(b, def).0;
     def.ind.get("policy_rate").map_or(rate, |v| b.held_rate * v + (1.0 - b.held_rate) * rate)
 }
 
-pub fn usual_yields(def: &CountryDef) -> (f64, f64) {
+pub fn usual_yields(b: &Debt, def: &CountryDef) -> (f64, f64) {
     let infl = def.ind("inflation").clamp(0.0, 0.6);
     let risk = ((0.6 - def.ind("reg_quality")).max(0.0) * 0.08 + (def.ind("debt_gdp") - 0.6).max(0.0) * 0.01).min(0.09);
-    let rate = (0.01 + infl.min(0.4) * 0.9).clamp(0.005, 0.45);
+    let rate = (b.usual_real + infl * b.usual_inflation).max(0.005);
     (rate, (rate + 0.008 + risk).max(0.01))
+}
+
+pub fn neutral_ground(b: &Debt, growth: f64) -> f64 { b.neutral_base + b.neutral_growth * growth }
+
+pub fn neutral(b: &Debt, d: &GameData, def: &CountryDef) -> f64 {
+    let past: std::collections::BTreeMap<String, serde_json::Value> = serde_json::from_value(d.extra("economy/real_rates.json").expect("data/economy/real_rates.json")).expect("data/economy/real_rates.json");
+    let people = def.ind("birth_rate") - def.ind("death_rate") + def.ind("net_migration") / def.ind("population").max(1.0);
+    let ground = neutral_ground(b, (def.ind("growth") - people.clamp(-0.01, 0.03)).clamp(-0.01, 0.07));
+    let held = past.get(&d.start.to_string()).and_then(|v| v.get(&def.iso3)).and_then(serde_json::Value::as_f64);
+    held.map_or(ground, |v| ground + b.neutral_past * (v.clamp(b.neutral_least, b.neutral_most) - ground))
 }
 
 pub fn budget(def: &CountryDef) -> [f64; 2] {
