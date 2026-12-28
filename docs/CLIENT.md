@@ -114,8 +114,8 @@ The threat column in Foreign affairs opens the card `threat_from/<number of the 
 - The top bar asks `people.skin` on every refresh, so the skin follows the save and the leader. The menu always uses the default.
 - The art comes from `tools/ui_art.py`; `python3 tools/ui_art.py skins` draws only the skins. A new skin needs an entry in `SKINS` there and in `Look.SKINS`, a `style_*` purchase in `data/people/interest.json` and texts.
 
-## Energy
-The tab Energy of the economy panel shows, under electricity, the carbon dioxide of the country by sector, that of the world, the warming since 1850-1900 and the state of cars, lorries and heating. Every number opens a card (`power.emissions`, `power.world_emissions`, `power.warming`, `power.electric_cars`, `power.heat_pumps`, `power.lorries`); the card of electric cars splits the choice of a buyer into its parts. Texts: `client/i18n/<lang>/energy.json`.
+## Energy and heat
+The tab Energy of the economy panel shows, under electricity, the carbon dioxide of the country by sector, that of the world, the warming since 1850-1900 and the state of cars, lorries and heating. Every number opens a card (`power.emissions`, `power.world_emissions`, `power.warming`, `power.electric_cars`, `power.heat_pumps`, `power.lorries`); the card of electric cars splits the choice of a buyer into its parts. The tab Forecast of the climate panel has a section on heat: hot days, deaths, hours of work and yields. Texts: `client/i18n/<lang>/energy.json`, `heat.json`.
 
 ## Interventions and experiments
 

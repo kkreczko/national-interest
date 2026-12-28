@@ -5,6 +5,7 @@ edition.workspace = true
 [dependencies]
 ni-core.workspace = true
 ni-people.workspace = true
+ni-society.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 rayon.workspace = true

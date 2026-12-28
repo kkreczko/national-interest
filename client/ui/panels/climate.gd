@@ -108,6 +108,13 @@ func _forecast() -> void:
 		if Game.can_act() and not w.decisions.is_empty():
 			c.add_child(_decisions(w.decisions))
 		add(Kit.card(c))
+	var hot: Dictionary = d.heat
+	section(Kit.t("ui.heat.title"))
+	add(Kit.flow([
+		Kit.stat(Kit.t("ui.heat.days"), Kit.signed(hot.days, false), Look.RED if hot.days > 3.0 else Look.TEXT), Kit.stat(Kit.t("ui.heat.dead"), I18n.num(hot.dead), Look.RED if hot.dead > 0 else Look.TEXT),
+		Kit.stat(Kit.t("ui.heat.hours"), I18n.percent(hot.hours)), Kit.stat(Kit.t("ui.heat.lost"), Kit.signed(hot.lost) + "%"),
+		Kit.stat(Kit.t("ui.heat.grain"), Kit.signed(hot.grain - 1.0) + "%"), Kit.stat(Kit.t("ui.heat.rice"), Kit.signed(hot.rice - 1.0) + "%"), Kit.stat(Kit.t("ui.heat.garden"), Kit.signed(hot.garden - 1.0) + "%"),
+	], 26))
 	section(Kit.t("ui.climate.outlook"))
 	var rows: Array = []
 	for r in d.regions:

@@ -138,7 +138,7 @@ impl Stat {
         own_to[Sec::Illegal as usize] = grp(&[(Entrepreneurs, 0.4), (Jobless, 0.4), (Farmers, 0.2)]);
         let dep = d.industries.iter().map(|x| match x.id.as_str() { "real_estate" => 0.02, "software_ind" | "business_ind" | "media_ind" | "finance_ind" | "telecom_ind" => 0.13, "power_nuclear" | "water_ind" => 0.03, "public_ind" | "education_ind" | "power_renewable" => 0.045, _ => 0.08 }).collect();
         let inputs = d.industries.iter().map(|x| x.inputs.iter().map(|(g, a)| (g.i(), *a)).collect()).collect();
-        let sky = d.industries.iter().map(|x| match x.id.as_str() { "grain_farming" | "rice_farming" | "horticulture" | "cash_crops" => 1, "livestock_farming" => 2, "power_coal" | "power_gas" => 3, "power_nuclear" => 4, "power_renewable" => 5, _ => 0 }).collect();
+        let sky = d.industries.iter().map(|x| match x.id.as_str() { "grain_farming" => 6, "rice_farming" => 7, "horticulture" | "cash_crops" => 1, "livestock_farming" => 2, "power_coal" | "power_gas" => 3, "power_nuclear" => 4, "power_renewable" => 5, _ => 0 }).collect();
         let contact = d.industries.iter().map(|x| matches!(x.id.as_str(), "hospitality_ind" | "passenger_ind" | "media_ind" | "retail_ind")).collect();
         let public = d.industries.iter().enumerate().filter(|(_, i)| i.sector == "public").map(|(n, _)| n).collect();
         Stat {

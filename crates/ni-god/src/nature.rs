@@ -38,21 +38,21 @@ fn mould(w: &mut World, st: &Stat, regions: &[RegionId], p: &Push, next: bool) {
     }
 }
 fn dam(w: &mut World, regions: &[RegionId], k: f64, next: bool) { for r in regions { let x = if next { &mut w.climate.next[r.i()] } else { &mut w.climate.now[r.i()] }; x.flow *= k as f32; x.hydro *= k as f32; } }
-fn feel(w: &mut World, st: &Stat) { w.climate.effects = weather::effects(st, w, &w.climate.now, w.date.month()); }
+fn feel(w: &mut World, d: &GameData, st: &Stat) { w.climate.effects = weather::effects(st, d, w, &w.climate.now, w.date.month()); }
 
 fn shape(w: &mut World, a: &mut Cast) -> Result<(), String> {
     let st = ni_climate::stat(a.ctx.data);
     let (sky, k) = (a.s("sky").to_string(), a.n("strength"));
     let p = push(&sky, k, w.climate.warming);
     mould(w, st, &a.aim.regions, &p, false);
-    feel(w, st);
+    feel(w, a.ctx.data, st);
     a.spell(w, "weather", &sky, &[("strength", k)]);
     Ok(())
 }
 fn river(w: &mut World, a: &mut Cast) -> Result<(), String> {
     let k = 1.0 + a.n("change");
     dam(w, &a.aim.regions, k, false);
-    feel(w, ni_climate::stat(a.ctx.data));
+    feel(w, a.ctx.data, ni_climate::stat(a.ctx.data));
     a.spell(w, "river", "", &[("factor", k)]);
     Ok(())
 }
@@ -98,7 +98,7 @@ fn blow(w: &mut World, a: &mut Cast, kind: DisasterKind, hits: &[(RegionId, f64,
     let ids: Vec<u32> = open.iter().map(|o| w.climate.disasters[o.1].id).collect();
     if kind == Accident { for o in &open { let r = w.climate.disasters[o.1].sites[0].region; let (c, n) = w.region_loc[r.i()]; w.climate.disasters[o.1].source = w.country(c).econ.plants.iter().filter(|p| p.region == n).max_by(|x, y| x.workers.total_cmp(&y.workers)).map(|p| p.industry); } }
     disaster::announce(w, a.ctx.data, &ids);
-    feel(w, st);
+    feel(w, a.ctx.data, st);
 }
 fn erupt(w: &mut World, a: &mut Cast) -> Result<(), String> {
     let st = ni_climate::stat(a.ctx.data);
@@ -122,7 +122,7 @@ fn erupt(w: &mut World, a: &mut Cast) -> Result<(), String> {
     let ash = Spell { deed: a.id, kind: "weather".into(), until: Some(w.date.plus(months)), regions: near.clone(), states: vec![], values: [("strength".to_string(), (0.8 * (size - 3.0)).min(3.5))].into(), what: "ash".into() };
     let p = push("ash", ash.value("strength"), w.climate.warming);
     mould(w, st, &near, &p, false);
-    feel(w, st);
+    feel(w, a.ctx.data, st);
     a.spells.push(ash);
     let cool = veil(size);
     if cool > 0.0 { a.spells.push(Spell { deed: a.id, kind: "veil".into(), until: None, regions: vec![], states: vec![], values: [("peak".to_string(), cool), ("applied".to_string(), 0.0), ("age".to_string(), 0.0)].into(), what: String::new() }); }

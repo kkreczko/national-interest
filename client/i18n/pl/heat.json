@@ -1,0 +1,10 @@
+{
+ "ui.heat.title": "Upały",
+ "ui.heat.days": "upalne dni w roku wobec początku",
+ "ui.heat.dead": "zgony z dodatkowego upału rocznie",
+ "ui.heat.hours": "godziny pracy stracone przez upał",
+ "ui.heat.lost": "z tego przybyło od początku",
+ "ui.heat.grain": "plon zboża wobec ciepła",
+ "ui.heat.rice": "plon ryżu wobec ciepła",
+ "ui.heat.garden": "owoce i warzywa wobec ciepła"
+}

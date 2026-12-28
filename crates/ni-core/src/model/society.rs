@@ -80,9 +80,15 @@ pub struct Causes {
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Bread { pub known: bool, pub habit: f64, pub bite: f64, pub told: f64 }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Society {
     #[serde(default)]
     pub causes: Causes,
+    #[serde(default)]
+    pub bread: Bread,
     pub mood: f64, pub trust: f64, pub cohesion: f64,
     pub education: f64, pub health: f64, pub crime: f64,
     pub graduates: [f64; 4],

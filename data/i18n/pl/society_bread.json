@@ -1,0 +1,5 @@
+{
+ "event.bread.dear.title": "{country}: drożeje jedzenie",
+ "event.bread.dear.body": "Podstawowe jedzenie jest o {rise}% droższe, niż ludzie przywykli, a idzie na nie {part}% dochodu kraju. Najpierw odczuwają to biedni w miastach i oni pierwsi wychodzą na ulice.",
+ "why.unrest.bread": "drogie jedzenie"
+}

@@ -410,7 +410,7 @@ pub struct EconX {
     #[serde(default)]
     pub curb: Curb,
     pub offline: f64, pub rumour: f64, pub equity: Vec<f64>, pub stake: f64,
-    pub unfit: f64, pub sick: f64,
+    pub unfit: f64, pub sick: f64, pub sweat: [f64; 3], pub sown: Vec<f64>,
     #[serde(default)]
     pub coped: f64,
     #[serde(default)]

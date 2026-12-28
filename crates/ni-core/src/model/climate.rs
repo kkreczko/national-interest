@@ -10,8 +10,12 @@ pub struct Weather {
     pub soil: f32, pub snow: f32, pub ground: f32, pub flow: f32,
     pub dry: f32, pub flood: f32, pub heat: f32, pub cold: f32, pub fire: f32, pub storm: f32,
     pub wind: f32, pub sun: f32,
-    pub crop: f32, pub hydro: f32, pub thirst: f32,
+    pub crop: f32, pub hydro: f32, pub thirst: f32, pub baked: [f32; 3],
 }
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Heat { pub days: f64, pub hours: f64, pub lost: f64, pub dead: f64, pub told: i32 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -20,10 +24,11 @@ pub struct Effects {
     pub hydro: f32, pub cooling: f32, pub wind: f32, pub solar: f32,
     pub heating: f32, pub air_con: f32,
     pub river: f32, pub infra: f32,
+    pub grain: f32, pub rice: f32, pub garden: f32,
 }
-impl Default for Effects { fn default() -> Self { Effects { crops: 1.0, pasture: 1.0, hydro: 1.0, cooling: 1.0, wind: 1.0, solar: 1.0, heating: 1.0, air_con: 1.0, river: 1.0, infra: 1.0 } } }
+impl Default for Effects { fn default() -> Self { Effects { grain: 1.0, rice: 1.0, garden: 1.0, crops: 1.0, pasture: 1.0, hydro: 1.0, cooling: 1.0, wind: 1.0, solar: 1.0, heating: 1.0, air_con: 1.0, river: 1.0, infra: 1.0 } } }
 impl Effects {
-    pub fn items(&self) -> [(&'static str, f32); 10] { [("crops", self.crops), ("pasture", self.pasture), ("hydro", self.hydro), ("cooling", self.cooling), ("wind", self.wind), ("solar", self.solar), ("heating", self.heating), ("air_con", self.air_con), ("river", self.river), ("infra", self.infra)] }
+    pub fn items(&self) -> [(&'static str, f32); 13] { [("grain", self.grain), ("rice", self.rice), ("garden", self.garden), ("crops", self.crops), ("pasture", self.pasture), ("hydro", self.hydro), ("cooling", self.cooling), ("wind", self.wind), ("solar", self.solar), ("heating", self.heating), ("air_con", self.air_con), ("river", self.river), ("infra", self.infra)] }
 }
 
 macro_rules! kinds { ($($v:ident = $id:literal),*) => {
@@ -126,6 +131,7 @@ pub struct Climate {
     pub disasters: Vec<Disaster>,
     pub repairs: Vec<Repair>, pub evacuations: Vec<Evacuation>, pub warnings: Vec<Warning>,
     pub traces: Vec<Vec<Trace>>,
+    pub heat: Vec<Heat>,
     pub next_id: u32,
 }
 impl Climate {
