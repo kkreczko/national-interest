@@ -118,7 +118,7 @@ impl Engine {
         self.keep(d);
     }
     fn keep(&mut self, d: Decision) {
-        let (every, kept) = (self.world.settings.minds.every(&self.data, d.kind), MindRules::of(&self.data).kept);
+        let (every, kept) = (d.hold.unwrap_or_else(|| self.world.settings.minds.every(&self.data, d.kind)), MindRules::of(&self.data).kept);
         let club = (d.kind == MindKind::Club && d.by == Decider::Model).then(|| self.whip(&d)).flatten();
         self.world.minds.file(d, every, kept);
         if let Some(mut x) = club {

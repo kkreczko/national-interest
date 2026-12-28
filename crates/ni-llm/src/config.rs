@@ -20,7 +20,6 @@ pub enum Task {
     Scenario }
 impl Task {
     pub const ALL: [Task; 9] = [Task::Talk, Task::Press, Task::Law, Task::Nation, Task::Cabinet, Task::Bank, Task::Firm, Task::Club, Task::Scenario];
-    pub const REPEATING: [Task; 4] = [Task::Talk, Task::Press, Task::Law, Task::Scenario];
     pub const DECIDING: [Task; 5] = [Task::Nation, Task::Cabinet, Task::Bank, Task::Firm, Task::Club];
     pub fn kind(self) -> &'static str { match self { Task::Talk => "talk", Task::Press => "press", Task::Law => "law", Task::Nation => "state", Task::Cabinet => "cabinet", Task::Bank => "bank", Task::Firm => "firm", Task::Club => "club", Task::Scenario => "scenario" } }
 }
@@ -36,11 +35,14 @@ pub struct Provider {
     #[serde(default)] pub price_out: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub price_cached: Option<f64>,
     #[serde(default = "yes")] pub needs_key: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub at_once: Option<usize>,
 }
 fn yes() -> bool { true }
 const WRITING: f64 = 1.25;
 const RECALLED: [(&str, f64); 6] = [("fable-5-1", 0.025), ("fable-5-2", 0.025), ("opus-5-5", 0.05), ("opus-5-6", 0.05), ("sonnet-5-5", 0.05), ("sonnet-5-6", 0.05)];
+pub const AT_ONCE: usize = 8;
 impl Provider {
+    pub fn at_once(&self) -> usize { self.at_once.unwrap_or(if self.id == LOCAL_ID { 1 } else { AT_ONCE }).max(1) }
     pub fn cached(&self) -> f64 {
         let usual = || if self.kind == Kind::Claude { RECALLED.iter().find(|m| self.model.contains(m.0)).map_or(0.1, |m| m.1) } else { 1.0 };
         self.price_cached.unwrap_or_else(|| self.price_in * usual())
@@ -58,6 +60,7 @@ pub struct Tokens { pub input: u64, pub output: u64, pub read: u64, pub written:
 pub struct Config {
     pub providers: Vec<Provider>,
     pub assign: BTreeMap<Task, Vec<String>>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")] pub small: BTreeMap<Task, Vec<String>>,
     pub monthly_limit_usd: f64,
     pub local: LocalConfig,
 }
@@ -69,7 +72,7 @@ impl Default for LocalConfig { fn default() -> Self { LocalConfig { enabled: fal
 
 pub const LOCAL_ID: &str = "local";
 pub fn presets() -> Vec<Provider> {
-    let p = |id: &str, label: &str, url: &str| Provider { id: id.into(), label: label.into(), kind: Kind::OpenAi, base_url: url.into(), model: String::new(), price_in: 0.0, price_out: 0.0, price_cached: None, needs_key: true };
+    let p = |id: &str, label: &str, url: &str| Provider { id: id.into(), label: label.into(), kind: Kind::OpenAi, base_url: url.into(), model: String::new(), price_in: 0.0, price_out: 0.0, price_cached: None, needs_key: true, at_once: None };
     vec![
         Provider { kind: Kind::Claude, model: "claude-opus-5-6".into(), price_in: 4.0, price_out: 20.0, ..p("claude", "Claude (Anthropic)", "") },
         p("deepseek", "DeepSeek", "https://api.deepseek.com"),
@@ -80,7 +83,7 @@ pub fn presets() -> Vec<Provider> {
     ]
 }
 impl Default for Config {
-    fn default() -> Self { Config { providers: vec![], assign: BTreeMap::new(), monthly_limit_usd: 10.0, local: LocalConfig::default() } }
+    fn default() -> Self { Config { providers: vec![], assign: BTreeMap::new(), small: BTreeMap::new(), monthly_limit_usd: 10.0, local: LocalConfig::default() } }
 }
 
 pub fn config_dir() -> PathBuf {

@@ -4,16 +4,19 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug)]
-pub struct Ask { pub task: Task, pub country: String, pub field: String, pub date: i32, pub prefer: Option<String>, pub moves: Vec<(String, Value)>, pub request: Request }
+pub struct Ask { pub task: Task, pub country: String, pub field: String, pub date: i32, pub prefer: Option<String>, pub small: bool, pub moves: Vec<(String, Value)>, pub request: Request }
 
 pub trait Answers: Send + Sync {
     fn open(&self, task: Task) -> Result<(), LlmError>;
     fn answer(&self, ask: &Ask) -> Result<Reply, LlmError>;
     fn moves(&self, _: &Ask) -> Vec<(String, Value)> { vec![] }
+    fn hands(&self) -> Option<usize> { None }
+    fn dated(&self, _: i32) -> Option<Vec<&Line>> { None }
 }
 impl Answers for Hub {
     fn open(&self, task: Task) -> Result<(), LlmError> { self.can_pay(task) }
-    fn answer(&self, ask: &Ask) -> Result<Reply, LlmError> { self.ask(ask.task, ask.prefer.as_deref(), &ask.request) }
+    fn answer(&self, ask: &Ask) -> Result<Reply, LlmError> { self.ask_for(ask.task, ask.small, ask.prefer.as_deref(), &ask.request) }
+    fn hands(&self) -> Option<usize> { Some(Hub::hands(self)) }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -31,11 +34,14 @@ pub struct Line {
 type Key = (String, &'static str, String, i32);
 fn spot(country: &str, kind: &'static str, field: &str, date: i32) -> Key { (country.into(), kind, if kind == Task::Bank.kind() { String::new() } else { field.into() }, date) }
 #[derive(Clone, Debug, Default)]
-pub struct Script { lines: BTreeMap<Key, Line> }
+pub struct Script { lines: BTreeMap<Key, Line>, order: BTreeMap<i32, Vec<Key>> }
 impl Script {
     pub fn new(lines: Vec<Line>) -> Result<Self, String> {
         let kind = |k: &str| Task::DECIDING.iter().map(|t| t.kind()).find(|x| *x == k).ok_or(format!("unknown kind of actor {k}"));
-        Ok(Script { lines: lines.into_iter().map(|l| Ok((spot(&l.country, kind(&l.kind)?, &l.field, l.date), l))).collect::<Result<_, String>>()? })
+        let lines: Vec<(Key, Line)> = lines.into_iter().map(|l| Ok((spot(&l.country, kind(&l.kind)?, &l.field, l.date), l))).collect::<Result<_, String>>()?;
+        let mut order: BTreeMap<i32, Vec<Key>> = BTreeMap::new();
+        for (k, l) in &lines { order.entry(l.date).or_default().push(k.clone()); }
+        Ok(Script { lines: lines.into_iter().collect(), order })
     }
     pub fn len(&self) -> usize { self.lines.len() }
     pub fn is_empty(&self) -> bool { self.lines.is_empty() }
@@ -43,6 +49,7 @@ impl Script {
 }
 impl Answers for Script {
     fn open(&self, _: Task) -> Result<(), LlmError> { Ok(()) }
+    fn dated(&self, date: i32) -> Option<Vec<&Line>> { Some(self.order.get(&date).into_iter().flatten().filter_map(|k| self.lines.get(k)).collect()) }
     fn moves(&self, ask: &Ask) -> Vec<(String, Value)> { self.line(ask).into_iter().flat_map(|l| &l.choices).filter(|m| m.option.is_none() && m.params.is_object() && place(ask, m).is_none()).map(|m| (m.action.clone(), m.params.clone())).collect() }
     fn answer(&self, ask: &Ask) -> Result<Reply, LlmError> {
         let l = self.line(ask).ok_or(LlmError::Recorded("silent".into(), "no recorded answer".into()))?;

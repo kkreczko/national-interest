@@ -207,7 +207,7 @@ fn turn(s: &Arc<Shared>) {
 fn a_spent_budget_stops_the_questions_and_is_told_once() {
     let (s, dir) = server("budget");
     std::thread::spawn({ let s = s.clone(); move || s.clock() });
-    let p = Provider { id: "x".into(), label: "x".into(), kind: Kind::OpenAi, base_url: "http://127.0.0.1:9/v1".into(), model: "m".into(), price_in: 1.0, price_out: 1.0, needs_key: false, price_cached: None };
+    let p = Provider { id: "x".into(), label: "x".into(), kind: Kind::OpenAi, base_url: "http://127.0.0.1:9/v1".into(), model: "m".into(), price_in: 1.0, price_out: 1.0, needs_key: false, price_cached: None, at_once: None };
     s.hub.set_config(Config { providers: vec![p], monthly_limit_usd: 0.0, ..Default::default() }).unwrap();
     s.new_game(&json!({"mode": "play", "country": "POL", "seed": 9, "name": "budget", "turn_months": 1})).unwrap();
     let set = |v: Value| ni_server::views::handle(&s, 0, "minds.set", &json!({"settings": v}));
@@ -740,4 +740,107 @@ fn a_lost_vote_is_led_back_to_the_club_that_turned() {
     let led: Vec<&Event> = w.events.iter().filter(|e| e.key.starts_with("politics.law_rejected")).filter(|e| w.minds.behind_event(e).is_some()).collect();
     assert!(!led.is_empty());
     for e in led { let d = &w.minds.record[w.minds.record.binary_search_by_key(&w.minds.behind_event(e).unwrap(), |d| d.id).unwrap()]; assert!(d.kind == MindKind::Club && d.differs() && e.countries.contains(&d.country)); }
+}
+
+fn slow(hold: Arc<std::sync::atomic::AtomicBool>) -> String {
+    use std::{io::{BufRead, BufReader, Read, Write}, sync::atomic::Ordering};
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    std::thread::spawn(move || for c in l.incoming() {
+        let (mut c, hold) = (c.unwrap(), hold.clone());
+        std::thread::spawn(move || {
+            let mut r = BufReader::new(c.try_clone().unwrap());
+            let mut len = 0;
+            loop { let mut line = String::new(); if r.read_line(&mut line).unwrap_or(0) == 0 { return; } if let Some(v) = line.to_lowercase().strip_prefix("content-length:") { len = v.trim().parse().unwrap(); } if line.trim().is_empty() { break; } }
+            let mut b = vec![0; len];
+            r.read_exact(&mut b).unwrap();
+            let v: Value = serde_json::from_slice(&b).unwrap();
+            let text = v["messages"].as_array().unwrap().iter().map(|m| m["content"].as_str().unwrap()).collect::<String>();
+            let moves: Vec<Value> = serde_json::from_str(text.split("<moves>\n").nth(1).unwrap().split("\n</moves>").next().unwrap()).unwrap();
+            while hold.load(Ordering::SeqCst) { std::thread::sleep(Duration::from_millis(10)); }
+            let i = moves.iter().rposition(|m| m.get("rate_percent").is_some()).unwrap_or(0);
+            let said = json!({"aside": [], "strategy": "a line", "choices": [{"option": i, "reason": "because it was scripted"}]});
+            let out = json!({"choices": [{"finish_reason": "stop", "message": {"content": said.to_string()}}], "usage": {"prompt_tokens": 1, "completion_tokens": 1}}).to_string();
+            let _ = write!(c, "HTTP/1.1 200 X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{out}", out.len());
+        });
+    });
+    url
+}
+
+#[test]
+fn a_late_answer_is_carried_out_a_month_later_and_can_be_played_again() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let hold = Arc::new(AtomicBool::new(true));
+    let (s, dir) = server("late");
+    std::thread::spawn({ let s = s.clone(); move || s.clock() });
+    let p = Provider { id: "x".into(), label: "x".into(), kind: Kind::OpenAi, base_url: slow(hold.clone()), model: "m".into(), price_in: 0.0, price_out: 0.0, needs_key: false, price_cached: None, at_once: Some(64) };
+    s.hub.set_config(Config { providers: vec![p], ..Default::default() }).unwrap();
+    s.new_game(&json!({"mode": "play", "country": "POL", "seed": 7, "lang": "en", "name": "late", "turn_months": 1})).unwrap();
+    let settings = MindSettings { every: [(MindKind::Bank, 6)].into(), ..on(Reach::All, &[MindKind::Bank]) };
+    s.with_idle(|g| { g.engine = world(Some("POL"), &[]); minds::adopt(&mut g.engine, &settings) }).unwrap();
+    s.plans.clear();
+    let look = |f: &dyn Fn(&Engine)| s.with(|g| { f(&g.engine); Ok(()) }).unwrap();
+    let answered = || { let t = Instant::now(); while s.waiting() > 0 { assert!(t.elapsed() < Duration::from_secs(60)); std::thread::sleep(Duration::from_millis(20)); } };
+    let first = s.with(|g| Ok((g.engine.world.date, minds::due(&g.engine, &[]).into_iter().map(|x| x.country).collect::<BTreeSet<_>>()))).unwrap();
+    assert!(first.1.len() > 3);
+    turn(&s);
+    look(&|e| assert!(e.world.minds.record.is_empty()));
+    assert!(s.waiting() > 0);
+    hold.store(false, Ordering::SeqCst);
+    answered();
+    turn(&s);
+    look(&|e| {
+        let now: BTreeSet<CountryId> = e.world.minds.record.iter().filter(|d| d.by == Decider::Model && d.date == first.0.plus(1)).map(|d| d.country).collect();
+        assert!(first.1.is_subset(&now) && now.len() > first.1.len() && now.len() == e.world.minds.record.len());
+        for d in &e.world.minds.record { let named = d.chosen[0].params["rate"].as_f64().unwrap(); assert!(d.chosen[0].refused.is_some() || (e.world.minds.rate(d.country, e.world.date).unwrap() - named).abs() < 1e-9); }
+    });
+    answered();
+    hold.store(true, Ordering::SeqCst);
+    for _ in 0..8 { turn(&s); }
+    let e = s.with(|g| Ok((g.engine.world.minds.record.clone(), Tape::of(&g.engine), g.engine.fingerprint(), g.engine.world.date))).unwrap();
+    let silent: Vec<&Decision> = e.0.iter().filter(|d| d.by == Decider::Silent).collect();
+    println!("{} first month, {} decisions, {} given up", first.1.len(), e.0.len(), silent.len());
+    assert!(!silent.is_empty() && e.0.iter().all(|d| matches!(d.by, Decider::Silent | Decider::Model)));
+    let mut again = world(Some("POL"), &[]);
+    minds::adopt(&mut again, &settings).unwrap();
+    let n = e.3.months_since(again.world.date) as usize;
+    months(&mut again, &e.1.script().unwrap(), n);
+    assert_eq!(again.world.minds.record, e.0);
+    assert_eq!(again.fingerprint(), e.2);
+    hold.store(false, Ordering::SeqCst);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn the_pace_can_follow_importance() {
+    let mut e = world(Some("POL"), &[]);
+    let kinds = [MindKind::State, MindKind::Bank, MindKind::Firm, MindKind::Cabinet];
+    let base = MindSettings { every: Default::default(), ..on(Reach::All, &kinds) };
+    let start = e.world.date;
+    let mut asked = |pace: Pace| {
+        e.world.settings.minds = MindSettings { pace, ..base.clone() };
+        let mut n = std::collections::BTreeMap::<(MindKind, CountryId), usize>::new();
+        for k in 0..36 { e.world.date = start.plus(k); for s in minds::due(&e, &[]) { *n.entry((s.kind, s.country)).or_default() += 1; } }
+        e.world.date = start;
+        n
+    };
+    let (even, weighted, near) = (asked(Pace::Even), asked(Pace::Weighted), asked(Pace::Near));
+    let sum = |n: &std::collections::BTreeMap<(MindKind, CountryId), usize>, k: MindKind| n.iter().filter(|x| x.0.0 == k).map(|x| x.1).sum::<usize>() as f64 / 36.0;
+    for k in kinds { println!("{k:?} a month: even {:.1}, weighted {:.1}, near {:.1}", sum(&even, k), sum(&weighted, k), sum(&near, k)); }
+    let at = |n: &std::collections::BTreeMap<(MindKind, CountryId), usize>, k: &str| n.get(&(MindKind::State, find(k))).copied().unwrap_or(0);
+    assert_eq!((at(&even, "USA"), at(&weighted, "USA"), at(&near, "USA")), (12, 36, 36));
+    assert_eq!((at(&weighted, "LTU"), at(&weighted, "FJI"), at(&near, "FJI")), (36, 4, 0));
+    assert_eq!(sum(&even, MindKind::Cabinet), sum(&weighted, MindKind::Cabinet));
+    assert!(sum(&weighted, MindKind::State) < sum(&even, MindKind::State));
+    let f = Fake::new(|_| Ok(pick(0)));
+    e.world.settings.minds = MindSettings { pace: Pace::Weighted, ..base };
+    minds::month(&mut e, &f, &[]);
+    let (now, us, fj) = (e.world.date, find("USA"), find("FJI"));
+    assert!(e.world.minds.record.iter().filter(|d| d.kind == MindKind::State && d.country == us).all(|d| d.hold == Some(1)) && !e.world.minds.holds(us, now.plus(1)));
+    assert!(e.world.minds.record.iter().filter(|d| d.kind == MindKind::State && d.country == fj).all(|d| d.hold == Some(9)));
+    let sizes: BTreeSet<(String, bool)> = f.asked.lock().unwrap().iter().map(|a| (a.country.clone(), a.small)).collect();
+    assert!(sizes.contains(&("USA".into(), false)) && sizes.iter().any(|x| x.1) && !sizes.contains(&("USA".into(), true)));
+    let systems: BTreeSet<String> = f.asked.lock().unwrap().iter().map(|a| a.request.system.clone()).collect();
+    println!("{} questions, {} fixed parts", f.asked.lock().unwrap().len(), systems.len());
+    assert!(systems.len() <= 5);
 }

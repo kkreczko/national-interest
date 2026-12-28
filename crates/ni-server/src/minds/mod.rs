@@ -10,7 +10,7 @@ pub mod view;
 pub use ahead::Plans;
 
 use ni_core::prelude::*;
-use ni_llm::{Answers, Ask, Line, LlmError, Move, Reply, Script, Task};
+use ni_llm::{Answers, Ask, Line, LlmError, Move, Reply, Request, Script, Task};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -23,21 +23,28 @@ pub fn task(k: MindKind) -> Task { match k { MindKind::State => Task::Nation, Mi
 
 const GOVERNOR: &str = "bank";
 
-struct Range<'a> { played: Vec<CountryId>, near: Vec<bool>, s: &'a MindSettings }
+pub struct Range<'a> { played: Vec<CountryId>, near: Vec<bool>, great: f64, s: &'a MindSettings }
 impl<'a> Range<'a> {
-    fn new(w: &World, s: &'a MindSettings) -> Self {
+    pub fn new(e: &Engine, s: &'a MindSettings) -> Self {
+        let w = &e.world;
         let played: Vec<CountryId> = w.countries.iter().filter(|c| c.alive() && c.played()).map(|c| c.id).collect();
         let mut near = vec![false; w.countries.len()];
-        if s.reach == Reach::Neighbours { let all = ni_nations::power::neighbors(w); for p in &played { for x in &all[p.i()] { near[x.i()] = true; } } }
-        Range { played, near, s }
+        { let all = ni_nations::power::neighbors(w); for p in &played { for x in &all[p.i()] { near[x.i()] = true; } } }
+        let output: f64 = w.countries.iter().filter(|c| c.alive()).map(share).sum();
+        Range { played, near, great: output * MindRules::of(&e.data).pace.great, s }
     }
     fn covers(&self, c: &Country) -> bool { !self.played.contains(&c.id) && match self.s.reach { Reach::None => false, Reach::Named => self.s.states.contains(&c.iso3), Reach::Powers => c.full(), Reach::Neighbours => self.near[c.id.i()], Reach::All => true } }
+    pub fn rank(&self, c: &Country) -> Rank {
+        if self.played.contains(&c.id) || self.near[c.id.i()] || share(c) >= self.great { Rank::First } else if c.full() || matches!(c.controller, Controller::Llm { .. }) || self.s.reach == Reach::Named && self.s.states.contains(&c.iso3) { Rank::Middle } else { Rank::Last }
+    }
 }
+fn share(c: &Country) -> f64 { c.econ.m.gdp / c.econ.m.fx.max(1e-12) }
+pub fn months(e: &Engine, seat: &Seat) -> i32 { let s = &e.world.settings.minds; let usual = s.every(&e.data, seat.kind); if s.pace.is_even() { usual } else { s.stride(&e.data, seat.kind, Range::new(e, s).rank(e.world.country(seat.country))).unwrap_or(usual) } }
 
 pub fn seats(e: &Engine, s: &MindSettings, extra: &[CountryId]) -> Vec<Seat> { seats_on(e, s, extra, e.world.date) }
 fn seats_on(e: &Engine, s: &MindSettings, extra: &[CountryId], date: Date) -> Vec<Seat> {
     let w = &e.world;
-    let range = Range::new(w, s);
+    let range = Range::new(e, s);
     let mut out = vec![];
     for c in w.countries.iter().filter(|c| c.alive()) {
         let profile = match &c.controller { Controller::Llm { profile } => Some(profile.clone()), Controller::Algorithm if extra.contains(&c.id) => Some(String::new()), _ => None };
@@ -52,20 +59,33 @@ fn seats_on(e: &Engine, s: &MindSettings, extra: &[CountryId], date: Date) -> Ve
     out
 }
 
-pub fn parliaments(e: &Engine, s: &MindSettings) -> usize { let range = Range::new(&e.world, s); club::parliaments(e, |c| range.covers(c) || range.played.contains(&c.id)) }
+pub fn parliaments(e: &Engine, s: &MindSettings, rank: Rank) -> usize { let range = Range::new(e, s); club::parliaments(e, |c| range.rank(c) == rank && (range.covers(c) || range.played.contains(&c.id))) }
 
 pub fn due(e: &Engine, extra: &[CountryId]) -> Vec<Seat> { due_on(e, extra, e.world.date) }
 pub fn due_on(e: &Engine, extra: &[CountryId], date: Date) -> Vec<Seat> {
     let (w, s) = (&e.world, &e.world.settings.minds);
     if !s.on && extra.is_empty() && w.countries.iter().all(|c| !matches!(c.controller, Controller::Llm { .. })) { return vec![]; }
     let shift = |x: &Seat| if let Some(f) = firm::of(x) { f.idx() as i32 } else { FIELDS.iter().position(|f| f.0 == x.field).unwrap_or(0) as i32 };
-    seats_on(e, s, extra, date).into_iter().filter(|x| (date.0 + i32::from(x.country.0) + shift(x)) % s.every(&e.data, x.kind) == 0).collect()
+    let range = Range::new(e, s);
+    seats_on(e, s, extra, date).into_iter().filter(|x| s.stride(&e.data, x.kind, range.rank(w.country(x.country))).is_some_and(|n| (date.0 + i32::from(x.country.0) + shift(x)) % n == 0)).collect()
 }
 
 pub fn question(e: &Engine, seat: &Seat) -> Option<Question> {
     let (actor, options, request) = match seat.kind { MindKind::State => state::question(e, seat), MindKind::Cabinet => cabinet::question(e, seat), MindKind::Bank => bank::question(e, seat), MindKind::Firm => firm::question(e, seat), MindKind::Club => club::question(e, seat) }?;
-    let ask = Ask { task: task(seat.kind), country: e.world.country(seat.country).iso3.clone(), field: seat.field.clone(), date: e.world.date.0, prefer: seat.profile.clone().filter(|p| !p.is_empty()), moves: options.iter().map(|o| (o.action.clone(), o.params.clone())).collect(), request };
+    let ask = Ask { task: task(seat.kind), country: e.world.country(seat.country).iso3.clone(), field: seat.field.clone(), date: e.world.date.0, prefer: seat.profile.clone().filter(|p| !p.is_empty()), small: Range::new(e, &e.world.settings.minds).rank(e.world.country(seat.country)) == Rank::Last, moves: options.iter().map(|o| (o.action.clone(), o.params.clone())).collect(), request };
     Some(Question { seat: seat.clone(), actor, options, ask })
+}
+
+pub fn recorded(e: &Engine, lines: &[&Line]) -> Vec<Question> {
+    let seats = due(e, &[]);
+    let same = |s: &Seat, l: &Line| s.kind.id() == l.kind && e.world.country(s.country).iso3 == l.country && (s.kind == MindKind::Bank || s.field == l.field);
+    lines.iter().filter_map(|l| {
+        let seat = match seats.iter().find(|s| same(s, l)) { Some(s) => s.clone(), None => Seat { country: e.data.find_country(&l.country)?, kind: MindKind::ALL.into_iter().find(|k| k.id() == l.kind)?, field: l.field.clone(), profile: None } };
+        question(e, &seat).or_else(|| {
+            let ask = Ask { task: task(seat.kind), country: l.country.clone(), field: l.field.clone(), date: e.world.date.0, prefer: None, small: false, moves: vec![], request: Request { system: String::new(), turns: vec![], schema: None, max_tokens: 0, hard: false } };
+            Some(Question { actor: holder(e, &seat), seat, options: vec![], ask })
+        })
+    }).collect()
 }
 
 pub fn recall(q: &mut Question, a: &dyn Answers) {
@@ -173,7 +193,7 @@ pub fn settle(e: &mut Engine, q: &Question, got: &Result<Reply, LlmError>) -> De
     let choice = |o: &Candidate, reason: String, refused: Option<String>| Choice { action: o.action.clone(), params: o.params.clone(), key: o.key.clone(), args: o.args.clone(), reason, refused };
     let usual: Vec<Choice> = match q.seat.kind { MindKind::State => state::rules(e, q.seat.country), MindKind::Cabinet => cabinet::rules(e, &q.seat), MindKind::Bank => bank::rules(e, &q.seat), MindKind::Firm => firm::rules(e, &q.seat), MindKind::Club => club::rules(e, &q.seat) }.iter().map(|o| choice(o, String::new(), None)).collect();
     let actor = holder(e, &q.seat);
-    let mut d = Decision { id: 0, date: e.world.date, country: q.seat.country, actor, kind: q.seat.kind, field: q.seat.field.clone(), by: Decider::Model, note: String::new(), provider: String::new(), line: String::new(), chosen: usual.clone(), rules: usual };
+    let mut d = Decision { id: 0, date: e.world.date, country: q.seat.country, actor, kind: q.seat.kind, field: q.seat.field.clone(), by: Decider::Model, note: String::new(), provider: String::new(), line: String::new(), chosen: usual.clone(), rules: usual, hold: Some(months(e, &q.seat)).filter(|n| *n != e.world.settings.minds.every(&e.data, q.seat.kind)) };
     let picked = match got { Ok(r) => read(q, r, rules).map(|v| (v, r)).map_err(|x| (Decider::Invalid, x)), Err(x) => Err(failure(x)) };
     match picked {
         _ if actor != q.actor => (d.by, d.note) = (Decider::Silent, "the post changed hands".into()),
@@ -193,7 +213,8 @@ pub fn settle(e: &mut Engine, q: &Question, got: &Result<Reply, LlmError>) -> De
 }
 
 pub fn month(e: &mut Engine, a: &dyn Answers, extra: &[CountryId]) {
-    let all: Vec<(Question, Result<Reply, LlmError>)> = due(e, extra).iter().filter_map(|s| question(e, s)).map(|mut q| { recall(&mut q, a); let got = a.open(q.ask.task).and_then(|()| a.answer(&q.ask)); (q, got) }).collect();
+    let asked: Vec<Question> = match a.dated(e.world.date.0) { Some(lines) => recorded(e, &lines), None => due(e, extra).iter().filter_map(|s| question(e, s)).collect() };
+    let all: Vec<(Question, Result<Reply, LlmError>)> = asked.into_iter().map(|mut q| { recall(&mut q, a); let got = a.open(q.ask.task).and_then(|()| a.answer(&q.ask)); (q, got) }).collect();
     for (q, got) in &all { settle(e, q, got); }
 }
 
