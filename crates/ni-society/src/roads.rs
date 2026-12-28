@@ -35,7 +35,7 @@ fn factors(c: &Country, d: &GameData, p: &P, r: &RoadRules) -> [f64; 7] {
     let kept = obeyed(c, p, r);
     let drunk = drunk(c, r);
     [
-        (up(bought(c, d, "motor_fuels"), x.at("fuel"), 0.05, 8.0) * (r.thrift * x.years).exp()).powf(r.traffic),
+        up(bought(c, d, "motor_fuels"), x.fuel, 0.05, 8.0).powf(r.traffic) * (up(x.fuel, x.at("fuel"), 0.05, 8.0) * (r.thrift * x.years).exp()).powf(r.traffic_long),
         (1.0 - r.slower * p.get(c, "speed_limits") * kept).powf(r.speed_power),
         1.0 + r.drink * drunk * (1.0 - sober(c, p, r)),
         1.0 - r.safety * p.get(c, "vehicle_standards") * kept,
@@ -52,18 +52,23 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> 
     if !c.society.roads.ready {
         let base = recorded(d, &c.iso3, now.year());
         let deaths = c.society.ills.body.dead[7] / people * 1e5;
-        let start = BTreeMap::from([("fuel".to_string(), bought(c, d, "motor_fuels")), ("cars".to_string(), bought(c, d, "cars")), ("income".to_string(), c.econ.m.gdp_real / people), ("transport".to_string(), c.regions.iter().map(|z| z.econ.transport * z.pop.total()).sum::<f64>() / people)]);
-        c.society.roads = Roads { ready: true, base, share: (base / deaths.max(1e-6)).clamp(r.share[0], r.share[1]), fleet: 1.0, ratio: 1.0, rate: base, start, ..Default::default() };
+        let start = BTreeMap::from([("fuel".to_string(), bought(c, d, "motor_fuels")), ("income".to_string(), c.econ.m.gdp_real / people), ("transport".to_string(), c.regions.iter().map(|z| z.econ.transport * z.pop.total()).sum::<f64>() / people)]);
+        c.society.roads = Roads { ready: true, base, share: (base / deaths.max(1e-6)).clamp(r.share[0], r.share[1]), fleet: 1.0, bought: bought(c, d, "cars"), fuel: bought(c, d, "motor_fuels"), ratio: 1.0, rate: base, start, ..Default::default() };
         let first = factors(c, d, p, r);
         let held = sober(c, p, r);
         c.society.roads.start.insert("sober".into(), held);
         for (k, v) in ROAD_RISKS.iter().zip(first) { c.society.roads.start.insert(format!("risk_{k}"), v); }
     }
     let standards = p.get(c, "vehicle_standards");
-    let new = up(bought(c, d, "cars"), c.society.roads.at("cars"), 0.05, 4.0);
+    let (cars, fuel) = (bought(c, d, "cars"), bought(c, d, "motor_fuels"));
+    let rich = (c.econ.m.gdp_real / people * 1000.0 / r.renewal_income).max(1e-3).ln();
     let x = &mut c.society.roads;
+    let new = up(cars, x.bought, 0.05, 4.0);
+    x.bought += (cars - x.bought) / r.renewal_usual;
+    x.fuel += (fuel - x.fuel) / r.renewal_usual;
     x.years += 1.0 / 12.0;
-    x.fleet *= (-r.renewal / 12.0 * new.powf(r.renewal_cars) * (r.renewal_rules[0] + r.renewal_rules[1] * standards)).exp();
+    let pace = (r.renewal[0] + r.renewal[1] * rich).clamp(r.renewal_bound[0], r.renewal_bound[1]);
+    x.fleet *= (-pace / 12.0 * new.powf(r.renewal_cars) * (r.renewal_rules[0] + r.renewal_rules[1] * standards)).exp();
     let all = factors(c, d, p, r);
     let left = hours(c, d, p);
     let drinking = up(1.0 + r.drink * drunk(c, r) * (1.0 - c.society.roads.at("sober")), c.society.roads.at("risk_drink"), 0.02, 50.0);

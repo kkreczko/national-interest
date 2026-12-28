@@ -1,6 +1,7 @@
 {
 "usual": 17.0,
 "traffic": 0.8,
+"traffic_long": 0.3333,
 "thrift": 0.01,
 "obeyed": [0.25, 0.75],
 "checks": 1.5,
@@ -12,7 +13,10 @@
 "litres": 6.0,
 "sober": 0.9,
 "safety": 0.45,
-"renewal": 0.025,
+"renewal": [0.0316, 0.0118],
+"renewal_income": 12000.0,
+"renewal_bound": [0.0, 0.07],
+"renewal_usual": 60.0,
 "renewal_cars": 0.5,
 "renewal_rules": [0.5, 1.0],
 "roads": 0.5,
@@ -27,9 +31,15 @@
 "crash_hurt": 2.0,
 "news": [18.0, 0.6],
 "sources": {
+"second_hand": {
+"traffic_long": "R. J. Smeed, Some statistical aspects of road safety research, 1949: deaths a head rise with the cube root of vehicles a head, over years; quoted from memory of the literature, not checked against the paper"
+},
+"fitted": {
+"renewal": "yearly fall of the risk by safer cars, belts and habits at an income of 12,000 dollars a head, and its rise with the logarithm of income: least squares on road deaths of the World Bank 2000 to 2019 after the other changes of the model, by tools/fit_roads.py"
+},
 "estimate": {
 "usual": "road deaths per 100,000 where the table has no state",
-"traffic": "exponent of deaths on kilometres driven",
+"traffic": "exponent of deaths on kilometres driven against their usual number of the last years",
 "thrift": "yearly gain in kilometres from a litre of fuel",
 "obeyed": "share of drivers who keep the rules without checks, and what checks can add",
 "checks": "how fast the chance of being stopped grows with checks",
@@ -41,8 +51,10 @@
 "litres": "litres of alcohol a head taken as usual",
 "sober": "share of drunk driving the strictest rules stop when kept",
 "safety": "share of deaths that belts, helmets and inspections prevent when kept by all",
-"renewal": "yearly fall of risk as cars are replaced",
-"renewal_cars": "exponent of the replacement on cars bought",
+"renewal_income": "income a head at which the first number of renewal holds",
+"renewal_bound": "bounds of the yearly fall",
+"renewal_usual": "months over which the usual number of new cars and the usual use of fuel are taken",
+"renewal_cars": "exponent of the pace on cars bought against their usual number",
 "renewal_rules": "replacement of risk without standards, added by standards",
 "roads": "exponent of risk on the quality of roads",
 "ruin": "added risk where war or disaster ruined the roads",
