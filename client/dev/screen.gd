@@ -58,7 +58,10 @@ func _fault(line: String) -> void:
 		_faults[line] = true
 		_say(line, false)
 
-func _tour(hud: Hud, names: Array) -> void:
+func _held(hud: Control, name: String) -> Control:
+	return hud._find(name) if hud is Hud else hud._page
+
+func _tour(hud: Control, names: Array) -> void:
 	Screen.keep("width", "wide")
 	Screen.keep("panels", 1)
 	for l: String in ["en", "pl"]:
@@ -70,7 +73,7 @@ func _tour(hud: Hud, names: Array) -> void:
 			probe.free()
 			for t: String in (tabs if not tabs.is_empty() else [""]):
 				hud.open(name, {"tab": t, "country": Game.me(), "region": 40})
-				var body: Control = hud._find(name).panel.body
+				var body: Control = _held(hud, name).panel.body
 				await _settled(body)
 				for s: Vector2i in LOOKED:
 					await _shape(s)
@@ -79,7 +82,7 @@ func _tour(hud: Hud, names: Array) -> void:
 					var where := "%s/%s in %s at %s" % [name, t, l, s]
 					if need > has + 1.0:
 						_fault("%s: the contents need %d pixels and have %d" % [where, need, has])
-					_check(where, hud._find(name))
+					_check(where, _held(hud, name))
 				_views += 1
 		Game.open_panel.emit("settings", {"tab": ""})
 		var page: PanelBase = get_tree().root.find_children("*", "PanelBase", true, false).filter(func(x: Node) -> bool: return x.get_script().resource_path.ends_with("settings.gd"))[0]
@@ -159,6 +162,41 @@ func _messages(hud: Hud) -> void:
 			Kit.clear(box)
 			_ui().close_modal()
 
+func _shell(hud: Shell) -> void:
+	for size: int in Screen.scales.size():
+		Screen.keep("scale", Screen.scales[size])
+		for s: Vector2i in SHAPES:
+			await _shape(s)
+			var where := "%s at size %d" % [s, size]
+			while hud.is_open():
+				hud.close()
+			await _frames(6)
+			_say("%s: without a page the map is free up to the desk" % where, Game.covered == 0.0 and not hud.inbox.slim, Game.covered)
+			for name: String in ["cabinet", "budget", "society", "foreign", "military", "interest"]:
+				hud.open(name)
+				await _frames(6)
+				var page: Rect2 = hud._page.get_global_rect()
+				var parts := [hud._rail, hud._contents, hud._page, hud._desk].map(func(c: Control) -> Rect2: return c.get_global_rect().grow(-1.0))
+				if hud._told.visible:
+					parts.append(hud._told.get_global_rect().grow(-3.0))
+				var clash := []
+				for i in parts.size():
+					for j in range(i + 1, parts.size()):
+						if parts[i].intersects(parts[j]):
+							clash.append([i, j, parts[i], parts[j]])
+				_say("%s: nothing covers anything beside %s" % [where, name], clash.is_empty() and Screen.zone().grow(1.0).encloses(page), clash if not clash.is_empty() else page)
+			_say("%s: explanation has a column where there is room" % where, hud._told.visible == (Screen.zone().size.x >= Shell.DOCKED) and hud._told.visible == Cards.dock.has_area(), Screen.zone())
+			hud.toggle("force")
+			hud.close()
+	Screen.keep("scale", Screen.scales[Look.form.usual])
+	var names := []
+	for d: Dictionary in Book.DOMAINS:
+		for a: Dictionary in d.areas:
+			if a.of != "press" and a.of not in names:
+				names.append(a.of)
+	await _tour(hud, names + ["country", "region", "minds"])
+	_say("views looked at: %d" % _views, _views > 150)
+
 func _run() -> void:
 	Screen.width = "wide"
 	Screen.panels = 0
@@ -174,6 +212,12 @@ func _run() -> void:
 	await _fields()
 	await Game.new_game({"mode": "play", "country": "POL", "lang": "en", "turn_months": 1, "seed": 7, "name": "Screen"})
 	await _frames(10)
+	if Look.look == "d":
+		await _shell(get_tree().root.find_children("*", "Shell", true, false)[0])
+		print("wrong: ", _wrong)
+		get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+		Watch.finish(get_tree(), _wrong)
+		return
 	var hud: Hud = get_tree().root.find_children("*", "Hud", true, false)[0]
 	for want: Array in [[Vector2i(1600, 900), 1], [Vector2i(3440, 1440), 2], [Vector2i(5120, 1440), 2]]:
 		await _shape(want[0])
