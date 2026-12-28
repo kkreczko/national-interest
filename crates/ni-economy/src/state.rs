@@ -529,7 +529,7 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     x.tfp_index *= 1.0 + x.tfp_trend / 12.0;
     let hours = (p(st.p.working_week) / x.hours0.max(1.0)).powf(0.5);
     let k = 1.0 + x.tfp_trend / 12.0;
-    let step = x.tfp_index * hours;
+    let step = x.tfp_index * hours * c.society.folk.taught_output(d);
     for q in &mut c.econ.plants { q.tfp *= k; let to = step * skill[q.industry.i()]; q.tfp += (to - q.tfp) * 0.02; }
     for i in 0..st.ni {
         if x.outlook.is_empty() { break; }

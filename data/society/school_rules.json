@@ -1,0 +1,40 @@
+{
+"contact": 0.11,
+"usual_share": 0.187,
+"remote": 0.15,
+"term": 10.0,
+"caught_up": 0.05,
+"recorded": 0.52,
+"wage": 0.09,
+"carers": 0.16,
+"carers_ratio": 0.196,
+"stay": 0.5,
+"carers_health": 0.3,
+"tired": 0.02,
+"mood": [0.02, 0.05],
+"own_way": 0.6,
+"own_load": [1.0, 0.9],
+"sources": {
+"read": {
+"wage": "The average private return to a year of schooling, 9% a year, 1120 estimates in 139 countries: Psacharopoulos and Patrinos 2018, World Bank Policy Research Working Paper 8402, https://openknowledge.worldbank.org/handle/10986/30154",
+"carers": "Share of the workforce that is the main caregiver of dependent children, 16% in the United Kingdom: Sadique, Adams and Edmunds 2008, BMC Public Health 8:135, doi 10.1186/1471-2458-8-135 (CC BY)",
+"carers_health": "The same share in health and social care, 30%: Sadique, Adams and Edmunds 2008"
+},
+"fitted": {
+"contact": "Share of infections prevented by closed schools where children are as many as in France, set so that a flu pandemic without other measures loses 13 to 17% of its cases to a prolonged closure: Cauchemez and others 2008, Nature 452:750, doi 10.1038/nature06732 (abstract read)",
+"recorded": "share of the recorded closures of 2020 and 2021 (strictest region of a state) that counts as lost lessons, set so that the 15 states of the meta-analysis of Betthaeuser and others lose 0.14 standard deviations, 0.35 of a school year at the rate of Engzell and others (0.08 for a fifth of a year)"
+},
+"estimate": {
+"usual_share": "share of people aged 5 to 19 in France, to which the effect on contacts is scaled",
+"remote": "share of lessons kept by teaching at a distance where everybody is online; a study of 350,000 Dutch pupils found little or no progress at home (Engzell, Frey and Verhagen 2021, PNAS, doi 10.1073/pnas.2022376118, CC BY)",
+"term": "months of teaching in a school year",
+"caught_up": "share of the lost lessons made up in a year at school; the loss is reported to persist (Betthaeuser and others 2023, Nature Human Behaviour, doi 10.1038/s41562-022-01506-4)",
+"carers_ratio": "children of 5 to 14 for one adult of 20 to 64 in the United Kingdom, to which the share of carers is scaled",
+"stay": "share of the carers who really stay away from work when schools are shut for long",
+"tired": "monthly growth of the fatigue with restrictions when all schools are shut",
+"mood": "fall of the mood when all schools are shut, and its growth with a school year lost",
+"own_way": "level of decentralisation from which regions close schools on their own",
+"own_load": "patients per bed at which a region closes its schools on its own, and at which it opens them again"
+}
+}
+}

@@ -73,7 +73,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
     let felt: [f64; 10] = std::array::from_fn(|k| crate::body::felt(c, k) + crate::hospital::felt(c, ctx.data, k));
     let angry: [f64; 10] = std::array::from_fn(|k| crate::body::anger(c, k));
     let strain = c.society.refuge.strain;
-    let local: Vec<[f64; 4]> = c.regions.iter().map(|r| { let f = faith::mood(c, r); [f[0], f[1], f[2], plague::mood(c)] }).collect();
+    let local: Vec<[f64; 4]> = c.regions.iter().map(|r| { let f = faith::mood(c, r); [f[0], f[1], f[2], plague::mood(c) + crate::schools::mood(c, school_rules(ctx.data))] }).collect();
     for (r, local) in c.regions.iter_mut().zip(local) {
         let (damage, loss) = (r.damage, crate::homefront::loss(r, home));
         let slums = crate::towns::mood(r, ni_core::model::towns::town_rules(ctx.data));

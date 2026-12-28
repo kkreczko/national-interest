@@ -98,7 +98,7 @@
  "concept.epidemic_rule": "środek przeciw epidemii",
  "concept.epidemic_rule.about": "Jak ostro stosuje się ten środek, od zera do najostrzejszej możliwej postaci. Skutek zależy też od [[compliance|przestrzegania zasad]].",
  "concept.epidemic_rule.borders.about": "Zamknięcie granic dla podróżnych. Opóźnia nadejście choroby, a szkodzi handlowi i turystyce.",
- "concept.epidemic_rule.lockdown.about": "Zamknięcie sklepów, szkół i zakładów pracy. Najmocniej hamuje zakażenia, a kosztuje najwięcej pieniędzy i [[restriction_fatigue|cierpliwości]].",
+ "concept.epidemic_rule.lockdown.about": "Zamknięcie sklepów, lokali i zakładów pracy. Najmocniej hamuje zakażenia, a kosztuje najwięcej pieniędzy i [[restriction_fatigue|cierpliwości]].",
  "concept.epidemic_rule.testing.about": "Wyszukiwanie zakażonych i osób, z którymi się spotkali. Działa najlepiej, dopóki przypadków jest mało.",
  "concept.epidemic_rule.masks.about": "Maseczki w sklepach, komunikacji i pracy. Tanie i mało uciążliwe.",
  "concept.epidemic_rule.mandate.about": "Szczepienie wymagane do pracy albo podróży. Szczepi się więcej osób, a [[vaccine_doubt|nieufność]] rośnie.",

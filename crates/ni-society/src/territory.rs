@@ -46,6 +46,7 @@ fn blend(b: &mut Society, a: &Society, k: f64) {
     for (x, y) in b.ills.body.mix.iter_mut().zip(&a.ills.body.mix) { for (p, q) in x.iter_mut().zip(y) { mix(p, *q); } }
     let (f, g) = (&mut b.folk, &a.folk);
     for s in 0..2 { for (x, y) in f.dying[s].iter_mut().chain(&mut f.best[s]).chain(&mut f.now[s]).zip(g.dying[s].iter().chain(&g.best[s]).chain(&g.now[s])) { mix(x, *y); } }
+    if f.missed.len() == g.missed.len() { for (x, y) in f.missed.iter_mut().zip(&g.missed) { mix(x, *y); } if let (Some(x), Some(y)) = (f.start.get_mut("missed"), g.start.get("missed")) { mix(x, *y); } }
     for (x, y) in f.schooled.iter_mut().chain(&mut f.curve).zip(g.schooled.iter().chain(&g.curve)) { mix(x, *y); }
     for (x, y) in [(&mut f.children, g.children), (&mut f.planned, g.planned), (&mut f.girls, g.girls), (&mut f.late, g.late), (&mut f.learnt, g.learnt), (&mut f.taught, g.taught)] { mix(x, y); }
     if b.hospitals.ready && a.hospitals.ready { b.hospitals.blend(&a.hospitals, k); }

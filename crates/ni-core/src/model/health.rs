@@ -64,7 +64,8 @@ pub struct Plagues { pub accord: HealthPact, pub gone: BTreeMap<String, Date>, p
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Response {
-    pub borders: f64, pub lockdown: f64, pub testing: f64, pub masks: f64, pub mandate: f64, pub secrecy: f64,
+    pub borders: f64, pub lockdown: f64, pub testing: f64, pub masks: f64, pub mandate: f64, pub secrecy: f64, pub schools: f64,
+    pub shut: BTreeMap<crate::ids::RegionId, f64>, pub alone: std::collections::BTreeSet<crate::ids::RegionId>, pub shut_share: f64, pub home: f64,
     pub research: f64, pub orders: f64, pub orders_until: Date,
     pub stock: f64, pub dosed: f64,
     pub fatigue: f64, pub doubt: f64, pub fear: f64, pub load: f64, pub activity: f64, pub compliance: f64,
@@ -74,7 +75,7 @@ pub struct Response {
 }
 impl Default for Response {
     fn default() -> Self {
-        Response { borders: 0.0, lockdown: 0.0, testing: 0.0, masks: 0.0, mandate: 0.0, secrecy: 0.0, research: 0.0, orders: 0.0, orders_until: Date(0), stock: 0.0, dosed: 0.0, fatigue: 0.0, doubt: 0.0, fear: 0.0, load: 0.0, activity: 1.0, compliance: 0.7, cases: 0.0, dead: 0.0, dead_total: 0.0, cost: 0.0, base: 1.0, hoard: 0.0, plant: 0.0, plant_budget: 0.0, plant_until: Date(0), since: None, told: BTreeMap::new() }
+        Response { borders: 0.0, lockdown: 0.0, testing: 0.0, masks: 0.0, mandate: 0.0, secrecy: 0.0, schools: 0.0, shut: BTreeMap::new(), alone: Default::default(), shut_share: 0.0, home: 0.0, research: 0.0, orders: 0.0, orders_until: Date(0), stock: 0.0, dosed: 0.0, fatigue: 0.0, doubt: 0.0, fear: 0.0, load: 0.0, activity: 1.0, compliance: 0.7, cases: 0.0, dead: 0.0, dead_total: 0.0, cost: 0.0, base: 1.0, hoard: 0.0, plant: 0.0, plant_budget: 0.0, plant_until: Date(0), since: None, told: BTreeMap::new() }
     }
 }
 
