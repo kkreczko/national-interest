@@ -64,7 +64,7 @@ pub fn conscripts(c: &Country, d: &GameData, b: &Book) -> f64 {
     match b.rates.people.drafted.get(&c.iso3) { Some(k) if c.forces.draft > 0.0 => (k * part(p) / part(c.forces.draft)).min(0.9), _ => part(p) }
 }
 fn army(c: &Country, d: &GameData, b: &Book) -> f64 { b.rates.people.army.get(&c.iso3).map_or(1.0, |n| (n / d.countries[c.id.i()].ind("mil_personnel").max(1.0)).min(1.0)) }
-fn ppp(c: &Country, d: &GameData, b: &Book) -> f64 { let q = &d.countries[c.id.i()]; (q.ind("gdp_pc_ppp") * q.ind("population") / (q.ind("gdp_musd") * 1e6)).clamp(b.rates.level.least, b.rates.level.most) }
+pub fn ppp(c: &Country, d: &GameData, b: &Book) -> f64 { let q = &d.countries[c.id.i()]; (q.ind("gdp_pc_ppp") * q.ind("population") / (q.ind("gdp_musd") * 1e6)).clamp(b.rates.level.least, b.rates.level.most) }
 
 pub fn reckon(c: &Country, d: &GameData, b: &Book, now: Date, war: bool) -> Need {
     let (f, r) = (&c.forces, &b.rates);
