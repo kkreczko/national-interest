@@ -21,8 +21,9 @@ fn probit(x: f64) -> f64 { let (mut lo, mut hi) = (-6.0, 6.0); for _ in 0..50 { 
 fn found(c: &mut Country) {
     let (size, money) = crate::body::groups(c);
     let all: f64 = size.iter().sum::<f64>().max(1e-9);
-    let mean = size.iter().zip(&money).map(|(s, m)| s * m).sum::<f64>() / all;
-    let lean: Vec<f64> = money.iter().map(|m| if mean > 0.0 && *m > 0.0 { -0.3 * (m / mean).clamp(0.1, 8.0).ln() / SPREAD } else { 0.0 }).collect();
+    let earners = (0..10).filter(|k| *k != STUDENT).map(|k| size[k]).sum::<f64>().max(1e-9);
+    let mean = (0..10).filter(|k| *k != STUDENT).map(|k| size[k] * money[k]).sum::<f64>() / earners;
+    let lean: Vec<f64> = money.iter().enumerate().map(|(k, m)| if k != STUDENT && mean > 0.0 && *m > 0.0 { -0.3 * (m / mean).clamp(0.1, 8.0).ln() / SPREAD } else { 0.0 }).collect();
     let b = &mut c.society.ills.body;
     let share = b.fact("hunger").clamp(0.004, 0.75);
     let (mut lo, mut hi) = (-6.0, 6.0);

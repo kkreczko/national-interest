@@ -7,7 +7,7 @@ pub const TRADE: usize = 1;
 pub const WHO: [usize; 2] = [1, 2];
 
 #[derive(serde::Deserialize)]
-struct Farm { industries: Vec<String>, output: f64, labour: f64, inputs: f64, most: f64, progress: f64 }
+struct Farm { industries: Vec<String>, output: f64, labour: f64, clear: f64, inputs: f64, most: f64, progress: f64 }
 #[derive(serde::Deserialize)]
 struct Trade { mix: BTreeMap<String, f64>, output: f64, most: f64, stretch: f64, switch: f64, crowd: f64, progress: f64 }
 #[derive(serde::Deserialize)]
@@ -131,7 +131,8 @@ pub fn swap(d: &GameData) -> [f64; 2] { let t = &rule(d).book.table; [t.swap, t.
 
 pub fn hire(d: &GameData, r: &Region, wage: f64) -> [f64; 2] {
     let q = &rule(d).book.choice;
-    r.econ.own.pay.map(|p| q.look * if p > 0.0 && wage > 0.0 { 1.0 / (1.0 + (p / wage).powf(q.response)) } else { 1.0 })
+    let stay = [(r.econ.own.lean[1] - r.econ.own.lean[0]).exp(), 1.0];
+    std::array::from_fn(|k| { let p = r.econ.own.pay[k]; q.look * if p > 0.0 && wage > 0.0 { 1.0 / (1.0 + stay[k] * (p / wage).powf(q.response)) } else { 1.0 } })
 }
 
 pub fn hires(d: &GameData, r: &Region, wage: f64, want: f64, jobless: f64, ready: f64) -> [f64; 3] {
@@ -156,7 +157,9 @@ pub fn wait(c: &mut Country) {
     q[0] = now;
     q[1] += (0.35 * now - q[1]) / 60.0;
 }
-pub fn slack(x: &EconX) -> f64 { x.own.idle[0] - x.own.idle[1] }
+pub fn cut(k: &str) -> bool { static L: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new(); L.get_or_init(|| std::env::var("NI_CUT").unwrap_or_default().split(',').map(str::to_string).collect()).iter().any(|v| v == k) }
+pub fn slack(x: &EconX) -> f64 { if cut("slack") { 0.0 } else { x.own.idle[0] - x.own.idle[1] } }
+pub fn push(x: &EconX) -> f64 { if cut("hands") { 0.0 } else { x.own.idle[0] } }
 
 pub fn fit(c: &mut Country) {
     let x = &mut c.econ.x;
@@ -245,7 +248,7 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     let mean = { let (mut a, mut b) = ([0.0; 2], [1e-12; 2]); for reg in regions.iter() { let o = &reg.econ.own; for k in 0..2 { a[k] += o.cash[k] / cpi; b[k] += o.people[k]; } } [a[0] / b[0], a[1] / b[1]] };
     let mut usual = [[0.0; 2]; 2];
     for (reg, plant) in regions.iter_mut().zip(&works) {
-        let lean = [schooled(reg, &q.school) - away, 0.0];
+        let lean = schooled(reg, &q.school) - away;
         let e = &mut reg.econ;
         for k in 0..2 {
             let now = if e.own.people[k] > 1e-9 { (e.own.cash[k] / e.own.people[k] / cpi).max(0.0) } else { mean[k] };
@@ -258,14 +261,20 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
         let rest = (benefit + q.family * home).max(1e-12);
         let idle = (e.labor - crowd).max(0.002 * e.labor);
         if frozen || fresh {
-            for k in 0..2 { e.own.odds[k] = if e.own.people[k] > 1e-9 { (e.own.people[k] / idle).ln() - q.response * (e.own.pay[k].max(1e-9) / rest).ln() - lean[k] } else { -30.0 }; usual[k][0] += e.own.odds[k] * e.own.people[k]; usual[k][1] += e.own.people[k]; }
+            e.own.lean = [lean; 2];
+            for k in 0..2 { e.own.odds[k] = if e.own.people[k] > 1e-9 { (e.own.people[k] / idle).ln() - q.response * (e.own.pay[k].max(1e-9) / rest).ln() } else { -30.0 }; usual[k][0] += e.own.odds[k] * e.own.people[k]; usual[k][1] += e.own.people[k]; }
             continue;
         }
         let free = (e.labor - plant).max(0.0);
-        let pull: [f64; 2] = std::array::from_fn(|k| (e.own.odds[k] + lean[k] + q.response * (e.own.pay[k].max(1e-9) / rest).ln()).clamp(-40.0, 40.0).exp());
-        let sum = 1.0 + pull[0] + pull[1];
-        for k in 0..2 { let to = free * pull[k] / sum; e.own.people[k] += (to - e.own.people[k]) * q.pace; }
+        if e.own.lean == [0.0; 2] { e.own.lean = [lean; 2]; }
+        e.own.lean[1] = lean;
+        let pull: [f64; 2] = std::array::from_fn(|k| (e.own.odds[k] + q.response * (e.own.pay[k].max(1e-9) / rest).ln()).clamp(-40.0, 40.0).exp());
+        let all = free * (pull[0] + pull[1]) / (1.0 + pull[0] + pull[1]);
+        let part = [pull[0] * (lean - e.own.lean[0]).exp(), pull[1]];
+        for k in 0..2 { let to = all * part[k] / (part[0] + part[1]).max(1e-30); e.own.people[k] += (to - e.own.people[k]) * q.pace; }
         if e.own.land <= 0.0 && e.own.people[FARM] > 0.0 { e.own.land = e.own.people[FARM]; }
+        if e.own.tilled <= 0.0 { e.own.tilled = e.own.land; }
+        if e.own.tilled > 0.0 { e.own.land = e.own.land.max(e.own.tilled * (e.own.people[FARM] / e.own.tilled).powf(r.book.farm.clear)); }
     }
     for (reg, h) in regions.iter_mut().zip(&hands) { reg.econ.own.hands = h + reg.econ.own.people[FARM]; }
     if frozen || fresh { for reg in regions.iter_mut().filter(|q| q.occupied_by.is_some()) { for (k, u) in usual.iter().enumerate() { reg.econ.own.odds[k] = if u[1] > 0.0 { u[0] / u[1] } else { -30.0 }; } } }

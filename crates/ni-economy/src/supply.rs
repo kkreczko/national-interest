@@ -6,8 +6,12 @@ struct Supply { gain: f64, free: f64, late: f64, pace: f64 }
 #[derive(serde::Deserialize)]
 struct Floor { low: f64, spread: f64, spill: f64, jobs: f64 }
 #[derive(serde::Deserialize)]
-struct Book { supply: Supply, floor: Floor }
+struct Usual { level: f64, pace: f64 }
+#[derive(serde::Deserialize)]
+struct Book { supply: Supply, floor: Floor, usual: Usual }
 fn book(d: &GameData) -> &'static Book { d.table(|d| crate::tables::read(d, "labour")) }
+
+pub fn heal(d: &GameData, base: f64) -> f64 { if crate::own::cut("heal") { return base; } let u = &book(d).usual; base + (u.level - base) * u.pace / 12.0 }
 
 fn normal(z: f64) -> f64 {
     let t = 1.0 / (1.0 + 0.2316419 * z.abs());
@@ -41,21 +45,39 @@ pub fn offered(st: &Stat, d: &GameData, c: &mut Country) -> (f64, f64) {
     (s.will, s.late)
 }
 
-pub fn floor(st: &Stat, d: &GameData, c: &mut Country) {
+fn floors(st: &Stat, d: &GameData, x: &EconX, plants: &[Plant], least: f64) -> Option<Vec<f64>> {
     let b = &book(d).floor;
-    let Econ { x, plants, .. } = &mut c.econ;
     let pay = |i: usize| { let s = &d.industries[i].skills; (s[0] * x.wage[0] + s[1] * x.wage[1] + s[2] * x.wage[2]) * x.pay[i] };
     let (sum, all) = plants.iter().filter(|p| st.sec[p.industry.i()] != Sec::Illegal).fold((0.0, 0.0), |a, p| (a.0 + p.workers * pay(p.industry.i()), a.1 + p.workers));
-    if all <= 1e-9 || sum <= 1e-12 { return; }
+    if all <= 1e-9 || sum <= 1e-12 { return None; }
     let mean = sum / all;
-    let least = c.policies[st.p.minimum_wage];
     let kept = (1.0 - x.shadow.undeclared).clamp(0.0, 1.0);
-    let now: Vec<f64> = (0..st.ni).map(|i| if st.sec[i] == Sec::Illegal { 1.0 } else { 1.0 + kept * (raised(b.low * x.pay[i] * x.wage[0] / mean, least, b.spread) - 1.0) / (1.0 - b.spill) }).collect();
+    Some((0..st.ni).map(|i| if st.sec[i] == Sec::Illegal { 1.0 } else { 1.0 + kept * (raised(b.low * x.pay[i] * x.wage[0] / mean, least, b.spread) - 1.0) / (1.0 - b.spill) }).collect())
+}
+fn beside(now: &[f64], first: &[f64]) -> Vec<f64> { now.iter().zip(first).map(|(a, b)| (a / b).clamp(0.5, 2.5)).collect() }
+
+pub fn floor(st: &Stat, d: &GameData, c: &mut Country) {
+    let least = c.policies[st.p.minimum_wage];
+    let Econ { x, plants, .. } = &mut c.econ;
+    let Some(now) = floors(st, d, x, plants, least) else { return };
     if x.supply.floor0.len() != st.ni { x.supply.floor0.clone_from(&now); }
-    x.supply.lift = now.iter().zip(&x.supply.floor0).map(|(a, b)| (a / b).clamp(0.5, 2.5)).collect();
-    x.supply.staff = (0..st.ni).map(|i| 1.0 - d.industries[i].skills[0] * (1.0 - x.supply.lift[i].powf(-b.jobs))).collect();
+    x.supply.lift = beside(&now, &x.supply.floor0);
+    let jobs = book(d).floor.jobs;
+    x.supply.staff = (0..st.ni).map(|i| 1.0 - d.industries[i].skills[0] * (1.0 - x.supply.lift[i].powf(-jobs))).collect();
     let (a, n) = plants.iter().fold((0.0, 0.0), |s, p| { let i = p.industry.i(); let w = p.workers * d.industries[i].skills[0]; (s.0 + w * x.supply.lift[i], s.1 + w) });
     x.supply.low = if n > 1e-9 { a / n } else { 1.0 };
+}
+
+pub fn bill(st: &Stat, d: &GameData, c: &Country, from: f64, to: f64) -> Vec<f64> {
+    let x = &c.econ.x;
+    let look = |least: f64| floors(st, d, x, &c.econ.plants, least).map(|v| if x.supply.floor0.len() == st.ni { beside(&v, &x.supply.floor0) } else { v });
+    let (Some(a), Some(b)) = (look(from), look(to)) else { return vec![0.0; st.ni] };
+    let jobs = book(d).floor.jobs;
+    (0..st.ni).map(|i| {
+        let s = &d.industries[i].skills;
+        let low = s[0] * x.wage[0] * a[i];
+        low / (low + s[1] * x.wage[1] + s[2] * x.wage[2]).max(1e-12) * ((b[i] / a[i]).powf(1.0 - jobs) - 1.0)
+    }).collect()
 }
 
 pub fn lowest(x: &EconX) -> f64 { x.wage[0] * if x.supply.low > 0.0 { x.supply.low } else { 1.0 } }

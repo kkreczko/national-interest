@@ -98,7 +98,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let after = (1.0 - t.corp * 0.8) / (1.0 - x.policy_ref_corporate * 0.8);
     if !frozen { let (p, q) = x.ind_pnl.iter().enumerate().fold((0.0, 0.0), |a, (i, v)| (a.0 + v.revenue.max(0.0) * (x.busy[i] - 1.0), a.1 + v.revenue.max(0.0))); if q > 0.0 { x.idle += (p / q - x.idle) / 36.0; } }
     let idle = x.idle;
-    let hands = if frozen || x.u_base <= 0.0 { 0.0 } else { (0.25 * (m.unemployment - x.u_base + x.own.idle[0] - 0.02).clamp(0.0, 0.2) + 0.08 * (0.97 - x.part_wage).clamp(0.0, 0.4)) * (1.0 + idle / 0.04).clamp(0.0, 1.0) };
+    let hands = if frozen || x.u_base <= 0.0 { 0.0 } else { (0.25 * (m.unemployment - x.u_base + crate::own::push(x) - 0.02).clamp(0.0, 0.2) + 0.08 * (0.97 - x.part_wage).clamp(0.0, 0.4)) * (1.0 + idle / 0.04).clamp(0.0, 1.0) };
     let usual = d.countries[id.i()].ind("inflation").clamp(0.07, 0.6) + 0.05;
     let fog = if frozen { 0.0 } else { 0.15 * (m.inflation - usual).clamp(0.0, 0.6) };
     let rate: Vec<f64> = (0..st.ni).map(|i| {

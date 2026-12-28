@@ -7,7 +7,7 @@ pub fn law(c: &Country) -> Option<(f64, Date, i32)> {
     c.measures.iter().rev().find_map(|m| match &m.op { LawOp::Limit { matter, min, max, on: true, months, .. } if matter == "deficit" => Some((max.or(*min).unwrap_or(0.0), m.since, (*months).max(0))), _ => None })
 }
 
-pub fn month(c: &mut Country, date: Date, out: &mut Out) {
+pub fn month(st: &crate::stat::Stat, c: &mut Country, date: Date, out: &mut Out) {
     let law = law(c);
     let id = c.id;
     let own = c.steered("finance");
@@ -23,6 +23,7 @@ pub fn month(c: &mut Country, date: Date, out: &mut Out) {
     let slack = waiting.clamp(0.0, 0.14);
     let hot = (-waiting - 0.004).clamp(0.0, 0.03);
     let fire = (m.inflation.min(x.expected.max(0.0) * 2.0 + 0.02) - x.cur.path - 0.04).clamp(0.0, 0.2) * if x.cur.pact > 0 { 1.5 } else { 1.0 };
+    let dug = crate::firms::digging(st, x, m.gdp);
     let f = &mut x.fiscal;
     if !f.known { f.now = deficit; f.habit = deficit.clamp(-0.02, 0.09); f.known = true; }
     f.now += (deficit - f.now) * 0.25;
@@ -41,9 +42,11 @@ pub fn month(c: &mut Country, date: Date, out: &mut Out) {
             let nominal = x.expected.clamp(0.0, 0.06) + x.tfp_trend.clamp(0.0, 0.07);
             let easy = if x.funding > 0.95 { 0.5 + 0.3 * ((nominal + 0.01 - x.avg_yield) / 0.02).clamp(0.0, 1.0) } else { 0.5 };
             let usual = easy * f.habit + (1.0 - easy) * (goal * nominal - grown);
-            let saved = (0.3 * x.ore).min(0.06) * f64::from(u8::from(x.ore > 0.08));
+            let saved = if crate::own::cut("fisc") { (0.3 * x.ore).min(0.06) * f64::from(u8::from(x.ore > 0.08)) } else if x.ore > 0.08 { (0.3 * (dug - x.ore)).clamp(0.0, 0.06) } else { 0.0 };
+            let pull = (0.06 * (goal - debt)).clamp(-0.025, 0.02);
+            let pull = if pull < 0.0 || crate::own::cut("fisc") { pull * (1.0 - slack / 0.05).clamp(0.0, 1.0) } else { pull };
             let drain = if crate::money::fixed(x.cur.regime) { 0.05 * (0.9 - x.cur.cover).clamp(0.0, 0.9) * f64::from(u8::from(x.cur.cover > 0.0)) + 0.12 * x.cur.gap.clamp(0.0, 0.25) } else { 0.0 };
-            f.limit = (usual + (0.06 * (goal - debt)).clamp(-0.025, 0.02) * (1.0 - slack / 0.05).clamp(0.0, 1.0) - saved).clamp(-0.06, 0.09) + 0.6 * slack.min(0.06) + 0.35 * (slack - 0.06).max(0.0) - 1.2 * hot - 0.4 * fire - drain + x.army.stake.max(0.0);
+            f.limit = (usual + pull - saved).clamp(-0.06, 0.09) + 0.6 * slack.min(0.06) + 0.35 * (slack - 0.06).max(0.0) - 1.2 * hot - 0.4 * fire - drain + x.army.stake.max(0.0);
             let shut = x.funding < 0.9;
             let steady = debt < goal + 0.05 && f.now + grown < debt * nominal + 0.01 && x.funding > 0.95 && fire <= 0.02 && drain <= 0.0 && hot <= 0.005;
             let calm = if steady { 0.0 } else if x.funding < 0.75 { 0.008 + (0.15 * (f.now - 0.1)).clamp(0.0, 0.05) } else if shut { 0.004 } else if fire > 0.02 { 0.0025 + 0.03 * fire } else if x.cur.yields > 0 { 0.003 } else if m.unemployment > x.u_natural + 0.015 { if f.now > f.limit + 0.03 && debt > goal + 0.3 && slack < 0.04 { 0.0015 } else { 0.0 } } else { 0.001 };

@@ -531,7 +531,7 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     let spring = x.chase.rebound * (stable / 0.45).clamp(0.0, 1.0) / 36.0;
     x.chase.rebound -= spring;
     x.tfp_trend = (formula + x.growth_gap + 12.0 * spring).clamp(-0.03, 0.12);
-    let idle = if x.u_base > 0.0 { (m.unemployment - x.u_base.max(0.05) + x.own.idle[0] - 0.03).clamp(0.0, 0.3) } else { 0.0 };
+    let idle = if x.u_base > 0.0 { (m.unemployment - x.u_base.max(0.05) + crate::own::push(x) - 0.03).clamp(0.0, 0.3) } else { 0.0 };
     if x.tfp_trend > 0.0 { x.tfp_trend *= 1.0 - 3.0 * idle; }
     x.tfp_index *= 1.0 + x.tfp_trend / 12.0;
     let hours = (p(st.p.working_week) / x.hours0.max(1.0)).powf(0.5);
@@ -548,7 +548,7 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     }
 
     let u = m.unemployment;
-    if x.u_base <= 0.0 { x.u_base = x.u_natural.max(0.02); }
+    x.u_base = if x.u_base <= 0.0 { x.u_natural.max(0.02) } else { crate::supply::heal(d, x.u_base) };
     x.u_natural += ((0.35 * u + 0.65 * x.u_base).clamp(0.02, 0.5) - x.u_natural) / 60.0;
     let short = (x.u_natural - u - crate::own::slack(x)).clamp(-0.45, 0.05);
     let slack = if short < -0.06 { -0.06 + 0.5 * (short + 0.06) } else { short } * (1.0 + 2.0 * x.expected.clamp(0.0, 1.0));
