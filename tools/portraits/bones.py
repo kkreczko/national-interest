@@ -1,5 +1,6 @@
 import functools
 import json
+import math
 import os
 import random
 import sys
@@ -266,7 +267,7 @@ def inside_mouth(ring):
     return flood(neighbours(), 656, set(ring))
 
 
-MARKS = {"zygion": 7572, "gonion": 7596, "euryon": 11999, "glabella": 234, "occiput": 5389, "nasion": 133, "menton": 732, "subnasale": 343, "tip": 297, "wing": 7099, "inner": 6850, "outer": 6805, "corner": 7185, "upper": 466, "lower": 492, "lid": 6785, "under": 6828, "forehead": 244, "neck": 7534}
+MARKS = {"zygion": 7572, "gonion": 7596, "euryon": 11999, "glabella": 234, "occiput": 5389, "nasion": 133, "menton": 732, "subnasale": 343, "tip": 297, "wing": 7099, "inner": 6850, "outer": 6805, "corner": 7185, "upper": 466, "lower": 492, "lid": 6785, "under": 6828, "forehead": 244, "neck": 7534, "hood": 6996}
 
 
 def measures(p, eye):
@@ -277,6 +278,7 @@ def measures(p, eye):
         "lower": far("subnasale", "menton"), "wings": wide("wing"), "canthi": wide("inner"), "fissure": far("inner", "outer"), "pupils": 200 * eye[0], "mouth": wide("corner"),
         "tip": far("subnasale", "tip"), "neck": wide("neck"), "lips": far("upper", "lower"), "bridge": 100 * float(p["nasion"][2] - p["inner"][2]), "opening": far("lid", "under"),
         "ridge": 100 * float(p["glabella"][2] - p["nasion"][2]), "slope": 100 * float(p["forehead"][2] - p["glabella"][2]),
+        "reach": 100 * float(p["tip"][2] - p["inner"][2]), "hood": 100 * float(p["hood"][2] - eye[2]),
     }
 
 
@@ -300,21 +302,31 @@ def wanted(group, woman, r):
     return out
 
 
-@functools.lru_cache(None)
-def softness():
-    woman, both = (human.shape({**MID, "age": 32, "male": male})[:BODY] for male in (0.0, 0.5))
+def between(a, b):
     face = np.nonzero((human.base()[0][:BODY, 1] > 6.1) & (human.base()[0][:BODY, 1] < 8.0) & (human.base()[0][:BODY, 2] > 0.3))[0]
-    a, b = woman[face], both[face]
-    ca, cb = a.mean(0), b.mean(0)
-    size = ((a - ca) * (b - cb)).sum() / ((a - ca) ** 2).sum()
+    p, q = a[face], b[face]
+    cp, cq = p.mean(0), q.mean(0)
+    size = ((p - cp) * (q - cq)).sum() / ((p - cp) ** 2).sum()
     rest = human.base()[0][:BODY]
     w = human.smooth(rest[:, 1], 5.95, 6.25) * human.smooth(rest[:, 2], -0.1, 0.4)
-    return ((woman - ca) * size + cb - both) * w[:, None]
+    return ((a - cp) * size + cq - b) * w[:, None]
 
 
-def sampled(goal, r, loose, soft, most=2.6):
+@functools.lru_cache(None)
+def softness():
+    return between(*(human.shape({**MID, "age": 32, "male": male})[:BODY] for male in (0.0, 0.5)))
+
+
+@functools.lru_cache(None)
+def kinship(race):
+    a, b = (human.shape({**MID, "age": 32, "race": {"caucasian": 0.0, "asian": 0.0, "african": 0.0, k: 1.0}})[:BODY] for k in (race, "caucasian"))
+    apart = np.minimum(*(np.linalg.norm((b - (b[i] + b[j]) / 2) * [0.75, 1.0, 0.5], axis=1) for i, j in ((MARKS["inner"], MARKS["outer"]), (other(MARKS["inner"]), other(MARKS["outer"])))))
+    return between(a, b) * human.smooth(apart, 0.10, 0.24)[:, None]
+
+
+def sampled(goal, r, loose, field, most=2.6):
     m = model()
-    more = {k: softness()[i] * soft for k, i in MARKS.items()}
+    more = {k: field[i] for k, i in MARKS.items()}
     at = {k: m["at"][i] for k, i in MARKS.items()}
     slack = m["norms"]["slack"]
 
@@ -379,35 +391,68 @@ def lid_fields():
         ok = (i < BODY) & ((y > 0) if k == "lid" else (y < 0))
         i, y = i[ok], y[ok]
         y = y / y[np.nonzero(i == MARKS[k])[0][0]]
+        y = y * (1 - human.smooth(human.base()[0][i, 1] - human.base()[0][MARKS["lid"], 1], 0.05, 0.14))
         out[k] = i, np.clip(y, 0, 1.25), np.array([other(j) for j in i])
     return out
 
 
+def frame(v, side=0):
+    a, b = (v[other(MARKS[k]) if side else MARKS[k]] for k in ("inner", "outer"))
+    flat = (b - a) * [1.0, 1.0, 0.0]
+    x = flat / np.linalg.norm(flat)
+    y = np.array([-x[1], x[0], 0.0]) * (-1 if side else 1)
+    return (a + b) / 2, np.stack([x, y, np.array([0.0, 0.0, 1.0])]), np.linalg.norm(b - a)
+
+
 @functools.lru_cache(None)
-def fold_field():
-    a, c = (human.shape({**MID, "age": 32, "race": {"caucasian": 0.0, "asian": 0.0, "african": 0.0, race: 1.0}})[:BODY] for race in ("asian", "caucasian"))
-    i = np.nonzero((human.base()[0][:BODY, 0] > 0.02) & (np.linalg.norm(c - c[[MARKS["inner"], MARKS["outer"]]].mean(0), axis=1) < 0.36))[0]
-
-    def flat(v):
-        inner, outer = v[MARKS["inner"]], v[MARKS["outer"]]
-        size = np.linalg.norm(outer - inner)
-        q = (v[i] - (inner + outer) / 2) / size
-        return q, size
-
-    (qa, _), (qc, size) = flat(a), flat(c)
-    p, q = c[MARKS["inner"]], c[MARKS["outer"]]
-    t = np.clip((c[i] - p) @ (q - p) / ((q - p) @ (q - p)), 0, 1)[:, None]
-    far = np.linalg.norm(c[i] - p - t * (q - p), axis=1)
-    low = 1 - human.smooth((p + t * (q - p))[:, 1] - c[i, 1], 0.0, 0.05)
-    low = low * human.smooth(c[i, 0] - p[0], -0.06, 0.0)
-    return i, (qa - qc) * size * (low * (1 - human.smooth(far, 0.09, 0.20)))[:, None], np.array([other(j) for j in i])
+def socket_form(race, male):
+    v = human.shape({**MID, "age": 32, "male": male, "race": {"caucasian": 0.0, "asian": 0.0, "african": 0.0, race: 1.0}})[:BODY]
+    c, turn, size = frame(v)
+    q = (v - c) @ turn.T / size
+    rest = human.base()[0][:BODY]
+    high = np.where(q[:, 1] > 0, q[:, 1] / 0.95, q[:, 1] / 0.50)
+    i = np.nonzero((rest[:, 0] > 0.02) & (rest[:, 2] > 0.7) & (np.hypot(q[:, 0] / 0.95, high) < 1))[0]
+    i = np.setdiff1d(i, model()["pocket"][0])
+    w = 1 - human.smooth(np.hypot(q[i, 0] / 0.95, high[i]), 0.55, 1.0)
+    return i, q[i], w, np.array([other(j) for j in i])
 
 
-def lidded(v, goal, fold):
+def socketed(v, race, male, much):
     out = v.copy()
-    i, o, m = fold_field()
-    out[i] += o * fold
-    out[m] += o * FLIP * fold
+    if not much:
+        return out
+    i, q, w, m = socket_form(race, male)
+    for side, at in enumerate((i, m)):
+        c, turn, size = frame(v, side)
+        goal = q * size @ turn + c
+        out[at] += (goal - v[at]) * (w * much)[:, None]
+    return out
+
+
+@functools.lru_cache(None)
+def rims():
+    lower, upper = sorted(halves(human.base()[0], RIM), key=lambda k: human.base()[0][k, 1].mean())
+    return {(k, side): np.array([other(i) for i in line] if side else line) for k, line in (("lid", upper), ("under", lower)) for side in (0, 1)}
+
+
+def margin(v, k, side, x):
+    line = v[rims()[k, side]]
+    line = line[np.argsort(line[:, 0])]
+    return float(np.interp(x, line[:, 0], line[:, 1]))
+
+
+def seat(v, side):
+    c, radius = ball(v, eye_points()[side])
+    return c - [0.0, 0.0, 0.012], radius * 0.985
+
+
+def iris(v, side, gaze):
+    c, radius = seat(v, side)
+    return c + 0.91 * radius * np.array([math.sin(gaze[0]) * math.cos(gaze[1]), math.sin(gaze[1]), math.cos(gaze[0]) * math.cos(gaze[1])])
+
+
+def lidded(v, goal, gaze=(0.0, 0.0), more=None):
+    out = v.copy()
     for side, points in enumerate(eye_points()):
         c, _ = ball(out, points)
         mark = other(MARKS["under"]) if side else MARKS["under"]
@@ -415,11 +460,15 @@ def lidded(v, goal, fold):
         for i in (points, model()["pocket"][side]):
             out[i] += drop
         c = c + drop
+        seen = iris(out, side, gaze)
         for k, sign in (("lid", 1.0), ("under", -1.0)):
             i, w, m = lid_fields()[k]
             at = m if side else i
-            mark = other(MARKS[k]) if side else MARKS[k]
-            lack = goal[k] / 100 * sign - (out[mark, 1] - c[1])
+            field = dict(zip(at.tolist(), w.tolist()))
+            line = rims()[k, side]
+            order = np.argsort(out[line, 0])
+            much = float(np.interp(seen[0], out[line[order], 0], [field.get(int(j), 0.0) for j in line[order]]))
+            lack = (seen[1] + (goal[k] + (more[side][k] if more else 0.0)) / 100 * sign - margin(out, k, side, seen[0])) / max(much, 0.5)
             was = out[at] - c
             now = was + np.stack([0 * w, w * lack, 0 * w], 1)
             now[:, 2] = np.where(w > 0.02, np.sqrt(np.maximum((was[:, 1:] ** 2).sum(1) - now[:, 1] ** 2, (0.8 * was[:, 2]) ** 2)), now[:, 2])
@@ -432,18 +481,72 @@ def character(spec):
     return wanted(spec["id"].split("_")[0], spec["male"] < 0.5, r), r
 
 
+def lid_goals(spec):
+    r = random.Random("lids " + spec["id"][:-2])
+    n = model()["norms"]["lids"]
+    group, old, woman = spec["id"].split("_")[0], max(spec["age"] - 40, 0) / 31, spec["male"] < 0.5
+    goal = {k: n[k][group][woman] + max(-1.3, min(1.3, r.gauss(0, 1))) * n["spread"][k] + old * n["age"][k] for k in ("lid", "under")}
+    return {k: min(max(x, n["within"][k][0]), n["within"][k][1]) for k, x in goal.items()}
+
+
+def surface(p, q, at, wide):
+    d = ((p[:, :2] - at) ** 2).sum(1)
+    near = np.nonzero(d < (4 * wide) ** 2)[0]
+    w = np.exp(-d[near] / (2 * wide**2)) + 1e-9
+    a = np.c_[np.ones(len(near)), p[near, :2] - at]
+    return np.linalg.solve((a * w[:, None]).T @ a + 1e-9 * np.eye(3), (a * w[:, None]).T @ np.c_[p[near, 2], q[near]])[0]
+
+
+def brow_line(v, p, q, spec, wide=0.012):
+    n = model()["norms"]["brow"]
+    group, woman = spec["id"].split("_")[0], int(spec["male"] < 0.5)
+    r = random.Random("brow " + spec["id"][:-2])
+    lift, arch = (max(-0.6 if woman else -1.4, min(1.4, r.gauss(0, 1))) * n["spread"][k] for k in ("lift", "arch"))
+    front = (p[:, 2] > v[MARKS["outer"], 2] - 0.35) & (p[:, 1] > v[MARKS["outer"], 1]) & (p[:, 1] < v[MARKS["outer"], 1] + 0.6)
+    p, q = p[front], q[front]
+    lines = []
+    for side in (0, 1):
+        sign = -1 if side else 1
+        inner, outer = (v[other(MARKS[k]) if side else MARKS[k]] for k in ("inner", "outer"))
+        c = v[eye_points()[side]].mean(0)
+        rim = lambda x: np.array([x, margin(v, "lid", side, x), surface(p, q, (x, margin(v, "lid", side, x) + 0.02), wide)[0]])
+        found = []
+        for k, at in (("pupil", rim(c[0])), ("outer", rim(c[0] + sign * 0.06)), ("end", outer)):
+            goal = n["groups"][n["like"].get(group, group)][k][woman] + lift + arch * {"outer": 1.0, "end": 0.5}.get(k, 0.0)
+            ys = at[1] + np.linspace(0.04, 0.34, 61)
+            rows = np.array([surface(p, q, (at[0], y), wide) for y in ys])
+            far = np.sqrt((ys - at[1]) ** 2 + (rows[:, 0] - at[2]) ** 2)
+            i = min(int(np.argmax(far >= goal / 100)) if (far >= goal / 100).any() else 60, 60)
+            found.append((at[0], ys[i]))
+        (ax, ay), _, (dx, dy) = found
+        ay -= n["level"][woman] / 100 + arch / 200
+        found = [(inner[0] - sign * 0.09, ay - 0.006), (inner[0], ay), *found, (dx + sign * 0.085, dy - n["tail"][woman] / 100)]
+        rest = np.array([surface(p, q, at, wide)[1:3] for at in found])
+        lines.append(np.c_[np.abs(rest[:, 0]), rest[:, 1]])
+    line = (lines[0] + lines[1]) / 2
+    x = np.linspace(line[:, 0].min(), line[:, 0].max(), 24)
+    return np.c_[x, np.polyval(np.polyfit(line[:, 0], line[:, 1], 2, w=[0.7, 1.0, 1.5, 1.2, 1.0, 0.5]), x)]
+
+
+def glance(v, pose, camera):
+    c = np.mean([v[i].mean(0) for i in eye_points()], 0)
+    here, *ahead = pose(np.array([c, *(c + 0.1 * np.eye(3))]))
+    turn = (np.array(ahead) - here) / 0.1
+    d = turn @ (np.asarray(camera) - here)
+    return math.atan2(d[0], d[2]), math.atan2(d[1], math.hypot(d[0], d[2]))
+
+
 def person(spec, look):
     goal, r = character(spec)
     body = human.shape({**spec, "features": {}, "fat": 0.0, "muscle": 0.0, "age": 32})
-    aged = human.shape({**spec, "features": {}, "fat": max(-0.4, min(0.7, spec["fat"]))}) - body
+    aged = human.shape({**spec, "features": {}, "fat": max(-0.4, min(look["stout"][spec["male"] < 0.5], spec["fat"]))}) - body
     woman = spec["male"] < 0.5
     soft = look["soft"] * r.uniform(0.6, 1.4) if woman else 0.0
-    v = head(body, sampled(goal, r, look["loose"] * (look["even"] if woman else 1.0), soft)) + aged * look["aged"]
-    v[:BODY] += softness() * soft
-    n = model()["norms"]["lids"]
-    group, old = spec["id"].split("_")[0], max(spec["age"] - 40, 0) / 31
-    lids = {k: n[k][group][woman] + max(-1.3, min(1.0, r.gauss(0, 1))) * n["spread"][k] + old * n["age"][k] for k in ("lid", "under")}
-    return lidded(v, lids, n["fold"][group] * r.uniform(0.75, 1.15))
+    field = softness() * soft + look["kin"] * sum(kinship(k) * spec["race"].get(k, 0.0) for k in ("asian", "african"))
+    v = head(body, sampled(goal, r, look["loose"] * (look["even"] if woman else 1.0), field)) + aged * look["aged"]
+    v[:BODY] += field
+    race, much = model()["norms"]["lids"]["socket"][spec["id"].split("_")[0]]
+    return socketed(v, race, spec["male"], min(much * r.uniform(0.85, 1.15), 1.0))
 
 
 def eased(spec, v, wide=0.30):

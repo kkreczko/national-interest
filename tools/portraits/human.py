@@ -1,4 +1,5 @@
 import functools
+import math
 import os
 import random
 import re
@@ -172,11 +173,10 @@ MOODS = {
 }
 
 
-def express(v, spec, mood, amount=1.0, uneven=0.0, r=None, lids=1.0):
+def express(v, spec, mood, amount=1.0, uneven=0.0, r=None, moods=MOODS):
     out = v.copy()
-    for name, w in MOODS[mood].items():
+    for name, w in moods[mood].items():
         lean = r.uniform(-uneven, uneven) if uneven else 0.0
-        w *= lids if name.startswith("eye-") else 1.0
         for side in ("left", "right") if "{}" in name else ("",):
             more = 1 + lean * {"left": 1, "right": -1}.get(side, 0)
             for race, rw in spec["race"].items():
@@ -206,7 +206,8 @@ def person(spec, look):
         import bones
 
         r = random.Random("uneven " + spec["id"][:-2])
-        return express(uneven(bones.person(spec, look["scans"]), r, look["uneven"]), spec, spec["mood"], look["mood"], look["lopsided"], r, look["scans"]["lids"])
+        v = express(uneven(bones.person(spec, look["scans"]), r, look["uneven"]), spec, spec["mood"], look["mood"], look["lopsided"], r, look["moods"])
+        return bones.lidded(v, bones.lid_goals(spec))
     traits = {k: w * look["parts"].get(k.split("/")[0], 1.0) for k, w in spec["features"].items()}
     v = shape({**spec, "features": limited(traits, look["limit"] * (look["woman"] if spec["male"] < 0.5 else 1.0)), "fat": max(-0.5, min(look["weight"], spec["fat"]))})
     plain = shape({**spec, "features": {}, "fat": 0.1, "muscle": 0.0})
@@ -220,6 +221,19 @@ def person(spec, look):
 def smooth(x, a, b):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
+
+
+def directed(spec, look):
+    r = random.Random("sitting " + spec["id"][:-2])
+    p = look["pose"]
+    moods = look["moods"]
+    spec = {**spec, "mood": r.choices(list(moods), list(moods.values()))[0]}
+    spec["turn"] = math.radians(spec["yaw"]) * r.uniform(*p["return"])
+    spec["nod"], spec["roll"] = math.radians(r.uniform(*p["nod"])), math.radians(r.uniform(*p["roll"]))
+    woman = spec["male"] < 0.5
+    spec["brows"] = r.choice(look["brows"]["women" if woman else "men"])
+    spec["part"] = r.choice((-1, 1))
+    return spec
 
 
 class Pose:

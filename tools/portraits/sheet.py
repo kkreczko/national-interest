@@ -10,9 +10,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import style
 
-HEADS = json.load(open(os.path.join(HERE, "treatments.json")))["samples"]
+LOOK = json.load(open(os.path.join(HERE, "treatments.json")))
+HEADS, BEYOND = LOOK["samples"], LOOK["beyond"]
 PAPER, INK = (246, 247, 248), (40, 44, 50)
-LARGE = ["easia_f01_2", "easia_m07_0", "seasia_f00_1"]
+LARGE = ["latin_m19_1", "easia_m02_1", "sasia_f02_1"]
 
 
 def sized(image, width):
@@ -51,6 +52,7 @@ def sheet(folder, first, renders, colours, out):
         rows += [("before and now, 320 px", [i for h in HEADS[k:k + 3] for i in (old(h), new(h))], 320, 320 + gap) for k in range(0, len(HEADS), 3)]
     else:
         rows += [("320 px", [new(h) for h in HEADS[k:k + 6]], 320, 320 + gap) for k in (0, 6)]
+    rows += [("beyond the twelve, 320 px", [new(h) for h in BEYOND[k:k + 6]], 320, 320 + gap) for k in range(0, len(BEYOND), 6)]
     if renders:
         large = [style.rendered(os.path.join(renders, "photo", h + ".npz"), (640, 800)) for h in LARGE]
         rows.append(("now, 640 px", [Image.fromarray((i * 255 + 0.5).astype(np.uint8)) for i in large], 640, 640 + gap * 2))

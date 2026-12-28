@@ -58,7 +58,7 @@ def mirrored(q, r, most):
 
 def furrows(q, age, woman, seed):
     r = np.random.default_rng(seed)
-    a = np.clip((age - 26) / 45, 0, 1) * (0.72 if woman else 1.0)
+    a = np.clip((age - 26) / 45, 0, 1) * (0.6 if woman else 1.0)
     front = soft(q[:, 2], 0.15, 0.5)
     x, y, z = mirrored(q, r, 0.03)
     wave = noise(q * 5.0, seed + 11)
@@ -116,8 +116,8 @@ LOWER = [(0.0, 6.489), (0.057, 6.495), (0.130, 6.514), (0.187, 6.543), (0.228, 6
 def vermilion(q):
     x = np.abs(q[:, 0])
     up, low = (np.interp(x, *zip(*line)) for line in (UPPER, LOWER))
-    edge = 0.007
-    return soft(up - q[:, 1], -edge, edge) * soft(q[:, 1] - low, -edge * 1.6, edge * 1.6) * soft(-x, -0.262, -0.235) * soft(q[:, 2], 1.1, 1.2)
+    edge = 0.012
+    return soft(up - q[:, 1], -edge, edge) * soft(q[:, 1] - low, -edge * 1.6, edge * 1.6) * soft(-x, -0.262, -0.215) * soft(q[:, 2], 1.1, 1.2)
 
 
 def zones(q):
@@ -145,22 +145,23 @@ def tints(q, spec, fair, shadow, seed):
     woman = spec["male"] < 0.5
     blotch, fleck = layers(q * 5.0, seed + 21, 3), layers(q * 24.0, seed + 25, 2)
     red = 0.75 * z["cheek"] + 0.9 * z["nose"] + 0.9 * z["ear"] + 0.35 * z["chin"] + 0.28 * z["lid"] + 0.35 * z["neck"] * age
-    red = np.clip(red * (0.75 + 0.9 * blotch) + 0.35 * blotch + 0.18 * fleck, -0.6, 1.6) * (0.45 + 0.55 * fair) * (0.7 if woman else 1.0) * (0.45 if spec["race"].get("asian", 0) > 0.7 else 1.0)
+    red = np.clip(red * (0.75 + 0.9 * blotch) + 0.42 * blotch + 0.30 * fleck, -0.6, 1.6) * (0.45 + 0.55 * fair) * (0.7 if woman else 1.0) * (0.45 if spec["race"].get("asian", 0) > 0.7 else 1.0)
     c = np.ones((len(q), 3))
     c *= 1 + red[:, None] * np.array([0.030, -0.165, -0.135])
     dark = z["under"] * (0.45 + 0.55 * age) * (0.55 if woman else 0.85)
     c *= 1 - dark[:, None] * np.array([0.20, 0.23, 0.17])
     c *= 1 + (0.05 * z["forehead"] * np.array([[1.0, 1.0, 0.7]]).T).T if not woman else 1.0
-    c *= 1 + 0.050 * blotch[:, None] + 0.045 * fleck[:, None]
+    c *= 1 + 0.062 * blotch[:, None] + 0.060 * fleck[:, None]
     c *= 1 - shadow[:, None] * (0.75 + 0.5 * fleck[:, None]) * np.array([0.30, 0.235, 0.16]) * (0.55 + 0.45 * fair)
     vein = 1 - np.abs(noise(q * 17.0 + 0.5 * layers(q * 30.0, seed + 31, 2)[:, None], seed + 32))
     vein = soft(vein, 0.93, 0.99) * np.clip(z["cheek"] * 0.8 + z["nose"], 0, 1) * age * fair
     c *= 1 + vein[:, None] * np.array([-0.02, -0.20, -0.17])
-    lips = vermilion(q) * (1 + 0.25 * fleck)
-    c *= 1 - lips[:, None] * (np.array([0.06, 0.30, 0.25]) if woman else np.array([0.05, 0.16, 0.13])) * (0.55 + 0.45 * fair) * (1 - 0.35 * age)
-    face = np.nonzero((q[:, 1] > 6.1) & (q[:, 1] < 8.3) & (q[:, 2] > 0.3) & (z["lid"] < 0.2))[0]
+    crease = noise(q * np.array([62.0, 7.0, 7.0]), seed + 35)
+    lips = vermilion(q) * (0.92 + 0.30 * fleck + 0.42 * crease + 0.30 * soft(q[:, 1], 6.60, 6.63))
+    c *= 1 - lips[:, None] * (np.array([0.09, 0.27, 0.22]) if woman else np.array([0.08, 0.15, 0.12])) * (0.55 + 0.45 * fair) * (1 - 0.35 * age)
+    face = np.nonzero((q[:, 1] > 6.1) & (q[:, 1] < 8.3) & (q[:, 2] > 0.3) & (z["lid"] < 0.2) & (z["nose"] < 0.1) & (vermilion(q) < 0.05))[0]
     marks = [(r.uniform(0.010, 0.030), np.array([0.16, 0.24, 0.28]) * r.uniform(0.5, 1.1), 0.55) for _ in range(int(26 * age * age))]
-    marks += [(r.uniform(0.006, 0.011), np.array([0.45, 0.55, 0.55]) * r.uniform(0.6, 1.1), 0.25) for _ in range(r.integers(2, 6))]
+    marks += [(r.uniform(0.006, 0.011), np.array([0.45, 0.55, 0.55]) * (0.6 if woman else 1.0) * r.uniform(0.6, 1.1), 0.25) for _ in range(r.integers(2, 6))]
     if fair > 0.9:
         marks += [(r.uniform(0.004, 0.008), np.array([0.09, 0.16, 0.20]) * r.uniform(0.4, 1.1), 0.4) for _ in range(150 if r.random() < 0.4 else 45)]
     rough = noise(q * 60.0, seed + 41)
@@ -175,7 +176,7 @@ def tints(q, spec, fair, shadow, seed):
 def gloss(q, spec, seed):
     z = zones(q)
     woman = spec["male"] < 0.5
-    out = 0.53 + 0.05 * layers(q * 9.0, seed + 51, 3)
+    out = 0.53 + 0.05 * layers(q * 9.0, seed + 51, 3) + 0.045 * layers(q * 27.0, seed + 55, 2)
     out -= (0.10 if woman else 0.15) * z["shine"] + 0.04 * z["cheek"] - 0.03 * z["under"] - 0.05 * z["neck"] + (0.13 if woman else 0.06) * vermilion(q)
     return np.clip(out, 0.28, 0.70)
 
@@ -187,18 +188,12 @@ def pores(q, spec):
     return np.clip(out * (0.72 if woman else 1.0), 0.1, 1.5)
 
 
-MAN = [(0.055, 7.392), (0.13, 7.398), (0.22, 7.405), (0.32, 7.411), (0.41, 7.410), (0.49, 7.398), (0.585, 7.341)]
-WOMAN = [(0.055, 7.417), (0.13, 7.431), (0.22, 7.446), (0.32, 7.459), (0.41, 7.458), (0.49, 7.435), (0.585, 7.380)]
-
-
 def brow(q, woman, r):
     side = np.sign(q[:, 0])
     x = np.abs(q[:, 0]) + side * r["lean"]
     y = q[:, 1] + side * r["tilt"] * 0.012
-    lift = r["lift"]
-    xs, ys = zip(*(WOMAN if woman else MAN))
-    mid = np.interp(x, xs, ys) + lift
     half = np.interp(x, (0.04, 0.09, 0.20, 0.36, 0.50, 0.59), (0.020, 0.034, 0.036, 0.029, 0.018, 0.007)) * r["bulk"] * (0.84 if woman else 1.0)
+    mid = np.interp(x, r["line"][:, 0], r["line"][:, 1]) + 0.9 * half
     d = (y - mid) / half
     body = np.exp(-np.abs(d) ** 3 * 0.9) * soft(x, r["start"], r["start"] + 0.075) * soft(-x, -0.60, -0.50)
     patch = 0.78 + 0.45 * noise(q * 26.0, r["seed"])
@@ -211,15 +206,15 @@ def brow_flow(woman, r, sizes):
         _, d, x = brow(q, woman, r)
         side = np.sign(q[:, 0])
         along = soft(x, 0.07, 0.24)
-        up = (1 - along) * 1.25 + along * (0.42 - 0.62 * soft(x, 0.36, 0.55)) - np.clip(d, -1, 1) * 0.50 * along
+        up = (1 - along) * 0.45 + along * (0.42 - 0.62 * soft(x, 0.36, 0.55)) - np.clip(d, -1, 1) * 0.50 * along
         out = 0.25 + 0.85 * along
         go = np.stack([side * out, up, -0.35 * out], 1)
-        length = sizes * (0.70 + 0.45 * along - 0.35 * soft(x, 0.42, 0.58))
+        length = sizes * (0.50 + 0.65 * along - 0.35 * soft(x, 0.42, 0.58))
         return go, length, np.full(len(q), 0.16)
 
     return flow
 
 
-def brow_seed(r, woman, age):
+def brow_seed(r, woman, age, line):
     old = max(age - 45, 0) / 26
-    return {"lean": r.uniform(-0.008, 0.008), "tilt": r.uniform(-1, 1), "lift": r.uniform(-0.006, 0.008), "bulk": r.uniform(0.82, 1.18) * (1 + (-0.15 if woman else 0.10) * old) * (1.0 if woman else 1.12), "start": r.uniform(0.045, 0.085), "seed": r.randrange(9999)}
+    return {"line": line, "lean": r.uniform(-0.008, 0.008), "tilt": r.uniform(-1, 1), "bulk": r.uniform(0.82, 1.18) * (1 + (-0.15 if woman else 0.10) * old) * (1.0 if woman else 1.12), "start": r.uniform(0.045, 0.085), "seed": r.randrange(9999)}

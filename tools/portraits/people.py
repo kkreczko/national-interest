@@ -159,7 +159,8 @@ if __name__ == "__main__":
     all_ = list(everyone(known))
     if len(sys.argv) > 3:
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "treatments.json")) as f:
-            chosen = json.load(f)["samples"]
+            look = json.load(f)
+        chosen = look["samples"] + look["beyond"]
         all_ = sorted((s for s in all_ if s["id"] in chosen), key=lambda s: chosen.index(s["id"]))
     parts = int(sys.argv[2])
     for i in range(parts):

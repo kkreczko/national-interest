@@ -237,7 +237,9 @@ def revolve(rows, c, turn, n):
 
 def kept(sheet, pts, r, loose):
     top = sheet.p[..., 1].max() + 0.02
-    ok = pts[..., 1].max(1) < top
+    ok, close = pts[..., 1].max(1) < top, np.ones(len(pts), bool)
     for k in (0, pts.shape[1] // 2, -1):
-        ok &= np.array([sheet.tree.find(p)[2] for p in pts[:, k]]) < sheet.size * 0.6 + 0.030
-    return pts[ok | (r.random(len(pts)) < loose * 0.5) & (pts[..., 1].max(1) < top + 0.05)]
+        far = np.array([sheet.tree.find(p)[2] for p in pts[:, k]])
+        ok &= far < sheet.size * 0.6 + 0.030
+        close &= far < sheet.size * 0.6 + 0.075
+    return pts[ok | (r.random(len(pts)) < loose * 0.5) & close & (pts[..., 1].max(1) < top + 0.03)]
