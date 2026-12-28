@@ -14,8 +14,8 @@ static func of(views: Array, other: Array = []) -> Compass:
 		m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var a := Kit.text(I18n.t("axis.%s.low" % axis), 13, Look.TEXT_DIM)
 		var b := Kit.text(I18n.t("axis.%s.high" % axis), 13, Look.TEXT_DIM)
-		a.custom_minimum_size.x = 92
-		b.custom_minimum_size.x = 92
+		a.custom_minimum_size.x = 118
+		b.custom_minimum_size.x = 118
 		a.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		c.add_child(Kit.told([a, m, b], "view." + axis, "", 8))
 	return c

@@ -34,18 +34,13 @@ static func _council(p: PanelBase, o: Dictionary) -> void:
 	for s in o.council:
 		var c := Kit.col(0)
 		c.custom_minimum_size.x = 172
-		var name_box := Control.new()
-		name_box.clip_contents = true
-		name_box.custom_minimum_size = Vector2(172, 22)
-		var name_row := Panels.country(int(s.country), 15)
-		name_row.size = name_box.custom_minimum_size
-		var name_link: Button = name_row.get_child(1)
-		name_link.clip_text = true
-		name_link.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		name_link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_box.add_child(name_row)
-		name_box.tooltip_text = Game.country_name(int(s.country))
-		c.add_child(name_box)
+		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		var who := Panels.country(int(s.country), 15)
+		var link: Button = who.get_child(1)
+		link.clip_text = true
+		link.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.add_child(who)
 		var note: String = Kit.t("ui.orgs.permanent") if s.permanent else Kit.t("ui.orgs.until", {"date": I18n.date(int(s.until))})
 		if s.permanent and int(s.vetoes) > 0:
 			note += " · " + Kit.t("ui.orgs.vetoes", {"n": int(s.vetoes)})
@@ -200,7 +195,7 @@ static func _fund(p: PanelBase, o: Dictionary) -> void:
 	if o.trouble != null:
 		var c := Kit.col(5)
 		c.add_child(Kit.meter(Kit.t("ui.orgs.need"), minf(o.trouble.need, 1.0), Look.RED if o.trouble.need > 0.2 else Look.GREEN, "", "fund_need"))
-		c.add_child(Kit.reasons(o.trouble.why, 1.0, "fund_reason"))
+		c.add_child(Kit.reasons(o.trouble.why, 1.0, "fund_reason", true))
 		c.add_child(Kit.term(Kit.t("ui.orgs.quota", {"x": I18n.percent(o.trouble.quota, 2)}), "fund_quota", 14, Look.TEXT_DIM))
 		if Game.can_act():
 			c.add_child(Kit.flow([Panels.act("nations.fund_program"), Panels.act("nations.bank_loan")], 6))
