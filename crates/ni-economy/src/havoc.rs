@@ -13,7 +13,10 @@ pub fn month(st: &Stat, d: &GameData, w: &mut World) {
 pub fn grid(w: &mut World) {
     let n = w.network.regions as usize;
     let mut sum = vec![(0.0, 0.0); n];
-    for e in w.network.edges.iter().filter(|e| e.mode == Mode::Power) {
+    let mut home = vec![usize::MAX; n];
+    for (i, c) in w.countries.iter().enumerate() { for r in &c.regions { if let Some(h) = home.get_mut(r.id.i()) { *h = i; } } }
+    let inside = |e: &Edge| { let at = |v: u16| home.get(v as usize).copied().unwrap_or(usize::MAX); at(e.a) == at(e.b) && at(e.a) != usize::MAX };
+    for e in w.network.edges.iter().filter(|e| e.mode == Mode::Power && inside(e)) {
         for v in [e.a as usize, e.b as usize] { if v < n { sum[v].0 += e.capacity * e.damage.clamp(0.0, 1.0); sum[v].1 += e.capacity; } }
     }
     for c in &mut w.countries {
