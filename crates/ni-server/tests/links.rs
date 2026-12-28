@@ -279,7 +279,16 @@ fn abolishing_the_minimum_wage_widens_inequality() {
 
 #[test]
 fn open_borders_are_read_and_bring_immigrants() {
-    let base = world(&[], 12);
-    let with = world(&[("POL", "Open the borders to all immigrants."), ("USA", "Open the borders to all immigrants.")], 12);
-    for at in ["POL", "USA"] { assert!(with[at]["society.population.migration"] > 1.3 * base[at]["society.population.migration"] && base[at]["society.population.migration"] > 0.0, "{at}: open borders brought nobody: {} against {}", with[at]["society.population.migration"], base[at]["society.population.migration"]); }
+    let both = |law: &'static str| world(&[("POL", law), ("USA", law)], 12);
+    let (closed, placebo, open) = std::thread::scope(|p| {
+        let (a, b, c) = (p.spawn(|| world(&[], 12)), p.spawn(|| both("Ban smoking in restaurants.")), p.spawn(|| both("Open the borders to all immigrants.")));
+        (a.join().unwrap(), b.join().unwrap(), c.join().unwrap())
+    });
+    for at in ["POL", "USA"] {
+        let [came, net] = ["society.population.came", "society.population.migration"].map(|k| [&closed, &placebo, &open].map(|w| *w[at].get(k).unwrap_or_else(|| panic!("{at} has no figure {k}"))));
+        println!("{at}: arrivals {came:?}, net {net:?} in the closed world, under a placebo and with open borders");
+        assert!(came[0] > 0.0 && came[2] >= 1.3 * came[0], "{at}: open borders brought nobody: {} against {}", came[2], came[0]);
+        let (rise, noise) = (net[2] - net[0], (net[1] - net[0]).abs());
+        assert!(rise > 0.0 && rise >= 3.0 * noise, "{at}: net migration rose by {rise}, by {noise} under a placebo");
+    }
 }
