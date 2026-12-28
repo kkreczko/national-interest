@@ -145,3 +145,24 @@ fn closing_the_coal_plants_closes_only_them() {
     println!("coal power {gone:?}");
     assert!(gone.iter().filter(|x| **x < 0.0).count() >= 4, "{gone:?}");
 }
+
+#[test]
+fn a_tax_on_fortunes_is_previewed_with_the_threshold_of_its_draft() {
+    let d = data();
+    let (systems, brain) = ni_server::chosen(&["economy", "politics"].map(String::from)).unwrap();
+    let mut e = Engine::new(d.clone(), systems, brain, 1, "en");
+    for _ in 0..3 { e.step_month(&[]); }
+    for iso in STATES {
+        let c = d.find_country(iso).unwrap();
+        let paid = |above: f64| {
+            let levy = LawOp::Levy { base: "wealth".into(), label: String::new(), who: String::new(), rate: 0.03, amount: 0.0, above };
+            let ops = ni_core::laws::validate(&e.world, &d, c, &[levy]).unwrap();
+            let v = e.ctx().exposure(&e.world, c, &ops);
+            let of = |k: usize| v.iter().filter(|x| x.target == EntityRef::Group(c, k as u8) && x.key == "why.taxes").fold((0.0, 0.0), |a, x| (a.0 + x.money, a.1 + x.magnitude));
+            ((0..10).map(|k| of(k).0).sum::<f64>() / e.world.country(c).econ.m.gdp, of(3).1)
+        };
+        let (many, few) = (paid(5e4), paid(5e7));
+        assert!(many.0 < -0.02 && few.0 < 0.0 && few.0 > 0.4 * many.0, "{iso}: {many:?} {few:?}");
+        assert!(many.1 < 5.0 * few.1.min(0.0) && many.1 < -0.02, "{iso}: middle class {many:?} {few:?}");
+    }
+}
